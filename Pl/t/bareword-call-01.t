@@ -45,7 +45,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 57;
+plan tests => 60;
 
 sub run_cl {
     my ($code) = @_;
@@ -481,3 +481,30 @@ test_cl('a hash subscript bareword stays the string; an unknown array one is ind
     qq{my %h = (length => "L", shift => "S"); my \@a = (5, 6, 7); \$_ = "abcd";\n}
   . qq{print "\$h{length} \$h{shift} ", \$h{length}, \$h{shift}, " ", \$a[nosuch], " ", \$a[-nosuch], "\\n";},
     "L S LS 5 5\n");
+
+# ── #1594: a lone unknown bareword in a BARE paren list ──────────────────────
+# A paren list nothing takes as its argument list reads a bareword element as
+# a TERM, exactly as a user call's argument list does (the #2664 arm, now
+# asked of the bare list too): under `no strict subs` an unplaceable name is
+# perl's string -- the image answers (a sub that exists is still called).
+# PCL called the word and died "Undefined subroutine" (`(Word)[0]`,
+# `our @ISA = (Exporter)`, `for my $x (Word)`).  The two-element list was
+# already right (the separator branch).  Probed vs perl 5.40.3
+# (scratch/s543aa/probes/m3); INVERSE: rows 58-60 fail on 9b762281.  Row 60 is
+# the breaking shapes (each answers the same on both sides) plus one mover:
+# a package with an AUTOLOAD -- perl, compiling `(nosub)`, knows no sub nosub
+# and reads the string; 9b762281 called it, so AUTOLOAD answered "AL".
+test_cl('a lone bareword in a bare paren list is the string: slice, assignment, @ISA',
+    qq{print "", (Red)[0], " ", (Fizz, Buzz)[1], "\\n"; my \@l = (Green); my \@m = (Green, Blue);\n}
+  . qq{package Foo; our \@ISA = (Exporter); package main; print "\@l | \@m | \@Foo::ISA\\n";},
+    "Red Buzz\nGreen | Green Blue | Exporter\n");
+test_cl('a lone bareword as return list, code-ref argument and foreach list is the string',
+    qq{sub r { return (Qux) } my \$c = sub { "<\@_>" };\n}
+  . qq{print r(), " ", \$c->(Arg), " ", -(Neg), "\\n"; for my \$x (Elem) { print "\$x\\n" } print "\$_\\n" for (Elm);},
+    "Qux <Arg> -Neg\nElem\nElm\n");
+test_cl('a bare paren list still calls a declared, imported, constant or builtin name',
+    qq{use File::Spec::Functions; use constant K => 7;\n}
+  . qq{sub foo { "F" } my \@a = (foo); my \@b = (later); sub later { "L" } my \@c = (later);\n}
+  . qq{package P; our \$AUTOLOAD; sub AUTOLOAD { "AL" } our \@d = (nosub); package main;\n}
+  . qq{my \@t = (time); print "\@a \@b \@c ", (curdir), " ", (K), " \@P::d ", scalar(\@t), "\\n";},
+    "F later L . 7 nosub 1\n");

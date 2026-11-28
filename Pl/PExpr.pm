@@ -4282,7 +4282,7 @@ sub handle_subcalls {
       # CL symbol and the load died "unbound variable" (task #2664).
       # (A fresh token carries the mark: the verdict is this parse's own.)
       if (!$self->environment->has_pragma('strict_subs')
-          && $self->_is_sole_call_argument($now, 1)) {
+          && $self->_is_paren_list_term($now, 1)) {
         my $w = PPI::Token::Word->new($now->content);
         $w->{_bareword_string} = 1;
         $e->[$i] = $w;
@@ -4842,7 +4842,7 @@ sub handle_subcalls {
           && $i == 0
           && !($self->has_environment
                && $self->environment->has_pragma('strict_subs'))
-          && $self->_is_sole_call_argument($now)) {
+          && $self->_is_paren_list_term($now)) {
         # A FRESH token carries the mark, never the shared PPI Word: the
         # verdict is this parse's, and a later parse of the same statement
         # (after a nested `sub inner` is registered) answers `yes` and must
@@ -6269,12 +6269,14 @@ sub _bareword_callable_here {
   return 'no';
 }
 
-# Is the Word TOK the WHOLE argument list of a parenthesised call to a sub
-# or method -- `foo(n)`, `foo (n)`, `$o->m(n)`, `&foo(n)` -- and not of a
-# builtin or a keyword (task #2664)?  Read from the PPI tree: TOK alone in the
-# Expression of a List whose previous sibling is the callee's Word.  With
-# ANY_ELEMENT, TOK may be any one whole comma-separated element of that list.
-sub _is_sole_call_argument {
+# Is the Word TOK the WHOLE content of a parenthesised list where perl reads a
+# bareword as a TERM -- the argument list of a call to a sub or method
+# (`foo(n)`, `foo (n)`, `$o->m(n)`, `&foo(n)`, task #2664) or a BARE list
+# (`(n)[0]`, `@l = (n)`, #1594) -- and not of a builtin or a keyword?  Read
+# from the PPI tree: TOK alone in the Expression of a List, and what precedes
+# the List.  With ANY_ELEMENT, TOK may be any one whole comma-separated
+# element of that list.
+sub _is_paren_list_term {
   my ($self, $tok, $any_element) = @_;
   return 0 unless ref($tok) && $tok->isa('PPI::Token::Word');
   if ($any_element) {
@@ -6287,11 +6289,27 @@ sub _is_sole_call_argument {
     return 0 if $tok->sprevious_sibling || $tok->snext_sibling;
   }
   my $expr = $tok->parent;
-  return 0 unless $expr && $expr->isa('PPI::Statement::Expression');
+  # PPI wraps a foreach list's content in a plain Statement (`for my $x (W)`)
+  # where a call's argument list gets a Statement::Expression.
+  return 0 unless $expr && ($expr->isa('PPI::Statement::Expression')
+                            || ref($expr) eq 'PPI::Statement');
   return 0 if $expr->sprevious_sibling || $expr->snext_sibling;
   my $list = $expr->parent;
   return 0 unless $list && $list->isa('PPI::Structure::List');
   my $callee = $list->sprevious_sibling;
+  # A BARE list -- nothing that takes the parens as ITS argument list -- reads
+  # a bareword element as a TERM exactly as a user call's argument list does
+  # (#1594): `(Word)[0]`, `my @l = (Word)`, `our @ISA = (Exporter)`, a
+  # code-ref call's `->(Word)`, `-(Word)`, `return (Word)`, a foreach list
+  # `for my $x (Word)`.  A filetest's parenthesised operand is a HANDLE slot
+  # (`-t (STDIN)`), so it is not one.
+  return 1 if !$callee;
+  if ($callee->isa('PPI::Token::Operator')) {
+    return $callee->content =~ /\A-[A-Za-z]\z/ ? 0 : 1;
+  }
+  return 1 if $callee->isa('PPI::Token::Symbol');            # for my $x (…)
+  return 1 if $callee->isa('PPI::Token::Word')
+           && $callee->content =~ /\A(?:return|for|foreach)\z/;
   return 0 unless $callee && $callee->isa('PPI::Token::Word');
   my $name = $callee->content;
   (my $core = $name) =~ s/^CORE::(?:GLOBAL::)?//;
@@ -6552,7 +6570,7 @@ sub _array_subscript_word_node {
   return $self->make_node(PPI::Token::Quote::Single->new("'$name'"))
     if $verdict eq 'not-yet';
   # A FRESH token carries the mark, never the shared PPI Word (a re-parse of
-  # the same statement may answer differently: `_is_sole_call_argument`'s arm).
+  # the same statement may answer differently: `_is_paren_list_term`'s arm).
   my $w = PPI::Token::Word->new($name);
   $w->{_bareword_runtime} = 1;
   return $self->make_node($w);
