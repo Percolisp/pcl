@@ -1,5 +1,7 @@
 # s543 -- HAND-OVER at the session's end (2026-11-28 10:4x; the USER ended the session) -- NEXT ACTION for the next reviewing session
 
+**SUPERSEDED 2026-11-28 15:2x: the session RESUMED (`s543/resume-1128.md`).  Both stopped batches below have MERGED (s543t2 = MAIN-READY-119 `c6fc07d4`, s543x = MAIN-READY-120 `e7ba7cf6`, ROSETTA 596 of 650); the unwritten brief is written as two (`s543aa`, `s543ab`); THE ROUND runs as `s543ac`.  THE CURRENT STATE AND NEXT ACTION = the LAST section of `s543/PAUSE-s543.md`.  What follows is the hand-over of 10:4x, kept for its standing words, its unconfirmed rulings and its cost flags.**
+
 Nothing runs (verify: `pgrep -af 'sbcl|prove|sweep'`, `cat ~/pcl-agent-scratch/s513/HEAVY.holder*`).  Main = `origin/main`
 = CODE **MAIN-READY-118 `96bf714c`** (generation v2-17100) + record commits.  Numbers = CLAUDE.md "Test Status".  Read
 `s543/PAUSE-s543.md` BOTTOM-UP for the night (the sections from "2026-11-27 21:3x" on).  The hand-over of 2026-11-25 (three
