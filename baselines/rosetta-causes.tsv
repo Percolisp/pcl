@@ -41,7 +41,6 @@
 #
 # area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause
 rosetta/0047-Amb	DIFF	1	NOT-SUPPORTED	NS:ns-regex-code-blocks -- the (?{...}) block is stripped, announced
-rosetta/0188-Centre-and-radius-of-a-circle-passing-th	DIFF	1	LOUD	#5503 -- `my ((..), (..), (..)) = LIST` is not flattened, the wrong coordinates divide by zero
 rosetta/0193-Character-codes	DIFF	1	MODULE-MISSING	NS:ns-xs -- Unicode::Normalize is XS
 rosetta/0293-Count-the-coins	DIFF	1	EXHAUSTED	#1929 -- a 100,000-deep memoized recursion exhausts the binding stack at depth ~10,000 (raw dump: #2556)
 rosetta/0306-Cumulative-standard-deviation	DIFF	1	LOUD	#5505 -- `my $x, $y;` in a block whose named sub uses $x refuses the file (possibly captured)

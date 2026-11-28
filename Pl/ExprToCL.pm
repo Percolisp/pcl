@@ -2124,7 +2124,8 @@ sub gen_binary_op_form {
       return ['p-setf', $left, $right];
     }
     if ($left_flat =~ /^\(vector[ )]/) {
-      return $self->_aggregate_assign_value(['p-list-=', $left, $right], $node_id);
+      return $self->_aggregate_assign_value(['p-list-=', _flat_place_vector($left), $right],
+                                            $node_id);
     } elsif ($left_flat =~ /^\(p-cast-% /) {
       # %$ref = (list): assign to a dereferenced hash
       return ['p-hash-deref-=', $left, $right];
@@ -2796,6 +2797,39 @@ sub _elem_assign_target_p {
 # or a method invocant (task #142 records three failed global attempts).
 # Returns the CL string literal, or undef when the argument is not a bareword —
 # then the caller generates it normally (quoted string, `shift`, expression…).
+# A list assignment's PLACE VECTOR is FLAT (#5503): perl flattens every paren
+# level of the left side before it assigns, so `(($p, $q), ($r, $s)) = LIST`
+# and `my ($u, ($v, $w)) = LIST` are four / three targets in order, and an
+# inner array still slurps the rest (`(($a, @r), $z) = (1, 2, 3)` leaves $z
+# undef).  A nested paren group lowers to a nested `(vector …)`, which
+# p-list-= read as ONE slot; the nesting is spliced out here, where the place
+# vector is built, so every reader of the form (the macro, the magic-write
+# scan) sees the targets perl assigns.  An inner group comes in the two
+# shapes gen_progn_form's LIST arm builds -- `(vector …)` when every member is
+# one scalar, `(p-flatten-args (list …))` when one is an aggregate, an element
+# or a slice -- and both are a GROUP here, never a value.  A `(p-list-x …)`
+# repeat or any other element form is a target of its own and is kept.
+sub _flat_place_vector {
+  my ($v) = @_;
+  my $members = sub {
+    my ($f) = @_;
+    return undef unless ref($f) eq 'ARRAY' && @$f && !ref($f->[0]);
+    return [@$f[1 .. $#$f]] if $f->[0] eq 'vector';
+    return [@{ $f->[1] }[2 .. $#{ $f->[1] }]]
+      if $f->[0] eq 'p-flatten-args' && @$f == 2 && ref($f->[1]) eq 'ARRAY'
+      && ($f->[1][0] // '') eq 'list' && ($f->[1][1] // '') eq 'list';
+    return undef;
+  };
+  return $v unless ref($v) eq 'ARRAY' && ($v->[0] // '') eq 'vector';
+  my @out;
+  for my $e (@$v[1 .. $#$v]) {
+    my $m = $members->($e);
+    if ($m) { my $f = _flat_place_vector(['vector', @$m]); push @out, @$f[1 .. $#$f] }
+    else    { push @out, $e }
+  }
+  return ['vector', @out];
+}
+
 # The LHS of `(EXPR) = …` when EXPR is a sole TERNARY: `($c ? $a : $b) = V`
 # is a SCALAR assignment in perl (the ternary is an lvalue, perlop), not a
 # one-element list assignment.  Returns the ternary node's id, or undef when
