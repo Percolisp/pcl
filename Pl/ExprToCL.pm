@@ -296,6 +296,11 @@ my %OP_EXCEPTIONS = (
 # the same four heads independently: `\substr(…)` / `\pos` / `\vec` / `\$#a`
 # want the `-ref` form (a scalar ref to the live cell), and an `=~` target
 # whose RHS WRITES wants the bare `-lvalue-cell` (the cell itself, which
+# The SHORT-CIRCUIT operators: the value is one of the operands, in the
+# operator's own context (gen_binary_op_form re-derives the right operand's),
+# and neither operand is an lvalue (#5511: they are lowered as plain reads).
+my %SHORT_CIRCUIT_OP = map { $_ => 1 } ('&&', 'and', '||', '//', 'or');
+
 # do-regex-subst then writes through box-set).  Consumers: gen_prefix_op_form's
 # `\` arm and _write_through_form.
 my %MAGIC_LVALUE_BASE = (
@@ -1918,7 +1923,10 @@ sub gen_binary_op_form {
     # #3611: the hash-cast LHS of `=` is a WRITE, so its operand takes the
     # vivifying accessor (the `@` twin always does; see the cast arm).
     local $self->{_hash_assign_lhs} = ($op eq '=') ? $kids->[0] : undef;
-    my $l = $self->gen_node_form($kids->[0]);
+    # A short-circuit operator's operands are plain reads (#5511, _rvalue_form).
+    my $l = $SHORT_CIRCUIT_OP{$op}
+          ? $self->_rvalue_form(sub { $self->gen_node_form($kids->[0]) })
+          : $self->gen_node_form($kids->[0]);
     $self->lvalue_context($saved_lv);
     if ($writes && ($MAGIC_LVALUE_BASE{ _place_head($l) } || _place_head($l) eq 'p-cast-$')) {
       $l = _write_through_form($l) // $l;
@@ -2003,12 +2011,14 @@ sub gen_binary_op_form {
   # element) used to stop at the operator: `my $x = (1 and 2, 0)` lowered the
   # comma list `2, 0` as the stale LIST of the paren list's kid -- a vector,
   # ARRAY(0x1) (#5230).  An EXPLICIT annotation only (#611's licence).
-  if ($op eq '&&' || $op eq 'and' || $op eq '||' || $op eq '//' || $op eq 'or') {
+  if ($SHORT_CIRCUIT_OP{$op}) {
     my $own = defined $node_id ? $self->expr_o->get_node_context_raw($node_id) : undef;
     $self->expr_o->set_node_context($kids->[1], $own) if defined $own;
   }
 
-  my $right = $self->gen_node_form($kids->[1]);
+  my $right = $SHORT_CIRCUIT_OP{$op}
+            ? $self->_rvalue_form(sub { $self->gen_node_form($kids->[1]) })
+            : $self->gen_node_form($kids->[1]);
 
   # `$s =~ $p` with `use re '/FLAGS'` in force: perl compiles a RUN-TIME
   # pattern with the op's default modifiers too (#4042, probed: `use re '/i';
@@ -2522,11 +2532,25 @@ sub _elem_container_form {
 # by READING the subscript, or that fix vivifies a key no statement wrote.
 sub _subscript_form {
   my ($self, $kid_id, $is_key) = @_;
+  return $self->_rvalue_form(sub {
+    $is_key ? $self->_hash_key_form($kid_id) : $self->gen_node_form($kid_id) });
+}
+
+# A PLAIN READ whatever lvalue context the enclosing form was asked in (the
+# ONE binding; GEN is a thunk that lowers the operand): a subscript (#4741),
+# the operands of a short-circuit operator and a ternary's CONDITION (#5511,
+# s543z) -- none of them is an lvalue in perl, so none may take the vivifying
+# `-box` accessor an enclosing modifying dereference asks for:
+# `pop @{ $h{k} || [] }` creates no `$h{k}`, `shift @{ $a[-1] // [] }` on an
+# empty array does not die.
+sub _rvalue_form {
+  my ($self, $gen) = @_;
   my $lv = $self->lvalue_context;
   $self->lvalue_context(0);
-  my $form = $is_key ? $self->_hash_key_form($kid_id)
-                     : $self->gen_node_form($kid_id);
+  my $form = eval { $gen->() };
+  my $err  = $@;
   $self->lvalue_context($lv);
+  die $err if $err;
   return $form;
 }
 
@@ -4471,7 +4495,9 @@ sub gen_ternary {
     $self->expr_o->set_node_context($kids->[1], $ctx);
     $self->expr_o->set_node_context($kids->[2], $ctx);
   }
-  my $cond = $self->gen_node_form($kids->[0]);
+  # The CONDITION is a plain read even when the ternary is an lvalue (#5511,
+  # _rvalue_form): `\($h{c} ? $x : $y)` creates no `$h{c}`.
+  my $cond = $self->_rvalue_form(sub { $self->gen_node_form($kids->[0]) });
   my $then  = $self->gen_node_form($kids->[1]);
   my $else  = $self->gen_node_form($kids->[2]);
 

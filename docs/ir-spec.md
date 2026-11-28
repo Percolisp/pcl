@@ -3071,6 +3071,16 @@ subscript that is itself a modifying or `\` expression keeps its own context
 multi-level read subscript vivifies its intermediate levels as any rvalue
 chain does (`$x{$y{a}{b}}` creates `$y{a}`).
 
+**A short-circuit operand and a ternary's condition are reads too**
+(normative, s543z, #5511; the same `_rvalue_form`): the operands of `&&`
+`||` `//` `and` `or` and the condition of `?:` are lowered in rvalue context
+whatever context the whole expression is in -- the block of a MODIFYING
+dereference (`pop @{ $h{k} || [] }` creates no `$h{k}`; `shift @{ $a[-1] //
+[] }` on an empty array is undef, no death), a `\` operand (`\($h{c} ? $x :
+$y)` creates no `$h{c}`).  The plain `push @{ $h{k} }, 1` and the assignment
+`push @{ $h{k} ||= [] }, 1` vivify as before; a ternary's BRANCHES keep the
+context.
+
 **A dereferenced BLESSED hash spreads like any hash (normative, s536i,
 #4683).**  In every list builder -- `p-flatten-args` / `p-map-flat`
 (`%p-flatten-arg-into`), the copying parameter flattener, push, unshift -- a

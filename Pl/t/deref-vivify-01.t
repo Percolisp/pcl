@@ -244,4 +244,23 @@ TODO: {
        "r31 []\n", 'no-strict scalar(@$undef): undef');
 }
 
+# #5511 (s543z): the operands of a SHORT-CIRCUIT operator and a ternary's
+# condition inside a MODIFYING dereference are plain reads -- `pop @{ $h{k} ||
+# [] }` creates no $h{k} (it was fetched as the vivifying box: a key with an
+# undef value), `shift @{ $a[-1] // [] }` on an empty array died "Modification of
+# non-creatable array value"; the plain `push @{ $h{k} }, 1` and `||=` still
+# vivify.  Probed perl 5.40.3.
+is(run_cl('use strict; my @r; sub ks { my $h = shift; join(",", map { $_ . (ref $h->{$_} ? "=" . ref $h->{$_} : "") } sort keys %$h) || "-" }'
+        . '{ my %h; my $y = pop @{ $h{k} || [] }; push @r, "a:" . ks(\%h) }'
+        . '{ my %h; my $y = shift @{ $h{k} // [] }; push @r, "b:" . ks(\%h) }'
+        . '{ my @b; my $x = shift @{ $b[-1] // [] }; push @r, "c:" . (defined $x ? "d" : "u") . scalar(@b) }'
+        . '{ my %h; push @{ $h{k} }, 1; push @r, "d:" . ks(\%h) }'
+        . '{ my %h; push @{ $h{k} ||= [] }, 1; push @r, "e:" . ks(\%h) }'
+        . '{ my %h; unshift @{ $h{k} || [] }, 1; my @s = splice @{ $h{j} && $h{i} || [] }, 0; push @r, "f:" . ks(\%h) }'
+        . '{ my %h = (k => [1, 2]); my $z = pop @{ $h{k} || [] }; push @r, "g:" . scalar(@{ $h{k} }) . ":$z" }'
+        . '{ my %h; my ($x, $y); my $s = \($h{c} ? $x : $y); push @r, "h:" . ks(\%h) }'
+        . 'print "@r\n";'),
+   "a:- b:- c:u0 d:k=ARRAY e:k=ARRAY f:- g:1:2 h:-\n",
+   '#5511 a || / // / && default or a ternary condition in a modifying deref is a plain read');
+
 done_testing();
