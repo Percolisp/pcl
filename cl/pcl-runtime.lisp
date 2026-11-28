@@ -12362,14 +12362,18 @@ per element."
      `(p-glob-assign ,(cadr place) ,(caddr place) ,value))
     ((and (listp place) (eq (car place) 'p-dynamic-typeglob) (= (length place) 2))
      `(p-glob-assign-dynamic ,(cadr place) ,value))
+    ;; The assignment ANSWERS the value stored (perl: the lvalue read back, the
+    ;; new window's text), not the replaced text the 4-arg call returns
+    ;; (s543z, with #5516's vec: `(substr($s, 0, 2) = "XYZ")` is XYZ).
     ((and (listp place) (eq (car place) 'p-substr))
-     (let ((args (cdr place)))
+     (let ((args (cdr place))
+           (v (gensym "V")))
        (cond
          ((= (length args) 2)
-          `(p-substr ,(car args) ,(cadr args) nil ,value))
+          `(let ((,v ,value)) (p-substr ,(car args) ,(cadr args) nil ,v) ,v))
          ((= (length args) 4)
           `(error "Can't modify substr in scalar assignment"))
-         (t `(p-substr ,@args ,value)))))
+         (t `(let ((,v ,value)) (p-substr ,@args ,v) ,v)))))
     ;; Other complex place (fallback): an element / cell BOX.  The value of
     ;; the assignment is its LEFT side, the lvalue (perl's sassign returns
     ;; the target SV), so a box place answers the BOX -- as p-scalar-= and
@@ -12601,8 +12605,10 @@ per element."
   ;; writers).  A 2-arg substr place writes with LEN nil, as p-setf's arm.
   (defsetf p-pos (var) (new) `(p-pos ,var ,new))
   (defsetf p-vec (str offset bits) (new) `(p-vec-set ,str ,offset ,bits ,new))
+  ;; substr's writer answers the NEW text (the compound family's value: the
+  ;; lvalue read back, s543z), not the replaced text the 4-arg call returns.
   (defsetf p-substr (str start &optional len) (new)
-    `(p-substr ,str ,start ,len ,new))
+    `(progn (p-substr ,str ,start ,len ,new) ,new))
   (defsetf p-array-last-index (arr) (new) `(p-set-array-length ,arr ,new))
 
   (defun %p-elem-place-p (place)
@@ -13233,7 +13239,24 @@ per element."
                    (not (member (car place) '(p-aref-box p-gethash-box p-cast-$)))
                    (not (%p-accessor-place-p place)))
           (let ((tmp (gensym "PLACE")))
-            `(let ((,tmp ,place)) (,macro ,tmp)))))))
+            `(let ((,tmp ,place)) (,macro ,tmp))))))
+
+  (defun %p-pre-incdec-accessor-form (place step)
+    "The prefix ++ / -- of an ACCESSOR place (%p-accessor-place-p): STEP
+     (perl-increment or perl-decrement) of its value, stored back with SETF,
+     and the NEW value as the answer.  For every place but vec that is the
+     value computed; for vec it is what the store KEPT -- a vec field
+     truncates to its width, perl answers the lvalue read back, and
+     p-vec-set answers exactly that field (`++vec($s, 0, 8)' on 255 stores 0
+     and answers 0, #5516).  Every other place stores what it is given, so
+     the computed value is its answer (and its writer's answer is not asked:
+     not every place's SETF answers the value)."
+    (if (eq (car place) 'p-vec)
+        `(setf ,place (,step ,place))
+        (let ((tmp (gensym "TMP")))
+          `(let ((,tmp (,step ,place)))
+             (setf ,place ,tmp)
+             ,tmp)))))
 
 (defmacro p-pre++ (place)
   "Perl prefix ++ - works on boxed values, hash/array elements, and derefs.
@@ -13253,10 +13276,7 @@ per element."
           ;; Traditional setf-able places (p-aref, p-gethash, etc)
           ((and (listp real-place)
                 (%p-accessor-place-p real-place))
-           (let ((tmp (gensym "TMP")))
-             `(let ((,tmp (perl-increment ,real-place)))
-                (setf ,real-place ,tmp)
-                ,tmp)))
+           (%p-pre-incdec-accessor-form real-place 'perl-increment))
           ;; Boxed scalar — or a RAW slot: %p-incdec-store-form decides.
           (t (%p-incdec-store-form real-place `(perl-increment ,real-place)))))))
 
@@ -13332,10 +13352,7 @@ per element."
           ;; "#S(p-box …) is not of type number".)
           ((and (listp real-place)
                 (%p-accessor-place-p real-place))
-           (let ((tmp (gensym "TMP")))
-             `(let ((,tmp (perl-decrement ,real-place)))
-                (setf ,real-place ,tmp)
-                ,tmp)))
+           (%p-pre-incdec-accessor-form real-place 'perl-decrement))
           ;; Boxed scalar — or a RAW slot: %p-incdec-store-form decides.
           (t (%p-incdec-store-form real-place `(perl-decrement ,real-place)))))))
 
@@ -28546,7 +28563,10 @@ would consume, so it dies naming the stream (rule 12)."
         ;; Write modified string back to the box (routes through STORE for tied vars)
         (when (p-box-p str-box)
           (box-set str-box s-ext))
-        val))))
+        ;; The answer is the FIELD as stored -- VAL masked to BITS bits -- which
+        ;; is what perl's assignment answers (the lvalue read back): `(vec($s,
+        ;; 0, 8) = 300)` is 44, a compound `+=` past the width wraps (#5516).
+        (logand val (1- (ash 1 bits)))))))
 
 ;;; ============================================================
 ;;; Extended-range calendar helpers (Howard Hinnant civil_from_days)
