@@ -18,6 +18,7 @@
 # (the file-level reason covers it wholesale, as before #185).  It must be
 # hand-placed and justified by a MEASUREMENT that the row set is
 # nondeterministic; --bless-rows never invents it and never overwrites it.
+# s543ac (THE ROUND on MAIN-READY-120 e7ba7cf6 = code 89ff243e, v2-17350) -- EDITED BY HAND (not a --bless-rows): run/fresh_perl.t "\# core dump in 20000716.007 (\#3516)" OUT = s543u (MAIN-READY-117: the program `"x" =~ /(\G?x)?/` passes; one-file MR-116 71/20 -> MR-117 72/19); class/field.t *summary* -> its 32 diverging rows = s543w (MAIN-READY-116: the file no longer dies after its third refused class form, every refused form is recovered and the file runs to its end; ~/pcl-agent-scratch/s543/round3/comp-quick-suitelog/class_field.t.fails.tsv, the keys by the runner's own projection).
 # s543s (2026-11-23, Opus 5.5; THE ROUND on MAIN-READY-108 4a0fd0ec = code ee197b1c) -- ONE STALE row LEFT BY HAND (not a --bless-rows): run/fresh_perl.t "@list = ([ 'one', 1 ], [ 'two', 2 ]);" = s543e (MAIN-READY-104, the list-slice lowering #3100 + #2766: `(grep ..., @list)[0]` as a sub value; one-file MR-103 XDIFF 70/21 -> MR-104 STALE 71/20, ~/pcl-agent-scratch/s543/round2/specs/comp1.log).
 # s543r (2026-11-21, Opus; THE ROUND on MAIN-READY-100 64353611 = code 503f24d2) -- ONE STALE row LEFT BY HAND (not a --bless-rows): run/fresh_perl.t "$foo=undef; $foo->go;" = s543a (MAIN-READY-99, line tracking ON: "Can't call method "go" on an undefined value at - line 1."; one-file runs MR-98 69/22 (the row diverges) -> MR-99 70/21 (it does not), round/comp1/).  It passes in the companion --all --quick (round/comp-quick-all.log) and in the one-file runs.
 # s542r (2026-11-16, Opus; THE ROUND on main code cc36604b = MAIN-READY-95) -- ELEVEN STALE rows LEFT BY HAND (row by row, not a --bless-rows: the round edits baselines, it never re-blesses them from a run): cmd/for.t "[perl #78194] Lone C-style for in a block" + op/signatures.t "class / defer / try does not swallow trailing comma" = s537a (MAIN-READY-88; MR-87 -> MR-88 one-file runs); op/signatures.t "($a) interpreted as protoype when not enabled" (between MAIN-READY-63 and -85); run/fresh_perl.t "package X;" x4 + "{" x2 = s538b (MAIN-READY-89, DESTROY at program exit; MR-88 63/28 -> MR-89 69/22).  Each passes in the companion --all --quick (round/comp-quick-all.log) and in the one-file runs.
@@ -34,7 +35,38 @@ class/accessor.t	accessor with altered name
 class/class.t	*summary*
 class/construct.t	*summary*
 class/destruct.t	*summary*
-class/field.t	*summary*
+class/field.t	$next_x after constructing two
+class/field.t	$next_x before any objects
+class/field.t	$obj->count after invoking closure x 3
+class/field.t	$obj->count after invoking method-closure x 3
+class/field.t	$pos->x
+class/field.t	$pos->y
+class/field.t	Array field can be constant initialised
+class/field.t	Array fields initialised from earlier fields
+class/field.t	Constructor fails without y
+class/field.t	Defaulting expression evaluated for missing value
+class/field.t	Defaulting expression not evaluated for passed value
+class/field.t	Failure from missing y argument
+class/field.t	Field initialised by :params
+class/field.t	Field initialised by defaulting expressions
+class/field.t	Fields are distinct between instances
+class/field.t	Fields of multiple unit classes remain distinct
+class/field.t	Hash field can be constant initialised
+class/field.t	Object 1 has correct array field
+class/field.t	Object 1 has correct hash field
+class/field.t	Object 1 has x == 1
+class/field.t	Object 2 has x == 2
+class/field.t	Scalar field can be constant initialised
+class/field.t	Scalar fields initialised from earlier fields
+class/field.t	Values for "yes"
+class/field.t	Values for 0
+class/field.t	Values for missing
+class/field.t	Values for undef
+class/field.t	[at t/class/field.t line 294]
+class/field.t	__CLASS__ in field initialisers
+class/field.t	array storage
+class/field.t	hash storage
+class/field.t	scalar storage
 class/inherit.t	*summary*
 class/inherit.t	:isa attribute trims whitespace
 class/inherit.t	@Testcase1B::ISA is set correctly
@@ -2317,7 +2349,6 @@ run/fresh_perl.t	BEGIN { undef = 0 }
 run/fresh_perl.t	[perl \#112312] crash on syntax error
 run/fresh_perl.t	[perl \#112312] crash on syntax error - another test
 run/fresh_perl.t	\# [ID 20001202.002 (\#4821)] and change \#8066 added...
-run/fresh_perl.t	\# core dump in 20000716.007 (\#3516)
 run/fresh_perl.t	for ("ABCDE") {
 run/fresh_perl.t	if (@ARGV) { print "" }
 run/fresh_perl.t	my $foo = Bar->new();
