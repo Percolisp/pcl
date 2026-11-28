@@ -2218,6 +2218,28 @@ backslash-Q in pattern TEXT built at run time is the letter Q.  Example:
 `/\Q$e\E/` with `$e = "a.b\n"` is `(p-quotemeta $e)`, and `/\Qa.b/` is the native
 literal `a\.b`.
 
+**`\N{NAME}`** (s543y, task #1494) is one of those escapes, in every
+double-quotish place -- a string, a here-doc, `qq`, an s/// replacement, a
+tr/// list, a string eval's text -- and is resolved by THE SAME decoder, at
+transpile time, through perl's own core `charnames` (the transpiler is a perl
+program): a full name, a name alias (`LINE FEED`, `NBSP`), a named sequence
+(several characters; in tr/// perl's compile error), `:short`'s
+`script:name`, and the short names of a `use charnames LIST` script list, a
+`:loose` match, a literal `:alias` pair.  The names in force are the unit's:
+`:full :short` (what perl loads for any `\N{}`), widened by the union of the
+unit's `use charnames` statements -- exact for a valid program, since a name
+one scope does not know is perl's own compile error there.  An unknown name
+is perl's compile error "Unknown charname"; the statement dies.  At run time
+`use charnames` is a no-op (lib/charnames.pm).  Example: `"\N{GREEK SMALL LETTER BETA}"`
+is the one character U+03B2, `"\N{LATIN CAPITAL LETTER A WITH MACRON AND GRAVE}"` two.
+
+**An interpolated NAME ends where perl's does** (s543y, task #5470): its
+characters are ASCII `\w` in a unit without `use utf8` (a byte >= 0x80 ends
+it) and perl's identifier characters (XID_Continue within `\w`) in one with
+it -- one predicate (`Pl::InterpScan` `ident_char_rx`) asked by every scan of
+interpolating text and by the rename fixer.  Example: in a UTF-8 file without
+the pragma `"$x²"` is `$x` followed by the bytes C2 B2.
+
 ### 3.2g2 A CR in the source is a character -- its reading depends on the UNIT (normative, s539c, task #4761)
 
 A literal's text, a here-doc body and the `__DATA__` / `__END__` section are
@@ -2255,10 +2277,13 @@ Example: with no pragma, `lc "\xC3\x80B"` is `"\xC3\x80b"` (raw UTF-8 of
 under `use v5.12` the first is `"\xE3\x80b"` (perl corrupts it too).
 
 The regex `/a` modifier (and `/aa`, and inline `(?a)` `(?a:…)`, and a
-`qr//a` interpolated) makes `\w \W \s \S \b \B` ASCII-only (`\s` =
-`[\t\n\x0B\f\r ]`); `\d` and the POSIX classes are ASCII in every regime.
-Regex classes at a /d site are NOT regime-dependent yet (#2092 phase 2):
-they match by Unicode rules for every string.
+`qr//a` interpolated) makes `\d \D \w \W \s \S \b \B` and the POSIX classes
+ASCII-only (`\s` = `[\t\n\x0B\f\r ]`).  Regex classes at a /d site are NOT
+regime-dependent yet (#2092 phase 2): they match by Unicode rules for every
+string -- since s543y (task #2440) that is true of `\d`, `\s`, `\w`, `\b` and
+every `[[:NAME:]]` too (§10-uni), where perl, for an UN-decoded byte string at
+a /d site, uses ASCII rules for chars 128-255 (not-supported.md "The
+per-scalar UTF-8 flag").
 
 ### 3.3 `p-true-p` (truthiness)
 
@@ -4402,6 +4427,15 @@ via `(p-register-pkg-name :Animal "Animal")` — string-level lookups
 (method dispatch, `ref`) go through that registry. Multi-segment names
 (`File::Basename`) keep their exact spelling as `|File::Basename|`.
 A qualified Perl variable `$Foo::x` is the symbol `$x` in namespace `FOO`.
+
+**One spelling per name, at every site (normative, s543y, task #5514):** a
+name carrying a non-ASCII character is emitted pipe-quoted (`|$é|`) -- bare,
+the reader would NFKC-fold and case-invert it into ANOTHER symbol -- and every
+token that names a variable is `Pl::CLForm::cl_sym`'s spelling: its binding,
+each read, and each WRITE form alike (the raw-slot `p-incf-raw` / `p-decf-raw` /
+`OP=-raw` / `setf` / `%pcl-str-append`, a promoted cell's `p-defcell`, a decl
+tail, a self-referencing declaration's copy).  An ASCII name stays bare.
+Example: `use utf8; my $é = 5; $é += 2` is `(p-let ((|$é| :scalar 5)) (p-incf-raw |$é| 2 :numeric) …)`.
 
 **Two "current packages", and a translator must not confuse them
 (normative, s442d):** the host's own reader package (`*package*` in CL) is
@@ -7334,8 +7368,8 @@ perl says):
 
 | escape | meaning | PCL |
 |---|---|---|
-| `\N` | any character but a newline — perl's own definition | EXACT (`[^\n]`).  `\N{NAME}` is a different construct (a named character; unresolved in a pattern, #2199) and is DECLINED here — EXCEPT when the `{` opens a VALID counted quantifier (§10-count's grammar): `\N{3,4}` `\N{ 3 , 4 }` `\N{,2}` are `\N` QUANTIFIED, never a name (s499k, task #2471) |
-| `\X` | an extended grapheme cluster (UAX #29) | APPROXIMATED by the legacy rule `(?>\r\n\|\P{M}\p{M}*\|\p{M}+)` — a base character with its combining marks, or a CRLF pair (since s496a, §10-prop; before, a CRLF pair or one character).  A regional-indicator pair, a Hangul syllable sequence and an emoji ZWJ sequence stay several clusters (task #2381) |
+| `\N` | any character but a newline — perl's own definition | EXACT (`[^\n]`).  `\N{NAME}` is a different construct, the named character (§10-uni) — EXCEPT when the `{` opens a VALID counted quantifier (§10-count's grammar): `\N{3,4}` `\N{ 3 , 4 }` `\N{,2}` are `\N` QUANTIFIED, never a name (s499k, task #2471) |
+| `\X` | an extended grapheme cluster (UAX #29) | EXACT since s543y (§10-uni): Unicode 15.0's rules GB3-GB13 over perl's own tables; it was the legacy approximation `(?>\r\n\|\P{M}\p{M}*\|\p{M}+)` (s496a-s543u, task #2381) |
 
 The rule the family exists for is rule 12's: **a regex escape the translator
 does not implement must not be passed to the engine as a literal letter.**
@@ -7348,6 +7382,36 @@ s543u the rule covers perl's WHOLE escape list (perlre, perlrebackslash): each
 escape and `(?...)` construct is passed through (cl-ppcre has it with perl's
 meaning), translated, or refused loud with a `not-supported.md` id; the table
 is in `not-supported.md` ns-regex-escapes.
+
+### 10-uni. Unicode in patterns: `\N{NAME}`, the classes, `\X` (normative, s543y, tasks #1494 #2440 #2381)
+
+* **`\N{NAME}`** in a pattern LITERAL is resolved when the literal is
+  compiled, by perl's own `charnames` (§3.2g: the same resolver as a string's),
+  and reaches the run-time rewriter as `\x{HEX}` -- a named sequence as
+  `(?:\x{A}\x{B})` -- never as the character itself (`\N{FULL STOP}` must not
+  be a dot).  A name inside a pattern COMMENT is not resolved.  In a pattern
+  assembled at RUN time (`my $n = "\\N{DIGIT ONE}"; /$n/`) the rewriter
+  resolves `\N{U+HEX}` and a full Unicode name from SBCL's name table (equal
+  to perl 5.40's for every name both hold); the aliases, named sequences,
+  algorithmic CJK / Hangul names and the `charnames` options are not known
+  there (not-supported.md ns-regex-escapes).  An unknown name dies.  The last
+  pass writes a `\x{HEX}` as its LITERAL character: an ASCII one that is not a
+  letter or digit becomes cl-ppcre's `\xHH`, so `/a\x{2E}b/` does not match
+  "axb" and `\x{20}` survives /x.
+* **`\d \s \w \b` and the POSIX bracket names** match by perl's Unicode rules
+  for every string (§3.2h): `\d` = `\p{XPosixDigit}`, `\s` = `\p{XPosixSpace}`
+  (VT included), `\w` and `\b`'s word side = `\p{XPosixWord}` (marks, Pc,
+  ZWJ / ZWNJ), `[[:NAME:]]` = `\p{XPosixNAME}` (`[[:ascii:]]` stays ASCII;
+  under /i `[[:lower:]]` and `[[:upper:]]` are `\p{Cased}`); `/a` (and `(?a)`)
+  keeps every one of them ASCII.  One test per name: an ASCII bit table below
+  128, perl's inversion list at or above (loaded at the first non-ASCII
+  character).  Example: `"a\x{663}b" =~ /\d/` matches and `split /\d/` gives
+  two fields; `"\x{E0}" =~ /[[:lower:]]/` matches.
+* **`\X`** is the extended grapheme cluster of UAX #29 as Unicode 15.0 states
+  it (GB9c is 15.1's, not perl 5.40's): the cluster that STARTS where the match
+  stands, ATOMIC; classes from perl's gcb= and Extended_Pictographic tables (a
+  code point perl 5.40 does not know is Other); `\b{gcb}` is the boundaries of
+  these clusters from the string's start.  Example: `() = "\x{1F1EC}\x{1F1E7}\x{1F1FA}\x{1F1F8}" =~ /\X/g` is 2.
 
 ### 10-keep. `\K` moves the match's reported START; nothing else moves (normative, s543u, task #5560)
 

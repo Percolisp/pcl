@@ -216,6 +216,13 @@ neighbour is filed with its frequency and left unless it is ordinary.
   had vanished without a word) -- five programs (0841 1308 0220 1359 1502),
   **ROSETTA 591 -> 596 of 650** on top of batches 1-4 and s543t2, buckets 0
   (the session log, s543x).
+* batch 6 (s543y, 2026-11-28): UNICODE IN NAMES, STRINGS AND PATTERNS -- #5514
+  (a non-ASCII lexical's write sites: 1497 0313), #5470 (a high byte after an
+  interpolated name without `use utf8`: 1336), #1494 (`\N{NAME}` by perl's own
+  charnames at transpile time: 0670 1436 1495), #2440 (`\d \s \w \b
+  [[:NAME:]]` by Unicode rules: 0641), #2381 (`\X` as UAX #29: 1178 1342 1376)
+  -- ten programs, **ROSETTA 596 -> 606 of 650** (the session log, s543y);
+  1498 1499 hold `NS:ns-lvalue-subs`, another mechanism.
 
 **Step 4 -- beside it, one slot:** the ordinary silent wrongs that no Rosetta
 program holds but the board or perl's documentation does (the 21 of the first

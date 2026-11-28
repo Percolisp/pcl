@@ -138,6 +138,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [`reset()` for one-match `?pattern?` and named captures](#reset-for-one-match-pattern-and-named-captures)
 * [Regex control verbs: `(*SKIP)`, `(*FAIL)`, `(*MARK:name)`, `(*PRUNE)`, …](#regex-control-verbs-skip-fail-markname-prune-)
 * [Regex escapes and constructs: passed through, translated, or refused (the audit table)](#ns-regex-escapes)
+* [The run-time `charnames::` functions (`viacode`, `vianame`, `string_vianame`)](#ns-charnames-runtime)
 
 <a id="ns-index-subs"></a>
 ### Subroutines, arguments and closures
@@ -4681,17 +4682,17 @@ meaning is passed through; one it cannot run is REFUSED, loud and trappable.
 Rule 12's worst case is an escape handed to the engine as a LETTER, which
 silently never matches.  The AUDIT of s543u (the rule-12 read against perlre and
 perlrebackslash, every escape and `(?...)` construct probed perl 5.40.3 ->
-5d511ff8 -> the s543u tree) leaves ONE cell in that state, `\N{NAME}`, owned
-by #1494:
+5d511ff8 -> the s543u tree) left ONE cell in that state, `\N{NAME}` (#1494), and s543y
+emptied it: since s543y NO cell of the table silently never matches.
 
 | escape / construct | PCL | how |
 |---|---|---|
 | `\a \e \f \n \r \t \cX \0 \012 \x41` | perl's | passed |
 | `\x{HHHH}`, `\o{OOO}` | perl's | translated (`\o{}` since s543u; it read the letter o) |
-| `\N{U+HHHH}` `\N{NAME}` | **never matches** | #1494 (ordinary; the Unicode batch) |
-| `\w \d \s \W \D \S` | perl's on ASCII | passed; wide-string gaps #2440 |
+| `\N{U+HHHH}` `\N{NAME}` | perl's (a literal's name by perl's own charnames, at transpile time) | translated (s543y, #1494; ir-spec §3.2g, §10-uni); a RUN-TIME pattern's name from SBCL's name table (below) |
+| `\w \d \s \W \D \S`, `[[:NAME:]]` | perl's Unicode sets (`/a`: ASCII) | translated (s543y, #2440; §10-uni) |
 | `\h \H \v \V \R`, `\N` | perl's | translated (#1713, #2050) |
-| `\X` | an APPROXIMATION (below) | translated (#2050, #2381) |
+| `\X` | perl's (UAX #29, Unicode 15.0) | translated (s543y, #2381; §10-uni) |
 | `\pX \p{…} \PX \P{…} \p{^…}` | perl's own sets | translated (#2060); an ungenerated enumerated property DIES (above) |
 | `\A \z \Z \b \B` | perl's | passed |
 | `\K` | perl's | translated (s543u, #5560; ir-spec §10-keep) |
@@ -4728,17 +4729,46 @@ ZWJ where its WB7 does (`"\x{915}.\x{200d}b"`: perl breaks before the period),
 PCL follows UAX #29; a `\K` inside an ATOMIC group whose continuation failed
 can leave a stale keep register, as cl-ppcre leaves a stale capture there.
 
-**`\X` is an APPROXIMATION.** perl's is UAX #29 extended grapheme clusters.
-Since s496a PCL uses the legacy rule `(?>\r\n|\P{M}\p{M}*|\p{M}+)` — a base
-character with its combining marks — which the property support made
-possible (it was one character or a CRLF pair before).  Still different from
-perl: a regional-indicator PAIR, a Hangul L+V(+T) syllable sequence and an
-emoji ZWJ sequence are ONE cluster in perl and several here — task #2381.
+**`\X` is UAX #29's extended grapheme cluster since s543y** (task #2381): rules
+GB3-GB13 as Unicode 15.0 (perl 5.40's) states them, over perl's own gcb= and
+Extended_Pictographic tables (`cl/pcl-uniprops.lisp`), atomic; measured
+identical to perl on 40,000 random strings drawn from every gcb class.  Until
+s543u it was the legacy rule `(?>\r\n|\P{M}\p{M}*|\p{M}+)`, which split a
+regional-indicator pair, a Hangul syllable sequence and an emoji ZWJ sequence.
+
+**`\N{NAME}` in a pattern assembled at RUN time** (`my $n = "\\N{DIGIT ONE}";
+/$n/`) is resolved by the rewriter from SBCL's Unicode name table (equal to perl
+5.40's for the 45,964 names both hold, on SBCL 2.5.2 and 2.6.0 alike): the
+name ALIASES (`LINE FEED`, `NBSP`), the named sequences, the algorithmic CJK /
+Hangul names and the `charnames` options (`:short`, a script list, `:loose`,
+`:alias`) are not known there, and such a name dies "Unknown charname".  A
+LITERAL's `\N{NAME}` -- every one in the corpora -- is perl's own answer.
 
 **The `\p{…}` row left this table's "never matches" column in s496a** (task
 #2060): the properties come from perl's own tables, and core `Text::Wrap`
 5.40.3 (whose main loop is `\PM\pM*`) works.  See
 `docs/regex-unicode-properties.md`.
+
+---
+
+<a id="ns-charnames-runtime"></a>
+## The run-time `charnames::` functions (`viacode`, `vianame`, `string_vianame`)
+
+**Perl behaviour:** `charnames::viacode(0x263A)` is "WHITE SMILING FACE",
+`charnames::vianame("GREEK SMALL LETTER BETA")` 0x3B2,
+`charnames::string_vianame(NAME)` the character(s) -- read at run time from
+perl's `unicore/Name.pl`.
+
+**PCL behaviour:** each DIES, one trappable line naming the function
+(`lib/charnames.pm`, task #5643): the value would be read by the program, so a
+wrong answer is not an option (rule 12), and perl's own module cannot run
+here -- `unicore/Name.pl` is one 1.3-million-character string literal, past
+PCL's limit for a single top-level form.  What `use charnames` is FOR works:
+every `\N{NAME}` the source holds is resolved at transpile time by perl's own
+charnames with the unit's options (ir-spec §3.2g), and `use charnames LIST` is
+a no-op at run time (it no longer prints "No such script" or an
+`Internals::SvREADONLY` notice).  No program of the Rosetta corpus, the
+everyday battery or the CPAN board's libraries calls these functions.
 
 ---
 

@@ -142,11 +142,20 @@ hst= jt= jg= InSC= InPC= nt= vo= bpt= NF*_QC …`) are listed in
 
 ## `\X`
 
-`+p-grapheme-text+` is now perl's legacy approximation
-`(?>\r\n|\P{M}\p{M}*|\p{M}+)` (spelled with the classes already made, because
-the scan inserts it and does not re-scan it): a base character with its
-combining marks.  Still not UAX #29 — a regional-indicator pair, a Hangul
-L+V(+T) sequence and an emoji ZWJ sequence stay several clusters (#2381).
+Since s543y (#2381) `\X` is UAX #29's extended grapheme cluster: the scan writes
+a mark, the parse tree a filter (`%p-gcb-filter` -> `%p-gcb-cluster-end`, rules
+GB3-GB13 of Unicode 15.0), over THESE tables: `gcb` joined `@ENUM_PROPS`
+(`gcb=cr` .. `gcb=lvt`, 13 values; the artifact grew 22,923 bytes, 705,590 ->
+728,513) and `ExtPict` was already generated.  Measured: SBCL 2.5.2's and
+2.6.0's `sb-unicode` tables are byte-identical and both Unicode 15.0, but
+`grapheme-break-class` differs from perl's GCB at U+11720 U+11721 (SBCL
+SpacingMark, perl Other), U+D7C8..D7CA and the surrogates -- so the classes are
+perl's.  The legacy approximation `(?>\r\n|\P{M}\p{M}*|\p{M}+)` (s496a) is gone.
+
+The same tables answer `\d \s \w \b` and the POSIX names above 0x7F since s543y
+(#2440): `xposixdigit` `xposixspace` `xposixword` and `xposixNAME` (`cased`
+for `[[:lower:]]` / `[[:upper:]]` under /i), each behind an ASCII bit table, so
+an ASCII-only program never loads them (`%pcl-unicode-class-test`).
 
 ## User-defined properties
 

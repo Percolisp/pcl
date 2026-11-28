@@ -244,6 +244,19 @@ Cache note for every wiring commit that changes emission: bump
   patterns because the caret-brace magic now interpolates there.  Task #293.
 - Divergences 3–11 of the table above are the dq side's, untouched by this
   consumer; they belong to wiring step 3.
+- **Where a NAME ends is the unit's source regime (s543y, #5470).**  One
+  predicate, `_idc` (exported to the consumers that run their own narrower
+  scans as `ident_char_rx`): ASCII `\w` without `use utf8` (a byte >= 0x80 ends
+  the name, as in toke.c), XID_Continue within `\w` with it; `local
+  $Pl::InterpScan::UTF8_SOURCE`, set by `Pl::Parser2::parse` from the same
+  `use utf8` statement test that decides the source decode.  Asked by every
+  name scan here, VarAnnotator's quote-leaf USE scan, and the rename side's
+  `_interp_fixer` / `_interp_canon` / `_interp_names` (their `\b` had read a
+  high byte as a word character, so a rename never reached `"$q²"`).  A lone
+  Latin-1 graphic byte in braces (`"${\xE9}"`) is still a one-character name
+  (toke.c's VALID_LEN_ONE_IDENT).  Residue: `use utf8` is FILE-wide (a `no utf8`
+  block is read decoded: the standing approximation, #2192), and an eval text
+  is read by its own `use utf8` statement, not its site's.
 
 ## Task state
 
