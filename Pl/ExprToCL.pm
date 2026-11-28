@@ -5752,6 +5752,28 @@ sub _scalar_ctx_pushdown {
   return defined($raw) && $raw == SCALAR_CTX;
 }
 
+# The comma's operand FORMS, in order (#5460) -- both comma emitters
+# (gen_progn_form, gen_tree_val_form's multi-child arm) build them here.  A
+# non-last operand of a comma in SCALAR context is VOID at a NESTED position
+# (PExpr::_comma_operand_context), where the dynamic *wantarray* may be an
+# enclosing binding's -- a call binds it around its own argument list -- so
+# its void wrap is EXPLICIT: the sub-body regime's licence to skip it
+# (wa_void_active: "the ambient is already :void") holds for a STATEMENT only.
+sub _comma_operand_forms {
+  my ($self, $kids, $ctx) = @_;
+  my $env = $self->environment;
+  my @forms;
+  for my $i (0 .. $#$kids) {
+    if ($i < $#$kids && $ctx == SCALAR_CTX && $env) {
+      local $env->{wa_void_active} = 0;
+      push @forms, $self->gen_node_form($kids->[$i]);
+    } else {
+      push @forms, $self->gen_node_form($kids->[$i]);
+    }
+  }
+  return @forms;
+}
+
 # Comma/list expression.  AST-level classification (_node_is_definitely_scalar
 # / _is_array_expr_node), no generated-text inspection.  EMPTY () declines: the
 # text emitter's "(vector )" / "(progn )" carry a trailing space a form cannot
@@ -5782,7 +5804,12 @@ sub gen_progn_form {
     # right operand was a vector in scalar context too (ARRAY(0x1)).
     $self->expr_o->set_node_context($kids->[-1], INHERIT_CTX);
   }
-  my @forms = map { $self->gen_node_form($_) } @$kids;
+  elsif ($ctx == VOID_CTX) {
+    # #5460: a VOID comma is a statement whose value nobody reads -- every
+    # operand is VOID, the last one included (it was LIST).
+    $self->expr_o->set_node_context($kids->[-1], VOID_CTX);
+  }
+  my @forms = $self->_comma_operand_forms($kids, $ctx);
   if ($ctx == 1) {
     my $all_scalar = 1;
     for my $kid_id (@$kids) {
@@ -5793,7 +5820,7 @@ sub gen_progn_form {
     return $all_scalar ? ['vector', @forms]
                        : ['p-flatten-args', ['list', 'list', @forms]];
   }
-  if (@forms > 1 && ($ctx == VOID_CTX || $ctx == INHERIT_CTX)) {
+  if (@forms > 1 && $ctx == INHERIT_CTX) {
     # A sub's LIST value is the FLATTENED list (#3402), built exactly as the
     # LIST_CTX branch above builds one: a kid that is not provably one scalar
     # (an array -- `@_` is a Magic token, not a Symbol --, a call, a nested
@@ -5806,7 +5833,12 @@ sub gen_progn_form {
     for my $kid_id (@$kids) {
       unless ($self->_node_is_definitely_scalar($kid_id)) { $all_scalar = 0; last }
     }
-    return ['if', '*wantarray*',
+    # The LIST arm only where the caller asks for a list (`eq t`): a valued
+    # tail called in VOID context reads :void, and its value is nobody's --
+    # the progn arm, with no vector built (#5460; the arm used to take :void
+    # for a list, every operand LIST).  A VOID comma (a statement) has no
+    # value at all and is the progn below.
+    return ['if', ['eq', '*wantarray*', 't'],
             $all_scalar ? ['vector', @forms]
                         : ['p-flatten-args', ['list', 'list', @forms]],
             ['progn', @forms]];
@@ -6372,7 +6404,7 @@ sub gen_tree_val_form {
   # element, evaluated in scalar context (#611, same rule as gen_progn_form).
   $self->expr_o->set_node_context($kids->[-1], SCALAR_CTX)
     if $self->_scalar_ctx_pushdown($node_id);
-  my @forms = map { $self->gen_node_form($_) } @$kids;
+  my @forms = $self->_comma_operand_forms($kids, $ctx);
   if ($ctx == LIST_CTX) {
     return ['vector', @forms];
   }

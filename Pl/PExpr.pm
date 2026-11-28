@@ -5577,6 +5577,25 @@ sub call_prototype {
   return $self->environment->get_prototype($func_name);
 }
 
+# THE comma's operand context (#5460; perlop "Comma Operator").  In LIST
+# context every operand is LIST -- a list, not the operator.  In any other
+# context it is the comma OPERATOR: the LAST operand has the operator's own
+# context (undef: the caller's rule decides), and every other one is
+# evaluated for its effects -- VOID where the context is KNOWN (scalar: `my $y
+# = (f(), g())` runs f in void; void: `f(), $x = 1;`), the DYNAMIC context
+# where it is the caller's (INHERIT, a valued tail: perl runs `a()` of `sub t
+# { a(), b() }` in the context t was called in -- probed, scalar included).
+# PCL gave every non-last operand LIST, so a //g match there lost its pos and
+# `wantarray` answered true.  Asked for the comma's two node shapes, a bare
+# comma (progn) and a parenthesised one (a multi-child tree_val).
+sub _comma_operand_context {
+  my ($self, $parent_id, $child_index, $parent_ctx) = @_;
+  return LIST_CTX if $parent_ctx == LIST_CTX;
+  my $n = scalar @{ $self->get_node_children($parent_id) || [] };
+  return undef if $child_index >= $n - 1;
+  return $parent_ctx == INHERIT_CTX ? INHERIT_CTX : VOID_CTX;
+}
+
 sub child_context {
   my $self          = shift;
   my $parent_node   = shift;
@@ -5787,9 +5806,18 @@ sub child_context {
     if ($type eq 'ref_funcall') {
       return LIST_CTX if $child_index >= 1;
     }
-    # progn (comma operator) forces list context
+    # progn -- the comma: its operands' contexts are the comma OPERATOR's
+    # rule (#5460, _comma_operand_context); the LAST one is annotated LIST
+    # here and given its context by gen_progn_form (#5125, #611).
     if ($type eq 'progn') {
-      return LIST_CTX;
+      return $self->_comma_operand_context($parent_id, $child_index, $parent_ctx)
+          // LIST_CTX;
+    }
+    # A parenthesised comma (a multi-child tree_val) is the same operator;
+    # its last operand inherits the parent's context (the default below).
+    if ($type eq 'tree_val') {
+      my $c = $self->_comma_operand_context($parent_id, $child_index, $parent_ctx);
+      return $c if defined $c;
     }
 
     # Array/hash constructors are list context

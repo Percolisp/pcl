@@ -19194,7 +19194,13 @@ what changes is that the element is the raw counter rather than a fresh box."
                    ;; list; boxes (refs) stay intact.  p-flatten-args is the
                    ;; same rule @_ uses.
                    (p-flatten-args (list ,@(mapcar (lambda (v) `(p-return-value ,v)) values)))
-                   (p-return-value ,(car (last values)))))))))
+                   ;; Scalar / void: the COMMA OPERATOR -- every operand is
+                   ;; evaluated, in the caller's context, and the value is the
+                   ;; last one's (#5460; perl runs f() of `return f(), g()` in
+                   ;; scalar when the sub is called in scalar).  This arm used to
+                   ;; evaluate the last operand ONLY: f()'s effects were lost.
+                   (progn ,@(butlast values)
+                          (p-return-value ,(car (last values))))))))))
 
 (defmacro p-last (&optional label)
   "Perl last (break) - optionally with label to exit specific loop.

@@ -54,7 +54,7 @@ sub test_cl {
     is($out, $expected, $name) or diag("Got: [$out]");
 }
 
-plan tests => 21;
+plan tests => 23;
 
 # ── Bug 2: p-wantarray return values ──────────────────────────────────────
 
@@ -237,3 +237,24 @@ test_cl('innermost sub sees its own caller context, not grandparent',
      my @r = outer();
      print $r[0], "\n";',
     'S');  # middle() forces inner() to scalar; outer list ctx doesn't leak
+
+# ── #5460 (s543aa): the comma OPERATOR's non-last operands ───────────────────
+# In void or scalar context every operand of a comma but the last is evaluated
+# for its effects -- VOID; a sub's tail comma gives them the caller's context
+# (probed: scalar included); in LIST context every operand is LIST.  PCL gave
+# every non-last operand LIST (a //g match lost its pos, wantarray was true),
+# and `return f(), g()` in scalar never ran f at all.  Probed vs perl 5.40.3
+# (scratch/s543aa/probes/m6); INVERSE: both rows fail on 9b762281.
+test_cl('a void and a scalar comma run their non-last operands in void',
+    'sub w { my $t = shift; print "$t", (defined wantarray ? (wantarray ? "L" : "S") : "V"), " "; $t }
+     w(1), w(2); my $s = (w(3), w(4)); my @l = (w(5), w(6)); print "| $s @l\n";
+     my $str = "aaa"; my $x; $str =~ /a/g, $x = 1; print pos($str) // "u", " ";
+     my $n = 0; $str =~ /\Ga/gc, $n++ while $n < 2; print pos($str) // "u", "\n";
+     sub z { my $q = 0; my @r = (9, scalar((w(7), w(8)))); w(9), w(10); "@r" } print "| ", z(), "\n";',
+    "1V 2V 3V 4S 5L 6L | 4 5 6\n1 3\n7V 8S 9V 10V | 9 8");
+test_cl('a tail comma and return LIST give their operands the caller context',
+    'sub w { my $t = shift; print "$t", (defined wantarray ? (wantarray ? "L" : "S") : "V"), " "; $t }
+     sub tl { my $q = 1; w(1), w(2) } sub rt { return w(3), w(4) }
+     my @a = tl(); my $b = tl(); tl(); print "| @a $b\n";
+     my @c = rt(); my $d = rt(); rt(); print "| @c $d\n";',
+    "1L 2L 1S 2S 1V 2V | 1 2 2\n3L 4L 3S 4S 3V 4V | 3 4 4");

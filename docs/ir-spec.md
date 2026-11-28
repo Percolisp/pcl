@@ -2663,6 +2663,24 @@ caller's context, so void statements inside them carry per-statement
 position emits per-statement binds only where the form is
 context-sensitive (user funcalls, g-modifier matches).
 
+**The comma OPERATOR's operands (normative, s543aa, task #5460).**  In LIST
+context a comma is a list and every operand is LIST.  In any other context it
+is perlop's comma operator: the LAST operand has the operator's own context,
+and every other one is evaluated for its effects only -- VOID where the
+context is known (a void statement `f(), $x = 1;`, a scalar `my $y = (f(),
+g())`: f in void), the CALLER's where it is a valued tail (inherit: perl runs
+`a()` of `sub t { a(), b() }` in the context t was called in, scalar
+included); a VOID comma's last operand is void too.  One rule for the bare
+comma (`progn`) and the parenthesised one (a multi-child `tree_val`),
+`PExpr::_comma_operand_context`; a scalar comma's void operands at a nested
+position carry an EXPLICIT `(p-void-ctx …)` (an enclosing call's
+argument-list binding is the ambient there, never the regime's :void).  A
+VOID comma is `(progn …)`; a valued tail dispatches `(if (eq *wantarray* t)
+LIST-VALUE (progn …))` -- the list value only when the caller asks for a
+list.  `return A, B` in scalar or void context evaluates A (it was skipped).
+Example: `my $s = "aaa"; $s =~ /a/g, $x = 1;` leaves `pos($s)` 1 (the match
+ran in void, a scalar //g), where the LIST operand reset it to undef.
+
 For a translator: this is a hidden argument threaded through every call,
 defaulting to "inherit". Context-sensitivity is *observable* — `wantarray`,
 list-vs-scalar returns, `=~` in list context returning captures — so it

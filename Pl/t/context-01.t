@@ -18,8 +18,8 @@ use lib "$FindBin::RealBin/../..";
 use Pl::VendorPPI;   # PPI, from vendor/PPI/lib (s527a)
 use PPI::Dumper;
 
-use Test::More tests => 47;
-BEGIN { use_ok('Pl::PExpr', qw(SCALAR_CTX LIST_CTX VOID_CTX)) };
+use Test::More tests => 56;
+BEGIN { use_ok('Pl::PExpr', qw(SCALAR_CTX LIST_CTX VOID_CTX INHERIT_CTX)) };
 
 my $code;
 my $doc;
@@ -188,10 +188,28 @@ diag "-------- Comma/Progn Context:";
 ($expr_o, $node_id) = parse_and_annotate('$x, $y, $z', SCALAR_CTX);
 test_node_ctxt($expr_o, $node_id, SCALAR_CTX, "',' expression in scalar ctxt");
 
+# #5460 (s543aa): in scalar context the comma is the OPERATOR (perlop): every
+# operand but the last is evaluated for its effects only -- VOID (perl:
+# `my $y = (w(1), w(2), w(3))` runs w(1) and w(2) in void).  These two rows
+# read LIST, the bug.  The last operand stays LIST-annotated here; the emitter
+# gives it the operator's context (gen_progn_form, #611 / #5125).
 $kids = $expr_o->get_node_children($node_id);
-test_node_ctxt($expr_o, $kids->[0], LIST_CTX, "1st el of ',' list in LIST_CTX");
-test_node_ctxt($expr_o, $kids->[1], LIST_CTX, "2nd el of ',' list in LIST_CTX");
-test_node_ctxt($expr_o, $kids->[2], LIST_CTX, "3rd el of ',' list in LIST_CTX");
+test_node_ctxt($expr_o, $kids->[0], VOID_CTX, "1st el of a scalar ',' is VOID");
+test_node_ctxt($expr_o, $kids->[1], VOID_CTX, "2nd el of a scalar ',' is VOID");
+test_node_ctxt($expr_o, $kids->[2], LIST_CTX, "3rd (last) el of a scalar ',': the emitter's");
+
+# The other three contexts: a LIST comma is a list (every operand LIST); a
+# VOID one runs every non-last operand VOID; a VALUED TAIL (inherit) gives
+# them the caller's context dynamically (perl: `sub t { w(1), w(2) }` called
+# in scalar runs w(1) in scalar).
+for my $c ([LIST_CTX, LIST_CTX, 'LIST'], [VOID_CTX, VOID_CTX, 'VOID'],
+           [INHERIT_CTX, INHERIT_CTX, 'INHERIT']) {
+  my ($ctx, $want, $nm) = @$c;
+  ($expr_o, $node_id) = parse_and_annotate('$x, $y, $z', $ctx);
+  $kids = $expr_o->get_node_children($node_id);
+  test_node_ctxt($expr_o, $kids->[$_], $want, "el " . ($_ + 1) . " of a $nm ','") for 0, 1;
+  test_node_ctxt($expr_o, $kids->[2], LIST_CTX, "last el of a $nm ',': the emitter's");
+}
 
 
 diag "";
