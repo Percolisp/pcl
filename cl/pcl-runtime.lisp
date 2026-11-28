@@ -42384,6 +42384,18 @@ would consume, so it dies naming the stream (rule 12)."
                    ((find c "dul") (setf a nil))))
     a))
 
+(defun %pcl-rx-ascii-posix-end (pat i)
+  "When PAT[I] starts PCL's private spelling of a POSIX name,
+   `\\p{%posix=NAME}' or `\\P{%posix=NAME}' (%pcl-posix-class-text), the
+   index just past it, else NIL.  Under an inline (?a) the rewrite scan writes
+   such a name as its ASCII ranges (task #2440): the POSIX pass, which runs
+   first, sees only the op's trailing /a."
+  (and (< (+ i 10) (length pat))
+       (find (char pat (1+ i)) "pP")
+       (string= "{%posix=" pat :start2 (+ i 2) :end2 (+ i 10))
+       (let ((close (position #\} pat :start (+ i 10))))
+         (and close (1+ close)))))
+
 (defun %pcl-rx-ascii-escape-text (pat i in-class)
   "Under /a, the rewrite of the escape at PAT[I] when it is \\w \\W \\s \\S
    \\b or \\B (ASCII-only classes, perlre /a), else NIL.  Inside a class the
@@ -42436,13 +42448,21 @@ would consume, so it dies naming the stream (rule 12)."
         (and (not (rxs-in-class s)) (%pcl-rx-quantifier-end pat i))
       (cond ((char= c #\\)
              (unless (rxs-in-class s) (setf (rxs-atom s) (fill-pointer (rxs-out s))))
-             (let ((ascii (and (rxs-a s) (%pcl-rx-ascii-escape-text pat i (rxs-in-class s)))))
-               (if ascii
-                   (progn (%rxs-emit s ascii) (setf (rxs-i s) (+ i 2)))
+             (let ((ascii (and (rxs-a s) (%pcl-rx-ascii-escape-text pat i (rxs-in-class s))))
+                   (posix-end (and (rxs-a s) (%pcl-rx-ascii-posix-end pat i))))
+               (cond
+                 ;; a POSIX name under an inline (?a) is the ASCII ranges (#2440)
+                 (posix-end
+                  (%rxs-emit s (%pcl-posix-class-text (subseq pat (+ i 10) (1- posix-end))
+                                                      (char= (char pat (1+ i)) #\P) t))
+                  (setf (rxs-i s) posix-end))
+                 (ascii
+                   (progn (%rxs-emit s ascii) (setf (rxs-i s) (+ i 2))))
+                 (t
                    (multiple-value-bind (text end)
                        (%pcl-rx-escape-text pat i (rxs-in-class s) (rxs-ncap s))
                      (%rxs-emit s text)
-                     (setf (rxs-i s) end)))))
+                     (setf (rxs-i s) end))))))
             ;; An inner `[:name:]' is ONE unit: its brackets neither open nor
             ;; close a class.  The POSIX pass has already replaced every valid
             ;; name, so what reaches here is invalid Perl — but mis-tracking it
