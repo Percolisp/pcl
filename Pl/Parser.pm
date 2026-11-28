@@ -8084,14 +8084,39 @@ sub _never_loaded_pragma { defined $_[0] && $_[0] =~ $NEVER_LOADED_PRAGMA }
 
 # The names `use builtin LIST` / `no builtin LIST` aliases into the current
 # package: the literal words of the import list, with a `:5.NN` VERSION BUNDLE
-# standing for "every builtin this version has" — which PCL reads as "every
-# one the runtime defines", since a name it does not implement cannot be
-# aliased anyway.  A `:bundle` is passed through as the literal `:5.NN` and
-# the runtime expands it; that keeps the bundle's membership in ONE place
-# (the runtime, which knows what it has) instead of a second table here.
+# standing for perl 5.40.3's bundle.  A `:bundle` is passed through as the
+# literal `:5.NN` and the runtime expands (or refuses) it; that keeps the
+# bundle's membership in ONE place (the runtime's +p-builtin-bundle-5-40+),
+# beside perl's list of importable names, which decides the `use`'s die.
 # The builtin:: functions with an EMPTY prototype (perl: prototype
 # "builtin::true" is ""): a bareword import of one is a term (#3242).
 our %BUILTIN_TERM_PROTO = (true => '()', false => '()', inf => '()', nan => '()');
+# The TERM members of the version bundles perl 5.40.3 supports (`:5.39` =
+# `:5.40`).  The bundle's MEMBERSHIP is the runtime's (+p-builtin-bundle-5-40+,
+# which also validates the name); the parse needs only which members carry the
+# `()` prototype, and needs it at parse time (s543z: `use builtin ':5.40';
+# (1, true, false)` held the strings, `true + 1` called true(+1)).
+our %BUILTIN_BUNDLE_TERMS = (':5.39' => [qw(true false)], ':5.40' => [qw(true false)]);
+
+# `use builtin LIST` / `no builtin LIST` / the bundle `use v5.40` imports:
+# the runtime call at compile time, and -- for `use` -- the PROTOTYPE of every
+# `()` builtin it brings in, as perl's aliasing does: `true` / `false` / `inf`
+# / `nan` are TERMS, so `(1, true, false)` holds two booleans, not two
+# barewords (#3242, s517a: they were read as the strings "true" / "false").
+sub _emit_builtin_import {
+  my ($self, $type, @names) = @_;
+  my $fn   = $type eq 'no' ? 'p-unimport-builtins' : 'p-import-builtins';
+  my $args = join ' ', map { "\"$_\"" } @names;
+  $self->_with_bucket('definitions', sub {
+    $self->_emit("(p-eval-always ($fn $args))");
+  });
+  return if $type eq 'no';
+  for my $n (grep { exists $BUILTIN_TERM_PROTO{$_} }
+             map { @{ $BUILTIN_BUNDLE_TERMS{$_} // [$_] } } @names) {
+    $self->environment->add_prototype($n, _imported_record(
+      $self->parse_prototype_or_signature($BUILTIN_TERM_PROTO{$n})));
+  }
+}
 
 sub _builtin_import_names {
   my ($self, $stmt) = @_;
@@ -8590,6 +8615,12 @@ sub _process_include_statement {
 
   # Handle version declarations (use v5.30, use 5.030, etc.)
   if ($perl_code =~ /^use\s+v?5[\d.]+$/) {
+    # perl 5.39+: `use v5.40` also imports the builtin VERSION BUNDLE
+    # (perlbuiltin "Version Bundles"; probed 5.40.3: `use v5.40; trim(...)`
+    # and `use v5.39` call it, `use v5.36` does not) -- the `use builtin
+    # ':5.40'` import, %INC untouched (perl: no builtin.pm entry).
+    my $n = _perl_version_number($stmt->version);
+    $self->_emit_builtin_import('use', ':5.40') if defined $n && $n >= 5.039 - 1e-9;
     $self->_emit(";; $perl_code (pragma)");
     $self->_emit("");
     return;
@@ -8774,23 +8805,7 @@ sub _process_include_statement {
     # perl's own unimport.
     if ($module eq 'builtin') {
       my @names = $self->_builtin_import_names($stmt);
-      if (@names) {
-        my $fn   = $type eq 'no' ? 'p-unimport-builtins' : 'p-import-builtins';
-        my $args = join ' ', map { "\"$_\"" } @names;
-        $self->_with_bucket('definitions', sub {
-          $self->_emit("(p-eval-always ($fn $args))");
-        });
-        # The import also brings the builtin's PROTOTYPE into the parse, as
-        # perl's aliasing does: `true` / `false` / `inf` / `nan` are `()`
-        # TERMS, so `(1, true, false)` holds two booleans, not two barewords
-        # (#3242, s517a: they were read as the strings "true" / "false").
-        if ($type ne 'no') {
-          for my $n (grep { exists $BUILTIN_TERM_PROTO{$_} } @names) {
-            $self->environment->add_prototype($n, _imported_record(
-              $self->parse_prototype_or_signature($BUILTIN_TERM_PROTO{$n})));
-          }
-        }
-      }
+      $self->_emit_builtin_import($type, @names) if @names;
     }
     $self->_emit(";; $perl_code (pragma)");
     # The pragma itself is a no-op, but its %INC entry is not: perl LOADS

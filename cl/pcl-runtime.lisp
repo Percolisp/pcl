@@ -35922,13 +35922,12 @@ would consume, so it dies naming the stream (rule 12)."
 ;;; can implement faithfully and register them in *p-declared-subs* so
 ;;; `defined &builtin::NAME` reports true like real Perl.
 ;;;
-;;; DELIBERATELY ABSENT: created_as_number / created_as_string (and is_bool's
-;;; precision) depend on per-SV IOK/NOK/POK/bool flags PCL's box model does not
-;;; track — the same SV-flags limitation as JSON number encoding.  Leaving
-;;; created_as_* undefined makes `defined &builtin::created_as_number` false, so
-;;; consumers (e.g. Sub::Quote) degrade to their flag-free fallback path.  is_bool
-;;; is provided but best-effort: it always returns false ("not a tracked bool"),
-;;; which is the safe answer (a boolean is still an ordinary scalar).
+;;; EVERY function perl 5.40's `builtin` exports is defined here (s543z, #5502;
+;;; the list is +p-perl-builtin-names+ below, the import's check): is_bool is
+;;; exact since #3242, created_as_* read the box's representation, weaken is the
+;;; flag without the free (ns-weaken-no-free), is_tainted is false (PCL models
+;;; no taint: ns-switches), and export_lexically ANNOUNCES (ns-builtin-lexical:
+;;; PCL has no lexical sub scope to export into).
 (defun %p-builtin-blessed (x)
   "builtin::blessed — class name of a blessed ref, else undef.  A qr// object
    IS blessed, into Regexp (perl: blessed(qr/x/) is \"Regexp\", task #2051),
@@ -35956,8 +35955,68 @@ would consume, so it dies naming the stream (rule 12)."
   (let ((rt (p-reftype x))) (if (string= rt "") *p-undef* rt)))
 
 (defun %p-builtin-trim (s)
-  "builtin::trim — strip leading/trailing ASCII whitespace."
-  (string-trim '(#\Space #\Tab #\Newline #\Return #\Page) (to-string s)))
+  "builtin::trim — strip leading / trailing WHITE SPACE, perl's `\\s` under
+   Unicode rules (perlbuiltin: `s/\\A\\s+|\\s+\\z//urg`): \\x0B, \\x85, \\xA0,
+   \\x{2000}.. count, whatever the string's flag (probed 5.40.3)."
+  (let* ((str (to-string s))
+         (from (position-if-not #'%perl-space-char-p str)))
+    (if from
+        (subseq str from (1+ (position-if-not #'%perl-space-char-p str :from-end t)))
+        "")))
+
+(defun %p-builtin-round (x up)
+  "builtin::ceil (UP true) / builtin::floor of X.  An integer is its own
+   answer; an infinite or NaN double comes back unchanged and a double past
+   2**53 is already integral and comes back as the double (perl's result is an
+   NV: `ceil(1e300)` prints 1e+300) -- both used to reach CEILING / FLOOR,
+   which trap on a non-finite value and widen a huge one to a 300-digit
+   integer.  Otherwise the integer, as p-int answers."
+  (let ((n (to-number x)))
+    (cond ((integerp n) n)
+          ((or (%pcl-nan-p n) (sb-ext:float-infinity-p n)
+               (>= (abs n) 9007199254740992))
+           n)
+          (up (values (ceiling n)))
+          (t (values (floor n))))))
+
+(defun %p-builtin-indexed (&rest args)
+  "builtin::indexed(LIST) -> (0, ITEM0, 1, ITEM1, ...): COPIES of the items
+   (perlbuiltin: not aliases -- the push rule, %p-array-store-scalar); in
+   scalar context the length of that list (perl warns; the count is the
+   value)."
+  (let* ((flat (p-flatten-args args))
+         (n (length flat)))
+    (if (eq *wantarray* t)
+        (let ((out (make-array (* 2 n) :adjustable t :fill-pointer 0)))
+          (loop for i of-type fixnum from 0
+                for x across flat
+                do (vector-push-extend i out)
+                (%p-array-store-scalar out x))
+          out)
+        (* 2 n))))
+
+(defun %p-builtin-load-module (name)
+  "builtin::load_module(NAME): `require' of the module NAME names (the
+   bareword rule: `::' -> `/', `.pm' appended), answering NAME.  perl's own
+   errors for the two names that map to no file."
+  (let ((n (to-string name)))
+    (cond ((string= n "")
+           (p-die "Bareword in require maps to empty filename"))
+          ((and (>= (length n) 2) (string= (subseq n 0 2) "::"))
+           (p-die (format nil "Bareword in require must not start with a double-colon: \"~A\"~%" n))))
+    (p-require n)
+    n))
+
+(defun %p-builtin-export-lexically (&rest pairs)
+  "builtin::export_lexically: perl installs NAME => REF pairs as LEXICAL
+   names of the scope being compiled.  PCL has no lexical sub / variable
+   scope that a running import can write into, so this ANNOUNCES (an effect,
+   rule 12's boundary) and exports nothing: a later call of a name it should
+   have made dies `Undefined subroutine', loud.  docs/not-supported.md
+   ns-builtin-lexical."
+  (declare (ignore pairs))
+  (%p-announce-unsupported "builtin::export_lexically" "a lexical export"
+                           "nothing is exported (docs/not-supported.md ns-builtin-lexical)"))
 
 ;;; MD5 (RFC 1321) over the sb-md5 contrib this runtime already loads for the
 ;;; module cache's manifest (task #1261), s540e / #4988.  PCL's own names in
@@ -36267,10 +36326,19 @@ would consume, so it dies naming the stream (rule 12)."
     (def "BLESSED"  #'%p-builtin-blessed)
     (def "REFADDR"  #'%p-builtin-refaddr)
     (def "REFTYPE"  #'%p-builtin-reftype)
-    (def "CEIL"     (lambda (x) (values (ceiling (to-number x)))))
-    (def "FLOOR"    (lambda (x) (values (floor (to-number x)))))
+    (def "CEIL"     (lambda (x) (%p-builtin-round x t)))
+    (def "FLOOR"    (lambda (x) (%p-builtin-round x nil)))
     (def "TRIM"     #'%p-builtin-trim)
     (def "STRINGIFY" (lambda (x) (to-string x)))
+    ;; s543z (#5502): the rest of perl 5.40's list.
+    (def "INDEXED"  #'%p-builtin-indexed)
+    (def "INF"      (lambda (&rest a) (declare (ignore a))
+                      sb-ext:double-float-positive-infinity))
+    (def "NAN"      (lambda (&rest a) (declare (ignore a))
+                      (sb-kernel:make-double-float #x7FF80000 0)))
+    (def "IS_TAINTED" (lambda (x) (declare (ignore x)) +p-no+))
+    (def "LOAD_MODULE" #'%p-builtin-load-module)
+    (def "EXPORT_LEXICALLY" #'%p-builtin-export-lexically)
     ;; created_as_number / created_as_string: Perl reports how the SV was
     ;; created (IOK/NOK vs POK).  PCL can't see those flags, but its box stores a
     ;; CL number for numeric scalars and a CL string for string scalars, which is
@@ -36435,31 +36503,58 @@ would consume, so it dies naming the stream (rule 12)."
           (if (%p-record-sub-attribute code name) 1 *p-undef*)))))
 
 ;;; `use builtin LIST` — THE ONE PRAGMA IN THAT FAMILY THAT IMPORTS (#1999
-;;; residue).  perl aliases each named builtin into the CALLING package, so an
+;;; residue).  perl aliases each named builtin into the CALLING scope, so an
 ;;; unqualified `blessed($x)` after it is `builtin::blessed($x)`; core
 ;;; File::Copy is written that way (`use builtin 'blessed';`) and died
 ;;; "Undefined subroutine &File::Copy::blessed" without the alias.  The
 ;;; functions already live in the BUILTIN package — only the aliasing was
 ;;; missing — so this is one `setf fdefinition` per name, into the package the
-;;; `use` was read in.
+;;; `use` was read in.  perl's alias is LEXICAL (since 5.36); PCL's is the
+;;; package's (docs/not-supported.md ns-builtin-lexical).
 ;;;
-;;; A NAME THIS RUNTIME DOES NOT HAVE IS SKIPPED, not an error: perl's own list
-;;; grows per version, and `created_as_*` are deliberately absent here (see the
-;;; note above) so that a consumer's `defined &builtin::created_as_number` test
-;;; still answers false.  Dying on one name would cost the whole file the ones
-;;; it does have.
-(defun %p-builtin-names ()
-  "Every name the BUILTIN package actually defines, as perl spells it."
-  (let (names)
-    (do-symbols (s (find-package "BUILTIN"))
-      (let ((n (symbol-name s)))
-        (when (and (eql 0 (search "PL-" n)) (fboundp s))
-          (push (string-downcase (subseq n 3)) names))))
-    (sort (remove-duplicates names :test #'string=) #'string<)))
+;;; THE NAMES ARE PERL'S, NOT WHAT THE BUILTIN PACKAGE HOLDS (s543z, #5502;
+;;; rule 12): a name perl's builtin does not export DIES at the `use` the way
+;;; perl's does ("'NAME' is not recognised as a builtin function"), even when
+;;; it is one of PCL's own primitives in that namespace (openhandle, dualvar,
+;;; the hires_* / zlib_* / md5_* names: callable as builtin::NAME, never
+;;; importable).  The old rule -- a name the runtime lacked was SKIPPED --
+;;; made `use builtin 'indexed'` import nothing and the first call die far
+;;; from the cause.  A version bundle is perl 5.40.3's: `:5.39` and `:5.40`
+;;; hold the list below; any other well-formed `:M.N` is "not supported by
+;;; Perl 5.40.3", anything else an "Invalid version bundle".
+(defparameter +p-perl-builtin-names+
+  '("blessed" "ceil" "created_as_number" "created_as_string" "export_lexically"
+    "false" "floor" "indexed" "inf" "is_bool" "is_tainted" "is_weak"
+    "load_module" "nan" "refaddr" "reftype" "stringify" "trim" "true"
+    "unweaken" "weaken")
+  "Every function perl 5.40.3's `builtin` lets `use builtin` import.")
+
+(defparameter +p-builtin-bundle-5-40+
+  '("true" "false" "weaken" "unweaken" "is_weak" "blessed" "refaddr"
+    "reftype" "ceil" "floor" "is_tainted" "trim" "indexed")
+  "perl 5.40.3's `:5.40` (= `:5.39`) builtin bundle, perlbuiltin's table.")
+
+(defun %p-builtin-import-names (raw)
+  "The names one import argument RAW stands for: a version bundle's members,
+   or RAW itself when perl's builtin exports it.  Dies as perl does at the
+   `use` for anything else."
+  (cond
+    ((and (plusp (length raw)) (char= (char raw 0) #\:))
+     (multiple-value-bind (hit regs)
+         (cl-ppcre:scan-to-strings "^:(\\d+)\\.(0|[1-9]\\d*)$" raw)
+       (cond ((not hit)
+              (p-die (format nil "Invalid version bundle \"~A\"" raw)))
+             ((and (string= (aref regs 0) "5")
+                   (member (aref regs 1) '("39" "40") :test #'string=))
+              +p-builtin-bundle-5-40+)
+             (t (p-die (format nil "Builtin version bundle \"~A\" is not supported by Perl 5.40.3"
+                               raw))))))
+    ((member raw +p-perl-builtin-names+ :test #'string=) (list raw))
+    (t (p-die (format nil "'~A' is not recognised as a builtin function" raw)))))
 
 (defun p-import-builtins (&rest names)
-  "Alias the named builtins into the package this `use` was READ in.  A
-   `:5.NN` version bundle means every builtin this runtime has.
+  "Alias the named builtins into the package this `use` was READ in (a
+   `:5.NN` bundle stands for its members, %p-builtin-import-names).
 
    THE TARGET IS `*package*`, not `*pcl-current-package*`, for the reason
    %p-do-import gives for its own TO-PKG: the runtime current-package is set
@@ -36470,31 +36565,25 @@ would consume, so it dies naming the stream (rule 12)."
    section has already switched."
   (let ((to *package*))
     (dolist (raw names)
-      (dolist (name (if (and (plusp (length raw)) (char= (char raw 0) #\:))
-                        (%p-builtin-names)
-                        (list raw)))
+      (dolist (name (%p-builtin-import-names raw))
         (let ((from (find-symbol (%pcl-cl-sub-name name) "BUILTIN")))
-          (when (and from (fboundp from))
-            (let ((sym (intern (%pcl-cl-sub-name name) to)))
-              (setf (fdefinition sym) (fdefinition from))
-              (setf (gethash sym *p-declared-subs*) :defined)))))))
+          (unless (and from (fboundp from))
+            ;; Every name of perl's list is defined above: reaching this is a
+            ;; runtime that lost one (rule 12: name it, never import nothing).
+            (%p-unsupported-value "use builtin" name
+                                  (format nil "the runtime defines no builtin::~A" name)))
+          (let ((sym (intern (%pcl-cl-sub-name name) to)))
+            (setf (fdefinition sym) (fdefinition from))
+            (setf (gethash sym *p-declared-subs*) :defined))))))
   t)
 
 (defun p-unimport-builtins (&rest names)
-  "perl's `no builtin LIST`: drop the aliases this package got from `use
-   builtin`.  Only an alias is removed — a sub the package defined itself
-   under that name is left alone, which is what perl's unimport does."
-  (let ((to *package*))
-    (dolist (raw names)
-      (dolist (name (if (and (plusp (length raw)) (char= (char raw 0) #\:))
-                        (%p-builtin-names)
-                        (list raw)))
-        (let ((from (find-symbol (%pcl-cl-sub-name name) "BUILTIN"))
-              (sym  (find-symbol (%pcl-cl-sub-name name) to)))
-          (when (and from sym (fboundp sym)
-                     (eq (fdefinition sym) (fdefinition from)))
-            (fmakunbound sym)
-            (remhash sym *p-declared-subs*))))))
+  "perl's `no builtin LIST` does NOTHING: perl 5.40.3's builtin has no
+   unimport (perlbuiltin: a lexical import \"cannot be removed again\"; probed:
+   `use builtin 'trim'; no builtin 'trim'; trim(...)` still calls it).  perl
+   does not look at the names either: it only warns that there is no unimport
+   method."
+  (declare (ignore names))
   t)
 
 ;;; ============================================================
