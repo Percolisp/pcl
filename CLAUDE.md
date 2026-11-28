@@ -422,7 +422,7 @@ fixed at the source; the fork pushed, pull request #459 refreshed; the PPI
 program is CLOSED: `docs/ppi-fix-at-source-s527.md` section 11 says what is left and whose it is).  **THE CENSUS IS COMPLETE: all 103 differing programs carry a cause (`docs/rosetta-plan.md` 6a / 6b; 86 ours).
 RESUMED 2026-11-28 15:2x (`briefs-and-rules-for-claude-subagents/s543/resume-1128.md`); the running state is the LAST section of `s543/PAUSE-s543.md`:
 s543y (Unicode, v2-17400), THE ROUND s543ac (the board and the companion on -120: ten code merges since the last) and s543z (the runtime and shim
-singles, v2-17500) run; the fix briefs in launch order: s543aa (the expression and lowering singles, v2-17600), s543ab (the scoping singles, v2-17700);
+singles, v2-17500) and s543aa (the expression and lowering singles, v2-17600) run; the one brief waiting: s543ab (the scoping singles, v2-17700);
 then the plan's step 5, the fresh sample, run ONCE.**  Line tracking costs a median
 +0.8 % on the bench (the counting loops +16 %: #5103) and +11 % emitted text
 (`docs/caller-implementation.md` "What it costs").  Known default-build limits
