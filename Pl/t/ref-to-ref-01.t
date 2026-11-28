@@ -32,7 +32,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 48;
+plan tests => 50;
 
 sub run_cl {
     my ($code) = @_;
@@ -422,3 +422,23 @@ test_cl('#3263 a reference to an element assignment is a reference to the elemen
   . 'my $hd = {}; my $f = "x"; my $u = \\($hd->{$f} = "B"); $$u .= "C"; my $ar = []; my $z = \\($ar->[0] = 7); $$z *= 2;'
   . 'print "$h{foo}|$a[1]|$hd->{x}|$ar->[0]\\n";',
     "Bar Baz|3|BC|14\n");
+
+# #5471 (s543z): a PACKAGE scalar assigned a reference to a NAMED aggregate
+# (`$s = \%h`, `$s = \@a`) held the reference wrapper box-in-box, so the REF
+# test every consumer shares (ref, reftype, StrVal, stringification) answered
+# SCALAR for `\$s`; a `my` scalar was right.  It now holds what a lexical
+# holds.  With it `$e = \%ENV; $e->{K}` no longer dies "Not a HASH
+# reference".  Probed perl 5.40.3 (no strict: package variables).
+test_cl('#5471 ref(\\$s) is REF for a package scalar holding a ref to a named aggregate',
+    'no strict; no warnings; require overload; use Scalar::Util ();'
+  . '%h = (a => 1); @a = (1); my %mh = (b => 2); $p1 = \\%h; $p2 = \\@a; $p4 = \\%mh; our $o1 = \\%h;'
+  . 'my $s = overload::StrVal(\\$p1); $s =~ s/\\(0x[0-9a-f]+\\)//; my $t = "" . \\$p2; $t =~ s/\\(0x[0-9a-f]+\\)//;'
+  . '$r7 = \\%h; my $rr = \\$r7;'
+  . 'print join(" ", ref(\\$p1), ref(\\$p2), ref(\\$p4), ref(\\$o1), Scalar::Util::reftype(\\$p1), $s, $t, ref($rr), ref($$rr)), "\\n";',
+    "REF REF REF REF REF REF REF REF HASH\n");
+
+test_cl('#5471 a package scalar holding \\@a / \\%h / \\%ENV reads and writes through (the breaking shapes)',
+    'no strict; no warnings; @a = (1, 2); %h = (k => 1); $ENV{PCL_S543Z_K} = "v";'
+  . '$p = \\@a; $p->[0] = 5; $q = \\%h; bless $q, "K"; $e = \\%ENV; $r = \\@a; $s = $r; $t = \\@a; @$t = (7, 8);'
+  . 'print join(" ", $a[0], $#$p, ref($q), ref(\\$q), ref($e), $e->{PCL_S543Z_K}, ($s == \\@a ? "same" : "diff"), "@a"), "\\n";',
+    "7 1 K REF HASH v same 7 8\n");

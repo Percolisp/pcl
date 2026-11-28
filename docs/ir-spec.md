@@ -228,6 +228,17 @@ holding a number or string directly. The shapes tell you which is which:
 | raw lexical | `(let (($n 10))` | `(setf $n V)` | `$n` |
 | package var | `(p-defcell $g (make-p-box nil))` — `defvar` for the exception set (§2b.1) | `(p-scalar-= $g V)` | `$g` |
 
+**A package scalar holds a reference the way a boxed lexical holds it**
+(normative, s543z, task #5471): `(p-scalar-= $g (p-backslash %h))` stores the
+named aggregate's reference through `box-set`, as `p-my-=` does, never the
+reference wrapper box-in-box -- so `ref(\$g)` is REF for `$g = \%h` as for
+`my $g = \%h`, through every reader of the REF test (`ref`, the three
+`reftype`s, `overload::StrVal`, the `REF(0x...)` stringification).
+
+```perl
+no strict; %h = (a => 1); $s = \%h; print ref(\$s);   # REF (was SCALAR)
+```
+
 A **coercing compound assignment** on a raw slot (`$n += V` and the whole
 `-= *= /= %= **= x= .= <<= >>= &= |= ^= &.= |.= ^.=` family — every op
 whose stored value is an operator result, so a raw number/string by

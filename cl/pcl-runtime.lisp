@@ -9381,7 +9381,15 @@
                    ;; package variable or a `||=` / `//=` target while the
                    ;; `my $fh = \*STDOUT` spelling worked (Text::CSV_PP's
                    ;; `$out ||= \*STDOUT`, 90_csv.t's stop after #3618).
-                   ((and (p-box-p ,val) (p-typeglob-p (p-box-value ,val)))
+                   ;; A NAMED AGGREGATE's reference (`\%h`, `\@a`: p-backslash's
+                   ;; wrapper WITHOUT is-ref) is stored the same way, so a
+                   ;; package scalar holds what a lexical holds -- held
+                   ;; box-in-box, `ref(\$s)' answered SCALAR where perl says
+                   ;; REF, through every consumer of the REF test (ref,
+                   ;; reftype, StrVal, stringification; #5471, s543z).
+                   ((and (p-box-p ,val)
+                         (or (p-typeglob-p (p-box-value ,val))
+                             (not (p-box-is-ref ,val))))
                     (box-set ,place ,val))
                    (t
                     (setf (p-box-value ,place) ,val
