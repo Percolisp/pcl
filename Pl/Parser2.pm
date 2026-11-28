@@ -11175,7 +11175,7 @@ sub _lower_decl_scalar {
             _decl_let([_decl_entry($name, ':box', '(make-p-box nil)', $vi)],
              @assign,
              $self->_lower_block(\@rest, $vi, $tail_ctx),
-             (($decl_tail && !@assign) ? ($name) : ())));
+             (($decl_tail && !@assign) ? (cl_sym($name)) : ())));
   }
 }
 
@@ -11373,9 +11373,9 @@ sub _lower_decl_list {
       my @binds;
       for my $v (@$vars) {
         my $init = !$sref{$v}             ? _fresh_container($v)
-                 : substr($v, 0, 1) eq '@' ? ['p-copy-array', $v]
-                 : substr($v, 0, 1) eq '%' ? ['p-copy-hash',  $v]
-                 :                           ['p-box-init',   $v];
+                 : substr($v, 0, 1) eq '@' ? ['p-copy-array', cl_sym($v)]
+                 : substr($v, 0, 1) eq '%' ? ['p-copy-hash',  cl_sym($v)]
+                 :                           ['p-box-init',   cl_sym($v)];
         push @binds, _decl_entry($v, _sigil_class($v), $init, $vi);
       }
       return (_decl_let(\@binds,
@@ -12128,6 +12128,9 @@ sub _lower_expr_stmt {
   # (unboxed) slot — RHS proven arithmetic by VarAnnotator, so the stored
   # value is a raw number — else `p-my-=` (box-set; never the special-
   # proclaiming p-scalar-=).
+  # (`$name` is the PERL name -- the key of $vi -- and every token emitted for
+  # it is cl_sym's spelling, the one the binding and the reads use: a bare
+  # non-ASCII `$é` reads as another symbol under :invert, #5514.)
   my $as = $x->{assign};
   if ($as && $as->{op} eq '=' && !$self->{_file_lex_renamed}{ $as->{name} }) {
     my $name = $as->{name};
@@ -12135,12 +12138,12 @@ sub _lower_expr_stmt {
     # predicate VarAnnotator counted as the slot's `.=` write (s494p, #2098).
     if ($vi->{$name} && $vi->{$name}{strbuf}) {
       my @rest = Pl::VarAnnotator::append_rest($expr);
-      return ['%pcl-str-append', $name, $self->_lower_expr(\@rest, $stmt)]
+      return ['%pcl-str-append', cl_sym($name), $self->_lower_expr(\@rest, $stmt)]
         if @rest;
     }
     my $rhs = $as->{rhs};
     if ($vi->{$name} && $vi->{$name}{unboxable}) {
-      return ['setf', $name,
+      return ['setf', cl_sym($name),
               _wrap_freeze($vi->{$name}, $name, $self->_lower_expr($rhs, $stmt, undef, 1))];
     }
     if ($self->{_let_bound_vars}{$name}) {
@@ -12156,11 +12159,12 @@ sub _lower_expr_stmt {
   # the generic path (p-incf … = box-set), unchanged from before task #62.
   if ($as && !$self->{_file_lex_renamed}{ $as->{name} }) {
     my $name   = $as->{name};
+    my $sym    = cl_sym($name);
     my $rawmac = Pl::VarAnnotator::raw_compound_macro($as->{op});
     if ($rawmac && $vi->{$name} && $vi->{$name}{unboxable}) {
       # S1 str-buffer slot: `.=` appends in place (fill-pointer extend)
       # instead of the allocate-a-fresh-concatenation -raw twin.
-      return ['%pcl-str-append', $name,
+      return ['%pcl-str-append', $sym,
               $self->_lower_expr([@$expr[2 .. $#$expr]], $stmt)]
         if $vi->{$name}{strbuf} && $as->{op} eq '.=';
       # Kind-A `numeric-slot' (task #1183): a slot VarAnnotator proved can
@@ -12180,11 +12184,11 @@ sub _lower_expr_stmt {
       # path asks (gen_binary_op_form), so a raw and a boxed `$x += 2.5`
       # cannot disagree.
       my $int = $self->fallback_parser->lex_home->{_use_integer_stmt}
-              ? Pl::ExprToCL::integer_compound_form($as->{op}, $name, $rhs, 1,
+              ? Pl::ExprToCL::integer_compound_form($as->{op}, $sym, $rhs, 1,
                                                     @marker)
               : undef;
       return Pl::Passes::fact('numeric-slot', $numfact,
-        $int // [$rawmac, $name, $rhs, @marker]);
+        $int // [$rawmac, $sym, $rhs, @marker]);
     }
   }
 
@@ -12198,11 +12202,12 @@ sub _lower_expr_stmt {
     if (!$self->{_file_lex_renamed}{$name}
         && $vi->{$name} && $vi->{$name}{unboxable}) {
       my $numfact = $vi->{$name}{numonly} ? 1 : 0;
-      my $form = [$opc eq '++' ? 'p-incf-raw' : 'p-decf-raw', $name,
+      my $sym  = cl_sym($name);
+      my $form = [$opc eq '++' ? 'p-incf-raw' : 'p-decf-raw', $sym,
                   ($numfact && Pl::Passes::enabled('numeric-slot'))
                     ? (':numeric') : ()];
       $form = Pl::Passes::fact('numeric-slot', $numfact, $form);
-      return ($post && defined $tail_ctx) ? ['prog1', $name, $form] : $form;
+      return ($post && defined $tail_ctx) ? ['prog1', $sym, $form] : $form;
     }
   }
 
@@ -15012,13 +15017,19 @@ sub _decl_fresh {
 #
 # $perl_name is the manifest key when the CL spelling differs (a non-ASCII name
 # is pipe-quoted, #418); `cl_sym` is the identity on ASCII, so almost every
-# caller passes one name and means both.
+# caller passes one name and means both.  The SPELLING is cl_sym's here, for a
+# caller that passes the perl name of an unqualified cell (the promoted file
+# lexicals: a bare non-ASCII `$é` reads as another symbol under :invert than
+# the `|$é|` every read and write of it is, #5514); a name already spelled, or
+# carrying its own package half, is the caller's spelling and stays.
 sub _decl_cell {
   my ($cl_name, $init, $perl_name) = @_;
+  my $key = $perl_name // $cl_name;
+  $cl_name = cl_sym($cl_name) if $cl_name !~ /::/;
   my $form = global_decl_form($cl_name, $init);
   return $form if Pl::CLForm::ir_plain();
   return $form if Pl::GlobalPartition::is_exception_global($cl_name);
-  my @f = _decl_facts($perl_name // $cl_name);
+  my @f = _decl_facts($key);
   return $form unless @f;
   $form =~ s/\)\z/ @f)/;
   return $form;

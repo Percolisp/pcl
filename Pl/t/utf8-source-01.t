@@ -101,7 +101,7 @@ sub run_file_bytes {
     return decode_utf8($out);
 }
 
-plan tests => 47;
+plan tests => 49;
 
 # café = 4 chars under use utf8 (é is one char), 5 bytes without it.
 is(run_bytes(encode_utf8('use utf8; my $s = "café"; print length($s), "\n";')),
@@ -652,4 +652,31 @@ PROG
     }
     like(transpile_bytes("# a comment first\nuse strict; use utf8;\n" . $lit), qr/"lit \x{E9}/,
          'a real `use utf8;` statement still decodes, after a comment and a `;` (#2192)');
+}
+
+# #5514 (s543y): ONE function spells a variable's Lisp symbol at every site.
+# A non-ASCII lexical's binding and reads were `|$é|` while its RAW-SLOT write
+# forms (`p-incf-raw`, `p-decf-raw`, the `setf` of `$x = ...`, the `.=` twin),
+# a promoted file lexical's cell and a self-referenced list declaration's copy
+# spelled the name BARE -- under the reader's :invert case an unescaped
+# all-one-case name is ANOTHER symbol (`$é` reads `$É`): an unbound-variable
+# crash, a write that went elsewhere, or an endless loop (Rosetta 1497, 0313).
+# The source is built byte by byte (\x escapes), so the rows do not depend on
+# how THIS file is decoded.
+{
+    my $src = "use utf8;\n"
+      . "my \$\xc3\x89 = 1; \$\xc3\x89++; my \$\xc3\xa9 = 5; \$\xc3\xa9++; \$\xc3\xa9 += 2;\n"
+      . "my \$\xc3\xbc = 1; \$\xc3\xbc = \$\xc3\xbc + 1; my \$\xc3\xb6 = 1; \$\xc3\xb6--;\n"
+      . "my \$\xce\xbb = 1; my \$n = 0; while (\$\xce\xbb != 8) { \$\xce\xbb += \$\xce\xbb; \$n++ }\n"
+      . "my \$\xc3\xa7 = 3; sub bump { \$\xc3\xa7 *= 2; \$\xc3\xa7 } bump();\n"
+      . "sub f { my \$\xc3\xa5 = 1; { my (\$\xc3\xa5, \$k) = (\$\xc3\xa5 + 1, 2); return \$\xc3\xa5 } }\n"
+      . "print \"\$\xc3\x89 \$\xc3\xa9 \$\xc3\xbc \$\xc3\xb6 \$\xce\xbb \$n \", bump(), \" \", f(), \"\\n\";\n";
+    is(run_file_bytes($src), "2 8 2 0 8 3 12 2\n",
+       'a non-ASCII lexical: ++ -- += = *= on raw slots, a promoted cell, a self-referenced list decl (#5514)');
+    # The emission: every token naming such a variable is the pipe-quoted
+    # spelling -- the binding, the reads and every write form alike.
+    my $cl = transpile_bytes($src);
+    my @bare = $cl =~ /(?<![|\\"])([\$\@%](?:\x{C9}|\x{E9}|\x{FC}|\x{F6}|\x{3BB}|\x{E7}|\x{E5}))(?![^\s()])/g;
+    is(scalar(@bare), 0, 'no non-ASCII variable is spelled BARE in the emission (#5514)')
+        or diag("bare: @bare");
 }
