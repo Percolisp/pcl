@@ -101,7 +101,7 @@ sub run_file_bytes {
     return decode_utf8($out);
 }
 
-plan tests => 49;
+plan tests => 53;
 
 # café = 4 chars under use utf8 (é is one char), 5 bytes without it.
 is(run_bytes(encode_utf8('use utf8; my $s = "café"; print length($s), "\n";')),
@@ -679,4 +679,25 @@ PROG
     my @bare = $cl =~ /(?<![|\\"])([\$\@%](?:\x{C9}|\x{E9}|\x{FC}|\x{F6}|\x{3BB}|\x{E7}|\x{E5}))(?![^\s()])/g;
     is(scalar(@bare), 0, 'no non-ASCII variable is spelled BARE in the emission (#5514)')
         or diag("bare: @bare");
+}
+
+# #5470 (s543y): an interpolated NAME ends where perl's does -- at the first
+# byte >= 0x80 of a source WITHOUT `use utf8` (identifiers are ASCII there),
+# by perl's identifier rule with it.  `"$x²"` in a UTF-8 file without the
+# pragma interpolated the undeclared `$xÂ` and printed a lone B2 (Rosetta
+# 1336).  Sources built byte by byte; the outputs compared as OCTETS.
+{
+    my $hd = "my \$x = 5; my \@a = (1, 2);\n";
+    is(run_bytes_octets($hd . "print \"\$x\xc2\xb2|\$x\xc2\xb0C|\@a\xc2\xb2|\"; my \$s = \"\$x\xc3\xa9\"; print length(\$s), \"\\n\";\n"),
+       "5\xc2\xb2|5\xc2\xb0C|1 2\xc2\xb2|3\n",
+       'no use utf8, a UTF-8 source: a high byte after "$x" / "@a" ends the name (#5470)');
+    is(run_bytes_octets($hd . "print \"\$x\xe9|\", qq{\$x\xb2|}, (\"5\xb2\" =~ /^\$x\xb2\$/ ? 1 : 0), \"\\n\";\n"),
+       "5\xe9|5\xb2|1\n",
+       'no use utf8, a Latin-1 source: a letter byte after "$x" ends the name, in qq{} and a pattern too (#5470)');
+    is(run_bytes_octets("sub outer { my \$q = 3; my \$in = sub { my \$q = \$q + 1; \"\$q\xc2\xb2\" }; \$in->() }\nprint outer(), \"\\n\";\n"),
+       "4\xc2\xb2\n",
+       'no use utf8: a RENAMED (shadowed) lexical reaches "$q" before a high byte (#5470)');
+    is(run_bytes_octets("use utf8;\nmy \$x = 5; my \$x\xc3\xa9 = 9;\nprint \"\$x\xc3\xa9|\$x\xc2\xb2|\", \"\\n\";\n"),
+       "9|5\xb2|\n",
+       'use utf8: "$xé" names $xé, "$x²" names $x (perl prints the U+00B2 as one octet) (#5470)');
 }

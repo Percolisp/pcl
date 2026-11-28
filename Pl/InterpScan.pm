@@ -151,6 +151,28 @@ my $PUNCT_MAGIC = '!?.@/\\&\'`+;,|:%=-<>()[]~"';
 # perl consumes the `\` into the variable NAME first).  Task #653.
 my $PUNCT_ARRAY_SUBSCRIPT = '?!./~&%=<>';
 
+# ── THE IDENTIFIER-CHARACTER PREDICATE (task #5470) ──────────────────────────
+# Which characters continue a NAME depends on the unit's SOURCE regime, as in
+# perl's toke.c (parse_ident): without `use utf8` the source is octets and an
+# identifier is ASCII `\w` -- a byte >= 0x80 ENDS it, so `"$x²"` in a UTF-8
+# file is `$x` followed by the two bytes C2 B2; under `use utf8` an identifier
+# character is isIDCONT_utf8: XID_Continue within `\w` (probed 5.40.3: U+00B7
+# and U+1369 are XIDC but not `\w`, U+200D and U+2E2F are `\w` but not XIDC --
+# each ENDS the name).  This module runs under `use v5.20`, whose
+# `unicode_strings` gave a plain `\w` Unicode rules on the octets too (byte
+# C2 read as the letter Â: `$xÂ`).  Every name scan below asks `_idc` -- one
+# predicate, the regime as its argument; on ASCII text both answers are `\w`.
+# The regime is the compiling unit's: Pl::Parser2::parse sets it (`local`)
+# from the same `use utf8` statement test that decides the source decode.
+our $UTF8_SOURCE;   # (no initialiser: a lazy load must not reset a `local` already in force)
+my $IDC_ASCII = qr/[A-Za-z0-9_]/;
+my $IDC_UTF8  = qr/(?=\w)\p{XIDC}/;
+sub _idc { return $UTF8_SOURCE ? $IDC_UTF8 : $IDC_ASCII }
+# The same predicate for a consumer that runs its OWN narrower name scan over
+# interpolating text (VarAnnotator's quote-leaf USE scan): one character
+# class, asked here, so the two scans cannot disagree about where a name ends.
+sub ident_char_rx { return _idc() }
+
 # ── Whole-text driver ──────────────────────────────────────────────────────
 # Walk $text emitting an event per variable reference.  Escape skipping
 # mirrors the tokenizer: a backslash hides the next char from reference
@@ -284,7 +306,8 @@ sub scan_one {
     } else {
       # @ interpolates only before \w : ' { $ — and @' (perl-4 package
       # separator) is not supported here, matching the rest of PCL
-      return undef unless $next =~ /\w/ || $next eq ':' || $next eq '{'
+      my $idc = _idc();
+      return undef unless $next =~ /\A$idc/ || $next eq ':' || $next eq '{'
         || $next eq '$';
     }
   }
@@ -302,10 +325,11 @@ sub scan_one {
 sub _scan_name {
   my ($text, $pos) = @_;
   my $rest = substr($text, $pos);
+  my $idc = _idc();
   my $name;
-  if    ($rest =~ /^([0-9]+)/)         { $name = $1 }
-  elsif ($rest =~ /^(\w+(?:::\w+)*)/)  { $name = $1 }
-  else                                 { return () }
+  if    ($rest =~ /^([0-9]+)/)                       { $name = $1 }
+  elsif ($rest =~ /^((?:$idc)+(?:::(?:$idc)+)*)/)  { $name = $1 }
+  else                                               { return () }
   my $name_end = $pos + length $name;
   my $span_end = $name_end;
   $span_end += 2 if substr($text, $name_end, 2) eq '::';
@@ -341,7 +365,13 @@ sub _braced_ident {
   return () unless $after;
   my $guts_start = $pos + 1;
   my $guts = substr($text, $guts_start, $after - 1 - $guts_start);
-  if ($guts =~ /^(\s*)(\w+(?:::\w+)*)(\s*)$/) {
+  my $idc = _idc();
+  # (Without `use utf8` a lone Latin-1 GRAPHIC byte in braces is a one-
+  # character name, toke.c's VALID_LEN_ONE_IDENT: `"${\xE9}"` reads the
+  # variable named "\xE9"; two such bytes, `"${\xC3\xA9}"`, are perl's syntax
+  # error.)
+  if ($guts =~ /^(\s*)((?:$idc)+(?:::(?:$idc)+)*)(\s*)$/
+      || (!$UTF8_SOURCE && $guts =~ /^(\s*)([\x{A1}-\x{AC}\x{AE}-\x{FF}])(\s*)$/)) {
     my ($lead, $name) = ($1, $2);
     my $ns = $guts_start + length $lead;
     return ($name, [$ns, $ns + length $name], $after);
@@ -405,7 +435,8 @@ sub _scan_dollar {
 
   # $$name (scalar deref) / bare $$ (pid)
   if ($next eq '$') {
-    if (substr($text, $pos + 2, 1) =~ /\w/) {
+    my $idc = _idc();
+    if (substr($text, $pos + 2, 1) =~ /\A$idc/) {
       my $ev = _name_event($text, $pos, $pos + 2, '$', 1) or return undef;
       _scan_chain($text, $ev, $opt);        # "$$r[0]" is $r->[0] (probed)
       _scan_postderef($text, $ev, $opt);
@@ -605,7 +636,8 @@ sub _scan_snail {
 
   # @$name — elements of the array referenced by $name
   if ($next eq '$') {
-    return undef unless substr($text, $pos + 2, 1) =~ /\w/;
+    my $idc = _idc();
+    return undef unless substr($text, $pos + 2, 1) =~ /\A$idc/;
     my $ev = _name_event($text, $pos, $pos + 2, '@', 1) or return undef;
     _scan_chain($text, $ev, $opt, 1);       # "@$r[0]" slices @$r (probed)
     return $ev;
@@ -799,11 +831,12 @@ sub intuit_more {
       # name after one very strongly so
       $weight -= ($seen{$ch} // 0) * 10;
       my $nx = substr($text, $p + 1, 1);
-      if ($nx =~ /^\w/) {
+      my $idc = _idc();
+      if ($nx =~ /^$idc/) {
         # deliberate second copy of _scan_name's grammar: this function is
         # a self-contained C port (it approximates toke's scan_ident, not
         # the scanner's name rule) — keep the two spellings in step
-        my ($ident) = substr($text, $p + 1) =~ /^(\w+(?:::\w+)*)/;
+        my ($ident) = substr($text, $p + 1) =~ /^((?:$idc)+(?:::(?:$idc)+)*)/;
         if (length($ident) > 1 && $known && $known->($ident)) {
           $weight -= 100;
         } else {

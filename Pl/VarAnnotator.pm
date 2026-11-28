@@ -2216,7 +2216,10 @@ sub _tw_scan_quote_leaf {
     }
     if ($ch eq '$') {
       pos($c) = $i;
-      if ($c =~ /\G\$\{?(\w+)\}?((?:->)?[\[\{])?/gc) {
+      # the name ends where the ONE scanner's does (#5470: ASCII without
+      # `use utf8`, so "$x²" in a UTF-8 file names $x)
+      my $idc = Pl::InterpScan::ident_char_rx();
+      if ($c =~ /\G\$\{?((?:$idc)+)\}?((?:->)?[\[\{])?/gc) {
         _use($ctx, '$' . $1, $2 ? undef : 'str');
         $i = pos($c);
         next;
@@ -2231,8 +2234,9 @@ sub _tw_scan_quote_leaf {
   # is compiled by StringInterpolation, not by the tree), so every array named
   # in such a string escapes.
   return unless $c =~ /\@\{/;
-  _arr_esc($ctx, $1, 'interp-block')       while $c =~ /(\@\w+)/g;
-  _arr_esc($ctx, '@' . $1, 'interp-block') while $c =~ /\$(\w+)\s*\[/g;
+  my $idc = Pl::InterpScan::ident_char_rx();
+  _arr_esc($ctx, $1, 'interp-block')       while $c =~ /(\@(?:$idc)+)/g;
+  _arr_esc($ctx, '@' . $1, 'interp-block') while $c =~ /\$((?:$idc)+)\s*\[/g;
 }
 
 # The CODE inside an interpolated reference (`${ EXPR }`, `@{[ … ]}`, a

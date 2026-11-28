@@ -1712,6 +1712,12 @@ sub parse {
   # (the pseudo-feature _scan_eval_site_features sent); 0 for a file.
   local $Pl::PExpr::StringInterpolation::SITE_POSTDEREF_QQ =
     ($self->eval_mode && grep { $_ eq 'postderef_qq' } @{ $self->eval_features // [] }) ? 1 : 0;
+  # #5470 (s543y): the unit's SOURCE regime, for every name scan of its
+  # interpolating text (Pl::InterpScan::_idc): ASCII identifiers unless the
+  # unit says `use utf8` -- the one statement test that decides the decode
+  # below, asked of the same text.
+  local $Pl::InterpScan::UTF8_SOURCE =
+    Pl::Parser::_source_says_use_utf8($self->_source // '') ? 1 : 0;
   # #2610: the detector table, emitted for every program and module unit
   # (never a string eval's) since s514d -- see _detect_table_form.
   $self->environment->{detect_calls} = {} if !$self->eval_mode;
@@ -3371,8 +3377,11 @@ sub _interp_canon {
     # string does not mention — harmless for a live-set lookup (qualified
     # names are never live), fatal for the requalifier, which took the
     # "@M7a" out of an already-requalified "@M7a::v" for a fresh global.
-    while ($c =~ /(?<!\\)\$#(\w+(?:::\w+)*)/g) { $hit->{"\@$1"} = 1 if !$live || $live->{"\@$1"} }
-    while ($c =~ /(?<!\\)[\$\@]\s*\{\s*(\w+(?:::\w+)*)/g) {          # ${x}/@{x} deref
+    # A name's characters are the ONE scanner's (#5470: ASCII without `use
+    # utf8`, Pl::InterpScan::ident_char_rx).
+    my $w = Pl::InterpScan::ident_char_rx();
+    while ($c =~ /(?<!\\)\$#((?:$w)+(?:::(?:$w)+)*)/g) { $hit->{"\@$1"} = 1 if !$live || $live->{"\@$1"} }
+    while ($c =~ /(?<!\\)[\$\@]\s*\{\s*((?:$w)+(?:::(?:$w)+)*)/g) {          # ${x}/@{x} deref
       # Collect-all mode has no live set to disambiguate the brace form
       # against, so it names all three families — over-collection is inert
       # (a canon with no matching spelling rewrites nothing) where a miss
@@ -3380,8 +3389,8 @@ sub _interp_canon {
       if (!$live) { $hit->{"\$$1"} = $hit->{"\@$1"} = $hit->{"\%$1"} = 1 }
       else { $hit->{$_} = 1 for @{ $live_bare->{$1} || [] } }
     }
-    while ($c =~ /(?<!\\)\@(\w+(?:::\w+)*)/g) { $hit->{"\@$1"} = 1 if !$live || $live->{"\@$1"} }
-    while ($c =~ /(?<!\\)\$(\w+(?:::\w+)*)(\s*[\[\{])?/g) {          # $x / $x[.] / $x{.}
+    while ($c =~ /(?<!\\)\@((?:$w)+(?:::(?:$w)+)*)/g) { $hit->{"\@$1"} = 1 if !$live || $live->{"\@$1"} }
+    while ($c =~ /(?<!\\)\$((?:$w)+(?:::(?:$w)+)*)(\s*[\[\{])?/g) {          # $x / $x[.] / $x{.}
       # Copy captures FIRST: the inner `=~ /\[/` on success resets $1 to undef
       # (no groups), which silently dropped every interpolated "$x[i]" hit.
       my ($nm, $br) = ($1, $2);
@@ -4619,19 +4628,24 @@ sub _interp_fixer {
   # $x::y, not $x followed by the text "::y", so a rename of $x must not
   # reach into it (the braced form "${x}::y" DOES mean $x then text, which
   # is why those arms carry no such guard).
+  # The name's END is the ONE scanner's identifier predicate (#5470,
+  # Pl::InterpScan::ident_char_rx): `\b` read a byte >= 0x80 of a source
+  # without `use utf8` as a word character, so a rename never reached
+  # "$x\x{C2}\x{B2}" -- which the scanner (= perl) reads as $x and two bytes.
+  my $idc = Pl::InterpScan::ident_char_rx();
   return
     $sigil eq '$' ? sub {
       my $n = 0;
-      $n += $_[0] =~ s/(?<!\\)((?:\\\\)*)([\$\@])\$\Q$bare\E\b(?=[\[\{])/$1$2\$$newbare/g;
-      $n += $_[0] =~ s/(?<!\\)((?:\\\\)*)\$\Q$bare\E\b(?![\[\{])(?!::)/$1\$$newbare/g;
+      $n += $_[0] =~ s/(?<!\\)((?:\\\\)*)([\$\@])\$\Q$bare\E(?!$idc)(?=[\[\{])/$1$2\$$newbare/g;
+      $n += $_[0] =~ s/(?<!\\)((?:\\\\)*)\$\Q$bare\E(?!$idc)(?![\[\{])(?!::)/$1\$$newbare/g;
       $n += $_[0] =~ s/(?<!\\)((?:\\\\)*)\$\{\s*\Q$bare\E\s*\}/$1\${$newbare}/g;
       return $n;
     }
   : $sigil eq '@' ? sub {
       my $n = 0;
-      $n += $_[0] =~ s/(?<!\\)((?:\\\\)*)\@\Q$bare\E\b(?!\{)(?!::)/$1\@$newbare/g;
+      $n += $_[0] =~ s/(?<!\\)((?:\\\\)*)\@\Q$bare\E(?!$idc)(?!\{)(?!::)/$1\@$newbare/g;
       $n += $_[0] =~ s/(?<!\\)((?:\\\\)*)\$\Q$bare\E(?=\[)/$1\$$newbare/g;
-      $n += $_[0] =~ s/(?<!\\)((?:\\\\)*)\$\#\Q$bare\E\b(?!::)/$1\$#$newbare/g;
+      $n += $_[0] =~ s/(?<!\\)((?:\\\\)*)\$\#\Q$bare\E(?!$idc)(?!::)/$1\$#$newbare/g;
       $n += $_[0] =~ s/(?<!\\)((?:\\\\)*)\@\{\s*\Q$bare\E\s*\}/$1\@{$newbare}/g;
       $n += $_[0] =~ s/(?<!\\)((?:\\\\)*)\$\#\{\s*\Q$bare\E\s*\}/$1\$#{$newbare}/g;
       return $n;
@@ -9242,7 +9256,9 @@ sub _interp_names {
   for my $t (@{ $node->find('PPI::Token') || [] }) {
     my $c = _interp_token_text($t);
     next unless defined $c;
-    while ($c =~ /(?<!\\)[$sigils]\{?\s*([A-Za-z_]\w*)/g) { $disq->{$1} = 1 }
+    # the name's characters are the ONE scanner's (#5470)
+    my $w = Pl::InterpScan::ident_char_rx();
+    while ($c =~ /(?<!\\)[$sigils]\{?\s*([A-Za-z_](?:$w)*)/g) { $disq->{$1} = 1 }
   }
   return;
 }

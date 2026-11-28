@@ -294,4 +294,21 @@ for my $s (@SHAPES) {
   is_deeply($ev->{chain}[0]{guts_span}, [3, 4], 'chain guts: {k}');
 }
 
+# #5470 (s543y): where a NAME ends depends on the unit's source regime -- ASCII
+# `\w` without `use utf8` (a byte >= 0x80 ends it: "$x" C2 B2 is $x and two
+# bytes, as perl reads a UTF-8 file without the pragma), perl's isIDCONT
+# (XID_Continue within \w) with it.  Characters are written as escapes.
+{
+  local $Pl::InterpScan::UTF8_SOURCE = 0;
+  is(scan("\$x\x{C2}\x{B2}|")->[0]{name}, 'x', 'no use utf8: a high byte ends the name ("$x" C2 B2) (#5470)');
+  is(scan("\$x\x{E9}")->[0]{name}, 'x', 'no use utf8: a Latin-1 letter byte ends the name too (#5470)');
+  is(scan("\@a\x{C2}\x{B2}")->[0]{name}, 'a', 'no use utf8: an array name ends at a high byte (#5470)');
+  is(scan("\${\x{E9}}")->[0]{name}, "\x{E9}", 'no use utf8: a lone Latin-1 graphic byte in braces is a one-char name (#5470)');
+  local $Pl::InterpScan::UTF8_SOURCE = 1;
+  is(scan("\$x\x{E9}|")->[0]{name}, "x\x{E9}", 'use utf8: a letter continues the name (#5470)');
+  is(scan("\$x\x{B2}|")->[0]{name}, 'x', 'use utf8: SUPERSCRIPT TWO (No) ends the name (#5470)');
+  is(scan("\$x\x{B7}|")->[0]{name}, 'x', 'use utf8: U+00B7 (XID_Continue, not \\w) ends the name, as in perl (#5470)');
+  is(scan("\$x\x{301}|")->[0]{name}, "x\x{301}", 'use utf8: a combining mark continues the name (#5470)');
+}
+
 done_testing();
