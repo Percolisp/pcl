@@ -230,7 +230,7 @@ neighbour is filed with its frequency and left unless it is ordinary.
   (DATA is the source file: 1118), #1475 (sprintf keeps -0.0's sign: 0442),
   #5511 (a short-circuit operand in a modifying deref is a read: 1093, which
   keeps #5463) -- eight programs `same`, **ROSETTA 606 -> 614 of 650** on
-  top of batches 1-6 (__ROSETTA_RUN__; the session log, s543z).
+  top of batches 1-6 (buckets 0, `scratch/s543z/legs/r1.log` on the tree rebased over MAIN-READY-121; the session log, s543z).
 
 **Step 4 -- beside it, one slot:** the ordinary silent wrongs that no Rosetta
 program holds but the board or perl's documentation does (the 21 of the first
