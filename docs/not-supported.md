@@ -4770,6 +4770,12 @@ a no-op at run time (it no longer prints "No such script" or an
 `Internals::SvREADONLY` notice).  No program of the Rosetta corpus, the
 everyday battery or the CPAN board's libraries calls these functions.
 
+A **custom `\N{}` translator** -- a module that sets `$^H{charnames}` at
+compile time, as perl's own t/lib/Cname.pm does -- is user code that would
+have to run at transpile time (the USER's open question), so the names only it
+defines are unknown: such a statement drops, announced (t/re/pat_advanced.t's
+20 drops in the census).
+
 ---
 
 <a id="ns-builtins-ruled-out"></a>

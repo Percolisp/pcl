@@ -802,6 +802,13 @@
 #     `local (*{"${caller}::a"}, *{"${caller}::b"}) = ...` lowers since s533c (MAIN-READY-72, 06a4b8ba:
 #     the `local` statement off the v1 text seam, #4185 glob targets in a local list); one transpile
 #     each: 95a1de03 (2) vs 06a4b8ba (0), scratch/s536j/bisect-mojo.sh.  s536g saw it 0 on main first.
+#   s543y (2026-11-28, Opus, edited not re-blessed): t/re/pat_advanced.t 0 -> 20 -- a LEGAL increase
+#     (CLAUDE.md: it converts a worse failure into a counted drop): the `use Cname` block
+#     (t/lib/Cname.pm installs a custom \N{} translator, $^H{charnames}, at compile time) names
+#     EMPTY-STR EVIL LONG-STR foo, which PCL's transpile-time charnames cannot know -- they were the
+#     silent literal text "N{...}" before #1494; now each statement drops, announced.  The file:
+#     700/136 -> 716/71 (perl-suite-run.tsv).  Running a user's translator at transpile time is the
+#     USER's open question (user code at transpile time).
 #   s535 (2026-11-08, the round attribution, edited not re-blessed): t/op/write.t 1 -> 0 --
 #     the `Handle single node of unknown type` drop is gone since s532e (MAIN-READY-69, 59317afd:
 #     PPI group AU §40 #3745, `PPI::Token::Format` holds a format body and the stripper is deleted);
@@ -829,3 +836,4 @@ t/op/signatures.t	1	PCL: Can't modify non-lvalue subroutine call in assignment x
 t/op/sub_lval.t	33	PCL: Can't modify non-lvalue subroutine call in assignment x33
 t/op/substr.t	2	PCL: Can't modify non-lvalue subroutine call in assignment x2
 t/op/try.t	1	PCL: Can't modify non-lvalue subroutine call in assignment x1
+t/re/pat_advanced.t	20	Unknown charname 'EMPTY-STR' x8 | Unknown charname 'EVIL' x4 | Unknown charname 'LONG-STR' x6 | Unknown charname 'foo' x2
