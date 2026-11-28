@@ -1,4 +1,5 @@
 # file	P_ok	P_notok	C_ok	C_notok	status	sig	[P=PERL, C=PCL]
+# s543z (2026-11-28, Opus 5.5, EDITED BY HAND -- one-file runs --jobs 1, base e04c89a4 vs tree, scratch/s543z/legs/base-before.log / after-a.log): io/data.t DIFF 3/1 -> OK 4/0 (#1716: DATA is the source file); op/sprintf.t 534/25 -> 536/23 (#1475); re/reg_email.t 0/0 -> 0/13 (the file finds its table; each row then dies in the (?&name) recursion: NS:ns-regex-recursion).
 # s543s FULL RUN (2026-11-24, Opus 5.5, EDITED BY HAND -- the round's FULL companion `PCL_SESSION=s543s tools/run-perl-suite.pl --all --jobs 4 --bless-stamps` on MAIN-READY-110 26d0dac4 (s543k, v2-16000; extraction ~/pcl-agent-scratch/s543/round2/mr110-tree = the round's rebased HEAD 448131ae with every edited baseline), 20:53-21:37, round2/comp-full-all.log: ROW DIFF 0 NEW / 1 FIXED / 77 UNVERIFIED / 0 LOST; the runner re-ran the 5 snapshot movers ALONE: 2 REAL MOVE, 2 contention, 1 THREE-WAY; the two attributed by one-file runs on MR-108 / MR-109 cbcc9165 / MR-110, round2/specs/comp2.log): op/attrproto.t DIFF 23/25 -> 24/24 and re/pat.t DIFF 207/98 -> 219/86 SET (both s543k, MR-109 -> MR-110: #5310's eval face, #5370).  NOT edited: mro/package_aliases_utf8.t + run/runenv_hashseed.t (contention: the serial run matches the snapshot); uni/variables.t (TIMEOUT, THREE-WAY: parallel 10523/7278, serial 19584/7342, snapshot 10061/7278 -- clock-bound, as s543r).
 # s543s (2026-11-23, Opus 5.5, EDITED BY HAND -- THE ROUND on MAIN-READY-108 4a0fd0ec = code ee197b1c: the companion --all --quick, ~/pcl-agent-scratch/s543/round2/comp-quick-all.log, the runner re-ran the 9 snapshot movers ALONE: 6 REAL MOVE, 2 contention, 1 THREE-WAY; each attributed by one-file runs on MR-102 .. MR-107, round2/specs/comp1.log): io/dup.t op/avhv.t op/tie.t run/fresh_perl.t (s543e, MR-104), op/attrproto.t (s543h, MR-107, #5310) SET.
 #   op/decl-refs.t DIFF 74/151 -> 68/157 SET (s543s phase 1, 2026-11-24: s543h, MR-107; six positional pairs with the last loop's for-refaliasing rows, which fail since the declarator loop's `for our \$x (\$y) {}` eval aliases $::x -- keyed #1648, round2/declrefs/).  NOT edited: io/crlf_through.t + mro/package_aliases_utf8.t (contention: the serial run matches the snapshot); uni/variables.t (TIMEOUT, THREE-WAY, clock-bound, as s543r).
@@ -1742,7 +1743,7 @@ io/bom.t	3	0	1	2	DIFF		0
 io/closepid.t	3	0	3	0	OK		0
 io/crlf.t	16421	0	16416	5	DIFF	s521b: 16413/5 -> 16416/5, #3326 -- PerlIO::get_layers exists, the three :utf8 set/removed rows run and pass
 io/crlf_through.t	942	0	942	0	OK		0
-io/data.t	4	0	3	1	DIFF		0
+io/data.t	4	0	4	0	OK		0
 io/defout.t	22	0	21	1	XDIFF	not-supported.md §format / write report formatting — t7 $- (FORMAT_LINES_LEFT) is only nonzero after a real write(); $- is a static 0 because formats are not implemented	0
 io/dup.t	29	0	29	0	OK	s543s round (4a0fd0ec = MAIN-READY-108, code ee197b1c; the runner's serial re-run = parallel): DIFF 28/0 -> OK 29/0, s543e (MAIN-READY-104; one-file MR-103 28/0 -> MR-104 29/0, round2/specs/comp1.log): the three unnamed `is` rows of dup.t:138-140 are produced and paired | s518d #3208 (a numeric fdopen of a held descriptor aliases its stream, its close leaves the fd): 10/0 -> 28/0, runs to the end	0
 io/eintr.t	0	0	0	0	NOTAP		0
@@ -2026,7 +2027,7 @@ op/sort.t	205	0	187	18	DIFF	s543t #932's sub half (a sort SUB is a sub frame: it
 op/splice.t	34	0	34	0	OK		0
 op/split.t	219	0	214	5	DIFF	s506f: 213/6 -> 214/5, split.t line 99 (-D: perl's non-debugging message)	0
 op/split_unicode.t	147	0	107	40	DIFF		0
-op/sprintf.t	559	0	534	25	DIFF		0
+op/sprintf.t	559	0	536	23	DIFF		0
 op/sprintf2.t	1704	0	1679	25	DIFF		0
 op/srand.t	10	0	8	2	DIFF		0
 op/sselect.t	23	0	20	3	DIFF	s502e #2559: the mask bytes are checked as octets and a wide character dies (rows 21-23 pass); the RT120102 timeout is FETCHed once; rows 10-12 (a literal mask is read-only) stay #1934	0
@@ -2119,7 +2120,7 @@ re/qr_gc.t	2	0	0	2	DIFF		0
 re/qrstack.t	1	0	1	0	OK		0
 re/recompile.t	48	0	24	24	DIFF	s506f: 0/48 -> 24/24, the -Dr children print perl's non-debugging -D message ("-Dr not compiled in" skips)	0
 re/reg_60508.t	1	0	1	0	OK	s470bv: #1221 (b25afbc; 0/1 at a3d6d8e)	0
-re/reg_email.t	13	0	0	0	DIFF		0
+re/reg_email.t	13	0	0	13	DIFF		0
 re/reg_email_thr.t	0	0	0	0	NOTAP	aborted-forms:1: This Perl not built to support threads 	0
 re/reg_eval.t	8	0	2	6	XDIFF	s535: 1/7 DIFF -> 2/6 XDIFF = s531e (MAIN-READY-64, PPI §42: the RT #129199 row passes, the file is fully registered) | not-supported.md §regex-code-blocks — all 8 cases drive (?{...})/(??{...}) through fresh_perl_is; same family as pat_re_eval.t	0
 re/reg_eval_scope.t	48	1	0	0	TRANSPILE	TRANSPILE-FAIL	-1

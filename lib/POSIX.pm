@@ -104,8 +104,12 @@ sub _c_specific_message {
 {
     no strict 'refs';
     for my $name (keys %C_SPECIFIC) {
+        # The CALLER's location, as perl's croak names it: a croak from this
+        # anonymous sub would name this file (#5660), and caller is right here.
         *{"POSIX::$name"} = sub {
-            _croak("Unimplemented: POSIX::$name(): " . _c_specific_message($name));
+            my (undef, $file, $line) = caller;
+            die "Unimplemented: POSIX::$name(): " . _c_specific_message($name)
+              . " at $file line $line.\n";
         };
     }
 }
@@ -696,8 +700,9 @@ sub clock  { return (CORE::times())[0] }
 
 # ------------------------------------------------------- errno and locale
 
-sub errno    { return $! + 0 }
-sub strerror ($) { local $! = $_[0]; return "$!" }
+# The argument COUNT is checked as perl's %reimpl checks it (s543z; ext/POSIX/t/usage.t).
+sub errno    { _usage('errno()') if @_ != 0; return $! + 0 }
+sub strerror { _usage('strerror(errno)') if @_ != 1; local $! = $_[0]; return "$!" }
 
 # PCL has no locale machinery, so setlocale ANSWERS the locale the process was
 # started in (what perl's own setlocale reports before any change) rather than
@@ -715,9 +720,9 @@ sub localeconv {
 # ------------------------------------------------------------ process / IO
 
 sub _exit { builtin::exit_immediately(@_ ? $_[0] : 0) }
-sub isatty ($) { return -t $_[0] ? 1 : 0 }
-sub getpid  { return $$ }
-sub getppid { return CORE::getppid() }
+sub isatty  { _usage('isatty(filehandle)') if @_ != 1; return -t $_[0] ? 1 : 0 }
+sub getpid  { _usage('getpid()') if @_ != 0; return $$ }
+sub getppid { _usage('getppid()') if @_ != 0; return CORE::getppid() }
 sub getcwd  { require Cwd; return Cwd::getcwd() }
 
 # access(2): the mode bits are R_OK 4 / W_OK 2 / X_OK 1 / F_OK 0, and the
@@ -920,6 +925,8 @@ our %EXPORT_TAGS = (
     assert_h => [qw(
         NDEBUG assert
     )],
+    ctype_h => [],
+    dirent_h => [],
     errno_h => [qw(
         E2BIG EACCES EADDRINUSE EADDRNOTAVAIL EAFNOSUPPORT EAGAIN EALREADY EBADF EBADMSG EBUSY
         ECANCELED ECHILD ECONNABORTED ECONNREFUSED ECONNRESET EDEADLK EDESTADDRREQ EDOM EDQUOT
@@ -946,6 +953,7 @@ our %EXPORT_TAGS = (
         FLT_MIN_10_EXP FLT_MIN_EXP FLT_RADIX FLT_ROUNDS LDBL_DIG LDBL_EPSILON LDBL_MANT_DIG LDBL_MAX
         LDBL_MAX_10_EXP LDBL_MAX_EXP LDBL_MIN LDBL_MIN_10_EXP LDBL_MIN_EXP
     )],
+    grp_h => [],
     limits_h => [qw(
         ARG_MAX CHAR_BIT CHAR_MAX CHAR_MIN CHILD_MAX INT_MAX INT_MIN LINK_MAX LONG_MAX LONG_MIN
         MAX_CANON MAX_INPUT MB_LEN_MAX NAME_MAX NGROUPS_MAX OPEN_MAX PATH_MAX PIPE_BUF SCHAR_MAX
@@ -974,10 +982,12 @@ our %EXPORT_TAGS = (
         ldexp lgamma log10 log1p log2 logb lrint lround modf nan nearbyint nextafter nexttoward pow
         remainder remquo rint round scalbn signbit sinh tan tanh tgamma trunc y0 y1 yn
     )],
+    nan_payload => [],
     netdb_h => [qw(
         EAI_AGAIN EAI_BADFLAGS EAI_FAIL EAI_FAMILY EAI_MEMORY EAI_NONAME EAI_OVERFLOW EAI_SERVICE
         EAI_SOCKTYPE EAI_SYSTEM
     )],
+    pwd_h => [],
     setjmp_h => [qw(
         longjmp setjmp siglongjmp sigsetjmp
     )],
@@ -995,6 +1005,7 @@ our %EXPORT_TAGS = (
         ILL_PRVREG POLL_ERR POLL_HUP POLL_IN POLL_MSG POLL_OUT POLL_PRI SEGV_ACCERR SEGV_MAPERR
         SI_ASYNCIO SI_MESGQ SI_QUEUE SI_TIMER SI_USER TRAP_BRKPT TRAP_TRACE
     )],
+    stdarg_h => [],
     stddef_h => [qw(
         NULL offsetof
     )],
@@ -1027,6 +1038,9 @@ our %EXPORT_TAGS = (
         S_IRGRP S_IROTH S_IRUSR S_IRWXG S_IRWXO S_IRWXU S_ISBLK S_ISCHR S_ISDIR S_ISFIFO S_ISGID
         S_ISLNK S_ISREG S_ISSOCK S_ISUID S_IWGRP S_IWOTH S_IWUSR S_IXGRP S_IXOTH S_IXUSR fstat
     )],
+    sys_times_h => [],
+    sys_types_h => [],
+    sys_utsname_h => [],
     sys_wait_h => [qw(
         WEXITSTATUS WIFEXITED WIFSIGNALED WIFSTOPPED WNOHANG WSTOPSIG WTERMSIG WUNTRACED
     )],
@@ -1046,6 +1060,7 @@ our %EXPORT_TAGS = (
         _POSIX_VERSION _exit access ctermid cuserid dup execl execle execlp execv execve execvp
         fsync getcwd getegid geteuid getgid getgroups getpid getuid isatty
     )],
+    utime_h => [],
 );
 
 1;
