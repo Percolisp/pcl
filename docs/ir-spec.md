@@ -2238,7 +2238,13 @@ characters are ASCII `\w` in a unit without `use utf8` (a byte >= 0x80 ends
 it) and perl's identifier characters (XID_Continue within `\w`) in one with
 it -- one predicate (`Pl::InterpScan` `ident_char_rx`) asked by every scan of
 interpolating text and by the rename fixer.  Example: in a UTF-8 file without
-the pragma `"$x²"` is `$x` followed by the bytes C2 B2.
+the pragma `"$x²"` is `$x` followed by the bytes C2 B2.  A string-eval unit is under
+`use utf8` when its text says so OR its SITE does (s543y, task #5645): perl
+compiles the text with the site's hints, so the site sends the pseudo-feature
+`utf8` and the ONE answer decides both the name regime and the decode (a text
+of octets is read as UTF-8); `evalbytes` does not hand it over (perl ignores
+the site's pragma there).  Example: at a `use utf8` site
+`eval q{ my $ü = 7; "u=$ü" }` is `u=7`, and `eval "my \$\xC3\xBC = 8; \$\xC3\xBC"` is 8.
 
 ### 3.2g2 A CR in the source is a character -- its reading depends on the UNIT (normative, s539c, task #4761)
 
@@ -6341,7 +6347,11 @@ to parameters of a wrapper lambda:
 ```
 
 `p-eval-thunk` resolves each name via `p-eval-lex-lookup` (piece 3) and
-applies the lambda to the resulting containers.
+applies the lambda to the resulting containers.  The parameter is the name's CL spelling and the
+LOOKUP name its PERL spelling, the site alist's key, also for a name only an
+interpolation spells (normative, s543y, task #5645): `"$é"` leaves no AST
+symbol, only the emitted `|$é|`, and the thunk asks for `"$é"` --
+`(p-eval-thunk (list "$é") (lambda (|$é|) …))`.
 
 **A capture the text re-declares (normative, s543b, task #4796).** When the
 eval text DECLARES a name the site alist carries (`my`, `state`, `our` or a

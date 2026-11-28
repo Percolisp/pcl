@@ -4030,19 +4030,26 @@ sub _gen_eval_string_form {
   my ($self, $arg_form, $head) = @_;
   $head //= 'p-eval';          # p-evalbytes takes the same inputs (#5271)
   my $alist = $self->_eval_lexical_alist;
-  my $feats = $self->_eval_site_features;
+  # #5645: evalbytes reads its text as BYTES whatever the site's `use utf8`
+  # (perl: LEX_IGNORE_UTF8_HINTS), so the site's `utf8` is not handed over.
+  my $feats = $self->_eval_site_features($head eq 'p-evalbytes' ? ('utf8') : ());
   return [$head, $arg_form, ($alist || 'nil'), $feats] if $feats;
   return $alist ? [$head, $arg_form, $alist] : [$head, $arg_form];
 }
 
 # The features in effect at this eval site, as a quoted CL list of names, or
 # '' when there are none.  Published per statement by Parser2 (#364).
+# @drop: names this site does not hand over (evalbytes: `utf8`).
 sub _eval_site_features {
-  my ($self) = @_;
+  my ($self, @drop) = @_;
   my $parser = ($self->expr_o && $self->expr_o->can('has_parser')
                 && $self->expr_o->has_parser) ? $self->expr_o->parser : undef;
   return '' if !$parser;
   my $f = $parser->lex_home->{_eval_site_features};
+  if ($f && @drop) {
+    my %d = map +($_ => 1), @drop;
+    $f = [grep { !$d{$_} } @$f];
+  }
   return '' if !$f || !@$f;
   return Pl::CLForm::raw("'(" . join(' ', map { "\"$_\"" } @$f) . ")");
 }

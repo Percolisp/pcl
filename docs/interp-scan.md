@@ -256,7 +256,8 @@ Cache note for every wiring commit that changes emission: bump
   Latin-1 graphic byte in braces (`"${\xE9}"`) is still a one-character name
   (toke.c's VALID_LEN_ONE_IDENT).  Residue: `use utf8` is FILE-wide (a `no utf8`
   block is read decoded: the standing approximation, #2192), and an eval text
-  is read by its own `use utf8` statement, not its site's.
+  is under `use utf8` when it says so OR its SITE does (s543y, #5645: the site's
+  pseudo-feature `utf8`; `evalbytes` does not hand it over).
 
 ## Task state
 

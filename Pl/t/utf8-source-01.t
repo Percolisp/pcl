@@ -101,7 +101,7 @@ sub run_file_bytes {
     return decode_utf8($out);
 }
 
-plan tests => 53;
+plan tests => 58;
 
 # café = 4 chars under use utf8 (é is one char), 5 bytes without it.
 is(run_bytes(encode_utf8('use utf8; my $s = "café"; print length($s), "\n";')),
@@ -700,4 +700,68 @@ PROG
     is(run_bytes_octets("use utf8;\nmy \$x = 5; my \$x\xc3\xa9 = 9;\nprint \"\$x\xc3\xa9|\$x\xc2\xb2|\", \"\\n\";\n"),
        "9|5\xb2|\n",
        'use utf8: "$xé" names $xé, "$x²" names $x (perl prints the U+00B2 as one octet) (#5470)');
+}
+
+# #5645 (s543y): a string-eval unit is under `use utf8` when its TEXT says so
+# OR its SITE does -- perl compiles the text with the site's hints (HINT_UTF8:
+# the text's octets are UTF-8, its names Unicode identifiers); the site sends
+# the pseudo-feature `utf8` (Parser2::_scan_eval_site_features) and parse()
+# asks ONE answer for the decode and the name regime.  evalbytes ignores the
+# site's pragma (perl: LEX_IGNORE_UTF8_HINTS).  Expectations probed on perl
+# 5.40.3; every source built byte by byte (<e> = the UTF-8 octets of U+00E9 ...).
+{
+    my %u8 = (e => "\xc3\xa9", a => "\xc3\xa4", o => "\xc3\xb6", u => "\xc3\xbc", l => "\xce\xbb");
+    my $u8 = sub { my $s = shift; $s =~ s/<(\w)>/$u8{$1}/g; $s };
+    # The OUTER shape: the site's non-ASCII lexicals read from an eval text by
+    # interpolation.  Wrong on the base f9c1e453 too (inverse there): the eval
+    # unit looked the capture up under its CL spelling "|$é|" (the alist keys
+    # "$é"; _assemble_eval_mode's lookup-name map).
+    is(run_file_bytes($u8->(<<'P')), "e=5|2 3 2|7|c=5|5x\n",
+use utf8;
+my $<e> = 5; my @<a> = (1, 2, 3); my %<o> = (k => 7);
+print eval('"e=$<e>"'), "|", eval(q{ "@<a>[1,2] $#<a>" }), "|", eval(q{ "$<o>{k}" }), "|",
+      eval(q{ my $f = sub { "c=$<e>" }; $f->() }), "|", eval(q{ "${<e>}x" }), "\n";
+P
+       'use utf8 site: an outer non-ASCII lexical interpolated in an eval text is found (#5645)');
+    # The REGRESSION rows: a non-ASCII lexical declared AND interpolated in the
+    # eval text (string, pattern, s/// replacement, a nested eval).  Right on
+    # the base f9c1e453, wrong on s543y's 9b9f3a43 (inverse THERE): member 2
+    # (#5470) took the regime from the eval text alone.
+    is(run_file_bytes($u8->(<<'P')), "u=7|m|[9]|n=4\n",
+use utf8;
+print eval(q{ my $<u> = 7; "u=$<u>" }), "|", eval(q{ my $<u> = "b"; "abc" =~ /$<u>/ ? "m" : "n" }), "|",
+      eval(q{ my $<u> = 9; my $s = "z"; $s =~ s/z/[$<u>]/; $s }), "|", eval(q{ eval q{ my $<l> = 4; "n=$<l>" } }), "\n";
+P
+       'use utf8 site: a non-ASCII lexical of the eval text interpolates, nested eval too (#5645)');
+    # A site WITHOUT the pragma keeps ASCII names: a high byte after "$x" in the
+    # eval text ends the name (#5470's rule, unchanged by #5645).
+    is(run_file_bytes(<<'P'), "35,C2,B2,7C,35,E9,7C\n",
+my $t = "my \$x = 5; \"\$x\xC2\xB2|\$x\xE9|\"";
+print join(",", map { sprintf "%X", ord } split //, eval $t), "\n";
+P
+       'no use utf8 at the site: a high byte after a name in the eval text ends it (#5645)');
+    # evalbytes ignores the site's `use utf8`; eval of a BYTE text at the site
+    # reads its octets as UTF-8 (`$\xC3\xBC` is `$ü`).
+    is(run_file_bytes(<<'P'), "35,E9,7C u=8\n",
+use utf8; use feature 'evalbytes';
+my $t = "my \$x = 5; \"\$x\xE9|\""; my $t2 = "my \$\xC3\xBC = 8; \"u=\$\xC3\xBC\"";
+my $r = evalbytes $t; my $u = eval $t2;
+print join(",", map { sprintf "%X", ord } split //, $r), " $u\n";
+P
+       'use utf8 site: evalbytes keeps bytes, eval decodes a byte text (#5645)');
+    # The SAME text at two sites in one run -- a `use utf8` module's and a
+    # plain main's -- each gets its own answer, and again on a WARM eval cache
+    # (the site's `utf8` is part of the feature list that keys it).
+    my ($mfh, $mfile) = tempfile(SUFFIX => '.pm');
+    binmode($mfh);
+    print $mfh "use utf8;\npackage R5645;\nsub ev { my \$r = eval \$_[0]; defined \$r ? \$r : 'undef' }\n1;\n";
+    close $mfh;
+    my $main = "require '$mfile';\n" . <<'P';
+my $t = q{my $x = 5; my $s = "$x} . "\xC3\xBC" . q{|"; join ",", map { sprintf "%X", ord } split //, $s};
+print eval($t), " ", R5645::ev($t), " ", eval($t), "\n";
+P
+    my @runs = map { run_file_bytes($main) } 1 .. 2;
+    is("@runs", "35,C3,BC,7C 7C 35,C3,BC,7C\n 35,C3,BC,7C 7C 35,C3,BC,7C\n",
+       'one text at a use-utf8 site and a plain site: two answers, cold and warm (#5645)');
+    unlink $mfile;
 }

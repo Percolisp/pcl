@@ -219,7 +219,10 @@ sub _build_environment {
 
 
 sub _maybe_decode_utf8 {
-  my ($src) = @_;
+  # $says (optional): the unit's own answer to "is it under `use utf8`?" --
+  # Parser2::parse passes it for a string-eval unit, whose SITE's pragma
+  # counts too (#5645); without it the text's own statement test decides.
+  my ($src, $says) = @_;
   # `use utf8` tells Perl the source is UTF-8: multi-byte sequences in string
   # literals (and identifiers) are single CHARACTERS, so length/substr/index/
   # regex see characters, not bytes.  PCL reads the source as raw bytes, so we
@@ -240,7 +243,8 @@ sub _maybe_decode_utf8 {
   # question — is every character a byte value? — and yields the octet string
   # when it is; a genuinely decoded source (any character above 255) fails it
   # and is left alone, as before.
-  return $src if !(defined $src && _source_says_use_utf8($src));
+  $says = _source_says_use_utf8($src // '') if @_ < 2;
+  return $src if !(defined $src && $says);
   my $copy = $src;
   return $src unless utf8::downgrade($copy, 1);
   utf8::decode($copy) and return $copy;     # leaves $src on invalid bytes

@@ -178,7 +178,8 @@ sub _eval_feature_seed {
   my ($self) = @_;
   my @feats = grep { $_ ne 'strict_refs' && $_ ne 'unicode_strings'
                       && $_ ne 'use_integer' && $_ ne 'postderef_qq'
-                      && $_ ne 'current_sub' && !/\Are-/ && !/\Aour:/ }
+                      && $_ ne 'current_sub' && $_ ne 'utf8'
+                      && !/\Are-/ && !/\Aour:/ }
                  @{ $self->eval_features // [] }
     or return ();
   return (feature_mods => { map +($_ => 'perl'), @feats });
@@ -236,6 +237,12 @@ sub _scan_eval_site_features {
       if Pl::Parser::feature_at($cs, $w->location);
     push @on, 'use_integer'
       if Pl::Parser::integer_at($ui, $w->location);
+    # #5645 (s543y): `use utf8` -- perl compiles the eval text with the site's
+    # HINT_UTF8: its octets are UTF-8 and its names Unicode identifiers.
+    # Pseudo-feature `utf8` (never PPI's), the UNIT's answer parse() holds in
+    # $Pl::InterpScan::UTF8_SOURCE (file-wide, #2192's approximation; an eval
+    # unit's own answer includes its site's, so a nested eval inherits it).
+    push @on, 'utf8' if $Pl::InterpScan::UTF8_SOURCE;
     # #5252 (s543k): `postderef_qq` -- the eval text's `"$r->$*"` and
     # `s/A/$r->$*/` interpolate the dereference under the site's feature;
     # pseudo-feature `postderef_qq` (never PPI's), read by the ONE reader.
@@ -1714,10 +1721,15 @@ sub parse {
     ($self->eval_mode && grep { $_ eq 'postderef_qq' } @{ $self->eval_features // [] }) ? 1 : 0;
   # #5470 (s543y): the unit's SOURCE regime, for every name scan of its
   # interpolating text (Pl::InterpScan::_idc): ASCII identifiers unless the
-  # unit says `use utf8` -- the one statement test that decides the decode
-  # below, asked of the same text.
-  local $Pl::InterpScan::UTF8_SOURCE =
-    Pl::Parser::_source_says_use_utf8($self->_source // '') ? 1 : 0;
+  # unit is under `use utf8` -- the ONE answer that also decides the decode
+  # below.  A string-eval unit is under it when its text says so OR its SITE
+  # does (#5645: perl compiles the text with the site's hints; the
+  # pseudo-feature `utf8` _scan_eval_site_features sent).
+  my $unit_utf8 = (Pl::Parser::_source_says_use_utf8($self->_source // '')
+                   || ($self->eval_mode
+                       && grep { $_ eq 'utf8' } @{ $self->eval_features // [] }))
+                  ? 1 : 0;
+  local $Pl::InterpScan::UTF8_SOURCE = $unit_utf8;
   # #2610: the detector table, emitted for every program and module unit
   # (never a string eval's) since s514d -- see _detect_table_form.
   $self->environment->{detect_calls} = {} if !$self->eval_mode;
@@ -1727,7 +1739,7 @@ sub parse {
   # there is nothing to bisect against.)
   # A source FILE gets perl's line-reader reading of CR LF before the parse; an
   # eval STRING keeps its CRs (docs/ppi-upstream-bugs.md §65).
-  my $text = Pl::Parser::_maybe_decode_utf8($self->_source);
+  my $text = Pl::Parser::_maybe_decode_utf8($self->_source, $unit_utf8);
   $text = Pl::Parser::_file_line_endings($text) if !$self->eval_mode;
   my $src = Pl::Parser::_preprocess_source($text);
   $self->{_unit_cell_base} = $self->_unit_cell_base($src);   # #2633
@@ -9500,7 +9512,15 @@ sub _assemble_eval_mode {
   my $caps0 = $self->{_evalcap_names} //= {};
   for my $v (keys %free) {
     my $cl = cl_sym($v);
-    next if $cl eq $v;
+    if ($cl eq $v) {
+      # #5645 (s543y): a name ONLY the text half found is already the CL
+      # spelling -- `"$é"` interpolated leaves no AST symbol, only the emitted
+      # `|$é|` -- and its lookup name is the perl name it spells, the key the
+      # site's alist uses ("$é"; looked up as "|$é|" it was never found).
+      my $perl = Pl::CLForm::cl_unquote($v);
+      $caps0->{$v} //= $perl if $perl ne $v && $perl =~ /[^\x00-\x7F]/;
+      next;
+    }
     delete $free{$v};
     $free{$cl} = 1;
     $caps0->{$cl} //= $caps0->{$v} // $v;   # a renamed capture keeps its lookup name (#4796)
