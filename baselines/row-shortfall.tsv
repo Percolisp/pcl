@@ -158,7 +158,7 @@ perl-tests/signatures.t	1	UNEXPLAINED
 perl-tests/sort.t	16	UNEXPLAINED
 perl-tests/split.t	26	UNEXPLAINED
 perl-tests/sprintf.t	2	UNEXPLAINED
-perl-tests/sprintf2.t	36	UNEXPLAINED
+perl-tests/sprintf2.t	33	UNEXPLAINED
 perl-tests/state.t	78	not-supported.md §`given`/`when` — one `given` block at line 350, inside a foreach at file scope; the refusal is STATEMENT-level since s466 (#1037) so the file runs to it, and the tail of the enclosing top-level form goes with the die (ir-spec §9.3; sizing = #1055).  Was NOT MEASURED (-1) while the refusal killed the transpile.
 perl-tests/sub.t	7	UNEXPLAINED
 perl-tests/substr.t	46	s473t1: 44 lost + 2 skips.  TWO lvalue-sub drops, each dying at run time and taking the rest of its top-level form: line 697 `bar = "XXX"` (after `sub bar: lvalue { substr $krunch, 0 }`) costs 40 rows, line 900 `ta_tindex() = 23` costs 4.  not-supported.md 'Lvalue subroutines', task #930 (USER-deferred).

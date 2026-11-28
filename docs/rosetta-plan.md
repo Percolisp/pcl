@@ -223,6 +223,14 @@ neighbour is filed with its frequency and left unless it is ordinary.
   [[:NAME:]]` by Unicode rules: 0641), #2381 (`\X` as UAX #29: 1178 1342 1376)
   -- ten programs, **ROSETTA 596 -> 606 of 650** (the session log, s543y);
   1498 1499 hold `NS:ns-lvalue-subs`, another mechanism.
+* batch 7 (s543z, 2026-11-28): THE RUNTIME AND SHIM SINGLES -- #5502
+  (`builtin::` is perl 5.40.3's list: 0294 0119), #5506 (POSIX is perl's
+  export list: 0399 1049), #5516 (a vec update answers the stored field:
+  1053), #5471 (a package scalar holds a named aggregate's ref: 1480), #1716
+  (DATA is the source file: 1118), #1475 (sprintf keeps -0.0's sign: 0442),
+  #5511 (a short-circuit operand in a modifying deref is a read: 1093, which
+  keeps #5463) -- eight programs `same`, **ROSETTA 606 -> 614 of 650** on
+  top of batches 1-6 (__ROSETTA_RUN__; the session log, s543z).
 
 **Step 4 -- beside it, one slot:** the ordinary silent wrongs that no Rosetta
 program holds but the board or perl's documentation does (the 21 of the first

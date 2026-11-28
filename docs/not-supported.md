@@ -4672,7 +4672,7 @@ macros, every constant (with its x86_64 Linux / glibc value), perl's plain-Perl
 wrappers of core builtins (`getenv`, `abs`, `remove`, ...), perl's C-specific
 refusals (`strcpy`, `malloc`, `fopen`, ... die at the import and at the call
 with perl's advice), the names perl's XS refuses at the call (`ARG_MAX`, `stdin`,
-...), `strftime`/`mktime`/`asctime`/`ctime`/`difftime`, `strtod`/`strtol`/`strtoul`
+...), perl's tags (an empty one where every member is left out: `:nan_payload`), `strftime`/`mktime`/`asctime`/`ctime`/`difftime`, `strtod`/`strtol`/`strtoul`
 with perl's two-value return, the signal numbers (read from the runtime's own
 table, never literals), `errno`/`strerror`, `access`, `dup`, `isatty`, `_exit`.
 
