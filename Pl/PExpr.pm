@@ -3838,6 +3838,17 @@ sub handle_subcalls {
         next;
       }
 
+      # The THIRD answer of the same decision (#1285): after the name of a sub
+      # known HERE whose prototype does not take a block, `{` stands where a
+      # TERM is expected, and there it is the ANONYMOUS HASH constructor --
+      # whatever the braces hold (`blk { 42 }` is blk({42}), `show { 'a' =>
+      # 1 }` one HASH argument).  PPI guessed a block after the word; the
+      # brace is re-read as the constructor PPI makes of `{ a => 1 }`, and the
+      # word's call takes it as its first argument below.
+      bless $next, 'PPI::Structure::Constructor'
+        if !$has_block_proto
+           && $self->_brace_after_name_is_hash($now, $i > 0 ? $e->[$i - 1] : undef);
+
       if ($func_name eq 'grep' || $func_name eq 'map' || $func_name eq 'sort'
           || $func_name eq 'eval' || $func_name eq 'do' || $has_block_proto) {
 
@@ -6267,6 +6278,33 @@ sub _bareword_callable_here {
   # (task #2871): positive knowledge, exactly like a sub declared below.
   return 'not-yet' if !defined $pkg && $env->raw_prototype($name);
   return 'no';
+}
+
+# Is the `{` after the Word TOK an ANONYMOUS HASH (#1285)?  perl's toke.c,
+# after the name of a sub it KNOWS at this point, expects a term, and a brace
+# in term position is the hash constructor; only a prototype with a `&` slot
+# makes a block-form call (the caller tested that: `has_block_arg`), and a
+# `()` prototype takes no term at all.  A name perl does not know yet (`not-
+# yet`, `no`) is its indirect-object guess (`NAME {BLOCK} LIST`: a method
+# call on the block's value -- perl dies "Can't locate object method"), left
+# as it is; so are the builtins and keywords (map grep sort do eval print …:
+# their own rules) and a method name after `->`.  #266's classifier answers
+# "known here"; the prototype record answers the rest.
+sub _brace_after_name_is_hash {
+  my ($self, $tok, $prev) = @_;
+  my $name = $tok->content // '';
+  return 0 if $prev && $prev->isa('PPI::Token::Operator') && $prev->content eq '->';
+  (my $core = $name) =~ s/^CORE::(?:GLOBAL::)?//;
+  return 0 if exists $self->known_no_of_params->{$core};
+  return 0 if $self->control_flow_ops->{$core};
+  return 0 if Pl::PExpr::Config::is_core_keyword($core);
+  return 0 unless $self->has_environment;
+  return 0 if ($self->_bareword_callable_here($name, $tok) // '') ne 'yes';
+  my $proto = $self->environment->get_prototype($name);
+  return 0 if ref($proto) eq 'HASH'
+           && ($proto->{has_block_arg}
+               || ($proto->{is_proto} && !@{ $proto->{params} || [] }));
+  return 1;
 }
 
 # Is the Word TOK the WHOLE content of a parenthesised list where perl reads a

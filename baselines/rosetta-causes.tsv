@@ -54,7 +54,6 @@ rosetta/0632-Host-introspection	DIFF	1	DROPPED	NS:ns-given-when -- refused, anno
 rosetta/0672-Integer-overflow	DIFF	2	SILENT	NS:ns-integers-unbounded -- use integer arithmetic does not wrap at 64 bits (by design, #1513)
 rosetta/0710-Klarner-Rado-sequence	DIFF	2	SILENT	#5507 -- a state array of a signature sub is invisible to its nested subs (the `use List::Util <...>` word list imports since s543w, #650)
 rosetta/0768-Longest-common-substring	DIFF	1	NOT-SUPPORTED	NS:ns-regex-code-blocks -- the (?{...}) block is stripped, announced
-rosetta/0903-Nested-templated-data	DIFF	1	SILENT	#1285 -- a paren-less call of a no-prototype sub with { "key" => ... } passes the block value, not an anon hash
 rosetta/0937-Numerical-and-alphabetical-suffixes	DIFF	2	NOT-SUPPORTED	NS:ns-regex-code-blocks -- the (?{...}) block is stripped, announced
 rosetta/0945-Odd-squarefree-semiprimes	DIFF	1	NOT-SUPPORTED	NS:ns-regex-code-blocks -- the (?{...}) block is stripped, announced
 rosetta/0994-Pathological-floating-point-problems	DIFF	1	NOT-SUPPORTED	NS:ns-bigint -- use bigrat is announced and its literals stay plain numbers; Math::BigRat does not run yet (#3000)

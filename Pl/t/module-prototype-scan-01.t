@@ -45,7 +45,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 8;
+plan tests => 10;
 
 my $libdir = tempdir(CLEANUP => 1);
 
@@ -122,3 +122,40 @@ both_spellings('Test2::PclGuard',       'the /^Test2::/ half of the old skip');
 both_spellings('Test::PclGuard',        'the /^Test::/ half of the old skip');
 both_spellings('Test2::Deep::PclGuard', 'a deeper Test2:: name');
 both_spellings('My::PclGuard',          'the CONTROL: never skipped, must not move');
+
+# #1285 (s543aa): the OTHER half of #478 -- a sub with NO prototype.  After the
+# name of a sub perl knows, `{` stands where a TERM is expected and is the
+# ANONYMOUS HASH constructor (`blk { 42 }` is blk({42})); only a `&` slot
+# makes a block-form call.  PCL passed the block's VALUE (`:1` / `:4` where
+# perl has one HASH).  The module face (the sub IMPORTED: its prototype fact,
+# here its ABSENCE, crosses `use`) and the one-file face, beside a `(&)` sub
+# of the same module that must stay a block.  INVERSE: both rows fail on
+# 9b762281.
+{
+    my $path = "$libdir/My/NoProto.pm";
+    make_path("$libdir/My");
+    open my $fh, '>', $path or die "$path: $!";
+    print $fh <<'PM';
+package My::NoProto;
+require Exporter;
+our @ISA = qw(Exporter);
+our @EXPORT = qw(nb withb);
+sub nb { return ref($_[0]) . ":" . scalar(@_) }
+sub withb (&) { return "<" . $_[0]->() . ">" }
+1;
+PM
+    close $fh;
+}
+both_agree(<<"PL", 'an IMPORTED no-prototype sub followed by a brace takes an anonymous hash');
+use lib '$libdir';
+use My::NoProto;
+sub go { return nb { 42 } }
+print go(), " ", nb { 'k' => 1, 'j' => 2 }, " ", withb { 7 }, "\\n";
+PL
+both_agree(<<'PL', 'a declared no-prototype sub followed by a brace takes an anonymous hash');
+sub show { return scalar(@_) . " " . (ref $_[0] || 'plain') }
+my $k = 'x';
+print join("|", show { 'a' => 1, 'b' => 2 }), "|", show { $k => 1 }, "|", show {}, "\n";
+print show { 'a', 1 }, 2; print "|"; sub one ($) { ref($_[0]) || 'plain' } print one { 'a' => 1 }; print "\n";
+my @l = map { $_ * 2 } 1, 2; print "@l ", (sort { $b <=> $a } 3, 1, 2), " ", do { 5 }, "\n";
+PL
