@@ -71,7 +71,7 @@ while (!caller && @ARGV) {
 
 # The properties whose every value is generated, by the name perl's
 # prop_aliases answers first.
-my @ENUM_PROPS = qw(gc sc scx blk age in);
+my @ENUM_PROPS = qw(gc sc scx blk age in gcb);
 
 # ---------------------------------------------------------------------------
 # norm: the loose-matching normalization.  MUST equal the runtime's

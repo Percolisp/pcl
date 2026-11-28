@@ -524,10 +524,13 @@
    "gc=s" 856 "gc=sc" 806 "gc=separator" 858 "gc=sk" 840 "gc=sm" 834 "gc=so" 850
    "gc=spaceseparator" 860 "gc=spacingmark" 836 "gc=surrogate" 804 "gc=symbol" 856
    "gc=titlecaseletter" 830 "gc=unassigned" 107 "gc=uppercaseletter" 832 "gc=z" 858
-   "gc=zl" 822 "gc=zp" 854 "gc=zs" 860 "generalcategory=c" 764
-   "generalcategory=casedletter" 790 "generalcategory=cc" 792 "generalcategory=cf" 794
-   "generalcategory=closepunctuation" 796 "generalcategory=cn" 107 "generalcategory=cntrl" 792
-   "generalcategory=co" 798 "generalcategory=combiningmark" 800
+   "gc=zl" 822 "gc=zp" 854 "gc=zs" 860 "gcb=cn" 920 "gcb=control" 920 "gcb=cr" 922
+   "gcb=ex" 924 "gcb=extend" 924 "gcb=l" 926 "gcb=lf" 928 "gcb=lv" 930 "gcb=lvt" 932
+   "gcb=other" 934 "gcb=pp" 936 "gcb=prepend" 936 "gcb=regionalindicator" 938 "gcb=ri" 938
+   "gcb=sm" 940 "gcb=spacingmark" 940 "gcb=t" 942 "gcb=v" 944 "gcb=xx" 934 "gcb=zwj" 946
+   "generalcategory=c" 764 "generalcategory=casedletter" 790 "generalcategory=cc" 792
+   "generalcategory=cf" 794 "generalcategory=closepunctuation" 796 "generalcategory=cn" 107
+   "generalcategory=cntrl" 792 "generalcategory=co" 798 "generalcategory=combiningmark" 800
    "generalcategory=connectorpunctuation" 802 "generalcategory=control" 792
    "generalcategory=cs" 804 "generalcategory=currencysymbol" 806
    "generalcategory=dashpunctuation" 808 "generalcategory=decimalnumber" 810
@@ -557,75 +560,85 @@
    "generalcategory=unassigned" 107 "generalcategory=uppercaseletter" 832
    "generalcategory=z" 858 "generalcategory=zl" 822 "generalcategory=zp" 854
    "generalcategory=zs" 860 "generalpunctuation" 318 "geometricshapes" 320
-   "geometricshapesext" 322 "geometricshapesextended" 322 "geor" 920 "georgian" 920
+   "geometricshapesext" 322 "geometricshapesextended" 322 "geor" 948 "georgian" 948
    "georgianext" 326 "georgianextended" 326 "georgiansup" 328 "georgiansupplement" 328
-   "glag" 922 "glagolitic" 922 "glagoliticsup" 332 "glagoliticsupplement" 332 "gong" 924
-   "gonm" 926 "goth" 928 "gothic" 928 "gran" 934 "grantha" 934 "graph" 936 "graphemebase" 930
-   "graphemebase=f" 931 "graphemebase=false" 931 "graphemebase=n" 931 "graphemebase=no" 931
-   "graphemebase=t" 930 "graphemebase=true" 930 "graphemebase=y" 930 "graphemebase=yes" 930
-   "graphemeextend" 932 "graphemeextend=f" 933 "graphemeextend=false" 933
-   "graphemeextend=n" 933 "graphemeextend=no" 933 "graphemeextend=t" 932
-   "graphemeextend=true" 932 "graphemeextend=y" 932 "graphemeextend=yes" 932 "grbase" 930
-   "grbase=f" 931 "grbase=false" 931 "grbase=n" 931 "grbase=no" 931 "grbase=t" 930
-   "grbase=true" 930 "grbase=y" 930 "grbase=yes" 930 "greek" 938 "greekandcoptic" 338
-   "greekext" 340 "greekextended" 340 "grek" 938 "grext" 932 "grext=f" 933 "grext=false" 933
-   "grext=n" 933 "grext=no" 933 "grext=t" 932 "grext=true" 932 "grext=y" 932 "grext=yes" 932
-   "gujarati" 940 "gujr" 940 "gunjalagondi" 924 "gurmukhi" 942 "guru" 942
-   "halfandfullforms" 348 "halfmarks" 234 "halfwidthandfullwidthforms" 348 "han" 944
-   "hang" 946 "hangul" 946 "hangulcompatibilityjamo" 238 "hanguljamo" 352
-   "hanguljamoextendeda" 354 "hanguljamoextendedb" 356 "hangulsyllables" 350 "hani" 944
-   "hanifirohingya" 948 "hano" 950 "hanunoo" 950 "hatr" 952 "hatran" 952 "hebr" 954
-   "hebrew" 954 "hex" 956 "hex=f" 957 "hex=false" 957 "hex=n" 957 "hex=no" 957 "hex=t" 956
-   "hex=true" 956 "hex=y" 956 "hex=yes" 956 "hexdigit" 956 "hexdigit=f" 957
-   "hexdigit=false" 957 "hexdigit=n" 957 "hexdigit=no" 957 "hexdigit=t" 956
-   "hexdigit=true" 956 "hexdigit=y" 956 "hexdigit=yes" 956 "highprivateusesurrogates" 366
-   "highpusurrogates" 366 "highsurrogates" 368 "hira" 958 "hiragana" 958 "hluw" 74 "hmng" 960
-   "hmnp" 962 "horizspace" 130 "hung" 964 "idc" 966 "idc=f" 967 "idc=false" 967 "idc=n" 967
-   "idc=no" 967 "idc=t" 966 "idc=true" 966 "idc=y" 966 "idc=yes" 966 "idcontinue" 966
-   "idcontinue=f" 967 "idcontinue=false" 967 "idcontinue=n" 967 "idcontinue=no" 967
-   "idcontinue=t" 966 "idcontinue=true" 966 "idcontinue=y" 966 "idcontinue=yes" 966 "ideo" 974
-   "ideo=f" 975 "ideo=false" 975 "ideo=n" 975 "ideo=no" 975 "ideo=t" 974 "ideo=true" 974
-   "ideo=y" 974 "ideo=yes" 974 "ideographic" 974 "ideographic=f" 975 "ideographic=false" 975
-   "ideographic=n" 975 "ideographic=no" 975 "ideographic=t" 974 "ideographic=true" 974
-   "ideographic=y" 974 "ideographic=yes" 974 "ideographicdescriptioncharacters" 372
-   "ideographicsymbols" 376 "ideographicsymbolsandpunctuation" 376 "ids" 968 "ids=f" 969
-   "ids=false" 969 "ids=n" 969 "ids=no" 969 "ids=t" 968 "ids=true" 968 "ids=y" 968
-   "ids=yes" 968 "idsb" 970 "idsb=f" 971 "idsb=false" 971 "idsb=n" 971 "idsb=no" 971
-   "idsb=t" 970 "idsb=true" 970 "idsb=y" 970 "idsb=yes" 970 "idsbinaryoperator" 970
-   "idsbinaryoperator=f" 971 "idsbinaryoperator=false" 971 "idsbinaryoperator=n" 971
-   "idsbinaryoperator=no" 971 "idsbinaryoperator=t" 970 "idsbinaryoperator=true" 970
-   "idsbinaryoperator=y" 970 "idsbinaryoperator=yes" 970 "idst" 972 "idst=f" 973
-   "idst=false" 973 "idst=n" 973 "idst=no" 973 "idst=t" 972 "idst=true" 972 "idst=y" 972
-   "idst=yes" 972 "idstart" 968 "idstart=f" 969 "idstart=false" 969 "idstart=n" 969
-   "idstart=no" 969 "idstart=t" 968 "idstart=true" 968 "idstart=y" 968 "idstart=yes" 968
-   "idstrinaryoperator" 972 "idstrinaryoperator=f" 973 "idstrinaryoperator=false" 973
-   "idstrinaryoperator=n" 973 "idstrinaryoperator=no" 973 "idstrinaryoperator=t" 972
-   "idstrinaryoperator=true" 972 "idstrinaryoperator=y" 972 "idstrinaryoperator=yes" 972
-   "imperialaramaic" 102 "in=1.1" 8 "in=10" 976 "in=11" 978 "in=12" 980 "in=12.1" 982
-   "in=13" 984 "in=14" 986 "in=15" 59 "in=2" 988 "in=2.1" 990 "in=3" 992 "in=3.1" 994
-   "in=3.2" 996 "in=4" 998 "in=4.1" 1000 "in=5" 1002 "in=5.1" 1004 "in=5.2" 1006 "in=6" 1008
-   "in=6.1" 1010 "in=6.2" 1012 "in=6.3" 1014 "in=7" 1016 "in=8" 1018 "in=9" 1020 "in=na" 58
-   "in=unassigned" 58 "in=v100" 976 "in=v11" 8 "in=v110" 978 "in=v120" 980 "in=v121" 982
-   "in=v130" 984 "in=v140" 986 "in=v150" 59 "in=v20" 988 "in=v21" 990 "in=v30" 992
-   "in=v31" 994 "in=v32" 996 "in=v40" 998 "in=v41" 1000 "in=v50" 1002 "in=v51" 1004
-   "in=v52" 1006 "in=v60" 1008 "in=v61" 1010 "in=v62" 1012 "in=v63" 1014 "in=v70" 1016
-   "in=v80" 1018 "in=v90" 1020 "inadlam" 134 "inaegeannumbers" 6 "inahom" 136
-   "inalchemical" 64 "inalchemicalsymbols" 64 "inalphabeticpf" 72
-   "inalphabeticpresentationforms" 72 "inanatolianhieroglyphs" 138 "inancientgreekmusic" 76
-   "inancientgreekmusicalnotation" 76 "inancientgreeknumbers" 78 "inancientsymbols" 80
-   "inarabic" 140 "inarabicexta" 86 "inarabicextb" 88 "inarabicextc" 90 "inarabicextendeda" 86
-   "inarabicextendedb" 88 "inarabicextendedc" 90 "inarabicmath" 92
-   "inarabicmathematicalalphabeticsymbols" 92 "inarabicpfa" 94 "inarabicpfb" 96
-   "inarabicpresentationformsa" 94 "inarabicpresentationformsb" 96 "inarabicsup" 98
-   "inarabicsupplement" 98 "inarmenian" 142 "inarrows" 104 "inascii" 2 "inavestan" 144
-   "inbalinese" 146 "inbamum" 148 "inbamumsup" 116 "inbamumsupplement" 116 "inbasiclatin" 2
-   "inbassavah" 150 "inbatak" 152 "inbengali" 154 "inbhaiksuki" 156 "inblockelements" 158
-   "inbopomofo" 160 "inbopomofoext" 162 "inbopomofoextended" 162 "inboxdrawing" 164
-   "inbrahmi" 166 "inbraille" 168 "inbraillepatterns" 168 "inbuginese" 170 "inbuhid" 172
-   "inbyzantinemusic" 174 "inbyzantinemusicalsymbols" 174 "incanadiansyllabics" 208
-   "incarian" 210 "incaucasianalbanian" 212 "inchakma" 214 "incham" 216 "incherokee" 218
-   "incherokeesup" 220 "incherokeesupplement" 220 "inchesssymbols" 222 "inchorasmian" 224
-   "incjk" 176 "incjkcompat" 178 "incjkcompatforms" 180 "incjkcompatibility" 178
+   "glag" 950 "glagolitic" 950 "glagoliticsup" 332 "glagoliticsupplement" 332 "gong" 952
+   "gonm" 954 "goth" 956 "gothic" 956 "gran" 962 "grantha" 962 "graph" 964 "graphemebase" 958
+   "graphemebase=f" 959 "graphemebase=false" 959 "graphemebase=n" 959 "graphemebase=no" 959
+   "graphemebase=t" 958 "graphemebase=true" 958 "graphemebase=y" 958 "graphemebase=yes" 958
+   "graphemeclusterbreak=cn" 920 "graphemeclusterbreak=control" 920
+   "graphemeclusterbreak=cr" 922 "graphemeclusterbreak=ex" 924
+   "graphemeclusterbreak=extend" 924 "graphemeclusterbreak=l" 926
+   "graphemeclusterbreak=lf" 928 "graphemeclusterbreak=lv" 930 "graphemeclusterbreak=lvt" 932
+   "graphemeclusterbreak=other" 934 "graphemeclusterbreak=pp" 936
+   "graphemeclusterbreak=prepend" 936 "graphemeclusterbreak=regionalindicator" 938
+   "graphemeclusterbreak=ri" 938 "graphemeclusterbreak=sm" 940
+   "graphemeclusterbreak=spacingmark" 940 "graphemeclusterbreak=t" 942
+   "graphemeclusterbreak=v" 944 "graphemeclusterbreak=xx" 934 "graphemeclusterbreak=zwj" 946
+   "graphemeextend" 960 "graphemeextend=f" 961 "graphemeextend=false" 961
+   "graphemeextend=n" 961 "graphemeextend=no" 961 "graphemeextend=t" 960
+   "graphemeextend=true" 960 "graphemeextend=y" 960 "graphemeextend=yes" 960 "grbase" 958
+   "grbase=f" 959 "grbase=false" 959 "grbase=n" 959 "grbase=no" 959 "grbase=t" 958
+   "grbase=true" 958 "grbase=y" 958 "grbase=yes" 958 "greek" 966 "greekandcoptic" 338
+   "greekext" 340 "greekextended" 340 "grek" 966 "grext" 960 "grext=f" 961 "grext=false" 961
+   "grext=n" 961 "grext=no" 961 "grext=t" 960 "grext=true" 960 "grext=y" 960 "grext=yes" 960
+   "gujarati" 968 "gujr" 968 "gunjalagondi" 952 "gurmukhi" 970 "guru" 970
+   "halfandfullforms" 348 "halfmarks" 234 "halfwidthandfullwidthforms" 348 "han" 972
+   "hang" 974 "hangul" 974 "hangulcompatibilityjamo" 238 "hanguljamo" 352
+   "hanguljamoextendeda" 354 "hanguljamoextendedb" 356 "hangulsyllables" 350 "hani" 972
+   "hanifirohingya" 976 "hano" 978 "hanunoo" 978 "hatr" 980 "hatran" 980 "hebr" 982
+   "hebrew" 982 "hex" 984 "hex=f" 985 "hex=false" 985 "hex=n" 985 "hex=no" 985 "hex=t" 984
+   "hex=true" 984 "hex=y" 984 "hex=yes" 984 "hexdigit" 984 "hexdigit=f" 985
+   "hexdigit=false" 985 "hexdigit=n" 985 "hexdigit=no" 985 "hexdigit=t" 984
+   "hexdigit=true" 984 "hexdigit=y" 984 "hexdigit=yes" 984 "highprivateusesurrogates" 366
+   "highpusurrogates" 366 "highsurrogates" 368 "hira" 986 "hiragana" 986 "hluw" 74 "hmng" 988
+   "hmnp" 990 "horizspace" 130 "hung" 992 "idc" 994 "idc=f" 995 "idc=false" 995 "idc=n" 995
+   "idc=no" 995 "idc=t" 994 "idc=true" 994 "idc=y" 994 "idc=yes" 994 "idcontinue" 994
+   "idcontinue=f" 995 "idcontinue=false" 995 "idcontinue=n" 995 "idcontinue=no" 995
+   "idcontinue=t" 994 "idcontinue=true" 994 "idcontinue=y" 994 "idcontinue=yes" 994
+   "ideo" 1002 "ideo=f" 1003 "ideo=false" 1003 "ideo=n" 1003 "ideo=no" 1003 "ideo=t" 1002
+   "ideo=true" 1002 "ideo=y" 1002 "ideo=yes" 1002 "ideographic" 1002 "ideographic=f" 1003
+   "ideographic=false" 1003 "ideographic=n" 1003 "ideographic=no" 1003 "ideographic=t" 1002
+   "ideographic=true" 1002 "ideographic=y" 1002 "ideographic=yes" 1002
+   "ideographicdescriptioncharacters" 372 "ideographicsymbols" 376
+   "ideographicsymbolsandpunctuation" 376 "ids" 996 "ids=f" 997 "ids=false" 997 "ids=n" 997
+   "ids=no" 997 "ids=t" 996 "ids=true" 996 "ids=y" 996 "ids=yes" 996 "idsb" 998 "idsb=f" 999
+   "idsb=false" 999 "idsb=n" 999 "idsb=no" 999 "idsb=t" 998 "idsb=true" 998 "idsb=y" 998
+   "idsb=yes" 998 "idsbinaryoperator" 998 "idsbinaryoperator=f" 999
+   "idsbinaryoperator=false" 999 "idsbinaryoperator=n" 999 "idsbinaryoperator=no" 999
+   "idsbinaryoperator=t" 998 "idsbinaryoperator=true" 998 "idsbinaryoperator=y" 998
+   "idsbinaryoperator=yes" 998 "idst" 1000 "idst=f" 1001 "idst=false" 1001 "idst=n" 1001
+   "idst=no" 1001 "idst=t" 1000 "idst=true" 1000 "idst=y" 1000 "idst=yes" 1000 "idstart" 996
+   "idstart=f" 997 "idstart=false" 997 "idstart=n" 997 "idstart=no" 997 "idstart=t" 996
+   "idstart=true" 996 "idstart=y" 996 "idstart=yes" 996 "idstrinaryoperator" 1000
+   "idstrinaryoperator=f" 1001 "idstrinaryoperator=false" 1001 "idstrinaryoperator=n" 1001
+   "idstrinaryoperator=no" 1001 "idstrinaryoperator=t" 1000 "idstrinaryoperator=true" 1000
+   "idstrinaryoperator=y" 1000 "idstrinaryoperator=yes" 1000 "imperialaramaic" 102 "in=1.1" 8
+   "in=10" 1004 "in=11" 1006 "in=12" 1008 "in=12.1" 1010 "in=13" 1012 "in=14" 1014 "in=15" 59
+   "in=2" 1016 "in=2.1" 1018 "in=3" 1020 "in=3.1" 1022 "in=3.2" 1024 "in=4" 1026 "in=4.1" 1028
+   "in=5" 1030 "in=5.1" 1032 "in=5.2" 1034 "in=6" 1036 "in=6.1" 1038 "in=6.2" 1040
+   "in=6.3" 1042 "in=7" 1044 "in=8" 1046 "in=9" 1048 "in=na" 58 "in=unassigned" 58
+   "in=v100" 1004 "in=v11" 8 "in=v110" 1006 "in=v120" 1008 "in=v121" 1010 "in=v130" 1012
+   "in=v140" 1014 "in=v150" 59 "in=v20" 1016 "in=v21" 1018 "in=v30" 1020 "in=v31" 1022
+   "in=v32" 1024 "in=v40" 1026 "in=v41" 1028 "in=v50" 1030 "in=v51" 1032 "in=v52" 1034
+   "in=v60" 1036 "in=v61" 1038 "in=v62" 1040 "in=v63" 1042 "in=v70" 1044 "in=v80" 1046
+   "in=v90" 1048 "inadlam" 134 "inaegeannumbers" 6 "inahom" 136 "inalchemical" 64
+   "inalchemicalsymbols" 64 "inalphabeticpf" 72 "inalphabeticpresentationforms" 72
+   "inanatolianhieroglyphs" 138 "inancientgreekmusic" 76 "inancientgreekmusicalnotation" 76
+   "inancientgreeknumbers" 78 "inancientsymbols" 80 "inarabic" 140 "inarabicexta" 86
+   "inarabicextb" 88 "inarabicextc" 90 "inarabicextendeda" 86 "inarabicextendedb" 88
+   "inarabicextendedc" 90 "inarabicmath" 92 "inarabicmathematicalalphabeticsymbols" 92
+   "inarabicpfa" 94 "inarabicpfb" 96 "inarabicpresentationformsa" 94
+   "inarabicpresentationformsb" 96 "inarabicsup" 98 "inarabicsupplement" 98 "inarmenian" 142
+   "inarrows" 104 "inascii" 2 "inavestan" 144 "inbalinese" 146 "inbamum" 148 "inbamumsup" 116
+   "inbamumsupplement" 116 "inbasiclatin" 2 "inbassavah" 150 "inbatak" 152 "inbengali" 154
+   "inbhaiksuki" 156 "inblockelements" 158 "inbopomofo" 160 "inbopomofoext" 162
+   "inbopomofoextended" 162 "inboxdrawing" 164 "inbrahmi" 166 "inbraille" 168
+   "inbraillepatterns" 168 "inbuginese" 170 "inbuhid" 172 "inbyzantinemusic" 174
+   "inbyzantinemusicalsymbols" 174 "incanadiansyllabics" 208 "incarian" 210
+   "incaucasianalbanian" 212 "inchakma" 214 "incham" 216 "incherokee" 218 "incherokeesup" 220
+   "incherokeesupplement" 220 "inchesssymbols" 222 "inchorasmian" 224 "incjk" 176
+   "incjkcompat" 178 "incjkcompatforms" 180 "incjkcompatibility" 178
    "incjkcompatibilityforms" 180 "incjkcompatibilityideographs" 182
    "incjkcompatibilityideographssupplement" 184 "incjkcompatideographs" 182
    "incjkcompatideographssup" 184 "incjkexta" 186 "incjkextb" 188 "incjkextc" 190
@@ -668,7 +681,7 @@
    "inhalfmarks" 234 "inhalfwidthandfullwidthforms" 348 "inhangul" 350
    "inhangulcompatibilityjamo" 238 "inhanguljamo" 352 "inhanguljamoextendeda" 354
    "inhanguljamoextendedb" 356 "inhangulsyllables" 350 "inhanifirohingya" 358 "inhanunoo" 360
-   "inhatran" 362 "inhebrew" 364 "inherited" 1022 "inhighprivateusesurrogates" 366
+   "inhatran" 362 "inhebrew" 364 "inherited" 1050 "inhighprivateusesurrogates" 366
    "inhighpusurrogates" 366 "inhighsurrogates" 368 "inhiragana" 370 "inidc" 372
    "inideographicdescriptioncharacters" 372 "inideographicsymbols" 376
    "inideographicsymbolsandpunctuation" 376 "inimperialaramaic" 378 "inindicnumberforms" 236
@@ -714,8 +727,8 @@
    "inphoneticextensionssupplement" 606 "inphoneticextsup" 606 "inplayingcards" 608
    "inprivateuse" 590 "inprivateusearea" 590 "inpsalterpahlavi" 610 "inpua" 590
    "inpunctuation" 318 "inrejang" 612 "inrumi" 614 "inruminumeralsymbols" 614 "inrunic" 616
-   "insamaritan" 618 "insaurashtra" 620 "inscriptionalpahlavi" 1024
-   "inscriptionalparthian" 1026 "insharada" 622 "inshavian" 624
+   "insamaritan" 618 "insaurashtra" 620 "inscriptionalpahlavi" 1052
+   "inscriptionalparthian" 1054 "insharada" 622 "inshavian" 624
    "inshorthandformatcontrols" 626 "insiddham" 628 "insinhala" 630
    "insinhalaarchaicnumbers" 632 "insmallforms" 634 "insmallformvariants" 634
    "insmallkanaext" 636 "insmallkanaextension" 636 "insogdian" 638 "insorasompeng" 640
@@ -1301,8 +1314,12 @@
    "isgc=separator" 858 "isgc=sk" 840 "isgc=sm" 834 "isgc=so" 850 "isgc=spaceseparator" 860
    "isgc=spacingmark" 836 "isgc=surrogate" 804 "isgc=symbol" 856 "isgc=titlecaseletter" 830
    "isgc=unassigned" 107 "isgc=uppercaseletter" 832 "isgc=z" 858 "isgc=zl" 822 "isgc=zp" 854
-   "isgc=zs" 860 "isgeneralcategory=c" 764 "isgeneralcategory=casedletter" 790
-   "isgeneralcategory=cc" 792 "isgeneralcategory=cf" 794
+   "isgc=zs" 860 "isgcb=cn" 920 "isgcb=control" 920 "isgcb=cr" 922 "isgcb=ex" 924
+   "isgcb=extend" 924 "isgcb=l" 926 "isgcb=lf" 928 "isgcb=lv" 930 "isgcb=lvt" 932
+   "isgcb=other" 934 "isgcb=pp" 936 "isgcb=prepend" 936 "isgcb=regionalindicator" 938
+   "isgcb=ri" 938 "isgcb=sm" 940 "isgcb=spacingmark" 940 "isgcb=t" 942 "isgcb=v" 944
+   "isgcb=xx" 934 "isgcb=zwj" 946 "isgeneralcategory=c" 764
+   "isgeneralcategory=casedletter" 790 "isgeneralcategory=cc" 792 "isgeneralcategory=cf" 794
    "isgeneralcategory=closepunctuation" 796 "isgeneralcategory=cn" 107
    "isgeneralcategory=cntrl" 792 "isgeneralcategory=co" 798
    "isgeneralcategory=combiningmark" 800 "isgeneralcategory=connectorpunctuation" 802
@@ -1336,348 +1353,360 @@
    "isgeneralcategory=unassigned" 107 "isgeneralcategory=uppercaseletter" 832
    "isgeneralcategory=z" 858 "isgeneralcategory=zl" 822 "isgeneralcategory=zp" 854
    "isgeneralcategory=zs" 860 "isgeneralpunctuation" 318 "isgeometricshapes" 320
-   "isgeometricshapesext" 322 "isgeometricshapesextended" 322 "isgeor" 920 "isgeorgian" 920
+   "isgeometricshapesext" 322 "isgeometricshapesextended" 322 "isgeor" 948 "isgeorgian" 948
    "isgeorgianext" 326 "isgeorgianextended" 326 "isgeorgiansup" 328 "isgeorgiansupplement" 328
-   "isglag" 922 "isglagolitic" 922 "isglagoliticsup" 332 "isglagoliticsupplement" 332
-   "isgong" 924 "isgonm" 926 "isgoth" 928 "isgothic" 928 "isgran" 934 "isgrantha" 934
-   "isgraph" 936 "isgraphemebase" 930 "isgraphemebase=f" 931 "isgraphemebase=false" 931
-   "isgraphemebase=n" 931 "isgraphemebase=no" 931 "isgraphemebase=t" 930
-   "isgraphemebase=true" 930 "isgraphemebase=y" 930 "isgraphemebase=yes" 930
-   "isgraphemeextend" 932 "isgraphemeextend=f" 933 "isgraphemeextend=false" 933
-   "isgraphemeextend=n" 933 "isgraphemeextend=no" 933 "isgraphemeextend=t" 932
-   "isgraphemeextend=true" 932 "isgraphemeextend=y" 932 "isgraphemeextend=yes" 932
-   "isgrbase" 930 "isgrbase=f" 931 "isgrbase=false" 931 "isgrbase=n" 931 "isgrbase=no" 931
-   "isgrbase=t" 930 "isgrbase=true" 930 "isgrbase=y" 930 "isgrbase=yes" 930 "isgreek" 938
-   "isgreekandcoptic" 338 "isgreekext" 340 "isgreekextended" 340 "isgrek" 938 "isgrext" 932
-   "isgrext=f" 933 "isgrext=false" 933 "isgrext=n" 933 "isgrext=no" 933 "isgrext=t" 932
-   "isgrext=true" 932 "isgrext=y" 932 "isgrext=yes" 932 "isgujarati" 940 "isgujr" 940
-   "isgunjalagondi" 924 "isgurmukhi" 942 "isguru" 942 "ishalfandfullforms" 348
-   "ishalfmarks" 234 "ishalfwidthandfullwidthforms" 348 "ishan" 944 "ishang" 946
-   "ishangul" 946 "ishangulcompatibilityjamo" 238 "ishanguljamo" 352
+   "isglag" 950 "isglagolitic" 950 "isglagoliticsup" 332 "isglagoliticsupplement" 332
+   "isgong" 952 "isgonm" 954 "isgoth" 956 "isgothic" 956 "isgran" 962 "isgrantha" 962
+   "isgraph" 964 "isgraphemebase" 958 "isgraphemebase=f" 959 "isgraphemebase=false" 959
+   "isgraphemebase=n" 959 "isgraphemebase=no" 959 "isgraphemebase=t" 958
+   "isgraphemebase=true" 958 "isgraphemebase=y" 958 "isgraphemebase=yes" 958
+   "isgraphemeclusterbreak=cn" 920 "isgraphemeclusterbreak=control" 920
+   "isgraphemeclusterbreak=cr" 922 "isgraphemeclusterbreak=ex" 924
+   "isgraphemeclusterbreak=extend" 924 "isgraphemeclusterbreak=l" 926
+   "isgraphemeclusterbreak=lf" 928 "isgraphemeclusterbreak=lv" 930
+   "isgraphemeclusterbreak=lvt" 932 "isgraphemeclusterbreak=other" 934
+   "isgraphemeclusterbreak=pp" 936 "isgraphemeclusterbreak=prepend" 936
+   "isgraphemeclusterbreak=regionalindicator" 938 "isgraphemeclusterbreak=ri" 938
+   "isgraphemeclusterbreak=sm" 940 "isgraphemeclusterbreak=spacingmark" 940
+   "isgraphemeclusterbreak=t" 942 "isgraphemeclusterbreak=v" 944
+   "isgraphemeclusterbreak=xx" 934 "isgraphemeclusterbreak=zwj" 946 "isgraphemeextend" 960
+   "isgraphemeextend=f" 961 "isgraphemeextend=false" 961 "isgraphemeextend=n" 961
+   "isgraphemeextend=no" 961 "isgraphemeextend=t" 960 "isgraphemeextend=true" 960
+   "isgraphemeextend=y" 960 "isgraphemeextend=yes" 960 "isgrbase" 958 "isgrbase=f" 959
+   "isgrbase=false" 959 "isgrbase=n" 959 "isgrbase=no" 959 "isgrbase=t" 958
+   "isgrbase=true" 958 "isgrbase=y" 958 "isgrbase=yes" 958 "isgreek" 966
+   "isgreekandcoptic" 338 "isgreekext" 340 "isgreekextended" 340 "isgrek" 966 "isgrext" 960
+   "isgrext=f" 961 "isgrext=false" 961 "isgrext=n" 961 "isgrext=no" 961 "isgrext=t" 960
+   "isgrext=true" 960 "isgrext=y" 960 "isgrext=yes" 960 "isgujarati" 968 "isgujr" 968
+   "isgunjalagondi" 952 "isgurmukhi" 970 "isguru" 970 "ishalfandfullforms" 348
+   "ishalfmarks" 234 "ishalfwidthandfullwidthforms" 348 "ishan" 972 "ishang" 974
+   "ishangul" 974 "ishangulcompatibilityjamo" 238 "ishanguljamo" 352
    "ishanguljamoextendeda" 354 "ishanguljamoextendedb" 356 "ishangulsyllables" 350
-   "ishani" 944 "ishanifirohingya" 948 "ishano" 950 "ishanunoo" 950 "ishatr" 952
-   "ishatran" 952 "ishebr" 954 "ishebrew" 954 "ishex" 956 "ishex=f" 957 "ishex=false" 957
-   "ishex=n" 957 "ishex=no" 957 "ishex=t" 956 "ishex=true" 956 "ishex=y" 956 "ishex=yes" 956
-   "ishexdigit" 956 "ishexdigit=f" 957 "ishexdigit=false" 957 "ishexdigit=n" 957
-   "ishexdigit=no" 957 "ishexdigit=t" 956 "ishexdigit=true" 956 "ishexdigit=y" 956
-   "ishexdigit=yes" 956 "ishighprivateusesurrogates" 366 "ishighpusurrogates" 366
-   "ishighsurrogates" 368 "ishira" 958 "ishiragana" 958 "ishluw" 74 "ishmng" 960 "ishmnp" 962
-   "ishorizspace" 130 "ishung" 964 "isidc" 966 "isidc=f" 967 "isidc=false" 967 "isidc=n" 967
-   "isidc=no" 967 "isidc=t" 966 "isidc=true" 966 "isidc=y" 966 "isidc=yes" 966
-   "isidcontinue" 966 "isidcontinue=f" 967 "isidcontinue=false" 967 "isidcontinue=n" 967
-   "isidcontinue=no" 967 "isidcontinue=t" 966 "isidcontinue=true" 966 "isidcontinue=y" 966
-   "isidcontinue=yes" 966 "isideo" 974 "isideo=f" 975 "isideo=false" 975 "isideo=n" 975
-   "isideo=no" 975 "isideo=t" 974 "isideo=true" 974 "isideo=y" 974 "isideo=yes" 974
-   "isideographic" 974 "isideographic=f" 975 "isideographic=false" 975 "isideographic=n" 975
-   "isideographic=no" 975 "isideographic=t" 974 "isideographic=true" 974 "isideographic=y" 974
-   "isideographic=yes" 974 "isideographicdescriptioncharacters" 372 "isideographicsymbols" 376
-   "isideographicsymbolsandpunctuation" 376 "isids" 968 "isids=f" 969 "isids=false" 969
-   "isids=n" 969 "isids=no" 969 "isids=t" 968 "isids=true" 968 "isids=y" 968 "isids=yes" 968
-   "isidsb" 970 "isidsb=f" 971 "isidsb=false" 971 "isidsb=n" 971 "isidsb=no" 971
-   "isidsb=t" 970 "isidsb=true" 970 "isidsb=y" 970 "isidsb=yes" 970 "isidsbinaryoperator" 970
-   "isidsbinaryoperator=f" 971 "isidsbinaryoperator=false" 971 "isidsbinaryoperator=n" 971
-   "isidsbinaryoperator=no" 971 "isidsbinaryoperator=t" 970 "isidsbinaryoperator=true" 970
-   "isidsbinaryoperator=y" 970 "isidsbinaryoperator=yes" 970 "isidst" 972 "isidst=f" 973
-   "isidst=false" 973 "isidst=n" 973 "isidst=no" 973 "isidst=t" 972 "isidst=true" 972
-   "isidst=y" 972 "isidst=yes" 972 "isidstart" 968 "isidstart=f" 969 "isidstart=false" 969
-   "isidstart=n" 969 "isidstart=no" 969 "isidstart=t" 968 "isidstart=true" 968
-   "isidstart=y" 968 "isidstart=yes" 968 "isidstrinaryoperator" 972
-   "isidstrinaryoperator=f" 973 "isidstrinaryoperator=false" 973 "isidstrinaryoperator=n" 973
-   "isidstrinaryoperator=no" 973 "isidstrinaryoperator=t" 972 "isidstrinaryoperator=true" 972
-   "isidstrinaryoperator=y" 972 "isidstrinaryoperator=yes" 972 "isimperialaramaic" 102
-   "isin=1.1" 8 "isin=10" 976 "isin=11" 978 "isin=12" 980 "isin=12.1" 982 "isin=13" 984
-   "isin=14" 986 "isin=15" 59 "isin=2" 988 "isin=2.1" 990 "isin=3" 992 "isin=3.1" 994
-   "isin=3.2" 996 "isin=4" 998 "isin=4.1" 1000 "isin=5" 1002 "isin=5.1" 1004 "isin=5.2" 1006
-   "isin=6" 1008 "isin=6.1" 1010 "isin=6.2" 1012 "isin=6.3" 1014 "isin=7" 1016 "isin=8" 1018
-   "isin=9" 1020 "isin=na" 58 "isin=unassigned" 58 "isin=v100" 976 "isin=v11" 8
-   "isin=v110" 978 "isin=v120" 980 "isin=v121" 982 "isin=v130" 984 "isin=v140" 986
-   "isin=v150" 59 "isin=v20" 988 "isin=v21" 990 "isin=v30" 992 "isin=v31" 994 "isin=v32" 996
-   "isin=v40" 998 "isin=v41" 1000 "isin=v50" 1002 "isin=v51" 1004 "isin=v52" 1006
-   "isin=v60" 1008 "isin=v61" 1010 "isin=v62" 1012 "isin=v63" 1014 "isin=v70" 1016
-   "isin=v80" 1018 "isin=v90" 1020 "isindicnumberforms" 236 "isindicsiyaqnumbers" 380
-   "isinherited" 1022 "isinitialpunctuation" 816 "isinscriptionalpahlavi" 1024
-   "isinscriptionalparthian" 1026 "isipaext" 374 "isipaextensions" 374 "isital" 1028
-   "isjamo" 352 "isjamoexta" 354 "isjamoextb" 356 "isjava" 1030 "isjavanese" 1030
-   "isjoinc" 1032 "isjoinc=f" 1033 "isjoinc=false" 1033 "isjoinc=n" 1033 "isjoinc=no" 1033
-   "isjoinc=t" 1032 "isjoinc=true" 1032 "isjoinc=y" 1032 "isjoinc=yes" 1032
-   "isjoincontrol" 1032 "isjoincontrol=f" 1033 "isjoincontrol=false" 1033
-   "isjoincontrol=n" 1033 "isjoincontrol=no" 1033 "isjoincontrol=t" 1032
-   "isjoincontrol=true" 1032 "isjoincontrol=y" 1032 "isjoincontrol=yes" 1032 "iskaithi" 1034
-   "iskaktoviknumerals" 390 "iskali" 410 "iskana" 1036 "iskanaexta" 392 "iskanaextb" 394
-   "iskanaextendeda" 392 "iskanaextendedb" 394 "iskanasup" 396 "iskanasupplement" 396
-   "iskanbun" 398 "iskangxi" 400 "iskangxiradicals" 400 "iskannada" 1038 "iskatakana" 1036
-   "iskatakanaext" 406 "iskatakanaphoneticextensions" 406 "iskawi" 1040 "iskayahli" 410
-   "iskhar" 1042 "iskharoshthi" 1042 "iskhitansmallscript" 1044 "iskhmer" 1046
-   "iskhmersymbols" 418 "iskhmr" 1046 "iskhoj" 1048 "iskhojki" 1048 "iskhudawadi" 1050
-   "iskits" 1044 "isknda" 1038 "iskthi" 1034 "isl" 818 "islana" 1054 "islao" 1056
-   "islaoo" 1056 "islatin" 1058 "islatin1" 426 "islatin1sup" 426 "islatin1supplement" 426
-   "islatinexta" 428 "islatinextadditional" 430 "islatinextb" 432 "islatinextc" 434
-   "islatinextd" 436 "islatinexte" 438 "islatinextendeda" 428 "islatinextendedadditional" 430
+   "ishani" 972 "ishanifirohingya" 976 "ishano" 978 "ishanunoo" 978 "ishatr" 980
+   "ishatran" 980 "ishebr" 982 "ishebrew" 982 "ishex" 984 "ishex=f" 985 "ishex=false" 985
+   "ishex=n" 985 "ishex=no" 985 "ishex=t" 984 "ishex=true" 984 "ishex=y" 984 "ishex=yes" 984
+   "ishexdigit" 984 "ishexdigit=f" 985 "ishexdigit=false" 985 "ishexdigit=n" 985
+   "ishexdigit=no" 985 "ishexdigit=t" 984 "ishexdigit=true" 984 "ishexdigit=y" 984
+   "ishexdigit=yes" 984 "ishighprivateusesurrogates" 366 "ishighpusurrogates" 366
+   "ishighsurrogates" 368 "ishira" 986 "ishiragana" 986 "ishluw" 74 "ishmng" 988 "ishmnp" 990
+   "ishorizspace" 130 "ishung" 992 "isidc" 994 "isidc=f" 995 "isidc=false" 995 "isidc=n" 995
+   "isidc=no" 995 "isidc=t" 994 "isidc=true" 994 "isidc=y" 994 "isidc=yes" 994
+   "isidcontinue" 994 "isidcontinue=f" 995 "isidcontinue=false" 995 "isidcontinue=n" 995
+   "isidcontinue=no" 995 "isidcontinue=t" 994 "isidcontinue=true" 994 "isidcontinue=y" 994
+   "isidcontinue=yes" 994 "isideo" 1002 "isideo=f" 1003 "isideo=false" 1003 "isideo=n" 1003
+   "isideo=no" 1003 "isideo=t" 1002 "isideo=true" 1002 "isideo=y" 1002 "isideo=yes" 1002
+   "isideographic" 1002 "isideographic=f" 1003 "isideographic=false" 1003
+   "isideographic=n" 1003 "isideographic=no" 1003 "isideographic=t" 1002
+   "isideographic=true" 1002 "isideographic=y" 1002 "isideographic=yes" 1002
+   "isideographicdescriptioncharacters" 372 "isideographicsymbols" 376
+   "isideographicsymbolsandpunctuation" 376 "isids" 996 "isids=f" 997 "isids=false" 997
+   "isids=n" 997 "isids=no" 997 "isids=t" 996 "isids=true" 996 "isids=y" 996 "isids=yes" 996
+   "isidsb" 998 "isidsb=f" 999 "isidsb=false" 999 "isidsb=n" 999 "isidsb=no" 999
+   "isidsb=t" 998 "isidsb=true" 998 "isidsb=y" 998 "isidsb=yes" 998 "isidsbinaryoperator" 998
+   "isidsbinaryoperator=f" 999 "isidsbinaryoperator=false" 999 "isidsbinaryoperator=n" 999
+   "isidsbinaryoperator=no" 999 "isidsbinaryoperator=t" 998 "isidsbinaryoperator=true" 998
+   "isidsbinaryoperator=y" 998 "isidsbinaryoperator=yes" 998 "isidst" 1000 "isidst=f" 1001
+   "isidst=false" 1001 "isidst=n" 1001 "isidst=no" 1001 "isidst=t" 1000 "isidst=true" 1000
+   "isidst=y" 1000 "isidst=yes" 1000 "isidstart" 996 "isidstart=f" 997 "isidstart=false" 997
+   "isidstart=n" 997 "isidstart=no" 997 "isidstart=t" 996 "isidstart=true" 996
+   "isidstart=y" 996 "isidstart=yes" 996 "isidstrinaryoperator" 1000
+   "isidstrinaryoperator=f" 1001 "isidstrinaryoperator=false" 1001
+   "isidstrinaryoperator=n" 1001 "isidstrinaryoperator=no" 1001 "isidstrinaryoperator=t" 1000
+   "isidstrinaryoperator=true" 1000 "isidstrinaryoperator=y" 1000
+   "isidstrinaryoperator=yes" 1000 "isimperialaramaic" 102 "isin=1.1" 8 "isin=10" 1004
+   "isin=11" 1006 "isin=12" 1008 "isin=12.1" 1010 "isin=13" 1012 "isin=14" 1014 "isin=15" 59
+   "isin=2" 1016 "isin=2.1" 1018 "isin=3" 1020 "isin=3.1" 1022 "isin=3.2" 1024 "isin=4" 1026
+   "isin=4.1" 1028 "isin=5" 1030 "isin=5.1" 1032 "isin=5.2" 1034 "isin=6" 1036 "isin=6.1" 1038
+   "isin=6.2" 1040 "isin=6.3" 1042 "isin=7" 1044 "isin=8" 1046 "isin=9" 1048 "isin=na" 58
+   "isin=unassigned" 58 "isin=v100" 1004 "isin=v11" 8 "isin=v110" 1006 "isin=v120" 1008
+   "isin=v121" 1010 "isin=v130" 1012 "isin=v140" 1014 "isin=v150" 59 "isin=v20" 1016
+   "isin=v21" 1018 "isin=v30" 1020 "isin=v31" 1022 "isin=v32" 1024 "isin=v40" 1026
+   "isin=v41" 1028 "isin=v50" 1030 "isin=v51" 1032 "isin=v52" 1034 "isin=v60" 1036
+   "isin=v61" 1038 "isin=v62" 1040 "isin=v63" 1042 "isin=v70" 1044 "isin=v80" 1046
+   "isin=v90" 1048 "isindicnumberforms" 236 "isindicsiyaqnumbers" 380 "isinherited" 1050
+   "isinitialpunctuation" 816 "isinscriptionalpahlavi" 1052 "isinscriptionalparthian" 1054
+   "isipaext" 374 "isipaextensions" 374 "isital" 1056 "isjamo" 352 "isjamoexta" 354
+   "isjamoextb" 356 "isjava" 1058 "isjavanese" 1058 "isjoinc" 1060 "isjoinc=f" 1061
+   "isjoinc=false" 1061 "isjoinc=n" 1061 "isjoinc=no" 1061 "isjoinc=t" 1060
+   "isjoinc=true" 1060 "isjoinc=y" 1060 "isjoinc=yes" 1060 "isjoincontrol" 1060
+   "isjoincontrol=f" 1061 "isjoincontrol=false" 1061 "isjoincontrol=n" 1061
+   "isjoincontrol=no" 1061 "isjoincontrol=t" 1060 "isjoincontrol=true" 1060
+   "isjoincontrol=y" 1060 "isjoincontrol=yes" 1060 "iskaithi" 1062 "iskaktoviknumerals" 390
+   "iskali" 410 "iskana" 1064 "iskanaexta" 392 "iskanaextb" 394 "iskanaextendeda" 392
+   "iskanaextendedb" 394 "iskanasup" 396 "iskanasupplement" 396 "iskanbun" 398 "iskangxi" 400
+   "iskangxiradicals" 400 "iskannada" 1066 "iskatakana" 1064 "iskatakanaext" 406
+   "iskatakanaphoneticextensions" 406 "iskawi" 1068 "iskayahli" 410 "iskhar" 1070
+   "iskharoshthi" 1070 "iskhitansmallscript" 1072 "iskhmer" 1074 "iskhmersymbols" 418
+   "iskhmr" 1074 "iskhoj" 1076 "iskhojki" 1076 "iskhudawadi" 1078 "iskits" 1072 "isknda" 1066
+   "iskthi" 1062 "isl" 818 "islana" 1082 "islao" 1084 "islaoo" 1084 "islatin" 1086
+   "islatin1" 426 "islatin1sup" 426 "islatin1supplement" 426 "islatinexta" 428
+   "islatinextadditional" 430 "islatinextb" 432 "islatinextc" 434 "islatinextd" 436
+   "islatinexte" 438 "islatinextendeda" 428 "islatinextendedadditional" 430
    "islatinextendedb" 432 "islatinextendedc" 434 "islatinextendedd" 436 "islatinextendede" 438
    "islatinextendedf" 440 "islatinextendedg" 442 "islatinextf" 440 "islatinextg" 442
-   "islatn" 1058 "islb=cr" 1424 "islc" 790 "islepc" 1060 "islepcha" 1060 "isletter" 818
-   "isletterlikesymbols" 446 "isletternumber" 820 "islimb" 1062 "islimbu" 1062 "islina" 1064
-   "islinb" 1066 "islineara" 1064 "islinearb" 1066 "islinearbideograms" 452
-   "islinearbsyllabary" 454 "islineseparator" 822 "islisu" 1068 "islisusup" 458
-   "islisusupplement" 458 "isll" 824 "islm" 826 "islo" 828 "isloe" 1052 "isloe=f" 1053
-   "isloe=false" 1053 "isloe=n" 1053 "isloe=no" 1053 "isloe=t" 1052 "isloe=true" 1052
-   "isloe=y" 1052 "isloe=yes" 1052 "islogicalorderexception" 1052
-   "islogicalorderexception=f" 1053 "islogicalorderexception=false" 1053
-   "islogicalorderexception=n" 1053 "islogicalorderexception=no" 1053
-   "islogicalorderexception=t" 1052 "islogicalorderexception=true" 1052
-   "islogicalorderexception=y" 1052 "islogicalorderexception=yes" 1052 "islower" 1070
-   "islower=f" 1071 "islower=false" 1071 "islower=n" 1071 "islower=no" 1071 "islower=t" 1070
-   "islower=true" 1070 "islower=y" 1070 "islower=yes" 1070 "islowercase" 1070
-   "islowercase=f" 1071 "islowercase=false" 1071 "islowercase=n" 1071 "islowercase=no" 1071
-   "islowercase=t" 1070 "islowercase=true" 1070 "islowercase=y" 1070 "islowercase=yes" 1070
-   "islowercaseletter" 824 "islowsurrogates" 460 "islt" 830 "islu" 832 "islyci" 1072
-   "islycian" 1072 "islydi" 1074 "islydian" 1074 "ism" 800 "ismahajani" 1076 "ismahj" 1076
-   "ismahjong" 468 "ismahjongtiles" 468 "ismaka" 1078 "ismakasar" 1078 "ismalayalam" 1080
-   "ismand" 1082 "ismandaic" 1082 "ismani" 1084 "ismanichaean" 1084 "ismarc" 1086
-   "ismarchen" 1086 "ismark" 800 "ismasaramgondi" 926 "ismath" 1088 "ismath=f" 1089
-   "ismath=false" 1089 "ismath=n" 1089 "ismath=no" 1089 "ismath=t" 1088 "ismath=true" 1088
-   "ismath=y" 1088 "ismath=yes" 1088 "ismathalphanum" 482
+   "islatn" 1086 "islb=cr" 922 "islc" 790 "islepc" 1088 "islepcha" 1088 "isletter" 818
+   "isletterlikesymbols" 446 "isletternumber" 820 "islimb" 1090 "islimbu" 1090 "islina" 1092
+   "islinb" 1094 "islineara" 1092 "islinearb" 1094 "islinearbideograms" 452
+   "islinearbsyllabary" 454 "islineseparator" 822 "islisu" 1096 "islisusup" 458
+   "islisusupplement" 458 "isll" 824 "islm" 826 "islo" 828 "isloe" 1080 "isloe=f" 1081
+   "isloe=false" 1081 "isloe=n" 1081 "isloe=no" 1081 "isloe=t" 1080 "isloe=true" 1080
+   "isloe=y" 1080 "isloe=yes" 1080 "islogicalorderexception" 1080
+   "islogicalorderexception=f" 1081 "islogicalorderexception=false" 1081
+   "islogicalorderexception=n" 1081 "islogicalorderexception=no" 1081
+   "islogicalorderexception=t" 1080 "islogicalorderexception=true" 1080
+   "islogicalorderexception=y" 1080 "islogicalorderexception=yes" 1080 "islower" 1098
+   "islower=f" 1099 "islower=false" 1099 "islower=n" 1099 "islower=no" 1099 "islower=t" 1098
+   "islower=true" 1098 "islower=y" 1098 "islower=yes" 1098 "islowercase" 1098
+   "islowercase=f" 1099 "islowercase=false" 1099 "islowercase=n" 1099 "islowercase=no" 1099
+   "islowercase=t" 1098 "islowercase=true" 1098 "islowercase=y" 1098 "islowercase=yes" 1098
+   "islowercaseletter" 824 "islowsurrogates" 460 "islt" 830 "islu" 832 "islyci" 1100
+   "islycian" 1100 "islydi" 1102 "islydian" 1102 "ism" 800 "ismahajani" 1104 "ismahj" 1104
+   "ismahjong" 468 "ismahjongtiles" 468 "ismaka" 1106 "ismakasar" 1106 "ismalayalam" 1108
+   "ismand" 1110 "ismandaic" 1110 "ismani" 1112 "ismanichaean" 1112 "ismarc" 1114
+   "ismarchen" 1114 "ismark" 800 "ismasaramgondi" 954 "ismath" 1116 "ismath=f" 1117
+   "ismath=false" 1117 "ismath=n" 1117 "ismath=no" 1117 "ismath=t" 1116 "ismath=true" 1116
+   "ismath=y" 1116 "ismath=yes" 1116 "ismathalphanum" 482
    "ismathematicalalphanumericsymbols" 482 "ismathematicaloperators" 484 "ismathoperators" 484
-   "ismathsymbol" 834 "ismayannumerals" 486 "ismc" 836 "isme" 812 "ismedefaidrin" 1090
-   "ismedf" 1090 "ismeeteimayek" 1092 "ismeeteimayekext" 492 "ismeeteimayekextensions" 492
-   "ismend" 1094 "ismendekikakui" 1094 "ismerc" 1096 "ismero" 498 "ismeroiticcursive" 1096
-   "ismeroitichieroglyphs" 498 "ismiao" 1098 "ismiscarrows" 502
+   "ismathsymbol" 834 "ismayannumerals" 486 "ismc" 836 "isme" 812 "ismedefaidrin" 1118
+   "ismedf" 1118 "ismeeteimayek" 1120 "ismeeteimayekext" 492 "ismeeteimayekextensions" 492
+   "ismend" 1122 "ismendekikakui" 1122 "ismerc" 1124 "ismero" 498 "ismeroiticcursive" 1124
+   "ismeroitichieroglyphs" 498 "ismiao" 1126 "ismiscarrows" 502
    "ismiscellaneousmathematicalsymbolsa" 504 "ismiscellaneousmathematicalsymbolsb" 506
    "ismiscellaneoussymbols" 510 "ismiscellaneoussymbolsandarrows" 502
    "ismiscellaneoussymbolsandpictographs" 508 "ismiscellaneoustechnical" 512
    "ismiscmathsymbolsa" 504 "ismiscmathsymbolsb" 506 "ismiscpictographs" 508
-   "ismiscsymbols" 510 "ismisctechnical" 512 "ismlym" 1080 "ismn" 838 "ismodi" 1100
+   "ismiscsymbols" 510 "ismisctechnical" 512 "ismlym" 1108 "ismn" 838 "ismodi" 1128
    "ismodifierletter" 826 "ismodifierletters" 516 "ismodifiersymbol" 840
-   "ismodifiertoneletters" 518 "ismong" 1102 "ismongolian" 1102 "ismongoliansup" 522
-   "ismongoliansupplement" 522 "ismro" 1104 "ismroo" 1104 "ismtei" 1092 "ismult" 1106
-   "ismultani" 1106 "ismusic" 528 "ismusicalsymbols" 528 "ismyanmar" 1108 "ismyanmarexta" 532
-   "ismyanmarextb" 534 "ismyanmarextendeda" 532 "ismyanmarextendedb" 534 "ismymr" 1108
-   "isn" 842 "isnabataean" 1112 "isnagm" 1114 "isnagmundari" 1114 "isnand" 1116
-   "isnandinagari" 1116 "isnarb" 566 "isnb" 536 "isnbat" 1112 "isnd" 810 "isnewa" 1120
-   "isnewtailue" 1118 "isnko" 1110 "isnkoo" 1110 "isnl" 820 "isno" 844 "isnoblock" 536
-   "isnonspacingmark" 838 "isnshu" 1122 "isnumber" 842 "isnumberforms" 550 "isnushu" 1122
-   "isnyiakengpuachuehmong" 962 "isocr" 556 "isogam" 1124 "isogham" 1124 "isolchiki" 560
-   "isolck" 560 "isoldhungarian" 964 "isolditalic" 1028 "isoldnortharabian" 566
-   "isoldpermic" 1126 "isoldpersian" 1128 "isoldsogdian" 1130 "isoldsoutharabian" 574
-   "isoldturkic" 1132 "isolduyghur" 1134 "isopenpunctuation" 846
-   "isopticalcharacterrecognition" 556 "isoriya" 1136 "isorkh" 1132 "isornamentaldingbats" 582
-   "isorya" 1136 "isosage" 1138 "isosge" 1138 "isosma" 1140 "isosmanya" 1140 "isother" 764
+   "ismodifiertoneletters" 518 "ismong" 1130 "ismongolian" 1130 "ismongoliansup" 522
+   "ismongoliansupplement" 522 "ismro" 1132 "ismroo" 1132 "ismtei" 1120 "ismult" 1134
+   "ismultani" 1134 "ismusic" 528 "ismusicalsymbols" 528 "ismyanmar" 1136 "ismyanmarexta" 532
+   "ismyanmarextb" 534 "ismyanmarextendeda" 532 "ismyanmarextendedb" 534 "ismymr" 1136
+   "isn" 842 "isnabataean" 1140 "isnagm" 1142 "isnagmundari" 1142 "isnand" 1144
+   "isnandinagari" 1144 "isnarb" 566 "isnb" 536 "isnbat" 1140 "isnd" 810 "isnewa" 1148
+   "isnewtailue" 1146 "isnko" 1138 "isnkoo" 1138 "isnl" 820 "isno" 844 "isnoblock" 536
+   "isnonspacingmark" 838 "isnshu" 1150 "isnumber" 842 "isnumberforms" 550 "isnushu" 1150
+   "isnyiakengpuachuehmong" 990 "isocr" 556 "isogam" 1152 "isogham" 1152 "isolchiki" 560
+   "isolck" 560 "isoldhungarian" 992 "isolditalic" 1056 "isoldnortharabian" 566
+   "isoldpermic" 1154 "isoldpersian" 1156 "isoldsogdian" 1158 "isoldsoutharabian" 574
+   "isoldturkic" 1160 "isolduyghur" 1162 "isopenpunctuation" 846
+   "isopticalcharacterrecognition" 556 "isoriya" 1164 "isorkh" 1160 "isornamentaldingbats" 582
+   "isorya" 1164 "isosage" 1166 "isosge" 1166 "isosma" 1168 "isosmanya" 1168 "isother" 764
    "isotherletter" 828 "isothernumber" 844 "isotherpunctuation" 848 "isothersymbol" 850
-   "isottomansiyaqnumbers" 588 "isougr" 1134 "isp" 852 "ispahawhhmong" 960 "ispalm" 594
-   "ispalmyrene" 594 "isparagraphseparator" 854 "ispatsyn" 1144 "ispatsyn=f" 1145
-   "ispatsyn=false" 1145 "ispatsyn=n" 1145 "ispatsyn=no" 1145 "ispatsyn=t" 1144
-   "ispatsyn=true" 1144 "ispatsyn=y" 1144 "ispatsyn=yes" 1144 "ispatternsyntax" 1144
-   "ispatternsyntax=f" 1145 "ispatternsyntax=false" 1145 "ispatternsyntax=n" 1145
-   "ispatternsyntax=no" 1145 "ispatternsyntax=t" 1144 "ispatternsyntax=true" 1144
-   "ispatternsyntax=y" 1144 "ispatternsyntax=yes" 1144 "ispauc" 1146 "ispaucinhau" 1146
-   "ispc" 802 "ispcm" 1142 "ispcm=f" 1143 "ispcm=false" 1143 "ispcm=n" 1143 "ispcm=no" 1143
-   "ispcm=t" 1142 "ispcm=true" 1142 "ispcm=y" 1142 "ispcm=yes" 1142 "ispd" 808 "ispe" 796
-   "isperlspace" 1148 "isperlword" 1150 "isperm" 1126 "ispf" 814 "isphag" 1152
-   "isphagspa" 1152 "isphaistos" 600 "isphaistosdisc" 600 "isphli" 1024 "isphlp" 1154
-   "isphnx" 1156 "isphoenician" 1156 "isphoneticext" 604 "isphoneticextensions" 604
+   "isottomansiyaqnumbers" 588 "isougr" 1162 "isp" 852 "ispahawhhmong" 988 "ispalm" 594
+   "ispalmyrene" 594 "isparagraphseparator" 854 "ispatsyn" 1172 "ispatsyn=f" 1173
+   "ispatsyn=false" 1173 "ispatsyn=n" 1173 "ispatsyn=no" 1173 "ispatsyn=t" 1172
+   "ispatsyn=true" 1172 "ispatsyn=y" 1172 "ispatsyn=yes" 1172 "ispatternsyntax" 1172
+   "ispatternsyntax=f" 1173 "ispatternsyntax=false" 1173 "ispatternsyntax=n" 1173
+   "ispatternsyntax=no" 1173 "ispatternsyntax=t" 1172 "ispatternsyntax=true" 1172
+   "ispatternsyntax=y" 1172 "ispatternsyntax=yes" 1172 "ispauc" 1174 "ispaucinhau" 1174
+   "ispc" 802 "ispcm" 1170 "ispcm=f" 1171 "ispcm=false" 1171 "ispcm=n" 1171 "ispcm=no" 1171
+   "ispcm=t" 1170 "ispcm=true" 1170 "ispcm=y" 1170 "ispcm=yes" 1170 "ispd" 808 "ispe" 796
+   "isperlspace" 1176 "isperlword" 1178 "isperm" 1154 "ispf" 814 "isphag" 1180
+   "isphagspa" 1180 "isphaistos" 600 "isphaistosdisc" 600 "isphli" 1052 "isphlp" 1182
+   "isphnx" 1184 "isphoenician" 1184 "isphoneticext" 604 "isphoneticextensions" 604
    "isphoneticextensionssupplement" 606 "isphoneticextsup" 606 "ispi" 816 "isplayingcards" 608
-   "isplrd" 1098 "ispo" 848 "isposixalnum" 1158 "isposixalpha" 1160 "isposixblank" 1162
-   "isposixcntrl" 1164 "isposixdigit" 1166 "isposixgraph" 1168 "isposixlower" 1170
-   "isposixprint" 1172 "isposixpunct" 1174 "isposixspace" 1148 "isposixupper" 1176
-   "isposixword" 1150 "isposixxdigit" 1 "isprependedconcatenationmark" 1142
-   "isprependedconcatenationmark=f" 1143 "isprependedconcatenationmark=false" 1143
-   "isprependedconcatenationmark=n" 1143 "isprependedconcatenationmark=no" 1143
-   "isprependedconcatenationmark=t" 1142 "isprependedconcatenationmark=true" 1142
-   "isprependedconcatenationmark=y" 1142 "isprependedconcatenationmark=yes" 1142
-   "ispresentin=1.1" 8 "ispresentin=10" 976 "ispresentin=11" 978 "ispresentin=12" 980
-   "ispresentin=12.1" 982 "ispresentin=13" 984 "ispresentin=14" 986 "ispresentin=15" 59
-   "ispresentin=2" 988 "ispresentin=2.1" 990 "ispresentin=3" 992 "ispresentin=3.1" 994
-   "ispresentin=3.2" 996 "ispresentin=4" 998 "ispresentin=4.1" 1000 "ispresentin=5" 1002
-   "ispresentin=5.1" 1004 "ispresentin=5.2" 1006 "ispresentin=6" 1008 "ispresentin=6.1" 1010
-   "ispresentin=6.2" 1012 "ispresentin=6.3" 1014 "ispresentin=7" 1016 "ispresentin=8" 1018
-   "ispresentin=9" 1020 "ispresentin=na" 58 "ispresentin=unassigned" 58 "ispresentin=v100" 976
-   "ispresentin=v11" 8 "ispresentin=v110" 978 "ispresentin=v120" 980 "ispresentin=v121" 982
-   "ispresentin=v130" 984 "ispresentin=v140" 986 "ispresentin=v150" 59 "ispresentin=v20" 988
-   "ispresentin=v21" 990 "ispresentin=v30" 992 "ispresentin=v31" 994 "ispresentin=v32" 996
-   "ispresentin=v40" 998 "ispresentin=v41" 1000 "ispresentin=v50" 1002 "ispresentin=v51" 1004
-   "ispresentin=v52" 1006 "ispresentin=v60" 1008 "ispresentin=v61" 1010 "ispresentin=v62" 1012
-   "ispresentin=v63" 1014 "ispresentin=v70" 1016 "ispresentin=v80" 1018 "ispresentin=v90" 1020
-   "isprint" 1178 "isprivateuse" 798 "isprivateusearea" 590 "isprti" 1026 "isps" 846
-   "ispsalterpahlavi" 1154 "ispua" 590 "ispunct" 852 "ispunctuation" 852 "isqaac" 872
-   "isqaai" 1022 "isqmark" 1180 "isqmark=f" 1181 "isqmark=false" 1181 "isqmark=n" 1181
-   "isqmark=no" 1181 "isqmark=t" 1180 "isqmark=true" 1180 "isqmark=y" 1180 "isqmark=yes" 1180
-   "isquotationmark" 1180 "isquotationmark=f" 1181 "isquotationmark=false" 1181
-   "isquotationmark=n" 1181 "isquotationmark=no" 1181 "isquotationmark=t" 1180
-   "isquotationmark=true" 1180 "isquotationmark=y" 1180 "isquotationmark=yes" 1180
-   "isradical" 1184 "isradical=f" 1185 "isradical=false" 1185 "isradical=n" 1185
-   "isradical=no" 1185 "isradical=t" 1184 "isradical=true" 1184 "isradical=y" 1184
-   "isradical=yes" 1184 "isregionalindicator" 1182 "isregionalindicator=f" 1183
-   "isregionalindicator=false" 1183 "isregionalindicator=n" 1183 "isregionalindicator=no" 1183
-   "isregionalindicator=t" 1182 "isregionalindicator=true" 1182 "isregionalindicator=y" 1182
-   "isregionalindicator=yes" 1182 "isrejang" 1186 "isri" 1182 "isri=f" 1183 "isri=false" 1183
-   "isri=n" 1183 "isri=no" 1183 "isri=t" 1182 "isri=true" 1182 "isri=y" 1182 "isri=yes" 1182
-   "isrjng" 1186 "isrohg" 948 "isrumi" 614 "isruminumeralsymbols" 614 "isrunic" 1188
-   "isrunr" 1188 "iss" 856 "issamaritan" 1194 "issamr" 1194 "issarb" 574 "issaur" 1196
-   "issaurashtra" 1196 "issc" 806 "issc=adlam" 1198 "issc=adlm" 1198 "issc=aghb" 60
-   "issc=ahom" 62 "issc=anatolianhieroglyphs" 74 "issc=arab" 1200 "issc=arabic" 1200
-   "issc=armenian" 100 "issc=armi" 102 "issc=armn" 100 "issc=avestan" 108 "issc=avst" 108
-   "issc=bali" 112 "issc=balinese" 112 "issc=bamu" 114 "issc=bamum" 114 "issc=bass" 118
-   "issc=bassavah" 118 "issc=batak" 120 "issc=batk" 120 "issc=beng" 1202 "issc=bengali" 1202
-   "issc=bhaiksuki" 124 "issc=bhks" 124 "issc=bopo" 1204 "issc=bopomofo" 1204 "issc=brah" 758
-   "issc=brahmi" 758 "issc=brai" 168 "issc=braille" 168 "issc=bugi" 1206 "issc=buginese" 1206
-   "issc=buhd" 1208 "issc=buhid" 1208 "issc=cakm" 1210 "issc=canadianaboriginal" 784
-   "issc=cans" 784 "issc=cari" 786 "issc=carian" 786 "issc=caucasianalbanian" 60
-   "issc=chakma" 1210 "issc=cham" 862 "issc=cher" 864 "issc=cherokee" 864
-   "issc=chorasmian" 866 "issc=chrs" 866 "issc=common" 1212 "issc=copt" 1214
-   "issc=coptic" 1214 "issc=cpmn" 1216 "issc=cprt" 1218 "issc=cuneiform" 878
-   "issc=cypriot" 1218 "issc=cyprominoan" 1216 "issc=cyrillic" 1220 "issc=cyrl" 1220
-   "issc=deseret" 270 "issc=deva" 1222 "issc=devanagari" 1222 "issc=diak" 892
-   "issc=divesakuru" 892 "issc=dogr" 1224 "issc=dogra" 1224 "issc=dsrt" 270 "issc=dupl" 1226
-   "issc=duployan" 1226 "issc=egyp" 906 "issc=egyptianhieroglyphs" 906 "issc=elba" 908
+   "isplrd" 1126 "ispo" 848 "isposixalnum" 1186 "isposixalpha" 1188 "isposixblank" 1190
+   "isposixcntrl" 1192 "isposixdigit" 1194 "isposixgraph" 1196 "isposixlower" 1198
+   "isposixprint" 1200 "isposixpunct" 1202 "isposixspace" 1176 "isposixupper" 1204
+   "isposixword" 1178 "isposixxdigit" 1 "isprependedconcatenationmark" 1170
+   "isprependedconcatenationmark=f" 1171 "isprependedconcatenationmark=false" 1171
+   "isprependedconcatenationmark=n" 1171 "isprependedconcatenationmark=no" 1171
+   "isprependedconcatenationmark=t" 1170 "isprependedconcatenationmark=true" 1170
+   "isprependedconcatenationmark=y" 1170 "isprependedconcatenationmark=yes" 1170
+   "ispresentin=1.1" 8 "ispresentin=10" 1004 "ispresentin=11" 1006 "ispresentin=12" 1008
+   "ispresentin=12.1" 1010 "ispresentin=13" 1012 "ispresentin=14" 1014 "ispresentin=15" 59
+   "ispresentin=2" 1016 "ispresentin=2.1" 1018 "ispresentin=3" 1020 "ispresentin=3.1" 1022
+   "ispresentin=3.2" 1024 "ispresentin=4" 1026 "ispresentin=4.1" 1028 "ispresentin=5" 1030
+   "ispresentin=5.1" 1032 "ispresentin=5.2" 1034 "ispresentin=6" 1036 "ispresentin=6.1" 1038
+   "ispresentin=6.2" 1040 "ispresentin=6.3" 1042 "ispresentin=7" 1044 "ispresentin=8" 1046
+   "ispresentin=9" 1048 "ispresentin=na" 58 "ispresentin=unassigned" 58
+   "ispresentin=v100" 1004 "ispresentin=v11" 8 "ispresentin=v110" 1006 "ispresentin=v120" 1008
+   "ispresentin=v121" 1010 "ispresentin=v130" 1012 "ispresentin=v140" 1014
+   "ispresentin=v150" 59 "ispresentin=v20" 1016 "ispresentin=v21" 1018 "ispresentin=v30" 1020
+   "ispresentin=v31" 1022 "ispresentin=v32" 1024 "ispresentin=v40" 1026 "ispresentin=v41" 1028
+   "ispresentin=v50" 1030 "ispresentin=v51" 1032 "ispresentin=v52" 1034 "ispresentin=v60" 1036
+   "ispresentin=v61" 1038 "ispresentin=v62" 1040 "ispresentin=v63" 1042 "ispresentin=v70" 1044
+   "ispresentin=v80" 1046 "ispresentin=v90" 1048 "isprint" 1206 "isprivateuse" 798
+   "isprivateusearea" 590 "isprti" 1054 "isps" 846 "ispsalterpahlavi" 1182 "ispua" 590
+   "ispunct" 852 "ispunctuation" 852 "isqaac" 872 "isqaai" 1050 "isqmark" 1208
+   "isqmark=f" 1209 "isqmark=false" 1209 "isqmark=n" 1209 "isqmark=no" 1209 "isqmark=t" 1208
+   "isqmark=true" 1208 "isqmark=y" 1208 "isqmark=yes" 1208 "isquotationmark" 1208
+   "isquotationmark=f" 1209 "isquotationmark=false" 1209 "isquotationmark=n" 1209
+   "isquotationmark=no" 1209 "isquotationmark=t" 1208 "isquotationmark=true" 1208
+   "isquotationmark=y" 1208 "isquotationmark=yes" 1208 "isradical" 1210 "isradical=f" 1211
+   "isradical=false" 1211 "isradical=n" 1211 "isradical=no" 1211 "isradical=t" 1210
+   "isradical=true" 1210 "isradical=y" 1210 "isradical=yes" 1210 "isregionalindicator" 938
+   "isregionalindicator=f" 939 "isregionalindicator=false" 939 "isregionalindicator=n" 939
+   "isregionalindicator=no" 939 "isregionalindicator=t" 938 "isregionalindicator=true" 938
+   "isregionalindicator=y" 938 "isregionalindicator=yes" 938 "isrejang" 1212 "isri" 938
+   "isri=f" 939 "isri=false" 939 "isri=n" 939 "isri=no" 939 "isri=t" 938 "isri=true" 938
+   "isri=y" 938 "isri=yes" 938 "isrjng" 1212 "isrohg" 976 "isrumi" 614
+   "isruminumeralsymbols" 614 "isrunic" 1214 "isrunr" 1214 "iss" 856 "issamaritan" 1220
+   "issamr" 1220 "issarb" 574 "issaur" 1222 "issaurashtra" 1222 "issc" 806 "issc=adlam" 1224
+   "issc=adlm" 1224 "issc=aghb" 60 "issc=ahom" 62 "issc=anatolianhieroglyphs" 74
+   "issc=arab" 1226 "issc=arabic" 1226 "issc=armenian" 100 "issc=armi" 102 "issc=armn" 100
+   "issc=avestan" 108 "issc=avst" 108 "issc=bali" 112 "issc=balinese" 112 "issc=bamu" 114
+   "issc=bamum" 114 "issc=bass" 118 "issc=bassavah" 118 "issc=batak" 120 "issc=batk" 120
+   "issc=beng" 1228 "issc=bengali" 1228 "issc=bhaiksuki" 124 "issc=bhks" 124 "issc=bopo" 1230
+   "issc=bopomofo" 1230 "issc=brah" 758 "issc=brahmi" 758 "issc=brai" 168 "issc=braille" 168
+   "issc=bugi" 1232 "issc=buginese" 1232 "issc=buhd" 1234 "issc=buhid" 1234 "issc=cakm" 1236
+   "issc=canadianaboriginal" 784 "issc=cans" 784 "issc=cari" 786 "issc=carian" 786
+   "issc=caucasianalbanian" 60 "issc=chakma" 1236 "issc=cham" 862 "issc=cher" 864
+   "issc=cherokee" 864 "issc=chorasmian" 866 "issc=chrs" 866 "issc=common" 1238
+   "issc=copt" 1240 "issc=coptic" 1240 "issc=cpmn" 1242 "issc=cprt" 1244 "issc=cuneiform" 878
+   "issc=cypriot" 1244 "issc=cyprominoan" 1242 "issc=cyrillic" 1246 "issc=cyrl" 1246
+   "issc=deseret" 270 "issc=deva" 1248 "issc=devanagari" 1248 "issc=diak" 892
+   "issc=divesakuru" 892 "issc=dogr" 1250 "issc=dogra" 1250 "issc=dsrt" 270 "issc=dupl" 1252
+   "issc=duployan" 1252 "issc=egyp" 906 "issc=egyptianhieroglyphs" 906 "issc=elba" 908
    "issc=elbasan" 908 "issc=elym" 910 "issc=elymaic" 910 "issc=ethi" 914 "issc=ethiopic" 914
-   "issc=geor" 1228 "issc=georgian" 1228 "issc=glag" 1230 "issc=glagolitic" 1230
-   "issc=gong" 1232 "issc=gonm" 1234 "issc=goth" 928 "issc=gothic" 928 "issc=gran" 1236
-   "issc=grantha" 1236 "issc=greek" 1238 "issc=grek" 1238 "issc=gujarati" 1240
-   "issc=gujr" 1240 "issc=gunjalagondi" 1232 "issc=gurmukhi" 1242 "issc=guru" 1242
-   "issc=han" 1244 "issc=hang" 1246 "issc=hangul" 1246 "issc=hani" 1244
-   "issc=hanifirohingya" 1248 "issc=hano" 1250 "issc=hanunoo" 1250 "issc=hatr" 952
-   "issc=hatran" 952 "issc=hebr" 954 "issc=hebrew" 954 "issc=hira" 1252 "issc=hiragana" 1252
-   "issc=hluw" 74 "issc=hmng" 960 "issc=hmnp" 962 "issc=hung" 964 "issc=imperialaramaic" 102
-   "issc=inherited" 1254 "issc=inscriptionalpahlavi" 1024 "issc=inscriptionalparthian" 1026
-   "issc=ital" 1028 "issc=java" 1256 "issc=javanese" 1256 "issc=kaithi" 1258 "issc=kali" 1260
-   "issc=kana" 1262 "issc=kannada" 1264 "issc=katakana" 1262 "issc=kawi" 1040
-   "issc=kayahli" 1260 "issc=khar" 1042 "issc=kharoshthi" 1042 "issc=khitansmallscript" 1044
-   "issc=khmer" 1046 "issc=khmr" 1046 "issc=khoj" 1266 "issc=khojki" 1266
-   "issc=khudawadi" 1268 "issc=kits" 1044 "issc=knda" 1264 "issc=kthi" 1258 "issc=lana" 1054
-   "issc=lao" 1056 "issc=laoo" 1056 "issc=latin" 1270 "issc=latn" 1270 "issc=lepc" 1060
-   "issc=lepcha" 1060 "issc=limb" 1272 "issc=limbu" 1272 "issc=lina" 1274 "issc=linb" 1276
-   "issc=lineara" 1274 "issc=linearb" 1276 "issc=lisu" 1068 "issc=lyci" 1072
-   "issc=lycian" 1072 "issc=lydi" 1074 "issc=lydian" 1074 "issc=mahajani" 1278
-   "issc=mahj" 1278 "issc=maka" 1078 "issc=makasar" 1078 "issc=malayalam" 1280
-   "issc=mand" 1282 "issc=mandaic" 1282 "issc=mani" 1284 "issc=manichaean" 1284
-   "issc=marc" 1086 "issc=marchen" 1086 "issc=masaramgondi" 1234 "issc=medefaidrin" 1090
-   "issc=medf" 1090 "issc=meeteimayek" 1092 "issc=mend" 1094 "issc=mendekikakui" 1094
-   "issc=merc" 1096 "issc=mero" 498 "issc=meroiticcursive" 1096 "issc=meroitichieroglyphs" 498
-   "issc=miao" 1098 "issc=mlym" 1280 "issc=modi" 1286 "issc=mong" 1288 "issc=mongolian" 1288
-   "issc=mro" 1104 "issc=mroo" 1104 "issc=mtei" 1092 "issc=mult" 1290 "issc=multani" 1290
-   "issc=myanmar" 1292 "issc=mymr" 1292 "issc=nabataean" 1112 "issc=nagm" 1114
-   "issc=nagmundari" 1114 "issc=nand" 1294 "issc=nandinagari" 1294 "issc=narb" 566
-   "issc=nbat" 1112 "issc=newa" 1120 "issc=newtailue" 1118 "issc=nko" 1296 "issc=nkoo" 1296
-   "issc=nshu" 1122 "issc=nushu" 1122 "issc=nyiakengpuachuehmong" 962 "issc=ogam" 1124
-   "issc=ogham" 1124 "issc=olchiki" 560 "issc=olck" 560 "issc=oldhungarian" 964
-   "issc=olditalic" 1028 "issc=oldnortharabian" 566 "issc=oldpermic" 1298
-   "issc=oldpersian" 1128 "issc=oldsogdian" 1130 "issc=oldsoutharabian" 574
-   "issc=oldturkic" 1132 "issc=olduyghur" 1300 "issc=oriya" 1302 "issc=orkh" 1132
-   "issc=orya" 1302 "issc=osage" 1138 "issc=osge" 1138 "issc=osma" 1140 "issc=osmanya" 1140
-   "issc=ougr" 1300 "issc=pahawhhmong" 960 "issc=palm" 594 "issc=palmyrene" 594
-   "issc=pauc" 1146 "issc=paucinhau" 1146 "issc=perm" 1298 "issc=phag" 1304
-   "issc=phagspa" 1304 "issc=phli" 1024 "issc=phlp" 1306 "issc=phnx" 1156
-   "issc=phoenician" 1156 "issc=plrd" 1098 "issc=prti" 1026 "issc=psalterpahlavi" 1306
-   "issc=qaac" 1214 "issc=qaai" 1254 "issc=rejang" 1186 "issc=rjng" 1186 "issc=rohg" 1248
-   "issc=runic" 1188 "issc=runr" 1188 "issc=samaritan" 1194 "issc=samr" 1194 "issc=sarb" 574
-   "issc=saur" 1196 "issc=saurashtra" 1196 "issc=sgnw" 1308 "issc=sharada" 622
-   "issc=shavian" 624 "issc=shaw" 624 "issc=shrd" 622 "issc=sidd" 1310 "issc=siddham" 1310
-   "issc=signwriting" 1308 "issc=sind" 1268 "issc=sinh" 1312 "issc=sinhala" 1312
-   "issc=sogd" 1314 "issc=sogdian" 1314 "issc=sogo" 1130 "issc=sora" 1316
-   "issc=sorasompeng" 1316 "issc=soyo" 1318 "issc=soyombo" 1318 "issc=sund" 1320
-   "issc=sundanese" 1320 "issc=sylo" 1322 "issc=sylotinagri" 1322 "issc=syrc" 1324
-   "issc=syriac" 1324 "issc=tagalog" 1326 "issc=tagb" 1328 "issc=tagbanwa" 1328
-   "issc=taile" 1330 "issc=taitham" 1054 "issc=taiviet" 1332 "issc=takr" 1334
-   "issc=takri" 1334 "issc=tale" 1330 "issc=talu" 1118 "issc=tamil" 1336 "issc=taml" 1336
-   "issc=tang" 1338 "issc=tangsa" 1340 "issc=tangut" 1338 "issc=tavt" 1332 "issc=telu" 1342
-   "issc=telugu" 1342 "issc=tfng" 1344 "issc=tglg" 1326 "issc=thaa" 1346 "issc=thaana" 1346
-   "issc=thai" 1348 "issc=tibetan" 1350 "issc=tibt" 1350 "issc=tifinagh" 1344 "issc=tirh" 1352
-   "issc=tirhuta" 1352 "issc=tnsa" 1340 "issc=toto" 1354 "issc=ugar" 1356 "issc=ugaritic" 1356
-   "issc=unknown" 1358 "issc=vai" 1360 "issc=vaii" 1360 "issc=vith" 1362 "issc=vithkuqi" 1362
-   "issc=wancho" 1364 "issc=wara" 1366 "issc=warangciti" 1366 "issc=wcho" 1364
-   "issc=xpeo" 1128 "issc=xsux" 878 "issc=yezi" 1368 "issc=yezidi" 1368 "issc=yi" 1370
-   "issc=yiii" 1370 "issc=zanabazarsquare" 1372 "issc=zanb" 1372 "issc=zinh" 1254
-   "issc=zyyy" 1212 "issc=zzzz" 1358 "isscript=adlam" 1198 "isscript=adlm" 1198
+   "issc=geor" 1254 "issc=georgian" 1254 "issc=glag" 1256 "issc=glagolitic" 1256
+   "issc=gong" 1258 "issc=gonm" 1260 "issc=goth" 956 "issc=gothic" 956 "issc=gran" 1262
+   "issc=grantha" 1262 "issc=greek" 1264 "issc=grek" 1264 "issc=gujarati" 1266
+   "issc=gujr" 1266 "issc=gunjalagondi" 1258 "issc=gurmukhi" 1268 "issc=guru" 1268
+   "issc=han" 1270 "issc=hang" 1272 "issc=hangul" 1272 "issc=hani" 1270
+   "issc=hanifirohingya" 1274 "issc=hano" 1276 "issc=hanunoo" 1276 "issc=hatr" 980
+   "issc=hatran" 980 "issc=hebr" 982 "issc=hebrew" 982 "issc=hira" 1278 "issc=hiragana" 1278
+   "issc=hluw" 74 "issc=hmng" 988 "issc=hmnp" 990 "issc=hung" 992 "issc=imperialaramaic" 102
+   "issc=inherited" 1280 "issc=inscriptionalpahlavi" 1052 "issc=inscriptionalparthian" 1054
+   "issc=ital" 1056 "issc=java" 1282 "issc=javanese" 1282 "issc=kaithi" 1284 "issc=kali" 1286
+   "issc=kana" 1288 "issc=kannada" 1290 "issc=katakana" 1288 "issc=kawi" 1068
+   "issc=kayahli" 1286 "issc=khar" 1070 "issc=kharoshthi" 1070 "issc=khitansmallscript" 1072
+   "issc=khmer" 1074 "issc=khmr" 1074 "issc=khoj" 1292 "issc=khojki" 1292
+   "issc=khudawadi" 1294 "issc=kits" 1072 "issc=knda" 1290 "issc=kthi" 1284 "issc=lana" 1082
+   "issc=lao" 1084 "issc=laoo" 1084 "issc=latin" 1296 "issc=latn" 1296 "issc=lepc" 1088
+   "issc=lepcha" 1088 "issc=limb" 1298 "issc=limbu" 1298 "issc=lina" 1300 "issc=linb" 1302
+   "issc=lineara" 1300 "issc=linearb" 1302 "issc=lisu" 1096 "issc=lyci" 1100
+   "issc=lycian" 1100 "issc=lydi" 1102 "issc=lydian" 1102 "issc=mahajani" 1304
+   "issc=mahj" 1304 "issc=maka" 1106 "issc=makasar" 1106 "issc=malayalam" 1306
+   "issc=mand" 1308 "issc=mandaic" 1308 "issc=mani" 1310 "issc=manichaean" 1310
+   "issc=marc" 1114 "issc=marchen" 1114 "issc=masaramgondi" 1260 "issc=medefaidrin" 1118
+   "issc=medf" 1118 "issc=meeteimayek" 1120 "issc=mend" 1122 "issc=mendekikakui" 1122
+   "issc=merc" 1124 "issc=mero" 498 "issc=meroiticcursive" 1124 "issc=meroitichieroglyphs" 498
+   "issc=miao" 1126 "issc=mlym" 1306 "issc=modi" 1312 "issc=mong" 1314 "issc=mongolian" 1314
+   "issc=mro" 1132 "issc=mroo" 1132 "issc=mtei" 1120 "issc=mult" 1316 "issc=multani" 1316
+   "issc=myanmar" 1318 "issc=mymr" 1318 "issc=nabataean" 1140 "issc=nagm" 1142
+   "issc=nagmundari" 1142 "issc=nand" 1320 "issc=nandinagari" 1320 "issc=narb" 566
+   "issc=nbat" 1140 "issc=newa" 1148 "issc=newtailue" 1146 "issc=nko" 1322 "issc=nkoo" 1322
+   "issc=nshu" 1150 "issc=nushu" 1150 "issc=nyiakengpuachuehmong" 990 "issc=ogam" 1152
+   "issc=ogham" 1152 "issc=olchiki" 560 "issc=olck" 560 "issc=oldhungarian" 992
+   "issc=olditalic" 1056 "issc=oldnortharabian" 566 "issc=oldpermic" 1324
+   "issc=oldpersian" 1156 "issc=oldsogdian" 1158 "issc=oldsoutharabian" 574
+   "issc=oldturkic" 1160 "issc=olduyghur" 1326 "issc=oriya" 1328 "issc=orkh" 1160
+   "issc=orya" 1328 "issc=osage" 1166 "issc=osge" 1166 "issc=osma" 1168 "issc=osmanya" 1168
+   "issc=ougr" 1326 "issc=pahawhhmong" 988 "issc=palm" 594 "issc=palmyrene" 594
+   "issc=pauc" 1174 "issc=paucinhau" 1174 "issc=perm" 1324 "issc=phag" 1330
+   "issc=phagspa" 1330 "issc=phli" 1052 "issc=phlp" 1332 "issc=phnx" 1184
+   "issc=phoenician" 1184 "issc=plrd" 1126 "issc=prti" 1054 "issc=psalterpahlavi" 1332
+   "issc=qaac" 1240 "issc=qaai" 1280 "issc=rejang" 1212 "issc=rjng" 1212 "issc=rohg" 1274
+   "issc=runic" 1214 "issc=runr" 1214 "issc=samaritan" 1220 "issc=samr" 1220 "issc=sarb" 574
+   "issc=saur" 1222 "issc=saurashtra" 1222 "issc=sgnw" 1334 "issc=sharada" 622
+   "issc=shavian" 624 "issc=shaw" 624 "issc=shrd" 622 "issc=sidd" 1336 "issc=siddham" 1336
+   "issc=signwriting" 1334 "issc=sind" 1294 "issc=sinh" 1338 "issc=sinhala" 1338
+   "issc=sogd" 1340 "issc=sogdian" 1340 "issc=sogo" 1158 "issc=sora" 1342
+   "issc=sorasompeng" 1342 "issc=soyo" 1344 "issc=soyombo" 1344 "issc=sund" 1346
+   "issc=sundanese" 1346 "issc=sylo" 1348 "issc=sylotinagri" 1348 "issc=syrc" 1350
+   "issc=syriac" 1350 "issc=tagalog" 1352 "issc=tagb" 1354 "issc=tagbanwa" 1354
+   "issc=taile" 1356 "issc=taitham" 1082 "issc=taiviet" 1358 "issc=takr" 1360
+   "issc=takri" 1360 "issc=tale" 1356 "issc=talu" 1146 "issc=tamil" 1362 "issc=taml" 1362
+   "issc=tang" 1364 "issc=tangsa" 1366 "issc=tangut" 1364 "issc=tavt" 1358 "issc=telu" 1368
+   "issc=telugu" 1368 "issc=tfng" 1370 "issc=tglg" 1352 "issc=thaa" 1372 "issc=thaana" 1372
+   "issc=thai" 1374 "issc=tibetan" 1376 "issc=tibt" 1376 "issc=tifinagh" 1370 "issc=tirh" 1378
+   "issc=tirhuta" 1378 "issc=tnsa" 1366 "issc=toto" 1380 "issc=ugar" 1382 "issc=ugaritic" 1382
+   "issc=unknown" 1384 "issc=vai" 1386 "issc=vaii" 1386 "issc=vith" 1388 "issc=vithkuqi" 1388
+   "issc=wancho" 1390 "issc=wara" 1392 "issc=warangciti" 1392 "issc=wcho" 1390
+   "issc=xpeo" 1156 "issc=xsux" 878 "issc=yezi" 1394 "issc=yezidi" 1394 "issc=yi" 1396
+   "issc=yiii" 1396 "issc=zanabazarsquare" 1398 "issc=zanb" 1398 "issc=zinh" 1280
+   "issc=zyyy" 1238 "issc=zzzz" 1384 "isscript=adlam" 1224 "isscript=adlm" 1224
    "isscript=aghb" 60 "isscript=ahom" 62 "isscript=anatolianhieroglyphs" 74
-   "isscript=arab" 1200 "isscript=arabic" 1200 "isscript=armenian" 100 "isscript=armi" 102
+   "isscript=arab" 1226 "isscript=arabic" 1226 "isscript=armenian" 100 "isscript=armi" 102
    "isscript=armn" 100 "isscript=avestan" 108 "isscript=avst" 108 "isscript=bali" 112
    "isscript=balinese" 112 "isscript=bamu" 114 "isscript=bamum" 114 "isscript=bass" 118
-   "isscript=bassavah" 118 "isscript=batak" 120 "isscript=batk" 120 "isscript=beng" 1202
-   "isscript=bengali" 1202 "isscript=bhaiksuki" 124 "isscript=bhks" 124 "isscript=bopo" 1204
-   "isscript=bopomofo" 1204 "isscript=brah" 758 "isscript=brahmi" 758 "isscript=brai" 168
-   "isscript=braille" 168 "isscript=bugi" 1206 "isscript=buginese" 1206 "isscript=buhd" 1208
-   "isscript=buhid" 1208 "isscript=cakm" 1210 "isscript=canadianaboriginal" 784
+   "isscript=bassavah" 118 "isscript=batak" 120 "isscript=batk" 120 "isscript=beng" 1228
+   "isscript=bengali" 1228 "isscript=bhaiksuki" 124 "isscript=bhks" 124 "isscript=bopo" 1230
+   "isscript=bopomofo" 1230 "isscript=brah" 758 "isscript=brahmi" 758 "isscript=brai" 168
+   "isscript=braille" 168 "isscript=bugi" 1232 "isscript=buginese" 1232 "isscript=buhd" 1234
+   "isscript=buhid" 1234 "isscript=cakm" 1236 "isscript=canadianaboriginal" 784
    "isscript=cans" 784 "isscript=cari" 786 "isscript=carian" 786
-   "isscript=caucasianalbanian" 60 "isscript=chakma" 1210 "isscript=cham" 862
+   "isscript=caucasianalbanian" 60 "isscript=chakma" 1236 "isscript=cham" 862
    "isscript=cher" 864 "isscript=cherokee" 864 "isscript=chorasmian" 866 "isscript=chrs" 866
-   "isscript=common" 1212 "isscript=copt" 1214 "isscript=coptic" 1214 "isscript=cpmn" 1216
-   "isscript=cprt" 1218 "isscript=cuneiform" 878 "isscript=cypriot" 1218
-   "isscript=cyprominoan" 1216 "isscript=cyrillic" 1220 "isscript=cyrl" 1220
-   "isscript=deseret" 270 "isscript=deva" 1222 "isscript=devanagari" 1222 "isscript=diak" 892
-   "isscript=divesakuru" 892 "isscript=dogr" 1224 "isscript=dogra" 1224 "isscript=dsrt" 270
-   "isscript=dupl" 1226 "isscript=duployan" 1226 "isscript=egyp" 906
+   "isscript=common" 1238 "isscript=copt" 1240 "isscript=coptic" 1240 "isscript=cpmn" 1242
+   "isscript=cprt" 1244 "isscript=cuneiform" 878 "isscript=cypriot" 1244
+   "isscript=cyprominoan" 1242 "isscript=cyrillic" 1246 "isscript=cyrl" 1246
+   "isscript=deseret" 270 "isscript=deva" 1248 "isscript=devanagari" 1248 "isscript=diak" 892
+   "isscript=divesakuru" 892 "isscript=dogr" 1250 "isscript=dogra" 1250 "isscript=dsrt" 270
+   "isscript=dupl" 1252 "isscript=duployan" 1252 "isscript=egyp" 906
    "isscript=egyptianhieroglyphs" 906 "isscript=elba" 908 "isscript=elbasan" 908
    "isscript=elym" 910 "isscript=elymaic" 910 "isscript=ethi" 914 "isscript=ethiopic" 914
-   "isscript=geor" 1228 "isscript=georgian" 1228 "isscript=glag" 1230
-   "isscript=glagolitic" 1230 "isscript=gong" 1232 "isscript=gonm" 1234 "isscript=goth" 928
-   "isscript=gothic" 928 "isscript=gran" 1236 "isscript=grantha" 1236 "isscript=greek" 1238
-   "isscript=grek" 1238 "isscript=gujarati" 1240 "isscript=gujr" 1240
-   "isscript=gunjalagondi" 1232 "isscript=gurmukhi" 1242 "isscript=guru" 1242
-   "isscript=han" 1244 "isscript=hang" 1246 "isscript=hangul" 1246 "isscript=hani" 1244
-   "isscript=hanifirohingya" 1248 "isscript=hano" 1250 "isscript=hanunoo" 1250
-   "isscript=hatr" 952 "isscript=hatran" 952 "isscript=hebr" 954 "isscript=hebrew" 954
-   "isscript=hira" 1252 "isscript=hiragana" 1252 "isscript=hluw" 74 "isscript=hmng" 960
-   "isscript=hmnp" 962 "isscript=hung" 964 "isscript=imperialaramaic" 102
-   "isscript=inherited" 1254 "isscript=inscriptionalpahlavi" 1024
-   "isscript=inscriptionalparthian" 1026 "isscript=ital" 1028 "isscript=java" 1256
-   "isscript=javanese" 1256 "isscript=kaithi" 1258 "isscript=kali" 1260 "isscript=kana" 1262
-   "isscript=kannada" 1264 "isscript=katakana" 1262 "isscript=kawi" 1040
-   "isscript=kayahli" 1260 "isscript=khar" 1042 "isscript=kharoshthi" 1042
-   "isscript=khitansmallscript" 1044 "isscript=khmer" 1046 "isscript=khmr" 1046
-   "isscript=khoj" 1266 "isscript=khojki" 1266 "isscript=khudawadi" 1268 "isscript=kits" 1044
-   "isscript=knda" 1264 "isscript=kthi" 1258 "isscript=lana" 1054 "isscript=lao" 1056
-   "isscript=laoo" 1056 "isscript=latin" 1270 "isscript=latn" 1270 "isscript=lepc" 1060
-   "isscript=lepcha" 1060 "isscript=limb" 1272 "isscript=limbu" 1272 "isscript=lina" 1274
-   "isscript=linb" 1276 "isscript=lineara" 1274 "isscript=linearb" 1276 "isscript=lisu" 1068
-   "isscript=lyci" 1072 "isscript=lycian" 1072 "isscript=lydi" 1074 "isscript=lydian" 1074
-   "isscript=mahajani" 1278 "isscript=mahj" 1278 "isscript=maka" 1078 "isscript=makasar" 1078
-   "isscript=malayalam" 1280 "isscript=mand" 1282 "isscript=mandaic" 1282 "isscript=mani" 1284
-   "isscript=manichaean" 1284 "isscript=marc" 1086 "isscript=marchen" 1086
-   "isscript=masaramgondi" 1234 "isscript=medefaidrin" 1090 "isscript=medf" 1090
-   "isscript=meeteimayek" 1092 "isscript=mend" 1094 "isscript=mendekikakui" 1094
-   "isscript=merc" 1096 "isscript=mero" 498 "isscript=meroiticcursive" 1096
-   "isscript=meroitichieroglyphs" 498 "isscript=miao" 1098 "isscript=mlym" 1280
-   "isscript=modi" 1286 "isscript=mong" 1288 "isscript=mongolian" 1288 "isscript=mro" 1104
-   "isscript=mroo" 1104 "isscript=mtei" 1092 "isscript=mult" 1290 "isscript=multani" 1290
-   "isscript=myanmar" 1292 "isscript=mymr" 1292 "isscript=nabataean" 1112 "isscript=nagm" 1114
-   "isscript=nagmundari" 1114 "isscript=nand" 1294 "isscript=nandinagari" 1294
-   "isscript=narb" 566 "isscript=nbat" 1112 "isscript=newa" 1120 "isscript=newtailue" 1118
-   "isscript=nko" 1296 "isscript=nkoo" 1296 "isscript=nshu" 1122 "isscript=nushu" 1122
-   "isscript=nyiakengpuachuehmong" 962 "isscript=ogam" 1124 "isscript=ogham" 1124
-   "isscript=olchiki" 560 "isscript=olck" 560 "isscript=oldhungarian" 964
-   "isscript=olditalic" 1028 "isscript=oldnortharabian" 566 "isscript=oldpermic" 1298
-   "isscript=oldpersian" 1128 "isscript=oldsogdian" 1130 "isscript=oldsoutharabian" 574
-   "isscript=oldturkic" 1132 "isscript=olduyghur" 1300 "isscript=oriya" 1302
-   "isscript=orkh" 1132 "isscript=orya" 1302 "isscript=osage" 1138 "isscript=osge" 1138
-   "isscript=osma" 1140 "isscript=osmanya" 1140 "isscript=ougr" 1300
-   "isscript=pahawhhmong" 960 "isscript=palm" 594 "isscript=palmyrene" 594
-   "isscript=pauc" 1146 "isscript=paucinhau" 1146 "isscript=perm" 1298 "isscript=phag" 1304
-   "isscript=phagspa" 1304 "isscript=phli" 1024 "isscript=phlp" 1306 "isscript=phnx" 1156
-   "isscript=phoenician" 1156 "isscript=plrd" 1098 "isscript=prti" 1026
-   "isscript=psalterpahlavi" 1306 "isscript=qaac" 1214 "isscript=qaai" 1254
-   "isscript=rejang" 1186 "isscript=rjng" 1186 "isscript=rohg" 1248 "isscript=runic" 1188
-   "isscript=runr" 1188 "isscript=samaritan" 1194 "isscript=samr" 1194 "isscript=sarb" 574
-   "isscript=saur" 1196 "isscript=saurashtra" 1196 "isscript=sgnw" 1308 "isscript=sharada" 622
-   "isscript=shavian" 624 "isscript=shaw" 624 "isscript=shrd" 622 "isscript=sidd" 1310
-   "isscript=siddham" 1310 "isscript=signwriting" 1308 "isscript=sind" 1268
-   "isscript=sinh" 1312 "isscript=sinhala" 1312 "isscript=sogd" 1314 "isscript=sogdian" 1314
-   "isscript=sogo" 1130 "isscript=sora" 1316 "isscript=sorasompeng" 1316 "isscript=soyo" 1318
-   "isscript=soyombo" 1318 "isscript=sund" 1320 "isscript=sundanese" 1320 "isscript=sylo" 1322
-   "isscript=sylotinagri" 1322 "isscript=syrc" 1324 "isscript=syriac" 1324
-   "isscript=tagalog" 1326 "isscript=tagb" 1328 "isscript=tagbanwa" 1328 "isscript=taile" 1330
-   "isscript=taitham" 1054 "isscript=taiviet" 1332 "isscript=takr" 1334 "isscript=takri" 1334
-   "isscript=tale" 1330 "isscript=talu" 1118 "isscript=tamil" 1336 "isscript=taml" 1336
-   "isscript=tang" 1338 "isscript=tangsa" 1340 "isscript=tangut" 1338 "isscript=tavt" 1332
-   "isscript=telu" 1342 "isscript=telugu" 1342 "isscript=tfng" 1344 "isscript=tglg" 1326
-   "isscript=thaa" 1346 "isscript=thaana" 1346 "isscript=thai" 1348 "isscript=tibetan" 1350
-   "isscript=tibt" 1350 "isscript=tifinagh" 1344 "isscript=tirh" 1352 "isscript=tirhuta" 1352
-   "isscript=tnsa" 1340 "isscript=toto" 1354 "isscript=ugar" 1356 "isscript=ugaritic" 1356
-   "isscript=unknown" 1358 "isscript=vai" 1360 "isscript=vaii" 1360 "isscript=vith" 1362
-   "isscript=vithkuqi" 1362 "isscript=wancho" 1364 "isscript=wara" 1366
-   "isscript=warangciti" 1366 "isscript=wcho" 1364 "isscript=xpeo" 1128 "isscript=xsux" 878
-   "isscript=yezi" 1368 "isscript=yezidi" 1368 "isscript=yi" 1370 "isscript=yiii" 1370
-   "isscript=zanabazarsquare" 1372 "isscript=zanb" 1372 "isscript=zinh" 1254
-   "isscript=zyyy" 1212 "isscript=zzzz" 1358 "isscriptextensions=adlam" 4
+   "isscript=geor" 1254 "isscript=georgian" 1254 "isscript=glag" 1256
+   "isscript=glagolitic" 1256 "isscript=gong" 1258 "isscript=gonm" 1260 "isscript=goth" 956
+   "isscript=gothic" 956 "isscript=gran" 1262 "isscript=grantha" 1262 "isscript=greek" 1264
+   "isscript=grek" 1264 "isscript=gujarati" 1266 "isscript=gujr" 1266
+   "isscript=gunjalagondi" 1258 "isscript=gurmukhi" 1268 "isscript=guru" 1268
+   "isscript=han" 1270 "isscript=hang" 1272 "isscript=hangul" 1272 "isscript=hani" 1270
+   "isscript=hanifirohingya" 1274 "isscript=hano" 1276 "isscript=hanunoo" 1276
+   "isscript=hatr" 980 "isscript=hatran" 980 "isscript=hebr" 982 "isscript=hebrew" 982
+   "isscript=hira" 1278 "isscript=hiragana" 1278 "isscript=hluw" 74 "isscript=hmng" 988
+   "isscript=hmnp" 990 "isscript=hung" 992 "isscript=imperialaramaic" 102
+   "isscript=inherited" 1280 "isscript=inscriptionalpahlavi" 1052
+   "isscript=inscriptionalparthian" 1054 "isscript=ital" 1056 "isscript=java" 1282
+   "isscript=javanese" 1282 "isscript=kaithi" 1284 "isscript=kali" 1286 "isscript=kana" 1288
+   "isscript=kannada" 1290 "isscript=katakana" 1288 "isscript=kawi" 1068
+   "isscript=kayahli" 1286 "isscript=khar" 1070 "isscript=kharoshthi" 1070
+   "isscript=khitansmallscript" 1072 "isscript=khmer" 1074 "isscript=khmr" 1074
+   "isscript=khoj" 1292 "isscript=khojki" 1292 "isscript=khudawadi" 1294 "isscript=kits" 1072
+   "isscript=knda" 1290 "isscript=kthi" 1284 "isscript=lana" 1082 "isscript=lao" 1084
+   "isscript=laoo" 1084 "isscript=latin" 1296 "isscript=latn" 1296 "isscript=lepc" 1088
+   "isscript=lepcha" 1088 "isscript=limb" 1298 "isscript=limbu" 1298 "isscript=lina" 1300
+   "isscript=linb" 1302 "isscript=lineara" 1300 "isscript=linearb" 1302 "isscript=lisu" 1096
+   "isscript=lyci" 1100 "isscript=lycian" 1100 "isscript=lydi" 1102 "isscript=lydian" 1102
+   "isscript=mahajani" 1304 "isscript=mahj" 1304 "isscript=maka" 1106 "isscript=makasar" 1106
+   "isscript=malayalam" 1306 "isscript=mand" 1308 "isscript=mandaic" 1308 "isscript=mani" 1310
+   "isscript=manichaean" 1310 "isscript=marc" 1114 "isscript=marchen" 1114
+   "isscript=masaramgondi" 1260 "isscript=medefaidrin" 1118 "isscript=medf" 1118
+   "isscript=meeteimayek" 1120 "isscript=mend" 1122 "isscript=mendekikakui" 1122
+   "isscript=merc" 1124 "isscript=mero" 498 "isscript=meroiticcursive" 1124
+   "isscript=meroitichieroglyphs" 498 "isscript=miao" 1126 "isscript=mlym" 1306
+   "isscript=modi" 1312 "isscript=mong" 1314 "isscript=mongolian" 1314 "isscript=mro" 1132
+   "isscript=mroo" 1132 "isscript=mtei" 1120 "isscript=mult" 1316 "isscript=multani" 1316
+   "isscript=myanmar" 1318 "isscript=mymr" 1318 "isscript=nabataean" 1140 "isscript=nagm" 1142
+   "isscript=nagmundari" 1142 "isscript=nand" 1320 "isscript=nandinagari" 1320
+   "isscript=narb" 566 "isscript=nbat" 1140 "isscript=newa" 1148 "isscript=newtailue" 1146
+   "isscript=nko" 1322 "isscript=nkoo" 1322 "isscript=nshu" 1150 "isscript=nushu" 1150
+   "isscript=nyiakengpuachuehmong" 990 "isscript=ogam" 1152 "isscript=ogham" 1152
+   "isscript=olchiki" 560 "isscript=olck" 560 "isscript=oldhungarian" 992
+   "isscript=olditalic" 1056 "isscript=oldnortharabian" 566 "isscript=oldpermic" 1324
+   "isscript=oldpersian" 1156 "isscript=oldsogdian" 1158 "isscript=oldsoutharabian" 574
+   "isscript=oldturkic" 1160 "isscript=olduyghur" 1326 "isscript=oriya" 1328
+   "isscript=orkh" 1160 "isscript=orya" 1328 "isscript=osage" 1166 "isscript=osge" 1166
+   "isscript=osma" 1168 "isscript=osmanya" 1168 "isscript=ougr" 1326
+   "isscript=pahawhhmong" 988 "isscript=palm" 594 "isscript=palmyrene" 594
+   "isscript=pauc" 1174 "isscript=paucinhau" 1174 "isscript=perm" 1324 "isscript=phag" 1330
+   "isscript=phagspa" 1330 "isscript=phli" 1052 "isscript=phlp" 1332 "isscript=phnx" 1184
+   "isscript=phoenician" 1184 "isscript=plrd" 1126 "isscript=prti" 1054
+   "isscript=psalterpahlavi" 1332 "isscript=qaac" 1240 "isscript=qaai" 1280
+   "isscript=rejang" 1212 "isscript=rjng" 1212 "isscript=rohg" 1274 "isscript=runic" 1214
+   "isscript=runr" 1214 "isscript=samaritan" 1220 "isscript=samr" 1220 "isscript=sarb" 574
+   "isscript=saur" 1222 "isscript=saurashtra" 1222 "isscript=sgnw" 1334 "isscript=sharada" 622
+   "isscript=shavian" 624 "isscript=shaw" 624 "isscript=shrd" 622 "isscript=sidd" 1336
+   "isscript=siddham" 1336 "isscript=signwriting" 1334 "isscript=sind" 1294
+   "isscript=sinh" 1338 "isscript=sinhala" 1338 "isscript=sogd" 1340 "isscript=sogdian" 1340
+   "isscript=sogo" 1158 "isscript=sora" 1342 "isscript=sorasompeng" 1342 "isscript=soyo" 1344
+   "isscript=soyombo" 1344 "isscript=sund" 1346 "isscript=sundanese" 1346 "isscript=sylo" 1348
+   "isscript=sylotinagri" 1348 "isscript=syrc" 1350 "isscript=syriac" 1350
+   "isscript=tagalog" 1352 "isscript=tagb" 1354 "isscript=tagbanwa" 1354 "isscript=taile" 1356
+   "isscript=taitham" 1082 "isscript=taiviet" 1358 "isscript=takr" 1360 "isscript=takri" 1360
+   "isscript=tale" 1356 "isscript=talu" 1146 "isscript=tamil" 1362 "isscript=taml" 1362
+   "isscript=tang" 1364 "isscript=tangsa" 1366 "isscript=tangut" 1364 "isscript=tavt" 1358
+   "isscript=telu" 1368 "isscript=telugu" 1368 "isscript=tfng" 1370 "isscript=tglg" 1352
+   "isscript=thaa" 1372 "isscript=thaana" 1372 "isscript=thai" 1374 "isscript=tibetan" 1376
+   "isscript=tibt" 1376 "isscript=tifinagh" 1370 "isscript=tirh" 1378 "isscript=tirhuta" 1378
+   "isscript=tnsa" 1366 "isscript=toto" 1380 "isscript=ugar" 1382 "isscript=ugaritic" 1382
+   "isscript=unknown" 1384 "isscript=vai" 1386 "isscript=vaii" 1386 "isscript=vith" 1388
+   "isscript=vithkuqi" 1388 "isscript=wancho" 1390 "isscript=wara" 1392
+   "isscript=warangciti" 1392 "isscript=wcho" 1390 "isscript=xpeo" 1156 "isscript=xsux" 878
+   "isscript=yezi" 1394 "isscript=yezidi" 1394 "isscript=yi" 1396 "isscript=yiii" 1396
+   "isscript=zanabazarsquare" 1398 "isscript=zanb" 1398 "isscript=zinh" 1280
+   "isscript=zyyy" 1238 "isscript=zzzz" 1384 "isscriptextensions=adlam" 4
    "isscriptextensions=adlm" 4 "isscriptextensions=aghb" 60 "isscriptextensions=ahom" 62
    "isscriptextensions=anatolianhieroglyphs" 74 "isscriptextensions=arab" 84
    "isscriptextensions=arabic" 84 "isscriptextensions=armenian" 100
@@ -1712,126 +1741,126 @@
    "isscriptextensions=elba" 908 "isscriptextensions=elbasan" 908
    "isscriptextensions=elym" 910 "isscriptextensions=elymaic" 910
    "isscriptextensions=ethi" 914 "isscriptextensions=ethiopic" 914
-   "isscriptextensions=geor" 920 "isscriptextensions=georgian" 920
-   "isscriptextensions=glag" 922 "isscriptextensions=glagolitic" 922
-   "isscriptextensions=gong" 924 "isscriptextensions=gonm" 926 "isscriptextensions=goth" 928
-   "isscriptextensions=gothic" 928 "isscriptextensions=gran" 934
-   "isscriptextensions=grantha" 934 "isscriptextensions=greek" 938
-   "isscriptextensions=grek" 938 "isscriptextensions=gujarati" 940
-   "isscriptextensions=gujr" 940 "isscriptextensions=gunjalagondi" 924
-   "isscriptextensions=gurmukhi" 942 "isscriptextensions=guru" 942
-   "isscriptextensions=han" 944 "isscriptextensions=hang" 946 "isscriptextensions=hangul" 946
-   "isscriptextensions=hani" 944 "isscriptextensions=hanifirohingya" 948
-   "isscriptextensions=hano" 950 "isscriptextensions=hanunoo" 950
-   "isscriptextensions=hatr" 952 "isscriptextensions=hatran" 952 "isscriptextensions=hebr" 954
-   "isscriptextensions=hebrew" 954 "isscriptextensions=hira" 958
-   "isscriptextensions=hiragana" 958 "isscriptextensions=hluw" 74
-   "isscriptextensions=hmng" 960 "isscriptextensions=hmnp" 962 "isscriptextensions=hung" 964
-   "isscriptextensions=imperialaramaic" 102 "isscriptextensions=inherited" 1022
-   "isscriptextensions=inscriptionalpahlavi" 1024
-   "isscriptextensions=inscriptionalparthian" 1026 "isscriptextensions=ital" 1028
-   "isscriptextensions=java" 1030 "isscriptextensions=javanese" 1030
-   "isscriptextensions=kaithi" 1034 "isscriptextensions=kali" 410
-   "isscriptextensions=kana" 1036 "isscriptextensions=kannada" 1038
-   "isscriptextensions=katakana" 1036 "isscriptextensions=kawi" 1040
-   "isscriptextensions=kayahli" 410 "isscriptextensions=khar" 1042
-   "isscriptextensions=kharoshthi" 1042 "isscriptextensions=khitansmallscript" 1044
-   "isscriptextensions=khmer" 1046 "isscriptextensions=khmr" 1046
-   "isscriptextensions=khoj" 1048 "isscriptextensions=khojki" 1048
-   "isscriptextensions=khudawadi" 1050 "isscriptextensions=kits" 1044
-   "isscriptextensions=knda" 1038 "isscriptextensions=kthi" 1034
-   "isscriptextensions=lana" 1054 "isscriptextensions=lao" 1056 "isscriptextensions=laoo" 1056
-   "isscriptextensions=latin" 1058 "isscriptextensions=latn" 1058
-   "isscriptextensions=lepc" 1060 "isscriptextensions=lepcha" 1060
-   "isscriptextensions=limb" 1062 "isscriptextensions=limbu" 1062
-   "isscriptextensions=lina" 1064 "isscriptextensions=linb" 1066
-   "isscriptextensions=lineara" 1064 "isscriptextensions=linearb" 1066
-   "isscriptextensions=lisu" 1068 "isscriptextensions=lyci" 1072
-   "isscriptextensions=lycian" 1072 "isscriptextensions=lydi" 1074
-   "isscriptextensions=lydian" 1074 "isscriptextensions=mahajani" 1076
-   "isscriptextensions=mahj" 1076 "isscriptextensions=maka" 1078
-   "isscriptextensions=makasar" 1078 "isscriptextensions=malayalam" 1080
-   "isscriptextensions=mand" 1082 "isscriptextensions=mandaic" 1082
-   "isscriptextensions=mani" 1084 "isscriptextensions=manichaean" 1084
-   "isscriptextensions=marc" 1086 "isscriptextensions=marchen" 1086
-   "isscriptextensions=masaramgondi" 926 "isscriptextensions=medefaidrin" 1090
-   "isscriptextensions=medf" 1090 "isscriptextensions=meeteimayek" 1092
-   "isscriptextensions=mend" 1094 "isscriptextensions=mendekikakui" 1094
-   "isscriptextensions=merc" 1096 "isscriptextensions=mero" 498
-   "isscriptextensions=meroiticcursive" 1096 "isscriptextensions=meroitichieroglyphs" 498
-   "isscriptextensions=miao" 1098 "isscriptextensions=mlym" 1080
-   "isscriptextensions=modi" 1100 "isscriptextensions=mong" 1102
-   "isscriptextensions=mongolian" 1102 "isscriptextensions=mro" 1104
-   "isscriptextensions=mroo" 1104 "isscriptextensions=mtei" 1092
-   "isscriptextensions=mult" 1106 "isscriptextensions=multani" 1106
-   "isscriptextensions=myanmar" 1108 "isscriptextensions=mymr" 1108
-   "isscriptextensions=nabataean" 1112 "isscriptextensions=nagm" 1114
-   "isscriptextensions=nagmundari" 1114 "isscriptextensions=nand" 1116
-   "isscriptextensions=nandinagari" 1116 "isscriptextensions=narb" 566
-   "isscriptextensions=nbat" 1112 "isscriptextensions=newa" 1120
-   "isscriptextensions=newtailue" 1118 "isscriptextensions=nko" 1110
-   "isscriptextensions=nkoo" 1110 "isscriptextensions=nshu" 1122
-   "isscriptextensions=nushu" 1122 "isscriptextensions=nyiakengpuachuehmong" 962
-   "isscriptextensions=ogam" 1124 "isscriptextensions=ogham" 1124
+   "isscriptextensions=geor" 948 "isscriptextensions=georgian" 948
+   "isscriptextensions=glag" 950 "isscriptextensions=glagolitic" 950
+   "isscriptextensions=gong" 952 "isscriptextensions=gonm" 954 "isscriptextensions=goth" 956
+   "isscriptextensions=gothic" 956 "isscriptextensions=gran" 962
+   "isscriptextensions=grantha" 962 "isscriptextensions=greek" 966
+   "isscriptextensions=grek" 966 "isscriptextensions=gujarati" 968
+   "isscriptextensions=gujr" 968 "isscriptextensions=gunjalagondi" 952
+   "isscriptextensions=gurmukhi" 970 "isscriptextensions=guru" 970
+   "isscriptextensions=han" 972 "isscriptextensions=hang" 974 "isscriptextensions=hangul" 974
+   "isscriptextensions=hani" 972 "isscriptextensions=hanifirohingya" 976
+   "isscriptextensions=hano" 978 "isscriptextensions=hanunoo" 978
+   "isscriptextensions=hatr" 980 "isscriptextensions=hatran" 980 "isscriptextensions=hebr" 982
+   "isscriptextensions=hebrew" 982 "isscriptextensions=hira" 986
+   "isscriptextensions=hiragana" 986 "isscriptextensions=hluw" 74
+   "isscriptextensions=hmng" 988 "isscriptextensions=hmnp" 990 "isscriptextensions=hung" 992
+   "isscriptextensions=imperialaramaic" 102 "isscriptextensions=inherited" 1050
+   "isscriptextensions=inscriptionalpahlavi" 1052
+   "isscriptextensions=inscriptionalparthian" 1054 "isscriptextensions=ital" 1056
+   "isscriptextensions=java" 1058 "isscriptextensions=javanese" 1058
+   "isscriptextensions=kaithi" 1062 "isscriptextensions=kali" 410
+   "isscriptextensions=kana" 1064 "isscriptextensions=kannada" 1066
+   "isscriptextensions=katakana" 1064 "isscriptextensions=kawi" 1068
+   "isscriptextensions=kayahli" 410 "isscriptextensions=khar" 1070
+   "isscriptextensions=kharoshthi" 1070 "isscriptextensions=khitansmallscript" 1072
+   "isscriptextensions=khmer" 1074 "isscriptextensions=khmr" 1074
+   "isscriptextensions=khoj" 1076 "isscriptextensions=khojki" 1076
+   "isscriptextensions=khudawadi" 1078 "isscriptextensions=kits" 1072
+   "isscriptextensions=knda" 1066 "isscriptextensions=kthi" 1062
+   "isscriptextensions=lana" 1082 "isscriptextensions=lao" 1084 "isscriptextensions=laoo" 1084
+   "isscriptextensions=latin" 1086 "isscriptextensions=latn" 1086
+   "isscriptextensions=lepc" 1088 "isscriptextensions=lepcha" 1088
+   "isscriptextensions=limb" 1090 "isscriptextensions=limbu" 1090
+   "isscriptextensions=lina" 1092 "isscriptextensions=linb" 1094
+   "isscriptextensions=lineara" 1092 "isscriptextensions=linearb" 1094
+   "isscriptextensions=lisu" 1096 "isscriptextensions=lyci" 1100
+   "isscriptextensions=lycian" 1100 "isscriptextensions=lydi" 1102
+   "isscriptextensions=lydian" 1102 "isscriptextensions=mahajani" 1104
+   "isscriptextensions=mahj" 1104 "isscriptextensions=maka" 1106
+   "isscriptextensions=makasar" 1106 "isscriptextensions=malayalam" 1108
+   "isscriptextensions=mand" 1110 "isscriptextensions=mandaic" 1110
+   "isscriptextensions=mani" 1112 "isscriptextensions=manichaean" 1112
+   "isscriptextensions=marc" 1114 "isscriptextensions=marchen" 1114
+   "isscriptextensions=masaramgondi" 954 "isscriptextensions=medefaidrin" 1118
+   "isscriptextensions=medf" 1118 "isscriptextensions=meeteimayek" 1120
+   "isscriptextensions=mend" 1122 "isscriptextensions=mendekikakui" 1122
+   "isscriptextensions=merc" 1124 "isscriptextensions=mero" 498
+   "isscriptextensions=meroiticcursive" 1124 "isscriptextensions=meroitichieroglyphs" 498
+   "isscriptextensions=miao" 1126 "isscriptextensions=mlym" 1108
+   "isscriptextensions=modi" 1128 "isscriptextensions=mong" 1130
+   "isscriptextensions=mongolian" 1130 "isscriptextensions=mro" 1132
+   "isscriptextensions=mroo" 1132 "isscriptextensions=mtei" 1120
+   "isscriptextensions=mult" 1134 "isscriptextensions=multani" 1134
+   "isscriptextensions=myanmar" 1136 "isscriptextensions=mymr" 1136
+   "isscriptextensions=nabataean" 1140 "isscriptextensions=nagm" 1142
+   "isscriptextensions=nagmundari" 1142 "isscriptextensions=nand" 1144
+   "isscriptextensions=nandinagari" 1144 "isscriptextensions=narb" 566
+   "isscriptextensions=nbat" 1140 "isscriptextensions=newa" 1148
+   "isscriptextensions=newtailue" 1146 "isscriptextensions=nko" 1138
+   "isscriptextensions=nkoo" 1138 "isscriptextensions=nshu" 1150
+   "isscriptextensions=nushu" 1150 "isscriptextensions=nyiakengpuachuehmong" 990
+   "isscriptextensions=ogam" 1152 "isscriptextensions=ogham" 1152
    "isscriptextensions=olchiki" 560 "isscriptextensions=olck" 560
-   "isscriptextensions=oldhungarian" 964 "isscriptextensions=olditalic" 1028
-   "isscriptextensions=oldnortharabian" 566 "isscriptextensions=oldpermic" 1126
-   "isscriptextensions=oldpersian" 1128 "isscriptextensions=oldsogdian" 1130
-   "isscriptextensions=oldsoutharabian" 574 "isscriptextensions=oldturkic" 1132
-   "isscriptextensions=olduyghur" 1134 "isscriptextensions=oriya" 1136
-   "isscriptextensions=orkh" 1132 "isscriptextensions=orya" 1136
-   "isscriptextensions=osage" 1138 "isscriptextensions=osge" 1138
-   "isscriptextensions=osma" 1140 "isscriptextensions=osmanya" 1140
-   "isscriptextensions=ougr" 1134 "isscriptextensions=pahawhhmong" 960
+   "isscriptextensions=oldhungarian" 992 "isscriptextensions=olditalic" 1056
+   "isscriptextensions=oldnortharabian" 566 "isscriptextensions=oldpermic" 1154
+   "isscriptextensions=oldpersian" 1156 "isscriptextensions=oldsogdian" 1158
+   "isscriptextensions=oldsoutharabian" 574 "isscriptextensions=oldturkic" 1160
+   "isscriptextensions=olduyghur" 1162 "isscriptextensions=oriya" 1164
+   "isscriptextensions=orkh" 1160 "isscriptextensions=orya" 1164
+   "isscriptextensions=osage" 1166 "isscriptextensions=osge" 1166
+   "isscriptextensions=osma" 1168 "isscriptextensions=osmanya" 1168
+   "isscriptextensions=ougr" 1162 "isscriptextensions=pahawhhmong" 988
    "isscriptextensions=palm" 594 "isscriptextensions=palmyrene" 594
-   "isscriptextensions=pauc" 1146 "isscriptextensions=paucinhau" 1146
-   "isscriptextensions=perm" 1126 "isscriptextensions=phag" 1152
-   "isscriptextensions=phagspa" 1152 "isscriptextensions=phli" 1024
-   "isscriptextensions=phlp" 1154 "isscriptextensions=phnx" 1156
-   "isscriptextensions=phoenician" 1156 "isscriptextensions=plrd" 1098
-   "isscriptextensions=prti" 1026 "isscriptextensions=psalterpahlavi" 1154
-   "isscriptextensions=qaac" 872 "isscriptextensions=qaai" 1022
-   "isscriptextensions=rejang" 1186 "isscriptextensions=rjng" 1186
-   "isscriptextensions=rohg" 948 "isscriptextensions=runic" 1188
-   "isscriptextensions=runr" 1188 "isscriptextensions=samaritan" 1194
-   "isscriptextensions=samr" 1194 "isscriptextensions=sarb" 574 "isscriptextensions=saur" 1196
-   "isscriptextensions=saurashtra" 1196 "isscriptextensions=sgnw" 1308
-   "isscriptextensions=sharada" 1374 "isscriptextensions=shavian" 624
-   "isscriptextensions=shaw" 624 "isscriptextensions=shrd" 1374 "isscriptextensions=sidd" 1310
-   "isscriptextensions=siddham" 1310 "isscriptextensions=signwriting" 1308
-   "isscriptextensions=sind" 1050 "isscriptextensions=sinh" 1376
-   "isscriptextensions=sinhala" 1376 "isscriptextensions=sogd" 1378
-   "isscriptextensions=sogdian" 1378 "isscriptextensions=sogo" 1130
-   "isscriptextensions=sora" 1316 "isscriptextensions=sorasompeng" 1316
-   "isscriptextensions=soyo" 1318 "isscriptextensions=soyombo" 1318
-   "isscriptextensions=sund" 1320 "isscriptextensions=sundanese" 1320
-   "isscriptextensions=sylo" 1380 "isscriptextensions=sylotinagri" 1380
-   "isscriptextensions=syrc" 1382 "isscriptextensions=syriac" 1382
-   "isscriptextensions=tagalog" 1384 "isscriptextensions=tagb" 1386
-   "isscriptextensions=tagbanwa" 1386 "isscriptextensions=taile" 1388
-   "isscriptextensions=taitham" 1054 "isscriptextensions=taiviet" 1332
-   "isscriptextensions=takr" 1390 "isscriptextensions=takri" 1390
-   "isscriptextensions=tale" 1388 "isscriptextensions=talu" 1118
-   "isscriptextensions=tamil" 1392 "isscriptextensions=taml" 1392
-   "isscriptextensions=tang" 1338 "isscriptextensions=tangsa" 1340
-   "isscriptextensions=tangut" 1338 "isscriptextensions=tavt" 1332
-   "isscriptextensions=telu" 1394 "isscriptextensions=telugu" 1394
-   "isscriptextensions=tfng" 1344 "isscriptextensions=tglg" 1384
-   "isscriptextensions=thaa" 1396 "isscriptextensions=thaana" 1396
-   "isscriptextensions=thai" 1348 "isscriptextensions=tibetan" 1350
-   "isscriptextensions=tibt" 1350 "isscriptextensions=tifinagh" 1344
-   "isscriptextensions=tirh" 1398 "isscriptextensions=tirhuta" 1398
-   "isscriptextensions=tnsa" 1340 "isscriptextensions=toto" 1354
-   "isscriptextensions=ugar" 1356 "isscriptextensions=ugaritic" 1356
-   "isscriptextensions=unknown" 1358 "isscriptextensions=vai" 1360
-   "isscriptextensions=vaii" 1360 "isscriptextensions=vith" 1362
-   "isscriptextensions=vithkuqi" 1362 "isscriptextensions=wancho" 1364
-   "isscriptextensions=wara" 1366 "isscriptextensions=warangciti" 1366
-   "isscriptextensions=wcho" 1364 "isscriptextensions=xpeo" 1128 "isscriptextensions=xsux" 878
-   "isscriptextensions=yezi" 1400 "isscriptextensions=yezidi" 1400
-   "isscriptextensions=yi" 1402 "isscriptextensions=yiii" 1402
-   "isscriptextensions=zanabazarsquare" 1372 "isscriptextensions=zanb" 1372
-   "isscriptextensions=zinh" 1022 "isscriptextensions=zyyy" 868 "isscriptextensions=zzzz" 1358
+   "isscriptextensions=pauc" 1174 "isscriptextensions=paucinhau" 1174
+   "isscriptextensions=perm" 1154 "isscriptextensions=phag" 1180
+   "isscriptextensions=phagspa" 1180 "isscriptextensions=phli" 1052
+   "isscriptextensions=phlp" 1182 "isscriptextensions=phnx" 1184
+   "isscriptextensions=phoenician" 1184 "isscriptextensions=plrd" 1126
+   "isscriptextensions=prti" 1054 "isscriptextensions=psalterpahlavi" 1182
+   "isscriptextensions=qaac" 872 "isscriptextensions=qaai" 1050
+   "isscriptextensions=rejang" 1212 "isscriptextensions=rjng" 1212
+   "isscriptextensions=rohg" 976 "isscriptextensions=runic" 1214
+   "isscriptextensions=runr" 1214 "isscriptextensions=samaritan" 1220
+   "isscriptextensions=samr" 1220 "isscriptextensions=sarb" 574 "isscriptextensions=saur" 1222
+   "isscriptextensions=saurashtra" 1222 "isscriptextensions=sgnw" 1334
+   "isscriptextensions=sharada" 1400 "isscriptextensions=shavian" 624
+   "isscriptextensions=shaw" 624 "isscriptextensions=shrd" 1400 "isscriptextensions=sidd" 1336
+   "isscriptextensions=siddham" 1336 "isscriptextensions=signwriting" 1334
+   "isscriptextensions=sind" 1078 "isscriptextensions=sinh" 1402
+   "isscriptextensions=sinhala" 1402 "isscriptextensions=sogd" 1404
+   "isscriptextensions=sogdian" 1404 "isscriptextensions=sogo" 1158
+   "isscriptextensions=sora" 1342 "isscriptextensions=sorasompeng" 1342
+   "isscriptextensions=soyo" 1344 "isscriptextensions=soyombo" 1344
+   "isscriptextensions=sund" 1346 "isscriptextensions=sundanese" 1346
+   "isscriptextensions=sylo" 1406 "isscriptextensions=sylotinagri" 1406
+   "isscriptextensions=syrc" 1408 "isscriptextensions=syriac" 1408
+   "isscriptextensions=tagalog" 1410 "isscriptextensions=tagb" 1412
+   "isscriptextensions=tagbanwa" 1412 "isscriptextensions=taile" 1414
+   "isscriptextensions=taitham" 1082 "isscriptextensions=taiviet" 1358
+   "isscriptextensions=takr" 1416 "isscriptextensions=takri" 1416
+   "isscriptextensions=tale" 1414 "isscriptextensions=talu" 1146
+   "isscriptextensions=tamil" 1418 "isscriptextensions=taml" 1418
+   "isscriptextensions=tang" 1364 "isscriptextensions=tangsa" 1366
+   "isscriptextensions=tangut" 1364 "isscriptextensions=tavt" 1358
+   "isscriptextensions=telu" 1420 "isscriptextensions=telugu" 1420
+   "isscriptextensions=tfng" 1370 "isscriptextensions=tglg" 1410
+   "isscriptextensions=thaa" 1422 "isscriptextensions=thaana" 1422
+   "isscriptextensions=thai" 1374 "isscriptextensions=tibetan" 1376
+   "isscriptextensions=tibt" 1376 "isscriptextensions=tifinagh" 1370
+   "isscriptextensions=tirh" 1424 "isscriptextensions=tirhuta" 1424
+   "isscriptextensions=tnsa" 1366 "isscriptextensions=toto" 1380
+   "isscriptextensions=ugar" 1382 "isscriptextensions=ugaritic" 1382
+   "isscriptextensions=unknown" 1384 "isscriptextensions=vai" 1386
+   "isscriptextensions=vaii" 1386 "isscriptextensions=vith" 1388
+   "isscriptextensions=vithkuqi" 1388 "isscriptextensions=wancho" 1390
+   "isscriptextensions=wara" 1392 "isscriptextensions=warangciti" 1392
+   "isscriptextensions=wcho" 1390 "isscriptextensions=xpeo" 1156 "isscriptextensions=xsux" 878
+   "isscriptextensions=yezi" 1426 "isscriptextensions=yezidi" 1426
+   "isscriptextensions=yi" 1428 "isscriptextensions=yiii" 1428
+   "isscriptextensions=zanabazarsquare" 1398 "isscriptextensions=zanb" 1398
+   "isscriptextensions=zinh" 1050 "isscriptextensions=zyyy" 868 "isscriptextensions=zzzz" 1384
    "isscx=adlam" 4 "isscx=adlm" 4 "isscx=aghb" 60 "isscx=ahom" 62
    "isscx=anatolianhieroglyphs" 74 "isscx=arab" 84 "isscx=arabic" 84 "isscx=armenian" 100
    "isscx=armi" 102 "isscx=armn" 100 "isscx=avestan" 108 "isscx=avst" 108 "isscx=bali" 112
@@ -1849,412 +1878,411 @@
    "isscx=devanagari" 888 "isscx=diak" 892 "isscx=divesakuru" 892 "isscx=dogr" 894
    "isscx=dogra" 894 "isscx=dsrt" 270 "isscx=dupl" 896 "isscx=duployan" 896 "isscx=egyp" 906
    "isscx=egyptianhieroglyphs" 906 "isscx=elba" 908 "isscx=elbasan" 908 "isscx=elym" 910
-   "isscx=elymaic" 910 "isscx=ethi" 914 "isscx=ethiopic" 914 "isscx=geor" 920
-   "isscx=georgian" 920 "isscx=glag" 922 "isscx=glagolitic" 922 "isscx=gong" 924
-   "isscx=gonm" 926 "isscx=goth" 928 "isscx=gothic" 928 "isscx=gran" 934 "isscx=grantha" 934
-   "isscx=greek" 938 "isscx=grek" 938 "isscx=gujarati" 940 "isscx=gujr" 940
-   "isscx=gunjalagondi" 924 "isscx=gurmukhi" 942 "isscx=guru" 942 "isscx=han" 944
-   "isscx=hang" 946 "isscx=hangul" 946 "isscx=hani" 944 "isscx=hanifirohingya" 948
-   "isscx=hano" 950 "isscx=hanunoo" 950 "isscx=hatr" 952 "isscx=hatran" 952 "isscx=hebr" 954
-   "isscx=hebrew" 954 "isscx=hira" 958 "isscx=hiragana" 958 "isscx=hluw" 74 "isscx=hmng" 960
-   "isscx=hmnp" 962 "isscx=hung" 964 "isscx=imperialaramaic" 102 "isscx=inherited" 1022
-   "isscx=inscriptionalpahlavi" 1024 "isscx=inscriptionalparthian" 1026 "isscx=ital" 1028
-   "isscx=java" 1030 "isscx=javanese" 1030 "isscx=kaithi" 1034 "isscx=kali" 410
-   "isscx=kana" 1036 "isscx=kannada" 1038 "isscx=katakana" 1036 "isscx=kawi" 1040
-   "isscx=kayahli" 410 "isscx=khar" 1042 "isscx=kharoshthi" 1042
-   "isscx=khitansmallscript" 1044 "isscx=khmer" 1046 "isscx=khmr" 1046 "isscx=khoj" 1048
-   "isscx=khojki" 1048 "isscx=khudawadi" 1050 "isscx=kits" 1044 "isscx=knda" 1038
-   "isscx=kthi" 1034 "isscx=lana" 1054 "isscx=lao" 1056 "isscx=laoo" 1056 "isscx=latin" 1058
-   "isscx=latn" 1058 "isscx=lepc" 1060 "isscx=lepcha" 1060 "isscx=limb" 1062
-   "isscx=limbu" 1062 "isscx=lina" 1064 "isscx=linb" 1066 "isscx=lineara" 1064
-   "isscx=linearb" 1066 "isscx=lisu" 1068 "isscx=lyci" 1072 "isscx=lycian" 1072
-   "isscx=lydi" 1074 "isscx=lydian" 1074 "isscx=mahajani" 1076 "isscx=mahj" 1076
-   "isscx=maka" 1078 "isscx=makasar" 1078 "isscx=malayalam" 1080 "isscx=mand" 1082
-   "isscx=mandaic" 1082 "isscx=mani" 1084 "isscx=manichaean" 1084 "isscx=marc" 1086
-   "isscx=marchen" 1086 "isscx=masaramgondi" 926 "isscx=medefaidrin" 1090 "isscx=medf" 1090
-   "isscx=meeteimayek" 1092 "isscx=mend" 1094 "isscx=mendekikakui" 1094 "isscx=merc" 1096
-   "isscx=mero" 498 "isscx=meroiticcursive" 1096 "isscx=meroitichieroglyphs" 498
-   "isscx=miao" 1098 "isscx=mlym" 1080 "isscx=modi" 1100 "isscx=mong" 1102
-   "isscx=mongolian" 1102 "isscx=mro" 1104 "isscx=mroo" 1104 "isscx=mtei" 1092
-   "isscx=mult" 1106 "isscx=multani" 1106 "isscx=myanmar" 1108 "isscx=mymr" 1108
-   "isscx=nabataean" 1112 "isscx=nagm" 1114 "isscx=nagmundari" 1114 "isscx=nand" 1116
-   "isscx=nandinagari" 1116 "isscx=narb" 566 "isscx=nbat" 1112 "isscx=newa" 1120
-   "isscx=newtailue" 1118 "isscx=nko" 1110 "isscx=nkoo" 1110 "isscx=nshu" 1122
-   "isscx=nushu" 1122 "isscx=nyiakengpuachuehmong" 962 "isscx=ogam" 1124 "isscx=ogham" 1124
-   "isscx=olchiki" 560 "isscx=olck" 560 "isscx=oldhungarian" 964 "isscx=olditalic" 1028
-   "isscx=oldnortharabian" 566 "isscx=oldpermic" 1126 "isscx=oldpersian" 1128
-   "isscx=oldsogdian" 1130 "isscx=oldsoutharabian" 574 "isscx=oldturkic" 1132
-   "isscx=olduyghur" 1134 "isscx=oriya" 1136 "isscx=orkh" 1132 "isscx=orya" 1136
-   "isscx=osage" 1138 "isscx=osge" 1138 "isscx=osma" 1140 "isscx=osmanya" 1140
-   "isscx=ougr" 1134 "isscx=pahawhhmong" 960 "isscx=palm" 594 "isscx=palmyrene" 594
-   "isscx=pauc" 1146 "isscx=paucinhau" 1146 "isscx=perm" 1126 "isscx=phag" 1152
-   "isscx=phagspa" 1152 "isscx=phli" 1024 "isscx=phlp" 1154 "isscx=phnx" 1156
-   "isscx=phoenician" 1156 "isscx=plrd" 1098 "isscx=prti" 1026 "isscx=psalterpahlavi" 1154
-   "isscx=qaac" 872 "isscx=qaai" 1022 "isscx=rejang" 1186 "isscx=rjng" 1186 "isscx=rohg" 948
-   "isscx=runic" 1188 "isscx=runr" 1188 "isscx=samaritan" 1194 "isscx=samr" 1194
-   "isscx=sarb" 574 "isscx=saur" 1196 "isscx=saurashtra" 1196 "isscx=sgnw" 1308
-   "isscx=sharada" 1374 "isscx=shavian" 624 "isscx=shaw" 624 "isscx=shrd" 1374
-   "isscx=sidd" 1310 "isscx=siddham" 1310 "isscx=signwriting" 1308 "isscx=sind" 1050
-   "isscx=sinh" 1376 "isscx=sinhala" 1376 "isscx=sogd" 1378 "isscx=sogdian" 1378
-   "isscx=sogo" 1130 "isscx=sora" 1316 "isscx=sorasompeng" 1316 "isscx=soyo" 1318
-   "isscx=soyombo" 1318 "isscx=sund" 1320 "isscx=sundanese" 1320 "isscx=sylo" 1380
-   "isscx=sylotinagri" 1380 "isscx=syrc" 1382 "isscx=syriac" 1382 "isscx=tagalog" 1384
-   "isscx=tagb" 1386 "isscx=tagbanwa" 1386 "isscx=taile" 1388 "isscx=taitham" 1054
-   "isscx=taiviet" 1332 "isscx=takr" 1390 "isscx=takri" 1390 "isscx=tale" 1388
-   "isscx=talu" 1118 "isscx=tamil" 1392 "isscx=taml" 1392 "isscx=tang" 1338
-   "isscx=tangsa" 1340 "isscx=tangut" 1338 "isscx=tavt" 1332 "isscx=telu" 1394
-   "isscx=telugu" 1394 "isscx=tfng" 1344 "isscx=tglg" 1384 "isscx=thaa" 1396
-   "isscx=thaana" 1396 "isscx=thai" 1348 "isscx=tibetan" 1350 "isscx=tibt" 1350
-   "isscx=tifinagh" 1344 "isscx=tirh" 1398 "isscx=tirhuta" 1398 "isscx=tnsa" 1340
-   "isscx=toto" 1354 "isscx=ugar" 1356 "isscx=ugaritic" 1356 "isscx=unknown" 1358
-   "isscx=vai" 1360 "isscx=vaii" 1360 "isscx=vith" 1362 "isscx=vithkuqi" 1362
-   "isscx=wancho" 1364 "isscx=wara" 1366 "isscx=warangciti" 1366 "isscx=wcho" 1364
-   "isscx=xpeo" 1128 "isscx=xsux" 878 "isscx=yezi" 1400 "isscx=yezidi" 1400 "isscx=yi" 1402
-   "isscx=yiii" 1402 "isscx=zanabazarsquare" 1372 "isscx=zanb" 1372 "isscx=zinh" 1022
-   "isscx=zyyy" 868 "isscx=zzzz" 1358 "issd" 1190 "issd=f" 1191 "issd=false" 1191
-   "issd=n" 1191 "issd=no" 1191 "issd=t" 1190 "issd=true" 1190 "issd=y" 1190 "issd=yes" 1190
-   "issentenceterminal" 1192 "issentenceterminal=f" 1193 "issentenceterminal=false" 1193
-   "issentenceterminal=n" 1193 "issentenceterminal=no" 1193 "issentenceterminal=t" 1192
-   "issentenceterminal=true" 1192 "issentenceterminal=y" 1192 "issentenceterminal=yes" 1192
-   "isseparator" 858 "issgnw" 1308 "issharada" 1374 "isshavian" 624 "isshaw" 624
-   "isshorthandformatcontrols" 626 "isshrd" 1374 "issidd" 1310 "issiddham" 1310
-   "issignwriting" 1308 "issind" 1050 "issinh" 1376 "issinhala" 1376
+   "isscx=elymaic" 910 "isscx=ethi" 914 "isscx=ethiopic" 914 "isscx=geor" 948
+   "isscx=georgian" 948 "isscx=glag" 950 "isscx=glagolitic" 950 "isscx=gong" 952
+   "isscx=gonm" 954 "isscx=goth" 956 "isscx=gothic" 956 "isscx=gran" 962 "isscx=grantha" 962
+   "isscx=greek" 966 "isscx=grek" 966 "isscx=gujarati" 968 "isscx=gujr" 968
+   "isscx=gunjalagondi" 952 "isscx=gurmukhi" 970 "isscx=guru" 970 "isscx=han" 972
+   "isscx=hang" 974 "isscx=hangul" 974 "isscx=hani" 972 "isscx=hanifirohingya" 976
+   "isscx=hano" 978 "isscx=hanunoo" 978 "isscx=hatr" 980 "isscx=hatran" 980 "isscx=hebr" 982
+   "isscx=hebrew" 982 "isscx=hira" 986 "isscx=hiragana" 986 "isscx=hluw" 74 "isscx=hmng" 988
+   "isscx=hmnp" 990 "isscx=hung" 992 "isscx=imperialaramaic" 102 "isscx=inherited" 1050
+   "isscx=inscriptionalpahlavi" 1052 "isscx=inscriptionalparthian" 1054 "isscx=ital" 1056
+   "isscx=java" 1058 "isscx=javanese" 1058 "isscx=kaithi" 1062 "isscx=kali" 410
+   "isscx=kana" 1064 "isscx=kannada" 1066 "isscx=katakana" 1064 "isscx=kawi" 1068
+   "isscx=kayahli" 410 "isscx=khar" 1070 "isscx=kharoshthi" 1070
+   "isscx=khitansmallscript" 1072 "isscx=khmer" 1074 "isscx=khmr" 1074 "isscx=khoj" 1076
+   "isscx=khojki" 1076 "isscx=khudawadi" 1078 "isscx=kits" 1072 "isscx=knda" 1066
+   "isscx=kthi" 1062 "isscx=lana" 1082 "isscx=lao" 1084 "isscx=laoo" 1084 "isscx=latin" 1086
+   "isscx=latn" 1086 "isscx=lepc" 1088 "isscx=lepcha" 1088 "isscx=limb" 1090
+   "isscx=limbu" 1090 "isscx=lina" 1092 "isscx=linb" 1094 "isscx=lineara" 1092
+   "isscx=linearb" 1094 "isscx=lisu" 1096 "isscx=lyci" 1100 "isscx=lycian" 1100
+   "isscx=lydi" 1102 "isscx=lydian" 1102 "isscx=mahajani" 1104 "isscx=mahj" 1104
+   "isscx=maka" 1106 "isscx=makasar" 1106 "isscx=malayalam" 1108 "isscx=mand" 1110
+   "isscx=mandaic" 1110 "isscx=mani" 1112 "isscx=manichaean" 1112 "isscx=marc" 1114
+   "isscx=marchen" 1114 "isscx=masaramgondi" 954 "isscx=medefaidrin" 1118 "isscx=medf" 1118
+   "isscx=meeteimayek" 1120 "isscx=mend" 1122 "isscx=mendekikakui" 1122 "isscx=merc" 1124
+   "isscx=mero" 498 "isscx=meroiticcursive" 1124 "isscx=meroitichieroglyphs" 498
+   "isscx=miao" 1126 "isscx=mlym" 1108 "isscx=modi" 1128 "isscx=mong" 1130
+   "isscx=mongolian" 1130 "isscx=mro" 1132 "isscx=mroo" 1132 "isscx=mtei" 1120
+   "isscx=mult" 1134 "isscx=multani" 1134 "isscx=myanmar" 1136 "isscx=mymr" 1136
+   "isscx=nabataean" 1140 "isscx=nagm" 1142 "isscx=nagmundari" 1142 "isscx=nand" 1144
+   "isscx=nandinagari" 1144 "isscx=narb" 566 "isscx=nbat" 1140 "isscx=newa" 1148
+   "isscx=newtailue" 1146 "isscx=nko" 1138 "isscx=nkoo" 1138 "isscx=nshu" 1150
+   "isscx=nushu" 1150 "isscx=nyiakengpuachuehmong" 990 "isscx=ogam" 1152 "isscx=ogham" 1152
+   "isscx=olchiki" 560 "isscx=olck" 560 "isscx=oldhungarian" 992 "isscx=olditalic" 1056
+   "isscx=oldnortharabian" 566 "isscx=oldpermic" 1154 "isscx=oldpersian" 1156
+   "isscx=oldsogdian" 1158 "isscx=oldsoutharabian" 574 "isscx=oldturkic" 1160
+   "isscx=olduyghur" 1162 "isscx=oriya" 1164 "isscx=orkh" 1160 "isscx=orya" 1164
+   "isscx=osage" 1166 "isscx=osge" 1166 "isscx=osma" 1168 "isscx=osmanya" 1168
+   "isscx=ougr" 1162 "isscx=pahawhhmong" 988 "isscx=palm" 594 "isscx=palmyrene" 594
+   "isscx=pauc" 1174 "isscx=paucinhau" 1174 "isscx=perm" 1154 "isscx=phag" 1180
+   "isscx=phagspa" 1180 "isscx=phli" 1052 "isscx=phlp" 1182 "isscx=phnx" 1184
+   "isscx=phoenician" 1184 "isscx=plrd" 1126 "isscx=prti" 1054 "isscx=psalterpahlavi" 1182
+   "isscx=qaac" 872 "isscx=qaai" 1050 "isscx=rejang" 1212 "isscx=rjng" 1212 "isscx=rohg" 976
+   "isscx=runic" 1214 "isscx=runr" 1214 "isscx=samaritan" 1220 "isscx=samr" 1220
+   "isscx=sarb" 574 "isscx=saur" 1222 "isscx=saurashtra" 1222 "isscx=sgnw" 1334
+   "isscx=sharada" 1400 "isscx=shavian" 624 "isscx=shaw" 624 "isscx=shrd" 1400
+   "isscx=sidd" 1336 "isscx=siddham" 1336 "isscx=signwriting" 1334 "isscx=sind" 1078
+   "isscx=sinh" 1402 "isscx=sinhala" 1402 "isscx=sogd" 1404 "isscx=sogdian" 1404
+   "isscx=sogo" 1158 "isscx=sora" 1342 "isscx=sorasompeng" 1342 "isscx=soyo" 1344
+   "isscx=soyombo" 1344 "isscx=sund" 1346 "isscx=sundanese" 1346 "isscx=sylo" 1406
+   "isscx=sylotinagri" 1406 "isscx=syrc" 1408 "isscx=syriac" 1408 "isscx=tagalog" 1410
+   "isscx=tagb" 1412 "isscx=tagbanwa" 1412 "isscx=taile" 1414 "isscx=taitham" 1082
+   "isscx=taiviet" 1358 "isscx=takr" 1416 "isscx=takri" 1416 "isscx=tale" 1414
+   "isscx=talu" 1146 "isscx=tamil" 1418 "isscx=taml" 1418 "isscx=tang" 1364
+   "isscx=tangsa" 1366 "isscx=tangut" 1364 "isscx=tavt" 1358 "isscx=telu" 1420
+   "isscx=telugu" 1420 "isscx=tfng" 1370 "isscx=tglg" 1410 "isscx=thaa" 1422
+   "isscx=thaana" 1422 "isscx=thai" 1374 "isscx=tibetan" 1376 "isscx=tibt" 1376
+   "isscx=tifinagh" 1370 "isscx=tirh" 1424 "isscx=tirhuta" 1424 "isscx=tnsa" 1366
+   "isscx=toto" 1380 "isscx=ugar" 1382 "isscx=ugaritic" 1382 "isscx=unknown" 1384
+   "isscx=vai" 1386 "isscx=vaii" 1386 "isscx=vith" 1388 "isscx=vithkuqi" 1388
+   "isscx=wancho" 1390 "isscx=wara" 1392 "isscx=warangciti" 1392 "isscx=wcho" 1390
+   "isscx=xpeo" 1156 "isscx=xsux" 878 "isscx=yezi" 1426 "isscx=yezidi" 1426 "isscx=yi" 1428
+   "isscx=yiii" 1428 "isscx=zanabazarsquare" 1398 "isscx=zanb" 1398 "isscx=zinh" 1050
+   "isscx=zyyy" 868 "isscx=zzzz" 1384 "issd" 1216 "issd=f" 1217 "issd=false" 1217
+   "issd=n" 1217 "issd=no" 1217 "issd=t" 1216 "issd=true" 1216 "issd=y" 1216 "issd=yes" 1216
+   "issentenceterminal" 1218 "issentenceterminal=f" 1219 "issentenceterminal=false" 1219
+   "issentenceterminal=n" 1219 "issentenceterminal=no" 1219 "issentenceterminal=t" 1218
+   "issentenceterminal=true" 1218 "issentenceterminal=y" 1218 "issentenceterminal=yes" 1218
+   "isseparator" 858 "issgnw" 1334 "issharada" 1400 "isshavian" 624 "isshaw" 624
+   "isshorthandformatcontrols" 626 "isshrd" 1400 "issidd" 1336 "issiddham" 1336
+   "issignwriting" 1334 "issind" 1078 "issinh" 1402 "issinhala" 1402
    "issinhalaarchaicnumbers" 632 "issk" 840 "issm" 834 "issmallforms" 634
    "issmallformvariants" 634 "issmallkanaext" 636 "issmallkanaextension" 636 "isso" 850
-   "issoftdotted" 1190 "issoftdotted=f" 1191 "issoftdotted=false" 1191 "issoftdotted=n" 1191
-   "issoftdotted=no" 1191 "issoftdotted=t" 1190 "issoftdotted=true" 1190 "issoftdotted=y" 1190
-   "issoftdotted=yes" 1190 "issogd" 1378 "issogdian" 1378 "issogo" 1130 "issora" 1316
-   "issorasompeng" 1316 "issoyo" 1318 "issoyombo" 1318 "isspace" 1404 "isspace=f" 1405
-   "isspace=false" 1405 "isspace=n" 1405 "isspace=no" 1405 "isspace=t" 1404
-   "isspace=true" 1404 "isspace=y" 1404 "isspace=yes" 1404 "isspaceperl" 1404
+   "issoftdotted" 1216 "issoftdotted=f" 1217 "issoftdotted=false" 1217 "issoftdotted=n" 1217
+   "issoftdotted=no" 1217 "issoftdotted=t" 1216 "issoftdotted=true" 1216 "issoftdotted=y" 1216
+   "issoftdotted=yes" 1216 "issogd" 1404 "issogdian" 1404 "issogo" 1158 "issora" 1342
+   "issorasompeng" 1342 "issoyo" 1344 "issoyombo" 1344 "isspace" 1430 "isspace=f" 1431
+   "isspace=false" 1431 "isspace=n" 1431 "isspace=no" 1431 "isspace=t" 1430
+   "isspace=true" 1430 "isspace=y" 1430 "isspace=yes" 1430 "isspaceperl" 1430
    "isspaceseparator" 860 "isspacingmark" 836 "isspacingmodifierletters" 516 "isspecials" 644
-   "issterm" 1192 "issterm=f" 1193 "issterm=false" 1193 "issterm=n" 1193 "issterm=no" 1193
-   "issterm=t" 1192 "issterm=true" 1192 "issterm=y" 1192 "issterm=yes" 1192 "issund" 1320
-   "issundanese" 1320 "issundanesesup" 648 "issundanesesupplement" 648 "issuparrowsa" 650
+   "issterm" 1218 "issterm=f" 1219 "issterm=false" 1219 "issterm=n" 1219 "issterm=no" 1219
+   "issterm=t" 1218 "issterm=true" 1218 "issterm=y" 1218 "issterm=yes" 1218 "issund" 1346
+   "issundanese" 1346 "issundanesesup" 648 "issundanesesupplement" 648 "issuparrowsa" 650
    "issuparrowsb" 652 "issuparrowsc" 654 "issuperandsub" 666 "issuperscriptsandsubscripts" 666
    "issupmathoperators" 656 "issupplementalarrowsa" 650 "issupplementalarrowsb" 652
    "issupplementalarrowsc" 654 "issupplementalmathematicaloperators" 656
    "issupplementalpunctuation" 662 "issupplementalsymbolsandpictographs" 664
    "issupplementaryprivateuseareaa" 658 "issupplementaryprivateuseareab" 660 "issuppuaa" 658
    "issuppuab" 660 "issuppunctuation" 662 "issupsymbolsandpictographs" 664 "issurrogate" 804
-   "issuttonsignwriting" 668 "issylo" 1380 "issylotinagri" 1380 "issymbol" 856
+   "issuttonsignwriting" 668 "issylo" 1406 "issylotinagri" 1406 "issymbol" 856
    "issymbolsandpictographsexta" 672 "issymbolsandpictographsextendeda" 672
-   "issymbolsforlegacycomputing" 674 "issyrc" 1382 "issyriac" 1382 "issyriacsup" 678
-   "issyriacsupplement" 678 "istagalog" 1384 "istagb" 1386 "istagbanwa" 1386 "istags" 684
-   "istaile" 1388 "istaitham" 1054 "istaiviet" 1332 "istaixuanjing" 692
-   "istaixuanjingsymbols" 692 "istakr" 1390 "istakri" 1390 "istale" 1388 "istalu" 1118
-   "istamil" 1392 "istamilsup" 698 "istamilsupplement" 698 "istaml" 1392 "istang" 1338
-   "istangsa" 1340 "istangut" 1338 "istangutcomponents" 704 "istangutsup" 706
-   "istangutsupplement" 706 "istavt" 1332 "istelu" 1394 "istelugu" 1394 "isterm" 1406
-   "isterm=f" 1407 "isterm=false" 1407 "isterm=n" 1407 "isterm=no" 1407 "isterm=t" 1406
-   "isterm=true" 1406 "isterm=y" 1406 "isterm=yes" 1406 "isterminalpunctuation" 1406
-   "isterminalpunctuation=f" 1407 "isterminalpunctuation=false" 1407
-   "isterminalpunctuation=n" 1407 "isterminalpunctuation=no" 1407
-   "isterminalpunctuation=t" 1406 "isterminalpunctuation=true" 1406
-   "isterminalpunctuation=y" 1406 "isterminalpunctuation=yes" 1406 "istfng" 1344 "istglg" 1384
-   "isthaa" 1396 "isthaana" 1396 "isthai" 1348 "istibetan" 1350 "istibt" 1350
-   "istifinagh" 1344 "istirh" 1398 "istirhuta" 1398 "istitle" 830 "istitlecase" 830
-   "istitlecaseletter" 830 "istnsa" 1340 "istoto" 1354 "istransportandmap" 720
-   "istransportandmapsymbols" 720 "isucas" 208 "isucasext" 722 "isucasexta" 724 "isugar" 1356
-   "isugaritic" 1356 "isuideo" 1408 "isuideo=f" 1409 "isuideo=false" 1409 "isuideo=n" 1409
-   "isuideo=no" 1409 "isuideo=t" 1408 "isuideo=true" 1408 "isuideo=y" 1408 "isuideo=yes" 1408
+   "issymbolsforlegacycomputing" 674 "issyrc" 1408 "issyriac" 1408 "issyriacsup" 678
+   "issyriacsupplement" 678 "istagalog" 1410 "istagb" 1412 "istagbanwa" 1412 "istags" 684
+   "istaile" 1414 "istaitham" 1082 "istaiviet" 1358 "istaixuanjing" 692
+   "istaixuanjingsymbols" 692 "istakr" 1416 "istakri" 1416 "istale" 1414 "istalu" 1146
+   "istamil" 1418 "istamilsup" 698 "istamilsupplement" 698 "istaml" 1418 "istang" 1364
+   "istangsa" 1366 "istangut" 1364 "istangutcomponents" 704 "istangutsup" 706
+   "istangutsupplement" 706 "istavt" 1358 "istelu" 1420 "istelugu" 1420 "isterm" 1432
+   "isterm=f" 1433 "isterm=false" 1433 "isterm=n" 1433 "isterm=no" 1433 "isterm=t" 1432
+   "isterm=true" 1432 "isterm=y" 1432 "isterm=yes" 1432 "isterminalpunctuation" 1432
+   "isterminalpunctuation=f" 1433 "isterminalpunctuation=false" 1433
+   "isterminalpunctuation=n" 1433 "isterminalpunctuation=no" 1433
+   "isterminalpunctuation=t" 1432 "isterminalpunctuation=true" 1432
+   "isterminalpunctuation=y" 1432 "isterminalpunctuation=yes" 1432 "istfng" 1370 "istglg" 1410
+   "isthaa" 1422 "isthaana" 1422 "isthai" 1374 "istibetan" 1376 "istibt" 1376
+   "istifinagh" 1370 "istirh" 1424 "istirhuta" 1424 "istitle" 830 "istitlecase" 830
+   "istitlecaseletter" 830 "istnsa" 1366 "istoto" 1380 "istransportandmap" 720
+   "istransportandmapsymbols" 720 "isucas" 208 "isucasext" 722 "isucasexta" 724 "isugar" 1382
+   "isugaritic" 1382 "isuideo" 1434 "isuideo=f" 1435 "isuideo=false" 1435 "isuideo=n" 1435
+   "isuideo=no" 1435 "isuideo=t" 1434 "isuideo=true" 1434 "isuideo=y" 1434 "isuideo=yes" 1434
    "isunassigned" 107 "isunicode" 82 "isunifiedcanadianaboriginalsyllabics" 208
    "isunifiedcanadianaboriginalsyllabicsextended" 722
-   "isunifiedcanadianaboriginalsyllabicsextendeda" 724 "isunifiedideograph" 1408
-   "isunifiedideograph=f" 1409 "isunifiedideograph=false" 1409 "isunifiedideograph=n" 1409
-   "isunifiedideograph=no" 1409 "isunifiedideograph=t" 1408 "isunifiedideograph=true" 1408
-   "isunifiedideograph=y" 1408 "isunifiedideograph=yes" 1408 "isunknown" 1358 "isupper" 1410
-   "isupper=f" 1411 "isupper=false" 1411 "isupper=n" 1411 "isupper=no" 1411 "isupper=t" 1410
-   "isupper=true" 1410 "isupper=y" 1410 "isupper=yes" 1410 "isuppercase" 1410
-   "isuppercase=f" 1411 "isuppercase=false" 1411 "isuppercase=n" 1411 "isuppercase=no" 1411
-   "isuppercase=t" 1410 "isuppercase=true" 1410 "isuppercase=y" 1410 "isuppercase=yes" 1410
-   "isuppercaseletter" 832 "isvai" 1360 "isvaii" 1360 "isvariationselector" 1412
-   "isvariationselector=f" 1413 "isvariationselector=false" 1413 "isvariationselector=n" 1413
-   "isvariationselector=no" 1413 "isvariationselector=t" 1412 "isvariationselector=true" 1412
-   "isvariationselector=y" 1412 "isvariationselector=yes" 1412 "isvariationselectors" 728
+   "isunifiedcanadianaboriginalsyllabicsextendeda" 724 "isunifiedideograph" 1434
+   "isunifiedideograph=f" 1435 "isunifiedideograph=false" 1435 "isunifiedideograph=n" 1435
+   "isunifiedideograph=no" 1435 "isunifiedideograph=t" 1434 "isunifiedideograph=true" 1434
+   "isunifiedideograph=y" 1434 "isunifiedideograph=yes" 1434 "isunknown" 1384 "isupper" 1436
+   "isupper=f" 1437 "isupper=false" 1437 "isupper=n" 1437 "isupper=no" 1437 "isupper=t" 1436
+   "isupper=true" 1436 "isupper=y" 1436 "isupper=yes" 1436 "isuppercase" 1436
+   "isuppercase=f" 1437 "isuppercase=false" 1437 "isuppercase=n" 1437 "isuppercase=no" 1437
+   "isuppercase=t" 1436 "isuppercase=true" 1436 "isuppercase=y" 1436 "isuppercase=yes" 1436
+   "isuppercaseletter" 832 "isvai" 1386 "isvaii" 1386 "isvariationselector" 1438
+   "isvariationselector=f" 1439 "isvariationselector=false" 1439 "isvariationselector=n" 1439
+   "isvariationselector=no" 1439 "isvariationselector=t" 1438 "isvariationselector=true" 1438
+   "isvariationselector=y" 1438 "isvariationselector=yes" 1438 "isvariationselectors" 728
    "isvariationselectorssupplement" 730 "isvedicext" 734 "isvedicextensions" 734
-   "isverticalforms" 736 "isvertspace" 1414 "isvith" 1362 "isvithkuqi" 1362 "isvs" 1412
-   "isvs=f" 1413 "isvs=false" 1413 "isvs=n" 1413 "isvs=no" 1413 "isvs=t" 1412 "isvs=true" 1412
-   "isvs=y" 1412 "isvs=yes" 1412 "isvssup" 730 "iswancho" 1364 "iswara" 1366
-   "iswarangciti" 1366 "iswcho" 1364 "iswhitespace" 1404 "iswhitespace=f" 1405
-   "iswhitespace=false" 1405 "iswhitespace=n" 1405 "iswhitespace=no" 1405
-   "iswhitespace=t" 1404 "iswhitespace=true" 1404 "iswhitespace=y" 1404
-   "iswhitespace=yes" 1404 "isword" 1416 "iswspace" 1404 "iswspace=f" 1405
-   "iswspace=false" 1405 "iswspace=n" 1405 "iswspace=no" 1405 "iswspace=t" 1404
-   "iswspace=true" 1404 "iswspace=y" 1404 "iswspace=yes" 1404 "isxdigit" 956 "isxidc" 1418
-   "isxidc=f" 1419 "isxidc=false" 1419 "isxidc=n" 1419 "isxidc=no" 1419 "isxidc=t" 1418
-   "isxidc=true" 1418 "isxidc=y" 1418 "isxidc=yes" 1418 "isxidcontinue" 1418
-   "isxidcontinue=f" 1419 "isxidcontinue=false" 1419 "isxidcontinue=n" 1419
-   "isxidcontinue=no" 1419 "isxidcontinue=t" 1418 "isxidcontinue=true" 1418
-   "isxidcontinue=y" 1418 "isxidcontinue=yes" 1418 "isxids" 1420 "isxids=f" 1421
-   "isxids=false" 1421 "isxids=n" 1421 "isxids=no" 1421 "isxids=t" 1420 "isxids=true" 1420
-   "isxids=y" 1420 "isxids=yes" 1420 "isxidstart" 1420 "isxidstart=f" 1421
-   "isxidstart=false" 1421 "isxidstart=n" 1421 "isxidstart=no" 1421 "isxidstart=t" 1420
-   "isxidstart=true" 1420 "isxidstart=y" 1420 "isxidstart=yes" 1420 "isxpeo" 1128
-   "isxperlspace" 1404 "isxposixalnum" 68 "isxposixalpha" 70 "isxposixblank" 130
-   "isxposixcntrl" 792 "isxposixdigit" 810 "isxposixgraph" 936 "isxposixlower" 1070
-   "isxposixprint" 1178 "isxposixpunct" 1422 "isxposixspace" 1404 "isxposixupper" 1410
-   "isxposixword" 1416 "isxposixxdigit" 956 "isxsux" 878 "isyezi" 1400 "isyezidi" 1400
-   "isyi" 1402 "isyiii" 1402 "isyijing" 750 "isyijinghexagramsymbols" 750 "isyiradicals" 746
-   "isyisyllables" 748 "isz" 858 "iszanabazarsquare" 1372 "iszanb" 1372 "iszinh" 1022
+   "isverticalforms" 736 "isvertspace" 1440 "isvith" 1388 "isvithkuqi" 1388 "isvs" 1438
+   "isvs=f" 1439 "isvs=false" 1439 "isvs=n" 1439 "isvs=no" 1439 "isvs=t" 1438 "isvs=true" 1438
+   "isvs=y" 1438 "isvs=yes" 1438 "isvssup" 730 "iswancho" 1390 "iswara" 1392
+   "iswarangciti" 1392 "iswcho" 1390 "iswhitespace" 1430 "iswhitespace=f" 1431
+   "iswhitespace=false" 1431 "iswhitespace=n" 1431 "iswhitespace=no" 1431
+   "iswhitespace=t" 1430 "iswhitespace=true" 1430 "iswhitespace=y" 1430
+   "iswhitespace=yes" 1430 "isword" 1442 "iswspace" 1430 "iswspace=f" 1431
+   "iswspace=false" 1431 "iswspace=n" 1431 "iswspace=no" 1431 "iswspace=t" 1430
+   "iswspace=true" 1430 "iswspace=y" 1430 "iswspace=yes" 1430 "isxdigit" 984 "isxidc" 1444
+   "isxidc=f" 1445 "isxidc=false" 1445 "isxidc=n" 1445 "isxidc=no" 1445 "isxidc=t" 1444
+   "isxidc=true" 1444 "isxidc=y" 1444 "isxidc=yes" 1444 "isxidcontinue" 1444
+   "isxidcontinue=f" 1445 "isxidcontinue=false" 1445 "isxidcontinue=n" 1445
+   "isxidcontinue=no" 1445 "isxidcontinue=t" 1444 "isxidcontinue=true" 1444
+   "isxidcontinue=y" 1444 "isxidcontinue=yes" 1444 "isxids" 1446 "isxids=f" 1447
+   "isxids=false" 1447 "isxids=n" 1447 "isxids=no" 1447 "isxids=t" 1446 "isxids=true" 1446
+   "isxids=y" 1446 "isxids=yes" 1446 "isxidstart" 1446 "isxidstart=f" 1447
+   "isxidstart=false" 1447 "isxidstart=n" 1447 "isxidstart=no" 1447 "isxidstart=t" 1446
+   "isxidstart=true" 1446 "isxidstart=y" 1446 "isxidstart=yes" 1446 "isxpeo" 1156
+   "isxperlspace" 1430 "isxposixalnum" 68 "isxposixalpha" 70 "isxposixblank" 130
+   "isxposixcntrl" 792 "isxposixdigit" 810 "isxposixgraph" 964 "isxposixlower" 1098
+   "isxposixprint" 1206 "isxposixpunct" 1448 "isxposixspace" 1430 "isxposixupper" 1436
+   "isxposixword" 1442 "isxposixxdigit" 984 "isxsux" 878 "isyezi" 1426 "isyezidi" 1426
+   "isyi" 1428 "isyiii" 1428 "isyijing" 750 "isyijinghexagramsymbols" 750 "isyiradicals" 746
+   "isyisyllables" 748 "isz" 858 "iszanabazarsquare" 1398 "iszanb" 1398 "iszinh" 1050
    "iszl" 822 "isznamennymusic" 754 "isznamennymusicalnotation" 754 "iszp" 854 "iszs" 860
-   "iszyyy" 868 "iszzzz" 1358 "ital" 1028 "jamo" 352 "jamoexta" 354 "jamoextb" 356 "java" 1030
-   "javanese" 1030 "joinc" 1032 "joinc=f" 1033 "joinc=false" 1033 "joinc=n" 1033
-   "joinc=no" 1033 "joinc=t" 1032 "joinc=true" 1032 "joinc=y" 1032 "joinc=yes" 1032
-   "joincontrol" 1032 "joincontrol=f" 1033 "joincontrol=false" 1033 "joincontrol=n" 1033
-   "joincontrol=no" 1033 "joincontrol=t" 1032 "joincontrol=true" 1032 "joincontrol=y" 1032
-   "joincontrol=yes" 1032 "kaithi" 1034 "kaktoviknumerals" 390 "kali" 410 "kana" 1036
+   "iszyyy" 868 "iszzzz" 1384 "ital" 1056 "jamo" 352 "jamoexta" 354 "jamoextb" 356 "java" 1058
+   "javanese" 1058 "joinc" 1060 "joinc=f" 1061 "joinc=false" 1061 "joinc=n" 1061
+   "joinc=no" 1061 "joinc=t" 1060 "joinc=true" 1060 "joinc=y" 1060 "joinc=yes" 1060
+   "joincontrol" 1060 "joincontrol=f" 1061 "joincontrol=false" 1061 "joincontrol=n" 1061
+   "joincontrol=no" 1061 "joincontrol=t" 1060 "joincontrol=true" 1060 "joincontrol=y" 1060
+   "joincontrol=yes" 1060 "kaithi" 1062 "kaktoviknumerals" 390 "kali" 410 "kana" 1064
    "kanaexta" 392 "kanaextb" 394 "kanaextendeda" 392 "kanaextendedb" 394 "kanasup" 396
-   "kanasupplement" 396 "kanbun" 398 "kangxi" 400 "kangxiradicals" 400 "kannada" 1038
-   "katakana" 1036 "katakanaext" 406 "katakanaphoneticextensions" 406 "kawi" 1040
-   "kayahli" 410 "khar" 1042 "kharoshthi" 1042 "khitansmallscript" 1044 "khmer" 1046
-   "khmersymbols" 418 "khmr" 1046 "khoj" 1048 "khojki" 1048 "khudawadi" 1050 "kits" 1044
-   "knda" 1038 "kthi" 1034 "l" 818 "l_" 790 "lana" 1054 "lao" 1056 "laoo" 1056 "latin" 1058
+   "kanasupplement" 396 "kanbun" 398 "kangxi" 400 "kangxiradicals" 400 "kannada" 1066
+   "katakana" 1064 "katakanaext" 406 "katakanaphoneticextensions" 406 "kawi" 1068
+   "kayahli" 410 "khar" 1070 "kharoshthi" 1070 "khitansmallscript" 1072 "khmer" 1074
+   "khmersymbols" 418 "khmr" 1074 "khoj" 1076 "khojki" 1076 "khudawadi" 1078 "kits" 1072
+   "knda" 1066 "kthi" 1062 "l" 818 "l_" 790 "lana" 1082 "lao" 1084 "laoo" 1084 "latin" 1086
    "latin1" 426 "latin1sup" 426 "latin1supplement" 426 "latinexta" 428
    "latinextadditional" 430 "latinextb" 432 "latinextc" 434 "latinextd" 436 "latinexte" 438
    "latinextendeda" 428 "latinextendedadditional" 430 "latinextendedb" 432
    "latinextendedc" 434 "latinextendedd" 436 "latinextendede" 438 "latinextendedf" 440
-   "latinextendedg" 442 "latinextf" 440 "latinextg" 442 "latn" 1058 "lb=cr" 1424 "lc" 790
-   "lepc" 1060 "lepcha" 1060 "letter" 818 "letterlikesymbols" 446 "letternumber" 820
-   "limb" 1062 "limbu" 1062 "lina" 1064 "linb" 1066 "lineara" 1064 "linearb" 1066
-   "linearbideograms" 452 "linearbsyllabary" 454 "lineseparator" 822 "lisu" 1068 "lisusup" 458
-   "lisusupplement" 458 "ll" 824 "lm" 826 "lo" 828 "loe" 1052 "loe=f" 1053 "loe=false" 1053
-   "loe=n" 1053 "loe=no" 1053 "loe=t" 1052 "loe=true" 1052 "loe=y" 1052 "loe=yes" 1052
-   "logicalorderexception" 1052 "logicalorderexception=f" 1053
-   "logicalorderexception=false" 1053 "logicalorderexception=n" 1053
-   "logicalorderexception=no" 1053 "logicalorderexception=t" 1052
-   "logicalorderexception=true" 1052 "logicalorderexception=y" 1052
-   "logicalorderexception=yes" 1052 "lower" 1070 "lower=f" 1071 "lower=false" 1071
-   "lower=n" 1071 "lower=no" 1071 "lower=t" 1070 "lower=true" 1070 "lower=y" 1070
-   "lower=yes" 1070 "lowercase" 1070 "lowercase=f" 1071 "lowercase=false" 1071
-   "lowercase=n" 1071 "lowercase=no" 1071 "lowercase=t" 1070 "lowercase=true" 1070
-   "lowercase=y" 1070 "lowercase=yes" 1070 "lowercaseletter" 824 "lowsurrogates" 460 "lt" 830
-   "lu" 832 "lyci" 1072 "lycian" 1072 "lydi" 1074 "lydian" 1074 "m" 800 "mahajani" 1076
-   "mahj" 1076 "mahjong" 468 "mahjongtiles" 468 "maka" 1078 "makasar" 1078 "malayalam" 1080
-   "mand" 1082 "mandaic" 1082 "mani" 1084 "manichaean" 1084 "marc" 1086 "marchen" 1086
-   "mark" 800 "masaramgondi" 926 "math" 1088 "math=f" 1089 "math=false" 1089 "math=n" 1089
-   "math=no" 1089 "math=t" 1088 "math=true" 1088 "math=y" 1088 "math=yes" 1088
+   "latinextendedg" 442 "latinextf" 440 "latinextg" 442 "latn" 1086 "lb=cr" 922 "lc" 790
+   "lepc" 1088 "lepcha" 1088 "letter" 818 "letterlikesymbols" 446 "letternumber" 820
+   "limb" 1090 "limbu" 1090 "lina" 1092 "linb" 1094 "lineara" 1092 "linearb" 1094
+   "linearbideograms" 452 "linearbsyllabary" 454 "lineseparator" 822 "lisu" 1096 "lisusup" 458
+   "lisusupplement" 458 "ll" 824 "lm" 826 "lo" 828 "loe" 1080 "loe=f" 1081 "loe=false" 1081
+   "loe=n" 1081 "loe=no" 1081 "loe=t" 1080 "loe=true" 1080 "loe=y" 1080 "loe=yes" 1080
+   "logicalorderexception" 1080 "logicalorderexception=f" 1081
+   "logicalorderexception=false" 1081 "logicalorderexception=n" 1081
+   "logicalorderexception=no" 1081 "logicalorderexception=t" 1080
+   "logicalorderexception=true" 1080 "logicalorderexception=y" 1080
+   "logicalorderexception=yes" 1080 "lower" 1098 "lower=f" 1099 "lower=false" 1099
+   "lower=n" 1099 "lower=no" 1099 "lower=t" 1098 "lower=true" 1098 "lower=y" 1098
+   "lower=yes" 1098 "lowercase" 1098 "lowercase=f" 1099 "lowercase=false" 1099
+   "lowercase=n" 1099 "lowercase=no" 1099 "lowercase=t" 1098 "lowercase=true" 1098
+   "lowercase=y" 1098 "lowercase=yes" 1098 "lowercaseletter" 824 "lowsurrogates" 460 "lt" 830
+   "lu" 832 "lyci" 1100 "lycian" 1100 "lydi" 1102 "lydian" 1102 "m" 800 "mahajani" 1104
+   "mahj" 1104 "mahjong" 468 "mahjongtiles" 468 "maka" 1106 "makasar" 1106 "malayalam" 1108
+   "mand" 1110 "mandaic" 1110 "mani" 1112 "manichaean" 1112 "marc" 1114 "marchen" 1114
+   "mark" 800 "masaramgondi" 954 "math" 1116 "math=f" 1117 "math=false" 1117 "math=n" 1117
+   "math=no" 1117 "math=t" 1116 "math=true" 1116 "math=y" 1116 "math=yes" 1116
    "mathalphanum" 482 "mathematicalalphanumericsymbols" 482 "mathematicaloperators" 484
    "mathoperators" 484 "mathsymbol" 834 "mayannumerals" 486 "mc" 836 "me" 812
-   "medefaidrin" 1090 "medf" 1090 "meeteimayek" 1092 "meeteimayekext" 492
-   "meeteimayekextensions" 492 "mend" 1094 "mendekikakui" 1094 "merc" 1096 "mero" 498
-   "meroiticcursive" 1096 "meroitichieroglyphs" 498 "miao" 1098 "miscarrows" 502
+   "medefaidrin" 1118 "medf" 1118 "meeteimayek" 1120 "meeteimayekext" 492
+   "meeteimayekextensions" 492 "mend" 1122 "mendekikakui" 1122 "merc" 1124 "mero" 498
+   "meroiticcursive" 1124 "meroitichieroglyphs" 498 "miao" 1126 "miscarrows" 502
    "miscellaneousmathematicalsymbolsa" 504 "miscellaneousmathematicalsymbolsb" 506
    "miscellaneoussymbols" 510 "miscellaneoussymbolsandarrows" 502
    "miscellaneoussymbolsandpictographs" 508 "miscellaneoustechnical" 512
    "miscmathsymbolsa" 504 "miscmathsymbolsb" 506 "miscpictographs" 508 "miscsymbols" 510
-   "misctechnical" 512 "mlym" 1080 "mn" 838 "modi" 1100 "modifierletter" 826
-   "modifierletters" 516 "modifiersymbol" 840 "modifiertoneletters" 518 "mong" 1102
-   "mongolian" 1102 "mongoliansup" 522 "mongoliansupplement" 522 "mro" 1104 "mroo" 1104
-   "mtei" 1092 "mult" 1106 "multani" 1106 "music" 528 "musicalsymbols" 528 "myanmar" 1108
+   "misctechnical" 512 "mlym" 1108 "mn" 838 "modi" 1128 "modifierletter" 826
+   "modifierletters" 516 "modifiersymbol" 840 "modifiertoneletters" 518 "mong" 1130
+   "mongolian" 1130 "mongoliansup" 522 "mongoliansupplement" 522 "mro" 1132 "mroo" 1132
+   "mtei" 1120 "mult" 1134 "multani" 1134 "music" 528 "musicalsymbols" 528 "myanmar" 1136
    "myanmarexta" 532 "myanmarextb" 534 "myanmarextendeda" 532 "myanmarextendedb" 534
-   "mymr" 1108 "n" 842 "nabataean" 1112 "nagm" 1114 "nagmundari" 1114 "nand" 1116
-   "nandinagari" 1116 "narb" 566 "nb" 536 "nbat" 1112 "nd" 810 "newa" 1120 "newtailue" 1118
-   "nko" 1110 "nkoo" 1110 "nl" 820 "no" 844 "noblock" 536 "nonspacingmark" 838 "nshu" 1122
-   "number" 842 "numberforms" 550 "nushu" 1122 "nyiakengpuachuehmong" 962 "ocr" 556
-   "ogam" 1124 "ogham" 1124 "olchiki" 560 "olck" 560 "oldhungarian" 964 "olditalic" 1028
-   "oldnortharabian" 566 "oldpermic" 1126 "oldpersian" 1128 "oldsogdian" 1130
-   "oldsoutharabian" 574 "oldturkic" 1132 "olduyghur" 1134 "openpunctuation" 846
-   "opticalcharacterrecognition" 556 "oriya" 1136 "orkh" 1132 "ornamentaldingbats" 582
-   "orya" 1136 "osage" 1138 "osge" 1138 "osma" 1140 "osmanya" 1140 "other" 764
+   "mymr" 1136 "n" 842 "nabataean" 1140 "nagm" 1142 "nagmundari" 1142 "nand" 1144
+   "nandinagari" 1144 "narb" 566 "nb" 536 "nbat" 1140 "nd" 810 "newa" 1148 "newtailue" 1146
+   "nko" 1138 "nkoo" 1138 "nl" 820 "no" 844 "noblock" 536 "nonspacingmark" 838 "nshu" 1150
+   "number" 842 "numberforms" 550 "nushu" 1150 "nyiakengpuachuehmong" 990 "ocr" 556
+   "ogam" 1152 "ogham" 1152 "olchiki" 560 "olck" 560 "oldhungarian" 992 "olditalic" 1056
+   "oldnortharabian" 566 "oldpermic" 1154 "oldpersian" 1156 "oldsogdian" 1158
+   "oldsoutharabian" 574 "oldturkic" 1160 "olduyghur" 1162 "openpunctuation" 846
+   "opticalcharacterrecognition" 556 "oriya" 1164 "orkh" 1160 "ornamentaldingbats" 582
+   "orya" 1164 "osage" 1166 "osge" 1166 "osma" 1168 "osmanya" 1168 "other" 764
    "otherletter" 828 "othernumber" 844 "otherpunctuation" 848 "othersymbol" 850
-   "ottomansiyaqnumbers" 588 "ougr" 1134 "p" 852 "pahawhhmong" 960 "palm" 594 "palmyrene" 594
-   "paragraphseparator" 854 "patsyn" 1144 "patsyn=f" 1145 "patsyn=false" 1145 "patsyn=n" 1145
-   "patsyn=no" 1145 "patsyn=t" 1144 "patsyn=true" 1144 "patsyn=y" 1144 "patsyn=yes" 1144
-   "patternsyntax" 1144 "patternsyntax=f" 1145 "patternsyntax=false" 1145
-   "patternsyntax=n" 1145 "patternsyntax=no" 1145 "patternsyntax=t" 1144
-   "patternsyntax=true" 1144 "patternsyntax=y" 1144 "patternsyntax=yes" 1144 "pauc" 1146
-   "paucinhau" 1146 "pc" 802 "pcm" 1142 "pcm=f" 1143 "pcm=false" 1143 "pcm=n" 1143
-   "pcm=no" 1143 "pcm=t" 1142 "pcm=true" 1142 "pcm=y" 1142 "pcm=yes" 1142 "pd" 808 "pe" 796
-   "perlcharnamebegin" 1426 "perlcharnamecontinue" 1428 "perlidcont" 1430 "perlidstart" 1432
-   "perlspace" 1148 "perlword" 1150 "perm" 1126 "pf" 814 "phag" 1152 "phagspa" 1152
-   "phaistos" 600 "phaistosdisc" 600 "phli" 1024 "phlp" 1154 "phnx" 1156 "phoenician" 1156
+   "ottomansiyaqnumbers" 588 "ougr" 1162 "p" 852 "pahawhhmong" 988 "palm" 594 "palmyrene" 594
+   "paragraphseparator" 854 "patsyn" 1172 "patsyn=f" 1173 "patsyn=false" 1173 "patsyn=n" 1173
+   "patsyn=no" 1173 "patsyn=t" 1172 "patsyn=true" 1172 "patsyn=y" 1172 "patsyn=yes" 1172
+   "patternsyntax" 1172 "patternsyntax=f" 1173 "patternsyntax=false" 1173
+   "patternsyntax=n" 1173 "patternsyntax=no" 1173 "patternsyntax=t" 1172
+   "patternsyntax=true" 1172 "patternsyntax=y" 1172 "patternsyntax=yes" 1172 "pauc" 1174
+   "paucinhau" 1174 "pc" 802 "pcm" 1170 "pcm=f" 1171 "pcm=false" 1171 "pcm=n" 1171
+   "pcm=no" 1171 "pcm=t" 1170 "pcm=true" 1170 "pcm=y" 1170 "pcm=yes" 1170 "pd" 808 "pe" 796
+   "perlcharnamebegin" 1450 "perlcharnamecontinue" 1452 "perlidcont" 1454 "perlidstart" 1456
+   "perlspace" 1176 "perlword" 1178 "perm" 1154 "pf" 814 "phag" 1180 "phagspa" 1180
+   "phaistos" 600 "phaistosdisc" 600 "phli" 1052 "phlp" 1182 "phnx" 1184 "phoenician" 1184
    "phoneticext" 604 "phoneticextensions" 604 "phoneticextensionssupplement" 606
-   "phoneticextsup" 606 "pi" 816 "playingcards" 608 "plrd" 1098 "po" 848 "posixalnum" 1158
-   "posixalpha" 1160 "posixblank" 1162 "posixcntrl" 1164 "posixdigit" 1166 "posixgraph" 1168
-   "posixlower" 1170 "posixprint" 1172 "posixpunct" 1174 "posixspace" 1148 "posixupper" 1176
-   "posixword" 1150 "posixxdigit" 1 "prependedconcatenationmark" 1142
-   "prependedconcatenationmark=f" 1143 "prependedconcatenationmark=false" 1143
-   "prependedconcatenationmark=n" 1143 "prependedconcatenationmark=no" 1143
-   "prependedconcatenationmark=t" 1142 "prependedconcatenationmark=true" 1142
-   "prependedconcatenationmark=y" 1142 "prependedconcatenationmark=yes" 1142 "presentin=1.1" 8
-   "presentin=10" 976 "presentin=11" 978 "presentin=12" 980 "presentin=12.1" 982
-   "presentin=13" 984 "presentin=14" 986 "presentin=15" 59 "presentin=2" 988
-   "presentin=2.1" 990 "presentin=3" 992 "presentin=3.1" 994 "presentin=3.2" 996
-   "presentin=4" 998 "presentin=4.1" 1000 "presentin=5" 1002 "presentin=5.1" 1004
-   "presentin=5.2" 1006 "presentin=6" 1008 "presentin=6.1" 1010 "presentin=6.2" 1012
-   "presentin=6.3" 1014 "presentin=7" 1016 "presentin=8" 1018 "presentin=9" 1020
-   "presentin=na" 58 "presentin=unassigned" 58 "presentin=v100" 976 "presentin=v11" 8
-   "presentin=v110" 978 "presentin=v120" 980 "presentin=v121" 982 "presentin=v130" 984
-   "presentin=v140" 986 "presentin=v150" 59 "presentin=v20" 988 "presentin=v21" 990
-   "presentin=v30" 992 "presentin=v31" 994 "presentin=v32" 996 "presentin=v40" 998
-   "presentin=v41" 1000 "presentin=v50" 1002 "presentin=v51" 1004 "presentin=v52" 1006
-   "presentin=v60" 1008 "presentin=v61" 1010 "presentin=v62" 1012 "presentin=v63" 1014
-   "presentin=v70" 1016 "presentin=v80" 1018 "presentin=v90" 1020 "print" 1178
-   "privateuse" 798 "privateusearea" 590 "prti" 1026 "ps" 846 "psalterpahlavi" 1154 "pua" 590
-   "punct" 852 "punctuation" 852 "qaac" 872 "qaai" 1022 "qmark" 1180 "qmark=f" 1181
-   "qmark=false" 1181 "qmark=n" 1181 "qmark=no" 1181 "qmark=t" 1180 "qmark=true" 1180
-   "qmark=y" 1180 "qmark=yes" 1180 "quotationmark" 1180 "quotationmark=f" 1181
-   "quotationmark=false" 1181 "quotationmark=n" 1181 "quotationmark=no" 1181
-   "quotationmark=t" 1180 "quotationmark=true" 1180 "quotationmark=y" 1180
-   "quotationmark=yes" 1180 "radical" 1184 "radical=f" 1185 "radical=false" 1185
-   "radical=n" 1185 "radical=no" 1185 "radical=t" 1184 "radical=true" 1184 "radical=y" 1184
-   "radical=yes" 1184 "regionalindicator" 1182 "regionalindicator=f" 1183
-   "regionalindicator=false" 1183 "regionalindicator=n" 1183 "regionalindicator=no" 1183
-   "regionalindicator=t" 1182 "regionalindicator=true" 1182 "regionalindicator=y" 1182
-   "regionalindicator=yes" 1182 "rejang" 1186 "ri" 1182 "ri=f" 1183 "ri=false" 1183
-   "ri=n" 1183 "ri=no" 1183 "ri=t" 1182 "ri=true" 1182 "ri=y" 1182 "ri=yes" 1182 "rjng" 1186
-   "rohg" 948 "rumi" 614 "ruminumeralsymbols" 614 "runic" 1188 "runr" 1188 "s" 856
-   "samaritan" 1194 "samr" 1194 "sarb" 574 "saur" 1196 "saurashtra" 1196 "sc" 806
-   "sc=adlam" 1198 "sc=adlm" 1198 "sc=aghb" 60 "sc=ahom" 62 "sc=anatolianhieroglyphs" 74
-   "sc=arab" 1200 "sc=arabic" 1200 "sc=armenian" 100 "sc=armi" 102 "sc=armn" 100
-   "sc=avestan" 108 "sc=avst" 108 "sc=bali" 112 "sc=balinese" 112 "sc=bamu" 114 "sc=bamum" 114
-   "sc=bass" 118 "sc=bassavah" 118 "sc=batak" 120 "sc=batk" 120 "sc=beng" 1202
-   "sc=bengali" 1202 "sc=bhaiksuki" 124 "sc=bhks" 124 "sc=bopo" 1204 "sc=bopomofo" 1204
-   "sc=brah" 758 "sc=brahmi" 758 "sc=brai" 168 "sc=braille" 168 "sc=bugi" 1206
-   "sc=buginese" 1206 "sc=buhd" 1208 "sc=buhid" 1208 "sc=cakm" 1210
-   "sc=canadianaboriginal" 784 "sc=cans" 784 "sc=cari" 786 "sc=carian" 786
-   "sc=caucasianalbanian" 60 "sc=chakma" 1210 "sc=cham" 862 "sc=cher" 864 "sc=cherokee" 864
-   "sc=chorasmian" 866 "sc=chrs" 866 "sc=common" 1212 "sc=copt" 1214 "sc=coptic" 1214
-   "sc=cpmn" 1216 "sc=cprt" 1218 "sc=cuneiform" 878 "sc=cypriot" 1218 "sc=cyprominoan" 1216
-   "sc=cyrillic" 1220 "sc=cyrl" 1220 "sc=deseret" 270 "sc=deva" 1222 "sc=devanagari" 1222
-   "sc=diak" 892 "sc=divesakuru" 892 "sc=dogr" 1224 "sc=dogra" 1224 "sc=dsrt" 270
-   "sc=dupl" 1226 "sc=duployan" 1226 "sc=egyp" 906 "sc=egyptianhieroglyphs" 906 "sc=elba" 908
-   "sc=elbasan" 908 "sc=elym" 910 "sc=elymaic" 910 "sc=ethi" 914 "sc=ethiopic" 914
-   "sc=geor" 1228 "sc=georgian" 1228 "sc=glag" 1230 "sc=glagolitic" 1230 "sc=gong" 1232
-   "sc=gonm" 1234 "sc=goth" 928 "sc=gothic" 928 "sc=gran" 1236 "sc=grantha" 1236
-   "sc=greek" 1238 "sc=grek" 1238 "sc=gujarati" 1240 "sc=gujr" 1240 "sc=gunjalagondi" 1232
-   "sc=gurmukhi" 1242 "sc=guru" 1242 "sc=han" 1244 "sc=hang" 1246 "sc=hangul" 1246
-   "sc=hani" 1244 "sc=hanifirohingya" 1248 "sc=hano" 1250 "sc=hanunoo" 1250 "sc=hatr" 952
-   "sc=hatran" 952 "sc=hebr" 954 "sc=hebrew" 954 "sc=hira" 1252 "sc=hiragana" 1252
-   "sc=hluw" 74 "sc=hmng" 960 "sc=hmnp" 962 "sc=hung" 964 "sc=imperialaramaic" 102
-   "sc=inherited" 1254 "sc=inscriptionalpahlavi" 1024 "sc=inscriptionalparthian" 1026
-   "sc=ital" 1028 "sc=java" 1256 "sc=javanese" 1256 "sc=kaithi" 1258 "sc=kali" 1260
-   "sc=kana" 1262 "sc=kannada" 1264 "sc=katakana" 1262 "sc=kawi" 1040 "sc=kayahli" 1260
-   "sc=khar" 1042 "sc=kharoshthi" 1042 "sc=khitansmallscript" 1044 "sc=khmer" 1046
-   "sc=khmr" 1046 "sc=khoj" 1266 "sc=khojki" 1266 "sc=khudawadi" 1268 "sc=kits" 1044
-   "sc=knda" 1264 "sc=kthi" 1258 "sc=lana" 1054 "sc=lao" 1056 "sc=laoo" 1056 "sc=latin" 1270
-   "sc=latn" 1270 "sc=lepc" 1060 "sc=lepcha" 1060 "sc=limb" 1272 "sc=limbu" 1272
-   "sc=lina" 1274 "sc=linb" 1276 "sc=lineara" 1274 "sc=linearb" 1276 "sc=lisu" 1068
-   "sc=lyci" 1072 "sc=lycian" 1072 "sc=lydi" 1074 "sc=lydian" 1074 "sc=mahajani" 1278
-   "sc=mahj" 1278 "sc=maka" 1078 "sc=makasar" 1078 "sc=malayalam" 1280 "sc=mand" 1282
-   "sc=mandaic" 1282 "sc=mani" 1284 "sc=manichaean" 1284 "sc=marc" 1086 "sc=marchen" 1086
-   "sc=masaramgondi" 1234 "sc=medefaidrin" 1090 "sc=medf" 1090 "sc=meeteimayek" 1092
-   "sc=mend" 1094 "sc=mendekikakui" 1094 "sc=merc" 1096 "sc=mero" 498
-   "sc=meroiticcursive" 1096 "sc=meroitichieroglyphs" 498 "sc=miao" 1098 "sc=mlym" 1280
-   "sc=modi" 1286 "sc=mong" 1288 "sc=mongolian" 1288 "sc=mro" 1104 "sc=mroo" 1104
-   "sc=mtei" 1092 "sc=mult" 1290 "sc=multani" 1290 "sc=myanmar" 1292 "sc=mymr" 1292
-   "sc=nabataean" 1112 "sc=nagm" 1114 "sc=nagmundari" 1114 "sc=nand" 1294
-   "sc=nandinagari" 1294 "sc=narb" 566 "sc=nbat" 1112 "sc=newa" 1120 "sc=newtailue" 1118
-   "sc=nko" 1296 "sc=nkoo" 1296 "sc=nshu" 1122 "sc=nushu" 1122 "sc=nyiakengpuachuehmong" 962
-   "sc=ogam" 1124 "sc=ogham" 1124 "sc=olchiki" 560 "sc=olck" 560 "sc=oldhungarian" 964
-   "sc=olditalic" 1028 "sc=oldnortharabian" 566 "sc=oldpermic" 1298 "sc=oldpersian" 1128
-   "sc=oldsogdian" 1130 "sc=oldsoutharabian" 574 "sc=oldturkic" 1132 "sc=olduyghur" 1300
-   "sc=oriya" 1302 "sc=orkh" 1132 "sc=orya" 1302 "sc=osage" 1138 "sc=osge" 1138 "sc=osma" 1140
-   "sc=osmanya" 1140 "sc=ougr" 1300 "sc=pahawhhmong" 960 "sc=palm" 594 "sc=palmyrene" 594
-   "sc=pauc" 1146 "sc=paucinhau" 1146 "sc=perm" 1298 "sc=phag" 1304 "sc=phagspa" 1304
-   "sc=phli" 1024 "sc=phlp" 1306 "sc=phnx" 1156 "sc=phoenician" 1156 "sc=plrd" 1098
-   "sc=prti" 1026 "sc=psalterpahlavi" 1306 "sc=qaac" 1214 "sc=qaai" 1254 "sc=rejang" 1186
-   "sc=rjng" 1186 "sc=rohg" 1248 "sc=runic" 1188 "sc=runr" 1188 "sc=samaritan" 1194
-   "sc=samr" 1194 "sc=sarb" 574 "sc=saur" 1196 "sc=saurashtra" 1196 "sc=sgnw" 1308
-   "sc=sharada" 622 "sc=shavian" 624 "sc=shaw" 624 "sc=shrd" 622 "sc=sidd" 1310
-   "sc=siddham" 1310 "sc=signwriting" 1308 "sc=sind" 1268 "sc=sinh" 1312 "sc=sinhala" 1312
-   "sc=sogd" 1314 "sc=sogdian" 1314 "sc=sogo" 1130 "sc=sora" 1316 "sc=sorasompeng" 1316
-   "sc=soyo" 1318 "sc=soyombo" 1318 "sc=sund" 1320 "sc=sundanese" 1320 "sc=sylo" 1322
-   "sc=sylotinagri" 1322 "sc=syrc" 1324 "sc=syriac" 1324 "sc=tagalog" 1326 "sc=tagb" 1328
-   "sc=tagbanwa" 1328 "sc=taile" 1330 "sc=taitham" 1054 "sc=taiviet" 1332 "sc=takr" 1334
-   "sc=takri" 1334 "sc=tale" 1330 "sc=talu" 1118 "sc=tamil" 1336 "sc=taml" 1336 "sc=tang" 1338
-   "sc=tangsa" 1340 "sc=tangut" 1338 "sc=tavt" 1332 "sc=telu" 1342 "sc=telugu" 1342
-   "sc=tfng" 1344 "sc=tglg" 1326 "sc=thaa" 1346 "sc=thaana" 1346 "sc=thai" 1348
-   "sc=tibetan" 1350 "sc=tibt" 1350 "sc=tifinagh" 1344 "sc=tirh" 1352 "sc=tirhuta" 1352
-   "sc=tnsa" 1340 "sc=toto" 1354 "sc=ugar" 1356 "sc=ugaritic" 1356 "sc=unknown" 1358
-   "sc=vai" 1360 "sc=vaii" 1360 "sc=vith" 1362 "sc=vithkuqi" 1362 "sc=wancho" 1364
-   "sc=wara" 1366 "sc=warangciti" 1366 "sc=wcho" 1364 "sc=xpeo" 1128 "sc=xsux" 878
-   "sc=yezi" 1368 "sc=yezidi" 1368 "sc=yi" 1370 "sc=yiii" 1370 "sc=zanabazarsquare" 1372
-   "sc=zanb" 1372 "sc=zinh" 1254 "sc=zyyy" 1212 "sc=zzzz" 1358 "script=adlam" 1198
-   "script=adlm" 1198 "script=aghb" 60 "script=ahom" 62 "script=anatolianhieroglyphs" 74
-   "script=arab" 1200 "script=arabic" 1200 "script=armenian" 100 "script=armi" 102
+   "phoneticextsup" 606 "pi" 816 "playingcards" 608 "plrd" 1126 "po" 848 "posixalnum" 1186
+   "posixalpha" 1188 "posixblank" 1190 "posixcntrl" 1192 "posixdigit" 1194 "posixgraph" 1196
+   "posixlower" 1198 "posixprint" 1200 "posixpunct" 1202 "posixspace" 1176 "posixupper" 1204
+   "posixword" 1178 "posixxdigit" 1 "prependedconcatenationmark" 1170
+   "prependedconcatenationmark=f" 1171 "prependedconcatenationmark=false" 1171
+   "prependedconcatenationmark=n" 1171 "prependedconcatenationmark=no" 1171
+   "prependedconcatenationmark=t" 1170 "prependedconcatenationmark=true" 1170
+   "prependedconcatenationmark=y" 1170 "prependedconcatenationmark=yes" 1170 "presentin=1.1" 8
+   "presentin=10" 1004 "presentin=11" 1006 "presentin=12" 1008 "presentin=12.1" 1010
+   "presentin=13" 1012 "presentin=14" 1014 "presentin=15" 59 "presentin=2" 1016
+   "presentin=2.1" 1018 "presentin=3" 1020 "presentin=3.1" 1022 "presentin=3.2" 1024
+   "presentin=4" 1026 "presentin=4.1" 1028 "presentin=5" 1030 "presentin=5.1" 1032
+   "presentin=5.2" 1034 "presentin=6" 1036 "presentin=6.1" 1038 "presentin=6.2" 1040
+   "presentin=6.3" 1042 "presentin=7" 1044 "presentin=8" 1046 "presentin=9" 1048
+   "presentin=na" 58 "presentin=unassigned" 58 "presentin=v100" 1004 "presentin=v11" 8
+   "presentin=v110" 1006 "presentin=v120" 1008 "presentin=v121" 1010 "presentin=v130" 1012
+   "presentin=v140" 1014 "presentin=v150" 59 "presentin=v20" 1016 "presentin=v21" 1018
+   "presentin=v30" 1020 "presentin=v31" 1022 "presentin=v32" 1024 "presentin=v40" 1026
+   "presentin=v41" 1028 "presentin=v50" 1030 "presentin=v51" 1032 "presentin=v52" 1034
+   "presentin=v60" 1036 "presentin=v61" 1038 "presentin=v62" 1040 "presentin=v63" 1042
+   "presentin=v70" 1044 "presentin=v80" 1046 "presentin=v90" 1048 "print" 1206
+   "privateuse" 798 "privateusearea" 590 "prti" 1054 "ps" 846 "psalterpahlavi" 1182 "pua" 590
+   "punct" 852 "punctuation" 852 "qaac" 872 "qaai" 1050 "qmark" 1208 "qmark=f" 1209
+   "qmark=false" 1209 "qmark=n" 1209 "qmark=no" 1209 "qmark=t" 1208 "qmark=true" 1208
+   "qmark=y" 1208 "qmark=yes" 1208 "quotationmark" 1208 "quotationmark=f" 1209
+   "quotationmark=false" 1209 "quotationmark=n" 1209 "quotationmark=no" 1209
+   "quotationmark=t" 1208 "quotationmark=true" 1208 "quotationmark=y" 1208
+   "quotationmark=yes" 1208 "radical" 1210 "radical=f" 1211 "radical=false" 1211
+   "radical=n" 1211 "radical=no" 1211 "radical=t" 1210 "radical=true" 1210 "radical=y" 1210
+   "radical=yes" 1210 "regionalindicator" 938 "regionalindicator=f" 939
+   "regionalindicator=false" 939 "regionalindicator=n" 939 "regionalindicator=no" 939
+   "regionalindicator=t" 938 "regionalindicator=true" 938 "regionalindicator=y" 938
+   "regionalindicator=yes" 938 "rejang" 1212 "ri" 938 "ri=f" 939 "ri=false" 939 "ri=n" 939
+   "ri=no" 939 "ri=t" 938 "ri=true" 938 "ri=y" 938 "ri=yes" 938 "rjng" 1212 "rohg" 976
+   "rumi" 614 "ruminumeralsymbols" 614 "runic" 1214 "runr" 1214 "s" 856 "samaritan" 1220
+   "samr" 1220 "sarb" 574 "saur" 1222 "saurashtra" 1222 "sc" 806 "sc=adlam" 1224
+   "sc=adlm" 1224 "sc=aghb" 60 "sc=ahom" 62 "sc=anatolianhieroglyphs" 74 "sc=arab" 1226
+   "sc=arabic" 1226 "sc=armenian" 100 "sc=armi" 102 "sc=armn" 100 "sc=avestan" 108
+   "sc=avst" 108 "sc=bali" 112 "sc=balinese" 112 "sc=bamu" 114 "sc=bamum" 114 "sc=bass" 118
+   "sc=bassavah" 118 "sc=batak" 120 "sc=batk" 120 "sc=beng" 1228 "sc=bengali" 1228
+   "sc=bhaiksuki" 124 "sc=bhks" 124 "sc=bopo" 1230 "sc=bopomofo" 1230 "sc=brah" 758
+   "sc=brahmi" 758 "sc=brai" 168 "sc=braille" 168 "sc=bugi" 1232 "sc=buginese" 1232
+   "sc=buhd" 1234 "sc=buhid" 1234 "sc=cakm" 1236 "sc=canadianaboriginal" 784 "sc=cans" 784
+   "sc=cari" 786 "sc=carian" 786 "sc=caucasianalbanian" 60 "sc=chakma" 1236 "sc=cham" 862
+   "sc=cher" 864 "sc=cherokee" 864 "sc=chorasmian" 866 "sc=chrs" 866 "sc=common" 1238
+   "sc=copt" 1240 "sc=coptic" 1240 "sc=cpmn" 1242 "sc=cprt" 1244 "sc=cuneiform" 878
+   "sc=cypriot" 1244 "sc=cyprominoan" 1242 "sc=cyrillic" 1246 "sc=cyrl" 1246 "sc=deseret" 270
+   "sc=deva" 1248 "sc=devanagari" 1248 "sc=diak" 892 "sc=divesakuru" 892 "sc=dogr" 1250
+   "sc=dogra" 1250 "sc=dsrt" 270 "sc=dupl" 1252 "sc=duployan" 1252 "sc=egyp" 906
+   "sc=egyptianhieroglyphs" 906 "sc=elba" 908 "sc=elbasan" 908 "sc=elym" 910 "sc=elymaic" 910
+   "sc=ethi" 914 "sc=ethiopic" 914 "sc=geor" 1254 "sc=georgian" 1254 "sc=glag" 1256
+   "sc=glagolitic" 1256 "sc=gong" 1258 "sc=gonm" 1260 "sc=goth" 956 "sc=gothic" 956
+   "sc=gran" 1262 "sc=grantha" 1262 "sc=greek" 1264 "sc=grek" 1264 "sc=gujarati" 1266
+   "sc=gujr" 1266 "sc=gunjalagondi" 1258 "sc=gurmukhi" 1268 "sc=guru" 1268 "sc=han" 1270
+   "sc=hang" 1272 "sc=hangul" 1272 "sc=hani" 1270 "sc=hanifirohingya" 1274 "sc=hano" 1276
+   "sc=hanunoo" 1276 "sc=hatr" 980 "sc=hatran" 980 "sc=hebr" 982 "sc=hebrew" 982
+   "sc=hira" 1278 "sc=hiragana" 1278 "sc=hluw" 74 "sc=hmng" 988 "sc=hmnp" 990 "sc=hung" 992
+   "sc=imperialaramaic" 102 "sc=inherited" 1280 "sc=inscriptionalpahlavi" 1052
+   "sc=inscriptionalparthian" 1054 "sc=ital" 1056 "sc=java" 1282 "sc=javanese" 1282
+   "sc=kaithi" 1284 "sc=kali" 1286 "sc=kana" 1288 "sc=kannada" 1290 "sc=katakana" 1288
+   "sc=kawi" 1068 "sc=kayahli" 1286 "sc=khar" 1070 "sc=kharoshthi" 1070
+   "sc=khitansmallscript" 1072 "sc=khmer" 1074 "sc=khmr" 1074 "sc=khoj" 1292 "sc=khojki" 1292
+   "sc=khudawadi" 1294 "sc=kits" 1072 "sc=knda" 1290 "sc=kthi" 1284 "sc=lana" 1082
+   "sc=lao" 1084 "sc=laoo" 1084 "sc=latin" 1296 "sc=latn" 1296 "sc=lepc" 1088 "sc=lepcha" 1088
+   "sc=limb" 1298 "sc=limbu" 1298 "sc=lina" 1300 "sc=linb" 1302 "sc=lineara" 1300
+   "sc=linearb" 1302 "sc=lisu" 1096 "sc=lyci" 1100 "sc=lycian" 1100 "sc=lydi" 1102
+   "sc=lydian" 1102 "sc=mahajani" 1304 "sc=mahj" 1304 "sc=maka" 1106 "sc=makasar" 1106
+   "sc=malayalam" 1306 "sc=mand" 1308 "sc=mandaic" 1308 "sc=mani" 1310 "sc=manichaean" 1310
+   "sc=marc" 1114 "sc=marchen" 1114 "sc=masaramgondi" 1260 "sc=medefaidrin" 1118
+   "sc=medf" 1118 "sc=meeteimayek" 1120 "sc=mend" 1122 "sc=mendekikakui" 1122 "sc=merc" 1124
+   "sc=mero" 498 "sc=meroiticcursive" 1124 "sc=meroitichieroglyphs" 498 "sc=miao" 1126
+   "sc=mlym" 1306 "sc=modi" 1312 "sc=mong" 1314 "sc=mongolian" 1314 "sc=mro" 1132
+   "sc=mroo" 1132 "sc=mtei" 1120 "sc=mult" 1316 "sc=multani" 1316 "sc=myanmar" 1318
+   "sc=mymr" 1318 "sc=nabataean" 1140 "sc=nagm" 1142 "sc=nagmundari" 1142 "sc=nand" 1320
+   "sc=nandinagari" 1320 "sc=narb" 566 "sc=nbat" 1140 "sc=newa" 1148 "sc=newtailue" 1146
+   "sc=nko" 1322 "sc=nkoo" 1322 "sc=nshu" 1150 "sc=nushu" 1150 "sc=nyiakengpuachuehmong" 990
+   "sc=ogam" 1152 "sc=ogham" 1152 "sc=olchiki" 560 "sc=olck" 560 "sc=oldhungarian" 992
+   "sc=olditalic" 1056 "sc=oldnortharabian" 566 "sc=oldpermic" 1324 "sc=oldpersian" 1156
+   "sc=oldsogdian" 1158 "sc=oldsoutharabian" 574 "sc=oldturkic" 1160 "sc=olduyghur" 1326
+   "sc=oriya" 1328 "sc=orkh" 1160 "sc=orya" 1328 "sc=osage" 1166 "sc=osge" 1166 "sc=osma" 1168
+   "sc=osmanya" 1168 "sc=ougr" 1326 "sc=pahawhhmong" 988 "sc=palm" 594 "sc=palmyrene" 594
+   "sc=pauc" 1174 "sc=paucinhau" 1174 "sc=perm" 1324 "sc=phag" 1330 "sc=phagspa" 1330
+   "sc=phli" 1052 "sc=phlp" 1332 "sc=phnx" 1184 "sc=phoenician" 1184 "sc=plrd" 1126
+   "sc=prti" 1054 "sc=psalterpahlavi" 1332 "sc=qaac" 1240 "sc=qaai" 1280 "sc=rejang" 1212
+   "sc=rjng" 1212 "sc=rohg" 1274 "sc=runic" 1214 "sc=runr" 1214 "sc=samaritan" 1220
+   "sc=samr" 1220 "sc=sarb" 574 "sc=saur" 1222 "sc=saurashtra" 1222 "sc=sgnw" 1334
+   "sc=sharada" 622 "sc=shavian" 624 "sc=shaw" 624 "sc=shrd" 622 "sc=sidd" 1336
+   "sc=siddham" 1336 "sc=signwriting" 1334 "sc=sind" 1294 "sc=sinh" 1338 "sc=sinhala" 1338
+   "sc=sogd" 1340 "sc=sogdian" 1340 "sc=sogo" 1158 "sc=sora" 1342 "sc=sorasompeng" 1342
+   "sc=soyo" 1344 "sc=soyombo" 1344 "sc=sund" 1346 "sc=sundanese" 1346 "sc=sylo" 1348
+   "sc=sylotinagri" 1348 "sc=syrc" 1350 "sc=syriac" 1350 "sc=tagalog" 1352 "sc=tagb" 1354
+   "sc=tagbanwa" 1354 "sc=taile" 1356 "sc=taitham" 1082 "sc=taiviet" 1358 "sc=takr" 1360
+   "sc=takri" 1360 "sc=tale" 1356 "sc=talu" 1146 "sc=tamil" 1362 "sc=taml" 1362 "sc=tang" 1364
+   "sc=tangsa" 1366 "sc=tangut" 1364 "sc=tavt" 1358 "sc=telu" 1368 "sc=telugu" 1368
+   "sc=tfng" 1370 "sc=tglg" 1352 "sc=thaa" 1372 "sc=thaana" 1372 "sc=thai" 1374
+   "sc=tibetan" 1376 "sc=tibt" 1376 "sc=tifinagh" 1370 "sc=tirh" 1378 "sc=tirhuta" 1378
+   "sc=tnsa" 1366 "sc=toto" 1380 "sc=ugar" 1382 "sc=ugaritic" 1382 "sc=unknown" 1384
+   "sc=vai" 1386 "sc=vaii" 1386 "sc=vith" 1388 "sc=vithkuqi" 1388 "sc=wancho" 1390
+   "sc=wara" 1392 "sc=warangciti" 1392 "sc=wcho" 1390 "sc=xpeo" 1156 "sc=xsux" 878
+   "sc=yezi" 1394 "sc=yezidi" 1394 "sc=yi" 1396 "sc=yiii" 1396 "sc=zanabazarsquare" 1398
+   "sc=zanb" 1398 "sc=zinh" 1280 "sc=zyyy" 1238 "sc=zzzz" 1384 "script=adlam" 1224
+   "script=adlm" 1224 "script=aghb" 60 "script=ahom" 62 "script=anatolianhieroglyphs" 74
+   "script=arab" 1226 "script=arabic" 1226 "script=armenian" 100 "script=armi" 102
    "script=armn" 100 "script=avestan" 108 "script=avst" 108 "script=bali" 112
    "script=balinese" 112 "script=bamu" 114 "script=bamum" 114 "script=bass" 118
-   "script=bassavah" 118 "script=batak" 120 "script=batk" 120 "script=beng" 1202
-   "script=bengali" 1202 "script=bhaiksuki" 124 "script=bhks" 124 "script=bopo" 1204
-   "script=bopomofo" 1204 "script=brah" 758 "script=brahmi" 758 "script=brai" 168
-   "script=braille" 168 "script=bugi" 1206 "script=buginese" 1206 "script=buhd" 1208
-   "script=buhid" 1208 "script=cakm" 1210 "script=canadianaboriginal" 784 "script=cans" 784
-   "script=cari" 786 "script=carian" 786 "script=caucasianalbanian" 60 "script=chakma" 1210
+   "script=bassavah" 118 "script=batak" 120 "script=batk" 120 "script=beng" 1228
+   "script=bengali" 1228 "script=bhaiksuki" 124 "script=bhks" 124 "script=bopo" 1230
+   "script=bopomofo" 1230 "script=brah" 758 "script=brahmi" 758 "script=brai" 168
+   "script=braille" 168 "script=bugi" 1232 "script=buginese" 1232 "script=buhd" 1234
+   "script=buhid" 1234 "script=cakm" 1236 "script=canadianaboriginal" 784 "script=cans" 784
+   "script=cari" 786 "script=carian" 786 "script=caucasianalbanian" 60 "script=chakma" 1236
    "script=cham" 862 "script=cher" 864 "script=cherokee" 864 "script=chorasmian" 866
-   "script=chrs" 866 "script=common" 1212 "script=copt" 1214 "script=coptic" 1214
-   "script=cpmn" 1216 "script=cprt" 1218 "script=cuneiform" 878 "script=cypriot" 1218
-   "script=cyprominoan" 1216 "script=cyrillic" 1220 "script=cyrl" 1220 "script=deseret" 270
-   "script=deva" 1222 "script=devanagari" 1222 "script=diak" 892 "script=divesakuru" 892
-   "script=dogr" 1224 "script=dogra" 1224 "script=dsrt" 270 "script=dupl" 1226
-   "script=duployan" 1226 "script=egyp" 906 "script=egyptianhieroglyphs" 906 "script=elba" 908
+   "script=chrs" 866 "script=common" 1238 "script=copt" 1240 "script=coptic" 1240
+   "script=cpmn" 1242 "script=cprt" 1244 "script=cuneiform" 878 "script=cypriot" 1244
+   "script=cyprominoan" 1242 "script=cyrillic" 1246 "script=cyrl" 1246 "script=deseret" 270
+   "script=deva" 1248 "script=devanagari" 1248 "script=diak" 892 "script=divesakuru" 892
+   "script=dogr" 1250 "script=dogra" 1250 "script=dsrt" 270 "script=dupl" 1252
+   "script=duployan" 1252 "script=egyp" 906 "script=egyptianhieroglyphs" 906 "script=elba" 908
    "script=elbasan" 908 "script=elym" 910 "script=elymaic" 910 "script=ethi" 914
-   "script=ethiopic" 914 "script=geor" 1228 "script=georgian" 1228 "script=glag" 1230
-   "script=glagolitic" 1230 "script=gong" 1232 "script=gonm" 1234 "script=goth" 928
-   "script=gothic" 928 "script=gran" 1236 "script=grantha" 1236 "script=greek" 1238
-   "script=grek" 1238 "script=gujarati" 1240 "script=gujr" 1240 "script=gunjalagondi" 1232
-   "script=gurmukhi" 1242 "script=guru" 1242 "script=han" 1244 "script=hang" 1246
-   "script=hangul" 1246 "script=hani" 1244 "script=hanifirohingya" 1248 "script=hano" 1250
-   "script=hanunoo" 1250 "script=hatr" 952 "script=hatran" 952 "script=hebr" 954
-   "script=hebrew" 954 "script=hira" 1252 "script=hiragana" 1252 "script=hluw" 74
-   "script=hmng" 960 "script=hmnp" 962 "script=hung" 964 "script=imperialaramaic" 102
-   "script=inherited" 1254 "script=inscriptionalpahlavi" 1024
-   "script=inscriptionalparthian" 1026 "script=ital" 1028 "script=java" 1256
-   "script=javanese" 1256 "script=kaithi" 1258 "script=kali" 1260 "script=kana" 1262
-   "script=kannada" 1264 "script=katakana" 1262 "script=kawi" 1040 "script=kayahli" 1260
-   "script=khar" 1042 "script=kharoshthi" 1042 "script=khitansmallscript" 1044
-   "script=khmer" 1046 "script=khmr" 1046 "script=khoj" 1266 "script=khojki" 1266
-   "script=khudawadi" 1268 "script=kits" 1044 "script=knda" 1264 "script=kthi" 1258
-   "script=lana" 1054 "script=lao" 1056 "script=laoo" 1056 "script=latin" 1270
-   "script=latn" 1270 "script=lepc" 1060 "script=lepcha" 1060 "script=limb" 1272
-   "script=limbu" 1272 "script=lina" 1274 "script=linb" 1276 "script=lineara" 1274
-   "script=linearb" 1276 "script=lisu" 1068 "script=lyci" 1072 "script=lycian" 1072
-   "script=lydi" 1074 "script=lydian" 1074 "script=mahajani" 1278 "script=mahj" 1278
-   "script=maka" 1078 "script=makasar" 1078 "script=malayalam" 1280 "script=mand" 1282
-   "script=mandaic" 1282 "script=mani" 1284 "script=manichaean" 1284 "script=marc" 1086
-   "script=marchen" 1086 "script=masaramgondi" 1234 "script=medefaidrin" 1090
-   "script=medf" 1090 "script=meeteimayek" 1092 "script=mend" 1094 "script=mendekikakui" 1094
-   "script=merc" 1096 "script=mero" 498 "script=meroiticcursive" 1096
-   "script=meroitichieroglyphs" 498 "script=miao" 1098 "script=mlym" 1280 "script=modi" 1286
-   "script=mong" 1288 "script=mongolian" 1288 "script=mro" 1104 "script=mroo" 1104
-   "script=mtei" 1092 "script=mult" 1290 "script=multani" 1290 "script=myanmar" 1292
-   "script=mymr" 1292 "script=nabataean" 1112 "script=nagm" 1114 "script=nagmundari" 1114
-   "script=nand" 1294 "script=nandinagari" 1294 "script=narb" 566 "script=nbat" 1112
-   "script=newa" 1120 "script=newtailue" 1118 "script=nko" 1296 "script=nkoo" 1296
-   "script=nshu" 1122 "script=nushu" 1122 "script=nyiakengpuachuehmong" 962 "script=ogam" 1124
-   "script=ogham" 1124 "script=olchiki" 560 "script=olck" 560 "script=oldhungarian" 964
-   "script=olditalic" 1028 "script=oldnortharabian" 566 "script=oldpermic" 1298
-   "script=oldpersian" 1128 "script=oldsogdian" 1130 "script=oldsoutharabian" 574
-   "script=oldturkic" 1132 "script=olduyghur" 1300 "script=oriya" 1302 "script=orkh" 1132
-   "script=orya" 1302 "script=osage" 1138 "script=osge" 1138 "script=osma" 1140
-   "script=osmanya" 1140 "script=ougr" 1300 "script=pahawhhmong" 960 "script=palm" 594
-   "script=palmyrene" 594 "script=pauc" 1146 "script=paucinhau" 1146 "script=perm" 1298
-   "script=phag" 1304 "script=phagspa" 1304 "script=phli" 1024 "script=phlp" 1306
-   "script=phnx" 1156 "script=phoenician" 1156 "script=plrd" 1098 "script=prti" 1026
-   "script=psalterpahlavi" 1306 "script=qaac" 1214 "script=qaai" 1254 "script=rejang" 1186
-   "script=rjng" 1186 "script=rohg" 1248 "script=runic" 1188 "script=runr" 1188
-   "script=samaritan" 1194 "script=samr" 1194 "script=sarb" 574 "script=saur" 1196
-   "script=saurashtra" 1196 "script=sgnw" 1308 "script=sharada" 622 "script=shavian" 624
-   "script=shaw" 624 "script=shrd" 622 "script=sidd" 1310 "script=siddham" 1310
-   "script=signwriting" 1308 "script=sind" 1268 "script=sinh" 1312 "script=sinhala" 1312
-   "script=sogd" 1314 "script=sogdian" 1314 "script=sogo" 1130 "script=sora" 1316
-   "script=sorasompeng" 1316 "script=soyo" 1318 "script=soyombo" 1318 "script=sund" 1320
-   "script=sundanese" 1320 "script=sylo" 1322 "script=sylotinagri" 1322 "script=syrc" 1324
-   "script=syriac" 1324 "script=tagalog" 1326 "script=tagb" 1328 "script=tagbanwa" 1328
-   "script=taile" 1330 "script=taitham" 1054 "script=taiviet" 1332 "script=takr" 1334
-   "script=takri" 1334 "script=tale" 1330 "script=talu" 1118 "script=tamil" 1336
-   "script=taml" 1336 "script=tang" 1338 "script=tangsa" 1340 "script=tangut" 1338
-   "script=tavt" 1332 "script=telu" 1342 "script=telugu" 1342 "script=tfng" 1344
-   "script=tglg" 1326 "script=thaa" 1346 "script=thaana" 1346 "script=thai" 1348
-   "script=tibetan" 1350 "script=tibt" 1350 "script=tifinagh" 1344 "script=tirh" 1352
-   "script=tirhuta" 1352 "script=tnsa" 1340 "script=toto" 1354 "script=ugar" 1356
-   "script=ugaritic" 1356 "script=unknown" 1358 "script=vai" 1360 "script=vaii" 1360
-   "script=vith" 1362 "script=vithkuqi" 1362 "script=wancho" 1364 "script=wara" 1366
-   "script=warangciti" 1366 "script=wcho" 1364 "script=xpeo" 1128 "script=xsux" 878
-   "script=yezi" 1368 "script=yezidi" 1368 "script=yi" 1370 "script=yiii" 1370
-   "script=zanabazarsquare" 1372 "script=zanb" 1372 "script=zinh" 1254 "script=zyyy" 1212
-   "script=zzzz" 1358 "scriptextensions=adlam" 4 "scriptextensions=adlm" 4
+   "script=ethiopic" 914 "script=geor" 1254 "script=georgian" 1254 "script=glag" 1256
+   "script=glagolitic" 1256 "script=gong" 1258 "script=gonm" 1260 "script=goth" 956
+   "script=gothic" 956 "script=gran" 1262 "script=grantha" 1262 "script=greek" 1264
+   "script=grek" 1264 "script=gujarati" 1266 "script=gujr" 1266 "script=gunjalagondi" 1258
+   "script=gurmukhi" 1268 "script=guru" 1268 "script=han" 1270 "script=hang" 1272
+   "script=hangul" 1272 "script=hani" 1270 "script=hanifirohingya" 1274 "script=hano" 1276
+   "script=hanunoo" 1276 "script=hatr" 980 "script=hatran" 980 "script=hebr" 982
+   "script=hebrew" 982 "script=hira" 1278 "script=hiragana" 1278 "script=hluw" 74
+   "script=hmng" 988 "script=hmnp" 990 "script=hung" 992 "script=imperialaramaic" 102
+   "script=inherited" 1280 "script=inscriptionalpahlavi" 1052
+   "script=inscriptionalparthian" 1054 "script=ital" 1056 "script=java" 1282
+   "script=javanese" 1282 "script=kaithi" 1284 "script=kali" 1286 "script=kana" 1288
+   "script=kannada" 1290 "script=katakana" 1288 "script=kawi" 1068 "script=kayahli" 1286
+   "script=khar" 1070 "script=kharoshthi" 1070 "script=khitansmallscript" 1072
+   "script=khmer" 1074 "script=khmr" 1074 "script=khoj" 1292 "script=khojki" 1292
+   "script=khudawadi" 1294 "script=kits" 1072 "script=knda" 1290 "script=kthi" 1284
+   "script=lana" 1082 "script=lao" 1084 "script=laoo" 1084 "script=latin" 1296
+   "script=latn" 1296 "script=lepc" 1088 "script=lepcha" 1088 "script=limb" 1298
+   "script=limbu" 1298 "script=lina" 1300 "script=linb" 1302 "script=lineara" 1300
+   "script=linearb" 1302 "script=lisu" 1096 "script=lyci" 1100 "script=lycian" 1100
+   "script=lydi" 1102 "script=lydian" 1102 "script=mahajani" 1304 "script=mahj" 1304
+   "script=maka" 1106 "script=makasar" 1106 "script=malayalam" 1306 "script=mand" 1308
+   "script=mandaic" 1308 "script=mani" 1310 "script=manichaean" 1310 "script=marc" 1114
+   "script=marchen" 1114 "script=masaramgondi" 1260 "script=medefaidrin" 1118
+   "script=medf" 1118 "script=meeteimayek" 1120 "script=mend" 1122 "script=mendekikakui" 1122
+   "script=merc" 1124 "script=mero" 498 "script=meroiticcursive" 1124
+   "script=meroitichieroglyphs" 498 "script=miao" 1126 "script=mlym" 1306 "script=modi" 1312
+   "script=mong" 1314 "script=mongolian" 1314 "script=mro" 1132 "script=mroo" 1132
+   "script=mtei" 1120 "script=mult" 1316 "script=multani" 1316 "script=myanmar" 1318
+   "script=mymr" 1318 "script=nabataean" 1140 "script=nagm" 1142 "script=nagmundari" 1142
+   "script=nand" 1320 "script=nandinagari" 1320 "script=narb" 566 "script=nbat" 1140
+   "script=newa" 1148 "script=newtailue" 1146 "script=nko" 1322 "script=nkoo" 1322
+   "script=nshu" 1150 "script=nushu" 1150 "script=nyiakengpuachuehmong" 990 "script=ogam" 1152
+   "script=ogham" 1152 "script=olchiki" 560 "script=olck" 560 "script=oldhungarian" 992
+   "script=olditalic" 1056 "script=oldnortharabian" 566 "script=oldpermic" 1324
+   "script=oldpersian" 1156 "script=oldsogdian" 1158 "script=oldsoutharabian" 574
+   "script=oldturkic" 1160 "script=olduyghur" 1326 "script=oriya" 1328 "script=orkh" 1160
+   "script=orya" 1328 "script=osage" 1166 "script=osge" 1166 "script=osma" 1168
+   "script=osmanya" 1168 "script=ougr" 1326 "script=pahawhhmong" 988 "script=palm" 594
+   "script=palmyrene" 594 "script=pauc" 1174 "script=paucinhau" 1174 "script=perm" 1324
+   "script=phag" 1330 "script=phagspa" 1330 "script=phli" 1052 "script=phlp" 1332
+   "script=phnx" 1184 "script=phoenician" 1184 "script=plrd" 1126 "script=prti" 1054
+   "script=psalterpahlavi" 1332 "script=qaac" 1240 "script=qaai" 1280 "script=rejang" 1212
+   "script=rjng" 1212 "script=rohg" 1274 "script=runic" 1214 "script=runr" 1214
+   "script=samaritan" 1220 "script=samr" 1220 "script=sarb" 574 "script=saur" 1222
+   "script=saurashtra" 1222 "script=sgnw" 1334 "script=sharada" 622 "script=shavian" 624
+   "script=shaw" 624 "script=shrd" 622 "script=sidd" 1336 "script=siddham" 1336
+   "script=signwriting" 1334 "script=sind" 1294 "script=sinh" 1338 "script=sinhala" 1338
+   "script=sogd" 1340 "script=sogdian" 1340 "script=sogo" 1158 "script=sora" 1342
+   "script=sorasompeng" 1342 "script=soyo" 1344 "script=soyombo" 1344 "script=sund" 1346
+   "script=sundanese" 1346 "script=sylo" 1348 "script=sylotinagri" 1348 "script=syrc" 1350
+   "script=syriac" 1350 "script=tagalog" 1352 "script=tagb" 1354 "script=tagbanwa" 1354
+   "script=taile" 1356 "script=taitham" 1082 "script=taiviet" 1358 "script=takr" 1360
+   "script=takri" 1360 "script=tale" 1356 "script=talu" 1146 "script=tamil" 1362
+   "script=taml" 1362 "script=tang" 1364 "script=tangsa" 1366 "script=tangut" 1364
+   "script=tavt" 1358 "script=telu" 1368 "script=telugu" 1368 "script=tfng" 1370
+   "script=tglg" 1352 "script=thaa" 1372 "script=thaana" 1372 "script=thai" 1374
+   "script=tibetan" 1376 "script=tibt" 1376 "script=tifinagh" 1370 "script=tirh" 1378
+   "script=tirhuta" 1378 "script=tnsa" 1366 "script=toto" 1380 "script=ugar" 1382
+   "script=ugaritic" 1382 "script=unknown" 1384 "script=vai" 1386 "script=vaii" 1386
+   "script=vith" 1388 "script=vithkuqi" 1388 "script=wancho" 1390 "script=wara" 1392
+   "script=warangciti" 1392 "script=wcho" 1390 "script=xpeo" 1156 "script=xsux" 878
+   "script=yezi" 1394 "script=yezidi" 1394 "script=yi" 1396 "script=yiii" 1396
+   "script=zanabazarsquare" 1398 "script=zanb" 1398 "script=zinh" 1280 "script=zyyy" 1238
+   "script=zzzz" 1384 "scriptextensions=adlam" 4 "scriptextensions=adlm" 4
    "scriptextensions=aghb" 60 "scriptextensions=ahom" 62
    "scriptextensions=anatolianhieroglyphs" 74 "scriptextensions=arab" 84
    "scriptextensions=arabic" 84 "scriptextensions=armenian" 100 "scriptextensions=armi" 102
@@ -2282,104 +2310,104 @@
    "scriptextensions=egyp" 906 "scriptextensions=egyptianhieroglyphs" 906
    "scriptextensions=elba" 908 "scriptextensions=elbasan" 908 "scriptextensions=elym" 910
    "scriptextensions=elymaic" 910 "scriptextensions=ethi" 914 "scriptextensions=ethiopic" 914
-   "scriptextensions=geor" 920 "scriptextensions=georgian" 920 "scriptextensions=glag" 922
-   "scriptextensions=glagolitic" 922 "scriptextensions=gong" 924 "scriptextensions=gonm" 926
-   "scriptextensions=goth" 928 "scriptextensions=gothic" 928 "scriptextensions=gran" 934
-   "scriptextensions=grantha" 934 "scriptextensions=greek" 938 "scriptextensions=grek" 938
-   "scriptextensions=gujarati" 940 "scriptextensions=gujr" 940
-   "scriptextensions=gunjalagondi" 924 "scriptextensions=gurmukhi" 942
-   "scriptextensions=guru" 942 "scriptextensions=han" 944 "scriptextensions=hang" 946
-   "scriptextensions=hangul" 946 "scriptextensions=hani" 944
-   "scriptextensions=hanifirohingya" 948 "scriptextensions=hano" 950
-   "scriptextensions=hanunoo" 950 "scriptextensions=hatr" 952 "scriptextensions=hatran" 952
-   "scriptextensions=hebr" 954 "scriptextensions=hebrew" 954 "scriptextensions=hira" 958
-   "scriptextensions=hiragana" 958 "scriptextensions=hluw" 74 "scriptextensions=hmng" 960
-   "scriptextensions=hmnp" 962 "scriptextensions=hung" 964
-   "scriptextensions=imperialaramaic" 102 "scriptextensions=inherited" 1022
-   "scriptextensions=inscriptionalpahlavi" 1024 "scriptextensions=inscriptionalparthian" 1026
-   "scriptextensions=ital" 1028 "scriptextensions=java" 1030 "scriptextensions=javanese" 1030
-   "scriptextensions=kaithi" 1034 "scriptextensions=kali" 410 "scriptextensions=kana" 1036
-   "scriptextensions=kannada" 1038 "scriptextensions=katakana" 1036
-   "scriptextensions=kawi" 1040 "scriptextensions=kayahli" 410 "scriptextensions=khar" 1042
-   "scriptextensions=kharoshthi" 1042 "scriptextensions=khitansmallscript" 1044
-   "scriptextensions=khmer" 1046 "scriptextensions=khmr" 1046 "scriptextensions=khoj" 1048
-   "scriptextensions=khojki" 1048 "scriptextensions=khudawadi" 1050
-   "scriptextensions=kits" 1044 "scriptextensions=knda" 1038 "scriptextensions=kthi" 1034
-   "scriptextensions=lana" 1054 "scriptextensions=lao" 1056 "scriptextensions=laoo" 1056
-   "scriptextensions=latin" 1058 "scriptextensions=latn" 1058 "scriptextensions=lepc" 1060
-   "scriptextensions=lepcha" 1060 "scriptextensions=limb" 1062 "scriptextensions=limbu" 1062
-   "scriptextensions=lina" 1064 "scriptextensions=linb" 1066 "scriptextensions=lineara" 1064
-   "scriptextensions=linearb" 1066 "scriptextensions=lisu" 1068 "scriptextensions=lyci" 1072
-   "scriptextensions=lycian" 1072 "scriptextensions=lydi" 1074 "scriptextensions=lydian" 1074
-   "scriptextensions=mahajani" 1076 "scriptextensions=mahj" 1076 "scriptextensions=maka" 1078
-   "scriptextensions=makasar" 1078 "scriptextensions=malayalam" 1080
-   "scriptextensions=mand" 1082 "scriptextensions=mandaic" 1082 "scriptextensions=mani" 1084
-   "scriptextensions=manichaean" 1084 "scriptextensions=marc" 1086
-   "scriptextensions=marchen" 1086 "scriptextensions=masaramgondi" 926
-   "scriptextensions=medefaidrin" 1090 "scriptextensions=medf" 1090
-   "scriptextensions=meeteimayek" 1092 "scriptextensions=mend" 1094
-   "scriptextensions=mendekikakui" 1094 "scriptextensions=merc" 1096
-   "scriptextensions=mero" 498 "scriptextensions=meroiticcursive" 1096
-   "scriptextensions=meroitichieroglyphs" 498 "scriptextensions=miao" 1098
-   "scriptextensions=mlym" 1080 "scriptextensions=modi" 1100 "scriptextensions=mong" 1102
-   "scriptextensions=mongolian" 1102 "scriptextensions=mro" 1104 "scriptextensions=mroo" 1104
-   "scriptextensions=mtei" 1092 "scriptextensions=mult" 1106 "scriptextensions=multani" 1106
-   "scriptextensions=myanmar" 1108 "scriptextensions=mymr" 1108
-   "scriptextensions=nabataean" 1112 "scriptextensions=nagm" 1114
-   "scriptextensions=nagmundari" 1114 "scriptextensions=nand" 1116
-   "scriptextensions=nandinagari" 1116 "scriptextensions=narb" 566
-   "scriptextensions=nbat" 1112 "scriptextensions=newa" 1120 "scriptextensions=newtailue" 1118
-   "scriptextensions=nko" 1110 "scriptextensions=nkoo" 1110 "scriptextensions=nshu" 1122
-   "scriptextensions=nushu" 1122 "scriptextensions=nyiakengpuachuehmong" 962
-   "scriptextensions=ogam" 1124 "scriptextensions=ogham" 1124 "scriptextensions=olchiki" 560
-   "scriptextensions=olck" 560 "scriptextensions=oldhungarian" 964
-   "scriptextensions=olditalic" 1028 "scriptextensions=oldnortharabian" 566
-   "scriptextensions=oldpermic" 1126 "scriptextensions=oldpersian" 1128
-   "scriptextensions=oldsogdian" 1130 "scriptextensions=oldsoutharabian" 574
-   "scriptextensions=oldturkic" 1132 "scriptextensions=olduyghur" 1134
-   "scriptextensions=oriya" 1136 "scriptextensions=orkh" 1132 "scriptextensions=orya" 1136
-   "scriptextensions=osage" 1138 "scriptextensions=osge" 1138 "scriptextensions=osma" 1140
-   "scriptextensions=osmanya" 1140 "scriptextensions=ougr" 1134
-   "scriptextensions=pahawhhmong" 960 "scriptextensions=palm" 594
-   "scriptextensions=palmyrene" 594 "scriptextensions=pauc" 1146
-   "scriptextensions=paucinhau" 1146 "scriptextensions=perm" 1126 "scriptextensions=phag" 1152
-   "scriptextensions=phagspa" 1152 "scriptextensions=phli" 1024 "scriptextensions=phlp" 1154
-   "scriptextensions=phnx" 1156 "scriptextensions=phoenician" 1156
-   "scriptextensions=plrd" 1098 "scriptextensions=prti" 1026
-   "scriptextensions=psalterpahlavi" 1154 "scriptextensions=qaac" 872
-   "scriptextensions=qaai" 1022 "scriptextensions=rejang" 1186 "scriptextensions=rjng" 1186
-   "scriptextensions=rohg" 948 "scriptextensions=runic" 1188 "scriptextensions=runr" 1188
-   "scriptextensions=samaritan" 1194 "scriptextensions=samr" 1194 "scriptextensions=sarb" 574
-   "scriptextensions=saur" 1196 "scriptextensions=saurashtra" 1196
-   "scriptextensions=sgnw" 1308 "scriptextensions=sharada" 1374 "scriptextensions=shavian" 624
-   "scriptextensions=shaw" 624 "scriptextensions=shrd" 1374 "scriptextensions=sidd" 1310
-   "scriptextensions=siddham" 1310 "scriptextensions=signwriting" 1308
-   "scriptextensions=sind" 1050 "scriptextensions=sinh" 1376 "scriptextensions=sinhala" 1376
-   "scriptextensions=sogd" 1378 "scriptextensions=sogdian" 1378 "scriptextensions=sogo" 1130
-   "scriptextensions=sora" 1316 "scriptextensions=sorasompeng" 1316
-   "scriptextensions=soyo" 1318 "scriptextensions=soyombo" 1318 "scriptextensions=sund" 1320
-   "scriptextensions=sundanese" 1320 "scriptextensions=sylo" 1380
-   "scriptextensions=sylotinagri" 1380 "scriptextensions=syrc" 1382
-   "scriptextensions=syriac" 1382 "scriptextensions=tagalog" 1384 "scriptextensions=tagb" 1386
-   "scriptextensions=tagbanwa" 1386 "scriptextensions=taile" 1388
-   "scriptextensions=taitham" 1054 "scriptextensions=taiviet" 1332
-   "scriptextensions=takr" 1390 "scriptextensions=takri" 1390 "scriptextensions=tale" 1388
-   "scriptextensions=talu" 1118 "scriptextensions=tamil" 1392 "scriptextensions=taml" 1392
-   "scriptextensions=tang" 1338 "scriptextensions=tangsa" 1340 "scriptextensions=tangut" 1338
-   "scriptextensions=tavt" 1332 "scriptextensions=telu" 1394 "scriptextensions=telugu" 1394
-   "scriptextensions=tfng" 1344 "scriptextensions=tglg" 1384 "scriptextensions=thaa" 1396
-   "scriptextensions=thaana" 1396 "scriptextensions=thai" 1348 "scriptextensions=tibetan" 1350
-   "scriptextensions=tibt" 1350 "scriptextensions=tifinagh" 1344 "scriptextensions=tirh" 1398
-   "scriptextensions=tirhuta" 1398 "scriptextensions=tnsa" 1340 "scriptextensions=toto" 1354
-   "scriptextensions=ugar" 1356 "scriptextensions=ugaritic" 1356
-   "scriptextensions=unknown" 1358 "scriptextensions=vai" 1360 "scriptextensions=vaii" 1360
-   "scriptextensions=vith" 1362 "scriptextensions=vithkuqi" 1362
-   "scriptextensions=wancho" 1364 "scriptextensions=wara" 1366
-   "scriptextensions=warangciti" 1366 "scriptextensions=wcho" 1364
-   "scriptextensions=xpeo" 1128 "scriptextensions=xsux" 878 "scriptextensions=yezi" 1400
-   "scriptextensions=yezidi" 1400 "scriptextensions=yi" 1402 "scriptextensions=yiii" 1402
-   "scriptextensions=zanabazarsquare" 1372 "scriptextensions=zanb" 1372
-   "scriptextensions=zinh" 1022 "scriptextensions=zyyy" 868 "scriptextensions=zzzz" 1358
+   "scriptextensions=geor" 948 "scriptextensions=georgian" 948 "scriptextensions=glag" 950
+   "scriptextensions=glagolitic" 950 "scriptextensions=gong" 952 "scriptextensions=gonm" 954
+   "scriptextensions=goth" 956 "scriptextensions=gothic" 956 "scriptextensions=gran" 962
+   "scriptextensions=grantha" 962 "scriptextensions=greek" 966 "scriptextensions=grek" 966
+   "scriptextensions=gujarati" 968 "scriptextensions=gujr" 968
+   "scriptextensions=gunjalagondi" 952 "scriptextensions=gurmukhi" 970
+   "scriptextensions=guru" 970 "scriptextensions=han" 972 "scriptextensions=hang" 974
+   "scriptextensions=hangul" 974 "scriptextensions=hani" 972
+   "scriptextensions=hanifirohingya" 976 "scriptextensions=hano" 978
+   "scriptextensions=hanunoo" 978 "scriptextensions=hatr" 980 "scriptextensions=hatran" 980
+   "scriptextensions=hebr" 982 "scriptextensions=hebrew" 982 "scriptextensions=hira" 986
+   "scriptextensions=hiragana" 986 "scriptextensions=hluw" 74 "scriptextensions=hmng" 988
+   "scriptextensions=hmnp" 990 "scriptextensions=hung" 992
+   "scriptextensions=imperialaramaic" 102 "scriptextensions=inherited" 1050
+   "scriptextensions=inscriptionalpahlavi" 1052 "scriptextensions=inscriptionalparthian" 1054
+   "scriptextensions=ital" 1056 "scriptextensions=java" 1058 "scriptextensions=javanese" 1058
+   "scriptextensions=kaithi" 1062 "scriptextensions=kali" 410 "scriptextensions=kana" 1064
+   "scriptextensions=kannada" 1066 "scriptextensions=katakana" 1064
+   "scriptextensions=kawi" 1068 "scriptextensions=kayahli" 410 "scriptextensions=khar" 1070
+   "scriptextensions=kharoshthi" 1070 "scriptextensions=khitansmallscript" 1072
+   "scriptextensions=khmer" 1074 "scriptextensions=khmr" 1074 "scriptextensions=khoj" 1076
+   "scriptextensions=khojki" 1076 "scriptextensions=khudawadi" 1078
+   "scriptextensions=kits" 1072 "scriptextensions=knda" 1066 "scriptextensions=kthi" 1062
+   "scriptextensions=lana" 1082 "scriptextensions=lao" 1084 "scriptextensions=laoo" 1084
+   "scriptextensions=latin" 1086 "scriptextensions=latn" 1086 "scriptextensions=lepc" 1088
+   "scriptextensions=lepcha" 1088 "scriptextensions=limb" 1090 "scriptextensions=limbu" 1090
+   "scriptextensions=lina" 1092 "scriptextensions=linb" 1094 "scriptextensions=lineara" 1092
+   "scriptextensions=linearb" 1094 "scriptextensions=lisu" 1096 "scriptextensions=lyci" 1100
+   "scriptextensions=lycian" 1100 "scriptextensions=lydi" 1102 "scriptextensions=lydian" 1102
+   "scriptextensions=mahajani" 1104 "scriptextensions=mahj" 1104 "scriptextensions=maka" 1106
+   "scriptextensions=makasar" 1106 "scriptextensions=malayalam" 1108
+   "scriptextensions=mand" 1110 "scriptextensions=mandaic" 1110 "scriptextensions=mani" 1112
+   "scriptextensions=manichaean" 1112 "scriptextensions=marc" 1114
+   "scriptextensions=marchen" 1114 "scriptextensions=masaramgondi" 954
+   "scriptextensions=medefaidrin" 1118 "scriptextensions=medf" 1118
+   "scriptextensions=meeteimayek" 1120 "scriptextensions=mend" 1122
+   "scriptextensions=mendekikakui" 1122 "scriptextensions=merc" 1124
+   "scriptextensions=mero" 498 "scriptextensions=meroiticcursive" 1124
+   "scriptextensions=meroitichieroglyphs" 498 "scriptextensions=miao" 1126
+   "scriptextensions=mlym" 1108 "scriptextensions=modi" 1128 "scriptextensions=mong" 1130
+   "scriptextensions=mongolian" 1130 "scriptextensions=mro" 1132 "scriptextensions=mroo" 1132
+   "scriptextensions=mtei" 1120 "scriptextensions=mult" 1134 "scriptextensions=multani" 1134
+   "scriptextensions=myanmar" 1136 "scriptextensions=mymr" 1136
+   "scriptextensions=nabataean" 1140 "scriptextensions=nagm" 1142
+   "scriptextensions=nagmundari" 1142 "scriptextensions=nand" 1144
+   "scriptextensions=nandinagari" 1144 "scriptextensions=narb" 566
+   "scriptextensions=nbat" 1140 "scriptextensions=newa" 1148 "scriptextensions=newtailue" 1146
+   "scriptextensions=nko" 1138 "scriptextensions=nkoo" 1138 "scriptextensions=nshu" 1150
+   "scriptextensions=nushu" 1150 "scriptextensions=nyiakengpuachuehmong" 990
+   "scriptextensions=ogam" 1152 "scriptextensions=ogham" 1152 "scriptextensions=olchiki" 560
+   "scriptextensions=olck" 560 "scriptextensions=oldhungarian" 992
+   "scriptextensions=olditalic" 1056 "scriptextensions=oldnortharabian" 566
+   "scriptextensions=oldpermic" 1154 "scriptextensions=oldpersian" 1156
+   "scriptextensions=oldsogdian" 1158 "scriptextensions=oldsoutharabian" 574
+   "scriptextensions=oldturkic" 1160 "scriptextensions=olduyghur" 1162
+   "scriptextensions=oriya" 1164 "scriptextensions=orkh" 1160 "scriptextensions=orya" 1164
+   "scriptextensions=osage" 1166 "scriptextensions=osge" 1166 "scriptextensions=osma" 1168
+   "scriptextensions=osmanya" 1168 "scriptextensions=ougr" 1162
+   "scriptextensions=pahawhhmong" 988 "scriptextensions=palm" 594
+   "scriptextensions=palmyrene" 594 "scriptextensions=pauc" 1174
+   "scriptextensions=paucinhau" 1174 "scriptextensions=perm" 1154 "scriptextensions=phag" 1180
+   "scriptextensions=phagspa" 1180 "scriptextensions=phli" 1052 "scriptextensions=phlp" 1182
+   "scriptextensions=phnx" 1184 "scriptextensions=phoenician" 1184
+   "scriptextensions=plrd" 1126 "scriptextensions=prti" 1054
+   "scriptextensions=psalterpahlavi" 1182 "scriptextensions=qaac" 872
+   "scriptextensions=qaai" 1050 "scriptextensions=rejang" 1212 "scriptextensions=rjng" 1212
+   "scriptextensions=rohg" 976 "scriptextensions=runic" 1214 "scriptextensions=runr" 1214
+   "scriptextensions=samaritan" 1220 "scriptextensions=samr" 1220 "scriptextensions=sarb" 574
+   "scriptextensions=saur" 1222 "scriptextensions=saurashtra" 1222
+   "scriptextensions=sgnw" 1334 "scriptextensions=sharada" 1400 "scriptextensions=shavian" 624
+   "scriptextensions=shaw" 624 "scriptextensions=shrd" 1400 "scriptextensions=sidd" 1336
+   "scriptextensions=siddham" 1336 "scriptextensions=signwriting" 1334
+   "scriptextensions=sind" 1078 "scriptextensions=sinh" 1402 "scriptextensions=sinhala" 1402
+   "scriptextensions=sogd" 1404 "scriptextensions=sogdian" 1404 "scriptextensions=sogo" 1158
+   "scriptextensions=sora" 1342 "scriptextensions=sorasompeng" 1342
+   "scriptextensions=soyo" 1344 "scriptextensions=soyombo" 1344 "scriptextensions=sund" 1346
+   "scriptextensions=sundanese" 1346 "scriptextensions=sylo" 1406
+   "scriptextensions=sylotinagri" 1406 "scriptextensions=syrc" 1408
+   "scriptextensions=syriac" 1408 "scriptextensions=tagalog" 1410 "scriptextensions=tagb" 1412
+   "scriptextensions=tagbanwa" 1412 "scriptextensions=taile" 1414
+   "scriptextensions=taitham" 1082 "scriptextensions=taiviet" 1358
+   "scriptextensions=takr" 1416 "scriptextensions=takri" 1416 "scriptextensions=tale" 1414
+   "scriptextensions=talu" 1146 "scriptextensions=tamil" 1418 "scriptextensions=taml" 1418
+   "scriptextensions=tang" 1364 "scriptextensions=tangsa" 1366 "scriptextensions=tangut" 1364
+   "scriptextensions=tavt" 1358 "scriptextensions=telu" 1420 "scriptextensions=telugu" 1420
+   "scriptextensions=tfng" 1370 "scriptextensions=tglg" 1410 "scriptextensions=thaa" 1422
+   "scriptextensions=thaana" 1422 "scriptextensions=thai" 1374 "scriptextensions=tibetan" 1376
+   "scriptextensions=tibt" 1376 "scriptextensions=tifinagh" 1370 "scriptextensions=tirh" 1424
+   "scriptextensions=tirhuta" 1424 "scriptextensions=tnsa" 1366 "scriptextensions=toto" 1380
+   "scriptextensions=ugar" 1382 "scriptextensions=ugaritic" 1382
+   "scriptextensions=unknown" 1384 "scriptextensions=vai" 1386 "scriptextensions=vaii" 1386
+   "scriptextensions=vith" 1388 "scriptextensions=vithkuqi" 1388
+   "scriptextensions=wancho" 1390 "scriptextensions=wara" 1392
+   "scriptextensions=warangciti" 1392 "scriptextensions=wcho" 1390
+   "scriptextensions=xpeo" 1156 "scriptextensions=xsux" 878 "scriptextensions=yezi" 1426
+   "scriptextensions=yezidi" 1426 "scriptextensions=yi" 1428 "scriptextensions=yiii" 1428
+   "scriptextensions=zanabazarsquare" 1398 "scriptextensions=zanb" 1398
+   "scriptextensions=zinh" 1050 "scriptextensions=zyyy" 868 "scriptextensions=zzzz" 1384
    "scx=adlam" 4 "scx=adlm" 4 "scx=aghb" 60 "scx=ahom" 62 "scx=anatolianhieroglyphs" 74
    "scx=arab" 84 "scx=arabic" 84 "scx=armenian" 100 "scx=armi" 102 "scx=armn" 100
    "scx=avestan" 108 "scx=avst" 108 "scx=bali" 112 "scx=balinese" 112 "scx=bamu" 114
@@ -2395,137 +2423,137 @@
    "scx=devanagari" 888 "scx=diak" 892 "scx=divesakuru" 892 "scx=dogr" 894 "scx=dogra" 894
    "scx=dsrt" 270 "scx=dupl" 896 "scx=duployan" 896 "scx=egyp" 906
    "scx=egyptianhieroglyphs" 906 "scx=elba" 908 "scx=elbasan" 908 "scx=elym" 910
-   "scx=elymaic" 910 "scx=ethi" 914 "scx=ethiopic" 914 "scx=geor" 920 "scx=georgian" 920
-   "scx=glag" 922 "scx=glagolitic" 922 "scx=gong" 924 "scx=gonm" 926 "scx=goth" 928
-   "scx=gothic" 928 "scx=gran" 934 "scx=grantha" 934 "scx=greek" 938 "scx=grek" 938
-   "scx=gujarati" 940 "scx=gujr" 940 "scx=gunjalagondi" 924 "scx=gurmukhi" 942 "scx=guru" 942
-   "scx=han" 944 "scx=hang" 946 "scx=hangul" 946 "scx=hani" 944 "scx=hanifirohingya" 948
-   "scx=hano" 950 "scx=hanunoo" 950 "scx=hatr" 952 "scx=hatran" 952 "scx=hebr" 954
-   "scx=hebrew" 954 "scx=hira" 958 "scx=hiragana" 958 "scx=hluw" 74 "scx=hmng" 960
-   "scx=hmnp" 962 "scx=hung" 964 "scx=imperialaramaic" 102 "scx=inherited" 1022
-   "scx=inscriptionalpahlavi" 1024 "scx=inscriptionalparthian" 1026 "scx=ital" 1028
-   "scx=java" 1030 "scx=javanese" 1030 "scx=kaithi" 1034 "scx=kali" 410 "scx=kana" 1036
-   "scx=kannada" 1038 "scx=katakana" 1036 "scx=kawi" 1040 "scx=kayahli" 410 "scx=khar" 1042
-   "scx=kharoshthi" 1042 "scx=khitansmallscript" 1044 "scx=khmer" 1046 "scx=khmr" 1046
-   "scx=khoj" 1048 "scx=khojki" 1048 "scx=khudawadi" 1050 "scx=kits" 1044 "scx=knda" 1038
-   "scx=kthi" 1034 "scx=lana" 1054 "scx=lao" 1056 "scx=laoo" 1056 "scx=latin" 1058
-   "scx=latn" 1058 "scx=lepc" 1060 "scx=lepcha" 1060 "scx=limb" 1062 "scx=limbu" 1062
-   "scx=lina" 1064 "scx=linb" 1066 "scx=lineara" 1064 "scx=linearb" 1066 "scx=lisu" 1068
-   "scx=lyci" 1072 "scx=lycian" 1072 "scx=lydi" 1074 "scx=lydian" 1074 "scx=mahajani" 1076
-   "scx=mahj" 1076 "scx=maka" 1078 "scx=makasar" 1078 "scx=malayalam" 1080 "scx=mand" 1082
-   "scx=mandaic" 1082 "scx=mani" 1084 "scx=manichaean" 1084 "scx=marc" 1086 "scx=marchen" 1086
-   "scx=masaramgondi" 926 "scx=medefaidrin" 1090 "scx=medf" 1090 "scx=meeteimayek" 1092
-   "scx=mend" 1094 "scx=mendekikakui" 1094 "scx=merc" 1096 "scx=mero" 498
-   "scx=meroiticcursive" 1096 "scx=meroitichieroglyphs" 498 "scx=miao" 1098 "scx=mlym" 1080
-   "scx=modi" 1100 "scx=mong" 1102 "scx=mongolian" 1102 "scx=mro" 1104 "scx=mroo" 1104
-   "scx=mtei" 1092 "scx=mult" 1106 "scx=multani" 1106 "scx=myanmar" 1108 "scx=mymr" 1108
-   "scx=nabataean" 1112 "scx=nagm" 1114 "scx=nagmundari" 1114 "scx=nand" 1116
-   "scx=nandinagari" 1116 "scx=narb" 566 "scx=nbat" 1112 "scx=newa" 1120 "scx=newtailue" 1118
-   "scx=nko" 1110 "scx=nkoo" 1110 "scx=nshu" 1122 "scx=nushu" 1122
-   "scx=nyiakengpuachuehmong" 962 "scx=ogam" 1124 "scx=ogham" 1124 "scx=olchiki" 560
-   "scx=olck" 560 "scx=oldhungarian" 964 "scx=olditalic" 1028 "scx=oldnortharabian" 566
-   "scx=oldpermic" 1126 "scx=oldpersian" 1128 "scx=oldsogdian" 1130 "scx=oldsoutharabian" 574
-   "scx=oldturkic" 1132 "scx=olduyghur" 1134 "scx=oriya" 1136 "scx=orkh" 1132 "scx=orya" 1136
-   "scx=osage" 1138 "scx=osge" 1138 "scx=osma" 1140 "scx=osmanya" 1140 "scx=ougr" 1134
-   "scx=pahawhhmong" 960 "scx=palm" 594 "scx=palmyrene" 594 "scx=pauc" 1146
-   "scx=paucinhau" 1146 "scx=perm" 1126 "scx=phag" 1152 "scx=phagspa" 1152 "scx=phli" 1024
-   "scx=phlp" 1154 "scx=phnx" 1156 "scx=phoenician" 1156 "scx=plrd" 1098 "scx=prti" 1026
-   "scx=psalterpahlavi" 1154 "scx=qaac" 872 "scx=qaai" 1022 "scx=rejang" 1186 "scx=rjng" 1186
-   "scx=rohg" 948 "scx=runic" 1188 "scx=runr" 1188 "scx=samaritan" 1194 "scx=samr" 1194
-   "scx=sarb" 574 "scx=saur" 1196 "scx=saurashtra" 1196 "scx=sgnw" 1308 "scx=sharada" 1374
-   "scx=shavian" 624 "scx=shaw" 624 "scx=shrd" 1374 "scx=sidd" 1310 "scx=siddham" 1310
-   "scx=signwriting" 1308 "scx=sind" 1050 "scx=sinh" 1376 "scx=sinhala" 1376 "scx=sogd" 1378
-   "scx=sogdian" 1378 "scx=sogo" 1130 "scx=sora" 1316 "scx=sorasompeng" 1316 "scx=soyo" 1318
-   "scx=soyombo" 1318 "scx=sund" 1320 "scx=sundanese" 1320 "scx=sylo" 1380
-   "scx=sylotinagri" 1380 "scx=syrc" 1382 "scx=syriac" 1382 "scx=tagalog" 1384 "scx=tagb" 1386
-   "scx=tagbanwa" 1386 "scx=taile" 1388 "scx=taitham" 1054 "scx=taiviet" 1332 "scx=takr" 1390
-   "scx=takri" 1390 "scx=tale" 1388 "scx=talu" 1118 "scx=tamil" 1392 "scx=taml" 1392
-   "scx=tang" 1338 "scx=tangsa" 1340 "scx=tangut" 1338 "scx=tavt" 1332 "scx=telu" 1394
-   "scx=telugu" 1394 "scx=tfng" 1344 "scx=tglg" 1384 "scx=thaa" 1396 "scx=thaana" 1396
-   "scx=thai" 1348 "scx=tibetan" 1350 "scx=tibt" 1350 "scx=tifinagh" 1344 "scx=tirh" 1398
-   "scx=tirhuta" 1398 "scx=tnsa" 1340 "scx=toto" 1354 "scx=ugar" 1356 "scx=ugaritic" 1356
-   "scx=unknown" 1358 "scx=vai" 1360 "scx=vaii" 1360 "scx=vith" 1362 "scx=vithkuqi" 1362
-   "scx=wancho" 1364 "scx=wara" 1366 "scx=warangciti" 1366 "scx=wcho" 1364 "scx=xpeo" 1128
-   "scx=xsux" 878 "scx=yezi" 1400 "scx=yezidi" 1400 "scx=yi" 1402 "scx=yiii" 1402
-   "scx=zanabazarsquare" 1372 "scx=zanb" 1372 "scx=zinh" 1022 "scx=zyyy" 868 "scx=zzzz" 1358
-   "sd" 1190 "sd=f" 1191 "sd=false" 1191 "sd=n" 1191 "sd=no" 1191 "sd=t" 1190 "sd=true" 1190
-   "sd=y" 1190 "sd=yes" 1190 "sentenceterminal" 1192 "sentenceterminal=f" 1193
-   "sentenceterminal=false" 1193 "sentenceterminal=n" 1193 "sentenceterminal=no" 1193
-   "sentenceterminal=t" 1192 "sentenceterminal=true" 1192 "sentenceterminal=y" 1192
-   "sentenceterminal=yes" 1192 "separator" 858 "sgnw" 1308 "sharada" 1374 "shavian" 624
-   "shaw" 624 "shorthandformatcontrols" 626 "shrd" 1374 "sidd" 1310 "siddham" 1310
-   "signwriting" 1308 "sind" 1050 "sinh" 1376 "sinhala" 1376 "sinhalaarchaicnumbers" 632
+   "scx=elymaic" 910 "scx=ethi" 914 "scx=ethiopic" 914 "scx=geor" 948 "scx=georgian" 948
+   "scx=glag" 950 "scx=glagolitic" 950 "scx=gong" 952 "scx=gonm" 954 "scx=goth" 956
+   "scx=gothic" 956 "scx=gran" 962 "scx=grantha" 962 "scx=greek" 966 "scx=grek" 966
+   "scx=gujarati" 968 "scx=gujr" 968 "scx=gunjalagondi" 952 "scx=gurmukhi" 970 "scx=guru" 970
+   "scx=han" 972 "scx=hang" 974 "scx=hangul" 974 "scx=hani" 972 "scx=hanifirohingya" 976
+   "scx=hano" 978 "scx=hanunoo" 978 "scx=hatr" 980 "scx=hatran" 980 "scx=hebr" 982
+   "scx=hebrew" 982 "scx=hira" 986 "scx=hiragana" 986 "scx=hluw" 74 "scx=hmng" 988
+   "scx=hmnp" 990 "scx=hung" 992 "scx=imperialaramaic" 102 "scx=inherited" 1050
+   "scx=inscriptionalpahlavi" 1052 "scx=inscriptionalparthian" 1054 "scx=ital" 1056
+   "scx=java" 1058 "scx=javanese" 1058 "scx=kaithi" 1062 "scx=kali" 410 "scx=kana" 1064
+   "scx=kannada" 1066 "scx=katakana" 1064 "scx=kawi" 1068 "scx=kayahli" 410 "scx=khar" 1070
+   "scx=kharoshthi" 1070 "scx=khitansmallscript" 1072 "scx=khmer" 1074 "scx=khmr" 1074
+   "scx=khoj" 1076 "scx=khojki" 1076 "scx=khudawadi" 1078 "scx=kits" 1072 "scx=knda" 1066
+   "scx=kthi" 1062 "scx=lana" 1082 "scx=lao" 1084 "scx=laoo" 1084 "scx=latin" 1086
+   "scx=latn" 1086 "scx=lepc" 1088 "scx=lepcha" 1088 "scx=limb" 1090 "scx=limbu" 1090
+   "scx=lina" 1092 "scx=linb" 1094 "scx=lineara" 1092 "scx=linearb" 1094 "scx=lisu" 1096
+   "scx=lyci" 1100 "scx=lycian" 1100 "scx=lydi" 1102 "scx=lydian" 1102 "scx=mahajani" 1104
+   "scx=mahj" 1104 "scx=maka" 1106 "scx=makasar" 1106 "scx=malayalam" 1108 "scx=mand" 1110
+   "scx=mandaic" 1110 "scx=mani" 1112 "scx=manichaean" 1112 "scx=marc" 1114 "scx=marchen" 1114
+   "scx=masaramgondi" 954 "scx=medefaidrin" 1118 "scx=medf" 1118 "scx=meeteimayek" 1120
+   "scx=mend" 1122 "scx=mendekikakui" 1122 "scx=merc" 1124 "scx=mero" 498
+   "scx=meroiticcursive" 1124 "scx=meroitichieroglyphs" 498 "scx=miao" 1126 "scx=mlym" 1108
+   "scx=modi" 1128 "scx=mong" 1130 "scx=mongolian" 1130 "scx=mro" 1132 "scx=mroo" 1132
+   "scx=mtei" 1120 "scx=mult" 1134 "scx=multani" 1134 "scx=myanmar" 1136 "scx=mymr" 1136
+   "scx=nabataean" 1140 "scx=nagm" 1142 "scx=nagmundari" 1142 "scx=nand" 1144
+   "scx=nandinagari" 1144 "scx=narb" 566 "scx=nbat" 1140 "scx=newa" 1148 "scx=newtailue" 1146
+   "scx=nko" 1138 "scx=nkoo" 1138 "scx=nshu" 1150 "scx=nushu" 1150
+   "scx=nyiakengpuachuehmong" 990 "scx=ogam" 1152 "scx=ogham" 1152 "scx=olchiki" 560
+   "scx=olck" 560 "scx=oldhungarian" 992 "scx=olditalic" 1056 "scx=oldnortharabian" 566
+   "scx=oldpermic" 1154 "scx=oldpersian" 1156 "scx=oldsogdian" 1158 "scx=oldsoutharabian" 574
+   "scx=oldturkic" 1160 "scx=olduyghur" 1162 "scx=oriya" 1164 "scx=orkh" 1160 "scx=orya" 1164
+   "scx=osage" 1166 "scx=osge" 1166 "scx=osma" 1168 "scx=osmanya" 1168 "scx=ougr" 1162
+   "scx=pahawhhmong" 988 "scx=palm" 594 "scx=palmyrene" 594 "scx=pauc" 1174
+   "scx=paucinhau" 1174 "scx=perm" 1154 "scx=phag" 1180 "scx=phagspa" 1180 "scx=phli" 1052
+   "scx=phlp" 1182 "scx=phnx" 1184 "scx=phoenician" 1184 "scx=plrd" 1126 "scx=prti" 1054
+   "scx=psalterpahlavi" 1182 "scx=qaac" 872 "scx=qaai" 1050 "scx=rejang" 1212 "scx=rjng" 1212
+   "scx=rohg" 976 "scx=runic" 1214 "scx=runr" 1214 "scx=samaritan" 1220 "scx=samr" 1220
+   "scx=sarb" 574 "scx=saur" 1222 "scx=saurashtra" 1222 "scx=sgnw" 1334 "scx=sharada" 1400
+   "scx=shavian" 624 "scx=shaw" 624 "scx=shrd" 1400 "scx=sidd" 1336 "scx=siddham" 1336
+   "scx=signwriting" 1334 "scx=sind" 1078 "scx=sinh" 1402 "scx=sinhala" 1402 "scx=sogd" 1404
+   "scx=sogdian" 1404 "scx=sogo" 1158 "scx=sora" 1342 "scx=sorasompeng" 1342 "scx=soyo" 1344
+   "scx=soyombo" 1344 "scx=sund" 1346 "scx=sundanese" 1346 "scx=sylo" 1406
+   "scx=sylotinagri" 1406 "scx=syrc" 1408 "scx=syriac" 1408 "scx=tagalog" 1410 "scx=tagb" 1412
+   "scx=tagbanwa" 1412 "scx=taile" 1414 "scx=taitham" 1082 "scx=taiviet" 1358 "scx=takr" 1416
+   "scx=takri" 1416 "scx=tale" 1414 "scx=talu" 1146 "scx=tamil" 1418 "scx=taml" 1418
+   "scx=tang" 1364 "scx=tangsa" 1366 "scx=tangut" 1364 "scx=tavt" 1358 "scx=telu" 1420
+   "scx=telugu" 1420 "scx=tfng" 1370 "scx=tglg" 1410 "scx=thaa" 1422 "scx=thaana" 1422
+   "scx=thai" 1374 "scx=tibetan" 1376 "scx=tibt" 1376 "scx=tifinagh" 1370 "scx=tirh" 1424
+   "scx=tirhuta" 1424 "scx=tnsa" 1366 "scx=toto" 1380 "scx=ugar" 1382 "scx=ugaritic" 1382
+   "scx=unknown" 1384 "scx=vai" 1386 "scx=vaii" 1386 "scx=vith" 1388 "scx=vithkuqi" 1388
+   "scx=wancho" 1390 "scx=wara" 1392 "scx=warangciti" 1392 "scx=wcho" 1390 "scx=xpeo" 1156
+   "scx=xsux" 878 "scx=yezi" 1426 "scx=yezidi" 1426 "scx=yi" 1428 "scx=yiii" 1428
+   "scx=zanabazarsquare" 1398 "scx=zanb" 1398 "scx=zinh" 1050 "scx=zyyy" 868 "scx=zzzz" 1384
+   "sd" 1216 "sd=f" 1217 "sd=false" 1217 "sd=n" 1217 "sd=no" 1217 "sd=t" 1216 "sd=true" 1216
+   "sd=y" 1216 "sd=yes" 1216 "sentenceterminal" 1218 "sentenceterminal=f" 1219
+   "sentenceterminal=false" 1219 "sentenceterminal=n" 1219 "sentenceterminal=no" 1219
+   "sentenceterminal=t" 1218 "sentenceterminal=true" 1218 "sentenceterminal=y" 1218
+   "sentenceterminal=yes" 1218 "separator" 858 "sgnw" 1334 "sharada" 1400 "shavian" 624
+   "shaw" 624 "shorthandformatcontrols" 626 "shrd" 1400 "sidd" 1336 "siddham" 1336
+   "signwriting" 1334 "sind" 1078 "sinh" 1402 "sinhala" 1402 "sinhalaarchaicnumbers" 632
    "sk" 840 "sm" 834 "smallforms" 634 "smallformvariants" 634 "smallkanaext" 636
-   "smallkanaextension" 636 "so" 850 "softdotted" 1190 "softdotted=f" 1191
-   "softdotted=false" 1191 "softdotted=n" 1191 "softdotted=no" 1191 "softdotted=t" 1190
-   "softdotted=true" 1190 "softdotted=y" 1190 "softdotted=yes" 1190 "sogd" 1378 "sogdian" 1378
-   "sogo" 1130 "sora" 1316 "sorasompeng" 1316 "soyo" 1318 "soyombo" 1318 "space" 1404
-   "space=f" 1405 "space=false" 1405 "space=n" 1405 "space=no" 1405 "space=t" 1404
-   "space=true" 1404 "space=y" 1404 "space=yes" 1404 "spaceperl" 1404 "spaceseparator" 860
-   "spacingmark" 836 "spacingmodifierletters" 516 "specials" 644 "sterm" 1192 "sterm=f" 1193
-   "sterm=false" 1193 "sterm=n" 1193 "sterm=no" 1193 "sterm=t" 1192 "sterm=true" 1192
-   "sterm=y" 1192 "sterm=yes" 1192 "sund" 1320 "sundanese" 1320 "sundanesesup" 648
+   "smallkanaextension" 636 "so" 850 "softdotted" 1216 "softdotted=f" 1217
+   "softdotted=false" 1217 "softdotted=n" 1217 "softdotted=no" 1217 "softdotted=t" 1216
+   "softdotted=true" 1216 "softdotted=y" 1216 "softdotted=yes" 1216 "sogd" 1404 "sogdian" 1404
+   "sogo" 1158 "sora" 1342 "sorasompeng" 1342 "soyo" 1344 "soyombo" 1344 "space" 1430
+   "space=f" 1431 "space=false" 1431 "space=n" 1431 "space=no" 1431 "space=t" 1430
+   "space=true" 1430 "space=y" 1430 "space=yes" 1430 "spaceperl" 1430 "spaceseparator" 860
+   "spacingmark" 836 "spacingmodifierletters" 516 "specials" 644 "sterm" 1218 "sterm=f" 1219
+   "sterm=false" 1219 "sterm=n" 1219 "sterm=no" 1219 "sterm=t" 1218 "sterm=true" 1218
+   "sterm=y" 1218 "sterm=yes" 1218 "sund" 1346 "sundanese" 1346 "sundanesesup" 648
    "sundanesesupplement" 648 "suparrowsa" 650 "suparrowsb" 652 "suparrowsc" 654
    "superandsub" 666 "superscriptsandsubscripts" 666 "supmathoperators" 656
    "supplementalarrowsa" 650 "supplementalarrowsb" 652 "supplementalarrowsc" 654
    "supplementalmathematicaloperators" 656 "supplementalpunctuation" 662
    "supplementalsymbolsandpictographs" 664 "supplementaryprivateuseareaa" 658
    "supplementaryprivateuseareab" 660 "suppuaa" 658 "suppuab" 660 "suppunctuation" 662
-   "supsymbolsandpictographs" 664 "surrogate" 804 "suttonsignwriting" 668 "sylo" 1380
-   "sylotinagri" 1380 "symbol" 856 "symbolsandpictographsexta" 672
-   "symbolsandpictographsextendeda" 672 "symbolsforlegacycomputing" 674 "syrc" 1382
-   "syriac" 1382 "syriacsup" 678 "syriacsupplement" 678 "tagalog" 1384 "tagb" 1386
-   "tagbanwa" 1386 "tags" 684 "taile" 1388 "taitham" 1054 "taiviet" 1332 "taixuanjing" 692
-   "taixuanjingsymbols" 692 "takr" 1390 "takri" 1390 "tale" 1388 "talu" 1118 "tamil" 1392
-   "tamilsup" 698 "tamilsupplement" 698 "taml" 1392 "tang" 1338 "tangsa" 1340 "tangut" 1338
-   "tangutcomponents" 704 "tangutsup" 706 "tangutsupplement" 706 "tavt" 1332 "telu" 1394
-   "telugu" 1394 "term" 1406 "term=f" 1407 "term=false" 1407 "term=n" 1407 "term=no" 1407
-   "term=t" 1406 "term=true" 1406 "term=y" 1406 "term=yes" 1406 "terminalpunctuation" 1406
-   "terminalpunctuation=f" 1407 "terminalpunctuation=false" 1407 "terminalpunctuation=n" 1407
-   "terminalpunctuation=no" 1407 "terminalpunctuation=t" 1406 "terminalpunctuation=true" 1406
-   "terminalpunctuation=y" 1406 "terminalpunctuation=yes" 1406 "tfng" 1344 "tglg" 1384
-   "thaa" 1396 "thaana" 1396 "thai" 1348 "tibetan" 1350 "tibt" 1350 "tifinagh" 1344
-   "tirh" 1398 "tirhuta" 1398 "title" 830 "titlecase" 830 "titlecaseletter" 830 "tnsa" 1340
-   "toto" 1354 "transportandmap" 720 "transportandmapsymbols" 720 "ucas" 208 "ucasext" 722
-   "ucasexta" 724 "ugar" 1356 "ugaritic" 1356 "uideo" 1408 "uideo=f" 1409 "uideo=false" 1409
-   "uideo=n" 1409 "uideo=no" 1409 "uideo=t" 1408 "uideo=true" 1408 "uideo=y" 1408
-   "uideo=yes" 1408 "unassigned" 107 "unicode" 82 "unifiedcanadianaboriginalsyllabics" 208
+   "supsymbolsandpictographs" 664 "surrogate" 804 "suttonsignwriting" 668 "sylo" 1406
+   "sylotinagri" 1406 "symbol" 856 "symbolsandpictographsexta" 672
+   "symbolsandpictographsextendeda" 672 "symbolsforlegacycomputing" 674 "syrc" 1408
+   "syriac" 1408 "syriacsup" 678 "syriacsupplement" 678 "tagalog" 1410 "tagb" 1412
+   "tagbanwa" 1412 "tags" 684 "taile" 1414 "taitham" 1082 "taiviet" 1358 "taixuanjing" 692
+   "taixuanjingsymbols" 692 "takr" 1416 "takri" 1416 "tale" 1414 "talu" 1146 "tamil" 1418
+   "tamilsup" 698 "tamilsupplement" 698 "taml" 1418 "tang" 1364 "tangsa" 1366 "tangut" 1364
+   "tangutcomponents" 704 "tangutsup" 706 "tangutsupplement" 706 "tavt" 1358 "telu" 1420
+   "telugu" 1420 "term" 1432 "term=f" 1433 "term=false" 1433 "term=n" 1433 "term=no" 1433
+   "term=t" 1432 "term=true" 1432 "term=y" 1432 "term=yes" 1432 "terminalpunctuation" 1432
+   "terminalpunctuation=f" 1433 "terminalpunctuation=false" 1433 "terminalpunctuation=n" 1433
+   "terminalpunctuation=no" 1433 "terminalpunctuation=t" 1432 "terminalpunctuation=true" 1432
+   "terminalpunctuation=y" 1432 "terminalpunctuation=yes" 1432 "tfng" 1370 "tglg" 1410
+   "thaa" 1422 "thaana" 1422 "thai" 1374 "tibetan" 1376 "tibt" 1376 "tifinagh" 1370
+   "tirh" 1424 "tirhuta" 1424 "title" 830 "titlecase" 830 "titlecaseletter" 830 "tnsa" 1366
+   "toto" 1380 "transportandmap" 720 "transportandmapsymbols" 720 "ucas" 208 "ucasext" 722
+   "ucasexta" 724 "ugar" 1382 "ugaritic" 1382 "uideo" 1434 "uideo=f" 1435 "uideo=false" 1435
+   "uideo=n" 1435 "uideo=no" 1435 "uideo=t" 1434 "uideo=true" 1434 "uideo=y" 1434
+   "uideo=yes" 1434 "unassigned" 107 "unicode" 82 "unifiedcanadianaboriginalsyllabics" 208
    "unifiedcanadianaboriginalsyllabicsextended" 722
-   "unifiedcanadianaboriginalsyllabicsextendeda" 724 "unifiedideograph" 1408
-   "unifiedideograph=f" 1409 "unifiedideograph=false" 1409 "unifiedideograph=n" 1409
-   "unifiedideograph=no" 1409 "unifiedideograph=t" 1408 "unifiedideograph=true" 1408
-   "unifiedideograph=y" 1408 "unifiedideograph=yes" 1408 "unknown" 1358 "upper" 1410
-   "upper=f" 1411 "upper=false" 1411 "upper=n" 1411 "upper=no" 1411 "upper=t" 1410
-   "upper=true" 1410 "upper=y" 1410 "upper=yes" 1410 "uppercase" 1410 "uppercase=f" 1411
-   "uppercase=false" 1411 "uppercase=n" 1411 "uppercase=no" 1411 "uppercase=t" 1410
-   "uppercase=true" 1410 "uppercase=y" 1410 "uppercase=yes" 1410 "uppercaseletter" 832
-   "utf8=:perlsurrogate" 804 "vai" 1360 "vaii" 1360 "variationselector" 1412
-   "variationselector=f" 1413 "variationselector=false" 1413 "variationselector=n" 1413
-   "variationselector=no" 1413 "variationselector=t" 1412 "variationselector=true" 1412
-   "variationselector=y" 1412 "variationselector=yes" 1412 "variationselectors" 728
+   "unifiedcanadianaboriginalsyllabicsextendeda" 724 "unifiedideograph" 1434
+   "unifiedideograph=f" 1435 "unifiedideograph=false" 1435 "unifiedideograph=n" 1435
+   "unifiedideograph=no" 1435 "unifiedideograph=t" 1434 "unifiedideograph=true" 1434
+   "unifiedideograph=y" 1434 "unifiedideograph=yes" 1434 "unknown" 1384 "upper" 1436
+   "upper=f" 1437 "upper=false" 1437 "upper=n" 1437 "upper=no" 1437 "upper=t" 1436
+   "upper=true" 1436 "upper=y" 1436 "upper=yes" 1436 "uppercase" 1436 "uppercase=f" 1437
+   "uppercase=false" 1437 "uppercase=n" 1437 "uppercase=no" 1437 "uppercase=t" 1436
+   "uppercase=true" 1436 "uppercase=y" 1436 "uppercase=yes" 1436 "uppercaseletter" 832
+   "utf8=:perlsurrogate" 804 "vai" 1386 "vaii" 1386 "variationselector" 1438
+   "variationselector=f" 1439 "variationselector=false" 1439 "variationselector=n" 1439
+   "variationselector=no" 1439 "variationselector=t" 1438 "variationselector=true" 1438
+   "variationselector=y" 1438 "variationselector=yes" 1438 "variationselectors" 728
    "variationselectorssupplement" 730 "vedicext" 734 "vedicextensions" 734 "verticalforms" 736
-   "vertspace" 1414 "vith" 1362 "vithkuqi" 1362 "vs" 1412 "vs=f" 1413 "vs=false" 1413
-   "vs=n" 1413 "vs=no" 1413 "vs=t" 1412 "vs=true" 1412 "vs=y" 1412 "vs=yes" 1412 "vssup" 730
-   "wancho" 1364 "wara" 1366 "warangciti" 1366 "wcho" 1364 "whitespace" 1404
-   "whitespace=f" 1405 "whitespace=false" 1405 "whitespace=n" 1405 "whitespace=no" 1405
-   "whitespace=t" 1404 "whitespace=true" 1404 "whitespace=y" 1404 "whitespace=yes" 1404
-   "word" 1416 "wspace" 1404 "wspace=f" 1405 "wspace=false" 1405 "wspace=n" 1405
-   "wspace=no" 1405 "wspace=t" 1404 "wspace=true" 1404 "wspace=y" 1404 "wspace=yes" 1404
-   "xdigit" 956 "xidc" 1418 "xidc=f" 1419 "xidc=false" 1419 "xidc=n" 1419 "xidc=no" 1419
-   "xidc=t" 1418 "xidc=true" 1418 "xidc=y" 1418 "xidc=yes" 1418 "xidcontinue" 1418
-   "xidcontinue=f" 1419 "xidcontinue=false" 1419 "xidcontinue=n" 1419 "xidcontinue=no" 1419
-   "xidcontinue=t" 1418 "xidcontinue=true" 1418 "xidcontinue=y" 1418 "xidcontinue=yes" 1418
-   "xids" 1420 "xids=f" 1421 "xids=false" 1421 "xids=n" 1421 "xids=no" 1421 "xids=t" 1420
-   "xids=true" 1420 "xids=y" 1420 "xids=yes" 1420 "xidstart" 1420 "xidstart=f" 1421
-   "xidstart=false" 1421 "xidstart=n" 1421 "xidstart=no" 1421 "xidstart=t" 1420
-   "xidstart=true" 1420 "xidstart=y" 1420 "xidstart=yes" 1420 "xpeo" 1128 "xperlspace" 1404
+   "vertspace" 1440 "vith" 1388 "vithkuqi" 1388 "vs" 1438 "vs=f" 1439 "vs=false" 1439
+   "vs=n" 1439 "vs=no" 1439 "vs=t" 1438 "vs=true" 1438 "vs=y" 1438 "vs=yes" 1438 "vssup" 730
+   "wancho" 1390 "wara" 1392 "warangciti" 1392 "wcho" 1390 "whitespace" 1430
+   "whitespace=f" 1431 "whitespace=false" 1431 "whitespace=n" 1431 "whitespace=no" 1431
+   "whitespace=t" 1430 "whitespace=true" 1430 "whitespace=y" 1430 "whitespace=yes" 1430
+   "word" 1442 "wspace" 1430 "wspace=f" 1431 "wspace=false" 1431 "wspace=n" 1431
+   "wspace=no" 1431 "wspace=t" 1430 "wspace=true" 1430 "wspace=y" 1430 "wspace=yes" 1430
+   "xdigit" 984 "xidc" 1444 "xidc=f" 1445 "xidc=false" 1445 "xidc=n" 1445 "xidc=no" 1445
+   "xidc=t" 1444 "xidc=true" 1444 "xidc=y" 1444 "xidc=yes" 1444 "xidcontinue" 1444
+   "xidcontinue=f" 1445 "xidcontinue=false" 1445 "xidcontinue=n" 1445 "xidcontinue=no" 1445
+   "xidcontinue=t" 1444 "xidcontinue=true" 1444 "xidcontinue=y" 1444 "xidcontinue=yes" 1444
+   "xids" 1446 "xids=f" 1447 "xids=false" 1447 "xids=n" 1447 "xids=no" 1447 "xids=t" 1446
+   "xids=true" 1446 "xids=y" 1446 "xids=yes" 1446 "xidstart" 1446 "xidstart=f" 1447
+   "xidstart=false" 1447 "xidstart=n" 1447 "xidstart=no" 1447 "xidstart=t" 1446
+   "xidstart=true" 1446 "xidstart=y" 1446 "xidstart=yes" 1446 "xpeo" 1156 "xperlspace" 1430
    "xposixalnum" 68 "xposixalpha" 70 "xposixblank" 130 "xposixcntrl" 792 "xposixdigit" 810
-   "xposixgraph" 936 "xposixlower" 1070 "xposixprint" 1178 "xposixpunct" 1422
-   "xposixspace" 1404 "xposixupper" 1410 "xposixword" 1416 "xposixxdigit" 956 "xsux" 878
-   "yezi" 1400 "yezidi" 1400 "yi" 1402 "yiii" 1402 "yijing" 750 "yijinghexagramsymbols" 750
-   "yiradicals" 746 "yisyllables" 748 "z" 858 "zanabazarsquare" 1372 "zanb" 1372 "zinh" 1022
+   "xposixgraph" 964 "xposixlower" 1098 "xposixprint" 1206 "xposixpunct" 1448
+   "xposixspace" 1430 "xposixupper" 1436 "xposixword" 1442 "xposixxdigit" 984 "xsux" 878
+   "yezi" 1426 "yezidi" 1426 "yi" 1428 "yiii" 1428 "yijing" 750 "yijinghexagramsymbols" 750
+   "yiradicals" 746 "yisyllables" 748 "z" 858 "zanabazarsquare" 1398 "zanb" 1398 "zinh" 1050
    "zl" 822 "znamennymusic" 754 "znamennymusicalnotation" 754 "zp" 854 "zs" 860 "zyyy" 868
-   "zzzz" 1358)
+   "zzzz" 1384)
  #(#(0 48 58 65 71 97 103)
    #(0 128)
    #(1567 1568 1600 1601 125184 125260 125264 125274 125278 125280)
@@ -4884,6 +4912,235 @@
      127538 127547 127548 127552 127561 127995 128000 128318 128326 128592 128640 128768
      128884 128896 128981 129024 129036 129040 129096 129104 129114 129120 129160 129168
      129198 129280 129292 129339 129340 129350 129351 129792 130048 131070)
+   #(0 10 11 13 14 32 127 160 173 174 1564 1565 6158 6159 8203 8204 8206 8208 8232 8239 8288
+     8304 65279 65280 65520 65532 78896 78912 113824 113828 119155 119163 917504 917536 917632
+     917760 918000 921600)
+   #(13 14)
+   #(768 880 1155 1162 1425 1470 1471 1472 1473 1475 1476 1478 1479 1480 1552 1563 1611 1632
+     1648 1649 1750 1757 1759 1765 1767 1769 1770 1774 1809 1810 1840 1867 1958 1969 2027 2036
+     2045 2046 2070 2074 2075 2084 2085 2088 2089 2094 2137 2140 2200 2208 2250 2274 2275 2307
+     2362 2363 2364 2365 2369 2377 2381 2382 2385 2392 2402 2404 2433 2434 2492 2493 2494 2495
+     2497 2501 2509 2510 2519 2520 2530 2532 2558 2559 2561 2563 2620 2621 2625 2627 2631 2633
+     2635 2638 2641 2642 2672 2674 2677 2678 2689 2691 2748 2749 2753 2758 2759 2761 2765 2766
+     2786 2788 2810 2816 2817 2818 2876 2877 2878 2880 2881 2885 2893 2894 2901 2904 2914 2916
+     2946 2947 3006 3007 3008 3009 3021 3022 3031 3032 3072 3073 3076 3077 3132 3133 3134 3137
+     3142 3145 3146 3150 3157 3159 3170 3172 3201 3202 3260 3261 3263 3264 3266 3267 3270 3271
+     3276 3278 3285 3287 3298 3300 3328 3330 3387 3389 3390 3391 3393 3397 3405 3406 3415 3416
+     3426 3428 3457 3458 3530 3531 3535 3536 3538 3541 3542 3543 3551 3552 3633 3634 3636 3643
+     3655 3663 3761 3762 3764 3773 3784 3791 3864 3866 3893 3894 3895 3896 3897 3898 3953 3967
+     3968 3973 3974 3976 3981 3992 3993 4029 4038 4039 4141 4145 4146 4152 4153 4155 4157 4159
+     4184 4186 4190 4193 4209 4213 4226 4227 4229 4231 4237 4238 4253 4254 4957 4960 5906 5909
+     5938 5940 5970 5972 6002 6004 6068 6070 6071 6078 6086 6087 6089 6100 6109 6110 6155 6158
+     6159 6160 6277 6279 6313 6314 6432 6435 6439 6441 6450 6451 6457 6460 6679 6681 6683 6684
+     6742 6743 6744 6751 6752 6753 6754 6755 6757 6765 6771 6781 6783 6784 6832 6863 6912 6916
+     6964 6971 6972 6973 6978 6979 7019 7028 7040 7042 7074 7078 7080 7082 7083 7086 7142 7143
+     7144 7146 7149 7150 7151 7154 7212 7220 7222 7224 7376 7379 7380 7393 7394 7401 7405 7406
+     7412 7413 7416 7418 7616 7680 8204 8205 8400 8433 11503 11506 11647 11648 11744 11776
+     12330 12336 12441 12443 42607 42611 42612 42622 42654 42656 42736 42738 43010 43011 43014
+     43015 43019 43020 43045 43047 43052 43053 43204 43206 43232 43250 43263 43264 43302 43310
+     43335 43346 43392 43395 43443 43444 43446 43450 43452 43454 43493 43494 43561 43567 43569
+     43571 43573 43575 43587 43588 43596 43597 43644 43645 43696 43697 43698 43701 43703 43705
+     43710 43712 43713 43714 43756 43758 43766 43767 44005 44006 44008 44009 44013 44014 64286
+     64287 65024 65040 65056 65072 65438 65440 66045 66046 66272 66273 66422 66427 68097 68100
+     68101 68103 68108 68112 68152 68155 68159 68160 68325 68327 68900 68904 69291 69293 69373
+     69376 69446 69457 69506 69510 69633 69634 69688 69703 69744 69745 69747 69749 69759 69762
+     69811 69815 69817 69819 69826 69827 69888 69891 69927 69932 69933 69941 70003 70004 70016
+     70018 70070 70079 70089 70093 70095 70096 70191 70194 70196 70197 70198 70200 70206 70207
+     70209 70210 70367 70368 70371 70379 70400 70402 70459 70461 70462 70463 70464 70465 70487
+     70488 70502 70509 70512 70517 70712 70720 70722 70725 70726 70727 70750 70751 70832 70833
+     70835 70841 70842 70843 70845 70846 70847 70849 70850 70852 71087 71088 71090 71094 71100
+     71102 71103 71105 71132 71134 71219 71227 71229 71230 71231 71233 71339 71340 71341 71342
+     71344 71350 71351 71352 71453 71456 71458 71462 71463 71468 71727 71736 71737 71739 71984
+     71985 71995 71997 71998 71999 72003 72004 72148 72152 72154 72156 72160 72161 72193 72203
+     72243 72249 72251 72255 72263 72264 72273 72279 72281 72284 72330 72343 72344 72346 72752
+     72759 72760 72766 72767 72768 72850 72872 72874 72881 72882 72884 72885 72887 73009 73015
+     73018 73019 73020 73022 73023 73030 73031 73032 73104 73106 73109 73110 73111 73112 73459
+     73461 73472 73474 73526 73531 73536 73537 73538 73539 78912 78913 78919 78934 92912 92917
+     92976 92983 94031 94032 94095 94099 94180 94181 113821 113823 118528 118574 118576 118599
+     119141 119142 119143 119146 119150 119155 119163 119171 119173 119180 119210 119214
+     119362 119365 121344 121399 121403 121453 121461 121462 121476 121477 121499 121504
+     121505 121520 122880 122887 122888 122905 122907 122914 122915 122917 122918 122923
+     123023 123024 123184 123191 123566 123567 123628 123632 124140 124144 125136 125143
+     125252 125259 127995 128000 917536 917632 917760 918000)
+   #(4352 4448 43360 43389)
+   #(10 11)
+   #(44032 44033 44060 44061 44088 44089 44116 44117 44144 44145 44172 44173 44200 44201 44228
+     44229 44256 44257 44284 44285 44312 44313 44340 44341 44368 44369 44396 44397 44424 44425
+     44452 44453 44480 44481 44508 44509 44536 44537 44564 44565 44592 44593 44620 44621 44648
+     44649 44676 44677 44704 44705 44732 44733 44760 44761 44788 44789 44816 44817 44844 44845
+     44872 44873 44900 44901 44928 44929 44956 44957 44984 44985 45012 45013 45040 45041 45068
+     45069 45096 45097 45124 45125 45152 45153 45180 45181 45208 45209 45236 45237 45264 45265
+     45292 45293 45320 45321 45348 45349 45376 45377 45404 45405 45432 45433 45460 45461 45488
+     45489 45516 45517 45544 45545 45572 45573 45600 45601 45628 45629 45656 45657 45684 45685
+     45712 45713 45740 45741 45768 45769 45796 45797 45824 45825 45852 45853 45880 45881 45908
+     45909 45936 45937 45964 45965 45992 45993 46020 46021 46048 46049 46076 46077 46104 46105
+     46132 46133 46160 46161 46188 46189 46216 46217 46244 46245 46272 46273 46300 46301 46328
+     46329 46356 46357 46384 46385 46412 46413 46440 46441 46468 46469 46496 46497 46524 46525
+     46552 46553 46580 46581 46608 46609 46636 46637 46664 46665 46692 46693 46720 46721 46748
+     46749 46776 46777 46804 46805 46832 46833 46860 46861 46888 46889 46916 46917 46944 46945
+     46972 46973 47000 47001 47028 47029 47056 47057 47084 47085 47112 47113 47140 47141 47168
+     47169 47196 47197 47224 47225 47252 47253 47280 47281 47308 47309 47336 47337 47364 47365
+     47392 47393 47420 47421 47448 47449 47476 47477 47504 47505 47532 47533 47560 47561 47588
+     47589 47616 47617 47644 47645 47672 47673 47700 47701 47728 47729 47756 47757 47784 47785
+     47812 47813 47840 47841 47868 47869 47896 47897 47924 47925 47952 47953 47980 47981 48008
+     48009 48036 48037 48064 48065 48092 48093 48120 48121 48148 48149 48176 48177 48204 48205
+     48232 48233 48260 48261 48288 48289 48316 48317 48344 48345 48372 48373 48400 48401 48428
+     48429 48456 48457 48484 48485 48512 48513 48540 48541 48568 48569 48596 48597 48624 48625
+     48652 48653 48680 48681 48708 48709 48736 48737 48764 48765 48792 48793 48820 48821 48848
+     48849 48876 48877 48904 48905 48932 48933 48960 48961 48988 48989 49016 49017 49044 49045
+     49072 49073 49100 49101 49128 49129 49156 49157 49184 49185 49212 49213 49240 49241 49268
+     49269 49296 49297 49324 49325 49352 49353 49380 49381 49408 49409 49436 49437 49464 49465
+     49492 49493 49520 49521 49548 49549 49576 49577 49604 49605 49632 49633 49660 49661 49688
+     49689 49716 49717 49744 49745 49772 49773 49800 49801 49828 49829 49856 49857 49884 49885
+     49912 49913 49940 49941 49968 49969 49996 49997 50024 50025 50052 50053 50080 50081 50108
+     50109 50136 50137 50164 50165 50192 50193 50220 50221 50248 50249 50276 50277 50304 50305
+     50332 50333 50360 50361 50388 50389 50416 50417 50444 50445 50472 50473 50500 50501 50528
+     50529 50556 50557 50584 50585 50612 50613 50640 50641 50668 50669 50696 50697 50724 50725
+     50752 50753 50780 50781 50808 50809 50836 50837 50864 50865 50892 50893 50920 50921 50948
+     50949 50976 50977 51004 51005 51032 51033 51060 51061 51088 51089 51116 51117 51144 51145
+     51172 51173 51200 51201 51228 51229 51256 51257 51284 51285 51312 51313 51340 51341 51368
+     51369 51396 51397 51424 51425 51452 51453 51480 51481 51508 51509 51536 51537 51564 51565
+     51592 51593 51620 51621 51648 51649 51676 51677 51704 51705 51732 51733 51760 51761 51788
+     51789 51816 51817 51844 51845 51872 51873 51900 51901 51928 51929 51956 51957 51984 51985
+     52012 52013 52040 52041 52068 52069 52096 52097 52124 52125 52152 52153 52180 52181 52208
+     52209 52236 52237 52264 52265 52292 52293 52320 52321 52348 52349 52376 52377 52404 52405
+     52432 52433 52460 52461 52488 52489 52516 52517 52544 52545 52572 52573 52600 52601 52628
+     52629 52656 52657 52684 52685 52712 52713 52740 52741 52768 52769 52796 52797 52824 52825
+     52852 52853 52880 52881 52908 52909 52936 52937 52964 52965 52992 52993 53020 53021 53048
+     53049 53076 53077 53104 53105 53132 53133 53160 53161 53188 53189 53216 53217 53244 53245
+     53272 53273 53300 53301 53328 53329 53356 53357 53384 53385 53412 53413 53440 53441 53468
+     53469 53496 53497 53524 53525 53552 53553 53580 53581 53608 53609 53636 53637 53664 53665
+     53692 53693 53720 53721 53748 53749 53776 53777 53804 53805 53832 53833 53860 53861 53888
+     53889 53916 53917 53944 53945 53972 53973 54000 54001 54028 54029 54056 54057 54084 54085
+     54112 54113 54140 54141 54168 54169 54196 54197 54224 54225 54252 54253 54280 54281 54308
+     54309 54336 54337 54364 54365 54392 54393 54420 54421 54448 54449 54476 54477 54504 54505
+     54532 54533 54560 54561 54588 54589 54616 54617 54644 54645 54672 54673 54700 54701 54728
+     54729 54756 54757 54784 54785 54812 54813 54840 54841 54868 54869 54896 54897 54924 54925
+     54952 54953 54980 54981 55008 55009 55036 55037 55064 55065 55092 55093 55120 55121 55148
+     55149 55176 55177)
+   #(44033 44060 44061 44088 44089 44116 44117 44144 44145 44172 44173 44200 44201 44228 44229
+     44256 44257 44284 44285 44312 44313 44340 44341 44368 44369 44396 44397 44424 44425 44452
+     44453 44480 44481 44508 44509 44536 44537 44564 44565 44592 44593 44620 44621 44648 44649
+     44676 44677 44704 44705 44732 44733 44760 44761 44788 44789 44816 44817 44844 44845 44872
+     44873 44900 44901 44928 44929 44956 44957 44984 44985 45012 45013 45040 45041 45068 45069
+     45096 45097 45124 45125 45152 45153 45180 45181 45208 45209 45236 45237 45264 45265 45292
+     45293 45320 45321 45348 45349 45376 45377 45404 45405 45432 45433 45460 45461 45488 45489
+     45516 45517 45544 45545 45572 45573 45600 45601 45628 45629 45656 45657 45684 45685 45712
+     45713 45740 45741 45768 45769 45796 45797 45824 45825 45852 45853 45880 45881 45908 45909
+     45936 45937 45964 45965 45992 45993 46020 46021 46048 46049 46076 46077 46104 46105 46132
+     46133 46160 46161 46188 46189 46216 46217 46244 46245 46272 46273 46300 46301 46328 46329
+     46356 46357 46384 46385 46412 46413 46440 46441 46468 46469 46496 46497 46524 46525 46552
+     46553 46580 46581 46608 46609 46636 46637 46664 46665 46692 46693 46720 46721 46748 46749
+     46776 46777 46804 46805 46832 46833 46860 46861 46888 46889 46916 46917 46944 46945 46972
+     46973 47000 47001 47028 47029 47056 47057 47084 47085 47112 47113 47140 47141 47168 47169
+     47196 47197 47224 47225 47252 47253 47280 47281 47308 47309 47336 47337 47364 47365 47392
+     47393 47420 47421 47448 47449 47476 47477 47504 47505 47532 47533 47560 47561 47588 47589
+     47616 47617 47644 47645 47672 47673 47700 47701 47728 47729 47756 47757 47784 47785 47812
+     47813 47840 47841 47868 47869 47896 47897 47924 47925 47952 47953 47980 47981 48008 48009
+     48036 48037 48064 48065 48092 48093 48120 48121 48148 48149 48176 48177 48204 48205 48232
+     48233 48260 48261 48288 48289 48316 48317 48344 48345 48372 48373 48400 48401 48428 48429
+     48456 48457 48484 48485 48512 48513 48540 48541 48568 48569 48596 48597 48624 48625 48652
+     48653 48680 48681 48708 48709 48736 48737 48764 48765 48792 48793 48820 48821 48848 48849
+     48876 48877 48904 48905 48932 48933 48960 48961 48988 48989 49016 49017 49044 49045 49072
+     49073 49100 49101 49128 49129 49156 49157 49184 49185 49212 49213 49240 49241 49268 49269
+     49296 49297 49324 49325 49352 49353 49380 49381 49408 49409 49436 49437 49464 49465 49492
+     49493 49520 49521 49548 49549 49576 49577 49604 49605 49632 49633 49660 49661 49688 49689
+     49716 49717 49744 49745 49772 49773 49800 49801 49828 49829 49856 49857 49884 49885 49912
+     49913 49940 49941 49968 49969 49996 49997 50024 50025 50052 50053 50080 50081 50108 50109
+     50136 50137 50164 50165 50192 50193 50220 50221 50248 50249 50276 50277 50304 50305 50332
+     50333 50360 50361 50388 50389 50416 50417 50444 50445 50472 50473 50500 50501 50528 50529
+     50556 50557 50584 50585 50612 50613 50640 50641 50668 50669 50696 50697 50724 50725 50752
+     50753 50780 50781 50808 50809 50836 50837 50864 50865 50892 50893 50920 50921 50948 50949
+     50976 50977 51004 51005 51032 51033 51060 51061 51088 51089 51116 51117 51144 51145 51172
+     51173 51200 51201 51228 51229 51256 51257 51284 51285 51312 51313 51340 51341 51368 51369
+     51396 51397 51424 51425 51452 51453 51480 51481 51508 51509 51536 51537 51564 51565 51592
+     51593 51620 51621 51648 51649 51676 51677 51704 51705 51732 51733 51760 51761 51788 51789
+     51816 51817 51844 51845 51872 51873 51900 51901 51928 51929 51956 51957 51984 51985 52012
+     52013 52040 52041 52068 52069 52096 52097 52124 52125 52152 52153 52180 52181 52208 52209
+     52236 52237 52264 52265 52292 52293 52320 52321 52348 52349 52376 52377 52404 52405 52432
+     52433 52460 52461 52488 52489 52516 52517 52544 52545 52572 52573 52600 52601 52628 52629
+     52656 52657 52684 52685 52712 52713 52740 52741 52768 52769 52796 52797 52824 52825 52852
+     52853 52880 52881 52908 52909 52936 52937 52964 52965 52992 52993 53020 53021 53048 53049
+     53076 53077 53104 53105 53132 53133 53160 53161 53188 53189 53216 53217 53244 53245 53272
+     53273 53300 53301 53328 53329 53356 53357 53384 53385 53412 53413 53440 53441 53468 53469
+     53496 53497 53524 53525 53552 53553 53580 53581 53608 53609 53636 53637 53664 53665 53692
+     53693 53720 53721 53748 53749 53776 53777 53804 53805 53832 53833 53860 53861 53888 53889
+     53916 53917 53944 53945 53972 53973 54000 54001 54028 54029 54056 54057 54084 54085 54112
+     54113 54140 54141 54168 54169 54196 54197 54224 54225 54252 54253 54280 54281 54308 54309
+     54336 54337 54364 54365 54392 54393 54420 54421 54448 54449 54476 54477 54504 54505 54532
+     54533 54560 54561 54588 54589 54616 54617 54644 54645 54672 54673 54700 54701 54728 54729
+     54756 54757 54784 54785 54812 54813 54840 54841 54868 54869 54896 54897 54924 54925 54952
+     54953 54980 54981 55008 55009 55036 55037 55064 55065 55092 55093 55120 55121 55148 55149
+     55176 55177 55204)
+   #(32 127 160 173 174 768 880 1155 1162 1425 1470 1471 1472 1473 1475 1476 1478 1479 1480
+     1536 1542 1552 1563 1564 1565 1611 1632 1648 1649 1750 1758 1759 1765 1767 1769 1770 1774
+     1807 1808 1809 1810 1840 1867 1958 1969 2027 2036 2045 2046 2070 2074 2075 2084 2085 2088
+     2089 2094 2137 2140 2192 2194 2200 2208 2250 2308 2362 2365 2366 2384 2385 2392 2402 2404
+     2433 2436 2492 2493 2494 2501 2503 2505 2507 2510 2519 2520 2530 2532 2558 2559 2561 2564
+     2620 2621 2622 2627 2631 2633 2635 2638 2641 2642 2672 2674 2677 2678 2689 2692 2748 2749
+     2750 2758 2759 2762 2763 2766 2786 2788 2810 2816 2817 2820 2876 2877 2878 2885 2887 2889
+     2891 2894 2901 2904 2914 2916 2946 2947 3006 3011 3014 3017 3018 3022 3031 3032 3072 3077
+     3132 3133 3134 3141 3142 3145 3146 3150 3157 3159 3170 3172 3201 3204 3260 3261 3262 3269
+     3270 3273 3274 3278 3285 3287 3298 3300 3315 3316 3328 3332 3387 3389 3390 3397 3398 3401
+     3402 3407 3415 3416 3426 3428 3457 3460 3530 3531 3535 3541 3542 3543 3544 3552 3570 3572
+     3633 3634 3635 3643 3655 3663 3761 3762 3763 3773 3784 3791 3864 3866 3893 3894 3895 3896
+     3897 3898 3902 3904 3953 3973 3974 3976 3981 3992 3993 4029 4038 4039 4141 4152 4153 4159
+     4182 4186 4190 4193 4209 4213 4226 4227 4228 4231 4237 4238 4253 4254 4352 4608 4957 4960
+     5906 5910 5938 5941 5970 5972 6002 6004 6068 6100 6109 6110 6155 6160 6277 6279 6313 6314
+     6432 6444 6448 6460 6679 6684 6741 6751 6752 6753 6754 6755 6757 6781 6783 6784 6832 6863
+     6912 6917 6964 6981 7019 7028 7040 7043 7073 7086 7142 7156 7204 7224 7376 7379 7380 7401
+     7405 7406 7412 7413 7415 7418 7616 7680 8203 8208 8232 8239 8288 8304 8400 8433 11503
+     11506 11647 11648 11744 11776 12330 12336 12441 12443 42607 42611 42612 42622 42654 42656
+     42736 42738 43010 43011 43014 43015 43019 43020 43043 43048 43052 43053 43136 43138 43188
+     43206 43232 43250 43263 43264 43302 43310 43335 43348 43360 43389 43392 43396 43443 43457
+     43493 43494 43561 43575 43587 43588 43596 43598 43644 43645 43696 43697 43698 43701 43703
+     43705 43710 43712 43713 43714 43755 43760 43765 43767 44003 44011 44012 44014 44032 55204
+     55216 55239 55243 55292 64286 64287 65024 65040 65056 65072 65279 65280 65438 65440 65520
+     65532 66045 66046 66272 66273 66422 66427 68097 68100 68101 68103 68108 68112 68152 68155
+     68159 68160 68325 68327 68900 68904 69291 69293 69373 69376 69446 69457 69506 69510 69632
+     69635 69688 69703 69744 69745 69747 69749 69759 69763 69808 69819 69821 69822 69826 69827
+     69837 69838 69888 69891 69927 69941 69957 69959 70003 70004 70016 70019 70067 70081 70082
+     70084 70089 70093 70094 70096 70188 70200 70206 70207 70209 70210 70367 70379 70400 70404
+     70459 70461 70462 70469 70471 70473 70475 70478 70487 70488 70498 70500 70502 70509 70512
+     70517 70709 70727 70750 70751 70832 70852 71087 71094 71096 71105 71132 71134 71216 71233
+     71339 71352 71453 71456 71458 71468 71724 71739 71984 71990 71991 71993 71995 72004 72145
+     72152 72154 72161 72164 72165 72193 72203 72243 72255 72263 72264 72273 72284 72324 72346
+     72751 72759 72760 72768 72850 72872 72873 72887 73009 73015 73018 73019 73020 73022 73023
+     73032 73098 73103 73104 73106 73107 73112 73459 73463 73472 73476 73524 73531 73534 73539
+     78896 78913 78919 78934 92912 92917 92976 92983 94031 94032 94033 94088 94095 94099 94180
+     94181 94192 94194 113821 113823 113824 113828 118528 118574 118576 118599 119141 119146
+     119149 119171 119173 119180 119210 119214 119362 119365 121344 121399 121403 121453
+     121461 121462 121476 121477 121499 121504 121505 121520 122880 122887 122888 122905
+     122907 122914 122915 122917 122918 122923 123023 123024 123184 123191 123566 123567
+     123628 123632 124140 124144 125136 125143 125252 125259 127462 127488 127995 128000
+     917504 921600)
+   #(1536 1542 1757 1758 1807 1808 2192 2194 2274 2275 3406 3407 69821 69822 69837 69838 70082
+     70084 71999 72000 72001 72002 72250 72251 72324 72330 73030 73031 73474 73475)
+   #(127462 127488)
+   #(2307 2308 2363 2364 2366 2369 2377 2381 2382 2384 2434 2436 2495 2497 2503 2505 2507 2509
+     2563 2564 2622 2625 2691 2692 2750 2753 2761 2762 2763 2765 2818 2820 2880 2881 2887 2889
+     2891 2893 3007 3008 3009 3011 3014 3017 3018 3021 3073 3076 3137 3141 3202 3204 3262 3263
+     3264 3266 3267 3269 3271 3273 3274 3276 3315 3316 3330 3332 3391 3393 3398 3401 3402 3405
+     3458 3460 3536 3538 3544 3551 3570 3572 3635 3636 3763 3764 3902 3904 3967 3968 4145 4146
+     4155 4157 4182 4184 4228 4229 5909 5910 5940 5941 6070 6071 6078 6086 6087 6089 6435 6439
+     6441 6444 6448 6450 6451 6457 6681 6683 6741 6742 6743 6744 6765 6771 6916 6917 6971 6972
+     6973 6978 6979 6981 7042 7043 7073 7074 7078 7080 7082 7083 7143 7144 7146 7149 7150 7151
+     7154 7156 7204 7212 7220 7222 7393 7394 7415 7416 43043 43045 43047 43048 43136 43138
+     43188 43204 43346 43348 43395 43396 43444 43446 43450 43452 43454 43457 43567 43569 43571
+     43573 43597 43598 43755 43756 43758 43760 43765 43766 44003 44005 44006 44008 44009 44011
+     44012 44013 69632 69633 69634 69635 69762 69763 69808 69811 69815 69817 69932 69933 69957
+     69959 70018 70019 70067 70070 70079 70081 70094 70095 70188 70191 70194 70196 70197 70198
+     70368 70371 70402 70404 70463 70464 70465 70469 70471 70473 70475 70478 70498 70500 70709
+     70712 70720 70722 70725 70726 70833 70835 70841 70842 70843 70845 70846 70847 70849 70850
+     71088 71090 71096 71100 71102 71103 71216 71219 71227 71229 71230 71231 71340 71341 71342
+     71344 71350 71351 71462 71463 71724 71727 71736 71737 71985 71990 71991 71993 71997 71998
+     72000 72001 72002 72003 72145 72148 72156 72160 72164 72165 72249 72250 72279 72281 72343
+     72344 72751 72752 72766 72767 72873 72874 72881 72882 72884 72885 73098 73103 73107 73109
+     73110 73111 73461 73463 73475 73476 73524 73526 73534 73536 73537 73538 94033 94088 94192
+     94194 119142 119143 119149 119150)
+   #(4520 4608 55243 55292)
+   #(4448 4520 55216 55239)
+   #(8205 8206)
    #(4256 4294 4295 4296 4301 4302 4304 4352 7312 7355 7357 7360 11520 11558 11559 11560 11565
      11566)
    #(1156 1157 1159 1160 11264 11360 11843 11844 42607 42608 122880 122887 122888 122905
@@ -7219,7 +7476,6 @@
      1048574 1048576 1114110)
    #(34 35 39 40 171 172 187 188 8216 8224 8249 8251 11842 11843 12300 12304 12317 12320 65089
      65093 65282 65283 65287 65288 65378 65380)
-   #(127462 127488)
    #(11904 11930 11931 12020 12032 12246)
    #(43312 43348 43359 43360)
    #(5792 5867 5870 5881)
@@ -7906,7 +8162,6 @@
      72162 72163 72255 72263 72346 72349 72350 72355 72448 72458 72769 72774 72816 72818 73463
      73465 73539 73552 73727 73728 74864 74869 77809 77811 92782 92784 92917 92918 92983 92988
      92996 92997 93847 93851 94178 94179 113823 113824 121479 121484 125278 125280)
-   #(13 14)
    #(65 91 97 123 170 171 181 182 186 187 192 215 216 247 248 706 710 722 736 741 748 749 750
      751 880 885 886 888 891 894 895 896 902 903 904 907 908 909 910 930 931 1014 1015 1154
      1162 1328 1329 1367 1369 1370 1376 1417 1488 1515 1519 1523 1568 1611 1646 1648 1649 1748
@@ -8281,4 +8536,4 @@
      126602 126603 126620 126625 126628 126629 126634 126635 126652 131072 173792 173824
      177978 177984 178206 178208 183970 183984 191457 194560 195102 196608 201547 201552
      205744))
- #("category=ll" 790 "category=lowercaseletter" 790 "category=lt" 788 "category=lu" 790 "category=titlecaseletter" 788 "category=uppercaseletter" 790 "gc=ll" 790 "gc=lowercaseletter" 790 "gc=lt" 788 "gc=lu" 790 "gc=titlecaseletter" 788 "gc=uppercaseletter" 790 "generalcategory=ll" 790 "generalcategory=lowercaseletter" 790 "generalcategory=lt" 788 "generalcategory=lu" 790 "generalcategory=titlecaseletter" 788 "generalcategory=uppercaseletter" 790 "iscategory=ll" 790 "iscategory=lowercaseletter" 790 "iscategory=lt" 788 "iscategory=lu" 790 "iscategory=titlecaseletter" 788 "iscategory=uppercaseletter" 790 "isgc=ll" 790 "isgc=lowercaseletter" 790 "isgc=lt" 788 "isgc=lu" 790 "isgc=titlecaseletter" 788 "isgc=uppercaseletter" 790 "isgeneralcategory=ll" 790 "isgeneralcategory=lowercaseletter" 790 "isgeneralcategory=lt" 788 "isgeneralcategory=lu" 790 "isgeneralcategory=titlecaseletter" 788 "isgeneralcategory=uppercaseletter" 790 "isll" 790 "islower" 788 "islower=f" 789 "islower=false" 789 "islower=n" 789 "islower=no" 789 "islower=t" 788 "islower=true" 788 "islower=y" 788 "islower=yes" 788 "islowercase" 788 "islowercase=f" 789 "islowercase=false" 789 "islowercase=n" 789 "islowercase=no" 789 "islowercase=t" 788 "islowercase=true" 788 "islowercase=y" 788 "islowercase=yes" 788 "islowercaseletter" 790 "islt" 788 "islu" 790 "isposixlower" 1160 "isposixupper" 1160 "istitle" 788 "istitlecase" 788 "istitlecaseletter" 788 "isupper" 788 "isupper=f" 789 "isupper=false" 789 "isupper=n" 789 "isupper=no" 789 "isupper=t" 788 "isupper=true" 788 "isupper=y" 788 "isupper=yes" 788 "isuppercase" 788 "isuppercase=f" 789 "isuppercase=false" 789 "isuppercase=n" 789 "isuppercase=no" 789 "isuppercase=t" 788 "isuppercase=true" 788 "isuppercase=y" 788 "isuppercase=yes" 788 "isuppercaseletter" 790 "isxposixlower" 788 "isxposixupper" 788 "ll" 790 "lower" 788 "lower=f" 789 "lower=false" 789 "lower=n" 789 "lower=no" 789 "lower=t" 788 "lower=true" 788 "lower=y" 788 "lower=yes" 788 "lowercase" 788 "lowercase=f" 789 "lowercase=false" 789 "lowercase=n" 789 "lowercase=no" 789 "lowercase=t" 788 "lowercase=true" 788 "lowercase=y" 788 "lowercase=yes" 788 "lowercaseletter" 790 "lt" 788 "lu" 790 "posixlower" 1160 "posixupper" 1160 "title" 788 "titlecase" 788 "titlecaseletter" 788 "upper" 788 "upper=f" 789 "upper=false" 789 "upper=n" 789 "upper=no" 789 "upper=t" 788 "upper=true" 788 "upper=y" 788 "upper=yes" 788 "uppercase" 788 "uppercase=f" 789 "uppercase=false" 789 "uppercase=n" 789 "uppercase=no" 789 "uppercase=t" 788 "uppercase=true" 788 "uppercase=y" 788 "uppercase=yes" 788 "uppercaseletter" 790 "xposixlower" 788 "xposixupper" 788)))
+ #("category=ll" 790 "category=lowercaseletter" 790 "category=lt" 788 "category=lu" 790 "category=titlecaseletter" 788 "category=uppercaseletter" 790 "gc=ll" 790 "gc=lowercaseletter" 790 "gc=lt" 788 "gc=lu" 790 "gc=titlecaseletter" 788 "gc=uppercaseletter" 790 "generalcategory=ll" 790 "generalcategory=lowercaseletter" 790 "generalcategory=lt" 788 "generalcategory=lu" 790 "generalcategory=titlecaseletter" 788 "generalcategory=uppercaseletter" 790 "iscategory=ll" 790 "iscategory=lowercaseletter" 790 "iscategory=lt" 788 "iscategory=lu" 790 "iscategory=titlecaseletter" 788 "iscategory=uppercaseletter" 790 "isgc=ll" 790 "isgc=lowercaseletter" 790 "isgc=lt" 788 "isgc=lu" 790 "isgc=titlecaseletter" 788 "isgc=uppercaseletter" 790 "isgeneralcategory=ll" 790 "isgeneralcategory=lowercaseletter" 790 "isgeneralcategory=lt" 788 "isgeneralcategory=lu" 790 "isgeneralcategory=titlecaseletter" 788 "isgeneralcategory=uppercaseletter" 790 "isll" 790 "islower" 788 "islower=f" 789 "islower=false" 789 "islower=n" 789 "islower=no" 789 "islower=t" 788 "islower=true" 788 "islower=y" 788 "islower=yes" 788 "islowercase" 788 "islowercase=f" 789 "islowercase=false" 789 "islowercase=n" 789 "islowercase=no" 789 "islowercase=t" 788 "islowercase=true" 788 "islowercase=y" 788 "islowercase=yes" 788 "islowercaseletter" 790 "islt" 788 "islu" 790 "isposixlower" 1188 "isposixupper" 1188 "istitle" 788 "istitlecase" 788 "istitlecaseletter" 788 "isupper" 788 "isupper=f" 789 "isupper=false" 789 "isupper=n" 789 "isupper=no" 789 "isupper=t" 788 "isupper=true" 788 "isupper=y" 788 "isupper=yes" 788 "isuppercase" 788 "isuppercase=f" 789 "isuppercase=false" 789 "isuppercase=n" 789 "isuppercase=no" 789 "isuppercase=t" 788 "isuppercase=true" 788 "isuppercase=y" 788 "isuppercase=yes" 788 "isuppercaseletter" 790 "isxposixlower" 788 "isxposixupper" 788 "ll" 790 "lower" 788 "lower=f" 789 "lower=false" 789 "lower=n" 789 "lower=no" 789 "lower=t" 788 "lower=true" 788 "lower=y" 788 "lower=yes" 788 "lowercase" 788 "lowercase=f" 789 "lowercase=false" 789 "lowercase=n" 789 "lowercase=no" 789 "lowercase=t" 788 "lowercase=true" 788 "lowercase=y" 788 "lowercase=yes" 788 "lowercaseletter" 790 "lt" 788 "lu" 790 "posixlower" 1188 "posixupper" 1188 "title" 788 "titlecase" 788 "titlecaseletter" 788 "upper" 788 "upper=f" 789 "upper=false" 789 "upper=n" 789 "upper=no" 789 "upper=t" 788 "upper=true" 788 "upper=y" 788 "upper=yes" 788 "uppercase" 788 "uppercase=f" 789 "uppercase=false" 789 "uppercase=n" 789 "uppercase=no" 789 "uppercase=t" 788 "uppercase=true" 788 "uppercase=y" 788 "uppercase=yes" 788 "uppercaseletter" 790 "xposixlower" 788 "xposixupper" 788)))

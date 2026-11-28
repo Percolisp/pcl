@@ -41887,16 +41887,11 @@ would consume, so it dies naming the stream (rule 12)."
              (notany (lambda (f) (funcall f c)) excludes)
              (every (lambda (f) (funcall f c)) intersects))))))
 
-(defparameter +p-grapheme-text+ "(?>\\r\\n|[^\\p{M}][\\p{M}]*|[\\p{M}]+)"
-  "perl's \\X (extended grapheme cluster), APPROXIMATED by the legacy rule
-   `(?>\\r\\n|\\P{M}\\p{M}*|\\p{M}+)`: a CRLF pair, or a base character with
-   its combining marks, or a run of marks with no base (task #2060; it was
-   \"a CRLF pair or one character\" while \\p{M} did not work, #2050).  It is
-   spelled here in the form %pcl-property-escape-text would give it — the
-   classes already made — because this text is inserted BY that scan and is
-   not re-scanned.  STILL NOT UAX #29: Hangul syllable sequences, emoji ZWJ
-   sequences and regional-indicator pairs are each several clusters here and
-   one in perl (docs/not-supported.md, task #2381).")
+(defparameter +p-grapheme-mark+ "\\k<0X>"
+  "The rewrite scan's spelling of perl's \\X (task #2381): a back-reference
+   to a name perl cannot write, which %pcl-bound-mark-node makes the UAX #29
+   cluster filter (%p-gcb-filter).  It replaced the legacy approximation
+   `(?>\\r\\n|\\P{M}\\p{M}*|\\p{M}+)` of task #2060.")
 
 (defun %pcl-property-escape-end (pat i)
   "PAT has `\\p' or `\\P' at I.  The index just past the property it spells —
@@ -41966,7 +41961,7 @@ would consume, so it dies naming the stream (rule 12)."
 (defun %pcl-unmark-text (text)
   "TEXT with the rewrite scan's marks spelled back as perl wrote them, for a
    message that shows the pattern (%pcl-regex-compile-die)."
-  (loop for (mark . perl) in '(("\\k<0K>" . "\\K") ("\\k<0G>" . "\\G"))
+  (loop for (mark . perl) in '(("\\k<0K>" . "\\K") ("\\k<0G>" . "\\G") ("\\k<0X>" . "\\X"))
         do (loop for i = (search mark text)
                  while i
                  do (setf text (concatenate 'string (subseq text 0 i) perl
@@ -42102,7 +42097,7 @@ would consume, so it dies naming the stream (rule 12)."
     (cond ((and nx (find nx "hHvV")) (values (%pcl-hv-class-text nx in-class) (+ i 2)))
           (prop-end (values (%pcl-property-escape-text pat i prop-end in-class) prop-end))
           ((and nx (char= nx #\R) (not in-class)) (values +p-linebreak-text+ (+ i 2)))
-          ((and nx (char= nx #\X) (not in-class)) (values +p-grapheme-text+ (+ i 2)))
+          ((and nx (char= nx #\X) (not in-class)) (values +p-grapheme-mark+ (+ i 2)))
           ((and nx (char= nx #\N) (not in-class)
                 (or (not (%pcl-rx-at pat (+ i 2) #\{)) (%pcl-rx-counted-end pat (+ i 2))))
            (values "[^\\n]" (+ i 2)))
@@ -43705,7 +43700,7 @@ would consume, so it dies naming the stream (rule 12)."
 ;;; break-relevant characters: 17,511 identical; the three others are perl's
 ;;; own WB6 look-ahead not skipping a ZWJ, which its WB7 does skip.
 ;;; `\b{gcb}' (and `\b{g}') is the boundary of a cluster of \X as PCL matches
-;;; it (+p-grapheme-text+'s legacy rule; #2381 is the UAX #29 gap of both).
+;;; it (UAX #29, %p-gcb-cluster-end: one rule with \X, #2381).
 ;;; Each becomes a zero-width :filter that looks the position up in the
 ;;; subject's boundary bits, computed once per subject (*p-bound-cache*).
 
@@ -43752,17 +43747,126 @@ would consume, so it dies naming the stream (rule 12)."
       (%p-wb-pair-indicators s (%p-wb-tailor-spaces s b)))
     b))
 
+;;; \X, THE EXTENDED GRAPHEME CLUSTER (task #2381, ir-spec §10).  perl 5.40's
+;;; \X is UAX #29's extended grapheme cluster as Unicode 15.0 defines it (rules
+;;; GB3-GB13; GB9c, the Indic conjuncts, is 15.1 and not perl 5.40's): CR LF;
+;;; a break after a control; Hangul L / V / T / LV / LVT syllable sequences;
+;;; Extend, ZWJ and SpacingMark joined to what precedes them, Prepend to what
+;;; follows; an emoji ZWJ sequence (Extended_Pictographic Extend* ZWJ x
+;;; Extended_Pictographic); regional indicators in PAIRS.  The rewrite scan
+;;; writes \X as a mark and the parse tree gets a FILTER whose function returns
+;;; the end of the cluster starting where the match stands -- atomic, as
+;;; perl's \X is.  The classes are PERL'S (gcb= and ExtPict from
+;;; cl/pcl-uniprops.lisp: SBCL's own table differs at U+11720 U+11721 and the
+;;; surrogates); a code point perl 5.40 does not know is gcb=Other, as in
+;;; perl.  Below U+0300 no character is Extend, ZWJ, SpacingMark or Prepend,
+;;; so a character there followed by another (or by nothing) is a cluster of
+;;; one -- ASCII and Latin-1 text never reaches the tables.  \b{gcb} is the
+;;; boundaries of these clusters from the string's start (%p-gcb-bits): ONE rule.
+
+(defparameter +p-gcb-keys+
+  #("gcb=cr" "gcb=lf" "gcb=control" "gcb=extend" "gcb=zwj" "gcb=regionalindicator"
+    "gcb=prepend" "gcb=spacingmark" "gcb=l" "gcb=v" "gcb=t" "gcb=lv" "gcb=lvt")
+  "The Grapheme_Cluster_Break values UAX #29's rules name, in class-code order
+   1..13 (0 is Other).")
+
+(defvar *p-gcb-map* nil
+  "(STARTS ENDS CLASSES EXTPICT): the gcb= ranges merged and sorted -- simple
+   fixnum vectors of each range's first and last code point and class code --
+   and the Extended_Pictographic inversion list; built at the first non-Latin
+   character a \\X meets.")
+
+(defun %p-gcb-map ()
+  "The merged class map (see *p-gcb-map*), built from perl's tables once."
+  (or *p-gcb-map*
+      (let ((ranges '()))
+        (loop for key across +p-gcb-keys+ for class from 1
+              do (let ((l (%pcl-xposix-list key)))
+                   (loop for k from 0 below (length l) by 2
+                         do (push (list (aref l k)
+                                        (if (< (1+ k) (length l)) (1- (aref l (1+ k))) #x10FFFF)
+                                        class)
+                                  ranges))))
+        (setf ranges (sort ranges #'< :key #'first))
+        (flet ((vec (fn) (coerce (mapcar fn ranges) '(simple-array fixnum (*)))))
+          (setf *p-gcb-map* (list (vec #'first) (vec #'second) (vec #'third)
+                                  (%pcl-xposix-list "extpict")))))))
+
+(defun %p-gcb-class (cp)
+  "The class code (0 Other, 1..13 as +p-gcb-keys+) of code point CP."
+  (declare (type fixnum cp))
+  (destructuring-bind (starts ends classes extpict) (%p-gcb-map)
+    (declare (ignore extpict) (type (simple-array fixnum (*)) starts ends classes))
+    (let ((lo 0) (hi (length starts)))
+      (declare (type fixnum lo hi))
+      (loop while (< lo hi)
+            do (let ((m (ash (+ lo hi) -1)))
+                 (if (<= (aref starts m) cp) (setf lo (1+ m)) (setf hi m))))
+      (if (and (plusp lo) (<= cp (aref ends (1- lo)))) (aref classes (1- lo)) 0))))
+
+(defun %p-extpict-p (cp)
+  "Is code point CP Extended_Pictographic (perl's table)?"
+  (%pcl-invlist-member-p cp (fourth (%p-gcb-map))))
+
+(defun %p-gcb-joins-p (prev cur ri ep cp)
+  "UAX #29 GB6-GB13 between class PREV and class CUR (code point CP): no
+   break?  RI = the regional indicators run so far, EP = 2 right after an
+   emoji's Extend* ZWJ.  (GB3-GB5, the controls, are the caller's.)"
+  (or (and (= prev 9) (member cur '(9 10 12 13)))          ; GB6  L x (L V LV LVT)
+      (and (member prev '(12 10)) (member cur '(10 11)))   ; GB7  (LV V) x (V T)
+      (and (member prev '(13 11)) (= cur 11))              ; GB8  (LVT T) x T
+      (member cur '(4 5 8))                                ; GB9 GB9a  x (Extend ZWJ SpacingMark)
+      (= prev 7)                                           ; GB9b Prepend x
+      (and (= ep 2) (= cur 0) (%p-extpict-p cp))           ; GB11 ... ZWJ x ExtPict
+      (and (= prev 6) (= cur 6) (oddp ri))))               ; GB12 GB13 RI pairs
+
+(defun %p-gcb-cluster-end (s pos end)
+  "The end of the extended grapheme cluster that starts at POS of the simple
+   string S (scanning stops at END), or NIL at END (see the comment above)."
+  (declare (simple-string s) (type fixnum pos end))
+  (when (< pos end)
+    (let ((c0 (char-code (schar s pos))))
+      (when (< c0 #x300)
+        (cond ((and (= c0 13) (< (1+ pos) end) (= (char-code (schar s (1+ pos))) 10))
+               (return-from %p-gcb-cluster-end (+ pos 2)))
+              ((or (>= (1+ pos) end) (< (char-code (schar s (1+ pos))) #x300))
+               (return-from %p-gcb-cluster-end (1+ pos)))))
+      (let ((prev (%p-gcb-class c0)))
+        (case prev
+          (1 (return-from %p-gcb-cluster-end                 ; GB3 CR x LF, GB4
+               (if (and (< (1+ pos) end) (= (char-code (schar s (1+ pos))) 10)) (+ pos 2) (1+ pos))))
+          ((2 3) (return-from %p-gcb-cluster-end (1+ pos)))) ; GB4
+        (let ((ri (if (= prev 6) 1 0))
+              (ep (if (and (= prev 0) (%p-extpict-p c0)) 1 0)))
+          (loop for i of-type fixnum from (1+ pos) below end
+                do (let* ((cp (char-code (schar s i)))
+                          (cur (if (< cp #x300) (if (or (< cp 32) (<= #x7F cp #x9F) (= cp #xAD)) 3 0)
+                                   (%p-gcb-class cp))))
+                     (when (or (member cur '(1 2 3))                ; GB5
+                               (not (%p-gcb-joins-p prev cur ri ep cp)))
+                       (return-from %p-gcb-cluster-end i))
+                     (setf ri (if (= cur 6) (1+ ri) 0)
+                           ep (cond ((and (= cur 0) (%p-extpict-p cp)) 1)
+                                    ((and (= cur 4) (= ep 1)) 1)
+                                    ((and (= cur 5) (= ep 1)) 2)
+                                    (t 0))
+                           prev cur)))
+          end)))))
+
+(defun %p-gcb-filter (pos)
+  "The \\X mark's filter: the end of the cluster at POS of the subject
+   cl-ppcre is scanning, or NIL (cl-ppcre binds *string* and *end-pos*)."
+  (%p-gcb-cluster-end cl-ppcre::*string* pos cl-ppcre::*end-pos*))
+
 (defun %p-gcb-bits (s)
   "The \\b{gcb} positions in the simple string S: the starts of \\X's clusters
-   as PCL's \\X scanner finds them from 0, and the end; none in an empty
-   string.  ONE rule with \\X, whatever +p-grapheme-text+ says."
+   found from 0, and the end; none in an empty string.  ONE rule with \\X."
   (let* ((n (length s)) (b (make-array (1+ n) :element-type 'bit :initial-element 0))
-         (scanner (%pcl-create-scanner +p-grapheme-text+ nil)) (pos 0))
+         (str (coerce s 'simple-string)) (pos 0))
     (when (plusp n)
       (loop while (< pos n)
             do (setf (sbit b pos) 1)
-            (let ((me (nth-value 1 (%p-ppcre-scan scanner s pos n))))
-              (setf pos (if (and me (> me pos)) me (1+ pos)))))
+            (setf pos (or (%p-gcb-cluster-end str pos n) n)))
       (setf (sbit b n) 1))
     b))
 
@@ -43791,6 +43895,8 @@ would consume, so it dies naming the stream (rule 12)."
           ((%pcl-rx-mark-p node "0Bw") (filter (lambda (p) (and (not (%p-bound-at-p :wb p)) p))))
           ((%pcl-rx-mark-p node "0bg") (filter (lambda (p) (and (%p-bound-at-p :gcb p) p))))
           ((%pcl-rx-mark-p node "0Bg") (filter (lambda (p) (and (not (%p-bound-at-p :gcb p)) p))))
+          ;; \X (#2381): the cluster filter, of the cluster's own length
+          ((%pcl-rx-mark-p node "0X") (list :filter #'%p-gcb-filter))
           (t nil))))
 
 (defun %pcl-mark-walk (tree)

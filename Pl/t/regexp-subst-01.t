@@ -959,6 +959,22 @@ subst_agrees(<<'PL', "s543y #1494: a `use charnames` script list names a short \
 use charnames qw(greek);
 print join(" ", map { sprintf "%X", ord } split //, "\N{alpha}\N{Sigma}"), "\n";
 PL
+# #2381 (s543y): \X is UAX #29's extended grapheme cluster (Unicode 15.0, perl's
+# own gcb= / Extended_Pictographic tables): regional indicators in pairs, an
+# emoji ZWJ sequence, a skin-tone modifier, Hangul L V T / LV T / L L V, CR LF,
+# a Prepend, a lone mark at the start, \X under //g with pos, \X{2}, \X+,
+# `[\X]` (the letter X), the reverse-by-clusters idiom, and \b{gcb} with it.
+subst_agrees(<<'PL', "s543y #2381: \\X is the UAX #29 extended grapheme cluster");
+sub n { scalar(my @c = $_[0] =~ /\X/g) }
+sub cl { join "|", map { join " ", map { sprintf "%X", ord } split // } $_[0] =~ /\X/g }
+print "1 ", n("\x{1F1EC}\x{1F1E7}\x{1F1FA}\x{1F1F8}"), n("\x{1F1E6}\x{1F1E8}\x{1F1E9}"), n("\x{1F468}\x{200D}\x{1F469}\x{200D}\x{1F467}"),
+  n("\x{1100}\x{1161}\x{11A8}"), n("\x{AC00}\x{11A8}"), n("\x{1100}\x{1100}\x{1161}"), n("e\x{301}x"), "\n";
+print "2 ", cl("a\r\nb"), " ", cl("e\x{301}\x{302}\x{303}z"), " ", cl("\x{301}a"), " ", cl("\x{1F44D}\x{1F3FD}x"), " ", cl("\x{600}1"), " [", cl(""), "]\n";
+my $s = "ab\x{1F1EC}\x{1F1E7}c"; my @p; while ($s =~ /\X/g) { push @p, pos($s) }
+print "3 @p ", ("e\x{301}e\x{301}" =~ /^\X{2}$/ ? 1 : 0), ("e\x{301}e" =~ /^\X+$/ ? 1 : 0), ("X" =~ /[\X]/ ? 1 : 0),
+  (join("", reverse "ab\x{1F1EC}\x{1F1E7}c\x{301}" =~ /\X/g) eq "c\x{301}\x{1F1EC}\x{1F1E7}ba" ? 1 : 0), "\n";
+print "4 ", join(",", map { length } split /\b{gcb}/, "e\x{301}\x{1F1EC}\x{1F1E7}x"), "\n";
+PL
 # The final pass of the rewriter writes a \x{HEX} as its LITERAL character: an
 # ASCII metacharacter is quoted (s543y: `\x{2E}` matched any character,
 # `\x{29}` broke the pattern, `\x{20}` was thrown away under /x).
