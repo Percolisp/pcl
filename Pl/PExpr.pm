@@ -3756,6 +3756,12 @@ sub handle_subcalls {
       }
     }
 
+    # #1285: a brace an EARLIER parse of this statement re-read as an
+    # anonymous hash is a block again until this parse decides (below).
+    if (ref($next) eq 'PPI::Structure::Constructor' && delete $next->{_pcl_hash_brace}) {
+      bless $next, 'PPI::Structure::Block';
+    }
+
     # Handle grep/map { BLOCK } LIST pattern
     # Uses Parser.pm callback for multi-statement blocks
     # Also handles: sub { ... } (anonymous subs)
@@ -3844,10 +3850,17 @@ sub handle_subcalls {
       # whatever the braces hold (`blk { 42 }` is blk({42}), `show { 'a' =>
       # 1 }` one HASH argument).  PPI guessed a block after the word; the
       # brace is re-read as the constructor PPI makes of `{ a => 1 }`, and the
-      # word's call takes it as its first argument below.
-      bless $next, 'PPI::Structure::Constructor'
-        if !$has_block_proto
-           && $self->_brace_after_name_is_hash($now, $i > 0 ? $e->[$i - 1] : undef);
+      # word's call takes it as its first argument below.  The re-read is
+      # MARKED on the node: the answer is this parse's, and a later parse of
+      # the same statement may know a `&` prototype this one did not (a
+      # BEGIN-time `*tt = \&_t` registers it in between: glob-sub-alias-01.t),
+      # so every parse undoes it first (above the Block branch) and decides
+      # afresh.
+      if (!$has_block_proto
+          && $self->_brace_after_name_is_hash($now, $i > 0 ? $e->[$i - 1] : undef)) {
+        bless $next, 'PPI::Structure::Constructor';
+        $next->{_pcl_hash_brace} = 1;
+      }
 
       if ($func_name eq 'grep' || $func_name eq 'map' || $func_name eq 'sort'
           || $func_name eq 'eval' || $func_name eq 'do' || $has_block_proto) {
@@ -6322,6 +6335,16 @@ sub _brace_after_name_is_hash {
   my ($self, $tok, $prev) = @_;
   my $name = $tok->content // '';
   return 0 if $prev && $prev->isa('PPI::Token::Operator') && $prev->content eq '->';
+  # `${NAME{KEY}}` / `@{NAME{KEY}}`: a braced deref that holds exactly a word
+  # and one brace is the ELEMENT / slice of %NAME (toke.c S_scan_ident,
+  # _block_word_subscript's collapse, #3864), never a call -- whatever NAME is.
+  {
+    my $st  = $tok->parent;
+    my $blk = $st && $st->parent;
+    my $c   = $blk && $blk->isa('PPI::Structure::Block') && $blk->sprevious_sibling;
+    return 0 if $c && $c->isa('PPI::Token::Cast')
+             && $st->schildren == 2;
+  }
   (my $core = $name) =~ s/^CORE::(?:GLOBAL::)?//;
   return 0 if exists $self->known_no_of_params->{$core};
   return 0 if $self->control_flow_ops->{$core};

@@ -2648,10 +2648,14 @@ sub _process_expression_statement {
     # No modifier - bare expression statement; result is normally discarded
     # (void context).  Exception: the tail statement of a map { } block, whose
     # value IS consumed in LIST context — parse it that way so `..` is a range,
-    # an @array flattens, etc.
-    my $stmt_ctx = ($self->environment->tail_position
-                    && $self->environment->tail_wants_list)
-        ? LIST_CTX : VOID_CTX;
+    # an @array flattens, etc.  Any other TAIL statement is the sub's VALUE in
+    # its caller's context: INHERIT, as v2 lowers a valued tail -- it was
+    # VOID, which only the comma's old run-time dispatch made a value at all
+    # (#5460: a VOID comma has no value; `sub lst ($x) { ($x, $x + 1) }`
+    # returned 6 under PCL_OPT=none).
+    my $stmt_ctx = !$self->environment->tail_position ? VOID_CTX
+                 : $self->environment->tail_wants_list ? LIST_CTX
+                 : INHERIT_CTX;
     $cl_code = $self->_parse_expression(\@parts, $stmt, $stmt_ctx);
   }
 
