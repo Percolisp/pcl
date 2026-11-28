@@ -45,7 +45,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 52;
+plan tests => 57;
 
 sub run_cl {
     my ($code) = @_;
@@ -446,3 +446,38 @@ test_cl('a bareword operand of pipe() is a handle, not the sole-argument string'
   . qq{print WTR "S\\n"; close WTR;\n}
   . qq{chomp(my \$s = <RDR>); print \$s eq "S" ? "ok\\n" : "bad [\$s]\\n";},
     "ok\n");
+
+# ── #5463 (+ #246): a lone bareword as an ARRAY subscript ────────────────────
+# perl autoquotes a HASH subscript only; in an ARRAY subscript the word is an
+# expression, read by #266's classifier like a bare word anywhere else: a
+# BUILTIN is called (on $_ where it defaults), a sub declared above is called,
+# one declared below is the string (index 0), and a name nothing here can place
+# asks the image (a sub that exists at run time -- the enclosing program's,
+# inside eval text -- is called, else the string).  PCL quoted every builtin,
+# so `$a[length]` read and wrote $a[0].  Expectations probed vs perl 5.40.3
+# (scratch/s543aa/probes/m1); INVERSE: every row below fails on 9b762281
+# except the last, the breaking shapes (the hash side stays the string).
+test_cl('a builtin as an array subscript is called, on $_ where it defaults',
+    qq{my \@b = (10, 11, 12, 13, 14); \$_ = "abc";\n}
+  . qq{my \$v = \$b[length]; \$b[length] .= "x"; \$_ = 1; \$b[abs] = 77;\n}
+  . qq{my \$r = \\\@b; \$_ = "ab"; print "\$v \@b \$r->[length] \$\$r[-length]\\n";},
+    "13 10 77 12 13x 14 12 13x\n");
+test_cl('shift and pop as array subscripts in a sub read @_',
+    qq{my \@a; sub f { \$a[shift] = pop } f(2, "x");\n}
+  . qq{sub g { my \@r = (5, 6, 7, 8); \$r[pop] } print scalar(\@a), " \$a[2] ", g(9, 1), "\\n";},
+    "3 x 6\n");
+test_cl('inside eval text a lowercase sub subscript is called, an unknown one is the string',
+    qq{use constant P_FOUR => 4; sub two_idx { 2 }\n}
+  . qq{my \$self = { PROPS => [] }; our \@a; our \@g = (5, 6, 7, 8);\n}
+  . qq{eval q{ \$a[two_idx] = "lc"; \$self->{PROPS}->[P_FOUR] = "uc"; 1 } or print "died \$\@";\n}
+  . qq{print "a2=", \$a[2] // "u", " a0=", \$a[0] // "u", " p4=", \$self->{PROPS}[4] // "u", "\\n";\n}
+  . qq{\$_ = "abc"; print eval(q{ "\$g[length] " . \$g[nosuch_here] }), "\\n";},
+    "a2=lc a0=u p4=uc\n8 5\n");
+test_cl('an interpolated array subscript bareword: builtin, unknown, declared below',
+    qq{my \@b = (10, 11, 12, 13); \$_ = "abc";\n}
+  . qq{print "[\$b[length]] [\$b[nosuch]] [\$b[later]]\\n";\nsub later { 2 }\nprint "[\$b[later]]\\n";},
+    "[13] [10] [10]\n[12]\n");
+test_cl('a hash subscript bareword stays the string; an unknown array one is index 0',
+    qq{my %h = (length => "L", shift => "S"); my \@a = (5, 6, 7); \$_ = "abcd";\n}
+  . qq{print "\$h{length} \$h{shift} ", \$h{length}, \$h{shift}, " ", \$a[nosuch], " ", \$a[-nosuch], "\\n";},
+    "L S LS 5 5\n");

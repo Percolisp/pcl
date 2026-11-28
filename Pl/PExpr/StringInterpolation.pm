@@ -66,6 +66,9 @@ sub parse_interpolated_string {
   # postderef_qq ("$ref->@*" interpolation) is lexically scoped in Perl;
   # resolve it once per string from the token's enclosing blocks.
   $self->{_postderef_qq} = _postderef_qq_active_for($feature_tok);
+  # The token whose document POSITION a bareword subscript's declaration order
+  # is read at (#5463): the fragments parsed below belong to no document.
+  local $self->{_site_tok} = $feature_tok;
   # Which characters of this construct's source are ESCAPED DELIMITERS?  Only
   # the ORIGINAL token can say (task #694) — a heredoc/backtick/glob arrives
   # here wrapped in a synthetic `"…"` over RAW text.  The escapes are undone
@@ -352,7 +355,7 @@ sub _undelimit {
 # this call (task #414).  Returns a node id, or undef when PPI/PExpr cannot
 # read the fragment.
 sub _interp_reparse {
-  my ($self, $parser, $src) = @_;
+  my ($self, $parser, $src, $array_subscript) = @_;
   # Lazy: this file is loaded FROM Pl::Parser, so a compile-time
   # `use` would be circular; a runtime require is a %INC lookup once loaded.
   require Pl::Parser;
@@ -363,6 +366,17 @@ sub _interp_reparse {
   return undef unless $stmt;
   my @parts = $stmt->children();
   return undef unless @parts;
+  # An ARRAY subscript that is one bareword ("$b[length]", "$b[nosuch]") is
+  # read by the code path's ONE rule (PExpr::_array_subscript_word_node,
+  # #5463), at the string's own position -- this path used to parse every
+  # such word as a call and died on a name it could not place.
+  if ($array_subscript) {
+    my @sig = grep { !$_->isa('PPI::Token::Whitespace') } @parts;
+    if (@sig == 1 && ref($sig[0]) eq 'PPI::Token::Word') {
+      my $id = $parser->_array_subscript_word_node($sig[0], $self->{_site_tok});
+      return $id if defined $id;
+    }
+  }
   return $parser->parse(\@parts);
 }
 
@@ -535,7 +549,7 @@ sub _interp_element {
     if $guts eq '';
 
   my $key_id = $hash ? $self->_interp_hash_key($parser, $guts)
-                     : $self->_interp_reparse($parser, $guts);
+                     : $self->_interp_reparse($parser, $guts, 'array-subscript');
   return ($self->_interp_leaf_of($parser, $ev), $grp->{span}[0])
     unless defined $key_id;
 

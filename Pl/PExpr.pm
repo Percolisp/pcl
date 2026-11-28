@@ -6509,36 +6509,66 @@ sub _expr_slot_keeps_call {
   return $self->_bareword_callable_here($name, $name_node) eq 'yes' ? 1 : 0;
 }
 
-sub _bareword_subscript_autoquotes {
-  my ($self, $name, $is_array) = @_;
-  return 1 unless $is_array;                       # hash subscript: always quote
-  return 1 unless $self->has_parser;               # no environment: fall back to quote
-  return 0 if $self->_is_known_callable($name);    # constant or prototyped/known sub
-  # In eval-string mode the prototype table is empty, but constants/subs from the
-  # enclosing program DO exist at runtime as zero-arg subs. Perl only autoquotes
-  # barewords in HASH subscripts — `$a[FOO]` is always a sub call — so an ALL-CAPS
-  # bareword here (the convention for constants, matching the handle_subcalls
-  # heuristic) must stay callable, not be stringified to a 0 index.
-  return 0 if $self->parser->eval_mode
-           && Pl::Environment::all_caps_call_guess($name);
-  return 1;                                         # unknown bareword: string index
+# THE reading of a lone BAREWORD as an ARRAY subscript (#5463, #246).  perl
+# autoquotes a bareword in a HASH subscript only; in an array subscript the
+# word is an EXPRESSION, and #266's classifier reads it there exactly as it
+# reads a bare word anywhere else:
+#   yes     -- a builtin (on `$_` where it defaults: `$a[length]`, `$a[shift]`
+#              in a sub), a constant, a sub declared above: the CALL;
+#   not-yet -- this file declares the name BELOW: perl's string ("later"
+#              numifies to index 0);
+#   no      -- nothing this compiler can see: the IMAGE answers
+#              (`p-bareword-value`: the sub if one exists, else the string).
+#              That is also the whole eval-text answer, where the enclosing
+#              program's subs exist at run time and in no table here (#246:
+#              `eval q{$a[two_idx] = 1}` wrote $a[0]; the ALL-CAPS call guess
+#              this replaces answered constants only, and died where perl
+#              reads a string).
+# The old predicate quoted everything but a constant or a declared sub, so a
+# BUILTIN -- `$a[length]`, `$bins[shift]`, `$a[abs]` -- read and wrote $a[0].
+# A `-NAME` word is parsed: the negation machinery decides it
+# (`_split_negated_call_words`: the negated call, or perl's "-NAME" string).
+# Returns the node id of the string / the image's answer, or undef: parse the
+# word as the expression it is.  Two sites ask, the code path
+# (_parse_subscript_ix) and the interpolation path
+# (StringInterpolation::_interp_reparse, "$b[length]" -- which used to parse
+# every word as a call and died on "$b[nosuch]"); SITE is the token whose
+# position the declaration order is read at (the string, for the latter).
+sub _array_subscript_word_node {
+  my ($self, $tok, $site) = @_;
+  my $name = $tok->content // '';
+  return undef if $name =~ /\A-/;
+  # A core FUNCTION the arity table lacks (`study`, `getppid`) is still the
+  # language's, never a string: parsed, as the statement site keeps it a call.
+  return undef if Pl::PExpr::Config::is_core_keyword($name);
+  # No environment (an analysis-only parse): the old fallback, the string.
+  return $self->make_node(PPI::Token::Quote::Single->new("'$name'"))
+    if !$self->has_parser;
+  my $verdict = $self->_bareword_callable_here($name, $site // $tok);
+  return undef if $verdict eq 'yes';
+  return $self->make_node(PPI::Token::Quote::Single->new("'$name'"))
+    if $verdict eq 'not-yet';
+  # A FRESH token carries the mark, never the shared PPI Word (a re-parse of
+  # the same statement may answer differently: `_is_sole_call_argument`'s arm).
+  my $w = PPI::Token::Word->new($name);
+  $w->{_bareword_runtime} = 1;
+  return $self->make_node($w);
 }
 
 # The ONE answer to "does this LONE subscript token autoquote, and to what
-# text?".  Two sites ask it — the interpolation path (_subscript_to_cl_str) and
-# the expression path (_parse_subscript_ix) — and they had drifted into two
-# copies of the Word case, which is why the filetest key below was fixed in one
-# and still broken in the other.
+# text?" -- for a HASH subscript (an array subscript's Word is
+# `_array_subscript_word_node`'s).  The expression path asks it
+# (_parse_subscript_ix); the interpolation path's twin is
+# StringInterpolation::_interp_hash_key.
 sub _subscript_autoquote_text {
   my ($self, $tok, $is_array) = @_;
   my $ref = ref($tok);
   if ($ref eq 'PPI::Token::Word') {
+    return undef if $is_array;
     # perl autoquotes an IDENTIFIER: a qualified name callable here
     # (`$h{Foo::bar}`, `$h{-Foo::bar}`) is evaluated (#4701).
     return undef if $self->_qualified_word_callable($tok);
-    return $tok->content
-      if $self->_bareword_subscript_autoquotes($tok->content, $is_array);
-    return undef;      # known callable in an array subscript — evaluate it
+    return $tok->content;
   }
   # `$h{-f}`: perl autoquotes a `-BAREWORD` HASH key, so this is the string
   # "-f".  A SINGLE-letter one arrives from PPI as the FILETEST operator token,
@@ -6564,12 +6594,17 @@ sub _parse_subscript_ix {
                     || ref($sig[0]) eq 'PPI::Statement')) {
     my @ekids = grep { !$_->isa('PPI::Token::Whitespace') } $sig[0]->children();
     if (@ekids == 1) {
-      my $q = $self->_subscript_autoquote_text($ekids[0], $is_array);
-      if (defined $q) {
-        my $str_tok = PPI::Token::Quote::Single->new("'$q'");
-        return $self->make_node($str_tok);
+      if ($is_array && ref($ekids[0]) eq 'PPI::Token::Word') {
+        my $id = $self->_array_subscript_word_node($ekids[0]);
+        return $id if defined $id;
+        # else: callable here -- parse the word as the call it is, below
+      } else {
+        my $q = $self->_subscript_autoquote_text($ekids[0], $is_array);
+        if (defined $q) {
+          my $str_tok = PPI::Token::Quote::Single->new("'$q'");
+          return $self->make_node($str_tok);
+        }
       }
-      # else: known callable in an array subscript — parse as an expression below
     }
   }
   return $self->parse($ix);

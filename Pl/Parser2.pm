@@ -2417,8 +2417,9 @@ sub parse {
       && !$self->_tail_decl_convertible($last);
     # (E4.1 pre-work, s352: the bareword-ARRAY-subscript refusal that used to
     # sit here is GONE.  It claimed "v2's native lowering strings it", but
-    # PExpr's `_bareword_subscript_autoquotes` already keeps an ALL-CAPS
-    # bareword callable under eval_mode — the carve-out predates this gate —
+    # PExpr's array-subscript bareword reading (`_array_subscript_word_node`,
+    # #5463) asks the image for a name it cannot place, which is how an ALL-CAPS
+    # constant stays callable under eval_mode — the carve-out predates this gate —
     # and Parser2 answers `eval_mode` for both the native and the seam route.
     # Measured: with the gate removed the JSON::PP ->canonical shape lowers
     # natively and agrees with perl, and the one shape it does NOT cover, a
@@ -8333,7 +8334,7 @@ sub _repair_word_x_call {
 #   * a constant or `()`-prototyped sub DECLARED IN THIS DOCUMENT — perl learns
 #     both at compile time, and so can we, from the raw tokens;
 #   * the ALL-CAPS convention, which is what the compiler already assumes for a
-#     constant it cannot place (PExpr::_bareword_subscript_autoquotes).  An
+#     constant it cannot place (the call guess of PExpr::_all_caps_guess_here).  An
 #     imported constant (`use POSIX qw(DBL_MAX); DBL_MAX / 2`) is invisible to
 #     a token scan, and this is the cheap way not to break it.  Unicode-aware
 #     (#820): under `use utf8` a mis-lexed `Ạ / 2` is a whole DROPPED
