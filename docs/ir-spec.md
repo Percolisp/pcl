@@ -1160,6 +1160,27 @@ primitive frees the z_stream; lib/Compress/Raw/Zlib.pm calls it when a
 stream ENDS (inflate's Z_STREAM_END, deflate's finishing flush) and in
 DESTROY, and a reset of an ended stream initialises a fresh one.
 
+**Host libraries -- the C math library (normative, s543z, task #5506).**
+`builtin::libm(NAME, KIND, ARG...)` calls the C math function NAME of the
+library the SBCL runtime is linked against (libm; no loader: the symbol is
+looked up once per process with `find-foreign-symbol-address`, the cache
+cleared by an init hook, a missing name dies "the C math library has no
+function NAME").  KIND is the C signature, a closed set -- `d` `dd` `ddd`
+(doubles -> double), `id` (int, double), `di` (double, int), `i` / `l` (an
+int / long result), and `frexp` / `modf` / `remquo` (an out-parameter: the
+two answers in list context, the LAST in scalar context, as perl's XS
+returns them); another KIND dies naming it.  Arguments are flattened as `@_`
+is, numified, a double argument coerced to double, an int one truncated (NaN
+/ Inf -> 0, clamped to 32 bits).  The call runs with every float trap masked,
+so a pole or an overflow is libm's VALUE (`log10(0)` is -Inf, `fmod(1, 0)`
+NaN), never a Lisp condition.  The names live in the shim that wraps libm
+(`lib/POSIX.pm`: rule 9a); the runtime knows only the signatures.
+
+```perl
+POSIX::nearbyint(2.5)    # 2: libm's round-half-even, not a Perl formula
+POSIX::log10(1000) == 3  # true (log(1000)/log(10) was 2.9999999999999996)
+```
+
 
 **The glob engine (normative, s514e, task #3160).**  CORE::glob and `<PAT>`
 are perl's csh_glob: the pattern is a whitespace-separated LIST, each word

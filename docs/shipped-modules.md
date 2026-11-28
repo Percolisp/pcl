@@ -53,7 +53,7 @@ in detail why it exists.
 | module | notes |
 |---|---|
 | `List::Util`, `Scalar::Util`, `Sub::Util` | the functions and prototypes, in Perl |
-| `POSIX` | the parts PCL can provide (`strftime` normalises the fields by arithmetic and reads the zone only for `%z` `%Z` `%s`, s540e #4991); the classes and system calls that need a real C library are listed in [`not-supported.md`](not-supported.md) |
+| `POSIX` | perl 5.40.3's export lists restricted to what the shim defines -- 694 of perl's 766 names (s543z, #5506): the C99 math functions through ONE runtime primitive, `builtin::libm(NAME, C-SIGNATURE, ARGS)` (libm's own bits; docs/ir-spec.md "Host libraries -- the C math library"), the classification macros in Perl, every constant with its x86_64 Linux / glibc value (one `use constant`), perl's `%reimpl` wrappers over core builtins, perl's C-specific refusals (`strcpy` & co. die at the import and the call with perl's advice); `strftime` normalises the fields by arithmetic and reads the zone only for `%z` `%Z` `%s` (s540e #4991).  The 72 names left out (the classes, the signal masks, sysconf, termios, raw descriptor I/O, process identity, locale-dependent strings, NaN payloads, `fesetround`) are listed in [`not-supported.md`](not-supported.md) ns-posix |
 | `Fcntl`, `Socket` | constants and functions |
 | `Cwd` | `cwd` and `getcwd` use PCL's built-ins; `abs_path` and `realpath` resolve symlinks in Perl |
 | `Time::HiRes` | plain Perl over four small runtime primitives (a clock, a sleep, and their resolution) |

@@ -4645,25 +4645,52 @@ stays the builtin (task #2053).  The `CORE::GLOBAL::` overrides of `require`,
 <a id="ns-posix"></a>
 ## POSIX: the classes and the syscalls that need a real libc
 
-`lib/POSIX.pm` (task #1997, which folds #1613, s492c) is plain Perl with
-perl's own default export list restricted to what it implements: the math and
-string functions, `strftime`/`mktime`/`asctime`/`ctime`/`difftime`, the
-`:sys_wait_h` macros, `strtod`/`strtol`/`strtoul` with perl's two-value
-return, the limits/float/errno/locale constants, the signal numbers (read from
-the runtime's own table, never literals), `errno`/`strerror`, `access`, `dup`,
-`isatty` and `_exit`.
+`lib/POSIX.pm` (task #1997, which folds #1613, s492c; widened s543z, #5506) is
+plain Perl with perl 5.40.3's own `@EXPORT` / `@EXPORT_OK` / `%EXPORT_TAGS`
+restricted to what it implements -- **694 of perl's 766 names**: the C99 math
+functions (libm's own answers through `builtin::libm`), the classification
+macros, every constant (with its x86_64 Linux / glibc value), perl's plain-Perl
+wrappers of core builtins (`getenv`, `abs`, `remove`, ...), perl's C-specific
+refusals (`strcpy`, `malloc`, `fopen`, ... die at the import and at the call
+with perl's advice), the names perl's XS refuses at the call (`ARG_MAX`, `stdin`,
+...), `strftime`/`mktime`/`asctime`/`ctime`/`difftime`, `strtod`/`strtol`/`strtoul`
+with perl's two-value return, the signal numbers (read from the runtime's own
+table, never literals), `errno`/`strerror`, `access`, `dup`, `isatty`, `_exit`.
 
-**Absent, and loud about it** — Exporter's "not exported" at the `use`, or
-"Undefined subroutine" at the call, never a stub that answers a plausible
-value:
+**Absent, and loud about it: the other 72 names** — Exporter's "not exported"
+at the `use`, or "Undefined subroutine" at the call, never a stub that answers
+a plausible value:
 
-* the OO classes `POSIX::SigSet`, `POSIX::SigAction`, `POSIX::Termios`, and
-  `sigprocmask`/`sigaction`/`sigpending`/`sigsuspend` — PCL installs a Unix
-  handler for `SIGALRM` only (task #2094), so a sigset API would be a facade;
-* `sysconf`/`pathconf`/`confstr` and the `_SC_*`/`_PC_*` names — they ask the
-  running libc, and a frozen number would be this machine's;
-* `setsid`, `setpgid`, `mkfifo`, `pause`, `nice`, `ttyname`, `dup2`, `chroot`,
-  `uname`, `times` (the POSIX one), `tcgetattr` and the termios family;
+* the signal classes and masks (5): the OO classes `POSIX::SigSet`,
+  `POSIX::SigAction`, `POSIX::SigRt` (`%SIGRT`), and `sigaction` `sigpending`
+  `sigprocmask` `sigsuspend` — PCL installs a Unix handler for `SIGALRM` only
+  (task #2094), so a sigset API would be a facade;
+* the configuration queries (23): `sysconf` `pathconf` `fpathconf` and the
+  eleven `_SC_*` and nine `_PC_*` names — they ask the running libc, and a
+  frozen number would be this machine's;
+* the terminal interface (12): `POSIX::Termios` and its `cfgetispeed`
+  `cfgetospeed` `cfsetispeed` `cfsetospeed`, `tcdrain` `tcflow` `tcflush`
+  `tcgetattr` `tcsendbreak` `tcsetattr` `tcgetpgrp` `tcsetpgrp` (the `B*`
+  `V*` `TC*` constants ARE defined);
+* raw descriptor I/O (8): `open` `creat` `read` `write` `close` `lseek` `pipe`
+  `dup2` — a C file descriptor is not a handle PCL reads through (`dup`, which
+  hands back the number of a handle PCL keeps open, is implemented);
+* process identity and the session (12): `setuid` `setgid` `setpgid` `setsid`
+  `nice` `pause` `times` (the POSIX one) `uname` `ttyname` `mkfifo` `lchown`
+  `abort`;
+* the locale-dependent string functions (7): `strcoll` `strxfrm` `mblen`
+  `mbtowc` `mbstowcs` `wctomb` `wcstombs` — PCL has no locale machinery;
+* the NaN payload functions (4): `getpayload` `setpayload` `setpayloadsig`
+  `issignaling` (`nan(PAYLOAD)` answers a quiet NaN WITHOUT the payload);
+* `fesetround` (1): PCL never changes the rounding mode (`fegetround` is
+  `FE_TONEAREST`).
+
+What else differs from perl's POSIX: `defined &POSIX::NAME` is true before the
+first call (perl's functions are AUTOLOADed); `isinf` answers glibc's -1 for
+-Inf on every platform.
+
+Still implemented as before:
+
 * `setlocale` ANSWERS the locale the process started in (`$ENV{LC_ALL}` /
   `$ENV{LANG}` / `"C"`) and changes nothing — PCL has no locale machinery, so
   a "successful" `setlocale(LC_ALL, "de_DE")` would be a lie;

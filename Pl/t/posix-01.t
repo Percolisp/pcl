@@ -37,7 +37,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 19;
+plan tests => 23;
 
 sub write_pl {
     my ($code) = @_;
@@ -156,3 +156,36 @@ both_agree('eval { require POSIX; POSIX->import("locale_h") }; print "err=[$@] "
              . ' "|", strftime("no conversions %% here %n%t", 0, 0, 0, 1, 0, 70), "|", strftime("%Y", 0, 0, 0, 1, -13, 100), "\n";',
                'strftime: the zone letters, the padded fields, literals only, a month out of range');
 }
+
+# ---- s543z, task #5506: perl 5.40.3's whole export list --------------------
+# `use POSIX qw(getenv INFINITY)` died at the import ("not exported"): the shim
+# held 191 of perl's 766 names.  Every name is now implemented or listed in
+# docs/not-supported.md ns-posix.  The env row SETS what it reads (no row reads
+# the environment).  glibc's isinf answers -1 for -Inf (probed 5.40.3).
+both_agree('use POSIX qw(getenv INFINITY NAN); $ENV{PCL_S543Z_ROW} = "v";'
+           . ' print getenv("PCL_S543Z_ROW"), " "; delete $ENV{PCL_S543Z_ROW};'
+           . ' print defined(getenv("PCL_S543Z_ROW")) ? "set" : "unset", " ", INFINITY > 1e308 ? "inf" : "finite",'
+           . ' " ", -INFINITY, " ", INFINITY - 1, " ", (NAN == NAN ? "eq" : "ne"), "\n";',
+           '#5506: getenv reads %ENV as written; INFINITY / NAN are () terms');
+
+# The math functions are libm's own (builtin::libm): a Perl formula missed the
+# last bit -- log10(1000) was 2.9999999999999996, nearbyint / remainder rounded
+# half AWAY from zero, fmod(1e17 + 2, 3) lost the remainder, copysign ignored -0.0.
+both_agree('use POSIX (); my @f = POSIX::frexp(48); my $e = POSIX::frexp(48);'
+           . ' print join(" ", POSIX::log10(1000) == 3 ? "exact" : "inexact", POSIX::nearbyint(2.5), POSIX::remainder(5, 2),'
+           . ' POSIX::fmod(1e17 + 2, 3), POSIX::expm1(1e-10) > 0 ? "pos" : "zero", POSIX::copysign(3, -0.0), POSIX::fmax(9**9**9 - 9**9**9, 1),'
+           . ' "@f", $e, join(",", POSIX::modf(-3.25)), POSIX::ldexp(0.75, 4), POSIX::lrint(2.5), POSIX::ilogb(8), POSIX::signbit(-0.0),'
+           . ' POSIX::fpclassify(1e-310) == POSIX::FP_SUBNORMAL ? "sub" : "no", POSIX::isinf(-9**9**9), POSIX::tgamma(5)), "\n";'
+           . ' printf "%.12f %.12f %.12f %s\n", POSIX::erf(0.5), POSIX::jn(2, 1.5), POSIX::acosh(2), POSIX::log10(0);',
+           '#5506: the C99 math functions answer libm\'s bits, the out-parameter ones a list or their last value');
+
+both_agree('local $SIG{__WARN__} = sub {}; my $i = eval "use POSIX qw(strcpy); 1" ? "imported" : $@ =~ /^Unimplemented: POSIX::strcpy\(\)/ ? "refused" : "other";'
+           . ' my $c = eval { POSIX::strlen("x"); 1 } ? "ran" : $@ =~ /^Unimplemented: POSIX::strlen\(\): C-specific: use length instead/ ? "refused" : "other";'
+           . ' my $m = eval { POSIX::ARG_MAX(); 1 } ? "ran" : $@ =~ /^Your vendor has not defined POSIX macro ARG_MAX, used/ ? "undefined" : "other";'
+           . ' my $u = eval { POSIX::acos(1, 2); 1 } ? "ran" : $@ =~ /^Usage: POSIX::acos\(x\)/ ? "usage" : "other";'
+           . ' print "$i $c $m $u\n";',
+           '#5506: perl\'s C-specific names are refused at the import and the call, an undefined macro at the call, a wrong count is a usage error');
+
+both_agree('use POSIX; print join(" ", abs(-3), sqrt(16), INT_MAX - 1, EOF + 1, SIGRTMIN + 0, FLT_RADIX + 1, B9600 - 1,'
+           . ' ECONNREFUSED + 0, FP_ZERO + 1, M_SQRT1_2 * 2 > 1.41 ? 1 : 0), "|", floor(2.5), ceil(-2.5), "\n";',
+           '#5506: a bare `use POSIX;` imports perl\'s @EXPORT -- constants are TERMS, the builtins stay the builtins');

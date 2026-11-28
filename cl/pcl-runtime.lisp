@@ -36019,6 +36019,102 @@ would consume, so it dies naming the stream (rule 12)."
   (%p-announce-unsupported "builtin::export_lexically" "a lexical export"
                            "nothing is exported (docs/not-supported.md ns-builtin-lexical)"))
 
+;;; builtin::libm(NAME, KIND, ARG...) -- ONE function of the C math library,
+;;; called by NAME (s543z, #5506).  A module that is a libm wrapper (POSIX's
+;;; math_h: erf, expm1, nextafter, jn, fmod, ...) names the function and its C
+;;; signature in its shim; no Perl formula gives libm's last bit (log10(1000)
+;;; is exactly 3, expm1(1e-10) is not 0, remainder and nearbyint round half to
+;;; EVEN), so the names live in the shim and the runtime only knows how to call
+;;; a C math function (rule 9a).  KIND is the C signature, a closed set (rule
+;;; 12: another one dies naming it) -- "d" double(double), "dd", "ddd",
+;;; "id" double(int, double), "di" double(double, int), "i" int(double),
+;;; "l" long(double), and the three with an out-parameter, which answer a
+;;; LIST in list context and its last element in scalar context as perl's XS
+;;; does: "frexp" (m, e), "modf" (frac, int), "remquo" (r, q).  The call runs
+;;; with the float traps masked: libm reports a pole or an overflow by its
+;;; VALUE (-Inf, Inf, NaN), which perl's POSIX passes on.
+(defvar *p-libm-addresses* (make-hash-table :test #'equal)
+  "C math function name -> its foreign address, looked up once per process.")
+;; A saved core starts a new process (new addresses): forget the old ones.
+(push (lambda () (clrhash *p-libm-addresses*)) sb-ext:*init-hooks*)
+
+(defun %p-libm-address (name)
+  (or (gethash name *p-libm-addresses*)
+      (setf (gethash name *p-libm-addresses*)
+            (or (sb-sys:find-foreign-symbol-address name)
+                (p-die (format nil "builtin::libm: the C math library has no function ~A"
+                               name))))))
+
+(defun %p-libm-double (x) (coerce (to-number x) 'double-float))
+
+(defun %p-libm-int (x)
+  "An int argument: the number truncated, NaN / Inf as 0, clamped to 32 bits."
+  (let ((n (to-number x)))
+    (cond ((integerp n) (max -2147483648 (min 2147483647 n)))
+          ((or (%pcl-nan-p n) (sb-ext:float-infinity-p n)) 0)
+          (t (max -2147483648 (min 2147483647 (truncate n)))))))
+
+(defun %p-libm-pair (a b)
+  "An out-parameter call's two answers: the list, or the last in scalar context."
+  (if (eq *wantarray* t)
+      (make-array 2 :adjustable t :fill-pointer 2 :initial-contents (list a b))
+      b))
+
+(defun %p-libm-out (sap kind args)
+  "The three KINDs with an out-parameter (%p-libm-call)."
+  (flet ((d (k) (%p-libm-double (nth k args))))
+    (cond
+      ((string= kind "frexp")
+       (sb-alien:with-alien ((e sb-alien:int))
+         (let ((m (sb-alien:alien-funcall
+                   (sb-alien:sap-alien sap (function double-float double-float
+                                                     (* sb-alien:int)))
+                   (d 0) (sb-alien:addr e))))
+           (%p-libm-pair m e))))
+      ((string= kind "modf")
+       (sb-alien:with-alien ((ip double-float))
+         (let ((f (sb-alien:alien-funcall
+                   (sb-alien:sap-alien sap (function double-float double-float
+                                                     (* double-float)))
+                   (d 0) (sb-alien:addr ip))))
+           (%p-libm-pair f ip))))
+      ((string= kind "remquo")
+       (sb-alien:with-alien ((q sb-alien:int))
+         (let ((r (sb-alien:alien-funcall
+                   (sb-alien:sap-alien sap (function double-float double-float
+                                                     double-float (* sb-alien:int)))
+                   (d 0) (d 1) (sb-alien:addr q))))
+           (%p-libm-pair r q))))
+      (t (p-die (format nil "builtin::libm: unknown C signature ~S" kind))))))
+
+(defun %p-libm-call (name kind &rest args)
+  "builtin::libm -- see the note above.  ARGS arrive as the call wrote them
+   (an @_ is one vector): they are flattened first, as @_ is built."
+  (let ((sap (sb-sys:int-sap (%p-libm-address (to-string name))))
+        (kind (to-string kind))
+        (args (coerce (p-flatten-args args) 'list)))
+    (flet ((d (k) (%p-libm-double (nth k args)))
+           (i (k) (%p-libm-int (nth k args))))
+      (sb-int:with-float-traps-masked (:overflow :invalid :divide-by-zero
+                                                 :inexact :underflow)
+        (macrolet ((c (ret &rest types-and-args)
+                     `(sb-alien:alien-funcall
+                       (sb-alien:sap-alien
+                        sap (function ,ret ,@(loop for (ty) on types-and-args by #'cddr
+                                                   collect ty)))
+                       ,@(loop for (nil arg) on types-and-args by #'cddr
+                               collect arg))))
+          (cond
+            ((string= kind "d") (c double-float double-float (d 0)))
+            ((string= kind "dd") (c double-float double-float (d 0) double-float (d 1)))
+            ((string= kind "ddd")
+             (c double-float double-float (d 0) double-float (d 1) double-float (d 2)))
+            ((string= kind "id") (c double-float sb-alien:int (i 0) double-float (d 1)))
+            ((string= kind "di") (c double-float double-float (d 0) sb-alien:int (i 1)))
+            ((string= kind "i") (c sb-alien:int double-float (d 0)))
+            ((string= kind "l") (c sb-alien:long double-float (d 0)))
+            (t (%p-libm-out sap kind args))))))))
+
 ;;; MD5 (RFC 1321) over the sb-md5 contrib this runtime already loads for the
 ;;; module cache's manifest (task #1261), s540e / #4988.  PCL's own names in
 ;;; this namespace (perl's builtin has none): a byte string's digest, and the
@@ -36340,6 +36436,8 @@ would consume, so it dies naming the stream (rule 12)."
     (def "IS_TAINTED" (lambda (x) (declare (ignore x)) +p-no+))
     (def "LOAD_MODULE" #'%p-builtin-load-module)
     (def "EXPORT_LEXICALLY" #'%p-builtin-export-lexically)
+    ;; s543z (#5506): a C math function by name, for a libm-wrapping shim.
+    (def "LIBM" #'%p-libm-call)
     ;; created_as_number / created_as_string: Perl reports how the SV was
     ;; created (IOK/NOK vs POK).  PCL can't see those flags, but its box stores a
     ;; CL number for numeric scalars and a CL string for string scalars, which is
