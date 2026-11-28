@@ -35925,9 +35925,10 @@ would consume, so it dies naming the stream (rule 12)."
 ;;; EVERY function perl 5.40's `builtin` exports is defined here (s543z, #5502;
 ;;; the list is +p-perl-builtin-names+ below, the import's check): is_bool is
 ;;; exact since #3242, created_as_* read the box's representation, weaken is the
-;;; flag without the free (ns-weaken-no-free), is_tainted is false (PCL models
-;;; no taint: ns-switches), and export_lexically ANNOUNCES (ns-builtin-lexical:
-;;; PCL has no lexical sub scope to export into).
+;;; flag without the free (ns-weaken-no-free), is_tainted is false (PCL
+;;; models no taint: ns-command-line-switches), and export_lexically
+;;; ANNOUNCES (ns-builtin-lexical: PCL has no lexical sub scope to export
+;;; into).
 (defun %p-builtin-blessed (x)
   "builtin::blessed — class name of a blessed ref, else undef.  A qr// object
    IS blessed, into Regexp (perl: blessed(qr/x/) is \"Regexp\", task #2051),

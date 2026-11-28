@@ -229,6 +229,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [POSIX: the classes and the syscalls that need a real libc](#posix-the-classes-and-the-syscalls-that-need-a-real-libc)
 * [Builtin override: only the COMPILE-TIME spellings perl can be shown](#builtin-override-only-the-compile-time-spellings-perl-can-be-shown)
 * [Builtins ruled out: SysV IPC, `syscall`, `ioctl`, `chroot`, `dbmopen`, `dump`](#builtins-ruled-out-sysv-ipc-syscall-ioctl-chroot-dbmopen-dump)
+* [`use builtin`: the import is the PACKAGE's, not the scope's; `export_lexically` announces](#ns-builtin-lexical)
 * [Perl's command-line switches: what `pcl` does not do](#perls-command-line-switches-what-pcl-does-not-do-s506f) — taint, `-d`/`-u`, `-C` i/o scope, a `#!` without `perl`
 
 <a id="ns-index-internals"></a>
@@ -4798,6 +4799,37 @@ qw(dump); dump($x)` must keep reaching the imported sub.
 answer (struct layouts, syscall numbers, IPC keys) or none at all in a
 garbage-collected image (`dump`).  The IPC family would be a `IPC::SysV`-style shim over libc if a
 program ever needs it.
+
+<a id="ns-builtin-lexical"></a>
+## `use builtin`: the import is the PACKAGE's, not the scope's; `export_lexically` announces (s543z)
+
+**Perl behaviour (5.40.3):** `use builtin LIST` and the version bundle
+(`use builtin ':5.40'`, and `use v5.39` / `use v5.40`, which import it) make
+each name a LEXICAL alias of `builtin::NAME`: it is visible to the end of the
+enclosing block and is not a package sub (`{ use builtin 'trim'; } trim($x)`
+dies "Undefined subroutine &main::trim"; `package K { use builtin 'true' }
+K->true` finds no method).  `builtin::export_lexically(NAME => \&code, ...)`
+lets a running `import` install such lexical names into the scope being
+compiled.
+
+**PCL behaviour:** every function perl 5.40.3's `builtin` exports is defined
+(`Pl/t/builtin-01.t`), and the import list is perl's: a name perl does not
+export -- also one of PCL's own primitives in that namespace (`openhandle`,
+`dualvar`, ...) -- dies at the `use` ("'NAME' is not recognised as a builtin
+function"), as an old or malformed bundle does.  The ALIAS is installed into
+the PACKAGE the `use` was read in, so it is also visible outside the block
+and as a method of that package.  `export_lexically` ANNOUNCES on stderr
+(`PCL: builtin::export_lexically: a lexical export is not implemented`) and installs
+nothing, so a later call of a name it should have made dies "Undefined
+subroutine", loud.  `builtin::is_tainted` is always false: PCL models no taint
+([command-line switches](#ns-command-line-switches)).  `builtin::weaken` sets
+the flag without the free ([weak references](#ns-weaken-no-free)).
+
+**Rationale:** PCL has no lexical sub scope that an import running at
+compile time could write into; the package alias gives every program that
+uses the name where it imported it perl's answer.  The difference shows only
+in a program that calls the name OUTSIDE the importing block and expects the
+call to fail.
 
 <a id="ns-command-line-switches"></a>
 ## Perl's command-line switches: what `pcl` does not do (s506f)
