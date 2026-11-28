@@ -15,7 +15,7 @@ use warnings;
 
 use lib ".";
 
-use Test::More tests => 32;
+use Test::More tests => 35;
 BEGIN { use_ok('Pl::Parser2') };
 BEGIN { use_ok('Pl::Environment') };
 
@@ -233,6 +233,21 @@ diag "-------- Environment integration (prototype tracking):";
     ok($env->has_prototype('A'), 'A registered as prototype');
     ok($env->has_prototype('B'), 'B registered as prototype');
 }
+
+
+# #5703 (s543aa): a QUOTED constant name is the same name -- constant.pm takes a
+# string, and a fat comma quotes a word anyway.  The hash form (core
+# Time::Piece: `use constant { 'c_sec' => 0, ... }`) defined NO sub -- PPI wraps
+# such pairs in a plain Statement, and both walks took a name only as a bare
+# Word -- and the list form `use constant 'QM' => 5` was unknown at compile time.
+# The emitter now reads the ONE walk (Pl::Parser::use_constant_pairs).
+# INVERSE: all three fail on 9b762281.
+output_contains(q{use constant { 'QK' => 3, QL => 4 }; print QK + QL;}, '(p-sub pl-QK',
+                'a quoted key of the hash form defines its constant');
+output_contains(q{use constant { 'QK' => 3, QL => 4 }; print QK + QL;}, '(p-sub pl-QL',
+                'the bare key after a quoted one is defined too');
+output_contains(q{use constant 'QM' => 5; print QM + 1;}, '(p-+ 5 1)',
+                'a quoted name of the list form is a compile-time constant (folded)');
 
 
 done_testing();

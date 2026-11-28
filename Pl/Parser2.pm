@@ -8437,8 +8437,11 @@ sub _scan_document_terms {
         && $tok[$i - 1]->isa('PPI::Token::Word') && $tok[$i - 1]->content eq 'use') {
       for my $j ($i + 1 .. $#tok) {
         last if $tok[$j]->isa('PPI::Token::Structure') && $tok[$j]->content eq ';';
-        $term{ $tok[$j]->content } = 1
-          if $tok[$j]->isa('PPI::Token::Word')
+        # the one NAME reading of a constant (a bare word or a quoted
+        # identifier, #5703), asked of the token before each `=>`
+        my $name = Pl::Parser::_use_constant_name($tok[$j]);
+        $term{$name} = 1
+          if defined $name
           && $tok[$j + 1] && $tok[$j + 1]->isa('PPI::Token::Operator')
           && $tok[$j + 1]->content eq '=>';
       }

@@ -10384,7 +10384,7 @@ sub _process_use_vars {
 #   use constant PI => 3.14;                 -> ("PI")
 #   use constant { PI => 3.14, E => 2.71 };  -> ("PI", "E")
 # ONE reading of that question (rule 11): use_constant_pairs below is the walk,
-# and it is the one _process_use_constant / _process_constant_hash make -- a
+# and it is the one _process_use_constant makes -- a
 # name and its VALUE tokens, the value never compiled here (the pre-pass,
 # Parser2::_premerge_use_constant_prototypes, must not compile a value: only a
 # literal scalar's fold is, constant_fold_cl).
@@ -10397,6 +10397,33 @@ sub use_constant_names {
 # the value tokens exactly as the emitting walk collects them (the single form:
 # every child after the name but `=>` operators and structure tokens; the hash
 # form: the tokens after `=>` up to the next top-level comma).
+# A constant's NAME token: a bare Word, or a QUOTED identifier -- constant.pm
+# takes the name as a string, and a fat comma quotes a word anyway, so
+# `use constant { 'c_sec' => 0 }` (core Time::Piece) and `use constant 'QA' =>
+# 4` declare c_sec and QA exactly as the bare spellings do (#5703).  An
+# interpolating or non-identifier string is no name this walk can read.
+sub _use_constant_name {
+  my ($tok) = @_;
+  return undef unless $tok;
+  return $tok->content if $tok->isa('PPI::Token::Word');
+  return undef unless $tok->isa('PPI::Token::Quote::Single')
+                   || $tok->isa('PPI::Token::Quote::Literal')
+                   || $tok->isa('PPI::Token::Quote::Double')
+                   || $tok->isa('PPI::Token::Quote::Interpolate');
+  my $s = $tok->string;
+  return $s =~ /\A[^\W\d]\w*\z/ ? $s : undef;
+}
+
+# Is this `use constant` statement the HASH form (`use constant { … }`)?
+sub _use_constant_hash_form {
+  my ($stmt) = @_;
+  my @children = grep { $_->significant } $stmt->children;
+  my $i = 0;
+  $i++ while $i < @children && $children[$i]->content ne 'constant';
+  my $next = $children[$i + 1];
+  return $next && $next->isa('PPI::Structure::Constructor') ? 1 : 0;
+}
+
 sub use_constant_pairs {
   my ($stmt) = @_;
   my @children = grep { $_->significant } $stmt->children;
@@ -10408,12 +10435,15 @@ sub use_constant_pairs {
   if ($next->isa('PPI::Structure::Constructor')) {
     my @pairs;
     for my $content ($next->schildren) {
-      next unless $content->isa('PPI::Statement::Expression');
+      # PPI wraps the pairs in a Statement::Expression -- or, when the first
+      # key is a quoted string, in a plain Statement (#5703).
+      next unless $content->isa('PPI::Statement::Expression')
+               || ref($content) eq 'PPI::Statement';
       my @parts = $content->schildren;
       my $i = 0;
       while ($i < @parts) {
-        my $name_tok = $parts[$i];
-        last unless $name_tok && $name_tok->isa('PPI::Token::Word');
+        my $name = _use_constant_name($parts[$i]);
+        last unless defined $name;
         $i++;
         $i++ while $i < @parts && $parts[$i]->isa('PPI::Token::Operator')
                                 && $parts[$i]->content eq '=>';
@@ -10423,16 +10453,17 @@ sub use_constant_pairs {
           push @value, $parts[$i++];
         }
         $i++ if $i < @parts;                # the comma
-        push @pairs, [$name_tok->content, \@value];
+        push @pairs, [$name, \@value];
       }
     }
     return @pairs;
   }
-  return () if !$next->isa('PPI::Token::Word');
+  my $name = _use_constant_name($next);
+  return () if !defined $name;
   my @value = grep { !($_->isa('PPI::Token::Operator') && $_->content eq '=>')
                      && !$_->isa('PPI::Token::Structure') }
               @children[$i + 1 .. $#children];
-  return ([$next->content, \@value]);
+  return ([$name, \@value]);
 }
 
 # THE FOLD of a `use constant` value (task #4982, Kind-A `const-fold`): the CL
@@ -10537,101 +10568,18 @@ sub _process_use_constant {
   my $stmt      = shift;
   my $perl_code = shift;
 
-  # Get children after 'constant'
-  my @children = $stmt->schildren;
-  # Skip: 'use', 'constant'
-  my $i = 0;
-  while ($i < @children && $children[$i]->content ne 'constant') {
-    $i++;
-  }
-  $i++;  # Skip 'constant' itself
-
-  # What's next determines the form
-  return if $i >= @children;
-
-  my $next = $children[$i];
-
-  if ($next->isa('PPI::Structure::Constructor')) {
-    # Hash-style: use constant { PI => 3.14, E => 2.71 };
-    $self->_process_constant_hash($next, $perl_code);
-  }
-  elsif ($next->isa('PPI::Token::Word')) {
-    # Single: use constant PI => 3.14;
-    my $name = $next->content;
-    # Get the value (skip => operator)
-    my @value_parts;
-    for my $j ($i+1 .. $#children) {
-      my $child = $children[$j];
-      next if $child->isa('PPI::Token::Operator') && $child->content eq '=>';
-      next if $child->isa('PPI::Token::Structure');  # Skip ;
-      push @value_parts, $child;
-    }
-    $self->_process_single_constant($name, \@value_parts, $perl_code);
-  }
-}
-
-
-# Process hash-style constant declaration
-sub _process_constant_hash {
-  my $self      = shift;
-  my $struct    = shift;
-  my $perl_code = shift;
-
+  # The NAMES and VALUE tokens come from the ONE walk the pre-pass and the
+  # prototype registration read (use_constant_pairs, rule 11): this emitter
+  # had a second copy of it for each form, and both copies took a name only
+  # as a bare Word -- `use constant { 'c_sec' => 0 }` (core Time::Piece)
+  # defined NO sub, so every `$time->[c_sec]` read element 0 (#5703).
+  my @pairs = use_constant_pairs($stmt);
+  return unless @pairs;
+  my $hash_form = _use_constant_hash_form($stmt) ? 1 : ();
   # Constants are compile-time — route to definitions bucket
   $self->_with_bucket('definitions', sub {
     $self->_emit(";; $perl_code");
-
-    # Get the expression inside the braces
-    my @contents = $struct->schildren;
-
-    for my $content (@contents) {
-      next unless $content->isa('PPI::Statement::Expression');
-
-      # Parse the expression children for name => value pairs
-      my @parts = $content->schildren;
-      my $i = 0;
-      while ($i < @parts) {
-        # Get name
-        my $name_tok = $parts[$i];
-        last unless $name_tok && $name_tok->isa('PPI::Token::Word');
-        my $name = $name_tok->content;
-        $i++;
-
-        # Skip =>
-        $i++ while $i < @parts && $parts[$i]->isa('PPI::Token::Operator') && $parts[$i]->content eq '=>';
-
-        # Collect value tokens until , or end
-        my @value_parts;
-        while ($i < @parts) {
-          my $part = $parts[$i];
-          last if $part->isa('PPI::Token::Operator') && $part->content eq ',';
-          push @value_parts, $part;
-          $i++;
-        }
-
-        # Skip comma
-        $i++ if $i < @parts && $parts[$i]->isa('PPI::Token::Operator') && $parts[$i]->content eq ',';
-
-        # Process this constant
-        $self->_emit_constant($name, \@value_parts, 1);
-      }
-    }
-    $self->_emit("");
-  });
-}
-
-
-# Process single constant declaration
-sub _process_single_constant {
-  my $self        = shift;
-  my $name        = shift;
-  my $value_parts = shift;
-  my $perl_code   = shift;
-
-  # Constants are compile-time — route to definitions bucket
-  $self->_with_bucket('definitions', sub {
-    $self->_emit(";; $perl_code");
-    $self->_emit_constant($name, $value_parts);
+    $self->_emit_constant($_->[0], $_->[1], $hash_form) for @pairs;
     $self->_emit("");
   });
 }
