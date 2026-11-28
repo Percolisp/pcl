@@ -41485,13 +41485,12 @@ would consume, so it dies naming the stream (rule 12)."
                       (lambda (c) (not (member-p c)))
                       (lambda (c) (member-p c)))))))))
 
-(defun %pcl-unicode-word-boundary-p (pos)
-  "perl's \\b at POS of the subject cl-ppcre is scanning: \\w (Unicode) on
-   exactly one side, the sides bounded as cl-ppcre's own word-boundary-p
-   bounds them."
+(defun %pcl-unicode-word-boundary-p (pos w)
+  "perl's \\b at POS of the subject cl-ppcre is scanning: the \\w test W
+   (Unicode, %pcl-unicode-class-test's) true on exactly one side, the sides
+   bounded as cl-ppcre's own word-boundary-p bounds them."
   (let* ((str cl-ppcre::*string*) (end cl-ppcre::*end-pos*)
-         (start (or cl-ppcre::*real-start-pos* cl-ppcre::*start-pos*))
-         (w (%pcl-unicode-class-test "word" nil)))
+         (start (or cl-ppcre::*real-start-pos* cl-ppcre::*start-pos*)))
     (declare (function w) (fixnum pos end start))
     (let ((before (and (<= start (1- pos)) (< (1- pos) end)
                        (funcall w (schar str (1- pos)))))
@@ -41513,9 +41512,11 @@ would consume, so it dies naming the stream (rule 12)."
              (:non-word-char-class (list :property (%pcl-unicode-class-test "word" t)))
              (t s))))
     (cond ((eq node :word-boundary)
-           (list :filter (lambda (p) (and (%pcl-unicode-word-boundary-p p) p)) 0))
+           (let ((w (%pcl-unicode-class-test "word" nil)))
+             (list :filter (lambda (p) (and (%pcl-unicode-word-boundary-p p w) p)) 0)))
           ((eq node :non-word-boundary)
-           (list :filter (lambda (p) (and (not (%pcl-unicode-word-boundary-p p)) p)) 0))
+           (let ((w (%pcl-unicode-class-test "word" nil)))
+             (list :filter (lambda (p) (and (not (%pcl-unicode-word-boundary-p p w)) p)) 0)))
           ((atom node) (sym node))
           ((member (car node) '(:char-class :inverted-char-class))
            (cons (car node) (mapcar #'sym (cdr node))))
