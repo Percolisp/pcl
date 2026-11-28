@@ -62,9 +62,6 @@ error detection of an invalid lvalue. not-supported.md: 'Error compatibility for
                  :principle9
                  "chop/chomp(@a =~ tr///) must warn — error detection of an invalid lvalue (array as tr target). \
 not-supported.md: 'Error compatibility for invalid Perl input'. (Scalar warn: variants legitimately pass.)")
-                ("Illegal to tr.* named sequence"
-                 :error-msg
-                 "tr/// with a \\N{NAMED SEQUENCE} must die with a specific message. not-supported.md: 'Error message text and format'.")
                 ("UTF-8 range with min > max"
                  :error-msg
                  "reversed \\x{}-\\x{} range must die 'Invalid range ... in transliteration operator'. not-supported.md: 'Error message text and format'.")
