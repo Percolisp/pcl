@@ -1757,6 +1757,10 @@ sub parse {
   # #2870: the prototypes visible at the eval SITE, before anything asks.
   $self->_register_eval_protos if $self->eval_mode;
 
+  # #1494 (s543y): the `use charnames` options of this unit, for every
+  # `\N{NAME}` its literals hold (Pl::ExprToCL::charname_string).
+  local $Pl::ExprToCL::CHARNAMES = Pl::ExprToCL::charnames_options($doc);
+
   # B-regime flag (docs/raw-numeric-verdict.md §flag): a `use overload` in
   # THIS file means blessed values with per-use conversion handlers can flow
   # into scalars, so the scan-licensed freeze verdicts (raw-numeric/-string)

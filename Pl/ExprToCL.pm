@@ -940,6 +940,7 @@ sub _regex_literal_form {
   # `use re '/FLAGS'` in force here ORs its default modifiers in (#4042) --
   # before the /x reading below, so the scanner sees a pragma /x too.
   $flags = _re_default_flags($flags, $node);
+  $pattern = _named_char_pattern($pattern, ($flags // '') =~ /x/ ? 1 : 0);
   # #5402 (s543m): the `unicode_strings` feature (a `use v5.12`+ bundle) is
   # the default CHARSET modifier /u where no charset letter is written or
   # defaulted -- perl's qr stringifies `(?^u:b)`.  PCL's engine matches with
@@ -1017,6 +1018,42 @@ sub _scope_token {
 # Parse a regex token content into (pattern_content, flags).
 # Works for /pat/flags, m/pat/flags, m{pat}flags, qr/pat/flags, qr{pat}flags, etc.
 # $is_qr: 1 if token starts with 'qr', 0 otherwise.
+# `\N{NAME}` in a PATTERN literal (task #1494): perl's regex compiler resolves
+# it when the literal compiles, with the charnames in force -- so it is
+# resolved HERE, by charname_string (perl's own), and handed to the run-time
+# rewriter as `\x{HEX}` (a named sequence as a group of them): the character
+# written as itself could be a metacharacter (`\N{FULL STOP}` is a dot).  A
+# counted `\N{3,4}`, `\N{U+HEX}` and an escaped backslash are left alone (the
+# rewriter owns them, and a name only a RUN-TIME pattern holds), and so is a
+# pattern COMMENT -- perl does not resolve a name there; the comments are the
+# ONE scanner's (Pl::InterpScan::comment_spans), keyed on the op's /x.
+sub _named_char_pattern {
+  my ($pat, $x) = @_;
+  return $pat if index($pat, '\\N{') < 0;
+  my %skip = map { ($_->[0] => $_->[1]) }
+             @{ Pl::InterpScan::comment_spans($pat, in_regex => 1, x => $x) };
+  my ($out, $i, $n) = ('', 0, length $pat);
+  while ($i < $n) {
+    if (exists $skip{$i}) { $out .= substr($pat, $i, $skip{$i} - $i); $i = $skip{$i}; next }
+    my $c = substr($pat, $i, 1);
+    if ($c ne '\\') { $out .= $c; $i++; next }
+    if (substr($pat, $i, 3) eq '\\N{') {
+      my $close = index($pat, '}', $i + 3);
+      my $body = $close > 0 ? substr($pat, $i + 3, $close - $i - 3) : '';
+      if ($close > 0 && $body =~ /[A-Za-z]/ && $body !~ /\A\s*U\+/) {
+        my @cp = map { ord } split //, charname_string($body);
+        my $hex = join '', map { sprintf '\\x{%X}', $_ } @cp;
+        $out .= @cp > 1 ? "(?:$hex)" : $hex;
+        $i = $close + 1;
+        next;
+      }
+    }
+    $out .= substr($pat, $i, 2);
+    $i += 2;
+  }
+  return $out;
+}
+
 sub _parse_regex_content {
   my ($content, $is_qr) = @_;
   my $prefix_len = $is_qr ? 2 : 0;
@@ -6535,6 +6572,7 @@ sub gen_substitution_form {
   # /xx), so the merged string becomes keys again.
   my $merged = _re_default_flags(_mod_letters($mods), $node);
   $mods = { map { ($_ => 1) } split //, $merged } if $merged ne _mod_letters($mods);
+  $match = _named_char_pattern($match, $mods->{x} ? 1 : 0);   # \N{NAME} (#1494)
 
   my $letters = _mod_letters($mods);
 
@@ -7013,10 +7051,19 @@ sub gen_transliteration_form {
 # runtime as `\X` unchanged, which it reads as the literal X (#5021).
 sub _expand_tr_escapes {
   my $str = shift;
-  $str =~ s!\\(x\{[^}]*\}|x[0-9A-Fa-f]{1,2}|x|o\{[^}]*\}|N\{U\+[0-9A-Fa-f]+\}|[0-7]{1,3}|c.|[ntraefbd"\\/])!
-    _tr_list_char(_process_tr_escape($1))
+  $str =~ s!\\(x\{[^}]*\}|x[0-9A-Fa-f]{1,2}|x|o\{[^}]*\}|N\{[^}]*\}|[0-7]{1,3}|c.|[ntraefbd"\\/])!
+    _tr_list_char(_tr_one_char($1, _process_tr_escape($1)))
   !ge;
   return $str;
+}
+
+# A `\N{NAME}` in a tr/// list is ONE character: a named SEQUENCE is perl's
+# compile error there (probed 5.40.3, its words below; task #1494).
+sub _tr_one_char {
+  my ($esc, $chars) = @_;
+  die "\\$esc must not be a named sequence in transliteration operator\n"
+    if length($chars) > 1 && $esc =~ /\AN\{/;
+  return $chars;
 }
 
 # A DECODED escape as runtime list text: the two characters the list syntax
@@ -7071,12 +7118,98 @@ sub _decode_escape {
   if ($esc =~ /^N\{U\+([0-9A-Fa-f]+)\}$/) {
     return chr(hex($1));
   }
+  # \N{NAME} - a named character (or named sequence): resolved HERE, at
+  # transpile time, by perl's own charnames (task #1494; charname_string)
+  if ($esc =~ /^N\{(.*)\}$/s) {
+    return charname_string($1);
+  }
   # \NNN - octal digits (\0 included)
   if ($esc =~ /^([0-7]{1,3})$/) {
     return chr(oct($1));
   }
   # Unknown escape: \X → X (Perl drops the backslash)
   return $esc;
+}
+
+# ── \N{NAME}: THE NAMED-CHARACTER RESOLVER (task #1494, s543y) ──────────────
+# perl resolves `\N{NAME}` when it COMPILES the literal -- a string, a here-doc,
+# a pattern, an s/// replacement, a tr/// list -- through its core `charnames`
+# (perl 5.16+ loads it with `:full :short` for any `\N{}` the program writes).
+# The transpiler is a perl program, so it asks THE SAME module, at the same
+# moment: every form perl accepts -- a full name, a name alias (`LINE FEED`,
+# `LF`, `NBSP`), a named sequence (several characters), `:short`'s
+# `script:name`, a script list's short name, `:loose`, a literal `:alias` --
+# answers as perl's, from perl's Unicode tables, on every SBCL alike (ir-spec
+# §3.2g).  The names in force are the unit's ($CHARNAMES, set by
+# Pl::Parser2::parse from charnames_options): `:full :short`, widened by every
+# `use charnames LIST` of the unit.  perl scopes the pragma lexically; the
+# UNION is exact for a valid program -- a name one scope does not know is
+# perl's own compile error there (rule 9) -- and inside the union the lookup
+# ORDER is charnames' own.  An unknown name is perl's compile error, "Unknown
+# charname 'NAME'": the transpile dies with it (a string eval's text: $@).
+our $CHARNAMES;
+my %CHARNAME_CACHE;
+sub _perl_sq { my ($s) = @_; $s =~ s/(['\\])/\\$1/g; return "'$s'" }
+sub charname_string {
+  my ($name) = @_;
+  my $opt = $CHARNAMES // { words => [], alias => [] };
+  my @words = (':full', ':short', grep { !/\A:(?:full|short)\z/ } @{ $opt->{words} });
+  my $args = join(', ', map { _perl_sq($_) } @words);
+  $args .= ", ':alias' => { " . join(', ', map { "$_->[0] => $_->[1]" } @{ $opt->{alias} }) . ' }'
+    if @{ $opt->{alias} };
+  my $key = "$args\0$name";
+  return $CHARNAME_CACHE{$key} if exists $CHARNAME_CACHE{$key};
+  (my $trim = $name) =~ s/\A\s+|\s+\z//g;
+  # A name is letters, digits, `_`, space, `-`, `:` and parentheses (charnames'
+  # own grammar, aliases included); anything else is no name perl knows -- and
+  # is never spliced into the code below.
+  die "Unknown charname '$trim'\n" if $trim !~ /\A[\w \-:()]+\z/;
+  my $str = eval "package Pl::ExprToCL::CharnamesScope; no warnings; "
+               . "use charnames $args; \"\\N{$trim}\"";
+  if (!defined $str) {
+    (my $e = $@ // '') =~ s/ at \(eval \d+\).*//s;
+    $e =~ s/\n.*//s;
+    die(($e =~ /\S/ ? $e : "Unknown charname '$trim'") . "\n");
+  }
+  return $CHARNAME_CACHE{$key} = $str;
+}
+
+# The `use charnames` options of a DOCUMENT, for charname_string: the words of
+# every `use charnames LIST` (script names, `:full` `:short` `:loose`) and the
+# pairs of a literal `:alias => { NAME => "NAME" | CODE, ... }` (perl code
+# text, each side a quoted string or a number).  A pair that is not two
+# literals is not read: a name only it defines is then unknown (task #5644).
+sub charnames_options {
+  my ($doc) = @_;
+  my (@words, @alias);
+  for my $inc (@{ $doc->find('PPI::Statement::Include') || [] }) {
+    next unless ($inc->module // '') eq 'charnames' && ($inc->type // 'use') eq 'use';
+    my $after_alias = 0;
+    for my $arg (grep { $_->significant } $inc->arguments) {
+      if ($arg->isa('PPI::Token::Quote')) {
+        my $s = $arg->string;
+        $after_alias = $s eq ':alias';
+        push @words, $s if !$after_alias;
+      } elsif ($arg->isa('PPI::Token::QuoteLike::Words')) {
+        push @words, $arg->literal;
+      } elsif ($arg->isa('PPI::Structure::Constructor') && $after_alias) {
+        my @t = grep { $_->significant } $arg->tokens;
+        shift @t; pop @t;                                    # the braces
+        while (@t >= 3) {
+          my ($k, $op, $v) = splice(@t, 0, 3);
+          shift @t if @t && $t[0]->isa('PPI::Token::Operator') && $t[0]->content eq ',';
+          last unless $op->content eq '=>' || $op->content eq ',';
+          my $kp = $k->isa('PPI::Token::Quote') ? _perl_sq($k->string)
+                 : $k->isa('PPI::Token::Word')  ? _perl_sq($k->content) : undef;
+          my $vp = $v->isa('PPI::Token::Quote')  ? _perl_sq($v->string)
+                 : $v->isa('PPI::Token::Number') ? $v->content : undef;
+          push @alias, [$kp, $vp] if defined $kp && defined $vp;
+        }
+        $after_alias = 0;
+      }
+    }
+  }
+  return { words => \@words, alias => \@alias };
 }
 
 

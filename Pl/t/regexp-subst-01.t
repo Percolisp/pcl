@@ -935,5 +935,37 @@ PL
     is($got, 'refused refused refused ', '#5561: \b{sb} and \b{lb} are refused trappably');
 }
 
+# #1494 (s543y): `\N{NAME}` is the named character in every place perl accepts
+# it -- a string, a here-doc, a pattern (in a class, under /x), an s///
+# replacement, tr/// -- resolved by perl's own charnames when the literal is
+# compiled; a name alias, a named sequence, `:short`'s script:name; `\N` alone
+# and a counted `\N{2}` stay "not a newline"; a pattern comment is not
+# resolved.  Each character is printed as its code point.
+subst_agrees(<<'PL', "s543y #1494: \\N{NAME} in strings, here-docs, patterns, s///, tr///");
+sub h { join " ", map { sprintf "%X", ord } split //, $_[0] }
+my $hd = <<"E";
+\N{GREEK SMALL LETTER BETA}
+E
+print "1 ", h("\N{GREEK SMALL LETTER BETA}|\N{greek:alpha}|\N{LINE FEED}\N{NBSP}|\N{LATIN CAPITAL LETTER A WITH MACRON AND GRAVE}|$hd"), "\n";
+print "2 ", ("\x{3B2}" =~ /\N{GREEK SMALL LETTER BETA}/ ? 1 : 0), ("\x{3B3}" =~ /[\N{GREEK SMALL LETTER ALPHA}-\N{GREEK SMALL LETTER DELTA}]/ ? 1 : 0),
+  ("a b" =~ /a\N{SPACE}b/x ? 1 : 0), ("axb" =~ /a\N{FULL STOP}b/ ? 1 : 0), ("x" =~ /(?#\N{NO SUCH NAME})x/ ? 1 : 0),
+  ("\x{100}\x{300}" =~ /^\N{LATIN CAPITAL LETTER A WITH MACRON AND GRAVE}$/ ? 1 : 0), "\n";
+my $t = "x"; $t =~ s/x/\N{GREEK SMALL LETTER BETA}/;
+my $w = "\x{E1}a"; $w =~ tr/\N{LATIN SMALL LETTER A WITH ACUTE}a/A\N{LATIN SMALL LETTER E WITH ACUTE}/;
+print "3 ", h($t), " ", h($w), " ", ("a\nb" =~ /a\Nb/ ? 1 : 0), ("abc" =~ /^(\N{2})/ ? $1 : "no"), "\n";
+my $n = "\\N{DIGIT ONE}"; print "4 ", ("1" =~ /$n/ ? 1 : 0), ("\x{263A}" =~ /\N{U+263A}/ ? 1 : 0), "\n";
+PL
+subst_agrees(<<'PL', "s543y #1494: a `use charnames` script list names a short \\N{NAME}");
+use charnames qw(greek);
+print join(" ", map { sprintf "%X", ord } split //, "\N{alpha}\N{Sigma}"), "\n";
+PL
+# The final pass of the rewriter writes a \x{HEX} as its LITERAL character: an
+# ASCII metacharacter is quoted (s543y: `\x{2E}` matched any character,
+# `\x{29}` broke the pattern, `\x{20}` was thrown away under /x).
+subst_agrees(<<'PL', "s543y: \\x{HEX} of a regex metacharacter is that literal character");
+print "1 ", ("axb" =~ /a\x{2E}b/ ? 1 : 0), ("a.b" =~ /a\x{2E}b/ ? 1 : 0), ("a)b" =~ /a\x{29}b/ ? 1 : 0),
+  ("a b" =~ /a\x{20}b/x ? 1 : 0), ("a]" =~ /a[\x{5D}]/ ? 1 : 0), ("a-" =~ /^a[b\x{2D}c]$/ ? 1 : 0), ("a." =~ /a\o{56}/ ? 1 : 0), "\n";
+PL
+
 
 done_testing();

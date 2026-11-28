@@ -42013,6 +42013,14 @@ would consume, so it dies naming the stream (rule 12)."
            (let ((e (%pcl-rx-escape-end pat i)))
              (values (concatenate 'string "\\k<" (substitute #\- #\_ (subseq pat (+ i 3) (1- e))) ">")
                      e)))
+          ;; \N{U+HEX} and \N{NAME}, in a class too (#1494: cl-ppcre read the
+          ;; letter N and the brace text, so neither ever matched): the
+          ;; character, written as \x{HEX} like \o{} below.  A counted \N{3,4}
+          ;; ended at the N (%pcl-rx-escape-end) and is not here.
+          ((and nx (char= nx #\N) (%pcl-rx-at pat (+ i 2) #\{)
+                (> (%pcl-rx-escape-end pat i) (+ i 3)))
+           (let ((e (%pcl-rx-escape-end pat i)))
+             (values (%pcl-rx-named-char-text (subseq pat (+ i 3) (1- e))) e)))
           ;; \o{OCTAL} is a code point (s543u: cl-ppcre read the letter o);
           ;; written as \x{HEX}, which the pass after the scan makes the character.
           ((and nx (char= nx #\o) (%pcl-rx-at pat (+ i 2) #\{)
@@ -42023,6 +42031,42 @@ would consume, so it dies naming the stream (rule 12)."
                  (values (format nil "\\x{~X}" code) e)
                  (values (subseq pat i e) e))))
           (t (let ((e (%pcl-rx-escape-end pat i))) (values (subseq pat i e) e))))))
+
+(defun %pcl-rx-named-char-codes (body)
+  "The code points `\\N{BODY}' names in a pattern at RUN time, or NIL.
+   `U+HEX' (dotted `U+HEX.HEX' for a sequence) is the code points.  A NAME
+   here is one a pattern ASSEMBLED FROM DATA holds -- a literal's was
+   resolved by the transpiler through perl's own charnames (task #1494,
+   ir-spec §10) -- and is looked up in SBCL's Unicode name table, which
+   SBCL 2.5.2 and 2.6.0 hold identically and which equals perl 5.40's
+   (Unicode 15.0) for the 45,964 names both have (s543y); NOT covered at
+   run time: the name ALIASES (`LINE FEED', `NBSP'), the named sequences,
+   the algorithmic CJK / Hangul names, and the `:short' / script / `:loose'
+   / `:alias' options (docs/not-supported.md ns-regex-escapes)."
+  (let ((name (string-trim " " body)))
+    (if (and (> (length name) 2) (string= "U+" name :end2 2))
+        (ignore-errors
+          (loop for part in (%pcl-split-dots (subseq name 2))
+                collect (parse-integer part :radix 16)))
+        (let ((c (name-char (substitute #\_ #\Space name))))
+          (and c (list (char-code c)))))))
+
+(defun %pcl-split-dots (s)
+  "S split at each `.'."
+  (loop for start = 0 then (1+ dot)
+        for dot = (position #\. s :start start)
+        collect (subseq s start dot)
+        while dot))
+
+(defun %pcl-rx-named-char-text (body)
+  "The rewrite of `\\N{BODY}' in a pattern: its code points as `\\x{HEX}'
+   (a sequence of several as a group of them); an unknown name dies as perl's
+   regex compiler does, \"Unknown charname\"."
+  (let ((codes (%pcl-rx-named-char-codes body)))
+    (cond ((null codes)
+           (%p-die-error nil "Unknown charname '~A'" (string-trim " " body)))
+          ((null (cdr codes)) (format nil "\\x{~X}" (car codes)))
+          (t (format nil "(?:~{\\x{~X}~})" codes)))))
 
 (defun %pcl-rx-bound-text (pat i)
   "The rewrite of the boundary escape `\\b{TYPE}' or `\\B{TYPE}' at PAT[I]
@@ -42452,15 +42496,23 @@ would consume, so it dies naming the stream (rule 12)."
          ;; already claims and what the trailing spelling `/a` already does.
          ;; See %pcl-strip-charset-flags for the two shapes.
          (pat (%pcl-strip-charset-flags pat)))
+    ;; The character a \x{HEX} names is the pattern's LITERAL character: an
+    ;; ASCII one that is not a letter or digit is written \xHH (cl-ppcre's own
+    ;; two-digit escape), because written as itself it would be a
+    ;; METACHARACTER -- `\x{2E}' a dot that matches anything, `\x{29}' a `)'
+    ;; that breaks the pattern, `\x{20}' a space /x throws away, `\x{5D}' the
+    ;; end of a class (task #1494: `\N{FULL STOP}' reaches here as \x{2E}).
+    ;; cl-ppcre's metacharacters and its /x white space are all ASCII.
     (cl-ppcre:regex-replace-all
      "\\\\x\\{([0-9a-fA-F]+)\\}"
      pat
      (lambda (match register)
        (declare (ignore match))
        (let ((code (parse-integer register :radix 16)))
-         (if (< code char-code-limit)
-             (string (code-char code))
-             (string #\?)))) ; fallback for out-of-range
+         (cond ((>= code char-code-limit) (string #\?)) ; fallback for out-of-range
+               ((and (< code 128) (not (alphanumericp (code-char code))))
+                (format nil "\\x~2,'0X" code))
+               (t (string (code-char code))))))
      :simple-calls t)))
 
 (defun %pcl-regex-delim-start (str prefix-len)
