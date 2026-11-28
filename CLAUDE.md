@@ -420,8 +420,7 @@ run on -110 131 OK / 104 XDIFF / 240 DIFF, 0 NEW / 1 FIXED / 0 LOST against the 
 `a8178635` (161 commits over upstream, 66 groups, 77 catalogued mis-lexes
 fixed at the source; the fork pushed, pull request #459 refreshed; the PPI
 program is CLOSED: `docs/ppi-fix-at-source-s527.md` section 11 says what is left and whose it is).  **THE CENSUS IS COMPLETE: all 103 differing programs carry a cause (`docs/rosetta-plan.md` 6a / 6b; 86 ours).
-The running state is the LAST section of `briefs-and-rules-for-claude-subagents/s543/PAUSE-s543.md` (resumed 20:3x after an OOM stop, `s543/resume-1128b.md`; THREE batches at most, the USER): THE ROUND s543ac (on -120), s543z (the runtime and shim
-singles, v2-17500) and s543aa (the expression and lowering singles, v2-17600) run; waiting: s543ab (the scoping singles, v2-17700);
+**NOTHING RUNS: the session ended 2026-11-29 00:1x; the hand-over is `briefs-and-rules-for-claude-subagents/s543/resume-after-stop.md`.**  THE FIRST WORK is #5740's step 1 (the found-per-fixed count by perl mechanism; the USER) before any NEW fix batch.  Three batches STOPPED ON ORDER in their worktrees: s543z (v2-17500, all members done, ROSETTA 614 on its tree; bench + record owed; merges first), s543aa (v2-17600, all members done; end bars owed), THE ROUND s543ac (the board and the quick companion done; the full companion owed); waiting: s543ab (v2-17700);
 then the plan's step 5, the fresh sample, run ONCE.**  Line tracking costs a median
 +0.8 % on the bench (the counting loops +16 %: #5103) and +11 % emitted text
 (`docs/caller-implementation.md` "What it costs").  Known default-build limits
