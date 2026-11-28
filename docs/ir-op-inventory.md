@@ -279,7 +279,7 @@ ir-spec §10 row **I/O** — Perl builtins; bareword handles are symbols; `p-ope
 | `p-flush-dropped-value` | macro | `(form &optional tail)` | — | — | — | — | — | — | — |
 | `p-formline` | function | `(picture &rest args)` | — | — | — | — | — | — | — |
 | `p-getc` | macro | `(&rest args)` | — | — | — | — | — | — | — |
-| `p-install-data-handle` | function | `(handle text)` | insensitive | none | none | no | no | no | none |
+| `p-install-data-handle` | function | `(handle text &optional path end-p)` | insensitive | none | none | no | no | no | none |
 | `p-lock` | function | `(x)` | — | — | — | — | — | — | — |
 | `p-open` | macro | `(fh mode &optional filename &rest more)` | — | — | — | — | — | — | — |
 | `p-pipe` | macro | `(read-fh write-fh)` | — | — | — | — | — | — | — |
