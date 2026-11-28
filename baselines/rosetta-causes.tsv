@@ -48,7 +48,6 @@ rosetta/0337-Department-numbers	DIFF	3	NOT-SUPPORTED	NS:ns-regex-code-blocks -- 
 rosetta/0346-Determine-if-a-string-is-squeezable	DIFF	1	MODULE-MISSING	NS:ns-xs -- Unicode::Normalize is XS
 rosetta/0477-Fibonacci-sequence	DIFF	24	SILENT	NS:ns-integers-unbounded -- integer + past 2**64 stays exact where perl turns to a double (by design, #1513)
 rosetta/0478-Fibonacci-word	DIFF	1	EXHAUSTED	#5518 -- SBCL's fixed 1 GB heap; a foreach over split // of a 24 M-char string needs more (perl 2.1 GB)
-rosetta/0557-Gapful-numbers	DIFF	3	LOUD	#5517 -- a modifier foreach over `$start .. Inf` (a constant) is materialized: out of memory (raw: #1427)
 rosetta/0632-Host-introspection	DIFF	1	DROPPED	NS:ns-given-when -- refused, announced
 rosetta/0672-Integer-overflow	DIFF	2	SILENT	NS:ns-integers-unbounded -- use integer arithmetic does not wrap at 64 bits (by design, #1513)
 rosetta/0710-Klarner-Rado-sequence	DIFF	2	SILENT	#5507 -- a state array of a signature sub is invisible to its nested subs (the `use List::Util <...>` word list imports since s543w, #650)
@@ -61,7 +60,6 @@ rosetta/1168-Remove-vowels-from-a-string	DIFF	1	MODULE-MISSING	NS:ns-xs -- Unico
 rosetta/1169-Rep-string	DIFF	2	NOT-SUPPORTED	NS:ns-regex-code-blocks -- the (?{...}) block is stripped, announced
 rosetta/1188-Roman-numerals-Decode	DIFF	1	NOT-SUPPORTED	NS:ns-regex-code-blocks -- the (?{...}) block is stripped, announced
 rosetta/1259-Shoelace-formula-for-polygonal-area	DIFF	1	DROPPED	#5512 -- a `local` in a ternary arm is refused
-rosetta/1291-Smallest-square-that-begins-with-n	DIFF	1	LOUD	#5517 -- a modifier foreach over `1..Inf` (a constant) is materialized: out of memory (raw: #1427)
 rosetta/1300-Solve-the-no-connection-puzzle	DIFF	1	NOT-SUPPORTED	NS:ns-regex-code-blocks -- the (?{...}) block is stripped, announced
 rosetta/1390-Substring-primes	DIFF	1	NOT-SUPPORTED	NS:ns-regex-code-blocks -- the (?{...}) block is stripped, announced
 rosetta/1432-Tarjan	DIFF	8	SILENT	#2644 -- a no-initialiser my in a sub, captured by a my sub, keeps the first call contents

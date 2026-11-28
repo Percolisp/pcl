@@ -14059,10 +14059,12 @@ per element."
 ;;; allocation ("Out of memory...") otherwise; range.t RT #130841 matches on
 ;;; these texts, so the refusal guard speaks them too.
 (defun %p-range-size-check (a b)
+  ;; A perl-shaped, trappable die at the statement (#5517, #1427's census):
+  ;; it was a bare CL `error' -- a raw Lisp condition with a backtrace.
   (when (> (- b a) 100000000)
     (if (> (- b a) #.(expt 2 61))
-        (error "panic: memory wrap")
-        (error "Out of memory during list extend"))))
+        (p-die (make-p-box "panic: memory wrap") nil)
+        (p-die (make-p-box "Out of memory during list extend") nil))))
 
 (defun %p-range-string-vector (a b)
   "The STRING (magical-increment) range from bounds ALREADY classified by
@@ -18770,6 +18772,19 @@ binding ONLY: %p-foreach-elt (alias, promotes) vs %p-foreach-elt-raw (the
 slot as it stands).  Everything else — the flatten, the tagbody, the label
 catch, the package-cell localization — is one body, so the two loops cannot
 drift apart the way two copies would."
+  ;; A foreach whose list is EXACTLY ONE RANGE counts (#5517): perl never
+  ;; builds that list, whatever the endpoints are spelled as -- a constant, an
+  ;; expression, a call (each evaluated once, before the first iteration).
+  ;; The compiler emits the counting macro itself only for the shapes its
+  ;; token split proves (p-foreach-range, where it also takes the raw-slot
+  ;; verdicts); every other foreach over a bare `(p-.. A B)` -- the statement
+  ;; MODIFIER `EXPR for A .. B`, a constant end `1 .. BIG` -- reaches the
+  ;; macro with the range as its list, and this is the one place both pass.
+  ;; The binding kind is the caller's (RAWP: read-only -> the raw counter).
+  ;; `1 .. 1e10` + `last` used to build the list and die out of memory.
+  (when (and (consp list) (eq (car list) 'p-..) (= (length list) 3))
+    (return-from %expand-foreach
+      (%expand-foreach-range rawp var (second list) (third list) body-and-keys env)))
   ;; A foreach ALIASES each element to the loop variable, so a SLICE in the
   ;; list vivifies its missing slots at the moment the list is built — perl's
   ;; own rule, and the element spelling `for ($h{zz}) {}` already had it (the

@@ -23,7 +23,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 18;
+plan tests => 20;
 
 sub run_cl {
     my ($code) = @_;
@@ -168,3 +168,31 @@ test_cl('#1430 string ranges are unchanged by the split',
     'print join(",", "az".."bb"), "|", join(",", "A".."C"), "|",'
   . '      scalar(my @z = ("e".."a")), "|", join(",", "-x".."-z"), "\n";',
     "az,ba,bb|A,B,C|22|-x\n");
+
+# #5517 (s543aa): a foreach over EXACTLY ONE RANGE counts -- perl never builds
+# the list, whatever the endpoints are spelled as and in both forms.  PCL
+# counted only the block form over a literal or variable end; the statement
+# MODIFIER (`... for 1 .. BIG`) and a `use constant` end built the whole list
+# and, past 1e8 elements, died "Out of memory during list extend" with a raw
+# Lisp backtrace (the `for 1 .. Inf` + `last` idiom).  The counting choice is
+# made where both forms pass, the foreach macro's expander, on the shape of
+# its list.  A range that IS materialized and too large dies perl-shaped (a
+# trappable `panic: memory wrap at FILE line N.`; it was a bare CL error with
+# no location).  Probed vs perl 5.40.3 (scratch/s543aa/probes/m7);
+# INVERSE: the first row fails on 9b762281, the second (the breaking shapes:
+# a string range, a mixed list, reverse, float / empty ends, a label, $_
+# written in the body) passes on both.
+test_cl('#5517 a foreach over one range counts in every form and end spelling',
+    'use constant BIG => 1e10; my $n = 5e9; my @o;'
+  . ' do { last if $_ > 2; push @o, $_ } for 1 .. 1e10; do { last if $_ > 4; push @o, $_ } for 3 .. $n;'
+  . ' do { last if $_ > 6; push @o, $_ } for (5 .. BIG); for my $i (7 .. BIG) { last if $i > 8; push @o, $i }'
+  . ' for (9 .. BIG) { last if $_ > 9; push @o, $_ } print "@o\n";'
+  . ' my $m = ~0 >> 1; eval { my @r = 1 .. ($m - 1) };'
+  . ' print $@ =~ /\Apanic: memory wrap at \S+ line \d+\.\n\z/ ? "refused\n" : "other: $@";',
+    "1 2 3 4 5 6 7 8 9\nrefused\n");
+test_cl('#5517 string, mixed, reversed and edge ranges are unchanged',
+    'my @s; push @s, $_ for "08" .. "11"; push @s, $_ for "a" .. "c"; push @s, $_ for (1 .. 2, 7);'
+  . ' push @s, $_ for reverse 1 .. 3; push @s, $_ for 1.7 .. 2.9; push @s, $_ for 5 .. 2;'
+  . ' O: for my $i (1 .. 2) { for (1 .. 3) { next O if $_ == 2; push @s, "$i$_" } }'
+  . ' for (1 .. 2) { $_ *= 10; push @s, $_ } print "@s\n";',
+    "08 09 10 11 a b c 1 2 7 3 2 1 1 2 11 21 10 20\n");

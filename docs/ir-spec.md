@@ -3922,6 +3922,19 @@ range** `A..B` lowers to `(p-foreach-range ((VAR A B)) body…)` or its
   body dies in perl); PCL permits the write (next iteration rebinds) —
   same family as the `!0`/`!1` read-only non-emulation in
   `docs/not-supported.md`.
+- **EVERY foreach over exactly one range counts (normative, s543aa, task
+  #5517)**, in the block form and the statement-modifier form, whatever
+  the endpoints are spelled as (a literal, a variable, a constant, an
+  expression, a call).  The compiler emits `p-foreach-range` for the shapes
+  its token split proves (and takes the raw-slot verdicts there); any other
+  `(p-foreach (VAR (p-.. A B)) …)` / `p-foreach-raw` -- the modifier `EXPR
+  for 1 .. BIG`, a `use constant` end -- is expanded by the SAME counting
+  skeleton (`%expand-foreach` hands a list that is exactly `(p-.. A B)` to
+  `%expand-foreach-range`, keeping the caller's binding kind).  Example:
+  `do { last if $_ > 3; print } for 1 .. 1e10` prints 123 and allocates no
+  list.  A range that IS materialized and too large is refused perl-shaped
+  (`panic: memory wrap` / `Out of memory during list extend`, a trappable
+  die at the statement, `%p-range-size-check`).
 
 **Bare-block `continue`** (s287): `{ … } continue { … }` places the
 lowered continue block **after the tagbody, inside the loop-once block**
