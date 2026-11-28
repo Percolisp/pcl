@@ -1856,6 +1856,14 @@ decimal exponent X of the value *after rounding to 15 significant digits* is
 
 The same reading serves `sprintf "%g"` with its own precision.
 
+**A float conversion keeps the SIGN OF ZERO, and `#` keeps the point**
+(normative, s543z, task #1475): `%f %e %g %E %G %a` of a negative zero (a
+double -0.0, as `0 * -1.5` or an underflow makes; an integer `0 * -1` is +0)
+print `-` (`%g` -> `-0`, `%.1f` -> `-0.0`), while `%d`, `%s` and
+stringification print `0`.  The `#` flag keeps a decimal point in the
+mantissa of `%f`, `%e` and both forms of `%g` even with no digit after it
+(`%#.0g` of 12345.6789 -> `1.e+04`, `%#g` of 233526.67 -> `233527.`).
+
 **The 15th digit rounds HALF-TO-EVEN on the EXACT value of the double**
 (normative, s500p #2510), as glibc's printf does: `26.72662353515625` (exact
 in binary) prints `26.7266235351562`.  A host formatter that rounds a tie

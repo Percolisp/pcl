@@ -28,7 +28,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 13;
+plan tests => 15;
 
 sub run_cl {
     my ($code) = @_;
@@ -109,3 +109,21 @@ like_cl('*-arg precision (huge negative) overflow dies Integer overflow',
 # A normal small width/precision must NOT trip the overflow guard.
 test_cl('normal width/precision unaffected by overflow guard',
     q{printf "%5.2f|%*d|%.*f\n", 3.14159, 4, 7, 2, 3.14159;}, " 3.14|   7|3.14\n");
+
+# ---- s543z, task #1475: two float edges (valid conversions, kept here with
+# the rest of the sprintf rows).  (a) NEGATIVE ZERO keeps its sign through
+# every float conversion (%f %e %g %E %G %a, width, zero pad, `+') while %d,
+# %s and stringification print 0; an integer zero (`0 * -1') is +0.  (b) the
+# `#' flag keeps the decimal point of %g's two forms at any precision.
+# Probed perl 5.40.3.
+test_cl('#1475 negative zero keeps its sign in the float conversions only',
+    'my $z = -0.0; my $w = 0 * -1.5; my $i = 0 * -1;'
+  . 'printf "%.1f|%f|%g|%.0g|%e|%.0e|%E|%G|%a|%d|%s|[%5.1f]|[%-6g]|%+g|%08.2f\n", ($z) x 15;'
+  . 'printf "%.1f|%g|%s|%.1f|%+g\n", $w, $w, "" . $w, $i, $i;',
+    "-0.0|-0.000000|-0|-0|-0.000000e+00|-0e+00|-0.000000E+00|-0|-0x0p+0|0|0|[ -0.0]|[-0    ]|-0|-0000.00\n"
+  . "-0.0|-0|0|0.0|+0\n");
+
+test_cl('#1475 the # flag keeps the decimal point of %g at precision 0 and when no fraction digit is left',
+    'printf "%#.0g|%#.0e|%#g|%#g|%#.0f|%#.1g|%#g|%#.3g|%#x|%#o|%#G\n",'
+  . ' 12345.6789, 12345.6789, 12345.6789, 233526.673484633, 3, 1, 100000, 1, 0, 0, 1e-5;',
+    "1.e+04|1.e+04|12345.7|233527.|3.|1.|100000.|1.00|0|0|1.00000E-05\n");

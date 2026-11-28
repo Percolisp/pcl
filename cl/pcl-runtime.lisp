@@ -8746,6 +8746,24 @@
                   (concatenate 'string (make-string pad-len :initial-element #\Space)
                                full-str)))))))
 
+(declaim (inline %sprintf-negative-p))
+(defun %sprintf-negative-p (x)
+  "A float conversion's sign: X (a float) is negative -- NEGATIVE ZERO
+   included, whose sign C's printf and perl's keep (`%g' of -0.0 is `-0',
+   `%.1f' `-0.0', `%a' `-0x0p+0'; #1475).  MINUSP answers false for -0.0."
+  (minusp (float-sign x)))
+(declaim (notinline %sprintf-negative-p))
+
+(defun %sprintf-alt-point (raw upper-case-p)
+  "The `#' flag's decimal point (C99 7.19.6.1): RAW, a formatted %f / %e /
+   %g magnitude, keeps a `.' in its MANTISSA even with no digit after it --
+   `%#.0f' of 3 is `3.', `%#.0e' and `%#.0g' of 12345.6789 `1.e+04', `%#g' of
+   233526.67 `233527.' (#1475: %g's two forms used to drop it)."
+  (let ((mant-end (or (position (if upper-case-p #\E #\e) raw) (length raw))))
+    (if (find #\. raw :end mant-end)
+        raw
+        (concatenate 'string (subseq raw 0 mant-end) "." (subseq raw mant-end)))))
+
 (defun sprintf-one (type-char flags width precision args arg-idx)
   "Format one value for a sprintf specifier.
    Returns (values result-string new-arg-idx)."
@@ -8878,7 +8896,7 @@
                        (1+ arg-idx)))
              ;; Normal float
              (let* ((sign-str (cond
-                                ((minusp num) "-")
+                                ((%sprintf-negative-p num) "-")
                                 (force-sign "+")
                                 (space-sign " ")
                                 (t "")))
@@ -8887,14 +8905,8 @@
                            (#\f (sprintf-format-float-f abs-num precision))
                            (#\e (sprintf-format-float-e abs-num precision upper-case-p))
                            (#\g (sprintf-format-float-g abs-num precision upper-case-p alt-form)))))
-               ;; For %f with alt-form (#), force decimal point
-               (when (and alt-form (eql type-lower #\f) (not (find #\. raw)))
-                 (setf raw (concatenate 'string raw ".")))
-               ;; For %e with alt-form, force decimal point
-               (when (and alt-form (eql type-lower #\e))
-                 (let ((e-pos (position (if upper-case-p #\E #\e) raw)))
-                   (when (and e-pos (not (find #\. (subseq raw 0 e-pos))))
-                     (setf raw (concatenate 'string (subseq raw 0 e-pos) "." (subseq raw e-pos))))))
+               ;; The `#' flag keeps a decimal point, for %f, %e and %g alike
+               (when alt-form (setf raw (%sprintf-alt-point raw upper-case-p)))
                (values (sprintf-apply-width raw (or width 0) left-justify zero-pad sign-str)
                        (1+ arg-idx))))))
 
@@ -8924,7 +8936,7 @@
                            'double-float))
               (is-nan (sb-ext:float-nan-p dbl))
               (is-inf (and (not is-nan) (sb-ext:float-infinity-p dbl)))
-              (is-neg (and (not is-nan) (minusp dbl)))
+              (is-neg (and (not is-nan) (%sprintf-negative-p dbl)))
               ;; NaN never gets a sign prefix (matches Perl %f/%e behavior)
               (sign-str (cond (is-nan "")
                               (is-neg "-")
