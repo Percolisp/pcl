@@ -41413,16 +41413,124 @@ would consume, so it dies naming the stream (rule 12)."
         (write-char #\- s)
         (write-string (%pcl-regex-class-char (cdr r)) s)))))
 
-(defun %pcl-posix-class-text (name negated)
+(defun %pcl-posix-class-text (name negated &optional ascii)
   "The bracket-class BODY for perl's [:NAME:] (or [:^NAME:] when NEGATED),
    or NIL when NAME is not one of perl's fourteen — which is invalid Perl
    (perl refuses it at compile time) and so is left for cl-ppcre to read as
-   the literal class it spells, per design principle 9."
+   the literal class it spells, per design principle 9.  Under /a (ASCII) and
+   for [:ascii:] it is the ASCII ranges; otherwise perl's Unicode set
+   (\\p{XPosixNAME}, task #2440), spelled as PCL's private property
+   `%posix=NAME' that %pcl-unicode-class-test answers with an ASCII fast path."
   (let ((entry (assoc name +p-posix-class-ranges+ :test #'string=)))
-    (when entry
-      (%pcl-class-ranges-text (if negated
-                                  (%pcl-posix-complement (cdr entry))
-                                  (cdr entry))))))
+    (cond ((null entry) nil)
+          ((and (not ascii) (string/= name "ascii"))
+           (concatenate 'string (if negated "\\P{" "\\p{") "%posix=" name "}"))
+          (t (%pcl-class-ranges-text (if negated
+                                         (%pcl-posix-complement (cdr entry))
+                                         (cdr entry)))))))
+
+;;; THE UNICODE CLASSES OF \d \s \w \b AND THE POSIX NAMES (task #2440, ir-spec
+;;; §3.2h).  cl-ppcre's own \d is ASCII, its \s a five-character list (no VT,
+;;; no NBSP), its \w and \b SBCL's alphanumericp (no combining mark, no Pc, no
+;;; ZWJ), and PCL wrote every [:NAME:] as ASCII ranges -- where perl, for a
+;;; character string (and under `use v5.12' / `unicode_strings' for every one),
+;;; uses \p{XPosixDigit} \p{XPosixSpace} \p{XPosixWord} and \p{XPosixNAME}.
+;;; PCL has one string kind and matches every string by Unicode rules
+;;; (ir-spec §3.2h's standing rule); /a keeps ASCII (the rewrite scan writes
+;;; ASCII classes before cl-ppcre sees them).  ONE test per name: below 128 a
+;;; bit of the ASCII table (the hot path, one AREF, the ASCII answer perl
+;;; gives in every regime), at or above it perl's own inversion list from
+;;; cl/pcl-uniprops.lisp -- resolved at the FIRST non-ASCII character, so an
+;;; ASCII-only program never loads the property tables.  The shorthands reach
+;;; it through the parse tree (%pcl-unicode-class-node: \d \s \w \D \S \W
+;;; become (:property TEST), \b \B a zero-width filter), the POSIX names
+;;; through the private property `%posix=NAME' (%pcl-posix-class-text).
+
+(defvar *pcl-unicode-class-tests* (make-hash-table :test 'equal)
+  "(NAME NEGATED CASELESS) -> the one char test %pcl-unicode-class-test made.")
+
+(defun %pcl-ascii-class-bits (name)
+  "perl's POSIX class NAME below 128, as a 128-bit vector."
+  (let ((bits (make-array 128 :element-type 'bit :initial-element 0)))
+    (dolist (r (cdr (assoc name +p-posix-class-ranges+ :test #'string=)) bits)
+      (loop for c from (car r) to (min 127 (cdr r)) do (setf (sbit bits c) 1)))))
+
+(defun %pcl-xposix-list (key)
+  "The inversion list of the uniprops KEY (\"xposixdigit\", ...), loading
+   the tables on first use."
+  (let ((code (gethash key (%pcl-uniprop-tables))))
+    (unless (and code (evenp code))
+      (error "PCL: no Unicode table for ~A (cl/pcl-uniprops.lisp)" key))
+    (svref *pcl-uniprop-lists* (ash code -1))))
+
+(defun %pcl-unicode-class-test (name negated &optional caseless)
+  "The char test of perl's Unicode class NAME (a POSIX name; \\d is \"digit\",
+   \\s \"space\", \\w \"word\"), complemented when NEGATED.  Under /i
+   (CASELESS) [:lower:] and [:upper:] are perl's \\p{Cased}, as perl answers."
+  (let ((k (list name negated caseless)))
+    (or (gethash k *pcl-unicode-class-tests*)
+        (setf (gethash k *pcl-unicode-class-tests*)
+              (let* ((cased (and caseless (member name '("lower" "upper") :test #'string=)))
+                     (bits (%pcl-ascii-class-bits (if cased "alpha" name)))
+                     (key (if cased "cased" (concatenate 'string "xposix" name)))
+                     (list nil))
+                (declare (type (simple-bit-vector 128) bits))
+                (flet ((member-p (c)
+                         (let ((x (char-code c)))
+                           (if (< x 128)
+                               (= 1 (sbit bits x))
+                               (%pcl-invlist-member-p
+                                x (or list (setf list (%pcl-xposix-list key))))))))
+                  (if negated
+                      (lambda (c) (not (member-p c)))
+                      (lambda (c) (member-p c)))))))))
+
+(defun %pcl-unicode-word-boundary-p (pos)
+  "perl's \\b at POS of the subject cl-ppcre is scanning: \\w (Unicode) on
+   exactly one side, the sides bounded as cl-ppcre's own word-boundary-p
+   bounds them."
+  (let* ((str cl-ppcre::*string*) (end cl-ppcre::*end-pos*)
+         (start (or cl-ppcre::*real-start-pos* cl-ppcre::*start-pos*))
+         (w (%pcl-unicode-class-test "word" nil)))
+    (declare (function w) (fixnum pos end start))
+    (let ((before (and (<= start (1- pos)) (< (1- pos) end)
+                       (funcall w (schar str (1- pos)))))
+          (after (and (< pos end) (funcall w (schar str pos)))))
+      (if before (not after) after))))
+
+(defun %pcl-unicode-class-node (node)
+  "Parse-tree NODE with cl-ppcre's ASCII shorthand classes made perl's
+   Unicode ones (see the comment above): \\d \\s \\w \\D \\S \\W -- standing
+   alone or as a bracket-class item -- become (:property TEST), \\b \\B a
+   zero-width filter."
+  (flet ((sym (s)
+           (case s
+             (:digit-class (list :property (%pcl-unicode-class-test "digit" nil)))
+             (:non-digit-class (list :property (%pcl-unicode-class-test "digit" t)))
+             (:whitespace-char-class (list :property (%pcl-unicode-class-test "space" nil)))
+             (:non-whitespace-char-class (list :property (%pcl-unicode-class-test "space" t)))
+             (:word-char-class (list :property (%pcl-unicode-class-test "word" nil)))
+             (:non-word-char-class (list :property (%pcl-unicode-class-test "word" t)))
+             (t s))))
+    (cond ((eq node :word-boundary)
+           (list :filter (lambda (p) (and (%pcl-unicode-word-boundary-p p) p)) 0))
+          ((eq node :non-word-boundary)
+           (list :filter (lambda (p) (and (not (%pcl-unicode-word-boundary-p p)) p)) 0))
+          ((atom node) (sym node))
+          ((member (car node) '(:char-class :inverted-char-class))
+           (cons (car node) (mapcar #'sym (cdr node))))
+          ((member (car node) '(:property :inverted-property :back-reference :filter :flags))
+           node)
+          (t (cons (car node) (mapcar #'%pcl-unicode-class-node (cdr node)))))))
+
+(defun %pcl-has-class-escape-p (pat)
+  "Does PAT hold a backslash before d D s S w W, or b B not opening a brace --
+   what %pcl-unicode-class-node rewrites?  A cheap pre-test."
+  (loop for i from 0 below (max 0 (1- (length pat)))
+        thereis (and (char= (char pat i) #\\)
+                     (let ((c (char pat (1+ i))))
+                       (or (find c "dDsSwW")
+                           (and (find c "bB") (not (%pcl-rx-at pat (+ i 2) #\{))))))))
 
 ;;; ----- \h \H \v \V \R: the escapes cl-ppcre does not know ----------------
 ;;;
@@ -41616,6 +41724,10 @@ would consume, so it dies naming the stream (rule 12)."
   (let ((spec (string-trim '(#\Space #\Tab) name)))
     (cond
       ((zerop (length spec)) (%pcl-uniprop-signal "Empty \\p{}"))
+      ;; PCL's private spelling of a POSIX bracket name (%pcl-posix-class-text;
+      ;; perl has no property that starts with `%').
+      ((and (> (length spec) 7) (string= "%posix=" spec :end2 7))
+       (%pcl-unicode-class-test (subseq spec 7) nil (%pcl-regex-caseless-p)))
       ((char= (char spec 0) #\^)
        (let ((test (%pcl-property-resolver (subseq spec 1))))
          (lambda (c) (not (funcall test c)))))
@@ -42281,8 +42393,8 @@ would consume, so it dies naming the stream (rule 12)."
    \\b or \\B (ASCII-only classes, perlre /a), else NIL.  Inside a class the
    negated two need a complement cl-ppcre can hold in a class, so they are
    perl's own POSIX properties; \\b there is a backspace and is left alone,
-   and so is `\\b{…}' (a boundary type, not /a's business).  \\d is not here:
-   cl-ppcre's \\d is already ASCII."
+   and so is `\\b{…}' (a boundary type, not /a's business).  \\d \\D are here since
+   task #2440: PCL's \\d is Unicode (%pcl-unicode-class-node), /a's is 0-9."
   (let ((c (and (< (1+ i) (length pat)) (char pat (1+ i))))
         (w "A-Za-z0-9_")
         (sp "\\t\\n\\x0B\\f\\r\\x20"))
@@ -42290,6 +42402,8 @@ would consume, so it dies naming the stream (rule 12)."
              (format nil "(?:(?<=[~A])(?~A[~A])|(?<![~A])(?~A[~A]))"
                      w same w w other w)))
       (case c
+        (#\d (if in-class "0-9" "[0-9]"))
+        (#\D (if in-class "\\P{PosixDigit}" "[^0-9]"))
         (#\w (if in-class w (format nil "[~A]" w)))
         (#\W (if in-class "\\P{PosixWord}" (format nil "[^~A]" w)))
         (#\s (if in-class sp (format nil "[~A]" sp)))
@@ -42309,10 +42423,10 @@ would consume, so it dies naming the stream (rule 12)."
                            thereis (char= c #\a)))))
 
 (defun %pcl-has-ascii-class-escape (pat)
-  "Does PAT contain \\w \\W \\s \\S \\b or \\B -- what /a rewrites?"
+  "Does PAT contain \\d \\D \\w \\W \\s \\S \\b or \\B -- what /a rewrites?"
   (loop for i from 0 below (max 0 (1- (length pat)))
         thereis (and (char= (char pat i) #\\)
-                     (find (char pat (1+ i)) "wWsSbB") t)))
+                     (find (char pat (1+ i)) "dDwWsSbB") t)))
 
 (defun %pcl-rx-scan-step (s)
   "Advance the scan by one unit: an escape, a POSIX `[:name:]' or a
@@ -42465,7 +42579,7 @@ would consume, so it dies naming the stream (rule 12)."
                "\\[:(\\^?)(\\w+):\\]"
                pat
                (lambda (match caret class-name)
-                 (or (%pcl-posix-class-text class-name (string= caret "^"))
+                 (or (%pcl-posix-class-text class-name (string= caret "^") ascii)
                      match))
                :simple-calls t))
          ;; \h \H \v \V \R — six escapes are all cl-ppcre knows, so these
@@ -43805,12 +43919,14 @@ would consume, so it dies naming the stream (rule 12)."
         (cc (and (find #\[ pattern)
                  (not (getf options :case-insensitive-mode))
                  (not cl-ppcre:*allow-quoting*)))
-        (marks (%pcl-has-mark-p pattern)))
-    (when (or mbol cc marks)
+        (marks (%pcl-has-mark-p pattern))
+        (uc (%pcl-has-class-escape-p pattern)))
+    (when (or mbol cc marks uc)
       (let* ((tree (let ((cl-ppcre::*extended-mode-p* (getf options :extended-mode))
                          (cl-ppcre::*syntax-error-string* (copy-seq pattern)))
                      (cl-ppcre:parse-string pattern)))
-             (new (if mbol (%pcl-mbol-node tree (getf options :multi-line-mode)) tree)))
+             (new (if mbol (%pcl-mbol-node tree (getf options :multi-line-mode)) tree))
+             (new (if uc (%pcl-unicode-class-node new) new)))
         (when (and cc (not (%pcl-tree-has-p new :case-insensitive-p)))
           (setf new (%pcl-cc-table-node new)))
         (multiple-value-bind (new markers prog gkind)

@@ -15,11 +15,14 @@
 # t/re/reg_posixcc.t's 6,630 extra rows assert cannot happen.  `[:ascii:]` was
 # missing from the table for the same reason (a silent fall-through).
 #
-# The expectations here are perl 5.40.3's own answers, probed.  The MEMBERSHIP
-# of a class is still ASCII-only above 0x7F (perl's /u classes are
-# Unicode-aware — #1036, out of scope by USER decision s465), so every
-# expectation below stays inside 0x00-0x7F; row 2 is the complement property,
-# which must hold at every code point.
+# The expectations here are perl 5.40.3's own answers, probed.  Rows 1-5 stay
+# inside 0x00-0x7F; row 2 is the complement property, which must hold at every
+# code point.  Row 6 (task #2440, s543y): ABOVE 0x7F a class is perl's
+# Unicode set -- `[[:lower:]]` is \p{XPosixLower}, `\d` \p{XPosixDigit}, `\s`
+# \p{XPosixSpace}, `\w` (and `\b`) \p{XPosixWord} -- where PCL wrote ASCII
+# ranges and used cl-ppcre's ASCII predicates; `/a` keeps ASCII.  (The old note
+# here called the Unicode membership "#1036, out of scope"; #1036's section is
+# case folding only since s496a, and the brief of s543y rules the classes in.)
 #
 # Rows 4-5 are the same shape for \h \H \v \V \R (task #1713), which were not
 # in cl-ppcre's six escapes at all and so matched the LETTER: `/\h+/` matched a
@@ -45,7 +48,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 5;
+plan tests => 6;
 
 sub run_cl {
     my ($code) = @_;
@@ -228,4 +231,45 @@ B3 11
 B4 111
 B5 01
 B6 a|b|c
+EXPECT
+
+# ── 6. the Unicode membership (task #2440, s543y; see the header) ──────────
+# Code points as escapes: a Latin-1 lower / upper letter, Greek alpha / ALPHA,
+# ARABIC-INDIC and FULLWIDTH digits, EM SPACE, NBSP, VT, a combining acute,
+# UNDERTIE (Pc), ZWJ, the feminine ordinal, ROMAN NUMERAL ONE, the middle dot,
+# a titlecase digraph, A, _ -- under each class, and /i /a.  Then \b around a
+# combining mark and split on Unicode white space / digits.
+my $uni_prog = <<'PROG';
+use v5.12;
+my @cp = (0xE0, 0xC0, 0x3B1, 0x391, 0x663, 0xFF11, 0x2003, 0xA0, 0x0B, 0x301, 0x203F, 0x200D, 0xAA, 0x2160, 0xB7, 0x1C5, 0x41, 0x5F);
+my @re = (qr/[[:lower:]]/, qr/[[:upper:]]/, qr/[[:alpha:]]/, qr/[[:alnum:]]/, qr/[[:digit:]]/, qr/[[:space:]]/,
+          qr/[[:punct:]]/, qr/[[:word:]]/, qr/[[:^alpha:]]/, qr/\d/, qr/\s/, qr/\w/, qr/\D/, qr/[\w-]/,
+          qr/[[:lower:]]/i, qr/\d/a, qr/\w/a, qr/\s/a, qr/[[:alpha:]]/a);
+for my $i (0 .. $#re) { print "$i ", join("", map { chr($_) =~ $re[$i] ? 1 : 0 } @cp), "\n" }
+print "b ", scalar(() = "a\x{301}b c" =~ /\b/g), " ", ("e\x{301}" =~ /^\w+\b$/ ? 1 : 0), "\n";
+print "s ", scalar(my @f = split /\s+/, "a\x{2003}b\x{A0}c\x{0B}d e"), " ", scalar(my @g = split /\d/, "a\x{663}b"), "\n";
+PROG
+test_cl('#2440: [[:NAME:]] \d \s \w \b are Unicode above 0x7F (/a ASCII), perl 5.40.3 probed',
+    $uni_prog, <<'EXPECT');
+0 101000000000100000
+1 010100000000010010
+2 111100000000110110
+3 111111000000110110
+4 000011000000000000
+5 000000111000000000
+6 000000000010001001
+7 111111000111110111
+8 000011111111001001
+9 000011000000000000
+10 000000111000000000
+11 111111000111110111
+12 111100111111111111
+13 111111000111110111
+14 111100000000110110
+15 000000000000000000
+16 000000000000000011
+17 000000001000000000
+18 000000000000000010
+b 4 1
+s 5 2
 EXPECT
