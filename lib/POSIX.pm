@@ -911,15 +911,25 @@ our @EXPORT_OK = qw(
     ILL_COPROC ILL_ILLADR ILL_ILLOPC ILL_ILLOPN ILL_ILLTRP ILL_PRVOPC ILL_PRVREG Inf L_tmpnam
     MSG_CTRUNC MSG_DONTROUTE MSG_EOR MSG_OOB MSG_PEEK MSG_TRUNC MSG_WAITALL NaN POLL_ERR POLL_HUP
     POLL_IN POLL_MSG POLL_OUT POLL_PRI PRIO_PGRP PRIO_PROCESS PRIO_USER SEGV_ACCERR SEGV_MAPERR
-    SI_ASYNCIO SI_MESGQ SI_QUEUE SI_TIMER SI_USER TRAP_BRKPT TRAP_TRACE abs acosh alarm asinh atan2
-    atanh cbrt chdir chmod chown closedir copysign cos erf erfc exit exp exp2 expm1 fcntl fdim
-    fegetround fileno fma fmax fmin fork fpclassify getc getgrgid getgrnam getlogin getpgrp getppid
-    getpwnam getpwuid gmtime hypot ilogb isfinite isgreater isgreaterequal isinf isless islessequal
-    islessgreater isnan isnormal isunordered j0 j1 jn kill lgamma link localtime log log1p log2 logb
-    lrint lround mkdir nan nearbyint nextafter nexttoward opendir printf rand readdir remainder
-    remquo rename rewinddir rint rmdir round scalbn signbit sin sleep sprintf sqrt srand stat
-    strtold system tgamma time trunc umask unlink utime wait waitpid y0 y1 yn
+    SI_ASYNCIO SI_MESGQ SI_QUEUE SI_TIMER SI_USER TRAP_BRKPT TRAP_TRACE acosh asinh atanh cbrt
+    copysign erf erfc exp2 expm1 fdim fegetround fma fmax fmin fpclassify hypot ilogb isfinite
+    isgreater isgreaterequal isinf isless islessequal islessgreater isnan isnormal isunordered j0 j1
+    jn lgamma log1p log2 logb lrint lround nan nearbyint nextafter nexttoward remainder remquo rint
+    round scalbn signbit strtold tgamma trunc y0 y1 yn
 );
+
+# perl's EXPORT_OK names that are also perl BUILTINS, kept OUT of the literal list
+# above (s543z): the parser reads that list as SUBS every importer knows
+# (Pl::Parser's export_names), and a known sub `time` made `time - $t0` parse as
+# time(-$t0) after any `use POSIX`.  Exporter still has them, so `use POSIX
+# qw(time)` imports -- and overrides the builtin -- as in perl.
+my @BUILTIN_NAMED = qw(
+    abs alarm atan2 chdir chmod chown closedir cos exit exp fcntl fileno fork getc getgrgid getgrnam
+    getlogin getpgrp getppid getpwnam getpwuid gmtime kill link localtime log mkdir opendir printf
+    rand readdir rename rewinddir rmdir sin sleep sprintf sqrt srand stat system time umask unlink
+    utime wait waitpid
+);
+push @EXPORT_OK, @BUILTIN_NAMED;
 
 our %EXPORT_TAGS = (
     assert_h => [qw(
