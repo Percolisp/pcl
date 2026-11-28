@@ -2503,7 +2503,17 @@ sub _process_element {
       # inside the runtime made one key for the program and every module it
       # loads, and the last module's `__END__` POD replaced the program's
       # section (measured on sprintf.t: 559 tests -> 1).
-      $self->_emit("(p-install-data-handle 'DATA $data)");
+      # The SOURCE FILE's path too (s543z, #1716): DATA is that file,
+      # positioned at the section, so `seek DATA, 0, 0' rewinds to its first
+      # byte (the runtime opens it; an eval text has no file).  The path is
+      # the one `(p-file ...)' carries, escaped the same way.  T after it for
+      # `__END__': in a REQUIRED file perl opens no DATA for it.
+      my $file = $self->eval_mode ? undef
+               : $self->environment && $self->environment->source_file;
+      my $path = (defined $file && $file ne '' && $file ne '-' && $file ne '-e')
+               ? '"' . ($file =~ s/(["\\])/\\$1/gr) . '"' : 'nil';
+      my $end  = $ref eq 'PPI::Statement::End' ? ' t' : '';
+      $self->_emit("(p-install-data-handle 'DATA $data $path$end)");
     });
     return;
   }

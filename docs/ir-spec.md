@@ -2295,6 +2295,27 @@ reading on the parsed here-doc lines (`_eval_heredoc_line_endings`).
 Example: `my $a = q{a<CR><LF>b}; my $b = "c<CR>d";` in a file gives
 `length $a == 3` and `length $b == 3`; the same text in `eval` gives 4 and 3.
 
+### 3.2g3 The DATA handle is the SOURCE FILE (normative, s543z, task #1716)
+
+`(p-install-data-handle 'DATA TEXT PATH [END-P])` -- TEXT the section's raw
+bytes, PATH the unit's source file (`nil` in eval mode), END-P for `__END__`.
+DATA is the file PATH opened for reading (as `open(DATA, "<", PATH)`) and
+positioned at the section's first byte, when PATH is a readable file whose
+tail is TEXT (or TEXT's UTF-8 reading, under `use utf8`: the handle then
+carries `:utf8`, as perl's does): `tell(DATA)` is a byte offset in the file,
+`seek(DATA, 0, 0)` rewinds to the program's first byte, `binmode`, `eof`,
+`-s`, `fileno` and `close` are the file's.  A required file's `__END__`
+installs no DATA (perl's rule: `__END__` is `__DATA__` only in the program);
+its `__DATA__` is its file the same way.  Otherwise -- `-e`, a program from
+STDIN, a file that no longer ends in TEXT -- DATA reads TEXT from memory and
+its positions are the section's.
+
+```perl
+my $first = <DATA>; seek(DATA, 0, 0); print scalar <DATA>;  # the program's line 1
+__DATA__
+row
+```
+
 ### 3.2h Case mapping of chars 128-255 follows the SITE's REGIME (normative, s494u, task #2092)
 
 `p-lc` `p-uc` `p-fc` `p-lcfirst` `p-ucfirst` — and the `\L \U \F \l \u`

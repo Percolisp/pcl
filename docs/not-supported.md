@@ -230,6 +230,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [Builtin override: only the COMPILE-TIME spellings perl can be shown](#builtin-override-only-the-compile-time-spellings-perl-can-be-shown)
 * [Builtins ruled out: SysV IPC, `syscall`, `ioctl`, `chroot`, `dbmopen`, `dump`](#builtins-ruled-out-sysv-ipc-syscall-ioctl-chroot-dbmopen-dump)
 * [`use builtin`: the import is the PACKAGE's, not the scope's; `export_lexically` announces](#ns-builtin-lexical)
+* [`DATA` where there is no source file: `-e`, a piped program, `do FILE`, an eval text](#ns-data-handle-no-file)
 * [Perl's command-line switches: what `pcl` does not do](#perls-command-line-switches-what-pcl-does-not-do-s506f) — taint, `-d`/`-u`, `-C` i/o scope, a `#!` without `perl`
 
 <a id="ns-index-internals"></a>
@@ -4625,6 +4626,24 @@ them to the OS, so the pair means the same thing on every host, but a program
 that compares `CLOCK_MONOTONIC` against a number it got from elsewhere on
 macOS (where the system value is 6) will disagree.  Any other id DIES naming
 itself (CLAUDE.md rule 12) rather than answering a wrong time.
+
+<a id="ns-data-handle-no-file"></a>
+## `DATA` where there is no source file: `-e`, a piped program, `do FILE`, an eval text (s543z)
+
+**Perl behaviour:** `DATA` is the handle the parser read the source through,
+left past the marker.  A `-e` program has no `DATA`; a program piped on STDIN
+has STDIN as `DATA` (its `seek` fails, `tell` counts the bytes read); a
+file loaded with `do` (like one loaded with `require`) opens no `DATA` for
+`__END__`; an `eval` text opens none at all.
+
+**PCL behaviour:** the program's and a required file's `DATA` are their source
+FILE positioned at the section, as perl's (docs/ir-spec.md 3.2g3).  Where
+the runtime has no file to open -- `-e`, a program from STDIN, an `eval` text
+-- and for a `do FILE`'s `__END__`, `DATA` reads the section's text from
+memory: it is readable, and `tell` / `seek` count within the section.
+
+**Rationale:** the four are spellings no working program reads DATA through;
+the in-memory text is the safe answer for each.
 
 <a id="ns-builtin-override"></a>
 ## Builtin override: only the COMPILE-TIME spellings perl can be shown

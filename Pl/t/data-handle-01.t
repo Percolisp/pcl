@@ -57,7 +57,7 @@ sub test_data {
     is($cl_out, $perl_out, $name) or diag("Perl: $perl_out\nCL:   $cl_out");
 }
 
-plan tests => 9;
+plan tests => 12;
 
 # Basic __DATA__ readline
 test_data('__DATA__: single line read', <<'PERL');
@@ -176,4 +176,46 @@ PERL
     $out =~ s/^PCL Runtime loaded\n//gm;
     $out =~ s/^\s*\n//gm;
     is($out, "2\n", 'pl2cl < file: DATA has 2 lines, not 3 (the scoped slurp)');
+}
+
+# s543z, task #1716: DATA IS THE SOURCE FILE positioned past the marker, so
+# tell is a byte offset in the FILE and `seek DATA, 0, 0' rewinds to its first
+# byte (the quine idiom; t/re/reg_email.t's rescan for __DATA__).  PCL held
+# only the section's text: tell answered 0 and the seek re-read the section.
+test_data('#1716 seek DATA, 0, 0 rewinds to the source file; tell is the file offset', <<'PERL');
+my $t0 = tell(DATA);
+my $first = <DATA>;
+seek(DATA, 0, 0);
+my $top = <DATA>;
+my $n = 1; while (<DATA>) { $n++; last if /^__DATA__/ }
+my @rows = <DATA>;
+seek(DATA, $t0, 0); my $again = <DATA>;
+print "t0=$t0 first=$first", "top=$top", "rescan=$n rows=", scalar(@rows), " again=$again";
+__DATA__
+row one
+row two
+PERL
+
+test_data('#1716 binmode DATA reaches the file handle; CRLF data lines stay raw', <<"PERL");
+my \$a = <DATA>; binmode(DATA, ":utf8"); my \$b = <DATA>; chomp \$b;
+print length(\$a), " ", length(\$b), " ", (eof(DATA) ? "eof" : "more"), "\\n";
+__END__
+x1\r
+\xc3\xa9t\xc3\xa9
+PERL
+
+{
+    my $dir = File::Temp::tempdir(CLEANUP => 1);
+    mkdir "$dir/Kd";
+    open my $m, '>', "$dir/Kd/Mod.pm" or die;
+    print $m "package Kd::Mod;\nsub rd { scalar <DATA> }\nsub tl { tell(DATA) }\nsub rw { seek(DATA, 0, 0); scalar <DATA> }\n1;\n__DATA__\nmodline\n";
+    close $m;
+    open my $e, '>', "$dir/Kd/End.pm" or die;
+    print $e "package Kd::End;\nsub rd { my \$l = <DATA>; defined \$l ? \$l : \"undef\\n\" }\n1;\n__END__\npodline\n";
+    close $e;
+    test_data('#1716 a module\'s __DATA__ is its file (tell / seek); a module\'s __END__ opens no DATA', <<"PERL");
+use lib '$dir';
+use Kd::Mod; use Kd::End;
+print "tl=", Kd::Mod::tl(), " rd=", Kd::Mod::rd(), "rw=", Kd::Mod::rw(), "end=", Kd::End::rd();
+PERL
 }

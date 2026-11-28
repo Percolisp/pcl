@@ -20714,7 +20714,7 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
    when the file loads) is the idiom.  Consulted only on a resolver MISS, so a
    handle DST opens itself, or a later glob assignment, wins.")
 
-(defun p-install-data-handle (handle text)
+(defun p-install-data-handle (handle text &optional path end-p)
   "Register a file's `__DATA__` / `__END__` section as its DATA filehandle,
    TEXT being the section verbatim.  The emitter used to write the pieces of
    this out — `(setf (gethash 'DATA *p-filehandles*) (make-string-input-stream
@@ -20733,10 +20733,59 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
    (<DATA>)`: it planned 1 test instead of 559 and the one record it read was
    perl's own Exporter.pm POD.  The quoted handle NAME stays in the emission;
    it is #1176's (c), the handle model, and not this task's.
+   DATA IS THE SOURCE FILE (s543z, #1716): perl's `PKG::DATA' is the file
+   handle the parser read the file through, left just past the `__DATA__'
+   line (or `__END__' in the PROGRAM: in a required file `__END__' opens no
+   DATA at all, END-P), so `tell(DATA)' is a byte offset in the FILE
+   and `seek(DATA, 0, 0)' rewinds to its first byte (the quine idiom; the
+   rescan for `__DATA__' of t/re/reg_email.t).  PATH (the emitter's source
+   file, absent in eval mode) names it: when it is a readable file whose TAIL
+   is TEXT -- the section's bytes, or their UTF-8 reading under `use utf8',
+   which perl's handle then decodes too -- DATA is opened on it as `open(DATA,
+   \"<\", PATH)' would and positioned at the section (%p-install-data-file).
+   Otherwise -- `-e', a program read from STDIN, a file changed since it was
+   transpiled -- the in-memory TEXT stays (perl: no DATA for `-e', STDIN's
+   for a piped program, whose seek fails).
    Contract: ctx=insensitive coerce=none magic=none dies=no dynamic=no phase=no host=none"
-  (setf (gethash handle *p-filehandles*) (make-string-input-stream text))
+  (cond ((and end-p *p-unit-load*) nil)
+        ((and path (%p-install-data-file handle text path)))
+        (t (setf (gethash handle *p-filehandles*) (make-string-input-stream text))))
   (unless *p-unit-load* (setf *p-main-data-section* t))
   t)
+
+(defun %p-data-file-offset (path text)
+  "The byte offset where TEXT, a program's data section verbatim, starts in
+   the file PATH -- and T as the second value when TEXT is the UTF-8 READING
+   of that tail -- or NIL when PATH is not a readable file ending in TEXT."
+  (let ((raw (and (every (lambda (c) (< (char-code c) 256)) text)
+                  (map '(vector (unsigned-byte 8)) #'char-code text)))
+        (utf8 (sb-ext:string-to-octets text :external-format :utf-8)))
+    (handler-case
+        (with-open-file (s (%p-literal-path path) :element-type '(unsigned-byte 8)
+                           :if-does-not-exist nil)
+          (when s
+            (let ((len (file-length s)))
+              (flet ((tail-p (oct)
+                       (and oct (<= (length oct) len)
+                            (let ((buf (make-array (length oct)
+                                                   :element-type '(unsigned-byte 8))))
+                              (file-position s (- len (length oct)))
+                              (and (= (read-sequence buf s) (length oct))
+                                   (equalp buf oct))))))
+                (cond ((tail-p raw) (values (- len (length raw)) nil))
+                      ((tail-p utf8) (values (- len (length utf8)) t)))))))
+      (error () nil))))
+
+(defun %p-install-data-file (handle text path)
+  "Open HANDLE (the program's DATA) on its source file PATH at the data
+   section, as p-install-data-handle describes; NIL (nothing opened) when the
+   file does not end in TEXT or will not open."
+  (multiple-value-bind (offset utf8p) (%p-data-file-offset path text)
+    (when (and offset
+               (p-true-p (%p-open-impl handle "<" path t)))
+      (%p-seek-impl handle offset 0)
+      (when utf8p (%p-binmode-impl handle ":utf8"))
+      t)))
 
 ;; The stream most recently read by readline/<FH>.  Perl's argument-less `eof`
 ;; (and `eof` inside a `while (<FH>)` loop) tests "the last file read", not
