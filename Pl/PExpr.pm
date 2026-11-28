@@ -3459,8 +3459,11 @@ sub handle_subcalls {
       my $operand = $next;
       my $list    = $e->[$i+2];
       my $ref_id;
-      if (ref($operand) eq 'PPI::Token::Symbol' && $operand->content() =~ /^\$/) {
-        # &$scalar(args)
+      # &$scalar(args) -- any SCALAR VARIABLE token: a Symbol or a Magic one
+      # (`&$_(…)`, `&$1(…)`: PPI::Token::Magic is a Symbol subclass, and the
+      # exact-class test here dropped the statement, #4807).  The one
+      # predicate print's handle slot asks.
+      if ($self->_is_scalar_fh_token($operand)) {
         $ref_id = $self->parse([$operand]);
       } elsif (ref($operand) eq 'PPI::Structure::Block') {
         # &{expr}(args) — parse the expression inside the braces

@@ -45,7 +45,6 @@ rosetta/0188-Centre-and-radius-of-a-circle-passing-th	DIFF	1	LOUD	#5503 -- `my (
 rosetta/0193-Character-codes	DIFF	1	MODULE-MISSING	NS:ns-xs -- Unicode::Normalize is XS
 rosetta/0293-Count-the-coins	DIFF	1	EXHAUSTED	#1929 -- a 100,000-deep memoized recursion exhausts the binding stack at depth ~10,000 (raw dump: #2556)
 rosetta/0306-Cumulative-standard-deviation	DIFF	1	LOUD	#5505 -- `my $x, $y;` in a block whose named sub uses $x refuses the file (possibly captured)
-rosetta/0333-Demings-funnel	DIFF	2	DROPPED	#4807 -- `&$_(ARGS)` is dropped
 rosetta/0337-Department-numbers	DIFF	3	NOT-SUPPORTED	NS:ns-regex-code-blocks -- the (?{...}) block is stripped, announced
 rosetta/0346-Determine-if-a-string-is-squeezable	DIFF	1	MODULE-MISSING	NS:ns-xs -- Unicode::Normalize is XS
 rosetta/0477-Fibonacci-sequence	DIFF	24	SILENT	NS:ns-integers-unbounded -- integer + past 2**64 stays exact where perl turns to a double (by design, #1513)

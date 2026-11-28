@@ -114,6 +114,21 @@ my @q = (3, 4);
 sub wr { $_[0] = "w"; $_[1] = "v" } my @t = (1, 2); &wr(@t); print "@t\n";
 my %h = (k => 1); sub cnt { scalar @_ } print &cnt(%h), "\n";
 }],
+  # #4807 (s543aa): `&$_(LIST)` -- the code-ref call through a MAGIC scalar
+  # (`$_`, `$1`, `$0`) -- was DROPPED ("Fell through"): the reduction asked
+  # for a PPI::Token::Symbol by exact class and $_ is a Magic token.  It asks
+  # the one scalar-variable predicate now (print's handle slot's).  INVERSE:
+  # 9b762281 drops every statement below that holds `&$_(` / `&$1(` / `&$0(`.
+  ['amp-magic-coderef', q{
+sub aa { "A(@_)" } $_ = "aa";
+my $x = &$_(); print "$x ", &$_(1, 2), " ", &{$_}(3), "\n";
+my @fs = (sub { $_[0] + $_[1] }, sub { $_[0] * $_[1] }); my $t = 1;
+for (@fs) { $t = &$_($t, 5) } print "$t\n";
+print join(",", map { &$_(3) } @fs[0, 1], \&aa), "\n";
+"aa" =~ /(\w+)/; print &$1(9), "\n";
+sub w { $_ = "aa"; &$_ } print w(7, 8), "\n";
+print eval { &$0(1); 1 } ? "ran\n" : "died\n";
+}],
 );
 
 plan tests => scalar(@progs);
