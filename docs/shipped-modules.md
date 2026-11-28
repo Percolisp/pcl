@@ -117,6 +117,7 @@ gap:
 |---|---|---|---|
 | `lib/IO/Handle.pm` | PCL never calls `DESTROY`, so `SelectSaver` never restores the selected handle | `autoflush` and `printflush` save and restore the selection explicitly | `DESTROY` runs at scope exit |
 | `lib/Try/Tiny.pm` | the same: `finally` blocks run from `DESTROY` | `finally` blocks are called directly | `DESTROY` runs at scope exit |
+| `lib/charnames.pm` | perl's own `_charnames.pm` reads `unicore/Name.pl`, ONE 1.3-million-character string literal, past PCL's limit for a top-level form, so its `import` printed notices and `viacode` / `vianame` answered empty | the compile-time half is the TRANSPILER's (every `\N{NAME}` is resolved by perl's own charnames at transpile time, ir-spec §3.2g), so `import` / `unimport` are no-ops; the run-time functions die by name (s543y, #1494, #5643) | PCL can load a form that large, or the run-time API is built over a name table |
 | `lib/Math/BigInt/Calc.pm` | the real module detects the platform's integer size with loops that run until a product loses precision. PCL's integers never lose precision (see "Integers are unbounded" in [`not-supported.md`](not-supported.md)), so the loops never end and loading hangs | the two loops are replaced by the values perl computes on this platform (`BASE_LEN = 9`, `USE_INT = 1`), which are correct at any size because PCL's arithmetic is exact; the file's header has the details | PCL gains a native-precision mode, or Math::BigInt stops probing |
 
 **General rule:** any CPAN module that probes the platform's numeric

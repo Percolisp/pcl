@@ -3,12 +3,14 @@
 # same terms as the Perl 5 programming language system itself.
 # SPDX-License-Identifier: Artistic-1.0-Perl OR GPL-1.0-or-later
 
-# pcl-shim: must-win -- perl's own charnames cannot run under PCL: its
-# _charnames.pm reads the 1.1 MB unicore/Name.pl, whose one string literal is
-# past PCL's limit for a single top-level form, so its `import` printed "No
-# such script" and an Internals::SvREADONLY notice and `viacode` / `vianame`
-# answered empty (measured s543y, task #1494).  This shim is found BEFORE @INC
-# is searched (docs/shipped-modules.md).
+# perl's own charnames cannot run under PCL: its _charnames.pm reads the
+# 1.1 MB unicore/Name.pl, whose one string literal is past PCL's limit for a
+# single top-level form, so its `import` printed "No such script" and an
+# Internals::SvREADONLY notice and `viacode` / `vianame` answered empty
+# (measured s543y, task #1494).  PCL's lib/ precedes perl's own library
+# directories on @INC, so this shim is the one found (docs/shipped-modules.md
+# step 5; it is not an XS replacement, so it carries no must-win marker and is
+# not in lib/Config.pm's extension list).
 #
 # PCL shim for charnames.  What `use charnames LIST` DOES is a COMPILE-TIME
 # fact: it chooses which names a `\N{NAME}` of the program resolves (the

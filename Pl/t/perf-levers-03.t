@@ -158,9 +158,11 @@ LISP
     like($l[1] // '', qr/after=SET same=YES/,
          '#1251: the record is built once and the same object comes back');
     # The pattern is the TRANSLATED one — [[:digit:]] is a POSIX class
-    # cl-ppcre does not know, so seeing 0-9 here proves the translation
-    # happened and was kept rather than redone per call.
-    like($l[2] // '', qr/pat=\(a\)\+\[0-9\] rep=X eval=N global=Y r=N/,
+    # cl-ppcre does not know, so seeing its translation here proves the
+    # translation happened and was kept rather than redone per call.  Since
+    # s543y (#2440) the translation is perl's Unicode set, PCL's private
+    # property `%posix=digit` (it was the ASCII range 0-9).
+    like($l[2] // '', qr/pat=\(a\)\+\[\\p\{%posix=digit\}\] rep=X eval=N global=Y r=N/,
          '#1251: it carries the TRANSLATED pattern, the replacement and the modifier booleans');
     like($l[3] // '', qr/e-rep=(?i:nil) e-eval=Y e-r=Y/,
          '#1251 NEGATIVE: a closure replacement has no translated replacement');

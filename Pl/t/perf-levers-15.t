@@ -164,11 +164,14 @@ END_PL
 # #3121 MECHANISM: %pcl-scanner-tree rewrites a bracket class of plain
 # characters / ranges to ONE table test, (:property FN) (a table below 256,
 # its high ranges walked above); a class with a symbol class or any /i (option or inline) keeps
-# cl-ppcre's own class (NIL = compile the text as it is).
+# cl-ppcre's own class (NIL = compile the text as it is) -- since s543y (#2440) a class
+# holding \d \s \w keeps cl-ppcre's class too, with those items made perl's Unicode
+# tests (TREE: a class node survives), never the 256-bit table.
 like(lisp_out(<<'END_LISP'),
 (defun shape (p &rest o)
   (let ((tr (%pcl-scanner-tree p o)))
     (cond ((null tr) "TEXT")
+          ((search "char-class" (string-downcase (prin1-to-string tr))) "TREE")
           ((search "property" (string-downcase (prin1-to-string tr))) "TABLE")
           (t "TREE"))))
 (format t "R:~{~A~^,~}~%"
@@ -187,7 +190,7 @@ like(lisp_out(<<'END_LISP'),
           (mapcar (lambda (c) (if (funcall fn c) 1 0))
                   (list #\a #\b (code-char 9785) (code-char 9786) (code-char 9787) (code-char 9788)))))
 END_LISP
-    qr/R:TABLE,TABLE,TABLE,TEXT,TABLE,TEXT,TEXT,TEXT,TEXT\nT:0,0,1,1,1,1\nH:1,0,0,1,1,0/,
+    qr/R:TABLE,TABLE,TABLE,TREE,TABLE,TEXT,TEXT,TEXT,TEXT\nT:0,0,1,1,1,1\nH:1,0,0,1,1,0/,
     '#3121 the class table: which classes are rewritten, and the inverted test above 255');
 
 # #3121 ANSWERS (perl 5.40.3's output): classes on and off the table path,
