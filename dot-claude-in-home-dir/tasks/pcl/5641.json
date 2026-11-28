@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-28",
+   "description" : "FOUND s543y (Opus 5.5, 2026-11-28), member 3 probe m3a row 8.  PRE-EXISTING (base f9c1e453 = tree).\n\nNEUTRAL REPRODUCER (perl 5.40.3 vs ./pcl):\n    my $s = \"abcd\";\n    print \"8 \", ($s =~ /(\\N{2})/ ? $1 : \"no\"), \" \", ($s =~ /^(\\N{2,3})/ ? $1 : \"no\"), \"\\n\";\n  perl: `8 abc abc`   PCL: `8 ab abc`\nperl pushes $1 itself (an alias) onto the argument list; the second match changes it before print reads the list.  PCL copies the value at the element.  Related: #684 (match variables are block-scoped).  Probably ONE place: the argument lowering of a magic capture variable in a list context -- measure the cost before choosing (an alias costs every $1 read).\n",
+   "frequency" : "rare",
+   "frequency_reason" : "found by s543y member 3 probes only (two matches inside one print list); no corpus program found holding it",
+   "id" : 5641,
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a capture variable passed in a LIST is read when its element is evaluated, not when the list is used -- `print(($s =~ /(a)/ ? $1 : \"\"), ($s =~ /(ab)/ ? $1 : \"\"))` prints `aab` in PCL and `abab` in perl ($1 is an alias, read after the second match)",
+   "triage" : "in",
+   "triage_reason" : "perl's magic-variable aliasing in a list (perlvar: $1 is a dynamic magic variable)"
+}

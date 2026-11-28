@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-28",
+   "description" : "FILED s543y (Opus 5.5, 2026-11-28).  EXPOSED by #1494: the test's heredoc `\\N{BULLET}` is a real wide character now, so rows 19-24 (the `Without ->utf8` block) are reached with real data -- they passed on the literal text \"N{BULLET}\" before (\"a fix that makes values real\").\n\nREPRODUCER (perl 5.40.3 vs ./pcl; scratch/s543y/p/j119b.pl in the s543y worktree):\n    use strict; use warnings; use utf8; use JSON::PP;\n    my $T = \"{ \\\"a\\\": \\\"1\\\" }\\n{ \\\"b\\\": \\\"\\x{2022}\\\" }\\n{ \\\"c\\\": \\\"3\\\" }\\n\";\n    my @vs = eval { JSON::PP->new->utf8->incr_parse($T) };   # dies in both (a wide character)\n    @vs = eval { JSON::PP->new->incr_parse($T) };\n    print $@ ? \"died: $@\" : \"ok \" . scalar(@vs), \"\\n\";\n  perl: `ok 3`     PCL: `died: malformed JSON string, neither array, object, number, string or atom, at character offset 0 (before \": \"3\" }\\x{a}\")`\nWithout the first (failing) call PCL parses it.  Suspect: a `local` (or a lexical JSON::PP's incr code shares) not restored when the die unwinds through PCL's eval, so the second object starts at the first one's offset.  Discriminating measurement NOT taken (cap): print JSON::PP's incr state after the first eval, perl vs PCL.\n",
+   "frequency" : "ordinary",
+   "frequency_reason" : "JSON::PP is on the board (119_incr_parse_utf8.t); a failed parse followed by another parse is ordinary error handling; the mechanism is unreduced, so ordinary by the rule",
+   "id" : 5642,
+   "status" : "pending",
+   "subject" : "LOUD: after a JSON::PP ->utf8->incr_parse that DIES on a wide-character text, a NEW JSON::PP object's incr_parse of the same text dies \"malformed JSON string ... at character offset 0\" -- perl parses it (state leaks out of the failed call; JSON-PP 119_incr_parse_utf8.t rows 19-24, exposed by #1494)",
+   "triage" : "in",
+   "triage_reason" : "a core pure-Perl module run by PCL; the leak is PCL's (perl keeps no state across objects)"
+}

@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-28",
+   "description" : "FILED s543y (Opus 5.5, 2026-11-28), member 3 (#1494).  Pl::ExprToCL::charnames_options reads the unit's `use charnames` statements STATICALLY: script names, :full :short :loose, and `:alias => { KEY => \"NAME\" | 0xHEX }` pairs of literals.  Anything else (a variable, a function call, the `:alias => \"filename\"` file form, which perl reads as unicore/<file>_alias.pl) is skipped, so `\\N{MYNAME}` it would define is unknown.\n\nREPRODUCER:\n    my %a; BEGIN { %a = (e_ACUTE => 'LATIN SMALL LETTER E WITH ACUTE') }\n    use charnames ':full', ':alias' => \\%a; printf \"%X\\n\", ord \"\\N{e_ACUTE}\";\n  perl: E9   PCL: the statement drops (\"Unknown charname 'e_ACUTE'\")\nFix shape: running user code at transpile time is the USER's open question (docs/parser-review-s525.md); the file form could be read statically.\n",
+   "frequency" : "rare",
+   "frequency_reason" : "no corpus program uses :alias at all (grepped s543y); a computed alias is rarer still",
+   "id" : 5644,
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a `use charnames ':alias' => { ... }` whose pairs are not two literals (a computed name, a file name `:alias => \"file\"`) is not read by the transpile-time \\N{NAME} resolver -- a name only it defines is \"Unknown charname\" and the statement drops",
+   "triage" : "in",
+   "triage_reason" : "core charnames option (perldoc charnames \"CUSTOM ALIASES\")"
+}

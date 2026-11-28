@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-28",
+   "description" : "FILED s543y (Opus 5.5, 2026-11-28), member 3 (#1494).\n\nREPRODUCER:\n    use charnames ':full'; print charnames::viacode(0x263A), \"|\", sprintf(\"%04X\", charnames::vianame(\"GREEK SMALL LETTER BETA\")), \"\\n\";\n  perl: `WHITE SMILING FACE|03B2`\n  PCL base (f9c1e453): `|0000` + `Missing argument in sprintf` + an `Internals::SvREADONLY` notice\n  PCL s543y: `PCL: charnames::viacode is not supported (...)` -- one trappable line (rule 12: a value-producing missing case dies).\n\nWHY: perl's _charnames.pm reads unicore/Name.pl, a single 1,335,263-character string literal; PCL refuses a top-level form over 64,000 characters (\"exhaust the SBCL control stack\").  FIX SHAPES (measure): (a) a runtime primitive over SBCL's name table (45,964 names = perl 5.40's where both have one; add the aliases, named sequences and the algorithmic CJK / Hangul names from perl's tables in a generated artifact), the shim in Perl over it; or (b) let PCL load a form that large (the limit's reason first).  docs/not-supported.md ns-charnames-runtime.\n",
+   "frequency" : "rare",
+   "frequency_reason" : "no program of the Rosetta corpus, the everyday battery or the CPAN board's libraries calls them (grepped s543y)",
+   "id" : 5643,
+   "status" : "pending",
+   "subject" : "LOUD (rare): the run-time charnames functions `charnames::viacode` / `vianame` / `string_vianame` die by name (lib/charnames.pm) -- perl's own module cannot load (unicore/Name.pl is one 1.3M-char top-level form, past the 64k limit); they answered empty / 0 before s543y",
+   "triage" : "in",
+   "triage_reason" : "a core module's run-time API; ns-charnames-runtime"
+}

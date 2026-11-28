@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-28",
+   "description" : "FOUND s543y (Opus 5.5, 2026-11-28), member 2 (#5470) probes.  PRE-EXISTING (base f9c1e453 = tree), ASCII too.\n\nNEUTRAL REPRODUCER (perl 5.40.3 vs ./pcl):\n    my $x = 5; print \"1 $x::.|\\n\"; our $y = 6; print \"2 $y::|\\n\";\n  perl: `1 .|` / `2 |`        PCL: `1 5.|` / `2 6|`\n\nWHERE: Pl/InterpScan.pm _scan_name -- \"A dangling `::` (not followed by \\w) is swallowed into the SPAN but not the name\"; perl's scan_ident takes the colons INTO the name (`$x::` is the variable named `x::` in main, undef).  The comment's own probe (\"a$Foo::.b\" prints \"a.b\") cannot tell the two readings apart because $Foo is undef there.  Fix shape: the name includes the trailing `::` (canon `$x::`), and every consumer reads it as a package-qualified name with an empty last segment -- measure first what the lowering does with such a name.\n",
+   "frequency" : "rare",
+   "frequency_reason" : "found by s543y member 2 probes only; an unusual spelling (a name followed by `::` and text)",
+   "id" : 5640,
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): an interpolated name followed by a dangling `::` reads the variable WITHOUT the colons -- `my $x = 5; print \"$x::.|\"` prints `5.|`, perl prints `.|` (it reads the package variable `$x::`)",
+   "triage" : "in",
+   "triage_reason" : "interpolation of a package-separator spelling; core language (perlop \"Gory details of parsing quoted constructs\")"
+}
