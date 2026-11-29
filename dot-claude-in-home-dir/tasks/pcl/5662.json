@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-28",
+   "description" : "FILED s543z (Opus 5.5, 2026-11-28, tree on CODE e7ba7cf6 = MAIN-READY-120), found probing #5506.\n\nTHE SHAPE (probed perl 5.40.3 vs PCL):\n\n    use POSIX qw(abs);\n    my @x = (abs(1, 2));\n    print \"@x\\n\";\n\n    perl: Usage: POSIX::abs(x) at - line 2.      (exit 255)\n    PCL : 2                                      (exit 0)\n\n    emitted: (p-array-= @x (vector (p-list-ctx (pl-abs (progn 1 2)))))\n\nThe override IS recorded (the call goes to pl-abs, the imported sub), but the argument list was parsed with the builtin's arity (known_no_of_params abs = -2, one operand defaulting to $_), so the parenthesised `1, 2` became one comma expression.  A user sub of the same name defined in the file (not imported) is the control to probe next, and `use subs 'abs'`.\n",
+   "frequency" : "rare",
+   "frequency_reason" : "needs an imported override of a named-unary builtin (abs, sqrt, log, exp, int, ...) called with more than one argument; found by a probe (s543z), no program measured",
+   "id" : 5662,
+   "status" : "pending",
+   "subject" : "SILENT WRONG: a sub that OVERRIDES a named-unary builtin by import keeps the builtin's ONE-argument parse -- `use POSIX qw(abs); abs(1, 2)` passes `(progn 1 2)` (the comma operator's last value) to POSIX::abs, where perl passes the two arguments (and POSIX::abs dies \"Usage: POSIX::abs(x)\")",
+   "triage" : "in",
+   "triage_reason" : "builtin override by import is core Perl (perlsub \"Overriding Built-in Functions\"); the parse of the override's call must be the sub's, not the builtin's"
+}

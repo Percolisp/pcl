@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-28",
+   "description" : "FILED s543z (Opus 5.5, 2026-11-28, tree 9a2f9f45.. on CODE e7ba7cf6 = MAIN-READY-120), found while probing #5506 (lib/POSIX.pm installs its C-specific refusals as anonymous subs by glob).\n\nTHE SHAPE (neutral reproducer, probed perl 5.40.3 vs PCL; two files):\n\n    # m2lib/Kq/Mod.pm\n    package Kq::Mod;\n    sub _c { require Carp; Carp::croak(@_) }\n    { no strict 'refs'; for my $n (qw(one)) { *{\"Kq::Mod::$n\"} = sub { _c(\"bad $n\") } } }\n    *two = sub { _c(\"bad two\") };\n    sub three { _c(\"bad three\") }\n    1;\n\n    # main\n    use lib 'm2lib';\n    use Kq::Mod;\n    eval { Kq::Mod::one() }; print $@;\n    eval { Kq::Mod::two() }; print $@;\n    eval { Kq::Mod::three() }; print $@;\n\n    perl: bad one at main.pl line 3.\n          bad two at main.pl line 4.\n          bad three at main.pl line 5.\n    PCL : bad one at .../m2lib/Kq/Mod.pm line 2.\n          \tKq::Mod::_c called at .../m2lib/Kq/Mod.pm line 3\n          bad two at .../m2lib/Kq/Mod.pm line 2.\n          \tKq::Mod::_c called at .../m2lib/Kq/Mod.pm line 4\n          bad three at main.pl line 5.\n\nSUSPECT 1 (KILLED by its measurement, s543z): `caller` inside the glob-installed anonymous sub answers perl's values -- `(caller(0))[0, 3]` = main|Kc::Mod::__ANON__ and `(caller(1))[0, 3]` = main|main::w, perl = PCL (probe m2-caller-anon.pl).  So the difference is in Carp's own walk (lib/Carp.pm, the short-message \"skip the trusted frames\" loop), not in caller: look at how it treats a frame whose sub is `PKG::__ANON__` -- it apparently does not count the anon frame as PKG's and falls through to the long (backtrace) form.\n",
+   "frequency" : "rare",
+   "frequency_reason" : "visible only where a program PRINTS or matches the location part of $@ from a croak inside a glob-installed anonymous sub; found by a probe (lib/POSIX.pm's C-specific stubs, s543z), no corpus program measured to depend on it",
+   "id" : 5660,
+   "status" : "pending",
+   "subject" : "SILENT WRONG: `Carp::croak` called from an ANONYMOUS sub that a module installed by glob (`*{\"Pkg::$n\"} = sub { ... }`) reports the MODULE's file and line and appends a backtrace line, where perl reports the caller's line (a named sub is right)",
+   "triage" : "in",
+   "triage_reason" : "Carp's location rule is core Perl semantics (CLAUDE.md \"caller, croak name perl's file and line since s543a\"); generated accessor subs installed by glob are an ordinary CPAN idiom"
+}

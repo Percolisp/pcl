@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-28",
+   "description" : "FILED s543z (Opus 5.5, 2026-11-28, tree d10ae7a6 on CODE e7ba7cf6), the residue of #5511's probe table (perl 5.40.3 vs PCL):\n\n    { my %h; my $z = pop @{ $h{c} ? $h{a} : $h{b} }; print join(\",\", sort keys %h), \"\\n\" }\n    perl: dies \"Can't use an undefined value as an ARRAY reference\"   PCL: b   (the false branch vivified)\n    { my %h = (c => 1); my $z = pop @{ $h{c} ? $h{a} : $h{b} }; ... }\n    perl: a,c   PCL: a,c   (the TRUE branch vivifies in both)\n    { my %h; my $z = pop @{ +do { $h{k} } }; ... }\n    perl: k (an ARRAY ref)   PCL: (nothing)\n\n#5511 (s543z) made the CONDITION a plain read and left the branches in the enclosing context; perl's doref treats the two branches differently here (measure `perl -MO=Concise` of both before designing).  The do-block's last statement is an lvalue in perl (op_lvalue reaches the leave's last kid); PCL lowers a do-block's value as an rvalue.\n",
+   "frequency" : "rare",
+   "frequency_reason" : "a ternary or a do-block as the whole block of a modifying @{...}; found by s543z's #5511 probe table (m7-deref.pl rows 6 and 17), no corpus program measured",
+   "id" : 5663,
+   "status" : "pending",
+   "subject" : "SILENT WRONG: two rare vivification shapes of a MODIFYING dereference's block -- `pop @{ $h{c} ? $h{a} : $h{b} }` with the FALSE branch taken vivifies $h{b} where perl dies \"Can't use an undefined value as an ARRAY reference\", and `pop @{ +do { $h{k} } }` does not vivify $h{k} where perl does",
+   "triage" : "in",
+   "triage_reason" : "autovivification through a dereference block is core Perl"
+}

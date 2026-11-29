@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-28",
+   "description" : "FILED s543z (Opus 5.5, 2026-11-28, tree on CODE e7ba7cf6 = MAIN-READY-120).\n\nMEASURED (NYTProf of `pl2cl --extension` of the s543z lib/POSIX.pm before its constants became one `use constant`, ~460 named subs, 7.5 s): `Pl::Parser2::_promote_captured` 101 calls, 5.67 s INCLUSIVE of 7.5; `PPI::Node::find` 21,216 calls 8.0 s inclusive (4.6 s exclusive); `Pl::Parser2::_elem_within` 404,803 calls 2.7 s.  The per-call cost of _promote_captured grows with the number of named subs (its `for my $sub (@$subs) { ... _elem_within($sub, $_) } @post` loop and `_captured_in_subs`), and it is called once per promotion candidate -- so the whole is (candidates x subs).\n\nSynthetic: a module of 300 `sub Kn () { n }` lines transpiles in 1.06 s; `use constant { K1 => 1, ... }` with the same 300 in 0.50 s; 300 forward declarations + one BEGIN loop in 0.83 s.\n\nlib/POSIX.pm's own transpile: 2.0 s on the base (191 names), 7.5 s with 330 constants as subs, 4.3 s with them in one `use constant` (the shipped s543z form).\n\nWHAT TO TRY: compute the per-sub word index (which named subs mention which canonical names) ONCE per unit and answer each candidate from it, instead of a fresh walk per candidate.  docs/parser-review-s525.md section 5's STANDING RULE (no new scope walk) applies: the fix REMOVES walks.\n",
+   "frequency" : "ordinary",
+   "frequency_reason" : "any module with many subs and file-level lexicals pays it -- measured on lib/POSIX.pm (s543z); CPAN modules of a few thousand lines (the board dists) have the same shape",
+   "id" : 5661,
+   "status" : "pending",
+   "subject" : "PERF: the transpile of a module is SUPERLINEAR in its named subs -- Pl::Parser2::_promote_captured runs once per top-level-extent `my` candidate and scans every named sub after it (PPI find + _elem_within), so lib/POSIX.pm (s543z: ~130 named subs) takes 4.3 s to transpile where 300 constant subs alone take 1.1 s",
+   "triage" : "in",
+   "triage_reason" : "compile time of shipped shims and of large CPAN modules (every module is compiled once per cache generation; runpcl and a cold CI cache pay it every time); speed target A"
+}

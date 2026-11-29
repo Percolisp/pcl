@@ -400,16 +400,16 @@ from the review rounds".
 
 ## Test Status -- CURRENT NUMBERS
 
-**s543, 2026-11-28: main = MAIN-READY-121 `9f1d8de6` (generation v2-17400; twenty-three batches merged in
-this session, MAIN-READY-99 .. -121, each with its sha and content in `docs/session-log.md` s543; of 2026-11-27 / 28:
+**s543, 2026-11-29: main = MAIN-READY-122 `12128893` (generation v2-17500; twenty-four batches merged in
+this session, MAIN-READY-99 .. -122, each with its sha and content in `docs/session-log.md` s543; of 2026-11-27 / 28:
 s543n the filehandle family, s543o the Rosetta instrument, s543m the string-eval residue + the container drop flush,
 s543l the `local` residue, s543t THE FIRST ROSETTA FIX BATCH -- overloading as the big-number classes use it, captures
 restored at a sub's return; s543w the lexer's term position, on the PPI branch; s543u the regex escapes; s543v the slice
-family; s543t2 the capture scope only where a sub body can write the match state; s543x a list operator's first operand; s543y Unicode in names, strings and patterns).**  Gate
-**381 files / 12,645 rows `Result: PASS`** (measured on merged main); full
-sweep **TOTAL passing 18,821**, GATE clean; corpus-diff population 111
+family; s543t2 the capture scope only where a sub body can write the match state; s543x a list operator's first operand; s543y Unicode in names, strings and patterns; of 2026-11-29: s543z the runtime and shim singles).**  Gate
+**382 files / 12,667 rows `Result: PASS`** (measured on merged main); full
+sweep **TOTAL passing 18,826**, GATE clean; corpus-diff population 111
 files; ir-conform 337 / 0; ir-host-leak 31; **EVERYDAY 116 of 122
-(95.1 %)**; **ROSETTA 606 of 650 (93.2 %; the held-out corpus, `tools/rosetta-corpus run`; 547 before the fix batches)**; **22 live IN silent wrongs of ORDINARY code + 69 of rare spellings** (the census moves tasks to ordinary: a rise is the census working) (the two numbers
+(95.1 %)**; **ROSETTA 614 of 650 (94.5 %; the held-out corpus, `tools/rosetta-corpus run`; 547 before the fix batches)**; **17 live IN silent wrongs of ORDINARY code + 78 of rare spellings** (the census moves tasks to ordinary: a rise is the census working) (the two numbers
 `tools/task-triage.pl` prints; exit criterion 1 counts the FIRST since the USER's ruling of 2026-11-24, the
 rare ones are listed known divergences; the split is a first pass from the subjects);
 CPAN board (the round s543s, measured on MAIN-READY-108, the oracle refreshed): **670
@@ -420,8 +420,7 @@ run on -110 131 OK / 104 XDIFF / 240 DIFF, 0 NEW / 1 FIXED / 0 LOST against the 
 `a8178635` (161 commits over upstream, 66 groups, 77 catalogued mis-lexes
 fixed at the source; the fork pushed, pull request #459 refreshed; the PPI
 program is CLOSED: `docs/ppi-fix-at-source-s527.md` section 11 says what is left and whose it is).  **THE CENSUS IS COMPLETE: all 103 differing programs carry a cause (`docs/rosetta-plan.md` 6a / 6b; 86 ours).
-**NOTHING RUNS: the session ended 2026-11-29 00:1x; the hand-over is `briefs-and-rules-for-claude-subagents/s543/resume-after-stop.md`.**  THE FIRST WORK is #5740's step 1 (the found-per-fixed count by perl mechanism; the USER) before any NEW fix batch.  Three batches STOPPED ON ORDER in their worktrees: s543z (v2-17500, all members done, ROSETTA 614 on its tree; bench + record owed; merges first), s543aa (v2-17600, all members done; end bars owed), THE ROUND s543ac (the board and the quick companion done; the full companion owed); waiting: s543ab (v2-17700);
-then the plan's step 5, the fresh sample, run ONCE.**  Line tracking costs a median
+**#5740's step 1 is DONE (2026-11-29; the count is at the task's end).  THE DIRECTION (the USER, 2026-11-29): finish what runs, then the structural program of `docs/parser-review-s525.md` section 5 (#3694; checkers first) takes the slots for a session or two.**  The running state is the LAST section of `briefs-and-rules-for-claude-subagents/s543/PAUSE-s543.md` (FOUR subtasks this session, the USER): s543ac, s543aa, s543ab, s543ad.  Line tracking costs a median
 +0.8 % on the bench (the counting loops +16 %: #5103) and +11 % emitted text
 (`docs/caller-implementation.md` "What it costs").  Known default-build limits
 flagged to the USER: `DESTROY` runs at program exit only; a filehandle that
@@ -435,7 +434,7 @@ end (`docs/not-supported.md` ns-escaping-filehandle; the open half is
 s543a, except from a BEGIN / END / `use` body (#5101).  Cost flags kept by the s536 rule (each with its numbers in `docs/session-log.md` s543 at its merge): s543g `local($h{k}) = g(...)` +29 %;
 s543j a valued `local` slice tail +58 % a call; s543n bareword `print OUT` +9.5 %, `<IN>` +6.7 %; s543m the drop flush's test, `@a = ()` +81 %,
 `$h{k} = undef` +36..47 % (#5540); s543l `local $a[1]` +12 %, `local %INC` +23 %; **s543t a sub that MATCHES +8.9 % in a loop (a sub
-without a match is back in noise since s543t2, #5545)**; s543v a slice store from its own array +15.5 % (the copy); s543y `/\bWORD\b/` on ASCII text +24.4 % (#5646).
+without a match is back in noise since s543t2, #5545)**; s543v a slice store from its own array +15.5 % (the copy); s543y `/\bWORD\b/` on ASCII text +24.4 % (#5646); s543z a POSIX math call through `builtin::libm` +0.2 us (a `floor` loop +100.7 %, #5664).
 
 **REPLACED IN PLACE at every merge (one paragraph); the previous paragraph
 moves to the top of `docs/claude-md/HISTORY.md` part 1.**  This is the only
