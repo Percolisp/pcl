@@ -1,0 +1,44 @@
+# causes-builtins.tsv -- the cause of each differing cell of set A (builtins.pl report RUN THIS OUT).
+# KEY <TAB> FIELD=REGEX[;FIELD=REGEX] ; the FIRST matching line wins.  Keys: a task (#N); NS:<id> (outside
+# the subset, docs/not-supported.md); DECIDED:<topic> (a ruled representation, docs/DECIDED.md); HARNESS
+# (the cell's own prelude, or a run-to-run value the cell did not normalise: not a finding).
+# Reduced by s543ad on tree 25acbf98 (= MAIN-READY-122, code 12128893); each key's reproducer is in its task.
+# The third column is the CLASS of the cause for docs/parser-review-s525.md Option 1b: EXTENT (the operand
+# extent of perl's keyword class would make the cell SAME), WORD (is the word a call or a string here),
+# HANDLE (the filehandle slot), CONTEXT, RUNTIME (a builtin's answer), OVERRIDE, OUT, NOTFINDING.
+HARNESS	name=^(join|keys)$;shape=^s12b$	NOTFINDING
+HARNESS	name=^(gmtime|localtime)$;shape=^(s01|s02|s09b)$	NOTFINDING
+HARNESS	name=^(getpgrp|getppid)$;shape=^(s07|s09a|s09b|s10a)$	NOTFINDING
+HARNESS	name=^(stat|lstat)$;shape=^(s10a|s10c)$	NOTFINDING
+HARNESS	name=^(time|times)$;shape=^s10a$	NOTFINDING
+HARNESS	name=^srand$;shape=^s09b$	NOTFINDING
+NS:ns-caller-fidelity	name=^caller$	OUT
+DECIDED:ref-address	name=^(bless|tie|tied)$;shape=^s09a$	NOTFINDING
+DECIDED:ref-address	name=^tied$;shape=^(s06b|s08a)$	NOTFINDING
+#5750	name=^(wantarray|reverse)$;shape=^(s01|s01d|s02|s05|s06a|s06c|s07|s08b|s09b|s10a|s10c|s10d|s10e|s11|s12a)$	CONTEXT
+#5750	name=^(binmode|open|opendir)$;shape=^(s05|s06a|s06b|s10b)$	CONTEXT
+#5750	name=^getc$;shape=^(s01|s02)$	CONTEXT
+#5463	shape=^s08b$;name=^(?!close|tell|wantarray)	WORD
+#5751	shape=^s06a$;name=^(close|closedir|eof|fileno|getc|getgrgid|getgrnam|getpwnam|getpwuid|getpgrp|getprotobyname|readdir|readline|rewinddir|rmdir|telldir|umask|tell|readpipe|gmtime|localtime)$	EXTENT
+#5752	name=^(glob|getprotobynumber)$;shape=^s06	EXTENT
+#5752	name=^(chomp|chop)$;shape=^(s05|s06b|s10a|s10b|s10c)$	EXTENT
+#5752	name=^chmod$;shape=^(s01|s02|s09b)$	ARITY
+#5753	name=^(lock|reset|study)$;shape=^(s05|s10a|s10b|s10c)$	EXTENT
+#5753	name=^(lock|reset|study|unlink)$;shape=^(s09a|s09b)$	WORD
+#5753	name=^(pipe|select)$;shape=^(s06a|s06b|s06c|s09a)$	HANDLE
+#5400	shape=^s13d$	HANDLE
+#5754	shape=^s13e$	HANDLE
+#1577	shape=^s11$;name=^(bless|readpipe)$	RUNTIME
+#5755	shape=^s11$;name=^(?!fileno|getpw)	RUNTIME
+#5756	shape=^s12b$;name=^(__FILE__|__LINE__|__PACKAGE__|bless|readline|select)$	OVERRIDE
+#495	shape=^s12b$;name=^(open|opendir|sysopen|pipe|close)$	OVERRIDE
+#5756	name=^lock$;shape=^s12a$	OVERRIDE
+#5757	name=^(keys|values|times)$;shape=^(s06c|s01d)$	CONTEXT
+#5758	name=^(close|tell)$;shape=^(s01|s02|s08b|s09b)$	RUNTIME
+#260	name=^prototype$;shape=^(s01|s02)$	RUNTIME
+#5706	name=^sort$;shape=^(s03s|s07)$	CONTEXT
+#5759	name=^fileno$	RUNTIME
+#2802	name=^(getpwnam|getpwuid)$	RUNTIME
+#5760	name=^utime$	RUNTIME
+#2941	name=^(seek|sysseek)$;shape=^s06c$	RUNTIME
+#2463	name=^tie$;shape=^(s06a|s06b)$	RUNTIME

@@ -1,0 +1,336 @@
+#!/usr/bin/env perl
+# Copyright (c) 2025-2026 the PCL authors
+# This is free software; you can redistribute it and/or modify it under the
+# same terms as the Perl 5 programming language system itself.
+# SPDX-License-Identifier: Artistic-1.0-Perl OR GPL-1.0-or-later
+
+# overload.pl -- closed set B of batch s543ad (task #5740): EVERY overload key
+# of the running perl's %overload::ops, by handler / fallback / nomethod /
+# operand side / copy constructor, perl against PCL, one program per cell.
+#
+#   overload.pl static [OUT]       which keys PCL's runtime dispatches at all (a
+#                                  read of cl/pcl-runtime.lisp's dispatch sites);
+#                                  default OUT results/overload-static.tsv
+#   overload.pl gen DIR            write the cells into DIR
+#   overload.pl run DIR [--jobs N] [--out F] [--only ID,...]
+#   overload.pl report RUN CAUSES OUT
+#
+# THE SET is %overload::ops (read at run time; every key of every category).
+# The axes, from `perldoc overload` ("Magic Autogeneration", "Minimal Set of
+# Overloaded Operations", "nomethod", "fallback", "Copy Constructor", "How
+# Perl Chooses an Operator Implementation"):
+#   own-L / own-R / own-RR     the key's own handler, the object on the left /
+#                              on the right (swapped) / two classes, the RIGHT
+#                              one holding the handler
+#   own-LR                     two classes, both holding it (the left wins)
+#   src-U / src-0 / src-1      the key absent, the operator(s) perl's table
+#                              autogenerates it from present, fallback undef / 0 / 1
+#   conv-U / conv-0 / conv-1   the key absent, only the conversions ("" 0+ bool)
+#   none-U / none-1            the key absent and nothing it could come from
+#   nm                         the key absent, `nomethod` present
+#   copy / nocopy              a mutator on a SHARED object, with / without `=`
+#   list                       the operator in list context (for `<>`)
+# Each handler logs (its key, the second argument, the swapped flag,
+# nomethod's fourth argument, its call context) and returns a tag, so a cell
+# prints WHICH handler ran, WITH WHAT, and whether its result was used as is.
+# `~~` is OUT (docs/not-supported.md, given/when / smart match): listed, not run.
+use strict;
+use warnings;
+use FindBin;
+use lib "$FindBin::Bin";
+use lib "$FindBin::Bin/../lib";
+use ClosedSet;
+use overload ();
+
+my $HERE = $FindBin::Bin;
+
+# ---------------------------------------------------------------- the keys
+sub keys_by_cat {
+  my %cat;
+  for my $c (sort keys %overload::ops) {
+    $cat{$_} = $c for split ' ', $overload::ops{$c};
+  }
+  return \%cat;
+}
+
+# The autogeneration SOURCE of a key (perldoc overload, "Magic
+# Autogeneration": the priority-1 entry of each table row; abs needs one of
+# each pair).  A key without a row has none.
+my %SRC = (
+  '0+' => ['""'], '""' => ['0+'], 'bool' => ['0+'],
+  (map { $_ => ['""'] } 'int', '!', 'qr', '.', 'x', '<>', '-X'),
+  '.=' => ['.'], 'x=' => ['x'],
+  'neg' => ['-'], '-=' => ['-'], '--' => ['-'], 'abs' => ['<', 'neg'],
+  (map { $_ => ['<=>'] } '<', '<=', '>', '>=', '==', '!='),
+  (map { $_ => ['cmp'] } qw(lt le gt ge eq ne)),
+  '+=' => ['+'], '++' => ['+'],
+  (map { my $b = $_; ("$b=" => [$b]) } qw(* / % ** << >> & ^ | &. ^. |.)),
+);
+
+# What each handler returns (perl code over ($x, $y, $sw, $op)).
+sub ret_of {
+  my ($k) = @_;
+  return '($sw ? -1 : 1)' if $k eq '<=>' || $k eq 'cmp';
+  return '"S5"'   if $k eq '""';
+  return '5'      if $k eq '0+';
+  return '1'      if $k eq 'bool';
+  return 'qr/b/'  if $k eq 'qr';
+  return '\ "DS"' if $k eq '${}';
+  return '[1, 2]' if $k eq '@{}';
+  return '{ z => 1 }' if $k eq '%{}';
+  return 'sub { "DC(@_)" }' if $k eq '&{}';
+  return '\*STDOUT' if $k eq '*{}';
+  return 'do { $x->[0]++; $x }' if $k eq '++';
+  return 'do { $x->[0]--; $x }' if $k eq '--';
+  return 'bless [ $x->[0] ], ref $x' if $k eq '=';
+  return '"NM($op)"' if $k eq 'nomethod';
+  (my $t = $k) =~ s/(["\\\$\@])/\\$1/g;
+  return "\"R$t\"";
+}
+
+# The expression a cell evaluates for KEY with the object on SIDE.
+sub expr_of {
+  my ($k, $cat, $side) = @_;
+  my $l = $side eq 'R' ? '3' : '$o';
+  my $r = $side eq 'R' ? '$o' : $side =~ /^(LR|RR)$/ ? '$p' : '3';
+  $l = '$o' if $side =~ /^(LR|RR)$/;
+  return "atan2($l, $r)" if $k eq 'atan2';
+  if ($cat eq 'with_assign' || $cat eq 'num_comparison' || $cat eq 'str_comparison'
+      || $cat eq '3way_comparison' || ($cat eq 'binary' && $k !~ /=$/)) {
+    return "$l $k $r";
+  }
+  if ($cat eq 'assign' || ($cat eq 'binary' && $k =~ /=$/)) {
+    my $rhs = $side eq 'LR' || $side eq 'RR' ? '$p' : '3';
+    return "my \$c = \$o; \$c $k $rhs; \$c";
+  }
+  return "-\$o" if $k eq 'neg';
+  return "$k\$o" if $k eq '!' || $k eq '~' || $k eq '~.';
+  return "$k(\$o)" if $cat eq 'func';
+  return '$o ? "T" : "F"' if $k eq 'bool';
+  return '"x$o"' if $k eq '""';
+  return 'my @x = (0 .. 9); $x[$o]' if $k eq '0+';
+  return '"abc" =~ $o ? "M" : "N"' if $k eq 'qr';
+  return '$$o' if $k eq '${}';
+  return 'join(",", @$o)' if $k eq '@{}';
+  return 'join(",", sort keys %$o)' if $k eq '%{}';
+  return '$o->(1)' if $k eq '&{}';
+  return '*{$o}{NAME}' if $k eq '*{}';
+  return $side eq 'list' ? 'my @l = <$o>; scalar(@l) . ":" . join(",", @l)' : '<$o>' if $k eq '<>';
+  return '-e $o' if $k eq '-X';
+  return 'my $c = $o; $c++; $c' if $k eq '++' && $side ne 'pre';
+  return 'my $c = $o; ++$c; $c' if $k eq '++';
+  return 'my $c = $o; $c--; $c' if $k eq '--' && $side ne 'pre';
+  return 'my $c = $o; --$c; $c' if $k eq '--';
+  die "no expression for key $k ($cat)\n";
+}
+
+my $HEAD = <<'EOP';
+no warnings;
+use Scalar::Util ();
+our @LOG;
+sub d {
+  my $v = shift;
+  return "U" if !defined $v;
+  if (Scalar::Util::blessed($v)) {
+    my $t = Scalar::Util::reftype($v);
+    return "OBJ:" . ref($v) . ":" . ($t eq 'HASH' ? $v->{v} : $t eq 'ARRAY' ? $v->[0] : $t);
+  }
+  return "REF:" . ref($v) if ref $v;
+  return "BIG" if $v =~ /^-?\d{7,}(\.\d+)?$/;
+  return "'$v'";
+}
+sub H {
+  my ($k, $ret) = @_;
+  return sub {
+    my ($x, $y, $sw, $op) = @_;
+    push @LOG, "$k(" . d($y) . "," . d($sw) . (defined $op ? ",$op" : "") . ")"
+             . (wantarray ? "L" : defined(wantarray) ? "S" : "V");
+    return $ret->(@_);
+  };
+}
+EOP
+
+my $TAIL = <<'EOP';
+my $r = eval { EXPR };
+if ($@) { print "DIED\n"; print STDERR "EVAL-ERR: $@" } else { print "R=", d($r), "\n" }
+print "LOG=", join(" ", @LOG), "\n";
+print "O=", d($o), "\n";
+EOP
+
+# The `use overload` list of a class: handler keys + fallback.
+sub _class {
+  my ($pkg, $keys, $fb, $hashobj) = @_;
+  my $s = "package $pkg;\n";
+  my @pairs;
+  for my $k (@$keys) {
+    my $kq = $k;
+    $kq =~ s/([\\'])/\\$1/g;
+    push @pairs, "'$kq' => main::H('$kq', sub { my (\$x, \$y, \$sw, \$op) = \@_; " . ret_of($k) . " })";
+  }
+  push @pairs, "fallback => $fb" if defined $fb;
+  $s .= "use overload " . join(",\n  ", @pairs) . ";\n" if @pairs;
+  $s .= $hashobj ? "sub new { my (\$c, \$v) = \@_; bless { v => \$v }, \$c }\n"
+                 : "sub new { my (\$c, \$v) = \@_; bless [ \$v ], \$c }\n";
+  return $s;
+}
+
+sub _cell {
+  my (%o) = @_;   # key cat axis keys fb keys2 fb2 side
+  my $k = $o{key};
+  my $hashobj = $k eq '@{}' ? 1 : 0;
+  my $src = "# closed-set cell: overload $k $o{axis}\n";
+  $src .= "use feature 'bitwise';\n" if $k =~ /\.$|\.=$/ || $k eq '~.';
+  $src .= $HEAD;
+  $src .= _class('OL', $o{keys}, $o{fb}, $hashobj);
+  $src .= _class('OM', $o{keys2} // ['neg'], $o{fb2}, $hashobj);
+  $src .= "package main;\nmy \$o = OL->new(5);\nmy \$p = OM->new(7);\n";
+  my $e = expr_of($k, $o{cat}, $o{side});
+  (my $t = $TAIL) =~ s/EXPR/$e/;
+  $src .= $t;
+  return $src;
+}
+
+sub _slug {
+  my $k = shift;
+  my %n = ('+' => 'plus', '-' => 'minus', '*' => 'mul', '/' => 'div', '%' => 'mod', '**' => 'pow',
+           '<<' => 'shl', '>>' => 'shr', 'x' => 'x', '.' => 'dot', '&' => 'band', '|' => 'bor',
+           '^' => 'bxor', '~' => 'bnot', '!' => 'not', '<' => 'lt_n', '<=' => 'le_n', '>' => 'gt_n',
+           '>=' => 'ge_n', '==' => 'eq_n', '!=' => 'ne_n', '<=>' => 'ncmp', '""' => 'str', '0+' => 'num',
+           '${}' => 'sderef', '@{}' => 'aderef', '%{}' => 'hderef', '&{}' => 'cderef', '*{}' => 'gderef',
+           '<>' => 'iter', '-X' => 'ftest', '++' => 'inc', '--' => 'dec', '~~' => 'smart', '=' => 'copy',
+           '&.' => 'sband', '|.' => 'sbor', '^.' => 'sbxor', '~.' => 'sbnot');
+  my $s = $k;
+  my $suffix = '';
+  if (!exists $n{$s} && $s =~ /^(.+)=$/ && exists $n{$1}) { $s = $1; $suffix = '_as' }
+  return ($n{$s} // ($s =~ s/\W/_/gr)) . $suffix;
+}
+
+sub cells {
+  my $cat = keys_by_cat();
+  my @c;
+  for my $k (sort keys %$cat) {
+    my $ct = $cat->{$k};
+    next if $ct eq 'special';            # nomethod fallback = : the axes, not keys
+    next if $k eq '~~';                  # OUT (given/when / smart match)
+    my $bin = ($ct =~ /^(with_assign|num_comparison|str_comparison|3way_comparison)$/
+               || ($ct eq 'binary' && $k !~ /=$/) || $k eq 'atan2') ? 1 : 0;
+    my $asg = ($ct eq 'assign' || ($ct eq 'binary' && $k =~ /=$/)) ? 1 : 0;
+    my %ax;
+    $ax{'own-L'} = { keys => [$k], side => 'L' };
+    if ($bin) {
+      $ax{'own-R'}  = { keys => [$k], side => 'R' };
+      $ax{'own-LR'} = { keys => [$k], keys2 => [$k], side => 'LR' };
+      $ax{'own-RR'} = { keys => ['neg'], keys2 => [$k], side => 'RR' };
+    }
+    if ($asg) { $ax{'own-RR'} = { keys => ['neg'], keys2 => [$k], side => 'RR' } }
+    if ($SRC{$k}) {
+      for my $fb (['U', undef], ['0', 0], ['1', 1]) {
+        $ax{"src-$fb->[0]"} = { keys => [@{ $SRC{$k} }], fb => $fb->[1], side => 'L', fbset => 1 };
+      }
+    }
+    if ($k ne '""' && $k ne '0+' && $k ne 'bool') {
+      for my $fb (['U', undef], ['0', 0], ['1', 1]) {
+        $ax{"conv-$fb->[0]"} = { keys => ['""', '0+', 'bool'], fb => $fb->[1], side => 'L', fbset => 1 };
+      }
+    }
+    $ax{'none-U'} = { keys => ['nomethod_unused_marker'], side => 'L' };
+    $ax{'none-1'} = { keys => ['nomethod_unused_marker'], fb => 1, side => 'L', fbset => 1 };
+    $ax{'nm'} = { keys => ['nomethod'], side => 'L' };
+    $ax{'nm-R'} = { keys => ['nomethod'], side => 'R' } if $bin;
+    if ($k eq '++' || $k eq '--') {
+      $ax{'copy'}   = { keys => [$k, '='], side => 'L' };
+      $ax{'nocopy'} = { keys => [$k], side => 'L' };
+      $ax{'pre'}    = { keys => [$k, '='], side => 'pre' };
+    }
+    if ($asg) {
+      $ax{'copy'} = { keys => [$k, '='], side => 'L' };
+    }
+    $ax{'list'} = { keys => [$k], side => 'list' } if $k eq '<>';
+    for my $a (sort keys %ax) {
+      my $x = $ax{$a};
+      # the "nothing" class must still be overloaded (a use overload with a key
+      # the operator never asks): `neg` unless the cell is about neg itself
+      my @keys = map { $_ eq 'nomethod_unused_marker' ? ($k eq 'neg' ? 'abs' : 'neg') : $_ } @{ $x->{keys} };
+      push @c, { id => 'o-' . _slug($k) . "-$a", set => 'overload', name => $k, shape => $a,
+                 src => _cell(key => $k, cat => $ct, axis => $a, keys => \@keys, fb => $x->{fb},
+                              keys2 => $x->{keys2}, side => $x->{side}) };
+    }
+  }
+  return \@c;
+}
+
+sub cmd_gen {
+  my ($dir) = @_;
+  die "usage: overload.pl gen DIR\n" if !defined $dir;
+  my $n = ClosedSet::write_cells($dir, cells());
+  print "wrote $n cells into $dir\n";
+}
+
+# The static read: a key is DISPATCHED when its literal name is the operator
+# argument of one of the runtime's dispatch entry points (a call of
+# p-find-overload, a %with-*-overload / %def-overloaded-* form, the deref,
+# assign, incdec, shift and conversion helpers).  Read, not run.
+sub cmd_static {
+  my ($out) = @_;
+  $out //= "$HERE/results/overload-static.tsv";
+  my $rt = ClosedSet::pcl_root() . "/cl/pcl-runtime.lisp";
+  open my $fh, '<', $rt or die "$rt: $!";
+  my $text = do { local $/; <$fh> };
+  my %site;
+  my $entry = qr/%with-binary-overload|%with-unary-overload|%def-overloaded-arith|%def-overloaded-cmp|%def-overloaded-str-cmp|%p-deref-overload-1|%p-deref-overload|p-find-overload|%p-assign-op|%compound-key-form|%p-incdec-overload|%p-shift|%p-conversion-handler/;
+  while ($text =~ /\(($entry)\s+\(?\s*(?:[^\s"()]+\s+){0,3}"((?:[^"\\]|\\.)*)"/g) {
+    my ($fn, $k) = ($1, $2);
+    $k =~ s/\\(.)/$1/g;
+    $site{$k}{$fn}++;
+  }
+  # the conversion fall-through list (%p-conversion-handler's derivation table)
+  $site{$_}{'conversion-table'}++ for $text =~ /\(\(string= key "((?:[^"\\]|\\.)*)"\)/g;
+  my $cat = keys_by_cat();
+  my ($head, $code, $gen) = ClosedSet::tree_ids();
+  open my $o, '>', $out or die "$out: $!";
+  print $o "# closed-set B static read: tree $head, code $code, generation $gen, perl $^V, ", scalar(localtime), "\n";
+  print $o "# a key is dispatched when its literal name is the operator argument of a dispatch entry point of cl/pcl-runtime.lisp\n";
+  print $o "# key\tcategory\tdispatched\tsites\n";
+  my $never = 0;
+  for my $k (sort { $cat->{$a} cmp $cat->{$b} || $a cmp $b } keys %$cat) {
+    my $kk = $k eq '""' ? '""' : $k;
+    my $s = $site{$kk} // {};
+    my $d = %$s ? 'yes' : ($k eq '~~' ? 'OUT' : 'NEVER');
+    $never++ if $d eq 'NEVER';
+    print $o join("\t", $k, $cat->{$k}, $d, join(',', map { "${_}x$s->{$_}" } sort keys %$s) || '-'), "\n";
+  }
+  print $o "# never dispatched: $never\n";
+  close $o;
+  print "wrote $out (never dispatched: $never)\n";
+}
+
+sub cmd_run {
+  my ($dir, @rest) = @_;
+  die "usage: overload.pl run DIR [--jobs N] [--out F] [--only ID,...]\n" if !defined $dir;
+  my %o = (jobs => 1, out => "$HERE/results/overload-run.tsv");
+  while (@rest) {
+    my $k = shift @rest;
+    if    ($k eq '--jobs') { $o{jobs} = shift @rest }
+    elsif ($k eq '--out')  { $o{out} = shift @rest }
+    elsif ($k eq '--only') { $o{only} = { map { $_ => 1 } split /,/, shift @rest } }
+    else { die "unknown option $k\n" }
+  }
+  my $n = ClosedSet::run_cells(dir => $dir, jobs => $o{jobs}, out => $o{out}, only => $o{only});
+  print "ran $n cells -> $o{out}\n";
+}
+
+sub cmd_report {
+  my ($run, $causes, $out) = @_;
+  die "usage: overload.pl report RUN CAUSES OUT\n" if !defined $out;
+  my ($n, $rows) = ClosedSet::apply_causes(run => $run, causes => $causes, out => $out);
+  my $cc = ClosedSet::class_counts($rows);
+  print "classes: ", join(' ', map { "$_=$cc->{$_}" } sort keys %$cc), "\n";
+  print "causes: ", join(' ', map { "$_=$n->{$_}" } sort { $n->{$b} <=> $n->{$a} } keys %$n), "\n";
+}
+
+my $cmd = shift @ARGV // '';
+if    ($cmd eq 'static') { cmd_static(@ARGV) }
+elsif ($cmd eq 'gen')    { cmd_gen(@ARGV) }
+elsif ($cmd eq 'run')    { cmd_run(@ARGV) }
+elsif ($cmd eq 'report') { cmd_report(@ARGV) }
+else { die "usage: overload.pl static [OUT] | gen DIR | run DIR [--jobs N] | report RUN CAUSES OUT\n" }

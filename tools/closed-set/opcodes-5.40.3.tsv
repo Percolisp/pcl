@@ -1,0 +1,267 @@
+# extract of perl v5.40.3's keyword table (builtins.pl extract): toke.c yyl_word_or_keyword's macro per KEY_ case, regen/opcodes' flags + operands of that op, regen/keywords.pl's strength
+# keyword	toke	op	toke-arg	checkcomma	strength	op-flags	op-operands
+ADJUST	?			0	+		
+AUTOLOAD	yyl_sub			0	+		
+BEGIN	yyl_sub			0	+		
+CHECK	yyl_sub			0	+		
+DESTROY	yyl_sub			0	+		
+END	yyl_sub			0	+		
+INIT	yyl_sub			0	+		
+NULL	-			0	 		
+UNITCHECK	yyl_sub			0	+		
+__CLASS__	FUN0	classname		0	-	0t	
+__DATA__	yyl_fake_eof			0	+		
+__END__	yyl_fake_eof			0	+		
+__FILE__	FUN0OP	const		0	-	s$	
+__LINE__	FUN0OP	const		0	-	s$	
+__PACKAGE__	FUN0OP	const		0	-	s$	
+__SUB__	FUN0OP	runcv		0	-	s0	
+abs	UNI	abs		0	-	fsTu%	S?
+accept	LOP	accept	XTERM	0	-	ist@	Fs Fs
+alarm	UNI	alarm		0	-	istu%	S?
+and	OPERATOR	andop		0	-		
+atan2	LOP	atan2	XTERM	0	-	fsT@	S S
+bind	LOP	bind	XTERM	0	-	is@	Fs S
+binmode	LOP	binmode	XTERM	0	-	s@	F S?
+bless	LOP	bless	XTERM	0	-	s@	S S?
+break	FUN0	break		0	-	0	
+caller	UNI	caller		0	-	t%	S?
+catch	PREBLOCK	kw_catch		0	+		
+chdir	UNI	chdir		0	-	isT%	S?
+chmod	LOP	chmod	XTERM	0	-	imsT@	L
+chomp	UNI	chomp		0	-	mTs%	L
+chop	UNI	chop		0	-	mts%	L
+chown	LOP	chown	XTERM	0	-	imsT@	L
+chr	UNI	chr		0	-	fsTu%	S?
+chroot	UNI	chroot		0	-	isTu%	S?
+class	TOKEN	kw_class		0	-		
+close	UNI	close		0	-	is%	F?
+closedir	UNI	closedir		0	-	is%	DF
+cmp	NCEop	scmp		0	-	ifst2	S S
+connect	LOP	connect	XTERM	0	-	is@	Fs S
+continue	PREBLOCK	kw_continue		0	-		
+cos	UNI	cos		0	-	fsTu%	S?
+crypt	LOP	crypt	XTERM	0	-	fsT@	S S
+dbmclose	UNI	dbmclose		0	-	is%	H
+dbmopen	LOP	dbmopen	XTERM	0	-	is@	H S S
+default	PREBLOCK	kw_default		0	+		
+defer	PREBLOCK	kw_defer		0	+		
+defined	UNI	defined		0	+	isu%	S?
+delete	UNI	delete		0	+	%	S
+die	LOP	die	XTERM	0	-	imst@	L
+do	yyl_do			0	+		
+dump	LOOPX	dump		0	-	ds}	
+each	UNI	each		0	-	d%	H
+else	PREBLOCK	kw_else		0	+		
+elsif	OPERATOR	kw_elsif		0	+		
+endgrent	FUN0	egrent		0	-	is0	
+endhostent	FUN0	ehostent		0	-	is0	
+endnetent	FUN0	enetent		0	-	is0	
+endprotoent	FUN0	eprotoent		0	-	is0	
+endpwent	FUN0	epwent		0	-	is0	
+endservent	FUN0	eservent		0	-	is0	
+eof	UNI	eof		0	-	is%	F?
+eq	ChEop	seq		0	-	ifs2	S S
+eval	UNIBRACK	entertry		0	+	d|	
+evalbytes	UNIBRACK	entereval		0	-	du%	S?
+exec	LOP	exec	XREF	0	-	imsT@	S? L
+exists	UNI	exists		0	+	is%	S
+exit	UNI	exit		0	-	s%	S?
+exp	UNI	exp		0	-	fsTu%	S?
+fc	UNI	fc		0	-	fstu%	S?
+fcntl	LOP	fcntl	XTERM	0	-	st@	F S S
+field	OPERATOR	kw_field		0	-		
+fileno	UNI	fileno		0	-	ist%	F
+finally	PREBLOCK	kw_finally		0	+		
+flock	LOP	flock	XTERM	0	-	isT@	F S
+for	yyl_foreach			0	+		
+foreach	yyl_foreach			0	+		
+fork	FUN0	fork		0	-	ist0	
+format	yyl_sub			0	+		
+formline	LOP	formline	XTERM	0	-	ms@	S L
+ge	ChRop	sge		0	-	ifs2	S S
+getc	UNIDOR	getc		0	-	st%	F?
+getgrent	FUN0	ggrent		0	-	0	
+getgrgid	UNI	ggrgid		0	-	%	S
+getgrnam	UNI	ggrnam		0	-	%	S
+gethostbyaddr	LOP	ghbyaddr	XTERM	0	-	@	S S
+gethostbyname	UNI	ghbyname		0	-	%	S
+gethostent	FUN0	ghostent		0	-	0	
+getlogin	FUN0	getlogin		0	-	st0	
+getnetbyaddr	LOP	gnbyaddr	XTERM	0	-	@	S S
+getnetbyname	UNI	gnbyname		0	-	%	S
+getnetent	FUN0	gnetent		0	-	0	
+getpeername	UNI	getpeername		0	-	is%	Fs
+getpgrp	UNI	getpgrp		0	-	isT%	S?
+getppid	FUN0	getppid		0	-	isT0	
+getpriority	LOP	getpriority	XTERM	0	-	isT@	S S
+getprotobyname	UNI	gpbyname		0	-	%	S
+getprotobynumber	LOP	gpbynumber	XTERM	0	-	@	S
+getprotoent	FUN0	gprotoent		0	-	0	
+getpwent	FUN0	gpwent		0	-	0	
+getpwnam	UNI	gpwnam		0	-	%	S
+getpwuid	UNI	gpwuid		0	-	%	S
+getservbyname	LOP	gsbyname	XTERM	0	-	@	S S
+getservbyport	LOP	gsbyport	XTERM	0	-	@	S S
+getservent	FUN0	gservent		0	-	0	
+getsockname	UNI	getsockname		0	-	is%	Fs
+getsockopt	LOP	gsockopt	XTERM	0	-	is@	Fs S S
+given	OPERATOR	kw_given		0	+		
+glob	LOP	glob	XTERM	0	+	t@	S?
+gmtime	UNI	gmtime		0	-	t%	S?
+goto	LOOPX	goto		0	+	s}	
+grep	LOP	grepstart	XREF	0	+	m@	C L
+gt	ChRop	sgt		0	-	ifs2	S S
+hex	UNI	hex		0	-	fsTu%	S?
+if	OPERATOR	kw_if		0	+		
+index	LOP	index	XTERM	0	-	isT@	S S S?
+int	UNI	int		0	-	fsTu%	S?
+ioctl	LOP	ioctl	XTERM	0	-	st@	F S S
+isa	NCRop	isa		0	-	s2	
+join	LOP	join	XTERM	0	-	fmst@	S L
+keys	UNI	keys		0	-	t%	H
+kill	LOP	kill	XTERM	0	-	imsT@	L
+last	LOOPX	last		0	+	s}	
+lc	UNI	lc		0	-	fstu%	S?
+lcfirst	UNI	lcfirst		0	-	fstu%	S?
+le	ChRop	sle		0	-	ifs2	S S
+length	UNI	length		0	-	ifsTu%	S?
+link	LOP	link	XTERM	0	-	isT@	S S
+listen	LOP	listen	XTERM	0	-	is@	Fs S
+local	OPERATOR	kw_local		0	+		
+localtime	UNI	localtime		0	-	t%	S?
+lock	UNI	lock		0	-	s%	R
+log	UNI	log		0	-	fsTu%	S?
+lstat	UNI	lstat		0	-	u-	F?
+lt	ChRop	slt		0	-	ifs2	S S
+m	TERM	sublex_start()		0	+		
+map	LOP	mapstart	XREF	0	+	m@	C L
+method	yyl_sub			0	-		
+mkdir	LOP	mkdir	XTERM	0	-	isTu@	S? S?
+msgctl	LOP	msgctl	XTERM	0	-	imst@	S S S
+msgget	LOP	msgget	XTERM	0	-	imst@	S S
+msgrcv	LOP	msgrcv	XTERM	0	-	imst@	S S S S S
+msgsnd	LOP	msgsnd	XTERM	0	-	imst@	S S S
+my	yyl_my			0	+		
+ne	ChEop	sne		0	-	ifs2	S S
+next	LOOPX	next		0	+	s}	
+no	TOKEN	kw_use_or_no		0	+		
+not	FUN1	not		0	-	ifs1	S
+oct	UNI	oct		0	-	fsTu%	S?
+open	LOP	open	XTERM	0	-	ismt@	F S? L
+opendir	LOP	open_dir	XTERM	0	-	is@	F S
+or	OPERATOR	orop		0	-		
+ord	UNI	ord		0	-	ifsTu%	S?
+our	yyl_my			0	+		
+pack	LOP	pack	XTERM	0	-	fmst@	S L
+package	PREBLOCK	kw_package		0	+		
+pipe	LOP	pipe_op	XTERM	0	-	is@	F F
+pop	UNIDOR	pop		0	-	s%	A?
+pos	UNIDOR	pos		0	+	stu%	R?
+print	LOP	print	XREF	1	+	ims@	F? L
+printf	LOP	prtf	XREF	1	+	ims@	F? L
+prototype	UNI	prototype		0	+	su%	S?
+push	LOP	push	XTERM	0	-	imsT@	A L
+q	TERM	sublex_start()		0	+		
+qq	TERM	sublex_start()		0	+		
+qr	TERM	sublex_start()		0	+		
+quotemeta	UNI	quotemeta		0	-	fstu%	S?
+qw	yyl_qw			0	+		
+qx	TERM	sublex_start()		0	+		
+rand	UNI	rand		0	-	sT%	S?
+read	LOP	read	XTERM	0	-	imst@	F R S S?
+readdir	UNI	readdir		0	-	%	DF
+readline	UNIDOR	readline		0	-	t%	F?
+readlink	UNIDOR	readlink		0	-	stu%	S?
+readpipe	UNIDOR	backtick		0	-	tu%	S?
+recv	LOP	recv	XTERM	0	-	imst@	Fs R S S
+redo	LOOPX	redo		0	+	s}	
+ref	UNI	ref		0	-	stu%	S?
+rename	LOP	rename	XTERM	0	-	isT@	S S
+require	yyl_require			0	+		
+reset	UNI	reset		0	-	is%	S?
+return	OLDLOP	return		0	+	m@	L
+reverse	LOP	reverse	XTERM	0	-	mt@	L
+rewinddir	UNI	rewinddir		0	-	s%	DF
+rindex	LOP	rindex	XTERM	0	-	isT@	S S S?
+rmdir	UNI	rmdir		0	-	isTu%	S?
+s	TERM	sublex_start()		0	+		
+say	LOP	say	XREF	1	+	ims@	F? L
+scalar	UNI	scalar		0	+	s%	S
+seek	LOP	seek	XTERM	0	-	s@	F S S
+seekdir	LOP	seekdir	XTERM	0	-	s@	DF S
+select	LOP	select	XTERM	0	-	st@	F?
+semctl	LOP	semctl	XTERM	0	-	imst@	S S S S
+semget	LOP	semget	XTERM	0	-	imst@	S S S
+semop	LOP	semop	XTERM	0	-	imst@	S S
+send	LOP	send	XTERM	0	-	imst@	Fs S S S?
+setgrent	FUN0	sgrent		0	-	is0	
+sethostent	UNI	shostent		0	-	is%	S
+setnetent	UNI	snetent		0	-	is%	S
+setpgrp	LOP	setpgrp	XTERM	0	-	isT@	S? S?
+setpriority	LOP	setpriority	XTERM	0	-	isT@	S S S
+setprotoent	UNI	sprotoent		0	-	is%	S
+setpwent	FUN0	spwent		0	-	is0	
+setservent	UNI	sservent		0	-	is%	S
+setsockopt	LOP	ssockopt	XTERM	0	-	is@	Fs S S S
+shift	UNIDOR	shift		0	-	s%	A?
+shmctl	LOP	shmctl	XTERM	0	-	imst@	S S S
+shmget	LOP	shmget	XTERM	0	-	imst@	S S S
+shmread	LOP	shmread	XTERM	0	-	imst@	S S S S
+shmwrite	LOP	shmwrite	XTERM	0	-	imst@	S S S S
+shutdown	LOP	shutdown	XTERM	0	-	ist@	Fs S
+sin	UNI	sin		0	-	fsTu%	S?
+sleep	UNI	sleep		0	-	isT%	S?
+socket	LOP	socket	XTERM	0	-	is@	Fs S S S
+socketpair	LOP	sockpair	XTERM	0	-	is@	Fs Fs S S S
+sort	LOP	sort	XREF	1	+	m@	C? L
+splice	LOP	splice	XTERM	0	-	m@	A S? S? L
+split	LOP	split	XTERM	0	+	t/	S S S
+sprintf	LOP	sprintf	XTERM	0	-	fmst@	S L
+sqrt	UNI	sqrt		0	-	fsTu%	S?
+srand	UNI	srand		0	-	sT%	S?
+stat	UNI	stat		0	-	u-	F?
+state	yyl_my			0	+		
+study	UNI	study		0	+	su%	S?
+sub	yyl_sub			0	+		
+substr	LOP	substr	XTERM	0	-	st@	S S S? S?
+symlink	LOP	symlink	XTERM	0	-	isT@	S S
+syscall	LOP	syscall	XTERM	0	-	imst@	S L
+sysopen	LOP	sysopen	XTERM	0	-	s@	F S S S?
+sysread	LOP	sysread	XTERM	0	-	imst@	F R S S?
+sysseek	LOP	sysseek	XTERM	0	-	s@	F S S
+system	LOP	system	XREF	0	-	imsT@	S? L
+syswrite	LOP	syswrite	XTERM	0	-	imst@	F S S? S?
+tell	UNI	tell		0	-	st%	F?
+telldir	UNI	telldir		0	-	st%	DF
+tie	LOP	tie	XTERM	0	-	idms@	R S L
+tied	UNI	tied		0	-	ds%	R
+time	FUN0	time		0	-	isT0	
+times	FUN0	tms		0	-	0	
+tr	TERM	sublex_start()		0	+		
+truncate	LOP	truncate	XTERM	0	-	is@	S S
+try	PREBLOCK	kw_try		0	+		
+uc	UNI	uc		0	-	fstu%	S?
+ucfirst	UNI	ucfirst		0	-	fstu%	S?
+umask	UNIDOR	umask		0	-	ist%	S?
+undef	UNIDOR	undef		0	+	s%	R?
+unless	OPERATOR	kw_unless		0	+		
+unlink	LOP	unlink	XTERM	0	-	imsTu@	L
+unpack	LOP	unpack	XTERM	0	-	u@	S S?
+unshift	LOP	unshift	XTERM	0	-	imsT@	A L
+untie	UNI	untie		0	-	is%	R
+until	OPERATOR	kw_until		0	+		
+use	TOKEN	kw_use_or_no		0	+		
+utime	LOP	utime	XTERM	0	-	imsT@	L
+values	UNI	values		0	-	dt%	H
+vec	LOP	vec	XTERM	0	-	ist@	S S S
+wait	FUN0	wait		0	-	isT0	
+waitpid	LOP	waitpid	XTERM	0	-	isT@	S S
+wantarray	FUN0	wantarray		0	-	is0	
+warn	LOP	warn	XTERM	0	-	imst@	L
+when	OPERATOR	kw_when		0	+		
+while	OPERATOR	kw_while		0	+		
+write	UNI	enterwrite		0	-	is%	F?
+x	yyl_just_a_word			0	-		
+xor	OPERATOR	orop		0	-		
+y	TERM	sublex_start()		0	+		
