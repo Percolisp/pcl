@@ -2680,6 +2680,19 @@ LIST-VALUE (progn …))` -- the list value only when the caller asks for a
 list.  `return A, B` in scalar or void context evaluates A (it was skipped).
 Example: `my $s = "aaa"; $s =~ /a/g, $x = 1;` leaves `pos($s)` 1 (the match
 ran in void, a scalar //g), where the LIST operand reset it to undef.
+"The caller's" is perl's rule for a tail whose context perl decides at RUN
+time: a sub's own tail, and the if / else arms, bare blocks and do / eval
+blocks that ARE that tail.  Where perl knows the tail's context when it
+compiles it -- a do / eval block in a known scalar context (`my $x = do {
+a(), b() }`), a grep / sort block, the last statement of a do-FILE / require
+/ eval-STRING unit evaluated in scalar context -- perl runs the non-last
+operands in VOID; PCL lowers those tails as inherit too and runs them in the
+dynamic (scalar) context: an open divergence, task #5704 (visible only
+through `defined wantarray`).  A signatured sub that v1 lowers whole
+(`Parser2::_fallback_stmt` -> `Pl::Parser::_process_sub_statement`: a
+signature `_normalize_signature_subs` leaves, every signature under
+`PCL_OPT=none`) lowers its valued tail statement inherit as well, never void
+(s543aa WIP 9).
 
 For a translator: this is a hidden argument threaded through every call,
 defaulting to "inherit". Context-sensitivity is *observable* — `wantarray`,

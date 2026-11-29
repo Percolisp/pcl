@@ -231,6 +231,16 @@ neighbour is filed with its frequency and left unless it is ordinary.
   #5511 (a short-circuit operand in a modifying deref is a read: 1093, which
   keeps #5463) -- eight programs `same`, **ROSETTA 606 -> 614 of 650** on
   top of batches 1-6 (buckets 0, `scratch/s543z/legs/r1.log` on the tree rebased over MAIN-READY-121; the session log, s543z).
+* batch 8 (s543aa, 2026-11-28 / 29): THE EXPRESSION AND LOWERING SINGLES --
+  #5463 (a builtin as an array subscript is the call: 0129; 1093's second
+  cause), #4807 (`&$_(ARGS)`: 0333), #1594 (a lone bareword in a bare paren
+  list is the string: 0523), #1285 (`NAME { ... }` after a no-prototype sub is
+  an anonymous hash: 0903), #5503 (a nested lvalue group is flat: 0188), #5460
+  (the comma operator's non-last operands: no program since s543u), #5517 (a
+  foreach over a range counts in every form: 0557 1291) -- eight programs
+  `same`, 1093 with them (its #5511 half was batch 7's), **ROSETTA 614 -> 622
+  of 650** on top of batches 1-7 (buckets 0, `scratch/s543aa/legs/rosetta-after.log`
+  on the tree rebased over MAIN-READY-122; the session log, s543aa).
 
 **Step 4 -- beside it, one slot:** the ordinary silent wrongs that no Rosetta
 program holds but the board or perl's documentation does (the 21 of the first
