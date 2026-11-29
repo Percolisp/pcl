@@ -2199,6 +2199,7 @@ sub parse {
   }
   $self->{_file_lex_counter} = $self->{_unit_cell_base} // 0;   # #2633: unit-unique
   $self->{_file_lex_renamed} = {};
+  $self->{_fresh_cell} = {};                                     # #2644: _fresh_cell_kind
   # M-F: renamed-cell declarations emit a p-alias-eval-cell only when the
   # file contains a string eval somewhere — the alias can only be observed
   # through an eval in THIS file (lexicals never cross files), and skipping
@@ -5387,6 +5388,11 @@ sub _promote_captured {
   $dsym->set_content($sig . $newbare);
   $self->_rewrite_var_uses(\@post, $canon, $newbare, $extent, $skip);
   $self->{_file_lex_renamed}{ $sig . $newbare } = 1;             # drives the defvar lowering
+  # #2644: is every EXECUTION of this declaration a new variable for its
+  # helpers?  Read by the decl lowering (_fresh_cell_wrap).
+  if (my $kind = $self->_fresh_cell_kind($decl, $extent, \@cap_subs, $force || $emb_sym)) {
+    $self->{_fresh_cell}{ $sig . $newbare } = $kind;
+  }
   # #2633: a decl that would have been an identity cell (a non-program unit's
   # top-level file lexical) is still a LEXICAL to the segment's string evals —
   # published through the SAME #2285 pair, now naming the mangled cell.
@@ -5423,6 +5429,39 @@ sub _promote_captured {
 # CELL, and the pair is recorded HERE, where the compiler proves it -- the
 # printer never re-derives it from the sub's body.  Keyed by the PPI sub node,
 # so two same-named subs in different packages cannot be confused.
+# #2644 (s543ab): perl gives EVERY execution of a `my` its own variable, and a
+# promoted cell is one global per declaration -- so where the helpers that read
+# the cell are themselves created per execution, the declaration's run position
+# must install a fresh value (`p-my-cell`, ir-spec 2b.3a).  Two cases, the
+# answer is the cell's KIND (undef = the define-once cell, unchanged):
+#   'block' -- a BLOCK extent whose every capturer is a `my sub`: perl clones a
+#             lexical sub per execution of its scope, bound to that execution's
+#             variables (a sub called twice, a recursion, a loop body).  A NAMED
+#             capturer is the "will not stay shared" family (it keeps the FIRST
+#             instance; docs/not-supported.md ns-will-not-stay-shared) and a
+#             BEGIN / END block runs once: both keep the shared cell.
+#   'unit'  -- the SEGMENT of a non-program unit (a `do FILE`, an eval STRING, a
+#             module): the same text compiled again is a new pad, and its subs
+#             (redefined by the new load) bind to it.  The variable is created
+#             by the unit's LOAD (_push_promoted_cells), before its BEGIN
+#             blocks run -- so `my $x; BEGIN { $x = ... }` (#2633's b2.pl) and a
+#             BEGIN calling a sub that writes it keep what BEGIN stored.  The
+#             PROGRAM runs once: unchanged.
+# $skip: a size-forced or expression-embedded declaration lowers elsewhere.
+sub _fresh_cell_kind {
+  my ($self, $decl, $extent, $cap_subs, $skip) = @_;
+  return undef if $skip;
+  return undef if !$decl->isa('PPI::Statement::Variable') || ($decl->type // '') ne 'my';
+  return undef if !@$cap_subs;
+  if ($extent) {
+    return undef if grep { $_->isa('PPI::Statement::Scheduled') || ($_->type // '') ne 'my' }
+                    @$cap_subs;
+    return 'block';
+  }
+  return undef if $self->_program_unit;
+  return 'unit';
+}
+
 sub _reg_captures {
   my ($self, $cell, $subs) = @_;
   push @{ $self->{_capture_manifest}{ refaddr($_) } }, $cell for @$subs;
@@ -11097,19 +11136,19 @@ sub _lower_decl_scalar {
     # lower as `our` does: a defvar'd box hoisted to the section top (so the
     # hoisted named sub that captures it sees the same special symbol) plus a
     # plain package-var assignment in place.  No let, not let-bound.
-    push @{ $self->{_captured_decls} },
-      _decl_cell($name, '(make-p-box nil)');
+    $self->_push_promoted_cells([$name], (defined $init || $lowprec_run));
     # Register AFTER the assignment: the decl's own RHS (incl. an eval in
     # it) still resolves the original name to the OUTER variable.
     my @reg = $self->_eval_reach_promoted($name);
     return (@declmod_eval,
-            ($lowprec_run
-              ? ($self->_lower_expr($lowprec_run, $first, ':void'))
-              : defined $init
-                ? (['p-scalar-=', cl_sym($name), $self->_lower_expr($init, $first, undef, 1)]) : ()),
-            @reg,
-            $self->_lower_block(\@rest, $vi, $tail_ctx),
-            ($decl_tail ? (cl_sym($name)) : ()));
+            $self->_fresh_cell_wrap([$name],
+              ($lowprec_run
+                ? ($self->_lower_expr($lowprec_run, $first, ':void'))
+                : defined $init
+                  ? (['p-scalar-=', cl_sym($name), $self->_lower_expr($init, $first, undef, 1)]) : ()),
+              @reg,
+              $self->_lower_block(\@rest, $vi, $tail_ctx),
+              ($decl_tail ? (cl_sym($name)) : ())));
   }
   if ($name && $self->{_goto_hoisted} && $self->{_goto_hoisted}{$name}) {
     # #126 decl-hoist: the binding was pre-opened by the forward-goto
@@ -11301,10 +11340,11 @@ sub _lower_decl_list {
     return $decl_tail ? ($self->_restore_caller_wa($tail_ctx, $f))[0] : $f;
   };
   if (@$vars == 1 && $self->{_file_lex_renamed}{$vars->[0]}) {
-    push @{ $self->{_captured_decls} },
-      _decl_cell($vars->[0], _fresh_container($vars->[0]));
+    $self->_push_promoted_cells($vars, $has_init);
     my @assign = $has_init ? ($assign_form->()) : ();
-    return (@kmod_eval, @assign, $self->_lower_block(\@rest, $vi, $tail_ctx));
+    return (@kmod_eval,
+            $self->_fresh_cell_wrap($vars,
+              @assign, $self->_lower_block(\@rest, $vi, $tail_ctx)));
   }
   if ($has_init) {
     # Self-referential init (`my @a = (@a, 1)` — RHS must see the OUTER
@@ -11435,19 +11475,21 @@ sub _lower_decl_list {
   # boxes, so defvar'd cells and let-bound cells both receive their values.
   my @renamed = grep { $self->{_file_lex_renamed}{$_} } @$vars;
   if (@renamed) {
-    push @{ $self->{_captured_decls} },
-      _decl_cell($_, _fresh_container($_)) for @renamed;
+    $self->_push_promoted_cells(\@renamed, $has_init);
     # Register AFTER the assignment (the decl's RHS reads the outer vars).
     my @reg = $self->_eval_reach_promoted(@renamed);
     my @unren  = grep { !$self->{_file_lex_renamed}{$_} } @$vars;
     $self->_reg_lex(@unren);
     my @assign = $has_init ? ($assign_form->()) : ();
-    return (@kmod_eval, @assign, @reg, $self->_lower_block(\@rest, $vi, $tail_ctx))
+    return (@kmod_eval,
+            $self->_fresh_cell_wrap(\@renamed,
+              @assign, @reg, $self->_lower_block(\@rest, $vi, $tail_ctx)))
       unless @unren;
     return (@kmod_eval,
             _decl_let([map { _decl_fresh($_, $vi) } @unren],
-             @assign, @reg,
-             $self->_lower_block(\@rest, $vi, $tail_ctx)));
+             $self->_fresh_cell_wrap(\@renamed,
+               @assign, @reg,
+               $self->_lower_block(\@rest, $vi, $tail_ctx))));
   }
   $self->_reg_lex(@$vars);
   my @binds = map { _decl_fresh($_, $vi) } @$vars;
@@ -15066,6 +15108,38 @@ sub _decl_fresh {
 # lexicals: a bare non-ASCII `$é` reads as another symbol under :invert than
 # the `|$é|` every read and write of it is, #5514); a name already spelled, or
 # carrying its own package half, is the caller's spelling and stays.
+# THE CELL DECLARATIONS of a promoted `my` (every lowering branch of one: the
+# single scalar, the single container, the multi-name list), pushed to the
+# section head.  #2644: a 'unit' cell (_fresh_cell_kind) WITHOUT an
+# initialiser is followed there by a bodiless `p-my-cell` -- the unit's LOAD
+# creates the variable, before the unit's BEGIN blocks run in source order, as
+# perl's compile creates the pad; an initialiser stores at the run position
+# already.
+sub _push_promoted_cells {
+  my ($self, $names, $has_init) = @_;
+  for my $n (@$names) {
+    push @{ $self->{_captured_decls} }, _decl_cell($n, _fresh_container($n));
+    next if $has_init || ($self->{_fresh_cell}{$n} // '') ne 'unit';
+    push @{ $self->{_captured_decls} },
+      Pl::CLForm::to_string(['p-my-cell', ['list', ['list', cl_sym($n), _fresh_container($n)]]], 0);
+  }
+  return;
+}
+
+# #2644: the run position of a promoted declaration whose cell the promoter
+# marked 'block' (_fresh_cell_kind): BODY -- the declaration's own assignment
+# and the rest of its block -- inside ONE `p-my-cell` that installs a fresh
+# container in each such cell for this execution.  With an initialiser too:
+# without the fresh cell a recursion's inner execution overwrites the outer
+# one's variable.  No 'block' cell: BODY unchanged.
+sub _fresh_cell_wrap {
+  my ($self, $names, @body) = @_;
+  my @fresh = grep { ($self->{_fresh_cell}{$_} // '') eq 'block' } @$names;
+  return @body if !@fresh;
+  return (['p-my-cell', ['list', map { ['list', cl_sym($_), _fresh_container($_)] } @fresh],
+           @body]);
+}
+
 sub _decl_cell {
   my ($cl_name, $init, $perl_name) = @_;
   my $key = $perl_name // $cl_name;

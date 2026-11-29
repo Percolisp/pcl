@@ -41,7 +41,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 9;
+plan tests => 10;
 
 my $PREAMBLE = "use feature 'lexical_subs', 'state';\nno warnings;\n";
 
@@ -201,4 +201,38 @@ use v5.26;
 { my sub y { 8 } print y, "\n"; }
 { my sub x { 7 } print "a" x 3, "\n"; }
 { my sub x { print "x()\n" } x(); }
+PERL
+
+# #2644 (s543ab): a `my` that a `my sub` captures is a NEW variable at every
+# execution of its declaration -- perl clones the lexical sub per execution of
+# its scope, bound to that execution's variables.  The promoted cell is one
+# global per declaration, and the declaration used to emit NOTHING at run
+# time: the second call of the enclosing sub saw the first call's contents
+# (`2 4`, `2 3`), and a recursion's inner call wrote the outer one's variable.
+# Now its run position is a `p-my-cell` around the rest of the block (ir-spec
+# 2b.3a): re-entry (scalar, array, hash; with an initialiser too), recursion
+# (the outer activation keeps its contents across the inner call), a loop body,
+# a die out of the activation, a reference to the `my sub` taken after a write
+# (the outermost execution LEAVES its value), a string eval naming the variable.
+# INVERSE: base 25acbf98 printed `2 4` / `2 3` / `a=2,b=1 a=2,b=1,c=1` /
+# `2 1 0 0 -1 -2` / `0 0 -1 -2` / `2 4` / `2` (the die) / `2` / `12`.
+test_lexsub('#2644: a `my` a `my sub` captures is new at every execution of its declaration', <<'PERL');
+sub counter { my $n; my sub bump { $n++ } bump() for 1 .. 2; return $n }
+print counter(), " ", counter(), "\n";
+sub collect { my @seen; my sub add { push @seen, $_[0] } add($_) for @_; scalar @seen }
+print collect(1, 2), " ", collect(3), "\n";
+sub hcount { my %h; my sub mark { $h{$_[0]}++ } mark($_) for @_; join ",", map { "$_=$h{$_}" } sort keys %h }
+print hcount(qw(a b a)), " ", hcount(qw(c)), "\n";
+sub walk { my @acc; my sub put { push @acc, @_ } put($_[0]); walk($_[0] - 1) if $_[0]; put(-$_[0]); "@acc" }
+print walk(2), "\n";
+sub walk2 { my @acc = (); my sub put2 { push @acc, @_ } put2($_[0]); walk2($_[0] - 1) if $_[0]; put2(-$_[0]); "@acc" }
+print walk2(2), "\n";
+for my $i (1, 2) { my @x; my sub app { push @x, $_[0] } app($i); app($i); print scalar(@x), " " }
+print "\n";
+sub f { my @a; my sub add2 { push @a, @_ } add2(1); die "x\n" if $_[0]; scalar @a }
+eval { f(1) }; print f(0), "\n";
+sub mk { my %h; my sub get { $h{$_[0]} } %h = (a => 1, b => 2); return \&get }
+my $g = mk(); print $g->('b'), "\n";
+sub ev { my $n; my sub inc { ++$n } inc(); eval '$n' }
+print ev(), ev(), "\n";
 PERL

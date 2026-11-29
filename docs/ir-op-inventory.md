@@ -13,9 +13,9 @@ family have no textual `defun` anywhere).  The semantics of each op are its
 docstring in `cl/pcl-runtime.lisp`; the family RULES are `docs/ir-spec.md` §10
 and are quoted below per family.
 
-* names exported: **775**
+* names exported: **776**
 * families: **19** with an ir-spec §10 rule, **36** without one
-* with a machine-readable `Contract:` tail: **71** of 775
+* with a machine-readable `Contract:` tail: **71** of 776
 * UNCLASSIFIED (no family rule matches): **19**
 
 The contract columns come from a final `Contract:` paragraph of the op's own
@@ -526,7 +526,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-seekdir` | macro | `(dh pos)` | — | — | — | — | — | — | — |
 | `p-telldir` | macro | `(dh)` | — | — | — | — | — | — | — |
 
-## dynamic-scope (20)
+## dynamic-scope (21)
 
 *No ir-spec §10 row.*  `local` in each of its place shapes — ir-spec §7.2
 
@@ -552,6 +552,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-local-maybe` | macro | `(cond-form localizer &body body)` | — | — | — | — | — | — | — |
 | `p-local-pipe` | macro | `(&body body)` | — | — | — | — | — | — | — |
 | `p-local-store` | macro | `(store init &body body)` | — | — | — | — | — | — | — |
+| `p-my-cell` | macro | `(bindings &body body)` | — | — | — | — | — | — | — |
 
 ## env (3)
 

@@ -95,7 +95,8 @@ my %OBLIGATION = (
        p-local-glob-dynamic p-local-dot p-local-pipe p-local-hash-elem
        p-local-array-elem p-local-hash-elem-init p-local-array-elem-init
        p-local-array-slice p-local-deref-scalar p-local-deref-array
-       p-local-deref-hash p-box-for-local)),
+       p-local-deref-hash p-box-for-local
+       p-my-cell)),          # #2644: a promoted `my`'s save / install / restore
   # non-local exit: an exception, a longjmp, or a labelled break
   # `p-return-empty' is NOT here: it is the empty-list VALUE (a bare tail
   # `return;`, an empty body, a tail `()` — #2680), with no throw; a non-tail

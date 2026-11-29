@@ -1624,6 +1624,43 @@ seam emits it as a defvar'd cell — sound *because* the name is unique).
 The suffixes matter only for mapping output back to source (strip
 `__family__N` to recover the Perl name).
 
+### 2b.3a The EXTENT of a promoted `my` — `p-my-cell` (normative, s543ab, task #2644)
+
+A promoted `my` (`$x__file__N`, `:captured`) is ONE global cell per
+declaration, while perl gives every EXECUTION of a `my` its own variable.
+The two agree only where the declaration executes once with its helpers
+created once (a program's file level, the static-variable block, a named
+sub's "will not stay shared" first instance).  Where the helpers that read
+the cell are themselves created per execution, the compiler marks the cell
+FRESH (`Parser2::_fresh_cell_kind`, decided once in `_promote_captured` from
+the capturers it already collected):
+
+- **`block`** — a block-extent `my` whose EVERY capturer is a `my sub`
+  (perl clones a lexical sub per execution of its scope).  The declaration's
+  run position is `(p-my-cell ((CELL FRESH-CONTAINER) …) BODY…)` around its
+  own assignment (with or without an initialiser) and the rest of its block:
+  each execution installs a fresh container; on exit a NESTED execution (the
+  same declaration live further up the stack: a recursion) restores the box
+  it displaced, the OUTERMOST execution leaves its box in the cell (a
+  reference to the `my sub` taken inside, called later, reads that
+  execution's variable).  A named sub or a BEGIN / END block among the
+  capturers keeps the define-once cell (docs/not-supported.md
+  ns-will-not-stay-shared).
+- **`unit`** — a top-level `my` with no initialiser in a NON-program unit
+  (`do FILE`, eval STRING, module): the same text compiled again is a new pad.
+  A bodiless `(p-my-cell ((CELL FRESH-CONTAINER)))` follows the cell's
+  `p-defcell` at the section head, so each LOAD of the unit creates the
+  variable before the unit's BEGIN blocks run in source order (a BEGIN that
+  writes it, directly or through a sub, keeps what it stored).  The program
+  unit runs once and is unchanged.
+
+Example: `sub walk { my @acc; my sub put { push @acc, @_ } put($_[0]);
+walk($_[0] - 1) if $_[0]; put(-$_[0]); "@acc" } print walk(2)` prints
+`2 -2` (perl) — the body is `(p-my-cell ((@acc__file__1 (make-array 0
+:adjustable t :fill-pointer 0))) …)`, and the inner calls' `@acc` are their
+own.  What stays: two references to a `my sub` taken in two executions read
+ONE variable (the last outermost execution's) — #5720.
+
 ### 2b.4 The guard rails (when renaming refuses)
 
 Renaming by token rewrite is only sound when the rewrite can *reach

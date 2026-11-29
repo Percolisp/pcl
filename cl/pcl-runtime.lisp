@@ -308,7 +308,7 @@
    #:p-dynamic-typeglob #:p-glob-defined #:p-glob-copy
    #:p-glob-slot #:p-glob-undef #:p-local-glob #:p-local-glob-if
    #:p-local-glob-dynamic #:p-local-dot
-   #:p-defcell #:p-local-cell #:p-local-cell-if #:p-local-maybe
+   #:p-defcell #:p-local-cell #:p-local-cell-if #:p-local-maybe #:p-my-cell
    #:p-local-pipe
    #:p-local-hash-elem #:p-local-array-elem #:p-local-store
    #:p-local-hash-elem-init #:p-local-array-elem-init
@@ -29587,7 +29587,7 @@ would consume, so it dies naming the stream (rule 12)."
    derived from it AT CALL TIME, never resolved at load time.")
 (push (lambda () (setf *pcl-cache-dir* (%p-default-cache-dir)))
       sb-ext:*init-hooks*)
-(defparameter *pcl-cache-generation* "v2-17600"
+(defparameter *pcl-cache-generation* "v2-17700"
   "Mixed into cache paths together with the effective pipeline; bump on any
    codegen change that invalidates cached module transpiles (pipeline flips,
    major emission changes).")
@@ -37943,6 +37943,41 @@ would consume, so it dies naming the stream (rule 12)."
                ((eq ,old '%p-cell-unbound) (makunbound ',sym))
                (t (%p-cell-set ',sym ,old)))))))
 
+;;; ── One EXECUTION of a promoted `my` (task #2644, s543ab; ir-spec 2b.3a) ───
+;;; A captured lexical that a HOISTED helper sub reads by name is a p-defcell
+;;; cell: one global per declaration.  perl gives every execution of a `my`
+;;; its own variable, so where the compiler marks the declaration FRESH (every
+;;; capturer a `my sub`, or the top level of a unit that runs again) the
+;;; declaration's run position is this form around the rest of its block.
+
+(defmacro p-my-cell (bindings &body body)
+  "One EXECUTION of a promoted `my` declaration.  BINDINGS is a list of
+   (SYM INIT), each SYM a cell p-defcell declared.  Each execution INSTALLS a
+   fresh INIT in the cell for BODY (the rest of the declaring block).  On exit
+   -- die and return included -- a NESTED execution (the same declaration
+   still running further up the stack: recursion) RESTORES the box it
+   displaced, so the outer activation keeps its own contents; the OUTERMOST
+   execution LEAVES its box in the cell, so a helper reached after the block
+   (a `do FILE`'s sub called by its caller, a reference to a `my sub` taken
+   inside) still reads the variable that execution used.  The nesting count
+   is one cons per expansion SITE, i.e. per declaration.  Not `local': no tie
+   dispatch (a new `my` is never tied), never unbound (p-defcell ran first).
+   With NO body, right after the cell's p-defcell at the head of a unit that
+   can run again (a `do FILE`, an eval string), it is that unit's LOAD
+   creating the variable -- before the unit's BEGIN blocks, as perl's compile
+   creates the pad."
+  (let ((depth (gensym "DEPTH"))
+        (olds (loop repeat (length bindings) collect (gensym "OLD"))))
+    `(let ((,depth (load-time-value (list 0)))
+           ,@(loop for b in bindings for old in olds
+                   collect `(,old (sb-ext:symbol-global-value ',(first b)))))
+       ,@(loop for b in bindings collect `(%p-cell-set ',(first b) ,(second b)))
+       (incf (car ,depth))
+       (unwind-protect (progn ,@body)
+         (when (plusp (decf (car ,depth)))
+           ,@(loop for b in bindings for old in olds
+                   collect `(%p-cell-set ',(first b) ,old)))))))
+
 ;;; ── `local TARGET if COND` — the SAVE AND RESTORE are conditional ──────────
 ;;; (task #541.)  perl does not execute the statement AT ALL when the modifier's
 ;;; condition is false, so nothing is saved and nothing is restored — and a
@@ -42755,12 +42790,12 @@ would consume, so it dies naming the stream (rule 12)."
                                                       (char= (char pat (1+ i)) #\P) t))
                   (setf (rxs-i s) posix-end))
                  (ascii
-                   (progn (%rxs-emit s ascii) (setf (rxs-i s) (+ i 2))))
+                  (progn (%rxs-emit s ascii) (setf (rxs-i s) (+ i 2))))
                  (t
-                   (multiple-value-bind (text end)
-                       (%pcl-rx-escape-text pat i (rxs-in-class s) (rxs-ncap s))
-                     (%rxs-emit s text)
-                     (setf (rxs-i s) end))))))
+                  (multiple-value-bind (text end)
+                      (%pcl-rx-escape-text pat i (rxs-in-class s) (rxs-ncap s))
+                    (%rxs-emit s text)
+                    (setf (rxs-i s) end))))))
             ;; An inner `[:name:]' is ONE unit: its brackets neither open nor
             ;; close a class.  The POSIX pass has already replaced every valid
             ;; name, so what reaches here is invalid Perl — but mis-tracking it

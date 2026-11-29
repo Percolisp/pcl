@@ -4124,7 +4124,14 @@ PARAMETER, which is re-created on every call, captured by a nested PLAIN
 divergence is what it turned into, not a new loss.  Written with `my sub
 inner` instead — which is how post-5.26 code spells a private helper, and the
 spelling the shape is usually reached through — PCL and perl AGREE (6 8),
-because a lexical sub is re-created per call in perl too.
+because a lexical sub is re-created per call in perl too.  Since s543ab
+(#2644) that holds for a captured `my` WITHOUT an initialiser as well, and for
+a recursion: a `my` whose every capturer is a `my sub` is a NEW variable at
+every execution of its declaration (`p-my-cell`, ir-spec 2b.3a).  A NAMED
+capturer keeps the shared cell of this entry: `sub c { my $n; sub b { $n++ }
+b() for 1 .. 2; $n } print c(), " ", c()` — perl `2 ` (the second call's `$n`
+is a new, unread variable; `b` keeps the first), PCL `2 4`.  Two references
+to a `my sub` taken in two executions still share one variable (#5720).
 
 **What DOES match perl, and is not part of this gap** — the shapes that make up
 almost all real code:

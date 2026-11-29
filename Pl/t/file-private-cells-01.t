@@ -253,4 +253,41 @@ write_file($D, 'br.pl', $BRACE . "1;\n");
 check_lines('braced capture, do FILE', qq{chdir "$D" or die;\ndo "./br.pl" or die \$@;\n},
             @BRACE_WANT);
 
+# ---- s543ab (#2644): the SAME unit run twice -- a second `do FILE`, the same
+# eval text twice -- is a new pad in perl, and its subs (compiled again) bind to
+# it.  The unit-unique cell is the same for the same text, and its p-defcell is
+# define-once, so the second run saw the first run's `my $c;` (`inc=4`).  Now
+# the unit's LOAD creates the variable (a bodiless p-my-cell after the
+# p-defcell, ir-spec 2b.3a) -- BEFORE the unit's BEGIN blocks, so a BEGIN that
+# writes it through a sub keeps what it stored, and b2.pl's BEGIN-written
+# lexical (above) stays right.  A sub of the unit called after the `do` reads
+# the LAST run's variable.  INVERSE: base 25acbf98 printed `inc=4` / `inc11=5` /
+# `cc=4` / `bb=2 4`.
+write_file($D, 'r1.pl', <<'PL');
+my $c; sub inc1 { ++$c } inc1(); print "inc=", inc1(), "\n"; 1;
+PL
+write_file($D, 'r2.pl', <<'PL');
+my %r; sub reg { $r{$_[0]} = 1 } BEGIN { reg('x') } print "reg: ", join(",", sort keys %r), "\n"; 1;
+PL
+check_lines('a unit run twice', <<"PL",
+chdir "$D" or die;
+\$c = "gc";
+do "./r1.pl" or die \$@; do "./r1.pl" or die \$@;
+print "after: inc11=", inc1(), " main c=\$c\\n";
+do "./r2.pl" or die \$@; do "./r2.pl" or die \$@;
+my \$code = 'my \@l; sub cc { push \@l, 1; scalar \@l } cc(); cc()';
+print "cc=", eval(\$code), "\\n"; print "cc=", eval(\$code), "\\n";
+my \$code2 = 'my \$n; my sub bb { ++\$n } bb(); bb()';
+print "bb=", eval(\$code2), " ", eval(\$code2), "\\n";
+PL
+    'inc=2',
+    'inc=2',
+    'after: inc11=3 main c=gc',
+    'reg: x',
+    'reg: x',
+    'cc=2',
+    'cc=2',
+    'bb=2 2',
+);
+
 done_testing();
