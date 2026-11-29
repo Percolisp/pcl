@@ -1,0 +1,16 @@
+# causes-overload.tsv -- the cause of each differing cell of set B (overload.pl report RUN THIS OUT).
+# KEY <TAB> FIELD=REGEX[;FIELD=REGEX] <TAB> class ; the FIRST matching line wins.
+# Reduced by s543ad on tree 25acbf98 (= MAIN-READY-122, code 12128893).  perl's rule for every row is ONE
+# function, gv.c Perl_amagic_call (the method lookup, its autogeneration switches, the not_found croak and
+# the copy-constructor step); the class names the part of it the cell exercises.
+DECIDED:ref-address	shape=^none-1$	NOTFINDING
+#5762	name=^(qr|<>|\$\{\}|\*\{\})$	NODISPATCH
+#5762	name=^(&\.=|\|\.=|\^\.=)$;shape=^copy$	NODISPATCH
+#961	shape=^conv-1$	NATIVE
+#5761	name=^(neg|abs)$;shape=^src-[U1]$	AUTOGEN
+#5761	name=^!$;shape=^nm$	AUTOGEN
+#1006	name=^(\+\+|--)$;shape=^(copy|pre|own-L|nocopy|nm)$	COPY
+#1006	name=^(\+=|-=|\*=|/=|%=|\*\*=|<<=|>>=|x=|\.=|&=|\|=|\^=|&\.=|\|\.=|\^\.=)$;shape=^(own-L|nm)$	COPY
+#1001	name=^(\+=|-=|\*=|/=|%=|\*\*=|<<=|>>=|x=|\.=|&=|\|=|\^=|&\.=|\|\.=|\^\.=|\+\+|--)$;shape=^src-[U1]$	ASSIGN
+#960	name=^(\+=|-=|\*=|/=|%=|\*\*=|<<=|>>=|x=|\.=|&=|\|=|\^=|&\.=|\|\.=|\^\.=)$;shape=^own-RR$	REFUSAL
+#960	shape=^(none-U|conv-U|conv-0|src-0)$	REFUSAL

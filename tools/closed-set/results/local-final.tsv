@@ -1,0 +1,1105 @@
+# closed-set run: tree a8c734b6, code 352955fb, generation v2-17500, perl v5.40.3, Sun Nov 29 11:21:49 2026, cells 1103
+# set	name	shape	perl-class	pcl-class	cause	id	cause-class
+local	s_plain	p01_stmt	RUNS	SAME		l-s_plain-p01_stmt	
+local	s_plain	p02_assign	RUNS	SAME		l-s_plain-p02_assign	
+local	s_plain	p03_modif	RUNS	SAME		l-s_plain-p03_modif	
+local	s_plain	p04_ternary	RUNS	LOUD	#5512	l-s_plain-p04_ternary	POSITION
+local	s_plain	p04v_ternary	RUNS	LOUD	#5512	l-s_plain-p04v_ternary	POSITION
+local	s_plain	p05_and	RUNS	SAME		l-s_plain-p05_and	
+local	s_plain	p05v_list	RUNS	SAME		l-s_plain-p05v_list	
+local	s_plain	p05w_concat	RUNS	SAME		l-s_plain-p05w_concat	
+local	s_plain	p07_tail	RUNS	SAME		l-s_plain-p07_tail	
+local	s_plain	p08_streval	REFUSES	PERL-REFUSES		l-s_plain-p08_streval	
+local	s_plain	p09_do	RUNS	SAME		l-s_plain-p09_do	
+local	s_plain	p10_noassign	RUNS	SAME		l-s_plain-p10_noassign	
+local	s_plain	p11_derefblk	RUNS	SILENT	#5381	l-s_plain-p11_derefblk	POSITION
+local	s_plain	p12_unless	RUNS	SAME		l-s_plain-p12_unless	
+local	s_plain	p13_foreach	RUNS	SAME		l-s_plain-p13_foreach	
+local	s_qual	p01_stmt	RUNS	SAME		l-s_qual-p01_stmt	
+local	s_qual	p02_assign	RUNS	SAME		l-s_qual-p02_assign	
+local	s_qual	p03_modif	RUNS	SAME		l-s_qual-p03_modif	
+local	s_qual	p04_ternary	RUNS	LOUD	#5512	l-s_qual-p04_ternary	POSITION
+local	s_qual	p04v_ternary	RUNS	LOUD	#5512	l-s_qual-p04v_ternary	POSITION
+local	s_qual	p05_and	RUNS	SAME		l-s_qual-p05_and	
+local	s_qual	p05v_list	RUNS	SAME		l-s_qual-p05v_list	
+local	s_qual	p05w_concat	RUNS	SAME		l-s_qual-p05w_concat	
+local	s_qual	p07_tail	RUNS	SAME		l-s_qual-p07_tail	
+local	s_qual	p08_streval	REFUSES	PERL-REFUSES		l-s_qual-p08_streval	
+local	s_qual	p09_do	RUNS	SAME		l-s_qual-p09_do	
+local	s_qual	p10_noassign	RUNS	SAME		l-s_qual-p10_noassign	
+local	s_qual	p11_derefblk	RUNS	SILENT	#5381	l-s_qual-p11_derefblk	POSITION
+local	s_qual	p12_unless	RUNS	SAME		l-s_qual-p12_unless	
+local	s_qual	p13_foreach	RUNS	SAME		l-s_qual-p13_foreach	
+local	s_brace	p01_stmt	RUNS	SAME		l-s_brace-p01_stmt	
+local	s_brace	p02_assign	RUNS	SAME		l-s_brace-p02_assign	
+local	s_brace	p03_modif	RUNS	SAME		l-s_brace-p03_modif	
+local	s_brace	p04_ternary	RUNS	LOUD	#5512	l-s_brace-p04_ternary	POSITION
+local	s_brace	p04v_ternary	RUNS	LOUD	#5512	l-s_brace-p04v_ternary	POSITION
+local	s_brace	p05_and	RUNS	SAME		l-s_brace-p05_and	
+local	s_brace	p05v_list	RUNS	SAME		l-s_brace-p05v_list	
+local	s_brace	p05w_concat	RUNS	SAME		l-s_brace-p05w_concat	
+local	s_brace	p07_tail	RUNS	SAME		l-s_brace-p07_tail	
+local	s_brace	p08_streval	REFUSES	PERL-REFUSES		l-s_brace-p08_streval	
+local	s_brace	p09_do	RUNS	SAME		l-s_brace-p09_do	
+local	s_brace	p10_noassign	RUNS	SAME		l-s_brace-p10_noassign	
+local	s_brace	p11_derefblk	RUNS	SILENT	#5381	l-s_brace-p11_derefblk	POSITION
+local	s_brace	p12_unless	RUNS	SAME		l-s_brace-p12_unless	
+local	s_brace	p13_foreach	RUNS	SAME		l-s_brace-p13_foreach	
+local	s_sym	p01_stmt	RUNS	SAME		l-s_sym-p01_stmt	
+local	s_sym	p02_assign	RUNS	SAME		l-s_sym-p02_assign	
+local	s_sym	p03_modif	RUNS	SAME		l-s_sym-p03_modif	
+local	s_sym	p04_ternary	RUNS	LOUD	#5512	l-s_sym-p04_ternary	POSITION
+local	s_sym	p04v_ternary	RUNS	LOUD	#5512	l-s_sym-p04v_ternary	POSITION
+local	s_sym	p05_and	RUNS	SAME		l-s_sym-p05_and	
+local	s_sym	p05v_list	RUNS	SAME		l-s_sym-p05v_list	
+local	s_sym	p05w_concat	RUNS	SAME		l-s_sym-p05w_concat	
+local	s_sym	p07_tail	RUNS	SILENT	#5763	l-s_sym-p07_tail	POSITION
+local	s_sym	p08_streval	REFUSES	PERL-REFUSES		l-s_sym-p08_streval	
+local	s_sym	p09_do	RUNS	SAME		l-s_sym-p09_do	
+local	s_sym	p10_noassign	RUNS	SAME		l-s_sym-p10_noassign	
+local	s_sym	p11_derefblk	RUNS	SILENT	#5381	l-s_sym-p11_derefblk	POSITION
+local	s_sym	p12_unless	RUNS	SAME		l-s_sym-p12_unless	
+local	s_sym	p13_foreach	RUNS	SAME		l-s_sym-p13_foreach	
+local	s_ref	p01_stmt	DIES-255	STDERR-ONLY		l-s_ref-p01_stmt	
+local	s_ref	p02_assign	DIES-255	STDERR-ONLY		l-s_ref-p02_assign	
+local	s_ref	p03_modif	DIES-255	STDERR-ONLY		l-s_ref-p03_modif	
+local	s_ref	p04_ternary	DIES-255	STDERR-ONLY		l-s_ref-p04_ternary	
+local	s_ref	p04v_ternary	DIES-255	STDERR-ONLY		l-s_ref-p04v_ternary	
+local	s_ref	p05_and	DIES-255	STDERR-ONLY		l-s_ref-p05_and	
+local	s_ref	p05v_list	DIES-255	STDERR-ONLY		l-s_ref-p05v_list	
+local	s_ref	p05w_concat	DIES-255	STDERR-ONLY		l-s_ref-p05w_concat	
+local	s_ref	p07_tail	DIES-255	STDERR-ONLY		l-s_ref-p07_tail	
+local	s_ref	p08_streval	REFUSES	PERL-REFUSES		l-s_ref-p08_streval	
+local	s_ref	p09_do	DIES-255	STDERR-ONLY		l-s_ref-p09_do	
+local	s_ref	p10_noassign	DIES-255	STDERR-ONLY		l-s_ref-p10_noassign	
+local	s_ref	p11_derefblk	DIES-255	STDERR-ONLY		l-s_ref-p11_derefblk	
+local	s_ref	p12_unless	DIES-255	STDERR-ONLY		l-s_ref-p12_unless	
+local	s_ref	p13_foreach	DIES-255	STDERR-ONLY		l-s_ref-p13_foreach	
+local	s_refblk	p01_stmt	DIES-255	STDERR-ONLY		l-s_refblk-p01_stmt	
+local	s_refblk	p02_assign	DIES-255	STDERR-ONLY		l-s_refblk-p02_assign	
+local	s_refblk	p03_modif	DIES-255	STDERR-ONLY		l-s_refblk-p03_modif	
+local	s_refblk	p04_ternary	DIES-255	STDERR-ONLY		l-s_refblk-p04_ternary	
+local	s_refblk	p04v_ternary	DIES-255	STDERR-ONLY		l-s_refblk-p04v_ternary	
+local	s_refblk	p05_and	DIES-255	STDERR-ONLY		l-s_refblk-p05_and	
+local	s_refblk	p05v_list	DIES-255	STDERR-ONLY		l-s_refblk-p05v_list	
+local	s_refblk	p05w_concat	DIES-255	STDERR-ONLY		l-s_refblk-p05w_concat	
+local	s_refblk	p07_tail	DIES-255	STDERR-ONLY		l-s_refblk-p07_tail	
+local	s_refblk	p08_streval	REFUSES	PERL-REFUSES		l-s_refblk-p08_streval	
+local	s_refblk	p09_do	DIES-255	STDERR-ONLY		l-s_refblk-p09_do	
+local	s_refblk	p10_noassign	DIES-255	STDERR-ONLY		l-s_refblk-p10_noassign	
+local	s_refblk	p11_derefblk	DIES-255	STDERR-ONLY		l-s_refblk-p11_derefblk	
+local	s_refblk	p12_unless	DIES-255	STDERR-ONLY		l-s_refblk-p12_unless	
+local	s_refblk	p13_foreach	DIES-255	STDERR-ONLY		l-s_refblk-p13_foreach	
+local	a_plain	p01_stmt	RUNS	SAME		l-a_plain-p01_stmt	
+local	a_plain	p02_assign	RUNS	SAME		l-a_plain-p02_assign	
+local	a_plain	p03_modif	RUNS	SAME		l-a_plain-p03_modif	
+local	a_plain	p04_ternary	RUNS	LOUD	#5512	l-a_plain-p04_ternary	POSITION
+local	a_plain	p04v_ternary	RUNS	LOUD	#5512	l-a_plain-p04v_ternary	POSITION
+local	a_plain	p05_and	RUNS	SAME		l-a_plain-p05_and	
+local	a_plain	p05v_list	RUNS	SAME		l-a_plain-p05v_list	
+local	a_plain	p05w_concat	RUNS	SAME		l-a_plain-p05w_concat	
+local	a_plain	p07_tail	RUNS	SAME		l-a_plain-p07_tail	
+local	a_plain	p08_streval	RUNS	SAME		l-a_plain-p08_streval	
+local	a_plain	p09_do	RUNS	SAME		l-a_plain-p09_do	
+local	a_plain	p10_noassign	RUNS	SAME		l-a_plain-p10_noassign	
+local	a_plain	p11_derefblk	RUNS	SILENT	#5381	l-a_plain-p11_derefblk	POSITION
+local	a_plain	p12_unless	RUNS	SAME		l-a_plain-p12_unless	
+local	a_plain	p13_foreach	RUNS	SAME		l-a_plain-p13_foreach	
+local	a_qual	p01_stmt	RUNS	SAME		l-a_qual-p01_stmt	
+local	a_qual	p02_assign	RUNS	SAME		l-a_qual-p02_assign	
+local	a_qual	p03_modif	RUNS	SAME		l-a_qual-p03_modif	
+local	a_qual	p04_ternary	RUNS	LOUD	#5512	l-a_qual-p04_ternary	POSITION
+local	a_qual	p04v_ternary	RUNS	LOUD	#5512	l-a_qual-p04v_ternary	POSITION
+local	a_qual	p05_and	RUNS	SAME		l-a_qual-p05_and	
+local	a_qual	p05v_list	RUNS	SAME		l-a_qual-p05v_list	
+local	a_qual	p05w_concat	RUNS	SAME		l-a_qual-p05w_concat	
+local	a_qual	p07_tail	RUNS	SAME		l-a_qual-p07_tail	
+local	a_qual	p08_streval	RUNS	SAME		l-a_qual-p08_streval	
+local	a_qual	p09_do	RUNS	SAME		l-a_qual-p09_do	
+local	a_qual	p10_noassign	RUNS	SAME		l-a_qual-p10_noassign	
+local	a_qual	p11_derefblk	RUNS	SILENT	#5381	l-a_qual-p11_derefblk	POSITION
+local	a_qual	p12_unless	RUNS	SAME		l-a_qual-p12_unless	
+local	a_qual	p13_foreach	RUNS	SAME		l-a_qual-p13_foreach	
+local	a_brace	p01_stmt	RUNS	SAME		l-a_brace-p01_stmt	
+local	a_brace	p02_assign	RUNS	SAME		l-a_brace-p02_assign	
+local	a_brace	p03_modif	RUNS	SAME		l-a_brace-p03_modif	
+local	a_brace	p04_ternary	RUNS	LOUD	#5512	l-a_brace-p04_ternary	POSITION
+local	a_brace	p04v_ternary	RUNS	LOUD	#5512	l-a_brace-p04v_ternary	POSITION
+local	a_brace	p05_and	RUNS	SAME		l-a_brace-p05_and	
+local	a_brace	p05v_list	RUNS	SAME		l-a_brace-p05v_list	
+local	a_brace	p05w_concat	RUNS	SAME		l-a_brace-p05w_concat	
+local	a_brace	p07_tail	RUNS	SAME		l-a_brace-p07_tail	
+local	a_brace	p08_streval	RUNS	SAME		l-a_brace-p08_streval	
+local	a_brace	p09_do	RUNS	SAME		l-a_brace-p09_do	
+local	a_brace	p10_noassign	RUNS	SAME		l-a_brace-p10_noassign	
+local	a_brace	p11_derefblk	RUNS	SILENT	#5381	l-a_brace-p11_derefblk	POSITION
+local	a_brace	p12_unless	RUNS	SAME		l-a_brace-p12_unless	
+local	a_brace	p13_foreach	RUNS	SAME		l-a_brace-p13_foreach	
+local	a_sym	p01_stmt	RUNS	SAME		l-a_sym-p01_stmt	
+local	a_sym	p02_assign	RUNS	SAME		l-a_sym-p02_assign	
+local	a_sym	p03_modif	RUNS	SAME		l-a_sym-p03_modif	
+local	a_sym	p04_ternary	RUNS	LOUD	#5512	l-a_sym-p04_ternary	POSITION
+local	a_sym	p04v_ternary	RUNS	LOUD	#5512	l-a_sym-p04v_ternary	POSITION
+local	a_sym	p05_and	RUNS	SAME		l-a_sym-p05_and	
+local	a_sym	p05v_list	RUNS	SAME		l-a_sym-p05v_list	
+local	a_sym	p05w_concat	RUNS	SAME		l-a_sym-p05w_concat	
+local	a_sym	p07_tail	RUNS	SILENT	#5763	l-a_sym-p07_tail	POSITION
+local	a_sym	p08_streval	RUNS	SAME		l-a_sym-p08_streval	
+local	a_sym	p09_do	RUNS	SAME		l-a_sym-p09_do	
+local	a_sym	p10_noassign	RUNS	SAME		l-a_sym-p10_noassign	
+local	a_sym	p11_derefblk	RUNS	SILENT	#5381	l-a_sym-p11_derefblk	POSITION
+local	a_sym	p12_unless	RUNS	SAME		l-a_sym-p12_unless	
+local	a_sym	p13_foreach	RUNS	SAME		l-a_sym-p13_foreach	
+local	a_ref	p01_stmt	DIES-255	STDERR-ONLY		l-a_ref-p01_stmt	
+local	a_ref	p02_assign	DIES-255	STDERR-ONLY		l-a_ref-p02_assign	
+local	a_ref	p03_modif	DIES-255	STDERR-ONLY		l-a_ref-p03_modif	
+local	a_ref	p04_ternary	DIES-255	STDERR-ONLY		l-a_ref-p04_ternary	
+local	a_ref	p04v_ternary	DIES-255	STDERR-ONLY		l-a_ref-p04v_ternary	
+local	a_ref	p05_and	DIES-255	STDERR-ONLY		l-a_ref-p05_and	
+local	a_ref	p05v_list	DIES-255	STDERR-ONLY		l-a_ref-p05v_list	
+local	a_ref	p05w_concat	DIES-255	STDERR-ONLY		l-a_ref-p05w_concat	
+local	a_ref	p07_tail	DIES-255	STDERR-ONLY		l-a_ref-p07_tail	
+local	a_ref	p08_streval	RUNS	SAME		l-a_ref-p08_streval	
+local	a_ref	p09_do	DIES-255	STDERR-ONLY		l-a_ref-p09_do	
+local	a_ref	p10_noassign	DIES-255	STDERR-ONLY		l-a_ref-p10_noassign	
+local	a_ref	p11_derefblk	DIES-255	STDERR-ONLY		l-a_ref-p11_derefblk	
+local	a_ref	p12_unless	DIES-255	STDERR-ONLY		l-a_ref-p12_unless	
+local	a_ref	p13_foreach	DIES-255	STDERR-ONLY		l-a_ref-p13_foreach	
+local	h_plain	p01_stmt	RUNS	SAME		l-h_plain-p01_stmt	
+local	h_plain	p02_assign	RUNS	SAME		l-h_plain-p02_assign	
+local	h_plain	p03_modif	RUNS	SAME		l-h_plain-p03_modif	
+local	h_plain	p04_ternary	RUNS	LOUD	#5512	l-h_plain-p04_ternary	POSITION
+local	h_plain	p04v_ternary	RUNS	LOUD	#5512	l-h_plain-p04v_ternary	POSITION
+local	h_plain	p05_and	RUNS	SAME		l-h_plain-p05_and	
+local	h_plain	p05v_list	RUNS	SAME		l-h_plain-p05v_list	
+local	h_plain	p05w_concat	RUNS	SAME		l-h_plain-p05w_concat	
+local	h_plain	p07_tail	RUNS	SILENT	#5763	l-h_plain-p07_tail	POSITION
+local	h_plain	p08_streval	RUNS	SAME		l-h_plain-p08_streval	
+local	h_plain	p09_do	RUNS	SAME		l-h_plain-p09_do	
+local	h_plain	p10_noassign	RUNS	SAME		l-h_plain-p10_noassign	
+local	h_plain	p11_derefblk	RUNS	SILENT	#5381	l-h_plain-p11_derefblk	POSITION
+local	h_plain	p12_unless	RUNS	SAME		l-h_plain-p12_unless	
+local	h_plain	p13_foreach	RUNS	SAME		l-h_plain-p13_foreach	
+local	h_qual	p01_stmt	RUNS	SAME		l-h_qual-p01_stmt	
+local	h_qual	p02_assign	RUNS	SAME		l-h_qual-p02_assign	
+local	h_qual	p03_modif	RUNS	SAME		l-h_qual-p03_modif	
+local	h_qual	p04_ternary	RUNS	LOUD	#5512	l-h_qual-p04_ternary	POSITION
+local	h_qual	p04v_ternary	RUNS	LOUD	#5512	l-h_qual-p04v_ternary	POSITION
+local	h_qual	p05_and	RUNS	SAME		l-h_qual-p05_and	
+local	h_qual	p05v_list	RUNS	SAME		l-h_qual-p05v_list	
+local	h_qual	p05w_concat	RUNS	SAME		l-h_qual-p05w_concat	
+local	h_qual	p07_tail	RUNS	SILENT	#5763	l-h_qual-p07_tail	POSITION
+local	h_qual	p08_streval	RUNS	SAME		l-h_qual-p08_streval	
+local	h_qual	p09_do	RUNS	SAME		l-h_qual-p09_do	
+local	h_qual	p10_noassign	RUNS	SAME		l-h_qual-p10_noassign	
+local	h_qual	p11_derefblk	RUNS	SILENT	#5381	l-h_qual-p11_derefblk	POSITION
+local	h_qual	p12_unless	RUNS	SAME		l-h_qual-p12_unless	
+local	h_qual	p13_foreach	RUNS	SAME		l-h_qual-p13_foreach	
+local	h_brace	p01_stmt	RUNS	SAME		l-h_brace-p01_stmt	
+local	h_brace	p02_assign	RUNS	SAME		l-h_brace-p02_assign	
+local	h_brace	p03_modif	RUNS	SAME		l-h_brace-p03_modif	
+local	h_brace	p04_ternary	RUNS	LOUD	#5512	l-h_brace-p04_ternary	POSITION
+local	h_brace	p04v_ternary	RUNS	LOUD	#5512	l-h_brace-p04v_ternary	POSITION
+local	h_brace	p05_and	RUNS	SAME		l-h_brace-p05_and	
+local	h_brace	p05v_list	RUNS	SAME		l-h_brace-p05v_list	
+local	h_brace	p05w_concat	RUNS	SAME		l-h_brace-p05w_concat	
+local	h_brace	p07_tail	RUNS	SILENT	#5763	l-h_brace-p07_tail	POSITION
+local	h_brace	p08_streval	RUNS	SAME		l-h_brace-p08_streval	
+local	h_brace	p09_do	RUNS	SAME		l-h_brace-p09_do	
+local	h_brace	p10_noassign	RUNS	SAME		l-h_brace-p10_noassign	
+local	h_brace	p11_derefblk	RUNS	SILENT	#5381	l-h_brace-p11_derefblk	POSITION
+local	h_brace	p12_unless	RUNS	SAME		l-h_brace-p12_unless	
+local	h_brace	p13_foreach	RUNS	SAME		l-h_brace-p13_foreach	
+local	h_sym	p01_stmt	RUNS	SAME		l-h_sym-p01_stmt	
+local	h_sym	p02_assign	RUNS	SAME		l-h_sym-p02_assign	
+local	h_sym	p03_modif	RUNS	SAME		l-h_sym-p03_modif	
+local	h_sym	p04_ternary	RUNS	LOUD	#5512	l-h_sym-p04_ternary	POSITION
+local	h_sym	p04v_ternary	RUNS	LOUD	#5512	l-h_sym-p04v_ternary	POSITION
+local	h_sym	p05_and	RUNS	SAME		l-h_sym-p05_and	
+local	h_sym	p05v_list	RUNS	SAME		l-h_sym-p05v_list	
+local	h_sym	p05w_concat	RUNS	SILENT	#5763	l-h_sym-p05w_concat	POSITION
+local	h_sym	p07_tail	RUNS	SILENT	#5763	l-h_sym-p07_tail	POSITION
+local	h_sym	p08_streval	RUNS	SAME		l-h_sym-p08_streval	
+local	h_sym	p09_do	RUNS	SAME		l-h_sym-p09_do	
+local	h_sym	p10_noassign	RUNS	SAME		l-h_sym-p10_noassign	
+local	h_sym	p11_derefblk	RUNS	SILENT	#5381	l-h_sym-p11_derefblk	POSITION
+local	h_sym	p12_unless	RUNS	SAME		l-h_sym-p12_unless	
+local	h_sym	p13_foreach	RUNS	SAME		l-h_sym-p13_foreach	
+local	h_ref	p01_stmt	DIES-255	STDERR-ONLY		l-h_ref-p01_stmt	
+local	h_ref	p02_assign	DIES-255	STDERR-ONLY		l-h_ref-p02_assign	
+local	h_ref	p03_modif	DIES-255	STDERR-ONLY		l-h_ref-p03_modif	
+local	h_ref	p04_ternary	DIES-255	STDERR-ONLY		l-h_ref-p04_ternary	
+local	h_ref	p04v_ternary	DIES-255	STDERR-ONLY		l-h_ref-p04v_ternary	
+local	h_ref	p05_and	DIES-255	STDERR-ONLY		l-h_ref-p05_and	
+local	h_ref	p05v_list	DIES-255	STDERR-ONLY		l-h_ref-p05v_list	
+local	h_ref	p05w_concat	DIES-255	STDERR-ONLY		l-h_ref-p05w_concat	
+local	h_ref	p07_tail	DIES-255	STDERR-ONLY		l-h_ref-p07_tail	
+local	h_ref	p08_streval	RUNS	SAME		l-h_ref-p08_streval	
+local	h_ref	p09_do	DIES-255	STDERR-ONLY		l-h_ref-p09_do	
+local	h_ref	p10_noassign	DIES-255	STDERR-ONLY		l-h_ref-p10_noassign	
+local	h_ref	p11_derefblk	DIES-255	STDERR-ONLY		l-h_ref-p11_derefblk	
+local	h_ref	p12_unless	DIES-255	STDERR-ONLY		l-h_ref-p12_unless	
+local	h_ref	p13_foreach	DIES-255	STDERR-ONLY		l-h_ref-p13_foreach	
+local	ae_plain	p01_stmt	RUNS	SAME		l-ae_plain-p01_stmt	
+local	ae_plain	p02_assign	RUNS	SAME		l-ae_plain-p02_assign	
+local	ae_plain	p03_modif	RUNS	SAME		l-ae_plain-p03_modif	
+local	ae_plain	p04_ternary	RUNS	LOUD	#5512	l-ae_plain-p04_ternary	POSITION
+local	ae_plain	p04v_ternary	RUNS	LOUD	#5512	l-ae_plain-p04v_ternary	POSITION
+local	ae_plain	p05_and	RUNS	SAME		l-ae_plain-p05_and	
+local	ae_plain	p05v_list	RUNS	SAME		l-ae_plain-p05v_list	
+local	ae_plain	p05w_concat	RUNS	SAME		l-ae_plain-p05w_concat	
+local	ae_plain	p06_delete	RUNS	SAME		l-ae_plain-p06_delete	
+local	ae_plain	p06b_delbin	RUNS	SAME		l-ae_plain-p06b_delbin	
+local	ae_plain	p07_tail	RUNS	SAME		l-ae_plain-p07_tail	
+local	ae_plain	p08_streval	REFUSES	PERL-REFUSES		l-ae_plain-p08_streval	
+local	ae_plain	p09_do	RUNS	SAME		l-ae_plain-p09_do	
+local	ae_plain	p10_noassign	RUNS	SAME		l-ae_plain-p10_noassign	
+local	ae_plain	p11_derefblk	RUNS	SILENT	#5381	l-ae_plain-p11_derefblk	POSITION
+local	ae_plain	p12_unless	RUNS	SAME		l-ae_plain-p12_unless	
+local	ae_plain	p13_foreach	RUNS	SAME		l-ae_plain-p13_foreach	
+local	ae_neg	p01_stmt	RUNS	SAME		l-ae_neg-p01_stmt	
+local	ae_neg	p02_assign	RUNS	SAME		l-ae_neg-p02_assign	
+local	ae_neg	p03_modif	RUNS	SAME		l-ae_neg-p03_modif	
+local	ae_neg	p04_ternary	RUNS	LOUD	#5512	l-ae_neg-p04_ternary	POSITION
+local	ae_neg	p04v_ternary	RUNS	LOUD	#5512	l-ae_neg-p04v_ternary	POSITION
+local	ae_neg	p05_and	RUNS	SAME		l-ae_neg-p05_and	
+local	ae_neg	p05v_list	RUNS	SAME		l-ae_neg-p05v_list	
+local	ae_neg	p05w_concat	RUNS	SAME		l-ae_neg-p05w_concat	
+local	ae_neg	p06_delete	RUNS	SILENT	#5765	l-ae_neg-p06_delete	RESTORE
+local	ae_neg	p06b_delbin	RUNS	SILENT	#5765	l-ae_neg-p06b_delbin	RESTORE
+local	ae_neg	p07_tail	RUNS	SAME		l-ae_neg-p07_tail	
+local	ae_neg	p08_streval	REFUSES	PERL-REFUSES		l-ae_neg-p08_streval	
+local	ae_neg	p09_do	RUNS	SAME		l-ae_neg-p09_do	
+local	ae_neg	p10_noassign	RUNS	SAME		l-ae_neg-p10_noassign	
+local	ae_neg	p11_derefblk	RUNS	SILENT	#5381	l-ae_neg-p11_derefblk	POSITION
+local	ae_neg	p12_unless	RUNS	SAME		l-ae_neg-p12_unless	
+local	ae_neg	p13_foreach	RUNS	SAME		l-ae_neg-p13_foreach	
+local	ae_far	p01_stmt	RUNS	SILENT	#5765	l-ae_far-p01_stmt	RESTORE
+local	ae_far	p02_assign	RUNS	SILENT	#5765	l-ae_far-p02_assign	RESTORE
+local	ae_far	p03_modif	RUNS	SILENT	#5765	l-ae_far-p03_modif	RESTORE
+local	ae_far	p04_ternary	RUNS	LOUD	#5512	l-ae_far-p04_ternary	POSITION
+local	ae_far	p04v_ternary	RUNS	LOUD	#5512	l-ae_far-p04v_ternary	POSITION
+local	ae_far	p05_and	RUNS	SILENT	#5765	l-ae_far-p05_and	RESTORE
+local	ae_far	p05v_list	RUNS	SILENT	#5765	l-ae_far-p05v_list	RESTORE
+local	ae_far	p05w_concat	RUNS	SILENT	#5765	l-ae_far-p05w_concat	RESTORE
+local	ae_far	p06_delete	RUNS	SAME		l-ae_far-p06_delete	
+local	ae_far	p06b_delbin	RUNS	SAME		l-ae_far-p06b_delbin	
+local	ae_far	p07_tail	RUNS	SAME		l-ae_far-p07_tail	
+local	ae_far	p08_streval	REFUSES	PERL-REFUSES		l-ae_far-p08_streval	
+local	ae_far	p09_do	RUNS	SILENT	#5765	l-ae_far-p09_do	RESTORE
+local	ae_far	p10_noassign	RUNS	SILENT	#5765	l-ae_far-p10_noassign	RESTORE
+local	ae_far	p11_derefblk	RUNS	SILENT	#5381	l-ae_far-p11_derefblk	POSITION
+local	ae_far	p12_unless	RUNS	SILENT	#5765	l-ae_far-p12_unless	RESTORE
+local	ae_far	p13_foreach	RUNS	SILENT	#5765	l-ae_far-p13_foreach	RESTORE
+local	ae_ref	p01_stmt	RUNS	SAME		l-ae_ref-p01_stmt	
+local	ae_ref	p02_assign	RUNS	SAME		l-ae_ref-p02_assign	
+local	ae_ref	p03_modif	RUNS	SAME		l-ae_ref-p03_modif	
+local	ae_ref	p04_ternary	RUNS	LOUD	#5512	l-ae_ref-p04_ternary	POSITION
+local	ae_ref	p04v_ternary	RUNS	LOUD	#5512	l-ae_ref-p04v_ternary	POSITION
+local	ae_ref	p05_and	RUNS	SAME		l-ae_ref-p05_and	
+local	ae_ref	p05v_list	RUNS	SAME		l-ae_ref-p05v_list	
+local	ae_ref	p05w_concat	RUNS	SAME		l-ae_ref-p05w_concat	
+local	ae_ref	p06_delete	RUNS	SAME		l-ae_ref-p06_delete	
+local	ae_ref	p06b_delbin	RUNS	SAME		l-ae_ref-p06b_delbin	
+local	ae_ref	p07_tail	RUNS	SAME		l-ae_ref-p07_tail	
+local	ae_ref	p08_streval	REFUSES	PERL-REFUSES		l-ae_ref-p08_streval	
+local	ae_ref	p09_do	RUNS	SAME		l-ae_ref-p09_do	
+local	ae_ref	p10_noassign	RUNS	SAME		l-ae_ref-p10_noassign	
+local	ae_ref	p11_derefblk	RUNS	SILENT	#5381	l-ae_ref-p11_derefblk	POSITION
+local	ae_ref	p12_unless	RUNS	SAME		l-ae_ref-p12_unless	
+local	ae_ref	p13_foreach	RUNS	SAME		l-ae_ref-p13_foreach	
+local	ae_refb	p01_stmt	RUNS	SAME		l-ae_refb-p01_stmt	
+local	ae_refb	p02_assign	RUNS	SAME		l-ae_refb-p02_assign	
+local	ae_refb	p03_modif	RUNS	SAME		l-ae_refb-p03_modif	
+local	ae_refb	p04_ternary	RUNS	LOUD	#5512	l-ae_refb-p04_ternary	POSITION
+local	ae_refb	p04v_ternary	RUNS	LOUD	#5512	l-ae_refb-p04v_ternary	POSITION
+local	ae_refb	p05_and	RUNS	SAME		l-ae_refb-p05_and	
+local	ae_refb	p05v_list	RUNS	SAME		l-ae_refb-p05v_list	
+local	ae_refb	p05w_concat	RUNS	SAME		l-ae_refb-p05w_concat	
+local	ae_refb	p06_delete	RUNS	SAME		l-ae_refb-p06_delete	
+local	ae_refb	p06b_delbin	RUNS	SAME		l-ae_refb-p06b_delbin	
+local	ae_refb	p07_tail	RUNS	SAME		l-ae_refb-p07_tail	
+local	ae_refb	p08_streval	REFUSES	PERL-REFUSES		l-ae_refb-p08_streval	
+local	ae_refb	p09_do	RUNS	SAME		l-ae_refb-p09_do	
+local	ae_refb	p10_noassign	RUNS	SAME		l-ae_refb-p10_noassign	
+local	ae_refb	p11_derefblk	RUNS	SILENT	#5381	l-ae_refb-p11_derefblk	POSITION
+local	ae_refb	p12_unless	RUNS	SAME		l-ae_refb-p12_unless	
+local	ae_refb	p13_foreach	RUNS	SAME		l-ae_refb-p13_foreach	
+local	ae_brace	p01_stmt	RUNS	DROP	#5382	l-ae_brace-p01_stmt	SPELLING
+local	ae_brace	p02_assign	RUNS	DROP	#5382	l-ae_brace-p02_assign	SPELLING
+local	ae_brace	p03_modif	RUNS	DROP	#5382	l-ae_brace-p03_modif	SPELLING
+local	ae_brace	p04_ternary	RUNS	LOUD	#5382	l-ae_brace-p04_ternary	SPELLING
+local	ae_brace	p04v_ternary	RUNS	LOUD	#5382	l-ae_brace-p04v_ternary	SPELLING
+local	ae_brace	p05_and	RUNS	DROP	#5382	l-ae_brace-p05_and	SPELLING
+local	ae_brace	p05v_list	RUNS	LOUD	#5382	l-ae_brace-p05v_list	SPELLING
+local	ae_brace	p05w_concat	RUNS	LOUD	#5382	l-ae_brace-p05w_concat	SPELLING
+local	ae_brace	p06_delete	RUNS	LOUD	#5382	l-ae_brace-p06_delete	SPELLING
+local	ae_brace	p06b_delbin	RUNS	LOUD	#5382	l-ae_brace-p06b_delbin	SPELLING
+local	ae_brace	p07_tail	RUNS	DROP	#5382	l-ae_brace-p07_tail	SPELLING
+local	ae_brace	p08_streval	REFUSES	PERL-REFUSES		l-ae_brace-p08_streval	
+local	ae_brace	p09_do	RUNS	DROP	#5382	l-ae_brace-p09_do	SPELLING
+local	ae_brace	p10_noassign	RUNS	LOUD	#5382	l-ae_brace-p10_noassign	SPELLING
+local	ae_brace	p11_derefblk	RUNS	LOUD	#5382	l-ae_brace-p11_derefblk	SPELLING
+local	ae_brace	p12_unless	RUNS	DROP	#5382	l-ae_brace-p12_unless	SPELLING
+local	ae_brace	p13_foreach	RUNS	DROP	#5382	l-ae_brace-p13_foreach	SPELLING
+local	ae_nest	p01_stmt	RUNS	SAME		l-ae_nest-p01_stmt	
+local	ae_nest	p02_assign	RUNS	SAME		l-ae_nest-p02_assign	
+local	ae_nest	p03_modif	RUNS	SAME		l-ae_nest-p03_modif	
+local	ae_nest	p04_ternary	RUNS	LOUD	#5512	l-ae_nest-p04_ternary	POSITION
+local	ae_nest	p04v_ternary	RUNS	LOUD	#5512	l-ae_nest-p04v_ternary	POSITION
+local	ae_nest	p05_and	RUNS	SAME		l-ae_nest-p05_and	
+local	ae_nest	p05v_list	RUNS	SAME		l-ae_nest-p05v_list	
+local	ae_nest	p05w_concat	RUNS	SAME		l-ae_nest-p05w_concat	
+local	ae_nest	p06_delete	RUNS	SAME		l-ae_nest-p06_delete	
+local	ae_nest	p06b_delbin	RUNS	SAME		l-ae_nest-p06b_delbin	
+local	ae_nest	p07_tail	RUNS	SAME		l-ae_nest-p07_tail	
+local	ae_nest	p08_streval	REFUSES	PERL-REFUSES		l-ae_nest-p08_streval	
+local	ae_nest	p09_do	RUNS	SAME		l-ae_nest-p09_do	
+local	ae_nest	p10_noassign	RUNS	SAME		l-ae_nest-p10_noassign	
+local	ae_nest	p11_derefblk	RUNS	SILENT	#5381	l-ae_nest-p11_derefblk	POSITION
+local	ae_nest	p12_unless	RUNS	SAME		l-ae_nest-p12_unless	
+local	ae_nest	p13_foreach	RUNS	SAME		l-ae_nest-p13_foreach	
+local	ae_lex	p01_stmt	RUNS	SAME		l-ae_lex-p01_stmt	
+local	ae_lex	p02_assign	RUNS	SAME		l-ae_lex-p02_assign	
+local	ae_lex	p03_modif	RUNS	SAME		l-ae_lex-p03_modif	
+local	ae_lex	p04_ternary	RUNS	LOUD	#5512	l-ae_lex-p04_ternary	POSITION
+local	ae_lex	p04v_ternary	RUNS	LOUD	#5512	l-ae_lex-p04v_ternary	POSITION
+local	ae_lex	p05_and	RUNS	SAME		l-ae_lex-p05_and	
+local	ae_lex	p05v_list	RUNS	SAME		l-ae_lex-p05v_list	
+local	ae_lex	p05w_concat	RUNS	SAME		l-ae_lex-p05w_concat	
+local	ae_lex	p06_delete	RUNS	SAME		l-ae_lex-p06_delete	
+local	ae_lex	p06b_delbin	RUNS	SAME		l-ae_lex-p06b_delbin	
+local	ae_lex	p07_tail	RUNS	SAME		l-ae_lex-p07_tail	
+local	ae_lex	p08_streval	REFUSES	PERL-REFUSES		l-ae_lex-p08_streval	
+local	ae_lex	p09_do	RUNS	SAME		l-ae_lex-p09_do	
+local	ae_lex	p10_noassign	RUNS	SAME		l-ae_lex-p10_noassign	
+local	ae_lex	p11_derefblk	RUNS	SILENT	#5381	l-ae_lex-p11_derefblk	POSITION
+local	ae_lex	p12_unless	RUNS	SAME		l-ae_lex-p12_unless	
+local	ae_lex	p13_foreach	RUNS	SAME		l-ae_lex-p13_foreach	
+local	ae_expr	p01_stmt	RUNS	SAME		l-ae_expr-p01_stmt	
+local	ae_expr	p02_assign	RUNS	SAME		l-ae_expr-p02_assign	
+local	ae_expr	p03_modif	RUNS	SAME		l-ae_expr-p03_modif	
+local	ae_expr	p04_ternary	RUNS	LOUD	#5512	l-ae_expr-p04_ternary	POSITION
+local	ae_expr	p04v_ternary	RUNS	LOUD	#5512	l-ae_expr-p04v_ternary	POSITION
+local	ae_expr	p05_and	RUNS	SAME		l-ae_expr-p05_and	
+local	ae_expr	p05v_list	RUNS	SAME		l-ae_expr-p05v_list	
+local	ae_expr	p05w_concat	RUNS	SAME		l-ae_expr-p05w_concat	
+local	ae_expr	p06_delete	RUNS	SAME		l-ae_expr-p06_delete	
+local	ae_expr	p06b_delbin	RUNS	SAME		l-ae_expr-p06b_delbin	
+local	ae_expr	p07_tail	RUNS	SAME		l-ae_expr-p07_tail	
+local	ae_expr	p08_streval	REFUSES	PERL-REFUSES		l-ae_expr-p08_streval	
+local	ae_expr	p09_do	RUNS	SAME		l-ae_expr-p09_do	
+local	ae_expr	p10_noassign	RUNS	SAME		l-ae_expr-p10_noassign	
+local	ae_expr	p11_derefblk	RUNS	SILENT	#5381	l-ae_expr-p11_derefblk	POSITION
+local	ae_expr	p12_unless	RUNS	SAME		l-ae_expr-p12_unless	
+local	ae_expr	p13_foreach	RUNS	SAME		l-ae_expr-p13_foreach	
+local	he_plain	p01_stmt	RUNS	SAME		l-he_plain-p01_stmt	
+local	he_plain	p02_assign	RUNS	SAME		l-he_plain-p02_assign	
+local	he_plain	p03_modif	RUNS	SAME		l-he_plain-p03_modif	
+local	he_plain	p04_ternary	RUNS	LOUD	#5512	l-he_plain-p04_ternary	POSITION
+local	he_plain	p04v_ternary	RUNS	LOUD	#5512	l-he_plain-p04v_ternary	POSITION
+local	he_plain	p05_and	RUNS	SAME		l-he_plain-p05_and	
+local	he_plain	p05v_list	RUNS	SAME		l-he_plain-p05v_list	
+local	he_plain	p05w_concat	RUNS	SAME		l-he_plain-p05w_concat	
+local	he_plain	p06_delete	RUNS	SAME		l-he_plain-p06_delete	
+local	he_plain	p06b_delbin	RUNS	SAME		l-he_plain-p06b_delbin	
+local	he_plain	p07_tail	RUNS	SAME		l-he_plain-p07_tail	
+local	he_plain	p08_streval	REFUSES	PERL-REFUSES		l-he_plain-p08_streval	
+local	he_plain	p09_do	RUNS	SAME		l-he_plain-p09_do	
+local	he_plain	p10_noassign	RUNS	SAME		l-he_plain-p10_noassign	
+local	he_plain	p11_derefblk	RUNS	SILENT	#5381	l-he_plain-p11_derefblk	POSITION
+local	he_plain	p12_unless	RUNS	SAME		l-he_plain-p12_unless	
+local	he_plain	p13_foreach	RUNS	SAME		l-he_plain-p13_foreach	
+local	he_new	p01_stmt	RUNS	SAME		l-he_new-p01_stmt	
+local	he_new	p02_assign	RUNS	SAME		l-he_new-p02_assign	
+local	he_new	p03_modif	RUNS	SAME		l-he_new-p03_modif	
+local	he_new	p04_ternary	RUNS	LOUD	#5512	l-he_new-p04_ternary	POSITION
+local	he_new	p04v_ternary	RUNS	LOUD	#5512	l-he_new-p04v_ternary	POSITION
+local	he_new	p05_and	RUNS	SAME		l-he_new-p05_and	
+local	he_new	p05v_list	RUNS	SAME		l-he_new-p05v_list	
+local	he_new	p05w_concat	RUNS	SAME		l-he_new-p05w_concat	
+local	he_new	p06_delete	RUNS	SAME		l-he_new-p06_delete	
+local	he_new	p06b_delbin	RUNS	SAME		l-he_new-p06b_delbin	
+local	he_new	p07_tail	RUNS	SAME		l-he_new-p07_tail	
+local	he_new	p08_streval	REFUSES	PERL-REFUSES		l-he_new-p08_streval	
+local	he_new	p09_do	RUNS	SAME		l-he_new-p09_do	
+local	he_new	p10_noassign	RUNS	SAME		l-he_new-p10_noassign	
+local	he_new	p11_derefblk	RUNS	SILENT	#5381	l-he_new-p11_derefblk	POSITION
+local	he_new	p12_unless	RUNS	SAME		l-he_new-p12_unless	
+local	he_new	p13_foreach	RUNS	SAME		l-he_new-p13_foreach	
+local	he_ref	p01_stmt	RUNS	SAME		l-he_ref-p01_stmt	
+local	he_ref	p02_assign	RUNS	SAME		l-he_ref-p02_assign	
+local	he_ref	p03_modif	RUNS	SAME		l-he_ref-p03_modif	
+local	he_ref	p04_ternary	RUNS	LOUD	#5512	l-he_ref-p04_ternary	POSITION
+local	he_ref	p04v_ternary	RUNS	LOUD	#5512	l-he_ref-p04v_ternary	POSITION
+local	he_ref	p05_and	RUNS	SAME		l-he_ref-p05_and	
+local	he_ref	p05v_list	RUNS	SAME		l-he_ref-p05v_list	
+local	he_ref	p05w_concat	RUNS	SAME		l-he_ref-p05w_concat	
+local	he_ref	p06_delete	RUNS	SAME		l-he_ref-p06_delete	
+local	he_ref	p06b_delbin	RUNS	SAME		l-he_ref-p06b_delbin	
+local	he_ref	p07_tail	RUNS	SAME		l-he_ref-p07_tail	
+local	he_ref	p08_streval	REFUSES	PERL-REFUSES		l-he_ref-p08_streval	
+local	he_ref	p09_do	RUNS	SAME		l-he_ref-p09_do	
+local	he_ref	p10_noassign	RUNS	SAME		l-he_ref-p10_noassign	
+local	he_ref	p11_derefblk	RUNS	SILENT	#5381	l-he_ref-p11_derefblk	POSITION
+local	he_ref	p12_unless	RUNS	SAME		l-he_ref-p12_unless	
+local	he_ref	p13_foreach	RUNS	SAME		l-he_ref-p13_foreach	
+local	he_refb	p01_stmt	RUNS	SAME		l-he_refb-p01_stmt	
+local	he_refb	p02_assign	RUNS	SAME		l-he_refb-p02_assign	
+local	he_refb	p03_modif	RUNS	SAME		l-he_refb-p03_modif	
+local	he_refb	p04_ternary	RUNS	LOUD	#5512	l-he_refb-p04_ternary	POSITION
+local	he_refb	p04v_ternary	RUNS	LOUD	#5512	l-he_refb-p04v_ternary	POSITION
+local	he_refb	p05_and	RUNS	SAME		l-he_refb-p05_and	
+local	he_refb	p05v_list	RUNS	SAME		l-he_refb-p05v_list	
+local	he_refb	p05w_concat	RUNS	SAME		l-he_refb-p05w_concat	
+local	he_refb	p06_delete	RUNS	SAME		l-he_refb-p06_delete	
+local	he_refb	p06b_delbin	RUNS	SAME		l-he_refb-p06b_delbin	
+local	he_refb	p07_tail	RUNS	SAME		l-he_refb-p07_tail	
+local	he_refb	p08_streval	REFUSES	PERL-REFUSES		l-he_refb-p08_streval	
+local	he_refb	p09_do	RUNS	SAME		l-he_refb-p09_do	
+local	he_refb	p10_noassign	RUNS	SAME		l-he_refb-p10_noassign	
+local	he_refb	p11_derefblk	RUNS	SILENT	#5381	l-he_refb-p11_derefblk	POSITION
+local	he_refb	p12_unless	RUNS	SAME		l-he_refb-p12_unless	
+local	he_refb	p13_foreach	RUNS	SAME		l-he_refb-p13_foreach	
+local	he_brace	p01_stmt	RUNS	DROP	#5382	l-he_brace-p01_stmt	SPELLING
+local	he_brace	p02_assign	RUNS	DROP	#5382	l-he_brace-p02_assign	SPELLING
+local	he_brace	p03_modif	RUNS	DROP	#5382	l-he_brace-p03_modif	SPELLING
+local	he_brace	p04_ternary	RUNS	LOUD	#5382	l-he_brace-p04_ternary	SPELLING
+local	he_brace	p04v_ternary	RUNS	LOUD	#5382	l-he_brace-p04v_ternary	SPELLING
+local	he_brace	p05_and	RUNS	DROP	#5382	l-he_brace-p05_and	SPELLING
+local	he_brace	p05v_list	RUNS	LOUD	#5382	l-he_brace-p05v_list	SPELLING
+local	he_brace	p05w_concat	RUNS	LOUD	#5382	l-he_brace-p05w_concat	SPELLING
+local	he_brace	p06_delete	RUNS	LOUD	#5382	l-he_brace-p06_delete	SPELLING
+local	he_brace	p06b_delbin	RUNS	LOUD	#5382	l-he_brace-p06b_delbin	SPELLING
+local	he_brace	p07_tail	RUNS	DROP	#5382	l-he_brace-p07_tail	SPELLING
+local	he_brace	p08_streval	REFUSES	PERL-REFUSES		l-he_brace-p08_streval	
+local	he_brace	p09_do	RUNS	DROP	#5382	l-he_brace-p09_do	SPELLING
+local	he_brace	p10_noassign	RUNS	LOUD	#5382	l-he_brace-p10_noassign	SPELLING
+local	he_brace	p11_derefblk	RUNS	LOUD	#5382	l-he_brace-p11_derefblk	SPELLING
+local	he_brace	p12_unless	RUNS	DROP	#5382	l-he_brace-p12_unless	SPELLING
+local	he_brace	p13_foreach	RUNS	DROP	#5382	l-he_brace-p13_foreach	SPELLING
+local	he_nest	p01_stmt	RUNS	SAME		l-he_nest-p01_stmt	
+local	he_nest	p02_assign	RUNS	SAME		l-he_nest-p02_assign	
+local	he_nest	p03_modif	RUNS	SAME		l-he_nest-p03_modif	
+local	he_nest	p04_ternary	RUNS	LOUD	#5512	l-he_nest-p04_ternary	POSITION
+local	he_nest	p04v_ternary	RUNS	LOUD	#5512	l-he_nest-p04v_ternary	POSITION
+local	he_nest	p05_and	RUNS	SAME		l-he_nest-p05_and	
+local	he_nest	p05v_list	RUNS	SAME		l-he_nest-p05v_list	
+local	he_nest	p05w_concat	RUNS	SAME		l-he_nest-p05w_concat	
+local	he_nest	p06_delete	RUNS	SAME		l-he_nest-p06_delete	
+local	he_nest	p06b_delbin	RUNS	SAME		l-he_nest-p06b_delbin	
+local	he_nest	p07_tail	RUNS	SAME		l-he_nest-p07_tail	
+local	he_nest	p08_streval	REFUSES	PERL-REFUSES		l-he_nest-p08_streval	
+local	he_nest	p09_do	RUNS	SAME		l-he_nest-p09_do	
+local	he_nest	p10_noassign	RUNS	SAME		l-he_nest-p10_noassign	
+local	he_nest	p11_derefblk	RUNS	SILENT	#5381	l-he_nest-p11_derefblk	POSITION
+local	he_nest	p12_unless	RUNS	SAME		l-he_nest-p12_unless	
+local	he_nest	p13_foreach	RUNS	SAME		l-he_nest-p13_foreach	
+local	he_lex	p01_stmt	RUNS	SAME		l-he_lex-p01_stmt	
+local	he_lex	p02_assign	RUNS	SAME		l-he_lex-p02_assign	
+local	he_lex	p03_modif	RUNS	SAME		l-he_lex-p03_modif	
+local	he_lex	p04_ternary	RUNS	LOUD	#5512	l-he_lex-p04_ternary	POSITION
+local	he_lex	p04v_ternary	RUNS	LOUD	#5512	l-he_lex-p04v_ternary	POSITION
+local	he_lex	p05_and	RUNS	SAME		l-he_lex-p05_and	
+local	he_lex	p05v_list	RUNS	SAME		l-he_lex-p05v_list	
+local	he_lex	p05w_concat	RUNS	SAME		l-he_lex-p05w_concat	
+local	he_lex	p06_delete	RUNS	SAME		l-he_lex-p06_delete	
+local	he_lex	p06b_delbin	RUNS	SAME		l-he_lex-p06b_delbin	
+local	he_lex	p07_tail	RUNS	SAME		l-he_lex-p07_tail	
+local	he_lex	p08_streval	REFUSES	PERL-REFUSES		l-he_lex-p08_streval	
+local	he_lex	p09_do	RUNS	SAME		l-he_lex-p09_do	
+local	he_lex	p10_noassign	RUNS	SAME		l-he_lex-p10_noassign	
+local	he_lex	p11_derefblk	RUNS	SILENT	#5381	l-he_lex-p11_derefblk	POSITION
+local	he_lex	p12_unless	RUNS	SAME		l-he_lex-p12_unless	
+local	he_lex	p13_foreach	RUNS	SAME		l-he_lex-p13_foreach	
+local	he_expr	p01_stmt	RUNS	SAME		l-he_expr-p01_stmt	
+local	he_expr	p02_assign	RUNS	SAME		l-he_expr-p02_assign	
+local	he_expr	p03_modif	RUNS	SAME		l-he_expr-p03_modif	
+local	he_expr	p04_ternary	RUNS	LOUD	#5512	l-he_expr-p04_ternary	POSITION
+local	he_expr	p04v_ternary	RUNS	LOUD	#5512	l-he_expr-p04v_ternary	POSITION
+local	he_expr	p05_and	RUNS	SAME		l-he_expr-p05_and	
+local	he_expr	p05v_list	RUNS	SAME		l-he_expr-p05v_list	
+local	he_expr	p05w_concat	RUNS	SAME		l-he_expr-p05w_concat	
+local	he_expr	p06_delete	RUNS	SAME		l-he_expr-p06_delete	
+local	he_expr	p06b_delbin	RUNS	SAME		l-he_expr-p06b_delbin	
+local	he_expr	p07_tail	RUNS	SAME		l-he_expr-p07_tail	
+local	he_expr	p08_streval	REFUSES	PERL-REFUSES		l-he_expr-p08_streval	
+local	he_expr	p09_do	RUNS	SAME		l-he_expr-p09_do	
+local	he_expr	p10_noassign	RUNS	SAME		l-he_expr-p10_noassign	
+local	he_expr	p11_derefblk	RUNS	SILENT	#5381	l-he_expr-p11_derefblk	POSITION
+local	he_expr	p12_unless	RUNS	SAME		l-he_expr-p12_unless	
+local	he_expr	p13_foreach	RUNS	SAME		l-he_expr-p13_foreach	
+local	as_plain	p01_stmt	RUNS	SAME		l-as_plain-p01_stmt	
+local	as_plain	p02_assign	RUNS	SAME		l-as_plain-p02_assign	
+local	as_plain	p03_modif	RUNS	SAME		l-as_plain-p03_modif	
+local	as_plain	p04_ternary	RUNS	LOUD	#5512	l-as_plain-p04_ternary	POSITION
+local	as_plain	p04v_ternary	RUNS	LOUD	#5512	l-as_plain-p04v_ternary	POSITION
+local	as_plain	p05_and	RUNS	SAME		l-as_plain-p05_and	
+local	as_plain	p05v_list	RUNS	SAME		l-as_plain-p05v_list	
+local	as_plain	p05w_concat	RUNS	SILENT	#5763	l-as_plain-p05w_concat	POSITION
+local	as_plain	p06_delete	RUNS	SAME		l-as_plain-p06_delete	
+local	as_plain	p06b_delbin	RUNS	SAME		l-as_plain-p06b_delbin	
+local	as_plain	p07_tail	RUNS	SAME		l-as_plain-p07_tail	
+local	as_plain	p08_streval	REFUSES	PERL-REFUSES		l-as_plain-p08_streval	
+local	as_plain	p09_do	RUNS	SAME		l-as_plain-p09_do	
+local	as_plain	p10_noassign	RUNS	SAME		l-as_plain-p10_noassign	
+local	as_plain	p11_derefblk	RUNS	SILENT	#5381	l-as_plain-p11_derefblk	POSITION
+local	as_plain	p12_unless	RUNS	SAME		l-as_plain-p12_unless	
+local	as_plain	p13_foreach	RUNS	SAME		l-as_plain-p13_foreach	
+local	as_ref	p01_stmt	RUNS	SAME		l-as_ref-p01_stmt	
+local	as_ref	p02_assign	RUNS	SAME		l-as_ref-p02_assign	
+local	as_ref	p03_modif	RUNS	SAME		l-as_ref-p03_modif	
+local	as_ref	p04_ternary	RUNS	LOUD	#5512	l-as_ref-p04_ternary	POSITION
+local	as_ref	p04v_ternary	RUNS	LOUD	#5512	l-as_ref-p04v_ternary	POSITION
+local	as_ref	p05_and	RUNS	SAME		l-as_ref-p05_and	
+local	as_ref	p05v_list	RUNS	SAME		l-as_ref-p05v_list	
+local	as_ref	p05w_concat	RUNS	SILENT	#5763	l-as_ref-p05w_concat	POSITION
+local	as_ref	p06_delete	RUNS	SAME		l-as_ref-p06_delete	
+local	as_ref	p06b_delbin	RUNS	SAME		l-as_ref-p06b_delbin	
+local	as_ref	p07_tail	RUNS	SAME		l-as_ref-p07_tail	
+local	as_ref	p08_streval	REFUSES	PERL-REFUSES		l-as_ref-p08_streval	
+local	as_ref	p09_do	RUNS	SAME		l-as_ref-p09_do	
+local	as_ref	p10_noassign	RUNS	SAME		l-as_ref-p10_noassign	
+local	as_ref	p11_derefblk	RUNS	SILENT	#5381	l-as_ref-p11_derefblk	POSITION
+local	as_ref	p12_unless	RUNS	SAME		l-as_ref-p12_unless	
+local	as_ref	p13_foreach	RUNS	SAME		l-as_ref-p13_foreach	
+local	as_arrow	p01_stmt	RUNS	SAME		l-as_arrow-p01_stmt	
+local	as_arrow	p02_assign	RUNS	SAME		l-as_arrow-p02_assign	
+local	as_arrow	p03_modif	RUNS	SAME		l-as_arrow-p03_modif	
+local	as_arrow	p04_ternary	RUNS	LOUD	#5512	l-as_arrow-p04_ternary	POSITION
+local	as_arrow	p04v_ternary	RUNS	LOUD	#5512	l-as_arrow-p04v_ternary	POSITION
+local	as_arrow	p05_and	RUNS	SAME		l-as_arrow-p05_and	
+local	as_arrow	p05v_list	RUNS	LOUD	#5763	l-as_arrow-p05v_list	POSITION
+local	as_arrow	p05w_concat	RUNS	LOUD	#5763	l-as_arrow-p05w_concat	POSITION
+local	as_arrow	p06_delete	RUNS	LOUD	#5763	l-as_arrow-p06_delete	POSITION
+local	as_arrow	p06b_delbin	RUNS	LOUD	#5763	l-as_arrow-p06b_delbin	POSITION
+local	as_arrow	p07_tail	RUNS	SAME		l-as_arrow-p07_tail	
+local	as_arrow	p08_streval	REFUSES	PERL-REFUSES		l-as_arrow-p08_streval	
+local	as_arrow	p09_do	RUNS	SAME		l-as_arrow-p09_do	
+local	as_arrow	p10_noassign	RUNS	LOUD	#5763	l-as_arrow-p10_noassign	POSITION
+local	as_arrow	p11_derefblk	RUNS	LOUD	#5763	l-as_arrow-p11_derefblk	POSITION
+local	as_arrow	p12_unless	RUNS	SAME		l-as_arrow-p12_unless	
+local	as_arrow	p13_foreach	RUNS	SAME		l-as_arrow-p13_foreach	
+local	as_lex	p01_stmt	RUNS	SAME		l-as_lex-p01_stmt	
+local	as_lex	p02_assign	RUNS	SAME		l-as_lex-p02_assign	
+local	as_lex	p03_modif	RUNS	SAME		l-as_lex-p03_modif	
+local	as_lex	p04_ternary	RUNS	LOUD	#5512	l-as_lex-p04_ternary	POSITION
+local	as_lex	p04v_ternary	RUNS	LOUD	#5512	l-as_lex-p04v_ternary	POSITION
+local	as_lex	p05_and	RUNS	SAME		l-as_lex-p05_and	
+local	as_lex	p05v_list	RUNS	SAME		l-as_lex-p05v_list	
+local	as_lex	p05w_concat	RUNS	SILENT	#5763	l-as_lex-p05w_concat	POSITION
+local	as_lex	p06_delete	RUNS	SAME		l-as_lex-p06_delete	
+local	as_lex	p06b_delbin	RUNS	SAME		l-as_lex-p06b_delbin	
+local	as_lex	p07_tail	RUNS	SAME		l-as_lex-p07_tail	
+local	as_lex	p08_streval	REFUSES	PERL-REFUSES		l-as_lex-p08_streval	
+local	as_lex	p09_do	RUNS	SAME		l-as_lex-p09_do	
+local	as_lex	p10_noassign	RUNS	SAME		l-as_lex-p10_noassign	
+local	as_lex	p11_derefblk	RUNS	SILENT	#5381	l-as_lex-p11_derefblk	POSITION
+local	as_lex	p12_unless	RUNS	SAME		l-as_lex-p12_unless	
+local	as_lex	p13_foreach	RUNS	SAME		l-as_lex-p13_foreach	
+local	hs_plain	p01_stmt	RUNS	SAME		l-hs_plain-p01_stmt	
+local	hs_plain	p02_assign	RUNS	SAME		l-hs_plain-p02_assign	
+local	hs_plain	p03_modif	RUNS	SAME		l-hs_plain-p03_modif	
+local	hs_plain	p04_ternary	RUNS	LOUD	#5512	l-hs_plain-p04_ternary	POSITION
+local	hs_plain	p04v_ternary	RUNS	LOUD	#5512	l-hs_plain-p04v_ternary	POSITION
+local	hs_plain	p05_and	RUNS	SAME		l-hs_plain-p05_and	
+local	hs_plain	p05v_list	RUNS	SAME		l-hs_plain-p05v_list	
+local	hs_plain	p05w_concat	RUNS	SILENT	#5763	l-hs_plain-p05w_concat	POSITION
+local	hs_plain	p06_delete	RUNS	SAME		l-hs_plain-p06_delete	
+local	hs_plain	p06b_delbin	RUNS	SAME		l-hs_plain-p06b_delbin	
+local	hs_plain	p07_tail	RUNS	SAME		l-hs_plain-p07_tail	
+local	hs_plain	p08_streval	REFUSES	PERL-REFUSES		l-hs_plain-p08_streval	
+local	hs_plain	p09_do	RUNS	SAME		l-hs_plain-p09_do	
+local	hs_plain	p10_noassign	RUNS	SAME		l-hs_plain-p10_noassign	
+local	hs_plain	p11_derefblk	RUNS	SILENT	#5381	l-hs_plain-p11_derefblk	POSITION
+local	hs_plain	p12_unless	RUNS	SAME		l-hs_plain-p12_unless	
+local	hs_plain	p13_foreach	RUNS	SAME		l-hs_plain-p13_foreach	
+local	hs_ref	p01_stmt	RUNS	SAME		l-hs_ref-p01_stmt	
+local	hs_ref	p02_assign	RUNS	SAME		l-hs_ref-p02_assign	
+local	hs_ref	p03_modif	RUNS	SAME		l-hs_ref-p03_modif	
+local	hs_ref	p04_ternary	RUNS	LOUD	#5512	l-hs_ref-p04_ternary	POSITION
+local	hs_ref	p04v_ternary	RUNS	LOUD	#5512	l-hs_ref-p04v_ternary	POSITION
+local	hs_ref	p05_and	RUNS	SAME		l-hs_ref-p05_and	
+local	hs_ref	p05v_list	RUNS	SAME		l-hs_ref-p05v_list	
+local	hs_ref	p05w_concat	RUNS	SILENT	#5763	l-hs_ref-p05w_concat	POSITION
+local	hs_ref	p06_delete	RUNS	SAME		l-hs_ref-p06_delete	
+local	hs_ref	p06b_delbin	RUNS	SAME		l-hs_ref-p06b_delbin	
+local	hs_ref	p07_tail	RUNS	SAME		l-hs_ref-p07_tail	
+local	hs_ref	p08_streval	REFUSES	PERL-REFUSES		l-hs_ref-p08_streval	
+local	hs_ref	p09_do	RUNS	SAME		l-hs_ref-p09_do	
+local	hs_ref	p10_noassign	RUNS	SAME		l-hs_ref-p10_noassign	
+local	hs_ref	p11_derefblk	RUNS	SILENT	#5381	l-hs_ref-p11_derefblk	POSITION
+local	hs_ref	p12_unless	RUNS	SAME		l-hs_ref-p12_unless	
+local	hs_ref	p13_foreach	RUNS	SAME		l-hs_ref-p13_foreach	
+local	hs_arrow	p01_stmt	RUNS	SAME		l-hs_arrow-p01_stmt	
+local	hs_arrow	p02_assign	RUNS	SAME		l-hs_arrow-p02_assign	
+local	hs_arrow	p03_modif	RUNS	SAME		l-hs_arrow-p03_modif	
+local	hs_arrow	p04_ternary	RUNS	LOUD	#5512	l-hs_arrow-p04_ternary	POSITION
+local	hs_arrow	p04v_ternary	RUNS	LOUD	#5512	l-hs_arrow-p04v_ternary	POSITION
+local	hs_arrow	p05_and	RUNS	SAME		l-hs_arrow-p05_and	
+local	hs_arrow	p05v_list	RUNS	LOUD	#5763	l-hs_arrow-p05v_list	POSITION
+local	hs_arrow	p05w_concat	RUNS	LOUD	#5763	l-hs_arrow-p05w_concat	POSITION
+local	hs_arrow	p06_delete	RUNS	LOUD	#5763	l-hs_arrow-p06_delete	POSITION
+local	hs_arrow	p06b_delbin	RUNS	LOUD	#5763	l-hs_arrow-p06b_delbin	POSITION
+local	hs_arrow	p07_tail	RUNS	SAME		l-hs_arrow-p07_tail	
+local	hs_arrow	p08_streval	REFUSES	PERL-REFUSES		l-hs_arrow-p08_streval	
+local	hs_arrow	p09_do	RUNS	SAME		l-hs_arrow-p09_do	
+local	hs_arrow	p10_noassign	RUNS	LOUD	#5763	l-hs_arrow-p10_noassign	POSITION
+local	hs_arrow	p11_derefblk	RUNS	LOUD	#5763	l-hs_arrow-p11_derefblk	POSITION
+local	hs_arrow	p12_unless	RUNS	SAME		l-hs_arrow-p12_unless	
+local	hs_arrow	p13_foreach	RUNS	SAME		l-hs_arrow-p13_foreach	
+local	hs_lex	p01_stmt	RUNS	SAME		l-hs_lex-p01_stmt	
+local	hs_lex	p02_assign	RUNS	SAME		l-hs_lex-p02_assign	
+local	hs_lex	p03_modif	RUNS	SAME		l-hs_lex-p03_modif	
+local	hs_lex	p04_ternary	RUNS	LOUD	#5512	l-hs_lex-p04_ternary	POSITION
+local	hs_lex	p04v_ternary	RUNS	LOUD	#5512	l-hs_lex-p04v_ternary	POSITION
+local	hs_lex	p05_and	RUNS	SAME		l-hs_lex-p05_and	
+local	hs_lex	p05v_list	RUNS	SAME		l-hs_lex-p05v_list	
+local	hs_lex	p05w_concat	RUNS	SILENT	#5763	l-hs_lex-p05w_concat	POSITION
+local	hs_lex	p06_delete	RUNS	SAME		l-hs_lex-p06_delete	
+local	hs_lex	p06b_delbin	RUNS	SAME		l-hs_lex-p06b_delbin	
+local	hs_lex	p07_tail	RUNS	SAME		l-hs_lex-p07_tail	
+local	hs_lex	p08_streval	REFUSES	PERL-REFUSES		l-hs_lex-p08_streval	
+local	hs_lex	p09_do	RUNS	SAME		l-hs_lex-p09_do	
+local	hs_lex	p10_noassign	RUNS	SAME		l-hs_lex-p10_noassign	
+local	hs_lex	p11_derefblk	RUNS	SILENT	#5381	l-hs_lex-p11_derefblk	POSITION
+local	hs_lex	p12_unless	RUNS	SAME		l-hs_lex-p12_unless	
+local	hs_lex	p13_foreach	RUNS	SAME		l-hs_lex-p13_foreach	
+local	hs_kv	p01_stmt	REFUSES	PERL-REFUSES		l-hs_kv-p01_stmt	
+local	hs_kv	p02_assign	REFUSES	PERL-REFUSES		l-hs_kv-p02_assign	
+local	hs_kv	p03_modif	REFUSES	PERL-REFUSES		l-hs_kv-p03_modif	
+local	hs_kv	p04_ternary	REFUSES	PERL-REFUSES		l-hs_kv-p04_ternary	
+local	hs_kv	p04v_ternary	REFUSES	PERL-REFUSES		l-hs_kv-p04v_ternary	
+local	hs_kv	p05_and	REFUSES	PERL-REFUSES		l-hs_kv-p05_and	
+local	hs_kv	p05v_list	REFUSES	PERL-REFUSES		l-hs_kv-p05v_list	
+local	hs_kv	p05w_concat	REFUSES	PERL-REFUSES		l-hs_kv-p05w_concat	
+local	hs_kv	p06_delete	REFUSES	PERL-REFUSES		l-hs_kv-p06_delete	
+local	hs_kv	p06b_delbin	REFUSES	PERL-REFUSES		l-hs_kv-p06b_delbin	
+local	hs_kv	p07_tail	REFUSES	PERL-REFUSES		l-hs_kv-p07_tail	
+local	hs_kv	p08_streval	REFUSES	PERL-REFUSES		l-hs_kv-p08_streval	
+local	hs_kv	p09_do	REFUSES	PERL-REFUSES		l-hs_kv-p09_do	
+local	hs_kv	p10_noassign	REFUSES	PERL-REFUSES		l-hs_kv-p10_noassign	
+local	hs_kv	p11_derefblk	REFUSES	PERL-REFUSES		l-hs_kv-p11_derefblk	
+local	hs_kv	p12_unless	REFUSES	PERL-REFUSES		l-hs_kv-p12_unless	
+local	hs_kv	p13_foreach	REFUSES	PERL-REFUSES		l-hs_kv-p13_foreach	
+local	g_plain	p01_stmt	RUNS	SAME		l-g_plain-p01_stmt	
+local	g_plain	p02_assign	RUNS	SAME		l-g_plain-p02_assign	
+local	g_plain	p03_modif	RUNS	SAME		l-g_plain-p03_modif	
+local	g_plain	p04_ternary	RUNS	LOUD	#5512	l-g_plain-p04_ternary	POSITION
+local	g_plain	p04v_ternary	RUNS	LOUD	#5512	l-g_plain-p04v_ternary	POSITION
+local	g_plain	p05_and	RUNS	SAME		l-g_plain-p05_and	
+local	g_plain	p05v_list	RUNS	SILENT	#5763	l-g_plain-p05v_list	POSITION
+local	g_plain	p05w_concat	RUNS	SILENT	#5763	l-g_plain-p05w_concat	POSITION
+local	g_plain	p07_tail	RUNS	SILENT	#5763	l-g_plain-p07_tail	POSITION
+local	g_plain	p08_streval	REFUSES	PERL-REFUSES		l-g_plain-p08_streval	
+local	g_plain	p09_do	RUNS	SAME		l-g_plain-p09_do	
+local	g_plain	p10_noassign	RUNS	SAME		l-g_plain-p10_noassign	
+local	g_plain	p11_derefblk	RUNS	SILENT	#5381	l-g_plain-p11_derefblk	POSITION
+local	g_plain	p12_unless	RUNS	SAME		l-g_plain-p12_unless	
+local	g_plain	p13_foreach	RUNS	SAME		l-g_plain-p13_foreach	
+local	g_qual	p01_stmt	RUNS	SAME		l-g_qual-p01_stmt	
+local	g_qual	p02_assign	RUNS	SAME		l-g_qual-p02_assign	
+local	g_qual	p03_modif	RUNS	SAME		l-g_qual-p03_modif	
+local	g_qual	p04_ternary	RUNS	LOUD	#5512	l-g_qual-p04_ternary	POSITION
+local	g_qual	p04v_ternary	RUNS	LOUD	#5512	l-g_qual-p04v_ternary	POSITION
+local	g_qual	p05_and	RUNS	SAME		l-g_qual-p05_and	
+local	g_qual	p05v_list	RUNS	SILENT	#5763	l-g_qual-p05v_list	POSITION
+local	g_qual	p05w_concat	RUNS	SILENT	#5763	l-g_qual-p05w_concat	POSITION
+local	g_qual	p07_tail	RUNS	SILENT	#5763	l-g_qual-p07_tail	POSITION
+local	g_qual	p08_streval	REFUSES	PERL-REFUSES		l-g_qual-p08_streval	
+local	g_qual	p09_do	RUNS	SAME		l-g_qual-p09_do	
+local	g_qual	p10_noassign	RUNS	SAME		l-g_qual-p10_noassign	
+local	g_qual	p11_derefblk	RUNS	SILENT	#5381	l-g_qual-p11_derefblk	POSITION
+local	g_qual	p12_unless	RUNS	SAME		l-g_qual-p12_unless	
+local	g_qual	p13_foreach	RUNS	SAME		l-g_qual-p13_foreach	
+local	x_us	p01_stmt	RUNS	SAME		l-x_us-p01_stmt	
+local	x_us	p02_assign	RUNS	SAME		l-x_us-p02_assign	
+local	x_us	p03_modif	RUNS	SAME		l-x_us-p03_modif	
+local	x_us	p04_ternary	RUNS	LOUD	#5512	l-x_us-p04_ternary	POSITION
+local	x_us	p04v_ternary	RUNS	LOUD	#5512	l-x_us-p04v_ternary	POSITION
+local	x_us	p05_and	RUNS	SAME		l-x_us-p05_and	
+local	x_us	p05v_list	RUNS	SAME		l-x_us-p05v_list	
+local	x_us	p05w_concat	RUNS	SAME		l-x_us-p05w_concat	
+local	x_us	p07_tail	RUNS	SAME		l-x_us-p07_tail	
+local	x_us	p08_streval	REFUSES	PERL-REFUSES		l-x_us-p08_streval	
+local	x_us	p09_do	RUNS	SAME		l-x_us-p09_do	
+local	x_us	p10_noassign	RUNS	SAME		l-x_us-p10_noassign	
+local	x_us	p11_derefblk	RUNS	SILENT	#5381	l-x_us-p11_derefblk	POSITION
+local	x_us	p12_unless	RUNS	SAME		l-x_us-p12_unless	
+local	x_us	p13_foreach	RUNS	SAME		l-x_us-p13_foreach	
+local	x_rs	p01_stmt	RUNS	SAME		l-x_rs-p01_stmt	
+local	x_rs	p02_assign	RUNS	SAME		l-x_rs-p02_assign	
+local	x_rs	p03_modif	RUNS	SAME		l-x_rs-p03_modif	
+local	x_rs	p04_ternary	RUNS	LOUD	#5512	l-x_rs-p04_ternary	POSITION
+local	x_rs	p04v_ternary	RUNS	LOUD	#5512	l-x_rs-p04v_ternary	POSITION
+local	x_rs	p05_and	RUNS	SAME		l-x_rs-p05_and	
+local	x_rs	p05v_list	RUNS	SAME		l-x_rs-p05v_list	
+local	x_rs	p05w_concat	RUNS	SAME		l-x_rs-p05w_concat	
+local	x_rs	p07_tail	RUNS	SAME		l-x_rs-p07_tail	
+local	x_rs	p08_streval	REFUSES	PERL-REFUSES		l-x_rs-p08_streval	
+local	x_rs	p09_do	RUNS	SAME		l-x_rs-p09_do	
+local	x_rs	p10_noassign	RUNS	SAME		l-x_rs-p10_noassign	
+local	x_rs	p11_derefblk	RUNS	SILENT	#5381	l-x_rs-p11_derefblk	POSITION
+local	x_rs	p12_unless	RUNS	SAME		l-x_rs-p12_unless	
+local	x_rs	p13_foreach	RUNS	SAME		l-x_rs-p13_foreach	
+local	x_ofs	p01_stmt	RUNS	SAME		l-x_ofs-p01_stmt	
+local	x_ofs	p02_assign	RUNS	SAME		l-x_ofs-p02_assign	
+local	x_ofs	p03_modif	RUNS	SAME		l-x_ofs-p03_modif	
+local	x_ofs	p04_ternary	RUNS	LOUD	#5512	l-x_ofs-p04_ternary	POSITION
+local	x_ofs	p04v_ternary	RUNS	LOUD	#5512	l-x_ofs-p04v_ternary	POSITION
+local	x_ofs	p05_and	RUNS	SAME		l-x_ofs-p05_and	
+local	x_ofs	p05v_list	RUNS	SAME		l-x_ofs-p05v_list	
+local	x_ofs	p05w_concat	RUNS	SAME		l-x_ofs-p05w_concat	
+local	x_ofs	p07_tail	RUNS	SILENT	#5763	l-x_ofs-p07_tail	POSITION
+local	x_ofs	p08_streval	RUNS	SAME		l-x_ofs-p08_streval	
+local	x_ofs	p09_do	RUNS	SAME		l-x_ofs-p09_do	
+local	x_ofs	p10_noassign	RUNS	SAME		l-x_ofs-p10_noassign	
+local	x_ofs	p11_derefblk	RUNS	SILENT	#5381	l-x_ofs-p11_derefblk	POSITION
+local	x_ofs	p12_unless	RUNS	SAME		l-x_ofs-p12_unless	
+local	x_ofs	p13_foreach	RUNS	SAME		l-x_ofs-p13_foreach	
+local	x_ors	p01_stmt	RUNS	SAME		l-x_ors-p01_stmt	
+local	x_ors	p02_assign	RUNS	SAME		l-x_ors-p02_assign	
+local	x_ors	p03_modif	RUNS	SAME		l-x_ors-p03_modif	
+local	x_ors	p04_ternary	RUNS	LOUD	#5512	l-x_ors-p04_ternary	POSITION
+local	x_ors	p04v_ternary	RUNS	LOUD	#5512	l-x_ors-p04v_ternary	POSITION
+local	x_ors	p05_and	RUNS	SAME		l-x_ors-p05_and	
+local	x_ors	p05v_list	RUNS	SAME		l-x_ors-p05v_list	
+local	x_ors	p05w_concat	RUNS	SAME		l-x_ors-p05w_concat	
+local	x_ors	p07_tail	RUNS	SILENT	#5763	l-x_ors-p07_tail	POSITION
+local	x_ors	p08_streval	REFUSES	PERL-REFUSES		l-x_ors-p08_streval	
+local	x_ors	p09_do	RUNS	SAME		l-x_ors-p09_do	
+local	x_ors	p10_noassign	RUNS	SAME		l-x_ors-p10_noassign	
+local	x_ors	p11_derefblk	RUNS	SILENT	#5381	l-x_ors-p11_derefblk	POSITION
+local	x_ors	p12_unless	RUNS	SAME		l-x_ors-p12_unless	
+local	x_ors	p13_foreach	RUNS	SAME		l-x_ors-p13_foreach	
+local	x_lsep	p01_stmt	RUNS	STDERR-ONLY		l-x_lsep-p01_stmt	
+local	x_lsep	p02_assign	RUNS	SAME		l-x_lsep-p02_assign	
+local	x_lsep	p03_modif	RUNS	SAME		l-x_lsep-p03_modif	
+local	x_lsep	p04_ternary	RUNS	LOUD	#5512	l-x_lsep-p04_ternary	POSITION
+local	x_lsep	p04v_ternary	RUNS	LOUD	#5512	l-x_lsep-p04v_ternary	POSITION
+local	x_lsep	p05_and	RUNS	SAME		l-x_lsep-p05_and	
+local	x_lsep	p05v_list	RUNS	SAME		l-x_lsep-p05v_list	
+local	x_lsep	p05w_concat	RUNS	SAME		l-x_lsep-p05w_concat	
+local	x_lsep	p07_tail	RUNS	SILENT	#5763	l-x_lsep-p07_tail	POSITION
+local	x_lsep	p08_streval	RUNS	SAME		l-x_lsep-p08_streval	
+local	x_lsep	p09_do	RUNS	SAME		l-x_lsep-p09_do	
+local	x_lsep	p10_noassign	RUNS	STDERR-ONLY		l-x_lsep-p10_noassign	
+local	x_lsep	p11_derefblk	RUNS	SILENT	#5381	l-x_lsep-p11_derefblk	POSITION
+local	x_lsep	p12_unless	RUNS	SAME		l-x_lsep-p12_unless	
+local	x_lsep	p13_foreach	RUNS	SAME		l-x_lsep-p13_foreach	
+local	x_semi	p01_stmt	RUNS	SAME		l-x_semi-p01_stmt	
+local	x_semi	p02_assign	RUNS	SAME		l-x_semi-p02_assign	
+local	x_semi	p03_modif	RUNS	SAME		l-x_semi-p03_modif	
+local	x_semi	p04_ternary	RUNS	LOUD	#5512	l-x_semi-p04_ternary	POSITION
+local	x_semi	p04v_ternary	RUNS	LOUD	#5512	l-x_semi-p04v_ternary	POSITION
+local	x_semi	p05_and	RUNS	SAME		l-x_semi-p05_and	
+local	x_semi	p05v_list	RUNS	SAME		l-x_semi-p05v_list	
+local	x_semi	p05w_concat	RUNS	SAME		l-x_semi-p05w_concat	
+local	x_semi	p07_tail	RUNS	SILENT	#5763	l-x_semi-p07_tail	POSITION
+local	x_semi	p08_streval	REFUSES	PERL-REFUSES		l-x_semi-p08_streval	
+local	x_semi	p09_do	RUNS	SAME		l-x_semi-p09_do	
+local	x_semi	p10_noassign	RUNS	SAME		l-x_semi-p10_noassign	
+local	x_semi	p11_derefblk	RUNS	SILENT	#5381	l-x_semi-p11_derefblk	POSITION
+local	x_semi	p12_unless	RUNS	SAME		l-x_semi-p12_unless	
+local	x_semi	p13_foreach	RUNS	SAME		l-x_semi-p13_foreach	
+local	x_zero	p01_stmt	RUNS	SILENT	#5766	l-x_zero-p01_stmt	MAGIC
+local	x_zero	p02_assign	RUNS	SAME		l-x_zero-p02_assign	
+local	x_zero	p03_modif	RUNS	SAME		l-x_zero-p03_modif	
+local	x_zero	p04_ternary	RUNS	LOUD	#5512	l-x_zero-p04_ternary	POSITION
+local	x_zero	p04v_ternary	RUNS	LOUD	#5512	l-x_zero-p04v_ternary	POSITION
+local	x_zero	p05_and	RUNS	SAME		l-x_zero-p05_and	
+local	x_zero	p05v_list	RUNS	SAME		l-x_zero-p05v_list	
+local	x_zero	p05w_concat	RUNS	SAME		l-x_zero-p05w_concat	
+local	x_zero	p07_tail	RUNS	SAME		l-x_zero-p07_tail	
+local	x_zero	p08_streval	REFUSES	PERL-REFUSES		l-x_zero-p08_streval	
+local	x_zero	p09_do	RUNS	SAME		l-x_zero-p09_do	
+local	x_zero	p10_noassign	RUNS	SILENT	#5766	l-x_zero-p10_noassign	MAGIC
+local	x_zero	p11_derefblk	RUNS	SILENT	#5381	l-x_zero-p11_derefblk	POSITION
+local	x_zero	p12_unless	RUNS	SAME		l-x_zero-p12_unless	
+local	x_zero	p13_foreach	RUNS	SAME		l-x_zero-p13_foreach	
+local	x_autof	p01_stmt	RUNS	SAME		l-x_autof-p01_stmt	
+local	x_autof	p02_assign	RUNS	SAME		l-x_autof-p02_assign	
+local	x_autof	p03_modif	RUNS	SAME		l-x_autof-p03_modif	
+local	x_autof	p04_ternary	RUNS	LOUD	#5512	l-x_autof-p04_ternary	POSITION
+local	x_autof	p04v_ternary	RUNS	LOUD	#5512	l-x_autof-p04v_ternary	POSITION
+local	x_autof	p05_and	RUNS	SAME		l-x_autof-p05_and	
+local	x_autof	p05v_list	RUNS	SAME		l-x_autof-p05v_list	
+local	x_autof	p05w_concat	RUNS	SAME		l-x_autof-p05w_concat	
+local	x_autof	p07_tail	RUNS	SILENT	#5763	l-x_autof-p07_tail	POSITION
+local	x_autof	p08_streval	RUNS	SAME		l-x_autof-p08_streval	
+local	x_autof	p09_do	RUNS	SAME		l-x_autof-p09_do	
+local	x_autof	p10_noassign	RUNS	SAME		l-x_autof-p10_noassign	
+local	x_autof	p11_derefblk	RUNS	SILENT	#5381	l-x_autof-p11_derefblk	POSITION
+local	x_autof	p12_unless	RUNS	SAME		l-x_autof-p12_unless	
+local	x_autof	p13_foreach	RUNS	SAME		l-x_autof-p13_foreach	
+local	x_evalerr	p01_stmt	RUNS	SAME		l-x_evalerr-p01_stmt	
+local	x_evalerr	p02_assign	RUNS	SAME		l-x_evalerr-p02_assign	
+local	x_evalerr	p03_modif	RUNS	SAME		l-x_evalerr-p03_modif	
+local	x_evalerr	p04_ternary	RUNS	LOUD	#5512	l-x_evalerr-p04_ternary	POSITION
+local	x_evalerr	p04v_ternary	RUNS	LOUD	#5512	l-x_evalerr-p04v_ternary	POSITION
+local	x_evalerr	p05_and	RUNS	SAME		l-x_evalerr-p05_and	
+local	x_evalerr	p05v_list	RUNS	SAME		l-x_evalerr-p05v_list	
+local	x_evalerr	p05w_concat	RUNS	SAME		l-x_evalerr-p05w_concat	
+local	x_evalerr	p07_tail	RUNS	SAME		l-x_evalerr-p07_tail	
+local	x_evalerr	p08_streval	REFUSES	PERL-REFUSES		l-x_evalerr-p08_streval	
+local	x_evalerr	p09_do	RUNS	SAME		l-x_evalerr-p09_do	
+local	x_evalerr	p10_noassign	RUNS	SAME		l-x_evalerr-p10_noassign	
+local	x_evalerr	p11_derefblk	RUNS	SILENT	#5381	l-x_evalerr-p11_derefblk	POSITION
+local	x_evalerr	p12_unless	RUNS	SAME		l-x_evalerr-p12_unless	
+local	x_evalerr	p13_foreach	RUNS	SAME		l-x_evalerr-p13_foreach	
+local	x_argv	p01_stmt	RUNS	SAME		l-x_argv-p01_stmt	
+local	x_argv	p02_assign	RUNS	SAME		l-x_argv-p02_assign	
+local	x_argv	p03_modif	RUNS	SAME		l-x_argv-p03_modif	
+local	x_argv	p04_ternary	RUNS	LOUD	#5512	l-x_argv-p04_ternary	POSITION
+local	x_argv	p04v_ternary	RUNS	LOUD	#5512	l-x_argv-p04v_ternary	POSITION
+local	x_argv	p05_and	RUNS	SAME		l-x_argv-p05_and	
+local	x_argv	p05v_list	RUNS	SAME		l-x_argv-p05v_list	
+local	x_argv	p05w_concat	RUNS	SAME		l-x_argv-p05w_concat	
+local	x_argv	p07_tail	RUNS	SAME		l-x_argv-p07_tail	
+local	x_argv	p08_streval	REFUSES	PERL-REFUSES		l-x_argv-p08_streval	
+local	x_argv	p09_do	RUNS	SAME		l-x_argv-p09_do	
+local	x_argv	p10_noassign	RUNS	SAME		l-x_argv-p10_noassign	
+local	x_argv	p11_derefblk	RUNS	SILENT	#5381	l-x_argv-p11_derefblk	POSITION
+local	x_argv	p12_unless	RUNS	SAME		l-x_argv-p12_unless	
+local	x_argv	p13_foreach	RUNS	SAME		l-x_argv-p13_foreach	
+local	x_envel	p01_stmt	RUNS	SAME		l-x_envel-p01_stmt	
+local	x_envel	p02_assign	RUNS	SAME		l-x_envel-p02_assign	
+local	x_envel	p03_modif	RUNS	SAME		l-x_envel-p03_modif	
+local	x_envel	p04_ternary	RUNS	LOUD	#5512	l-x_envel-p04_ternary	POSITION
+local	x_envel	p04v_ternary	RUNS	LOUD	#5512	l-x_envel-p04v_ternary	POSITION
+local	x_envel	p05_and	RUNS	SAME		l-x_envel-p05_and	
+local	x_envel	p05v_list	RUNS	SAME		l-x_envel-p05v_list	
+local	x_envel	p05w_concat	RUNS	SAME		l-x_envel-p05w_concat	
+local	x_envel	p07_tail	RUNS	SAME		l-x_envel-p07_tail	
+local	x_envel	p08_streval	REFUSES	PERL-REFUSES		l-x_envel-p08_streval	
+local	x_envel	p09_do	RUNS	SAME		l-x_envel-p09_do	
+local	x_envel	p10_noassign	RUNS	SAME		l-x_envel-p10_noassign	
+local	x_envel	p11_derefblk	RUNS	SILENT	#5381	l-x_envel-p11_derefblk	POSITION
+local	x_envel	p12_unless	RUNS	SAME		l-x_envel-p12_unless	
+local	x_envel	p13_foreach	RUNS	SAME		l-x_envel-p13_foreach	
+local	x_env	p01_stmt	RUNS	SAME		l-x_env-p01_stmt	
+local	x_env	p02_assign	RUNS	SAME		l-x_env-p02_assign	
+local	x_env	p03_modif	RUNS	SAME		l-x_env-p03_modif	
+local	x_env	p04_ternary	RUNS	LOUD	#5512	l-x_env-p04_ternary	POSITION
+local	x_env	p04v_ternary	RUNS	LOUD	#5512	l-x_env-p04v_ternary	POSITION
+local	x_env	p05_and	RUNS	SAME		l-x_env-p05_and	
+local	x_env	p05v_list	RUNS	LOUD	#5763	l-x_env-p05v_list	POSITION
+local	x_env	p05w_concat	RUNS	SAME		l-x_env-p05w_concat	
+local	x_env	p07_tail	RUNS	SILENT	#5763	l-x_env-p07_tail	POSITION
+local	x_env	p08_streval	REFUSES	PERL-REFUSES		l-x_env-p08_streval	
+local	x_env	p09_do	RUNS	SAME		l-x_env-p09_do	
+local	x_env	p10_noassign	RUNS	SAME		l-x_env-p10_noassign	
+local	x_env	p11_derefblk	RUNS	LOUD	#5763	l-x_env-p11_derefblk	POSITION
+local	x_env	p12_unless	RUNS	SAME		l-x_env-p12_unless	
+local	x_env	p13_foreach	RUNS	SAME		l-x_env-p13_foreach	
+local	x_sigel	p01_stmt	RUNS	SAME		l-x_sigel-p01_stmt	
+local	x_sigel	p02_assign	RUNS	SAME		l-x_sigel-p02_assign	
+local	x_sigel	p03_modif	RUNS	SAME		l-x_sigel-p03_modif	
+local	x_sigel	p04_ternary	RUNS	LOUD	#5512	l-x_sigel-p04_ternary	POSITION
+local	x_sigel	p04v_ternary	RUNS	LOUD	#5512	l-x_sigel-p04v_ternary	POSITION
+local	x_sigel	p05_and	RUNS	SAME		l-x_sigel-p05_and	
+local	x_sigel	p05v_list	RUNS	SAME		l-x_sigel-p05v_list	
+local	x_sigel	p05w_concat	RUNS	SAME		l-x_sigel-p05w_concat	
+local	x_sigel	p07_tail	RUNS	SAME		l-x_sigel-p07_tail	
+local	x_sigel	p08_streval	REFUSES	PERL-REFUSES		l-x_sigel-p08_streval	
+local	x_sigel	p09_do	RUNS	SAME		l-x_sigel-p09_do	
+local	x_sigel	p10_noassign	RUNS	SAME		l-x_sigel-p10_noassign	
+local	x_sigel	p11_derefblk	RUNS	SILENT	#5381	l-x_sigel-p11_derefblk	POSITION
+local	x_sigel	p12_unless	RUNS	SAME		l-x_sigel-p12_unless	
+local	x_sigel	p13_foreach	RUNS	SAME		l-x_sigel-p13_foreach	
+local	x_sig	p01_stmt	RUNS	SAME		l-x_sig-p01_stmt	
+local	x_sig	p02_assign	RUNS	SAME		l-x_sig-p02_assign	
+local	x_sig	p03_modif	RUNS	SAME		l-x_sig-p03_modif	
+local	x_sig	p04_ternary	RUNS	LOUD	#5512	l-x_sig-p04_ternary	POSITION
+local	x_sig	p04v_ternary	RUNS	LOUD	#5512	l-x_sig-p04v_ternary	POSITION
+local	x_sig	p05_and	RUNS	SAME		l-x_sig-p05_and	
+local	x_sig	p05v_list	RUNS	SAME		l-x_sig-p05v_list	
+local	x_sig	p05w_concat	RUNS	SAME		l-x_sig-p05w_concat	
+local	x_sig	p07_tail	RUNS	SILENT	#5763	l-x_sig-p07_tail	POSITION
+local	x_sig	p08_streval	REFUSES	PERL-REFUSES		l-x_sig-p08_streval	
+local	x_sig	p09_do	RUNS	SAME		l-x_sig-p09_do	
+local	x_sig	p10_noassign	RUNS	SAME		l-x_sig-p10_noassign	
+local	x_sig	p11_derefblk	RUNS	SILENT	#5381	l-x_sig-p11_derefblk	POSITION
+local	x_sig	p12_unless	RUNS	SAME		l-x_sig-p12_unless	
+local	x_sig	p13_foreach	RUNS	SAME		l-x_sig-p13_foreach	
+local	x_incel	p01_stmt	RUNS	SAME		l-x_incel-p01_stmt	
+local	x_incel	p02_assign	RUNS	SAME		l-x_incel-p02_assign	
+local	x_incel	p03_modif	RUNS	SAME		l-x_incel-p03_modif	
+local	x_incel	p04_ternary	RUNS	LOUD	#5512	l-x_incel-p04_ternary	POSITION
+local	x_incel	p04v_ternary	RUNS	LOUD	#5512	l-x_incel-p04v_ternary	POSITION
+local	x_incel	p05_and	RUNS	SAME		l-x_incel-p05_and	
+local	x_incel	p05v_list	RUNS	SAME		l-x_incel-p05v_list	
+local	x_incel	p05w_concat	RUNS	SAME		l-x_incel-p05w_concat	
+local	x_incel	p07_tail	RUNS	SAME		l-x_incel-p07_tail	
+local	x_incel	p08_streval	REFUSES	PERL-REFUSES		l-x_incel-p08_streval	
+local	x_incel	p09_do	RUNS	SAME		l-x_incel-p09_do	
+local	x_incel	p10_noassign	RUNS	SAME		l-x_incel-p10_noassign	
+local	x_incel	p11_derefblk	RUNS	SAME		l-x_incel-p11_derefblk	
+local	x_incel	p12_unless	RUNS	SAME		l-x_incel-p12_unless	
+local	x_incel	p13_foreach	RUNS	SAME		l-x_incel-p13_foreach	
+local	x_inc	p01_stmt	RUNS	SAME		l-x_inc-p01_stmt	
+local	x_inc	p02_assign	RUNS	SAME		l-x_inc-p02_assign	
+local	x_inc	p03_modif	RUNS	SAME		l-x_inc-p03_modif	
+local	x_inc	p04_ternary	RUNS	LOUD	#5512	l-x_inc-p04_ternary	POSITION
+local	x_inc	p04v_ternary	RUNS	LOUD	#5512	l-x_inc-p04v_ternary	POSITION
+local	x_inc	p05_and	RUNS	SAME		l-x_inc-p05_and	
+local	x_inc	p05v_list	RUNS	LOUD	#5763	l-x_inc-p05v_list	POSITION
+local	x_inc	p05w_concat	RUNS	SAME		l-x_inc-p05w_concat	
+local	x_inc	p07_tail	RUNS	SILENT	#5763	l-x_inc-p07_tail	POSITION
+local	x_inc	p08_streval	RUNS	SAME		l-x_inc-p08_streval	
+local	x_inc	p09_do	RUNS	SAME		l-x_inc-p09_do	
+local	x_inc	p10_noassign	RUNS	SAME		l-x_inc-p10_noassign	
+local	x_inc	p11_derefblk	RUNS	LOUD	#5763	l-x_inc-p11_derefblk	POSITION
+local	x_inc	p12_unless	RUNS	SAME		l-x_inc-p12_unless	
+local	x_inc	p13_foreach	RUNS	SAME		l-x_inc-p13_foreach	
+local	x_arylen	p01_stmt	RUNS	SAME		l-x_arylen-p01_stmt	
+local	x_arylen	p02_assign	RUNS	SAME		l-x_arylen-p02_assign	
+local	x_arylen	p03_modif	RUNS	SAME		l-x_arylen-p03_modif	
+local	x_arylen	p04_ternary	RUNS	LOUD	#5512	l-x_arylen-p04_ternary	POSITION
+local	x_arylen	p04v_ternary	RUNS	LOUD	#5512	l-x_arylen-p04v_ternary	POSITION
+local	x_arylen	p05_and	RUNS	SAME		l-x_arylen-p05_and	
+local	x_arylen	p05v_list	RUNS	LOUD	#5763	l-x_arylen-p05v_list	POSITION
+local	x_arylen	p05w_concat	RUNS	LOUD	#5763	l-x_arylen-p05w_concat	POSITION
+local	x_arylen	p07_tail	RUNS	SAME		l-x_arylen-p07_tail	
+local	x_arylen	p08_streval	RUNS	SAME		l-x_arylen-p08_streval	
+local	x_arylen	p09_do	RUNS	SAME		l-x_arylen-p09_do	
+local	x_arylen	p10_noassign	RUNS	LOUD	#5763	l-x_arylen-p10_noassign	POSITION
+local	x_arylen	p11_derefblk	RUNS	LOUD	#5763	l-x_arylen-p11_derefblk	POSITION
+local	x_arylen	p12_unless	RUNS	SAME		l-x_arylen-p12_unless	
+local	x_arylen	p13_foreach	RUNS	SAME		l-x_arylen-p13_foreach	
+local	l_sa	p01_stmt	RUNS	SAME		l-l_sa-p01_stmt	
+local	l_sa	p02_assign	RUNS	SAME		l-l_sa-p02_assign	
+local	l_sa	p03_modif	RUNS	SAME		l-l_sa-p03_modif	
+local	l_sa	p04_ternary	RUNS	LOUD	#5512	l-l_sa-p04_ternary	POSITION
+local	l_sa	p04v_ternary	RUNS	LOUD	#5512	l-l_sa-p04v_ternary	POSITION
+local	l_sa	p05_and	RUNS	SAME		l-l_sa-p05_and	
+local	l_sa	p05v_list	RUNS	SAME		l-l_sa-p05v_list	
+local	l_sa	p05w_concat	RUNS	SAME		l-l_sa-p05w_concat	
+local	l_sa	p07_tail	RUNS	SAME		l-l_sa-p07_tail	
+local	l_sa	p08_streval	REFUSES	PERL-REFUSES		l-l_sa-p08_streval	
+local	l_sa	p09_do	RUNS	SAME		l-l_sa-p09_do	
+local	l_sa	p10_noassign	RUNS	SAME		l-l_sa-p10_noassign	
+local	l_sa	p11_derefblk	RUNS	SILENT	#5381	l-l_sa-p11_derefblk	POSITION
+local	l_sa	p12_unless	RUNS	SAME		l-l_sa-p12_unless	
+local	l_sa	p13_foreach	RUNS	SAME		l-l_sa-p13_foreach	
+local	l_se	p01_stmt	RUNS	SAME		l-l_se-p01_stmt	
+local	l_se	p02_assign	RUNS	SAME		l-l_se-p02_assign	
+local	l_se	p03_modif	RUNS	SAME		l-l_se-p03_modif	
+local	l_se	p04_ternary	RUNS	LOUD	#5512	l-l_se-p04_ternary	POSITION
+local	l_se	p04v_ternary	RUNS	LOUD	#5512	l-l_se-p04v_ternary	POSITION
+local	l_se	p05_and	RUNS	SAME		l-l_se-p05_and	
+local	l_se	p05v_list	RUNS	SAME		l-l_se-p05v_list	
+local	l_se	p05w_concat	RUNS	SAME		l-l_se-p05w_concat	
+local	l_se	p07_tail	RUNS	SAME		l-l_se-p07_tail	
+local	l_se	p08_streval	REFUSES	PERL-REFUSES		l-l_se-p08_streval	
+local	l_se	p09_do	RUNS	SAME		l-l_se-p09_do	
+local	l_se	p10_noassign	RUNS	SAME		l-l_se-p10_noassign	
+local	l_se	p11_derefblk	RUNS	SILENT	#5381	l-l_se-p11_derefblk	POSITION
+local	l_se	p12_unless	RUNS	SAME		l-l_se-p12_unless	
+local	l_se	p13_foreach	RUNS	SAME		l-l_se-p13_foreach	
+local	l_elems	p01_stmt	RUNS	SAME		l-l_elems-p01_stmt	
+local	l_elems	p02_assign	RUNS	SAME		l-l_elems-p02_assign	
+local	l_elems	p03_modif	RUNS	SAME		l-l_elems-p03_modif	
+local	l_elems	p04_ternary	RUNS	LOUD	#5512	l-l_elems-p04_ternary	POSITION
+local	l_elems	p04v_ternary	RUNS	LOUD	#5512	l-l_elems-p04v_ternary	POSITION
+local	l_elems	p05_and	RUNS	SAME		l-l_elems-p05_and	
+local	l_elems	p05v_list	RUNS	SAME		l-l_elems-p05v_list	
+local	l_elems	p05w_concat	RUNS	SAME		l-l_elems-p05w_concat	
+local	l_elems	p07_tail	RUNS	SAME		l-l_elems-p07_tail	
+local	l_elems	p08_streval	REFUSES	PERL-REFUSES		l-l_elems-p08_streval	
+local	l_elems	p09_do	RUNS	SAME		l-l_elems-p09_do	
+local	l_elems	p10_noassign	RUNS	SAME		l-l_elems-p10_noassign	
+local	l_elems	p11_derefblk	RUNS	SILENT	#5381	l-l_elems-p11_derefblk	POSITION
+local	l_elems	p12_unless	RUNS	SAME		l-l_elems-p12_unless	
+local	l_elems	p13_foreach	RUNS	SAME		l-l_elems-p13_foreach	
+local	l_nest	p01_stmt	RUNS	DROP	#5702	l-l_nest-p01_stmt	LIST
+local	l_nest	p02_assign	RUNS	DROP	#5702	l-l_nest-p02_assign	LIST
+local	l_nest	p03_modif	RUNS	DROP	#5702	l-l_nest-p03_modif	LIST
+local	l_nest	p04_ternary	RUNS	LOUD	#5702	l-l_nest-p04_ternary	LIST
+local	l_nest	p04v_ternary	RUNS	LOUD	#5702	l-l_nest-p04v_ternary	LIST
+local	l_nest	p05_and	RUNS	DROP	#5702	l-l_nest-p05_and	LIST
+local	l_nest	p05v_list	RUNS	DROP	#5702	l-l_nest-p05v_list	LIST
+local	l_nest	p05w_concat	RUNS	DROP	#5702	l-l_nest-p05w_concat	LIST
+local	l_nest	p07_tail	RUNS	DROP	#5702	l-l_nest-p07_tail	LIST
+local	l_nest	p08_streval	REFUSES	PERL-REFUSES		l-l_nest-p08_streval	
+local	l_nest	p09_do	RUNS	DROP	#5702	l-l_nest-p09_do	LIST
+local	l_nest	p10_noassign	RUNS	DROP	#5702	l-l_nest-p10_noassign	LIST
+local	l_nest	p11_derefblk	RUNS	DROP	#5702	l-l_nest-p11_derefblk	LIST
+local	l_nest	p12_unless	RUNS	DROP	#5702	l-l_nest-p12_unless	LIST
+local	l_nest	p13_foreach	RUNS	DROP	#5702	l-l_nest-p13_foreach	LIST
+local	l_nest2	p01_stmt	RUNS	DROP	#5702	l-l_nest2-p01_stmt	LIST
+local	l_nest2	p02_assign	RUNS	DROP	#5702	l-l_nest2-p02_assign	LIST
+local	l_nest2	p03_modif	RUNS	DROP	#5702	l-l_nest2-p03_modif	LIST
+local	l_nest2	p04_ternary	RUNS	LOUD	#5702	l-l_nest2-p04_ternary	LIST
+local	l_nest2	p04v_ternary	RUNS	LOUD	#5702	l-l_nest2-p04v_ternary	LIST
+local	l_nest2	p05_and	RUNS	DROP	#5702	l-l_nest2-p05_and	LIST
+local	l_nest2	p05v_list	RUNS	DROP	#5702	l-l_nest2-p05v_list	LIST
+local	l_nest2	p05w_concat	RUNS	DROP	#5702	l-l_nest2-p05w_concat	LIST
+local	l_nest2	p07_tail	RUNS	DROP	#5702	l-l_nest2-p07_tail	LIST
+local	l_nest2	p08_streval	REFUSES	PERL-REFUSES		l-l_nest2-p08_streval	
+local	l_nest2	p09_do	RUNS	DROP	#5702	l-l_nest2-p09_do	LIST
+local	l_nest2	p10_noassign	RUNS	DROP	#5702	l-l_nest2-p10_noassign	LIST
+local	l_nest2	p11_derefblk	RUNS	DROP	#5702	l-l_nest2-p11_derefblk	LIST
+local	l_nest2	p12_unless	RUNS	DROP	#5702	l-l_nest2-p12_unless	LIST
+local	l_nest2	p13_foreach	RUNS	DROP	#5702	l-l_nest2-p13_foreach	LIST
+local	l_symarr	p01_stmt	RUNS	DROP	#5251	l-l_symarr-p01_stmt	LIST
+local	l_symarr	p02_assign	RUNS	DROP	#5251	l-l_symarr-p02_assign	LIST
+local	l_symarr	p03_modif	RUNS	DROP	#5251	l-l_symarr-p03_modif	LIST
+local	l_symarr	p04_ternary	RUNS	LOUD	#5251	l-l_symarr-p04_ternary	LIST
+local	l_symarr	p04v_ternary	RUNS	LOUD	#5251	l-l_symarr-p04v_ternary	LIST
+local	l_symarr	p05_and	RUNS	DROP	#5251	l-l_symarr-p05_and	LIST
+local	l_symarr	p05v_list	RUNS	DROP	#5251	l-l_symarr-p05v_list	LIST
+local	l_symarr	p05w_concat	RUNS	DROP	#5251	l-l_symarr-p05w_concat	LIST
+local	l_symarr	p07_tail	RUNS	DROP	#5251	l-l_symarr-p07_tail	LIST
+local	l_symarr	p08_streval	REFUSES	PERL-REFUSES		l-l_symarr-p08_streval	
+local	l_symarr	p09_do	RUNS	DROP	#5251	l-l_symarr-p09_do	LIST
+local	l_symarr	p10_noassign	RUNS	DROP	#5251	l-l_symarr-p10_noassign	LIST
+local	l_symarr	p11_derefblk	RUNS	DROP	#5251	l-l_symarr-p11_derefblk	LIST
+local	l_symarr	p12_unless	RUNS	DROP	#5251	l-l_symarr-p12_unless	LIST
+local	l_symarr	p13_foreach	RUNS	DROP	#5251	l-l_symarr-p13_foreach	LIST
+local	l_symh	p01_stmt	RUNS	DROP	#5251	l-l_symh-p01_stmt	LIST
+local	l_symh	p02_assign	RUNS	DROP	#5251	l-l_symh-p02_assign	LIST
+local	l_symh	p03_modif	RUNS	DROP	#5251	l-l_symh-p03_modif	LIST
+local	l_symh	p04_ternary	RUNS	LOUD	#5251	l-l_symh-p04_ternary	LIST
+local	l_symh	p04v_ternary	RUNS	LOUD	#5251	l-l_symh-p04v_ternary	LIST
+local	l_symh	p05_and	RUNS	DROP	#5251	l-l_symh-p05_and	LIST
+local	l_symh	p05v_list	RUNS	DROP	#5251	l-l_symh-p05v_list	LIST
+local	l_symh	p05w_concat	RUNS	DROP	#5251	l-l_symh-p05w_concat	LIST
+local	l_symh	p07_tail	RUNS	DROP	#5251	l-l_symh-p07_tail	LIST
+local	l_symh	p08_streval	REFUSES	PERL-REFUSES		l-l_symh-p08_streval	
+local	l_symh	p09_do	RUNS	DROP	#5251	l-l_symh-p09_do	LIST
+local	l_symh	p10_noassign	RUNS	DROP	#5251	l-l_symh-p10_noassign	LIST
+local	l_symh	p11_derefblk	RUNS	DROP	#5251	l-l_symh-p11_derefblk	LIST
+local	l_symh	p12_unless	RUNS	DROP	#5251	l-l_symh-p12_unless	LIST
+local	l_symh	p13_foreach	RUNS	DROP	#5251	l-l_symh-p13_foreach	LIST
+local	l_slice	p01_stmt	RUNS	SILENT	#5764	l-l_slice-p01_stmt	LIST
+local	l_slice	p02_assign	RUNS	SILENT	#5764	l-l_slice-p02_assign	LIST
+local	l_slice	p03_modif	RUNS	SILENT	#5764	l-l_slice-p03_modif	LIST
+local	l_slice	p04_ternary	RUNS	LOUD	#5512	l-l_slice-p04_ternary	POSITION
+local	l_slice	p04v_ternary	RUNS	LOUD	#5512	l-l_slice-p04v_ternary	POSITION
+local	l_slice	p05_and	RUNS	SILENT	#5764	l-l_slice-p05_and	LIST
+local	l_slice	p05v_list	RUNS	SILENT	#5764	l-l_slice-p05v_list	LIST
+local	l_slice	p05w_concat	RUNS	SILENT	#5764	l-l_slice-p05w_concat	LIST
+local	l_slice	p07_tail	RUNS	SILENT	#5764	l-l_slice-p07_tail	LIST
+local	l_slice	p08_streval	REFUSES	PERL-REFUSES		l-l_slice-p08_streval	
+local	l_slice	p09_do	RUNS	SILENT	#5764	l-l_slice-p09_do	LIST
+local	l_slice	p10_noassign	RUNS	SILENT	#5764	l-l_slice-p10_noassign	LIST
+local	l_slice	p11_derefblk	RUNS	SILENT	#5381	l-l_slice-p11_derefblk	POSITION
+local	l_slice	p12_unless	RUNS	SILENT	#5764	l-l_slice-p12_unless	LIST
+local	l_slice	p13_foreach	RUNS	SILENT	#5764	l-l_slice-p13_foreach	LIST
+local	l_glob	p01_stmt	RUNS	SAME		l-l_glob-p01_stmt	
+local	l_glob	p02_assign	RUNS	SAME		l-l_glob-p02_assign	
+local	l_glob	p03_modif	RUNS	SAME		l-l_glob-p03_modif	
+local	l_glob	p04_ternary	RUNS	LOUD	#5512	l-l_glob-p04_ternary	POSITION
+local	l_glob	p04v_ternary	RUNS	LOUD	#5512	l-l_glob-p04v_ternary	POSITION
+local	l_glob	p05_and	RUNS	SAME		l-l_glob-p05_and	
+local	l_glob	p05v_list	RUNS	SILENT	#5763	l-l_glob-p05v_list	POSITION
+local	l_glob	p05w_concat	RUNS	SILENT	#5763	l-l_glob-p05w_concat	POSITION
+local	l_glob	p07_tail	RUNS	SILENT	#5763	l-l_glob-p07_tail	POSITION
+local	l_glob	p08_streval	REFUSES	PERL-REFUSES		l-l_glob-p08_streval	
+local	l_glob	p09_do	RUNS	SAME		l-l_glob-p09_do	
+local	l_glob	p10_noassign	RUNS	SAME		l-l_glob-p10_noassign	
+local	l_glob	p11_derefblk	RUNS	SILENT	#5381	l-l_glob-p11_derefblk	POSITION
+local	l_glob	p12_unless	RUNS	SAME		l-l_glob-p12_unless	
+local	l_glob	p13_foreach	RUNS	SAME		l-l_glob-p13_foreach	
+local	he_two	p06c_deltwo	RUNS	SAME		l-he_two-p06c_deltwo	

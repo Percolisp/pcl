@@ -1,0 +1,17 @@
+# causes-local.tsv -- the cause of each differing cell of set C (local.pl report RUN THIS OUT).
+# KEY <TAB> FIELD=REGEX[;FIELD=REGEX] <TAB> class ; the FIRST matching line wins.
+# Reduced by s543ad on tree 25acbf98 (= MAIN-READY-122, code 12128893).  perl's rule for every row: op.c
+# Perl_localize -> op_lvalue_flags sets OPpLVAL_INTRO on the target's op, whatever the position; the op's
+# run time saves the target on the save stack (scope.c save_scalar / save_ary / save_hash / save_gp /
+# save_aelem_flags / save_helem_flags / SAVEt_ADELETE / SAVEt_HDELETE) and LEAVE restores it; the value of
+# the expression is the op's ordinary value.  The class names the PCL lowering the cell went through.
+#5382	name=^(he_brace|ae_brace)$	SPELLING
+#5702	name=^(l_nest|l_nest2)$	LIST
+#5251	name=^(l_symarr|l_symh)$	LIST
+#5512	shape=^(p04_ternary|p04v_ternary)$	POSITION
+#5381	shape=^p11_derefblk$;pclclass=^SILENT$	POSITION
+#5763	shape=^p11_derefblk$	POSITION
+#5764	name=^l_slice$	LIST
+#5765	name=^(ae_far|ae_neg)$	RESTORE
+#5766	name=^x_zero$	MAGIC
+#5763	shape=^(p05v_list|p05w_concat|p07_tail|p10_noassign|p06_delete|p06b_delbin)$	POSITION
