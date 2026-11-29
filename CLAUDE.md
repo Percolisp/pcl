@@ -409,18 +409,18 @@ family; s543t2 the capture scope only where a sub body can write the match state
 **382 files / 12,667 rows `Result: PASS`** (measured on merged main); full
 sweep **TOTAL passing 18,826**, GATE clean; corpus-diff population 111
 files; ir-conform 337 / 0; ir-host-leak 31; **EVERYDAY 116 of 122
-(95.1 %)**; **ROSETTA 614 of 650 (94.5 %; the held-out corpus, `tools/rosetta-corpus run`; 547 before the fix batches)**; **17 live IN silent wrongs of ORDINARY code + 78 of rare spellings** (the census moves tasks to ordinary: a rise is the census working) (the two numbers
+(95.1 %)**; **ROSETTA 614 of 650 (94.5 %; the held-out corpus, `tools/rosetta-corpus run`; 547 before the fix batches)**; **19 live IN silent wrongs of ORDINARY code + 86 of rare spellings** (the census moves tasks to ordinary: a rise is the census working) (the two numbers
 `tools/task-triage.pl` prints; exit criterion 1 counts the FIRST since the USER's ruling of 2026-11-24, the
 rare ones are listed known divergences; the split is a first pass from the subjects);
-CPAN board (the round s543s, measured on MAIN-READY-108, the oracle refreshed): **670
-PASS / 136 PARTIAL / 23 FAIL / 67 SKIP of 896 files, 111,258 ok / 1,188 not
-ok** (five load timeouts counted by their one-file runs); the companion in the
-same round: `--all --quick` on -108 130 OK / 103 XDIFF / 237 DIFF of 528, the full
-run on -110 131 OK / 104 XDIFF / 240 DIFF, 0 NEW / 1 FIXED / 0 LOST against the edited baselines; PPI `pcl` =
+CPAN board (the round s543ac, measured on MAIN-READY-120, the oracle refreshed): **672
+PASS / 133 PARTIAL / 24 FAIL / 67 SKIP of 896 files, 109,289 ok / 1,138 not
+ok** (thirteen load timeouts and the five #4643 faces counted by their runs alone); the companion in the
+same round, both on -120: `--all --quick` 132 OK / 102 XDIFF / 236 DIFF of 528, the full
+run 133 OK / 104 XDIFF / 238 DIFF, 0 NEW / 0 FIXED / 0 LOST against the edited baselines; PPI `pcl` =
 `a8178635` (161 commits over upstream, 66 groups, 77 catalogued mis-lexes
 fixed at the source; the fork pushed, pull request #459 refreshed; the PPI
 program is CLOSED: `docs/ppi-fix-at-source-s527.md` section 11 says what is left and whose it is).  **THE CENSUS IS COMPLETE: all 103 differing programs carry a cause (`docs/rosetta-plan.md` 6a / 6b; 86 ours).
-**#5740's step 1 is DONE (2026-11-29; the count is at the task's end).  THE DIRECTION (the USER, 2026-11-29): finish what runs, then the structural program of `docs/parser-review-s525.md` section 5 (#3694; checkers first) takes the slots for a session or two.**  The running state is the LAST section of `briefs-and-rules-for-claude-subagents/s543/PAUSE-s543.md` (FOUR subtasks this session, the USER): s543ac, s543aa, s543ab, s543ad.  Line tracking costs a median
+**#5740's step 1 is DONE (2026-11-29; the count is at the task's end).  THE DIRECTION (the USER, 2026-11-29): finish what runs, then the structural program of `docs/parser-review-s525.md` section 5 (#3694; checkers first) takes the slots for a session or two.**  The running state is the LAST section of `briefs-and-rules-for-claude-subagents/s543/PAUSE-s543.md` (FOUR subtasks this session, the USER): s543aa, s543ab, s543ad; the round s543ac is merged.  Line tracking costs a median
 +0.8 % on the bench (the counting loops +16 %: #5103) and +11 % emitted text
 (`docs/caller-implementation.md` "What it costs").  Known default-build limits
 flagged to the USER: `DESTROY` runs at program exit only; a filehandle that
