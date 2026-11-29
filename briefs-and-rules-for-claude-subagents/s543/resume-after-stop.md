@@ -1,71 +1,75 @@
-# s543 -- HAND-OVER at the session's end (2026-11-29 00:1x; the USER ended the session) -- NEXT ACTION for the next reviewing session
+# s543 -- HAND-OVER at the session's end (2026-11-29 12:2x; the USER ended the session) -- NEXT ACTION for the next reviewing session
 
-Nothing runs (verify: `pgrep -af 'sbcl|prove|sweep|run-perl-suite'`, `cat ~/pcl-agent-scratch/s513/HEAVY.holder*`; the
-queue's last lines are the stop).  Main = `origin/main` = CODE **MAIN-READY-121 `9f1d8de6`** (s543y, generation v2-17400) +
-record commits; CI green on the merge push `9b762281`.  Numbers = CLAUDE.md "Test Status".  The night in order:
-`s543/PAUSE-s543.md`, the sections from "2026-11-28 20:3x" on; the session log's s543 section has the OOM stop and the
-merge.  The previous hand-over (two stopped batches, both merged since): `git show f85acf71:briefs-and-rules-for-claude-subagents/s543/resume-after-stop.md`.
+Verify first that nothing runs (`pgrep -af 'sbcl|prove|sweep|run-perl-suite'`, `cat ~/pcl-agent-scratch/s513/HEAVY.holder*`; the queue's
+last line is the stop).  Main = `origin/main` = CODE **MAIN-READY-122 `12128893`** (s543z, generation v2-17500) + the round s543ac's
+baselines + record commits.  CI: green on the s543z merge push (`8ee2e25e`; the 21-minute run was a slow runner, the repeat took 11.5);
+**the runs of the last two pushes (`3781959b` the round, `1390e886`) were still in progress at the stop: read them first.**  Numbers =
+CLAUDE.md "Test Status".  The morning in order: `s543/PAUSE-s543.md`, the sections from "2026-11-29 09:5x" on.  The previous hand-over:
+`git show c0b31d94:briefs-and-rules-for-claude-subagents/s543/resume-after-stop.md`.
 
-## 1. THE FIRST WORK: task #5740, its step 1 -- the reviewing session's own, before any NEW fix batch
+## 1. THE DIRECTION (the USER, 2026-11-29, after #5740's step-1 report) -- and what the morning measured about it
 
-At the session's end the USER observed that the fix batches find at least as many bugs as they fix, and said what is at
-stake: without a way out of the stream of bugs and small incompatibilities the project will have to be given up soon
-(memory `project_bug_mountain_review_5740`).  **#5740** asks whether PCL's patch FAMILIES are each the shadow of one
-simple mechanism in perl's own implementation (hints at eval, the lexer's expect state, per-value flags, context, the
-match scope, the save stack) that could be ported as ONE rule.  Its step 1 is a COUNT, not a design: over the fix batches
-s543g .. s543aa, found per fixed (ordinary and rare apart), and every fix and every filed neighbour classified by perl
-mechanism.  Report the numbers to the USER as they are -- "no mechanism collects more than a handful" is a legal result
-and closes the task.  **No NEW fix batch (s543ab included) is launched before that report.**  Finishing the three stopped
-batches below is not new work and runs beside step 1.
+The USER's reading, which the numbers support: the token level is stable, the regex residue is a listed set, and **the bugs are edge
+cases of expressions and of what the builtins do**; a clean-up of the structure should both shrink the code and stop the stream.
+**Agreed plan: finish what is in flight, then go deep on the structure for a session or two.**  What "the structure" is -- READ #3694
+BEFORE SAYING WHAT IS LEFT (the reviewing session first told the USER the binder was barely started; wrong, corrected the same morning):
 
-Tonight's data points for step 1: s543y five fixed, eight filed (ordinary 27 -> 22, rare 62 -> 69); s543z seven members,
-its filed list in its STOP.md; s543aa seven members + four filed (#5700-#5703, all rare); s543ac found a regression of
-s543n (#5680).
+* DONE: both checkers and FOUR binder ports (the requalifier s533b, the capture gate + promoter s533d, the span s535a, the renames
+  s539b); the token level on the PPI branch; the statement classifier; `local`'s structured lowering.
+* OPEN: **1b the builtin class table** (`docs/parser-review-s525.md` section 4; `handle_subcalls` 1,827 lines, the bar is under 600);
+  **the codegen review's C2, the v1 text seam** (`docs/codegen-review-s526.md` section 12: `use` / `no` / `require`, BEGIN, the
+  SIGNATURED subs, loop-modifier statements; `Pl/Parser.pm` is 12,165 lines); C3 (facts on binding ids); 1c's residue.
+* **MEASURED this morning (PAUSE 11:4x): where the session's fixes landed** -- `cl/pcl-runtime.lisp` +3,787 lines, `Pl/Parser2.pm`
+  +1,468, `lib/` +825, `Pl/ExprToCL.pm` +474, `Pl/PExpr.pm` +390, **the v1 path `Pl/Parser.pm` +102**.  The seam is a size win, not a
+  bug cure; `local` and the eval scope kept producing neighbours in code that was already restructured.
+* **MEASURED by s543ad (the closed-set reads; all counts in `tools/closed-set/results/*-final.tsv` on its branch):**
+  - **A, the named operators: 2,991 cells, 2,522 SAME, 243 finding cells on 20 tasks.  ONE extent rule per class would make 51 of the
+    243 SAME (21 %).**  The rest: a builtin's RUN-TIME answer 75, the filehandle slot 40, context 33, the call-or-string decision on a
+    word 32, override handling 12.  73 names disagree with perl's class (42 named unaries PCL keeps single-operand = #5751; 27 with no
+    entry; `chomp` / `chop`; `glob` / `getprotobynumber`).  The prototype rule alone mispredicts toke.c for 22 names.
+  - **B, the overload keys: 777 cells, 373 differing, 227 of them ONE rule** -- perl dies "Operation ...: no method found" and PCL
+    computes a value (#960 #1915 #3880 each describe it).  Six keys are never dispatched (`&.=` `^.=` `|.=` `qr` `${}` `<>`).
+  - **C, `local`: 1,103 cells, 334 differing on NINE causes** -- five of the six open tasks reproduced (#5512 118 cells, #5381 53,
+    #5382 32, #5702 28, #5251 28; #5330 does NOT reproduce any more), four further causes (69 cells, the largest: the value and the
+    targets of a `local` used as an expression, 50).  The family's residue is finite and listed now.
+* **So, the reviewing session's proposal for the deep work (to be put to the USER with these numbers, not started on its own):**
+  (1) 1b, but sized honestly: the class table is 21 % of the operand findings -- it is worth doing for the CODE (1,827 lines) and those
+  51 cells, and s543ad's static TSV (`builtins-static.tsv`: perl-class / proto-class / pcl-class per name) IS its table; (2) the larger
+  operand buckets are ONE-RULE candidates of their own, in the s543n style: the filehandle slot (40 cells), overload's no-method rule
+  (227 cells, three tasks), a word as call-or-string (32); (3) "a builtin's run-time answer" (75 cells) is breadth -- the matrix is the
+  instrument, run again after each runtime batch; (4) `local`: nine causes, decide port-or-list with the cell counts above (#5740 step 2).
 
-## 2. THE USER's standing words
-(1) **The default is TWO subtasks at a time; another number holds for the session it is given in** (2026-11-28 evening:
-at most three, after four had been running when the box went down).
-(2) **THE PROBE RULE is a bullet of `s473/COMMON.md` now**: every perl / PCL run of a probe file through
-`~/pcl-agent-scratch/s513/probe.sh`.  The 18:59 kill was ONE unfenced probe (`$a[time] = 1` under real perl, 10.5 GB),
-not the batch count.  Name the rule in every launch message.
-(3) Everything else as in `s543/PAUSE-s543.md` and memory (the subset freeze, ordinary-or-rare, correctness over a fix's
-cost, push at the reviewing session's discretion, read the CI run of a merge push before the next merge).
+## 2. FOUR STOPPED BATCHES (resume each IN ITS WORKTREE under `.claude/worktrees/`; each STOP.md has the recipe)
 
-## 3. THREE STOPPED BATCHES (all `STOPPED ON ORDER`, trees clean, each rebased onto `9b762281`; resume each IN ITS WORKTREE)
-
-| label | worktree (under `.claude/worktrees/`) | HEAD | generation | state | owed |
+| label | worktree | HEAD at the stop | base | state | owed |
 |---|---|---|---|---|---|
-| **s543z** (runtime and shim singles) | `agent-aaf7e86a5ee64a867` | `c965a2e0`, 19 commits over `9b762281` | v2-17500 | ALL seven members done; every bar valid on the rebased tree: full gate 382 files / 12,667 rows PASS, sweep 18,826 GATE clean, **ROSETTA 606 -> 614 of 650**, EVERYDAY 116 -> 116, wide A/B RCDIFF 0 | ONE exclusive bench leg (`legs/bench.sh`), its sentence in the session log, `everyday --record` LAST, MERGE-READY |
-| **s543aa** (expression and lowering singles) | `agent-aa6afae8314abc650` | `ea1f40c6`, 10 commits over `9b762281` | v2-17600 | ALL seven members done + WIP 8 (a neighbour fix, #5703, in its own commit: droppable) + WIP 9 (three gate files; it lowers v1's valued tail as inherit, not void: A REVIEW POINT); full gate 381 / 12,674 PASS and sweep 18,821 on `3e152fae` | STOP.md "OWED, IN ORDER": corpus-diff final, gate-set scan, ROSETTA after, wide A/B final (must show what WIP 9 moved), companion base and tree, then EVERYDAY, bench, `--record`; the records |
-| **s543ac** (THE ROUND on -120) | `agent-a32c0ef97ef649354`; round directory `~/pcl-agent-scratch/s543/round3` | `eedae5ba` on `9b762281` | none | the BOARD is done and committed (672 PASS / 133 PARTIAL / 24 FAIL / 67 SKIP of 896, 109,289 ok / 1,138 not ok; every row a cause); the companion `--all --quick` ran to its END (132 OK / 102 XDIFF of 528; seven movers attributed and committed) | the FULL companion with stamps (the run of 00:00 was killed: VOID; **delete `round3/full-tree` and re-extract it from `70ff2cc9` first**), the STATUS.md companion row, the full gate; then its numbers into CLAUDE.md "Test Status" |
+| **s543aa** (expression and lowering singles, v2-17600) | `agent-aa6afae8314abc650` | see its STOP.md (it was in its full gate at 12:13 when the order went out; `93db5f03` or later) | `25acbf98` (= -122's code) | all members done, WIP 8 KEPT; on the rebased tree: **ROSETTA 614 -> 622 of 650**, sweep 18,826 GATE clean, wide A/B 174 DIFF / RCDIFF 0 (= the per-member union), gate-set scan 0 lines, corpus-diff read, companion base 0 / 0 / 0 | the full gate (if its log has no END line), companion tree, everyday, bench, the records, the rebase onto main, `--record`.  **A REVIEW POINT BEFORE ITS MERGE: `scratch/s543aa/rp/table.txt` -- the tail-statement table reads REGR 20 cells in the default build and 14 under `PCL_OPT=none` (tree differs from perl where the base did not).  STOP.md says the WIP 9 hunk alone moved cells only TOWARD perl; the 20 are then member 6's (#5460, the comma's context) -- read which cells, perl -> base -> tree, before anything merges.** |
+| **s543ab** (scoping singles, v2-17700) | `agent-a3d720e80ea64669a` | `8694f1aa`, 9 commits | `25acbf98` | members 1 2 4 done; **member 3 (#5505) DONE BUT BROKEN: the full gate failed on two rows of `Pl/t/parser2-02.t`** | **RULINGS for the resume:** (i) row 159 -- the split must NOT apply to the last significant statement of a unit whose value is used (an eval text, a `do FILE`, a required file): keep the loud refusal there; the inverse row stays as it is.  (ii) row 3 -- an expectation rewrite by the rule (perl-probed, strengthened: `$aa` is the only let-bound name, plus a guard row); the behaviour is unchanged.  Then the gate, the sweep (ITS gate), the rest of its bars, the DONE notes (drafted in `scratch/s543ab/tasks/`), the rebase onto s543aa's merge. |
+| **s543ad** (the closed-set reads; measurement only) | `agent-a9fd0a152c481f079` | `f0b3e806`, 2 commits | `25acbf98` | all three matrices run to their END lines and reduced to cause keys; #5750-#5760 filed, nine known tasks appended | file #5761-#5766 (reserved, no task file yet), append B's and C's cells to the known tasks, finish `docs/closed-set-reads-s543.md` with its "What a ported rule would cover" section, the records, the three guard tests, rebase, MERGE-READY.  SHORT: an hour. |
+| **s543ae** (runtime batch: #5680 #5664 #5646 #5384 #5642) | `agent-abef10c3552514fd9` | `1390e886`, no commit | `1390e886` | member 1 (#5680) half done as `scratch/s543ae/wip-m1.patch` (one inline `%p-fh-operand`: a tied scalar read once, its value through the one handle resolver; 92-row FETCH table = perl but one kind); four neighbours to file | apply the patch, its guard row and gate, the companion file, members 2-5, the bars.  Its BEFORE leg is VOID (re-queue). |
 
-**Merge order: s543z FIRST (= MAIN-READY-122), then s543aa rebased onto the merged main** (its last program, Rosetta 1093,
-waits on s543z's #5511; it keeps v2-17600 and regenerates the three artifacts), s543ac's baselines and records whenever
-its full companion is in (it measures -120 throughout; main's edits stand where a row of -121 or -122 meets one of its).
-Resume by a start message in the shape of `s543/resume-1128b.md` (worktree, sha, "read COMMON.md's probe rule, your
-STOP.md, your brief"); model `opus` pinned, `MODEL.txt` appended.  Two at a time: s543z and s543aa first (their exclusive
-legs one at a time), s543ac's full companion when the box is quiet.
+**Merge order: s543ad whenever it reports (no code under `Pl/` `cl/` `lib/`), s543aa after its review point, then s543ab rebased onto it,
+s543ae last.**  Resume by a start message in the shape of `s543/resume-1129.md` (worktree, sha, "read COMMON.md's probe rule, your
+STOP.md, your brief"); model `opus` pinned, `MODEL.txt` appended.  **The default is TWO subtasks at a time** (four was the USER's word for
+the session of 2026-11-29 only).  At each merge: the list of `PAUSE-s543.md` "2026-11-28 16:5x" (review probes perl -> main -> tree
+through `probe.sh` and NOT while an exclusive leg holds the box; fast-forward; `review/merge-gate.sh <N>` through `heavy.sh`; the
+records -- `review/apply-status-122.pl`, `records-122.pl`, `close-122.pl` are this morning's shape; CLOSE-WITH-ROWS after grepping the
+cause columns of `baselines/*.tsv`; push; the CI run; "main is now <sha>").
 
-At each merge, the list of `PAUSE-s543.md` "2026-11-28 16:5x": review probes perl -> main -> its tree (through
-`probe.sh`; not while an exclusive leg holds the box), fast-forward, `review/merge-gate.sh <N>` through `heavy.sh`, the
-records (`review/apply-status-121.pl` and `records-121.pl` are tonight's shape), CLOSE-WITH-ROWS **after grepping the
-cause columns of `baselines/*.tsv` for the task's key** (five companion rows were still keyed on #1494 at -121),
-push, the CI run, "main is now <sha>" to the others.
+## 3. Open with the USER
+* The two questions of the step-1 report: step 2 of #5740 for which rows (now with s543ad's cell counts), and whether a rare neighbour
+  is still filed one by one or a family gets ONE listed-divergence entry.  s543ad shows the second works: 285 + 373 + 334 differing
+  cells came down to about forty cause keys.
+* Section 1's proposal for the deep work: not yet said to the USER in this form.
+* Cost flags of the morning: #5664 (`POSIX::floor` in a loop +100.7 %; in s543ae), and the older #5646.
+* The older list in memory's STATE line (`\K` / `\b{wb}` / `\g{-N}` ruled IN, the corpus is 650, the flip.t trade-off, the 22 programs
+  on a not-supported id, #1876, the 39 `decision` tasks).
 
-## 4. After the three
-`s543/s543ab-prompt.md` (the scoping singles, v2-17700, IDs 5720-5739; its gate is the full sweep) is written and NOT
-launched -- see section 1.  Then the plan's step 5: the fresh sample, fetched and run ONCE (`docs/rosetta-plan.md`).
-
-## 5. Open with the USER (flagged, unanswered)
-* #5646: `/\bWORD\b/` on ASCII text +24.4 % since s543y (kept by the s536 rule; the suspect is named, not measured).
-* `[[:alpha:]]` on an undecoded high byte matches since s543y, as `\w` always did (ir-spec 3.2h; perl's /d rule is #2092).
-* #5680: a regression of s543n found by the round (rare: a line read through a tied scalar that returns a filehandle
-  dies; `op/tie_fetch_count.t` loses 83 rows) -- a candidate for the next runtime batch.
-* The older list in memory's STATE line: `\K` / `\b{wb}` / `\g{-N}` ruled IN, the corpus is 650, the flip.t trade-off,
-  the 22 programs on a not-supported id, #1876 IN or OUT, the 39 `decision` tasks.
-
-## 6. Housekeeping the next session may meet
-* Main's task store holds uncommitted files written by the three stopped batches (their DONE notes and filed tasks): they
-  go in with each batch's merge, not before.
-* 90-odd agent worktrees are listed by `git worktree list`; only the three above (and their `scratch/*/snap*`, `base`
-  extractions) are live.
+## 4. Housekeeping
+* Main's task store holds uncommitted files of the four stopped batches (#5704-#5706, #5720-#5723, #5750-#5760 and appended older
+  tasks): they go in with each batch's merge.  `tools/task-triage.pl` on the live store therefore reads 19 ordinary + 86 rare, more than
+  the committed store.
+* `Pl/t/use-base-phase-01.t` row 2 fails under load 17-20 (#4904, third sighting; alone 3 of 3): four batches' legs at once reach that
+  load -- with two batches it did not show.
+* The reviewing session ran fifteen review probes beside the round's exclusive companion leg (noticed afterwards; no compared row
+  moved).  The box rule stands: read `HEAVY.holder` before a probe.
