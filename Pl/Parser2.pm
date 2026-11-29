@@ -6311,9 +6311,11 @@ sub _rename_use_token {
 #     Given/When conditions.
 # Not touched here (left for the classic pass or the seam):
 #   - the classic named-sub statement subset (see _rename_state_vars);
-#   - decls inside a SIGNATURED named sub (or inside a signature default):
-#     v1 owns the whole definition (_fallback_stmt), and its own state
-#     machinery handles them (signatures.t t126/t127);
+#   - decls inside a SIGNATURED named sub that _normalize_signature_subs will
+#     not rewrite (_sig_classic_plan; a default, a placeholder, a body that
+#     observes @_ ...), or inside a signature default: v1 owns the whole
+#     definition (_fallback_stmt), and its own state machinery handles them
+#     (signatures.t t126/t127);
 #   - `state sub NAME` lexical subs (snext is not a Symbol).
 # String eval: a renamed cell IS reachable by its original name from eval'd
 # code (#4821, s543h): every eval word that sees the declaration carries the
@@ -6535,13 +6537,13 @@ sub _brace_of_map_or_grep {
 #   - a body that never observes @_ (@_, $_[, shift, pop, goto, `&name;`, a
 #     string eval): inside a signature sub @_ still ALIASES the caller in perl
 #     where the classic spelling's @_ does too, and PCL's answer there stays
-#     v1's (review probe r501q-sig row 14);
-#   - no `state` (the state pre-pass has already exempted signature subs).
+#     v1's (review probe r501q-sig row 14).
+# A body with `state` is one of the shapes since #5507 (s543ab) -- and then the
+# rewrite is not an optimisation (_sig_classic_plan).
 sub _normalize_signature_subs {
   my ($self, $doc) = @_;
-  return unless Pl::Passes::enabled('sig-classic');
   for my $sub (@{ $doc->find('PPI::Statement::Sub') || [] }) {
-    my $plan = $self->_signature_normal_plan($sub) or next;
+    my $plan = $self->_sig_classic_plan($sub) or next;
     my ($sig, $block, $params, $arity) = @$plan;
     my $frag = Pl::Parser::fragment_doc('my (' . join(', ', @$params) . ') = @_;')
       or next;
@@ -6556,6 +6558,23 @@ sub _normalize_signature_subs {
     $self->{_sig_arity}{ refaddr $sub } = $arity;
   }
   return;
+}
+
+# THE normaliser's decision for one sub -- its plan when _normalize_signature_subs
+# rewrites it, else undef; ONE answer for the normaliser and the state
+# prepass's router (_state_route), which runs first and must leave exactly the
+# subs v1 will own.  The rewrite is the `sig-classic` OPTIMISATION for an
+# ordinary signature sub, but a body with a `state` declaration is rewritten
+# under every PCL_OPT (#5507, s543ab): v1's signature path names the state
+# cell for the sub's own statements only, so a named sub nested in it read the
+# PACKAGE variable -- the classic spelling's state rename (_rename_state_vars /
+# the prepass, through the binder) is the one resolver both see.
+sub _sig_classic_plan {
+  my ($self, $sub) = @_;
+  my $plan = $self->_signature_normal_plan($sub) or return undef;
+  return $plan if Pl::Passes::enabled('sig-classic');
+  return $plan if $plan->[1]->content =~ /\bstate\b/;
+  return undef;
 }
 
 # The rewrite plan for one Statement::Sub: [SIGNATURE, BLOCK, [PARAMS],
@@ -6594,7 +6613,6 @@ sub _signature_normal_plan {
     push @params, "$sigil$name";
   }
   return undef unless @params;
-  return undef if $block->content =~ /\bstate\b/;
   return undef if _body_observes_args([$block->schildren]);
   my $min = $slurpy ? @params - 1 : scalar @params;
   return [$sig, $block, \@params,
@@ -8672,9 +8690,13 @@ sub _state_route {
     if ($n->isa('PPI::Statement::Sub') && !$n->isa('PPI::Statement::Scheduled')
         && $n->name) {
       # 'skip' = the sub definition is v1-owned (signature); a pure-prototype
-      # sub lowers natively (#126), so its state decls route like any other.
+      # sub lowers natively (#126), so its state decls route like any other --
+      # and so does a signature sub _normalize_signature_subs will rewrite into
+      # the classic spelling (#5507: then the classic state rename names the
+      # variable for the nested named subs too).
       return { route => 'skip' }
-        if defined $self->_proto_or_sig_str($n) && !$self->_is_pure_prototype($n);
+        if defined $self->_proto_or_sig_str($n) && !$self->_is_pure_prototype($n)
+        && !$self->_sig_classic_plan($n);
       return { route => ($stmt_shaped && !$in_mgs) ? 'classic' : 'expr' };
     }
   }

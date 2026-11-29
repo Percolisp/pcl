@@ -3211,7 +3211,7 @@ of the caller is promoted.  Without the marker `@_` aliases as below.
 s501q, Kind-A `sig-classic`, #2514).**  A named sub whose signature is only
 plain named parameters — scalars, then at most one slurpy `@`/`%` — with no
 default and no placeholder, on one line, whose body does not observe `@_`
-(the predicate above) and declares no `state` and is not EMPTY (an empty body returns nothing in
+(the predicate above) and is not EMPTY (an empty body returns nothing in
 perl; the inserted copy would be its value), is lowered exactly as the same
 sub written `{ my (PARAMS) = @_; … }`, plus perl's arity check before any
 binding: `(p-check-arity "PKG::NAME" (length @_) MIN MAX FLEX HASH-START)` as
@@ -3222,7 +3222,13 @@ argument count.  The messages are v1's (perl's `Too few/Too many arguments
 for subroutine 'PKG::NAME' (got N; expected M)`, `Odd name/value argument
 …`).  The call sites keep the prototype RECORD the signature makes (a
 `:prototype(…)` attribute's record wins, as on the v1 route), so no call
-parses differently.  Every other signature (defaults, placeholders, the
+parses differently.  A body that declares a `state` variable takes this
+spelling under EVERY `PCL_OPT` (s543ab, #5507; `Parser2::_sig_classic_plan`,
+the one decision the normaliser and the state prepass's router read): the
+classic state rename then names the variable for the sub's own statements
+AND for a named sub nested in it, as perl's one pad entry — v1's signature
+path named its cell for the sub's statements only, and the nested sub read
+the package variable.  Every other signature (defaults, placeholders, the
 empty `()`, a body using `@_`) keeps the v1 binding: `p-args-body` +
 `p-check-arity` + a `let*` of `p-copy-scalar-arg` / `p-sig-rest-array` /
 `p-sig-rest-hash`.

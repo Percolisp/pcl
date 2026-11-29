@@ -37,7 +37,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 39;
+plan tests => 40;
 
 # ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -496,3 +496,28 @@ test_cl('a state container a later string eval names reads its cell',
     'use feature "state"; for (1..2) { state %h; $h{$_} = 1; print eval q{join ",", sort keys %h}, "\n" }
      for (1..2) { state @a = (7); push @a, $_; print eval q{"@a"}, "\n" }',
     "1\n1,2\n7 1\n7 1 2\n");
+
+# Test 40 (#5507, s543ab): a `state` variable of a SIGNATURE sub has ONE name
+# for the sub's own statements and for a NAMED sub nested in it.  v1 lowered
+# every signature sub with a `state` (_signature_normal_plan refused the body),
+# named the cell `$state__gen__calls__1` for gen's statements only, and the
+# nested sub read the PACKAGE variable (the array) or a forward-declared init
+# flag that was already true (the scalar: the `= 10` never ran).  Now such a
+# sub is rewritten into the classic spelling under every PCL_OPT
+# (_sig_classic_plan), and the classic state rename -- the one resolver -- names
+# it for both.  INVERSE: base 25acbf98 printed `3 7` / `1 1 1 1 | 1 1 1 1 1 1`
+# / (empty).
+test_cl('a signature sub\'s state variable is the one its nested named sub reads',
+    'use v5.36; no warnings;
+     sub gen ($n) { state $calls = 10; sub peek { $calls } $calls += $n; peek() }
+     print gen(3), " ", gen(4), "\n";
+     sub seq ($n) { state @s = (1); sub nx { state $i = 0; $s[$i++] * 2 + 1 } push @s, nx() while @s < $n; "@s" }
+     print seq(4), " | ", seq(6), "\n";
+     sub h1 ($k) { state %seen; sub hcount { scalar(keys %seen) . "+" . ($seen{a} // 0) } $seen{$k}++; hcount() }
+     print h1("a"), " ", h1("b"), " ", h1("a"), "\n";
+     sub t1 ($n) { state $c = 0; sub g1 { $c } $c += $n; g1() }
+     sub t2 ($n) { state $c = 0; sub g2 { $c } $c += 10 * $n; g2() }
+     print t1(1), " ", t2(1), " ", t1(1), " ", t2(1), "\n";
+     sub p1 ($v) { state $first = $v; sub pf { $first } pf() }
+     print p1("x"), " ", p1("y"), "\n";',
+    "13 17\n1 3 7 15 | 1 3 7 15 31 63\n1+1 2+1 2+2\n1 10 2 20\nx x\n");
