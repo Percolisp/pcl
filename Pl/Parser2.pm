@@ -7121,9 +7121,77 @@ sub _local_cond_prologue {
   return ('', '') if !defined $mod;
   my $ct = _elements_text(@$cond);
   return () if !defined $ct;
-  my $tmp = '$__pcl_lcond_' . ++$self->{_local_term_n};
+  my $tmp = $self->_local_cond_tmp;
   my $neg = $mod eq 'unless' ? '!' : '!!';
   return ("my $tmp = $neg($ct);", " if $tmp");
+}
+
+# A fresh lexical for a condition evaluated ONCE (the prologue above, the void
+# ternary below).
+sub _local_cond_tmp {
+  my ($self) = @_;
+  return '$__pcl_lcond_' . ++$self->{_local_term_n};
+}
+
+# THE VOID TERNARY, the third spelling of shape (a) (#5512, s543ab): `COND ? A
+# : B;` in a void position IS `A if COND; B unless COND;` with COND evaluated
+# ONCE into a temporary -- and a `local` in an arm then lasts to the end of
+# the ENCLOSING block, perl's extent (`$#_ > 0 ? @p = @_ : (local *p = shift);`,
+# Rosetta 1259: the alias holds for the rest of the sub).  An arm that is one
+# parenthesised expression is that expression; an arm that is itself a
+# ternary (`C1 ? A : C2 ? B : D`) splits again under its guard.  Returns the
+# replacement statements' texts, or () when @$pre is not a top-level ternary
+# with a `local` in an arm -- or when COND or the ELSE arm holds an operator
+# that binds LOOSER than `?:` (an assignment, a comma, and/or/xor/not: then
+# the ternary is that operator's operand), or a part has a heredoc.  $guard:
+# the condition text a nested ternary already runs under.
+sub _void_ternary_stmts {
+  my ($self, $pre, $guard) = @_;
+  my ($q, $c) = _top_ternary($pre) or return ();
+  my @cond = @$pre[0 .. $q - 1];
+  my @a    = @$pre[$q + 1 .. $c - 1];
+  my @b    = @$pre[$c + 1 .. $#$pre];
+  return () if !@cond || !@a || !@b;
+  for my $t (@cond, @b) {
+    return () if $t->isa('PPI::Token::Operator')
+              && ($t->content =~ /^(?:,|=>|and|or|xor|not)$/
+                  || Pl::PExpr::TokenUtils::is_assign_op($t->content));
+  }
+  my $has_local = sub {
+    grep { _is_local_term_word(undef, $_)
+           || ($_->isa('PPI::Node') && $_->find_first(\&_is_local_term_word)) } @{ $_[0] };
+  };
+  return () if !$has_local->(\@a) && !$has_local->(\@b);
+  my $ct = _elements_text(@cond);
+  return () if !defined $ct;
+  my $tmp = $self->_local_cond_tmp;
+  my @out = (defined $guard ? "my $tmp = ($guard) && !!($ct);" : "my $tmp = !!($ct);");
+  for my $arm ([\@a, $tmp], [\@b, defined $guard ? "($guard) && !$tmp" : "!$tmp"]) {
+    my ($toks, $g) = @$arm;
+    my $t = _unwrap_paren_term($toks);
+    if (_top_ternary($t)) {
+      my @n = $self->_void_ternary_stmts($t, $g);
+      if (@n) { push @out, @n; next }
+    }
+    my $tt = _elements_text(@$t);
+    return () if !defined $tt;
+    push @out, "$tt if $g;";
+  }
+  return @out;
+}
+
+# The top-level `?` of a token run and the `:` that closes it (a `?` inside
+# the middle operand opens a nested pair), as indices; () when there is none.
+sub _top_ternary {
+  my ($pre) = @_;
+  my ($q, $depth);
+  for my $i (0 .. $#$pre) {
+    my $t = $pre->[$i];
+    next unless $t->isa('PPI::Token::Operator');
+    if ($t->content eq '?') { $q //= $i; $depth++; next }
+    return ($q, $i) if $t->content eq ':' && defined $q && --$depth == 0;
+  }
+  return ();
 }
 
 # Shape (a): a void comma list with a top-level `local` term -- and (RULED
@@ -7133,6 +7201,8 @@ sub _local_cond_prologue {
 # temporary, each term guarded by it, a `local` term then a leading local
 # under a modifier, restored at the ENCLOSING block's end exactly as perl's is
 # (Role::Tiny 307: `$x = $h{$k} and ((local @{$x}{@c}), (delete @{$x}{@c}),);`).
+# Its third spelling is the void TERNARY `COND ? A : B;` (#5512,
+# _void_ternary_stmts): each arm a statement under COND evaluated once.
 sub _split_void_local_list {
   my ($self, $s) = @_;
   return 0 unless ref($s) eq 'PPI::Statement' || ref($s) eq 'PPI::Statement::Expression';
@@ -7141,6 +7211,9 @@ sub _split_void_local_list {
   return 0 if defined $mod && $mod !~ /^(?:if|unless)$/;
   my $logical = 0;
   if (!defined $mod) {
+    if (my @st = $self->_void_ternary_stmts($pre)) {
+      return $self->_replace_statement_by($s, join(' ', @st), scalar @st);
+    }
     my ($m, $c, $items) = _logical_local_list($pre);
     ($pre, $mod, $cond, $logical) = ($items, $m, $c, 1) if $m;
   }

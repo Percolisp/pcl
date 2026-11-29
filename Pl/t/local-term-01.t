@@ -509,4 +509,34 @@ print "H g=$g y=$y z=$z\n";
 print "J g=$g\n";
 PERL
 
+# #5512 (s543ab): the void TERNARY is the third spelling of shape (a) --
+# `C ? A : B;` is `A if C; B unless C;` with C evaluated once, and a `local`
+# in an arm lasts to the end of the ENCLOSING block (Parser2::
+# _void_ternary_stmts, through _split_void_local_list).  Both arms, the
+# glob-alias spelling of Rosetta 1259 in neutral names, a nested ternary, an
+# element / slice / special variable, `delete local` (#5330's void arm), the
+# extent across an inner block.  The VALUED ternary stays the #3370 refusal
+# (rows 8 / 8b).  INVERSE: base 25acbf98 refused every statement below.
+test_lt('#5512: a `local` in a void ternary arm localizes to the enclosing block', <<'PERL');
+no warnings;
+our $g = 1; our $h2 = 'h';
+sub f { $_[0] ? (local $g = 2) : 0; return $g }
+print f(1), " ", f(0), " ", $g, "\n";
+sub both { $_[0] ? (local $g = "T") : (local $h2 = "E"); "$g/$h2" }
+print both(1), " ", both(0), " $g/$h2\n";
+our @p;
+sub cnt { $#_ > 0 ? @p = @_ : (local *p = shift); scalar(@p) . ":" . join(",", @p) }
+print cnt(1, 2, 3), " ", cnt([7, 8]), " ", scalar(@p), "\n";
+sub nest { $_[0] == 1 ? (local $g = "one") : $_[0] == 2 ? (local $g = "two") : (local $g = "other"); $g }
+print nest(1), nest(2), nest(3), " $g\n";
+our %hh = (k => 'K', j => 'J'); our @aa = (1, 2, 3);
+sub elem { $_[0] ? (local $hh{k} = "L") : (local $aa[1] = 9); "$hh{k}$aa[1]" }
+print elem(1), " ", elem(0), " $hh{k}$aa[1]\n";
+sub sl { $_[0] ? (local @hh{qw(k j)} = ("A", "B")) : 0; "$hh{k}$hh{j}" }
+print sl(1), " ", sl(0), "\n";
+sub dl { $_[0] ? delete local $hh{k} : 0; exists $hh{k} ? "E" : "N" }
+print dl(1), dl(0), " $hh{k}\n";
+sub ext { { $_[0] ? (local $g = "in") : 0; print "[$g]" } print "[$g]"; } ext(1); print "\n";
+PERL
+
 done_testing();

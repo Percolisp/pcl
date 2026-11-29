@@ -4914,7 +4914,15 @@ stays): a here-doc in a compound statement, or one followed by a newline inside
 the statement.  The logical spellings `COND and
 (LIST);` / `COND && (LIST);` and `COND and/or … local …;` ARE the modifier shape
 `(LIST) if COND;` (`or` / `||`: `unless`; RULED s519 #3, Role::Tiny 307) and
-take the same split.  Either way the localisation opens the enclosing block's
+take the same split.  So does the VOID TERNARY with a `local` in an arm
+(s543ab, #5512; `Parser2::_void_ternary_stmts`): `COND ? A : B;` is `my $c =
+!!(COND); A if $c; B if !$c;` — an arm that is one parenthesised expression is
+that expression, an arm that is itself a ternary splits again under its guard
+(`(G) && !!(C2)`), and COND or the else arm holding an operator looser than
+`?:` (an assignment, a comma, and/or/xor/not) is not this shape.
+`$#_ > 0 ? @p = @_ : (local *p = shift);` aliases `@p` for the rest of the
+enclosing sub.  A VALUED ternary (`my $v = C ? (local $g = 2) : 0`) stays the
+refusal.  Either way the localisation opens the enclosing block's
 restore, exactly as a leading `local` does.  A `local` term no lowering
 reaches is a missing case on rule 12's s329 boundary (RULED s519 #4): in a
 VALUE position the statement consumes it is a ruled refusal at its statement
