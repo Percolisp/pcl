@@ -456,3 +456,7 @@ The reviewing session's own task IDs: 5084-5099.  Both batches: Opus 5.5 / xhigh
 * **CI on the s543z merge push: green, but 21 min** (the gate step 1,158 s against 760 s); the next push, the same code, 11.5 min (628 s): a slow runner, not the merge.
 * **RUNNING (three):** s543aa (end bars), s543ab (the scoping singles: at its end bars), s543ad (the closed-set reads).  `tools/task-triage.pl` on the live store: 19 ordinary + 86 rare -- it moves while s543ad files one task per cause.
 * **The fourth slot is FREE and stays free for now**: the direction is "finish what runs, then the structure", and the first structural brief (1b, the builtin class table) waits for s543ad`s part A.
+
+## 2026-11-29 12:3x -- s543ae LAUNCHED in the free slot (a RUNTIME batch; four run again)
+* `s543/s543ae-prompt.md` (IDs 5770-5789; v2-17800 only if a member changes emission): what this session`s merges left owing, all in `cl/pcl-runtime.lisp` or a shim, NO parser file -- #5680 (the regression of s543n the round found), #5664 (s543z`s POSIX call cost), #5646 (s543y`s `\b` cost), #5384 (ordinary: 4-arg select and a child`s exit), #5642 (ordinary: JSON::PP`s incremental parser after a die -- its reduction may be a core unwinding bug, and then that is the batch`s first finding).  It runs beside the structural direction by design: `Pl/Parser2.pm` / `Pl/PExpr.pm` / `Pl/Parser.pm` / `Pl/Binder.pm` are closed to it.
+* **RUNNING (four):** s543aa, s543ab, s543ad, s543ae.
