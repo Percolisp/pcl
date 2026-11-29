@@ -418,3 +418,8 @@ The reviewing session's own task IDs: 5084-5099.  Both batches: Opus 5.5 / xhigh
 * **s543ac** `eedae5ba`: the board done and committed (672 / 133 / 24 / 67 of 896; 109,289 ok / 1,138 not ok), the companion `--all --quick` done (132 OK / 102 XDIFF of 528; seven movers attributed); the full companion killed at the stop (VOID; `round3/full-tree` is deleted and re-extracted from `70ff2cc9` before the next run); filed #5680 (a regression of s543n, rare).
 * Merge order: s543z (MAIN-READY-122), s543aa rebased onto it, s543ac when its full companion is in.  `s543ab` is NOT launched before #5740's step 1 is reported.
 * Main's task store holds the three batches' uncommitted task files: they go in with each merge.
+
+## 2026-11-29 09:5x -- RESUMED (`s543/resume-1129.md`); s543z and s543ac relaunched in their worktrees; s543aa waits for s543z`s merge; #5740 step 1 begun
+* **RUNNING (two, the default):** **s543z** (owed: the bench leg, `--record`, MERGE-READY; merges first = MAIN-READY-122) and **s543ac** (THE ROUND: the full companion on -120`s code, queued behind s543z`s two exclusive legs; then its records and the full gate).
+* **WAITING: s543aa** -- NOT relaunched beside s543z as the hand-over said: its end bars are re-taken after the rebase onto s543z`s merge, so it is relaunched once, on the merged main.  The reviewing session reads its WIP 9 (v1`s valued tail as INHERIT) meanwhile.
+* **The reviewing session`s own work: #5740 step 1** (the found-per-fixed count over s543g .. s543aa, by perl mechanism), reported to the USER before any NEW fix batch (`s543ab` stays unlaunched).
