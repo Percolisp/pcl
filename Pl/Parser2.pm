@@ -1875,6 +1875,11 @@ sub parse {
   $doc = $self->_repair_readline_cascade($doc);
 
 
+  # `my $x, $y;` / `state $x, $y;` declare `$x` ALONE and evaluate `$y` -- the
+  # statements `my $x; $y;` -- split here so the state prepass and the span /
+  # capture / binder passes see the plain declaration they place (#5505).
+  $self->_split_my_comma_tail($doc);
+
   # `state` outside the classic subset (scalar statement-decl in a named sub)
   # is rewritten at SOURCE level into plain Perl the existing machinery
   # already lowers, then the document is reparsed — see _rewrite_state_prepass.
@@ -6714,6 +6719,49 @@ sub _constant_handlers_at {
     ($best, $best_loc) = ($s, $sl);
   }
   return $best ? $best->[1] : undef;
+}
+
+# `my VAR, TAIL;` (a COMMA after the declarator's operand: `my $count, $sum,
+# $sum2;`, `my @raw, @up;`, `my $x, my $y;`, `my ($p, $q), $z;`, the same with
+# `state`) is perl's `(my VAR), TAIL` -- VAR is the only operand the
+# declarator binds, the comma is the comma OPERATOR, and in void context the
+# statement is exactly `my VAR; TAIL;` (the fresh VAR evaluates to nothing
+# observable).  The `my-lead` lowering binds VAR in a `let` around the void
+# tail, so no promotion offered it as a candidate, and a named sub capturing
+# VAR refused the WHOLE FILE ("lexical 'count' possibly captured", #5505,
+# Rosetta 0306) where `my VAR;` alone promotes; the list and `state`
+# spellings refused as unsupported shapes.  So the shape is rewritten INTO the
+# plain declaration, once, before the state prepass, the binder and every
+# name pass (rule 11: one shape for the span pass, the capture promoter,
+# VarAnnotator).  Not split: a statement in a value position (a sub's or a
+# block's last statement: its value is the comma list), one with a statement
+# modifier or a loose and/or/xor/not (they own the whole list), a non-comma
+# tail (`my $a . $foo`: the operator applies to VAR), a heredoc in the tail, a
+# tail that opens with `{` (a BLOCK at statement start).
+sub _split_my_comma_tail {
+  my ($self, $doc) = @_;
+  for my $s (@{ $doc->find('PPI::Statement::Variable') || [] }) {
+    next unless $s->parent;
+    next if _stmt_in_value_position($s);
+    my ($pre, $mod) = _stmt_modifier_split($s);
+    next if defined $mod;
+    my ($kw, $var, $comma, @tail) = @$pre;
+    next unless $kw && $kw->isa('PPI::Token::Word') && $kw->content =~ /^(?:my|state)$/
+             && $var && ($var->isa('PPI::Structure::List')
+                         || ($var->isa('PPI::Token::Symbol') && $var->content =~ /^[\$\@\%]\w+$/));
+    next unless $comma && $comma->isa('PPI::Token::Operator')
+             && $comma->content =~ /^(?:,|=>)$/ && @tail;
+    next if grep { $_->isa('PPI::Token::Operator')
+                   && $_->content =~ /^(?:and|or|xor|not)$/ } @tail;
+    # a `{` would re-parse as a BLOCK at statement start
+    next if $tail[0]->isa('PPI::Structure::Constructor') || $tail[0]->isa('PPI::Structure::Block');
+    my $tt = _elements_text(@tail);
+    next if !defined $tt;
+    # A text that does not re-parse as the two statements keeps the `my-lead`
+    # lowering (correct, and loud only where a named sub captures VAR).
+    $self->_replace_statement_by($s, $kw->content . ' ' . $var->content . "; $tt;", 2);
+  }
+  return;
 }
 
 sub _split_literal_list_decls {

@@ -46,7 +46,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 15;
+plan tests => 16;
 
 sub run_cl {
     my ($code) = @_;
@@ -166,6 +166,28 @@ test_cl('the op/attrs.t opening statement: attributed list declaration',
 my ($cows, @go, %bong) : teapots = qw[ jibber jabber joo ];
 print "$cows/@go/", scalar(keys %bong), "\n";},
     "jibber/jabber joo/0\n");
+
+# ── a CAPTURED lead name (#5505, s543ab) ────────────────────────────────────
+# `my $count, $other;` in a block whose named sub uses `$count` refused the
+# WHOLE FILE ("lexical 'count' possibly captured by nested sub bump"; at file
+# level "file lexical 'fl' captured by sub rfl") while `my $count;` alone
+# compiles: the `my-lead` lowering binds VAR in a `let` around the void tail,
+# and no promotion was offered the declaration.  The statement is now split
+# into `my VAR; TAIL;` before every name pass (Parser2::_split_my_comma_tail),
+# which also makes the list spelling `my ($p, $q), $z` and `state $s, $t`
+# compile (both refused as unsupported shapes).  Perl-probed (Rosetta 0306's
+# shape in neutral names).  INVERSE: base 25acbf98 refused the file.
+test_cl('#5505: a `my VAR, TAIL` whose VAR a named sub captures is `my VAR; TAIL`',
+    q{no warnings; use feature 'state';
+{ my $count, $other; sub bump { $count++; return $count } }
+print bump(), bump(), "\n";
+my $fl, $pkg1; sub rfl { ++$fl } rfl(); print rfl(), " [", defined $pkg1 ? $pkg1 : "u", "]\n";
+sub insub { my $c, $p2; my sub inc { ++$c } inc(); inc() } print insub(), insub(), "\n";
+{ my $a1, my $b1; sub ab { ++$a1 . ":" . ++$b1 } } print ab(), " ", ab(), "\n";
+{ my ($p4, $q4), $z4 = 3; sub pq { ++$p4 } } print pq(), pq(), " $main::z4\n";
+{ my @raw, @up; sub addr { push @raw, @_; scalar @raw } } print addr(1), addr(2), "\n";
+sub st8 { state $s8, $t8; ++$s8 } print st8(), st8(), "\n";},
+    "12\n2 [u]\n22\n1:1 2:2\n12 3\n12\n12\n");
 
 # ── INVERSE guard: the ordinary declarations must not have moved ────────────
 test_cl('plain `my @a = (…)` and bare `my @a;` are untouched',
