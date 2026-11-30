@@ -23,7 +23,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 58;
+plan tests => 59;
 
 sub run_cl {
     my ($code) = @_;
@@ -1258,4 +1258,43 @@ package main;
 my ($c0, $c1, $cn, $co) = map { bless [], $_ } qw(C0 C1 CN CO);
 t(sub { $c0 + 1 }); t(sub { $c0 . "x" }); t(sub { $c1 + 1 }); t(sub { $c1 . "x" });
 t(sub { $cn * 2 }); t(sub { -$cn }); t(sub { $co + 1 }); t(sub { "$co" });
+PL
+
+# s543af member 3 (#5761 #1001 #961 #5792): the FIRST switch's substitutes and
+# perl's argument conventions -- `neg' from `-' as 0 - $o (swapped); `abs' from
+# `<' (or `<=>') and `neg' (or `-'); `!' from bool / 0+ / "" negated, else
+# nomethod("!"); `++' from `+=' (a mutator: its answer is discarded) or `+'
+# (its answer replaces), called ($o, 1, undef); the comparison substitution
+# compares the three-way answer's INTEGER part; with fallback 1 and nothing to
+# autogenerate, `++' works on the reference's address and drops the class and
+# `~.' numifies its operand first; a -X handler's answer is truth-tested.
+oracle_row(<<'PL', 's543af: neg / abs / ! / ++ substitutions, the undef third argument, fallback-1 ++ and ~., -X');
+no warnings;
+sub t { my $r = eval { $_[0]->() }; my $e = $@; $e =~ s/\n\t/ | /g; $e =~ s/ at \S+ line \d+\.\n//;
+        print defined $r ? "[$r]" : "DIED $e", "\n" }
+our @L;
+package N; use overload '-' => sub { my ($x, $y, $sw) = @_; "minus(" . ($sw ? "swapped" : "plain") . ",$y)" };
+package A; use overload '<' => sub { push @main::L, "lt($_[1])"; 1 }, 'neg' => sub { "neg" }, fallback => 1;
+package A2; use overload '<' => sub { push @main::L, "lt"; 0 }, 'neg' => sub { "neg" }, '""' => sub { "a2" };
+package Q; use overload '<=>' => sub { push @main::L, "ncmp"; -1 }, '-' => sub { "sub($_[1],$_[2])" };
+package M; use overload nomethod => sub { "nomethod($_[3])" };
+package B0; use overload 'bool' => sub { 0 };
+package PE; use overload '+=' => sub { push @main::L, "pe+=(" . (defined $_[2] ? "D" : "U") . ")"; bless [ $_[0][0] + 10 ], 'PE' }, '""' => sub { "PE$_[0][0]" };
+package PL; use overload '+' => sub { push @main::L, "pl+(" . (defined $_[2] ? "'$_[2]'" : "U") . ")"; bless [ $_[0][0] + 10 ], 'PL' }, '""' => sub { "PL$_[0][0]" };
+package HC; use overload '<=>' => sub { 0.5 }, '""' => sub { "hc" };
+package F1; use overload '""' => sub { "S5" }, '0+' => sub { 5 }, fallback => 1;
+package FX; use overload '-X' => sub { bless [], 'TB' };
+package TB; use overload 'bool' => sub { push @main::L, "bool"; 1 }, '""' => sub { "tb" };
+package main;
+my ($n, $a, $a2, $q, $m) = map { bless [], $_ } qw(N A A2 Q M);
+t(sub { -$n }); t(sub { abs($a) }); t(sub { ref(abs($a2)) }); t(sub { abs($q) });
+t(sub { !$m }); t(sub { !(bless [], 'B0') });
+t(sub { my $c = bless [1], 'PE'; $c++; "$c" }); t(sub { my $c = bless [1], 'PL'; my $r = $c++; "$c $r" });
+t(sub { my $c = bless [1], 'PL'; $c--; "$c" });
+t(sub { (bless [], 'HC') < 1 ? "lt" : "nlt" }); t(sub { (bless [], 'HC') == 1 ? "eq" : "ne" });
+t(sub { my $c = bless [], 'F1'; $c++; ref($c) || "plain" });
+t(sub { use feature 'bitwise'; my $s = ~.(bless [], 'F1'); length($s) . ":" . ord($s) });
+t(sub { my $r = [1, 2, 3]; $r++; ref($r) || "plain" });
+t(sub { ref(-e bless [], 'FX') });
+print "L=@L\n";
 PL

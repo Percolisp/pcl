@@ -5316,6 +5316,10 @@
   (test nil)
   ;; `.' `x' `.=' `x=': perl's step 4 returns NULL (string conversion)
   (str-delegate nil)
+  ;; how the first switch's substitute is called and its answer used: NIL =
+  ;; handler($o, undef, '') and the answer as is; :SWAP-ZERO = `neg' from
+  ;; `-': handler($o, 0, 1), i.e. 0 - $o; :NOT = `!': the answer negated
+  (post nil)
   ;; today's deviations from perl, each removed by a later member
   (today nil))
 
@@ -5359,15 +5363,13 @@
     (".="  :assign :base "." :str-delegate t)
     ("x="  :assign :base "x" :str-delegate t)
     ;; the unary keys and their FIRST switch
-    ;; `neg' from `-' as (0 - $o) swapped: member 3 (#5761) adds it
-    ("neg" :unary) ("~" :unary) ("~." :unary)
+    ;; `neg' from `-' as (0 - $o) swapped (#5761)
+    ("neg" :unary :subst ("-") :post :swap-zero) ("~" :unary) ("~." :unary)
     ("cos" :unary) ("sin" :unary) ("exp" :unary) ("log" :unary) ("sqrt" :unary)
-    ;; `!' from bool / 0+ / "" (negated) and nomethod("!"): member 3 (#5761);
-    ;; TODAY the ordinary truth test answers it (fallback => 0: not_found)
-    ("!"   :unary :subst :delegate)
-    ;; abs: TODAY needs `<' (perl: `<' or `<=>') and computes through `-'
-    ;; swapped (perl: `neg' first): member 3 (#5761)
-    ("abs" :unary :subst :abs :today (:abs :today))
+    ;; `!' from bool / 0+ / "" (negated), else not_found: nomethod("!") (#5761)
+    ("!"   :unary :subst ("bool" "0+" "\"\"") :post :not)
+    ;; abs: `<' or `<=>' against 0, then `neg' or `-' swapped (#5761)
+    ("abs" :unary :subst :abs)
     ("int" :unary :subst :delegate)
     ("-X"  :unary :subst :delegate)
     ("qr"  :unary :subst :delegate)
@@ -5376,10 +5378,11 @@
     ("bool"   :unary :subst ("0+" "\"\""))
     ("\"\""   :unary :subst ("0+" "bool"))
     ("0+"     :unary :subst ("\"\"" "bool"))
-    ;; ++ / -- : TODAY from `+' / `-' only, third argument "" (perl: `+=' /
-    ;; `-=' first, and undef): member 3 (#1001)
-    ("++" :mutator :subst ("+") :today (:third :defined))
-    ("--" :mutator :subst ("-") :today (:third :defined))
+    ;; ++ / -- : from the assignment variant (a mutator: its answer is
+    ;; discarded) or the base key (its answer replaces the place), called
+    ;; ($o, 1, undef) either way (#1001)
+    ("++" :mutator :subst ("+=" "+"))
+    ("--" :mutator :subst ("-=" "-"))
     ;; the dereference keys always delegate (perl's `return left')
     ("${}" :deref) ("@{}" :deref) ("%{}" :deref) ("&{}" :deref) ("*{}" :deref)
     ;; the copy constructor: member 4 (#1006)
@@ -5393,13 +5396,13 @@
 (defun %p-amagic-build-table ()
   (clrhash *p-amagic-table*)
   (dolist (spec *p-amagic-row-data* *p-amagic-table*)
-    (destructuring-bind (key arity &key assign base subst cmp test str-delegate
+    (destructuring-bind (key arity &key assign base subst cmp test str-delegate post
                              today)
         spec
       (setf (gethash key *p-amagic-table*)
             (%make-amagic-row :key key :arity arity :assign assign :base base
                               :subst subst :cmp cmp :test test
-                              :str-delegate str-delegate :today today)))))
+                              :str-delegate str-delegate :post post :today today)))))
 
 (%p-amagic-build-table)
 
@@ -5499,11 +5502,20 @@
              (fb (and (null fa) (%p-fb-allows-p (or rf lf)) (p-find-overload b cmp))))
         (when (or fa fb)
           (values (p-bool (funcall (%ar-test row)
-                                   (to-number (if fa
-                                                  (p-call-overload fa a b nil)
-                                                  (p-call-overload fb b a t)))
+                                   (%p-amagic-iv (if fa
+                                                     (p-call-overload fa a b nil)
+                                                     (p-call-overload fb b a t)))
                                    0))
                   t))))))
+
+(defun %p-amagic-iv (r)
+  "perl's SvIV of a three-way handler's answer R, the number gv.c compares
+   with 0: a finite number truncates toward zero (0.5 is 0); NaN is 0."
+  (let ((n (to-number r)))
+    (cond ((integerp n) n)
+          ((%pcl-nan-p n) 0)
+          ((sb-ext:float-infinity-p n) n)
+          (t (truncate n)))))
 
 (defun %p-amagic-unary (row a b)
   "A unary key after A's own handler missed: perl's FIRST switch (only under
@@ -5518,19 +5530,36 @@
       ((consp subst)
        (let ((h (loop for k in subst thereis (p-find-overload a k))))
          (if h
-             (values (p-call-overload h a b nil) t)
+             (values (%p-amagic-subst-call row h a b) t)
              (%p-amagic-not-found row a b lf nil))))
       (t (%p-amagic-not-found row a b lf nil)))))
 
+(defun %p-amagic-subst-call (row h a b)
+  "Call H, the first switch's substitute for ROW's key, perl's way (the row's
+   POST): handler($o, B, '') and its answer; `neg' from `-' as
+   handler($o, 0, 1) -- 0 - $o; `!' with the answer negated."
+  (ecase (%ar-post row)
+    ((nil)      (p-call-overload h a b nil))
+    (:swap-zero (p-call-overload h a 0 t))
+    (:not       (p-bool (not (p-true-p (p-call-overload h a b nil)))))))
+
 (defun %p-amagic-abs (row a lf)
-  "abs's first-switch arm.  TODAY's derivation (the row's :abs :today): with
-   `<' and `neg' or `-', `$o < 0 ? 0 - $o : $o' through the overload-aware
-   operators; perl's own (`<' or `<=>', then `neg' or `-' swapped) is member
-   3's (#5761)."
-  (if (and (p-find-overload a "<")
-           (or (p-find-overload a "neg") (p-find-overload a "-")))
-      (values (if (p-true-p (p-< a 0)) (p-- 0 a) a) t)
-      (%p-amagic-not-found row a nil lf nil)))
+  "abs's first-switch arm (gv.c `case abs_amg'): with `<' (or `<=>') and
+   `neg' (or `-'), ask `$o < 0' through the comparison's own handler --
+   handler($o, 0, '') -- and answer neg($o) / 0 - $o (swapped) when it is
+   true, the object itself when it is not; else not_found."
+  (let ((lt (p-find-overload a "<"))
+        (ncmp (p-find-overload a "<=>"))
+        (neg (p-find-overload a "neg"))
+        (sub (p-find-overload a "-")))
+    (if (and (or lt ncmp) (or neg sub))
+        (values (if (if lt
+                        (p-true-p (p-call-overload lt a 0 nil))
+                        (minusp (to-number (p-call-overload ncmp a 0 nil))))
+                    (if neg (p-call-overload neg a nil nil) (p-call-overload sub a 0 t))
+                    a)
+                t)
+        (%p-amagic-not-found row a nil lf nil))))
 
 (defun %p-amagic-incdec (row a)
   "`++' / `--' after A's own handler missed (the own handler is a MUTATOR,
@@ -5538,11 +5567,13 @@
    value REPLACES the place), else not_found, whose `nomethod' call is a
    mutator too (its value discarded, A kept)."
   (let* ((lf (%p-amagic-fallback a))
-         (g (and (%p-fb-allows-p lf)
-                 (loop for k in (%ar-subst row) thereis (p-find-overload a k)))))
+         (ga (and (%p-fb-allows-p lf) (p-find-overload a (first (%ar-subst row)))))
+         (g (and (%p-fb-allows-p lf) (null ga) (p-find-overload a (second (%ar-subst row))))))
     (cond
       ((null lf) (values nil nil))
-      (g (values (p-call-overload g a 1 (if (eq (%ar-today-p row :third) :defined) nil :mutator)) t))
+      ;; the assignment variant: a MUTATOR (perl's sv_inc discards its answer)
+      (ga (p-call-overload ga a 1 :mutator) (values a t))
+      (g (values (p-call-overload g a 1 :mutator) t))
       (t (multiple-value-bind (v hit) (%p-amagic-not-found row a nil lf nil)
            (declare (ignore v))
            (if hit (values a t) (values nil nil)))))))
@@ -13342,17 +13373,14 @@ per element."
             (> (length v) 0)
             (cl-ppcre:scan "^[a-zA-Z]*[0-9]*$" v))
        (magical-string-increment v))
-      ;; An overloaded object numifies through its OWN `0+` handler, so ask
-      ;; the BOX — UNBOX has already thrown the class away, and to-number on
-      ;; the bare payload then answers the hash-table's address instead.
-      ;; That is how one program got two answers: a root `$o++` on a declined
-      ;; raw slot (p-incf-raw, which numifies the slot itself) said 6 while
-      ;; PCL_OPT=none (p-post++ -> here) said 2.  Since #934 this is reached
-      ;; for exactly ONE overloaded shape — a class with no `++`/`+` that says
-      ;; `fallback => 1` (every other shape is applied or refused above), and
-      ;; there perl would use the referent's ADDRESS and drop the blessing:
-      ;; the dispatcher answers NIL NIL there (%p-amagic-call) -- task #961.
-      ((and (p-box-p val) (p-find-overload val "0+")) (1+ (to-number val)))
+      ;; A REFERENCE (blessed or not) whose overloading did not apply -- for an
+      ;; overloaded object that is a class with no `++' / `+' that says
+      ;; `fallback => 1' (every other shape is applied or refused by
+      ;; %p-amagic-call): perl's sv_inc increments the referent's ADDRESS,
+      ;; never `0+', and the stored result is a plain number, so the blessing
+      ;; is gone (task #961).  Asked of the BOX: UNBOX has thrown the reference
+      ;; shape away (a raw vector would count its elements).
+      ((and (p-box-p val) (%p-ref-shaped-p (p-box-value val))) (1+ (%p-incdec-number val)))
       ;; Otherwise convert to number and increment
       (t (1+ (to-number v))))))
 
@@ -13377,7 +13405,16 @@ per element."
    copies of `(1- (to-number PLACE))` between them, and none of them could see
    an overloaded object."
   (multiple-value-bind (new appliedp) (%p-incdec-overload val "--")
-    (if appliedp new (1- (to-number val)))))
+    (if appliedp new (1- (%p-incdec-number val)))))
+
+(defun %p-incdec-number (val)
+  "The number `++' / `--' start from once overloading did not apply: a
+   REFERENCE's address (perl's sv_inc / sv_dec on a reference read
+   PTR2IV(SvRV(sv)), never `0+', and store a plain number -- task #961), else
+   VAL's ordinary number."
+  (if (and (p-box-p val) (%p-ref-shaped-p (p-box-value val)))
+      (%p-ref-address val (p-box-value val))
+      (to-number val)))
 
 ;;; THE ONE STORE-BACK DECISION for the four incdec macros' DEFAULT arm — the
 ;;; arm a bare `$x` reaches (task #1105, s469bh).  A SYMBOL place holds either
@@ -14797,7 +14834,19 @@ per element."
 (defun p-str-bit-not (a)
   "Perl string bitwise NOT (~.) — always string, complement each byte"
   (%with-unary-overload ("~." a)
-                        (%p-string-bit-not a "string 1's complement (~)")))
+                        (%p-string-bit-not (%p-sv-2num a) "string 1's complement (~)")))
+
+(defun %p-sv-2num (a)
+  "perl's sv_2num, which an AMGf_numeric operator (`~.' among them, pp.c) applies
+   to a REFERENCE operand once overloading did not apply: the object's numeric
+   conversion's own answer (its `0+' handler or the one perl derives it from),
+   else the referent's address; any other value as it is (task #961)."
+  (if (and (p-box-p a) (%p-ref-shaped-p (p-box-value a)))
+      (multiple-value-bind (v hit) (if (%p-no-overload-possible-p a)
+                                       (values nil nil)
+                                       (%p-conversion-value a "0+"))
+        (if hit v (%p-ref-address a (p-box-value a))))
+      a))
 
 ;;; `&.=' `|.=' `^.=' — the same read-modify-write as every other compound
 ;;; assignment, so they go through %store-back-form like the thirteen defined
@@ -25969,7 +26018,11 @@ would consume, so it dies naming the stream (rule 12)."
   (if (and (%p-stat-op-letter-p op) (not (%p-no-overload-possible-p arg)))
       (let ((h (p-find-overload arg "-X")))
         (if h
-            (p-call-overload h arg (make-p-box op) nil)
+            ;; perl truth-tests the handler's answer (S_try_amagic_ftest's
+            ;; SvTRUE: an object answer runs its `bool'), task #5792
+            (let ((r (p-call-overload h arg (make-p-box op) nil)))
+              (p-true-p r)
+              r)
             (multiple-value-bind (v hit) (%p-amagic-call "-X" arg (make-p-box op))
               (if hit v :none))))
       :none))
