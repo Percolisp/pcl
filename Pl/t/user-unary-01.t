@@ -25,9 +25,14 @@
 # expectation is the live `perl` answer, taken by running the same source.
 #
 # THE NEGATIVES ARE AS LOAD-BEARING AS THE POSITIVES: the routing must NOT
-# capture a list operator (`($;$)`, `(@)`, the trailing-`;` `($;)`), and it must
-# leave Config's non-named-unary 1-arg builtins (close, fileno, eof) at the
-# strictly-single site, whose bareword-filehandle branch is why it still exists.
+# capture a list operator (`($;$)`, `(@)`, the trailing-`;` `($;)`).
+#
+# s543ag (item 1b of docs/parser-review-s525.md): the two operand sites are
+# ONE (`Pl::PExpr::_operand_extent`) and a builtin's class is perl's toke.c
+# class (`Pl::PExpr::Config::%KEYWORD_TOKE`), so close / fileno / eof / tell /
+# gmtime / chomp ... are named unaries like perl's and glob / getprotobynumber
+# list operators -- the rows at the end of this file, one per kind of class
+# change, each with the shapes the change would break.
 
 use v5.30;
 use strict;
@@ -46,7 +51,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 27;
+plan tests => 31;
 
 sub write_pl {
     my ($code) = @_;
@@ -121,11 +126,11 @@ both_agree('sub trail ($;) { "trail($_[0])" } my $s = trail "a" . "b";'
          . ' print "$s\n";',
            '($;): a TRAILING `;` keeps it a list operator (perl, toke.c)');
 
-# ---- negatives: Config's own strictly-single builtins do not move ---------
+# ---- negatives: the builtins' own operands do not move ---------------------
 
 both_agree('open(F, "<", "/etc/hostname") or die; my $ok = close F;'
          . ' print "ok=$ok\n"; print length "ab" . "cd", "\n";',
-           'close FILEHANDLE keeps the strictly-single site; length is unchanged');
+           'close FILEHANDLE takes its one operand; length is unchanged');
 
 # ---- task #495: what a BAREWORD means in an operand position --------------
 #
@@ -235,3 +240,87 @@ both_agree('sub FILE1 () {42} print "tell=", tell(FILE1), "\n";',
 both_agree('sub G {99} open(G, "<", "/etc/hostname") or die;'
          . ' print "c=", (close(G) ? 1 : 0), " t=", tell(G), "\n";',
            '#532 inverse: close/tell keep the HANDLE when a sub G is declared');
+
+# ---- s543ag: THE BUILTIN CLASS TABLE, one row per kind of class change -------
+#
+# Each row is a program of labelled lines, perl's answer read live: first the
+# shapes the class change fixes, then the shapes it would BREAK if it were
+# wrong (the same word before `,`, a comparison, `?`, `||`, a low-precedence
+# `or`, inside a list operator's arguments, as a print argument, after `->`).
+
+# (1) a named unary PCL kept "strictly single" (#5751): the operand ran to the
+#     first TERM, so the operator applied to the RESULT.  perl: toke.c
+#     `case KEY_close: UNI(OP_CLOSE)` -> perly.y `term : UNIOP term`.
+both_agree(<<'PL', '#5751: close / tell / readpipe / getpwnam take their operand through `.`, and stop at `,` `<` `?` `||` `or`');
+no warnings;
+sub fh { open(my $f, "<", $0) or die; $f }
+my $f1 = fh(); my $c = close $f1 . "x";          print "a:", (defined $c ? "[$c]" : "U"), "\n";
+my $f2 = fh(); my $t = tell $f2 . "x";           print "b:$t\n";
+my $r = readpipe "echo " . "hi";                 print "d:$r";
+my $g = (getpwnam "ro" . "ot")[0];               print "f:", (defined $g ? $g : "U"), "\n";
+my $f4 = fh(); my @l = (close $f4, 1);           print "g:", scalar(@l), "\n";
+my $f5 = fh(); my $k = close $f5 < 3;            print "h:[$k]\n";
+my $f6 = fh(); my $q = close $f6 ? "y" : "n";    print "i:$q\n";
+my $f7 = fh(); my $o = close $f7 || 9;           print "j:$o\n";
+my $f8 = fh(); my $w = (close $f8 or 9);         print "k:$w\n";
+my $f9 = fh(); my $j = join ",", close $f9, 2;   print "l:$j\n";
+my $fa = fh(); print "m:", tell $fa, "\n";
+{ package O; sub close { "O::close(@_[1..$#_])" } } my $ob = bless {}, "O";
+print "p:", $ob->close("a" . "b"), "\n";
+PL
+
+# (2) ... the same for a VALUE operand: gmtime / localtime / sleep / alarm /
+#     getgrgid (`(gmtime 0 + 86400)` had ONE element).
+both_agree(<<'PL', '#5751: gmtime / localtime / sleep / alarm / getgrgid take `0 + 86400`, and stop at `,` `lt` `?`');
+no warnings;
+my @t = (gmtime 0 + 86400);                      print "a:", scalar(@t), " $t[3]\n";
+my $s = scalar(gmtime 86400 * 2);                print "b:$s\n";
+my $l = (localtime 0 + 60)[1];                   print "c:", (defined $l ? "ok" : "U"), "\n";
+my $z = sleep 0 * 2;                             print "d:$z\n";
+my $a0 = alarm 0 + 0;                            print "e:$a0\n";
+my $gg = (getgrgid 0 + 0)[0];                    print "f:", (defined $gg ? "ok" : "U"), "\n";
+my @u = (gmtime 0, 1);                           print "g:", scalar(@u), "\n";
+my $v = gmtime 0 lt "T" ? "lt" : "ge";           print "h:$v\n";
+my @w = (gmtime 0 ? "y" : "n");                  print "i:@w\n";
+my @x = (gmtime(0) + 1);                         print "j:", scalar(@x), "\n";
+print "k:", scalar(gmtime 0), "\n";
+sub rf { return gmtime 0, 1 } my @r = rf();      print "l:", scalar(@r), "\n";
+my @p = ("p"); push @p, gmtime 0 + 86400, 2;     print "m:", scalar(@p), "\n";
+my @m = map { scalar gmtime $_ * 86400 } 1;      print "n:@m\n";
+PL
+
+# (3) chomp / chop are NAMED UNARIES (#5752; PCL had them as list operators):
+#     `chomp $s, 2` chomps $s only and yields two elements.
+both_agree(<<'PL', '#5752: chomp / chop take ONE operand -- the comma, `||` and `?` are outside');
+no warnings;
+my $s = "a\n"; my @c = (chomp $s, 2);            print "a:", scalar(@c), " [$s]\n";
+my $t = "ab"; my @d = (chop $t, 2);              print "b:", scalar(@d), " [$t]\n";
+my $u = "x\n"; my $v = "y\n"; chomp $u, $v;      print "c:[$u][$v]\n";
+my $w = "pq"; print "d:", chop $w, "\n";
+my $x = "z\n"; my $j = join "-", chomp $x, 7;    print "e:$j\n";
+my @a = ("a\n", "b\n"); chomp @a;                print "f:@a\n";
+my ($p, $q) = ("p\n", "q\n"); chomp($p, $q);     print "g:[$p][$q]\n";
+chomp(my $m = "m\n");                            print "h:[$m]\n";
+my $n = "n\n"; my $k = chomp $n || 5;            print "i:$k\n";
+my $o = "o\n"; my $r = chomp $o ? "y" : "n";     print "j:$r\n";
+my $y = "yy"; my $e = (chop $y or 9);            print "l:$e\n";
+$_ = "dflt\n"; chomp;                            print "m:[$_]\n";
+PL
+
+# (4) glob / getprotobynumber are LIST operators (#5752; PCL stopped at the
+#     first term): `glob $p || "x"` is glob($p || "x").  Their prototypes
+#     `(_;)` / `($;)` read as ONE slot -- the class comes from toke.c.
+both_agree(<<'PL', '#5752: glob / getprotobynumber take `$p || "x"` and `6 + 0`; `or` and parens stay outside');
+no warnings;
+my $pat = "*.nonexist-s543ag";
+my @g = (glob $pat || "x");                      print "a:", scalar(@g), "\n";
+my @h = (glob "*.nonexist" . "-s543ag");         print "b:", scalar(@h), "\n";
+my @p = (getprotobynumber 6 || 7);               print "c:", scalar(@p), "\n";
+my $q = getprotobynumber 6 + 0;                  print "d:", (defined $q ? $q : "U"), "\n";
+my @i = (glob $pat or "x");                      print "e:", scalar(@i), "\n";
+my @j = (glob($pat), 1);                         print "f:", scalar(@j), "\n";
+my $k = glob("x-s543ag-none") ? "y" : "n";       print "g:$k\n";
+my @l = map { glob $_ } "a-s543ag";              print "h:@l\n";
+my @m = (getprotobynumber(6), 1);                print "i:", scalar(@m), "\n";
+print "j:", scalar(getprotobynumber 6), "\n";
+PL

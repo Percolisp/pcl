@@ -68,58 +68,9 @@ has prefix => (
   },
 );
 
-# Named unary operators - these take ONE term only, with high precedence.
-# e.g., "defined $x && $y" parses as "(defined $x) && $y", not "defined($x && $y)"
-# From perldoc perlop: these bind tighter than binary operators
-has named_unary => (
-  is        => 'ro',
-  default   => sub {
-    return {
-      # Core named unary
-      'defined' => 1,
-      'ref'     => 1,
-      'scalar'  => 1,
-      'exists'  => 1,
-      'delete'  => 1,
-      # String functions
-      'chr'     => 1,
-      'ord'     => 1,
-      'length'  => 1,
-      'lc'      => 1,
-      'uc'      => 1,
-      'fc'      => 1,
-      'lcfirst' => 1,
-      'ucfirst' => 1,
-      'quotemeta' => 1,
-      'hex'     => 1,
-      'oct'     => 1,
-      # Math functions
-      'abs'     => 1,
-      'int'     => 1,
-      'sqrt'    => 1,
-      'sin'     => 1,
-      'cos'     => 1,
-      'exp'     => 1,
-      'log'     => 1,
-      'rand'    => 1,
-      'srand'   => 1,
-      # File tests (single arg)
-      'readlink' => 1,
-      'stat'    => 1,
-      'lstat'   => 1,
-      # Misc
-      'caller'  => 1,
-      'do'      => 1,
-      'eval'    => 1,
-      'evalbytes' => 1,
-      'wantarray' => 1,
-      'prototype' => 1,
-      # use overload introspection
-      'overloaded'      => 1,
-      'overload-strval' => 1,
-    };
-  },
-);
+# (The named unary operators are the UNIOP rows of the CLASS TABLE below,
+# %KEYWORD_TOKE -- perl's own toke.c list, s543ag; the hand table of 38
+# names that stood here left 42 of perl's named unaries out.)
 
 # Operator precedence and associativity table
 # Note: ?: (ternary) is handled specially in parse(), not in this table

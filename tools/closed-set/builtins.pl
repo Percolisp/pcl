@@ -377,7 +377,14 @@ sub pcl_tables {
   require Pl::PExpr::Config;
   require Pl::Environment;
   my $c = Pl::PExpr::Config->new;
-  return ($c->known_no_of_params, $c->named_unary, Pl::Environment::_builtin_prototypes());
+  # PCL's named unaries: Config's class table since s543ag (item 1b) -- the
+  # names whose keyword class is UNIOP; a tree before it has the hand table.
+  no warnings 'once';
+  my $nu = defined &Pl::PExpr::Config::keyword_class
+    ? { map { $_ => 1 } grep { (Pl::PExpr::Config::keyword_class($_) // '') eq 'UNIOP' }
+                        keys %Pl::PExpr::Config::KEYWORD_TOKE }
+    : $c->named_unary;
+  return ($c->known_no_of_params, $nu, Pl::Environment::_builtin_prototypes());
 }
 
 sub _spec_str {
@@ -388,6 +395,23 @@ sub _spec_str {
 
 # PCL's reading of a known_no_of_params spec: (kind, min, max, defsv)
 sub pcl_kind {
+  my ($name, $spec, $nu, $bp) = @_;
+  # Since s543ag the parse class is Config's class table (the operand extent
+  # is _operand_extent's rule per class); the spec below is then ARITY only.
+  my $cls = defined &Pl::PExpr::Config::keyword_class
+    ? Pl::PExpr::Config::keyword_class($name) : undef;
+  if (defined $cls) {
+    my $k = { UNIOP => 'unary', FUNC1 => 'unary', LSTOP => 'list', FUNC0 => 'nullary' }->{$cls}
+      // die "builtins.pl: no kind for the class '$cls' of '$name'\n";
+    my (undef, @arity) = pcl_kind_by_spec($name, $spec, {}, $bp);
+    return ($k, @arity);
+  }
+  return pcl_kind_by_spec($name, $spec, $nu, $bp);
+}
+
+# The reading of a known_no_of_params spec alone (the parse class before
+# s543ag; the arity since).
+sub pcl_kind_by_spec {
   my ($name, $spec, $nu, $bp) = @_;
   return ('unary', undef, undef, 0) if $nu->{$name} && !defined $spec;
   return ('none', undef, undef, 0) if !defined $spec;
@@ -468,6 +492,7 @@ sub cmd_static {
     if (!is_syntax($name, $pk)) {
       my $pkk = $pk eq 'func1' ? 'unary' : $pk;
       if ($qk eq 'none') { push @d, 'pcl-no-entry' }
+      elsif (!defined $qmax) { push @d, 'pcl-no-arity' }   # a class row, no arity row
       else {
         my $qkk = $qk eq 'single' ? 'unary' : $qk;
         push @d, "kind:$pk/$qk" if $pkk ne $qkk;

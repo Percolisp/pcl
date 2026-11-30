@@ -161,61 +161,17 @@ sub precedences { shift->config->precedences }
 sub known_no_of_params { shift->config->known_no_of_params }
 sub control_flow_ops   { shift->config->control_flow_ops }
 sub statement_keywords { shift->config->statement_keywords }
-sub named_unary { shift->config->named_unary }
 
 # A NAMED UNARY OPERATOR, in perl's sense (toke.c): an operator whose operand
 # is one term, binding LOOSER than the high-precedence binary ops and TIGHTER
 # than comparison — so `f $x + 1` is f($x + 1) and `f "a" . "b"` is f("ab").
-#
-# TWO SOURCES, and they answer about different things (task #453):
-#   * Config's `named_unary` table — the BUILTIN named unaries (defined, ref,
-#     length, lc, uc, …).  Authoritative, and asked first: a builtin's name
-#     means the builtin here even where a sub of that name is also declared,
-#     which is the routing this site has always had.
-#   * a DECLARED sub whose PROTOTYPE makes it one.  perl decides that from the
-#     prototype alone, and `_proto_parse_spec` is already this file's ONE
-#     reading of that shape: 1 for `($)`/`(*)`/`(_)`/`(\@)`, [0,1] for the
-#     `;`-led `(;$)` — exactly perl's named-unary set — and -1 for every list
-#     operator (`($;$)`, `(@)`, `($;)`, a signature, a plain sub).
-#
-# Before #453 the second source did not exist here, so a user `($)` sub took
-# the strictly-single operand site instead — which stops at the first term and
-# has no `_extend_high_prec`.  `f "a" . "b"` was therefore f("a")."b" and
-# (for `(*)`, whose `_proto_max_args` declines to narrow) `g + 1, "\n"` was
-# g(1, "\n").  Routing the unary-class prototypes here makes the two operand
-# sites ONE mechanism for the shape they share, and leaves the strictly-single
-# site to Config's non-named-unary 1-arg builtins (shift, close, fileno, eof),
-# whose bareword-filehandle branch is the reason it still exists.
-#
-# The environment record is the ONLY second source: `known_no_of_params` is
-# NOT consulted, because its 1 covers Config builtins (shift, close…) that are
-# deliberately not named unaries.
-#
-# TOK, the call's head token when the caller has it: a FEATURE-GATED keyword
-# (`fc`, `evalbytes`) that is the user's sub at TOK is no builtin there, so the
-# Config row does not answer for it (#4703, _gated_sub_here).
+# A VIEW of the word's class (s543ag): word_class answers UNIOP -- a builtin
+# the class table makes one, or a declared sub whose prototype does (#453).
+# TOK, the call's head token when the caller has it, decides the gated and
+# the overridden keywords (word_class).
 sub is_named_unary {
-  my $self = shift;
-  my $name = shift;
-  my $tok  = shift;
-  return 1 if $name && $self->named_unary->{$name}
-           && !$self->_gated_sub_here($name, $tok);
-  return $self->_declared_named_unary($name);
-}
-
-# The declared half of is_named_unary: a sub whose prototype's parse class is
-# perl's named-unary one.  Kept separate so the two sources stay legible and
-# so a caller that must ask only about BUILTINS can still read `named_unary`.
-sub _declared_named_unary {
-  my ($self, $name) = @_;
-  return 0 if !defined $name || !length $name || !$self->has_environment;
-  my $rec = $self->environment->get_prototype($name);
-  return 0 if !$rec || !defined $rec->{min_params};
-  my $spec = $self->_proto_parse_spec($rec);
-  return 1 if !ref($spec) && $spec == 1;                       # ($) (*) (_) (\@)
-  return 1 if ref($spec) eq 'ARRAY' && @$spec == 2
-           && $spec->[0] == 0 && $spec->[1] == 1;              # (;$)
-  return 0;
+  my ($self, $name, $tok) = @_;
+  return $self->word_class($name, $tok) eq 'UNIOP' ? 1 : 0;
 }
 
 # True if TOKEN is an operator that acts as a unary PREFIX operator: the prefix
@@ -2670,28 +2626,6 @@ sub _unary_operand_declined {
       ref($next_term), $name // '?', $self->_tok_run_desc($e, $i, $ceiling);
 }
 
-# DUAL-RUN PROBE (s543ag member 1; deleted at the flip): when PCL_EXTENT_DIFF
-# names a file, every class reader that answers differently under the class
-# table appends one TAB-separated line there -- site, name, old, new, old
-# end, new end, source line, the file being transpiled (PCL_EXTENT_SRC), the
-# token run.  Emission is unchanged: the probe only reads.
-sub _extent_probe_line {
-  my (@f) = @_;
-  my $log = $ENV{PCL_EXTENT_DIFF} or return;
-  my $line = join("\t", map { my $v = $_ // '-'; $v =~ s/[\t\n]/ /g; $v } @f,
-                  $ENV{PCL_EXTENT_SRC} // '-') . "\n";
-  open my $fh, '>>', $log or return;
-  print $fh $line;
-  close $fh;
-  return;
-}
-
-sub _tok_line {
-  my ($tok) = @_;
-  my $at = (ref($tok) && eval { $tok->can('location') }) ? ($tok->location || undef) : undef;
-  return $at ? $at->[0] : '?';
-}
-
 # MEASUREMENT (#153, PCL_TERM_DECL=1): report every operand-site consultation
 # the walker DECLINED, with the token run.  That inventory is what says which
 # shapes still reach a site's fallback — the argument behind step 5's deletions
@@ -4448,17 +4382,14 @@ sub handle_subcalls {
     # - - - Does it have zero parameters:
     # Simple case, e.g. time(), wantarray().
 
+    # The ARITY of the name (known_no_of_params' convention, or a declared
+    # sub's prototype): asked below only for "may the operand be ABSENT" --
+    # a zero-arity word, or one that defaults to $_ / @_.
     my $no_pars = $self->no_params_of_sub($sub_name, $now);
-
-    # DUAL-RUN (s543ag member 1): the no-operand (FUNC0) decision, old
-    # (`no_params_of_sub` answered 0) against the class table.
-    if ($ENV{PCL_EXTENT_DIFF}) {
-      my $old0 = (defined $no_pars && !ref($no_pars) && $no_pars == 0) ? 1 : 0;
-      my $nc   = eval { $self->word_class($sub_name, $now) } // ('DIE: ' . ($@ =~ s/\n.*//sr));
-      _extent_probe_line('fun0', $sub_name, $old0 ? 'FUNC0' : 'operand', $nc, '-', '-',
-                         _tok_line($now), $self->_tok_run_desc($e, $i, $i + 3))
-        if $old0 != ($nc eq 'FUNC0' ? 1 : 0);
-    }
+    # Its CLASS (s543ag, item 1b): perl's parse class of the word HERE --
+    # the class table's toke.c class, or a declared sub's prototype class.
+    # Where the operand ENDS is the class's one rule (_operand_extent).
+    my $class = $self->word_class($sub_name, $now);
 
     # Check if function takes 0 params, or can default to $_ or @_
     # and is followed by an operator (meaning no explicit args given)
@@ -4503,7 +4434,8 @@ sub handle_subcalls {
       }
     }
 
-    if (defined $no_pars && $no_pars == 0) {
+    # FUNC0 (`term : FUNC0`): a word that takes no operand is a whole term.
+    if ($class eq 'FUNC0') {
       my($top_node, $top_id) = $self->make_node_insert('funcall');
       my $node_id = $self->make_node($now);
       $self->add_child_to_node($top_id, $node_id);
@@ -4591,213 +4523,19 @@ sub handle_subcalls {
     # args, e.g. `join "-", $c ? @a : @b`) stays part of the args.  ONE
     # helper carries both rules — the block-form path (_take_rest_as_args)
     # is its other consumer.
-    my $end_pars = $self->_listop_arg_ceiling($e, $i + 1, scalar(@$e) - 1);
-
-    # Named unary operators only take the next single term
-    # But Cast + Symbol (like @$list) counts as one term
-    # And Symbol + Subscript (like $h{key} or $a[0]) counts as one term
-    my $func_name_for_unary = $now->content();
-    # The operand CEILING (list boundary from low-prec ops / enclosing
-    # ternary) before any term derivation narrows it — the #153 walker and
-    # the legacy branches must both be bounded by it.
-    my $term_ceiling = $end_pars;
-    if ($self->is_named_unary($func_name_for_unary, $now) && $end_pars > $i + 1) {
-        # #153 step 3: EVERY named unary takes its operand extent from the
-        # ONE term-grammar walker (_term_extent) when the walker ANSWERS;
-        # a decline (undef) falls through to the legacy hand-derived
-        # branches below, which cover the two shapes the walker declines BY
-        # DESIGN: bare words and prefix-op runs.  (`->method(args)` and
-        # cast-block slice groups were declines too until s363 step 4 widened
-        # the walker to them.)
-        # Measured before the flip (PCL_TERM_DIFF, s359 + s361): zero
-        # disagreements over the 111-file census corpus AND over all 604
-        # files of perl's own t/*/*.t — at this site, in both populations.
-        my $walker_end = $self->_term_extent($e, $i + 1, $term_ceiling);
-        $self->_term_probe('unary', $sub_name, $e, $i, $term_ceiling, $walker_end)
-          if $ENV{PCL_TERM_DECL};
-        if (defined $walker_end) {
-            $end_pars = $walker_end;
-        } else {
-        # #153 step 5: what is left here handles ONLY the shapes the walker
-        # deliberately declines — a bare WORD primary (call? filehandle? class
-        # name? constant? — not the term grammar's call, see _term_extent) and
-        # PREFIX operators (`~`/`!`, unary `+`/`-`, filetests).  The
-        # hand-derived Symbol / cast-deref-chain / Structure-arrow operand
-        # branches that used to live here are DELETED: the walker claims every
-        # one of those shapes, so they were unreachable.  Measured to be
-        # unreachable too — over the 111-file corpus and all 604 files of
-        # perl's own t/*/*.t, every decline that reached this chain had a Word,
-        # an Operator or a Cast as its first operand token, never a Symbol or
-        # a Structure (PCL_TERM_DECL inventory, s363).
-        my $next_term = $e->[$i + 1];
-        if (ref($next_term) eq 'PPI::Token::Cast' && $end_pars >= $i + 2) {
-            # The only cast shape the walker declines is a cast over a bare
-            # WORD (`ref \select`) — the cast plus that word is the operand.
-            $end_pars = $i + 2;
-        } elsif (ref($next_term) eq 'PPI::Token::Operator'
-                 && grep { $next_term->content() eq $_ } ('~', '!')) {
-            # Unary prefix operator (~, !) — include operator and its operand as the argument
-            if ($end_pars >= $i + 2) {
-                $end_pars = $i + 2;
-                # Handle chained prefix operators: ~~0, !!$x, etc.
-                while ($end_pars < scalar(@$e) - 1) {
-                    my $nx = $e->[$end_pars];
-                    last unless ref($nx) eq 'PPI::Token::Operator'
-                             && grep { $nx->content() eq $_ } ('~', '!');
-                    $end_pars++;
-                }
-            } else {
-                $end_pars = $i + 1;
-            }
-        } elsif ($self->is_word($next_term)
-                 || ref($next_term) eq 'PPI::Token::Operator'
-                 || ref($next_term) eq 'PPI::Token::Cast') {
-            # A bare WORD, a prefix operator the branch above did not take
-            # (unary `+`/`-`, a filetest `-t`), or a cast run that reaches the
-            # ceiling with no primary.  Consume through high-prec binary ops
-            # (prec >= 55: . + - * / % x ** =~ !~ << >>), stopping before
-            # comparison/logical/assignment — `eval 'a' . $x . 'b'` is
-            # eval('a' . $x . 'b'), not (eval 'a') . $x . 'b'.
-            $end_pars = $self->_extend_high_prec($e, $i + 1);
-        } else {
-            # Unreachable by construction: every other operand shape is inside
-            # `cast* primary postfix*`, so the walker answered and this chain
-            # never ran.  A decline here would mean the term crossed the
-            # operand CEILING — which cannot happen, because the ceiling only
-            # ever falls at a top-level low-precedence operator or a ternary
-            # `:`, and a postfix chain contains neither.  Say so loudly rather
-            # than leave $end_pars at the ceiling: that would silently hand the
-            # operator a wrong-sized operand (CLAUDE.md rule 12).
-            die sprintf "PExpr: term walker declined a %s operand to '%s' "
-                      . "(#153 step 5 believed this unreachable): %s\n",
-                ref($next_term), $func_name_for_unary,
-                $self->_tok_run_desc($e, $i, $term_ceiling);
-        }
-        }  # end legacy operand branches (walker declined, or non-`defined` unary)
-
-        # Named unary operators bind LOOSER than the high-precedence binary ops
-        # (. + - * / % x ** =~ !~ << >>, all prec >= 55) but TIGHTER than
-        # comparison/logical/assignment. Whichever branch above set $end_pars to
-        # the end of the first operand term (symbol, cast, subscript chain, or
-        # literal), keep consuming through any prec>=55 binary operator and its
-        # right operand, stopping before comparison/comma/etc. So `length $s + 1`
-        # => length($s + 1) and `uc $x . "y"` => uc($x . "y"), matching Perl's
-        # named-unary precedence. (Idempotent for the literal branch above, which
-        # already extended; this fixes the symbol/cast/subscript branches, which
-        # previously stopped at the first term.)
-        $end_pars = $self->_extend_high_prec($e, $end_pars);
-        # (The step-1→2 PCL_TERM_DIFF probe that used to sit here is gone
-        # with the flip above: once the walker's answer IS $end_pars, the
-        # comparison can only ever report equality.  The probe at the
-        # strictly-1-arg site below is still live.)
-    }
-
-    # Functions taking EXACTLY 1 param need Cast+Symbol handling (e.g., shift @$arr)
-    # Check if this is a strictly 1-param function with Cast+Symbol as argument
-    # NOTE: Don't apply this to functions with variable params like bless([1,2])
-    #       as they may take more arguments after the Cast+Symbol
-    if (defined $no_pars && $end_pars > $i + 1) {
-      # Only limit to single term if function takes EXACTLY 1 param (max is 1)
-      my $is_strictly_single = 0;
-      if ($no_pars == 1) {
-        $is_strictly_single = 1;
-      } elsif (ref($no_pars) eq 'ARRAY') {
-        # For array specs, only if max is 1 (all values are 1 or less)
-        # Skip negative values (defaults like -2, -3) when finding max
-        my @positive = grep { $_ > 0 } @$no_pars;
-        my $max = @positive ? (sort { $b <=> $a } @positive)[0] : 0;
-        $is_strictly_single = ($max == 1);
-      }
-      # For a DECLARED sub, $no_pars IS its parse class (no_params_of_sub →
-      # _proto_parse_spec): 1 / [0, 1] exactly for perl's named-unary
-      # prototypes (`($)`, `(;$)`, `(*)`, `(\@)`…), -1 for a list operator —
-      # so `($;$)`, `($;)`, `(;$;)`, `(@)` never narrow here (s361 probed
-      # `sub f ($;$)`: `f $a, $b` must stay f($a, $b); t/comp/proto.t's
-      # `unilist 0 || 5` is unilist(0 || 5)), and `(;$)` / `(*)` do.
-      if ($is_strictly_single && !$self->is_named_unary($func_name_for_unary, $now)) {
-        # Only apply for non-named-unary 1-param functions
-        # Named unary already handled above with proper term detection
-        # #153 step 3b: the operand extent comes from the ONE term-grammar
-        # walker when it answers; a decline falls through to the legacy
-        # branches below (bare-word filehandles are the live one).
-        # Measured before the flip, over the 111-file corpus AND all 604
-        # files of perl's t/*/*.t: ONE disagreement, `getc $$_[0]`, where
-        # the walker takes the whole `$$_[0]` element and legacy stopped at
-        # `$$_` — a silent-wrong this flip fixes (io/utf8.t:397 is the live
-        # case).  The two other shapes the wider population found were the
-        # prototype-arity bug fixed in the previous commit.
-        my $walker_end = $self->_term_extent($e, $i + 1, $term_ceiling);
-        $self->_term_probe('single', $sub_name, $e, $i, $term_ceiling, $walker_end)
-          if $ENV{PCL_TERM_DECL};
-        if (defined $walker_end) {
-          $end_pars = $walker_end;
-        } else {
-        # #153 step 5, same deletion as the named-unary site above: the Symbol
-        # / Magic / already-parsed-node branches are gone — the walker claims
-        # all three, so they were unreachable (and measured so: every decline
-        # reaching this chain across both populations had a Word, an Operator
-        # or a Cast first).  A prefix operator keeps this site's OLD answer,
-        # which is to leave $end_pars at the ceiling: there never was a branch
-        # for one here, and `one_args + 5` relies on that.
-        my $next_term = $e->[$i + 1];
-        if (ref($next_term) eq 'PPI::Token::Cast' && $end_pars >= $i + 2) {
-          # A cast over a bare WORD — the only cast shape the walker declines.
-          $end_pars = $i + 2;
-        } elsif ($self->is_word($next_term)) {
-          # A STANDALONE bareword next-term to a strictly-single (max-1-arg)
-          # function is a single argument — typically a bareword filehandle:
-          # `close F, ...` / `fileno F, ...` / `eof FH, ...`.  The operand ends
-          # where perl says it ends, and perl's answer is PRECEDENCE, not a
-          # token list: `close`/`fileno`/`eof` are named unary operators, so
-          # the operand runs through everything that binds TIGHTER than named
-          # unary (`.` `+` `x` `->`) and stops at everything looser (`,` `?`
-          # `<` `==` `&&` `and`).  `_extend_high_prec` is that rule, and it is
-          # the SAME helper the named-unary operand site uses — which is the
-          # point: this site had a hand-rolled three-case list (Structure::List
-          # → i+2, comma-or-nothing → i+1, any other operator → leave the
-          # operand at the CEILING) and the third case was wrong.  Measured vs
-          # perl 5.40.3 (#495 shape (c)): `print close G ? "a" : "b"` is
-          # `close(G) ? …` in perl and was `close(G ? …)` here, so PCL passed
-          # the ternary's VALUE to close and read an unbound `G`; while
-          # `close G . "x"` really is `close(G . "x")` in perl, which a
-          # "stop at any operator" rule would have broken.  The two surviving
-          # cases fall out of the same walk: a Structure::List is not an
-          # operator so it is consumed (`close foo()`), and `,`/end-of-run
-          # stop it.
-          # Clamped to the existing ceiling — the argument-run boundary
-          # (#343/B2) is computed for this call and can only shrink the answer.
-          my $ext = $self->_extend_high_prec($e, $i + 1);
-          $end_pars = $ext if $ext < $end_pars;
-        } elsif (ref($next_term) ne 'PPI::Token::Operator') {
-          # Unreachable by construction — see the named-unary site's `die` for
-          # the argument (a decline on any other shape would mean the term
-          # crossed the operand ceiling, which the ceiling's own definition
-          # forbids).  Loud beats a silently wrong-sized operand.
-          die sprintf "PExpr: term walker declined a %s operand to '%s' "
-                    . "(#153 step 5 believed this unreachable): %s\n",
-              ref($next_term), $sub_name,
-              $self->_tok_run_desc($e, $i, $term_ceiling);
-        }
-        }  # end legacy operand branches (walker declined)
-      }
-    }
-
-    # DUAL-RUN (s543ag member 1): the operand extent the two sites above
-    # decided, against _operand_extent of the class table's class.
-    if ($ENV{PCL_EXTENT_DIFF}) {
-      my $oc = $self->is_named_unary($func_name_for_unary, $now) ? 'named-unary' : 'list';
-      if ($oc eq 'list' && defined $no_pars) {
-        my @pos = grep { $_ > 0 } (ref($no_pars) eq 'ARRAY' ? @$no_pars : ($no_pars));
-        $oc = 'single' if @pos && (sort { $b <=> $a } @pos)[0] == 1;
-      }
-      my $nc = eval { $self->word_class($sub_name, $now) } // ('DIE: ' . ($@ =~ s/\n.*//sr));
-      my $ne = $nc =~ /^DIE/ ? $nc
-             : eval { $self->_operand_extent($e, $i, $nc, $term_ceiling, $sub_name) }
-               // ('DIE: ' . ($@ =~ s/\n.*//sr));
-      _extent_probe_line('operand', $sub_name, $oc, $nc, $end_pars - $i, ($ne =~ /^-?\d+$/ ? $ne - $i : $ne),
-                         _tok_line($now), $self->_tok_run_desc($e, $i, $term_ceiling))
-        if "$ne" ne "$end_pars";
-    }
+    # THE OPERAND EXTENT (s543ag, item 1b of docs/parser-review-s525.md):
+    # ONE rule per class, at ONE site -- a named unary takes one term through
+    # the operators that bind tighter than it, a list operator its whole
+    # argument run up to the ceiling above.  (Before s543ag two sites decided
+    # this from two hand tables: `named_unary` took the term + the tighter
+    # operators, and the "strictly single" site -- every other name whose
+    # arity table said "at most one" -- stopped at the first TERM, so
+    # `close $fh . "x"` and `gmtime 0 + 86400` applied the operator to the
+    # RESULT (#5751), and chomp / chop / glob / getprotobynumber had the
+    # wrong class altogether (#5752).)
+    my $end_pars = $self->_operand_extent($e, $i, $class,
+                     $self->_listop_arg_ceiling($e, $i + 1, scalar(@$e) - 1),
+                     $sub_name);
 
     # - - - Limit args for user-sub old-style prototypes (e.g., sub foo($)):
     # If the function has a fixed-count prototype with no @ or % param, limit

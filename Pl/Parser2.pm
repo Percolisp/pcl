@@ -7638,16 +7638,6 @@ sub _word_takes_list {
   return 0 if $n->isa('PPI::Token::Operator') && $n->content !~ /^(?:\\|!)$/;
   my $pe = $self->{_local_term_pexpr} ||= Pl::PExpr->new(
     environment => $self->environment, parser => $self->fallback_parser, analysis_only => 1);
-  # DUAL-RUN (s543ag member 1): this answer under the class table.
-  if ($ENV{PCL_EXTENT_DIFF}) {
-    my $old = ($pe->is_named_unary($w->content, $w)
-               || $self->_word_is_term($w->content, $w->top)) ? 0 : 1;
-    my $nc  = eval { $pe->word_class($w->content, $w) } // 'DIE';
-    my $new = ($nc ne 'LSTOP' || $self->_word_is_term($w->content, $w->top)) ? 0 : 1;
-    Pl::PExpr::_extent_probe_line('takes-list', $w->content, $old, "$new($nc)", '-', '-',
-      Pl::PExpr::_tok_line($w), $w->statement ? $w->statement->content : '-')
-      if $old != $new;
-  }
   return 0 if $pe->is_named_unary($w->content, $w);
   return 0 if $self->_word_is_term($w->content, $w->top);
   return 1;
@@ -8573,13 +8563,6 @@ sub _word_is_term {
 sub _word_is_declared_term {
   my ($self, $name, $doc) = @_;
   my $zero = $self->_zero_arity_builtins;
-  # DUAL-RUN (s543ag member 1): the 0-ary builtins under the class table.
-  if ($ENV{PCL_EXTENT_DIFF}) {
-    my $nf = (Pl::PExpr::Config::keyword_class($name) // '') eq 'FUNC0' ? 1 : 0;
-    Pl::PExpr::_extent_probe_line('zero-arity', $name, $zero->{$name} ? 1 : 0, $nf,
-      '-', '-', '?', '-')
-      if ($zero->{$name} ? 1 : 0) != $nf;
-  }
   return 1 if $zero->{$name};
   my $terms = $self->_doc_term_words($doc);
   return 1 if $terms->{$name};
