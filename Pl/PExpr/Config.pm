@@ -497,6 +497,93 @@ sub core_arg_context {
   return undef;                              # ref / code slots inherit
 }
 
+# ----------------------------------------------------------------------
+# THE BUILTIN CLASS TABLE (s543ag; item 1b of docs/parser-review-s525.md).
+#
+# perl parses a named operator by its CLASS, and decides the class in ONE
+# place: toke.c's yyl_word_or_keyword returns one macro per keyword -- UNI /
+# UNIDOR / UNIBRACK (a named unary: the token UNIOP), LOP / OLDLOP (a list
+# operator: LSTOP), FUN0 / FUN0OP (no operand: FUNC0), FUN1 (`not`).  perly.y
+# then has ONE operand rule per class (`term : UNIOP term`, `listop : LSTOP
+# optlistexpr`, `term : FUNC0`), applied by Pl::PExpr::_operand_extent.
+#
+# THE VALUES ARE PERL'S, never derived: the `toke` column of
+# tools/closed-set/opcodes-5.40.3.tsv (`tools/closed-set/builtins.pl extract`
+# from perl 5.40.3's toke.c), every keyword whose macro is a class, plus `do`
+# and `require`, whose toke.c case hands over to a function of its own
+# (yyl_do, yyl_require) and whose perly.y rule is a named unary's (below).
+# The prototype does NOT tell the class: `glob` `(_;)` and `getprotobynumber`
+# `($;)` read as one slot yet are LOP; `chomp`, `chop`, `defined`, `exists`,
+# `delete`, `eval` have no prototype at all and are UNI (22 names mispredict,
+# docs/closed-set-reads-s543.md section A).  The guard is
+# Pl/t/proto-parse-class-01.t: every class row of the extract is here with
+# the extract's value and nothing else is, so a pasted or drifted row fails
+# the gate.  A user sub's class is its PROTOTYPE's (Pl::PExpr::_proto_parse_spec).
+our %KEYWORD_TOKE = (
+  (map { $_ => q(UNI) } qw(abs alarm caller chdir chomp chop chr chroot close closedir cos dbmclose defined
+      delete each eof exists exit exp fc fileno getgrgid getgrnam gethostbyname getnetbyname getpeername
+      getpgrp getprotobyname getpwnam getpwuid getsockname gmtime hex int keys lc lcfirst length localtime
+      lock log lstat oct ord prototype quotemeta rand readdir ref reset rewinddir rmdir scalar sethostent
+      setnetent setprotoent setservent sin sleep sqrt srand stat study tell telldir tied uc ucfirst untie
+      values write)),
+  (map { $_ => q(UNIDOR) } qw(getc pop pos readline readlink readpipe shift umask undef)),
+  (map { $_ => q(UNIBRACK) } qw(eval evalbytes)),
+  (map { $_ => q(LOP) } qw(accept atan2 bind binmode bless chmod chown connect crypt dbmopen die exec fcntl
+      flock formline gethostbyaddr getnetbyaddr getpriority getprotobynumber getservbyname getservbyport
+      getsockopt glob grep index ioctl join kill link listen map mkdir msgctl msgget msgrcv msgsnd open
+      opendir pack pipe print printf push read recv rename reverse rindex say seek seekdir select semctl
+      semget semop send setpgrp setpriority setsockopt shmctl shmget shmread shmwrite shutdown socket
+      socketpair sort splice split sprintf substr symlink syscall sysopen sysread sysseek system syswrite
+      tie truncate unlink unpack unshift utime vec waitpid warn)),
+  (map { $_ => q(OLDLOP) } qw(return)),
+  (map { $_ => q(FUN0) } qw(__CLASS__ break endgrent endhostent endnetent endprotoent endpwent endservent
+      fork getgrent gethostent getlogin getnetent getppid getprotoent getpwent getservent setgrent setpwent
+      time times wait wantarray)),
+  (map { $_ => q(FUN0OP) } qw(__FILE__ __LINE__ __PACKAGE__ __SUB__)),
+  (map { $_ => q(FUN1) } qw(not)),
+  (map { $_ => q(yyl_do) } qw(do)),
+  (map { $_ => q(yyl_require) } qw(require)),
+);
+
+# toke.c's macro -> the perly.y token it returns -> the operand rule.
+#   UNI3 (UNI, UNIDOR, UNIBRACK) returns UNIOP (FUNC1 when `(` follows: the
+#     parenthesised call, taken before this table is asked);
+#   S_lop (LOP) and OLDLOP return LSTOP (FUNC before `(`; OLDLOP = `return`
+#     never takes the function form);
+#   FUN0 / FUN0OP return FUNC0 / FUNC0OP; FUN1 returns FUNC1.
+#   yyl_do: `termdo : KW_DO term %prec UNIOP` -- a named unary's rule.
+#   yyl_require: `KW_REQUIRE term` with `%nonassoc KW_REQUIRE` the line right
+#     above UNIOP and below SHIFTOP -- the same operators bind tighter, so the
+#     same extent as a named unary.
+our %CLASS_OF_TOKE = (
+  UNI => 'UNIOP', UNIDOR => 'UNIOP', UNIBRACK => 'UNIOP',
+  LOP => 'LSTOP', OLDLOP => 'LSTOP',
+  FUN0 => 'FUNC0', FUN0OP => 'FUNC0',
+  FUN1 => 'FUNC1',
+  yyl_do => 'UNIOP', yyl_require => 'UNIOP',
+);
+
+# Two names of PCL's own runtime vocabulary that Config's old named-unary table
+# carried; neither is a perl keyword (one cannot even be a perl word), and no
+# PCL pass produces either as a Word -- `overload::StrVal` / `overload::Overloaded`
+# are lowered by name in Pl::ExprToCL.  Kept as explicit rows so a user's word
+# `overloaded` keeps the class it had (s543ag STOP.md lists them for review).
+our %PCL_WORD_CLASS = (overloaded => 'UNIOP', 'overload-strval' => 'UNIOP');
+
+# The CLASS of keyword NAME -- 'UNIOP' | 'LSTOP' | 'FUNC0' | 'FUNC1' -- or undef
+# for a name that is no keyword with a class (a user sub, an unknown word, a
+# syntax keyword such as `my` or `sub`).  Whether the keyword IS the builtin at
+# a given call site (a feature-gated keyword, an override) is the caller's
+# question: Pl::PExpr::word_class.
+sub keyword_class {
+  my $name = shift;
+  return undef if !defined $name;
+  my $toke = $KEYWORD_TOKE{$name};
+  return $PCL_WORD_CLASS{$name} if !defined $toke;
+  return $CLASS_OF_TOKE{$toke}
+    // die "PExpr::Config: toke class '$toke' of '$name' has no operand rule\n";
+}
+
 # perldoc perlfun:
 has known_no_of_params => (
   is        => 'ro',

@@ -2561,6 +2561,138 @@ sub _extend_high_prec {
   return $j;
 }
 
+# THE CLASS OF A CALL WORD at its call site (s543ag, item 1b of
+# docs/parser-review-s525.md): perl's parse class, 'UNIOP' (a named unary),
+# 'LSTOP' (a list operator), 'FUNC0' (no operand) or 'FUNC1' (`not`).
+#   * a KEYWORD has its toke.c class (Pl::PExpr::Config::keyword_class) --
+#     unless, HERE, it is not the builtin: a feature-gated keyword whose
+#     feature is off (_gated_sub_here, #4703), or a weak keyword displaced at
+#     this site by an import / `use subs` / CORE::GLOBAL override (the
+#     registry the emission's override lookup reads, Pl::ExprToCL); then the
+#     word is the user's sub;
+#   * a DECLARED sub has its prototype's class (_proto_parse_spec);
+#   * any other word is a list-operator call (perly.y `NOAMP subname
+#     optlistexpr`).
+sub word_class {
+  my ($self, $name, $tok) = @_;
+  return 'LSTOP' if !defined $name || !length $name;
+  if (!$self->_gated_sub_here($name, $tok)
+      && !$self->_builtin_overridden_here($name, $tok)) {
+    my $c = Pl::PExpr::Config::keyword_class($name);
+    return $c if defined $c;
+  }
+  return $self->_declared_class($name) // 'LSTOP';
+}
+
+# The class a DECLARED sub's record gives NAME, or undef when NAME has no
+# record of its own (the environment's builtin seed rows carry no min_params).
+# _proto_parse_spec is the ONE reading of the prototype's shape.
+sub _declared_class {
+  my ($self, $name) = @_;
+  return undef if !$self->has_environment;
+  my $rec = $self->environment->get_prototype($name);
+  return undef if !$rec || !defined $rec->{min_params};
+  my $spec = $self->_proto_parse_spec($rec);
+  return 'UNIOP' if ref($spec) eq 'ARRAY' && @$spec == 2
+                 && $spec->[0] == 0 && $spec->[1] == 1;       # (;$)
+  if (!ref($spec)) {
+    my $c = { 0 => 'FUNC0', 1 => 'UNIOP', -1 => 'LSTOP' }->{$spec};
+    return $c if defined $c;
+  }
+  die "PExpr: _proto_parse_spec answered '" . (ref($spec) ? "[@$spec]" : $spec)
+    . "' for '$name', which has no class\n";
+}
+
+# Is keyword NAME displaced at TOK by a sub -- a weak keyword
+# (Environment::builtin_is_overridable) with an import / `use subs` /
+# CORE::GLOBAL override in force at TOK's position in the current package?
+# The `CORE::NAME` spelling names the builtin unconditionally.
+sub _builtin_overridden_here {
+  my ($self, $name, $tok) = @_;
+  return 0 if !$self->has_environment;
+  return 0 if ref($tok) && $tok->{_core_qualified};
+  my $env = $self->environment;
+  return 0 if !$env->builtin_is_overridable($name);
+  my $at  = (ref($tok) && $tok->can('location')) ? ($tok->location || undef) : undef;
+  my $pkg = $env->current_package // 'main';
+  return defined $env->builtin_override_target($pkg, $name, $at ? @$at[0, 1] : ())
+    ? 1 : 0;
+}
+
+# THE OPERAND EXTENT of a paren-less call word at $i, by its CLASS (s543ag,
+# item 1b).  perly.y has ONE operand rule per class, and this is that rule,
+# at ONE site:
+#   FUNC0  `term : FUNC0` -- no operand: the extent ends at the word ($i).
+#   LSTOP  `listop : LSTOP optlistexpr` -- a LIST, up to the argument CEILING
+#          ($ceiling, _listop_arg_ceiling: the same-level `and` `or` `xor`, an
+#          enclosing ternary's `:`).
+#   UNIOP  `term : UNIOP term` -- ONE term, and the production has UNIOP's
+#          precedence (perly.y `%nonassoc UNIOP`, between the relational and
+#          the shift operators), so the term extends through every operator
+#          that binds tighter (shift, additive, multiplicative, `=~`, the
+#          prefix operators, `**`, `->`) and stops at every one that binds
+#          looser (relational, equality, bitwise, `&&` `||` `//`, `..`, `?:`,
+#          assignment, the comma, `and` `or` `xor` `not`).  The TERM is
+#          _term_extent's, the operators are _extend_high_prec's.
+# Returns the index of the operand's last element; rule 12: a class without a
+# rule dies naming it.
+sub _operand_extent {
+  my ($self, $e, $i, $class, $ceiling, $name) = @_;
+  return $i       if $class eq 'FUNC0';
+  return $ceiling if $class eq 'LSTOP';
+  die "PExpr: no operand rule for the class '$class' of '" . ($name // '?') . "'\n"
+    if $class ne 'UNIOP';
+  return $ceiling if $ceiling <= $i + 1;
+  my $end = $self->_term_extent($e, $i + 1, $ceiling);
+  $self->_term_probe('unary', $name, $e, $i, $ceiling, $end) if $ENV{PCL_TERM_DECL};
+  $end = $self->_unary_operand_declined($e, $i, $ceiling, $name) if !defined $end;
+  return $self->_extend_high_prec($e, $end);
+}
+
+# The operand START of a named unary when _term_extent declines -- the two
+# shapes it declines BY DESIGN (#153 step 5): a bare WORD primary (a call? a
+# filehandle? a class name? a constant? -- not the term grammar's call) and a
+# PREFIX operator (`!` `~`, unary `+` `-`, a filetest), plus a cast over a
+# bare word (`ref \select`).  Returns where the operand's first piece ends;
+# _operand_extent extends it through the tighter operators.  Every other
+# first token is inside `cast* primary postfix*`, so the walker answered:
+# a decline there would mean the term crossed the ceiling, which the
+# ceiling's own definition forbids (it falls only at a top-level low-
+# precedence operator or a ternary `:`) -- rule 12, loud.
+sub _unary_operand_declined {
+  my ($self, $e, $i, $ceiling, $name) = @_;
+  my $next_term = $e->[$i + 1];
+  return $i + 2 if ref($next_term) eq 'PPI::Token::Cast' && $ceiling >= $i + 2;
+  return $i + 1 if $self->is_word($next_term)
+                || ref($next_term) eq 'PPI::Token::Operator'
+                || ref($next_term) eq 'PPI::Token::Cast';
+  die sprintf "PExpr: term walker declined a %s operand to '%s' "
+            . "(#153 step 5 believed this unreachable): %s\n",
+      ref($next_term), $name // '?', $self->_tok_run_desc($e, $i, $ceiling);
+}
+
+# DUAL-RUN PROBE (s543ag member 1; deleted at the flip): when PCL_EXTENT_DIFF
+# names a file, every class reader that answers differently under the class
+# table appends one TAB-separated line there -- site, name, old, new, old
+# end, new end, source line, the file being transpiled (PCL_EXTENT_SRC), the
+# token run.  Emission is unchanged: the probe only reads.
+sub _extent_probe_line {
+  my (@f) = @_;
+  my $log = $ENV{PCL_EXTENT_DIFF} or return;
+  my $line = join("\t", map { my $v = $_ // '-'; $v =~ s/[\t\n]/ /g; $v } @f,
+                  $ENV{PCL_EXTENT_SRC} // '-') . "\n";
+  open my $fh, '>>', $log or return;
+  print $fh $line;
+  close $fh;
+  return;
+}
+
+sub _tok_line {
+  my ($tok) = @_;
+  my $at = (ref($tok) && eval { $tok->can('location') }) ? ($tok->location || undef) : undef;
+  return $at ? $at->[0] : '?';
+}
+
 # MEASUREMENT (#153, PCL_TERM_DECL=1): report every operand-site consultation
 # the walker DECLINED, with the token run.  That inventory is what says which
 # shapes still reach a site's fallback — the argument behind step 5's deletions
@@ -4319,6 +4451,16 @@ sub handle_subcalls {
 
     my $no_pars = $self->no_params_of_sub($sub_name, $now);
 
+    # DUAL-RUN (s543ag member 1): the no-operand (FUNC0) decision, old
+    # (`no_params_of_sub` answered 0) against the class table.
+    if ($ENV{PCL_EXTENT_DIFF}) {
+      my $old0 = (defined $no_pars && !ref($no_pars) && $no_pars == 0) ? 1 : 0;
+      my $nc   = eval { $self->word_class($sub_name, $now) } // ('DIE: ' . ($@ =~ s/\n.*//sr));
+      _extent_probe_line('fun0', $sub_name, $old0 ? 'FUNC0' : 'operand', $nc, '-', '-',
+                         _tok_line($now), $self->_tok_run_desc($e, $i, $i + 3))
+        if $old0 != ($nc eq 'FUNC0' ? 1 : 0);
+    }
+
     # Check if function takes 0 params, or can default to $_ or @_
     # and is followed by an operator (meaning no explicit args given)
     my $is_zero_param = 0;
@@ -4639,6 +4781,23 @@ sub handle_subcalls {
         }
         }  # end legacy operand branches (walker declined)
       }
+    }
+
+    # DUAL-RUN (s543ag member 1): the operand extent the two sites above
+    # decided, against _operand_extent of the class table's class.
+    if ($ENV{PCL_EXTENT_DIFF}) {
+      my $oc = $self->is_named_unary($func_name_for_unary, $now) ? 'named-unary' : 'list';
+      if ($oc eq 'list' && defined $no_pars) {
+        my @pos = grep { $_ > 0 } (ref($no_pars) eq 'ARRAY' ? @$no_pars : ($no_pars));
+        $oc = 'single' if @pos && (sort { $b <=> $a } @pos)[0] == 1;
+      }
+      my $nc = eval { $self->word_class($sub_name, $now) } // ('DIE: ' . ($@ =~ s/\n.*//sr));
+      my $ne = $nc =~ /^DIE/ ? $nc
+             : eval { $self->_operand_extent($e, $i, $nc, $term_ceiling, $sub_name) }
+               // ('DIE: ' . ($@ =~ s/\n.*//sr));
+      _extent_probe_line('operand', $sub_name, $oc, $nc, $end_pars - $i, ($ne =~ /^-?\d+$/ ? $ne - $i : $ne),
+                         _tok_line($now), $self->_tok_run_desc($e, $i, $term_ceiling))
+        if "$ne" ne "$end_pars";
     }
 
     # - - - Limit args for user-sub old-style prototypes (e.g., sub foo($)):

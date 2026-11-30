@@ -37,6 +37,7 @@ use Test::More;
 use File::Temp qw(tempfile);
 use FindBin qw($RealBin);
 use lib $RealBin;
+use lib "$RealBin/../..";
 use PCLCore;
 
 my $project_root = "$RealBin/../..";
@@ -47,7 +48,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 5;
+plan tests => 6;
 
 sub write_pl {
     my ($code) = @_;
@@ -129,3 +130,48 @@ sub PI () { 3 }
 print "S:", PI + 1, "\n";                       # `()` is a TERM: PI() + 1
 PL
    '($) named unary, ($;$) list op, () term — unchanged');
+
+# ── 6. THE BUILTIN CLASS TABLE is perl's own (s543ag, item 1b) ──────────────
+# Pl::PExpr::Config::%KEYWORD_TOKE holds, per keyword, the macro toke.c's
+# yyl_word_or_keyword returns -- the `toke` column of the checked-in extract
+# tools/closed-set/opcodes-5.40.3.tsv (builtins.pl extract, perl 5.40.3).
+# Every CLASS row of the extract (a named unary, a list operator, a no-operand
+# word, `not`) must be in the table with the extract's macro, and the table
+# may hold no row the extract lacks or answers differently (`do` / `require`
+# are rows with their extract value, yyl_do / yyl_require), so a pasted or
+# drifted entry fails here.  Every macro has an operand rule
+# (%CLASS_OF_TOKE), and PCL's own non-perl rows never shadow a keyword.
+{
+    require Pl::PExpr::Config;
+    my $extract = "$project_root/tools/closed-set/opcodes-5.40.3.tsv";
+    my (%x, @bad);
+    if (open my $fh, '<', $extract) {
+        while (my $l = <$fh>) {
+            next if $l =~ /^#/;
+            chomp $l;
+            my ($name, $toke) = split /\t/, $l;
+            $x{$name} = $toke;
+        }
+        close $fh;
+    } else {
+        push @bad, "cannot read $extract: $!";
+    }
+    my %t = %Pl::PExpr::Config::KEYWORD_TOKE;
+    my $classy = qr/\A(?:UNI|UNIDOR|UNIBRACK|LOP|OLDLOP|FUN0|FUN0OP|FUN1)\z/;
+    for my $n (sort keys %x) {
+        push @bad, "missing: $n => $x{$n}"
+            if $x{$n} =~ $classy && ($t{$n} // '') ne $x{$n};
+    }
+    for my $n (sort keys %t) {
+        push @bad, "not perl's: $n => $t{$n}"
+            if !exists $x{$n} || $x{$n} ne $t{$n};
+        push @bad, "no operand rule: $n => $t{$n}"
+            if !defined $Pl::PExpr::Config::CLASS_OF_TOKE{$t{$n}};
+    }
+    for my $n (sort keys %Pl::PExpr::Config::PCL_WORD_CLASS) {
+        push @bad, "PCL row shadows a perl keyword: $n" if exists $x{$n};
+    }
+    push @bad, "the table has only " . scalar(keys %t) . " rows" if keys(%t) < 190;
+    is(join("\n", @bad), '',
+       'the builtin class table is the toke column of perl\'s extract, row for row');
+}

@@ -258,6 +258,29 @@ sub lowprec_idx {
 sub lowprec_split_safe {
   my ($toks, $from, $idx) = @_;
   return 1 if $toks->[$idx]->content =~ /^(?:or|and|xor)$/;
+  # DUAL-RUN (s543ag member 1): a core word that eats no comma, asked of the
+  # class table (UNIOP / FUNC0) beside the prototype reading.
+  if ($ENV{PCL_EXTENT_DIFF}) {
+    my $safe = sub {
+      my ($one) = @_;
+      for my $i ($from .. $idx - 1) {
+        my $t = $toks->[$i];
+        next unless $t->isa('PPI::Token::Word');
+        next if $t->content =~ /\A(?:my|our|local|state)\z/;
+        next if $one->($t->content);
+        my $nx = $toks->[$i + 1];
+        return (0, $t->content) unless $nx && $nx->isa('PPI::Structure::List');
+      }
+      return (1, '');
+    };
+    my ($old, $ow) = $safe->(\&Pl::PExpr::Config::core_takes_one_arg);
+    my ($new, $nw) = $safe->(sub {
+      my $c = Pl::PExpr::Config::keyword_class($_[0]) // '';
+      $c eq 'UNIOP' || $c eq 'FUNC0' });
+    Pl::PExpr::_extent_probe_line('one-arg', "$ow|$nw", $old, $new, '-', '-',
+      Pl::PExpr::_tok_line($toks->[$from]), join(' ', map { $_->content } @$toks[$from .. $idx]))
+      if $old != $new;
+  }
   for my $i ($from .. $idx - 1) {
     my $t = $toks->[$i];
     next unless $t->isa('PPI::Token::Word');
