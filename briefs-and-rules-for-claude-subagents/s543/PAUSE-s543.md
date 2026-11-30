@@ -491,3 +491,9 @@ The reviewing session's own task IDs: 5084-5099.  Both batches: Opus 5.5 / xhigh
 * **The order:** (1) overload dispatch as one function (a port of `Perl_amagic_call`; `s543/s543af-prompt.md`, IDs 5790-5809, v2-17900 reserved and expected unused), (2) the builtin class table (1b), (3) `local` port-or-list, decided with the USER later.  DECIDED s543 has the line.
 * **s543af launches in the FIRST free slot** (a NEW worktree: `isolation: worktree`, model `opus`; tell it to rebase onto main first).  It is a runtime batch and may run beside s543ae; the class-table brief (a parser batch) is written after s543ab has merged and is not launched beside another `Pl/` batch.
 * **RUNNING (two):** s543ab, s543ae.
+
+## 2026-11-30 21:1x -- s543ab MERGED = MAIN-READY-124 `3d465097`: ROSETTA 626 of 650 (96.3 %); s543ae told "main is now"; s543af LAUNCHED
+* **MAIN-READY-124 = `3d465097` (s543ab, v2-17700)**: the gate on merged main 382 files / 12,715 rows PASS (`review/gate-124.log`); `ROSETTA: 626 of 650`, buckets 0; sweep 18,826; EVERYDAY 116 of 122; six tasks closed (#2644 #5507 #5505 #5512, #2058 #5330 as not reproducing); triage 14 ordinary + 96 rare; cost flag: a captured no-initialiser `my` reset at each call +11.4 %.  `op/signatures.t`'s snapshot row spliced (s543aa's mover, two rule-9 rows).
+* **RUNNING (two):** s543ae (its members done; rebases onto this main, then its END bars; merges as MAIN-READY-125) and **s543af** (THE FIRST STRUCTURAL BATCH: overload dispatch as one function; a new worktree; `s543/s543af-prompt.md`).
+* **NEXT brief for the reviewing session to write: the builtin class table** (1b; `docs/parser-review-s525.md` section 4 + `docs/closed-set-reads-s543.md` section A and its `builtins-static.tsv`), launched when s543ae's slot frees -- no other `Pl/` batch runs now.
+* **OWED:** the CI run of this push before the next merge; `local` port-or-list for the USER with the cell counts per cause.

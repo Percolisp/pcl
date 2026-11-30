@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-29",
+   "description" : "FILED s543ab (Opus 5.5, 2026-11-29, base 25acbf98), member 1 (#2644) probe p10.\n\nREPRODUCER (perl 5.40.3 vs PCL, base and tree alike):\n\n    sub f { my $x; BEGIN { $x = 5 } my sub g { $x } print defined g() ? g() : 'u', \"\\n\"; $x = 9 }\n    f(); f();\n    # perl: 5 / u      PCL: 5 / 9\n\nWHY.  perl's `my` does not clear a variable at run time; it is cleared (or, when captured, abandoned) at its scope's EXIT -- so the BEGIN value is seen by the FIRST execution only.  The capture promotion makes `$x` one define-once cell, and #2644's fresh cell (s543ab, `p-my-cell`) is NOT applied when a BEGIN / END block captures the variable (it would lose the BEGIN value on the first call too, worse).  The exact model is \"install fresh at every execution but the first\" -- a per-declaration first-execution flag; not taken (no population holds the shape).\n",
+   "frequency" : "rare",
+   "frequency_reason" : "a BEGIN block writing a SUB-level lexical (not a file-level one) is a shape known only from a probe (s543ab member 1 p10); the Rosetta corpus has two `my sub` programs and neither has a BEGIN in a sub",
+   "id" : "5721",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a sub's `my $x` written by a BEGIN block keeps the BEGIN value on EVERY call -- perl clears it at the first call's scope exit (`sub f { my $x; BEGIN { $x = 5 } my sub g { $x } print g() // 'u'; $x = 9 } f(); f()`: perl `5 u`, PCL `5 9`)",
+   "triage" : "in",
+   "triage_reason" : "BEGIN-time writes to a lexical are core language (perlsub, perlmod BEGIN); the variable's per-call extent is perl's"
+}

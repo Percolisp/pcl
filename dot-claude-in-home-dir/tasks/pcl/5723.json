@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-29",
+   "description" : "FILED s543ab (Opus 5.5, 2026-11-29, base 25acbf98), member 3 (#5505) probes p04-valued / p06-break.\n\nREPRODUCERS (perl 5.40.3 vs PCL; base and tree alike):\n\n    sub tailv { my $tv, $tw } my @r = tailv(); print scalar(@r), \"\\n\";\n    # perl 2       PCL 1      (the my-lead lowering's tail value is `VAR`, not the comma list)\n    our $g = 7; my $m1, $g if 1; print defined $m1 ? \"d\" : \"u\", \"\\n\";\n    # perl u       PCL: PCL: statement dropped at F line N: my $m1, $g if 1; -- Bug. Fell through. Missing case: [...]\n\nWHY.  s543ab (#5505) rewrites a VOID `my VAR, TAIL;` (and `state`, and the list spelling) into `my VAR; TAIL;` before every name pass (Parser2::_split_my_comma_tail).  It does not split (1) a statement in a VALUE position -- the value is the comma list, `(VAR, TAIL)` in list context, TAIL's last value in scalar -- which keeps the `my-lead` lowering, whose `$decl_tail` arm appends `VAR` alone; nor (2) a statement with a modifier, `(my VAR, TAIL) if C`, which keeps the expression path that drops it.\n\nDIRECTION: (1) the `my-lead` arm's tail value = the whole `VAR <trailing>` run lowered in 'inherit' context (one line in Parser2's my-lead branch); (2) the split with the condition evaluated once -- `_local_cond_prologue`'s temporary, as `_split_void_local_list` does: `my $c = !!(C); my VAR if $c; TAIL if $c;` (the `my $x if C` stale-variable idiom is single_scalar_decl's declmod).\n",
+   "frequency" : "rare",
+   "frequency_reason" : "the only program holding `my VAR, TAIL` (Rosetta 0306) uses it as a plain statement, which s543ab fixed; a VALUED or MODIFIED one is known only from s543ab's probes (member 3 p04, p06)",
+   "id" : "5723",
+   "status" : "pending",
+   "subject" : "SILENT WRONG + DROP (rare): the two `my VAR, TAIL` shapes #5505's split leaves -- (1) as a sub's LAST statement its list value is VAR alone (`sub f { my $x, $y } my @r = f()`: perl 2 elements, PCL 1); (2) with a statement modifier the statement is DROPPED (`my $x, $y if 1;` -- \"statement dropped ... Fell through. Missing case\")",
+   "triage" : "in",
+   "triage_reason" : "`my VAR, TAIL` is valid perl (my binds VAR only, perl warns \"Parenthesize\"), IN by docs/supported-subset.md section 3; both are pre-existing on 25acbf98"
+}
