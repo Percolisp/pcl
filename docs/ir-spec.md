@@ -2688,7 +2688,10 @@ a(), b() }`), a grep / sort block, the last statement of a do-FILE / require
 / eval-STRING unit evaluated in scalar context -- perl runs the non-last
 operands in VOID; PCL lowers those tails as inherit too and runs them in the
 dynamic (scalar) context: an open divergence, task #5704 (visible only
-through `defined wantarray`).  A signatured sub that v1 lowers whole
+through `defined wantarray`).  The parenthesised LEFT operand of `x` is
+reached by the void rule as well (`my $w = (ctx(), ctx()) x 2` runs the
+first `ctx` in void; perl: scalar): an open divergence, task #5707.  A
+signatured sub that v1 lowers whole
 (`Parser2::_fallback_stmt` -> `Pl::Parser::_process_sub_statement`: a
 signature `_normalize_signature_subs` leaves, every signature under
 `PCL_OPT=none`) lowers its valued tail statement inherit as well, never void
