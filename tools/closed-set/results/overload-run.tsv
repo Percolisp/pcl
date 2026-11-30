@@ -1,4 +1,4 @@
-# closed-set run: tree f6adb4aa, code f6adb4aa, generation v2-17700, perl v5.40.3, Mon Nov 30 22:36:39 2026, cells 1433
+# closed-set run: tree ece4ad52, code 70dfbd9a, generation v2-17700, perl v5.40.3, Mon Nov 30 23:21:06 2026, cells 1433
 # set	name	shape	perl-class	pcl-class	id
 overload	!	conv-0	RUNS	SAME	o-not-conv-0
 overload	!	conv-1	RUNS	SAME	o-not-conv-1
@@ -1003,7 +1003,7 @@ overload	cos	conv-0	RUNS	SAME	o-cos-conv-0
 overload	cos	conv-1	RUNS	SAME	o-cos-conv-1
 overload	cos	conv-U	RUNS	SAME	o-cos-conv-U
 overload	cos	nm	RUNS	SAME	o-cos-nm
-overload	cos	none-1	RUNS	SAME	o-cos-none-1
+overload	cos	none-1	RUNS	SILENT	o-cos-none-1
 overload	cos	none-U	RUNS	SAME	o-cos-none-U
 overload	cos	own-L	RUNS	SAME	o-cos-own-L
 overload	cos	chain	RUNS	SAME	o-cos-chain
@@ -1245,7 +1245,7 @@ overload	sin	conv-0	RUNS	SAME	o-sin-conv-0
 overload	sin	conv-1	RUNS	SAME	o-sin-conv-1
 overload	sin	conv-U	RUNS	SAME	o-sin-conv-U
 overload	sin	nm	RUNS	SAME	o-sin-nm
-overload	sin	none-1	RUNS	SILENT	o-sin-none-1
+overload	sin	none-1	RUNS	SAME	o-sin-none-1
 overload	sin	none-U	RUNS	SAME	o-sin-none-U
 overload	sin	own-L	RUNS	SAME	o-sin-own-L
 overload	sin	chain	RUNS	SAME	o-sin-chain
