@@ -264,7 +264,7 @@ sub _pack_parse_count {
 # Pack integer value as nbytes in specified byte order.
 sub _pack_emit_int {
     my ($val, $nbytes, $signed, $be) = @_;
-    $val = int($val + 0);
+    $val = int(builtin::numify($val));
     my $result = '';
     if ($be) {
         for (my $k = $nbytes - 1; $k >= 0; $k--) {
@@ -554,7 +554,7 @@ sub _pack_tmpl {
                 }
                 # Pack BER elements
                 for (my $i = 0; $i < $actual_count && $$ai_ref < $nargs; $i++) {
-                    my $v = $args_ref->[$$ai_ref++] + 0;
+                    my $v = builtin::numify($args_ref->[$$ai_ref++]);
                     $$result_ref .= _pack_ber($v);
                 }
             }
@@ -622,7 +622,7 @@ sub _pack_tmpl {
         if ($ch eq '.') {
             # Position format: reads target from arg list.
             # .* = absolute; . or .N = relative to current group's start (out_base).
-            my $tgt = ($$ai_ref < $nargs) ? int(($args_ref->[$$ai_ref++] // 0) + 0) : 0;
+            my $tgt = ($$ai_ref < $nargs) ? int(builtin::numify($args_ref->[$$ai_ref++] // 0)) : 0;
             my $abs_tgt = $star ? $tgt : $out_base + $tgt;
             my $cur = length($$result_ref);
             if ($cur < $abs_tgt) { $$result_ref .= chr(0) x ($abs_tgt - $cur) }
@@ -642,7 +642,7 @@ sub _pack_tmpl {
             my $be2 = $be ? 1 : ($le ? 0 : $dbe);
             for (my $r = 0; $r < $nrep; $r++) {
                 my $v = ($$ai_ref < $nargs) ? ($args_ref->[$$ai_ref++] // 0) : 0;
-                my $nv = $v + 0;
+                my $nv = builtin::numify($v);
                 die "Cannot pack NaN in pack\n" if $nv != $nv;
                 die "Cannot pack " . ($nv < 0 ? "-Inf" : "Inf") . " in pack\n" if $nv != 0 && $nv == $nv * 2;
                 $$result_ref .= _pack_emit_int(int($nv), $nb, $sig, $be2);
@@ -680,7 +680,7 @@ sub _pack_tmpl {
         if ($ch eq 'U') {
             for (my $r = 0; $r < $nrep; $r++) {
                 my $v = ($$ai_ref < $nargs) ? ($args_ref->[$$ai_ref++] // 0) : 0;
-                my $nv = $v + 0;
+                my $nv = builtin::numify($v);
                 die "Cannot pack NaN in pack\n" if $nv != $nv;
                 die "Cannot pack " . ($nv < 0 ? "-Inf" : "Inf") . " in pack\n" if $nv != 0 && $nv == $nv * 2;
                 _pack_utf8_char(int($nv), $result_ref);
@@ -690,7 +690,7 @@ sub _pack_tmpl {
         if ($ch eq 'W') {
             for (my $r = 0; $r < $nrep; $r++) {
                 my $v = ($$ai_ref < $nargs) ? ($args_ref->[$$ai_ref++] // 0) : 0;
-                my $nv = $v + 0;
+                my $nv = builtin::numify($v);
                 die "Cannot pack NaN in pack\n" if $nv != $nv;
                 die "Cannot pack " . ($nv < 0 ? "-Inf" : "Inf") . " in pack\n" if $nv != 0 && $nv == $nv * 2;
                 $$result_ref .= chr(int($nv));
@@ -701,7 +701,7 @@ sub _pack_tmpl {
             for (my $r = 0; $r < $nrep; $r++) {
                 my $raw = ($$ai_ref < $nargs) ? ($args_ref->[$$ai_ref++] // 0) : 0;
                 my $orig_s = "$raw";  # stringify BEFORE numeric coercion
-                my $v = $raw + 0;
+                my $v = builtin::numify($raw);
                 die "Cannot compress NaN in pack\n" if $v != $v;
                 die "Cannot compress -Inf in pack\n" if $v < 0 && $v == $v * 2;
                 die "Cannot compress negative numbers in pack\n" if $v < 0;

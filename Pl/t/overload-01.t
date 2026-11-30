@@ -23,7 +23,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 55;
+plan tests => 56;
 
 sub run_cl {
     my ($code) = @_;
@@ -1179,3 +1179,27 @@ PL
     my $want = `perl $pl_file 2>&1`;
     is(run_cl($prog), $want, '#5501: an overloaded assignment key is called as a mutator and its result assigned; the `=` copy constructor keeps a shared object\'s other holder (perl oracle)');
 }
+
+# s543af: rows checked against perl itself (the oracle), one program each.
+sub oracle_row {
+    my ($prog, $name) = @_;
+    my ($fh, $pl_file) = tempfile(SUFFIX => '.pl', UNLINK => 1);
+    print $fh $prog; close $fh;
+    my $want = `perl $pl_file 2>&1`;
+    is(run_cl($prog), $want, "$name (perl oracle)");
+}
+
+# s543af member 0 (c)'s two gaps: what perl's XS reads with SvNV / SvIV -- pack's
+# arguments, List::Util's uniqnum -- is the numeric CONVERSION (`0+'), never the
+# `+' OPERATOR, which a class may overload differently (and which dies for a
+# class with only `0+' and no fallback).  builtin::numify is that read.
+oracle_row(<<'PL', 's543af: pack and uniqnum read an object\'s 0+ conversion, never its + operator');
+package O; our ($plus, $num) = (0, 0);
+use overload '+' => sub { $O::plus++; 7 }, '0+' => sub { $O::num++; $_[0][0] };
+package main;
+use List::Util qw(uniqnum);
+my @o = map { bless [$_], 'O' } 42, 42, 5;
+print join(",", unpack("C n N w U", pack("C n N w U", @o[0, 0, 1, 2, 2]))), "\n";
+print scalar(uniqnum(@o)), " plus=$O::plus\n";
+print join(",", uniqnum(0, -0.0, 1, 1.0)), "\n";
+PL

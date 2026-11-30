@@ -36763,6 +36763,12 @@ would consume, so it dies naming the stream (rule 12)."
                                            (p-bool (and (stringp v)
                                                         (not (eq v +p-yes+))
                                                         (not (eq v +p-no+)))))))
+    ;; PCL's own: perl's SvNV -- the value's NUMBER through the numeric
+    ;; CONVERSION (an object's `0+' overload, or the one perl derives it from),
+    ;; never through an operator: `$v + 0' is the `+' overload, which dies
+    ;; for a class with only `0+' (s543af).  What an XS function's SvNV / SvIV
+    ;; reads -- pack's arguments, List::Util's uniqnum -- in Perl source.
+    (def "NUMIFY" (lambda (x) (to-number x)))
     ;; Sub-second CLOCKS.  Plain Perl can express every one of Time::HiRes's
     ;; functions over these four (`lib/Time/HiRes.pm` does), so the shim owns
     ;; the module and the runtime owns only what no Perl can say: a clock with

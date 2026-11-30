@@ -198,14 +198,20 @@ sub uniqstr {
     return grep { !$seen{$_}++ } map { defined($_) ? "$_" : "" } @_;
 }
 
+# uniqnum / uniqint read each value's NUMBER as the XS does (SvNV / SvIV: the
+# numeric conversion, an object's `0+' overload included) -- never through
+# `+', which is an overloaded OPERATOR and dies for a class with only `0+'
+# (s543af: builtin::numify is PCL's SvNV).
 sub uniqnum {
     my %seen;
-    return grep { !$seen{ pack "d", (defined($_) ? $_ + 0 : 0) }++ } @_;
+    # `+ 0' on the plain NUMBER folds -0.0 into 0 (perl's uniqnum treats them
+    # as one value); on the object itself it would be the `+' operator
+    return grep { !$seen{ pack "d", (defined($_) ? builtin::numify($_) + 0 : 0) }++ } @_;
 }
 
 sub uniqint {
     my %seen;
-    return grep { !$seen{$_}++ } map { defined($_) ? int($_) : 0 } @_;
+    return grep { !$seen{$_}++ } map { defined($_) ? int(builtin::numify($_)) : 0 } @_;
 }
 
 # head/tail take a COUNT then a list — the `($@)` prototype is load-bearing:

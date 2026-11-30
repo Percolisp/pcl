@@ -8,7 +8,21 @@
 (p-defpackage :main)
 (in-package :main)
 (pcl::p-eval-always (pcl::p-detect-table "cl/pack-impl.pl"
- '(("main" "_next_format_item" 1172 "list-call")
+ '(("builtin" "numify" 261 "unknown")
+   ("builtin" "numify" 267 "unknown")
+   ("builtin" "numify" 438 "unknown")
+   ("builtin" "numify" 556 "unknown")
+   ("builtin" "numify" 557 "unknown")
+   ("builtin" "numify" 625 "unknown")
+   ("builtin" "numify" 643 "unknown")
+   ("builtin" "numify" 645 "unknown")
+   ("builtin" "numify" 681 "unknown")
+   ("builtin" "numify" 683 "unknown")
+   ("builtin" "numify" 691 "unknown")
+   ("builtin" "numify" 693 "unknown")
+   ("builtin" "numify" 701 "unknown")
+   ("builtin" "numify" 704 "unknown")
+   ("main" "_next_format_item" 1172 "list-call")
    ("main" "_next_format_item" 1208 "list-call")
    ("main" "_pack_ber" 438 "list-call")
    ("main" "_pack_ber" 510 "list-call")
@@ -689,6 +703,7 @@
    ("main" "_next_format_item" nil 1159)
    ("main" "p_unpack" nil 1175))))
 
+(pcl:p-defpackage :builtin)
 (pcl:p-defpackage :utf8)
 
 (p-declare-sub pl-_pack_type_info :body)
@@ -874,9 +889,9 @@
 (p-defcell @result (make-array 0 :adjustable t :fill-pointer 0))
 (p-defcell @stk (make-array 0 :adjustable t :fill-pointer 0))
 
-(p-defcell $CAN_ENDIAN__file__3727705105595030000 (make-p-box nil) :perl "$CAN_ENDIAN" :why :captured)
-(p-defcell $CAN_SHRIEK__file__3727705105595030001 (make-p-box nil) :perl "$CAN_SHRIEK" :why :captured)
-(p-defcell $MAX_GROUP_DEPTH__file__3727705105595030002 (make-p-box nil) :perl "$MAX_GROUP_DEPTH" :why :captured)
+(p-defcell $CAN_ENDIAN__file__3143919383903158000 (make-p-box nil) :perl "$CAN_ENDIAN" :why :captured)
+(p-defcell $CAN_SHRIEK__file__3143919383903158001 (make-p-box nil) :perl "$CAN_SHRIEK" :why :captured)
+(p-defcell $MAX_GROUP_DEPTH__file__3143919383903158002 (make-p-box nil) :perl "$MAX_GROUP_DEPTH" :why :captured)
 (p-defcell $pcl_pack_comma_warned (make-p-box nil))
 
 (p-eval-always (p-note-inc "strict"))
@@ -1045,7 +1060,7 @@
 (p-sub pl-_pack_parse_mods
   (&rest %_args)
   (:writes-args nil
-    :captures ($CAN_ENDIAN__file__3727705105595030000 $CAN_SHRIEK__file__3727705105595030001)
+    :captures ($CAN_ENDIAN__file__3143919383903158000 $CAN_SHRIEK__file__3143919383903158001)
     :needs (:nonlocal_exit.die :nonlocal_exit.loop_control :nonlocal_exit.return))
   (p-args-body :copy (block nil
       (p-let
@@ -1083,11 +1098,11 @@
                         (p-if (p-str-eq $m "!")
                           (progn (p-line 139)
                             (p-if
-                              (p-! (p->= (p-index $CAN_SHRIEK__file__3727705105595030001 $ch) 0))
+                              (p-! (p->= (p-index $CAN_SHRIEK__file__3143919383903158001 $ch) 0))
                               (p-die :loc
                                 "cl/pack-impl.pl line 139"
                                 (p-string-concat "'!' allowed only after types "
-                                  $CAN_SHRIEK__file__3727705105595030001
+                                  $CAN_SHRIEK__file__3143919383903158001
                                   " in "
                                   $ctx
                                   (p-esc "\\n"))))
@@ -1111,13 +1126,13 @@
                               (p-if
                                 (p-!
                                   (p-||
-                                    (p->= (p-index $CAN_ENDIAN__file__3727705105595030000 $ch)
+                                    (p->= (p-index $CAN_ENDIAN__file__3143919383903158000 $ch)
                                       0)
                                     (p-str-eq $ch "(")))
                                 (p-die :loc
                                   "cl/pack-impl.pl line 144"
                                   (p-string-concat "'>' allowed only after types "
-                                    $CAN_ENDIAN__file__3727705105595030000
+                                    $CAN_ENDIAN__file__3143919383903158000
                                     " in "
                                     $ctx
                                     (p-esc "\\n"))))
@@ -1160,13 +1175,13 @@
                                 (p-if
                                   (p-!
                                     (p-||
-                                      (p->= (p-index $CAN_ENDIAN__file__3727705105595030000 $ch)
+                                      (p->= (p-index $CAN_ENDIAN__file__3143919383903158000 $ch)
                                         0)
                                       (p-str-eq $ch "(")))
                                   (p-die :loc
                                     "cl/pack-impl.pl line 151"
                                     (p-string-concat "'<' allowed only after types "
-                                      $CAN_ENDIAN__file__3727705105595030000
+                                      $CAN_ENDIAN__file__3143919383903158000
                                       " in "
                                       $ctx
                                       (p-esc "\\n"))))
@@ -1502,7 +1517,7 @@
         (p-scalar-ctx (p-list-= (vector $val $nbytes $signed $be) @_))
         (p-file "cl/pack-impl.pl")
         (p-void-ctx (p-line 267)
-          (p-my-= $val (p-int (p-+ $val 0)))
+          (p-my-= $val (p-int (p-scalar-ctx (builtin::pl-numify $val))))
           (p-line 268)
           (p-let (($result :scalar ""))
             (p-line 269)
@@ -2005,7 +2020,7 @@
 (p-sub pl-_pack_tmpl
   (&rest %_args)
   (:writes-args nil
-    :captures ($MAX_GROUP_DEPTH__file__3727705105595030002)
+    :captures ($MAX_GROUP_DEPTH__file__3143919383903158002)
     :needs (:nonlocal_exit.die :nonlocal_exit.loop_control :regex.literal :regex.native :match))
   (p-args-body :copy (block nil
       (p-let
@@ -2027,7 +2042,7 @@
           (p-line 450)
           (p-if (p-! (p-defined $depth)) (p-my-= $depth 0))
           (p-line 451)
-          (p-if (p-> $depth $MAX_GROUP_DEPTH__file__3727705105595030002)
+          (p-if (p-> $depth $MAX_GROUP_DEPTH__file__3143919383903158002)
             (p-die :loc
               "cl/pack-impl.pl line 451"
               (p-esc "Too deeply nested ()-groups in pack\\n")))
@@ -2450,12 +2465,13 @@
                                                                     (($v :box
                                                                         (make-p-box nil)))
                                                                     (p-my-= $v
-                                                                      (p-+
-                                                                        (p-aref-deref $args_ref
-                                                                          (p-post++
-                                                                            (p-cast-$ $ai_ref))
-                                                                          :strict-lv)
-                                                                        0))
+                                                                      (p-scalar-ctx
+                                                                        (builtin::pl-numify
+                                                                          (p-aref-deref
+                                                                            $args_ref
+                                                                            (p-post++
+                                                                              (p-cast-$ $ai_ref))
+                                                                            :strict-lv))))
                                                                     (p-line 558)
                                                                     (p-.=
                                                                       (p-cast-$ $result_ref
@@ -2625,13 +2641,13 @@
                                       (p-my-= $tgt
                                         (p-if (p-< (p-cast-$ $ai_ref :strict) $nargs)
                                           (p-int
-                                            (p-+
-                                              (p-//
-                                                (p-aref-deref $args_ref
-                                                  (p-post++ (p-cast-$ $ai_ref))
-                                                  :strict-lv)
-                                                0)
-                                              0))
+                                            (p-scalar-ctx
+                                              (builtin::pl-numify
+                                                (p-//
+                                                  (p-aref-deref $args_ref
+                                                    (p-post++ (p-cast-$ $ai_ref))
+                                                    :strict-lv)
+                                                  0))))
                                           0))
                                       (p-line 626)
                                       (p-let
@@ -2699,7 +2715,8 @@
                                                   0))
                                               (p-line 645)
                                               (p-let (($nv :box (make-p-box nil)))
-                                                (p-my-= $nv (p-+ $v 0))
+                                                (p-my-= $nv
+                                                  (p-scalar-ctx (builtin::pl-numify $v)))
                                                 (p-line 646)
                                                 (p-if (p-!= $nv $nv)
                                                   (p-die :loc
@@ -2815,7 +2832,8 @@
                                                 0))
                                             (p-line 683)
                                             (p-let (($nv :box (make-p-box nil)))
-                                              (p-my-= $nv (p-+ $v 0))
+                                              (p-my-= $nv
+                                                (p-scalar-ctx (builtin::pl-numify $v)))
                                               (p-line 684)
                                               (p-if (p-!= $nv $nv)
                                                 (p-die :loc
@@ -2852,7 +2870,8 @@
                                                 0))
                                             (p-line 693)
                                             (p-let (($nv :box (make-p-box nil)))
-                                              (p-my-= $nv (p-+ $v 0))
+                                              (p-my-= $nv
+                                                (p-scalar-ctx (builtin::pl-numify $v)))
                                               (p-line 694)
                                               (p-if (p-!= $nv $nv)
                                                 (p-die :loc
@@ -2893,7 +2912,8 @@
                                               (p-my-= $orig_s (p-string-concat $raw))
                                               (p-line 704)
                                               (p-let (($v :box (make-p-box nil)))
-                                                (p-my-= $v (p-+ $raw 0))
+                                                (p-my-= $v
+                                                  (p-scalar-ctx (builtin::pl-numify $raw)))
                                                 (p-line 705)
                                                 (p-if (p-!= $v $v)
                                                   (p-die :loc
@@ -3568,7 +3588,7 @@
 (p-sub pl-_unpack_tmpl
   (&rest %_args)
   (:writes-args nil
-    :captures ($MAX_GROUP_DEPTH__file__3727705105595030002)
+    :captures ($MAX_GROUP_DEPTH__file__3143919383903158002)
     :needs (:nonlocal_exit.die :nonlocal_exit.loop_control
       :regex.literal :regex.subst
       :regex.native :match))
@@ -3594,7 +3614,7 @@
           (p-line 909)
           (p-if (p-! (p-defined $depth)) (p-my-= $depth 0))
           (p-line 910)
-          (p-if (p-> $depth $MAX_GROUP_DEPTH__file__3727705105595030002)
+          (p-if (p-> $depth $MAX_GROUP_DEPTH__file__3143919383903158002)
             (p-die :loc
               "cl/pack-impl.pl line 910"
               (p-esc "Too deeply nested ()-groups in unpack\\n")))
@@ -4622,15 +4642,15 @@
 
 (p-line 55)
 
-(p-scalar-= $CAN_ENDIAN__file__3727705105595030000 "sSiIlLqQjJfFdDpP")
+(p-scalar-= $CAN_ENDIAN__file__3143919383903158000 "sSiIlLqQjJfFdDpP")
 
 (p-line 56)
 
-(p-scalar-= $CAN_SHRIEK__file__3727705105595030001 "sSiIlLnNvVxX.@")
+(p-scalar-= $CAN_SHRIEK__file__3143919383903158001 "sSiIlLnNvVxX.@")
 
 (p-line 57)
 
-(p-scalar-= $MAX_GROUP_DEPTH__file__3727705105595030002 100)
+(p-scalar-= $MAX_GROUP_DEPTH__file__3143919383903158002 100)
 
 (p-line 81)
 
