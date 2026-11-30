@@ -356,4 +356,62 @@ plain: -1 -0 1.5 1 1024 10 1 1 12 -3
 count: usage
 END_OUT
 
+# ─────────────────────────────────────────────────────────────────────────────
+# #5646 (s543ae): perl's Unicode \b / \B is a cl-ppcre :filter (s543y, #2440),
+# and a :filter ends cl-ppcre's STARTS-WITH, so a LEADING \b hid the literal
+# of /\bcat\b/ from the constant-prefix scan (every position tried).  A \b /
+# \B that a literal follows is now placed behind that literal and tested that
+# many characters back (%pcl-unicode-sequence).  MECHANISM (fails on the base
+# 019fd9e6, where every row but the last two answers NIL): cl-ppcre's own
+# STARTS-WITH for the rewritten tree of each pattern.
+{
+    my $out = lisp_out(<<'END_LISP');
+(dolist (pat '("\\bcat\\b" "\\bcat" "a\\bcat" "\\Bcat" "\\bcat+" "\\b\\d+\\b" "cat\\b"))
+  (multiple-value-bind (r n sw) (cl-ppcre::convert (%pcl-scanner-tree pat nil))
+    (declare (ignore r n))
+    (format t "sw ~A ~S~%" pat (and (typep sw 'cl-ppcre::str) (cl-ppcre::str sw)))))
+END_LISP
+    like($out, qr/^sw \\bcat\\b "cat"\nsw \\bcat "cat"\nsw a\\bcat "acat"\nsw \\Bcat "cat"\nsw \\bcat\+ "ca"\nsw \\b\\d\+\\b nil\nsw cat\\b "cat"$/mi,
+         '#5646 a leading \b / \B moved behind its literal: cl-ppcre keeps the constant prefix to scan for')
+        or diag $out;
+}
+# ANSWERS (perl 5.40.3's own output): every shape the move touches -- a
+# literal on either side, \B, a capture, /i, a quantified tail, a
+# lookbehind, a non-ASCII word character or mark beside the literal, //g,
+# s///g, a match continued from pos.
+answers(<<'END_PL', <<'END_OUT', '#5646 \b / \B behind a literal answer perl\'s matches on ASCII, marks and non-ASCII letters');
+use utf8;
+binmode STDOUT, ':utf8';
+my @s = ("the cat sat", "concat cats", "cat", "scat", "cat_", "écat", "caté", "cat\x{301}", "x cat\x{301} cat.", "CAT Cat", "", " cat ");
+my @p = (qr/\bcat\b/, qr/\bcat/, qr/c\Bat/, qr/\Bat\b/, qr/a\bcat/, qr/ \bcat/, qr/\bcat+/, qr/\b(cat)\b/, qr/\bcat\b/i,
+         qr/\B\bcat/, qr/(?<=\bcat)\s/, qr/\bé/, qr/\bca(?:t)\b/);
+for my $i (0 .. $#p) {
+  my @r = map { $_ =~ $p[$i] ? "$-[0]-$+[0]" . (defined $1 ? "($1)" : "") : "-" } @s;
+  print "p$i: @r\n";
+}
+my $t = "cat concat cat_ cat. écat cat";
+my @all; while ($t =~ /\bcat\b/g) { push @all, pos($t) } print "g: @all\n";
+(my $u = $t) =~ s/\bcat\b/DOG/g; print "s///g: $u\n";
+pos($t) = 5; print "from5: ", ($t =~ /\G.*?\bcat\b/g ? pos($t) : "no"), "\n";
+my $x = "xcat"; pos($x) = 1; print "pos1: ", ($x =~ /\G\bcat/ ? "yes" : "no"), "\n";
+END_PL
+p0: 4-7 - 0-3 - - - - - 7-10 - - 1-4
+p1: 4-7 7-10 0-3 - 0-3 - 0-3 0-3 2-5 - - 1-4
+p2: 4-7 3-6 0-3 1-4 0-3 1-4 0-3 0-3 2-5 - - 1-4
+p3: 5-7 4-6 1-3 2-4 - 2-4 - - 8-10 5-7 - 2-4
+p4: - - - - - - - - - - - -
+p5: 3-7 6-10 - - - - - - 1-5 - - 0-4
+p6: 4-7 7-10 0-3 - 0-3 - 0-3 0-3 2-5 - - 1-4
+p7: 4-7(cat) - 0-3(cat) - - - - - 7-10(cat) - - 1-4(cat)
+p8: 4-7 - 0-3 - - - - - 7-10 0-3 - 1-4
+p9: - - - - - - - - - - - -
+p10: 7-8 - - - - - - - - - - 4-5
+p11: - - - - - 0-1 - - - - - -
+p12: 4-7 - 0-3 - - - - - 7-10 - - 1-4
+g: 3 19 29
+s///g: DOG concat cat_ DOG. écat DOG
+from5: 19
+pos1: no
+END_OUT
+
 done_testing();

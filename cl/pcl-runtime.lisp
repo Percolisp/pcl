@@ -41935,11 +41935,59 @@ would consume, so it dies naming the stream (rule 12)."
           (after (and (< pos end) (funcall w (schar str pos)))))
       (if before (not after) after))))
 
+(defun %pcl-unicode-wb-filter (negated offset)
+  "perl's \\b (\\B when NEGATED) as cl-ppcre's zero-width filter, tested at
+   the position OFFSET characters BEFORE the one the filter is reached at
+   (%pcl-unicode-sequence moves it past a literal of that width)."
+  (declare (fixnum offset))
+  (let ((w (%pcl-unicode-class-test "word" nil)))
+    (if negated
+        (list :filter (lambda (p)
+                        (declare (fixnum p))
+                        (and (not (%pcl-unicode-word-boundary-p (- p offset) w)) p))
+              0)
+        (list :filter (lambda (p)
+                        (declare (fixnum p))
+                        (and (%pcl-unicode-word-boundary-p (- p offset) w) p))
+              0))))
+
+(defun %pcl-literal-width (node)
+  "NODE's width when it is a LITERAL of cl-ppcre's parse tree (a character
+   or a string: it matches exactly that many characters, /i included), else
+   NIL."
+  (cond ((characterp node) 1)
+        ((stringp node) (length node))
+        (t nil)))
+
+(defun %pcl-unicode-sequence (children)
+  "A :sequence's CHILDREN through %pcl-unicode-class-node, with a \\b / \\B
+   that a LITERAL follows moved AFTER that literal run and tested that many
+   characters back -- the same position, so the same answer.  WHY (task
+   #5646): a :filter ends cl-ppcre's STARTS-WITH (convert.lisp's :filter
+   method stops accumulating it), so a leading \\b hid the constant `cat' of
+   /\\bcat\\b/ from the constant-prefix scan and every position was tried;
+   behind the literal the scan sees it again.  A run stops at anything that
+   is not a literal (a quantifier is its own node, so `\\bcat+' moves past
+   `ca' only)."
+  (let ((out '()))
+    (loop while children
+          do (let ((c (pop children)))
+               (if (member c '(:word-boundary :non-word-boundary))
+                   (let ((k 0))
+                     (declare (fixnum k))
+                     (loop while (and children (%pcl-literal-width (car children)))
+                           do (incf k (%pcl-literal-width (car children)))
+                           (push (pop children) out))
+                     (push (%pcl-unicode-wb-filter (eq c :non-word-boundary) k) out))
+                   (push (%pcl-unicode-class-node c) out))))
+    (nreverse out)))
+
 (defun %pcl-unicode-class-node (node)
   "Parse-tree NODE with cl-ppcre's ASCII shorthand classes made perl's
    Unicode ones (see the comment above): \\d \\s \\w \\D \\S \\W -- standing
    alone or as a bracket-class item -- become (:property TEST), \\b \\B a
-   zero-width filter."
+   zero-width filter (behind a literal that follows it in a :sequence:
+   %pcl-unicode-sequence)."
   (flet ((sym (s)
            (case s
              (:digit-class (list :property (%pcl-unicode-class-test "digit" nil)))
@@ -41949,17 +41997,14 @@ would consume, so it dies naming the stream (rule 12)."
              (:word-char-class (list :property (%pcl-unicode-class-test "word" nil)))
              (:non-word-char-class (list :property (%pcl-unicode-class-test "word" t)))
              (t s))))
-    (cond ((eq node :word-boundary)
-           (let ((w (%pcl-unicode-class-test "word" nil)))
-             (list :filter (lambda (p) (and (%pcl-unicode-word-boundary-p p w) p)) 0)))
-          ((eq node :non-word-boundary)
-           (let ((w (%pcl-unicode-class-test "word" nil)))
-             (list :filter (lambda (p) (and (not (%pcl-unicode-word-boundary-p p w)) p)) 0)))
+    (cond ((eq node :word-boundary) (%pcl-unicode-wb-filter nil 0))
+          ((eq node :non-word-boundary) (%pcl-unicode-wb-filter t 0))
           ((atom node) (sym node))
           ((member (car node) '(:char-class :inverted-char-class))
            (cons (car node) (mapcar #'sym (cdr node))))
           ((member (car node) '(:property :inverted-property :back-reference :filter :flags))
            node)
+          ((eq (car node) :sequence) (cons :sequence (%pcl-unicode-sequence (cdr node))))
           (t (cons (car node) (mapcar #'%pcl-unicode-class-node (cdr node)))))))
 
 (defun %pcl-has-class-escape-p (pat)
