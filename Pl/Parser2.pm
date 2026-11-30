@@ -6734,15 +6734,19 @@ sub _constant_handlers_at {
 # plain declaration, once, before the state prepass, the binder and every
 # name pass (rule 11: one shape for the span pass, the capture promoter,
 # VarAnnotator).  Not split: a statement in a value position (a sub's or a
-# block's last statement: its value is the comma list), one with a statement
+# block's last statement: its value is the comma list -- and the LAST
+# statement of a unit whose value is used, an eval text, a `do FILE`, a
+# required file, _unit_value_stmt: there the trailing-declaration refusal
+# stays, RULED s543ab), one with a statement
 # modifier or a loose and/or/xor/not (they own the whole list), a non-comma
 # tail (`my $a . $foo`: the operator applies to VAR), a heredoc in the tail, a
 # tail that opens with `{` (a BLOCK at statement start).
 sub _split_my_comma_tail {
   my ($self, $doc) = @_;
+  my $uv = $self->_unit_value_stmt($doc);
   for my $s (@{ $doc->find('PPI::Statement::Variable') || [] }) {
     next unless $s->parent;
-    next if _stmt_in_value_position($s);
+    next if _stmt_in_value_position($s, $uv);
     my ($pre, $mod) = _stmt_modifier_split($s);
     next if defined $mod;
     my ($kw, $var, $comma, @tail) = @$pre;
@@ -6899,11 +6903,14 @@ sub _local_value_consumed {
 # and only when the block's own value is: a sub body (named or anonymous), a
 # `do` / `eval` block, or the block of an if / unless / else / bare block that
 # is itself in a value position.  A loop body's last statement is void, and
-# so is any statement of the file itself.
+# so is any statement of the file itself -- unless the caller passes $uv, the
+# statement whose value is the UNIT's (_unit_value_stmt): then $uv, and the
+# value-position statements inside it, are valued too.  (Without $uv: the
+# old answer, kept by the `local` term passes.)
 sub _stmt_in_value_position {
-  my ($s) = @_;
+  my ($s, $uv) = @_;
   my $p = $s->parent or return 1;
-  return 0 if $p->isa('PPI::Document');
+  return ($uv && $s == $uv) ? 1 : 0 if $p->isa('PPI::Document');
   return 1 unless $p->isa('PPI::Structure::Block');
   return 0 unless $p->schild(-1) == $s;
   my $owner = $p->parent or return 1;
@@ -6916,7 +6923,28 @@ sub _stmt_in_value_position {
   $kw = $kw->snext_sibling if $kw && $kw->isa('PPI::Token::Label');
   return 0 if $kw && $kw->isa('PPI::Token::Word')
            && $kw->content =~ /^(?:while|until|for|foreach)$/;
-  return _stmt_in_value_position($owner);
+  return _stmt_in_value_position($owner, $uv);
+}
+
+# The document statement whose value is the UNIT's value: a string eval's
+# and a `do FILE`'s value (eval mode) and a required file's true value
+# (module mode) are their last statement's; a PROGRAM file's last statement
+# has no reader (undef).  The last significant child of the document, past
+# what does not run as a statement there: a named sub's definition (the
+# segment lowering hoists it out of the statement stream, so the statement
+# before it is the tail the eval / module tail machinery lowers), a null
+# statement, `__END__` / `__DATA__`.
+sub _unit_value_stmt {
+  my ($self, $doc) = @_;
+  return undef if $self->_program_unit;
+  for my $k (reverse $doc->schildren) {
+    next if $k->isa('PPI::Statement::Null') || $k->isa('PPI::Statement::End')
+         || $k->isa('PPI::Statement::Data');
+    next if $k->isa('PPI::Statement::Sub') && $k->name
+         && !$k->isa('PPI::Statement::Scheduled');
+    return $k;
+  }
+  return undef;
 }
 
 # A `local` WORD that is the keyword (not a hash key, method or sub name).
@@ -7211,7 +7239,10 @@ sub _split_void_local_list {
   return 0 if defined $mod && $mod !~ /^(?:if|unless)$/;
   my $logical = 0;
   if (!defined $mod) {
-    if (my @st = $self->_void_ternary_stmts($pre)) {
+    # the ternary's value is the UNIT's when it ends an eval text / `do FILE`
+    # / required file: no split there, the #3370 refusal stays (s543ab)
+    if (!_stmt_in_value_position($s, $self->_unit_value_stmt($s->top))
+        && (my @st = $self->_void_ternary_stmts($pre))) {
       return $self->_replace_statement_by($s, join(' ', @st), scalar @st);
     }
     my ($m, $c, $items) = _logical_local_list($pre);

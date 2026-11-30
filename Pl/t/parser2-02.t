@@ -45,9 +45,16 @@ my $fc = Pl::Parser2->parse_code(
 like(PCLCore::strip_loc($fc), qr/\(p-foreach(?:-raw)? .*:continue\s+\(progn/s, 'foreach continue: :continue key');
 
 # `my $aa, $bb, $cc;` — Perl declares only $aa (a lexical); $bb/$cc are package
-# vars.  Lower as a boxed `my $aa` let + the comma expression discarded.
+# vars.  Since s543ab (#5505) the statement is the two statements `my $aa;
+# $bb, $cc;` (Parser2::_split_my_comma_tail): the plain declaration's binding
+# (its shape is VarAnnotator's verdict, no longer the `my-lead` lowering's
+# box) and the tail evaluated in void.  The row asserts the let binds EXACTLY
+# one name, $aa, and that no binding entry names $bb or $cc anywhere
+# (expectation rewrite, s543ab ruling ii; the runtime guard is the `my $aa,
+# $bb, print(...)` row in the SKIP block below, perl-probed).
 my $md = Pl::Parser2->parse_code(q{my $aa, $bb, $cc; $bb = 1; print $aa;});
-like($md, qr/\(p-let \(\(\$aa :box \(make-p-box nil\)\)\)/, 'my $aa,… : only $aa let-bound');
+like($md, qr/\(p-let \(\(\$aa :\w+ \([^()]*\)\)\)\n/, 'my $aa,… : only $aa let-bound');
+unlike($md, qr/\(\$(?:bb|cc) :/, 'my $aa,… : no binding entry for $bb or $cc');
 unlike($md, qr/\(p-let \(\(\$bb/, 'my $aa,… : $bb is NOT let-bound (package var)');
 like($md, qr/\(p-defcell \$bb /, 'my $aa,… : $bb forward-declared as a package global');
 
@@ -460,7 +467,7 @@ like($s5, qr/\(&rest %_args\)[\s\S]*p-args-body/, 'W14: interleaved shift run st
 # ---- runtime ----
 
 SKIP: {
-  skip 'sbcl not available', 11 unless grep { -x "$_/sbcl" } split /:/, $ENV{PATH};
+  skip 'sbcl not available', 12 unless grep { -x "$_/sbcl" } split /:/, $ENV{PATH};
   my $root = "$FindBin::Bin/../..";
   my $run = sub {
     my ($src) = @_;
@@ -497,6 +504,16 @@ $bb = 7;
 print defined($aa) ? "def" : "undef", " $bb\n";
 EOF
   is($run->($mdp), "undef 7\n", 'my $aa,$bb,$cc: only $aa lexical, $bb package var');
+
+  # The guard of the row-3 rewrite (s543ab): the tail is EVALUATED (in void),
+  # $aa is a lexical (no package $aa is written), $bb the package variable --
+  # perl prints "tail lex 7 L" (probed, perl 5.40).
+  my $mdg = Pl::Parser2->parse_code(<<'EOF');
+my $aa, $bb, print("tail ");
+$aa = "L"; $bb = 7;
+print defined($main::aa) ? "pkg" : "lex", " $main::bb $aa\n";
+EOF
+  is($run->($mdg), "tail lex 7 L\n", 'my $aa, $bb, TAIL: the tail runs, $aa lexical, $bb the package var');
 
   # my $a . $foo: $a is declared empty; the concatenation is discarded.
   my $dcp = Pl::Parser2->parse_code(<<'EOF');
@@ -929,6 +946,26 @@ is(eval { Pl::Parser2->parse_code('my ($c,$d)', eval_mode => 1) } && $@, '',
 eval { Pl::Parser2->parse_code('my($a,$b),$x,my($c,$d)', eval_mode => 1) };
 like($@, qr/^PCL: unsupported in string eval: trailing declaration has no value/,
      'multi-tail INVERSE: a decl inside a comma expression still refuses');
+
+# s543ab (RULED, ruling i): `my VAR, TAIL;` is split into `my VAR; TAIL;`
+# (#5505, _split_my_comma_tail) and a void ternary with a `local` arm into
+# guarded statements (#5512, _void_ternary_stmts) -- but NEVER the LAST
+# statement of a unit whose value is used (an eval text, a `do FILE`, a
+# required file: Parser2::_unit_value_stmt).  There perl's value is the comma
+# list / the ternary's (`eval 'my $p, $x'` is (undef, $x) in list context;
+# the split would answer ($x)): the loud refusal stays.  A program file's last
+# statement has no reader -- the split applies there.  INVERSE: the tree
+# before the ruling answered the two eval tails silently.
+eval { Pl::Parser2->parse_code('my $p, $x', eval_mode => 1) };
+like($@, qr/^PCL: unsupported in string eval: trailing declaration has no value/,
+     'my-comma-tail: the eval text\'s LAST statement is not split (refuses)');
+is(eval { Pl::Parser2->parse_code('my $p, $x; 1', eval_mode => 1); 1 } ? '' : $@, '',
+   'my-comma-tail: an eval text\'s earlier statement is split');
+eval { Pl::Parser2->parse_code('1 ? (local $g = 2) : 5', eval_mode => 1) };
+like($@, qr/local in this expression position is not supported \(#3370\)/,
+     'void-ternary local: the eval text\'s LAST statement is not split (refuses)');
+is(eval { Pl::Parser2->parse_code('print f(), f(); my $c, $d; sub f { ++$c }'); 1 } ? '' : $@, '',
+   'my-comma-tail: a PROGRAM\'s last statement is split (its named sub captures VAR)');
 
 # s412 (Phase C): v1's `local` machinery caps inlining — `(locally (declare
 # (notinline …)))` / a `(declare (notinline …))` at the head of its let — only
