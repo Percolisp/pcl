@@ -497,3 +497,7 @@ The reviewing session's own task IDs: 5084-5099.  Both batches: Opus 5.5 / xhigh
 * **RUNNING (two):** s543ae (its members done; rebases onto this main, then its END bars; merges as MAIN-READY-125) and **s543af** (THE FIRST STRUCTURAL BATCH: overload dispatch as one function; a new worktree; `s543/s543af-prompt.md`).
 * **NEXT brief for the reviewing session to write: the builtin class table** (1b; `docs/parser-review-s525.md` section 4 + `docs/closed-set-reads-s543.md` section A and its `builtins-static.tsv`), launched when s543ae's slot frees -- no other `Pl/` batch runs now.
 * **OWED:** the CI run of this push before the next merge; `local` port-or-list for the USER with the cell counts per cause.
+
+## 2026-11-30 21:3x -- the class-table brief is WRITTEN (`s543/s543ag-prompt.md`), not launched: it takes s543ae's slot
+* **s543ag** = item 1b: ONE class table read from perl's `toke.c` extract (`tools/closed-set/opcodes-5.40.3.tsv`) with a guard row, ONE `_operand_extent`, the "strictly single" site deleted; member 1 is the CHECKER in dual-run (every old-vs-new disagreement over the wide list decided against perl before the flip).  IDs 5810-5829, v2-18000.  Launch it in a NEW worktree when s543ae has merged (it is the only `Pl/` batch then); its start message gives the sha to rebase onto.
+* **RUNNING (two):** s543ae (rebasing onto MAIN-READY-124, then its end bars), s543af (the overload dispatcher).
