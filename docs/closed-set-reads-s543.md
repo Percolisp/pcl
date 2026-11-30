@@ -133,6 +133,31 @@ families (18), DBM files (2), format / write (3, `docs/not-supported.md` format)
 class field method goto last next redo continue`, the ten quote-likes and `-X` as a word: their parse
 is other closed sets).
 
+**After s543ag (2026-12-01, the builtin class table; the numbers above stay as measured on 25acbf98).**
+PCL's parse class of a keyword is now perl's toke.c class (`Pl::PExpr::Config::%KEYWORD_TOKE`, the extract's
+column, guarded) and the operand extent is ONE rule per class (`Pl::PExpr::_operand_extent`); the static diff's
+class-agree column disagrees on 3 names only, `__SUB__` `break` `__CLASS__`, by design (keywords of another
+name's feature: the parse never sees them as keywords).  THE GENERATOR CHANGED (the coordinator's harness fix):
+a cell that declares a sub of its own NAME (s12a / s12b) spells `CORE::join` in that sub and `CORE::NAME` for
+the join / keys / close / open its report uses -- `join` s12b recursed without limit under real perl to the 2 GB
+probe fence, and `keys` s12b printed through the override.  Those 266 cells were re-run on the BASE (39976605)
+and the tree with the new generator, and they are compared with each other, never with the table above.  BEFORE
+(base 39976605, new generator, `scratch/s543ag/A-base2.tsv` in the batch's worktree) -> AFTER (s543ag's code
+d3dc3788, `results/builtins-final.tsv`): **SAME 2,548 -> 2,605, SILENT 223 -> 188, LOUD 35 -> 13**; #5751 21 ->
+0, #5752 19 -> 0, #5753 26 -> 0 -- 54 cells SAME, and 12 keep a difference of another cause: five `NAME $h .
+"Z"` cells (closedir readdir rewinddir telldir getc: the operand is right, the run-time answer to a stringified
+glob is not) #5813, `rmdir "d2" . "Z"`'s false #5810, getpwuid's password field #2802, and pipe / select with a
+bareword operand of an operator in the handle slot #5814 (5, the HANDLE half handed back from #5753).  HARNESS
+21 -> 19 on the base (`join` / `keys` s12b are real cells now, SAME on both trees) and 16 after (four
+run-to-run values happened to agree); one base-SAME cell moved, `time` s05, re-run alone SAME -- a second
+boundary between perl's run and PCL's, re-keyed HARNESS with `time` s09b / s10d.  No cell SAME on the base
+moved for a class reason.  By the CLASS column, BEFORE -> AFTER (both with the new generator): EXTENT 48 -> 0,
+ARITY 4 -> 0 (chmod's three + `$a[chmod]`, which #5463 made a call), WORD 7 -> 0 (#5753's negated words: the
+arity rows made lock / reset / study / unlink builtins for that reader; #5463's 25 were already 0 on the base),
+HANDLE 40 -> 38 (#5754 17, #5400 16 unchanged; pipe / select s09a SAME, five kept as #5814), CONTEXT 33 -> 33,
+OVERRIDE 11 -> 11 (the old generator's 12: one #495 s12b cell agrees once the cell stops calling its own
+override), RUNTIME 75 -> 82 (the seven re-keyed cells).
+
 **Not measured:** the excluded names' run behaviour; the special-syntax keywords; each builtin's
 full run-time semantics (one small argument per name -- the matrix measures the PARSE of a word and
 its operands, and a run-time answer only where that argument shows it); `use feature` bundles; the

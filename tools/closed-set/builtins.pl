@@ -558,10 +558,26 @@ sub _cell_src {
   } else {
     $src .= "my \@r = eval { $o{expr} };\n";
   }
-  $src .= 'if ($@) { print "DIED\n"; print STDERR "EVAL-ERR: $@" } else { '
-        . ($f->{show} // '') . ' print "R=", join(",", map { defined($_) ? $_ : "U" } @r), "\n" }' . "\n";
-  $src .= $POST;
-  return $src;
+  my $tail = 'if ($@) { print "DIED\n"; print STDERR "EVAL-ERR: $@" } else { '
+           . ($f->{show} // '') . ' print "R=", join(",", map { defined($_) ? $_ : "U" } @r), "\n" }' . "\n"
+           . $POST;
+  $tail = _core_spelled($tail, $o{name}) if ($o{pre} // '') =~ /\bsub \Q$o{name}\E\b/;
+  return $src . $tail;
+}
+
+# A cell that declares a sub of the operator's own NAME (s12a, s12b) must never call that sub where it
+# needs the BUILTIN: under `use subs` (s12b) every later NAME call is the user's sub.  The user sub's body
+# spells `CORE::join`, and the result line and the closing report spell the overridable builtins they use
+# (join keys close open) as CORE::NAME for that one name -- before s543ag `join` s12b recursed without
+# limit to the probe fence (perl killed at 2 GB, twice on 2026-11-30 / 12-01) and `keys` s12b reported
+# through the override: two HARNESS rows that measured nothing.
+sub _core_spelled {
+  my ($t, $name) = @_;
+  if    ($name eq 'join')  { $t =~ s/\bjoin\(/CORE::join(/g }
+  elsif ($name eq 'keys')  { $t =~ s/\bsort keys %h\b/sort { \$a cmp \$b } CORE::keys(%h)/g }
+  elsif ($name eq 'close') { $t =~ s/\bclose\(/CORE::close(/g }
+  elsif ($name eq 'open')  { $t =~ s/\bopen\(/CORE::open(/g }
+  return $t;
 }
 
 # The handle-slot fill of the base shapes, and the s13 variants per kind.
@@ -618,8 +634,8 @@ sub cells_for {
     $sh{s10d} = "map { $name$sp } 1";
     $sh{s10e} = "1 ? $name$sp : 0";
     $sh{s11}  = "&CORE::$name($a)" if $hasproto;
-    $sh{s12a} = ["$name($a)", undef, "sub $name { \"user:\" . join(\"|\", \@_) }"];
-    $sh{s12b} = ["$name($a)", undef, "use subs '$name'; sub $name { \"user:\" . join(\"|\", \@_) }"];
+    $sh{s12a} = ["$name($a)", undef, "sub $name { \"user:\" . CORE::join(\"|\", \@_) }"];
+    $sh{s12b} = ["$name($a)", undef, "use subs '$name'; sub $name { \"user:\" . CORE::join(\"|\", \@_) }"];
   } else {
     # no operand: the operator shapes with nothing between
     $sh{s05}  = "$name, 2";
@@ -633,8 +649,8 @@ sub cells_for {
     $sh{s10d} = "map { $name } 1";
     $sh{s10e} = "1 ? $name : 0";
     $sh{s11}  = "&CORE::$name()" if $hasproto && $name !~ /^__/;
-    $sh{s12a} = ["$name()", undef, "sub $name { \"user:\" . join(\"|\", \@_) }"];
-    $sh{s12b} = ["$name()", undef, "use subs '$name'; sub $name { \"user:\" . join(\"|\", \@_) }"];
+    $sh{s12a} = ["$name()", undef, "sub $name { \"user:\" . CORE::join(\"|\", \@_) }"];
+    $sh{s12b} = ["$name()", undef, "use subs '$name'; sub $name { \"user:\" . CORE::join(\"|\", \@_) }"];
   }
   # a word as a string: autoquoted in a hash subscript and before =>
   $sh{s08c} = "\$h{$name}";

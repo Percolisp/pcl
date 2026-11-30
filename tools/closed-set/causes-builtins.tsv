@@ -3,14 +3,17 @@
 # the subset, docs/not-supported.md); DECIDED:<topic> (a ruled representation, docs/DECIDED.md); HARNESS
 # (the cell's own prelude, or a run-to-run value the cell did not normalise: not a finding).
 # Reduced by s543ad on tree 25acbf98 (= MAIN-READY-122, code 12128893); each key's reproducer is in its task.
+# Re-keyed by s543ag on its tree (2026-12-01): #5751 #5752 #5753 are fixed -- their EXTENT / ARITY / WORD cells are SAME;
+# five #5751 cells kept a RUN-TIME difference of the now-right operand (#5813 #5810; getpwuid falls to #2802), and
+# #5753's handle half is #5814; the s12a / s12b cells no longer call their own override (CORE::NAME in the cell), so
+# `join` / `keys` s12b are real cells; time s05 / s09b / s10d read the clock twice (a second boundary under load).
 # The third column is the CLASS of the cause for docs/parser-review-s525.md Option 1b: EXTENT (the operand
 # extent of perl's keyword class would make the cell SAME), WORD (is the word a call or a string here),
 # HANDLE (the filehandle slot), CONTEXT, RUNTIME (a builtin's answer), OVERRIDE, OUT, NOTFINDING.
-HARNESS	name=^(join|keys)$;shape=^s12b$	NOTFINDING
 HARNESS	name=^(gmtime|localtime)$;shape=^(s01|s02|s09b)$	NOTFINDING
 HARNESS	name=^(getpgrp|getppid)$;shape=^(s07|s09a|s09b|s10a)$	NOTFINDING
 HARNESS	name=^(stat|lstat)$;shape=^(s10a|s10c)$	NOTFINDING
-HARNESS	name=^(time|times)$;shape=^s10a$	NOTFINDING
+HARNESS	name=^(time|times)$;shape=^(s10a|s09b|s10d|s05)$	NOTFINDING
 HARNESS	name=^srand$;shape=^s09b$	NOTFINDING
 NS:ns-caller-fidelity	name=^caller$	OUT
 DECIDED:ref-address	name=^(bless|tie|tied)$;shape=^s09a$	NOTFINDING
@@ -19,13 +22,9 @@ DECIDED:ref-address	name=^tied$;shape=^(s06b|s08a)$	NOTFINDING
 #5750	name=^(binmode|open|opendir)$;shape=^(s05|s06a|s06b|s10b)$	CONTEXT
 #5750	name=^getc$;shape=^(s01|s02)$	CONTEXT
 #5463	shape=^s08b$;name=^(?!close|tell|wantarray)	WORD
-#5751	shape=^s06a$;name=^(close|closedir|eof|fileno|getc|getgrgid|getgrnam|getpwnam|getpwuid|getpgrp|getprotobyname|readdir|readline|rewinddir|rmdir|telldir|umask|tell|readpipe|gmtime|localtime)$	EXTENT
-#5752	name=^(glob|getprotobynumber)$;shape=^s06	EXTENT
-#5752	name=^(chomp|chop)$;shape=^(s05|s06b|s10a|s10b|s10c)$	EXTENT
-#5752	name=^chmod$;shape=^(s01|s02|s09b)$	ARITY
-#5753	name=^(lock|reset|study)$;shape=^(s05|s10a|s10b|s10c)$	EXTENT
-#5753	name=^(lock|reset|study|unlink)$;shape=^(s09a|s09b)$	WORD
-#5753	name=^(pipe|select)$;shape=^(s06a|s06b|s06c|s09a)$	HANDLE
+#5814	name=^(pipe|select)$;shape=^(s06a|s06b|s06c)$	HANDLE
+#5813	name=^(closedir|readdir|rewinddir|telldir|getc)$;shape=^s06a$	RUNTIME
+#5810	name=^rmdir$;shape=^s06a$	RUNTIME
 #5400	shape=^s13d$	HANDLE
 #5754	shape=^s13e$	HANDLE
 #1577	shape=^s11$;name=^(bless|readpipe)$	RUNTIME
