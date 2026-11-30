@@ -23,7 +23,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 56;
+plan tests => 58;
 
 sub run_cl {
     my ($code) = @_;
@@ -92,6 +92,9 @@ test_cl('multi-line use overload',
     "MyNum(8)\n");
 
 # ── Numify overload '0+' ─────────────────────────────────────────────────
+# A class with `0+' and `""' and NO fallback: numification runs `0+' (printf
+# %d), but `$o + 1' has no `+' and nothing to autogenerate it from, so perl
+# DIES `Operation "+": no method found' (s543af, #960; this row asserted 15).
 
 test_cl('numify overload 0+',
     'package MyN;
@@ -101,8 +104,9 @@ test_cl('numify overload 0+',
      sub str { "MyN=" . $_[0]->{n} }
      package main;
      my $o = MyN->new(7);
-     print $o + 1, "\n";',
-    "15\n");
+     printf "%d %s\n", $o, "$o";
+     print eval { $o + 1 } // (split /,/, $@)[0], "\n";',
+    "14 MyN=7\nOperation \"+\": no method found\n");
 
 # ── Bool overload ─────────────────────────────────────────────────────────
 
@@ -166,15 +170,17 @@ test_cl('spaceship overload <=>',
      print join(" ", @sorted), "\n";',
     "1 1 3 4 5 9\n");
 
+# `==' with only conversions and no fallback: perl DIES (s543af, #960; this
+# row asserted eq / ne).
 test_cl('numeric eq overload ==',
     'package MyEq;
      use overload "0+" => sub { $_[0]->{v} }, q("") => sub { $_[0]->{v} };
      sub new { bless { v => $_[1] }, $_[0] }
      package main;
      my $a = MyEq->new(5);
-     print(($a == 5 ? "eq" : "ne"), "\n");
-     print(($a == 6 ? "eq" : "ne"), "\n");',
-    "eq\nne\n");
+     print(("$a" eq "5" ? "eq" : "ne"), " ", sprintf("%d", $a), "\n");
+     print eval { $a == 5 ? "eq" : "ne" } // (split /,/, $@)[0], "\n";',
+    "eq 5\nOperation \"==\": no method found\n");
 
 # ── String comparison overload ────────────────────────────────────────────
 
@@ -212,6 +218,9 @@ test_cl('concatenation overload .',
 
 # ── Fallback via 0+ / <=> ─────────────────────────────────────────────────
 
+# ...and `<' / `>' the same: without `<=>' and without `fallback => 1' perl
+# does NOT compare through `0+'; it dies (s543af, #960; this row asserted
+# less / more).
 test_cl('fallback numeric comparison via 0+',
     'package MyFB;
      use overload "0+" => sub { $_[0]->{n} }, q("") => sub { $_[0]->{n} };
@@ -219,9 +228,9 @@ test_cl('fallback numeric comparison via 0+',
      package main;
      my $a = MyFB->new(3);
      my $b = MyFB->new(7);
-     print(($a < $b ? "less" : "not less"), "\n");
-     print(($b > $a ? "more" : "not more"), "\n");',
-    "less\nmore\n");
+     print eval { $a < $b ? "less" : "not less" } // (split /,/, $@)[0], "\n";
+     print eval { $b > $a ? "more" : "not more" } // (split /,/, $@)[0], "\n";',
+    "Operation \"<\": no method found\nOperation \">\": no method found\n");
 
 # ── overload::StrVal bypasses stringify ───────────────────────────────────
 
@@ -517,8 +526,9 @@ test_cl('bool is derived from 0+, then from "" (#972)',
      print(((bless {}, "Plain") ? "T" : "F"), "\n");',
     "F\nF\nF\nT\nT\n");
 
-# `fallback => 0' forbids the derivation outright (perl dies there; PCL keeps
-# its ordinary answer until the binary refusal lands with it — #960(a)), and a
+# `fallback => 0' forbids the derivation outright: perl dies -- `.' (its
+# concatenation is not delegated under fallback 0) and the string conversion
+# itself (s543af, #960; this row asserted PCL's old address form) -- and a
 # class that overloads NOTHING relevant keeps the address form.
 test_cl('fallback => 0 forbids the conversion derivation (#972)',
     'package N2; use overload q(0+) => sub { 42 }, fallback => 0;
@@ -526,9 +536,10 @@ test_cl('fallback => 0 forbids the conversion derivation (#972)',
      package OP; use overload q(+) => sub { "P" }, fallback => 1;
      sub new { bless {}, shift }
      package main;
-     print((("" . N2->new) =~ /^N2=HASH/ ? "ADDR" : "DERIVED"), "\n");
+     print eval { ("" . N2->new) =~ /^N2=HASH/ ? "ADDR" : "DERIVED" } // (split /,/, $@)[0], "\n";
+     print eval { "@{[ N2->new ]}" } // (split / at /, $@)[0], "\n";
      print(((""  . OP->new) =~ /^OP=HASH/ ? "ADDR" : "DERIVED"), "\n");',
-    "ADDR\nADDR\n");
+    "Operation \".\": no method found\nOperation \"\"\"\": no method found, argument in overloaded package N2\nADDR\n");
 
 # A comparison handler's RETURN VALUE is the operator's value — perl does not
 # truthify it.  PCL wrapped every arm in p-true-p + p-bool and handed back 1.
@@ -1202,4 +1213,49 @@ my @o = map { bless [$_], 'O' } 42, 42, 5;
 print join(",", unpack("C n N w U", pack("C n N w U", @o[0, 0, 1, 2, 2]))), "\n";
 print scalar(uniqnum(@o)), " plus=$O::plus\n";
 print join(",", uniqnum(0, -0.0, 1, 1.0)), "\n";
+PL
+
+# s543af member 2 (#960 = #1915 = #3880): perl's `not_found' rule in ONE place.
+# No handler, no autogeneration, no nomethod -> the ordinary operation only when
+# every overloaded operand says `fallback => 1', else perl's die, perl-shaped and
+# trappable.  One row per class of die: a binary op, an assignment variant (an
+# assignment key on the RIGHT operand is not a handler for it), a conversion
+# under fallback 0, `.' / `x' under fallback 0 (#1006(b)), two classes with
+# different fallbacks (perl reads BOTH tables), and nomethod's name for `-='.
+oracle_row(<<'PL', 's543af: no method found -- binary, assignment, conversion, fallback 0, two fallbacks, nomethod');
+no warnings;
+sub t { my $r = eval { $_[0]->() }; my $e = $@; $e =~ s/\n\t/ | /g; $e =~ s/ at \S+ line \d+\.\n//;
+        print defined $r ? "[$r]" : "DIED $e", "\n" }
+package S;  use overload '""' => sub { "s" };
+package S0; use overload '""' => sub { "s0" }, '0+' => sub { 5 }, fallback => 0;
+package S1; use overload '""' => sub { "7" }, fallback => 1;
+package RA; use overload '+=' => sub { "RA+=" }, '""' => sub { "ra" };
+package NM; use overload '0+' => sub { 3 }, nomethod => sub { "NM($_[3]," . (defined $_[2] ? "'$_[2]'" : "U") . ")" };
+package main;
+my ($s, $s0, $s1, $ra, $nm) = map { bless [], $_ } qw(S S0 S1 RA NM);
+t(sub { $s . "x" }); t(sub { $s x 2 }); t(sub { $s + 1 }); t(sub { $s eq "s" }); t(sub { -$s }); t(sub { !$s });
+t(sub { my $c = $s; $c += 1; $c }); t(sub { my $c = 1; $c += $ra; $c }); t(sub { my $c = "a"; $c .= $s; $c });
+t(sub { "$s0" }); t(sub { $s0 . "x" }); t(sub { $s0 x 2 }); t(sub { int($s0) }); t(sub { $s0 ? 1 : 0 });
+t(sub { $s1 + $s }); t(sub { $s + $s1 }); t(sub { $s1 + 1 }); t(sub { $s1 . $s });
+t(sub { $nm - 1 }); t(sub { my $c = 1; $c -= $nm; $c }); t(sub { "$nm" });
+PL
+
+# ...and the dispatch through INHERITANCE: a handler, `fallback' and `nomethod'
+# each live in a PARENT class; a subclass's own fallback overrides its parent's.
+oracle_row(<<'PL', 's543af: inherited handler, fallback and nomethod decide as the class\'s own');
+no warnings;
+sub t { my $r = eval { $_[0]->() }; my $e = $@; $e =~ s/\n\t/ | /g; $e =~ s/ at \S+ line \d+\.\n//;
+        print defined $r ? "[$r]" : "DIED $e", "\n" }
+package P0; use overload fallback => 0;
+package C0; our @ISA = ('P0'); use overload '""' => sub { "c0" }, '0+' => sub { 4 };
+package P1; use overload fallback => 1;
+package C1; our @ISA = ('P1'); use overload '""' => sub { "9" };
+package PN; use overload nomethod => sub { "PN($_[3])" };
+package CN; our @ISA = ('PN'); use overload 'neg' => sub { "neg" };
+package PO; use overload '""' => sub { "6" }, fallback => 1;
+package CO; our @ISA = ('PO'); use overload fallback => 0;
+package main;
+my ($c0, $c1, $cn, $co) = map { bless [], $_ } qw(C0 C1 CN CO);
+t(sub { $c0 + 1 }); t(sub { $c0 . "x" }); t(sub { $c1 + 1 }); t(sub { $c1 . "x" });
+t(sub { $cn * 2 }); t(sub { -$cn }); t(sub { $co + 1 }); t(sub { "$co" });
 PL

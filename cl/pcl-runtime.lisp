@@ -5328,25 +5328,27 @@
     ("&"   :binary :assign "&=")   ("|"   :binary :assign "|=")
     ("^"   :binary :assign "^=")   ("&."  :binary :assign "&.=")
     ("|."  :binary :assign "|.=")  ("^."  :binary :assign "^.=")
-    ;; `.' and `x' are delegated to the string conversion by perl's step 4;
-    ;; TODAY also under fallback => 0 (member 2, #1006(b), gates it)
-    ("."   :binary :assign ".=" :str-delegate t :today (:not-found :default :ungated t))
-    ("x"   :binary :assign "x=" :str-delegate t :today (:not-found :default :ungated t))
+    ;; `.' and `x' are delegated to the string conversion by perl's step 4
+    ;; (only under a fallback that allows it: fallback => 0 forbids, #1006(b))
+    ("."   :binary :assign ".=" :str-delegate t)
+    ("x"   :binary :assign "x=" :str-delegate t)
     ("atan2" :binary) ("<=>" :binary) ("cmp" :binary)
-    ;; the comparison step: TODAY ungated by fallback (member 2)
-    ("<"  :binary :cmp "<=>" :test <  :today (:not-found :default :ungated t))
-    ("<=" :binary :cmp "<=>" :test <= :today (:not-found :default :ungated t))
-    (">"  :binary :cmp "<=>" :test >  :today (:not-found :default :ungated t))
-    (">=" :binary :cmp "<=>" :test >= :today (:not-found :default :ungated t))
-    ("==" :binary :cmp "<=>" :test =  :today (:not-found :default :ungated t))
-    ("!=" :binary :cmp "<=>" :test /= :today (:not-found :default :ungated t))
-    ("lt" :binary :cmp "cmp" :test <  :today (:not-found :default :ungated t))
-    ("le" :binary :cmp "cmp" :test <= :today (:not-found :default :ungated t))
-    ("gt" :binary :cmp "cmp" :test >  :today (:not-found :default :ungated t))
-    ("ge" :binary :cmp "cmp" :test >= :today (:not-found :default :ungated t))
-    ("eq" :binary :cmp "cmp" :test =  :today (:not-found :default :ungated t))
-    ("ne" :binary :cmp "cmp" :test /= :today (:not-found :default :ungated t))
-    ;; the assignment variants (member 2 routes %p-assign-op's miss here)
+    ;; the comparison step (perl's step 4, under a fallback that allows it)
+    ("<"  :binary :cmp "<=>" :test < )
+    ("<=" :binary :cmp "<=>" :test <=)
+    (">"  :binary :cmp "<=>" :test > )
+    (">=" :binary :cmp "<=>" :test >=)
+    ("==" :binary :cmp "<=>" :test = )
+    ("!=" :binary :cmp "<=>" :test /=)
+    ("lt" :binary :cmp "cmp" :test < )
+    ("le" :binary :cmp "cmp" :test <=)
+    ("gt" :binary :cmp "cmp" :test > )
+    ("ge" :binary :cmp "cmp" :test >=)
+    ("eq" :binary :cmp "cmp" :test = )
+    ("ne" :binary :cmp "cmp" :test /=)
+    ;; the assignment variants (%p-assign-op's miss: the base key on the LEFT
+    ;; under fallback > NEVER, the base key -- never the variant -- on the
+    ;; RIGHT, nomethod and perl's die named by the VARIANT)
     ("+="  :assign :base "+")   ("-="  :assign :base "-")
     ("*="  :assign :base "*")   ("/="  :assign :base "/")
     ("%="  :assign :base "%")   ("**=" :assign :base "**")
@@ -5361,13 +5363,13 @@
     ("neg" :unary) ("~" :unary) ("~." :unary)
     ("cos" :unary) ("sin" :unary) ("exp" :unary) ("log" :unary) ("sqrt" :unary)
     ;; `!' from bool / 0+ / "" (negated) and nomethod("!"): member 3 (#5761);
-    ;; TODAY the ordinary truth test answers it, even under fallback => 0
-    ("!"   :unary :subst :delegate :today (:not-found :default :ungated t))
+    ;; TODAY the ordinary truth test answers it (fallback => 0: not_found)
+    ("!"   :unary :subst :delegate)
     ;; abs: TODAY needs `<' (perl: `<' or `<=>') and computes through `-'
     ;; swapped (perl: `neg' first): member 3 (#5761)
-    ("abs" :unary :subst :abs :today (:not-found :default :abs :today))
-    ("int" :unary :subst :delegate :today (:not-found :default :ungated t))
-    ("-X"  :unary :subst :delegate :today (:not-found :default :ungated t))
+    ("abs" :unary :subst :abs :today (:abs :today))
+    ("int" :unary :subst :delegate)
+    ("-X"  :unary :subst :delegate)
     ("qr"  :unary :subst :delegate)
     ("<>"  :unary :subst :delegate)
     ;; the conversions derive from one another
@@ -5375,17 +5377,15 @@
     ("\"\""   :unary :subst ("0+" "bool"))
     ("0+"     :unary :subst ("\"\"" "bool"))
     ;; ++ / -- : TODAY from `+' / `-' only, third argument "" (perl: `+=' /
-    ;; `-=' first, and undef): member 3 (#1001); the refusal is today's too
-    ("++" :mutator :subst ("+") :today (:not-found :refuse :third :defined))
-    ("--" :mutator :subst ("-") :today (:not-found :refuse :third :defined))
+    ;; `-=' first, and undef): member 3 (#1001)
+    ("++" :mutator :subst ("+") :today (:third :defined))
+    ("--" :mutator :subst ("-") :today (:third :defined))
     ;; the dereference keys always delegate (perl's `return left')
     ("${}" :deref) ("@{}" :deref) ("%{}" :deref) ("&{}" :deref) ("*{}" :deref)
     ;; the copy constructor: member 4 (#1006)
     ("=" :copy))
   "perl's overload keys (%overload::ops less `nomethod' / `fallback' and the
-   OUT key `~~'), one row each: see the section comment.  A row without a
-   :TODAY plist gets (:not-found :default) -- TODAY's not_found runs the
-   ordinary operation where perl dies (member 2 removes that default).")
+   OUT key `~~'), one row each: see the section comment.")
 
 (defvar *p-amagic-table* (make-hash-table :test 'equal)
   "key string -> its p-amagic-row (built from *p-amagic-row-data*).")
@@ -5394,7 +5394,7 @@
   (clrhash *p-amagic-table*)
   (dolist (spec *p-amagic-row-data* *p-amagic-table*)
     (destructuring-bind (key arity &key assign base subst cmp test str-delegate
-                             (today '(:not-found :default)))
+                             today)
         spec
       (setf (gethash key *p-amagic-table*)
             (%make-amagic-row :key key :arity arity :assign assign :base base
@@ -5442,6 +5442,7 @@
   (let ((row (%p-amagic-row key)))
     (ecase (%ar-arity row)
       (:binary  (%p-amagic-binary row a b))
+      (:assign  (%p-amagic-assign row a b))
       (:unary   (%p-amagic-unary row a b))
       (:mutator (%p-amagic-incdec row a))
       (:deref   (values nil nil)))))
@@ -5457,11 +5458,34 @@
               (rf (%p-amagic-fallback b)))
           (cond
             ((and (null lf) (null rf)) (values nil nil))
-            ((not (or (%ar-today-p row :ungated) (%p-fb-allows-p lf) (%p-fb-allows-p rf)))
+            ((not (or (%p-fb-allows-p lf) (%p-fb-allows-p rf)))
              (%p-amagic-not-found row a b lf rf))
             ((%ar-str-delegate row) (values nil nil))
             (t (multiple-value-bind (v hit) (%p-amagic-cmp-subst row a b lf rf)
                  (if hit (values v t) (%p-amagic-not-found row a b lf rf)))))))))
+
+(defun %p-amagic-assign (row a b)
+  "An assignment variant (`+=' .. `^.=') after the LEFT operand's own VARIANT
+   missed (%p-assign-op): the left's BASE handler when its fallback allows
+   autogeneration (perl's `assign && fallback > AMGfallNEVER'), called as a
+   mutator -- third argument undef -- whose answer is assigned; the RIGHT
+   operand's BASE handler swapped (never its variant: perl looks up
+   `method', not `method + assignshift', on the right); perl's step 4 (the
+   concatenation delegation); not_found under the VARIANT's name."
+  (let* ((base (%ar-base row))
+         (lf (%p-amagic-fallback a))
+         (ha (and (%p-fb-allows-p lf) (p-find-overload a base))))
+    (if ha
+        (values (p-call-overload ha a b :mutator) t)
+        (let ((hb (p-find-overload b base)))
+          (if hb
+              (values (p-call-overload hb b a t) t)
+              (let ((rf (%p-amagic-fallback b)))
+                (cond
+                  ((and (null lf) (null rf)) (values nil nil))
+                  ((and (%ar-str-delegate row) (or (%p-fb-allows-p lf) (%p-fb-allows-p rf)))
+                   (values nil nil))
+                  (t (%p-amagic-not-found row a b lf rf)))))))))
 
 (defun %p-amagic-cmp-subst (row a b lf rf)
   "perl's comparison substitution (gv.c, step 4): `< <= > >= == !=' from the
@@ -5471,10 +5495,8 @@
    value).  NIL NIL when the key has no three-way key or neither has one."
   (let ((cmp (%ar-cmp row)))
     (when cmp
-      (let* ((ungated (%ar-today-p row :ungated))
-             (fa (and (or ungated (%p-fb-allows-p lf)) (p-find-overload a cmp)))
-             (fb (and (null fa) (or ungated (%p-fb-allows-p (or rf lf)))
-                      (p-find-overload b cmp))))
+      (let* ((fa (and (%p-fb-allows-p lf) (p-find-overload a cmp)))
+             (fb (and (null fa) (%p-fb-allows-p (or rf lf)) (p-find-overload b cmp))))
         (when (or fa fb)
           (values (p-bool (funcall (%ar-test row)
                                    (to-number (if fa
@@ -5490,9 +5512,8 @@
         (subst (%ar-subst row)))
     (cond
       ((null lf) (values nil nil))
-      ((and (eq subst :delegate) (or (%ar-today-p row :ungated) (%p-fb-allows-p lf)))
-       (values nil nil))
       ((not (%p-fb-allows-p lf)) (%p-amagic-not-found row a b lf nil))
+      ((eq subst :delegate) (values nil nil))
       ((eq subst :abs) (%p-amagic-abs row a lf))
       ((consp subst)
        (let ((h (loop for k in subst thereis (p-find-overload a k))))
@@ -5530,17 +5551,16 @@
   "perl's `not_found:' (gv.c): `nomethod' -- the LEFT table's, else the RIGHT
    one's swapped -- called with the operator's name as a fourth argument;
    else the ordinary operation when every overloaded operand's fallback is
-   YES (perl's use_default_op); else perl's die.  TODAY a row whose :today
-   says :not-found :default runs the ordinary operation there (member 2)."
+   YES (perl's use_default_op); else perl's die.  An assignment variant's
+   LEFT call is a mutator's (third argument undef) and the name is the
+   VARIANT's (`+='), as perl's AMG_id2name(method + assignshift)."
   (let* ((op (%ar-key row))
          (nl (and lf (p-find-overload a "nomethod")))
          (nr (and (null nl) rf (p-find-overload b "nomethod"))))
     (cond
-      (nl (values (p-call-overload nl a b nil op) t))
+      (nl (values (p-call-overload nl a b (if (eq (%ar-arity row) :assign) :mutator nil) op) t))
       (nr (values (p-call-overload nr b a t op) t))
-      ((or (eq (%ar-today-p row :not-found) :default)
-           (and (%p-fb-default-p lf) (%p-fb-default-p rf)))
-       (values nil nil))
+      ((and (%p-fb-default-p lf) (%p-fb-default-p rf)) (values nil nil))
       (t (%p-amagic-croak row a b lf rf)))))
 
 (defun %p-amagic-croak (row a b lf rf)
@@ -6599,15 +6619,18 @@
                (if ov-hit ov-val (progn ,@body)))))))
 
 (defmacro %def-overloaded-arith (name op-str cl-op)
-  (let ((slow (intern (concatenate 'string "%" (symbol-name name) "-SLOW") :pcl)))
+  (let ((slow (intern (concatenate 'string "%" (symbol-name name) "-SLOW") :pcl))
+        (plain (intern (concatenate 'string "%" (symbol-name name) "-PLAIN") :pcl)))
     `(progn
+       (defun ,plain (a b)
+         ,(format nil "Perl ~A's ORDINARY operation (no overload question): numeric coercion." op-str)
+         (,cl-op (to-number a) (to-number b)))
        (defun ,slow (a b)
          ,(format nil "Perl ~A slow path: use overload dispatch, then numeric coercion" op-str)
          (let ((na (%p-plain-num a)) (nb (%p-plain-num b)))
            (if (and na nb)
                (,cl-op na nb)
-               (%with-binary-overload (,op-str a b)
-                                      (,cl-op (to-number a) (to-number b))))))
+               (%with-binary-overload (,op-str a b) (,plain a b)))))
        (declaim (inline ,name))
        (defun ,name (a &optional (b nil b-supplied-p))
          ;; The `Contract:' tail is the machine-readable half of the docstring
@@ -6652,13 +6675,16 @@
                               ;; FETCH fires once (#1813).
                               (- (to-number (%p-read-operand a val)))))))
 
+(defun %p---plain (a b)
+  "Perl binary subtraction's ORDINARY operation (no overload question)."
+  (- (to-number a) (to-number b)))
+
 (defun %p---slow (a b)
   "Perl binary subtraction slow path: use overload dispatch, then coercion."
   (let ((na (%p-plain-num a)) (nb (%p-plain-num b)))
     (if (and na nb)
         (- na nb)
-        (%with-binary-overload ("-" a b)
-                               (- (to-number a) (to-number b))))))
+        (%with-binary-overload ("-" a b) (%p---plain a b)))))
 
 (declaim (inline p--))
 (defun p-- (a &optional b)
@@ -6716,13 +6742,16 @@
             (/ (coerce na 'double-float) (coerce nb 'double-float))))
       (%p-divide-general na nb)))
 
+(defun %p-/-plain (a b)
+  "Perl division's ORDINARY operation (no overload question)."
+  (%p-divide-numbers (to-number a) (to-number b)))
+
 (defun %p-/-slow (a b)
   "Perl division slow path: use overload dispatch, then coercion."
   (let ((na (%p-plain-num a)) (nb (%p-plain-num b)))
     (if (and na nb)
         (%p-divide-numbers na nb)
-        (%with-binary-overload ("/" a b)
-                               (%p-divide-numbers (to-number a) (to-number b))))))
+        (%with-binary-overload ("/" a b) (%p-/-plain a b)))))
 
 (declaim (inline p-/))
 (defun p-/ (a b)
@@ -6988,14 +7017,18 @@
    goes straight to pow().  %p-pow-small answers the small-integer case of
    %p-pow-int first, identically and cheaply (task #2425).
    Contract: ctx=insensitive coerce=num magic=none dies=no dynamic=no phase=no host=none"
-  (%with-binary-overload ("**" a b)
-                         (let ((na (%p-iv-please (to-number a)))
-                               (nb (%p-iv-please (to-number b))))
-                           (or (and (typep na '(signed-byte 32)) (typep nb '(integer 0 64))
-                                    (%p-pow-small na nb))
-                               (and (integerp na) (integerp nb) (>= nb 0)
-                                    (%p-pow-int (abs na) nb (minusp na)))
-                               (%p-pow-float na nb)))))
+  (%with-binary-overload ("**" a b) (%p-**-plain a b)))
+
+(defun %p-**-plain (a b)
+  "Perl exponentiation's ORDINARY operation (no overload question): p-**'s
+   three regimes."
+  (let ((na (%p-iv-please (to-number a)))
+        (nb (%p-iv-please (to-number b))))
+    (or (and (typep na '(signed-byte 32)) (typep nb '(integer 0 64))
+             (%p-pow-small na nb))
+        (and (integerp na) (integerp nb) (>= nb 0)
+             (%p-pow-int (abs na) nb (minusp na)))
+        (%p-pow-float na nb))))
 
 ;;; int() SPLITS ON THE TWO SHAPES A LOOP ACTUALLY REACHES (task #1514, s473r).
 ;;; p-int used to be one FULL CALL with to-number's typecase in front of the
@@ -7327,8 +7360,12 @@
   ;; answer for a class with no `.' handler (%p-amagic-call).
   ;; An @array operand is its count (%p-str-operand, #1039).
   (let ((a (%p-str-operand a)) (b (%p-str-operand b)))
-    (%with-binary-overload ("." a b)
-                           (concatenate 'string (to-string a) (to-string b)))))
+    (%with-binary-overload ("." a b) (%p-.-plain a b))))
+
+(defun %p-.-plain (a b)
+  "Perl concatenation's ORDINARY operation (no overload question); an
+   @array operand is its count (%p-str-operand, #1039)."
+  (concatenate 'string (to-string (%p-str-operand a)) (to-string (%p-str-operand b))))
 
 (declaim (inline p-.))
 (defun p-. (a b)
@@ -13011,28 +13048,31 @@ per element."
   (let ((cp (p-find-overload val "=")))
     (if cp (p-call-overload cp val nil nil) val)))
 
-(defun %p-assign-op (key c d base)
+(defun %p-assign-op (key c d plain)
   "The new value of `C KEY D' (KEY one of \"+=\" .. \"^=\") when an operand is
    blessed: the class's own KEY handler on the LEFT operand, called as a
-   mutator on its copy (%p-mutator-operand), else BASE -- the operator
-   function that owns the autogeneration from the base key.  THE ONE PLACE an
+   mutator on its copy (%p-mutator-operand), else %p-amagic-call's
+   assignment path (the base key on the left under a fallback that allows
+   it, the base key on the right, nomethod, the die named by KEY), else
+   PLAIN -- the base operator's ORDINARY operation.  THE ONE PLACE an
    assignment key is consulted: every compound slow path and every guarded
    delegation (%compound-key-form) comes here."
   (let ((h (and (p-box-p c) (p-box-class c) (p-find-overload c key))))
     (if h
         (p-call-overload h (%p-mutator-operand c) d :mutator)
-        (funcall base c d))))
+        (multiple-value-bind (v hit) (%p-amagic-call key c d)
+          (if hit v (funcall plain c d))))))
 
 (defun %p-compound-+-slow (c d)
   "`+=`'s new value when an operand IS a blessed box: the class's `+=' handler
    (%p-assign-op), else perl's `+` overload (perl autogenerates `+=` from it),
    else the numeric coercion.  OUT OF LINE on purpose — see
    %compound-arith-form."
-  (%p-assign-op "+=" c d #'p-+))
+  (%p-assign-op "+=" c d #'%p-+-plain))
 
 (defun %p-compound---slow (c d)
   "`-=`'s new value, `%p-compound-+-slow`'s twin."
-  (%p-assign-op "-=" c d #'p--))
+  (%p-assign-op "-=" c d #'%p---plain))
 
 ;;; THE OTHER FOUR (task #1001 half (a), s470bk).  `*=` `%=` `.=` `x=` used to
 ;;; INLINE their arithmetic and so reached NO overload dispatch at all — a
@@ -13046,23 +13086,17 @@ per element."
 ;;; operand must not pay a call the old form did not.
 (defun %p-compound-*-slow (c d)
   "`*=`'s new value when an operand IS a blessed box — perl's `*` overload."
-  (%p-assign-op "*=" c d #'p-*))
+  (%p-assign-op "*=" c d #'%p-*-plain))
 
 (defun %p-compound-%-slow (c d)
   "`%=`'s new value when an operand IS a blessed box — perl's `%` overload."
-  (%p-assign-op "%=" c d #'p-%))
+  (%p-assign-op "%=" c d #'%p-modulo))
 
 (defun %p-compound-.-slow (c d)
   "`.=`'s new value when an operand IS a blessed box — perl's `.` overload,
    which perl AUTOGENERATES from `\"\"` when the class has no `.` handler, so
    the old `to-string` answer survives for such a class (p-. owns that rule)."
-  (%p-assign-op ".=" c d #'p-.))
-
-(defun %p-compound-x-slow (c d)
-  "`x=`'s new value when an operand IS a blessed box — perl's `x` overload,
-   which perl autogenerates from `\"\"`; p-str-x owns that rule (task #1005's
-   `x` half, shipped with this)."
-  (%p-assign-op "x=" c d #'p-str-x))
+  (%p-assign-op ".=" c d #'%p-.-plain))
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (defun %compound-arith-form (slow-fn cl-op cur delta &optional incdecp numericp)
@@ -13170,18 +13204,20 @@ per element."
           `(let ((,c ,cur) (,d ,delta)) ,form)))))
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
-  (defun %compound-key-form (key fn cur value &optional extra)
+  (defun %compound-key-form (key fn plain cur value &optional extra)
     "The new-value form of a compound op that DELEGATES to its base operator
      FN (`/=' `**=' `x=' `&=' `|=' `^=' `<<=' `>>='): (FN CUR VALUE . EXTRA)
-     as ever, except that a blessed LEFT operand asks its class's own KEY
-     handler first (%p-assign-op, task #5501) -- behind the same one-load
+     as ever, except that a blessed operand goes through %p-assign-op (the
+     class's own KEY handler, the dispatcher's assignment path, else PLAIN,
+     the base operator's ordinary operation) -- behind the same one-load
      program-level guard %compound-arith-form measured, so a program that
      never says `use overload' runs the old form plus one memory load.  CUR is
      evaluated before VALUE, as the delegation did."
     (let ((c (gensym "CUR")) (d (gensym "VAL")) (a (gensym "A")) (b (gensym "B")))
       `(let ((,c ,cur) (,d ,value))
-         (if (and *p-any-overload-registered* (p-box-p ,c) (p-box-class ,c))
-             (%p-assign-op ,key ,c ,d (lambda (,a ,b) (,fn ,a ,b ,@extra)))
+         (if (and *p-any-overload-registered*
+                  (or (and (p-box-p ,c) (p-box-class ,c)) (and (p-box-p ,d) (p-box-class ,d))))
+             (%p-assign-op ,key ,c ,d (lambda (,a ,b) (,plain ,a ,b ,@extra)))
              (,fn ,c ,d ,@extra))))))
 
 (%define-compound-pair p-incf p-incf-raw (&optional (delta 1 delta-p))
@@ -13560,7 +13596,7 @@ per element."
 (%define-compound-pair p-/= p-/=-raw (value)
                        "Perl /= (divide-assign).  Delegate to p-/ so an exact CL ratio is coerced to
   a float (7/2 -> 3.5, not the leaked ratio \"7/2\") and overload '/' dispatches."
-                       (%compound-key-form "/=" 'p-/ cur value))
+                       (%compound-key-form "/=" 'p-/ '%p-/-plain cur value))
 
 (%define-compound-pair p-%= p-%=-raw (value)
                        "Perl %= (modulo-assign).  Overload `%` through
@@ -13576,7 +13612,7 @@ per element."
 (%define-compound-pair p-**= p-**=-raw (value)
                        "Perl **= (exponent-assign).  Delegate to p-** so a negative exponent yields a
   float (2 ** -1 -> 0.5, not the leaked ratio \"1/2\") and overload '**' dispatches."
-                       (%compound-key-form "**=" 'p-** cur value))
+                       (%compound-key-form "**=" 'p-** '%p-**-plain cur value))
 
 (%define-compound-pair %p-.=-store p-.=-raw (value)
                        "Perl .= (concat-assign), the ordinary concatenate-and-store: the raw twin's, and the boxed p-.= macro's (below) for a `$$r` place.  Overload `.` through
@@ -13870,19 +13906,19 @@ per element."
 ;;; hot-loop operator and its old body already allocated an N-element list.
 (%define-compound-pair p-str-x= p-str-x=-raw (value)
                        "Perl x= (repeat-assign).  Delegates to p-str-x."
-                       (%compound-key-form "x=" 'p-str-x cur value))
+                       (%compound-key-form "x=" 'p-str-x '%p-str-x-plain cur value))
 
 (%define-compound-pair p-bit-and= p-bit-and=-raw (value)
                        "Perl &= (bitwise-and-assign)"
-                       (%compound-key-form "&=" 'p-bit-and cur value))
+                       (%compound-key-form "&=" 'p-bit-and '%p-bit-and-plain cur value))
 
 (%define-compound-pair p-bit-or= p-bit-or=-raw (value)
                        "Perl |= (bitwise-or-assign)"
-                       (%compound-key-form "|=" 'p-bit-or cur value))
+                       (%compound-key-form "|=" 'p-bit-or '%p-bit-or-plain cur value))
 
 (%define-compound-pair p-bit-xor= p-bit-xor=-raw (value)
                        "Perl ^= (bitwise-xor-assign)"
-                       (%compound-key-form "^=" 'p-bit-xor cur value))
+                       (%compound-key-form "^=" 'p-bit-xor '%p-bit-xor-plain cur value))
 
 ;;; `<<=' / `>>=' DELEGATE to `p-<<' / `p->>''s body (task #972).  They used
 ;;; to spell a SECOND copy of the shift, and the copies disagreed: this one had
@@ -13894,11 +13930,11 @@ per element."
 ;;; (task #3781), so these two are only ever OUTSIDE the pragma.
 (%define-compound-pair p-<<= p-<<=-raw (value)
                        "Perl <<= (left-shift-assign)"
-                       (%compound-key-form "<<=" '%p-shift cur value '(1 "<<")))
+                       (%compound-key-form "<<=" '%p-shift '%p-shift-plain cur value '(1 "<<")))
 
 (%define-compound-pair p->>= p->>=-raw (value)
                        "Perl >>= (right-shift-assign)"
-                       (%compound-key-form ">>=" '%p-shift cur value '(-1 ">>")))
+                       (%compound-key-form ">>=" '%p-shift '%p-shift-plain cur value '(-1 ">>")))
 
 ;;; A COMPOUND ASSIGNMENT WHOSE NEW VALUE THE COMPILER SPELLED (task #3781).
 ;;; `use integer' changes what `+= -= *= /= %= &= |= ^= <<= >>=' compute --
@@ -14711,23 +14747,24 @@ per element."
          (,op na nb)
          (progn ,@general))))
 
+(defun %p-bit-and-plain (a b) (%p-binary-bit-op a b #'logand t "bitwise and (&)"))
+(defun %p-bit-or-plain (a b) (%p-binary-bit-op a b #'logior nil "bitwise or (|)"))
+(defun %p-bit-xor-plain (a b) (%p-binary-bit-op a b #'logxor nil "bitwise xor (^)"))
+
 (defun p-bit-and (a b)
   "Perl bitwise AND — string (char-by-char, truncates) or numeric (unsigned 64-bit)"
   (%plain-ubyte-bit-arm logand a b
-                        (%with-binary-overload ("&" a b)
-                                               (%p-binary-bit-op a b #'logand t "bitwise and (&)"))))
+                        (%with-binary-overload ("&" a b) (%p-bit-and-plain a b))))
 
 (defun p-bit-or (a b)
   "Perl bitwise OR — string (char-by-char, pads with NUL) or numeric (unsigned 64-bit)"
   (%plain-ubyte-bit-arm logior a b
-                        (%with-binary-overload ("|" a b)
-                                               (%p-binary-bit-op a b #'logior nil "bitwise or (|)"))))
+                        (%with-binary-overload ("|" a b) (%p-bit-or-plain a b))))
 
 (defun p-bit-xor (a b)
   "Perl bitwise XOR — string (char-by-char, pads with NUL) or numeric (unsigned 64-bit)"
   (%plain-ubyte-bit-arm logxor a b
-                        (%with-binary-overload ("^" a b)
-                                               (%p-binary-bit-op a b #'logxor nil "bitwise xor (^)"))))
+                        (%with-binary-overload ("^" a b) (%p-bit-xor-plain a b))))
 
 (defun p-bit-not (a)
   "Perl bitwise NOT — bit-string complement when the operand has a string body,
@@ -14811,15 +14848,19 @@ per element."
    UV_RIGHT_SHIFT: |COUNT| >= 64 is 0 and the result is kept to 64 bits."
   (if (>= (abs count) 64) 0 (ldb (byte 64 0) (ash uv count))))
 
+(defun %p-shift-plain (a b count-sign &optional op-str)
+  "A shift's ORDINARY operation (no overload question): both coercions and
+   the UV reading of the left operand."
+  (declare (ignore op-str))
+  (let ((n (to-number a))
+        (c (* count-sign (%pcl-to-integer (to-number b)))))
+    (%p-uv-shift (%pcl-uv-coerce n) c)))
+
 (defun %p-shift-slow (a b count-sign op-str)
-  "%p-shift's general path: the overload test, both coercions, and the UV
-   reading of the left operand.  (The SIGNED flag `<<=' / `>>=' used to pass
-   is gone: under `use integer' the compound pair is `p-op=' over the integer
-   shifts, task #3781.)"
-  (%with-binary-overload (op-str a b)
-                         (let ((n (to-number a))
-                               (c (* count-sign (%pcl-to-integer (to-number b)))))
-                           (%p-uv-shift (%pcl-uv-coerce n) c))))
+  "%p-shift's general path: the overload test, then %p-shift-plain.  (The
+   SIGNED flag `<<=' / `>>=' used to pass is gone: under `use integer' the
+   compound pair is `p-op=' over the integer shifts, task #3781.)"
+  (%with-binary-overload (op-str a b) (%p-shift-plain a b count-sign)))
 
 (declaim (inline %p-shift))
 (defun %p-shift (a b count-sign op-str)
