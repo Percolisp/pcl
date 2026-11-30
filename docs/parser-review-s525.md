@@ -476,6 +476,31 @@ first -- do not push it to "later".**
   0, repair passes ~35 → 1, scope-walk implementations 18 → 1,
   `handle_subcalls` 1,811 → under 600 lines, Calc.pm 3.7 s → under 1.5 s,
   corpus-diff IDENTICAL at every step, sweep TOTAL +0.
+- *Item 1b, STATUS (s543ag, 2026-12-01).*  DONE: ONE class table,
+  `Pl::PExpr::Config::%KEYWORD_TOKE` -- perl's toke.c macro per keyword, 200
+  rows, the `toke` column of `tools/closed-set/opcodes-5.40.3.tsv` and guarded
+  against it row for row (`Pl/t/proto-parse-class-01.t` row 6); NOT derived
+  from the prototype as §4 proposed (22 names mispredict,
+  `docs/closed-set-reads-s543.md` §A).  ONE class question, `PExpr::word_class`
+  (a keyword's class unless a feature gate or an override makes it the user's
+  word here; a declared sub's prototype class; else a list operator), and ONE
+  extent function, `PExpr::_operand_extent` (UNIOP = `_term_extent` +
+  `_extend_high_prec`; LSTOP = `_listop_arg_ceiling`; FUNC0 = nothing; the
+  walker's by-design declines one fallback).  Deleted: the "strictly single"
+  site, the named-unary site's own branch chain, Config's hand `named_unary`
+  table (`is_named_unary` is a view of the class).  `known_no_of_params` now
+  answers ARITY only: its extent readers went 3 → 0 (the FUNC0 decision, the
+  strictly-single test, Parser2's 0-ary builtins), and the prototype-derived
+  class reader `core_takes_one_arg` reads the class too.  The dual-run over
+  2,703 files found 7 disagreeing statements after the checker's own fixes,
+  each decided against perl (`docs/session-log.md` s543ag).  NOT DONE, and why:
+  `handle_subcalls` went 1,854 → 1,685 lines, not under 600 -- what remains is
+  NOT class logic: the indirect-object and `new CLASS` pre-passes, the
+  paren-call loop with its block forms (grep/map/sort/system/exec, `&`
+  prototypes, anonymous subs), the print-family handle slot, the bareword
+  classification (#266's family) and the `*`-slot reading.  Those are the
+  filehandle-slot and call-or-string one-rule candidates of the closed-set
+  reads (40 and 32 cells), a later item, not moved here.
 
 ---
 

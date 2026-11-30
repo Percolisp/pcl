@@ -4,6 +4,16 @@ Status: **Option A implemented** (session 237b, the `_term_end` helper).
 **Option B is the target architecture, NOT yet done** — this document records the
 design so a future session can pick it up without re-deriving it.
 
+**2026-12-01 (s543ag, item 1b of `docs/parser-review-s525.md`): the two operand
+sites are ONE.**  The named-unary block and the "strictly single" block below
+(the "fork" this document describes) are deleted; `Pl::PExpr::_operand_extent`
+applies one rule per keyword CLASS (perl's toke.c class, the table
+`Pl::PExpr::Config::%KEYWORD_TOKE`): a named unary takes `_term_extent`'s term
+extended by `_extend_high_prec`, a list operator `_listop_arg_ceiling`'s run, a
+no-operand word nothing; the walker's by-design declines (a bare word, a
+prefix operator) keep ONE fallback, `_unary_operand_declined`.  The line numbers
+below are history.
+
 **Evidence for Option B from s316v** (`docs/opus5-review-requests-s316v.md`
 §1): three attempts to make a bareword class name (`tie %h, Tie::StdHash`)
 work all failed inside this region.  The decision sits under

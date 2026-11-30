@@ -27,7 +27,7 @@ design ruling; `sNNN` names an internal working session.
 * [7. Packages, variables, and OO](#7-packages-variables-and-oo) — [namespaces and case](#71-namespaces-and-case) · [weak-keyword override](#71a-a-weak-keyword-is-displaced-by-a-sub-the-package-has-at-compile-time-normative-s492c-task-18701992) · [package variables and `local`](#72-package-variables-and-local) · [method dispatch](#73-method-dispatch) · [scheduled blocks](#74-scheduled-blocks) · [bareword filehandles](#75-bareword-filehandle-names-normative-s443f) · [stdio buffering](#76-stdio-buffering-normative-s451) · [I/O layers](#77-io-layers-a-handle-carries-octets-unless-told-otherwise-normative-s470br-task-1115)
 * [8. Magic globals](#8-magic-globals)
 * [9. The load model and string eval](#9-the-load-model-and-string-eval) — [the eval protocol](#91-the-string-eval-protocol-normative-s295) · [the generation stamp](#92-the-generation-stamp-is-a-promise-normative-s402) · [the cache entry](#92b-a-cached-module-entry-and-what-makes-it-valid-normative-s470bw) · [the drop form](#93-the-drop-form-a-statement-the-compiler-could-not-lower-normative-s435)
-* [10. Op inventory — family rules](#10-op-inventory--family-rules) — [`map` copies, `grep`/`sort` alias](#10-map-map-copies-what-its-block-returns-grep-and-sort-alias-normative-s492b-task-2005) · [a list operator's first operand](#10-listop-a-list-operators-first-operand-the-indirect-object-slot-maps-expr-splits-defaults-the-fat-comma-normative-s543x-tasks-5510-5504-5513-5515) · [the `p-` vocabulary is unreachable from Perl](#10-name-the-p--vocabulary-is-not-reachable-from-a-perl-identifier-normative-s492b-task-2100) · [the global-match advance rule](#10-gmatch-what-a-global-match-attempts-after-a-zero-length-match-normative-s484c-task-1719) · [`\h \H \v \V \R`](#10-esc-h-h-v-v-r-are-character-classes-expanded-before-the-engine-sees-them-normative-s484c-task-1713) · [possessive quantifiers](#10-poss-a-possessive-quantifier-is-perls-own-atomic-group-normative-s499e-task-2380) · [`(*FAIL)` is `(?!)`, other control verbs die](#10-verb-fail-and-f-are--every-other-control-verb-dies-normative-s499k-task-2386) · [counted quantifiers, `{,n}`](#10-count-a-counted-quantifier-is-perl-534s-grammar-0n-is-00n-blanks-allowed-normative-s499h-task-2444) · [Unicode properties from perl's own tables](#10-prop-unicode-properties-are-answered-from-perls-own-tables-an-unknown-one-dies-at-compile-normative-s496a-tasks-2060-2372) · [the regex literal's `:tier`](#10-tier-the-regex-literals-tier--which-engine-a-target-needs-normative-s470bq-task-1211) · [the generated inventory and the `Contract:` tail](#10a-the-inventory-is-generated-and-each-ops-contract-is-a-docstring-tail-normative-s470bm-task-1170) · [the per-program manifest](#10b-the-per-program-manifest--pl2cl---manifest-normative-s470bm-task-1171) · [the stat / filetest family](#10c-the-stat--filetest-family-one-operand-resolution-and-what-_-remembers-normative-s470bs-tasks-1031-1033-1047-1048-1049) · [the shape macros are the IR's assembler](#10d-the-shape-dispatching-macros-are-the-irs-assembler-normative-s525u-r4-of-docsruntime-review-s525md)
+* [10. Op inventory — family rules](#10-op-inventory--family-rules) — [`map` copies, `grep`/`sort` alias](#10-map-map-copies-what-its-block-returns-grep-and-sort-alias-normative-s492b-task-2005) · [a named operator's operand extent is its keyword class](#10-class-a-named-operators-operand-extent-is-its-keyword-class-normative-s543ag-tasks-5751-5752-5753) · [a list operator's first operand](#10-listop-a-list-operators-first-operand-the-indirect-object-slot-maps-expr-splits-defaults-the-fat-comma-normative-s543x-tasks-5510-5504-5513-5515) · [the `p-` vocabulary is unreachable from Perl](#10-name-the-p--vocabulary-is-not-reachable-from-a-perl-identifier-normative-s492b-task-2100) · [the global-match advance rule](#10-gmatch-what-a-global-match-attempts-after-a-zero-length-match-normative-s484c-task-1719) · [`\h \H \v \V \R`](#10-esc-h-h-v-v-r-are-character-classes-expanded-before-the-engine-sees-them-normative-s484c-task-1713) · [possessive quantifiers](#10-poss-a-possessive-quantifier-is-perls-own-atomic-group-normative-s499e-task-2380) · [`(*FAIL)` is `(?!)`, other control verbs die](#10-verb-fail-and-f-are--every-other-control-verb-dies-normative-s499k-task-2386) · [counted quantifiers, `{,n}`](#10-count-a-counted-quantifier-is-perl-534s-grammar-0n-is-00n-blanks-allowed-normative-s499h-task-2444) · [Unicode properties from perl's own tables](#10-prop-unicode-properties-are-answered-from-perls-own-tables-an-unknown-one-dies-at-compile-normative-s496a-tasks-2060-2372) · [the regex literal's `:tier`](#10-tier-the-regex-literals-tier--which-engine-a-target-needs-normative-s470bq-task-1211) · [the generated inventory and the `Contract:` tail](#10a-the-inventory-is-generated-and-each-ops-contract-is-a-docstring-tail-normative-s470bm-task-1170) · [the per-program manifest](#10b-the-per-program-manifest--pl2cl---manifest-normative-s470bm-task-1171) · [the stat / filetest family](#10c-the-stat--filetest-family-one-operand-resolution-and-what-_-remembers-normative-s470bs-tasks-1031-1033-1047-1048-1049) · [the shape macros are the IR's assembler](#10d-the-shape-dispatching-macros-are-the-irs-assembler-normative-s525u-r4-of-docsruntime-review-s525md)
 * [11. What a translator may ignore](#11-what-a-translator-may-ignore) — [11b. the CL kernel a backend must implement](#11b-the-cl-kernel-a-backend-must-implement-normative-s470bm-task-1172)
 * [12. Worked example](#12-worked-example) — [12b. the DATA form (`--emit-sexp`)](#12b-the-data-form--pl2cl---emit-sexp-normative-s470bq-task-1215) · [12c. the FACTS form (`--facts`)](#12c-the-facts-form--pl2cl---facts-normative-s470bq-task-1213)
 
@@ -7448,6 +7448,35 @@ doing so (`$_++ for grep { 1 } @a` writes through to `@a`), and `map` still
 aliases `$_` to the element it reads (`map { $_ *= 2 } @d` modifies `@d`).
 The copy is a real per-element cost (+20 % on a map-only hot loop, measured
 s492b) and it is inherent: perl pays it too.
+
+### 10-class. A named operator's OPERAND EXTENT is its keyword CLASS (normative, s543ag, tasks #5751 #5752 #5753)
+
+A paren-less call word's operand is decided by ONE rule per CLASS, and the
+class is perl's: toke.c's `yyl_word_or_keyword` macro for a keyword (the
+`toke` column of `tools/closed-set/opcodes-5.40.3.tsv`, held as
+`Pl::PExpr::Config::%KEYWORD_TOKE` and guarded row for row against it), a
+declared sub's PROTOTYPE class for a user sub (`_proto_parse_spec`), a list
+operator for any other word.  A keyword whose feature is off here, or that an
+import / `use subs` / CORE::GLOBAL override displaces at this site, is the
+user's word (`Pl::PExpr::word_class`).  The rule per class
+(`Pl::PExpr::_operand_extent`, perly.y's productions and precedence lines):
+
+* **UNIOP** (UNI / UNIDOR / UNIBRACK, and `do` / `require`): ONE term,
+  extended through every operator that binds tighter than a named unary
+  (shift, additive, multiplicative, `=~`, the prefix operators, `**`, `->`)
+  and ended by every looser one (relational, equality, bitwise, `&&` `||`
+  `//`, `..`, `?:`, assignment, the comma, `and` `or` `xor` `not`).
+* **LSTOP** (LOP, OLDLOP): the whole argument run up to the same-level
+  `and` / `or` / `xor` or an enclosing ternary's `:`.
+* **FUNC0** (FUN0, FUN0OP): no operand.
+
+The prototype does not give the class (`glob` `(_;)` is a list operator,
+`chomp` has no prototype and is a named unary).  The arity table
+`known_no_of_params` answers ARITY only: whether the operand may be absent
+(`$_` / `@_` defaults, a zero-argument call before an infix operator).
+Example: `my @t = (gmtime 0 + 86400)` assigns `(p-gmtime (p-+ 0 86400))` --
+nine elements, as in perl -- and `my @c = (chomp $s, 2)` assigns `(vector
+(p-chomp $s) 2)`.
 
 ### 10-listop. A list operator's FIRST OPERAND: the indirect-object slot, map's EXPR, split's defaults, the fat comma (normative, s543x, tasks #5510 #5504 #5513 #5515)
 
