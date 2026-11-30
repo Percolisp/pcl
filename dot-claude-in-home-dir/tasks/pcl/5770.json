@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-30",
+   "description" : "FILED s543ae (Opus 5.5, 2026-11-30) as a NEIGHBOUR of #5680 (member 1: a tied scalar as a handle operand), measured with perl 5.40.3 against PCL on the s543ae tree (main 019fd9e6 = MAIN-READY-123 + member 1's %p-fh-operand) and on the base 019fd9e6, every run through probe.sh.  Probe files in the s543ae worktree: scratch/s543ae/p/m1/fc2.pl, fc3.pl, nb.pl, nb2.pl.  Not fixed by s543ae (a neighbour does not extend the batch).\n\nREPRODUCER (fc2.pl row 1):\n    package T; sub TIESCALAR { bless [$_[1]], $_[0] } sub FETCH { $main::n++; $_[0][0] } sub STORE { $main::s++; $_[0][0] = $_[1] }\n    package main;\n    tie my $t, 'T'; my $ok = open($t, '<', __FILE__); my $l = <$t>; print ref(\\$t), \" fetches=$main::n stores=$main::s\\n\";\n  perl:  REF fetches=2 stores=1\n  PCL (base and tree): SCALAR fetches=3 stores=1\nThe line itself is read correctly on both trees (open STOREs the new glob ref into the tie; readline FETCHes it).\n\nDISCRIMINATING MEASUREMENT, taken (nb.pl): `tie my $t, 'T', \\1; $n = 0; print ref(\\$t)` with NO open and no earlier read:\n  perl: SCALAR, 0 FETCHes      PCL (base and tree): SCALAR, 1 FETCH\nSo the open is not the bug.  perl's ref(\\$t) never FETCHes: it answers from the tied SV's CACHED value (whatever the last FETCH or STORE left in the SV -- REF after the open stored and the read fetched a glob ref; SCALAR before any read).  PCL's p-ref of a reference to a tied scalar FETCHes (1 vs 0) and answers SCALAR regardless.  Two parts: ref(\\$tied) must not FETCH; and it answers REF / SCALAR from the cached value (PCL's tie proxy has no cached value today -- the representation question is the real cost).  The third FETCH of the open shape is that ref(\\$t).\n",
+   "frequency" : "rare",
+   "frequency_reason" : "ref() of a reference TO a tied scalar, with a FETCH whose side effect is visible or a value that is itself a reference; no board dist or everyday program takes \\$tied and asks its ref",
+   "id" : "5770",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `ref(\\$t)` of a TIED scalar FETCHes (perl never does) and answers SCALAR where perl answers from the tied SV's cached value (REF after an `open($t, ...)` stored a handle); `open($t, ...)` + a read FETCH 3 times (perl 2)",
+   "triage" : "in",
+   "triage_reason" : "tie on scalars is IN (supported-subset section 3); a FETCH count and a ref() answer on a tied scalar"
+}

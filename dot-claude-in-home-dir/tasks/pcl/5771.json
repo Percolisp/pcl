@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-30",
+   "description" : "FILED s543ae (Opus 5.5, 2026-11-30) as a NEIGHBOUR of #5680 (member 1: a tied scalar as a handle operand), measured with perl 5.40.3 against PCL on the s543ae tree (main 019fd9e6 = MAIN-READY-123 + member 1's %p-fh-operand) and on the base 019fd9e6, every run through probe.sh.  Probe files in the s543ae worktree: scratch/s543ae/p/m1/fc2.pl, fc3.pl, nb.pl, nb2.pl.  Not fixed by s543ae (a neighbour does not extend the batch).\n\nREPRODUCER (fc2.pl rows 'overload *{}'):\n    package Ov; use overload '*{}' => sub { $_[0]{g} }, fallback => 1; sub new { bless { g => $_[1] }, $_[0] }\n    package main;\n    open my $g2, '<', __FILE__ or die;\n    my $ov = Ov->new($g2);\n    my $l = <$ov>; print $l;\n  perl: the file's first line.   PCL (base and tree, tied or not): dies \"Not a GLOB reference\".\nTied (`tie my $t, 'T', $ov; <$t>`): perl reads the line with 3 FETCHes, PCL dies after 1.\nMechanism (read in the runtime, not changed): %p-fh-ref-designator accepts only a TYPEGLOB from the `*{}` handler's result; a lexical handle is a reference to a glob, which perl accepts from the handler as a handle.  A fix sends the handler's result through the ONE handle resolver (%p-resolve-fh) instead of testing for a typeglob only (rule 11).\n\nGREPPED: no `*{}` overload in lib/, everyday/, cpan-tests/ or the board dists' lib/ (~/.cpan/build/*/lib, 125 dists).\n",
+   "frequency" : "rare",
+   "frequency_reason" : "a *{} overload is rare in CPAN and none of the board dists, shims or everyday programs defines one; one that returns a lexical handle rather than a glob is rarer still",
+   "id" : "5771",
+   "status" : "pending",
+   "subject" : "LOUD (rare): `<$obj>` where $obj's class overloads `*{}` and the handler returns a LEXICAL filehandle dies \"Not a GLOB reference\" -- perl reads a line; a handler returning a typeglob works",
+   "triage" : "in",
+   "triage_reason" : "overloading as CPAN classes use it is IN (supported-subset section 3); a die where perl reads"
+}

@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-30",
+   "description" : "FILED s543ae (Opus 5.5, 2026-11-30) as a NEIGHBOUR of #5664 (member 2: a POSIX math call's cost), measured with perl 5.40.3 against PCL on the s543ae tree and on the base 019fd9e6 (= MAIN-READY-123), every run through probe.sh.  Not fixed by s543ae (a neighbour does not extend the batch).\n\nREPRODUCER (scratch/s543ae/p/m2/fminmax.pl):\n    use POSIX (); my $nz = -0.0; my $pz = 0.0; my $iz = 0;\n    printf \"%s\\n\", join(\" \", map { sprintf \"%.1f\", $_ } POSIX::fmin($nz, $iz), POSIX::fmax($nz, $iz), POSIX::fmin($iz, $nz), POSIX::fmax($iz, $nz),\n      POSIX::fmin($nz, $pz), POSIX::fmax($nz, $pz), POSIX::fmin($pz, $nz), POSIX::fmax($pz, $nz));\n  perl:                 -0.0 -0.0 0.0 0.0 -0.0 -0.0 0.0 0.0\n  PCL (base and tree):  0.0 0.0 -0.0 -0.0 0.0 0.0 -0.0 -0.0\nC99 leaves the sign of fmin / fmax of +0 and -0 unspecified; glibc's x86-64 fmin / fmax (minsd / maxsd semantics) answer the SECOND operand, and perl's build answers the FIRST (perl's POSIX.xs calls fmin / fmax as the compiler provides them -- the source was NOT read: read ext/POSIX/POSIX.xs's fmin arm before fixing).  PCL calls glibc's symbols through builtin::libm (s543z, #5506).  Every other edge (NaN ignored, infinities, ordered values) agrees (s543ae's edge table, p/m2/edge.pl).  A fix belongs in lib/POSIX.pm (perl's answer for two zeros: return the first), not in the runtime.\n",
+   "frequency" : "rare",
+   "frequency_reason" : "only fmin / fmax of a negative zero against a positive one; visible only through sprintf or 1/x",
+   "id" : "5776",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): POSIX::fmin / fmax of two zeros of OPPOSITE sign answer the SECOND argument; perl answers the FIRST -- fmin(-0.0, 0) is -0 in perl, 0 in PCL (since s543z: glibc's fmin / fmax called directly)",
+   "triage" : "in",
+   "triage_reason" : "POSIX math is IN (s543z made it libm's); a sign-of-zero divergence"
+}

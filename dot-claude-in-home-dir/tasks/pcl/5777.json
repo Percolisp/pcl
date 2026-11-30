@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-30",
+   "description" : "FILED s543ae (Opus 5.5, 2026-11-30) as a NEIGHBOUR found by a member's probe file, measured with perl 5.40.3 against PCL on the s543ae tree and on the base 019fd9e6 (= MAIN-READY-123), every run through probe.sh.  Not fixed by s543ae (a neighbour does not extend the batch).\n\nFOUND by member 3's probe (#5646, scratch/s543ae/p/m3/wb.pl: `print \"$p: ...\"` for each qr):\n    use utf8; binmode STDOUT, ':utf8';\n    my $p = qr/\\bÃ©/; print \"$p\\n\";\n  perl:                 (?^u:\\bÃ©)\n  PCL (base and tree):  (?^:\\bÃ©)\nEvery other qr of the probe (ASCII patterns, /i) stringifies as perl's.  perl sets the u flag when the PATTERN is UTF-8 (a literal character above 0x7F in a `use utf8` source, or a \\x{100}+ escape); #5402 (completed) gave the u flag to a qr under `use v5.24` (unicode_strings) -- this is the other trigger.  The MATCH is right (s543y's Unicode classes); only the stringification differs, which shows when a qr is printed, compared as a string, or interpolated into a bigger pattern and the result printed.\nWHAT TO MEASURE FIRST: qr/\\x{100}/ (an escape, not a literal) and qr/Ã©/ without `use utf8` (perl: no u -- a Latin-1 byte pattern) beside the reproducer.\n",
+   "frequency" : "rare",
+   "frequency_reason" : "a qr with a non-ASCII literal that is then PRINTED or string-compared; matching is unaffected",
+   "id" : "5777",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a qr// whose pattern holds a character above 0x7F under `use utf8` stringifies without the u flag -- qr/\\bÃ©/ prints \"(?^:\\bÃ©)\", perl \"(?^u:\\bÃ©)\"",
+   "triage" : "in",
+   "triage_reason" : "qr stringification is IN (regexes, supported-subset section 3); a wrong string"
+}

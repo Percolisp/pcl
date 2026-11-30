@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-30",
+   "description" : "FILED s543ae (Opus 5.5, 2026-11-30) as a NEIGHBOUR of #5680 (member 1: a tied scalar as a handle operand), measured with perl 5.40.3 against PCL on the s543ae tree (main 019fd9e6 = MAIN-READY-123 + member 1's %p-fh-operand) and on the base 019fd9e6, every run through probe.sh.  Probe files in the s543ae worktree: scratch/s543ae/p/m1/fc2.pl, fc3.pl, nb.pl, nb2.pl.  Not fixed by s543ae (a neighbour does not extend the batch).\n\nREPRODUCER (fc3.pl tail):\n    use IO::File;\n    my $io = IO::File->new(__FILE__, 'r') or die; tie my $t2, 'T', $io;\n    $main::n = 0; my $l2 = <$t2>;          print \"<>: $main::n\\n\";\n    $main::n = 0; my $l3 = $t2->getline;   print \"getline: $main::n\\n\";\n    $main::n = 0; my $ok = $t2->opened;    print \"opened: $main::n\\n\";\n  perl: <>: 1 / getline: 2 / opened: 2\n  PCL (base and tree): <>: 1 / getline: 1 / opened: 1\nThe answers are the same; only the count differs.  The likely reading (an inference from the counts, perl's source NOT read): perl reads the invocant once to find the class and the method body's read of its invocant reads the tied scalar again (the stack holds the tied scalar itself); PCL's invocant is FETCHed once and the body sees the value.  Probably not worth emulating; recorded so a future FETCH-count row does not rediscover it.\n",
+   "frequency" : "rare",
+   "frequency_reason" : "a method call on a tied scalar whose FETCH has a visible side effect; no board dist or everyday program does it",
+   "id" : "5773",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): an IO::File METHOD call on a tied scalar holding the handle (`$t->getline`, `$t->opened`) FETCHes ONCE; perl FETCHes twice",
+   "triage" : "in",
+   "triage_reason" : "tie on scalars is IN (supported-subset section 3); a FETCH count is a side-effect divergence (a candidate for the listed known divergences)"
+}

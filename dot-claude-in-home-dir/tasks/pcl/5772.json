@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-30",
+   "description" : "FILED s543ae (Opus 5.5, 2026-11-30) as a NEIGHBOUR of #5680 (member 1: a tied scalar as a handle operand), measured with perl 5.40.3 against PCL on the s543ae tree (main 019fd9e6 = MAIN-READY-123 + member 1's %p-fh-operand) and on the base 019fd9e6, every run through probe.sh.  Probe files in the s543ae worktree: scratch/s543ae/p/m1/fc2.pl, fc3.pl, nb.pl, nb2.pl.  Not fixed by s543ae (a neighbour does not extend the batch).\n\nREPRODUCER (nb2.pl):\n    package T; sub TIESCALAR { bless [$_[1]], $_[0] } sub FETCH { $main::n++; $_[0][0] } sub STORE { $_[0][0] = $_[1] }\n    package main;\n    sub cp { my $x = $_[0]; 1 }\n    for each value V: tie my $u, 'T', V; $n = 0; cp($u)   /   $n = 0; my $y = $u   /   $n = 0; my @l = ($u)\n  perl: 1 / 1 / 1 for every V.\n  PCL (tree): 5, 'abc', *STDOUT: 1 / 1 / 1;   [1], {}, \\*STDOUT, a lexical handle, bless({}, 'K'): 2 / 1 / 1.\nSo only the copy of an @_ ELEMENT aliasing a tied scalar, and only when the FETCHed value is a REFERENCE, reads twice -- the copy path of a ref-valued element looks at the element (FETCH 1) and then copies the referent / bless identity from the place again (FETCH 2): the #1813 / %p-read-operand family, on the @_-element copy.  `$_[0] + 0` and \"$_[0]\" on a tied 5 are 1 = perl (nb.pl).  Not #5680's: readline($_[0]) / eof($_[0]) on a tied handle FETCH 2 (fc3.pl) because the operand passes through this copy.\n",
+   "frequency" : "rare",
+   "frequency_reason" : "needs a tied scalar holding a reference, passed to a sub that copies $_[0], with a FETCH whose side effect is visible; the tied scalars of the board dists (Math::BigInt, File::chdir, Type::Tie) are not read that way",
+   "id" : "5772",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `my $x = $_[0]` where $_[0] aliases a TIED scalar whose value is a REFERENCE (an array / hash / glob ref, a lexical handle, an object) FETCHes TWICE (perl once); readline($_[0]) / eof($_[0]) inherit it",
+   "triage" : "in",
+   "triage_reason" : "tie on scalars is IN (supported-subset section 3); a FETCH count is a side-effect divergence"
+}

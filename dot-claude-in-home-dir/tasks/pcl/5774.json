@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-30",
+   "description" : "FILED s543ae (Opus 5.5, 2026-11-30) as a NEIGHBOUR of #5664 (member 2: a POSIX math call's cost), measured with perl 5.40.3 against PCL on the s543ae tree and on the base 019fd9e6 (= MAIN-READY-123), every run through probe.sh.  Not fixed by s543ae (a neighbour does not extend the batch).\n\nMEASURED (in-process, Time::HiRes, best of 5 rounds of 300k; scratch/s543ae/bench/m2-inproc3.pl and m2-arrcmp2.pl in the s543ae worktree):\n  sub id2 { $_[1] }                                  56.9 ns a call   (load 3.7)\n  sub chk2 { die \"u\" if @_ != 2; $_[1] }            100.1 ns\n  sub chk2s { die \"u\" if scalar(@_) != 2; $_[1] }    69.2 ns\n  sub chk2n { die \"u\" if $#_ != 1; $_[1] }           63.4 ns\n  loop `$s++ if @a != 2` 58.8 ns, `$s++ if scalar(@a) != 2` 31.6 ns, `2 != @a` 58.0 ns (load 12: read the differences)\nThe emitter writes the bare array: `(p-!= @_ 2)`, `(p-!= @b 2)`, `(p-< $i @a)`.  The comparison's inline fast path tests numberp on both operands; a vector is not a number, so every such comparison runs `%p-!=-slow` (cl/pcl-runtime.lisp %def-overloaded-cmp): %p-plain-num answers NIL for a vector, then the overload tests, the nomethod lookup, and finally to-number -> %to-number-raw's adjustable-vector arm (%p-array-count).\n\nCANDIDATES (not tried): (a) runtime, ONE place: %p-plain-num answers an adjustable non-string vector's %p-array-count -- identical by construction to what to-number answers at the end of the slow path, and an array cannot carry an overload; it serves all seven slow paths that call %p-plain-num (the arithmetic ones too: `@a + 1`).  The cost to measure: two more type tests for a raw STRING operand on those slow paths.  (b) the emitter wraps an array operand of a numeric operator in p-scalar (Pl/ -- the parser files were closed to s543ae).\ns543ae spelled lib/POSIX.pm's 132 argument-count checks `scalar(@_) != N` to stay off this path (the check was a third of a floor() call); if (a) lands, that spelling may go back to `@_ != N`.\n",
+   "frequency" : "ordinary",
+   "frequency_reason" : "`if (@_ != 2)`, `if (@ARGV < 1)` and `for (my $i = 0; $i < @a; $i++)` are everyday Perl; the C-style loop pays it once per iteration",
+   "id" : "5774",
+   "status" : "pending",
+   "subject" : "PERF: an ARRAY as an operand of a numeric comparison (`@_ != 2`, `@a != 2`, `$i < @a`) takes the operator's overload slow path -- ~+27 ns a comparison in a loop, ~+45 ns for `@_ != N` in a sub (`scalar(@a)` takes the inline fast path)",
+   "triage" : "in",
+   "triage_reason" : "speed of an everyday spelling (Target A); no answer changes"
+}

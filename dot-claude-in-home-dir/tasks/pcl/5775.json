@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-30",
+   "description" : "FILED s543ae (Opus 5.5, 2026-11-30) as a NEIGHBOUR of #5664 (member 2: a POSIX math call's cost), measured with perl 5.40.3 against PCL on the s543ae tree and on the base 019fd9e6 (= MAIN-READY-123), every run through probe.sh.  Not fixed by s543ae (a neighbour does not extend the batch).\n\nREPRODUCER (scratch/s543ae/p/m2/denorm.pl):\n    my $a = 4.9e-324; my $b = \"4.9e-324\" + 0; my $c = 5e-324; my $d = 2.5e-320; my $e = 1e-310; my $f = 2**-1074;\n    print join(\" \", map { $_ > 0 ? \"pos\" : \"zero\" } $a, $b, $c, $d, $e, $f), \"\\n\";\n  perl:            pos pos pos pos pos pos\n  PCL (tree):      zero zero pos pos pos pos\n4.9e-324 lies between 2**-1075 (half the smallest subnormal) and 2**-1074, so correct rounding gives 2**-1074 = 4.9406564584124654e-324.  PCL's number reader (the literal and the string numification both: parse-perl-number, or SBCL's reader under it) flushes it to 0.  Found by member 2's libm edge table (every function's row at \"4.9e-324\" differed from perl's for this reason alone: ceil gave 0, log10 -Inf).\nWHAT TO MEASURE FIRST: the boundary -- 2.48e-324 (perl: 0), 2.5e-324 and 3e-324 (perl: 4.94e-324) -- and whether `(read-from-string \"4.9d-324\")` in SBCL itself answers 0 (then the fix is a correctly rounded decimal-to-double for the subnormal range).\n",
+   "frequency" : "rare",
+   "frequency_reason" : "a literal at the very bottom of the subnormal range is written only by float-edge tests; ordinary code never meets one",
+   "id" : "5775",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a number literal or numeric string just under the smallest subnormal reads as 0 -- `4.9e-324` (and \"4.9e-324\" + 0) is 0 in PCL, perl rounds it to 4.94e-324 (2**-1074); `5e-324` reads right",
+   "triage" : "in",
+   "triage_reason" : "numbers are IN (supported-subset section 3); a wrong numeric value"
+}

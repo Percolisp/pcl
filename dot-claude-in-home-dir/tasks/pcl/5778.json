@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-30",
+   "description" : "FILED s543ae (Opus 5.5, 2026-11-30) as a NEIGHBOUR found by a member's probe file, measured with perl 5.40.3 against PCL on the s543ae tree and on the base 019fd9e6 (= MAIN-READY-123), every run through probe.sh.  Not fixed by s543ae (a neighbour does not extend the batch).\n\nFOUND by member 4's probe (#5384, scratch/s543ae/p/m4/sel.pl, first version):\n    use Time::HiRes;\n    local $SIG{ALRM} = sub { $main::alrm++ }; Time::HiRes::alarm(0.25); select(undef, undef, undef, 0.8);\n  perl:  the handler runs after 0.25 s\n  PCL (base and tree):  dies \"Undefined subroutine &Time::HiRes::alarm called at ...\"\nlib/Time/HiRes.pm exports no `alarm` and defines none; its d_alarm constant answers 1 (\"CORE alarm, whole seconds\").  perl's Time::HiRes::alarm takes fractional seconds (it is ualarm / setitimer underneath), so it belongs to the ns-hires-timers family -- but that section names ualarm, setitimer, getitimer, clock_nanosleep and clock(), not alarm, so the absence is unlisted.  Two ways out: (a) list it in ns-hires-timers (and d_alarm stays 1 only if CORE alarm's whole seconds are what perl's d_alarm promises -- it is not: d_alarm says Time::HiRes::alarm exists); (b) implement it over the runtime's CORE alarm for whole seconds and refuse a fraction loudly, or over setitimer if the runtime binds it.\n",
+   "frequency" : "rare",
+   "frequency_reason" : "sub-second timeouts with Time::HiRes::alarm appear in network / IPC code; most programs use CORE alarm with whole seconds",
+   "id" : "5778",
+   "status" : "pending",
+   "subject" : "LOUD (rare): Time::HiRes::alarm is absent -- `Time::HiRes::alarm(0.25)` dies \"Undefined subroutine &Time::HiRes::alarm\" (perl: a fractional alarm); docs/not-supported.md ns-hires-timers lists ualarm / setitimer / getitimer but not alarm, and d_alarm answers 1",
+   "triage" : "in",
+   "triage_reason" : "Time::HiRes is IN (everyday); a die where perl runs, and an unlisted absence"
+}
