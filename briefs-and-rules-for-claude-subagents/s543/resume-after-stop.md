@@ -1,76 +1,104 @@
-# s543 -- HAND-OVER at the session's end (2026-11-29 12:2x; the USER ended the session) -- NEXT ACTION for the next reviewing session
+# s543 -- HAND-OVER at the session's end (2026-12-01 01:2x; the USER ended the session) -- NEXT ACTION for the next reviewing session
 
-Verify first that nothing runs (`pgrep -af 'sbcl|prove|sweep|run-perl-suite'`, `cat ~/pcl-agent-scratch/s513/HEAVY.holder*`; the queue's
-last line is the stop).  Main = `origin/main` = CODE **MAIN-READY-122 `12128893`** (s543z, generation v2-17500) + the round s543ac's
-baselines + record commits.  CI: green on the s543z merge push (`8ee2e25e`; the 21-minute run was a slow runner, the repeat took 11.5);
-**the runs of the last two pushes (`3781959b` the round, `1390e886`) were still in progress at the stop: read them first.**  Numbers =
-CLAUDE.md "Test Status".  The morning in order: `s543/PAUSE-s543.md`, the sections from "2026-11-29 09:5x" on.  The previous hand-over:
-`git show c0b31d94:briefs-and-rules-for-claude-subagents/s543/resume-after-stop.md`.
+**THE FIRST THING THE NEXT SESSION DOES (the USER, 2026-12-01): WRITE UP the open decisions -- the copy constructor and the
+others of section 1 -- and DISCUSS them with the USER.  NO WORK STARTS BEFORE THAT DISCUSSION: no agent is resumed, no
+batch is launched, no leg is queued.**  Reading the state (this file, `git status`, CI, the stopped batch's STOP.md) is
+not work; resuming s543ag or launching the round is.
 
-## 1. THE DIRECTION (the USER, 2026-11-29, after #5740's step-1 report) -- and what the morning measured about it
+Verify first that nothing runs (`pgrep -af 'sbcl|prove|sweep|run-perl-suite'`, `cat ~/pcl-agent-scratch/s513/HEAVY.holder*`).
+Main = `origin/main` = CODE **MAIN-READY-126 `a5525714`** (s543af, generation v2-17700) + record commits.  Numbers =
+CLAUDE.md "Test Status": gate 382 files / 12,734 rows PASS, sweep 18,829, EVERYDAY 116 of 122, **ROSETTA 626 of 650
+(96.3 %)**, triage 12 ordinary + 102 rare.  **CI: the runs of the last pushes (the MAIN-READY-126 merge `5a872906`, the
+round's brief, this hand-over) were IN PROGRESS at the stop: read them first** (`gh run list`); every earlier push of the
+session was green, the install matrix too (its red weekly run of 2026-11-30 was a cut SBCL download: `deps.sh` got
+retries).  The session in order: `s543/PAUSE-s543.md` from "2026-11-30 19:3x" on, and `docs/session-log.md` s543
+"Continued 2026-11-30".  The previous hand-over: `git show af1f5c5f:briefs-and-rules-for-claude-subagents/s543/resume-after-stop.md`.
 
-The USER's reading, which the numbers support: the token level is stable, the regex residue is a listed set, and **the bugs are edge
-cases of expressions and of what the builtins do**; a clean-up of the structure should both shrink the code and stop the stream.
-**Agreed plan: finish what is in flight, then go deep on the structure for a session or two.**  What "the structure" is -- READ #3694
-BEFORE SAYING WHAT IS LEFT (the reviewing session first told the USER the binder was barely started; wrong, corrected the same morning):
+## 1. THE WRITE-UP OWED TO THE USER -- what to put in it (the material is measured; write it as ONE document, then talk)
 
-* DONE: both checkers and FOUR binder ports (the requalifier s533b, the capture gate + promoter s533d, the span s535a, the renames
-  s539b); the token level on the PPI branch; the statement classifier; `local`'s structured lowering.
-* OPEN: **1b the builtin class table** (`docs/parser-review-s525.md` section 4; `handle_subcalls` 1,827 lines, the bar is under 600);
-  **the codegen review's C2, the v1 text seam** (`docs/codegen-review-s526.md` section 12: `use` / `no` / `require`, BEGIN, the
-  SIGNATURED subs, loop-modifier statements; `Pl/Parser.pm` is 12,165 lines); C3 (facts on binding ids); 1c's residue.
-* **MEASURED this morning (PAUSE 11:4x): where the session's fixes landed** -- `cl/pcl-runtime.lisp` +3,787 lines, `Pl/Parser2.pm`
-  +1,468, `lib/` +825, `Pl/ExprToCL.pm` +474, `Pl/PExpr.pm` +390, **the v1 path `Pl/Parser.pm` +102**.  The seam is a size win, not a
-  bug cure; `local` and the eval scope kept producing neighbours in code that was already restructured.
-* **MEASURED by s543ad (the closed-set reads; all counts in `tools/closed-set/results/*-final.tsv` on its branch):**
-  - **A, the named operators: 2,991 cells, 2,522 SAME, 243 finding cells on 20 tasks.  ONE extent rule per class would make 51 of the
-    243 SAME (21 %).**  The rest: a builtin's RUN-TIME answer 75, the filehandle slot 40, context 33, the call-or-string decision on a
-    word 32, override handling 12.  73 names disagree with perl's class (42 named unaries PCL keeps single-operand = #5751; 27 with no
-    entry; `chomp` / `chop`; `glob` / `getprotobynumber`).  The prototype rule alone mispredicts toke.c for 22 names.
-  - **B, the overload keys: 777 cells, 373 differing, 227 of them ONE rule** -- perl dies "Operation ...: no method found" and PCL
-    computes a value (#960 #1915 #3880 each describe it).  Six keys are never dispatched (`&.=` `^.=` `|.=` `qr` `${}` `<>`).
-  - **C, `local`: 1,103 cells, 334 differing on NINE causes** -- five of the six open tasks reproduced (#5512 118 cells, #5381 53,
-    #5382 32, #5702 28, #5251 28; #5330 does NOT reproduce any more), four further causes (69 cells, the largest: the value and the
-    targets of a `local` used as an expression, 50).  The family's residue is finite and listed now.
-* **So, the reviewing session's proposal for the deep work (to be put to the USER with these numbers, not started on its own):**
-  (1) 1b, but sized honestly: the class table is 21 % of the operand findings -- it is worth doing for the CODE (1,827 lines) and those
-  51 cells, and s543ad's static TSV (`builtins-static.tsv`: perl-class / proto-class / pcl-class per name) IS its table; (2) the larger
-  operand buckets are ONE-RULE candidates of their own, in the s543n style: the filehandle slot (40 cells), overload's no-method rule
-  (227 cells, three tasks), a word as call-or-string (32); (3) "a builtin's run-time answer" (75 cells) is breadth -- the matrix is the
-  instrument, run again after each runtime batch; (4) `local`: nine causes, decide port-or-list with the cell counts above (#5740 step 2).
+Three decisions were put to the USER on 2026-11-30 / 12-01 in the session's reports and are UNANSWERED (the USER: write
+about them at the start of the next session, we discuss before work starts):
 
-## 2. FOUR STOPPED BATCHES (resume each IN ITS WORKTREE under `.claude/worktrees/`; each STOP.md has the recipe)
+* **(a) THE COPY CONSTRUCTOR, #1006** (the task holds the measurement; `docs/closed-set-reads-s543.md` "After s543af").
+  perl copies an object through the `=` key before a MUTATOR (`+=`, `++`, ...) runs on it ONLY when the object has two
+  holders (`my $c = $o; $c += 1`), and dies `Operation "="` when the class has no `=` and no way to copy.  "Two holders"
+  is a reference count; PCL has none (the same root as `DESTROY` at program exit).  Measured by s543af: 92 of the widened
+  overload matrix's cells; "always shared" (perl's answer for those cells) would kill four WORKING programs (a `Pl/t`
+  row, perl's own `lib/overload.t` Oscalar, **Rosetta 1253-Set**, raw-verdict) because their objects are unshared in
+  perl; a sticky "was ever copied" bit marks nearly every object (a constructor's return copies the reference).  The
+  three options with costs: A real reference counts for classes that overload a mutator (sessions; every reference
+  store audited, a miss is silent), B always-shared (rejected by the measurement), C today's rule (copy through `=`
+  whenever the class has one, never die for a missing `=`) LISTED as a known divergence in `docs/not-supported.md`.
+  The reviewing session's recommendation: C -- and the entry is written only on the USER's word (rule 4).
+* **(b) `local`: LIST OR PORT** (re-measured on -125: `~/pcl-agent-scratch/s543/review/setC/local-final.tsv`; PAUSE
+  "2026-11-30 23:0x").  277 differing cells of 1,103: **164 a `local` used as a VALUE** (87 loud refusals, **77 silent**;
+  one rule in perl -- the term's value is its target, the restore belongs to the enclosing block), **88 three target
+  SPELLINGS no position accepts** (all loud or announced: `${h{k}}`, a nested paren group, a symbolic array / hash in
+  the list), **25 three run-time details** (silent).  Every task is `rare`; on the held-out sample `local` broke one
+  program of 103, since fixed.  Recommendation: LIST; make the 77 silent value cells the loud refusal (one member of a
+  later batch); a port (a save-stack form: `local` as an expression registering its restore with the block) only if the
+  fresh sample shows the family again.
+* **(c) #5642, `use bytes` in JSON::PP's INCREMENTAL parser** (re-filed as a `decision` task).  `incr_parse` on
+  character text holding a character above 255 cuts its buffer with `use bytes; substr($text, $byte_offset)`; `use
+  bytes` is OUT (ns-use-bytes); six board rows.  Options: a byte view under the pragma (a feature), a JSON::PP-only shim
+  / facts overlay for that one substr (the right layer for one module), or leave it listed.  Recommendation: the shim.
+* **"And so on" -- the older list the USER has not ruled on** (memory STATE line, `project_state_and_standing_rulings`):
+  `\K` / `\b{wb}` / `\g{-N}` ruled IN by the reviewing session, unconfirmed; the corpus is 650; the flip.t trade-off; the
+  22 programs on a not-supported id as evidence for the subset's boundary questions; #1876 IN or OUT; the `decision`
+  tasks (40 now; three hold 955 failing rows: #3670 #1664 #332); the two questions of #5740's step-1 report (whether a
+  rare neighbour is still filed one by one or a FAMILY gets one listed-divergence entry -- the closed-set matrices show
+  the second works).  Put them in the same document, shortest first, each with a recommendation.
+* **What the structural work has shown so far, for the same talk** (the USER's question of 2026-11-28 was whether the
+  stream of small bugs can be bent): s543af -- ONE function and ONE table instead of six sites; the overload matrix
+  SAME 696 -> 1,183 of 1,433 cells; its exposure measurement found 13 would-die sites in 910 programs and two real PCL
+  gaps BEFORE the behaviour changed; found-per-fixed for the batch: 7 closed, 5 filed (#5790-#5793 by it, #5794 by the
+  review), all rare.  The code did NOT shrink (631 -> 759 lines, 100 of them the table).  s543ag's dual-run (below)
+  is the second data point.  Say both honestly.
 
-| label | worktree | HEAD at the stop | base | state | owed |
-|---|---|---|---|---|---|
-| **s543aa** (expression and lowering singles, v2-17600) | `agent-aa6afae8314abc650` | `93db5f03`, 11 commits, clean | `25acbf98` (= -122's code) | all members done, WIP 8 KEPT; EVERY code bar taken on the rebased tree, each log with its END line: **full gate 382 files / 12,696 rows PASS** (`legs/gate-final.log`), sweep 18,826 GATE clean, **ROSETTA 614 -> 622 of 650**, wide A/B 174 DIFF / RCDIFF 0 (= the per-member union), gate-set scan 0 lines, companion 0 / 0 / 0, ir-conform 336 / 1 (case 118-io, a 30 s timeout under load 22; alone 3 of 3) | `legs/everyday.sh` (exclusive; the SECOND run), `legs/bench.sh` (exclusive), the session-log section (draft `scratch/s543aa/notes/session2.md`, its table counts corrected per STOP.md), the rebase onto main, `everyday --record` LAST, MERGE-READY.  **THE REVIEW POINT IS ANSWERED, and RULED: member 6 is ACCEPTED.**  The WIP 9 hunk alone moves 8 cells (16 under `PCL_OPT=none`), all TO perl's answer, and zero emission sites in the wide A/B.  The 20 cells (14 under none) where the tree differs from perl and from the base are member 6's: the non-last operands of a comma TAIL whose context perl knows at compile time (a do / eval block in scalar context, a grep / sort block, a do-FILE / eval-string unit) ran in LIST on the base, run in SCALAR on the tree, and in VOID in perl -- visible only through `defined wantarray` in such an operand; filed #5704 (rare).  One wrong answer became a less wrong one: not a regression that holds the merge.  At the merge still run the review probes of the comma and the list assignment (perl -> main -> tree). |
-| **s543ab** (scoping singles, v2-17700) | `agent-a3d720e80ea64669a` | `8694f1aa`, 9 commits | `25acbf98` | members 1 2 4 done; **member 3 (#5505) DONE BUT BROKEN: the full gate failed on two rows of `Pl/t/parser2-02.t`** | **RULINGS for the resume:** (i) row 159 -- the split must NOT apply to the last significant statement of a unit whose value is used (an eval text, a `do FILE`, a required file): keep the loud refusal there; the inverse row stays as it is.  (ii) row 3 -- an expectation rewrite by the rule (perl-probed, strengthened: `$aa` is the only let-bound name, plus a guard row); the behaviour is unchanged.  Then the gate, the sweep (ITS gate), the rest of its bars (EVERYDAY and the bench were never queued), the DONE notes (drafted in `scratch/s543ab/tasks/`), the rebase onto s543aa's merge.  Its stop report: **ROSETTA 614 -> 618** (the four programs `same`; 0015 / 0033 time out under load 22 with a cold module cache on base and tree alike), sweep 18,826 GATE clean, wide A/B RCDIFF 0.  **Two more review points at its merge:** member 1 (#2644) puts a per-load fresh cell into every module with a captured top-level no-initialiser `my` (42 sites in 17 of 147 modules: read three); member 2 (#5507) rewrites a state-bearing signature sub into the plain spelling also under `PCL_OPT=none` -- a correctness rewrite outside the named optimizations: check it against the `PCL_OPT=none` contract. |
-| **s543ad** (the closed-set reads; measurement only) | `agent-a9fd0a152c481f079` | `f0b3e806`, 2 commits | `25acbf98` | all three matrices run to their END lines and reduced to cause keys; #5750-#5760 filed, nine known tasks appended | file #5761-#5766 (reserved, no task file yet), append B's and C's cells to the known tasks, finish `docs/closed-set-reads-s543.md` with its "What a ported rule would cover" section, the records, the three guard tests, rebase, MERGE-READY.  SHORT: an hour. |
-| **s543ae** (runtime batch: #5680 #5664 #5646 #5384 #5642) | `agent-abef10c3552514fd9` | `1390e886`, no commit | `1390e886` | member 1 (#5680) half done as `scratch/s543ae/wip-m1.patch` (one inline `%p-fh-operand`: a tied scalar read once, its value through the one handle resolver; 92-row FETCH table = perl but one kind); four neighbours to file | apply the patch, its guard row and gate, the companion file, members 2-5, the bars.  Its BEFORE leg is VOID (re-queue). |
+## 2. ONE STOPPED BATCH: s543ag, THE BUILTIN CLASS TABLE (resume it IN ITS WORKTREE with SendMessage, after the discussion)
 
-**Merge order: s543ad whenever it reports (no code under `Pl/` `cl/` `lib/`), s543aa after its review point, then s543ab rebased onto it,
-s543ae last.**  Resume by a start message in the shape of `s543/resume-1129.md` (worktree, sha, "read COMMON.md's probe rule, your
-STOP.md, your brief"); model `opus` pinned, `MODEL.txt` appended.  **The default is TWO subtasks at a time** (four was the USER's word for
-the session of 2026-11-29 only).  At each merge: the list of `PAUSE-s543.md` "2026-11-28 16:5x" (review probes perl -> main -> tree
-through `probe.sh` and NOT while an exclusive leg holds the box; fast-forward; `review/merge-gate.sh <N>` through `heavy.sh`; the
-records -- `review/apply-status-122.pl`, `records-122.pl`, `close-122.pl` are this morning's shape; CLOSE-WITH-ROWS after grepping the
-cause columns of `baselines/*.tsv`; push; the CI run; "main is now <sha>").
+| label | worktree | HEAD at the stop | base | state |
+|---|---|---|---|---|
+| **s543ag** (item 1b; v2-18000; IDs 5810-5829) | `.claude/worktrees/agent-aabdd77b73b560c49` | `e71def80`, clean | REBASED onto `5a872906` (= -126 + records; conflict only in `docs/DECIDED.md`, both kept), the three artifacts regenerated | members 0-3 DONE (the class table = perl's `toke.c` column with its guard row, `word_class`, `_operand_extent`, the dual-run over 2,703 files with every disagreement decided against perl, THE FLIP, the six names with no entry, the arity cells), member 4 partly (the matrix: set A SAME 2,548 -> 2,605 on its pre-rebase code; docs done; the session-log section owed); the `b-join-s12b` generator fix is IN (2 of the 21 HARNESS cells became real cells). **ON THE REBASED TREE ONE BAR IS VALID: the full gate, 382 files / 12,741 rows PASS** (`legs/gate-full-2.log`, END rc=0 01:18:41; it finished just after the stop).  Its sweep (`legs/sweep.log`, started 01:11:39) was still RUNNING: read its last line -- `END rc=` = the bar stands, none = VOID, re-queue. |
 
-## 3. Open with the USER
-* The two questions of the step-1 report: step 2 of #5740 for which rows (now with s543ad's cell counts), and whether a rare neighbour
-  is still filed one by one or a family gets ONE listed-divergence entry.  s543ad shows the second works: 285 + 373 + 334 differing
-  cells came down to about forty cause keys.
-* Section 1's proposal for the deep work: not yet said to the USER in this form.
-* Cost flags of the morning: #5664 (`POSIX::floor` in a loop +100.7 %; in s543ae), and the older #5646.
-* The older list in memory's STATE line (`\K` / `\b{wb}` / `\g{-N}` ruled IN, the corpus is 650, the flip.t trade-off, the 22 programs
-  on a not-supported id, #1876, the 39 `decision` tasks).
+Its `scratch/s543ag/STOP.md` has "OWED, IN ORDER" (first: the sweep's log, then `legs/cdiff.sh` -- the corpus-diff that
+shows the pre-rebase emission A/Bs still stand --, the set-A matrix run on the rebased tree, ir-conform, the companion
+and board one-file runs, Rosetta, the exclusive legs, `everyday --record`, MERGE-READY).  Resume it with ONE SendMessage
+to the agent of that worktree (its transcript continues; the shape of the resume messages of this session:
+MODEL.txt line, every leg log read for its END line, carry on).  **If the agent cannot be addressed any more** (a new
+session has no handle on it): launch a fresh Opus agent in the main checkout with a start message in the shape of
+`s543/resume-1130b.md` naming that worktree, its STOP.md and `s543/s543ag-prompt.md`.  At its merge: the review probes
+perl -> main -> tree of the names whose class changed (the 42 named unaries, chomp / chop, glob, the six new names; the
+shapes the brief's "Bars" lists), the rebase over records, `review/merge-gate.sh 127` through `heavy.sh`, the records
+(`review/apply-status-126.pl`, `records-126.pl`, `close-126.pl` are the shape), CLOSE-WITH-ROWS, push, the CI run.
+Its task files (#5810-#5814 new, #5756 appended) are uncommitted in main's store and go in with its merge.
 
-## 4. Housekeeping
-* Main's task store holds uncommitted files of the four stopped batches (#5704-#5706, #5720-#5723, #5750-#5760 and appended older
-  tasks): they go in with each batch's merge.  `tools/task-triage.pl` on the live store therefore reads 19 ordinary + 86 rare, more than
-  the committed store.
-* `Pl/t/use-base-phase-01.t` row 2 fails under load 17-20 (#4904, third sighting; alone 3 of 3): four batches' legs at once reach that
-  load -- with two batches it did not show.
-* **`use POSIX` through `./runpcl` (the uncached development runner): 2.8 s on -121, 6.7 s on main** (measured at the stop on a quiet box; a trivial program 0.5 s; through `./pcl`, the cached runner, 0.2 s warm on main against 0.1 s).  It is what timed out ir-conform's case 118-io under load, and it taxes every probe and every gate row that loads POSIX uncached.  Cause: s543z's `lib/POSIX.pm` (perl's whole export list) on the superlinear transpile of #5661 -- a candidate for the next runtime batch, with s543ae's #5664.
-* The reviewing session ran fifteen review probes beside the round's exclusive companion leg (noticed afterwards; no compared row
-  moved).  The box rule stands: read `HEAVY.holder` before a probe.
+## 3. READY, NOT LAUNCHED
+* **`s543/s543ah-prompt.md` -- THE ROUND** (the board's tree half + the companion `--all --quick` + the full companion)
+  on merged main: SIX code merges are unrounded now (-121 .. -126), seven with s543ag.  Launch it AFTER s543ag has
+  merged (its start message names the sha, the MAIN-READY number and the generation; a NEW worktree, `isolation:
+  worktree`, model `opus`), unless the USER orders otherwise.  Its first-class question: every NEW `no method found` row
+  of the board and the companion decided against perl (s543af's exposure measurement did not reach dists whose LIBRARY
+  modules overload).
+* The next structural item after the class table is whatever the discussion of section 1 (b) decides; nothing else is
+  briefed.  `docs/closed-set-reads-s543.md`'s closing table still lists the filehandle slot (40 cells) and a word as
+  call-or-string as one-rule candidates.
+
+## 4. What this session did (2026-11-30 19:2x .. 2026-12-01 01:2x)
+The four batches stopped on 2026-11-29 are ALL merged (s543ad the closed-set reads; s543aa = -123, s543ab = -124, s543ae
+= -125: ROSETTA 614 -> 626), the USER agreed to the order of the structural work, and its first batch is merged (s543af
+= -126, overload dispatch as one function).  Each merge: review probes perl -> main -> tree kept under
+`~/pcl-agent-scratch/s543/review/probes-1130*/` and `probes-1201/`, the merge gate's log `review/gate-12N.log`.  Tasks
+closed 33, filed about 45 (most by the two closed-set batches: one per cause).  Flags kept: a captured no-initialiser
+`my` reset per call +11.4 % (s543ab); the pole functions of libm keep the trap mask.
+
+## 5. Housekeeping
+* The two-agent default held; both structural agents were cut once by the account's usage limit (23:2x) and resumed in
+  place with SendMessage -- that works, a relaunch is not needed.
+* Two kernel OOM kills in the journal (23:10:50, 00:22:23) were ONE self-recursive matrix cell under real perl inside
+  probe.sh's 2 GB fence (`b-join-s12b`); fixed in s543ag's generator (unmerged).  No leg was lost.
+* `Pl/Passes.pm`'s description of `sig-classic` owes one sentence (#5722's note); s543ag's brief carries it.
+* CLAUDE.md is at 39,6xx of 40,000 characters: the next Test Status edit must stay length-neutral
+  (`review/apply-status-126.pl` is the shape; its END anchor is the line ending `keep the trap mask).`).
+* `tools/closed-set/causes-local.tsv` still keys the valued-ternary cells on the closed #5512 (they are #5763's):
+  re-key at the next regeneration of that table.
