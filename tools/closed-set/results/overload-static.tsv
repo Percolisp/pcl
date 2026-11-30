@@ -1,8 +1,8 @@
-# closed-set B static read: tree 25acbf98, code 352955fb, generation v2-17500, perl v5.40.3, Sun Nov 29 10:27:32 2026
+# closed-set B static read: tree 1f99a153, code 1f99a153, generation v2-17700, perl v5.40.3, Mon Nov 30 22:37:53 2026
 # a key is dispatched when its literal name is the operator argument of a dispatch entry point of cl/pcl-runtime.lisp
 # key	category	dispatched	sites
-<=>	3way_comparison	yes	%with-binary-overloadx1
-cmp	3way_comparison	yes	%with-binary-overloadx1,p-find-overloadx2
+<=>	3way_comparison	yes	%with-binary-overloadx1,p-find-overloadx1
+cmp	3way_comparison	yes	%with-binary-overloadx1
 %=	assign	yes	%p-assign-opx1
 **=	assign	yes	%compound-key-formx1
 *=	assign	yes	%p-assign-opx1
@@ -12,30 +12,30 @@ cmp	3way_comparison	yes	%with-binary-overloadx1,p-find-overloadx2
 /=	assign	yes	%compound-key-formx1
 <<=	assign	yes	%compound-key-formx1
 >>=	assign	yes	%compound-key-formx1
-x=	assign	yes	%compound-key-formx1,%p-assign-opx1
+x=	assign	yes	%compound-key-formx1
 &	binary	yes	%with-binary-overloadx1
 &.	binary	yes	%with-binary-overloadx1
-&.=	binary	NEVER	-
+&.=	binary	yes	%compound-key-formx2
 &=	binary	yes	%compound-key-formx1
 ^	binary	yes	%with-binary-overloadx1
 ^.	binary	yes	%with-binary-overloadx1
-^.=	binary	NEVER	-
+^.=	binary	yes	%compound-key-formx2
 ^=	binary	yes	%compound-key-formx1
 |	binary	yes	%with-binary-overloadx1
 |.	binary	yes	%with-binary-overloadx1
-|.=	binary	NEVER	-
+|.=	binary	yes	%compound-key-formx2
 |=	binary	yes	%compound-key-formx1
-""	conversion	yes	%p-conversion-handlerx1,p-find-overloadx3
-0+	conversion	yes	%p-conversion-handlerx1,conversion-tablex1,p-find-overloadx1
-bool	conversion	yes	%p-conversion-handlerx1,conversion-tablex1
+""	conversion	yes	%p-conversion-valuex1,p-find-overloadx3
+0+	conversion	yes	%p-conversion-valuex2
+bool	conversion	yes	%p-conversion-valuex1
 qr	conversion	NEVER	-
-${}	dereferencing	NEVER	-
+${}	dereferencing	yes	%p-deref-overloadx3
 %{}	dereferencing	yes	%p-deref-overloadx8
 &{}	dereferencing	yes	p-find-overloadx1
-*{}	dereferencing	yes	%p-deref-overload-1x1
+*{}	dereferencing	yes	%p-deref-overloadx1,%p-deref-overload-1x1
 @{}	dereferencing	yes	%p-deref-overloadx10
--X	filetest	yes	p-find-overloadx1
-abs	func	yes	p-find-overloadx1
+-X	filetest	yes	%p-amagic-callx1,p-find-overloadx1
+abs	func	yes	%p-amagic-callx1,p-find-overloadx1
 atan2	func	yes	%with-binary-overloadx1
 cos	func	yes	%with-unary-overloadx1
 exp	func	yes	%with-unary-overloadx1
@@ -55,7 +55,7 @@ sqrt	func	yes	%with-unary-overloadx1
 >=	num_comparison	yes	%def-overloaded-cmpx1
 =	special	yes	p-find-overloadx1
 fallback	special	NEVER	-
-nomethod	special	yes	p-find-overloadx8
+nomethod	special	yes	p-find-overloadx2
 eq	str_comparison	yes	%def-overloaded-str-cmpx1
 ge	str_comparison	yes	%def-overloaded-str-cmpx1
 gt	str_comparison	yes	%def-overloaded-str-cmpx1
@@ -76,4 +76,4 @@ neg	unary	yes	%with-unary-overloadx1,p-find-overloadx1
 <<	with_assign	yes	%p-shiftx1
 >>	with_assign	yes	%p-shiftx1
 x	with_assign	yes	%with-binary-overloadx1
-# never dispatched: 7
+# never dispatched: 3

@@ -175,6 +175,21 @@ ADDRESS, `docs/DECIDED.md` "One address per referent"): **332 finding cells on 6
 `overload::constant`; `no overload`; the `~~` key (OUT); a handler that dies or returns another
 overloaded object (chains).
 
+**After s543af (2026-11-30; overload dispatch as ONE function, the port of `Perl_amagic_call`:
+`%p-amagic-call` + `*p-amagic-table*`, ir-spec 3.4 "Overload dispatch").**  The set was WIDENED by
+ten shapes the port decides (`inh-own` `inh-fb0` `inh-fb1` `inh-ovr0` `inh-ovr1` `inh-nm`: the handler,
+`fallback` and `nomethod` in a PARENT class and a subclass overriding `fallback`; `fb-LR` `fb-RL`: two
+classes with different fallbacks; `chain`: a handler answering another overloaded object; `noov`: `no
+overload KEY` and `overload::Method` / `Overloaded` after it) -- 1,433 cells, the 777 above byte-identical.
+On the base (`8c6e3f0e`, v2-17700) the widened set read SAME 696, STDERR-ONLY 5, differing 732 (#960 437,
+#1006 92, #5790 67, #5762 40, DECIDED 40, #1001 36, #961 9, #5761 6, #5791 4, #5792 1).  **After: SAME
+1,183, STDERR-ONLY 10, differing 240, every one keyed** -- #1006 92 (the copy constructor's SHARED test:
+measured, needs reference counts, handed back with three options), #5790 71 (`no overload` compiles to
+nothing), DECIDED:ref-address 45, #5762 19 (`qr` and `<>` still undispatched), #5793 9 (`*{$ref}` of a
+non-glob reference), #5791 4 (`x`'s conversion order).  The committed 777: SAME 402 -> 675, the 332 finding
+cells -> 55 (#1006 40, #5762 11, #5793 4).  #960 #1915 #3880 #1001 #5761 #961 #5792: no cell left.
+Inheritance itself agreed with perl before and after.
+
 ## C. The targets of `local`
 
 **perl's table, and where it was read.**  `op.c` `Perl_localize` (4769) hands the target to

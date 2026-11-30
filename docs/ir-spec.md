@@ -2436,21 +2436,64 @@ never is.
   first operand if false, else the second; `p-||` symmetrically; `p-//`
   keys on definedness. They are macros — the second operand is not
   evaluated unless needed.
-- **Overload protocol:** every arithmetic, string, bitwise and compare op
-  first checks whether a blessed operand's class declares `use overload`
-  for that operator and dispatches to it
-  (`p-find-overload`/`p-call-overload`). Translators supporting objects
-  must preserve this hook order, which is perl's and is spelled once in
-  `%with-binary-overload` / `%with-unary-overload`:
+- **Overload dispatch: ONE function, perl's `Perl_amagic_call` (normative,
+  s543af; tasks #960 #1915 #3880 #1001 #5761 #961 #5762).**  Every
+  overloadable operator -- arithmetic, string, bitwise, comparison, the
+  conversions `""` `0+` `bool`, `!` `neg` `abs` `int` `-X`, the assignment
+  variants, `++` / `--` -- asks the operand's OWN handler for its key inline
+  (the fast hit: one `p-find-overload`, one `p-call-overload`;
+  `%p-no-overload-possible-p` settles a plain-data operand before that) and,
+  on a miss, calls `%p-amagic-call KEY A B`, which walks perl's order and
+  answers the operator's value, or "no overload applies: run the ordinary
+  operation" (perl's NULL), or perl's die.  The order, gv.c's:
 
-  1. the **left** operand's handler for this operator, then the **right**
-     one with the swapped flag;
-  2. perl's **autogeneration**, where perl has a derivation — for the
-     binary ops that is `.` and `x` from `""`, and the `== != < > <= >=`
-     family from `<=>` / the `eq ne lt gt le ge` family from `cmp`;
-  3. the class's **`nomethod`** handler, called with a **fourth**
-     argument naming the operator (`handler($self,$other,$swapped,$op)`);
-  4. the ordinary non-overloaded semantics.
+  1. an ASSIGNMENT variant (`+=` .. `^.=`): the left's own VARIANT (asked
+     inline by `%p-assign-op`), else the left's BASE key when its fallback
+     allows autogeneration (`fallback` undef or 1), called as a mutator;
+  2. a UNARY key under a fallback that allows it: the FIRST switch -- the
+     conversions from one another (`""` <- `0+` <- `bool`, `0+` <- `""` <-
+     `bool`, `bool` <- `0+` <- `""`), `!` from `bool` / `0+` / `""`
+     negated, `neg` from `-` as `0 - $o` (handler($o, 0, 1)), `abs` from `<`
+     or `<=>` against 0 then `neg` or `-` swapped (the object itself when it
+     is not negative), `++` / `--` from `+=` / `-=` (a mutator: its answer is
+     discarded) else from `+` / `-` (its answer replaces the place); `int`
+     `-X` `qr` `<>` delegate to the ordinary operation (which then converts);
+  3. a BINARY key: the RIGHT operand's own handler for the BASE key, swapped
+     -- an assignment variant on the right is never a handler for `OP=`;
+  4. a binary key under a fallback that allows it (either table): `.` `x`
+     `.=` `x=` delegate to the string conversion; `< <= > >= == !=` from
+     `<=>`, `lt le gt ge eq ne` from `cmp` (the left table's, then the
+     right's swapped), whose answer's INTEGER part is compared with 0;
+  5. `not_found`: a dereference key delegates (always); `nomethod` -- the
+     left table's, else the right's swapped -- with the operator's name as a
+     FOURTH argument (an assignment variant's own name, `+=`); else the
+     ordinary operation when every overloaded operand says `fallback => 1`;
+     else perl's die, raised in ONE place (`%p-amagic-croak`), trappable, at
+     the operator's file and line: `Operation "KEY": no method found,
+     argument in overloaded package P` for a unary key, `Operation "KEY": no
+     method found,` / `\tleft argument in overloaded package P,` (or `has no
+     overloaded magic`) / `\tright argument ...` for a binary one.
+
+  The TABLE is data (`*p-amagic-table*`, one row per key of perl's
+  `%overload::ops` but `nomethod` `fallback` and the OUT `~~`: arity,
+  assignment variant / base, first-switch substitutes and how they are
+  called, the three-way key and its test, the string delegation); a key not
+  in it is an error naming it.  `fallback` is read in ONE place
+  (`%p-amagic-fallback`: NIL for a value that is not an object of an
+  overloading class -- perl's "no table" -- else T / :NO / :UNDEF, inherited
+  through `@ISA` like a handler); `fallback => 0` forbids every substitution
+  and every delegation.  Example: with `package P; use overload '""' => sub
+  { "p" };` (no fallback), `"$p"`, `$p . "x"`, `$p x 2` and `!$p` work and
+  `$p + 1`, `$p eq "p"`, `-$p` die `Operation "+": no method found` (perl
+  5.40.3 the same); with `fallback => 1` all of them compute on the string.
+  A runtime helper that reads an argument's NUMBER the way an XS function
+  does (pack's arguments, List::Util's `uniqnum`) uses the numeric
+  CONVERSION (`builtin::numify`, PCL's own builtin: perl's SvNV), never
+  `$v + 0`, which is the `+` operator and dies for a class with only `0+`.
+  NOT ported (tasks): the copy constructor's SHARED test (#1006: perl copies
+  only a referent with two holders; PCL has no reference counts and copies
+  whenever the class has `=`, never dying for a missing one), `<>` and `qr`
+  (#5762), `no overload` (#5790).
 
   **The overload table is the STASH, in both directions** (normative, s518e
   #3396 + s536a #135): a glob write under an overload name (`*{"P::(OP"} =
@@ -2466,9 +2509,10 @@ never is.
 
   The **third** argument is three-valued and every state is observable:
   `""` (defined, false) for an ordinary call, `1` when the operands were
-  swapped, `undef` when the handler is invoked as a *mutator* (a `+=`-family
-  key: since s543t PCL calls those, see below). Never pass `undef` for "not
-  swapped".
+  swapped, `undef` when the handler is invoked as a *mutator*: an
+  assignment variant's own key, the base key autogenerating it on the LEFT,
+  `nomethod` for it on the left, and `+` / `+=` autogenerating `++` (called
+  `($o, 1, undef)`; s543af, #1001).  Never pass `undef` for "not swapped".
 
   A **comparison handler's return value is the operator's value** and is
   *not* truthified; only the `<=>`/`cmp` derivation produces a Perl boolean,
@@ -2495,18 +2539,24 @@ never is.
 
   **The function-like keys (normative, s543t, task #5467).**  `abs` `int`
   `sqrt` `sin` `cos` `exp` `log` `atan2` `neg` `!` `~` `x` `.` `bool` `""`
-  `0+` `-X` reach the class's own handler; `int` without one is perl's
-  autogeneration from `0+` (never `nomethod`), `abs` has its own derivation
-  (`%p-abs-overload`); `qr` (#5542) and `<>` (#5541) are not dispatched.
+  `0+` `-X` reach the class's own handler; without one the dispatcher's
+  first switch decides: `int` and `-X` delegate to the conversion (never
+  `nomethod`, unless `fallback => 0` forbids the delegation), `abs` has its
+  own derivation; a `-X` handler's answer is truth-tested as perl's
+  filetest does (its `bool` runs, #5792); `qr` (#5542) and `<>` (#5541) are
+  not dispatched.
   Example: `int(Math::BigInt->new("12345678901234567890123"))` is a
   Math::BigInt, so `int($n / 7)` in a base-conversion loop stays exact.
 
   **The assignment keys and the copy constructor (normative, s543t, tasks
   #5501 #5544).**  `$a OP= $b` with a blessed `$a` asks the class's OWN `OP=`
   handler first (`+=` `-=` `*=` `/=` `%=` `**=` `x=` `.=` `<<=` `>>=` `&=` `|=`
-  `^=`; the LEFT operand only), calls it as a MUTATOR -- the third argument
-  UNDEF -- and assigns what it returns; without one `OP` is autogenerated as
-  before (`$a = $a OP $b`).  ONE place, `%p-assign-op`.  Before a mutator (an
+  `^=` and, since s543af, `&.=` `|.=` `^.=`; the LEFT operand only), calls it
+  as a MUTATOR -- the third argument UNDEF -- and assigns what it returns;
+  without one the dispatcher's assignment path decides (the left's `OP`
+  under a fallback that allows autogeneration, also a mutator call; the
+  right's `OP` swapped; `nomethod` and the die named `OP=`), else the
+  base operator's ordinary operation.  ONE place, `%p-assign-op`.  Before a mutator (an
   `OP=` handler, or the class's own `++` / `--`) the class's `=` COPY
   CONSTRUCTOR runs, so a shared object's other holders keep the old value:
   perl copies only a SHARED object; PCL has no reference counts and copies
@@ -2528,10 +2578,12 @@ never is.
   so a class with only `0+` stringifies through it, and an object whose
   `0+` returns 0 (or whose `""` returns `""`/`"0"`) is **false** — a
   blessed reference is not unconditionally true once its class overloads a
-  conversion. `fallback => 0` forbids the derivation outright (perl dies;
-  PCL keeps the ordinary address form until the binary refusal lands).
-  `nomethod` answers a conversion too, with the conversion's own name as
-  the fourth argument. One reading: `%p-conversion-handler`.
+  conversion. `fallback => 0` forbids the derivation outright (perl dies
+  `Operation """": no method found`, and so does PCL since s543af), and a
+  class with NO conversion and no fallback dies too (`"$o"` on a class with
+  only `+`).  `nomethod` answers a conversion too, with the conversion's own
+  name as the fourth argument. One reading: `%p-conversion-value` (the own
+  handler inline) and the dispatcher's three conversion rows.
 
 - **The dereference overloads `@{}` / `%{}` (normative, s536b, task #4305).**
   EVERY array dereference of an object whose class (or an ancestor)
@@ -2549,7 +2601,9 @@ never is.
   levels); while no class in the image has registered either handler it is
   one fixnum test (`**p-deref-overloads**`).  Example: Mojo::DOM58 (a blessed
   SCALAR ref) overloads `@{}` to its child nodes, so `$dom->[0]` is the
-  first child.  `&{}` is p-funcall-ref's (#3395); `${}` / `*{}` are not done.
+  first child.  `&{}` is p-funcall-ref's (#3395); `${}` (`$$o`, `${$o} =
+  ...`) and `*{}` (`*{$o}{NAME}`) go through the same resolver since s543af
+  (#5762), behind the same one-fixnum test.
 
 ### 3.5 `%` has TWO regimes, and the RIGHT operand picks one (normative, s473d)
 

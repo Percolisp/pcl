@@ -351,7 +351,7 @@ sub cmd_static {
   open my $fh, '<', $rt or die "$rt: $!";
   my $text = do { local $/; <$fh> };
   my %site;
-  my $entry = qr/%with-binary-overload|%with-unary-overload|%def-overloaded-arith|%def-overloaded-cmp|%def-overloaded-str-cmp|%p-deref-overload-1|%p-deref-overload|p-find-overload|%p-assign-op|%compound-key-form|%p-incdec-overload|%p-shift|%p-conversion-handler/;
+  my $entry = qr/%with-binary-overload|%with-unary-overload|%def-overloaded-arith|%def-overloaded-cmp|%def-overloaded-str-cmp|%p-deref-overload-1|%p-deref-overload|p-find-overload|%p-assign-op|%compound-key-form|%p-incdec-overload|%p-shift|%p-conversion-handler|%p-conversion-value|%p-amagic-call/;
   while ($text =~ /\(($entry)\s+\(?\s*(?:[^\s"()]+\s+){0,3}"((?:[^"\\]|\\.)*)"/g) {
     my ($fn, $k) = ($1, $2);
     $k =~ s/\\(.)/$1/g;
