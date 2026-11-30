@@ -241,14 +241,14 @@ neighbour is filed with its frequency and left unless it is ordinary.
   `same`, 1093 with them (its #5511 half was batch 7's), **ROSETTA 614 -> 622
   of 650** on top of batches 1-7 (buckets 0, `scratch/s543aa/legs/rosetta-after.log`
   on the tree rebased over MAIN-READY-122; the session log, s543aa).
-* batch s543ab (2026-11-29): THE SCOPING SINGLES -- #2644 (a `my` a `my sub`
+* batch 9 (s543ab, 2026-11-29 / 30): THE SCOPING SINGLES -- #2644 (a `my` a `my sub`
   captures is a new variable at every execution of its declaration: 1432),
   #5507 (a signature sub's `state` has one name for its nested named subs:
   0710), #5505 (`my VAR, TAIL;` is `my VAR; TAIL;`: 0306), #5512 (a `local`
-  in a void ternary arm: 1259) -- four programs `same`, **ROSETTA 614 -> 618
-  of 650** on its base 25acbf98 (= s543z's merge; the run read 612 -> 616,
-  0015 and 0033 TIMEOUTs at 60 s under load ~10, each `same` alone on both
-  sides; the session log, s543ab).
+  in a void ternary arm: 1259) -- four programs `same`, **ROSETTA 622 -> 626
+  of 650** on top of batches 1-8 (buckets 0, `scratch/s543ab/legs/after-tree-86300605.log`
+  on the tree rebased over MAIN-READY-123, after an untimed warm-up of 0015 / 0033
+  for the generation bump; the session log, s543ab).
 
 **Step 4 -- beside it, one slot:** the ordinary silent wrongs that no Rosetta
 program holds but the board or perl's documentation does (the 21 of the first
