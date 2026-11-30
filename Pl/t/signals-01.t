@@ -37,7 +37,7 @@ my @sbcl_rt      = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 25;
+plan tests => 26;
 
 my $workdir = tempdir(CLEANUP => 1);
 
@@ -382,3 +382,31 @@ PERL
 same_as_perl('inh-pipe-default', '$SIG{PIPE} = "DEFAULT"; print "line $_\n" for 1 .. 200000; print STDERR "reached the end\n";',
              '$SIG{PIPE} = "DEFAULT" under an inherited ignore: the producer dies by SIGPIPE again',
              head => 1, inherit => ['PIPE']);
+
+# 26: #5384 (s543ae) -- 4-arg select ACROSS A CHILD'S EXIT.  SBCL keeps its own
+# SIGCHLD handler (run-program), so the kernel interrupted select(2) the moment
+# a child exited and PCL handed back -1 / EINTR; perl, owning no CHLD handler,
+# is never interrupted.  The program's CHLD is set to DEFAULT first (no
+# inherited disposition reaches the row).  An EINTR no Perl handler caused is
+# restarted with the time left; a handler that returns still ends the call
+# with -1 / EINTR.  Every line failed but the last on the base 019fd9e6.
+same_as_perl('select-chld', <<'PERL', '4-arg select / IO::Select keep waiting across a child\'s exit; a CHLD handler interrupts (#5384)');
+$| = 1; $SIG{CHLD} = 'DEFAULT';
+use Socket; use IO::Select;
+sub kid { my ($d, $w) = @_; my $pid = fork // die; if (!$pid) { select(undef, undef, undef, $d); syswrite $w, "x" if $w; exit 0 } $pid }
+socketpair(my $s1, my $s2, AF_UNIX, SOCK_STREAM, 0) or die; my $rin = ""; vec($rin, fileno($s1), 1) = 1;
+my @k = (kid(0.1), kid(0.5, $s2)); $! = 0;
+my $n = select(my $r = $rin, undef, undef, undef); waitpid($_, 0) for @k;
+print "undef timeout: n=$n ready=", vec($r, fileno($s1), 1), "\n";
+sysread($s1, my $b, 1);
+@k = (kid(0.1)); $! = 0; $n = select($r = $rin, undef, undef, 0.6); my $e = $!{EINTR} ? 1 : 0; waitpid($_, 0) for @k;
+print "timeout: n=$n eintr=$e\n";
+@k = (kid(0.1)); $n = select(undef, undef, undef, 0.4); waitpid($_, 0) for @k;
+print "undef sets: n=$n\n";
+@k = (kid(0.1), kid(0.5, $s2)); my @ready = IO::Select->new($s1)->can_read(3); waitpid($_, 0) for @k;
+print "can_read: ", scalar(@ready), "\n";
+sysread($s1, $b, 1);
+{ local $SIG{CHLD} = sub { print "chld handler\n" }; @k = (kid(0.1)); $! = 0;
+  $n = select($r = $rin, undef, undef, 3); $e = $!{EINTR} ? 1 : 0; waitpid($_, 0) for @k;
+  print "handler: n=$n eintr=$e\n"; }
+PERL

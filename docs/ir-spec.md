@@ -6103,7 +6103,12 @@ backtrace, and EXITS 0 on SIGTERM — a supervisor then reads success.
 - **Delivery.**  A handler runs as soon as the program is at a safe point; a
   signal a process sends ITSELF (`kill USR1 => $$`) is handled before `kill`
   returns.  A handler that RETURNS ends a running `sleep` early (it returns the
-  seconds slept); one that DIES unwinds to the nearest `eval` from wherever the
+  seconds slept) and a running 4-arg `select` with -1 and `$!` = EINTR, as
+  perl's; a signal the PROGRAM has no handler for never interrupts either:
+  `select` restarts with the time left when the host's own signal machinery
+  (SBCL's SIGCHLD bookkeeping when a child exits, the collector, a thread
+  interruption) breaks it with EINTR (s543ae, #5384 -- it returned -1 the
+  moment any child exited); one that DIES unwinds to the nearest `eval` from wherever the
   program was -- also out of the primitive the signal interrupted (a blocking
   `readline` / `read` / `sysread` / `getc` / `eof` / `accept` / `recv`, the
   `kill` that sent it): a primitive's own failure handler never takes the

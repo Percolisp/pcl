@@ -27983,7 +27983,9 @@ would consume, so it dies naming the stream (rule 12)."
 ;;; signal trampoline throws to it after the Perl handler returns.  Nothing is
 ;;; polled and a program that never sleeps pays nothing.
 (defvar *p-sleep-wakeup* nil
-  "Catch tag of the innermost sleep in this thread, or NIL when none is running.")
+  "Catch tag of the innermost sleep -- or 4-arg select, which waits the same
+   way (%pcl-select-restarting) -- in this thread, or NIL when none is
+   running.  A Perl handler that returns throws to it (%p-sig-deliver).")
 
 (defun %p-monotonic-seconds ()
   "Seconds from an arbitrary fixed point, as a double.  Monotonic and portable
@@ -28923,16 +28925,20 @@ would consume, so it dies naming the stream (rule 12)."
         (setf (char s i) (code-char (aref buf i))))
       (box-set arg s))))
 
+(defun %pcl-timeval-set (tv to)
+  "Store TO seconds (a non-negative real) into the struct timeval buffer TV."
+  (let ((secs (max 0 (floor to)))
+        (usecs (max 0 (floor (* (- to (floor to)) 1000000)))))
+    (setf (sb-kernel:%vector-raw-bits tv 0) secs
+          (sb-kernel:%vector-raw-bits tv 1) usecs)
+    tv))
+
 (defun %pcl-select-timeval (to)
   "A two-word octet buffer holding the struct timeval for TO seconds (a real),
    or NIL for an undef timeout (block)."
   (when to
-    (let* ((tv (make-array 16 :element-type '(unsigned-byte 8) :initial-element 0))
-           (secs (max 0 (floor to)))
-           (usecs (max 0 (floor (* (- to (floor to)) 1000000)))))
-      (setf (sb-kernel:%vector-raw-bits tv 0) secs
-            (sb-kernel:%vector-raw-bits tv 1) usecs)
-      tv)))
+    (%pcl-timeval-set (make-array 16 :element-type '(unsigned-byte 8) :initial-element 0)
+                      to)))
 
 (defun %pcl-select-call (nfds rb wb eb tv)
   "select(2) on the four octet buffers (NIL = NULL).  Returns the raw result."
@@ -28946,6 +28952,38 @@ would consume, so it dies naming the stream (rule 12)."
                                         sb-sys:system-area-pointer
                                         sb-sys:system-area-pointer))
        nfds (sap rb) (sap wb) (sap eb) (sap tv)))))
+
+(defun %pcl-select-restarting (nfds sets tv to)
+  "select(2) as perl's pp_sselect meets it (task #5384).  An EINTR the PROGRAM
+   did not cause -- SBCL's own SIGCHLD bookkeeping when a child exits, the
+   collector's stop signal, a thread interruption -- is RESTARTED with the
+   time that is left: perl, owning no handler for them, is never interrupted
+   (a signal at SIG_DFL or SIG_IGN does not interrupt a system call).  A Perl
+   handler that RETURNS during the call ends it with -1 and $! = EINTR, as
+   perl's does, by the wakeup sleep uses (%p-sleep-seconds: the handler
+   throws to *p-sleep-wakeup*, %p-sig-deliver); one that dies unwinds.  SETS
+   is (RB RO WB WO EB EO): each fd_set buffer and the octets it is refilled
+   from before a restart (the kernel leaves the sets undefined on an error).
+   TV is the timeval buffer, rewritten to the time left before a restart; TO
+   the timeout in seconds, NIL to block.  Returns select's count, or -1 with
+   $! set."
+  (let ((deadline (and to (+ (%p-monotonic-seconds) to)))
+        (eintr sb-unix:eintr))
+    (destructuring-bind (rb ro wb wo eb eo) sets
+      (or (catch '%p-sleep-interrupted
+            (let ((*p-sleep-wakeup* '%p-sleep-interrupted))
+              (loop
+               (let ((n (%pcl-select-call nfds rb wb eb tv)))
+                 (cond ((>= n 0) (return n))
+                       ((/= (sb-alien:get-errno) eintr)
+                        (%pcl-save-errno)
+                        (return n)))
+                 (loop for (buf octets) on (list rb ro wb wo eb eo) by #'cddr
+                       when buf do (fill buf 0) (replace buf octets))
+                 (when deadline
+                   (%pcl-timeval-set tv (max 0 (- deadline (%p-monotonic-seconds)))))))))
+          ;; thrown: a Perl handler ran during the call and returned
+          (progn (%p-set-errno eintr) -1)))))
 
 (defun %p-select-4arg (rbits wbits ebits timeout)
   "Perl select RBITS, WBITS, EBITS, TIMEOUT -- select(2) (task #2559).
@@ -28968,9 +29006,9 @@ would consume, so it dies naming the stream (rule 12)."
          (to (unless (or (null traw) (eq traw *p-undef*) (eq traw :undef))
                (to-number traw)))
          (tv (%pcl-select-timeval to))
-         (n (%pcl-select-call (* 8 maxlen) rb wb eb tv)))
+         (n (%pcl-select-restarting (* 8 maxlen) (list rb ro wb wo eb eo) tv to)))
     (if (< n 0)
-        (%pcl-save-errno)
+        nil                             ; $! set by %pcl-select-restarting
         (progn
           (%pcl-fdmask-writeback rbits rb (length ro))
           (%pcl-fdmask-writeback wbits wb (length wo))
