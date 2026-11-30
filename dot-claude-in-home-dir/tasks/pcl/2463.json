@@ -2,7 +2,7 @@
    "blockedBy" : [],
    "blocks" : [],
    "created" : "2026-09-27",
-   "description" : "FOUND s499g probing the tie announcement.  `package T; sub new {bless {}, shift} package main; eval { tie my $s, \"T\"; 1 }` -- perl 5.40.3: dies (Can't locate object method \"TIESCALAR\" via package \"T\"); PCL: the eval returns 1, nothing tied, no message.  p-tie's docstring says \"Falls back gracefully if the tie class or method is not available\" -- a rule-12 silent fall-through; tie's value (the object) flows onward, so this should DIE with perl's text.  Same for TIEARRAY/TIEHASH once aggregates tie, and TIEHANDLE.",
+   "description" : "FOUND s499g probing the tie announcement.  `package T; sub new {bless {}, shift} package main; eval { tie my $s, \"T\"; 1 }` -- perl 5.40.3: dies (Can't locate object method \"TIESCALAR\" via package \"T\"); PCL: the eval returns 1, nothing tied, no message.  p-tie's docstring says \"Falls back gracefully if the tie class or method is not available\" -- a rule-12 silent fall-through; tie's value (the object) flows onward, so this should DIE with perl's text.  Same for TIEARRAY/TIEHASH once aggregates tie, and TIEHANDLE.\n\n=== s543ad (Opus 5.5, 2026-11-29, tree 25acbf98 = MAIN-READY-122, code 12128893; the closed-set reads, docs/closed-set-reads-s543.md) ===\nReproduced by the closed-set read (set A, shapes s06a / s06b: `tie my $tv, \"TS\" . \"Z\"`): PCL warns and leaves the variable untied, perl dies.\n\nCELLS (2, tools/closed-set/results/*-final.tsv): tie:s06a(LOUD) tie:s06b(LOUD)\n",
    "id" : 2463,
    "status" : "pending",
    "subject" : "tie SCALAR with a class that has no TIESCALAR: perl dies \"Can't locate object method TIESCALAR\", PCL leaves the scalar untied SILENTLY",

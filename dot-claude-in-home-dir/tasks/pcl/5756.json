@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-29",
+   "description" : "FILED s543ad (Opus 5.5, 2026-11-29) by the closed-set read, tree 25acbf98 = MAIN-READY-122 (code 12128893), docs/closed-set-reads-s543.md.\n\nREPRODUCER (perl 5.40.3 | PCL):\n    use subs qw(bless __PACKAGE__); sub bless { \"user\" } sub __PACKAGE__ { \"userpkg\" }\n    print bless({}), \" \", __PACKAGE__(), \"\\n\";\n    sub lock { \"mylock\" } my $s = 1; print lock($s), \"\\n\";\n  perl: user userpkg / mylock      PCL: main=HASH(0x..) main / 1\nperl's rule is ONE function: toke.c yyl_secondclass_keyword -- a weak keyword (`-` in regen/keywords.pl) is overridden by a sub whose GV is IMPORTED (GvIMPORTED_CV; `use subs` marks it) or by CORE::GLOBAL::NAME, and `lock` by any sub (the \"generalizable kludge\").  PCL honours the override for most weak keywords (lc, length, ... agree in shape s12b) but not for these six; the parse of a paren-less overridden named unary is #781.\n\n\nCELLS (7, tools/closed-set/results/*-final.tsv): __FILE__:s12b(SILENT) __LINE__:s12b(SILENT) __PACKAGE__:s12b(SILENT) bless:s12b(SILENT) lock:s12a(SILENT) readline:s12b(SILENT) select:s12b(SILENT)\n",
+   "frequency" : "rare",
+   "frequency_reason" : "overriding __FILE__ / __LINE__ / __PACKAGE__ / bless / readline / select by `use subs`, or `lock` by a plain sub, is unusual (an import that overrides `lock` is how threads::shared works)",
+   "id" : "5756",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): an IMPORTED sub (`use subs`) does not override the weak keywords __FILE__ __LINE__ __PACKAGE__ bless readline select (PCL calls the builtin), and a plain `sub lock {...}` does not override `lock` (perl: \"any sub overrides weak keyword lock\")",
+   "triage" : "in",
+   "triage_reason" : "`use subs` and builtin overriding are IN (the ruling of #732 / #1870)"
+}

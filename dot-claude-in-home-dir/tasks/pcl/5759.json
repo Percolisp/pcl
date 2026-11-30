@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-29",
+   "description" : "FILED s543ad (Opus 5.5, 2026-11-29) by the closed-set read, tree 25acbf98 = MAIN-READY-122 (code 12128893), docs/closed-set-reads-s543.md.\n\nREPRODUCER (perl 5.40.3 | PCL):\n    open(my $f1, \"<\", $0); open(my $f2, \"<\", $0); print fileno($f1), \" \", fileno($f2), \" \", fileno(STDERR), \"\\n\";\n  perl: 4 5 2      PCL: 6 7 2\nMeasured, not analysed: which two descriptors the SBCL process holds open at program start (the core file? a pipe of the runner?) is the discriminating measurement (`ls -l /proc/$$/fd` from inside a PCL program).  17 cells of set A print a fileno.\n\n\nCELLS (18, tools/closed-set/results/*-final.tsv): fileno:s03(SILENT) fileno:s03s(SILENT) fileno:s04(SILENT) fileno:s05(SILENT) fileno:s06c(SILENT) fileno:s07(SILENT) fileno:s08a(SILENT) fileno:s09a(SILENT) fileno:s10a(SILENT) fileno:s10b(SILENT) fileno:s10c(SILENT) fileno:s10d(SILENT) fileno:s10e(SILENT) fileno:s11(SILENT) fileno:s12a(SILENT) fileno:s13a(SILENT) fileno:s13b(SILENT) fileno:s13c(SILENT)\n",
+   "frequency" : "rare",
+   "frequency_reason" : "a program that PRINTS or compares a descriptor number other than 0 / 1 / 2 is rare (fileno(STDIN) etc. agree)",
+   "id" : "5759",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare, representation): fileno of a file a program opens is two higher than perl's (perl 4 5, PCL 6 7 for the first two opens): the runtime process holds two more descriptors",
+   "triage" : "in",
+   "triage_reason" : "fileno is IN; the value is representation-bound"
+}

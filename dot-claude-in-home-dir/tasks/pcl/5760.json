@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-29",
+   "description" : "FILED s543ad (Opus 5.5, 2026-11-29) by the closed-set read, tree 25acbf98 = MAIN-READY-122 (code 12128893), docs/closed-set-reads-s543.md.\n\nREPRODUCER (perl 5.40.3 | PCL):\n    my $n = utime undef, undef, \"/nonexistent/x\"; print \"$n\\n\";\n  perl: 0      PCL: 1\nperl: pp_sys.c pp_utime -> apply(): the count of successful calls.\n\n\nCELLS (6, tools/closed-set/results/*-final.tsv): utime:s05(SILENT) utime:s06a(SILENT) utime:s06b(SILENT) utime:s10a(SILENT) utime:s10b(SILENT) utime:s10c(SILENT)\n",
+   "frequency" : "rare",
+   "frequency_reason" : "utime's return value (the number of files changed) is rarely read; `utime ... or die` on a missing file is the ordinary use and that is what differs",
+   "id" : "5760",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: utime answers the number of NAMES, not the number of files it changed -- `utime undef, undef, \"/missing\"` is 1 (perl 0), so `utime(...) or die` never dies",
+   "triage" : "in",
+   "triage_reason" : "utime is IN (file I/O)"
+}

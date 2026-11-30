@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-29",
+   "description" : "FILED s543ad (Opus 5.5, 2026-11-29) by the closed-set read, tree 25acbf98 = MAIN-READY-122 (code 12128893), docs/closed-set-reads-s543.md.\n\nREPRODUCER (perl 5.40.3 | PCL):\n    open(my $fh, \"<\", $0) or die;\n    my $r = eval { close {$fh} }; print $@ ? \"died\\n\" : \"closed $r\\n\";\n  perl: died      PCL: closed 1\nperl: the indirect-object BLOCK is a grammar rule of the print-like operators only (perly.y `LSTOP indirob listexpr`, toke.c checkcomma / XREF for print printf say exec system sort); for a `*` slot the `{` starts an anonymous hash (yyl_leftcurly in XTERM).  PCL accepts the block in every handle slot.\n\n\nCELLS (17, tools/closed-set/results/*-final.tsv): binmode:s13e(SILENT) close:s13e(SILENT) closedir:s13e(SILENT) eof:s13e(SILENT) fileno:s13e(SILENT) getc:s13e(SILENT) read:s13e(SILENT) readdir:s13e(SILENT) readline:s13e(SILENT) rewinddir:s13e(SILENT) seek:s13e(SILENT) seekdir:s13e(SILENT) sysread:s13e(SILENT) sysseek:s13e(SILENT) syswrite:s13e(SILENT) tell:s13e(SILENT) telldir:s13e(SILENT)\n",
+   "frequency" : "rare",
+   "frequency_reason" : "a `{$fh}` BLOCK in the handle slot of close / eof / tell / binmode / read ... is not a perl idiom (perl dies: the braces are an anonymous hash); only print / printf / say / exec / system take a block there",
+   "id" : "5754",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare, perl dies): `close {$fh}`, `eof {$fh}`, `tell {$fh}`, `binmode {$fh}`, `read {$fh}, ...` (17 builtins) use $fh as the handle; perl parses the braces as an anonymous HASH and dies \"Not a GLOB reference\" / \"Bad filehandle\"",
+   "triage" : "in",
+   "triage_reason" : "filehandle builtins (section 3); perl dies where PCL runs"
+}

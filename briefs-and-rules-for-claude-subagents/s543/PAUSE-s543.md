@@ -480,3 +480,9 @@ The reviewing session's own task IDs: 5084-5099.  Both batches: Opus 5.5 / xhigh
 * **The review probes** (`review/probes-1130/`): the list assignment 23 of 23 = perl on the tree; the comma's one new cell, the paren list on the left of `x`, is **#5707** (rare; with it a wrong of main's: `(two(), 3) x 2` in list context) -- ruled not to hold the merge.
 * **RUNNING:** s543ad (told "main is now" at its MERGE-READY if it has not rebased).  **NEXT in the free slot: s543ab** (rebases onto this merge; its two rulings and two review points are in `s543/resume-after-stop.md` section 2), then s543ae.
 * **OWED by the reviewing session:** the CI run of this merge push before the next merge; section 1's proposal for the deep work put to the USER with s543ad's closing table.
+
+## 2026-11-30 20:0x -- s543ad MERGED (measurement only); BOTH slots free: s543ab and s543ae relaunched
+* **s543ad merged** = `7cef42d3` (ff; `tools/closed-set/`, `docs/closed-set-reads-s543.md`; no code).  Its closing table is the input of the deep work's design: B's "no method found" rule is 227 cells read at six run-time sites (ONE dispatcher, a port of `Perl_amagic_call`, would carry 311 of B's 373), A's extent-per-class rule 51 of 243, C's 334 cells one perl statement against a position-by-shape matrix in PCL.
+* **RUNNING (two):** s543ab (rebased onto this main; rulings (i) and (ii) of `s543/resume-after-stop.md` section 2 for member 3; two review points at its merge) and s543ae (the runtime batch; member 1 from its patch).  Merge order: s543ab, then s543ae.
+* Task files still uncommitted on main: s543ab's (#5720-#5723, #2058, #5330) and #4904 -- they go in with its merge.
+* **OWED by the reviewing session:** the CI run of this push before the next merge; the deep-work proposal (hand-over section 1 + the closing table) put to the USER.

@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-29",
+   "description" : "FILED s543ad (Opus 5.5, 2026-11-29) by the closed-set read, tree 25acbf98 = MAIN-READY-122 (code 12128893), docs/closed-set-reads-s543.md.\n\nREPRODUCER (perl 5.40.3 | PCL on 25acbf98):\n    my @w = eval { wantarray ? \"list\" : defined(wantarray) ? \"scalar\" : \"void\" }; print \"@w\\n\";\n    $_ = \"abc\"; my @v = eval { reverse }; print \"[@v]\\n\";\n    my @r = eval { open(my $g, \"<\", \"/nonexistent/x\") }; print scalar(@r), \"\\n\";\n  perl: list / [] / 1      PCL: void / [abc] / 0\nThe same shapes inside a sub agree (`sub f { my @q = eval { wantarray ? \"L\" : \"S\" }; \"@q\" }` = L both), and a file-level eval whose tail is a readline / sort / split / match / array agrees: only the run-time readers of *wantarray* see the wrong value.  perlfunc wantarray: \"Returns true if the context of the currently executing subroutine or eval is looking for a list value\".  WHERE (one sentence, not designed): the file-level eval BLOCK does not bind the run-time context variable the tail's readers consult.  The matrix wraps every cell in `my @r = eval { ... }` at file level, so 27 cells of set A carry it (wantarray x 15 shapes, a bare reverse, binmode / open / opendir / getc failure values).\n\n\nCELLS (27, tools/closed-set/results/*-final.tsv): binmode:s05(SILENT) binmode:s06a(SILENT) binmode:s06b(SILENT) binmode:s10b(SILENT) getc:s01(SILENT) getc:s02(SILENT) open:s06a(SILENT) open:s06b(SILENT) opendir:s06a(SILENT) opendir:s06b(SILENT) reverse:s01(SILENT) reverse:s02(SILENT) wantarray:s01(SILENT) wantarray:s01d(SILENT) wantarray:s02(SILENT) wantarray:s05(SILENT) wantarray:s06a(SILENT) wantarray:s06c(SILENT) wantarray:s07(SILENT) wantarray:s08b(SILENT) wantarray:s09b(SILENT) wantarray:s10a(SILENT) wantarray:s10c(SILENT) wantarray:s10d(SILENT) wantarray:s10e(SILENT) wantarray:s11(SILENT) wantarray:s12a(SILENT)\n",
+   "frequency" : "rare",
+   "frequency_reason" : "only the run-time readers of the context are wrong at FILE level (wantarray, a bare reverse, a failing open/binmode/getc tail); the ordinary tails (readline, sort, split, a match, an array) get list context statically and agree (probe a5.pl); inside a sub the context is right",
+   "id" : "5750",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): at FILE level an eval BLOCK does not pass its context to what reads it at run time -- `my @r = eval { wantarray }` is void (perl: list), `eval { reverse }` reverses $_, `my @r = eval { open(...) }` is () where perl has (undef)",
+   "triage" : "in",
+   "triage_reason" : "eval BLOCK and wantarray are IN (supported-subset section 3)"
+}

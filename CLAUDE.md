@@ -535,6 +535,8 @@ of every entry (what it found, what it ruled) is in
 - `test-infrastructure.md`, `sweep-bug-catalog.md`.
 - `baselines/parse-error-drop-census-s399.tsv` — the #138 drop family,
   counted; rows leave by edit.
+- `closed-set-reads-s543.md` — perl's named operators, overload keys and `local`
+  targets read against PCL (`tools/closed-set/`); what ONE ported rule covers.
 
 **Product, scope, plans**
 - `supported-subset.md` — THE FROZEN TARGET (USER s543; a draft): what PCL promises, IN / OUT, the exit

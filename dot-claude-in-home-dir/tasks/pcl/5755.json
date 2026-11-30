@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-29",
+   "description" : "FILED s543ad (Opus 5.5, 2026-11-29) by the closed-set read, tree 25acbf98 = MAIN-READY-122 (code 12128893), docs/closed-set-reads-s543.md.\n\nREPRODUCER (perl 5.40.3 | PCL):\n    my $n = eval { &CORE::chdir(\".\") }; print $@ ? \"died\\n\" : \"ran $n\\n\";\n    my $s = 5; my $u = eval { &CORE::undef($s); \"ran\" }; print $@ ? \"died\\n\" : \"$u\\n\";\n  perl: died / died (\"&CORE::chdir cannot be called directly\"; \"Type of arg 1 to &CORE::undef must be reference\")      PCL: ran 1 / ran\nperl: pp.c pp_coreargs / op.c's coresub_op build &CORE:: subs only for the keywords CORE.pod lists as callable; the others croak at run time.  15 cells of set A (shape s11).  The OTHER direction -- &CORE:: subs perl allows that PCL cannot call -- is #1577 (bless, readpipe in this matrix).\n\n\nCELLS (15, tools/closed-set/results/*-final.tsv): chdir:s11(SILENT) eof:s11(SILENT) lock:s11(SILENT) lstat:s11(SILENT) pos:s11(SILENT) read:s11(SILENT) scalar:s11(SILENT) stat:s11(SILENT) sysread:s11(SILENT) tie:s11(SILENT) tied:s11(SILENT) truncate:s11(SILENT) undef:s11(SILENT) unlink:s11(SILENT) untie:s11(SILENT)\n",
+   "frequency" : "rare",
+   "frequency_reason" : "calling these builtins through `&CORE::NAME(...)` is an unusual spelling (CORE.pod lists them as not callable that way); perl itself dies",
+   "id" : "5755",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare, perl dies): `&CORE::NAME(...)` runs where perl dies -- for the builtins perl will not call through `&` (chdir eof lstat read stat sysread truncate unlink: \"&CORE::NAME cannot be called directly\") and where the RUN-TIME argument check fails (lock pos tie tied undef untie: \"Type of arg 1 to &CORE::NAME must be reference to one of [...]\"; scalar: \"Too many arguments\")",
+   "triage" : "in",
+   "triage_reason" : "&CORE:: calls are core syntax; perl dies where PCL runs"
+}

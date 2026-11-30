@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-29",
+   "description" : "FILED s543aa (resumed, Opus 5.5, 2026-11-29), found by the review-point probe table (scratch/s543aa/rp: the sort/*/S*/V and /S cells; reduced in rp/x-pre.pl); PRE-EXISTING (identical on 25acbf98).\n\n    sub fs { sort { $a <=> $b } 2, 1 }\n    my $r = fs(); print defined $r ? $r : \"undef\", \"\\n\";\n    perl 5.40.3: undef      PCL: ARRAY(0x1)\n\nperl's sort in scalar context is documented as undefined behaviour (perlfunc sort), and in void context it is `Useless use of sort in void context`; perl 5.40.3 calls NO comparator in either (a comparator with side effects -- the probe's wantarray trace -- shows it: perl's trace is empty, PCL's is not).  The rp sort/*/S3/L cells (a list assignment as the comparator: perl 2 1, PCL 1 2) are #2574's (a constant comparator orders differently from perl's mergesort: `sort { 1 } 1, 2` is 2 1 in perl, 1 2 in PCL), not this.\n\n=== s543ad (Opus 5.5, 2026-11-29, tree 25acbf98 = MAIN-READY-122, code 12128893; the closed-set reads, docs/closed-set-reads-s543.md) ===\nReproduced by the closed-set read (set A): `my $r = sort 3, 1, 2` and `sort(3, 1, 2) . \"Z\"` answer ARRAY(0x1) / ARRAY(0x1)Z (perl undef / Z).\n\nCELLS (2, tools/closed-set/results/*-final.tsv): sort:s03s(SILENT) sort:s07(SILENT)\n",
+   "frequency" : "rare",
+   "frequency_reason" : "a sort whose value is read in scalar context (undefined by perlfunc), or a void sort with a side-effecting comparator -- probe-only",
+   "id" : "5706",
+   "status" : "pending",
+   "subject" : "LOW (rare, pre-existing): `sort` in SCALAR or VOID context runs the comparator and answers an array object (`ARRAY(0x1)` from a sub whose tail is a sort, called in scalar context); perl calls no comparator and answers undef",
+   "triage" : "in",
+   "triage_reason" : "sort is a core builtin; its scalar-context answer is undefined by perlfunc, so this is a known divergence at most -- the reviewing session may move it OUT"
+}

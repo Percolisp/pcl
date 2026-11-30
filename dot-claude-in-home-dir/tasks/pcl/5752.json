@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-29",
+   "description" : "FILED s543ad (Opus 5.5, 2026-11-29) by the closed-set read, tree 25acbf98 = MAIN-READY-122 (code 12128893), docs/closed-set-reads-s543.md.\n\nREPRODUCER (perl 5.40.3 | PCL):\n    my $s = \"a\\n\"; my @c = (chomp $s, 2); print scalar(@c), \"\\n\";\n    my @g = (glob \"*.none\" || \"x\"); print \"[@g]\\n\";\n    my $n = eval { chmod } // \"died\"; print \"$n\\n\";\n  perl: 2 / [] / 0      PCL: 1 / [x] / died\nperl's table: toke.c `case KEY_chomp: UNI(OP_CHOMP)`, `case KEY_chop: UNI(OP_CHOP)`, `case KEY_glob: LOP(...OP_GLOB, XTERM)`, `case KEY_getprotobynumber: LOP(OP_GPBYNUMBER,XTERM)`; prototype(\"CORE::chmod\") = (@).  PCL: Pl/PExpr/Config.pm known_no_of_params `chomp => [-1, -2]`, `chop => [-1, -2]` (a list), `glob => [1, -2]`, `getprotobynumber => 1` (single), `chmod => -12` (one leading operand).  Note for docs/parser-review-s525.md Option 1b: glob and getprotobynumber are the two names whose class the PROTOTYPE rule mispredicts ((_;) and ($;) read as one slot = UNI; toke.c says LOP) -- the table must come from toke.c, not from the prototype alone.\n\n\nCELLS (18, tools/closed-set/results/*-final.tsv): chmod:s01(LOUD) chmod:s02(LOUD) chmod:s09b(LOUD) chomp:s05(SILENT) chomp:s06b(SILENT) chomp:s10a(SILENT) chomp:s10b(SILENT) chomp:s10c(SILENT) chop:s05(SILENT) chop:s06b(SILENT) chop:s10a(SILENT) chop:s10b(SILENT) chop:s10c(SILENT) getprotobynumber:s06a(SILENT) getprotobynumber:s06b(SILENT) getprotobynumber:s06c(SILENT) glob:s06a(SILENT) glob:s06c(SILENT)\n",
+   "frequency" : "rare",
+   "frequency_reason" : "`chomp $x, $y` (perl chomps only $x) and `glob PAT || DEFAULT` are unusual spellings; chomp/chop/glob themselves are everyday words, so a fix is cheap insurance",
+   "id" : "5752",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): four builtins have the wrong CLASS in PCL's table -- chomp / chop are named unaries in perl (toke.c UNI: `chomp $s, 2` is (chomp $s), 2) and PCL takes the comma; glob / getprotobynumber are LIST operators in perl (LOP: `glob \"*.x\" || \"d\"` is glob(\"*.x\" || \"d\")) and PCL stops before `||`; and `chmod` with no list dies \"invalid number of arguments\" (perl: 0)",
+   "triage" : "in",
+   "triage_reason" : "the parse of core builtins (section 3)"
+}

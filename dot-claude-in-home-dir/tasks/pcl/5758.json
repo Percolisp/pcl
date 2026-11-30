@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-29",
+   "description" : "FILED s543ad (Opus 5.5, 2026-11-29) by the closed-set read, tree 25acbf98 = MAIN-READY-122 (code 12128893), docs/closed-set-reads-s543.md.\n\nREPRODUCER (perl 5.40.3 | PCL):\n    print \"T: \", tell(), \"\\n\";\n    print \"before\\n\"; close; print \"after\\n\";\n  perl: T: -1 / before      PCL: T: 0 / before / after\nperl: pp_sys.c pp_close uses PL_defoutgv when there is no operand (perlfunc close: \"Closes the currently selected filehandle if the argument is omitted\"); pp_tell uses PL_last_in_gv.\n\n\nCELLS (8, tools/closed-set/results/*-final.tsv): close:s01(SILENT) close:s02(SILENT) close:s08b(SILENT) close:s09b(SILENT) tell:s01(SILENT) tell:s02(SILENT) tell:s08b(SILENT) tell:s09b(SILENT)\n",
+   "frequency" : "rare",
+   "frequency_reason" : "a bare `close;` (closes the SELECTED handle, normally STDOUT) or a bare `tell` (the last-read handle) is an unusual spelling; perlfunc documents both defaults",
+   "id" : "5758",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `close` with no argument does not close the currently SELECTED handle (perl: STDOUT, so later prints vanish) and `tell` with no argument answers 0 where perl reads the LAST-READ handle (-1 when none)",
+   "triage" : "in",
+   "triage_reason" : "close / tell defaults: core I/O (section 3)"
+}
