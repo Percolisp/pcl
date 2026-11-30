@@ -36248,10 +36248,15 @@ would consume, so it dies naming the stream (rule 12)."
           (values kind nil))))
 
   (defun %p-libm-arg-form (type form)
-    "FORM coerced for a C argument of sb-alien TYPE."
-    (if (eq type 'double-float)
-        `(%p-libm-double ,form)
-        `(%p-libm-int ,form))))
+    "FORM coerced for a C argument of sb-alien TYPE.  An element of @_ in
+     ARGUMENT form (p-aref-argbox: the alias box a user sub's argument needs,
+     made per call) is READ instead (p-aref): a C argument is a value."
+    (let ((form (if (and (consp form) (eq (car form) 'p-aref-argbox))
+                    (cons 'p-aref (cdr form))
+                    form)))
+      (if (eq type 'double-float)
+          `(%p-libm-double ,form)
+          `(%p-libm-int ,form)))))
 
 (defvar *p-libm-addresses* (make-hash-table :test #'equal)
   "C math function name -> its foreign address, looked up once per process.")
@@ -36266,7 +36271,15 @@ would consume, so it dies naming the stream (rule 12)."
                                name))))))
 
 (declaim (inline %p-libm-double))
-(defun %p-libm-double (x) (coerce (to-number x) 'double-float))
+(defun %p-libm-double (x)
+  "X's number as a C double: %p-plain-num's inline read of a plain number
+   (to-number's own answer for it) before the general to-number, and a
+   fixnum converted in line."
+  (let ((n (or (%p-plain-num x) (to-number x))))
+    (typecase n
+      (double-float n)
+      (fixnum (coerce n 'double-float))
+      (t (coerce n 'double-float)))))
 
 (defun %p-libm-int (x)
   "An int argument: the number truncated, NaN / Inf as 0, clamped to 32 bits."

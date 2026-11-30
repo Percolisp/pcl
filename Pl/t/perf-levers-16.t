@@ -323,13 +323,14 @@ END_PL
          (n '(builtin::pl-libm $name "d" 1)))
     (format t "direct ~A masked ~A~%" (not (eq d (x d)))
             (and (search "float-traps" (string-downcase (prin1-to-string (x d)))) t))
-    (format t "pole ~A masked ~A~%" (not (eq p (x p)))
-            (and (search "float-traps" (string-downcase (prin1-to-string (x p)))) t))
+    (format t "pole ~A masked ~A argbox ~A~%" (not (eq p (x p)))
+            (and (search "float-traps" (string-downcase (prin1-to-string (x p)))) t)
+            (and (search "argbox" (string-downcase (prin1-to-string (x p)))) t))
     (format t "generic-array ~A generic-name ~A~%" (eq g (x g)) (eq n (x n)))))
 (format t "generic-pole ~A~%" (builtin::pl-libm (make-p-box "log10") "d!" 0))
 END_LISP
-    like($out, qr/^direct T masked NIL\npole T masked T\ngeneric-array T generic-name T$/mi,
-         '#5664 a literal libm call compiles to a direct call; only a pole KIND masks the trap; @_ / a variable NAME stay the call')
+    like($out, qr/^direct T masked NIL\npole T masked T argbox NIL\ngeneric-array T generic-name T$/mi,
+         '#5664 a literal libm call compiles to a direct call reading $_[N] as a value (no alias box); only a pole KIND masks the trap; @_ / a variable NAME stay the call')
         or diag $out;
     like($out, qr/^generic-pole -?#?.*INFINITY/mi, '#5664 the run-time path reads the pole marker too')
         or diag $out;

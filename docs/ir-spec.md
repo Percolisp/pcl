@@ -1195,8 +1195,9 @@ lgamma tgamma atanh y0 y1 yn` -- the shim marks exactly these.  A call whose
 NAME and KIND are literal strings, KIND a plain signature, and whose every
 argument is ONE value (a number, a `$` variable, a `$_[N]`; never an array,
 which is flattened) compiles to a direct typed call through SBCL's linkage
-table (a compiler macro: no lookup, list or dispatch at run time; the shim
-writes `$_[0], $_[1]`, never `@_`); any other call takes the run-time path
+table (a compiler macro: no lookup, list or dispatch at run time; a `$_[N]`
+argument is READ as a value, never made the alias box a user sub's argument
+gets; the shim writes `$_[0], $_[1]`, never `@_`); any other call takes the run-time path
 with the same answers.  The names live in the shim that wraps libm
 (`lib/POSIX.pm`: rule 9a); the runtime knows only the signatures.
 
