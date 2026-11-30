@@ -179,6 +179,44 @@ The PPI / parser queue was the parser program (#3694) on both halves: the PPI ha
 
 **Gate at the end:** 346 files / 11,660 rows PASS; sweep 18,761 +0; EVERYDAY 116 of 122; CI green on every push.
 
+## Session s543af (Opus agent, 2026-11-30 .. 12-01; rebased 23:0x onto 39976605 = MAIN-READY-125, the end bars taken once on the rebased tree; cut off by a usage limit 23:2x, resumed 00:11) -- THE FIRST STRUCTURAL BATCH: overload dispatch as ONE function, the port of perl's `Perl_amagic_call` (`%p-amagic-call` + `*p-amagic-table*`); #960 = #1915 = #3880, #1001, #5761, #961, #5792 done, #5762 in part, #1006 measured and handed back; #5790-#5793 filed; no emission change (corpus-diff identical), generation v2-17700 (main's)
+
+**Bars (on the rebased tree, base 39976605):** the widened closed-set matrix (1,433 cells) SAME 696 -> 1,183, every
+differing cell keyed (#1006 92, #5790 71, DECIDED:ref-address 45, #5762 19, #5793 9, #5791 4; the committed 777: SAME
+402 -> 675, the 332 finding cells -> 55); full gate 382 files / 12,734 rows PASS (logs/end-gate-r.log); sweep TOTAL
+passing 18,826 -> 18,829 (bop.t 462 463 465, #960, edited out by hand), 0 new, GATE clean, magic.t / method.t
+"unstable" and identical base / tree when run alone; ir-conform 337 / 0 / 0 stale; ir-host-leak 31; the board's
+overload files: Role-Tiny overload.t 14/1 -> 15/0 (row 4, #1915, out of cpan-board14-fails), the other 17 and
+Test-Simple's 3 unmoved; the companion one-file runs (48 files + perl's lib/overload*.t, base 39976605 vs tree): op/bop.t 485/12 -> 488/9 (rows 464 465 467, #1915, out of perl-suite-fails), op/smartmatch.t 57/293 -> 56/294 (row 32 passed on nothing: the eval text's `~~' read as `~ ~', smart match OUT; registered), op/tie.t TIMEOUT on both (57/31 vs 57/32: the cut point), the rest unmoved; ROSETTA 626 -> 626 of 650 (buckets 0); EVERYDAY 116 -> 116 of 122 (the second run, buckets 0); the bench (base 39976605 -> tree, PCL seconds, BENCH_K=3, one exclusive leg, logs/bench-r.log): ovlsub 0.1032 ->
+0.1079 (+4.6 %), ovlbool 0.4380 -> 0.4541 (+3.7 %), refderef +1.5 %, refderefov +1.5 %, pack +0.9 %, packunpk -0.6 %,
+cfor +1.2 %, arith +0.8 %, boxarith +2.9 % -- every row inside the noise band of `docs/caller-implementation.md` "What
+it costs" (rows >= 0.1 s: -3.8 .. +4.9 %), none flagged; the own-hit paths of ovlsub / ovlbool are textually the
+base's (one p-find-overload, one p-call-overload).
+
+**Member 0 (the instrument and the exposure).**  (a) set B re-run on the base: one cell moved against the committed
+run, an address-dependent `none-1` cell.  (b) ten new shapes (inheritance of the handler / fallback / nomethod, a
+subclass overriding fallback, two classes with different fallbacks, a chain, `no overload`): 656 cells; inheritance
+agreed with perl; filed #5790 (`no overload` compiles to nothing), #5791 (`x` converts in the wrong order), #5792 (a
+-X answer is not truth-tested).  (c) perl's not_found rule beside every overload entry of a scratch runtime, over 910
+programs (Pl/t, perl-tests, cpan-tests, the board's and the companion's overload files, Rosetta, everyday): 13
+would-die sites -- 9 perl-dies-too (four Pl/t/overload-01.t rows that asserted PCL's answers, raw-verdict's #934
+rows, Role-Tiny overload.t row 4, bop.t 540 / 546), 2 PCL gaps (pack's and uniqnum's `$v + 0`), 1 OUT (`~~` in an eval
+text); Rosetta and everyday printed none.  The copy constructor's IF-SHARED sites (Tally, Oscalar, 1253-Set) are
+unshared in perl.
+
+**Member 1 (the refactor):** the dispatcher and the table answer what the six sites answered (the rows' `:today`
+plists carried the differences); the widened matrix moved zero cells (address-dependent none-1 cells vary run to run);
+corpus-diff identical across 111 files.  Machinery 631 lines / 21 forms -> 759 / 37 (the table ~100 of them); readers
+of `%p-overload-fallback-of` 3 -> 1, `"nomethod"` 8 in 5 functions -> 2 in 1.  **Member 3a (the two gaps, before the
+die):** `builtin::numify` (PCL's own builtin, perl's SvNV) at pack's seven argument sites and in uniqnum / uniqint;
+pack.t 5652/73 = baseline.  **Member 2 (not_found):** perl's rule in ONE place, perl's two message shapes; the
+assignment variants' own path; the base operators' ordinary bodies extracted (`%p-+-plain` ..) so `%p-assign-op` runs
+them on a default; four Pl/t rows rewritten by the expectation rule.  **Member 3:** neg / abs / ! / ++ rows, ($o, 1,
+undef), the SvIV of a three-way answer, #961's address + declassing and `~.`'s sv_2num, #5792.  **Member 4:**
+MEASURED, NOT SHIPPED -- the copy constructor's SHARED test needs reference counts (the measurement and three options
+in #1006; FLAGGED).  **Member 5 (#5762 in part):** `${}` / `*{}` through `%p-deref-overload`, `&.=` `|.=` `^.=` through
+`%p-assign-op`; `<>` and `qr` not taken; filed #5793 (`*{$ref}` of a non-glob reference reads its string).
+
 ## Session s543ae (Opus agent, 2026-11-29; stopped on order 12:16 with member 1 as a patch; resumed 2026-11-30 19:49 on 019fd9e6 = MAIN-READY-123, rebased 21:0x onto 8c6e3f0e = MAIN-READY-124, the end bars taken on the rebased tree) -- a RUNTIME batch with no parser file: a tied scalar as a handle operand (#5680, a regression of s543n), the cost of a POSIX math call (#5664) and of a leading Unicode `\b` (#5646), 4-arg select across a child's exit (#5384), JSON::PP's incremental parser after a die (#5642, measured: `use bytes`); #5770-#5778 filed; no emission change, generation v2-17700 (main's)
 
 - **Member 1 (#5680, FIXED).**  `%p-fh-operand`: a handle USE slot's operand that is a TIED scalar is read ONCE (the existing `%p-fetch-once` box) and the value goes to the one resolver `%p-resolve-fh` as an untied scalar's would; at %p-fh-arg's evaluated arm (not an opener's install slot), p-readline, %p-out-fh-or-fail.  `<$t>` holding `\*DATA` or a lexical handle died "Not a GLOB reference" since s543n.  113 probe rows perl = tree but readline of a handle NAME string (perl FETCHes twice there: not emulated).  Companion op/tie_fetch_count.t 57/0 -> 141/0 (84 FIXED; the file stops at its smart-match refusal again), the three baselines edited by hand.  Guard tie-fetch-once-01.t program 6.
