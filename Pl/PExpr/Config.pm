@@ -570,14 +570,26 @@ our %CLASS_OF_TOKE = (
 # `overloaded` keeps the class it had (s543ag STOP.md lists them for review).
 our %PCL_WORD_CLASS = (overloaded => 'UNIOP', 'overload-strval' => 'UNIOP');
 
+# Three FUN0 keywords are keywords only under a feature of ANOTHER name
+# (feature.pm): `__SUB__` (current_sub), `break` (switch), `__CLASS__` (class).
+# None reaches the operand parse AS the keyword: Pl::Parser's
+# _rewrite_current_sub turns every `__SUB__` the feature (or `CORE::`) makes
+# one into `(\&name)` / its anon-sub variable / `scalar(undef)` before any
+# expression is parsed (#2691), and PCL refuses the switch and class features
+# (docs/not-supported.md).  A word of these names the parse sees is the
+# program's own word -- a bareword or a user sub -- never a FUNC0 keyword
+# (s543ag dual-run: t/op/current_sub.t's `is __SUB__, "__SUB__", ...`).
+our %KEYWORD_UNDER_OTHER_FEATURE = (__SUB__ => 'current_sub', break => 'switch',
+                                    __CLASS__ => 'class');
+
 # The CLASS of keyword NAME -- 'UNIOP' | 'LSTOP' | 'FUNC0' | 'FUNC1' -- or undef
 # for a name that is no keyword with a class (a user sub, an unknown word, a
-# syntax keyword such as `my` or `sub`).  Whether the keyword IS the builtin at
-# a given call site (a feature-gated keyword, an override) is the caller's
-# question: Pl::PExpr::word_class.
+# syntax keyword such as `my` or `sub`, a keyword of another name's feature).
+# Whether the keyword IS the builtin at a given call site (a feature-gated
+# keyword, an override) is the caller's question: Pl::PExpr::word_class.
 sub keyword_class {
   my $name = shift;
-  return undef if !defined $name;
+  return undef if !defined $name || $KEYWORD_UNDER_OTHER_FEATURE{$name};
   my $toke = $KEYWORD_TOKE{$name};
   return $PCL_WORD_CLASS{$name} if !defined $toke;
   return $CLASS_OF_TOKE{$toke}

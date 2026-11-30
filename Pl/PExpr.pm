@@ -2576,11 +2576,10 @@ sub _extend_high_prec {
 sub word_class {
   my ($self, $name, $tok) = @_;
   return 'LSTOP' if !defined $name || !length $name;
-  if (!$self->_gated_sub_here($name, $tok)
-      && !$self->_builtin_overridden_here($name, $tok)) {
-    my $c = Pl::PExpr::Config::keyword_class($name);
-    return $c if defined $c;
-  }
+  my $c = Pl::PExpr::Config::keyword_class($name);
+  return $c if defined $c
+            && !$self->_gated_sub_here($name, $tok)
+            && !$self->_builtin_overridden_here($name, $tok);
   return $self->_declared_class($name) // 'LSTOP';
 }
 
