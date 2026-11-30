@@ -19272,6 +19272,27 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
    callers' existing arms answer for everything else."
   (if (and (streamp v) (not (output-stream-p v))) nil v))
 
+(declaim (inline %p-fh-operand))
+(defun %p-fh-operand (x)
+  "A handle USE slot's operand, read ONCE (task #5680): X itself, or -- when X
+   is a TIED scalar -- the box %p-fetch-once makes of ONE FETCH.  perl's
+   builtin reads its handle operand once (rv2gv's get-magic) and resolves the
+   VALUE: `tie $t, ..., $fh; <$t>' reads $fh's next line, one FETCH
+   (op/tie_fetch_count.t).  The box goes to the ONE resolver
+   (%p-resolve-fh) as an untied scalar holding that value would, and every
+   later look inside the builtin -- its tied-HANDLE test, the stream, the
+   non-handle-reference check, a list readline's next record -- reads the
+   box, never the tie again (before: the proxy reached the resolver, which
+   found no handle, and the non-handle-reference check FETCHed, saw a GLOB
+   reference and died `Not a GLOB reference').  Every evaluated handle
+   operand passes here: %p-fh-arg's evaluated arm (every builtin with a
+   handle slot but the openers' install slot), p-readline, and
+   %p-out-fh-or-fail (print / printf / say).  Two type tests on the
+   untied path."
+  (if (and (p-box-p x) (p-tie-proxy-p (p-box-value x)))
+      (%p-fetch-once x)
+      x))
+
 (defun %p-out-fh-or-fail (desig site)
   "Resolve DESIG — the explicit filehandle of print/printf/say, SITE naming
    which — to a stream, or return NIL after doing what PERL does with a handle
@@ -19311,7 +19332,8 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
     ((null desig) (%p-default-out))
     ;; a tied handle answers through its object even when the stream it is
     ;; keyed on cannot be written (a tie inside `local *STDOUT`, #3203)
-    ((let ((s (p-get-stream desig)))
+    ;; DESIG read ONCE, a tied scalar included (%p-fh-operand, #5680).
+    ((let ((s (p-get-stream (%p-fh-operand desig))))
        (if (%p-stream-tie s) s (%p-writable-stream s))))
     (t
      (setf *p-stored-errno* 9)                                 ; EBADF (Linux)
@@ -24371,8 +24393,13 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
        ;; "tst" — symbolic-FH open(\$TST="TST") then bareword use.)
        `',(intern (%pcl-invert-case
                    (subseq (%pcl-invert-case (symbol-name (car fh-form))) 3))))
-      ;; Everything else: evaluate as-is (e.g. $fh variable or complex expression)
-      (t fh-form))))
+      ;; An install slot's evaluated operand is the PLACE the opener writes:
+      ;; as-is (a tied scalar there is perl's STORE, not a FETCH).
+      ((eq call-form-is-a-handle :install) fh-form)
+      ;; Everything else: evaluate it, and read a TIED scalar ONCE, here
+      ;; (%p-fh-operand, task #5680) -- the builtin behind this slot then
+      ;; resolves the value as it would an untied scalar's.
+      (t `(%p-fh-operand ,fh-form)))))
 
 (defun %p-tell-impl (&optional fh)
   "Perl tell - return current file position"
@@ -27043,9 +27070,13 @@ would consume, so it dies naming the stream (rule 12)."
       `(if (eq *wantarray* t)
            (%p-readline-argv-all)
            (%p-readline-argv))
-      `(if (eq *wantarray* t)
-           (%p-readline-all ,(car args))
-           (%p-readline-impl ,@args))))
+      ;; The handle operand is read ONCE, a tied one included (%p-fh-operand,
+      ;; #5680): a list read's records all come from that one value.
+      (let ((fh (gensym "FH")))
+        `(let ((,fh (%p-fh-operand ,(car args))))
+           (if (eq *wantarray* t)
+               (%p-readline-all ,fh)
+               (%p-readline-impl ,fh ,@(cdr args)))))))
 
 ;;; ============================================================
 ;;; Directory I/O Functions

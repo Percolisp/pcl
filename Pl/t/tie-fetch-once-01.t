@@ -45,7 +45,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 37;
+plan tests => 45;
 
 sub run_pcl {
     my ($code) = @_;
@@ -214,3 +214,42 @@ like($once, qr/^p-eval-bless=1 Q$/m,  'a void eval { bless $tied } FETCHes once 
 like($once, qr/^p-eval-var=0$/m,      'a void eval { $tied } never FETCHes');
 like($once, qr/^p-eval-kept=1$/m,     'an eval whose value is kept FETCHes once (control)');
 like($once, qr/^p-eval-loop=1 R$/m,   'a void eval in a loop body: once');
+
+# ---------------------------------------------------------------- program 6
+# #5680 (s543ae): a HANDLE operand that is a tied scalar is read ONCE and its
+# VALUE is the handle -- `tie $t, ..., \*DATA; <$t>` reads DATA's next line
+# (t/op/tie_fetch_count.t row 58, `<readline>`).  It died `Not a GLOB
+# reference` (the tie proxy reached the handle resolver, which found no
+# handle, and the non-handle-reference check FETCHed and saw a GLOB ref).
+# Every expectation is the perl 5.40.3 line; INVERSE: main 019fd9e6 prints
+# h-lex=1 DIED / h-globref=1 DIED and then aborts.
+my $HANDLES = <<'PERL';
+our $n = 0;
+{ package T6; sub TIESCALAR { bless [$_[1]], $_[0] } sub FETCH { $main::n++; $_[0][0] } sub STORE { } }
+open my $g, '<', \"b1\nb2\n" or die;
+tie my $t1, 'T6', $g;     $n = 0; my $l1 = eval { scalar(<$t1>) } // "DIED $@"; print "h-lex=$n $l1";
+tie my $t2, 'T6', \*DATA; $n = 0; my $l2 = eval { scalar(<$t2>) } // "DIED $@"; print "h-globref=$n $l2";
+tie my $t3, 'T6', *DATA;  $n = 0; my $l3 = eval { scalar(<$t3>) } // "DIED $@"; print "h-glob=$n $l3";
+open my $g2, '<', \"c1\nc2\nc3\n" or die;
+tie my $t4, 'T6', $g2; $n = 0; my @l = <$t4>; print "h-list=$n ", scalar(@l), " $l[2]";
+my $buf = ''; open my $o, '>', \$buf or die;
+tie my $t5, 'T6', $o; $n = 0; print {$t5} "x"; printf {$t5} "%s", "y"; print "h-print=$n $buf\n";
+open my $f, '<', __FILE__ or die;
+tie my $t6, 'T6', $f; $n = 0; my $e = -e $t6 ? 1 : 0; print "h-e=$n $e\n";
+opendir my $d, '/' or die;
+tie my $t7, 'T6', $d; $n = 0; my $r = defined(readdir $t7) ? 1 : 0; print "h-readdir=$n $r\n";
+tie my $t8, 'T6', $g; $n = 0; my $z = eof($t8) ? 1 : 0; print "h-eof=$n $z\n";
+__DATA__
+d1
+d2
+PERL
+
+my $handles = run_pcl($HANDLES);
+like($handles, qr/^h-lex=1 b1$/m,      '<$tied> holding a lexical handle reads its line, one FETCH (#5680)');
+like($handles, qr/^h-globref=1 d1$/m,  '<$tied> holding \*DATA reads DATA, one FETCH');
+like($handles, qr/^h-glob=1 d2$/m,     '<$tied> holding *DATA reads DATA, one FETCH');
+like($handles, qr/^h-list=1 3 c3$/m,   'a list <$tied> reads every record from ONE FETCH');
+like($handles, qr/^h-print=2 xy$/m,    'print {$tied} / printf {$tied} write to the FETCHed handle, one FETCH each');
+like($handles, qr/^h-e=1 1$/m,         '-e $tied on a handle: one FETCH');
+like($handles, qr/^h-readdir=1 1$/m,   'readdir $tied on a dirhandle: one FETCH');
+like($handles, qr/^h-eof=1 0$/m,       'eof($tied): one FETCH');
