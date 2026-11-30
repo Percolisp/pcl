@@ -474,3 +474,9 @@ The reviewing session's own task IDs: 5084-5099.  Both batches: Opus 5.5 / xhigh
 * CI on the last pushes of 2026-11-29 (`3781959b` .. `af1f5c5f`): all green (read at the resume).
 * The box was rebooted at 19:17; nothing ran since the stop; `HEAVY.queue` carries the RESUMED marker.
 * **RUNNING (two, the default):** s543ad (its records and six task files, about an hour; merges first) and s543aa (its two exclusive legs, the records, the rebase, `everyday --record`; merges as MAIN-READY-123).  The start message is `s543/resume-1130.md`.  s543ab and s543ae are relaunched as slots free, in the hand-over's order.
+
+## 2026-11-30 19:5x -- s543aa MERGED = MAIN-READY-123 `01737c52`: ROSETTA 622 of 650 (95.7 %); s543ad runs, one slot free
+* **MAIN-READY-123 = `01737c52` (s543aa, v2-17600)**: the gate on merged main 382 files / 12,696 rows PASS (`review/gate-123.log`); `ROSETTA: 622 of 650`, buckets 0; sweep 18,826; EVERYDAY 116 of 122; nine tasks closed; triage 16 ordinary + 90 rare.  The install matrix re-run by the `deps.sh` push: green on all four legs.
+* **The review probes** (`review/probes-1130/`): the list assignment 23 of 23 = perl on the tree; the comma's one new cell, the paren list on the left of `x`, is **#5707** (rare; with it a wrong of main's: `(two(), 3) x 2` in list context) -- ruled not to hold the merge.
+* **RUNNING:** s543ad (told "main is now" at its MERGE-READY if it has not rebased).  **NEXT in the free slot: s543ab** (rebases onto this merge; its two rulings and two review points are in `s543/resume-after-stop.md` section 2), then s543ae.
+* **OWED by the reviewing session:** the CI run of this merge push before the next merge; section 1's proposal for the deep work put to the USER with s543ad's closing table.

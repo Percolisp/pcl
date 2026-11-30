@@ -400,16 +400,16 @@ from the review rounds".
 
 ## Test Status -- CURRENT NUMBERS
 
-**s543, 2026-11-29: main = MAIN-READY-122 `12128893` (generation v2-17500; twenty-four batches merged in
-this session, MAIN-READY-99 .. -122, each with its sha and content in `docs/session-log.md` s543; of 2026-11-27 / 28:
+**s543, 2026-11-30: main = MAIN-READY-123 `01737c52` (generation v2-17600; twenty-five batches merged in
+this session, MAIN-READY-99 .. -123, each with its sha and content in `docs/session-log.md` s543; of 2026-11-27 / 28:
 s543n the filehandle family, s543o the Rosetta instrument, s543m the string-eval residue + the container drop flush,
 s543l the `local` residue, s543t THE FIRST ROSETTA FIX BATCH -- overloading as the big-number classes use it, captures
 restored at a sub's return; s543w the lexer's term position, on the PPI branch; s543u the regex escapes; s543v the slice
-family; s543t2 the capture scope only where a sub body can write the match state; s543x a list operator's first operand; s543y Unicode in names, strings and patterns; of 2026-11-29: s543z the runtime and shim singles).**  Gate
-**382 files / 12,667 rows `Result: PASS`** (measured on merged main); full
+family; s543t2 the capture scope only where a sub body can write the match state; s543x a list operator's first operand; s543y Unicode in names, strings and patterns; of 2026-11-29: s543z the runtime and shim singles; of 2026-11-30: s543aa the expression and lowering singles).**  Gate
+**382 files / 12,696 rows `Result: PASS`** (measured on merged main); full
 sweep **TOTAL passing 18,826**, GATE clean; corpus-diff population 111
 files; ir-conform 337 / 0; ir-host-leak 31; **EVERYDAY 116 of 122
-(95.1 %)**; **ROSETTA 614 of 650 (94.5 %; the held-out corpus, `tools/rosetta-corpus run`; 547 before the fix batches)**; **19 live IN silent wrongs of ORDINARY code + 86 of rare spellings** (the census moves tasks to ordinary: a rise is the census working) (the two numbers
+(95.1 %)**; **ROSETTA 622 of 650 (95.7 %; the held-out corpus, `tools/rosetta-corpus run`; 547 before the fix batches)**; **16 live IN silent wrongs of ORDINARY code + 90 of rare spellings** (the census moves tasks to ordinary: a rise is the census working) (the two numbers
 `tools/task-triage.pl` prints; exit criterion 1 counts the FIRST since the USER's ruling of 2026-11-24, the
 rare ones are listed known divergences; the split is a first pass from the subjects);
 CPAN board (the round s543ac, measured on MAIN-READY-120, the oracle refreshed): **672
@@ -420,7 +420,7 @@ run 133 OK / 104 XDIFF / 238 DIFF, 0 NEW / 0 FIXED / 0 LOST against the edited b
 `a8178635` (161 commits over upstream, 66 groups, 77 catalogued mis-lexes
 fixed at the source; the fork pushed, pull request #459 refreshed; the PPI
 program is CLOSED: `docs/ppi-fix-at-source-s527.md` section 11 says what is left and whose it is).  **THE CENSUS IS COMPLETE: all 103 differing programs carry a cause (`docs/rosetta-plan.md` 6a / 6b; 86 ours).
-**#5740's step 1 is DONE (2026-11-29; the count is at the task's end).  THE DIRECTION (the USER, 2026-11-29): finish what runs, then the structural program of `docs/parser-review-s525.md` section 5 (#3694; checkers first) takes the slots for a session or two.**  **NOTHING RUNS: the session ended 2026-11-29 12:2x; the hand-over is `briefs-and-rules-for-claude-subagents/s543/resume-after-stop.md`** (four batches STOPPED ON ORDER: s543aa, s543ab, s543ad, s543ae; the round s543ac is merged).  Line tracking costs a median
+**#5740's step 1 is DONE (2026-11-29; the count is at the task's end).  THE DIRECTION (the USER, 2026-11-29): finish what runs, then the structural program of `docs/parser-review-s525.md` section 5 (#3694; checkers first) takes the slots for a session or two.**  **The running state is the LAST section of `briefs-and-rules-for-claude-subagents/s543/PAUSE-s543.md`** (resumed 2026-11-30, two subtasks: the stopped batches s543ad, s543ab, s543ae finish in that order).  Line tracking costs a median
 +0.8 % on the bench (the counting loops +16 %: #5103) and +11 % emitted text
 (`docs/caller-implementation.md` "What it costs").  Known default-build limits
 flagged to the USER: `DESTROY` runs at program exit only; a filehandle that

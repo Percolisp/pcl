@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-28",
+   "description" : "FILED s543aa (Opus 5.5, 2026-11-28, tree on 9b762281 + WIP 1), found by member 2's (#4807) probes; PRE-EXISTING (identical on 9b762281).\n\n    my $c = sub { sub { \"inner@_\" } };\n    my $x = $c;\n    print &$x->(6), \"\\n\";\n    perl 5.40.3: inner6        PCL: inner      (exit 0, nothing on stderr)\n\nperl parses `&$x->(6)` as `(&$x)->(6)`: the `&$x` call (with the current @_) returns the inner sub, which the arrow calls with (6).  PCL reads it as `&{ $x->(6) }`: the outer sub gets the 6, and the inner one is called with the caller's @_ (empty here).  The same with `$_` (`&$_->(6)`).  Not the #4807 reduction (that one needs a paren list right after the variable); the paren-less `&$var` term is reduced after the postfix `->` chain binds to `$x`.\n\nfrequency: rare -- no `&$name->(` in the Rosetta corpus, everyday/, lib/, perl-tests/ or cpan-tests/ (grep -E '&\\$[A-Za-z_]\\w*->\\(').\n",
+   "frequency" : "rare",
+   "frequency_reason" : "no `&$name->(` in the Rosetta corpus, everyday/, lib/, perl-tests/ or cpan-tests/; known only from a probe",
+   "id" : "5700",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `&$code->(ARGS)` binds the arrow FIRST -- PCL calls `&{ $code->(ARGS) }` with the current @_, perl calls `(&$code)->(ARGS)`: the ARGS reach the wrong sub",
+   "triage" : "in",
+   "triage_reason" : "a code-ref call through & with a postfix arrow on its result is plain Perl 5 syntax (perlsub, perlref), IN by docs/supported-subset.md section 3"
+}

@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-28",
+   "description" : "FILED s543aa (Opus 5.5, 2026-11-28, tree on 9b762281 + WIP 1-2 + member 3), found by member 3's (#1594) breaking-shape probes; PRE-EXISTING (identical on 9b762281).\n\n    print (Hello); print \"\\n\";\n    perl 5.40.3: an empty line (Hello is the filehandle; $_ printed to an unopened handle, nothing on STDOUT; under -w \"print() on unopened filehandle Hello\")\n    PCL:         Undefined subroutine &main::Hello called at ... line 1.   (exit 255)\n\n#1594's arm (a bareword alone in a BARE paren list is perl's string / the image) deliberately does not take a list whose callee is a builtin or a keyword, so print's parenthesised list keeps today's reading: the call.  perl's rule for `print (WORD)` is the handle (the #2193 / #3183 family, which fixed `print WORD (LIST)`, the word BEFORE the parens).\n\nfrequency: rare -- no `print (Bareword);` with a lone bareword in the Rosetta corpus, everyday/, lib/ or perl-tests/ (a probe-only shape; perl itself warns).\n",
+   "frequency" : "rare",
+   "frequency_reason" : "known only from a probe; perl itself warns (print() on unopened filehandle) for the shape that reaches this",
+   "id" : "5701",
+   "status" : "pending",
+   "subject" : "LOUD (rare): `print (WORD);` -- a lone unknown bareword as print's whole PARENTHESISED argument -- is called (\"Undefined subroutine &main::WORD\"), where perl reads WORD as the FILEHANDLE (prints $_ to it)",
+   "triage" : "in",
+   "triage_reason" : "print FILEHANDLE is core Perl 5 syntax (perlfunc print), IN by docs/supported-subset.md section 3"
+}
