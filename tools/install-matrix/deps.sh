@@ -62,7 +62,11 @@ echo "== PPI is vendored (vendor/PPI); tools/install-pcl checks that it loads ==
 perl -MMoo -e 'print "Moo $Moo::VERSION\n"'
 
 echo "== SBCL $SBCL_VERSION (pinned binary from sbcl.org) =="
-curl -fsSL -o /tmp/sbcl.tar.bz2 \
+# The retries are for the download host: the weekly run of 2026-11-30 lost
+# the ubuntu:22.04 leg to "curl: (18) transfer closed with N bytes remaining"
+# while the other three legs fetched the same file.  The same flags as
+# .github/workflows/ci.yml; --retry-all-errors needs curl 7.71 (22.04 has 7.81).
+curl -fsSL --retry 5 --retry-delay 15 --retry-all-errors -o /tmp/sbcl.tar.bz2 \
     "https://downloads.sourceforge.net/project/sbcl/sbcl/${SBCL_VERSION}/sbcl-${SBCL_VERSION}-x86-64-linux-binary.tar.bz2"
 tar -xjf /tmp/sbcl.tar.bz2 -C /tmp
 ( cd "/tmp/sbcl-${SBCL_VERSION}-x86-64-linux" && INSTALL_ROOT="$HOME/sbcl" sh install.sh )
