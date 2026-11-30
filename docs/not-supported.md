@@ -774,6 +774,14 @@ points.  Affects `op/ver.t` tests 21/23/25 and `op/chr.t` tests 10-13 (both
 the `use bytes` block; chr.t asks for `chr(-1)` to be the single byte `\xFF`
 under the pragma, where PCL keeps the un-pragma'd `\x{FFFD}`), and two rows of
 `t/io/utf8.t` (its `{ use bytes; $y = length($a) }` blocks at lines 82 and 100).
+On the CPAN board it reaches JSON::PP's INCREMENTAL parser in character mode
+(`JSON::PP->new->incr_parse($text)` where `$text` holds a character above 255):
+`JSON::PP::IncrParser::incr_parse` cuts the consumed text with `use bytes;
+substr($incr_text, $offset)` at the BYTE offset its decoder measured on the
+encoded text, so after the first wide character the next object starts
+mid-text and dies "malformed JSON string" (JSON-PP `t/119_incr_parse_utf8.t`
+rows 19-24; measured s543ae, #5642).  `decode` / `decode_json` are not
+affected.
 
 **`bytes::length` — the pragma's CALLABLE half — DOES work** (task #1698, s473t5d).
 `bytes::length($s)` is `utf8::is_utf8($s) ? <utf8 octet count> : length($s)` in
