@@ -468,3 +468,9 @@ The reviewing session's own task IDs: 5084-5099.  Both batches: Opus 5.5 / xhigh
 * **s543ab** `8694f1aa`: members 1 2 4 done; member 3 broke two rows of `parser2-02.t` in the full gate (the split applied to an eval text`s LAST statement turns a loud refusal into a silent wrong value; one text row).  Rulings in the hand-over.
 * **s543ae** `1390e886` (no commit): member 1 (#5680) as a patch in its scratch; members 2-5 not started.
 * Main`s task store holds the four batches` uncommitted task files: they go in with each merge.  CI on the last two pushes was still running at the stop.
+
+## 2026-11-30 19:3x -- RESUMED (the USER: continue); the install matrix's red leg was a cut download; s543ad and s543aa relaunched
+* **The weekly `install-matrix` run of 2026-11-30 (schedule) failed on ubuntu:22.04 only**: `curl: (18) transfer closed with 2363834 bytes remaining to read` while fetching the pinned SBCL 2.5.2 binary; debian:12 fetched the same file in the same run, ubuntu:24.04 and debian:13 passed.  Not a PCL defect.  `tools/install-matrix/deps.sh` had no retries (`.github/workflows/ci.yml` has had them): the same flags added, `prove tools/t/install-container.t` on ubuntu:22.04 / SBCL 2.5.2 run locally first (the rule for a change under `tools/install-matrix/`); the push re-runs the matrix by its path filter.
+* CI on the last pushes of 2026-11-29 (`3781959b` .. `af1f5c5f`): all green (read at the resume).
+* The box was rebooted at 19:17; nothing ran since the stop; `HEAVY.queue` carries the RESUMED marker.
+* **RUNNING (two, the default):** s543ad (its records and six task files, about an hour; merges first) and s543aa (its two exclusive legs, the records, the rebase, `everyday --record`; merges as MAIN-READY-123).  The start message is `s543/resume-1130.md`.  s543ab and s543ae are relaunched as slots free, in the hand-over's order.
