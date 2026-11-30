@@ -486,3 +486,8 @@ The reviewing session's own task IDs: 5084-5099.  Both batches: Opus 5.5 / xhigh
 * **RUNNING (two):** s543ab (rebased onto this main; rulings (i) and (ii) of `s543/resume-after-stop.md` section 2 for member 3; two review points at its merge) and s543ae (the runtime batch; member 1 from its patch).  Merge order: s543ab, then s543ae.
 * Task files still uncommitted on main: s543ab's (#5720-#5723, #2058, #5330) and #4904 -- they go in with its merge.
 * **OWED by the reviewing session:** the CI run of this push before the next merge; the deep-work proposal (hand-over section 1 + the closing table) put to the USER.
+
+## 2026-11-30 20:2x -- THE USER AGREED to the order of the structural work; s543af's brief is written, NOT launched (no free slot)
+* **The order:** (1) overload dispatch as one function (a port of `Perl_amagic_call`; `s543/s543af-prompt.md`, IDs 5790-5809, v2-17900 reserved and expected unused), (2) the builtin class table (1b), (3) `local` port-or-list, decided with the USER later.  DECIDED s543 has the line.
+* **s543af launches in the FIRST free slot** (a NEW worktree: `isolation: worktree`, model `opus`; tell it to rebase onto main first).  It is a runtime batch and may run beside s543ae; the class-table brief (a parser batch) is written after s543ab has merged and is not launched beside another `Pl/` batch.
+* **RUNNING (two):** s543ab, s543ae.
