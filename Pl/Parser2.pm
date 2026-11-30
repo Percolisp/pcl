@@ -8623,11 +8623,13 @@ sub _is_method_name_word {
 sub _zero_arity_builtins {
   my ($self) = @_;
   return $self->{_zero_arity} ||= do {
-    # The ONE arity table (Pl::PExpr::Config), read through PExpr as every
-    # other consumer does — never a second list of builtin names here.
-    my $t = Pl::PExpr->new->known_no_of_params;
+    # The builtins that take NO operand are a CLASS (s543ag): perl's FUNC0
+    # keywords, the class table's (Pl::PExpr::Config::keyword_class) -- after
+    # one of them toke.c expects an OPERATOR, so a `/` is division.  Never a
+    # second list of builtin names here, and not the arity table either.
     +{ map { $_ => 1 }
-       grep { defined $t->{$_} && !ref $t->{$_} && $t->{$_} == 0 } keys %$t };
+       grep { (Pl::PExpr::Config::keyword_class($_) // '') eq 'FUNC0' }
+       keys %Pl::PExpr::Config::KEYWORD_TOKE };
   };
 }
 

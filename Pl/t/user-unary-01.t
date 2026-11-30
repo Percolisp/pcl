@@ -51,7 +51,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 31;
+plan tests => 33;
 
 sub write_pl {
     my ($code) = @_;
@@ -323,4 +323,45 @@ my $k = glob("x-s543ag-none") ? "y" : "n";       print "g:$k\n";
 my @l = map { glob $_ } "a-s543ag";              print "h:@l\n";
 my @m = (getprotobynumber(6), 1);                print "i:", scalar(@m), "\n";
 print "j:", scalar(getprotobynumber 6), "\n";
+PL
+
+# (5) the six names that had NO row (#5753): lock / reset / study are named
+#     unaries (`(lock $s, 2)` has two elements; PCL read `lock $s, 2` as the
+#     indirect method call $s->lock(2) and died), unlink / pipe / select list
+#     operators.
+both_agree(<<'PL', '#5753: lock / reset / study take one operand, unlink / pipe / select a list');
+no warnings;
+my $s = "Ab";
+my @l = (lock $s, 2);                            print "a:", scalar(@l), "\n";
+my @r = (reset "x", 2);                          print "b:", scalar(@r), "\n";
+my @t = (study "x", 2);                          print "c:", scalar(@t), "\n";
+print "d:", lock $s, "\n";
+sub rf { return study "x", 2 } my @q = rf();     print "e:", scalar(@q), "\n";
+my @p = ("p"); push @p, reset "x", 2;            print "f:", scalar(@p), "\n";
+my $n = study $s . "c";                          print "h:", ($n ? 1 : 0), "\n";
+my $u = lock $s || 9;                            print "i:$u\n";
+my $v = study $s ? "y" : "n";                    print "j:$v\n";
+my $w = (reset or 9);                            print "k:$w\n";
+open(my $o, ">", "/tmp/s543ag-uu-$$.txt") or die; close $o;
+my $k = unlink "/tmp/s543ag-uu-$$.txt", "/tmp/s543ag-none-$$";  print "l:$k\n";
+my @x = (unlink "/tmp/s543ag-none-$$" || "/tmp/s543ag-none2-$$");  print "m:@x\n";
+my $old = select STDERR; select $old;            print "n:", ($old eq "main::STDOUT" ? "ok" : $old), "\n";
+my $sp = select(STDOUT);                         print "o:", ($sp =~ /STDOUT/ ? "ok" : $sp), "\n";
+my $pr = pipe(my $rd, my $wr);                   print "p:$pr\n";
+my $pq = (pipe PR, PW or 9);                     print "q:$pq\n";
+PL
+
+# (6) chmod's prototype is `(@)`: an EMPTY list is legal and answers 0 (#5752's
+#     three ARITY cells; PCL's chmod demanded a mode and died).
+both_agree(<<'PL', '#5752: chmod with no list answers 0; chmod MODE, LIST unchanged');
+no warnings;
+$_ = "/tmp/s543ag-none";
+my $a = chmod;                                   print "a:$a\n";
+my $b = chmod();                                 print "b:$b\n";
+my $c = -chmod;                                  print "c:$c\n";
+my @e = (); my $d = chmod @e;                    print "d:$d\n";
+open(my $o, ">", "/tmp/s543ag-uc-$$") or die; close $o;
+my $f = chmod 0600, "/tmp/s543ag-uc-$$";         print "f:$f\n";
+unlink "/tmp/s543ag-uc-$$";
+my $h = chmod 0644, "/tmp/s543ag-none", "/tmp/s543ag-none2";  print "h:$h\n";
 PL

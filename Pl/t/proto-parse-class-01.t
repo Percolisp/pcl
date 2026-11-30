@@ -142,6 +142,7 @@ PL
 # drifted entry fails here.  Every macro has an operand rule
 # (%CLASS_OF_TOKE), and PCL's own non-perl rows never shadow a keyword.
 {
+    no warnings 'once';
     require Pl::PExpr::Config;
     my $extract = "$project_root/tools/closed-set/opcodes-5.40.3.tsv";
     my (%x, @bad);

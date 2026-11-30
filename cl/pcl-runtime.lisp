@@ -28045,12 +28045,16 @@ would consume, so it dies naming the stream (rule 12)."
       nil)
     (error () (%pcl-save-errno) nil)))
 
-(defun p-chmod (mode &rest files)
-  "Perl chmod MODE, LIST — change permissions. Returns count changed.
+(defun p-chmod (&optional (mode nil mode-p) &rest files)
+  "Perl chmod LIST — change permissions; the MODE is the LIST's first element.
+   Returns count changed.  An EMPTY list is legal and changes nothing: `chmod`,
+   `chmod()` answer 0 (perl's prototype is (@), #5752).
    A filehandle in the LIST is fchmod'd by descriptor; everything else is a path.
    (Only an actual open stream is treated as a handle — a plain string is always
    a filename, so chmod 0644, 'a' is never mistaken for a handle named 'a'.)
    The LIST is flattened like p-kill's (`chmod 0644, @files`, #2923)."
+  (unless mode-p
+    (return-from p-chmod 0))
   (let ((m (truncate (to-number mode)))
         (count 0))
     (loop for f across (p-flatten-args files) do

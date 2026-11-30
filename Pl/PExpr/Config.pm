@@ -414,23 +414,18 @@ sub _core_slots {
 
 # Does core builtin NAME take AT MOST ONE argument -- a named unary or nullary
 # operator, which binds tighter than the comma and so can never swallow one
-# (`shift, ...` `lc $x, ...` `time, ...`)?  Asked of the running perl's
-# prototype("CORE::NAME"): one slot or none and no slurpy tail.  A keyword with
-# no prototype (`print`, `defined`, `sort`) or that is no keyword says NO --
-# the conservative answer (#5005, TokenUtils::lowprec_split_safe).
-my %CORE_ONE_ARG;
+# (`shift, ...` `lc $x, ...` `time, ...`)?  That is a CLASS question, asked of
+# the class table (UNIOP or FUNC0; s543ag): the prototype mispredicts it --
+# `chomp`, `defined`, `eval` have none and are named unaries, `glob` `(_;)`
+# and `getprotobynumber` `($;)` read as one slot and are list operators.
+# `not` (FUNC1) binds LOOSER than the comma: `not $a, $b` is not($a, $b).
+# A list operator or no keyword at all says NO -- the conservative answer
+# (#5005, TokenUtils::lowprec_split_safe).
 sub core_takes_one_arg {
   my $name = shift;
-  return 0 if !defined $name || !length $name;
-  return $CORE_ONE_ARG{$name} if exists $CORE_ONE_ARG{$name};
-  # `not` (prototype `$;`) binds LOOSER than the comma: `not $a, $b` is
-  # not($a, $b).
-  return $CORE_ONE_ARG{$name} = 0 if $name eq 'not' || !is_core_keyword($name);
-  my $p = eval { prototype("CORE::$name") };
-  return $CORE_ONE_ARG{$name} = 0 if !defined $p;
-  return $CORE_ONE_ARG{$name} = 1 if $p eq '';
-  my $rec = _core_slots($name);
-  return $CORE_ONE_ARG{$name} = ($rec && !defined $rec->[1] && @{ $rec->[0] } <= 1) ? 1 : 0;
+  return 0 if !defined $name || !exists $Pl::PExpr::Config::KEYWORD_TOKE{$name};
+  my $class = keyword_class($name) // return 0;
+  return ($class eq 'UNIOP' || $class eq 'FUNC0') ? 1 : 0;
 }
 
 # 'LIST' | 'SCALAR' | undef (= inherit the caller's context), for ARGUMENT
@@ -642,6 +637,8 @@ has known_no_of_params => (
       # "select", "syscall", "sysread", "sysseek", "syswrite", "tell",
       # "telldir", "truncate", "warn", "write"
       binmode    => [1, 2],       # binmode FH or binmode FH, LAYER
+      pipe       => 2,            # pipe READHANDLE, WRITEHANDLE  `(**)`
+      select     => [0, 1, 4],    # select / select FH / select RBITS, WBITS, EBITS, TIMEOUT
       eof        => [0, 1],       # eof or eof FH
       fcntl      => 3,            # fcntl FH, FUNCTION, SCALAR
       fileno     => 1,            # fileno FH
@@ -709,7 +706,9 @@ has known_no_of_params => (
       mkdir      => [0, 1, 2, -2], # mkdir [DIR [, MODE]] defaults to $_
       rmdir      => [0, 1, -2],   # rmdir [DIR] defaults to $_
       rename     => 2,            # rename OLD, NEW
-      chmod      => -12,          # chmod MODE, LIST (1 before list)
+      chmod      => -1,           # chmod LIST: `(@)`, the MODE is the list's first
+                                  # element and an empty list is legal (= 0, #5752)
+      unlink     => [-1, -2],     # unlink LIST, defaults to $_  (`(@)` + the op's u flag)
       umask      => [0, 1],       # umask or umask EXPR
       link       => 2,            # link OLD, NEW
       symlink    => 2,            # symlink OLD, NEW
@@ -806,6 +805,13 @@ has known_no_of_params => (
 
       # Misc
       sleep      => [0, 1],     # sleep or sleep EXPR
+      # Three named unaries the table lacked until s543ag (#5753; the class
+      # table gives the CLASS, these rows the arity -- and they make the words
+      # builtins for the membership readers: `lock $s, 2` was read as the
+      # indirect method call $s->lock(2)).
+      lock       => 1,          # lock THING   `(\[$@%&*])`
+      reset      => [0, 1],     # reset [EXPR]  `(;$)`
+      study      => [0, 1, -2], # study [SCALAR], defaults to $_  `(_)`
       alarm      => [0, 1],     # alarm or alarm EXPR
       evalbytes  => [0, 1, -2], # evalbytes [EXPR] defaults to $_
       print      => -1,         # print [FH] LIST (special handling)
