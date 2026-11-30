@@ -598,7 +598,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | name | kind | lambda list | ctx | coerce | magic | dies | dynamic | phase | host |
 |---|---|---|---|---|---|---|---|---|---|
 | `p-chdir` | function | `(&optional dir)` | — | — | — | — | — | — | — |
-| `p-chmod` | function | `(mode &rest files)` | — | — | — | — | — | — | — |
+| `p-chmod` | function | `(&optional (mode nil mode-p) &rest files)` | — | — | — | — | — | — | — |
 | `p-chown` | function | `(&optional (uid nil uid-p) (gid nil gid-p) &rest files)` | — | — | — | — | — | — | — |
 | `p-cwd` | function | `nil` | — | — | — | — | — | — | — |
 | `p-getcwd` | function | `nil` | — | — | — | — | — | — | — |
