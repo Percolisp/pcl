@@ -42,7 +42,10 @@ use Fcntl ();
 our $VERSION = '2.13';
 
 sub _croak { require Carp; Carp::croak(@_) }
-# perl's XS and %reimpl functions check their argument COUNT first.
+# perl's XS and %reimpl functions check their argument COUNT first.  The
+# check reads `scalar(@_)`, never a bare `@_` operand: under PCL the bare
+# array takes the comparison's overload path, ~45 ns a call -- a third of a
+# floor() call (#5664).
 sub _usage { require Carp; Carp::croak("Usage: POSIX::$_[0]") }
 # a constant the platform does not define dies at the CALL, as perl's XS does
 sub _no_macro { require Carp; Carp::croak($_[0]) }
@@ -348,72 +351,78 @@ sub SIG_SETMASK () { 2 }
 # runtime's one generic seam, builtin::libm(NAME, C-SIGNATURE, ARGS).  No
 # prototypes: perl's XS functions have none (`floor $x < 1` is
 # floor($x < 1)); the argument COUNT is checked as perl's XS checks it.
-sub acos      { _usage('acos(x)') if @_ != 1;      builtin::libm('acos', 'd', $_[0]) }
-sub asin      { _usage('asin(x)') if @_ != 1;      builtin::libm('asin', 'd', $_[0]) }
-sub atan      { _usage('atan(x)') if @_ != 1;      builtin::libm('atan', 'd', $_[0]) }
-sub cosh      { _usage('cosh(x)') if @_ != 1;      builtin::libm('cosh', 'd', $_[0]) }
-sub sinh      { _usage('sinh(x)') if @_ != 1;      builtin::libm('sinh', 'd', $_[0]) }
-sub tan       { _usage('tan(x)') if @_ != 1;       builtin::libm('tan', 'd', $_[0]) }
-sub tanh      { _usage('tanh(x)') if @_ != 1;      builtin::libm('tanh', 'd', $_[0]) }
-sub acosh     { _usage('acosh(x)') if @_ != 1;     builtin::libm('acosh', 'd', $_[0]) }
-sub asinh     { _usage('asinh(x)') if @_ != 1;     builtin::libm('asinh', 'd', $_[0]) }
-sub atanh     { _usage('atanh(x)') if @_ != 1;     builtin::libm('atanh', 'd', $_[0]) }
-sub cbrt      { _usage('cbrt(x)') if @_ != 1;      builtin::libm('cbrt', 'd', $_[0]) }
-sub ceil      { _usage('ceil(x)') if @_ != 1;      builtin::libm('ceil', 'd', $_[0]) }
-sub floor     { _usage('floor(x)') if @_ != 1;     builtin::libm('floor', 'd', $_[0]) }
-sub erf       { _usage('erf(x)') if @_ != 1;       builtin::libm('erf', 'd', $_[0]) }
-sub erfc      { _usage('erfc(x)') if @_ != 1;      builtin::libm('erfc', 'd', $_[0]) }
-sub exp2      { _usage('exp2(x)') if @_ != 1;      builtin::libm('exp2', 'd', $_[0]) }
-sub expm1     { _usage('expm1(x)') if @_ != 1;     builtin::libm('expm1', 'd', $_[0]) }
-sub lgamma    { _usage('lgamma(x)') if @_ != 1;    builtin::libm('lgamma', 'd', $_[0]) }
-sub tgamma    { _usage('tgamma(x)') if @_ != 1;    builtin::libm('tgamma', 'd', $_[0]) }
-sub log1p     { _usage('log1p(x)') if @_ != 1;     builtin::libm('log1p', 'd', $_[0]) }
-sub log2      { _usage('log2(x)') if @_ != 1;      builtin::libm('log2', 'd', $_[0]) }
-sub log10     { _usage('log10(x)') if @_ != 1;     builtin::libm('log10', 'd', $_[0]) }
-sub logb      { _usage('logb(x)') if @_ != 1;      builtin::libm('logb', 'd', $_[0]) }
-sub nearbyint { _usage('nearbyint(x)') if @_ != 1; builtin::libm('nearbyint', 'd', $_[0]) }
-sub rint      { _usage('rint(x)') if @_ != 1;      builtin::libm('rint', 'd', $_[0]) }
-sub round     { _usage('round(x)') if @_ != 1;     builtin::libm('round', 'd', $_[0]) }
-sub trunc     { _usage('trunc(x)') if @_ != 1;     builtin::libm('trunc', 'd', $_[0]) }
-sub j0        { _usage('j0(x)') if @_ != 1;        builtin::libm('j0', 'd', $_[0]) }
-sub j1        { _usage('j1(x)') if @_ != 1;        builtin::libm('j1', 'd', $_[0]) }
-sub y0        { _usage('y0(x)') if @_ != 1;        builtin::libm('y0', 'd', $_[0]) }
-sub y1        { _usage('y1(x)') if @_ != 1;        builtin::libm('y1', 'd', $_[0]) }
-sub copysign  { _usage('copysign(x, y)') if @_ != 2;  builtin::libm('copysign', 'dd', @_) }
-sub fdim      { _usage('fdim(x, y)') if @_ != 2;      builtin::libm('fdim', 'dd', @_) }
-sub fmax      { _usage('fmax(x, y)') if @_ != 2;      builtin::libm('fmax', 'dd', @_) }
-sub fmin      { _usage('fmin(x, y)') if @_ != 2;      builtin::libm('fmin', 'dd', @_) }
-sub fmod      { _usage('fmod(x, y)') if @_ != 2;      builtin::libm('fmod', 'dd', @_) }
-sub hypot     { _usage('hypot(x, y)') if @_ != 2;     builtin::libm('hypot', 'dd', @_) }
-sub nextafter { _usage('nextafter(x, y)') if @_ != 2; builtin::libm('nextafter', 'dd', @_) }
+# A `!` after the C-SIGNATURE marks a function with a POLE (C99 Annex F's
+# divide-by-zero: log10(0), atanh(1), lgamma(-2), y0(0), ...): only that call
+# runs with the divide-by-zero trap masked, which costs ten times the call
+# (#5664).  The arguments are written out ($_[0], $_[1]), never @_: one
+# value each, so the call compiles to a direct C call (ir-spec "Host
+# libraries -- the C math library").
+sub acos      { _usage('acos(x)') if scalar(@_) != 1;      builtin::libm('acos', 'd', $_[0]) }
+sub asin      { _usage('asin(x)') if scalar(@_) != 1;      builtin::libm('asin', 'd', $_[0]) }
+sub atan      { _usage('atan(x)') if scalar(@_) != 1;      builtin::libm('atan', 'd', $_[0]) }
+sub cosh      { _usage('cosh(x)') if scalar(@_) != 1;      builtin::libm('cosh', 'd', $_[0]) }
+sub sinh      { _usage('sinh(x)') if scalar(@_) != 1;      builtin::libm('sinh', 'd', $_[0]) }
+sub tan       { _usage('tan(x)') if scalar(@_) != 1;       builtin::libm('tan', 'd', $_[0]) }
+sub tanh      { _usage('tanh(x)') if scalar(@_) != 1;      builtin::libm('tanh', 'd', $_[0]) }
+sub acosh     { _usage('acosh(x)') if scalar(@_) != 1;     builtin::libm('acosh', 'd', $_[0]) }
+sub asinh     { _usage('asinh(x)') if scalar(@_) != 1;     builtin::libm('asinh', 'd', $_[0]) }
+sub atanh     { _usage('atanh(x)') if scalar(@_) != 1;     builtin::libm('atanh', 'd!', $_[0]) }
+sub cbrt      { _usage('cbrt(x)') if scalar(@_) != 1;      builtin::libm('cbrt', 'd', $_[0]) }
+sub ceil      { _usage('ceil(x)') if scalar(@_) != 1;      builtin::libm('ceil', 'd', $_[0]) }
+sub floor     { _usage('floor(x)') if scalar(@_) != 1;     builtin::libm('floor', 'd', $_[0]) }
+sub erf       { _usage('erf(x)') if scalar(@_) != 1;       builtin::libm('erf', 'd', $_[0]) }
+sub erfc      { _usage('erfc(x)') if scalar(@_) != 1;      builtin::libm('erfc', 'd', $_[0]) }
+sub exp2      { _usage('exp2(x)') if scalar(@_) != 1;      builtin::libm('exp2', 'd', $_[0]) }
+sub expm1     { _usage('expm1(x)') if scalar(@_) != 1;     builtin::libm('expm1', 'd', $_[0]) }
+sub lgamma    { _usage('lgamma(x)') if scalar(@_) != 1;    builtin::libm('lgamma', 'd!', $_[0]) }
+sub tgamma    { _usage('tgamma(x)') if scalar(@_) != 1;    builtin::libm('tgamma', 'd!', $_[0]) }
+sub log1p     { _usage('log1p(x)') if scalar(@_) != 1;     builtin::libm('log1p', 'd!', $_[0]) }
+sub log2      { _usage('log2(x)') if scalar(@_) != 1;      builtin::libm('log2', 'd!', $_[0]) }
+sub log10     { _usage('log10(x)') if scalar(@_) != 1;     builtin::libm('log10', 'd!', $_[0]) }
+sub logb      { _usage('logb(x)') if scalar(@_) != 1;      builtin::libm('logb', 'd!', $_[0]) }
+sub nearbyint { _usage('nearbyint(x)') if scalar(@_) != 1; builtin::libm('nearbyint', 'd', $_[0]) }
+sub rint      { _usage('rint(x)') if scalar(@_) != 1;      builtin::libm('rint', 'd', $_[0]) }
+sub round     { _usage('round(x)') if scalar(@_) != 1;     builtin::libm('round', 'd', $_[0]) }
+sub trunc     { _usage('trunc(x)') if scalar(@_) != 1;     builtin::libm('trunc', 'd', $_[0]) }
+sub j0        { _usage('j0(x)') if scalar(@_) != 1;        builtin::libm('j0', 'd', $_[0]) }
+sub j1        { _usage('j1(x)') if scalar(@_) != 1;        builtin::libm('j1', 'd', $_[0]) }
+sub y0        { _usage('y0(x)') if scalar(@_) != 1;        builtin::libm('y0', 'd!', $_[0]) }
+sub y1        { _usage('y1(x)') if scalar(@_) != 1;        builtin::libm('y1', 'd!', $_[0]) }
+sub copysign  { _usage('copysign(x, y)') if scalar(@_) != 2;  builtin::libm('copysign', 'dd', $_[0], $_[1]) }
+sub fdim      { _usage('fdim(x, y)') if scalar(@_) != 2;      builtin::libm('fdim', 'dd', $_[0], $_[1]) }
+sub fmax      { _usage('fmax(x, y)') if scalar(@_) != 2;      builtin::libm('fmax', 'dd', $_[0], $_[1]) }
+sub fmin      { _usage('fmin(x, y)') if scalar(@_) != 2;      builtin::libm('fmin', 'dd', $_[0], $_[1]) }
+sub fmod      { _usage('fmod(x, y)') if scalar(@_) != 2;      builtin::libm('fmod', 'dd', $_[0], $_[1]) }
+sub hypot     { _usage('hypot(x, y)') if scalar(@_) != 2;     builtin::libm('hypot', 'dd', $_[0], $_[1]) }
+sub nextafter { _usage('nextafter(x, y)') if scalar(@_) != 2; builtin::libm('nextafter', 'dd', $_[0], $_[1]) }
 # nexttoward(x, y) takes y as a long double; y is a double here, and for a
 # double y it is exactly nextafter(x, y) (same target, same direction).
-sub nexttoward { _usage('nexttoward(x, y)') if @_ != 2; builtin::libm('nextafter', 'dd', @_) }
-sub remainder { _usage('remainder(x, y)') if @_ != 2; builtin::libm('remainder', 'dd', @_) }
-sub fma       { _usage('fma(x, y, z)') if @_ != 3;    builtin::libm('fma', 'ddd', @_) }
-sub jn        { _usage('jn(x, y)') if @_ != 2;        builtin::libm('jn', 'id', @_) }
-sub yn        { _usage('yn(x, y)') if @_ != 2;        builtin::libm('yn', 'id', @_) }
-sub ldexp     { _usage('ldexp(x, exp)') if @_ != 2;   builtin::libm('ldexp', 'di', @_) }
-sub scalbn    { _usage('scalbn(x, y)') if @_ != 2;    builtin::libm('scalbn', 'di', @_) }
-sub ilogb     { _usage('ilogb(x)') if @_ != 1;        builtin::libm('ilogb', 'i', $_[0]) }
-sub lrint     { _usage('lrint(x)') if @_ != 1;        builtin::libm('lrint', 'l', $_[0]) }
-sub lround    { _usage('lround(x)') if @_ != 1;       builtin::libm('lround', 'l', $_[0]) }
+sub nexttoward { _usage('nexttoward(x, y)') if scalar(@_) != 2; builtin::libm('nextafter', 'dd', $_[0], $_[1]) }
+sub remainder { _usage('remainder(x, y)') if scalar(@_) != 2; builtin::libm('remainder', 'dd', $_[0], $_[1]) }
+sub fma       { _usage('fma(x, y, z)') if scalar(@_) != 3;    builtin::libm('fma', 'ddd', $_[0], $_[1], $_[2]) }
+sub jn        { _usage('jn(x, y)') if scalar(@_) != 2;        builtin::libm('jn', 'id', $_[0], $_[1]) }
+sub yn        { _usage('yn(x, y)') if scalar(@_) != 2;        builtin::libm('yn', 'id!', $_[0], $_[1]) }
+sub ldexp     { _usage('ldexp(x, exp)') if scalar(@_) != 2;   builtin::libm('ldexp', 'di', $_[0], $_[1]) }
+sub scalbn    { _usage('scalbn(x, y)') if scalar(@_) != 2;    builtin::libm('scalbn', 'di', $_[0], $_[1]) }
+sub ilogb     { _usage('ilogb(x)') if scalar(@_) != 1;        builtin::libm('ilogb', 'i', $_[0]) }
+sub lrint     { _usage('lrint(x)') if scalar(@_) != 1;        builtin::libm('lrint', 'l', $_[0]) }
+sub lround    { _usage('lround(x)') if scalar(@_) != 1;       builtin::libm('lround', 'l', $_[0]) }
 # (m, e) / (frac, int) / (r, q) in list context, the last of the two in scalar
-sub frexp     { _usage('frexp(x)') if @_ != 1;        builtin::libm('frexp', 'frexp', $_[0]) }
-sub modf      { _usage('modf(x)') if @_ != 1;         builtin::libm('modf', 'modf', $_[0]) }
-sub remquo    { _usage('remquo(x, y)') if @_ != 2;    builtin::libm('remquo', 'remquo', @_) }
-sub pow       { _usage('pow(x, exponent)') if @_ != 2; $_[0] ** $_[1] }
-sub fabs      { _usage('fabs(x)') if @_ != 1;         CORE::abs($_[0]) }
+sub frexp     { _usage('frexp(x)') if scalar(@_) != 1;        builtin::libm('frexp', 'frexp', $_[0]) }
+sub modf      { _usage('modf(x)') if scalar(@_) != 1;         builtin::libm('modf', 'modf', $_[0]) }
+sub remquo    { _usage('remquo(x, y)') if scalar(@_) != 2;    builtin::libm('remquo', 'remquo', $_[0], $_[1]) }
+sub pow       { _usage('pow(x, exponent)') if scalar(@_) != 2; $_[0] ** $_[1] }
+sub fabs      { _usage('fabs(x)') if scalar(@_) != 1;         CORE::abs($_[0]) }
 
 # The C99 classification MACROS (no libm symbol): exact in Perl.  They answer
 # C's int, 1 or 0; signbit reads the sign bit, so it is 1 for -0.0.
-sub isnan      { _usage('isnan(x)') if @_ != 1;   $_[0] != $_[0] ? 1 : 0 }
-sub isinf      { _usage('isinf(x)') if @_ != 1;   $_[0] == 9**9**9 ? 1 : $_[0] == -9**9**9 ? -1 : 0 }
-sub isfinite   { _usage('isfinite(x)') if @_ != 1; ($_[0] == $_[0] && $_[0] != 9**9**9 && $_[0] != -9**9**9) ? 1 : 0 }
-sub isnormal   { _usage('isnormal(x)') if @_ != 1; my $x = CORE::abs($_[0] + 0); ($x >= DBL_MIN() && $x != 9**9**9) ? 1 : 0 }
-sub signbit    { _usage('signbit(x)') if @_ != 1; builtin::libm('copysign', 'dd', 1, $_[0]) < 0 ? 1 : 0 }
+sub isnan      { _usage('isnan(x)') if scalar(@_) != 1;   $_[0] != $_[0] ? 1 : 0 }
+sub isinf      { _usage('isinf(x)') if scalar(@_) != 1;   $_[0] == 9**9**9 ? 1 : $_[0] == -9**9**9 ? -1 : 0 }
+sub isfinite   { _usage('isfinite(x)') if scalar(@_) != 1; ($_[0] == $_[0] && $_[0] != 9**9**9 && $_[0] != -9**9**9) ? 1 : 0 }
+sub isnormal   { _usage('isnormal(x)') if scalar(@_) != 1; my $x = CORE::abs($_[0] + 0); ($x >= DBL_MIN() && $x != 9**9**9) ? 1 : 0 }
+sub signbit    { _usage('signbit(x)') if scalar(@_) != 1; builtin::libm('copysign', 'dd', 1, $_[0]) < 0 ? 1 : 0 }
 sub fpclassify {
-    _usage('fpclassify(x)') if @_ != 1;
+    _usage('fpclassify(x)') if scalar(@_) != 1;
     my $x = $_[0] + 0;
     return FP_NAN() if $x != $x;
     my $a = CORE::abs($x);
@@ -421,18 +430,18 @@ sub fpclassify {
     return FP_ZERO() if $a == 0;
     return $a < DBL_MIN() ? FP_SUBNORMAL() : FP_NORMAL();
 }
-sub isgreater      { _usage('isgreater(x, y)') if @_ != 2;      $_[0] > $_[1] ? 1 : 0 }
-sub isgreaterequal { _usage('isgreaterequal(x, y)') if @_ != 2; $_[0] >= $_[1] ? 1 : 0 }
-sub isless         { _usage('isless(x, y)') if @_ != 2;         $_[0] < $_[1] ? 1 : 0 }
-sub islessequal    { _usage('islessequal(x, y)') if @_ != 2;    $_[0] <= $_[1] ? 1 : 0 }
-sub islessgreater  { _usage('islessgreater(x, y)') if @_ != 2;  ($_[0] < $_[1] || $_[0] > $_[1]) ? 1 : 0 }
-sub isunordered    { _usage('isunordered(x, y)') if @_ != 2;    ($_[0] != $_[0] || $_[1] != $_[1]) ? 1 : 0 }
+sub isgreater      { _usage('isgreater(x, y)') if scalar(@_) != 2;      $_[0] > $_[1] ? 1 : 0 }
+sub isgreaterequal { _usage('isgreaterequal(x, y)') if scalar(@_) != 2; $_[0] >= $_[1] ? 1 : 0 }
+sub isless         { _usage('isless(x, y)') if scalar(@_) != 2;         $_[0] < $_[1] ? 1 : 0 }
+sub islessequal    { _usage('islessequal(x, y)') if scalar(@_) != 2;    $_[0] <= $_[1] ? 1 : 0 }
+sub islessgreater  { _usage('islessgreater(x, y)') if scalar(@_) != 2;  ($_[0] < $_[1] || $_[0] > $_[1]) ? 1 : 0 }
+sub isunordered    { _usage('isunordered(x, y)') if scalar(@_) != 2;    ($_[0] != $_[0] || $_[1] != $_[1]) ? 1 : 0 }
 # nan(PAYLOAD): a quiet NaN.  The PAYLOAD is not stored (the payload family,
 # getpayload / setpayload / issignaling, is not implemented: ns-posix).
-sub nan        { _usage('nan(payload = 0)') if @_ > 1; builtin::nan() }
+sub nan        { _usage('nan(payload = 0)') if scalar(@_) > 1; builtin::nan() }
 # the floating-point environment: PCL never changes the rounding mode, so it
 # is FE_TONEAREST; fesetround is not implemented (ns-posix)
-sub fegetround { _usage('fegetround()') if @_ != 0; FE_TONEAREST() }
+sub fegetround { _usage('fegetround()') if scalar(@_) != 0; FE_TONEAREST() }
 
 # ------------------------------------------------------------------ string
 
@@ -701,8 +710,8 @@ sub clock  { return (CORE::times())[0] }
 # ------------------------------------------------------- errno and locale
 
 # The argument COUNT is checked as perl's %reimpl checks it (s543z; ext/POSIX/t/usage.t).
-sub errno    { _usage('errno()') if @_ != 0; return $! + 0 }
-sub strerror { _usage('strerror(errno)') if @_ != 1; local $! = $_[0]; return "$!" }
+sub errno    { _usage('errno()') if scalar(@_) != 0; return $! + 0 }
+sub strerror { _usage('strerror(errno)') if scalar(@_) != 1; local $! = $_[0]; return "$!" }
 
 # PCL has no locale machinery, so setlocale ANSWERS the locale the process was
 # started in (what perl's own setlocale reports before any change) rather than
@@ -720,9 +729,9 @@ sub localeconv {
 # ------------------------------------------------------------ process / IO
 
 sub _exit { builtin::exit_immediately(@_ ? $_[0] : 0) }
-sub isatty  { _usage('isatty(filehandle)') if @_ != 1; return -t $_[0] ? 1 : 0 }
-sub getpid  { _usage('getpid()') if @_ != 0; return $$ }
-sub getppid { _usage('getppid()') if @_ != 0; return CORE::getppid() }
+sub isatty  { _usage('isatty(filehandle)') if scalar(@_) != 1; return -t $_[0] ? 1 : 0 }
+sub getpid  { _usage('getpid()') if scalar(@_) != 0; return $$ }
+sub getppid { _usage('getppid()') if scalar(@_) != 0; return CORE::getppid() }
 sub getcwd  { require Cwd; return Cwd::getcwd() }
 
 # access(2): the mode bits are R_OK 4 / W_OK 2 / X_OK 1 / F_OK 0, and the
@@ -759,74 +768,74 @@ sub dup {
 # (POSIX.pm's %reimpl table, s543z).  Defining a sub named like
 # a builtin in THIS package does not displace the builtin here (perl's rule:
 # only an IMPORTED sub does), and every name of a builtin is EXPORT_OK only.
-sub abs { _usage('abs(x)') if @_ != 1; CORE::abs($_[0]) }
-sub alarm { _usage('alarm(seconds)') if @_ != 1; CORE::alarm($_[0]) }
-sub assert { _usage('assert(expr)') if @_ != 1; _croak("Assertion failed") if !$_[0] }
-sub atan2 { _usage('atan2(x, y)') if @_ != 2; CORE::atan2($_[0], $_[1]) }
-sub chdir { _usage('chdir(directory)') if @_ != 1; CORE::chdir($_[0]) }
-sub chmod { _usage('chmod(mode, filename)') if @_ != 2; CORE::chmod($_[0], $_[1]) }
-sub chown { _usage('chown(uid, gid, filename)') if @_ != 3; CORE::chown($_[0], $_[1], $_[2]) }
-sub closedir { _usage('closedir(dirhandle)') if @_ != 1; CORE::closedir($_[0]) }
-sub cos { _usage('cos(x)') if @_ != 1; CORE::cos($_[0]) }
-sub exit { _usage('exit(status)') if @_ != 1; CORE::exit($_[0]) }
-sub exp { _usage('exp(x)') if @_ != 1; CORE::exp($_[0]) }
-sub fcntl { _usage('fcntl(filehandle, cmd, arg)') if @_ != 3; CORE::fcntl($_[0], $_[1], $_[2]) }
-sub fork { _usage('fork()') if @_ != 0; CORE::fork }
-sub fstat { _usage('fstat(fd)') if @_ != 1; CORE::open my $dup, "<&", $_[0]; CORE::stat($dup) }
-sub getc { _usage('getc(handle)') if @_ != 1; CORE::getc($_[0]) }
-sub getchar { _usage('getchar()') if @_ != 0; CORE::getc(STDIN) }
-sub getegid { _usage('getegid()') if @_ != 0; $) + 0 }
-sub getenv { _usage('getenv(name)') if @_ != 1; $ENV{$_[0]} }
-sub geteuid { _usage('geteuid()') if @_ != 0; $> + 0 }
-sub getgid { _usage('getgid()') if @_ != 0; $( + 0 }
-sub getgrgid { _usage('getgrgid(gid)') if @_ != 1; CORE::getgrgid($_[0]) }
-sub getgrnam { _usage('getgrnam(name)') if @_ != 1; CORE::getgrnam($_[0]) }
-sub getgroups { _usage('getgroups()') if @_ != 0; my %seen; grep !$seen{$_}++, split " ", $) }
-sub getlogin { _usage('getlogin()') if @_ != 0; CORE::getlogin() }
-sub getpgrp { _usage('getpgrp()') if @_ != 0; CORE::getpgrp }
-sub getpwnam { _usage('getpwnam(name)') if @_ != 1; CORE::getpwnam($_[0]) }
-sub getpwuid { _usage('getpwuid(uid)') if @_ != 1; CORE::getpwuid($_[0]) }
-sub gets { _usage('gets()') if @_ != 0; scalar <STDIN> }
-sub getuid { _usage('getuid()') if @_ != 0; $< }
-sub gmtime { _usage('gmtime(time)') if @_ != 1; CORE::gmtime($_[0]) }
-sub kill { _usage('kill(pid, sig)') if @_ != 2; CORE::kill $_[1], $_[0] }
-sub link { _usage('link(oldfilename, newfilename)') if @_ != 2; CORE::link($_[0], $_[1]) }
-sub localtime { _usage('localtime(time)') if @_ != 1; CORE::localtime($_[0]) }
-sub log { _usage('log(x)') if @_ != 1; CORE::log($_[0]) }
-sub mkdir { _usage('mkdir(directoryname, mode)') if @_ != 2; CORE::mkdir($_[0], $_[1]) }
-sub opendir { _usage('opendir(directory)') if @_ != 1; my $dh; CORE::opendir($dh, $_[0]) ? $dh : undef }
-sub raise { _usage('raise(sig)') if @_ != 1; CORE::kill $_[0], $$; }
-sub readdir { _usage('readdir(dirhandle)') if @_ != 1; CORE::readdir($_[0]) }
-sub remove { _usage('remove(filename)') if @_ != 1; (-d $_[0]) ? CORE::rmdir($_[0]) : CORE::unlink($_[0]) }
-sub rename { _usage('rename(oldfilename, newfilename)') if @_ != 2; CORE::rename($_[0], $_[1]) }
-sub rewind { _usage('rewind(filehandle)') if @_ != 1; CORE::seek($_[0],0,0) }
-sub rewinddir { _usage('rewinddir(dirhandle)') if @_ != 1; CORE::rewinddir($_[0]) }
-sub rmdir { _usage('rmdir(directoryname)') if @_ != 1; CORE::rmdir($_[0]) }
-sub sin { _usage('sin(x)') if @_ != 1; CORE::sin($_[0]) }
-sub sqrt { _usage('sqrt(x)') if @_ != 1; CORE::sqrt($_[0]) }
-sub stat { _usage('stat(filename)') if @_ != 1; CORE::stat($_[0]) }
-sub strstr { _usage('strstr(big, little)') if @_ != 2; CORE::index($_[0], $_[1]) }
-sub system { _usage('system(command)') if @_ != 1; CORE::system($_[0]) }
-sub time { _usage('time()') if @_ != 0; CORE::time }
-sub umask { _usage('umask(mask)') if @_ != 1; CORE::umask($_[0]) }
-sub unlink { _usage('unlink(filename)') if @_ != 1; CORE::unlink($_[0]) }
-sub utime { _usage('utime(filename, atime, mtime)') if @_ != 3; CORE::utime($_[1], $_[2], $_[0]) }
-sub wait { _usage('wait()') if @_ != 0; CORE::wait() }
-sub waitpid { _usage('waitpid(pid, options)') if @_ != 2; CORE::waitpid($_[0], $_[1]) }
+sub abs { _usage('abs(x)') if scalar(@_) != 1; CORE::abs($_[0]) }
+sub alarm { _usage('alarm(seconds)') if scalar(@_) != 1; CORE::alarm($_[0]) }
+sub assert { _usage('assert(expr)') if scalar(@_) != 1; _croak("Assertion failed") if !$_[0] }
+sub atan2 { _usage('atan2(x, y)') if scalar(@_) != 2; CORE::atan2($_[0], $_[1]) }
+sub chdir { _usage('chdir(directory)') if scalar(@_) != 1; CORE::chdir($_[0]) }
+sub chmod { _usage('chmod(mode, filename)') if scalar(@_) != 2; CORE::chmod($_[0], $_[1]) }
+sub chown { _usage('chown(uid, gid, filename)') if scalar(@_) != 3; CORE::chown($_[0], $_[1], $_[2]) }
+sub closedir { _usage('closedir(dirhandle)') if scalar(@_) != 1; CORE::closedir($_[0]) }
+sub cos { _usage('cos(x)') if scalar(@_) != 1; CORE::cos($_[0]) }
+sub exit { _usage('exit(status)') if scalar(@_) != 1; CORE::exit($_[0]) }
+sub exp { _usage('exp(x)') if scalar(@_) != 1; CORE::exp($_[0]) }
+sub fcntl { _usage('fcntl(filehandle, cmd, arg)') if scalar(@_) != 3; CORE::fcntl($_[0], $_[1], $_[2]) }
+sub fork { _usage('fork()') if scalar(@_) != 0; CORE::fork }
+sub fstat { _usage('fstat(fd)') if scalar(@_) != 1; CORE::open my $dup, "<&", $_[0]; CORE::stat($dup) }
+sub getc { _usage('getc(handle)') if scalar(@_) != 1; CORE::getc($_[0]) }
+sub getchar { _usage('getchar()') if scalar(@_) != 0; CORE::getc(STDIN) }
+sub getegid { _usage('getegid()') if scalar(@_) != 0; $) + 0 }
+sub getenv { _usage('getenv(name)') if scalar(@_) != 1; $ENV{$_[0]} }
+sub geteuid { _usage('geteuid()') if scalar(@_) != 0; $> + 0 }
+sub getgid { _usage('getgid()') if scalar(@_) != 0; $( + 0 }
+sub getgrgid { _usage('getgrgid(gid)') if scalar(@_) != 1; CORE::getgrgid($_[0]) }
+sub getgrnam { _usage('getgrnam(name)') if scalar(@_) != 1; CORE::getgrnam($_[0]) }
+sub getgroups { _usage('getgroups()') if scalar(@_) != 0; my %seen; grep !$seen{$_}++, split " ", $) }
+sub getlogin { _usage('getlogin()') if scalar(@_) != 0; CORE::getlogin() }
+sub getpgrp { _usage('getpgrp()') if scalar(@_) != 0; CORE::getpgrp }
+sub getpwnam { _usage('getpwnam(name)') if scalar(@_) != 1; CORE::getpwnam($_[0]) }
+sub getpwuid { _usage('getpwuid(uid)') if scalar(@_) != 1; CORE::getpwuid($_[0]) }
+sub gets { _usage('gets()') if scalar(@_) != 0; scalar <STDIN> }
+sub getuid { _usage('getuid()') if scalar(@_) != 0; $< }
+sub gmtime { _usage('gmtime(time)') if scalar(@_) != 1; CORE::gmtime($_[0]) }
+sub kill { _usage('kill(pid, sig)') if scalar(@_) != 2; CORE::kill $_[1], $_[0] }
+sub link { _usage('link(oldfilename, newfilename)') if scalar(@_) != 2; CORE::link($_[0], $_[1]) }
+sub localtime { _usage('localtime(time)') if scalar(@_) != 1; CORE::localtime($_[0]) }
+sub log { _usage('log(x)') if scalar(@_) != 1; CORE::log($_[0]) }
+sub mkdir { _usage('mkdir(directoryname, mode)') if scalar(@_) != 2; CORE::mkdir($_[0], $_[1]) }
+sub opendir { _usage('opendir(directory)') if scalar(@_) != 1; my $dh; CORE::opendir($dh, $_[0]) ? $dh : undef }
+sub raise { _usage('raise(sig)') if scalar(@_) != 1; CORE::kill $_[0], $$; }
+sub readdir { _usage('readdir(dirhandle)') if scalar(@_) != 1; CORE::readdir($_[0]) }
+sub remove { _usage('remove(filename)') if scalar(@_) != 1; (-d $_[0]) ? CORE::rmdir($_[0]) : CORE::unlink($_[0]) }
+sub rename { _usage('rename(oldfilename, newfilename)') if scalar(@_) != 2; CORE::rename($_[0], $_[1]) }
+sub rewind { _usage('rewind(filehandle)') if scalar(@_) != 1; CORE::seek($_[0],0,0) }
+sub rewinddir { _usage('rewinddir(dirhandle)') if scalar(@_) != 1; CORE::rewinddir($_[0]) }
+sub rmdir { _usage('rmdir(directoryname)') if scalar(@_) != 1; CORE::rmdir($_[0]) }
+sub sin { _usage('sin(x)') if scalar(@_) != 1; CORE::sin($_[0]) }
+sub sqrt { _usage('sqrt(x)') if scalar(@_) != 1; CORE::sqrt($_[0]) }
+sub stat { _usage('stat(filename)') if scalar(@_) != 1; CORE::stat($_[0]) }
+sub strstr { _usage('strstr(big, little)') if scalar(@_) != 2; CORE::index($_[0], $_[1]) }
+sub system { _usage('system(command)') if scalar(@_) != 1; CORE::system($_[0]) }
+sub time { _usage('time()') if scalar(@_) != 0; CORE::time }
+sub umask { _usage('umask(mask)') if scalar(@_) != 1; CORE::umask($_[0]) }
+sub unlink { _usage('unlink(filename)') if scalar(@_) != 1; CORE::unlink($_[0]) }
+sub utime { _usage('utime(filename, atime, mtime)') if scalar(@_) != 3; CORE::utime($_[1], $_[2], $_[0]) }
+sub wait { _usage('wait()') if scalar(@_) != 0; CORE::wait() }
+sub waitpid { _usage('waitpid(pid, options)') if scalar(@_) != 2; CORE::waitpid($_[0], $_[1]) }
 
 # The rest of perl's plain-Perl and stdio-shaped functions.
 sub perror  { print STDERR "@_: " if @_; print STDERR $!, "\n" }
-sub printf  { _usage('printf(pattern, args...)') if @_ < 1; CORE::printf STDOUT @_ }
-sub sprintf { _usage('sprintf(pattern, args...)') if @_ == 0; CORE::sprintf(shift, @_) }
+sub printf  { _usage('printf(pattern, args...)') if scalar(@_) < 1; CORE::printf STDOUT @_ }
+sub sprintf { _usage('sprintf(pattern, args...)') if scalar(@_) == 0; CORE::sprintf(shift, @_) }
 # sleep(3) answers the seconds NOT slept (0 unless a signal cut it short)
-sub sleep   { _usage('sleep(seconds)') if @_ != 1; my $n = int($_[0]); my $slept = CORE::sleep($n); $n > $slept ? $n - $slept : 0 }
-sub strtold { _usage('strtold(str)') if @_ != 1; strtod($_[0]) }
+sub sleep   { _usage('sleep(seconds)') if scalar(@_) != 1; my $n = int($_[0]); my $slept = CORE::sleep($n); $n > $slept ? $n - $slept : 0 }
+sub strtold { _usage('strtold(str)') if scalar(@_) != 1; strtod($_[0]) }
 # ctermid / cuserid: glibc's controlling-terminal name, and the login name of
 # the EFFECTIVE uid; L_ctermid / L_cuserid are glibc's buffer sizes.
 sub L_ctermid () { 9 }
 sub L_cuserid () { 9 }
-sub ctermid { _usage('ctermid(s = 0)') if @_ > 1; '/dev/tty' }
-sub cuserid { _usage('cuserid(s = 0)') if @_ > 1; scalar CORE::getpwuid($>) }
+sub ctermid { _usage('ctermid(s = 0)') if scalar(@_) > 1; '/dev/tty' }
+sub cuserid { _usage('cuserid(s = 0)') if scalar(@_) > 1; scalar CORE::getpwuid($>) }
 # names in perl's export list that are not a macro POSIX defines: perl's XS
 # AUTOLOAD dies at the call
 sub stdin  { _no_macro('stdin is not a valid POSIX macro') }

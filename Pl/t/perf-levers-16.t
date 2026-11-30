@@ -307,4 +307,53 @@ END_PL
     like($cl, qr/\(p-\+ \(p-scalar-ctx \(pl-KV\)\) 1\)/, '#4982 an imported literal constant stays a call');
 }
 
+# ─────────────────────────────────────────────────────────────────────────────
+# #5664 (s543ae): A POSIX MATH CALL COSTS WHAT A CALL COSTS.  builtin::libm
+# with a literal NAME and KIND and plain scalar arguments compiles to a
+# direct C call (the compiler macro on builtin::pl-libm); only a KIND marked
+# `!' (a function with a pole) masks the divide-by-zero trap -- the other
+# traps are masked process-wide.  MECHANISM (fails on the base 019fd9e6,
+# which has no compiler macro and no `!' KIND): the expansion of each shape.
+{
+    my $out = lisp_out(<<'END_LISP');
+(flet ((x (form) (funcall (compiler-macro-function 'builtin::pl-libm) form nil)))
+  (let* ((d '(builtin::pl-libm "floor" "d" $v))
+         (p '(builtin::pl-libm "log10" "d!" (p-aref-argbox @_ 0)))
+         (g '(builtin::pl-libm "fmod" "dd" @_))
+         (n '(builtin::pl-libm $name "d" 1)))
+    (format t "direct ~A masked ~A~%" (not (eq d (x d)))
+            (and (search "float-traps" (string-downcase (prin1-to-string (x d)))) t))
+    (format t "pole ~A masked ~A~%" (not (eq p (x p)))
+            (and (search "float-traps" (string-downcase (prin1-to-string (x p)))) t))
+    (format t "generic-array ~A generic-name ~A~%" (eq g (x g)) (eq n (x n)))))
+(format t "generic-pole ~A~%" (builtin::pl-libm (make-p-box "log10") "d!" 0))
+END_LISP
+    like($out, qr/^direct T masked NIL\npole T masked T\ngeneric-array T generic-name T$/mi,
+         '#5664 a literal libm call compiles to a direct call; only a pole KIND masks the trap; @_ / a variable NAME stay the call')
+        or diag $out;
+    like($out, qr/^generic-pole -?#?.*INFINITY/mi, '#5664 the run-time path reads the pole marker too')
+        or diag $out;
+}
+# ANSWERS (perl 5.40.3's own output): every POSIX function with a pole, AT
+# its pole -- a missing `!' would trap there and die -- then 1/0 still dies
+# (the trap state is restored), the unmasked functions' edges, and the count
+# check (`scalar(@_)` in the shim).
+answers(<<'END_PL', <<'END_OUT', '#5664 the poles answer libm\'s infinities, 1/0 still dies, the plain functions and the count check = perl');
+use POSIX ();
+my @p = (POSIX::log10(0), POSIX::log2(-0.0), POSIX::log1p(-1), POSIX::logb(0), POSIX::lgamma(-2), POSIX::tgamma(0),
+         POSIX::atanh(1), POSIX::atanh(-1), POSIX::y0(0), POSIX::y1(0), POSIX::yn(1, 0));
+print "poles: @p\n";
+my $d = eval { my $z = 0; my $q = 1 / $z; 1 } ? "ran" : ($@ =~ /^Illegal division by zero/ ? "dies" : "other");
+print "after: $d\n";
+print "plain: ", join(" ", POSIX::floor(-0.5), sprintf("%g", POSIX::ceil(-0.5)), POSIX::fmod(7.5, 2), POSIX::fmod(1e17 + 2, 3),
+  POSIX::pow(2, 10), POSIX::fma(2, 3, 4), POSIX::signbit(-0.0), POSIX::jn(0, 0), POSIX::ldexp(0.75, 4), POSIX::lround(-2.5)), "\n";
+my $u = eval { POSIX::fmod(1); 1 } ? "ran" : ($@ =~ /^Usage: POSIX::fmod\(x, y\)/ ? "usage" : "other: $@");
+print "count: $u\n";
+END_PL
+poles: -Inf -Inf -Inf -Inf Inf Inf Inf -Inf -Inf -Inf -Inf
+after: dies
+plain: -1 -0 1.5 1 1024 10 1 1 12 -3
+count: usage
+END_OUT
+
 done_testing();

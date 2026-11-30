@@ -36171,9 +36171,50 @@ would consume, so it dies naming the stream (rule 12)."
 ;;; "id" double(int, double), "di" double(double, int), "i" int(double),
 ;;; "l" long(double), and the three with an out-parameter, which answer a
 ;;; LIST in list context and its last element in scalar context as perl's XS
-;;; does: "frexp" (m, e), "modf" (frac, int), "remquo" (r, q).  The call runs
-;;; with the float traps masked: libm reports a pole or an overflow by its
-;;; VALUE (-Inf, Inf, NaN), which perl's POSIX passes on.
+;;; does: "frexp" (m, e), "modf" (frac, int), "remquo" (r, q).
+;;;
+;;; THE FLOAT TRAPS (task #5664).  libm reports a pole or an overflow by its
+;;; VALUE (-Inf, Inf, NaN), which perl's POSIX passes on, so no call may trap.
+;;; This process masks every float trap but divide-by-zero ONCE, at start-up
+;;; (the "Floating-point model" note at the top of this file), so the only
+;;; trap a libm call can hit is divide-by-zero -- C99 Annex F's POLE error.
+;;; A KIND ending in `!' says the function HAS a pole (the shim marks it:
+;;; log10 log2 log1p logb lgamma tgamma atanh y0 y1 yn, the whole set among
+;;; POSIX's libm names, measured): its call runs with that one trap masked.
+;;; Every other call runs bare: masking costs four calls into the C runtime
+;;; (~175 ns, measured) where the C function itself costs ~15.
+;;;
+;;; A call whose NAME and KIND are literal strings and whose arguments are
+;;; plain scalars -- the shim's shape -- is compiled to a direct typed call of
+;;; the C function (the compiler macro on builtin::pl-libm below): no name
+;;; lookup, no argument list, no signature dispatch at run time.  Any other
+;;; call takes %p-libm-call, with the same answers.
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (defparameter *p-libm-plain-signatures*
+    '(("d" double-float double-float)
+      ("dd" double-float double-float double-float)
+      ("ddd" double-float double-float double-float double-float)
+      ("id" double-float sb-alien:int double-float)
+      ("di" double-float double-float sb-alien:int)
+      ("i" sb-alien:int double-float)
+      ("l" sb-alien:long double-float))
+    "builtin::libm's KINDs without an out-parameter: KIND -> (RESULT-TYPE
+     ARG-TYPE...), sb-alien types.  ONE table for the compiled direct call
+     and the run-time dispatch (rule 11).")
+
+  (defun %p-libm-kind-pole (kind)
+    "KIND without its pole marker, and whether it had one (`!' at its end)."
+    (let ((n (length kind)))
+      (if (and (plusp n) (char= (char kind (1- n)) #\!))
+          (values (subseq kind 0 (1- n)) t)
+          (values kind nil))))
+
+  (defun %p-libm-arg-form (type form)
+    "FORM coerced for a C argument of sb-alien TYPE."
+    (if (eq type 'double-float)
+        `(%p-libm-double ,form)
+        `(%p-libm-int ,form))))
+
 (defvar *p-libm-addresses* (make-hash-table :test #'equal)
   "C math function name -> its foreign address, looked up once per process.")
 ;; A saved core starts a new process (new addresses): forget the old ones.
@@ -36186,6 +36227,7 @@ would consume, so it dies naming the stream (rule 12)."
                 (p-die (format nil "builtin::libm: the C math library has no function ~A"
                                name))))))
 
+(declaim (inline %p-libm-double))
 (defun %p-libm-double (x) (coerce (to-number x) 'double-float))
 
 (defun %p-libm-int (x)
@@ -36228,33 +36270,30 @@ would consume, so it dies naming the stream (rule 12)."
            (%p-libm-pair r q))))
       (t (p-die (format nil "builtin::libm: unknown C signature ~S" kind))))))
 
+(defmacro %p-libm-dispatch (kind sap args)
+  "The run-time call of a C function at SAP by KIND (pole marker removed):
+   one arm per *p-libm-plain-signatures* row, then the out-parameter KINDs."
+  `(cond
+     ,@(loop for (k ret . types) in *p-libm-plain-signatures*
+             collect `((string= ,kind ,k)
+                       (sb-alien:alien-funcall
+                        (sb-alien:sap-alien ,sap (function ,ret ,@types))
+                        ,@(loop for ty in types
+                                for j from 0
+                                collect (%p-libm-arg-form ty `(nth ,j ,args))))))
+     (t (%p-libm-out ,sap ,kind ,args))))
+
 (defun %p-libm-call (name kind &rest args)
   "builtin::libm -- see the note above.  ARGS arrive as the call wrote them
-   (an @_ is one vector): they are flattened first, as @_ is built."
+   (an @_ is one vector): they are flattened first, as @_ is built.  The
+   divide-by-zero trap is masked only for a KIND with the pole marker."
   (let ((sap (sb-sys:int-sap (%p-libm-address (to-string name))))
-        (kind (to-string kind))
         (args (coerce (p-flatten-args args) 'list)))
-    (flet ((d (k) (%p-libm-double (nth k args)))
-           (i (k) (%p-libm-int (nth k args))))
-      (sb-int:with-float-traps-masked (:overflow :invalid :divide-by-zero
-                                                 :inexact :underflow)
-        (macrolet ((c (ret &rest types-and-args)
-                     `(sb-alien:alien-funcall
-                       (sb-alien:sap-alien
-                        sap (function ,ret ,@(loop for (ty) on types-and-args by #'cddr
-                                                   collect ty)))
-                       ,@(loop for (nil arg) on types-and-args by #'cddr
-                               collect arg))))
-          (cond
-            ((string= kind "d") (c double-float double-float (d 0)))
-            ((string= kind "dd") (c double-float double-float (d 0) double-float (d 1)))
-            ((string= kind "ddd")
-             (c double-float double-float (d 0) double-float (d 1) double-float (d 2)))
-            ((string= kind "id") (c double-float sb-alien:int (i 0) double-float (d 1)))
-            ((string= kind "di") (c double-float double-float (d 0) sb-alien:int (i 1)))
-            ((string= kind "i") (c sb-alien:int double-float (d 0)))
-            ((string= kind "l") (c sb-alien:long double-float (d 0)))
-            (t (%p-libm-out sap kind args))))))))
+    (multiple-value-bind (kind pole) (%p-libm-kind-pole (to-string kind))
+      (if pole
+          (sb-int:with-float-traps-masked (:divide-by-zero)
+            (%p-libm-dispatch kind sap args))
+          (%p-libm-dispatch kind sap args)))))
 
 ;;; MD5 (RFC 1321) over the sb-md5 contrib this runtime already loads for the
 ;;; module cache's manifest (task #1261), s540e / #4988.  PCL's own names in
@@ -36741,6 +36780,41 @@ would consume, so it dies naming the stream (rule 12)."
     (def "SET_SUB_ATTRIBUTE"
         (lambda (code name)
           (if (%p-record-sub-attribute code name) 1 *p-undef*)))))
+
+;;; builtin::libm's DIRECT call (task #5664; the note at %p-libm-call): when
+;;; NAME and KIND are literal strings, KIND is a plain signature, NAME is a
+;;; function of the C library this runtime is linked against, and every
+;;; argument is a plain scalar form (one value: a number, a `$' variable, an
+;;; `$_[N]' element -- never an array, which the run-time path flattens), the
+;;; call compiles to a typed call through SBCL's linkage table, which a saved
+;;; core re-links at start-up.  Anything else stays the function call.
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (defun %p-libm-scalar-form-p (form)
+    "FORM yields ONE value, never a list to flatten: a literal number, a
+     scalar variable, or an element of @_."
+    (or (numberp form)
+        (and (symbolp form)
+             (let ((n (symbol-name form)))
+               (and (plusp (length n)) (char= (char n 0) #\$))))
+        (and (consp form) (eq (car form) 'p-aref-argbox)))))
+
+(define-compiler-macro builtin::pl-libm (&whole form name kind &rest args)
+  (multiple-value-bind (base pole)
+      (if (stringp kind) (%p-libm-kind-pole kind) (values nil nil))
+    (let ((types (and base (cdr (assoc base *p-libm-plain-signatures*
+                                       :test #'string=)))))
+      (if (and types
+               (stringp name)
+               (sb-sys:find-foreign-symbol-address name)
+               (= (length args) (length (cdr types)))
+               (every #'%p-libm-scalar-form-p args))
+          (let ((call `(sb-alien:alien-funcall
+                        (sb-alien:extern-alien ,name (function ,@types))
+                        ,@(mapcar #'%p-libm-arg-form (cdr types) args))))
+            (if pole
+                `(sb-int:with-float-traps-masked (:divide-by-zero) ,call)
+                call))
+          form))))
 
 ;;; `use builtin LIST` — THE ONE PRAGMA IN THAT FAMILY THAT IMPORTS (#1999
 ;;; residue).  perl aliases each named builtin into the CALLING scope, so an

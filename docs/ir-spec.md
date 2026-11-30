@@ -1182,9 +1182,22 @@ int / long result), and `frexp` / `modf` / `remquo` (an out-parameter: the
 two answers in list context, the LAST in scalar context, as perl's XS
 returns them); another KIND dies naming it.  Arguments are flattened as `@_`
 is, numified, a double argument coerced to double, an int one truncated (NaN
-/ Inf -> 0, clamped to 32 bits).  The call runs with every float trap masked,
-so a pole or an overflow is libm's VALUE (`log10(0)` is -Inf, `fmod(1, 0)`
-NaN), never a Lisp condition.  The names live in the shim that wraps libm
+/ Inf -> 0, clamped to 32 bits).  A pole or an overflow is libm's VALUE
+(`log10(0)` is -Inf, `fmod(1, 0)` NaN), never a Lisp condition.  The process
+masks every float trap but divide-by-zero once at start-up, so the one trap a
+libm call can meet is C99 Annex F's POLE error (divide-by-zero), and a KIND
+ending in `!` marks a function that has one: that call runs with the
+divide-by-zero trap masked, every other call runs bare (s543ae, #5664: the mask
+costs ~175 ns, the call ~15).  The functions with a pole, measured on the edge
+table (0, -0, +-1, -2, +-Inf, NaN, 1e308, the smallest subnormal, ...) and
+equal to Annex F's list among POSIX's libm names: `log10 log2 log1p logb
+lgamma tgamma atanh y0 y1 yn` -- the shim marks exactly these.  A call whose
+NAME and KIND are literal strings, KIND a plain signature, and whose every
+argument is ONE value (a number, a `$` variable, a `$_[N]`; never an array,
+which is flattened) compiles to a direct typed call through SBCL's linkage
+table (a compiler macro: no lookup, list or dispatch at run time; the shim
+writes `$_[0], $_[1]`, never `@_`); any other call takes the run-time path
+with the same answers.  The names live in the shim that wraps libm
 (`lib/POSIX.pm`: rule 9a); the runtime knows only the signatures.
 
 ```perl
