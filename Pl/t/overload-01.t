@@ -23,7 +23,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 59;
+plan tests => 60;
 
 sub run_cl {
     my ($code) = @_;
@@ -1297,4 +1297,24 @@ t(sub { use feature 'bitwise'; my $s = ~.(bless [], 'F1'); length($s) . ":" . or
 t(sub { my $r = [1, 2, 3]; $r++; ref($r) || "plain" });
 t(sub { ref(-e bless [], 'FX') });
 print "L=@L\n";
+PL
+
+# s543af member 5 (#5762): `${}' and `*{}' through the ONE dereference resolver
+# (%p-deref-overload, as `@{}' / `%{}'), and `&.=' `|.=' `^.=' through
+# %p-assign-op like every other assignment variant (own key, else the base key
+# called as a mutator).
+oracle_row(<<'PL', 's543af: ${} and *{} dereference overloads, the string-bitwise assignment variants');
+use feature 'bitwise'; no warnings;
+sub t { my $r = eval { $_[0]->() }; my $e = $@; $e =~ s/\n\t/ | /g; $e =~ s/ at \S+ line \d+\.\n//;
+        print defined $r ? "[$r]" : "DIED $e", "\n" }
+package S; use overload '${}' => sub { \ "via-sderef" };
+package SS; my $store = "w0"; use overload '${}' => sub { \$store }, '""' => sub { "ss" };
+package G; use overload '*{}' => sub { \*STDOUT };
+package B; use overload '&.=' => sub { "via-band-assign(" . (defined $_[2] ? "D" : "U") . ")" }, '=' => sub { bless [], ref $_[0] };
+package BS; use overload '&.' => sub { "via-band(" . (defined $_[2] ? "'$_[2]'" : "U") . ")" };
+package main;
+my ($s, $ss, $g, $b, $bs) = map { bless [], $_ } qw(S SS G B BS);
+t(sub { ${$s} }); t(sub { $$ss = "w1"; $$ss }); t(sub { *{$g}{NAME} });
+t(sub { my $c = $b; $c &.= 3; "$c" }); t(sub { my $c = $bs; $c &.= 3; "$c" });
+t(sub { my $c = "ab"; $c &.= "a"; $c }); t(sub { my $c = "a"; $c |.= "b"; $c });
 PL

@@ -5710,7 +5710,7 @@
                            (t t)))
                    ;; use overload operator handler registration
                    (progn
-                     (when (or (string= op-str "@{}") (string= op-str "%{}"))
+                     (when (member op-str '("@{}" "%{}" "${}" "*{}") :test #'string=)
                        (setf **p-deref-overloads** 1))   ; #4305
                      (unless (nth-value 1 (gethash (cons pkg op-str) *p-overload-table*))
                        (incf (gethash pkg *p-overload-class-keys* 0)))
@@ -14855,25 +14855,32 @@ per element."
 ;;; wrote the syntactic place with plain SETF: it therefore evaluated the place
 ;;; TWICE and died on a nested element (`$h{a}{b} &.= "x"') exactly as the
 ;;; other thirteen did, and the two spellings could drift.
+(defun %p-str-bit-and-plain (a b) (p-string-bit-op a b #'logand t "bitwise and (&)"))
+(defun %p-str-bit-or-plain (a b) (p-string-bit-op a b #'logior nil "bitwise or (|)"))
+(defun %p-str-bit-xor-plain (a b) (p-string-bit-op a b #'logxor nil "bitwise xor (^)"))
+
+;;; ... and like them they ask the assignment variant's OWN handler first
+;;; (%compound-key-form -> %p-assign-op; s543af, #5762: `$c &.= 3' never
+;;; reached a `&.=' handler and died naming `&.').
 (defmacro p-str-bit-and= (place value)
-  (%store-back-form place (lambda (cur) `(p-str-bit-and ,cur ,value))))
+  (%store-back-form place (lambda (cur) (%compound-key-form "&.=" 'p-str-bit-and '%p-str-bit-and-plain cur value))))
 
 (defmacro p-str-bit-or= (place value)
-  (%store-back-form place (lambda (cur) `(p-str-bit-or ,cur ,value))))
+  (%store-back-form place (lambda (cur) (%compound-key-form "|.=" 'p-str-bit-or '%p-str-bit-or-plain cur value))))
 
 (defmacro p-str-bit-xor= (place value)
-  (%store-back-form place (lambda (cur) `(p-str-bit-xor ,cur ,value))))
+  (%store-back-form place (lambda (cur) (%compound-key-form "^.=" 'p-str-bit-xor '%p-str-bit-xor-plain cur value))))
 
 ;; Raw twins for raw let-bound lexical slots (docs/raw-numeric-verdict.md):
 ;; same p-str-bit-* computation, plain SETF store.
 (defmacro p-str-bit-and=-raw (var value)
-  `(setf ,var (p-str-bit-and ,var ,value)))
+  `(setf ,var ,(%compound-key-form "&.=" 'p-str-bit-and '%p-str-bit-and-plain var value)))
 
 (defmacro p-str-bit-or=-raw (var value)
-  `(setf ,var (p-str-bit-or ,var ,value)))
+  `(setf ,var ,(%compound-key-form "|.=" 'p-str-bit-or '%p-str-bit-or-plain var value)))
 
 (defmacro p-str-bit-xor=-raw (var value)
-  `(setf ,var (p-str-bit-xor ,var ,value)))
+  `(setf ,var ,(%compound-key-form "^.=" 'p-str-bit-xor '%p-str-bit-xor-plain var value)))
 
 (defun %pcl-uv-coerce (n)
   "perl's SvUV of the number N: NaN 0, +Inf and anything >= 2**64 UV_MAX, a
@@ -35259,6 +35266,7 @@ would consume, so it dies naming the stream (rule 12)."
    phase 3; core Env.pm ties `${\"${pkg}::$name\"}`).  A symbolic NAME gives
    the package scalar's box, vivified as perl's rv2sv vivifies it; a hard
    reference gives its referent box; anything else is p-cast-$'s answer."
+  (setf val (%p-deref-overload val "${}"))     ; #5762, s543af
   (let ((inner (unbox val)))
     (cond
       ;; a reference box: its referent is the scalar's box when that is a box
@@ -35295,6 +35303,7 @@ would consume, so it dies naming the stream (rule 12)."
   ;; `$$aryref` / `$$hashref` / `$$coderef` is perl's fatal, and the REFERENT
   ;; rule is what tells it from the shapes that legitimately reach here
   ;; (tasks #1249(1), #1592).
+  (setf val (%p-deref-overload val "${}"))     ; #5762, s543af
   (when (%p-non-scalar-referent-p val) (%p-not-a-ref "SCALAR"))
   (let ((inner (unbox val)))
     (cond
@@ -35376,6 +35385,7 @@ would consume, so it dies naming the stream (rule 12)."
   ;; `${$aryref} = 5` / `${$hashref} = 5` wrote nowhere and `${$coderef} = 5`
   ;; CLOBBERED the variable holding the coderef, so the next call through it
   ;; died "Undefined subroutine &main::5".  s473h guarded only the read.
+  (setf val (%p-deref-overload val "${}"))     ; #5762, s543af
   (when (%p-non-scalar-referent-p val) (%p-not-a-ref "SCALAR"))
   (let ((inner (unbox val)))
     (cond
@@ -37480,7 +37490,9 @@ would consume, so it dies naming the stream (rule 12)."
 (defun p-dynamic-typeglob (name-box)
   "Rvalue *{EXPR} — return a typeglob object.  EXPR is a NAME string (\"Pkg::name\")
    or a glob REFERENCE (\\*{...}); a glob ref unboxes to a p-typeglob, which we
-   return as-is (e.g. *{$glob}{CODE} where $glob = \\*{...})."
+   return as-is (e.g. *{$glob}{CODE} where $glob = \\*{...}).  An object whose
+   class overloads `*{}' is first replaced by what its handler answers (#5762)."
+  (setf name-box (%p-deref-overload name-box "*{}"))
   (let ((inner (if (p-box-p name-box) (unbox name-box) name-box)))
     (%p-check-symbol-reference name-box)
     (cond
