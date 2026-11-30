@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-30",
+   "description" : "FILED s543af (Opus 5.5, 2026-11-30) by the WIDENED closed-set read (shapes fb-LR / fb-RL of x and x=: 4 cells, the result string is identical, only the handler LOG order differs).\n\nREPRODUCER (perl 5.40.3 | PCL on 8c6e3f0e; scratch s543af/probes/neigh1.pl):\n    our @LOG; package C; use overload q(\"\") => sub { push @main::LOG, q(\"\"); \"ab\" }, q(0+) => sub { push @main::LOG, q(0+); 2 }, fallback => 1;\n    package main; my $o = bless [], q(C); my $r = $o x $o; print \"$r [@LOG]\\n\";\n  perl: abab [0+ \"\"]      PCL: abab [\"\" 0+]\nperl`s pp_repeat reads the COUNT (SvIV of the right operand) before it stringifies the left; PCL`s %p-str-x-plain stringifies first.  Not the dispatcher (s543af leaves it).",
+   "frequency" : "rare",
+   "frequency_reason" : "observable only through conversions with side effects (an overloaded object on both sides of x, or a tied operand); found only by the closed-set read",
+   "id" : "5791",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `$x x $n` stringifies the LEFT operand before numifying the count -- perl takes the count first (pp_repeat), so two side-effecting conversions run in the other order",
+   "triage" : "in",
+   "triage_reason" : "the x operator is IN; the order of its operand conversions is perl`s"
+}

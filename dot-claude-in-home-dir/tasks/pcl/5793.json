@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-30",
+   "description" : "FILED s543af (Opus 5.5, 2026-11-30) by the widened closed-set read (the `*{}` cells whose class has no `*{}` handler: conv-0/1/U, nm, inh-*; 10 cells).\n\nREPRODUCER (perl 5.40.3 | PCL on the s543af tree; scratch s543af/probes/globref.pl):\n    for my $r ([1], {}, sub {1}, \\\"s\", bless([], q(C))) { print eval { *{$r}{NAME} } // \"DIED\", \"\\n\" }\n  perl: DIED x5 (Not a GLOB reference)      PCL: ARRAY(0x1) HASH(0x2) CODE(0x3) SCALAR(0x4) C=ARRAY(0x5)\nA NAME (`*{\"main::foo\"}`) and a glob reference (`*{\\*STDOUT}`) agree.\nCAUSE: cl/pcl-runtime.lisp p-dynamic-typeglob`s last arm stringifies whatever is left (%p-glob-dynamic-name) -- a reference that is not a glob ref should die there (pp.c rv2gv: `if (SvROK(sv)) ... if (SvTYPE(sv) != SVt_PVGV) DIE(aTHX_ \"Not a GLOB reference\")`); an object of a class that overloads conversions stringifies through `\"\"`.",
+   "frequency" : "rare",
+   "frequency_reason" : "needs a glob dereference of a reference that is not a glob ref -- a program perl kills; found only by the widened closed-set read (`*{}` cells without a handler)",
+   "id" : "5793",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `*{$ref}` with a NON-glob reference (an array / hash / code / scalar ref, a blessed object without a `*{}` overload) reads the reference's STRING as a glob name -- perl dies \"Not a GLOB reference\"",
+   "triage" : "in",
+   "triage_reason" : "glob dereference is IN; perl dies here and PCL answers a name"
+}

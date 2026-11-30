@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-01",
+   "description" : "FILED by the reviewing session (Fable, 2026-12-01) from the review probe of s543af's merge (~/pcl-agent-scratch/s543/review/probes-1201/ovl.pl row `F1 neg`; perl 5.40.3 -> main MAIN-READY-125 -> the s543af tree: main and tree agree, both differ from perl).\n\n    package F1; use overload '+' => sub { ... }, '\"\"' => sub { \"F1(\" . $_[0]{v} . \")\" }, '<=>' => sub { ... }, fallback => 1;\n    my $f = F1->new(3);  print \"\" . -$f;      perl: -F1(3)      PCL: 0\n\nperl: no `neg`, no `-` to substitute, no nomethod, fallback 1 -> the DEFAULT operation (gv.c Perl_amagic_call returns NULL; pp_negate then works on the operand's value).  The operand is a reference with string overloading: its value is the `\"\"` handler's text, and pp_negate's string rule applies (an identifier-like string gets a leading `-`; a string starting with a digit is negated as a number).  PCL numifies the object (the text `F1(3)` is 0) and negates that.\nWhere: the default arm of the `neg` row in %p-amagic-call's table (cl/pcl-runtime.lisp; docs/ir-spec.md 3.4) hands the operand to p-negate's numeric path; perl's order is: the conversion the class HAS (`\"\"` here; `0+` first if both?  -- PROBE both orders before fixing: a class with `0+` and `\"\"` under fallback 1), then pp_negate's own string-or-number rule on that value.\nNot taken: found at a merge; one row; the fix is one table arm + the probe of the conversion order.",
+   "frequency" : "rare",
+   "frequency_reason" : "needs a class with `fallback => 1`, a `\"\"` handler, NO `neg` and NO `-` handler, and a unary minus applied to its object; with a `-` handler the dispatcher substitutes it (#5761, fixed), with `0+` the number is negated.  One probe row; not seen in the Rosetta corpus or the everyday battery (both ran clean through s543af's exposure measurement)",
+   "id" : "5794",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare, pre-existing): `-$o` on an object whose class has `fallback => 1` and a `\"\"` handler but neither `neg` nor `-` answers 0 -- perl negates the STRING (`-F1(3)`: the default operation runs on the stringified object, and unary minus on a non-numeric string prepends `-`)",
+   "triage" : "in",
+   "triage_reason" : "unary minus on an object of an overloading class (perlop, perldoc overload \"fallback\") is plain Perl 5, IN by docs/supported-subset.md section 3"
+}

@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-30",
+   "description" : "FILED s543af (Opus 5.5, 2026-11-30) by the WIDENED closed-set read (tools/closed-set/overload.pl shape `noov`, 70 cells, every one SILENT on base 8c6e3f0e).\n\nREPRODUCER (perl 5.40.3 | PCL on 8c6e3f0e; scratch s543af/probes/noov.pl):\n    package OL; use overload q(+) => sub { \"PLUS\" }, q(\"\") => sub { \"S\" }; no overload q(+);\n    sub new { bless [], shift }\n    package main; my $o = OL->new;\n    print defined(overload::Method($o, q(+))) ? \"M\" : \"U\", \"\\n\";   # perl U   PCL M\n    print eval { $o + 1 } // \"DIED\", \"\\n\";                          # perl DIED (Operation \"+\": no method found)   PCL PLUS\n\nCAUSE (measured): Pl/Parser.pm`s `no` arm (sub _process_use..., `if ($type eq q(no))`) emits `;; no overload ... (no-op)` for every module but `lib`; `use overload` is handled by _process_use_overload (p-register-overloads, a compile-phase member).  The runtime half exists: %p-overload-unimport (OVERLOAD::PL-UNIMPORT) removes the key and its stash entry, as JSON::PP::Boolean`s run-time overload::unimport call shows.  FIX SHAPE: the `no overload LIST` arm emits the same compile-phase registration form as `use overload`, calling overload::unimport with the list (a Pl/ emission change: generation bump + corpus-diff; not taken by s543af, whose members change no emission).\n\nCELLS: every `noov` cell of results/overload-final.tsv after s543af.",
+   "frequency" : "rare",
+   "frequency_reason" : "no program or module we hold says `no overload` except one Test-Simple regression test (t/regression/132-bool.t, not on the board); perl's own overload.pm documents it; the run-time overload::unimport form (JSON::PP::Boolean) already works",
+   "id" : "5790",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `no overload KEY` is compiled to nothing -- the key stays registered, its handler is still called and overload::Method still finds it (perl deletes the class's (KEY stash entry at compile time)",
+   "triage" : "in",
+   "triage_reason" : "use overload is IN (supported-subset section 3); `no overload` is its documented inverse"
+}

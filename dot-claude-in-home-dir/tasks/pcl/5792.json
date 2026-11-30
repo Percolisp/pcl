@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-11-30",
+   "description" : "FILED s543af (Opus 5.5, 2026-11-30) by the WIDENED closed-set read (shape chain of -X: 1 cell).\n\nREPRODUCER (perl 5.40.3 | PCL on 8c6e3f0e; scratch s543af/probes/neigh1.pl):\n    package F; use overload q(-X) => sub { bless [], q(T) };\n    package T; use overload q(bool) => sub { push @main::LOG, q(bool); 1 }, q(\"\") => sub { q(t) };\n    package main; my $e = -e bless([], q(F)); print ref($e), \" [@main::LOG]\\n\";\n  perl: T [bool]    PCL: T []\npp_sys.c S_try_amagic_ftest: `return SvTRUE(tmpsv) ? S_ft_return_true(aTHX_ tmpsv) : S_ft_return_false(aTHX_ tmpsv);` -- the truth of the handler`s value decides a stacked filetest`s next step and the `bool` handler runs.\n\n=== CLOSED (the reviewing session, 2026-12-01) === s543af MERGED = MAIN-READY-126 a5525714 (THE FIRST STRUCTURAL BATCH: overload dispatch is ONE function, %p-amagic-call, driven by one 72-row table; generation v2-17700 unchanged, corpus-diff identical); the gate on merged main 382 files / 12734 rows PASS, ROSETTA 626 of 650 (~/pcl-agent-scratch/s543/review/gate-126.log).  The matrix (tools/closed-set/overload.pl, widened to 1,433 cells): SAME 696 -> 1,183; every remaining cell DECIDED or on a named open task (#1006 92, #5790 71, #5762 19, #5793 9, #5791 4).  The review probe ~/pcl-agent-scratch/s543/review/probes-1201/ovl.pl (95 rows of ordinary overload use over twelve classes: fallback 1 / undef / 0, only a conversion, only cmp / <=> / bool / -, nomethod, inheritance, a mutator class, a plain class; perl -> main -> tree): main differs from perl on 25 rows, the tree on 2 (#5794, pre-existing; and which operand perl's message names in a default sort).  Filed and fixed inside the batch (member 3).  No baseline row keyed on it.",
+   "frequency" : "rare",
+   "frequency_reason" : "needs a -X handler that returns an overloaded object; found only by the closed-set read (shape chain of -X)",
+   "id" : "5792",
+   "status" : "completed",
+   "subject" : "SILENT WRONG (rare): a `-X` overload handler`s result is not truth-tested -- perl calls SvTRUE on it (S_try_amagic_ftest), so an object answer runs its `bool` handler; PCL returns it untouched",
+   "triage" : "in",
+   "triage_reason" : "the -X overload key is IN (ir-spec 3.4: the function-like keys)"
+}

@@ -400,13 +400,13 @@ from the review rounds".
 
 ## Test Status -- CURRENT NUMBERS
 
-**s543, 2026-11-30: main = MAIN-READY-125 `11d57830` (generation v2-17700; twenty-seven batches merged in
-this session, MAIN-READY-99 .. -125, each with its sha and content in `docs/session-log.md` s543; of 2026-11-30:
-s543aa the expression and lowering singles, s543ab the scoping singles, s543ae the runtime batch; s543ad's closed-set reads, no code).**  Gate
-**382 files / 12,729 rows `Result: PASS`** (measured on merged main); full
-sweep **TOTAL passing 18,826**, GATE clean; corpus-diff population 111
+**s543, 2026-12-01: main = MAIN-READY-126 `a5525714` (generation v2-17700; twenty-eight batches merged in
+this session, MAIN-READY-99 .. -126, each with its sha and content in `docs/session-log.md` s543; of 2026-11-30:
+s543aa the expression and lowering singles, s543ab the scoping singles, s543ae the runtime batch; of 2026-12-01: s543af THE FIRST STRUCTURAL BATCH, overload dispatch as one function).**  Gate
+**382 files / 12,734 rows `Result: PASS`** (measured on merged main); full
+sweep **TOTAL passing 18,829**, GATE clean; corpus-diff population 111
 files; ir-conform 337 / 0; ir-host-leak 31; **EVERYDAY 116 of 122
-(95.1 %)**; **ROSETTA 626 of 650 (96.3 %; the held-out corpus, `tools/rosetta-corpus run`; 547 before the fix batches)**; **13 live IN silent wrongs of ORDINARY code + 100 of rare spellings** (the census moves tasks to ordinary: a rise is the census working) (the two numbers
+(95.1 %)**; **ROSETTA 626 of 650 (96.3 %; the held-out corpus, `tools/rosetta-corpus run`; 547 before the fix batches)**; **12 live IN silent wrongs of ORDINARY code + 102 of rare spellings** (the census moves tasks to ordinary: a rise is the census working) (the two numbers
 `tools/task-triage.pl` prints; exit criterion 1 counts the FIRST since the USER's ruling of 2026-11-24, the
 rare ones are listed known divergences; the split is a first pass from the subjects);
 CPAN board (the round s543ac, measured on MAIN-READY-120, the oracle refreshed): **672
@@ -417,7 +417,7 @@ run 133 OK / 104 XDIFF / 238 DIFF, 0 NEW / 0 FIXED / 0 LOST against the edited b
 `a8178635` (161 commits over upstream, 66 groups, 77 catalogued mis-lexes
 fixed at the source; the fork pushed, pull request #459 refreshed; the PPI
 program is CLOSED: `docs/ppi-fix-at-source-s527.md` section 11 says what is left and whose it is).  **THE CENSUS IS COMPLETE: all 103 differing programs carry a cause (`docs/rosetta-plan.md` 6a / 6b; 86 ours).
-**#5740's step 1 is DONE (2026-11-29; the count is at the task's end).  THE DIRECTION (the USER, 2026-11-29): finish what runs, then the structural program of `docs/parser-review-s525.md` section 5 (#3694; checkers first) takes the slots for a session or two.**  **The running state is the LAST section of `briefs-and-rules-for-claude-subagents/s543/PAUSE-s543.md`** (THE STRUCTURAL WORK, in the order the USER agreed 2026-11-30: s543af overload dispatch as one function, s543ag the builtin class table, then `local`).  Line tracking costs a median
+**#5740's step 1 is DONE (2026-11-29; the count is at the task's end).  THE DIRECTION (the USER, 2026-11-29): finish what runs, then the structural program of `docs/parser-review-s525.md` section 5 (#3694; checkers first) takes the slots for a session or two.**  **The running state is the LAST section of `briefs-and-rules-for-claude-subagents/s543/PAUSE-s543.md`** (THE STRUCTURAL WORK, in the order the USER agreed 2026-11-30: overload dispatch as one function is MERGED, s543ag the builtin class table runs, then `local`).  Line tracking costs a median
 +0.8 % on the bench (the counting loops +16 %: #5103) and +11 % emitted text
 (`docs/caller-implementation.md` "What it costs").  Known default-build limits
 flagged to the USER: `DESTROY` runs at program exit only; a filehandle that
