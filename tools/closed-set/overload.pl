@@ -30,6 +30,24 @@
 #   nm                         the key absent, `nomethod` present
 #   copy / nocopy              a mutator on a SHARED object, with / without `=`
 #   list                       the operator in list context (for `<>`)
+# The WIDENED axes (s543af, the port of Perl_amagic_call decides them; the
+# committed s543ad cells are unchanged, byte for byte):
+#   inh-own                    the key's handler in a PARENT class (the object's
+#                              class has no `use overload` of its own)
+#   inh-fb0 / inh-fb1          `fallback => 0' / `=> 1' in the PARENT, the
+#                              conversions in the child (no fallback key there)
+#   inh-ovr0 / inh-ovr1        the child OVERRIDES the parent's fallback (child
+#                              0 over parent 1 / child 1 over parent 0); the
+#                              conversions in the parent
+#   inh-nm                     `nomethod' in the PARENT; the child overloads
+#                              something unrelated
+#   fb-LR / fb-RL              two unrelated classes, both with the conversions,
+#                              fallback 1 on the left and undef on the right /
+#                              the reverse (perl's use_default_op reads BOTH)
+#   chain                      the key's handler RETURNS an object of a second
+#                              overloading class; the result is then stringified
+#   noov                       `no overload KEY' after `use overload KEY => ...,
+#                              '""' => ...'; then overload::Method / Overloaded
 # Each handler logs (its key, the second argument, the swapped flag,
 # nomethod's fourth argument, its call context) and returns a tag, so a cell
 # prints WHICH handler ran, WITH WHAT, and whether its result was used as is.
@@ -153,41 +171,86 @@ EOP
 my $TAIL = <<'EOP';
 my $r = eval { EXPR };
 if ($@) { print "DIED\n"; print STDERR "EVAL-ERR: $@" } else { print "R=", d($r), "\n" }
-print "LOG=", join(" ", @LOG), "\n";
+EXTRAprint "LOG=", join(" ", @LOG), "\n";
 print "O=", d($o), "\n";
 EOP
 
-# The `use overload` list of a class: handler keys + fallback.
+sub _q { my $k = shift; $k =~ s/([\\'])/\\$1/g; return $k }
+
+# The `use overload` list of a class: handler keys + fallback.  %x (the
+# widened axes only): isa => [PARENTS], ret => { KEY => perl code }, no => [KEYS]
+# (a `no overload' after the use).  Without %x the text is the s543ad text.
 sub _class {
-  my ($pkg, $keys, $fb, $hashobj) = @_;
+  my ($pkg, $keys, $fb, $hashobj, %x) = @_;
   my $s = "package $pkg;\n";
+  $s .= "our \@ISA = (" . join(", ", map { "'$_'" } @{ $x{isa} }) . ");\n" if $x{isa};
   my @pairs;
   for my $k (@$keys) {
-    my $kq = $k;
-    $kq =~ s/([\\'])/\\$1/g;
-    push @pairs, "'$kq' => main::H('$kq', sub { my (\$x, \$y, \$sw, \$op) = \@_; " . ret_of($k) . " })";
+    my $kq = _q($k);
+    my $ret = ($x{ret} && exists $x{ret}{$k}) ? $x{ret}{$k} : ret_of($k);
+    push @pairs, "'$kq' => main::H('$kq', sub { my (\$x, \$y, \$sw, \$op) = \@_; " . $ret . " })";
   }
   push @pairs, "fallback => $fb" if defined $fb;
   $s .= "use overload " . join(",\n  ", @pairs) . ";\n" if @pairs;
+  $s .= "no overload " . join(", ", map { "'" . _q($_) . "'" } @{ $x{no} }) . ";\n" if $x{no};
   $s .= $hashobj ? "sub new { my (\$c, \$v) = \@_; bless { v => \$v }, \$c }\n"
                  : "sub new { my (\$c, \$v) = \@_; bless [ \$v ], \$c }\n";
   return $s;
 }
 
 sub _cell {
-  my (%o) = @_;   # key cat axis keys fb keys2 fb2 side
+  my (%o) = @_;   # key cat axis keys fb keys2 fb2 side [pkeys pfb ret no extra]
   my $k = $o{key};
   my $hashobj = $k eq '@{}' ? 1 : 0;
   my $src = "# closed-set cell: overload $k $o{axis}\n";
   $src .= "use feature 'bitwise';\n" if $k =~ /\.$|\.=$/ || $k eq '~.';
   $src .= $HEAD;
-  $src .= _class('OL', $o{keys}, $o{fb}, $hashobj);
+  my %lx;
+  if ($o{pkeys}) {        # a PARENT class OP, which OL inherits from
+    $src .= _class('OP', $o{pkeys}, $o{pfb}, $hashobj);
+    $lx{isa} = ['OP'];
+  }
+  $lx{ret} = $o{ret} if $o{ret};
+  $lx{no}  = $o{no}  if $o{no};
+  $src .= _class('OL', $o{keys}, $o{fb}, $hashobj, %lx);
   $src .= _class('OM', $o{keys2} // ['neg'], $o{fb2}, $hashobj);
   $src .= "package main;\nmy \$o = OL->new(5);\nmy \$p = OM->new(7);\n";
   my $e = expr_of($k, $o{cat}, $o{side});
   (my $t = $TAIL) =~ s/EXPR/$e/;
+  my $extra = $o{extra} // '';
+  $t =~ s/EXTRA/$extra/;
   $src .= $t;
   return $src;
+}
+
+# The widened axes (s543af): the cells perl's Perl_amagic_call decides and
+# the s543ad read did not measure.  BIN / ASG as in cells().
+my @CONV = ('""', '0+', 'bool');
+my %DEREF = map { $_ => 1 } ('${}', '@{}', '%{}', '&{}', '*{}');
+sub wide_axes {
+  my ($k, $bin, $asg) = @_;
+  my @conv = grep { $_ ne $k } @CONV;           # the conversions, minus the key itself
+  my $unused = $k eq 'neg' ? 'abs' : 'neg';
+  my %ax;
+  $ax{'inh-own'}  = { keys => [], pkeys => [$k], side => 'L' };
+  $ax{'inh-fb0'}  = { keys => [@conv], pkeys => [], pfb => 0, side => 'L' };
+  $ax{'inh-fb1'}  = { keys => [@conv], pkeys => [], pfb => 1, side => 'L' };
+  $ax{'inh-ovr0'} = { keys => [], fb => 0, pkeys => [@conv], pfb => 1, side => 'L' };
+  $ax{'inh-ovr1'} = { keys => [], fb => 1, pkeys => [@conv], pfb => 0, side => 'L' };
+  $ax{'inh-nm'}   = { keys => [$unused], pkeys => ['nomethod'], side => 'L' };
+  if ($bin || $asg) {
+    $ax{'fb-LR'} = { keys => [@CONV], fb => 1, keys2 => [@CONV], side => 'LR' };
+    $ax{'fb-RL'} = { keys => [@CONV], keys2 => [@CONV], fb2 => 1, side => 'LR' };
+  }
+  if (!$DEREF{$k} && $k ne 'qr') {
+    $ax{'chain'} = { keys => [$k], ret => { $k => 'OM->new(9)' }, keys2 => [@CONV], side => 'L',
+                     extra => 'my $s = eval { defined $r ? "$r" : "U" }; print "S=", (defined $s ? $s : "DIED"), "\n";' . "\n" };
+  }
+  my $keep = $k eq '""' ? '0+' : '""';
+  my $kq = _q($k);
+  $ax{'noov'} = { keys => [$k, $keep], no => [$k], side => 'L',
+                  extra => "print \"MO=\", (defined(overload::Method(\$o, '$kq')) ? \"M\" : \"U\"), (overload::Overloaded(\$o) ? 1 : 0), \"\\n\";\n" };
+  return \%ax;
 }
 
 sub _slug {
@@ -254,6 +317,17 @@ sub cells {
       push @c, { id => 'o-' . _slug($k) . "-$a", set => 'overload', name => $k, shape => $a,
                  src => _cell(key => $k, cat => $ct, axis => $a, keys => \@keys, fb => $x->{fb},
                               keys2 => $x->{keys2}, side => $x->{side}) };
+    }
+    # the widened axes (s543af), after the committed ones: an `--only` /
+    # `--set wide` run can take them alone
+    my $w = wide_axes($k, $bin, $asg);
+    for my $a (sort keys %$w) {
+      my $x = $w->{$a};
+      push @c, { id => 'o-' . _slug($k) . "-$a", set => 'overload', name => $k, shape => $a,
+                 src => _cell(key => $k, cat => $ct, axis => $a, keys => $x->{keys}, fb => $x->{fb},
+                              keys2 => $x->{keys2}, fb2 => $x->{fb2}, side => $x->{side},
+                              pkeys => $x->{pkeys}, pfb => $x->{pfb}, ret => $x->{ret},
+                              no => $x->{no}, extra => $x->{extra}) };
     }
   }
   return \@c;

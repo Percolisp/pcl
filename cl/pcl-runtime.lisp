@@ -2281,6 +2281,12 @@
 (defvar *p-overload-table* (make-hash-table :test 'equal)
   "use overload registry: (cons pkg-name op-string) -> handler")
 
+(defvar *p-overload-class-keys* (make-hash-table :test 'equal)
+  "class name -> how many keys of *p-overload-table* it registers.  Kept by the
+   table's two writers (p-register-overloads, %p-overload-unimport), so `does
+   this class itself overload anything' (%p-class-table-overloaded-p) is one
+   lookup instead of a scan of the whole table (s543af).")
+
 (defvar *p-any-overload-registered* nil
   "True once ANY `use overload` handler has been registered, anywhere.  The
    PROGRAM-level answer to `can an operator dispatch at all?`, and a single
@@ -5271,93 +5277,302 @@
          (setf cur r))))))
 
 ;;; ------------------------------------------------------------
-;;; `nomethod' and the CONVERSION derivations (task #972)
+;;; OVERLOAD DISPATCH AS ONE FUNCTION: the port of perl's Perl_amagic_call
+;;; (gv.c; batch s543af, tasks #960 #1915 #3880 #1006 #1001 #5761 #961 #5762)
 ;;; ------------------------------------------------------------
-;;; Both are parts of perl's dispatch that PCL used to skip entirely, and both
-;;; had to be measured rather than read off the pod — every rule below is a
-;;; probed 5.40.3 row (the tables are in task #972's RESULT section).
+;;; docs/ir-spec.md section 3.4 "Overload dispatch" is the CONTRACT; this is
+;;; its implementation.  perl decides every overloaded operation in ONE
+;;; function, and so does PCL now: an operator asks its operand's OWN handler
+;;; inline (the fast hit: one p-find-overload, one p-call-overload) and, on a
+;;; miss, calls %p-amagic-call, which walks perl's order -- the LEFT table's
+;;; assignment fallback, the FIRST switch (a unary key's substitutes), the
+;;; RIGHT operand's own handler, the comparison / concatenation step, and
+;;; `not_found' (a dereference delegates; `nomethod' left then right; the
+;;; default operation only when every overloaded operand says fallback YES;
+;;; else perl's die).  It answers two values: the operator's value and T, or
+;;; NIL NIL = "no overload applies: run the ordinary operation" (perl's NULL).
+;;;
+;;; THE TABLE (*p-amagic-table*, one row per key perl overloads) is the DATA
+;;; the one function reads: the key's arity class, its assignment variant /
+;;; base, what the first switch substitutes, the comparison's three-way key
+;;; and test, whether the concatenation step delegates.  A key not in it is an
+;;; error naming it (rule 12).  A row's TODAY plist carries an answer PCL
+;;; gives that is not perl's, with the member of s543af that removes it.
 
-(defun %p-nomethod-binary (a b op-str)
-  "perl's `nomethod' key for a BINARY operator, consulted at exactly the point
-   where no handler and no autogeneration apply.  Two values: the result, and
-   whether a handler was found at all — a caller with no nomethod anywhere
-   falls through to its ordinary semantics unchanged.
+(defstruct (p-amagic-row (:conc-name %ar-) (:constructor %make-amagic-row))
+  "One overload key's row of the dispatch table (see the section comment)."
+  (key "" :type string)
+  ;; :binary :assign :unary :mutator :deref :copy
+  (arity :binary :type keyword)
+  ;; a binary key's assignment variant ("+" -> "+="); an :assign row's base
+  (assign nil)
+  (base nil)
+  ;; the FIRST switch (perl's `case X_amg' under fallback > NEVER, unary
+  ;; keys): a list of keys tried in order, or :DELEGATE (perl returns NULL:
+  ;; the standard mechanism runs), or :ABS (perl's own two-step derivation)
+  (subst nil)
+  ;; the comparison step: the three-way key and the test applied to it vs 0
+  (cmp nil)
+  (test nil)
+  ;; `.' `x' `.=' `x=': perl's step 4 returns NULL (string conversion)
+  (str-delegate nil)
+  ;; today's deviations from perl, each removed by a later member
+  (today nil))
 
-   LEFT operand first, then the RIGHT one swapped, like every other binary
-   lookup.  The handler gets FOUR arguments, the fourth being OP-STR: probed,
-   `$x | 2' on a nomethod class calls it with op=`|'.
+(defparameter *p-amagic-row-data*
+  '(;; KEY       ARITY     &key ...
+    ("+"   :binary :assign "+=")   ("-"   :binary :assign "-=")
+    ("*"   :binary :assign "*=")   ("/"   :binary :assign "/=")
+    ("%"   :binary :assign "%=")   ("**"  :binary :assign "**=")
+    ("<<"  :binary :assign "<<=")  (">>"  :binary :assign ">>=")
+    ("&"   :binary :assign "&=")   ("|"   :binary :assign "|=")
+    ("^"   :binary :assign "^=")   ("&."  :binary :assign "&.=")
+    ("|."  :binary :assign "|.=")  ("^."  :binary :assign "^.=")
+    ;; `.' and `x' are delegated to the string conversion by perl's step 4;
+    ;; TODAY also under fallback => 0 (member 2, #1006(b), gates it)
+    ("."   :binary :assign ".=" :str-delegate t :today (:not-found :default :ungated t))
+    ("x"   :binary :assign "x=" :str-delegate t :today (:not-found :default :ungated t))
+    ("atan2" :binary) ("<=>" :binary) ("cmp" :binary)
+    ;; the comparison step: TODAY ungated by fallback (member 2)
+    ("<"  :binary :cmp "<=>" :test <  :today (:not-found :default :ungated t))
+    ("<=" :binary :cmp "<=>" :test <= :today (:not-found :default :ungated t))
+    (">"  :binary :cmp "<=>" :test >  :today (:not-found :default :ungated t))
+    (">=" :binary :cmp "<=>" :test >= :today (:not-found :default :ungated t))
+    ("==" :binary :cmp "<=>" :test =  :today (:not-found :default :ungated t))
+    ("!=" :binary :cmp "<=>" :test /= :today (:not-found :default :ungated t))
+    ("lt" :binary :cmp "cmp" :test <  :today (:not-found :default :ungated t))
+    ("le" :binary :cmp "cmp" :test <= :today (:not-found :default :ungated t))
+    ("gt" :binary :cmp "cmp" :test >  :today (:not-found :default :ungated t))
+    ("ge" :binary :cmp "cmp" :test >= :today (:not-found :default :ungated t))
+    ("eq" :binary :cmp "cmp" :test =  :today (:not-found :default :ungated t))
+    ("ne" :binary :cmp "cmp" :test /= :today (:not-found :default :ungated t))
+    ;; the assignment variants (member 2 routes %p-assign-op's miss here)
+    ("+="  :assign :base "+")   ("-="  :assign :base "-")
+    ("*="  :assign :base "*")   ("/="  :assign :base "/")
+    ("%="  :assign :base "%")   ("**=" :assign :base "**")
+    ("<<=" :assign :base "<<")  (">>=" :assign :base ">>")
+    ("&="  :assign :base "&")   ("|="  :assign :base "|")
+    ("^="  :assign :base "^")   ("&.=" :assign :base "&.")
+    ("|.=" :assign :base "|.")  ("^.=" :assign :base "^.")
+    (".="  :assign :base "." :str-delegate t)
+    ("x="  :assign :base "x" :str-delegate t)
+    ;; the unary keys and their FIRST switch
+    ;; `neg' from `-' as (0 - $o) swapped: member 3 (#5761) adds it
+    ("neg" :unary) ("~" :unary) ("~." :unary)
+    ("cos" :unary) ("sin" :unary) ("exp" :unary) ("log" :unary) ("sqrt" :unary)
+    ;; `!' from bool / 0+ / "" (negated) and nomethod("!"): member 3 (#5761);
+    ;; TODAY the ordinary truth test answers it, even under fallback => 0
+    ("!"   :unary :subst :delegate :today (:not-found :default :ungated t))
+    ;; abs: TODAY needs `<' (perl: `<' or `<=>') and computes through `-'
+    ;; swapped (perl: `neg' first): member 3 (#5761)
+    ("abs" :unary :subst :abs :today (:not-found :default :abs :today))
+    ("int" :unary :subst :delegate :today (:not-found :default :ungated t))
+    ("-X"  :unary :subst :delegate :today (:not-found :default :ungated t))
+    ("qr"  :unary :subst :delegate)
+    ("<>"  :unary :subst :delegate)
+    ;; the conversions derive from one another
+    ("bool"   :unary :subst ("0+" "\"\""))
+    ("\"\""   :unary :subst ("0+" "bool"))
+    ("0+"     :unary :subst ("\"\"" "bool"))
+    ;; ++ / -- : TODAY from `+' / `-' only, third argument "" (perl: `+=' /
+    ;; `-=' first, and undef): member 3 (#1001); the refusal is today's too
+    ("++" :mutator :subst ("+") :today (:not-found :refuse :third :defined))
+    ("--" :mutator :subst ("-") :today (:not-found :refuse :third :defined))
+    ;; the dereference keys always delegate (perl's `return left')
+    ("${}" :deref) ("@{}" :deref) ("%{}" :deref) ("&{}" :deref) ("*{}" :deref)
+    ;; the copy constructor: member 4 (#1006)
+    ("=" :copy))
+  "perl's overload keys (%overload::ops less `nomethod' / `fallback' and the
+   OUT key `~~'), one row each: see the section comment.  A row without a
+   :TODAY plist gets (:not-found :default) -- TODAY's not_found runs the
+   ordinary operation where perl dies (member 2 removes that default).")
 
-   NOT consulted for an op perl AUTOGENERATES (`.' and `x' from `\"\"'):
-   there, the ordinary body IS perl's answer (probed: `$x . \"q\"' on a class
-   with `nomethod' and `\"\"' gives the concatenation, never nomethod).
-   %with-binary-overload's :AUTOGENERATED flag is that distinction."
-  (let ((ha (p-find-overload a "nomethod")))
-    (if ha
-        (values (p-call-overload ha a b nil op-str) t)
-        (let ((hb (p-find-overload b "nomethod")))
-          (if hb
-              (values (p-call-overload hb b a t op-str) t)
-              (values nil nil))))))
+(defvar *p-amagic-table* (make-hash-table :test 'equal)
+  "key string -> its p-amagic-row (built from *p-amagic-row-data*).")
 
-(defun %p-conversion-chain (key)
-  "The order in which perl DERIVES one conversion operator from the other two
-   (perl's Perl_amagic_call, probed 5.40.3 one class per row):
-     \"\"   <- 0+ <- bool     (a `0+'-only class stringifies through `0+')
-     0+   <- \"\" <- bool
-     bool <- 0+ <- \"\"       (`0+' wins over `\"\"': a class with 0+ => 0 and
-                             \"\" => \"yes\" is FALSE)
-   Rule 12: a KEY that is not one of the three conversions is a caller bug —
-   there is no sensible default, so say which one arrived."
-  (cond ((string= key "\"\"") '("0+" "bool"))
-        ((string= key "0+")   '("\"\"" "bool"))
-        ((string= key "bool") '("0+" "\"\""))
-        (t (error "%p-conversion-chain: ~S is not a conversion operator ~
-                   (expected one of \"\\\"\\\"\", \"0+\", \"bool\")" key))))
+(defun %p-amagic-build-table ()
+  (clrhash *p-amagic-table*)
+  (dolist (spec *p-amagic-row-data* *p-amagic-table*)
+    (destructuring-bind (key arity &key assign base subst cmp test str-delegate
+                             (today '(:not-found :default)))
+        spec
+      (setf (gethash key *p-amagic-table*)
+            (%make-amagic-row :key key :arity arity :assign assign :base base
+                              :subst subst :cmp cmp :test test
+                              :str-delegate str-delegate :today today)))))
 
-(defun %p-conversion-derive (val key)
-  "The handler perl DERIVES for one CONVERSION operator on VAL when the class
-   declares no handler for KEY itself — KEY is one of `\"\"', `0+', `bool'.
-   Two values: the handler (or NIL) and the OP-STRING to pass it as a fourth
-   argument (non-NIL only for a `nomethod' handler, which is the only handler
-   perl gives four arguments to).
+(%p-amagic-build-table)
 
-   perl's order, all probed: the class's OWN handler; else the MAGIC
-   AUTOGENERATION from the other two conversions (%p-conversion-chain); else
-   `nomethod'.  `fallback => 0' forbids autogeneration outright — perl dies
-   there (`Operation \"\\\"\\\"\": no method found'), and PCL keeps its
-   ordinary answer instead, because the binary REFUSAL is task #960(a) and
-   the two must arrive together or a program that runs today dies for half a
-   reason.
+(defun %p-amagic-row (key)
+  "The table row of overload KEY.  Rule 12: a key perl does not overload is a
+   caller bug and dies naming it."
+  (or (gethash key *p-amagic-table*)
+      (error "%p-amagic-call: ~S is not an overload key (perl's %overload::ops)" key)))
 
-   Before this (task #972) PCL asked `p-find-overload' for the key and
-   nothing else, so a class with only `0+' stringified to N0=HASH(0x1).
+(declaim (inline %ar-today-p))
+(defun %ar-today-p (row prop)
+  "The value of PROP in ROW's TODAY plist (a deviation from perl a later member
+   removes), or NIL."
+  (getf (%ar-today row) prop))
 
-   OUT OF LINE, and its caller's fast path is not: see %p-conversion-handler."
-  (let ((derived (loop for k in (%p-conversion-chain key)
-                       thereis (p-find-overload val k))))
-    (if (and derived
-             (not (eq (%p-overload-fallback-of (p-get-class val)) :no)))
-        (values derived nil)
-        (let ((nm (p-find-overload val "nomethod")))
-          (if nm (values nm key) (values nil nil))))))
+(defun %p-amagic-fallback (v)
+  "perl's SvAMAGIC(V) and its table's `fallback', as ONE answer: NIL when V is
+   not an object of an overloading class (no handler in its class or an
+   ancestor -- %p-class-overloaded-p), else that class's fallback: T (1), :NO
+   (0, perl's AMGfallNEVER) or :UNDEF (perl's AMGfallNO).  THE ONE READER of
+   %p-overload-fallback-of."
+  (unless (%p-no-overload-possible-p v)
+    (let ((cls (p-get-class v)))
+      (and (stringp cls) (%p-class-overloaded-p cls) (%p-overload-fallback-of cls)))))
 
-(declaim (inline %p-conversion-handler))
-(defun %p-conversion-handler (val key)
-  "The handler perl uses for KEY on VAL, own or derived — the entry point the
-   three conversion sites (box-sv / box-nv / %p-true-p-slow) call.
+(declaim (inline %p-fb-allows-p %p-fb-default-p))
+(defun %p-fb-allows-p (f)
+  "perl's `fallback > AMGfallNEVER' for a table F (NIL = no table)."
+  (and f (not (eq f :no))))
+(defun %p-fb-default-p (f)
+  "perl's `!table || fallback >= AMGfallYES' (use_default_op's half)."
+  (or (null f) (eq f t)))
 
-   INLINE, and the OWN handler is the whole inline part, because a class that
-   DECLARES the conversion it is asked for is the overwhelmingly common case
-   and this runs at every stringification of an object: the hit then costs
-   exactly the single `p-find-overload' the three sites used to spell by hand,
-   with the derivation walk out of line behind it.  Measured on the `ovlsub'
-   bench row (a `\"\"'-overloaded object stringified 100k times), best-of-3 and
-   best-of-5 against an 80b715c worktree: a single out-of-line function here
-   cost 0.1494/0.1483 s -> 0.1531/0.1551 s, a consistent ~3.5 %; splitting it
-   this way puts the row back inside the run-to-run band."
+(defun %p-amagic-call (key a b)
+  "Perl_amagic_call for overload KEY on A (and B, the right operand of a
+   binary key; for a unary key the value perl passes as the handler's second
+   argument, normally NIL = undef).  Entered AFTER A's own KEY handler missed.
+   Two values: the operator's value and T, or NIL NIL = run the ordinary
+   operation.  docs/ir-spec.md 3.4 \"Overload dispatch\"."
+  (let ((row (%p-amagic-row key)))
+    (ecase (%ar-arity row)
+      (:binary  (%p-amagic-binary row a b))
+      (:unary   (%p-amagic-unary row a b))
+      (:mutator (%p-amagic-incdec row a))
+      (:deref   (values nil nil)))))
+
+(defun %p-amagic-binary (row a b)
+  "A binary key after the LEFT operand's own handler missed: the RIGHT
+   operand's own handler (swapped), then perl's step 4 (the concatenation
+   delegation, the comparison's three-way substitution), then not_found."
+  (let ((hb (p-find-overload b (%ar-key row))))
+    (if hb
+        (values (p-call-overload hb b a t) t)
+        (let ((lf (%p-amagic-fallback a))
+              (rf (%p-amagic-fallback b)))
+          (cond
+            ((and (null lf) (null rf)) (values nil nil))
+            ((not (or (%ar-today-p row :ungated) (%p-fb-allows-p lf) (%p-fb-allows-p rf)))
+             (%p-amagic-not-found row a b lf rf))
+            ((%ar-str-delegate row) (values nil nil))
+            (t (multiple-value-bind (v hit) (%p-amagic-cmp-subst row a b lf rf)
+                 (if hit (values v t) (%p-amagic-not-found row a b lf rf)))))))))
+
+(defun %p-amagic-cmp-subst (row a b lf rf)
+  "perl's comparison substitution (gv.c, step 4): `< <= > >= == !=' from the
+   class's `<=>', `lt le gt ge eq ne' from `cmp' -- the LEFT table's first
+   (when its fallback allows), then the RIGHT one's swapped -- and the
+   three-way answer compared with 0 (a Perl boolean, not the handler's
+   value).  NIL NIL when the key has no three-way key or neither has one."
+  (let ((cmp (%ar-cmp row)))
+    (when cmp
+      (let* ((ungated (%ar-today-p row :ungated))
+             (fa (and (or ungated (%p-fb-allows-p lf)) (p-find-overload a cmp)))
+             (fb (and (null fa) (or ungated (%p-fb-allows-p (or rf lf)))
+                      (p-find-overload b cmp))))
+        (when (or fa fb)
+          (values (p-bool (funcall (%ar-test row)
+                                   (to-number (if fa
+                                                  (p-call-overload fa a b nil)
+                                                  (p-call-overload fb b a t)))
+                                   0))
+                  t))))))
+
+(defun %p-amagic-unary (row a b)
+  "A unary key after A's own handler missed: perl's FIRST switch (only under
+   fallback > NEVER), else not_found.  B is the handler's second argument."
+  (let ((lf (%p-amagic-fallback a))
+        (subst (%ar-subst row)))
+    (cond
+      ((null lf) (values nil nil))
+      ((and (eq subst :delegate) (or (%ar-today-p row :ungated) (%p-fb-allows-p lf)))
+       (values nil nil))
+      ((not (%p-fb-allows-p lf)) (%p-amagic-not-found row a b lf nil))
+      ((eq subst :abs) (%p-amagic-abs row a lf))
+      ((consp subst)
+       (let ((h (loop for k in subst thereis (p-find-overload a k))))
+         (if h
+             (values (p-call-overload h a b nil) t)
+             (%p-amagic-not-found row a b lf nil))))
+      (t (%p-amagic-not-found row a b lf nil)))))
+
+(defun %p-amagic-abs (row a lf)
+  "abs's first-switch arm.  TODAY's derivation (the row's :abs :today): with
+   `<' and `neg' or `-', `$o < 0 ? 0 - $o : $o' through the overload-aware
+   operators; perl's own (`<' or `<=>', then `neg' or `-' swapped) is member
+   3's (#5761)."
+  (if (and (p-find-overload a "<")
+           (or (p-find-overload a "neg") (p-find-overload a "-")))
+      (values (if (p-true-p (p-< a 0)) (p-- 0 a) a) t)
+      (%p-amagic-not-found row a nil lf nil)))
+
+(defun %p-amagic-incdec (row a)
+  "`++' / `--' after A's own handler missed (the own handler is a MUTATOR,
+   called by %p-incdec-overload): the first switch's substitute (the new
+   value REPLACES the place), else not_found, whose `nomethod' call is a
+   mutator too (its value discarded, A kept)."
+  (let* ((lf (%p-amagic-fallback a))
+         (g (and (%p-fb-allows-p lf)
+                 (loop for k in (%ar-subst row) thereis (p-find-overload a k)))))
+    (cond
+      ((null lf) (values nil nil))
+      (g (values (p-call-overload g a 1 (if (eq (%ar-today-p row :third) :defined) nil :mutator)) t))
+      (t (multiple-value-bind (v hit) (%p-amagic-not-found row a nil lf nil)
+           (declare (ignore v))
+           (if hit (values a t) (values nil nil)))))))
+
+(defun %p-amagic-not-found (row a b lf rf)
+  "perl's `not_found:' (gv.c): `nomethod' -- the LEFT table's, else the RIGHT
+   one's swapped -- called with the operator's name as a fourth argument;
+   else the ordinary operation when every overloaded operand's fallback is
+   YES (perl's use_default_op); else perl's die.  TODAY a row whose :today
+   says :not-found :default runs the ordinary operation there (member 2)."
+  (let* ((op (%ar-key row))
+         (nl (and lf (p-find-overload a "nomethod")))
+         (nr (and (null nl) rf (p-find-overload b "nomethod"))))
+    (cond
+      (nl (values (p-call-overload nl a b nil op) t))
+      (nr (values (p-call-overload nr b a t op) t))
+      ((or (eq (%ar-today-p row :not-found) :default)
+           (and (%p-fb-default-p lf) (%p-fb-default-p rf)))
+       (values nil nil))
+      (t (%p-amagic-croak row a b lf rf)))))
+
+(defun %p-amagic-croak (row a b lf rf)
+  "perl's `Operation \"KEY\": no method found' die (gv.c), raised in ONE place:
+   the one-line shape for a unary key, the three-line shape naming both
+   arguments for a binary one.  A perl-shaped, trappable die."
+  (flet ((side (f v)
+           (if f
+               (format nil "in overloaded package ~A" (p-get-class v))
+               "has no overloaded magic")))
+    (if (member (%ar-arity row) '(:binary :assign))
+        (%p-die-error nil "Operation \"~A\": no method found,~%~Cleft argument ~A,~%~Cright argument ~A"
+                      (%ar-key row) #\Tab (side lf a) #\Tab (side rf b))
+        (%p-die-error nil "Operation \"~A\": no method found, argument ~A"
+                      (%ar-key row) (side lf a)))))
+
+(declaim (inline %p-conversion-value))
+(defun %p-conversion-value (val key)
+  "The value of conversion KEY (`\"\"', `0+', `bool') on VAL, as two values:
+   the handler's answer and T, or NIL NIL (the ordinary conversion) -- the
+   entry point of the three conversion sites (box-sv, box-nv,
+   %p-true-p-slow).  INLINE, and the OWN handler is the whole inline part,
+   because a class that DECLARES the conversion it is asked for is the
+   overwhelmingly common case and this runs at every stringification of an
+   object: the hit costs one `p-find-overload' and one call (measured on
+   the `ovlsub' bench row: one out-of-line function here cost ~3.5 %, task
+   #972); the derivation and the rest of perl's order are %p-amagic-call's."
   (let ((own (p-find-overload val key)))
-    (if own (values own nil) (%p-conversion-derive val key))))
-(declaim (notinline %p-conversion-handler))
+    (if own
+        (values (p-call-overload own val nil nil) t)
+        (%p-amagic-call key val nil))))
+(declaim (notinline %p-conversion-value))
 
 ;;; `use overload` WRITES THE STASH (#135).  perl's overload table IS the
 ;;; class's stash (#3396): overload.pm's OVERLOAD writes `*{"P::(("} = \&nil`,
@@ -5446,6 +5661,8 @@
                    (progn
                      (when (or (string= op-str "@{}") (string= op-str "%{}"))
                        (setf **p-deref-overloads** 1))   ; #4305
+                     (unless (nth-value 1 (gethash (cons pkg op-str) *p-overload-table*))
+                       (incf (gethash pkg *p-overload-class-keys* 0)))
                      (setf *p-any-overload-registered* t
                            (gethash (cons pkg op-str) *p-overload-table*) fn)))))))
 
@@ -5478,9 +5695,9 @@
     (dolist (op (cdr args))
       (let ((op-str (to-string op)))
         (%p-overload-stash-delete pkg op-str)
-        (if (string= op-str "fallback")
-            (remhash pkg *p-overload-fallback*)
-            (remhash (cons pkg op-str) *p-overload-table*)))))
+        (cond ((string= op-str "fallback") (remhash pkg *p-overload-fallback*))
+              ((remhash (cons pkg op-str) *p-overload-table*)
+               (decf (gethash pkg *p-overload-class-keys* 0)))))))
   nil)
 
 (defun %p-overload-stash-delete (pkg-str op)
@@ -5525,14 +5742,10 @@
       (make-p-box (to-string obj))))
 
 (defun %p-class-table-overloaded-p (cls)
-  "True when CLS itself registers a handler for ANY operator."
-  (block scan
-    (maphash (lambda (k v)
-               (declare (ignore v))
-               (when (and (consp k) (equal (car k) cls))
-                 (return-from scan t)))
-             *p-overload-table*)
-    nil))
+  "True when CLS itself registers a handler for ANY operator: its count in
+   *p-overload-class-keys* (s543af -- this used to scan the whole
+   *p-overload-table*, and the dispatcher asks it on every miss)."
+  (plusp (the fixnum (gethash cls *p-overload-class-keys* 0))))
 
 (defun %p-class-overloaded-p (cls &optional visited)
   "True when CLS or an @ISA ancestor registers a `use overload` handler for
@@ -5641,15 +5854,15 @@
     (when (p-magic-cell-p inner)
       (return-from box-nv (to-number (funcall (p-magic-cell-getter inner))))))
   ;; use overload "0+" (numify): the class's own handler, else the one perl
-  ;; DERIVES it from (`""', then `bool'), else `nomethod' — %p-conversion-handler
-  ;; is the one reading of that chain, shared with box-sv and %p-true-p-slow (#972).
+  ;; DERIVES it from (`""', then `bool'), else `nomethod' — %p-conversion-value
+  ;; (the own handler inline, then %p-amagic-call), shared with box-sv and
+  ;; %p-true-p-slow (#972, s543af).
   ;; Guarded by the inline negative test (#815) — this is the hottest single
   ;; overload lookup in the runtime (every numification of a box reaches it).
   (unless (%p-no-overload-possible-p box)
-    (multiple-value-bind (handler nm-op) (%p-conversion-handler box "0+")
-      (when handler
-        (return-from box-nv
-          (to-number (p-call-overload handler box nil nil nm-op))))))
+    (multiple-value-bind (v hit) (%p-conversion-value box "0+")
+      (when hit
+        (return-from box-nv (to-number v)))))
   (if (p-box-nv-ok box)
       (p-box-nv box)
       (let ((v (p-box-value box)))
@@ -6014,15 +6227,14 @@
       (return-from box-sv (to-string (funcall (p-magic-cell-getter inner))))))
   ;; use overload '""' (stringify): the class's own handler, else the one perl
   ;; DERIVES it from (`0+', then `bool'), else `nomethod' — see
-  ;; %p-conversion-handler.  A `0+'-only class used to stringify to
+  ;; %p-conversion-value.  A `0+'-only class used to stringify to
   ;; N0=HASH(0x1) here where perl prints the number (#972).
   ;; Checked before cache because the handler result IS the string value.
   ;; Guarded by the inline negative test (#815), like box-nv's.
   (unless (%p-no-overload-possible-p box)
-    (multiple-value-bind (handler nm-op) (%p-conversion-handler box "\"\"")
-      (when handler
-        (return-from box-sv
-          (to-string (p-call-overload handler box nil nil nm-op))))))
+    (multiple-value-bind (v hit) (%p-conversion-value box "\"\"")
+      (when hit
+        (return-from box-sv (to-string v)))))
   (if (p-box-sv-ok box)
       (p-box-sv box)
       (let* ((inner (p-box-value box))
@@ -6184,7 +6396,7 @@
   ;; (inline negative test first — #815).  perl DERIVES `bool' from `0+' and
   ;; then `""' when the class has no `bool' of its own, so an object whose
   ;; `0+' is 0 (or whose `""' is "" / "0") is FALSE — PCL used to answer TRUE
-  ;; for every blessed reference (#972).  %p-conversion-handler owns the chain.
+  ;; for every blessed reference (#972).  %p-conversion-value owns the chain.
   ;;
   ;; A box whose payload is a plain NUMBER or STRING first (task #2513): no
   ;; overload is possible for it and `unbox' answers the payload itself, so
@@ -6203,10 +6415,9 @@
              (return-from %p-true-p-slow
                (not (or (string= inner "") (string= inner "0"))))))))
   (unless (%p-no-overload-possible-p val)
-    (multiple-value-bind (handler nm-op) (%p-conversion-handler val "bool")
-      (when handler
-        (return-from %p-true-p-slow
-          (p-true-p (p-call-overload handler val nil nil nm-op))))))
+    (multiple-value-bind (v hit) (%p-conversion-value val "bool")
+      (when hit
+        (return-from %p-true-p-slow (p-true-p v)))))
   (if (p-box-p val)
       ;; Boxed = Perl scalar.  A held reference is always true.
       (let ((v (unbox val)))
@@ -6333,20 +6544,20 @@
 ;;; masked once at startup, see file top).  Everything else (boxes, strings,
 ;;; undef, overloaded objects) takes the out-of-line slow path, which checks
 ;;; the left operand's overload, then the right (reversed), then coerces.
-;;; THE binary-operator overload dispatch (#387 family 23, s413): try the LEFT
-;;; operand's `use overload` handler for OP-STR, then the RIGHT one (swapped
-;;; = t), else BODY — perl's rule for every binary op.  A macro, so the six
-;;; hand-written slow paths (- / % . <=> cmp), p-** and %def-overloaded-arith
-;;; expand to exactly the code they used to spell.  A and B are evaluated more
-;;; than once — pass variables (every use does).
+;;; THE binary-operator overload entry (#387 family 23, s413; s543af): the LEFT
+;;; operand's own handler for OP-STR inline -- the fast hit, one p-find-overload
+;;; and one p-call-overload -- and on a miss perl's whole remaining order in ONE
+;;; function, %p-amagic-call (the right operand's handler swapped, the
+;;; comparison / concatenation step, nomethod, fallback); BODY is the ordinary
+;;; operation, run when the dispatcher answers that no overload applies.  A
+;;; macro, so every binary op's slow path expands to the same two steps.  A and
+;;; B are evaluated more than once -- pass variables (every use does).
 ;;; The NEGATIVE test is inline here, not just inside p-find-overload (#815):
 ;;; a plain-data binary op would otherwise still pay TWO full calls to learn
 ;;; that neither operand is an object.  %p-no-overload-possible-p settles both
 ;;; operands with a slot read in the overwhelmingly common case.
-;;; AUTOGENERATED says perl DERIVES this operator from a conversion, so the
-;;; BODY below is already perl's answer and `nomethod' must NOT intercept it:
-;;; `.' and `x' come from `\"\"' (probed — a class with `nomethod' and `\"\"'
-;;; concatenates).  Every other binary op consults `nomethod' first (#972).
+;;; Which keys perl DERIVES (`.' and `x' from `""', the comparisons from
+;;; `<=>' / `cmp') is the dispatcher's table, not a flag here.
 ;;; THE PLAIN-NUMBER READ OF AN OPERAND (task #2513, s500p).  A still-boxed
 ;;; scalar holding a number is the commonest operand an operator's SLOW path
 ;;; sees (a variable the raw-numeric verdict declined), and for it every step
@@ -6364,41 +6575,28 @@
                 (if (p-box-nv-ok v) (p-box-nv v) inner))))
         (t nil)))
 
-(defmacro %with-binary-overload ((op-str a b &key autogenerated) &body body)
+(defmacro %with-binary-overload ((op-str a b) &body body)
   `(if (and (%p-no-overload-possible-p ,a) (%p-no-overload-possible-p ,b))
        (progn ,@body)
        (let ((ha (p-find-overload ,a ,op-str)))
-         (if ha (p-call-overload ha ,a ,b nil)
-             (let ((hb (p-find-overload ,b ,op-str)))
-               (if hb (p-call-overload hb ,b ,a t)
-                   ,(if autogenerated
-                        `(progn ,@body)
-                        `(multiple-value-bind (nm-val nm-p)
-                             (%p-nomethod-binary ,a ,b ,op-str)
-                           (if nm-p nm-val (progn ,@body))))))))))
+         (if ha
+             (p-call-overload ha ,a ,b nil)
+             (multiple-value-bind (ov-val ov-hit) (%p-amagic-call ,op-str ,a ,b)
+               (if ov-hit ov-val (progn ,@body)))))))
 
-;;; The UNARY twin of %with-binary-overload — perl calls a unary handler as
-;;; handler($self, undef, ''), and `nomethod' the same way with the operator
-;;; name fourth (probed: `~$x' on a nomethod class gives op=`~').  Two callers
-;;; before #972 spelled the lookup by hand and only one of them existed
-;;; (`neg'); `~' and `~.' had no dispatch at all.  A is evaluated more than
-;;; once — pass a variable.
-;;; AUTOGENERATED, the unary twin of %with-binary-overload's flag (task #1005,
-;;; s470bk): perl DERIVES `!' from `bool' (probed — a class with `bool => 0'
-;;; and no `!' answers TRUE for `!$x', and a `nomethod' class is NOT asked),
-;;; so BODY is already perl's answer and `nomethod' must not intercept it.
-;;; `sqrt' `cos' `sin' `exp' `log' have NO autogeneration and take the
-;;; nomethod arm; `abs' has a THIRD order all its own — see %p-abs-overload.
-(defmacro %with-unary-overload ((op-str a &key autogenerated) &body body)
+;;; The UNARY twin of %with-binary-overload: the operand's own handler, called
+;;; as perl calls a unary one -- handler($self, undef, '') -- else
+;;; %p-amagic-call (the first switch's substitutes, nomethod with the
+;;; operator's name fourth, fallback), else BODY.  A is evaluated more than
+;;; once -- pass a variable.
+(defmacro %with-unary-overload ((op-str a) &body body)
   `(if (%p-no-overload-possible-p ,a)
        (progn ,@body)
        (let ((h (p-find-overload ,a ,op-str)))
-         (if h (p-call-overload h ,a nil nil)
-             ,(if autogenerated
-                  `(progn ,@body)
-                  `(let ((nm (p-find-overload ,a "nomethod")))
-                     (if nm (p-call-overload nm ,a nil nil ,op-str)
-                         (progn ,@body))))))))
+         (if h
+             (p-call-overload h ,a nil nil)
+             (multiple-value-bind (ov-val ov-hit) (%p-amagic-call ,op-str ,a nil)
+               (if ov-hit ov-val (progn ,@body)))))))
 
 (defmacro %def-overloaded-arith (name op-str cl-op)
   (let ((slow (intern (concatenate 'string "%" (symbol-name name) "-SLOW") :pcl)))
@@ -6814,9 +7012,9 @@
    (Math::BigInt / BigFloat / BigRat answer an OBJECT); without one perl
    AUTOGENERATES int from the numeric conversion -- the body below, through
    `0+' -- and never asks `nomethod' (probed 5.40.3: a nomethod-only class
-   answers 0, nomethod + `0+' the truncated number), hence :autogenerated.
+   answers 0, nomethod + `0+' the truncated number) -- the dispatcher's `int' row.
    A plain number, string or undef is settled by the inline negative test."
-  (%with-unary-overload ("int" val :autogenerated t)
+  (%with-unary-overload ("int" val)
                         (let ((n (to-number val)))
                           (if (floatp n)
                               (if (or (%pcl-nan-p n) (sb-ext:float-infinity-p n))
@@ -6861,39 +7059,22 @@
 ;;; keys perl overloads were the ones PCL never asked about: `abs $x' answered
 ;;; the `0+' number and `sqrt'/`cos'/`sin'/`exp'/`log'/`atan2' the coerced
 ;;; float, where perl calls the handler or, failing that, `nomethod'.
-;;;
-;;; `abs' IS NOT ONE OF THE FIVE, and that is the finding the task warned
-;;; about: perl AUTOGENERATES it from `<' and `-' (`$x < 0 ? -$x : $x'), NOT
-;;; from `0+', so a class with those two and no `abs' answers an OBJECT.  The
-;;; other five have NO autogeneration at all.  Three fall-throughs, three
-;;; spellings — a single "just add the lookup" pass would have been wrong for
-;;; `abs'.  `int' is the fourth spelling (task #5467, s543t): its OWN handler
-;;; is asked (%p-int-slow), and without one perl autogenerates it from `0+',
-;;; which PCL's numification already answers -- #1005 measured only that half,
-;;; and a class WITH an `int' handler (every big-number class) lost it.
+;;; `abs' has its own autogeneration (perl: from `<' or `<=>', and `neg' or
+;;; `-'), `int' is delegated to the numeric conversion: both are rows of the
+;;; dispatcher's table (%p-amagic-call), the other five have no first-switch
+;;; substitute at all.
 (defun %p-abs-overload (a)
   "perl's `abs' on a possibly-overloaded operand, as TWO values (the answer,
    and whether anything applied — a handler may legally return undef, which
-   must not read as `no handler'):
-     the class's own `abs' handler
-     -> perl's AUTOGENERATION from `<' and `-'/`neg', unless `fallback => 0'
-        forbids autogeneration outright (the rule %p-incdec-autogen reads too)
-     -> `nomethod', with `abs' as perl's fourth argument
-     -> NIL, and the caller's numeric coercion is perl's answer as well."
+   must not read as `no handler'): the class's own `abs' handler inline, else
+   %p-amagic-call (its autogeneration, `nomethod', fallback); NIL NIL = the
+   caller's numeric coercion is perl's answer."
   (if (or (not *p-any-overload-registered*) (%p-no-overload-possible-p a))
       (values nil nil)
       (let ((own (p-find-overload a "abs")))
-        (cond
-          (own (values (p-call-overload own a nil nil) t))
-          ((and (p-find-overload a "<")
-                (or (p-find-overload a "neg") (p-find-overload a "-"))
-                (not (eq (%p-overload-fallback-of (p-get-class a)) :no)))
-           ;; perl's own derivation, spelled with the overload-aware operators
-           ;; so the class's `<' and `-' are the ones that run.
-           (values (if (p-true-p (p-< a 0)) (p-- 0 a) a) t))
-          ((p-find-overload a "nomethod")
-           (values (p-call-overload (p-find-overload a "nomethod") a nil nil "abs") t))
-          (t (values nil nil))))))
+        (if own
+            (values (p-call-overload own a nil nil) t)
+            (%p-amagic-call "abs" a nil)))))
 
 (defun p-abs (val)
   "Perl abs - absolute value.  `use overload' decides first (%p-abs-overload).
@@ -7141,11 +7322,12 @@
 
 (defun %p-.-slow (a b)
   "Perl string concatenation slow path with use overload '.' dispatch."
-  ;; :AUTOGENERATED — perl derives `.' from `""', so the concatenation below IS
-  ;; perl's answer for a class with no `.' handler, and `nomethod' never sees it.
+  ;; perl derives `.' from `""': the dispatcher's `.' row delegates to the
+  ;; string conversion (perl's step 4), so the concatenation below IS perl's
+  ;; answer for a class with no `.' handler (%p-amagic-call).
   ;; An @array operand is its count (%p-str-operand, #1039).
   (let ((a (%p-str-operand a)) (b (%p-str-operand b)))
-    (%with-binary-overload ("." a b :autogenerated t)
+    (%with-binary-overload ("." a b)
                            (concatenate 'string (to-string a) (to-string b)))))
 
 (declaim (inline p-.))
@@ -7304,14 +7486,12 @@
 
    `use overload q(x)` DISPATCHES HERE (task #1005's `x` half, s470bk): `x`
    was the one binary operator perl overloads that PCL never asked about.
-   :AUTOGENERATED, because perl DERIVES `x` from `\"\"` — probed, a class with
-   `\"\"` and a `nomethod` key repeats its string rather than reaching
-   `nomethod` — so the body below already IS perl's answer for a class with no
-   `x` handler, and only the handler LOOKUP was missing.  (A class that says
-   `fallback => 0` forbids that derivation and reaches `nomethod`; that is
-   task #1006(b), the same open question `p-.` carries.)
+   perl DERIVES `x` from `\"\"` (the dispatcher's `x` row: step 4 delegates to
+   the string conversion; a class with `\"\"` and a `nomethod` key repeats its
+   string rather than reaching `nomethod`), so the body below IS perl's answer
+   for a class with no `x` handler.
    Contract: ctx=insensitive coerce=str,num magic=none dies=no dynamic=no phase=no host=none"
-  (%with-binary-overload ("x" str count :autogenerated t)
+  (%with-binary-overload ("x" str count)
                          (%p-str-x-plain str count)))
 
 (defun %p-str-x-plain (str count)
@@ -13069,30 +13249,20 @@ per element."
                      chars)
         chars)))
 
-(defun %p-incdec-overload (val op-str gen-op)
-  "perl's ++/-- on an OVERLOADED object, as TWO values: the new value, and
-   whether a handler applied at all (a handler may legally return undef, which
-   must not read as `no handler`).
+(defun %p-incdec-overload (val op-str)
+  "perl's ++/-- (OP-STR) on an OVERLOADED object, as TWO values: the new
+   value, and whether a handler applied at all (a handler may legally return
+   undef, which must not read as `no handler`).
 
-   perl asks the class's OWN `++`/`--` handler first and, failing that,
-   AUTOGENERATES the operator from `+`/`-` with a 1 — keeping whatever that
-   returns, which is normally another OBJECT.  That is the whole point of the
-   feature and what PCL used to lose: it numified, so `$y++` on an overloaded
-   object left a plain number behind and the class was gone after the first
-   increment (task #900, probed 5.40.3).
-
-   perl's REFUSAL is here too, since task #934: when neither handler applies it
-   DIES `Operation \"++\": no method found, argument in overloaded package C`,
-   and it dies even when `+` IS overloaded if the class says `fallback => 0`.
-   `fallback => 1` is the one escape, and it does NOT mean `use 0+' — perl
-   falls back to the ORDINARY semantics of the operand, which for a blessed
-   reference is its ADDRESS (probed 5.40.3: the answer is 110257620425689-ish,
-   not `0+`+1).  Only ++/-- are decided here; the BINARY family (`$o + 2`,
-   `$o += 2`) refuses under the same rule with a different, three-line message
-   and is task #960.
-   The refusal fires only for a class that overloads SOMETHING —
-   %p-class-overloaded-p, the one reading of that question — so an ordinary
-   blessed object still increments its address as it always did."
+   perl asks the class's OWN `++`/`--` handler first -- inline here -- and,
+   failing that, %p-amagic-call decides by perl's rules: the autogeneration
+   from `+`/`-` with a 1, whose answer (normally another OBJECT) REPLACES the
+   place (task #900: PCL used to numify, so the class was gone after the
+   first increment), `nomethod`, and the refusal `Operation \"++\": no method
+   found` unless the class says `fallback => 1` (task #934; with fallback 1
+   and nothing to autogenerate from perl uses the reference's ADDRESS, #961).
+   An ordinary blessed object of a class that overloads nothing still
+   increments its address as it always did."
   ;; The program-level question first — one memory load, and NIL in every
   ;; program that never says `use overload`; %p-no-overload-possible-p's own
   ;; last test is an out-of-line hash-table-count.
@@ -13106,14 +13276,10 @@ per element."
             ;; did, DECLASSED the object — `$a++` on a class whose handler
             ;; returns a string left `ref($a)` = '' and `"$a"` = that string,
             ;; where perl leaves the object untouched and `"$a"` still runs its
-            ;; `""` handler.  The comment here used to assert the opposite and
-            ;; was written without the probe.
-            ;; The NOMETHOD arm below has always discarded, from its own
-            ;; measurement — this makes the two agree, which is the point:
-            ;; they are perl's two questions about the SAME mutator.
-            ;; What must NOT discard is the AUTOGENERATED `++'-from-`+'
-            ;; (%p-incdec-autogen's `gen' arm): there the result really is
-            ;; `$x = $x + 1' and REPLACES the place.  That arm is untouched.
+            ;; `""` handler.  The dispatcher's `nomethod' call for `++' is a
+            ;; mutator too; what must NOT discard is the AUTOGENERATED
+            ;; `++'-from-`+': there the result really is `$x = $x + 1' and
+            ;; REPLACES the place (%p-amagic-incdec).
             ;; It runs on the `=' copy when the class has a copy constructor
             ;; (%p-mutator-operand, task #5501): a SHARED object's other
             ;; holders keep the old value, as perl's copy-before-mutate does
@@ -13121,58 +13287,14 @@ per element."
             (let ((m (%p-mutator-operand val)))
               (p-call-overload own m nil nil)
               (values m t))
-            (%p-incdec-autogen val op-str gen-op)))))
-
-(defun %p-incdec-autogen (val op-str gen-op)
-  "%p-incdec-overload's tail: no OWN `++'/`--' handler, so perl's
-   autogeneration and its `fallback' rules decide.  Two values, as the caller's."
-  (let* ((cls      (p-get-class val))
-         (fallback (%p-overload-fallback-of cls))
-         (gen      (p-find-overload val gen-op)))
-    (cond
-      ;; `fallback => 0' forbids autogeneration outright — even with `+' present.
-      ((and gen (not (eq fallback :no)))
-       (values (p-call-overload gen val 1 nil) t))
-      ;; Not an overloaded package at all: nothing to refuse, the caller's
-      ;; ordinary numeric path (a reference's address) is perl's answer too.
-      ((not (%p-class-overloaded-p cls)) (values nil nil))
-      ;; `nomethod' — the class has told perl "call me instead of dying", so it
-      ;; is consulted at exactly the point the refusal below would fire, and
-      ;; BEFORE the `fallback => 1' arm (probed: a fallback-1 class with a
-      ;; nomethod key gets the nomethod call).  Task #972: without this arm
-      ;; #934's refusal KILLS a program perl runs.
-      ;;
-      ;; ITS RETURN VALUE IS DISCARDED, and that is perl, measured twice: with
-      ;; `nomethod => sub {...}' and no `++'/`+', `$x++' calls the handler once
-      ;; (op=`++', other=undef, swapped='') and leaves $x holding the SAME
-      ;; blessed object — `ref($x)' is still the class afterwards.  perl treats
-      ;; a `++'/`--' handler as a MUTATOR of $_[0].  (PCL's OWN-`++'-handler arm
-      ;; in %p-incdec-overload above still USES the return value, which is the
-      ;; same divergence measured from the other side and filed as its own
-      ;; task — it is not made worse here, and the two arms are perl's two
-      ;; different questions.)
-      ((p-find-overload val "nomethod")
-       (p-call-overload (p-find-overload val "nomethod") val nil nil op-str)
-       (values val t))
-      ;; `fallback => 1' with nothing to autogenerate FROM.  perl uses the
-      ;; ORDINARY reference semantics here — the referent's ADDRESS, never
-      ;; `0+' — and the result REPLACES the scalar, so the blessing is gone
-      ;; afterwards.  PCL keeps its `0+' answer (the caller's numeric path),
-      ;; DELIBERATELY: the stored number alone is unobservable, because
-      ;; box-set leaves the class on the box and every later read goes back
-      ;; through `0+' either way, so matching perl needs the DECLASSING, which
-      ;; is a protocol change across p-pre++/p-post++/p-incf.  Measured
-      ;; (`$o++` then `$o > 100`: perl big, PCL small) and filed as task #961.
-      ((eq fallback t) (values nil nil))
-      (t (%p-die-error nil "Operation \"~A\": no method found, argument in overloaded package ~A"
-                       op-str cls)))))
+            (%p-amagic-call op-str val nil)))))
 
 (defun perl-increment (val)
   "Perl ++ semantics: magical string increment for certain strings, numeric otherwise"
   ;; An overloaded object is decided FIRST, as perl decides it: its own `++`,
   ;; else autogenerated from `+`.  The guard inside is one type test for a
   ;; plain box, so the numeric path below is unchanged in cost.
-  (multiple-value-bind (new appliedp) (%p-incdec-overload val "++" "+")
+  (multiple-value-bind (new appliedp) (%p-incdec-overload val "++")
     (when appliedp (return-from perl-increment new)))
   (let ((v (unbox val)))
     (cond
@@ -13193,7 +13315,7 @@ per element."
       ;; for exactly ONE overloaded shape — a class with no `++`/`+` that says
       ;; `fallback => 1` (every other shape is applied or refused above), and
       ;; there perl would use the referent's ADDRESS and drop the blessing:
-      ;; see %p-incdec-autogen's `fallback => t` arm and task #961.
+      ;; the dispatcher answers NIL NIL there (%p-amagic-call) -- task #961.
       ((and (p-box-p val) (p-find-overload val "0+")) (1+ (to-number val)))
       ;; Otherwise convert to number and increment
       (t (1+ (to-number v))))))
@@ -13218,7 +13340,7 @@ per element."
    This is the one reading of the `--` new value: p-pre-- and p-post-- had four
    copies of `(1- (to-number PLACE))` between them, and none of them could see
    an overloaded object."
-  (multiple-value-bind (new appliedp) (%p-incdec-overload val "--" "-")
+  (multiple-value-bind (new appliedp) (%p-incdec-overload val "--")
     (if appliedp new (1- (to-number val)))))
 
 ;;; THE ONE STORE-BACK DECISION for the four incdec macros' DEFAULT arm — the
@@ -13889,23 +14011,24 @@ per element."
 ;;; Each comparison compiles to an INLINE wrapper: two raw CL numbers take
 ;;; the native CL test directly (with the IEEE NaN rule); anything else goes
 ;;; through the out-of-line overload/coercion slow path.
-(defmacro %def-overloaded-cmp (name op-str fallback-op cl-test nan-result)
+(defmacro %def-overloaded-cmp (name op-str cl-test nan-result)
   (let ((slow (intern (concatenate 'string "%" (symbol-name name) "-SLOW") :pcl))
         (truth (intern (concatenate 'string "%" (symbol-name name) "-TRUTH") :pcl)))
     `(progn
        (defun ,slow (a b)
          ,(format nil "Perl ~A slow path: use overload dispatch (returns 1 / \"\")" op-str)
-         ;; use overload: check op-specific handler, then fallback to <=> or cmp.
-         ;; The FOUR lookups collapse to one inline slot read when neither
-         ;; operand can carry an overload (#815).
+         ;; use overload: the left operand's own handler, then %p-amagic-call
+         ;; (the right one's, the `<=>' substitution, nomethod, fallback) --
+         ;; %with-binary-overload, whose negative test collapses the lookups to
+         ;; one inline slot read when neither operand can carry an overload (#815).
          ;;
          ;; A HANDLER'S RETURN VALUE IS THE OPERATOR'S VALUE — p-bool is applied
          ;; only to the arms that COMPUTE a CL boolean, never to a handler's
          ;; answer.  perl returns it verbatim (probed 5.40.3: with
          ;; `use overload '==' => sub {"PQR"}', `$x == 2' answers PQR, not 1);
          ;; PCL used to wrap every arm in p-true-p + p-bool and hand back 1.
-         ;; The DERIVED arm still computes a boolean, because there perl itself
-         ;; is comparing `<=>''s -1/0/1 against 0.
+         ;; The DERIVED arm (the dispatcher's) still computes a boolean,
+         ;; because there perl itself is comparing `<=>''s -1/0/1 against 0.
          ;;
          ;; Two PLAIN numbers (boxed or not) cannot reach a handler, `<=>' or
          ;; `nomethod', and used to pay the two nomethod lookups at the bottom
@@ -13916,38 +14039,13 @@ per element."
                (p-bool (if (or (%pcl-nan-p pa) (%pcl-nan-p pb))
                            ,nan-result
                            (,cl-test pa pb))))))
-         (let ((ha (unless (and (%p-no-overload-possible-p a)
-                                (%p-no-overload-possible-p b))
-                     (p-find-overload a ,op-str))))
-           (if ha (p-call-overload ha a b nil)
-               (let ((hb (unless (%p-no-overload-possible-p b)
-                           (p-find-overload b ,op-str))))
-                 (if hb (p-call-overload hb b a t)
-                     ;; use overload fallback: derive from three-way if available
-                     (let ((fa (unless (%p-no-overload-possible-p a)
-                                 (p-find-overload a ,fallback-op)))
-                           (fb (unless (%p-no-overload-possible-p b)
-                                 (p-find-overload b ,fallback-op))))
-                       (if (or fa fb)
-                           (p-bool
-                            (,cl-test (to-number (if fa
-                                                     (p-call-overload fa a b nil)
-                                                     (p-call-overload fb b a t)))
-                                      0))
-                           ;; No handler and no `<=>' to derive from: perl's
-                           ;; `nomethod' owns this point, and it is told the
-                           ;; COMPARISON's own name, not `<=>' (probed: `$x != 1'
-                           ;; on a nomethod class gives op=`!=').  #972.
-                           (multiple-value-bind (nm-val nm-p)
-                               (%p-nomethod-binary a b ,op-str)
-                             (if nm-p
-                                 nm-val
-                                 ;; IEEE 754: any comparison with NaN → nan-result
-                                 (p-bool
-                                  (let ((na (to-number a)) (nb (to-number b)))
-                                    (if (or (%pcl-nan-p na) (%pcl-nan-p nb))
-                                        ,nan-result
-                                        (,cl-test na nb)))))))))))))
+         (%with-binary-overload (,op-str a b)
+                                ;; IEEE 754: any comparison with NaN → nan-result
+                                (p-bool
+                                 (let ((na (to-number a)) (nb (to-number b)))
+                                   (if (or (%pcl-nan-p na) (%pcl-nan-p nb))
+                                       ,nan-result
+                                       (,cl-test na nb))))))
        (declaim (inline ,name))
        (defun ,name (a b)
          ;; `Contract:' tail — see the note in %def-overloaded-arith.
@@ -13969,12 +14067,12 @@ per element."
        (eval-when (:compile-toplevel :load-toplevel :execute)
          (setf (gethash ',name *%p-cmp-truth*) ',truth)))))
 
-(%def-overloaded-cmp p-==  "=="  "<=>"  =   nil)   ; NaN==NaN → false
-(%def-overloaded-cmp p-!=  "!="  "<=>"  /=  t)     ; NaN!=NaN → true
-(%def-overloaded-cmp p-<   "<"   "<=>"  <   nil)   ; NaN<x → false
-(%def-overloaded-cmp p->   ">"   "<=>"  >   nil)   ; NaN>x → false
-(%def-overloaded-cmp p-<=  "<="  "<=>"  <=  nil)   ; NaN<=x → false
-(%def-overloaded-cmp p->=  ">="  "<=>"  >=  nil)   ; NaN>=x → false
+(%def-overloaded-cmp p-== "==" =   nil)   ; NaN==NaN → false
+(%def-overloaded-cmp p-!= "!=" /=  t)     ; NaN!=NaN → true
+(%def-overloaded-cmp p-< "<" <   nil)   ; NaN<x → false
+(%def-overloaded-cmp p-> ">" >   nil)   ; NaN>x → false
+(%def-overloaded-cmp p-<= "<=" <=  nil)   ; NaN<=x → false
+(%def-overloaded-cmp p->= ">=" >=  nil)   ; NaN>=x → false
 
 (defun %p-<=>-slow (a b)
   "Perl spaceship slow path with use overload '<=>' dispatch"
@@ -14258,53 +14356,28 @@ per element."
 ;;; ============================================================
 
 ;;; use overload — helper macro for string comparison operators.
-;;; STR-TEST applied to (to-string a) (to-string b) for non-overloaded case.
-;;; CMP-TEST applied to (cmp-result) 0 for the cmp-based fallback.
-;;; These are distinct because str-test takes strings, cmp-test takes numbers.
+;;; STR-TEST applied to (to-string a) (to-string b) for the ordinary case;
+;;; the `cmp' substitution (and its test against 0) is the dispatcher's row.
 ;;; Each string comparison compiles to an INLINE wrapper: two raw CL strings
 ;;; take the native CL test directly; anything else (boxes, numbers, undef,
 ;;; overloaded objects) goes through the out-of-line slow path.
-(defmacro %def-overloaded-str-cmp (name op-str str-test cmp-test)
+(defmacro %def-overloaded-str-cmp (name op-str str-test)
   (let ((slow (intern (concatenate 'string "%" (symbol-name name) "-SLOW") :pcl))
         (truth (intern (concatenate 'string "%" (symbol-name name) "-TRUTH") :pcl)))
     `(progn
        (defun ,slow (a b)
          ,(format nil "Perl ~A slow path: use overload dispatch (returns 1 / \"\")" op-str)
-         ;; use overload: check op-specific handler, then fallback to cmp.
+         ;; use overload: the left operand's own handler, then %p-amagic-call
+         ;; (the right one's, the `cmp' substitution, nomethod, fallback).
          ;; A HANDLER'S RETURN VALUE IS THE OPERATOR'S VALUE — see the twin
-         ;; note in %def-overloaded-cmp.  p-bool wraps only the two arms that
+         ;; note in %def-overloaded-cmp.  p-bool wraps only the arms that
          ;; COMPUTE a CL boolean (the `cmp' derivation and the plain string
          ;; comparison), never a handler's answer.  An @array operand is its
          ;; count (%p-str-operand, #1039).
          (setf a (%p-str-operand a) b (%p-str-operand b))
-         (let ((ha (unless (and (%p-no-overload-possible-p a)
-                                (%p-no-overload-possible-p b))
-                     (p-find-overload a ,op-str))))
-           (if ha (p-call-overload ha a b nil)
-               (let ((hb (unless (%p-no-overload-possible-p b)
-                           (p-find-overload b ,op-str))))
-                 (if hb (p-call-overload hb b a t)
-                     (let ((fa (unless (%p-no-overload-possible-p a)
-                                 (p-find-overload a "cmp")))
-                           (fb (unless (%p-no-overload-possible-p b)
-                                 (p-find-overload b "cmp"))))
-                       (if (or fa fb)
-                           ;; use overload fallback: cmp returns -1/0/1, test against 0
-                           (p-bool
-                            (,cmp-test (to-number (if fa
-                                                      (p-call-overload fa a b nil)
-                                                      (p-call-overload fb b a t)))
-                                       0))
-                           ;; No handler and no `cmp' to derive from: `nomethod',
-                           ;; told this comparison's own name (probed: `$x lt "q"'
-                           ;; gives op=`lt').  #972.
-                           (multiple-value-bind (nm-val nm-p)
-                               (%p-nomethod-binary a b ,op-str)
-                             (if nm-p
-                                 nm-val
-                                 ;; No overload: direct string comparison
-                                 (p-bool
-                                  (,str-test (to-string a) (to-string b))))))))))))
+         (%with-binary-overload (,op-str a b)
+                                ;; No overload: direct string comparison
+                                (p-bool (,str-test (to-string a) (to-string b)))))
        (declaim (inline ,name))
        (defun ,name (a b)
          ;; `Contract:' tail — see the note in %def-overloaded-arith.
@@ -14324,12 +14397,12 @@ per element."
        (eval-when (:compile-toplevel :load-toplevel :execute)
          (setf (gethash ',name *%p-cmp-truth*) ',truth)))))
 
-(%def-overloaded-str-cmp p-str-eq  "eq"  string=   =)
-(%def-overloaded-str-cmp p-str-ne  "ne"  string/=  /=)
-(%def-overloaded-str-cmp p-str-lt  "lt"  string<   <)
-(%def-overloaded-str-cmp p-str-gt  "gt"  string>   >)
-(%def-overloaded-str-cmp p-str-le  "le"  string<=  <=)
-(%def-overloaded-str-cmp p-str-ge  "ge"  string>=  >=)
+(%def-overloaded-str-cmp p-str-eq "eq" string=)
+(%def-overloaded-str-cmp p-str-ne "ne" string/=)
+(%def-overloaded-str-cmp p-str-lt "lt" string<)
+(%def-overloaded-str-cmp p-str-gt "gt" string>)
+(%def-overloaded-str-cmp p-str-le "le" string<=)
+(%def-overloaded-str-cmp p-str-ge "ge" string>=)
 
 (defun %p-str-cmp-slow (a b)
   "Perl string comparison (cmp) slow path with use overload 'cmp' dispatch.
@@ -14416,18 +14489,16 @@ per element."
             `(let ((,tmp ,a))
                (if (p-true-p ,tmp) ,tmp ,b))))
 
-;;; `!' DISPATCHES `use overload' (task #1005, s470bk), and it is the family's
-;;; :AUTOGENERATED member: perl DERIVES it from `bool' — which PCL already
-;;; answered right, because p-true-p runs the `bool' conversion chain (#972) —
-;;; so only the class's OWN `!' handler was missing, and `nomethod' must not
-;;; intercept a derivation perl performs.  ONE reading for both spellings:
+;;; `!' DISPATCHES `use overload' (task #1005, s470bk): the class's OWN `!'
+;;; handler inline, then the dispatcher's `!' row (perl DERIVES `!' from
+;;; `bool' / `0+' / `""'; %p-amagic-call).  ONE reading for both spellings:
 ;;; `not' is perl's low-precedence `!' and overloads through the same key
 ;;; (perl has no separate `not' key), and the two used to be two copies of the
 ;;; same line.
 (defun p-! (a)
   "Perl logical NOT - returns 1 or empty string like Perl, and consults the
    class's own `!' overload handler first."
-  (%with-unary-overload ("!" a :autogenerated t)
+  (%with-unary-overload ("!" a)
                         (p-bool (not (p-true-p a)))))
 
 (defun p-not (a)
@@ -25851,10 +25922,15 @@ would consume, so it dies naming the stream (rule 12)."
   "The value a `-X' overload handler gives for OP on ARG, or :none when there
    is no handler (or OP is `stat'/`lstat', which never ask).  perl asks this
    FIRST — before any stat and before the `\"\"' conversion — and passes the
-   handler the operator's letter and a false-but-defined third argument."
+   handler the operator's letter and a false-but-defined third argument.
+   Without an own handler %p-amagic-call decides (perl delegates `-X' to the
+   standard filetest, which then stringifies the object)."
   (if (and (%p-stat-op-letter-p op) (not (%p-no-overload-possible-p arg)))
       (let ((h (p-find-overload arg "-X")))
-        (if h (p-call-overload h arg (make-p-box op) nil) :none))
+        (if h
+            (p-call-overload h arg (make-p-box op) nil)
+            (multiple-value-bind (v hit) (%p-amagic-call "-X" arg (make-p-box op))
+              (if hit v :none))))
       :none))
 
 (defun %p-stat-handle-fd (v)

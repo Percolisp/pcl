@@ -14,3 +14,11 @@ DECIDED:ref-address	shape=^none-1$	NOTFINDING
 #1001	name=^(\+=|-=|\*=|/=|%=|\*\*=|<<=|>>=|x=|\.=|&=|\|=|\^=|&\.=|\|\.=|\^\.=|\+\+|--)$;shape=^src-[U1]$	ASSIGN
 #960	name=^(\+=|-=|\*=|/=|%=|\*\*=|<<=|>>=|x=|\.=|&=|\|=|\^=|&\.=|\|\.=|\^\.=)$;shape=^own-RR$	REFUSAL
 #960	shape=^(none-U|conv-U|conv-0|src-0)$	REFUSAL
+# s543af: the WIDENED axes (inheritance, two fallbacks, a chain, `no overload'), measured on the base 8c6e3f0e.
+#5790	shape=^noov$	NOOV
+#961	name=^(\+\+|--|~\.)$;shape=^(inh-fb1|inh-ovr1)$	NATIVE
+#1006	name=^(\+=|-=|\*=|/=|%=|\*\*=|<<=|>>=|x=|\.=|&=|\|=|\^=|&\.=|\|\.=|\^\.=|\+\+|--)$;shape=^(inh-own|inh-nm|chain)$	COPY
+#5761	name=^!$;shape=^inh-nm$	AUTOGEN
+#5791	name=^(x|x=)$;shape=^fb-(LR|RL)$	ORDER
+#5792	name=^-X$;shape=^chain$	FTEST
+#960	shape=^(inh-fb0|inh-ovr0|fb-LR|fb-RL)$	REFUSAL
