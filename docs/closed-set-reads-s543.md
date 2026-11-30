@@ -7,8 +7,23 @@ mechanically: each set is taken from perl's OWN table at run time, crossed with 
 decide its behaviour, and run as one small program per cell under perl 5.40.3 and under PCL.
 Measurement only: nothing under `Pl/`, `cl/`, `lib/`, `vendor/` changed.
 
-**Measured on** tree `25acbf98` (main = MAIN-READY-121 + s543z), last code commit `352955fb`,
-generation v2-17500, perl 5.40.3.  Every result TSV names its tree in its header.
+**Measured on** tree `25acbf98` (main = MAIN-READY-122, code `12128893`; last code-touching
+commit `352955fb`), generation v2-17500, perl 5.40.3, 2026-11-29.  Every result TSV names its tree
+in its header.  The tasks were filed 2026-11-29 (set A) and 2026-11-30 (sets B and C, after the
+stop of 2026-11-29) from the same runs.
+
+**At a glance** (all counts from `tools/closed-set/results/*-final.tsv`; a "finding cell" is a
+differing cell keyed on a task -- harness artefacts, ruled representations and not-supported
+cells are counted apart):
+
+| set | cells | SAME | differing (SILENT + LOUD + DROP) | finding cells | causes (tasks) | known before | new tasks | ordinary : rare : not set |
+|---|---|---|---|---|---|---|---|---|
+| A named operators | 2,991 | 2,522 | 285 | 243 | 20 | 9 | 11 (#5750-#5760) | 3 : 11 : 6 |
+| B overload keys | 777 | 401 | 373 | 332 | 6 | 4 | 2 (#5761 #5762) | 1 : 2 : 3 |
+| C `local` targets | 1,103 | 640 | 334 | 334 | 9 | 5 | 4 (#5763-#5766) | 1 : 6 : 2 |
+
+("not set" = a known task filed before the `frequency` field, or not a silent wrong: the read did
+not re-classify it.)
 
 **Re-run it** (anyone, any time; core perl only; each run is fenced, see below):
 
@@ -30,4 +45,201 @@ status, addresses masked); `STDERR-ONLY` (only stderr differs: counted, not chas
 refusal, a Lisp condition, a harness `EVAL-ERR` line); `DROP` (`PCL: statement dropped`); `OUT`
 (`PCL: unsupported`, an `ns-` id); `PERL-REFUSES` (`perl -c` rejects it: out by rule 9, PCL not run).
 
-RESULTS-PLACEHOLDER
+## A. The named operators
+
+**perl's table, and where it was read.**  The set is `Pod::Functions`' `%Type` (perlfunc): 228
+names.  Per name, read at run time: `prototype("CORE::NAME")` (arity, the `_` slot, undef =
+special syntax); the macro `toke.c` `yyl_word_or_keyword` returns for the keyword (`UNI` /
+`UNIDOR` / `UNIBRACK` = named unary, `LOP` = list operator, `FUN0` / `FUN0OP` = no operand,
+`FUN1` = `not`); `regen/opcodes`' `u` flag (the `$_` default); the keyword's strength in
+`regen/keywords.pl` (`-` = weak: an imported sub overrides it, `toke.c`
+`yyl_secondclass_keyword`).  The build-tree facts come from
+`~/perl5/perlbrew/build/perl-5.40.3/perl-5.40.3/` (found by `PCLPaths::perl_suite_t`'s search)
+or, without it, from the checked-in extract `tools/closed-set/opcodes-5.40.3.tsv`
+(`builtins.pl extract`).  PCL's side: `Pl/PExpr/Config.pm` `known_no_of_params` (501) and
+`named_unary` (74).
+
+**The static diff** (`builtins.pl static` -> `results/builtins-static.tsv`, one row per name with
+the columns perl-class / proto-class / pcl-class / class-agree / proto-agree):
+- **73 names disagree on the parse CLASS** (perl's toke.c class against PCL's tables): 42 named
+  unaries PCL keeps as "strictly single" operands (`UNI/SINGLE`: close eof fileno getc gmtime
+  localtime readline rmdir tell umask ... -- #5751); 27 names with NO entry in PCL's tables
+  (`LOP/NONE` 18: pipe select unlink return dbmopen ioctl syscall and the SysV IPC; `UNI/NONE` 6:
+  lock reset study chroot dbmclose write; `FUN0/NONE` 3: `__CLASS__` `__SUB__` break -- #5753 for
+  the six that run); chomp / chop (`UNI/LOP`) and glob / getprotobynumber (`LOP/SINGLE`) (#5752).
+- **22 names where docs/parser-review-s525.md Option 1b's derivation from the PROTOTYPE alone
+  mispredicts toke.c**: 11 `LOP` with no prototype (exec grep map print printf return say select
+  sort split system), 6 `UNI` with no prototype (chomp chop defined delete eval exists), 3 with a
+  prototype but special syntax (continue dump method), and glob / getprotobynumber, whose `(_;)` /
+  `($;)` read as one slot (UNI) where toke.c says LOP.  **The class table must be read from toke.c,
+  not derived from the prototype**; the extract has that column.
+- `$_` default: `prototype` (#260) and `alarm` lack the default perl's `(_)` gives them (alarm is
+  excluded from the run: a STATIC-ONLY finding, not filed); five more rows (chomp chop eval reverse
+  split) differ only in WHERE perl encodes the default (toke.c / the op, not the `u` flag) and are
+  not findings.
+
+**The run.**  133 names (127 + six filetests for `-X`: `-e -r -s -f -d -z`) x the shapes perl
+allows for each, one program per cell, every value small and literal (`builtins.pl` header):
+`s01` NAME alone (`$_` set), `s01d` `NAME // 9`, `s02` `NAME()`, `s03` / `s03s` `NAME ARG` in list /
+scalar context, `s04` `NAME(ARG)`, `s05` `NAME ARG, 2`, `s06a/b/c` `NAME ARG` + a higher-precedence
+operator / `< 3` / `|| 9`, `s07` `NAME(ARG) OP`, `s08a/b/c/d` `$a[NAME ARG]` / `$a[NAME]` /
+`$h{NAME}` / `NAME => 1`, `s09a/b` `-NAME ARG` / `-NAME`, `s10a-e` the first word after `print`,
+`return`, `push @q,`, `map {`, a ternary `?`, `s11` `&CORE::NAME(ARG)`, `s12a/b` a user sub of the
+name declared before / imported by `use subs`, `s13a-g` the handle slot (`FH`, `*FH`, `\*FH`, a call
+`hf()`, a block `{$fh}`; for the print family also `{*STDOUT}`, `$so`, `{$so}`, `{sof()}`) and the
+block / comparator forms of grep / map / sort.  **2,991 cells: SAME 2,522, PERL-REFUSES 162,
+STDERR-ONLY 22, SILENT 249, LOUD 36** (no DROP, no OUT).  Of the 285 differing cells 21 are
+HARNESS (the cell's own prelude: `join` / `keys` under `use subs`, a time or pid read twice), 5
+`DECIDED:ref-address` (a printed reference address), 16 `NS:ns-caller-fidelity`: **243 finding
+cells on 20 tasks**.
+
+**The cause table** (`tools/closed-set/causes-builtins.tsv`; each task holds its reproducer run
+perl -> PCL and its cell list; where a reproducer shows two values they are PCL's, then perl's, in
+all three tables; CLASS = the column the closing section groups by):
+
+| cause | cells | classes | reproducer | task | known before | freq. | IN/OUT | CLASS |
+|---|---|---|---|---|---|---|---|---|
+| a file-level eval BLOCK does not pass its context to run-time readers (wantarray, a bare reverse, a failing open's value) | 27 | SILENT 27 | `my @w = eval { wantarray ? "L" : "S" }` -> void | #5750 | no | rare | IN | CONTEXT |
+| six builtins with NO table entry (lock reset study unlink pipe select) parse as generic calls | 26 | LOUD 23, SILENT 3 | `(study "x", 2)` dies "invalid number of arguments" | #5753 | no | rare | IN | EXTENT 12, WORD 7, HANDLE 7 |
+| a builtin name as an ARRAY subscript is autoquoted | 25 | SILENT 25 | `$_ = "abc"; $b[length]` reads `$b[0]` | #5463 | yes | ordinary | IN | WORD |
+| 42 named unaries kept "strictly single" stop at the first term | 21 | SILENT 21 | `close $fh . "x"`; `(gmtime 0 + 86400)` has 1 element | #5751 | no | ordinary | IN | EXTENT |
+| getpw* password field | 20 | SILENT 20 | `(getpwnam "root")[1]` "x" vs "!*" | #2802 | yes | not set | IN | RUNTIME |
+| fileno of an opened file is two higher | 18 | SILENT 18 | `fileno($f1)` 6 vs 4 | #5759 | no | rare | IN | RUNTIME |
+| chomp / chop / glob / getprotobynumber in the wrong class; `chmod` with no list dies | 18 | LOUD 3, SILENT 15 | `(chomp $s, 2)` has 1 element (perl 2) | #5752 | no | rare | IN | EXTENT 15, ARITY 3 |
+| a `{$fh}` BLOCK accepted in every handle slot (perl: an anonymous hash, dies) | 17 | SILENT 17 | `close {$fh}` closes | #5754 | no | rare | IN | HANDLE |
+| a CALL in a handle slot reads the bareword handle of its name | 16 | SILENT 16 | `close hf()` | #5400 | yes | rare | IN | HANDLE |
+| `&CORE::NAME` runs where perl refuses (not callable / run-time arg check) | 15 | SILENT 15 | `&CORE::chdir(".")` runs | #5755 | no | rare | IN | RUNTIME |
+| bare `close` / `tell`: the selected / last-read handle | 8 | SILENT 8 | `tell()` 0 vs -1 | #5758 | no | rare | IN | RUNTIME |
+| an imported sub does not override six weak keywords; `sub lock` does not override `lock` | 7 | SILENT 7 | `use subs 'bless'; ... bless({})` | #5756 | no | rare | IN | OVERRIDE |
+| utime's count of names, not of files changed | 6 | SILENT 6 | `utime undef, undef, "/missing"` 1 vs 0 | #5760 | no | rare | IN | RUNTIME |
+| an overridden builtin's bareword operands are unbound | 5 | LOUD 5 | `use subs 'open'; open(NF, ...)` | #495 | yes | not set | IN | OVERRIDE |
+| `\|\|` / `//`'s left operand in list context | 4 | SILENT 4 | `my @k = (keys %h \|\| 9)` gives the keys | #5757 | no | ordinary | IN | CONTEXT |
+| `prototype` without an operand does not read `$_` | 2 | SILENT 2 | `$_ = "CORE::push"; prototype()` | #260 | yes | not set | IN | RUNTIME |
+| `sort` in scalar context | 2 | SILENT 2 | `my $r = sort 3, 1, 2` | #5706 | yes | rare | IN | CONTEXT |
+| `&CORE::bless` / `&CORE::readpipe` not callable | 2 | LOUD 2 | `&CORE::bless({})` dies | #1577 | yes | not set | OUT | RUNTIME |
+| `seek` with an invalid whence | 2 | SILENT 2 | `seek($fh, 0, 9)` true | #2941 | yes | not set | IN | RUNTIME |
+| `tie` to a class without TIESCALAR warns instead of dying | 2 | LOUD 2 | `tie my $tv, "TSZ"` | #2463 | yes | not set | IN | RUNTIME |
+
+By CLASS: **EXTENT 48 + ARITY 3 = 51** (the operand extent of perl's keyword class and perl's
+arity would make them SAME), HANDLE 40, CONTEXT 33, WORD 32, OVERRIDE 12, RUNTIME 75 (a builtin's
+run-time answer).  Not findings: HARNESS 21, DECIDED 5, OUT 16.
+
+**Excluded from the run** (they get the static diff; `builtins.pl` `%EXCLUDE`, printed in the
+static TSV's last line), 68 names: processes (`dump exec exit fork kill system wait waitpid`),
+time (`alarm sleep`), system state (`chroot fcntl flock ioctl setpgrp setpriority syscall`),
+sockets (13), the SysV IPC (11), network name service (4), the `get*ent` / `set*ent` / `end*ent`
+families (18), DBM files (2), format / write (3, `docs/not-supported.md` format).  NO-FIXTURE 4
+(`__CLASS__ __SUB__ break return`), SYNTAX 29 (`my our local state do require use no import package sub
+class field method goto last next redo continue`, the ten quote-likes and `-X` as a word: their parse
+is other closed sets).
+
+**Not measured:** the excluded names' run behaviour; the special-syntax keywords; each builtin's
+full run-time semantics (one small argument per name -- the matrix measures the PARSE of a word and
+its operands, and a run-time answer only where that argument shows it); `use feature` bundles; the
+`CORE::GLOBAL::` override (only `use subs` and a plain sub).
+
+## B. The overload keys
+
+**perl's table, and where it was read.**  `%overload::ops` of the running perl (71 keys over the
+categories, `~~` OUT: `docs/supported-subset.md`); the rules of `perldoc overload` ("Magic
+Autogeneration", "Minimal Set of Overloaded Operations", "nomethod", "fallback", "Copy
+Constructor"); perl's implementation is ONE function, `gv.c` `Perl_amagic_call` (the method
+lookup, its two autogeneration switches, the `not_found:` label at gv.c:3969, the copy-constructor
+step at gv.c:4129).  PCL's side: `p-find-overload` (cl/pcl-runtime.lisp:5124) and its callers.
+
+**The static read** (`overload.pl static` -> `results/overload-static.tsv`: a key is dispatched when
+its literal name is the operator argument of a dispatch entry point of `cl/pcl-runtime.lisp`):
+**six keys are never dispatched -- `&.=` `^.=` `|.=` `qr` `${}` `<>`** (and `fallback`, a
+pseudo-key); `~~` OUT.  `*{}` is named but `*{$o}{NAME}` does not reach it (the run).
+
+**The run.**  Per key, 18 shapes (`overload.pl` header): `own-L / own-R / own-RR / own-LR` (the
+key's own handler; the object left, right, two classes), `src-U / src-0 / src-1` (the key absent,
+its autogeneration source present, fallback undef / 0 / 1), `conv-U / conv-0 / conv-1` (only the
+conversions), `none-U / none-1` (nothing to autogenerate from), `nm` / `nm-R` (nomethod), `copy` /
+`nocopy` / `pre` (a mutator on a shared object, with and without `=`), `list` (an iterator in list
+context); each handler logs its arguments (the swapped flag, an undef third) and its context.
+**777 cells: SAME 401, STDERR-ONLY 3, SILENT 361, LOUD 12.**  41 differing cells are
+`DECIDED:ref-address` (fallback 1 with nothing to autogenerate: perl computes on the reference
+ADDRESS, `docs/DECIDED.md` "One address per referent"): **332 finding cells on 6 tasks.**
+
+| cause | cells | classes | reproducer | task | known before | freq. | IN/OUT |
+|---|---|---|---|---|---|---|---|
+| **no method found**: perl DIES `Operation "OP": no method found`, PCL computes (fallback undef / 0 with no handler, only a conversion, or the source under fallback 0; an assignment variant's own handler on the RIGHT) | 227 | SILENT 227 | `package P; use overload '""' => sub {"p"}; package main; (bless [], 'P') + 1` | #960 (= #1915 #3880) | yes | rare | IN |
+| the copy constructor `=` is not consulted for a mutator on a shared object; `++` called in scalar context | 40 | SILENT 40 | `my $c = $o; $c %= 3` with only `%=` (perl dies `Operation "="`) | #1006 | yes | not set | IN |
+| an autogenerated assignment variant / `++` passes '' as the third argument (perl undef) | 36 | SILENT 36 | `$o %= 3` with only `%`: `%('3',U)` vs `%('3','')` | #1001 | yes | not set | IN |
+| seven keys never dispatched (`${}` `<>` `*{}` `qr` `&.=` `\|.=` `^.=`) | 21 | LOUD 12, SILENT 9 | `${$o}` dies "Not a SCALAR reference" | #5762 | no | rare | IN |
+| autogeneration of `neg` (from `-`), `abs` (from `<` + `neg`), `!` (to nomethod) | 5 | SILENT 5 | `-$o` with only `-`: perl `-`($o, 0, swapped), PCL a number | #5761 | no | ordinary | IN |
+| fallback 1 with only a conversion: `++` / `--` / `~.` on the ADDRESS (perl) vs the conversion | 3 | SILENT 3 | `++$o`: a big number vs 6 | #961 | yes | not set | IN |
+
+**Not measured:** overloading through inheritance and `overload::Method` / `overload::StrVal` /
+`overload::constant`; `no overload`; the `~~` key (OUT); a handler that dies or returns another
+overloaded object (chains).
+
+## C. The targets of `local`
+
+**perl's table, and where it was read.**  `op.c` `Perl_localize` (4769) hands the target to
+`op_lvalue_flags` (3059), whose `case` list is the closed set of lvalue op types it marks
+`OPpLVAL_INTRO`, WHATEVER the position; the op's run time saves the target (`scope.c`
+`save_scalar` / `save_ary` / `save_hash` / `save_gp` / `save_aelem_flags` / `save_helem_flags`;
+`SAVEt_ADELETE` / `SAVEt_HDELETE` for an element that did not exist) and LEAVE restores it; the
+expression's value is the op's ordinary value.  `perldoc perlsub` "Temporary Values via local()"
+and "Localization of elements of composite types" (the elements of lexical aggregates, `delete
+local`, the special variables).  PCL's side: the `local` lowering, `Pl/Stmt.pm` (`local_shape`
+263 ...) and `Pl/Parser2.pm` (`_lower_local` 15262, `_lower_local_terms` 6705, `_hoist_local_term`
+7143).
+
+**The run.**  71 target kinds (`local.pl` `@T`: a package scalar / array / hash plain, qualified,
+braced, symbolic and through a reference; elements and slices of each, negative, far, nested,
+lexical, by expression; a key-value slice; a glob; `$_ $/ $, $\ $" $; $0 $| $@ @ARGV $ENV{K} %ENV
+$SIG{K} %SIG $INC{K} %INC $#a`; paren lists of mixed, nested, symbolic, slice and glob members) x 18
+positions (`@P`: a statement; assigned; with a modifier; in a ternary arm, void and valued; after
+`&&`; inside a list and a concatenation; `delete local`, alone, after a binary operator and twice;
+a sub's valued tail in scalar and list context; inside a string eval; in a `do {}`; not assigned
+inside a list; inside a deref block; `unless`; `foreach`), where perl allows the pair.  Each cell
+prints the value INSIDE the scope, from a sub called inside it, AFTER it, and the expression's
+value.  **1,103 cells: SAME 640, PERL-REFUSES 71, STDERR-ONLY 58, SILENT 108, LOUD 162, DROP 64.
+All 334 differing cells are on 9 tasks.**  The six open tasks of the family: **five reproduced**
+(#5251 #5381 #5382 #5512 #5702); **#5330 NOT reproduced** (its own reproducer and the matrix's
+`delete local` positions agree with perl: a CLOSE candidate, noted in the task).
+
+| cause | cells | classes | reproducer | task | known before | freq. | IN/OUT |
+|---|---|---|---|---|---|---|---|
+| a `local` in a TERNARY ARM is refused (59 of the 71 kinds, both positions) | 118 | LOUD 118 | `$c ? (local $g = 2) : 0;` | #5512 | yes | ordinary | IN |
+| a `local` inside a DEREF block is restored at the enclosing block's end | 53 | SILENT 53 | `@v = @{[ local $g = 8 ]}` | #5381 | yes | rare | IN |
+| a `local` as an EXPRESSION: its value (a valued sub tail, a list / concatenation), symbolic / glob / special-variable tails, `local *g = REF` in a list empties the glob; `$#a` and postfix slices refused; `%ENV` / `%INC` crash | 50 | LOUD 20, SILENT 30 | `sub t { local %h = (n => 9) } scalar t()` 1 vs 2 | #5763 | no | rare | IN |
+| the `${name[I]}` / `${name{K}}` element spelling under `local` | 32 | DROP 16, LOUD 16 | `local ${gh{k}} = "E"` dropped | #5382 | yes | not set | IN |
+| a symbolic `@{"x"}` / `%{"x"}` inside a `local` LIST | 28 | DROP 24, LOUD 4 | `local ($g, @{"ga"}) = LIST` dropped | #5251 | yes | not set | IN |
+| a NESTED paren group inside a `local` LIST | 28 | DROP 24, LOUD 4 | `local (($g, $g2), $z) = LIST` dropped | #5702 | yes | rare | IN |
+| the restore extent of `local $a[N]` past the end (perl's placeholders) and of `delete local $a[-1]` | 12 | SILENT 12 | `{ local $a[5] = "x"; f(@a) } scalar @a` 3 vs 5 | #5765 | no | rare | IN |
+| a hash SLICE inside a `local` LIST takes one value | 11 | SILENT 11 | `local ($g, @h{qw(k j)}) = (L1, L2, L3)` | #5764 | no | rare | IN |
+| `local $0;` reads undef (perl "": the set magic stringifies it) | 2 | SILENT 2 | `{ local $0; defined $0 }` | #5766 | no | rare | IN |
+
+**Not measured:** `local` on a TIED aggregate or element, on `$SIG{__WARN__}` / `__DIE__` handlers
+in action, on a lexical (perl refuses: rule 9), `local our`, `local` inside a `sort` block or a
+signal handler, the `PCL_OPT=none` build (the matrix ran the default build).
+
+## What a ported rule would cover
+
+This is the input to #5740's step 2 and to the structural program (`docs/parser-review-s525.md`
+§5, Option 1b): for each set, the decisions that perl makes in ONE place, how many of the finding
+cells each would make SAME, and where PCL makes that decision today.  "PCL today" names the sites
+read for this table; a site not read is written "not determined".
+
+| set | one-rule candidate | finding cells | perl decides it in | PCL decides it today in |
+|---|---|---|---|---|
+| A | **the operand EXTENT per keyword class** + perl's arity (UNIOP: one term up to the comparison level; LSTOP: a list; FUN0: nothing) | 48 + 3 = 51 of 243 (21 %): #5751 21, #5752 18, #5753 12 | `toke.c` `yyl_word_or_keyword` (the class macro per keyword) + `perly.y` `term : UNIOP term` / `LSTOP listexpr` | TWO tables, `Pl/PExpr/Config.pm` `named_unary` (74) and `known_no_of_params` (501), and TWO operand sites in `Pl/PExpr.pm`: the named-unary site (4436, `_term_extent` 2410 + `_extend_high_prec` 2548) and the "strictly single" site (4533-4549); the list ceiling `_listop_arg_ceiling` (called at 4426) |
+| A | **the filehandle slot** (a bareword is a handle; any other expression is used as a handle at run time; a `{...}` there is an anonymous hash) | 40: #5754 17, #5400 16, #5753 7 | `op.c` `Perl_ck_fun` `case OA_FILEREF` (12874) | `Pl/Environment.pm` `_builtin_prototypes` (132, the `*` slots), `Pl/PExpr.pm` `_extract_paren_filehandle` (5443) / `_is_scalar_fh_token` (5380), `Pl/ExprToCL.pm` `_fh_designator` (5987), `cl/pcl-runtime.lisp` `%p-fh-arg` (24288, its call-form arm); which of them accepts `{$fh}` outside the print family: not determined |
+| A | **a word as a call or a string** (a keyword is the builtin except where autoquoted: `$h{word}` / `{-word}` and `word =>`) | 32: #5463 25, #5753 7 | `toke.c` `yyl_leftcurly` `case XOPERATOR` (6323, the subscript autoquote) and `yyl_keylookup` (9012, the fat comma) | `Pl/PExpr.pm` `_bareword_subscript_autoquotes` (6512) / `_subscript_autoquote_text` (6532), used from `Pl/Parser2.pm` and `Pl/PExpr/StringInterpolation.pm` too; #5753's seven cells are the missing table entry (the first row) |
+| A | context (33), overrides (12), a builtin's run-time answer (75) | 120 | several | not ONE rule each: CONTEXT is three unrelated causes (#5750 #5757 #5706), OVERRIDE two (#5756 `yyl_secondclass_keyword`; #495 a bareword operand), RUNTIME nine builtins' answers -- breadth, re-measured by re-running the matrix after each runtime batch |
+| B | **no method found** (when neither the key, its autogeneration nor nomethod exists: delegate for a deref key, else compute only if every operand's class has fallback 1, else die) | 227 of 332 (68 %): #960 (= #1915 #3880) | `gv.c` `Perl_amagic_call`, the `not_found:` label (3969; the croak at 3993) | at least SIX sites in `cl/pcl-runtime.lisp`, each reading `%p-overload-fallback-of` (5065) itself: `%with-binary-overload` (6367), `%p-assign-op` (12834), `%compound-key-form` (12993), `%p-conversion-derive` (5317), `%p-abs-overload` (6874), `%p-incdec-autogen` (13126, the only one that dies "no method found" today) |
+| B | the copy constructor + the third argument + autogeneration (#1006 40, #1001 36, #5761 5) | 81 | the same function: the copy step (4129), the swapped flag of an assignment variant, the second switch (`case neg_amg` 3890, `abs_amg` 3866, `not_amg` 3838) | the same six sites; a port of `Perl_amagic_call` as ONE dispatcher would carry all of B's 311 finding cells outside #5762; #5762's 21 need the seven ops to CALL the dispatcher (`pp.c` / `pp_hot.c` `tryAMAGICunDEREF` at rv2sv / readline / rv2gv, the `qr` amagic in regcomp) |
+| C | **every target in every position** (`OPpLVAL_INTRO` on the target's op; its run time saves; the expression keeps its ordinary value) | 334 = all nine causes: POSITION 221 (#5512 118, #5381 53, #5763 50), LIST 67 (#5251 28, #5702 28, #5764 11), SPELLING 32 (#5382), RESTORE 12 (#5765), MAGIC 2 (#5766) | `op.c` `Perl_localize` (4769) -> `op_lvalue_flags` (3059) at compile time; `scope.c` `save_*` + `leave_scope` at run time | per position and per target shape: `Pl/Stmt.pm` (`is_local_stmt` 209, `local_shape` 263, `local_paren_unwrap` 353, `local_list_groups` 398, `local_elem_shape` 466, `local_delete_shape` 556), `Pl/Parser2.pm` (`_lower_local_terms` 6705 with the refusal at 6737, `_hoist_local_term` 7143, `_lower_local` 15262, the "unsupported `local` target" dies at 15554 / 16198 / 16232, `_local_drop` 15868), `Pl/ExprToCL.pm` `_local_push_ok` (3958); the run-time save per kind in `cl/pcl-runtime.lisp`: not determined |
+
+**Reading it.**  A: one extent rule per class is a fifth of the operand findings (51 of 243) --
+worth doing for the code it deletes and for those cells, and `results/builtins-static.tsv` (with
+its toke.c class column) IS its table; the filehandle slot (40) and the call-or-string word (32)
+are ONE-RULE candidates of their own, the s543n kind.  B: one rule is two thirds of the set (227),
+and one dispatcher shaped like `Perl_amagic_call` would carry 311 of the 332 finding cells.  C: the
+family is finite and listed -- nine causes, 334 cells, of which the ternary refusal alone is 118
+(ordinary) and the rest rare; port perl's "any target, any position" or list them, with these
+counts.
