@@ -2965,7 +2965,13 @@ Three sites read that same rule, and each was a silent wrong before it:
   `p-scalar`) that the read, the store, `exists`, `delete` AND the `local`
   element forms (`local $h{@a} = V`, `local $r->{@a}`, `local ($h{@a}, ...)`,
   via `ExprToCL::generate_hash_key` from the v1 seam) all take.  A SLICE's
-  key list stays LIST (`local @h{@a}` localizes each key).
+  key list stays LIST (`local @h{@a}` localizes each key).  The bare
+  aggregate is the ONE aggregate-leaf rule's (`_aggregate_leaf_count_form`,
+  s545c task #5888): a Symbol or a Magic token, `@` or `%`, or a cast of one
+  -- `$h{@_}` in a sub is `$h{scalar @_}`, `$h{%k}` keys on the key count.
+  A MULTI-key subscript joins its parts with `$;` as `join($;, LIST)` does,
+  each part a join operand of its own, so an array part SPREADS: `$h{@a, 1}`
+  is `(p-join |$;| @a 1)`.
 * **`return`'s parentheses are a TERM of its list, never call parens**
   (normative, s543j, task #5373): `return` is a list operator that is never
   a function, so `return (1, 2), 3` returns 1, 2, 3 and `return (1, 2) x 2,
@@ -3702,6 +3708,20 @@ throw, so it carries no `:nonlocal_exit.return` obligation.
 ```lisp
 (p-sub pl-hook (&rest %_args) (:writes-args nil :needs ())
   (p-args-body (block nil (p-return-empty))))     ; sub hook { }  →  (hook(), 1) has 1 element
+```
+
+**`()` INSIDE a valued tail is the same value (normative, s545c, task
+#5884).**  The empty list as an expression lowered in INHERIT context -- a
+`?:` arm, a `||` / `//` / `or` operand, the last kid of a comma list, any of
+them as a sub's / `do`'s / `eval`'s last statement -- is `(p-return-empty)`
+(`ExprToCL::_empty_list_form`, the one answer for both empty-list nodes); in
+LIST context it is `(vector)`, in scalar or void context `(progn)` (undef).
+`sub f { $_[0] ? "y" : () }` gives `(f(0), "z")` ONE element and `push @a,
+f(0)` none; `my $x = f(0)` is undef.
+
+```lisp
+(p-sub pl-f (&rest %_args) (:writes-args nil :needs ())
+  (p-args-body (block nil (p-if (p-aref @_ 0) "y" (p-return-empty)))))
 ```
 
 **A body that is ONLY its argument unpack is that list assignment's value
@@ -5069,7 +5089,13 @@ SAME operand as the leading one is a link like any other (`local $x = local
 $x = 5` restores the old value).  Example: `local $SIG{INT} = local
 $SIG{TERM} = sub {...};` is `local $SIG{TERM}; local $SIG{INT} = $SIG{TERM}
 = sub {...};`, both restored at the block's end.  The restore point is the enclosing block's end in both readings
--- for an `if` / `unless` condition (RT #7615); a `while` / `until`
+-- for an `if` / `unless` condition (RT #7615) and for the INIT of a C-style
+`for (INIT; COND; STEP)` (s545c, task #5890: the init is the first thing the
+statement evaluates; perl leaves the localized value in force after the loop
+and restores it at the enclosing block's end -- `for (local $_ = 1; $_ < 4;
+$_++) {…}` is `local $_; for ($_ = 1; $_ < 4; $_++) {…}`; a term in COND or
+STEP, or one after another init item, is not first and stays the refusal);
+a `while` / `until`
 condition's local is restored when the LOOP ends, so the loop is wrapped in a
 bare block (`{ local $_; while ($_ = shift @a) {…} }`), unless the condition
 reads the variable again (#3368) -- and the term's value is the localized
