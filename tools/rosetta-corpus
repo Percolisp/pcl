@@ -32,6 +32,7 @@
 #   tools/rosetta-corpus [--corpus NAME] run      [--dir DIR] [--manifest FILE] [RUNNER OPTIONS]
 #   tools/rosetta-corpus [--corpus NAME] classify [--dir DIR] [--outdir OUT] [--table FILE]
 #   tools/rosetta-corpus [--corpus NAME] manifest [--dir DIR] [--commit SHA --perl vX.Y.Z]
+#   tools/rosetta-corpus [--corpus NAME] fetch    [--dir DIR] [--repo URL] [--commit SHA]
 #
 #   NAME (s544c) is `rosetta` (the default) or `pwc`, the second held-out
 #        corpus: the fresh sample of the Perl Weekly Challenge's Perl solutions
@@ -81,6 +82,9 @@
 #           walk is taken again over the cached verdicts until nothing drifts.
 #           A rebuild against a manifest for the commit admits exactly the named
 #           programs (THE MANIFEST IS THE CORPUS; no walk).
+# fetch     build's first step alone (s544c): the clone at the pinned commit
+#           into DIR/work/<clone>, nothing selected, read or run; a later
+#           build reuses it (its BUILD-INFO then says `fetch reused`).
 # verify    Every name of the manifest present, every .pl and .expect digest
 #           and every exit status equal, nothing extra.  Exit 1 on any
 #           difference, each one printed.
@@ -152,7 +156,7 @@ my $HISTORY  = "$ROOT/$C->{history}";
 my $OUTDIR   = "$ROOT/$C->{outdir}";
 
 my %SUB = (build => \&cmd_build, verify => \&cmd_verify, run => \&cmd_run,
-           classify => \&cmd_classify, manifest => \&cmd_manifest);
+           classify => \&cmd_classify, manifest => \&cmd_manifest, fetch => \&cmd_fetch);
 my $cmd = shift @ARGV;
 usage(0) if defined $cmd && $cmd =~ /^(?:-h|--help|help)$/;
 usage(2) if !defined $cmd || !$SUB{$cmd};
@@ -194,13 +198,32 @@ sub corpus_names {
 # build
 # =========================================================================
 
-sub cmd_build {
-    my @argv = @_;
-    my $o = options(\@argv, qw(dir=s repo=s commit=s sample=i));
+# The source and the commit of a build or a fetch: the options, else the descriptor's.
+sub source_of {
+    my ($o) = @_;
     my $repo   = defined $o->{repo}   ? $o->{repo}   : $C->{upstream};
     my $commit = defined $o->{commit} ? $o->{commit} : $C->{pinned};
     die "rosetta-corpus: the $C->{name} corpus has no pinned commit yet -- pass --commit SHA\n" if !defined $commit;
     die "rosetta-corpus: --commit must be a full 40-hex sha, not '$commit'\n" if $commit !~ /^[0-9a-f]{40}$/;
+    return ($repo, $commit);
+}
+
+# fetch: the clone alone (s544c) -- the first step of build, which then reuses
+# it.  Nothing is selected, read or run.
+sub cmd_fetch {
+    my @argv = @_;
+    my $o = options(\@argv, qw(dir=s repo=s commit=s));
+    my ($repo, $commit) = source_of($o);
+    my $work = "$o->{dir}/work/$C->{clone}";
+    my $how  = fetch($work, $repo, $commit, sub { print $_[0] });
+    print "fetch: $repo at $commit ($how) into $work\n";
+    return 0;
+}
+
+sub cmd_build {
+    my @argv = @_;
+    my $o = options(\@argv, qw(dir=s repo=s commit=s sample=i));
+    my ($repo, $commit) = source_of($o);
     die "rosetta-corpus: --sample is a walked corpus's option; $C->{name} admits every candidate\n"
         if defined $o->{sample} && $C->{select} ne 'walk';
     die "rosetta-corpus: --sample must be at least 1\n" if defined $o->{sample} && $o->{sample} < 1;

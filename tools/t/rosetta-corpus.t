@@ -474,9 +474,17 @@ my %POS = do { my $n = 0; map { ($_ => ++$n) } pwc_order($PSHA) };
 sub pwc_id { my ($rel) = @_; my ($ch, $au, $f) = pwc_candidate($rel); return pwc_program_id($POS{$rel}, $ch, $au, $f) }
 
 my $PD = "$TMP/pwc-dir";
+# fetch alone (s544c): the clone and nothing else -- no program is read or run.
+($bo, $brc) = tool('--corpus', 'pwc', 'fetch', '--dir', $PD, '--repo', "file://$PSRC", '--commit', $PSHA);
+is($brc, 0, 'pwc fetch: exit 0') or diag($bo);
+like($bo, qr/^fetch: \S+ at $PSHA \(shallow fetch of the commit\) into \Q$PD\E\/work\/perlweeklychallenge-club$/m, 'pwc fetch: a shallow fetch of the commit');
+ok(-f "$PD/work/perlweeklychallenge-club/challenge-001/alice/perl/ch-1.pl" && !-e "$PD/corpus" && !-e "$PD/BUILD-INFO",
+   'pwc fetch: the sparse checkout is there, no corpus and no build');
+ok(!-e "$PD/work/perlweeklychallenge-club/README.md", 'pwc fetch: the sparse checkout holds only the candidate patterns');
 my @PB = ('--corpus', 'pwc', 'build', '--dir', $PD, '--repo', "file://$PSRC", '--commit', $PSHA);
 ($bo, $brc) = tool(@PB, '--sample', $PSAMPLE);
 is($brc, 0, 'pwc build: exit 0') or diag($bo);
+like($bo, qr/^fetch: \S+ at $PSHA \(reused\)/m, 'pwc build: the fetched clone is reused');
 like($bo, qr/^select: \d+ paths at the commit, 12 candidates of 5 authors \(0 not a regular file\)/m,
      'pwc build: the candidates are the commit\'s paths the rule matches (not a .pm, a nested file, python/, challenge-ab)');
 like($bo, qr/^walk: \d+ program\(s\) drifted -- the walk is taken again/m, 'pwc build: a drifted program makes the walk be taken again');

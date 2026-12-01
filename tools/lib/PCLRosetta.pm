@@ -136,7 +136,10 @@ sub class_of {
 #      built, run, admitted or read
 #   9  nothing of a program enters the repository
 our $PWC_UPSTREAM = 'https://github.com/manwar/perlweeklychallenge-club';
-our $PWC_PINNED;    # set from the fetch (s544c member 1): the default branch's head that day
+# THE PIN (s544c member 1): `git ls-remote <upstream> HEAD` at 2026-12-01
+# 18:16:18 EET, taken ONCE before anything of the repository was seen; never
+# moved.  A new commit is a new sample with a new manifest and history.
+our $PWC_PINNED = 'a0c5b7336f19f646f5f6a5dd45ea704d2c1db21b';
 
 # The candidate rule of clause 2, on a path RELATIVE to the clone:
 # (challenge number as written, author, file) or the empty list.

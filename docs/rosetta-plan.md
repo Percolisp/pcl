@@ -413,3 +413,83 @@ decision.
 * The tail is long: 34 of the 51 causes break exactly one program.
 * The fix batches found MORE while fixing (eleven tasks): two ordinary bugs fixed on the spot (#5544 `use bigint` and a C-style loop; #5600 a comparison rebuilt as a glob), the core bug behind #2560 (captures leaking out of a called sub, #932's sub half), eight rare ones filed (#5541 #5542 #5543 #5563 #5564 #5565 #5601 #5602) and one cost (#5545).
 * What it says about the method: the count of open silent wrongs had stood at about 105 for six weeks while batches fixed and filed in step; one night on programs nobody here had written named about forty bugs that were in nobody's list.  That is the case for the plan's step 5 (the fresh sample) and for running a held-out corpus as a standing instrument.
+
+## 7. The fresh sample (step 5; s544c, 2026-12-01)
+
+Exit criterion 2 asks for programs nobody here has looked at, run ONCE.
+After nine fix batches the Rosetta corpus is no longer held out (we tuned
+on it), so the second corpus is the Perl solutions of the Perl Weekly
+Challenge, selected by a rule written down before anyone fetched or looked
+at the repository, built by the Rosetta recipe and measured by one run.
+
+### 7a. The rule of the sample (fixed in `briefs-and-rules-for-claude-subagents/s544/s544c-prompt.md` before the fetch)
+
+1. **Source**: `https://github.com/manwar/perlweeklychallenge-club` (accepted
+   by the USER, 2026-11-24); the commit is the head of its default branch at
+   the fetch, written into `tools/lib/PCLRosetta.pm` as the pin -- every name
+   and digest is a fact of that commit.  Fetched as the Rosetta recipe fetches
+   (shallow, blob-less, sparse: only the candidate paths), anonymously, into
+   `PCLPaths::pwc_dir` (`$PCL_PWC_DIR`, else `<cache root>/pwc`).
+2. **Candidates**: every path matching `^challenge-\d+/[^/]+/perl/[^/]+\.pl$`;
+   the AUTHOR is the second path component.
+3. **Order**: by the hexadecimal SHA-256 of `<commit sha>:<path>`, ascending
+   -- nobody chose it and nobody can tune it.
+4. **Static selection**: `PCLRosetta::static_refusal` verbatim (the s493 word
+   filter), so the two numbers are comparable; refusals counted by word.
+5. **Admission**: exactly the Rosetta admission (three perl runs, one a copy
+   at another path from another cwd, all agreeing in STDOUT and exit status;
+   no arguments, stdin `/dev/null`, `--timeout 8`, `ulimit -v 4000000`;
+   refused when it printed nothing or more than 200,000 bytes; a program whose
+   perl run exits non-zero is REFUSED (`perl-fails`) unless its own text
+   declares `# expect-rc: N`), then the drift pass.
+6. **Breadth**: at most THREE admitted programs per author; a later candidate
+   of that author is skipped (`author-cap`: neither admitted nor refused).
+7. **SAMPLE A** = the first 1,000 admitted programs in the order of 3 under
+   4-6; the walk stops there and the stop position is recorded.
+8. **SAMPLE B is RESERVED and UNSEEN**: the next 1,000 admitted after the stop
+   position (a fresh author cap) -- never built, run, admitted or read; it is
+   the sample for the exit, after the causes sample A shows are dealt with.
+9. **Nothing of a program enters the repository**: the repository holds this
+   rule, the MANIFEST `baselines/pwc-corpus.tsv` (names, the two digests, the
+   exit status), the CAUSE TABLE `baselines/pwc-causes.tsv` and the HISTORY
+   `baselines/pwc-history.tsv`; a task's reproducer is rewritten to the
+   mechanism, never an excerpt.
+
+**The rule as applied** (the reviewing session's three rulings of 2026-12-01,
+asked before any fetch; binding):
+
+* clause 5 is the Rosetta admission UNCHANGED: a non-zero perl exit is a
+  refusal (`perl-fails`, counted) unless the program declares `# expect-rc: N`
+  (the brief's first text said such a program was admitted with its `.rc`;
+  that misread the Rosetta `.rc` files and was struck before the fetch).  A
+  program that prints a usage line and exits 0 is admitted -- it is a program
+  perl runs -- and is counted for the report only, by a rough word test after
+  the run;
+* clause 6 counts ADMITTED programs: a candidate is `author-cap` once its
+  author already has three admitted; a static or admission refusal uses up
+  nothing; the cap is checked FIRST, so a capped candidate is never read;
+* clauses 7 / 8 are applied as a lazy walk in PREFIX chunks
+  (`PCLRosetta::plan_chunk`): a chunk never holds more pending candidates than
+  programs still needed, and is cut BEFORE the first candidate whose cap
+  status is undecided (its author's admitted count plus the author's pending
+  candidates in the chunk reach three).  So the chunked walk admits exactly
+  the set the strictly sequential walk admits, and nothing after the stop is
+  read or run.  The drift pass runs after the walk; a drifted program is a
+  refusal, and the walk is re-taken over the cached verdicts until nothing
+  drifts (the same set as a sequential walk with the drift in the verdict).
+
+**The tooling: ONE recipe, two corpora (rule 11).**  `tools/rosetta-corpus
+--corpus rosetta|pwc` (default `rosetta`, the switch before or after the
+command word); a corpus is a DESCRIPTOR in `tools/lib/PCLRosetta.pm`
+(`corpus()`, `corpora()`: upstream and pin, candidate rule, order, selection
+`all` | `walk`, sample size and author cap, home, manifest / cause table /
+history, result label).  The static filter, the admission, the drift pass,
+`verify`, `run` and `classify` are the same code; only the selection differs
+(Rosetta: every candidate numbered in sorted path order; pwc: the walk).  A
+rebuild against a manifest for the pinned commit admits exactly the named
+programs (THE MANIFEST IS THE CORPUS; no walk).  `Pl/t/verdict-register-01.t`
+checks both cause tables by one loop over `corpora()`; `tools/t/rosetta-corpus.t`
+drives the walk on a synthetic clone (the order, the cap, the drift re-walk,
+the stop, nothing after the stop read).
+
+<!-- s544c: 7b the build, 7c THE NUMBER, 7d the classes, 7e the causes -- written after the run -->
