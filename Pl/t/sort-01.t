@@ -30,7 +30,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 28;
+plan tests => 29;
 
 # ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -339,3 +339,21 @@ test_cl('sort $subref LIST: a comparator that names no sub dies perl-shaped',
        print $ok ? "lived\n" : "$e\n";
      }',
     "Not a subroutine reference\nUndefined sort subroutine \"main::nosuch\" called\nUndefined sort subroutine \"main::7\" called\n");
+
+# s545c (#5885): a comparator BLOCK / SUB runs perl's merge sort (pp_sort.c's
+# dynprep + galloping merge, ported), so a comparator that is NOT a consistent
+# ordering -- a boolean `$a <= $b` / `$a gt $b` / `$a > $b`, an arbitrary
+# function -- orders exactly as perl's; ties of a consistent one stay stable;
+# the value is read as SvIV (0.5 is 0: "equal").  Probed under perl 5.40.3.
+# INVERSE: main bd11b41e kept the input order for the booleans (stable-sort
+# read only "a < b?") and took 0.5 * -1 as "less".
+test_cl('a comparator that is not a consistent ordering sorts as perl\'s merge sort (#5885)',
+    'my @s = sort { $a <= $b } 11, 2, 34, 65, 15, 3, 0; my @t = sort { $a gt $b } qw(d c e f);
+     my @v = map { ($_ * 37) % 23 } 1 .. 40; my @u = sort { $a > $b } @v; my @w = sort { (($a * 7 + $b * 3) % 3) - 1 } @v;
+     my @st = sort { ($a % 5) <=> ($b % 5) } map { $_ * 1000 + $_ } 1 .. 12; my @fr = sort { ($a <=> $b) * 0.5 } 3, 1, 2;
+     my $n = 0; my @c = sort { $n++; $a <=> $b } 5, 3, 9, 1, 7, 2, 8;
+     print "@s|@t\n@u\n@w\n@st|@fr|@c $n\n";',
+    "65 34 11 2 15 3 0|c d e f\n"
+    . "0 1 5 14 10 19 15 2 6 11 20 3 7 16 12 21 17 4 8 13 22 9 14 18 5 19 1 10 6 15 2 11 16 20 7 21 3 12 8 17\n"
+    . "19 18 6 0 10 9 14 19 5 10 15 1 6 16 12 3 8 17 2 11 20 7 21 5 14 1 15 20 2 11 16 3 21 7 12 17 22 8 13 4\n"
+    . "5005 10010 1001 6006 11011 2002 7007 12012 3003 8008 4004 9009|3 1 2|1 2 3 5 7 8 9 14\n");

@@ -33773,6 +33773,186 @@ would consume, so it dies naming the stream (rule 12)."
   (or (not *p-any-overload-registered*)
       (every #'%p-no-overload-possible-p v)))
 
+;;; ------------------------------------------------------------
+;;; PERL'S MERGE SORT, PORTED (s545c, task #5885; docs/ir-spec.md "sort").
+;;; A comparator BLOCK / SUB is not required to be a consistent ordering
+;;; (`sort { $a <= $b } LIST`, a boolean), and for one that is not, perl's
+;;; answer is what ITS merge sort does with it: a fixed sequence of
+;;; comparisons -- run detection (dynprep), then galloping merges
+;;; (S_sortsv_flags_impl, pp_sort.c of 5.40).  CL's stable-sort asks other
+;;; questions in another order, and reading the comparator as "a < b?" only,
+;;; a boolean one ordered NOTHING.  So the comparator path makes perl's
+;;; comparisons in perl's order; for a CONSISTENT comparator the answer is the
+;;; same stable order as before.  The comparator's value is read as perl's
+;;; SvIV: only its SIGN after truncation counts (%p-sort-cmp-sign).
+;;; perl keeps a run's end as a pointer IN the other area's slot (NEXT(p));
+;;; here the two areas have a link array each, indexed like the area.
+(defconstant +p-sort-pthresh+ 8 "pp_sort.c PTHRESH: pairs that justify a run check.")
+(defconstant +p-sort-rthresh+ 6 "pp_sort.c RTHRESH: elements before the ramp doubles.")
+
+(declaim (inline %p-sort-cmp-sign))
+(defun %p-sort-cmp-sign (x)
+  "A comparator's VALUE as perl's sort reads it (SvIV): its sign after
+   truncation toward zero -- -1 / 0 / 1 is all the merge asks; NaN is 0."
+  (let ((n (to-number x)))
+    (cond ((integerp n) (signum n)) ((>= n 1) 1) ((<= n -1) -1) (t 0))))
+
+;;; The comparator a merge calls answers -1 / 0 / 1 (%p-sort-cmp-sign).
+(defmacro %p-msort-cmp (cmp a b)
+  `(the fixnum (funcall ,cmp ,a ,b)))
+
+(defun %p-msort-dynprep (v lk n cmp)
+  "pp_sort.c dynprep: lay V (N >= 2 elements) out as runs -- pairs, and runs of
+   at least 2*PTHRESH in one sense -- linking each run's start to its end in
+   the slots of LK (the other area, as perl's NEXT) and reversing the
+   descending ones.  Answers the number of runs."
+  (declare (type simple-vector v lk) (type fixnum n) (type function cmp))
+  (let* ((runs 0) (b 0) (p2 0)
+         (sense (> (%p-msort-cmp cmp (svref v 0) (svref v 1)) 0)))
+    (declare (type fixnum runs b p2))
+    (flet ((gt (i j) (> (%p-msort-cmp cmp (svref v i) (svref v j)) 0))
+           (link (to) (setf (svref lk p2) to p2 to) (incf runs)))
+      (loop while (< b n) do
+            (let ((p (+ b 2)) (tt (+ b 2)) (q b) (r 0))
+              (declare (type fixnum p tt q r))
+              (loop (incf p)
+               (unless (and (< p n) (eq (gt tt p) sense)) (return))
+               (incf p)
+               (setf tt p))
+              (loop
+               (setf p (+ b (* 2 +p-sort-pthresh+)) r p)
+               (if (>= r tt)
+                   (setf p tt r tt)
+                   (progn
+                     (loop while (and (eq (gt (1- p) p) sense) (> (decf p 2) q)))
+                     (when (<= p q)
+                       (setf p r q r)
+                       (loop while (and (< (incf p 2) tt) (eq (gt (1- p) p) sense))
+                             do (setf q p))
+                       (setf r (+ q 2) p r))))
+               (when (> q b)
+                 (let ((savep p))
+                   (setf q (+ q 2) p q)
+                   (when (and (= p tt) (= (1+ tt) n) (eq (gt (1- p) p) sense))
+                     (setf savep n r n p n q n))
+                   (link (+ p2 (- p b)))
+                   (when sense
+                     (loop while (< b (decf p))
+                           do (rotatef (svref v b) (svref v p)) (incf b)))
+                   (setf p savep)))
+               (loop while (< q p)
+                     do (link (+ p2 2))
+                     (when sense (rotatef (svref v q) (svref v (1+ q))))
+                     (incf q 2))
+               (setf b p)
+               (when (and (= b tt) (= (1+ tt) n))
+                 (link (+ p2 1))
+                 (incf b))
+               (setf q r)
+               (unless (< b tt) (return))))
+            (setf sense (not sense)))
+      runs)))
+
+(defun %p-msort-merge (src dst off cmp)
+  "Merge the two runs of SRC linked from OFF in DST's slots into DST at OFF --
+   perl's galloping merge: the head to place is always the comparator's FIRST
+   operand, and SENSE (0 / -1) makes equality low for the first run and high
+   for the second, which is the stability.  Links the merged run in SRC's
+   (now free) slot at OFF; answers its end."
+  (declare (type simple-vector src dst) (type fixnum off) (type function cmp))
+  (let* ((l1 (svref dst off)) (l2 (svref dst l1)) (f1 off) (f2 l1) (tp off))
+    (declare (type fixnum l1 l2 f1 f2 tp))
+    (flet ((le (qv i sense) (<= (%p-msort-cmp cmp qv (svref src i)) (the fixnum sense)))
+           (put (i) (setf (svref dst tp) (svref src i)) (incf tp)))
+      (loop while (and (< f1 l1) (< f2 l2)) do
+            (multiple-value-bind (q b tl sense)
+                (if (<= (%p-msort-cmp cmp (svref src f1) (svref src f2)) 0)
+                    (values f2 f1 l1 -1)
+                    (values f1 f2 l2 0))
+              (declare (type fixnum q b tl sense))
+              (let ((qv (svref src q)) (i 1) (run 0) (p 0))
+                (declare (type fixnum i run p))
+                (loop                                    ; ramp up
+                 (setf p (+ b i))
+                 (cond ((>= p tl)
+                        (setf p (1- tl))
+                        (if (and (> p b) (le qv p sense)) (setf tl p) (setf b p))
+                        (return))
+                       ((le qv p sense) (setf tl p) (return))
+                       (t (setf b p)))
+                 (when (>= (incf run) +p-sort-rthresh+) (incf i i)))
+                (incf b)
+                (loop while (< b tl)                     ; binary split, rounded down
+                      do (setf p (+ b (floor (- tl b 1) 2)))
+                      (if (le qv p sense) (setf tl p) (setf b (1+ p))))
+                (if (= q f1)
+                    (progn (loop while (< f2 tl) do (put f2) (incf f2))
+                           (put f1) (incf f1))
+                    (progn (loop while (< f1 tl) do (put f1) (incf f1))
+                           (put f2) (incf f2))))))
+      (loop while (< f1 l1) do (put f1) (incf f1))
+      (loop while (< f2 l2) do (put f2) (incf f2))
+      (setf (svref src off) tp)
+      l2)))
+
+(defun %p-perl-mergesort (base cmp)
+  "Sort the simple-vector BASE in place exactly as perl 5.40's
+   S_sortsv_flags_impl does, CMP answering -1 / 0 / 1.  The level / stack
+   walk is perl's: runs are halved down to one or two, merged, and the result
+   of each level lands in the area its parity names; a run's end is linked in
+   a FREE slot of the area that does not hold the run (perl's NEXT(p))."
+  (declare (type simple-vector base) (type function cmp))
+  (let ((n (length base)))
+    (when (<= n 1) (return-from %p-perl-mergesort base))
+    (let* ((aux (make-array n))
+           (area (vector base aux base))
+           (level 0) (offset 0) (sp 0)
+           (st-runs (make-array 60 :element-type 'fixnum :initial-element 0))
+           (st-off (make-array 60 :element-type 'fixnum :initial-element 0)))
+      (declare (type fixnum level offset sp) (dynamic-extent area st-runs st-off))
+      (setf (aref st-runs 0) (%p-msort-dynprep base aux n cmp))
+      (loop
+       (let ((runs (aref st-runs sp)))
+         (declare (type fixnum runs))
+         (when (zerop runs)                         ; merge, and hop up while done
+           (let ((s (logand level 1)) (d (1+ (logand level 1))))
+             (loop
+              (setf offset (%p-msort-merge (svref area s) (svref area d)
+                                           (aref st-off sp) cmp))
+              (when (zerop (decf level)) (return-from %p-perl-mergesort base))
+              (decf sp)
+              (rotatef s d)
+              (setf runs (aref st-runs sp))
+              (unless (zerop runs) (return)))))
+         (setf (aref st-runs sp) 0)
+         (loop while (> runs 2)                     ; halve: stack the second half
+               do (incf level) (incf sp)
+               (setf (aref st-off sp) offset)
+               (decf runs (setf (aref st-runs sp) (floor runs 2))))
+         (let ((iw (logand level 1)))
+           (cond ((and (= runs 1) (= iw 1))         ; one run: copy into aux
+                  (let ((e (svref aux offset)))
+                    (replace aux base :start1 offset :start2 offset :end2 e)
+                    (setf (svref base offset) e offset e)))
+                 ((= runs 1)
+                  (when (zerop level) (return-from %p-perl-mergesort base)))
+                 (t                                 ; two runs: merged at the top
+                  (incf level) (incf sp)
+                  (setf (aref st-off sp) offset (aref st-runs sp) 0)
+                  (when (zerop iw)
+                    (let* ((e1 (svref aux offset)) (e2 (svref aux e1)))
+                      (replace aux base :start1 offset :start2 offset :end2 e2)
+                      (setf (svref base offset) e1
+                            (svref base e1) e2
+                            offset e1)))))))))))
+
+(defun %p-sort-perl-order (seq cmp)
+  "Sort the vector SEQ in place by perl's merge sort (%p-perl-mergesort) and
+   answer it; a vector that is not simple is sorted through a simple copy."
+  (if (simple-vector-p seq)
+      (%p-perl-mergesort seq cmp)
+      (replace seq (%p-perl-mergesort (coerce seq 'simple-vector) cmp))))
+
 (defun p-sort (&rest args)
   "Perl sort - sort a list with optional comparator function.
    (p-sort list)         - sort single array/list lexically
@@ -33804,12 +33984,13 @@ would consume, so it dies naming the stream (rule 12)."
                                  (copy-seq raw)
                                  (make-array 0 :adjustable t :fill-pointer 0))))
                 ;; Box raw literal elements so \$a/\$b alias stably ([perl #78194]).
-                (stable-sort result (lambda (a b)
-                                      (< (to-number
-                                          (funcall fn
-                                                   (if (p-box-p a) a (make-p-box a))
-                                                   (if (p-box-p b) b (make-p-box b))))
-                                         0))))
+                ;; perl's merge sort, perl's comparisons (#5885).
+                (%p-sort-perl-order result
+                                    (lambda (a b)
+                                      (%p-sort-cmp-sign
+                                       (funcall fn
+                                                (if (p-box-p a) a (make-p-box a))
+                                                (if (p-box-p b) b (make-p-box b)))))))
               ;; No comparator: flatten all args and sort lexically (stable)
               (let* ((raw (apply #'%p-collect-list args))
                      (result (if (typep raw 'sequence)
