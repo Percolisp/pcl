@@ -234,4 +234,66 @@ system("rm", "-rf", $D);
 PL
 is($pcl, $perl, '#5081: a symbolic handle name is its package\'s glob, vivified by open and select; no cross-package match');
 
+# #5797 (s544b) -- A GLOB ASSIGNMENT CARRIES THE IO SLOT, of main's standard
+# handles too: `local *STDOUT = $fh` / `= *OUT` / `= \*OUT` makes a bare print,
+# printf, every spelling of STDOUT and warn (for STDERR) reach the new stream,
+# and the block's end -- a die through it included -- gives the old one back.
+# PCL kept the alias under main's own `stdout' symbol (the glob / method
+# spellings missed it), the default output in *standard-output* (a second copy
+# the alias never wrote) and restored nothing.  Every capture is read back from
+# the in-memory buffer; the report is the one line at the end.
+($perl, $pcl) = both('stdalias', <<'PL', '/dev/null');
+my @r;
+{ open my $fh, '>', \my $b or die; local *STDOUT = $fh;
+  print "bare\n"; printf "%s\n", "pf"; print STDOUT "ex\n"; print {*STDOUT} "gv\n";
+  print {\*STDOUT} "gr\n"; STDOUT->print("m\n"); push @r, "f=" . fileno(STDOUT);
+  close $fh; push @r, "1=[$b]"; }
+print "after-1\n";
+{ open my $fh, '>', \my $b or die; local *STDERR = $fh; warn "w\n"; print STDERR "e\n"; close $fh; push @r, "2=[$b]"; }
+{ open OUT, '>', \my $b or die; local *STDOUT = *OUT; print "glob\n"; close OUT; push @r, "3=[$b]"; }
+{ open OUT2, '>', \my $b or die; local *STDOUT = \*OUT2; print "gref\n"; close OUT2; push @r, "4=[$b]"; }
+{ open my $fh, '>', \my $b or die; local *STDOUT = local *STDERR = $fh; print "o\n"; warn "w\n"; close $fh; push @r, "5=[$b]"; }
+{ my $b = ''; open my $fh, '>', \$b or die; eval { local *STDOUT = $fh; print "in eval\n"; die "x\n" }; print "after-die\n"; push @r, "6=[$b]"; }
+package Foo;
+{ open my $fh, '>', \my $b or die; local *STDOUT = $fh; print "foo\n"; push @r, "7=[$b]"; }
+package main;
+s/\n/|/g for @r;
+print "@r\n";
+PL
+is($pcl, $perl, '#5797: local *STDOUT / *STDERR = a handle, a glob or a glob ref redirects every spelling and warn, and is restored');
+
+# #5797: a glob alias is a PERL handle, not descriptor 1 -- `*STDOUT = $fh` (a
+# FILE, no `local`) sends the program's print to the file while a child still
+# writes to descriptor 1, what was printed before the alias still comes out, a
+# `close STDOUT` through the alias closes the aliased handle, `undef *STDOUT`
+# leaves it with no IO, and `*STDIN = $fh` is read by every STDIN spelling but
+# not by `<>` (descriptor 0).
+($perl, $pcl) = both('stdalias2', <<'PL', '/dev/null');
+my $D = "/tmp/pcl-gd-a-$$"; mkdir $D;
+sub rd { open my $i, '<', $_[0] or return "none"; local $/; my $c = <$i> // ''; close $i; $c =~ s/\n/|/g; $c }
+my @r;
+$| = 1;
+print "before\n";
+open my $save, '>&', \*STDOUT or die;
+open my $fh, '>', "$D/o" or die;
+*STDOUT = $fh;
+print "to file\n";
+system "echo child";
+push @r, "fn=" . (fileno(STDOUT) == fileno($fh) ? "same" : "diff");
+close $fh;
+*STDOUT = $save;
+push @r, "file=" . rd("$D/o");
+{ open my $g, '>', "$D/c" or die; local *STDOUT = $g; print "x\n"; close STDOUT; push @r, "c=" . (defined fileno($g) ? "open" : "closed") . "/" . rd("$D/c"); }
+{ open my $h, '>', \my $b or die; local *STDOUT = $h; print "a\n"; undef *STDOUT; my $p = print STDOUT "b\n"; push @r, "u=" . ($p ? 1 : 0) . "[$b]"; }
+print "after-undef\n";
+my $data = "l1\nl2\n"; open my $in, '<', \$data or die;
+{ local *STDIN = $in; my $a = <STDIN>; my $c = readline(*STDIN); my $d = <>; chomp($a, $c);
+  push @r, "in=$a/$c/" . (defined $d ? "line" : "undef"); }
+push @r, "stdin-after=" . (defined(scalar <STDIN>) ? "line" : "undef");
+system("rm", "-rf", $D);
+s/\n/|/g for @r;
+print "@r\n";
+PL
+is($pcl, $perl, '#5797: *STDOUT = $fh moves print, not descriptor 1; close / undef through the alias; *STDIN = $fh is not <>');
+
 done_testing();
