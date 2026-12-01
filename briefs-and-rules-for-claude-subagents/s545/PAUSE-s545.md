@@ -188,3 +188,22 @@
   log line); PCL-side left to SBCL's own heap limit; the probe.sh fence stays the backstop; confirm `Killed process` count 0
   after the change.  FOR EVERY FUTURE BRIEF that runs mutated or foreign programs: cap perl by `ulimit -v`, never by a
   cgroup limit that is expected to fire.
+
+## 23:5x  WP4 BACK (the parse-agreement check WORKS at one level); s545c LAUNCHED (the sample's seven small causes)
+* **WP4** (`~/pcl-agent-scratch/s545/method/wp4/REPORT.txt`; 733 lines, nothing of PCL changed, perl's tree not consumed):
+  comparing, per statement, the DECISIONS of the lexer / grammar family (a word as a call and its argument count, a method,
+  `/` as division or match, `{` as hash or block, an operator or a term, a print handle, filetests) taken from perl's op tree
+  (`-MO=` compiles, never runs the body) against the same read off PCL's emitted Lisp: on today's tree 0 false flags on 626
+  correct Rosetta programs, 0.43 disagreements per 1,000 statements (3 files, all known not-supported causes); of 27 known
+  SILENT mis-parses it finds 19 (22 with builtin arity); 0.42 core-seconds a program.  Its costs: about 40 normalisation
+  rules tied to the emitted vocabulary (2.4 % false flags on a five-day-old emitter), foreign programs must be compiled
+  confined (perl's compile runs BEGIN / `use`), and it is blind to run-time decisions, `eval STRING` bodies, import lists and
+  nesting.  It found nothing NEW on our corpora (their parse causes were fixed by the census batches); its estimate, marked
+  as one, for 19,000 unseen programs: 140-200 true flags against 100-500 false.  One find on the way: `IO::Handle->ioctl`
+  recurses into itself and overflows the stack instead of the tidy not-supported die (`wp4/probes/ioctl.pl`) -- to list / file.
+* **s545c** (`s545/s545c-prompt.md`; a new worktree; v2-18400; IDs 6020-6039): #5884 (a sub ending in `COND ? X : ()` in a
+  list: the widest), #5888 (`$h{@_}`), #5886 (`strftime %V`), #5887 (`use builtin qw/.../`), #5889 (`use diagnostics`),
+  #5890 (`local` in a C-style for's init), #5885 (a boolean sort comparator: PORT OR LIST by three measured numbers, ruled in
+  advance).  **#5882 (a list-context call as `is_deeply`'s name) goes to s545b: it is in the TAP layer** -- told to s545b.
+* RUNNING: WP3, WP7, s545b, s545c (four).  WP5 last; it is the least important package after WP1's finding (generated cells
+  are neighbours, and neighbours are mostly rare).
