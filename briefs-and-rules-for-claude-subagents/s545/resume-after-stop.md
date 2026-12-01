@@ -73,3 +73,7 @@ At each merge: the review (probes perl -> main -> tree: the shape each fix could
   leg is judged by its END line): all 99 reductions byte-identical to the prototype's (so its 6 slips carry over), 97
   converged / 2 at the budget / 4 resource programs skipped, the line median 16 -> 6, 150 runaway candidates in 16 programs,
   0 kernel kills.  Member 2 is DONE: its resumed agent does not re-take the proof and starts at member 1, the build.
+* **s545b's board one-file leg ENDED after the stop and STANDS** (`scratch/s545b/legs/f3-board.log`, END rc=0 2026-12-02
+  01:13:00): 82 files, the same counts on base and tree.  Its remaining owed list is therefore: PWC-A AFTER (under the
+  `T2_RAND_SEED` ruling, NOT the timezone trick its STOP.md still names), EVERYDAY, the companion `--all --quick`, the full
+  gate, the records, the three tasks closed with their rows.  NOTHING RUNS on the box from 01:13 on.
