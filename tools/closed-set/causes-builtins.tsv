@@ -6,14 +6,14 @@
 # Re-keyed by s543ag on its tree (2026-12-01): #5751 #5752 #5753 are fixed -- their EXTENT / ARITY / WORD cells are SAME;
 # five #5751 cells kept a RUN-TIME difference of the now-right operand (#5813 #5810; getpwuid falls to #2802), and
 # #5753's handle half is #5814; the s12a / s12b cells no longer call their own override (CORE::NAME in the cell), so
-# `join` / `keys` s12b are real cells; time s05 / s09b / s10d read the clock twice (a second boundary under load).
+# `join` / `keys` s12b are real cells; time s05 / s09b / s10d / s10b (s10b: the base re-run of 2026-12-01 10:51) read the clock twice (a second boundary under load).
 # The third column is the CLASS of the cause for docs/parser-review-s525.md Option 1b: EXTENT (the operand
 # extent of perl's keyword class would make the cell SAME), WORD (is the word a call or a string here),
 # HANDLE (the filehandle slot), CONTEXT, RUNTIME (a builtin's answer), OVERRIDE, OUT, NOTFINDING.
 HARNESS	name=^(gmtime|localtime)$;shape=^(s01|s02|s09b)$	NOTFINDING
 HARNESS	name=^(getpgrp|getppid)$;shape=^(s07|s09a|s09b|s10a)$	NOTFINDING
 HARNESS	name=^(stat|lstat)$;shape=^(s10a|s10c)$	NOTFINDING
-HARNESS	name=^(time|times)$;shape=^(s10a|s09b|s10d|s05)$	NOTFINDING
+HARNESS	name=^(time|times)$;shape=^(s10a|s09b|s10d|s05|s10b)$	NOTFINDING
 HARNESS	name=^srand$;shape=^s09b$	NOTFINDING
 NS:ns-caller-fidelity	name=^caller$	OUT
 DECIDED:ref-address	name=^(bless|tie|tied)$;shape=^s09a$	NOTFINDING

@@ -1,5 +1,4 @@
-# closed-set run: tree d3dc3788 (s543ag WIP 3 = the code of the batch, a git-archive extraction), code d3dc3788, generation v2-18000, perl v5.40.3, Tue Dec  1 00:29:27 2026, cells 2991
-# s543ag: the 266 s12a / s12b cells re-generated (the override sub and the report spell CORE::NAME) and re-run: closed-set run: tree d3dc3788 (s543ag WIP 3 = the code of the batch, a git-archive extraction), code d3dc3788, generation v2-18000, perl v5.40.3, Tue Dec  1 00:33:30 2026, cells 266
+# closed-set run: tree e71def80 (s543ag rebased onto 5a872906 = MAIN-READY-126 + records; a git-archive extraction, re-run 2026-12-01 after the rebase), code e71def80, generation v2-18000, perl v5.40.3, Tue Dec  1 10:58:05 2026, cells 2991
 # set	name	shape	perl-class	pcl-class	id
 builtins	-e	s03	RUNS	SAME	b-ft_e-s03
 builtins	-e	s03s	RUNS	SAME	b-ft_e-s03s
@@ -1321,9 +1320,9 @@ builtins	link	s10e	RUNS	SAME	b-link-s10e
 builtins	link	s11	RUNS	SAME	b-link-s11
 builtins	link	s12a	RUNS	SAME	b-link-s12a
 builtins	link	s12b	RUNS	SAME	b-link-s12b
-builtins	localtime	s01	RUNS	SILENT	b-localtime-s01
+builtins	localtime	s01	RUNS	SAME	b-localtime-s01
 builtins	localtime	s01d	REFUSES	PERL-REFUSES	b-localtime-s01d
-builtins	localtime	s02	RUNS	SILENT	b-localtime-s02
+builtins	localtime	s02	RUNS	SAME	b-localtime-s02
 builtins	localtime	s03	RUNS	SAME	b-localtime-s03
 builtins	localtime	s03s	RUNS	SAME	b-localtime-s03s
 builtins	localtime	s04	RUNS	SAME	b-localtime-s04
@@ -1337,7 +1336,7 @@ builtins	localtime	s08b	RUNS	SAME	b-localtime-s08b
 builtins	localtime	s08c	RUNS	SAME	b-localtime-s08c
 builtins	localtime	s08d	RUNS	SAME	b-localtime-s08d
 builtins	localtime	s09a	RUNS	SAME	b-localtime-s09a
-builtins	localtime	s09b	RUNS	SAME	b-localtime-s09b
+builtins	localtime	s09b	RUNS	SILENT	b-localtime-s09b
 builtins	localtime	s10a	RUNS	SAME	b-localtime-s10a
 builtins	localtime	s10b	RUNS	SAME	b-localtime-s10b
 builtins	localtime	s10c	RUNS	SAME	b-localtime-s10c
@@ -2644,7 +2643,7 @@ builtins	tied	s12b	RUNS	SAME	b-tied-s12b
 builtins	time	s01	RUNS	SAME	b-time-s01
 builtins	time	s01d	RUNS	SAME	b-time-s01d
 builtins	time	s02	RUNS	SAME	b-time-s02
-builtins	time	s05	RUNS	SILENT	b-time-s05
+builtins	time	s05	RUNS	SAME	b-time-s05
 builtins	time	s06a	RUNS	SAME	b-time-s06a
 builtins	time	s06b	RUNS	SAME	b-time-s06b
 builtins	time	s06c	RUNS	SAME	b-time-s06c
@@ -2652,7 +2651,7 @@ builtins	time	s07	RUNS	SAME	b-time-s07
 builtins	time	s08c	RUNS	SAME	b-time-s08c
 builtins	time	s08d	RUNS	SAME	b-time-s08d
 builtins	time	s09b	RUNS	SILENT	b-time-s09b
-builtins	time	s10a	RUNS	SAME	b-time-s10a
+builtins	time	s10a	RUNS	SILENT	b-time-s10a
 builtins	time	s10b	RUNS	SAME	b-time-s10b
 builtins	time	s10c	RUNS	SAME	b-time-s10c
 builtins	time	s10d	RUNS	SAME	b-time-s10d

@@ -143,7 +143,7 @@ the join / keys / close / open its report uses -- `join` s12b recursed without l
 probe fence, and `keys` s12b printed through the override.  Those 266 cells were re-run on the BASE (39976605)
 and the tree with the new generator, and they are compared with each other, never with the table above.  BEFORE
 (base 39976605, new generator, `scratch/s543ag/A-base2.tsv` in the batch's worktree) -> AFTER (s543ag's code
-d3dc3788, `results/builtins-final.tsv`): **SAME 2,548 -> 2,605, SILENT 223 -> 188, LOUD 35 -> 13**; #5751 21 ->
+d3dc3788; `results/builtins-final.tsv` holds the re-run of the rebased tree, last sentence): **SAME 2,548 -> 2,605, SILENT 223 -> 188, LOUD 35 -> 13**; #5751 21 ->
 0, #5752 19 -> 0, #5753 26 -> 0 -- 54 cells SAME, and 12 keep a difference of another cause: five `NAME $h .
 "Z"` cells (closedir readdir rewinddir telldir getc: the operand is right, the run-time answer to a stringified
 glob is not) #5813, `rmdir "d2" . "Z"`'s false #5810, getpwuid's password field #2802, and pipe / select with a
@@ -156,7 +156,12 @@ ARITY 4 -> 0 (chmod's three + `$a[chmod]`, which #5463 made a call), WORD 7 -> 0
 arity rows made lock / reset / study / unlink builtins for that reader; #5463's 25 were already 0 on the base),
 HANDLE 40 -> 38 (#5754 17, #5400 16 unchanged; pipe / select s09a SAME, five kept as #5814), CONTEXT 33 -> 33,
 OVERRIDE 11 -> 11 (the old generator's 12: one #495 s12b cell agrees once the cell stops calling its own
-override), RUNTIME 75 -> 82 (the seven re-keyed cells).
+override), RUNTIME 75 -> 82 (the seven re-keyed cells).  **Re-taken after the batch's rebase onto 5a872906
+(2026-12-01 10:3x-10:58, both trees with the new generator): the base 5a872906 SAME 2,548 / SILENT 223 / LOUD 35, no
+cell moved against 39976605 but two of the clock (`time` s10b / s10d; s543af's overload code moved none); the tree
+e71def80 SAME 2,606 / SILENT 187 / LOUD 13 -- five cells moved against the d3dc3788 run, every one a HARNESS
+run-to-run value (`localtime` s01 s02 s09b, `time` s05 s10a), the class columns exactly as above; HARNESS 19 on the
+base, 15 on the tree (`time` s10b joins the clock row).  `results/builtins-final.tsv` / `-run.tsv` are this run.**
 
 **Not measured:** the excluded names' run behaviour; the special-syntax keywords; each builtin's
 full run-time semantics (one small argument per name -- the matrix measures the PARSE of a word and
