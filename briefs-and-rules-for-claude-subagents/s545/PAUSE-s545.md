@@ -53,3 +53,17 @@
   when I told the USER nothing was built -- corrected to the USER.  It is told to bring it to ONE commit of its own and
   to execute nothing fetched until `SAMPLE-RULE.txt`'s last line reads KEEP or WITHDRAWN (PENDING now).  The box is the
   round's until about 19:15 anyway, so the USER's answer costs no time before then.
+
+## 19:1x  THE ROUND s543ah MERGED (records only: main's CODE stays MAIN-READY-129)
+* MERGE-READY `43064795` (already on main's head `2a1dd79d`), fast-forward; the review: the diff is six baselines + four docs,
+  every bar's END line read; **the regression #5860 confirmed perl -> MR-120 -> main** (`review/p/e5860.pl` 5 5 5 / 5 5 5 /
+  5 4 4; `e5860b.pl` shows the row s543y fixed: the fix is the feature test, not a revert).  The merge gate on merged main:
+  382 files / 12,750 rows PASS (`~/pcl-agent-scratch/s545/review/legs/gate-round.log`, END rc=0 19:15:56).
+* CLOSED with their rows gone and a perl-equal probe each: #407 #1690 #1960.  Filed by the round: #5860 (ordinary).
+  Triage 12 ordinary + 108 rare (912 open).  CLAUDE.md "Test Status" replaced (39,407 characters), HISTORY, the session
+  log, memory.  -129 is NOT in this round: the next one covers it.
+* NEXT, in order: (1) the re-key of #3670 (388 board rows) and of #1664's two `gv.t` files (296 rows) with their two
+  `ns-` entries -- **the other 88 rows keyed #1664 sit in eleven other files for other reasons: NOT listed unread, they go
+  to #5802's read** (told to the USER); (2) **s545a** into the free slot (`s545/s545a-prompt.md`: #5860 the regression,
+  #5642 `use bytes`, #332 declared references; v2-18200; IDs 5980-5999) on the main that holds the re-key; (3) s544c as
+  soon as the USER answers the sandbox question.
