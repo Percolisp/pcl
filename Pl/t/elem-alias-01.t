@@ -34,7 +34,7 @@
 
 use strict;
 use warnings;
-use Test::More tests => 21;
+use Test::More tests => 23;
 use File::Temp qw(tempfile);
 use FindBin qw($RealBin);
 use lib $RealBin;
@@ -157,6 +157,30 @@ my @nv = (1);  my @rv = @nv[0,5];
 my %nvh = (k=>1); my @rvh = @nvh{'k','nope'};
 print "nov=", scalar(@nv), "/", scalar(keys %nvh), "\n";
 
+# E14 (#5830 #5831, s544b): a SCALAR REFERENCE a list fill / push / map /
+# refgen list puts in a slot is the element's VALUE -- a copy taken out keeps
+# it when the slot is stored to -- and the slot is still the element's CELL
+# for every alias event; a list-filled plain-scalar OBJECT keeps its class
+# through a compound operator.
+{ package E14; use overload '+=' => sub { ${$_[0]} += $_[1]; $_[0] }, '""' => sub { ${$_[0]} };
+  sub new { my $n = $_[1]; bless \$n, $_[0] } }
+{ package E14n; use overload '+' => sub { E14n->new(${$_[0]} + (ref $_[1] ? ${$_[1]} : $_[1])) },
+    '""' => sub { ${$_[0]} };
+  sub new { my $n = $_[1]; bless \$n, $_[0] } }
+my ($x14, $y14) = (1, 2);
+my @s14 = (\$x14); my $c14 = $s14[0]; $s14[0] = \$y14;
+my @q14 = (\$x14, \$y14); my $r14 = $q14[0]; $q14[0] = undef;
+my @l14 = \($x14, $y14); my $l14 = $l14[1]; $l14[1] = "gone";
+push my @p14, \$x14; my $p14 = $p14[0]; $p14[0] = 7;
+my @m14 = map { \$_ } my @src14 = (5, 6); my $mm14 = $m14[0]; $m14[0] = 0;
+print "e14a=$$c14/$$r14/$$l14/$$p14/$$mm14/", ref(\$s14[0]), "\n";
+my @w14 = (\$x14); for my $e (@w14) { $e = \$y14 } my $er14 = \$w14[0]; $$er14 = \$x14;
+${$w14[0]} = 10; my @v14 = (\$x14); my @u14 = @v14; $u14[0] = \$y14;
+print "e14b=$x14/${$w14[0]}/${$v14[0]}\n"; $x14 = 1;
+my %h14 = (k => E14->new(5)); $h14{k} += 1; my @a14 = (E14->new(5)); $a14[0] += 2;
+my @n14 = (E14n->new(7)); my $n14 = $n14[0]; $n14[0]++;
+print "e14c=", ref($h14{k}), " $h14{k} ", ref($a14[0]), " $a14[0] $n14 $n14[0]\n";
+
 print "done\n";
 PROG
 
@@ -214,3 +238,7 @@ is("$pcl{neg}|$pcl{nov}", "$perl{neg}|$perl{nov}",
    'NEGATIVES: every copy position breaks aliasing; reads never vivify');
 is($pcl{swap}, $perl{swap},
    'a self-referential list/slice assignment reads its whole RHS before storing');
+is("$pcl{e14a}|$pcl{e14b}", "$perl{e14a}|$perl{e14b}",
+   'E14 a list-filled scalar REF is the element value: a copy keeps it, the slot still aliases (#5830)');
+is($pcl{e14c}, $perl{e14c},
+   'E14 a list-filled plain-scalar object keeps its class through += and a shared ++ (#5831)');

@@ -10527,6 +10527,17 @@ per element."
           ;; the is-ref flag: %p-ref-container-copy is the one copy rule.
           ;; A blessed PLAIN scalar (a `bless \$x' referent) is not a reference
           ;; and falls to the value-copy arms below, unblessed, as box-set does.
+          ;;
+          ;; A SCALAR-REFERENCE VALUE (the is-ref box `\$x' makes, blessed or
+          ;; not) goes into the slot inside a CELL of its own (#5830, s544b):
+          ;; %p-ref-value-cell, the shape `$a[i] = \$x' gives it.  A copy of
+          ;; the is-ref box itself made the slot BOTH the reference value and
+          ;; the element's cell -- `my $r = $a[0]' keeps a reference value as
+          ;; it is (box-in-box), so it shared the slot, and the next `$a[0] =
+          ;; ...' wrote through it into $r (`my @q = (\$x); my $r = $q[0];
+          ;; $q[0] = undef' emptied $$r).
+          ((and (p-box-is-ref item) (p-box-p inner))
+           (%p-vpush (%p-ref-value-cell item) arr))
           ((or (p-box-p inner)
                (p-typeglob-p inner)
                (and (vectorp inner) (not (stringp inner)))
@@ -10555,6 +10566,21 @@ per element."
    Used by both construction arms: the array's (%p-array-store-scalar) and the
    hash's (%p-make-hash-entry)."
   (%p-container-snapshot item (p-box-value item)))
+
+(defun %p-ref-value-cell (v)
+  "THE element cell of a NEW slot that holds the scalar-reference VALUE V (an
+   is-ref box around a box, blessed or not): a fresh box written by box-set --
+   exactly what `$a[i] = V' (%p-aref-store's fresh-box arm) and `my $x = V'
+   make, the reference kept as the cell's value and its class on the cell
+   too, where a compound operator's overload test looks (#5831).  Both
+   construction arms use it (#5830, s544b): the array's stored a copy of V
+   itself, which made the slot the reference value -- shared by every
+   `my $r = $a[0]' and written through by the next store -- and the hash's
+   wrapped V with no class, so `$h{k} += 1' on a list-filled object ran the
+   plain operator."
+  (let ((nb (make-p-box nil)))
+    (box-set nb v)
+    nb))
 
 (defun %p-make-hash-entry (v)
   "Create a fresh entry box from V for storage in a hash, preserving bless class
@@ -10585,7 +10611,7 @@ per element."
     ((and (p-box-p v) (p-typeglob-p (p-box-value v)))
      (%p-ref-container-copy v))
     ((and (p-box-p v) (p-box-is-ref v))
-     (make-p-box v))
+     (%p-ref-value-cell v))
     ;; Dualvar ($!/Scalar::Util::dualvar): keep both numeric and string halves.
     ((%pcl-dualvar-p v)
      (%p-dualvar-copy v))
