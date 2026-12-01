@@ -8132,24 +8132,13 @@ sub _emit_builtin_import {
   }
 }
 
+# The import list's words through the ONE static reader of an include's
+# strings (_include_string_args: a qw of ANY delimiter by PPI's ->literal, a
+# quote, a glob word list, inside parentheses or not).  #5887: a private qw
+# parser here stripped only `( [ { <`, so `qw/true false/` gave no name.
 sub _builtin_import_names {
   my ($self, $stmt) = @_;
-  my @names;
-  for my $child ($stmt->schildren) {
-    if ($child->isa('PPI::Token::QuoteLike::Words')) {
-      (my $c = $child->content) =~ s/^qw\s*[\(\[\{<]//;
-      $c =~ s/[\)\]\}>]\s*$//;
-      push @names, grep { length } split /\s+/, $c;
-    }
-    elsif ($child->isa('PPI::Token::Quote')) {
-      my $s = $child->string;
-      push @names, $s if defined $s && length $s;
-    }
-    else {
-      push @names, word_list_glob_words($child);
-    }
-  }
-  return grep { /\A(?::[\w.]+|[^\W\d]\w*)\z/ } @names;
+  return grep { defined && /\A(?::[\w.]+|[^\W\d]\w*)\z/ } _include_string_args($stmt);
 }
 
 # The %INC entry perl WOULD have made for a module PCL does not load (task

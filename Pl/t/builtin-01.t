@@ -32,7 +32,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 7;
+plan tests => 8;
 
 sub write_pl {
     my ($code) = @_;
@@ -124,3 +124,16 @@ print trim(" b "), "|\n";
 ',
   "b|\n",
   '#5502: no builtin removes nothing -- perl 5.40.3 has no builtin::unimport');
+
+# s545c (#5887): the import list is read by the ONE static word-list reader,
+# so a qw of ANY delimiter imports (and `true` / `false` are `()` terms: the
+# `?` after `false` is a ternary).  INVERSE: main bd11b41e died
+# "Undefined subroutine &main::false" (qw/ / ! | were not read).
+probed('no warnings;
+use builtin qw/true false/;
+my $x = false;
+print "1 ", ($x ? "t" : "f"), (false ? "t" : "f"), (true ? "t" : "f"), " ", scalar(my @l = (1, true, false)), "\n";
+{ use builtin qw!trim!; use builtin qw|ceil|; use builtin (\'floor\', qw/reftype/); print "2 [", trim(" a "), "] ", ceil(1.2), floor(1.8), " ", reftype([]), "\n"; }
+',
+  "1 fft 3\n2 [a] 21 ARRAY\n",
+  '#5887: use builtin qw/.../ (any qw delimiter, a mixed list) imports');
