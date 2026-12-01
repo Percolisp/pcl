@@ -686,21 +686,24 @@ sub _strf_zone {
     Carp::croak("POSIX::strftime: unimplemented conversion %$k");
 }
 
-# The ISO 8601 week-numbering year and week of broken-down fields.
+# The ISO 8601 week-numbering year and week of broken-down fields, BY THE
+# DEFINITION: a week (Monday..Sunday) belongs to the year of its THURSDAY, and
+# is numbered by that Thursday's day of its year -- 0-based yday / 7, plus 1.
+# (#5886: the old formula read the 0-based yday as the 1-based ordinal, one
+# day short, so the late-December days of a 53-week year and the first days of
+# a year starting on Thursday fell into the week before.)
 sub _iso_week {
     my @l = @_;
     my ($yday, $wday, $year) = ($l[7], $l[6], $l[5] + 1900);
-    my $iso_wday = $wday == 0 ? 7 : $wday;
-    my $week = int(($yday - $iso_wday + 10) / 7);
-    if ($week < 1) { $year--; $week = _iso_weeks_in($year) }
-    elsif ($week > _iso_weeks_in($year)) { $year++; $week = 1 }
-    return ($year, $week);
+    my $thu = $yday - ($wday == 0 ? 7 : $wday) + 4;      # the Thursday's yday
+    if ($thu < 0) { $year--; $thu += _days_in_year($year) }
+    elsif ($thu >= _days_in_year($year)) { $thu -= _days_in_year($year); $year++ }
+    return ($year, int($thu / 7) + 1);
 }
 
-sub _iso_weeks_in {
+sub _days_in_year {
     my ($y) = @_;
-    my $p = sub { my $n = shift; ($n + int($n / 4) - int($n / 100) + int($n / 400)) % 7 };
-    return ($p->($y) == 4 || $p->($y - 1) == 3) ? 53 : 52;
+    return (($y % 4 == 0 && $y % 100 != 0) || $y % 400 == 0) ? 366 : 365;
 }
 
 sub tzset  { return }

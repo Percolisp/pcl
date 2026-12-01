@@ -37,7 +37,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 23;
+plan tests => 24;
 
 sub write_pl {
     my ($code) = @_;
@@ -89,6 +89,16 @@ both_agree('use POSIX; print strftime("%Y-%m-%d", 0, 0, 0, 32, 0, 100), "\n";',
 
 both_agree('use POSIX; print strftime("%G-W%V|%U|%W", 0, 0, 12, 1, 0, 105), "\n";',
            '... and the ISO week / week-number conversions');
+
+# s545c (#5886): the ISO week is the week of its THURSDAY.  The late-December
+# days of a 53-week year (2004, 2009, 2015, 2026) and the first days of a year
+# that starts on a Thursday (2004-01-01 .. 04) were one week short; the year
+# turns over (2018-12-31 is 2019-W01, 2021-01-03 is 2020-W53).
+# INVERSE: main bd11b41e printed W52 / 2003-W52 / 2008-W52 on those dates.
+both_agree('use POSIX; print join(" ", map { strftime("%G-W%V-%u %g", 0, 0, 12, @$_) }'
+         . ' [28, 11, 104], [31, 11, 104], [1, 0, 105], [1, 0, 104], [4, 0, 104], [31, 11, 109], [1, 0, 109],'
+         . ' [31, 11, 115], [31, 11, 118], [3, 0, 121], [28, 11, 126], [31, 11, 100], [1, 0, 100]), "\n";',
+           'strftime %G / %V / %g: a 53-week year and a Thursday new year (#5886)');
 
 both_agree('use POSIX; my $t = mktime(0, 0, 12, 1, 6, 100);'
            . ' my @l = localtime($t); print "$l[3] $l[4] $l[5]\n";',
