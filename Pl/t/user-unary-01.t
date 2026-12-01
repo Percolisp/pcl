@@ -51,7 +51,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 33;
+plan tests => 34;
 
 sub write_pl {
     my ($code) = @_;
@@ -364,4 +364,24 @@ open(my $o, ">", "/tmp/s543ag-uc-$$") or die; close $o;
 my $f = chmod 0600, "/tmp/s543ag-uc-$$";         print "f:$f\n";
 unlink "/tmp/s543ag-uc-$$";
 my $h = chmod 0644, "/tmp/s543ag-none", "/tmp/s543ag-none2";  print "h:$h\n";
+PL
+
+# (7) `unlink` with NO operand reads `$_` (#1930: the arity row [-1,-2] of
+#     #5753 gives the list operator perl's `$_` default; the base unlinked
+#     nothing and returned 0) -- also as a statement modifier's body and through
+#     a `for` alias; a call WITH an operand, even an empty array, gains no `$_`.
+both_agree(<<'PL', '#1930: a bare unlink unlinks $_ and returns the count; an operand gains no $_');
+no warnings;
+my $d = "/tmp/s543ag-1930-$$";
+mkdir $d or die "mkdir: $!";
+for my $f ("f1", "f2", "f3") { open(my $o, ">", "$d/$f") or die; close $o }
+$_ = "$d/f1";
+my $n = unlink;                          print "a:$n ", (-e "$d/f1" ? "kept" : "gone"), "\n";
+$_ = "$d/f2";
+my @l = ("$d/none");
+my $m = unlink @l;                       print "b:$m ", (-e "$d/f2" ? "kept" : "gone"), "\n";
+my @e = ();
+my $z = unlink @e;                       print "c:$z ", (-e "$d/f2" ? "kept" : "gone"), "\n";
+unlink for "$d/f2", "$d/f3";             print "d:", (-e "$d/f2" || -e "$d/f3" ? "kept" : "gone"), "\n";
+rmdir $d;                                print "e:", (-d $d ? "kept" : "gone"), "\n";
 PL
