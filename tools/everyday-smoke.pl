@@ -85,6 +85,13 @@
 #   --bless-expect      derive .expect/.rc for the named programs (needs perl)
 #   --verify-with-perl  re-derive everything and report DRIFT / NEEDS (needs perl)
 #   --list              print the selected programs and exit
+#   --confine CACHE     run EVERY program command (perl's and PCL's, and the
+#                       `# needs:` probes) inside the bubblewrap confinement of
+#                       tools/lib/PCLConfine.pm, with CACHE as its own PCL cache
+#                       root (s544c: programs nobody here vetted).  Its self-test
+#                       runs first; bwrap missing or the test failing is exit 2
+#                       and nothing runs -- there is no unconfined fallback.
+#                       A run first warms CACHE with a program of our own.
 #
 # A NAMED CORPUS (s543o, task #2104) is a non-default --corpus with its own
 # --label, --baseline and --history: tools/rosetta-corpus run passes all three
@@ -109,6 +116,7 @@ use FindBin qw($RealBin);
 use lib "$RealBin/lib";
 use PCLPaths ();   # the ONE root resolver (task #1302)
 use PCLEveryday qw(first_diff_line verdict_for expected_rc_of first_complaint TIMEOUT_RC);
+use PCLConfine qw(prefix confined_env self_test);
 
 my $LINE_WIDTH = 160;   # every per-program line is cut to one terminal line
 # A program's STDOUT is read at most this far (s544c: a held-out program that
@@ -120,7 +128,7 @@ my $MAX_READ = 64 * 1024 * 1024;
 # ------------------------------------------------------------------ options
 my %opt = (jobs => 2, timeout => 60);
 GetOptions(\%opt, qw(jobs=i timeout=i pcl=s corpus=s baseline=s outdir=s
-                     record history=s label=s bless-expect verify-with-perl list help|h))
+                     record history=s label=s bless-expect verify-with-perl list confine=s help|h))
     or usage(2);
 usage(0) if $opt{help};
 
@@ -171,6 +179,30 @@ my ($SELECTED, $IS_SUBSET) = select_programs(\@ALL, \@ARGV);
 if (!@$SELECTED) { print STDERR "everyday-smoke: nothing selected\n"; exit 2 }
 
 if ($opt{list}) { print "$_->{key}\n" for @$SELECTED; exit 0 }
+
+# THE CONFINEMENT (s544c): every program command below is exec'd through
+# PCLConfine's bubblewrap prefix (spawn), with this cache root.  Its self-test
+# runs before anything else; a failure is exit 2 with nothing run.
+my $CONFINE;
+if (defined $opt{confine}) {
+    $CONFINE = File::Spec->rel2abs(_rstrip_slash($opt{confine}));
+    # ONE PROGRAM AT A TIME: every sandbox has its own pid namespace, so every
+    # confined PCL process sees itself as pid 2 -- and PCL's cache writers name
+    # their in-flight temp file by pid (%p-cache-temp-path), so two sandboxes
+    # compiling one cache entry at once write ONE temp file (task #5880: a
+    # corrupt fasl, an SBCL AVER at its load).  Refused, never silently serialised.
+    # (--bless-expect and --verify-with-perl run one program at a time anyway.)
+    if ($opt{jobs} > 1 && !$opt{'bless-expect'} && !$opt{'verify-with-perl'}) {
+        print STDERR "everyday-smoke: --confine runs one program at a time (--jobs 1): confined processes share one\n"
+                   . "  cache and all see pid 2, so cache temp names collide (task #5880); --jobs $opt{jobs} refused\n";
+        exit 2;
+    }
+    if (my $why = self_test(cache => $CONFINE, root => $ROOT)) {
+        print STDERR "everyday-smoke: --confine: $why -- nothing run\n";
+        exit 2;
+    }
+    print STDERR "everyday-smoke: confined (bubblewrap; PCL cache $CONFINE)\n";
+}
 
 exit bless_expect($SELECTED)      if $opt{'bless-expect'};
 exit verify_with_perl($SELECTED)  if $opt{'verify-with-perl'};
@@ -282,6 +314,13 @@ sub spawn {
     remove_tree($work) if -d $work;
     make_path($work);
     my $env = child_env();
+    # THE ONE EXEC POINT of a program command: under --confine it goes through
+    # the bubblewrap prefix, with the confined world's environment (s544c).
+    my @argv = @$cmd;
+    if (defined $CONFINE) {
+        @argv = (prefix(work => $work, cache => $CONFINE, ro => [$ROOT, $CORPUS], cmd => $cmd), @$cmd);
+        $env  = confined_env($env, $CONFINE);
+    }
     my $pid = fork();
     die "everyday-smoke: fork: $!\n" if !defined $pid;
     if ($pid == 0) {
@@ -291,7 +330,7 @@ sub spawn {
         open STDIN,  '<', $prog->{stdin} or POSIX::_exit(126);
         open STDOUT, '>', $out           or POSIX::_exit(126);
         open STDERR, '>', $err           or POSIX::_exit(126);
-        exec { $cmd->[0] } @$cmd or POSIX::_exit(127);
+        exec { $argv[0] } @argv or POSIX::_exit(127);
     }
     return $pid;
 }
@@ -347,6 +386,8 @@ sub run_corpus {
         exit 2;
     }
 
+    confined_warmup() if defined $CONFINE;
+
     my %res;   # key => { verdict, line, rc, complaint }
     my %kid;   # pid => record
     my @queue  = @$progs;
@@ -377,6 +418,27 @@ sub run_corpus {
     }
 
     return report($progs, \%res, $is_subset);
+}
+
+# A confined run's cache root is its own (PCLConfine): before the first timed
+# program, a program of OUR OWN runs through the command under test inside the
+# confinement, so a missing saved core is built there by no fetched program and
+# no program's timeout pays for it.  It must print its line, or nothing runs.
+sub confined_warmup {
+    my $dir = "$OUTDIR/confine-warmup";
+    make_path($dir);
+    spew("$dir/warmup.pl", qq{my \@n = map { \$_ * 2 } 1 .. 3;\nprint "warm-up \@n\\n";\n});
+    my $t0 = time();
+    my ($rc, $to) = run_serial([ @PCL, "$dir/warmup.pl" ], { stdin => '/dev/null' }, "$dir/work",
+                               "$dir/warmup.out", "$dir/warmup.err", 900);
+    my $got = slurp("$dir/warmup.out") // '';
+    if ($to || $rc != 0 || $got ne "warm-up 2 4 6\n") {
+        print STDERR "everyday-smoke: --confine: the warm-up program of our own failed (exit $rc"
+                   . ($to ? ', timed out' : '') . "; $dir/warmup.err) -- nothing run\n";
+        exit 2;
+    }
+    printf STDERR "everyday-smoke: confined warm-up done in %d s\n", time() - $t0;
+    return;
 }
 
 sub finish {
@@ -591,7 +653,11 @@ sub missing_needs {
     my @missing;
     for my $m (@{ $p->{needs} }) {
         next if $m !~ /^[A-Za-z_][A-Za-z0-9_:]*$/;   # a header typo is not a module
-        system("$^X -e 'require $m; 1' >/dev/null 2>&1") == 0 or push @missing, $m;
+        # Through spawn, so a --confine run asks inside the confinement too.
+        my $tmp = tempdir(CLEANUP => 1);
+        my ($rc) = run_serial([ $^X, '-e', "require $m; 1" ], { stdin => '/dev/null' }, "$tmp/work",
+                              '/dev/null', '/dev/null', 60);
+        push @missing, $m if $rc != 0;
     }
     return @missing;
 }

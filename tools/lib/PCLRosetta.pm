@@ -255,6 +255,11 @@ sub plan_chunk {
 #   manifest / causes / history / outdir
 #             paths relative to the checkout
 #   title     the manifest's first header line; licence: its licence line
+#   confine   1: every execution of a program of the corpus (admission, drift,
+#             run) is CONFINED (tools/lib/PCLConfine.pm; the runner's --confine
+#             with PCLPaths::confined_dir as the cache root); absent = unconfined
+#             (Rosetta: its programs were never vetted either, but have run on
+#             this box since s493; `run --confine` confines one run of it)
 my %CORPUS = (
     rosetta => {
         name => 'rosetta', label => 'ROSETTA', area => $AREA,
@@ -272,6 +277,7 @@ my %CORPUS = (
         select => 'walk', sample => 500, cap => 5, dir_fn => 'pwc_dir',
         half => { name => 'A', first => '01234567', other => 'B', other_first => '89abcdef' },
         run_out => 'all',   # a half that runs out before the sample size gives ALL it admits (N3)
+        confine  => 1,    # the 2026-12-01 18:4x ruling: not vetted -- every execution under PCLConfine
         candidate => \&pwc_candidate, program_id => \&pwc_program_id, order_key => \&order_key,
         manifest => 'baselines/pwc-corpus.tsv', causes => 'baselines/pwc-causes.tsv',
         history  => 'baselines/pwc-history.tsv', outdir => '.pwc',

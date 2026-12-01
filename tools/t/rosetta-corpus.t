@@ -31,6 +31,7 @@ use PCLRosetta qw(static_refusal task_of program_id class_of @CLASSES
                   corpus corpora pwc_candidate pwc_program_id order_key in_half plan_chunk);
 use Digest::SHA ();
 use PCLPaths ();
+use PCLConfine ();
 
 my $TOOL  = "$RealBin/../rosetta-corpus";
 my $SMOKE = "$RealBin/../everyday-smoke.pl";
@@ -436,8 +437,9 @@ my $PSRC = "$TMP/perlweeklychallenge-club";
 my %PWC = (
     (map { my ($ch, $n) = (int($_ / 2) + 1, $_ % 2 + 1);
            (sprintf('challenge-%03d/alice/perl/ch-%d.pl', $ch, $n) => [admit => qq{print "alice $ch-$n\\n";\n}]) } 0 .. 14),
-    # counts its own runs: three admission runs say "early", the drift pass's fourth "late"
-    'challenge-009/alice/perl/ch-9.pl'    => [drift  => qq{my \$n = 0; \$n++ while -e "\$ENV{RCTEST}/pwc\$n"; link(__FILE__, "\$ENV{RCTEST}/pwc\$n") or die; print \$n >= 3 ? "late\\n" : "early\\n";\n}],
+    # counts its own runs: three admission runs say "early", the drift pass's fourth "late" -- in
+    # a DBM file in $PCL_CACHE_DIR, the one place a confined run keeps across runs (s544c)
+    'challenge-009/alice/perl/ch-9.pl'    => [drift  => qq{dbmopen(my \%h, "\$ENV{PCL_CACHE_DIR}/pwc-runs", 0600) or die "dbm: \$!"; my \$n = \$h{n}++; dbmclose(\%h); print \$n >= 3 ? "late\\n" : "early\\n";\n}],
     'challenge-001/bob/perl/ch-1.pl'      => [static => qq{open my \$f, '<', '/dev/null'; print "bob\\n";\n}],
     'challenge-002/bob/perl/ch-1.pl'      => [admit  => qq{print "bob 2\\n";\n}],
     'challenge-001/carol/perl/ch-1.pl'    => [refuse => qq{print "carol\\n"; die "carol dies\\n";\n}],
@@ -456,7 +458,7 @@ git_in($PSRC, 'config', 'uploadpack.allowAnySHA1InWant', 'true');
 git_in($PSRC, 'config', 'uploadpack.allowFilter', 'true');
 my $NCAND = keys %PWC;
 my $HALF = corpus('pwc')->{half};
-sub reset_drift_counter { unlink glob("$ENV{RCTEST}/pwc*") }
+sub reset_drift_counter { unlink glob("$TMP/confined/pwc-runs*") }   # the drifting program's DBM counter (the confined cache)
 
 # The sequential walk, by definition (the rule as reset, N1-N4): the whole order,
 # half A only, at most five admitted per author, the drifting program refused,
@@ -506,6 +508,59 @@ my @HALF_B = grep { !in_half($HALF, order_key($PSHA, $_)) } keys %PWC;
 my %AU_A = map { ((split m{/})[1] => 1) } @HALF_A;
 reset_drift_counter();
 
+# ------------------------------------------- THE CONFINEMENT (s544c)
+# The fresh sample's programs are not vetted: every execution of one runs under
+# bubblewrap (tools/lib/PCLConfine.pm).  These rows need bwrap; a stock CI
+# runner has none, and then they -- and the pwc build / run rows, which the
+# descriptor confines -- are SKIPPED, saying so.
+$ENV{PCL_CONFINED_DIR} = "$TMP/confined";
+my $CONFINED_TOOL = "$RealBin/../pcl-confined";
+my $CAN_CONFINE = PCLConfine::bwrap() ? !PCLConfine::self_test(cache => "$TMP/confined", root => $ROOT) : 0;
+SKIP: {
+    skip 'bubblewrap (bwrap) is not installed, or its self-test fails here: the confinement rows and the pwc build / run rows are skipped', 1
+        if !$CAN_CONFINE;
+    is(PCLConfine::self_test(cache => "$TMP/confined", root => $ROOT), '', 'confine: the self-test holds (network closed, home hidden, checkout read-only)');
+    write_file("$TMP/probe-plain.pl", PCLConfine::probe_text());
+    my ($po) = run_cmd($^X, "$TMP/probe-plain.pl", $ENV{HOME} // '/', $ROOT, $<);
+    isnt($po, "confined\n", 'confine: the same probe run UNCONFINED fails it (the probe can tell)');
+    my ($co1) = run_cmd($^X, $CONFINED_TOOL, $^X, '-MSocket', '-e',
+        'socket(my $s, PF_INET, SOCK_STREAM, 0) or die; print connect($s, pack_sockaddr_in(53, inet_aton("1.1.1.1"))) ? "open\n" : "closed\n"');
+    is($co1, "closed\n", 'confine: a connect to an address fails inside');
+    make_path("$TMP/fakehome");
+    write_file("$TMP/fakehome/secret.txt", "the owner's\n");
+    my ($co2) = do { local $ENV{HOME} = "$TMP/fakehome";
+        run_cmd($^X, $CONFINED_TOOL, $^X, '-e', 'opendir my $d, $ENV{HOME} or die; print join(",", sort grep { !/^\.\.?$/ } readdir $d), "|", (-e "$ENV{HOME}/secret.txt" ? "seen" : "hidden"), "\n"') };
+    unlike($co2, qr/secret/, 'confine: the home directory lists nothing of the owner\'s');
+    like($co2, qr/\|hidden$/, 'confine: a file of the owner\'s home cannot be opened');
+    my ($co3) = run_cmd($^X, $CONFINED_TOOL, $^X, '-e',
+        'print open(my $f, ">", "$ARGV[0]/escape") ? "wrote" : "refused", " ", open(my $g, ">", "here") ? "cwd-ok" : "cwd-refused", "\n"', $ROOT);
+    is($co3, "refused cwd-ok\n", 'confine: a write outside the work directory fails, the work directory is writable');
+    ok(!-e "$ROOT/escape", 'confine: and nothing was written there');
+    my ($co4) = do { local $ENV{SECRET_TOKEN} = 'x'; local $ENV{DBUS_SESSION_BUS_ADDRESS} = 'unix:path=/run/user/0/bus';
+        run_cmd($^X, $CONFINED_TOOL, $^X, '-e', 'print join(",", grep { exists $ENV{$_} } qw(SECRET_TOKEN DBUS_SESSION_BUS_ADDRESS PATH PCL_CACHE_DIR)), "\n"') };
+    is($co4, "PATH,PCL_CACHE_DIR\n", 'confine: the environment is a whitelist (a token, a bus address stay outside), PCL_CACHE_DIR is the confined cache');
+    my ($co5, $c5rc) = do { local $ENV{PCL_BWRAP} = "$TMP/no-such-bwrap"; run_cmd($^X, $CONFINED_TOOL, $^X, '-e', 'print "RAN\n"') };
+    is($c5rc, 2, 'confine: bwrap missing is exit 2 -- no unconfined fallback');
+    unlike($co5, qr/RAN/, 'confine: and the command did not run');
+    like($co5, qr/bwrap is not installed/, 'confine: and it says why');
+    my ($co6, $c6rc) = do { local $ENV{PCL_BWRAP} = "$TMP/no-such-bwrap";
+        smoke('--corpus', "$D/corpus", '--pcl', $FAKE, '--outdir', "$TMP/conf-none", '--baseline', 'none', '--confine', "$TMP/confined") };
+    is($c6rc, 2, 'confine: the runner\'s --confine without bwrap is exit 2');
+    ok(!-d "$TMP/conf-none/rosetta", 'confine: and no program ran');
+    # Every sandbox sees itself as pid 2, and PCL's cache temp names are per pid (#5880): one at a time.
+    my ($co8, $c8rc) = smoke('--corpus', "$D/corpus", '--pcl', $FAKE, '--outdir', "$TMP/conf-jobs", '--baseline', 'none',
+                             '--confine', "$TMP/confined", '--jobs', 2);
+    is($c8rc, 2, 'confine: a confined run with --jobs 2 is refused (#5880: pid 2 in every sandbox)');
+    like($co8, qr/one program at a time/, 'confine: and it says why');
+    ok(!-d "$TMP/conf-jobs/rosetta", 'confine: and no program ran');
+    my ($co7, $c7rc) = tool('run', '--dir', $D, '--pcl', $FAKE, '--outdir', "$TMP/conf-ros", '--confine', 'rosetta/0001-Alpha-Same');
+    like($co7, qr/^everyday-smoke: confined \(bubblewrap; PCL cache \Q$TMP\E\/confined\)$/m, 'confine: `run --confine` confines a corpus that does not ask for it');
+    like($co7, qr/^everyday-smoke: confined warm-up done/m, 'confine: a confined run warms its cache with a program of our own first');
+    like($co7, qr/^ROSETTA \(subset\): 1 of 1 /m, 'confine: and measures what an unconfined run measures');
+    ($co7, $c7rc) = tool('run', '--dir', $D, '--pcl', $FAKE, '--outdir', "$TMP/conf-ros2", 'rosetta/0001-Alpha-Same');
+    unlike($co7, qr/confined/, 'confine: the rosetta descriptor alone does not confine');
+}
+
 my $PD = "$TMP/pwc-dir";
 # fetch alone (s544c): the clone and nothing else -- no program is read or run.
 ($bo, $brc) = tool('--corpus', 'pwc', 'fetch', '--dir', $PD, '--repo', "file://$PSRC", '--commit', $PSHA);
@@ -514,10 +569,14 @@ like($bo, qr/^fetch: \S+ at $PSHA \(shallow fetch of the commit\) into \Q$PD\E\/
 ok(-f "$PD/work/perlweeklychallenge-club/challenge-001/bob/perl/ch-1.pl" && !-e "$PD/corpus" && !-e "$PD/BUILD-INFO",
    'pwc fetch: the sparse checkout is there, no corpus and no build');
 ok(!-e "$PD/work/perlweeklychallenge-club/README.md", 'pwc fetch: the sparse checkout holds only the candidate patterns');
+SKIP: {   # the pwc descriptor confines every execution: no bwrap, no build (and no fallback)
+skip 'bubblewrap is not available: the pwc build / manifest / run rows are skipped', 1 if !$CAN_CONFINE;
 my @PB = ('--corpus', 'pwc', 'build', '--dir', $PD, '--repo', "file://$PSRC", '--commit', $PSHA);
 ($bo, $brc) = tool(@PB, '--sample', $S1);
 is($brc, 0, 'pwc build: exit 0') or diag($bo);
 like($bo, qr/^fetch: \S+ at $PSHA \(reused\)/m, 'pwc build: the fetched clone is reused');
+like($bo, qr/^confine: every program runs under bubblewrap /m, 'pwc build: the descriptor confines the admission and the drift pass');
+like(slurp("$PD/BUILD-INFO"), qr/^confined\tbubblewrap /m, 'pwc build: BUILD-INFO says so');
 like($bo, qr/^select: \d+ paths at the commit, $NCAND candidates of 6 authors \(0 not a regular file\)/m,
      'pwc build: the candidates are the commit\'s paths the rule matches (not a .pm, a nested file, python/, challenge-ab)');
 like($bo, qr/^half A \(order key 0-7\.\.\.\): @{[ scalar @HALF_A ]} candidates of @{[ scalar keys %AU_A ]} authors; half B \(@{[ scalar @HALF_B ]} candidates\) is RESERVED: never read or run$/m,
@@ -592,5 +651,7 @@ like($ro, qr/^buckets: NEW 0, FIXED 0, MOVED 0, UNEXPLAINED 0, STALE 0$/m, 'pwc 
 is($rrc, 0, 'pwc run: exit 0');
 ($co, $crc) = tool('--corpus', 'pwc', 'classify', '--dir', $PD, '--outdir', "$TMP/pwc-out");
 like($co, qr/^pwc\/\d{5}-c001-Diff-Dan-ch-1\tDIFF\t2\tSILENT\t$/m, 'pwc classify: its own area');
+
+}   # SKIP: the pwc build / run rows
 
 done_testing();

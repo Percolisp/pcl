@@ -1,0 +1,49 @@
+#!/usr/bin/env perl
+# Copyright (c) 2025-2026 the PCL authors
+# This is free software; you can redistribute it and/or modify it under the
+# same terms as the Perl 5 programming language system itself.
+# SPDX-License-Identifier: Artistic-1.0-Perl OR GPL-1.0-or-later
+
+# pcl-confined -- run ONE command on a program nobody here has vetted, inside
+# the confinement of tools/lib/PCLConfine.pm (s544c; docs/rosetta-plan.md
+# section 7): the hand probe of a census (`tools/pcl-confined perl FILE`,
+# `tools/pcl-confined ./runpcl FILE`), the same bubblewrap prefix the runner
+# (tools/everyday-smoke.pl --confine) execs every program through.
+#
+#   tools/pcl-confined [--cache DIR] [--work DIR] [--show PATH]... CMD [ARG...]
+#
+#   --cache DIR  the confined PCL cache root (default PCLPaths::confined_dir:
+#                $PCL_CONFINED_DIR, else <cache root>/confined)
+#   --work DIR   the writable cwd (default a fresh temporary directory)
+#   --show PATH  one more path to show read-only (a file shows its directory);
+#                the directory of every absolute file named in CMD is shown
+#                already, and so is the checkout
+#
+# The self-test runs first; a failure, or bwrap missing, is exit 2 and NOTHING
+# runs (no unconfined fallback).  Otherwise the exit status is CMD's.  The probe
+# rule still holds: start it through ~/pcl-agent-scratch/s513/probe.sh.
+use strict;
+use warnings;
+use Getopt::Long qw(:config require_order);
+use File::Temp qw(tempdir);
+use File::Spec;
+use FindBin qw($RealBin);
+use lib "$RealBin/lib";
+use PCLPaths ();
+use PCLConfine qw(prefix confined_env self_test);
+
+my (%o, @show);
+GetOptions(\%o, 'cache=s', 'work=s', 'show=s' => \@show) or die "usage: pcl-confined [--cache DIR] [--work DIR] [--show PATH]... CMD [ARG...]\n";
+die "usage: pcl-confined [--cache DIR] [--work DIR] [--show PATH]... CMD [ARG...]\n" if !@ARGV;
+my $root  = eval { PCLPaths::root($0) };
+if (!defined $root) { print STDERR $@; exit 2 }
+my $cache = File::Spec->rel2abs(defined $o{cache} ? $o{cache} : PCLPaths::confined_dir());
+my $work  = File::Spec->rel2abs(defined $o{work} ? $o{work} : tempdir(CLEANUP => 0));
+die "pcl-confined: no work directory $work\n" if !-d $work;
+# A relative program path names a file in the caller's cwd: make it absolute,
+# so its directory is shown and the command finds it from the work directory.
+my @cmd = map { (!m{^/} && -f $_) ? File::Spec->rel2abs($_) : $_ } @ARGV;
+if (my $why = self_test(cache => $cache, root => $root)) { print STDERR "pcl-confined: $why -- nothing run\n"; exit 2 }
+my @argv = prefix(work => $work, cache => $cache, ro => [$root, @show], cmd => \@cmd);
+%ENV = %{ confined_env(\%ENV, $cache) };
+exec { $argv[0] } @argv, @cmd or die "pcl-confined: exec $argv[0]: $!\n";

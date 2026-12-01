@@ -31,7 +31,7 @@
 # USAGE
 #   tools/rosetta-corpus [--corpus NAME] build    [--dir DIR] [--repo URL] [--commit SHA] [--sample N]
 #   tools/rosetta-corpus [--corpus NAME] verify   [--dir DIR] [--manifest FILE]
-#   tools/rosetta-corpus [--corpus NAME] run      [--dir DIR] [--manifest FILE] [RUNNER OPTIONS]
+#   tools/rosetta-corpus [--corpus NAME] run      [--dir DIR] [--manifest FILE] [--confine] [RUNNER OPTIONS]
 #   tools/rosetta-corpus [--corpus NAME] classify [--dir DIR] [--outdir OUT] [--table FILE]
 #   tools/rosetta-corpus [--corpus NAME] manifest [--dir DIR] [--commit SHA --perl vX.Y.Z]
 #   tools/rosetta-corpus [--corpus NAME] fetch    [--dir DIR] [--repo URL] [--commit SHA]
@@ -116,6 +116,18 @@
 # manifest  Print DIR's manifest (the commit and perl from DIR/BUILD-INFO, or
 #           --commit / --perl for a corpus made before this tool).
 #
+# CONFINEMENT (s544c; the reviewing session's ruling of 2026-12-01): the
+#           programs of these corpora are public contributions nobody here
+#           vetted.  A corpus whose descriptor says `confine => 1` (pwc) runs
+#           EVERY program command -- the admission's perl runs, the drift pass,
+#           PCL's transpile + run -- inside bubblewrap (tools/lib/PCLConfine.pm:
+#           no network, the home directory hidden, the filesystem read-only, its
+#           own PCL cache root PCLPaths::confined_dir), through the runner's
+#           --confine; bwrap missing or its self-test failing stops the step,
+#           never an unconfined fallback.  `run --confine` confines one run of
+#           a corpus that does not ask for it (the Rosetta proof, s544c).
+#           `tools/pcl-confined CMD...` is the hand probe's door.
+#
 # LICENCE: no program text and no expected output ever enters the checkout
 # -- not a fixture, not a doc example, not a commit message.
 #
@@ -155,6 +167,13 @@ for my $k (0 .. $#ARGV) {
 my $C = corpus($CORPUS_NAME);
 if (!$C) { print STDERR "rosetta-corpus: no corpus '$CORPUS_NAME' (there are: ", join(' ', corpora()), ")\n"; exit 2 }
 my $AREA     = $C->{area};
+# THE CONFINEMENT (s544c; tools/lib/PCLConfine.pm): a corpus whose descriptor
+# says `confine => 1` runs EVERY program command -- the admission, the drift
+# pass, the run -- through the runner's --confine, with PCLPaths::confined_dir
+# as the cache root.  `run --confine` asks for it once for any corpus; nothing
+# turns it off for a corpus that asks for it.
+my $CONFINE  = $C->{confine} ? 1 : 0;
+sub confine_args { return $CONFINE ? ('--confine', PCLPaths::confined_dir()) : () }
 my $MANIFEST = "$ROOT/$C->{manifest}";
 my $TABLE    = "$ROOT/$C->{causes}";
 my $HISTORY  = "$ROOT/$C->{history}";
@@ -244,6 +263,8 @@ sub cmd_build {
     my $work = "$dir/work/$C->{clone}";
     my $how  = fetch($work, $repo, $commit, $say);
     $say->("fetch: $repo at $commit ($how) into $work\n");
+    $say->($CONFINE ? "confine: every program runs under bubblewrap (tools/lib/PCLConfine.pm), PCL cache " . PCLPaths::confined_dir() . "\n"
+                      : "confine: no (the descriptor does not ask for it)\n");
 
     if ($C->{select} eq 'walk') {
         build_walk($dir, $work, $repo, $commit, $how, $say, defined $o->{sample} ? $o->{sample} : $C->{sample});
@@ -420,7 +441,7 @@ sub manifest_names {
 sub admit {
     my ($corpus, $say, $timeout, @files) = @_;
     my @cmd = ('/bin/sh', '-c', 'ulimit -v "$1" && ulimit -f "$2" && shift 2 && exec "$@"', 'sh', $ADDRESS_SPACE_KB, $FILE_BLOCKS,
-               $^X, $RUNNER, '--corpus', $corpus, '--bless-expect', '--timeout', $timeout, @files);
+               $^X, $RUNNER, '--corpus', $corpus, '--bless-expect', '--timeout', $timeout, confine_args(), @files);
     $say->("admit: @cmd[6 .. 12] FILE...  (ulimit -v $ADDRESS_SPACE_KB, -f $FILE_BLOCKS)\n");
     open my $ph, '-|', @cmd or die "rosetta-corpus: cannot run the admission: $!\n";
     my %said;
@@ -461,7 +482,7 @@ sub drift_pass {
     my ($corpus, $say, $admitted) = @_;
     return ($admitted, []) if !@$admitted;
     my @cmd = ('/bin/sh', '-c', 'ulimit -v "$1" && ulimit -f "$2" && shift 2 && exec "$@"', 'sh', $ADDRESS_SPACE_KB, $FILE_BLOCKS,
-               $^X, $RUNNER, '--corpus', $corpus, '--verify-with-perl', '--timeout', $REBUILD_TIMEOUT,
+               $^X, $RUNNER, '--corpus', $corpus, '--verify-with-perl', '--timeout', $REBUILD_TIMEOUT, confine_args(),
                map { "$corpus/$AREA/$_->{id}.pl" } @$admitted);
     $say->(sprintf("drift: %d admitted programs re-run once: @cmd[6 .. 12] FILE...\n", scalar @$admitted));
     open my $ph, '-|', @cmd or die "rosetta-corpus: cannot run the drift pass: $!\n";
@@ -699,7 +720,7 @@ sub build_walk {
         : sprintf("A -- the first %d admitted in the order (at most %s per author); the walk stopped at"
                   . " position %d of %d candidates", $sample, $cap // 'any', $stop, scalar @$c);
     spew("$dir/BUILD-INFO", join('', map { "$_->[0]\t$_->[1]\n" }
-        [source => $repo], [commit => $commit], [fetch => $how],
+        [source => $repo], [commit => $commit], [fetch => $how], [confined => $CONFINE ? 'bubblewrap (tools/lib/PCLConfine.pm)' : 'no'],
         [perl => $^X], ['perl-version' => sprintf('v%vd', $^V)], [date => utc_stamp()],
         [paths => $n_paths], [candidates => scalar @$all], ['candidate-authors' => scalar keys %authors],
         ['not-regular-files' => $irregular], [order => 'sha256 of "<commit>:<path>", ascending'],
@@ -872,10 +893,10 @@ sub cmd_run {
     my @argv = @_;
     my %o;
     Getopt::Long::Configure(qw(pass_through no_auto_abbrev));
-    GetOptionsFromArray(\@argv, \%o, qw(dir=s manifest=s)) or usage(2);
+    GetOptionsFromArray(\@argv, \%o, qw(dir=s manifest=s confine)) or usage(2);
     Getopt::Long::Configure(qw(no_pass_through auto_abbrev));
     my $dir = abs_dir(defined $o{dir} ? $o{dir} : default_dir());
-    if (my ($bad) = grep { /^--?(?:corpus|label|bless-expect|verify-with-perl)(?:=|$)/ } @argv) {
+    if (my ($bad) = grep { /^--?(?:corpus|label|bless-expect|verify-with-perl|confine)(?:=|$)/ } @argv) {
         print STDERR "rosetta-corpus: run measures THE corpus under its own name; $bad is not a run option here\n";
         return 2;
     }
@@ -884,9 +905,12 @@ sub cmd_run {
         print STDERR "rosetta-corpus: the corpus does not match the manifest, so a run of it would not be THE number -- not run\n";
         return 2;
     }
+    $CONFINE = 1 if $o{confine};
     my @cmd = ($^X, $RUNNER, '--corpus', "$dir/corpus", '--label', $C->{label},
                '--baseline', $TABLE, '--history', $HISTORY,
-               '--jobs', 2, '--timeout', 60, '--outdir', $OUTDIR, @argv);
+               '--jobs', ($CONFINE ? 1 : 2), '--timeout', 60, '--outdir', $OUTDIR, confine_args(), @argv);
+    # (confined: ONE program at a time -- every sandbox sees itself as pid 2, and PCL's cache
+    # writers name their temp files by pid, so two sandboxes compiling one entry collide: #5880)
     print STDERR "rosetta-corpus: @cmd\n";
     exec { $cmd[0] } @cmd or die "rosetta-corpus: exec $cmd[0]: $!\n";
 }

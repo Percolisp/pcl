@@ -207,6 +207,20 @@ sub pwc_dir {
     return cache_root() . '/pwc';
 }
 
+# The CONFINED runs' own cache root (s544c; tools/lib/PCLConfine.pm): a program
+# nobody vetted runs under bubblewrap with PCL_CACHE_DIR pointed here, never at
+# the cache an unconfined run loads compiled code from.
+#
+#   $PCL_CONFINED_DIR when it is set and non-empty, else <cache_root>/confined
+#
+# One root for every confined corpus, so the confined Rosetta run warms it for
+# the fresh sample's run.  Nothing unconfined reads it.
+sub confined_dir {
+    my $env = $ENV{PCL_CONFINED_DIR};
+    return _trim_slashes($env) if defined $env && length $env;
+    return cache_root() . '/confined';
+}
+
 # Where cache_root's answer came from — 'env' or 'default'.  `pcl --cache-info`
 # prints it, because "PCL did not notice my change" is usually a cache in a
 # place the user did not expect.
