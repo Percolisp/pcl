@@ -195,6 +195,50 @@ The PPI / parser queue was the parser program (#3694) on both halves: the PPI ha
 
 **Gate at the end:** 346 files / 11,660 rows PASS; sweep 18,761 +0; EVERYDAY 116 of 122; CI green on every push.
 
+## Session s544a (Opus agent, 2026-12-01) -- #1006's open face, ordered fixed by the USER: a PLAIN-SCALAR object (`bless \$n`) without `=` is copied before a mutator, as perl copies it itself (gv.c `case copy_amg`); ONE copy step at every site of gv.c's `force_cpy` list; #1006 closed; #5830-#5832 filed; no emission change, generation v2-17700 (main's)
+
+**Bars (on the final tree, base d28be94c):** full gate 382 files / 12,735 rows PASS (+1: the guard row; logs/end-gate.log);
+sweep TOTAL passing 18,829 -> 18,829, 0 new, GATE clean (magic.t / method.t "unstable", as at s543af); ir-conform 337 /
+0 / 0 stale; ir-host-leak 31; ir-inventory 776 names, no file change; ROSETTA 626 -> 626 of 650, buckets 0, 1253-Set
+same; EVERYDAY 116 -> 116 of 122, buckets 0; set B SAME 1,216 -> 1,265 of 1,561, every differing cell keyed, no base-SAME
+cell moved; companion one-file runs base = tree (lib/overload.t 37/10 -- Oscalar's `use overload` is a recovered form
+under the runner, #5832 --, overload64.t 140/0, t/lib/overload_fallback.t 4/0, overload_nomethod.t 3/0); board JSON-PP
+t/003_types.t (the population's one plain-scalar site) 80/0 = base.  **Cost (FLAGGED, s536 rule; one exclusive leg,
+min of 3, load ~1):** a plain-scalar class's own `++` with no `=`, 600,000 iterations, 0.554 s -> 1.023 s (+0.47 s: the
+copy, ~0.8 us a mutator -- perl's values, and every such object held once now pays it); a hash class's own `+=` with
+no `=` 0.482 -> 0.506 s (+40 ns a mutator: the copy step's refusal); Math::BigInt `++` (with `=`) 25.89 -> 25.81 s and a
+plain `$i++` 0.564 -> 0.524 s, noise.
+
+**Member 0 (the exposure, before any edit).**  A static census of every `use overload` / `overload::import` list naming
+a mutating key or `nomethod` over the population of s543af's member 0 (c) -- Pl/t, perl-tests, cpan-tests, lib/,
+everyday, the Rosetta corpus, perl's own t/ and lib/overload*.t, the board dists' lib/ and t/ -- and the system perl's
+library they load, then a hooked base runtime logging every mutator site whose class has no `=` over the files the
+census named and JSON-PP's whole t/.  Plain-scalar classes with a mutator and no `=`: lib/overload.t's Oscalar (state
+in the scalar; five `++` sites before line 182 adds `=`) and `bit` (state in the scalar; `&=` `^=` return a new
+object), JSON::PP::Boolean (state in the scalar; `++$false` at JSON-PP t/003_types.t:24, its handler assigns `$_[0]`).
+Every other mutator class is a hash or array object (Tally, Cnt, RA, PE, AoInc, AoMut, P, the nomethod classes,
+Rosetta 1253-Set, Foo, CopyConstructorFallback ...) or has `=` (Math::BigInt / BigFloat / BigRat, Math::Complex,
+Time::Seconds, Rosetta 0827).  INSIDE-OUT classes with a mutator: none -- the STOP condition was not met.
+
+**Member 1:** set B gains the plain-scalar object kind (`sc-own1/2` `sc-copy1/2` `sc-fb0` `sc-fb1` `sc-nm` `sc-via`, 128
+cells over the 18 mutator keys), the 1,433 committed cells byte-identical; on the base the new cells read 34 SAME.
+**Member 2:** `%p-mutator-operand` asks the dispatcher's `=` row when the class has no `=` (`%p-amagic-copy`: a
+plain-scalar referent -- `%p-copy-referent-kind`, gv.c's `!SvROK && SvTYPE <= SVt_PVMG` -- under fallback undef / 1 gets
+a fresh blessed scalar; every other referent is mutated in place, a named arm); `%p-amagic-incdec` copies before `++`
+through `+=` (uncopied before, also for a class WITH `=`), `%p-amagic-nomethod-left` before `nomethod` for an assignment
+variant and (fallback undef / 1) for `++` / `--`.  Probes perl -> base -> tree (scratch/s544a/probes): p6, x7, the
+postfix value, `$_[0]++` through a sub, nomethod `+=` / `++`, `++` via `+=` (scalar and hash + `=`), a handler assigning
+`$_[0]`, Math::BigInt: perl = tree; x5 (fallback 0), `=` on an object held once, a scalar holding a reference: the
+listed difference, base = tree; an object held once: values perl's, address new; an INSIDE-OUT object held once:
+perl 6, tree 1 (base 6) -- the breaking shape, now in the not-supported entry; array-element and foreach-alias shapes:
+base = tree != perl -- #5830.  Guard row in Pl/t/overload-01.t (perl oracle; the base differs in 7 of 8 lines).
+**Member 3:** ir-spec 3.4 "The copy step", ns-overload-copy-constructor, DECIDED ## s544a, the closed-set doc B, set
+B's results and causes (#1006's 92 cells -> `NS:ns-overload-copy-constructor`), #1006 DONE and completed (its part (b)
+was answered by s543af's dispatcher: measured).  Filed: #5830 (ordinary: an array element holding a scalar reference
+from a list / map / push is written THROUGH by a later store), #5831 (rare: a list-filled hash element loses a
+plain-scalar object at `OP=`), #5832 (rare, LOUD: a `qw()` method-name handler after another pair in `use overload
+(...)`).
+
 ## Session s543af (Opus agent, 2026-11-30 .. 12-01; rebased 23:0x onto 39976605 = MAIN-READY-125, the end bars taken once on the rebased tree; cut off by a usage limit 23:2x, resumed 00:11) -- THE FIRST STRUCTURAL BATCH: overload dispatch as ONE function, the port of perl's `Perl_amagic_call` (`%p-amagic-call` + `*p-amagic-table*`); #960 = #1915 = #3880, #1001, #5761, #961, #5792 done, #5762 in part, #1006 measured and handed back; #5790-#5793 filed; no emission change (corpus-diff identical), generation v2-17700 (main's)
 
 **Bars (on the rebased tree, base 39976605):** the widened closed-set matrix (1,433 cells) SAME 696 -> 1,183, every
