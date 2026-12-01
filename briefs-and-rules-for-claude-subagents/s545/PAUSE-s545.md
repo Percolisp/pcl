@@ -133,3 +133,11 @@
   `REPORT.md`).  WP3 and WP4 launched 21:1x (they write `REPORT.txt`).  WP5 and WP7 to launch when one of them is back.
   Then the synthesis is mine: `docs/method-review-s545.md`.
 * OWED: a round covering -129 and -130; the CI run of this push READ before the next merge.
+
+## 21:5x  THE ACCOUNT'S USAGE LIMIT REACHED -- the reviewing session stops here; three agents may be cut off mid-work
+* RUNNING when the limit hit (each keeps its STOP.md current; resume each with a FRESH agent on it, shape `s545/resume-1201c.md`):
+  **s544c** (the census of sample A's 86 failures; worktree `agent-a0691e64abf5ef281`; told at 21:4x: main is -130, the number
+  is never re-taken, mark causes `fixed by -130`, say for each cause whether it was known), **WP3** and **WP4** of the method
+  review (`~/pcl-agent-scratch/s545/method/wp3/`, `wp4/`; read-only on the repository).
+* NOT STARTED: WP5, WP7; the synthesis `docs/method-review-s545.md` (mine); a round for -129 and -130.
+* FIRST at the next opening: `gh run list` (the CI run of the -130 push `9597767a` was not read), then the three STOP.md files.
