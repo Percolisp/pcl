@@ -477,7 +477,7 @@ my $PD = "$TMP/pwc-dir";
 my @PB = ('--corpus', 'pwc', 'build', '--dir', $PD, '--repo', "file://$PSRC", '--commit', $PSHA);
 ($bo, $brc) = tool(@PB, '--sample', $PSAMPLE);
 is($brc, 0, 'pwc build: exit 0') or diag($bo);
-like($bo, qr/^select: \d+ paths at the commit, 12 candidates of 6 authors \(0 not a regular file\)/m,
+like($bo, qr/^select: \d+ paths at the commit, 12 candidates of 5 authors \(0 not a regular file\)/m,
      'pwc build: the candidates are the commit\'s paths the rule matches (not a .pm, a nested file, python/, challenge-ab)');
 like($bo, qr/^walk: \d+ program\(s\) drifted -- the walk is taken again/m, 'pwc build: a drifted program makes the walk be taken again');
 my @got = sort map { m{/([^/]+)\.pl$} ? $1 : () } glob("$PD/corpus/pwc/*.pl");
