@@ -1,4 +1,5 @@
 # file	P_ok	P_notok	C_ok	C_notok	status	sig	[P=PERL, C=PCL]
+# s543ag (2026-12-01, Opus 5.5, EDITED BY HAND -- one-file runs --jobs 1, scratch/s543ag/legs/comp.log: the base 5a872906 extraction vs the tree e71def80, the ten perl t/ files whose emission the wide A/B changed): op/lock.t 0/0 (no TAP: every form aborted 'invalid number of arguments', lock had no table row and took the whole `is` argument list) -> 1/3 (the class table: lock is a named unary; rows 2 3 5 and the missing row 4 are #1926, lock's RETURN VALUE for an aggregate / code operand and an lvalue sub); op/select.t 3/6 -> 7/2 (rows 1 3 4 6: a bare `select` was the STRING "select" -- select has an arity row now; 8 9 stay #1664); op/unlink.t 4/2 -> 6/0 OK (#1930: a bare `unlink` reads $_).  The other seven files identical base = tree (fh getppid inccode repeat rt119311 study re/pat_rt_report).
 # s543af (2026-12-01, Opus 5.5, EDITED BY HAND -- one-file runs --jobs 1 on base 39976605 vs the rebased tree): op/bop.t 485/12 -> 488/9 (#1915 = #960); op/smartmatch.t 57/293 -> 56/294, row 32 "undef ~~ $ov_obj does not match" passed on nothing (the eval text's `~~' read as `~ ~', smart match is OUT; `~' on the object now dies as perl's `~' would) -- its row registered by --bless-rows; op/tie.t TIMEOUT on both, 57/31 vs 57/32 (row 89 produced before the cut): not a mover.
 # s543ae (2026-11-30, Opus 5.5, EDITED BY HAND -- one-file runs --jobs 1, scratch/s543ae/legs/before.log on base 019fd9e6 vs legs/comp-m1.log on WIP 1/5 27237f71): op/tie_fetch_count.t 57/0 -> 141/0 = #5680 FIXED (a tied scalar as a handle operand is read once and its value is the handle, %p-fh-operand): the file runs to its smart-match refusal at t-line 169 again.
 # s543ab (2026-11-29, re-measured 2026-11-30 after the rebase, Opus 5.5, EDITED BY HAND -- one-file runs --jobs 1 --timeout 120, base 019fd9e6 (MAIN-READY-123) extraction vs an extraction of the tree 86300605, scratch/s543ab/legs/base-before-019fd9e6.log / after-tree-86300605.log (first measured on 25acbf98 / e47eba0b); the other nine files equal on base and tree -- op/signatures.t 917/294 on BOTH, against this snapshot's 919/292, is a move on main, NOT edited here): op/lexsub.t DIFF 86/58 -> 87/57 (#2644, row 153).
@@ -1969,7 +1970,7 @@ op/lfs.t	17	0	0	0	DIFF		0
 op/list.t	0	0	0	0	NOT-RUN	QUARANTINED: task #160 — 10 GB SBCL blowup OOM-kills the run	-1
 op/local.t	316	3	306	13	DIFF	s543j #5210: 305/14 -> 306/13 -- row 251 (line 592, `local %ENV = %ENV` keeps every key) passes: `local %ENV` keeps the environment's magic (one-file runs base 4a0fd0ec / tree) | s497b: 302/17 -> 305/14, chop/chomp through the box protocol: `chop` on a TIED $_ runs FETCH/STORE (Underscore 'Chop'/'Filetest'/'Assignment') | s494g #1029 (via #2107's %SIG store seam): 300/19 -> 302/17 -- the two `local $SIG{...}` read-back rows (lines 550, 556) now read 'main::foo'; A/B dc20a721 300/19 | undef-fn:main::|pl-main::|	0
 op/localref.t	64	0	63	1	XDIFF	not-supported.md §DESTROY called by garbage collector — t64 needs refcount-deterministic DESTROY at local-restore	0
-op/lock.t	5	0	0	0	DIFF	aborted-forms:5: invalid number of arguments: N	0
+op/lock.t	5	0	1	3	DIFF	aborted-forms:1: Undefined subroutine &main::foo called at lock.t line N. 	0
 op/loopctl.t	66	1	64	3	DIFF		0
 op/lop.t	47	0	47	0	OK		0
 op/lvref.t	199	2	0	0	TRANSPILE	TRANSPILE-FAIL	-1
@@ -2019,7 +2020,7 @@ op/reset.t	45	0	25	20	DIFF	s506f: 26/19 -> 25/20, "check $^W has been zeroed" pa
 op/reverse.t	25	0	25	0	OK		0
 op/rt119311.t	22	0	11	2	DIFF	aborted-forms:2: Can't find label test at rtN.t line N.	0
 op/runlevel.t	24	0	13	11	DIFF	s543r round (64353611 = MAIN-READY-100, code 503f24d2; the runner's serial re-run = parallel): DIFF 12/12 -> DIFF 13/11, program 12 (`next` in a tied FETCH: "... at - line 8.") passes: fixed by s543a (MAIN-READY-99; MR-98 12/12 -> MR-99 13/11) | s542r round (cc36604b = MAIN-READY-95; the runner's serial re-run = parallel): DIFF 11/13 -> DIFF 12/12, the run_multiple_progs row at t-line 15 passes: fixed by s539d (MAIN-READY-92; MR-91 11/13 -> MR-92 12/12) | s501t #155: 8/16 -> 10/14 (the `tie my @bar` / `tie %h` child programs); s514d #2590: 10/14 -> 11/13 (a tied filehandle child program)	0
-op/select.t	9	0	3	6	DIFF		0
+op/select.t	9	0	7	2	DIFF		0
 op/setpgrpstack.t	3	0	3	0	OK		0
 op/sigdispatch.t	29	0	26	3	DIFF	s494g #2107: 24/3 -> 26/3 -- [perl #45173] `local $SIG{INT}` + `kill 'INT', $$`: the handler runs and $@ is untouched (rows 28/29, were never produced: the file died by interactive-interrupt); A/B dc20a721 24/3.  Residue: #1928 (NUL-clean lookups)	0
 op/signame_canonical.t	15	0	0	0	DIFF		0
@@ -2067,7 +2068,7 @@ op/tr_latin1.t	2	0	2	0	OK	s531d round attribution: 1/1 -> 2/0 = s527b (MAIN-READ
 op/try.t	28	0	24	2	DIFF	s543a (one-file --jobs 1, base c5f618f2 -> tree): DIFF 23/3 -> 24/2, row 22 "try {} block is invisible to caller()" FIXED by line tracking on by default | aborted-forms:1: PCL: statement not supported at try.t line N: fscalar = N; -- PCL: Can't modify non-lvalue	1
 op/undef.t	88	0	33	4	DIFF	aborted-forms:1: Undefined subroutine &main::z called	0
 op/universal.t	142	2	132	12	DIFF	s516b #3280 (= #1820): 127/17 -> 132/12 -- `$self->SUPER::isa(@_)` from a package with no @ISA reaches UNIVERSAL::isa with the list FLATTENED, the five RT66112 rows pass (serial, tree vs a main extraction 127/17)	0
-op/unlink.t	6	0	4	2	DIFF	aborted-forms:1: Couldn't unlink tempdir '/tmp/pcl-test-N-N': Directory not empty at /home/bernt/perlN/perl	0
+op/unlink.t	6	0	6	0	OK		0
 op/unshift.t	19	0	19	0	OK		0
 op/upgrade.t	64	0	64	0	OK		0
 op/utf8cache.t	16	0	16	0	OK		0
