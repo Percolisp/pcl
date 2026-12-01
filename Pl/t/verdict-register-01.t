@@ -173,6 +173,12 @@ for my $name (corpora()) {
         is(scalar @{ $table->{prob}{unreduced} || [] }, 0, "$name: every UNREDUCED key's task names the program")
           or diag(show($table->{prob}{unreduced}));
     }
+    # A corpus not built yet (s544c: the fresh sample before its build) has no
+    # manifest -- and then it cannot have a cause row either.
+    if (!-e "$root/$cd->{manifest}") {
+        is($table->{rows}, 0, "$name: no manifest yet ($cd->{manifest}: the corpus is not built), and no cause row");
+        next;
+    }
     my ($manifest, undef, $merr) = read_manifest("$root/$cd->{manifest}");
     ok($manifest, "the $name manifest is readable ($cd->{manifest})") or diag($merr);
     my %class = map { ($_ => 1) } @CLASSES;
