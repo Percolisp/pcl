@@ -19,12 +19,14 @@
 #
 # THE SECOND CORPUS (s544c, `--corpus pwc`): the FRESH SAMPLE of
 # docs/rosetta-plan.md section 7 -- the Perl solutions of the Perl Weekly
-# Challenge, sample A = the first 1,000 programs admitted by the same static
-# filter and the same admission, walked in an order nobody chose (SHA-256 of
-# "<commit>:<path>") with at most three per author.  The same recipe; its own
-# home (PCLPaths::pwc_dir), manifest (baselines/pwc-corpus.tsv), cause table
+# Challenge, in an order nobody chose (SHA-256 of "<commit>:<path>"), split in
+# two HALVES by the key's first hex digit: sample A = the first 500 programs
+# of half A (0-7) admitted by the same static filter and the same admission,
+# at most five per author -- or everything the half admits if it runs out;
+# half B (8-f) is reserved, never read.  The same recipe; its own home
+# (PCLPaths::pwc_dir), manifest (baselines/pwc-corpus.tsv), cause table
 # (baselines/pwc-causes.tsv), history (baselines/pwc-history.tsv) and result
-# line (`PWC-A: N of 1000 identical to perl`).
+# line (`PWC-A: n of N identical to perl`, N the build's count).
 #
 # USAGE
 #   tools/rosetta-corpus [--corpus NAME] build    [--dir DIR] [--repo URL] [--commit SHA] [--sample N]
@@ -72,13 +74,16 @@
 #           reused.  Ends with `verify`.
 #           A WALKED corpus (pwc; PCLRosetta's rule of the sample) differs in
 #           the selection only: its candidates are the commit's paths the
-#           candidate rule matches, in the order of SHA-256("<commit>:<path>");
-#           the walk goes down that order in PREFIX chunks (PCLRosetta::
-#           plan_chunk) -- an author with three admitted programs is skipped
+#           candidate rule matches, in the order of SHA-256("<commit>:<path>"),
+#           and only the descriptor's HALF of it (PCLRosetta::in_half: the
+#           key's first hex digit; the other half is counted, never read); the
+#           walk goes down that order in PREFIX chunks (PCLRosetta::
+#           plan_chunk) -- an author with `cap` admitted programs is skipped
 #           (author-cap, never read), the rest face the static filter and the
 #           same admission -- and STOPS at the sample size (--sample N, default
-#           the descriptor's 1,000): nothing after the stop position is read or
-#           run.  The drift pass follows; a drifted program is a refusal and the
+#           the descriptor's 500), or, with `run_out => 'all'`, at the end
+#           of the half with everything it admitted: nothing after the stop
+#           position is read or run.  The drift pass follows; a drifted program is a refusal and the
 #           walk is taken again over the cached verdicts until nothing drifts.
 #           A rebuild against a manifest for the commit admits exactly the named
 #           programs (THE MANIFEST IS THE CORPUS; no walk).
@@ -130,7 +135,7 @@ use lib "$RealBin/lib";
 use PCLPaths ();
 use PCLEveryday qw(verdict_for expected_rc_of first_complaint TIMEOUT_RC);
 use PCLRosetta qw(static_refusal task_of program_id class_of read_manifest
-                  @CLASSES corpus corpora plan_chunk
+                  @CLASSES corpus corpora plan_chunk in_half
                   $PERL_TIMEOUT $REBUILD_TIMEOUT $MAX_OUTPUT $ADDRESS_SPACE_KB);
 
 my $ROOT = eval { PCLPaths::root($0) };
@@ -570,8 +575,8 @@ sub walk_once {
         my @run = grep { !$adm->{$_} } @$pend;
         if (@run) {
             $chunks++;
-            $say->(sprintf("walk: chunk %d -- positions %d..%d, %d to admit (%d of %d admitted so far)\n",
-                           $chunks, $i + 1, $j, scalar @run, scalar @admitted, $sample));
+            $say->(sprintf("walk: chunk %d -- positions %d..%d of the order, %d to admit (%d of %d admitted so far)\n",
+                           $chunks, $c->[$i]{pos}, $c->[$j - 1]{pos}, scalar @run, scalar @admitted, $sample));
             my $v = admit_candidates($work, $corpus, $say, $PERL_TIMEOUT, $c, @run);
             for my $r (@run) { $adm->{$r} = $v->{$r} or die "rosetta-corpus: no verdict for $c->[$r]{id}\n" }
         }
@@ -588,11 +593,23 @@ sub walk_once {
 sub build_walk {
     my ($dir, $work, $repo, $commit, $how, $say, $sample) = @_;
     my $cap = $C->{cap};
-    my ($n_paths, $c) = walk_candidates($work, $commit);
-    my %authors = map { ($_->{author} => 1) } @$c;
-    my $irregular = grep { $_->{mode} ne '100644' && $_->{mode} ne '100755' } @$c;
+    my ($n_paths, $all) = walk_candidates($work, $commit);
+    my %authors = map { ($_->{author} => 1) } @$all;
+    my $irregular = grep { $_->{mode} ne '100644' && $_->{mode} ne '100755' } @$all;
     $say->(sprintf("select: %d paths at the commit, %d candidates of %d authors (%d not a regular file);"
-                   . " the order: sha256 of \"<commit>:<path>\"\n", $n_paths, scalar @$c, scalar keys %authors, $irregular));
+                   . " the order: sha256 of \"<commit>:<path>\"\n", $n_paths, scalar @$all, scalar keys %authors, $irregular));
+    # THE HALF (N1): only the candidates whose order key begins with one of the
+    # half's digits are walked; the other half is counted and never read, run
+    # or named.  A name keeps its position in the WHOLE order (N4).
+    my $h = $C->{half};
+    my ($c, $n_other) = ($all, 0);
+    if ($h) {
+        $c = [grep { in_half($h, $_->{key}) } @$all];
+        $n_other = @$all - @$c;
+        my %ha = map { ($_->{author} => 1) } @$c;
+        $say->(sprintf("half %s (order key %s...): %d candidates of %d authors; half %s (%d candidates) is RESERVED: never read or run\n",
+                       $h->{name}, _digits($h->{first}), scalar @$c, scalar keys %ha, $h->{other}, $n_other));
+    }
     my $corpus = "$dir/corpus";
     make_path("$corpus/$AREA");
 
@@ -608,8 +625,10 @@ sub build_walk {
         my $code = slurp("$work/$k->{rel}");
         return $static{ $k->{pos} } = defined $code ? static_refusal($code) : 'unreadable';
     };
-    $say->(sprintf("walk: sample %d, at most %s admitted per author, admission at --timeout %d\n",
-                   $sample, $cap // 'any number', $PERL_TIMEOUT));
+    my $run_out_ok = ($C->{run_out} // '') eq 'all';
+    $say->(sprintf("walk: sample %d, at most %s admitted per author, admission at --timeout %d%s\n",
+                   $sample, $cap // 'any number', $PERL_TIMEOUT,
+                   $run_out_ok ? '; a half that runs out gives everything it admits' : ''));
     my (%adm, %drift_checked, $admitted, $verdict, $end);
     for (my $pass = 1; ; $pass++) {
         ($admitted, $verdict, $end, my $chunks) = walk_once($work, $corpus, $say, $c, $sample, $cap, $static, \%adm);
@@ -617,7 +636,8 @@ sub build_walk {
                        $pass, $chunks, scalar @$admitted, $end, scalar @$c));
         die sprintf("rosetta-corpus: the candidates ran out at %d admitted of %d -- the sample's rule cannot be"
                     . " applied as written (its sample size): nothing more is built\n", scalar @$admitted, $sample)
-            if @$admitted < $sample;
+            if @$admitted < $sample && !$run_out_ok;
+        die "rosetta-corpus: the walk admitted nothing: there is no sample\n" if !@$admitted;
         # THE DRIFT PASS (the recipe's): a drifted program is a refusal, and a
         # refusal can free its author's place and move the stop -- so the walk
         # is taken again over the cached verdicts until nothing new drifts.
@@ -630,8 +650,13 @@ sub build_walk {
         $adm{ $at{ $_->{id} } } = ['refused', $_->{why}] for @$out;
         $say->(sprintf("walk: %d program(s) drifted -- the walk is taken again over the known verdicts\n", scalar @$out));
     }
+    # THE STOP POSITION (N4): the order position of the last admitted.  A walk
+    # that reached the sample size ended right after it; one that ran out
+    # walked the whole half.
     my $stop = $c->[ $admitted->[-1] ]{pos};
-    die "rosetta-corpus: the walk ended at index $end, but its last admitted program is at position $stop\n" if $end != $stop;
+    my $ran_out = @$admitted < $sample ? 1 : 0;
+    die "rosetta-corpus: the walk ended at index $end, but its last admitted program is at position $stop\n"
+        if $ran_out ? $end != @$c : $c->[$end - 1]{pos} != $stop;
 
     # What the walk did not admit leaves the corpus with its reason (rule 12:
     # every file has a verdict).
@@ -655,7 +680,7 @@ sub build_walk {
 
     my (%n, %word, %kind);
     for my $i (0 .. $end - 1) {
-        my ($k, $d) = @{ $verdict->{$i} or die "rosetta-corpus: position " . ($i + 1) . " was walked without a verdict\n" };
+        my ($k, $d) = @{ $verdict->{$i} or die "rosetta-corpus: position $c->[$i]{pos} was walked without a verdict\n" };
         $n{$k}++;
         $word{$d}++ if $k eq 'static';
         $kind{ reason_kind($d) }++ if $k eq 'refused';
@@ -664,28 +689,40 @@ sub build_walk {
     my %sc = map { ($c->[$_]{challenge} + 0 => 1) } @$admitted;
     my $words = join(', ', map { "$_=$word{$_}" } sort { $word{$b} <=> $word{$a} || $a cmp $b } keys %word);
     my $kinds = join(', ', map { "$_=$kind{$_}" } sort keys %kind);
-    my $sample_line = sprintf("A -- the first %d admitted in the order (at most %s per author); the walk stopped at"
-                              . " position %d of %d candidates; sample B (the next %d admitted after it) is reserved, unseen",
-                              $sample, $cap // 'any', $stop, scalar @$c, $sample);
+    my $sample_line = $h
+        ? sprintf("%s -- the half of the order whose key begins %s: the first %d admitted (at most %s per author), or all"
+                  . " it admits if it runs out; %d admitted, the walk %s at position %d of the order (%d of the half's"
+                  . " %d candidates walked); sample %s (keys %s..., %d candidates, its own cap) is reserved, unseen",
+                  $h->{name}, _digits($h->{first}), $sample, $cap // 'any', scalar @$admitted,
+                  $ran_out ? 'RAN OUT; its last admitted is' : 'stopped', $stop, $end, scalar @$c,
+                  $h->{other}, _digits($h->{other_first}), $n_other)
+        : sprintf("A -- the first %d admitted in the order (at most %s per author); the walk stopped at"
+                  . " position %d of %d candidates", $sample, $cap // 'any', $stop, scalar @$c);
     spew("$dir/BUILD-INFO", join('', map { "$_->[0]\t$_->[1]\n" }
         [source => $repo], [commit => $commit], [fetch => $how],
         [perl => $^X], ['perl-version' => sprintf('v%vd', $^V)], [date => utc_stamp()],
-        [paths => $n_paths], [candidates => scalar @$c], ['candidate-authors' => scalar keys %authors],
+        [paths => $n_paths], [candidates => scalar @$all], ['candidate-authors' => scalar keys %authors],
         ['not-regular-files' => $irregular], [order => 'sha256 of "<commit>:<path>", ascending'],
-        [sample => $sample_line], [walked => $end], ['stop-position' => $stop],
+        ($h ? ([half => "$h->{name} (order key " . _digits($h->{first}) . '...)'],
+               ['half-candidates' => scalar @$c], ['other-half-candidates' => $n_other]) : ()),
+        [sample => $sample_line], [walked => $end], ['stop-position' => $stop], ['ran-out' => $ran_out ? 'yes' : 'no'],
         ['author-cap' => $n{'author-cap'} // 0], ['filtered-static' => $n{static} // 0],
         ['static-by-word' => $words], ['refused' => $n{refused} // 0], ['refused-by-kind' => $kinds],
         [admitted => scalar @$admitted], ['sample-authors' => scalar keys %sa],
         ['sample-challenges' => scalar keys %sc],
         [manifest => 'none for this commit (a definition)']));
-    $say->(sprintf("\nbuild: %d candidates; walked %d (stop position %d): author-cap=%d, filtered-static=%d,"
+    $say->(sprintf("\nbuild: %d candidates%s; walked %d (stop position %d%s): author-cap=%d, filtered-static=%d,"
                    . " refused=%d (%s), admitted=%d of %d authors and %d challenges\n",
-                   scalar @$c, $end, $stop, $n{'author-cap'} // 0, $n{static} // 0, $n{refused} // 0, $kinds,
+                   scalar @$all, $h ? sprintf(', %d in half %s', scalar @$c, $h->{name}) : '', $end, $stop,
+                   $ran_out ? '; the half RAN OUT' : '', $n{'author-cap'} // 0, $n{static} // 0, $n{refused} // 0, $kinds,
                    scalar @$admitted, scalar keys %sa, scalar keys %sc));
     $say->("static: $words\n");
     $say->("perl: $^X (" . sprintf('v%vd', $^V) . ")\n");
     return;
 }
+
+# "01234567" -> "0-7": a half's digits, for a reader.
+sub _digits { my ($d) = @_; return length($d) > 2 ? substr($d, 0, 1) . '-' . substr($d, -1) : $d }
 
 # A REBUILD of a walked corpus against its manifest: THE MANIFEST IS THE
 # CORPUS -- exactly the named programs are admitted (at the runner's 60 s:

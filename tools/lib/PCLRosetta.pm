@@ -29,7 +29,7 @@ use Digest::SHA ();
 our @EXPORT_OK = qw(static_refusal task_of program_id class_of read_manifest
                     @CLASSES $UPSTREAM $PINNED $AREA $SPARSE
                     $PERL_TIMEOUT $REBUILD_TIMEOUT $MAX_OUTPUT $ADDRESS_SPACE_KB
-                    corpus corpora pwc_candidate pwc_program_id order_key plan_chunk);
+                    corpus corpora pwc_candidate pwc_program_id order_key in_half plan_chunk);
 
 # ── THE SOURCE ─────────────────────────────────────────────────────────────
 # The pinned commit of the s493 clone (2026-09-20): every name and digest in
@@ -127,13 +127,20 @@ sub class_of {
 #   4  the static filter is static_refusal(), verbatim (the Rosetta rule)
 #   5  the admission is exactly the Rosetta admission (a non-zero exit is
 #      refused unless the program declares `# expect-rc: N`)
-#   6  at most THREE ADMITTED programs per author: a candidate whose author
-#      already has three admitted is skipped as `author-cap`, never read or
-#      run; a refusal uses up nothing
-#   7  SAMPLE A = the first 1,000 admitted, walked in the order of 3 by
-#      PREFIX chunks (plan_chunk): the walk stops at the 1,000th admitted
-#   8  SAMPLE B = the next 1,000 admitted after the stop: RESERVED, never
-#      built, run, admitted or read
+#   6  at most FIVE ADMITTED programs per author in a sample: a candidate whose
+#      author already has five admitted is skipped as `author-cap`, never read
+#      or run; a refusal uses up nothing
+#   7  SAMPLE A = the HALF of the order whose key begins 0-7 (in_half): the
+#      first 500 admitted of it, walked in the order by PREFIX chunks
+#      (plan_chunk) -- or, when the half runs out first, EVERYTHING it admits
+#      (not an error: the build's count is the N of `PWC-A: n of N`)
+#   8  SAMPLE B = the other half (keys 8-f), its own cap: RESERVED, never
+#      read, built, run or named until the exit
+#   THE RESET (s544c, 2026-12-01 18:3x, before any program was read or run):
+#   the brief said 1,000 at three per author, A a prefix and B what follows;
+#   the pinned commit has 19,315 candidates of only 215 authors, so three per
+#   author held at most 576 -- the reviewing session reset 6-8 from path
+#   counts alone (docs/rosetta-plan.md section 7).
 #   9  nothing of a program enters the repository
 our $PWC_UPSTREAM = 'https://github.com/manwar/perlweeklychallenge-club';
 # THE PIN (s544c member 1): `git ls-remote <upstream> HEAD` at 2026-12-01
@@ -152,6 +159,17 @@ sub pwc_candidate {
 sub order_key {
     my ($commit, $rel) = @_;
     return Digest::SHA::sha256_hex("$commit:$rel");
+}
+
+# The HALF of clauses 7-8 (N1): is an order KEY in the sample's half -- its
+# first hex digit one of the half's?  A half is { name, first, other,
+# other_first } of a descriptor; first and other_first together are the
+# sixteen hex digits, so every key is in exactly one half.
+sub in_half {
+    my ($half, $key) = @_;
+    my $d = substr($key, 0, 1);
+    die "in_half: '$key' is not a hex order key\n" if $d !~ /^[0-9a-f]\z/;
+    return index($half->{first}, $d) >= 0 ? 1 : 0;
 }
 
 # A pwc program's NAME: its 1-based POSITION in the order of clause 3 among
@@ -226,6 +244,11 @@ sub plan_chunk {
 #                       `sample` admitted programs under `cap` per author;
 #                       `candidate` (path -> challenge, author, file) and
 #                       `program_id` (position, those three -> the name)
+#   half      (walk) the sample's HALF of the order: { name, first (the hex
+#             digits a key of the half begins with), other, other_first };
+#             only the half is walked, the other is never read (in_half)
+#   run_out   (walk) 'all': a half that runs out before `sample` admitted
+#             gives everything it admits (N3); absent: running out dies
 #   dir_fn    the PCLPaths function that names the corpus's home (DIR)
 #   manifest / causes / history / outdir
 #             paths relative to the checkout
@@ -244,7 +267,9 @@ my %CORPUS = (
         name => 'pwc', label => 'PWC-A', area => 'pwc',
         upstream => $PWC_UPSTREAM, pinned => $PWC_PINNED, clone => 'perlweeklychallenge-club',
         sparse => ['/challenge-*/*/perl/*.pl'],
-        select => 'walk', sample => 1000, cap => 3, dir_fn => 'pwc_dir',
+        select => 'walk', sample => 500, cap => 5, dir_fn => 'pwc_dir',
+        half => { name => 'A', first => '01234567', other => 'B', other_first => '89abcdef' },
+        run_out => 'all',   # a half that runs out before the sample size gives ALL it admits (N3)
         candidate => \&pwc_candidate, program_id => \&pwc_program_id, order_key => \&order_key,
         manifest => 'baselines/pwc-corpus.tsv', causes => 'baselines/pwc-causes.tsv',
         history  => 'baselines/pwc-history.tsv', outdir => '.pwc',
