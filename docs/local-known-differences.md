@@ -195,6 +195,28 @@ Only a chain of two elements of the same hash fails. These chains agree with per
   The chained GLOBS of A2 redirect a handle now (`local *STDOUT = local *STDERR = $fh`, via #5797);
   their VALUE face (`a2c-glob-chain.pl`, `out=` empty) is unchanged and stays listed in A2.
 
+### A5. Not among the 277: a `local` in the INIT of a C-style `for` (was LOUD) -- FIXED by s545c
+
+A program of the fresh sample (`docs/rosetta-plan.md` 7) wrote this; the 1,103 combinations have no `for` header
+position.
+
+```perl
+our $n = 0;
+for (local $_ = 1; $_ < 4; $_++) { $n += $_ }
+print "$n $_\n";
+```
+- perl: `6 4` -- the localized value is still in force after the loop; it is restored at the end of the
+  block that ENCLOSES the `for` (at the file's end here), not when the loop ends.
+- PCL before s545c: `PCL: local in this expression position is not supported (#3370)`.
+- **FIXED by s545c (2026-12-01, task #5890).**  The INIT is the first thing the statement evaluates, so the
+  term is hoisted as any first-evaluated term is: `local $_; for ($_ = 1; ...) {...}`, restored at the
+  enclosing block's end as perl does.  A scalar, a list `local ($p, $q) = ...`, an element `local $h{k}`,
+  an array, a label with `next`, `last`, a `return` out of a sub, nested loops and a `die` through `eval`
+  agree with perl.
+- **Still refused (LOUD, listed here, no task):** a `local` that is not the FIRST thing the init evaluates,
+  `for (my $i = 0, local $g = 1; ...)` (perl runs it; nothing in the 8,910 files or the samples writes it),
+  and a `local` in the loop's CONDITION or STEP.
+
 ---
 
 ## B. Three ways of writing the target that PCL accepts in no position (88 of the 277, all LOUD)

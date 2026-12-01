@@ -7057,6 +7057,20 @@ sub _local_term_reached {
   return 0;
 }
 
+# Does the `local` word $l sit in the INIT statement of the C-style header
+# `(INIT; COND; STEP)` of compound statement $s (#5890)?
+sub _in_c_for_init {
+  my ($l, $s) = @_;
+  my ($f) = grep { $_->isa('PPI::Structure::For') } $s->schildren;
+  return 0 if !$f;
+  my ($init) = $f->schildren;
+  return 0 if !$init || !$init->isa('PPI::Statement') || $init->isa('PPI::Statement::Null');
+  for (my $a = $l->parent; $a && $a != $f; $a = $a->parent) {
+    return 1 if $a == $init;
+  }
+  return 0;
+}
+
 # Is the `local` word $l the operand of a `delete` (`delete local ELEM`)?
 sub _after_delete {
   my ($l) = @_;
@@ -7399,9 +7413,17 @@ sub _hoist_local_term {
   return 0 if $s->isa('PPI::Statement::Sub')
            || $s->isa('PPI::Statement::Include') || $s->isa('PPI::Statement::Package');
   my $compound = $s->isa('PPI::Statement::Compound');
-  my $kw = $compound ? $s->schild(0) : undef;
-  $kw = $kw->snext_sibling if $kw && $kw->isa('PPI::Token::Label');
-  $kw = $kw ? $kw->content : '';
+  my $kwtok = $compound ? $s->schild(0) : undef;
+  $kwtok = $kwtok->snext_sibling if $kwtok && $kwtok->isa('PPI::Token::Label');
+  my $kw = $kwtok ? $kwtok->content : '';
+  # The INIT of a C-style `for (INIT; COND; STEP)` is the first thing the
+  # statement evaluates, and perl restores a `local` there at the END OF THE
+  # ENCLOSING BLOCK -- measured (s545c, #5890): after the loop the localized
+  # value is still in force, and it is back at the enclosing block's end --
+  # which is the hoist's own restore point; the keyword (and a label) before
+  # it evaluate nothing.  A term in COND or STEP is not first: not hoisted.
+  my $cfor_kw = ($compound && $kw =~ /^(?:for|foreach)$/
+                 && _in_c_for_init($l, $s)) ? $kwtok : undef;
   for (my $a = $l->parent; $a && $a != $s; $a = $a->parent) {
     # a DEREF block `@{local X}` is part of the expression ...
     next if $a->isa('PPI::Structure::Block') && $a->sprevious_sibling
@@ -7462,6 +7484,7 @@ sub _hoist_local_term {
     last if $t == $l;
     next if $inv{ refaddr $t } || $pass{ refaddr $t } || $after{ refaddr $t };
     if ($t->isa('PPI::Token::Word')) {
+      next if $cfor_kw && $t == $cfor_kw;
       if ($wide and my @d = _other_key_delete($t, \@op)) { $pass{ refaddr $_ } = 1 for @d; next }
       my $k = $self->_word_before_local($t, $l);
       return 0 if $k eq 'first';

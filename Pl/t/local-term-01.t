@@ -597,4 +597,30 @@ PERL
          '... and the transpile announces the refusal');
 }
 
+# #5890 (s545c): a `local` in a C-style for's INIT is the first thing the
+# statement evaluates -- hoisted like shape (b); perl restores it at the END OF
+# THE ENCLOSING BLOCK, not after the loop (probed 5.40.3: `after=4`, `2
+# after-loop 3`), a label / `next` / `return` / a nested loop included.
+# INVERSE: main bd11b41e refused the statement (#3370).
+{
+    my $code = <<'PERL';
+our $n = 0; our $x = "X0"; our %h = (k => "K0");
+sub seen { "[$x $h{k}]" }
+$_ = "T0";
+for (local $_ = 1; $_ < 4; $_++) { $n += $_ }
+print "1 n=$n after=$_\n";
+{ for (local $x = 1; $x < 3; $x++) { print "2 in ", seen(), "\n" } print "2 after-loop $x\n"; }
+print "2 after-block $x\n";
+sub f { L: for (local $h{k} = 5; $h{k} < 9; $h{k}++) { next L if $h{k} == 6; return seen() if $h{k} == 7 } }
+print "3 ", f(), " after ", seen(), "\n";
+for (local $x = "a"; length($x) < 3; $x .= "a") { for (local $h{k} = 0; $h{k} < 1; $h{k}++) { print "4 in ", seen(), "\n" } print "4 mid $h{k}\n" }
+print "4 after ", seen(), "\n";
+PERL
+    my $err;
+    is(run_cl($code, \$err), "1 n=6 after=4\n2 in [1 K0]\n2 in [2 K0]\n2 after-loop 3\n2 after-block X0\n"
+       . "3 [X0 7] after [X0 K0]\n4 in [a 0]\n4 mid 1\n4 in [aa 0]\n4 mid 1\n4 after [aaa K0]\n",
+       '#5890: a local in a C-style for init is hoisted; restored at the enclosing block end');
+    unlike($err // '', qr/refused|not localized/, '... and nothing is refused or announced');
+}
+
 done_testing();
