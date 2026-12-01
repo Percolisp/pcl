@@ -34,6 +34,8 @@ ruled the s431 flip re-census and the s432 #456 half (a)
 
 ## 1. Opus queue, in order
 
+**s545 (2026-12-01 evening), ADDED to the s544 queue below by the USER`s answers (`docs/DECIDED.md` `## s545`):** (a) **`use bytes`: `length` + `substr` IN** (#5642, ordinary) -- a member of the next fix batch; (b) **declared references by an early rewrite** (#332: `my \X` desugared to `\my X` at the declaration + the list arm of `\my(...) = LIST`; 193 rows of `op/decl-refs.t`) -- a small member for the next parser slot; (c) OWED by the reviewing session after the round merges: #3670 and #1664 listed not supported, their 772 rows re-keyed, both closed; (d) from now on a rare finding is one listed entry per family, a task only for ordinary code or a regression.  Both stopped batches were resumed 18:1x (`briefs-and-rules-for-claude-subagents/s545/resume-1201c.md`).
+
 **s544 (2026-12-01): THE QUEUE AS THE USER LEFT IT AT THE SESSION'S END -- newest block; everything below it is history.**  In order, two batches at a time (the default):
 
 1. **Resume what was stopped on order** (`briefs-and-rules-for-claude-subagents/s544/resume-after-stop.md`): THE ROUND s543ah (its board half is done: no NEW row; the companion and the baselines are owed) and **s544c, THE FRESH SAMPLE** (1,000 Perl Weekly Challenge programs, run ONCE: `PWC-A: N of 1000`; `docs/rosetta-plan.md` step 5).
