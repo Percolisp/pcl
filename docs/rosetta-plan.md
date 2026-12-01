@@ -589,6 +589,8 @@ before any differing program was read; `baselines/pwc-history.tsv` row 1.  (Rose
 | `class` / `field` / `method` | DROPPED | 1 | NS:ns-class-syntax | yes (listed) |
 | an eval STRING of a ~23,000-term sum: perl 0.09 s, PCL past 60 s | TIMEOUT | 1 | #5891 (SLOW, out) | new |
 
+**Where each cause was known (for the method review, #5808)**: (a) in the Rosetta census's table -- ns-xs, ns-regex-code-blocks, ns-given-when (8 programs); (b) an open task before today -- #4282, #5757 (28; #502 behind ns-use-english); (c) listed not supported -- ns-xs, ns-use-english, ns-regex-code-blocks, ns-given-when, ns-will-not-stay-shared, ns-regex-recursion, ns-class-syntax (13); (d) new -- #5881-#5891 (45 programs, 9.5 % of the 472; 43 without the admission's hash-order row and the SLOW one).  41 programs fail only for causes known before.
+
 **20 causes** (pwc/01911 holds two, so the column adds to 87 for 86 programs); **9 known before** (2 open tasks, 7 listed non-support), **11 new** (#5881-#5891; plus #5880, the
 confinement's cache collision, found by the proof).  13 programs are outside the subset by a listed id, 1 is the
 admission's (#5883); **72 are ours**.  Two causes hold 60 of the 86: #5881 (Test2::V0) and #4282 (the first run's
