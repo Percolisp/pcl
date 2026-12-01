@@ -327,6 +327,20 @@
 #   *PLAN*, 112utf8-zip.t 22 = the CLOCK face of NS:ns-use-bytes).  Already out by the batches' own edits: Pod-Simple fcodes_s.t 56/22 -> 78/0, Data-Dump quote-unicode.t 7/1 -> 8/0, URI generic.t 39/9 ->
 #   44/4 (s543t, MAIN-READY-115).  No other file moved: s543n's handles, s543m's eval tail, s543l's local, s543t's overloading and capture scope, the PPI batch s543w, s543u's escapes, s543v's slices and
 #   s543x's first operand moved no other board row.
+# EDITED (s543ah, 2026-12-01, THE ROUND on ed478822 = MAIN-READY-128 e0b259bd + one record commit, v2-18000; the board in six chunks with --refresh-oracle,
+#   ~/pcl-agent-scratch/s543/round4/board-{a..f}.{tsv,rows.tsv}; the six rc=124 files, the four #4643 faces and HTTP-Message response.t RE-RUN through the
+#   scoreboard ALONE (--jobs 1 --timeout 300, round4/board-rerun.*) and counted by that run (round4/count-board.pl -> board-counted.*); the rc=124 files also
+#   one-file ALONE on main and on MR-120 e7ba7cf6 for the time compare, round4/specs/attr-c2.log).  Counted --diff vs ed478822's own rows: 0 NEW / 2 FIXED /
+#   3 UNVERIFIED -- NO data row edited.  The 2 FIXED are KEPT faces: 105oneshot-zip *PLAN* (the #4643 heap flap compiled zip this time, 1005/3, and gave
+#   deflate / gzip / rawdeflate the 1-row face) and 112utf8-zip.t 22 (the CLOCK face of NS:ns-use-bytes; this run read the *PLAN* face 21/1).  NOT movers
+#   (load timeouts at load 12-16, the 4-job board beside s544b's legs; alone they run as blessed and main = MR-120 in time -- allowances added to
+#   cpan-board-timeouts.tsv with the measured times): IO-Compress 100generic-zip.t, 106prime-zip.t, 107multi-deflate.t, 107multi-gzip.t, 107multi-zip-only.t;
+#   YAML-PP 54.glob.t.  HTTP-Message response.t row 8 `ok($current_age >= 35 && $current_age <= 40)` failed ONCE under load (the age is counted from a `time`
+#   taken before the request and response are built): alone 67/1 = blessed, a clock row, no row added.  Already in the rows by the batches' own edits and
+#   confirmed by this run: JSON-PP 119_incr_parse_utf8.t 21/3 -> 18/6 (s543y: rows 6 15 17 out, rows 19-24 in; re-keyed NS:ns-use-bytes by s543ae),
+#   Text-CSV 50_utf8.t 89/4 -> 90/3 and 51_utf8.t 147/42 -> 156/51 (s543y, #1494), Role-Tiny overload.t 14/1 -> 15/0 (s543af, #1915).  No other file
+#   moved: s543z's POSIX / sprintf / DATA, s543aa's lowering singles, s543ab's scoping, s543ae's runtime batch, s543af's not_found DEATH ("no method found"
+#   is in no board log and no board row), s544a's copy step (JSON-PP 003_types.t 80/0) and s543ag's class table moved no other board row.
 Class-Inspector-1.36-0	class_inspector__devel_hide.t	0	*FILE*	1..0 # SKIP test requires Devel::Hide (rc=0)	0 row(s)	PERL-SKIP (perl also 1..0 # SKIP "test requires Devel::Hide")
 Class-Method-Modifiers-2.15-0	060-caller.t	2	parent with modifiers sees 'main' as caller # TODO caller magic not implemented yet			PERL-FAILS (perl: not ok # TODO "caller magic not implemented yet", the oracle s531b) -- NS:caller() fidelity [DEFERRED, USER s488] + #233 (a modifier must not appear as the caller)
 Class-Method-Modifiers-2.15-0	060-caller.t	3	before modifiers sees 'main' as caller # TODO caller magic not implemented yet			PERL-FAILS (perl: not ok # TODO "caller magic not implemented yet", the oracle s542r) -- PCL = perl since s539d (MAIN-READY-92, caller tier 1: the modifier wrapper is a frame, caller answers 'Child'); one-file runs MR-91 4/1 -> MR-92 1/4 (s542r round)
