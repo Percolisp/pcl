@@ -45,3 +45,21 @@ Review task IDs used today: 5795 5796 5797 (the review's range runs to 5809).
   merge = MAIN-READY-128 and its task files (#1926 #1930 #5751-#5753 #5756 #5810-#5814) go in.
 * **s544b grew a third member: #5830** (ORDINARY SILENT, found by s544a, confirmed by the review).  It launches after -128.
 * Review task IDs used: 5795-5799.  s544a used 5830-5832.
+
+## 11:5x  TWO batches run again: s543ag (re-taking its bars on `d78fb3e9`) and s544b (launched)
+* **s543ag** got "main is now `d78fb3e9`" (CODE -127 + records): the rebase, v2-18000 kept, the three artifacts, then the
+  full gate, sweep + ir-conform, Rosetta, everyday + `--record`; its transpile-only bars stand (s544a moved no `Pl/*.pm`).
+* **s544b LAUNCHED before -128, not after** (the second slot was free; the brief's "after s543ag has merged" was about
+  its `Pl/` member): its own worktree, base `d78fb3e9`, v2-18100, IDs 5840-5859; member 1 (#5797, `cl/`) first; it gets
+  "main is now <sha>" when s543ag merges and takes member 2's emission A/B against that main.
+* OWED by the reviewing session: the CI run of the -127 push read before the -128 merge; at -128 the review of the
+  REBASED tree is the merge gate only (the probe ran on `fb35ca6c`; the rebase brings no `Pl/*.pm` change).
+* THE ROUND (`s543/s543ah-prompt.md`) waits for -128 AND a free slot: with s544b running it takes the slot s543ag frees.
+
+## 12:0x  s543ag MERGED = MAIN-READY-128 `e0b259bd` (v2-18000): the builtin class table; THE ROUND takes its slot
+* The merge gate: 382 files / 12,743 rows PASS, ROSETTA 626 of 650 (`~/pcl-agent-scratch/s544/review/legs/gate-128.log`).  Closed
+  #5751 #5752 #5753 #1930; its task files are committed.  Triage 13 ordinary + 103 rare.  CI of the -127 push: green.
+* RUNNING: **s544b** (told "main is now"), and **THE ROUND s543ah** (`s543/s543ah-prompt.md`; launched on this main: eight
+  code merges unrounded, -121 .. -128).  The round`s exclusive legs and s544b`s bars share the box through heavy.sh.
+* NEXT: s544b`s merge = -129 (the review probes perl -> main -> tree per member); the round`s baselines by edit; then the
+  fresh sample, fetched and run ONCE (`docs/rosetta-plan.md` step 5) -- brief it when a slot frees.

@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-01",
+   "description" : "FILED s543ag (Opus 5.5, 2026-12-01).  These are five of #5751's 21 matrix cells (`NAME $h . \"Z\"`, shape s06a): since s543ag the operand EXTENT is perl's (the whole concatenation is the operand), and what still differs is the RUN-TIME answer to that operand -- a new cause, so the cells are re-keyed here.  PRE-EXISTING in kind: on the base the operator applied to the result instead.\n\nREPRODUCER (perl 5.40.3 | tree of s543ag):\n    opendir(my $dh, \".\") or die; open(my $fh, \"<\", $0) or die;\n    my $r = eval { closedir $dh . \"Z\" }; print $@ ? \"died\\n\" : (defined $r ? \"[$r]\\n\" : \"U\\n\");\n    my $g = eval { getc $fh . \"Z\" };    print $@ ? \"died\\n\" : (defined $g ? \"[$g]\\n\" : \"U\\n\");\n  perl: died (Bad symbol for dirhandle) / U      PCL: U / []\n  readdir / rewinddir / telldir the same as closedir (rewinddir answers 1 in PCL).\nperl: pp_closedir & co. resolve a string operand as a SYMBOL (gv_fetchsv); \"GLOB(0x...)Z\" is no legal symbol name and the lookup croaks \"Bad symbol for dirhandle\"; a plain name that is no open dirhandle answers undef (agrees with PCL today).  getc of an unopened handle answers undef (PCL \"\").\n\nCELLS (5, tools/closed-set/results/builtins-final.tsv after s543ag): closedir:s06a readdir:s06a rewinddir:s06a telldir:s06a getc:s06a\n",
+   "frequency" : "rare",
+   "frequency_reason" : "only the closed-set matrix's s06a shape builds such a string (a handle concatenated with text); a plain unopened name (\"xZ\") already agrees with perl -- no program we hold does it",
+   "id" : "5813",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare, perl dies): a dirhandle builtin (closedir readdir rewinddir telldir) given a STRING that spells a stringified glob plus text (`closedir $dh . \"Z\"` = \"GLOB(0x...)Z\") answers; perl dies \"Bad symbol for dirhandle\" -- and getc of such a string answers \"\" where perl answers undef",
+   "triage" : "in",
+   "triage_reason" : "dirhandle builtins' run-time answer (section 3); perl dies where PCL runs"
+}

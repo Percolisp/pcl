@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-01",
+   "description" : "FILED s543ag (Opus 5.5, 2026-12-01): the HANDLE half of #5753 that the class table does not carry, handed back from it so #5753 can close with its EXTENT / ARITY / WORD cells SAME.  Since s543ag pipe and select are LSTOP keywords with arity rows; what is left is what a BAREWORD inside an expression in their handle slot means.\n\nREPRODUCER (perl 5.40.3 | tree of s543ag):\n    my $r = eval { pipe PR, PW . \"Z\" }; print $@ ? \"died: $@\" : \"$r\\n\";\n    my $s = eval { select STDOUT || 9 }; print STDERR ($@ ? \"died: $@\" : \"$s\\n\");\n  perl: 1 / main::STDOUT      PCL: died (Undefined subroutine &main::PW) / died (The variable STDOUT is unbound)\nThe registered-handle half (`STDOUT . \"Z\"` emitting the handle's CL symbol) is #530's shape; the unknown-bareword half (`PW . \"Z\"` lowered as a call) is #266's family (a bare word is a CALL only where it is callable; under no strict a string).  The closed-set closing table's \"filehandle slot\" and \"word as call or string\" one-rule candidates are where both go.\n\nCELLS (5, tools/closed-set/results/builtins-final.tsv after s543ag): pipe:s06a pipe:s06b pipe:s06c select:s06a select:s06c\n",
+   "frequency" : "rare",
+   "frequency_reason" : "a handle-slot bareword combined with an operator is not an idiom (`pipe R, W` and `select(FH)` themselves agree with perl); only the closed-set matrix builds it",
+   "id" : "5814",
+   "status" : "pending",
+   "subject" : "LOUD (rare): a BAREWORD operand of an operator in pipe's / select's handle slot dies -- `pipe PR, PW . \"Z\"` \"Undefined subroutine &main::PW\" (perl: the string \"PWZ\" names the handle, 1), `select STDOUT . \"Z\"` / `select STDOUT || 9` \"The variable STDOUT is unbound\" (perl: \"STDOUTZ\" / STDOUT selected)",
+   "triage" : "in",
+   "triage_reason" : "the filehandle slot of core builtins (section 3)"
+}

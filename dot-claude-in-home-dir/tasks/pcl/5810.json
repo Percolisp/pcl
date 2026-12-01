@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-01",
+   "description" : "FILED s543ag (Opus 5.5, 2026-12-01), found by the class-change probe of member 2 (scratch/s543ag/p/k1-close.pl row e, `rmdir \"/nonexistent\" . \"x\"`); PRE-EXISTING: the base 39976605 answers the same.  Not an operand-extent question (the extent is perl's on the tree): a RUNTIME answer.\n\nREPRODUCER (perl 5.40.3 | base 39976605 | tree):\n    my $r = rmdir(\"/nonexistent-s543ag\"); print \"a:[$r]\\n\";\n  perl: a:[0]      PCL: a:[]\nperl's pp_rmdir: `SETi( PerlDir_rmdir(tmps) >= 0 )` -- an IV 0 or 1, never the empty string.  PCL's p-rmdir returns its false as \"\" (or nil).  The sibling pp_ functions that SETi a comparison (pp_chdir, pp_mkdir, pp_rename, pp_link) answer 0 too -- measure them with the fix.\n",
+   "frequency" : "rare",
+   "frequency_reason" : "the truth value is right (both false); only a program that PRINTS or compares the value as a string sees it -- found by the s543ag class-change probe (k1 row e), no program we hold prints it",
+   "id" : "5810",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a failing rmdir answers \"\" where perl answers 0 (`print \"[\", rmdir(\"/nope\"), \"]\"` prints [] , perl [0])",
+   "triage" : "in",
+   "triage_reason" : "a core builtin's run-time answer (section 3)"
+}

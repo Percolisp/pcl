@@ -400,11 +400,11 @@ from the review rounds".
 
 ## Test Status -- CURRENT NUMBERS
 
-**s544, 2026-12-01: main = MAIN-READY-127 `e6a88b0a` (generation v2-17700; s543 merged twenty-eight batches, MAIN-READY-99 .. -126, each with its sha and content in `docs/session-log.md` s543, the last s543af: overload dispatch as one function; s544: s544a = -127, a plain-scalar object is copied before a mutator, #1006).**  Gate
-**382 files / 12,735 rows `Result: PASS`** (measured on merged main); full
+**s544, 2026-12-01: main = MAIN-READY-128 `e0b259bd` (generation v2-18000; s543 merged twenty-eight batches, MAIN-READY-99 .. -126, each with its sha and content in `docs/session-log.md` s543; s544: s544a = -127, a plain-scalar object is copied before a mutator; s543ag = -128, THE SECOND STRUCTURAL BATCH, the builtin class table).**  Gate
+**382 files / 12,743 rows `Result: PASS`** (measured on merged main); full
 sweep **TOTAL passing 18,829**, GATE clean; corpus-diff population 111
 files; ir-conform 337 / 0; ir-host-leak 31; **EVERYDAY 116 of 122
-(95.1 %)**; **ROSETTA 626 of 650 (96.3 %; the held-out corpus, `tools/rosetta-corpus run`; 547 before the fix batches)**; **14 live IN silent wrongs of ORDINARY code + 104 of rare spellings** (the census moves tasks to ordinary: a rise is the census working) (the two numbers
+(95.1 %)**; **ROSETTA 626 of 650 (96.3 %; the held-out corpus, `tools/rosetta-corpus run`; 547 before the fix batches)**; **13 live IN silent wrongs of ORDINARY code + 103 of rare spellings** (the census moves tasks to ordinary: a rise is the census working) (the two numbers
 `tools/task-triage.pl` prints; exit criterion 1 counts the FIRST since the USER's ruling of 2026-11-24, the
 rare ones are listed known divergences; the split is a first pass from the subjects);
 CPAN board (the round s543ac, measured on MAIN-READY-120, the oracle refreshed): **672

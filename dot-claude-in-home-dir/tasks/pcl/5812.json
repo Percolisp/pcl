@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-01",
+   "description" : "FILED s543ag (Opus 5.5, 2026-12-01), found by the chmod ARITY probe of member 3 (scratch/s543ag/p/k6-chmod.pl row g); PRE-EXISTING: the base 39976605 answers the same.\n\nREPRODUCER (perl 5.40.3 | base 39976605 | tree):\n    open(my $o, \">\", \"/tmp/x-$$\") or die; close $o;\n    my @l = (0600, \"/tmp/x-$$\"); my $c = chmod(@l);\n    print \"c:$c \", sprintf(\"%o\", (stat \"/tmp/x-$$\")[2] & 07777), \"\\n\";\n  perl: c:1 600      PCL: c:0 664\nperl's chmod is `(@)`: ONE flattened list whose first element is the mode.  PCL's p-chmod takes `(mode &rest files)` and flattens only the files (p-flatten-args), so an array argument arrives whole as MODE (to-number of the array = its count) and no file follows.  The fix is in p-chmod: flatten the whole argument list first, then take its head as the mode.  `chown @list` / `utime @list` / `kill @list` have the same shape -- measure them with the fix.\n",
+   "frequency" : "rare",
+   "frequency_reason" : "perlfunc's chmod examples pass the mode as its own literal (`chmod 0755, @executables`); a mode carried inside the array is unusual -- found by the s543ag probe (k6 row g)",
+   "id" : "5812",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `chmod @list` where the MODE is the list's first element takes the whole ARRAY as the mode (`@l = (0600, $f); chmod @l` changes nothing and answers 0; perl 1, the file 600)",
+   "triage" : "in",
+   "triage_reason" : "a core builtin's run-time answer (section 3)"
+}

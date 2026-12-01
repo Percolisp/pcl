@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-01",
+   "description" : "FILED s543ag (Opus 5.5, 2026-12-01), found by the class-change probe of member 2 (scratch/s543ag/p/k3-chomp.pl row k); PRE-EXISTING: the base 39976605 answers the same.  Not the operand extent (chomp is a named unary on the tree, its operand %h): the RUNTIME's chomp of a hash.\n\nREPRODUCER (perl 5.40.3 | base 39976605 | tree):\n    my %h = (k => \"v\\n\", j => \"w\\n\"); my $n = chomp(%h); print \"b:$n [$h{k}][$h{j}]\\n\";\n  perl: b:2 [v][w]      PCL: b:0 [v\\n][w\\n]\nperl: chomp's operand is an lvalue LIST; a hash in it contributes its values (aliases), so they are chomped in place.  `chop %h` the same.\n",
+   "frequency" : "rare",
+   "frequency_reason" : "chomping a whole hash is documented (perlfunc chomp: \"If you chomp a list, each element is chomped\") but unusual; the idiom is `chomp @lines` / `chomp $line` -- found by the s543ag probe (k3 row k), no program we hold uses it",
+   "id" : "5811",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `chomp %h` / `chomp(%h)` chomps nothing -- perl chomps every VALUE of the hash and answers the count removed (`chomp %h` on two \"v\\n\" values: perl 2 and both chomped, PCL 0 and none)",
+   "triage" : "in",
+   "triage_reason" : "a core builtin's run-time answer (section 3)"
+}
