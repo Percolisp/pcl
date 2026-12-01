@@ -539,4 +539,62 @@ print dl(1), dl(0), " $hh{k}\n";
 sub ext { { $_[0] ? (local $g = "in") : 0; print "[$g]" } print "[$g]"; } ext(1); print "\n";
 PERL
 
+# #5796 (s544b): a CHAIN of locals of ONE aggregate -- `local $SIG{INT} = local
+# $SIG{TERM} = sub {...}` (Mojolicious), `local $ENV{A} = local $ENV{B} = $$`
+# (cpanminus) -- was REFUSED: the outer local's own operand, before the term,
+# read as a use of the variable.  perl runs an assignment's right side first,
+# so the LEFT side of the `=` chain runs after the term, hoisted or not.  The
+# SAME operand twice (`local $x = local $x = 5`) restored the value of the
+# chain, not the old one (the inner local was dropped and its `=` wrote the
+# outer variable before the outer local saved it).  Three links, the same
+# key, two elements of one array, a slice, a die through the block, a
+# modifier, a sub called twice, a key read on the left (`local $k{$k{k}} =
+# ...`).  INVERSE: base ed478822 refuses the chains and restores 5 / b,2 / Z.
+test_lt('#5796: a chain of locals of one aggregate localizes every link and restores each', <<'PERL');
+our %h = (a => "A", z => "Z"); our @a = (10, 20, 30); our ($x, %hh) = (1, a => 1);
+sub show { join(",", map { "$_=" . ($h{$_} // "u") } sort keys %h) }
+{ local $SIG{INT} = local $SIG{TERM} = sub { 1 }; print "sig: ", ref $SIG{INT}, " ", ref $SIG{TERM}, "\n"; }
+print "sig after: ", (defined $SIG{INT} ? "set" : "unset"), " ", (defined $SIG{TERM} ? "set" : "unset"), "\n";
+$ENV{PCL_S544B_B} = "orig";
+{ local $ENV{PCL_S544B_A} = local $ENV{PCL_S544B_B} = 4242; print "env: $ENV{PCL_S544B_A} $ENV{PCL_S544B_B}\n"; }
+print "env after: ", (exists $ENV{PCL_S544B_A} ? "set" : "gone"), " $ENV{PCL_S544B_B}\n";
+{ local $h{a} = local $h{b} = local $h{c} = 1; print "three: ", show(), "\n"; }
+print "three after: ", show(), "\n";
+{ local $h{a} = local $h{a} = 2; local $x = local $x = 5; local %hh = local(%hh) = (b => 2);
+  print "same: $h{a} $x ", join(",", %hh), "\n"; }
+print "same after: $h{a} $x ", join(",", %hh), "\n";
+{ local $a[0] = local $a[1] = 7; print "array: @a\n"; }
+print "array after: @a\n";
+{ local @h{qw(a b)} = local $h{c} = 9; print "slice: ", show(), "\n"; }
+print "slice after: ", show(), "\n";
+eval { local $h{a} = local $h{z} = "D"; die "x\n" }; print "die after: ", show(), "\n";
+for my $c (1, 0) { { local $h{a} = local $h{b} = "M" if $c; print "mod $c: ", show(), "\n"; } }
+sub f { local $h{a} = local $h{b} = $_[0]; "$h{a}$h{b}" . g() } sub g { "|$h{a}$h{b}" }
+print f(1), " ", f(2), " ", show(), "\n";
+our %k = (k => "b", b => "B");
+{ local $k{$k{k}} = local $k{k} = "z"; $h{a} = local $h{q} = "Q"; print "keyed: ", join(",", map { "$_=$k{$_}" } sort keys %k), " $h{a}\n"; }
+print "keyed after: ", join(",", map { "$_=$k{$_}" } sort keys %k), " ", show(), "\n";
+PERL
+
+# #5796: the right side of a chain link runs BEFORE its local in perl, so a
+# link whose right side READS what it localizes cannot be hoisted -- it is the
+# LOUD #3370 refusal (perl "101 / 20"; base ed478822 hoisted it and printed
+# "1 / 0": the right side read the new undef).  A different key of the same
+# hash on the right is not a read of the link (`$h{c} = 1` under `local $h{b}`).
+{
+    my $code = <<'PERL';
+our %g = (b => 100); our ($x, $y) = (1, 2);
+my $r = eval { local $x = local $g{b} = $g{b} + 1; "$x $g{b}" };
+print "a: ", ($@ =~ /PCL: local in this expression position is not supported/ ? "refused" : $r), "\n";
+$r = eval { local $x = local $y = $y * 10; "$x $y" };
+print "b: ", ($@ =~ /PCL: local in this expression position is not supported/ ? "refused" : $r), "\n";
+print "after: $x $y $g{b}\n";
+PERL
+    my $err;
+    is(run_cl($code, \$err), "a: refused\nb: refused\nafter: 1 2 100\n",
+       '#5796: a chain link whose right side reads its own target refuses, never reads the new undef');
+    like($err, qr/^PCL: refused statement at .* line 2: .*local in this expression position/m,
+         '... and the transpile announces the refusal');
+}
+
 done_testing();

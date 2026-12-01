@@ -6977,10 +6977,13 @@ sub _real_statement_of {
 }
 
 # The `local`s the statement machinery already owns: the statement's own
-# leading `local`, `delete local`, a signature default (left alone, #3410),
-# and an inner `local` of the SAME operand under a leading one
-# (`local @b = local(@b) = LIST`: both restore at the same block end, LIFO,
-# so the inner one changes nothing observable).
+# leading `local`, `delete local` and a signature default (left alone, #3410).
+# An inner `local` of the SAME operand under a leading one (`local @b =
+# local(@b) = LIST`, `local $h{k} = local $h{k} = 1`) is NOT: left in the
+# statement it lowered as `local X = (X = LIST)`, whose right side wrote the
+# OUTER X before the local saved it, so the scope's end restored LIST
+# (s544b, #5796: perl `local $x = local $x = 5` restores 1; the scalar, hash
+# and element spellings kept 5) -- it is hoisted like any other chain link.
 sub _local_term_reached {
   my ($l, $s) = @_;
   return 1 if $s->schild(0) == $l;
@@ -6993,12 +6996,6 @@ sub _local_term_reached {
     if _after_delete($l);
   for (my $a = $l->parent; $a && $a != $s; $a = $a->parent) {
     return 1 if $a->isa('PPI::Structure::Signature');
-  }
-  my $lead = $s->schild(0);
-  if ($lead->isa('PPI::Token::Word') && $lead->content eq 'local') {
-    my $mine = _local_operand_text($l);
-    my $its  = _local_operand_text($lead);
-    return 1 if defined $mine && defined $its && $mine eq $its;
   }
   return 0;
 }
@@ -7027,16 +7024,6 @@ sub _delete_local_owned {
   return 0 unless Pl::Stmt::is_local_stmt($s);
   my $eq = $l->sprevious_sibling->sprevious_sibling;
   return ($eq && $eq->isa('PPI::Token::Operator') && $eq->content eq '=' && $eq->parent == $s) ? 1 : 0;
-}
-
-# The operand of a `local` word as source text (parens stripped, spaces
-# squeezed) -- the elements _local_operand collects -- or undef.
-sub _local_operand_text {
-  my ($l) = @_;
-  my @op = _local_operand($l) or return undef;
-  (my $t = join '', map { $_->content } @op) =~ s/\s+//g;
-  $t =~ s/^\((.*)\)$/$1/;
-  return $t;
 }
 
 # The elements after a `local` word that form its operand: a variable / glob /
@@ -7388,6 +7375,17 @@ sub _hoist_local_term {
       }
     }
   }
+  # A CHAIN of locals (#5796, s544b; ir-spec 7.2): `local $SIG{INT} = local
+  # $SIG{TERM} = sub {...}`.  perl runs an assignment's RIGHT side first, so
+  # (a) the term's OWN right side runs before its localization -- hoisted, it
+  # would run after and read the new undef: a read there of what the term
+  # localizes declines (`local $x = local $y = $y * 10` read 0, perl 20) --
+  # and (b) the LEFT side of a plain `=` chain whose right side holds the
+  # term runs AFTER the term, as it does once the term is hoisted: those
+  # tokens are not asked (the outer `local $SIG{INT}`, `$h{a} =`).
+  return 0 if _local_rhs_reads_operand(\@op, \%names);
+  my %after = map { refaddr($_) => 1 }
+              map { $_->isa('PPI::Node') ? $_->tokens : ($_) } _local_lhs_after_term($l, $s);
   my ($pre, $mod, $cond) = $compound ? ([$s->schildren], undef, []) : _stmt_modifier_split($s);
   return 0 if defined $mod && $mod !~ /^(?:if|unless)$/;
   # A method invocant that runs calls (`cfg()->m(local …)`, `$o->get->m(…)`)
@@ -7405,7 +7403,7 @@ sub _hoist_local_term {
   }
   for my $t ($s->tokens) {
     last if $t == $l;
-    next if $inv{ refaddr $t } || $pass{ refaddr $t };
+    next if $inv{ refaddr $t } || $pass{ refaddr $t } || $after{ refaddr $t };
     if ($t->isa('PPI::Token::Word')) {
       if ($wide and my @d = _other_key_delete($t, \@op)) { $pass{ refaddr $_ } = 1 for @d; next }
       my $k = $self->_word_before_local($t, $l);
@@ -7497,6 +7495,106 @@ sub _hoist_local_term {
   }
   my @stmts = (@decls, "local $optext$keep$guard;", $body);
   return $self->_replace_statement_by($s, join(' ', @stmts) . $hdtext, scalar @stmts);
+}
+
+# (#5796) The elements left of the `local` term $l that are the LEFT side of
+# a plain `=` chain whose right side holds the term, level by level up to
+# statement $s: `local $SIG{INT} =` before `local $SIG{TERM} = ...`, `$h{a} =`,
+# `my $v =`.  perl evaluates a plain assignment's right side first, so they
+# run AFTER the term.  Between the term and the nearest `=` only operands of
+# the right side may stand (a comma, `=>` or low-precedence word there means
+# the term is not in that right side); left of an `=` only an lvalue's parts
+# (a variable, deref, subscript, list, `->`, a declarator or `local`); an
+# op-assignment (`+=`: its left side runs first) or anything else ends it.
+sub _local_lhs_after_term {
+  my ($l, $s) = @_;
+  my @lhs;
+  for (my $c = $l; $c && $c != $s; $c = $c->parent) {
+    my $in_lhs = 0;
+    for (my $p = $c->sprevious_sibling; $p; $p = $p->sprevious_sibling) {
+      my $op = $p->isa('PPI::Token::Operator') ? $p->content : undef;
+      if (defined $op && $op eq '=') { push @lhs, $p; $in_lhs = 1; next; }
+      if (!$in_lhs) {
+        last if defined $op && $op =~ /^(?:,|=>|and|or|xor|not)$/;
+        last if ($p->isa('PPI::Token::Structure') && $p->content eq ';')
+             || Pl::PExpr::Config::is_statement_modifier_word($p);
+        next;
+      }
+      last unless $p->isa('PPI::Token::Symbol') || $p->isa('PPI::Token::Cast')
+               || $p->isa('PPI::Structure::Block') || $p->isa('PPI::Structure::Subscript')
+               || $p->isa('PPI::Structure::List')
+               || (defined $op && $op eq '->')
+               || ($p->isa('PPI::Token::Word') && $p->content =~ /^(?:my|our|state|local)$/);
+      push @lhs, $p;
+    }
+  }
+  return @lhs;
+}
+
+# (#5796) Does the right side of the `local` term's OWN plain assignment
+# (`local OPERAND = RHS`, the operand @$op) read what the term localizes --
+# a variable of %$names, as a whole or as the same element -- outside an
+# anonymous sub's body (a closure is made, not run)?  A constant-key element
+# of the operand's aggregate under ANOTHER key is not the operand (`local
+# $h{b} = local $h{c} = 1`).  An interpolating string naming the variable
+# counts as a read.  Calls are not asked (a hoist never could see into them).
+sub _local_rhs_reads_operand {
+  my ($op, $names) = @_;
+  my $eq = $op->[-1]->snext_sibling;
+  return 0 unless $eq && $eq->isa('PPI::Token::Operator') && $eq->content eq '=';
+  my $mine = @$op == 2 ? _const_elem_key($op->[0], $op->[1]) : undef;
+  my @base = map { substr($_, 1) } keys %$names;
+  my (@region, %closure);
+  # the right side ends where a lower-precedence operator does: the next
+  # argument (`is(local $h{k} = 19, $h{k})`), a low `and` / `or`, a modifier
+  for (my $r = $eq->snext_sibling; $r; $r = $r->snext_sibling) {
+    last if ($r->isa('PPI::Token::Operator') && $r->content =~ /^(?:,|=>|and|or|xor|not)$/)
+         || ($r->isa('PPI::Token::Structure') && $r->content eq ';')
+         || Pl::PExpr::Config::is_statement_modifier_word($r);
+    push @region, $r;
+  }
+  for my $e (@region) {
+    for my $w ($e->isa('PPI::Node') ? @{ $e->find('PPI::Token::Word') || [] } : ($e)) {
+      next unless $w->isa('PPI::Token::Word') && $w->content eq 'sub';
+      my $b = $w->snext_sibling;
+      $b = $b->snext_sibling while $b && ($b->isa('PPI::Structure::Signature')
+                                          || $b->isa('PPI::Token::Prototype'));
+      $closure{ refaddr $_ } = 1 for $b && $b->isa('PPI::Structure::Block') ? $b->tokens : ();
+    }
+  }
+  for my $t (map { $_->isa('PPI::Node') ? $_->tokens : ($_) } @region) {
+    next if $closure{ refaddr $t };
+    if ($t->isa('PPI::Token::Symbol')) {
+      next unless $names->{ $t->symbol };
+      my $theirs = $mine && $t->content =~ /^\$/ ? _const_elem_key($t, $t->snext_sibling) : undef;
+      return 1 unless $theirs && $theirs->[0] eq $mine->[0] && $theirs->[1] ne $mine->[1];
+    } elsif ($t->isa('PPI::Token::Quote::Double') || $t->isa('PPI::Token::Quote::Interpolate')
+             || $t->isa('PPI::Token::HereDoc')) {
+      my $text = $t->isa('PPI::Token::HereDoc') ? join('', $t->heredoc) : $t->content;
+      return 1 if grep { $text =~ /[\$\@]\s*\{?\s*\Q$_\E\b/ } @base;
+    }
+  }
+  return 0;
+}
+
+# [AGGREGATE, KEY] when $sym (a `$` symbol) and $sub (its subscript) are an
+# element with a CONSTANT key -- a bareword, a non-interpolating or sigil-free
+# string, a non-negative integer index -- else undef.
+sub _const_elem_key {
+  my ($sym, $sub) = @_;
+  return undef unless $sym && $sym->isa('PPI::Token::Symbol') && $sub
+                   && $sub->isa('PPI::Structure::Subscript');
+  my @k = $sub->schildren;
+  return undef unless @k == 1 && $k[0]->isa('PPI::Statement::Expression');
+  my @e = $k[0]->schildren;
+  return undef unless @e == 1;
+  my $e = $e[0];
+  my $key = $e->isa('PPI::Token::Word') ? $e->content
+          : ($e->isa('PPI::Token::Number') && $e->content =~ /^\d+$/) ? 0 + $e->content
+          : ($e->isa('PPI::Token::Quote::Single') || $e->isa('PPI::Token::Quote::Literal')) ? $e->string
+          : ($e->isa('PPI::Token::Quote::Double') && $e->content !~ /[\$\@\\]/) ? $e->string
+          : undef;
+  return defined $key ? [$sym->symbol, $sub->start->content . $key] : undef;
 }
 
 # A comma that separates the variables of a declaration's list (`my ($x, $y)
