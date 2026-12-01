@@ -170,3 +170,12 @@
   REJECTED and counted as `runaway`, one candidate process at a time; the count goes into its report (a real cost of
   statement-level deletion).  For the method review: any mechanised reducer needs this cap by design.
 * WP7 launched 23:2x (the verified set at three granularities, module level first; both held-out sets).  THREE study agents run.
+
+## 23:3x  THE USER: the machine is the project's alone -- do whatever is best to get the work done.  s545b LAUNCHED
+* **s545b** (`s545/s545b-prompt.md`; a new worktree; v2-18300; IDs 6000-6019): the two causes that hold 60 of the fresh
+  sample's 86 failures -- #4282 (a script's first run prints its plan twice: fix the GENERAL fact, the exit-time build
+  re-running compile-time effects) and #5881 (`use Test2::V0`: a census of what real programs use, then the real stack if
+  at most three generic fixes make it run, else a shim over the TAP layer; ruled in advance).  It is item 2 of the USER's
+  queue.  Its bar: `--corpus pwc run` BEFORE (386 of 472) -> AFTER, confined; sample A becomes a tuned corpus, B stays unread.
+* The binding constraint is the account's usage limit, not the box: FOUR agents now (WP3, WP4, WP7, s545b).  NEXT as one
+  returns: s545c (the sample's eight small causes: #5882 #5884 #5885 #5886 #5887 #5888 #5889 #5890), WP5.
