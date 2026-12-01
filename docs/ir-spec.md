@@ -979,6 +979,16 @@ resolves the referent, and `is-ref` on the wrapper is its only discriminator:
   callee -- any perl keyword, `length(abc)` as much as `pipe(R, W)`, whose
   bareword operands are handles -- and a name only a run-time glob assignment creates
   keep the call reading.  Under `use strict` nothing changes.
+- **Under `use strict` (strict subs) a bareword after a unary `+ ! ~ \ not`
+  that the compiler cannot place is the fourth `(p-bareword-value "NAME")`
+  site** (normative, s545b, #5881).  perl refuses such a bareword unless a sub
+  of that name exists (only `-WORD` is its own string), so in a program that
+  compiles it is a call; the compiler cannot see a sub an import installs
+  through a glob, and an ALL-CAPS name was already guessed a call while any
+  other spelling read as the string.  Example: Test2::Util::HashBase installs
+  `_IS_CANON`, and `$self->{+_IS_CANON}` reads that sub's value, not the key
+  `"_IS_CANON"`.  `-WORD`, a literal `{_FOO}` key and `+WORD` under `no
+  strict` keep the string.
 
 - **A TYPEGLOB is the one payload whose ref-ness lives on the box, not on the
   object** (normative, task #423). Perl distinguishes a glob *value*
@@ -7260,6 +7270,36 @@ change the outcome: every serious condition is handled, an `exit` an import
 calls during the compile ends the build only, and the process leaves with
 the program's status. Example: `BEGIN { print "b\n" } use M;` where `M`'s
 body prints `m` prints `b`, `m` on its first run as on every later one.
+
+**A build of a text that has already run evaluates nothing of it at compile
+time** (normative, s545b, task #4282). Two builds compile a text the image
+has already run: the exit-time build of the script and the DEFERRED build of a
+module a nested load ran from its text (#4963). Both bind
+`*p-build-after-run*`, under which `p-eval-always` takes the situations
+`(:load-toplevel :execute)` (`%p-eval-always-situations`) -- as `p-BEGIN` and
+a sub install already do in any fasl build (`*pcl-fasl-build*`). So the build
+needs nothing from re-evaluation (every package, declaration and import of the
+text is in force in the image) and repeats none of its effects: no `import`
+runs a second time -- not to STDOUT, STDERR, the TAP layer's own descriptor,
+a file or `%ENV` -- and no import re-installs a sub a later BEGIN block of the
+module replaced. The fasl is the same (every form keeps `:load-toplevel`).
+Example: `use Test::More tests => 2; ok(1); ok(1);` prints `1..2` once on its
+first run (it printed it again after the program, through the TAP layer's dup
+of fd 1, #3530); a module that wraps at BEGIN a sub its `use` imported keeps
+the wrap on the run that defers its build. A module's OWN first build (its
+text has not run yet) still evaluates its `use`s at compile time -- the
+reader needs their packages -- so an import with an external effect runs
+twice on that one run (`docs/not-supported.md` ns-first-run).
+
+**A phase block runs in its own package** (normative, s545b): the thunk a
+CHECK / UNITCHECK / INIT / END block becomes binds `*pcl-current-package*` to
+the package the block stands in, as a sub body binds its home package. A
+string eval, a symbolic name or `caller` inside it answers that package, also
+for a MODULE's block, which runs from the phase queues long after its unit's
+text. Example: `package M; INIT { eval 'print __PACKAGE__' }` in a `use`d
+module prints `M`, not `main`. And a string eval reads its transpiled text in
+`:pcl` whenever the caller's `*package*` is not a Perl package (the END phase
+runs after the text load restored CL-USER): `END { eval 'print 1' }` works.
 `pcl --no-cache`, `-e`, a script from STDIN and `-n`/`-p` run their temporary
 text through the same loader (`%p-load-script-text`).
 

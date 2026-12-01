@@ -248,6 +248,27 @@ put($d1, 'LmN1', "package LmN1; use LmN2; sub v { LmN2::v() . '1' } 1;\n", 100);
     unlike($t, qr/-> (?:fasl-build|TEXT)/, '... and compiles nothing');
 }
 
+# s545b (#5881): a DEFERRED build compiles a module that has already RUN from
+# its text, and its compile pass re-ran the module's imports -- undoing what
+# the module's own BEGIN block did after the import: LmW2 wraps the `getter'
+# LmW3's import installs, and the deferred build re-installed the plain one
+# for the rest of the run (Test2::API::Instance wraps its `formatter' so, and
+# a first Test2 run died `Can't call method "new_root"').  Now nothing of an
+# already-run text runs at its build (*p-build-after-run*).  Probed 5.40.3:
+# `wrapped(plain)'; INVERSE: b71c3dcd answers `plain' on the first run.
+put($d1, 'LmW3', "package LmW3; sub import { my \$c = caller; no strict 'refs'; no warnings 'redefine'; *{\"\${c}::getter\"} = sub { 'plain' } } 1;\n", 100);
+put($d1, 'LmW2', "package LmW2; use LmW3; BEGIN { my \$o = \\&getter; no warnings 'redefine'; *getter = sub { 'wrapped(' . \$o->() . ')' } } 1;\n", 100);
+put($d1, 'LmW1', "package LmW1; use LmW2; sub v { LmW2::getter() } 1;\n", 100);
+{
+    my %all = (env => { PCL_COMPILE_DIRS => '*' });
+    my ($o, $t) = run_pcl('use LmW1; print LmW1::v()', %all);
+    is($o, 'wrapped(plain)', 'a deferred build keeps a BEGIN-time wrap of an imported sub (first run)');
+    like($t, qr/^PCL: module LmW2\.pm -> fasl-build \(deferred\)/m,
+         '... the wrapping module is the deferred build');
+    ($o, $t) = run_pcl('use LmW1; print LmW1::v()', %all);
+    is($o, 'wrapped(plain)', '... and the same from the cache');
+}
+
 # #4987: a program built on PCL's own vendored PPI (`use lib` of that very
 # directory).  PPI::Exception::ParserRejection uses PPI::Exception: the
 # smallest pair of PPI modules where one depends on another.  PPI::Exception

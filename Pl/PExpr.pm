@@ -4779,12 +4779,13 @@ sub handle_subcalls {
         my $prev_is_unary     = 0;
         my $prev_is_value_op  = 0;
         my $prev_is_separator = 0;
+        my $prev_unary_op     = '';
         if ($i > 0) {
           my $prev_tok = $e->[$i - 1];
           my $prev_op  = $self->is_token_operator($prev_tok);
           if (defined $prev_op) {
             my %unary_ops = map { $_ => 1 } ('+', '-', '!', '~', '\\', 'not');
-            if    ($unary_ops{$prev_op})                 { $prev_is_unary     = 1 }
+            if    ($unary_ops{$prev_op})                 { $prev_is_unary = 1; $prev_unary_op = $prev_op }
             elsif ($prev_op eq ',' || $prev_op eq '=>')  { $prev_is_separator = 1 }
             else                                         { $prev_is_value_op  = 1 }
           }
@@ -4833,6 +4834,21 @@ sub handle_subcalls {
             : ($prev_is_unary || $prev_is_value_op || $prev_is_separator
                || $callable_fb eq 'not-yet' || $already || $qualified_unknown);
         if ($is_op_context) {
+          # STRICT SUBS: perl refuses a bareword after `+ ! ~ \ not` unless a
+          # sub of that name exists (only `-WORD` is its own string), so a
+          # program that compiles CALLS it.  This compiler cannot always see
+          # the sub -- one an import installs through a glob (a HashBase-style
+          # `_IS_CANON', read as `$self->{+_IS_CANON}') -- so the IMAGE is
+          # asked (p-bareword-value: the call when the sub exists, else the
+          # text).  A fresh token carries the mark (see the arm above).
+          # s545b, #5881 (Test2::API::Context's release).
+          if ($strict_subs && $prev_is_unary && $prev_unary_op ne '-'
+              && $callable_fb eq 'no' && !$already) {
+            my $w = PPI::Token::Word->new($now->content);
+            $w->{_bareword_runtime} = 1;
+            $e->[$i] = $w;
+            next;
+          }
           $self->_mark_unplaceable_bareword($now, $sub_name, $callable_fb);
           next;
         }

@@ -5104,13 +5104,18 @@ once, in perl's order — and builds the compiled file after the program has
 ended, in the same process (ir-spec §9, "THE BUILDING RUN RUNS THE TEXT").  Two
 things stay different from perl:
 
-* **An `import` with an external side effect happens twice on that run.**  The
-  build compiles the program's text, and a compile-time `use M` calls
-  `M->import` again (the module itself is already loaded, so its body does not
-  run again).  The second call comes AFTER the program, with STDOUT and STDERR
-  pointed at `/dev/null`, and an `exit` or a die inside it ends the build only.
-  An import that writes a file, takes a lock or reads STDIN does so a second
-  time.  Every later run is perl's.  Owner: #2702.
+* **Since s545b (#4282) the build after the program runs NOTHING of it again**
+  (ir-spec "A build of a text that has already run"): the script's `import`s
+  happen once, as in perl (the build used to call each `M->import` again
+  after the program -- Test::More's `tests => N` printed its plan twice).
+  **What is left is a MODULE's own first build** (listed, rare): the run that
+  first meets a module compiles its fasl BEFORE loading it, and that compile
+  pass evaluates the module's own `use` lines (the reader needs their
+  packages), so an import the MODULE calls runs twice on that one run -- an
+  import with an external effect (printing, a file, a lock) does it twice.
+  Probed s545b: a module that says `use Dup;` where Dup's import prints through
+  a dup of STDOUT prints twice on the first run, once on every later run.
+  Owner: #2702.
 * **A program that never ends in an ordinary way is never cached.**  The build
   runs only at an ordinary exit: the end of the program, `exit N`, or an
   uncaught run-time die, in the process that started the program, after its
@@ -5309,3 +5314,60 @@ count, which also tells it when to call `DESTROY`); PCL runs on SBCL's garbage
 collector, which keeps no count -- the reason `DESTROY` runs only at exit.
 
 Task: #1006.
+
+<a id="ns-tap-layer-rare"></a>
+## Test::More's TAP layer: rare spellings that answer differently (s545b, listed)
+
+PCL's `Test::More` / `Test::Simple` / `Test::Builder` are its own TAP layer
+(`cl/pcl-test.lisp`, `docs/tap-assertion-audit.md`), not perl's Test2 stack.
+Shapes nobody writes on purpose, probed against perl 5.40.3 and LISTED here as
+one family (the s545 ruling on rare findings), not fixed:
+
+* **`done_testing` called twice**: perl fails a row `done_testing() was
+  already called at FILE line N` (exit 1); PCL's second call is silent (exit
+  0).  One call -- with or without a plan, with or without N -- is perl's
+  (s545b, #4282 (c)).
+
+<a id="ns-no-module-unimport"></a>
+## `no MODULE` for a module that is not a pragma does nothing (s545b, listed)
+
+perl's `no M LIST;` is `BEGIN { require M; M->unimport(LIST) }`.  PCL drops
+the statement for every module that is not one of its pragmas: `M` is not
+loaded and `M->unimport` is not called.  Probed 5.40.3: a module whose
+`unimport` prints `unimport` prints it under perl, nothing under PCL.  Rare in
+the corpora (no `no Moose;` / `no Moo;` / `no MODULE` line in the board's
+dists or the Rosetta corpus).  The pragmas (`no strict`, `no warnings`, `no
+feature`, ...) and `no lib` have their own paths and are not this entry
+(`no overload OP` is #1569).
+
+<a id="ns-test2"></a>
+## Test2::V0 and perl's Test2 stack: what differs (s545b, listed)
+
+Since s545b (#5881) a program that says `use Test2::V0` (or any `Test2::`
+module) runs perl's OWN Test2 stack as text, as perl does: `is` / `isnt` /
+`like` / `unlike` / `ok` / `pass` / `fail` / `note` / `diag` / `plan` /
+`done_testing` / `skip_all` / `subtest` / `dies` / `lives` / `warnings` /
+`warning`, the comparison builders (`hash`, `array`, `bag`, `field`, `item`,
+`end`, `U`, ...), `-no_srand` and the srand note answer as perl's (probe table
+`scratch/s545b/m2/v-table.txt` in the s545b worktree: 17 of 20 shapes =
+perl).  `Test::More`, `Test::Simple`, `Test::Builder` and `Test2::Bundle::More`
+stay on PCL's own TAP layer.  What differs, probed against perl 5.40.3:
+
+* **`can_ok` / `isa_ok` / `DOES_ok` of Test2::Tools::Class die** (`Can't call
+  method "trace" on an undefined value`): a PCL bug of its own, #6000 (an
+  anonymous sub with a prototype, made in a `for` loop inside BEGIN, reads its
+  `my` variables as undef).
+* **`todo REASON => sub { ... }` leaks the TODO to every later row**: Test2::Todo
+  ends its TODO in `DESTROY`, and PCL runs `DESTROY` at program exit only
+  (`docs/point4-decisions-s539.md`).  `my $todo = todo 'why'; ...; $todo->end;`
+  is perl's.
+* **`use Test2::V0` and `use Test::More` in ONE program** die with an untidy
+  `sb-ext:name-conflict` at the second import (perl warns `Prototype mismatch`
+  and runs): the TAP layer's names and Test2's collide.  Rare -- a program
+  picks one of the two.
+* **`use Test2::V0 qw(-no_srand)`** (an explicit import list) prints one
+  mis-parse detector notice per assertion name on STDERR (`'main::is' was
+  parsed as a call of a sub it did not know ...`); STDOUT and the exit status
+  are perl's.
+* **The first run of a program after Test2's modules changed compiles them**:
+  about 90 s for `Test2::V0` on this box, once (`docs/caching.md`).

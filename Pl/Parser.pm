@@ -9067,45 +9067,34 @@ sub _process_scheduled_block {
       $self->_emit("");
     });
   }
-  elsif ($type eq 'END') {
-    # END blocks execute at program exit — route to definitions bucket.
-    # Push a lambda to *end-blocks* (push gives LIFO = correct reverse order)
+  elsif ($type eq 'END' || $type eq 'CHECK' || $type eq 'UNITCHECK' || $type eq 'INIT') {
+    # A THUNK pushed onto its phase's list (push = LIFO), in the definitions
+    # bucket: END at program exit, CHECK / UNITCHECK in reverse order and
+    # INIT in source order at the compile->run boundary
+    # (p-run-compile-phase-blocks) -- a mid-file INIT must not run at its
+    # source position.
+    #
+    # The thunk RUNS IN ITS OWN PACKAGE, as a sub body does (p-sub binds
+    # *pcl-current-package* to its home): perl compiles the block as a sub
+    # of the package it stands in, so a string eval, a symbolic name or
+    # `caller' inside it answers that package.  Run from a phase list it saw
+    # whatever package was current when the list was drained -- main, for a
+    # MODULE's block: Test2::API's `INIT { eval 'END { test2_set_is_end() }'
+    # }' installed an END block calling &main::test2_set_is_end (s545b,
+    # #5881; ir-spec "phase blocks").
+    my $list = $type eq 'END'   ? '*end-blocks*'
+             : $type eq 'CHECK' ? '*check-blocks*'
+             : $type eq 'INIT'  ? '*init-blocks*'
+             :                    '*unitcheck-blocks*';
+    (my $perl_pkg_q = $prev_pkg) =~ s/(["\\])/\\$1/g;
     $self->_with_bucket('definitions', sub {
       $self->_emit(";; $perl_code");
       $self->_emit("(push (lambda ()");
+      $self->_emit("  (let ((*pcl-current-package* \"$perl_pkg_q\"))");
       $self->indent_level($self->indent_level + 2);
       $process->();
       $self->indent_level($self->indent_level - 2);
-      $self->_emit("  ) *end-blocks*)");
-      $self->_emit("");
-    });
-  }
-  elsif ($type eq 'CHECK' || $type eq 'UNITCHECK') {
-    # Collected during load (compile phase), run in reverse order at the
-    # compile->run boundary by (p-run-compile-phase-blocks) — the same
-    # thunk-collector pattern END blocks use (push = LIFO = reverse).
-    my $list = $type eq 'CHECK' ? '*check-blocks*' : '*unitcheck-blocks*';
-    $self->_with_bucket('definitions', sub {
-      $self->_emit(";; $perl_code");
-      $self->_emit("(push (lambda ()");
-      $self->indent_level($self->indent_level + 2);
-      $process->();
-      $self->indent_level($self->indent_level - 2);
-      $self->_emit("  ) $list)");
-      $self->_emit("");
-    });
-  }
-  elsif ($type eq 'INIT') {
-    # Collected during load, run in SOURCE order at the compile->run
-    # boundary (after CHECKs), before any main runtime code — a mid-file
-    # INIT must not run at its source position.
-    $self->_with_bucket('definitions', sub {
-      $self->_emit(";; $perl_code");
-      $self->_emit("(push (lambda ()");
-      $self->indent_level($self->indent_level + 2);
-      $process->();
-      $self->indent_level($self->indent_level - 2);
-      $self->_emit("  ) *init-blocks*)");
+      $self->_emit("  )) $list)");
       $self->_emit("");
     });
   }

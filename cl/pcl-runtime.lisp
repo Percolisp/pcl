@@ -664,15 +664,19 @@
 ;;;                  form (so the rest of the file reads the name THROUGH its
 ;;;                  cell) and its initialiser is not a compile-time form.
 ;;;
-;;; THE EXIT-TIME BUILD of a script's fasl (task #4282) is the one build whose
-;;; text has ALREADY RUN in the compiling image (%p-run-exit-build, after the
-;;; END blocks): every package, declaration, `use' and import of the program is
-;;; in force there.  So there p-eval-always ALSO moves to load time
-;;; (*p-build-after-run*, %p-eval-always-situations): the compile pass adds no
-;;; definition the image lacks, and re-running a `use' re-ran its IMPORT with
-;;; its effects live -- Test::More's `tests => N' printed its plan a second
-;;; time through the TAP layer's own dup of descriptor 1, an import that writes
-;;; a file wrote it twice.  The fasl is the same: the forms keep :load-toplevel.
+;;; TWO BUILDS COMPILE A TEXT THAT HAS ALREADY RUN in the compiling image: the
+;;; exit-time build of a script's fasl (%p-run-exit-build, after the END
+;;; blocks; task #4282) and the deferred build of a module a nested load ran
+;;; from its text (%p-build-deferred-fasls, #4963).  Every package,
+;;; declaration, `use' and import of that text is in force there.  So there
+;;; p-eval-always ALSO moves to load time (*p-build-after-run*,
+;;; %p-eval-always-situations): the compile pass adds no definition the image
+;;; lacks, and re-running a `use' re-ran its IMPORT with its effects live --
+;;; Test::More's `tests => N' printed its plan a second time through the TAP
+;;; layer's own dup of descriptor 1, an import that writes a file wrote it
+;;; twice, an import that installs a sub UNDID the module's own BEGIN-time
+;;; wrap of it (Test2::API::Instance's `formatter', s545b).  The fasl is the
+;;; same: the forms keep :load-toplevel.
 ;;;
 ;;; `load`ing the resulting fasl therefore runs the module exactly once, in
 ;;; the same order a source load runs it — the semantics the session-251
@@ -689,11 +693,14 @@
    the commentary above and docs/module-double-exec-bug.md.")
 
 (defvar *p-build-after-run* nil
-  "True only while the exit-time build (%p-run-exit-build) compiles the text
-   of a program that has just RUN in this image (task #4282): p-eval-always's
-   forms then run at the fasl's LOAD only -- their effects are already in the
-   image, and running them again at compile time repeated the program's own
-   (an import's output, a file it writes).  See the commentary above.")
+  "True only while a fasl is built from a text that has ALREADY RUN in this
+   image -- the exit-time build of a script (%p-run-exit-build, task #4282)
+   and the deferred build of a module a nested load ran from its text
+   (%p-build-deferred-fasls, #4963): p-eval-always's forms then run at the
+   fasl's LOAD only.  Their effects are already in the image, and running
+   them again at compile time repeated the program's own (an import's
+   output, a file it writes) or undid what a BEGIN block did after the
+   import (a wrapped sub).  See the commentary above.")
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (defun %p-sub-situations ()
@@ -719,9 +726,10 @@
     "The EVAL-WHEN situations of p-eval-always (a `use', `our', a package, a
      hoisted pragma): all three normally -- the reader and the compiler need
      them in force for the forms after them, in a module fasl build too --
-     and load+execute only in the exit-time build of a program that has
-     already run in this image (*p-build-after-run*, task #4282), where they
-     are in force already and running them again repeats their effects."
+     and load+execute only when the text being compiled has already run in
+     this image (*p-build-after-run*: the exit-time build, a deferred module
+     build; task #4282), where they are in force already and running them
+     again repeats their effects."
     (if *p-build-after-run*
         '(:load-toplevel :execute)
         '(:compile-toplevel :load-toplevel :execute)))
@@ -20950,9 +20958,18 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
                  ;; pp_leaveeval mortal-copies the value it leaves with, so
                  ;; `for (eval '$x') { $_ = 9 }` must not write into $x.  Same
                  ;; one reading as the block form and as a sub's exit.
+                 ;; THE READER'S PACKAGE: the text's first forms are unqualified
+                 ;; PCL macros, so it is read where :pcl is in force -- the
+                 ;; caller's *package* when that is a Perl package, else :pcl
+                 ;; itself.  An END block runs after the text load restored
+                 ;; CL-USER, and `END { eval 'print 1' }' died "The function
+                 ;; common-lisp-user::p-defpackage is undefined" (s545b).
                  (result   (%p-leavesub
                             (catch :p-return
-                              (let ((*package* *package*)
+                              (let ((*package* (if (member (load-time-value (find-package :pcl))
+                                                           (package-use-list *package*))
+                                                   *package*
+                                                   (load-time-value (find-package :pcl))))
                                     (*pcl-current-package* *pcl-current-package*)
                                     (eof '#:eof))
                                 (with-input-from-string (in cl-text)
@@ -30053,7 +30070,7 @@ would consume, so it dies naming the stream (rule 12)."
    derived from it AT CALL TIME, never resolved at load time.")
 (push (lambda () (setf *pcl-cache-dir* (%p-default-cache-dir)))
       sb-ext:*init-hooks*)
-(defparameter *pcl-cache-generation* "v2-18200"
+(defparameter *pcl-cache-generation* "v2-18300"
   "Mixed into cache paths together with the effective pipeline; bump on any
    codegen change that invalidates cached module transpiles (pipeline flips,
    major emission changes).")
@@ -31989,15 +32006,20 @@ would consume, so it dies naming the stream (rule 12)."
 
 (defun %p-build-deferred-fasls ()
   "Build the fasls nested loads deferred (task #4963) until none is left.  Each
-   such module is already LOADED -- it ran from its text -- and compiling it
-   again is safe for the reason any fasl build is (*pcl-fasl-build*: the
-   compile pass runs none of the module's own forms, only the idempotent ones
-   the reader needs).  The fasl is for the NEXT run; this one is not loaded."
-  (loop while *p-deferred-fasl-builds*
-        do (destructuring-bind (source lisp fasl) (pop *p-deferred-fasl-builds*)
-             (%p-fasl-note "PCL: module ~A -> fasl-build (deferred)~%"
-                           (file-namestring source))
-             (%p-build-module-fasl-1 lisp fasl))))
+   such module is already LOADED -- it ran from its text -- so its compile
+   pass must run NOTHING of it again (*p-build-after-run*, as the exit-time
+   build of a script): *pcl-fasl-build* keeps its BEGIN blocks and sub
+   installs for the fasl's load, and p-eval-always waits for the load too.
+   Before s545b the compile pass re-ran every `use''s import, and an import
+   that re-installs a sub the module's own BEGIN block had since WRAPPED
+   (Test2::API::Instance's `formatter') undid the wrap for the rest of this
+   run.  The fasl is for the NEXT run; this one is not loaded."
+  (let ((*p-build-after-run* t))
+    (loop while *p-deferred-fasl-builds*
+          do (destructuring-bind (source lisp fasl) (pop *p-deferred-fasl-builds*)
+               (%p-fasl-note "PCL: module ~A -> fasl-build (deferred)~%"
+                             (file-namestring source))
+               (%p-build-module-fasl-1 lisp fasl)))))
 
 (defun %p-build-module-fasl-1 (lisp-path fasl-path)
   "%p-build-module-fasl's compile.

@@ -45,7 +45,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 60;
+plan tests => 62;
 
 sub run_cl {
     my ($code) = @_;
@@ -508,3 +508,27 @@ test_cl('a bare paren list still calls a declared, imported, constant or builtin
   . qq{package P; our \$AUTOLOAD; sub AUTOLOAD { "AL" } our \@d = (nosub); package main;\n}
   . qq{my \@t = (time); print "\@a \@b \@c ", (curdir), " ", (K), " \@P::d ", scalar(\@t), "\\n";},
     "F later L . 7 nosub 1\n");
+
+# ── s545b (#5881): `+WORD` under STRICT SUBS is a CALL ─────────────────────────
+# perl refuses a bareword after `+ ! ~ \ not` under strict subs unless a sub of
+# that name exists (only `-WORD` is its own string), so in a program that
+# compiles it is a call.  A sub an import installs through a glob is invisible
+# to this compiler (Test2::Util::HashBase's `_IS_CANON', read as
+# `$self->{+_IS_CANON}'), and a name that is not ALL-CAPS-shaped read as the
+# STRING -- Test2::API::Context's release() then croaked on every context.  The
+# image is asked now (p-bareword-value).  Probed 5.40.3; INVERSE: on b71c3dcd
+# rows 61 and 62 fail (`+_FOO` read the key "_FOO").  Row 62 holds the
+# breaking shapes beside one more `+_FOO` read: `-WORD` stays the string, a
+# literal `{_FOO}` key stays the key, and `+WORD` under `no strict` with no
+# sub stays perl's string.
+test_cl('+WORD under strict subs calls a glob-installed sub: _FOO, lowercase, exists',
+    qq{use strict;\nBEGIN { no strict 'refs'; *{"main::_FOO"} = sub () { 'foo' }; *{"main::low"} = sub () { 'baz' } }\n}
+  . qq{my \$h = { foo => 1, baz => 3 };\n}
+  . qq{print \$h->{+_FOO}, " ", \$h->{+low}, " ", (exists \$h->{+_FOO} ? "e" : "ne"), "\\n";},
+    "1 3 e\n");
+test_cl('+WORD under strict subs: -WORD, a literal key and no-strict +WORD stay strings',
+    qq{use strict;\nBEGIN { no strict 'refs'; *{"main::_FOO"} = sub () { 'foo' } }\n}
+  . qq{my %h = (foo => 1, '-bar' => 4, _FOO => 9);\n}
+  . qq{print \$h{+_FOO}, \$h{-bar}, \$h{_FOO}, "\\n";\n}
+  . qq{{ no strict; my %g = (nosub => 5); print \$g{+nosub}, "\\n"; }},
+    "149\n5\n");

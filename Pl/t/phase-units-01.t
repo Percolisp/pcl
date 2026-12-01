@@ -166,4 +166,28 @@ row('${^GLOBAL_PHASE} names each phase (#2761)',
 run(q{p06.pl});
 row('... and from the cached fasl', q{p06.pl}, "b:START\nm:START\nu:START\nc:CHECK\ni:INIT\nr:RUN\neb:RUN\ne:END\n", '', 0);
 
+# A phase block RUNS IN ITS OWN PACKAGE (s545b, #5881): perl compiles CHECK /
+# INIT / END as subs of the package they stand in, so a string eval inside one
+# answers that package.  A module's blocks ran from the phase queues in
+# package main: Test2::API's `INIT { eval 'END { test2_set_is_end() }' }`
+# installed an END calling &main::test2_set_is_end.  And a string eval inside
+# an END block died "The function common-lisp-user::p-defpackage is undefined"
+# (the END phase runs after the text load put CL-USER back).  Probed 5.40.3;
+# INVERSE: on b71c3dcd p07 prints `c: main`, `i: main`, the main END's eval
+# fails with that message and the module's two END lines are missing.
+put('lib/PkgPhase.pm', <<'PM');
+package PkgPhase;
+sub hi { print "PkgPhase::hi\n" }
+CHECK { eval 'print "c: ", __PACKAGE__, "\n"' }
+INIT { eval 'print "i: ", __PACKAGE__, "\n"; END { hi() }; 1' or die $@ }
+END { eval 'print "e: ", __PACKAGE__, "\n"' }
+1;
+PM
+put('p07.pl', qq{use lib "lib"; use PkgPhase; END { eval 'print "main end\\n"; 1' or print "err: \$@" } print "run\\n";\n});
+my $p07 = "c: PkgPhase\ni: PkgPhase\nrun\nPkgPhase::hi\nmain end\ne: PkgPhase\n";
+row('a module\'s CHECK / INIT / END run in its package; a string eval in END works',
+    q{--no-cache p07.pl}, $p07, '', 0);
+run(q{p07.pl});
+row('... and from the cached fasl', q{p07.pl}, $p07, '', 0);
+
 done_testing();
