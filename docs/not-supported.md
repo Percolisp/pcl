@@ -784,7 +784,7 @@ Inside the pragma's lexical region they count the string's UTF-8 OCTETS:
 back the bytes as characters 0-255 (2-, 3- and 4-argument, and the lvalue
 writes).  JSON::PP's incremental parser in character mode works
 (`t/119_incr_parse_utf8.t` rows 19-24), and so does Data::Dumper's
-`{ use bytes; length }` test that picks `\x{...}` for a wide string.  Four
+`{ use bytes; length }` test that picks `\x{...}` for a wide string.  Five
 limits stay LISTED:
 - a string of characters below 256 answers as NOT upgraded (bytes =
   characters): perl answers by the string's UTF-8 flag, which PCL does not
@@ -801,6 +801,11 @@ limits stay LISTED:
 - a write through a substr WINDOW (`for (substr(...))`, `\substr(...)`, a sub
   argument) of a wide string under the pragma DIES (rule 12: the window
   re-anchors by characters).
+- a `substr` handed DIRECTLY to `sprintf` / `printf` under the pragma reads
+  CHARACTERS in perl (`printf "%vd", substr($w, 2, 1)` formats the third
+  character; `my $x = substr($w, 2, 1)` is the third byte) -- a quirk of perl`s
+  deferred substr value; PCL answers the byte in both spellings (s545, rare,
+  listed and not chased).
 
 **Every OTHER operator under the pragma is still listed:** perl's `use bytes`
 makes them see the UTF-8 *bytes* of characters above 255 too (`sprintf "%vd",

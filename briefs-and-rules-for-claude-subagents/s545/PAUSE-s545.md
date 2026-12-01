@@ -115,3 +115,21 @@
   reproducer of our own** (a user's first run of a program that loads Digest::SHA may die: check on three fresh cache
   directories and on a quiet box); Math::BigInt's first compile timed alone.
 * AT ITS REPORT, CHECK: the warm-up log holds no sample program; the build's counts; the number as printed.
+
+## 21:4x  s545a MERGED = MAIN-READY-130 `c01771fb` (v2-18200); THE FRESH SAMPLE: 386 of 472; THE METHOD REVIEW runs
+* **s545a**: MERGE-READY `a2a6a418`, rebased over the records (no conflict), fast-forward.  The review probes (ten files,
+  `review/pa/`): members 1 and 3 = perl; member 2 = perl but for the listed limits and one perl quirk now listed (a `substr`
+  handed directly to `sprintf` under `use bytes`).  The merge gate: run 1 FAILED one row (`use-base-phase-01.t` 11, empty
+  output beside s544c's warm-up leg: #4904's FOURTH sighting, appended; alone 3 of 3), **run 2 382 files / 12,760 rows
+  PASS** (`legs/gate-130-run2.log`), ROSETTA 626 of 650.  The companion `--all --quick` on merged main (owed for the
+  skip-registry edit; the batch had not run it): 135 OK / 104 XDIFF, 0 NEW / 1 FIXED (op/pos.t 32, edited out by hand) /
+  0 LOST.  Closed by the batch: #5860 #5642 #332 #5647.  Marker `MAIN-READY-130`.  Triage 17 ordinary + 106 rare.
+* **s544c**: `PWC-A: 386 of 472 identical to perl (81.8 %)` on -129 (one run, confined, exclusive, 21:04).  In its census;
+  its task files (#5880-#5891 so far, appends to #502 #4282 #5757) are uncommitted in main's store and go in with ITS merge.
+  AT ITS MERGE: the confinement commit stays its own; re-run `method/wp2/sampleA-test.pl` and `capture.pl`.
+* **THE METHOD REVIEW (#5808)**: ordered by the USER 20:4x ("it will never work"; then: do what seems reasonable; and
+  STANDING: a meta-level look every two or three sessions).  WP6, WP1, WP2 are BACK (reports saved by me into
+  `~/pcl-agent-scratch/s545/method/wp{1,2,6}/REPORT.md` from the agents' last messages: a subagent cannot create a
+  `REPORT.md`).  WP3 and WP4 launched 21:1x (they write `REPORT.txt`).  WP5 and WP7 to launch when one of them is back.
+  Then the synthesis is mine: `docs/method-review-s545.md`.
+* OWED: a round covering -129 and -130; the CI run of this push READ before the next merge.

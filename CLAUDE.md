@@ -400,18 +400,18 @@ from the review rounds".
 
 ## Test Status -- CURRENT NUMBERS
 
-**s545, 2026-12-01: main = MAIN-READY-129 `fb856a9c` (generation v2-18100; s543 merged MAIN-READY-99 .. -126, s544 -127 .. -129: `docs/session-log.md`; s545 merged the round s543ah, records only).**  Gate
-**382 files / 12,750 rows `Result: PASS`** (measured on merged main); full
-sweep **TOTAL passing 18,829**, GATE clean; corpus-diff population 111
+**s545, 2026-12-01: main = MAIN-READY-130 `c01771fb` (generation v2-18200; s543 merged MAIN-READY-99 .. -126, s544 -127 .. -129, s545 the round s543ah and s545a = -130: a string eval's byte text under `unicode_eval`, `length` / `substr` under `use bytes`, declared references; `docs/session-log.md`).**  Gate
+**382 files / 12,760 rows `Result: PASS`** (measured on merged main); full
+sweep **TOTAL passing 18,834**, GATE clean; corpus-diff population 111
 files; ir-conform 337 / 0; ir-host-leak 31; **EVERYDAY 116 of 122
-(95.1 %)**; **ROSETTA 626 of 650 (96.3 %; the held-out corpus, `tools/rosetta-corpus run`; 547 before the fix batches)**; **12 live IN silent wrongs of ORDINARY code + 108 of rare spellings** (the census moves tasks to ordinary: a rise is the census working) (the two numbers
+(95.1 %)**; **ROSETTA 626 of 650 (96.3 %; the held-out corpus, `tools/rosetta-corpus run`; 547 before the fix batches)**; **17 live IN silent wrongs of ORDINARY code + 106 of rare spellings** (the census moves tasks to ordinary: a rise is the census working) (the two numbers
 `tools/task-triage.pl` prints; exit criterion 1 counts the FIRST since the USER's ruling of 2026-11-24, the
 rare ones are listed known divergences; the split is a first pass from the subjects);
-CPAN board (the round s543ah, measured on MAIN-READY-128; -129 is not in it): **673
+CPAN board (the round s543ah, measured on MAIN-READY-128; -129 and -130 are not in it): **673
 PASS / 132 PARTIAL / 24 FAIL / 67 SKIP of 896 files, 109,297 ok / 1,148 not
 ok** (six load timeouts and the four #4643 faces counted by their runs alone); the companion in the
 same round, both on -128: `--all --quick` 134 OK / 104 XDIFF / 233 DIFF of 528, the full
-run 135 OK / 104 XDIFF / 236 DIFF, 0 NEW / 0 FIXED / 0 LOST against the edited baselines (one regression found: #5860); PPI `pcl` =
+run 135 OK / 104 XDIFF / 236 DIFF, 0 NEW / 0 FIXED / 0 LOST against the edited baselines (its one regression, #5860, fixed by -130); PPI `pcl` =
 `a8178635` (161 commits over upstream, 66 groups, 77 catalogued mis-lexes
 fixed at the source; the fork pushed, pull request #459 refreshed; the PPI
 program is CLOSED: `docs/ppi-fix-at-source-s527.md` section 11 says what is left and whose it is).  **THE CENSUS IS COMPLETE: all 103 differing programs carry a cause (`docs/rosetta-plan.md` 6a / 6b; 86 ours).

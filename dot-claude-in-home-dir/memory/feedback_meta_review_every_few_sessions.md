@@ -1,0 +1,21 @@
+---
+name: feedback-meta-review-every-few-sessions
+description: "Standing order (USER s545) - every two or three sessions step back and ask \"are we doing the right thing?\" at the level of the METHOD, in a subtask or by the reviewing session itself"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: e4d661f5-3642-4eab-b04a-31c6a09c42b5
+  modified: 2026-12-01T18:50:46.003Z
+---
+
+Every two or three sessions the reviewing session looks at the work from above: not "which bug next" but "is this way of working going to get there, and is there a better one?" -- either as a subtask (an Opus study with a written design) or by the reviewing session itself.  The result is a short write-up for the USER with measurements, a recommendation, and the decisions that are the USER's.
+
+**Why:** in s545 (2026-12-01) the USER judged that fixing incompatibilities one by one "will never work" and asked for a step-back study; the outline (#5808, seven measured work packages -> `docs/method-review-s545.md`) was liked ("try to look at things from above like that ... every two or three sessions in the future"), and the USER left its scope and staffing to the reviewing session's judgement.  The record agreed with the USER: 0.8 bugs found per bug fixed, the unseen failures are breadth (34 of 51 causes broke one program each), and nothing measured how long the tail is.
+
+**How to apply:**
+- Track the cadence: the first one is #5808 (s545).  The next is due at about s547-s548; write "META REVIEW DUE sNNN" into the STATE line of MEMORY.md when one finishes, and raise it at that session's opening.
+- It is a study, not a fix batch: each question ends in a MEASUREMENT (what a method found per cost; how much is left; what a prototype recovers of a known answer), never an opinion alone.
+- Check `docs/DECIDED.md` for rulings a "new idea" would re-open (e.g. the op-tree front end was ruled off 2026-10-24) and say so instead of re-proposing.
+- Deliver ONE document, plain words, the answer in its first paragraph.
+- Related: [[feedback_fable_never_executes_delegate_to_opus]] (the measurements are Opus work, the synthesis is mine), [[project_bug_mountain_review_5740]] (the earlier step of the same question).
+- My interpretation, not the USER's words: "either in a subtask or by yourself" means the form is free; the standing part is the cadence and the altitude.
