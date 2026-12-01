@@ -103,3 +103,15 @@
   the same code, were green).  Re-run requested 20:1x (`gh run rerun --failed`).  IF THE RE-RUN IS GREEN: a load flake,
   recorded here; IF IT IS RED AGAIN: `print` has crept to its bound on CI (s543n +9.5 %, s544b +2.2 %) -- a task, and it
   blocks the next merge.  READ IT before s545a's or s544c's merge.
+
+## 20:3x  s544c: THE CONFINED ROSETTA PROOF read 623 cold, 626 warm -- accepted; the build goes on with a WARM-UP rule
+* Run 1 (confined, an EMPTY confined cache, beside s545a's gate at load ~9): 623 of 650, NEW 3 -- 0015 and 0033 TIMED OUT
+  compiling Math::BigInt for the first time, 1212 died on an SBCL internal assertion at Digest::SHA's first load
+  (`failed AVER: (= (CODE-N-ENTRIES CODE) N-SIMPLE-FUNS)`).  The three alone, warm: = perl.  Run 2 (confined, warm): **626 of
+  650, buckets 0** (`scratch/s544c/rosetta-confined-2.log`, END rc=0 20:30:19).  The agent STOPPED and asked, as ruled.
+* RULED (`SAMPLE-RULE.txt` W1-W5): build now (perl only); **a warm-up leg of OUR OWN one-line programs** (`use M;` for every
+  module the admitted programs name -- a text scan -- and every module under `lib/`; a record, never a lever; no sample
+  program run in it); then THE ONE RUN, exclusive, counted as it falls; **the SBCL assertion FILED with a cold-cache
+  reproducer of our own** (a user's first run of a program that loads Digest::SHA may die: check on three fresh cache
+  directories and on a quiet box); Math::BigInt's first compile timed alone.
+* AT ITS REPORT, CHECK: the warm-up log holds no sample program; the build's counts; the number as printed.
