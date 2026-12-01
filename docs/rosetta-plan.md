@@ -511,4 +511,90 @@ drives the walk on a synthetic clone (the order, the half, the cap, the drift
 re-walk, the stop, a half that runs out, nothing after the stop and nothing of
 the other half read).
 
-<!-- s544c: 7b the build, 7c THE NUMBER, 7d the classes, 7e the causes -- written after the run -->
+**The confinement (the reviewing session's ruling of 2026-12-01 18:4x; KEPT at 20:1x in the owner's absence; one
+commit of its own, so the owner can still drop it).**  The programs are public contributions nobody vetted, and the
+static word filter is not a security boundary, so EVERY execution of one -- perl's admission runs, the drift pass,
+PCL's transpile + run, a census re-run, a hand probe -- runs under bubblewrap (`tools/lib/PCLConfine.pm`): no network,
+its own pid and ipc namespaces, the filesystem read-only, `/tmp` `/run` and the home directory empty tmpfs with only
+the checkout, the program's directory and perl's prefix shown read-only, an environment whitelist, its own PCL cache
+root `PCLPaths::confined_dir` (nothing unconfined loads from it); a self-test first, no unconfined fallback.  One exec
+point (the runner's `--confine`), switched by the descriptor (`confine => 1` for pwc; `run --confine` once for Rosetta,
+whose programs were never vetted either but have run here since s493); `tools/pcl-confined CMD` for a hand probe.  A
+confined run is ONE program at a time: every sandbox is pid 2 and PCL's cache temp names are per pid (#5880).
+
+**The proof that the confinement does not move the measurement.**  The first confined Rosetta run read 623 of 650
+(beside another batch's gate, load ~9): two `use bigint` programs timed out compiling Math::BigInt into the new, empty
+confined cache, and 1212-SHA-1 died of an SBCL assertion at Digest::SHA's first load -- two sandboxes, both pid 2,
+had written one cache temp file (#5880).  The three re-run alone on the warm cache matched perl, and the second full
+confined run read **626 of 650, buckets 0** (248 s at load ~8).
+
+### 7b. The build (2026-12-01 20:43-20:46, an exclusive leg, the admission confined)
+
+The first build died after 360 admitted: a program printed gigabytes in its eight seconds and the runner ran out of
+memory reading them -- not a build; the runner now reads at most 64 MB of a program's output (more is refused as
+huge output) and the admission adds `ulimit -f`.  The second: **19,315 candidates** of 215 authors in 400 challenges;
+half A 9,668 candidates, half B 9,647 (counted, never read); the walk went to the end of half A -- **it ran out: N =
+472 admitted**, of 136 authors and 231 challenges, the last at position 9,630 of the order.  Refused on the way:
+author-cap 6,292; the static filter 2,585 (ARGV 1,643, `$0` 301, `<>` 112, time 101, times 72, STDIN 47, `$$` 44,
+open 43, dump 41, rand 28, the rest under 28 each); the admission 319 (perl fails 274, no output 30, nondeterministic
+13, drift 1, huge output 1).  `verify` passes; the first and the last program rebuilt by hand from the commit match
+the manifest.  No admitted program prints a usage line (the clause 5 count: 0).
+
+**The warm-up (between the build and the run; the ruling's W2).**  Programs of OUR OWN (`use M; print "ok\n"`,
+confined, twice each) for the 34 modules on a `use` / `require` line of the 472 and the 40 more under `lib/`: 70
+loaded, 4 failed (B::Deparse, Unicode::Normalize, Unicode::UCD, diagnostics); Test2::V0's first compile took 67 s,
+past the 60 s a program gets.  A record, not a lever: nothing changed because of it.
+
+### 7c. THE NUMBER
+
+**`PWC-A: 386 of 472 identical to perl (81.8 %) -- fe532724 gen v2-18100`** -- THE ONE RUN, 2026-12-01 20:59-21:04,
+an exclusive leg, confined, one program at a time, on the warm confined cache, code MAIN-READY-129; written down
+before any differing program was read; `baselines/pwc-history.tsv` row 1.  (Rosetta on the same code: 626 of 650,
+96.3 %.)
+
+### 7d. The classes (`tools/rosetta-corpus --corpus pwc classify`)
+
+| class | programs |
+|---|---:|
+| SILENT -- exit status as perl's, nothing on stderr, other output | **32** |
+| LOUD -- dies where perl does not | 38 |
+| other output with a PCL notice on stderr | 5 |
+| statement dropped / refused | 4 |
+| module missing | 4 |
+| announced not-supported | 2 |
+| timeout at 60 s | 1 |
+
+### 7e. The causes, by programs broken (`baselines/pwc-causes.tsv`; s544c's census, every row reduced, none UNREDUCED)
+
+| cause | class | programs | key | known before |
+|---|---|---:|---|---|
+| Test2::V0 does not run (the release() context error; an import list's raw `pl-plan`; a run-time installed `is`) | LOUD 31, NOT-SUPPORTED 1, + 1 beside #5887 | 33 | #5881 | new |
+| the declared plan (`tests => N`) is printed again at the end of a FIRST run | SILENT 23, NOTICE 4 | 27 | #4282 | yes (an open task with no frequency: moved to ordinary, labelled silent) |
+| Unicode::Normalize is XS | MODULE-MISSING | 4 | NS:ns-xs | yes (listed) |
+| an inconsistent (boolean) sort comparator orders unlike perl's merge sort | SILENT 1, LOUD 1 | 2 | #5885 | new |
+| a list-context call as `is_deeply`'s argument arrives as one array (`Dumper` as the name) | SILENT | 2 | #5882 | new |
+| `use diagnostics` dies at load | LOUD | 2 | #5889 | new |
+| `@ARG` inside a sub under `use English` | SILENT | 2 | NS:ns-use-english | yes (listed, #502) |
+| regex code blocks | LOUD 1, NOT-SUPPORTED 1 | 2 | NS:ns-regex-code-blocks | yes (listed) |
+| smart match / given-when | DROPPED | 2 | NS:ns-given-when | yes (listed) |
+| a sub ending in `COND ? X : ()` gives one element in a parenthesized list / push | SILENT | 1 | #5884 | new |
+| strftime `%V` in late December of a 53-week year | SILENT | 1 | #5886 | new |
+| perl's own hash order: the program was admitted by chance | SILENT | 1 | HARNESS #5883 | new (the admission's) |
+| a named sub nested in a sub ("will not stay shared") | SILENT | 1 | NS:ns-will-not-stay-shared | yes (listed) |
+| the left operand of `//` evaluated in list context | NOTICE | 1 | #5757 | yes (an open task) |
+| `$h{@_}` in a sub is not the count of `@_` | LOUD (by its failed rows) | 1 | #5888 | new |
+| `use builtin qw/true false/` imports nothing | LOUD | 1 | #5887 | new |
+| regex recursion `(?&name)` | LOUD | 1 | NS:ns-regex-recursion | yes (listed) |
+| a `local` in a C-style for's init is refused | DROPPED | 1 | #5890 | new |
+| `class` / `field` / `method` | DROPPED | 1 | NS:ns-class-syntax | yes (listed) |
+| an eval STRING of a ~23,000-term sum: perl 0.09 s, PCL past 60 s | TIMEOUT | 1 | #5891 (SLOW, out) | new |
+
+**20 causes** (pwc/01911 holds two, so the column adds to 87 for 86 programs); **9 known before** (2 open tasks, 7 listed non-support), **11 new** (#5881-#5891; plus #5880, the
+confinement's cache collision, found by the proof).  13 programs are outside the subset by a listed id, 1 is the
+admission's (#5883); **72 are ours**.  Two causes hold 60 of the 86: #5881 (Test2::V0) and #4282 (the first run's
+second plan line) -- the fix batches this table picks, largest first; then the singles.  No rare cause needed a new
+listed entry (ruling B): every new cause is ordinary by its program.  Of the 32 SILENT programs, 23 are #4282, which
+only a FIRST run shows -- and every run of a held-out program is a first run.
+
+**What sample B is**: the other half of the order (keys 8-f, 9,647 candidates, its own cap of five per author), never
+read, built or run; the sample for the exit (supported-subset criterion 2), after the causes above are dealt with.
