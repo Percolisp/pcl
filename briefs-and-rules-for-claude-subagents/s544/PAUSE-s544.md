@@ -87,3 +87,14 @@ Review task IDs used today: 5795 5796 5797 (the review's range runs to 5809).
   (`tools/task-triage.pl --list in-silent-ordinary`, 11) picks the fix batch after it.
 * CLAUDE.md is at 39,713 of 40,000 characters after -129: the next Test Status edit must SHORTEN the head sentence
   (`review/apply-status.pl`, its HEAD-TEXT argument).
+
+## 13:5x  s544c LAUNCHED: THE FRESH SAMPLE (`s544/s544c-prompt.md`); TWO batches run: the round and s544c
+* **s544c** (Opus, its own worktree, base `d19f8c2b` = CODE -129, v2-18100, IDs 5880-5959): 1,000 Perl Weekly Challenge
+  programs by a rule fixed in the brief BEFORE the fetch (order = SHA-256 of `commit:path`; the s493 static filter verbatim;
+  the Rosetta admission; three per author), built by ONE recipe shared with the Rosetta corpus, run through PCL ONCE --
+  `PWC-A: N of 1000` -- then the census, silent first.  SAMPLE B (the next 1,000 in the same order) is RESERVED UNSEEN for
+  the exit.  THE DESIGN CHOICES ARE THE REVIEWING SESSION'S (the USER accepted the source on 2026-11-24, not these): the
+  sample size, the author cap, the hash order, the split into A and B -- say so when the number is reported.
+* Its legs queue behind the round's exclusive companion legs (about an hour).
+* AT ITS REPORT: the number goes to the USER as it is; the causes by programs broken pick the next fix batches; the three
+  lines it hands over go into CLAUDE.md (which is at 39,713 characters: shorten the Test Status head first).
