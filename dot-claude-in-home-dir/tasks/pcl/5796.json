@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-01",
+   "description" : "FILED s544 (the reviewing session, 2026-12-01), found by the Opus agent that wrote the `local` examples for the USER (~/pcl-agent-scratch/s544/local-examples/local-examples.md item A4) and re-run by the review through probe.sh on main d28be94c (CODE MAIN-READY-126).  NOT a cell of the `local` matrix: tools/closed-set/local.pl builds no chains.\n\nREPRODUCER (~/pcl-agent-scratch/s544/local-examples/a4-chained-same-hash.pl):\n    {\n        local $SIG{INT} = local $SIG{TERM} = sub { print \"stopping\\n\" };\n        print \"INT: \", ref $SIG{INT}, \", TERM: \", ref $SIG{TERM}, \"\\n\";\n    }\n    print \"after: \", defined $SIG{INT} ? \"set\" : \"unset\", \"\\n\";\n  perl 5.40.3: INT: CODE, TERM: CODE / after: unset\n  PCL: `PCL: refused statement at F line 2: local $SIG{\"INT\"} = local $SIG{\"TERM\"} = sub {...}; -- local in this expression position is not supported (#3370)`, then the run dies at that line.\n\nWHAT AGREES (a4b-chained-others.pl, a2f-value-forms-that-work.pl): `local $x = local $y = 7`; `local $h{k} = local $g{j} = 1` (two DIFFERENT hashes); `local $a[0] = local $h{j} = 2`; `local $\\ = local $, = \"-\"`.  So the refusal is keyed on the two targets being elements of ONE aggregate -- measure where that test sits (the refusal`s resolver in Pl/Parser2.pm`s `local` lowering: grep the message text) before designing; it is the family of #5763 (a `local` used as a VALUE: the term`s value is its target, the restore belongs to the enclosing block), and perl`s rule there is ONE rule.\n\nBAR: the reproducer and the cpanminus spelling vs perl; `local $h{a} = local $h{b} = local $h{c} = 1`; the restore of both at the block`s end and at a die; a guard row beside the existing chained-local rows (grep Pl/t for `3370`).\n",
+   "frequency" : "ordinary",
+   "frequency_reason" : "found in Mojo::Server::Daemon / Prefork / Morbo and a Mojolicious example script (`local $SIG{INT} = local $SIG{TERM} = ...`) and in cpanminus (`local $ENV{PERL5_CPAN_IS_RUNNING} = local $ENV{PERL5_CPANPLUS_IS_RUNNING} = $$`); grep by an Opus agent over 8,910 files",
+   "id" : "5796",
+   "status" : "pending",
+   "subject" : "LOUD (ORDINARY: Mojolicious, cpanminus): two `local`s of elements of the SAME hash chained -- `local $SIG{INT} = local $SIG{TERM} = sub {...}` -- are refused `local in this expression position is not supported (#3370)`; perl sets both and restores both",
+   "triage" : "in",
+   "triage_reason" : "ordinary: a loud refusal of an idiom real CPAN code writes"
+}

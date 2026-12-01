@@ -541,6 +541,7 @@ of every entry (what it found, what it ruled) is in
 - `rosetta-plan.md` — THE HELD-OUT SAMPLE (USER s543: the next session's main work): the corpus, the number
   (547 of 652 on -110), the census -> causes -> fix batches, the fresh sample.  Read it before a Rosetta brief.
 - `not-supported.md` — deliberate non-support (stable `ns-` ids).
+- `local-known-differences.md` — `local`: nine rare differing forms by example; LISTED, not ported (USER s544).
 - `production-readiness-review-s513.md` — before quoting a production date.
 - `todo-features.md`, `v2-endgame-plan.md`, `MOO_MOOSE_DESIGN.md`,
   `js-target-plan.md`, `c-target-notes.md`.

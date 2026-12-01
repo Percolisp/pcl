@@ -178,6 +178,7 @@ The handful most likely to matter to a program that is otherwise portable:
 
 * [Live symbol-table hashes (`%main::`, `%Foo::`) — DEFERRED](#live-symbol-table-hashes-main-foo--deferred--see-roadmap)
 * [`local` on hash/array elements and typeglobs](#local-on-hasharray-elements-and-typeglobs)
+* [`local`: the rare forms that differ, listed by example](#local-the-rare-forms-that-differ-listed-by-example) — nine rare forms, each with a small program: [`local-known-differences.md`](local-known-differences.md)
 * [Value of a block whose LAST statement is a `package` declaration](#value-of-a-block-whose-last-statement-is-a-package-declaration)
 * [`sort` comparator `$a`/`$b` re-homing after an inline `package` switch](#sort-comparator-ab-re-homing-after-an-inline-package-switch)
 * [An `our` alias whose requalified region contains a nested `package`](#an-our-alias-whose-requalified-region-contains-a-nested-package-statement-or-an-inner-scope-re-declaration)
@@ -1539,6 +1540,38 @@ row now pass and are no longer in the skip registry.
   subscript").  The RT #130727 corner above is unchanged.
 
 ---
+
+<a id="ns-local-rare-forms"></a>
+## `local`: the rare forms that differ, listed by example
+
+The ordinary uses of `local` agree with perl (the section above, and "What
+already works" in the list).  What differs is nine rare forms, measured over
+1,103 combinations of a target and a position (277 differ: 110 silently, 167
+with an error), each shown with a small program and both outputs in
+**[`local-known-differences.md`](local-known-differences.md)**:
+
+- **a `local` used as a value** in three places: inside `@{[ ... ]}` (undone
+  too late, silent); as the value of a glob, a `$,`-style variable, a hash or
+  slice count, `%ENV` (wrong value, or refused); inside a `?:` whose result is
+  used (refused);
+- **three spellings of the target** PCL accepts nowhere, all refused loudly:
+  `local ${h{k}}`, a nested parenthesis group, a symbolic array or hash
+  inside a list;
+- **three run-time details**, silent: an array element past the end, a hash
+  slice inside a `local (...)` list, a bare `local $0;`.
+
+**Rationale:** decided by the USER (2026-12-01) from that list.  None of the
+nine was found in 8,910 CPAN and core-library files (one test helper and
+perl's own tests apart), so they are written down instead of rebuilding `local`
+on perl's one rule (the value of a `local` is its target, the restore belongs
+to the enclosing block).  Two forms real code DOES write were found on the way
+and are bugs to fix, not listed here: #5796 (`local $SIG{INT} = local
+$SIG{TERM} = ...`) and #5797 (`*STDOUT = $fh` does not redirect).
+
+Tasks (rare, open): #5381 #5763 #5382 #5702 #5251 #5765 #5764 #5766.
+
+---
+
 
 <a id="ns-dollar-zero"></a>
 ## Assigning `$0` does not change the OS process name
