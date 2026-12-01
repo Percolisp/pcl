@@ -472,6 +472,26 @@ sub is_string_eval_word {
   return 1;
 }
 
+# THE OPERAND OF A DECLARATOR WORD (`my` `our` `state` `local`), looking
+# through ONE `\`: perl's declared-reference spelling `my \X` IS `\my X`
+# (perlref "Declaring a Reference to a Variable"; task #332), so `my \$x`,
+# `my \@a` and `my \($a, $b)` declare `$x`, `@a`, `$a` and `$b`.  The element
+# after the word, or after its `\`; undef when there is none.  ONE reading for
+# every reader of a declarator's names (the binder, Parser2's declarator scan).
+sub declarator_operand {
+  my ($w) = @_;
+  my $nx = $w->snext_sibling or return undef;
+  return $nx unless declared_ref_cast($nx);
+  return $nx->snext_sibling;
+}
+
+# Is ELEM the `\` of a declared reference (`my \$x`)?
+sub declared_ref_cast {
+  my ($e) = @_;
+  return ($e && Scalar::Util::blessed($e) && $e->isa('PPI::Token::Cast')
+          && $e->content eq '\\') ? 1 : 0;
+}
+
 # Does site A sit at or before site B?  1 / 0, or undef when the two are not
 # comparable (either site unknown, or they come from different documents).
 sub site_precedes {

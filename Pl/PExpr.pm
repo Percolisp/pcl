@@ -5899,6 +5899,23 @@ sub lvalue_context {
 }
 
 
+# Is the operand OPERAND_ID of a `\` a parenthesised list -- `\(...)` (the
+# `backslash_paren_list` mark) or a declarator over one, `\my (...)` /
+# `\our (...)` / `\state (...)` / `\local (...)`?
+sub _refgen_paren_operand {
+  my ($self, $id) = @_;
+  return 1 if $self->node_tree->get_metadata($id, 'backslash_paren_list');
+  my $n = $self->get_a_node($id);
+  return 0 unless $self->is_internal_node_type($n) && ($n->{type} // '') eq 'funcall';
+  my $k = $self->get_node_children($id) || [];
+  return 0 unless @$k == 2;
+  my $w = $self->get_a_node($k->[0]);
+  return 0 unless Scalar::Util::blessed($w) && $w->isa('PPI::Token::Word')
+               && $w->content =~ /\A(?:my|our|state|local)\z/;
+  my $a = $self->get_a_node($k->[1]);
+  return ($self->is_internal_node_type($a) && ($a->{type} // '') eq 'tree_val') ? 1 : 0;
+}
+
 # Determine RHS context based on LHS of assignment
 sub assignment_rhs_context {
   my $self          = shift;
@@ -5928,6 +5945,10 @@ sub assignment_rhs_context {
       my $op_node = $self->get_a_node($kids->[0]) if @$kids;
       my $op = ($op_node && $op_node->can('content')) ? $op_node->content() : '';
       return LIST_CTX if $op =~ /^[@%]/;
+      # `\(LIST) = ...` / `\my (LIST) = ...` -- a refgen over a PARENTHESISED
+      # list is a LIST assignment (perl: each element aliased to its referent;
+      # task #332's list arm).  `\$x = REF` stays scalar.
+      return LIST_CTX if $op eq '\\' && @$kids == 2 && $self->_refgen_paren_operand($kids->[1]);
     }
 
     # Single element access is scalar

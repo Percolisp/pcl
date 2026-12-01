@@ -37,7 +37,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 47;
+plan tests => 51;
 
 my $PREAMBLE = "use feature 'refaliasing', 'declared_refs';\n"
              . "no warnings 'experimental';\n";
@@ -290,3 +290,39 @@ test_cl('my $r = \$y is still a REFERENCE, not an alias',
 # A wrong-kind right-hand side must die perl's death rather than alias anything.
 like(run_cl(q{my $x; my @a; eval { \$x = \@a; 1 } or print "died\n";}),
     qr/died/, 'aliasing a scalar to an ARRAY ref dies');
+
+# --- #332 (s545a): DECLARED REFERENCES -- perl defines `my \X` as `\my X` ----
+# (perlref "Declaring a Reference to a Variable").  `my \$x = REF` and
+# `my \(LIST) = LIST` were refused at transpile time; the declaration lowering
+# now hands the expression lowering `\my X = REF` (the spelling that works) and
+# the binder reads the declarator's operand through its `\`
+# (Pl::PExpr::TokenUtils::declarator_operand).  The LIST arm: `\(...)` /
+# `\my (...)` / `\(my $a, my $b)` on the left of `=` is a LIST assignment (it
+# died "Assigned value is not a SCALAR reference": the right side was scalar).
+# Every expectation probed on perl 5.40.3; all three rows FAIL on 98937d05.
+test_cl('my \$x / \@a / \%g / \(LIST) / (\$w, \@b, $c) / \(@d) alias their referents',
+    q{my ($p, $q) = (1, 2); my @y = (1, 2); my %h = (k => 1);
+      my \$s = \$p; my \@a = \@y; my \%g = \%h; my \($u, $v) = (\$p, \$q);
+      my (\$w, \@b, $c) = (\$q, \@y, 9); my \(@d) = \(@y);
+      $p = 5; $q = 6; $y[0] = 7; $h{k} = 8;
+      print "$s @a $g{k} $u $v $w @b $c @d\n";},
+    "5 7 2 8 5 6 6 7 2 9 7 2\n");
+test_cl('a declared reference: a closure, a string eval, no initialiser, fresh per loop pass',
+    q{use strict; my $p = 1; my \$x = \$p; my $f = sub { $x }; $p = 2; my \$z;
+      my @subs; for my $i (1 .. 3) { my \$e = \$i; push @subs, sub { $e } }
+      print $f->(), " ", eval('$x'), " ", (defined $z ? "def" : "undef"), " ",
+        join(",", map { $_->() } @subs), "\n";},
+    "2 2 undef 1,2,3\n");
+test_cl('the list arm: \(LIST), \my (LIST), \(my $a, my $b), \my (@x), for my \%h',
+    q{my ($p, $q) = (1, 2); my ($a1, $b1);
+      \($a1, $b1) = (\$p, \$q); \my ($c, $d) = (\$p, \$q); \(my $e, my $f) = (\$p, \$q);
+      my @yy = (3, 4); \my (@x) = \(@yy); $p = 7; $q = 8;
+      my @r; for my \%h ({k => 1}, {k => 2}) { push @r, $h{k} }
+      print "$a1 $b1 $c $d $e $f @x @r\n";},
+    "7 8 7 8 7 8 3 4 1 2\n");
+# RULE 12: `state \$x` / `local \$x` (perl's `\state $x` / `\local $x`) are
+# REFUSED at their statement (docs/not-supported.md ns-declared-refs): `local
+# \$g = \$p` had stored the reference in $g, `state \$s` refused the FILE.
+like(run_cl(q{our $g = 1; my $p = 5;
+    my $ok = eval { local \$g = \$p; 1 }; print $ok ? "ran $g\n" : "refused: $@";}),
+    qr/^refused: .*declared reference after `local`/, 'local \$x = REF is a trappable refusal, never a stored reference');

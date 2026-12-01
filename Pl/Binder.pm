@@ -513,7 +513,8 @@ sub _declare {
   my ($self, $w, $pkg) = @_;
   my $pv = $w->sprevious_sibling;
   return if $pv && $pv->isa('PPI::Token::Operator') && $pv->content eq '->';
-  my $nx = $w->snext_sibling or return;           # `$h{my}`
+  # `my \$x` declares $x (#332, the declared-reference spelling)
+  my $nx = Pl::PExpr::TokenUtils::declarator_operand($w) or return;   # `$h{my}`
   return if $nx->isa('PPI::Token::Operator') && $nx->content eq '=>';
   my $kind = $w->content;
   my @syms;

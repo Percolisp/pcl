@@ -68,6 +68,17 @@ sub _proto_or_sig_str   { Pl::Stmt::proto_or_sig_str($_[1]) }
 sub _stmt_refusal {
   my ($self, $stmt) = @_;
   if (my $r = $self->fallback_parser->feature_statement_refusal($stmt)) { return $r }
+  # A declared reference after `state` / `local` (`state \$x = REF`, `local
+  # \$x = REF`; task #332): perl's `\state $x` / `\local $x`, which the state
+  # and local machineries own in that spelling only -- refused here rather
+  # than lowered as a plain state / local of the WRONG thing (`local \$x`
+  # stored the reference in $x).  docs/not-supported.md ns-declared-refs.
+  my @k = Pl::Stmt::strip_semi($stmt->schildren);
+  return "a declared reference after `" . $k[0]->content . "` is not supported "
+       . "(write `\\" . $k[0]->content . " ...`; #332)"
+    if @k >= 2 && $k[0]->isa('PPI::Token::Word')
+    && $k[0]->content =~ /\A(?:state|local)\z/
+    && Pl::PExpr::TokenUtils::declared_ref_cast($k[1]);
   my $t = $self->{_local_term_refusal}{ refaddr $stmt };
   return $t ? $t->[1] : undef;
 }
@@ -3551,7 +3562,8 @@ sub _decl_syms_under {
     }
     $deep = 1 if $block && $block != $root;
     next if $deep && !$opt{nested};
-    my $nx = $w->snext_sibling or next;
+    # `my \$x` declares $x (#332, the declared-reference spelling)
+    my $nx = Pl::PExpr::TokenUtils::declarator_operand($w) or next;
     my @syms = $nx->isa('PPI::Token::Symbol')   ? ($nx)
              : $nx->isa('PPI::Structure::List') ? @{ $nx->find('PPI::Token::Symbol') || [] }
              : ();
@@ -11219,6 +11231,43 @@ sub _lower_decl_stmt {
   return (@pre, $self->_lower_decl_stmt_kinds($rec, $first, $rest, $vi, $tail_ctx, $first_tail));
 }
 
+# A DECLARED REFERENCE (task #332; docs/ir-spec.md "declared references"):
+# `DECL \X ...` with DECL `my` or `our` -- perl DEFINES `my \X` as `\my X`
+# (perlref "Declaring a Reference to a Variable").  Returns the statement's
+# declarator word, or undef.
+sub _declared_ref_decl {
+  my ($stmt) = @_;
+  my @k = Pl::Stmt::strip_semi($stmt->schildren);
+  return undef unless @k >= 2 && $k[0]->isa('PPI::Token::Word')
+    && $k[0]->content =~ /\A(?:my|our)\z/
+    && Pl::PExpr::TokenUtils::declared_ref_cast($k[1]);
+  return $k[0];
+}
+
+# THE DESUGAR: `DECL \X = RHS` is lowered as the expression `\DECL X = RHS`
+# -- the spelling that already works (the `\`-cast place, refaliasing's alias
+# dispatch; the LIST arm for `\my (LIST)`) -- with a `my`'s names let-bound
+# as an expression-embedded `my` binds them (the binder declared them through
+# TokenUtils::declarator_operand).  One token run handed to the ONE
+# expression lowering, in the order perl reads it; the document is not
+# changed.  An `our` declares package variables: no let.
+sub _lower_declared_ref {
+  no warnings q{recursion};   # an arm of _lower_block_1: it recurses through _lower_block
+  my ($self, $first, $rest, $vi, $tail_ctx, $decl_tail) = @_;
+  my @k = Pl::Stmt::strip_semi($first->schildren);
+  my @expr = ($k[1], $k[0], @k[2 .. $#k]);
+  my $body = sub {
+    ($self->_lower_expr(\@expr, $first, $decl_tail ? 'inherit' : ':void'),
+     $self->_lower_block($rest, $vi, $tail_ctx)) };
+  return $body->() if $k[0]->content ne 'my';
+  my @names = map { $_->[1]->content }
+              grep { $_->[0] == $k[0] } _decl_syms_under($first, words => q{my}, plain => 1);
+  my @f = $self->_embedded_my_let($first, $vi, \@names, $body);
+  return @f if @f;
+  die "PCL: unsupported declared reference (a named sub shares the name): "
+    . $first->content . "\n";
+}
+
 sub _lower_decl_stmt_kinds {
   no warnings q{recursion};   # an arm of _lower_block_1: it recurses through _lower_block
   my ($self, $rec, $first, $rest, $vi, $tail_ctx, $first_tail) = @_;
@@ -11246,6 +11295,9 @@ sub _lower_decl_stmt_kinds {
   # declared variable itself.  File top-level passes tail_ctx=undef, so
   # statement-position bytes are untouched.
   my $decl_tail = !@rest && defined $tail_ctx;
+  # -- my \$x = REF;  my \($a, $b) = LIST;  our \@o = REF;  (task #332)
+  return $self->_lower_declared_ref($first, \@rest, $vi, $tail_ctx, $decl_tail)
+    if _declared_ref_decl($first);
   # -- state $x [= INIT];  (renamed to $x__state__N by _rename_state_vars)
   #    → hoisted cell defvar (+ raw once-flag defvar) and v1's exact
   #    guarded-init shape in place; the bare cell is the statement value
