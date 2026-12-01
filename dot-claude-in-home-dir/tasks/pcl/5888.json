@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-01",
+   "description" : "FILED s544c (Opus 5.5, 2026-12-01, CODE MAIN-READY-129 v2-18100, tree 09a2e479) by the census of the fresh sample (docs/rosetta-plan.md section 7; THE ONE RUN: PWC-A 386 of 472).  Programs are named by their sample NAME only (their text is their authors'); the reproducer is ours, run perl -> PCL through probe.sh.\n\nREPRODUCER:\n    my %h = (3 => \"three\");\n    my @k = (\"a\", \"b\", \"c\");\n    print $h{@k} // \"undef\", \"\\n\";\n    sub f { return $h{@_} // \"undef\" }\n    print f(\"x\", \"y\", \"z\"), \"\\n\";\nperl: three / three\nPCL:  three / undef\nTHE MEASUREMENT: the emitted Lisp of `$h{@_}` against `$h{@k}` -- the subscript of @_ is probably taken as the argument list, not its count.\nPROGRAM: pwc/01618 (`$pos{@_}` = the position of N where N = @_; five rows fail, exit 5).",
+   "frequency" : "ordinary",
+   "frequency_reason" : "fresh sample: pwc/01618 (`$pos{@_}`)",
+   "id" : "5888",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: `$h{@_}` inside a sub is not the COUNT of @_ (an array as a hash subscript is in scalar context) -- PCL answers undef; `$h{@named}` is right",
+   "triage" : "in",
+   "triage_reason" : "core subscript semantics"
+}

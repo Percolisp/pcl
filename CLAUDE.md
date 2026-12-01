@@ -208,6 +208,7 @@ tools/corpus-diff.pl               # emission A/B over the corpus; READ its SILE
 tools/emission-ab.pl --ref <base> --list lib/**/*.pm
 tools/everyday-smoke.pl            # the steering number: `EVERYDAY: N of M identical to perl`
 tools/rosetta-corpus run [--record]  # the HELD-OUT corpus (650 Rosetta programs): `ROSETTA: N of 650`; build / verify / classify
+tools/rosetta-corpus --corpus pwc run   # THE FRESH SAMPLE (472 programs, run CONFINED: `tools/pcl-confined CMD`): `PWC-A: N of 472`
 tools/board-timing.pl --run        # the board's RUN phase, perl vs PCL (docs/cpan-runtime-comparison-s541.md)
 tools/run-perl-suite.pl --all --quick --jobs 4   # perl's own t/ (the companion), default form
 tools/run-perl-suite.pl --jobs 1 FILE            # one companion file
@@ -400,11 +401,11 @@ from the review rounds".
 
 ## Test Status -- CURRENT NUMBERS
 
-**s545, 2026-12-01: main = MAIN-READY-130 `c01771fb` (generation v2-18200; s543 merged MAIN-READY-99 .. -126, s544 -127 .. -129, s545 the round s543ah and s545a = -130: a string eval's byte text under `unicode_eval`, `length` / `substr` under `use bytes`, declared references; `docs/session-log.md`).**  Gate
-**382 files / 12,760 rows `Result: PASS`** (measured on merged main); full
+**s545, 2026-12-01: main = MAIN-READY-131 `b71c3dcd` (generation v2-18200; s543 merged MAIN-READY-99 .. -126, s544 -127 .. -129, s545 the round s543ah, s545a = -130 and s544c = -131, the fresh sample and its sandbox: `docs/session-log.md`).**  Gate
+**382 files / 12,767 rows `Result: PASS`** (measured on merged main); full
 sweep **TOTAL passing 18,834**, GATE clean; corpus-diff population 111
 files; ir-conform 337 / 0; ir-host-leak 31; **EVERYDAY 116 of 122
-(95.1 %)**; **ROSETTA 626 of 650 (96.3 %; the held-out corpus, `tools/rosetta-corpus run`; 547 before the fix batches)**; **17 live IN silent wrongs of ORDINARY code + 106 of rare spellings** (the census moves tasks to ordinary: a rise is the census working) (the two numbers
+(95.1 %)**; **ROSETTA 626 of 650 (96.3 %; the held-out corpus, `tools/rosetta-corpus run`; 547 before the fix batches)**; **PWC-A 386 of 472 (81.8 %): THE FRESH SAMPLE** (Perl Weekly Challenge, run ONCE, confined, on -129; 20 causes, two hold 60 of the 86: #5881 Test2::V0, #4282 a first run prints its plan twice; `docs/rosetta-plan.md` 7); **17 live IN silent wrongs of ORDINARY code + 106 of rare spellings** (the two numbers
 `tools/task-triage.pl` prints; exit criterion 1 counts the FIRST since the USER's ruling of 2026-11-24, the
 rare ones are listed known divergences; the split is a first pass from the subjects);
 CPAN board (the round s543ah, measured on MAIN-READY-128; -129 and -130 are not in it): **673
@@ -414,7 +415,7 @@ same round, both on -128: `--all --quick` 134 OK / 104 XDIFF / 233 DIFF of 528, 
 run 135 OK / 104 XDIFF / 236 DIFF, 0 NEW / 0 FIXED / 0 LOST against the edited baselines (its one regression, #5860, fixed by -130); PPI `pcl` =
 `a8178635` (161 commits over upstream, 66 groups, 77 catalogued mis-lexes
 fixed at the source; the fork pushed, pull request #459 refreshed; the PPI
-program is CLOSED: `docs/ppi-fix-at-source-s527.md` section 11 says what is left and whose it is).  **THE CENSUS IS COMPLETE: all 103 differing programs carry a cause (`docs/rosetta-plan.md` 6a / 6b; 86 ours).
+program is CLOSED: `docs/ppi-fix-at-source-s527.md` section 11 says what is left and whose it is).
 **#5740's step 1 is DONE (2026-11-29; the count is at the task's end).  THE DIRECTION (the USER, 2026-11-29): finish what runs, then the structural program of `docs/parser-review-s525.md` section 5 (#3694; checkers first) takes the slots for a session or two.**  **THE RUNNING STATE is `briefs-and-rules-for-claude-subagents/s545/PAUSE-s545.md`** (the queue: `docs/plan-post-s433.md`; the USER's answers of s545: `docs/DECIDED.md` `## s545`).  Line tracking costs a median
 +0.8 % on the bench (the counting loops +16 %: #5103) and +11 % emitted text
 (`docs/caller-implementation.md` "What it costs").  Known default-build limits

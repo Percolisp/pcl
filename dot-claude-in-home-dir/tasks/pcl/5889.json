@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-01",
+   "description" : "FILED s544c (Opus 5.5, 2026-12-01, CODE MAIN-READY-129 v2-18100, tree 09a2e479) by the census of the fresh sample (docs/rosetta-plan.md section 7; THE ONE RUN: PWC-A 386 of 472).  Programs are named by their sample NAME only (their text is their authors'); the reproducer is ours, run perl -> PCL through probe.sh.\n\nREPRODUCER:\n    use strict;\n    use diagnostics;\n    print \"ran\\n\";\nperl: ran\nPCL:  couldn't find diagnostic data in /pods/perldiag.pod <the @INC list> r16.pl at .../diagnostics.pm line 259.  Compilation failed in require ...\nThe first path is `$Config{privlibexp}/pods/perldiag.pod` with privlibexp EMPTY: PCL's Config lacks it (lib/Config.pm).  THE MEASUREMENT: `use Config; print $Config{privlibexp}` under perl and PCL.\nPROGRAMS: pwc/00605, pwc/00725 (`use diagnostics` at the top of a working program).",
+   "frequency" : "ordinary",
+   "frequency_reason" : "fresh sample: pwc/00605, pwc/00725",
+   "id" : "5889",
+   "status" : "pending",
+   "subject" : "LOUD: `use diagnostics` dies at load -- perl's diagnostics.pm cannot find perldiag.pod (\"couldn't find diagnostic data in /pods/perldiag.pod ...\" unconfined; \"No diagnostics?\" confined): the path it builds from %Config is empty under PCL",
+   "triage" : "in",
+   "triage_reason" : "a core pragma a program loads at its top; the program dies where perl runs"
+}

@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-01",
+   "description" : "FILED s544c (Opus 5.5, 2026-12-01, CODE MAIN-READY-129 v2-18100, tree 09a2e479) by the census of the fresh sample (docs/rosetta-plan.md section 7; THE ONE RUN: PWC-A 386 of 472).  Programs are named by their sample NAME only (their text is their authors'); the reproducer is ours, run perl -> PCL through probe.sh.\n\nREPRODUCER:\n    use POSIX qw(strftime);\n    for my $d ([28,11,104], [31,11,104], [1,0,105], [31,11,109], [31,11,115]) {\n        print strftime(\"%Y-%m-%d %G-W%V-%u\", 0, 0, 12, @$d), \"\\n\";\n    }\nperl: 2004-12-28 2004-W53-2 / 2004-12-31 2004-W53-5 / 2005-01-01 2004-W53-6 / 2009-12-31 2009-W53-4 / 2015-12-31 2015-W53-4\nPCL:  2004-12-28 2004-W52-2 / 2004-12-31 2004-W52-5 / 2005-01-01 2004-W53-6 / 2009-12-31 2009-W52-4 / 2015-12-31 2015-W52-4\nThe ISO week of a date is counted from the Thursday of its week; the late-December days of a long year get the count of the shorter year (the January side is right).\nPROGRAM: pwc/00663-c137-olivier-delouya-ch-1 (lists the years whose Dec 31 is in week 53: every line differs).",
+   "frequency" : "ordinary",
+   "frequency_reason" : "fresh sample: pwc/00663 (strftime %V)",
+   "id" : "5886",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: POSIX::strftime(\"%V\") gives week 52 for the late-December days of a 53-week ISO year (2004-12-28..31, 2009-12-31, 2015-12-31: perl 53); %G, %u, %a, %j and the January days of that week are right",
+   "triage" : "in",
+   "triage_reason" : "POSIX is a shipped module (supported-subset section 3)"
+}

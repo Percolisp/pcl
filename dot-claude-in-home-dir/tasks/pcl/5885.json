@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-01",
+   "description" : "FILED s544c (Opus 5.5, 2026-12-01, CODE MAIN-READY-129 v2-18100, tree 09a2e479) by the census of the fresh sample (docs/rosetta-plan.md section 7; THE ONE RUN: PWC-A 386 of 472).  Programs are named by their sample NAME only (their text is their authors'); the reproducer is ours, run perl -> PCL through probe.sh.\n\nREPRODUCER:\n    my @s = sort { $a <= $b } 11, 2, 34, 65, 15, 3, 0;\n    print \"@s\\n\";\n    my @t = sort { $a gt $b } qw(d c e f);\n    print \"@t\\n\";\nperl: `65 34 11 2 15 3 0` / `c d e f`\nPCL:  `11 2 34 65 15 3 0` / `d c e f`\nperlfunc says the comparator must be consistent and the result is otherwise not well-defined; but perl's result IS deterministic (its merge sort's sequence of comparisons), and programs that pass their own tests under perl rely on it without knowing.  Matching it means PCL's sort making perl's comparisons in perl's order (a port of S_mergesortsv's run detection and merge), not CL's stable-sort.\nTHE MEASUREMENT: count the comparator calls and their (a, b) pairs for a 7-element list under perl (a comparator that logs) against PCL.\nPROGRAMS: pwc/05212-c217-aut0exec-ch-2 (`sort {$a <= $b}`, SILENT), pwc/09287 (`sort { $a gt $b }` inside a function under test: two rows fail, LOUD by its exit status).",
+   "frequency" : "ordinary",
+   "frequency_reason" : "fresh sample: pwc/05212, pwc/09287 (two authors wrote a boolean comparator)",
+   "id" : "5885",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: an INCONSISTENT sort comparator -- a boolean `{ $a <= $b }`, `{ $a gt $b }` -- orders differently from perl: perl's answer is what its merge sort (pp_sort.c) does with that comparator, PCL keeps the input order",
+   "triage" : "in",
+   "triage_reason" : "sort is core; perl documents the result as undefined, so this may be listed instead -- a decision for the reviewing session"
+}

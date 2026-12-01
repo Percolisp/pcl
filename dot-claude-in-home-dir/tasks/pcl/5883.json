@@ -1,0 +1,11 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-01",
+   "description" : "FILED s544c (Opus 5.5, 2026-12-01, CODE MAIN-READY-129 v2-18100, tree 09a2e479) by the census of the fresh sample (docs/rosetta-plan.md section 7; THE ONE RUN: PWC-A 386 of 472).  Programs are named by their sample NAME only (their text is their authors'); the reproducer is ours, run perl -> PCL through probe.sh.\n\npwc/06892-c051-phillip-harris-ch-1 prints `keys %h` of a two-key hash unsorted.  Perl's own order varies run to run: six confined perl runs gave the two orders 4 : 2.  Its three admission runs and the drift run happened to agree (a 1-in-8 chance), so it was admitted; PCL's (deterministic) order differs from the blessed one -> a SILENT row.  The same thing Rosetta's 0359 was (docs/rosetta-plan.md section 3: removed from that corpus as a broken probe).  The fresh sample's N is fixed by its rule (N3: never adjusted), so the row stays, keyed HARNESS on this task.\nWHAT WOULD CATCH IT: an admission that runs perl with PERL_HASH_SEED forced to two different values (or more runs) and refuses a program whose output changes; that is a rule change for the NEXT sample (B), not for A.",
+   "id" : "5883",
+   "status" : "pending",
+   "subject" : "HARNESS: the admission's three agreeing perl runs (+ the drift run) admit a program whose output is in perl's HASH ORDER by chance -- with two keys, 1 time in 8 -- and then it is a row no fix can clear (fresh sample pwc/06892)",
+   "triage" : "tooling",
+   "triage_reason" : "the corpus recipe's admission (tools/everyday-smoke.pl --bless-expect, tools/rosetta-corpus)"
+}

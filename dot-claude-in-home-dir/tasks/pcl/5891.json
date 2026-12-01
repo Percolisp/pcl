@@ -1,0 +1,11 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-01",
+   "description" : "FILED s544c (Opus 5.5, 2026-12-01, CODE MAIN-READY-129 v2-18100, tree 09a2e479) by the census of the fresh sample (docs/rosetta-plan.md section 7; THE ONE RUN: PWC-A 386 of 472).  Programs are named by their sample NAME only (their text is their authors'); the reproducer is ours, run perl -> PCL through probe.sh.\n\nMEASURED (no reduction, the census rule for a timeout): perl 0.09 s for the whole program (confined, bwrap's start included); PCL past the 60 s limit in THE ONE RUN.  The program builds a sum of ~23,000 single digits as a string and evals it, recursively.  The suspect (named, not measured): the transpile + compile of a 23,000-term expression in one eval text.\nPROGRAM: pwc/01688-c365-kjetillll-ch-1.",
+   "id" : "5891",
+   "status" : "pending",
+   "subject" : "SLOW: an eval STRING of a long generated expression -- `eval(join \"+\", $str =~ /./g)` over a ~23,000-character string -- takes PCL past 60 s where perl takes 0.09 s (fresh sample pwc/01688, TIMEOUT)",
+   "triage" : "out",
+   "triage_reason" : "speed is outside the correctness claim (supported-subset section 2); listed and sized, not chased"
+}

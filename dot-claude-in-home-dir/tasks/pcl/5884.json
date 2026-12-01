@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-01",
+   "description" : "FILED s544c (Opus 5.5, 2026-12-01, CODE MAIN-READY-129 v2-18100, tree 09a2e479) by the census of the fresh sample (docs/rosetta-plan.md section 7; THE ONE RUN: PWC-A 386 of 472).  Programs are named by their sample NAME only (their text is their authors'); the reproducer is ours, run perl -> PCL through probe.sh.\n\nREPRODUCER:\n    sub r2 { $_[0] ? \"y\" : () }\n    my @g = (r2(0), \"z\");\n    my @h; push @h, r2(0);\n    my @k = (r2(0));\n    my @e = r2(0);\n    print scalar(@g), scalar(@h), scalar(@k), scalar(@e), \"\\n\";\nperl: 1000   PCL: 2110\nAn explicit `return ()` and `my @e; @e` as the last statement are right; `return $_[0] ? \"y\" : ()` and `if/else` with `()` are right when assigned directly.  The same with a signature anon sub called as `$code->(0)` (the program's shape: a reduce that pushes a filter's result).\nTHE MEASUREMENT: the emitted Lisp of `my @k = (r2(0));` against `my @e = r2(0);` -- where the parenthesized list wraps the call.\nPROGRAM: pwc/03615-c078-juliodcs-ch-1 (`push @{$lst}, $if_leader->($i)` with `$is_leader->($i) ? $current->($i) : ()`).",
+   "frequency" : "ordinary",
+   "frequency_reason" : "fresh sample: pwc/03615 (a filter written as `COND ? X : ()`, pushed)",
+   "id" : "5884",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: a call to a sub whose last statement is `COND ? X : ()` gives ONE element (undef) instead of the empty list when it stands inside a parenthesized list or as push's operand -- `my @k = (f(0))`, `push @a, f(0)`, `(f(0), \"z\")` (a bare `my @k = f(0)` is right)",
+   "triage" : "in",
+   "triage_reason" : "core list semantics"
+}

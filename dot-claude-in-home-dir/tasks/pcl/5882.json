@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-01",
+   "description" : "FILED s544c (Opus 5.5, 2026-12-01, CODE MAIN-READY-129 v2-18100, tree 09a2e479) by the census of the fresh sample (docs/rosetta-plan.md section 7; THE ONE RUN: PWC-A 386 of 472).  Programs are named by their sample NAME only (their text is their authors'); the reproducer is ours, run perl -> PCL through probe.sh.\n\nREPRODUCER:\n    use Test::More;\n    use Data::Dumper;\n    $Data::Dumper::Indent = 0;\n    is_deeply( 1, 1, Dumper([5, 4]) );\n    my $n = Dumper([6]);\n    is_deeply( 1, 1, $n );\n    done_testing();\nperl: `ok 1 - $VAR1 = [5,4];` / `ok 2 - $VAR1 = [6];`\nPCL:  `ok 1 - ARRAY(0x4)` / `ok 2 - $VAR1 = [6];`\nAlso `Data::Dumper::Dumper([9])` and `Data::Dumper->Dump([[3]])` as the third argument (ARRAY(0x9), ARRAY(0xc)); `is(1, 1, Dumper(...))` and `ok(1, Dumper(...))` are right (their prototypes force scalar context); a precomputed name is right; Dumper in list context alone is right.\nWHERE: the emitted call is `(pl-is_deeply 1 1 (p-list-ctx (pl-Dumper ...)))` -- the p-list-ctx value (a list) is handed to the native function as one argument, so the name is that list's stringification.  A user sub with no prototype gets a flattened ; the TAP layer's native entry points do not flatten.  THE MEASUREMENT: `is_deeply(1, 1, f())` with `sub f { return (\"a\", \"b\") }` -- perl names the row `a` (b is the 4th argument); PCL?\nPROGRAMS: pwc/01084-c188-izem-ch-2, pwc/05608-c187-izem-ch-2 (Dumper as the test name: a common idiom).",
+   "frequency" : "ordinary",
+   "frequency_reason" : "fresh sample: pwc/01084, pwc/05608 (Data::Dumper output as an is_deeply name)",
+   "id" : "5882",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: a call in LIST context passed as an argument of is_deeply (the TAP layer's native pl-is_deeply) arrives as ONE array value instead of being flattened into the arguments -- `is_deeply($got, $want, Dumper($x))` names the row `ARRAY(0x4)` instead of Dumper's text",
+   "triage" : "in",
+   "triage_reason" : "Test::More is IN (the TAP layer is PCL's product); a silent wrong of an assertion's name"
+}

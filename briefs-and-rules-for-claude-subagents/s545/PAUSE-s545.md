@@ -147,3 +147,16 @@
 * s544c (its closing gate and Rosetta logs were last written 21:56-21:57: told to judge every leg by its END line), WP3 (was
   patching the trace copy's `p-line`), WP4 (was extending `oracle.pl`) continue.  WP5 and WP7 launch when WP3 or WP4 is
   back -- five agents at once is what ran into the limit at 21:5x: keep to three.
+
+## 23:2x  s544c MERGED = MAIN-READY-131 `b71c3dcd` (tooling; v2-18200 unchanged): THE FRESH SAMPLE, its census, the sandbox
+* MERGE-READY `8b7b86ed`, rebased over the records, fast-forward; the merge gate on merged main 382 files / 12,767 rows PASS,
+  ROSETTA 626 of 650 (`legs/gate-131.log`, END rc=0 23:18:24, at load 10 beside WP3 / WP4); `--corpus pwc verify` clean.
+* **`PWC-A: 386 of 472` (81.8 %)**; 20 causes, two hold 60 of the 86: **#5881 Test2::V0 (33, new), #4282 the first run's
+  second plan line (27, silent, known since s532b)**; both confirmed on main by the review (`review/pc/`).  Ten programs on
+  listed ids; sixteen single / double causes, five of them ordinary silent wrongs (#5882 #5884 #5885 #5886 #5888).
+* **WP2's step (2), run by me at the merge** (`method/wp2/scripts/sampleA-test.pl`): predicted unseen mass 4.3 % (3.2-6.0),
+  MEASURED 15.5 % (73 of 472; 9.5 % new to the store too); A x Rosetta share NO in-scope cause (only three not-supported
+  families).  The estimate holds within a KIND of program, not across kinds.  This goes into the method review's first page.
+* Committed with the merge: the batch's task files #5880-#5891 and its appends to #502 #4282 #5757.  Marker `MAIN-READY-131`.
+* NEXT: WP3 / WP4 reports; then WP5 / WP7; then the document.  The obvious next FIX batch is #5881 + #4282 -- to the USER with
+  the review (it may re-order the queue).  OWED: a round for -129 .. -131.

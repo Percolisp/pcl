@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-01",
+   "description" : "FILED s544c (Opus 5.5, 2026-12-01, CODE MAIN-READY-129 v2-18100, tree 09a2e479) by the census of the fresh sample (docs/rosetta-plan.md section 7; THE ONE RUN: PWC-A 386 of 472).  Programs are named by their sample NAME only (their text is their authors'); the reproducer is ours, run perl -> PCL through probe.sh.\n\nREPRODUCER:\n    our $n = 0;\n    for (local $_ = 1; $_ < 4; $_++) { $n += $_ }\n    print \"$n\\n\";\nperl: 6\nPCL:  PCL: refused statement at r27.pl line 2: ... -- local in this expression position is not supported (#3370)\nDECIDED s544 lists `local`'s rare forms and says the forms real code writes are bugs to fix and that a port is reconsidered if the fresh sample shows the family: this is one held-out program writing it.\nPROGRAM: pwc/02906-c164-ryan-thompson-ch-2.",
+   "frequency" : "ordinary",
+   "frequency_reason" : "fresh sample: pwc/02906 (`for (local $_ = 1; ...)`)",
+   "id" : "5890",
+   "status" : "pending",
+   "subject" : "DROP: `for (local $_ = 1; COND; STEP) { ... }` -- a `local` in a C-style for's INIT is refused (\"local in this expression position is not supported (#3370)\"); perl runs it",
+   "triage" : "in",
+   "triage_reason" : "a refusal of a form a held-out program writes (docs/local-known-differences.md is the family)"
+}
