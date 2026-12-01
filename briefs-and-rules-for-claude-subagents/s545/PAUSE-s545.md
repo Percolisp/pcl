@@ -179,3 +179,12 @@
   queue.  Its bar: `--corpus pwc run` BEFORE (386 of 472) -> AFTER, confined; sample A becomes a tuned corpus, B stays unread.
 * The binding constraint is the account's usage limit, not the box: FOUR agents now (WP3, WP4, WP7, s545b).  NEXT as one
   returns: s545c (the sample's eight small causes: #5882 #5884 #5885 #5886 #5887 #5888 #5889 #5890), WP5.
+
+## 23:3x  THE USER: "another died" -- the NEW cap at work, and the wrong mechanism for it
+* 12 more kernel kills 23:20-23:25, every one at 258 MB (the cap ordered at 23:2x) inside a WP3 probe scope: the reducer's
+  runaway candidates and the agent's own tests of the cap.  Contained and cheap (9 GB available) -- but a `MemoryMax` cap
+  stops a process THROUGH the kernel's OOM killer, each kill is logged, and the USER sees every one.
+* TOLD WP3: perl-side candidates capped by `ulimit -v` (the process fails its own allocation and exits: no kernel kill, no
+  log line); PCL-side left to SBCL's own heap limit; the probe.sh fence stays the backstop; confirm `Killed process` count 0
+  after the change.  FOR EVERY FUTURE BRIEF that runs mutated or foreign programs: cap perl by `ulimit -v`, never by a
+  cgroup limit that is expected to fire.
