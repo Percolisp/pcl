@@ -28,7 +28,7 @@ use Exporter 'import';
 use Digest::SHA ();
 our @EXPORT_OK = qw(static_refusal task_of program_id class_of read_manifest
                     @CLASSES $UPSTREAM $PINNED $AREA $SPARSE
-                    $PERL_TIMEOUT $REBUILD_TIMEOUT $MAX_OUTPUT $ADDRESS_SPACE_KB
+                    $PERL_TIMEOUT $REBUILD_TIMEOUT $MAX_OUTPUT $ADDRESS_SPACE_KB $FILE_BLOCKS
                     corpus corpora pwc_candidate pwc_program_id order_key in_half plan_chunk);
 
 # ── THE SOURCE ─────────────────────────────────────────────────────────────
@@ -79,6 +79,8 @@ sub program_id {
 our $PERL_TIMEOUT     = 8;           # seconds per perl run
 our $ADDRESS_SPACE_KB = 4_000_000;   # `ulimit -v` per perl run (the s493 limit)
 our $MAX_OUTPUT       = 200_000;     # bytes of STDOUT, at most
+our $FILE_BLOCKS      = 262_144;     # `ulimit -f` per perl run (s544c): 128 MB in dash's 512-byte blocks, 256 MB in
+                                     # bash's -- a program cannot fill the disk (or a RAM /tmp) in its eight seconds
 #
 # THE CLOCK IS DECIDED ONCE.  The 8 s limit is a WALL-CLOCK rule, so a program
 # near it is admitted on a quiet box and refused on a loaded or slower one

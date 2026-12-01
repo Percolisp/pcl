@@ -136,7 +136,7 @@ use PCLPaths ();
 use PCLEveryday qw(verdict_for expected_rc_of first_complaint TIMEOUT_RC);
 use PCLRosetta qw(static_refusal task_of program_id class_of read_manifest
                   @CLASSES corpus corpora plan_chunk in_half
-                  $PERL_TIMEOUT $REBUILD_TIMEOUT $MAX_OUTPUT $ADDRESS_SPACE_KB);
+                  $PERL_TIMEOUT $REBUILD_TIMEOUT $MAX_OUTPUT $ADDRESS_SPACE_KB $FILE_BLOCKS);
 
 my $ROOT = eval { PCLPaths::root($0) };
 if (!defined $ROOT) { print STDERR $@; exit 2 }
@@ -419,9 +419,9 @@ sub manifest_names {
 # core perl has no setrlimit.
 sub admit {
     my ($corpus, $say, $timeout, @files) = @_;
-    my @cmd = ('/bin/sh', '-c', 'ulimit -v "$1" && shift && exec "$@"', 'sh', $ADDRESS_SPACE_KB,
+    my @cmd = ('/bin/sh', '-c', 'ulimit -v "$1" && ulimit -f "$2" && shift 2 && exec "$@"', 'sh', $ADDRESS_SPACE_KB, $FILE_BLOCKS,
                $^X, $RUNNER, '--corpus', $corpus, '--bless-expect', '--timeout', $timeout, @files);
-    $say->("admit: @cmd[5 .. 11] FILE...  (ulimit -v $ADDRESS_SPACE_KB)\n");
+    $say->("admit: @cmd[6 .. 12] FILE...  (ulimit -v $ADDRESS_SPACE_KB, -f $FILE_BLOCKS)\n");
     open my $ph, '-|', @cmd or die "rosetta-corpus: cannot run the admission: $!\n";
     my %said;
     while (defined(my $l = <$ph>)) {
@@ -460,10 +460,10 @@ sub sort_out {
 sub drift_pass {
     my ($corpus, $say, $admitted) = @_;
     return ($admitted, []) if !@$admitted;
-    my @cmd = ('/bin/sh', '-c', 'ulimit -v "$1" && shift && exec "$@"', 'sh', $ADDRESS_SPACE_KB,
+    my @cmd = ('/bin/sh', '-c', 'ulimit -v "$1" && ulimit -f "$2" && shift 2 && exec "$@"', 'sh', $ADDRESS_SPACE_KB, $FILE_BLOCKS,
                $^X, $RUNNER, '--corpus', $corpus, '--verify-with-perl', '--timeout', $REBUILD_TIMEOUT,
                map { "$corpus/$AREA/$_->{id}.pl" } @$admitted);
-    $say->(sprintf("drift: %d admitted programs re-run once: @cmd[5 .. 11] FILE...\n", scalar @$admitted));
+    $say->(sprintf("drift: %d admitted programs re-run once: @cmd[6 .. 12] FILE...\n", scalar @$admitted));
     open my $ph, '-|', @cmd or die "rosetta-corpus: cannot run the drift pass: $!\n";
     my (%drift, $in_drift, $verified);
     while (defined(my $l = <$ph>)) {

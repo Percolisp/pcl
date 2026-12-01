@@ -111,6 +111,11 @@ use PCLPaths ();   # the ONE root resolver (task #1302)
 use PCLEveryday qw(first_diff_line verdict_for expected_rc_of first_complaint TIMEOUT_RC);
 
 my $LINE_WIDTH = 160;   # every per-program line is cut to one terminal line
+# A program's STDOUT is read at most this far (s544c: a held-out program that
+# printed gigabytes in its eight seconds took the runner down with "Out of memory
+# in perl:util:safesysrealloc").  More is a HUGE OUTPUT: refused at admission,
+# a DIFF in a run -- no expectation is anywhere near it.
+my $MAX_READ = 64 * 1024 * 1024;
 
 # ------------------------------------------------------------------ options
 my %opt = (jobs => 2, timeout => 60);
@@ -315,6 +320,10 @@ sub run_serial {
 # =========================================================================
 
 sub slurp { my ($p) = @_; open my $h, '<:raw', $p or return undef; local $/; my $t = <$h>; close $h; return defined $t ? $t : '' }
+# A program's output: at most $MAX_READ + 1 bytes, so a longer one is seen as
+# longer without ever being held whole.
+sub slurp_out { my ($p) = @_; open my $h, '<:raw', $p or return undef; my $t = ''; read($h, $t, $MAX_READ + 1); close $h; return $t }
+sub huge { my ($t) = @_; return defined $t && length($t) > $MAX_READ }
 sub spew  { my ($p, $t) = @_; open my $h, '>:raw', $p or die "everyday-smoke: $p: $!\n"; print $h $t; close $h }
 
 # first_diff_line, verdict_for, first_complaint and the .rc reading live in
@@ -374,7 +383,7 @@ sub finish {
     my ($k, $rc, $timed_out, $res) = @_;
     my $p = $k->{prog};
     spew("$k->{dir}/$p->{name}.rc", "$rc\n");
-    my $got  = slurp("$k->{dir}/$p->{name}.out");
+    my $got  = slurp_out("$k->{dir}/$p->{name}.out");
     my $want = slurp("$p->{base}.expect");
     my ($v, $line) = verdict_for($want, expected_rc($p), $got, $rc, $timed_out);
     # A program that matched leaves nothing behind; one that did not keeps its
@@ -595,7 +604,7 @@ sub perl_run {
     my $err  = "$tmp/$tag.err";
     my ($rc, $to) = run_serial([ $^X, $path // $p->{path}, @{ $p->{args} } ], $p, $work, $out, $err,
                                $p->{timeout} || $opt{timeout});
-    return (slurp($out), $rc, $to, $err);
+    return (slurp_out($out), $rc, $to, $err);
 }
 
 # THE ADMISSION TEST.  Three runs: twice in place, once as a copy under a
@@ -606,6 +615,7 @@ sub admit {
     my $tmp = tempdir(CLEANUP => 1);
     my ($o1, $rc1, $to1) = perl_run($p, $tmp, 'a');
     return (undef, undef, "perl timed out") if $to1;
+    return (undef, undef, "huge output: perl printed more than $MAX_READ bytes") if huge($o1);
     if ($rc1 != 0 && !defined $p->{expect_rc}) {
         return (undef, undef, "perl exited $rc1 — a program perl rejects is an invalid probe "
                             . "(declare a deliberate exit with `# expect-rc: $rc1`)");
@@ -614,6 +624,7 @@ sub admit {
         return (undef, undef, "perl exited $rc1 but the program declares `# expect-rc: $p->{expect_rc}`");
     }
     my ($o2, $rc2) = perl_run($p, $tmp, 'b');
+    return (undef, undef, "huge output: run 2 printed more than $MAX_READ bytes") if huge($o2);
     return (undef, undef, "run 2 differs from run 1 at stdout line " . first_diff_line($o1, $o2)
                         . " (the answer depends on the RUN: the clock, \$\$, rand, or hash order)")
         if $o2 ne $o1;
@@ -624,6 +635,7 @@ sub admit {
     make_path($alt);
     copy($p->{path}, "$alt/$p->{name}.pl") or return (undef, undef, "cannot copy the program: $!");
     my ($o3, $rc3) = perl_run($p, $tmp, 'c', "$alt/$p->{name}.pl");
+    return (undef, undef, "huge output: the COPY printed more than $MAX_READ bytes") if huge($o3);
     return (undef, undef, "the COPY at another path differs from run 1 at stdout line "
                         . first_diff_line($o1, $o3)
                         . " (the answer depends on WHERE the program is: \$0, __FILE__, or a cwd-relative file)")

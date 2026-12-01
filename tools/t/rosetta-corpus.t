@@ -360,6 +360,13 @@ is($rrc, 2, '--label must be a name');
 ($ro) = smoke('--corpus', "$D/corpus", '--pcl', $FAKE, '--outdir', "$TMP/ev4", '--baseline', 'none', '--label', 'mine');
 like($ro, qr/^MINE: 3 of 5 identical to perl /m, '--label prints the name in capitals, with no "(corpus DIR)"');
 
+# s544c: a program that prints more than the runner reads (64 MB) is a HUGE OUTPUT, refused -- the runner never
+# holds it whole (a held-out program's gigabytes once took the runner down: "Out of memory in perl").
+write_file("$TMP/huge/corpus/h/huge.pl", qq{print "x" x 70_000_000;\n});
+($ro, $rrc) = smoke('--corpus', "$TMP/huge/corpus", '--bless-expect', "$TMP/huge/corpus/h/huge.pl");
+like($ro, qr/^REFUSED h\/huge\s+huge output: perl printed more than 67108864 bytes$/m, 'the runner: an output past 64 MB is refused as huge, unread past the cap');
+ok(!-e "$TMP/huge/corpus/h/huge.expect", 'the runner: and no expectation is written');
+
 # =========================================================================
 # THE SECOND CORPUS (s544c): `--corpus pwc`, a WALKED sample -- the order of
 # SHA-256("<commit>:<path>"), the author cap, the PREFIX chunks, the stop.
