@@ -34,6 +34,19 @@ ruled the s431 flip re-census and the s432 #456 half (a)
 
 ## 1. Opus queue, in order
 
+**s544 (2026-12-01): THE QUEUE AS THE USER LEFT IT AT THE SESSION'S END -- newest block; everything below it is history.**  In order, two batches at a time (the default):
+
+1. **Resume what was stopped on order** (`briefs-and-rules-for-claude-subagents/s544/resume-after-stop.md`): THE ROUND s543ah (its board half is done: no NEW row; the companion and the baselines are owed) and **s544c, THE FRESH SAMPLE** (1,000 Perl Weekly Challenge programs, run ONCE: `PWC-A: N of 1000`; `docs/rosetta-plan.md` step 5).
+2. **The fix batch the fresh sample's cause table picks** (causes by programs broken, largest first), beside the ordinary list (`tools/task-triage.pl --list in-silent-ordinary`).
+3. **The reads against perl's own source, queued by the USER (2026-12-01)** -- each a closed-set matrix first (`tools/closed-set/`, `docs/closed-set-reads-s543.md`), then ONE rule where perl has one:
+   - **#5801** an aggregate ELEMENT as a value or a cell (the area of the ordinary silent wrong #5830) -- FIRST;
+   - **#5802** globs and filehandles: what an assignment to `*NAME` carries, what a value in a handle position means (the area of the ordinary silent wrong #5797; 38 open cells) -- SECOND;
+   - **#5803** the context of a block and of an operand (`wantarray` in an eval block, `||` on its left operand; 33 open cells; rule 8's VOID_CTX item comes first);
+   - **#5804** what each builtin answers on failure, on empty input and in each context (82 open cells; a table read from perl's pp_ functions);
+   - **#5805** a GATE, not a read: after the fresh sample, the string eval's compile scope and signals get a read only if real programs meet them, else they are listed as `local` was.
+   Already at zero, so NOT queued: a word as a call or a string (the class table and s543aa closed its cells).  Not candidates: `DESTROY` timing and the close of a dropped filehandle (they rest on reference counts).
+4. **#5807 the README rewrite** -- an Opus subtask, any free slot (no heavy leg but its final gate): plain language, brought up to date, delivered as a PROPOSAL the USER reads before it replaces `README.md`.
+
 **s437 (Fable review of s434–s436, `docs/fable-answers-s437.md`): Q1, Q2 and Q3 are DONE and APPROVED.  The next Opus session OPENS with the census instruments — #473 (cpan `.t` population, program mode), #472 (`PCL_DROP_LOG` side channel + the sweep's `child-drops` line, measure first) and s434 ask 1 (the five never-refreshed rows → NOT-RUN rows or joined scan, by measurement) — then Q4 below.  Q7 is re-ordered: the PROMOTED #463 item 2 (`++${"23::foo"}`, 18 op/universal.t rows behind one drop) first, then #464 → #466 → #465; new fillers #475, #476, #477 and the prove-core MemoryMax scope (s436 ask 1, IN) join the Q7 list.**
 
 **s438 (Opus) DID the census instruments: #473 (a sixth census population — `cpan-tests/modules/**/t/**/*.t`, 42 files / 83 drops, blessed), #472 (`PCL_DROP_LOG` — the seventh population measured for the first time: 241 drops in 98 files, TEN sites) and s434 ask 1 (the companion `--all` scan is 528 files, not 523; both SNAPSHOT holes now read zero).  No product change; six findings filed (#478–#483).  Record: DECIDED §s438, `docs/opus5-review-requests-s438.md`.  THE NEXT SESSION IS Q4 = #453 + #365 (P3 of plan-post-s430: the two named-unary operand sites become one; the `()`-prototype bareword).**
@@ -408,6 +421,12 @@ RSS) and #326 (the hang set) are infrastructure items for a session with
 nothing rows-shaped.
 
 ## 2. Fable queue
+
+**s544 (2026-12-01), on top of the list below:**
+
+- **WITH THE USER FIRST, next session** (the s544 discussion's open points, in the USER's order): (3) `use bytes` -- the proposal is `length` / `substr` under the pragma IN as one small member; (4) rare findings as one listed entry per family instead of a task each (in plain words); then (6) the three `decision` tasks holding 955 rows (#3670 #1664 #332); the one-line confirmations.  `briefs-and-rules-for-claude-subagents/s544/PAUSE-s544.md` has the table.
+- **#5806 THE PROCESS REVIEW (the USER, 2026-12-01)**: how we work, from a higher level -- a measured write-up with at most ten proposals, nothing changed before the USER has read it.
+- The briefs for #5801 and #5802 (the two reads that go first), and the review + merge of everything in the Opus queue's block above.
 
 1. Rule the asks as they come (Q1–Q7 each end with a review-request doc);
    the Q2 flip and the Q3 phase model each get a review session with the

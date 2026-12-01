@@ -98,3 +98,8 @@ Review task IDs used today: 5795 5796 5797 (the review's range runs to 5809).
 * Its legs queue behind the round's exclusive companion legs (about an hour).
 * AT ITS REPORT: the number goes to the USER as it is; the causes by programs broken pick the next fix batches; the three
   lines it hands over go into CLAUDE.md (which is at 39,713 characters: shorten the Test Status head first).
+
+## 14:1x  THE SESSION ENDS (the USER): the queue ordered, both batches STOPPED ON ORDER
+* The hand-over: `s544/resume-after-stop.md`.  The queue: `docs/plan-post-s433.md` (the s544 blocks), tasks #5801-#5807.
+* s543ah stopped at `7489940b` (the board done, the companion quick running: its log`s END line decides); s544c stopped at
+  `fab612a7` (tooling partly done, NOTHING fetched, the one run not taken).
