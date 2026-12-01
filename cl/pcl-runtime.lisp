@@ -8106,7 +8106,9 @@
    characters below 256 reads as not upgraded).  The 4-argument form (and the
    lvalue writers, which reach it) edits the octets: a byte string takes the
    replacement's octets as they are; a wide one is read back as UTF-8, and a
-   cut that leaves it malformed -- a value PCL cannot hold -- DIES (rule 12)."
+   cut that leaves it malformed keeps the edited OCTETS -- perl's buffer as
+   its pragma sees it (PCL cannot hold a malformed string; IO::Compress edits
+   a header holding a wide Zip name so, t/112utf8-zip.t)."
   (let ((s (to-string (%p-str-operand str))))
     (cond ((not rep-p)
            (p-substr (if (%p-wide-char-p s) (%p-utf8-octets s) s) start len))
@@ -8119,20 +8121,21 @@
 (defun %p-substr-bytes-write (str s start len r)
   "p-substr-bytes's 4-argument form on a wide target or replacement: replace
    the octets [START, START+LEN) of S (STR's text) with R's octets, store the
-   result in STR when it is a box, answer the replaced octets."
+   result in STR when it is a box -- read back as UTF-8 when S was wide and
+   the octets still decode, else the octets themselves -- answer the
+   replaced octets."
   (let* ((wide (%p-wide-char-p s))
          (tmp (make-p-box (if wide (%p-utf8-octets s) s)))
          (old (p-substr tmp start len (if (%p-wide-char-p r) (%p-utf8-octets r) r)))
          (new (to-string (unbox tmp))))
     (when (p-box-p str)
       (box-set str
-               (if wide
-                   (or (handler-case
-                           (sb-ext:octets-to-string
-                            (map '(vector (unsigned-byte 8)) #'char-code new)
-                            :external-format :utf-8)
-                         (error () nil))
-                       (%p-die-error nil "PCL: substr under `use bytes` cut a character of a string holding a character above 255 (malformed UTF-8 is not supported: docs/not-supported.md ns-use-bytes)~%"))
+               (or (and wide
+                        (handler-case
+                            (sb-ext:octets-to-string
+                             (map '(vector (unsigned-byte 8)) #'char-code new)
+                             :external-format :utf-8)
+                          (error () nil)))
                    new)))
     old))
 
