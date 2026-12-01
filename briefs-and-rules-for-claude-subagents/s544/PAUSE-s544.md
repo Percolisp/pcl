@@ -36,3 +36,12 @@ THE QUEUE, in order, as a slot frees:
    22 on a not-supported id and 2 on tasks).
 
 Review task IDs used today: 5795 5796 5797 (the review's range runs to 5809).
+
+## 11:3x  s544a MERGED = MAIN-READY-127 `e6a88b0a` (v2-17700 unchanged); s543ag reviewed, merges second
+* The merge gate: 382 files / 12,735 rows PASS, ROSETTA 626 of 650 (`~/pcl-agent-scratch/s544/review/legs/gate-127.log`); the review probe
+  19 rows, main off perl on 14, the tree on 0.  #1006 closed.  Cost flag: a plain-scalar object`s own `++` without `=` +85 %.
+* **s543ag** reported MERGE-READY `fb35ca6c` (not rebased, as told); review probe 88 rows, 0 regressed.  It gets ONE message "main is
+  now `e6a88b0a`": rebase, keep v2-18000, the three artifacts, re-take the full gate, sweep + ir-conform, everyday, Rosetta; then the
+  merge = MAIN-READY-128 and its task files (#1926 #1930 #5751-#5753 #5756 #5810-#5814) go in.
+* **s544b grew a third member: #5830** (ORDINARY SILENT, found by s544a, confirmed by the review).  It launches after -128.
+* Review task IDs used: 5795-5799.  s544a used 5830-5832.

@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-01",
+   "description" : "FILED s544a (Opus 5.5, 2026-12-01), found while reading perl's lib/overload.t under the companion runner for #1006 (the Oscalar rows could not measure the copy step: Oscalar's `use overload` was a recovered, aborted form); base d28be94c = MAIN-READY-126 a5525714 + records.  PRE-EXISTING.\n\nREPRODUCER (scratch/s544a/probes/d7.pl.txt of the s544a worktree), perl 5.40.3 vs PCL:\n    package O1; use overload ('+' => sub { 1 }, qw(\"\" str)); sub str { \"S1\" } sub new { bless {}, shift }\n    package main; print O1->new, \"\\n\";\n        perl: S1\n        PCL : Unhandled simple-error ... use overload: boxed handler is not a function: \"str\"  (a Lisp backtrace;\n              under the companion runner's recovery the whole `use overload` is dropped)\nRIGHT already (d8.pl.txt): `use overload '\"\"' => 'str'`, `use overload qw(\"\" str)` alone, `('\"\"' => 'str', '0+' =>\nsub { 5 })`.  So the failing shape is a qw() list AFTER another pair: its words reach p-call-overload / the\nregistration as BOXES holding strings, where only a raw string is taken as a method name (p-call-overload's\n`(stringp handler)` arm; its `(p-box-p handler)` arm demands a function).\nperl's lib/overload.t lines 36-58 (Oscalar: `'+' => sub ..., ..., qw(\"\" stringify 0+ numify)`) is the measured\nvictim: 43 recovered-form notices, rows 1 27 30 33 ... fail on that cause alone (scratch/s544a/keep-tree).\nTHE CHEAP MEASUREMENT: print what p-register-overloads receives for O1 (a box or a string for \"str\"), then decide\nwhether the box is unwrapped at registration (one place) or the `(p-box-p handler)` arm accepts a string payload.\n",
+   "frequency" : "rare",
+   "frequency_reason" : "known only from perl's own lib/overload.t (a qw() list of method names after other pairs inside use overload (...)); no board dist, Rosetta or everyday program was found with it",
+   "id" : "5832",
+   "status" : "pending",
+   "subject" : "LOUD (rare): a METHOD-NAME handler given through `qw()` after another pair in a `use overload (...)` list -- `use overload ('+' => sub { 1 }, qw(\"\" str))` -- dies at load `use overload: boxed handler is not a function: \"str\"` with an SBCL backtrace (perl: the method is the handler); perl's own lib/overload.t (Oscalar) loses its whole overloading this way under the companion runner",
+   "triage" : "in",
+   "triage_reason" : "a working perl module dies at load (and is untidy: an SBCL backtrace)"
+}

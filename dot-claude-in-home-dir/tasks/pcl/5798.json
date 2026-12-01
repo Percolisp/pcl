@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-01",
+   "description" : "FILED s544 (the reviewing session, 2026-12-01), found by the review probe of s543ag (row 71; ~/pcl-agent-scratch/s544/review/probes-ag/wa.pl), PRE-EXISTING: main and the s543ag tree answer alike.  The FILE-level face is #5750 (an eval block at file level does not pass its context); this is the face INSIDE A SUB.\n\nREPRODUCER (perl 5.40.3 | PCL main e788226c):\n    sub f { my @r = eval { wantarray ? \"list\" : defined wantarray ? \"scalar\" : \"void\" }; my $s = eval { wantarray ? \"list\" : \"scalar\" }; \"@r/$s\" }\n    my $x = f(); my @y = f();\n  perl: scalar-call `list/scalar`, list-call `list/scalar`      PCL: scalar-call `scalar/scalar`, list-call `list/list`\n  AGREES: sub g { return eval { wantarray ? \"list\" : \"scalar\" } } in both contexts.\nperl: an eval block is a context frame of its own (pp_entertry pushes a CXt_EVAL with the op`s gimme; `wantarray` reads the nearest sub OR eval frame: pp_wantarray -> dopopto_cursub... block_gimme of cxstack[cxix]).  PCL: `*wantarray*` is bound per sub call; the eval block does not rebind it to the block`s own context.  The fix belongs with #5750 (one rule: an eval block binds the context its value is used in), docs/wantarray-context.md.\n\nBAR: the reproducer; the eval block as a statement (void), as an argument, as the right side of a scalar / list assignment, under `return`; string eval (#161 is its void face).\n",
+   "frequency" : "rare",
+   "frequency_reason" : "needs `wantarray` read INSIDE an eval block whose own context differs from the sub`s; the common idiom `return eval { wantarray ? ... }` has both contexts equal and agrees (probed); careful code captures wantarray before the eval",
+   "id" : "5798",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `wantarray` inside an eval BLOCK inside a sub answers the SUB`s context -- perl answers the eval block`s own context (`my @r = eval { wantarray ? \"list\" : \"scalar\" }` in a sub called in scalar context: perl list, PCL scalar)",
+   "triage" : "in",
+   "triage_reason" : "rare silent wrong: context of an eval block"
+}
