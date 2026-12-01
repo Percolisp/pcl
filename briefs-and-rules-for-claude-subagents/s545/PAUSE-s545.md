@@ -223,3 +223,13 @@
   DECIDED `## s545` (findings, not rulings).
 * TO DO when WP3 reports: its section 7; then tell the USER the document is complete.
 * RUNNING: WP3, s545b, s545c.
+
+## 00:2x  THE USER RULED on the review's decisions 1-3; the queue RE-ORDERED
+* (1) sample-by-kind is the main loop: YES.  (2) the kinds and their order: left to the reviewing session.  (3) the
+  contract sentence: YES ("obvious").  Written: `docs/DECIDED.md` `## s545`, the s545 block at the top of
+  `docs/plan-post-s433.md` section 1 (the live order), the sentence in `docs/not-supported.md`'s head,
+  `docs/supported-subset.md` section 2 and `docs/STATUS.md`; memory `project_sample_by_kind_main_loop_s545`.
+* Decisions 4-7 put to the USER with defaults: companion-quick at every code merge (yes), lighter per-batch bars (yes),
+  the two small tools (defer; the parse check once on the next new corpus), sample B (keep unread).
+* NEXT BRIEF TO WRITE: **s545d, the next kind** -- half A's candidates refused for `@ARGV` / STDIN, run with no arguments and
+  an empty STDIN; a corpus descriptor beside `pwc`; one run; the census.  Launch when a slot frees (WP3, s545b, s545c run).

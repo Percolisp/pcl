@@ -34,6 +34,17 @@ ruled the s431 flip re-census and the s432 #456 half (a)
 
 ## 1. Opus queue, in order
 
+**s545 (2026-12-02), THE QUEUE RE-ORDERED BY THE METHOD REVIEW (the USER`s ruling: `docs/DECIDED.md` `## s545`; the reasons: `docs/method-review-s545.md`) -- this block is the live order; the blocks below are history where they differ.**  THE MAIN LOOP is a sample of a KIND of real program: the rule of the draw fixed first, ONE confined run, the census (silent first), fix what breaks two or more programs, list the rare, a fresh draw as the check.
+
+1. **Weekly Challenge half A, its causes** -- in flight: **s545b** (#4282 a first run prints its plan twice, #5881 `use Test2::V0`, #5882) and **s545c** (#5884 #5888 #5886 #5887 #5889 #5890, #5885 port-or-list).  Bar: `PWC-A` 386 of 472 BEFORE -> AFTER.
+2. **The next kind: scripts that refer to INPUT** (s545d, to brief): half A`s candidates the word filter refused for `@ARGV` / STDIN / `<>` (about 2,000), run with no arguments and an empty STDIN, admitted by the same determinism rule; a corpus descriptor beside `pwc`, one run, the census.  Then a harness that FEEDS input (fixed arguments, a STDIN file, a scratch directory) is its second step.
+3. **A random sample of pure-Perl CPAN distributions` own tests** (the board is hand-picked and has stopped finding things): the draw rule, the dependency set for perl`s side, `skipped because perl itself fails`, confined; read PerlOnJava`s tester first (the review`s section 6).
+4. Module SYNOPSIS programs of the most-depended-on modules; one-liners and the command-line switches.
+5. **Run programs the way a user does**: a FIRST-RUN variant of every corpus instrument (cold script cache, through `pcl`); #4904 and #5880 (the cache`s temp file) ride with it.
+6. **Regressions before main**: companion `--all --quick` at every CODE merge (the USER to confirm: decision 4); a round is owed for -129 .. -131 and whatever s545b / s545c merge.
+7. ON DEMAND ONLY, where a sample shows the family: the reads against perl`s source #5801 #5802 (it also reads the 88 rows still keyed #1664) #5803 #5804.  #5807 (the README proposal) takes any free slot and carries the contract sentence.
+8. The next look from above: about s547-s548 -- its first question is whether kinds 2 and 3 converged like the first two.
+
 **s545 (2026-12-01 evening), ADDED to the s544 queue below by the USER`s answers (`docs/DECIDED.md` `## s545`):** (a) **`use bytes`: `length` + `substr` IN** (#5642, ordinary) -- a member of the next fix batch; (b) **declared references by an early rewrite** (#332: `my \X` desugared to `\my X` at the declaration + the list arm of `\my(...) = LIST`; 193 rows of `op/decl-refs.t`) -- a small member for the next parser slot; (c) OWED by the reviewing session after the round merges: #3670 and #1664 listed not supported, their 772 rows re-keyed, both closed; (d) from now on a rare finding is one listed entry per family, a task only for ordinary code or a regression.  Both stopped batches were resumed 18:1x (`briefs-and-rules-for-claude-subagents/s545/resume-1201c.md`).
 
 **s544 (2026-12-01): THE QUEUE AS THE USER LEFT IT AT THE SESSION'S END -- newest block; everything below it is history.**  In order, two batches at a time (the default):

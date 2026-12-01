@@ -27,7 +27,9 @@ For a program inside the subset, PCL does one of two things:
    have continued.
 
 A wrong answer at exit 0 with nothing on stderr -- a SILENT WRONG -- inside
-the subset is a bug of the first priority. That is the whole claim. It does
+the subset is a bug of the first priority.  And the list is closed (the USER, 2026-12-02): a
+difference from perl that `docs/not-supported.md` does not name is a bug --
+fixed, or listed there with its reason. That is the whole claim. It does
 not cover the text of error messages, warnings, run time or memory.
 
 ## 3. What is IN

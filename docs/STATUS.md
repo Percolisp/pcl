@@ -4,6 +4,9 @@ This page gives the measured state of PCL's compatibility with perl. Every
 number on it comes from a command you can run yourself (the last column of
 each table), and nothing is estimated.
 
+**The contract:** a difference from perl that
+[`not-supported.md`](not-supported.md) does not list is a bug.
+
 **Each number carries its own date.** The regression suite, the extracted
 perl tests, the CPAN board and the untranslatable-statement count were
 measured on 2026-10-17; the run of perl's full `t/` tree is from

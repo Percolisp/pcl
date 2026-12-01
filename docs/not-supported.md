@@ -5,6 +5,12 @@ observable difference.  If a `perl-tests/` assertion fails and the cause is
 listed here, that is by design — **grep this file before investigating a
 failure.**
 
+**The contract (the project`s owner, 2026-12-02): a difference from perl that this
+file does not list is a bug.**  It is either fixed or, if it is a rare spelling or
+too expensive to follow, listed here with its reason -- there is no third state.
+Every compatibility number PCL publishes names its corpus, its date, its pass
+count and its total ([`STATUS.md`](STATUS.md)).
+
 Nothing here is hidden at run time: the assertions that cover these
 behaviours still run, matched by the declarative skip registry
 (`cl/skip-registry.lisp`), which is why `perl-tests/*.t` stays
