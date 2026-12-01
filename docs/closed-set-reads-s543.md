@@ -190,6 +190,21 @@ non-glob reference), #5791 4 (`x`'s conversion order).  The committed 777: SAME 
 cells -> 55 (#1006 40, #5762 11, #5793 4).  #960 #1915 #3880 #1001 #5761 #961 #5792: no cell left.
 Inheritance itself agreed with perl before and after.
 
+**s544a (2026-12-01): the PLAIN-SCALAR object kind, and #1006 closed.**  Every cell above builds a hash or an array
+object, so the one face of the copy constructor perl handles WITHOUT a `=` handler -- a `bless \$n` object, which perl
+copies itself before a mutator (gv.c `case copy_amg`) -- was never measured.  `overload.pl` gained the kind: per
+mutator key (`++` `--` and the 16 assignment variants) `sc-own1` / `sc-own2` (own handler, the object held by one
+variable / by two), `sc-copy1` / `sc-copy2` (with `=`), `sc-fb0` / `sc-fb1` (no `=`, fallback 0 / 1, held by two),
+`sc-nm` (`nomethod` only) and, for `++` / `--`, `sc-via` (through `+=` / `-=`): 128 cells, the 1,433 above
+byte-identical.  On the base (`d28be94c`): SAME 1,216 of 1,561 (the new cells 34 SAME; the old ones as the committed
+run but three address-dependent `none-1` cells).  After the fix (the copy step at every site of gv.c's `force_cpy`
+list, ir-spec 3.4 "The copy step"): **SAME 1,265, every differing cell keyed** -- `sc-own2`, `sc-fb1`, `sc-nm` (48
+cells) became SAME, no base-SAME cell moved; what still differs is the LISTED difference
+`NS:ns-overload-copy-constructor` (138: #1006's 92 cells re-keyed, `sc-copy1` 18 -- an object held once still gets
+one `=` call --, `sc-fb0` 18 -- perl dies, PCL mutates in place --, and 10 `++` / `--` cells whose handler perl calls
+in void context), #5790 71, DECIDED:ref-address 45, #5762 19, #5793 9, #5791 4.  The cause column takes a
+not-supported key as `NS:<id>` (set A's `NS:ns-caller-fidelity` already did).
+
 ## C. The targets of `local`
 
 **perl's table, and where it was read.**  `op.c` `Perl_localize` (4769) hands the target to

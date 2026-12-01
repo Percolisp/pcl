@@ -5151,13 +5151,16 @@ side (`+=`, `-=`, `.=`, `++`, `--` ...) and the object is held by two variables
 (`my $c = $o; $c += 1`), perl first gives `$c` its own copy through the class's
 `=` handler (the "copy constructor"), so `$o` keeps its value; an object held
 by one variable is not copied.  Without a `=` handler perl copies a
-plain-scalar object (`bless \$n`) itself, changes the object in place under
-`fallback => 1`, and otherwise dies `Operation "=": no method found`.
+plain-scalar object (`bless \$n`) itself (not under `fallback => 0`); any
+other object it changes in place under `fallback => 1`, and otherwise dies
+`Operation "=": no method found`.
 
-**PCL behaviour:** PCL cannot tell how many variables hold an object.  If the
-class has a `=` handler, PCL calls it before every such operator, so the values
-are perl's.  If it has none, PCL never copies and never dies: the object is
-changed in place, and every variable holding it sees the change.
+**PCL behaviour:** PCL cannot tell how many variables hold an object, so it
+copies wherever perl would copy an object held by two.  If the class has a `=`
+handler, PCL calls it before every such operator; without one, it copies a
+plain-scalar object itself, as perl does (not under `fallback => 0`).  The
+values are perl's.  Any other object without `=` is never copied and never
+dies: it is changed in place, and every variable holding it sees the change.
 
 ```perl
 package Counter;
@@ -5175,11 +5178,13 @@ With `'=' => sub { bless { %{$_[0]} }, ref $_[0] }` added, both print `o=5 c=6`.
 **Who notices:** a class that overloads one of these operators *itself*,
 without `=`, on an object held by two variables.  A hash or array object: perl
 dies (with a `nomethod` handler: `Copy method did not return a reference`),
-PCL runs on.  A plain-scalar object: perl copies, PCL does not, so `$o` changes
-too, and no error points at it.  With `=`: PCL also calls it on an object held
-by ONE variable (seen only by a handler that counts or prints, or in the
-object's address), and a `++` handler run as the statement `$c++;` sees scalar
-`wantarray` where perl gives void.
+PCL runs on.  So does a plain-scalar object under `fallback => 0`.  An object
+held by ONE variable is copied too, where perl leaves it alone, so its address
+changes: a `=` handler runs once more (seen only by a handler that counts or
+prints), and a plain-scalar object of an "inside-out" class -- which keeps the
+object's data in a table keyed on that address -- loses its data at the first
+such operator unless the class has a `=` handler.  A `++` handler run as the
+statement `$c++;` sees scalar `wantarray` where perl gives void.
 
 **Who does not:** the usual class -- overload `+`, `-`, `.`, which return a new
 object, and let perl build `+=` and `++` from them -- behaves exactly as in

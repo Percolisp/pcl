@@ -1,4 +1,4 @@
-# closed-set run: tree ece4ad52, code 70dfbd9a, generation v2-17700, perl v5.40.3, Mon Nov 30 23:21:06 2026, cells 1433
+# closed-set run: tree 75e79ed8, code 75e79ed8, generation v2-17700, perl v5.40.3, Tue Dec  1 11:07:49 2026, cells 1561
 # set	name	shape	perl-class	pcl-class	cause	id	cause-class
 overload	!	conv-0	RUNS	SAME		o-not-conv-0	
 overload	!	conv-1	RUNS	SAME		o-not-conv-1	
@@ -76,7 +76,7 @@ overload	%	conv-1	RUNS	SAME		o-mod-conv-1
 overload	%	conv-U	RUNS	SAME		o-mod-conv-U	
 overload	%	nm	RUNS	SAME		o-mod-nm	
 overload	%	nm-R	RUNS	SAME		o-mod-nm-R	
-overload	%	none-1	RUNS	SAME		o-mod-none-1	
+overload	%	none-1	RUNS	SILENT	DECIDED:ref-address	o-mod-none-1	NOTFINDING
 overload	%	none-U	RUNS	SAME		o-mod-none-U	
 overload	%	own-L	RUNS	SAME		o-mod-own-L	
 overload	%	own-LR	RUNS	SAME		o-mod-own-LR	
@@ -96,24 +96,31 @@ overload	%=	conv-0	RUNS	SAME		o-mod_as-conv-0
 overload	%=	conv-1	RUNS	SAME		o-mod_as-conv-1	
 overload	%=	conv-U	RUNS	SAME		o-mod_as-conv-U	
 overload	%=	copy	RUNS	SAME		o-mod_as-copy	
-overload	%=	nm	RUNS	SILENT	#1006	o-mod_as-nm	COPY
-overload	%=	none-1	RUNS	SILENT	DECIDED:ref-address	o-mod_as-none-1	NOTFINDING
+overload	%=	nm	RUNS	SILENT	NS:ns-overload-copy-constructor	o-mod_as-nm	COPY
+overload	%=	none-1	RUNS	SAME		o-mod_as-none-1	
 overload	%=	none-U	RUNS	SAME		o-mod_as-none-U	
-overload	%=	own-L	RUNS	SILENT	#1006	o-mod_as-own-L	COPY
+overload	%=	own-L	RUNS	SILENT	NS:ns-overload-copy-constructor	o-mod_as-own-L	COPY
 overload	%=	own-RR	RUNS	SAME		o-mod_as-own-RR	
 overload	%=	src-0	RUNS	SAME		o-mod_as-src-0	
 overload	%=	src-1	RUNS	SAME		o-mod_as-src-1	
 overload	%=	src-U	RUNS	SAME		o-mod_as-src-U	
-overload	%=	chain	RUNS	SILENT	#1006	o-mod_as-chain	COPY
+overload	%=	chain	RUNS	SILENT	NS:ns-overload-copy-constructor	o-mod_as-chain	COPY
 overload	%=	fb-LR	RUNS	SAME		o-mod_as-fb-LR	
 overload	%=	fb-RL	RUNS	SAME		o-mod_as-fb-RL	
 overload	%=	inh-fb0	RUNS	SAME		o-mod_as-inh-fb0	
 overload	%=	inh-fb1	RUNS	SAME		o-mod_as-inh-fb1	
-overload	%=	inh-nm	RUNS	SILENT	#1006	o-mod_as-inh-nm	COPY
+overload	%=	inh-nm	RUNS	SILENT	NS:ns-overload-copy-constructor	o-mod_as-inh-nm	COPY
 overload	%=	inh-ovr0	RUNS	SAME		o-mod_as-inh-ovr0	
 overload	%=	inh-ovr1	RUNS	SAME		o-mod_as-inh-ovr1	
-overload	%=	inh-own	RUNS	SILENT	#1006	o-mod_as-inh-own	COPY
+overload	%=	inh-own	RUNS	SILENT	NS:ns-overload-copy-constructor	o-mod_as-inh-own	COPY
 overload	%=	noov	RUNS	SILENT	#5790	o-mod_as-noov	NOOV
+overload	%=	sc-copy1	RUNS	SILENT	NS:ns-overload-copy-constructor	o-mod_as-sc-copy1	COPY
+overload	%=	sc-copy2	RUNS	SAME		o-mod_as-sc-copy2	
+overload	%=	sc-fb0	RUNS	SILENT	NS:ns-overload-copy-constructor	o-mod_as-sc-fb0	COPY
+overload	%=	sc-fb1	RUNS	SAME		o-mod_as-sc-fb1	
+overload	%=	sc-nm	RUNS	SAME		o-mod_as-sc-nm	
+overload	%=	sc-own1	RUNS	SAME		o-mod_as-sc-own1	
+overload	%=	sc-own2	RUNS	SAME		o-mod_as-sc-own2	
 overload	%{}	conv-0	RUNS	SAME		o-hderef-conv-0	
 overload	%{}	conv-1	RUNS	SAME		o-hderef-conv-1	
 overload	%{}	conv-U	RUNS	SAME		o-hderef-conv-U	
@@ -174,46 +181,60 @@ overload	&.=	conv-0	RUNS	SAME		o-sband_as-conv-0
 overload	&.=	conv-1	RUNS	SAME		o-sband_as-conv-1	
 overload	&.=	conv-U	RUNS	SAME		o-sband_as-conv-U	
 overload	&.=	copy	RUNS	SAME		o-sband_as-copy	
-overload	&.=	nm	RUNS	SILENT	#1006	o-sband_as-nm	COPY
+overload	&.=	nm	RUNS	SILENT	NS:ns-overload-copy-constructor	o-sband_as-nm	COPY
 overload	&.=	none-1	RUNS	SAME		o-sband_as-none-1	
 overload	&.=	none-U	RUNS	SAME		o-sband_as-none-U	
-overload	&.=	own-L	RUNS	SILENT	#1006	o-sband_as-own-L	COPY
+overload	&.=	own-L	RUNS	SILENT	NS:ns-overload-copy-constructor	o-sband_as-own-L	COPY
 overload	&.=	own-RR	RUNS	SAME		o-sband_as-own-RR	
 overload	&.=	src-0	RUNS	SAME		o-sband_as-src-0	
 overload	&.=	src-1	RUNS	SAME		o-sband_as-src-1	
 overload	&.=	src-U	RUNS	SAME		o-sband_as-src-U	
-overload	&.=	chain	RUNS	SILENT	#1006	o-sband_as-chain	COPY
+overload	&.=	chain	RUNS	SILENT	NS:ns-overload-copy-constructor	o-sband_as-chain	COPY
 overload	&.=	fb-LR	RUNS	SAME		o-sband_as-fb-LR	
 overload	&.=	fb-RL	RUNS	SAME		o-sband_as-fb-RL	
 overload	&.=	inh-fb0	RUNS	SAME		o-sband_as-inh-fb0	
 overload	&.=	inh-fb1	RUNS	SAME		o-sband_as-inh-fb1	
-overload	&.=	inh-nm	RUNS	SILENT	#1006	o-sband_as-inh-nm	COPY
+overload	&.=	inh-nm	RUNS	SILENT	NS:ns-overload-copy-constructor	o-sband_as-inh-nm	COPY
 overload	&.=	inh-ovr0	RUNS	SAME		o-sband_as-inh-ovr0	
 overload	&.=	inh-ovr1	RUNS	SAME		o-sband_as-inh-ovr1	
-overload	&.=	inh-own	RUNS	SILENT	#1006	o-sband_as-inh-own	COPY
+overload	&.=	inh-own	RUNS	SILENT	NS:ns-overload-copy-constructor	o-sband_as-inh-own	COPY
 overload	&.=	noov	RUNS	SILENT	#5790	o-sband_as-noov	NOOV
+overload	&.=	sc-copy1	RUNS	SILENT	NS:ns-overload-copy-constructor	o-sband_as-sc-copy1	COPY
+overload	&.=	sc-copy2	RUNS	SAME		o-sband_as-sc-copy2	
+overload	&.=	sc-fb0	RUNS	SILENT	NS:ns-overload-copy-constructor	o-sband_as-sc-fb0	COPY
+overload	&.=	sc-fb1	RUNS	SAME		o-sband_as-sc-fb1	
+overload	&.=	sc-nm	RUNS	SAME		o-sband_as-sc-nm	
+overload	&.=	sc-own1	RUNS	SAME		o-sband_as-sc-own1	
+overload	&.=	sc-own2	RUNS	SAME		o-sband_as-sc-own2	
 overload	&=	conv-0	RUNS	SAME		o-band_as-conv-0	
 overload	&=	conv-1	RUNS	SAME		o-band_as-conv-1	
 overload	&=	conv-U	RUNS	SAME		o-band_as-conv-U	
 overload	&=	copy	RUNS	SAME		o-band_as-copy	
-overload	&=	nm	RUNS	SILENT	#1006	o-band_as-nm	COPY
+overload	&=	nm	RUNS	SILENT	NS:ns-overload-copy-constructor	o-band_as-nm	COPY
 overload	&=	none-1	RUNS	SILENT	DECIDED:ref-address	o-band_as-none-1	NOTFINDING
 overload	&=	none-U	RUNS	SAME		o-band_as-none-U	
-overload	&=	own-L	RUNS	SILENT	#1006	o-band_as-own-L	COPY
+overload	&=	own-L	RUNS	SILENT	NS:ns-overload-copy-constructor	o-band_as-own-L	COPY
 overload	&=	own-RR	RUNS	SAME		o-band_as-own-RR	
 overload	&=	src-0	RUNS	SAME		o-band_as-src-0	
 overload	&=	src-1	RUNS	SAME		o-band_as-src-1	
 overload	&=	src-U	RUNS	SAME		o-band_as-src-U	
-overload	&=	chain	RUNS	SILENT	#1006	o-band_as-chain	COPY
+overload	&=	chain	RUNS	SILENT	NS:ns-overload-copy-constructor	o-band_as-chain	COPY
 overload	&=	fb-LR	RUNS	SAME		o-band_as-fb-LR	
 overload	&=	fb-RL	RUNS	SAME		o-band_as-fb-RL	
 overload	&=	inh-fb0	RUNS	SAME		o-band_as-inh-fb0	
 overload	&=	inh-fb1	RUNS	SAME		o-band_as-inh-fb1	
-overload	&=	inh-nm	RUNS	SILENT	#1006	o-band_as-inh-nm	COPY
+overload	&=	inh-nm	RUNS	SILENT	NS:ns-overload-copy-constructor	o-band_as-inh-nm	COPY
 overload	&=	inh-ovr0	RUNS	SAME		o-band_as-inh-ovr0	
 overload	&=	inh-ovr1	RUNS	SAME		o-band_as-inh-ovr1	
-overload	&=	inh-own	RUNS	SILENT	#1006	o-band_as-inh-own	COPY
+overload	&=	inh-own	RUNS	SILENT	NS:ns-overload-copy-constructor	o-band_as-inh-own	COPY
 overload	&=	noov	RUNS	SILENT	#5790	o-band_as-noov	NOOV
+overload	&=	sc-copy1	RUNS	SILENT	NS:ns-overload-copy-constructor	o-band_as-sc-copy1	COPY
+overload	&=	sc-copy2	RUNS	SAME		o-band_as-sc-copy2	
+overload	&=	sc-fb0	RUNS	SILENT	NS:ns-overload-copy-constructor	o-band_as-sc-fb0	COPY
+overload	&=	sc-fb1	RUNS	SAME		o-band_as-sc-fb1	
+overload	&=	sc-nm	RUNS	SAME		o-band_as-sc-nm	
+overload	&=	sc-own1	RUNS	SAME		o-band_as-sc-own1	
+overload	&=	sc-own2	RUNS	SAME		o-band_as-sc-own2	
 overload	&{}	conv-0	RUNS	SAME		o-cderef-conv-0	
 overload	&{}	conv-1	RUNS	SAME		o-cderef-conv-1	
 overload	&{}	conv-U	RUNS	SAME		o-cderef-conv-U	
@@ -274,46 +295,60 @@ overload	**=	conv-0	RUNS	SAME		o-pow_as-conv-0
 overload	**=	conv-1	RUNS	SAME		o-pow_as-conv-1	
 overload	**=	conv-U	RUNS	SAME		o-pow_as-conv-U	
 overload	**=	copy	RUNS	SAME		o-pow_as-copy	
-overload	**=	nm	RUNS	SILENT	#1006	o-pow_as-nm	COPY
+overload	**=	nm	RUNS	SILENT	NS:ns-overload-copy-constructor	o-pow_as-nm	COPY
 overload	**=	none-1	RUNS	SILENT	DECIDED:ref-address	o-pow_as-none-1	NOTFINDING
 overload	**=	none-U	RUNS	SAME		o-pow_as-none-U	
-overload	**=	own-L	RUNS	SILENT	#1006	o-pow_as-own-L	COPY
+overload	**=	own-L	RUNS	SILENT	NS:ns-overload-copy-constructor	o-pow_as-own-L	COPY
 overload	**=	own-RR	RUNS	SAME		o-pow_as-own-RR	
 overload	**=	src-0	RUNS	SAME		o-pow_as-src-0	
 overload	**=	src-1	RUNS	SAME		o-pow_as-src-1	
 overload	**=	src-U	RUNS	SAME		o-pow_as-src-U	
-overload	**=	chain	RUNS	SILENT	#1006	o-pow_as-chain	COPY
+overload	**=	chain	RUNS	SILENT	NS:ns-overload-copy-constructor	o-pow_as-chain	COPY
 overload	**=	fb-LR	RUNS	SAME		o-pow_as-fb-LR	
 overload	**=	fb-RL	RUNS	SAME		o-pow_as-fb-RL	
 overload	**=	inh-fb0	RUNS	SAME		o-pow_as-inh-fb0	
 overload	**=	inh-fb1	RUNS	SAME		o-pow_as-inh-fb1	
-overload	**=	inh-nm	RUNS	SILENT	#1006	o-pow_as-inh-nm	COPY
+overload	**=	inh-nm	RUNS	SILENT	NS:ns-overload-copy-constructor	o-pow_as-inh-nm	COPY
 overload	**=	inh-ovr0	RUNS	SAME		o-pow_as-inh-ovr0	
 overload	**=	inh-ovr1	RUNS	SAME		o-pow_as-inh-ovr1	
-overload	**=	inh-own	RUNS	SILENT	#1006	o-pow_as-inh-own	COPY
+overload	**=	inh-own	RUNS	SILENT	NS:ns-overload-copy-constructor	o-pow_as-inh-own	COPY
 overload	**=	noov	RUNS	SILENT	#5790	o-pow_as-noov	NOOV
+overload	**=	sc-copy1	RUNS	SILENT	NS:ns-overload-copy-constructor	o-pow_as-sc-copy1	COPY
+overload	**=	sc-copy2	RUNS	SAME		o-pow_as-sc-copy2	
+overload	**=	sc-fb0	RUNS	SILENT	NS:ns-overload-copy-constructor	o-pow_as-sc-fb0	COPY
+overload	**=	sc-fb1	RUNS	SAME		o-pow_as-sc-fb1	
+overload	**=	sc-nm	RUNS	SAME		o-pow_as-sc-nm	
+overload	**=	sc-own1	RUNS	SAME		o-pow_as-sc-own1	
+overload	**=	sc-own2	RUNS	SAME		o-pow_as-sc-own2	
 overload	*=	conv-0	RUNS	SAME		o-mul_as-conv-0	
 overload	*=	conv-1	RUNS	SAME		o-mul_as-conv-1	
 overload	*=	conv-U	RUNS	SAME		o-mul_as-conv-U	
 overload	*=	copy	RUNS	SAME		o-mul_as-copy	
-overload	*=	nm	RUNS	SILENT	#1006	o-mul_as-nm	COPY
+overload	*=	nm	RUNS	SILENT	NS:ns-overload-copy-constructor	o-mul_as-nm	COPY
 overload	*=	none-1	RUNS	SILENT	DECIDED:ref-address	o-mul_as-none-1	NOTFINDING
 overload	*=	none-U	RUNS	SAME		o-mul_as-none-U	
-overload	*=	own-L	RUNS	SILENT	#1006	o-mul_as-own-L	COPY
+overload	*=	own-L	RUNS	SILENT	NS:ns-overload-copy-constructor	o-mul_as-own-L	COPY
 overload	*=	own-RR	RUNS	SAME		o-mul_as-own-RR	
 overload	*=	src-0	RUNS	SAME		o-mul_as-src-0	
 overload	*=	src-1	RUNS	SAME		o-mul_as-src-1	
 overload	*=	src-U	RUNS	SAME		o-mul_as-src-U	
-overload	*=	chain	RUNS	SILENT	#1006	o-mul_as-chain	COPY
+overload	*=	chain	RUNS	SILENT	NS:ns-overload-copy-constructor	o-mul_as-chain	COPY
 overload	*=	fb-LR	RUNS	SAME		o-mul_as-fb-LR	
 overload	*=	fb-RL	RUNS	SAME		o-mul_as-fb-RL	
 overload	*=	inh-fb0	RUNS	SAME		o-mul_as-inh-fb0	
 overload	*=	inh-fb1	RUNS	SAME		o-mul_as-inh-fb1	
-overload	*=	inh-nm	RUNS	SILENT	#1006	o-mul_as-inh-nm	COPY
+overload	*=	inh-nm	RUNS	SILENT	NS:ns-overload-copy-constructor	o-mul_as-inh-nm	COPY
 overload	*=	inh-ovr0	RUNS	SAME		o-mul_as-inh-ovr0	
 overload	*=	inh-ovr1	RUNS	SAME		o-mul_as-inh-ovr1	
-overload	*=	inh-own	RUNS	SILENT	#1006	o-mul_as-inh-own	COPY
+overload	*=	inh-own	RUNS	SILENT	NS:ns-overload-copy-constructor	o-mul_as-inh-own	COPY
 overload	*=	noov	RUNS	SILENT	#5790	o-mul_as-noov	NOOV
+overload	*=	sc-copy1	RUNS	SILENT	NS:ns-overload-copy-constructor	o-mul_as-sc-copy1	COPY
+overload	*=	sc-copy2	RUNS	SAME		o-mul_as-sc-copy2	
+overload	*=	sc-fb0	RUNS	SILENT	NS:ns-overload-copy-constructor	o-mul_as-sc-fb0	COPY
+overload	*=	sc-fb1	RUNS	SAME		o-mul_as-sc-fb1	
+overload	*=	sc-nm	RUNS	SAME		o-mul_as-sc-nm	
+overload	*=	sc-own1	RUNS	SAME		o-mul_as-sc-own1	
+overload	*=	sc-own2	RUNS	SAME		o-mul_as-sc-own2	
 overload	*{}	conv-0	RUNS	SILENT	#5793	o-gderef-conv-0	GLOBREF
 overload	*{}	conv-1	RUNS	SILENT	#5793	o-gderef-conv-1	GLOBREF
 overload	*{}	conv-U	RUNS	SILENT	#5793	o-gderef-conv-U	GLOBREF
@@ -352,46 +387,61 @@ overload	+	noov	RUNS	SILENT	#5790	o-plus-noov	NOOV
 overload	++	conv-0	RUNS	SAME		o-inc-conv-0	
 overload	++	conv-1	RUNS	SILENT	DECIDED:ref-address	o-inc-conv-1	NOTFINDING
 overload	++	conv-U	RUNS	SAME		o-inc-conv-U	
-overload	++	copy	RUNS	SILENT	#1006	o-inc-copy	COPY
-overload	++	nm	RUNS	SILENT	#1006	o-inc-nm	COPY
-overload	++	nocopy	RUNS	SILENT	#1006	o-inc-nocopy	COPY
+overload	++	copy	RUNS	SILENT	NS:ns-overload-copy-constructor	o-inc-copy	COPY
+overload	++	nm	RUNS	SILENT	NS:ns-overload-copy-constructor	o-inc-nm	COPY
+overload	++	nocopy	RUNS	SILENT	NS:ns-overload-copy-constructor	o-inc-nocopy	COPY
 overload	++	none-1	RUNS	SILENT	DECIDED:ref-address	o-inc-none-1	NOTFINDING
 overload	++	none-U	RUNS	SAME		o-inc-none-U	
-overload	++	own-L	RUNS	SILENT	#1006	o-inc-own-L	COPY
-overload	++	pre	RUNS	SILENT	#1006	o-inc-pre	COPY
+overload	++	own-L	RUNS	SILENT	NS:ns-overload-copy-constructor	o-inc-own-L	COPY
+overload	++	pre	RUNS	SILENT	NS:ns-overload-copy-constructor	o-inc-pre	COPY
 overload	++	src-0	RUNS	SAME		o-inc-src-0	
 overload	++	src-1	RUNS	SAME		o-inc-src-1	
 overload	++	src-U	RUNS	SAME		o-inc-src-U	
-overload	++	chain	RUNS	SILENT	#1006	o-inc-chain	COPY
+overload	++	chain	RUNS	SILENT	NS:ns-overload-copy-constructor	o-inc-chain	COPY
 overload	++	inh-fb0	RUNS	SAME		o-inc-inh-fb0	
 overload	++	inh-fb1	RUNS	SILENT	DECIDED:ref-address	o-inc-inh-fb1	NOTFINDING
-overload	++	inh-nm	RUNS	SILENT	#1006	o-inc-inh-nm	COPY
+overload	++	inh-nm	RUNS	SILENT	NS:ns-overload-copy-constructor	o-inc-inh-nm	COPY
 overload	++	inh-ovr0	RUNS	SAME		o-inc-inh-ovr0	
 overload	++	inh-ovr1	RUNS	SILENT	DECIDED:ref-address	o-inc-inh-ovr1	NOTFINDING
-overload	++	inh-own	RUNS	SILENT	#1006	o-inc-inh-own	COPY
+overload	++	inh-own	RUNS	SILENT	NS:ns-overload-copy-constructor	o-inc-inh-own	COPY
 overload	++	noov	RUNS	SILENT	#5790	o-inc-noov	NOOV
+overload	++	sc-copy1	RUNS	SILENT	NS:ns-overload-copy-constructor	o-inc-sc-copy1	COPY
+overload	++	sc-copy2	RUNS	SILENT	NS:ns-overload-copy-constructor	o-inc-sc-copy2	CONTEXT
+overload	++	sc-fb0	RUNS	SILENT	NS:ns-overload-copy-constructor	o-inc-sc-fb0	COPY
+overload	++	sc-fb1	RUNS	SILENT	NS:ns-overload-copy-constructor	o-inc-sc-fb1	CONTEXT
+overload	++	sc-nm	RUNS	SAME		o-inc-sc-nm	
+overload	++	sc-own1	RUNS	SILENT	NS:ns-overload-copy-constructor	o-inc-sc-own1	CONTEXT
+overload	++	sc-own2	RUNS	SILENT	NS:ns-overload-copy-constructor	o-inc-sc-own2	CONTEXT
+overload	++	sc-via	RUNS	SILENT	NS:ns-overload-copy-constructor	o-inc-sc-via	CONTEXT
 overload	+=	conv-0	RUNS	SAME		o-plus_as-conv-0	
 overload	+=	conv-1	RUNS	SAME		o-plus_as-conv-1	
 overload	+=	conv-U	RUNS	SAME		o-plus_as-conv-U	
 overload	+=	copy	RUNS	SAME		o-plus_as-copy	
-overload	+=	nm	RUNS	SILENT	#1006	o-plus_as-nm	COPY
+overload	+=	nm	RUNS	SILENT	NS:ns-overload-copy-constructor	o-plus_as-nm	COPY
 overload	+=	none-1	RUNS	SILENT	DECIDED:ref-address	o-plus_as-none-1	NOTFINDING
 overload	+=	none-U	RUNS	SAME		o-plus_as-none-U	
-overload	+=	own-L	RUNS	SILENT	#1006	o-plus_as-own-L	COPY
+overload	+=	own-L	RUNS	SILENT	NS:ns-overload-copy-constructor	o-plus_as-own-L	COPY
 overload	+=	own-RR	RUNS	SAME		o-plus_as-own-RR	
 overload	+=	src-0	RUNS	SAME		o-plus_as-src-0	
 overload	+=	src-1	RUNS	SAME		o-plus_as-src-1	
 overload	+=	src-U	RUNS	SAME		o-plus_as-src-U	
-overload	+=	chain	RUNS	SILENT	#1006	o-plus_as-chain	COPY
+overload	+=	chain	RUNS	SILENT	NS:ns-overload-copy-constructor	o-plus_as-chain	COPY
 overload	+=	fb-LR	RUNS	SAME		o-plus_as-fb-LR	
 overload	+=	fb-RL	RUNS	SAME		o-plus_as-fb-RL	
 overload	+=	inh-fb0	RUNS	SAME		o-plus_as-inh-fb0	
 overload	+=	inh-fb1	RUNS	SAME		o-plus_as-inh-fb1	
-overload	+=	inh-nm	RUNS	SILENT	#1006	o-plus_as-inh-nm	COPY
+overload	+=	inh-nm	RUNS	SILENT	NS:ns-overload-copy-constructor	o-plus_as-inh-nm	COPY
 overload	+=	inh-ovr0	RUNS	SAME		o-plus_as-inh-ovr0	
 overload	+=	inh-ovr1	RUNS	SAME		o-plus_as-inh-ovr1	
-overload	+=	inh-own	RUNS	SILENT	#1006	o-plus_as-inh-own	COPY
+overload	+=	inh-own	RUNS	SILENT	NS:ns-overload-copy-constructor	o-plus_as-inh-own	COPY
 overload	+=	noov	RUNS	SILENT	#5790	o-plus_as-noov	NOOV
+overload	+=	sc-copy1	RUNS	SILENT	NS:ns-overload-copy-constructor	o-plus_as-sc-copy1	COPY
+overload	+=	sc-copy2	RUNS	SAME		o-plus_as-sc-copy2	
+overload	+=	sc-fb0	RUNS	SILENT	NS:ns-overload-copy-constructor	o-plus_as-sc-fb0	COPY
+overload	+=	sc-fb1	RUNS	SAME		o-plus_as-sc-fb1	
+overload	+=	sc-nm	RUNS	SAME		o-plus_as-sc-nm	
+overload	+=	sc-own1	RUNS	SAME		o-plus_as-sc-own1	
+overload	+=	sc-own2	RUNS	SAME		o-plus_as-sc-own2	
 overload	-	conv-0	RUNS	SAME		o-minus-conv-0	
 overload	-	conv-1	RUNS	SAME		o-minus-conv-1	
 overload	-	conv-U	RUNS	SAME		o-minus-conv-U	
@@ -416,46 +466,61 @@ overload	-	noov	RUNS	SILENT	#5790	o-minus-noov	NOOV
 overload	--	conv-0	RUNS	SAME		o-dec-conv-0	
 overload	--	conv-1	RUNS	SILENT	DECIDED:ref-address	o-dec-conv-1	NOTFINDING
 overload	--	conv-U	RUNS	SAME		o-dec-conv-U	
-overload	--	copy	RUNS	SILENT	#1006	o-dec-copy	COPY
-overload	--	nm	RUNS	SILENT	#1006	o-dec-nm	COPY
-overload	--	nocopy	RUNS	SILENT	#1006	o-dec-nocopy	COPY
+overload	--	copy	RUNS	SILENT	NS:ns-overload-copy-constructor	o-dec-copy	COPY
+overload	--	nm	RUNS	SILENT	NS:ns-overload-copy-constructor	o-dec-nm	COPY
+overload	--	nocopy	RUNS	SILENT	NS:ns-overload-copy-constructor	o-dec-nocopy	COPY
 overload	--	none-1	RUNS	SILENT	DECIDED:ref-address	o-dec-none-1	NOTFINDING
 overload	--	none-U	RUNS	SAME		o-dec-none-U	
-overload	--	own-L	RUNS	SILENT	#1006	o-dec-own-L	COPY
-overload	--	pre	RUNS	SILENT	#1006	o-dec-pre	COPY
+overload	--	own-L	RUNS	SILENT	NS:ns-overload-copy-constructor	o-dec-own-L	COPY
+overload	--	pre	RUNS	SILENT	NS:ns-overload-copy-constructor	o-dec-pre	COPY
 overload	--	src-0	RUNS	SAME		o-dec-src-0	
 overload	--	src-1	RUNS	SAME		o-dec-src-1	
 overload	--	src-U	RUNS	SAME		o-dec-src-U	
-overload	--	chain	RUNS	SILENT	#1006	o-dec-chain	COPY
+overload	--	chain	RUNS	SILENT	NS:ns-overload-copy-constructor	o-dec-chain	COPY
 overload	--	inh-fb0	RUNS	SAME		o-dec-inh-fb0	
 overload	--	inh-fb1	RUNS	SILENT	DECIDED:ref-address	o-dec-inh-fb1	NOTFINDING
-overload	--	inh-nm	RUNS	SILENT	#1006	o-dec-inh-nm	COPY
+overload	--	inh-nm	RUNS	SILENT	NS:ns-overload-copy-constructor	o-dec-inh-nm	COPY
 overload	--	inh-ovr0	RUNS	SAME		o-dec-inh-ovr0	
 overload	--	inh-ovr1	RUNS	SILENT	DECIDED:ref-address	o-dec-inh-ovr1	NOTFINDING
-overload	--	inh-own	RUNS	SILENT	#1006	o-dec-inh-own	COPY
+overload	--	inh-own	RUNS	SILENT	NS:ns-overload-copy-constructor	o-dec-inh-own	COPY
 overload	--	noov	RUNS	SILENT	#5790	o-dec-noov	NOOV
+overload	--	sc-copy1	RUNS	SILENT	NS:ns-overload-copy-constructor	o-dec-sc-copy1	COPY
+overload	--	sc-copy2	RUNS	SILENT	NS:ns-overload-copy-constructor	o-dec-sc-copy2	CONTEXT
+overload	--	sc-fb0	RUNS	SILENT	NS:ns-overload-copy-constructor	o-dec-sc-fb0	COPY
+overload	--	sc-fb1	RUNS	SILENT	NS:ns-overload-copy-constructor	o-dec-sc-fb1	CONTEXT
+overload	--	sc-nm	RUNS	SAME		o-dec-sc-nm	
+overload	--	sc-own1	RUNS	SILENT	NS:ns-overload-copy-constructor	o-dec-sc-own1	CONTEXT
+overload	--	sc-own2	RUNS	SILENT	NS:ns-overload-copy-constructor	o-dec-sc-own2	CONTEXT
+overload	--	sc-via	RUNS	SILENT	NS:ns-overload-copy-constructor	o-dec-sc-via	CONTEXT
 overload	-=	conv-0	RUNS	SAME		o-minus_as-conv-0	
 overload	-=	conv-1	RUNS	SAME		o-minus_as-conv-1	
 overload	-=	conv-U	RUNS	SAME		o-minus_as-conv-U	
 overload	-=	copy	RUNS	SAME		o-minus_as-copy	
-overload	-=	nm	RUNS	SILENT	#1006	o-minus_as-nm	COPY
+overload	-=	nm	RUNS	SILENT	NS:ns-overload-copy-constructor	o-minus_as-nm	COPY
 overload	-=	none-1	RUNS	SILENT	DECIDED:ref-address	o-minus_as-none-1	NOTFINDING
 overload	-=	none-U	RUNS	SAME		o-minus_as-none-U	
-overload	-=	own-L	RUNS	SILENT	#1006	o-minus_as-own-L	COPY
+overload	-=	own-L	RUNS	SILENT	NS:ns-overload-copy-constructor	o-minus_as-own-L	COPY
 overload	-=	own-RR	RUNS	SAME		o-minus_as-own-RR	
 overload	-=	src-0	RUNS	SAME		o-minus_as-src-0	
 overload	-=	src-1	RUNS	SAME		o-minus_as-src-1	
 overload	-=	src-U	RUNS	SAME		o-minus_as-src-U	
-overload	-=	chain	RUNS	SILENT	#1006	o-minus_as-chain	COPY
+overload	-=	chain	RUNS	SILENT	NS:ns-overload-copy-constructor	o-minus_as-chain	COPY
 overload	-=	fb-LR	RUNS	SAME		o-minus_as-fb-LR	
 overload	-=	fb-RL	RUNS	SAME		o-minus_as-fb-RL	
 overload	-=	inh-fb0	RUNS	SAME		o-minus_as-inh-fb0	
 overload	-=	inh-fb1	RUNS	SAME		o-minus_as-inh-fb1	
-overload	-=	inh-nm	RUNS	SILENT	#1006	o-minus_as-inh-nm	COPY
+overload	-=	inh-nm	RUNS	SILENT	NS:ns-overload-copy-constructor	o-minus_as-inh-nm	COPY
 overload	-=	inh-ovr0	RUNS	SAME		o-minus_as-inh-ovr0	
 overload	-=	inh-ovr1	RUNS	SAME		o-minus_as-inh-ovr1	
-overload	-=	inh-own	RUNS	SILENT	#1006	o-minus_as-inh-own	COPY
+overload	-=	inh-own	RUNS	SILENT	NS:ns-overload-copy-constructor	o-minus_as-inh-own	COPY
 overload	-=	noov	RUNS	SILENT	#5790	o-minus_as-noov	NOOV
+overload	-=	sc-copy1	RUNS	SILENT	NS:ns-overload-copy-constructor	o-minus_as-sc-copy1	COPY
+overload	-=	sc-copy2	RUNS	SAME		o-minus_as-sc-copy2	
+overload	-=	sc-fb0	RUNS	SILENT	NS:ns-overload-copy-constructor	o-minus_as-sc-fb0	COPY
+overload	-=	sc-fb1	RUNS	SAME		o-minus_as-sc-fb1	
+overload	-=	sc-nm	RUNS	SAME		o-minus_as-sc-nm	
+overload	-=	sc-own1	RUNS	SAME		o-minus_as-sc-own1	
+overload	-=	sc-own2	RUNS	SAME		o-minus_as-sc-own2	
 overload	-X	conv-0	RUNS	SAME		o-ftest-conv-0	
 overload	-X	conv-1	RUNS	SAME		o-ftest-conv-1	
 overload	-X	conv-U	RUNS	SAME		o-ftest-conv-U	
@@ -505,12 +570,12 @@ overload	.=	copy	RUNS	SAME		o-dot_as-copy
 overload	.=	nm	RUNS	SAME		o-dot_as-nm	
 overload	.=	none-1	RUNS	SAME		o-dot_as-none-1	
 overload	.=	none-U	RUNS	SAME		o-dot_as-none-U	
-overload	.=	own-L	RUNS	SILENT	#1006	o-dot_as-own-L	COPY
+overload	.=	own-L	RUNS	SILENT	NS:ns-overload-copy-constructor	o-dot_as-own-L	COPY
 overload	.=	own-RR	RUNS	SAME		o-dot_as-own-RR	
 overload	.=	src-0	RUNS	SAME		o-dot_as-src-0	
 overload	.=	src-1	RUNS	SAME		o-dot_as-src-1	
 overload	.=	src-U	RUNS	SAME		o-dot_as-src-U	
-overload	.=	chain	RUNS	SILENT	#1006	o-dot_as-chain	COPY
+overload	.=	chain	RUNS	SILENT	NS:ns-overload-copy-constructor	o-dot_as-chain	COPY
 overload	.=	fb-LR	RUNS	SAME		o-dot_as-fb-LR	
 overload	.=	fb-RL	RUNS	SAME		o-dot_as-fb-RL	
 overload	.=	inh-fb0	RUNS	SAME		o-dot_as-inh-fb0	
@@ -518,8 +583,15 @@ overload	.=	inh-fb1	RUNS	SAME		o-dot_as-inh-fb1
 overload	.=	inh-nm	RUNS	SAME		o-dot_as-inh-nm	
 overload	.=	inh-ovr0	RUNS	SAME		o-dot_as-inh-ovr0	
 overload	.=	inh-ovr1	RUNS	SAME		o-dot_as-inh-ovr1	
-overload	.=	inh-own	RUNS	SILENT	#1006	o-dot_as-inh-own	COPY
+overload	.=	inh-own	RUNS	SILENT	NS:ns-overload-copy-constructor	o-dot_as-inh-own	COPY
 overload	.=	noov	RUNS	SILENT	#5790	o-dot_as-noov	NOOV
+overload	.=	sc-copy1	RUNS	SILENT	NS:ns-overload-copy-constructor	o-dot_as-sc-copy1	COPY
+overload	.=	sc-copy2	RUNS	SAME		o-dot_as-sc-copy2	
+overload	.=	sc-fb0	RUNS	SILENT	NS:ns-overload-copy-constructor	o-dot_as-sc-fb0	COPY
+overload	.=	sc-fb1	RUNS	SAME		o-dot_as-sc-fb1	
+overload	.=	sc-nm	RUNS	SAME		o-dot_as-sc-nm	
+overload	.=	sc-own1	RUNS	SAME		o-dot_as-sc-own1	
+overload	.=	sc-own2	RUNS	SAME		o-dot_as-sc-own2	
 overload	/	conv-0	RUNS	SAME		o-div-conv-0	
 overload	/	conv-1	RUNS	SAME		o-div-conv-1	
 overload	/	conv-U	RUNS	SAME		o-div-conv-U	
@@ -545,24 +617,31 @@ overload	/=	conv-0	RUNS	SAME		o-div_as-conv-0
 overload	/=	conv-1	RUNS	SAME		o-div_as-conv-1	
 overload	/=	conv-U	RUNS	SAME		o-div_as-conv-U	
 overload	/=	copy	RUNS	SAME		o-div_as-copy	
-overload	/=	nm	RUNS	SILENT	#1006	o-div_as-nm	COPY
+overload	/=	nm	RUNS	SILENT	NS:ns-overload-copy-constructor	o-div_as-nm	COPY
 overload	/=	none-1	RUNS	SILENT	DECIDED:ref-address	o-div_as-none-1	NOTFINDING
 overload	/=	none-U	RUNS	SAME		o-div_as-none-U	
-overload	/=	own-L	RUNS	SILENT	#1006	o-div_as-own-L	COPY
+overload	/=	own-L	RUNS	SILENT	NS:ns-overload-copy-constructor	o-div_as-own-L	COPY
 overload	/=	own-RR	RUNS	SAME		o-div_as-own-RR	
 overload	/=	src-0	RUNS	SAME		o-div_as-src-0	
 overload	/=	src-1	RUNS	SAME		o-div_as-src-1	
 overload	/=	src-U	RUNS	SAME		o-div_as-src-U	
-overload	/=	chain	RUNS	SILENT	#1006	o-div_as-chain	COPY
+overload	/=	chain	RUNS	SILENT	NS:ns-overload-copy-constructor	o-div_as-chain	COPY
 overload	/=	fb-LR	RUNS	SAME		o-div_as-fb-LR	
 overload	/=	fb-RL	RUNS	SAME		o-div_as-fb-RL	
 overload	/=	inh-fb0	RUNS	SAME		o-div_as-inh-fb0	
 overload	/=	inh-fb1	RUNS	SAME		o-div_as-inh-fb1	
-overload	/=	inh-nm	RUNS	SILENT	#1006	o-div_as-inh-nm	COPY
+overload	/=	inh-nm	RUNS	SILENT	NS:ns-overload-copy-constructor	o-div_as-inh-nm	COPY
 overload	/=	inh-ovr0	RUNS	SAME		o-div_as-inh-ovr0	
 overload	/=	inh-ovr1	RUNS	SAME		o-div_as-inh-ovr1	
-overload	/=	inh-own	RUNS	SILENT	#1006	o-div_as-inh-own	COPY
+overload	/=	inh-own	RUNS	SILENT	NS:ns-overload-copy-constructor	o-div_as-inh-own	COPY
 overload	/=	noov	RUNS	SILENT	#5790	o-div_as-noov	NOOV
+overload	/=	sc-copy1	RUNS	SILENT	NS:ns-overload-copy-constructor	o-div_as-sc-copy1	COPY
+overload	/=	sc-copy2	RUNS	SAME		o-div_as-sc-copy2	
+overload	/=	sc-fb0	RUNS	SILENT	NS:ns-overload-copy-constructor	o-div_as-sc-fb0	COPY
+overload	/=	sc-fb1	RUNS	SAME		o-div_as-sc-fb1	
+overload	/=	sc-nm	RUNS	SAME		o-div_as-sc-nm	
+overload	/=	sc-own1	RUNS	SAME		o-div_as-sc-own1	
+overload	/=	sc-own2	RUNS	SAME		o-div_as-sc-own2	
 overload	0+	nm	RUNS	SAME		o-num-nm	
 overload	0+	none-1	RUNS	SILENT	DECIDED:ref-address	o-num-none-1	NOTFINDING
 overload	0+	none-U	RUNS	SAME		o-num-none-U	
@@ -627,24 +706,31 @@ overload	<<=	conv-0	RUNS	SAME		o-shl_as-conv-0
 overload	<<=	conv-1	RUNS	SAME		o-shl_as-conv-1	
 overload	<<=	conv-U	RUNS	SAME		o-shl_as-conv-U	
 overload	<<=	copy	RUNS	SAME		o-shl_as-copy	
-overload	<<=	nm	RUNS	SILENT	#1006	o-shl_as-nm	COPY
+overload	<<=	nm	RUNS	SILENT	NS:ns-overload-copy-constructor	o-shl_as-nm	COPY
 overload	<<=	none-1	RUNS	SILENT	DECIDED:ref-address	o-shl_as-none-1	NOTFINDING
 overload	<<=	none-U	RUNS	SAME		o-shl_as-none-U	
-overload	<<=	own-L	RUNS	SILENT	#1006	o-shl_as-own-L	COPY
+overload	<<=	own-L	RUNS	SILENT	NS:ns-overload-copy-constructor	o-shl_as-own-L	COPY
 overload	<<=	own-RR	RUNS	SAME		o-shl_as-own-RR	
 overload	<<=	src-0	RUNS	SAME		o-shl_as-src-0	
 overload	<<=	src-1	RUNS	SAME		o-shl_as-src-1	
 overload	<<=	src-U	RUNS	SAME		o-shl_as-src-U	
-overload	<<=	chain	RUNS	SILENT	#1006	o-shl_as-chain	COPY
+overload	<<=	chain	RUNS	SILENT	NS:ns-overload-copy-constructor	o-shl_as-chain	COPY
 overload	<<=	fb-LR	RUNS	SAME		o-shl_as-fb-LR	
 overload	<<=	fb-RL	RUNS	SAME		o-shl_as-fb-RL	
 overload	<<=	inh-fb0	RUNS	SAME		o-shl_as-inh-fb0	
 overload	<<=	inh-fb1	RUNS	SAME		o-shl_as-inh-fb1	
-overload	<<=	inh-nm	RUNS	SILENT	#1006	o-shl_as-inh-nm	COPY
+overload	<<=	inh-nm	RUNS	SILENT	NS:ns-overload-copy-constructor	o-shl_as-inh-nm	COPY
 overload	<<=	inh-ovr0	RUNS	SAME		o-shl_as-inh-ovr0	
 overload	<<=	inh-ovr1	RUNS	SAME		o-shl_as-inh-ovr1	
-overload	<<=	inh-own	RUNS	SILENT	#1006	o-shl_as-inh-own	COPY
+overload	<<=	inh-own	RUNS	SILENT	NS:ns-overload-copy-constructor	o-shl_as-inh-own	COPY
 overload	<<=	noov	RUNS	SILENT	#5790	o-shl_as-noov	NOOV
+overload	<<=	sc-copy1	RUNS	SILENT	NS:ns-overload-copy-constructor	o-shl_as-sc-copy1	COPY
+overload	<<=	sc-copy2	RUNS	SAME		o-shl_as-sc-copy2	
+overload	<<=	sc-fb0	RUNS	SILENT	NS:ns-overload-copy-constructor	o-shl_as-sc-fb0	COPY
+overload	<<=	sc-fb1	RUNS	SAME		o-shl_as-sc-fb1	
+overload	<<=	sc-nm	RUNS	SAME		o-shl_as-sc-nm	
+overload	<<=	sc-own1	RUNS	SAME		o-shl_as-sc-own1	
+overload	<<=	sc-own2	RUNS	SAME		o-shl_as-sc-own2	
 overload	<=	conv-0	RUNS	SAME		o-le_n-conv-0	
 overload	<=	conv-1	RUNS	SAME		o-le_n-conv-1	
 overload	<=	conv-U	RUNS	SAME		o-le_n-conv-U	
@@ -806,24 +892,31 @@ overload	>>=	conv-0	RUNS	SAME		o-shr_as-conv-0
 overload	>>=	conv-1	RUNS	SAME		o-shr_as-conv-1	
 overload	>>=	conv-U	RUNS	SAME		o-shr_as-conv-U	
 overload	>>=	copy	RUNS	SAME		o-shr_as-copy	
-overload	>>=	nm	RUNS	SILENT	#1006	o-shr_as-nm	COPY
+overload	>>=	nm	RUNS	SILENT	NS:ns-overload-copy-constructor	o-shr_as-nm	COPY
 overload	>>=	none-1	RUNS	SILENT	DECIDED:ref-address	o-shr_as-none-1	NOTFINDING
 overload	>>=	none-U	RUNS	SAME		o-shr_as-none-U	
-overload	>>=	own-L	RUNS	SILENT	#1006	o-shr_as-own-L	COPY
+overload	>>=	own-L	RUNS	SILENT	NS:ns-overload-copy-constructor	o-shr_as-own-L	COPY
 overload	>>=	own-RR	RUNS	SAME		o-shr_as-own-RR	
 overload	>>=	src-0	RUNS	SAME		o-shr_as-src-0	
 overload	>>=	src-1	RUNS	SAME		o-shr_as-src-1	
 overload	>>=	src-U	RUNS	SAME		o-shr_as-src-U	
-overload	>>=	chain	RUNS	SILENT	#1006	o-shr_as-chain	COPY
+overload	>>=	chain	RUNS	SILENT	NS:ns-overload-copy-constructor	o-shr_as-chain	COPY
 overload	>>=	fb-LR	RUNS	SAME		o-shr_as-fb-LR	
 overload	>>=	fb-RL	RUNS	SAME		o-shr_as-fb-RL	
 overload	>>=	inh-fb0	RUNS	SAME		o-shr_as-inh-fb0	
 overload	>>=	inh-fb1	RUNS	SAME		o-shr_as-inh-fb1	
-overload	>>=	inh-nm	RUNS	SILENT	#1006	o-shr_as-inh-nm	COPY
+overload	>>=	inh-nm	RUNS	SILENT	NS:ns-overload-copy-constructor	o-shr_as-inh-nm	COPY
 overload	>>=	inh-ovr0	RUNS	SAME		o-shr_as-inh-ovr0	
 overload	>>=	inh-ovr1	RUNS	SAME		o-shr_as-inh-ovr1	
-overload	>>=	inh-own	RUNS	SILENT	#1006	o-shr_as-inh-own	COPY
+overload	>>=	inh-own	RUNS	SILENT	NS:ns-overload-copy-constructor	o-shr_as-inh-own	COPY
 overload	>>=	noov	RUNS	SILENT	#5790	o-shr_as-noov	NOOV
+overload	>>=	sc-copy1	RUNS	SILENT	NS:ns-overload-copy-constructor	o-shr_as-sc-copy1	COPY
+overload	>>=	sc-copy2	RUNS	SAME		o-shr_as-sc-copy2	
+overload	>>=	sc-fb0	RUNS	SILENT	NS:ns-overload-copy-constructor	o-shr_as-sc-fb0	COPY
+overload	>>=	sc-fb1	RUNS	SAME		o-shr_as-sc-fb1	
+overload	>>=	sc-nm	RUNS	SAME		o-shr_as-sc-nm	
+overload	>>=	sc-own1	RUNS	SAME		o-shr_as-sc-own1	
+overload	>>=	sc-own2	RUNS	SAME		o-shr_as-sc-own2	
 overload	@{}	conv-0	RUNS	SAME		o-aderef-conv-0	
 overload	@{}	conv-1	RUNS	SAME		o-aderef-conv-1	
 overload	@{}	conv-U	RUNS	SAME		o-aderef-conv-U	
@@ -884,46 +977,60 @@ overload	^.=	conv-0	RUNS	SAME		o-sbxor_as-conv-0
 overload	^.=	conv-1	RUNS	SAME		o-sbxor_as-conv-1	
 overload	^.=	conv-U	RUNS	SAME		o-sbxor_as-conv-U	
 overload	^.=	copy	RUNS	SAME		o-sbxor_as-copy	
-overload	^.=	nm	RUNS	SILENT	#1006	o-sbxor_as-nm	COPY
+overload	^.=	nm	RUNS	SILENT	NS:ns-overload-copy-constructor	o-sbxor_as-nm	COPY
 overload	^.=	none-1	RUNS	SAME		o-sbxor_as-none-1	
 overload	^.=	none-U	RUNS	SAME		o-sbxor_as-none-U	
-overload	^.=	own-L	RUNS	SILENT	#1006	o-sbxor_as-own-L	COPY
+overload	^.=	own-L	RUNS	SILENT	NS:ns-overload-copy-constructor	o-sbxor_as-own-L	COPY
 overload	^.=	own-RR	RUNS	SAME		o-sbxor_as-own-RR	
 overload	^.=	src-0	RUNS	SAME		o-sbxor_as-src-0	
 overload	^.=	src-1	RUNS	SAME		o-sbxor_as-src-1	
 overload	^.=	src-U	RUNS	SAME		o-sbxor_as-src-U	
-overload	^.=	chain	RUNS	SILENT	#1006	o-sbxor_as-chain	COPY
+overload	^.=	chain	RUNS	SILENT	NS:ns-overload-copy-constructor	o-sbxor_as-chain	COPY
 overload	^.=	fb-LR	RUNS	SAME		o-sbxor_as-fb-LR	
 overload	^.=	fb-RL	RUNS	SAME		o-sbxor_as-fb-RL	
 overload	^.=	inh-fb0	RUNS	SAME		o-sbxor_as-inh-fb0	
 overload	^.=	inh-fb1	RUNS	SAME		o-sbxor_as-inh-fb1	
-overload	^.=	inh-nm	RUNS	SILENT	#1006	o-sbxor_as-inh-nm	COPY
+overload	^.=	inh-nm	RUNS	SILENT	NS:ns-overload-copy-constructor	o-sbxor_as-inh-nm	COPY
 overload	^.=	inh-ovr0	RUNS	SAME		o-sbxor_as-inh-ovr0	
 overload	^.=	inh-ovr1	RUNS	SAME		o-sbxor_as-inh-ovr1	
-overload	^.=	inh-own	RUNS	SILENT	#1006	o-sbxor_as-inh-own	COPY
+overload	^.=	inh-own	RUNS	SILENT	NS:ns-overload-copy-constructor	o-sbxor_as-inh-own	COPY
 overload	^.=	noov	RUNS	SILENT	#5790	o-sbxor_as-noov	NOOV
+overload	^.=	sc-copy1	RUNS	SILENT	NS:ns-overload-copy-constructor	o-sbxor_as-sc-copy1	COPY
+overload	^.=	sc-copy2	RUNS	SAME		o-sbxor_as-sc-copy2	
+overload	^.=	sc-fb0	RUNS	SILENT	NS:ns-overload-copy-constructor	o-sbxor_as-sc-fb0	COPY
+overload	^.=	sc-fb1	RUNS	SAME		o-sbxor_as-sc-fb1	
+overload	^.=	sc-nm	RUNS	SAME		o-sbxor_as-sc-nm	
+overload	^.=	sc-own1	RUNS	SAME		o-sbxor_as-sc-own1	
+overload	^.=	sc-own2	RUNS	SAME		o-sbxor_as-sc-own2	
 overload	^=	conv-0	RUNS	SAME		o-bxor_as-conv-0	
 overload	^=	conv-1	RUNS	SAME		o-bxor_as-conv-1	
 overload	^=	conv-U	RUNS	SAME		o-bxor_as-conv-U	
 overload	^=	copy	RUNS	SAME		o-bxor_as-copy	
-overload	^=	nm	RUNS	SILENT	#1006	o-bxor_as-nm	COPY
+overload	^=	nm	RUNS	SILENT	NS:ns-overload-copy-constructor	o-bxor_as-nm	COPY
 overload	^=	none-1	RUNS	SILENT	DECIDED:ref-address	o-bxor_as-none-1	NOTFINDING
 overload	^=	none-U	RUNS	SAME		o-bxor_as-none-U	
-overload	^=	own-L	RUNS	SILENT	#1006	o-bxor_as-own-L	COPY
+overload	^=	own-L	RUNS	SILENT	NS:ns-overload-copy-constructor	o-bxor_as-own-L	COPY
 overload	^=	own-RR	RUNS	SAME		o-bxor_as-own-RR	
 overload	^=	src-0	RUNS	SAME		o-bxor_as-src-0	
 overload	^=	src-1	RUNS	SAME		o-bxor_as-src-1	
 overload	^=	src-U	RUNS	SAME		o-bxor_as-src-U	
-overload	^=	chain	RUNS	SILENT	#1006	o-bxor_as-chain	COPY
+overload	^=	chain	RUNS	SILENT	NS:ns-overload-copy-constructor	o-bxor_as-chain	COPY
 overload	^=	fb-LR	RUNS	SAME		o-bxor_as-fb-LR	
 overload	^=	fb-RL	RUNS	SAME		o-bxor_as-fb-RL	
 overload	^=	inh-fb0	RUNS	SAME		o-bxor_as-inh-fb0	
 overload	^=	inh-fb1	RUNS	SAME		o-bxor_as-inh-fb1	
-overload	^=	inh-nm	RUNS	SILENT	#1006	o-bxor_as-inh-nm	COPY
+overload	^=	inh-nm	RUNS	SILENT	NS:ns-overload-copy-constructor	o-bxor_as-inh-nm	COPY
 overload	^=	inh-ovr0	RUNS	SAME		o-bxor_as-inh-ovr0	
 overload	^=	inh-ovr1	RUNS	SAME		o-bxor_as-inh-ovr1	
-overload	^=	inh-own	RUNS	SILENT	#1006	o-bxor_as-inh-own	COPY
+overload	^=	inh-own	RUNS	SILENT	NS:ns-overload-copy-constructor	o-bxor_as-inh-own	COPY
 overload	^=	noov	RUNS	SILENT	#5790	o-bxor_as-noov	NOOV
+overload	^=	sc-copy1	RUNS	SILENT	NS:ns-overload-copy-constructor	o-bxor_as-sc-copy1	COPY
+overload	^=	sc-copy2	RUNS	SAME		o-bxor_as-sc-copy2	
+overload	^=	sc-fb0	RUNS	SILENT	NS:ns-overload-copy-constructor	o-bxor_as-sc-fb0	COPY
+overload	^=	sc-fb1	RUNS	SAME		o-bxor_as-sc-fb1	
+overload	^=	sc-nm	RUNS	SAME		o-bxor_as-sc-nm	
+overload	^=	sc-own1	RUNS	SAME		o-bxor_as-sc-own1	
+overload	^=	sc-own2	RUNS	SAME		o-bxor_as-sc-own2	
 overload	abs	conv-0	RUNS	SAME		o-abs-conv-0	
 overload	abs	conv-1	RUNS	SAME		o-abs-conv-1	
 overload	abs	conv-U	RUNS	SAME		o-abs-conv-U	
@@ -1003,7 +1110,7 @@ overload	cos	conv-0	RUNS	SAME		o-cos-conv-0
 overload	cos	conv-1	RUNS	SAME		o-cos-conv-1	
 overload	cos	conv-U	RUNS	SAME		o-cos-conv-U	
 overload	cos	nm	RUNS	SAME		o-cos-nm	
-overload	cos	none-1	RUNS	SILENT	DECIDED:ref-address	o-cos-none-1	NOTFINDING
+overload	cos	none-1	RUNS	SAME		o-cos-none-1	
 overload	cos	none-U	RUNS	SAME		o-cos-none-U	
 overload	cos	own-L	RUNS	SAME		o-cos-own-L	
 overload	cos	chain	RUNS	SAME		o-cos-chain	
@@ -1245,7 +1352,7 @@ overload	sin	conv-0	RUNS	SAME		o-sin-conv-0
 overload	sin	conv-1	RUNS	SAME		o-sin-conv-1	
 overload	sin	conv-U	RUNS	SAME		o-sin-conv-U	
 overload	sin	nm	RUNS	SAME		o-sin-nm	
-overload	sin	none-1	RUNS	SAME		o-sin-none-1	
+overload	sin	none-1	RUNS	SILENT	DECIDED:ref-address	o-sin-none-1	NOTFINDING
 overload	sin	none-U	RUNS	SAME		o-sin-none-U	
 overload	sin	own-L	RUNS	SAME		o-sin-own-L	
 overload	sin	chain	RUNS	SAME		o-sin-chain	
@@ -1302,12 +1409,12 @@ overload	x=	copy	RUNS	SAME		o-x_as-copy
 overload	x=	nm	RUNS	SAME		o-x_as-nm	
 overload	x=	none-1	RUNS	SAME		o-x_as-none-1	
 overload	x=	none-U	RUNS	SAME		o-x_as-none-U	
-overload	x=	own-L	RUNS	SILENT	#1006	o-x_as-own-L	COPY
+overload	x=	own-L	RUNS	SILENT	NS:ns-overload-copy-constructor	o-x_as-own-L	COPY
 overload	x=	own-RR	RUNS	STDERR-ONLY		o-x_as-own-RR	
 overload	x=	src-0	RUNS	SAME		o-x_as-src-0	
 overload	x=	src-1	RUNS	SAME		o-x_as-src-1	
 overload	x=	src-U	RUNS	SAME		o-x_as-src-U	
-overload	x=	chain	RUNS	SILENT	#1006	o-x_as-chain	COPY
+overload	x=	chain	RUNS	SILENT	NS:ns-overload-copy-constructor	o-x_as-chain	COPY
 overload	x=	fb-LR	RUNS	SILENT	#5791	o-x_as-fb-LR	ORDER
 overload	x=	fb-RL	RUNS	SILENT	#5791	o-x_as-fb-RL	ORDER
 overload	x=	inh-fb0	RUNS	SAME		o-x_as-inh-fb0	
@@ -1315,8 +1422,15 @@ overload	x=	inh-fb1	RUNS	SAME		o-x_as-inh-fb1
 overload	x=	inh-nm	RUNS	SAME		o-x_as-inh-nm	
 overload	x=	inh-ovr0	RUNS	SAME		o-x_as-inh-ovr0	
 overload	x=	inh-ovr1	RUNS	SAME		o-x_as-inh-ovr1	
-overload	x=	inh-own	RUNS	SILENT	#1006	o-x_as-inh-own	COPY
+overload	x=	inh-own	RUNS	SILENT	NS:ns-overload-copy-constructor	o-x_as-inh-own	COPY
 overload	x=	noov	RUNS	SILENT	#5790	o-x_as-noov	NOOV
+overload	x=	sc-copy1	RUNS	SILENT	NS:ns-overload-copy-constructor	o-x_as-sc-copy1	COPY
+overload	x=	sc-copy2	RUNS	SAME		o-x_as-sc-copy2	
+overload	x=	sc-fb0	RUNS	SILENT	NS:ns-overload-copy-constructor	o-x_as-sc-fb0	COPY
+overload	x=	sc-fb1	RUNS	SAME		o-x_as-sc-fb1	
+overload	x=	sc-nm	RUNS	SAME		o-x_as-sc-nm	
+overload	x=	sc-own1	RUNS	SAME		o-x_as-sc-own1	
+overload	x=	sc-own2	RUNS	SAME		o-x_as-sc-own2	
 overload	|	conv-0	RUNS	SAME		o-bor-conv-0	
 overload	|	conv-1	RUNS	SAME		o-bor-conv-1	
 overload	|	conv-U	RUNS	SAME		o-bor-conv-U	
@@ -1363,46 +1477,60 @@ overload	|.=	conv-0	RUNS	SAME		o-sbor_as-conv-0
 overload	|.=	conv-1	RUNS	SAME		o-sbor_as-conv-1	
 overload	|.=	conv-U	RUNS	SAME		o-sbor_as-conv-U	
 overload	|.=	copy	RUNS	SAME		o-sbor_as-copy	
-overload	|.=	nm	RUNS	SILENT	#1006	o-sbor_as-nm	COPY
+overload	|.=	nm	RUNS	SILENT	NS:ns-overload-copy-constructor	o-sbor_as-nm	COPY
 overload	|.=	none-1	RUNS	SAME		o-sbor_as-none-1	
 overload	|.=	none-U	RUNS	SAME		o-sbor_as-none-U	
-overload	|.=	own-L	RUNS	SILENT	#1006	o-sbor_as-own-L	COPY
+overload	|.=	own-L	RUNS	SILENT	NS:ns-overload-copy-constructor	o-sbor_as-own-L	COPY
 overload	|.=	own-RR	RUNS	SAME		o-sbor_as-own-RR	
 overload	|.=	src-0	RUNS	SAME		o-sbor_as-src-0	
 overload	|.=	src-1	RUNS	SAME		o-sbor_as-src-1	
 overload	|.=	src-U	RUNS	SAME		o-sbor_as-src-U	
-overload	|.=	chain	RUNS	SILENT	#1006	o-sbor_as-chain	COPY
+overload	|.=	chain	RUNS	SILENT	NS:ns-overload-copy-constructor	o-sbor_as-chain	COPY
 overload	|.=	fb-LR	RUNS	SAME		o-sbor_as-fb-LR	
 overload	|.=	fb-RL	RUNS	SAME		o-sbor_as-fb-RL	
 overload	|.=	inh-fb0	RUNS	SAME		o-sbor_as-inh-fb0	
 overload	|.=	inh-fb1	RUNS	SAME		o-sbor_as-inh-fb1	
-overload	|.=	inh-nm	RUNS	SILENT	#1006	o-sbor_as-inh-nm	COPY
+overload	|.=	inh-nm	RUNS	SILENT	NS:ns-overload-copy-constructor	o-sbor_as-inh-nm	COPY
 overload	|.=	inh-ovr0	RUNS	SAME		o-sbor_as-inh-ovr0	
 overload	|.=	inh-ovr1	RUNS	SAME		o-sbor_as-inh-ovr1	
-overload	|.=	inh-own	RUNS	SILENT	#1006	o-sbor_as-inh-own	COPY
+overload	|.=	inh-own	RUNS	SILENT	NS:ns-overload-copy-constructor	o-sbor_as-inh-own	COPY
 overload	|.=	noov	RUNS	SILENT	#5790	o-sbor_as-noov	NOOV
+overload	|.=	sc-copy1	RUNS	SILENT	NS:ns-overload-copy-constructor	o-sbor_as-sc-copy1	COPY
+overload	|.=	sc-copy2	RUNS	SAME		o-sbor_as-sc-copy2	
+overload	|.=	sc-fb0	RUNS	SILENT	NS:ns-overload-copy-constructor	o-sbor_as-sc-fb0	COPY
+overload	|.=	sc-fb1	RUNS	SAME		o-sbor_as-sc-fb1	
+overload	|.=	sc-nm	RUNS	SAME		o-sbor_as-sc-nm	
+overload	|.=	sc-own1	RUNS	SAME		o-sbor_as-sc-own1	
+overload	|.=	sc-own2	RUNS	SAME		o-sbor_as-sc-own2	
 overload	|=	conv-0	RUNS	SAME		o-bor_as-conv-0	
 overload	|=	conv-1	RUNS	SAME		o-bor_as-conv-1	
 overload	|=	conv-U	RUNS	SAME		o-bor_as-conv-U	
 overload	|=	copy	RUNS	SAME		o-bor_as-copy	
-overload	|=	nm	RUNS	SILENT	#1006	o-bor_as-nm	COPY
+overload	|=	nm	RUNS	SILENT	NS:ns-overload-copy-constructor	o-bor_as-nm	COPY
 overload	|=	none-1	RUNS	SILENT	DECIDED:ref-address	o-bor_as-none-1	NOTFINDING
 overload	|=	none-U	RUNS	SAME		o-bor_as-none-U	
-overload	|=	own-L	RUNS	SILENT	#1006	o-bor_as-own-L	COPY
+overload	|=	own-L	RUNS	SILENT	NS:ns-overload-copy-constructor	o-bor_as-own-L	COPY
 overload	|=	own-RR	RUNS	SAME		o-bor_as-own-RR	
 overload	|=	src-0	RUNS	SAME		o-bor_as-src-0	
 overload	|=	src-1	RUNS	SAME		o-bor_as-src-1	
 overload	|=	src-U	RUNS	SAME		o-bor_as-src-U	
-overload	|=	chain	RUNS	SILENT	#1006	o-bor_as-chain	COPY
+overload	|=	chain	RUNS	SILENT	NS:ns-overload-copy-constructor	o-bor_as-chain	COPY
 overload	|=	fb-LR	RUNS	SAME		o-bor_as-fb-LR	
 overload	|=	fb-RL	RUNS	SAME		o-bor_as-fb-RL	
 overload	|=	inh-fb0	RUNS	SAME		o-bor_as-inh-fb0	
 overload	|=	inh-fb1	RUNS	SAME		o-bor_as-inh-fb1	
-overload	|=	inh-nm	RUNS	SILENT	#1006	o-bor_as-inh-nm	COPY
+overload	|=	inh-nm	RUNS	SILENT	NS:ns-overload-copy-constructor	o-bor_as-inh-nm	COPY
 overload	|=	inh-ovr0	RUNS	SAME		o-bor_as-inh-ovr0	
 overload	|=	inh-ovr1	RUNS	SAME		o-bor_as-inh-ovr1	
-overload	|=	inh-own	RUNS	SILENT	#1006	o-bor_as-inh-own	COPY
+overload	|=	inh-own	RUNS	SILENT	NS:ns-overload-copy-constructor	o-bor_as-inh-own	COPY
 overload	|=	noov	RUNS	SILENT	#5790	o-bor_as-noov	NOOV
+overload	|=	sc-copy1	RUNS	SILENT	NS:ns-overload-copy-constructor	o-bor_as-sc-copy1	COPY
+overload	|=	sc-copy2	RUNS	SAME		o-bor_as-sc-copy2	
+overload	|=	sc-fb0	RUNS	SILENT	NS:ns-overload-copy-constructor	o-bor_as-sc-fb0	COPY
+overload	|=	sc-fb1	RUNS	SAME		o-bor_as-sc-fb1	
+overload	|=	sc-nm	RUNS	SAME		o-bor_as-sc-nm	
+overload	|=	sc-own1	RUNS	SAME		o-bor_as-sc-own1	
+overload	|=	sc-own2	RUNS	SAME		o-bor_as-sc-own2	
 overload	~	conv-0	RUNS	SAME		o-bnot-conv-0	
 overload	~	conv-1	RUNS	SAME		o-bnot-conv-1	
 overload	~	conv-U	RUNS	SAME		o-bnot-conv-U	

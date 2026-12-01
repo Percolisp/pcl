@@ -1,4 +1,4 @@
-# closed-set B static read: tree 1f99a153, code 1f99a153, generation v2-17700, perl v5.40.3, Mon Nov 30 22:37:53 2026
+# closed-set B static read: tree 75e79ed8, code 75e79ed8, generation v2-17700, perl v5.40.3, Tue Dec  1 11:08:17 2026
 # a key is dispatched when its literal name is the operator argument of a dispatch entry point of cl/pcl-runtime.lisp
 # key	category	dispatched	sites
 <=>	3way_comparison	yes	%with-binary-overloadx1,p-find-overloadx1
@@ -53,7 +53,7 @@ sqrt	func	yes	%with-unary-overloadx1
 ==	num_comparison	yes	%def-overloaded-cmpx1
 >	num_comparison	yes	%def-overloaded-cmpx1
 >=	num_comparison	yes	%def-overloaded-cmpx1
-=	special	yes	p-find-overloadx1
+=	special	yes	%p-amagic-callx1,p-find-overloadx1
 fallback	special	NEVER	-
 nomethod	special	yes	p-find-overloadx2
 eq	str_comparison	yes	%def-overloaded-str-cmpx1
