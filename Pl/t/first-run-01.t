@@ -28,6 +28,12 @@
 # the END { $? = 7 } row is "built" only because the build came BEFORE the
 # program; the guard rows (fork, BEGIN exit, import-exit, pipe) were each
 # verified to fail with their guard removed (s510f STOP.md).
+#
+# INVERSE (s545b, #4282): on MAIN-READY-131 (b71c3dcd) the build after the
+# program re-ran every `use`'s import, so the `tests => N' row printed its
+# plan twice on its first run, the dup-of-STDOUT row printed its import
+# twice, the side-effect and fork logs held one import more, and the two
+# second-call import rows stayed uncached.
 
 use v5.30;
 use strict;
@@ -127,16 +133,18 @@ my $side = qq{package Side;\n}
   . qq{open(my \$l, ">>", "side.log") or die; print \$l "body\\n"; close \$l;\n}
   . qq{sub import { open(my \$l, ">>", "side.log") or die; print \$l "import\\n"; close \$l }\n1;\n};
 
-# The side-effect order of the first run: perl's, plus ONE import (the build)
-# AFTER the program -- the old first run had the body and an import BEFORE the
+# The side-effect order of the first run is perl's, and so is the second run's:
+# the build after the program imports nothing (#4282: it re-ran every `use`'s
+# import at its compile pass, an effect the silenced fds 1 and 2 never
+# covered) -- the old first run had the body and an import BEFORE the
 # program's BEGIN block.
 {
     my $d = case('side-effect order', "out:[] err:[] rc:0", 1,
                  'p.pl' => qq{BEGIN { open(my \$l, ">>", "side.log") or die; print \$l "BEGIN\\n"; close \$l }\n}
                          . qq{use lib '.'; use Side;\n},
                  'Side.pm' => $side);
-    is(slurp("$d/side.log"), "BEGIN\nbody\nimport\nimport\nBEGIN\nbody\nimport\n",
-       'side-effect order: run 1 = perl\'s BEGIN body import + the build\'s import; run 2 = perl\'s');
+    is(slurp("$d/side.log"), "BEGIN\nbody\nimport\nBEGIN\nbody\nimport\n",
+       'side-effect order: run 1 = perl\'s BEGIN body import, no import by the build; run 2 = perl\'s (#4282)');
 }
 
 # SAME PROCESS: three fork children that `exit' run the END phase too, and
@@ -147,8 +155,8 @@ my $side = qq{package Side;\n}
                          . qq{for my \$k (1..3) { my \$pid = fork(); if (!\$pid) { print "kid \$k\\n"; exit 0 } waitpid(\$pid, 0) }\n}
                          . qq{print "parent done\\n";\n},
                  'Side.pm' => $side);
-    is(slurp("$d/side.log"), "body\nimport\nimport\nbody\nimport\n",
-       'fork children: one build, by the parent (run 1 = perl + one import; run 2 = perl)');
+    is(slurp("$d/side.log"), "body\nimport\nbody\nimport\n",
+       'fork children: one build, by the parent (run 1 = perl; run 2 = perl)');
 }
 
 # THE COMPILE PHASE COMPLETED: perl never loads Side after BEGIN { exit 4 };
@@ -160,27 +168,42 @@ my $side = qq{package Side;\n}
     is(slurp("$d/side.log"), '', 'BEGIN { exit 4 }: Side is never loaded');
 }
 
-# THE BUILD CANNOT CHANGE THE OUTCOME: an import that exits (or dies) on its
-# second call -- the build's -- ends the build only.
-case('import exits during the build', "out:[ok\n] err:[] rc:0", 0,
+# NOTHING OF THE PROGRAM RUNS IN THE BUILD (#4282): an import that would exit
+# (or die) on a SECOND call is never called a second time -- these two used
+# to stay uncached because the build's own import ended the build (the
+# catch / handler of %p-run-exit-build is still there, as a belt).  Both runs
+# are perl's, and the program is cached.
+case('import exits on a second call', "out:[ok\n] err:[] rc:0", 1,
      'p.pl' => qq{use lib '.'; use Ex; print "ok\\n";\n},
      'Ex.pm' => qq{package Ex; my \$n = 0; sub import { exit 9 if ++\$n == 2 } 1;\n});
-case('import dies during the build', "out:[ok\n] err:[] rc:0", 0,
+case('import dies on a second call', "out:[ok\n] err:[] rc:0", 1,
      'p.pl' => qq{use lib '.'; use Dx; print "ok\\n";\n},
      'Dx.pm' => qq{package Dx; my \$n = 0; sub import { die "build\\n" if ++\$n == 2 } 1;\n});
 
+# THE BUILD RE-RUNS NO IMPORT (#4282), whatever the import's output goes
+# through: Test::More's `tests => N' plan line (the TAP layer's own dup of
+# descriptor 1, #3530) and a module's own dup of STDOUT were printed AGAIN after
+# the program on the building run -- the fds 1 and 2 the build silences are not
+# those.  Probed 5.40.3: perl prints each once.
+case('tests => N: the plan line once', "out:[1..2\nok 1 - first\nok 2 - second\n] err:[] rc:0", 1,
+     'p.pl' => qq{use Test::More tests => 2;\nok(1, "first");\nis(2, 2, "second");\n});
+case('an import printing through a dup of STDOUT', "out:[dup-import\nmain\n] err:[] rc:0", 1,
+     'p.pl' => qq{use lib '.'; use Dup; print "main\\n";\n},
+     'Dup.pm' => qq{package Dup; open(my \$out, ">&", \\*STDOUT) or die; select((select(\$out), \$| = 1)[0]);\n}
+               . qq{sub import { print \$out "dup-import\\n" } 1;\n});
+
 # STDOUT AND STDERR ARE CLOSED BEFORE THE BUILD: a reader on a pipe sees
-# end-of-file when the PROGRAM is done.  Deterministic, not timed: the build
-# calls Pw->import a second time, and that call WAITS until the file "go"
-# exists -- which the reader creates only AFTER it has seen end-of-file and
-# looked for a fasl.  So with the fds closed first the reader sees EOF and no
-# fasl; with them open (the inverse) EOF cannot come before the build, which
-# waits for "go" until its 20-second limit and then finishes -- "fasl at EOF".
+# end-of-file when the PROGRAM is done.  The build runs nothing of the program
+# any more (#4282), so nothing can make it wait for the reader; what keeps the
+# row deterministic is the build's own length: the program is 150 subs, whose
+# compile takes about a second where the reader's look for a fasl right after
+# end-of-file takes a millisecond.  With the fds left open (the inverse) EOF
+# cannot come before the build ends -- "fasl at EOF".  (The s510f row waited
+# in a second import call, which the build no longer makes.)
 {
-    my $d = setup('p.pl' => qq{use lib '.'; use Pw; print "done\\n";\n},
-                  'Pw.pm' => qq{package Pw; my \$n = 0;\n}
-                           . qq{sub import { if (++\$n == 2) { for (1 .. 200) { last if -e "go"; select(undef, undef, undef, 0.1) } } }\n1;\n});
-    my $seen = `cd '$d' && PCL_CACHE_DIR='$d/.cache' '$pcl' p.pl 2>/dev/null </dev/null | perl -e 'my \@l = <STDIN>; my \@f = grep { !/-tmp\\d+\\.fasl\$/ } glob(".cache/scripts/*.fasl"); open(my \$g, ">", "go") or die; close \$g; print scalar(\@l), " line(s), ", (\@f ? "fasl" : "no fasl"), " at EOF\\n"'`;
+    my $d = setup('p.pl' => join('', map { "sub f$_ { my (\$a) = \@_; return \$a * $_ + length(\"s$_\") }\n" } 1 .. 150)
+                          . qq{print "done\\n";\n});
+    my $seen = `cd '$d' && PCL_CACHE_DIR='$d/.cache' '$pcl' p.pl 2>/dev/null </dev/null | perl -e 'my \@l = <STDIN>; my \@f = grep { !/-tmp\\d+\\.fasl\$/ } glob(".cache/scripts/*.fasl"); print scalar(\@l), " line(s), ", (\@f ? "fasl" : "no fasl"), " at EOF\\n"'`;
     is($seen, "1 line(s), no fasl at EOF\n", 'pipe reader: end-of-file before the build');
     is(fasls($d) ? 'built' : 'not built', 'built', 'pipe reader: the fasl is built after');
 }

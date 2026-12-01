@@ -664,6 +664,16 @@
 ;;;                  form (so the rest of the file reads the name THROUGH its
 ;;;                  cell) and its initialiser is not a compile-time form.
 ;;;
+;;; THE EXIT-TIME BUILD of a script's fasl (task #4282) is the one build whose
+;;; text has ALREADY RUN in the compiling image (%p-run-exit-build, after the
+;;; END blocks): every package, declaration, `use' and import of the program is
+;;; in force there.  So there p-eval-always ALSO moves to load time
+;;; (*p-build-after-run*, %p-eval-always-situations): the compile pass adds no
+;;; definition the image lacks, and re-running a `use' re-ran its IMPORT with
+;;; its effects live -- Test::More's `tests => N' printed its plan a second
+;;; time through the TAP layer's own dup of descriptor 1, an import that writes
+;;; a file wrote it twice.  The fasl is the same: the forms keep :load-toplevel.
+;;;
 ;;; `load`ing the resulting fasl therefore runs the module exactly once, in
 ;;; the same order a source load runs it — the semantics the session-251
 ;;; workaround bought, at fasl speed.  When a module needs MORE at compile
@@ -677,6 +687,13 @@
    only, so the compiling image runs nothing of the module that is not
    idempotent and the fasl carries every effect exactly once, in order.  See
    the commentary above and docs/module-double-exec-bug.md.")
+
+(defvar *p-build-after-run* nil
+  "True only while the exit-time build (%p-run-exit-build) compiles the text
+   of a program that has just RUN in this image (task #4282): p-eval-always's
+   forms then run at the fasl's LOAD only -- their effects are already in the
+   image, and running them again at compile time repeated the program's own
+   (an import's output, a file it writes).  See the commentary above.")
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (defun %p-sub-situations ()
@@ -697,6 +714,17 @@
     (if *pcl-fasl-build*
         '(:load-toplevel :execute)
         '(:compile-toplevel :execute)))
+
+  (defun %p-eval-always-situations ()
+    "The EVAL-WHEN situations of p-eval-always (a `use', `our', a package, a
+     hoisted pragma): all three normally -- the reader and the compiler need
+     them in force for the forms after them, in a module fasl build too --
+     and load+execute only in the exit-time build of a program that has
+     already run in this image (*p-build-after-run*, task #4282), where they
+     are in force already and running them again repeats their effects."
+    (if *p-build-after-run*
+        '(:load-toplevel :execute)
+        '(:compile-toplevel :load-toplevel :execute)))
 
   (defun %p-check-situations ()
     "The EVAL-WHEN situations a `CHECK { }`/`UNITCHECK { }` block takes.
@@ -1813,11 +1841,12 @@
 ;;; loading — mirroring Perl's rule that declarations take effect as the
 ;;; parser sees them.
 (defmacro p-eval-always (&body body)
-  ;; Unconditional, module-fasl build included: see the *pcl-fasl-build*
-  ;; commentary — `use`/`require`/`our` are idempotent and the compile pass
-  ;; needs them, because it is `(p-use "Exporter")` that creates the Exporter
-  ;; package before the reader meets a symbol in it.
-  `(eval-when (:compile-toplevel :load-toplevel :execute) ,@body))
+  ;; All three situations, module-fasl build included: see the *pcl-fasl-build*
+  ;; commentary — the compile pass needs `use`/`require`/`our`, because it is
+  ;; `(p-use "Exporter")` that creates the Exporter package before the reader
+  ;; meets a symbol in it.  The one exception is the exit-time build of a
+  ;; program that already ran (*p-build-after-run*, task #4282): load only.
+  `(eval-when ,(%p-eval-always-situations) ,@body))
 
 ;;; p-BEGIN: Wrap a Perl BEGIN { } block.  Runs at compile time and when
 ;;; executing directly, but NOT when loading a pre-compiled FASL (so the
@@ -32807,12 +32836,24 @@ would consume, so it dies naming the stream (rule 12)."
    program's outcome: every serious condition is handled (heap exhaustion is
    a STORAGE-CONDITION, not an ERROR), and an `exit' an import calls during
    the compile ends the build only -- p-exit inside the END phase throws to
-   %P-END-EXIT, exactly as it does for an END block."
+   %P-END-EXIT, exactly as it does for an END block.
+
+   NOTHING OF THE PROGRAM RUNS AGAIN (task #4282).  The text being compiled
+   has run in this image, so every definition the compile needs -- its
+   packages, declarations, imported names -- is in force.  With
+   *P-BUILD-AFTER-RUN* bound the compile pass evaluates none of the program's
+   compile-time forms: BEGIN blocks and sub installs already wait for the
+   fasl's load in any fasl build (*PCL-FASL-BUILD*), and p-eval-always does
+   too here, so a `use' does not call its module's import a second time (the
+   TAP layer's `tests => N' plan line through its own dup of descriptor 1, an
+   import that appends to a file -- effects the silenced fds 1 and 2 never
+   covered)."
   (let ((spec *p-exit-build*))
     (setf *p-exit-build* nil)
     (when (%p-exit-build-allowed-p spec)
       (ignore-errors (%p-silence-std-fds))
       (let ((*p-in-end-phase* t)
+            (*p-build-after-run* t)
             (*p-end-phase-pid* (sb-posix:getpid))
             (*p-exit-status* *p-exit-status*))
         (%p-fasl-note "PCL: fasl at exit ~:[FAILED~;built~]~%"

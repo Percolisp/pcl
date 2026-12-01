@@ -96,6 +96,31 @@ for my $c (@cases) {
     is(ending($pcl_out), $perl_end, "$tag: the closing lines are Test::Builder's");
 }
 
+# done_testing in a Test::More run (#4282 (c), s545b): Test::Builder prints a
+# plan line only when none was printed -- no plan yet, or no_plan's -- and
+# FAILS a row when a declared plan disagrees with N (without N: with the rows
+# run).  The layer printed `1..N' at every done_testing, so a declared plan
+# came twice on every run (and no_plan's too).  The TAP lines (every line but
+# the `#' comments, which PCL writes to stdout and perl to stderr) and the
+# exit status are perl's.  INVERSE: on b71c3dcd dt-tests, dt-tests-n,
+# dt-noplan and dt-plan-rt print a second plan line, dt-short prints `1..2'
+# where perl fails a row (exit 0 where perl's is 1).
+sub tap_lines { join "\n", grep { !/^#/ } split /\n/, $_[0] }
+for my $c (['dt-tests',   "use Test::More tests => 2; ok(1,'a'); ok(1,'b'); done_testing();\n"],
+           ['dt-tests-n', "use Test::More tests => 2; ok(1,'a'); ok(1,'b'); done_testing(2);\n"],
+           ['dt-noplan',  "use Test::More 'no_plan'; ok(1,'a'); done_testing;\n"],
+           ['dt-plan-rt', "use Test::More; plan(tests => 1); ok(1,'a'); done_testing(1);\n"],
+           ['dt-short',   "use Test::More tests => 3; ok(1,'a'); ok(1,'b'); done_testing();\n"]) {
+    my ($tag, $body) = @$c;
+    my $src = "$workdir/$tag.perl.pl";
+    open(my $s, '>', $src) or die; print {$s} $body; close $s;
+    system("$^X $src >$workdir/$tag.perl.out 2>$workdir/$tag.perl.err");
+    my $perl_rc = $? >> 8;
+    my ($pcl_rc, $pcl_out) = run_pcl($tag, $body);
+    is(tap_lines($pcl_out) . " rc:$pcl_rc", tap_lines(slurp("$workdir/$tag.perl.out")) . " rc:$perl_rc",
+       "$tag: done_testing's plan line and verdict are Test::Builder's");
+}
+
 # The t/test.pl ending (the TAP layer preloaded, no `use Test::More`): no status
 # of its own, and a non-zero entry status announced by the PCL fact line.
 {
@@ -110,6 +135,10 @@ for my $c (@cases) {
     ($rc, $out) = run_pcl('h-child', "print \"begin\\n\"; BEGIN { print \"b\\n\" } exit 1;\n", $testlib);
     is($rc, 1, 't/test.pl mode: a child that never used the layer keeps its exit status');
     unlike($out, qr/PCL-EXIT/, 't/test.pl mode: and prints no fact line (it ran no row and set no plan)');
+    # t/test.pl's done_testing prints `1..N' whatever was planned (`_print
+    # "1..$n\n"'): that personality keeps it (#4282 (c) changed Test::More's).
+    ($rc, $out) = run_pcl('h-dt', "plan(2); ok(1, 'a'); ok(1, 'b'); done_testing();\n", $testlib);
+    is(tap_lines($out), "1..2\nok 1 - a\nok 2 - b\n1..2", 't/test.pl mode: done_testing prints its plan line unconditionally');
 }
 
 done_testing;

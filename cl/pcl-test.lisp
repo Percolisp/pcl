@@ -342,11 +342,36 @@
       ;; nobody can check — exactly the shape task #202 exists to remove.
       (t (error "plan(): unrecognized plan form ~S" args)))))
 
-;;; done_testing() or done_testing(N)
+;;; done_testing() or done_testing(N).  Two personalities, told apart as the
+;;; ending is (*p-test-builder-used*): perl's t/test.pl prints `1..N' (the
+;;; rows run, or N) unconditionally; Test::Builder prints a plan only when
+;;; none was printed -- no plan yet, or no_plan's -- and FAILS a row when a
+;;; declared plan disagrees with N (without N: with the rows run).  Probed
+;;; 5.40.3 (task #4282 (c)): `use Test::More tests => 2; ok; ok;
+;;; done_testing();' prints `1..2' once.  A SECOND done_testing call fails a
+;;; row in perl ("done_testing() was already called at F line N"); here it is
+;;; silent -- docs/not-supported.md ns-tap-layer-rare.
+(defun %test-builder-done-testing (n)
+  "Test::Builder::done_testing over the layer's state (see above)."
+  (let ((declared (and *test-planned* (not *test-no-plan*)
+                       (truncate (to-number *test-planned*))))
+        (count (if n (truncate (to-number (unbox n))) *test-count*)))
+    (cond
+      (declared
+       (unless (= count declared)
+         (test-ok nil (format nil "planned to run ~A but done_testing() expects ~A"
+                              declared count))))
+      (t
+       (%tap-out "1..~A~%" count)
+       (setf *test-planned* count
+             *test-no-plan* nil)))))
+
 (defun pl-done_testing (&optional n)
-  (let ((count (or n *test-count*)))
-    (%tap-out "1..~A~%" count)
-    (setf *test-planned* count)))
+  (if *p-test-builder-used*
+      (%test-builder-done-testing n)
+      (let ((count (or n *test-count*)))
+        (%tap-out "1..~A~%" count)
+        (setf *test-planned* count))))
 
 ;;; `use Test::More tests => N` — the IMPORT-ARG spelling of the plan.
 ;;;
