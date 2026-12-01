@@ -288,8 +288,9 @@ not-supported.md: 'Error compatibility for invalid Perl input'. (Scalar warn: va
                  "4-arg substr after stringifying a blessed ref whose class name clears the SvUTF8 flag — PCL has no per-scalar UTF-8 flag. not-supported.md: 'Unicode semantics differences'."))
 
 ;; length.t — UTF-8 / `use bytes` / `pack "U"` byte-vs-character tests.  PCL has
-;; no per-scalar UTF-8 flag (CL strings are always Unicode), `use bytes` is not
-;; implemented; `pack "U", N` is the 1-char string perl's is (#3650, s531a) but
+;; no per-scalar UTF-8 flag (CL strings are always Unicode); `length` under `use bytes`
+;; counts octets since s545a (#5642: rows 15 18 21 23 LEFT this list, a wide string), but a
+;; string of characters below 256 reads as not upgraded; `pack "U", N` is the 1-char string perl's is (#3650, s531a) but
 ;; carries no flag for `use bytes` to read.  So `length` under `use bytes` (byte count) and the
 ;; byte_utf8a_to_utf8n string comparisons cannot match Perl.  All unnamed -> keyed
 ;; by test number.  not-supported.md: 'Unicode semantics differences'
@@ -302,12 +303,8 @@ not-supported.md: 'Error compatibility for invalid Perl input'. (Scalar warn: va
                 (11 :utf8 "use bytes: pack('U',0xB6) eq byte_utf8a_to_utf8n('\\xc2\\xb6') -- no per-scalar UTF-8 flag. not-supported.md: 'Unicode semantics differences' (use bytes).")
                 (12 :utf8 "use bytes: length(pack('U',0xB6)) must be 2 bytes -- use bytes not implemented (got 1 char). not-supported.md: 'Unicode semantics differences' (use bytes).")
                 (14 :utf8 "use bytes: $a eq byte_utf8a_to_utf8n('\\xc4\\x80') -- no per-scalar UTF-8 flag. not-supported.md: 'Unicode semantics differences' (use bytes).")
-                (15 :utf8 "use bytes: length(\\x{100}) must be 2 bytes -- use bytes not implemented (got 1 char). not-supported.md: 'Unicode semantics differences' (use bytes).")
                 (17 :utf8 "use bytes: $a eq byte_utf8a_to_utf8n('\\xc4\\x80\\xc2\\xb6') -- no UTF-8 flag. not-supported.md: 'Unicode semantics differences' (use bytes).")
-                (18 :utf8 "use bytes: length(\\x{100}\\x{B6}) must be 4 bytes (got 2 chars) -- use bytes not implemented. not-supported.md: 'Unicode semantics differences' (use bytes).")
-                (20 :utf8 "use bytes: $a eq byte_utf8a_to_utf8n('\\xc2\\xb6\\xc4\\x80') -- no UTF-8 flag. not-supported.md: 'Unicode semantics differences' (use bytes).")
-                (21 :utf8 "use bytes: length(\\x{B6}\\x{100}) must be 4 bytes (got 2 chars) -- use bytes not implemented. not-supported.md: 'Unicode semantics differences' (use bytes).")
-                (23 :utf8 "use bytes: length(tied \\x{263A}) must be 3 bytes (got 1 char) -- use bytes not implemented. not-supported.md: 'Unicode semantics differences' (use bytes)."))
+                (20 :utf8 "use bytes: $a eq byte_utf8a_to_utf8n('\\xc2\\xb6\\xc4\\x80') -- no UTF-8 flag. not-supported.md: 'Unicode semantics differences' (use bytes)."))
 
 ;; infnan.t — pack/unpack pointer types `p` and `P`.  `pack 'p'/'P'` packs a raw
 ;; memory address; under CL's moving GC there are no stable addresses, so PCL

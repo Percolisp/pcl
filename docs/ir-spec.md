@@ -1483,6 +1483,7 @@ forced promotion of an oversized extent (F6) takes the same test.
 | `my @a; my %h;` | `let` binding to a fresh vector / hash table |
 | `my VAR, TAIL;` / `state VAR, TAIL;` (a COMMA after the declarator's operand — a name or a paren list) in VOID position, no modifier | exactly the two statements `my VAR; TAIL;` (normative, s543ab, #5505; `Parser2::_split_my_comma_tail`, before the state prepass and the binder): the declarator binds VAR alone (perl's `(my VAR), TAIL`), so VAR takes every path a plain `my VAR;` takes — a `let`, or the capture promotion when a named sub reads it.  `{ my $n, $s; sub inc { ++$n } }` compiles and `$s` is the package variable.  A valued or modified one keeps the `my-lead` lowering (`let` around the void tail; #5723).  VOID excludes the LAST statement of a unit whose value is used -- an eval text, a `do FILE`, a required file (`Parser2::_unit_value_stmt`: the last document statement past named subs, null statements and `__END__` / `__DATA__`), and the value-position statements inside it: perl answers the comma list there (`eval q{my $p, $x}` is (undef, $x) in list context), so that statement keeps the trailing-declaration refusal (RULED s543ab).  A PROGRAM file's last statement has no reader and is split |
 | an expression-embedded `my` (`open(my $fh, …)`, `f(my $t)`) — in a plain statement OR in a declaration's initializer (`my $l = X->n(my $t)`, #3431) OR in the modifier condition of a `return` / `next` / `last` (`return X if (my $t = f())->[0] eq 'r'`, #4304 -- before it the name was ONE package global shared by every sub that spelled it) | `(p-let (($t :box (make-p-box nil))) <the statement> …rest…)` — let-bound around the statement and the block remainder, so it is FRESH each time the block runs (each loop iteration).  A name the declaration mentions a second time keeps the older path (#3490).  A SCALAR declaration's CHAINED declarator (`my $c = my $d = EXPR`) is one of these (s536d, #4544): `$d` is fresh per execution, and a named sub capturing it is promoted like any other.  An embedded `my` whose name is a lexical of an ENCLOSING scope declares a NEW variable (normative, s536d, #4625 / #3493: `my $in = ""; { my $l = L->new(my $in) }` hands `L->new` an undef `$in`, the outer one stays `""`) -- and when the statement ALSO mentions the name (`chomp(my @env = grep {…} @env)`, `f(my $x = $x + 1)`, `push(my @a, $a[0])`), those mentions read the outer variable (a `my` is visible only after its statement): the declarator is renamed `NAME__shadow__N` (`:why :reread-shadow`) with exactly its binding's later uses, so the let shadows none of them (normative, s536e, #4642).  **The FILE-level veto** (the embedded `my` falls back to the package cell a named sub shares, #199) fires only when a named sub other than the statement's own uses THAT binding (`Pl::Binder::uses_of`; s536e #4641: a sub's own `@d`, another sigil, or a sub defined before the declaration does not veto) |
+| a DECLARED REFERENCE `my \$x = REF;` / `my \($a, $b) = LIST;` / `my (\$a, $b) = ...` / `our \@o = REF;` | normative, s545a, task #332: perl DEFINES `my \X` as `\my X` (perlref "Declaring a Reference to a Variable"), so the declaration is lowered as that expression -- the token run handed to the ONE expression lowering in perl's order (the document unchanged), a `my`'s names let-bound as an expression-embedded `my`'s are; the binder reads a declarator's operand through its `\` (`Pl::PExpr::TokenUtils::declarator_operand`).  `\(LIST) = ...`, `\my (LIST) = ...` and `\(my $a, my $b) = ...` are LIST assignments, each element aliased to its referent.  `state \X` / `local \X` (perl's `\state X` / `\local X`, which work) are REFUSED at their statement (not-supported.md ns-declared-refs).  Example: `my \$x = \$p; $p = 4; print $x` prints 4 |
 | `our $g = V;` | `(p-defcell $g (make-p-box nil))` hoisted to the section's declarations + `(p-scalar-= $g V)` in place (`defvar` instead for an exception-set name). `our` shadowing a `my` gates to v1 |
 | `state $n = 0;` in a **named sub** | native since s277c: the variable is renamed to a per-sub package cell (§2b.3) — `(p-defcell $n__state__K (make-p-box nil))` + raw once-flag `(p-defcell $n__state__K__init nil)` hoisted to the declarations; the statement lowers to `(unless $n__state__K__init (box-set $n__state__K INIT) (setf $n__state__K__init t))` followed by the bare cell as the statement value. One cell per named sub = exactly Perl's named-sub `state` semantics. |
 | `state` anywhere else — file level, a loop or bare block, a nested block of a named sub, a map/grep/sort block, an anon sub, expression position; a container `state @a [= LIST]` / `state %h`; a LIST `state ($x, @y);`; a refaliasing `\state @a = REF` | the SOURCE rewrite (normative, s296; containers, lists and `\` since s537b, #314 F-F / #1579): the declaration becomes `do { unless ($FLAG) { CELL = INIT; $FLAG = 1 } CELL }` (no init: the bare cell; a list: each name its own cell) over fresh cells `$x__state__N` / `@a__state__N` and a SCALAR once-flag named after the first cell; a refaliasing `\` moves INSIDE the guard (`\@CELL = REF` aliases once — it stored the reference before).  The nearest CV decides the cells' home: an ANON sub is wrapped `do { my CELL; my $FLAG; sub {…} }` (one cell per CLONE, perl's rule), anything else gets package globals of the declaring package (one cell per declaration site = per single-instance CV).  Example: `for (1 .. 3) { state @a = (1, 2); push @a, $_ }` leaves `@a` = `1 2 1 2 3`.  A string eval reaches these cells by the SOURCE name (s543h, #4821): every eval word whose pad sees the declaration (the prepass's binder of the document as written) carries the cell -- scalar or container -- and an anon sub's wrapper cells ride the alist (the key strips `__state__N`); `state $s = 5; print eval '$s'` prints 5 |
@@ -2347,6 +2348,21 @@ compiles the text with the site's hints, so the site sends the pseudo-feature
 of octets is read as UTF-8); `evalbytes` does not hand it over (perl ignores
 the site's pragma there).  Example: at a `use utf8` site
 `eval q{ my $ü = 7; "u=$ü" }` is `u=7`, and `eval "my \$\xC3\xBC = 8; \$\xC3\xBC"` is 8.
+The site's `utf8` is its LEXICAL state (s545a, task #5860): the `use utf8` /
+`no utf8` region holding the eval word (`Pl::Parser::pragma_regions_of`), so a
+`no utf8` block of a use-utf8 file sends none.  Under the site's feature
+`unicode_eval` (every `use v5.16`+ bundle; the pseudo-feature `unicode_eval`
+rides beside `utf8`) perl reads the text as CHARACTERS and ignores the utf8
+hint, the site's and the text's own (LEX_IGNORE_UTF8_HINTS): the DECODE of a
+text of octets is off, the name regime stays the unit's (a character text --
+a literal of a use-utf8 file -- has Unicode names whatever the hints;
+`evalbytes` hands over neither name).  Every region pseudo-feature (`utf8`,
+`unicode_eval`, `strict_refs`, `unicode_strings`, `current_sub`,
+`use_integer`, `use_bytes`) starts a NESTED eval's text from the unit's own
+site state.  Example: `use v5.36; use utf8;` + `eval Dumper($octets)` gives
+back the same octets, and `use utf8; { no utf8; length eval "q!\303\251!" }` is 2.
+The per-statement publication of the site features is `local`, so a block
+lowered inside the statement (`map { ... } eval $t`) cannot overwrite them.
 
 ### 3.2g2 A CR in the source is a character -- its reading depends on the UNIT (normative, s539c, task #4761)
 
@@ -2413,6 +2429,32 @@ string -- since s543y (task #2440) that is true of `\d`, `\s`, `\w`, `\b` and
 every `[[:NAME:]]` too (§10-uni), where perl, for an UN-decoded byte string at
 a /d site, uses ASCII rules for chars 128-255 (not-supported.md "The
 per-scalar UTF-8 flag").
+
+### 3.2h2 `use bytes`: `length` and `substr` count OCTETS (normative, s545a, task #5642)
+
+`use bytes` is a LEXICAL region, the `use integer` shape (§3.4's operator table):
+from the statement to the end of its enclosing block, `no bytes` likewise,
+the latest-starting region wins; a sub DEFINED inside it is under it, one
+only CALLED from it is not; a string eval compiled there inherits it (the
+pseudo-feature `use_bytes`); `use bytes ()` / `qw()` calls no import and is
+no region (the documented way to get `bytes::length` alone).  Inside it the
+two builtins name their BYTE TWINS at emission: `length` is
+`(bytes::pl-length X)` -- perl's own `bytes::length`, one definition --, and
+`substr` is `(p-substr-bytes S P [L] [R])`.  A string holding a character
+above 255 is measured / cut on its UTF-8 octets and a piece comes back as
+characters 0-255; any other string IS its octets (PCL keeps no UTF-8 flag,
+#1389: a string of characters below 256 answers as NOT upgraded -- listed).
+The 4-argument form and the lvalue writes (`substr(...) = V`, `OP=`) edit the
+octets: a byte target takes a wide replacement's octets as they are; a wide
+target is read back as UTF-8, and a cut that leaves it malformed keeps the
+edited OCTETS -- perl's buffer as its pragma sees it (PCL cannot hold a
+malformed string).  A write through a substr WINDOW (a foreach alias, a sub
+argument, `\substr`) of a wide string under the pragma DIES (rule 12: the
+window re-anchors by characters).
+Every other operator under the pragma keeps its character meaning
+(not-supported.md ns-use-bytes).  Outside the region the emission is the
+unchanged `p-length` / `p-substr`.  Example: `{ use bytes; length("a\x{2022}b") }`
+is 5 and `substr("a\x{2022}b", 1, 2)` is `"\xE2\x80"`; `length undef` stays undef.
 
 ### 3.3 `p-true-p` (truthiness)
 

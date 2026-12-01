@@ -1,3 +1,4 @@
+# s545a (2026-12-01, Opus 5.5, EDITED BY HAND -- one row LEAVES): pos.t 29 "Got expected length in bytes" passes (#5642: `length` under `use bytes` counts octets; scratch/s545a/legs/bars2/sweep.log FIXED); pos.t 30 "Got expected pos in bytes" and 13 stay NS:`use bytes` (pos and the flag are not in).
 # s543af (2026-11-30, Opus, EDITED BY HAND -- three rows LEAVE): bop.t 462 "string overload can't use |", 463 "correct error", 465 "|= doesn't break string overload" -- all #960 (perl's `Operation "|": no method found' for a class with only `""' and no fallback): the one overload dispatcher (%p-amagic-call) raises it; the full sweep scratch/s543af/logs/end-sweep.log, bop.t PARTIAL 496/13 -> 499/10.
 # s543z (2026-11-28, Opus, EDITED BY HAND -- two rows LEAVE): sprintf.t 235 (`%.0g` of -0.0) and 237 (`%#.0g` of 12345.6789), both #1475 -- fixed (the sign of a negative zero, the # point of %g); the full sweep scratch/s543z/legs/sweep.log FIXED 2, GATE clean.
 # s543y (2026-11-28, Opus, EDITED BY HAND -- two rows LEAVE): tr.t 257 "tr// of \N{name} works for upper-Latin1" passes (#1494: \N{NAME} resolved by perl's charnames at transpile time); tr.t 307 "RT #133880 illegal \N{}" passes (`\N{}` is "Unknown charname ''", the statement dies as perl's compile does).  Sweep on 93217e25: TOTAL 18809 -> 18821.
@@ -357,7 +358,6 @@ pack.t	14656	utf8 offset is relative to inner group	'2'	'6'	PARKED: pack/unpack 
 pack.t	14661	utf8 star offset is relative to start	'5'	'15'	PARKED: pack/unpack (USER 2026-09-06)
 parent.t	8	  still failing on 2nd load	''	/^Can't locate reallyReAlLyNotexists.pm in \@INC \(you may need to install the reallyReAlLyNotexists module\) \(\@INC[\w ]+:/	NS:Error message text and format
 parent.t	7	baseclass that does not exist	''	/^Can't locate reallyReAlLyNotexists.pm in \@INC \(you may need to install the reallyReAlLyNotexists module\) \(\@INC[\w ]+:/	NS:Error message text and format
-pos.t	29	Got expected length in bytes	'4'	'7'	NS:`use bytes` - byte view of upgraded strings
 pos.t	30	Got expected pos in bytes	'2'	'5'	NS:`use bytes` - byte view of upgraded strings
 pos.t	9	Timely scalar destruction with lvalue pos	'0'	'1'	NS:`DESTROY` called by garbage collector
 pos.t	12	pos *glob works	undef	'1'	#1457 (b) (pos on a glob is undef)

@@ -692,6 +692,16 @@ diverge from Perl in several respects:
   > leaves the lead bytes behind (perl: `caf\xC3\xA9 x` → `caf_x`; PCL:
   > `caf\xC3_x`, invalid UTF-8).  Decode first, or use `/a`.
 
+  > **The NAMES of a string eval's text under `unicode_eval` (s545a, task
+  > #5860; ir-spec §3.2g).**  Under the feature (every `use v5.16`+ bundle)
+  > perl lexes the eval text by the text's OWN flag: a decoded string has
+  > Unicode identifiers, a string of octets ASCII ones.  PCL keeps the text's
+  > octets as octets (exact) but takes the NAME regime from the site's `use
+  > utf8` -- right for a literal of a use-utf8 file (`eval q{ my $ü = 7; $ü }`),
+  > wrong for a byte text whose interpolated name is followed directly by a
+  > high byte: `use v5.16; use utf8; eval "my \$x = 5; \"\$x\xC3\xBC\""` is
+  > `5\xC3\xBC` in perl and `\xBC` in PCL (it reads the name `$x\xC3`).
+
   > **NARROWED s492a (task #1995): only a STRING answers 1.**  The ruling below
   > is about strings, and answering 1 for a value that is not a string at all —
   > an integer, a double, undef, a reference, a code ref, a glob — was not a
@@ -768,23 +778,41 @@ tests) are commented out.
 <a id="ns-use-bytes"></a>
 ### `use bytes` — byte view of upgraded strings
 
-Perl's `use bytes` makes string ops (including `sprintf %vd`) see the UTF-8
-*bytes* of characters above 255 (`sprintf "%vd", v1.22.333.4444` under the
-pragma yields `1.22.197.141.225.133.156` — the 333 and 4444 expand to their
-UTF-8 byte sequences).  PCL strings are SBCL character vectors with no
-byte-view; the pragma is a no-op, so such characters format as their code
-points.  Affects `op/ver.t` tests 21/23/25 and `op/chr.t` tests 10-13 (both
-the `use bytes` block; chr.t asks for `chr(-1)` to be the single byte `\xFF`
-under the pragma, where PCL keeps the un-pragma'd `\x{FFFD}`), and two rows of
-`t/io/utf8.t` (its `{ use bytes; $y = length($a) }` blocks at lines 82 and 100).
-On the CPAN board it reaches JSON::PP's INCREMENTAL parser in character mode
-(`JSON::PP->new->incr_parse($text)` where `$text` holds a character above 255):
-`JSON::PP::IncrParser::incr_parse` cuts the consumed text with `use bytes;
-substr($incr_text, $offset)` at the BYTE offset its decoder measured on the
-encoded text, so after the first wide character the next object starts
-mid-text and dies "malformed JSON string" (JSON-PP `t/119_incr_parse_utf8.t`
-rows 19-24; measured s543ae, #5642).  `decode` / `decode_json` are not
-affected.
+**IN since s545a (task #5642; ir-spec §3.2h2): `length` and `substr`.**
+Inside the pragma's lexical region they count the string's UTF-8 OCTETS:
+`length` is perl's `bytes::length`, `substr` cuts at byte offsets and hands
+back the bytes as characters 0-255 (2-, 3- and 4-argument, and the lvalue
+writes).  JSON::PP's incremental parser in character mode works
+(`t/119_incr_parse_utf8.t` rows 19-24), and so does Data::Dumper's
+`{ use bytes; length }` test that picks `\x{...}` for a wide string.  Four
+limits stay LISTED:
+- a string of characters below 256 answers as NOT upgraded (bytes =
+  characters): perl answers by the string's UTF-8 flag, which PCL does not
+  keep ("The per-scalar UTF-8 flag", #1389) -- `utf8::upgrade`d `"caf\xE9"`
+  is 5 bytes in perl, 4 in PCL, and a decoded Latin-1 string likewise;
+- a `substr` write under the pragma that cuts a character of a wide string
+  in two leaves perl a MALFORMED string; PCL cannot hold one and keeps the
+  edited OCTETS (the bytes perl's pragma sees, so further `length` / `substr`
+  / `print` under it agree; read outside the pragma perl's string is
+  malformed, PCL's is those octets);
+- the concatenation of a byte string and a wide one under the pragma (perl
+  joins the raw bytes; PCL joins characters) -- IO::Compress builds its Zip
+  header so (`t/112utf8-zip.t`, the Name `"a\xFF\x{100}"` with Efs => 0);
+- a write through a substr WINDOW (`for (substr(...))`, `\substr(...)`, a sub
+  argument) of a wide string under the pragma DIES (rule 12: the window
+  re-anchors by characters).
+
+**Every OTHER operator under the pragma is still listed:** perl's `use bytes`
+makes them see the UTF-8 *bytes* of characters above 255 too (`sprintf "%vd",
+v1.22.333.4444` under the pragma yields `1.22.197.141.225.133.156` — the 333 and
+4444 expand to their UTF-8 byte sequences), and `chr` / `ord` / `index` /
+`rindex` / `pos` / `lc` / `uc` / `.` / a regex work on bytes.  PCL strings are SBCL character
+vectors with no byte view; for those the pragma is a no-op, so such characters
+format as their code points.  Affects `op/ver.t` tests 21/23/25 and `op/chr.t`
+tests 10-13 (both the `use bytes` block; chr.t asks for `chr(-1)` to be the
+single byte `\xFF` under the pragma, where PCL keeps the un-pragma'd
+`\x{FFFD}`; `chr(300)` is `chr(44)` there); Text::CSV_PP's `quote_binary`
+regex under `use bytes` (Text-CSV `50_utf8.t` 71, `70_rt.t` 450).
 
 **`bytes::length` — the pragma's CALLABLE half — DOES work** (task #1698, s473t5d).
 `bytes::length($s)` is `utf8::is_utf8($s) ? <utf8 octet count> : length($s)` in
@@ -2811,12 +2839,40 @@ the fix requires a fundamentally different argument-passing model.
   Same family as the general `use warnings` model (task #221).
 - **`\state @a = [1..3]`** — blocked by the pre-existing non-scalar `state`
   outside a named sub refusal (#314 family F-F), not by aliasing.  Blocks
-  `t/op/lvref.t`.
+  `t/op/lvref.t` (s545a: the file's FIRST stop is now the refaliased slice
+  `\(@a[0,1]) = ...`, the rule-12 die at transpile time).
 
 **Affected tests:**
 - `perl-tests/substr.t` — last block (`{ # [perl #132527] ... }`) commented out (1 test)
 - `perl-tests/aassign.t` — blocks at lines 124–175 and 284 use refaliasing
 - `perl-tests/each.t` — block at lines 319–320 uses refaliasing
+
+<a id="ns-declared-refs"></a>
+### Declared references (`use feature 'declared_refs'`) — IN since s545a (#332)
+
+(ir-spec §2b.2.)  perl defines `my \X` as `\my X`, and PCL lowers it so:
+`my \$x = \$y`, `my \@a = \@b`, `my \%h = \%g`, `my \($a, $b) = (\$p, \$q)`,
+`my (\$a, @b, $c) = ...`, `our \@o = \@y`, `for my \%h (...)`, and the list
+spellings `\my ($a, $b) = LIST` / `\($a, $b) = LIST` / `\(my $a, my $b) = LIST`
+(they died "Assigned value is not a SCALAR reference": the right side was taken
+in scalar context) all alias as perl's do; a closure, a string eval and a loop
+see the declared variable as they see any `my`.  LISTED, rare:
+- `state \$x = REF` and `local \$x = REF` — perl's own `\state $x` / `\local
+  $x` spelling works in PCL; this one is REFUSED at its statement (a trappable
+  run-time die: "a declared reference after `state` / `local` is not
+  supported").  Before s545a `local \$x = \$y` STORED the reference in `$x`
+  (silent) and `state \$x` refused the whole file;
+- a declared reference through TWO backslashes in an expression
+  (`$r = my \\$i`) and an EMBEDDED `state \$a` (`my $r = state \$a`) declare
+  nothing: the name is the package variable (perl's `t/op/decl-refs.t` rows
+  161 182 203 and 209-219);
+- `\my (@x) = \(my @w = (5, 6))` — a refgen over a parenthesised LIST
+  ASSIGNMENT on the right dies "not a SCALAR reference" (perl: the elements of
+  @w); `\(@y)` / `\(LIST)` there work;
+- what perl refuses at compile time (`\(%h) = ...`, `\local(@a) = ...`): PCL
+  refuses the first at transpile time and RUNS the second (it aliases the
+  elements of `@a` itself, never a temporary).
+
 
 ---
 
