@@ -69,3 +69,7 @@ At each merge: the review (probes perl -> main -> tree: the shape each fix could
 * Its PWC-A BEFORE is cited from s545b's run on identical code (386 of 472).  **Both batches' AFTER runs were planned with
   `TZ=Etc/GMT+12` to hold the date at 2026-12-01 -- that trick expires at 12:00 UTC on 2026-12-02: use the `T2_RAND_SEED`
   ruling of section 2 instead, for both.**
+* **s545d's reducer proof ENDED after the stop and is ACCEPTED** (`scratch/s545d/rproof.log`, END rc=0 2026-12-02 01:02:37; a
+  leg is judged by its END line): all 99 reductions byte-identical to the prototype's (so its 6 slips carry over), 97
+  converged / 2 at the budget / 4 resource programs skipped, the line median 16 -> 6, 150 runaway candidates in 16 programs,
+  0 kernel kills.  Member 2 is DONE: its resumed agent does not re-take the proof and starts at member 1, the build.
