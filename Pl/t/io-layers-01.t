@@ -436,8 +436,9 @@ PL
 # no UTF8 flag, so the stand-in is "a character above 255 means measure as
 # UTF-8".  Every value below is perl's (probed 5.40.3 over thirteen shapes);
 # `upgraded` is the ONE divergence and is asserted as PCL's 2 so the row says
-# out loud where the model stops — perl answers 4.
-is(run_cl(<<'PL'), "3 1 1 1 1 2 2 5 0 2 3 4 5 0 upgraded=2\n", q{#1698 bytes::length measures octets for a wide string and characters otherwise});
+# out loud where the model stops — perl answers 4.  s545a (#5642): the undef
+# operand is UNDEF, printed as "" (perl's; the row said PCL's old 0).
+is(run_cl(<<'PL'), "3 1 1 1 1 2 2 5 0 2 3 4 5  upgraded=2\n", q{#1698 bytes::length measures octets for a wide string and characters otherwise});
 require bytes;
 my @t = ("abc", "\xa3", "\xff", chr(130), chr(255), chr(256), chr(300),
          "a" . chr(0x100) . "\xa3", "", "\0a", "\x{2019}", "\x{10000}");
@@ -447,6 +448,91 @@ my $u; { no warnings; print bytes::length($u), " " }
 my $up = "\xa3\xff";
 utf8::upgrade($up);
 print "upgraded=", bytes::length($up), "\n";
+PL
+
+# ── #5642 (s545a) — `length` and `substr` inside `use bytes` count OCTETS
+# (the pragma's LEXICAL region: a block, `no bytes`, a sub defined inside it,
+# an eval text at the site; `use bytes ()` loads bytes::length WITHOUT the
+# pragma).  A string holding a character above 255 is measured / cut on its
+# UTF-8 octets, any other string IS its octets (the #1389 gap: a string of
+# characters below 256 reads as not upgraded).  Every value is perl 5.40.3's;
+# all three rows FAIL on the base 98937d05 (the pragma was a no-op).
+is(run_cl(<<'PL'), "undef 4 5 4 5 4 4 0|5 3 5 3 5 3 3 5 5 3|7 10 in=10 7\n", q{#5642 length under use bytes: the region, the operand rules, use bytes ()});
+use bytes ();
+my $w = "\x{263a}xy";
+my @r;
+{ use bytes;
+  push @r, defined(length(undef)) ? "def" : "undef", length(3.25), length(12345);
+  local $_ = "a\x{100}b";
+  push @r, length, length($w), length("\x{10000}"), length("caf\xe9"), length("");
+}
+my $s = "a\x{2022}b";
+sub outside { length $_[0] }
+my @q;
+{
+  use bytes;
+  push @q, length $s;
+  { no bytes; push @q, length $s; }
+  push @q, length $s, outside($s), eval 'length $s', eval q{ no bytes; length $s };
+  sub inside { length $_[0] }
+}
+push @q, length $s, inside($s), bytes::length($s), eval 'length $s';
+my $n = "na\x{ef}ve \x{263a}";
+my @b = (length($n), bytes::length($n));
+{ use bytes; push @b, "in=" . length($n); }
+push @b, length($n);
+print "@r|@q|@b\n";
+PL
+
+is(run_cl(<<'PL'), "152.186 98.226 128.162.98 97.226 186  226.128.162.98.226 233 186 226.152.186|97/90.8226.98 226.128.162/97.9786.98 98/97.8226.81 98/97.8226.9786|nb 97.226.152.186.99 5|lv 81.8226.98.33 4|for 97\n", q{#5642 substr under use bytes: octet offsets, the 4-argument and lvalue writes, a window});
+my $s = "a\x{2022}b\x{263a}";
+my @p;
+{ use bytes;
+  no warnings;
+  @p = (substr($s, -2), substr($s, -4, 2), substr($s, 2, 3), substr($s, 0, 2),
+        substr($s, 7, 5), substr($s, 8), substr($s, 1, -2), substr("caf\xe9", 3, 1),
+        substr($s, -1), substr($s, 5));
+}
+my $o = join(" ", map { defined $_ ? join(".", map { ord } split //, $_) : "undef" } @p);
+my @w;
+for my $case ([0, 1, "Z"], [1, 3, "\x{263a}"], [4, 1, "Q"], [-1, 1, "\x{263a}"]) {
+  my ($at, $l, $rep) = @$case;
+  my $t = "a\x{2022}b";
+  my $old;
+  { use bytes; $old = substr($t, $at, $l, $rep); }
+  push @w, join(".", map { ord } split //, $old) . "/" . join(".", map { ord } split //, $t);
+}
+my $b = "abc"; { use bytes; substr($b, 1, 1) = "\x{263a}"; }
+my $v = "a\x{2022}b"; { use bytes; substr($v, 0, 1) = "Q"; substr($v, -1) .= "!"; }
+my @k; { use bytes; for (substr($s, 0, 1)) { push @k, ord } }
+printf "%s|%s|nb %s %d|lv %s %d|for %s\n", $o, "@w",
+  join(".", map { ord } split //, $b), length($b), join(".", map { ord } split //, $v), length($v), "@k";
+PL
+
+# The JSON::PP incremental parser in CHARACTER mode (#5642's reproducer):
+# incr_parse cuts the consumed text with `use bytes; substr(...)` at a BYTE
+# offset and decodes the rest back with `utf8::decode($self->{incr_text})` --
+# an element through a REFERENCE, which the in-place converters now receive as
+# its box (it was a copy: nothing decoded, perl vivifies it too).
+is(run_cl(<<'PL'), "ok 3 8226 3|4 [\"\\u263a\"] [1,2] {\"k\":\"\\u00e9\\u2022\"} [3]|1 1 1 1 2|1110\n", q{#5642 JSON::PP incr_parse in character mode; utf8::decode / encode of a deref element});
+use JSON::PP;
+my $T = "{ \"a\": \"1\" }\n{ \"b\": \"\x{2022}\" }\n{ \"c\": \"3\" }\n";
+my @vs = eval { JSON::PP->new->incr_parse($T) };
+my $one = $@ ? "died: $@" : "ok " . scalar(@vs) . " " . ord($vs[1]{b}) . " $vs[2]{c}";
+my $p = JSON::PP->new->canonical->ascii;
+my @o;
+for my $chunk ("[\"\x{263a}\"]", "[1,", "2]", "{\"k\":\"\x{e9}\x{2022}\"} [3]") {
+  $p->incr_parse($chunk);
+  while (defined(my $v = $p->incr_parse)) { push @o, $p->encode($v) }
+}
+my $h = { t => "\xC3\xA9" }; my %g = (t => "\xC3\xA9"); my @a = ("\xC3\xA9"); my $s = "\xC3\xA9";
+utf8::decode($h->{t}); utf8::decode($g{t}); utf8::decode($a[0]); utf8::decode($s);
+my $e = { t => "\x{e9}" }; utf8::encode($e->{t});
+my $m = {}; my %n;
+utf8::decode($m->{x}); utf8::decode($n{x}); utf8::encode($m->{y});
+printf "%s|%d %s|%s|%s\n", $one, scalar(@o), "@o",
+  join(" ", length($h->{t}), length($g{t}), length($a[0]), length($s), length($e->{t})),
+  (exists $m->{x} ? 1 : 0) . (exists $n{x} ? 1 : 0) . (exists $m->{y} ? 1 : 0) . "0";
 PL
 
 # ── #3326 (#139 part b) — PerlIO::get_layers answers the layers PCL APPLIES

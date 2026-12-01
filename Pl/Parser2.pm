@@ -179,7 +179,7 @@ sub _eval_feature_seed {
   my @feats = grep { $_ ne 'strict_refs' && $_ ne 'unicode_strings'
                       && $_ ne 'use_integer' && $_ ne 'postderef_qq'
                       && $_ ne 'current_sub' && $_ ne 'utf8'
-                      && $_ ne 'unicode_eval'
+                      && $_ ne 'unicode_eval' && $_ ne 'use_bytes'
                       && !/\Are-/ && !/\Aour:/ }
                  @{ $self->eval_features // [] }
     or return ();
@@ -205,8 +205,9 @@ sub _eval_feature_seed {
 # (_publish_eval_cell).  Returns (features by stmt, words by stmt, words).
 #
 # $inherited: an eval unit's OWN site features (undef for a file) -- the
-# lexical state its text starts in, for the pseudo-features a nested eval
-# site must inherit through it (`utf8`, `unicode_eval`: #5860).
+# lexical state its text starts in, so a NESTED eval site inherits every
+# region pseudo-feature through it (#5860; a nested eval lost strict refs and
+# `use integer` before: `use integer; eval q{ eval "7/2" }` was 3.5).
 sub _scan_eval_site_features {
   my ($doc, $bd, $inherited) = @_;
   my (%by_stmt, %words_by_stmt, @words);
@@ -219,16 +220,19 @@ sub _scan_eval_site_features {
   # #2103: `strict 'refs'` is inherited by the eval'd code exactly as a
   # feature is, so it rides the same list as the pseudo-feature `strict_refs`
   # (never handed to PPI — _eval_feature_seed filters it).
-  my $sr = Pl::Parser::strict_refs_regions_of($doc);
+  my $sr = $whole_doc->(Pl::Parser::strict_refs_regions_of($doc), 'strict_refs');
   # #2092: `unicode_strings` rides the same list, for the same reason (the
   # eval'd code's case mapping inherits the site's regime); never PPI's either.
-  my $us = Pl::Parser::unicode_strings_regions_of($doc);
+  my $us = $whole_doc->(Pl::Parser::unicode_strings_regions_of($doc), 'unicode_strings');
   # #2691: `current_sub` too -- the eval text's unowned __SUB__ is undef
   # under the feature and an ordinary bareword without it.
-  my $cs = Pl::Parser::feature_regions_of($doc, 'current_sub');
+  my $cs = $whole_doc->(Pl::Parser::feature_regions_of($doc, 'current_sub'), 'current_sub');
   # #3781: `use integer` -- perl compiles the eval text with the site's hints,
   # so the integer ops reach it; pseudo-feature `use_integer`, never PPI's.
-  my $ui = Pl::Parser::integer_regions_of($doc);
+  my $ui = $whole_doc->(Pl::Parser::integer_regions_of($doc), 'use_integer');
+  # #5642: `use bytes` the same way -- `length` / `substr` in the eval text
+  # count octets; pseudo-feature `use_bytes`, never PPI's.
+  my $ub = $whole_doc->(Pl::Parser::pragma_regions_of($doc, 'bytes'), 'use_bytes');
   # #5860: the LEXICAL `use utf8` / `no utf8` regions (a `no utf8` block of a
   # use-utf8 file is not under it), and the feature `unicode_eval` (on in
   # every `use v5.16`+ bundle: perl then reads the text as characters and
@@ -256,6 +260,8 @@ sub _scan_eval_site_features {
       if Pl::Parser::feature_at($cs, $w->location);
     push @on, 'use_integer'
       if Pl::Parser::integer_at($ui, $w->location);
+    push @on, 'use_bytes'
+      if Pl::Parser::pragma_at($ub, $w->location);
     # #5645 (s543y): `use utf8` -- perl compiles the eval text with the site's
     # HINT_UTF8: its octets are UTF-8 and its names Unicode identifiers.
     # Pseudo-feature `utf8` (never PPI's), asked of the lexical regions at the
@@ -335,6 +341,9 @@ sub _publish_strict_refs {
   # site ask the statement).
   $lh->{_use_integer_stmt} =
     Pl::Parser::integer_at($lh->{_use_integer_regions}, $loc);
+  # #5642: `use bytes`, the same way.
+  $lh->{_use_bytes_stmt} =
+    Pl::Parser::pragma_at($lh->{_use_bytes_regions}, $loc);
   # #2871: the PARSE CLOCK the prototype lookup compares a record's site with
   # (perl applies a prototype only to calls parsed after its declaration).
   $self->environment->parse_site(Pl::PExpr::TokenUtils::decl_site($stmt))
@@ -2033,6 +2042,14 @@ sub parse {
   unshift @{ $self->fallback_parser->lex_home->{_use_integer_regions} },
     [[0, 0], [1e9, 1e9], 1, 1]
     if grep { $_ eq 'use_integer' } @{ $self->eval_features // [] };
+  # `use bytes` (task #5642), the same shape: ExprToCL asks it at each
+  # `length` / `substr` site (their byte twins); an eval text compiled at a
+  # `use bytes` site inherits it.  `use bytes ()` is no region (no import).
+  $self->fallback_parser->lex_home->{_use_bytes_regions} =
+    Pl::Parser::pragma_regions_of($doc, 'bytes');
+  unshift @{ $self->fallback_parser->lex_home->{_use_bytes_regions} },
+    [[0, 0], [1e9, 1e9], 1, 1]
+    if grep { $_ eq 'use_bytes' } @{ $self->eval_features // [] };
   # The regions of a keyword's FEATURE (#4603: `say` / `fc` / `isa` /
   # `evalbytes` are keywords only where it is in force), by the same clock and
   # document key, computed on first ask: a gated-keyword call site is rare.
@@ -13591,6 +13608,14 @@ sub _topic_raw_ok {
 # the emission) so the caller can gate cleanly rather than miscompile.
 sub _alias_box_form {
   my ($form, $from, $to) = @_;
+  # #5642: inside `use bytes` the lowered head is the call's byte twin
+  # (`p-substr-bytes`); its cell is the twin's, by the same rewriter.
+  my $twin = $Pl::ExprToCL::BYTES_TWIN{$from};
+  if (ref($form) eq 'ARRAY' && @$form && !ref $form->[0] && $twin
+      && $form->[0] eq $twin && $to eq "$from-lvalue-cell") {
+    my $cell = Pl::ExprToCL::_write_through_form($form);
+    return $cell if defined $cell;
+  }
   if (ref($form) eq 'ARRAY' && @$form && !ref $form->[0] && $form->[0] eq $from) {
     # A magic-lvalue builtin (substr / pos / vec) becomes its write-through
     # CELL with its TARGET argument a place -- `(p-gethash %h "k")` is the

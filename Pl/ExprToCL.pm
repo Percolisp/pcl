@@ -305,10 +305,18 @@ my %SHORT_CIRCUIT_OP = map { $_ => 1 } ('&&', 'and', '||', '//', 'or');
 # `\` arm and _write_through_form.
 my %MAGIC_LVALUE_BASE = (
   'p-substr'           => 'p-substr',
+  'p-substr-bytes'     => 'p-substr-bytes',     # substr inside `use bytes` (#5642)
   'p-pos'              => 'p-pos',
   'p-vec'              => 'p-vec',
   'p-array-last-index' => 'p-arylen',
 );
+
+# THE BYTE TWINS (task #5642; docs/ir-spec.md "use bytes"): inside the
+# LEXICAL region of `use bytes` a `length` / `substr` call names its twin,
+# which counts the string's OCTETS (bytes::pl-length IS perl's bytes::length,
+# one definition).  Every other operator under the pragma is listed
+# (docs/not-supported.md ns-use-bytes).  Outside the region nothing changes.
+our %BYTES_TWIN = ('p-length' => 'bytes::pl-length', 'p-substr' => 'p-substr-bytes');
 
 # Magic/special variables that need specific CL output
 # Maps Perl variable name to its CL representation
@@ -2721,7 +2729,7 @@ sub _alias_slice_arg {
   $inner = $inner->[1]
     while ref($inner) eq 'ARRAY' && @$inner == 2 && $CTX_WRAP{ _form_head($inner) };
   if ($MAGIC_LVALUE_BASE{ _place_head($form) }
-      && !(_form_head($inner) eq 'p-substr' && @$inner > 4)) {
+      && !(_form_head($inner) =~ /\Ap-substr(?:-bytes)?\z/ && @$inner > 4)) {
     my $cell = _write_through_form($form);
     return $cell if defined $cell;
   }
@@ -3673,6 +3681,14 @@ sub gen_funcall_form {
     # answer (#2860).
     my $arg_lv = (!$needs_lvalue && index($cl_func, 'pl-') >= 0)
                ? $self->_user_arg_lvalue_context($kid, undef) : undef;
+    # `utf8::decode($r->{k})` / `utf8::encode($r->[0])` -- perl's in-place
+    # converters write their argument, and an element reached through a
+    # REFERENCE is handed over as its BOX (perl vivifies it too); the lazy
+    # argbox above serves the named element only (#860 is the user-sub half).
+    # JSON::PP's incremental parser decodes `$self->{incr_text}` (#5642).
+    $arg_lv = 1
+      if !defined $arg_lv && $func_name =~ /\Autf8::(?:en|de)code\z/
+      && $self->_is_elem_lvalue_target($kid);
     my $elem_argbox = defined $arg_lv && $arg_lv eq 'argbox';
     if    ($needs_lvalue)   { $self->lvalue_context(1) }
     elsif (defined $arg_lv) { $self->lvalue_context($arg_lv) }
@@ -3813,6 +3829,12 @@ sub gen_funcall_form {
   push @$call, ':u'
     if $CASE_MAP_OPS{$cl_func} && @args == 1
     && $self->_unicode_strings_here($self->expr_o->get_a_node($kids->[0]));
+  # `use bytes` is lexical too (task #5642): `length` / `substr` inside its
+  # region name the byte twin -- the 4-argument substr as well (its target
+  # is already the write-through place above).
+  $call->[0] = $BYTES_TWIN{$cl_func}
+    if $BYTES_TWIN{$cl_func} && !$user_call && $call->[0] eq $cl_func
+    && $self->_use_bytes_here($self->expr_o->get_a_node($kids->[0]));
 
   # 'my'/'our' in expression context is an identity.
   if (($func_name eq 'my' || $func_name eq 'our') && @args == 1) {
@@ -4913,6 +4935,13 @@ sub _unicode_strings_here {
 sub _use_integer_here {
   my ($self, $tok) = @_;
   return $self->_lexical_region_here($tok, '_use_integer');
+}
+
+# The same question for `use bytes` (task #5642): a `length` / `substr` call
+# at this site names its byte twin (%BYTES_TWIN).
+sub _use_bytes_here {
+  my ($self, $tok) = @_;
+  return $self->_lexical_region_here($tok, '_use_bytes');
 }
 
 # ONE reading of a lexical-region pragma at a site, for the published region

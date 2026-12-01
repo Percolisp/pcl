@@ -8473,6 +8473,10 @@ sub pragma_regions_of {
     next if ($stmt->module // '') ne $name;
     my $type = $stmt->type // 'use';
     next if $type ne 'use' && $type ne 'no';
+    # `use bytes ();` -- an EMPTY import list calls no import, so the pragma
+    # is not switched on (perl; the documented way to get bytes::length
+    # without it, #5642).  The same for `no NAME ()` and `qw()`.
+    next if _include_empty_import($stmt);
     my $loc = $stmt->location or next;
     push @regions, [ [ $loc->[0], $loc->[1] ], _open_region_end($stmt),
                      ($type eq 'no' ? 0 : 1), 1 ];
@@ -8485,6 +8489,23 @@ sub integer_at { return strict_refs_at(@_) }
 
 # Is a pragma_regions_of pragma in force at LOC?  The same rule.
 sub pragma_at { return strict_refs_at(@_) }
+
+# Does the include statement carry an EMPTY import list -- `()` or `qw()`?
+# perl then calls no import (no unimport for `no`).
+sub _include_empty_import {
+  my ($stmt) = @_;
+  my @a = $stmt->arguments;
+  return 0 if @a != 1;
+  if ($a[0]->isa('PPI::Structure::List')) {
+    my @k = $a[0]->schildren;
+    return @k ? 0 : 1;
+  }
+  if ($a[0]->isa('PPI::Token::QuoteLike::Words')) {
+    my @w = $a[0]->literal;
+    return @w ? 0 : 1;
+  }
+  return 0;
+}
 
 # Is the feature of a feature_regions_of answer in force at LOC?  The same rule.
 sub feature_at { return strict_refs_at(@_) }

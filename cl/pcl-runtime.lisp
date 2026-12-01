@@ -171,7 +171,7 @@
    ;; Math
    #:p-sin #:p-cos #:p-atan2 #:p-exp #:p-log #:p-sqrt #:p-rand #:p-srand
    ;; String
-   #:p-. #:p-str-x #:p-list-x #:p-length #:p-substr #:p-lc #:p-uc #:p-fc #:p-quotemeta
+   #:p-. #:p-str-x #:p-list-x #:p-length #:p-substr #:p-substr-bytes #:p-lc #:p-uc #:p-fc #:p-quotemeta
    #:p-chomp #:p-chop #:p-index #:p-rindex #:p-string-concat #:p-literal-string #:p-esc #:p-fact
    #:p-chr #:p-ord #:p-hex #:p-oct #:p-lcfirst #:p-ucfirst #:p-sprintf #:p-printf #:p-crypt
    #:p-version-string
@@ -300,7 +300,7 @@
    #:p-alias-scalar-target #:p-alias-array-target #:p-alias-hash-target
    #:p-alias-code-target #:p-alias-hash-slot #:p-alias-array-slot
    #:p-alias-array-elements
-   #:p-backslash #:p-backslash-cast-$ #:p-backslash-sub #:p-backslash-sub-ref #:p-backslash-list #:p-arylen-ref #:p-substr-ref #:p-pos-ref #:p-vec-ref #:p-substr-lvalue-cell #:p-pos-lvalue-cell #:p-vec-lvalue-cell #:p-arylen-lvalue-cell #:p-refgen-list #:p-vector-append #:p-box-for-local #:p-get-coderef #:p-ref #:p-reftype #:p-scalar #:p-wantarray #:p-caller #:p-prototype #:p-__pcl_set_prototype #:p-__pcl_set_attributes
+   #:p-backslash #:p-backslash-cast-$ #:p-backslash-sub #:p-backslash-sub-ref #:p-backslash-list #:p-arylen-ref #:p-substr-ref #:p-pos-ref #:p-vec-ref #:p-substr-lvalue-cell #:p-substr-bytes-lvalue-cell #:p-substr-bytes-ref #:p-pos-lvalue-cell #:p-vec-lvalue-cell #:p-arylen-lvalue-cell #:p-refgen-list #:p-vector-append #:p-box-for-local #:p-get-coderef #:p-ref #:p-reftype #:p-scalar #:p-wantarray #:p-caller #:p-prototype #:p-__pcl_set_prototype #:p-__pcl_set_attributes
    ;; Typeglob support
    #:p-typeglob #:p-typeglob-p #:make-p-typeglob
    #:p-typeglob-package #:p-typeglob-name
@@ -3628,6 +3628,18 @@
      (loop for i of-type fixnum from 0 below (length s)
            thereis (> (char-code (schar s i)) 255)))
     (string (and (some (lambda (c) (> (char-code c) 255)) s) t))))
+
+(defun %p-byte-length (s)
+  "S's length under `use bytes` (task #5642): a string holding a character
+   above 255 counts its UTF-8 OCTETS, any other its characters -- such a
+   string IS its octets, perl's answer for a string without the UTF-8 flag
+   (PCL carries no flag, #1389: a string of characters below 256 reads as
+   not upgraded).  The wide test is the one scan; nothing is allocated."
+  (if (%p-wide-char-p s)
+      (loop for c across s
+            sum (let ((k (char-code c)))
+                  (cond ((< k #x80) 1) ((< k #x800) 2) ((< k #x10000) 3) (t 4))))
+      (length s)))
 
 (defun %p-byte-stream-p (stream)
   "True when STREAM carries OCTETS.  A synonym stream — which is what the three
@@ -8085,6 +8097,45 @@
         ;; 2 or 3 arg form: extract
         (subseq s (min st slen) end-pos))))
 
+(defun p-substr-bytes (str start &optional len (replacement nil rep-p))
+  "substr inside `use bytes` (task #5642; docs/ir-spec.md \"use bytes\"): the
+   offsets count the string's OCTETS.  A string holding a character above 255
+   is cut on its UTF-8 octets and the piece comes back as characters 0-255
+   (perl: `{ use bytes; substr(\"a\\x{2022}b\", 1, 2) }` is \"\\xE2\\x80\"); any
+   other string IS its octets, so p-substr itself answers (#1389: a string of
+   characters below 256 reads as not upgraded).  The 4-argument form (and the
+   lvalue writers, which reach it) edits the octets: a byte string takes the
+   replacement's octets as they are; a wide one is read back as UTF-8, and a
+   cut that leaves it malformed -- a value PCL cannot hold -- DIES (rule 12)."
+  (let ((s (to-string (%p-str-operand str))))
+    (cond ((not rep-p)
+           (p-substr (if (%p-wide-char-p s) (%p-utf8-octets s) s) start len))
+          (t
+           (let ((r (to-string replacement)))
+             (if (or (%p-wide-char-p s) (%p-wide-char-p r))
+                 (%p-substr-bytes-write str s start len r)
+                 (p-substr str start len replacement)))))))
+
+(defun %p-substr-bytes-write (str s start len r)
+  "p-substr-bytes's 4-argument form on a wide target or replacement: replace
+   the octets [START, START+LEN) of S (STR's text) with R's octets, store the
+   result in STR when it is a box, answer the replaced octets."
+  (let* ((wide (%p-wide-char-p s))
+         (tmp (make-p-box (if wide (%p-utf8-octets s) s)))
+         (old (p-substr tmp start len (if (%p-wide-char-p r) (%p-utf8-octets r) r)))
+         (new (to-string (unbox tmp))))
+    (when (p-box-p str)
+      (box-set str
+               (if wide
+                   (or (handler-case
+                           (sb-ext:octets-to-string
+                            (map '(vector (unsigned-byte 8)) #'char-code new)
+                            :external-format :utf-8)
+                         (error () nil))
+                       (%p-die-error nil "PCL: substr under `use bytes` cut a character of a string holding a character above 255 (malformed UTF-8 is not supported: docs/not-supported.md ns-use-bytes)~%"))
+                   new)))
+    old))
+
 ;;; ---- Case mapping by REGIME (task #2092; docs/ir-spec.md §3.2h) ---------
 ;;;
 ;;; perl maps chars 128-255 by one of two regimes.  Under `unicode_strings`
@@ -11060,7 +11111,7 @@ per element."
       ;; gives a sole one or one of several single values: `for ($x,
       ;; substr($v,1), @b)' and the paren-less `substr $y, 1' reach $v / $y
       ;; through the flattened list too (#4684).
-      ((and (consp form) (member (car form) '(p-substr p-pos p-vec)))
+      ((and (consp form) (member (car form) '(p-substr p-substr-bytes p-pos p-vec)))
        (%p-magic-lvalue-alias-form form))
       ;; `scalar(E)' of a scalar PLACE is E itself (perl's scalar() returns
       ;; the operand's SV, #4685): `for (scalar($x))' / `map { } scalar($m)'
@@ -11138,9 +11189,11 @@ per element."
      text), and a target that is no place keeps the read (#4684)."
     (let ((place (%p-alias-place-form (second form))))
       (and place
-           (not (and (eq (car form) 'p-substr) (> (length form) 4)))
+           (not (and (member (car form) '(p-substr p-substr-bytes))
+                     (> (length form) 4)))
            (list* (ecase (car form)
                     (p-substr 'p-substr-lvalue-cell)
+                    (p-substr-bytes 'p-substr-bytes-lvalue-cell)
                     (p-pos 'p-pos-lvalue-cell)
                     (p-vec 'p-vec-lvalue-cell))
                   place (cddr form)))))
@@ -12731,15 +12784,18 @@ per element."
     ;; The assignment ANSWERS the value stored (perl: the lvalue read back, the
     ;; new window's text), not the replaced text the 4-arg call returns
     ;; (s543z, with #5516's vec: `(substr($s, 0, 2) = "XYZ")` is XYZ).
-    ((and (listp place) (eq (car place) 'p-substr))
-     (let ((args (cdr place))
+    ;; p-substr-bytes, the byte twin inside `use bytes` (#5642), writes the
+    ;; same way through its own 4-argument form.
+    ((and (listp place) (member (car place) '(p-substr p-substr-bytes)))
+     (let ((head (car place))
+           (args (cdr place))
            (v (gensym "V")))
        (cond
          ((= (length args) 2)
-          `(let ((,v ,value)) (p-substr ,(car args) ,(cadr args) nil ,v) ,v))
+          `(let ((,v ,value)) (,head ,(car args) ,(cadr args) nil ,v) ,v))
          ((= (length args) 4)
           `(error "Can't modify substr in scalar assignment"))
-         (t `(let ((,v ,value)) (p-substr ,@args ,v) ,v)))))
+         (t `(let ((,v ,value)) (,head ,@args ,v) ,v)))))
     ;; Other complex place (fallback): an element / cell BOX.  The value of
     ;; the assignment is its LEFT side, the lvalue (perl's sassign returns
     ;; the target SV), so a box place answers the BOX -- as p-scalar-= and
@@ -12964,7 +13020,7 @@ per element."
          (member (car place)
                  '(p-gethash p-aref p-gethash-deref p-aref-deref
                    p-$ p-cast-$
-                   p-pos p-vec p-substr p-array-last-index))))
+                   p-pos p-vec p-substr p-substr-bytes p-array-last-index))))
 
   ;; The writers of the lvalue builtins, as CL places, for the compound and
   ;; ++/-- macros (p-setf has its own arms for a plain `=`; these are the same
@@ -12975,6 +13031,8 @@ per element."
   ;; lvalue read back, s543z), not the replaced text the 4-arg call returns.
   (defsetf p-substr (str start &optional len) (new)
     `(progn (p-substr ,str ,start ,len ,new) ,new))
+  (defsetf p-substr-bytes (str start &optional len) (new)     ; #5642
+    `(progn (p-substr-bytes ,str ,start ,len ,new) ,new))
   (defsetf p-array-last-index (arr) (new) `(p-set-array-length ,arr ,new))
 
   (defun %p-elem-place-p (place)
@@ -34565,8 +34623,12 @@ would consume, so it dies naming the stream (rule 12)."
    through the resulting scalar ref then flows through unbox/box-set automatically."
   (p-backslash (p-arylen-lvalue-cell arr)))
 
-(defun p-substr-lvalue-cell (str start &optional len)
+(defun p-substr-lvalue-cell (str start &optional len bytes)
   "Bare magic-cell box for a substr() lvalue window (no \\-ref wrapper).
+   BYTES (p-substr-bytes-lvalue-cell, task #5642): the window of a substr
+   inside `use bytes` -- read as p-substr-bytes reads; a WRITE through it on a
+   wide target or with a wide value DIES (rule 12: the window's re-anchoring
+   below counts characters), any other write is p-substr's, which is exact.
    Reading returns the current substring (p-substr getter), writing replaces
    that region of STR in place (4-arg p-substr).  STR must be a box for writes
    to propagate.  Used both by p-substr-ref (which adds the \\-ref layer) and to
@@ -34588,7 +34650,9 @@ would consume, so it dies naming the stream (rule 12)."
     (make-p-box
      (make-p-magic-cell
       :kind :lvalue
-      :getter (lambda () (p-substr str cur-start cur-len))
+      :getter (lambda () (if bytes
+                             (p-substr-bytes str cur-start cur-len)
+                             (p-substr str cur-start cur-len)))
       :setter (lambda (v)
                 ;; RULE 12: the cell's whole purpose is the write-through, and
                 ;; p-substr's 4-arg form is silent when its target is not a
@@ -34597,6 +34661,10 @@ would consume, so it dies naming the stream (rule 12)."
                 ;; a non-place, and the loudness the `=~`-target routing below
                 ;; relies on (a silent no-write would be the #138 family).
                 (%p-require-writable-target str)
+                (when (and bytes
+                           (or (%p-wide-char-p (to-string (unbox str)))
+                               (%p-wide-char-p (to-string (unbox v)))))
+                  (%p-die-error nil "PCL: a write through a substr window under `use bytes` on a string holding a character above 255 is not supported (docs/not-supported.md ns-use-bytes)~%"))
                 (let* ((slen-before (length (to-string (unbox str))))
                        (astart (if (< cur-start 0)
                                    (max 0 (+ slen-before cur-start))
@@ -34636,6 +34704,15 @@ would consume, so it dies naming the stream (rule 12)."
    (4-arg p-substr).  STR must be a box for writes to propagate; START/LEN are
    fixed at refgen time (a fixed window), matching the common \\substr idiom."
   (p-backslash (p-substr-lvalue-cell str start len)))
+
+(defun p-substr-bytes-lvalue-cell (str start &optional len)
+  "The window of a substr inside `use bytes` (task #5642): see
+   p-substr-lvalue-cell's BYTES."
+  (p-substr-lvalue-cell str start len t))
+
+(defun p-substr-bytes-ref (str start &optional len)
+  "\\substr(...) inside `use bytes` (task #5642): see p-substr-ref."
+  (p-backslash (p-substr-lvalue-cell str start len t)))
 
 (defun p-pos-ref (var)
   "Perl \\pos(VAR) — a live reference to VAR's /g match-position magic.  Reading
@@ -46878,8 +46955,10 @@ would consume, so it dies naming the stream (rule 12)."
 ;;; ---------------------------------------------------------------------------
 ;;; The `bytes` pragma's FUNCTIONS (task #1698)
 ;;; ---------------------------------------------------------------------------
-;;; `use bytes` itself is a no-op here (docs/not-supported.md §`use bytes` —
-;;; PCL strings are SBCL character vectors with no byte view), but bytes.pm also
+;;; `use bytes` itself reaches two builtins (task #5642): inside its lexical
+;;; region the emitter names `length`'s twin -- THIS function -- and substr's,
+;;; pcl:p-substr-bytes; every other operator under the pragma is listed
+;;; (docs/not-supported.md ns-use-bytes).  bytes.pm also
 ;;; exports CALLABLE names, and `bytes::length($s)` is one programs really
 ;;; write: t/io/utf8.t asserts tell() against it, and Text::CSV_PP computes its
 ;;; `sep_len`/`quo_len` cache entries with it.  With the function missing the
@@ -46902,18 +46981,25 @@ would consume, so it dies naming the stream (rule 12)."
    the only one that agrees with perl on every naturally-occurring string:
    a string holding a character above 255 has no octet form and is measured as
    UTF-8; one that does not IS its own octets and is measured as characters.
-   ascii/latin-1/chr(130)/chr(255)/chr(256)/chr(300)/mixed/NUL/U+2019/U+10000,
-   a number (5) and undef (0) all match perl.
+   ascii/latin-1/chr(130)/chr(255)/chr(256)/chr(300)/mixed/NUL/U+2019/U+10000
+   and a number (5) all match perl.  It is also `length` inside `use bytes`
+   (#5642), so it reads its operand as p-length does: undef is UNDEF (perl's
+   CORE::length; it answered 0 before), an @array is its count, a blessed
+   value goes through its `\"\"' overload.
 
    THE ONE DIVERGENCE is an ARTIFICIALLY upgraded latin-1 string
    (`utf8::upgrade($s)` on \"\\xa3\\xff\"): perl answers 4, this answers 2,
    because the upgrade PCL cannot represent is exactly the fact the answer
    would need.  That is the same no-UTF8-flag gap the `use bytes` section
    records."
-  (let ((s (pcl::to-string (pcl::unbox str))))
-    (if (pcl::%p-wide-char-p s)
-        (length (pcl::%p-utf8-octets s))
-        (length s))))
+  (let* ((val (pcl::%p-str-operand str))
+         (v (pcl::unbox val)))
+    (if (or (eq v pcl::*p-undef*) (null v)
+            ;; a str-buffer slot's ZERO-CAPACITY buffer is undef (#2880)
+            (and (stringp v) (not (simple-string-p v))
+                 (zerop (array-total-size v))))
+        pcl::*p-undef*
+        (pcl::%p-byte-length (pcl::to-string (pcl::%p-read-operand val v))))))
 
 (in-package :pcl)
 
