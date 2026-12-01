@@ -1,0 +1,6 @@
+# pwcin-history.tsv -- one row per whole-sample run of the second kind, scripts that refer to input (Perl Weekly
+# Challenge half A; `tools/rosetta-corpus --corpus pwcin run --record`; docs/rosetta-plan.md section 8; s545d).
+# The columns are baselines/everyday-history.tsv's.  M is the sample's size (baselines/pwcin-corpus.tsv); a new
+# pinned commit is a new sample and starts a new file.  ROW 1 IS THE ONE RUN (s545d member 4): the sample measured
+# once, before anyone had looked at a differing program.
+# date	sha	gen	same	total	by-area

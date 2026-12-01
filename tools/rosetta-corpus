@@ -36,19 +36,24 @@
 #   tools/rosetta-corpus [--corpus NAME] manifest [--dir DIR] [--commit SHA --perl vX.Y.Z]
 #   tools/rosetta-corpus [--corpus NAME] fetch    [--dir DIR] [--repo URL] [--commit SHA]
 #
-#   NAME (s544c) is `rosetta` (the default) or `pwc`, the second held-out
+#   NAME (s544c) is `rosetta` (the default), `pwc`, the second held-out
 #        corpus: the fresh sample of the Perl Weekly Challenge's Perl solutions
-#        (docs/rosetta-plan.md section 7).  ONE RECIPE, TWO CORPORA: everything
-#        below is the same code for both; a corpus is a DESCRIPTOR in
-#        tools/lib/PCLRosetta.pm (its source and pin, candidate rule, order,
-#        selection, home, manifest / cause table / history, result label).
-#        `--corpus NAME` may also follow the command word.
+#        (docs/rosetta-plan.md section 7), or `pwcin` (s545d), the second KIND
+#        of program from the same half of the same repository: the scripts the
+#        word filter refuses ONLY for naming input (`@ARGV`, STDIN, `<>`,
+#        readline, getc; docs/rosetta-plan.md section 8).  ONE RECIPE, THREE
+#        CORPORA: everything below is the same code for all; a corpus is a
+#        DESCRIPTOR in tools/lib/PCLRosetta.pm (its source and pin, candidate
+#        rule, order, static selection, selection, home, manifest / cause table /
+#        history, result label).  `--corpus NAME` may also follow the command word.
 #   DIR  defaults to the corpus's home: for rosetta $PCL_ROSETTA_DIR, else
 #        <cache root>/rosetta (normally ~/.pcl-cache/rosetta:
 #        PCLPaths::rosetta_dir); for pwc $PCL_PWC_DIR, else <cache root>/pwc
-#        (PCLPaths::pwc_dir).  It holds corpus/<area>/ (the programs), refused/
-#        (what the admission refused, with REASONS.tsv), work/<clone> (the
-#        clone), BUILD-INFO, build.log; a walked corpus also WALK.tsv.
+#        (PCLPaths::pwc_dir); for pwcin $PCL_PWCIN_DIR, else <cache root>/pwcin.
+#        It holds corpus/<area>/ (the programs), refused/ (what the admission
+#        refused, with REASONS.tsv), work/<clone> (the clone), BUILD-INFO,
+#        build.log; a walked corpus also WALK.tsv.  pwcin keeps no clone of its
+#        own: it reads pwc's (the descriptor's clone_dir_fn), one fetch for both.
 #
 # build     Fetch the pinned commit into DIR/work/<clone> -- a shallow,
 #           blob-less, sparse fetch of that one commit, or, if the server
@@ -146,7 +151,7 @@ use FindBin qw($RealBin);
 use lib "$RealBin/lib";
 use PCLPaths ();
 use PCLEveryday qw(verdict_for expected_rc_of first_complaint TIMEOUT_RC);
-use PCLRosetta qw(static_refusal task_of program_id class_of read_manifest
+use PCLRosetta qw(task_of program_id class_of read_manifest
                   @CLASSES corpus corpora plan_chunk in_half
                   $PERL_TIMEOUT $REBUILD_TIMEOUT $MAX_OUTPUT $ADDRESS_SPACE_KB $FILE_BLOCKS);
 
@@ -199,6 +204,15 @@ sub sha256_of { my ($p) = @_; return Digest::SHA->new(256)->addfile($p, 'b')->he
 sub rstrip_slash { my ($p) = @_; $p =~ s{/+$}{}; return $p }
 sub abs_dir { my ($p) = @_; return File::Spec->rel2abs(rstrip_slash($p)) }   # messages and BUILD-INFO name it whole
 sub default_dir { my $f = PCLPaths->can($C->{dir_fn}) or die "rosetta-corpus: PCLPaths has no $C->{dir_fn}\n"; return $f->() }
+# THE CLONE of a build or a fetch: DIR/work/<clone>, or -- for a corpus that
+# shares its source with another (s545d: pwcin reads pwc's clone, the same
+# repository at the same pin) -- under THAT corpus's home, so one fetch serves both.
+sub clone_work {
+    my ($dir) = @_;
+    return "$dir/work/$C->{clone}" if !$C->{clone_dir_fn};
+    my $f = PCLPaths->can($C->{clone_dir_fn}) or die "rosetta-corpus: PCLPaths has no $C->{clone_dir_fn}\n";
+    return $f->() . "/work/$C->{clone}";
+}
 
 sub options {
     my ($argv, @spec) = @_;
@@ -238,7 +252,7 @@ sub cmd_fetch {
     my @argv = @_;
     my $o = options(\@argv, qw(dir=s repo=s commit=s));
     my ($repo, $commit) = source_of($o);
-    my $work = "$o->{dir}/work/$C->{clone}";
+    my $work = clone_work($o->{dir});
     my $how  = fetch($work, $repo, $commit, sub { print $_[0] });
     print "fetch: $repo at $commit ($how) into $work\n";
     return 0;
@@ -252,19 +266,20 @@ sub cmd_build {
         if defined $o->{sample} && $C->{select} ne 'walk';
     die "rosetta-corpus: --sample must be at least 1\n" if defined $o->{sample} && $o->{sample} < 1;
     my $dir = $o->{dir};
+    my $work = clone_work($dir);
     for my $d ("$dir/corpus", "$dir/refused") {
         die "rosetta-corpus: $d exists -- build writes a FRESH corpus: remove $dir/corpus and $dir/refused"
-          . " (the clone in $dir/work is kept and reused)\n" if -e $d;
+          . " (the clone in " . dirname($work) . " is kept and reused)\n" if -e $d;
     }
     make_path("$dir/work");
     open my $log, '>:raw', "$dir/build.log" or die "rosetta-corpus: $dir/build.log: $!\n";
     my $say = sub { my ($t) = @_; print $t; print $log $t };
 
-    my $work = "$dir/work/$C->{clone}";
     my $how  = fetch($work, $repo, $commit, $say);
     $say->("fetch: $repo at $commit ($how) into $work\n");
     $say->($CONFINE ? "confine: every program runs under bubblewrap (tools/lib/PCLConfine.pm), PCL cache " . PCLPaths::confined_dir() . "\n"
                       : "confine: no (the descriptor does not ask for it)\n");
+    $say->("kind: $C->{kind}\n") if defined $C->{kind};
 
     if ($C->{select} eq 'walk') {
         build_walk($dir, $work, $repo, $commit, $how, $say, defined $o->{sample} ? $o->{sample} : $C->{sample});
@@ -413,7 +428,7 @@ sub candidates {
     for my $rel (@rel) {
         my $code = slurp("$work/$rel");
         next if !defined $code;
-        if (defined static_refusal($code)) { $static++; next }
+        if (defined $C->{static}->($code)) { $static++; next }
         $n++;
         my $task = task_of($rel);
         die "rosetta-corpus: $rel is a candidate outside Task/<task>/Perl/ -- the sparse checkout"
@@ -637,14 +652,15 @@ sub build_walk {
     my $named = manifest_names($commit);
     return rebuild_named($dir, $work, $repo, $commit, $how, $say, $c, $named) if $named;
 
-    # THE STATIC FILTER, read lazily: plan_chunk asks only for a candidate the
+    # THE STATIC SELECTION (the descriptor's: the word filter, or the kind it
+    # picks out), read lazily: plan_chunk asks only for a candidate the
     # sequential walk reaches (before the stop, its author under the cap).
     my %static;
     my $static = sub {
         my ($k) = @_;
         return $static{ $k->{pos} } if exists $static{ $k->{pos} };
         my $code = slurp("$work/$k->{rel}");
-        return $static{ $k->{pos} } = defined $code ? static_refusal($code) : 'unreadable';
+        return $static{ $k->{pos} } = defined $code ? $C->{static}->($code) : 'unreadable';
     };
     my $run_out_ok = ($C->{run_out} // '') eq 'all';
     $say->(sprintf("walk: sample %d, at most %s admitted per author, admission at --timeout %d%s\n",
@@ -721,6 +737,7 @@ sub build_walk {
                   . " position %d of %d candidates", $sample, $cap // 'any', $stop, scalar @$c);
     spew("$dir/BUILD-INFO", join('', map { "$_->[0]\t$_->[1]\n" }
         [source => $repo], [commit => $commit], [fetch => $how], [confined => $CONFINE ? 'bubblewrap (tools/lib/PCLConfine.pm)' : 'no'],
+        (defined $C->{kind} ? ([kind => $C->{kind}]) : ()),
         [perl => $^X], ['perl-version' => sprintf('v%vd', $^V)], [date => utc_stamp()],
         [paths => $n_paths], [candidates => scalar @$all], ['candidate-authors' => scalar keys %authors],
         ['not-regular-files' => $irregular], [order => 'sha256 of "<commit>:<path>", ascending'],
@@ -874,6 +891,7 @@ sub cmd_manifest {
           "# commit: $info->{commit}\n",
           "# perl: $info->{'perl-version'}\n",
           "# programs: " . scalar(@names) . "\n",
+          (defined $info->{kind} ? "# kind: $info->{kind}\n" : ()),
           (defined $info->{sample} ? "# sample: $info->{sample}\n" : ()),
           "#\n",
           "# area/name\tsha256 of the .pl\tsha256 of the .expect\texpected exit status\n";

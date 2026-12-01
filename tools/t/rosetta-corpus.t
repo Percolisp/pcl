@@ -27,7 +27,7 @@ use FindBin qw($RealBin);
 use File::Temp qw(tempdir);
 use File::Path qw(make_path remove_tree);
 use lib "$RealBin/../lib";
-use PCLRosetta qw(static_refusal task_of program_id class_of @CLASSES
+use PCLRosetta qw(static_refusal static_words input_kind_refusal @INPUT_WORDS task_of program_id class_of @CLASSES
                   corpus corpora pwc_candidate pwc_program_id order_key in_half plan_chunk);
 use Digest::SHA ();
 use PCLPaths ();
@@ -96,6 +96,32 @@ is(class_of('DIFF', 255, 0, "Died at x line 1.\n"), 'LOUD',     'class: LOUD -- 
 is(class_of('DIFF', 0, 0, "PCL: a notice\n"), 'NOTICE',         'class: other output, a notice on stderr');
 is(class_of('DIFF', 0, 0, ''), 'SILENT',                         'class: SILENT -- status as perl\'s, nothing on stderr');
 is(scalar @CLASSES, 8, 'the classes are the plan\'s eight');
+
+# ---------------------------------- the second KIND: input words (s545d)
+# A candidate of pwcin: the filter refuses it AND every word of the list it
+# matches is an input word.  Mixed words: out, counted by the other word.
+# Unrefused: out (the first sample's kind).
+is_deeply([@INPUT_WORDS], ['ARGV', 'STDIN', '<>', 'readline', 'getc'], 'kind: the input words of the filter\'s list');
+my %KIND = (
+    q{my @n = @ARGV ? @ARGV : (1, 2); print "@n\n";}  => [undef,       'ARGV ARGV'],
+    q{print $ARGV, "\n";}                               => [undef,       'ARGV'],
+    q{while (my $l = <STDIN>) { print $l }}             => [undef,       'STDIN'],
+    q{print for <>;}                                    => [undef,       '<>'],
+    q{print for <<>>;}                                  => [undef,       '<>'],
+    q{my $c = getc; print defined $c ? 1 : 0;}          => [undef,       'getc'],
+    q{print readline(STDIN);}                           => [undef,       'readline STDIN'],
+    q{@ARGV or die "usage: $0 N\n";}                    => ['$0',        'ARGV $0'],
+    q{open my $f, '<', $ARGV[0];}                       => ['open',      'open ARGV'],
+    q{print scalar(@ARGV), time;}                       => ['time',      'ARGV time'],
+    q{my $n = shift // 3; print "$n\n";}                => ['unrefused', ''],
+    q{print ARGVOUT "x"; print STDERR "y";}             => ['unrefused', ''],
+);
+for my $t (sort keys %KIND) {
+    my ($want, $words) = @{ $KIND{$t} };
+    is(input_kind_refusal($t), $want, 'kind: ' . ($want // 'IN') . " -- $t");
+    is(join(' ', static_words($t)), $words, "kind: every word the filter matches, in order -- $t");
+    is(scalar(static_words($t)) ? 1 : 0, defined static_refusal($t) ? 1 : 0, "kind: static_words is empty exactly when static_refusal is undef -- $t");
+}
 
 {
     local $ENV{PCL_ROSETTA_DIR} = "$TMP/elsewhere/";
@@ -384,9 +410,27 @@ ok(!-e "$TMP/huge/corpus/h/huge.expect", 'the runner: and no expectation is writ
 # THE SECOND CORPUS (s544c): `--corpus pwc`, a WALKED sample -- the order of
 # SHA-256("<commit>:<path>"), the author cap, the PREFIX chunks, the stop.
 # =========================================================================
-is_deeply([corpora()], [qw(pwc rosetta)], 'corpora: the two descriptors');
+is_deeply([corpora()], [qw(pwc pwcin rosetta)], 'corpora: the three descriptors');
 is(corpus('rosetta')->{label}, 'ROSETTA', 'the rosetta descriptor keeps its label');
 is(corpus('pwc')->{label}, 'PWC-A', 'the pwc descriptor: its result line is PWC-A');
+is(corpus('pwcin')->{label}, 'PWC-IN', 'the pwcin descriptor (s545d): its result line is PWC-IN');
+is(corpus('rosetta')->{static}, \&static_refusal, 'the rosetta descriptor selects by the word filter');
+is(corpus('pwc')->{static}, \&static_refusal, 'the pwc descriptor selects by the word filter');
+is(corpus('pwcin')->{static}, \&input_kind_refusal, 'the pwcin descriptor selects the input kind');
+is_deeply([@{ corpus('pwcin') }{qw(upstream pinned clone order_key candidate program_id)}],
+          [@{ corpus('pwc') }{qw(upstream pinned clone order_key candidate program_id)}],
+          'pwcin: the same repository, pin, candidate rule, order and names as pwc');
+is_deeply([@{ corpus('pwcin') }{qw(sample cap run_out confine clone_dir_fn)}], [500, 5, 'all', 1, 'pwc_dir'],
+          'pwcin: 500 or all, five per author (its own cap), confined, pwc\'s clone');
+is_deeply(corpus('pwcin')->{half}, corpus('pwc')->{half}, 'pwcin: the same half A');
+isnt(corpus('pwcin')->{half}, corpus('pwc')->{half}, 'pwcin: its own copy of the half (no shared state)');
+{
+    local $ENV{PCL_PWCIN_DIR} = "$TMP/pwcin-elsewhere/";
+    is(PCLPaths::pwcin_dir(), "$TMP/pwcin-elsewhere", 'pwcin_dir: $PCL_PWCIN_DIR wins');
+    local $ENV{PCL_PWCIN_DIR} = '';
+    local $ENV{PCL_CACHE_DIR} = "$TMP/cache";
+    is(PCLPaths::pwcin_dir(), "$TMP/cache/pwcin", 'pwcin_dir: else beside the module cache');
+}
 is_deeply([pwc_candidate('challenge-045/some-one/perl/ch-1.pl')], ['045', 'some-one', 'ch-1'], 'pwc_candidate: challenge, author, file');
 is(scalar(() = pwc_candidate('challenge-045/some-one/perl/lib/ch-1.pl')), 0, 'pwc_candidate: a nested file is not a candidate');
 is(scalar(() = pwc_candidate('challenge-045/some-one/perl/ch-1.pm')), 0, 'pwc_candidate: a .pm is not a candidate');
@@ -667,5 +711,112 @@ is($rrc, 0, 'pwc run: exit 0');
 like($co, qr/^pwc\/\d{5}-c001-Diff-Dan-ch-1\tDIFF\t2\tSILENT\t$/m, 'pwc classify: its own area');
 
 }   # SKIP: the pwc build / run rows
+
+# =========================================================================
+# THE SECOND KIND (s545d): `--corpus pwcin` -- the same repository, pin, order
+# and half, the candidates the filter refuses ONLY for input words; its own
+# author cap; pwc's clone (no fetch of its own); confined like pwc.
+# =========================================================================
+my $ISRC = "$TMP/pwcin-src/perlweeklychallenge-club";
+my %PIN = (
+    # twelve of one author, so that five per author binds inside half A
+    (map { my ($ch, $n) = (int($_ / 2) + 1, $_ % 2 + 1);
+           (sprintf('challenge-%03d/ann/perl/ch-%d.pl', $ch, $n) => [admit => qq{my \@n = \@ARGV ? \@ARGV : (1, 2); print "ann $ch-$n \@n\\n";\n}]) } 0 .. 11),
+    'challenge-001/ben/perl/ch-1.pl' => [admit     => qq{while (my \$l = <STDIN>) { print \$l } print "ben done\\n";\n}],
+    'challenge-002/ben/perl/ch-1.pl' => [admit     => qq{my \@l = <>; print scalar(\@l), " lines\\n";\n}],
+    'challenge-001/cy/perl/ch-1.pl'  => [refuse    => qq{\@ARGV or die "Usage: prog N\\n"; print "cy\\n";\n}],
+    'challenge-001/dee/perl/ch-1.pl' => [static    => qq{print scalar(\@ARGV), time, "\\n";\n}],
+    'challenge-001/eve/perl/ch-1.pl' => [unrefused => qq{print "eve\\n";\n}],
+    'challenge-001/fay/perl/ch-1.pl' => [admit     => qq{my \$c = getc; print defined \$c ? "got\\n" : "eof\\n";\n}],
+    'challenge-002/fay/perl/ch-2.pl' => [admit     => qq{print "fay ", scalar(\@ARGV), "\\n";\n}],
+);
+write_file("$ISRC/$_", $PIN{$_}[1]) for keys %PIN;
+git_in($ISRC, 'init', '-q', $ISRC);
+git_in($ISRC, 'config', 'uploadpack.allowAnySHA1InWant', 'true');
+git_in($ISRC, 'config', 'uploadpack.allowFilter', 'true');
+sub pin_order { my ($sha) = @_; return sort { order_key($sha, $a) cmp order_key($sha, $b) } keys %PIN }
+# The sequential walk of the kind, by definition: half A, five admitted per
+# author, the kind's static selection, the admission (a usage death refused).
+sub pin_ref_walk {
+    my ($sha, $sample) = @_;
+    my (%by, @adm, @walked, %v);
+    for my $rel (grep { in_half($HALF, order_key($sha, $_)) } pin_order($sha)) {
+        last if @adm == $sample;
+        push @walked, $rel;
+        my $au = (split m{/}, $rel)[1];
+        if (($by{$au} // 0) >= 5) { $v{$rel} = 'author-cap'; next }
+        if (defined input_kind_refusal($PIN{$rel}[1])) { $v{$rel} = 'static'; next }
+        $v{$rel} = $PIN{$rel}[0] eq 'admit' ? 'admitted' : 'refused';
+        if ($PIN{$rel}[0] eq 'admit') { push @adm, $rel; $by{$au}++ }
+    }
+    return { adm => \@adm, walked => \@walked, v => \%v };
+}
+my ($ISHA, $IS1, $IREF);
+for my $try (1 .. 400) {
+    write_file("$ISRC/README.md", "attempt $try\n");
+    git_in($ISRC, 'add', '-A');
+    git_in($ISRC, 'commit', '-q', '-m', "synthetic $try");
+    (my $sha = git_in($ISRC, 'rev-parse', 'HEAD')) =~ s/\s+//g;
+    my $s1 = @{ pin_ref_walk($sha, 1e9)->{adm} } - 1;
+    next if $s1 < 4;
+    my $r = pin_ref_walk($sha, $s1);
+    my $nA = grep { in_half($HALF, order_key($sha, $_)) } keys %PIN;
+    next if !grep { $_ eq 'author-cap' } values %{ $r->{v} };
+    next if !grep { $PIN{$_}[0] eq 'refuse' && $r->{v}{$_} eq 'refused' } @{ $r->{walked} };     # the usage death is run
+    next if !grep { $PIN{$_}[0] =~ /^(?:static|unrefused)$/ && $r->{v}{$_} eq 'static' } @{ $r->{walked} };
+    next if @{ $r->{walked} } >= $nA;
+    ($ISHA, $IS1, $IREF) = ($sha, $s1, $r);
+    last;
+}
+ok($ISHA, 'pwcin: a synthetic commit whose order makes the cap, a usage death, a static refusal and the stop bite inside half A')
+    or BAIL_OUT('no such order in 400 commits');
+my %IPOS = do { my $n = 0; map { ($_ => ++$n) } pin_order($ISHA) };
+sub pin_id { my ($rel) = @_; my ($ch, $au, $f) = pwc_candidate($rel); return pwc_program_id($IPOS{$rel}, $ch, $au, $f) }
+my @IHALF_B = grep { !in_half($HALF, order_key($ISHA, $_)) } keys %PIN;
+SKIP: {
+skip 'bubblewrap is not available: the pwcin build / run rows are skipped (the descriptor confines)', 1 if !$CAN_CONFINE;
+local $ENV{PCL_PWC_DIR} = "$TMP/pwcin-src-home";     # pwc's home: where pwcin's clone lives
+my $ID = "$TMP/pwcin-dir";
+($bo, $brc) = tool('--corpus', 'pwcin', 'fetch', '--dir', $ID, '--repo', "file://$ISRC", '--commit', $ISHA);
+is($brc, 0, 'pwcin fetch: exit 0') or diag($bo);
+like($bo, qr/ into \Q$TMP\E\/pwcin-src-home\/work\/perlweeklychallenge-club$/m, 'pwcin fetch: the clone goes to pwc\'s home (one clone, two corpora)');
+($bo, $brc) = tool('--corpus', 'pwcin', 'build', '--dir', $ID, '--repo', "file://$ISRC", '--commit', $ISHA, '--sample', $IS1);
+is($brc, 0, 'pwcin build: exit 0') or diag($bo);
+like($bo, qr/^fetch: \S+ at $ISHA \(reused\)/m, 'pwcin build: pwc\'s clone is reused, nothing fetched');
+ok(!-e "$ID/work/perlweeklychallenge-club", 'pwcin build: and no clone of its own');
+like($bo, qr/^kind: scripts that refer to input: /m, 'pwcin build: the log names the kind');
+like($bo, qr/^confine: every program runs under bubblewrap /m, 'pwcin build: confined, as pwc');
+my @igot = sort map { m{/([^/]+)\.pl$} ? $1 : () } glob("$ID/corpus/pwcin/*.pl");
+is_deeply(\@igot, [sort map { pin_id($_) } @{ $IREF->{adm} }], 'pwcin build: the admitted set is the sequential walk\'s -- half A, the input kind, five per author');
+my @iwalk = grep { !/^#/ } split /\n/, slurp("$ID/WALK.tsv");
+my %iwv = map { my @f = split /\t/; ($f[1] => $f[2]) } @iwalk;
+is_deeply(\%iwv, { map { (pin_id($_) => $IREF->{v}{$_}) } @{ $IREF->{walked} } }, 'pwcin build: every walked candidate\'s verdict is the reference walk\'s');
+my %idetail = map { my @f = split /\t/; ($f[1] => $f[3] // '') } @iwalk;
+for my $rel (grep { $IREF->{v}{$_} eq 'static' } @{ $IREF->{walked} }) {
+    is($idetail{ pin_id($rel) }, input_kind_refusal($PIN{$rel}[1]), "pwcin build: a static refusal is counted by its word ($PIN{$rel}[0])");
+}
+like(slurp("$ID/refused/REASONS.tsv"), qr/\tperl exited 255/, 'pwcin build: a usage death is refused at admission (perl-fails)');
+my $iinfo = slurp("$ID/BUILD-INFO");
+like($iinfo, qr/^kind\tscripts that refer to input: /m, 'pwcin build: BUILD-INFO names the kind');
+like($iinfo, qr/^admitted\t$IS1$/m, 'pwcin build: the sample size admitted');
+like($iinfo, qr/^stop-position\t$IPOS{ $IREF->{adm}[-1] }$/m, 'pwcin build: the stop position, in the whole order');
+my $ieverything = $bo . $iinfo . slurp("$ID/WALK.tsv") . slurp("$ID/refused/REASONS.tsv") . join(' ', glob("$ID/corpus/pwcin/*"), glob("$ID/refused/*"));
+is_deeply([grep { $ieverything =~ /\Q@{[ pin_id($_) ]}\E/ } @IHALF_B], [], 'pwcin build: no candidate of half B is named, read or run');
+my $istop = $IPOS{ $IREF->{adm}[-1] };
+is_deeply([grep { $IPOS{$_} > $istop && in_half($HALF, order_key($ISHA, $_)) && $ieverything =~ /\Q@{[ pin_id($_) ]}\E/ } keys %PIN], [],
+          'pwcin build: no candidate after the stop is named, read or run');
+($mo, $mrc) = tool('--corpus', 'pwcin', 'manifest', '--dir', $ID);
+is($mrc, 0, 'pwcin manifest: exit 0');
+like($mo, qr/^# kind: scripts that refer to input: /m, 'pwcin manifest: the header names the kind');
+like($mo, qr/^pwcin\/\d{5}-c\d+-ann-ch-\d\t[0-9a-f]{64}\t[0-9a-f]{64}\t0$/m, 'pwcin manifest: its own area, names and digests');
+write_file("$ROOT/baselines/pwcin-corpus.tsv", $mo);
+($vo, $vrc) = tool('--corpus', 'pwcin', 'verify', '--dir', $ID);
+is($vrc, 0, 'pwcin verify: the build matches its manifest') or diag($vo);
+write_file("$ROOT/baselines/pwcin-causes.tsv", $HEAD);
+write_file("$ROOT/baselines/pwcin-history.tsv", "# pwcin-history.tsv (test)\n# date\tsha\tgen\tsame\ttotal\tby-area\n");
+($ro, $rrc) = tool('--corpus', 'pwcin', 'run', '--dir', $ID, '--pcl', $FAKE, '--timeout', 10, '--outdir', "$TMP/pwcin-out");
+like($ro, qr/^PWC-IN: $IS1 of $IS1 identical to perl \(100\.0 %\) -- \S+ gen v2-TEST$/m, 'pwcin run: the PWC-IN line, no arguments and an empty STDIN on both sides');
+is($rrc, 0, 'pwcin run: exit 0');
+}   # SKIP: the pwcin build / run rows
 
 done_testing();

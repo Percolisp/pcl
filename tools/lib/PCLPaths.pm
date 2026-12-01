@@ -31,13 +31,16 @@ package PCLPaths;
 #
 #   pwc_dir — where it keeps the second held-out corpus, the Perl Weekly
 #   Challenge sample ($PCL_PWC_DIR, else beside it; s544c).
+#
+#   pwcin_dir — the third, scripts of the same repository that refer to input
+#   ($PCL_PWCIN_DIR, else beside it; s545d).
 use strict;
 use warnings;
 use Config;
 use Cwd ();
 use File::Basename qw(dirname);
 use Exporter 'import';
-our @EXPORT_OK = qw(perl_suite_t cache_root root root_of program_inc perl_builtin_inc_dirs rosetta_dir pwc_dir);
+our @EXPORT_OK = qw(perl_suite_t cache_root root root_of program_inc perl_builtin_inc_dirs rosetta_dir pwc_dir pwcin_dir);
 
 # The t/ directory of the perl BUILD tree matching the running perl.
 #   1. $PCL_PERL_SUITE_T                      — explicit, always wins
@@ -205,6 +208,17 @@ sub pwc_dir {
     my $env = $ENV{PCL_PWC_DIR};
     return _trim_slashes($env) if defined $env && length $env;
     return cache_root() . '/pwc';
+}
+
+# The third, the second KIND of program from the same repository: scripts that
+# refer to input (s545d; docs/rosetta-plan.md section 8): `tools/rosetta-corpus
+# --corpus pwcin`.  Its programs live here; its clone is pwc_dir's (one fetch).
+#
+#   $PCL_PWCIN_DIR when it is set and non-empty, else <cache_root>/pwcin
+sub pwcin_dir {
+    my $env = $ENV{PCL_PWCIN_DIR};
+    return _trim_slashes($env) if defined $env && length $env;
+    return cache_root() . '/pwcin';
 }
 
 # The CONFINED runs' own cache root (s544c; tools/lib/PCLConfine.pm): a program

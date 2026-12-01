@@ -5,18 +5,19 @@
 
 package PCLRosetta;
 # PCLRosetta -- the HELD-OUT CORPORA's RULES, in one place (task #2104, s543o;
-# the second corpus s544c; docs/rosetta-plan.md sections 2 and 7).
+# the second corpus s544c; the third, a second KIND of program, s545d;
+# docs/rosetta-plan.md sections 2, 7 and 8).
 # tools/rosetta-corpus is the ONE recipe that applies them (`--corpus
-# rosetta|pwc`, default rosetta); Pl/t/verdict-register-01.t reads the class
-# list, the corpora and their manifests from here; tools/t/rosetta-corpus.t
+# rosetta|pwc|pwcin`, default rosetta); Pl/t/verdict-register-01.t reads the
+# class list, the corpora and their manifests from here; tools/t/rosetta-corpus.t
 # drives them on synthetic trees.
 #
-# TWO CORPORA, ONE RECIPE (rule 11): a corpus is a DESCRIPTOR (corpus($name),
+# THREE CORPORA, ONE RECIPE (rule 11): a corpus is a DESCRIPTOR (corpus($name),
 # below) -- its upstream and pinned commit, its candidate rule, its order, its
-# selection (every candidate, or a WALK to a sample size under an author cap),
-# its cache directory and its three files in baselines/.  The static filter,
-# the admission, the drift pass, the manifest, verify, run and classify are
-# the same code for both.
+# STATIC SELECTION (the word filter, or the kind it picks out), its selection
+# (every candidate, or a WALK to a sample size under an author cap), its cache
+# directory and its three files in baselines/.  The admission, the drift pass,
+# the manifest, verify, run, classify and reduce are the same code for all.
 #
 # LICENCE, A HARD RULE: Rosetta Code's text is GFDL 1.2, and the Perl Weekly
 # Challenge solutions are their authors' text.  No program text and no
@@ -26,7 +27,8 @@ use strict;
 use warnings;
 use Exporter 'import';
 use Digest::SHA ();
-our @EXPORT_OK = qw(static_refusal task_of program_id class_of read_manifest
+our @EXPORT_OK = qw(static_refusal static_words input_kind_refusal @INPUT_WORDS
+                    task_of program_id class_of read_manifest
                     @CLASSES $UPSTREAM $PINNED $AREA $SPARSE
                     $PERL_TIMEOUT $REBUILD_TIMEOUT $MAX_OUTPUT $ADDRESS_SPACE_KB $FILE_BLOCKS
                     corpus corpora pwc_candidate pwc_program_id order_key in_half plan_chunk);
@@ -54,6 +56,43 @@ my $STATIC_REFUSE = qr/\b(?:system|exec|fork|unlink|rmdir|rename|socket|kill|chm
 sub static_refusal {
     my ($code) = @_;
     return $code =~ $STATIC_REFUSE ? $& : undef;
+}
+
+# EVERY word of the static filter a program's text matches (s545d), in text
+# order: the filter's own match at each position of the text where it matches
+# (a look-ahead scan, so a match that begins inside another is seen too) --
+# empty exactly when static_refusal is undef.  The filter is NOT changed: it
+# is part of every corpus's identity.
+sub static_words {
+    my ($code) = @_;
+    my @w;
+    push @w, $1 while $code =~ /(?=($STATIC_REFUSE))/g;
+    return @w;
+}
+
+# ── THE THIRD CORPUS'S KIND: SCRIPTS THAT REFER TO INPUT (s545d; the rule of
+# the draw in briefs-and-rules-for-claude-subagents/s545/s545d-prompt.md,
+# fixed before anything was read; docs/rosetta-plan.md section 8) ──────────
+# The fresh sample (pwc) refused every candidate whose text names `@ARGV`,
+# STDIN or `<>` -- reading input is what most real scripts do.  The INPUT
+# words of the filter's list: ARGV (also @ARGV, $ARGV: the filter matches the
+# bare word), STDIN, `<>` (also `<<>>`), readline, getc.  A bare `shift` at
+# file level is not in the list and does not count.
+our @INPUT_WORDS = ('ARGV', 'STDIN', '<>', 'readline', 'getc');
+my %INPUT_WORD = map { ($_ => 1) } @INPUT_WORDS;
+
+# input_kind_refusal($code) -> undef when the text is of the INPUT kind: the
+# static filter refuses it AND every word of the list it matches is an input
+# word.  Otherwise why not: the FIRST other word it matches (a file, a
+# process, the network, the clock, chance, `$0` -- refused as before, counted
+# by that word), or 'unrefused' (the filter keeps it: the first sample's kind,
+# not this one).
+sub input_kind_refusal {
+    my ($code) = @_;
+    my @w = static_words($code);
+    return 'unrefused' if !@w;
+    my ($other) = grep { !$INPUT_WORD{$_} } @w;
+    return $other;
 }
 
 # The task of a candidate path RELATIVE to the clone ("Task/<task>/Perl/...pl"),
@@ -260,11 +299,21 @@ sub plan_chunk {
 #             with PCLPaths::confined_dir as the cache root); absent = unconfined
 #             (Rosetta: its programs were never vetted either, but have run on
 #             this box since s493; `run --confine` confines one run of it)
+#   static    the STATIC SELECTION (s545d): code -> undef (a candidate of the
+#             corpus) or the refusal, counted by that word -- static_refusal
+#             for rosetta and pwc, input_kind_refusal for pwcin
+#   kind      (optional) the kind of program the static selection keeps, one
+#             line for BUILD-INFO and the manifest's sample line
+#   clone_dir_fn  (optional, s545d) the PCLPaths function naming the home of
+#             ANOTHER corpus whose clone this one shares (pwcin reads pwc's:
+#             the same repository at the same pin -- one fetch serves both);
+#             absent = the clone lives under the corpus's own home
+my %PWC_HALF_A = (name => 'A', first => '01234567', other => 'B', other_first => '89abcdef');
 my %CORPUS = (
     rosetta => {
         name => 'rosetta', label => 'ROSETTA', area => $AREA,
         upstream => $UPSTREAM, pinned => $PINNED, clone => 'RosettaCodeData', sparse => [$SPARSE],
-        select => 'all', dir_fn => 'rosetta_dir',
+        select => 'all', dir_fn => 'rosetta_dir', static => \&static_refusal,
         manifest => 'baselines/rosetta-corpus.tsv', causes => 'baselines/rosetta-causes.tsv',
         history  => 'baselines/rosetta-history.tsv', outdir => '.rosetta',
         title    => 'the MANIFEST of the Rosetta corpus (tools/rosetta-corpus; docs/rosetta-plan.md section 2)',
@@ -274,14 +323,36 @@ my %CORPUS = (
         name => 'pwc', label => 'PWC-A', area => 'pwc',
         upstream => $PWC_UPSTREAM, pinned => $PWC_PINNED, clone => 'perlweeklychallenge-club',
         sparse => ['/challenge-*/*/perl/*.pl'],
-        select => 'walk', sample => 500, cap => 5, dir_fn => 'pwc_dir',
-        half => { name => 'A', first => '01234567', other => 'B', other_first => '89abcdef' },
+        select => 'walk', sample => 500, cap => 5, dir_fn => 'pwc_dir', static => \&static_refusal,
+        half => { %PWC_HALF_A },
         run_out => 'all',   # a half that runs out before the sample size gives ALL it admits (N3)
         confine  => 1,    # the 2026-12-01 18:4x ruling: not vetted -- every execution under PCLConfine
         candidate => \&pwc_candidate, program_id => \&pwc_program_id, order_key => \&order_key,
         manifest => 'baselines/pwc-corpus.tsv', causes => 'baselines/pwc-causes.tsv',
         history  => 'baselines/pwc-history.tsv', outdir => '.pwc',
         title    => 'the MANIFEST of the fresh sample, Perl Weekly Challenge sample A (tools/rosetta-corpus --corpus pwc; docs/rosetta-plan.md section 7)',
+        licence  => "The Perl Weekly Challenge solutions are their authors' text",
+    },
+    # THE SECOND KIND (s545d): scripts that REFER TO INPUT -- the candidates of
+    # the SAME half A, at the same pin and in the same order, that the static
+    # filter refuses ONLY for input words (input_kind_refusal), admitted by the
+    # same admission (no arguments, an empty STDIN: does a script written to
+    # take input do what perl does when it gets none), five per author (a cap of
+    # its own), the first 500 or all.  A program's NAME is the one it has in
+    # the whole order, as in pwc.
+    pwcin => {
+        name => 'pwcin', label => 'PWC-IN', area => 'pwcin',
+        upstream => $PWC_UPSTREAM, pinned => $PWC_PINNED, clone => 'perlweeklychallenge-club',
+        sparse => ['/challenge-*/*/perl/*.pl'], clone_dir_fn => 'pwc_dir',
+        select => 'walk', sample => 500, cap => 5, dir_fn => 'pwcin_dir', static => \&input_kind_refusal,
+        kind => 'scripts that refer to input: the static filter refuses the text and every word of its list the text'
+              . ' matches is an input word (' . join(' ', @INPUT_WORDS) . '); run with no arguments and an empty STDIN',
+        half => { %PWC_HALF_A },
+        run_out => 'all', confine => 1,
+        candidate => \&pwc_candidate, program_id => \&pwc_program_id, order_key => \&order_key,
+        manifest => 'baselines/pwcin-corpus.tsv', causes => 'baselines/pwcin-causes.tsv',
+        history  => 'baselines/pwcin-history.tsv', outdir => '.pwcin',
+        title    => 'the MANIFEST of the second kind of program, scripts that refer to input: Perl Weekly Challenge half A (tools/rosetta-corpus --corpus pwcin; docs/rosetta-plan.md section 8)',
         licence  => "The Perl Weekly Challenge solutions are their authors' text",
     },
 );
@@ -293,14 +364,14 @@ sub corpora { return sort keys %CORPUS }
 # read_manifest($path) -> ({ key => { pl, expect, rc } }, \%header, undef)
 #                      or (undef, undef, "why")
 # The header facts are `# key: value` comment lines (source, commit, perl,
-# programs; a walked corpus adds sample).
+# programs; a walked corpus adds sample; a corpus of a KIND adds kind).
 sub read_manifest {
     my ($path) = @_;
     open my $fh, '<:raw', $path or return (undef, undef, "cannot read the manifest $path: $!");
     my (%rows, %head);
     while (defined(my $l = <$fh>)) {
         chomp $l;
-        if ($l =~ /^#\s*(source|commit|perl|programs|sample):\s*(.*?)\s*$/) { $head{$1} = $2; next }
+        if ($l =~ /^#\s*(source|commit|perl|programs|kind|sample):\s*(.*?)\s*$/) { $head{$1} = $2; next }
         next if $l =~ /^\s*#/ || $l !~ /\S/;
         my @f = split /\t/, $l, -1;
         return (undef, undef, "$path line $.: expected 4 tab-separated fields, got " . scalar(@f))

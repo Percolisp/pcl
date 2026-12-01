@@ -30,6 +30,10 @@ scratch/*/out/
 # the sample itself lives in PCLPaths::pwc_dir, never in a checkout.
 /.pwc/
 
+# tools/rosetta-corpus --corpus pwcin run's results and its reductions (the second kind of program, s545d);
+# the sample lives in PCLPaths::pwcin_dir, never in a checkout.
+/.pwcin/
+
 # Claude Code's lock file inside the task store, which lives in the repo
 # (dot-claude-in-home-dir/README.md).  The tasks and notes are tracked; the
 # lock is machine state.
