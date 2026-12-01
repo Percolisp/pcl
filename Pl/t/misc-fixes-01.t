@@ -23,7 +23,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 147;
+plan tests => 148;
 
 # Run transpiled code capturing stdout and stderr SEPARATELY (the normal
 # run_cl merges them with 2>&1).  Returns ($stdout, $stderr) with SBCL/PCL
@@ -374,6 +374,26 @@ PL
 1 three|two|ene|3-1|two|loc two|2,2
 2 deep|two|three|1-2-9|d
 3 three/gone
+OUT
+
+# #5889 (s545c): `use diagnostics` loads (lib/diagnostics.pm, a no-op pragma:
+# perl's module compiles a ~1,100-arm sub through eval STRING that SBCL
+# cannot fit), sets $^W as perl's import does, keeps enable / disable, takes
+# a flag; an eval'd die is untouched.  Output probed under perl 5.40.3.
+# INVERSE: main bd11b41e died at the `use` ("couldn't find diagnostic data").
+test_cl('`use diagnostics` loads and runs (#5889)',
+        <<'PL', <<'OUT');
+use strict; use diagnostics; use diagnostics -verbose;
+BEGIN { print "w=", ($^W ? 1 : 0), "\n" }
+print "ran ", (exists $INC{"diagnostics.pm"} ? "inc" : "noinc"), "\n";
+my $r = eval { die "inner\n"; 1 }; print "eval: ", ($r ? "ok" : "died $@");
+diagnostics::disable(); diagnostics->enable; no diagnostics;
+print "end\n";
+PL
+w=1
+ran inc
+eval: died inner
+end
 OUT
 
 # #3866: `warn` with STDERR CLOSED drops the warning, as perl does -- it died

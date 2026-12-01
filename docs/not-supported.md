@@ -213,6 +213,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [Error messages: no "at FILE line N" location info](#error-messages-no-at-file-line-n-location-info)
 * [Error compatibility for invalid Perl input](#error-compatibility-for-invalid-perl-input)
 * [`$SIG{__DIE__}` and `$SIG{__WARN__}` handler invocation](#sig__die__-and-sig__warn__-handler-invocation)
+* [`use diagnostics`: the long explanations are not printed](#use-diagnostics-the-long-explanations-are-not-printed) — the pragma loads and runs (a no-op shim); STDERR only
 * [Warnings-gated diagnostics are absent (`use warnings` is not modelled)](#warnings-gated-diagnostics-are-absent-use-warnings-is-not-modelled)
 
 <a id="ns-index-builtins"></a>
@@ -1058,6 +1059,33 @@ expected", op/die.t 21-25) — task #2409.  Other rows that cite this section
 have their own causes and are to be re-cited: op/die_keeperr.t is `DESTROY`
 ("`(in cleanup)`" warnings), op/warn.t 24/26 is a TIED `$@`, op/die.t 7/8/10/12
 are the stub test.pl's unnumbered `isa_ok` (#1953).
+
+---
+
+<a id="ns-diagnostics-explanations"></a>
+## `use diagnostics`: the long explanations are not printed
+
+**Perl behaviour**: `use diagnostics` (perl's `lib/diagnostics.pm`) sets
+`$^W = 1`, reads `perldiag.pod` from `$Config{privlibexp}` and compiles ONE
+sub of about 1,100 arms (about 150 KB, a substitution per message) through
+`eval STRING`; from then on every warning and every uncaught die is followed
+on STDERR by its explanation from perldiag, and an uncaught die is re-raised
+as "Uncaught exception from user code: ...".
+
+**PCL behaviour** (s545c, task #5889): `lib/diagnostics.pm` is a no-op
+pragma.  It loads, sets `$^W = 1` and has `enable` / `disable`; the flags
+(`-verbose`, `-traceonly`, `-warntrace`, `-pretty`, `-debug`) are accepted.
+A warning or a die prints its own first line as without the pragma; no
+explanation follows.  STDOUT and the exit status are perl's.
+
+**Rationale**: the explanations are message text on STDERR (not a goal:
+`docs/DECIDED.md`, errors fail in the same places and are tidy).  Running
+perl's own module was measured: with `privlibexp` supplied, the `eval STRING`
+of its generated sub exhausts SBCL's 1 GB compiler heap after 37 s, before
+the program's first statement (the family of #5891, a very large eval'd
+text).  Before the shim the pragma died at the `use` ("couldn't find
+diagnostic data": PCL's `%Config` has no `privlibexp`), so every program that
+said it stopped.
 
 ---
 
