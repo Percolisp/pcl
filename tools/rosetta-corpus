@@ -33,6 +33,8 @@
 #   tools/rosetta-corpus [--corpus NAME] verify   [--dir DIR] [--manifest FILE]
 #   tools/rosetta-corpus [--corpus NAME] run      [--dir DIR] [--manifest FILE] [--confine] [RUNNER OPTIONS]
 #   tools/rosetta-corpus [--corpus NAME] classify [--dir DIR] [--outdir OUT] [--table FILE]
+#   tools/rosetta-corpus [--corpus NAME] reduce   [--dir DIR] [--outdir OUT] [--pcl CMD] [--jobs N] [--confine]
+#                                                 [--max-pcl N] [--max-secs S] [--force] [PROGRAM ...]
 #   tools/rosetta-corpus [--corpus NAME] manifest [--dir DIR] [--commit SHA --perl vX.Y.Z]
 #   tools/rosetta-corpus [--corpus NAME] fetch    [--dir DIR] [--repo URL] [--commit SHA]
 #
@@ -118,6 +120,22 @@
 #           program whose class is not its row's in the cause table (--table;
 #           the runner's MOVED sees the verdict and the line only).  The
 #           classes are docs/rosetta-plan.md's eight (PCLRosetta::class_of).
+# reduce    (s545d) THE REDUCER, before every census (docs/method-review-s545.md
+#           section 7; tools/lib/PCLReduce.pm): for each DIFFERING program of
+#           the last run (its outdir read as classify reads it; or the PROGRAMs
+#           named), delete PPI statements and parts of statements while PCL
+#           shows the same class and the same first complaint line and perl
+#           still runs clean.  Perl candidates run under `ulimit -v` at four
+#           times the original's peak (256-600 MB), a runaway is rejected and
+#           counted, never retried; a budget of --max-pcl PCL runs (200) and
+#           --max-secs seconds (600) a program; TIMEOUT / EXHAUSTED are not
+#           reduced.  A confined corpus (or --confine) runs every candidate
+#           confined, one program at a time.  Writes <outdir>/reduced/<name>/
+#           (reduced.pl, compact.pl, log.tsv, result.json) and SUMMARY.tsv --
+#           BESIDE the run's output, never in the repository (a reduced sample
+#           program is still its author's text); a program that has a
+#           result.json is not reduced again unless --force.  --jobs N reduces
+#           N programs at a time (unconfined only).
 # manifest  Print DIR's manifest (the commit and perl from DIR/BUILD-INFO, or
 #           --commit / --perl for a corpus made before this tool).
 #
@@ -147,9 +165,13 @@ use File::Copy qw(move);
 use File::Basename qw(dirname);
 use File::Spec;
 use Digest::SHA;
+use JSON::PP ();
+use POSIX ();
+use Text::ParseWords qw(shellwords);
 use FindBin qw($RealBin);
 use lib "$RealBin/lib";
 use PCLPaths ();
+use PCLConfine ();
 use PCLEveryday qw(verdict_for expected_rc_of first_complaint TIMEOUT_RC);
 use PCLRosetta qw(task_of program_id class_of read_manifest
                   @CLASSES corpus corpora plan_chunk in_half
@@ -185,7 +207,7 @@ my $HISTORY  = "$ROOT/$C->{history}";
 my $OUTDIR   = "$ROOT/$C->{outdir}";
 
 my %SUB = (build => \&cmd_build, verify => \&cmd_verify, run => \&cmd_run,
-           classify => \&cmd_classify, manifest => \&cmd_manifest, fetch => \&cmd_fetch);
+           classify => \&cmd_classify, manifest => \&cmd_manifest, fetch => \&cmd_fetch, reduce => \&cmd_reduce);
 my $cmd = shift @ARGV;
 usage(0) if defined $cmd && $cmd =~ /^(?:-h|--help|help)$/;
 usage(2) if !defined $cmd || !$SUB{$cmd};
@@ -933,6 +955,25 @@ sub cmd_run {
     exec { $cmd[0] } @cmd or die "rosetta-corpus: exec $cmd[0]: $!\n";
 }
 
+# ONE program of a finished run, read as classify reads it (and reduce):
+# undef when the run did not produce it, else { verdict, line, class (undef =
+# same), complaint, rc, want_rc }.
+sub run_reading {
+    my ($c, $out, $name) = @_;
+    my $base = "$c/$name";
+    my $want = slurp("$base.expect");
+    my $got  = slurp("$out/$name.out");
+    my $rct  = slurp("$out/$name.rc");
+    return undef if !defined $want || !defined $got || !defined $rct || $rct !~ /^(-?\d+)\s*\z/;
+    my $rc = $1;
+    my $want_rc = expected_rc_of($base);
+    my $err = slurp("$out/$name.err");
+    my ($verdict, $line) = verdict_for($want, $want_rc, $got, $rc, $rc == TIMEOUT_RC);
+    (my $complaint = first_complaint($err)) =~ s/\t/ /g;
+    return { verdict => $verdict, line => $line, class => class_of($verdict, $rc, $want_rc, $err),
+             complaint => $complaint, rc => $rc, want_rc => $want_rc };
+}
+
 sub cmd_classify {
     my @argv = @_;
     my $o = options(\@argv, qw(dir=s outdir=s table=s));
@@ -948,22 +989,14 @@ sub cmd_classify {
     }
     my (%n, @not_run, @moved, $same);
     for my $name (@names) {
-        my $base = "$c/$name";
-        my $want = slurp("$base.expect");
-        my $got  = slurp("$out/$name.out");
-        my $rct  = slurp("$out/$name.rc");
-        if (!defined $want || !defined $got || !defined $rct || $rct !~ /^(-?\d+)\s*\z/) { push @not_run, "$AREA/$name"; next }
-        my $rc = $1;
-        my $want_rc = expected_rc_of($base);
-        my $err = slurp("$out/$name.err");
-        my ($verdict, $line) = verdict_for($want, $want_rc, $got, $rc, $rc == TIMEOUT_RC);
-        my $class = class_of($verdict, $rc, $want_rc, $err);
-        if (!defined $class) { $same++; next }
+        my $r = run_reading($c, $out, $name);
+        if (!$r) { push @not_run, "$AREA/$name"; next }
+        if (!defined $r->{class}) { $same++; next }
+        my $class = $r->{class};
         $n{$class}++;
         my $was = $row_class{"$AREA/$name"};
         push @moved, "$AREA/$name $was -> $class" if defined $was && $was ne $class;
-        (my $complaint = first_complaint($err)) =~ s/\t/ /g;
-        print join("\t", "$AREA/$name", $verdict, $line, $class, $complaint), "\n";
+        print join("\t", "$AREA/$name", $r->{verdict}, $r->{line}, $class, $r->{complaint}), "\n";
     }
     my $differ = 0; $differ += $_ for values %n;
     print "# classes: ", join(', ', map { "$_ " . ($n{$_} // 0) } @CLASSES), "\n";
@@ -972,6 +1005,120 @@ sub cmd_classify {
     print "# NOT RUN: $_\n" for @not_run;
     print "# CLASS MOVED (the table's row says otherwise; re-check its cause): $_\n" for @moved;
     return 0;
+}
+
+# =========================================================================
+# reduce (s545d)
+# =========================================================================
+
+# THE REDUCER over a finished run's differing programs (tools/lib/PCLReduce.pm;
+# docs/method-review-s545.md section 7): each is shrunk while PCL differs in
+# the same way and perl runs it cleanly; the results go BESIDE the run's
+# output, <outdir>/reduced/<name>/, never into the repository.
+sub cmd_reduce {
+    my @argv = @_;
+    my %o = (jobs => 1, 'max-pcl' => 200, 'max-secs' => 600);
+    GetOptionsFromArray(\@argv, \%o, qw(dir=s outdir=s pcl=s jobs=i max-pcl=i max-secs=i confine force)) or usage(2);
+    my $dir = abs_dir(defined $o{dir} ? $o{dir} : default_dir());
+    my $c   = "$dir/corpus/$AREA";
+    my $top = defined $o{outdir} ? abs_dir($o{outdir}) : $OUTDIR;
+    my ($out, $red) = ("$top/$AREA", "$top/reduced");
+    my @names = corpus_names($c);
+    die "rosetta-corpus: no programs under $c\n" if !@names;
+    if (@argv) {
+        my %have = map { ($_ => 1) } @names;
+        @names = map { my $n = $_ =~ s{^\Q$AREA\E/}{}r =~ s/\.pl\z//r;
+                       $have{$n} or die "rosetta-corpus: $_ is not a program of $c\n"; $n } @argv;
+    }
+    $CONFINE = 1 if $o{confine};
+    # ONE confined process at a time (#5880: every sandbox is pid 2 and PCL's cache temp names are per pid)
+    die "rosetta-corpus: a confined reduction runs one program at a time (#5880); --jobs $o{jobs} refused\n"
+        if $CONFINE && $o{jobs} > 1;
+    my @pcl = $o{pcl} ? shellwords($o{pcl}) : ("$ROOT/pcl");
+    die "rosetta-corpus: $pcl[0] is not executable (--pcl CMD overrides it)\n" if !-x $pcl[0];
+    my $cache;
+    if ($CONFINE) {
+        $cache = PCLPaths::confined_dir();
+        my $why = PCLConfine::self_test(cache => $cache, root => $ROOT);
+        die "rosetta-corpus: --confine: $why -- nothing run\n" if $why;
+    }
+    my @todo;
+    my ($not_run, $same) = (0, 0);
+    for my $n (@names) {
+        my $r = run_reading($c, $out, $n);
+        if (!$r) { $not_run++; next }
+        if (!defined $r->{class}) { $same++; next }
+        push @todo, [$n, $r];
+    }
+    die "rosetta-corpus: no finished run in $out (`run` first)\n" if !@todo && !$same;
+    printf("reduce: %d differing programs of %d in %s (%d same, %d not run); jobs %d, budget %d PCL runs / %d s a program;"
+           . " %s; into %s\n", scalar @todo, scalar @names, $out, $same, $not_run, $o{jobs}, $o{'max-pcl'}, $o{'max-secs'},
+           $CONFINE ? "confined (PCL cache $cache)" : 'not confined', $red);
+    # PPI for the reducer: the vendored one, through the ONE loader (tools/.. is the checkout)
+    unshift @INC, "$RealBin/..";
+    require PCLReduce;
+    make_path($red);
+    my %kid;
+    my @queue = grep { $o{force} || !-f "$red/$_->[0]/result.json" } @todo;
+    printf("reduce: %d to reduce, %d already reduced (a result.json; --force redoes them)\n", scalar @queue, @todo - @queue);
+    while (@queue || %kid) {
+        while (@queue && keys(%kid) < $o{jobs}) {
+            my ($n, $r) = @{ shift @queue };
+            my $pid = fork() // die "rosetta-corpus: fork: $!\n";
+            if (!$pid) {
+                my $res = eval {
+                    PCLReduce::reduce_program(prog => "$c/$n.pl", name => $n, class => $r->{class}, want_rc => $r->{want_rc},
+                        out => "$red/$n", pcl => \@pcl, confine => $cache, root => $ROOT, show => [$c],
+                        max_pcl => $o{'max-pcl'}, max_secs => $o{'max-secs'});
+                };
+                if (!$res) { print STDERR "reduce: $n DIED: $@"; STDERR->flush; POSIX::_exit(1) }
+                printf("%s %s %s: %d -> %d lines, %d tests, %d PCL runs, %d runaway(s), %s s\n", $n, $res->{status}, $res->{class},
+                       $res->{orig}{lines}, $res->{reduced}{lines}, $res->{stat}{tests}, $res->{stat}{pcl_runs}, $res->{runaways}, $res->{wall});
+                STDOUT->flush;
+                POSIX::_exit(0);
+            }
+            $kid{$pid} = $n;
+        }
+        my $d = wait();
+        last if $d < 0;
+        print STDERR "reduce: $kid{$d} FAILED (exit " . ($? >> 8) . ")\n" if $?;
+        delete $kid{$d};
+    }
+    return reduce_summary($red, [map { $_->[0] } @todo]);
+}
+
+# The reduction's numbers over every program asked for: <red>/SUMMARY.tsv and
+# three lines.  A median is the prototype's (the lower one of an even count).
+sub reduce_summary {
+    my ($red, $names) = @_;
+    my (@rows, %status, @ok, $missing);
+    for my $n (@$names) {
+        my $t = slurp("$red/$n/result.json");
+        if (!defined $t) { $missing++; next }
+        my $r = JSON::PP->new->decode($t);
+        $status{ $r->{status} }++;
+        push @ok, $r if $r->{status} =~ /^(?:CONVERGED|BUDGET)$/;
+        push @rows, join("\t", $n, $r->{class}, $r->{status}, $r->{orig}{lines}, $r->{reduced}{lines}, $r->{stat}{tests},
+                         $r->{stat}{pcl_runs}, $r->{runaways} // 0, $r->{stat}{killed} // 0, $r->{wall});
+    }
+    spew("$red/SUMMARY.tsv", "# tools/rosetta-corpus reduce: name, class, status, lines before, lines after, tests, PCL runs,"
+         . " runaways, killed, wall seconds\n" . join('', map { "$_\n" } @rows));
+    my $med = sub { my @x = sort { $a <=> $b } @_; return @x ? $x[$#x / 2] : 0 };
+    my $sum = sub { my $s = 0; $s += $_ for @_; return $s };
+    my @rl = map { $_->{reduced}{lines} } @ok;
+    printf("reduce: %d programs: %s%s\n", scalar @$names, join(', ', map { "$_ $status{$_}" } sort keys %status),
+           $missing ? ", $missing without a result (FAILED)" : '');
+    printf("reduce: reduced %d: lines median %d -> %d (sum %d -> %d); <= 5 lines %d, <= 10 %d, <= 20 %d; tests median %d,"
+           . " PCL runs median %d (sum %d), wall median %s s (sum %d s)\n", scalar @ok,
+           $med->(map { $_->{orig}{lines} } @ok), $med->(@rl), $sum->(map { $_->{orig}{lines} } @ok), $sum->(@rl),
+           scalar(grep { $_ <= 5 } @rl), scalar(grep { $_ <= 10 } @rl), scalar(grep { $_ <= 20 } @rl),
+           $med->(map { $_->{stat}{tests} } @ok), $med->(map { $_->{stat}{pcl_runs} } @ok), $sum->(map { $_->{stat}{pcl_runs} } @ok),
+           $med->(map { $_->{wall} } @ok), $sum->(map { $_->{wall} } @ok));
+    printf("reduce: runaways %s (in %d programs)\n",
+           join(', ', map { my $k = $_; "$k " . $sum->(map { $_->{stat}{$k} // 0 } @ok) } do { no warnings q(once); @PCLReduce::RUNAWAY }),
+           scalar(grep { ($_->{runaways} // 0) > 0 } @ok));
+    print "reduce: $red/SUMMARY.tsv\n";
+    return $missing ? 2 : 0;
 }
 
 sub usage {

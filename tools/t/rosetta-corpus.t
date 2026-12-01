@@ -30,6 +30,7 @@ use lib "$RealBin/../lib";
 use PCLRosetta qw(static_refusal static_words input_kind_refusal @INPUT_WORDS task_of program_id class_of @CLASSES
                   corpus corpora pwc_candidate pwc_program_id order_key in_half plan_chunk);
 use Digest::SHA ();
+use JSON::PP ();
 use PCLPaths ();
 use PCLConfine ();
 
@@ -617,6 +618,88 @@ SKIP: {
     like($co7, qr/^ROSETTA \(subset\): 1 of 1 /m, 'confine: and measures what an unconfined run measures');
     ($co7, $c7rc) = tool('run', '--dir', $D, '--pcl', $FAKE, '--outdir', "$TMP/conf-ros2", 'rosetta/0001-Alpha-Same');
     unlike($co7, qr/confined/, 'confine: the rosetta descriptor alone does not confine');
+}
+
+# ------------------------------------------------- THE REDUCER (s545d)
+# `reduce` over a finished run: two programs of our own and a fake pcl that
+# pushes twice where the program pushes once (a SILENT difference) and refuses
+# `wantarray` with a complaint naming the line (DROPPED).  The SILENT one holds
+# a loop whose exit a candidate deletes: that candidate must be REJECTED as a
+# runaway (its own ulimit / its timeout), never killed from outside.
+my $RD = "$TMP/red";
+write_file("$RD/corpus/rosetta/0001-Zeta-Diff.pl", <<'P1');
+# a program of our own: the fake pushes twice
+my $s = "x" x 4096;
+my @a;
+print "start\n";
+while (1) { push @a, $s; last if @a >= 41 }
+print scalar(@a), "\n";
+print "other\n";
+P1
+write_file("$RD/corpus/rosetta/0002-Eta-Dropped.pl", <<'P2');
+my @x = (1, 2, 3);
+print "x @x\n";
+sub f { return wantarray ? "list" : "scalar" }
+my $r = f();
+print "r $r\n";
+print "end\n";
+P2
+my $RFAKE = "$TMP/fake-pcl-reduce";
+write_file($RFAKE, <<'FAKE');
+#!/usr/bin/env perl
+# a stand-in for pcl (the reducer rows): pushes twice where the program pushes once; refuses `wantarray`
+my ($prog) = @ARGV;
+open my $f, '<', $prog or die "fake-pcl: $prog: $!\n";
+my $t = do { local $/; <$f> };
+close $f;
+if ($t =~ /wantarray/) {
+    my $n = 1 + (() = substr($t, 0, $-[0]) =~ /\n/g);
+    print STDERR "PCL: unsupported wantarray at $prog line $n.\n";
+    exit 255;
+}
+$t =~ s/push \@a, \$s;/push \@a, \$s, \$s;/g;
+open my $o, '>', './fake-copy.pl' or die "fake-pcl: ./fake-copy.pl: $!\n";
+print $o $t;
+close $o;
+exec $^X, './fake-copy.pl' or die "fake-pcl: exec: $!\n";
+FAKE
+chmod 0755, $RFAKE;
+smoke('--corpus', "$RD/corpus", '--bless-expect', glob("$RD/corpus/rosetta/*.pl"));
+smoke('--corpus', "$RD/corpus", '--pcl', $RFAKE, '--outdir', "$TMP/red-out", '--baseline', 'none');
+my ($xo, $xrc) = tool('reduce', '--dir', $RD, '--outdir', "$TMP/red-out", '--pcl', $RFAKE, '--jobs', 2);
+is($xrc, 0, 'reduce: exit 0') or diag($xo);
+like($xo, qr/^reduce: 2 differing programs of 2 in /m, 'reduce: the differing programs of the last run, read as classify reads them');
+like($xo, qr/^0001-Zeta-Diff CONVERGED SILENT: 7 -> 2 lines, /m, 'reduce: the SILENT program converges, 7 -> 2 lines');
+like($xo, qr/^0002-Eta-Dropped CONVERGED DROPPED: 6 -> 1 lines, /m, 'reduce: the DROPPED program converges on its complaint\'s line');
+my $RR = "$TMP/red-out/reduced";
+is_deeply([grep { /\S/ } split /\n/, slurp("$RR/0001-Zeta-Diff/compact.pl")], ['{ push @a, $s;  }', 'print scalar(@a),;'],
+          'reduce: the expected two-line core (a statement deleted, a loop head and a list element by phase 2)');
+is_deeply([grep { /\S/ } split /\n/, slurp("$RR/0002-Eta-Dropped/compact.pl")], ['sub f { return wantarray ? "list" : "scalar" }'],
+          'reduce: a complaint keeps its line: the statement the complaint names, alone');
+is(scalar(() = slurp("$RR/0001-Zeta-Diff/reduced.pl") =~ /\n/g), 7, 'reduce: reduced.pl keeps every line of the original (deleted statements blanked)');
+my $zr = JSON::PP->new->decode(slurp("$RR/0001-Zeta-Diff/result.json"));
+ok($zr->{stat}{runaway_perl_mem} + $zr->{stat}{runaway_perl_time} >= 1, 'reduce: a candidate whose loop lost its exit is a RUNAWAY, rejected and counted');
+is($zr->{stat}{killed}, 0, 'reduce: and stopped by its own limits -- no process was killed from outside (the kernel)');
+ok($zr->{base}{peak_measured} ? $zr->{base}{perl_mem_mb} == 256 : 1, 'reduce: the perl cap is 4x the measured peak, at least 256 MB');
+like($xo, qr/^reduce: runaways runaway_perl_mem \d+, runaway_perl_time \d+, runaway_pcl_mem 0, runaway_pcl_time 0, killed 0 \(in 1 programs\)$/m,
+     'reduce: the summary counts the runaways by kind');
+like(slurp("$RR/SUMMARY.tsv"), qr/^0002-Eta-Dropped\tDROPPED\tCONVERGED\t6\t1\t/m, 'reduce: SUMMARY.tsv, beside the run\'s output');
+ok(!grep({ !/\.(?:pl|expect)\z/ } glob("$RD/corpus/rosetta/*")), 'reduce: nothing written into the corpus');
+($xo, $xrc) = tool('reduce', '--dir', $RD, '--outdir', "$TMP/red-out", '--pcl', $RFAKE);
+like($xo, qr/^reduce: 0 to reduce, 2 already reduced/m, 'reduce: a program with a result is not reduced again (resumable)');
+($xo, $xrc) = tool('reduce', '--dir', $RD, '--outdir', "$TMP/red-out", '--pcl', $RFAKE, 'rosetta/0009-Nothing');
+is($xrc, 2, 'reduce: a program the corpus does not hold is refused');
+SKIP: {
+    skip 'bubblewrap is not available: the confined reducer rows are skipped', 1 if !$CAN_CONFINE;
+    ($xo, $xrc) = tool('reduce', '--dir', $RD, '--outdir', "$TMP/red-out", '--pcl', $RFAKE, '--confine', '--jobs', 2);
+    is($xrc, 2, 'reduce --confine: --jobs 2 is refused (#5880: one confined process at a time)');
+    ($xo, $xrc) = tool('reduce', '--dir', $RD, '--outdir', "$TMP/red-out", '--pcl', $RFAKE, '--confine', '--force', 'rosetta/0001-Zeta-Diff');
+    is($xrc, 0, 'reduce --confine: exit 0') or diag($xo);
+    like($xo, qr/; confined \(PCL cache \Q$TMP\E\/confined\);/, 'reduce --confine: every candidate runs confined, in the confined cache');
+    my $zc = JSON::PP->new->decode(slurp("$RR/0001-Zeta-Diff/result.json"));
+    is_deeply([$zc->{confined}, $zc->{stat}{killed}], [1, 0], 'reduce --confine: confined, nothing killed from outside');
+    is_deeply([grep { /\S/ } split /\n/, slurp("$RR/0001-Zeta-Diff/compact.pl")], ['{ push @a, $s;  }', 'print scalar(@a),;'],
+              'reduce --confine: the same two-line core as unconfined');
 }
 
 my $PD = "$TMP/pwc-dir";

@@ -18,7 +18,7 @@ package PCLEveryday;
 use strict;
 use warnings;
 use Exporter 'import';
-our @EXPORT_OK = qw(first_diff_line verdict_for expected_rc_of first_complaint TIMEOUT_RC);
+our @EXPORT_OK = qw(first_diff_line verdict_for expected_rc_of first_complaint child_env TIMEOUT_RC);
 
 # The exit status the runner WRITES into <outdir>/<area>/<name>.rc for a program
 # it killed at --timeout (no process exits -1, so it cannot be a real status).
@@ -46,6 +46,23 @@ sub verdict_for {
     return ('DIFF', first_diff_line($want, $got)) if $got ne $want;
     return ('RC', '-') if $got_rc != $want_rc;
     return ('same', '-');
+}
+
+# THE WORLD A PROGRAM RUNS IN: ONE definition of the environment, used by the
+# perl side (expectation derivation), the PCL side (the run) and the reducer
+# (tools/rosetta-corpus reduce, s545d).  If these ever differ, every
+# expectation is a lie about a world the run does not have.  (The runner's own
+# sub until s545d, moved here unchanged.)
+sub child_env {
+    my %e = %ENV;
+    delete @e{ qw(PERL5LIB PERL5OPT PERL_HASH_SEED PERL_PERTURB_KEYS) };
+    $e{TZ} = 'UTC'; $e{LC_ALL} = 'C'; $e{LANG} = 'C';
+    # #6001: Test2::Plugin::SRand (every `use Test2::V0` without -no_srand)
+    # seeds srand from the LOCAL DATE and prints the seed on STDOUT; a fixed
+    # seed holds both.  20261201 = the pwc sample's admission day, so srand is
+    # seeded as it was then (docs/rosetta-plan.md 7a).
+    $e{T2_RAND_SEED} = '20261201';
+    return \%e;
 }
 
 # PCL's first REAL complaint: the banner, the compiler's notes and SBCL's

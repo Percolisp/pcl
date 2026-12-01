@@ -116,7 +116,7 @@ use Cwd qw(abs_path);
 use FindBin qw($RealBin);
 use lib "$RealBin/lib";
 use PCLPaths ();   # the ONE root resolver (task #1302)
-use PCLEveryday qw(first_diff_line verdict_for expected_rc_of first_complaint TIMEOUT_RC);
+use PCLEveryday qw(first_diff_line verdict_for expected_rc_of first_complaint child_env TIMEOUT_RC);
 use PCLConfine qw(prefix confined_env self_test);
 
 my $LINE_WIDTH = 160;   # every per-program line is cut to one terminal line
@@ -296,19 +296,9 @@ sub select_programs {
 # =========================================================================
 
 # ONE definition of the environment, used by the perl side (expectation
-# derivation) and the PCL side (the run).  If these two ever differ, every
-# expectation is a lie about a world the run does not have.
-sub child_env {
-    my %e = %ENV;
-    delete @e{ qw(PERL5LIB PERL5OPT PERL_HASH_SEED PERL_PERTURB_KEYS) };
-    $e{TZ} = 'UTC'; $e{LC_ALL} = 'C'; $e{LANG} = 'C';
-    # #6001: Test2::Plugin::SRand (every `use Test2::V0` without -no_srand)
-    # seeds srand from the LOCAL DATE and prints the seed on STDOUT; a fixed
-    # seed holds both.  20261201 = the pwc sample's admission day, so srand is
-    # seeded as it was then (docs/rosetta-plan.md 7a).
-    $e{T2_RAND_SEED} = '20261201';
-    return \%e;
-}
+# derivation) and the PCL side (the run) -- and by tools/rosetta-corpus
+# reduce: PCLEveryday::child_env (here until s545d).  If these ever differ,
+# every expectation is a lie about a world the run does not have.
 
 # Run COMMAND on a program in a fresh WORK directory, with its stdin, stdout
 # and stderr as files.  Returns (exit-status, timed-out).  The child gets its
