@@ -3,8 +3,7 @@
 *Ordered by the project's owner on 2026-12-01 ("it will never work" -- step back).  Task #5808.  Written by the
 reviewing session from six measured work packages; every number names where it was measured.  The work packages'
 own reports, scripts and data are under `~/pcl-agent-scratch/s545/method/wpN/` (not in the repository: they are
-working material, this document is the record).  One package (WP3, the automatic reducer) was still running when this
-was written: its section says so.*
+working material, this document is the record).*
 
 ## 1. The answer
 
@@ -152,17 +151,31 @@ TruffleRuby, Rubinius; perlcc / B::C, Perlito, RPerl, PerlOnJava, WebPerl; HHVM,
 Already ours, and stricter than anyone's: every exclusion of a perl test is keyed to a cause; perl itself is the
 oracle on every row; fixes to the parser library go to its source.
 
-## 7. The reducer (WP3) -- PENDING
+## 7. Reading failures by machine (WP3) -- it works well enough to change the scale
 
-A prototype that shrinks a failing program automatically (delete statements while perl and PCL still differ in
-the same way), finds the first statement after which the two sides' state differs, and clusters the results --
-validated against the 51 causes the Rosetta census found by hand (about 12,000 agent tokens per program).  Still
-running when this was written; one cost is already known: a program with a statement deleted can lose its loop
-exit and allocate without bound, so every candidate must run under a hard memory cap that the process hits by
-itself.  **Its numbers are added here when it reports; no recommendation below depends on it** -- the census by
-agents is already cheap enough (about one agent-hour per 40 failing programs) that reading failures is not the
-bottleneck.  If the reducer reaches most known causes unaided, samples can be ten times larger for the same cost.
+A prototype that shrinks a failing program automatically (delete statements and parts of statements while PCL
+still fails in the same way and perl still runs clean), names the first statement at which the two sides part,
+and groups the results -- measured against the 51 causes the Rosetta census found by hand, on the tree of that
+day (all 103 failures reproduced there first).
 
+- **Reduction**: 99 of the 103 programs shrink to a median of **6 lines** (from 16) in a median of 10 seconds;
+  all of them in 20 minutes.  The four it does not touch are the timeout / out-of-memory programs.
+- **Slippage** (the classic trap: the shrunk program shows a *different* bug): 6 of 99.
+- **Reach**: the machine arrives at **39 of the 51 known causes unaided**, each as a program of at most 20 lines
+  (43 at any size).  Not reached: three resource causes, three slips, two causes hidden behind another cause of
+  the same program (it keeps only the first), four whose reduction stays long.
+- **First divergence** (a per-statement trace on both sides): it names the cause`s line or statement in 32 of 70
+  programs and comes within three lines in 47.  It sees control flow and output order only -- not values.
+- **Grouping**: 64 groups for the 103 programs; reading the smallest member of each covers 38 distinct causes.
+- **Cost of a rule it needs**: 3.3 % of the candidates it generates run away (a deleted statement was the loop`s
+  exit); each must die by its own memory limit.  That is built in now.
+- **The human census was cheaper than assumed**: about 4 agent-minutes and 4,700 tokens per program by the census
+  agents` own logs (this review`s brief had said 12,000).
+
+What stays with a person or an agent: naming the mechanism, searching the task store, the second cause of a
+program.  So the reducer does not replace the census; it hands the census a six-line program instead of a
+sixty-line one and lets a sample be several times larger for the same reading.  **Recommendation: build it into
+the corpus tool and run it before every census** (it is part of the next sample`s batch).
 (WP5 of the outline -- generating the operator-by-operand matrix from perl's own tables -- was NOT run: the ledger
 shows that reading perl's source cell by cell finds rare spellings at 18 to 4, and the ruling of 2026-12-01 lists
 rare spellings instead of fixing them.  It stays a candidate for one narrow use: generating the listed-differences
@@ -206,9 +219,10 @@ batch that the merge gate would not have).
 **F. State the contract the way PyPy does.**  "A difference from perl that `docs/not-supported.md` does not list
 is a bug"; every published number names its corpus, date, pass count and total.
 
-**G. Two small tools, when a slot is free.**  The parse-agreement check, run over each NEW corpus before its one
-run (it finds mis-parses without executing and costs half a second a program; it needs upkeep with the emitter).
-The opt-in unverified notice of section 5.  Neither is urgent.
+**G. Three tools.**  The REDUCER of section 7 goes into the corpus tool now and runs before every census.  The
+parse-agreement check is run once, as the prototype it is, over the next new corpus before its one run -- to
+replace its estimated yield by a measured one (it costs half a second a program and needs upkeep with the
+emitter).  The opt-in unverified notice of section 5 waits.
 
 ## 9. The decisions that are the owner's
 
@@ -218,7 +232,7 @@ The opt-in unverified notice of section 5.  Neither is urgent.
 3. **The contract sentence** (F): it is a public claim.
 4. **Companion-quick at every code merge** (D): 25 more minutes per merge.
 5. **The lighter per-batch bars** (E).
-6. **The two small tools** (G): build, defer or drop.
+6. **The tools** (G): the reducer now; the parse check once more as a measurement; the notice deferred.
 7. **Sample B**: keep it unread for the exit (my recommendation), or spend it now.
 
 ## 10. What this review could not measure

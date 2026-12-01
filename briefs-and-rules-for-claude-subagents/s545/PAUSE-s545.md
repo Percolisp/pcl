@@ -233,3 +233,19 @@
   the two small tools (defer; the parse check once on the next new corpus), sample B (keep unread).
 * NEXT BRIEF TO WRITE: **s545d, the next kind** -- half A's candidates refused for `@ARGV` / STDIN, run with no arguments and
   an empty STDIN; a corpus descriptor beside `pwc`; one run; the census.  Launch when a slot frees (WP3, s545b, s545c run).
+
+## 00:4x  WP3 BACK: THE REDUCER WORKS; the review document is COMPLETE; s545d LAUNCHED (the next kind: scripts that refer to input)
+* **WP3** (`method/wp3/REPORT.txt`): on the Rosetta census tree (all 103 failures reproduced) the reducer shrinks 99 to a
+  median of 6 lines in 10 s each (20 min for all); 6 slips; **39 of the 51 known causes reached unaided at <= 20 lines**;
+  the first-divergence trace names the cause's line or statement in 32 of 70, within three lines in 47; 64 groups cover 38
+  causes; 3.3 % of generated candidates run away (now stopped by `ulimit -v`: 0 kernel kills since 23:32).  The hand census
+  cost 4.7k tokens a program by its own logs, not 12k.  Tripped over on -124, NOT checked on main and not filed: `my $x,;`
+  with a captured `$x` refused; a `local` in a returned ternary arm refused; **a sub whose last statement is a `my sub`
+  declaration returns a value (perl: the empty list; silent)**; a string eval's file id is negative (a trap for any
+  per-statement hook).
+* `docs/method-review-s545.md` section 7 written, the tools recommendation changed (the reducer NOW, into the corpus tool).
+* **s545d** (`s545/s545d-prompt.md`; a new worktree; tooling + census, no generation; IDs 6040-6099): the corpus `pwcin` =
+  half A's candidates refused ONLY for input words, run with no arguments and empty STDIN, five per author, 500 or all; the
+  reducer ported into `tools/rosetta-corpus reduce`; the parse check once, blind, as a measurement; **ITS ONE RUN WAITS for
+  my message "main is now <sha>: take the run" AFTER s545b and s545c have merged** (so the first sample's causes do not
+  fill the second's list).  RUNNING: s545b, s545c, s545d.
