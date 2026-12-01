@@ -21589,9 +21589,14 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
 
    The standard three come first and by name: they are rebuilt by
    %p-std-rebuild, so the registry's weak entry for a REPLACED synonym stream
-   is not the one the program is writing to now."
+   is not the one the program is writing to now.  The DESCRIPTOR streams
+   themselves too: while a glob alias holds STDOUT's / STDERR's IO
+   (`*STDOUT = $fh', #5797) *standard-output* is the alias, and what the
+   program printed to descriptor 1 before it is still in sb-sys:*stdout*."
   (ignore-errors (finish-output *standard-output*))
   (ignore-errors (finish-output *error-output*))
+  (ignore-errors (finish-output sb-sys:*stdout*))
+  (ignore-errors (finish-output sb-sys:*stderr*))
   (%p-flush-open-streams)
   (%p-stdin-give-back)
   ;; A dropped handle the collector has already found writes its bytes NOW
@@ -22640,9 +22645,10 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
    whole perl name as ONE symbol for a qualified forced-main name
    (|Foo::STDOUT|, Pl::ExprToCL::_fh_sym); a KEYWORD for `::FH' read from an
    older emission or an eval text (the reader takes `::' as the keyword
-   package).  A forced-main name is filed under MAIN's symbol -- where a glob
-   assignment `*STDOUT = *OTHER' puts its copy (%p-glob-copy-io-slot) -- and a
-   standard one falls back to the :pcl symbol the runtime keeps its IO under."
+   package).  A forced-main name is filed under MAIN's symbol (ARGV,
+   ARGVOUT ...) -- and a standard one falls back to the :pcl symbol the
+   runtime keeps its IO under, where a glob assignment `*STDOUT = *OTHER'
+   puts its copy too (%p-handle-key, #5797)."
   (let* ((name (symbol-name sym))
          (main (%pcl-find-package "main"))
          (key (cond
@@ -26737,9 +26743,11 @@ would consume, so it dies naming the stream (rule 12)."
       ;; a closed STDOUT/STDERR is a synonym stream over a CLOSED fd-stream (#3371)
       ((not (open-stream-p (%p-stream-target stream))) *p-undef*)
       ((%p-fd-of-stream stream))
+      ;; a stream OPENED on a standard handle keeps its number; an in-memory
+      ;; handle a glob alias put there (`*STDOUT = $fh', #5797) is -1, as perl
       ((eq stream *standard-input*) 0)
-      ((eq stream *standard-output*) 1)
-      ((eq stream *error-output*) 2)
+      ((and (eq stream *standard-output*) (not (%p-std-aliased-p 'STDOUT))) 1)
+      ((and (eq stream *error-output*) (not (%p-std-aliased-p 'STDERR))) 2)
       (t -1))))
 
 (defmacro p-fileno (fh)
@@ -29489,8 +29497,8 @@ would consume, so it dies naming the stream (rule 12)."
   ;; every child /dev/null: `echo hi | prog` with `system("cat")` printed
   ;; nothing.
   (%p-with-chld-deferred
-   (let* ((out (%p-child-stdio *standard-output*))
-          (err (%p-child-stdio *error-output*))
+   (let* ((out (%p-child-stdio *standard-output* 'STDOUT))
+          (err (%p-child-stdio *error-output* 'STDERR))
           (proc (if (not shell-p)
                     (sb-ext:run-program cmd prog-args
                                         :search t
@@ -29505,17 +29513,20 @@ would consume, so it dies naming the stream (rule 12)."
                                         :wait t))))
      (%p-process-wait-status proc))))
 
-(defun %p-child-stdio (stream)
+(defun %p-child-stdio (stream key)
   "What a system child gets as descriptor 1 / 2: the program's STDOUT /
    STDERR STREAM (SBCL hands the child that stream's descriptor, or copies
-   into an in-memory one), or -- when the program CLOSED the handle -- T, the
-   descriptor as it is (closed).  Handing SBCL the closed stream made the
-   spawn itself fail, so `close STDERR; system(...)` answered -1 and never
-   ran the command (task #2555's neighbour; perl runs it)."
+   into an in-memory one), or T, the descriptor as it is -- when the program
+   CLOSED the handle (handing SBCL the closed stream made the spawn itself
+   fail, so `close STDERR; system(...)` answered -1 and never ran the
+   command: task #2555's neighbour; perl runs it), and when the handle (KEY,
+   'STDOUT / 'STDERR) holds a glob ALIAS's IO: `*STDOUT = $fh' changes what
+   perl's print reaches, never descriptor 1, so the child writes where it
+   wrote before (#5797, probed 5.40.3)."
   (let ((s (if (typep stream 'synonym-stream)
                (symbol-value (synonym-stream-symbol stream))
                stream)))
-    (if (and (streamp s) (open-stream-p s)) stream t)))
+    (if (and (streamp s) (open-stream-p s) (not (%p-std-aliased-p key))) stream t)))
 
 (defun p-system (&rest args)
   "Perl system - execute a shell command.
@@ -37396,10 +37407,10 @@ would consume, so it dies naming the stream (rule 12)."
       ((p-dirhandle-p inner)
        (setf (gethash (intern uname pkg) *p-dirhandles*) inner))
       ((%p-handle-payload-p inner)
-       (%p-glob-clear-io-slot pkg uname)
-       (setf (gethash (intern uname pkg) *p-filehandles*) inner)
-       ;; An ALIAS, as `*ARGV = *DATA` is: <> reads it and then stops.
-       (setf (gethash (intern uname pkg) *p-fh-glob-aliases*) inner))
+       (let ((key (%p-handle-key pkg uname t)))
+         (%p-glob-io-store key t inner)
+         ;; An ALIAS, as `*ARGV = *DATA` is: <> reads it and then stops.
+         (setf (gethash key *p-fh-glob-aliases*) inner)))
 
       ;; *foo = 'name' — symbolic alias: copy slots from *pkg::name
       ((stringp inner)
@@ -37781,9 +37792,66 @@ would consume, so it dies naming the stream (rule 12)."
    `*FH{IO}` undef and a later `print FH` FAIL (probed: it returns undef and
    sets $! to Bad file descriptor), which is what losing the registration
    gives."
-  (let ((sym (intern uname pkg)))
-    (remhash sym *p-filehandles*)
+  (let ((sym (%p-handle-key pkg uname t)))
+    (%p-glob-io-store sym nil nil)
     (remhash sym *p-fh-glob-aliases*)))
+
+;;; A GLOB ASSIGNMENT CARRIES THE IO SLOT -- also of STDOUT and STDERR (task
+;;; #5797, s544b; docs/ir-spec.md 7.5).  perl's `*STDOUT = $fh' / `local
+;;; *STDOUT = $fh' / `*STDOUT = *OUT' alias the WHOLE glob, the IO slot with
+;;; it: a bare `print' (PL_defoutgv is the GV *STDOUT) and `warn' (the STDERR
+;;; GV's IO, Perl_error_log) then reach the new stream.  Two things kept that
+;;; from happening.  (1) The IO went under MAIN's own `stdout' symbol, while
+;;; the runtime keeps STDOUT's IO under the :pcl symbol (%p-handle-key, s543n's
+;;; ONE rule) -- so `print {*STDOUT}', `STDOUT->print' and `fileno(*STDOUT)'
+;;; missed it.  (2) The default output and warn's stream are the CL streams
+;;; *standard-output* / *error-output*, a SECOND copy of the two IO slots that
+;;; every opener of a standard handle keeps equal to the table entry
+;;; (%p-rebind-std, %p-std-local-enter) and the glob assignment did not.  Both
+;;; go through %p-glob-io-store now.  STDIN's CL stream does NOT follow: it is
+;;; what `<>' reads for "-", which perl opens on descriptor 0 whatever *STDIN
+;;; holds (probed 5.40.3).  A child process is not a perl handle at all: it
+;;; inherits descriptors 1 and 2 as they are (%p-child-stdio).
+(defun %p-glob-io-store (key present stream)
+  "Make STREAM the IO slot of the glob whose handle key is KEY, or with
+   PRESENT nil remove it -- THE store of the glob-assignment family (an alias,
+   a glob copy, a clear, a `local *NAME' restore).  For main's STDOUT / STDERR
+   the CL stream the default output / warn writes to follows (%p-std-io-follow)."
+  (let ((old (gethash key *p-filehandles*)))
+    (if present
+        (setf (gethash key *p-filehandles*) stream)
+        (remhash key *p-filehandles*))
+    (cond ((eq key 'STDOUT)
+           (setf *standard-output*
+                 (%p-std-io-follow *standard-output* old (and present stream) nil)))
+          ((eq key 'STDERR)
+           (setf *error-output*
+                 (%p-std-io-follow *error-output* old (and present stream) t))))
+    stream))
+
+(defun %p-std-io-follow (cl old new err-p)
+  "The CL stream standing for main's STDOUT (ERR-P nil) or STDERR (ERR-P t)
+   once that glob's IO goes from OLD to NEW (NIL: no IO); CL is the stream
+   now.  It FOLLOWS the IO while it was the IO (EQ OLD) or while the glob had
+   no open IO; otherwise something else redirected it -- an in-place edit
+   (perl's -i is a select(ARGVOUT), which a *STDOUT alias does not touch), a
+   module compile -- and it stays.  With no open IO left, the default output
+   is a CLOSED stream (perl's print on an unopened STDOUT writes nothing) and
+   warn's is descriptor 2 (Perl_error_log falls back to the real stderr)."
+  (flet ((open-p (s) (let ((x (%p-as-stream s)))
+                       (and x (open-stream-p (%p-stream-target x))))))
+    (cond ((not (or (eq cl old) (not (open-p old)))) cl)
+          ((open-p new) (%p-as-stream new))
+          (err-p (make-synonym-stream 'sb-sys:*stderr*))
+          ((%p-as-stream new))
+          (t (let ((m (make-string-output-stream))) (close m) m)))))
+
+(defun %p-std-aliased-p (key)
+  "True while the standard handle whose :pcl key is KEY ('STDOUT, 'STDERR)
+   holds a glob ALIAS's IO (`*STDOUT = $fh', `local *STDERR = *LOG') rather
+   than a stream opened on its descriptor -- the alias table entry every glob
+   assignment writes and a `local' restore takes away."
+  (nth-value 1 (gethash key *p-fh-glob-aliases*)))
 
 (defun %p-glob-copy-var-slot (prefix sp sn dst-pkg dst-uname)
   "One VARIABLE slot ($ / @ / %) of a glob-to-glob assignment.
@@ -37832,35 +37900,22 @@ would consume, so it dies naming the stream (rule 12)."
           (%p-note-sub-install dst-sym :glob-copy))
         (%p-glob-clear-code-slot dst-pkg dst-uname))))
 
-(defun %p-glob-io-key (sn sp)
-  "The *p-filehandles* key of glob *SP::SN's IO slot.  A standard handle is
-   registered under its :pcl symbol (%p-resolve-fh's by-name fallback), not
-   under the user package's same-named one, so `*O = *STDOUT` must alias THAT
-   key -- an alias of main::stdout found no stream and `print O` wrote
-   nothing (#3376)."
-  (let ((own (intern sn sp))
-        ;; only MAIN's standard handles live under :pcl -- `*Y = *Foo::STDOUT'
-        ;; copies Foo's own glob, never STDOUT (task #1423)
-        (canon (and (%p-main-std-stream-p sp sn) (find-symbol sn :pcl))))
-    (if (and canon (not (gethash own *p-filehandles*))
-             (nth-value 1 (gethash canon *p-filehandles*)))
-        canon
-        own)))
-
 (defun %p-glob-copy-io-slot (sp sn dst-pkg dst-uname)
   "The IO slot of a glob-to-glob assignment: the open-stream registration, so
    `*DST = *SRC` aliases the filehandle (`*FH = shift` in a sub that then
-   reads <FH>).  Keyed in *p-filehandles* by the bareword symbol, the same
-   naming convention the variable slots use.  A source with no handle
-   DEREGISTERS the destination's, the #602 rule for this slot."
-  (let ((src-sym (%p-glob-io-key sn sp)))
+   reads <FH>).  Both globs' IO is keyed by %p-handle-key -- a standard
+   handle's under its :pcl symbol, so `*O = *STDOUT` aliases the stream the
+   runtime keeps there (#3376) and `*STDOUT = *O` replaces it (#5797); only
+   MAIN's are, `*Y = *Foo::STDOUT' copies Foo's own glob (task #1423).  A
+   source with no handle DEREGISTERS the destination's, the #602 rule for
+   this slot."
+  (let ((src-sym (%p-handle-key sp sn t))
+        (dst (%p-handle-key dst-pkg dst-uname t)))
     (multiple-value-bind (stream present) (gethash src-sym *p-filehandles*)
-      (%p-glob-clear-io-slot dst-pkg dst-uname)
-      (when present
-        (setf (gethash (intern dst-uname dst-pkg) *p-filehandles*) stream))
+      (%p-glob-io-store dst present stream)
       ;; DST follows SRC: a handle SRC opens LATER is DST's too (#2666), and
       ;; <> knows an aliased ARGV from an opened one.
-      (setf (gethash (intern dst-uname dst-pkg) *p-fh-glob-aliases*) src-sym))))
+      (setf (gethash dst *p-fh-glob-aliases*) src-sym))))
 
 (defun p-glob-copy (dst-pkg dst-uname src-glob)
   "`*DST = *SRC` — REPLACE dst's glob with src's, slot for slot (task #602).
@@ -38165,19 +38220,22 @@ would consume, so it dies naming the stream (rule 12)."
   (let* ((frame (aref saved 11))
          (tail (member frame *p-local-glob-frames* :test #'eq)))
     (when tail (setf *p-local-glob-frames* (cdr tail)))
-    (when (and (%p-lgf-full frame) (not (%p-local-glob-std-p scalar-sym)))
+    (when (%p-lgf-full frame)
       (let* ((io-sym (%p-glob-io-sym scalar-sym))
              (cur (gethash io-sym *p-filehandles*)))
         (unless (typep cur 'p-tied-handle-stream)
-          (cond ((%p-lgf-values frame)
-                 (%p-local-glob-handoff frame code-sym scalar-sym array-sym hash-sym))
-                ((and (streamp cur) (eq cur (%p-lgf-opened frame))
-                      (not (eq cur (aref saved 9)))
-                      (not (%p-local-glob-io-shared-p io-sym cur)))
-                 (%p-close-implicit io-sym)))
-          (if (aref saved 9)
-              (setf (gethash io-sym *p-filehandles*) (aref saved 9))
-              (remhash io-sym *p-filehandles*))
+          ;; A standard handle's own IO (its descriptor, the scope's open
+          ;; onto it) is %p-std-local-enter's to give back; what comes back
+          ;; HERE for it too is the IO a `local *STDOUT = $fh' / `= *LOG'
+          ;; replaced (#5797: the alias outlived the block).
+          (unless (%p-local-glob-std-p scalar-sym)
+            (cond ((%p-lgf-values frame)
+                   (%p-local-glob-handoff frame code-sym scalar-sym array-sym hash-sym))
+                  ((and (streamp cur) (eq cur (%p-lgf-opened frame))
+                        (not (eq cur (aref saved 9)))
+                        (not (%p-local-glob-io-shared-p io-sym cur)))
+                   (%p-close-implicit io-sym))))
+          (%p-glob-io-store io-sym (and (aref saved 9) t) (aref saved 9))
           (if (aref saved 10)
               (setf (gethash io-sym *p-fh-glob-aliases*) (aref saved 10))
               (remhash io-sym *p-fh-glob-aliases*)))))))
@@ -39875,8 +39933,10 @@ would consume, so it dies naming the stream (rule 12)."
     (if rec (p-tie-rec-obj rec) *p-undef*)))
 
 (defun %p-glob-io-sym (scalar-sym)
-  "The *p-filehandles* key of the glob whose SCALAR slot symbol is SCALAR-SYM."
-  (intern (subseq (symbol-name scalar-sym) 1) (symbol-package scalar-sym)))
+  "The *p-filehandles* key of the glob whose SCALAR slot symbol is SCALAR-SYM
+   -- %p-handle-key's, so main's STDOUT is localized and restored where the
+   runtime keeps its IO (#5797)."
+  (%p-handle-key (symbol-package scalar-sym) (subseq (symbol-name scalar-sym) 1) t))
 
 (defun %p-glob-restore-tied-io (scalar-sym saved-io)
   "local *FH's IO half, for a TIE made inside the scope (t/op/tiehandle.t,
@@ -39958,14 +40018,11 @@ would consume, so it dies naming the stream (rule 12)."
     (values)))
 
 (defun %p-stderr-tie ()
-  "The tie record of the handle `print STDERR` would reach from package main
-   -- main's own STDERR symbol first (where `local *STDERR = *$fh` puts the
-   alias), then the standard one -- or NIL.  warn's default arm asks it."
+  "The tie record of the handle `print STDERR` reaches -- main's STDERR, where
+   a glob alias (`local *STDERR = *$fh`) puts its IO too (#5797) -- or NIL.
+   warn's default arm asks it."
   (and (plusp (the fixnum **p-handle-tie-count**))
-       (let* ((pkg (%pcl-find-package "main"))
-              (sym (and pkg (find-symbol (%pcl-invert-case "STDERR") pkg))))
-         (or (and sym (%p-fh-tie-lookup sym))
-             (%p-fh-tie-lookup "STDERR")))))
+       (%p-fh-tie-lookup "STDERR")))
 
 ;;; ============================================================
 ;;; Tie / Untie / Tied — scalar implementation
