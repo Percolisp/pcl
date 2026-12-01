@@ -160,3 +160,13 @@
 * Committed with the merge: the batch's task files #5880-#5891 and its appends to #502 #4282 #5757.  Marker `MAIN-READY-131`.
 * NEXT: WP3 / WP4 reports; then WP5 / WP7; then the document.  The obvious next FIX batch is #5881 + #4282 -- to the USER with
   the review (it may re-order the queue).  OWED: a round for -129 .. -131.
+
+## 23:2x  THE USER: "more processes died of memory" -- CHECKED: 13 kills since 18:00, all CONTAINED, all WP3's reducer
+* `journalctl -k`: 13 `Killed process (perl)`, 21:57 .. 23:19, every one at 2,042 MB with `constraint=CONSTRAINT_MEMCG` inside a
+  `run-p*.scope` = a probe.sh scope (the 2 GB fence of s513).  No kill outside a fenced scope, no global OOM, no oomd action;
+  8.3 GB available at 23:20.  The killed units ran WP3's reduction CANDIDATES (`method/wp3/red/<program>/w/perl/...`): a
+  program with a statement deleted can lose its loop exit and allocate 2 GB inside its 3 s timeout.
+* TOLD WP3 (23:2x): every candidate under a cap of 4x the original's peak (256 .. 600 MB), a capped or timed-out candidate is
+  REJECTED and counted as `runaway`, one candidate process at a time; the count goes into its report (a real cost of
+  statement-level deletion).  For the method review: any mechanised reducer needs this cap by design.
+* WP7 launched 23:2x (the verified set at three granularities, module level first; both held-out sets).  THREE study agents run.
