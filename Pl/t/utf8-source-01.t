@@ -101,7 +101,7 @@ sub run_file_bytes {
     return decode_utf8($out);
 }
 
-plan tests => 58;
+plan tests => 61;
 
 # café = 4 chars under use utf8 (é is one char), 5 bytes without it.
 is(run_bytes(encode_utf8('use utf8; my $s = "café"; print length($s), "\n";')),
@@ -764,4 +764,59 @@ P
     is("@runs", "35,C3,BC,7C 7C 35,C3,BC,7C\n 35,C3,BC,7C 7C 35,C3,BC,7C\n",
        'one text at a use-utf8 site and a plain site: two answers, cold and warm (#5645)');
     unlink $mfile;
+}
+
+# #5860 (s545a): the decode of a text of octets is OFF under the site's
+# `unicode_eval` (every `use v5.16`+ bundle; perl reads the text as characters
+# and ignores the utf8 hint -- the site's and the text's own) and OFF in a
+# `no utf8` block (the site's `use utf8` is the LEXICAL region now, not the
+# file-wide test).  All three rows FAIL on the base 98937d05 (s543y decoded
+# every byte text of a use-utf8 file); expectations probed on perl 5.40.3.
+{
+    # One text at seven sites: v5.16 / the feature / 5.036 / :5.16 (characters),
+    # the feature turned off again (decodes), a `no utf8` block, the plain site
+    # -- and again on a WARM eval cache (the site's features key it).
+    my $src = <<'P';
+use utf8;
+my $t = "q!\303\251!";
+my @r;
+{ use v5.16; push @r, length(eval $t); }
+{ use feature 'unicode_eval'; push @r, length(eval $t); }
+{ use 5.036; push @r, length(eval $t); }
+{ use feature ':5.16'; push @r, length(eval $t); }
+{ use v5.16; no feature 'unicode_eval'; push @r, length(eval $t); }
+{ no utf8; push @r, length(eval $t); }
+push @r, length(eval $t);
+print "@r\n";
+P
+    my @runs = map { run_file_bytes($src) } 1 .. 2;
+    is("@runs", "2 2 2 2 1 2 1\n 2 2 2 2 1 2 1\n",
+       'unicode_eval / no utf8 at the site: a byte text is not decoded, cold and warm (#5860)');
+    # The Data::Dumper round trip of octets under `use v5.16; use utf8`; a nested
+    # eval inherits the site's state; the text's own `use utf8` is ignored under
+    # the feature; evalbytes is never a unicode eval (its text's `use utf8`
+    # decodes).  Second line: the feature off -- a nested eval decodes, its own
+    # `use v5.16` stops it, the text's `use utf8` decodes.
+    is(run_file_bytes(<<'P'), "5 same 2 2 1 2\n1 2 1\n",
+use v5.16; use utf8;
+use Data::Dumper; $Data::Dumper::Terse = 1;
+my $bytes = "caf\xc3\xa9"; my $copy = eval Dumper($bytes);
+my $t = "q!\303\251!";
+print length($copy), " ", ($bytes eq $copy ? "same" : "DIFFERENT"), " ",
+  length(eval q{eval $t}), " ", length(eval "use utf8; $t"), " ",
+  length(evalbytes "use utf8; $t"), " ", length(evalbytes $t), "\n";
+{ no feature 'unicode_eval'; print length(eval q{eval $t}), " ", length(eval q{use v5.16; eval $t}), " ", length(eval "use utf8; $t"), "\n"; }
+P
+       'use v5.16 + use utf8: Dumper octets round-trip, nested eval, evalbytes (#5860)');
+    # An eval AFTER a nested block in its own statement keeps its site's
+    # features: the block's statement no longer overwrites them (base: the
+    # byte text was not decoded and `strict refs` was lost).
+    is(run_file_bytes(<<'P'), "1 strict\n",
+use strict; use utf8;
+my $t = "q!\303\251!";
+my @r = map { $_ } eval $t;
+my @s = map { $_ } eval q{ my $n = "x"; no warnings; $$n };
+print length($r[0]), " ", ($@ =~ /strict refs/ ? "strict" : "lax"), "\n";
+P
+       '`map { ... } eval $t`: the eval keeps its site features (#5860)');
 }

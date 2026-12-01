@@ -4088,16 +4088,19 @@ sub _gen_eval_string_form {
   my ($self, $arg_form, $head) = @_;
   $head //= 'p-eval';          # p-evalbytes takes the same inputs (#5271)
   my $alist = $self->_eval_lexical_alist;
-  # #5645: evalbytes reads its text as BYTES whatever the site's `use utf8`
-  # (perl: LEX_IGNORE_UTF8_HINTS), so the site's `utf8` is not handed over.
-  my $feats = $self->_eval_site_features($head eq 'p-evalbytes' ? ('utf8') : ());
+  # #5645: evalbytes reads its text as BYTES whatever the site's `use utf8`,
+  # so the site's `utf8` is not handed over; nor is `unicode_eval` (#5860:
+  # perl's evalbytes is never a unicode eval, so a `use utf8` in its text
+  # still decodes what follows).
+  my $feats = $self->_eval_site_features($head eq 'p-evalbytes'
+                                           ? ('utf8', 'unicode_eval') : ());
   return [$head, $arg_form, ($alist || 'nil'), $feats] if $feats;
   return $alist ? [$head, $arg_form, $alist] : [$head, $arg_form];
 }
 
 # The features in effect at this eval site, as a quoted CL list of names, or
 # '' when there are none.  Published per statement by Parser2 (#364).
-# @drop: names this site does not hand over (evalbytes: `utf8`).
+# @drop: names this site does not hand over (evalbytes: `utf8`, `unicode_eval`).
 sub _eval_site_features {
   my ($self, @drop) = @_;
   my $parser = ($self->expr_o && $self->expr_o->can('has_parser')

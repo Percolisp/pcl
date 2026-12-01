@@ -179,6 +179,7 @@ sub _eval_feature_seed {
   my @feats = grep { $_ ne 'strict_refs' && $_ ne 'unicode_strings'
                       && $_ ne 'use_integer' && $_ ne 'postderef_qq'
                       && $_ ne 'current_sub' && $_ ne 'utf8'
+                      && $_ ne 'unicode_eval'
                       && !/\Are-/ && !/\Aour:/ }
                  @{ $self->eval_features // [] }
     or return ();
@@ -202,9 +203,19 @@ sub _eval_feature_seed {
 # eval site's alist builder the words of the statement it is lowering and the
 # promoter can publish a file cell for exactly the words whose pad sees it
 # (_publish_eval_cell).  Returns (features by stmt, words by stmt, words).
+#
+# $inherited: an eval unit's OWN site features (undef for a file) -- the
+# lexical state its text starts in, for the pseudo-features a nested eval
+# site must inherit through it (`utf8`, `unicode_eval`: #5860).
 sub _scan_eval_site_features {
-  my ($doc, $bd) = @_;
+  my ($doc, $bd, $inherited) = @_;
   my (%by_stmt, %words_by_stmt, @words);
+  my %from_site = map +($_ => 1), @{ $inherited // [] };
+  my $whole_doc = sub {    # an explicit region over the whole text
+    my ($regions, $name) = @_;
+    unshift @$regions, [[0, 0], [1e9, 1e9], 1, 1] if $from_site{$name};
+    return $regions;
+  };
   # #2103: `strict 'refs'` is inherited by the eval'd code exactly as a
   # feature is, so it rides the same list as the pseudo-feature `strict_refs`
   # (never handed to PPI — _eval_feature_seed filters it).
@@ -218,6 +229,14 @@ sub _scan_eval_site_features {
   # #3781: `use integer` -- perl compiles the eval text with the site's hints,
   # so the integer ops reach it; pseudo-feature `use_integer`, never PPI's.
   my $ui = Pl::Parser::integer_regions_of($doc);
+  # #5860: the LEXICAL `use utf8` / `no utf8` regions (a `no utf8` block of a
+  # use-utf8 file is not under it), and the feature `unicode_eval` (on in
+  # every `use v5.16`+ bundle: perl then reads the text as characters and
+  # ignores the utf8 hint -- LEX_IGNORE_UTF8_HINTS).  Both start from the
+  # unit's own site state, so a nested eval inherits them.
+  my $u8 = $whole_doc->(Pl::Parser::pragma_regions_of($doc, 'utf8'), 'utf8');
+  my $ue = $whole_doc->(Pl::Parser::feature_regions_of($doc, 'unicode_eval'),
+                        'unicode_eval');
   for my $w (@{ $doc->find(sub {
                   Pl::PExpr::TokenUtils::eval_word($_[1]) }) || [] }) {
     my $nx = $w->snext_sibling;
@@ -239,10 +258,13 @@ sub _scan_eval_site_features {
       if Pl::Parser::integer_at($ui, $w->location);
     # #5645 (s543y): `use utf8` -- perl compiles the eval text with the site's
     # HINT_UTF8: its octets are UTF-8 and its names Unicode identifiers.
-    # Pseudo-feature `utf8` (never PPI's), the UNIT's answer parse() holds in
-    # $Pl::InterpScan::UTF8_SOURCE (file-wide, #2192's approximation; an eval
-    # unit's own answer includes its site's, so a nested eval inherits it).
-    push @on, 'utf8' if $Pl::InterpScan::UTF8_SOURCE;
+    # Pseudo-feature `utf8` (never PPI's), asked of the lexical regions at the
+    # eval word (#5860; it was the unit's file-wide answer).  `unicode_eval`
+    # rides beside it (never PPI's): parse() then reads the text unchanged.
+    push @on, 'utf8'
+      if Pl::Parser::pragma_at($u8, $w->location);
+    push @on, 'unicode_eval'
+      if Pl::Parser::feature_at($ue, $w->location);
     # #5252 (s543k): `postderef_qq` -- the eval text's `"$r->$*"` and
     # `s/A/$r->$*/` interpolate the dereference under the site's feature;
     # pseudo-feature `postderef_qq` (never PPI's), read by the ONE reader.
@@ -1725,11 +1747,16 @@ sub parse {
   # below.  A string-eval unit is under it when its text says so OR its SITE
   # does (#5645: perl compiles the text with the site's hints; the
   # pseudo-feature `utf8` _scan_eval_site_features sent).
+  my %site = $self->eval_mode ? (map +($_ => 1), @{ $self->eval_features // [] }) : ();
   my $unit_utf8 = (Pl::Parser::_source_says_use_utf8($self->_source // '')
-                   || ($self->eval_mode
-                       && grep { $_ eq 'utf8' } @{ $self->eval_features // [] }))
-                  ? 1 : 0;
+                   || $site{utf8}) ? 1 : 0;
   local $Pl::InterpScan::UTF8_SOURCE = $unit_utf8;
+  # #5860: under the site's `unicode_eval` (every `use v5.16`+ bundle) perl
+  # reads the text as CHARACTERS and ignores the utf8 hint, the site's and the
+  # text's own (LEX_IGNORE_UTF8_HINTS): a text of octets stays octets.  The
+  # name regime above stays the unit's -- a character text (a literal of a
+  # use-utf8 file) has Unicode names whatever the hints.
+  my $unit_decode = ($unit_utf8 && !$site{unicode_eval}) ? 1 : 0;
   # #2610: the detector table, emitted for every program and module unit
   # (never a string eval's) since s514d -- see _detect_table_form.
   $self->environment->{detect_calls} = {} if !$self->eval_mode;
@@ -1739,7 +1766,7 @@ sub parse {
   # there is nothing to bisect against.)
   # A source FILE gets perl's line-reader reading of CR LF before the parse; an
   # eval STRING keeps its CRs (docs/ppi-upstream-bugs.md §65).
-  my $text = Pl::Parser::_maybe_decode_utf8($self->_source, $unit_utf8);
+  my $text = Pl::Parser::_maybe_decode_utf8($self->_source, $unit_decode);
   $text = Pl::Parser::_file_line_endings($text) if !$self->eval_mode;
   my $src = Pl::Parser::_preprocess_source($text);
   $self->{_unit_cell_base} = $self->_unit_cell_base($src);   # #2633
@@ -2041,7 +2068,8 @@ sub parse {
   # statement it is lowering and ExprToCL puts it in the (p-eval …) call.
   # After the binder (s543h): the `our` aliases a site sees are its answer.
   @{$self}{qw(_eval_features_by_stmt _eval_words_by_stmt _eval_words)} =
-    _scan_eval_site_features($doc, $self->{_binder});
+    _scan_eval_site_features($doc, $self->{_binder},
+                             $self->eval_mode ? $self->eval_features : undef);
 
   # #3080: the QUALIFIED spellings the SOURCE wrote, read before the two
   # requalify passes below write qualified tokens of their own (those are this
@@ -10893,8 +10921,11 @@ sub _lower_block_1 {
   # the (p-eval …) emission in ExprToCL.  HERE rather than in _lower_stmt
   # because the declaration paths below (`my $r = eval "…"` — the commonest
   # eval statement there is) never reach it.  Set unconditionally, so an eval
-  # can only ever see its OWN site's answer.
-  $self->fallback_parser->lex_home->{_eval_site_features} =
+  # can only ever see its OWN site's answer -- and `local` (#5860), so a
+  # statement nested in this one (a map / grep / sort block, an anon sub body)
+  # lowered BEFORE an eval of this statement hands it back its answer:
+  # `map { ... } eval $t` lost every site feature to the block's statement.
+  local $self->fallback_parser->lex_home->{_eval_site_features} =
     $self->{_eval_features_by_stmt}{ refaddr $first };
   # #2630: and its string-eval WORDS (eval_site_cells), `local` so a nested
   # sub body lowered mid-statement hands the rest of the statement back its own.
@@ -12300,8 +12331,9 @@ sub _embedded_my_veto_names {
 sub _lower_stmt {
   my ($self, $stmt, $vi, $tail_ctx) = @_;
   # #364: the same publication as in _lower_block, for the statements that
-  # reach here on their own (a compound's parts, a for-head's init/step).
-  $self->fallback_parser->lex_home->{_eval_site_features} =
+  # reach here on their own (a compound's parts, a for-head's init/step);
+  # `local` for the same reason (#5860).
+  local $self->fallback_parser->lex_home->{_eval_site_features} =
     $self->{_eval_features_by_stmt}{ refaddr $stmt };
   local $self->{_eval_site_words} = $self->{_eval_words_by_stmt}{ refaddr $stmt };   # #2630
   $self->_publish_strict_refs($stmt);         # #2103, same clock

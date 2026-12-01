@@ -8403,9 +8403,12 @@ sub unicode_strings_regions_of { return feature_regions_of($_[0], "unicode_strin
 # features that ask.  SINCE is the lowest NUMBERED perl bundle holding the
 # feature, read off %feature::feature_bundle (5.40.3): unicode_strings 5.11,
 # current_sub 5.15; the keyword features of #4603: say 5.10, fc and evalbytes
-# 5.15, isa 5.35.  A feature not in the table DIES (rule 12).
+# 5.15, isa 5.35; unicode_eval 5.15 (#5860: a string eval's text is
+# characters, the site's `use utf8` does not decode it).  A feature not in the
+# table DIES (rule 12).
 our %FEATURE_SINCE = (unicode_strings => 11, current_sub => 15, module_true => 37,
-                      say => 10, fc => 15, evalbytes => 15, isa => 35);
+                      say => 10, fc => 15, evalbytes => 15, isa => 35,
+                      unicode_eval => 15);
 sub feature_regions_of {
   my ($doc, $feature) = @_;
   my $since = $FEATURE_SINCE{$feature}
@@ -8453,11 +8456,21 @@ sub unicode_strings_at { return strict_refs_at(@_) }
 # its enclosing block and sets 1 (`use`) or 0 (`no`); the latest-starting one
 # containing a site decides (strict_refs_at's rule, every region explicit).
 # Returns an ARRAY of [START, END, VALUE, 1].
-sub integer_regions_of {
-  my ($doc) = @_;
+sub integer_regions_of { return pragma_regions_of($_[0], 'integer') }
+
+# The same regions for any on/off core PRAGMA whose `use NAME` / `no NAME`
+# is lexical in this way -- `integer` (#3781), `utf8` (#5860: a string eval's
+# site is under `use utf8` only inside such a region, so a `no utf8` block of
+# a use-utf8 file is not) and `bytes` (#5642: `length` / `substr` count
+# octets inside the region).  ONE reader, so the three cannot drift.
+our %REGION_PRAGMA = map +($_ => 1), qw(integer utf8 bytes);
+sub pragma_regions_of {
+  my ($doc, $name) = @_;
+  $REGION_PRAGMA{$name}
+    or die "pragma_regions_of: '$name' is not a region pragma\n";
   my @regions;
   for my $stmt (@{ $doc->find('PPI::Statement::Include') || [] }) {
-    next if ($stmt->module // '') ne 'integer';
+    next if ($stmt->module // '') ne $name;
     my $type = $stmt->type // 'use';
     next if $type ne 'use' && $type ne 'no';
     my $loc = $stmt->location or next;
@@ -8469,6 +8482,9 @@ sub integer_regions_of {
 
 # Is `use integer` in force at LOC?  The same rule.
 sub integer_at { return strict_refs_at(@_) }
+
+# Is a pragma_regions_of pragma in force at LOC?  The same rule.
+sub pragma_at { return strict_refs_at(@_) }
 
 # Is the feature of a feature_regions_of answer in force at LOC?  The same rule.
 sub feature_at { return strict_refs_at(@_) }
