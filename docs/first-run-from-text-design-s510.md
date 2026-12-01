@@ -194,6 +194,19 @@ Built as designed, with three differences, each from a probe:
   `%p-load-script-text`, which `pcl` now names for `--no-cache`, `-e`, a script
   from STDIN and `-n`/`-p` too — so `pcl -e 'die'` lost the SBCL herald as well.
 
+**s545b (#4282): the build no longer calls `import`.**  §2's "a compile-time
+`use M` finds `M` loaded and only calls `M->import` -- with output discarded"
+was the measured residue: the discard covered fds 1 and 2 only, so an import
+writing through its OWN dup of STDOUT -- Test::More's `tests => N` plan through
+the TAP layer's dup (#3530) -- printed a second time after the program, and
+an import writing a file wrote it twice.  The build now binds
+`*p-build-after-run*`, under which `p-eval-always` is load-only: the compile
+pass evaluates nothing of a text that has already run (ir-spec §9 "A build of
+a text that has already run").  The same flag covers the DEFERRED module
+builds of #4963, whose compile pass re-ran a module's imports after its own
+BEGIN block had wrapped one of them.  `not-supported.md` ns-first-run keeps
+only the module's OWN first build.
+
 The heap guard is half the dynamic space after a full GC (taken only when the
 heap LOOKS more than half full).  It is a belt: no program could be made to
 reach it — a program whose live data passes half of SBCL's 1 GB dies by itself

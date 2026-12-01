@@ -16,10 +16,12 @@ Checked in this order (`p-use` in `cl/pcl-runtime.lisp`):
 2. **`XSLoader`, `DynaLoader` and `Carp::Heavy`**: recorded in `%INC` as
    loaded, and nothing is run (`*p-xs-only-modules*`).
 3. **`Test::More`, `Test::Simple`, `Test2::Bundle::More` and `Test::Builder`**: PCL supplies
-   these itself. The real Test::More is built on Test2, which needs XS
-   internals, so `use Test::More` loads PCL's own TAP implementation,
+   these itself: `use Test::More` loads PCL's own TAP implementation,
    `cl/pcl-test.lisp`, the first time a program asks for it
-   (`*p-pcl-provided-modules*`).
+   (`*p-pcl-provided-modules*`).  The rest of the Test2 family --
+   `Test2::V0`, `Test2::API`, `Test2::Tools::*` -- is NOT replaced: since
+   s545b (#5881) perl's own Test2 stack runs as text (it needed three generic
+   PCL fixes, no XS); what differs is listed in `not-supported.md` ns-test2.
 4. **A replacement marked `# pcl-shim: must-win`** in its header is used
    without searching `@INC` at all. The marker is on the replacements whose
    real module cannot run under PCL: every XS module in the first table

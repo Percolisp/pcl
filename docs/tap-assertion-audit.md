@@ -160,6 +160,18 @@ of STDERR; here they stay on the TAP stream, because the board runner reads
 the TAP from stdout alone and takes each failing row's got / expected from the
 lines after it (#3241) -- moving them would blank those columns.
 
+**F14 (s545b, #4282 (c), #5882) -- `done_testing` and `is_deeply` read
+their arguments as Test::More does.**  `done_testing` printed `1..N` at every
+call, so `use Test::More tests => 2; ...; done_testing();` and `no_plan` +
+`done_testing` published two plan lines on every run.  In the Test::Builder
+personality (`*p-test-builder-used*`) it now prints a plan only when none was
+printed and fails a row `planned to run N but done_testing() expects M` when a
+declared plan disagrees; perl's t/test.pl personality keeps its unconditional
+line.  `is_deeply` has no prototype, so its argument list flattens
+(`is_deeply($g, $w, Dumper($x))` named the row `ARRAY(0x..)`), with Test::More's
+two-or-three-arguments complaint; `pass` / `fail` got their `(;$)` prototype in
+the shim.  Guards `Pl/t/tap-exit-01.t` (dt-*), `Pl/t/tap-assert-01.t` row 46.
+
 ## The exit status (#3651, s523c; RULED s523)
 
 A run that `use`d or `require`d a Test::Builder module ends AS Test::Builder
