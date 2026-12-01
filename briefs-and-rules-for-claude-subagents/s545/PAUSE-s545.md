@@ -141,3 +141,9 @@
   review (`~/pcl-agent-scratch/s545/method/wp3/`, `wp4/`; read-only on the repository).
 * NOT STARTED: WP5, WP7; the synthesis `docs/method-review-s545.md` (mine); a round for -129 and -130.
 * FIRST at the next opening: `gh run list` (the CI run of the -130 push `9597767a` was not read), then the three STOP.md files.
+
+## 23:0x  THE LIMIT RESET: the three cut-off agents RESUMED IN PLACE (SendMessage; their work was saved)
+* CI: the -130 merge push `9597767a` and the notes push after it are GREEN (read 23:01).  The box was idle.
+* s544c (its closing gate and Rosetta logs were last written 21:56-21:57: told to judge every leg by its END line), WP3 (was
+  patching the trace copy's `p-line`), WP4 (was extending `oracle.pl`) continue.  WP5 and WP7 launch when WP3 or WP4 is
+  back -- five agents at once is what ran into the limit at 21:5x: keep to three.
