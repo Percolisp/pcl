@@ -74,3 +74,13 @@
   `perl-suite-fails.tsv` 296 rows of op/gv.t + uni/gv.t.  #3670 CLOSED.  #1664 stays open (`decision`), its subject now
   the 88 rows of eleven other files -- #5802's read takes them by cause.  The strict verdict register + the nine bar
   files + the size guard: 10 files / 283 rows PASS.  Triage: read at the next merge.
+
+## 19:2x  s545a LAUNCHED (the free slot): #5860 + #5642 + #332; TWO batches: s545a and s544c
+* **s545a** (Opus, a new worktree, base main `98937d05` = CODE -129 + records; v2-18200; IDs 5980-5999;
+  `s545/s545a-prompt.md`): (1) #5860 the regression of s543y (ordinary, silent); (2) #5642 `length` + `substr` under
+  `use bytes` (the USER's ruling); (3) #332 declared references by a desugar at the declaration (the USER asked whether an
+  early rewrite could solve it -- yes; told to the USER that it is in this batch as the LAST, capped member, so it can be
+  pulled).  CHECK FIRST at its report: MODEL.txt, the worktree in `git worktree list`, the rebase onto `98937d05`.
+* **s544c** waits for the USER's word on the sandbox (`SAMPLE-RULE.txt` last line PENDING); its reset numbers are in its
+  tree, the confinement is ONE commit of its own (`e27d6cdf`).
+* CI: the two pushes of 19:2x (the round's merge, the re-key) are running -- READ THEM before s545a's or s544c's merge.
