@@ -53,3 +53,19 @@ At each merge: the review (probes perl -> main -> tree: the shape each fix could
 * `~/pcl-agent-scratch/s545/method/wpN/`: the method review's work packages (2.4 GB under `wp3/`: its extracted trees are kept so s545d can re-run the reducer's proof on them).
 * 105 agent worktrees; nothing was removed.
 * #5806 (the process review) is absorbed by `docs/method-review-s545.md` section 2: close it with #5808.
+
+## 6. ADDED 01:1x: s545c's own stop report (arrived after the hand-over was written)
+* Its two legs that were running at the stop ENDED and STAND: the FULL gate 382 files / 12,777 rows `Result: PASS`
+  (`scratch/s545c/legs/gate.log`, END rc=0 00:56:35) and the sweep TOTAL passing 18,834, GATE clean (`sweep.log`, END rc=0
+  00:58:41) -- both on `21584d19`, before any rebase.  Also taken: corpus-diff 3 of 111, the wide A/B 68 of 2,047 DIFF /
+  RCDIFF 0, gate-set scan base = tree, drop census 75 = 75, ir-host-leak 31.
+* **TO REVIEW AT ITS MERGE (the expectation-rewrite rule): it REWROTE `Pl/t/rename-binder-01.t` row 16** -- the row sorted
+  numbers against a reference's ADDRESS (small in PCL, huge in perl) and passed only through the old sort's behaviour; it
+  now uses `$b->[0]` (perl: `1 2 4 5`).  Check: the new text perl-probed, the diff exactly the divergence, the row
+  STRENGTHENED, a guard row in the same commit.
+* Its sort port: the brief's three timed shapes run the builtin-comparator path the port does not touch (0.0 %, -6.5 %,
+  +0.1 %: the middle one is noise on unchanged code); on the generic path the FIRST version read +6.8 % / -3.5 % / +9.3 %;
+  the re-bench of the optimised version is owed and decides keep / flag / revert-and-list.
+* Its PWC-A BEFORE is cited from s545b's run on identical code (386 of 472).  **Both batches' AFTER runs were planned with
+  `TZ=Etc/GMT+12` to hold the date at 2026-12-01 -- that trick expires at 12:00 UTC on 2026-12-02: use the `T2_RAND_SEED`
+  ruling of section 2 instead, for both.**
