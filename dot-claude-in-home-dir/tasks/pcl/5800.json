@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-01",
+   "description" : "FILED s544 (the reviewing session, 2026-12-01), found by the review probe of s544b (row 13 of ~/pcl-agent-scratch/s544/review/probes-b/m3.pl; narrowed in r13.pl and le.pl beside it).  PRE-EXISTING: main 6f7e2abd (MAIN-READY-128) and the s544b tree answer alike; not one of the nine listed causes of docs/local-known-differences.md (every target there is a single `local`).\n\nREPRODUCER (perl 5.40.3 | PCL):\n    our (@ga, $x); $x = 1;\n    sub t1 { local @ga = (\\$x); { local $ga[0] = \"tmp\"; } ref $ga[0] }\n    sub t4 { local @ga = ([1]); my $k = $ga[0]; { local $ga[0] = \"tmp\"; } ref $ga[0] }\n    sub t3 { @ga = (\\$x); my $k = $ga[0]; { local $ga[0] = \"tmp\"; } ref $ga[0] }     # no `local @ga`\n    print join(\"|\", t1(), t4(), t3()), \"\\n\";\n  perl: SCALAR|ARRAY|SCALAR      PCL: ||SCALAR\nAGREES (le.pl): at FILE level `@g = (\\$x); { local $g[0] = \"tmp\"; } ref $g[0]` (SCALAR), the hash twin, a bare `local $g[0];`.  So the fault needs the array ITSELF localized by a list assignment in the enclosing scope: the suspect is the element save taken from the array object `local @ga = ...` installed versus the one the restore writes to (two array objects: the dynamic binding`s and the saved one), or the s543g/s543l element-local path reading the pre-`local` array.  DISCRIMINATING MEASUREMENT, not taken: `local @ga; @ga = (\\$x); { local $ga[0] = \"tmp\" } ref $ga[0]` (the declaration without the list) and `local @ga = (\\$x); { local $ga[0] = \"tmp\"; print scalar @ga } scalar @ga` (is the element gone, or the whole array?).\n\nBAR: the reproducer; the hash twin (`local %h = (...)` + `local $h{k}`); a slice; three nested levels; a guard row beside the element-local rows of s543g / s543l.\n",
+   "frequency" : "rare",
+   "frequency_reason" : "needs `local @array = LIST` AND a nested `local $array[N]` of the same array; neither the corpora nor the 8,910-file search of docs/local-known-differences.md shows the pair",
+   "id" : "5800",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `local $a[0]` inside a block of a sub that has itself `local @a = (LIST)` restores NOTHING -- after the inner block the element is empty (`local @ga = (\\$x); { local $ga[0] = \"tmp\"; } ref $ga[0]` is \"\" in PCL, SCALAR in perl; an array reference in the slot the same)",
+   "triage" : "in",
+   "triage_reason" : "rare silent wrong: the restore of a localized element of a localized array"
+}

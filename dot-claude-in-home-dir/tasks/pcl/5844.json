@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-01",
+   "description" : "FILED s544b (Opus 5.5, 2026-12-01) while probing #5830 (scratch/s544b/probes/m3-05-refref.pl).\n\n    my $x = 1; my @a = (\\\\$x); my $s = $a[0]; print \"$$$s\\n\";        # perl 1   PCL 571632REF(0x2)\n    my @c; $c[0] = \\\\$x; my $r = $c[0]; print \"$$$r\\n\";             # perl 1   PCL ...REF(0x1)\n    my $v = \\\\$x; my @d = ($v); my $d0 = $d[0]; print \"$$$d0\\n\";  # perl 1   PCL ...REF(0x3)\n  Reading the element directly is right (`${${$a[0]}}` is 1).  Same on base ed478822 and on s544b: not #5830's mechanism (the element-store spelling fails too).\n\nSUSPECT: the scalar assignment of a ref-to-ref VALUE (an is-ref box whose referent is itself an is-ref box) out of an element keeps one level too many -- the family %p-param-copy's comment describes for a parameter (task #3081).\n",
+   "frequency" : "rare",
+   "frequency_reason" : "a REF to a REF stored in an array and copied out before the double deref; no instance known",
+   "id" : "5844",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a COPY of a ref-to-ref taken out of an array element derefs wrongly -- `my @a = (\\\\$x); my $r = $a[0]; print $$$r` prints a number glued to REF(0x..) (perl: 1); also after `$c[0] = \\\\$x`",
+   "triage" : "in",
+   "triage_reason" : "silent wrong deref of a copied ref-to-ref"
+}

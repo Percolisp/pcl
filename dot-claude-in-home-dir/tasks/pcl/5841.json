@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-01",
+   "description" : "FILED s544b (Opus 5.5, 2026-12-01) while probing #5797 (scratch/s544b/probes/m1-07-select.pl, m1-31-autoflush.pl, m1-34-select-local.pl of the s544b worktree).\n\n    open my $fh, \">\", \\my $buf or die; *STDOUT = $fh;\n    my $old = select(STDERR); my $back = select($old);   # perl: $old = GLOB(0x...), $back = main::STDERR\n  PCL: $old = \"main::STDOUT\".\n    { local *STDOUT = $fh; STDOUT->autoflush(1); print \"x\\n\" } print \"after\\n\";\n  perl: $buf = \"x\\nafter\\n\" (SelectSaver restores the selection to the anonymous glob of $fh, which keeps receiving the default output after the block) and $| = 1; PCL: `after` on stdout, $| = 0.\n\nCAUSE: pp_select answers gv_efullname of PL_defoutgv only when the stash entry under its name IS its effective GV (GvEGV); after `*STDOUT = $fh` STDOUT's GP is the anonymous glob's, so perl hands back a reference to that glob.  PCL keeps the selected handle as a NAME.\n",
+   "frequency" : "rare",
+   "frequency_reason" : "needs select / autoflush INSIDE a glob alias of STDOUT, and perl's own answer is surprising (the default output outlives the local); not found in the board dists",
+   "id" : "5841",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `select` while STDOUT holds a glob alias answers \"main::STDOUT\" where perl answers a GLOB ref to the aliasing glob -- `select($old)`, SelectSaver and IO::Handle::autoflush then re-select STDOUT instead of the alias, and $| reads the other handle",
+   "triage" : "in",
+   "triage_reason" : "silent difference of select's value under a STDOUT alias"
+}

@@ -63,3 +63,27 @@ Review task IDs used today: 5795 5796 5797 (the review's range runs to 5809).
   code merges unrounded, -121 .. -128).  The round`s exclusive legs and s544b`s bars share the box through heavy.sh.
 * NEXT: s544b`s merge = -129 (the review probes perl -> main -> tree per member); the round`s baselines by edit; then the
   fresh sample, fetched and run ONCE (`docs/rosetta-plan.md` step 5) -- brief it when a slot frees.
+
+## 12:4x  The USER: one of the two tasks has waited 36 minutes -- check and fix
+* CHECKED (holders, queue, wrapper processes, every leg log's time): nothing is hung.  THE ROUND's "waiting" is its board
+  chunks running (two lanes, six chunks f e d c b a, 27-40 min each: f and e done 12:32 / 12:35 with no NEW row, d and c
+  running, expected 13:10 / 13:20).  TWO REAL FAULTS, both s544b's use of the box: (1) it held THREE slots with more
+  queued, so the round's chunk d waited 3 min and chunk c 5 min for a slot -- told at 12:33 to keep to two; (2) its leg
+  `comp2.sh`, queued 12:27:34, has no process and no log while its STOP.md says "in flight" -- told at 12:43 not to wait
+  for it and to re-queue it; and to write its owed records while its bars run instead of blocking on a waiter.
+* FOR THE NEXT BRIEF (a rule to add to the start message of every batch that shares the box): at most TWO legs queued or
+  running; after queuing a leg, verify within a minute that its queue line has a live waiter or a START line; while legs
+  run, do the records -- never block on a foreground wait longer than the shortest leg.
+
+## 13:4x  s544b MERGED = MAIN-READY-129 `fb856a9c` (v2-18100): three ordinary bugs; THE ROUND runs alone (its companion holds the box)
+* The merge gate: 382 files / 12,750 rows PASS, ROSETTA 626 of 650 (`~/pcl-agent-scratch/s544/review/legs/gate-129.log`).  Closed #5797
+  #5796 #5830 #5831 #1437.  Triage 11 ordinary + 107 rare.  CI of the -128 pushes: green.
+* THE ROUND measures `ed478822` (-128) and says so: -129 is NOT in it (three `cl/` + `Pl/` changes: handle aliasing, the chained
+  `local`, the element cell) -- the next round covers it; a board file that aliases STDOUT / STDERR (Capture-Tiny: 25 files, base =
+  tree by the batch) is the place to look first.
+* THE SECOND SLOT IS FREE.  Not filled while the round`s companion legs hold the whole box (exclusive, about an hour).  NEXT, in
+  order: the round`s merge (baselines by edit; its numbers into CLAUDE.md / STATUS); then THE FRESH SAMPLE (`docs/rosetta-plan.md`
+  step 5: fetched and run ONCE -- to be briefed; it is the measurement the held-out corpus can no longer give); the ordinary list
+  (`tools/task-triage.pl --list in-silent-ordinary`, 11) picks the fix batch after it.
+* CLAUDE.md is at 39,713 of 40,000 characters after -129: the next Test Status edit must SHORTEN the head sentence
+  (`review/apply-status.pl`, its HEAD-TEXT argument).

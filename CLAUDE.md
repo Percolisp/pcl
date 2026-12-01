@@ -400,11 +400,11 @@ from the review rounds".
 
 ## Test Status -- CURRENT NUMBERS
 
-**s544, 2026-12-01: main = MAIN-READY-128 `e0b259bd` (generation v2-18000; s543 merged twenty-eight batches, MAIN-READY-99 .. -126, each with its sha and content in `docs/session-log.md` s543; s544: s544a = -127, a plain-scalar object is copied before a mutator; s543ag = -128, THE SECOND STRUCTURAL BATCH, the builtin class table).**  Gate
-**382 files / 12,743 rows `Result: PASS`** (measured on merged main); full
+**s544, 2026-12-01: main = MAIN-READY-129 `fb856a9c` (generation v2-18100; s543 merged twenty-eight batches, MAIN-READY-99 .. -126, each with its sha and content in `docs/session-log.md` s543; s544: s544a = -127, a plain-scalar object is copied before a mutator; s543ag = -128, the builtin class table; s544b = -129, three ORDINARY bugs: `*STDOUT = $fh` redirects, a chained `local` of one hash, a reference in a list-filled element).**  Gate
+**382 files / 12,750 rows `Result: PASS`** (measured on merged main); full
 sweep **TOTAL passing 18,829**, GATE clean; corpus-diff population 111
 files; ir-conform 337 / 0; ir-host-leak 31; **EVERYDAY 116 of 122
-(95.1 %)**; **ROSETTA 626 of 650 (96.3 %; the held-out corpus, `tools/rosetta-corpus run`; 547 before the fix batches)**; **13 live IN silent wrongs of ORDINARY code + 103 of rare spellings** (the census moves tasks to ordinary: a rise is the census working) (the two numbers
+(95.1 %)**; **ROSETTA 626 of 650 (96.3 %; the held-out corpus, `tools/rosetta-corpus run`; 547 before the fix batches)**; **11 live IN silent wrongs of ORDINARY code + 107 of rare spellings** (the census moves tasks to ordinary: a rise is the census working) (the two numbers
 `tools/task-triage.pl` prints; exit criterion 1 counts the FIRST since the USER's ruling of 2026-11-24, the
 rare ones are listed known divergences; the split is a first pass from the subjects);
 CPAN board (the round s543ac, measured on MAIN-READY-120, the oracle refreshed): **672
@@ -429,7 +429,7 @@ end (`docs/not-supported.md` ns-escaping-filehandle; the open half is
 s543a, except from a BEGIN / END / `use` body (#5101).  Cost flags kept by the s536 rule (each with its numbers in `docs/session-log.md` s543 at its merge): s543g `local($h{k}) = g(...)` +29 %;
 s543j a valued `local` slice tail +58 % a call; s543n bareword `print OUT` +9.5 %, `<IN>` +6.7 %; s543m the drop flush's test, `@a = ()` +81 %,
 `$h{k} = undef` +36..47 % (#5540); s543l `local $a[1]` +12 %, `local %INC` +23 %; **s543t a sub that MATCHES +8.9 % in a loop (a sub
-without a match is back in noise since s543t2, #5545)**; s543v a slice store from its own array +15.5 % (the copy); s543ab a captured no-initialiser `my` reset at each call +11.4 %; s544a a plain-scalar object's own `++` without `=` +85 % (the copy)$1 its pole functions, `log10` .., keep the trap mask).
+without a match is back in noise since s543t2, #5545)**; s543v a slice store from its own array +15.5 % (the copy); s543ab a captured no-initialiser `my` reset at each call +11.4 %; s544a a plain-scalar object's own `++` without `=` +85 % (the copy); s544b an array of scalar references built and read +5.7 % (s543y's `\b` and s543z's POSIX call costs were taken back by s543ae; its pole functions, `log10` .., keep the trap mask).
 
 **REPLACED IN PLACE at every merge (one paragraph); the previous paragraph
 moves to the top of `docs/claude-md/HISTORY.md` part 1.**  This is the only

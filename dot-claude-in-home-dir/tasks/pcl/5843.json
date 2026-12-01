@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-01",
+   "description" : "FILED s544b (Opus 5.5, 2026-12-01) while probing #5797's `close STDOUT` through an alias (scratch/s544b/probes/m1-22-close2.pl).\n\n    open my $g, \">\", \\my $b2 or die; my $r2 = close $g; my $p2 = print $g \"y\\n\";\n    print \"close=\", ($r2?1:0), \" print-after=\", ($p2?1:0), \" b2=[$b2]\\n\";\n  perl 5.40.3: close=1 print-after=0 b2=[]   PCL (base ed478822 and s544b): close=1 print-after=1 b2=[y]\n\nA file handle is right (print after close fails).  The in-memory stream evidently stays writable after `close`, so %p-writable-stream lets the write through.  Probe the read side too (`<$g>` after close).\n",
+   "frequency" : "rare",
+   "frequency_reason" : "printing to a closed handle is an error path; only its return value or the buffer afterwards shows the difference",
+   "id" : "5843",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): print to a CLOSED in-memory handle succeeds and appends -- `open my $g, \">\", \\my $b; close $g; print $g \"y\"` returns 1 and $b becomes \"y\" (perl: print returns false, $b stays empty)",
+   "triage" : "in",
+   "triage_reason" : "silent wrong: a write after close lands in the buffer"
+}

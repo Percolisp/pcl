@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-01",
+   "description" : "FILED s544b (Opus 5.5, 2026-12-01) while probing #5797 (scratch/s544b/probes/m1-12-saveglob.pl of the s544b worktree); base ed478822.\n\n    open my $fh, \">\", \\my $buf or die;\n    my $old = *STDOUT;\n    *STDOUT = $fh; print \"captured\\n\";\n    *STDOUT = $old; print \"restored\\n\";\n    print STDERR \"buf=[$buf]\\n\";\n  perl 5.40.3: buf=[captured], `restored` on stdout.  s544b: buf=[captured restored].  (Base: both on stdout -- #5797.)\n\nCAUSE: a PCL glob VALUE is a NAME (package + name; p-typeglob), not perl's GV copy sharing the GP, so `*STDOUT = $old` copies STDOUT's CURRENT IO onto itself.  The glob-identity family: #3868 (local *FH frames hand a scope's glob to the values made in it), #3491 (one struct per stash entry).  The `local *STDOUT = $fh` spelling (the ordinary capture idiom) is right since s544b.\n",
+   "frequency" : "rare",
+   "frequency_reason" : "the save-and-restore of STDOUT through a glob VALUE in a scalar was not found in ~/.cpan/build (`my $x = *STDOUT` once, Clone t/06refcnt.t, not a restore); real code uses local *STDOUT or a dup",
+   "id" : "5840",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a glob VALUE of a standard handle saved in a scalar does not restore it -- `my $old = *STDOUT; *STDOUT = $fh; ...; *STDOUT = $old;` leaves STDOUT on $fh (perl: back on the old handle)",
+   "triage" : "in",
+   "triage_reason" : "a silent wrong in a perl program that redirects STDOUT through a saved glob value"
+}

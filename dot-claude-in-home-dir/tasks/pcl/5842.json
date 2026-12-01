@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-01",
+   "description" : "FILED s544b (Opus 5.5, 2026-12-01) with #5796's fix (Parser2 _local_rhs_reads_operand; ir-spec 7.2 \"A CHAIN of locals\").\n\n    our ($x, $y) = (1, 2); { local $x = local $y = $y * 10; print \"$x $y\\n\" }   # perl 20 20\n  base ed478822: 0 0 (the hoist `local $y; local $x = $y = $y * 10` read the new undef: SILENT); s544b: refused, loud, trappable, at its statement.\n    our @b = (1); { local @b = local(@b) = (@b, 2); print \"@b\\n\" }   # perl 1 2\n  base: right (the inner local was dropped -- a drop that was silently wrong for scalars, hashes and elements, #5796); s544b: refused.\n\nWHAT WOULD MAKE IT RIGHT: evaluate the link's right side into a temporary BEFORE the hoisted local (`my $t = RHS; local $y; local $x = $y = $t;` -- the link's scalar / list context decides the temporary's sigil), the shape `delete local`'s $keep copy already uses in _hoist_local_term.  Not done: no program found that reads its own target in a chained local.\n",
+   "frequency" : "rare",
+   "frequency_reason" : "a chained local whose right side reads its own target: none in the 8,910 CPAN / core files of the s544 local search (the chains are Mojolicious and cpanminus, constant right sides); perl's own op/array.t chains with qw()",
+   "id" : "5842",
+   "status" : "pending",
+   "subject" : "LOUD (rare): a chain link of `local`s whose own right side READS what it localizes -- `local $x = local $y = $y * 10`, `local $h{a} = local $g{b} = $g{b} + 1`, `local @b = local(@b) = (@b, 1)` -- is the #3370 refusal (perl: the right side reads the old value)",
+   "triage" : "in",
+   "triage_reason" : "a loud refusal of valid perl (was a silent wrong for two spellings)"
+}
