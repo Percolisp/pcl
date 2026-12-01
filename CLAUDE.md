@@ -539,6 +539,7 @@ of every entry (what it found, what it ruled) is in
   criteria, the triage rule.  A brief names IN tasks only; read it before writing one.
 - `rosetta-plan.md` — THE HELD-OUT SAMPLE (USER s543: the next session's main work): the corpus, the number
   (547 of 652 on -110), the census -> causes -> fix batches, the fresh sample.  Read it before a Rosetta brief.
+- `method-review-s545.md` — HOW WE WORK (USER s545): bugs come by KIND of program; sample, census, fix the head; what to stop.  Read before planning a session.
 - `not-supported.md` — deliberate non-support (stable `ns-` ids).
 - `local-known-differences.md` — `local`: nine rare differing forms by example; LISTED, not ported (USER s544).
 - `production-readiness-review-s513.md` — before quoting a production date.

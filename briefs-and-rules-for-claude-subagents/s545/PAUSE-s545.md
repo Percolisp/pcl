@@ -207,3 +207,19 @@
   advance).  **#5882 (a list-context call as `is_deeply`'s name) goes to s545b: it is in the TAP layer** -- told to s545b.
 * RUNNING: WP3, WP7, s545b, s545c (four).  WP5 last; it is the least important package after WP1's finding (generated cells
   are neighbours, and neighbours are mostly rare).
+
+## 00:1x (2026-12-02)  WP7 BACK; THE METHOD REVIEW DOCUMENT WRITTEN: `docs/method-review-s545.md` (WP3's section pending)
+* **WP7** (`method/wp7/REPORT.txt`): flagging "unverified" works only for modules / import lists / regex features (built from
+  Rosetta it flags all 33 Test2::V0 and all 27 plan-twice programs) and falsely flags 19-50 % of correct programs; finer
+  signatures are no better than "flag long programs"; one harmless use verifies a broken construct for everyone.  An opt-in
+  notice at most; no refusal mode.
+* **WP5 NOT RUN, on purpose** (the ledger: source-against-source cells are rare spellings 18 to 4; rare is listed): said in
+  the document's section 7.
+* **THE DOCUMENT**: sections 1 (the answer), 2 ledger, 3 how much is left + the failed prediction, 4 parse check, 5 flagging,
+  6 others, 7 the reducer PENDING (WP3 still runs; `ulimit` in place, 0 kernel kills since 23:40), 8 the recommended way of
+  working (A sample by KIND -- next: scripts that read input, a random CPAN sample, synopses, one-liners; B first-run
+  instruments; C no neighbour probes, source reads on demand; D companion-quick per code merge; E lighter batches; F the
+  contract sentence; G two small tools), **9 THE USER'S SEVEN DECISIONS**.  Indexed: CLAUDE.md Deep-Dives, REFERENCE.md,
+  DECIDED `## s545` (findings, not rulings).
+* TO DO when WP3 reports: its section 7; then tell the USER the document is complete.
+* RUNNING: WP3, s545b, s545c.
