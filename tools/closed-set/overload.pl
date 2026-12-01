@@ -48,6 +48,16 @@
 #                              overloading class; the result is then stringified
 #   noov                       `no overload KEY' after `use overload KEY => ...,
 #                              '""' => ...'; then overload::Method / Overloaded
+# The PLAIN-SCALAR object kind (s544a, #1006's open face; every other cell
+# builds a hash or an array object): `bless \$v', its state IN the scalar, the
+# mutator's handler changing the scalar in place.  Per mutator key (`++' `--'
+# and the assignment variants):
+#   sc-own1 / sc-own2          the key's own handler, no `=', the object held by
+#                              ONE variable / by TWO (`my $c = $o; $c OP= 3')
+#   sc-copy1 / sc-copy2        the same with a `=' copy constructor
+#   sc-fb0 / sc-fb1            no `=', fallback 0 / 1, held by two
+#   sc-nm                      `nomethod' only, held by two
+#   sc-via                     `++' / `--' through `+=' / `-=', held by two
 # Each handler logs (its key, the second argument, the swapped flag,
 # nomethod's fourth argument, its call context) and returns a tag, so a cell
 # prints WHICH handler ran, WITH WHAT, and whether its result was used as is.
@@ -168,6 +178,11 @@ sub H {
 }
 EOP
 
+# The plain-scalar kind's HEAD: d() also shows a SCALAR object's value (the
+# other cells keep $HEAD byte for byte).
+(my $HEAD_SC = $HEAD) =~ s/\$t eq 'ARRAY' \? \$v->\[0\] : \$t\)/\$t eq 'ARRAY' ? \$v->[0] : \$t eq 'SCALAR' ? \$\$v : \$t)/
+  or die "overload.pl: the HEAD's d() changed; update \$HEAD_SC\n";
+
 my $TAIL = <<'EOP';
 my $r = eval { EXPR };
 if ($@) { print "DIED\n"; print STDERR "EVAL-ERR: $@" } else { print "R=", d($r), "\n" }
@@ -193,8 +208,9 @@ sub _class {
   push @pairs, "fallback => $fb" if defined $fb;
   $s .= "use overload " . join(",\n  ", @pairs) . ";\n" if @pairs;
   $s .= "no overload " . join(", ", map { "'" . _q($_) . "'" } @{ $x{no} }) . ";\n" if $x{no};
-  $s .= $hashobj ? "sub new { my (\$c, \$v) = \@_; bless { v => \$v }, \$c }\n"
-                 : "sub new { my (\$c, \$v) = \@_; bless [ \$v ], \$c }\n";
+  $s .= $x{scalar}  ? "sub new { my (\$c, \$v) = \@_; bless \\\$v, \$c }\n"
+      : $hashobj    ? "sub new { my (\$c, \$v) = \@_; bless { v => \$v }, \$c }\n"
+                    : "sub new { my (\$c, \$v) = \@_; bless [ \$v ], \$c }\n";
   return $s;
 }
 
@@ -204,7 +220,7 @@ sub _cell {
   my $hashobj = $k eq '@{}' ? 1 : 0;
   my $src = "# closed-set cell: overload $k $o{axis}\n";
   $src .= "use feature 'bitwise';\n" if $k =~ /\.$|\.=$/ || $k eq '~.';
-  $src .= $HEAD;
+  $src .= $o{scalar} ? $HEAD_SC : $HEAD;
   my %lx;
   if ($o{pkeys}) {        # a PARENT class OP, which OL inherits from
     $src .= _class('OP', $o{pkeys}, $o{pfb}, $hashobj);
@@ -212,10 +228,11 @@ sub _cell {
   }
   $lx{ret} = $o{ret} if $o{ret};
   $lx{no}  = $o{no}  if $o{no};
+  $lx{scalar} = 1 if $o{scalar};
   $src .= _class('OL', $o{keys}, $o{fb}, $hashobj, %lx);
   $src .= _class('OM', $o{keys2} // ['neg'], $o{fb2}, $hashobj);
   $src .= "package main;\nmy \$o = OL->new(5);\nmy \$p = OM->new(7);\n";
-  my $e = expr_of($k, $o{cat}, $o{side});
+  my $e = $o{held} ? held_expr($k, $o{held}) : expr_of($k, $o{cat}, $o{side});
   (my $t = $TAIL) =~ s/EXPR/$e/;
   my $extra = $o{extra} // '';
   $t =~ s/EXTRA/$extra/;
@@ -251,6 +268,45 @@ sub wide_axes {
   $ax{'noov'} = { keys => [$k, $keep], no => [$k], side => 'L',
                   extra => "print \"MO=\", (defined(overload::Method(\$o, '$kq')) ? \"M\" : \"U\"), (overload::Overloaded(\$o) ? 1 : 0), \"\\n\";\n" };
   return \%ax;
+}
+
+# The plain-scalar object kind (s544a): the axes of a MUTATOR key K (`++',
+# `--', an assignment variant), each handler changing the scalar IN PLACE, so a
+# cell shows whether the mutator ran on the object both variables hold or on
+# a copy (perl copies a plain scalar ITSELF when there is no `=': gv.c's
+# copy_amg case).  held = 1 / 2: the object held by one variable / by two.
+sub scalar_axes {
+  my ($k) = @_;
+  my %ret = (
+    '++' => 'do { ${$x}++; $x }',
+    '--' => 'do { ${$x}--; $x }',
+    '='  => 'do { my $c = ${$x}; bless \$c, ref $x }',
+    'nomethod' => 'do { ${$x} = ${$x} + 100; "NM($op)" }',
+  );
+  my $mut = 'do { ${$x} = ${$x} + 10; $x }';      # every assignment variant
+  my $own = $ret{$k} // $mut;
+  my %ax = (
+    'sc-own1'  => { keys => [$k],      held => 1, ret => { $k => $own } },
+    'sc-own2'  => { keys => [$k],      held => 2, ret => { $k => $own } },
+    'sc-copy1' => { keys => [$k, '='], held => 1, ret => { $k => $own, '=' => $ret{'='} } },
+    'sc-copy2' => { keys => [$k, '='], held => 2, ret => { $k => $own, '=' => $ret{'='} } },
+    'sc-fb0'   => { keys => [$k], fb => 0, held => 2, ret => { $k => $own } },
+    'sc-fb1'   => { keys => [$k], fb => 1, held => 2, ret => { $k => $own } },
+    'sc-nm'    => { keys => ['nomethod'], held => 2, ret => { nomethod => $ret{nomethod} } },
+  );
+  if ($k eq '++' || $k eq '--') {
+    my $via = $k eq '++' ? '+=' : '-=';
+    $ax{'sc-via'} = { keys => [$via], held => 2, ret => { $via => $mut } };
+  }
+  return \%ax;
+}
+
+# The expression of a plain-scalar cell: the mutator on $o itself (held by
+# one variable) or on a second variable holding the same object.
+sub held_expr {
+  my ($k, $held) = @_;
+  my $op = ($k eq '++' || $k eq '--') ? "$k" : " $k 3";
+  return $held == 1 ? "\$o$op; \$o" : "my \$c = \$o; \$c$op; \$c";
 }
 
 sub _slug {
@@ -328,6 +384,16 @@ sub cells {
                               keys2 => $x->{keys2}, fb2 => $x->{fb2}, side => $x->{side},
                               pkeys => $x->{pkeys}, pfb => $x->{pfb}, ret => $x->{ret},
                               no => $x->{no}, extra => $x->{extra}) };
+    }
+    # the plain-scalar object kind (s544a), after the widened axes
+    if ($asg || $k eq '++' || $k eq '--') {
+      my $s = scalar_axes($k);
+      for my $a (sort keys %$s) {
+        my $x = $s->{$a};
+        push @c, { id => 'o-' . _slug($k) . "-$a", set => 'overload', name => $k, shape => $a,
+                   src => _cell(key => $k, cat => $ct, axis => $a, keys => $x->{keys}, fb => $x->{fb},
+                                side => 'L', ret => $x->{ret}, scalar => 1, held => $x->{held}) };
+      }
     }
   }
   return \@c;
