@@ -5385,7 +5385,8 @@
     ("--" :mutator :subst ("-=" "-"))
     ;; the dereference keys always delegate (perl's `return left')
     ("${}" :deref) ("@{}" :deref) ("%{}" :deref) ("&{}" :deref) ("*{}" :deref)
-    ;; the copy constructor: member 4 (#1006)
+    ;; the copy constructor, asked by the copy step (%p-mutator-operand) when
+    ;; the class has no `=': perl's own copy of a plain scalar (%p-amagic-copy)
     ("=" :copy))
   "perl's overload keys (%overload::ops less `nomethod' / `fallback' and the
    OUT key `~~'), one row each: see the section comment.")
@@ -5448,7 +5449,8 @@
       (:assign  (%p-amagic-assign row a b))
       (:unary   (%p-amagic-unary row a b))
       (:mutator (%p-amagic-incdec row a))
-      (:deref   (values nil nil)))))
+      (:deref   (values nil nil))
+      (:copy    (%p-amagic-copy a)))))
 
 (defun %p-amagic-binary (row a b)
   "A binary key after the LEFT operand's own handler missed: the RIGHT
@@ -5563,20 +5565,73 @@
 
 (defun %p-amagic-incdec (row a)
   "`++' / `--' after A's own handler missed (the own handler is a MUTATOR,
-   called by %p-incdec-overload): the first switch's substitute (the new
-   value REPLACES the place), else not_found, whose `nomethod' call is a
-   mutator too (its value discarded, A kept)."
+   called by %p-incdec-overload): the first switch's substitute -- the
+   assignment variant, a MUTATOR run on the copy step's object
+   (%p-mutator-operand: gv.c 3814 `force_cpy = 1'), whose answer is
+   discarded and whose object is the new value; else the base key, whose
+   answer REPLACES the place (no copy: gv.c 3817 `force_cpy = 0') -- else
+   not_found, whose `nomethod' call is a mutator too (its value discarded,
+   the object -- copied the same way -- the new value)."
   (let* ((lf (%p-amagic-fallback a))
          (ga (and (%p-fb-allows-p lf) (p-find-overload a (first (%ar-subst row)))))
          (g (and (%p-fb-allows-p lf) (null ga) (p-find-overload a (second (%ar-subst row))))))
     (cond
       ((null lf) (values nil nil))
       ;; the assignment variant: a MUTATOR (perl's sv_inc discards its answer)
-      (ga (p-call-overload ga a 1 :mutator) (values a t))
+      (ga (let ((m (%p-mutator-operand a)))
+            (p-call-overload ga m 1 :mutator)
+            (values m t)))
       (g (values (p-call-overload g a 1 :mutator) t))
-      (t (multiple-value-bind (v hit) (%p-amagic-not-found row a nil lf nil)
-           (declare (ignore v))
-           (if hit (values a t) (values nil nil)))))))
+      (t (%p-amagic-not-found row a nil lf nil)))))
+
+(defun %p-amagic-copy (a)
+  "The copy constructor `=' when A's class has no `=' handler -- asked by the
+   copy step (%p-mutator-operand) before a mutator: perl's FIRST switch, `case
+   copy_amg' (gv.c 3845-3864), entered only under a fallback that allows it
+   (> AMGfallNEVER).  A PLAIN-SCALAR referent is copied by perl itself
+   (newSVsv, blessed into the same stash): two values, that fresh object and
+   T.  Every other referent answers NIL NIL -- no copy, the mutator runs on A
+   (see the :OTHER arm).  A dispatch over the referent's kind, both kinds
+   named (rule 12)."
+  (ecase (%p-copy-referent-kind a)
+    (:plain-scalar
+     (if (%p-fb-allows-p (%p-amagic-fallback a))
+         (values (%p-copy-plain-scalar-object a) t)
+         ;; fallback => 0: perl skips the first switch and reaches not_found
+         ;; -- for a SHARED object nomethod("=") or `Operation "="' (probed
+         ;; 5.40.3); PCL cannot tell shared, the mutator runs on A (listed:
+         ;; docs/not-supported.md ns-overload-copy-constructor)
+         (values nil nil)))
+    ;; MUTATE IN PLACE: a hash, array, code or glob referent, a scalar that
+    ;; holds a reference, an lvalue -- perl's switch breaks to not_found, and
+    ;; for a SHARED object calls nomethod("="), runs the ordinary operation
+    ;; under fallback 1 (in place), or dies `Operation "="'; PCL cannot tell
+    ;; shared, the mutator runs on A (listed: ns-overload-copy-constructor)
+    (:other (values nil nil))))
+
+(defun %p-copy-referent-kind (a)
+  "gv.c copy_amg's test on the object A's referent, as a keyword:
+   :PLAIN-SCALAR when it is a scalar holding a PLAIN value --
+   `!SvROK(tmpRef) && SvTYPE(tmpRef) <= SVt_PVMG': a number, a string, undef,
+   a v-string, a tied scalar -- else :OTHER (an aggregate / code / glob
+   referent; a scalar holding a reference, a filehandle -- a glob reference
+   -- or %ENV's marker; a glob value, which is a PVGV; an lvalue, a PVLV).
+   %p-plain-scalar-referent-p is the reftype half of the test."
+  (if (and (%p-plain-scalar-referent-p a)
+           (let ((v (p-box-value (%p-ref-referent a))))
+             (not (or (%p-handle-payload-p v)
+                      (%p-hash-marker-p v)
+                      (and (p-magic-cell-p v) (eq (p-magic-cell-kind v) :lvalue))))))
+      :plain-scalar
+      :other))
+
+(defun %p-copy-plain-scalar-object (a)
+  "perl's own copy of the plain-scalar object A (gv.c 3857-3862): a NEW
+   scalar holding the referent's value -- `my $c = $$a', so a tied referent
+   is FETCHed once -- blessed into A's class, as a reference."
+  (let ((c (make-p-box nil)))
+    (box-set c (%p-ref-referent a))
+    (p-bless (p-backslash c) (p-get-class a))))
 
 (defun %p-amagic-not-found (row a b lf rf)
   "perl's `not_found:' (gv.c): `nomethod' -- the LEFT table's, else the RIGHT
@@ -5589,10 +5644,27 @@
          (nl (and lf (p-find-overload a "nomethod")))
          (nr (and (null nl) rf (p-find-overload b "nomethod"))))
     (cond
-      (nl (values (p-call-overload nl a b (if (eq (%ar-arity row) :assign) :mutator nil) op) t))
+      (nl (%p-amagic-nomethod-left row nl a b lf))
       (nr (values (p-call-overload nr b a t op) t))
       ((and (%p-fb-default-p lf) (%p-fb-default-p rf)) (values nil nil))
       (t (%p-amagic-croak row a b lf rf)))))
+
+(defun %p-amagic-nomethod-left (row nl a b lf)
+  "The LEFT table's `nomethod' NL for ROW's key (gv.c not_found, lr = -1),
+   called with the key's name as a fourth argument.  For a MUTATOR it runs on
+   the copy step's object (%p-mutator-operand; gv.c 4129, `force_cpy'): an
+   assignment variant always (4017 `force_cpy = force_cpy || assign'), its
+   answer assigned; `++' / `--' when the fallback allows the first switch
+   (3814 / 3822 set force_cpy there, and only there), its answer discarded and
+   the object the new value.  Any other key: no copy, the answer is the
+   operator's value."
+  (let ((op (%ar-key row)))
+    (ecase (%ar-arity row)
+      (:assign (values (p-call-overload nl (%p-mutator-operand a) b :mutator op) t))
+      (:mutator (let ((m (if (%p-fb-allows-p lf) (%p-mutator-operand a) a)))
+                  (p-call-overload nl m b nil op)
+                  (values m t)))
+      ((:binary :unary) (values (p-call-overload nl a b nil op) t)))))
 
 (defun %p-amagic-croak (row a b lf rf)
   "perl's `Operation \"KEY\": no method found' die (gv.c), raised in ONE place:
@@ -13068,16 +13140,33 @@ per element."
 ;;; other holders keep the old value: Math::BigInt's `++' is binc in place,
 ;;; and `for (my $i = 0; $i < 5; $i++) { push @a, $i }' under `use bigint'
 ;;; keeps 0 1 2 3 4 in perl.  PCL has no reference counts, so it copies
-;;; whenever the class HAS a `=' handler (the value is perl's either way; an
-;;; unshared object gets one extra `=' call and a new identity) and mutates
-;;; in place when it has none (perl dies there if the object is shared and
-;;; not a plain scalar -- not a working program).
+;;; whenever perl WOULD copy a shared object (the value is perl's either way;
+;;; an unshared object gets one extra copy and a new identity): through the
+;;; class's `=' handler when it has one, else -- a PLAIN-SCALAR object
+;;; (`bless \$n') under a fallback that allows it -- through perl's own copy
+;;; (gv.c `case copy_amg', %p-amagic-copy; task #1006, s544a).  Any other
+;;; object without `=' is mutated in place (perl, for a SHARED one, calls
+;;; nomethod("="), mutates in place under fallback 1, or dies `Operation "="':
+;;; the listed difference, docs/not-supported.md ns-overload-copy-constructor).
+;;; THE SITES (gv.c's force_cpy list, 4111-4131), each through this function:
+;;; an own `OP=' handler (%p-assign-op), an own `++' / `--'
+;;; (%p-incdec-overload), `++' / `--' through `+=' / `-=' (%p-amagic-incdec),
+;;; `nomethod' for an assignment variant or -- under a fallback that allows the
+;;; first switch -- for `++' / `--' (%p-amagic-nomethod-left).  NOT copied, as
+;;; in perl: `OP=' autogenerated from `OP' and `++' from `+' (their answer
+;;; replaces the place; gv.c 4129 `method + assignshift == off' fails, 3817
+;;; `force_cpy = 0'), and a RIGHT operand's handler (lr = 1).
 (defun %p-mutator-operand (val)
-  "The object a MUTATOR handler runs on: VAL copied through its class's `='
-   copy constructor -- handler(VAL, undef, '') -- when the class has one,
-   else VAL itself.  See the section comment above."
+  "THE COPY STEP: the object a MUTATOR handler runs on -- VAL copied through
+   its class's `=' copy constructor (handler(VAL, undef, '')) when the class
+   has one, else through the dispatcher's `=' row (%p-amagic-copy: perl's own
+   copy of a plain-scalar object), else VAL itself.  See the section comment
+   above: every mutator site comes here."
   (let ((cp (p-find-overload val "=")))
-    (if cp (p-call-overload cp val nil nil) val)))
+    (if cp
+        (p-call-overload cp val nil nil)
+        (multiple-value-bind (copy hit) (%p-amagic-call "=" val nil)
+          (if hit copy val)))))
 
 (defun %p-assign-op (key c d plain)
   "The new value of `C KEY D' (KEY one of \"+=\" .. \"^=\") when an operand is

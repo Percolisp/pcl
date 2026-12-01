@@ -23,7 +23,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 60;
+plan tests => 61;
 
 sub run_cl {
     my ($code) = @_;
@@ -1190,6 +1190,40 @@ PL
     my $want = `perl $pl_file 2>&1`;
     is(run_cl($prog), $want, '#5501: an overloaded assignment key is called as a mutator and its result assigned; the `=` copy constructor keeps a shared object\'s other holder (perl oracle)');
 }
+
+# #1006 (s544a): a PLAIN-SCALAR object (`bless \$n`) whose class has a mutator
+# and NO `=' is copied by perl ITSELF before the mutator (gv.c `case
+# copy_amg'), so a second holder keeps its value -- PCL mutated in place.  The
+# copy step runs at every mutator site perl copies at: an own `++' / `OP=',
+# `++' through `+=', nomethod for `+=' and `++' (and, for a class WITH `=',
+# `++' through `+=' now copies too).  Values only: an object held ONCE gets a
+# new address in PCL (docs/not-supported.md ns-overload-copy-constructor).
+oracle_row(<<'PL', '#1006: a plain-scalar object without `=` is copied before a mutator, at every site perl copies at');
+package Num;
+use overload '++' => sub { ${$_[0]}++; $_[0] }, '+=' => sub { ${$_[0]} += $_[1]; $_[0] },
+             '""' => sub { ${$_[0]} };
+sub new { my $n = $_[1]; bless \$n, $_[0] }
+package Fb1; our @ISA = ('Num'); use overload fallback => 1;
+package NMs; use overload nomethod => sub { ${$_[0]} += 100; "NM($_[3])" };
+sub new { my $n = $_[1]; bless \$n, $_[0] }
+package Via; use overload '+=' => sub { ${$_[0]} += 10; $_[0] }, '""' => sub { ${$_[0]} };
+sub new { my $n = $_[1]; bless \$n, $_[0] }
+package ViaH; our $copies = 0;
+use overload '+=' => sub { $_[0]{n} += 10; $_[0] }, '""' => sub { $_[0]{n} },
+             '=' => sub { $ViaH::copies++; bless { n => $_[0]{n} }, ref $_[0] };
+sub new { bless { n => $_[1] }, $_[0] }
+package Bool; use overload '0+' => sub { ${$_[0]} }, '++' => sub { $_[0] = ${$_[0]} + 1 }, fallback => 1;
+package main;
+my $o = Num->new(5); my $c = $o; $c++; $c += 10; print "own: o=$o c=$c ", ref($c), "\n";
+my $f = Fb1->new(5); my $g = $f; ++$g; print "fallback 1: f=$f g=$g\n";
+my $u = Num->new(1); $u++; $u += 2; ++$u; my $r = $u++; print "held once: u=$u r=$r ", ref($u), "\n";
+sub bump { $_[0]++ } my $b = Num->new(7); my $b2 = $b; bump($b2); print "\$_[0]: b=$b b2=$b2\n";
+my $n = NMs->new(5); my $n2 = $n; $n2 += 1; my $m = NMs->new(5); my $m2 = $m; $m2++;
+print "nomethod: n=$$n n2=$n2 m=$$m m2=$$m2\n";
+my $v = Via->new(5); my $w = $v; $w++; print "++ via +=: v=$v w=$w\n";
+my $hv = ViaH->new(5); my $hw = $hv; $hw++; print "++ via += with =: hv=$hv hw=$hw copies=$ViaH::copies\n";
+my $t = bless \(my $d = 0), 'Bool'; my $t2 = $t; my $x = ++$t2; print "assigns \$_[0]: t=$$t t2=$t2 x=$x ", (ref($t2) || 'plain'), "\n";
+PL
 
 # s543af: rows checked against perl itself (the oracle), one program each.
 sub oracle_row {
