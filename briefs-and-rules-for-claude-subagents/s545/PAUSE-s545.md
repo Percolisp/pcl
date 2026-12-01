@@ -84,3 +84,22 @@
 * **s544c** waits for the USER's word on the sandbox (`SAMPLE-RULE.txt` last line PENDING); its reset numbers are in its
   tree, the confinement is ONE commit of its own (`e27d6cdf`).
 * CI: the two pushes of 19:2x (the round's merge, the re-key) are running -- READ THEM before s545a's or s544c's merge.
+
+## 20:1x  s544c reported NOT MERGE-READY (waiting on the sandbox answer since 18:29); THE STATE SET TO KEEP by the reviewing session
+* THE USER had not answered (asked three times from 18:2x on).  The USER's words were a question -- whether a VM is needed --
+  and a remark that it was not an order.  Of the three things left to choose from (wait, run unconfined, run confined), only
+  "run confined" neither blocks the USER's own first queue item nor takes a risk with the USER's account on the USER's
+  behalf, and the wrapper already existed as ONE commit (`e27d6cdf`, its tests green: 192 rows three times).  So:
+  `SAMPLE-RULE.txt` last line `STATE: KEEP`, the reasoning above it; the commit stays droppable; TO TELL THE USER plainly
+  that this was my call, and how to undo it.  No VM is built.
+* s544c resumed (SendMessage 20:1x): the confined Rosetta proof (must read 626 of 650, else STOP), then the build and THE ONE
+  RUN as EXCLUSIVE legs (s545a's gate and sweep run beside it), the census under the per-family rule, the full gate.
+  What it had done by its report: the tool test green, the plain Rosetta proof 626 of 650 (`scratch/s544c/rosetta-proof.log`,
+  END rc=0 18:15:40), the pin `a0c5b733`, N1-N5 implemented with rows, `docs/rosetta-plan.md` 7a.  It disclosed: three ~10 s
+  tool tests ran beside the round's exclusive companion before it noticed (18:2x); a `git reset --hard` lost uncommitted doc
+  edits, redone.
+* **CI RED on the notes-only push `1e8f086d`**: `Pl/t/perf-levers-13.t` row 4, the TIMED row `#2771` -- 2,000,000 prints took
+  1.98 s against `8 x perl + 0.5 s` = 1.87 s (perl 0.17 s), on a run whose gate took 1,098 s (the two pushes before it,
+  the same code, were green).  Re-run requested 20:1x (`gh run rerun --failed`).  IF THE RE-RUN IS GREEN: a load flake,
+  recorded here; IF IT IS RED AGAIN: `print` has crept to its bound on CI (s543n +9.5 %, s544b +2.2 %) -- a task, and it
+  blocks the next merge.  READ IT before s545a's or s544c's merge.
