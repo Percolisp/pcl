@@ -26,10 +26,10 @@
 #   * an UNREDUCED key's task names the t-file (the dumping-ground guard).
 #
 # GATE for baselines/cpan-board14-fails.tsv and (s543o) the Rosetta cause table
-# baselines/rosetta-causes.tsv -- the same checks, plus the table's SHAPE (five
-# fields, a verdict, a class of docs/rosetta-plan.md's eight, a name of the
-# manifest baselines/rosetta-corpus.tsv), because the census agents edit it
-# row by row and the runner trusts it; REPORT (counts via note(), never
+# baselines/rosetta-causes.tsv (s544c: and the fresh sample's, pwc-causes.tsv)
+# -- the same checks, plus the table's SHAPE (five fields, a verdict, a class
+# of docs/rosetta-plan.md's eight, a name of the corpus's manifest), because
+# the census agents edit it row by row and the runner trusts it; REPORT (counts via note(), never
 # a failing row) for perl-suite-fails.tsv, fail-baseline.tsv and
 # row-shortfall.tsv until #1836's batch moves them (ruling 8).
 #
@@ -52,7 +52,7 @@ use lib "$RealBin/../../tools/lib";
 use File::Basename qw(basename);
 use PCLCauses qw(parse_cause baseline_causes task_state);
 use PCLNsIds qw(read_ids);
-use PCLRosetta qw(read_manifest @CLASSES);
+use PCLRosetta qw(read_manifest @CLASSES corpus corpora);
 
 my $root   = "$RealBin/../..";
 my $store  = $ENV{PCL_TASK_STORE} // "$root/dot-claude-in-home-dir/tasks/pcl";
@@ -147,41 +147,46 @@ TODO: {
       or diag(show($board->{prob}{unreduced}));
 }
 
-# ── GATE: the Rosetta cause table (s543o; docs/rosetta-plan.md) ─────────────
-# The baseline of `tools/rosetta-corpus run`, edited row by row by the census
-# agents.  Its KEYS get the board's checks (check_row; the UNREDUCED check's
-# "t-file" is the program's name, so an UNREDUCED key's task must name the
-# program -- #2104 lists the seeded ones), and its SHAPE is checked here.
-my $rosetta_file = "$root/baselines/rosetta-causes.tsv";
-my $rosetta = scan($rosetta_file, 'rosetta', 0);
-ok($rosetta, 'the Rosetta cause table is readable') or BAIL_OUT("no $rosetta_file");
-note sprintf 'rosetta: %d rows', $rosetta->{rows};
-is(scalar @{ $rosetta->{prob}{grammar} || [] }, 0, 'rosetta: every cause is in the grammar (a leading marker with its key)')
-  or diag(show($rosetta->{prob}{grammar}));
-is(scalar @{ $rosetta->{prob}{id} || [] }, 0, 'rosetta: every NS: key is a live not-supported id')
-  or diag(show($rosetta->{prob}{id}));
-TODO: {
-    local $TODO = $strict ? undef : 'advisory in a git worktree: the task store is a checkout as old as the branch';
-    is(scalar @{ $rosetta->{prob}{task} || [] }, 0, 'rosetta: every task key is an OPEN task in the store (CLOSE-WITH-ROWS)')
-      or diag(show($rosetta->{prob}{task}));
-    is(scalar @{ $rosetta->{prob}{unreduced} || [] }, 0, 'rosetta: every UNREDUCED key\'s task names the program')
-      or diag(show($rosetta->{prob}{unreduced}));
-}
-{
-    my ($manifest, undef, $merr) = read_manifest("$root/baselines/rosetta-corpus.tsv");
-    ok($manifest, 'the Rosetta manifest is readable') or diag($merr);
+# ── GATE: the held-out corpora's cause tables (s543o; s544c) ────────────────
+# The baselines of `tools/rosetta-corpus [--corpus NAME] run` -- the Rosetta
+# corpus (docs/rosetta-plan.md sections 2-6) and, since s544c, the fresh
+# sample `pwc` (section 7) -- edited row by row by the census agents.  ONE
+# code path, a file per corpus (PCLRosetta::corpora names them).  Their KEYS
+# get the board's checks (check_row; the UNREDUCED check's "t-file" is the
+# program's name, so an UNREDUCED key's task must name the program -- #2104
+# lists Rosetta's seeded ones), and their SHAPE is checked here against the
+# corpus's manifest.
+for my $name (corpora()) {
+    my $cd = corpus($name);
+    my $table_file = "$root/$cd->{causes}";
+    my $table = scan($table_file, 'rosetta', 0);
+    ok($table, "the $name cause table is readable ($cd->{causes})") or BAIL_OUT("no $table_file");
+    note sprintf '%s: %d rows', $name, $table->{rows};
+    is(scalar @{ $table->{prob}{grammar} || [] }, 0, "$name: every cause is in the grammar (a leading marker with its key)")
+      or diag(show($table->{prob}{grammar}));
+    is(scalar @{ $table->{prob}{id} || [] }, 0, "$name: every NS: key is a live not-supported id")
+      or diag(show($table->{prob}{id}));
+    TODO: {
+        local $TODO = $strict ? undef : 'advisory in a git worktree: the task store is a checkout as old as the branch';
+        is(scalar @{ $table->{prob}{task} || [] }, 0, "$name: every task key is an OPEN task in the store (CLOSE-WITH-ROWS)")
+          or diag(show($table->{prob}{task}));
+        is(scalar @{ $table->{prob}{unreduced} || [] }, 0, "$name: every UNREDUCED key's task names the program")
+          or diag(show($table->{prob}{unreduced}));
+    }
+    my ($manifest, undef, $merr) = read_manifest("$root/$cd->{manifest}");
+    ok($manifest, "the $name manifest is readable ($cd->{manifest})") or diag($merr);
     my %class = map { ($_ => 1) } @CLASSES;
     my @bad;
-    for my $r (@{ baseline_causes($rosetta_file, 'rosetta') || [] }) {
+    for my $r (@{ baseline_causes($table_file, 'rosetta') || [] }) {
         my ($key, $verdict, $line, $class) = @{ $r->{fields} };
         my $nf = @{ $r->{fields} };
         push @bad, "$key: $nf fields, not 5 (area/name, verdict, first-diff-line, class, cause)" if $nf != 5;
         push @bad, "$key: verdict '" . ($verdict // '') . "' is not DIFF / RC / TIMEOUT" if ($verdict // '') !~ /^(?:DIFF|RC|TIMEOUT)$/;
         push @bad, "$key: first-diff-line '" . ($line // '') . "' is not a number or -" if ($line // '') !~ /^(?:[1-9]\d*|-)$/;
         push @bad, "$key: class '" . ($class // '') . "' is not one of @CLASSES" if !$class{ $class // '' };
-        push @bad, "$key: not a program of baselines/rosetta-corpus.tsv" if $manifest && !$manifest->{$key};
+        push @bad, "$key: not a program of $cd->{manifest}" if $manifest && !$manifest->{$key};
     }
-    is(scalar @bad, 0, 'rosetta: every row has five fields, a verdict, a line, a class of the eight and a name of the manifest')
+    is(scalar @bad, 0, "$name: every row has five fields, a verdict, a line, a class of the eight and a name of the manifest")
       or diag(show(\@bad));
 }
 

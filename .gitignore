@@ -26,6 +26,10 @@ scratch/*/out/
 # lives in PCLPaths::rosetta_dir, beside the module cache.
 /.rosetta/
 
+# tools/rosetta-corpus --corpus pwc run's results (the fresh sample, s544c);
+# the sample itself lives in PCLPaths::pwc_dir, never in a checkout.
+/.pwc/
+
 # Claude Code's lock file inside the task store, which lives in the repo
 # (dot-claude-in-home-dir/README.md).  The tasks and notes are tracked; the
 # lock is machine state.

@@ -28,13 +28,16 @@ package PCLPaths;
 #
 #   rosetta_dir — where tools/rosetta-corpus keeps the Rosetta corpus
 #   ($PCL_ROSETTA_DIR, else beside the module cache; s543o, task #2104).
+#
+#   pwc_dir — where it keeps the second held-out corpus, the Perl Weekly
+#   Challenge sample ($PCL_PWC_DIR, else beside it; s544c).
 use strict;
 use warnings;
 use Config;
 use Cwd ();
 use File::Basename qw(dirname);
 use Exporter 'import';
-our @EXPORT_OK = qw(perl_suite_t cache_root root root_of program_inc perl_builtin_inc_dirs rosetta_dir);
+our @EXPORT_OK = qw(perl_suite_t cache_root root root_of program_inc perl_builtin_inc_dirs rosetta_dir pwc_dir);
 
 # The t/ directory of the perl BUILD tree matching the running perl.
 #   1. $PCL_PERL_SUITE_T                      — explicit, always wins
@@ -188,6 +191,20 @@ sub rosetta_dir {
     my $env = $ENV{PCL_ROSETTA_DIR};
     return _trim_slashes($env) if defined $env && length $env;
     return cache_root() . '/rosetta';
+}
+
+# The second held-out corpus, the Perl Weekly Challenge sample (s544c;
+# docs/rosetta-plan.md section 7): `tools/rosetta-corpus --corpus pwc`.  The
+# same rule as rosetta_dir, beside it:
+#
+#   $PCL_PWC_DIR when it is set and non-empty, else <cache_root>/pwc
+#
+# The programs are their authors' text and are never checked in; `build`
+# rebuilds the sample from the pinned commit.
+sub pwc_dir {
+    my $env = $ENV{PCL_PWC_DIR};
+    return _trim_slashes($env) if defined $env && length $env;
+    return cache_root() . '/pwc';
 }
 
 # Where cache_root's answer came from — 'env' or 'default'.  `pcl --cache-info`

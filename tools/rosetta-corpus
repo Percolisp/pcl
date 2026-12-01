@@ -17,19 +17,37 @@
 # (baselines/rosetta-causes.tsv, also the run's baseline) and the HISTORY of
 # the number (baselines/rosetta-history.tsv).
 #
+# THE SECOND CORPUS (s544c, `--corpus pwc`): the FRESH SAMPLE of
+# docs/rosetta-plan.md section 7 -- the Perl solutions of the Perl Weekly
+# Challenge, sample A = the first 1,000 programs admitted by the same static
+# filter and the same admission, walked in an order nobody chose (SHA-256 of
+# "<commit>:<path>") with at most three per author.  The same recipe; its own
+# home (PCLPaths::pwc_dir), manifest (baselines/pwc-corpus.tsv), cause table
+# (baselines/pwc-causes.tsv), history (baselines/pwc-history.tsv) and result
+# line (`PWC-A: N of 1000 identical to perl`).
+#
 # USAGE
-#   tools/rosetta-corpus build    [--dir DIR] [--repo URL] [--commit SHA]
-#   tools/rosetta-corpus verify   [--dir DIR] [--manifest FILE]
-#   tools/rosetta-corpus run      [--dir DIR] [--manifest FILE] [RUNNER OPTIONS]
-#   tools/rosetta-corpus classify [--dir DIR] [--outdir OUT] [--table FILE]
-#   tools/rosetta-corpus manifest [--dir DIR] [--commit SHA --perl vX.Y.Z]
+#   tools/rosetta-corpus [--corpus NAME] build    [--dir DIR] [--repo URL] [--commit SHA] [--sample N]
+#   tools/rosetta-corpus [--corpus NAME] verify   [--dir DIR] [--manifest FILE]
+#   tools/rosetta-corpus [--corpus NAME] run      [--dir DIR] [--manifest FILE] [RUNNER OPTIONS]
+#   tools/rosetta-corpus [--corpus NAME] classify [--dir DIR] [--outdir OUT] [--table FILE]
+#   tools/rosetta-corpus [--corpus NAME] manifest [--dir DIR] [--commit SHA --perl vX.Y.Z]
 #
-#   DIR  defaults to $PCL_ROSETTA_DIR, else <cache root>/rosetta (normally
-#        ~/.pcl-cache/rosetta: PCLPaths::rosetta_dir).  It holds corpus/rosetta/
-#        (the programs), refused/ (what the admission refused, with
-#        REASONS.tsv), work/RosettaCodeData (the clone), BUILD-INFO, build.log.
+#   NAME (s544c) is `rosetta` (the default) or `pwc`, the second held-out
+#        corpus: the fresh sample of the Perl Weekly Challenge's Perl solutions
+#        (docs/rosetta-plan.md section 7).  ONE RECIPE, TWO CORPORA: everything
+#        below is the same code for both; a corpus is a DESCRIPTOR in
+#        tools/lib/PCLRosetta.pm (its source and pin, candidate rule, order,
+#        selection, home, manifest / cause table / history, result label).
+#        `--corpus NAME` may also follow the command word.
+#   DIR  defaults to the corpus's home: for rosetta $PCL_ROSETTA_DIR, else
+#        <cache root>/rosetta (normally ~/.pcl-cache/rosetta:
+#        PCLPaths::rosetta_dir); for pwc $PCL_PWC_DIR, else <cache root>/pwc
+#        (PCLPaths::pwc_dir).  It holds corpus/<area>/ (the programs), refused/
+#        (what the admission refused, with REASONS.tsv), work/<clone> (the
+#        clone), BUILD-INFO, build.log; a walked corpus also WALK.tsv.
 #
-# build     Fetch the pinned commit into DIR/work/RosettaCodeData -- a shallow,
+# build     Fetch the pinned commit into DIR/work/<clone> -- a shallow,
 #           blob-less, sparse fetch of that one commit, or, if the server
 #           refuses a fetch by sha, a blob-less fetch of the whole history --
 #           and check that HEAD is the pinned commit.  SELECT statically (the
@@ -51,6 +69,18 @@
 #           that reason, never added.  Refuses to write over an existing
 #           DIR/corpus or DIR/refused; a clone already at the pinned commit is
 #           reused.  Ends with `verify`.
+#           A WALKED corpus (pwc; PCLRosetta's rule of the sample) differs in
+#           the selection only: its candidates are the commit's paths the
+#           candidate rule matches, in the order of SHA-256("<commit>:<path>");
+#           the walk goes down that order in PREFIX chunks (PCLRosetta::
+#           plan_chunk) -- an author with three admitted programs is skipped
+#           (author-cap, never read), the rest face the static filter and the
+#           same admission -- and STOPS at the sample size (--sample N, default
+#           the descriptor's 1,000): nothing after the stop position is read or
+#           run.  The drift pass follows; a drifted program is a refusal and the
+#           walk is taken again over the cached verdicts until nothing drifts.
+#           A rebuild against a manifest for the commit admits exactly the named
+#           programs (THE MANIFEST IS THE CORPUS; no walk).
 # verify    Every name of the manifest present, every .pl and .expect digest
 #           and every exit status equal, nothing extra.  Exit 1 on any
 #           difference, each one printed.
@@ -59,6 +89,8 @@
 #           baselines/rosetta-history.tsv --jobs 2 --timeout 60 --outdir
 #           <root>/.rosetta, followed by the RUNNER OPTIONS, which win
 #           (`--jobs 4`, `--record`, `--pcl CMD`, `--outdir D`, a program).
+#           (pwc: --label PWC-A, baselines/pwc-causes.tsv, baselines/pwc-history.tsv,
+#           <root>/.pwc.)
 #           THE LINE A BATCH QUOTES is the last one:
 #               ROSETTA: N of M identical to perl (P %) -- <sha> gen <generation>
 #           and with the cause table as the baseline the buckets are the
@@ -94,16 +126,30 @@ use lib "$RealBin/lib";
 use PCLPaths ();
 use PCLEveryday qw(verdict_for expected_rc_of first_complaint TIMEOUT_RC);
 use PCLRosetta qw(static_refusal task_of program_id class_of read_manifest
-                  @CLASSES $UPSTREAM $PINNED $AREA $SPARSE
+                  @CLASSES corpus corpora plan_chunk
                   $PERL_TIMEOUT $REBUILD_TIMEOUT $MAX_OUTPUT $ADDRESS_SPACE_KB);
 
 my $ROOT = eval { PCLPaths::root($0) };
 if (!defined $ROOT) { print STDERR $@; exit 2 }
 my $RUNNER   = "$ROOT/tools/everyday-smoke.pl";
-my $MANIFEST = "$ROOT/baselines/rosetta-corpus.tsv";
-my $TABLE    = "$ROOT/baselines/rosetta-causes.tsv";
-my $HISTORY  = "$ROOT/baselines/rosetta-history.tsv";
-my $OUTDIR   = "$ROOT/.rosetta";
+
+# THE CORPUS (s544c): `--corpus NAME`, before or after the command word, picks
+# the descriptor; every per-corpus fact below comes from it.
+my $CORPUS_NAME = 'rosetta';
+for my $k (0 .. $#ARGV) {
+    if ($ARGV[$k] =~ /^--corpus=(.*)\z/s) { $CORPUS_NAME = $1; splice @ARGV, $k, 1; last }
+    if ($ARGV[$k] eq '--corpus') {
+        usage(2) if $k == $#ARGV;
+        $CORPUS_NAME = $ARGV[$k + 1]; splice @ARGV, $k, 2; last;
+    }
+}
+my $C = corpus($CORPUS_NAME);
+if (!$C) { print STDERR "rosetta-corpus: no corpus '$CORPUS_NAME' (there are: ", join(' ', corpora()), ")\n"; exit 2 }
+my $AREA     = $C->{area};
+my $MANIFEST = "$ROOT/$C->{manifest}";
+my $TABLE    = "$ROOT/$C->{causes}";
+my $HISTORY  = "$ROOT/$C->{history}";
+my $OUTDIR   = "$ROOT/$C->{outdir}";
 
 my %SUB = (build => \&cmd_build, verify => \&cmd_verify, run => \&cmd_run,
            classify => \&cmd_classify, manifest => \&cmd_manifest);
@@ -124,7 +170,7 @@ sub spew  { my ($p, $t) = @_; open my $h, '>:raw', $p or die "rosetta-corpus: $p
 sub sha256_of { my ($p) = @_; return Digest::SHA->new(256)->addfile($p, 'b')->hexdigest }
 sub rstrip_slash { my ($p) = @_; $p =~ s{/+$}{}; return $p }
 sub abs_dir { my ($p) = @_; return File::Spec->rel2abs(rstrip_slash($p)) }   # messages and BUILD-INFO name it whole
-sub default_dir { return PCLPaths::rosetta_dir() }
+sub default_dir { my $f = PCLPaths->can($C->{dir_fn}) or die "rosetta-corpus: PCLPaths has no $C->{dir_fn}\n"; return $f->() }
 
 sub options {
     my ($argv, @spec) = @_;
@@ -150,10 +196,14 @@ sub corpus_names {
 
 sub cmd_build {
     my @argv = @_;
-    my $o = options(\@argv, qw(dir=s repo=s commit=s));
-    my $repo   = defined $o->{repo}   ? $o->{repo}   : $UPSTREAM;
-    my $commit = defined $o->{commit} ? $o->{commit} : $PINNED;
+    my $o = options(\@argv, qw(dir=s repo=s commit=s sample=i));
+    my $repo   = defined $o->{repo}   ? $o->{repo}   : $C->{upstream};
+    my $commit = defined $o->{commit} ? $o->{commit} : $C->{pinned};
+    die "rosetta-corpus: the $C->{name} corpus has no pinned commit yet -- pass --commit SHA\n" if !defined $commit;
     die "rosetta-corpus: --commit must be a full 40-hex sha, not '$commit'\n" if $commit !~ /^[0-9a-f]{40}$/;
+    die "rosetta-corpus: --sample is a walked corpus's option; $C->{name} admits every candidate\n"
+        if defined $o->{sample} && $C->{select} ne 'walk';
+    die "rosetta-corpus: --sample must be at least 1\n" if defined $o->{sample} && $o->{sample} < 1;
     my $dir = $o->{dir};
     for my $d ("$dir/corpus", "$dir/refused") {
         die "rosetta-corpus: $d exists -- build writes a FRESH corpus: remove $dir/corpus and $dir/refused"
@@ -163,9 +213,17 @@ sub cmd_build {
     open my $log, '>:raw', "$dir/build.log" or die "rosetta-corpus: $dir/build.log: $!\n";
     my $say = sub { my ($t) = @_; print $t; print $log $t };
 
-    my $work = "$dir/work/RosettaCodeData";
+    my $work = "$dir/work/$C->{clone}";
     my $how  = fetch($work, $repo, $commit, $say);
     $say->("fetch: $repo at $commit ($how) into $work\n");
+
+    if ($C->{select} eq 'walk') {
+        build_walk($dir, $work, $repo, $commit, $how, $say, defined $o->{sample} ? $o->{sample} : $C->{sample});
+        close $log;
+        if (!-f $MANIFEST) { print "\nno manifest at $MANIFEST: nothing to verify against (`manifest` prints one)\n"; return 0 }
+        print "\n";
+        return verify_and_report($dir, $MANIFEST);
+    }
 
     my ($cands, $n_all, $n_static) = candidates($work);
     $say->(sprintf("select: %d Perl solutions, %d filtered statically, %d candidates\n",
@@ -277,9 +335,9 @@ sub fetch {
     git($work, 'config', 'remote.origin.promisor', 'true');
     git($work, 'config', 'remote.origin.partialclonefilter', 'blob:none');
     git($work, 'config', 'core.sparseCheckout', 'true');
-    git($work, 'config', 'core.sparseCheckoutCone', 'false');   # $SPARSE is a pattern, not a cone
+    git($work, 'config', 'core.sparseCheckoutCone', 'false');   # the sparse lines are patterns, not cones
     make_path("$work/.git/info");
-    spew("$work/.git/info/sparse-checkout", "$SPARSE\n");
+    spew("$work/.git/info/sparse-checkout", join('', map { "$_\n" } @{ $C->{sparse} }));
     my $how = 'shallow fetch of the commit';
     if (!git_run($work, 0, 'fetch', '-q', '--depth', '1', '--filter=blob:none', 'origin', $commit)) {
         $say->("the server refused a fetch by sha: fetching the whole history (blob-less)\n");
@@ -418,6 +476,232 @@ sub reason_kind {
 sub utc_stamp { my @t = gmtime(time); return sprintf("%04d-%02d-%02dT%02d:%02d:%02dZ", $t[5] + 1900, $t[4] + 1, @t[3, 2, 1, 0]) }
 
 # =========================================================================
+# build: the WALK of a sampled corpus (pwc; s544c, docs/rosetta-plan.md 7)
+# =========================================================================
+
+# The commit's paths from its own tree listing -- every name is a fact of the
+# commit, whatever the checkout holds: [path, mode] pairs.
+sub commit_paths {
+    my ($work, $commit) = @_;
+    my ($ok, $out) = git_run($work, 1, 'ls-tree', '-r', '-z', '--full-tree', $commit);
+    die "rosetta-corpus: git ls-tree $commit failed in $work\n" if !$ok;
+    my @p;
+    for my $e (split /\0/, $out) {
+        next if $e eq '';
+        my ($meta, $path) = split /\t/, $e, 2;
+        die "rosetta-corpus: cannot read the ls-tree entry '$e'\n" if !defined $path;
+        push @p, [$path, (split / /, $meta)[0]];
+    }
+    return @p;
+}
+
+# The candidates (the descriptor's candidate rule), IN THE ORDER (order_key),
+# each with its 1-based position, its name and its author.
+sub walk_candidates {
+    my ($work, $commit) = @_;
+    my ($n_paths, @c) = (0);
+    for my $pm (commit_paths($work, $commit)) {
+        $n_paths++;
+        my ($rel, $mode) = @$pm;
+        my ($challenge, $author, $file) = $C->{candidate}->($rel) or next;
+        push @c, { rel => $rel, mode => $mode, challenge => $challenge, author => $author,
+                   file => $file, key => $C->{order_key}->($commit, $rel) };
+    }
+    @c = sort { $a->{key} cmp $b->{key} } @c;
+    for my $k (0 .. $#c) {
+        $c[$k]{pos} = $k + 1;
+        $c[$k]{id}  = $C->{program_id}->($k + 1, @{ $c[$k] }{qw(challenge author file)});
+    }
+    return ($n_paths, \@c);
+}
+
+# Copy candidates into the corpus (bytes as the commit holds them) and admit
+# them; -> { index => ['admitted'] | ['refused', why] }.
+sub admit_candidates {
+    my ($work, $corpus, $say, $timeout, $c, @idx) = @_;
+    for my $i (@idx) {
+        my $code = slurp("$work/$c->[$i]{rel}");
+        die "rosetta-corpus: $c->[$i]{rel} cannot be read after it passed the static filter\n" if !defined $code;
+        spew("$corpus/$AREA/$c->[$i]{id}.pl", $code);
+    }
+    my $said = admit($corpus, $say, $timeout, map { "$corpus/$AREA/$c->[$_]{id}.pl" } @idx);
+    my ($in, $out) = sort_out($corpus, [map { $c->[$_] } @idx], $said);
+    my %at = map { ($c->[$_]{id} => $_) } @idx;
+    my %v;
+    $v{ $at{ $_->{id} } } = ['admitted']           for @$in;
+    $v{ $at{ $_->{id} } } = ['refused', $_->{why}] for @$out;
+    return \%v;
+}
+
+# ONE pass of the walk over the order, in PREFIX chunks (plan_chunk), reusing
+# every verdict already known (%$adm: the admission's, the drift's); only a
+# pending candidate with no verdict yet is run.  -> (\@admitted indexes,
+# \%verdict by index, the index after the last candidate walked, chunks run)
+sub walk_once {
+    my ($work, $corpus, $say, $c, $sample, $cap, $static, $adm) = @_;
+    my (%by, @admitted, %verdict);
+    my ($i, $chunks) = (0, 0);
+    while (@admitted < $sample && $i < @$c) {
+        my ($j, $decided, $pend) = plan_chunk($c, $i, \%by, scalar @admitted, $sample, $cap, $static);
+        $verdict{ $_->[0] } = [ $_->[1], $_->[2] ] for @$decided;
+        my @run = grep { !$adm->{$_} } @$pend;
+        if (@run) {
+            $chunks++;
+            $say->(sprintf("walk: chunk %d -- positions %d..%d, %d to admit (%d of %d admitted so far)\n",
+                           $chunks, $i + 1, $j, scalar @run, scalar @admitted, $sample));
+            my $v = admit_candidates($work, $corpus, $say, $PERL_TIMEOUT, $c, @run);
+            for my $r (@run) { $adm->{$r} = $v->{$r} or die "rosetta-corpus: no verdict for $c->[$r]{id}\n" }
+        }
+        for my $p (@$pend) {          # in the order: the chunk is a prefix
+            my ($kind, $why) = @{ $adm->{$p} };
+            $verdict{$p} = [$kind, $why // ''];
+            if ($kind eq 'admitted') { push @admitted, $p; $by{ $c->[$p]{author} }++ }
+        }
+        $i = $j;
+    }
+    return (\@admitted, \%verdict, $i, $chunks);
+}
+
+sub build_walk {
+    my ($dir, $work, $repo, $commit, $how, $say, $sample) = @_;
+    my $cap = $C->{cap};
+    my ($n_paths, $c) = walk_candidates($work, $commit);
+    my %authors = map { ($_->{author} => 1) } @$c;
+    my $irregular = grep { $_->{mode} ne '100644' && $_->{mode} ne '100755' } @$c;
+    $say->(sprintf("select: %d paths at the commit, %d candidates of %d authors (%d not a regular file);"
+                   . " the order: sha256 of \"<commit>:<path>\"\n", $n_paths, scalar @$c, scalar keys %authors, $irregular));
+    my $corpus = "$dir/corpus";
+    make_path("$corpus/$AREA");
+
+    my $named = manifest_names($commit);
+    return rebuild_named($dir, $work, $repo, $commit, $how, $say, $c, $named) if $named;
+
+    # THE STATIC FILTER, read lazily: plan_chunk asks only for a candidate the
+    # sequential walk reaches (before the stop, its author under the cap).
+    my %static;
+    my $static = sub {
+        my ($k) = @_;
+        return $static{ $k->{pos} } if exists $static{ $k->{pos} };
+        my $code = slurp("$work/$k->{rel}");
+        return $static{ $k->{pos} } = defined $code ? static_refusal($code) : 'unreadable';
+    };
+    $say->(sprintf("walk: sample %d, at most %s admitted per author, admission at --timeout %d\n",
+                   $sample, $cap // 'any number', $PERL_TIMEOUT));
+    my (%adm, %drift_checked, $admitted, $verdict, $end);
+    for (my $pass = 1; ; $pass++) {
+        ($admitted, $verdict, $end, my $chunks) = walk_once($work, $corpus, $say, $c, $sample, $cap, $static, \%adm);
+        $say->(sprintf("walk pass %d: %d chunk(s) run, %d admitted, %d of %d candidates walked\n",
+                       $pass, $chunks, scalar @$admitted, $end, scalar @$c));
+        die sprintf("rosetta-corpus: the candidates ran out at %d admitted of %d -- the sample's rule cannot be"
+                    . " applied as written (its sample size): nothing more is built\n", scalar @$admitted, $sample)
+            if @$admitted < $sample;
+        # THE DRIFT PASS (the recipe's): a drifted program is a refusal, and a
+        # refusal can free its author's place and move the stop -- so the walk
+        # is taken again over the cached verdicts until nothing new drifts.
+        my @fresh = grep { !$drift_checked{$_} } @$admitted;
+        last if !@fresh;
+        my (undef, $out) = drift_pass($corpus, $say, [map { $c->[$_] } @fresh]);
+        $drift_checked{$_} = 1 for @fresh;
+        last if !@$out;
+        my %at = map { ($c->[$_]{id} => $_) } @fresh;
+        $adm{ $at{ $_->{id} } } = ['refused', $_->{why}] for @$out;
+        $say->(sprintf("walk: %d program(s) drifted -- the walk is taken again over the known verdicts\n", scalar @$out));
+    }
+    my $stop = $c->[ $admitted->[-1] ]{pos};
+    die "rosetta-corpus: the walk ended at index $end, but its last admitted program is at position $stop\n" if $end != $stop;
+
+    # What the walk did not admit leaves the corpus with its reason (rule 12:
+    # every file has a verdict).
+    my %keep = map { ($c->[$_]{id} => 1) } @$admitted;
+    my @refused = map { +{ id => $c->[$_]{id}, why => $verdict->{$_}[1] } }
+                  grep { $verdict->{$_}[0] eq 'refused' } sort { $a <=> $b } keys %$verdict;
+    my %why = map { ($_->{id} => $_->{why}) } @refused;
+    make_path("$dir/refused");
+    for my $f (sort glob("$corpus/$AREA/*")) {
+        my ($id) = $f =~ m{/([^/]+)\.(?:pl|expect|rc)\z} or die "rosetta-corpus: an unexpected file $f\n";
+        next if $keep{$id};
+        die "rosetta-corpus: $id is in the corpus with no verdict\n" if !defined $why{$id};
+        move($f, "$dir/refused/" . substr($f, length("$corpus/$AREA/"))) or die "rosetta-corpus: move $f: $!\n";
+    }
+    spew("$dir/refused/REASONS.tsv",
+         "# tools/rosetta-corpus build: what the admission refused (name, reason)\n"
+         . join('', map { "$_->{id}\t$_->{why}\n" } @refused));
+    spew("$dir/WALK.tsv",
+         "# tools/rosetta-corpus build: every candidate the walk reached, in the order (position, name, verdict, detail)\n"
+         . join('', map { join("\t", $c->[$_]{pos}, $c->[$_]{id}, @{ $verdict->{$_} }) . "\n" } 0 .. $end - 1));
+
+    my (%n, %word, %kind);
+    for my $i (0 .. $end - 1) {
+        my ($k, $d) = @{ $verdict->{$i} or die "rosetta-corpus: position " . ($i + 1) . " was walked without a verdict\n" };
+        $n{$k}++;
+        $word{$d}++ if $k eq 'static';
+        $kind{ reason_kind($d) }++ if $k eq 'refused';
+    }
+    my %sa = map { ($c->[$_]{author} => 1) } @$admitted;
+    my %sc = map { ($c->[$_]{challenge} + 0 => 1) } @$admitted;
+    my $words = join(', ', map { "$_=$word{$_}" } sort { $word{$b} <=> $word{$a} || $a cmp $b } keys %word);
+    my $kinds = join(', ', map { "$_=$kind{$_}" } sort keys %kind);
+    my $sample_line = sprintf("A -- the first %d admitted in the order (at most %s per author); the walk stopped at"
+                              . " position %d of %d candidates; sample B (the next %d admitted after it) is reserved, unseen",
+                              $sample, $cap // 'any', $stop, scalar @$c, $sample);
+    spew("$dir/BUILD-INFO", join('', map { "$_->[0]\t$_->[1]\n" }
+        [source => $repo], [commit => $commit], [fetch => $how],
+        [perl => $^X], ['perl-version' => sprintf('v%vd', $^V)], [date => utc_stamp()],
+        [paths => $n_paths], [candidates => scalar @$c], ['candidate-authors' => scalar keys %authors],
+        ['not-regular-files' => $irregular], [order => 'sha256 of "<commit>:<path>", ascending'],
+        [sample => $sample_line], [walked => $end], ['stop-position' => $stop],
+        ['author-cap' => $n{'author-cap'} // 0], ['filtered-static' => $n{static} // 0],
+        ['static-by-word' => $words], ['refused' => $n{refused} // 0], ['refused-by-kind' => $kinds],
+        [admitted => scalar @$admitted], ['sample-authors' => scalar keys %sa],
+        ['sample-challenges' => scalar keys %sc],
+        [manifest => 'none for this commit (a definition)']));
+    $say->(sprintf("\nbuild: %d candidates; walked %d (stop position %d): author-cap=%d, filtered-static=%d,"
+                   . " refused=%d (%s), admitted=%d of %d authors and %d challenges\n",
+                   scalar @$c, $end, $stop, $n{'author-cap'} // 0, $n{static} // 0, $n{refused} // 0, $kinds,
+                   scalar @$admitted, scalar keys %sa, scalar keys %sc));
+    $say->("static: $words\n");
+    $say->("perl: $^X (" . sprintf('v%vd', $^V) . ")\n");
+    return;
+}
+
+# A REBUILD of a walked corpus against its manifest: THE MANIFEST IS THE
+# CORPUS -- exactly the named programs are admitted (at the runner's 60 s:
+# the clock was decided when the sample was defined), no walk, nothing else
+# read.  A named program the admission refuses here stays out with its reason
+# and the closing verify names it.
+sub rebuild_named {
+    my ($dir, $work, $repo, $commit, $how, $say, $c, $named) = @_;
+    my $corpus = "$dir/corpus";
+    my @idx = grep { $named->{"$AREA/$c->[$_]{id}"} } 0 .. $#$c;
+    die sprintf("rosetta-corpus: the manifest names %d programs, %d of them are candidates at this commit\n",
+                scalar keys %$named, scalar @idx) if @idx != keys %$named;
+    $say->(sprintf("admit: the %d programs the manifest names, at --timeout %d (a rebuild: no walk)\n", scalar @idx, $REBUILD_TIMEOUT));
+    my $v = admit_candidates($work, $corpus, $say, $REBUILD_TIMEOUT, $c, @idx);
+    my @in  = map { $c->[$_] } grep { $v->{$_}[0] eq 'admitted' } @idx;
+    my @out = map { +{ id => $c->[$_]{id}, why => $v->{$_}[1] } } grep { $v->{$_}[0] ne 'admitted' } @idx;
+    my ($keep, $drifted) = drift_pass($corpus, $say, \@in);
+    push @out, @$drifted;
+    @out = sort { $a->{id} cmp $b->{id} } @out;
+    make_path("$dir/refused");
+    for my $r (@out) {
+        for my $ext (qw(pl expect rc)) {
+            my $f = "$corpus/$AREA/$r->{id}.$ext";
+            move($f, "$dir/refused/$r->{id}.$ext") or die "rosetta-corpus: move $f: $!\n" if -e $f;
+        }
+    }
+    spew("$dir/refused/REASONS.tsv",
+         "# tools/rosetta-corpus build: what the admission refused (name, reason)\n"
+         . join('', map { "$_->{id}\t$_->{why}\n" } @out));
+    spew("$dir/BUILD-INFO", join('', map { "$_->[0]\t$_->[1]\n" }
+        [source => $repo], [commit => $commit], [fetch => $how],
+        [perl => $^X], ['perl-version' => sprintf('v%vd', $^V)], [date => utc_stamp()],
+        [candidates => scalar @$c], [manifest => scalar(keys %$named) . " programs named for this commit (a rebuild)"],
+        [admitted => scalar @$keep], [refused => scalar @out]));
+    $say->(sprintf("\nbuild: a rebuild of the %d named programs: admitted=%d, refused=%d\n", scalar @idx, scalar @$keep, scalar @out));
+    return;
+}
+
+# =========================================================================
 # verify / manifest
 # =========================================================================
 
@@ -487,7 +771,7 @@ sub cmd_manifest {
     my $o = options(\@argv, qw(dir=s commit=s perl=s));
     my $dir = $o->{dir};
     my $info = build_info($dir) // {};
-    $info->{source} //= $UPSTREAM;
+    $info->{source} //= $C->{upstream};
     $info->{commit} = $o->{commit} if defined $o->{commit};
     $info->{'perl-version'} = $o->{perl} if defined $o->{perl};
     for my $k ('commit', 'perl-version') {
@@ -497,16 +781,19 @@ sub cmd_manifest {
     my $c = "$dir/corpus/$AREA";
     my @names = corpus_names($c);
     die "rosetta-corpus: no programs under $c\n" if !@names;
-    print "# rosetta-corpus.tsv -- the MANIFEST of the Rosetta corpus (tools/rosetta-corpus; docs/rosetta-plan.md section 2).\n",
+    my ($file) = $C->{manifest} =~ m{([^/]+)\z};
+    my $tool = $C->{name} eq 'rosetta' ? 'tools/rosetta-corpus' : "tools/rosetta-corpus --corpus $C->{name}";
+    print "# $file -- $C->{title}.\n",
           "#\n",
-          "# NAMES AND DIGESTS ONLY.  Rosetta Code's text is GFDL 1.2: no program and no expected output is\n",
-          "# ever checked in.  `tools/rosetta-corpus build` rebuilds the corpus from the commit below and\n",
+          "# NAMES AND DIGESTS ONLY.  $C->{licence}: no program and no expected output is\n",
+          "# ever checked in.  `$tool build` rebuilds the corpus from the commit below and\n",
           "# `verify` compares it with this file; a row changes only with a new commit or a new rule, by edit.\n",
           "#\n",
           "# source: $info->{source}\n",
           "# commit: $info->{commit}\n",
           "# perl: $info->{'perl-version'}\n",
           "# programs: " . scalar(@names) . "\n",
+          (defined $info->{sample} ? "# sample: $info->{sample}\n" : ()),
           "#\n",
           "# area/name\tsha256 of the .pl\tsha256 of the .expect\texpected exit status\n";
     for my $n (@names) {
@@ -537,7 +824,7 @@ sub cmd_run {
         print STDERR "rosetta-corpus: the corpus does not match the manifest, so a run of it would not be THE number -- not run\n";
         return 2;
     }
-    my @cmd = ($^X, $RUNNER, '--corpus', "$dir/corpus", '--label', 'ROSETTA',
+    my @cmd = ($^X, $RUNNER, '--corpus', "$dir/corpus", '--label', $C->{label},
                '--baseline', $TABLE, '--history', $HISTORY,
                '--jobs', 2, '--timeout', 60, '--outdir', $OUTDIR, @argv);
     print STDERR "rosetta-corpus: @cmd\n";

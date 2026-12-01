@@ -4,22 +4,32 @@
 # SPDX-License-Identifier: Artistic-1.0-Perl OR GPL-1.0-or-later
 
 package PCLRosetta;
-# PCLRosetta -- the Rosetta corpus's RULES, in one place (task #2104, s543o;
-# docs/rosetta-plan.md section 2).  tools/rosetta-corpus is the recipe that
-# applies them; Pl/t/verdict-register-01.t reads the class list and the
-# manifest from here; tools/t/rosetta-corpus.t drives them on a synthetic tree.
+# PCLRosetta -- the HELD-OUT CORPORA's RULES, in one place (task #2104, s543o;
+# the second corpus s544c; docs/rosetta-plan.md sections 2 and 7).
+# tools/rosetta-corpus is the ONE recipe that applies them (`--corpus
+# rosetta|pwc`, default rosetta); Pl/t/verdict-register-01.t reads the class
+# list, the corpora and their manifests from here; tools/t/rosetta-corpus.t
+# drives them on synthetic trees.
 #
-# LICENCE, A HARD RULE: Rosetta Code's text is GFDL 1.2.  No program text and
-# no expected output is ever checked into the repository -- only these rules,
-# the MANIFEST (names and digests: baselines/rosetta-corpus.tsv), the CAUSE
-# TABLE (baselines/rosetta-causes.tsv) and the HISTORY of the number
-# (baselines/rosetta-history.tsv).
+# TWO CORPORA, ONE RECIPE (rule 11): a corpus is a DESCRIPTOR (corpus($name),
+# below) -- its upstream and pinned commit, its candidate rule, its order, its
+# selection (every candidate, or a WALK to a sample size under an author cap),
+# its cache directory and its three files in baselines/.  The static filter,
+# the admission, the drift pass, the manifest, verify, run and classify are
+# the same code for both.
+#
+# LICENCE, A HARD RULE: Rosetta Code's text is GFDL 1.2, and the Perl Weekly
+# Challenge solutions are their authors' text.  No program text and no
+# expected output is ever checked into the repository -- only these rules, the
+# MANIFEST (names and digests), the CAUSE TABLE and the HISTORY of the number.
 use strict;
 use warnings;
 use Exporter 'import';
+use Digest::SHA ();
 our @EXPORT_OK = qw(static_refusal task_of program_id class_of read_manifest
                     @CLASSES $UPSTREAM $PINNED $AREA $SPARSE
-                    $PERL_TIMEOUT $REBUILD_TIMEOUT $MAX_OUTPUT $ADDRESS_SPACE_KB);
+                    $PERL_TIMEOUT $REBUILD_TIMEOUT $MAX_OUTPUT $ADDRESS_SPACE_KB
+                    corpus corpora pwc_candidate pwc_program_id order_key plan_chunk);
 
 # ── THE SOURCE ─────────────────────────────────────────────────────────────
 # The pinned commit of the s493 clone (2026-09-20): every name and digest in
@@ -103,18 +113,158 @@ sub class_of {
     return 'SILENT';
 }
 
-# ── THE MANIFEST (baselines/rosetta-corpus.tsv) ─────────────────────────────
+# ── THE SECOND CORPUS: THE PERL WEEKLY CHALLENGE (s544c; docs/rosetta-plan.md
+# section 7, "The fresh sample") ─────────────────────────────────────────────
+# THE RULE OF THE SAMPLE was fixed in s544/s544c-prompt.md BEFORE the fetch
+# (nine clauses; clauses 5-8 as the reviewing session ruled them on
+# 2026-12-01, before any program was seen).  In code:
+#   1  the source and its pin: corpus('pwc')->{upstream} / {pinned} -- the
+#      head of the default branch at the fetch; every name and digest is a
+#      fact of that commit
+#   2  a CANDIDATE is a path matching pwc_candidate(); its AUTHOR is the
+#      second path component
+#   3  the ORDER is the hex SHA-256 of "<commit>:<path>", ascending (order_key)
+#   4  the static filter is static_refusal(), verbatim (the Rosetta rule)
+#   5  the admission is exactly the Rosetta admission (a non-zero exit is
+#      refused unless the program declares `# expect-rc: N`)
+#   6  at most THREE ADMITTED programs per author: a candidate whose author
+#      already has three admitted is skipped as `author-cap`, never read or
+#      run; a refusal uses up nothing
+#   7  SAMPLE A = the first 1,000 admitted, walked in the order of 3 by
+#      PREFIX chunks (plan_chunk): the walk stops at the 1,000th admitted
+#   8  SAMPLE B = the next 1,000 admitted after the stop: RESERVED, never
+#      built, run, admitted or read
+#   9  nothing of a program enters the repository
+our $PWC_UPSTREAM = 'https://github.com/manwar/perlweeklychallenge-club';
+our $PWC_PINNED;    # set from the fetch (s544c member 1): the default branch's head that day
+
+# The candidate rule of clause 2, on a path RELATIVE to the clone:
+# (challenge number as written, author, file) or the empty list.
+sub pwc_candidate {
+    my ($rel) = @_;
+    return $rel =~ m{^challenge-(\d+)/([^/]+)/perl/([^/]+)\.pl\z}s ? ($1, $2, $3) : ();
+}
+
+# The ORDER of clause 3: nobody chose it and nobody can tune it.
+sub order_key {
+    my ($commit, $rel) = @_;
+    return Digest::SHA::sha256_hex("$commit:$rel");
+}
+
+# A pwc program's NAME: its 1-based POSITION in the order of clause 3 among
+# all the candidates (so the corpus sorted by name IS the sample's order),
+# then c<challenge>-<author>-<file> with every run of other characters made
+# one `-`, cut to 64 bytes.  The position alone identifies the program at
+# the pinned commit; the rest is for a reader.
+sub pwc_program_id {
+    my ($pos, $challenge, $author, $file) = @_;
+    die "pwc_program_id: position $pos does not fit five digits\n" if $pos > 99_999;
+    (my $tail = "c$challenge-$author-$file") =~ s/[^A-Za-z0-9]+/-/g;
+    return substr(sprintf("%05d-%s", $pos, $tail), 0, 64);
+}
+
+# plan_chunk -- the next admission CHUNK of a WALK (clauses 6-7 as ruled):
+# a PREFIX of the remaining order, so that a walk in chunks admits exactly the
+# set a strictly sequential walk admits.
+#
+#   plan_chunk(\@cands, $i, \%admitted_by_author, $admitted, $sample, $cap, $static)
+#     @cands     the candidates in order: { author => ..., ... }
+#     $i         the index of the first candidate without a verdict
+#     $static    a code ref: candidate -> undef (it passes) or the refusal
+#                (the word, or 'unreadable'); called ONLY for a candidate the
+#                sequential walk would read
+#   -> ($j, \@verdicts, \@pending)
+#     $j         the index after the chunk
+#     @verdicts  [ index, 'author-cap' | 'static', detail ] for the candidates
+#                decided while planning (in order)
+#     @pending   the indexes the admission must decide, in order
+#
+# The chunk is cut (a) after the pending candidate that makes the pending
+# count equal to the programs still needed (if all were admitted, the walk
+# would stop exactly there -- nothing after it is read), and (b) BEFORE the
+# first candidate whose cap status is undecided: its author's admitted count
+# plus the author's pending candidates in this chunk reach the cap.  A
+# candidate whose author already HAS the cap admitted is decided (author-cap)
+# and costs nothing.  The caller applies the admission's verdicts in order and
+# calls again with $j until $admitted == $sample or the candidates run out.
+sub plan_chunk {
+    my ($cands, $i, $by_author, $admitted, $sample, $cap, $static) = @_;
+    my $need = $sample - $admitted;
+    die "plan_chunk: nothing is needed ($admitted of $sample admitted)\n" if $need <= 0;
+    my (@verdicts, @pending, %pend);
+    my $j = $i;
+    while ($j < @$cands) {
+        my $au   = $cands->[$j]{author};
+        my $have = $by_author->{$au} // 0;
+        if (defined $cap && $have >= $cap) { push @verdicts, [$j, 'author-cap', '']; $j++; next }
+        last if defined $cap && $have + ($pend{$au} // 0) >= $cap;    # (b): undecided -- the next chunk starts here
+        my $why = $static->($cands->[$j]);
+        if (defined $why) { push @verdicts, [$j, 'static', $why]; $j++; next }
+        push @pending, $j;
+        $pend{$au}++;
+        $j++;
+        last if @pending == $need;                                    # (a)
+    }
+    return ($j, \@verdicts, \@pending);
+}
+
+# ── THE CORPORA ─────────────────────────────────────────────────────────────
+# corpus($name) -> the descriptor, or undef for an unknown name.
+#   name      the --corpus word
+#   label     the result line's name (`ROSETTA: N of M ...`, `PWC-A: ...`)
+#   area      DIR/corpus/<area>/<name>.pl, and the manifest's key prefix
+#   upstream / pinned / clone / sparse
+#             the source, the pinned commit (undef: not pinned yet -- build
+#             refuses without --commit), the clone's directory under DIR/work,
+#             the non-cone sparse-checkout patterns
+#   select    'all'  -- every candidate the static filter keeps, numbered in
+#                       sorted path order (Rosetta, s493)
+#             'walk' -- the order of `order_key`, a PREFIX-chunk walk to
+#                       `sample` admitted programs under `cap` per author;
+#                       `candidate` (path -> challenge, author, file) and
+#                       `program_id` (position, those three -> the name)
+#   dir_fn    the PCLPaths function that names the corpus's home (DIR)
+#   manifest / causes / history / outdir
+#             paths relative to the checkout
+#   title     the manifest's first header line; licence: its licence line
+my %CORPUS = (
+    rosetta => {
+        name => 'rosetta', label => 'ROSETTA', area => $AREA,
+        upstream => $UPSTREAM, pinned => $PINNED, clone => 'RosettaCodeData', sparse => [$SPARSE],
+        select => 'all', dir_fn => 'rosetta_dir',
+        manifest => 'baselines/rosetta-corpus.tsv', causes => 'baselines/rosetta-causes.tsv',
+        history  => 'baselines/rosetta-history.tsv', outdir => '.rosetta',
+        title    => 'the MANIFEST of the Rosetta corpus (tools/rosetta-corpus; docs/rosetta-plan.md section 2)',
+        licence  => "Rosetta Code's text is GFDL 1.2",
+    },
+    pwc => {
+        name => 'pwc', label => 'PWC-A', area => 'pwc',
+        upstream => $PWC_UPSTREAM, pinned => $PWC_PINNED, clone => 'perlweeklychallenge-club',
+        sparse => ['/challenge-*/*/perl/*.pl'],
+        select => 'walk', sample => 1000, cap => 3, dir_fn => 'pwc_dir',
+        candidate => \&pwc_candidate, program_id => \&pwc_program_id, order_key => \&order_key,
+        manifest => 'baselines/pwc-corpus.tsv', causes => 'baselines/pwc-causes.tsv',
+        history  => 'baselines/pwc-history.tsv', outdir => '.pwc',
+        title    => 'the MANIFEST of the fresh sample, Perl Weekly Challenge sample A (tools/rosetta-corpus --corpus pwc; docs/rosetta-plan.md section 7)',
+        licence  => "The Perl Weekly Challenge solutions are their authors' text",
+    },
+);
+sub corpus { my ($name) = @_; return defined $name ? $CORPUS{$name} : undef }
+sub corpora { return sort keys %CORPUS }
+
+# ── THE MANIFEST (baselines/rosetta-corpus.tsv, baselines/pwc-corpus.tsv) ───
 #   area/name <TAB> sha256 of the .pl <TAB> sha256 of the .expect <TAB> exit status
 # read_manifest($path) -> ({ key => { pl, expect, rc } }, \%header, undef)
 #                      or (undef, undef, "why")
-# The header facts are `# key: value` comment lines (source, commit, perl, programs).
+# The header facts are `# key: value` comment lines (source, commit, perl,
+# programs; a walked corpus adds sample).
 sub read_manifest {
     my ($path) = @_;
     open my $fh, '<:raw', $path or return (undef, undef, "cannot read the manifest $path: $!");
     my (%rows, %head);
     while (defined(my $l = <$fh>)) {
         chomp $l;
-        if ($l =~ /^#\s*(source|commit|perl|programs):\s*(.*?)\s*$/) { $head{$1} = $2; next }
+        if ($l =~ /^#\s*(source|commit|perl|programs|sample):\s*(.*?)\s*$/) { $head{$1} = $2; next }
         next if $l =~ /^\s*#/ || $l !~ /\S/;
         my @f = split /\t/, $l, -1;
         return (undef, undef, "$path line $.: expected 4 tab-separated fields, got " . scalar(@f))

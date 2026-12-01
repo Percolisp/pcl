@@ -27,7 +27,9 @@ use FindBin qw($RealBin);
 use File::Temp qw(tempdir);
 use File::Path qw(make_path remove_tree);
 use lib "$RealBin/../lib";
-use PCLRosetta qw(static_refusal task_of program_id class_of @CLASSES);
+use PCLRosetta qw(static_refusal task_of program_id class_of @CLASSES
+                  corpus corpora pwc_candidate pwc_program_id order_key plan_chunk);
+use Digest::SHA ();
 use PCLPaths ();
 
 my $TOOL  = "$RealBin/../rosetta-corpus";
@@ -357,5 +359,185 @@ write_file("$ROOT/everyday/basic/hello.expect", "hello\n");
 is($rrc, 2, '--label must be a name');
 ($ro) = smoke('--corpus', "$D/corpus", '--pcl', $FAKE, '--outdir', "$TMP/ev4", '--baseline', 'none', '--label', 'mine');
 like($ro, qr/^MINE: 3 of 5 identical to perl /m, '--label prints the name in capitals, with no "(corpus DIR)"');
+
+# =========================================================================
+# THE SECOND CORPUS (s544c): `--corpus pwc`, a WALKED sample -- the order of
+# SHA-256("<commit>:<path>"), the author cap, the PREFIX chunks, the stop.
+# =========================================================================
+is_deeply([corpora()], [qw(pwc rosetta)], 'corpora: the two descriptors');
+is(corpus('rosetta')->{label}, 'ROSETTA', 'the rosetta descriptor keeps its label');
+is(corpus('pwc')->{label}, 'PWC-A', 'the pwc descriptor: its result line is PWC-A');
+is_deeply([pwc_candidate('challenge-045/some-one/perl/ch-1.pl')], ['045', 'some-one', 'ch-1'], 'pwc_candidate: challenge, author, file');
+is(scalar(() = pwc_candidate('challenge-045/some-one/perl/lib/ch-1.pl')), 0, 'pwc_candidate: a nested file is not a candidate');
+is(scalar(() = pwc_candidate('challenge-045/some-one/perl/ch-1.pm')), 0, 'pwc_candidate: a .pm is not a candidate');
+is(scalar(() = pwc_candidate('challenge-x45/some-one/perl/ch-1.pl')), 0, 'pwc_candidate: the challenge is a number');
+is(scalar(() = pwc_candidate('challenge-045/some-one/python/ch-1.pl')), 0, 'pwc_candidate: perl/ only');
+is(order_key('abc', 'p/q.pl'), Digest::SHA::sha256_hex('abc:p/q.pl'), 'order_key: sha256 hex of "<commit>:<path>"');
+is(pwc_program_id(7, '045', 'Some.One', 'ch-1'), '00007-c045-Some-One-ch-1', 'pwc_program_id: position, then c<challenge>-<author>-<file>');
+{
+    local $ENV{PCL_PWC_DIR} = "$TMP/pwc-elsewhere/";
+    is(PCLPaths::pwc_dir(), "$TMP/pwc-elsewhere", 'pwc_dir: $PCL_PWC_DIR wins');
+    local $ENV{PCL_PWC_DIR} = '';
+    local $ENV{PCL_CACHE_DIR} = "$TMP/cache";
+    is(PCLPaths::pwc_dir(), "$TMP/cache/pwc", 'pwc_dir: else beside the module cache');
+}
+
+# ---------------------------------------------- plan_chunk, the prefix rule
+{
+    my @c = map { +{ author => $_ } } qw(a a b a a c a d);
+    my @read;
+    my $st = sub { push @read, $_[0]; return $_[0]{refuse} };
+    my ($j, $dec, $pend) = plan_chunk(\@c, 0, {}, 0, 100, 3, $st);
+    is_deeply($pend, [0, 1, 2, 3], 'plan_chunk: a b and three a are pending');
+    is($j, 4, 'plan_chunk: cut BEFORE the 4th a -- its cap status waits for the three a in the chunk');
+    is(scalar @read, 4, 'plan_chunk: the undecided candidate is not read');
+
+    @read = ();
+    ($j, $dec, $pend) = plan_chunk(\@c, 4, { a => 3 }, 3, 100, 3, $st);
+    is_deeply($dec, [[4, 'author-cap', ''], [6, 'author-cap', '']], 'plan_chunk: an author with three admitted is author-cap, decided');
+    is_deeply($pend, [5, 7], 'plan_chunk: the others are pending');
+    is(scalar(grep { $_->{author} eq 'a' } @read), 0, 'plan_chunk: an author-cap candidate is never read');
+
+    @read = ();
+    ($j, $dec, $pend) = plan_chunk(\@c, 0, {}, 98, 100, 3, $st);
+    is_deeply([$j, $pend], [2, [0, 1]], 'plan_chunk: no more pending than programs still needed, cut right after the last');
+    is(scalar @read, 2, 'plan_chunk: nothing after the cut is read');
+
+    local $c[1]{refuse} = 'open';
+    @read = ();
+    ($j, $dec, $pend) = plan_chunk(\@c, 0, {}, 98, 100, 3, $st);
+    is_deeply([$j, $dec, $pend], [3, [[1, 'static', 'open']], [0, 2]], 'plan_chunk: a static refusal is decided and uses up nothing');
+
+    ($j, $dec, $pend) = plan_chunk(\@c, 0, {}, 0, 100, undef, sub { undef });
+    is_deeply([$j, scalar @$pend], [8, 8], 'plan_chunk: no cap, no cut');
+    ok(!eval { plan_chunk(\@c, 0, {}, 5, 5, 3, $st); 1 }, 'plan_chunk: a call with nothing needed dies');
+}
+
+# ------------------------------------------------ a synthetic PWC clone
+my $PSRC = "$TMP/perlweeklychallenge-club";
+my %PWC = (
+    'challenge-001/alice/perl/ch-1.pl'    => [admit  => qq{print "alice 1-1\\n";\n}],
+    'challenge-001/alice/perl/ch-2.pl'    => [admit  => qq{print "alice 1-2\\n";\n}],
+    'challenge-002/alice/perl/ch-1.pl'    => [admit  => qq{print "alice 2-1\\n";\n}],
+    # counts its own runs: three admission runs say "early", the drift pass's fourth "late"
+    'challenge-002/alice/perl/ch-2.pl'    => [drift  => qq{my \$n = 0; \$n++ while -e "\$ENV{RCTEST}/pwc\$n"; link(__FILE__, "\$ENV{RCTEST}/pwc\$n") or die; print \$n >= 3 ? "late\\n" : "early\\n";\n}],
+    'challenge-003/alice/perl/ch-1.pl'    => [admit  => qq{print "alice 3-1\\n";\n}],
+    'challenge-003/alice/perl/ch-2.pl'    => [admit  => qq{print "alice 3-2\\n";\n}],
+    'challenge-001/bob/perl/ch-1.pl'      => [static => qq{open my \$f, '<', '/dev/null'; print "bob\\n";\n}],
+    'challenge-002/bob/perl/ch-1.pl'      => [admit  => qq{print "bob 2\\n";\n}],
+    'challenge-001/carol/perl/ch-1.pl'    => [refuse => qq{print "carol\\n"; die "carol dies\\n";\n}],
+    'challenge-002/carol/perl/ch-2.pl'    => [admit  => qq{print "carol 2\\n";\n}],
+    'challenge-001/Diff-Dan/perl/ch-1.pl' => [admit  => qq{print "dan \$_\\n" for 1 .. 3;\n}],
+    'challenge-003/erin/perl/ch-1.pl'     => [refuse => qq{my \$quiet = 1;\n}],
+);
+my %NOT_CANDIDATE = ('challenge-001/alice/perl/lib/Helper.pl' => qq{1;\n}, 'challenge-001/alice/perl/Helper.pm' => qq{1;\n},
+                     'challenge-001/alice/python/ch-1.pl' => qq{print "py\\n";\n}, 'challenge-ab/alice/perl/ch-1.pl' => qq{print "ab\\n";\n});
+write_file("$PSRC/$_", $PWC{$_}[1]) for keys %PWC;
+write_file("$PSRC/$_", $NOT_CANDIDATE{$_}) for keys %NOT_CANDIDATE;
+git_in($PSRC, 'init', '-q', $PSRC);
+git_in($PSRC, 'config', 'uploadpack.allowAnySHA1InWant', 'true');
+git_in($PSRC, 'config', 'uploadpack.allowFilter', 'true');
+
+# The sequential walk, by definition (the rule of the sample, clauses 6-7): the
+# reference the tool's chunked walk must reproduce.  The drifting program's
+# final verdict is a refusal.
+my $PSAMPLE = 6;     # = every admittable program under the cap: alice 3, bob, carol, Diff-Dan
+sub pwc_order { my ($sha) = @_; return sort { order_key($sha, $a) cmp order_key($sha, $b) } keys %PWC }
+sub ref_walk {
+    my ($sha, $drift_admits) = @_;
+    my (%by, @adm, $walked);
+    for my $rel (pwc_order($sha)) {
+        last if @adm == $PSAMPLE;
+        $walked++;
+        my $au = (split m{/}, $rel)[1];
+        next if ($by{$au} // 0) >= 3;
+        my $o = $PWC{$rel}[0];
+        if ($o eq 'admit' || ($o eq 'drift' && $drift_admits)) { push @adm, $rel; $by{$au}++ }
+    }
+    return (\@adm, $walked);
+}
+# Commit until the order makes the test bite: the drifting program among alice's first three
+# (so the drift frees her place and the walk must be taken again) and a candidate after the stop.
+my $PSHA;
+for my $try (1 .. 200) {
+    write_file("$PSRC/README.md", "attempt $try\n");
+    git_in($PSRC, 'add', '-A');
+    git_in($PSRC, 'commit', '-q', '-m', "synthetic $try");
+    (my $sha = git_in($PSRC, 'rev-parse', 'HEAD')) =~ s/\s+//g;
+    my ($with_drift) = ref_walk($sha, 1);
+    my ($adm, $walked) = ref_walk($sha, 0);
+    if ((grep { $PWC{$_}[0] eq 'drift' } @$with_drift) && $walked < keys %PWC) { $PSHA = $sha; last }
+}
+ok($PSHA, 'the synthetic clone: a commit whose order puts the drift inside alice\'s first three') or BAIL_OUT('no such order in 200 commits');
+my ($REF_ADM, $REF_WALKED) = ref_walk($PSHA, 0);
+my %POS = do { my $n = 0; map { ($_ => ++$n) } pwc_order($PSHA) };
+sub pwc_id { my ($rel) = @_; my ($ch, $au, $f) = pwc_candidate($rel); return pwc_program_id($POS{$rel}, $ch, $au, $f) }
+
+my $PD = "$TMP/pwc-dir";
+my @PB = ('--corpus', 'pwc', 'build', '--dir', $PD, '--repo', "file://$PSRC", '--commit', $PSHA);
+($bo, $brc) = tool(@PB, '--sample', $PSAMPLE);
+is($brc, 0, 'pwc build: exit 0') or diag($bo);
+like($bo, qr/^select: \d+ paths at the commit, 12 candidates of 6 authors \(0 not a regular file\)/m,
+     'pwc build: the candidates are the commit\'s paths the rule matches (not a .pm, a nested file, python/, challenge-ab)');
+like($bo, qr/^walk: \d+ program\(s\) drifted -- the walk is taken again/m, 'pwc build: a drifted program makes the walk be taken again');
+my @got = sort map { m{/([^/]+)\.pl$} ? $1 : () } glob("$PD/corpus/pwc/*.pl");
+is_deeply(\@got, [sort map { pwc_id($_) } @$REF_ADM], 'pwc build: the admitted set is the sequential walk\'s, the drift refused, alice capped at three');
+my @walk = grep { !/^#/ } split /\n/, slurp("$PD/WALK.tsv");
+is(scalar @walk, $REF_WALKED, 'pwc build: WALK.tsv lists exactly the candidates up to the stop');
+is_deeply([map { (split /\t/)[0] } @walk], [1 .. $REF_WALKED], 'pwc build: in the order, positions 1..stop');
+my %wv = map { my @f = split /\t/; ($f[1] => $f[2]) } @walk;
+my $bob_id = pwc_id('challenge-001/bob/perl/ch-1.pl');
+my $bob_v  = defined $wv{$bob_id} ? $wv{$bob_id} : 'not walked';
+is($bob_v, 'static', 'pwc build: the static filter refuses `open`') if $POS{'challenge-001/bob/perl/ch-1.pl'} <= $REF_WALKED;
+my $drift_id = pwc_id('challenge-002/alice/perl/ch-2.pl');
+like(slurp("$PD/refused/REASONS.tsv"), qr{^\Q$drift_id\E\tdrift: }m, 'pwc build: the drifted program is refused as a drift');
+my $info = slurp("$PD/BUILD-INFO");
+like($info, qr/^stop-position\t$REF_WALKED$/m, 'pwc build: BUILD-INFO records the stop position');
+like($info, qr/^admitted\t$PSAMPLE$/m, 'pwc build: and the sample size admitted');
+like($info, qr/^sample\tA -- the first $PSAMPLE admitted in the order \(at most 3 per author\); the walk stopped at position $REF_WALKED of 12 candidates/m,
+     'pwc build: and the rule of the sample in one line');
+my $not_after = 1;
+for my $rel (keys %POS) { $not_after = 0 if $POS{$rel} > $REF_WALKED && $bo =~ /\Q@{[ pwc_id($rel) ]}\E/ }
+ok($not_after, 'pwc build: no candidate after the stop is named in the log (never read, never run)');
+
+($bo, $brc) = tool('--corpus', 'pwc', 'build', '--dir', "$TMP/pwc-big", '--repo', "file://$PSRC", '--commit', $PSHA, '--sample', $PSAMPLE + 1);
+is($brc, 2, 'pwc build: a sample larger than the candidates can give is refused');
+like($bo, qr/the candidates ran out at $PSAMPLE admitted of @{[ $PSAMPLE + 1 ]}/, 'pwc build: and says so');
+($bo, $brc) = tool('build', '--dir', "$TMP/r-sample", '--sample', 3);
+is($brc, 2, 'build: --sample is refused for the rosetta corpus (it admits every candidate)');
+
+# --------------------------------------------- the pwc manifest / verify
+my $PMAN = "$ROOT/baselines/pwc-corpus.tsv";
+($mo, $mrc) = tool('--corpus', 'pwc', 'manifest', '--dir', $PD);
+is($mrc, 0, 'pwc manifest: exit 0');
+write_file($PMAN, $mo);
+like($mo, qr/^# pwc-corpus\.tsv -- the MANIFEST of the fresh sample/m, 'pwc manifest: its own title');
+like($mo, qr/^# commit: $PSHA$/m, 'pwc manifest: the commit');
+like($mo, qr/^# sample: A -- the first $PSAMPLE admitted/m, 'pwc manifest: the sample line');
+like($mo, qr/^pwc\/\d{5}-c\d+-[^\t]+\t[0-9a-f]{64}\t[0-9a-f]{64}\t0$/m, 'pwc manifest: name, two digests, the exit status');
+unlike($mo, qr/alice \d-\d/, 'pwc manifest: no program text, no output');
+($vo, $vrc) = tool('--corpus', 'pwc', 'verify', '--dir', $PD);
+is($vrc, 0, 'pwc verify: the build matches its manifest') or diag($vo);
+($vo, $vrc) = tool('verify', '--corpus', 'pwc', '--dir', $PD);
+is($vrc, 0, 'pwc verify: --corpus may follow the command word');
+
+# A rebuild against the manifest: the named programs only, no walk.
+my $PD2 = "$TMP/pwc-dir-2";
+make_path("$PD2/work");
+rename("$PD/work/perlweeklychallenge-club", "$PD2/work/perlweeklychallenge-club") or die;
+($bo, $brc) = tool('--corpus', 'pwc', 'build', '--dir', $PD2, '--repo', "file://$PSRC", '--commit', $PSHA);
+is($brc, 0, 'pwc rebuild: exit 0') or diag($bo);
+like($bo, qr/^admit: the $PSAMPLE programs the manifest names, at --timeout 60 \(a rebuild: no walk\)$/m, 'pwc rebuild: the manifest is the corpus');
+like($bo, qr/^verify: \S+ matches /m, 'pwc rebuild: and verifies byte for byte');
+
+# ------------------------------------------------------------ pwc run
+write_file("$ROOT/baselines/pwc-causes.tsv", $HEAD . "pwc/" . pwc_id('challenge-001/Diff-Dan/perl/ch-1.pl') . "\tDIFF\t2\tSILENT\tUNREDUCED #2104\n");
+write_file("$ROOT/baselines/pwc-history.tsv", "# pwc-history.tsv (test)\n# date\tsha\tgen\tsame\ttotal\tby-area\n");
+($ro, $rrc) = tool('--corpus', 'pwc', 'run', '--dir', $PD, '--pcl', $FAKE, '--timeout', 10, '--outdir', "$TMP/pwc-out");
+like($ro, qr/^PWC-A: @{[ $PSAMPLE - 1 ]} of $PSAMPLE identical to perl \([\d.]+ %\) -- \S+ gen v2-TEST$/m, 'pwc run: the PWC-A line');
+like($ro, qr/^buckets: NEW 0, FIXED 0, MOVED 0, UNEXPLAINED 0, STALE 0$/m, 'pwc run: against its own cause table');
+is($rrc, 0, 'pwc run: exit 0');
+($co, $crc) = tool('--corpus', 'pwc', 'classify', '--dir', $PD, '--outdir', "$TMP/pwc-out");
+like($co, qr/^pwc\/\d{5}-c001-Diff-Dan-ch-1\tDIFF\t2\tSILENT\t$/m, 'pwc classify: its own area');
 
 done_testing();

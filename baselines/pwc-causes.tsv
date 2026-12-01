@@ -1,0 +1,29 @@
+# pwc-causes.tsv -- THE FRESH SAMPLE'S CAUSE TABLE, and the baseline of `tools/rosetta-corpus --corpus pwc run`
+# (s544c; docs/rosetta-plan.md section 7 "The fresh sample"; exit criterion 2 of docs/supported-subset.md).
+#
+# THIS FILE LISTS WHAT IS WRONG, like baselines/rosetta-causes.tsv: one row per program of SAMPLE A
+# (the first 1,000 Perl Weekly Challenge solutions admitted by the rule of the sample) that does NOT
+# match perl; a program that matches has NO row.  NAMES ONLY: the programs are their authors' text
+# and, with their expected output, never enter this repository (`tools/rosetta-corpus --corpus pwc
+# build` rebuilds them from the pinned commit; baselines/pwc-corpus.tsv holds their names and
+# digests).  A note is one line written by hand -- never a pasted stderr line: PCL's complaints
+# quote the program.
+#
+# COLUMNS (TAB-separated): the Rosetta cause table's five.
+#   area/name        pwc/NNNNN-cCCC-author-file, the name in baselines/pwc-corpus.tsv (NNNNN = the
+#                    program's position in the sample's order)
+#   verdict          DIFF | RC | TIMEOUT, as tools/everyday-smoke.pl decides it
+#   first-diff-line  the first differing STDOUT line; `-` for RC and TIMEOUT
+#   class            the FIRST-COMPLAINT class (`tools/rosetta-corpus --corpus pwc classify`;
+#                    docs/rosetta-plan.md section 3), one of: SILENT LOUD NOT-SUPPORTED DROPPED
+#                    MODULE-MISSING NOTICE TIMEOUT EXHAUSTED -- where the narrowing starts, not a cause
+#   cause            the board's grammar (docs/failure-cause-classes.md "The grammar"): `#N ...` an
+#                    OPEN task, `NS:<id> ...` a docs/not-supported.md id, `UNREDUCED #N ...` not
+#                    reduced yet -- task N names the program.  Pl/t/verdict-register-01.t checks every
+#                    KEY, the five fields, the class and the name: a typo fails the gate.
+#
+# ROWS CHANGE OR LEAVE BY EDIT, never by a re-bless (there is no --bless-baseline): the runner's
+# buckets, as for the Rosetta table (NEW exits 1; FIXED: edit the row out, citing the batch; MOVED:
+# re-attribute; UNEXPLAINED and STALE exit 1).
+#
+# area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause

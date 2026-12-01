@@ -1,0 +1,6 @@
+# pwc-history.tsv -- one row per whole-sample run of the fresh sample, Perl Weekly Challenge sample A
+# (`tools/rosetta-corpus --corpus pwc run --record`; docs/rosetta-plan.md section 7; s544c).  The columns
+# are baselines/everyday-history.tsv's.  M is the sample's size (baselines/pwc-corpus.tsv); a new pinned
+# commit is a new sample and starts a new file.  ROW 1 IS THE ONE RUN (s544c member 2): the sample
+# measured once, before anyone had looked at a differing program -- the number exit criterion 2 asks for.
+# date	sha	gen	same	total	by-area
