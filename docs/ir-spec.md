@@ -479,7 +479,17 @@ The whole model rests on ONE **write rule**, obeyed by every store:
 no cached numeric half.  Everything else carries identity on the CONTAINER
 rather than in the value — a bless class, the `is-ref` flag (`\$x`, `\*foo`),
 a dualvar's two halves, a magic cell, a tie proxy, a box-in-box scalar ref —
-and therefore keeps its box.  This is the same split the reading side already
+and therefore keeps its box.  **The box a NEW slot gets for a SCALAR-REFERENCE
+value is a CELL holding that value, never the value's own box** (normative,
+s544b, tasks #5830 #5831): the is-ref box `\$x` makes is a reference VALUE that
+a reader keeps as it is (`my $r = $a[0]` stores it box-in-box), so a slot that
+WAS that box was shared by every copy taken out, and the next store into the
+slot wrote through into them.  Every construction arm -- list assignment,
+`push` / `unshift` / `splice`, a `map` result, `\(LIST)`, the hash's `%h = (...)`
+/ `{...}` -- makes the cell the way an element store or `my $x = \$y` does
+(`%p-ref-value-cell`: a fresh box written by `box-set`, the class carried on
+the cell, where a compound operator's overload test looks).  Example: `my @q =
+(\$x); my $r = $q[0]; $q[0] = undef; print $$r` prints `$x`'s value.  This is the same split the reading side already
 makes, which is why **no read path changes**: `p-aref` (read) unboxes scalar
 elements and returns reference elements still boxed (`p-aref-unbox-elem`), and
 a raw slot passes through it unchanged.
@@ -4993,7 +5003,20 @@ own aggregate (`(delete local $h{a}, delete local $h{b})`); a method INVOCANT th
 is first bound to a temporary (`cfg()->apply(local $X = 1)` is `my $t =
 cfg(); local $X; $t->apply($X = 1);`); and when the term is in an
 assignment's LEFT operand the right side (which perl runs first) passes the
-same test.  The restore point is the enclosing block's end in both readings
+same test.  **A CHAIN of locals** (normative, s544b, task #5796): the LEFT
+side of a plain `=` chain whose right side holds the term (`local $SIG{INT} =`
+before `local $SIG{TERM} = sub {...}`, `$h{a} =`, `my $v =`) runs AFTER the
+term in perl, as it does once the term is hoisted, so it is not asked -- the
+same aggregate on both sides included; the term's OWN right side runs BEFORE
+its localization in perl and after it once hoisted, so a read there of what
+the term localizes (the variable, or the same constant-key element; another
+constant key of the aggregate is not it, an anonymous sub's body does not
+run) declines the hoist and keeps the refusal (`local $x = local $y = $y *
+10`: perl 20, the hoist would read the new undef); an inner `local` of the
+SAME operand as the leading one is a link like any other (`local $x = local
+$x = 5` restores the old value).  Example: `local $SIG{INT} = local
+$SIG{TERM} = sub {...};` is `local $SIG{TERM}; local $SIG{INT} = $SIG{TERM}
+= sub {...};`, both restored at the block's end.  The restore point is the enclosing block's end in both readings
 -- for an `if` / `unless` condition (RT #7615); a `while` / `until`
 condition's local is restored when the LOOP ends, so the loop is wrapped in a
 bare block (`{ local $_; while ($_ = shift @a) {…} }`), unless the condition
@@ -5737,6 +5760,25 @@ program's children follow it — `open(*STDOUT,'>',$f); system("echo x")` puts
 typeglob, a ref to one, a glob in a scalar, and a name string.  A qualifier
 other than `main::` does **not**: `Foo::STDOUT` is that package's own glob and
 descriptor 1 is untouched.
+
+**A GLOB ASSIGNMENT to a standard handle carries its IO slot, and is NOT a
+reopen** (normative, s544b, task #5797).  `*STDOUT = $fh`, `local *STDOUT =
+$fh`, `*STDOUT = *OUT` / `\*OUT` (and STDERR's twins) alias the whole glob in
+perl: a bare `print` / `printf` / `say` (the default output is the GV
+`*STDOUT`), every spelling of STDOUT (bareword, `*STDOUT`, `\*STDOUT`,
+`STDOUT->print`, a name string) and `warn` / an uncaught die's message (for
+STDERR: Perl_error_log is STDERR's IO while it is OPEN, else descriptor 2)
+reach the new handle, and a `local`'s scope end -- a die through it included
+-- gives the old one back.  The descriptors are NOT touched: a child process
+still writes to descriptor 1 / 2 as it was, `fileno(STDOUT)` is the new
+handle's (-1 for an in-memory one), and what was printed before the alias
+still comes out.  The IO lives where every spelling looks (the runtime's
+handle key for the standard handles); the default output stream and warn's
+stream follow it while they ARE the old IO -- an in-place edit (perl's -i
+selects ARGVOUT, which an alias of STDOUT does not move) keeps its own.
+STDIN's alias is read by every STDIN spelling but not by `<>`, which opens "-"
+on descriptor 0.  Example: `open my $fh, '>', \my $buf; { local *STDOUT =
+$fh; print "x" } print "[$buf]"` prints `[x]`.
 
 **A glob designator names its OWN package's handle** (normative, s532c, task
 #1423 read half): `\*DATA`, `*FH` and a glob in a scalar resolve to the handle

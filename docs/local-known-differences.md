@@ -18,6 +18,7 @@ and decided from the list below:
 - **Two bugs found while writing this list ARE to be fixed**, because real code writes them: the chained
   `local` of two elements of one hash (item A4, task #5796 -- Mojolicious, cpanminus) and `*STDOUT = $fh`
   not redirecting output (task #5797; a filehandle bug, not a `local` one, so it has no item below).
+  **Both FIXED by batch s544b (2026-12-01).**
 - Proposed, not yet scheduled: the SILENT forms of section A (A1, and the silent faces of A2) become the
   LOUD refusal A3 already gives, so that no rare form of a `local` used as a value computes a wrong answer
   quietly.
@@ -185,6 +186,14 @@ Only a chain of two elements of the same hash fails. These chains agree with per
   - Mojolicious's server classes: Mojo::Server::Daemon, Mojo::Server::Prefork, Mojo::Server::Morbo, and one example script;
   - cpanminus: `local $ENV{PERL5_CPAN_IS_RUNNING} = local $ENV{PERL5_CPANPLUS_IS_RUNNING} = $$;`.
 - (`a4-chained-same-hash.pl`, `a4b-chained-others.pl`; task #5796; not counted in the 277)
+- **FIXED by s544b (2026-12-01).**  A chain is now hoisted link by link: `local $SIG{INT} = local
+  $SIG{TERM} = sub {...}` runs as `local $SIG{TERM}; local $SIG{INT} = $SIG{TERM} = sub {...};`, both
+  restored at the block's end; three links, the same key twice, two elements of one array and a slice
+  agree with perl too.  The four chains above keep their code byte for byte.  What stays LOUD (now on
+  purpose): a link whose own right side READS what it localizes, `local $x = local $y = $y * 10` -- the
+  hoisted form would read the new undef (before s544b two of these were lowered and silently wrong).
+  The chained GLOBS of A2 redirect a handle now (`local *STDOUT = local *STDERR = $fh`, via #5797);
+  their VALUE face (`a2c-glob-chain.pl`, `out=` empty) is unchanged and stays listed in A2.
 
 ---
 
@@ -324,7 +333,7 @@ PCL treats the slice as if it were only its last element. A slice localized on i
 | C2 | hash slice inside a `local` list | 11 | SILENT | no |
 | C3 | bare `local $0;` | 2 | SILENT | no |
 | | **total** | **277** | **110 SILENT, 167 LOUD** | |
-| A4 | not in the 277: `local $SIG{INT} = local $SIG{TERM} = ...` | not counted | LOUD | yes (Mojolicious, cpanminus) |
+| A4 | not in the 277: `local $SIG{INT} = local $SIG{TERM} = ...` | not counted | LOUD -- FIXED s544b | yes (Mojolicious, cpanminus) |
 
 What the "realistic?" column means:
 - **yes**: found in CPAN code.
