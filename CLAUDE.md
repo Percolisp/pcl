@@ -416,7 +416,7 @@ run 135 OK / 104 XDIFF / 236 DIFF, 0 NEW / 0 FIXED / 0 LOST against the edited b
 `a8178635` (161 commits over upstream, 66 groups, 77 catalogued mis-lexes
 fixed at the source; the fork pushed, pull request #459 refreshed; the PPI
 program is CLOSED: `docs/ppi-fix-at-source-s527.md` section 11 says what is left and whose it is).
-**#5740's step 1 is DONE (2026-11-29; the count is at the task's end).  THE DIRECTION (the USER, 2026-11-29): finish what runs, then the structural program of `docs/parser-review-s525.md` section 5 (#3694; checkers first) takes the slots for a session or two.**  **THE RUNNING STATE is `briefs-and-rules-for-claude-subagents/s545/PAUSE-s545.md`** (the queue: `docs/plan-post-s433.md`; the USER's answers of s545: `docs/DECIDED.md` `## s545`).  Line tracking costs a median
+**#5740's step 1 is DONE (2026-11-29; the count is at the task's end).  THE DIRECTION (the USER, 2026-11-29): finish what runs, then the structural program of `docs/parser-review-s525.md` section 5 (#3694; checkers first) takes the slots for a session or two.**  **NOTHING RUNS: the session ended 2026-12-02 01:0x; the hand-over is `briefs-and-rules-for-claude-subagents/s545/resume-after-stop.md`** (three batches STOPPED ON ORDER: s545b, s545c, s545d; THE MAIN LOOP since s545 is a sample of a KIND of real program: `docs/method-review-s545.md`, `docs/DECIDED.md` `## s545`).  Line tracking costs a median
 +0.8 % on the bench (the counting loops +16 %: #5103) and +11 % emitted text
 (`docs/caller-implementation.md` "What it costs").  Known default-build limits
 flagged to the USER: `DESTROY` runs at program exit only; a filehandle that

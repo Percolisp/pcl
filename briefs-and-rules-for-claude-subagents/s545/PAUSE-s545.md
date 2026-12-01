@@ -249,3 +249,11 @@
   reducer ported into `tools/rosetta-corpus reduce`; the parse check once, blind, as a measurement; **ITS ONE RUN WAITS for
   my message "main is now <sha>: take the run" AFTER s545b and s545c have merged** (so the first sample's causes do not
   fill the second's list).  RUNNING: s545b, s545c, s545d.
+
+## 01:0x  THE SESSION ENDS (the USER: continue tomorrow): the three batches STOPPED ON ORDER
+* The hand-over: `s545/resume-after-stop.md` (what changed about how we work; the open points; the three batches with their
+  HEADs and what each owes; the ruling on #6001; the queue; the night's rules for briefs).
+* s545b `4b3154b4` (all three members fixed; bars owed), s545c `21584d19` (seven members code-done; re-bench and bars
+  owed), s545d `b272af35` (tooling and the reducer in; the build not started; nothing of the sample read).
+* STILL RUNNING AT THE STOP, left to end on their own (judge each by its END line tomorrow): s545b's board one-file leg,
+  s545c's full gate and sweep (started 00:46 / 00:50), s545d's reducer proof (50 of 103 at the stop).
