@@ -1541,6 +1541,51 @@ row now pass and are no longer in the skip registry.
 
 ---
 
+<a id="ns-stash-alias-symbolic"></a>
+## A package's symbol table aliased through a symbolic glob, and a glob alias inside it
+
+Ruled not supported 2026-12-01 (the project's owner's rule: what is expensive
+in code, in complexity or in speed is listed, not built).  After
+
+    *palatable:: = *{"aliased::native::PKG::"};          # one package's symbol table IS another's
+    ${"palatable::"}{"sub"} = ${"palatable::"}{"foo"};   # ... and the entry `sub` is the glob `foo`
+    eval 'sub palatable::sub { (caller(0))[3] }';
+
+perl compiles the sub into the ALIASED package under the ALIASED name
+(`aliased::native::PKG::foo`); PCL compiles it where it was written
+(`PALATABLE::sub`).  To follow perl, every sub definition would have to ask
+the symbol table where its name really lives.  The literal spelling
+`*A:: = *B::` IS honoured (#3321); what is listed is the symbolic right side
+together with the entry alias.  PCL announces `PCL: stash assignment: ... is
+not implemented -- ignored` at the assignment.  Rows: Scalar-List-Utils
+`t/exotic_names.t`, 388 (the sub names that are not legal identifiers; the 33
+legal ones pass).  Was task #3670.
+
+<a id="ns-typeglob-internals"></a>
+## A symbol-table entry written by hand: a string as a prototype, a scalar reference as a constant sub, the "fake" glob
+
+Ruled not supported 2026-12-01 (the same rule).  In perl, what a symbol-table
+entry HOLDS decides what the name MEANS:
+
+    $::{oonk} = "pie";         prototype \&oonk    # perl: "pie" -- a string in the slot is a prototype
+    $::{oonk} = \"Value";      oonk()              # perl: "Value" -- a scalar reference is a constant sub
+    our $bar; $::{phake} = *bar;
+    \$::{phake} == \*{"phake"}                     # perl: 1 -- a glob VALUE in the slot is the glob itself
+
+PCL's symbol table is a view over CL symbols and a sub is a CL function, so a
+slot holding a string or a reference is not a sub, and a glob value stored in
+a slot is a copy.  Following perl would put a test of the slot's contents on
+every sub lookup.  `use constant` itself is NOT affected (PCL's `constant`
+defines real subs); what is listed is writing such entries by hand, the
+identity of a stored glob value, and the printed name of the anonymous glob
+behind `*STDOUT{IO}` (`*__ANON__::__ANONIO__`).  The ordinary uses of a glob's
+slots work: `*STDOUT{IO}` as a handle, `*{$fh}{IO}`, `*x{SCALAR}`, `{PACKAGE}`,
+`{NAME}`.  Rows: perl's own `t/op/gv.t` (159) and `t/uni/gv.t` (137), both of
+which stop in their proxy-constant block.  Was the larger part of task #1664;
+the rows of ELEVEN OTHER files that carry that number (88: a glob value in a
+slot met in passing, `constant::_CAN_PCS`, `my Dog $spot`) are read by cause
+in #5802's read of globs and filehandles, not listed here unread.
+
 <a id="ns-local-rare-forms"></a>
 ## `local`: the rare forms that differ, listed by example
 

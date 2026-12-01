@@ -67,3 +67,10 @@
   to #5802's read** (told to the USER); (2) **s545a** into the free slot (`s545/s545a-prompt.md`: #5860 the regression,
   #5642 `use bytes`, #332 declared references; v2-18200; IDs 5980-5999) on the main that holds the re-key; (3) s544c as
   soon as the USER answers the sandbox question.
+
+## 19:2x  THE RE-KEY DONE: #3670 closed and listed; #1664's internals listed, the task narrowed
+* `docs/not-supported.md`: ns-stash-alias-symbolic, ns-typeglob-internals.  By edit (`~/pcl-agent-scratch/s545/review/rekey.pl`,
+  a leading-marker substitution, the cause text kept): `cpan-board14-fails.tsv` 388 rows of exotic_names.t,
+  `perl-suite-fails.tsv` 296 rows of op/gv.t + uni/gv.t.  #3670 CLOSED.  #1664 stays open (`decision`), its subject now
+  the 88 rows of eleven other files -- #5802's read takes them by cause.  The strict verdict register + the nine bar
+  files + the size guard: 10 files / 283 rows PASS.  Triage: read at the next merge.
