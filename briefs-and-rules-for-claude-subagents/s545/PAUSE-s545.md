@@ -23,9 +23,9 @@
 * PUT TO THE USER at 18:1x (the s544 open points, in the USER's order): 3 `use bytes`; 4 rare findings as one listed
   entry per family; then 6 the three `decision` tasks; the one-line confirmations; the sample's design.
 
-## 18:2x -- 18:5x  THE USER ANSWERED points 3, 4, 6 (`docs/DECIDED.md` `## s545`)
+## 18:1x -- 18:2x  THE USER ANSWERED points 3, 4, 6 (`docs/DECIDED.md` `## s545`)
 * 3 `use bytes`: `length` + `substr` IN (#5642 `in`, ordinary: triage reads 12 ordinary now).  4: a rare finding = one listed entry
-  per family; told to both batches (SendMessage 18:4x).  6: #3670 #1664 NOT SUPPORTED by the USER's rule (expensive -> out);
+  per family; told to both batches (SendMessage 18:2x).  6: #3670 #1664 NOT SUPPORTED by the USER's rule (expensive -> out);
   #332 re-measured -- its array spellings are fixed, what is left is declared references, to be solved by an early rewrite
   (the USER's idea = perl's own definition); queued, small.
 * OWED BY ME after the round's merge: the two `ns-` entries, 388 board + 384 companion rows re-keyed by edit, #3670 #1664
@@ -35,3 +35,21 @@
   into `~/pcl-agent-scratch/s545/review/SAMPLE-RULE.txt` and sent it to s544c BEFORE the USER had decided anything -- the
   USER pointed that out.  A VM is not needed; the light sandbox is the USER's call: KEEP = nothing to do; WITHDRAW = rewrite
   that file to "the rule as briefed, no confinement" and message s544c (the census half of the file, rule 4, stays).
+
+## 18:3x  The round's full companion holds the box; THE SAMPLE'S NUMBERS RESET (s544c's finding)
+* (The times written "18:4x" in the block above and in the first SAMPLE-RULE.txt were guessed and wrong: the session opened
+  18:07 and everything up to here happened before 18:35.  Corrected in both.)
+* THE ROUND (checked at the first "waiting" notice, 18:27): bars-1 and bars-2 END rc=0 (9 files / 273 rows PASS), the four
+  one-file attribution legs done, WIP 2 `e16714b4` (the companion's edits), task #5860 filed by it (uncommitted in main's
+  store: it goes in with its merge); **the FULL companion runs exclusive since 18:21:12** (`round4/comp-full.log`,
+  `PCL_SESSION=s545`), expected to end 19:10-19:20; its log was written within the last seconds -- alive.
+* **s544c's FINDING, accepted: at the pin `a0c5b733` the candidate rule matches 19,315 paths of only 215 AUTHORS, so three
+  per author holds at most 576 programs -- "1,000, three per author" was written before the repository was seen and cannot
+  be met.**  RESET by the reviewing session from path counts alone (`SAMPLE-RULE.txt` N1-N5): two halves by the first hex
+  digit of the order key (A = 0-7: 9,668 candidates / 193 authors; B = 8-f: 9,647 / 199, never read); FIVE admitted per
+  author per sample; A = the first 500 admitted of its half, or all of them if the half runs out (expected 300-500); the
+  number reads `PWC-A: n of N` with the build's N.  To tell the USER.
+* THE CONFINEMENT: s544c had ALREADY started building it (uncommitted `tools/lib/PCLConfine.pm`, `tools/pcl-confined`)
+  when I told the USER nothing was built -- corrected to the USER.  It is told to bring it to ONE commit of its own and
+  to execute nothing fetched until `SAMPLE-RULE.txt`'s last line reads KEEP or WITHDRAWN (PENDING now).  The box is the
+  round's until about 19:15 anyway, so the USER's answer costs no time before then.
