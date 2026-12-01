@@ -339,17 +339,23 @@ my @a = (1, 2, 3); my %h = (x => 1);
 my $x = $a[0] + $h{x};
 $a[1] = 5; $h{y} = 6;
 my $m = $h{'p', 'q'};
+my $m2 = $h{@a, 'q'};
 my $ref = [[10, 20]];
 my $y = $ref->[0][1];
-print "$x $m $y";
+print "$x $m $m2 $y";
 EOT
 
 like($ac, qr/\(p-aref \@a 0\)/,          'rvalue array access → (p-aref @a 0)');
 like($ac, qr/\(p-gethash %h "x"\)/,      'rvalue hash access → (p-gethash %h "x")');
 like($ac, qr/\(setf \(p-aref \@a 1\) 5\)/, 'lvalue array access → p-aref target');
 like($ac, qr/\(setf \(p-gethash %h "y"\) 6\)/, 'lvalue hash access → p-gethash target');
-like($ac, qr/\(p-gethash %h\s+\(p-join\s+\|\$;\|\s+\(vector "p" "q"\)\)\)/,
-     'multi-key $h{a,b} → (p-join |$;| (vector …))');
+# The parts of a multi-key subscript are join's OPERANDS, as `join($;, LIST)`
+# emits them, so an ARRAY part spreads (#5888, s545c: the (vector …) around
+# them made `$h{@a, 'q'}` key on "ARRAY(0x..)\x1cq").
+like($ac, qr/\(p-gethash %h\s+\(p-join\s+\|\$;\|\s+"p"\s+"q"\)\)/,
+     'multi-key $h{a,b} → (p-join |$;| "p" "q")');
+like($ac, qr/\(p-gethash %h\s+\(p-join\s+\|\$;\|\s+\@a\s+"q"\)\)/,
+     'multi-key $h{@a, b}: the array is a join operand of its own (#5888)');
 # The intermediate level carries `p-viv-array-container` since #1241 (s473b):
 # a subscript's CONTAINER is dereferenced, and perl vivifies an undef deref
 # target on a READ as on a write.  The point this row makes is unchanged and
@@ -377,8 +383,8 @@ like($sl, qr/\(p-hslice %h "a" "b"\)/,       'hash slice → (p-hslice %h "a" "b
 like($sl, qr/\(p-kv-hslice %h "a" "b"\)/,    'kv hash slice → (p-kv-hslice %h "a" "b")');
 like($sl, qr/\(p-aref-deref \$ar 1\)/,       'array-ref access → (p-aref-deref $ar 1)');
 like($sl, qr/\(p-gethash-deref \$hr "x"\)/,  'hash-ref access → (p-gethash-deref $hr "x")');
-like($sl, qr/\(p-gethash-deref \$hr\s+\(p-join\s+\|\$;\|\s+\(vector "p" "q"\)\)\)/,
-     'multi-key hash-ref → (p-join |$;| (vector …))');
+like($sl, qr/\(p-gethash-deref \$hr\s+\(p-join\s+\|\$;\|\s+"p"\s+"q"\)\)/,
+     'multi-key hash-ref → (p-join |$;| "p" "q")');
 
 # --- converted: progn + small I/O nodes (E2.1) ------------------------------
 

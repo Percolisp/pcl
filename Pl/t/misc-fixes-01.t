@@ -23,7 +23,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 146;
+plan tests => 147;
 
 # Run transpiled code capturing stdout and stderr SEPARATELY (the normal
 # run_cl merges them with 2>&1).  Returns ($stdout, $stderr) with SBCL/PCL
@@ -354,6 +354,26 @@ PL
 5 3
 6 2
 7 e
+OUT
+
+# #5888 (s545c): `@_` (a Magic token, not a Symbol), `@-` and a bare `%k` as a
+# hash KEY are their COUNT too -- read, interpolation, exists, ->{}, local, ++,
+# a nested element, delete; and an ARRAY part of a multi-key `$h{@b, 9}`
+# spreads as join($;, @b, 9) does.  Outputs probed under perl 5.40.3.
+# INVERSE: main bd11b41e answered u / "" / ne / ARRAY(0x..) on every row.
+test_cl('`$h{@_}`, `$h{%k}`, `$h{@-}` key on the count; `$h{@b, 9}` spreads (#5888)',
+        <<'PL', <<'OUT');
+our %h = (2 => "two", 3 => "three", "3\x{1c}1" => "3-1", "1\x{1c}2\x{1c}9" => "1-2-9");
+sub f1 { $h{@_} // "u" } sub f2 { "$h{@_}" } sub f3 { exists $h{@_} ? "e" : "ne" } sub f4 { $h{@_, 1} // "u" }
+sub f5 { my $hr = \%h; $hr->{@_} // "u" } sub f6 { local $h{@_} = "loc"; $h{2} } sub f7 { my %c; $c{@_}++; $c{@_}++; join ",", %c }
+print "1 ", f1(1, 2, 3), "|", f2(1, 2), "|", f3(1, 2, 3), f3(1), "|", f4(3), "|", f5(1, 2), "|", f6(1, 2), " $h{2}|", f7(1, 2), "\n";
+my %n = (2 => { k => "deep" }); sub n1 { $n{@_}{k} // "u" } my %k = (a => 1, b => 2); my @b = (1, 2);
+"ab" =~ /(a)(b)/; print "2 ", n1(1, 2), "|", $h{%k}, "|", $h{@-}, "|", $h{@b, 9}, "|", (defined $h{@b} ? "d" : "nd"), "\n";
+sub d1 { my %c = %h; my $v = delete $c{@_}; ($v // "u") . (exists $c{3} ? "/kept" : "/gone") } print "3 ", d1(1, 2, 3), "\n";
+PL
+1 three|two|ene|3-1|two|loc two|2,2
+2 deep|two|three|1-2-9|d
+3 three/gone
 OUT
 
 # #3866: `warn` with STDERR CLOSED drops the warning, as perl does -- it died

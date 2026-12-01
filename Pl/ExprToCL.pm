@@ -5463,18 +5463,21 @@ sub _hash_key_form {
   if ($self->expr_o->is_internal_node_type($key_node)
       && $key_node->{type} eq 'progn') {
     my $key_kids = $self->expr_o->get_node_children($key_id);
-    return ['p-join', '|$;|', ['vector', map { $self->gen_node_form($_) } @$key_kids]]
+    # Each part is its own operand of join, as `join($;, LIST)` emits it: an
+    # array part SPREADS (`$h{@a, 1}` is join($;, @a, 1)); a literal vector
+    # around them made the array ONE element (#5888's neighbour).
+    return ['p-join', '|$;|', map { $self->gen_node_form($_) } @$key_kids]
       if @$key_kids > 1;
   }
-  # A bare ARRAY as the key -- `$h{@a}`, `$h{@$r}`, `$r->{@{...}}` -- is in
-  # SCALAR context (the subscript rule of #3863, PExpr child_context) and keys
-  # on its COUNT; the array operand itself is emitted bare whatever its
-  # context, so the count is asked for here, the way `scalar(@a)` spells it
-  # (#3865).  An array INDEX needs no wrap: p-aref numifies a vector to its
-  # length already.
-  return ['p-scalar', $self->gen_node_form($key_id)]
-    if $self->_is_array_expr_node($key_node, $key_id);
-  return $self->gen_node_form($key_id);
+  # A bare AGGREGATE as the key -- `$h{@a}`, `$h{@$r}`, `$r->{@{...}}`, and
+  # `$h{@_}` / `$h{@-}` (a Magic token, #5888) / `$h{%k}` -- is in SCALAR
+  # context (the subscript rule of #3863, PExpr child_context) and keys on its
+  # COUNT; the operand itself is emitted bare whatever its context, so the
+  # count is asked for here, the way `scalar(@a)` spells it (#3865), by the
+  # ONE aggregate-leaf rule a builtin's `$` slot uses (rule 11: the key had
+  # its own Symbol-only copy, which missed `@_`).  An array INDEX needs no
+  # wrap: p-aref numifies a vector to its length already.
+  return $self->_aggregate_leaf_count_form($key_id, $self->gen_node_form($key_id));
 }
 
 # E2 form variant of gen_hash_access.  Container then key (order preserved);
@@ -5822,8 +5825,8 @@ sub _empty_list_form {
   return ['progn'];
 }
 
-# Comma/list expression.  AST-level classification (_node_is_definitely_scalar
-# / _is_array_expr_node), no generated-text inspection.  EMPTY () declines: the
+# Comma/list expression.  AST-level classification (_node_is_definitely_scalar),
+# no generated-text inspection.  EMPTY () declines: the
 # text emitter's "(vector )" / "(progn )" carry a trailing space a form cannot
 # reproduce.
 sub gen_progn_form {
@@ -6121,17 +6124,17 @@ sub gen_glob_slot_form {
 
 
 
-# Helper: true if a node represents an @array (should flatten in list context).
 # #2030: an AGGREGATE LEAF -- a bare `@a` / `%h` (a Symbol, or a Magic token:
 # `@_`, `%+`) or a cast of one (`@$r`, `@{EXPR}`, `%$h`, `%{EXPR}`) -- read
 # where perl reads a SCALAR is its COUNT, `(p-scalar FORM)`: a core
 # builtin's `$` slot (`sprintf(@arr)` formats with "2", `join(@s, …)`
-# joins with the count) and the bound operand of a match.  The CONTEXT was
+# joins with the count), the bound operand of a match, and a hash element's
+# KEY (`$h{@_}`, #5888 -- _hash_key_form).  The CONTEXT was
 # already annotated (#2004); the leaf's emission ignored it, and the builtin
 # received the vector.  Not a generic leaf rule: a `\@` reference slot (push,
 # splice) inherits and must keep the container, and every consumer that
 # counts by itself (`$n = @a`, `@a + 0`, `if (@a)`) keeps its own form -- the
-# two callers ask for the `$` slot.  Any other node: FORM unchanged.
+# callers ask for a `$` slot.  Any other node: FORM unchanged.
 sub _aggregate_leaf_count_form {
   my ($self, $node_id, $form) = @_;
   my $node = $self->expr_o->get_a_node($node_id);
@@ -6144,21 +6147,6 @@ sub _aggregate_leaf_count_form {
     $leaf = (ref($cast) eq 'PPI::Token::Cast' && $cast->content() =~ /^[\@%]$/) ? 1 : 0;
   }
   return $leaf ? ['p-scalar', $form] : $form;
-}
-
-sub _is_array_expr_node {
-  my ($self, $node, $node_id) = @_;
-  if (ref($node) eq 'PPI::Token::Symbol') {
-    return substr($node->content(), 0, 1) eq '@';
-  }
-  if ($self->expr_o->is_internal_node_type($node) && $node->{type} eq 'prefix_op') {
-    my $kids = $self->expr_o->get_node_children($node_id);
-    if (@$kids >= 1) {
-      my $cast = $self->expr_o->get_a_node($kids->[0]);
-      return ref($cast) eq 'PPI::Token::Cast' && $cast->content() eq '@';
-    }
-  }
-  return 0;
 }
 
 # Returns true only when a node is PROVABLY a single scalar (a number/string
