@@ -36,7 +36,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
-plan tests => 20;
+plan tests => 21;
 
 sub write_pl {
     my ($code) = @_;
@@ -215,15 +215,34 @@ print "$outer\n";
 my @env = ('A=1', 'B=2'); { chomp(my @env2 = grep { s/^A=// } @env); print "@env2|@env\n" }
 PL
 
-is(run_cl(<<'PL'), "<2> <4> <6> 1\n7 7y 1\na=1;a=2;\nargv p q 1\n1:1:0 2:1 2:1\n5 1 3 4\n3 9\n", 'keep: seam shadows in map / do, a foreach `my $a`, `my @ARGV`, `state ($p, @l)`, a file `my $b` beside sort');
+# The `my $b` beside sort line (s545c, #5885): the comparator reads the
+# LEXICAL `$b`, and `$b->[0]` makes that observable -- perl 5.40.3 prints
+# `1 2 4 5`; read as sort's package `$b` it would print `2 4 1 5`.  It used to
+# be `sort { $a <=> $b } (5, 1)`, a number against a reference's ADDRESS:
+# perl's is huge (always -1), PCL's a small integer (docs/DECIDED.md: "only
+# arithmetic on an address differs"), and the row's `5 1` held only while the
+# comparator path (#5885) kept the input order for every non-negative answer.
+is(run_cl(<<'PL'), "<2> <4> <6> 1\n7 7y 1\na=1;a=2;\nargv p q 1\n1:1:0 2:1 2:1\n1 2 4 5 3 4\n3 9\n", 'keep: seam shadows in map / do, a foreach `my $a`, `my @ARGV`, `state ($p, @l)`, a file `my $b` beside sort');
 use feature 'state';
 my $x = 1; my @r = map { my $x = $_ * 2; "<$x>" } 1 .. 3; print "@r $x\n";
 my @q = do { my $x = 7; ($x, "${x}y") }; print "@q $x\n";
 for my $a (1, 2) { print "a=$a;" } print "\n";
 { my @ARGV = ('p', 'q'); print "argv @ARGV $#ARGV\n"; }
 sub st { state ($p, @l); $p++; push @l, $p; return "$p:@l:$#l" } print st(), " ", st(), "\n";
-my $b = [3, 4]; my @s = sort { $a <=> $b } (5, 1); print "@s @$b\n";
+my $b = [3, 4]; my @s = sort { $a <=> $b->[0] } (5, 1, 4, 2); print "@s @$b\n";
 my $n = 3; my $m = $n, my $k = 9; print "$m $k\n";
+PL
+
+# The GUARD of the row above's rewrite (s545c, #5885; the expectation-rewrite
+# rule): `sort { $a <=> $b }` itself beside a lexical `my $b` holding a NUMBER,
+# so no address enters.  perl reads the LEXICAL (it warns `"my $b" used in sort
+# comparison` and does not take its native numeric sort), so the comparator is
+# `$a <=> 3` -- not a consistent ordering: the order is perl's merge sort's,
+# `1 2 4 5 3 0 6` under perl 5.40.3.  Sort's package `$b` would give
+# `0 1 2 3 4 5 6` (the classic numeric sort); main bd11b41e gave
+# `0 2 1 5 4 6 3` (CL's stable-sort asking only "a < b?").
+is(run_cl(<<'PL'), "1 2 4 5 3 0 6 3\n", 'a file `my $b = 3` beside `sort { $a <=> $b }`: the block reads the lexical, in perl\'s merge-sort order (s545c, #5885)');
+my $b = 3; my @s = sort { $a <=> $b } (5, 1, 4, 2, 6, 3, 0); print "@s $b\n";
 PL
 
 # ── RULE 12 (in-process, a real binder): a use the rewrite cannot reach, a
