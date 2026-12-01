@@ -5806,6 +5806,22 @@ sub _comma_operand_forms {
   return @forms;
 }
 
+# THE EMPTY LIST `()` AS A VALUE, in its context -- the ONE answer for both
+# empty-list nodes (a comma list and a parenthesised list; rule 11).  LIST is
+# the empty vector.  INHERIT is a VALUED tail whose reader's context is the
+# dynamic *wantarray* (a sub's last statement, `do`/`eval`'s, a `?:` arm or a
+# comma kid inside one): the value of a bare `return;` (Parser2::
+# _empty_value_form, #2680), the empty list in list context and undef
+# otherwise.  Raw NIL there was ONE undef element in a list literal or `push`
+# (#5884: `sub f { $_[0] ? "y" : () }` gave `(f(0), "z")` two elements).
+# Anything else (scalar, void) is undef: `(progn)`.
+sub _empty_list_form {
+  my ($ctx) = @_;
+  return ['vector'] if $ctx == LIST_CTX;
+  return ['p-return-empty'] if $ctx == INHERIT_CTX;
+  return ['progn'];
+}
+
 # Comma/list expression.  AST-level classification (_node_is_definitely_scalar
 # / _is_array_expr_node), no generated-text inspection.  EMPTY () declines: the
 # text emitter's "(vector )" / "(progn )" carry a trailing space a form cannot
@@ -5813,9 +5829,8 @@ sub _comma_operand_forms {
 sub gen_progn_form {
   my ($self, $node, $node_id, $kids) = @_;
   my $ctx = $self->expr_o->get_node_context($node_id);
-  # Empty comma-list: same shapes as gen_tree_val_form's empty () — text
-  # twin's trailing space normalized away (task #78 E2.final).
-  return $ctx == 1 ? ['vector'] : ['progn'] unless @$kids;
+  # Empty comma-list: _empty_list_form, as gen_tree_val_form's empty ().
+  return _empty_list_form($ctx) unless @$kids;
   if ($ctx == 1) {  # LIST_CTX
     $self->expr_o->set_node_context($_, 1) for @$kids;
   }
@@ -6405,9 +6420,9 @@ sub gen_tree_val_form {
 
   my $ctx = $self->expr_o->get_node_context($node_id);
 
-  # Empty (): (vector) in list context, (progn) otherwise — the text twin's
-  # "(vector )"/"(progn )" trailing space normalized away (task #78 E2.final).
-  return $ctx == LIST_CTX ? ['vector'] : ['progn'] unless @$kids;
+  # Empty (): _empty_list_form -- (vector) in list context, the bare-return
+  # value in an INHERIT tail (#5884), (progn) otherwise.
+  return _empty_list_form($ctx) unless @$kids;
 
   if (scalar(@$kids) == 1) {
     # SCALAR_CTX joins the push-down (#611): a single-child paren layer is

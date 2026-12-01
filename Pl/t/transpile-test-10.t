@@ -1661,6 +1661,29 @@ print "9 ", scalar(@mp), scalar(@mp2), scalar(@gp), scalar(@so), "\n";
 use constant E => (); my @ce = (E, 1); print "11 ", scalar(@ce), " [", join(",", E, 2), "]\n";
 });
 
+# s545c (#5884): `()` as an ARM of a valued tail -- `sub f { C ? X : () }`,
+# a nested `?:`, `do`/`eval` blocks, a comma kid, `&&`/`or`/`//` -- is the
+# empty list in list context too (the same answer as #2680's bare `()`), so a
+# call inside a list literal, `push` or an argument list adds no element.
+# Scalar / boolean / void readers still see undef.  INVERSE: main bd11b41e
+# gave one undef element in each list row.
+test_transpile("a `?:` arm `()` in a sub's tail is the empty list in a list (s545c, #5884)", q{
+my @A = (7, 8); sub c { scalar(@_) }
+sub t1 { $_[0] ? "y" : () } sub t2 { $_[0] ? (1, 2) : () } sub t3 { $_[0] ? @A : () }
+sub t4 { $_[0] ? () : $_[1] ? "n" : () } sub t5 { do { $_[0] ? "y" : () } } sub t9 { (1, $_[0] ? "y" : ()) }
+sub t10 { $_[0] ? "y" : (), "w" } sub t12 { wantarray ? () : "s" } sub t6 { $_[0] or () } sub t7 { $_[0] // () }
+my $an = sub { $_[0] ? "y" : () }; sub M::m { $_[1] ? "y" : () } sub w1 { &t1 } sub w2 { goto &t1 }
+my @r; my $c = 0;
+print "1 ", scalar(@r = (t1(0), "z")), scalar(@r = (t2(0), "z")), scalar(@r = (t3(1), "z")), scalar(@r = (t4(1), t4(0, 0), t4(0, 1), "z")), "\n";
+print "2 ", scalar(@r = (t5(0), "z")), scalar(@r = ($an->(0), "z")), scalar(@r = (M->m(0), "z")), scalar(@r = (w1(0), "z")), scalar(@r = (w2(0), "z")), "\n";
+my @p; push @p, t1(0), t9(0), t9(1); print "3 ", scalar(@p), " @p | ", c(t1(0)), c(t1(0), t1(1)), c(t2(0), 5), "\n";
+print "4 ", scalar(@r = (t10(0))), scalar(@r = (t12(), "z")), scalar(@r = (t6(0), "z")), scalar(@r = (t7(undef), "z")), " @{[ t1(0) ]}|@{[ t2(1) ]}\n";
+print "5 ", scalar(@r = (do { $c ? "y" : () }, "z")), scalar(@r = (eval { $c ? "y" : () }, "z")), scalar(@r = (eval '$c ? "y" : ()', "z")), "\n";
+my $x = t1(0); my $y = t2(1); my $s10 = t10(0);
+print "6 ", (defined $x ? "def" : "undef"), " $y $s10 ", scalar(t12()), (t1(0) ? " t" : " f"), " ", join(",", grep { $_ > 1 ? 1 : () } 0 .. 3), "\n";
+t1(0); my $n = () = (t1(0), t1(0)); my @m = map { $_ ? $_ : () } 0, 1, 0, 2; print "7 $n ", scalar(@m), "\n";
+});
+
 # s507b (#752): a SIGNATURE sub with an empty body returns the empty list --
 # its parameter binding is not the body's value (named, with a default, a
 # slurpy, and anonymous).  INVERSE: main 08de9e4f returned one element.
