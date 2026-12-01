@@ -427,7 +427,8 @@ at the repository, built by the Rosetta recipe and measured by one run.
 1. **Source**: `https://github.com/manwar/perlweeklychallenge-club` (accepted
    by the USER, 2026-11-24); the commit is the head of its default branch at
    the fetch, written into `tools/lib/PCLRosetta.pm` as the pin -- every name
-   and digest is a fact of that commit.  Fetched as the Rosetta recipe fetches
+   and digest is a fact of that commit.  **The pin**: `a0c5b7336f19f646f5f6a5dd45ea704d2c1db21b`
+   (`git ls-remote ... HEAD`, 2026-12-01 18:16:18 EET, taken once).  Fetched as the Rosetta recipe fetches
    (shallow, blob-less, sparse: only the candidate paths), anonymously, into
    `PCLPaths::pwc_dir` (`$PCL_PWC_DIR`, else `<cache root>/pwc`).
 2. **Candidates**: every path matching `^challenge-\d+/[^/]+/perl/[^/]+\.pl$`;
@@ -442,18 +443,32 @@ at the repository, built by the Rosetta recipe and measured by one run.
    refused when it printed nothing or more than 200,000 bytes; a program whose
    perl run exits non-zero is REFUSED (`perl-fails`) unless its own text
    declares `# expect-rc: N`), then the drift pass.
-6. **Breadth**: at most THREE admitted programs per author; a later candidate
-   of that author is skipped (`author-cap`: neither admitted nor refused).
-7. **SAMPLE A** = the first 1,000 admitted programs in the order of 3 under
-   4-6; the walk stops there and the stop position is recorded.
-8. **SAMPLE B is RESERVED and UNSEEN**: the next 1,000 admitted after the stop
-   position (a fresh author cap) -- never built, run, admitted or read; it is
-   the sample for the exit, after the causes sample A shows are dealt with.
+6. **Breadth** (as reset, N2): at most FIVE admitted programs per author in a
+   sample; a later candidate of that author is skipped (`author-cap`: neither
+   admitted nor refused).
+7. **SAMPLE A** (as reset, N1 / N3 / N4): the candidates whose order key
+   begins with a hex digit 0-7 form HALF A; sample A = the first 500 admitted
+   of half A in the order of 3 under 4-6 -- or, if the half runs out first,
+   EVERYTHING it admits (not an error: the number reads `PWC-A: n of N` with the
+   N the build produced, fixed before the one run, never adjusted).  The walk
+   stops there and the stop position (the order position of the last admitted)
+   is recorded; a program's NAME keeps its position in the whole order.
+8. **SAMPLE B is RESERVED and UNSEEN** (as reset, N1): HALF B, the keys 8-f,
+   with its own author cap -- never read, built, run or named until the exit;
+   it is the sample for the exit, after the causes sample A shows are dealt with.
 9. **Nothing of a program enters the repository**: the repository holds this
    rule, the MANIFEST `baselines/pwc-corpus.tsv` (names, the two digests, the
    exit status), the CAUSE TABLE `baselines/pwc-causes.tsv` and the HISTORY
    `baselines/pwc-history.tsv`; a task's reproducer is rewritten to the
    mechanism, never an excerpt.
+
+**The reset of clauses 6-8 (N5).**  The brief said 1,000 programs at three per
+author, A a prefix of the order and B what follows it; both numbers were
+written before the repository had been seen.  At the pin the candidate rule
+matches 19,315 paths of only 215 authors, so three per author held at most 576
+(a bound from path counts alone, before any program was read or run).  The
+reviewing session reset clauses 6-8 from those counts the same hour (2026-12-01
+18:3x): two halves by the order key, five per author, 500 or all of half A.
 
 **The rule as applied** (the reviewing session's three rulings of 2026-12-01,
 asked before any fetch; binding):
@@ -466,13 +481,13 @@ asked before any fetch; binding):
   perl runs -- and is counted for the report only, by a rough word test after
   the run;
 * clause 6 counts ADMITTED programs: a candidate is `author-cap` once its
-  author already has three admitted; a static or admission refusal uses up
+  author already has the cap (five since the reset) admitted; a static or admission refusal uses up
   nothing; the cap is checked FIRST, so a capped candidate is never read;
 * clauses 7 / 8 are applied as a lazy walk in PREFIX chunks
   (`PCLRosetta::plan_chunk`): a chunk never holds more pending candidates than
   programs still needed, and is cut BEFORE the first candidate whose cap
   status is undecided (its author's admitted count plus the author's pending
-  candidates in the chunk reach three).  So the chunked walk admits exactly
+  candidates in the chunk reach the cap).  So the chunked walk admits exactly
   the set the strictly sequential walk admits, and nothing after the stop is
   read or run.  The drift pass runs after the walk; a drifted program is a
   refusal, and the walk is re-taken over the cached verdicts until nothing
@@ -487,9 +502,13 @@ history, result label).  The static filter, the admission, the drift pass,
 `verify`, `run` and `classify` are the same code; only the selection differs
 (Rosetta: every candidate numbered in sorted path order; pwc: the walk).  A
 rebuild against a manifest for the pinned commit admits exactly the named
-programs (THE MANIFEST IS THE CORPUS; no walk).  `Pl/t/verdict-register-01.t`
+programs (THE MANIFEST IS THE CORPUS; no walk).  The pwc walk takes only its
+half (`PCLRosetta::in_half`); the other half is counted and never read.
+`fetch` is the build's first step alone (the clone, nothing selected, read or
+run).  `Pl/t/verdict-register-01.t`
 checks both cause tables by one loop over `corpora()`; `tools/t/rosetta-corpus.t`
-drives the walk on a synthetic clone (the order, the cap, the drift re-walk,
-the stop, nothing after the stop read).
+drives the walk on a synthetic clone (the order, the half, the cap, the drift
+re-walk, the stop, a half that runs out, nothing after the stop and nothing of
+the other half read).
 
 <!-- s544c: 7b the build, 7c THE NUMBER, 7d the classes, 7e the causes -- written after the run -->
