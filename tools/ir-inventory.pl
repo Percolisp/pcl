@@ -183,7 +183,7 @@ my %FAMILY;
                %pcl-definedp p-true-p p-$ p-dualvar)],
   'numeric' => [qw(p-+ p-- p-* p-/ p-% p-** p-int p-abs p-double-inf)],
   'math' => [qw(p-sin p-cos p-atan2 p-exp p-log p-sqrt p-rand p-srand)],
-  'string' => [qw(p-. p-str-x p-length p-substr p-lc p-uc p-fc p-quotemeta
+  'string' => [qw(p-. p-str-x p-length p-substr p-substr-bytes p-lc p-uc p-fc p-quotemeta
                   p-chomp p-chop p-index p-rindex p-string-concat p-chr p-ord
                   p-hex p-oct p-lcfirst p-ucfirst p-sprintf p-crypt
                   p-version-string p-unrepresentable-char p-unparsable-quote
@@ -278,7 +278,8 @@ my %FAMILY;
                        p-alias-array-slot p-alias-array-elements)],
   'reference' => [qw(p-vector-append p-backslash p-backslash-cast-$ p-backslash-sub p-backslash-sub-ref
                      p-backslash-list p-arylen-ref p-substr-ref p-pos-ref
-                     p-vec-ref p-substr-lvalue-cell p-pos-lvalue-cell
+                     p-vec-ref p-substr-lvalue-cell p-substr-bytes-lvalue-cell
+                     p-substr-bytes-ref p-pos-lvalue-cell
                      p-vec-lvalue-cell p-arylen-lvalue-cell p-refgen-list
                      p-box-for-local p-get-coderef p-cast-@ p-cast-% p-cast-$ p-core-amp-aggr
                      p-weaken p-isweak)],

@@ -13,9 +13,9 @@ family have no textual `defun` anywhere).  The semantics of each op are its
 docstring in `cl/pcl-runtime.lisp`; the family RULES are `docs/ir-spec.md` §10
 and are quoted below per family.
 
-* names exported: **776**
+* names exported: **779**
 * families: **19** with an ir-spec §10 rule, **36** without one
-* with a machine-readable `Contract:` tail: **71** of 776
+* with a machine-readable `Contract:` tail: **71** of 779
 * UNCLASSIFIED (no family rule matches): **19**
 
 The contract columns come from a final `Contract:` paragraph of the op's own
@@ -370,7 +370,7 @@ ir-spec §10 row **slice delete** — every one flattens its key/index arguments
 | `p-delete-kv-array-slice` | function | `(arr &rest indices)` | — | — | — | — | — | — | — |
 | `p-delete-kv-hash-slice` | function | `(hash &rest keys)` | — | — | — | — | — | — | — |
 
-## string (27)
+## string (28)
 
 ir-spec §10 row **string ops** — stringify operands (§3.2), return raw string; Perl's `$_`-default forms arrive with `$_` already explicit in the tree (§8)
 
@@ -398,6 +398,7 @@ ir-spec §10 row **string ops** — stringify operands (§3.2), return raw strin
 | `p-str-x` | function | `(str count)` | insensitive | str,num | none | no | no | no | none |
 | `p-string-concat` | function | `(&rest args)` | insensitive | str | none | no | no | no | none |
 | `p-substr` | function | `(str start &optional len replacement)` | insensitive | str,num | none | yes | no | no | none |
+| `p-substr-bytes` | function | `(str start &optional len (replacement nil rep-p))` | — | — | — | — | — | — | — |
 | `p-uc` | function | `(str &optional regime)` | insensitive | str | none | no | no | no | none |
 | `p-ucfirst` | function | `(str &optional regime)` | insensitive | str | none | no | no | no | none |
 | `p-unparsable-quote` | function | `(text)` | — | — | — | — | — | — | — |
@@ -961,7 +962,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-alias-hash-target` | function | `(ref)` | — | — | — | — | — | — | — |
 | `p-alias-scalar-target` | function | `(ref)` | — | — | — | — | — | — | — |
 
-## reference (23)
+## reference (25)
 
 *No ir-spec §10 row.*  reference construction, deref casts, lvalue cells — ir-spec §2.5
 
@@ -984,7 +985,9 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-pos-lvalue-cell` | function | `(var)` | — | — | — | — | — | — | — |
 | `p-pos-ref` | function | `(var)` | — | — | — | — | — | — | — |
 | `p-refgen-list` | function | `(val)` | — | — | — | — | — | — | — |
-| `p-substr-lvalue-cell` | function | `(str start &optional len)` | — | — | — | — | — | — | — |
+| `p-substr-bytes-lvalue-cell` | function | `(str start &optional len)` | — | — | — | — | — | — | — |
+| `p-substr-bytes-ref` | function | `(str start &optional len)` | — | — | — | — | — | — | — |
+| `p-substr-lvalue-cell` | function | `(str start &optional len bytes)` | — | — | — | — | — | — | — |
 | `p-substr-ref` | function | `(str start &optional len)` | — | — | — | — | — | — | — |
 | `p-vec-lvalue-cell` | function | `(str offset bits)` | — | — | — | — | — | — | — |
 | `p-vec-ref` | function | `(str offset bits)` | — | — | — | — | — | — | — |
