@@ -171,6 +171,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [Indirect object syntax with a SCALAR invocant — MAYBE LATER](#indirect-object-syntax-with-a-scalar-invocant-method-obj-list--maybe-later--user-decision-s425)
 * [`tie` on a filehandle — announced, not silent](#tie-on-a-filehandle--announced-not-silent-scalar-array-and-hash-tie-work)
 * [`mro` pragma — DFS default, ordering switch, full API](#mro-pragma--dfs-default-ordering-switch-and-full-api)
+* [Overloaded `+=`, `++` on an object held by two variables (the `=` copy constructor)](#overloaded---on-an-object-held-by-two-variables-the--copy-constructor) — a class that overloads a mutating operator ITSELF, without `=`; the usual class (`+`, `-`, `.`) is unaffected
 
 <a id="ns-index-packages"></a>
 ### Packages, globs and the symbol table
@@ -196,6 +197,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [`use strict 'refs'` — what is still not enforced (the write path, module imports, code refs)](#use-strict-refs--what-is-still-not-enforced-the-write-path-module-imports-code-refs)
 * [A sub or prototype that only BEGIN-time code installs does not change the FILE's parse (the detector reports it)](#a-sub-or-prototype-that-only-begin-time-code-installs-does-not-change-the-files-parse-the-detector-reports-it)
 * [Source filters (`Filter::Util::Call`, `Filter::Simple`, …)](#source-filters-filterutilcall-filtersimple-use-switch-)
+* [`use feature 'extra_paired_delimiters'`: Unicode bracket pairs as quote delimiters](#use-feature-extra_paired_delimiters-unicode-bracket-pairs-as-quote-delimiters-task-1876) — experimental (5.36), in no bundle; refused loudly
 
 <a id="ns-index-errors"></a>
 ### Errors, warnings and diagnostics
@@ -5075,3 +5077,83 @@ perl's op tree, which PCL does not have, and no source is kept per sub.
 Callers that try it inside an eval take their fallback; Type::Tiny's
 `validate_explain` (the "is defined as" line of a failed assertion's
 explanation) calls it unguarded and dies there.  Owner: #3281.
+
+<a id="ns-extra-paired-delimiters"></a>
+## `use feature 'extra_paired_delimiters'`: Unicode bracket pairs as quote delimiters (task #1876)
+
+**Perl behaviour:** since 5.36 an experimental feature lets a quote-like
+operator be delimited by a Unicode bracket pair, the way `( )`, `[ ]`, `{ }`
+and `< >` always could: `q«text»`, `qq「text」`, `qw⟨a b c⟩`, `m«pat»`.  The
+opener closes at its mirror character and nests.  The feature is in no
+`use vN` bundle; without it the same characters are ordinary delimiters that
+close at THEMSELVES (`q«text«`).
+
+**PCL behaviour:** not implemented.  PCL reads such a character as an ordinary
+delimiter, finds no second one, and the program stops: either the file is
+refused (`PCL: cannot parse F: PPI failed to tokenize it`) or the literal dies
+when it is evaluated, with the message of
+[the unreadable-delimiters entry](#a-quote-like-literal-whose-delimiters-the-compiler-cannot-read).
+Probed with one and with two literals in a file: loud both times.
+
+**Rationale:** ruled OUT by the USER (2026-12-01).  The feature is
+experimental and in no bundle; no program of the test suites' own code, the
+CPAN board, `lib/` or the held-out Rosetta corpus uses it -- its one user is
+the block of `t/op/lex.t` that tests it.  The work would be in the lexer (PPI:
+the feature state pushed to the tokenizer, and the bracket table generated
+from perl's `unicode_constants.h`; the design is kept in task #1876).
+
+**Affected tests:** `t/op/lex.t` rows 37-52, eleven rows of
+`baselines/perl-suite-fails.tsv`: 37 46 50 assert the feature works; 38-41
+count and read the deprecation warnings perl gives for these characters
+OUTSIDE the feature (the warnings family, #221, ruled); 42 44 48 52 assert
+that a wrong pairing FAILS (invalid input,
+[principle 9](#error-compatibility-for-invalid-perl-input)).  All eleven sit
+in the one block that needs the feature, so all are keyed on this entry.
+
+<a id="ns-overload-copy-constructor"></a>
+## Overloaded `+=`, `++` on an object held by two variables (the `=` copy constructor)
+
+**Perl behaviour:** when a class overloads an operator that changes its left
+side (`+=`, `-=`, `.=`, `++`, `--` ...) and the object is held by two variables
+(`my $c = $o; $c += 1`), perl first gives `$c` its own copy through the class's
+`=` handler (the "copy constructor"), so `$o` keeps its value; an object held
+by one variable is not copied.  Without a `=` handler perl copies a
+plain-scalar object (`bless \$n`) itself, changes the object in place under
+`fallback => 1`, and otherwise dies `Operation "=": no method found`.
+
+**PCL behaviour:** PCL cannot tell how many variables hold an object.  If the
+class has a `=` handler, PCL calls it before every such operator, so the values
+are perl's.  If it has none, PCL never copies and never dies: the object is
+changed in place, and every variable holding it sees the change.
+
+```perl
+package Counter;
+use overload '+=' => sub { $_[0]{n} += $_[1]; $_[0] }, '""' => sub { $_[0]{n} };
+sub new { bless { n => $_[1] }, $_[0] }
+package main;
+my $o = Counter->new(5);
+my $c = $o; $c += 1;          # the object is held by $o and $c
+print "o=$o c=$c\n";          # perl: dies  Operation "=": no method found
+                              # PCL:  o=6 c=6
+```
+
+With `'=' => sub { bless { %{$_[0]} }, ref $_[0] }` added, both print `o=5 c=6`.
+
+**Who notices:** a class that overloads one of these operators *itself*,
+without `=`, on an object held by two variables.  A hash or array object: perl
+dies (with a `nomethod` handler: `Copy method did not return a reference`),
+PCL runs on.  A plain-scalar object: perl copies, PCL does not, so `$o` changes
+too, and no error points at it.  With `=`: PCL also calls it on an object held
+by ONE variable (seen only by a handler that counts or prints, or in the
+object's address), and a `++` handler run as the statement `$c++;` sees scalar
+`wantarray` where perl gives void.
+
+**Who does not:** the usual class -- overload `+`, `-`, `.`, which return a new
+object, and let perl build `+=` and `++` from them -- behaves exactly as in
+perl.  So does a hash or array class with `fallback => 1` and no `=`.
+
+**Rationale:** accepted by the USER (2026-12-01) as a known difference.  Perl counts the variables that hold each object (the reference
+count, which also tells it when to call `DESTROY`); PCL runs on SBCL's garbage
+collector, which keeps no count -- the reason `DESTROY` runs only at exit.
+
+Task: #1006.

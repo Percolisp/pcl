@@ -1,3 +1,4 @@
+# s544 (2026-12-01, the reviewing session, EDITED BY HAND -- eleven rows RE-KEYED, no row added or removed): op/lex.t 37 38 39 40 41 42 44 46 48 50 52 #1876 -> NS:ns-extra-paired-delimiters.  The USER ruled the feature OUT (experimental, in no bundle, no user outside this block of op/lex.t); all eleven rows sit in the one block that needs it (docs/not-supported.md says which three assert the feature, which four the warnings of #221, which four a failure of invalid input).  No run: the rows and their text are unchanged, only the cause column.
 # s543af (2026-12-01, Opus 5.5, EDITED BY HAND -- one-file runs --jobs 1, base 39976605 extraction (scratch/s543af/logs/post-comp-base.log) vs the rebased tree (post-comp-tree.log)): op/bop.t rows 464 "string overload can't use |", 465 "correct error", 467 "|= doesn't break string overload" pass (#1915 = #960: the overload dispatcher dies `Operation "|": no method found' as perl does), 485/12 -> 488/9; out of this file by edit.
 # s543ae (2026-11-30, Opus 5.5, EDITED BY HAND -- one-file runs --jobs 1, scratch/s543ae/legs/before.log on base 019fd9e6 vs legs/comp-m1.log on WIP 1/5 27237f71): op/tie_fetch_count.t 57/0 -> 141/0 = #5680 FIXED (a tied scalar as a handle operand is read once and its value is the handle, %p-fh-operand): the file runs to its smart-match refusal at t-line 169 again: OUT its 83 rows keyed #5680 (59..141) and row 58 `FETCH called just once using '<readline>'` (keyed #1814: the readline half of the zero-FETCH family, one FETCH now); row 247 (#1814, missing behind the refusal) stays.
 # s543ab (2026-11-29, re-measured 2026-11-30 after the rebase, Opus 5.5, EDITED BY HAND -- one-file runs --jobs 1 --timeout 120, base 019fd9e6 (MAIN-READY-123) extraction vs an extraction of the tree 86300605, scratch/s543ab/legs/base-before-019fd9e6.log / after-tree-86300605.log (first measured on 25acbf98 / e47eba0b); the other nine files equal on base and tree -- op/signatures.t 917/294 on BOTH, against this snapshot's 919/292, is a move on main, NOT edited here): op/lexsub.t 153 "check recursively defined lexical sub is lexical" REMOVED BY EDIT -- fixed by #2644 (a `my` a `my sub` captures is a new variable at every execution of its declaration: a recursion's inner call no longer writes the outer call's $x, github #18606's shape); 86/58 -> 87/57.
@@ -4101,17 +4102,17 @@ op/lex.t	20	ok	not ok [PCL #19]	/$a[m||/<<a with no newline [perl \#123712]	NS:E
 op/lex.t	24	ok	not ok [PCL #23]	<\L\L> with no newline [perl \#123802]	NS:Error compatibility for invalid Perl input -- measured s473t6d: `<\L\L>` must be a syntax error; PCL drops the statement loudly
 op/lex.t	12	ok	not ok [PCL #11]	@ <null> ident	NS:Error compatibility for invalid Perl input -- measured s473t6d: a NUL inside an identifier; PPI refuses the document and PCL says so
 op/lex.t	18	ok	not ok [PCL #17]	@ { \327 \n - used to garble output (or fail asan) [perl \#128951]	NS:Error compatibility for invalid Perl input -- measured s473t6d: `@ { \327 \n` is invalid perl; PPI refuses the document
-op/lex.t	38	ok	not ok [PCL #37]	And the expected number of warnings were generated	#1876
-op/lex.t	39	ok	not ok [PCL #38]	And the first warning is as expected	#1876
-op/lex.t	40	ok	not ok [PCL #39]	And the second warning is as expected	#1876
-op/lex.t	41	ok	not ok [PCL #40]	And the third warning is as expected	#1876
-op/lex.t	46	ok	not ok [PCL #45]	Reversing delimiters works, as expected within scope of extra delims	#1876
-op/lex.t	44	ok	not ok [PCL #43]	Using extra paired delimiter outside scope fails as expected	#1876
-op/lex.t	50	ok	not ok [PCL #49]	Using nested extra paired delimiters works	#1876
-op/lex.t	42	ok	not ok [PCL #41]	Using paired delimiter both fore/aft fails as expected	#1876
-op/lex.t	48	ok	not ok [PCL #47]	Using terminating paired delimiter fore, opening aft fails as expected outside scope of extra delims	#1876
-op/lex.t	52	ok	not ok [PCL #51]	Using too few closing delims in nesting fails as expected	#1876
-op/lex.t	37	ok	not ok [PCL #36]	Various tests of string delims «/» returned without error	#1876
+op/lex.t	38	ok	not ok [PCL #37]	And the expected number of warnings were generated	NS:ns-extra-paired-delimiters
+op/lex.t	39	ok	not ok [PCL #38]	And the first warning is as expected	NS:ns-extra-paired-delimiters
+op/lex.t	40	ok	not ok [PCL #39]	And the second warning is as expected	NS:ns-extra-paired-delimiters
+op/lex.t	41	ok	not ok [PCL #40]	And the third warning is as expected	NS:ns-extra-paired-delimiters
+op/lex.t	46	ok	not ok [PCL #45]	Reversing delimiters works, as expected within scope of extra delims	NS:ns-extra-paired-delimiters
+op/lex.t	44	ok	not ok [PCL #43]	Using extra paired delimiter outside scope fails as expected	NS:ns-extra-paired-delimiters
+op/lex.t	50	ok	not ok [PCL #49]	Using nested extra paired delimiters works	NS:ns-extra-paired-delimiters
+op/lex.t	42	ok	not ok [PCL #41]	Using paired delimiter both fore/aft fails as expected	NS:ns-extra-paired-delimiters
+op/lex.t	48	ok	not ok [PCL #47]	Using terminating paired delimiter fore, opening aft fails as expected outside scope of extra delims	NS:ns-extra-paired-delimiters
+op/lex.t	52	ok	not ok [PCL #51]	Using too few closing delims in nesting fails as expected	NS:ns-extra-paired-delimiters
+op/lex.t	37	ok	not ok [PCL #36]	Various tests of string delims «/» returned without error	NS:ns-extra-paired-delimiters
 op/lex.t	28	ok	not ok [PCL #27]	[perl \#126482] Assert failure when mentioning a constant twice in a row	NS:Error compatibility for invalid Perl input -- measured s473t6d: `ub ub` must be `Bareword found`; PCL drops the statement loudly
 op/lex.t	32	ok	not ok [PCL #31]	[perl \#128996] - use of PL_op after op is freed	NS:Error compatibility for invalid Perl input -- measured s473t6d: [perl #128996] needs `Integer overflow in hexadecimal number` + malformed-UTF-8 fatals; PPI refuses the document
 op/lex.t	33	ok	not ok [PCL #32]	[perl \#128997] - buffer read overflow	NS:Error compatibility for invalid Perl input -- measured s473t6d: [perl #128997] needs a malformed-UTF-8 fatal; PPI refuses the document

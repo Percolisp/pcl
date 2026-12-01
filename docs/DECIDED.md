@@ -11,6 +11,11 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s544 (2026-12-01, the reviewing session) -- the open decisions of s543, discussed with the USER before any work
+
+- **`use feature 'extra_paired_delimiters'` IS OUT (the USER, 2026-12-01; #1876 closed)**: experimental since 5.36, in no bundle, no user outside the block of `t/op/lex.t` that tests it; PCL refuses such a literal loudly (probed, one and two literals in a file); the PPI design stays in the task; `op/lex.t` 37-52 (eleven rows) re-keyed by edit -> `docs/not-supported.md` ns-extra-paired-delimiters.
+- **THE COPY CONSTRUCTOR: TODAY`S RULE IS KEPT AND LISTED (the USER, 2026-12-01; #1006 option C)**: a `=` overload handler is called before every mutating operator whether one variable holds the object or two, and a missing `=` never dies -- perl decides both by the reference count PCL does not have; the usual class (`+` `-` `.` returning a new object) is unaffected; 14 probes; ONE face is not listed but open on #1006: a plain-scalar object without `=`, which perl copies itself (silent in PCL, fixable without a count) -> `docs/not-supported.md` ns-overload-copy-constructor.
+
 ## s543 (2026-11-16, the reviewing session) -- the supported-subset FREEZE
 
 - **THE USER (s543): PCL works on a FROZEN SUPPORTED SUBSET until it is seen to work** -- the queue is triaged IN / OUT against `docs/supported-subset.md`, briefs name IN tasks only (silent wrongs first), board widening and new steering populations pause; exit criteria in its section 5.  Reason, measured: open silent-wrong tasks 105 on 2026-10-10 and 105 on 2026-11-16 while the board went 14 -> 30 dists.  The statement is a DRAFT: its section 6 (the UTF-8 flag, line-track by default, scope-exit DESTROY, Moo, the module lists) is the USER's to settle -> `docs/supported-subset.md`.

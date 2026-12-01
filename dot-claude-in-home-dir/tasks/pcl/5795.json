@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-01",
+   "description" : "FILED s544 (the reviewing session, 2026-12-01), found while probing #1876 for its not-supported entry; main = MAIN-READY-126 a5525714 (+ records 8caf3164).  PRE-EXISTING (not measured on an older base: the refusal form is s462`s).\n\nREPRODUCER (~/pcl-agent-scratch/s544/review/epd.pl):\n    use utf8; use feature 'extra_paired_delimiters'; no warnings;\n    my $s = q«hello»;\n    print \"$s\\n\";\n  perl: hello\n  ./pcl FILE: `Unhandled simple-error in thread #<sb-thread:thread ...>:` / `  PCL: quote-like literal: q...hello...;\\n... is not implemented -- the compiler could not read its delimiters` / `Backtrace for: ...` and about ten frames (DEBUGGER-DISABLED-HOOK, INVOKE-DEBUGGER, ...), rc 1.\n  An ordinary `die \"boom\\n\"` under ./pcl prints `boom` and exits 255.\n\nThat the program STOPS is right (the feature is OUT, the literal is unreadable); the SHAPE is not: docs/not-supported.md ns-quote-delimiters promises a death `trappable by eval { } like any perl death`, and the standing rule (CLAUDE.md, Standing rules) is one tidy line.  The condition is a CL simple-error, not a perl die -- so it is probably raised by `p-unparsable-quote` with `error` instead of the runtime`s die, or raised at a time (load / macroexpansion of the top-level form) when the driver`s die handler is not yet around it.  DISCRIMINATING MEASUREMENT, not taken: the same literal inside `eval { my $s = q...; 1 } or print \"trapped: $@\"` -- trapped means the condition is fine and only the top-level handler misses it; not trapped means the form signals the wrong condition class.\n\nBAR: one line on stderr, rc 255, trappable by eval; a row in an existing Pl/t file beside the ns-quote-delimiters guard (grep Pl/t for `could not read its delimiters`).\n",
+   "frequency" : "rare",
+   "frequency_reason" : "needs a literal PPI could not terminate; seen with a Unicode bracket delimiter (ns-extra-paired-delimiters)",
+   "id" : "5795",
+   "status" : "pending",
+   "subject" : "UNTIDY (rare): the refusal of a quote-like literal whose delimiters the compiler cannot read (ns-quote-delimiters) reaches the user as an SBCL `Unhandled simple-error` with a Lisp backtrace when the literal sits at file level -- an ordinary perl die prints one line",
+   "triage" : "in",
+   "triage_reason" : "rare: the standing rule that errors are TIDY (one line, never a Lisp backtrace)"
+}
