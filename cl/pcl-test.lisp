@@ -854,13 +854,29 @@
       ((or (hash-table-p a) (hash-table-p b)) nil)
       (t (equal (to-string a) (to-string b))))))
 
-;;; is_deeply(got, expected, name)
-(defun pl-is_deeply (got expected &optional name)
-  (if (test-deeply-equal got expected)
-      (test-ok t name)
-      (test-ok nil name
-               (format nil "     got: ~A" (test-quote-value got))
-               (format nil "expected: ~A" (test-quote-value expected)))))
+;;; is_deeply(got, expected, name).  Test::More's is_deeply has NO prototype,
+;;; so its argument LIST flattens as a sub's @_ does (%test-flat-values' rule,
+;;; without the unbox: a reference stays the reference): `is_deeply($g, $w,
+;;; Dumper($x))` names the row with Dumper's text, where the list value
+;;; arrived whole and named it ARRAY(0x..) (#5882, s545b).  Two or three
+;;; arguments, else Test::More's own complaint on STDERR and a failing row
+;;; (probed 5.40.3: `is_deeply(1, 1, f())` with f returning two elements).
+(defun pl-is_deeply (&rest args)
+  (let* ((flat (coerce (p-flatten-args args) 'list))
+         (n (length flat)))
+    (if (not (<= 2 n 3))
+        (progn
+          (%p-diag "is_deeply() takes two or three args, you gave ~D.~%~
+                    This usually means you passed an array or hash instead ~%~
+                    of a reference to it~%"
+                   n)
+          (test-ok nil nil))
+        (destructuring-bind (got expected &optional name) flat
+          (if (test-deeply-equal got expected)
+              (test-ok t name)
+              (test-ok nil name
+                       (format nil "     got: ~A" (test-quote-value got))
+                       (format nil "expected: ~A" (test-quote-value expected))))))))
 
 ;;; use_ok(module, ...) / require_ok(module) — these must ACTUALLY load the
 ;;; module; nothing else in the pipeline does.  The transpiler resolves a

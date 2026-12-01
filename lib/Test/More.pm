@@ -46,5 +46,10 @@ sub can_ok  ($@);    # #3245: the CLASS slot is `$` -- can_ok(@a) reads the COUN
 sub use_ok  ($;@) :pcl_import_directive;
 sub require_ok ($);
 sub BAIL_OUT ($);
+# pass / fail take their NAME in scalar context, as Test::More declares them:
+# `pass(reverse "ab", "cd")` is the row `dcba` (s545b, #5882 -- without the
+# prototype the list reached the TAP layer whole and named the row ARRAY(0x..)).
+sub pass (;$);
+sub fail (;$);
 
 1;

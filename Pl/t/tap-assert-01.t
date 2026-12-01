@@ -52,7 +52,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 45;
+plan tests => 46;
 
 sub run_cl {
     my ($code) = @_;
@@ -714,3 +714,20 @@ for my $i (1, 3) { my $h = $d[$i]; print "# d$i ", join(",", map { "$_=$h->{$_}"
 note "x\n"; note "a\n\nb\n"; note ""; note "\n\n"; note "one", "two\n", "three";
 }), "1..5\nok 1 - first\nnot ok 2 # TODO & SKIP cannot run\nnot ok 3 # TODO & SKIP cannot run\nnot ok 4 # TODO & SKIP builder one\nok 5 - last\n# d1 actual_ok=0,name=,ok=1,reason=cannot run,type=todo_skip\n# d3 actual_ok=0,name=,ok=1,reason=builder one,type=todo_skip\n# x\n# a\n# \n# b\n# \n# \n# \n# onetwo\n# three\n",
    'todo_skip rows / builder todo_skip / details type; note ends at one trailing newline (#4884 #4883)');
+# 46. A LIST-context call as an argument (#5882, s545b): is_deeply has no
+# prototype, so its argument list flattens -- `Dumper(...)` / a sub returning
+# a list names the row with its text (it arrived whole: ARRAY(0x..)); pass /
+# fail take their name in SCALAR context, as Test::More's `(;$)` says
+# (`pass(reverse "ab", "cd")` is `dcba`).  The breaking shape: a user sub
+# called the same way still gets the flattened list.  Expected = perl 5.40.3;
+# INVERSE: on b71c3dcd rows 1-3 are named ARRAY(0x..).
+is(run_cl(q{use Test::More tests => 3;
+use Data::Dumper; $Data::Dumper::Indent = 0;
+sub one { return ("only") }
+sub g { print "# g: ", join(",", @_), "\n" }
+is_deeply([1], [1], Dumper([5, 4]));
+is_deeply({a => 1}, {a => 1}, one());
+pass(reverse("ab", "cd"));
+g(1, 1, one(), Dumper([3]));
+}), "1..3\nok 1 - \$VAR1 = [5,4];\nok 2 - only\nok 3 - dcba\n# g: 1,1,only,\$VAR1 = [3];\n",
+   'is_deeply flattens its list arguments; pass takes its name in scalar context (#5882)');
