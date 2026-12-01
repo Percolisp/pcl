@@ -596,5 +596,8 @@ second plan line) -- the fix batches this table picks, largest first; then the s
 listed entry (ruling B): every new cause is ordinary by its program.  Of the 32 SILENT programs, 23 are #4282, which
 only a FIRST run shows -- and every run of a held-out program is a first run.
 
+Every cause's reduced reproducer was run once more on MAIN-READY-130 (merged while the census ran): none answers as
+perl there, so no row is `fixed by -130`; the number stays the one run's, on -129.
+
 **What sample B is**: the other half of the order (keys 8-f, 9,647 candidates, its own cap of five per author), never
 read, built or run; the sample for the exit (supported-subset criterion 2), after the causes above are dealt with.
