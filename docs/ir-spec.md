@@ -3857,6 +3857,18 @@ that still wraps the lambda in a `let` capturing `*package*` at creation
 time, so a *string* comparator name resolves in the user's package rather
 than in `:pcl`).
 
+**A comparator sort is perl's MERGE SORT, comparison for comparison (normative, s545c, task #5885).**  `p-sort`
+with a comparator runs `%p-perl-mergesort`, a port of pp_sort.c (5.40) -- `dynprep`'s run detection (pairs, runs of
+at least 2 x PTHRESH = 16 in one sense, a descending run reversed) and `S_sortsv_flags_impl`'s level walk and
+galloping merge (RTHRESH = 6), a run's end linked in a free slot of the other area as perl's `NEXT(p)` -- so a
+comparator that is not a consistent ordering (`{ $a <= $b }`, `{ $a gt $b }`) gives perl's order, and the
+comparator is called exactly as often, with the same pairs in the same order.  Its value is read as perl's
+`I32 result = SvIV(sv)` (`%p-sort-cmp-sign`): truncated toward zero and to 32 bits -- `0.5` and `2**32` are
+"equal", `2**31` and `1e30` are negative, NaN is 0.  A consistent comparator gives the same stable
+order as before.  The builtin comparators (`$a <=> $b`, `$b cmp $a`, ...) keep the classic path
+(`%p-sort-classic`), and `sort LIST` without a comparator keeps its stable string order.  Example: `sort { $a <= $b
+} 11, 2, 34, 65, 15, 3, 0` is `65 34 11 2 15 3 0`.
+
 **After `sort`, a WORD followed by `->` starts the LIST (normative, s520a, task #3403).**  It is a class name (`sort K->new->names` sorts what `K->new->names` returns), never `SUBNAME`; one predicate (`_sort_word_is_subname`) answers for the bare and the parenthesised form.  Example: `sort(K->new->names)` with `names` returning `("b", "a")` is `("a", "b")`.
 
 **After `sort`, a SCALAR is the comparator only when a TERM follows it (normative, s543x, task #5510).**  perl's `sort SUBREF LIST` is `LSTOP indirob listexpr`, and the scalar is the indirob exactly where print's would be the filehandle (§10-listop): `sort $by @l`, `sort $by 3, 1`, `sort $by (3, 1)`, `sort($by @l)`, `sort $by -1, 0` sort by `$by`; `sort $text =~ /re/g`, `sort $n > 0 ? A : B`, `sort $p, $q`, `sort $x;`, `sort $x->@*` sort a LIST that starts with the scalar.  One predicate (`_sort_scalar_is_comparator`) for the bare and the parenthesised form.  A comparator value that names no sub dies as perl's sort does -- "Not a subroutine reference" for a reference to anything but code, "Undefined sort subroutine \"PKG::NAME\" called" for a name (`p-sort-get-fn`) -- at the first comparison (perl checks at sort ENTRY: a list of fewer than two elements is sorted unchecked).  Example: `sort $n > 0 ? (3, 1, 2) : (9)` is `(p-sort (p-if …))`, `(1 2 3)`.

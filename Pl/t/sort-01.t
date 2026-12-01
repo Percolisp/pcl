@@ -30,7 +30,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 29;
+plan tests => 30;
 
 # ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -357,3 +357,15 @@ test_cl('a comparator that is not a consistent ordering sorts as perl\'s merge s
     . "0 1 5 14 10 19 15 2 6 11 20 3 7 16 12 21 17 4 8 13 22 9 14 18 5 19 1 10 6 15 2 11 16 20 7 21 3 12 8 17\n"
     . "19 18 6 0 10 9 14 19 5 10 15 1 6 16 12 3 8 17 2 11 20 7 21 5 14 1 15 20 2 11 16 3 21 7 12 17 22 8 13 4\n"
     . "5005 10010 1001 6006 11011 2002 7007 12012 3003 8008 4004 9009|3 1 2|1 2 3 5 7 8 9 14\n");
+
+# s545c (#5885): the comparator's value is perl's `I32 result = SvIV(sv)`
+# (pp_sort.c S_sortcv) -- truncated toward zero AND to 32 bits: 2**32 is
+# "equal", 2**31 and 1e30 are negative, -1e30 (IV_MIN) is 0, NaN is 0, inf is
+# UV_MAX's -1.  Probed under perl 5.40.3.  INVERSE: main bd11b41e read the
+# whole number's sign (and kept input order for every non-negative one).
+test_cl('a comparator value is read as perl\'s I32 SvIV (#5885)',
+    'no warnings; for my $v (0.5, -0.5, 1.5, -1.9, 2**31, 2**31-1, -2**31, -2**31-1, 2**32, 2**32+1, 2**33-1, 1e19, 2e19, -1e19,
+       9.3e18, 1e30, -1e30, "inf", "-inf", "nan", "abc", undef, "  3x", 2**64, 2**70, -2**64, 18446744073709551615) {
+       print join(",", sort { $v } 3, 1, 2), " " } print "\n";',
+    "3,1,2 3,1,2 2,1,3 3,2,1 3,2,1 2,1,3 3,2,1 2,1,3 3,1,2 2,1,3 3,2,1 3,2,1 3,2,1 3,1,2 3,2,1 3,2,1 3,1,2 3,2,1 3,1,2 3,1,2 "
+    . "3,1,2 3,1,2 2,1,3 3,2,1 3,2,1 3,1,2 3,2,1 \n");

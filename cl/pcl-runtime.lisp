@@ -33790,12 +33790,31 @@ would consume, so it dies naming the stream (rule 12)."
 (defconstant +p-sort-pthresh+ 8 "pp_sort.c PTHRESH: pairs that justify a run check.")
 (defconstant +p-sort-rthresh+ 6 "pp_sort.c RTHRESH: elements before the ramp doubles.")
 
+(defun %p-sort-cmp-wide (n)
+  "The sign of perl's `I32 result = SvIV(sv)' (pp_sort.c S_sortcv) for a number
+   N outside the 32-bit range: the IV perl's cast makes (an NV truncated, below
+   IV_MIN -> IV_MIN, up to UV_MAX -> the UV's bits, beyond -> UV_MAX's, NaN -> 0;
+   an integer as its 64 bits), then the LOW 32 BITS as a signed value: 2**32
+   is 0 (\"equal\"), 1e30 is -1, 2**31 is negative."
+  (let* ((iv (cond ((and (integerp n) (<= #.(- (expt 2 63)) n #.(1- (expt 2 64)))) n)
+                   ((and (floatp n) (sb-ext:float-nan-p n)) 0)
+                   ((< n -9.223372036854775808d18) (- (expt 2 63)))
+                   ((< n 1.8446744073709551616d19) (truncate n))
+                   (t -1)))
+         (lo (ldb (byte 32 0) iv)))
+    (cond ((zerop lo) 0) ((logbitp 31 lo) -1) (t 1))))
+
 (declaim (inline %p-sort-cmp-sign))
 (defun %p-sort-cmp-sign (x)
-  "A comparator's VALUE as perl's sort reads it (SvIV): its sign after
-   truncation toward zero -- -1 / 0 / 1 is all the merge asks; NaN is 0."
+  "A comparator's VALUE as perl's sort reads it -- `I32 result = SvIV(sv)':
+   the sign after truncation toward zero (0.5 is 0, \"equal\") and to 32 bits
+   (%p-sort-cmp-wide).  -1 / 0 / 1 is all the merge asks."
   (let ((n (to-number x)))
-    (cond ((integerp n) (signum n)) ((>= n 1) 1) ((<= n -1) -1) (t 0))))
+    (if (typep n '(signed-byte 32))
+        (signum n)
+        (if (and (typep n 'double-float) (< -2147483649d0 n 2147483648d0))   ; NaN, inf: no
+            (let ((i (truncate n))) (signum i))
+            (%p-sort-cmp-wide n)))))
 
 ;;; The comparator a merge calls answers -1 / 0 / 1 (%p-sort-cmp-sign).
 (defmacro %p-msort-cmp (cmp a b)
