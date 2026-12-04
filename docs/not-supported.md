@@ -158,6 +158,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [`__SUB__` (current sub reference) — PARTIAL](#__sub__-current-sub-reference--partial--works-one-no-feature-residue)
 * [A NAMED sub whose captured lexical is re-created per call or per iteration](#a-named-sub-whose-captured-lexical-is-re-created-per-call-or-per-iteration-perls-will-not-stay-shared)
 * [A lexical sub (`my sub NAME`) reached from outside the token stream](#a-lexical-sub-my-sub-name-reached-from-a-place-that-is-not-the-token-stream)
+* [A sub whose ONLY statement is a `my sub` declaration returns a value (s546, listed)](#ns-my-sub-only-body)
 * [Lazy argument evaluation / `$SIG{__WARN__}` side effects during argument build](#lazy-argument-evaluation--sig__warn__-side-effects-during-argument-build)
 
 <a id="ns-index-control-flow"></a>
@@ -4356,6 +4357,25 @@ fresh closure per iteration.  The scope-unique rename (#337, below) gives it
 its own NAME; what it cannot give it is its own per-iteration CELL, which is
 the same promotion-decision change described above.
 
+<a id="ns-my-sub-only-body"></a>
+## A sub whose ONLY statement is a `my sub` declaration returns a value (s546, listed)
+
+```perl
+use feature 'lexical_subs';
+sub f { my sub inner { 42 } }
+my @r = f(); my $s = f();
+print scalar(@r), " ", defined $s ? "[$s]" : "undef", "\n";
+```
+- perl 5.40.3: `0 undef` (the declaration is no statement with a value: the body is empty)
+- PCL: `1 [1]`
+
+SILENT, and listed as RARE (the s545 ruling on rare findings): a body that only
+declares a lexical sub and never calls it does nothing in perl.  With any
+statement before the declaration both sides return that statement's value
+(`sub g { print ""; my sub inner { 42 } }`: one element on both).  Found by the
+method review's study agents, probed once on MAIN-READY-132
+(`~/pcl-agent-scratch/s546/review/q6/f1b.pl`).
+
 <a id="ns-lexical-sub-indirect"></a>
 ## A lexical sub (`my sub NAME`) reached from a place that is not the token stream
 
@@ -5037,6 +5057,16 @@ qw(dump); dump($x)` must keep reaching the imported sub.
 answer (struct layouts, syscall numbers, IPC keys) or none at all in a
 garbage-collected image (`dump`).  The IPC family would be a `IPC::SysV`-style shim over libc if a
 program ever needs it.
+
+**Listed, not tidy (s546, task #5809):** the die above is the outcome when no
+sub of that name exists in the calling package.  Where one does, the call --
+also when written `CORE::ioctl(...)` -- finds THAT sub.  The shipped
+`IO::Handle::ioctl` method is perl's own text, `return ioctl($io, $op,
+$_[2]);`, so `$fh->ioctl($op, $buf)` calls itself until SBCL's binding stack
+is exhausted (a crash with a Lisp message, not trappable by `eval`); perl
+answers undef for a request the device refuses.  Probed once on MAIN-READY-132
+(`~/pcl-agent-scratch/s546/review/q6/f4.pl`, `i2.pl`).  Rare: the builtin is
+OUT; what #5809 owes is the one-line die in this shape too.
 
 <a id="ns-builtin-lexical"></a>
 ## `use builtin`: the import is the PACKAGE's, not the scope's; `export_lexically` announces (s543z)

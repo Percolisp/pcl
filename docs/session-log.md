@@ -2,7 +2,7 @@
 
 Append new entries at the top. One section per session.
 
-## Session 546 (reviewing session, 2026-12-04 21:5x ..) -- opened from the s545 hand-over: the three stopped batches resumed; s545b MERGED = MAIN-READY-132 (PWC-A 386 -> 441 of 472)
+## Session 546 (reviewing session, 2026-12-04 21:5x ..) -- opened from the s545 hand-over: the three stopped batches resumed; s545b and s545c MERGED = MAIN-READY-132, -133 (PWC-A 386 -> 441 -> 450 of 472)
 
 The running notes are `briefs-and-rules-for-claude-subagents/s546/PAUSE-s546.md`; the resume brief is `s546/resume-1204.md`.
 
@@ -43,6 +43,21 @@ The running notes are `briefs-and-rules-for-claude-subagents/s546/PAUSE-s546.md`
   arm is refused (loud, rare); `IO::Handle->ioctl` overflows the binding stack where perl answers undef (rare, not
   tidy); `my $x,;` with a captured `$x` did not reproduce.  The three entries are written after s545c's merge (both
   batches edit the files they go into).
+- **s545c MERGED = MAIN-READY-133 `fe5aa8dc`** (fast-forward, generation v2-18400; its own block is below).  CI was
+  read green on the -132 push first.  The merge gate on merged main (`review/legs/merge-gate-133.log`, END rc=0
+  2026-12-05 00:04:41): the full gate **382 files / 12,800 rows PASS**, **ROSETTA 626 of 650**, buckets 0, **EVERYDAY
+  116 of 122** on both runs, buckets 0.  **PWC-A 441 -> 450 of 472 (95.3 %)**: nine rows left the cause table (#5889
+  2, #5886 1, #5888 1, #5887 1, #5884 2, #5885 2 -- pwc/00824's `B::CV::FILE` face sat behind #5884's extra list
+  element), two moved: pwc/02906 from the for-init refusal to a TIMEOUT keyed **#260** (a bare call of a
+  `(_)`-prototyped sub gets no argument where perl passes `$_`; open since s361, now with a real program behind it),
+  pwc/04881 DIFF -> RC (NS:ns-class-syntax kept).  The sweep 18,834, GATE clean; ir-conform 337 / 0; the companion
+  quick on its final tree with no mover.  Triage **12 ordinary + 106 rare**.  No cost flag: the sort port's re-bench
+  has nothing over 5 %.  Tasks #5884 .. #5890 closed with their rows.
+- **The three listed entries for the study findings are in** (`docs/not-supported.md` ns-my-sub-only-body and the
+  "Listed, not tidy" paragraph of "Builtins ruled out"; `docs/local-known-differences.md` A3's returned arm), and
+  **#5809** is filed: a call of a ruled-out builtin from a package with a sub of the same name -- also written
+  `CORE::ioctl(...)` -- finds that sub, so `IO::Handle->ioctl` overflows the stack (rare; the die must be tidy).
+- **s545d got its run order on -133.**
 
 ## Session 545 (reviewing session, 2026-12-01 evening) -- opened from the s544 hand-over: the two stopped batches resumed, the USER's three open points answered, THE ROUND s543ah MERGED (records only; one regression found, #5860)
 

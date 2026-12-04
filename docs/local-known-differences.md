@@ -160,6 +160,7 @@ The same line with its result thrown away, `$quiet ? (local $mode = "quiet") : 0
   - 59 are this refusal, for every target kind perl accepts.
   - The other 2 are SILENT and are really items C1 and C2, seen through the `?:` form. The measurement files each difference under the first cause key that matches it.
 - **Who writes this?** I found none, either in the 8,910 files or in perl's own tests.
+- **The same refusal when the arm is RETURNED** (probed s546 on MAIN-READY-132; found by the method review's study): `sub h { my $c = shift; return $c ? (local $g = "set") : "no" }` -- perl: `h(1)` is `set` and `$g` is back after the call; PCL: the same message at that line.  A `do { local $g = ...; ... }` arm in the same place agrees with perl.
 - (`a3-ternary-value.pl`, `a3b-ternary-void.pl`; key #5512. That task is closed for the throw-away form; the session notes say the remaining form now belongs with #5763.)
 
 ### A4. Not among the 277: two `local`s of the same hash, chained (LOUD)

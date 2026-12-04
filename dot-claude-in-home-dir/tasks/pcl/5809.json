@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-04",
+   "description" : "FILED s546 (the reviewing session, 2026-12-04) from the method review's study finding, probed once on MAIN-READY-132 (`~/pcl-agent-scratch/s546/review/q6/f4.pl`, `i1.pl`, `i2.pl`).\n\nWHAT HAPPENS: `ioctl($fh, $op, $buf)` in package main dies in one line (`Undefined subroutine &main::ioctl called`, trappable) -- the listed outcome of docs/not-supported.md \"Builtins ruled out\".  Inside a package that has `sub ioctl`, the same call resolves to that sub, and so does `CORE::ioctl(...)`.  lib/IO/Handle.pm's method is perl's text (`return ioctl($io, $op, $_[2]);`), so `$fh->ioctl(0x5401, $buf)` calls itself without end: `Binding stack exhausted`, a Lisp message, NOT trappable by eval.  perl: undef, no die.\n\nTHE DISCRIMINATING MEASUREMENT (taken): `package H; sub ioctl { CORE::ioctl($_[0], $_[1], $_[2]) }` + `eval { H::ioctl(...) }` overflows the stack on main -- so the cause is the NAME RESOLUTION of a ruled-out builtin (a `CORE::` call included), not IO::Handle.\n\nWHAT IT OWES (rule 9a: the mechanism, not the module): a call of a core builtin name PCL does not implement -- and every `CORE::NAME` call -- must not resolve to a user sub of the calling package unless perl would (perl: only an imported override or `CORE::GLOBAL::`); it dies in one line as the listed outcome says.  Not a port of ioctl (OUT).\n\nLISTED in docs/not-supported.md \"Builtins ruled out\" (the paragraph \"Listed, not tidy\").",
+   "frequency" : "rare",
+   "frequency_reason" : "needs a call of a ruled-out builtin through a same-named sub; the one shipped instance is IO::Handle's ioctl method",
+   "id" : "5809",
+   "status" : "pending",
+   "subject" : "UNTIDY CRASH (rare): a call of a RULED-OUT builtin (`ioctl`, `syscall`, the SysV IPC family, `chroot`, `dbmopen`) from a package that defines a sub of the same name -- also written `CORE::ioctl(...)` -- finds that sub: `IO::Handle->ioctl` recurses until the binding stack is exhausted (perl: undef)",
+   "triage" : "in",
+   "triage_reason" : "the builtin is OUT, but the failure shape is inside the standing rule: errors are tidy and trappable, never a Lisp crash"
+}

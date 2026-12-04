@@ -100,3 +100,21 @@ Probe files and outputs: `~/pcl-agent-scratch/s546/review/pb/` (s545b), `pc/` (s
   STATE line, the marker `~/pcl-agent-scratch/s513/MAIN-READY-132`, the task store (#4282 #5881 #5882 #6000 .. #6003).
 * **s545c got "main is now 57f9a88d" at 23:0x** (part 2).  s545d waits for s545c's merge.
 * NOT DONE YET, on purpose: the three listed entries for the study findings (after s545c's merge).
+* 23:3x CI of the -132 push (`dc6e896c`): `completed success` (run 47427107051), read before the next merge.
+
+## 23:5x -- 00:1x  s545c MERGED = MAIN-READY-133 `fe5aa8dc` (fast-forward; v2-18400)
+* Its report: `MERGE-READY: fe5aa8dc` (rebased twice, over `57f9a88d` and over my record commit `dc6e896c`; conflicts
+  in the generation line, DECIDED and the session log resolved by hand, both texts kept); **PWC-A 441 -> 450 of 472
+  (95.3 %)**, buckets NEW 0 / FIXED 9 / MOVED 2 / UNEXPLAINED 0 (fresh outdir, `--record`, no `TZ`; END 23:26:39); the
+  full gate 382 / 12,800 PASS (END 23:13:03); the sweep 18,834, GATE clean (END 23:18:21); ir-conform 337 / 0;
+  corpus-diff + emission-ab the same 3 + 5 files; the companion quick 0 NEW / 0 FIXED / 0 LOST (END rc=1 23:53:27, as
+  on main).  Tasks #5884 .. #5890 closed.  Triage 12 + 106.
+* **pwc/02906 moved from a loud refusal to a TIMEOUT keyed #260** (a bare call of a `(_)` sub passes no argument; perl
+  passes `$_`): a silent wrong of an OLD task that a real program now reaches -- a candidate for the next fix batch.
+* THE MERGE GATE on merged main (`review/legs/merge-gate-133.log`, `=== heavy.sh s546 leg END rc=0 2026-12-05
+  00:04:41`): `Files=382, Tests=12800`, `Result: PASS`; `ROSETTA: 626 of 650`, buckets 0; `EVERYDAY: 116 of 122` on
+  both runs, buckets 0.
+* Records: `review/apply-133.pl` (CLAUDE.md, STATUS.md, HISTORY.md), the session log, memory, the marker
+  `MAIN-READY-133`, the task store; the three listed entries and #5809 (the `ioctl` finding: the cause is the name
+  resolution of a ruled-out builtin -- a `CORE::` call included -- inside a package with a same-named sub).
+* **s545d gets "main is now <sha>: take the run" with this commit's sha.**
