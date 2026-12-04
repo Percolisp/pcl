@@ -26,90 +26,39 @@
 # buckets, as for the Rosetta table (NEW exits 1; FIXED: edit the row out, citing the batch; MOVED:
 # re-attribute; UNEXPLAINED and STALE exit 1).
 #
+# s545b (2026-12-04; PWC-A 386 -> 441 of 472, legs/pwc-after.log): 55 rows LEFT by edit (#4282 27, #5881 26, #5882 2);
+# six re-keyed from #5881 -- pwc/00824 to NS:ns-b (Test2 now runs into its own B::CV::FILE call), the five
+# `qw( is plan )` programs to #6003 (the `use` sits inside a sub body); pwc/01911 keeps #5887 alone.
+#
 # area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause
-pwc/00046-c200-peter-meszaros-ch-2	DIFF	9	LOUD	#5881 -- Test2::V0 does not run (the release() context error)
 pwc/00079-c381-mattneleigh-ch-2	DIFF	9	SILENT	NS:ns-use-english -- @ARG inside a sub is empty (#502)
-pwc/00089-c229-e-choroba-ch-1	DIFF	7	SILENT	#4282 -- the declared plan (`tests => N`) is printed again at the end of a first run
-pwc/00092-c318-e-choroba-ch-1	DIFF	5	SILENT	#4282 -- the declared plan (`tests => N`) is printed again at the end of a first run
-pwc/00093-c347-wanderdoc-ch-1	DIFF	2	LOUD	#5881 -- Test2::V0 does not run (the release() context error)
-pwc/00113-c257-peter-meszaros-ch-1	DIFF	2	LOUD	#5881 -- Test2::V0 does not run (the release() context error)
-pwc/00119-c231-cheok-yin-fung-ch-2	DIFF	4	SILENT	#4282 -- the declared plan (`tests => N`) is printed again at the end of a first run
-pwc/00135-c383-deadmarshal-ch-2	DIFF	7	SILENT	#4282 -- the declared plan (`tests => N`) is printed again at the end of a first run
-pwc/00138-c318-peter-meszaros-ch-2	DIFF	2	LOUD	#5881 -- Test2::V0 does not run (the release() context error)
-pwc/00143-c341-lubos-kolouch-ch-1	DIFF	7	SILENT	#4282 -- the declared plan (`tests => N`) is printed again at the end of a first run
-pwc/00144-c263-e-choroba-ch-2	DIFF	3	LOUD	#5881 -- Test2::V0 does not run (the release() context error)
 pwc/00173-c267-mattneleigh-ch-2	DIFF	4	SILENT	NS:ns-use-english -- @ARG inside a sub is empty (#502)
-pwc/00198-c261-matthias-muth-ch-2	DIFF	2	LOUD	#5881 -- Test2::V0 does not run (`-no_srand`: run-time installed `is`, the detector notice, rows fail)
-pwc/00248-c278-cheok-yin-fung-ch-2	DIFF	5	SILENT	#4282 -- the declared plan (`tests => N`) is printed again at the end of a first run
 pwc/00260-c277-deadmarshal-ch-1	DIFF	2	NOTICE	#5757 -- the left operand of // is evaluated in list context: (grep ...) // 0 passes the list
-pwc/00274-c369-matthias-muth-ch-2	DIFF	2	LOUD	#5881 -- Test2::V0 does not run (`-no_srand`: run-time installed `is`, the detector notice, rows fail)
-pwc/00294-c163-roger-bell-west-ch-2	DIFF	4	SILENT	#4282 -- the declared plan (`tests => N`) is printed again at the end of a first run
-pwc/00307-c395-matthias-muth-ch-1	DIFF	2	LOUD	#5881 -- Test2::V0 does not run (`-no_srand`: run-time installed `is`, the detector notice, rows fail)
-pwc/00327-c344-matthias-muth-ch-2	DIFF	2	LOUD	#5881 -- Test2::V0 does not run (`-no_srand`: run-time installed `is`, the detector notice, rows fail)
-pwc/00342-c238-cheok-yin-fung-ch-2	DIFF	4	NOTICE	#4282 -- the declared plan (`tests => N`) is printed again at the end of a first run
-pwc/00349-c364-deadmarshal-ch-1	DIFF	7	SILENT	#4282 -- the declared plan (`tests => N`) is printed again at the end of a first run
-pwc/00388-c245-roger-bell-west-ch-1	DIFF	4	SILENT	#4282 -- the declared plan (`tests => N`) is printed again at the end of a first run
-pwc/00396-c389-roger-bell-west-ch-2	DIFF	7	SILENT	#4282 -- the declared plan (`tests => N`) is printed again at the end of a first run
-pwc/00420-c362-roger-bell-west-ch-1	DIFF	7	SILENT	#4282 -- the declared plan (`tests => N`) is printed again at the end of a first run
-pwc/00425-c298-roger-bell-west-ch-1	DIFF	5	SILENT	#4282 -- the declared plan (`tests => N`) is printed again at the end of a first run
-pwc/00596-c098-cheok-yin-fung-ch-2	DIFF	9	SILENT	#4282 -- the declared plan (`tests => N`) is printed again at the end of a first run
 pwc/00605-c046-user-person-ch-1	DIFF	1	LOUD	#5889 -- `use diagnostics` dies at load (perldiag.pod path from an empty privlibexp)
-pwc/00641-c186-mohammad-anwar-ch-1	DIFF	3	LOUD	#5881 -- Test2::V0 does not run (the release() context error)
 pwc/00663-c137-olivier-delouya-ch-1	DIFF	1	SILENT	#5886 -- strftime %V is 52 for the late-December days of a 53-week ISO year
 pwc/00703-c242-solathian-ch-1	DIFF	1	DROPPED	NS:ns-given-when -- smart match ~~ refused
 pwc/00725-c046-user-person-ch-2	DIFF	1	LOUD	#5889 -- `use diagnostics` dies at load (perldiag.pod path from an empty privlibexp)
-pwc/00787-c067-jo-37-ch-1	DIFF	3	LOUD	#5881 -- Test2::V0 does not run (the release() context error)
-pwc/00824-c075-jo-37-ch-1	DIFF	2	NOT-SUPPORTED	#5881 -- Test2::V0 does not run (its own call of B::CV::FILE, listed under B)
+pwc/00824-c075-jo-37-ch-1	DIFF	2	NOT-SUPPORTED	NS:ns-b -- Test2 runs since s545b (#5881); this program's path reaches Test2's own call of B::CV::FILE
 pwc/01053-c081-jo-37-ch-1	DIFF	2	NOT-SUPPORTED	NS:ns-regex-code-blocks -- (?{ }) / (??{ })
-pwc/01054-c042-steven-wilson-ch-1	DIFF	54	SILENT	#4282 -- the declared plan (`tests => N`) is printed again at the end of a first run
-pwc/01084-c188-izem-ch-2	DIFF	1	SILENT	#5882 -- a list-context Dumper call as is_deeply's name arrives as one array
-pwc/01482-c083-jo-37-ch-1	DIFF	3	LOUD	#5881 -- Test2::V0 does not run (the release() context error)
-pwc/01597-c361-matt-martini-ch-1	DIFF	3	LOUD	#5881 -- Test2::V0 does not run (the release() context error)
 pwc/01618-c297-kjetillll-ch-2	DIFF	2	LOUD	#5888 -- $h{@_} in a sub is not the count of @_
 pwc/01688-c365-kjetillll-ch-1	TIMEOUT	-	TIMEOUT	#5891 -- TIMEOUT: perl 0.09 s, PCL past 60 s (an eval STRING of a ~23,000-term sum)
 pwc/01768-c186-arne-sommer-ch-2	DIFF	1	MODULE-MISSING	NS:ns-xs -- Unicode::Normalize is XS
-pwc/01811-c341-torgny-lyon-ch-2	DIFF	7	SILENT	#4282 -- the declared plan (`tests => N`) is printed again at the end of a first run
 pwc/01828-c186-julien-fiegehenn-ch-2	DIFF	1	MODULE-MISSING	NS:ns-xs -- Unicode::Normalize is XS
-pwc/01911-c176-bob-lied-ch-1	DIFF	1	LOUD	#5887 + #5881 -- `use builtin qw/true false/` imports nothing; Test2::V0 besides
-pwc/01966-c222-barroff-ch-2	DIFF	1	LOUD	#5881 -- Test2::V0 does not run (an import list `is plan`: a raw undefined pl-plan)
+pwc/01911-c176-bob-lied-ch-1	DIFF	1	LOUD	#5887 -- `use builtin qw/true false/` imports nothing (it dies at `false`); Test2::V0 runs since s545b, but its `use` sits inside a sub (#6003's face b)
+pwc/01966-c222-barroff-ch-2	DIFF	1	LOUD	#6003 -- `use Test2::V0 qw( is plan )` INSIDE a sub body: the calls read pcl's inherited TAP symbol, a raw undefined pl-plan
 pwc/02005-c022-lakpatashi-ch-1	DIFF	1	DROPPED	NS:ns-given-when -- given / when refused
-pwc/02332-c079-jo-37-ch-1	DIFF	3	LOUD	#5881 -- Test2::V0 does not run (the release() context error)
-pwc/02391-c360-matt-martini-ch-1	DIFF	3	LOUD	#5881 -- Test2::V0 does not run (the release() context error)
-pwc/02771-c190-alexander-pankoff-ch-2	DIFF	5	NOTICE	#4282 -- the declared plan (`tests => N`) is printed again at the end of a first run
-pwc/02795-c182-baryshevs-ch-1	DIFF	3	LOUD	#5881 -- Test2::V0 does not run (the release() context error)
 pwc/02906-c164-ryan-thompson-ch-2	DIFF	1	DROPPED	#5890 -- a local in a C-style for's init is refused
 pwc/03016-c185-kueppo-wesley-ch-2	DIFF	1	LOUD	NS:ns-regex-recursion -- (?&name)
-pwc/03019-c295-santiago-leyva-ch-1	DIFF	5	SILENT	#4282 -- the declared plan (`tests => N`) is printed again at the end of a first run
-pwc/03079-c106-hatorikibble-ch-1	DIFF	6	SILENT	#4282 -- the declared plan (`tests => N`) is printed again at the end of a first run
 pwc/03114-c299-santiago-leyva-ch-2	DIFF	3	SILENT	NS:ns-will-not-stay-shared -- a named sub nested in a sub keeps its first call's lexicals in perl
-pwc/03150-c285-torgny-lyon-ch-1	DIFF	4	SILENT	#4282 -- the declared plan (`tests => N`) is printed again at the end of a first run
 pwc/03284-c186-izem-ch-2	DIFF	1	MODULE-MISSING	NS:ns-xs -- Unicode::Normalize is XS
-pwc/03581-c133-rage311-ch-1	DIFF	6	SILENT	#4282 -- the declared plan (`tests => N`) is printed again at the end of a first run
-pwc/03582-c188-vamsi-meenavilli-ch-2	DIFF	3	LOUD	#5881 -- Test2::V0 does not run (the release() context error)
-pwc/03591-c215-barroff-ch-2	DIFF	1	LOUD	#5881 -- Test2::V0 does not run (an import list `is plan`: a raw undefined pl-plan)
-pwc/03596-c193-vamsi-meenavilli-ch-2	DIFF	3	LOUD	#5881 -- Test2::V0 does not run (the release() context error)
+pwc/03591-c215-barroff-ch-2	DIFF	1	LOUD	#6003 -- `use Test2::V0 qw( is plan )` INSIDE a sub body: the calls read pcl's inherited TAP symbol, a raw undefined pl-plan
 pwc/03615-c078-juliodcs-ch-1	DIFF	1	SILENT	#5884 -- a sub ending in `COND ? X : ()` gives one element inside a parenthesized list / push
-pwc/03633-c286-torgny-lyon-ch-2	DIFF	5	SILENT	#4282 -- the declared plan (`tests => N`) is printed again at the end of a first run
-pwc/03973-c301-torgny-lyon-ch-2	DIFF	4	SILENT	#4282 -- the declared plan (`tests => N`) is printed again at the end of a first run
-pwc/04020-c230-barroff-ch-2	DIFF	1	LOUD	#5881 -- Test2::V0 does not run (an import list `is plan`: a raw undefined pl-plan)
-pwc/04151-c193-alexander-pankoff-ch-1	DIFF	4	NOTICE	#4282 -- the declared plan (`tests => N`) is printed again at the end of a first run
-pwc/04163-c279-andrezgz-ch-2	DIFF	2	LOUD	#5881 -- Test2::V0 does not run (the release() context error)
-pwc/04290-c189-alexander-pankoff-ch-1	DIFF	12	NOTICE	#4282 -- the declared plan (`tests => N`) is printed again at the end of a first run
-pwc/04346-c288-torgny-lyon-ch-1	DIFF	6	SILENT	#4282 -- the declared plan (`tests => N`) is printed again at the end of a first run
-pwc/04484-c351-matt-martini-ch-2	DIFF	3	LOUD	#5881 -- Test2::V0 does not run (the release() context error)
-pwc/04521-c351-matt-martini-ch-1	DIFF	3	LOUD	#5881 -- Test2::V0 does not run (the release() context error)
+pwc/04020-c230-barroff-ch-2	DIFF	1	LOUD	#6003 -- `use Test2::V0 qw( is plan )` INSIDE a sub body: the calls read pcl's inherited TAP symbol, a raw undefined pl-plan
 pwc/04751-c186-tim-potapov-ch-2	DIFF	1	MODULE-MISSING	NS:ns-xs -- Unicode::Normalize is XS
-pwc/04767-c318-matt-martini-ch-1	DIFF	3	LOUD	#5881 -- Test2::V0 does not run (the release() context error)
-pwc/04791-c341-nicolas-mendoza-ch-1	DIFF	3	LOUD	#5881 -- Test2::V0 does not run (the release() context error)
 pwc/04881-c254-bob-lied-ch-1	DIFF	1	DROPPED	NS:ns-class-syntax -- `class` / `field` / `method` refused
 pwc/05212-c217-aut0exec-ch-2	DIFF	1	SILENT	#5885 -- an inconsistent (boolean) sort comparator orders differently from perl's merge sort
-pwc/05379-c245-barroff-ch-1	DIFF	1	LOUD	#5881 -- Test2::V0 does not run (an import list `is plan`: a raw undefined pl-plan)
-pwc/05608-c187-izem-ch-2	DIFF	1	SILENT	#5882 -- a list-context Dumper call as is_deeply's name arrives as one array
-pwc/05836-c226-barroff-ch-1	DIFF	1	LOUD	#5881 -- Test2::V0 does not run (an import list `is plan`: a raw undefined pl-plan)
-pwc/05962-c188-vamsi-meenavilli-ch-1	DIFF	3	LOUD	#5881 -- Test2::V0 does not run (the release() context error)
-pwc/06045-c191-vamsi-meenavilli-ch-1	DIFF	3	LOUD	#5881 -- Test2::V0 does not run (the release() context error)
-pwc/06293-c356-gpvos-ch-2	DIFF	7	SILENT	#4282 -- the declared plan (`tests => N`) is printed again at the end of a first run
+pwc/05379-c245-barroff-ch-1	DIFF	1	LOUD	#6003 -- `use Test2::V0 qw( is plan )` INSIDE a sub body: the calls read pcl's inherited TAP symbol, a raw undefined pl-plan
+pwc/05836-c226-barroff-ch-1	DIFF	1	LOUD	#6003 -- `use Test2::V0 qw( is plan )` INSIDE a sub body: the calls read pcl's inherited TAP symbol, a raw undefined pl-plan
 pwc/06304-c174-brxfork-ch-2	DIFF	1	LOUD	NS:ns-regex-code-blocks -- (?{ }) / (??{ })
-pwc/06760-c192-vamsi-meenavilli-ch-1	DIFF	3	LOUD	#5881 -- Test2::V0 does not run (the release() context error)
 pwc/06892-c051-phillip-harris-ch-1	DIFF	5	SILENT	HARNESS #5883 -- perl's own hash order: admitted by chance (4 : 2 in six perl runs)
 pwc/09287-c189-spazm-ch-1	DIFF	2	LOUD	#5885 -- an inconsistent (boolean) sort comparator orders differently from perl's merge sort
