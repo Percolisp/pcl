@@ -945,29 +945,14 @@ comp/retainedlines.t	99	ok	not ok	Right number of lines for eval that defines UN
 comp/retainedlines.t	22	ok	not ok	Right number of lines for eval that defines subroutine but has syntax error	#1684
 comp/retainedlines.t	20	ok	not ok	Subroutine was compiled, despite error	#1684
 comp/retainedlines.t	108	ok	not ok	subsequent #line 42 "foo" in a string eval updates @{"_<foo"}	#1684
-comp/uproto.t	10	ok	not ok	#10	#260
-comp/uproto.t	11	ok	not ok	#11	#260
-comp/uproto.t	12	ok	not ok	#12	#260
-comp/uproto.t	13	ok	not ok	#13	#260
-comp/uproto.t	14	ok	not ok	#14	#260
-comp/uproto.t	15	ok	not ok	#15	#260
-comp/uproto.t	19	ok	not ok	#19	#260
-comp/uproto.t	22	ok	not ok	#22	#260
-comp/uproto.t	3	ok	not ok	#3	#260
-comp/uproto.t	4	ok	not ok	#4	#260
-comp/uproto.t	5	ok	not ok	#5	#260
-comp/uproto.t	6	ok	not ok	#6	#260
-comp/uproto.t	7	ok	not ok	#7	#260
-comp/uproto.t	8	ok	not ok	#8	#260
-comp/uproto.t	9	ok	not ok	#9	#260
-comp/uproto.t	32	ok	not ok [PCL #34]	$_ is modifiable	#260
-comp/uproto.t	0	(none)	extra [PCL #24]	*extra* (unnamed)	#260
-comp/uproto.t	0	(none)	extra [PCL #23]	*extra* wrong2	#260
-comp/uproto.t	0	(none)	renumbered	*summary*	#260
-comp/uproto.t	28	ok	not ok [PCL #30]	mylist	#260
-comp/uproto.t	30	ok	not ok [PCL #32]	mylist2	#260
-comp/uproto.t	25	ok	not ok [PCL #27]	mymkdir	#260
-comp/uproto.t	20	ok	not ok	wrong1	#260
+comp/uproto.t	0	(none)	renumbered	*summary*	NS:ns-invalid-perl -- the rows assert perl's COMPILE-time refusals: `Not enough` / `Too many arguments for main::f` (an eval of a `($$_)` sub's call with one / four arguments) and `Malformed prototype for main::wrong1` / `wrong2` (`(_$)`, `($__)`); PCL runs the call, so f's own `is` adds rows (the numbering moves) -- what is left of the `_`-prototype rows after s546a (15 rows FIXED)
+comp/uproto.t	12	ok	not ok	#12	NS:ns-invalid-perl -- the rows assert perl's COMPILE-time refusals: `Not enough` / `Too many arguments for main::f` (an eval of a `($$_)` sub's call with one / four arguments) and `Malformed prototype for main::wrong1` / `wrong2` (`(_$)`, `($__)`); PCL runs the call, so f's own `is` adds rows (the numbering moves) -- what is left of the `_`-prototype rows after s546a (15 rows FIXED)
+comp/uproto.t	13	ok	not ok	#13	NS:ns-invalid-perl -- the rows assert perl's COMPILE-time refusals: `Not enough` / `Too many arguments for main::f` (an eval of a `($$_)` sub's call with one / four arguments) and `Malformed prototype for main::wrong1` / `wrong2` (`(_$)`, `($__)`); PCL runs the call, so f's own `is` adds rows (the numbering moves) -- what is left of the `_`-prototype rows after s546a (15 rows FIXED)
+comp/uproto.t	14	ok	not ok	#14	NS:ns-invalid-perl -- the rows assert perl's COMPILE-time refusals: `Not enough` / `Too many arguments for main::f` (an eval of a `($$_)` sub's call with one / four arguments) and `Malformed prototype for main::wrong1` / `wrong2` (`(_$)`, `($__)`); PCL runs the call, so f's own `is` adds rows (the numbering moves) -- what is left of the `_`-prototype rows after s546a (15 rows FIXED)
+comp/uproto.t	15	ok	not ok	#15	NS:ns-invalid-perl -- the rows assert perl's COMPILE-time refusals: `Not enough` / `Too many arguments for main::f` (an eval of a `($$_)` sub's call with one / four arguments) and `Malformed prototype for main::wrong1` / `wrong2` (`(_$)`, `($__)`); PCL runs the call, so f's own `is` adds rows (the numbering moves) -- what is left of the `_`-prototype rows after s546a (15 rows FIXED)
+comp/uproto.t	22	ok	not ok	#22	NS:ns-invalid-perl -- the rows assert perl's COMPILE-time refusals: `Not enough` / `Too many arguments for main::f` (an eval of a `($$_)` sub's call with one / four arguments) and `Malformed prototype for main::wrong1` / `wrong2` (`(_$)`, `($__)`); PCL runs the call, so f's own `is` adds rows (the numbering moves) -- what is left of the `_`-prototype rows after s546a (15 rows FIXED)
+comp/uproto.t	0	(none)	extra [PCL #23]	*extra* wrong2	NS:ns-invalid-perl -- the rows assert perl's COMPILE-time refusals: `Not enough` / `Too many arguments for main::f` (an eval of a `($$_)` sub's call with one / four arguments) and `Malformed prototype for main::wrong1` / `wrong2` (`(_$)`, `($__)`); PCL runs the call, so f's own `is` adds rows (the numbering moves) -- what is left of the `_`-prototype rows after s546a (15 rows FIXED)
+comp/uproto.t	0	(none)	extra [PCL #24]	*extra* (unnamed)	NS:ns-invalid-perl -- the rows assert perl's COMPILE-time refusals: `Not enough` / `Too many arguments for main::f` (an eval of a `($$_)` sub's call with one / four arguments) and `Malformed prototype for main::wrong1` / `wrong2` (`(_$)`, `($__)`); PCL runs the call, so f's own `is` adds rows (the numbering moves) -- what is left of the `_`-prototype rows after s546a (15 rows FIXED)
 comp/use.t	11	ok	not ok	#11	#1689
 comp/use.t	12	ok	not ok	#12	#1689
 comp/use.t	13	ok	not ok	#13	#1689
