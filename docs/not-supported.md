@@ -166,6 +166,7 @@ The handful most likely to matter to a program that is otherwise portable:
 
 * [Computed goto (`goto EXPR`)](#computed-goto-goto-expr)
 * [`given`/`when` / smart match (`~~`)](#givenwhen--smart-match-)
+* [A C-style `for` whose init declares a hash in a `my` list dies untidily (s545d, listed)](#ns-cfor-init-my-hash)
 * [`defer { … }` blocks — DEFERRED](#defer----blocks--deferred--implementable-not-rejected)
 * [An unlabelled `last`/`next`/`redo` through an indirect call, a string eval, or across compilation units](#an-unlabelled-lastnextredo-through-an-indirect-call-a-string-eval-or-across-compilation-units) — INTERIM, owner #1022 half (b)
 
@@ -1198,6 +1199,24 @@ enclosing top-level form, `docs/ir-spec.md` §9.3).
 `t/op/tie_fetch_count.t` register as expected divergences.  The `~~`
 operator is also excluded from `perl-tests/cmpchain.t` (the few tests that
 used it are commented out).
+
+---
+
+<a id="ns-cfor-init-my-hash"></a>
+## A C-style `for` whose init declares a hash in a `my` list dies untidily (s545d, listed)
+
+```perl
+my $n = 3; my $i = 0;
+for (my ($first, %seen) = (); $n; $i++) { $n--; }
+print "$i\n";
+```
+- perl 5.40.3: `3`
+- PCL: an untidy Lisp `type-error` (a scalar box where a hash table is bound), rc 1
+
+LOUD, and listed as RARE (the s545 ruling on rare findings): a hash declared
+inside a C-style `for`'s init list is an unusual spelling.  The same list
+with scalars only (`my ($first, $x) = ()`) runs.  Found by the census of the
+pwcin sample's one run (pwcin/09117, s545d, CODE MAIN-READY-133); not fixed.
 
 ---
 
