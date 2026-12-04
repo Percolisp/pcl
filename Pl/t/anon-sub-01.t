@@ -22,7 +22,7 @@ use FindBin qw($RealBin);
 use lib $RealBin;
 use PCLCore;
 
-use Test::More tests => 72;
+use Test::More tests => 73;
 BEGIN { use_ok('Pl::PExpr') };
 
 my $code;
@@ -534,4 +534,19 @@ no warnings 'reserved';
 eval 'my A $x : plugh;'; print "1 [$@]\n";
 eval 'my A $x : plugh; 1'; print "2 [$@]\n";
 my Dog @d : shared = (1, 2); print "3 @d\n";
+PL
+
+# #6000 (s546a): a scope walk asked "is this block an anonymous sub's body?"
+# by its PREVIOUS sibling alone -- a prototype, a `()` or an attribute between
+# `sub` and the block hid it, so the walk descended into the body and hoisted
+# its `my` into the enclosing loop's `let`: the body declared `$ctx` and its
+# reads went to `$ctx__lex__1` (undef).  ONE predicate now
+# (Pl::Parser::_block_is_anon_sub_body).  Base: p: / aka bkb (and blanks) / 10 20.
+both_agree(<<'PL', '#6000 a prototyped / attributed anon sub in a loop in BEGIN reads its own my');
+our (@S, %T, $P);
+BEGIN { for my $op (qw/p/) { my $sub = sub ($;@) { my $ctx = 5; return "$op:" . $ctx; }; $P = $sub; } }
+BEGIN { for my $op (qw/a b/) { my $k = "k$op"; push @S, sub () { my $z = 7; "$op$k$z" } } }
+BEGIN { for my $op (qw/c/) { my $k = "k$op"; push @S, sub :lvalue { my $z = 8; my $r = "$op$k$z"; $r } } }
+BEGIN { for my $i (1, 2) { my $h = $i * 10; $T{$i} = sub ($) { my $y = $_[0]; $h + $y } } }
+print $P->("Foo"), " ", join(" ", map { $_->() } @S), " ", $T{1}->(1), " ", $T{2}->(2), "\n";
 PL

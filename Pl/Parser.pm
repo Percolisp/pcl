@@ -1687,13 +1687,27 @@ sub glob_sub_alias_stmts {
   return @out;
 }
 
+# THE one answer to "is this Structure::Block an ANONYMOUS sub's body?" (#6000):
+# the block's earlier siblings, past the head's optional parts -- a prototype
+# (`sub ($;@) {`), a signature or a `()` list (`sub ($x) {`, `sub () {`), and
+# attributes (`sub :lvalue {`, `sub :prototype($) {`) -- reach the word `sub`.
+# Every scope walk that must not descend into a nested sub asks here; a walk
+# that tested only "the previous sibling is `sub`" descended into a
+# PROTOTYPED anon sub's body and hoisted its `my` into the enclosing loop's
+# `let` (the body declared `$ctx`, its reads were renamed `$ctx__lex__1`).
+# Callers ask about blocks OUTSIDE a Statement::Sub (a named sub's block is
+# handled as the statement's).
 sub _block_is_anon_sub_body {
   my ($blk) = @_;
-  my $prev = $blk->sprevious_sibling or return 0;
-  return 1 if $prev->isa('PPI::Token::Prototype');
-  return 1 if $prev->isa('PPI::Structure::Signature');
-  return 1 if $prev->isa('PPI::Token::Word') && $prev->content eq 'sub';
-  return 0;
+  my $s = $blk->sprevious_sibling;
+  while ($s && ($s->isa('PPI::Token::Prototype')
+             || $s->isa('PPI::Structure::Signature')
+             || ($s->isa('PPI::Structure') && ($s->braces // '') eq '()')
+             || $s->isa('PPI::Token::Attribute')
+             || ($s->isa('PPI::Token::Operator') && $s->content eq ':'))) {
+    $s = $s->sprevious_sibling;
+  }
+  return $s && $s->isa('PPI::Token::Word') && $s->content eq 'sub' ? 1 : 0;
 }
 
 # The prototype record a glob-alias fact contributes, or undef for none.
@@ -2217,7 +2231,7 @@ sub _eval_scope_parts {
       next;
     }
     # Anonymous sub block: a Block preceded by 'sub' (optionally a prototype/sig).
-    if ($child->isa('PPI::Structure::Block') && _block_is_anon_sub($child)) {
+    if ($child->isa('PPI::Structure::Block') && _block_is_anon_sub_body($child)) {
       push @$subs, $child;
       next;
     }
@@ -2239,18 +2253,6 @@ sub _eval_scope_parts {
       $self->_eval_scope_parts($child, $decls, $refs, $subs);
     }
   }
-}
-
-# True if a Structure::Block is an anonymous sub body (`sub { }` / `sub (proto){}`).
-sub _block_is_anon_sub {
-  my ($block) = @_;
-  my $s = $block->sprevious_sibling;
-  # Skip an intervening prototype/signature: sub ($x){...} / sub (){...}.
-  while ($s && ($s->isa('PPI::Structure::List')
-            || ($s->isa('PPI::Structure') && (($s->braces // '') eq '()')))) {
-    $s = $s->sprevious_sibling;
-  }
-  return $s && $s->isa('PPI::Token::Word') && $s->content eq 'sub';
 }
 
 
@@ -5625,9 +5627,9 @@ sub _find_all_declarations {
         && $ref ne 'PPI::Statement::Scheduled'
         && !($ref eq 'PPI::Structure::Block' && do {
                my $prev = $child->sprevious_sibling;
-               $prev && ref($prev) eq 'PPI::Token::Word'
-                     && ($prev->content eq 'sub' || $prev->content eq 'eval'
-                         || $prev->content eq 'do')
+               _block_is_anon_sub_body($child)
+                 || ($prev && ref($prev) eq 'PPI::Token::Word'
+                     && ($prev->content eq 'eval' || $prev->content eq 'do'))
              })) {
       my $is_bare_block = $ref eq 'PPI::Structure::Block' && do {
         my $prev = $child->sprevious_sibling;
