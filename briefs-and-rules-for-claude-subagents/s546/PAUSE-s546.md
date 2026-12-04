@@ -118,3 +118,14 @@ Probe files and outputs: `~/pcl-agent-scratch/s546/review/pb/` (s545b), `pc/` (s
   `MAIN-READY-133`, the task store; the three listed entries and #5809 (the `ioctl` finding: the cause is the name
   resolution of a ruled-out builtin -- a `CORE::` call included -- inside a package with a same-named sub).
 * **s545d gets "main is now <sha>: take the run" with this commit's sha.**
+
+## 00:1x -- 00:3x  s545d has its run order (`72093a18`); the free slot gets a fix batch: **s546a** (`s546/s546a-prompt.md`)
+* Sample A after the two merges: 22 rows -- 13 listed non-support, the harness row #5883, #5891 (OUT), and FOUR IN
+  causes behind 8 programs: #6003 (5; a nested `use` whose import names a TAP-layer sub), #5757 (the left operand of
+  `||` / `//` in list context; pwc/00260 + four closed-set cells), #260 (the `_` prototype's `$_` default; pwc/02906),
+  #6000 (a prototyped anonymous sub in a `for` inside BEGIN reads its `my` as undef; found by s545b's probe table,
+  ordinary, name resolution -- capped: a structural cause goes to #3694, not into the batch).
+* s546a: generation v2-18500, IDs 6100-6119, a NEW worktree; the lighter bars; it starts nothing while s545d's
+  exclusive run holds or waits.
+* THE ROUND is owed (five merges since the round on -128): it is taken after s546a's merge and s545d's run, on that
+  main -- not beside the one run of a sample.
