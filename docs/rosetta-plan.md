@@ -611,10 +611,34 @@ confinement's cache collision, found by the proof).  13 programs are outside the
 admission's (#5883); **72 are ours**.  Two causes hold 60 of the 86: #5881 (Test2::V0) and #4282 (the first run's
 second plan line) -- the fix batches this table picks, largest first; then the singles.  No rare cause needed a new
 listed entry (ruling B): every new cause is ordinary by its program.  Of the 32 SILENT programs, 23 are #4282, which
-only a FIRST run shows -- and every run of a held-out program is a first run.
+only a FIRST run shows -- and every run of a held-out program is a first run (when its tree's compiler fingerprint or
+the run's `--outdir` is new: a re-run of the same code into the same outdir is a WARM run, #6002).
 
 Every cause's reduced reproducer was run once more on MAIN-READY-130 (merged while the census ran): none answers as
 perl there, so no row is `fixed by -130`; the number stays the one run's, on -129.
 
 **What sample B is**: the other half of the order (keys 8-f, 9,647 candidates, its own cap of five per author), never
 read, built or run; the sample for the exit (supported-subset criterion 2), after the causes above are dealt with.
+
+### 7f. The first fix batch: s545b (2026-12-01/02, resumed and closed 2026-12-04) -- #4282, #5881, #5882; SAMPLE A IS NOW A TUNED CORPUS
+
+The batch the cause table picked (the owner's queue item 2): the two causes that held 60 of the 86 failures, and
+#5882 (2 programs) added by the reviewing session.  Fixed from reproducers of our own; the sample was the bar at the
+end, each run confined, one program at a time, a FIRST run (a fresh `--outdir`: #6002), under the world of 7a
+(`T2_RAND_SEED`, #6001).
+
+**`PWC-A` BEFORE -> AFTER: `386 of 472` (the base, code MAIN-READY-131) -> `PWC-A: 441 of 472 identical to perl
+(93.4 %)`** (`baselines/pwc-history.tsv` row 2; buckets NEW 0, MOVED 0; 55 rows left the cause table).
+
+* **#4282** (27 programs, all left): the exit-time build of a script re-ran every `use`'s import; it now evaluates
+  nothing of a text that has already run (ir-spec 9).  Two of the 27 also had `done_testing` after `tests => N`, which
+  printed the plan again on every run (fixed in the TAP layer).
+* **#5881** (32 programs, 26 left): perl's own Test2 stack runs (three generic fixes; `not-supported.md` ns-test2
+  lists what differs).  Of the six that stay: pwc/00824 now runs into Test2's own call of `B::CV::FILE` (NS:ns-b);
+  the five `qw( is plan )` programs have the `use` INSIDE a sub body, where the calls are read before the import
+  shadows main's name and reach pcl's inherited TAP symbol, a raw undefined `pl-plan` (#6003, filed).
+* **#5882** (2 programs, both left): is_deeply flattens its argument list.
+
+The classes now: SILENT 7, LOUD 12, NOT-SUPPORTED 2, DROPPED 4, MODULE-MISSING 4, NOTICE 1, TIMEOUT 1 (31 programs).
+**Sample A is from now on a TUNED corpus**, like Rosetta after its fix batches: its number is no longer a held-out
+measurement.  Sample B stays unread.
