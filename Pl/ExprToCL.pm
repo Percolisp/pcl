@@ -235,7 +235,7 @@ my %WANTARRAY_SENSITIVE = map { $_ => 1 } qw(
   getnetbyname getnetbyaddr getnetent
   select
   getpwnam getpwuid getpwent getgrnam getgrgid getgrent
-  glob readline
+  glob readline times
 );
 
 # Only exceptions that need different CL names than p-<perl-op>
@@ -1953,6 +1953,10 @@ sub gen_binary_op_form {
   # match to @array will act on scalar(@array)"): an aggregate leaf binds its
   # COUNT -- #2030's second site, the same reading as a builtin's `$` slot.
   $left = $self->_aggregate_leaf_count_form($kids->[0], $left) if $op eq '=~' || $op eq '!~';
+  # A short-circuit operator's LEFT operand is ONE scalar that may BE the
+  # operator's value (#5757, _short_circuit_left_form).
+  $left = $self->_short_circuit_left_form($kids->[0], $left, $node_id, $op)
+    if $SHORT_CIRCUIT_OP{$op};
   # Flat text of the left form == v1's $left bytes (to_flat contract); used
   # only to make the `=` dispatch decisions below, mirroring gen_binary_op.
   my $left_flat = ($op eq '=') ? Pl::CLForm::to_flat($left) : undef;
@@ -6135,6 +6139,33 @@ sub gen_glob_slot_form {
 # splice) inherits and must keep the container, and every consumer that
 # counts by itself (`$n = @a`, `@a + 0`, `if (@a)`) keeps its own form -- the
 # callers ask for a `$` slot.  Any other node: FORM unchanged.
+# THE LEFT OPERAND OF `||` `//` `&&` `or` `and` IS ONE SCALAR (#5757; perlop:
+# the left side is evaluated in boolean = scalar context and only the RIGHT
+# operand inherits the operator's context -- child_context annotates exactly
+# that).  When the left side decides (true for `||` / `//` / `or`, false for
+# `&&` / `and`) it IS the operator's value, so where that value may be read
+# as a LIST (the operator's own context LIST, or INHERIT: a valued tail) its
+# SCALAR value is handed on: an aggregate is its COUNT (the one aggregate-leaf
+# rule) and a list-valued builtin -- keys, values, grep, map ...
+# (_child_is_list_expr) -- is read through `scalar`.  `my @k = (keys %h || 9)`
+# is (2), `(grep {...} LIST) // 0` the count.  In a SCALAR or VOID context
+# nothing is added: a scalar consumer reads the value as a scalar itself.  A
+# sub call carries its own scalar bind, but a sub that returns the EMPTY list
+# in scalar context has the value undef -- ONE value -- and only a FALSE left
+# side is handed on (`&&` / `and`): `(k => (f() && 9), ...)` keeps its slot.
+sub _short_circuit_left_form {
+  my ($self, $kid, $form, $node_id, $op) = @_;
+  my $ctx = defined $node_id ? $self->expr_o->get_node_context_raw($node_id) : undef;
+  return $form if !defined $ctx || ($ctx != LIST_CTX && $ctx != INHERIT_CTX);
+  my $counted = $self->_aggregate_leaf_count_form($kid, $form);
+  return $counted if $counted ne $form;
+  return ['p-scalar', $form] if $self->_child_is_list_expr($kid);
+  return ['p-scalar', $form]
+    if ($op eq '&&' || $op eq 'and')
+    && ref $form eq 'ARRAY' && ($form->[0] // '') eq 'p-scalar-ctx';
+  return $form;
+}
+
 sub _aggregate_leaf_count_form {
   my ($self, $node_id, $form) = @_;
   my $node = $self->expr_o->get_a_node($node_id);

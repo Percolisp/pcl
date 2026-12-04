@@ -28394,7 +28394,10 @@ would consume, so it dies naming the stream (rule 12)."
 (defun p-times (&key wantarray)
   "Perl times - return process times (user, system, child-user, child-system).
    Uses CL's get-internal-run-time for user time approximation.
-   System and child times returned as 0 (not easily available in portable CL)."
+   System and child times returned as 0 (not easily available in portable CL).
+   In SCALAR context perl returns the user time alone (perlfunc): `times' is
+   in %WANTARRAY_SENSITIVE, so the call site binds *wantarray* (#5757's
+   closed-set cells: `my $t = times' was an ARRAY reference)."
   (declare (ignorable wantarray))
   (let* ((run-time (/ (coerce (get-internal-run-time) 'double-float)
                       (coerce internal-time-units-per-second 'double-float)))
@@ -28402,7 +28405,9 @@ would consume, so it dies naming the stream (rule 12)."
          (sys 0.0d0)
          (cuser 0.0d0)
          (csys 0.0d0))
-    (vector (make-p-box user) (make-p-box sys) (make-p-box cuser) (make-p-box csys))))
+    (if (eq *wantarray* t)
+        (vector (make-p-box user) (make-p-box sys) (make-p-box cuser) (make-p-box csys))
+        user)))
 
 ;;; ── Sleeping, and what ends a sleep (task #2002) ─────────────────────────
 ;;; perl's `sleep` RETURNS EARLY when a signal handler ran during it, with the

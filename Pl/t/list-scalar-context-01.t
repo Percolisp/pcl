@@ -32,7 +32,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 35;
+plan tests => 37;
 
 sub run_cl {
     my ($code) = @_;
@@ -246,6 +246,33 @@ test_cl('#5230 review: a low-precedence and / or with a comma list as a sub TAIL
     q{sub t { $_[0] and 3, 4 } sub u { $_[0] or 3, 4 } sub v { my $z = 1; $_[0] and 3, 4 }
       my $t = t(1); my $u = u(0); my $v = v(1); my @l = t(1); print "$t $u $v @l\n";},
     "4 4 4 3 4\n");
+
+# #5757 (s546a): the LEFT operand of || // && or and is ONE scalar (perlop): when
+# it decides, its SCALAR value is the operator's value -- an aggregate's count,
+# a list builtin's count -- also where that value is read as a LIST.  Base: the
+# whole list passed through ([a b] [1 2] [8 9] ... and [p 8]).
+test_cl('#5757 || // or with an aggregate / keys / values / grep / map left operand in LIST context: the count',
+    q{my @a = (7, 8, 9); my %h = (a => 1, b => 2);
+      my @r = (keys %h || 9); my @s = (values %h // 9); my @g = ((grep { $_ > 7 } @a) || 0);
+      my @m = ((map { ($_, $_) } @a) or 0); my @c = (@a || 9); my @n = (%h || 9);
+      my @q = ('p'); push @q, (@a[0, 1] || 0), ((grep { $_ > 9 } @a) // 5);
+      print "[@r] [@s] [@g] [@m] [@c] [@n] [@q]\n";},
+    "[2] [2] [2] [6] [3] [2] [p 8 0]\n");
+
+# ... a FALSE left side of && / and is handed on as ONE value (an empty
+# aggregate's 0, a sub returning () in scalar context: undef, which keeps its
+# slot in a hash list); a sub TAIL reads it in the caller's context; `times` in
+# scalar context is the user time (the closed-set cells keyed #5757).  Base:
+# [] [] [2 end] / [7 8 9] [3] [ARRAY(0x1) 4].
+test_cl('#5757 && / and hand on ONE false scalar; a valued tail; times in scalar context',
+    q{my @e = (); my %e = (); sub none { return }
+      my @r = (@e && 9); my @k = (keys %e and 9);
+      my %z = (k => (none() && 9), end => 1);
+      print "[@r] [@k] [", scalar(keys %z), " ", (defined $z{k} ? $z{k} : "u"), "]\n";
+      sub tl { my @a = (7, 8, 9); @a || 9 } my @x = tl(); my $s = tl();
+      my $t = times; my @T = times;
+      print "[@x] [$s] [", ($t =~ /^[0-9.e+-]+$/ ? "num" : $t), " ", scalar(@T), "]\n";},
+    "[0] [0] [2 u]\n[3] [3] [num 4]\n");
 
 test_cl('#790 (&;@) block form: ($ok, $@) from a died eval',
     q{sub tryit (&;@) { my ($cb, @rest) = @_; my $ok = eval { $cb->() }; return ($ok, $@) }
