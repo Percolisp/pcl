@@ -7171,12 +7171,16 @@ sub head_is_signature {
     ? 1 : 0;
 }
 
+# A named parameter is a sigil followed by a word character -- but a LONE `_`
+# after a sigil is not one: `($_)`, `($$_)`, `(\@_)` are prototypes with a
+# `_` slot (#260), and perl refuses `$_` as a signature parameter.  `$_x` is
+# still a name.
 sub proto_text_has_named_params {
   my ($text) = @_;
   return 0 unless defined $text;
   (my $inner = $text) =~ s/^\s*\(\s*//;
   $inner =~ s/\s*\)\s*$//;
-  return $inner =~ /[\$\@\%]\w/ ? 1 : 0;
+  return $inner =~ /[\$\@\%](?!_(?!\w))\w/ ? 1 : 0;
 }
 
 sub _sub_head {

@@ -4940,6 +4940,23 @@ sub add_implicit_default_param {
 
   return unless defined $func_name;
 
+  # A DECLARED sub whose prototype has a `_` slot (#260; perlsub: "if this
+  # argument is not provided, $_ will be used instead") -- the builtin
+  # family's `$_` default below, asked of the sub's own record at the same
+  # four call sites.  perl (op.c, ck_entersub_args_proto) adds `$_` when the
+  # supplied arguments are used up and the NEXT prototype character is `_`:
+  # so only a `_` before any `;` defaults, and only when the call supplies
+  # exactly the slots before it.  `&NAME(...)` and `&NAME` never get here
+  # (the prototype is not asked).
+  if ($func_name !~ /^CORE::/
+      && defined(my $proto = $self->_proto_with_underscore($func_name))) {
+    my $given = scalar(@{ $self->get_node_children($node_id) }) - 1;
+    $self->add_child_to_node($node_id,
+      $self->make_node(PPI::Token::Symbol->new('$_')))
+      if _proto_next_is_underscore($proto, $given);
+    return;
+  }
+
   # CORE::foo explicitly names the builtin (bypassing any override), so it must
   # inherit the builtin's param spec — e.g. CORE::shift()/CORE::pop() default to
   # @_ just like shift/pop.  Strip the prefix for the spec lookup.
@@ -5155,6 +5172,33 @@ sub _proto_parse_spec {
   my $optional = ($ps =~ s/\A;+//) ? 1 : 0;
   return -1 if $ps !~ /\A(?:[\$_*+]|\\(?:[\$\@\%\&*]|\[[^\]]*\]))\z/;
   return $optional ? [0, 1] : 1;
+}
+
+# The prototype string (blanks removed) of a DECLARED sub whose prototype has
+# a `_`, or undef -- the record add_implicit_default_param asks (#260).  The
+# same record no_params_of_sub reads: the one in force at this point.
+sub _proto_with_underscore {
+  my ($self, $name) = @_;
+  return undef if !$self->has_environment;
+  my $rec = $self->environment->get_prototype($name);
+  return undef if !$rec || !$rec->{is_proto};
+  (my $ps = $rec->{proto_string} // '') =~ s/\s+//g;
+  return index($ps, '_') >= 0 ? $ps : undef;
+}
+
+# perl's own walk (op.c, ck_entersub_args_proto): each supplied argument skips
+# the `;`s before it and takes one slot (`\[...]` and `\X` are one); when the
+# arguments are used up and the NEXT character is `_`, `$_` is passed for it.
+# So `(_)` defaults with no argument, `($_)` with one, `($;$_)` with two, and
+# `($;_)` never (after one argument the next character is the `;`).
+sub _proto_next_is_underscore {
+  my ($ps, $given) = @_;
+  for (1 .. $given) {
+    $ps =~ s/\A;+//;
+    return 0 if $ps eq '';
+    $ps =~ s/\A(?:\\\[[^\]]*\]|\\.|.)//s;
+  }
+  return substr($ps, 0, 1) eq '_' ? 1 : 0;
 }
 
 

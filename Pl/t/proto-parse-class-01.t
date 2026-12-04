@@ -48,7 +48,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 6;
+plan tests => 8;
 
 sub write_pl {
     my ($code) = @_;
@@ -130,6 +130,40 @@ sub PI () { 3 }
 print "S:", PI + 1, "\n";                       # `()` is a TERM: PI() + 1
 PL
    '($) named unary, ($;$) list op, () term — unchanged');
+
+# ── 7. The `_` prototype slot defaults to $_ (#260, s546a) ───────────────────
+# perl (op.c ck_entersub_args_proto): when the arguments are used up and the
+# NEXT prototype character is `_`, `$_` is passed for it -- the builtin
+# family`s default, asked of the sub`s own record.  `&f` / `&f()` bypass the
+# prototype; `($;_)` never defaults (after one argument the next character is
+# the `;`); the default ALIASES $_.  Base: f() g() h(1) ... and 1 2 3 4 5 6.
+is(run_cl(<<'PL'), "1 f(T) f(T) f(X) f(X) f(T)\n2 g(T) g(1) g(1,2) h(1) h(1,2,T) k(1)\n3 f() f() 2\n4 f(a) f(b) f(L)\n5 2 4 6|2 4 6|fw(FW)\n",
+sub f (_) { "f(" . join(",", @_) . ")" }
+sub g (_;$) { "g(" . join(",", @_) . ")" }
+sub h ($;$_) { "h(" . join(",", @_) . ")" }
+sub k ($;_) { "k(" . join(",", @_) . ")" }
+my $x = "X"; $_ = "T";
+print "1 ", f, " ", f(), " ", f($x), " ", (f $x), " ", (f || 5), "\n";
+print "2 ", g(), " ", g(1), " ", g(1, 2), " ", h(1), " ", h(1, 2), " ", k(1), "\n";
+sub inc (_) { $_[0]++ } { local $_ = 1; inc; print "3 ", &f, " ", &f(), " $_\n" }
+print "4"; for (qw(a b)) { print " ", f } { local $_ = "L"; print " ", f, "\n" }
+sub is_even (_) { $_[0] % 2 == 0 }
+my @o; for (1 .. 6) { next unless is_even; push @o, $_ } my @g = grep { is_even } 1 .. 6;
+sub fw (_); $_ = "FW"; print "5 @o|@g|", fw, "\n"; sub fw (_) { "fw(" . join(",", @_) . ")" }
+PL
+   q{the `_` prototype slot passes $_ when the call supplies the slots before it});
+
+# ... and a `$_` / `@_` after a sigil is a `_` SLOT of a prototype, never a
+# signature parameter named `$_` (perl refuses that name): `($_)` was compiled
+# as a one-parameter signature, and `two("a", "b")` died of an SBCL arity
+# error.  `$_x` is still a name.  Base: the arity crash.
+is(run_cl(<<'PL'), "two(a,D) two(a,b) sg(1,2)\n",
+sub two ($_) { "two(" . join(",", @_) . ")" }
+use feature "signatures"; no warnings;
+sub sg ($_x, $y = 2) { "sg($_x,$y)" }
+$_ = "D"; print two("a"), " ", two("a", "b"), " ", sg(1), "\n";
+PL
+   q{($_) is a prototype with a `_` slot; ($_x) is still a signature});
 
 # ── 6. THE BUILTIN CLASS TABLE is perl's own (s543ag, item 1b) ──────────────
 # Pl::PExpr::Config::%KEYWORD_TOKE holds, per keyword, the macro toke.c's
