@@ -2554,16 +2554,19 @@ sub parse {
   # every downstream reader (sub_info, _sub_return_facts, VarAnnotator,
   # _lower_block) sees the renamed tokens; _file_lex_renamed drives the
   # defvar-not-let lowering and un-fires the capture gates.
-  # File-wide my/state declaration counts (post-span tree): a bare name with
-  # exactly ONE declaration in the whole file is promoted under its OWN name
-  # (identity — no __file__N mangle), which keeps string eval, interp and
-  # ${x} text resolving; see _promote_captured's identity branch.
+  # File-wide my/state declaration counts (post-span tree), PER CANON: a
+  # variable (`%x`) with exactly ONE declaration in the whole file is promoted
+  # under its OWN name (identity — no __file__N mangle), which keeps string
+  # eval, interp and ${x} text resolving; see _promote_captured's identity
+  # branch.  Sigil-exact since #6041 (`my %tab` beside another sub's
+  # `my ($tab)` was two declarations of one name, and with a string eval in
+  # the file the container's mangle refuses -- the whole file died).
   {
     my %fdc;
     for my $seg (@segments) {
       my $ff = {};
       $self->_scan_lex_facts($seg->{stmts}, $ff);
-      $fdc{$_} += $ff->{decl_count}{$_} for keys %{ $ff->{decl_count} };
+      $fdc{$_} += $ff->{canon_decl_count}{$_} for keys %{ $ff->{canon_decl_count} };
     }
     $self->{_file_decl_count} = \%fdc;
   }
@@ -3856,27 +3859,42 @@ sub _check_sub_captures {
     # this compile-time visibility (CLAUDE.md §3) → die → whole-file v1.
     if ($child->isa('PPI::Statement::Scheduled') && $child->block) {
       for my $bare (sort keys %lex) {
-        next if grep { $self->{_file_lex_renamed}{"$_$bare"} } '$', '@', '%';
+        my $open = $self->_unpromoted_canons($canons{$bare}) or next;
         die "Parser2 TODO: file lexical '$bare' referenced in a "
             . $child->type . " block\n"
-          if $self->_block_captures_name($child->block, $bare, $canons{$bare});
+          if $self->_block_captures_name($child->block, $bare, $open);
       }
       next;
     }
     next unless $child->isa('PPI::Statement::Sub') && $child->name && $child->block
       && !$child->isa('PPI::Statement::Scheduled');
     for my $bare (sort keys %lex) {
-      # W5: a name already rewritten to a package-level cell ($x__file__N) is
+      # W5: a variable already rewritten to a package-level cell is
       # legitimately captured — the hoisted sub and in-place code share the
-      # one defvar'd box, so it must NOT gate.  Any sigil: container
-      # promotions record '@x__file__N'/'%x__file__N', and every promotion
-      # path guarantees the bare name denotes only that one variable.
-      next if grep { $self->{_file_lex_renamed}{"$_$bare"} } '$', '@', '%';
+      # one defvar'd box, so it must NOT gate (_unpromoted_canons).
+      my $open = $self->_unpromoted_canons($canons{$bare}) or next;
       # Block AND signature, through the one resolver (#454 + #485).
       die "Parser2 TODO: file lexical '$bare' captured by sub " . $child->name . "\n"
-        if $self->_sub_captures_name($child, $bare, $canons{$bare});
+        if $self->_sub_captures_name($child, $bare, $open);
     }
   }
+}
+
+# The capture gates' waiver, SIGIL-EXACT (#6041): of one bare name's declared
+# canons ({'$x' => 1, '%x' => 1}), the ones NOT promoted to a package-level
+# cell -- undef when every one is.  A promotion records its canon in
+# _file_lex_renamed: the identity cell under the source name (`%x`), the
+# mangle under the new one (`%x__file__N`, which the gates then collect as its
+# own bare name).  `$x`, `@x` and `%x` are three variables and three CL
+# symbols (#3061), and the promoter decides each on its own; the waiver used
+# to skip the bare name when ANY of its sigils was promoted -- right only
+# while an identity promotion required the bare name to be declared once
+# file-wide -- so a captured, unpromoted sibling of another sigil would have
+# passed the gate unbound.
+sub _unpromoted_canons {
+  my ($self, $canons) = @_;
+  my %open = map { $_ => 1 } grep { !$self->{_file_lex_renamed}{$_} } keys %{ $canons || {} };
+  return %open ? \%open : undef;
 }
 
 # THE CAPTURE QUESTION ON THE BINDER (s533d, 1c port 2): does $node (a sub
@@ -5295,9 +5313,10 @@ sub _promote_captured {
   my @cap_subs;
   return if !$force && !$self->_captured_in_subs(\@psubs, $canon, $extent, \@cap_subs)
     && _caprefuse($canon, 'not captured by a named sub after the decl');
-  # File-unique name declared at segment top level: promote under its OWN
+  # File-unique variable declared at segment top level: promote under its OWN
   # name (the span pass's identity-unmangle rule).  The defvar cannot poison
-  # a sibling `let` (no other declaration of the name file-wide), and keeping
+  # a sibling `let` (no other declaration of the CANON file-wide -- a `my $x`
+  # beside `%x` is another CL symbol, #3061 #6041), and keeping
   # the name neutralises every text hazard at once — interpolation, ${x}
   # deref-blocks and string eval all keep resolving to the same symbol
   # (exactly v1's defvar-under-original-name model).  Block-extent decls stay
@@ -5313,7 +5332,7 @@ sub _promote_captured {
   # package, so the decl tries the MANGLE first (as a #470 name does), with a
   # unit-unique number; identity is only the FALLBACK where the mangle path
   # below would refuse — so nothing that promotes today stops promoting.
-  my $id_ok = !$extent && ($self->{_file_decl_count}{$bare} // 0) == 1
+  my $id_ok = !$extent && ($self->{_file_decl_count}{$canon} // 0) == 1
     && $self->_own_name_cell_ok($canon);
   my $identity = sub {
     # An embedded decl here is already right on the veto path (one cell under
@@ -10701,12 +10720,11 @@ sub _hoist_nested_sub {
     # hoisted sub and the in-place code share the one defvar'd box, which is
     # the whole point of the promotion.  The identical `next` guards the
     # file-lexical scan in _check_sub_captures; without it here, the
-    # promotion happened and the gate fired anyway.  Any sigil: container
-    # promotions record '@x__file__N' / '%x__file__N', and a promotion may be
-    # IDENTITY (the name keeps its spelling), so both are looked up.
-    next if grep { $self->{_file_lex_renamed}{"$_$bare"} } '$', '@', '%';
+    # promotion happened and the gate fired anyway.  Per canon, as there
+    # (_unpromoted_canons, #6041).
+    my $open = $self->_unpromoted_canons($by_bare{$bare}) or next;
     die "Parser2 TODO: lexical '$bare' possibly captured by nested sub " . $sub->name . "\n"
-      if $self->_sub_captures_name($sub, $bare, $by_bare{$bare});
+      if $self->_sub_captures_name($sub, $bare, $open);
   }
   push @{ $self->{_hoisted_decls} },
     Pl::Parser::declare_sub_form($self->_sub_name_for_emission($sub->name), 1);

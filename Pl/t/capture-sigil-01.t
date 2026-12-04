@@ -38,7 +38,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 10;
+plan tests => 13;
 
 sub write_pl {
     my ($code) = @_;
@@ -128,3 +128,59 @@ my $e = 1; my @e = (5, 6);
 sub rf { return "$e $e[1] @e @e[0,1]" }
 print rf(), "\n";
 PL
+
+# #6041 (s546b): the same blindness on the STRING-EVAL path.  The promoter's
+# identity test counted the file's declarations of the BARE name, so a file
+# `my %tab` read by one sub beside another sub's own `my ($tab)` was "declared
+# twice"; with a dynamic string eval in the file the container's mangle
+# refuses (the eval alist carries scalar cells only), and the gate refused the
+# whole file ("file lexical 'tab' captured by sub total"; pwcin/03774).  The
+# count is per canon now.  Both rows refused on the 701914a6 base; perl 5.40.3.
+agree(<<'PL', "6 x225 1\n", "#6041: file %tab + another sub's my (\$tab) + string evals naming each");
+my %tab = (a => 1, b => 5);
+sub total { my $s = 0; $s += eval '$tab{$_}' for split //, shift; $s }
+sub show { my ($tab) = @_; return "x$tab" . eval('$tab') . $tab{b} }
+sub calc { my $e = shift; show(eval $e) }
+print total("ba"), " ", calc("1+1"), " ", eval('$tab{a}'), "\n";
+PL
+
+agree(<<'PL', "14 x22 7 8 1\n", "#6041: file %tab and \@tab beside a sub's my (\$tab), a dynamic eval");
+my %tab = (a => 1, b => 5); my @tab = (7, 8);
+sub total { my $s = $tab[1]; $s += $tab{$_} for split //, shift; $s }
+sub show { my ($tab) = @_; my %t2 = (q => $tab); return "x$tab$t2{q} @tab $#tab" }
+sub calc { my $e = shift; show(eval $e) }
+print total("ba"), " ", calc("1+1"), "\n";
+PL
+
+# ... and the gates' waiver is per canon too (_unpromoted_canons): `%h` takes
+# the identity cell now, while `$h` (declared twice at file level) is still
+# refused -- the old waiver skipped the bare name once ANY of its sigils was
+# promoted, and `g` then read an unbound `$h` (`12`, perl `112`: a silent
+# wrong).  The refusal, or -- once that shape is promoted -- perl's output;
+# never anything else.
+{
+    my $code = <<'PL';
+no warnings;
+my %h = (a => 1);
+sub f { $h{a} }
+my $h = 1;
+sub g { $h }
+my $h = 2;
+sub c { eval $_[0] }
+print f(), g(), $h, c('$h{a}'), "\n";
+PL
+    my ($cl, $err, $rc) = PCLCore::transpile_raw("$pl2cl " . write_pl($code));
+    if ($rc) {
+        like($err, qr/file lexical 'h' captured by sub g/,
+             "#6041: a refused sibling of a promoted sigil stays LOUD (the gate)");
+    }
+    else {
+        my ($cl_fh, $cl_file) = tempfile(SUFFIX => '.lisp', UNLINK => 1);
+        print $cl_fh $cl;
+        close $cl_fh;
+        my $out = `sbcl @sbcl_rt --load $cl_file 2>&1`;
+        $out =~ s/^;.*\n//gm;
+        $out =~ s/^\s*\n//gm;
+        is($out, "1121\n", "#6041: a refused sibling of a promoted sigil, promoted: perl's output");
+    }
+}
