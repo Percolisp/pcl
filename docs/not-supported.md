@@ -228,6 +228,8 @@ The handful most likely to matter to a program that is otherwise portable:
 * [Runtime `$ENV{TZ}` changes not reflected in `localtime`](#runtime-envtz-changes-not-reflected-in-localtime)
 * [`glob` in SCALAR context — iterator keyed by pattern, not call site](#glob-in-scalar-context-the-iterator-is-keyed-by-the-pattern-perl-keys-it-by-the-call-site--accepted-divergence-for-v01--task-489)
 * [`split` implicit LHS-arity limit](#split-implicit-lhs-arity-limit-my-ab--split-----split-)
+* [`sort` in SCALAR context](#ns-sort-scalar-context) — perl documents it as undefined (5.40: undef); PCL answers the list
+* [An explicitly EMPTY argument `(())` to an operator that defaults to `$_`](#ns-empty-list-default-arg) — read as no argument
 * [`pack`/`unpack` — pointer types (`p`/`P`) and 80-bit long double (`D`)](#packunpack--pointer-types-pp-and-80-bit-long-double-d)
 * [An IN-MEMORY handle opened onto STDOUT/STDERR/STDIN](#an-in-memory-handle-opened-onto-stdoutstderrstdin)
 * [`use open` with a COMPUTED layer list](#use-open-with-a-computed-layer-list)
@@ -1703,6 +1705,42 @@ by s544b.  A chain link whose own right side reads what it localizes (`local
 $x = local $y = $y * 10`) stays the loud #3370 refusal, rare (#5842).
 
 Tasks (rare, open): #5381 #5763 #5382 #5702 #5251 #5765 #5764 #5766.
+
+---
+
+<a id="ns-sort-scalar-context"></a>
+## `sort` in SCALAR context
+
+**Perl behaviour:** perlfunc: "In scalar context, the behaviour of `sort` is
+undefined."  perl 5.40 answers undef: `my $n = sort @a` is undef, and
+`(sort(keys %h) || 9)` is 9.
+
+**PCL behaviour:** the sorted list's ARRAY reference (`ARRAY(0x..)`) where a
+scalar is read, and the whole list as the left operand of `||` / `//` in list
+context (`(sort(keys %h) || 9)` is the sorted keys).
+
+**Rationale:** perl documents no value for it, and a program that works does
+not ask a `sort` for a scalar (`scalar(@sorted)` or `scalar(@list)` is how the
+count is spelled).  Met while closing #5757 (the left operand of `||` is ONE
+scalar -- for every other list builtin it now is); rare, listed (s546a).
+
+---
+
+<a id="ns-empty-list-default-arg"></a>
+## An explicitly EMPTY argument `(())` to an operator that defaults to `$_`
+
+**Perl behaviour:** `length(())`, `uc(())`, and a call of a sub with a `_`
+prototype written `f(())`, pass the empty list's SCALAR value -- undef -- as
+the one argument: `length(())` is undef, `f(())` passes `(undef)`.
+
+**PCL behaviour:** the empty list is read as NO argument, so the operator takes
+its `$_` default: `length(())` is the length of `$_`, `f(())` passes `$_`.
+
+**Rationale:** nobody writes an empty list where an operand is expected; the
+spelling only arises from a generated or golfed program.  The builtin family
+and the `_` prototype slot share the one defaulting mechanism
+(`PExpr::add_implicit_default_param`), so they answer alike.  Met while
+closing #260 (s546a); rare, listed.
 
 ---
 

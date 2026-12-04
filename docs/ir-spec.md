@@ -112,7 +112,17 @@ itself carries no host-specific semantics beyond them.
   position** (s300b, #55): a `BEGIN` form loads after exactly the subs
   defined above it in source and before those below — this ordering is a
   semantic guarantee (compile-time sub-existence introspection relies on
-  it), not a formatting choice. A `package` statement mid-file starts a
+  it), not a formatting choice.  **A sub DEFINITION's position is its
+  body's CLOSING brace** (normative, s546a, task #6003; `Parser2::_def_pos`):
+  perl installs a sub when its body is compiled, so a `use` / `no` / `BEGIN`
+  INSIDE the body runs before the sub exists (a BEGIN there sees `defined
+  &f` false) and, here, before the sub's form is READ -- a nested `use M
+  qw(plan is)` imports into the package before the body's calls are read,
+  so they resolve to the import, not to a same-named symbol `:pcl` exports.
+  A bodyless declaration keeps its own position.  A call of such an
+  inherited `:pcl` name that no sub answers dies as perl's `Undefined
+  subroutine &PKG::NAME called` of the CALLING package (its AUTOLOAD asked
+  first; `%p-undefined-sub-handler`), never as a raw Lisp condition. A `package` statement mid-file starts a
   new section; a reopened package gets only `(in-package …)` +
   `p-set-current-package`.
 - **A `package X;` INSIDE A BLOCK is not expressed by the emitted
@@ -2497,7 +2507,21 @@ never is.
   *operand's value* (Perl's `$a || $default` idiom): `p-&&` returns the
   first operand if false, else the second; `p-||` symmetrically; `p-//`
   keys on definedness. They are macros — the second operand is not
-  evaluated unless needed.
+  evaluated unless needed.  **The LEFT operand is ONE scalar** (normative,
+  s546a, task #5757; perlop: "the left operand is always evaluated in scalar
+  context"): where the operator's value is read as a LIST (a list
+  assignment, `print`, `push`, `return`, a hash-list slot, a valued sub
+  tail called in list context), a deciding left operand hands on its SCALAR
+  value -- an aggregate its count (`(@a || 9)` is `(3)`, `(%h || 9)` the
+  pair count), a list builtin its scalar answer (`(keys %h || 9)` is `(2)`,
+  `((grep {...} LIST) // 0)` the count), and for `&&` / `and` a sub call's
+  scalar value, ONE undef when it returns `()` (`(k => (f() && 9), end =>
+  1)` keeps its slot).  `ExprToCL::_short_circuit_left_form`, one call in
+  `gen_binary_op_form`: `(p-|| (p-scalar (p-keys %h)) 9)`.  In a SCALAR or
+  VOID context nothing is added (the consumer converts).  The RIGHT operand
+  takes the operator's context.  `times` in scalar context is the user time
+  (in `%WANTARRAY_SENSITIVE`).  `sort` in scalar context is LISTED, not
+  ported (`docs/not-supported.md` ns-sort-scalar-context).
 - **Overload dispatch: ONE function, perl's `Perl_amagic_call` (normative,
   s543af; tasks #960 #1915 #3880 #1001 #5761 #961 #5762).**  Every
   overloadable operator -- arithmetic, string, bitwise, comparison, the
@@ -6266,7 +6290,7 @@ All are dynamically-scoped boxes exported from the runtime namespace:
 
 | var | semantics |
 |---|---|
-| `$_` | default topic. **The transpiler materializes it explicitly at parse time** (`add_implicit_default_param` / `_default_filetest_operand` in `Pl/PExpr.pm`, and the print family in `ExprToCL` `gen_funcall`): Perl's omitted-operand forms — `uc;`, `chomp;`, `length;`, bare `-e`, a bare `/re/` match, and bare `print;`/`say;`/`printf;` — arrive in the tree as `(p-uc $_)`, `(p-=~ $_ …)`, `(p-print $_)`, etc. **A translator implements no per-op defaulting** — there is no longer any runtime-side `$_` default. |
+| `$_` | default topic. **The transpiler materializes it explicitly at parse time** (`add_implicit_default_param` / `_default_filetest_operand` in `Pl/PExpr.pm`, and the print family in `ExprToCL` `gen_funcall`): Perl's omitted-operand forms — `uc;`, `chomp;`, `length;`, bare `-e`, a bare `/re/` match, and bare `print;`/`say;`/`printf;` — arrive in the tree as `(p-uc $_)`, `(p-=~ $_ …)`, `(p-print $_)`, etc.  **A declared sub's `_` prototype slot takes the same default** (normative, s546a, task #260; `add_implicit_default_param` asks the sub's own record first): perl's `ck_entersub_args_proto` walk -- each supplied argument takes one slot past the `;`s, and when the arguments are used up and the NEXT prototype character is `_`, `$_` is passed (aliased: `sub inc (_) { $_[0]++ }` increments `$_`).  `(_)` defaults with no argument, `($_)` with one, `($;$_)` with two, `($;_)` never; `&f` / `&f(...)` bypass the prototype.  A lone `_` after a sigil is a prototype slot, never a signature parameter (`proto_text_has_named_params`).  **A translator implements no per-op defaulting** — there is no longer any runtime-side `$_` default. |
 | `@_` | current sub's args (lexical per `p-args-body`, §5.2) |
 | `$@` | last eval error (§6.3) |
 | `$1`…`$N`, `%+` | capture groups; set by the most recent successful match (`p-=~` family).  **A SUB FRAME is their scope (normative, s543t, #932's sub half / #2560):** a called sub's matches leave the caller's `$1`..`$N`, `$&`, ``, `%+` as they were once it returns normally (`p-sub-frame` -> `%p-match-scope`: the frame's first successful match snapshots the state it overwrites, the normal exit restores it; the return value is copied first, so `return $1` is the callee's) -- e.g. `if ("49/4" =~ m|(\S+)/(\S+)|) { f($1); f($2) }` reads the caller's `$2` although `f` matched.  NOT scopes yet: a die through the frame, a bare block, a loop body, map / grep / sort blocks, eval (#932, #684); and perl restores which OP is current while PCL restores the STATE, so a recursive call through the SAME op differs (#5543).  **Only a body that can write the match state carries the scope (normative, s543t2, #5545):** the compiler's walk (`Pl::Manifest::%MATCH_STATE_HEAD`, one registry by name: `p-=~` `p-!~` -- every m// and s///, also inside a map / grep / sort block, an eval BLOCK, an s///e replacement --, a string eval, a file's top level through `require` / `do FILE` / `use`, a format's `write`) adds `:match` to the sub's `:needs`, and a frame whose `:needs` is present without it -- or an anonymous sub's `(p-sub-frame :no-match ...)` -- has no scope; a call is not a writer (the callee has its own frame), and an unproven body (no `:needs`, the v1 seam, a form whose head is a form) keeps the scope -- e.g. `sub gcd { my ($a, $b) = @_; $b ? gcd($b, $a % $b) : $a }` carries none and `sub f { $_[0] =~ /(\d)/; $1 }` carries it.  **TWO SPELLINGS, one meaning (task #851):** `$1`…`$20` are emitted as bare symbols (one runtime special per group — that is what makes a capture read a variable read), and `$21` and up as `(p-high-capture N)`, which reads element N−1 of `@{^CAPTURE}`.  The two agree — `@{^CAPTURE}` is built from the same match RECORD that writes the specials, and it is complete — so **20 is a SPEED boundary, not a semantic one** and a translator may implement either spelling as the same accessor.  What PCL does NOT model is that a capture variable is READ-ONLY in perl (`$1 = 5`, `chop $1`, and `open $99` — which autovivifies into an undef scalar — are all `Modification of a read-only value attempted`); under PCL such a write is a silent no-op (task #873) |
