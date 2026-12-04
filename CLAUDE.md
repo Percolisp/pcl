@@ -415,7 +415,7 @@ run 135 OK / 104 XDIFF / 236 DIFF, 0 NEW / 0 FIXED / 0 LOST against the edited b
 `a8178635` (161 commits over upstream, 66 groups, 77 catalogued mis-lexes
 fixed at the source; the fork pushed, pull request #459 refreshed; the PPI
 program is CLOSED: `docs/ppi-fix-at-source-s527.md` section 11 says what is left and whose it is).
-**THE MAIN LOOP since s545 is a sample of a KIND of real program** (`docs/method-review-s545.md`, `docs/DECIDED.md` `## s545`).  **IN FLIGHT (s546): s546a (sample A's last four IN causes, 5 of them PWC-IN's too); the running notes: `briefs-and-rules-for-claude-subagents/s546/PAUSE-s546.md`.**  Line tracking costs a median
+**THE MAIN LOOP since s545 is a sample of a KIND of real program** (`docs/method-review-s545.md`, `docs/DECIDED.md` `## s545`).  **STOPPED ON ORDER (s546 ended): fix batches s546a, s546b, neither merged; resume: `briefs-and-rules-for-claude-subagents/s546/resume-after-stop.md`.**  Line tracking costs a median
 +0.8 % on the bench (the counting loops +16 %: #5103) and +11 % emitted text
 (`docs/caller-implementation.md` "What it costs").  Known default-build limits
 flagged to the USER: `DESTROY` runs at program exit only; a filehandle that

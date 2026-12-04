@@ -75,6 +75,17 @@ The running notes are `briefs-and-rules-for-claude-subagents/s546/PAUSE-s546.md`
   116, buckets 0.
 - **The free slot went to a fix batch, s546a** (`s546/s546a-prompt.md`): sample A's last four IN causes -- #6003 (also
   5 of PWC-IN's 12), #5757, #260, #6000.
+- **A second fix batch, s546b** (`s546/s546b-prompt.md`): kind 2's two new ordinary causes -- #6040 on the vendored PPI
+  branch (the `/` arm asks the existing "a term is expected" predicate after an opening `[`), #6041 (the capture
+  promoter's identity test and the capture gates' waiver count declarations per sigil + name).
+- **THE SESSION ENDED ON THE OWNER'S WORD (2026-12-05 01:2x); both batches STOPPED ON ORDER, neither merged.**
+  s546a (`c42cf7bc`): all four members committed with guard rows and my review probes taken (four files, main differs on
+  each, the tree is perl's) -- NOT merge-ready for one reason: #6003's fix reaches only the new compiler path, and the
+  five sample programs define a SIGNATURE sub, which still goes down the old path (the nested `use` is written inside
+  the body); they now die with perl's tidy message.  An intermediate run read `PWC-A: 452 of 472`.  s546b (`c2c475e7`):
+  both members committed, PPI's own suite green on its branch commits, the bare mirror NOT moved; its gate-set scan
+  ended with 0 diff lines, its wide emission A/B was still running at the stop.  Everything the next session needs:
+  `s546/resume-after-stop.md`.  Main stays MAIN-READY-134; CI green on its push.
 
 ## Session 545 (reviewing session, 2026-12-01 evening) -- opened from the s544 hand-over: the two stopped batches resumed, the USER's three open points answered, THE ROUND s543ah MERGED (records only; one regression found, #5860)
 

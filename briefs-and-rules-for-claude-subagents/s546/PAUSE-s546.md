@@ -173,3 +173,17 @@ Probe files and outputs: `~/pcl-agent-scratch/s546/review/pb/` (s545b), `pc/` (s
 * `a4` (a prototyped anonymous sub's `my`): in a loop outside BEGIN, in BEGIN with `($;@)`, `()`, a closure returning a
   closure, a `do` block and a `map` block beside it in a loop body, `: lvalue` -- main DIFFERS, tree = perl.
 * Nothing to send back.  Its bars (the wide A/B, the two sample runs, the companion quick, the full gate) are running.
+
+## 01:2x -- 01:5x  THE SESSION ENDED on the owner's word -- both batches STOPPED ON ORDER
+* Stop orders sent to s546a and s546b (no new leg, waiting legs withdrawn, running legs left to end, everything
+  committed, STOP.md rewritten for a new agent).  Both reported; both worktrees clean; both MODEL.txt `claude-opus-5-5`.
+* **s546a `c42cf7bc`, NOT merge-ready**: four members committed; #6003 covers only the new compiler path -- the five
+  sample programs define a SIGNATURE sub (`use v5.36; sub MAIN() { use Test2::V0 ...; }`), which the old path still
+  lowers with the nested `use` inside the body.  Planned fix in `_with_bucket`, unwritten.  An intermediate
+  `PWC-A: 452 of 472` is recorded as WIP (its history row is replaced at the final run).  No leg of its own runs.
+* **s546b `c2c475e7`**: both members committed; the PPI fix on `pcl-s546b` `3cd86dab` in its clone, the mirror not
+  moved.  Two legs of its own were still running when this was written (01:50): `legs/abwide.log` (the wide emission
+  A/B) and `legs/gateset.log` (the gate-set scan read `diff lines: 0`; its drop census and ir-host-leak halves had not
+  printed).  They are left to end; the next session judges each by its END line or re-takes it.
+* Records: `s546/resume-after-stop.md` (THE HAND-OVER), CLAUDE.md's state sentence, the session log's Session 546,
+  memory's STATE line.  Main = MAIN-READY-134 + records, pushed.
