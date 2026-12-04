@@ -52,3 +52,21 @@ Probe files and outputs: `~/pcl-agent-scratch/s546/review/pb/` (s545b), `pc/` (s
 | `IO::Handle->ioctl` overflows the stack | CONFIRMED: `Binding stack exhausted` (perl: undef, no die).  The shim's method calls the builtin `ioctl`, which is ruled out, so the call finds the method itself | rare (ioctl is listed OUT), but the crash is not TIDY: a small fix or a listed line -- with the entries below |
 * The three entries are written AFTER s545b's and s545c's merges: both batches edit `docs/not-supported.md` and
   `docs/local-known-differences.md`.
+
+## 22:1x  s545c PART 1 DONE: `WAITING FOR "main is now <sha>"` at `b1a02ac5` (12 commits over `b7b7b82b`, clean)
+* **THE SORT PORT IS KEPT** by the rule written before the re-bench (`scratch/s545c/legs/m7-bench.log`, END rc=0
+  22:03:09; best of 5, tree against base, wall, CPU in brackets): the brief's three shapes s1 +2.7 % (0.0), s2 -0.2 %
+  (+2.0), s3 +4.6 % (+7.7: one 10 ms tick on a 0.14 s row; the three compile to the same code on base and tree); the
+  generic path the port replaced g1 -8.7 % (-8.9), g2 -9.2 % (-9.1), g3 +4.0 % (+4.6).  Nothing over 5 % on a row
+  long enough to read: no flag, no revert.
+* ir-conform 337 / 0 fail / 0 stale (END 22:06:25); the five companion `op/` files base = tree, 0 new / 0 fixed / 0
+  lost each (END 22:08:59).
+* **Row 16 of `Pl/t/rename-binder-01.t` REVIEWED and ACCEPTED** (the expectation-rewrite rule): the old text compared a
+  number with a reference's address (a listed difference) and passed only through the old sort; the new text
+  (`$b->[0]`, four elements) is perl-probed and stronger; the agent added the missing GUARD, row 17 (`my $b = 3`
+  beside `sort { $a <=> $b }`: the lexical is read, in perl's merge-sort order `1 2 4 5 3 0 6`); copied onto the base
+  exactly rows 16 and 17 fail.
+* Part 2 (rebase, artifacts, corpus-diff / emission-ab against the new base, the full gate, the sweep, the warm-up,
+  PWC-A AFTER, the companion quick, the records) starts on my message after s545b's merge.
+
+## 22:2x  s545d RESUMED in the freed slot (a new Opus agent): the build (exclusive) and the blind parse check; its ONE RUN waits
