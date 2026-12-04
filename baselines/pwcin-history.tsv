@@ -4,3 +4,4 @@
 # pinned commit is a new sample and starts a new file.  ROW 1 IS THE ONE RUN (s545d member 4): the sample measured
 # once, before anyone had looked at a differing program.
 # date	sha	gen	same	total	by-area
+2026-12-04T22:16:16Z	9a34c36b	v2-18400	230	242	pwcin=230/242
