@@ -33095,8 +33095,10 @@ would consume, so it dies naming the stream (rule 12)."
   "Modules whose interface PCL supplies INTERNALLY (here: the Test::More TAP API
   lives in cl/pcl-test.lisp; Test::Builder is the bridge object it answers
   as, #3346).  `use`-ing them must NOT load the real .pm — the
-  real Test::More is the Test2 stack, which depends on XS internals
-  (Test2::API::Instance) PCL cannot run.  Instead, `use Test::More` loads the
+  real Test::More is a front of the Test2 stack, and PCL answers it with its
+  own TAP layer (one plan, one counter, its own descriptor: #3530); perl's
+  Test2 stack itself runs as perl's text since s545b (`use Test2::V0`,
+  #5881).  Instead, `use Test::More` loads the
   TAP layer ON DEMAND (p-ensure-test-lib), so a non-test program never pulls in
   the test infrastructure, and a .t file is self-contained.")
 
