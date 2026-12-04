@@ -82,3 +82,21 @@ Probe files and outputs: `~/pcl-agent-scratch/s546/review/pb/` (s545b), `pc/` (s
 * `Seeded srand` in 5 of the 242 expectations (one author): re-recorded under `T2_RAND_SEED` at the run order.
 * The blind parse check ran (`pcheck.log` END rc=0 22:31:06); unopened.  Seen by the agent in passing: PCL fails to
   transpile 1 of the 242.
+
+## 23:0x -- 23:2x  s545b MERGED = MAIN-READY-132 `57f9a88d` (fast-forward; v2-18300)
+* Its report: `MERGE-READY: 57f9a88d`; **PWC-A 386 -> 441 of 472 (93.4 %)**, buckets NEW 0 / FIXED 55 / UNEXPLAINED 0;
+  the full gate 382 / 12,789 PASS (END 22:59:35); the companion quick 135 OK / 104 XDIFF, 0 NEW / 0 FIXED / 0 LOST
+  (END rc=1 22:53:02: rc 1 = unexplained files exist, as on -130); tasks #4282 #5881 #5882 #6001 closed; filed #6000
+  #6002 #6003.  **`T2_RAND_SEED=20261201` sits in `tools/everyday-smoke.pl` `child_env` (the one world of all three
+  corpus instruments) and in `PCLConfine`'s whitelist.**
+* Read before the merge: the runner change, the history row, the seven re-keyed cause rows, the listed entries
+  (`ns-tap-layer-rare`, `ns-no-module-unimport`, the rewritten "import twice" paragraph: what is left is a MODULE's own
+  first build).
+* THE MERGE GATE on merged main (`review/legs/merge-gate-132.log`, `=== heavy.sh s546 leg END rc=0 2026-12-04
+  23:16:05`): `Files=382, Tests=12789`, `Result: PASS`; `ROSETTA: 626 of 650`, buckets 0; `EVERYDAY: 116 of 122` on
+  both runs, buckets 0.
+* Records: `review/apply-132.pl` (CLAUDE.md 39,748 characters after SHORTENING the state sentence and the PWC clause;
+  STATUS.md's gate row; HISTORY.md gets the old paragraph), the session log `## Session 546`, DECIDED `## s546`, memory's
+  STATE line, the marker `~/pcl-agent-scratch/s513/MAIN-READY-132`, the task store (#4282 #5881 #5882 #6000 .. #6003).
+* **s545c got "main is now 57f9a88d" at 23:0x** (part 2).  s545d waits for s545c's merge.
+* NOT DONE YET, on purpose: the three listed entries for the study findings (after s545c's merge).

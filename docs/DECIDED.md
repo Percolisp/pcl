@@ -11,6 +11,14 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s546 (2026-12-04, the reviewing session) -- the three stopped batches resumed; how the lighter bars are applied
+
+- **The method review's decisions 4 and 5, as applied (on their defaults; the USER has not ruled)**: the EVERYDAY and ROSETTA runs are taken by the reviewing session at the MERGE GATE (`~/pcl-agent-scratch/s546/review/merge-gate.sh`: full gate, Rosetta, everyday twice), a batch no longer owes them; the companion `--all --quick` is taken ONCE by a code batch on its final rebased tree and stands as the merge's when the merge is a fast-forward -- `briefs-and-rules-for-claude-subagents/s546/resume-1204.md`.
+- **Two fix batches on one sample: the second takes its AFTER run on the tree rebased over the first's merge**, with BEFORE = the first's recorded history row -- the sample is run once per batch, never for a number that the rebase voids (`s546/resume-1204.md` "s545c").
+- **The review of a batch may be taken ahead of its MERGE-READY** (the diff read and the breaking-shape probes run while the agent takes its closing bars), when the code is committed and only bars are owed -- `s546/PAUSE-s546.md` 22:1x.
+- **`PWC-IN` (kind 2, scripts that refer to input) is 242 programs: the input scripts that RUN under perl with no arguments and an empty STDIN on a box without their modules** -- 655 of 989 candidates fail under perl itself (372 for a module not installed); quote the number with that sentence (`docs/rosetta-plan.md` 8 when s545d merges; `s546/PAUSE-s546.md` 22:3x).
+- **Four study findings probed once on main (s545 hand-over, queue item 6)**: `sub f { my sub g {..} }` returns a value (silent, rare: listed); `return $c ? (local $g = ..) : ..` refused (loud, rare: a line in `docs/local-known-differences.md`); `IO::Handle->ioctl` overflows the stack (rare; must die tidily); `my $x,;` captured: not reproduced, dropped -- `s546/PAUSE-s546.md` 22:3x.
+
 ## s545 (2026-12-01 evening, the reviewing session) -- the three open points of s544 answered by the USER
 
 - **`use bytes`: `length` and `substr` are IN (the USER, s545)**, one small member (#5642, now `in` / ordinary); every other operator under the pragma stays listed (ns-use-bytes).  A string with a character above 255 is exact; a string of characters below 256 answers as not upgraded -- the known gap until the UTF-8 flag (#1389, done last).  The USER asked whether CL has a flag on a string: NO -- SBCL's two string types are a storage width (7-bit / full), not a mark that says how perl got the string; the flag, when its turn comes, is a bit PCL carries itself.

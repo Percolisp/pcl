@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-02",
+   "description" : "FILED s545b (Opus 5.5, 2026-12-02, tree over MAIN-READY-131 b71c3dcd), found by member 2's Step B probe table (#5881: the real Test2 stack under PCL); NOT fixed (a name-resolution change: the sweep is its gate; s545b's branch decision for #5881 is not changed by it -- see #5881's s545b section).\n\nREPRODUCER (ours; perl 5.40.3 vs PCL through probe.sh):\n    BEGIN { for my $op (qw/p/) { my $sub = sub ($;@) { my $ctx = 5; return \"$op:\" . $ctx; }; *p_ok = $sub; } }\n    print p_ok(\"Foo\"), \"\\n\";\nperl: `p:5`     PCL (base b71c3dcd and the s545b tree): `p:` (+ a detector notice for main::p_ok on stderr).\n\nWHAT DECIDES IT (measured, scratch/s545b/m2/b/r16.pl): the same body is right WITHOUT the prototype (`sub { ... }`), right in BEGIN without the loop, right in the loop outside BEGIN; wrong with all three (BEGIN + for + prototype), with a qualified or unqualified callee alike.\nTHE EMISSION (pl2cl r19.pl): the loop's `let` declares `($ctx__lex__1 (make-p-box nil))` and the anon sub's body declares `(p-let (($ctx :scalar 5)) ...)` but READS `$ctx__lex__1` -- the declaration and its reads were resolved by two different answers (the \"detector / rewriter / promoter share ONE resolver\" family): the prototype wrapper `(p-__pcl_set_prototype (p-anon-sub ...) \"$;@\")` seems to route the body through a path whose `my` is not renamed while the reads are.\nTHE CHEAP DISCRIMINATING MEASUREMENT for the fixer: emit r19.pl with the prototype removed and diff the two emissions -- the first form that differs is the place.\n",
+   "frequency" : "ordinary",
+   "frequency_reason" : "Test2::V0's can_ok / isa_ok / DOES_ok (ordinary test assertions) are built this way in Test2::Tools::Class; a BEGIN-time generator loop of prototyped subs is a known idiom -- not seen in the fresh sample (0 of its 37 Test2 programs call can_ok / isa_ok)",
+   "id" : "6000",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: an anonymous sub WITH a prototype, created in a `for` loop inside a BEGIN block, reads its own `my` variables as undef -- the declaration binds `$ctx` and the reads go to a hoisted `$ctx__lex__1` of the loop (Test2::Tools::Class's can_ok / isa_ok / DOES_ok die \"Can't call method trace on an undefined value\")",
+   "triage" : "in",
+   "triage_reason" : "a lexical inside a sub body reads undef: core variable handling, the subset's own ground"
+}

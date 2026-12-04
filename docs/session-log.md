@@ -2,6 +2,48 @@
 
 Append new entries at the top. One section per session.
 
+## Session 546 (reviewing session, 2026-12-04 21:5x ..) -- opened from the s545 hand-over: the three stopped batches resumed; s545b MERGED = MAIN-READY-132 (PWC-A 386 -> 441 of 472)
+
+The running notes are `briefs-and-rules-for-claude-subagents/s546/PAUSE-s546.md`; the resume brief is `s546/resume-1204.md`.
+
+- **Opened** two days after the stop: nothing ran, CI green, main = origin.  Two batches at a time (the default): s545b and
+  s545c first, s545d in the slot that freed first.
+- **What the resume changed against the three STOP.md files.**  The `TZ` trick for the sample's date was dead, so s545b
+  implemented the ruling on #6001 (the corpus runner's world sets `T2_RAND_SEED` for both sides).  s545c works in two
+  parts around s545b's merge, so the sample is run ONCE for it and its BEFORE is s545b's recorded AFTER.  The EVERYDAY and
+  ROSETTA runs moved to the merge gate (the method review's decision 5, on its default); the companion `--all --quick` is
+  taken once by a fix batch on its final rebased tree and stands as the merge's when the merge is a fast-forward
+  (decision 4, on its default).
+- **The review of both fix batches was taken AHEAD of the merges**, while the agents ran: both code diffs read, one probe
+  per fix for the shape it could break, perl -> main -> tree (`~/pcl-agent-scratch/s546/review/pb/`, `pc/`).  s545b: a
+  bareword after a unary under strict, phase blocks of a second package with string evals inside (main differs, tree =
+  perl), `is_deeply` with undef / '' / no name, and the shape the exit-time build could break (a script that exits before
+  a helper package with its own `use` lines: cold and warm = perl, `fasl at exit built`).  s545c: `()` in an inherited
+  tail under scalar readers inside a sub called in list context, the aggregate hash keys, a `local` in a C-style for's
+  init, the boolean comparator -- tree = perl on STDOUT throughout.  Nothing sent back.
+- **s545b MERGED = MAIN-READY-132 `57f9a88d`** (fast-forward, generation v2-18300; its own block is below).  The merge
+  gate on merged main (`review/legs/merge-gate-132.log`, END rc=0 23:16:05): the full gate **382 files / 12,789 rows
+  PASS**, **ROSETTA 626 of 650**, buckets 0, **EVERYDAY 116 of 122** (the second run), buckets 0.  **PWC-A 386 -> 441
+  of 472 (93.4 %)**: 55 rows left the cause table (#4282 27, #5881 26, #5882 2).  The companion quick on the batch's
+  final tree: 135 OK / 104 XDIFF, 0 NEW / 0 FIXED / 0 LOST, file by file the -130 run but for one time-dependent row
+  count.  Triage 16 ordinary + 106 rare.  Tasks #4282 #5881 #5882 #6001 closed with their rows; filed #6000 (`can_ok` /
+  `isa_ok` under Test2::V0), #6002 (tooling: a corpus run is a first run only with a fresh `--outdir` -- the batch's
+  first BEFORE read 411 instead of 386 that way), #6003 (IN, ordinary, loud: `use Test2::V0 qw( is plan )` inside a sub
+  body, five sample programs).
+- **s545c, part 1**: the sort port is KEPT by the rule written before its re-bench (the generic path -8.7 % / -9.2 % /
+  +4.0 %; the brief's three shapes compile to the same code on base and tree); ir-conform 337 / 0; the five companion
+  `op/` files base = tree.  The rewritten row 16 of `Pl/t/rename-binder-01.t` was reviewed under the expectation-rewrite
+  rule and accepted with the guard row the agent added (row 17).  Part 2 started on "main is now 57f9a88d".
+- **s545d, the build of kind 2**: **N = 242** input scripts (84 authors).  989 candidates of the kind; the admission
+  refused 747, 655 of them because perl itself fails with no arguments and an empty STDIN (a module the box lacks 372,
+  asks for input 159, a usage message 56).  The blind parse check ran and stays unopened.  Its ONE run waits for s545c's
+  merge.
+- **The four unfiled findings of the method review's study agents, each probed once on main**: a sub whose only
+  statement is a `my sub` declaration returns one element (perl: none) -- silent, rare; a `local` in a returned ternary
+  arm is refused (loud, rare); `IO::Handle->ioctl` overflows the binding stack where perl answers undef (rare, not
+  tidy); `my $x,;` with a captured `$x` did not reproduce.  The three entries are written after s545c's merge (both
+  batches edit the files they go into).
+
 ## Session 545 (reviewing session, 2026-12-01 evening) -- opened from the s544 hand-over: the two stopped batches resumed, the USER's three open points answered, THE ROUND s543ah MERGED (records only; one regression found, #5860)
 
 - **18:0x -- opened** (the box had been rebooted about 18:04; nothing ran; CI green on every push of s544).  Both batches stopped on order at 14:0x were resumed with NEW Opus 5.5 agents on their STOP.md (`briefs-and-rules-for-claude-subagents/s545/resume-1201c.md`): the round s543ah and s544c, the fresh sample.
