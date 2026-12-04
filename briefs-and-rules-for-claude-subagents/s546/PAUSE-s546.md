@@ -129,3 +129,23 @@ Probe files and outputs: `~/pcl-agent-scratch/s546/review/pb/` (s545b), `pc/` (s
   exclusive run holds or waits.
 * THE ROUND is owed (five merges since the round on -128): it is taken after s546a's merge and s545d's run, on that
   main -- not beside the one run of a sample.
+* 00:3x CI of the -133 push (`72093a18`): `completed success` (run 47434848732).
+
+## 00:3x -- 00:5x  s545d MERGED = MAIN-READY-134 `14d17cd8` (tooling; v2-18400 stays)
+* Its report: `MERGE-READY: 3597e21e`; I rebased the branch over my one record commit (rc 0, no conflict) -> `14d17cd8`,
+  fast-forward.  **`PWC-IN: 230 of 242 identical to perl (95.0 %) -- 9a34c36b gen v2-18400`** (END rc=1 00:16:16: rc 1 =
+  NEW 12 against a cause table that was still empty; the 12 are the census).  The census, the reducer's numbers and
+  the parse check's four numbers: the session log's Session 546 block and `docs/rosetta-plan.md` 8.
+* **WHAT THE SECOND KIND SAYS (for the meta review due about s547-s548): 9 of its 12 failures are causes the first
+  sample had already shown, none is about input, none is silent** -- the first two kinds of this source converge on
+  one list.  Its three new causes: #6040 #6041 (ordinary, the next fix batch) and one listed rare.
+* THE MERGE GATE on merged main (`review/legs/merge-gate-134.log`, `=== heavy.sh s546 leg END rc=0 2026-12-05
+  00:46:50`): `Files=382, Tests=12807`, `Result: PASS`; `ROSETTA: 626 of 650`, buckets 0; `EVERYDAY: 116 of 122` both
+  runs, buckets 0 (taken beside s546a's bounded legs).
+* Records: `review/apply-134.pl` (CLAUDE.md: the PWC-IN clause, the quick-reference line, the deep-dive line, two
+  clauses shortened to stay under the limit; REFERENCE.md's line; HISTORY.md), STATUS's gate row, the session log,
+  memory, the marker, tasks #6040 #6041.
+* **s546a gets "main is now <sha>"**: rebase before its sample run, and take PWC-IN AFTER as well (5 of its 12 rows
+  are #6003).
+* NEXT FIX BATCH (after s546a): #6040 (a PPI mis-lex: fixed on the vendored branch, rule 13) and #6041 (a sigil-blind
+  capture refusal: "delete or rename, never narrow").

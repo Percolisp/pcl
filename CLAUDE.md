@@ -209,6 +209,7 @@ tools/emission-ab.pl --ref <base> --list lib/**/*.pm
 tools/everyday-smoke.pl            # the steering number: `EVERYDAY: N of M identical to perl`
 tools/rosetta-corpus run [--record]  # the HELD-OUT corpus (650 Rosetta programs): `ROSETTA: N of 650`; build / verify / classify
 tools/rosetta-corpus --corpus pwc run   # THE FRESH SAMPLE (472 programs, run CONFINED: `tools/pcl-confined CMD`): `PWC-A: N of 472`
+tools/rosetta-corpus --corpus pwcin run   # KIND 2 (242 input scripts, confined): `PWC-IN: N of 242`; `--corpus NAME reduce` shrinks the failures
 tools/board-timing.pl --run        # the board's RUN phase, perl vs PCL (docs/cpan-runtime-comparison-s541.md)
 tools/run-perl-suite.pl --all --quick --jobs 4   # perl's own t/ (the companion), default form
 tools/run-perl-suite.pl --jobs 1 FILE            # one companion file
@@ -401,13 +402,11 @@ from the review rounds".
 
 ## Test Status -- CURRENT NUMBERS
 
-**s546, 2026-12-04: main = MAIN-READY-133 `fe5aa8dc` (generation v2-18400; s543 merged MAIN-READY-99 .. -126, s544 -127 .. -129, s545 -130 -131, s546 s545b = -132 and s545c = -133: `docs/session-log.md`).**  Gate
-**382 files / 12,800 rows `Result: PASS`** (measured on merged main); full
+**s546, 2026-12-05: main = MAIN-READY-134 `14d17cd8` (generation v2-18400; s543 merged -99 .. -126, s544 -127 .. -129, s545 -130 -131, s546 -132 .. -134 = s545b, s545c, s545d: `docs/session-log.md`).**  Gate
+**382 files / 12,807 rows `Result: PASS`** (measured on merged main); full
 sweep **TOTAL passing 18,834**, GATE clean; corpus-diff population 111
 files; ir-conform 337 / 0; ir-host-leak 31; **EVERYDAY 116 of 122
-(95.1 %)**; **ROSETTA 626 of 650 (96.3 %; the held-out corpus, `tools/rosetta-corpus run`; 547 before the fix batches)**; **PWC-A 450 of 472 (95.3 %)** (Perl Weekly Challenge, confined; as THE FRESH SAMPLE it read 386, run once on -129; a TUNED corpus since s545b / s545c; a run is a first run only with a fresh `--outdir`, #6002; `docs/rosetta-plan.md` 7); **12 live IN silent wrongs of ORDINARY code + 106 of rare spellings** (the two numbers
-`tools/task-triage.pl` prints; exit criterion 1 counts the FIRST since the USER's ruling of 2026-11-24, the
-rare ones are listed known divergences; the split is a first pass from the subjects);
+(95.1 %)**; **ROSETTA 626 of 650 (96.3 %; the held-out corpus, `tools/rosetta-corpus run`; 547 before the fix batches)**; **PWC-A 450 of 472 (95.3 %)** (Perl Weekly Challenge, confined; THE FRESH SAMPLE read 386, once, on -129; TUNED since s545b; a first run needs a fresh `--outdir`, #6002; `docs/rosetta-plan.md` 7); **PWC-IN 230 of 242 (95.0 %)** (KIND 2: input scripts that run under perl with no arguments and an empty STDIN; ONE run, on -133; 12 differ, none silent, 3 new causes; section 8); **12 live IN silent wrongs of ORDINARY code + 106 of rare spellings** (`tools/task-triage.pl`; exit criterion 1 counts the FIRST, USER 2026-11-24; the rare ones are listed known divergences);
 CPAN board (the round s543ah, measured on MAIN-READY-128; -129 and -130 are not in it): **673
 PASS / 132 PARTIAL / 24 FAIL / 67 SKIP of 896 files, 109,297 ok / 1,148 not
 ok** (six load timeouts and the four #4643 faces counted by their runs alone); the companion in the
@@ -416,7 +415,7 @@ run 135 OK / 104 XDIFF / 236 DIFF, 0 NEW / 0 FIXED / 0 LOST against the edited b
 `a8178635` (161 commits over upstream, 66 groups, 77 catalogued mis-lexes
 fixed at the source; the fork pushed, pull request #459 refreshed; the PPI
 program is CLOSED: `docs/ppi-fix-at-source-s527.md` section 11 says what is left and whose it is).
-**THE MAIN LOOP since s545 is a sample of a KIND of real program** (`docs/method-review-s545.md`, `docs/DECIDED.md` `## s545`).  **IN FLIGHT (s546): s545d (kind 2, scripts that refer to input: 242 built; its ONE run ordered on -133, then the census); the running notes: `briefs-and-rules-for-claude-subagents/s546/PAUSE-s546.md`.**  Line tracking costs a median
+**THE MAIN LOOP since s545 is a sample of a KIND of real program** (`docs/method-review-s545.md`, `docs/DECIDED.md` `## s545`).  **IN FLIGHT (s546): s546a (sample A's last four IN causes, 5 of them PWC-IN's too); the running notes: `briefs-and-rules-for-claude-subagents/s546/PAUSE-s546.md`.**  Line tracking costs a median
 +0.8 % on the bench (the counting loops +16 %: #5103) and +11 % emitted text
 (`docs/caller-implementation.md` "What it costs").  Known default-build limits
 flagged to the USER: `DESTROY` runs at program exit only; a filehandle that
@@ -538,7 +537,7 @@ of every entry (what it found, what it ruled) is in
 - `supported-subset.md` — THE FROZEN TARGET (USER s543; a draft): what PCL promises, IN / OUT, the exit
   criteria, the triage rule.  A brief names IN tasks only; read it before writing one.
 - `rosetta-plan.md` — THE HELD-OUT SAMPLE (USER s543: the next session's main work): the corpus, the number
-  (547 of 652 on -110), the census -> causes -> fix batches, the fresh sample.  Read it before a Rosetta brief.
+  (547 of 652 on -110), the census -> causes -> fix batches, the fresh sample, kind 2 and the reducer (8).  Read it before a sample brief.
 - `method-review-s545.md` — HOW WE WORK (USER s545): bugs come by KIND of program; sample, census, fix the head; what to stop.  Read before planning a session.
 - `not-supported.md` — deliberate non-support (stable `ns-` ids).
 - `local-known-differences.md` — `local`: nine rare differing forms by example; LISTED, not ported (USER s544).

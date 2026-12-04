@@ -2,7 +2,7 @@
 
 Append new entries at the top. One section per session.
 
-## Session 546 (reviewing session, 2026-12-04 21:5x ..) -- opened from the s545 hand-over: the three stopped batches resumed; s545b and s545c MERGED = MAIN-READY-132, -133 (PWC-A 386 -> 441 -> 450 of 472)
+## Session 546 (reviewing session, 2026-12-04 21:5x ..) -- opened from the s545 hand-over: the three stopped batches resumed; s545b, s545c and s545d MERGED = MAIN-READY-132 .. -134 (PWC-A 386 -> 441 -> 450 of 472; the second kind measured: PWC-IN 230 of 242)
 
 The running notes are `briefs-and-rules-for-claude-subagents/s546/PAUSE-s546.md`; the resume brief is `s546/resume-1204.md`.
 
@@ -58,6 +58,23 @@ The running notes are `briefs-and-rules-for-claude-subagents/s546/PAUSE-s546.md`
   **#5809** is filed: a call of a ruled-out builtin from a package with a sub of the same name -- also written
   `CORE::ioctl(...)` -- finds that sub, so `IO::Handle->ioctl` overflows the stack (rare; the die must be tidy).
 - **s545d got its run order on -133.**
+- **s545d MERGED = MAIN-READY-134 `14d17cd8`** (tooling, baselines and records: no compiler or runtime change;
+  generation stays v2-18400; rebased over one record commit by the reviewing session, then a fast-forward; its own
+  block is below).  **THE SECOND KIND, `PWC-IN: 230 of 242 identical to perl (95.0 %)`**: the Weekly Challenge scripts
+  that refer to input, ONE confined run on -133 with a fresh out directory.  The sample is the input scripts that RUN
+  under perl with no arguments and an empty STDIN on a box without their modules (655 of the 989 candidates of the
+  kind fail under perl itself: a module not installed 372, asks for input 159, a usage message 56).  **The census: 12
+  differ, NONE silent; 9 by causes the first sample had shown** (#6003 5, ns-given-when 2, ns-xs 1, ns-use-english 1),
+  **3 new**: #6040 (PPI reads `[ /re/g ]` as two divides: the statement is dropped; ordinary), #6041 (a whole file
+  refused when a file lexical, another sub's same-named lexical of another sigil and an `eval STRING` meet; ordinary),
+  ns-cfor-init-my-hash (rare, listed).  None of the twelve is about input.  THE REDUCER (`tools/rosetta-corpus reduce`):
+  all 12 converged, lines median 31 -> 16, 0 slips, 0 kernel kills; reading the reduced programs cost about 2.3k tokens
+  a program (the unreduced Rosetta census: about 4.7k).  The blind parse check: 8 programs flagged, the one parse
+  failure (#6040) among them, 6 false.  The merge gate on merged main (`review/legs/merge-gate-134.log`, END rc=0
+  00:46:50): **382 files / 12,807 rows PASS** (seven verdict-register rows for the new corpus), ROSETTA 626, EVERYDAY
+  116, buckets 0.
+- **The free slot went to a fix batch, s546a** (`s546/s546a-prompt.md`): sample A's last four IN causes -- #6003 (also
+  5 of PWC-IN's 12), #5757, #260, #6000.
 
 ## Session 545 (reviewing session, 2026-12-01 evening) -- opened from the s544 hand-over: the two stopped batches resumed, the USER's three open points answered, THE ROUND s543ah MERGED (records only; one regression found, #5860)
 

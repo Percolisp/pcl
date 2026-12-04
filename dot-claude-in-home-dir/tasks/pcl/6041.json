@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-05",
+   "description" : "FILED s545d (Opus 5.5, 2026-12-05) by the census of the pwcin sample's ONE RUN (`PWC-IN: 230 of 242`, 9a34c36b = CODE fe5aa8dc v2-18400): pwcin/03774 (LOUD: transpile refused).\n\nREPRODUCER (our own; perl 5.40.3 prints `6 x2`):\n    my %tab = (a => 1, b => 5);\n    sub total { my $s = 0; $s += $tab{$_} for split //, shift; $s }\n    sub show { my ($tab) = @_; return \"x$tab\" }\n    sub calc { my $e = shift; show(eval $e) }\n    print total(\"ba\"), \" \", calc(\"1+1\"), \"\\n\";\nPCL (main 72093a18): `Transpile failed: Parser2 TODO: file lexical 'tab' captured by sub total`.\nONE probe each way (the two conditions): with show's lexical renamed (`my ($r)`) PCL prints `6 x2`; with `eval $e` replaced by `$e + 0` PCL prints `6 x1` = perl.  So the refusal needs BOTH the same bare name under another sigil in another sub AND an eval STRING in the file -- a sigil-blind decision on the eval path of the capture check (the family of #3061, fixed for the non-eval path: `$e ? $e[1] : 0`).\n\nSTANDING RULE (CLAUDE.md, Standing rules): a sigil- or scope-blind capture refusal is a bug -- delete or rename, never narrow; the detector, its rewriter and its promoter share ONE resolver.\n\nORIGIN: (e) new as a shape (the store has #3061 sigil-blind without eval, #2014 braced interpolation, #454 / #3806 signature params; none with an eval STRING).",
+   "frequency" : "ordinary",
+   "frequency_reason" : "a program of the pwcin sample holds it (pwcin/03774: a file-level hash, another sub's own scalar of the same name, an eval STRING); one bare name under two sigils (%opt / $opt) and an eval STRING are both everyday Perl",
+   "id" : 6041,
+   "status" : "pending",
+   "subject" : "REFUSAL (sigil-blind, with an eval STRING): a file-level `my %tab` read by one sub plus another sub's own `my ($tab)` (same name, OTHER sigil) refuses the WHOLE file -- `Parser2 TODO: file lexical 'tab' captured by sub total` -- only when the file also holds an `eval STRING`; without the eval, or with the scalar renamed, it runs",
+   "triage" : "in",
+   "triage_reason" : "an ordinary program inside the subset is refused WHOLE at transpile time where perl runs it"
+}
