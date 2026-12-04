@@ -532,7 +532,7 @@ confined run read **626 of 650, buckets 0** (248 s at load ~8).
 program that says `use Test2::V0` (without `-no_srand`) loads Test2::Plugin::SRand, which seeds `srand` from the LOCAL
 DATE and prints `# Seeded srand with seed 'YYYYMMDD' from local date.` on STDOUT -- so 24 expectations of sample A held
 the admission's day, and the admission's three runs on one day cannot see a dependence on the day.  The rule: **the
-runner's one world (`child_env` in `tools/everyday-smoke.pl`, used by perl's side and PCL's alike; the confinement's
+runner's one world (`child_env`, `tools/lib/PCLEveryday.pm` since s545d, used by perl's side, PCL's and the reducer alike; the confinement's
 whitelist keeps it) sets `T2_RAND_SEED=20261201`** -- the admission day's own seed, so `srand` is seeded as it was then
 and the note reads `... from environment variable.` on both sides.  The 24 were re-recorded under it (perl only,
 confined, one at a time, the admission's `--bless-expect` with its limits): each differs from its old expectation in
