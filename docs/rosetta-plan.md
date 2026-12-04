@@ -642,3 +642,26 @@ end, each run confined, one program at a time, a FIRST run (a fresh `--outdir`: 
 The classes now: SILENT 7, LOUD 12, NOT-SUPPORTED 2, DROPPED 4, MODULE-MISSING 4, NOTICE 1, TIMEOUT 1 (31 programs).
 **Sample A is from now on a TUNED corpus**, like Rosetta after its fix batches: its number is no longer a held-out
 measurement.  Sample B stays unread.
+
+### 7g. The second fix batch: s545c (2026-12-01/02, resumed and closed 2026-12-04) -- seven small causes of 7e
+
+Batch s545c fixed seven causes of 7e, each from reproducers of its own (the sample ran only at the end, as the bar, under
+the world of 7a and as a first run with a fresh `--outdir`): #5884 (a sub ending in `COND ? X : ()` in a list), #5888
+(`$h{@_}`), #5886 (strftime `%V`; the first days of a year starting on a Thursday were wrong too), #5887 (`use builtin
+qw/.../`), #5889 (`use diagnostics`: a no-op shim, the explanations listed), #5890 (a `local` in a C-style for's init)
+and #5885 (an inconsistent sort comparator: perl's merge sort PORTED, the ruling's measurement allowing it).
+
+**`PWC-A` BEFORE -> AFTER: `441 of 472` (main, s545b's AFTER) -> `PWC-A: 450 of 472 identical to perl (95.3 %)`**
+(`baselines/pwc-history.tsv` row 3, code ea689626, v2-18400; buckets NEW 0, FIXED 9, MOVED 2).
+
+* **Left the table (9)**: eight of the nine programs the seven causes held (all but pwc/02906), and pwc/00824 -- keyed NS:ns-b after s545b,
+  its sub ends in `(COND ? [$x] : (), map ...)`: #5884's extra element sent Test2 down its failure path into
+  `B::CV::FILE`; with #5884 fixed the test passes.  pwc/01911 is identical (its `use Test2::V0` inside a sub did not
+  reach #6003).
+* **Moved (2)**: pwc/02906 (#5890) now runs its loop and TIMES OUT: its `next unless is_happy` calls a `(_)`-prototyped
+  sub bare, and PCL passes no argument where perl passes `$_` -- #260, open since s361, a prototype gap of main as well
+  (re-keyed).  pwc/04881 (NS:ns-class-syntax) died at `true` before (#5887); its output now matches and only the exit
+  status differs (`class` is still refused).
+
+The classes now: SILENT 4, LOUD 7, NOT-SUPPORTED 1, DROPPED 3, MODULE-MISSING 4, NOTICE 1, TIMEOUT 2 (22 programs).
+Sample A stays a TUNED corpus; sample B stays unread.
