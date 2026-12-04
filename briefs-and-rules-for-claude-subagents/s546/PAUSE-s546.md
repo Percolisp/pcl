@@ -157,3 +157,19 @@ Probe files and outputs: `~/pcl-agent-scratch/s546/review/pb/` (s545b), `pc/` (s
   (one "main is now" message); its sample runs are pwcin AND pwc (a lexer change is measured on every corpus), plus
   one Rosetta run.
 * After its merge I push the PPI fork and refresh pull request #459 (the standing rule for a batch with a PPI fix).
+* 01:0x CI of the -134 push (`9f8aca79`): `completed success` (run 47441281143).
+
+## 01:1x  THE REVIEW PROBES of s546a, taken ahead of its merge (`~/pcl-agent-scratch/s546/review/pa/`; perl -> main -> tree)
+* All four members are committed on its branch (#6000 was small: two near-duplicate "is this block an anonymous sub's
+  body?" predicates made one, about 25 lines, no new walk).  Read: its `Pl/Parser2.pm` and `Pl/ExprToCL.pm` diffs.
+* `a1` (a sub is defined at the END of its body): a BEGIN inside a sub sees the sub undefined, a nested `use constant`
+  / `use List::Util` / `use POSIX` / `use Scalar::Util` / `use integer` / `no strict 'refs'`, a nested named sub, a
+  recursive sub, a forward-declared prototyped sub -- main DIFFERS, tree = perl.
+* `a2` (the left operand of a short-circuit operator): `(@b || @c)` both ways, `&&`, `or`, `wantarray` inside a left and
+  a right operand, a hash-list slot with an empty-returning sub, `//`, `keys || 9`, `grep // 0`, `map { $_ || () }`,
+  a tail `$_[0] || ()`, `return @_ || "empty"`, `||=` / `//=`, `push`, `print`, a `?:` -- main DIFFERS, tree = perl.
+* `a3` (the `_` prototype): bare / `()` / an argument / `(f || 5)` / in a `for` / the alias `inc` / `($;_)` / `(;_)` /
+  `&f()` and `&f` (no default) / in `map` / through a reference / subs without a prototype -- main DIFFERS, tree = perl.
+* `a4` (a prototyped anonymous sub's `my`): in a loop outside BEGIN, in BEGIN with `($;@)`, `()`, a closure returning a
+  closure, a `do` block and a `map` block beside it in a loop body, `: lvalue` -- main DIFFERS, tree = perl.
+* Nothing to send back.  Its bars (the wide A/B, the two sample runs, the companion quick, the full gate) are running.
