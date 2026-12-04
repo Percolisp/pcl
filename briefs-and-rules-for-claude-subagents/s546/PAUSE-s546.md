@@ -18,3 +18,37 @@
   merge's code (decision 4's default); s545d's reducer proof is not re-taken, its build runs today WITHOUT the variable
   and it re-records its own `Seeded srand` programs at the run order.
 * The uncommitted tasks #6000 #6001 in main's store stay uncommitted until s545b's merge.
+
+## 22:0x  s545b and s545c RESUMED (new Opus agents, `resume-1204.md`); s545d waits for the first free slot
+* Both rebased onto `b7b7b82b` (records only) and updated their STOP.md.  s545c's re-bench held the box 21:59 -- 22:03
+  (exclusive), then its conform leg.
+
+## 22:1x -- 22:3x  THE REVIEW PROBES of both fix batches, taken ahead of the merges (perl -> main -> tree; one shape per fix: the one it could break)
+Probe files and outputs: `~/pcl-agent-scratch/s546/review/pb/` (s545b), `pc/` (s545c).
+* **s545b** (tree `4b3154b4` rebased): `q1` a bareword after a unary under strict (`+foo => 1`, `+Foo->new`, `!!Foo->can`,
+  `not Foo->can`, `$g{+KEY}`, `\Foo->new`, a later-defined sub after `+`, `-foo`): perl = main = tree.  `q2` phase
+  blocks of a second package with string evals inside (END / INIT / CHECK): main DIFFERS (the bug: the eval answered
+  package main), tree = perl.  `q3` `is_deeply` with undef / '' / nested undef / no name, `pass()`: STDOUT and exit
+  status perl = main = tree (the failing rows' diagnostic text differs on both, as before).  `q4` THE SHAPE THE
+  EXIT-TIME BUILD COULD BREAK -- a script that calls `exit` before a helper package with its own `use` lines and a
+  BEGIN: cold and warm through `pcl`, perl = main = tree three runs each, and `PCL_FASL_DEBUG` reads `fasl at exit
+  built` on the tree (the build does not need the compile-time `use`: the text has run).
+* **s545c** (tree `21584d19` rebased): `c1` `()` in an inherited-context tail under SCALAR readers inside a sub called
+  in LIST context (`my $x = do { $c ? 5 : () }`, the eval block, `||`, a hash-list slot, `"a" . do {...}`, an `if`/`else`
+  tail, `unless`): STDOUT perl = main = tree.  `c2` `$h{@_}`, multi-key, `$h{%k}`, `$h{lst()}`; a `local` in a
+  C-style for's init (in a block, recursive, labelled); the boolean comparator; three consistent comparators: main
+  refuses the three loops and differs on four keys, tree = perl throughout.
+* Read: both code diffs.  Nothing to send back.  For the merge of s545c: its sort port's functions are within rule 10's
+  length; the re-bench decides keep / flag / revert.
+* NOT this batch's, seen in `c1`: perl's two warnings on STDERR (`Odd number of elements in hash assignment`, the
+  uninitialized concatenation) are printed by neither main nor the tree.
+
+## 22:3x  THE FOUR UNFILED FINDINGS of the method review's study agents, each probed ONCE on main (`review/q6/`)
+| finding | on main | verdict |
+|---|---|---|
+| a sub whose ONLY statement is a `my sub` declaration returns a value | CONFIRMED: `sub f { my sub inner { 42 } }` returns one element (1); perl: the empty list.  With a statement before it both return that statement's value | silent, RARE (a body that only declares): one listed entry |
+| `my $x,;` with a captured `$x` refused | NOT reproduced (`my $x,; $x = 5; my $c = sub { $x + 1 }` = perl) | dropped; the study's exact shape is not on disk |
+| a `local` in a returned ternary arm refused | CONFIRMED, LOUD: `return $c ? (local $g = "set") : "no"` is refused (#3370's message); the `do { local ... }` arm works | rare: a line in `docs/local-known-differences.md` |
+| `IO::Handle->ioctl` overflows the stack | CONFIRMED: `Binding stack exhausted` (perl: undef, no die).  The shim's method calls the builtin `ioctl`, which is ruled out, so the call finds the method itself | rare (ioctl is listed OUT), but the crash is not TIDY: a small fix or a listed line -- with the entries below |
+* The three entries are written AFTER s545b's and s545c's merges: both batches edit `docs/not-supported.md` and
+  `docs/local-known-differences.md`.
