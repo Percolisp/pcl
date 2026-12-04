@@ -361,6 +361,18 @@ is($rrc, 2, '--label must be a name');
 ($ro) = smoke('--corpus', "$D/corpus", '--pcl', $FAKE, '--outdir', "$TMP/ev4", '--baseline', 'none', '--label', 'mine');
 like($ro, qr/^MINE: 3 of 5 identical to perl /m, '--label prints the name in capitals, with no "(corpus DIR)"');
 
+# #6001 (s545b): Test2::Plugin::SRand prints its seed -- the LOCAL DATE unless T2_RAND_SEED is set -- on
+# STDOUT, so the world both sides see holds T2_RAND_SEED fixed: the expectation and the run alike.
+write_file("$TMP/seed/corpus/s/seed.pl", qq{print exists \$ENV{T2_RAND_SEED} ? "seed \$ENV{T2_RAND_SEED}\\n" : "no seed\\n";\n});
+{
+    local $ENV{T2_RAND_SEED};
+    delete $ENV{T2_RAND_SEED};
+    ($ro) = smoke('--corpus', "$TMP/seed/corpus", '--bless-expect', "$TMP/seed/corpus/s/seed.pl");
+    is(slurp("$TMP/seed/corpus/s/seed.expect"), "seed 20261201\n", 'the world: perl\'s expectation is derived under T2_RAND_SEED=20261201 (#6001)');
+    ($ro) = smoke('--corpus', "$TMP/seed/corpus", '--pcl', $FAKE, '--outdir', "$TMP/seed-out", '--baseline', 'none');
+    is(slurp("$TMP/seed-out/s/seed.out"), "seed 20261201\n", 'the world: and the run sees the same T2_RAND_SEED (#6001)');
+}
+
 # s544c: a program that prints more than the runner reads (64 MB) is a HUGE OUTPUT, refused -- the runner never
 # holds it whole (a held-out program's gigabytes once took the runner down: "Out of memory in perl").
 write_file("$TMP/huge/corpus/h/huge.pl", qq{print "x" x 70_000_000;\n});
@@ -539,6 +551,8 @@ SKIP: {
     my ($co4) = do { local $ENV{SECRET_TOKEN} = 'x'; local $ENV{DBUS_SESSION_BUS_ADDRESS} = 'unix:path=/run/user/0/bus';
         run_cmd($^X, $CONFINED_TOOL, $^X, '-e', 'print join(",", grep { exists $ENV{$_} } qw(SECRET_TOKEN DBUS_SESSION_BUS_ADDRESS PATH PCL_CACHE_DIR)), "\n"') };
     is($co4, "PATH,PCL_CACHE_DIR\n", 'confine: the environment is a whitelist (a token, a bus address stay outside), PCL_CACHE_DIR is the confined cache');
+    smoke('--corpus', "$TMP/seed/corpus", '--pcl', $FAKE, '--outdir', "$TMP/seed-conf", '--baseline', 'none', '--confine', "$TMP/confined", '--jobs', 1);
+    is(slurp("$TMP/seed-conf/s/seed.out"), "seed 20261201\n", 'confine: the whitelist keeps the world\'s T2_RAND_SEED (#6001)');
     my ($co5, $c5rc) = do { local $ENV{PCL_BWRAP} = "$TMP/no-such-bwrap"; run_cmd($^X, $CONFINED_TOOL, $^X, '-e', 'print "RAN\n"') };
     is($c5rc, 2, 'confine: bwrap missing is exit 2 -- no unconfined fallback');
     unlike($co5, qr/RAN/, 'confine: and the command did not run');

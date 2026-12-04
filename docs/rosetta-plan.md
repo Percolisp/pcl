@@ -528,6 +528,21 @@ confined cache, and 1212-SHA-1 died of an SBCL assertion at Digest::SHA's first 
 had written one cache temp file (#5880).  The three re-run alone on the warm cache matched perl, and the second full
 confined run read **626 of 650, buckets 0** (248 s at load ~8).
 
+**The world holds Test2's seed (#6001; the reviewing session's ruling of 2026-12-02, built by s545b 2026-12-04).**  A
+program that says `use Test2::V0` (without `-no_srand`) loads Test2::Plugin::SRand, which seeds `srand` from the LOCAL
+DATE and prints `# Seeded srand with seed 'YYYYMMDD' from local date.` on STDOUT -- so 24 expectations of sample A held
+the admission's day, and the admission's three runs on one day cannot see a dependence on the day.  The rule: **the
+runner's one world (`child_env` in `tools/everyday-smoke.pl`, used by perl's side and PCL's alike; the confinement's
+whitelist keeps it) sets `T2_RAND_SEED=20261201`** -- the admission day's own seed, so `srand` is seeded as it was then
+and the note reads `... from environment variable.` on both sides.  The 24 were re-recorded under it (perl only,
+confined, one at a time, the admission's `--bless-expect` with its limits): each differs from its old expectation in
+the note line alone; their `.expect` digests in `baselines/pwc-corpus.tsv` changed BY EDIT, keyed #6001 in its header.
+**The procedure for a corpus built before this rule** (s545d's `pwcin` build): a word test of the admitted `.expect`
+files for `Seeded srand`, then exactly those re-recorded the same way and their digests edited, keyed #6001.  A program
+whose expectation holds the date by any other road is named by the drift pass (`--verify-with-perl`, confined) at a
+run and is judged `drifted`, not `differ`; on 2026-12-04 the drift pass over all 472 named ONE program, by hash order
+(`pwc/06892`, already a `HARNESS #5883` row), none by the date.  No faked clock: none is installed and none is added.
+
 ### 7b. The build (2026-12-01 20:43-20:46, an exclusive leg, the admission confined)
 
 The first build died after 360 admitted: a program printed gigabytes in its eight seconds and the runner ran out of

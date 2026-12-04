@@ -47,7 +47,8 @@
 #
 # THE WORLD IS THE SAME ON BOTH SIDES (one sub, `child_env`, builds it for the
 # perl side and the PCL side alike): cwd is a fresh empty directory per
-# program, TZ=UTC, LC_ALL=C, LANG=C, and PERL5LIB / PERL5OPT / PERL_HASH_SEED /
+# program, TZ=UTC, LC_ALL=C, LANG=C, T2_RAND_SEED=20261201 (#6001: Test2's
+# srand note would print the date), and PERL5LIB / PERL5OPT / PERL_HASH_SEED /
 # PERL_PERTURB_KEYS are removed.
 #
 # THE BASELINE IS A LIST OF WHAT IS WRONG (baselines/everyday-baseline.tsv),
@@ -301,6 +302,11 @@ sub child_env {
     my %e = %ENV;
     delete @e{ qw(PERL5LIB PERL5OPT PERL_HASH_SEED PERL_PERTURB_KEYS) };
     $e{TZ} = 'UTC'; $e{LC_ALL} = 'C'; $e{LANG} = 'C';
+    # #6001: Test2::Plugin::SRand (every `use Test2::V0` without -no_srand)
+    # seeds srand from the LOCAL DATE and prints the seed on STDOUT; a fixed
+    # seed holds both.  20261201 = the pwc sample's admission day, so srand is
+    # seeded as it was then (docs/rosetta-plan.md 7a).
+    $e{T2_RAND_SEED} = '20261201';
     return \%e;
 }
 

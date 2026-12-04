@@ -117,10 +117,10 @@ sub prefix {
 }
 
 # The environment a confined program sees: the caller's (already the run's
-# world: TZ, LC_ALL, ...) reduced to a whitelist, PCL_CACHE_DIR = the
-# confined cache.  Anything else -- a bus address, an agent socket, a token --
-# stays outside.
-my $KEEP = qr/^(?:PATH|HOME|USER|LOGNAME|SHELL|TERM|TZ|LANG|LANGUAGE|LC_[A-Z]+|TMPDIR|PCL_[A-Z0-9_]+|SBCL_[A-Z0-9_]+)\z/;
+# world: TZ, LC_ALL, T2_RAND_SEED, ...) reduced to a whitelist, PCL_CACHE_DIR
+# = the confined cache.  Anything else -- a bus address, an agent socket, a
+# token -- stays outside.
+my $KEEP = qr/^(?:PATH|HOME|USER|LOGNAME|SHELL|TERM|TZ|LANG|LANGUAGE|LC_[A-Z]+|T2_RAND_SEED|TMPDIR|PCL_[A-Z0-9_]+|SBCL_[A-Z0-9_]+)\z/;
 sub confined_env {
     my ($env, $cache) = @_;
     my %e = map { ($_ => $env->{$_}) } grep { /$KEEP/ } keys %$env;
