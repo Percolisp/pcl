@@ -241,4 +241,12 @@ both_agree(q{BEGIN { 1 } -e _; print "x\n";},
 both_agree(q{"abc" =~ /(a)(b)(c)/; print "$#+ $#- $#{+} $#{-}\n";},
            '#3805: $#+ $#- $#{+} $#{-} are the last indexes of @+ and @-');
 
+# §81 #6040 (s546b, group BO): after an opening [ -- an anonymous array's first element, a
+# subscript's index -- a / starts a match (each statement was DROPPED); the controls: a / after a
+# subscript's ] or }, a ), or a term inside the brackets divides.
+both_agree(q{$_ = "xbxb"; my $r = [ /b/g ]; my @m = map [ /(.)b/g ], "ab", "cbdb"; my $c = [ /(x)(b)/ ]; my @a = (5, 6); print scalar(@$r), "|", join(",", map "@$_", @m), "|@$c|", $a[ /x/ ? 0 : 1 ], "|", [ $a[1] / 2 ]->[0], "\n";},
+           '§81: [ /b/g ], map [ /(.)b/g ], [ /(x)(b)/ ] and $a[ /x/ ? 0 : 1 ] are matches');
+both_agree(q{my @x = (0, 8); my %h = (k => 12); my $i = 1; my $r = [ $x[1] / $x[1] / 1 ]; print $x[1] / 2, " ", $x[$i]/$x[$i], " ", $h{k} / 2 / 3, " ", (8) / 2, " ", $r->[0], " ", [8]->[0] / 4, "\n";},
+           '§81: $x[1] / 2, $x[$i]/$x[$i], $h{k} / 2 / 3, (8) / 2, [ $x / $y / 1 ], [8]->[0] / 4 divide');
+
 done_testing();

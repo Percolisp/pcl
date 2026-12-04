@@ -1158,6 +1158,19 @@ class C { method x { 1 } }',
    },
    unblocks => [],
    tasks => [5510] },
+ { id => 81, kind => 'token', dump => 'tokens',
+   title => 'A `/PATTERN/` right after an opening `[` -- the first element of an anonymous array (`[ /b/g ]`, `map [ /re/g ], LIST`) or a subscript\'s index (`$a[ /x/ ? 0 : 1 ]`) -- is lexed as two DIVISIONS; perl expects a term after `[`, so the `/` starts a match',
+   ppi => { confirmed => '1.291', fixed_in => 'pcl' },
+   when => { check => 'slash-as-division', shape => 'Operator / right after an opening [ (a Constructor or a Subscript)' },
+   fix => { kind => 'relex', handler => undef, changed => 'NONE (PCL never had a repair): the statement was DROPPED (`Bug. Fell through. Missing case: []`, `Handle single node of unknown type`); `_repair_word_match` even re-spelled `[ /a/, /b/ ]` around the word `a`.  The `/` arm asks `_term_expected` after any bracket but a block\'s `}`', commit => '3cd86dab', group => 'BO', pr => undef },
+   repro => '$_ = "xbxb"; my $r = [ /b/g ]; print scalar(@$r), "\\n";',
+   perl => "2\n",
+   tokens => {
+     got  => ['Magic=$_', 'Operator==', 'Quote::Double="xbxb"', 'Structure=;', 'Word=my', 'Symbol=$r', 'Operator==', 'Structure=[', 'Operator=/', 'Word=b', 'Operator=/', 'Word=g', 'Structure=]', 'Structure=;', 'Word=print', 'Word=scalar', 'Structure=(', 'Cast=@', 'Symbol=$r', 'Structure=)', 'Operator=,', 'Quote::Double="\\n"', 'Structure=;'],
+     want => ['Magic=$_', 'Operator==', 'Quote::Double="xbxb"', 'Structure=;', 'Word=my', 'Symbol=$r', 'Operator==', 'Structure=[', 'Regexp::Match=/b/g', 'Structure=]', 'Structure=;', 'Word=print', 'Word=scalar', 'Structure=(', 'Cast=@', 'Symbol=$r', 'Structure=)', 'Operator=,', 'Quote::Double="\\n"', 'Structure=;'],
+   },
+   unblocks => [],
+   tasks => [6040] },
 );
 
 # The one accessor.

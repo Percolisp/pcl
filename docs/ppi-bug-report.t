@@ -21,7 +21,7 @@
 #
 use strict;
 use warnings;
-use Test::More tests => 708;
+use Test::More tests => 732;
 use PPI;
 
 # Significant tokens of a snippet, as "Class=content" strings.
@@ -2710,4 +2710,46 @@ for my $case ( [ q{my @s = sort $x < 4;}, q{Operator=<} ],
     my ( $code, $want ) = @$case;
     my @t = map { short_class($_) } toks($code);
     ok( grep( $_ eq $want, @t ), squash($code) . ": $want (control)" ) or diag "got: @t";
+}
+
+# §81 -- after an opening [ perl expects a term, the first element of an
+# anonymous array or a subscript's index, so a / there starts a match
+# (toke.c yyl_slash: scan_pat unless PL_expect is XOPERATOR):
+# `$_ = "xbxb"; my $r = [ /b/g ]; print scalar @$r` prints 2, and
+# `$a[ /x/ ? 0 : 1 ]` is the element the match picks.  PPI's / arm took a
+# match after ( { and ;, and a division after [.
+{
+    for my $case ( [ q{my $r = [ /b/g ];}, q{/b/g} ],
+                   [ q{my $r = [ /(b)/ ];}, q{/(b)/} ],
+                   [ q{my @r = map [ /(.)b/g ], @l;}, q{/(.)b/g} ],
+                   [ q{my $r = [ //, 1 ];}, q{//} ],
+                   [ q{my $r = [ /a/, /b/ ];}, q{/a/} ],
+                   [ q{my $r = [[ /a/ ], [ /z/ ]];}, q{/a/} ],
+                   [ q{my $r = [/b/];}, q{/b/} ],
+                   [ q{my $r = [ /=/ ];}, q{/=/} ],
+                   [ q{print $a[ /x/ ? 0 : 1 ];}, q{/x/} ] ) {
+        my ( $code, $want ) = @$case;
+        my @t = map { short_class($_) } toks($code);
+        ok( grep( $_ eq "Regexp::Match=$want", @t ), "$code: the match $want" ) or diag "got: @t";
+    }
+}
+# The controls: a / after ( { , or + was a match, and after [ when the
+# pattern starts with ^; a / after a closing ] or ), a subscript's }, a
+# number or a variable divides, also inside the brackets.
+for my $case ( [ q{my $r = [ /^a/ ];}, q{Regexp::Match=/^a/} ],
+               [ q{print $h{ /x/ };}, q{Regexp::Match=/x/} ],
+               [ q{my $h = { /a/ => 1 };}, q{Regexp::Match=/a/} ],
+               [ q{my @r = ( /a/ );}, q{Regexp::Match=/a/} ],
+               [ q{my $r = [ 0, /a/ ];}, q{Regexp::Match=/a/} ],
+               [ q{my $r = [ +/b/ ];}, q{Regexp::Match=/b/} ] ) {
+    my ( $code, $want ) = @$case;
+    my @t = map { short_class($_) } toks($code);
+    ok( grep( $_ eq $want, @t ), squash($code) . ": $want (control)" ) or diag "got: @t";
+}
+for my $code ( q{print $x[1] / 2;}, q{print $a[$i]/$b[$i];}, q{print $a[1] / 2 / 2;},
+               q{my $v = (8) / 2;}, q{print $h{k} / 2 / 3;}, q{my $r = [ 4 / 2 ];},
+               q{my $r = [ $x / $y / $z ];}, q{print $m[0][0] / 2;}, q{my $v = [8]->[0] / 2;} ) {
+    my @t = map { short_class($_) } toks($code);
+    ok( grep( $_ eq q{Operator=/}, @t ) && !grep( /^Regexp::Match=/, @t ), squash($code) . ": a division (control)" )
+        or diag "got: @t";
 }

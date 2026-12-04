@@ -1,14 +1,14 @@
 # vendor/PPI -- PCL's PPI: the lib/ of a branch of upstream PPI master that
 # carries PCL's fix commits (docs/ppi-fix-at-source-s527.md).  Written by
 # tools/vendor-ppi; checked by Pl/t/vendor-ppi-01.t.  Refresh with
-#   tools/vendor-ppi <clone of github.com/Percolisp/PPI> pcl
+#   tools/vendor-ppi <clone of github.com/Percolisp/PPI> pcl-s546b
 upstream: https://github.com/Perl-Critic/PPI
 upstream-sha: 455bfa73fc5de4511913e8e7808e8a95c28b8b4d
 fork: https://github.com/Percolisp/PPI
-branch: pcl
-branch-sha: a817863536d5f5d37f1493fc248a87c5ccea2336
-lib-tree: 517b8a7f76b01ac9ee1df7eb742c99c8d26a5f03
-date: 2026-11-28
+branch: pcl-s546b
+branch-sha: 3cd86dabc50e0f15c9db5c1c15cf92909747365d
+lib-tree: aa8c7cf0d54b76322888af85b037c4b81a77151a
+date: 2026-12-05
 fix: A §15 §25 §34 a737c524 Tokenizer: a closing ) or ], and a number of any kind, end a term
 fix: B §4 §12 1cff9293 Unknown: % and * right after a term are operators
 fix: C §16 21394cc3 Singletons: add ^^, perl 5.40's logical exclusive or
@@ -91,6 +91,7 @@ fix: BL §78 9a7338de Lexer: after an operator a { is an anonymous hash
 fix: BM §79 eca93377 Tokenizer: under the class feature the word after method is its name
 fix: BN §80 f687c2ae Tokenizer: sort's comparator slot is print's filehandle slot
 fix: BN §80 a8178635 Whitespace: a < glued to a name after the filehandle slot's scalar is a readline
+fix: BO §81 3cd86dab Whitespace: a / after an opening [ starts a match
 commit: e9d5cf6a Add t/ppi_bugs_pcl.t: 91 tokenizer/lexer cases from PCL, failures as TODO
 commit: 62f45f31 TODO tests: a - after ], a float or a non-decimal number is subtraction
 commit: a737c524 Tokenizer: a closing ) or ], and a number of any kind, end a term
@@ -252,3 +253,5 @@ commit: 787a5c35 TODO tests: sort's indirect-object slot reads the list as print
 commit: f687c2ae Tokenizer: sort's comparator slot is print's filehandle slot
 commit: 8a20d565 TODO tests: a readline after the filehandle slot's scalar
 commit: a8178635 Whitespace: a < glued to a name after the filehandle slot's scalar is a readline
+commit: 9da608f2 TODO tests: a / after an opening [ starts a match
+commit: 3cd86dab Whitespace: a / after an opening [ starts a match

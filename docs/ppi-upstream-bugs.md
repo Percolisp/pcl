@@ -12,10 +12,11 @@ carries.  It is meant to be sendable to the PPI maintainers as it stands.
 * `docs/ppi-bug-report.t` is the same list as a runnable `Test::More` file:
   every row FAILS on the current PPI, so a passing row means the bug is gone.
 * **Fixed at the source (s543i, where PCL's PPI program ended; s543w, the
-  Rosetta batch of the lexer's term position):** 76 of the catalogued
-  mis-lexes are fixed on PCL's PPI branch (`vendor/PPI`: 65 groups A .. BM,
-  157 commits over upstream master `455bfa73`, upstream pull request #459);
-  what stays PCL's and why is `docs/ppi-fix-at-source-s527.md` §11.
+  Rosetta batch of the lexer's term position; s543x and s546b, fix batches):**
+  78 of the catalogued mis-lexes are fixed on PCL's PPI branch (`vendor/PPI`:
+  67 groups A .. BO, 163 commits over upstream master `455bfa73`, upstream
+  pull request #459); what stays PCL's and why is
+  `docs/ppi-fix-at-source-s527.md` §11.
 
 > **Scope.**  Not every PCL parse problem is a PPI bug.  Counter-example:
 > `$$ref->()` mis-association is *PCL's* — PPI emits a faithful flat token
@@ -3484,6 +3485,44 @@ on PCL (every scalar was the comparator); `print $fh <DATA>` (DBD-SQLite's t/rt_
 Not covered, as after print: a sign before a variable (`sort $by -$n`, `+1`: PPI's tokens are the same for the
 spaced and the glued form -- PCL's predicate reads the whitespace, #405).  Upstream PR: pending.  Guard: the
 registry row §80, the twins' §80 rows (five + eight controls, three readline rows + three controls).
+
+---
+
+## 81. A `/PATTERN/` right after an opening `[` is lexed as two divisions: `[ /b/g ]`, `$a[ /x/ ? 0 : 1 ]` (task #6040)  [CONFIRMED 1.291 and PCL's branch a8178635]
+
+**Minimal repro** (valid perl; perl 5.40.3 prints `2`, then `5`):
+
+```perl
+$_ = "xbxb"; my $r = [ /b/g ]; print scalar(@$r), "\n";
+$_ = "x"; my @a = (5, 6); print $a[ /x/ ? 0 : 1 ], "\n";
+```
+
+**PPI tokens**: `Structure([) Operator(/) Word(b) Operator(/) Word(g) Structure(])` and
+`Structure([) Operator(/) Word(x) Operator(/) Operator(?) ...`; the same for `[ /(b)/ ]` (a List inside the
+"divisions"), `map [ /(.)b/g ], LIST`, `[ //, 1 ]` (the defined-or), `[/b/]`, `[[ /a/ ]]`, and `[ /=/ ]` (a `/=`
+operator and a Regexp::Match that runs to the next `/`).  **Expected**: `Structure([) Regexp::Match(/b/g)
+Structure(])`.  After an opening `[` perl expects a TERM -- the first element of an anonymous array, a
+subscript's index -- and there a `/` starts a match (toke.c `yyl_slash`: `scan_pat` unless `PL_expect` is
+XOPERATOR).  PPI's `/` arm in `Token/Whitespace.pm` named the openers after which a match starts itself, `(` `{`
+`;`, and fell through to the division after `[` (only a pattern starting with `^`, `[` or `\` came out right, by
+its look at the next character).  The question it should ask is `PPI::Tokenizer::_term_expected`, which the `<`
+(§14, §77), `x` (§66) and `~~` (§21) arms already ask and whose table (`_opcontext`'s `%OBVIOUS_CONTENT`)
+holds `[` with `(` `{` `;`.
+
+**Impact on PCL**: a whole-statement DROP (`Bug. Fell through. Missing case: []`, or `Handle single node of
+unknown type`); PCL's `_repair_word_match` (§11) even re-spelled `[ /a/, /b/ ]` around the word `a`.  Found by
+the census of the second kind's sample (pwcin/00679, a list-context match as an anonymous array given to
+`map`).
+
+**FIXED on PCL's PPI branch** (s546b: group BO, commit `3cd86dab` on branch `pcl-s546b` over `a8178635`,
+vendored as vendor/PPI -- the Structure arm of `/` asks `_term_expected`; a block's `}` is still decided by
+`_after_statement_block`, and after a closing `]` or `)` the term has ended and the `/` divides); upstream PR:
+pending.  The controls that stayed: the match after `(` `{` `,` `=>` `=` `return` `and` `or` `not` `?` `:` `+`,
+in a hash subscript (`$h{ /x/ }`) and an anonymous hash (`{ /a/ => 1 }`); the division after a subscript's `]`
+or `}`, a `)`, a number and a variable, also inside the brackets (`$x[1] / 2`, `$a[$i]/$b[$i]`, `$a[1] / 2 /
+2`, `(8) / 2`, `$h{k} / 2 / 3`, `[ 4 / 2 ]`, `[ $x / $y / $z ]`, `$m[0][0] / 2`, `[8]->[0] / 2`).  PCL had no
+repair for it, so none is deleted.  Guard: the registry row §81, the twins' §81 rows (nine + fifteen controls),
+`Pl/t/ppi-token-rows-01.t` (s546b, end to end).
 
 ---
 
