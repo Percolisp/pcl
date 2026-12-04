@@ -30,35 +30,31 @@
 # six re-keyed from #5881 -- pwc/00824 to NS:ns-b (Test2 now runs into its own B::CV::FILE call), the five
 # `qw( is plan )` programs to #6003 (the `use` sits inside a sub body); pwc/01911 keeps #5887 alone.
 #
+# s545c (2026-12-04; PWC-A 441 -> 450 of 472, its legs/p2-pwc-after.log): 9 rows LEFT by edit -- #5889 2 (00605 00725),
+# #5886 1 (00663), #5888 1 (01618), #5887 1 (01911: identical; its `use Test2::V0` inside a sub did not reach #6003),
+# #5884 2 (03615; 00824, whose NS:ns-b face sat behind #5884's extra list element), #5885 2 (05212 09287); MOVED 2 --
+# pwc/02906 #5890 -> #260 (TIMEOUT: a bare call of a `(_)` sub gets no argument), pwc/04881 DIFF -> RC (NS:ns-class-syntax kept).
+#
 # area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause
 pwc/00079-c381-mattneleigh-ch-2	DIFF	9	SILENT	NS:ns-use-english -- @ARG inside a sub is empty (#502)
 pwc/00173-c267-mattneleigh-ch-2	DIFF	4	SILENT	NS:ns-use-english -- @ARG inside a sub is empty (#502)
 pwc/00260-c277-deadmarshal-ch-1	DIFF	2	NOTICE	#5757 -- the left operand of // is evaluated in list context: (grep ...) // 0 passes the list
-pwc/00605-c046-user-person-ch-1	DIFF	1	LOUD	#5889 -- `use diagnostics` dies at load (perldiag.pod path from an empty privlibexp)
-pwc/00663-c137-olivier-delouya-ch-1	DIFF	1	SILENT	#5886 -- strftime %V is 52 for the late-December days of a 53-week ISO year
 pwc/00703-c242-solathian-ch-1	DIFF	1	DROPPED	NS:ns-given-when -- smart match ~~ refused
-pwc/00725-c046-user-person-ch-2	DIFF	1	LOUD	#5889 -- `use diagnostics` dies at load (perldiag.pod path from an empty privlibexp)
-pwc/00824-c075-jo-37-ch-1	DIFF	2	NOT-SUPPORTED	NS:ns-b -- Test2 runs since s545b (#5881); this program's path reaches Test2's own call of B::CV::FILE
 pwc/01053-c081-jo-37-ch-1	DIFF	2	NOT-SUPPORTED	NS:ns-regex-code-blocks -- (?{ }) / (??{ })
-pwc/01618-c297-kjetillll-ch-2	DIFF	2	LOUD	#5888 -- $h{@_} in a sub is not the count of @_
 pwc/01688-c365-kjetillll-ch-1	TIMEOUT	-	TIMEOUT	#5891 -- TIMEOUT: perl 0.09 s, PCL past 60 s (an eval STRING of a ~23,000-term sum)
 pwc/01768-c186-arne-sommer-ch-2	DIFF	1	MODULE-MISSING	NS:ns-xs -- Unicode::Normalize is XS
 pwc/01828-c186-julien-fiegehenn-ch-2	DIFF	1	MODULE-MISSING	NS:ns-xs -- Unicode::Normalize is XS
-pwc/01911-c176-bob-lied-ch-1	DIFF	1	LOUD	#5887 -- `use builtin qw/true false/` imports nothing (it dies at `false`); Test2::V0 runs since s545b, but its `use` sits inside a sub (#6003's face b)
 pwc/01966-c222-barroff-ch-2	DIFF	1	LOUD	#6003 -- `use Test2::V0 qw( is plan )` INSIDE a sub body: the calls read pcl's inherited TAP symbol, a raw undefined pl-plan
 pwc/02005-c022-lakpatashi-ch-1	DIFF	1	DROPPED	NS:ns-given-when -- given / when refused
-pwc/02906-c164-ryan-thompson-ch-2	DIFF	1	DROPPED	#5890 -- a local in a C-style for's init is refused
+pwc/02906-c164-ryan-thompson-ch-2	TIMEOUT	-	TIMEOUT	#260 -- `next unless is_happy` calls a `(_)` sub bare: PCL passes no argument (perl passes $_), so no number is ever happy and the loop never ends; was #5890 (the for-init local, fixed by s545c)
 pwc/03016-c185-kueppo-wesley-ch-2	DIFF	1	LOUD	NS:ns-regex-recursion -- (?&name)
 pwc/03114-c299-santiago-leyva-ch-2	DIFF	3	SILENT	NS:ns-will-not-stay-shared -- a named sub nested in a sub keeps its first call's lexicals in perl
 pwc/03284-c186-izem-ch-2	DIFF	1	MODULE-MISSING	NS:ns-xs -- Unicode::Normalize is XS
 pwc/03591-c215-barroff-ch-2	DIFF	1	LOUD	#6003 -- `use Test2::V0 qw( is plan )` INSIDE a sub body: the calls read pcl's inherited TAP symbol, a raw undefined pl-plan
-pwc/03615-c078-juliodcs-ch-1	DIFF	1	SILENT	#5884 -- a sub ending in `COND ? X : ()` gives one element inside a parenthesized list / push
 pwc/04020-c230-barroff-ch-2	DIFF	1	LOUD	#6003 -- `use Test2::V0 qw( is plan )` INSIDE a sub body: the calls read pcl's inherited TAP symbol, a raw undefined pl-plan
 pwc/04751-c186-tim-potapov-ch-2	DIFF	1	MODULE-MISSING	NS:ns-xs -- Unicode::Normalize is XS
-pwc/04881-c254-bob-lied-ch-1	DIFF	1	DROPPED	NS:ns-class-syntax -- `class` / `field` / `method` refused
-pwc/05212-c217-aut0exec-ch-2	DIFF	1	SILENT	#5885 -- an inconsistent (boolean) sort comparator orders differently from perl's merge sort
+pwc/04881-c254-bob-lied-ch-1	RC	-	DROPPED	NS:ns-class-syntax -- `class` / `field` / `method` refused; since s545c (#5887) the output before it matches perl, only the exit status differs
 pwc/05379-c245-barroff-ch-1	DIFF	1	LOUD	#6003 -- `use Test2::V0 qw( is plan )` INSIDE a sub body: the calls read pcl's inherited TAP symbol, a raw undefined pl-plan
 pwc/05836-c226-barroff-ch-1	DIFF	1	LOUD	#6003 -- `use Test2::V0 qw( is plan )` INSIDE a sub body: the calls read pcl's inherited TAP symbol, a raw undefined pl-plan
 pwc/06304-c174-brxfork-ch-2	DIFF	1	LOUD	NS:ns-regex-code-blocks -- (?{ }) / (??{ })
 pwc/06892-c051-phillip-harris-ch-1	DIFF	5	SILENT	HARNESS #5883 -- perl's own hash order: admitted by chance (4 : 2 in six perl runs)
-pwc/09287-c189-spazm-ch-1	DIFF	2	LOUD	#5885 -- an inconsistent (boolean) sort comparator orders differently from perl's merge sort
