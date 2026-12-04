@@ -5180,7 +5180,14 @@ sub _proto_parse_spec {
 sub _proto_with_underscore {
   my ($self, $name) = @_;
   return undef if !$self->has_environment;
-  my $rec = $self->environment->get_prototype($name);
+  my $env = $self->environment;
+  # The registered record first, which the detector does not count as a call
+  # site: only a `_` prototype makes this question part of the parse, so only
+  # then is the site's answer asked (and recorded).
+  my $raw = $env->raw_prototype($name);
+  return undef if ref($raw) ne 'HASH' || !$raw->{is_proto}
+               || index($raw->{proto_string} // '', '_') < 0;
+  my $rec = $env->get_prototype($name);
   return undef if !$rec || !$rec->{is_proto};
   (my $ps = $rec->{proto_string} // '') =~ s/\s+//g;
   return index($ps, '_') >= 0 ? $ps : undef;
