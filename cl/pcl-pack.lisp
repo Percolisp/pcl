@@ -1,4 +1,4 @@
-;;; pcl: pipeline=v2 gen=v2-18300
+;;; pcl: pipeline=v2 gen=v2-18400
 ;;;; Copyright (c) 2025-2026 the PCL authors
 ;;;; This is free software; you can redistribute it and/or modify it under the
 ;;;; same terms as the Perl 5 programming language system itself.
@@ -970,7 +970,7 @@
                                           ;; return (8, 0, 0)
 (p-return 8 0 0))))))))))))))))))
         (p-line 78)
-        (p-caller-ctx (p-tail-value (progn)))))))
+        (p-caller-ctx (p-tail-value (p-return-empty)))))))
 
 (p-sub pl-_pack_skip_ws
   (&rest %_args)
