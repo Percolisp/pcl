@@ -70,3 +70,15 @@ Probe files and outputs: `~/pcl-agent-scratch/s546/review/pb/` (s545b), `pc/` (s
   PWC-A AFTER, the companion quick, the records) starts on my message after s545b's merge.
 
 ## 22:2x  s545d RESUMED in the freed slot (a new Opus agent): the build (exclusive) and the blind parse check; its ONE RUN waits
+
+## 22:3x  s545d: `WAITING FOR THE RUN ORDER` at `23a016c7` (4 commits over `017d72b3`, clean); THE ONE RUN NOT TAKEN
+* **THE BUILD: N = 242** (84 authors, 142 challenges; `scratch/s545d/pwcin-build.log` END rc=0 22:29:15).  Half A was
+  walked to its end (9,668 candidates): 3,135 cut by the five-per-author cap, 3,700 of the FIRST kind (not refused by
+  the word filter), 1,844 refused for a non-input word (`$0` 786, `time` 181, ..), 989 of THIS kind.  The admission
+  refused 747 of the 989: perl failed 655 (a module not installed 372 -- Modern::Perl alone 211 --, asks for input 159,
+  a usage message 56, other 63, no stderr 5), no output 85, timeout 3, huge output 2, path-dependent 2, drift 0.
+  The sample is therefore the input scripts that RUN with no arguments and an empty STDIN on a box without their
+  modules: say so wherever `PWC-IN` is quoted.
+* `Seeded srand` in 5 of the 242 expectations (one author): re-recorded under `T2_RAND_SEED` at the run order.
+* The blind parse check ran (`pcheck.log` END rc=0 22:31:06); unopened.  Seen by the agent in passing: PCL fails to
+  transpile 1 of the 242.
