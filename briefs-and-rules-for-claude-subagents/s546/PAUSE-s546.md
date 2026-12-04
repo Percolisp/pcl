@@ -149,3 +149,11 @@ Probe files and outputs: `~/pcl-agent-scratch/s546/review/pb/` (s545b), `pc/` (s
   are #6003).
 * NEXT FIX BATCH (after s546a): #6040 (a PPI mis-lex: fixed on the vendored branch, rule 13) and #6041 (a sigil-blind
   capture refusal: "delete or rename, never narrow").
+
+## 00:5x -- 01:0x  The free slot: **s546b** (`s546/s546b-prompt.md`) -- kind 2's two new ordinary causes
+* #6040 (a PPI mis-lex: `/` first inside `[ ]` read as a divide; fixed on the vendored branch by the PPI-batch
+  protocol, the predicate of section 77 asked by the `/` arm) and #6041 (the capture check on the eval-STRING path is
+  sigil-blind: a whole file refused).  Generation v2-18600, IDs 6120-6139, a NEW worktree.  It merges AFTER s546a
+  (one "main is now" message); its sample runs are pwcin AND pwc (a lexer change is measured on every corpus), plus
+  one Rosetta run.
+* After its merge I push the PPI fork and refresh pull request #459 (the standing rule for a batch with a PPI fix).
