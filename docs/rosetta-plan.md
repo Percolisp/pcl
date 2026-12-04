@@ -665,3 +665,133 @@ and #5885 (an inconsistent sort comparator: perl's merge sort PORTED, the ruling
 
 The classes now: SILENT 4, LOUD 7, NOT-SUPPORTED 1, DROPPED 3, MODULE-MISSING 4, NOTICE 1, TIMEOUT 2 (22 programs).
 Sample A stays a TUNED corpus; sample B stays unread.
+
+## 8. The second kind: scripts that refer to input (s545d, 2026-12-02 .. 12-05)
+
+The method review (`docs/method-review-s545.md`) found that bugs come by KIND of program, and the project's owner made
+"a sample of a kind of real program" the main loop (DECIDED `## s545`).  The fresh sample's word filter refused every
+candidate that mentions `@ARGV`, STDIN or `<>`, and reading input is what most real scripts do.  So the second kind is
+those scripts, from the SAME half A, run the same way.
+
+### 8a. The rule of the draw (fixed in `briefs-and-rules-for-claude-subagents/s545/s545d-prompt.md` before anything was read or run)
+
+1. **Source and half**: the repository and pin of section 7 (`a0c5b733...`, the clone fetched by s544c), the same
+   candidate rule and order key, HALF A only (first hex digit 0-7); half B is never read, run, counted by name or listed.
+2. **The kind**: a candidate belongs when the static word filter (`PCLRosetta::static_refusal`'s list, unchanged)
+   refuses it AND every word of the list its text matches is an INPUT word -- `ARGV` (the filter's bare word, so
+   `@ARGV` and `$ARGV` too), `STDIN`, `<>` (so `<<>>` too), `readline`, `getc`; a bare `shift` is not in the list and
+   does not count.  A candidate that also matches another word (a file, a process, the network, the clock, chance,
+   `$0`) is refused as before and counted by that word; one the filter does not refuse belongs to the first kind.
+   In code: `PCLRosetta::input_kind_refusal` over `static_words` (every word the filter matches, a look-ahead scan --
+   empty exactly when `static_refusal` is undef); the descriptor `pwcin` beside `pwc` over the ONE recipe (its
+   `static`, its own author cap, pwc's clone through `clone_dir_fn`: nothing fetched).
+3. **How it is run**: no arguments, an empty STDIN (`/dev/null`), exactly as the first sample -- "does a script that is
+   written to take input do what perl does when it gets none".  Feeding input is a later step.
+4. **Admission**: the Rosetta admission unchanged (three perl runs, one a copy at another path from another cwd, all
+   agreeing in STDOUT and exit status; a non-zero exit refused as `perl-fails`; the 64 MB output cap, `ulimit -f`).
+5. **Breadth and size**: at most FIVE admitted per author (a fresh cap), the first 500 admitted of the half in the
+   order, or all if the half runs out; the number reads `PWC-IN: n of N` with the build's N, fixed before the one run.
+6. **Confinement**: every execution of a candidate or a sample program inside `PCLConfine`, one confined PCL process
+   at a time; a perl process that may run away is capped by `ulimit -v` in its own shell, never by a cgroup limit.
+   This batch's confined runs (the warm-up, the one run, the reductions) use a cache root of their OWN
+   (`PCL_CONFINED_DIR`), so no other batch's sandbox -- every one of them pid 2 (#5880) -- can share it.
+7. **The warm-up**: one-line programs of our own for every module the admitted programs name and every module under
+   `lib/`, each twice, into the confined cache -- a record, never a lever.
+8. **When**: after both fix batches of the first sample merged (s545b, s545c), on that code.
+
+**The world (#6001, 7a)**: the build ran on 2026-12-04, before the runner's world held `T2_RAND_SEED`.  A word test of
+the 242 admitted expectations found Test2's date-seeded note in 5 (one author's); exactly those were re-recorded under
+the world at the run order (perl only, confined, each differing in the note line alone), their digests edited keyed
+#6001 in `baselines/pwcin-corpus.tsv`'s header; the drift pass over all 242 then named none.
+
+### 8b. The reducer in the corpus tool
+
+`tools/rosetta-corpus --corpus NAME reduce [PROGRAM ...]` (`tools/lib/PCLReduce.pm`, ported from the method review's
+prototype, section 7 there): for each DIFFERING program of the last run (its outdir read as `classify` reads it --
+one `run_reading` for both), delta debugging over the PPI statements level by level, then inside statements (a list
+element, an elsif / else clause, a compound statement's head); a candidate is kept when perl runs it clean on two hash
+seeds (same exit status, no new stderr line, no error text or address on STDOUT) and PCL shows the run's class and,
+for a class with a complaint, the same first complaint line (the path made neutral, the line kept: deleted statements
+are blanked to their newlines).  Perl candidates under `ulimit -v` at four times the original's peak (256-600 MB); a
+runaway (out of memory, past its timeout, an SBCL heap / stack exhaustion) is rejected and counted, a process killed
+from outside counted apart; a budget of 200 PCL runs / 600 s a program; TIMEOUT / EXHAUSTED not reduced.  A confined
+corpus runs every candidate confined, one program at a time.  Output beside the run's: `<outdir>/reduced/<name>/`
+(reduced.pl, compact.pl, log.tsv, result.json) and SUMMARY.tsv -- never in the repository; resumable.  The runner's
+`child_env` moved to `tools/lib/PCLEveryday.pm` so the reducer runs a program in the one world the run defines.
+
+**Its proof** (the prototype's extracted Rosetta census tree, the same 103 programs, 2026-12-02): all 99 reductions
+BYTE-IDENTICAL to the prototype's (so its 6 slips carry over), 97 converged / 2 at the budget / 4 resource programs
+skipped, lines median 16 -> 6, PCL runs median 16 (the prototype 17), 150 runaway candidates in 16 programs, 0 kernel
+kills.
+
+### 8c. The build (2026-12-04 22:25-22:29, an exclusive leg, the admission confined)
+
+| count | programs |
+|---|---:|
+| candidates at the pin (215 authors) | 19,315 |
+| half A (half B: 9,647, never read or run) | 9,668 |
+| walked -- the half RAN OUT; the last admitted at order position 9,565 | 9,668 |
+| author cap (five; capped before the static read) | 3,135 |
+| static: unrefused (the FIRST kind's) | 3,700 |
+| static: refused by a non-input word (`$0` 786, `time` 181, `times` 136, `rand` 127, `open` 116, `$$` 115, `Time::` 76, `dump` 57, `File::` 49, backtick 42, ...) | 1,844 |
+| **of this kind** | **989** |
+| refused at admission: perl fails (exit not 0) | 655 |
+| -- of them, by the first stderr line (a confined re-run, a word test): a module this box lacks (Modern::Perl 211, Algorithm::Combinatorics 14, utf8::all 13, List::MoreUtils 13, ...) | 372 |
+| -- asks for input (arguments, input, expected, ...) | 159 |
+| -- a usage line | 56 |
+| -- other / no stderr | 63 / 5 |
+| refused: no output 85, timeout 3, huge output 2, path-dependent 2, drift 0 | 92 |
+| **admitted N** (84 authors, 142 challenges) | **242** |
+
+The manifest `baselines/pwcin-corpus.tsv` (names and digests); `verify` rc 0; the first and the last program rebuilt
+by hand from the commit, digests equal.
+
+### 8d. THE NUMBER
+
+**`PWC-IN: 230 of 242 identical to perl (95.0 %) -- 9a34c36b gen v2-18400`** -- THE ONE RUN, 2026-12-05 00:14-00:16,
+an exclusive leg, confined, one program at a time, a fresh `--outdir` (a first run, #6002), on the batch's own warm
+confined cache, code MAIN-READY-133 (`fe5aa8dc`) + the tooling; written down before any differing program was read;
+`baselines/pwcin-history.tsv` row 1.  (Rosetta on the same tree: 626 of 650, buckets 0.)  **What the sample is**: the
+input scripts that RUN under perl with no arguments and an empty STDIN on a box without their modules -- 655 of the
+989 candidates of the kind fail under perl itself (372 for a missing module).
+
+### 8e. The census (every differing program reduced and read; `baselines/pwcin-causes.tsv`)
+
+The classes: SILENT 0, LOUD 8, DROPPED 3, MODULE-MISSING 1.  The reducer: 12 of 12 CONVERGED, lines median 31 -> 16
+(457 -> 191; the five Test2 programs barely shrink -- their tests are the plan), PCL runs median 16, 20 runaway
+candidates in 3 programs (perl memory 3, perl time 17), 0 killed, 0 kernel kills; **0 slips** (every reproducer of
+our own shows the original's first complaint).  Reading cost: ~5 minutes and ~27k tokens for the 12 (~2.3k a
+program; `scratch/s545d/census/log.tsv` in the batch's worktree) -- the Rosetta census agents read ~4 minutes and
+~4.7k tokens a program unreduced; s544c kept no per-program log (86 programs in an 11-minute pass, 27 hand
+reproducers).
+
+| cause | class | programs | key | origin |
+|---|---|---:|---|---|
+| `use Test2::V0 qw( is plan )` inside a sub body: a raw undefined `pl-plan` | LOUD | 5 | #6003 | (a) the first sample's table (one author's habit) |
+| smart match / given-when | DROPPED | 2 | NS:ns-given-when | (a) |
+| Params::Util is XS-only on the box | MODULE-MISSING | 1 | NS:ns-xs | (a) the same key (Unicode::Normalize there) |
+| `@ARG` inside a sub under `use English`, interpolated into a character class | LOUD | 1 | NS:ns-use-english | (a) (#502) |
+| a bare `/re/` first inside an anon array (`[ /b/g ]`) is lexed by PPI as two divides: the statement dropped | DROPPED | 1 | #6040 | (e) new; ORDINARY; the lexer family |
+| a file lexical, another sub's same-named lexical of another sigil, and an eval STRING: the whole file refused | LOUD | 1 | #6041 | (e) new; ORDINARY; the sigil-blind capture family (#3061) |
+| a hash in a C-style `for`'s init `my` list: an untidy type-error | LOUD | 1 | NS:ns-cfor-init-my-hash | (e) new; RARE, listed |
+
+**9 of the 12 fail by causes the first sample had already shown; 3 by new ones, each one program.**  None is about
+input: with no arguments and an empty STDIN these scripts take their default path (a built-in example, their tests),
+which is ordinary Perl of the first kind.
+
+### 8f. The parse-agreement check, measured once (blind, before the run)
+
+The prototype `~/pcl-agent-scratch/s545/method/wp4/v5/` (`--level2`), unchanged but for its exec point (the sandbox has
+no systemd scope: `ulimit` + `timeout`) and its opcode table's path, over the 242 admitted programs, each in a sandbox
+of its own (2026-12-04 22:29-22:31, 74 s); its verdicts were opened only after the census.  242 checked: FLAG 6,
+FLAG-loudonly 2, clean 233, PCL failed 1 (the #6041 refusal).  **Of the 8 flagged: 1 failed for a parse cause, 1 for
+another cause, 6 passed (false flags -- all six of the FLAG level; both loud-only flags failed).  Of the 1 program
+that failed for a parse cause (#6040), 1 was flagged (loud-only).**  On this sample the silent level found nothing
+the run did not, and flagged six passing programs.
+
+### 8g. What the second kind says
+
+A new kind brought few new causes: 3 of its 12 failures, each one program, against the first sample's 20 causes in 86
+(before its two fix batches).  The kind as drawn is thin -- two thirds of its candidates fail under perl itself without
+input or their modules -- so the next measurement of input scripts is the one that FEEDS input (a later step, not
+taken here).  #6040 and #6041 are ordinary tasks; ns-cfor-init-my-hash is listed.
