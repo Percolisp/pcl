@@ -1673,30 +1673,33 @@
    package sub scan and `sort NAME`'s entry check all ask it."
   (and (%p-live-sub-p sym) (not (eq (gethash sym *p-declared-subs*) :stub))))
 
-(defun %p-autoload-symbol (sym)
-  "The AUTOLOAD sub that SYM's OWN package would run for a body-less plain
-   call, or NIL.  perl walks no @ISA here — that is the method rule — and a
-   forward-declared AUTOLOAD stub is not a body."
-  (let* ((pkg (symbol-package sym))
-         (al  (and pkg (find-symbol (%pcl-cl-sub-name "AUTOLOAD") pkg))))
+(defun %p-autoload-symbol (sym &optional (pkg (symbol-package sym)))
+  "The AUTOLOAD sub that PKG (SYM's OWN package by default) would run for a
+   body-less plain call, or NIL.  perl walks no @ISA here — that is the
+   method rule — and a forward-declared AUTOLOAD stub is not a body."
+  (let ((al (and pkg (find-symbol (%pcl-cl-sub-name "AUTOLOAD") pkg))))
     (and al (eq (symbol-package al) pkg) (%p-sub-has-body-p al) al)))
 
-(defun %p-call-of-undefined-sub (sym args)
+(defun %p-call-of-undefined-sub (sym args &optional (pkg (symbol-package sym)))
   ;; perl's own order: a plain sub call to a name with no body runs the
   ;; package's AUTOLOAD (with $AUTOLOAD set to the qualified name and the
   ;; original arguments) — and there is NO @ISA walk for a plain call, that is
   ;; the method rule.  Only when the package has no AUTOLOAD is it fatal.
   ;; Probed s432: `sub foo; sub AUTOLOAD {...} print foo()` prints AUTO(main::foo)
   ;; under perl; PCL answered the stub's undef before this.
-  (let ((al (%p-autoload-symbol sym)))
+  ;; PKG is the Perl package the sub belongs to: SYM's home, except for a
+  ;; name the package only inherits from :pcl (%p-inherited-sub-symbol-p).
+  (let ((al (%p-autoload-symbol sym pkg))
+        (name (if (eq pkg (symbol-package sym))
+                  (%p-sub-perl-name sym)
+                  (concatenate 'string (pcl-pkg-perl-name pkg) "::"
+                               (%p-sub-bare-name sym)))))
     (if al
         (progn
-          (%pcl-set-autoload-var (pcl-pkg-perl-name (symbol-package sym))
-                                 (%p-sub-perl-name sym)
+          (%pcl-set-autoload-var (pcl-pkg-perl-name pkg) name
                                  (symbol-function al))
           (apply (symbol-function al) args))
-        (p-die (format nil "Undefined subroutine &~A called"
-                       (%p-sub-perl-name sym))))))
+        (p-die (format nil "Undefined subroutine &~A called" name)))))
 
 (defmacro p-declare-sub (name &optional body pkg)
   "A sub NAME the file declares: a stub until the definition loads.  BODY is
@@ -1807,18 +1810,34 @@
        (%p-sub-bare-name sym)
        t))
 
+(defun %p-inherited-sub-symbol-p (sym)
+  "True when SYM is a Perl sub name that every Perl package INHERITS from
+   :pcl -- the TAP layer's `pl-plan`, `pl-ok` ... are exported eagerly so a
+   package reads them before the layer loads on demand.  A call of one the
+   program never defined or imported reads pcl's symbol, unbound until the
+   layer loads: perl's answer is the CALLING package's undefined sub
+   (`&main::plan`), never SBCL's raw condition (#6003)."
+  (and (symbolp sym)
+       (eq (symbol-package sym) (find-package :pcl))
+       (%p-sub-bare-name sym)
+       (eq (nth-value 1 (find-symbol (symbol-name sym) :pcl)) :external)))
+
 (defun %p-undefined-sub-handler (condition)
   "handler-bind handler for SBCL's undefined-function: if the missing name is
    a Perl sub, resume through the USE-VALUE restart with perl's own order for
-   a body-less sub (`%p-call-of-undefined-sub`).  Returns normally — declining
-   the condition — for every other name."
-  (let ((sym (cell-error-name condition)))
-    (when (%p-pcl-sub-symbol-p sym)
+   a body-less sub (`%p-call-of-undefined-sub`).  A name inherited from :pcl
+   belongs to the package the call runs in (*pcl-current-package*).  Returns
+   normally — declining the condition — for every other name."
+  (let* ((sym (cell-error-name condition))
+         (pkg (cond ((%p-pcl-sub-symbol-p sym) (symbol-package sym))
+                    ((%p-inherited-sub-symbol-p sym)
+                     (%pcl-find-package *pcl-current-package*)))))
+    (when pkg
       (let ((restart (find-restart 'use-value condition)))
         (when restart
           (invoke-restart restart
                           (lambda (&rest args)
-                            (%p-call-of-undefined-sub sym args))))))))
+                            (%p-call-of-undefined-sub sym args pkg))))))))
 
 (defun %p-install-undefined-sub-dispatch ()
   "Route SBCL's undefined-function signal through %p-undefined-sub-handler.
@@ -30070,7 +30089,7 @@ would consume, so it dies naming the stream (rule 12)."
    derived from it AT CALL TIME, never resolved at load time.")
 (push (lambda () (setf *pcl-cache-dir* (%p-default-cache-dir)))
       sb-ext:*init-hooks*)
-(defparameter *pcl-cache-generation* "v2-18400"
+(defparameter *pcl-cache-generation* "v2-18500"
   "Mixed into cache paths together with the effective pipeline; bump on any
    codegen change that invalidates cached module transpiles (pipeline flips,
    major emission changes).")

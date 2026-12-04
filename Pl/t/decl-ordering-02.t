@@ -21,7 +21,7 @@ use v5.30;
 use strict;
 use warnings;
 use Test::More;
-use File::Temp qw(tempfile);
+use File::Temp qw(tempfile tempdir);
 use FindBin;
 use lib "$FindBin::Bin";
 use PCLCore;
@@ -39,7 +39,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix("$FindBin::Bin/../../cl/pcl-runtime.lisp");
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 33;
+plan tests => 36;
 
 # Run a Perl snippet through PCL and return filtered stdout.
 sub run_pcl {
@@ -522,6 +522,63 @@ sub ql;
 package main;
 print "3 ", join(",", sort grep !/::$|^BEGIN$/, keys %P::), " | ", join(",", sort grep !/::$|^BEGIN$/, keys %Q::), "\n";
 my $r = \&Q::ql; print "4 ", (defined &$r ? 1 : 0), (exists &Q::ql ? 1 : 0), "\n";
+PL
+
+# ---- #6003 (s546a): a sub is DEFINED at the END of its body ----------------
+# perl installs a sub when its body is compiled, so a `use` / BEGIN inside the
+# body runs BEFORE the sub exists.  The interleave keyed a definition at its
+# START, so a nested `use M qw(plan is)` was emitted AFTER the sub's form: the
+# body was read first, `plan` read as the name every package inherits from
+# :pcl (the TAP layer's, unloaded), and the call died of SBCL's raw
+# undefined-function with a backtrace.  M is a module of our own (a file under
+# a temp dir), exporting two TAP-named subs and one that is not.  Inverse:
+# the base dies raw in rows 1-2 and prints `in f: def` in row 3.
+my $t6003 = tempdir(CLEANUP => 1);
+{
+    open my $mh, '>', "$t6003/S6003T.pm" or die "S6003T.pm: $!";
+    print $mh <<'PM';
+package S6003T;
+use Exporter 'import';
+our @EXPORT    = qw(plan is);
+our @EXPORT_OK = qw(plan is helper);
+my $n = 0;
+sub plan   { print "1..$_[0]\n" }
+sub is     { $n++; print(($_[0] eq $_[1] ? "ok" : "not ok"), " $n - $_[2]\n") }
+sub helper { print "helper(@_)\n" }
+1;
+PM
+    close $mh;
+}
+both_agree('#6003 a `use M qw(plan is helper)` INSIDE a sub body: its calls read the imported subs', <<"PL");
+use lib '$t6003';
+sub MAIN() { use S6003T qw( is plan helper ); plan 2; is(1, 1, "a"); is(2, 2, "b"); helper(3); }
+MAIN();
+PL
+both_agree('#6003 a bare `use M` (default exports) inside a sub body; called after the sub too', <<"PL");
+use lib '$t6003';
+sub MAIN { use S6003T; plan(1); is("x", "x", "dflt"); }
+MAIN();
+is("y", "y", "after");
+PL
+# The definition point itself, and the face that is left when nothing is
+# imported: an undefined sub named like a TAP-layer sub dies as perl's
+# "Undefined subroutine &PKG::NAME" of the CALLING package (and reaches that
+# package's AUTOLOAD), never SBCL's raw condition.  Inverse: the base prints
+# `in f: def`, `in h: h def` and three raw `The function pcl:pl-...` lines.
+both_agree('#6003 a BEGIN in a sub body runs before the sub exists; an undefined TAP-named sub is perl\'s die', <<'PL');
+sub g { 1 }
+sub f { BEGIN { print "in f: ", (defined &f ? "def" : "undef"), " g ", (defined &g ? "def" : "undef"), "\n" } 1 }
+sub h { sub inner { 2 } BEGIN { print "in h: inner ", (defined &inner ? "def" : "undef"), " h ", (defined &h ? "def" : "undef"), "\n" } 3 }
+for my $c ([plan => sub { plan(3) }], [done_testing => sub { done_testing() }]) {
+  my $r = eval { $c->[1]->(); 1 };
+  print "$c->[0]: ", ($r ? "lived" : ($@ =~ /^Undefined subroutine &main::$c->[0] called/ ? "perl die" : "other: $@")), "\n";
+}
+package Foo;
+my $r = eval { ok(1); 1 };
+print "Foo ok: ", ($r ? "lived" : ($@ =~ /^Undefined subroutine &Foo::ok called/ ? "perl die" : "other: $@")), "\n";
+package Bar;
+our $AUTOLOAD; sub AUTOLOAD { return "AUTO($AUTOLOAD)(@_)" }
+print "Bar: ", is(1, 2), "\n";
 PL
 
 done_testing();

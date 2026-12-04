@@ -2827,7 +2827,7 @@ sub parse {
             && !$self->_is_pure_prototype($child)) {
           my @raw = $self->_fallback_stmt($child);
           push @defs, @raw;
-          push @def_lines, (_src_pos($child)) x @raw;
+          push @def_lines, (_def_pos($child)) x @raw;
           next;
         }
         my $cl_name = $self->fallback_parser->_qualified_sub_to_cl($child->name);
@@ -2841,7 +2841,7 @@ sub parse {
         # declaration's position, after a BEGIN / `use` above it (#4583).
         if ($child->block) {
           push @defs, $self->_lower_sub($child);
-          push @def_lines, _src_pos($child);
+          push @def_lines, _def_pos($child);
         } else {
           push @defs, Pl::Parser::declare_sub_form($cl_name, 0);
           push @def_lines, _src_pos($child);
@@ -10707,7 +10707,7 @@ sub _hoist_nested_sub {
   push @{ $self->{_hoisted_decls} },
     Pl::Parser::declare_sub_form($self->_sub_name_for_emission($sub->name), 1);
   push @{ $self->{_hoisted_defs} }, $self->_lower_sub($sub);
-  push @{ $self->{_hoisted_def_lines} }, _src_pos($sub);
+  push @{ $self->{_hoisted_def_lines} }, _def_pos($sub);
   return;
 }
 
@@ -10719,6 +10719,20 @@ sub _src_pos {
   my $line = $stmt->line_number   // 0;
   my $col  = $stmt->column_number // 0;
   return $line * 100000 + ($col < 100000 ? $col : 99999);
+}
+
+# The interleave key of a sub DEFINITION: the position of its body's closing
+# brace -- perl installs the sub when its body is compiled, so a `use` or a
+# BEGIN INSIDE the body runs before the sub exists (a BEGIN there sees
+# `defined &f` false) and, here, before the sub's form is READ: a nested
+# `use M qw(plan)` reserves the package's own `plan` first, and the body's
+# call reads that symbol instead of one inherited from :pcl (#6003).  A
+# bodyless declaration is keyed at its own position.
+sub _def_pos {
+  my ($sub) = @_;
+  my $blk = $sub->block;
+  my $end = $blk && $blk->finish;
+  return _src_pos($end || $sub);
 }
 
 # `my ($a, $b) = @_;` → ['$a','$b'] | undef
