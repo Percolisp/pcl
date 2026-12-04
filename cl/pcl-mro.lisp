@@ -1,4 +1,4 @@
-;;; pcl: pipeline=v2 gen=v2-18400
+;;; pcl: pipeline=v2 gen=v2-18500
 ;;;; Copyright (c) 2025-2026 the PCL authors
 ;;;; This is free software; you can redistribute it and/or modify it under the
 ;;;; same terms as the Perl 5 programming language system itself.
@@ -127,6 +127,8 @@
       (p-line 49)
       (p-tail-value (make-p-box (make-array 0 :adjustable t :fill-pointer 0))))))
 
+(p-eval-always (p-note-inc "strict"))
+
 (p-sub pl-is_universal
   (&rest %_args)
   (:returns :num :wantarray-insensitive t :writes-args nil :needs (:nonlocal_exit.return))
@@ -145,8 +147,6 @@
         (p-line 58)
         (p-caller-ctx (p-tail-value 0))))))
 
-(p-eval-always (p-note-inc "strict"))
-
 (p-sub pl-invalidate_all_method_caches
   (&rest %_args)
   (:writes-args nil :needs ())
@@ -156,6 +156,8 @@
   (&rest %_args)
   (:writes-args nil :needs ())
   (p-args-body (block nil (p-file "lib/mro.pm") (p-line 63) (p-return-empty))))
+
+(p-eval-always (p-note-inc "strict"))
 
 (p-sub pl-_c3_linearize
   (&rest %_args)
@@ -251,8 +253,6 @@
                         (p-shift (p-cast-@ $seq))))))
                 (p-line 116)
                 (p-caller-ctx (p-tail-value (p-backslash @result)))))))))))
-
-(p-eval-always (p-note-inc "strict"))
 
 (pcl::p-eval-always (pcl::p-detect-end "lib/mro.pm"))
 (p-run-compile-phase-blocks)
