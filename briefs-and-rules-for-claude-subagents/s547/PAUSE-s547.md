@@ -242,3 +242,9 @@ Probe files and outputs: `~/pcl-agent-scratch/s547/review/pb/`.
 * **STANDING RULE from now (the owner): a worktree is removed when its batch is merged**, as part of the merge step
   (memory `feedback_remove_old_worktrees`).  A log a record cites under a removed worktree's `scratch/<label>/legs/`
   is now under `~/pcl-agent-scratch/wt-archive/<worktree>/<label>/legs/`.
+
+## 00:5x (12-06)  END OF SESSION (the owner)
+* The owner read the README proposal: one place is odd -- the text about the AI working files being on GitHub, which
+  the owner finds clumsy, was only taken away from the top, not replaced by something better.  **To bring up FIRST
+  next session.**  The hand-over: `s547/resume-after-stop.md`.
+* Nothing running; s547a waits; the round and kind 3's run are held.
