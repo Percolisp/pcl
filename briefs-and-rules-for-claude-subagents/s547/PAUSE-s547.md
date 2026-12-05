@@ -133,3 +133,22 @@ Probe files and outputs: `~/pcl-agent-scratch/s547/review/pb/`.
   row that passed by calling PCL's own `plan` / `is` / `ok` in a file that never imported it is a finding.
 * Task IDs 6200-6219; the round's directory `~/pcl-agent-scratch/s547/round5/`; `PCL_SESSION=s547`.  The start facts
   (the sha, -136's line, the numbers) go into its start message.
+
+## 23:1x  s547a STAGE 1 REPORTED (`WAITING FOR THE RUN ORDER`, `5ab8797d`), and ONE AMENDMENT of the rule before any PCL run
+* The first walk: frame 42,654 distribution names (275,531 package lines; half A 21,271, half B never touched); 1,500
+  walked, the walk's bound decided; refused: non-core-dep 874, xs 122, no-lib 116, author-cap 101 (89 one author),
+  no-tests 78, no-meta 54, pcl-ships-it 1, unpack 1, by their files perl-fails 34 and nondeterministic 2;
+  **admitted N = 117 distributions, F = 360 files**, 107 authors; 1,399 tarballs, 123 MB.  The twenty modules that
+  refuse the most: Moo 102, Moose 96, Test::Exception 89, LWP::UserAgent 80, URI 63, JSON 62, DateTime 58, Try::Tiny
+  52, Module::Build 46, Test::Most 45, namespace::autoclean 44, namespace::clean 39, List::MoreUtils 36, Mojolicious
+  34, Path::Tiny 33, Test::Deep 32, Test::Fatal 31, DBI 29, File::Slurp 29, HTTP::Request::Common 27.
+* What it generalised: a `dist` layout of the runner (programs grouped by distribution, the headline counts groups),
+  ONE `@INC` rule shared with `tools/run-dist-t.pl` and `tools/board-timing.pl`, a resumable sliced walk, the reducer
+  over groups.  Tool tests 576 rows PASS; Rosetta 626 of 650 on its tree.
+* **Its question, RULED (AMENDMENT 1 in the brief):** the rule as written passed no switch of the `#!` line, so perl
+  itself refused 146 `#!perl -T` files (22 of the 34 perl-fails distributions).  `make test` passes the taint switch
+  (core `TAP::Parser::SourceHandler::Perl->get_taint`; checked: perl applies `-w` from the line by itself and refuses
+  `-T`).  So the taint switch is passed to perl and PCL alike, through the one shared rule; the same 1,500 are walked
+  again from the cached tarballs.  Made before any PCL run on the sample, knowing perl's counts only.  The board
+  shares the rule: the agent lists the board files with a taint first line and their keys, edits no board baseline;
+  the round after s547a's merge reads those rows.
