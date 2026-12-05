@@ -36,10 +36,9 @@
 # `use Test2::V0 qw( is plan )` now runs ahead of the sub's form); NEW 0, MOVED 0.
 #
 # area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause
-pwcin/00679-c184-kjetillll-ch-2	DIFF	1	DROPPED	#6040 -- a bare /re/g as the FIRST element of an anon array is lexed by PPI as two divides: the statement is dropped
+pwcin/00679-c184-kjetillll-ch-2	DIFF	3	SILENT	#684 -- perl restores the match variables after each element of a map EXPR; PCL keeps them, so the postmatch $' a pattern interpolates goes EMPTY after the first element and the empty pattern matches everywhere (the empty-pattern rule, #1916, is the second half); the drop before it was #6040 (fixed s546b)
 pwcin/01078-c080-pete-houston-ch-1	DIFF	1	MODULE-MISSING	NS:ns-xs -- Params::Util is XS-only here (its pure-Perl half only under PERL_PARAMS_UTIL_PP)
 pwcin/03744-c131-mattneleigh-ch-2	DIFF	5	LOUD	NS:ns-use-english -- @ARG inside a sub is empty (#502): an element of it interpolated into a character class leaves it empty
-pwcin/03774-c047-ryan-thompson-ch-1	DIFF	1	LOUD	#6041 -- a file lexical read by one sub, another sub's lexical of the same name under another sigil, and an eval STRING: the whole file refused (sigil-blind)
 pwcin/03783-c201-zapwai-ch-2	DIFF	2	DROPPED	NS:ns-given-when -- smart match ~~ refused
 pwcin/04114-c053-ruben-westerberg-ch-2	DIFF	1	DROPPED	NS:ns-given-when -- given / when refused
 pwcin/09117-c149-james-smith-ch-1	DIFF	1	LOUD	NS:ns-cfor-init-my-hash -- a hash in a C-style for's init my-list: an untidy type-error (rare, listed)
