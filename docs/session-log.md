@@ -2,6 +2,35 @@
 
 Append new entries at the top. One section per session.
 
+## Session 547 (reviewing session, 2026-12-05 20:5x ..) -- opened from the s546 hand-over: the two stopped fix batches resumed; s546a MERGED = MAIN-READY-135 (PWC-A 450 -> 457 of 472, PWC-IN 230 -> 235 of 242); the third kind of sample briefed and its build started
+
+The running notes are `briefs-and-rules-for-claude-subagents/s547/PAUSE-s547.md`; the resume brief is `s547/resume-1205.md`.
+
+- **Opened** nineteen hours after the stop: the box had been shut down, so the two legs s546b had running never ended
+  (re-taken) and the heavy-slot holder was stale (emptied by hand); nothing ran, CI green, main = origin.
+- **s546a MERGED = MAIN-READY-135 `68b2bad4`** (fast-forward; v2-18510; its block is below).  The fix it still owed for
+  #6003 was approved as planned (the hoisted form written to `declarations`) and the agent MEASURED that variant first:
+  it put the form ahead of every top-level `use` (`use lib DIR; sub MAIN() { use M ... }` lost `M`).  What merged
+  writes the form just ahead of the sub`s own form, by the one predicate the nested named sub`s hoist already asks.
+  The generation moved inside the batch`s hundred (v2-18500 -> v2-18510) because module caches had been written by
+  the intermediate tree.  The merge gate on merged main (`~/pcl-agent-scratch/s547/review/legs/merge-gate-135.log`,
+  END rc=0 22:48:26): 382 files / 12,818 rows PASS; `ROSETTA: 626 of 650`, buckets 0; `EVERYDAY: 116 of 122` on both
+  runs, buckets 0.  The batch`s own companion quick: 135 OK / 104 XDIFF, 0 NEW / 0 FIXED / 0 LOST.
+- **The review probes, taken ahead of the merge** (perl -> main -> tree): the default build is perl`s on every value.
+  Under `PCL_OPT=none` two differences, BOTH on main too, both filed and neither added to the batch: **#5960** (silent,
+  rare: a `use constant` name inside a signature sub is read as a string when an earlier signature sub holds an
+  anonymous signature sub; `PCL_OPT=-sig-classic` alone shows it) and **#5961** (loud, rare: a `use` inside a named sub
+  nested in a signature sub).
+- **s546b, part 1** (on its tree, before s546a`s merge): the wide A/B`s 21 differing files are all the capture fix`s,
+  none the lexer`s; one refusal removed (`Attribute::Handlers` transpiles and stops at #322: accepted, #3165 closes
+  with its rows); two files get a boxed binding where a typed one stood -- to be timed in part 2 and flagged.
+- **Kind 3 briefed, `s547/s547a-prompt.md`** (the rule of the draw fixed before anything was fetched; PerlOnJava`s
+  random tester read first): a hash order over DISTRIBUTION names from the CPAN index, half B never fetched; the
+  first step is the distributions that need nothing but core perl, no build step on either side; perl runs every
+  test file three times before PCL sees it; the number counts distributions whose every admitted file gives perl`s
+  STDOUT and exit status.  Its build started in the slot s546b`s wait freed; its one run waits for both merges and
+  the round.
+
 ## Session s546a (Opus agent, 2026-12-04/05; stopped on order 01:41 with four members committed and #6003's old-compiler path open; resumed 2026-12-05 20:56 by a new agent from STOP.md and rebased onto 8d90639d, then dfb65c8a (records only)) -- the first sample's last four in-scope causes (#6003 #5757 #260 #6000); generation v2-18510; `PWC-A` 450 -> 457 of 472, `PWC-IN` 230 -> 235 of 242
 
 - **Member 1, #6003 (Pl/ + cl/).**  The measurement: the nested `use`'s `(p-eval-always (p-use ...))` was emitted AFTER the `(p-sub pl-MAIN ...)` form -- the #55 interleave keyed a sub definition at its START, the nested `use` at its own position -- so the body's `plan` was READ before the import shadowed main's name and resolved to `:pcl`'s inherited `pl-plan`.  perl installs a sub at the END of its body (a BEGIN inside `f` sees `defined &f` false; PCL said defined).  Fix (b): `Parser2::_def_pos`, a definition's key is its body's closing brace, at the three definition-key sites.  Fix (a): `%p-inherited-sub-symbol-p` + `%p-undefined-sub-handler` -- a call of an inherited `:pcl` TAP name no sub answers is the CALLING package's undefined sub (its AUTOLOAD first, then perl's message), never a raw Lisp condition.  Guard: `Pl/t/decl-ordering-02.t` rows 34-36.  The mro artifact moves (a nested `no strict` now loads before its sub's form).

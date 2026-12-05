@@ -107,3 +107,20 @@ Probe files and outputs: `~/pcl-agent-scratch/s547/review/pb/`.
      (`bis/min1.pl`): needs an EARLIER signature sub holding an anonymous signature sub, and `PCL_OPT=-sig-classic`
      alone shows it.  **main answers 1 too: pre-existing, not s546a's.  FILED #5960** (silent, rare: a non-default
      switch; the emission reads the bareword as a string).
+
+## 22:3x -- 22:5x  s546a MERGED = MAIN-READY-135 `68b2bad4` (fast-forward; v2-18510)
+* Its report: `MERGE-READY: a5034a2f` (rebased by me over the two record commits -> `68b2bad4`); **PWC-A 450 -> 457 of
+  472 (96.8 %)**, buckets NEW 0 / FIXED 7; **PWC-IN 230 -> 235 of 242 (97.1 %)**, NEW 0 / FIXED 5; the full gate 382 /
+  12,818 PASS (END 22:36:00); the sweep 18,834, GATE clean; ir-conform 337 / 0; ir-host-leak 31; census 75; the wide
+  A/B 247 of 2,047 in the classes of the run before the fix (the fix itself moves 2 files, both `signatures.t`); the
+  companion quick 135 OK / 104 XDIFF, 0 NEW / 0 FIXED / 0 LOST (END rc=1 22:23:44, as on main); no cost flag.  Tasks
+  #6003 #5757 #260 #6000 closed.  One listed entry, `ns-compile-form-names-sub-lexical`.
+* The code is the code my probes ran on (`git diff 9c42467f..a5034a2f` over `Pl cl lib vendor tools` is empty).
+* THE MERGE GATE on merged main (`review/legs/merge-gate-135.log`, `=== heavy.sh s547 leg END rc=0 2026-12-05
+  22:48:26`): `Files=382, Tests=12818`, `Result: PASS`; `ROSETTA: 626 of 650`, buckets 0; `EVERYDAY: 116 of 122` on
+  both runs, buckets 0.
+* Records: `review/apply-135.pl` (CLAUDE.md 39,920 characters, STATUS.md, HISTORY.md), the session log's `## Session
+  547`, memory, the marker `MAIN-READY-135`, the task store.  Triage 12 ordinary + 107 rare (#5960).
+* **s546b has "main is now 68b2bad4"** (sent while the merge gate ran; with the rulings on its part 1: #3165 closes
+  with its rows, the boxed binding is timed -- and fixed in VarAnnotator if that is one line through the same
+  resolver, else filed and flagged).
