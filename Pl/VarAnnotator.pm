@@ -105,6 +105,7 @@ use Scalar::Util qw(refaddr);
 use Pl::PExpr ();
 use Pl::Passes ();
 use Pl::InterpScan ();
+use Pl::Binder ();
 
 # Operators whose p-functions return raw CL values (number / string / 1-or-"").
 my %ARITH_OP = map { $_ => 1 } qw(+ - * / % ** < > <= >= == != <=>
@@ -2110,9 +2111,14 @@ sub _tw_walk {
   # tree has no Symbol node for (regex patterns, backticks, heredocs) —
   # scanned textually.  A substitution with /e has CODE in the replacement
   # the tree cannot see: apply the text gates to its source.
+  # The `$x` of an element `$x[0]` / `$x{k}` is @x / %x by the binder's one
+  # resolver (_sym_canon, which the capture promoter's per-canon identity
+  # agrees with, #6041) -- never a read of the scalar $x; a token it cannot
+  # resolve stays a use (the conservative side).
   _arr_leaf($ctx, $node, $aread);          # #1140: the @array half
   if ($r eq 'PPI::Token::Symbol' && !@$kids && $node->content =~ /^\$\w+$/) {
-    _use($ctx, $node->content, $uctx);
+    _use($ctx, $node->content, $uctx)
+      if (eval { Pl::Binder::_sym_canon($node) } // $node->content) eq $node->content;
     return;
   }
   if ($r eq 'PPI::Token::Regexp::Substitute') {

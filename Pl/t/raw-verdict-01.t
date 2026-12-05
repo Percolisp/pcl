@@ -38,7 +38,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 78;
+plan tests => 82;
 
 sub run_cl {
     my ($code, $env) = @_;
@@ -711,3 +711,32 @@ $cl = Pl::Parser2->parse_code(
   qq{my \%h10=(k=>'zz'); my \$v10 = \$h10{k};\nmy \$t10 = <<"EOT";\nvalue is \$v10\nEOT\nprint "10 t=[\$t10]\\n";});
 like($cl, qr/\(\$v10 :str \(%pcl-to-string-strict /,
      '#1621: an INTERPOLATING heredoc still licenses it');
+
+# #6041 (s546b): the `$x` of an element `$x{k}` / `$x[0]` is %x / @x (the
+# binder's _sym_canon), not a read of a same-named scalar `$x` -- so it no
+# longer vetoes $x's freeze as an opaque use.  Row 1 FAILS on 68b2bad4 (an
+# unpromoted `my %code` beside `my $code = $code{$ev}`: `:box`); row 2 is the
+# same shape with %x captured by a sub (identity-promoted since #6041); row 3
+# runs them against perl; row 4 is the must-NOT-change side: a CAST base
+# `$$r{a}` / `${$r}{a}` and an arrow `$r->{a}` are reads of the scalar $r (a
+# deref root), which therefore stays boxed.
+$cl = Pl::Parser2->parse_code(
+  q{my %code = (intro => "i", used => ""); my @lines; for my $ev ("intro", "used") { my $code = $code{$ev}; push(@lines, map("$code$_", 1, 2)) } print join(",", @lines), "\n";});
+like($cl, qr/\(\$code :str \(%pcl-to-string-strict \(p-gethash %code /,
+     '#6041: $code{$ev} is not a use of the scalar $code (B-str freeze kept)');
+$cl = Pl::Parser2->parse_code(
+  q{my %x = (k => "v"); sub f { my $x = $x{$_[0]}; return "got $x" } print f("k"), "\n";});
+like($cl, qr/\(\$x :str \(%pcl-to-string-strict \(p-gethash %x /,
+     '#6041: an identity-promoted %x read beside a sub\'s my $x keeps the freeze');
+test_cl('#6041: the element-beside-scalar shapes run as perl',
+        <<'PL', "i1,i2,1,2|got v|<><E5><7>\n");
+my %code = (intro => "i", used => ""); my %x = (k => "v"); my %errstr = (5 => "E5");
+sub f { my $x = $x{$_[0]}; return "got $x" }
+sub g { my $errno = shift; my $errstr = $errno == 0 ? "" : ($errstr{$errno} || $errno); return "<$errstr>" }
+my @lines; for my $ev ("intro", "used") { my $code = $code{$ev}; push(@lines, map("$code$_", 1, 2)) }
+print join(",", @lines), "|", f("k"), "|", g(0), g(5), g(7), "\n";
+PL
+$cl = Pl::Parser2->parse_code(
+  q{my %h=(k=>{a=>7}); my $r = $h{k}; my $v = $$r{a}; my $w = ${$r}{a}; print "$v $w $r->{a}\n";});
+unlike($cl, qr/\(\$r :str /,
+       '#6041: a cast or arrow base ($$r{a}, ${$r}{a}, $r->{a}) is still a use of the scalar $r');
