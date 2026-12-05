@@ -31,16 +31,15 @@
 # scratch/s545d/pwcin-run.log): 12 rows, every program reduced and read (rosetta-plan 8): 9 by causes the first sample
 # showed (#6003 5, NS:ns-given-when 2, NS:ns-xs 1, NS:ns-use-english 1), 3 new (#6040, #6041 ordinary; ns-cfor-init-my-hash rare).
 #
+# s546a (2026-12-05; PWC-IN 230 -> 235 of 242, its scratch/s546a/legs/pwcin-after2.log, code 2ae55920 + records, v2-18510):
+# 5 rows LEFT by edit -- #6003 5 (00929 02600 03942 04190 04609: `sub MAIN()` is written by the old compiler; its nested
+# `use Test2::V0 qw( is plan )` now runs ahead of the sub's form); NEW 0, MOVED 0.
+#
 # area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause
 pwcin/00679-c184-kjetillll-ch-2	DIFF	1	DROPPED	#6040 -- a bare /re/g as the FIRST element of an anon array is lexed by PPI as two divides: the statement is dropped
-pwcin/00929-c223-barroff-ch-1	DIFF	1	LOUD	#6003 -- `use Test2::V0 qw( is plan )` INSIDE a sub body: the calls read pcl's inherited TAP symbol, a raw undefined pl-plan
 pwcin/01078-c080-pete-houston-ch-1	DIFF	1	MODULE-MISSING	NS:ns-xs -- Params::Util is XS-only here (its pure-Perl half only under PERL_PARAMS_UTIL_PP)
-pwcin/02600-c250-barroff-ch-2	DIFF	1	LOUD	#6003 -- `use Test2::V0 qw( is plan )` INSIDE a sub body: the calls read pcl's inherited TAP symbol, a raw undefined pl-plan
 pwcin/03744-c131-mattneleigh-ch-2	DIFF	5	LOUD	NS:ns-use-english -- @ARG inside a sub is empty (#502): an element of it interpolated into a character class leaves it empty
 pwcin/03774-c047-ryan-thompson-ch-1	DIFF	1	LOUD	#6041 -- a file lexical read by one sub, another sub's lexical of the same name under another sigil, and an eval STRING: the whole file refused (sigil-blind)
 pwcin/03783-c201-zapwai-ch-2	DIFF	2	DROPPED	NS:ns-given-when -- smart match ~~ refused
-pwcin/03942-c251-barroff-ch-1	DIFF	1	LOUD	#6003 -- `use Test2::V0 qw( is plan )` INSIDE a sub body: the calls read pcl's inherited TAP symbol, a raw undefined pl-plan
 pwcin/04114-c053-ruben-westerberg-ch-2	DIFF	1	DROPPED	NS:ns-given-when -- given / when refused
-pwcin/04190-c226-barroff-ch-2	DIFF	1	LOUD	#6003 -- `use Test2::V0 qw( is plan )` INSIDE a sub body: the calls read pcl's inherited TAP symbol, a raw undefined pl-plan
-pwcin/04609-c252-barroff-ch-2	DIFF	1	LOUD	#6003 -- `use Test2::V0 qw( is plan )` INSIDE a sub body: the calls read pcl's inherited TAP symbol, a raw undefined pl-plan
 pwcin/09117-c149-james-smith-ch-1	DIFF	1	LOUD	NS:ns-cfor-init-my-hash -- a hash in a C-style for's init my-list: an untidy type-error (rare, listed)
