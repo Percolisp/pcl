@@ -295,7 +295,7 @@ same five left); PPI's suite PASS plain + AUTHOR_TESTING at every commit (71 fil
 **s546b (2026-12-05), a fix batch of the second sample (`PWC-IN`, `docs/rosetta-plan.md` 8):** group BO, §81 --
 after an opening `[` (an anonymous array's first element, a subscript's index) a `/` starts a match: the `/` arm of
 `Token/Whitespace.pm` asks `_term_expected` after any bracket but a block's `}` (it listed `( { ;` itself, and
-`_opcontext`'s table already holds `[`); one pair, 2 commits, **163 commits** (branch `pcl-s546b` `3cd86dab`); 78
+`_opcontext`'s table already holds `[`); one pair, 2 commits, **163 commits** (branch `pcl` `3cd86dab`, written on `pcl-s546b`); 78
 catalogued mis-lexes fixed, 67 groups A .. BO, 83 fix commits; the twins 708 -> 732 rows, 727 ok (the same five
 left); PPI's suite PASS plain + AUTHOR_TESTING at both commits (71 files / 57,831 rows; 57,900).  The
 token-signature A/B over 2,703 files (the wide list + Rosetta + the shapes): 0 differ (no `[ /` in the

@@ -3514,8 +3514,8 @@ unknown type`); PCL's `_repair_word_match` (§11) even re-spelled `[ /a/, /b/ ]`
 the census of the second kind's sample (pwcin/00679, a list-context match as an anonymous array given to
 `map`).
 
-**FIXED on PCL's PPI branch** (s546b: group BO, commit `3cd86dab` on branch `pcl-s546b` over `a8178635`,
-vendored as vendor/PPI -- the Structure arm of `/` asks `_term_expected`; a block's `}` is still decided by
+**FIXED on PCL's PPI branch** (s546b: group BO, commit `3cd86dab` on the branch `pcl` over `a8178635`
+(written on `pcl-s546b`; the mirror's `pcl` fast-forwarded at MERGE-READY), vendored as vendor/PPI -- the Structure arm of `/` asks `_term_expected`; a block's `}` is still decided by
 `_after_statement_block`, and after a closing `]` or `)` the term has ended and the `/` divides); upstream PR:
 pending.  The controls that stayed: the match after `(` `{` `,` `=>` `=` `return` `and` `or` `not` `?` `:` `+`,
 in a hash subscript (`$h{ /x/ }`) and an anonymous hash (`{ /a/ => 1 }`); the division after a subscript's `]`
