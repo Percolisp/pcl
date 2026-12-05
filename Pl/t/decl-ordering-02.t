@@ -39,7 +39,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix("$FindBin::Bin/../../cl/pcl-runtime.lisp");
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 36;
+plan tests => 39;
 
 # Run a Perl snippet through PCL and return filtered stdout.
 sub run_pcl {
@@ -580,5 +580,38 @@ package Bar;
 our $AUTOLOAD; sub AUTOLOAD { return "AUTO($AUTOLOAD)(@_)" }
 print "Bar: ", is(1, 2), "\n";
 PL
+
+# The same face through the OLD compiler (s546a, after the first run of the
+# sample): a SIGNATURE sub the new compiler does not lower -- an empty
+# signature, a defaulted one -- is written whole by v1, and v1 wrote the
+# nested `use` INSIDE the sub's form (run at call time) while the sub itself
+# sat at the section head, ahead of every `use` above it.  Now the `use` is
+# hoisted ahead of the sub's form and the definition joins the interleave at
+# its closing brace, so the `use lib` above runs first (a hoist to the section
+# head made `Can't locate S6003T.pm` of every row here).  Row 3: the same in a
+# sub nested in a block with a `my`.  Inverse: the base dies raw in all three.
+both_agree('#6003 an EMPTY signature (v1-owned): a nested `use M` runs ahead of the sub, after `use lib`', <<"PL");
+use lib '$t6003';
+use v5.36;
+sub MAIN() { use S6003T qw( is plan helper ); plan 2; is(1, 1, "a"); is(2, 2, "b"); helper(3); }
+MAIN();
+PL
+both_agree('#6003 a DEFAULTED signature (v1-owned) over two lines: a nested `use M` runs ahead of the sub', <<"PL");
+use lib '$t6003';
+use v5.36;
+sub MAIN(\$n = 2,
+         \$m = 1) {
+  use S6003T qw( is plan );
+  plan \$n; is(\$m, 1, "a"); is(2, 2, "b");
+}
+MAIN();
+PL
+both_agree('#6003 a signature sub nested in a block with a `my`: a nested `use M` runs ahead of the sub', <<"PL");
+use lib '$t6003';
+use v5.36;
+{ my \$z = 1; sub MAIN() { use S6003T qw(plan is); plan 1; is(\$z, 1, "in a block") } }
+MAIN();
+PL
+
 
 done_testing();

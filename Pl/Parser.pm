@@ -1814,12 +1814,58 @@ sub _open_section {
 }
 
 # Temporarily switch to a named bucket, run $code, then restore.
+#
+# A compile-time form (use / no / use lib / use constant / BEGIN / ...) asks
+# for `definitions`.  Inside a v1-owned sub at file scope that bucket is
+# ALREADY open: the sub's own form is being written there, so the form would
+# land inside the sub's parens and run when the sub is CALLED -- after the
+# body was read against the names the form should have imported (#6003: `sub
+# MAIN() { use M qw(plan); plan 2 }` read `plan` as the inherited pcl name).
+# It is HOISTED out of the sub's form, at indent 0, to just AHEAD of it in
+# the same bucket (_hoist_ahead_of_sub) -- perl runs it while the body is
+# compiled, after every compile-time form above the sub (a `use lib`) and
+# before the sub exists; the nested named sub's hoist out of its enclosing
+# form (_process_sub_statement) is the same move.  The exception is the
+# nested named sub's: a form that NAMES a let-bound lexical of the sub
+# (`BEGIN { ... $lex ... }`, `use constant K => $lex`) stays in place --
+# out of the sub's `let` the name would be unbound (text_refs_let_bound, the
+# question _process_use_overload asks).
 sub _with_bucket {
   my ($self, $bucket, $code) = @_;
   my $old = $self->_cur_bucket;
+  my $at  = $self->{_open_sub_form};
+  my $ct  = $self->{_ct_stmt};
+  if ($at && $ct && $bucket eq 'definitions' && $old eq 'definitions'
+      && $self->environment->in_subroutine > 0
+      && $at->[0] == $self->_sections->[$self->_cur_section]{definitions}
+      && !text_refs_let_bound($ct->content, $self->lex_home->{_let_bound_vars})) {
+    return $self->_hoist_ahead_of_sub($at, $code);
+  }
   $self->_cur_bucket($bucket);
   $code->();
   $self->_cur_bucket($old);
+}
+
+# Run $code (which writes to the open `definitions` bucket) at indent 0 and
+# move the lines it wrote to the position $at records -- the start of the
+# sub form being written there (_process_sub_statement) -- after any form
+# hoisted there before, so source order holds among them.  A compile-time
+# form nested in the hoisted one stays inside it.
+sub _hoist_ahead_of_sub {
+  my ($self, $at, $code) = @_;
+  my $defs = $at->[0];
+  my $n0 = @$defs;
+  my $indent = $self->indent_level;
+  $self->indent_level(0);
+  {
+    local $self->{_open_sub_form};
+    $code->();
+  }
+  $self->indent_level($indent);
+  my @form = splice @$defs, $n0;
+  splice @$defs, $at->[1], 0, @form;
+  $at->[1] += @form;
+  return;
 }
 
 # ---------------------------------------------------------------- the v2 seam
@@ -2478,11 +2524,14 @@ sub _process_element {
     $self->_process_package_statement($element);
   }
   elsif ($ref eq 'PPI::Statement::Include') {
-    # use/require
+    # use/require.  _ct_stmt: the compile-time statement a hoist out of an
+    # open sub form asks about (_with_bucket).
+    local $self->{_ct_stmt} = $element;
     $self->_process_include_statement($element);
   }
   elsif ($ref eq 'PPI::Statement::Scheduled') {
     # BEGIN, END, CHECK, INIT blocks
+    local $self->{_ct_stmt} = $element;
     $self->_process_scheduled_block($element);
   }
   elsif ($ref eq 'PPI::Statement::End' || $ref eq 'PPI::Statement::Data') {
@@ -7354,8 +7403,13 @@ sub _process_sub_statement {
                         && !%{$self->lex_home->{_let_bound_vars} // {}};
   my $old_bucket = $self->_cur_bucket;
   my $old_indent = $self->indent_level;
+  # Where this sub's form starts in `definitions`: a compile-time form in its
+  # body is hoisted to there (_with_bucket, #6003).
+  local $self->{_open_sub_form} = $self->{_open_sub_form};
   if ($self->environment->in_subroutine == 0 && !%{$self->lex_home->{_let_bound_vars} // {}}) {
     $self->_cur_bucket('definitions');
+    my $defs = $self->_sections->[$self->_cur_section]{definitions};
+    $self->{_open_sub_form} = [$defs, scalar @$defs];
   } elsif ($is_nested_named) {
     # A nested NAMED sub must be hoisted OUT of the enclosing sub's form so it is
     # installed independently (callable before the outer runs).  The hoist works
@@ -9101,23 +9155,28 @@ sub _process_scheduled_block {
 
 # Does TEXT reference any of the LET-BOUND lexical names in LB?
 #
-# ONE predicate, two askers (rule 11).  Both ask the same question — "would
+# ONE predicate, three askers (rule 11).  All ask the same question — "would
 # hoisting this form out of the enclosing `let` change which variable it sees?"
-# — and both act on the same answer:
+# — and all act on the same answer:
 #   * Parser2's nested-sub route, deciding whether a named sub may lower with an
 #     EMPTY let-bound set (definitions bucket + nested-sub hoist);
 #   * _process_use_overload, deciding whether the overload registration may join
-#     the COMPILE phase (#1507).
+#     the COMPILE phase (#1507);
+#   * _with_bucket, deciding whether a compile-time form nested in a sub's body
+#     may be hoisted ahead of the sub's form (#6003).
 # A second copy would drift, and the cost of drifting is a SILENT WRONG: a form
 # hoisted above its `let` reads the promoted package CELL of the same name while
 # the code around it keeps using the `let` binding — two variables, no error.
+# The TEXT may already carry a rename pass's spelling (`$lex__file__0`: the
+# span pass renames the PPI tokens in place), so the name matches with or
+# without the suffix.
 sub text_refs_let_bound {
   my ($text, $lb) = @_;
   return 0 unless $lb && %$lb;
   for my $lv (keys %$lb) {
     (my $bare = $lv) =~ s/^[\$\@\%]//;
     $bare =~ s/__(?:lex|file|shadow)__\d+$//;
-    return 1 if $text =~ /[\$\@\%]\s*\{?\s*\Q$bare\E\b/;
+    return 1 if $text =~ /[\$\@\%]\s*\{?\s*\Q$bare\E(?:__(?:lex|file|shadow)__\d+)?\b/;
   }
   return 0;
 }

@@ -2825,7 +2825,11 @@ sub parse {
         # its sub_info record carries writes_args only, #2860).
         if (defined $self->_proto_or_sig_str($child)
             && !$self->_is_pure_prototype($child)) {
-          my @raw = $self->_fallback_stmt($child);
+          # Its definition (and a compile-time form hoisted ahead of it out
+          # of its body, #6003) joins the #55 interleave at _def_pos, as a
+          # native sub's does -- not the section head, where it ran before
+          # every `use` / BEGIN above it.
+          my @raw = $self->_fallback_stmt($child, def_pos => _def_pos($child));
           push @defs, @raw;
           push @def_lines, (_def_pos($child)) x @raw;
           next;
@@ -11959,12 +11963,14 @@ sub _lower_named_sub_stmt {
     # s473w shipped and the s480 review removed.
     my $refs_letbound = Pl::Parser::text_refs_let_bound(
       $first->content, $self->{_let_bound_vars} // {});
+    # Its definition joins the #55 interleave at _def_pos, as the top-level
+    # route's does (#6003).
     my @out;
     if ($refs_letbound) {
-      @out = $self->_fallback_stmt($first);
+      @out = $self->_fallback_stmt($first, def_pos => _def_pos($first));
     } else {
       local $self->{_let_bound_vars} = {};
-      @out = $self->_fallback_stmt($first);
+      @out = $self->_fallback_stmt($first, def_pos => _def_pos($first));
     }
     return (@out, $self->_lower_block(\@rest, $vi, $tail_ctx));
   }
@@ -16806,10 +16812,16 @@ sub _fallback_stmt_capture {
   # before runtime), so every sub is defined before any BEGIN runs and every
   # BEGIN runs before the runtime code (matching v1/Perl).  preamble/
   # declarations (defvars from an inner `our`, etc.) still go to _captured_decls.
-  my $defs_target = $opt{sched} ? $self->{_sched_defs} : $self->{_captured_decls};
+  # A sub definition v1 owns (`def_pos`) joins the same interleave at its
+  # definition's position (_def_pos), as ONE entry: its lines, the forms
+  # hoisted ahead of it first.
+  my $pos = $opt{sched} ? _src_pos($stmt) : $opt{def_pos};
+  my $defs_target = defined $pos ? $self->{_sched_defs} : $self->{_captured_decls};
+  my @defs = @{ $cap->{defs} };
+  @defs = (join "\n", @defs) if defined $opt{def_pos} && @defs;
   push @{ $self->{_captured_decls} }, @{ $cap->{decls} };
-  push @$defs_target, @{ $cap->{defs} };
-  push @{ $self->{_sched_lines} }, (_src_pos($stmt)) x @{ $cap->{defs} } if $opt{sched};
+  push @$defs_target, @defs;
+  push @{ $self->{_sched_lines} }, ($pos) x @defs if defined $pos;
   my @runtime = @{ $cap->{runtime} };
   $self->{_let_bound_vars} = \%saved_lb if $confines;
   return (@runtime ? join("\n", @runtime) : undef, $opens);
