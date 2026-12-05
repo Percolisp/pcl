@@ -21,7 +21,7 @@ use FindBin qw($RealBin);
 
 my $root = "$RealBin/../..";
 plan skip_all => 'sbcl not found' if !`which sbcl 2>/dev/null`;
-plan tests => 7;
+plan tests => 8;
 
 my $dist = tempdir(CLEANUP => 1);
 mkdir "$dist/t" or die "$dist/t: $!";
@@ -124,3 +124,16 @@ my $rows = do { open my $rf, '<', $rowsf or die "no rows file: $!"; local $/; <$
 like($rows, qr{\tRead contents of /tmp/XXXX correctly\t.*\n(?s:.*)\tkept /tmp/cpan-board\.log\t}m,
      'a random /tmp component is /tmp/XXXX in the row file, a named one is kept')
   or diag($rows);
+
+# THE TAINT SWITCH (s547a, the CPAN-R rule's AMENDMENT 1; PCLDistPrereq::dist_perl_switches):
+# the perl oracle runs a `#!perl -T` file with -T, as `make test` does -- without it
+# perl dies at once ("-T" is on the #! line, it must also be used on the command line).
+my $tdist = tempdir(CLEANUP => 1);
+mkdir "$tdist/t" or die "$tdist/t: $!";
+open my $tf, '>', "$tdist/t/taint.t" or die;
+print $tf "#!perl -T\n" . 'print "1..1\n"; print ${^TAINT} ? "ok 1\n" : "not ok 1\n";' . "\n";
+close $tf;
+my $tcache = tempdir(CLEANUP => 1);
+my $tout = `cd / && PCL_ORACLE_CACHE="$tcache" "$root/tools/run-dist-t.pl" --oracle-only "$tdist" t/taint.t 2>&1`;
+like($tout, qr/^PERL\t1\t\t1\t0\t0$/m, 'the perl oracle runs a `#!perl -T` file tainted (the switch passed, as `make test` does)')
+  or diag($tout);

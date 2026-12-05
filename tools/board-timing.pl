@@ -327,11 +327,22 @@ sub timed {
   return ($st, $w1 - $w0, ($t1[2] - $t0[2]) + ($t1[3] - $t0[3]), $w0);
 }
 
-sub inc_flags {
+sub inc_dirs {
   my ($w) = @_;
   # THE ONE @INC rule of a dist's test file (PCLDistPrereq::dist_inc_dirs, s547a).
-  return join ' ', map { "-I$_" } PCLDistPrereq::dist_inc_dirs($w->{dist}, no_dist_lib => $w->{ndl},
-                                                                 extra => [map { abs_path($_) // $_ } @{ $w->{inc} }]);
+  return PCLDistPrereq::dist_inc_dirs($w->{dist}, no_dist_lib => $w->{ndl},
+                                      extra => [map { abs_path($_) // $_ } @{ $w->{inc} }]);
+}
+sub inc_flags { my ($w) = @_; return join ' ', map { "-I$_" } inc_dirs($w) }
+
+# perl's switches for the test file: THE ONE RULE (PCLDistPrereq::dist_perl_switches,
+# s547a AMENDMENT 1) -- inc_flags' directories and, for a file whose first line
+# holds a taint switch, that switch first and the run's PERL5LIB as -I dirs after
+# them, as `make test` passes them.  (pl2cl's -I flags stay inc_flags.)
+sub perl_flags {
+  my ($w) = @_;
+  return join ' ', PCLDistPrereq::dist_perl_switches($w->{t}, inc => [inc_dirs($w)], perl5lib => perl5lib($w),
+                                                     perl5opt => $ENV{PERL5OPT});
 }
 
 sub perl5lib {
@@ -362,7 +373,7 @@ sub perl_run {
   my $prec = "$tmp/perl.rec";
   unlink $prec;
   my $helper = $run_mode ? '-I' . perl_helper() . ' -MPCLBTRun ' : '';
-  my ($st, $wall, $cpu) = timed("timeout -k 5 $to $^X $helper" . inc_flags($w) . " $w->{t} >$o 2>/dev/null </dev/null",
+  my ($st, $wall, $cpu) = timed("timeout -k 5 $to $^X $helper" . perl_flags($w) . " $w->{t} >$o 2>/dev/null </dev/null",
                                 $w->{dist}, { PERL5LIB => perl5lib($w), PCL_BT_PERL_OUT => $prec, PCL_BT_PERL_LATE => undef });
   my $tap = PCLTap::parse_tap(slurp($o));
   my %p = (wall => $wall, cpu => $cpu, rc => $st >> 8, sig => $st & 127, tap => $tap, load => $load);
@@ -374,13 +385,13 @@ sub perl_run {
     $p{q_init} = 0;    # perl left before its run phase (a skip in BEGIN)
   }
   if ($perl_c) {    # perl -c: the compile phase alone (the cross-check of the INIT/END clock)
-    my ($cst, $cw) = timed("timeout -k 5 $to $^X -c " . inc_flags($w) . " $w->{t} >/dev/null 2>&1 </dev/null",
+    my ($cst, $cw) = timed("timeout -k 5 $to $^X -c " . perl_flags($w) . " $w->{t} >/dev/null 2>&1 </dev/null",
                            $w->{dist}, { PERL5LIB => perl5lib($w) });
     $p{q_c_wall} = $cw;
   }
   if ($perl_late && ($rep // 1) == 1) {   # once (rep 1) more with the require hook: perl's run-time `require`s, timed
     unlink $prec;
-    timed("timeout -k 5 $to $^X $helper" . inc_flags($w) . " $w->{t} >/dev/null 2>&1 </dev/null",
+    timed("timeout -k 5 $to $^X $helper" . perl_flags($w) . " $w->{t} >/dev/null 2>&1 </dev/null",
           $w->{dist}, { PERL5LIB => perl5lib($w), PCL_BT_PERL_OUT => $prec, PCL_BT_PERL_LATE => 1 });
     my %l = slurp($prec) =~ /^(\w+)=(\S*)$/mg;
     @p{qw(q_late_wall q_late_cpu q_late_n)} = map { $l{$_} // '' } qw(late_w late_c late_n);

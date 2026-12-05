@@ -128,12 +128,16 @@ sub dist_copy {
 # COPY/REL of the copy at COPY of the distribution at ROOT, under CMD (perl, or
 # the command under test).  The -I directories are the ones the rule finds in
 # ROOT (default COPY), named under COPY: the argv is made BEFORE the copy is
-# (a fresh copy is made at the spawn), so the copy cannot be asked.
+# (a fresh copy is made at the spawn), so the copy cannot be asked.  The taint
+# switch of the file's first line goes first, to perl and to PCL alike
+# (PCLDistPrereq::dist_perl_switches; the CPAN-R rule's AMENDMENT 1), read from
+# ROOT/REL: the reducer's candidate at COPY/REL runs as its original ran.  The
+# world has no PERL5LIB / PERL5OPT to carry (child_env deletes both).
 sub dist_command {
     my ($cmd, $copy, $rel, $root) = @_;
     $root //= $copy;
     my @inc = map { $copy . substr($_, length $root) } PCLDistPrereq::dist_inc_dirs($root);
-    return (@$cmd, (map { "-I$_" } @inc), "$copy/$rel");
+    return (@$cmd, PCLDistPrereq::dist_perl_switches("$root/$rel", inc => \@inc), "$copy/$rel");
 }
 
 1;

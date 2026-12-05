@@ -624,14 +624,18 @@ my %CORPUS = (
     #   walk_max                clause 4: everything admitted among the first N walked
     #   file_cap                clause 6: the first N admitted files of a distribution
     #   admit_timeout           clause 6: seconds per perl run
+    #   amendment               the rule's amendments in force (1: the taint switch of a test
+    #                           file's first line is passed, PCLDistPrereq::dist_perl_switches);
+    #                           a walk's journal is bound to it (work/params.json)
     cpanr => {
         name => 'cpanr', label => 'CPAN-R', area => 'cpanr',
         upstream => $CPANR_MIRROR, mirror => $CPANR_MIRROR, frame => $CPANR_FRAME, salt => $CPANR_SALT,
         select => 'dists', layout => 'dist', sample => 150, walk_max => 1500, cap => 2, file_cap => 20,
-        admit_timeout => 60, half => { %PWC_HALF_A }, confine => 1, dir_fn => 'cpanr_dir',
+        admit_timeout => 60, amendment => 1, half => { %PWC_HALF_A }, confine => 1, dir_fn => 'cpanr_dir',
         kind => 'the test files of pure-Perl CPAN distributions that need NOTHING but core perl (no XS; lib/ and t/*.t;'
               . ' every requires of runtime, build and test core in this perl) -- no Makefile.PL / Build.PL is run;'
-              . ' each test file run from its distribution\'s root with -I t/lib -I lib, no arguments, an empty STDIN',
+              . ' each test file run from its distribution\'s root with the taint switch of its first line (as `make test`),'
+              . ' -I t/lib -I lib, no arguments, an empty STDIN',
         manifest => 'baselines/cpanr-corpus.tsv', causes => 'baselines/cpanr-causes.tsv',
         history  => 'baselines/cpanr-history.tsv', outdir => '.cpanr',
         title    => 'the MANIFEST of the third kind of program, a random sample of pure-Perl CPAN distributions\' own tests (tools/rosetta-corpus --corpus cpanr; docs/rosetta-plan.md section 9)',

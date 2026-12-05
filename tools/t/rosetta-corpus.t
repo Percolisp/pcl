@@ -35,6 +35,8 @@ use Digest::SHA ();
 use JSON::PP ();
 use PCLPaths ();
 use PCLConfine ();
+use PCLEveryday ();
+use PCLDistPrereq ();
 
 my $TOOL  = "$RealBin/../rosetta-corpus";
 my $SMOKE = "$RealBin/../everyday-smoke.pl";
@@ -954,6 +956,10 @@ sub meta_json {
         prereqs => { runtime => { requires => { strict => 0, %{ $req || {} } } } } });
 }
 sub ok_t { my ($n, @extra) = @_; return join('', "use strict;\n", @extra, qq{print "1..1\\nok 1 - $n\\n";\n}) }
+# (AMENDMENT 1: a `#!perl -T` file runs with -T -- perl dies at once without it -- and prints ${^TAINT};
+#  a `#!/usr/bin/perl -w` file gets no switch: perl applies -w itself and prints $^W)
+my $T_TAINT = q{#!perl -T} . "\n" . q{use strict; print "1..1\nok 1 - taint ${^TAINT}\n";} . "\n";
+my $T_WARN  = q{#!/usr/bin/perl -w} . "\n" . q{use strict; print "1..1\nok 1 - warn $^W\n";} . "\n";
 # A distribution: name, files (rel => text), how its archive is made.
 sub dist_files {
     my ($name, %f) = @_;
@@ -990,7 +996,7 @@ my %SPEC = (
     unpack    => [half_name('Synth-Evil', 1), 'EVIL', 'dotdot'],
     unpacklnk => [half_name('Synth-Link', 1), 'LINKY', 'link'],
     xs        => [half_name('Synth-Xs', 1), 'XSA', { 'Xs.xs' => "/* xs */\n" }],
-    ctest     => [half_name('Synth-Ctest', 1), 'CTEST', { 't/helper.c' => "/* a C file inside t/ is not xs */\n" }],
+    ctest     => [half_name('Synth-Ctest', 1), 'CTEST', { 't/helper.c' => "/* a C file inside t/ is not xs */\n", 't/01-taint.t' => $T_TAINT }],
     nolib     => [half_name('Synth-Nolib', 1), 'NOLIB', 'nolib'],
     notests   => [half_name('Synth-Notests', 1), 'NOTESTS', 'notests'],
     ships     => [half_name('Synth-Ships', 1), 'SHIPS', { 'lib/List/Util.pm' => "package List::Util; 1;\n" }],
@@ -1015,7 +1021,7 @@ my %SPEC = (
     cap3      => [half_name('Synth-CapThree', 1), 'CAPPY', {}],
     group     => [half_name('Synth-Group', 1), 'GROUP', { 't/00-ok.t' => qq{print "1..2\\nok 1\\nok 2\\n";\n},
                      't/b-diff.t' => qq{print "1..2\\nok 1\\nok 2 - b\\n";\n} }],
-    tie       => [half_name('Synth-Tie', 1), 'TIEA', {}],
+    tie       => [half_name('Synth-Tie', 1), 'TIEA', { 't/01-warn.t' => $T_WARN }],
     halfb1    => [half_name('Synth-Bee', 0), 'BEE', {}],
     halfb2    => [half_name('Synth-Bzz', 0), 'BZZ', {}],
 );
@@ -1073,7 +1079,7 @@ is(tree_digest("$TMP/kind-files/$ROLE{files}{name}-1.0"), tree_digest("$TMP/kind
 # distribution differ; a test file without an expectation is not a program.
 my $GD = "$TMP/group-corpus";
 for my $g (['Gx-One', { 't/a.t' => ok_t('a'), 't/b-diff.t' => qq{print "1..2\\nok 1\\nok 2\\n";\n}, 't/c-unblessed.t' => qq{exit 1;\n} }],
-           ['Gx-Two', { 't/a.t' => ok_t('two') }]) {
+           ['Gx-Two', { 't/a.t' => ok_t('two'), 't/t-taint.t' => $T_TAINT, 't/w.t' => $T_WARN }]) {
     my ($n, $f) = @$g;
     my %files = dist_files($n, %$f);
     write_file("$GD/cpanr/$n/$_", $files{$_}) for keys %files;
@@ -1092,16 +1098,32 @@ print @lines;
 exit $st;
 FAKE
 chmod 0755, $CFAKE;
-my ($go, $grc) = smoke('--corpus', $GD, '--layout', 'dist', '--bless-expect', map { "$GD/cpanr/$_" } 'Gx-One/t/a.t', 'Gx-One/t/b-diff.t', 'Gx-Two/t/a.t');
+my ($go, $grc) = smoke('--corpus', $GD, '--layout', 'dist', '--bless-expect', map { "$GD/cpanr/$_" } 'Gx-One/t/a.t', 'Gx-One/t/b-diff.t',
+                       'Gx-Two/t/a.t', 'Gx-Two/t/t-taint.t', 'Gx-Two/t/w.t');
 is($grc, 0, 'dist layout: --bless-expect admits a distribution\'s test files by path') or diag($go);
 like($go, qr{^blessed cpanr/Gx-One/t/a\.t }m, 'dist layout: a program is <area>/<Name>/t/<file>');
 ok(-f "$GD/cpanr/Gx-One/t/a.t.expect" && !-e "$GD/cpanr/Gx-One/t/c-unblessed.t.expect", 'dist layout: the expectation beside the test file');
+is(slurp("$GD/cpanr/Gx-Two/t/t-taint.t.expect"), "1..1\nok 1 - taint 1\n",
+   'AMENDMENT 1: a `#!perl -T` test file is admitted -- perl ran it with -T, as `make test` does');
+is(slurp("$GD/cpanr/Gx-Two/t/w.t.expect"), "1..1\nok 1 - warn 1\n", 'AMENDMENT 1: a `#!/usr/bin/perl -w` file: perl applies -w itself');
+is_deeply([PCLEveryday::dist_command(['PCL'], '/copy', 't/t-taint.t', "$GD/cpanr/Gx-Two")], ['PCL', '-T', '-I/copy/lib', '/copy/t/t-taint.t'],
+          'AMENDMENT 1: the command of a `#!perl -T` file carries -T first, PCL\'s as perl\'s (dist_command, the ONE rule)');
+is_deeply([PCLEveryday::dist_command(['PCL'], '/copy', 't/w.t', "$GD/cpanr/Gx-Two")], ['PCL', '-I/copy/lib', '/copy/t/w.t'],
+          'AMENDMENT 1: a `#!/usr/bin/perl -w` file gets no switch');
+write_file("$TMP/taint-t/t.t", q{#!/usr/bin/perl -wt} . "\nprint 1;\n");
+is_deeply([PCLDistPrereq::dist_perl_switches("$TMP/taint-t/t.t", inc => ['/i'], perl5lib => '/p1:/p2', perl5opt => '-Mstrict')],
+          ['-t', '-I/i', '-I/p1', '-I/p2', '-Mstrict'],
+          'AMENDMENT 1: -t too; under taint PERL5LIB\'s dirs follow as -I and PERL5OPT\'s words after them, as the harness passes them');
+is_deeply([PCLDistPrereq::dist_perl_switches("$GD/cpanr/Gx-Two/t/w.t", inc => ['/i'], perl5lib => '/p1')], ['-I/i'],
+          'AMENDMENT 1: no taint switch, no PERL5LIB -I (perl reads PERL5LIB itself)');
 ($go) = smoke('--corpus', $GD, '--layout', 'dist', '--pcl', $CFAKE, '--list');
-is_deeply([split /\n/, $go], ['cpanr/Gx-One/t/a.t', 'cpanr/Gx-One/t/b-diff.t', 'cpanr/Gx-Two/t/a.t'],
+is_deeply([split /\n/, $go], ['cpanr/Gx-One/t/a.t', 'cpanr/Gx-One/t/b-diff.t', 'cpanr/Gx-Two/t/a.t', 'cpanr/Gx-Two/t/t-taint.t', 'cpanr/Gx-Two/t/w.t'],
           'dist layout: the corpus\'s programs are the test files WITH an expectation');
 ($go, $grc) = smoke('--corpus', $GD, '--layout', 'dist', '--label', 'CPAN-R', '--pcl', $CFAKE, '--outdir', "$TMP/group-out", '--baseline', 'none');
-like($go, qr/^CPAN-R: 1 of 2 distributions identical to perl \(50\.0 %\) -- \S+ gen v2-TEST\nfiles: 2 of 3$/m,
-     'THE GROUP RULE: one differing file makes its distribution differ (1 of 2 distributions, 2 of 3 files)');
+like($go, qr/^CPAN-R: 1 of 2 distributions identical to perl \(50\.0 %\) -- \S+ gen v2-TEST\nfiles: 4 of 5$/m,
+     'THE GROUP RULE: one differing file makes its distribution differ (1 of 2 distributions, 4 of 5 files)');
+is(slurp("$TMP/group-out/cpanr/Gx-Two/t/t-taint.t.out"), "1..1\nok 1 - taint 1\n",
+   'AMENDMENT 1: the command under test got -T too (the stand-in runs perl with its argv: without -T perl dies)');
 ok(!-e "$GD/cpanr/Gx-One/t/a.t.out" && !grep({ /\.out\z/ } glob("$GD/cpanr/*/t/*")), 'dist layout: the run writes nothing into the corpus');
 like(slurp("$TMP/group-out/cpanr/Gx-One/t/b-diff.t.out"), qr/NOT WHAT PERL SAID/, 'dist layout: the outputs beside the run, under <Name>/t/');
 
@@ -1149,11 +1171,16 @@ like(slurp("$CD/BUILD-INFO"), qr/^file-cap\t1$/m, 'cpanr build: and counted `fil
 is_deeply([sort map { m{/t/([^/]+)\.expect\z} } glob("$CD/corpus/cpanr/$FN/t/*.expect")], ['00-ok.t', '06-ok.t'],
           'cpanr build: an admitted distribution keeps its first --file-cap admitted files\' expectations');
 like(slurp("$CD/corpus/cpanr/$FN/t/00-ok.t.expect"), qr/^# v1 helped$/m, 'cpanr build: a test file runs with -I lib and -I t/lib, from its root');
+is(join(' ', map { $FR{"$ROLE{$_->[0]}{name}/$_->[1]"} // 'unjudged' } [ctest => '01-taint.t'], [tie => '01-warn.t']), 'admitted admitted',
+   'cpanr build: AMENDMENT 1 -- a `#!perl -T` file and a `#!/usr/bin/perl -w` file are admitted (confined)');
+is(slurp("$CD/corpus/cpanr/$ROLE{ctest}{name}/t/01-taint.t.expect"), "1..1\nok 1 - taint 1\n", 'cpanr build: the `#!perl -T` file ran tainted');
+like(slurp("$CD/BUILD-INFO"), qr/^admission\t.*; amendment 1: the taint switch of a test file's first line is passed/m,
+     'cpanr build: BUILD-INFO names the amendment in force');
 ok(!-e "$CD/corpus/cpanr/$ROLE{allbad}{name}" && !-e "$CD/corpus/cpanr/$ROLE{xs}{name}", 'cpanr build: a refused distribution leaves the corpus');
 ok(!glob("$CD/work/unpack/*"), 'cpanr build: every unpack directory is removed after its verdict');
 my $cinfo = slurp("$CD/BUILD-INFO");
 like($cinfo, qr/^distributions\t6$/m, q(cpanr build: N = 6 distributions));
-like($cinfo, qr/^files\t8$/m, q(cpanr build: F = 8 files));
+like($cinfo, qr/^files\t10$/m, q(cpanr build: F = 10 files));
 like($cinfo, qr/^walk-ended\tthe half RAN OUT: everything it admits$/m, 'cpanr build: running out is not an error');
 like($cinfo, qr/^other-half-candidates\t2$/m, 'cpanr build: half B is counted, nothing else of it');
 my $ceverything = join('', $bo, $cinfo, map { slurp($_) } "$CD/WALK.tsv", "$CD/refused/REASONS.tsv", "$CD/MODULES.tsv", "$CD/build.log",
@@ -1212,7 +1239,7 @@ my $GN = $ROLE{group}{name};
 write_file("$ROOT/baselines/cpanr-causes.tsv", $HEAD . "cpanr/$GN/t/b-diff.t\tDIFF\t2\tSILENT\tUNREDUCED #2104\n");
 write_file("$ROOT/baselines/cpanr-history.tsv", "# cpanr-history.tsv (test)\n# date\tsha\tgen\tsame\ttotal\tby-area\n");
 ($ro, $rrc) = tool('--corpus', 'cpanr', 'run', '--dir', $CD, '--pcl', $CFAKE, '--timeout', 10, '--outdir', "$TMP/cpanr-out");
-like($ro, qr/^CPAN-R: 5 of 6 distributions identical to perl \(83\.3 %\) -- \S+ gen v2-TEST\nfiles: 7 of 8$/m,
+like($ro, qr/^CPAN-R: 5 of 6 distributions identical to perl \(83\.3 %\) -- \S+ gen v2-TEST\nfiles: 9 of 10$/m,
      'cpanr run: THE NUMBER counts distributions, and the files line under it');
 like($ro, qr/^buckets: NEW 0, FIXED 0, MOVED 0, UNEXPLAINED 0, STALE 0$/m, 'cpanr run: against its own cause table');
 like($ro, qr/^everyday-smoke: confined \(bubblewrap;/m, 'cpanr run: confined');

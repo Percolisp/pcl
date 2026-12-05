@@ -111,6 +111,15 @@ my $out  = "/tmp/run-dist-t_$$.out";
 my ($prereq, $prereq_notes) = PCLDistPrereq::built_prereq_blibs(dist => $dist);
 my @prereq_dirs = PCLDistPrereq::perl5lib_dirs($prereq);
 my $run_perl5lib = join ':', @prereq_dirs, grep { defined && length } $ENV{PERL5LIB};
+# The perl ORACLE's switches: THE ONE RULE's (PCLDistPrereq::dist_perl_switches,
+# s547a AMENDMENT 1): the -I dirs above and, for a file whose first line holds
+# a taint switch, that switch first and the run's PERL5LIB as -I dirs after
+# them, as `make test` passes them (under taint perl ignores PERL5LIB).  For a
+# file with no taint switch this is exactly $iflags, so its oracle cache key
+# does not move.  PCL's side needs nothing: pl2cl reads the program's own #!
+# line (tools/lib/PCLSwitches.pm), and PCL applies no taint checks (listed).
+my $oflags = join ' ', PCLDistPrereq::dist_perl_switches($tfile, inc => \@inc, perl5lib => $run_perl5lib,
+                                                         perl5opt => $ENV{PERL5OPT});
 {
   my $hdr = $summary_only || $oracle_only ? \*STDOUT : \*STDERR;
   printf $hdr "PREREQ\tadded\t%s %s (box perl %s) from %s\n", $_->{module}, $_->{built},
@@ -133,7 +142,9 @@ my $run_perl5lib = join ':', @prereq_dirs, grep { defined && length } $ENV{PERL5
 #
 # CACHED under $PCL_ORACLE_CACHE (default ~/.pcl-cache/oracle/), keyed by the
 # oracle perl (its version, or a non-default binary's path + size + mtime),
-# the t-file's real path + size + mtime, and the @INC / PERL5LIB the run uses
+# the t-file's real path + size + mtime, and the switches / PERL5LIB the run
+# uses ($oflags: the -I dirs, and the taint switch where the file's first line
+# holds one -- s547a, so that change re-measured those files alone)
 # -- so after the first board run the oracle costs nothing.  The key cannot
 # see a module installed on the box (which changes perl's skips): the round
 # run passes --refresh-oracle.  A timed-out oracle is never cached.
@@ -145,7 +156,7 @@ sub oracle_lines {
     : sprintf('perl %vd %s', $^V, $^X);
   my @ts = stat($tfile);
   my $key = Digest::MD5::md5_hex(join "\0", $who, abs_path($tfile), $ts[7], $ts[9],
-                                 $iflags, $run_perl5lib);
+                                 $oflags, $run_perl5lib);
   my $cdir = $ENV{PCL_ORACLE_CACHE} // "$ENV{HOME}/.pcl-cache/oracle";
   my $cfile = "$cdir/$key";
   if (!$refresh_oracle && open(my $c, '<', $cfile)) {
@@ -156,7 +167,7 @@ sub oracle_lines {
   my $t0 = Time::HiRes::time();
   my ($st) = do {
     local $ENV{PERL5LIB} = $run_perl5lib if length $run_perl5lib;
-    PCLProc::run_isolated("timeout -k 5 $oracle_to $perl $iflags $tfile >$pout 2>/dev/null </dev/null");
+    PCLProc::run_isolated("timeout -k 5 $oracle_to $perl $oflags $tfile >$pout 2>/dev/null </dev/null");
   };
   my $secs = sprintf '%.2f', Time::HiRes::time() - $t0;
   my $text = '';

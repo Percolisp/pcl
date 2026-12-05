@@ -29,6 +29,8 @@ use JSON::PP ();
 use Module::Metadata ();
 use version ();
 use File::Basename qw(basename);
+use TAP::Parser::Source ();
+use TAP::Parser::SourceHandler::Perl ();
 
 # THE @INC RULE of a dist's own t/ run (s547a moved it here; rule 11): the
 # directories a test file of the dist at DIST gets as -I, in this order --
@@ -45,6 +47,46 @@ sub dist_inc_dirs {
   push @inc, "$dist/lib" if !$a{no_dist_lib};
   push @inc, @{ $a{extra} || [] };
   return grep { -d } @inc;
+}
+
+# THE PERL SWITCHES of a dist's test file FILE (the CPAN-R rule's AMENDMENT 1,
+# s547a; docs/rosetta-plan.md 9): what `make test` passes.  The standard
+# harness reads the file's first line and passes the taint switch core
+# TAP::Parser::SourceHandler::Perl->get_taint finds there (`-T` or `-t`);
+# every other switch of a #! line perl applies by itself when it reads the
+# script.  Without it perl dies at once on a `#!perl -T` file ("-T" is on the
+# #! line, it must also be used on the command line).  Under taint perl
+# ignores PERL5LIB and PERL5OPT, so the harness passes PERL5LIB's directories
+# as -I switches AFTER the others, and PERL5OPT's words after those
+# (TAP::Parser::SourceHandler::Perl::_mangle_switches); the same here.
+#   dist_perl_switches(FILE, inc => [DIR...], perl5lib => P, perl5opt => O)
+#     -> ('-T' | '-t', -I each inc DIR, -I each PERL5LIB DIR, PERL5OPT words)
+#        or, with no taint switch, (-I each inc DIR) alone
+# The inc DIRs are the rule's (dist_inc_dirs); the caller names them where
+# the test runs (a copy).  ONE function for every runner of a dist's test
+# file, perl's side and PCL's alike (PCL accepts -T / -t and says on STDERR
+# that it applies no taint checks: docs/not-supported.md).
+sub dist_perl_switches {
+  my ($file, %a) = @_;
+  my @inc = map { "-I$_" } @{ $a{inc} || [] };
+  my $t = TAP::Parser::SourceHandler::Perl->get_taint(_first_line($file));
+  return @inc if !defined $t;
+  require Config;
+  require Text::ParseWords;
+  my $sep = $Config::Config{path_sep};
+  return ("-$t", @inc, (map { "-I$_" } grep { length } split /\Q$sep\E/, $a{perl5lib} // ''),
+          (defined $a{perl5opt} && length $a{perl5opt} ? Text::ParseWords::shellwords($a{perl5opt}) : ()));
+}
+
+# A script's first line as the harness reads it (TAP::Parser::Source's
+# shebang: the first BLK_SIZE bytes, up to the first newline), without its
+# process-wide cache: a corpus tool may judge two files at one path.
+sub _first_line {
+  my ($file) = @_;
+  open my $fh, '<:raw', $file or die "PCLDistPrereq: cannot read $file: $!\n";
+  defined(read $fh, my $buf, TAP::Parser::Source::BLK_SIZE()) or die "PCLDistPrereq: cannot read $file: $!\n";
+  close $fh;
+  return $buf =~ /(.*)/ ? $1 : undef;
 }
 
 # The dist's requirements: { module => minimum version string ('0' = any) }.

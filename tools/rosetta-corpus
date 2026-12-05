@@ -1026,7 +1026,8 @@ sub build_dists {
     # The journal belongs to ONE frame and ONE set of the rule's numbers: a slice
     # with others would decide its candidates by another rule.
     my $params = JSON::PP->new->canonical->encode({ frame => $fsha, sample => $sample, walk_max => $walk_max,
-                                                    file_cap => $file_cap, timeout => $timeout, cap => $cap, salt => $C->{salt} });
+                                                    file_cap => $file_cap, timeout => $timeout, cap => $cap, salt => $C->{salt},
+                                                    amendment => $C->{amendment} // 0 });
     if (defined(my $was = slurp("$dir/work/params.json"))) {
         chomp $was;
         die "rosetta-corpus: this walk was begun with $was, not $params -- remove $dir/work/journal.jsonl,"
@@ -1169,7 +1170,7 @@ sub decide_dist {
 # The walk's end: every record written out, the counts.
 sub finish_dists {
     my ($dir, $say, $c, $j, $walked, $admitted, $why_end, $frame, $fsha, $head, $lines, $names, $n_other, $mirror, $rule) = @_;
-    my (%n, %fr, %mods, $bytes, $fetched, $file_cap, $files_adm);
+    my (%n, %fr, %mods, $bytes, $fetched, $fetched_now, $file_cap, $files_adm);
     my @walk;
     for my $k (@$c[0 .. $walked - 1]) {
         my $r = $j->{ $k->{name} } // die "rosetta-corpus: position $k->{pos} was walked without a verdict\n";
@@ -1177,6 +1178,7 @@ sub finish_dists {
         # (a tarball found on disk was fetched by an earlier slice of this walk: every one counts)
         $bytes += $r->{bytes} // 0;
         $fetched++ if defined $r->{tarball};
+        $fetched_now++ if $r->{fetched};
         $mods{$_}++ for @{ $r->{modules} || [] };
         $fr{$_} += $r->{file_reasons}{$_} for keys %{ $r->{file_reasons} || {} };
         $file_cap += $r->{'file-cap'} // 0;
@@ -1212,13 +1214,16 @@ sub finish_dists {
         [verdicts => $verdicts], ['file-reasons' => $freasons], ['file-cap' => $file_cap // 0],
         [distributions => scalar @$admitted], [files => $files_adm // 0], [authors => scalar keys %auth],
         ['tarballs-fetched' => $fetched // 0], ['megabytes-fetched' => sprintf('%.1f', ($bytes // 0) / 1e6)],
-        [admission => "--timeout $rule->{timeout}, three runs, exit 0, not a 1..0 skip-all"]));
+        ['tarballs-fetched-by-this-walk' => $fetched_now // 0],
+        [admission => "--timeout $rule->{timeout}, three runs, exit 0, not a 1..0 skip-all"
+                      . ($C->{amendment} ? "; amendment $C->{amendment}: the taint switch of a test file's first line is passed,"
+                                           . ' as `make test` does' : q())]));
     $say->(sprintf("\nbuild: %d names in the frame, %d in half %s; walked %d (stop position %d: %s)\n", scalar keys %$names,
                    scalar @$c, $C->{half}{name}, $walked, $stop, $why_end));
     $say->("build: verdicts: $verdicts\n");
     $say->("build: files refused: " . ($freasons || 'none') . "; file-cap " . ($file_cap // 0) . "\n");
-    $say->(sprintf("build: ADMITTED %d distributions, %d files, %d authors; %d tarballs fetched, %.1f MB\n",
-                   scalar @$admitted, $files_adm // 0, scalar keys %auth, $fetched // 0, ($bytes // 0) / 1e6));
+    $say->(sprintf("build: ADMITTED %d distributions, %d files, %d authors; %d tarballs fetched, %.1f MB (%d of them by this walk)\n",
+                   scalar @$admitted, $files_adm // 0, scalar keys %auth, $fetched // 0, ($bytes // 0) / 1e6, $fetched_now // 0));
     $say->(sprintf("build: non-core-dep, the modules that refuse the most distributions: %s\n",
                    join(', ', map { "$_ $mods{$_}" } @mt[0 .. ($#mt < 19 ? $#mt : 19)]) || 'none'));
     $say->("perl: $^X (" . sprintf('v%vd', $^V) . ")\n");
