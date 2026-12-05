@@ -1847,10 +1847,12 @@ sub _with_bucket {
 }
 
 # Run $code (which writes to the open `definitions` bucket) at indent 0 and
-# move the lines it wrote to the position $at records -- the start of the
-# sub form being written there (_process_sub_statement) -- after any form
-# hoisted there before, so source order holds among them.  A compile-time
-# form nested in the hoisted one stays inside it.
+# take the lines it wrote off the bucket's end into the record's pending list
+# ($at->[2], source order); _process_sub_statement splices them in at the
+# start of the sub's form ($at->[1]) once that form is complete -- not
+# before: an index into the bucket taken while the body is written (the
+# goto-label tagbody's start, _process_block) must not move under it.  A
+# compile-time form nested in the hoisted one stays inside it.
 sub _hoist_ahead_of_sub {
   my ($self, $at, $code) = @_;
   my $defs = $at->[0];
@@ -1862,9 +1864,7 @@ sub _hoist_ahead_of_sub {
     $code->();
   }
   $self->indent_level($indent);
-  my @form = splice @$defs, $n0;
-  splice @$defs, $at->[1], 0, @form;
-  $at->[1] += @form;
+  push @{ $at->[2] }, splice @$defs, $n0;
   return;
 }
 
@@ -7404,12 +7404,13 @@ sub _process_sub_statement {
   my $old_bucket = $self->_cur_bucket;
   my $old_indent = $self->indent_level;
   # Where this sub's form starts in `definitions`: a compile-time form in its
-  # body is hoisted to there (_with_bucket, #6003).
+  # body is hoisted to there (_with_bucket, #6003; spliced in at the end).
   local $self->{_open_sub_form} = $self->{_open_sub_form};
+  my $own_form;
   if ($self->environment->in_subroutine == 0 && !%{$self->lex_home->{_let_bound_vars} // {}}) {
     $self->_cur_bucket('definitions');
     my $defs = $self->_sections->[$self->_cur_section]{definitions};
-    $self->{_open_sub_form} = [$defs, scalar @$defs];
+    $own_form = $self->{_open_sub_form} = [$defs, scalar @$defs, []];
   } elsif ($is_nested_named) {
     # A nested NAMED sub must be hoisted OUT of the enclosing sub's form so it is
     # installed independently (callable before the outer runs).  The hoist works
@@ -7803,6 +7804,10 @@ sub _process_sub_statement {
   }
 
   $self->_emit("");
+
+  # The compile-time forms hoisted out of the body go ahead of the form.
+  splice @{ $own_form->[0] }, $own_form->[1], 0, @{ $own_form->[2] }
+    if $own_form && @{ $own_form->[2] };
 
   # Restore previous bucket and indent (indent was saved for hoisted inner subs)
   $self->_cur_bucket($old_bucket);
