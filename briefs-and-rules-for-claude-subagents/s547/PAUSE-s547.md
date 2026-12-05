@@ -195,3 +195,30 @@ Probe files and outputs: `~/pcl-agent-scratch/s547/review/pb/`.
   the samples measure 32 of 86, 43 of 105 and 0 of 12; STATUS has no row for the three samples;
   `baselines/rosetta-history.tsv` ends at 547 of 650 (2026-11-27): the 626 was never `--record`ed.
 * The PWC-IN number in the proposal (235) becomes 236 with s546b's merge: one digit to change at acceptance.
+
+## 00:0x -- 00:2x (12-06)  s546b MERGED = MAIN-READY-136 `ade6c029` (fast-forward; v2-18600)
+* Its report: `MERGE-READY: ade6c029` (on main `cc3a4b97`: no rebase needed by me).  corpus-diff the same ONE file
+  (`pack.t`), lib 55 SAME; the sweep 18,834, GATE clean; ir-conform 337 / 0; **PWC-IN 235 -> 236 of 242 (97.5 %)**, NEW
+  0 / FIXED 1 / MOVED 1; **PWC-A held, 457 of 472**, buckets 0; the companion quick 135 OK / 104 XDIFF, 0 NEW / 0 FIXED /
+  0 LOST, no file's counts differ from s546a's run; the full gate 382 / 12,828 PASS (END 00:01:29).
+* **`pwcin/00679` did not leave**: #6040's drop is fixed and the program then meets #684 (perl restores the match
+  variables after each element of a `map EXPR`; PCL keeps them) with #1916 behind it -- SILENT where it was loud,
+  re-keyed by edit.  Its spelling (`$'` interpolated into a pattern inside a map) is rare; **#684 itself carries no
+  `frequency` yet: to settle when the next fix batch is picked** (the `while (//g) {}` then `$1` idiom is its common
+  face).
+* MEMBER 3 (my ruling 2 on part 1): the boxed binding was timed, **+16.6 % wall with member 2 alone**, and taken away
+  by one line in `Pl/VarAnnotator.pm` through the binder's one resolver (`_sym_canon`): -1.1 % after, NO cost flag.
+  Its own wide A/B: 8 of 2,703 differ, all the unfreeze (`:box` -> `:str` / `:num`); the one RCDIFF (`App/Cpan.pm`)
+  is the same refusal on both sides.  Guard rows `Pl/t/raw-verdict-01.t` 79-80 fail on the base.
+* MY PROBE of member 3 (`review/pb/b5`): a scalar beside a same-named array and hash, read and written in every
+  element spelling (`$code [2]`, `$$code[1]`, `${$code}[0]`, `$#{$code}`, `"${code}x"`, `@code{qw(a b)}`), typed
+  scalars whose same-named aggregate takes strings, a scalar written through a reference: tree = perl on every value
+  (the one differing byte is an address my probe printed).  `b1` `b2` `b3` again on the final tree: as before.
+* #3165 closed with its rows (`op/attrhand.t` now stops at #322).  Triage 10 ordinary + 107 rare.
+* THE PPI BRANCH: the mirror's `pcl` = `3cd86dab` (fast-forward by the agent at MERGE-READY), `vendor/PPI` re-vendored
+  as `pcl`; 163 commits over upstream, 83 fix commits, 67 groups, 78 catalogued mis-lexes.
+* THE MERGE GATE on merged main (`review/legs/merge-gate-136.log`, `=== heavy.sh s547 leg END rc=0 2026-12-06
+  00:16:24`): `Files=382, Tests=12828`, `Result: PASS`; `ROSETTA: 626 of 650`, buckets 0; `EVERYDAY: 116 of 122` on
+  both runs, buckets 0.
+* Records: `review/apply-136.pl` (CLAUDE.md, STATUS.md, HISTORY.md), the session log, memory, the marker
+  `MAIN-READY-136`, the task store.

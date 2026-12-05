@@ -2,7 +2,7 @@
 
 Append new entries at the top. One section per session.
 
-## Session 547 (reviewing session, 2026-12-05 20:5x ..) -- opened from the s546 hand-over: the two stopped fix batches resumed; s546a MERGED = MAIN-READY-135 (PWC-A 450 -> 457 of 472, PWC-IN 230 -> 235 of 242); the third kind of sample briefed and its build started
+## Session 547 (reviewing session, 2026-12-05 20:5x ..) -- opened from the s546 hand-over: the two stopped fix batches resumed and MERGED = MAIN-READY-135 (s546a) and -136 (s546b): PWC-A 450 -> 457 of 472, PWC-IN 230 -> 236 of 242; the third kind of sample briefed and BUILT (137 CPAN distributions), its one run and the round held; the README proposal delivered
 
 The running notes are `briefs-and-rules-for-claude-subagents/s547/PAUSE-s547.md`; the resume brief is `s547/resume-1205.md`.
 
@@ -30,6 +30,29 @@ The running notes are `briefs-and-rules-for-claude-subagents/s547/PAUSE-s547.md`
   test file three times before PCL sees it; the number counts distributions whose every admitted file gives perl`s
   STDOUT and exit status.  Its build started in the slot s546b`s wait freed; its one run waits for both merges and
   the round.
+
+- **s546b MERGED = MAIN-READY-136 `ade6c029`** (fast-forward; v2-18600; its block is below).  Part 2 on the main that
+  holds s546a: the same one file in corpus-diff, the sweep 18,834, **PWC-IN 235 -> 236 of 242**, PWC-A held at 457, the
+  companion quick with no mover, the full gate 382 / 12,828.  ONE of its two sample programs left the table; the
+  other (`pwcin/00679`) lost its dropped statement and then ran into #684 (perl restores the match variables at a
+  block`s end; PCL keeps them): SILENT now where it was loud, re-keyed by edit.  The boxed binding its part 1 showed
+  was timed (+16.6 %) and removed by a third member -- the annotator asks the binder`s one resolver whether a `$x`
+  token is the scalar or an element of `@x` / `%x` (-1.1 % after, no cost flag).  The PPI branch `pcl` = `3cd86dab`
+  (163 commits over upstream, 67 groups, 78 catalogued mis-lexes); the fork pushed and pull request #459 refreshed
+  by the reviewing session after the merge.  The merge gate (`merge-gate-136.log`, END rc=0 00:16:24): 382 files /
+  12,828 rows PASS; `ROSETTA: 626 of 650`; `EVERYDAY: 116 of 122` twice; buckets 0.  My probes: the divide / match
+  table and the per-sigil capture table = perl (one row is #1916, the empty pattern); the annotator`s change probed
+  with a scalar beside a same-named array and hash in every element spelling = perl.
+- **Kind 3 BUILT, not run.**  The first walk admitted 117 distributions / 360 files of 1,500 walked; perl itself had
+  refused 146 files for a `-T` on their first line, so the rule was amended ONCE, before any PCL run (the taint switch
+  is passed as the standard harness passes it, through the one run rule the board shares): 137 distributions / 433
+  files.  874 of the 1,500 were refused for a dependency outside core perl (Moo 102, Moose 96, Test::Exception 89,
+  LWP::UserAgent 80 lead the list a later step with dependencies starts from).
+- **The README proposal (#5807) delivered** on its own branch for the owner (eight questions); three stale statements
+  of the old README found by running its commands, one of them a rule-12 finding: `write` with a `format` prints
+  nothing and says nothing (**#5962**).
+- **Held on the owner`s word (no new subtasks, 23:4x):** THE ROUND (`s547/s547r-prompt.md`, written) and with it
+  kind 3`s one run.
 
 ## Session s546b (Opus agent, 2026-12-05 00:49 .. 01:41, stopped on order with both members committed; resumed 2026-12-05 20:56 by a new agent from STOP.md, in two parts around s546a's merge; part 1 on the unrebased tree c2c475e7 over 701914a6, part 2 rebased onto 68b2bad4 = MAIN-READY-135, 22:3x .. 00:1x on 12-06) -- the second kind's two new ordinary causes: `[ /re/g ]` lexed as two divides (#6040, PPI group BO §81, fixed on the vendored branch) and a sigil-blind identity count on the capture promoter's eval-STRING path (#6041), and its knock-on on VarAnnotator's verdicts taken as a third member; `PWC-IN` 235 -> 236 of 242 (pwcin/00679 runs on into a pre-existing #684 divergence), `PWC-A` 457 held; generation v2-18600
 
