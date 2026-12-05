@@ -122,7 +122,17 @@ itself carries no host-specific semantics beyond them.
   A bodyless declaration keeps its own position.  A call of such an
   inherited `:pcl` name that no sub answers dies as perl's `Undefined
   subroutine &PKG::NAME called` of the CALLING package (its AUTOLOAD asked
-  first; `%p-undefined-sub-handler`), never as a raw Lisp condition. A `package` statement mid-file starts a
+  first; `%p-undefined-sub-handler`), never as a raw Lisp condition.  **The
+  same holds for a sub the OLD compiler writes** (an empty, defaulted or
+  multi-line signature, `@_` read in a signature sub, every signature under
+  `PCL_OPT=none`;
+  s546a, #6003): a compile-time form in its body (`use`, `no`, `use lib`,
+  `use constant`, `BEGIN`, ...) is hoisted out of the sub's form to just
+  ahead of it (`Pl::Parser::_with_bucket`), and the definition joins the
+  interleave at its closing brace like any other, never the section head.
+  A form that names one of the sub's own lexicals stays in the body and runs
+  at each call (listed: `docs/not-supported.md`
+  ns-compile-form-names-sub-lexical). A `package` statement mid-file starts a
   new section; a reopened package gets only `(in-package …)` +
   `p-set-current-package`.
 - **A `package X;` INSIDE A BLOCK is not expressed by the emitted

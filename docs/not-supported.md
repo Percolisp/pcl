@@ -230,6 +230,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [`split` implicit LHS-arity limit](#split-implicit-lhs-arity-limit-my-ab--split-----split-)
 * [`sort` in SCALAR context](#ns-sort-scalar-context) — perl documents it as undefined (5.40: undef); PCL answers the list
 * [An explicitly EMPTY argument `(())` to an operator that defaults to `$_`](#ns-empty-list-default-arg) — read as no argument
+* [A compile-time form in a SIGNATURE sub that names one of the sub's own lexicals](#ns-compile-form-names-sub-lexical) — runs at each call
 * [`pack`/`unpack` — pointer types (`p`/`P`) and 80-bit long double (`D`)](#packunpack--pointer-types-pp-and-80-bit-long-double-d)
 * [An IN-MEMORY handle opened onto STDOUT/STDERR/STDIN](#an-in-memory-handle-opened-onto-stdoutstderrstdin)
 * [`use open` with a COMPUTED layer list](#use-open-with-a-computed-layer-list)
@@ -1723,6 +1724,30 @@ context (`(sort(keys %h) || 9)` is the sorted keys).
 not ask a `sort` for a scalar (`scalar(@sorted)` or `scalar(@list)` is how the
 count is spelled).  Met while closing #5757 (the left operand of `||` is ONE
 scalar -- for every other list builtin it now is); rare, listed (s546a).
+
+---
+
+<a id="ns-compile-form-names-sub-lexical"></a>
+## A compile-time form in a SIGNATURE sub that names one of the sub's own lexicals
+
+**Perl behaviour:** a `BEGIN` block, `use constant K => $lex` or `use lib $lex`
+inside a sub body runs ONCE, while the body is compiled, and sees the sub's
+`my` variables and parameters undefined (for a BEGIN perl warns `Variable
+"$lex" will not stay shared`): `sub f ($x = 5) { my $lex = 3; use constant K
+=> $lex; K }` makes `K` undef.
+
+**PCL behaviour:** for a signature sub the old compiler writes (an empty,
+defaulted or multi-line signature, `@_` read in its body, every signature
+under `PCL_OPT=none`), such a form stays inside the sub's body and runs at
+EACH CALL with the variables' current values (`K` is 3; the BEGIN prints at
+every call).  A plain sub, and a form that names none of the sub's lexicals,
+behave as perl (the form runs once, ahead of the sub).
+
+**Rationale:** perl itself warns about the BEGIN case, and a working program
+does not compute a constant or an `@INC` entry from a variable that cannot
+have a value yet.  Hoisting such a form out of the sub's `let` would leave the
+name unbound (a load-time Lisp condition), so it keeps the old placement.
+Met while closing #6003 (s546a, the v1 seam); rare, listed.
 
 ---
 
