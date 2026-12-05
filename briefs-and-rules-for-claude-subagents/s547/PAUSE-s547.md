@@ -124,3 +124,12 @@ Probe files and outputs: `~/pcl-agent-scratch/s547/review/pb/`.
 * **s546b has "main is now 68b2bad4"** (sent while the merge gate ran; with the rulings on its part 1: #3165 closes
   with its rows, the boxed binding is timed -- and fixed in VarAnnotator if that is one line through the same
   resolver, else filed and flagged).
+
+## 23:0x  THE ROUND briefed ahead: `s547/s547r-prompt.md` (it starts after s546b's merge, on the main that holds both)
+* The shape is s543ah's, by reference; eight merges unrounded (-129 .. -136, six code).  Its first-class question:
+  s546a's definition order (a sub defined at the end of its body, a nested `use` / BEGIN before its sub's form, the
+  old compiler's signature subs at their source position: 215 of 2,047 files changed order in the wide A/B, none its
+  exit status) -- every NEW row of a file with a BEGIN block or a `use` inside a sub is bisected to -135 first; and a
+  row that passed by calling PCL's own `plan` / `is` / `ok` in a file that never imported it is a finding.
+* Task IDs 6200-6219; the round's directory `~/pcl-agent-scratch/s547/round5/`; `PCL_SESSION=s547`.  The start facts
+  (the sha, -136's line, the numbers) go into its start message.
