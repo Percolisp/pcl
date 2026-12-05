@@ -825,3 +825,34 @@ taken here).  #6040 and #6041 are ordinary tasks; ns-cfor-init-my-hash is listed
 row 2, code 2ae55920, v2-18510; a first run with a fresh `--outdir`, confined, an exclusive leg; buckets NEW 0, FIXED 5,
 MOVED 0).  The five #6003 programs of 8e left the table; the seven others stay (#6040 and #6041 are the next batch's,
 s546b).  The kind was not re-read: the run is the first sample's fix measured on the second.
+
+### 8i. The fix batch s546b (2026-12-05, two parts around s546a's merge) -- the kind's two new ordinary causes, #6040 and #6041
+
+Batch s546b fixed the two NEW ordinary causes of 8e, each from a reproducer of its own (the sample ran only at the end,
+as the bar: confined, one program at a time, a first run with a fresh `--outdir`, under the world of 7a), on the tree
+rebased over s546a's merge (the rule of 7f / s546: a second batch on one sample takes its AFTER there, with BEFORE =
+the first batch's recorded row).
+
+**`PWC-IN` BEFORE -> AFTER: `235 of 242` (8h, s546a's row in `baselines/pwcin-history.tsv`) -> `PWC-IN: 236 of 242 identical to perl (97.5 %)`** (`baselines/
+pwcin-history.tsv` row 3, code e426096b, v2-18600; buckets NEW 0, FIXED 1, MOVED 1).  **`PWC-A: 457 of 472 identical to
+perl (96.8 %)`** on the same code -- held (a lexer change, an identity change and a verdict change reach every sample;
+every bucket 0).
+
+* **#6040** (pwcin/00679, MOVED, not left): after an opening `[` -- an anonymous array's first element, a subscript's index -- a
+  `/` opens a match, as in perl; PPI lexed `[ /b/g ]` as two divides and the statement was dropped.  Fixed on PCL's
+  PPI branch (group BO, `docs/ppi-upstream-bugs.md` 81): the `/` arm asks the predicate section 77 already used for
+  `<` after `[`.  The token-signature A/B over the wide list, Rosetta and the shapes: 0 files changed (no other
+  program we hold has the shape).  The program then runs to a PRE-EXISTING silent difference, #684: perl restores
+  the match variables after each element of a map EXPR, PCL keeps them, so the interpolated postmatch `$'` goes empty
+  after the first element and the empty pattern matches everywhere (the empty-pattern rule, #1916, is the second
+  half).  The row stays, re-keyed `#684`, class SILENT.
+* **#6041** (pwcin/03774, left): a file `my %tab` read by one sub, another sub's own `my ($tab)` and an eval STRING
+  refused the whole file; the capture promoter counted declarations of the BARE name, so `%tab` looked declared
+  twice and its fallback refused the container beside the eval.  The count, and the capture gates' waiver beside it,
+  are per sigil + name now (ir-spec §2b.3).  A same-SIGIL shadow with a dynamic eval stays refused (loud; #2641).
+  Its knock-on -- VarAnnotator read an element's own `$x` (of `$x{k}`) as a use of the scalar `$x`, so `my $x = $x{..}`
+  lost its string freeze beside the now identity-named `%x` (+16.6 % on a hot loop of that shape) -- was taken in the
+  same batch: VarAnnotator asks the binder's resolver (no cost left).
+
+Left of the kind after both batches: six programs -- ns-given-when 2, ns-xs 1, ns-use-english 1, ns-cfor-init-my-hash 1,
+all listed, and #684 1, the one silent program (an IN task, pre-existing).  The classes now: DROPPED 2, LOUD 2, MODULE-MISSING 1, SILENT 1.
