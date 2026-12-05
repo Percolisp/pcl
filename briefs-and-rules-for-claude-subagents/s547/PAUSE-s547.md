@@ -60,3 +60,50 @@ Probe files and outputs: `~/pcl-agent-scratch/s547/review/pb/`.
   build reports which twenty modules refuse the most distributions -- the list a later step with dependencies starts
   from.  150 distributions admitted or 1,500 walked; two per author; twenty files per distribution.
 * It starts when a slot frees (TWO at a time); its one run waits for both fix batches' merges AND the round.
+
+## 21:2x  s546b PART 1 DONE -- `WAITING FOR "main is now <sha>"` (tree `c2c475e7`, not rebased)
+* Wide A/B: `files=2703 SAME=2682 DIFF=21 RCDIFF=1`; all 21 are member 2's (#6041), NONE a lexer diff (no `/` that
+  perl divides opens a match).  18 files: the identity cell alone (`X__file__N` -> `X` beside a same-named
+  declaration of another sigil).  2 files: the cell AND a changed binding -- `B/Xref.pm` `my $code = $code{$ev}`
+  loses its `:str` binding and becomes a box, `Socket.pm` `my $errstr` becomes a `p-box-init` binding (VarAnnotator
+  keys its verdict on the bare name); both probed perl = base = tree.  **RULED: a possible cost, to be TIMED in part
+  2 (one bench leg, its second run) and flagged by the s536 rule; the fix stays.**
+* The one RCDIFF: `Attribute/Handlers.pm`, base refused (#3165: `%global_phases` beside `@global_phases`), the tree
+  transpiles it and the load then stops loudly at the next blocker (`Invalid CODE attribute: ATTR(...)`, #322).  A
+  refusal removed, nothing silent: **ACCEPTED; in part 2 the `op/attrhand.t` cause texts move to #322 row by row and
+  #3165 is closed with its rows.**
+* Gate-set scan 0 diff lines over 638 files; drop census 75 = 75; ir-host-leak 31; the seven one-file companion runs
+  identical base vs tree; ir-conform 337 / 0.  Record drafts in its `scratch/s546b/drafts/`.
+
+## 21:3x  s547a STARTED (kind 3's tooling and build; a new worktree; stage 1 only, its run waits for the order)
+
+## 21:3x  s546a's owed fix READ ahead of its merge (tree `9c42467f`; not MERGE-READY yet)
+* The fix is NOT the one approved, and the agent measured why before writing it: writing the hoisted form to
+  `declarations` put it ahead of every top-level `use` of the section (`use lib DIR; sub MAIN() { use M ... }` then
+  could not find `M`: base = perl, that variant not).  What it wrote: `_with_bucket` hoists the form to just AHEAD of
+  the open sub's own form in `definitions` (`_hoist_ahead_of_sub`, spliced in when the sub's form is complete so an
+  index taken while the body is written does not move), and the old compiler's signature sub joins the definition
+  interleave at its closing brace.  The exception is the nested named sub's, by the SAME predicate
+  (`text_refs_let_bound`, now a third asker; its pattern also matches a renamed spelling): a form that names one of
+  the sub's lexicals stays in place -- one listed rare entry (`ns-compile-form-names-sub-lexical`).
+* Read: one mechanism, one predicate, no new scope walk.  A sub that itself sits inside a block with a `my` is not
+  hoisted (as before the fix): no regression, the shape stays as loud as it was.
+
+## 21:4x -- 22:0x  THE REVIEW PROBES of s546a's owed fix, ahead of its merge (perl -> main -> tree `9c42467f`; `~/pcl-agent-scratch/s547/review/pa/`)
+* `a1` (last session's probe of member 1) again: tree = perl, default and `PCL_OPT=none`.
+* `a5` (mine; a module of my own that exports `plan is ok note`): an empty signature, a defaulted one, a `use` in a
+  loop body inside the sub, a labelled loop with `next LABEL` after a `use`, a `use` in an anonymous signature sub
+  inside the sub, `use constant` + a BEGIN that asks `defined &konst`, a BEGIN that names the sub's lexical, a `use`
+  in a named sub nested in a signature sub, a method with a signature in a package block.  Default build: main dies
+  with a Lisp condition (the bug), **tree = perl on every value**.
+* **`PCL_OPT=none`, three differences on the tree, read one by one:**
+  1. `sub outer($a) { sub innernamed { use M qw(note); note("in") } ... }` -- a `use` inside a NAMED sub nested in a
+     signature sub: `Undefined subroutine &main::note` (tidy); main dies untidily on the same line.  The nested named
+     sub is written to another bucket, so the new hoist does not see it.  NOT a regression, and a non-default switch: **FILED #5961 (loud, rare); the
+     batch is not extended by it** (a probe-found neighbour extends a batch only when it is ordinary).
+  2. A BEGIN that names the sub's lexical answers `d` where perl answers `u` (it stays in the sub and runs at the
+     call): main the same -- the batch's listed entry `ns-compile-form-names-sub-lexical`.
+  3. `$q + LIMIT` after `use constant LIMIT => 7` in a signature sub reads 1 where perl reads 8 -- SILENT.  Reduced
+     (`bis/min1.pl`): needs an EARLIER signature sub holding an anonymous signature sub, and `PCL_OPT=-sig-classic`
+     alone shows it.  **main answers 1 too: pre-existing, not s546a's.  FILED #5960** (silent, rare: a non-default
+     switch; the emission reads the bareword as a string).

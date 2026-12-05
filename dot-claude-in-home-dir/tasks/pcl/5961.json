@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-05",
+   "description" : "FOUND by the reviewing session, s547 (2026-12-05), probing s546a`s #6003 fix (tree `9c42467f`) under `PCL_OPT=none`.  NOT a regression: main (MAIN-READY-134) dies on the same line with a Lisp condition (`Unhandled undefined-function`); the tree dies tidily.  With the default build both the shape and its neighbours are perl`s on the tree.\n\nREPRODUCER (my own; `~/pcl-agent-scratch/s547/review/pa/a6.pl` with `pa/lib/S547R.pm`, a module that exports `plan is ok note twice`):\n    use v5.36;\n    use FindBin; use lib \"$FindBin::Bin/lib\";\n    sub outer($a) { sub innernamed { use S547R qw(note); note(\"in\") } return innernamed() . $a }\n    say outer(\"!\");\nperl: `mynote(in)!`.  tree default: the same.  tree `PCL_OPT=none`: `Undefined subroutine &main::note called at a6.pl line 3`.  The same two subs WITHOUT a signature on the outer one (`a7.pl`): perl`s in both modes.\n\nWHY (read from s546a`s diff, not measured further): `_with_bucket` hoists a compile-time form ahead of the OPEN sub`s form only when the bucket being written is `definitions`; a nested NAMED sub is itself written to `declarations` (`_process_sub_statement`, the `$is_nested_named` arm), so a `use` inside it takes the old in-place path.\nTHE CHEAP DISCRIMINATING MEASUREMENT: `PCL_OPT=none ./pl2cl < a6.pl` and look where the `use`s forms sit relative to `(p-sub pl-innernamed`.\nTHE FIX, if it is taken: the same hoist as a further asker (the form goes ahead of the nested sub`s own form in the bucket IT is written to) -- one mechanism, `_hoist_ahead_of_sub`; not a second copy.",
+   "frequency" : "rare",
+   "frequency_reason" : "needs a NON-DEFAULT switch (`PCL_OPT=none` / `-sig-classic`) AND a named sub nested inside a signature sub AND a `use` in the nested sub that imports a name PCL`s TAP layer also exports; the default build is perl`s",
+   "id" : "5961",
+   "status" : "pending",
+   "subject" : "LOUD and tidy, only with `PCL_OPT=none`: a `use M qw(note)` inside a NAMED sub nested in a signature sub is still written inside the nested sub`s form, so the imported name is resolved too late -- `Undefined subroutine &main::note called` where perl calls M`s `note` (the residue of #6003 after s546a)",
+   "triage" : "in",
+   "triage_reason" : "a `use` inside a sub is in the subset and `PCL_OPT=none` must run identically (CLAUDE.md, Pipeline)"
+}
