@@ -27,3 +27,36 @@
     stands when they read the same one file), sweep, PWC-IN and PWC-A, the companion quick, the full gate, then the
     mirror.  Its Rosetta run is dropped (the merge gate's).
   - The companion runs take `PCL_SESSION=s547`.
+
+## 21:1x  s546a and s546b RESUMED (new Opus agents on `resume-1205.md`); the brief commit pushed (`8d90639d`)
+
+## 21:2x  THE REVIEW PROBES of s546b, taken ahead of its merge (perl -> main -> tree `c2c475e7`; one shape per fix: the one it could break)
+Probe files and outputs: `~/pcl-agent-scratch/s547/review/pb/`.
+* `b1` (#6040): divides after every closer I could spell (`$a[0] /2;  my $q = 1/ 2;` on one line, a hash subscript's
+  `}`, `@{$r}[0] / 2`, `$#{$r} / 1`, a list slice, `do { 8 } / 2`, `sub { 8 }->() / 2`, a `/` inside a string and a
+  comment after a divide) and matches after an opening `[` (constructor, subscript, nested, beside a divide in the
+  same brackets).  perl = tree on every row but one; main DROPS three statements (the bug).  **The one row:
+  `[ //, 1 ]` after an earlier successful match -- perl reuses the last successful pattern (`a 1`), PCL matches the
+  empty pattern (`1 1`): task #1916, open, a listed quirk of the empty pattern; main cannot reach the row.  Not this
+  batch's.**
+* `b2` (#6041): one name under three sigils, each declared once, each captured by a sub and named in eval texts in
+  every spelling of an element (`$h[0]` `$#h` `@h{'a'}` `${h}->[0]` `$$h[0]` `"$h[1]$h{a}$$h[0]"`), and closures made
+  in a loop over three fresh sigils of one name with an eval text: main REFUSES (`file lexical 'h' captured by sub
+  fa`), tree = perl.
+* `b3` (what the refusal exists for): `my $n` declared twice, each declaration captured, beside `@n`: main and tree
+  both REFUSE loudly (`captured by sub g1`); perl prints `1232`.  The refusal stayed where it is needed.
+
+## 21:4x  KIND 3's RULE OF THE DRAW fixed and briefed: `s547/s547a-prompt.md` (nothing fetched yet)
+* Read first, as the method review's section 6 asks: PerlOnJava's `dev/tools/cpan_random_tester.pl` (2,628 lines) and
+  its report directory.  It draws random MODULES from `02packages`, installs each through its own CPAN client with
+  its dependencies (each dependency a data point), keeps per-module PASS / FAIL / SKIP / PERL-FAIL files that are
+  updated on re-test, and runs standard perl as the oracle for the failures only.
+* What the brief keeps of it: the index as the frame, a perl oracle, "perl itself fails" as a bucket, hard caps.
+  What it changes: the unit is the DISTRIBUTION (a module draw weights by package count and by being depended on);
+  the sample is a hash order over distribution names, run ONCE, half B never fetched; perl runs every file BEFORE
+  PCL does (an expectation); the comparison is perl's output byte for byte, per file, counted per distribution.
+* The first step of the kind is the distributions that need nothing but core perl (no XS, `lib/` + `t/*.t`, every
+  `requires` of runtime / build / test core in this perl): no installer on either side, no `Makefile.PL` run.  The
+  build reports which twenty modules refuse the most distributions -- the list a later step with dependencies starts
+  from.  150 distributions admitted or 1,500 walked; two per author; twenty files per distribution.
+* It starts when a slot frees (TWO at a time); its one run waits for both fix batches' merges AND the round.
