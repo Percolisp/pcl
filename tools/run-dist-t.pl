@@ -79,13 +79,14 @@ $dist = abs_path($dist) or die "dist dir not found: $args[0]\n";
 $tfile = "$dist/$tfile" unless $tfile =~ m{^/};
 -f $tfile or die "t-file not found: $tfile\n";
 
-# @INC additions for the transpile (-I dirs are baked into the generated @INC).
-my @inc = ("$dist/t/lib");
-push @inc, "$dist/lib" unless $no_dist_lib;
+# @INC additions for the transpile (-I dirs are baked into the generated @INC):
+# THE ONE RULE, PCLDistPrereq::dist_inc_dirs (s547a; the CPAN-R corpus runs
+# its dists' test files by it too).
 # --inc: a DEPENDENCY's lib/, fetched under ~/.cpan/build and never installed
 # (Type-Tiny needs Exporter-Tiny, s518e).
-for my $d (@extra_inc) { -d $d or die "--inc: no directory $d\n"; push @inc, abs_path($d) }
-@inc = grep { -d } @inc;
+for my $d (@extra_inc) { -d $d or die "--inc: no directory $d\n" }
+my @inc = PCLDistPrereq::dist_inc_dirs($dist, no_dist_lib => $no_dist_lib,
+                                       extra => [map { abs_path($_) } @extra_inc]);
 my $iflags = join " ", map { "-I$_" } @inc;
 
 # CWD = THE DIST ROOT for both children (#1575), as `prove` / `make test` and

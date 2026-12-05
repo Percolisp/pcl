@@ -28,7 +28,9 @@ use File::Temp qw(tempdir);
 use File::Path qw(make_path remove_tree);
 use lib "$RealBin/../lib";
 use PCLRosetta qw(static_refusal static_words input_kind_refusal @INPUT_WORDS task_of program_id class_of @CLASSES
-                  corpus corpora pwc_candidate pwc_program_id order_key in_half plan_chunk);
+                  corpus corpora pwc_candidate pwc_program_id order_key in_half plan_chunk
+                  cpan_dist_name cpan_author cpanr_frame board_dist_names cpanr_unpack cpanr_kind cpanr_dist_reason
+                  tree_digest read_manifest);
 use Digest::SHA ();
 use JSON::PP ();
 use PCLPaths ();
@@ -411,7 +413,7 @@ ok(!-e "$TMP/huge/corpus/h/huge.expect", 'the runner: and no expectation is writ
 # THE SECOND CORPUS (s544c): `--corpus pwc`, a WALKED sample -- the order of
 # SHA-256("<commit>:<path>"), the author cap, the PREFIX chunks, the stop.
 # =========================================================================
-is_deeply([corpora()], [qw(pwc pwcin rosetta)], 'corpora: the three descriptors');
+is_deeply([corpora()], [qw(cpanr pwc pwcin rosetta)], 'corpora: the four descriptors (s547a: cpanr)');
 is(corpus('rosetta')->{label}, 'ROSETTA', 'the rosetta descriptor keeps its label');
 is(corpus('pwc')->{label}, 'PWC-A', 'the pwc descriptor: its result line is PWC-A');
 is(corpus('pwcin')->{label}, 'PWC-IN', 'the pwcin descriptor (s545d): its result line is PWC-IN');
@@ -901,5 +903,328 @@ write_file("$ROOT/baselines/pwcin-history.tsv", "# pwcin-history.tsv (test)\n# d
 like($ro, qr/^PWC-IN: $IS1 of $IS1 identical to perl \(100\.0 %\) -- \S+ gen v2-TEST$/m, 'pwcin run: the PWC-IN line, no arguments and an empty STDIN on both sides');
 is($rrc, 0, 'pwcin run: exit 0');
 }   # SKIP: the pwcin build / run rows
+
+# =========================================================================
+# THE THIRD KIND (s547a): `--corpus cpanr` -- a random sample of pure-Perl
+# CPAN DISTRIBUTIONS' own tests.  NO NETWORK: a synthetic CPAN mirror under
+# $TMP (file://), its frame and its tarballs written HERE by Archive::Tar,
+# every distribution our own.  The rule of the draw is PCLRosetta's clauses 1-8.
+# =========================================================================
+require Archive::Tar;
+require IO::Compress::Gzip;
+my $CPANR = corpus('cpanr');
+is_deeply([@$CPANR{qw(label area select layout sample walk_max cap file_cap admit_timeout confine salt)}],
+          ['CPAN-R', 'cpanr', 'dists', 'dist', 150, 1500, 2, 20, 60, 1, 'cpanr-s547'],
+          'cpanr: the descriptor carries the rule\'s numbers (150 or 1,500 walked, two per author, 20 files, 60 s, confined)');
+is_deeply($CPANR->{half}, corpus('pwc')->{half}, 'cpanr: half A is the first hex digits 0-7, as the earlier samples\'');
+{
+    local $ENV{PCL_CPANR_DIR} = "$TMP/cpanr-elsewhere/";
+    is(PCLPaths::cpanr_dir(), "$TMP/cpanr-elsewhere", 'cpanr_dir: $PCL_CPANR_DIR wins');
+    local $ENV{PCL_CPANR_DIR} = '';
+    local $ENV{PCL_CACHE_DIR} = "$TMP/cache";
+    is(PCLPaths::cpanr_dir(), "$TMP/cache/cpanr", 'cpanr_dir: else beside the module cache');
+}
+
+# ---------------------------------------------------- clause 1: THE NAME
+my %NAMEOF = ('A/AU/AUTHOR/Foo-Bar-1.23.tar.gz' => 'Foo-Bar', 'A/AU/AUTHOR/Foo-Bar-v1.2.3.tgz' => 'Foo-Bar',
+              'A/AU/AUTHOR/Foo-0.01_02-TRIAL.zip' => 'Foo', 'A/AU/AUTHOR/sub/dir/Baz-2.0b.tar.bz2' => 'Baz',
+              'A/AU/AUTHOR/Acme-2zicon-0.4.tar.gz' => 'Acme-2zicon', 'A/AU/AUTHOR/YARN.tar.gz' => 'YARN',
+              'A/AU/AUTHOR/Single.pm.gz' => 'Single', 'A/AU/AUTHOR/Mixed-Case-1.0a.tar.gz' => 'Mixed-Case');
+is(cpan_dist_name($_), $NAMEOF{$_}, "name: $_ -> $NAMEOF{$_}") for sort keys %NAMEOF;
+ok(!eval { cpan_dist_name('A/AU/AUTHOR/Foo-1.0.rar'); 1 }, 'name: a suffix the rule does not know dies (rule 12), never a guess');
+is(cpan_author('A/AU/AUTHOR/sub/Foo-1.0.tar.gz'), 'AUTHOR', 'author: the third component of the path');
+my ($fn) = cpanr_frame("Line-Count: 5\nLast-Updated: then\n\n"
+    . "Tie::A 1 X/XX/XLOW/Tie-1.0.tar.gz\nTie::A2 1 X/XX/XLOW/Tie-1.0.tar.gz\nTie::B 1 Y/YY/YHIGH/Tie-2.0.tar.gz\n"
+    . "Eq::A 1 A/AA/AFIRST/Eq-1.0.tar.gz\nEq::B 1 B/BB/BSECOND/Eq-0.5.tar.gz\n");
+is_deeply([@{ $fn->{Tie} }{qw(path packages paths)}], ['X/XX/XLOW/Tie-1.0.tar.gz', 2, 2], 'name: under two paths the one with the MOST package lines');
+is($fn->{Eq}{path}, 'B/BB/BSECOND/Eq-0.5.tar.gz', 'name: a tie of package lines goes to the GREATER path in string order');
+is($fn->{Tie}{author}, 'XLOW', 'name: the candidate\'s author directory is its chosen path\'s');
+write_file("$TMP/board.tsv", "# a board list\nAlgorithm-Diff-1.201-0\tx\ncpan-tests/modules/Text-CSV-2.04\tx\nYAML-PP-v0.39.0-0\tx\nTry-Tiny-0.31-0\tx\n");
+is_deeply([sort keys %{ board_dist_names("$TMP/board.tsv") }], [qw(Algorithm-Diff Text-CSV Try-Tiny YAML-PP)],
+          'board: the board list\'s build directories and paths read as names (the CPAN shell\'s -N off, then the version)');
+is_deeply([cpanr_dist_reason({ 'perl-fails' => 1, 'skip-all' => 2 }), cpanr_dist_reason({ 'skip-all' => 1, nondeterministic => 1 }),
+           cpanr_dist_reason({ timeout => 3, 'perl-fails' => 3 })], ['skip-all', 'nondeterministic', 'perl-fails'],
+          'dist reason: the most frequent file reason; a tie by the order clause 6 lists them');
+
+# ------------------------------------------- the synthetic distributions
+sub meta_json {
+    my ($name, $req) = @_;
+    return JSON::PP->new->canonical->encode({ abstract => 'x', author => ['x'], dynamic_config => 0, generated_by => 'hand',
+        license => ['perl_5'], 'meta-spec' => { version => 2 }, name => $name, release_status => 'stable', version => '1.0',
+        prereqs => { runtime => { requires => { strict => 0, %{ $req || {} } } } } });
+}
+sub ok_t { my ($n, @extra) = @_; return join('', "use strict;\n", @extra, qq{print "1..1\\nok 1 - $n\\n";\n}) }
+# A distribution: name, files (rel => text), how its archive is made.
+sub dist_files {
+    my ($name, %f) = @_;
+    (my $mod = $name) =~ s/-/::/g;
+    (my $pm = "lib/$name.pm") =~ s{-}{/}g;
+    return ('META.json' => meta_json($name), $pm => "package $mod;\nsub v { 'v1' }\n1;\n", 't/00-ok.t' => ok_t($name), %f);
+}
+sub synth_tar {
+    my ($path, $top, $files, @links) = @_;
+    my $t = Archive::Tar->new;
+    $t->add_data(length $top ? "$top/$_" : $_, $files->{$_}) for sort keys %$files;
+    $t->add_data("$top/$_->[0]", '', { type => Archive::Tar::Constant::SYMLINK(), linkname => $_->[1] }) for @links;
+    make_path($path =~ s{/[^/]+\z}{}r);
+    $t->write($path, Archive::Tar::Constant::COMPRESS_GZIP()) or die $t->error;
+}
+my $SALT = $CPANR->{salt};
+sub ckey { return Digest::SHA::sha256_hex("$SALT:$_[0]") }
+# A name for ROLE that lands in the half asked for (the order is a hash: search a letter suffix).
+sub half_name {
+    my ($base, $want_a) = @_;
+    for my $s ('', 'A' .. 'Z') { my $n = "$base$s"; return $n if (in_half($CPANR->{half}, ckey($n)) ? 1 : 0) == $want_a }
+    die "no name for $base in the half";
+}
+ok(in_half($CPANR->{half}, ckey('perl')) && in_half($CPANR->{half}, ckey('Try-Tiny')), 'the order: `perl` and Try-Tiny fall in half A (their rows below)');
+my $MIR = "$TMP/cpan-mirror";
+my (@PKG, %ROLE, %KIND_TREE);
+# role => [name, author, files-or-undef (no tarball), packages, extra links]
+my $FILES_NAME = half_name(q(Synth-Files), 1);
+(my $FILES_MOD = $FILES_NAME) =~ s{-}{::}g;
+my %SPEC = (
+    board     => ['Try-Tiny', 'ETHER', undef],
+    perlcore  => ['perl', 'SHAY', undef],
+    fetch     => [half_name('Synth-Gone', 1), 'GONE', undef],
+    unpack    => [half_name('Synth-Evil', 1), 'EVIL', 'dotdot'],
+    unpacklnk => [half_name('Synth-Link', 1), 'LINKY', 'link'],
+    xs        => [half_name('Synth-Xs', 1), 'XSA', { 'Xs.xs' => "/* xs */\n" }],
+    ctest     => [half_name('Synth-Ctest', 1), 'CTEST', { 't/helper.c' => "/* a C file inside t/ is not xs */\n" }],
+    nolib     => [half_name('Synth-Nolib', 1), 'NOLIB', 'nolib'],
+    notests   => [half_name('Synth-Notests', 1), 'NOTESTS', 'notests'],
+    ships     => [half_name('Synth-Ships', 1), 'SHIPS', { 'lib/List/Util.pm' => "package List::Util; 1;\n" }],
+    nometa    => [half_name('Synth-Nometa', 1), 'NOMETA', 'nometa'],
+    deps      => [half_name('Synth-Deps', 1), 'DEPS', { 'META.json' => meta_json('Synth-Deps', { 'Synth::Not::Core' => 0, Moo => '2.0' }) }],
+    newperl   => [half_name('Synth-Newperl', 1), 'NEWPERL', { 'META.json' => meta_json('Synth-Newperl', { perl => '9.0' }) }],
+    files     => [$FILES_NAME, q(FILES), {
+                     't/lib/T/Helper.pm' => "package T::Helper; sub h { 'helped' } 1;\n",
+                     't/00-ok.t'    => ok_t(q(lib), "use $FILES_MOD; use T::Helper; print q(# ), ${FILES_MOD}::v(), q( ), T::Helper::h(), qq{\\n};\n"),
+                     't/01-fails.t' => qq{print "1..1\\nnot ok 1\\n"; exit 1;\n},
+                     't/02-skip.t'  => qq{print "1..0 # SKIP nothing here\\n";\n},
+                     't/03-rand.t'  => qq{print "1..1\\nok 1 # ", rand(), "\\n";\n},
+                     't/04-where.t' => qq{print "1..1\\nok 1 # \$0\\n";\n},
+                     't/05-slow.t'  => qq{sleep 30; print "1..1\\nok 1\\n";\n},
+                     't/06-ok.t'    => ok_t('six'), 't/07-ok.t' => ok_t('seven') }],
+    allbad    => [half_name('Synth-Allbad', 1), 'ALLBAD', { 't/00-ok.t' => qq{print "1..1\\nnot ok 1\\n"; exit 1;\n},
+                     't/b.t' => qq{die "no\\n";\n}, 't/c.t' => qq{print "1..0 # SKIP\\n";\n} }],
+    tiebad    => [half_name('Synth-Tiebad', 1), 'TIEBAD', { 't/00-ok.t' => qq{print "1..0 # SKIP\\n";\n},
+                     't/b.t' => qq{print "1..1\\nok 1 # ", rand(), "\\n";\n} }],
+    cap1      => [half_name('Synth-CapOne', 1), 'CAPPY', {}],
+    cap2      => [half_name('Synth-CapTwo', 1), 'CAPPY', {}],
+    cap3      => [half_name('Synth-CapThree', 1), 'CAPPY', {}],
+    group     => [half_name('Synth-Group', 1), 'GROUP', { 't/00-ok.t' => qq{print "1..2\\nok 1\\nok 2\\n";\n},
+                     't/b-diff.t' => qq{print "1..2\\nok 1\\nok 2 - b\\n";\n} }],
+    tie       => [half_name('Synth-Tie', 1), 'TIEA', {}],
+    halfb1    => [half_name('Synth-Bee', 0), 'BEE', {}],
+    halfb2    => [half_name('Synth-Bzz', 0), 'BZZ', {}],
+);
+for my $role (sort keys %SPEC) {
+    my ($name, $author, $f) = @{ $SPEC{$role} };
+    my $ver = $role eq 'perlcore' ? '5.40.0' : '1.0';
+    my $path = sprintf('%s/%s/%s/%s-%s.tar.gz', substr($author, 0, 1), substr($author, 0, 2), $author, $name, $ver);
+    $ROLE{$role} = { name => $name, path => $path, author => $author };
+    push @PKG, map { [ "$name\::P$_", $path ] } 1 .. ($role eq 'tie' ? 2 : 1);
+    next if !defined $f;
+    my $top = "$name-$ver";
+    my %files = ref $f ? dist_files($name, %$f) : dist_files($name);
+    my @links;
+    if (!ref $f) {
+        if ($f eq 'dotdot')  { $files{'../escaped.txt'} = "x\n" }
+        if ($f eq 'link')    { @links = (['lib/up', '../../outside']) }
+        if ($f eq 'nolib')   { %files = ('META.json' => meta_json($name), 'Nolib.pm' => "package Nolib; 1;\n", 't/00-ok.t' => ok_t($name)) }
+        if ($f eq 'notests') { delete $files{'t/00-ok.t'}; $files{'t/helper.pl'} = "1;\n"; $files{'xt/author.t'} = ok_t('xt') }
+        if ($f eq 'nometa')  { delete $files{'META.json'} }
+    }
+    synth_tar("$MIR/authors/id/$path", $top, \%files, @links);
+}
+# the tie's other path: fewer package lines, and no tarball -- choosing it would be a `fetch`
+push @PKG, [ "$ROLE{tie}{name}::Old", "T/TI/TIEB/$ROLE{tie}{name}-0.9.tar.gz" ];
+my $FRAME_TEXT = "File:         02packages.details.txt\nLine-Count:   " . scalar(@PKG) . "\nLast-Updated: Sat, 05 Dec 2026 18:29:03 GMT\n\n"
+               . join('', map { sprintf("%-40s %s %s\n", $_->[0], '1.0', $_->[1]) } sort { $a->[0] cmp $b->[0] } @PKG);
+make_path("$MIR/modules");
+IO::Compress::Gzip::gzip(\$FRAME_TEXT => "$MIR/modules/02packages.details.txt.gz") or die;
+my @HB = map { $ROLE{$_}{name} } qw(halfb1 halfb2);
+
+# ---------------------- clause 5 on the unpacked trees (no bwrap needed)
+my %PLIB = ('List/Util.pm' => 1);
+my %KWANT = (xs => ['xs', []], ctest => [undef, []], nolib => ['no-lib', []], notests => ['no-tests', []], ships => ['pcl-ships-it', []],
+             nometa => ['no-meta', []], deps => ['non-core-dep', ['Moo', 'Synth::Not::Core']], newperl => ['non-core-dep', ['perl']],
+             files => [undef, []]);
+for my $role (sort keys %KWANT) {
+    my ($root, $why) = cpanr_unpack("$MIR/authors/id/$ROLE{$role}{path}", "$TMP/kind-$role");
+    is($why, undef, "kind: $role unpacks");
+    is_deeply([cpanr_kind($root, pcl_lib => \%PLIB)], $KWANT{$role}, "kind: $role -> " . ($KWANT{$role}[0] // 'of the kind')
+              . (@{ $KWANT{$role}[1] } ? " (@{ $KWANT{$role}[1] })" : ''));
+}
+is((cpanr_unpack("$MIR/authors/id/$ROLE{files}{path}", "$TMP/kind-files2"))[0], "$TMP/kind-files2/$ROLE{files}{name}-1.0",
+   'unpack: the root is the archive\'s one top-level directory');
+my (undef, $uw1) = cpanr_unpack("$MIR/authors/id/$ROLE{unpack}{path}", "$TMP/kind-evil");
+like($uw1, qr/^unpack: an entry with an absolute path or a \.\. component: /, 'unpack: a .. entry refuses the whole archive');
+ok(!-e "$TMP/escaped.txt" && !-e "$TMP/kind-evil/escaped.txt", 'unpack: and nothing of it was written, inside or outside');
+my (undef, $uw2) = cpanr_unpack("$MIR/authors/id/$ROLE{unpacklnk}{path}", "$TMP/kind-link");
+like($uw2, qr/^unpack: a link entry whose target has an absolute path or a \.\. component: /, 'unpack: a link whose target climbs out refuses the archive');
+ok(!eval { cpanr_unpack("$MIR/authors/id/$ROLE{files}{path}", "$TMP/kind-files"); 1 }, 'unpack: into an existing directory dies (its own NEW empty directory)');
+is(tree_digest("$TMP/kind-files/$ROLE{files}{name}-1.0"), tree_digest("$TMP/kind-files2/$ROLE{files}{name}-1.0"),
+   'tree digest: two unpacks of one tarball digest alike (relative paths, contents)');
+
+# ----------------------------------------------------- THE GROUP RULE
+# The runner's dist layout, unconfined: one differing file makes its
+# distribution differ; a test file without an expectation is not a program.
+my $GD = "$TMP/group-corpus";
+for my $g (['Gx-One', { 't/a.t' => ok_t('a'), 't/b-diff.t' => qq{print "1..2\\nok 1\\nok 2\\n";\n}, 't/c-unblessed.t' => qq{exit 1;\n} }],
+           ['Gx-Two', { 't/a.t' => ok_t('two') }]) {
+    my ($n, $f) = @$g;
+    my %files = dist_files($n, %$f);
+    write_file("$GD/cpanr/$n/$_", $files{$_}) for keys %files;
+}
+my $CFAKE = "$TMP/fake-pcl-dist";
+write_file($CFAKE, <<'FAKE');
+#!/usr/bin/env perl
+# a stand-in for pcl in the dist layout: perl with the same -I flags; line 2 changed for a test file named *diff*
+my $file = $ARGV[-1];
+open my $ph, '-|', $^X, @ARGV or die "fake-pcl: $!\n";
+my @lines = <$ph>;
+close $ph;
+my $st = $? >> 8;
+$lines[1] = "NOT WHAT PERL SAID\n" if $file =~ /diff/ && @lines >= 2;
+print @lines;
+exit $st;
+FAKE
+chmod 0755, $CFAKE;
+my ($go, $grc) = smoke('--corpus', $GD, '--layout', 'dist', '--bless-expect', map { "$GD/cpanr/$_" } 'Gx-One/t/a.t', 'Gx-One/t/b-diff.t', 'Gx-Two/t/a.t');
+is($grc, 0, 'dist layout: --bless-expect admits a distribution\'s test files by path') or diag($go);
+like($go, qr{^blessed cpanr/Gx-One/t/a\.t }m, 'dist layout: a program is <area>/<Name>/t/<file>');
+ok(-f "$GD/cpanr/Gx-One/t/a.t.expect" && !-e "$GD/cpanr/Gx-One/t/c-unblessed.t.expect", 'dist layout: the expectation beside the test file');
+($go) = smoke('--corpus', $GD, '--layout', 'dist', '--pcl', $CFAKE, '--list');
+is_deeply([split /\n/, $go], ['cpanr/Gx-One/t/a.t', 'cpanr/Gx-One/t/b-diff.t', 'cpanr/Gx-Two/t/a.t'],
+          'dist layout: the corpus\'s programs are the test files WITH an expectation');
+($go, $grc) = smoke('--corpus', $GD, '--layout', 'dist', '--label', 'CPAN-R', '--pcl', $CFAKE, '--outdir', "$TMP/group-out", '--baseline', 'none');
+like($go, qr/^CPAN-R: 1 of 2 distributions identical to perl \(50\.0 %\) -- \S+ gen v2-TEST\nfiles: 2 of 3$/m,
+     'THE GROUP RULE: one differing file makes its distribution differ (1 of 2 distributions, 2 of 3 files)');
+ok(!-e "$GD/cpanr/Gx-One/t/a.t.out" && !grep({ /\.out\z/ } glob("$GD/cpanr/*/t/*")), 'dist layout: the run writes nothing into the corpus');
+like(slurp("$TMP/group-out/cpanr/Gx-One/t/b-diff.t.out"), qr/NOT WHAT PERL SAID/, 'dist layout: the outputs beside the run, under <Name>/t/');
+
+# ----------------------------------------- THE BUILD (confined admission)
+SKIP: {
+skip 'bubblewrap is not available: the cpanr build / run rows are skipped (the descriptor confines)', 1 if !$CAN_CONFINE;
+write_file("$ROOT/baselines/cpan-board-dists.tsv", slurp("$TMP/board.tsv"));
+write_file("$ROOT/lib/List/Util.pm", "package List::Util; 1;\n");
+my $CD = "$TMP/cpanr-dir";
+my @CB = ('--corpus', 'cpanr', 'build', '--mirror', "file://$MIR", '--file-cap', 2, '--admit-timeout', 2);
+($bo, $brc) = tool('--corpus', 'cpanr', 'fetch', '--dir', $CD, '--mirror', "file://$MIR");
+is($brc, 0, 'cpanr fetch: exit 0') or diag($bo);
+like($bo, qr/^fetch: the frame \Q$CD\E\/frame\/02packages\.details\.txt\.gz \(fetched\)$/m, 'cpanr fetch: the frame alone');
+ok(!-e "$CD/work/tarballs" && !-e "$CD/corpus", 'cpanr fetch: no tarball fetched, no corpus');
+($bo, $brc) = tool(@CB, '--dir', $CD);
+is($brc, 0, 'cpanr build: exit 0') or diag($bo);
+like($bo, qr/^frame: \S+ \(reused: the pinned frame on disk is never fetched again\), sha256 [0-9a-f]{64}, Last-Updated Sat, 05 Dec 2026 18:29:03 GMT: /m,
+     'cpanr build: the frame is fetched ONCE, its pin read');
+my @CWALK = grep { !/^#/ } split /\n/, slurp("$CD/WALK.tsv");
+my %CV = map { my @f = split /\t/; ($f[1] => [@f[0, 2, 3], $f[4] // '']) } @CWALK;
+my @A_ORDER = sort { ckey($a) cmp ckey($b) } grep { in_half($CPANR->{half}, ckey($_)) } map { $ROLE{$_}{name} } keys %ROLE;
+is_deeply([map { (split /\t/)[1] } @CWALK], \@A_ORDER, 'cpanr build: WALK.tsv walks half A in the order sha256("cpanr-s547:<name>"), every candidate (the half ran out)');
+is_deeply([map { (split /\t/)[0] } @CWALK], [1 .. @A_ORDER], 'cpanr build: positions in the half, 1..');
+my %VWANT = (board => 'board', perlcore => 'perl-core', fetch => 'fetch', unpack => 'unpack', unpacklnk => 'unpack', xs => 'xs',
+             nolib => 'no-lib', notests => 'no-tests', ships => 'pcl-ships-it', nometa => 'no-meta', deps => 'non-core-dep',
+             newperl => 'non-core-dep', files => 'admitted', ctest => 'admitted', allbad => 'perl-fails', tiebad => 'nondeterministic',
+             group => 'admitted', tie => 'admitted');
+is($CV{ $ROLE{$_}{name} }[2], $VWANT{$_}, "cpanr build: $_ ($ROLE{$_}{name}) -> $VWANT{$_}") for sort keys %VWANT;
+my @capv = map { $CV{ $ROLE{$_}{name} }[2] } sort { ckey($ROLE{$a}{name}) cmp ckey($ROLE{$b}{name}) } qw(cap1 cap2 cap3);
+is_deeply(\@capv, ['admitted', 'admitted', 'author-cap'], 'cpanr build: an author directory with two admitted is capped (`author-cap`, never fetched)');
+is($CV{ $ROLE{tie}{name} }[1], $ROLE{tie}{path}, 'cpanr build: a name under two paths is fetched by the one with more package lines');
+like($CV{ $ROLE{deps}{name} }[3], qr/^Moo Synth::Not::Core$/, 'cpanr build: non-core-dep records its modules');
+like(slurp("$CD/MODULES.tsv"), qr/^Moo\t1\nSynth::Not::Core\t1\nperl\t1\n/m, 'cpanr build: MODULES.tsv, the modules by the distributions they refuse');
+ok(!-e "$CD/work/tarballs/E/ET/ETHER" && !-e "$CD/work/tarballs/S/SH/SHAY", 'cpanr build: board and perl-core are refused BEFORE any fetch');
+my ($cap3) = grep { $CV{ $ROLE{$_}{name} }[2] eq 'author-cap' } qw(cap1 cap2 cap3);
+ok(!-e "$CD/work/tarballs/$ROLE{$cap3}{path}", 'cpanr build: and author-cap too');
+my %FR = map { my @f = split /\t/; ("$f[0]/$f[1]" => $f[2]) } grep { !/^#/ } split /\n/, slurp("$CD/refused/REASONS.tsv");
+my $FN = $ROLE{files}{name};
+is_deeply({ map { ($_ => $FR{"$FN/$_"}) } qw(00-ok.t 01-fails.t 02-skip.t 03-rand.t 04-where.t 05-slow.t 06-ok.t) },
+          { '00-ok.t' => 'admitted', '01-fails.t' => 'perl-fails', '02-skip.t' => 'skip-all', '03-rand.t' => 'nondeterministic',
+            '04-where.t' => 'nondeterministic', '05-slow.t' => 'timeout', '06-ok.t' => 'admitted' },
+          'cpanr build: every admission reason of clause 6 (perl-fails, skip-all, nondeterministic: run 2 or the copy at another path, timeout)');
+ok(!exists $FR{"$FN/07-ok.t"}, 'cpanr build: the files after the first --file-cap admitted are never run');
+like(slurp("$CD/BUILD-INFO"), qr/^file-cap\t1$/m, 'cpanr build: and counted `file-cap`');
+is_deeply([sort map { m{/t/([^/]+)\.expect\z} } glob("$CD/corpus/cpanr/$FN/t/*.expect")], ['00-ok.t', '06-ok.t'],
+          'cpanr build: an admitted distribution keeps its first --file-cap admitted files\' expectations');
+like(slurp("$CD/corpus/cpanr/$FN/t/00-ok.t.expect"), qr/^# v1 helped$/m, 'cpanr build: a test file runs with -I lib and -I t/lib, from its root');
+ok(!-e "$CD/corpus/cpanr/$ROLE{allbad}{name}" && !-e "$CD/corpus/cpanr/$ROLE{xs}{name}", 'cpanr build: a refused distribution leaves the corpus');
+ok(!glob("$CD/work/unpack/*"), 'cpanr build: every unpack directory is removed after its verdict');
+my $cinfo = slurp("$CD/BUILD-INFO");
+like($cinfo, qr/^distributions\t6$/m, q(cpanr build: N = 6 distributions));
+like($cinfo, qr/^files\t8$/m, q(cpanr build: F = 8 files));
+like($cinfo, qr/^walk-ended\tthe half RAN OUT: everything it admits$/m, 'cpanr build: running out is not an error');
+like($cinfo, qr/^other-half-candidates\t2$/m, 'cpanr build: half B is counted, nothing else of it');
+my $ceverything = join('', $bo, $cinfo, map { slurp($_) } "$CD/WALK.tsv", "$CD/refused/REASONS.tsv", "$CD/MODULES.tsv", "$CD/build.log",
+                       "$CD/work/journal.jsonl") . join(' ', glob("$CD/work/tarballs/*/*/*/*"), glob("$CD/corpus/cpanr/*"));
+is_deeply([grep { $ceverything =~ /\Q$_\E/ } @HB], [], 'cpanr build: no distribution of half B is fetched, read, run, named or listed');
+
+# The walk's two bounds: the sample size and the walk's length.
+($bo, $brc) = tool(@CB, '--dir', "$TMP/cpanr-s1", '--sample', 1);
+my $first_adm = (grep { $CV{$_}[2] eq 'admitted' } @A_ORDER)[0];
+like(slurp("$TMP/cpanr-s1/BUILD-INFO"), qr/^walk-ended\tthe sample size: 1 admitted$/m, 'cpanr build --sample 1: the walk stops at the sample size');
+is_deeply([map { (split /\t/)[1] } grep { !/^#/ } split /\n/, slurp("$TMP/cpanr-s1/WALK.tsv")], [@A_ORDER[0 .. $CV{$first_adm}[0] - 1]],
+          'cpanr build --sample 1: and walks nothing after the first admitted');
+($bo, $brc) = tool(@CB, '--dir', "$TMP/cpanr-w3", '--walk-max', 3);
+like(slurp("$TMP/cpanr-w3/BUILD-INFO"), qr/^walked\t3\n(?:.*\n)*walk-ended\tthe walk's bound: 3 candidates walked$/m, 'cpanr build --walk-max 3: everything admitted among the first 3 walked');
+
+# RESUMABLE: slices end cleanly (exit 3); a cut candidate is decided again; the result is the one-shot walk's.
+my $CS = "$TMP/cpanr-sliced";
+my ($so, $src) = tool(@CB, '--dir', $CS, '--slice', 1);
+is($src, 3, 'cpanr build --slice: a slice ends before the walk does: exit 3') or diag($so);
+like($so, qr/^build: SLICE ENDED after \d+ s at position \d+ of the half/m, 'cpanr build --slice: and says where');
+make_path("$CS/corpus/cpanr/Synth-Stray/t");
+my ($slices, $all) = (1, $so);
+while ($src == 3 && $slices < 60) { ($so, $src) = tool(@CB, '--dir', $CS, '--slice', 1); $all .= $so; $slices++ }
+is($src, 0, "cpanr build --slice: the walk ends after $slices slices") or diag($so);
+like($all, qr/^resume: cpanr\/Synth-Stray has no verdict in the journal \(a cut slice\): removed, decided again$/m, 'cpanr build: a resumed walk removes what a cut slice left');
+is(slurp("$CS/WALK.tsv"), slurp("$CD/WALK.tsv"), 'cpanr build: the sliced walk is the one-shot walk, verdict for verdict');
+($so, $src) = tool(@CB, '--dir', $CS, '--file-cap', 3);
+is($src, 2, 'cpanr build: a walk is continued only by the rule it began with (work/params.json)');
+
+# ------------------------------------------- manifest / verify / run / classify / reduce
+my $CMAN = "$ROOT/baselines/cpanr-corpus.tsv";
+($mo, $mrc) = tool('--corpus', 'cpanr', 'manifest', '--dir', $CD);
+is($mrc, 0, 'cpanr manifest: exit 0') or diag($mo);
+write_file($CMAN, $mo);
+like($mo, qr/^# frame: [0-9a-f]{64} modules\/02packages\.details\.txt\.gz$/m, 'cpanr manifest: the frame\'s pin');
+like($mo, qr/^# frame-updated: Sat, 05 Dec 2026 18:29:03 GMT$/m, 'cpanr manifest: its Last-Updated line');
+like($mo, qr/^# dist: \Q$FN\E\t\Q$ROLE{files}{path}\E\t[0-9a-f]{64}\t[0-9a-f]{64}$/m, 'cpanr manifest: a distribution\'s path, tarball and tree digests');
+like($mo, qr/^cpanr\/\Q$FN\E\/t\/00-ok\.t\t[0-9a-f]{64}\t[0-9a-f]{64}\t0$/m, 'cpanr manifest: a row per admitted file');
+unlike($mo, qr/helped|package /, 'cpanr manifest: names and digests only');
+my (undef, $mhead) = read_manifest($CMAN);
+is(scalar keys %{ $mhead->{dist} }, 6, q(cpanr manifest: read_manifest reads the six distributions));
+($vo, $vrc) = tool('--corpus', 'cpanr', 'verify', '--dir', $CD);
+is($vrc, 0, 'cpanr verify: the build matches its manifest') or diag($vo);
+my $pmf = "$CD/corpus/cpanr/$FN/lib/" . ($FN =~ s{-}{/}gr) . ".pm";
+my $pmt = slurp($pmf);
+write_file($pmf, $pmt . "# touched\n");
+($vo, $vrc) = tool('--corpus', 'cpanr', 'verify', '--dir', $CD);
+is($vrc, 1, 'cpanr verify: a changed byte of ANY file of a distribution fails (the tree digest)');
+like($vo, qr/^CHANGED cpanr\/\Q$FN\E \(tree digest /m, 'cpanr verify: and names the distribution');
+write_file($pmf, $pmt);
+write_file("$CD/corpus/cpanr/$FN/t/07-ok.t.expect", "x\n");
+($vo, $vrc) = tool('--corpus', 'cpanr', 'verify', '--dir', $CD);
+like($vo, qr/^EXTRA   cpanr\/\Q$FN\E\/t\/07-ok\.t\.expect /m, 'cpanr verify: an expectation the manifest does not name fails');
+unlink "$CD/corpus/cpanr/$FN/t/07-ok.t.expect";
+my $GN = $ROLE{group}{name};
+write_file("$ROOT/baselines/cpanr-causes.tsv", $HEAD . "cpanr/$GN/t/b-diff.t\tDIFF\t2\tSILENT\tUNREDUCED #2104\n");
+write_file("$ROOT/baselines/cpanr-history.tsv", "# cpanr-history.tsv (test)\n# date\tsha\tgen\tsame\ttotal\tby-area\n");
+($ro, $rrc) = tool('--corpus', 'cpanr', 'run', '--dir', $CD, '--pcl', $CFAKE, '--timeout', 10, '--outdir', "$TMP/cpanr-out");
+like($ro, qr/^CPAN-R: 5 of 6 distributions identical to perl \(83\.3 %\) -- \S+ gen v2-TEST\nfiles: 7 of 8$/m,
+     'cpanr run: THE NUMBER counts distributions, and the files line under it');
+like($ro, qr/^buckets: NEW 0, FIXED 0, MOVED 0, UNEXPLAINED 0, STALE 0$/m, 'cpanr run: against its own cause table');
+like($ro, qr/^everyday-smoke: confined \(bubblewrap;/m, 'cpanr run: confined');
+is($rrc, 0, 'cpanr run: exit 0');
+($co, $crc) = tool('--corpus', 'cpanr', 'classify', '--dir', $CD, '--outdir', "$TMP/cpanr-out");
+like($co, qr/^cpanr\/\Q$GN\E\/t\/b-diff\.t\tDIFF\t2\tSILENT\t$/m, 'cpanr classify: a row per differing file');
+like($co, qr/^# distributions: 1 of 6 differ /m, 'cpanr classify: and the group rule\'s count');
+($xo, $xrc) = tool('--corpus', 'cpanr', 'reduce', '--dir', $CD, '--outdir', "$TMP/cpanr-out", '--pcl', $CFAKE, '--max-secs', 120);
+is($xrc, 0, 'cpanr reduce: exit 0') or diag($xo);
+like($xo, qr/^\Q$GN\E\/t\/b-diff\.t (?:CONVERGED|BUDGET) SILENT: /m, 'cpanr reduce: the differing file reduces in a copy of its distribution');
+($vo, $vrc) = tool('--corpus', 'cpanr', 'verify', '--dir', $CD);
+is($vrc, 0, 'cpanr reduce / run: nothing written into the corpus') or diag($vo);
+}   # SKIP: the cpanr build / run rows
 
 done_testing();

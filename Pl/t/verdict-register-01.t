@@ -150,7 +150,9 @@ TODO: {
 # ── GATE: the held-out corpora's cause tables (s543o; s544c) ────────────────
 # The baselines of `tools/rosetta-corpus [--corpus NAME] run` -- the Rosetta
 # corpus (docs/rosetta-plan.md sections 2-6) and, since s544c, the fresh
-# sample `pwc` (section 7) -- edited row by row by the census agents.  ONE
+# sample `pwc` (section 7), since s545d `pwcin` (section 8), since s547a
+# `cpanr` (section 9: its keys are cpanr/<Name>/t/<file>, one test file of a
+# distribution) -- edited row by row by the census agents.  ONE
 # code path, a file per corpus (PCLRosetta::corpora names them).  Their KEYS
 # get the board's checks (check_row; the UNREDUCED check's "t-file" is the
 # program's name, so an UNREDUCED key's task must name the program -- #2104

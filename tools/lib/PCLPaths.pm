@@ -34,13 +34,16 @@ package PCLPaths;
 #
 #   pwcin_dir — the third, scripts of the same repository that refer to input
 #   ($PCL_PWCIN_DIR, else beside it; s545d).
+#
+#   cpanr_dir — the fourth, a random sample of pure-Perl CPAN distributions'
+#   own tests ($PCL_CPANR_DIR, else beside it; s547a).
 use strict;
 use warnings;
 use Config;
 use Cwd ();
 use File::Basename qw(dirname);
 use Exporter 'import';
-our @EXPORT_OK = qw(perl_suite_t cache_root root root_of program_inc perl_builtin_inc_dirs rosetta_dir pwc_dir pwcin_dir);
+our @EXPORT_OK = qw(perl_suite_t cache_root root root_of program_inc perl_builtin_inc_dirs rosetta_dir pwc_dir pwcin_dir cpanr_dir);
 
 # The t/ directory of the perl BUILD tree matching the running perl.
 #   1. $PCL_PERL_SUITE_T                      — explicit, always wins
@@ -219,6 +222,18 @@ sub pwcin_dir {
     my $env = $ENV{PCL_PWCIN_DIR};
     return _trim_slashes($env) if defined $env && length $env;
     return cache_root() . '/pwcin';
+}
+
+# The fourth, a third KIND of program: a random sample of pure-Perl CPAN
+# distributions' own tests (s547a; docs/rosetta-plan.md section 9):
+# `tools/rosetta-corpus --corpus cpanr`.  The pinned index (the frame), the
+# fetched tarballs, the walk's state and the admitted distributions live here.
+#
+#   $PCL_CPANR_DIR when it is set and non-empty, else <cache_root>/cpanr
+sub cpanr_dir {
+    my $env = $ENV{PCL_CPANR_DIR};
+    return _trim_slashes($env) if defined $env && length $env;
+    return cache_root() . '/cpanr';
 }
 
 # The CONFINED runs' own cache root (s544c; tools/lib/PCLConfine.pm): a program

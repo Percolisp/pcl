@@ -30,6 +30,23 @@ use Module::Metadata ();
 use version ();
 use File::Basename qw(basename);
 
+# THE @INC RULE of a dist's own t/ run (s547a moved it here; rule 11): the
+# directories a test file of the dist at DIST gets as -I, in this order --
+# DIST/t/lib, then DIST/lib (unless no_dist_lib), then any extra directories
+# (a dependency's lib/, the board's --inc) -- each only when it exists.  ONE
+# rule for every runner that runs a dist's test file: tools/run-dist-t.pl (the
+# board and its perl oracle), tools/board-timing.pl, and the corpus runner's
+# dist layout (tools/everyday-smoke.pl --layout dist, through
+# PCLEveryday::dist_command: the CPAN-R sample, tools/rosetta-corpus --corpus cpanr).
+#   dist_inc_dirs(DIST, no_dist_lib => 0|1, extra => [DIR...]) -> (DIR...)
+sub dist_inc_dirs {
+  my ($dist, %a) = @_;
+  my @inc = ("$dist/t/lib");
+  push @inc, "$dist/lib" if !$a{no_dist_lib};
+  push @inc, @{ $a{extra} || [] };
+  return grep { -d } @inc;
+}
+
 # The dist's requirements: { module => minimum version string ('0' = any) }.
 sub requirements {
   my ($dist) = @_;

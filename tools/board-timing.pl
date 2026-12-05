@@ -329,10 +329,9 @@ sub timed {
 
 sub inc_flags {
   my ($w) = @_;
-  my @inc = ("$w->{dist}/t/lib");
-  push @inc, "$w->{dist}/lib" if !$w->{ndl};
-  push @inc, map { abs_path($_) // $_ } @{ $w->{inc} };
-  return join ' ', map { "-I$_" } grep { -d } @inc;
+  # THE ONE @INC rule of a dist's test file (PCLDistPrereq::dist_inc_dirs, s547a).
+  return join ' ', map { "-I$_" } PCLDistPrereq::dist_inc_dirs($w->{dist}, no_dist_lib => $w->{ndl},
+                                                                 extra => [map { abs_path($_) // $_ } @{ $w->{inc} }]);
 }
 
 sub perl5lib {

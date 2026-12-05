@@ -64,7 +64,7 @@ use Time::HiRes qw(time);
 use Scalar::Util qw(refaddr);
 use Exporter 'import';
 use Pl::VendorPPI;
-use PCLEveryday qw(verdict_for first_complaint child_env);
+use PCLEveryday qw(verdict_for first_complaint child_env dist_copy dist_command);
 use PCLRosetta qw(class_of $FILE_BLOCKS $ADDRESS_SPACE_KB);
 use PCLConfine qw(prefix confined_env);
 our @EXPORT_OK = qw(reduce_program norm_complaint perl_stderr_ok);
@@ -92,9 +92,21 @@ sub run_text {
     remove_tree($cwd) if -d $cwd;
     make_path($cwd, $meta);
     unlink "$meta/peak";
-    my $file = "$dir/$R->{name}.pl";
-    _spew($file, $a{text});
-    my @cmd = $a{side} eq 'perl' ? ($R->{perl}, $file) : (@{ $R->{pcl} }, $file);
+    my ($file, @cmd);
+    my $side = $a{side} eq 'perl' ? [$R->{perl}] : $R->{pcl};
+    if (my $g = $R->{group}) {
+        # A distribution's test file (the dist layout, s547a): the candidate
+        # replaces the file in a fresh copy of its distribution at CWD and runs
+        # from there by the one rule (PCLEveryday::dist_command).
+        dist_copy($g->{root}, $cwd);
+        $file = "$cwd/$g->{rel}";
+        _spew($file, $a{text});
+        @cmd = dist_command($side, $cwd, $g->{rel}, $g->{root});
+    } else {
+        $file = "$dir/$R->{name}.pl";
+        _spew($file, $a{text});
+        @cmd = (@$side, $file);
+    }
     @cmd = ($TIME, '-f', '%M', '-o', "$meta/peak", @cmd) if $a{peak} && -x $TIME;
     my %extra = %{ $a{env} || {} };
     @cmd = ('/usr/bin/env', (map { "$_=$extra{$_}" } sort keys %extra), @cmd) if %extra;
@@ -396,6 +408,8 @@ sub ddmin {
 #   pcl       the command under test, an array ref;  perl  the perl ($^X)
 #   confine   the confined cache root, or undef;  root  the checkout;  show  more read-only paths
 #   max_pcl / max_secs   the budget (PCL runs, wall seconds);  phase2  1 = phase 2 too
+#   group     (s547a) { root => a distribution's root, rel => 't/<file>.t' }: PROG is that
+#             distribution's test file, and every candidate runs in a copy of the distribution
 sub reduce_program {
     my (%a) = @_;
     my $R = { %a, perl => $a{perl} // $^X, max_pcl => $a{max_pcl} // 200, max_secs => $a{max_secs} // 600,

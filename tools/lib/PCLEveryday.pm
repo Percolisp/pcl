@@ -18,7 +18,11 @@ package PCLEveryday;
 use strict;
 use warnings;
 use Exporter 'import';
-our @EXPORT_OK = qw(first_diff_line verdict_for expected_rc_of first_complaint child_env TIMEOUT_RC);
+use File::Basename qw(dirname);
+use File::Path qw(make_path remove_tree);
+use PCLDistPrereq ();
+our @EXPORT_OK = qw(first_diff_line verdict_for expected_rc_of first_complaint child_env TIMEOUT_RC
+                    dist_own_file dist_copy dist_command);
 
 # The exit status the runner WRITES into <outdir>/<area>/<name>.rc for a program
 # it killed at --timeout (no process exits -1, so it cannot be a real status).
@@ -56,6 +60,10 @@ sub verdict_for {
 sub child_env {
     my %e = %ENV;
     delete @e{ qw(PERL5LIB PERL5OPT PERL_HASH_SEED PERL_PERTURB_KEYS) };
+    # s547a: a CPAN distribution's tests read these four to run their author /
+    # release / smoker / long tests (the CPAN-R rule of the draw, clause 6:
+    # unset on both sides).  A confined run's whitelist drops them anyway.
+    delete @e{ qw(AUTHOR_TESTING RELEASE_TESTING AUTOMATED_TESTING EXTENDED_TESTING) };
     $e{TZ} = 'UTC'; $e{LC_ALL} = 'C'; $e{LANG} = 'C';
     # #6001: Test2::Plugin::SRand (every `use Test2::V0` without -no_srand)
     # seeds srand from the LOCAL DATE and prints the seed on STDOUT; a fixed
@@ -77,6 +85,55 @@ sub first_complaint {
         return $l;
     }
     return '';
+}
+
+# ── THE DIST LAYOUT (s547a; the CPAN-R corpus, docs/rosetta-plan.md 9) ─────
+# A corpus in the dist layout (tools/everyday-smoke.pl --layout dist) holds
+# whole DISTRIBUTIONS: <corpus>/<area>/<Name>/ is a distribution's root as it
+# was unpacked, and a PROGRAM is one of its top-level test files t/<file>.t
+# that carries an expectation beside it: t/<file>.t.expect (+ t/<file>.t.rc
+# for a non-zero status).  The program's GROUP is its distribution.  ONE rule
+# for how such a file runs, on both sides, in the admission, the run and the
+# reducer alike:
+#   * cwd = a FRESH COPY of its distribution's root (dist_copy) -- never the
+#     corpus itself, which a test could write into;
+#   * the command = CMD, the -I directories of THE ONE @INC rule of a dist's
+#     own t/ run (PCLDistPrereq::dist_inc_dirs, tools/run-dist-t.pl's perl
+#     oracle's) under that copy, the test file's absolute path in the copy, no
+#     arguments (dist_command).
+
+# 1 when a path RELATIVE to a distribution's root is the corpus's own file
+# beside a test file (its expectation), never a file of the distribution.
+sub dist_own_file { my ($rel) = @_; return $rel =~ m{^t/[^/]+\.t\.(?:expect|rc)\z}s ? 1 : 0 }
+
+# dist_copy(ROOT, DEST): DEST (removed first) becomes a copy of the
+# distribution at ROOT -- modes, times and links kept (`cp -a`), the corpus's
+# own expectation files left out.  Dies on a failed copy (rule 12).
+sub dist_copy {
+    my ($root, $dest) = @_;
+    remove_tree($dest) if -e $dest || -l $dest;
+    make_path(dirname($dest));
+    system({ 'cp' } 'cp', '-a', '--', $root, $dest) == 0
+        or die "PCLEveryday: cp -a $root $dest failed (exit " . ($? >> 8) . ")\n";
+    if (opendir(my $dh, "$dest/t")) {
+        for my $f (grep { dist_own_file("t/$_") } readdir $dh) {
+            unlink "$dest/t/$f" or die "PCLEveryday: cannot remove $dest/t/$f from the copy: $!\n";
+        }
+        closedir $dh;
+    }
+    return;
+}
+
+# dist_command(\@CMD, COPY, REL, ROOT) -> the argv that runs the test file
+# COPY/REL of the copy at COPY of the distribution at ROOT, under CMD (perl, or
+# the command under test).  The -I directories are the ones the rule finds in
+# ROOT (default COPY), named under COPY: the argv is made BEFORE the copy is
+# (a fresh copy is made at the spawn), so the copy cannot be asked.
+sub dist_command {
+    my ($cmd, $copy, $rel, $root) = @_;
+    $root //= $copy;
+    my @inc = map { $copy . substr($_, length $root) } PCLDistPrereq::dist_inc_dirs($root);
+    return (@$cmd, (map { "-I$_" } @inc), "$copy/$rel");
 }
 
 1;

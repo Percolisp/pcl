@@ -34,6 +34,10 @@ scratch/*/out/
 # the sample lives in PCLPaths::pwcin_dir, never in a checkout.
 /.pwcin/
 
+# tools/rosetta-corpus --corpus cpanr run's results and its reductions (the third kind, CPAN distributions'
+# own tests, s547a); the sample lives in PCLPaths::cpanr_dir, never in a checkout.
+/.cpanr/
+
 # Claude Code's lock file inside the task store, which lives in the repo
 # (dot-claude-in-home-dir/README.md).  The tasks and notes are tracked; the
 # lock is machine state.

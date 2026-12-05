@@ -5,14 +5,15 @@
 
 package PCLRosetta;
 # PCLRosetta -- the HELD-OUT CORPORA's RULES, in one place (task #2104, s543o;
-# the second corpus s544c; the third, a second KIND of program, s545d;
-# docs/rosetta-plan.md sections 2, 7 and 8).
+# the second corpus s544c; the third, a second KIND of program, s545d; the
+# fourth, a third kind -- CPAN distributions' own tests -- s547a;
+# docs/rosetta-plan.md sections 2, 7, 8 and 9).
 # tools/rosetta-corpus is the ONE recipe that applies them (`--corpus
-# rosetta|pwc|pwcin`, default rosetta); Pl/t/verdict-register-01.t reads the
+# rosetta|pwc|pwcin|cpanr`, default rosetta); Pl/t/verdict-register-01.t reads the
 # class list, the corpora and their manifests from here; tools/t/rosetta-corpus.t
 # drives them on synthetic trees.
 #
-# THREE CORPORA, ONE RECIPE (rule 11): a corpus is a DESCRIPTOR (corpus($name),
+# FOUR CORPORA, ONE RECIPE (rule 11): a corpus is a DESCRIPTOR (corpus($name),
 # below) -- its upstream and pinned commit, its candidate rule, its order, its
 # STATIC SELECTION (the word filter, or the kind it picks out), its selection
 # (every candidate, or a WALK to a sample size under an author cap), its cache
@@ -31,7 +32,9 @@ our @EXPORT_OK = qw(static_refusal static_words input_kind_refusal @INPUT_WORDS
                     task_of program_id class_of read_manifest
                     @CLASSES $UPSTREAM $PINNED $AREA $SPARSE
                     $PERL_TIMEOUT $REBUILD_TIMEOUT $MAX_OUTPUT $ADDRESS_SPACE_KB $FILE_BLOCKS
-                    corpus corpora pwc_candidate pwc_program_id order_key in_half plan_chunk);
+                    corpus corpora pwc_candidate pwc_program_id order_key in_half plan_chunk
+                    cpan_dist_name cpan_author cpanr_frame board_dist_names cpanr_unpack cpanr_kind
+                    tree_digest @CPANR_KINDS @CPANR_FILE_REASONS cpanr_dist_reason);
 
 # ── THE SOURCE ─────────────────────────────────────────────────────────────
 # The pinned commit of the s493 clone (2026-09-20): every name and digest in
@@ -270,6 +273,262 @@ sub plan_chunk {
     return ($j, \@verdicts, \@pending);
 }
 
+# ── THE FOURTH CORPUS, THE THIRD KIND: A RANDOM SAMPLE OF PURE-PERL CPAN
+# DISTRIBUTIONS' OWN TESTS (s547a; the rule of the draw in
+# briefs-and-rules-for-claude-subagents/s547/s547a-prompt.md, FIXED there
+# before anything was fetched; docs/rosetta-plan.md section 9) ─────────────
+# In code:
+#   1  THE FRAME: the CPAN index 02packages.details.txt.gz, fetched ONCE; its
+#      SHA-256 and its `Last-Updated:` line are the pin.  A CANDIDATE is a
+#      distribution NAME (cpan_dist_name: column 3's path without its author
+#      directories, its version and its archive suffix); a name under several
+#      paths takes the path with the most package lines, ties by the greater
+#      path in string order (cpanr_frame)
+#   2  THE ORDER: ascending SHA-256 of "cpanr-s547:<name>" (order_key with the
+#      salt as its first part); HALF A = first hex digit 0-7; half B is never
+#      fetched, read, run, counted by name or listed
+#   3  refused by name before any fetch: a CPAN board distribution (`board`,
+#      board_dist_names), perl itself (`perl-core`)
+#   4  THE WALK (tools/rosetta-corpus build): each candidate in the order
+#      fetched (one request at a time, retried once, else `fetch`), unpacked
+#      into its own new empty directory (cpanr_unpack; an entry with an
+#      absolute path or a `..` component refuses the whole archive: `unpack`),
+#      judged by 5, admitted by 6; the first 150 admitted, or all admitted among
+#      the first 1,500 walked; at most TWO admitted per author directory
+#   5  THE KIND, static, the first reason that applies (cpanr_kind): xs,
+#      no-lib, no-tests, pcl-ships-it, no-meta, non-core-dep (its modules recorded)
+#   6  ADMISSION per test file, perl only, confined: the runner's --bless-expect
+#      in the dist layout (three runs, two in place and one in a copy of the
+#      whole distribution at another path; exit 0; 60 s; the 64 MB cap) and not a
+#      `1..0` skip-all; a distribution is admitted with its first 20 admitted
+#      files in name order (`file-cap` counts the rest), or refused by its
+#      files' most frequent reason (cpanr_dist_reason)
+#   7  THE NUMBER counts distributions (the runner's dist layout): IDENTICAL =
+#      every admitted file gives perl's STDOUT and status
+#   8  every execution of a fetched file confined, one PCL process at a time
+our $CPANR_MIRROR = 'https://cpan.metacpan.org';
+our $CPANR_FRAME  = 'modules/02packages.details.txt.gz';   # under the mirror
+our $CPANR_SALT   = 'cpanr-s547';                          # the order: sha256("cpanr-s547:<name>")
+# The archive suffixes of clause 1: every suffix the frame at the pin holds
+# (measured 2026-12-05: .tar.gz 272,937 package lines, .tgz 1,766, .zip 705,
+# .tar.bz2 92, .pm.gz 31).  A path with none of them is not a name the rule
+# can make: cpan_dist_name dies (rule 12) -- at the pin there is none.
+my $ARCHIVE_SUFFIX = qr/(?:\.tar\.gz|\.tgz|\.tar\.bz2|\.zip|\.pm\.gz)\z/;
+
+# The NAME of clause 1: the path's last component without its archive suffix
+# and its version (`-v?[0-9][0-9a-z._]*`, then an optional `-TRIAL`, up to the
+# suffix).  A path whose last component carries no such version keeps it all.
+sub cpan_dist_name {
+    my ($path) = @_;
+    my ($b) = $path =~ m{([^/]+)\z} or die "cpan_dist_name: '$path' is not a path\n";
+    $b =~ s/$ARCHIVE_SUFFIX// or die "cpan_dist_name: '$path' has no archive suffix the rule knows\n";
+    $b =~ s/-v?[0-9][0-9a-z._]*(?:-TRIAL)?\z//;
+    die "cpan_dist_name: '$path' makes no name\n" if !length $b;
+    return $b;
+}
+
+# The AUTHOR DIRECTORY of a frame path (A/AU/AUTHOR/...): its third component.
+sub cpan_author {
+    my ($path) = @_;
+    my @c = split m{/}, $path;
+    die "cpan_author: '$path' is not A/AU/AUTHOR/...\n" if @c < 4;
+    return $c[2];
+}
+
+# cpanr_frame(TEXT of 02packages.details.txt) ->
+#   ({ name => { name, path, packages, author } }, { header line key => value }, package lines)
+# Clause 1's tie rule: the path with the MOST package lines, ties by the
+# GREATER path in string order.
+sub cpanr_frame {
+    my ($text) = @_;
+    my ($head, $body) = split /\r?\n\r?\n/, $text, 2;
+    die "cpanr_frame: no blank line after the header: not an 02packages file\n" if !defined $body;
+    my %h = map { /^([A-Za-z-]+):\s*(.*?)\s*$/ ? ($1 => $2) : () } split /\r?\n/, $head;
+    my (%count, $lines);
+    for my $l (split /\r?\n/, $body) {
+        next if $l !~ /\S/;
+        my @f = split ' ', $l;
+        die "cpanr_frame: a package line without three columns: '$l'\n" if @f != 3;
+        $count{ $f[2] }++;
+        $lines++;
+    }
+    my %by;
+    push @{ $by{ cpan_dist_name($_) } }, $_ for keys %count;
+    my %c;
+    for my $n (keys %by) {
+        my ($best) = sort { $count{$b} <=> $count{$a} || $b cmp $a } @{ $by{$n} };
+        $c{$n} = { name => $n, path => $best, packages => $count{$best}, author => cpan_author($best),
+                   paths => scalar @{ $by{$n} } };
+    }
+    return (\%c, \%h, $lines // 0);
+}
+
+# The CPAN board's distribution NAMES (clause 3), from its list
+# (baselines/cpan-board-dists.tsv: a build directory `Name-VERSION-N` or a
+# path ending in `Name-VERSION`): the CPAN shell's `-N` build suffix off, then
+# the name rule.
+sub board_dist_names {
+    my ($file) = @_;
+    open my $fh, '<:raw', $file or die "board_dist_names: $file: $!\n";
+    my %n;
+    while (defined(my $l = <$fh>)) {
+        next if $l =~ /^\s*#/ || $l !~ /\S/;
+        my ($d) = split /\t/, $l;
+        my ($b) = $d =~ m{([^/]+?)/*\z};
+        $b =~ s/(-v?[0-9][0-9a-z._]*)-\d+\z/$1/;    # Algorithm-Diff-1.201-0 -> Algorithm-Diff-1.201
+        $b =~ s/-v?[0-9][0-9a-z._]*\z//;
+        $n{$b} = 1;
+    }
+    close $fh;
+    return \%n;
+}
+
+# cpanr_unpack(ARCHIVE, DEST) -> (ROOT, undef) or (undef, why): clause 4's
+# unpack INTO ITS OWN NEW EMPTY DIRECTORY DEST (created here; it must not
+# exist).  An entry with an absolute path or a `..` component -- a link's
+# TARGET included: a link is an entry that names a second path -- refuses the
+# whole archive, before anything is written.  The ROOT is the archive's one
+# top-level directory when every entry lies inside it (the CPAN convention),
+# else DEST.  A .tar.gz / .tgz / .tar.bz2 is read by core Archive::Tar; a .zip
+# is listed and checked by `unzip -Z1`, extracted by `unzip` (which makes links
+# only after every file), and its links' targets are checked after it.
+sub _bad_path { my ($p) = @_; return $p =~ m{^/} || grep({ $_ eq '..' } split m{/+}, $p) ? 1 : 0 }
+sub cpanr_unpack {
+    my ($archive, $dest) = @_;
+    die "cpanr_unpack: $dest exists: an archive is unpacked into a NEW empty directory\n" if -e $dest || -l $dest;
+    require File::Path;
+    File::Path::make_path($dest);
+    my @names;
+    if ($archive =~ /\.(?:tar\.gz|tgz|tar\.bz2)\z/) {
+        require Archive::Tar;
+        my $tar = Archive::Tar->new;
+        no warnings q(once);
+        local $Archive::Tar::WARN = 0;
+        local $Archive::Tar::CHMOD = 0;   # the archive's modes are not copied: a read-only directory would stop the extraction (and the cleanup)
+        $tar->read($archive) or return (undef, 'unpack: the archive cannot be read: ' . (Archive::Tar->error // 'no error text'));
+        my @e = $tar->get_files;
+        for my $e (@e) {
+            my $p = $e->full_path;
+            return (undef, "unpack: an entry with an absolute path or a .. component: $p") if _bad_path($p);
+            return (undef, "unpack: a link entry whose target has an absolute path or a .. component: $p -> " . $e->linkname)
+                if ($e->is_symlink || $e->is_hardlink) && _bad_path($e->linkname);
+        }
+        for my $e (@e) {
+            (my $p = $e->full_path) =~ s{^(?:\./)+}{};
+            next if !length $p || $p eq '.';
+            if ($e->is_hardlink) {   # a second name of a file already written: its bytes, copied inside DEST
+                (my $t = $e->linkname) =~ s{^(?:\./)+}{};
+                require File::Copy; require File::Basename;
+                File::Path::make_path(File::Basename::dirname("$dest/$p"));
+                File::Copy::copy("$dest/$t", "$dest/$p") or return (undef, "unpack: the hard link $p -> $t cannot be copied: $!");
+                next;
+            }
+            $tar->extract_file($e, "$dest/$p") or return (undef, "unpack: extracting $p failed: " . ($tar->error // ''));
+        }
+        @names = map { $_->full_path } @e;
+    } elsif ($archive =~ /\.zip\z/) {
+        my @list = `unzip -Z1 -- \Q$archive\E 2>/dev/null`;
+        return (undef, 'unpack: the archive cannot be read (unzip -Z1 exit ' . ($? >> 8) . ')') if $? != 0;
+        chomp @list;
+        for my $p (@list) { return (undef, "unpack: an entry with an absolute path or a .. component: $p") if _bad_path($p) }
+        system({ 'unzip' } 'unzip', '-qq', '-o', $archive, '-d', $dest) == 0
+            or return (undef, 'unpack: unzip exit ' . ($? >> 8));
+        require File::Find;
+        my $bad;
+        File::Find::find({ no_chdir => 1, wanted => sub { $bad //= $_ if -l $_ && _bad_path(readlink($_) // '') } }, $dest);
+        return (undef, "unpack: a link whose target has an absolute path or a .. component: $bad") if defined $bad;
+        @names = @list;
+    } else {
+        return (undef, 'unpack: not an archive (a single compressed file)');
+    }
+    my %top = map { m{^(?:\./)*([^/]+)} ? ($1 => 1) : () } grep { length && $_ ne '.' && $_ ne './' } @names;
+    my @top = keys %top;
+    return (@top == 1 && -d "$dest/$top[0]" && !-l "$dest/$top[0]") ? ("$dest/$top[0]", undef) : ($dest, undef);
+}
+
+# Every file below ROOT, relative, sorted (File::Find, links not followed;
+# a link is listed as a file).
+sub _tree_files {
+    my ($root) = @_;
+    require File::Find;
+    my @f;
+    File::Find::find({ no_chdir => 1, wanted => sub {
+        return if $_ eq $root;
+        push @f, substr($_, length($root) + 1) if -l $_ || -f _;
+    } }, $root);
+    return sort @f;
+}
+
+# THE KIND of clause 5 (static, on the unpacked tree): -> (undef, []) when the
+# distribution is of the kind, else (the FIRST reason that applies, \@modules)
+# -- the modules only for non-core-dep.  pcl_lib => { 'Foo/Bar.pm' => 1 }: the
+# checkout's lib/ files (relative); perl => the perl version whose core counts
+# (default $], this box's perl).
+our @CPANR_KINDS = qw(xs no-lib no-tests pcl-ships-it no-meta non-core-dep);
+sub cpanr_kind {
+    my ($root, %a) = @_;
+    my @files = _tree_files($root);
+    for my $f (@files) {
+        my ($top) = $f =~ m{^([^/]+)/};
+        next if defined $top && ($top eq 't' || $top eq 'xt');
+        return ('xs', []) if $f =~ /\.(?:xs|c|cc|cpp|h)\z/;
+    }
+    my @pm = grep { m{^lib/.+\.pm\z} } @files;
+    return ('no-lib', []) if !@pm;
+    return ('no-tests', []) if !grep { m{^t/[^/]+\.t\z} } @files;
+    return ('pcl-ships-it', []) if grep { $a{pcl_lib}{ substr($_, 4) } } @pm;
+    require CPAN::Meta;
+    my $meta;
+    for my $m ('META.json', 'META.yml') {
+        next if !-f "$root/$m";
+        $meta = eval { CPAN::Meta->load_file("$root/$m") };
+        last if $meta;
+    }
+    return ('no-meta', []) if !$meta;
+    require Module::CoreList;
+    my $perl = $a{perl} // $];
+    no warnings q(once);
+    my $core = $Module::CoreList::version{$perl} or die "cpanr_kind: Module::CoreList does not know perl $perl\n";
+    my $req = $meta->effective_prereqs->merged_requirements([qw(runtime build test)], ['requires']);
+    my @bad;
+    for my $m (sort $req->required_modules) {
+        if ($m eq 'perl') { push @bad, 'perl' if !$req->accepts_module('perl', $perl); next }
+        if (!exists $core->{$m}) { push @bad, $m; next }
+        push @bad, $m if !$req->accepts_module($m, $core->{$m} // 0);
+    }
+    return ('non-core-dep', \@bad) if @bad;
+    return (undef, []);
+}
+
+# A distribution tree's DIGEST (the manifest's per-distribution line, so
+# `verify` sees every file of it, not only the test files): SHA-256 over the
+# sorted "relative path NUL sha256-of-content (a link: 'link:' its target)"
+# lines, the corpus's own expectation files left out (skip => CODE(rel)).
+sub tree_digest {
+    my ($root, %a) = @_;
+    my $d = Digest::SHA->new(256);
+    for my $f (_tree_files($root)) {
+        next if $a{skip} && $a{skip}->($f);
+        my $h = -l "$root/$f" ? 'link:' . (readlink("$root/$f") // '')
+                              : Digest::SHA->new(256)->addfile("$root/$f", 'b')->hexdigest;
+        $d->add("$f\0$h\n");
+    }
+    return $d->hexdigest;
+}
+
+# Clause 6's FILE reasons, in the order the brief lists them (a distribution
+# none of whose files is admitted is refused by its files' most frequent
+# reason; a tie goes to the reason listed first -- the rule names no tie, this
+# order is the brief's own); huge-output is the runner's 64 MB cap.
+our @CPANR_FILE_REASONS = qw(perl-fails nondeterministic timeout skip-all huge-output);
+sub cpanr_dist_reason {
+    my ($by) = @_;    # { reason => files }
+    my %rank = map { ($CPANR_FILE_REASONS[$_] => $_) } 0 .. $#CPANR_FILE_REASONS;
+    for my $r (keys %$by) { die "cpanr_dist_reason: '$r' is not a file reason of clause 6\n" if !exists $rank{$r} }
+    my ($r) = sort { $by->{$b} <=> $by->{$a} || $rank{$a} <=> $rank{$b} } keys %$by;
+    return $r;
+}
+
 # ── THE CORPORA ─────────────────────────────────────────────────────────────
 # corpus($name) -> the descriptor, or undef for an unknown name.
 #   name      the --corpus word
@@ -355,6 +614,29 @@ my %CORPUS = (
         title    => 'the MANIFEST of the second kind of program, scripts that refer to input: Perl Weekly Challenge half A (tools/rosetta-corpus --corpus pwcin; docs/rosetta-plan.md section 8)',
         licence  => "The Perl Weekly Challenge solutions are their authors' text",
     },
+    # THE THIRD KIND (s547a): a RANDOM sample of pure-Perl CPAN DISTRIBUTIONS'
+    # own tests -- the walk FETCHES (the frame, then each candidate's tarball),
+    # a program is a distribution's test file and its GROUP is the distribution
+    # (layout 'dist'; tools/everyday-smoke.pl --layout dist), the number counts
+    # distributions.  select 'dists': the fetching walk of clauses 1-6.
+    #   mirror / frame / salt   where the index and the tarballs come from, the
+    #                           index's path under it, the order's salt
+    #   walk_max                clause 4: everything admitted among the first N walked
+    #   file_cap                clause 6: the first N admitted files of a distribution
+    #   admit_timeout           clause 6: seconds per perl run
+    cpanr => {
+        name => 'cpanr', label => 'CPAN-R', area => 'cpanr',
+        upstream => $CPANR_MIRROR, mirror => $CPANR_MIRROR, frame => $CPANR_FRAME, salt => $CPANR_SALT,
+        select => 'dists', layout => 'dist', sample => 150, walk_max => 1500, cap => 2, file_cap => 20,
+        admit_timeout => 60, half => { %PWC_HALF_A }, confine => 1, dir_fn => 'cpanr_dir',
+        kind => 'the test files of pure-Perl CPAN distributions that need NOTHING but core perl (no XS; lib/ and t/*.t;'
+              . ' every requires of runtime, build and test core in this perl) -- no Makefile.PL / Build.PL is run;'
+              . ' each test file run from its distribution\'s root with -I t/lib -I lib, no arguments, an empty STDIN',
+        manifest => 'baselines/cpanr-corpus.tsv', causes => 'baselines/cpanr-causes.tsv',
+        history  => 'baselines/cpanr-history.tsv', outdir => '.cpanr',
+        title    => 'the MANIFEST of the third kind of program, a random sample of pure-Perl CPAN distributions\' own tests (tools/rosetta-corpus --corpus cpanr; docs/rosetta-plan.md section 9)',
+        licence  => "CPAN distributions are their authors' text under their own licences",
+    },
 );
 sub corpus { my ($name) = @_; return defined $name ? $CORPUS{$name} : undef }
 sub corpora { return sort keys %CORPUS }
@@ -364,14 +646,24 @@ sub corpora { return sort keys %CORPUS }
 # read_manifest($path) -> ({ key => { pl, expect, rc } }, \%header, undef)
 #                      or (undef, undef, "why")
 # The header facts are `# key: value` comment lines (source, commit, perl,
-# programs; a walked corpus adds sample; a corpus of a KIND adds kind).
+# programs; a walked corpus adds sample; a corpus of a KIND adds kind; the
+# CPAN-R corpus (s547a) adds frame, frame-updated, distributions and one
+#   # dist: <Name> TAB <frame path> TAB <tarball sha256> TAB <tree digest>
+# line per admitted distribution, read into $head{dist}{Name}).
 sub read_manifest {
     my ($path) = @_;
     open my $fh, '<:raw', $path or return (undef, undef, "cannot read the manifest $path: $!");
     my (%rows, %head);
     while (defined(my $l = <$fh>)) {
         chomp $l;
-        if ($l =~ /^#\s*(source|commit|perl|programs|kind|sample):\s*(.*?)\s*$/) { $head{$1} = $2; next }
+        if ($l =~ /^#\s*dist:\s*(\S+)\t(\S+)\t([0-9a-f]{64})\t([0-9a-f]{64})\s*$/) {
+            return (undef, undef, "$path line $.: the distribution $1 is listed twice") if $head{dist}{$1};
+            $head{dist}{$1} = { path => $2, tarball => $3, tree => $4 };
+            next;
+        }
+        return (undef, undef, "$path line $.: a `# dist:` line needs Name, path, tarball sha256 and tree digest, TAB-separated")
+            if $l =~ /^#\s*dist:/;
+        if ($l =~ /^#\s*(source|commit|perl|programs|kind|sample|frame|frame-updated|distributions):\s*(.*?)\s*$/) { $head{$1} = $2; next }
         next if $l =~ /^\s*#/ || $l !~ /\S/;
         my @f = split /\t/, $l, -1;
         return (undef, undef, "$path line $.: expected 4 tab-separated fields, got " . scalar(@f))

@@ -93,6 +93,17 @@
 #                       runs first; bwrap missing or the test failing is exit 2
 #                       and nothing runs -- there is no unconfined fallback.
 #                       A run first warms CACHE with a program of our own.
+#   --layout dist       (s547a) the corpus holds whole DISTRIBUTIONS: a program
+#                       is a top-level test file <area>/<Name>/t/<file>.t with
+#                       its expectation beside it (t/<file>.t.expect, .rc), run
+#                       from a FRESH COPY of its distribution's root with the
+#                       one @INC rule of a dist's own t/ run (PCLEveryday's dist
+#                       layout); the program's GROUP is its distribution and the
+#                       summary line counts GROUPS: `LABEL: n of N distributions
+#                       identical to perl`, then `files: f of F`.  A test file
+#                       without an expectation is the distribution's, not the
+#                       corpus's: a whole-corpus run leaves it out, --bless-expect
+#                       may name it.  Default `flat` (<area>/<name>.pl).
 #
 # A NAMED CORPUS (s543o, task #2104) is a non-default --corpus with its own
 # --label, --baseline and --history: tools/rosetta-corpus run passes all three
@@ -116,7 +127,8 @@ use Cwd qw(abs_path);
 use FindBin qw($RealBin);
 use lib "$RealBin/lib";
 use PCLPaths ();   # the ONE root resolver (task #1302)
-use PCLEveryday qw(first_diff_line verdict_for expected_rc_of first_complaint child_env TIMEOUT_RC);
+use PCLEveryday qw(first_diff_line verdict_for expected_rc_of first_complaint child_env TIMEOUT_RC
+                   dist_copy dist_command);
 use PCLConfine qw(prefix confined_env self_test);
 
 my $LINE_WIDTH = 160;   # every per-program line is cut to one terminal line
@@ -127,11 +139,14 @@ my $LINE_WIDTH = 160;   # every per-program line is cut to one terminal line
 my $MAX_READ = 64 * 1024 * 1024;
 
 # ------------------------------------------------------------------ options
-my %opt = (jobs => 2, timeout => 60);
+my %opt = (jobs => 2, timeout => 60, layout => 'flat');
 GetOptions(\%opt, qw(jobs=i timeout=i pcl=s corpus=s baseline=s outdir=s
-                     record history=s label=s bless-expect verify-with-perl list confine=s help|h))
+                     record history=s label=s bless-expect verify-with-perl list confine=s layout=s help|h))
     or usage(2);
 usage(0) if $opt{help};
+if ($opt{layout} !~ /^(?:flat|dist)\z/) { print STDERR "everyday-smoke: --layout is flat or dist, not '$opt{layout}'\n"; exit 2 }
+# THE DIST LAYOUT (s547a): programs are distributions' test files, run from a copy of their distribution.
+my $DIST = $opt{layout} eq 'dist';
 
 my $ROOT = eval { PCLPaths::root($0) };
 if (!defined $ROOT) { print STDERR $@; exit 2 }
@@ -175,8 +190,12 @@ if (!$opt{'bless-expect'} && !$opt{'verify-with-perl'} && !-x $PCL[0]) {
 # corpus is selected and the run may quote its number as THE number.
 my @ALL = all_programs($CORPUS);
 if (!@ALL) { print STDERR "everyday-smoke: no programs under $CORPUS\n"; exit 2 }
+# The corpus's programs: in the dist layout only the test files that carry an
+# expectation (the admitted ones); every test file can still be NAMED (the
+# admission names the ones it judges).
+my @MEMBERS = $DIST ? grep { -f "$_->{base}.expect" } @ALL : @ALL;
 
-my ($SELECTED, $IS_SUBSET) = select_programs(\@ALL, \@ARGV);
+my ($SELECTED, $IS_SUBSET) = select_programs(\@ALL, \@MEMBERS, \@ARGV);
 if (!@$SELECTED) { print STDERR "everyday-smoke: nothing selected\n"; exit 2 }
 
 if ($opt{list}) { print "$_->{key}\n" for @$SELECTED; exit 0 }
@@ -223,6 +242,16 @@ sub all_programs {
     for my $area (sort grep { $_ !~ /^\./ } readdir $dh) {
         next if !-d "$dir/$area";
         opendir(my $ah, "$dir/$area") or next;
+        if ($DIST) {
+            # <area>/<Name>/t/<file>.t: every top-level test file of every distribution
+            for my $g (sort grep { $_ !~ /^\./ && -d "$dir/$area/$_" } readdir $ah) {
+                opendir(my $th, "$dir/$area/$g/t") or next;
+                push @out, map { dist_record($dir, $area, $g, $_) } sort grep { /\.t\z/ && -f "$dir/$area/$g/t/$_" } readdir $th;
+                closedir $th;
+            }
+            closedir $ah;
+            next;
+        }
         for my $f (sort grep { /\.pl$/ } readdir $ah) {
             (my $name = $f) =~ s/\.pl$//;
             push @out, program_record($dir, $area, $name);
@@ -238,12 +267,39 @@ sub program_record {
     my $path = "$dir/$area/$name.pl";
     my $p = {
         key => "$area/$name", area => $area, name => $name, path => $path,
-        base => "$dir/$area/$name",
+        base => "$dir/$area/$name", work => "$area/$name",
         args => [], needs => [], timeout => undef, expect_rc => undef,
     };
     read_headers($p);
     $p->{stdin} = -f "$p->{base}.stdin" ? "$p->{base}.stdin" : '/dev/null';
     return $p;
+}
+
+# A test file of a distribution (the dist layout, s547a): its key and name hold
+# the file's own name (`cpanr/Foo-Bar/t/01-basic.t`), its expectation is
+# beside it (base = the file itself), its GROUP is the distribution, its ROOT
+# the distribution's root in the corpus, and it runs from a fresh copy of that
+# root (work: <outdir>/work/<area>/<Name>/<file>).  No header is read (the
+# file is its author's), no stdin file, no arguments.
+sub dist_record {
+    my ($dir, $area, $group, $file) = @_;
+    my $path = "$dir/$area/$group/t/$file";
+    return {
+        key => "$area/$group/t/$file", area => $area, name => "$group/t/$file", path => $path, base => $path,
+        # (the copy's own directory is named as the distribution's, as in the admission's runs)
+        group => "$area/$group", root => "$dir/$area/$group", rel => "t/$file", work => "$area/$group/$file/$group",
+        args => [], needs => [], timeout => undef, expect_rc => undef, stdin => '/dev/null',
+    };
+}
+
+# The argv of PROGRAM under CMD, run from WORK: a distribution's test file runs
+# from the copy of its distribution at WORK (PCLEveryday::dist_command); any
+# other program is FILE (the program itself, or the admission's copy) and its
+# `# args:`.
+sub program_argv {
+    my ($cmd, $p, $work, $file) = @_;
+    return dist_command($cmd, $work, $p->{rel}, $p->{root}) if $p->{root};
+    return (@$cmd, $file // $p->{path}, @{ $p->{args} });
 }
 
 # The header comments the runner reads.  They are ordinary Perl comments, so a
@@ -267,9 +323,11 @@ sub read_headers {
     return;
 }
 
+# A named program (a key or a path) may be any program of ALL; an AREA (or, in
+# the dist layout, a distribution `<area>/<Name>`) selects its MEMBERS.
 sub select_programs {
-    my ($all, $argv) = @_;
-    return ($all, 0) if !@$argv;
+    my ($all, $members, $argv) = @_;
+    return ($members, 0) if !@$argv;
     my %by_key  = map { $_->{key} => $_ } @$all;
     my %by_path = map { (abs_path($_->{path}) // $_->{path}) => $_ } @$all;
     my (@sel, %seen);
@@ -283,12 +341,12 @@ sub select_programs {
         elsif ($by_key{$a}) { @hit = ($by_key{$a}) }
         else {
             (my $area = $a) =~ s{/+$}{};
-            @hit = grep { $_->{area} eq $area } @$all;
+            @hit = grep { $_->{area} eq $area || ($_->{group} // '') eq $area } @$members;
             if (!@hit) { print STDERR "everyday-smoke: no area or program '$a'\n"; exit 2 }
         }
         for my $h (@hit) { push @sel, $h if !$seen{ $h->{key} }++ }
     }
-    return (\@sel, scalar(@sel) != scalar(@$all));
+    return (\@sel, scalar(@sel) != scalar(@$members));
 }
 
 # =========================================================================
@@ -307,8 +365,10 @@ sub select_programs {
 # hold the next program's files open.
 sub spawn {
     my ($cmd, $prog, $work, $out, $err) = @_;
-    remove_tree($work) if -d $work;
-    make_path($work);
+    # A distribution's test file (the dist layout) runs from a fresh COPY of its
+    # distribution, made here at WORK; any other program from a fresh empty WORK.
+    if ($prog->{root}) { dist_copy($prog->{root}, $work) }
+    else { remove_tree($work) if -d $work; make_path($work) }
     my $env = child_env();
     # THE ONE EXEC POINT of a program command: under --confine it goes through
     # the bubblewrap prefix, with the confined world's environment (s544c).
@@ -391,9 +451,9 @@ sub run_corpus {
         while (@queue && keys(%kid) < $opt{jobs}) {
             my $p = shift @queue;
             my $dir = "$OUTDIR/$p->{area}";
-            make_path($dir);
-            my $work = "$OUTDIR/work/$p->{area}/$p->{name}";
-            my $pid  = spawn([ @PCL, $p->{path}, @{ $p->{args} } ], $p, $work,
+            make_path(dirname("$dir/$p->{name}"));   # a dist-layout name holds <Name>/t/
+            my $work = "$OUTDIR/work/$p->{work}";
+            my $pid  = spawn([ program_argv(\@PCL, $p, $work) ], $p, $work,
                              "$dir/$p->{name}.out", "$dir/$p->{name}.err");
             $kid{$pid} = { prog => $p, start => time(), work => $work, dir => $dir,
                            timeout => $p->{timeout} || $opt{timeout} };
@@ -495,9 +555,21 @@ sub report {
     push @qual, "corpus $CORPUS" if !$DEFAULT_CORPUS && !defined $LABEL;
     push @qual, "subset"         if $is_subset;
     my ($sha, $dirty) = git_state();
+    my $head = @qual ? "$name (" . join(', ', @qual) . ")" : $name;
+    if ($DIST) {
+        # THE NUMBER of the dist layout (s547a): a distribution is IDENTICAL when
+        # every one of its programs is `same`; the files line follows it.
+        my (%gn, %gsame);
+        for my $p (@$progs) { $gn{ $p->{group} }++; $gsame{ $p->{group} }++ if $res->{ $p->{key} }{verdict} eq 'same' }
+        my @g = keys %gn;
+        my $gs = grep { ($gsame{$_} // 0) == $gn{$_} } @g;
+        printf("\n%s: %d of %d distributions identical to perl (%.1f %%) -- %s%s gen %s\nfiles: %d of %d\n",
+               $head, $gs, scalar @g, @g ? 100 * $gs / @g : 0, $sha, $dirty ? '+dirty' : '', generation(), $n, $m);
+        record_history($gs, scalar @g, { files => $n }, { files => $m }, $is_subset, $sha, $dirty) if $opt{record};
+        return $exit;
+    }
     printf("\n%s: %d of %d identical to perl (%.1f %%) -- %s%s gen %s\n",
-           @qual ? "$name (" . join(', ', @qual) . ")" : $name,
-           $n, $m, $m ? 100 * $n / $m : 0, $sha, $dirty ? '+dirty' : '', generation());
+           $head, $n, $m, $m ? 100 * $n / $m : 0, $sha, $dirty ? '+dirty' : '', generation());
 
     record_history($n, $m, \%same, \%tot, $is_subset, $sha, $dirty) if $opt{record};
     return $exit;
@@ -527,7 +599,8 @@ sub buckets {
     for my $k (sort keys %$rows) {
         # STALE is a fact of the CORPUS, not of this run's selection: ask the
         # disk, so a subset run catches a stale row too (s495 review).
-        push @stale, $k if !$have{$k} && !-f "$CORPUS/$k.pl";
+        # (the dist layout: a program is a test file WITH its expectation)
+        push @stale, $k if !$have{$k} && !-f ($DIST ? "$CORPUS/$k.expect" : "$CORPUS/$k.pl");
         push @unexplained, $k if $rows->{$k}{cause} !~ /\S/;
     }
 
@@ -659,12 +732,16 @@ sub missing_needs {
 }
 
 # Run PROGRAM under perl in a throwaway world; returns (stdout, status).
+# A distribution's test file (the dist layout, s547a) runs from a copy of its
+# distribution: runs a and b IN PLACE -- one path, the copy made fresh for each
+# run -- and the third (PATH given) from a copy at ANOTHER path.
 sub perl_run {
     my ($p, $tmp, $tag, $path) = @_;
-    my $work = "$tmp/work-$tag";
+    my $work = $p->{root} ? (defined $path ? "$tmp/alt/x/" : "$tmp/dist/") . (split m{/}, $p->{group})[-1]
+                          : "$tmp/work-$tag";
     my $out  = "$tmp/$tag.out";
     my $err  = "$tmp/$tag.err";
-    my ($rc, $to) = run_serial([ $^X, $path // $p->{path}, @{ $p->{args} } ], $p, $work, $out, $err,
+    my ($rc, $to) = run_serial([ program_argv([$^X], $p, $work, $path) ], $p, $work, $out, $err,
                                $p->{timeout} || $opt{timeout});
     return (slurp_out($out), $rc, $to, $err);
 }
@@ -685,18 +762,22 @@ sub admit {
     if (defined $p->{expect_rc} && $rc1 != $p->{expect_rc}) {
         return (undef, undef, "perl exited $rc1 but the program declares `# expect-rc: $p->{expect_rc}`");
     }
-    my ($o2, $rc2) = perl_run($p, $tmp, 'b');
+    my ($o2, $rc2, $to2) = perl_run($p, $tmp, 'b');
+    # (s547a: a later run that hits the clock is a TIMEOUT, not a difference)
+    return (undef, undef, "perl timed out in run 2") if $to2;
     return (undef, undef, "huge output: run 2 printed more than $MAX_READ bytes") if huge($o2);
     return (undef, undef, "run 2 differs from run 1 at stdout line " . first_diff_line($o1, $o2)
                         . " (the answer depends on the RUN: the clock, \$\$, rand, or hash order)")
         if $o2 ne $o1;
     return (undef, undef, "run 2 exited $rc2, run 1 exited $rc1") if $rc2 != $rc1;
 
-    # run 3: a copy at another absolute path, run from another cwd
+    # run 3: a copy at another absolute path, run from another cwd (a
+    # distribution's test file: a copy of the WHOLE distribution, perl_run's)
     my $alt = "$tmp/alt";
     make_path($alt);
-    copy($p->{path}, "$alt/$p->{name}.pl") or return (undef, undef, "cannot copy the program: $!");
-    my ($o3, $rc3) = perl_run($p, $tmp, 'c', "$alt/$p->{name}.pl");
+    if (!$p->{root}) { copy($p->{path}, "$alt/$p->{name}.pl") or return (undef, undef, "cannot copy the program: $!") }
+    my ($o3, $rc3, $to3) = perl_run($p, $tmp, 'c', $p->{root} ? 'alt' : "$alt/$p->{name}.pl");
+    return (undef, undef, "perl timed out in the COPY's run") if $to3;
     return (undef, undef, "huge output: the COPY printed more than $MAX_READ bytes") if huge($o3);
     return (undef, undef, "the COPY at another path differs from run 1 at stdout line "
                         . first_diff_line($o1, $o3)

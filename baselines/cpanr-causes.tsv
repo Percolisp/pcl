@@ -1,0 +1,31 @@
+# cpanr-causes.tsv -- THE THIRD KIND'S CAUSE TABLE, and the baseline of `tools/rosetta-corpus --corpus cpanr run`
+# (s547a; docs/rosetta-plan.md section 9 "The third kind: CPAN distributions' own tests").
+#
+# THIS FILE LISTS WHAT IS WRONG, like baselines/pwc-causes.tsv: one row per admitted TEST FILE of the CPAN-R sample
+# (a random draw of pure-Perl CPAN distributions -- the order sha256("cpanr-s547:<name>") over the names of the
+# pinned 02packages.details.txt.gz, half A, two per author directory, the first 150 admitted or all admitted among
+# the first 1,500 walked; each distribution needing NOTHING but core perl; its first 20 admitted test files, each run
+# from its distribution's root with -I t/lib -I lib; PCLRosetta's rule of the draw, clauses 1-8) whose STDOUT or
+# exit status under PCL is not perl's; a file that matches has NO row.  THE NUMBER counts DISTRIBUTIONS: one row
+# makes its distribution differ.  NAMES ONLY: a distribution's files are their authors' text and, with their
+# expected output, never enter this repository (`tools/rosetta-corpus --corpus cpanr build` walks the pinned frame;
+# baselines/cpanr-corpus.tsv holds names and digests).  A note is one line written by hand -- never a pasted
+# stderr line: PCL's complaints quote the program.
+#
+# COLUMNS (TAB-separated): the Rosetta cause table's five.
+#   area/Name/t/file  cpanr/<Name>/t/<file>.t, the name in baselines/cpanr-corpus.tsv
+#   verdict           DIFF | RC | TIMEOUT, as tools/everyday-smoke.pl decides it
+#   first-diff-line   the first differing STDOUT line; `-` for RC and TIMEOUT
+#   class             the FIRST-COMPLAINT class (`tools/rosetta-corpus --corpus cpanr classify`;
+#                     docs/rosetta-plan.md section 3), one of: SILENT LOUD NOT-SUPPORTED DROPPED
+#                     MODULE-MISSING NOTICE TIMEOUT EXHAUSTED -- where the narrowing starts, not a cause
+#   cause             the board's grammar (docs/failure-cause-classes.md "The grammar"): `#N ...` an
+#                     OPEN task, `NS:<id> ...` a docs/not-supported.md id, `UNREDUCED #N ...` not
+#                     reduced yet -- task N names the file.  Pl/t/verdict-register-01.t checks every
+#                     KEY, the five fields, the class and the name: a typo fails the gate.
+#
+# ROWS CHANGE OR LEAVE BY EDIT, never by a re-bless (there is no --bless-baseline): the runner's
+# buckets, as for the Rosetta table (NEW exits 1; FIXED: edit the row out, citing the batch; MOVED:
+# re-attribute; UNEXPLAINED and STALE exit 1).
+#
+# area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause
