@@ -171,3 +171,11 @@ Probe files and outputs: `~/pcl-agent-scratch/s547/review/pb/`.
   three sample numbers with what each measures, no number for kind 3, every command the README shows run in a scratch
   directory.  It delivers the proposed README on its branch and a note for the owner in its scratch (what was cut,
   what changed with its source, the questions only the owner can answer); it replaces nothing on main.
+
+## 23:4x  THE OWNER: no more subtasks are started (this session)
+* In flight and left to finish what they are on: s546b (part 2: the companion quick, the full gate, the mirror), s547w
+  (the README proposal: its full gate is queued), s547a (idle, `WAITING FOR THE RUN ORDER`).
+* NOT started: THE ROUND (`s547r-prompt.md` is ready).  s547a's run order is therefore NOT sent either -- its rule
+  places the one run after the round, and stage 2 is new agent work.  Both wait for the owner's word.
+* Mine, without an agent: s546b's merge when it reports (probes taken, the merge gate, records, the PPI fork push and
+  pull request #459), the README proposal shown to the owner.
