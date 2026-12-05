@@ -152,3 +152,22 @@ Probe files and outputs: `~/pcl-agent-scratch/s547/review/pb/`.
   again from the cached tarballs.  Made before any PCL run on the sample, knowing perl's counts only.  The board
   shares the rule: the agent lists the board files with a taint first line and their keys, edits no board baseline;
   the round after s547a's merge reads those rows.
+* 23:1x CI on the -135 push (`f9e66cb7`, run 47567625471): green.
+
+## 23:2x  s547a: the RE-WALK under AMENDMENT 1 -- `WAITING FOR THE RUN ORDER` at `92484bf0`
+* The same 1,500 in the same order, no tarball fetched: **N = 137 distributions, F = 433 files**, 126 authors (+20
+  distributions, all from perl-fails; +73 files; none lost to the author cap; 80 admitted files run tainted, in 35
+  distributions).  Every static refusal count and the twenty-module table unchanged.  Files refused: nondeterministic
+  218, skip-all 138, perl-fails 54; the file cap leaves 31 unrun.  `verify` matches; tool tests 587 rows PASS.
+* The shared rule: `PCLDistPrereq::dist_perl_switches` (core `get_taint`), used by the corpus, `run-dist-t.pl`'s
+  oracle and `board-timing.pl`.  ON THE BOARD exactly ONE of 896 files carries a taint first line
+  (`Scalar-List-Utils t/tainted.t`, three rows keyed #1571): the oracle cache is invalidated for that file only.
+* Two admitted files print the current time on STDOUT (`Sub-NamedParams t/params.t`, `Tie-Locked t/test.t`): admitted
+  because the three runs fell in one second.  TO RULE AT THE RUN ORDER: the recipe's drift pass (perl again, just
+  before the one run) judges a file whose perl output moved `drifted`, as in the two earlier samples.
+
+## 23:3x  The slot s547a's wait freed: **s547w** = task #5807, the README PROPOSAL (a new Opus agent, its own worktree)
+* The task is its brief; added in the start message: the contract sentence (a difference not listed is a bug), the
+  three sample numbers with what each measures, no number for kind 3, every command the README shows run in a scratch
+  directory.  It delivers the proposed README on its branch and a note for the owner in its scratch (what was cut,
+  what changed with its source, the questions only the owner can answer); it replaces nothing on main.
