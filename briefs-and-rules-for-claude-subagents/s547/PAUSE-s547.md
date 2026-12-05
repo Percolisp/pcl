@@ -179,3 +179,19 @@ Probe files and outputs: `~/pcl-agent-scratch/s547/review/pb/`.
   places the one run after the round, and stage 2 is new agent work.  Both wait for the owner's word.
 * Mine, without an agent: s546b's merge when it reports (probes taken, the merge gate, records, the PPI fork push and
   pull request #459), the README proposal shown to the owner.
+
+## 00:0x (12-06)  s547w: `PROPOSAL-READY: 08051779` -- the README proposal (#5807), for the owner to read
+* Branch `worktree-agent-acd6b3d9378d84f68` (one commit over `0a13f7fc`): README.md 482 -> 521 lines; its gate 382
+  files / 12,818 rows PASS (END rc=0 00:00:28).  The note for the owner (not committed):
+  `.claude/worktrees/agent-acd6b3d9378d84f68/scratch/s547w/NOTE-FOR-OWNER.md`, eight questions, each with a
+  recommended answer.  Read by me: the opening answers "can I use it" in one paragraph with the first-run number (386
+  of 472) and the tuned one beside it; the contract sentence heads "What does not work"; no everyday sentence, no
+  number for kind 3.
+* Three statements of the old README were stale and are corrected in the proposal: the Quick look's compiler output
+  (line tracking is on by default), `$ENV{_PCL_RUNTIME_}`'s example value, and **`format` / `write` "refused with a
+  message" -- in fact `write` prints nothing, exit 0, stderr empty.  Re-measured on main; FILED #5962 (rule 12: an
+  effect that is dropped announces itself; rare).**
+* For the records, when the README is accepted: `docs/STATUS.md` line 106 says most wrong programs exit 0 silently --
+  the samples measure 32 of 86, 43 of 105 and 0 of 12; STATUS has no row for the three samples;
+  `baselines/rosetta-history.tsv` ends at 547 of 650 (2026-11-27): the 626 was never `--record`ed.
+* The PWC-IN number in the proposal (235) becomes 236 with s546b's merge: one digit to change at acceptance.

@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-06",
+   "description" : "FOUND by the README proposal batch (s547w, 2026-12-05: the old README said the feature is \"refused with a message\"; it is not) and re-measured by the reviewing session on MAIN-READY-135:\n    format STDOUT =\n    @<<<< @>>>>\n    $a, $b\n    .\n    ($a, $b) = (\"x\", 5);\n    write;\n    print \"done\\n\";\nperl: `x         5` then `done`.  `./runpcl`: `done` only, exit 0, stderr EMPTY.\n\ndocs/not-supported.md lists `format` / `write` report formatting as not supported.  That stands.  What is wrong is the SILENCE: CLAUDE.md rule 12 -- an EFFECT-ONLY missing case announces itself on stderr and continues, with its not-supported entry.  A program whose whole output is a report prints nothing and exits 0.\n\nTHE FIX (small; `cl/` for `write`, `Pl/` only if the declaration is where the announcement belongs): the first `write` that finds no implementation announces once on stderr, in the shape of the other announcements (`PCL: statement dropped ...` / the detector`s line), naming the file and line, and the run continues; a `format` DECLARATION alone stays quiet (a declaration never used drops no effect).  Guard row in an existing Pl/t file: stderr holds the line, stdout is unchanged, exit 0.  Then README and not-supported.md say \"ignored, with a message\".\nTHE CHEAP DISCRIMINATING MEASUREMENT (taken): the program above, perl vs `./runpcl`, stdout + stderr + exit status.",
+   "frequency" : "rare",
+   "frequency_reason" : "report formats are an old idiom; none of the 1,364 sample programs (Rosetta, pwc, pwcin) fails for it",
+   "id" : "5962",
+   "status" : "pending",
+   "subject" : "SILENT (a listed feature, shown silently): `write` with a `format` prints NOTHING, exit status 0, nothing on stderr -- perl prints the formatted line; rule 12 asks for ONE announcement on stderr (`PCL: format / write is not supported ...`) where the effect is dropped",
+   "triage" : "in",
+   "triage_reason" : "`format` / `write` are OUT (listed), but HOW the missing feature shows is inside rule 12: an effect that is not carried out announces itself on stderr -- the sin is the silence"
+}
