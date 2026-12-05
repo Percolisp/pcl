@@ -222,3 +222,23 @@ Probe files and outputs: `~/pcl-agent-scratch/s547/review/pb/`.
   both runs, buckets 0.
 * Records: `review/apply-136.pl` (CLAUDE.md, STATUS.md, HISTORY.md), the session log, memory, the marker
   `MAIN-READY-136`, the task store.
+* 00:2x: pushed (`674a97a6`).  **The PPI fork pushed** (`Percolisp/PPI` `pcl`: `a8178635..3cd86dab`, a fast-forward
+  from the bare mirror) **and upstream pull request #459 refreshed** (title and text: 163 commits, 67 groups, 732
+  cases, the row of group BO; read back byte for byte).
+
+## 00:3x -- 00:4x (12-06)  CI of the -136 push; THE WORKTREE CLEANUP (the owner's order)
+* **CI run 47576010268 FAILED on ONE row, not the merge's**: `Pl/t/posix-01.t` row 15 prints `sleep(0)`; perl answered 1
+  on the runner (the second ticked inside the call), PCL 0.  Both local gates of the same tree passed.  FILED #5963
+  (tooling: the row prints a clock-dependent value); the failed job re-run.
+* **The owner found `pcl/` at 52 GB: 100 agent worktrees, 97 merged, 46.6 GB of it their `scratch/`.  REMOVED 97**
+  (`git worktree remove --force` + `git branch -d`; `pcl/` is 790 MB now).  Before each removal: HEAD on main, no
+  uncommitted change outside `scratch/`, the scratch's small files (under 1 MB, three levels: STOP.md, MODEL.txt,
+  drafts, `legs/*.log`) copied to `~/pcl-agent-scratch/wt-archive/<worktree>/`.  Four PPI clones held superseded
+  (pre-rebase) branches the mirror did not have: kept in the bare mirror under `refs/archive/<label>/`; one scratch
+  clone of PCL (s539b `d1tree`) kept as a bundle in its archive directory.
+* KEPT: `agent-a18dd59322ce9e320` (s547a, waiting for the run order), `agent-acd6b3d9378d84f68` (s547w, the README
+  proposal; a copy of the proposal, its note and the old README is in `~/pcl-agent-scratch/s547/readme-proposal/`),
+  `agent-a2e094e8f372e5f03` (s523c, 2026-10-22: its branch has commits that are not on main).
+* **STANDING RULE from now (the owner): a worktree is removed when its batch is merged**, as part of the merge step
+  (memory `feedback_remove_old_worktrees`).  A log a record cites under a removed worktree's `scratch/<label>/legs/`
+  is now under `~/pcl-agent-scratch/wt-archive/<worktree>/<label>/legs/`.

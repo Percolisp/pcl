@@ -1,0 +1,11 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-06",
+   "description" : "SEEN: CI run 47576010268 (the push of 674a97a6 = MAIN-READY-136 ade6c029 + records), `Pl/t/posix-01.t` line 68, row 15: got `4 1 0`, expected `4 1 1` (the expectation is perl`s output of the same program in the same row).  The same tree passed the batch`s full gate and the merge gate locally (382 files / 12,828 rows), and the row is from s543z, not from the merge.\nTHE PROGRAM: `use POSIX; print abs(-4), \" \", int(log(exp(1))), \" \", sleep(0), \"\\n\";`.\nWHY: perl`s `sleep` returns `time() after - time() before` in whole seconds; `sleep(0)` returns 1 whenever the second ticks between the two readings -- rare on an idle box, likelier on a loaded CI runner.  PCL`s answer has the same race from its own side.  Either side can print 1.\nTHE FIX (a test edit by the expectation-rewrite rule: perl-probed, strengthens, a guard in the same commit): the row must still prove that `sleep` stays the CORE function under `use POSIX` without printing a clock-dependent value -- e.g. print `defined &main::sleep ? \"imported\" : \"core\"` and `(sleep(0) <= 1 ? \"ok\" : \"bad\")` in place of the raw return value; `abs` and `log` stay as they are.\nTHE CHEAP DISCRIMINATING MEASUREMENT (not taken): `perl -e '$n += sleep(0) for 1 .. 2_000_000; print $n'` under load prints a non-zero count.\nUNTIL FIXED: a CI failure of exactly this row with got `4 1 0` / expected `4 1 1` (or the reverse) is this task; re-run the job.",
+   "id" : "5963",
+   "status" : "pending",
+   "subject" : "FLAKY GATE ROW (CI, seen once): Pl/t/posix-01.t row 15 `RISK 2 ... abs/log/sleep stay core` prints `sleep(0)` -- perl answered 1 on the CI runner (its clock second ticked between the two time() calls of pp_sleep), PCL 0; the row failed the CI run of the MAIN-READY-136 push and passed in both local gates of that tree",
+   "triage" : "tooling",
+   "triage_reason" : "a regression-suite row whose EXPECTATION (perl`s own run) depends on the clock; no compiler or runtime fault"
+}
