@@ -666,6 +666,29 @@ and #5885 (an inconsistent sort comparator: perl's merge sort PORTED, the ruling
 The classes now: SILENT 4, LOUD 7, NOT-SUPPORTED 1, DROPPED 3, MODULE-MISSING 4, NOTICE 1, TIMEOUT 2 (22 programs).
 Sample A stays a TUNED corpus; sample B stays unread.
 
+### 7h. The third fix batch: s546a (2026-12-04/05, resumed and closed 2026-12-05) -- the last four in-scope causes of the first sample
+
+Batch s546a fixed the four causes of 7e / 7g that were still open tasks, each from reproducers of its own (the samples
+ran only at the end, as the bar, each a first run with a fresh `--outdir`, after a confined warm-up of one-line
+programs of our own): #6003 (a `use M qw(is plan)` inside a sub body: a sub definition's interleave position is its
+body's closing brace, as perl installs it; and for a signature sub the old compiler writes -- the five programs' `sub
+MAIN()` -- the nested `use` is hoisted ahead of the sub's form and the definition joins the interleave), #5757 (the
+LEFT operand of `||` `//` `&&` `or` `and` is one scalar also where the value is read as a list), #260 (a declared
+sub's `_` prototype slot passes `$_`) and #6000 (a prototyped anon sub in a loop in BEGIN reads its own `my`).  An
+intermediate run on the code before #6003's old-compiler path (`452 of 472`, 3b30808f) showed the five programs still
+failing, tidily; its history row was replaced by the final run's (one row per batch).
+
+**`PWC-A` BEFORE -> AFTER: `450 of 472` (main, s545c's AFTER) -> `PWC-A: 457 of 472 identical to perl (96.8 %)`**
+(`baselines/pwc-history.tsv` row 4, code 2ae55920, v2-18510; buckets NEW 0, FIXED 7, MOVED 0).
+
+* **Left the table (7)**: the five #6003 programs (01966 03591 04020 05379 05836, one author's `sub MAIN() { use
+  Test2::V0 qw( is plan ); ... }`), pwc/00260 (#5757: `(grep ...) // 0` passed the list) and pwc/02906 (#260: `next
+  unless is_happy` -- a bare call of a `(_)` sub -- now gets `$_`, and the loop ends).
+* **Stayed (15)**, none keyed on a task of this batch: SILENT 4, LOUD 2, NOT-SUPPORTED 1, DROPPED 3, MODULE-MISSING 4,
+  TIMEOUT 1.
+
+Sample A stays a TUNED corpus; sample B stays unread.
+
 ## 8. The second kind: scripts that refer to input (s545d, 2026-12-02 .. 12-05)
 
 The method review (`docs/method-review-s545.md`) found that bugs come by KIND of program, and the project's owner made
@@ -795,3 +818,10 @@ A new kind brought few new causes: 3 of its 12 failures, each one program, again
 (before its two fix batches).  The kind as drawn is thin -- two thirds of its candidates fail under perl itself without
 input or their modules -- so the next measurement of input scripts is the one that FEEDS input (a later step, not
 taken here).  #6040 and #6041 are ordinary tasks; ns-cfor-init-my-hash is listed.
+
+### 8h. After the fix batch s546a (2026-12-05)
+
+**`PWC-IN` BEFORE -> AFTER: `230 of 242` (8d) -> `PWC-IN: 235 of 242 identical to perl (97.1 %)`** (`baselines/pwcin-history.tsv`
+row 2, code 2ae55920, v2-18510; a first run with a fresh `--outdir`, confined, an exclusive leg; buckets NEW 0, FIXED 5,
+MOVED 0).  The five #6003 programs of 8e left the table; the seven others stay (#6040 and #6041 are the next batch's,
+s546b).  The kind was not re-read: the run is the first sample's fix measured on the second.

@@ -5491,12 +5491,11 @@ module) runs perl's OWN Test2 stack as text, as perl does: `is` / `isnt` /
 `end`, `U`, ...), `-no_srand` and the srand note answer as perl's (probe table
 `scratch/s545b/m2/v-table.txt` in the s545b worktree: 17 of 20 shapes =
 perl).  `Test::More`, `Test::Simple`, `Test::Builder` and `Test2::Bundle::More`
-stay on PCL's own TAP layer.  What differs, probed against perl 5.40.3:
+stay on PCL's own TAP layer.  Test2::Tools::Class's `can_ok` / `isa_ok` /
+`DOES_ok` answer as perl's since s546a (#6000: a prototyped anonymous sub made in
+a `for` loop inside BEGIN read its own `my` variables as undef).  What differs,
+probed against perl 5.40.3:
 
-* **`can_ok` / `isa_ok` / `DOES_ok` of Test2::Tools::Class die** (`Can't call
-  method "trace" on an undefined value`): a PCL bug of its own, #6000 (an
-  anonymous sub with a prototype, made in a `for` loop inside BEGIN, reads its
-  `my` variables as undef).
 * **`todo REASON => sub { ... }` leaks the TODO to every later row**: Test2::Todo
   ends its TODO in `DESTROY`, and PCL runs `DESTROY` at program exit only
   (`docs/point4-decisions-s539.md`).  `my $todo = todo 'why'; ...; $todo->end;`
