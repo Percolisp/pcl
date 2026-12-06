@@ -11719,6 +11719,12 @@ per element."
        and vivify the caller's `$h{k}`; copying the proxy made the target
        itself tied -- s411, found by PCL_OPT=none)
      - non-box -> as-is.
+   An UNDEF value read from a box -- a never-assigned scalar's box holds host
+   NIL, a magic getter or a FETCH may answer NIL -- is *p-undef*, never raw NIL
+   (#6155, s548d): in a list stream raw NIL is the EMPTY LIST (%p-flatten-list's
+   walk drops it), and p-list-='s hash arm hands this snapshot to p-hash-fill,
+   which flattens it again -- `my ($class, %h) = @_' lost every never-assigned
+   `my' / `our' argument and shifted the pairs after it.
    Idempotent, so a path that snapshots twice is harmless.
 
    KEEP-CONTAINER (task #910) hands the LIVE box back from the container arm
@@ -11741,9 +11747,9 @@ per element."
            (if (and keep-container (not (p-box-is-ref item)))
                item
                (%p-container-snapshot item inner)))
-          ((p-magic-cell-p inner) (funcall (p-magic-cell-getter inner)))
-          ((p-tie-proxy-p inner) (unbox (%p-tie-fetch item inner)))
-          (t inner)))
+          ((p-magic-cell-p inner) (or (funcall (p-magic-cell-getter inner)) *p-undef*))
+          ((p-tie-proxy-p inner) (or (unbox (%p-tie-fetch item inner)) *p-undef*))
+          (t (or inner *p-undef*))))
       item))
 
 (defun %p-assign-snapshot-vector (src)

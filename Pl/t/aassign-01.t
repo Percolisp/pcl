@@ -25,7 +25,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 51;
+plan tests => 52;
 
 sub run_cl {
     my ($code) = @_;
@@ -660,3 +660,23 @@ test_cl('#1956: `+() = LIST` is a list assignment: nothing in list context, the 
      show(+() = eval q{die}, 0); my ($p, $q); my $c = (+($p, $q) = (7,8,9)); show($c, $p, $q);
      my @a; my $d = (+@a = (4,5)); my $e = ((undef) = (7,8)); my @r = (() = (7,8)); show($d, $e, scalar(@r));',
     "0[]\n2[2|3]\n1[0]\n3[3|7|8]\n3[2|2|0]\n");
+
+# #6155 (s548d): an UNDEF scalar whose box holds host NIL -- a never-assigned
+# `my` (here a multi-declaration, so a box), a never-assigned `our` -- is ONE
+# element of a list assignment's right side.  The RHS snapshot handed raw NIL to
+# the hash arm, which re-flattened it as the EMPTY LIST: `my ($class, %h) = @_`
+# lost the value and shifted every pair after it.  The empty list (`@empty`,
+# `()`, a sub returning `()`) must still contribute nothing; `$_[0] = 5` still
+# writes the caller's never-assigned `my`.  Expected = perl 5.40.3
+# (scratch/s548d/m1/row.pl); the base printed `tag=contents,z=1 n=2|2=u,a=b
+# n=2|a=1,b=u n=2|2-` / `2=u,a=b n=2|a=1 n=1|a=1 n=1` / `2=u,a=b n=2|5`.
+test_cl('#6155: a never-assigned scalar is one undef element of a list assignment into a hash',
+    'sub hd { my $h = shift; join(",", map { "$_=" . ($h->{$_} // "u") } sort keys %$h) . " n=" . keys(%$h) }
+     sub mk { my ($class, %h) = @_; hd(\%h) } sub mu { my %h; (undef, %h) = @_; hd(\%h) }
+     sub mo { my (%h) = @_; hd(\%h) } sub ma { my ($c, @a) = @_; scalar(@a) . (exists $a[0] ? "e" : "-") }
+     sub f { my ($tag, $contents); mk(\'C\', tag => $tag, contents => $contents, z => 1) }
+     our $ov; my @empty; sub none { () } sub w { $_[0] = 5 }
+     print f(), "|", mu(\'C\', a => $ov, b => 2), "|", mo(a => 1, b => $ov), "|", ma(\'C\', $ov, 2), "\n";
+     my $nv; print mk(\'C\', a => $nv, b => 2), "|", mk(\'C\', @empty, (), none(), a => 1), "|", mk(\'C\', a => 1, $nv), "\n";
+     my ($p, %q) = (1, a => $nv, b => 2); w($nv); print hd(\%q), "|$nv\n";',
+    "contents=u,tag=u,z=1 n=3|a=u,b=2 n=2|a=1,b=u n=2|2e\na=u,b=2 n=2|a=1 n=1|=u,a=1 n=2\na=u,b=2 n=2|5\n");
