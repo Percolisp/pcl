@@ -86,3 +86,15 @@
 * NEXT: the owner's word on #6140; then the fix briefs from `docs/rosetta-plan.md` 9 (Test::More faces; the three
   compiler silent wrongs #6152 #6155 #6149; the size causes #6154 #6153); the META REVIEW is due (kind 3's run is in).
 * `docs/STATUS.md` has no row for the samples yet: it goes with the README discussion (next session).
+
+## 2026-12-07 01:0x  TWO FIX BATCHES FROM KIND 3's CENSUS BRIEFED AND LAUNCHED
+* **s548c** (`s548/s548c-prompt.md`): PCL's own Test::More -- #6141 #6143 #6157 #6142 #6144 (+ #206 if the same
+  edit answers it); NOT #6140 (the owner's decision; it would reach the batch as an amendment).  IDs 6260-6279,
+  generation v2-19000 reserved.  The trap named in the brief: a test's description is a KEY of the registry and
+  four baselines.  Harness batch: the sweep is its gate, companion quick per batch.
+* **s548d** (`s548/s548d-prompt.md`): five compiler causes -- #6155 #6152 #6149 (ordinary silent), #6147 (a silent
+  drop), #6151 (loud).  IDs 6280-6299, generation v2-19100.
+* Each takes ONE exclusive tuned CPAN-R run on its final tree (never two at once) and edits its rows out.
+* The census's reproducers (the tasks say "the s547a worktree"): `~/pcl-agent-scratch/wt-archive/agent-a18dd59322ce9e320/s547a/census/repro/`.
+* Left for a later brief: the size causes #6154 #6153; the library ones #6145 #6148 #6146; #6150 (tooling, cheap);
+  #6156 (unreduced).
