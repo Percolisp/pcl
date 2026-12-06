@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-06",
+   "description" : "FILED s547a stage 2 (Opus 5.5, 2026-12-06) by the CPAN-R census (the third kind's one run, `CPAN-R: 63 of 136`, on dcfeb5a5 = MAIN-READY-136's code ade6c029, v2-18600; docs/rosetta-plan.md section 9, baselines/cpanr-causes.tsv).\n\nWHY THIS TASK: the census keyed these four rows on #2500 (measured on -136).  s548b (merged as 689bfe1d) fixed #2500 and closed it before this table reached main, so the rows must be RE-CAUSED (CLOSE-WITH-ROWS, Pl/t/verdict-register-01.t); the reviewing session's ruling for the sample is that the ONE run stands as measured on -136 and is NOT re-run on the new main, not even for a check.  So the rows keep their measured cause in the NOTE and this open task as the key, until the next CPAN-R run reads them.\n\nTHE EVIDENCE that the face is fixed (the census's own reproducers, no fetched text; scratch/s547a/census/repro/qrx.pl, tapre.pl, tapre2.pl, tap.pl in the s547a worktree): on -136 `my $ok = qr/(?:not )?ok/; \"not ok\" =~ /^$ok$/x` printed `no` under PCL (perl `match`), and the same for `qr/a b/` inside `/^$sp$/x`; on 689bfe1d (the s547a branch rebased) all four reproducers are IDENTICAL to perl (legs/recheck.sh, logs/recheck.log END rc=0 2026-12-06 23:52:39).\n\nALSO BEHIND A FIRST DIFFERENCE (rows keyed on #6141, the note names #2500): Test-Harness t/bailout.t (rows 3-4, 6-...) and t/parse.t (the file stopped at row 37 of 294) -- to read at the same run.\n\nCLOSE: at the next CPAN-R run, when the four files are identical (their rows leave by edit) or re-caused by what is left behind #2500.",
+   "frequency" : "ordinary",
+   "frequency_reason" : "the rows are the core TAP::Parser's (Test-Harness): #2500's CPAN-R face",
+   "id" : 6158,
+   "status" : "pending",
+   "subject" : "CPAN-R: CONFIRM AT THE NEXT RUN -- four Test-Harness files (t/aggregator.t, t/callbacks.t, t/errors.t, t/file.t) were measured on MAIN-READY-136 with cause #2500 (an interpolated qr// takes the outer /x: TAP::Parser parses no `not ok` line); s548b fixed and CLOSED #2500 after the run; the rows hold this key until a CPAN-R run shows them identical (or re-causes them)",
+   "triage" : "in",
+   "triage_reason" : "a confirmation of a fix on the sample that found the face; the cause itself (#2500) was IN and ordinary"
+}

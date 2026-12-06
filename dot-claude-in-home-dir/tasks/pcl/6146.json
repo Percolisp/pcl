@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-06",
+   "description" : "FILED s547a stage 2 (Opus 5.5, 2026-12-06) by the CPAN-R census (the third kind's one run, `CPAN-R: 63 of 136`, on dcfeb5a5 = MAIN-READY-136's code ade6c029, v2-18600; docs/rosetta-plan.md section 9, baselines/cpanr-causes.tsv).  The reproducer is the census's OWN (scratch/s547a/census/repro/ in the s547a worktree), probed perl 5.40.3 vs PCL on that tree; no text of a fetched distribution.\n\nREPRODUCER (repro/np.pl):\n    use Net::Ping 2.41 ();\n    print \"ok\\n\";\n  perl: ok\n  PCL : \"IP_TOS\" is not exported by the Socket module / \"IP_TTL\" is not exported by the Socket module / \"getnameinfo\" is not exported by the Socket module / Can't continue after import errors at - line 0. / Compilation failed in require at lib/Carp.pm line 56.\n\nNet::Ping (core) imports `inet_aton inet_ntoa sockaddr_in AF_INET ... IP_TOS IP_TTL getnameinfo ...` from Socket; PCL's lib/Socket.pm shim lacks the three.  CPAN-R: Net-Detect t/00.load.t (`use Net::Ping 2.41 ();` in the module).",
+   "frequency" : "ordinary",
+   "frequency_reason" : "Net::Ping is a core module; Net-Detect of the CPAN-R sample",
+   "id" : 6146,
+   "status" : "pending",
+   "subject" : "LOUD (lib/Socket.pm): core Net::Ping does not load -- `\"IP_TOS\" is not exported by the Socket module` (also IP_TTL, getnameinfo): `use Net::Ping;` dies at compile time",
+   "triage" : "in",
+   "triage_reason" : "Socket is a module PCL ships; a core module (Net::Ping) that uses it does not load"
+}

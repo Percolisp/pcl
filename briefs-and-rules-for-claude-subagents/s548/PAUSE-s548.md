@@ -69,3 +69,20 @@
   seen through B; 1 is a string's number flags.  ns-number-flag now lists the bitwise operators only and points at
   #6200 for B.  `frequency` rare (my estimate: only a module that asks B sees it), so the count stays 9 ordinary;
   108 rare.  The strict verdict register and the baseline tests pass (6 files / 234 tests); ns-ids rc 0.
+
+## 2026-12-07 00:3x  TWO MERGES: s548b = MAIN-READY-137 `689bfe1d`, then s547a (kind 3; tools + records) `1beb60da`
+* **s548b** (values: #971 #1956 #2500 #5407 fixed, #3616 measured and closed with its rows; v2-18800).  Reviewed with
+  four probe tables of my own (perl -> main -> tree); merge gate on merged main END rc=0 00:03:39: 382 / 12,833 PASS,
+  ROSETTA 626, EVERYDAY 116 (second run).  Cost flagged: `%$h = ()` +22 %, `@$a = ()` +51 %.  Three stale sweep
+  baseline rows of s545a edited in by hand (`s548/review/apply-stale-pass.pl`).
+* **s547a** (kind 3): `CPAN-R: 63 of 136` (46.3 %), files 252 of 430, ONE run on -136.  Census: all 178 files keyed,
+  tasks #6140 .. #6158.  **THE HEAD IS A DECISION FOR THE OWNER: #6140** (`diag` goes to STDOUT in PCL, STDERR in
+  perl: 22 distributions differ by nothing else).  Ruled: the #2500 rows keep #6158 (confirm at the next run).
+  No MAIN-READY number (no code); the full gate was the batch's own on its rebased tree (382 / 12,840 PASS).
+* CI of the #6200 push was red by my own commit (the live task store swept in, #3616 closed ahead of its rows): from
+  now on task files are added by name.  READ the CI run of this push before s548a's merge.
+* Triage: 12 ordinary (4 in s548a; #6240; 7 from the census: #6141 #6143 #6147 #6149 #6152 #6155 #6157) + 109 rare.
+* RUNNING: s548a only (rebasing onto -137, generation v2-18900).  It will need one more "main is now" line.
+* NEXT: the owner's word on #6140; then the fix briefs from `docs/rosetta-plan.md` 9 (Test::More faces; the three
+  compiler silent wrongs #6152 #6155 #6149; the size causes #6154 #6153); the META REVIEW is due (kind 3's run is in).
+* `docs/STATUS.md` has no row for the samples yet: it goes with the README discussion (next session).

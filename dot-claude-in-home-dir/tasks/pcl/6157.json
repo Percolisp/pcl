@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-06",
+   "description" : "FILED s547a stage 2 (Opus 5.5, 2026-12-06) by the CPAN-R census (the third kind's one run, `CPAN-R: 63 of 136`, on dcfeb5a5 = MAIN-READY-136's code ade6c029, v2-18600; docs/rosetta-plan.md section 9, baselines/cpanr-causes.tsv).  The reproducer is the census's OWN (scratch/s547a/census/repro/ in the s547a worktree), probed perl 5.40.3 vs PCL on that tree; no text of a fetched distribution.\n\nREPRODUCER (repro/isdeeply-blessed.t):\n    use Test::More tests => 3;\n    is_deeply(bless({ a => 1 }, 'X'), { a => 1 }, 'blessed hash vs plain hash');\n    is_deeply([ bless([1, 2], 'Y') ], [ [1, 2] ], 'blessed array inside');\n    is_deeply({ p => bless({ type => 'plan' }, 'Z') }, { p => { type => 'plan' } }, 'nested blessed');\nperl: ok 1, ok 2, ok 3.  PCL: not ok 1 (got 'X=HASH(0x1)', expected 'HASH(0x2)'), ok 2, not ok 3 (got 'HASH(0x3)', expected 'HASH(0x4)') and exit 2.\n\nWHERE (not read): cl/pcl-test.lisp `pl-is_deeply` / its deep-equality helper treats a HASH's class as part of its value; perl's Test::More compares the referents and ignores the blessing (the probe above).\n\nSAMPLE FACE: cpanr/Test-Harness/t/grammar.t (13 not-ok rows, 12 of this shape: a parsed TAP::Parser::Result::Plan compared with its expected hash); the row is keyed on its FIRST difference (#6141, the isa_ok name), this one is behind it.  Found by the census's second reading of the rows keyed on a test-name cause (the hidden not-ok rows).\n\nLABEL: silent (s547a census, 2026-12-06, re-checked on 689bfe1d: still differs) -- SILENT WRONG of ordinary code: a passing comparison is reported `not ok` with a plain got/expected diagnostic; nothing says PCL decided it.",
+   "frequency" : "ordinary",
+   "frequency_reason" : "comparing an object with the plain hash it should hold is a common is_deeply use (Test-Harness t/grammar.t: 12 rows compare a parsed token with its expected hash)",
+   "id" : 6157,
+   "status" : "pending",
+   "subject" : "PCL's Test::More is_deeply FAILS a BLESSED HASH against an equal plain hash -- `is_deeply(bless({a => 1}, 'X'), {a => 1})`: perl ok (is_deeply ignores blessing), PCL `not ok` (`got: 'X=HASH(0x1)' expected: 'HASH(0x2)'`); also nested (`{p => bless({...})}` vs `{p => {...}}`); a blessed ARRAY is right",
+   "triage" : "in",
+   "triage_reason" : "Test::More is core; a passing comparison reported as a failure changes a test file's verdict"
+}

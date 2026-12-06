@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-06",
+   "description" : "FILED s547a stage 2 (Opus 5.5, 2026-12-06) by the CPAN-R census (the third kind's one run, `CPAN-R: 63 of 136`, on dcfeb5a5 = MAIN-READY-136's code ade6c029, v2-18600; docs/rosetta-plan.md section 9, baselines/cpanr-causes.tsv).\n\nNOT REDUCED: the corpus reducer does not reduce TIMEOUT / EXHAUSTED programs, and the census's hand probe did not reach the cause.  WHAT IS MEASURED (confined, ~/pcl-agent-scratch/s548/cpanr/probe-resource and probe-2 on the s547a worktree):\n* the run: 01-templating.t prints `1..50` and `ok 1 - use Template::Direct;` and is killed at 60 s (perl: 50 rows in 0.1 s).  The same with PCL_OPT=none (90 s budget).\n* a scratch COPY whose subs announce their entry on STDERR (only `sub NAME {` on one line was instrumented): perl 5,764 entries, PCL 5,516 in its 60 s -- PCL is not looping from the start; it covers ~96 % of perl's calls and then stops making traced calls.  The last entries: `... compile getContents loadTemplate exist`; perl's next ones are `exist loadFile exist exist path ...` (SubPage::loadTemplate -> Template::Direct->new(Directory, Location) -> ->load -> Directory::loadFile).  So the hang (or a very slow step) is between Directory::exist's return and the next traced call: the untraced subs on that path are Template::Direct::new / load / _suitableLanguage (called as a FUNCTION with one argument while it unpacks `my ($self, %p) = @_`; it then tests `UNIVERSAL::isa($language, '')` and loops over `@{$language}`) and Directory::new / _clean_path / load.\n* NOTE: _suitableLanguage's `my ($self, %p) = @_` is the #6155 shape when its argument is a never-assigned lexical -- not checked.\nNEXT: instrument the multi-line `sub NAME\\n{` subs too, or run the copy with PCL_DETECT=log; then reduce by hand to a program of our own.",
+   "frequency" : "ordinary",
+   "frequency_reason" : "one CPAN-R distribution (Template-Direct); the cause is not reduced, so its frequency is the face's",
+   "id" : 6156,
+   "status" : "pending",
+   "subject" : "UNREDUCED (TIMEOUT): cpanr/Template-Direct/t/01-templating.t -- `$document->compile(...)` of the test's template runs past the 60 s timeout under PCL (default and PCL_OPT=none), perl 0.1 s; a sub-entry trace stops in SubPage::loadTemplate after its first `exist`",
+   "triage" : "in",
+   "triage_reason" : "a template engine's compile of a document is ordinary code; perl finishes in 0.1 s, PCL runs past 60 s"
+}

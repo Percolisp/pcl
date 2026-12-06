@@ -16,6 +16,9 @@ not-supported.md → only then probe.*
 - **#3829 closed with its row**: `is` / `ok` / `like` / `isnt` / `cmp_ok` carry prototypes in Test::More, so a call in their argument slot is in scalar context and nothing is spread; only `is_deeply` spreads (s545b) -> session-log ## Session 548.
 - **Three batches at a time for this session (the owner, 2026-12-06; nothing else runs on the box)**; the default stays two -> `briefs-and-rules-for-claude-subagents/s548/PAUSE-s548.md`.
 - **Kind 3's two clock files go through the recipe's drift pass** (perl alone, before any PCL run): a drifted file leaves F, a distribution with no file left leaves N -> `s548/s547a-run-order.md`.
+- **A sample row whose cause was FIXED between the sample`s one run and its merge is keyed on a "confirm at the next run" task** (s547a`s four Test-Harness rows, measured with #2500, closed by s548b: key #6158).  The one run is not repeated for a check, and a row cannot stay on a closed task; the measured cause stays in the row`s note -> `docs/rosetta-plan.md` 9g.
+- **A records commit of the reviewing session adds task files BY NAME, never the whole live store**: the store is shared with running batches, and a task a batch has closed ahead of its merge fails the verdict register on main (the red CI run of 2026-12-06, #3616) -> `docs/session-log.md` Session 548.
+- **Kind 3 is measured: `CPAN-R: 63 of 136` (46.3 %) on MAIN-READY-136; its head is a DECISION, #6140** (`diag` on STDOUT: 22 distributions differ by nothing else) -> `docs/rosetta-plan.md` 9, `baselines/cpanr-causes.tsv`.
 
 ## s546 (2026-12-04, the reviewing session) -- the three stopped batches resumed; how the lighter bars are applied
 

@@ -210,6 +210,7 @@ tools/everyday-smoke.pl            # the steering number: `EVERYDAY: N of M iden
 tools/rosetta-corpus run [--record]  # the HELD-OUT corpus (650 Rosetta programs): `ROSETTA: N of 650`; build / verify / classify
 tools/rosetta-corpus --corpus pwc run   # THE FRESH SAMPLE (472 programs, run CONFINED: `tools/pcl-confined CMD`): `PWC-A: N of 472`
 tools/rosetta-corpus --corpus pwcin run   # KIND 2 (242 input scripts, confined): `PWC-IN: N of 242`; `--corpus NAME reduce` shrinks the failures
+tools/rosetta-corpus --corpus cpanr run   # KIND 3 (136 CPAN distributions, confined): `CPAN-R: N of 136`
 tools/board-timing.pl --run        # the board's RUN phase, perl vs PCL (docs/cpan-runtime-comparison-s541.md)
 tools/run-perl-suite.pl --all --quick --jobs 4   # perl's own t/ (the companion), default form
 tools/run-perl-suite.pl --jobs 1 FILE            # one companion file
@@ -402,20 +403,20 @@ from the review rounds".
 
 ## Test Status -- CURRENT NUMBERS
 
-**s548, 2026-12-06: main = MAIN-READY-136 `ade6c029` (generation v2-18600; s543 merged -99 .. -126, s544 -127 .. -129, s545 -130 -131, s546 -132 .. -134, s547 -135 -136 = s546a, s546b; s548 merged THE ROUND s547r, records only: `docs/session-log.md`).**  Gate
-**382 files / 12,828 rows `Result: PASS`** (measured on merged main); full
-sweep **TOTAL passing 18,834**, GATE clean; corpus-diff population 111
+**s548, 2026-12-07: main = MAIN-READY-137 `689bfe1d` (generation v2-18800; s543 .. s547 merged -99 .. -136, s548 THE ROUND s547r (records), -137 = s548b, and s547a (kind 3: tools + records): `docs/session-log.md`).**  Gate
+**382 files / 12,840 rows `Result: PASS`**; full
+sweep **TOTAL passing 18,836**, GATE clean; corpus-diff population 111
 files; ir-conform 337 / 0; ir-host-leak 31; **EVERYDAY 116 of 122
-(95.1 %)**; **ROSETTA 626 of 650 (96.3 %; the held-out corpus, `tools/rosetta-corpus run`; 547 before the fix batches)**; **PWC-A 457 of 472 (96.8 %)** (Perl Weekly Challenge, confined; THE FRESH SAMPLE read 386, once, on -129; TUNED since s545b; a first run needs a fresh `--outdir`, #6002; `docs/rosetta-plan.md` 7); **PWC-IN 236 of 242 (97.5 %)** (KIND 2: input scripts that run under perl with no arguments and an empty STDIN; its ONE run read 230, on -133; TUNED since s546a; section 8); **9 live IN silent wrongs of ORDINARY code + 108 of rare spellings** (`tools/task-triage.pl`; exit criterion 1 counts the FIRST, USER 2026-11-24; the rare ones are listed known divergences);
+(95.1 %)**; **ROSETTA 626 of 650 (96.3 %; the held-out corpus, `tools/rosetta-corpus run`)**; **PWC-A 457 of 472 (96.8 %)** (Perl Weekly Challenge, confined; its ONE run read 386, on -129; TUNED since; a first run needs a fresh `--outdir`, #6002; `docs/rosetta-plan.md` 7); **PWC-IN 236 of 242 (97.5 %)** (KIND 2: input scripts run with no arguments and an empty STDIN; its ONE run read 230, on -133; TUNED since; section 8); **CPAN-R 63 of 136 distributions (46.3 %; files 252 of 430)** (KIND 3: pure-Perl CPAN distributions` own tests; its ONE run, on -136; 22 differ only by `diag` on STDOUT, #6140; section 9); **12 live IN silent wrongs of ORDINARY code + 109 of rare spellings** (`tools/task-triage.pl`; exit criterion 1 counts the FIRST);
 CPAN board (the round s547r, measured on MAIN-READY-136): **675
 PASS / 130 PARTIAL / 24 FAIL / 67 SKIP of 896 files, 109,326 ok / 1,119 not
-ok** (the four #4643 faces counted by their runs alone); the companion in the
+ok**; the companion in the
 same round: `--all --quick` 135 OK / 104 XDIFF / 232 DIFF of 528, the full
-run 136 OK / 104 XDIFF / 235 DIFF, 0 NEW / 0 FIXED / 0 LOST against the edited baselines; PPI `pcl` =
+run 136 OK / 104 XDIFF / 235 DIFF, 0 NEW / 0 FIXED / 0 LOST against the edited baselines; the quick form on -137: 135 OK / 104 XDIFF, no mover; PPI `pcl` =
 `3cd86dab` (163 commits over upstream, 67 groups, 78 catalogued mis-lexes
-fixed at the source; the fork pushed, pull request #459 refreshed; the PPI
-program is CLOSED: `docs/ppi-fix-at-source-s527.md` section 11 says what is left and whose it is).
-**THE MAIN LOOP since s545 is a sample of a KIND of real program** (`docs/method-review-s545.md`, `docs/DECIDED.md` `## s545`).  **NEXT (s548): kind 3`s one run (s547a: 137 CPAN distributions built); notes: `briefs-and-rules-for-claude-subagents/s548/PAUSE-s548.md`.**  Line tracking costs a median
+fixed at the source;  the PPI
+program is CLOSED: `docs/ppi-fix-at-source-s527.md` section 11).
+**THE MAIN LOOP since s545 is a sample of a KIND of real program** (`docs/method-review-s545.md`, `docs/DECIDED.md` `## s545`).  **IN FLIGHT (s548): s548a (names and packages); NEXT: the owner`s decision #6140, then kind 3`s fix batches (`docs/rosetta-plan.md` 9); notes: `briefs-and-rules-for-claude-subagents/s548/PAUSE-s548.md`.**  Line tracking costs a median
 +0.8 % on the bench (the counting loops +16 %: #5103) and +11 % emitted text
 (`docs/caller-implementation.md` "What it costs").  Known default-build limits
 flagged to the USER: `DESTROY` runs at program exit only; a filehandle that
@@ -429,7 +430,7 @@ end (`docs/not-supported.md` ns-escaping-filehandle; the open half is
 s543a, except from a BEGIN / END / `use` body (#5101).  Cost flags kept by the s536 rule (each with its numbers in `docs/session-log.md` s543 at its merge): s543g `local($h{k}) = g(...)` +29 %;
 s543j a valued `local` slice tail +58 % a call; s543n bareword `print OUT` +9.5 %, `<IN>` +6.7 %; s543m the drop flush's test, `@a = ()` +81 %,
 `$h{k} = undef` +36..47 % (#5540); s543l `local $a[1]` +12 %, `local %INC` +23 %; **s543t a sub that MATCHES +8.9 % in a loop (a sub
-without a match is back in noise since s543t2, #5545)**; s543v a slice store from its own array +15.5 % (the copy); s543ab a captured no-initialiser `my` reset at each call +11.4 %; s544a a plain-scalar object's own `++` without `=` +85 % (the copy); s544b an array of scalar references built and read +5.7 % (s543y's `\b` and s543z's POSIX call costs were taken back by s543ae; its pole functions, `log10` .., keep the trap mask).
+without a match is back in noise since s543t2, #5545)**; s543v a slice store from its own array +15.5 % (the copy); s543ab a captured no-initialiser `my` reset at each call +11.4 %; s544a a plain-scalar object's own `++` without `=` +85 % (the copy); s544b an array of scalar references built and read +5.7 %; s548b a clear through a reference, `%$h = ()` +22 %, `@$a = ()` +51 % (s543y's `\b` and s543z's POSIX call costs were taken back by s543ae; its pole functions, `log10` .., keep the trap mask).
 
 **REPLACED IN PLACE at every merge (one paragraph); the previous paragraph
 moves to the top of `docs/claude-md/HISTORY.md` part 1.**  This is the only
@@ -537,7 +538,7 @@ of every entry (what it found, what it ruled) is in
 - `supported-subset.md` — THE FROZEN TARGET (USER s543; a draft): what PCL promises, IN / OUT, the exit
   criteria, the triage rule.  A brief names IN tasks only; read it before writing one.
 - `rosetta-plan.md` — THE HELD-OUT SAMPLE (USER s543: the next session's main work): the corpus, the number
-  (547 of 652 on -110), the census -> causes -> fix batches, the fresh sample, kind 2 and the reducer (8).  Read it before a sample brief.
+  (547 of 652 on -110), the census -> causes -> fix batches, the fresh sample, kind 2 and the reducer (8), kind 3 (9).  Read it before a sample brief.
 - `method-review-s545.md` — HOW WE WORK (USER s545): bugs come by KIND of program; sample, census, fix the head; what to stop.  Read before planning a session.
 - `not-supported.md` — deliberate non-support (stable `ns-` ids).
 - `local-known-differences.md` — `local`: nine rare differing forms by example; LISTED, not ported (USER s544).

@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-06",
+   "description" : "FILED s548b (Opus 5.5, 2026-12-06) while explaining member 1's (#971) corpus-diff line in perl-tests/substr.t, CODE 74de43a1.\n\nperl: a compound assignment `T OP= RHS` evaluates T's place, then RHS, and READS T's value only then (pp_concat / pp_add see the\ntarget after the right side ran).  PCL reads the target's value BEFORE the right side runs for an ARRAY ELEMENT and for an lvalue\nbuiltin (substr / vec / pos); a plain scalar and a hash element already agree.  SILENT, but only when the right side writes the\ntarget itself -- a rare spelling.\n\nREPRODUCER (~/pcl-agent-scratch/s548/s548b/m1/order.pl; perl 5.40.3 | base 74de43a1 | the s548b tree):\n    my @a = (1); $a[0] += ($a[0] = 5);                                        # perl 10   PCL 6 (base and tree)\n    my $s = \"AB\"; substr($s,0,1) ^= substr($s,1,1) ^= substr($s,0,1) ^= substr($s,1,1);   # perl BA   PCL \"\\0A\" (base and tree)\n    my $t = \"ab\"; substr($t,0,1) .= (substr($t,0,1) = \"X\");                   # perl XXb  PCL aXb (base and tree)\n    agreeing: `$x .= ($x = \"b\")` bb, `$n += ($n = 5)` 10, `$h{k} .= ($h{k} = \"b\")` bb, the scalar xor chain `$p ^= $q ^= $p ^= $q`.\nThe perl suite's own face is perl-tests/substr.t's [perl #23207] row (`ss $x; ss $y; is($x, $y)`, the xor swap through\n`substr($_[0], ...)`): it passes on base (no write reached the caller: \"AB\" \"AB\", #971) and on the tree (both \"\\0A\") because it\ncompares two equal wrongs; perl's value is \"BA\".\n\nWHERE: the runtime compound family -- %p-elem-place-form / %p-once-args-form / %store-back-form (cl/pcl-runtime.lisp) bind the\nplace's arguments and then build `(OP <read> RHS)` -- CL evaluates the read before RHS.  The fix reads after RHS:\n`(let ((r RHS)) (setf PLACE (OP <read> r)))`, which is what the scalar arm already does in effect.  Measure the cost on a plain\n`$a[$i] += 1` loop (the RHS temp should be free for a constant RHS); the ordinary spellings must not move.\n",
+   "frequency" : "rare",
+   "frequency_reason" : "only a right side that writes its own target shows it (a swap chain, an assignment inside the RHS); no sample program holds it",
+   "id" : 6241,
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a compound assignment to an ARRAY ELEMENT or through substr / vec / pos reads its target BEFORE the right side runs -- `$a[0] += ($a[0] = 5)` perl 10 PCL 6; the substr xor-swap chain (perl #23207) perl BA PCL \"\\0A\"",
+   "triage" : "in",
+   "triage_reason" : "core assignment semantics inside the subset, silent"
+}

@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-06",
+   "description" : "FILED s547a stage 2 (Opus 5.5, 2026-12-06) by the CPAN-R census (the third kind's one run, `CPAN-R: 63 of 136`, on dcfeb5a5 = MAIN-READY-136's code ade6c029, v2-18600; docs/rosetta-plan.md section 9, baselines/cpanr-causes.tsv).  The reproducer is the census's OWN (scratch/s547a/census/repro/ in the s547a worktree), probed perl 5.40.3 vs PCL on that tree; no text of a fetched distribution.\n\nREPRODUCER (repro/bw.pl + repro/lib/Cc.pm):\n    # lib/Cc.pm\n    package Cc; sub import { shift; print \"import: @_\\n\" } 1;\n    # bw.pl\n    use lib \"lib\";\n    use Cc ZERO, ONE;\n    my @x = (FOO, BAR); print \"@x\\n\";\n    print \"end\\n\";\n  perl: import: ZERO ONE / FOO BAR / end\n  PCL : Undefined subroutine &main::ZERO called\n\nperl: with no sub of that name known at that point and no `use strict 'subs'`, a bareword is its own string (a package name too: `use Class::Role Pronk;` after `package Pronk;`).  PCL compiles the bareword in the import list as a call.  CPAN-R: Class-Constant t/{compare,ordinal,sequence}.t (`use Class::Constant ZERO, ONE, TWO;`), Class-Role t/Class-Role.t (`use Class::Role Pronk;` -> `Undefined subroutine &Spoole::Pronk`).  Related: #406 (a bareword ARGUMENT of a paren-less user sub call is emitted as a call).  Whether the plain list `(FOO, BAR)` outside a use line answers perl's was not separated by this probe (the use line dies first).",
+   "frequency" : "ordinary",
+   "frequency_reason" : "the documented interface of two CPAN-R modules (Class-Constant `use Class::Constant ZERO, ONE, TWO;`, Class-Role `use Class::Role Pronk;`): 2 distributions, 4 files",
+   "id" : 6148,
+   "status" : "pending",
+   "subject" : "LOUD: a BAREWORD in a `use MODULE LIST` import list (no strict subs) is compiled as a SUB CALL -- `use Cc ZERO, ONE;` dies `Undefined subroutine &main::ZERO`; perl passes the strings 'ZERO', 'ONE' to import",
+   "triage" : "in",
+   "triage_reason" : "a module's documented import interface; the use line dies"
+}

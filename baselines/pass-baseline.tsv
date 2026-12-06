@@ -1,4 +1,5 @@
 # taken-at: 5323d9e 2026-08-15
+# s548 (2026-12-07, the reviewing session, EDITED BY HAND; s548b's sweep on 000941da and its base sweep read the same): two rows that s545a's #5642 (`length` under `use bytes` counts octets) moved and that were never edited in here -- length.t 34/2 -> 38/2 (rows 15 18 21 23 left the skip registry at s545a and pass), pos.t 20/10 -> 21/9 (row 29 "Got expected length in bytes"; its fail row left at s545a); TOTAL 18831 -> 18836 = the sweep's `TOTAL passing`.
 # s548b (2026-12-06, Opus 5.5, EDITED BY HAND): eval.t 136/24 -> 138/22 -- rows 9 10 pass (#1956); TOTAL 18829 -> 18831.
 # s543af (2026-11-30, Opus, EDITED BY HAND): bop.t 496/13 -> 499/10 -- rows 462 463 465 pass (#960: the overload dispatcher raises perl's `Operation "|": no method found'); TOTAL 18826 -> 18829.
 # s543z (2026-11-28, Opus, EDITED BY HAND): sprintf.t 532/25 -> 534/23 -- rows 235 (`%.0g` of -0.0 is `-0`) and 237 (`%#.0g` keeps the point) pass (#1475); sprintf2.t 1631/11 -> 1634/11 -- three planned rows are now produced and pass (row-shortfall 36 -> 33, #1475).  One-file runs on the tree, the full sweep scratch/s543z/legs/sweep.log (TOTAL 18809 -> 18814).
@@ -523,7 +524,7 @@ join.t	OK	43	0	43
 kvaslice.t	OK	17	0	17
 kvhslice.t	OK	23	1	39
 lc.t	OK	85	0	2662
-length.t	PARTIAL	34	2	49
+length.t	PARTIAL	38	2	49
 lex.t	OK	45	0	53
 local.t	OK	306	7	319
 loopctl.t	OK	64	0	67
@@ -575,7 +576,7 @@ or.t	OK	11	2	14
 ord.t	OK	38	0	38
 pack.t	OK	5652	73	14722
 parent.t	OK	7	2	9
-pos.t	OK	20	10	30
+pos.t	OK	21	9	30
 # s446j (#517): postfixderef.t 95 -> 96 EDITED BY HAND — the same `ref(\&{""})` row as ref.t's
 #   ([perl #94476]); it left fail-baseline.tsv by EDIT in the same commit.
 postfixderef.t	PARTIAL	103	18	128

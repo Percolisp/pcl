@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-06",
+   "description" : "FILED s547a stage 2 (Opus 5.5, 2026-12-06) by the CPAN-R census (the third kind's one run, `CPAN-R: 63 of 136`, on dcfeb5a5 = MAIN-READY-136's code ade6c029, v2-18600; docs/rosetta-plan.md section 9, baselines/cpanr-causes.tsv).  The reproducer is the census's OWN (scratch/s547a/census/repro/ in the s547a worktree), probed perl 5.40.3 vs PCL on that tree; no text of a fetched distribution.\n\nREPRODUCER (repro/ver.pl):\n    use version; our $VERSION = qv(\"0.0.1\"); print \"$VERSION\\n\";\n    my $v = version->declare(\"1.2.3\"); print \"$v\\n\";\n    print version->parse(\"1.2\")->normal, \"\\n\";\n  perl: 0.0.1 / 1.2.3 / v1.200.0\n  PCL : Undefined subroutine &main::qv called at ver.pl line 1.\n\nperl's version.pm exports `qv` by default (and `is_lax` / `is_strict` on request); `version->declare(V)` is `qv` as a class method (a dotted-decimal version object).  lib/version.pm defines new / parse / numify / normal / vcmp / is_qv ... but neither name.  #1471 (the `%vd` of a version object) noted in passing that `version::qv` does not exist; `declare` is new.  CPAN-R: Math-PRBS (`use version 0.77; our $VERSION = version->declare('0.004');` -- all 8 files), Path-Trim (`our $VERSION = qv('0.0.1')` -- both files).",
+   "frequency" : "ordinary",
+   "frequency_reason" : "`our \\$VERSION = qv(...)` and `version->declare(...)` are the two spellings version.pm's own documentation teaches for a module's VERSION; 2 CPAN-R distributions (Math-PRBS 8 files: every file; Path-Trim 2)",
+   "id" : 6145,
+   "status" : "pending",
+   "subject" : "LOUD (lib/version.pm): `qv` is not exported and `version->declare` does not exist -- `use version; our $VERSION = qv('0.0.1')` dies `Undefined subroutine &Pkg::qv`, `version->declare('0.004')` dies `Can't locate object method \"declare\" via package \"version\"`: the module does not load",
+   "triage" : "in",
+   "triage_reason" : "version is a module PCL ships (lib/version.pm); a module that sets its VERSION this way does not load"
+}

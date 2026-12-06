@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-06",
+   "description" : "FILED s547a stage 2 (Opus 5.5, 2026-12-06) by the CPAN-R census (the third kind's one run, `CPAN-R: 63 of 136`, on dcfeb5a5 = MAIN-READY-136's code ade6c029, v2-18600; docs/rosetta-plan.md section 9, baselines/cpanr-causes.tsv).  The reproducer is the census's OWN (scratch/s547a/census/repro/ in the s547a worktree), probed perl 5.40.3 vs PCL on that tree; no text of a fetched distribution.\n\nREPRODUCER (repro/isa.t):\n    use Test::More tests => 6;\n    my $o = bless {}, 'Foo';\n    isa_ok($o, 'Foo', 'object');              # perl: ok 1 - 'object' isa 'Foo'      PCL: ok 1 - object\n    isa_ok($o, 'Foo', \"the thing\");           # perl: ok 5 - 'the thing' isa 'Foo'   PCL: ok 5 - the thing\n    @Bar::ISA = ('Foo'); isa_ok('Bar', 'Foo', 'class name');   # perl: 'class name' isa 'Foo'  PCL: class name\n  (without a NAME the four-way wording of the s330 audit's F5 is perl's.)\n\nMECHANISM: cl/pcl-test.lisp `pl-isa_ok`: `(nm (or (test-display-value name) (format nil \"~A isa '~A'\" ...)))` -- a given name is used ALONE.  Test::More 1.302199: `$name = \"'$thing_name' isa '$class'\"` (and the failure diag `'$thing_name' isn't a '$class'`).\n\nCPAN-R: Acme-Github-Test t/01-use.t, Geo-Postcodes-NO t/02-selection.t, Simple-Accessor t/05-coverage.t, Test-Harness t/{bailout,base,grammar,iterators,nested,parse,parser-subclass}.t.  #206 is the other isa_ok divergence (an unblessed reference's reftype: `isa_ok([], 'ARRAY')` fails).\n\nLABEL: silent (s547a census, 2026-12-06, re-checked on 689bfe1d: still differs) -- SILENT WRONG of ordinary code: the row's description differs from perl's and nothing is announced (PCL's Test::More is PCL's product, cl/pcl-test.lisp).",
+   "frequency" : "ordinary",
+   "frequency_reason" : "isa_ok with a name is everyday Test::More; 4 distributions of the CPAN-R sample (Acme-Github-Test, Geo-Postcodes-NO, Simple-Accessor, Test-Harness: 9 files)",
+   "id" : 6141,
+   "status" : "pending",
+   "subject" : "SILENT (TAP layer): `isa_ok($x, CLASS, NAME)` prints the bare NAME as the row's description; perl prints `'NAME' isa 'CLASS'` -- 4 CPAN-R distributions, 9 files",
+   "triage" : "in",
+   "triage_reason" : "Test::More is a module PCL ships (supported-subset: Modules PCL ships); a passing row prints another description"
+}
