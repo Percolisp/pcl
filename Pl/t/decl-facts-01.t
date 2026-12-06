@@ -165,8 +165,8 @@ sub lisp_out {
          '#1035: a lexical spanning a package boundary carries :why :spanning');
     my $uniq = cl_of('my $shared = 7; package Later; sub peek { $shared }'
                    . ' package main; print Later::peek(), "\n";');
-    like($uniq, qr/\(p-defcell \$shared \(make-p-box nil\)\)/,
-         '#1035: an IDENTITY promotion is not a rename and carries no manifest');
+    like($uniq, qr/\(p-defcell \$shared \(make-p-box nil\) :lexical t\)/,
+         '#1035: an IDENTITY promotion is not a rename and carries no manifest (only the no-glob mark, #3695)');
 }
 
 {
@@ -300,7 +300,10 @@ PERL
     # The expansion is EXACTLY what it was: p-let is a `let`, a facts tail
     # changes nothing, a classed p-raw-params entry binds the same name, and a
     # p-sub facts plist leaves the definition alone.  Proven by macroexpansion
-    # at the runtime, not by reading the emitter.
+    # at the runtime, not by reading the emitter.  The ONE acted-on cell fact
+    # (s548a, #3695): a p-defcell with `:why` or `:lexical t` records the cell
+    # as no glob, a plain one un-records it -- the expansions differ in exactly
+    # that form and nothing else (forms 5 and 6).
     my $out = lisp_out(<<'LISP');
 (in-package :pcl)
 (princ (if (equal (macroexpand-1 '(p-let (($x :box (make-p-box nil))) $x))
@@ -317,9 +320,17 @@ PERL
                     '(p-raw-params (($a :scalar :perl "$a" :why :exception-global)) body))
                   (macroexpand-1 '(p-raw-params (($a :scalar)) body)))
            "T" "F"))
-(princ (if (equal (macroexpand-1 '(p-defcell $x (make-p-box nil)))
-                  (macroexpand-1
-                    '(p-defcell $x (make-p-box nil) :perl "$y" :why :captured)))
+(princ (let ((plain (macroexpand-1 '(p-defcell $x (make-p-box nil))))
+             (named (macroexpand-1
+                      '(p-defcell $x (make-p-box nil) :perl "$y" :why :captured))))
+         (if (and (equal (third plain) '(remhash '$x *p-lexical-cells*))
+                  (equal (third named)
+                         '(unless (boundp '$x) (setf (gethash '$x *p-lexical-cells*) t)))
+                  (equal (remove (third plain) plain :test #'equal)
+                         (remove (third named) named :test #'equal)))
+             "T" "F")))
+(princ (if (equal (third (macroexpand-1 '(p-defcell $x (make-p-box nil) :lexical t)))
+                  '(unless (boundp '$x) (setf (gethash '$x *p-lexical-cells*) t)))
            "T" "F"))
 (princ (if (equal (macroexpand-1 '(p-sub pl-f (&rest %_args) () body))
                   (macroexpand-1
@@ -328,8 +339,9 @@ PERL
            "T" "F"))
 (terpri)
 LISP
-    is($out, "TTTTTT\n",
-       '#1035: class and facts are inert -- every form expands to what it did before');
+    is($out, "TTTTTTT\n",
+       '#1035: class and facts are inert -- every form expands to what it did before, '
+     . 'but a p-defcell with :why / :lexical adds exactly the no-glob mark (#3695)');
 }
 
 {

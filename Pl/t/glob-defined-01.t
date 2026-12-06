@@ -18,7 +18,9 @@
 # `__END__` section read the MODULE's DATA (TT t/filter.t read one newline
 # and planned 4 tests where perl plans 164).
 # Perl ($^X) is the oracle at test time; rows 1-3 FAIL on ce665621, row 4
-# (#4623) on c8886b61.
+# (#4623) on c8886b61.  The LAST row (#3101, s548a: `defined &NAME` of an
+# IMPORTED sub, one predicate for the literal and the symbolic path) FAILS on
+# 74de43a1.
 
 use v5.30;
 use strict;

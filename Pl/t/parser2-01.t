@@ -298,8 +298,8 @@ is($hi_defs, 2, 'same-named sub defined once per package section');
 # references the bare name (s278c).
 my $span = eval { Pl::Parser2->parse_code(qq{my \$x = 1;\npackage Foo;\nprint \$x;\n}) };
 is($@, '', 'W10: qualifying my across a package boundary lowers natively');
-like($span, qr/\(p-defcell \$x \(make-p-box nil\)\)/,
-     'W10: spanning lexical gets a declared cell in the declaring section');
+like($span, qr/\(p-defcell \$x \(make-p-box nil\) :lexical t\)/,
+     'W10: spanning lexical gets a declared cell in the declaring section (no glob: :lexical t, #3695)');
 unlike($span, qr/\$x__file__\d+/,
      'W10: a file-unique spanning name is NOT mangled (plain $Pkg::name)');
 like($span, qr/main::\$x\b/,
@@ -320,8 +320,8 @@ like($span_interp, qr/\(p-string-concat main::\$x\)/,
 # (identity, like the span pass — no __file__N mangle), so string eval and
 # interp text keep resolving.
 my $capt = Pl::Parser2->parse_code(q{my $n = 1; sub bump { $n + 1 } print bump(), "\n";});
-like($capt, qr/\(p-defcell \$n \(make-p-box nil\)\)/,
-     'W5: captured file-unique scalar gets an identity cell');
+like($capt, qr/\(p-defcell \$n \(make-p-box nil\) :lexical t\)/,
+     'W5: captured file-unique scalar gets an identity cell (no glob: :lexical t, #3695)');
 unlike($capt, qr/\$n__file__\d+/, 'W5: file-unique captured name is NOT mangled');
 unlike($capt, qr/\(p-let \(\(\$n\b/, 'W5: promoted cell is NOT let-bound');
 # A NON-unique name (block-nested shadow elsewhere) takes the mangled path;
@@ -379,10 +379,10 @@ unlike($capt_q, qr/\(p-defcell \$n \(make-p-box/,
 # scan).  INVERSE 2: the scan is SIGIL-EXACT — `@main::n` names a different
 # cell from `$n`, so it must NOT demote the scalar.
 my $capt_ok = Pl::Parser2->parse_code(q{my $n = 1; sub bump { $n + 1 } print bump();});
-like($capt_ok, qr/\(p-defcell \$n \(make-p-box nil\)\)/,
+like($capt_ok, qr/\(p-defcell \$n \(make-p-box nil\) :lexical t\)/,
      '#470 inverse: with no package spelling the identity promotion stands');
 my $capt_sig = Pl::Parser2->parse_code(q{my $n = 1; sub bump { $n + 1 } print "@main::n";});
-like($capt_sig, qr/\(p-defcell \$n \(make-p-box nil\)\)/,
+like($capt_sig, qr/\(p-defcell \$n \(make-p-box nil\) :lexical t\)/,
      '#470 inverse: a qualified OTHER sigil (@main::n) does not demote $n');
 # The span pass carries the same identity branch and the same amendment.
 my $span_q = Pl::Parser2->parse_code(

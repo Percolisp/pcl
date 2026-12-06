@@ -15641,8 +15641,14 @@ sub _decl_cell {
   return $form if Pl::CLForm::ir_plain();
   return $form if Pl::GlobalPartition::is_exception_global($cl_name);
   # @extra: facts only the CALLER knows -- `:lexical t` (#3695), from the
-  # forward declarations' binder question and for a `state` init flag.
-  my @f = (_decl_facts($key), @extra);
+  # forward declarations' binder question and for a `state` init flag.  A
+  # RENAMED cell says it already: p-defcell reads `:why` as the same mark, so
+  # `:lexical t` is printed only where no `:why` is (ir-spec 2b.2a).
+  my @own = _decl_facts($key);
+  if (grep { $_ eq ':why' } @own) {
+    my %x = @extra; delete $x{':lexical'}; @extra = %x;
+  }
+  my @f = (@own, @extra);
   return $form unless @f;
   $form =~ s/\)\z/ @f)/;
   return $form;
