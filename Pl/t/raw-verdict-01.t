@@ -38,7 +38,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 82;
+plan tests => 86;
 
 sub run_cl {
     my ($code, $env) = @_;
@@ -609,6 +609,39 @@ test_cl('#1105: the boxed default arm is unchanged (magical string increment, va
         $magic, "Ba Az aaa aaa\n");
 test_cl('#1105: … and under PCL_OPT=none',
         $magic, "Ba Az aaa aaa\n", 'PCL_OPT=none');
+
+# ---- the C-for CONDITION is not a statement root (task #6149, s548d) -------
+#
+# PPI builds `for (INIT; COND; STEP)` as three statements, and VarAnnotator
+# read COND as a native statement ROOT: a coercing compound (`$k >>= 1`) or a
+# plain `$x = …` there kept the variable raw, while Parser2 lowers COND through
+# the expression path (`p-decf`, `p-my-=`), which stores into a box only -- so
+# the variable never changed and the loop never ended (Data::Float's load-time
+# `for (my $e = $x; $e >>= 1; )`).  _is_cfor_cond names the section from the
+# emitter's own record (Pl::Stmt::compound_shape).  The ++/-- root keeps its
+# raw licence (#1105's runtime store-back, the section above): $j stays `:num`.
+# Every loop has an INDEPENDENT iteration bound (see the #1105 note).  Expected
+# = perl 5.40.3 (scratch/s548d/m3/row.pl); the base printed
+# `3 0 21 3 abbb 21 1 4 6`.
+my $cforcond = <<'PL';
+sub f { $_[0] }
+my ($b1, $b2, $b3, $b4, $b5) = (0, 0, 0, 0, 0);
+my $m = f(8); for (; $m -= 2; ) { last if ++$b1 > 20 }
+for (my $k = f(1024); $k >>= 1; ) { last if ++$b2 > 20 }
+my $s = f("a"); for (; length($s) < 4; $s .= "b") { last if ++$b3 > 20 }
+my $x = f(1); for (my $i = f(0); $x = $i * 2 - 6; $i++) { last if ++$b4 > 20 }
+my $t = 0; for (my $j = f(4); $j--; ) { $t += $j; last if ++$b5 > 20 }
+print "$b1 $m $b2 $b3 $s $b4 $x $b5 $t\n";
+PL
+$cl = Pl::Parser2->parse_code($cforcond);
+like($cl, qr/\(\$k :box \(make-p-box nil\)\)/,
+     '#6149: a compound assignment as the C-for CONDITION boxes its variable');
+like($cl, qr/\(\$j :num \(%pcl-to-number-strict /,
+     '#6149: … while a ++/-- condition counter keeps its raw slot (#1105)');
+test_cl('#6149: `=` and compound assignments as a C-for CONDITION store, and the loop ends',
+        $cforcond, "3 0 10 3 abbb 3 0 4 6\n");
+test_cl('#6149: … and the general-form compiler agrees',
+        $cforcond, "3 0 10 3 abbb 3 0 4 6\n", 'PCL_OPT=none');
 
 # ---- the USE SET must be COMPLETE and CORRECT (#1621 + #1622) -------------
 #

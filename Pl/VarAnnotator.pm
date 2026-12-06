@@ -106,6 +106,7 @@ use Pl::PExpr ();
 use Pl::Passes ();
 use Pl::InterpScan ();
 use Pl::Binder ();
+use Pl::Stmt ();
 
 # Operators whose p-functions return raw CL values (number / string / 1-or-"").
 my %ARITH_OP = map { $_ => 1 } qw(+ - * / % ** < > <= >= == != <=>
@@ -1442,8 +1443,12 @@ sub _tw_stmt {
       || $r eq 'PPI::Statement::Expression') {
     # Statement::Expression appears inside conditions/lists — those lower via
     # _lower_expr (seam for any write), not the native statement-root path.
-    my $native_root = $r ne 'PPI::Statement::Expression';
-    _tw_stmt_expr($ctx, [$s->schildren], $native_root, $uctx);
+    # So does a C-style for's CONDITION, although PPI builds it as a plain
+    # Statement (_is_cfor_cond) -- except for the ++/-- licence of its root,
+    # which #1105 settled in the runtime (see _is_cfor_cond).
+    my $cfor_cond = _is_cfor_cond($s);
+    my $native_root = $r ne 'PPI::Statement::Expression' && !$cfor_cond;
+    _tw_stmt_expr($ctx, [$s->schildren], $native_root, $uctx, $cfor_cond);
     return;
   }
 
@@ -1459,6 +1464,35 @@ sub _tw_stmt {
 sub _semi {
   my ($e) = @_;
   return $e->isa('PPI::Token::Structure') && $e->content eq ';';
+}
+
+# THE C-FOR CONDITION IS NOT A STATEMENT ROOT (#6149, s548d; ir-spec §6.2).
+# PPI builds the three sections of `for (INIT; COND; STEP)` as statements, and
+# Parser2::_lower_cfor_stmt lowers INIT and STEP as statements -- but COND
+# through _lower_expr, the generic expression path, whose value the loop
+# READS.  A root licence there (a coercing compound's raw twin, %RAW_COMPOUND;
+# the native `$x = RHS` setf) left the variable raw while the emitted `p-decf`
+# / `p-my-=` stored through box-set, i.e. nowhere: `for (; $m -= 2; )` never
+# ended.  The section is named by Pl::Stmt::compound_shape, the record the
+# emitter itself lowers from, so the detector and the emitter cannot disagree
+# about which statement it is.  Both walks reach it here: the block's walk of
+# the compound, and the C-for's own re-analysis, which hands the sections over
+# as a flat statement list.
+#   ONE licence survives, by #1105's ruling (DECIDED s469bh): a `++` / `--`
+# that IS the condition (`for (my $i = N; $i--; )`) keeps the A-num raw slot.
+# It lowers through the value-consuming p-pre-- / p-post-- family, whose
+# %p-incdec-store-form stores back into a raw symbol place -- the runtime half
+# #1105 chose over a boxing event so as to keep exactly this counter raw.  The
+# `=` and compound macros have no such store-back, so their licence goes.
+sub _is_cfor_cond {
+  my ($s) = @_;
+  my $for = $s->parent;
+  return 0 unless $for && $for->isa('PPI::Structure::For');
+  my $c = $for->parent;
+  return 0 unless $c && $c->isa('PPI::Statement::Compound');
+  my $sh = Pl::Stmt::compound_shape($c);
+  return ($sh->{ckind} eq 'for-c' && $sh->{cond}
+          && refaddr($sh->{cond}) == refaddr($s)) ? 1 : 0;
 }
 
 # THE USE CLASS OF A LOOP CONDITION (#4281, s537a; ir-spec §6.2).  A while /
@@ -1591,7 +1625,9 @@ sub _arr_alias_list {
 }
 
 sub _tw_stmt_expr {
-  my ($ctx, $parts, $native_root, $uctx) = @_;
+  # $INCDEC_ROOT: the statement is a C-for condition, whose ROOT ++/-- keeps
+  # its raw licence (_is_cfor_cond).
+  my ($ctx, $parts, $native_root, $uctx, $incdec_root) = @_;
   my @parts = grep { ref $_ && $_->significant && !_semi($_) } @$parts;
   return unless @parts;
 
@@ -1633,11 +1669,11 @@ sub _tw_stmt_expr {
   # `.=` write, so the str-buffer verdict sees the same writes Parser2 emits.
   local $ctx->{append_root} =
     ($native_root && append_rest(\@parts)) ? $parts[0]->content : undef;
-  _tw_expr_parse($ctx, \@parts, $native_root, $uctx);
+  _tw_expr_parse($ctx, \@parts, $native_root, $uctx, $incdec_root);
 }
 
 sub _tw_expr_parse {
-  my ($ctx, $parts, $native_root, $uctx) = @_;
+  my ($ctx, $parts, $native_root, $uctx, $incdec_root) = @_;
   my @parts = grep { ref $_ && $_->significant } @$parts;
   return unless @parts;
 
@@ -1709,7 +1745,11 @@ sub _tw_expr_parse {
     # the opaque leaf read the generic walk would record.
     my $bare = _tw_bare_my_decl($expr_o, $root, $decls, $native_root && !$ctx->{seam});
     if (defined $bare) { _use($ctx, $bare, 'undef-decl') }
-    else { _tw_walk($ctx, $expr_o, $root, $native_root && !$ctx->{seam}, $uctx, 1) }
+    else {
+      # read (and deleted) by the ROOT node's _tw_walk alone -- see there
+      local $ctx->{incdec_root} = ($incdec_root && !$ctx->{seam}) ? 1 : 0;
+      _tw_walk($ctx, $expr_o, $root, $native_root && !$ctx->{seam}, $uctx, 1);
+    }
     1;
   };
 
@@ -1780,6 +1820,10 @@ sub _tw_top_blocks {
 # a spelling nobody classified costs an optimization, never a value.
 sub _tw_walk {
   my ($ctx, $xo, $id, $root_native, $uctx, $aread) = @_;
+  # The C-for condition's ROOT ++/-- licence (_is_cfor_cond): set by
+  # _tw_expr_parse for the root walk only, and taken by its first call -- this
+  # one -- so no node below the root, and no nested parse, ever sees it.
+  my $incdec_root = delete $ctx->{incdec_root};
   my $node = $xo->get_a_node($id);
   my $kids = $xo->get_node_children($id) || [];
 
@@ -1860,7 +1904,7 @@ sub _tw_walk {
       if ($opc eq '++' || $opc eq '--') {
         my $ex  = $xo->get_a_node($kids->[$ex_i]);
         my $exk = $xo->get_node_children($kids->[$ex_i]) || [];
-        if ($root_native && ref($ex) eq 'PPI::Token::Symbol' && !@$exk
+        if (($root_native || $incdec_root) && ref($ex) eq 'PPI::Token::Symbol' && !@$exk
             && $ex->content =~ /^\$\w+$/) {
           # `$x++;` / `++$x;` as its OWN statement (A-num regime, task #62):
           # a numeric ±1 write Parser2 lowers via the -raw twin.  Recorded
