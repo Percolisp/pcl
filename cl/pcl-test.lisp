@@ -96,9 +96,15 @@
 (defvar *test-planned* nil)
 (defvar *test-no-plan* nil)
 ;; PID that set the plan: a fork child inherits the exit hook, and must not
-;; run the parent's plan-count check when it exits (perl's Test::Builder
-;; keeps $$ at plan time and skips _ending in children the same way).
+;; run the parent's plan-count check when it exits.  The t/test.pl
+;; personality's rule; a Test::More program asks *test-original-pid*.
 (defvar *test-plan-pid* nil)
+;; The process that said `use Test::More' / `use Test::Simple' (#6144):
+;; Test::Builder records `Original_Pid' when the builder is made, at that
+;; load, and its _ending does nothing in any other process -- a fork child
+;; exits with its OWN status and writes no ending, whether or not the parent
+;; had a plan yet (a done_testing program has none before its fork).
+(defvar *test-original-pid* nil)
 (defvar *test-failures* 0)
 (defvar *test-ended-early* nil
   "T once skip_all or BAIL_OUT has ended the run: Test::Builder's ending
@@ -666,6 +672,8 @@
    package.  Test::More and Test::Simple make PKG a Test::More caller (#3436)."
   (when (and pkg (member module-name '("Test::More" "Test::Simple")
                          :test #'string=))
+    (unless *test-original-pid*
+      (setf *test-original-pid* (sb-posix:getpid)))
     (%tap-open-stream)
     ;; Test::Builder::Module::import: `$tb->exported_to($caller)' (#4186).
     (setf *test-builder-exported-to* (pcl-pkg-perl-name pkg))
@@ -1620,8 +1628,8 @@
   nil)
 
 (push (lambda ()
-        (unless (and *test-plan-pid*
-                     (/= *test-plan-pid* (sb-posix:getpid)))
+        (unless (let ((owner (or *test-original-pid* *test-plan-pid*)))
+                  (and owner (/= owner (sb-posix:getpid))))
           (let* ((real (%test-entry-status))
                  (new (if *p-test-builder-used*
                           (%test-builder-ending real)
