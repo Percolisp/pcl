@@ -18,6 +18,7 @@
 # (the file-level reason covers it wholesale, as before #185).  It must be
 # hand-placed and justified by a MEASUREMENT that the row set is
 # nondeterministic; --bless-rows never invents it and never overwrites it.
+# s548b (2026-12-06, Opus 5.5) -- ONE STALE row LEFT BY HAND (not a --bless-rows): op/current_sub.t "__SUB__ returns undef in list context" (`is +()=__SUB__, 1`) = s548b #1956 (`+() = LIST` is a list assignment); the companion --all --quick on the s548b tree read the file STALE 11/0 (was XDIFF 10/1), its serial re-run a REAL MOVE, and so did the one-file run (~/pcl-agent-scratch/s548/s548b/logs/comp-quick-all.log, blessrows.log).
 # s543af (2026-12-01, Opus 5.5) -- ONE ROW ADDED BY HAND (what --bless-rows op/smartmatch.t measured, without its rewrite of these notes): op/smartmatch.t "undef ~~ $ov_obj does not match" diverges: the eval text's `~~' is read as `~ ~' (smart match is OUT) and `~' on the object (a class overloading `~~' / `""' / `eq', no fallback) now dies `Operation "~": no method found' as perl's `~' would; the row passed on nothing (scratch/s543af/logs/bless-smartmatch.log).
 # s543ac (THE ROUND on MAIN-READY-120 e7ba7cf6 = code 89ff243e, v2-17350) -- EDITED BY HAND (not a --bless-rows): run/fresh_perl.t "\# core dump in 20000716.007 (\#3516)" OUT = s543u (MAIN-READY-117: the program `"x" =~ /(\G?x)?/` passes; one-file MR-116 71/20 -> MR-117 72/19); class/field.t *summary* -> its 32 diverging rows = s543w (MAIN-READY-116: the file no longer dies after its third refused class form, every refused form is recovered and the file runs to its end; ~/pcl-agent-scratch/s543/round3/comp-quick-suitelog/class_field.t.fails.tsv, the keys by the runner's own projection).
 # s543s (2026-11-23, Opus 5.5; THE ROUND on MAIN-READY-108 4a0fd0ec = code ee197b1c) -- ONE STALE row LEFT BY HAND (not a --bless-rows): run/fresh_perl.t "@list = ([ 'one', 1 ], [ 'two', 2 ]);" = s543e (MAIN-READY-104, the list-slice lowering #3100 + #2766: `(grep ..., @list)[0]` as a sub value; one-file MR-103 XDIFF 70/21 -> MR-104 STALE 71/20, ~/pcl-agent-scratch/s543/round2/specs/comp1.log).
@@ -803,7 +804,6 @@ op/crypt.t	crypt turns off utf8 on its target
 op/current_sub.t	& in grep block in sub with forw decl
 op/current_sub.t	& in sort block in sub with forw decl
 op/current_sub.t	*summary*
-op/current_sub.t	__SUB__ returns undef in list context
 op/current_sub.t	anonymous sub(){__SUB__} returns self ref
 op/current_sub.t	anonymous sub(){eval ""; __SUB__} returns self ref
 op/current_sub.t	in BEGIN block
