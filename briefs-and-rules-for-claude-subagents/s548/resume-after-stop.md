@@ -10,13 +10,12 @@ question and the note's eight questions.  Nothing replaces `README.md` on main w
 * At acceptance: PWC-IN 235 -> 236 in its text; `docs/STATUS.md` line 106 and a row for the samples (three kinds now:
   PWC-A, PWC-IN, CPAN-R -- the CPAN-R row was deliberately NOT added in s548, it goes with this discussion).
 
-**SECOND: THE OWNER'S DECISION #6140** (asked in s548, not answered).  PCL's Test::More writes `diag` and every
+**SECOND: #6140 IS RULED (the owner, at the end of s548): DO IT, by my recommendation, in this session** -- an AMENDMENT (a sixth member) to s548c when it resumes; the task holds the ruling, the bars and the one thing to probe first.  PCL's Test::More writes `diag` and every
 failure diagnostic to STDOUT; perl's writes them to STDERR.  22 of kind 3's 73 differing distributions differ by
 nothing else (with it and the harness cause #6150 away, `CPAN-R` would read 87 of 136).  PCL does it on purpose: the
-board runner takes a failing row's got / expected from the diagnostic lines on STDOUT (#3241, #3530).  My
-recommendation: STDERR as perl, and the runners taught to read it (a harness change: full sweep, board and companion
-to prove nothing moved); the alternative is to list it.  If ruled, it goes to s548c as an AMENDMENT (that batch owns
-`cl/pcl-test.lisp`).
+board runner takes a failing row's got / expected from the diagnostic lines on STDOUT (#3241, #3530).  THE SHAPE RULED: perl`s behaviour is the DEFAULT (diagnostics to a dup of descriptor 2; `note` and TODO diagnostics stay on
+STDOUT); the three instruments (board, sweep, companion) set a switch that keeps them on STDOUT for their own runs, so
+no baseline moves.  NOT the other shape (runners reading STDERR).
 
 ## State
 * main = **MAIN-READY-138 `6b6e04e4`** (generation v2-18900) + records, pushed.  Numbers: CLAUDE.md "Test Status".
@@ -30,7 +29,9 @@ to prove nothing moved); the alternative is to list it.  If ruled, it goes to s5
 * **CI**: read the run of the last push first (`gh run list --limit 3`).  A red run in s548 was my own commit: it
   swept in the live task store with a task a running batch had already closed.  **A records commit adds task files
   BY NAME.**
-* Nothing is running.  The heavy slots are free.
+* Nothing is running.  **s548e** was STOPPED ON ORDER at the session`s end, to resume:  (Moo`s own test suite joins the CPAN board,
+  the owner 2026-12-07; brief `s548/s548e-prompt.md`; its worktree`s `scratch/s548e/STOP.md` says where it stands).
+* `README-proposed.md` sits beside `README.md`, UNTRACKED, on the owner`s request: never `git add` it.
 
 ## Two batches STOPPED ON ORDER, each resumed from its STOP.md (the owner's word to start subtasks comes first)
 Resume = SendMessage to the agent if it is still addressable, else a NEW Opus 5.5 agent on the SAME worktree with the

@@ -19,6 +19,8 @@ not-supported.md → only then probe.*
 - **A sample row whose cause was FIXED between the sample`s one run and its merge is keyed on a "confirm at the next run" task** (s547a`s four Test-Harness rows, measured with #2500, closed by s548b: key #6158).  The one run is not repeated for a check, and a row cannot stay on a closed task; the measured cause stays in the row`s note -> `docs/rosetta-plan.md` 9g.
 - **A records commit of the reviewing session adds task files BY NAME, never the whole live store**: the store is shared with running batches, and a task a batch has closed ahead of its merge fails the verdict register on main (the red CI run of 2026-12-06, #3616) -> `docs/session-log.md` Session 548.
 - **Kind 3 is measured: `CPAN-R: 63 of 136` (46.3 %) on MAIN-READY-136; its head is a DECISION, #6140** (`diag` on STDOUT: 22 distributions differ by nothing else) -> `docs/rosetta-plan.md` 9, `baselines/cpanr-causes.tsv`.
+- **#6140 RULED (the owner, 2026-12-07): PCL`s Test::More writes diagnostics where perl`s does -- `diag`, failure diagnostics and the ending`s lines to STDERR by DEFAULT; the board, the sweep and the companion set a switch that keeps them on the TAP stream for their own runs, so no baseline moves.**  Not the other shape (runners reading STDERR).  To do in s549, as an amendment to s548c -> task #6140.
+- **Moo`s own test suite joins the CPAN board (the owner, 2026-12-07)**, an exception to the widening pause of the subset freeze; Moo was on no board and in no sample (kind 3 refused Moo-dependent distributions by its own rule) -> `briefs-and-rules-for-claude-subagents/s548/s548e-prompt.md`.
 
 ## s546 (2026-12-04, the reviewing session) -- the three stopped batches resumed; how the lighter bars are applied
 

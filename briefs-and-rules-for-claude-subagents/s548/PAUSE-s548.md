@@ -118,3 +118,6 @@
   row census; IDs 6300-6329; no code change expected, one cheap filler at most).  An exception to the widening pause
   of the subset freeze, on the owner's word.
 * `README-proposed.md` sits beside `README.md` on the owner's request, UNTRACKED: never `git add` it.
+* 02:0x THE OWNER CLOSES THE SESSION: **#6140 RULED -- do it next session by the recommendation** (STDERR by default,
+  the three instruments keep the TAP stream by a switch; an amendment to s548c; the ruling and bars are in the task).
+  s548e (Moo on the board) told to stop cleanly; it resumes from its STOP.md.
