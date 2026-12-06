@@ -27,3 +27,13 @@
 * Records by `~/pcl-agent-scratch/s548/review/apply-round.pl`; the merge gate on merged main:
   `~/pcl-agent-scratch/s548/review/legs/merge-gate-round.log`.
 * NEXT: kind 3's ONE run (s547a, worktree `agent-a18dd59322ce9e320`) -- the order names main's sha after this merge.
+
+## 21:1x  The merge gate PASSED on merged main; the records committed; KIND 3's RUN ORDER SENT
+* `legs/merge-gate-round.log`: `Files=382, Tests=12828`, `Result: PASS`, `=== heavy.sh s548 leg END rc=0 2026-12-06
+  21:01:33`.  Records `4193054a`.  The round's worktree removed (small state in
+  `~/pcl-agent-scratch/wt-archive/agent-ad8def36de28b9183/`), its branch deleted.
+* **s547a STAGE 2 started**: a NEW Opus agent on the waiting worktree `agent-a18dd59322ce9e320` (the stopped agent is
+  not addressable from this session); the order = `s548/s547a-run-order.md`, main `73507855`.  RULED in it: the two
+  clock files go through the recipe's drift pass (perl alone, before any PCL run; a drifted file leaves F, a
+  distribution with no file left leaves N).  Outputs under `~/pcl-agent-scratch/s548/cpanr/`.
+* NOT PUSHED: main is ahead of origin by the round and the s548 records; the owner was told and has not said to push.
