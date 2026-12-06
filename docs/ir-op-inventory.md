@@ -664,7 +664,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-esc` | macro | `(payload)` | insensitive | none | none | no | no | no | none |
 | `p-fact` | macro | `(licence form)` | insensitive | none | none | no | no | no | none |
 
-## magic-global (139)
+## magic-global (140)
 
 *No ir-spec §10 row.*  the magic globals themselves — ir-spec §8
 
@@ -751,6 +751,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `%]` | variable | `` | — | — | — | — | — | — | — |
 | `%^` | variable | `` | — | — | — | — | — | — | — |
 | `%^h` | variable | `` | — | — | — | — | — | — | — |
+| `%_` | variable | `` | — | — | — | — | — | — | — |
 | `%_args` | name-only | `` | — | — | — | — | — | — | — |
 | `%p-scope-close` | function | `(fh)` | — | — | — | — | — | — | — |
 | `%~` | variable | `` | — | — | — | — | — | — | — |
