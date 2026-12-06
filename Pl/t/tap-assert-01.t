@@ -52,7 +52,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 46;
+plan tests => 47;
 
 sub run_cl {
     my ($code) = @_;
@@ -231,6 +231,33 @@ not ok 3 - The class (or class-like) 'Plain' isa 'Bar'
 not ok 4 - undef isa 'Bar'
 #     undef isn't defined
 # Looks like you failed 4 tests of 4.
+TAP
+
+# #6141 (s548c): a given NAME is quoted into Test::More's `'NAME' isa 'CLASS'`
+# -- '' included -- and the failure says `'NAME' isn't a 'CLASS'` / `'NAME'
+# isn't defined` (the name alone was printed before).  #206: an UNBLESSED
+# reference answers by UNIVERSAL::isa's reftype rule, as Test::More asks it
+# (rows 4 and 5 failed); a qr// is an OBJECT of class Regexp (Scalar::Util::
+# blessed, row 6 read "A reference of type").  The TAP rows are perl 5.40.3's;
+# the two diagnostics are perl's text (perl writes them to STDERR).
+is(run_cl(q{use Test::More tests => 6;
+isa_ok(bless({}, 'Foo'), 'Foo', 'the thing');
+isa_ok(bless({}, 'Foo'), 'Bar', 'the thing');
+isa_ok(undef, 'Foo', 'nothing');
+isa_ok([], 'ARRAY', '');
+isa_ok(sub { 1 }, 'CODE');
+isa_ok(qr/x/, 'Regexp');
+}), <<'TAP', "isa_ok quotes a NAME (#6141), honours the reftype rule (#206), a qr// is an object");
+1..6
+ok 1 - 'the thing' isa 'Foo'
+not ok 2 - 'the thing' isa 'Bar'
+#     'the thing' isn't a 'Bar'
+not ok 3 - 'nothing' isa 'Foo'
+#     'nothing' isn't defined
+ok 4 - '' isa 'ARRAY'
+ok 5 - A reference of type 'CODE' isa 'CODE'
+ok 6 - An object of class 'Regexp' isa 'Regexp'
+# Looks like you failed 2 tests of 6.
 TAP
 
 is(run_cl(q{use Test::More tests => 3;

@@ -944,10 +944,12 @@
 ;;; importantly, the same KEY for four different assertions (descriptions are
 ;;; join keys for the skip-registry and tools/sweep-diff.pl).
 (defun %test-thing-kind (thing)
-  "Test::More's four-way classification of an isa_ok/can_ok invocant."
+  "Test::More's four-way classification of an isa_ok/can_ok invocant.  An
+   object is what Scalar::Util::blessed answers for (Test::More asks it), so
+   a qr// is an object of class Regexp (#6141)."
   (cond ((test-undef-p thing) :undef)
         ((zerop (length (to-string (p-ref thing)))) :class)
-        ((p-get-class thing) :object)
+        ((not (eq (%p-builtin-blessed thing) *p-undef*)) :object)
         (t :reference)))
 
 (defun %test-thing-name (thing)
@@ -973,13 +975,42 @@
                           (to-string thing) class))
       (t (error "%test-isa-diag: unhandled thing kind ~S" kind)))))
 
+;;; THE VERDICT is Test::More's: `$thing->isa($class)` -- the METHOD, so an
+;;; overriding isa answers -- with an error that says the thing has no isa
+;;; method (`Can't (locate|call) method "isa"`) read as false and any other
+;;; error a die; and for an UNBLESSED reference UNIVERSAL::isa($thing,
+;;; $class), the function whose reftype rule makes `isa_ok([], 'ARRAY')` pass
+;;; (#206).  An undefined value has no method at all: false without the call.
+(defun %test-isa-verdict (thing class kind)
+  (case kind
+    (:undef nil)
+    (:reference (p-true-p (UNIVERSAL::pl-isa thing class)))
+    ((:object :class)
+     (handler-case (p-true-p (p-method-call thing "isa" class))
+       (error (e)
+         (let ((err (to-string (%p-caught-perl-value e))))
+           (if (ppcre:scan "^Can't (locate|call) method \"isa\"" err)
+               nil
+               (p-die (format nil "WHOA! I tried to call ->isa on your ~A and got some weird error.~%Here's the error.~%~A~%"
+                              (string-downcase (symbol-name kind)) err)))))))
+    (t (error "%test-isa-verdict: unhandled thing kind ~S" kind))))
+
+;;; THE DESCRIPTION (#6141): a given NAME -- any defined value, '' included --
+;;; is quoted into Test::More's `'NAME' isa 'CLASS'`, and the failure says
+;;; `'NAME' isn't a 'CLASS'` (`'NAME' isn't defined` for an undefined thing);
+;;; without one, the four kinds' own wording above.
 (defun pl-isa_ok (object class &optional name)
-  (let* ((cls (to-string (unbox class)))
-         (nm  (or (test-display-value name)
-                  (format nil "~A isa '~A'" (%test-thing-name object) cls))))
-    (if (p-true-p (p-isa object cls))
+  (let* ((cls  (to-string (unbox class)))
+         (kind (%test-thing-kind object))
+         (given (test-display-value name))
+         (nm   (if given
+                   (format nil "'~A' isa '~A'" given cls)
+                   (format nil "~A isa '~A'" (%test-thing-name object) cls))))
+    (if (%test-isa-verdict object cls kind)
         (test-ok t nm)
-        (test-ok nil nm (%test-isa-diag object cls)))))
+        (test-ok nil nm (cond ((null given) (%test-isa-diag object cls))
+                              ((eq kind :undef) (format nil "    '~A' isn't defined" given))
+                              (t (format nil "    '~A' isn't a '~A'" given cls)))))))
 
 ;;; can_ok(object, methods...)
 ;;; Test::More: the class is `ref $proto || $proto`, the description names the
@@ -1971,9 +2002,9 @@
 ;; undef (both read %current-todo, the rows' own TODO test).
 ;; ->todo_skip(WHY): ONE `not ok N # TODO & SKIP WHY` row, no `last` (#4884).
 (defun |Test::Builder|::pl-todo_skip (self &optional reason &rest args)
-  (declare (ignore self args))
-  (%test-todo-skip-row (if reason (to-string (unbox reason)) ""))
-  1)
+       (declare (ignore self args))
+       (%test-todo-skip-row (if reason (to-string (unbox reason)) ""))
+       1)
 
 (defun |Test::Builder|::pl-in_todo (self &rest args)
        (declare (ignore self args))
