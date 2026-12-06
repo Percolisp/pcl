@@ -1217,9 +1217,15 @@ sub _premerge_use_constant_prototypes {
     # string "_INTERNAL_DEBUG" in Log::Log4perl::Appender::new, true.
     local $fp->environment->package_stack->[-1] = _package_of_element($inc);
     # ... with a literal scalar's FOLD (task #4982), so a sub body lowered
-    # before the in-stream statement folds its uses too.
-    $fp->register_constant_prototype($_->[0], $fp->constant_fold_cl($_->[1]))
-      for Pl::Parser::use_constant_pairs($inc);
+    # before the in-stream statement folds its uses too.  A COMPUTED list's
+    # known names (#6147) get the record without a fold: the value is the
+    # run-time import's.
+    my $r = Pl::Parser::use_constant_read($inc);
+    if ($r->{static}) {
+      $fp->register_constant_prototype($_->[0], $fp->constant_fold_cl($_->[1]))
+        for @{ $r->{pairs} };
+    }
+    else { $fp->register_constant_prototype($_) for @{ $r->{names} } }
   }
 }
 

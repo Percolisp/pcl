@@ -8710,10 +8710,10 @@ sub _process_include_statement {
   # sub.  This statement still falls through to the general `use` arm below,
   # which loads subs.pm and gets %INC right.
 
-  # Handle 'use constant' specially
+  # Handle 'use constant' specially -- a COMPUTED list goes on to the general
+  # `use` below: constant->import on the evaluated list, in BEGIN (#6147)
   if ($module eq 'constant') {
-    $self->_process_use_constant($stmt, $perl_code);
-    return;
+    return if $self->_process_use_constant($stmt, $perl_code) || $type ne 'use';
   }
 
   # Handle 'use vars' - declare package globals with defvar
@@ -10502,14 +10502,14 @@ sub _process_use_vars {
 # The NAMES a `use constant` statement declares, in both spellings:
 #   use constant PI => 3.14;                 -> ("PI")
 #   use constant { PI => 3.14, E => 2.71 };  -> ("PI", "E")
-# ONE reading of that question (rule 11): use_constant_pairs below is the walk,
-# and it is the one _process_use_constant makes -- a
-# name and its VALUE tokens, the value never compiled here (the pre-pass,
-# Parser2::_premerge_use_constant_prototypes, must not compile a value: only a
-# literal scalar's fold is, constant_fold_cl).
+# ONE reading of that question (rule 11): use_constant_read below is the walk,
+# and it is the one _process_use_constant and the pre-pass
+# (Parser2::_premerge_use_constant_prototypes) make -- a name and its VALUE
+# tokens, the value never compiled here (the pre-pass must not compile a
+# value: only a literal scalar's fold is, constant_fold_cl).
 sub use_constant_names {
   my ($stmt) = @_;
-  return map { $_->[0] } use_constant_pairs($stmt);
+  return @{ use_constant_read($stmt)->{names} };
 }
 
 # ([NAME, \@VALUE_TOKENS], ...) for a `use constant` statement, in source order:
@@ -10533,56 +10533,143 @@ sub _use_constant_name {
   return $s =~ /\A[^\W\d]\w*\z/ ? $s : undef;
 }
 
-# Is this `use constant` statement the HASH form (`use constant { … }`)?
-sub _use_constant_hash_form {
-  my ($stmt) = @_;
-  my @children = grep { $_->significant } $stmt->children;
-  my $i = 0;
-  $i++ while $i < @children && $children[$i]->content ne 'constant';
-  my $next = $children[$i + 1];
-  return $next && $next->isa('PPI::Structure::Constructor') ? 1 : 0;
+# Is $tok the separator after a constant's NAME (`=>` or `,`)?
+sub _use_constant_sep {
+  my ($tok) = @_;
+  return $tok && $tok->isa('PPI::Token::Operator')
+      && ($tok->content eq '=>' || $tok->content eq ',') ? 1 : 0;
 }
 
-sub use_constant_pairs {
+# THE ONE READING of a `use constant` statement (rule 11; #6147, s548d;
+# ir-spec §5.1).  Returns a record:
+#   static     1 when every argument was read as NAME => VALUE with a literal
+#              NAME: the compiler defines each constant itself (the fold, the
+#              zero-arg record).  0 when the list is COMPUTED -- `use constant
+#              \%c`, `{ map … }`, `{ reverse %h }`, `get_list()`: perl runs
+#              constant->import on the EVALUATED list, at the use, in BEGIN,
+#              and so does PCL (the general `use MODULE LIST` path, the
+#              shipped lib/constant.pm).  A walk that read `map` and `reverse`
+#              as constant NAMES (it defined `main::map`) and a hash form it
+#              could not read to the end (it stopped without a word) are what
+#              this replaced.
+#   hash_form  1 for `use constant { … }` and `use constant +{ … }`.
+#   pairs      [[NAME, \@VALUE_TOKENS], …] in source order: the single form's
+#              value is every token after the name but `=>` operators and
+#              structure tokens; the hash form's, the tokens after `=>` up to
+#              the next top-level comma.  Meaningful when `static`.
+#   names      the names the statement is KNOWN to declare: every pair's, and
+#              for a computed hash form also the keys of an element `map {
+#              ($_ => …) } qw(A B)` (the keys are the words).  The pre-pass
+#              and the emitter give each the zero-arg record, so a bareword
+#              use parses as a call.  A name built from data (`use constant
+#              \%c`) is unknown to the parse: docs/not-supported.md
+#              ns-computed-constant-names.
+# `use constant (NAME => VALUE)` is the unparenthesised list; a VERSION after
+# the module is skipped as the general path skips it (_use_import_arg_tokens).
+sub use_constant_read {
   my ($stmt) = @_;
-  my @children = grep { $_->significant } $stmt->children;
-  my $i = 0;
-  $i++ while $i < @children && $children[$i]->content ne 'constant';
-  $i++;                                     # skip `constant` itself
-  return () if $i >= @children;
-  my $next = $children[$i];
-  if ($next->isa('PPI::Structure::Constructor')) {
-    my @pairs;
-    for my $content ($next->schildren) {
-      # PPI wraps the pairs in a Statement::Expression -- or, when the first
-      # key is a quoted string, in a plain Statement (#5703).
-      next unless $content->isa('PPI::Statement::Expression')
-               || ref($content) eq 'PPI::Statement';
-      my @parts = $content->schildren;
-      my $i = 0;
-      while ($i < @parts) {
-        my $name = _use_constant_name($parts[$i]);
-        last unless defined $name;
-        $i++;
+  my $r = { static => 1, hash_form => 0, pairs => [], names => [] };
+  my @args = _use_import_arg_tokens(undef, $stmt);
+  if (@args == 1 && $args[0]->isa('PPI::Structure::List')) {
+    my @in = $args[0]->schildren;
+    return $r if !@in;                       # `use constant ()`: no import
+    @args = @in == 1 && $in[0]->isa('PPI::Statement') ? $in[0]->schildren : ();
+    @args or return { %$r, static => 0 };
+  }
+  shift @args if @args == 2 && $args[0]->isa('PPI::Token::Operator')
+              && $args[0]->content eq '+'
+              && $args[1]->isa('PPI::Structure::Constructor');
+  return $r if !@args;                       # `use constant;`
+  if ($args[0]->isa('PPI::Structure::Constructor')) {
+    $r->{hash_form} = 1;
+    $r->{static} = 0 if @args > 1;
+    _use_constant_read_hash($r, $args[0]);
+  }
+  else {
+    my $name = _use_constant_name($args[0]);
+    if (!defined $name || (@args > 1 && !_use_constant_sep($args[1]))) {
+      $r->{static} = 0;
+    }
+    else {
+      my $from = @args > 1 && $args[1]->content eq ',' ? 2 : 1;
+      my @value = grep { !($_->isa('PPI::Token::Operator') && $_->content eq '=>')
+                         && !$_->isa('PPI::Token::Structure') }
+                  @args[$from .. $#args];
+      push @{ $r->{pairs} }, [$name, \@value];
+    }
+  }
+  $r->{names} = [ (map { $_->[0] } @{ $r->{pairs} }), @{ $r->{names} } ];
+  return $r;
+}
+
+# The hash form's content: NAME => VALUE elements; an element that is not one
+# makes the list computed, and only `map BLOCK qw(…)` with `$_` as the block's
+# KEY still names its constants (into names).
+sub _use_constant_read_hash {
+  my ($r, $cons) = @_;
+  for my $content ($cons->schildren) {
+    # PPI wraps the pairs in a Statement::Expression -- or, when the first
+    # key is a quoted string, in a plain Statement (#5703).
+    if (!($content->isa('PPI::Statement::Expression')
+          || ref($content) eq 'PPI::Statement')) {
+      $r->{static} = 0;
+      next;
+    }
+    my @parts = $content->schildren;
+    my $i = 0;
+    while ($i < @parts) {
+      my $name = _use_constant_name($parts[$i]);
+      if (!defined $name || ($i + 1 < @parts && !_use_constant_sep($parts[$i + 1]))) {
+        $r->{static} = 0;
+        push @{ $r->{names} }, _use_constant_map_qw_keys(@parts[$i .. $#parts]);
+        last;
+      }
+      $i++;
+      if ($i < @parts && $parts[$i]->content eq ',') { $i++ }   # `'A', 1`
+      else {
         $i++ while $i < @parts && $parts[$i]->isa('PPI::Token::Operator')
                                 && $parts[$i]->content eq '=>';
-        my @value;
-        while ($i < @parts && !($parts[$i]->isa('PPI::Token::Operator')
-                                && $parts[$i]->content eq ',')) {
-          push @value, $parts[$i++];
-        }
-        $i++ if $i < @parts;                # the comma
-        push @pairs, [$name, \@value];
       }
+      my @value;
+      while ($i < @parts && !($parts[$i]->isa('PPI::Token::Operator')
+                              && $parts[$i]->content eq ',')) {
+        push @value, $parts[$i++];
+      }
+      $i++ if $i < @parts;                # the comma
+      push @{ $r->{pairs} }, [$name, \@value];
     }
-    return @pairs;
   }
-  my $name = _use_constant_name($next);
-  return () if !defined $name;
-  my @value = grep { !($_->isa('PPI::Token::Operator') && $_->content eq '=>')
-                     && !$_->isa('PPI::Token::Structure') }
-              @children[$i + 1 .. $#children];
-  return ([$name, \@value]);
+}
+
+# The KEYS of `map { ($_ => …) } qw(A B)` / `map { $_ => … } qw(A B)` -- the
+# words, when the block's first element is `$_` followed by `=>` or `,`; else
+# none (the keys are computed).
+sub _use_constant_map_qw_keys {
+  my (@p) = @_;
+  return () if @p != 3 || !$p[0]->isa('PPI::Token::Word') || $p[0]->content ne 'map'
+            || !$p[1]->isa('PPI::Structure::Block')
+            || !$p[2]->isa('PPI::Token::QuoteLike::Words');
+  my @st = $p[1]->schildren;
+  return () if @st != 1 || !$st[0]->isa('PPI::Statement');
+  my @e = $st[0]->schildren;
+  if (@e && $e[0]->isa('PPI::Structure::List')) {
+    my @in = $e[0]->schildren;
+    return () if @in != 1 || !$in[0]->isa('PPI::Statement');
+    @e = $in[0]->schildren;
+  }
+  return () if !(@e >= 2 && $e[0]->isa('PPI::Token::Symbol') && $e[0]->content eq '$_'
+                 && _use_constant_sep($e[1]));
+  my @w = $p[2]->literal;
+  return () if grep { !/\A[^\W\d]\w*\z/ } @w;
+  return @w;
+}
+
+# ([NAME, \@VALUE_TOKENS], ...) for a STATIC `use constant` statement, in
+# source order (use_constant_read); none for a computed one.
+sub use_constant_pairs {
+  my ($stmt) = @_;
+  my $r = use_constant_read($stmt);
+  return $r->{static} ? @{ $r->{pairs} } : ();
 }
 
 # THE FOLD of a `use constant` value (task #4982, Kind-A `const-fold`): the CL
@@ -10692,15 +10779,25 @@ sub _process_use_constant {
   # had a second copy of it for each form, and both copies took a name only
   # as a bare Word -- `use constant { 'c_sec' => 0 }` (core Time::Piece)
   # defined NO sub, so every `$time->[c_sec]` read element 0 (#5703).
-  my @pairs = use_constant_pairs($stmt);
-  return unless @pairs;
-  my $hash_form = _use_constant_hash_form($stmt) ? 1 : ();
+  # A COMPUTED list is perl's: constant->import on the evaluated list, at the
+  # use (#6147) -- the caller's general `use MODULE LIST` path, told so by the
+  # false return; its KNOWN names get the zero-arg record here.  Before, the
+  # statement was dropped without a form or a word.
+  my $r = use_constant_read($stmt);
+  if (!$r->{static}) {
+    $self->register_constant_prototype($_) for @{ $r->{names} };
+    return 0;
+  }
+  my @pairs = @{ $r->{pairs} };
+  return 1 unless @pairs;
+  my $hash_form = $r->{hash_form} ? 1 : ();
   # Constants are compile-time — route to definitions bucket
   $self->_with_bucket('definitions', sub {
     $self->_emit(";; $perl_code");
     $self->_emit_constant($_->[0], $_->[1], $hash_form) for @pairs;
     $self->_emit("");
   });
+  return 1;
 }
 
 

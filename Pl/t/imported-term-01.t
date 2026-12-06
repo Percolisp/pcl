@@ -57,7 +57,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 28;
+plan tests => 31;
 
 # A module whose @EXPORT is built from a VARIABLE, like Math::Complex's.
 my $libdir = tempdir(CLEANUP => 1);
@@ -367,3 +367,27 @@ both_agree(q{use constant K => 7; sub kd () { 2 } my ($z, $n, $m) = (2, 4, 3); m
 print K*$z, " ", K%$n, " ", K&$m, " ", kd*$z**2, " ", 2*K*$z, " ", -K*$z, " ", K*@a, "\n";
 sub g { ref \$_[0] } my $x = \*STDOUT; print g(*$x), "\n";},
            q{#5509 `*` `%` `&` after a declared constant are operators, not a glob / hash / code cast});
+# #6147 (s548d): a COMPUTED `use constant` list defined NOTHING and said
+# nothing -- the one static walk found no NAME => VALUE pair and the statement
+# was dropped (ZMQ-Constants: `use constant \%constants` of a hash filled in
+# BEGIN), or it read `map` / `reverse` as constant NAMES (it defined
+# `main::map`).  Now constant->import runs on the evaluated list at the use, in
+# BEGIN (the general `use MODULE LIST` path), so every call form works; and the
+# keys of `map { ($_ => ...) } qw(...)` and of `+{ ... }` are known to the
+# parse, so the bareword is a term there too -- `print KA;`, `KA - 1`, `-KA`
+# and a sub body above the statement.  A name built from data stays unknown to
+# the parse (not-supported.md ns-computed-constant-names).  INVERSE: all three
+# fail on 04fea0c4.
+both_agree(q{use strict; my %c; BEGIN { %c = (ZA => 2, ZB => 3) } use constant \%c;
+BEGIN { print defined &ZA ? "def" : "undef", "\n" }
+print ZA(), " ", &ZB, " ", __PACKAGE__->ZA, " ", main::ZB(), " ", (main->can('ZB') ? "can" : "cannot"), " ", ZA * ZB, "\n";},
+           q{#6147 `use constant \%c` of a hash filled in BEGIN defines its constants at the use});
+both_agree(q{use strict; sub f { 7 }
+use constant { map { ($_ => 6) } qw(KA KB) }; use constant +{ KC => 2 }; use constant (KD => f());
+sub s1 { KB - 1 }
+print KA; print "\n"; my $x = KA - 1; my $n = -KA; my $y = KC -1; print "$x $n $y ", s1(), " ", KD - 1, "\n";},
+           q{#6147 the keys of `map {...} qw(...)`, `+{...}` and `(NAME => ...)` are terms to the parse});
+both_agree(q{my %h; BEGIN { %h = (4 => 'RA', 5 => 'RB') } use constant { reverse %h };
+use constant { map { ("P_$_" => 1) } qw(X) };
+print RA() + RB(), " ", P_X(), " ", (defined &main::reverse ? "reverse" : "-"), " ", (defined &main::map ? "map" : "-"), "\n";},
+           q{#6147 `{ reverse %h }` / a computed key: the evaluated list's names, never `reverse` or `map`});
