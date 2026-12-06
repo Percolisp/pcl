@@ -32,7 +32,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 43;
+plan tests => 45;
 
 sub run_cl {
     my ($code) = @_;
@@ -384,3 +384,27 @@ like(transpile('my @a; substr($a[0],0,2,"AB");'),
 like(transpile('my @a; substr($a[0],0,2) = "AB";'),
     qr/\(p-setf \(p-substr \(p-aref-box \@a 0\) 0 2\) "AB"\)/,
     '#960: the `=` spelling takes the element BOX, head unchanged');
+
+# #971: a COMPOUND assignment is the fourth write spelling of the same target.
+# `substr($a[0],0,2) .= "Q"` handed the runtime's compound family the element's
+# VALUE, so the new text was computed and written nowhere (the base printed
+# "hello" for 1, 2, 3, 4, 7, 8 and 10 here, and for 9 its `||=` likewise); and
+# the read-modify-write read the place FORM again, so a side-effecting index
+# or offset ran twice (n=2 on the base for 5 and 6; perl runs it once) -- the
+# runtime now binds an lvalue builtin's arguments once (%p-once-args-form).
+both_agree(<<'PL', '#971: a compound assignment through substr / vec / pos on an ELEMENT writes the element, its index once');
+no warnings;
+my @a=("hello"); substr($a[0],0,2) .= "Q";          print "1:$a[0]\n";
+my %h=(k=>"hello"); substr($h{k},1,1) x= 3;         print "2:$h{k}\n";
+my $r=["12345"]; substr($r->[0],0,2) += 7;          print "3:$r->[0]\n";
+my %n=(a=>[0,"ab"]); substr($n{a}[1],-1) .= "Z";    print "4:$n{a}[1]\n";
+my $c=0; sub ix { $c++; 1 } my @b=("x","abc"); substr($b[ix()],0,1) .= "-"; print "5:$c $b[1]\n";
+my $d=0; sub st { $d++; 0 } my $s="hello"; substr($s,st(),2) .= "Q"; print "6:$d $s\n";
+my @v=("\0"); vec($v[0],0,8) |= 65;                 print "7:$v[0]\n";
+my @p=("aaaa"); $p[0] =~ /a/g; pos($p[0]) += 2;     print "8:", pos($p[0]), "\n";
+my @e=("x",""); substr($e[1],0,1) ||= "Z";          print "9:$e[1]\n";
+my @w=("hello"); my $val = (substr($w[0],0,2) .= "Q"); print "10:$val $w[0]\n";
+PL
+like(transpile('my @a; substr($a[0],0,2) .= "Q";'),
+    qr/\(p-\.= \(p-substr \(p-aref-box \@a 0\) 0 2\) "Q"\)/,
+    '#971: the compound spelling takes the element BOX too');

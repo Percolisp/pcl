@@ -1943,8 +1943,14 @@ sub gen_binary_op_form {
     # the `=` spelling of the same write (task #960).  p-setf's own place arms
     # turn these into the writing call (`p-substr` 4-arg, `p-vec-set`,
     # `p-pos` 2-arg), so the HEAD is already right and it is the TARGET
-    # ARGUMENT that has to be a place.
-    elsif ($op eq '=' && $MAGIC_LVALUE_BASE{ _place_head($l) }) {
+    # ARGUMENT that has to be a place.  A COMPOUND assignment is the fourth
+    # write spelling and takes the same target (#971: `substr($a[0],0,2) .=
+    # "Q"` / `vec($d[0],0,8) |= 65` / `pos($a[0]) += 1` computed the value and
+    # wrote it to the element's VALUE, i.e. nowhere): the runtime's compound
+    # family writes the place through the same setf writers
+    # (%p-accessor-place-p, p-setf's arms for `||=` `&&=` `//=`).
+    elsif (($op eq '=' || Pl::PExpr::TokenUtils::is_compound_assign($op))
+           && $MAGIC_LVALUE_BASE{ _place_head($l) }) {
       $l = _lvalue_target_form($l);
     }
     $l;

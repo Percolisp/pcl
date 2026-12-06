@@ -8413,7 +8413,7 @@ The other eleven:
 | `%p-viv-root` | the place | a variable -> vivify a fresh aggregate INTO it; an expression -> the ensure function |
 | `p-viv-ensure-arrayref` | (via `%p-viv-root`) | as above, with an array |
 | `p-sort-cmp` | the body | leading `declare` forms hoisted above the `return` catch |
-| `%define-compound-pair` / `%store-back-form` | the place | element place -> container and key bound once, container vivified; a slice -> its last element's place (§3.2e3; the short-circuit assigns through `%p-elem-place-form` too); accessor place (`p-pos p-vec p-substr p-array-last-index`, their `defsetf` writers) -> read-modify-write; a raw slot (the `-raw` twin) -> plain `setf`; else the generic store |
+| `%define-compound-pair` / `%store-back-form` | the place | element place -> container and key bound once, container vivified; a slice -> its last element's place (§3.2e3; the short-circuit assigns through `%p-elem-place-form` too); an LVALUE BUILTIN place (`p-pos p-vec p-substr p-substr-bytes p-array-last-index`) -> every argument bound ONCE (`%p-once-args-form`, also asked by `%p-elem-place-form` for `\|\|=` `&&=` `//=`), then read-modify-write through its `defsetf` writer; other accessor place -> read-modify-write; a raw slot (the `-raw` twin) -> plain `setf`; else the generic store.  **The lvalue builtin's TARGET (normative, #971):** when it is an element, the compiler hands the element's BOX -- `substr($a[0],0,2) .= "Q"` is `(p-.= (p-substr (p-aref-box @a 0) 0 2) "Q")` -- for `=` (#960) and for EVERY compound operator alike (`_lvalue_target_form`); the element's VALUE there wrote the result nowhere |
 
 A place shape not in these tables is not emitted; the macros that end in a
 fallback arm (`p-setf`'s `box-set`) treat it as a scalar store.

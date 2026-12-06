@@ -13094,6 +13094,34 @@ per element."
     `(progn (p-substr-bytes ,str ,start ,len ,new) ,new))
   (defsetf p-array-last-index (arr) (new) `(p-set-array-length ,arr ,new))
 
+  (defun %p-lvalue-builtin-place-p (place)
+    "True for a place that is one of the LVALUE BUILTINS above -- pos, vec,
+     substr, $#array -- whose arguments are VALUES (each is a function, its
+     target a box, a container or a string), so binding every argument to a
+     temp once is the same call (%p-once-args-form)."
+    (and (consp place)
+         (member (car place)
+                 '(p-pos p-vec p-substr p-substr-bytes p-array-last-index))
+         t))
+
+  (defun %p-once-args-form (place fn)
+    "Call FN with PLACE rebuilt over temps: each non-constant argument form is
+     bound ONCE, so a read and the write-back through the rebound place
+     evaluate it a single time (task #2943's read buffer; task #971: the
+     compound assignment's read-modify-write `substr($a[i()],0,2) .= \"Q\"',
+     which read the place form and then wrote it, evaluating the target and
+     the offsets twice).  For an accessor whose writer receives its arguments
+     as values, this is the same answer evaluated once."
+    (let ((binds '()) (args '()))
+      (dolist (a (cdr place))
+        (if (or (constantp a) (keywordp a))
+            (push a args)
+            (let ((g (gensym "ARG")))
+              (push (list g a) binds)
+              (push g args))))
+      `(let* ,(nreverse binds)
+         ,(funcall fn (cons (car place) (nreverse args))))))
+
   (defun %p-elem-place-p (place)
     "True for an ELEMENT place — (p-gethash C K) / (p-aref C I) — whatever its
      container is: `$h{k}` and `$a[i]` as well as `$h{a}{b}`.
@@ -13206,6 +13234,8 @@ per element."
       ((%p-elem-place-p place) (%p-vivified-elem-form place fn))
       ((%p-slice-operand place)
        (%p-slice-operand-form place (lambda (p) (%p-elem-place-form p fn))))
+      ;; `substr($a[i()],0,2) ||= "Q"' (#971): the target and offsets once
+      ((%p-lvalue-builtin-place-p place) (%p-once-args-form place fn))
       (t (funcall fn place)))))
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
@@ -13234,6 +13264,10 @@ per element."
        (%p-vivified-elem-form place (lambda (p) `(setf ,p ,(funcall build p)))))
       ((%p-slice-operand place)
        (%p-slice-operand-form place (lambda (p) (%store-back-form p build))))
+      ;; An LVALUE BUILTIN's target and offsets are evaluated ONCE for the read
+      ;; and the write (#971: `substr($a[i()],0,2) .= "Q"' called i() twice).
+      ((%p-lvalue-builtin-place-p place)
+       (%p-once-args-form place (lambda (p) `(setf ,p ,(funcall build p)))))
       ((%p-accessor-place-p place)
        `(setf ,place ,(funcall build place)))
       ;; A BOX place answers the box, the lvalue (p-setf's fallback says why:
@@ -25238,16 +25272,7 @@ would consume, so it dies naming the stream (rule 12)."
      still evaluate twice (task #1351) and can adopt this helper."
     (cond
       ((%p-elem-place-p place) (%p-elem-place-form place fn))
-      ((%p-accessor-place-p place)
-       (let ((binds '()) (args '()))
-         (dolist (a (cdr place))
-           (if (or (constantp a) (keywordp a))
-               (push a args)
-               (let ((g (gensym "ARG")))
-                 (push (list g a) binds)
-                 (push g args))))
-         `(let* ,(nreverse binds)
-            ,(funcall fn (cons (car place) (nreverse args))))))
+      ((%p-accessor-place-p place) (%p-once-args-form place fn))
       (t (funcall fn place)))))
 
 (defmacro %p-with-buffer-place ((var place) call)
@@ -30094,7 +30119,7 @@ would consume, so it dies naming the stream (rule 12)."
    derived from it AT CALL TIME, never resolved at load time.")
 (push (lambda () (setf *pcl-cache-dir* (%p-default-cache-dir)))
       sb-ext:*init-hooks*)
-(defparameter *pcl-cache-generation* "v2-18600"
+(defparameter *pcl-cache-generation* "v2-18800"
   "Mixed into cache paths together with the effective pipeline; bump on any
    codegen change that invalidates cached module transpiles (pipeline flips,
    major emission changes).")
