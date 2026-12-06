@@ -1,3 +1,4 @@
+# s548b (2026-12-06, Opus 5.5, EDITED BY HAND -- two rows LEAVE): eval.t 9 "eval syntax error in list context" and 10 "eval run-time error in list context" pass (#1956: `is +()=eval '...', 0` -- the unary `+` no longer makes the empty left side a scalar lvalue, so the list assignment passes ONE argument; the rows were keyed NS:Error message text / NS:Context propagation, neither their cause); the full sweep ~/pcl-agent-scratch/s548/s548b/logs/sweep.log (GATE clean; eval.t PARTIAL, so the two rows read `baseline fail(s) absent`) and the one-file runs of eval.t on the base 74de43a1 extraction (136/24) vs the tree (138/22), logs/sweep1-base.log.
 # s545a (2026-12-01, Opus 5.5, EDITED BY HAND -- one row LEAVES): pos.t 29 "Got expected length in bytes" passes (#5642: `length` under `use bytes` counts octets; scratch/s545a/legs/bars2/sweep.log FIXED); pos.t 30 "Got expected pos in bytes" and 13 stay NS:`use bytes` (pos and the flag are not in).
 # s543af (2026-11-30, Opus, EDITED BY HAND -- three rows LEAVE): bop.t 462 "string overload can't use |", 463 "correct error", 465 "|= doesn't break string overload" -- all #960 (perl's `Operation "|": no method found' for a class with only `""' and no fallback): the one overload dispatcher (%p-amagic-call) raises it; the full sweep scratch/s543af/logs/end-sweep.log, bop.t PARTIAL 496/13 -> 499/10.
 # s543z (2026-11-28, Opus, EDITED BY HAND -- two rows LEAVE): sprintf.t 235 (`%.0g` of -0.0) and 237 (`%#.0g` of 12345.6789), both #1475 -- fixed (the sign of a negative zero, the # point of %g); the full sweep scratch/s543z/legs/sweep.log FIXED 2, GATE clean.
@@ -226,8 +227,6 @@ eval.t	107	eval and last	' The function main::pl-A is undefined.'	'ok '	#155 (NS
 eval.t	127	eval clears %^H	'ok ok nokay'	'ok ok ok'	NS:Lexical compile-time hints (`$^H` / `%^H` scoping)
 eval.t	128	eval does not localise %^H at run time			NS:Lexical compile-time hints (`$^H` / `%^H` scoping)
 eval.t	133	eval qq{\${\nfoo\n}; warn} updates the line number correctly	'should be line 3 at - line 3. '	'should be line 3 at (eval 1) line 3. '	NS:Error message text and format
-eval.t	10	eval run-time error in list context	undef	'0'	NS:Context propagation into string eval
-eval.t	9	eval syntax error in list context	undef	'0'	NS:Error message text and format
 eval.t	109	eval syntax error, no warnings	''	^syntax error	NS:Error message text and format
 eval.t	160	test that nested eval '1+;' calls sig die as expected	'after eval '	'after eval X at - line 1.'	NS:Error messages: no "at FILE line N" location info
 eval.t	161	test that nested eval '1+;1+;1+;1+;1+;1+;1+;1+;1+;1+;1+;' calls sig die as expected	'after eval '	'after eval X at - line 1.'	NS:Error messages: no "at FILE line N" location info

@@ -1,4 +1,5 @@
 # taken-at: 5323d9e 2026-08-15
+# s548b (2026-12-06, Opus 5.5, EDITED BY HAND): eval.t 136/24 -> 138/22 -- rows 9 10 pass (#1956); TOTAL 18829 -> 18831.
 # s543af (2026-11-30, Opus, EDITED BY HAND): bop.t 496/13 -> 499/10 -- rows 462 463 465 pass (#960: the overload dispatcher raises perl's `Operation "|": no method found'); TOTAL 18826 -> 18829.
 # s543z (2026-11-28, Opus, EDITED BY HAND): sprintf.t 532/25 -> 534/23 -- rows 235 (`%.0g` of -0.0 is `-0`) and 237 (`%#.0g` keeps the point) pass (#1475); sprintf2.t 1631/11 -> 1634/11 -- three planned rows are now produced and pass (row-shortfall 36 -> 33, #1475).  One-file runs on the tree, the full sweep scratch/s543z/legs/sweep.log (TOTAL 18809 -> 18814).
 # s543y (2026-11-28, Opus, EDITED BY HAND): split.t 179/5 -> 188/5 -- rows 133-141 ("whitespace split: leading / separator / trailing unicode whitespace") RUN and pass: they skipped ("no unicode whitespace found in high-8-bit range") while PCL's \s matched no char 128-255 (#2440: \s is \p{XPosixSpace}); tr.t 242/2 -> 245/0 -- row 5 "Illegal to tr/// named sequence" (its registry entry left: perl's message), rows 257 307 (#1494).
@@ -503,7 +504,7 @@ dor.t	OK	31	1	34
 each.t	OK	51	0	65
 each_array.t	OK	65	0	65
 errno_test.t	OK	2	0	2
-eval.t	PARTIAL	136	24	169
+eval.t	PARTIAL	138	22	169
 exists_sub.t	OK	18	0	18
 exp.t	OK	30	0	31
 flip.t	OK	12	2	14
