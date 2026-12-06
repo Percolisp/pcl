@@ -10,3 +10,20 @@
 * **THE ROUND STARTED on the owner's word**: label `s547r`, brief `s547/s547r-prompt.md`, start facts
   `s548/s547r-start.md`, task IDs 6200-6219, the round's directory `~/pcl-agent-scratch/s547/round5/`.
   ONE batch on the box; s547a still waits for its run order (after the round's MERGE-READY).
+
+## 18:2x -- 20:5x  THE ROUND ran (s547r, worktree `agent-ad8def36de28b9183`, model `claude-opus-5-5`)
+* Board in two lanes 18:24 .. 19:30 (no timeout), the four #4643 faces re-run alone; companion `--all --quick` 19:33 ..
+  19:55; the full run with stamps 19:58 .. 20:42; the full gate 20:46 .. 20:52 PASS.  MERGE-READY `14a96874`.
+* Board 675 / 130 / 24 / 67 of 896, 109,326 ok / 1,119 not ok, 0 NEW; companion quick 135 OK / 104 XDIFF / 232 DIFF,
+  full 136 / 104 / 235, 0 NEW / 0 FIXED / 0 LOST.  Nothing filed.  One board row out (HTTP-Message `headers-util.t`
+  17 = s545b), one *PLAN* text re-texted (Data-Dumper `quotekeys.t`, s545a), one snapshot row set (`comp/uproto.t`,
+  s546a), the stamps re-blessed.
+
+## 21:0x  THE ROUND REVIEWED AND MERGED (fast-forward `023eb5eb` -> `14a96874`; code still MAIN-READY-136)
+* Review: the diff is baselines + DECIDED + session log only; the board line recounted from `round5/board-counted.tsv`;
+  the logs end in their END lines; `headers-util.t` run on main by me: 17 / 0.
+* #3829 CLOSED with its row: `is` / `ok` / `like` carry prototypes in perl (scalar context, no spread); my probe
+  (seven rows) is byte-identical perl vs main.
+* Records by `~/pcl-agent-scratch/s548/review/apply-round.pl`; the merge gate on merged main:
+  `~/pcl-agent-scratch/s548/review/legs/merge-gate-round.log`.
+* NEXT: kind 3's ONE run (s547a, worktree `agent-a18dd59322ce9e320`) -- the order names main's sha after this merge.
