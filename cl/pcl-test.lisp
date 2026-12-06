@@ -835,6 +835,18 @@
                av bv)))))
 
 
+;;; is_deeply's walk state (Test::More's @Data_Stack and %Refs_Seen; the walk
+;;; itself is %test-deep-check below).  Declared here, before eq_set binds them.
+(defvar *test-deep-stack* nil
+  "Test::More's @Data_Stack, NEWEST FIRST: one (TYPE IDX V1 V2) frame per
+   level of the walk that has not (yet) compared equal.")
+(defvar *test-deep-seen* nil
+  "Test::More's %Refs_Seen as an alist (\"$e1\" . \"$e2\"), rebound at every
+   level -- perl's `local %Refs_Seen = %Refs_Seen', a stack, so one
+   reference met twice side by side ([\\$a, \\$a]) is not a cycle.")
+(defvar *test-dne* (make-symbol "DOES-NOT-EXIST")
+  "Test::More's $DNE: the element / key one side does not have.")
+
 ;;; eq_set(\@a, \@b) (#3432) -- Test::More's, which IS eq_array over two
 ;;; normalised copies: each array's REFERENCES first, in their own order, then
 ;;; its non-references sorted as strings (`[grep(ref, @$a), sort(grep(!ref,
@@ -857,7 +869,8 @@
   (let ((av (p-cast-@ a :strict))
         (bv (p-cast-@ b :strict)))
     (if (and (= (length av) (length bv))
-             (test-deeply-equal (%test-set-normal av) (%test-set-normal bv)))
+             (let ((*test-deep-stack* nil) (*test-deep-seen* nil))
+               (%test-deep-arrays (%test-set-normal av) (%test-set-normal bv))))
         1
         0)))
 
@@ -874,31 +887,160 @@
       (to-string x)
       x))
 
-;;; Recursive deep comparison for is_deeply: unwrap boxes at each level, compare
-;;; arrayrefs elementwise, hashrefs key-by-key, scalars by stringification (with
-;;; undef handling).  Covers the common ref shapes Test::More::is_deeply is used on.
-(defun test-deeply-equal (a b)
-  (let ((a (let ((u (%test-unoverload-str a))) (if (p-box-p u) (p-box-value u) u)))
-        (b (let ((u (%test-unoverload-str b))) (if (p-box-p u) (p-box-value u) u))))
+;;; ─── is_deeply's comparison: Test::More's _deep_check, ported (#6157) ─────
+;;; perl's Test::More (1.302199, probed 5.40.3) compares two references by the
+;;; TYPE of what they point at (_type: HASH / ARRAY / CODE / GLOB / Regexp, a
+;;; plain scalar, a ref-to-ref, an LVALUE and a VSTRING all SCALAR) and NEVER
+;;; by their class: bless({a => 1}, 'X') is_deeply {a => 1}, and so do two
+;;; objects of different classes holding equal data.  At every level it first
+;;; applies _unoverload_str (%test-unoverload-str); then a pair is equal when
+;;; both are undef, or both are references / both are not and `eq' says so (for
+;;; two references: one referent).  Two different non-references, or referents
+;;; of different types, differ.  Arrays compare element by element to the
+;;; longer one's end, hashes key by key over the bigger one's keys (the side
+;;; that lacks one holds $DNE, `Does not exist'); a scalar reference compares
+;;; its referent.  A reference met again on the way down (%Refs_Seen) ends a
+;;; cycle.  The frames left on @Data_Stack when the walk fails are the path to
+;;; the first difference, which _format_stack prints (%test-deep-diag).  The
+;;; containers are read through the perl-level accessors (keys, exists, the
+;;; element readers), so a blessed hash's class key is never a key and a tied
+;;; hash / array answers through its tie.
+(defun %test-deep-ref-p (x)
+  "perl's `ref X' is true (Test::More's $DNE is a reference too)."
+  (or (eq x *test-dne*) (plusp (length (p-ref x)))))
+
+(defun %test-deep-type (x)
+  "Test::More's _type: the referent's type class, \"\" for a non-reference."
+  (if (or (eq x *test-dne*) (not (%test-deep-ref-p x)))
+      ""
+      (let ((rt (p-reftype x)))
+        (cond ((member rt '("HASH" "ARRAY" "CODE" "GLOB") :test #'string=) rt)
+              ((member rt '("SCALAR" "REF" "LVALUE" "VSTRING") :test #'string=)
+               "SCALAR")
+              ((string= rt "REGEXP") "Regexp")
+              (t "")))))
+
+(defun %test-equal-nonrefs (e1 e2)
+  "Test::More's _equal_nonrefs: two non-references, both undef or `eq'."
+  (cond ((or (%test-deep-ref-p e1) (%test-deep-ref-p e2)) nil)
+        ((test-undef-p e1) (test-undef-p e2))
+        (t (and (not (test-undef-p e2))
+                (string= (to-string e1) (to-string e2))))))
+
+(defun %test-deep-step (type idx v1 v2 n1 n2)
+  "Push the frame (TYPE IDX V1 V2), compare N1 with N2, and pop the frame
+   again when they agree -- one level of Test::More's walk."
+  (push (list type idx v1 v2) *test-deep-stack*)
+  (let ((ok (%test-deep-check n1 n2)))
+    (when ok (pop *test-deep-stack*))
+    ok))
+
+(defun %test-deep-arrays (a1 a2)
+  "Test::More's _eq_array over two array containers."
+  (or (eq a1 a2)
+      (let ((n1 (%p-array-count a1)) (n2 (%p-array-count a2)))
+        (loop for i below (max n1 n2)
+              for e1 = (if (< i n1) (p-aref a1 i) *test-dne*)
+              for e2 = (if (< i n2) (p-aref a2 i) *test-dne*)
+              unless (or (%test-equal-nonrefs e1 e2)
+                         (%test-deep-step "ARRAY" i e1 e2 e1 e2))
+              do (return nil)
+              finally (return t)))))
+
+(defun %test-deep-hashes (h1 h2)
+  "Test::More's _eq_hash over two hash containers: the keys of the bigger
+   one (the second when they are as big)."
+  (or (eq h1 h2)
+      (let* ((k1 (p-keys h1)) (k2 (p-keys h2))
+             (keys (if (> (length k1) (length k2)) k1 k2)))
+        (loop for k across keys
+              for e1 = (if (%p-exists-p h1 k) (p-gethash h1 k) *test-dne*)
+              for e2 = (if (%p-exists-p h2 k) (p-gethash h2 k) *test-dne*)
+              unless (or (%test-equal-nonrefs e1 e2)
+                         (%test-deep-step "HASH" k e1 e2 e1 e2))
+              do (return nil)
+              finally (return t)))))
+
+(defun %test-deep-referents (e1 e2)
+  "_deep_check's last arm: at least one side is a reference."
+  (let* ((s1 (to-string e1))
+         (seen (assoc s1 *test-deep-seen* :test #'string=)))
+    (when seen
+      (return-from %test-deep-referents (string= (cdr seen) (to-string e2))))
+    (push (cons s1 (to-string e2)) *test-deep-seen*))
+  (let ((type (%test-deep-type e1)))
+    (unless (string= type (%test-deep-type e2))
+      (setf type "DIFFERENT"))
     (cond
-      ((and (test-undef-p a) (test-undef-p b)) t)
-      ((or (test-undef-p a) (test-undef-p b)) nil)
-      ((and (vectorp a) (not (stringp a)) (vectorp b) (not (stringp b)))
-       (and (= (length a) (length b))
-            (every #'test-deeply-equal a b)))
-      ((or (and (vectorp a) (not (stringp a)))
-           (and (vectorp b) (not (stringp b)))) nil)
-      ((and (hash-table-p a) (hash-table-p b))
-       (and (= (hash-table-count a) (hash-table-count b))
-            (block cmp
-              (maphash (lambda (k v)
-                         (multiple-value-bind (bv found) (gethash k b)
-                           (unless (and found (test-deeply-equal v bv))
-                             (return-from cmp nil))))
-                       a)
-              t)))
-      ((or (hash-table-p a) (hash-table-p b)) nil)
-      (t (equal (to-string a) (to-string b))))))
+      ((string= type "ARRAY") (%test-deep-arrays (p-cast-@ e1) (p-cast-@ e2)))
+      ((string= type "HASH") (%test-deep-hashes (p-cast-% e1) (p-cast-% e2)))
+      ((string= type "SCALAR")
+       ;; `_deep_check($$e1, $$e2)', each `$$e' read from a scalar holding the
+       ;; reference, as Test::More's `my ($e1, $e2) = @_' holds it: p-cast-$
+       ;; of a BARE ref-to-ref value peels two levels (`\\1' vs `\\2' walks
+       ;; two REF frames in perl).
+       (flet ((deref (e) (let ((b (make-p-box nil)))
+                           (box-set b e)
+                           (p-cast-$ b :rvalue))))
+         (%test-deep-step "REF" nil e1 e2 (deref e1) (deref e2))))
+      ((plusp (length type))            ; DIFFERENT, CODE, GLOB, Regexp
+       (push (list type nil e1 e2) *test-deep-stack*)
+       nil)
+      (t (p-die (format nil "WHOA! No type in _deep_check~%This should never happen!  Please contact the author immediately!~%"))))))
+
+(defun %test-deep-check (e1 e2)
+  "Test::More's _deep_check: T when E1 and E2 are deeply equal; on a
+   difference the path to it is left on *test-deep-stack*."
+  (let* ((e1 (%test-unoverload-str e1))
+         (e2 (%test-unoverload-str e2))
+         (*test-deep-seen* *test-deep-seen*)
+         (u1 (and (test-undef-p e1) t))
+         (u2 (and (test-undef-p e2) t))
+         (r1 (%test-deep-ref-p e1))
+         (r2 (%test-deep-ref-p e2)))
+    (cond
+      ((not (eq u1 u2)) nil)
+      (u1 t)
+      ((not (eq (eq e1 *test-dne*) (eq e2 *test-dne*))) nil)
+      ((and (eq r1 r2) (string= (to-string e1) (to-string e2))) t)
+      ((not (or r1 r2))
+       (push (list "" nil e1 e2) *test-deep-stack*)
+       nil)
+      (t (%test-deep-referents e1 e2)))))
+
+(defun %test-deep-show (v)
+  "_format_stack's rendering of one value."
+  (cond ((test-undef-p v) "undef")
+        ((eq v *test-dne*) "Does not exist")
+        ((%test-deep-ref-p v) (to-string v))
+        (t (format nil "'~A'" (to-string v)))))
+
+(defun %test-deep-diag (frames)
+  "Test::More's _format_stack over FRAMES (oldest first): the diag lines,
+   `Structures begin differing at:' and the two paths with their values."
+  (let ((var "$FOO") (did-arrow nil))
+    (dolist (f frames)
+      (destructuring-bind (type idx &rest vals) f
+        (declare (ignore vals))
+        (cond ((or (string= type "HASH") (string= type "ARRAY"))
+               (unless did-arrow (setf var (concatenate 'string var "->")))
+               (setf did-arrow t)
+               (setf var (format nil (if (string= type "HASH") "~A{~A}" "~A[~A]")
+                                 var (to-string idx))))
+              ((string= type "REF") (setf var (format nil "${~A}" var))))))
+    (destructuring-bind (v1 v2) (cddr (car (last frames)))
+      (let ((text (format nil "Structures begin differing at:~%~A = ~A~%~A = ~A"
+                          (ppcre:regex-replace "\\$FOO" var "     $got")
+                          (%test-deep-show v1)
+                          (ppcre:regex-replace "\\$FOO" var "$expected")
+                          (%test-deep-show v2))))
+        (mapcar (lambda (line) (concatenate 'string "    " line))
+                (ppcre:split "\\n" text))))))
+
+(defun test-deeply-equal (a b)
+  "is_deeply's verdict on A and B (Test::More's _deep_check), path discarded."
+  (let ((*test-deep-stack* nil) (*test-deep-seen* nil))
+    (%test-deep-check a b)))
 
 ;;; is_deeply(got, expected, name).  Test::More's is_deeply has NO prototype,
 ;;; so its argument LIST flattens as a sub's @_ does (%test-flat-values' rule,
@@ -918,11 +1060,23 @@
                    n)
           (test-ok nil nil))
         (destructuring-bind (got expected &optional name) flat
-          (if (test-deeply-equal got expected)
-              (test-ok t name)
-              (test-ok nil name
-                       (format nil "     got: ~A" (test-quote-value got))
-                       (format nil "expected: ~A" (test-quote-value expected))))))))
+          ;; Test::More's is_deeply: two non-references are is_eq's (`is');
+          ;; a reference against a non-reference fails at the top; two
+          ;; references are walked (#6157).
+          (let* ((got (%test-unoverload-str got))
+                 (expected (%test-unoverload-str expected))
+                 (r1 (%test-deep-ref-p got))
+                 (r2 (%test-deep-ref-p expected)))
+            (cond
+              ((not (or r1 r2)) (pl-is got expected name))
+              ((not (eq r1 r2))
+               (apply #'test-ok nil name
+                      (%test-deep-diag (list (list "" nil got expected)))))
+              (t (let ((*test-deep-stack* nil) (*test-deep-seen* nil))
+                   (if (%test-deep-check got expected)
+                       (test-ok t name)
+                       (apply #'test-ok nil name
+                              (%test-deep-diag (reverse *test-deep-stack*))))))))))))
 
 ;;; use_ok(module, ...) / require_ok(module) — these must ACTUALLY load the
 ;;; module; nothing else in the pipeline does.  The transpiler resolves a

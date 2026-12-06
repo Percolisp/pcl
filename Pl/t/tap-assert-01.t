@@ -52,7 +52,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 48;
+plan tests => 49;
 
 sub run_cl {
     my ($code) = @_;
@@ -208,6 +208,36 @@ is_deeply([1], 'ARRAY', 'ref vs string');
    . "not ok 6 - numify only\nnot ok 7 - mismatch\nnot ok 8 - top-level object vs array\nnot ok 9 - ref vs string\n",
    'is_deeply compares a "" -overloaded object as its string, at every level (#3553)');
 
+# ------------------------------- 3d. is_deeply ignores blessing (#6157, s548c)
+# Test::More's _deep_check compares referents by reftype, never by class; a
+# failure's diagnostic is _format_stack's path to the first difference.  The
+# TAP rows and the `#     ...' lines are perl 5.40.3's (its diagnostics on
+# STDERR, PCL's on STDOUT: #6140).  INVERSE: the base failed rows 1-4 (the
+# class compared), printed `got: 'X=HASH(0x..)'` lines and exited 5.
+is(run_cl(q{use Test::More tests => 6;
+is_deeply(bless({a => 1}, 'X'), {a => 1}, 'blessed hash vs plain hash');
+is_deeply([bless([1, 2], 'Y')], [[1, 2]], 'blessed array inside');
+is_deeply({p => bless({type => 'plan'}, 'Z')}, {p => {type => 'plan'}}, 'nested blessed');
+is_deeply(bless({a => 1}, 'X'), bless({a => 1}, 'Y'), 'two classes');
+is_deeply(bless({p => [1, 2]}, 'X'), {p => [1]}, 'the path');
+is_deeply(\\\\1, \\\\2, 'ref to ref');
+}), <<'TAP', 'is_deeply ignores blessing and names the path to the first difference (#6157)');
+1..6
+ok 1 - blessed hash vs plain hash
+ok 2 - blessed array inside
+ok 3 - nested blessed
+ok 4 - two classes
+not ok 5 - the path
+#     Structures begin differing at:
+#          $got->{p}[1] = '2'
+#     $expected->{p}[1] = Does not exist
+not ok 6 - ref to ref
+#     Structures begin differing at:
+#     ${${     $got}} = '1'
+#     ${${$expected}} = '2'
+# Looks like you failed 2 tests of 6.
+TAP
+
 # ---------------------------------------------------- 4. Test::More's wording
 
 is(run_cl(q{use Test::More tests => 1;
@@ -271,8 +301,8 @@ is(run_cl(q{use Test::More tests => 7;
 ok(1, "a # b");
 ok(1, "line1\nline2");
 ok(1, "x\n");
-pass("end\\");
-TODO: { local $TODO = "t"; ok(1, "back\\"); }
+pass("end\\\\");
+TODO: { local $TODO = "t"; ok(1, "back\\\\"); }
 SKIP: { skip "two\nlines", 1; }
 subtest "s\nt" => sub { plan tests => 1; ok(1, "in # x") };
 }), join('', map { "$_\n" } '1..7', 'ok 1 - a \# b', 'ok 2 - line1', '# line2',

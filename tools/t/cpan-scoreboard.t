@@ -28,7 +28,7 @@
 
 use strict;
 use warnings;
-use Test::More tests => 60;
+use Test::More tests => 61;
 use File::Temp qw(tempdir);
 use FindBin;
 use lib "$FindBin::RealBin/../lib";
@@ -83,6 +83,20 @@ TAP
   is($tap->{rows}[0]{got} . '/' . $tap->{rows}[0]{expected}, "'2'/'3'", 'got/expected are captured');
   is($tap->{rows}[1]{desc}, '', 'an unnamed row keys on the empty description (#1041)');
   is($tap->{rows}[2]{directive}, 'TODO later', 'a directive is recorded on the row, not folded into the count');
+}
+# is_deeply's diagnostic is Test::More's _format_stack since s548c (#6157):
+# the path to the first difference names both sides.
+{
+  my $tap = PCLTap::parse_tap(<<'TAP');
+1..1
+not ok 1 - deep
+#     Structures begin differing at:
+#          $got->{p}[0] = '1'
+#     $expected->{p}[0] = Does not exist
+TAP
+  is($tap->{rows}[0]{got} . '|' . $tap->{rows}[0]{expected},
+     q{$got->{p}[0] = '1'|$expected->{p}[0] = Does not exist},
+     'is_deeply: the Structures-begin-differing pair is captured with its path');
 }
 
 # ── a subtest's INDENTED stream is the child's: counted nowhere (#1576) ────

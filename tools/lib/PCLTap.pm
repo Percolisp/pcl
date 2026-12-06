@@ -118,6 +118,15 @@ sub parse_tap {
             $qual =~ s/^\s+|\s+$//g;
             $cur->{$field} = tsv_clean(length $qual ? "$qual: $val" : $val);
         }
+        # is_deeply's `Structures begin differing at:` pair (Test::More's
+        # _format_stack, PCL's since s548c #6157): `#          $got->{p}{a} = '1'`
+        # / `#     $expected->{p}{a} = '2'`, kept WITH the path (`$got->{p}{a} =
+        # '1'`); a ref-to-ref path wraps the name (`${     $got}`).
+        elsif ($line =~ /^#\s+(.*?\$(got|expected)\b.*?)\s=\s(.*)$/) {
+            my ($path, $field, $val) = ($1, $2, $3);
+            $path =~ s/\s+//g;
+            $cur->{$field} = tsv_clean("$path = $val");
+        }
         elsif (!length $cur->{desc}
                && $line =~ /^#\s*Failed test\s+'(.*)'\s*$/) { $cur->{desc}     = tsv_clean($1) }
     }
