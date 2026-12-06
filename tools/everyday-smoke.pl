@@ -104,6 +104,17 @@
 #                       without an expectation is the distribution's, not the
 #                       corpus's: a whole-corpus run leaves it out, --bless-expect
 #                       may name it.  Default `flat` (<area>/<name>.pl).
+#   --drifted FILE      (s547a stage 2; the dist layout only) the programs a
+#                       DRIFT PASS taken just before this run named -- perl's
+#                       own re-run of them moved against their expectation (a
+#                       line `<area>/<Name>/t/<file>.t TAB why` each; `#` lines
+#                       are comments).  A drifted program is judged DRIFTED,
+#                       never a difference: it is not run, it leaves the files
+#                       count, and a distribution whose every program drifted
+#                       leaves the count of distributions.  The number reads
+#                       over what is left, and a `drifted:` line under the
+#                       files line counts what left.  tools/rosetta-corpus run
+#                       takes the pass and passes this (the run order of s548).
 #
 # A NAMED CORPUS (s543o, task #2104) is a non-default --corpus with its own
 # --label, --baseline and --history: tools/rosetta-corpus run passes all three
@@ -141,7 +152,7 @@ my $MAX_READ = 64 * 1024 * 1024;
 # ------------------------------------------------------------------ options
 my %opt = (jobs => 2, timeout => 60, layout => 'flat');
 GetOptions(\%opt, qw(jobs=i timeout=i pcl=s corpus=s baseline=s outdir=s
-                     record history=s label=s bless-expect verify-with-perl list confine=s layout=s help|h))
+                     record history=s label=s bless-expect verify-with-perl list confine=s layout=s drifted=s help|h))
     or usage(2);
 usage(0) if $opt{help};
 if ($opt{layout} !~ /^(?:flat|dist)\z/) { print STDERR "everyday-smoke: --layout is flat or dist, not '$opt{layout}'\n"; exit 2 }
@@ -195,7 +206,13 @@ if (!@ALL) { print STDERR "everyday-smoke: no programs under $CORPUS\n"; exit 2 
 # admission names the ones it judges).
 my @MEMBERS = $DIST ? grep { -f "$_->{base}.expect" } @ALL : @ALL;
 
+# THE DRIFT PASS'S VERDICT (--drifted): the drifted programs leave the members
+# before anything is selected, so the whole corpus is still the whole corpus.
+my $DRIFT = defined $opt{drifted} ? read_drifted($opt{drifted}, \@MEMBERS) : undef;
+@MEMBERS = grep { !$DRIFT->{keys}{ $_->{key} } } @MEMBERS if $DRIFT;
+
 my ($SELECTED, $IS_SUBSET) = select_programs(\@ALL, \@MEMBERS, \@ARGV);
+@$SELECTED = grep { !$DRIFT->{keys}{ $_->{key} } } @$SELECTED if $DRIFT;   # (one named by its key)
 if (!@$SELECTED) { print STDERR "everyday-smoke: nothing selected\n"; exit 2 }
 
 if ($opt{list}) { print "$_->{key}\n" for @$SELECTED; exit 0 }
@@ -321,6 +338,33 @@ sub read_headers {
     }
     close $fh;
     return;
+}
+
+# --drifted FILE (the dist layout's; s547a stage 2): -> { keys => { key => 1 },
+# files, groups (distributions with a drifted file), groups_out (distributions
+# whose EVERY member drifted: they leave N) }.  Every key must be a member: a
+# drift list of another corpus or another build is an error, never ignored.
+sub read_drifted {
+    my ($file, $members) = @_;
+    my $why = !$DIST ? "--drifted is the dist layout's (--layout dist)"
+            : ($opt{'bless-expect'} || $opt{'verify-with-perl'}) ? '--drifted belongs to a run, not to --bless-expect / --verify-with-perl'
+            : undef;
+    if (defined $why) { print STDERR "everyday-smoke: $why\n"; exit 2 }
+    open my $fh, '<:raw', $file or do { print STDERR "everyday-smoke: --drifted $file: $!\n"; exit 2 };
+    my %member = map { ($_->{key} => $_) } @$members;
+    my (%keys, %n_drift, %n_all);
+    while (defined(my $l = <$fh>)) {
+        next if $l =~ /^\s*#/ || $l !~ /\S/;
+        chomp $l;
+        my ($k, $w) = split /\t/, $l, 2;
+        if (!$member{$k}) { print STDERR "everyday-smoke: --drifted $file names $k, not a program of $CORPUS\n"; exit 2 }
+        next if $keys{$k}++;
+        $n_drift{ $member{$k}{group} }++;
+    }
+    close $fh;
+    $n_all{ $_->{group} }++ for @$members;
+    return { keys => \%keys, files => scalar(keys %keys), groups => scalar(keys %n_drift),
+             groups_out => scalar(grep { $n_drift{$_} == $n_all{$_} } keys %n_drift) };
 }
 
 # A named program (a key or a path) may be any program of ALL; an AREA (or, in
@@ -565,7 +609,13 @@ sub report {
         my $gs = grep { ($gsame{$_} // 0) == $gn{$_} } @g;
         printf("\n%s: %d of %d distributions identical to perl (%.1f %%) -- %s%s gen %s\nfiles: %d of %d\n",
                $head, $gs, scalar @g, @g ? 100 * $gs / @g : 0, $sha, $dirty ? '+dirty' : '', generation(), $n, $m);
-        record_history($gs, scalar @g, { files => $n }, { files => $m }, $is_subset, $sha, $dirty) if $opt{record};
+        # The drift pass's count, under the files line: what LEFT the number (judged drifted, never run).
+        my $pl = sub { my ($k, $w) = @_; return "$k $w" . ($k == 1 ? '' : 's') };
+        printf("drifted: %s of %s left F, %s (every file drifted) left N -- perl's own re-run moved; judged drifted, not run\n",
+               $pl->($DRIFT->{files}, 'file'), $pl->($DRIFT->{groups}, 'distribution'), $pl->($DRIFT->{groups_out}, 'distribution'))
+            if $DRIFT;
+        record_history($gs, scalar @g, { files => $n }, { files => $m }, $is_subset, $sha, $dirty,
+                       $DRIFT ? " drifted=$DRIFT->{files}/$DRIFT->{groups_out}" : '') if $opt{record};
         return $exit;
     }
     printf("\n%s: %d of %d identical to perl (%.1f %%) -- %s%s gen %s\n",
@@ -687,7 +737,9 @@ sub generation {
 # than no row.  A NAMED corpus records into the file its --history names, in
 # the battery's columns (s543o).
 sub record_history {
-    my ($n, $m, $same, $tot, $is_subset, $sha, $dirty) = @_;
+    # (EXTRA: more words for the by-area column -- the dist layout's ` drifted=K/E`:
+    #  K files and E distributions the run's drift pass took out of F and N)
+    my ($n, $m, $same, $tot, $is_subset, $sha, $dirty, $extra) = @_;
     my $why = $is_subset        ? "it measured a SUBSET ($n of $m), not the whole corpus"
             : !$DEFAULT_CORPUS && !defined $opt{history}
                                 ? "it measured $CORPUS, not the default corpus"
@@ -699,7 +751,7 @@ sub record_history {
     if (defined $why) { print "\n--record REFUSED: $why\n"; return }
     my @t = gmtime(time);
     my $stamp = sprintf("%04d-%02d-%02dT%02d:%02d:%02dZ", $t[5] + 1900, $t[4] + 1, @t[3, 2, 1, 0]);
-    my $by = join ' ', map { "$_=" . ($same->{$_} // 0) . "/" . $tot->{$_} } sort keys %$tot;
+    my $by = join(' ', map { "$_=" . ($same->{$_} // 0) . "/" . $tot->{$_} } sort keys %$tot) . ($extra // '');
     my $new = !-e $HISTORY;
     make_path(dirname($HISTORY));
     open my $fh, '>>:raw', $HISTORY or die "everyday-smoke: $HISTORY: $!\n";

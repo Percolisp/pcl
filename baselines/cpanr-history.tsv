@@ -1,7 +1,9 @@
 # cpanr-history.tsv -- one row per whole-sample run of the third kind, CPAN distributions' own tests (CPAN-R:
 # `tools/rosetta-corpus --corpus cpanr run --record`; docs/rosetta-plan.md section 9; s547a).  The columns are
 # baselines/everyday-history.tsv's, counted in DISTRIBUTIONS: `same` and `total` are the distributions identical to
-# perl and the sample's N (baselines/cpanr-corpus.tsv), `by-area` is `files=f/F`.  A new frame is a new sample and
-# starts a new file.  ROW 1 IS THE ONE RUN (s547a member 3): the sample measured once, before anyone had looked at
+# perl and the sample's N (baselines/cpanr-corpus.tsv) less the distributions the run's DRIFT PASS took out,
+# `by-area` is `files=f/F drifted=K/E`: F less the K files the drift pass judged drifted (perl's own re-run moved; not
+# run), E the distributions that left N because every file of them drifted (the run order of s548).  A new frame is
+# a new sample and starts a new file.  ROW 1 IS THE ONE RUN (s547a member 3): the sample measured once, before anyone had looked at
 # a differing file.
 # date	sha	gen	same	total	by-area

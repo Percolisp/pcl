@@ -65,7 +65,18 @@
 #                files: f of F
 #          * the manifest's header carries the frame's pin and one `dist:` line
 #            per distribution (its path, its tarball's SHA-256, its tree digest);
-#            verify checks every file of every distribution.
+#            verify checks every file of every distribution;
+#          * `run` takes THE DRIFT PASS first (s547a stage 2; the reviewing
+#            session's ruling, briefs-and-rules-for-claude-subagents/s548/
+#            s547a-run-order.md): perl runs every admitted file once more,
+#            confined, by the runner's --verify-with-perl, BEFORE any PCL run;
+#            a file whose perl output or exit status moved against its
+#            expectation is judged DRIFTED, never a difference -- it is not
+#            run and leaves F, and a distribution whose every file drifted
+#            leaves N; the verdicts go to <outdir>/DRIFTED.tsv (classify and
+#            reduce read it) and the runner's --drifted; a line under the
+#            files line counts them:
+#                drifted: K files of D distributions left F, E ... left N -- ...
 #        --sample / --walk-max / --file-cap / --admit-timeout override the
 #        rule's numbers for the recipe's own tests; a walk keeps the numbers it
 #        began with (work/params.json).  --mirror (default
@@ -580,12 +591,14 @@ sub sort_out {
 
 # The DRIFT pass: the runner re-derives each admitted program's expectation
 # once and names the ones that no longer match (the runner's logic, rule 11).
+# A drifted record carries the runner's own words as `detail` (a run's drift
+# pass writes them; the build's refusal wraps them in `why`).
 sub drift_pass {
     my ($corpus, $say, $admitted) = @_;
     return ($admitted, []) if !@$admitted;
     my @cmd = ('/bin/sh', '-c', 'ulimit -v "$1" && ulimit -f "$2" && shift 2 && exec "$@"', 'sh', $ADDRESS_SPACE_KB, $FILE_BLOCKS,
-               $^X, $RUNNER, '--corpus', $corpus, '--verify-with-perl', '--timeout', $REBUILD_TIMEOUT, confine_args(),
-               map { "$corpus/$AREA/$_->{id}.pl" } @$admitted);
+               $^X, $RUNNER, '--corpus', $corpus, '--verify-with-perl', '--timeout', $REBUILD_TIMEOUT, confine_args(), layout_args(),
+               map { program_file("$corpus/$AREA", $_->{id}) } @$admitted);
     $say->(sprintf("drift: %d admitted programs re-run once: @cmd[6 .. 12] FILE...\n", scalar @$admitted));
     open my $ph, '-|', @cmd or die "rosetta-corpus: cannot run the drift pass: $!\n";
     my (%drift, $in_drift, $verified);
@@ -604,7 +617,8 @@ sub drift_pass {
     my (@keep, @out);
     for my $c (@$admitted) {
         my $d = $drift{"$AREA/$c->{id}"};
-        if (defined $d) { push @out, { id => $c->{id}, why => "drift: a re-run minutes after the admission: $d (the answer depends on the clock or on chance)" } }
+        if (defined $d) { push @out, { id => $c->{id}, detail => $d,
+                                       why => "drift: a re-run minutes after the admission: $d (the answer depends on the clock or on chance)" } }
         else            { push @keep, $c }
     }
     return (\@keep, \@out);
@@ -1441,10 +1455,11 @@ sub cmd_run {
     my @argv = @_;
     my %o;
     Getopt::Long::Configure(qw(pass_through no_auto_abbrev));
-    GetOptionsFromArray(\@argv, \%o, qw(dir=s manifest=s confine)) or usage(2);
+    GetOptionsFromArray(\@argv, \%o, qw(dir=s manifest=s confine outdir=s)) or usage(2);
     Getopt::Long::Configure(qw(no_pass_through auto_abbrev));
     my $dir = abs_dir(defined $o{dir} ? $o{dir} : default_dir());
-    if (my ($bad) = grep { /^--?(?:corpus|label|bless-expect|verify-with-perl|confine)(?:=|$)/ } @argv) {
+    my $outdir = defined $o{outdir} ? abs_dir($o{outdir}) : $OUTDIR;
+    if (my ($bad) = grep { /^--?(?:corpus|label|bless-expect|verify-with-perl|confine|drifted)(?:=|$)/ } @argv) {
         print STDERR "rosetta-corpus: run measures THE corpus under its own name; $bad is not a run option here\n";
         return 2;
     }
@@ -1454,13 +1469,50 @@ sub cmd_run {
         return 2;
     }
     $CONFINE = 1 if $o{confine};
+    # THE DRIFT PASS OF A RUN (the dist layout; s547a stage 2, the run order of s548), perl only, BEFORE any PCL run.
+    my @drift = $DIST ? ('--drifted', run_drift_pass($dir, $outdir)) : ();
     my @cmd = ($^X, $RUNNER, '--corpus', "$dir/corpus", '--label', $C->{label},
                '--baseline', $TABLE, '--history', $HISTORY,
-               '--jobs', ($CONFINE ? 1 : 2), '--timeout', 60, '--outdir', $OUTDIR, confine_args(), layout_args(), @argv);
+               '--jobs', ($CONFINE ? 1 : 2), '--timeout', 60, '--outdir', $outdir, confine_args(), layout_args(), @drift, @argv);
     # (confined: ONE program at a time -- every sandbox sees itself as pid 2, and PCL's cache
     # writers name their temp files by pid, so two sandboxes compiling one entry collide: #5880)
     print STDERR "rosetta-corpus: @cmd\n";
     exec { $cmd[0] } @cmd or die "rosetta-corpus: exec $cmd[0]: $!\n";
+}
+
+# THE DRIFT PASS OF A RUN (the dist layout; s547a stage 2 -- the reviewing
+# session's ruling in briefs-and-rules-for-claude-subagents/s548/s547a-run-order.md:
+# "the recipe's drift pass is part of this sample as of the two before it").
+# Just before the PCL run, perl runs every admitted file once more, confined,
+# through the runner's own --verify-with-perl (drift_pass, the build's); a file
+# whose perl output or exit status moved against its recorded expectation is
+# judged DRIFTED, never `differ` -- decided on perl's outputs alone, before any
+# PCL run.  The verdicts go to OUTDIR/DRIFTED.tsv (the record: classify and
+# reduce read it), which the runner takes as --drifted: a drifted file leaves
+# F, a distribution whose every file drifted leaves N.  -> the file's path.
+sub run_drift_pass {
+    my ($dir, $outdir) = @_;
+    my @names = corpus_names("$dir/corpus/$AREA");
+    die "rosetta-corpus: no programs under $dir/corpus/$AREA\n" if !@names;
+    my (undef, $out) = drift_pass("$dir/corpus", sub { print $_[0] }, [map { +{ id => $_ } } @names]);
+    make_path($outdir);
+    my $file = "$outdir/DRIFTED.tsv";
+    spew($file, "# tools/rosetta-corpus run: the run's DRIFT PASS (perl only, before any PCL run, "
+         . utc_stamp() . "): every admitted file whose perl output or exit status moved against its expectation --"
+         . " judged drifted, not run, out of F (and its distribution out of N when every file of it drifted)\n"
+         . "# area/Name/t/file\tthe runner's words\n" . join('', map { "$AREA/$_->{id}\t$_->{detail}\n" } @$out));
+    printf("drift: %d of %d files drifted -> %s\n", scalar @$out, scalar @names, $file);
+    STDOUT->flush;
+    return $file;
+}
+
+# The drift verdicts of a finished run's outdir TOP (run_drift_pass): { name => why },
+# empty when the run took no drift pass (a flat corpus).
+sub drifted_of {
+    my ($top) = @_;
+    my $t = slurp("$top/DRIFTED.tsv");
+    return {} if !defined $t;
+    return { map { my ($k, $w) = split /\t/, $_, 2; ($k =~ s{^\Q$AREA\E/}{}r => $w // '') } grep { !/^#/ && /\S/ } split /\n/, $t };
 }
 
 # ONE program of a finished run, read as classify reads it (and reduce):
@@ -1486,9 +1538,16 @@ sub cmd_classify {
     my @argv = @_;
     my $o = options(\@argv, qw(dir=s outdir=s table=s));
     my $c   = "$o->{dir}/corpus/$AREA";
-    my $out = (defined $o->{outdir} ? rstrip_slash($o->{outdir}) : $OUTDIR) . "/$AREA";
+    my $top = defined $o->{outdir} ? rstrip_slash($o->{outdir}) : $OUTDIR;
+    my $out = "$top/$AREA";
     my @names = corpus_names($c);
     die "rosetta-corpus: no programs under $c\n" if !@names;
+    # The run's drift pass (the dist layout): a drifted file was not run and is
+    # not counted -- it left F, and its distribution left N if every file of it drifted.
+    my $drifted = drifted_of($top);
+    my %dgroup;
+    for my $n (@names) { my ($g) = split m{/}, $n; push @{ $dgroup{$g} }, $drifted->{$n} ? 1 : 0 }
+    @names = grep { !$drifted->{$_} } @names;
     # The table's class per row, to say where a run's class is not the row's
     # (the runner's MOVED sees the verdict and the line, not the class).
     my %row_class;
@@ -1521,7 +1580,13 @@ sub cmd_classify {
         }
         printf("# distributions: %d of %d differ (a file that differs or did not run makes its distribution differ)\n",
                scalar keys %bad, scalar keys %all);
+        if (%$drifted) {
+            printf("# drifted: %d files (of %d distributions) left F, %d distributions (every file drifted) left N\n",
+                   scalar keys %$drifted, scalar(grep { grep { $_ } @{ $dgroup{$_} } } keys %dgroup),
+                   scalar(grep { !grep { !$_ } @{ $dgroup{$_} } } keys %dgroup));
+        }
     }
+    print "# DRIFTED (the run's drift pass; not run, not counted): $AREA/$_ $drifted->{$_}\n" for sort keys %$drifted;
     print "# NOT RUN: $_\n" for @not_run;
     print "# CLASS MOVED (the table's row says otherwise; re-check its cause): $_\n" for @moved;
     return 0;
@@ -1545,6 +1610,8 @@ sub cmd_reduce {
     my ($out, $red) = ("$top/$AREA", "$top/reduced");
     my @names = corpus_names($c);
     die "rosetta-corpus: no programs under $c\n" if !@names;
+    my $drifted = drifted_of($top);        # (the run's drift pass: never run, never reduced)
+    @names = grep { !$drifted->{$_} } @names if !@argv;
     if (@argv) {
         my %have = map { ($_ => 1) } @names;
         @names = map { my $n = $_ =~ s{^\Q$AREA\E/}{}r; $n =~ s/\.pl\z// if !$DIST;

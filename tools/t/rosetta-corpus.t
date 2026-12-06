@@ -1127,6 +1127,27 @@ is(slurp("$TMP/group-out/cpanr/Gx-Two/t/t-taint.t.out"), "1..1\nok 1 - taint 1\n
 ok(!-e "$GD/cpanr/Gx-One/t/a.t.out" && !grep({ /\.out\z/ } glob("$GD/cpanr/*/t/*")), 'dist layout: the run writes nothing into the corpus');
 like(slurp("$TMP/group-out/cpanr/Gx-One/t/b-diff.t.out"), qr/NOT WHAT PERL SAID/, 'dist layout: the outputs beside the run, under <Name>/t/');
 
+# THE DRIFT PASS'S VERDICT in the dist layout (s547a stage 2; the run order of s548): a file the drift pass
+# named is judged DRIFTED, never a difference -- it is not run and leaves F; its distribution is judged on its
+# other files, and a distribution whose every file drifted leaves N.  The number reads over what is left.
+my @GDRUN = ('--corpus', $GD, '--layout', 'dist', '--label', 'CPAN-R', '--pcl', $CFAKE, '--baseline', 'none');
+write_file("$TMP/drift-1.tsv", "# a drift list\ncpanr/Gx-One/t/b-diff.t\tstdout differs at line 2\n");
+($go, $grc) = smoke(@GDRUN, '--outdir', "$TMP/drift-out1", '--drifted', "$TMP/drift-1.tsv");
+like($go, qr/^CPAN-R: 2 of 2 distributions identical to perl \(100\.0 %\) -- \S+ gen v2-TEST\nfiles: 4 of 4\ndrifted: 1 file of 1 distribution left F, 0 distributions \(every file drifted\) left N -- /m,
+     'drift: a drifted file leaves F (judged drifted, not a difference); its distribution is judged on its other files') or diag($go);
+ok(!-e "$TMP/drift-out1/cpanr/Gx-One/t/b-diff.t.out" && -e "$TMP/drift-out1/cpanr/Gx-One/t/a.t.out",
+   'drift: a drifted file is never run under the command under test');
+write_file("$TMP/drift-2.tsv", "cpanr/Gx-One/t/b-diff.t\tstdout differs at line 2\ncpanr/Gx-One/t/a.t\tperl timed out\n");
+($go, $grc) = smoke(@GDRUN, '--outdir', "$TMP/drift-out2", '--drifted', "$TMP/drift-2.tsv");
+like($go, qr/^CPAN-R: 1 of 1 distributions identical to perl \(100\.0 %\) -- \S+ gen v2-TEST\nfiles: 3 of 3\ndrifted: 2 files of 1 distribution left F, 1 distribution \(every file drifted\) left N -- /m,
+     'drift: a distribution whose every admitted file drifted leaves N') or diag($go);
+write_file("$TMP/drift-3.tsv", "cpanr/Gx-One/t/c-unblessed.t\tstdout differs at line 1\n");
+($go, $grc) = smoke(@GDRUN, '--outdir', "$TMP/drift-out3", '--drifted', "$TMP/drift-3.tsv");
+is($grc, 2, 'drift: a drift list that names a file which is not a program of the corpus is an error, never ignored');
+like($go, qr/--drifted \S+ names cpanr\/Gx-One\/t\/c-unblessed\.t, not a program of /, 'drift: and says which');
+($go, $grc) = smoke('--corpus', $GD, '--layout', 'dist', '--verify-with-perl', '--drifted', "$TMP/drift-1.tsv");
+is($grc, 2, 'drift: --drifted belongs to a run (refused beside --verify-with-perl)');
+
 # ----------------------------------------- THE BUILD (confined admission)
 SKIP: {
 skip 'bubblewrap is not available: the cpanr build / run rows are skipped (the descriptor confines)', 1 if !$CAN_CONFINE;
@@ -1244,6 +1265,11 @@ like($ro, qr/^CPAN-R: 5 of 6 distributions identical to perl \(83\.3 %\) -- \S+ 
 like($ro, qr/^buckets: NEW 0, FIXED 0, MOVED 0, UNEXPLAINED 0, STALE 0$/m, 'cpanr run: against its own cause table');
 like($ro, qr/^everyday-smoke: confined \(bubblewrap;/m, 'cpanr run: confined');
 is($rrc, 0, 'cpanr run: exit 0');
+like($ro, qr/^drift: 10 admitted programs re-run once: .*--verify-with-perl/m, 'cpanr run: THE DRIFT PASS first, the runner\'s --verify-with-perl');
+like($ro, qr/^verified 10 programs with .*\ndrift: 0 of 10 files drifted -> \Q$TMP\E\/cpanr-out\/DRIFTED\.tsv\n(?:.*\n)*everyday-smoke: confined \(bubblewrap;/m,
+     'cpanr run: the drift pass ends (its verdicts written) before the PCL run starts');
+like($ro, qr/^files: 9 of 10\ndrifted: 0 files of 0 distributions left F, 0 distributions \(every file drifted\) left N -- /m,
+     'cpanr run: and the drifted line under the files line');
 ($co, $crc) = tool('--corpus', 'cpanr', 'classify', '--dir', $CD, '--outdir', "$TMP/cpanr-out");
 like($co, qr/^cpanr\/\Q$GN\E\/t\/b-diff\.t\tDIFF\t2\tSILENT\t$/m, 'cpanr classify: a row per differing file');
 like($co, qr/^# distributions: 1 of 6 differ /m, 'cpanr classify: and the group rule\'s count');
@@ -1252,6 +1278,27 @@ is($xrc, 0, 'cpanr reduce: exit 0') or diag($xo);
 like($xo, qr/^\Q$GN\E\/t\/b-diff\.t (?:CONVERGED|BUDGET) SILENT: /m, 'cpanr reduce: the differing file reduces in a copy of its distribution');
 ($vo, $vrc) = tool('--corpus', 'cpanr', 'verify', '--dir', $CD);
 is($vrc, 0, 'cpanr reduce / run: nothing written into the corpus') or diag($vo);
+
+# THE RUN'S DRIFT PASS (s547a stage 2; the run order of s548): three recorded expectations perl no longer prints
+# (one of $FN's two files, both of $GN's) -- a manifest that names them, so the corpus is still THE corpus.
+my @GEXP = map { m{/t/([^/]+)\.expect\z} } glob("$CD/corpus/cpanr/$GN/t/*.expect");
+is(scalar @GEXP, 2, "cpanr drift: $GN has two admitted files");
+write_file($_, "an expectation perl no longer prints\n") for "$CD/corpus/cpanr/$FN/t/06-ok.t.expect", map { "$CD/corpus/cpanr/$GN/t/$_.expect" } @GEXP;
+($mo) = tool('--corpus', 'cpanr', 'manifest', '--dir', $CD);
+write_file($CMAN, $mo);
+($ro, $rrc) = tool('--corpus', 'cpanr', 'run', '--dir', $CD, '--pcl', $CFAKE, '--timeout', 10, '--outdir', "$TMP/cpanr-drift");
+is($rrc, 0, 'cpanr drift: exit 0 (a drifted file with a cause row is neither NEW nor STALE)') or diag($ro);
+like($ro, qr/^drift: 3 of 10 files drifted -> /m, 'cpanr drift: perl\'s re-run names the three, before any PCL run');
+like($ro, qr/^CPAN-R: 5 of 5 distributions identical to perl \(100\.0 %\) -- \S+ gen v2-TEST\nfiles: 7 of 7\ndrifted: 3 files of 2 distributions left F, 1 distribution \(every file drifted\) left N -- /m,
+     'cpanr drift: the drifted files leave F, the distribution whose every file drifted leaves N; the number reads over what is left');
+ok(!-e "$TMP/cpanr-drift/cpanr/$FN/t/06-ok.t.out" && -e "$TMP/cpanr-drift/cpanr/$FN/t/00-ok.t.out", 'cpanr drift: a drifted file is never run under PCL');
+like(slurp("$TMP/cpanr-drift/DRIFTED.tsv"), qr{^cpanr/\Q$FN\E/t/06-ok\.t\tstdout differs at line 1$}m, 'cpanr drift: DRIFTED.tsv, in the runner\'s own words');
+($co, $crc) = tool('--corpus', 'cpanr', 'classify', '--dir', $CD, '--outdir', "$TMP/cpanr-drift");
+like($co, qr/^# distributions: 0 of 5 differ /m, 'cpanr drift: classify reads the drift pass (the group rule over what is left)');
+like($co, qr/^# drifted: 3 files \(of 2 distributions\) left F, 1 distributions \(every file drifted\) left N$/m, 'cpanr drift: classify counts what left');
+like($co, qr{^# DRIFTED \(the run's drift pass; not run, not counted\): cpanr/\Q$FN\E/t/06-ok\.t stdout differs at line 1$}m,
+     'cpanr drift: classify names each drifted file, not as NOT RUN');
+unlike($co, qr/^# NOT RUN: /m, 'cpanr drift: a drifted file is not a file that did not run');
 }   # SKIP: the cpanr build / run rows
 
 done_testing();
