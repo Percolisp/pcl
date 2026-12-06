@@ -29,3 +29,181 @@
 # re-attribute; UNEXPLAINED and STALE exit 1).
 #
 # area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause
+cpanr/Acme-BloodType/t/00-load.t	DIFF	3	NOTICE	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
+cpanr/Acme-Github-Test/t/00-load.t	DIFF	3	NOTICE	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
+cpanr/Acme-Github-Test/t/01-use.t	DIFF	2	NOTICE	#6141 -- isa_ok with a NAME prints the bare name
+cpanr/Acme-Kensiro/t/00.load.t	DIFF	3	SILENT	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
+cpanr/Acme-MyPeek/t/0010_test.t	DIFF	3	LOUD	NS:ns-integers-unbounded -- the largest unsigned integer plus one does not wrap to 0
+cpanr/Acme-OCEORA-Utils/t/00-load.t	DIFF	3	NOTICE	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
+cpanr/Algorithm-Kuhn-Munkres/t/00.load.t	DIFF	3	SILENT	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
+cpanr/Algorithm-Pair-Best2/t/Algorithm-Pair-Best.t	DIFF	3	LOUD	#6142 -- Test::More's new_ok is not defined
+cpanr/Alvis-Pipeline/t/0-creation.t	DIFF	7	LOUD	NS:ns-sig -- $SIG{CHLD} = 'IGNORE' does not reap, so a dead child is still found by kill 0
+cpanr/Alvis-Pipeline/t/1-read.t	DIFF	3	LOUD	NS:ns-sig -- $SIG{CHLD} = 'IGNORE' does not reap, so a dead child is still found by kill 0
+cpanr/Alvis-Pipeline/t/2-unicode.t	DIFF	3	LOUD	NS:ns-sig -- $SIG{CHLD} = 'IGNORE' does not reap, so a dead child is still found by kill 0
+cpanr/Apache-LogRegex/t/simple.t	DIFF	7	LOUD	#206 -- isa_ok on an unblessed CODE reference fails (the reftype rule of isa)
+cpanr/App-BCVI-AutoInstall/t/00-load.t	DIFF	2	SILENT	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
+cpanr/App-Pod2CpanHtml/t/00-load.t	DIFF	3	NOTICE	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
+cpanr/App-Search-BackPAN/t/00-load.t	DIFF	3	SILENT	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
+cpanr/Astro-Sunrise/t/05polar.t	DIFF	2	DROPPED	#2610 -- Test::Warn's block-form warning_like, imported by a string-eval use in BEGIN, is parsed as an unknown call (dropped)
+cpanr/Astro-Sunrise/t/11fatal.t	DIFF	2	LOUD	#2610 -- Test::Fatal's exception block, imported by a string-eval use in BEGIN, is parsed as an unknown call
+cpanr/Astro-Sunrise/t/13testpod.t	DIFF	5	SILENT	HARNESS #6150 -- the POD file list follows the directory order of the run's copy (ext4) where the expectation's copy was read in tmpfs order; PCL prints exactly its copy's order
+cpanr/CLI-KeyValue-Hack/t/00-load.t	DIFF	3	NOTICE	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
+cpanr/CPAN-Porters/t/pod.t	DIFF	3	SILENT	HARNESS #6150 -- the POD file list follows the directory order of the run's copy (ext4) where the expectation's copy was read in tmpfs order; PCL prints exactly its copy's order
+cpanr/Class-Constant/t/00-load.t	DIFF	3	NOTICE	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
+cpanr/Class-Constant/t/compare.t	DIFF	2	LOUD	#6148 -- a bareword in the use import list (use Class::Constant ZERO, ONE ...) is called as a sub
+cpanr/Class-Constant/t/ordinal.t	DIFF	2	LOUD	#6148 -- a bareword in the use import list (use Class::Constant ZERO, ONE ...) is called as a sub
+cpanr/Class-Constant/t/sequence.t	DIFF	2	LOUD	#6148 -- a bareword in the use import list (use Class::Constant ZERO, ONE ...) is called as a sub
+cpanr/Class-Role/t/Class-Role.t	DIFF	2	LOUD	#6148 -- a package-name bareword in the use import list is called as a sub
+cpanr/Code-Dumper/t/Code-Dumper.t	DIFF	1	LOUD	NS:ns-source-filters -- Filter::Simple
+cpanr/Convert-EastAsianWidth/t/2-big5.t	DIFF	3	LOUD	NS:ns-encode-codecs -- big5
+cpanr/Crypt-FDH/t/00-load.t	DIFF	3	NOTICE	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
+cpanr/Data-Float/t/class.t	TIMEOUT	-	TIMEOUT	#6149 -- the module's load-time range probe, a C-style for whose condition is `$x >>= 1`, never ends
+cpanr/Data-Float/t/const.t	TIMEOUT	-	TIMEOUT	#6149 -- the module's load-time range probe, a C-style for whose condition is `$x >>= 1`, never ends
+cpanr/Data-Float/t/copysign.t	TIMEOUT	-	TIMEOUT	#6149 -- the module's load-time range probe, a C-style for whose condition is `$x >>= 1`, never ends
+cpanr/Data-Float/t/hex.t	TIMEOUT	-	TIMEOUT	#6149 -- the module's load-time range probe, a C-style for whose condition is `$x >>= 1`, never ends
+cpanr/Data-Float/t/id_cmp.t	TIMEOUT	-	TIMEOUT	#6149 -- the module's load-time range probe, a C-style for whose condition is `$x >>= 1`, never ends
+cpanr/Data-Float/t/nextafter.t	TIMEOUT	-	TIMEOUT	#6149 -- the module's load-time range probe, a C-style for whose condition is `$x >>= 1`, never ends
+cpanr/Data-Float/t/parts.t	TIMEOUT	-	TIMEOUT	#6149 -- the module's load-time range probe, a C-style for whose condition is `$x >>= 1`, never ends
+cpanr/Data-Float/t/pow2.t	TIMEOUT	-	TIMEOUT	#6149 -- the module's load-time range probe, a C-style for whose condition is `$x >>= 1`, never ends
+cpanr/Data-LNPath/t/00-load.t	DIFF	3	NOTICE	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
+cpanr/Data-LNPath/t/01-path.t	DIFF	10	LOUD	NS:ns-glob-value-ops -- *{"main::$m"}->(ARGS): a glob called as code
+cpanr/Data-LNPath/t/02-escape.t	DIFF	5	LOUD	#1436 -- a bareword package name before ->{ (a symbolic hash) is called as a sub
+cpanr/Data-LNPath/t/03-alias.t	DIFF	9	LOUD	NS:ns-glob-value-ops -- *{"main::$m"}->(ARGS): a glob called as code
+cpanr/DataWarehouse/t/pod.t	DIFF	3	NOTICE	HARNESS #6150 -- the POD file list follows the directory order of the run's copy (ext4) where the expectation's copy was read in tmpfs order; PCL prints exactly its copy's order
+cpanr/Digest-SHA-PurePerl/t/allfcns.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
+cpanr/Digest-SHA-PurePerl/t/base64.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
+cpanr/Digest-SHA-PurePerl/t/bitbuf.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
+cpanr/Digest-SHA-PurePerl/t/bitorder.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
+cpanr/Digest-SHA-PurePerl/t/fips180-4.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
+cpanr/Digest-SHA-PurePerl/t/fips198.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
+cpanr/Digest-SHA-PurePerl/t/gg.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
+cpanr/Digest-SHA-PurePerl/t/gglong.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
+cpanr/Digest-SHA-PurePerl/t/hmacsha.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
+cpanr/Digest-SHA-PurePerl/t/inheritance.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
+cpanr/Digest-SHA-PurePerl/t/ireland.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
+cpanr/Digest-SHA-PurePerl/t/methods.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
+cpanr/Digest-SHA-PurePerl/t/nistbit.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
+cpanr/Digest-SHA-PurePerl/t/nistbyte.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
+cpanr/Digest-SHA-PurePerl/t/rfc2202.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
+cpanr/Digest-SHA-PurePerl/t/sha1.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
+cpanr/Digest-SHA-PurePerl/t/sha224.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
+cpanr/Digest-SHA-PurePerl/t/sha256.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
+cpanr/Digest-SHA-PurePerl/t/sha384.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
+cpanr/DynGig-Multiplex/t/00-load.t	DIFF	3	NOTICE	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
+cpanr/ExtUtils-CFeatureTest/t/01-basic-features.t	DIFF	1	LOUD	#1924 -- %Config has no obj_ext, so ExtUtils::CBuilder names the object file like the source and the compile fails
+cpanr/File-Tempdir/t/tests.t	DIFF	6	LOUD	NS:ns-destroy-gc -- a guard object removes its directory at scope exit
+cpanr/Filter-Object-Simple/t/Filter-Object-Simple.t	DIFF	2	LOUD	NS:ns-source-filters -- Filter::Simple (the unfiltered text then crashes)
+cpanr/Geo-Postcodes-NO/t/02-selection.t	DIFF	19	SILENT	#6141 -- isa_ok with a NAME prints the bare name
+cpanr/Geography-States/t/000_tests.t	DIFF	2	EXHAUSTED	#6153 -- the module's init sub of ~120 nested stores through one `my $data` exhausts the heap at compile time
+cpanr/GoSaveTool/t/text.t	DIFF	1	MODULE-MISSING	NS:ns-xs -- Unicode::Normalize (core, XS)
+cpanr/Hash-Type/t/02_sort_fields.t	DIFF	4	DROPPED	NS:ns-indirect-object-scalar -- new $ht(...)
+cpanr/Hash-Type/t/03_sort_dates.t	DIFF	4	DROPPED	NS:ns-indirect-object-scalar -- new $ht(...)
+cpanr/Hash-Type/t/04_nested_each.t	DIFF	3	SILENT	NS:ns-tied-hash-scalar -- scalar(%h) of an empty tied hash prints 0 (perl the empty string)
+cpanr/Here-Template/t/00-use.t	DIFF	2	LOUD	NS:ns-source-filters -- Filter::Util::Call
+cpanr/IO-Die/t/00-load.t	DIFF	3	NOTICE	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
+cpanr/Latin2/t/000_encoding_Latin2.t	DIFF	1	EXHAUSTED	NS:ns-regex-code-blocks -- `use Latin2` exhausts the 1 GB heap first; with 3 GB Elatin2 loads and dies at a (?(?{...})yes|no) condition
+cpanr/Latin2/t/000_use_Latin2.t	DIFF	1	EXHAUSTED	NS:ns-regex-code-blocks -- `use Latin2` exhausts the 1 GB heap first; with 3 GB Elatin2 loads and dies at a (?(?{...})yes|no) condition
+cpanr/Latin2/t/318_foldcase.t	DIFF	1	EXHAUSTED	NS:ns-regex-code-blocks -- `use Latin2` exhausts the 1 GB heap first; with 3 GB Elatin2 loads and dies at a (?(?{...})yes|no) condition
+cpanr/Latin2/t/402_regexp_xx.t	DIFF	1	EXHAUSTED	NS:ns-regex-code-blocks -- `use Latin2` exhausts the 1 GB heap first; with 3 GB Elatin2 loads and dies at a (?(?{...})yes|no) condition
+cpanr/Lexical-Hints/t/00.load.t	DIFF	3	SILENT	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
+cpanr/Lexical-Hints/t/compile_time_hints.t	DIFF	4	LOUD	NS:ns-compile-hints -- %^H lexical hints
+cpanr/Lexical-Hints/t/dump.t	DIFF	5	LOUD	NS:ns-compile-hints -- %^H lexical hints
+cpanr/Lexical-Hints/t/global_hints.t	DIFF	3	LOUD	NS:ns-compile-hints -- %^H lexical hints
+cpanr/Lexical-Hints/t/rename.t	DIFF	4	LOUD	NS:ns-compile-hints -- %^H lexical hints
+cpanr/Lexical-Hints/t/run_time_set_hints.t	DIFF	3	LOUD	NS:ns-compile-hints -- %^H lexical hints
+cpanr/Lexical-Hints/t/scope_nesting.t	DIFF	3	LOUD	NS:ns-compile-hints -- %^H lexical hints
+cpanr/List-Gen/t/00-load.t	DIFF	3	NOTICE	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
+cpanr/List-Gen/t/04-load.t	DIFF	3	LOUD	NS:ns-live-stash-hashes -- keys %main:: and *{"main::$_"}{CODE}
+cpanr/List-Gen/t/listgen.t	DIFF	2	DROPPED	NS:ns-operator-named-subs -- &\(1 .. 3), the sub List::Gen names \
+cpanr/List-Gen/t/listgen_builtins.t	DIFF	2	LOUD	#2610 -- List::Gen::Lazy does not load: its glob-tag re-export of the block-form gen is unknown to the static parse
+cpanr/List-Gen/t/listgen_lazy.t	DIFF	2	DROPPED	#2610 -- gen {...} LIST re-exported by `use List::Gen::Lazy '*'` is not a block form to the static parse (dropped)
+cpanr/List-Gen/t/listgen_lazy_haskell.t	DIFF	1	LOUD	#6151 -- "@$fac[0 .. 10]" inside a block that switches package: PCL internal binder error at compile time
+cpanr/List-Gen/t/listgen_ops.t	DIFF	2	DROPPED	NS:ns-operator-named-subs -- \&+ (a sub named +)
+cpanr/List-Gen/t/listgen_perl6.t	DIFF	2	DROPPED	NS:ns-operator-named-subs -- hyper-operator spellings <<+>>
+cpanr/List-Gen/t/pod.t	DIFF	2	NOTICE	HARNESS #6150 -- the POD file list follows the directory order of the run's copy (ext4) where the expectation's copy was read in tmpfs order; PCL prints exactly its copy's order
+cpanr/MIDI-Pitch/t/00-load.t	DIFF	3	SILENT	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
+cpanr/Math-Geometry-Multidimensional/t/00-load.t	DIFF	3	NOTICE	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
+cpanr/Math-PRBS/t/00-load.t	DIFF	2	LOUD	#6145 -- version->declare does not exist in PCL's version.pm: the module does not load
+cpanr/Math-PRBS/t/err.t	DIFF	2	MODULE-MISSING	#6145 -- version->declare does not exist in PCL's version.pm: the module does not load
+cpanr/Math-PRBS/t/intseq.t	DIFF	2	MODULE-MISSING	#6145 -- version->declare does not exist in PCL's version.pm: the module does not load
+cpanr/Math-PRBS/t/limits.t	DIFF	2	MODULE-MISSING	#6145 -- version->declare does not exist in PCL's version.pm: the module does not load
+cpanr/Math-PRBS/t/poly.t	DIFF	2	MODULE-MISSING	#6145 -- version->declare does not exist in PCL's version.pm: the module does not load
+cpanr/Math-PRBS/t/prbs.t	DIFF	2	MODULE-MISSING	#6145 -- version->declare does not exist in PCL's version.pm: the module does not load
+cpanr/Math-PRBS/t/seek.t	DIFF	2	MODULE-MISSING	#6145 -- version->declare does not exist in PCL's version.pm: the module does not load
+cpanr/Math-PRBS/t/taps.t	DIFF	2	MODULE-MISSING	#6145 -- version->declare does not exist in PCL's version.pm: the module does not load
+cpanr/Math-Prime-TiedArray/t/00-load.t	DIFF	3	NOTICE	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
+cpanr/Module-Locate/t/04isloaded.t	DIFF	5	LOUD	NS:ns-live-stash-hashes -- a stash walk through %main:: (a stash value is a glob)
+cpanr/Net-Detect/t/00.load.t	DIFF	2	LOUD	#6146 -- core Net::Ping does not load: Socket exports no IP_TOS / IP_TTL / getnameinfo
+cpanr/Net-Domain-TLD/t/01_ini.t	DIFF	2	DROPPED	#6154 -- one `my %h = (...)` data table compiles to a form over the 64k cap (ns-form-above-64k's revisit condition, met)
+cpanr/Object-ArrayType-New/t/basic.t	DIFF	1	SILENT	#2266 -- caller is empty at a used module's top level, so its `print ... unless caller` demo prints
+cpanr/Object-ArrayType-New/t/ex_defaults.t	DIFF	1	SILENT	#2266 -- caller is empty at a used module's top level, so its `print ... unless caller` demo prints
+cpanr/Object-Hybrid/t/Object-Hybrid.t	DIFF	2	DROPPED	NS:ns-indirect-object-scalar -- OPEN $FH ... / PRINT $FH ...
+cpanr/PBKDF2-Tiny/t/pbkdf2.t	DIFF	2	LOUD	NS:ns-unicode-semantics -- utf8::is_utf8 answers 1, the module refuses the password as a character string
+cpanr/Parse-IASLog/t/01_parse.t	DIFF	2	DROPPED	#6154 -- one `my %h = (...)` data table compiles to a form over the 64k cap (ns-form-above-64k's revisit condition, met)
+cpanr/Parse-IASLog/t/02_parse.t	DIFF	2	DROPPED	#6154 -- one `my %h = (...)` data table compiles to a form over the 64k cap (ns-form-above-64k's revisit condition, met)
+cpanr/Path-Trim/t/00.load.t	DIFF	2	LOUD	#6145 -- qv is not exported by PCL's version.pm: the module does not load
+cpanr/Path-Trim/t/app.t	DIFF	2	LOUD	#6145 -- qv is not exported by PCL's version.pm: the module does not load
+cpanr/RPi-Const/t/00-load.t	DIFF	3	NOTICE	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
+cpanr/RPi-Const/t/55-buildcheck.t	DIFF	34	LOUD	#6144 -- a forked child of a done_testing test runs the TAP ending and exits 254
+cpanr/Regexp-IntInequality/t/Regexp-IntInequality.t	DIFF	3	SILENT	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
+cpanr/SQLib/t/00-load.t	DIFF	3	NOTICE	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
+cpanr/SSVC/t/00-load.t	DIFF	1	LOUD	NS:ns-xs -- Time::Piece (core, XS)
+cpanr/SSVC/t/10-cisa.t	DIFF	1	LOUD	NS:ns-xs -- Time::Piece (core, XS)
+cpanr/SSVC/t/11-cisa-vector.t	DIFF	1	LOUD	NS:ns-xs -- Time::Piece (core, XS)
+cpanr/SSVC/t/20-coordinator-publication.t	DIFF	2	LOUD	NS:ns-xs -- Time::Piece (core, XS)
+cpanr/SSVC/t/30-coordinator-triage.t	DIFF	2	LOUD	NS:ns-xs -- Time::Piece (core, XS)
+cpanr/SSVC/t/40-deployer.t	DIFF	2	LOUD	NS:ns-xs -- Time::Piece (core, XS)
+cpanr/SSVC/t/50-supplier.t	DIFF	2	LOUD	NS:ns-xs -- Time::Piece (core, XS)
+cpanr/SSVC/t/60-cisa-bod-26-04.t	DIFF	2	LOUD	NS:ns-xs -- Time::Piece (core, XS)
+cpanr/Simple-Accessor/t/000-report-versions.t	DIFF	1	SILENT	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
+cpanr/Simple-Accessor/t/01-basic.t	DIFF	2	LOUD	NS:ns-first-run -- a module's first build runs its import twice: "attribute already defined"
+cpanr/Simple-Accessor/t/02-test-builder.t	DIFF	2	LOUD	NS:ns-first-run -- a module's first build runs its import twice: "attribute already defined"
+cpanr/Simple-Accessor/t/05-coverage.t	DIFF	45	NOTICE	#6141 -- isa_ok with a NAME prints the bare name
+cpanr/Simple-Accessor/t/06-strict-constructor.t	DIFF	2	LOUD	NS:ns-first-run -- a module's first build runs its import twice: "attribute already defined"
+cpanr/Simple-Accessor/t/10-inline-role.t	DIFF	7	LOUD	NS:ns-first-run -- a module's first build runs its import twice: "attribute already defined"
+cpanr/Statistics-Running-Tiny/t/00-load.t	DIFF	3	NOTICE	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
+cpanr/String-Prettify/t/00.t	DIFF	3	NOTICE	#6143 -- a test name with a newline is printed raw (perl continues it with "# ")
+cpanr/String-Prettify/t/01.t	DIFF	3	NOTICE	#6143 -- a test name with a newline is printed raw (perl continues it with "# ")
+cpanr/String-Prettify/t/02_filename.t	DIFF	3	NOTICE	#6143 -- a test name with a newline is printed raw (perl continues it with "# ")
+cpanr/Syntax-Construct/t/00-load.t	DIFF	3	SILENT	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
+cpanr/Sys-Simple/t/cpu_usage.t	DIFF	4	SILENT	#6143 -- a test name with a newline is printed raw (perl continues it with "# ")
+cpanr/Sys-Simple/t/simple_cpu_usage.t	DIFF	5	SILENT	#6143 -- a test name with a newline is printed raw (perl continues it with "# ")
+cpanr/Template-Direct/t/00-load.t	DIFF	3	NOTICE	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
+cpanr/Template-Direct/t/01-templating.t	TIMEOUT	-	TIMEOUT	UNREDUCED #6156 -- the document compile runs past 60 s (perl 0.1 s); a sub-entry trace stops after Directory::exist in SubPage::loadTemplate
+cpanr/Template-Direct/t/pod.t	DIFF	3	NOTICE	HARNESS #6150 -- the POD file list follows the directory order of the run's copy (ext4) where the expectation's copy was read in tmpfs order; PCL prints exactly its copy's order
+cpanr/Term-Clui/t/term_clui.t	DIFF	5	SILENT	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
+cpanr/Test-Harness/t/000-load.t	DIFF	99	NOTICE	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
+cpanr/Test-Harness/t/aggregator.t	DIFF	17	LOUD	#2500 -- core-style TAP::Parser: qr/(?:not )?ok\b/ interpolated into an /x pattern loses its space, so no "not ok" line parses
+cpanr/Test-Harness/t/bailout.t	DIFF	2	LOUD	#6141 -- isa_ok with a NAME prints the bare name; behind it #2500: the not-ok and TODO lines do not parse (rows 3-4, 6-...)
+cpanr/Test-Harness/t/base.t	DIFF	3	NOTICE	#6141 -- isa_ok with a NAME prints the bare name
+cpanr/Test-Harness/t/callbacks.t	DIFF	8	LOUD	#2500 -- TAP::Parser's test-line pattern: an interpolated qr takes the outer /x, "not ok" lines do not parse
+cpanr/Test-Harness/t/errors.t	DIFF	3	LOUD	#2500 -- TAP::Parser's test-line pattern: an interpolated qr takes the outer /x, "not ok" lines do not parse
+cpanr/Test-Harness/t/file.t	DIFF	31	LOUD	#2500 -- TAP::Parser's test-line pattern: an interpolated qr takes the outer /x, "not ok" lines do not parse
+cpanr/Test-Harness/t/grammar.t	DIFF	3	LOUD	#6141 -- isa_ok with a NAME prints the bare name; behind it #6157: is_deeply fails a parsed (blessed) token against its plain hash (12 rows)
+cpanr/Test-Harness/t/iterators.t	DIFF	3	LOUD	#6141 -- isa_ok with a NAME prints the bare name; behind it rows 8-10: a process iterator's next() skips a line (not reduced)
+cpanr/Test-Harness/t/nested.t	DIFF	2	NOTICE	#6141 -- isa_ok with a NAME prints the bare name
+cpanr/Test-Harness/t/nofork.t	DIFF	1	LOUD	#1924 -- tied(%Config) is undef: PCL's %Config is a plain hash, so t/lib/NoFork.pm dies at load
+cpanr/Test-Harness/t/parse.t	DIFF	3	MODULE-MISSING	#6141 -- isa_ok with a NAME prints the bare name; behind it #2500: a test line parses as Unknown (rows 35-37) and the file stops at row 37 of 294
+cpanr/Test-Harness/t/parser-subclass.t	DIFF	10	SILENT	#6141 -- isa_ok with a NAME prints the bare name
+cpanr/Test-TAP/t/00-load.t	DIFF	3	NOTICE	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
+cpanr/Text-MediaWiki-Parser/t/02-roundtrip.t	DIFF	9	LOUD	#6143 -- a test name holding # is printed raw (perl escapes it as \#); behind it #6155: list items and rules print as <li>attrs</li> (10 rows)
+cpanr/Text-MediaWiki-Parser/t/04-mutate.t	DIFF	29	LOUD	#6155 -- the tag builder passes never-assigned lexicals to a `my ($class, %args) = @_` constructor: they vanish and the pairs shift (`# lead` prints `<li>attrs</li> lead`)
+cpanr/Text-Template-Compact/t/00_compile.t	DIFF	2	DROPPED	#6154 -- a `{ package ...; }` block of ~500 lines compiles to a form over the 64k cap (ns-form-above-64k's revisit condition, met)
+cpanr/Text-Template-Compact/t/01_fromtext.t	DIFF	2	DROPPED	#6154 -- a `{ package ...; }` block of ~500 lines compiles to a form over the 64k cap (ns-form-above-64k's revisit condition, met)
+cpanr/Text-Template-Compact/t/02_fromfile.t	DIFF	2	DROPPED	#6154 -- a `{ package ...; }` block of ~500 lines compiles to a form over the 64k cap (ns-form-above-64k's revisit condition, met)
+cpanr/Tie-Hash-ReadonlyStack/t/00.load.t	DIFF	3	SILENT	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
+cpanr/Tie-Hash-ReadonlyStack/t/01.workage.t	DIFF	3	SILENT	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
+cpanr/Time-Normalize/t/ymd.t	DIFF	4	EXHAUSTED	#6154 -- the test file's largest form (30,480 chars, under the cap) exhausts the compile heap after `ok 2`
+cpanr/Time-Piece-DayOfWeek/t/00-load.t	DIFF	2	MODULE-MISSING	NS:ns-xs -- Time::Piece (core, XS)
+cpanr/Time-Piece-DayOfWeek/t/01-methods.t	DIFF	2	MODULE-MISSING	NS:ns-xs -- Time::Piece (core, XS)
+cpanr/Unicode-Char/t/03-n.t	DIFF	2	LOUD	NS:ns-charnames-runtime -- a string eval's \N{} does not inherit the file's :loose
+cpanr/Validator-Var/t/00-load.t	DIFF	5	NOTICE	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
+cpanr/Win32-PerlExe-Env/t/Win32-PerlExe-Env.t	DIFF	3	LOUD	#6152 -- `last if ($f) = f();` is compiled as a scalar assignment, so get_tmpdir answers 1
+cpanr/ZMQ-Constants/t/000_basic.t	DIFF	1	LOUD	#6147 -- the computed `use constant \%c` defines no constant (the statement is dropped silently)
+cpanr/ZMQ-Constants/t/001_v3.1.1.t	DIFF	1	LOUD	#6147 -- the computed `use constant \%c` defines no constant (the statement is dropped silently)
+cpanr/ZMQ-Constants/t/002_v3.1.2.t	DIFF	1	LOUD	#6147 -- the computed `use constant \%c` defines no constant (the statement is dropped silently)
+cpanr/ZMQ-Constants/t/003_v2.1.11.t	DIFF	1	LOUD	#6147 -- the computed `use constant \%c` defines no constant (the statement is dropped silently)
+cpanr/ZMQ-Constants/t/004_v4.0.4.t	DIFF	1	LOUD	#6147 -- the computed `use constant \%c` defines no constant (the statement is dropped silently)
+cpanr/Zeta/t/00-load.t	DIFF	3	SILENT	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
+cpanr/Zeta/t/03-util-datatype.t	DIFF	6	LOUD	NS:ns-b -- B's SV flags
+cpanr/autouse/t/autouse.t	DIFF	4	LOUD	#2610 -- set_prototype imported at run time by autouse, then called: parsed as an unknown call

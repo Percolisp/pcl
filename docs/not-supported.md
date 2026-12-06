@@ -160,6 +160,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [A NAMED sub whose captured lexical is re-created per call or per iteration](#a-named-sub-whose-captured-lexical-is-re-created-per-call-or-per-iteration-perls-will-not-stay-shared)
 * [A lexical sub (`my sub NAME`) reached from outside the token stream](#a-lexical-sub-my-sub-name-reached-from-a-place-that-is-not-the-token-stream)
 * [A sub whose ONLY statement is a `my sub` declaration returns a value (s546, listed)](#ns-my-sub-only-body)
+* [Subs NAMED by punctuation, and operator-shaped DSL spellings (List::Gen; s547a, listed)](#ns-operator-named-subs)
 * [Lazy argument evaluation / `$SIG{__WARN__}` side effects during argument build](#lazy-argument-evaluation--sig__warn__-side-effects-during-argument-build)
 
 <a id="ns-index-control-flow"></a>
@@ -179,6 +180,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [Perl 5.38 `class` / `field` / `method` syntax — DEFERRED](#perl-538-class--field--method-syntax--deferred--future-version)
 * [Indirect object syntax with a SCALAR invocant — MAYBE LATER](#indirect-object-syntax-with-a-scalar-invocant-method-obj-list--maybe-later--user-decision-s425)
 * [`tie` on a filehandle — announced, not silent](#tie-on-a-filehandle--announced-not-silent-scalar-array-and-hash-tie-work)
+* [A tied hash with no `SCALAR` method, in scalar context, when it is empty (s547a, listed)](#ns-tied-hash-scalar)
 * [`mro` pragma — DFS default, ordering switch, full API](#mro-pragma--dfs-default-ordering-switch-and-full-api)
 * [Overloaded `+=`, `++` on an object held by two variables (the `=` copy constructor)](#overloaded---on-an-object-held-by-two-variables-the--copy-constructor) — a class that overloads a mutating operator ITSELF, without `=`; the usual class (`+`, `-`, `.`) is unaffected
 
@@ -193,6 +195,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [An `our` alias whose requalified region contains a nested `package`](#an-our-alias-whose-requalified-region-contains-a-nested-package-statement-or-an-inner-scope-re-declaration)
 * [A SYMBOLIC spelling of a package variable does not demote an identity-promoted lexical](#a-symbolic-spelling-of-a-package-variable-does-not-demote-an-identity-promoted-lexical-470)
 * [`undef *GLOB` leaves an EMPTY aggregate slot where perl REMOVES it](#undef-glob-leaves-an-empty-aggregate-slot-where-perl-removes-it--a-read-does-not-re-vivify-it-and-a-write-is-noticed-at-the-next-read-1117)
+* [A typeglob VALUE called as code, and the value of a glob assignment (s547a, listed)](#ns-glob-value-ops)
 
 <a id="ns-index-compile-model"></a>
 ### The compile model, `eval` and pragmas
@@ -1680,6 +1683,29 @@ which stop in their proxy-constant block.  Was the larger part of task #1664;
 the rows of ELEVEN OTHER files that carry that number (88: a glob value in a
 slot met in passing, `constant::_CAN_PCS`, `my Dog $spot`) are read by cause
 in #5802's read of globs and filehandles, not listed here unread.
+
+<a id="ns-glob-value-ops"></a>
+## A typeglob VALUE called as code, and the value of a glob assignment (s547a, listed rare)
+
+**Perl behaviour:** a glob used where a code reference is wanted calls the
+glob's CODE slot, and a glob assignment's value is the glob (true):
+
+    sub thing { $_[0] || 100 }
+    *{"main::$name"}->(7)                # 7    -- the glob's sub, called
+    *thing->()                           # 100
+    my $r = (*x = \&thing);              # "*main::x", true
+    *{"main::$_"} = \&$_ and next ...    # the `and next` is taken
+
+**PCL behaviour:** `*{"main::$name"}->(7)` answers a string like `*main::7`
+(silent), `*thing->()` dies "Undefined subroutine &*main::thing", and a glob
+assignment's value is empty -- so `... = \&f and next` falls through to the
+statement after it.  Calling the sub by name (`&{"main::$name"}(7)`,
+`"main::$name"->(7)`, `\&{"main::$name"}`) and `\*thing` as a handle work.
+
+**Rationale:** listed by the census rule (rare: an unusual spelling, met in
+two CPAN-R distributions' tests and one module, Data-LNPath and
+Module-Locate -- where the stray statement only warns).  The lines above are
+the probe (perl 5.40.3 against MAIN-READY-136).
 
 <a id="ns-local-rare-forms"></a>
 ## `local`: the rare forms that differ, listed by example
@@ -3253,6 +3279,21 @@ adversarial code.  No CPAN module in scope uses it.
 **Affected tests:** `perl-tests/eval.t` — the block using `${^MAX_NESTED_EVAL_BEGIN_BLOCKS}`
 is commented out (6 tests).
 
+<a id="ns-tied-hash-scalar"></a>
+## A tied hash with no `SCALAR` method, in scalar context, when it is empty (s547a, listed rare)
+
+**Perl behaviour:** `scalar(%h)` of a tied hash whose class has no `SCALAR`
+method asks `FIRSTKEY`: a key gives 1, none gives perl's false, the empty
+string -- `print "[", scalar(%h), "]"` prints `[]`.
+
+**PCL behaviour:** the same answer as a number: `[0]` for the empty tied hash
+(`[1]` with a key, as perl).  As a boolean (`if (%h)`) both are false; the
+difference shows only when the count is printed or compared as a string.
+
+**Rationale:** listed by the census rule (rare: printing the scalar value of
+an empty tied hash; one CPAN-R distribution, Hash-Type's `t/04_nested_each.t`,
+which prints it).  A class with `SCALAR` gets its method's answer.
+
 <a id="ns-tie-filehandle"></a>
 ## `tie` on a filehandle  [IMPLEMENTED s514d (task #2590); what is left]
 
@@ -4157,9 +4198,12 @@ single statement inside it with a die leaves the form just as oversized.
 
 **Revisit if:** a real CPAN module produces such a form — then the fix is
 splitting the run form (option (a): extend `_oversized_top_decls`), not
-raising the cap.
+raising the cap.  **MET (s547a, 2026-12-06): three of the 136 CPAN-R
+distributions are refused by it** (two ship a data table as one `my %h =
+(...)` literal, one a large `{ package ...; }` block; forms of 69k-77k
+chars) -> task #6154, which their rows are keyed on.
 
-**Owner:** tasks #230 / #242.
+**Owner:** tasks #230 / #242; the revisit: #6154.
 
 <a id="ns-our-alias-region"></a>
 ## An `our` alias whose requalified region contains a nested package statement or an inner-scope re-declaration
@@ -4554,6 +4598,29 @@ LIST`, `+@a = LIST` -- `Pl::PExpr::thru_unary_plus` reads the left side as
 the node the `+` arm emits, and that node is `$x` for `+($x)`.  Without the
 `+` (`($x) = (7, 8)`) both agree.  Probed once on 74de43a1
 (`~/pcl-agent-scratch/s548/s548b/m2/probe2.pl`, rows `plus +($x)=`).
+
+<a id="ns-operator-named-subs"></a>
+## Subs NAMED by punctuation, and operator-shaped DSL spellings (List::Gen; s547a, listed rare)
+
+**Perl behaviour:** a glob can hold a sub under a punctuation name, and perl
+calls it through the ordinary sub spellings: List::Gen's `import` does
+`*\ = \&cap`, so `&\(1 .. 3)` calls `main::\`; its operator subs are taken as
+`\&+` and `\&*` (`foldl \&+`, `2->${\\&+}(3)`).  The same distribution builds
+a DSL on the overridden glob operator (`<1..>`, `<1.. while \< 10>`, `<0...>`)
+and on "hyper operator" spellings (`<<+>>`, `>>R,>>`).
+
+**PCL behaviour:** each such statement is DROPPED at transpile time,
+announced (`PCL: statement dropped at F line N`) and a trappable die where it
+stood.  A sub with an ordinary name taken as `\&name`, the glob operator
+itself (`<*.c>`) and `CORE::GLOBAL::glob` set at compile time work.  (The
+same distribution's `t/listgen_lazy_haskell.t` stops on an ORDINARY cause,
+#6151: `"@$fac[0 .. 10]"` inside a block that switches package.)
+
+**Rationale:** listed by the census rule (rare: every spelling here was met in
+ONE distribution of the CPAN-R sample, List-Gen, whose tests exercise its own
+DSL; PPI does not round-trip several of its files).  The block-form
+`gen {...} LIST` that List::Gen::Lazy re-exports by a glob tag is a separate,
+ordinary cause (#2610).
 
 <a id="ns-lexical-sub-indirect"></a>
 ## A lexical sub (`my sub NAME`) reached from a place that is not the token stream
@@ -5213,6 +5280,15 @@ compile time, as perl's own t/lib/Cname.pm does -- is user code that would
 have to run at transpile time (the USER's open question), so the names only it
 defines are unknown: such a statement drops, announced (t/re/pat_advanced.t's
 20 drops in the census).
+
+**A string `eval`'s `\N{NAME}` does not inherit the file's `charnames`
+options** (listed rare, s547a: the CPAN-R census).  perl compiles an eval's
+text under the hints in force where the `eval` is, so after `use charnames
+':loose'` the name `latin_capital_letter_q` resolves inside `eval qq("\\N{...}")`
+too; PCL transpiles the eval's text as its own unit with the default options,
+and the statement drops, announced ("Unknown charname"), trappable.  A literal
+`\N{}` of the file itself takes the file's options.  Seen in one CPAN-R
+distribution (Unicode-Char's AUTOLOAD builds the name and evals it).
 
 ---
 

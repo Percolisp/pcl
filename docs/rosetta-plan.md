@@ -856,3 +856,231 @@ every bucket 0).
 
 Left of the kind after both batches: six programs -- ns-given-when 2, ns-xs 1, ns-use-english 1, ns-cfor-init-my-hash 1,
 all listed, and #684 1, the one silent program (an IN task, pre-existing).  The classes now: DROPPED 2, LOUD 2, MODULE-MISSING 1, SILENT 1.
+
+## 9. The third kind: a random sample of pure-Perl CPAN distributions' own tests (s547a, 2026-12-05 .. 12-06)
+
+The method review's table (`docs/method-review-s545.md` 8A) names a RANDOM draw of CPAN distributions' own tests as
+the third kind: the board is thirty hand-picked distributions the tree is tuned for, and a random draw is what other
+implementations of a language measure by.  **This first step of the kind is the distributions that need NOTHING but
+core perl**: it separates "does PCL run this code and its tests" from "can a dependency tree be installed" (no
+installer, no `Makefile.PL` / `Build.PL` on either side).  Every quotation of the number says so.
+
+### 9a. The rule of the draw (fixed in `briefs-and-rules-for-claude-subagents/s547/s547a-prompt.md` before anything was fetched)
+
+1. **The frame**: `modules/02packages.details.txt.gz` of `https://cpan.metacpan.org`, fetched once (2026-12-05
+   19:33 UTC); sha256 `a507d9df...c9c341c`, `Last-Updated: Sat, 05 Dec 2026 18:29:03 GMT` (both in
+   `baselines/cpanr-corpus.tsv`'s header).  275,531 package lines, 42,654 distribution NAMES (a path without its author
+   directories, version and suffix: `PCLRosetta::cpan_dist_name`), 1,817 of them under more than one path (the path
+   with the most package lines wins, ties by the greater path: `cpanr_frame`).
+2. **The order**: ascending sha256 of `cpanr-s547:<name>`; HALF A = first hex digit 0-7 (21,271 names); half B
+   (21,383 names) is never fetched, read, run, counted by name or listed.
+3. **Refused by name** before any fetch: a CPAN-board distribution (`board`), `perl` (`perl-core`) -- none met in the walk.
+4. **The walk**: each candidate's tarball fetched (one request at a time, retried once; sha256 kept), unpacked into its
+   own new empty directory (an absolute or `..` entry -- or a link whose target is one -- refuses the archive:
+   `unpack`); the first 150 admitted, or all admitted among the first 1,500 walked; at most two per author directory.
+5. **The kind** (static, the first reason that applies): `xs`, `no-lib`, `no-tests`, `pcl-ships-it`, `no-meta`,
+   `non-core-dep` (`PCLRosetta::cpanr_kind`; `Module::CoreList` of the build's perl, v5.40.3).
+6. **Admission per test file** (perl only, confined): THE ONE @INC rule of a distribution's test file
+   (`PCLDistPrereq::dist_inc_dirs`, tools/run-dist-t.pl's perl oracle's: `-I t/lib -I lib`), from a fresh copy of
+   the distribution's root, no arguments, STDIN /dev/null, the runner's world (`T2_RAND_SEED`, TZ=UTC, the four
+   `*_TESTING` unset); three runs agree (two in place, one in a copy at another path), exit 0, 60 s, under the 64 MB
+   cap, not a `1..0` skip-all.  A distribution is admitted with one file; its first 20 admitted files in name order.
+7. **The number**: a distribution is IDENTICAL when every admitted file gives perl's STDOUT and exit status under PCL,
+   byte for byte: `CPAN-R: n of N distributions identical to perl`, under it `files: f of F`; the census counts a
+   cause by the distributions it breaks.
+8. **Confinement**: every execution of a fetched file (admission, the drift pass, the one run, census re-runs,
+   reductions) inside `PCLConfine`, one confined PCL process at a time (#5880), its own cache root
+   (`PCL_CONFINED_DIR=~/.pcl-cache/confined-cpanr`); a fetched file's text never enters the repository.
+
+**AMENDMENT 1** (the reviewing session, after the first walk, before any PCL run on the sample): the taint switch of
+a test file's first line is passed on the command line, to perl and to PCL alike -- what `make test` passes (core
+`TAP::Parser::SourceHandler::Perl->get_taint`; under taint the run's PERL5LIB follows as -I).  The first walk, by
+clause 6 as written, lost 146 files to perl's own refusal (`"-T" is on the #! line, it must also be used on the
+command line`): 22 of its 34 `perl-fails` distributions, files in 16 admitted ones.  The same 1,500 were walked
+again in the same order from the kept tarballs (no fetch): +20 distributions (all `perl-fails` -> admitted), +73
+files; 80 admitted files run tainted, in 35 distributions.  One rule, `PCLDistPrereq::dist_perl_switches`, shared
+by the corpus runner (admission, run, reducer) and the board's perl oracle (`tools/run-dist-t.pl`: 1 of the board's
+896 files carries the switch, Scalar-List-Utils `t/tainted.t`, keyed #1571).  PCL does not check taint (listed).
+
+**THE DRIFT PASS** (the reviewing session's ruling at the run order, `briefs-and-rules-for-claude-subagents/s548/
+s547a-run-order.md`; the re-walk had changed two admitted files' expectations only in a clock line): the recipe's
+drift pass is part of this sample as of the two before it.  Just before the one run, perl runs every admitted file
+once more, confined (`tools/rosetta-corpus run` itself, by the runner's `--verify-with-perl`); a file whose perl
+output or exit status moved against its expectation is judged DRIFTED, never a difference -- it is not run and leaves
+F; a distribution whose every file drifted leaves N; the headline reads over what is left and a `drifted:` line under
+the files line counts what left (`<outdir>/DRIFTED.tsv`; the runner's `--drifted`; `classify` and `reduce` read it).
+A file that passes the drift pass and then differs under PCL only in a clock line is a difference of its own class.
+
+**The rule's reading where it was silent** (made by the first walk, accepted by the reviewing session): a link whose
+target is absolute or holds `..` refuses the archive, as does an archive that cannot be unpacked whole (1: a hard
+link to an entry the archive does not hold); the author cap is decided before the fetch (a candidate of an author
+directory with two admitted is `author-cap` whatever its kind); a timeout of any of the three runs is `timeout`, a
+copy that differs is `nondeterministic`; clause 6's tie of file reasons goes by the order the clause lists them.
+
+**The tooling** (`tools/rosetta-corpus --corpus cpanr`): a fourth descriptor over the ONE recipe.  What it needed that
+the three earlier corpora did not, generalised rather than copied:
+* a program has a GROUP: the runner's `--layout dist` (`tools/everyday-smoke.pl`): a program is
+  `cpanr/<Name>/t/<file>.t` with its expectation beside it, run from a fresh copy of its distribution
+  (`PCLEveryday::dist_copy` / `dist_command`, used by the admission, the run and the reducer alike); the headline
+  counts groups, classify prints the group line;
+* the walk FETCHES: `build` is resumable (`work/journal.jsonl`, one record per decided candidate, `work/params.json`)
+  and bounded (`--slice SECONDS`: exit 3 after the candidate in hand);
+* the manifest's header pins the frame and carries one `# dist:` line per distribution (frame path, tarball sha256,
+  a digest of the unpacked tree), so `verify` checks the trees as well as the expectations;
+* ONE @INC rule (rule 11): `PCLDistPrereq::dist_inc_dirs`, now called by run-dist-t.pl, board-timing.pl and the
+  corpus runner; the drift pass of a run (above).
+
+### 9b. The build (2026-12-05; the re-walk 23:04-23:10, perl only, confined)
+
+| count | |
+|---|---:|
+| names in the frame / in half A (half B 21,383: never fetched, read or run) | 42,654 / 21,271 |
+| walked (the walk's bound: 1,500 candidates; 137 admitted, under the 150 cap, so the bound ended the walk) | 1,500 |
+| refused by name (board, perl-core) | 0 |
+| author-cap (decided before the fetch) | 101 |
+| non-core-dep | 874 |
+| xs | 122 |
+| no-lib / no-tests / no-meta / pcl-ships-it / unpack | 116 / 78 / 54 / 1 / 1 |
+| refused at admission: perl-fails 14, nondeterministic 2 (every file) | 16 |
+| files refused: nondeterministic 218 (Latin2 alone 202), skip-all 138, perl-fails 54; past the file cap 31 | |
+| **admitted N** (126 authors) | **137** |
+| **admitted files F** | **433** |
+| tarballs fetched (by the first walk) | 1,399 (123.4 MB) |
+
+**The modules that refuse the most distributions** (clause 5's `non-core-dep`; 1,933 distinct modules; a later step
+that installs dependencies would carry these first): Moo 102, Moose 96, Test::Exception 89, LWP::UserAgent 80, URI
+63, JSON 62, DateTime 58, Try::Tiny 52, Module::Build 46, Test::Most 45, namespace::autoclean 44, namespace::clean 39,
+List::MoreUtils 36, Mojolicious 34, Path::Tiny 33, Test::Deep 32, Test::Fatal 31, DBI 29, File::Slurp 29,
+HTTP::Request::Common 27.
+
+`verify` rc 0; two distributions rebuilt by hand (Apache-Yaalr, Simple-Accessor: tarball sha, tree digest and each
+file's expectation the manifest's).
+
+**The warm-up** (the brief's member 2, before the run; a record, not a lever): one-line programs of our own for the
+162 modules the admitted files name (104 of them the distributions' own, loaded confined with the distribution's -I)
+and the 33 under `lib/`, each twice, into the confined cache, for v2-18600: 169 loaded, 26 failed (B::Deparse, I18N::Langinfo, Time::Piece and five names that live in no lib/ or t/lib/ of a
+distribution; 18 modules of the distributions' own) -- each failure is a distribution whose files will show it; the
+stage-1 warm-up of v2-18400 read 159 + 12 loaded).  Nothing changed because of it.
+
+### 9c. THE NUMBER
+
+**`CPAN-R: 63 of 136 distributions identical to perl (46.3 %) -- dcfeb5a5 gen v2-18600`**, under it **`files: 252 of
+430`** and **`drifted: 3 files of 3 distributions left F, 1 distribution (every file drifted) left N`** -- THE ONE RUN,
+2026-12-06 21:22-22:00, an exclusive leg (load 1.22 / 1.66 / 2.18 at its start, the holder list this leg alone),
+confined, one file at a time, a fresh `--outdir` (a first run, #6002), on the batch's warm confined cache, code
+MAIN-READY-136 (`ade6c029`) + the tooling (`dcfeb5a5`); written down before any differing file was opened;
+`baselines/cpanr-history.tsv` row 1.  The drift pass (perl, confined, 433 files, 21:22-21:23) judged three files
+drifted (Sub-NamedParams `t/params.t`, Tie-Locked `t/test.t`, Test-Harness `t/multiplexer.t`: a line of perl's own
+output moved), so N = 137 - 1 and F = 433 - 3.  (Rosetta on the same tree just before: 626 of 650, buckets 0.)
+
+**What the sample is**: the test files of pure-Perl CPAN distributions that need nothing but core perl, drawn at
+random from half A of the pinned index, each run as `make test` would run it.  A distribution is identical only
+when EVERY admitted file is -- a stricter reading than the first two kinds' one program per row.  **What it holds
+that the number hides**: 24 of the 73 differing distributions differ ONLY by output that is not PCL running the
+module wrong -- 22 by PCL's Test::More writing `diag` lines to STDOUT where perl's writes them to STDERR (#6140, a
+design for the board, the owner's decision) and 2 by the run's copy being read in another directory order than
+perl's (#6150, this kind's own tooling).  The number is quoted as printed; with both away it would read 87 of 136.
+
+### 9d. The classes and the reducer
+
+The classes (`tools/rosetta-corpus --corpus cpanr classify`, over the 178 differing files): SILENT 22, LOUD 67,
+DROPPED 14, MODULE-MISSING 11, NOTICE 30, TIMEOUT 9, EXHAUSTED 25; and the kind's own class -- **the TAP verdicts are
+perl's, a comment line on STDOUT differs**: 33 files of 32 distributions (all of them `diag`, #6140).  The reducer
+(one leg, confined, one per group of a distribution's files with one first complaint, silent first, 300 s a file):
+63 representatives, 49 reduced before the leg was stopped to free the box (the 14 left were drops and missing
+modules whose message names the statement): CONVERGED 39, BUDGET 3, PPI-ROUNDTRIP-FAILS 6 (List-Gen 3, Math-PRBS,
+Win32-PerlExe-Env, Acme-MyPeek), BASELINE-MISMATCH 1 (CPAN-Porters `t/pod.t`: the reducer's own copy gave perl's
+order -- what found #6150); lines median 30 -> 16 (3,439 -> 2,104), PCL runs median 12, 0 runaway candidates.
+Every cause below but #6156 has a reproducer of the census's own (none of a distribution's text), probed perl vs PCL.
+
+### 9e. The census: the causes, by distributions broken (`baselines/cpanr-causes.tsv`)
+
+Origins: (a) in the first sample's table, (b) in the second's, (c) in the Rosetta census, (d) keyed on the CPAN board
+(`baselines/cpan-board14-fails.tsv`), (e) in the task store before this run, (f) listed not supported, (g) new.  A
+distribution with several causes counts under each.
+
+| cause | class | dists | files | key | origin |
+|---|---|---:|---:|---|---|
+| PCL's Test::More writes `diag` to STDOUT (perl: STDERR); the TAP verdicts are perl's | COMMENT | 32 | 33 | #6140 | (e) by design (`%tap-out`, #3241); a DECISION now |
+| one generated form too large for SBCL's compile heap: the 64,000-char cap refuses a data table or a package block; a large sub body (eval'd unrolled hash rounds) is not capped and aborts; a form at half the cap can exhaust the heap | LOUD / EXHAUSTED | 5 | 26 | #6154 | (f) ns-form-above-64k (its revisit condition MET), (g) two new faces; ORDINARY |
+| the run's copy is read in another directory order than the perl side's (ext4 vs tmpfs): POD file lists | SILENT (harness) | 5 | 5 | HARNESS #6150 | (g) new; tooling |
+| `isa_ok($obj, $class, NAME)` names the test with the bare NAME (perl: `'NAME' isa 'CLASS'`) | SILENT | 4 | 10 | #6141 | (g) new; ORDINARY; the Test::More shim |
+| Unicode::Normalize, Time::Piece (core, XS) | MODULE-MISSING | 3 | 11 | NS:ns-xs | (f), (a) (b) (c) (d) |
+| a test name holding `#` or a newline is printed raw (perl escapes `\#`, continues a newline with `# `) | SILENT | 3 | 6 | #6143 | (g) new; ORDINARY; the Test::More shim |
+| a block-form or prototype imported at run time (a string-eval `use` in BEGIN, a glob-tag re-export, autouse) is unknown to the static parse | LOUD / DROPPED | 3 | 5 | #2610 | (e) (#2610, the detector's family) |
+| Filter::Simple / Filter::Util::Call | LOUD | 3 | 3 | NS:ns-source-filters | (f), (d) |
+| PCL's version.pm has no `declare` and does not export `qv` | LOUD | 2 | 10 | #6145 | (g) new; ORDINARY |
+| a bareword in a `use` import list is called as a sub | LOUD | 2 | 4 | #6148 | (g) new; ORDINARY |
+| `new $class(...)`, `OPEN $FH ...` | LOUD | 2 | 3 | NS:ns-indirect-object-scalar | (f) |
+| `%Config` is a subset (no `obj_ext`; `tied(%Config)` undef) | LOUD | 2 | 2 | #1924 | (e) |
+| a stash walk (`keys %main::`, `*{"main::$_"}{CODE}`) | SILENT / LOUD | 2 | 2 | NS:ns-live-stash-hashes | (f) |
+| a compound assignment as a C-for condition (`$x >>= 1`) stores nothing on a raw slot: an endless load | TIMEOUT | 1 | 8 | #6149 | (g) new; ORDINARY |
+| `%^H` lexical hints | SILENT | 1 | 6 | NS:ns-compile-hints | (f) |
+| a computed `use constant \%h` defines nothing (dropped silently) | SILENT | 1 | 5 | #6147 | (g) new; ORDINARY |
+| a `qr//` interpolated into an `/x` pattern takes the outer /x: TAP::Parser parses no `not ok` line | SILENT | 1 | 4 | #2500 | (e) (in s548b's batch) |
+| a module's first build runs its import twice | LOUD | 1 | 4 | NS:ns-first-run | (f) |
+| a regex code block as a condition, `(?(?{...})yes|no)` (after a heap abort at the default 1 GB) | EXHAUSTED | 1 | 4 | NS:ns-regex-code-blocks | (f) |
+| subs named `\`, `+`; hyper-operator spellings (List::Gen) | LOUD | 1 | 3 | NS:ns-operator-named-subs | (g) new; RARE, listed |
+| `$SIG{CHLD} = 'IGNORE'` does not reap | SILENT | 1 | 3 | NS:ns-sig | (f) |
+| `caller` is empty at a used module's top level (a modulino's `unless caller` runs) | SILENT | 1 | 2 | #2266 | (e) |
+| a typeglob value called as code | SILENT | 1 | 2 | NS:ns-glob-value-ops | (g) new; RARE, listed |
+| a bareword package name before `->{` is called as a sub | LOUD | 1 | 1 | #1436 | (e) |
+| `isa_ok` on an unblessed reference (the reftype rule) | SILENT | 1 | 1 | #206 | (e), (d) |
+| Test::More's `new_ok` is missing | LOUD | 1 | 1 | #6142 | (g) new; ORDINARY |
+| a forked child of a `done_testing` test runs the TAP ending and exits 254 | LOUD | 1 | 1 | #6144 | (g) new; ORDINARY |
+| Socket lacks `IP_TOS` / `IP_TTL` / `getnameinfo`: core Net::Ping does not load | LOUD | 1 | 1 | #6146 | (g) new; ORDINARY |
+| `package NAME;` inside a block or sub + an interpolated `$$r{k}` / `@$r[..]`: an internal binder error | LOUD | 1 | 1 | #6151 | (g) new; ORDINARY |
+| `last if ($k) = f();` is compiled as a scalar assignment | SILENT | 1 | 1 | #6152 | (g) new; ORDINARY |
+| ~100 nested autovivifying stores through one `my` scalar exhaust the heap at compile time (quadratic) | EXHAUSTED | 1 | 1 | #6153 | (g) new; ORDINARY |
+| a never-assigned `my` passed to a `my ($class, %args) = @_` constructor vanishes: the key/value pairs shift | SILENT | 1 | 1 | #6155 | (g) new; ORDINARY |
+| not reduced: a template document compile runs past 60 s | TIMEOUT | 1 | 1 | #6156 | (g) new; UNREDUCED |
+| B's SV flags | LOUD | 1 | 1 | NS:ns-b | (f), (a) (d) |
+| a string eval's `\N{}` does not inherit `:loose` | LOUD | 1 | 1 | NS:ns-charnames-runtime | (f), a new paragraph |
+| a guard object's DESTROY at scope exit | SILENT | 1 | 1 | NS:ns-destroy-gc | (f), (d) |
+| big5 | LOUD | 1 | 1 | NS:ns-encode-codecs | (f) |
+| no 64-bit wrap | SILENT | 1 | 1 | NS:ns-integers-unbounded | (f), (c) |
+| `scalar(%h)` of an empty tied hash without SCALAR | SILENT | 1 | 1 | NS:ns-tied-hash-scalar | (g) new; RARE, listed |
+| `utf8::is_utf8` answers 1 | LOUD | 1 | 1 | NS:ns-unicode-semantics | (f), (d) |
+
+
+**Known against new, by distributions**: of the 73 differing distributions, 45 differ only by causes known before
+the run (a task in the store, a listed entry, or the Test::More design of #6140) and 28 by at least one new cause (18
+by new causes alone).  24 differ ONLY by the two harness causes (#6140 22, #6150 2).  **New**: sixteen tasks --
+fifteen ordinary (#6141-#6149, #6151-#6153, #6155, #6157; #6154's two new faces) and one not reduced (#6156); #6150 is
+tooling; three listed entries (`ns-glob-value-ops`, `ns-tied-hash-scalar`, `ns-operator-named-subs`) and a paragraph
+of `ns-charnames-runtime`.  **Known**: six tasks (#206, #1436, #1924, #2266, #2500, #2610; #2266 got its
+`frequency: ordinary` from this face) and thirteen listed families; `ns-form-above-64k`'s own revisit condition is
+met (three distributions) and its rows moved to #6154.  **The silent ones** (the SILENT class's causes; the brief's
+"silent first"): #6141, #6143, #6147, #6152, #6155 (new, ordinary); #206, #2266, #2500 (known); #6150 (harness); the
+listed rare ones.  **Every reproducer is the census's own** (`scratch/s547a/census/repro/` in the s547a worktree, none
+of a distribution's text), probed perl vs PCL; the distributions' own files ran only confined (the run, the reducer,
+three probe legs).  **Behind a first difference** (a row is keyed on its first differing line; the census read the not-ok rows behind the test-name causes): #2500 in Test-Harness `t/bailout.t` and `t/parse.t` (the file stops at row 37 of 294), **#6157 (new, ordinary: is_deeply fails a blessed hash against an equal plain hash)** in `t/grammar.t`, a process iterator that skips a line in `t/iterators.t` (rows 8-10, not reduced), and #6155 in Text-MediaWiki-Parser `t/02-roundtrip.t` -- each named in its row's note.
+
+
+### 9f. What the third kind says
+
+**Against the first two kinds.**  The first sample (PWC-A, 472 programs) read 386 on its one run: 86 programs differed by
+20 causes, most of them the language's core.  The second kind (PWC-IN, 242) read 230: 12 differed, 9 by causes the
+first had shown and 3 by new ones, one program each.  The third kind reads 63 of 136 distributions and 252 of 430 test
+files (58.6 % of the files, against 81.8 % and 95.0 % of the programs before it) -- and it is the first kind whose
+failures are mostly NOT the language's core:
+
+* **PCL's own Test::More is the largest single surface** (six causes, 37 distributions): `diag` on STDOUT (#6140, 32
+  distributions, 22 of them by nothing else), the `isa_ok` NAME (#6141), test names holding `#` or a newline (#6143),
+  `new_ok` (#6142), a forked child running the TAP ending (#6144), `is_deeply` on a blessed hash (#6157, behind a first difference).  The first two kinds printed no TAP.
+* **The library surface a module needs at load** (five causes, 8 distributions): version.pm's `declare` / `qv`
+  (#6145), a bareword in a `use` import list (#6148), Socket's constants (#6146), a computed `use constant` (#6147),
+  `%Config` (#1924).
+* **Size** (two causes, 4 distributions): the 64k form cap meets real modules (#6154, the listed entry's revisit
+  condition) and a run of nested stores compiles quadratically (#6153).
+* **The compiler proper** (five new causes, one distribution each): #6149 (an endless load), #6151 (an internal error at
+  compile time), #6152 (silent), #6155 (silent: a never-assigned lexical vanishes from a hash unpack), #6147 (silent, a
+  drop the census found, not the drop census).
+* **Known and listed families** carry the rest (the XS modules, source filters, stash walks, indirect objects, the
+  first-run double import, lexical hints, signals, B, codecs, DESTROY).
+
+The kind is the most expensive to read so far (a distribution is up to twenty files and its module), and the most
+productive: fifteen new ordinary tasks from one run, against three from the second kind.  It also found two
+measurement artefacts that the program kinds could not show -- the Test::More diag stream and the run's directory
+order -- both now tasks, and neither changed after the run.
+
