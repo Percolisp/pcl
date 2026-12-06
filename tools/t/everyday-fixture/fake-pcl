@@ -36,6 +36,7 @@ my $status = $? >> 8;
 if ($base =~ /^diff-/ && @lines >= 3) { $lines[2] = "THIS IS NOT WHAT PERL SAID\n" }
 if ($base =~ /noisy/) {
     print STDERR "PCL Runtime loaded\n; compiling something\nWARNING: redefining X\n";
+    print STDERR "pcl: taint checks (-T) are not applied: PCL does not model taint\n";
     print STDERR "PCL: a real complaint\n";
 }
 print @lines;

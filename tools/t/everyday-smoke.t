@@ -90,7 +90,7 @@ unlike($out, qr/^\w+\s+basic\/ok-args\b/m,              '# args: reach the progr
 unlike($out, qr/^\w+\s+basic\/ok-stdin\b/m,             'a .stdin file reaches the program');
 unlike($out, qr/^\w+\s+basic\/ok-exit-two\b/m,          '# expect-rc: is honoured on both sides');
 like($out, qr/^DIFF\s+basic\/diff-noisy\s+line 3\s+\S.*PCL: a real complaint/m,
-     "the stderr column shows PCL's first REAL complaint, not the banner");
+     "the stderr column shows PCL's first REAL complaint, not the banner nor the taint announcement");
 
 # ------------------------------------------------------------ the two counts
 like($out, qr/^\s+basic\s+5\/9\s+same$/m,  'per-area counts: basic');

@@ -74,13 +74,16 @@ sub child_env {
 }
 
 # PCL's first REAL complaint: the banner, the compiler's notes and SBCL's
-# style warnings are not one.
+# style warnings are not one, nor the taint switch's announcement (every
+# file run under -T / -t prints it, tools/lib/PCLSwitches.pm; s547a: it hid
+# the real first complaint of a CPAN-R file that runs tainted).
 sub first_complaint {
     my ($text) = @_;
     return '' if !defined $text;
     for my $l (split /\n/, $text) {
         next if $l !~ /\S/;
         next if $l =~ /^PCL Runtime loaded/ || $l =~ /^;/ || $l =~ /^WARNING/ || $l =~ /STYLE-WARNING/;
+        next if $l =~ /^pcl: taint checks \(-[Tt]\) are not applied/;
         $l =~ s/\s+$//;
         return $l;
     }
