@@ -2983,7 +2983,14 @@ Three sites read that same rule, and each was a silent wrong before it:
   `my $n = () = <$fh>` counts its lines.  There is no second variable beside
   `*wantarray*` for this: a ternary lvalue (`($seen ? $d : $n) = <FH>`) is not
   a list assignment in perl either, and is lowered as the scalar assignment it
-  is.
+  is.  The LHS is read THROUGH a unary `+` (normative, #1956;
+  `Pl::PExpr::thru_unary_plus`, the node the `+` arm emits): `+() = LIST` is
+  `() = LIST` -- the spelling `is +()=eval '++', 0` needs, since `is ()`
+  would be a call -- so the VALUE of an empty-LHS list assignment is perl's:
+  NOTHING in list context (`show(+() = (7,8))` passes no argument) and the
+  RHS COUNT in scalar context (`my $n = +() = (7,8)` is 2).  Before, the `+`
+  made the LHS a scalar lvalue, the RHS took scalar context and the
+  assignment answered the RHS's last element.
 * **The bound operand of `=~` / `!~` is SCALAR context** (task #2102), whatever
   context the match sits in — `` print "[", `cmd` =~ s/\n//r, "]" `` binds the
   captured string, not an array.  The pattern / replacement child keeps the

@@ -4527,6 +4527,25 @@ statement before the declaration both sides return that statement's value
 method review's study agents, probed once on MAIN-READY-132
 (`~/pcl-agent-scratch/s546/review/q6/f1b.pl`).
 
+<a id="ns-unary-plus-one-paren-lhs"></a>
+## A unary `+` before a ONE-element parenthesised left side assigns a scalar (s548b, listed)
+
+```perl
+my $x; my $c = (+($x) = (7, 8));
+print "$c $x\n";
+```
+- perl 5.40.3: `2 7` (the parentheses survive the `+`: a list assignment)
+- PCL: `8 8` (the `+` unwraps `($x)` to `$x`: a scalar assignment of the
+  comma expression)
+
+SILENT, and listed as RARE (the s545 ruling on rare findings).  Every other
+`+` left side is perl's since s548b (#1956): `+() = LIST` (perl's own
+`t/op/eval.t` writes `is +()=eval '++', 0`), `+($x, $y) = LIST`, `+(@a) =
+LIST`, `+@a = LIST` -- `Pl::PExpr::thru_unary_plus` reads the left side as
+the node the `+` arm emits, and that node is `$x` for `+($x)`.  Without the
+`+` (`($x) = (7, 8)`) both agree.  Probed once on 74de43a1
+(`~/pcl-agent-scratch/s548/s548b/m2/probe2.pl`, rows `plus +($x)=`).
+
 <a id="ns-lexical-sub-indirect"></a>
 ## A lexical sub (`my sub NAME`) reached from a place that is not the token stream
 

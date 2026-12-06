@@ -5234,25 +5234,11 @@ sub qualified_var_to_cl {
 # died with a raw CL "invalid number of arguments: 1" (s473t1;
 # perl-tests/multideref.t:125 and the 12 rows after it).  Same two steps as the
 # emitter, in the emitter's order, so the node this returns is exactly the one
-# the `+` arm would have generated.
+# the `+` arm would have generated.  The walk itself is PExpr's
+# (Pl::PExpr::thru_unary_plus), which the assignment's context rules ask too.
 sub _thru_unary_plus {
   my ($self, $id) = @_;
-  for (;;) {
-    my $n = $self->expr_o->get_a_node($id);
-    last unless $self->expr_o->is_internal_node_type($n);
-    last unless ($n->{type} // '') eq 'prefix_op';
-    my $kids = $self->expr_o->get_node_children($id);
-    last unless $kids && @$kids == 2;
-    my $op = $self->expr_o->get_a_node($kids->[0]);
-    last unless ref($op) && $op->can('content') && $op->content() eq '+';
-    $id = $kids->[1];
-    my $on = $self->expr_o->get_a_node($id);
-    next unless $self->expr_o->is_internal_node_type($on)
-             && ($on->{type} // '') eq 'tree_val';
-    my $tv = $self->expr_o->get_node_children($id);
-    $id = $tv->[0] if $tv && @$tv == 1;
-  }
-  return $id;
+  return $self->expr_o->thru_unary_plus($id);
 }
 
 # The BOX of an element PLACE, for the builtins that must reach the SLOT and

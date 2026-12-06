@@ -25,7 +25,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 50;
+plan tests => 51;
 
 sub run_cl {
     my ($code) = @_;
@@ -644,3 +644,19 @@ test_cl('a flat list assignment and a nested right side do not move',
      sub g { my ($f) = @_; $f } sub f3 { (1, 2, 3) } my ($u, ($v, $w)) = f3(); our (($o3), $o4) = (5, 6);
      print "$x $y ", scalar(@l), " ", g(9, 8), " $u$v$w $o3$o4\n";',
     "1 2 5 9 123 56\n");
+
+# #1956: `+LHS = LIST` is `LHS = LIST` -- perl's own t/op/eval.t writes `is
+# +()=eval '++', 0, ...` (the `+` keeps `is ()` from being a call).  The `+`
+# made PExpr read the LHS as a SCALAR lvalue, so the RHS took scalar context
+# and `+() = (7,8)` answered 8 (its last element) where perl's list assignment
+# answers NOTHING in list context and the RHS COUNT in scalar context.  The
+# expectation is perl 5.40.3's (~/pcl-agent-scratch/s548/s548b/m2/row.pl); the base printed
+# 1[8] / 2[8|3] / 2[u|0] / 3[9|u|9] / 3[1|2|0].  The last two values of line 5
+# are the neighbours that must not move: `(undef) = (7,8)` is 2 and `@r = (()
+# = (7,8))` is empty.
+test_cl('#1956: `+() = LIST` is a list assignment: nothing in list context, the RHS count in scalar context',
+    'sub show { print scalar(@_), "[", join("|", map { $_ // "u" } @_), "]\n" } sub f { (1, 2, 3) }
+     show(+() = (7,8)); my $x = +() = (7,8); my $y = +() = f(); show($x, $y);
+     show(+() = eval q{die}, 0); my ($p, $q); my $c = (+($p, $q) = (7,8,9)); show($c, $p, $q);
+     my @a; my $d = (+@a = (4,5)); my $e = ((undef) = (7,8)); my @r = (() = (7,8)); show($d, $e, scalar(@r));',
+    "0[]\n2[2|3]\n1[0]\n3[3|7|8]\n3[2|2|0]\n");

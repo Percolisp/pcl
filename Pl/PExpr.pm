@@ -5625,7 +5625,7 @@ sub child_context {
     # Assignment: RHS context depends on LHS, LHS ctxt depends on lvalue type
     if ($type eq '=') {
       my $children  = $self->get_node_children($parent_id);
-      my $lhs_id    = $children->[0];
+      my $lhs_id    = $self->thru_unary_plus($children->[0]);   # #1956
       my $lhs       = $self->get_a_node($lhs_id);
       
       if ($child_index == 0) {
@@ -5841,7 +5841,8 @@ sub child_context {
     # Assignment operator
     if ($op eq '=') {
       my $children  = $self->get_node_children($parent_id);
-      my $lhs_id    = $children->[0];
+      # `+LHS = ...` is `LHS = ...` (#1956: `+() = LIST` is a LIST assignment)
+      my $lhs_id    = $self->thru_unary_plus($children->[0]);
       my $lhs       = $self->get_a_node($lhs_id);
 
       if ($child_index == 0) {
@@ -5931,6 +5932,35 @@ sub child_context {
   return $parent_ctx;
 }
 
+
+# `+EXPR` is perl's pure disambiguator and MEANS EXPR: the node ID names, seen
+# through every unary-`+` wrapper, a single-child tree_val unwrapped on the way
+# -- exactly the node ExprToCL's `+` arm generates (gen_prefix_op_form), so a
+# rule that asks "what is this operand?" sees what the emitter emits.  Asked by
+# ExprToCL::_thru_unary_plus (exists / delete / pos, s473t1) and by the
+# assignment's two context rules below (#1956: `is +()=eval '++', 0, ...` --
+# the `+` keeps `is ()` from being a call; the `+()` LHS read as a SCALAR
+# lvalue, so the RHS took scalar context and the assignment answered its LAST
+# element where perl's list assignment answers nothing / the RHS count).
+sub thru_unary_plus {
+  my ($self, $id) = @_;
+  for (;;) {
+    my $n = $self->get_a_node($id);
+    last unless $self->is_internal_node_type($n);
+    last unless ($n->{type} // '') eq 'prefix_op';
+    my $kids = $self->get_node_children($id);
+    last unless $kids && @$kids == 2;
+    my $op = $self->get_a_node($kids->[0]);
+    last unless ref($op) && $op->can('content') && $op->content() eq '+';
+    $id = $kids->[1];
+    my $on = $self->get_a_node($id);
+    next unless $self->is_internal_node_type($on)
+             && ($on->{type} // '') eq 'tree_val';
+    my $tv = $self->get_node_children($id);
+    $id = $tv->[0] if $tv && @$tv == 1;
+  }
+  return $id;
+}
 
 # Determine what context an lvalue should have (indicates type of lvalue)
 sub lvalue_context {
