@@ -231,7 +231,7 @@
     pl-like pl-unlike pl-cmp_ok pl-pass pl-fail
     pl-skip pl-skip_all pl-diag pl-note pl-BAIL_OUT
     pl-eq_array pl-eq_set pl-curr_test pl-subtest
-    pl-is_deeply pl-use_ok pl-require_ok pl-isa_ok pl-can_ok pl-explain
+    pl-is_deeply pl-use_ok pl-require_ok pl-isa_ok pl-new_ok pl-can_ok pl-explain
     pl-todo_skip))
 (export *tap-api*)
 (dolist (s *tap-api*)
@@ -1211,6 +1211,37 @@
         (test-ok nil nm (cond ((null given) (%test-isa-diag object cls))
                               ((eq kind :undef) (format nil "    '~A' isn't defined" given))
                               (t (format nil "    '~A' isn't a '~A'" given cls)))))))
+
+;;; new_ok(CLASS, \@ARGS, NAME) (#6142, s548c) -- Test::More's: no prototype
+;;; (the argument list flattens, as is_deeply's); `$args ||= []' and
+;;; `$obj = $class->new(@$args)' under _try (an eval that leaves $@ alone).
+;;; When new returns, the row is isa_ok's on what it returned, CLASS and NAME
+;;; (so `new_ok('Foo')' is "An object of class 'Foo' isa 'Foo'", an undef or
+;;; another class's object fails with isa_ok's diagnostic); when new DIES, a
+;;; failing row `CLASS->new() died' (`undef' for an undefined CLASS) and
+;;; `    Error was:  ERROR'.  Returns the object (undef after a die).  No
+;;; argument at all is Test::Builder's croak.
+(defun pl-new_ok (&rest args)
+  (let ((flat (coerce (p-flatten-args args) 'list)))
+    (when (null flat)
+      (p-die "new_ok() must be given at least a class"))
+    (destructuring-bind (class &optional argsref name &rest more) flat
+      (declare (ignore more))
+      (let ((obj *p-undef*) (err nil))
+        (handler-case
+            (setf obj (apply #'p-method-call class "new"
+                             (if (and argsref (p-true-p argsref))
+                                 (coerce (p-cast-@ argsref :strict) 'list)
+                                 '())))
+          (error (e) (setf err (to-string (%p-caught-perl-value e)))))
+        (if err
+            (apply #'test-ok nil
+                   (format nil "~A->new() died"
+                           (if (test-undef-p class) "undef" (to-string class)))
+                   (ppcre:split "\\n" (format nil "    Error was:  ~A"
+                                              (string-right-trim '(#\Newline) err))))
+            (pl-isa_ok obj class name))
+        obj))))
 
 ;;; can_ok(object, methods...)
 ;;; Test::More: the class is `ref $proto || $proto`, the description names the

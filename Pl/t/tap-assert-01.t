@@ -52,7 +52,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 49;
+plan tests => 50;
 
 sub run_cl {
     my ($code) = @_;
@@ -288,6 +288,31 @@ ok 4 - '' isa 'ARRAY'
 ok 5 - A reference of type 'CODE' isa 'CODE'
 ok 6 - An object of class 'Regexp' isa 'Regexp'
 # Looks like you failed 2 tests of 6.
+TAP
+
+# #6142 (s548c): new_ok is Test::More's -- `$class->new(@$args)', isa_ok's
+# row on what it returns (a NAME quoted), `CLASS->new() died' + `Error was:'
+# when new dies; it returns the object.  TAP rows and `#     ' lines are perl
+# 5.40.3's (its diagnostics on STDERR: #6140).  INVERSE: the base died
+# `Undefined subroutine &main::new_ok'.
+is(run_cl(q{use Test::More tests => 4;
+package Foo; sub new { my ($c, @a) = @_; bless {n => scalar @a}, $c }
+package Dies; sub new { die "boom\n" }
+package Other; sub new { bless {}, 'Bar' }
+package main;
+my $o = new_ok('Foo', [1, 2], 'named');
+new_ok('Dies');
+new_ok 'Other';
+is($o->{n}, 2, 'returns the object');
+}), <<'TAP', "new_ok: Test::More's rows, diagnostics and return value (#6142)");
+1..4
+ok 1 - 'named' isa 'Foo'
+not ok 2 - Dies->new() died
+#     Error was:  boom
+not ok 3 - An object of class 'Bar' isa 'Other'
+#     The object of class 'Bar' isn't a 'Other'
+ok 4 - returns the object
+# Looks like you failed 2 tests of 4.
 TAP
 
 # #6143 (s548c): a row's NAME is written as Test::Builder's TAP formatter
