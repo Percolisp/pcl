@@ -343,6 +343,17 @@
 #   moved: s543z's POSIX / sprintf / DATA, s543aa's lowering singles, s543ab's scoping, s543ae's runtime batch, s543af's not_found DEATH ("no method found"
 #   is in no board log and no board row), s544a's copy step (JSON-PP 003_types.t 80/0) and s543ag's class table moved no other board row.
 # s545 (2026-12-01, the reviewing session, EDITED BY HAND -- `docs/DECIDED.md` `## s545`): #3670 ruled NOT SUPPORTED by the owner's rule (expensive -> listed): Scalar-List-Utils exotic_names.t re-keyed #3670 -> NS:ns-stash-alias-symbolic, the cause text kept (388 rows)
+# EDITED (s547r, 2026-12-06, THE ROUND on c9679184 = MAIN-READY-136 ade6c029 + record commits, v2-18600; the board in six chunks with --refresh-oracle,
+#   ~/pcl-agent-scratch/s547/round5/board-{a..f}.{tsv,rows.tsv}, two lanes of bounded legs on an otherwise free box (load 5-9); the four #4643 faces RE-RUN
+#   through the scoreboard ALONE (--jobs 1 --timeout 300, round5/board-rerun.*) and counted by that run (round5/count-board.pl -> board-counted.*); no file
+#   timed out).  Counted --diff vs c9679184's own rows: 0 NEW / 3 FIXED / 3 UNVERIFIED.  OUT: HTTP-Message headers-util.t 17 (#3829: s545b = MAIN-READY-132,
+#   the TAP layer's is_deeply flattens its arguments -- one-file MR-131 b71c3dcd 16/1 -> MR-132 57f9a88d 17/0, round5/specs/attr-d1.log).  TEXT: Data-Dumper
+#   quotekeys.t *PLAN* 'ran 14 of 18, rc 4' -> 'rc 255' (s545a = MAIN-READY-130, #5642: rows 6-9 pass under `use bytes`, so no failure is left and
+#   Test::Builder exits 255 for the short plan; the rows left by s545a's own edit).  KEPT faces: 105oneshot-gzip *PLAN* (the #4643 heap flap compiled gzip
+#   this time, 1005/3; deflate / rawdeflate / zip on the 1-row face) and 112utf8-zip.t 22 (the CLOCK face of NS:ns-use-bytes; this run read the *PLAN* face).
+#   Already out by the batches' own edits and confirmed: JSON-PP 119_incr_parse_utf8.t 18/6 -> 24/0, Data-Dumper dumper.t 210/42 -> 222/30, quotekeys.t
+#   10/4 -> 14/0, Text-CSV 51_utf8.t 156/51 -> 162/45 (all s545a, #5642).  No other file moved at -129 .. -136 (s544b, s545a, s545b, s545c, s546a's
+#   definition order -- no NEW row --, s546b); "no method found" is in no board log; the "Undefined subroutine" lines are the last round's five.
 Class-Inspector-1.36-0	class_inspector__devel_hide.t	0	*FILE*	1..0 # SKIP test requires Devel::Hide (rc=0)	0 row(s)	PERL-SKIP (perl also 1..0 # SKIP "test requires Devel::Hide")
 Class-Method-Modifiers-2.15-0	060-caller.t	2	parent with modifiers sees 'main' as caller # TODO caller magic not implemented yet			PERL-FAILS (perl: not ok # TODO "caller magic not implemented yet", the oracle s531b) -- NS:caller() fidelity [DEFERRED, USER s488] + #233 (a modifier must not appear as the caller)
 Class-Method-Modifiers-2.15-0	060-caller.t	3	before modifiers sees 'main' as caller # TODO caller magic not implemented yet			PERL-FAILS (perl: not ok # TODO "caller magic not implemented yet", the oracle s542r) -- PCL = perl since s539d (MAIN-READY-92, caller tier 1: the modifier wrapper is a frame, caller answers 'Child'); one-file runs MR-91 4/1 -> MR-92 1/4 (s542r round)
@@ -1345,7 +1356,6 @@ URI-5.34-0	rtsp.t	6		'rtsp://media.example.com/f%C3%B4o.smi/'	'rtsp://media.exam
 URI-5.34-0	rtsp.t	8		'/f%C3%B4o.smi/'	'/f%F4o.smi/'	#1389 (utf8::is_utf8 answers 1 for every string: %C3%B4 for %F4, the http.t family -- s526w1)
 URI-5.34-0	smtp.t	8				#1389 (utf8::is_utf8 answers 1 for every string -- s526w1)
 URI-5.34-0	urn-isbn.t	0	*FILE*	1..0 # SKIP Need Business::ISBN 3.005 (rc=0)	0 row(s)	PERL-SKIP (perl also 1..0 # SKIP "Need Business::ISBN 3.005")
-HTTP-Message-7.01-0	headers-util.t	17		'ARRAY(0x1)'	'ARRAY(0x2)'	#3829 (the TAP layer takes is_deeply's arguments positionally: split_header_words returns an ARRAY that is not spread -- s526w1)
 HTTP-Message-7.01-0	message-brotli.t	0	*FILE*	1..0 # SKIP Need IO::Compress::Brotli, IO::Uncompress::Brotli (rc=0)	0 row(s)	PERL-SKIP (perl also 1..0 # SKIP "Need IO::Compress::Brotli, IO::Uncompress::Brotli")
 HTTP-Message-7.01-0	message-charset.t	39		'├е'	'уе'	#1389 (no UTF-8 flag: lc() of a decoded Latin-1 string follows the byte rule where perl's flagged string lowercases \xC3 to \xE3 -- s526w1)
 HTTP-Message-7.01-0	message-decode-brotlibomb.t	0	*FILE*	1..0 # SKIP Need IO::Compress::Brotli, IO::Uncompress::Brotli (rc=0)	0 row(s)	PERL-SKIP (perl also 1..0 # SKIP "Need IO::Compress::Brotli, IO::Uncompress::Brotli")
@@ -1390,7 +1400,7 @@ Data-Dumper-2.183-0	dumper.t	241	globs: Dump()	'#$globs = [	'#$globs = [	NS:ns-u
 Data-Dumper-2.183-0	dumper.t	243	globs: Dump() after eval	'#$globs = [	'#$globs = [	NS:ns-unicode-semantics (qquote's `[[:^print:]]` fast exit: the Latin-1 glob name "::L\351on" is unprintable for perl's /d rules and dumps as octal, PCL's classes use Unicode rules for every string (#2440's ruling) and print the raw \351; the wide names are right since s545a, #5642)
 Data-Dumper-2.183-0	dumpperl.t	0	*PLAN*	ran 10 of 31, rc 255	31 row(s)	NS:ns-xs (Data::Dumper's Dumpxs is the XS half; the file stops after row 10 -- s526w1)
 Data-Dumper-2.183-0	huge.t	0	*FILE*	1..0 # SKIP Need ~10 GiB of core for this test (rc=0)	0 row(s)	PERL-SKIP (perl also 1..0 # SKIP "Need ~10 GiB of core for this test")
-Data-Dumper-2.183-0	quotekeys.t	0	*PLAN*	ran 14 of 18, rc 4	18 row(s)	NS:ns-xs (Data::Dumper's Dumpxs is the XS half; without it the file takes its own "XS version was unavailable" SKIP, whose count (5) is short of the rows it stands for: 14 of 18 run, as under perl without Dumper.so -- s526w1)
+Data-Dumper-2.183-0	quotekeys.t	0	*PLAN*	ran 14 of 18, rc 255	18 row(s)	NS:ns-xs (Data::Dumper's Dumpxs is the XS half; without it the file takes its own "XS version was unavailable" SKIP, whose count (5) is short of the rows it stands for: 14 of 18 run, as under perl without Dumper.so -- s526w1) -- s547r: rc 4 -> 255 after s545a (#5642) made rows 6-9 pass: no failure left, Test::Builder exits 255 for the short plan
 Data-Dumper-2.183-0	sortkeys.t	0	*PLAN*	ran 24 of 22, rc 255	22 row(s)	NS:ns-xs (no Dumpxs: the file's XS-or-PP plan arithmetic counts the PP run twice, 24 rows for a plan of 22 -- s526w1)
 YAML-PP-v0.39.0-0	31.schema.t	286	(yaml11) type int: load(!!int +190:20:30) is int			#1040 (no IV/NV "used as a number" faces: perl's arithmetic IV-pleases an integral NV, so `(unpack F => pack F => $n) * $sign` is an int and int_string's "25.1"+0 keeps pIOK/pNOK; PCL's lib/B.pm FLAGS cannot say it -- YAML::PP dumps 685230.0 / misclassifies -- s526w2)
 YAML-PP-v0.39.0-0	31.schema.t	289	(yaml11) type int: load(!!int +190:20:30)-dump as expected	'685230.0'	eq '685230'	#1040 (no IV/NV "used as a number" faces: perl's arithmetic IV-pleases an integral NV, so `(unpack F => pack F => $n) * $sign` is an int and int_string's "25.1"+0 keeps pIOK/pNOK; PCL's lib/B.pm FLAGS cannot say it -- YAML::PP dumps 685230.0 / misclassifies -- s526w2)
