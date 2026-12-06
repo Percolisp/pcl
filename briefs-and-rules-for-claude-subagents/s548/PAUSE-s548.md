@@ -87,7 +87,7 @@
   compiler silent wrongs #6152 #6155 #6149; the size causes #6154 #6153); the META REVIEW is due (kind 3's run is in).
 * `docs/STATUS.md` has no row for the samples yet: it goes with the README discussion (next session).
 
-## 2026-12-07 01:0x  TWO FIX BATCHES FROM KIND 3's CENSUS BRIEFED AND LAUNCHED
+## 2026-12-07 00:1x  TWO FIX BATCHES FROM KIND 3's CENSUS BRIEFED AND LAUNCHED
 * **s548c** (`s548/s548c-prompt.md`): PCL's own Test::More -- #6141 #6143 #6157 #6142 #6144 (+ #206 if the same
   edit answers it); NOT #6140 (the owner's decision; it would reach the batch as an amendment).  IDs 6260-6279,
   generation v2-19000 reserved.  The trap named in the brief: a test's description is a KEY of the registry and
@@ -98,3 +98,13 @@
 * The census's reproducers (the tasks say "the s547a worktree"): `~/pcl-agent-scratch/wt-archive/agent-a18dd59322ce9e320/s547a/census/repro/`.
 * Left for a later brief: the size causes #6154 #6153; the library ones #6145 #6148 #6146; #6150 (tooling, cheap);
   #6156 (unreduced).
+* Launched 00:17 on main `04fea0c4`: s548c = agent `a5181e5276ab856ca`, s548d = agent `a669148cd7ce00d9e`
+  (each in its own new worktree; resumed in place by SendMessage if the usage limit cuts one).  s548a = agent
+  `a49a48573ebdfd359` (worktree `agent-a49a48573ebdfd359`), told "main is now 04fea0c4".
+
+## 2026-12-07 01:0x  s548a MERGED = MAIN-READY-138 `6b6e04e4`; THE SESSION ENDS on the owner's word
+* s548a (names and packages: #4941 + #3671, #4843, #3695, #3101; v2-18900): four probe tables of my own, perl ->
+  main -> tree, all right on the tree; merge gate END rc=0 00:58:24: 382 / 12,845 PASS, ROSETTA 626, EVERYDAY 116.
+* s548c and s548d STOPPED ON ORDER with WIP commits and a STOP.md each (`3dbc0aa0`, `bd651edd`); their worktrees kept.
+* CI green on `e9a30df9` and `04fea0c4`.
+* THE HAND-OVER: `s548/resume-after-stop.md` (README first, then #6140, then the two resumes, then the meta review).

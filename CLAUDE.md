@@ -403,20 +403,20 @@ from the review rounds".
 
 ## Test Status -- CURRENT NUMBERS
 
-**s548, 2026-12-07: main = MAIN-READY-137 `689bfe1d` (generation v2-18800; s543 .. s547 merged -99 .. -136, s548 THE ROUND s547r (records), -137 = s548b, and s547a (kind 3: tools + records): `docs/session-log.md`).**  Gate
-**382 files / 12,840 rows `Result: PASS`**; full
+**s548, 2026-12-07: main = MAIN-READY-138 `6b6e04e4` (generation v2-18900; s543 .. s547 merged -99 .. -136, s548 THE ROUND s547r (records), -137 -138 = s548b, s548a, and s547a (kind 3: tools + records): `docs/session-log.md`).**  Gate
+**382 files / 12,845 rows `Result: PASS`**; full
 sweep **TOTAL passing 18,836**, GATE clean; corpus-diff population 111
 files; ir-conform 337 / 0; ir-host-leak 31; **EVERYDAY 116 of 122
-(95.1 %)**; **ROSETTA 626 of 650 (96.3 %; the held-out corpus, `tools/rosetta-corpus run`)**; **PWC-A 457 of 472 (96.8 %)** (Perl Weekly Challenge, confined; its ONE run read 386, on -129; TUNED since; a first run needs a fresh `--outdir`, #6002; `docs/rosetta-plan.md` 7); **PWC-IN 236 of 242 (97.5 %)** (KIND 2: input scripts run with no arguments and an empty STDIN; its ONE run read 230, on -133; TUNED since; section 8); **CPAN-R 63 of 136 distributions (46.3 %; files 252 of 430)** (KIND 3: pure-Perl CPAN distributions` own tests; its ONE run, on -136; 22 differ only by `diag` on STDOUT, #6140; section 9); **12 live IN silent wrongs of ORDINARY code + 109 of rare spellings** (`tools/task-triage.pl`; exit criterion 1 counts the FIRST);
+(95.1 %)**; **ROSETTA 626 of 650 (96.3 %; the held-out corpus, `tools/rosetta-corpus run`)**; **PWC-A 457 of 472 (96.8 %)** (Perl Weekly Challenge, confined; its ONE run read 386, on -129; TUNED since; a first run needs a fresh `--outdir`, #6002; `docs/rosetta-plan.md` 7); **PWC-IN 236 of 242 (97.5 %)** (KIND 2: input scripts run with no arguments and an empty STDIN; its ONE run read 230, on -133; TUNED since; section 8); **CPAN-R 63 of 136 distributions (46.3 %; files 252 of 430)** (KIND 3: pure-Perl CPAN distributions` own tests; its ONE run, on -136; 22 differ only by `diag` on STDOUT, #6140; section 9); **8 live IN silent wrongs of ORDINARY code + 109 of rare spellings** (`tools/task-triage.pl`; exit criterion 1 counts the FIRST);
 CPAN board (the round s547r, measured on MAIN-READY-136): **675
 PASS / 130 PARTIAL / 24 FAIL / 67 SKIP of 896 files, 109,326 ok / 1,119 not
 ok**; the companion in the
 same round: `--all --quick` 135 OK / 104 XDIFF / 232 DIFF of 528, the full
-run 136 OK / 104 XDIFF / 235 DIFF, 0 NEW / 0 FIXED / 0 LOST against the edited baselines; the quick form on -137: 135 OK / 104 XDIFF, no mover; PPI `pcl` =
+run 136 OK / 104 XDIFF / 235 DIFF, 0 NEW / 0 FIXED / 0 LOST against the edited baselines; the quick form on -137 and -138: 135 OK / 104 XDIFF, no mover; PPI `pcl` =
 `3cd86dab` (163 commits over upstream, 67 groups, 78 catalogued mis-lexes
 fixed at the source;  the PPI
 program is CLOSED: `docs/ppi-fix-at-source-s527.md` section 11).
-**THE MAIN LOOP since s545 is a sample of a KIND of real program** (`docs/method-review-s545.md`, `docs/DECIDED.md` `## s545`).  **IN FLIGHT (s548): s548a (names and packages); NEXT: the owner`s decision #6140, then kind 3`s fix batches (`docs/rosetta-plan.md` 9); notes: `briefs-and-rules-for-claude-subagents/s548/PAUSE-s548.md`.**  Line tracking costs a median
+**THE MAIN LOOP since s545 is a sample of a KIND of real program** (`docs/method-review-s545.md`, `docs/DECIDED.md` `## s545`).  **STOPPED, to resume (s549): s548c (PCL`s own Test::More), s548d (compiler causes of kind 3); open: the owner`s decision #6140; start = `briefs-and-rules-for-claude-subagents/s548/resume-after-stop.md`.**  Line tracking costs a median
 +0.8 % on the bench (the counting loops +16 %: #5103) and +11 % emitted text
 (`docs/caller-implementation.md` "What it costs").  Known default-build limits
 flagged to the USER: `DESTROY` runs at program exit only; a filehandle that
