@@ -1678,7 +1678,7 @@ in code, in complexity or in speed is listed, not built).  After
 
 perl compiles the sub into the ALIASED package under the ALIASED name
 (`aliased::native::PKG::foo`); PCL compiles it where it was written
-(`PALATABLE::sub`).  To follow perl, every sub definition would have to ask
+(`palatable::sub`; `PALATABLE::sub` until s548a fixed the spelling, #3671).  To follow perl, every sub definition would have to ask
 the symbol table where its name really lives.  The literal spelling
 `*A:: = *B::` IS honoured (#3321); what is listed is the symbolic right side
 together with the entry alias.  PCL announces `PCL: stash assignment: ... is
