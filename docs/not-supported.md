@@ -2777,7 +2777,10 @@ stays different from perl, measured s540c / s541:
   TAIL `delete $h{fh}` / `pop` / `shift` whose caller discards the value
   (#5405); the element store on any holder the clear reads (an `our`
   aggregate, a promoted file lexical, a qualified global) and under an `if` /
-  `unless` modifier (the s543m review's F1).  A handle another holder still
+  `unless` modifier (the s543m review's F1); since s548b a container cleared
+  THROUGH A REFERENCE (`%$self = ();`, `@$ar = ();`, `undef %$r;`, `@{
+  $self->{l} } = ();`, `@{ $h{l} } = ();`: the referent's contents, one
+  level; #5407).  A handle another holder still
   has is written EARLY when one holder drops it (`my $dup = $x[0]; shift
   @x;`: perl keeps the bytes buffered until `$dup` lets go) -- a flush,
   never a loss.  NOT flushed at a
@@ -2788,13 +2791,15 @@ stays different from perl, measured s540c / s541:
   inside an element of a CLEARED container: `%h = (o => {fh => $fh}); %h =
   ()`, #5408), a string eval's `undef $g` on an unqualified name (#5255), an
   element two levels down overwritten (`$o->{a}{fh} = undef`,
-  `$self->{list}[0] = undef`, #5406), a DEREFERENCED container cleared
-  (`%$self = ();`, `@$ar = ();`, `@{$self->{l}} = ();`, #5407), an explicit
+  `$self->{list}[0] = undef`, #5406), a container cleared through a
+  reference that a CALL or a deeper chain yields (`%{ f() } = ();`, `@{
+  $o->{a}{l} } = ();`), through an overloaded `%{}` / `@{}`, or given a new
+  non-empty list (`@$ar = (1, 2);`, the #5411 family; s548b), an explicit
   `return delete $h{fh};` (#5409), a handle that is only a temporary of its
   statement (`print { take() } ...;`, `my $n = () = take();`, #5410), a
   holder OVERWRITTEN BY ANOTHER VALUE than a literal `undef` (`$self->{fh} =
   open_next();`, `$fh = $other;`: perl closes the old handle there, #5411),
-  `undef $fh if C;` / `%h = () if C;` with a modifier and a TAIL drop with a
+  `undef $fh if C;` / `%h = () if C;` / `%$h = () if C;` with a modifier and a TAIL drop with a
   modifier (#5412), `$_[0] = undef;` on a caller's variable (#5412); and
   the flush never releases a lock or a descriptor;
 * a dropped handle's DESCRIPTOR (and a lock held through it) stays in use

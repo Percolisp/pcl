@@ -999,12 +999,13 @@ sub drop_store_shape {
   my ($eq, $u) = @$expr[-2, -1];
   return 0 unless $eq->isa('PPI::Token::Operator') && $eq->content eq '='
     && $u->isa('PPI::Token::Word') && $u->content eq 'undef';
-  return _one_level_elem([@$expr[0 .. $#$expr - 2]]);
+  return one_level_elem([@$expr[0 .. $#$expr - 2]]);
 }
 
 # One element of a named aggregate or of a scalar's referent: `$x{K}' /
-# `$x[I]' / `$x->{K}' / `$x->[I]' (the shape the drop flush reads).
-sub _one_level_elem {
+# `$x[I]' / `$x->{K}' / `$x->[I]' (the shape the drop flush reads; also the
+# element a dereferenced clear names, Parser2::_fh_drop_deref_flush, #5407).
+sub one_level_elem {
   my ($t) = @_;
   return 0 unless @$t >= 2 && $t->[0]->isa('PPI::Token::Symbol') && $t->[0]->content =~ /^\$/;
   return 1 if @$t == 2 && $t->[1]->isa('PPI::Structure::Subscript');
@@ -1031,7 +1032,7 @@ sub drop_value_shape {
   return ($arr && (@t == 1 || ($t[1]->isa('PPI::Token::Operator') && $t[1]->content eq ',')))
     ? 'list' : 0 if $w eq 'splice';
   return 0 unless @$expr >= 2 && $w eq 'delete';
-  return _one_level_elem(\@t);
+  return one_level_elem(\@t);
 }
 
 1;

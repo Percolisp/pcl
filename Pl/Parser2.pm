@@ -12267,9 +12267,11 @@ sub _blk_tail {
   # -- the same statement on any other LEXICAL scalar: a handle that ESCAPED
   # its opening block may sit in it, and the program says "done with it" --
   # its buffered bytes are written NOW (a FLUSH, never a close: another holder
-  # may exist; task #4794).  One type test when the value is no handle.
-  if (defined(my $flush = $self->_fh_drop_flush_var($first, $vi))) {
-    return (['p-flush-dropped-handle', $flush],
+  # may exist; task #4794).  One type test when the value is no handle.  A
+  # container cleared THROUGH A REFERENCE flushes what its referent held
+  # (#5407, _fh_drop_deref_flush).
+  if (defined(my $flush = $self->_fh_drop_flush_form($first, $vi))) {
+    return ($flush,
             $self->_lower_stmt($first, $vi, $first_tail),
             $self->_lower_block(\@rest, $vi, $tail_ctx));
   }
@@ -17071,15 +17073,58 @@ sub _fh_drop_name {
   return $name;
 }
 
-# The same three statement shapes on a LEXICAL SCALAR the licence does not
-# cover (task #4794): the variable's CL form, for the flush of an escaped
-# output handle the old value may be (ir-spec §6.5b) -- at file level too,
-# where the licence closes nothing.  Gated with the licence: `fh-scope-close'
-# is the family that decides WHEN bytes reach a file (kept under
-# PCL_OPT=none).
-sub _fh_drop_flush_var {
+# The flush FORM emitted ahead of a dropping statement (_blk_tail), else
+# undef: the named variable's (_fh_drop_flush_var) or, for a container
+# cleared through a reference, its referent's (_fh_drop_deref_flush).
+sub _fh_drop_flush_form {
   my ($self, $stmt, $vi) = @_;
-  my $sym = _fh_drop_stmt_sym($stmt) // return undef;
+  if (my $sym = _fh_drop_stmt_sym($stmt)) {
+    my $cl = $self->_fh_drop_flush_var($sym, $stmt, $vi) // return undef;
+    return ['p-flush-dropped-handle', $cl];
+  }
+  return $self->_fh_drop_deref_flush($stmt, $vi);
+}
+
+# A container cleared THROUGH A REFERENCE (#5407): `%$r = ();` `@$r = ();`
+# `undef %$r;` `undef @$r;` and the block spellings `%{$r} = ();` `@{
+# $self->{l} } = ();` `@{ $h{l} } = ();`.  What is dropped is the REFERENT's
+# contents, so the flush reads the reference and never dereferences it: the
+# scalar holding it is peeked (p-flush-dropped-handle on that variable -- a
+# hash / array is walked one level; nothing vivified, no strict-refs death,
+# no FETCH), or the ONE element holding it (p-flush-dropped-slot: the slot as
+# stored, %p-flush-dropped-elem).  The statement's own store then evaluates
+# its operand as before, so an element's KEY is read twice and only an atom
+# key (a literal, a variable) is taken.  Any other operand -- a call (`%{ f()
+# } = ()`: still called once), a chain, a glob -- flushes nothing
+# (docs/not-supported.md ns-escaping-filehandle).
+sub _fh_drop_deref_flush {
+  my ($self, $stmt, $vi) = @_;
+  my (undef, $opnd) = _fh_drop_stmt_deref($stmt) or return undef;
+  my @in = ($opnd);
+  if ($opnd->isa('PPI::Structure::Block')) {
+    my @st = $opnd->schildren;
+    return undef unless @st == 1 && $st[0]->isa('PPI::Statement');
+    @in = _strip_semi($st[0]->schildren);
+  }
+  if (@in == 1 && $in[0]->isa('PPI::Token::Symbol') && $in[0]->content =~ /^\$/) {
+    my $cl = $self->_fh_drop_flush_var($in[0], $stmt, $vi) // return undef;
+    return ['p-flush-dropped-handle', $cl];
+  }
+  return undef unless Pl::Stmt::one_level_elem(\@in)
+    && $vi && Pl::Passes::enabled('fh-scope-close');
+  my $place = $self->_lower_expr(\@in, $stmt);
+  return undef unless _drop_place_p($place) && !ref($place->[2]);
+  return ['p-flush-dropped-slot', $place];
+}
+
+# The same three statement shapes on a LEXICAL SCALAR the licence does not
+# cover (task #4794): the CL form of the variable SYM, for the flush of an
+# escaped output handle the old value may be (ir-spec §6.5b) -- at file level
+# too, where the licence closes nothing.  Gated with the licence:
+# `fh-scope-close' is the family that decides WHEN bytes reach a file (kept
+# under PCL_OPT=none).
+sub _fh_drop_flush_var {
+  my ($self, $sym, $stmt, $vi) = @_;
   my $name = $sym->content;
   # A scalar, or (#5354) a whole HASH / ARRAY dropped by `undef` / `= ()`:
   # the flush walks its direct elements (%p-flush-dropped-value).
@@ -17156,7 +17201,15 @@ sub _drop_store_form_p {
   my ($form) = @_;
   return 0 unless ref($form) eq 'ARRAY' && @$form == 3 && !ref($form->[0])
     && ($form->[0] eq 'setf' || $form->[0] eq 'p-setf');
-  my $place = $form->[1];
+  return _drop_place_p($form->[1]);
+}
+
+# Is $place an element place the drop flush reads -- (ACC C K ...), ACC one of
+# the four accessors above, C a plain variable and a holder (below)?  ONE
+# answer for the store's flush (_drop_store_form_p) and the dereferenced
+# clear's (_fh_drop_deref_flush, #5407).
+sub _drop_place_p {
+  my ($place) = @_;
   return 0 unless ref($place) eq 'ARRAY' && @$place >= 3 && !ref($place->[0]);
   my $kind = $DROP_STORE_ACC{ $place->[0] } or return 0;
   my $c = $place->[1];
@@ -17179,31 +17232,46 @@ sub _drop_holder_cl_p {
 
 # The variable token of the statement shapes above, else undef.
 sub _fh_drop_stmt_sym {
+  my @op = _fh_drop_stmt_operand(@_);
+  return (@op == 1 && $op[0]->isa('PPI::Token::Symbol')) ? $op[0] : undef;
+}
+
+# A DEREFERENCED container's operand of the same shapes (#5407): the Cast
+# (`%` / `@`) and the Symbol or Block after it -- `undef %$r;`, `@{$r->{l}}
+# = ();` -- else ().
+sub _fh_drop_stmt_deref {
+  my @op = _fh_drop_stmt_operand(@_);
+  return () unless @op == 2 && $op[0]->isa('PPI::Token::Cast')
+    && $op[0]->content =~ /\A[\@%]\z/
+    && ($op[1]->isa('PPI::Token::Symbol') || $op[1]->isa('PPI::Structure::Block'));
+  return @op;
+}
+
+# The OPERAND tokens of a dropping statement, else () -- ONE reading of the
+# shapes for the named variable (_fh_drop_stmt_sym) and the dereferenced
+# container (_fh_drop_stmt_deref):
+#   `undef X;' / `undef(X);'  -- X a variable, a cast container;
+#   `X = undef;'              -- X one variable token;
+#   `X = ();'                 -- a container CLEARED (#5354, #5407): X a `%' /
+#     `@' variable or a `%' / `@' cast; the flush reads the old contents (one
+#     level, +p-flush-walk-limit+ elements) before the store.
+sub _fh_drop_stmt_operand {
   my ($stmt) = @_;
-  return undef if ref($stmt) ne 'PPI::Statement';
+  return () if ref($stmt) ne 'PPI::Statement';
   my @k = _strip_semi($stmt->schildren);
-  if (@k == 2 && $k[0]->isa('PPI::Token::Word') && $k[0]->content eq 'undef') {
-    my $arg = $k[1];
-    if ($arg->isa('PPI::Structure::List')) {
-      my @in = map { $_->isa('PPI::Statement') ? $_->schildren : $_ } $arg->schildren;
-      $arg = @in == 1 ? $in[0] : undef;
-    }
-    return ($arg && $arg->isa('PPI::Token::Symbol')) ? $arg : undef;
+  if (@k >= 2 && $k[0]->isa('PPI::Token::Word') && $k[0]->content eq 'undef') {
+    my @arg = @k[1 .. $#k];
+    @arg = map { $_->isa('PPI::Statement') ? $_->schildren : $_ } $arg[0]->schildren
+      if @arg == 1 && $arg[0]->isa('PPI::Structure::List');
+    return @arg;
   }
-  if (@k == 3 && $k[0]->isa('PPI::Token::Symbol')
-      && $k[1]->isa('PPI::Token::Operator') && $k[1]->content eq '='
-      && $k[2]->isa('PPI::Token::Word') && $k[2]->content eq 'undef') {
-    return $k[0];
-  }
-  # `%h = ();' / `@a = ();' -- a container CLEARED (#5354): the flush reads
-  # the old contents (one level, +p-flush-walk-limit+ elements) before the
-  # store; `undef %h;' / `undef @a;' are the first shape above.
-  if (@k == 3 && $k[0]->isa('PPI::Token::Symbol') && $k[0]->content =~ /^[\@%]/
-      && $k[1]->isa('PPI::Token::Operator') && $k[1]->content eq '='
-      && $k[2]->isa('PPI::Structure::List') && !$k[2]->schildren) {
-    return $k[0];
-  }
-  return undef;
+  return () unless @k >= 3 && $k[-2]->isa('PPI::Token::Operator') && $k[-2]->content eq '=';
+  my @lhs = @k[0 .. $#k - 2];
+  return @lhs if @lhs == 1 && $k[-1]->isa('PPI::Token::Word') && $k[-1]->content eq 'undef';
+  return () unless $k[-1]->isa('PPI::Structure::List') && !$k[-1]->schildren;
+  return @lhs if @lhs == 1 && $lhs[0]->isa('PPI::Token::Symbol') && $lhs[0]->content =~ /^[\@%]/;
+  return @lhs if @lhs == 2 && $lhs[0]->isa('PPI::Token::Cast');
+  return ();
 }
 
 # The CONDITION-my half of the same licence: which handles declared in the

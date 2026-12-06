@@ -4780,7 +4780,23 @@ being a run-time fact; the wrap returns the value it flushed: s543k, #5255).
 before the store, `(p-flush-dropped-handle %h)` (the same one-level, 64-element
 walk), and a void `pop @a;` / `shift;` / `splice(@a, ...);` takes the wrap on
 its own value (`Pl::Stmt::drop_value_shape`; a void splice is lowered in list
-context so its value is every removed element).  **An element overwritten
+context so its value is every removed element).  **A container cleared
+THROUGH A REFERENCE (normative, s548b, #5407)**: `%$r = ();` / `@$r = ();` /
+`undef %$r;` / `undef @$r;` and the block spellings `%{$r} = ();` / `@{
+$self->{l} } = ();` / `@{ $h{l} } = ();` drop the REFERENT's contents.  The
+flush reads the reference and never dereferences it (nothing vivified, no
+strict-refs death, no FETCH, no `%{}` overload): a SCALAR holding the
+reference is `(p-flush-dropped-handle $r)` (the holder question of `undef
+$x;`, `Parser2::_fh_drop_flush_var`), and ONE element holding it -- an
+element of a plain variable with an atom key (`Pl::Stmt::one_level_elem`) --
+is `(p-flush-dropped-slot (p-gethash-deref $self "l"))`, which expands to
+`%p-flush-dropped-elem` (the slot as stored, a tied container not looked
+into).  The statement itself is lowered as before, so the element's key is
+read twice and only a literal or a variable is taken.  Any other operand -- a
+call (`%{ f() } = ();`: still called once), a deeper chain, a glob -- and
+the expression or modifier spellings (`my $c = (%$h = ());`, `%$h = () if
+C;`, #5412) flush nothing.  Example: `sub close { my $s = shift; %$s = () }`
+writes the logger's buffered bytes out.  **An element overwritten
 with `undef` and a TAIL drop (normative, s543m, #5405)**: `$h{K} = undef;` /
 `$r->{K} = undef;` / `$a[I] = undef;` (a statement or a sub's tail) is
 `(p-flush-dropped-store (setf (p-gethash %h K) (p-undef)))` -- the key

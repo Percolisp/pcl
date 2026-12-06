@@ -251,6 +251,7 @@
    #:p-exception #:p-exception-object
    ;; File I/O
    #:p-scope-close #:%p-scope-close #:p-flush-dropped-handle #:p-flush-dropped-value #:p-flush-dropped-store
+   #:p-flush-dropped-slot
    #:p-open #:p-sysopen #:p-close #:p-eof #:p-eof-argv #:p-tell #:p-seek #:p-sysseek #:p-pipe #:p-select #:p-write
    #:p-binmode #:p-read #:p-sysread #:p-syswrite #:p-install-data-handle
    #:p-use-open #:p-default-layers
@@ -23379,6 +23380,14 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
    -- without FETCH or any other magic."
   (if (p-box-p x) (p-box-value x) x))
 
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (defun %p-drop-place-kind (acc)
+    "The element KIND %p-flush-dropped-elem reads for the element accessor
+     ACC, or NIL for any other head (the caller dies naming its form)."
+    (cdr (assoc acc '((p-gethash . :hash) (p-aref . :array)
+                      (p-gethash-deref . :hash-deref)
+                      (p-aref-deref . :array-deref))))))
+
 (defmacro p-flush-dropped-store (form)
   "`$h{K} = undef;' / `$r->{K} = undef;' / `$a[I] = undef;' as a whole
    statement or a tail (#5405): the element's OLD value is dropped, so an
@@ -23390,17 +23399,34 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
    (%p-flush-dropped-elem: no FETCH, a tied container is not looked into,
    nothing vivified).  FORM's value is returned.  Any other FORM is a compiler
    bug and fails the expansion, naming it (rule 12)."
-  (let ((kinds '((p-gethash . :hash) (p-aref . :array)
-                 (p-gethash-deref . :hash-deref) (p-aref-deref . :array-deref))))
-    (destructuring-bind (op place val) form
-      (destructuring-bind (acc c k &rest more) place
-        (let ((kind (cdr (assoc acc kinds)))
-              (kv (gensym "K")))
-          (unless (and kind (member op '(setf p-setf)) (symbolp c))
-            (error "PCL internal: p-flush-dropped-store met ~S" form))
-          `(let ((,kv ,k))
-             (%p-flush-dropped-elem ,c ,kv ,kind)
-             (,op (,acc ,c ,kv ,@more) ,val)))))))
+  (destructuring-bind (op place val) form
+    (destructuring-bind (acc c k &rest more) place
+      (let ((kind (%p-drop-place-kind acc))
+            (kv (gensym "K")))
+        (unless (and kind (member op '(setf p-setf)) (symbolp c))
+          (error "PCL internal: p-flush-dropped-store met ~S" form))
+        `(let ((,kv ,k))
+           (%p-flush-dropped-elem ,c ,kv ,kind)
+           (,op (,acc ,c ,kv ,@more) ,val))))))
+
+(defmacro p-flush-dropped-slot (place)
+  "`@{ $self->{l} } = ();' / `%{ $h{k} } = ();' / `undef @{ $r->[0] };' as a
+   statement (#5407; docs/ir-spec.md §6.5b): a container cleared through the
+   reference ONE element holds drops the referent's contents, so the element's
+   value -- the referent itself, a hash table or a vector -- is flushed as
+   `%$h = ();' flushes the referent of its variable: the slot as STORED
+   (%p-flush-dropped-elem: no FETCH, a tied container is not looked into,
+   nothing vivified, no strict-refs death).  PLACE is the element's lowered
+   read, `(p-gethash|p-aref|p-gethash-deref|p-aref-deref C K ...)', C a
+   variable and K an atom (Parser2::_fh_drop_deref_flush), so the clear that
+   follows evaluates nothing twice.  Any other PLACE is a compiler bug and
+   fails the expansion, naming it (rule 12)."
+  (destructuring-bind (acc c k &rest more) place
+    (declare (ignore more))
+    (let ((kind (%p-drop-place-kind acc)))
+      (unless (and kind (symbolp c) (atom k))
+        (error "PCL internal: p-flush-dropped-slot met ~S" place))
+      `(%p-flush-dropped-elem ,c ,k ,kind))))
 
 (defun %p-flush-dropped-elem (container key kind)
   "The drop flush of ONE element about to be overwritten (p-flush-dropped-store,

@@ -34,7 +34,7 @@ my $pcl  = "$root/pcl";
 plan skip_all => "pcl not found"  if !-x $pcl;
 plan skip_all => "sbcl not found" if !`which sbcl 2>/dev/null`;
 
-plan tests => 15;
+plan tests => 16;
 
 my $dir = tempdir(CLEANUP => 1);
 
@@ -440,4 +440,48 @@ PL
 {
     my ($perl, $pcl_out) = run_both("$f1' '$dir");
     is($pcl_out, $perl, 'F1 (s543m review): an element store of undef flushes on an our / promoted / qualified holder and under an if / unless modifier');
+}
+
+# 16. #5407 (s548b): a container cleared THROUGH A REFERENCE drops the handles
+# its referent held, as the named clear does (#5354) -- `%$self = ();` in a
+# logger's close (d), `@$ar = ();`, `undef %$r;` / `undef @$r;`, the block
+# spellings `%{$h} = ();` and `@{ $self->{l} } = ();` (the ONE element holding
+# the reference is peeked: c g t u v), an `our` holder (r), a `for` alias (s),
+# a reference to a named hash / array (o p).  The flush reads the reference
+# and never dereferences it: an undef holder still vivifies (e w w2), a tied
+# hash sees CLEAR and no FETCH (m), a symbolic name under `no strict` does not
+# die (x), a hash without handles is just cleared (q).  INVERSE: the base
+# 74de43a1 printed 0 for a .. d, f, g, i, j, l, o, p, r .. v.
+my $f16 = write_prog('f16.pl', <<'PL');
+no warnings;
+my $f = "$ARGV[0]/f16.out";
+sub mk { open my $t, ">", $f or die; print $t "hdata"; $t }
+sub sz { my $s = -s $f; unlink $f; $s // "none" }
+my $hr = { fh => mk() }; %$hr = (); print "a ", sz(), "\n";
+my $ar = [ mk() ]; @$ar = (); print "b ", sz(), "\n";
+my $self = { l => [ mk() ] }; @{$self->{l}} = (); print "c ", sz(), "\n";
+package Log { sub new { bless { fh => main::mk() }, shift } sub close { my $s = shift; %$s = () } } my $lg = Log->new; $lg->close; print "d ", sz(), "\n";
+my $u; %$u = (); print "e ", ref($u), "\n";
+{ my $h = { fh => mk() }; %{$h} = (); print "f ", sz(), "\n"; }
+{ my $s = { h => { fh => mk() } }; %{$s->{h}} = (); print "g ", sz(), " ", scalar(keys %{$s->{h}}), "\n"; }
+{ my $h = { fh => mk() }; undef %$h; print "i ", sz(), "\n"; }
+{ my $a = [ mk() ]; undef @$a; print "j ", sz(), "\n"; }
+package Obj { sub new { bless { inner => { fh => main::mk() }, fh2 => main::mk() }, shift } sub reset { my $s = shift; %$s = () } }
+{ my $o = Obj->new; $o->reset; print "l ", sz(), "\n"; }
+package TH { sub TIEHASH { bless { fh => main::mk() }, shift } sub FETCH { $main::fetch++; $_[0]{$_[1]} } sub STORE { $main::store++ } sub CLEAR { $main::clear++ } sub FIRSTKEY { undef } }
+{ tie my %t, 'TH'; my $tr = \%t; %$tr = (); print "m ", sz(), " fetch=", ($main::fetch // 0), " clear=", ($main::clear // 0), "\n"; }
+{ my %h = (fh => mk()); my $r = \%h; %$r = (); print "o ", sz(), " ", scalar(keys %h), "\n"; }
+{ my @a = (mk()); my $r = \@a; @$r = (); print "p ", sz(), " ", scalar(@a), "\n"; }
+{ my $h = { a => 1, b => 2 }; %$h = (); my $a = [1, 2, 3]; @$a = (); print "q ", scalar(keys %$h), " ", scalar(@$a), "\n"; }
+our $gr = { fh => mk() }; %$gr = (); print "r ", sz(), "\n";
+{ my @l = ({ fh => mk() }); for my $x (@l) { %$x = () } print "s ", sz(), "\n"; }
+{ my $self = { l => [ mk() ] }; sub clr { my $s = shift; @{ $s->{l} } = () } clr($self); print "t ", sz(), "\n"; }
+{ my $self = [ [ mk() ] ]; @{ $self->[0] } = (); print "u ", sz(), "\n"; }
+{ my %h = (l => [ mk() ]); @{ $h{l} } = (); print "v ", sz(), "\n"; }
+{ my $v; @$v = (); print "w ", ref($v), "\n"; my %e; %{ $e{k} } = (); print "w2 ", ref($e{k}), "\n"; }
+{ use strict; my $s = "name"; my $ok = eval { no strict 'refs'; %$s = (); 1 } ? "ok" : "died"; print "x $ok\n"; }
+PL
+{
+    my ($perl, $pcl_out) = run_both("$f16' '$dir");
+    is($pcl_out, $perl, '#5407: a container cleared through a reference (`%$self = ();`, `@{ $self->{l} } = ();`, `undef @$r;`) flushes the handles its referent held');
 }
