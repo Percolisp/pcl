@@ -818,7 +818,11 @@ limits stay LISTED:
   CHARACTERS in perl (`printf "%vd", substr($w, 2, 1)` formats the third
   character; `my $x = substr($w, 2, 1)` is the third byte) -- a quirk of perl`s
   deferred substr value; PCL answers the byte in both spellings (s545, rare,
-  listed and not chased).
+  listed and not chased).  The same deferred value makes a COMPOUND
+  assignment through `substr` under the pragma re-read by CHARACTERS in perl:
+  `use bytes; my $s = "\x{263a}x"; substr($s, 3, 1) .= "!"` dies `substr
+  outside of string` (the plain `=` spelling writes the byte); PCL edits the
+  byte, scalar and element alike (s548b, rare, listed).
 
 **Every OTHER operator under the pragma is still listed:** perl's `use bytes`
 makes them see the UTF-8 *bytes* of characters above 255 too (`sprintf "%vd",
