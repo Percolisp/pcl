@@ -86,6 +86,7 @@ package Pl::Binder;
 #       ->pkg_at($node)                the positional package at $node
 #       ->ours_visible_at($node)       the `our` bindings visible at $node (#2557)
 #       ->homed_away($pkg)             canons some use homes outside $pkg (s543h)
+#       ->names_package_var($pkg, $canon)  does a ref resolve to that package variable (#3695)
 #       ->captures($block)             OUTER bindings read inside $block
 #       ->captures_name($n, $bare, $canons, eval => 1)  the capture question (s533d)
 #       ->has_string_eval($cv), ->eval_sees($b)  the string-eval CV fact (s533d)
@@ -1027,6 +1028,28 @@ sub uses_of {
   return @{ $idx->{ refaddr $b } || [] };
 }
 
+# THE PACKAGE VARIABLES the document names (task #3695): perl makes a glob at
+# COMPILE time for every reference that resolves to a package variable -- a
+# global (an unqualified use with no lexical in scope, a qualified name, the
+# target of `local`) or an `our` (its declaration included) -- whether or not
+# the program ever assigns it.  True when some reference of this document
+# resolves to the package variable $canon (`$x`, `@x`, `%x`) of package $pkg.
+# Parser2's forward declarations ask it: a name a section let-binds and no
+# reference names as a package variable gets a dead cell that is no glob.
+sub names_package_var {
+  my ($self, $pkg, $canon) = @_;
+  my $set = $self->{pkg_vars} //= do {
+    my %s;
+    for my $r (@{ $self->_sorted_refs }) {
+      my $b = $r->{binding} or next;
+      $s{ $b->{name} } = 1 if $b->{kind} eq 'global' || $b->{kind} eq 'our';
+    }
+    \%s;
+  };
+  my ($sigil, $bare) = $canon =~ /\A([\$\@\%])(.+)\z/s or return 0;
+  return $set->{"$sigil${pkg}::$bare"} ? 1 : 0;
+}
+
 # eval-mode: the caller's lexical $canon (a capture-alist key, the outermost
 # pad) when the eval text ALSO declares $canon -- a `my` / `state` / `our` /
 # parameter of that spelling anywhere in it -- and reads the caller's one
@@ -1338,7 +1361,7 @@ sub _binder_for {
   $main->{rebuilds}++;
   _row('R', $main->{file}, $why, $caller, $which, 'tokens=' . ($nb->{last} + 1),
        'build_ms=' . $nb->{stats}{build_ms}) if ($main->{mode} // '') eq 'log';
-  if ($key == refaddr($main->{doc})) { %$main = (%$main, %$nb, file => $main->{file}, mode => $main->{mode}, others => $main->{others}, sorted => undef, by_binding => undef, textc => undef, held => undef) }
+  if ($key == refaddr($main->{doc})) { %$main = (%$main, %$nb, file => $main->{file}, mode => $main->{mode}, others => $main->{others}, sorted => undef, by_binding => undef, textc => undef, held => undef, pkg_vars => undef) }
   else { $main->{others}{$key} = $nb }
   return $key == refaddr($main->{doc}) ? $main : $nb;
 }

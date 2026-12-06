@@ -59,7 +59,7 @@ our @EXPORT_OK = qw(is_exception_global partition_name global_decl_form);
 # the same membership %PKG_SWITCH_IMMUNE_VARS states for its own question —
 # written out here, not imported, because the questions differ (see above).
 my %WORD_SHAPED_EXCEPTION = map { $_ => 1 } qw(
-  $_ @_ %_args @ARGV $ARGV @ARGVOUT @INC %INC %ENV %SIG
+  $_ @_ %_ %_args @ARGV $ARGV @ARGVOUT @INC %INC %ENV %SIG
   $a $b
 );
 

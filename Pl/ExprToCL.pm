@@ -4916,7 +4916,7 @@ sub gen_array_access_form {
 # probed), so they reach a foreign package only through the SYMBOLIC form,
 # which #685 already fixed in the runtime.
 my %PCL_EXPORTED_GLOBALS = map { $_ => 1 }
-  qw($_ @_ %_args @ARGV $ARGV @ARGVOUT @INC %ENV %INC %SIG);
+  qw($_ @_ %_ %_args @ARGV $ARGV @ARGVOUT @INC %ENV %INC %SIG);
 
 # ── strict refs at a dereference site (task #2103; docs/ir-spec.md §3.2f) ────
 # `use strict 'refs'` is LEXICAL, so the question is asked per SITE: the

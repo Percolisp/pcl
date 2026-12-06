@@ -7303,6 +7303,33 @@ sub sub_attr_names {
          $stmt->schildren;
 }
 
+# THE PACKAGE A NAMED SUB'S CODE RUNS IN (task #4941; ir-spec 2b.2a
+# `:package`).  perl runs a sub's body in the package it was COMPILED in
+# (CopSTASH: caller's package, a string eval, a symbolic name, Test::More's
+# importer check), not the package its NAME is installed in: `sub K::m {...}`
+# written in package main runs in main.  The runtime's p-sub takes the home
+# from the NAME's symbol, so it needs the compiling package only where the two
+# differ -- a qualified name into another package, or a forced-main name
+# (`sub ENV {}` in package Q is main::ENV, #4163) written outside main.
+# Answers that package's perl name, or undef when the name is the compiling
+# package's own.  The ONE reading both p-sub printers ask.
+sub sub_code_package {
+  my ($self, $name) = @_;
+  return undef if !defined $name || !$self->environment;
+  my $cur = $self->environment->current_package // 'main';
+  (my $n = $name) =~ s/'/::/g;
+  my $home;
+  if ($n =~ /\A(.*)::[^:]*\z/s) {
+    ($home = $1) =~ s/\A(?:(?:main)?::)+//;
+    $home = 'main' if $home eq '';
+  } elsif (Pl::Environment::forced_main_name($n)) {
+    $home = 'main';
+  } else {
+    return undef;
+  }
+  return $home eq $cur ? undef : $cur;
+}
+
 sub sub_proto_text {
   my ($self, $stmt) = @_;
   my $name = $stmt->name;
@@ -7635,8 +7662,11 @@ sub _process_sub_statement {
   # The facts plist sits at a FIXED position after the lambda list (task
   # #1035 step 3, ir-spec 2b.2a): v1 proves none of those facts, so it prints
   # the empty plist -- a consumer reads the slot by position, never by shape --
-  # plus the DECLARED `:prototype` text, which the macro registers (#2533).
-  $self->_emit("(p-sub $cl_sub_name ($params_cl)" . _sub_facts_slot($self->sub_proto_text($stmt), [$self->sub_attr_names($stmt)]));
+  # plus the DECLARED `:prototype` text, which the macro registers (#2533),
+  # and the package the body runs in when it is not the name's (#4941).
+  $self->_emit("(p-sub $cl_sub_name ($params_cl)"
+               . _sub_facts_slot($self->sub_proto_text($stmt), [$self->sub_attr_names($stmt)],
+                                 $self->sub_code_package($name)));
   $self->indent_level($self->indent_level + 1);
 
   # Number of wrapper forms ((let ...)/(let* ...)) opened for a signature sub,
@@ -10731,14 +10761,16 @@ sub _emit_constant {
 # proved, and the p-sub macro registers it -- task #2533), and absent entirely
 # under the IR verification switch, whose ONE reading is Pl::CLForm::ir_plain.
 # $proto: the text from sub_proto_text ('' for a `use constant` sub), or undef.
+# $code_pkg: sub_code_package's answer (#4941), or undef.
 sub _sub_facts_slot {
-  my ($proto, $attrs) = @_;
+  my ($proto, $attrs, $code_pkg) = @_;
   return '' if Pl::CLForm::ir_plain();
   my @f;
   push @f, ':prototype ' . Pl::ExprToCL::cl_string_datum($proto) if defined $proto;
   push @f, ':attributes ('
           . join(' ', map { Pl::ExprToCL::cl_string_datum($_) } @$attrs) . ')'
     if $attrs && @$attrs;
+  push @f, ':package ' . Pl::ExprToCL::cl_string_datum($code_pkg) if defined $code_pkg;
   return ' (' . join(' ', @f) . ')';
 }
 

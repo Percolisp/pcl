@@ -720,8 +720,10 @@ sub _block_level_redecl {
 # actually reads (Pl::PExpr::_sort_pair, keyed on _pkg_region_at below), which
 # is also what perl does: sort sets the $a/$b of the package the sort was
 # COMPILED in.  @a/@b are ordinary globals and were never in this set.
+# `%_` is the third forced-main `_` (task #4843): perl keeps it in main beside
+# `$_` and `@_`.
 my %PKG_SWITCH_IMMUNE_VARS = map { $_ => 1 }
-  qw($_ @_ %_args @ARGV $ARGV @ARGVOUT @INC %ENV %INC %SIG);
+  qw($_ @_ %_ %_args @ARGV $ARGV @ARGVOUT @INC %ENV %INC %SIG);
 
 # (#239) Perl's `package X;` inside a BLOCK re-homes every unqualified
 # package variable for the REST OF THAT BLOCK — the switch is lexical, ends
@@ -10094,7 +10096,7 @@ sub _forward_global_decls {
   # qualified they never reach this unqualified list at all.)  @a/@b are NOT
   # runtime-owned — nothing defines them, so excluding them left `\@a` before
   # any assignment unbound at load (postfixderef.t; v1's list never had them).
-  my %runtime_vars = map { $_ => 1 } qw($_ @_ %_args @ARGV @INC %ENV %INC %SIG
+  my %runtime_vars = map { $_ => 1 } qw($_ @_ %_ %_args @ARGV @INC %ENV %INC %SIG
                                         $a $b);
   # Names let-bound in THIS section ($seg_lex, recorded by _reg_lex during the
   # section's lowering — NOT the now-scoped _let_bound_vars, which has shrunk
@@ -10228,12 +10230,26 @@ sub _forward_global_decls {
   # `::` is package-independent and keyed by itself.
   my @decls;
   my $emit = sub {
-    my ($name, $init) = @_;
+    my ($name, $init, @facts) = @_;
     my $key = $name =~ /::/ ? $name : "$pkg\0$name";
     return if $self->{_declared_globals}{$key}++;
-    push @decls, _decl_cell($name, $init);
+    push @decls, _decl_cell($name, $init, undef, @facts);
   };
-  $emit->($_, _fresh_container($_))            for sort keys %seen;
+  # THE DEAD CELL IS NO GLOB (task #3695).  A name this section let-binds that
+  # no reference of the document resolves to a package variable of $pkg (the
+  # binder's answer, scope-aware -- never this text scan's) is declared all the
+  # same (the #291 dead cell above), but `:lexical t` tells the runtime that
+  # perl's stash has no glob of that name: `keys %Pkg::` must not list the
+  # `my ($ok, $reason)` of a sub.  File mode only: in eval mode the let-bound
+  # names never reach this list.  No binder (a logged build failure): no fact.
+  my $bdr = $free_out ? undef : $self->{_binder};
+  my $lexical_only = sub {
+    my ($v) = @_;
+    my $bare = $perl_of{$v} // $v;
+    return $bdr && ($seg_lex // {})->{$bare} && !$bdr->names_package_var($pkg, $bare);
+  };
+  $emit->($_, _fresh_container($_), ($lexical_only->($_) ? (':lexical', 't') : ()))
+    for sort keys %seen;
   $emit->($_, _fresh_container(substr($_, 1))) for sort keys %caret;
   for my $qv (sort keys %cross) {
     (my $var = $qv) =~ s/^.*:://;
@@ -10557,9 +10573,16 @@ sub _sub_form {
 #                             throw" is what lets a target omit a frame.  The
 #                             one fact here that is a complete answer rather
 #                             than a proof-if-present.
+#   :package "P"              the package the body was COMPILED in, stated
+#                             only when it is not the package of the sub's
+#                             NAME (`sub K::m {...}` written in main runs in
+#                             main, #4941) -- Pl::Parser::sub_code_package,
+#                             the one reading both printers ask.  One of the
+#                             facts the runtime READS: p-sub binds it as the
+#                             package in effect while the body runs.
 my %SUB_FACT = map { $_ => 1 }
   qw(:returns :wantarray-insensitive :writes-args :string-eval :captures
-     :prototype :needs :attributes);
+     :prototype :needs :attributes :package);
 
 sub _sub_facts {
   my ($self, $sub, $body) = @_;
@@ -10584,6 +10607,10 @@ sub _sub_facts {
   my @attrs = $self->fallback_parser->sub_attr_names($sub);
   push @f, ':attributes', ['list', map { Pl::ExprToCL::cl_string_datum($_) } @attrs]
     if @attrs;
+  # The package the body runs in, where it is not the name's (#4941).
+  my $code_pkg = $self->fallback_parser->sub_code_package($sub->name);
+  push @f, ':package', Pl::ExprToCL::cl_string_datum($code_pkg)
+    if defined $code_pkg;
   # The obligation classes, from Pl::Manifest's ONE walk applied to the body
   # the caller has just built (no second table, no second scan — rule 11).
   push @f, ':needs', ['list', Pl::Manifest::needs_of_form($body)]
@@ -11465,7 +11492,8 @@ sub _lower_decl_state {
   my @forms;
   if ($kind eq 'init') {
     my $flag = cl_sym($name . '__init');
-    push @{ $self->{_captured_decls} }, _decl_cell($flag, 'nil');
+    # The init flag is the compiler's, no perl variable: no glob (#3695).
+    push @{ $self->{_captured_decls} }, _decl_cell($flag, 'nil', undef, ':lexical', 't');
     # Scalar: guarded box-set.  Container (@x/%x): the whole assignment
     # `@x__state__N = LIST` through the expression seam — v1 emits the
     # p-array-= / p-hash-= form (same path the my-container branch uses).
@@ -15587,13 +15615,15 @@ sub _fresh_cell_wrap {
 }
 
 sub _decl_cell {
-  my ($cl_name, $init, $perl_name) = @_;
+  my ($cl_name, $init, $perl_name, @extra) = @_;
   my $key = $perl_name // $cl_name;
   $cl_name = cl_sym($cl_name) if $cl_name !~ /::/;
   my $form = global_decl_form($cl_name, $init);
   return $form if Pl::CLForm::ir_plain();
   return $form if Pl::GlobalPartition::is_exception_global($cl_name);
-  my @f = _decl_facts($key);
+  # @extra: facts only the CALLER knows -- `:lexical t` (#3695), from the
+  # forward declarations' binder question and for a `state` init flag.
+  my @f = (_decl_facts($key), @extra);
   return $form unless @f;
   $form =~ s/\)\z/ @f)/;
   return $form;

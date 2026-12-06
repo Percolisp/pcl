@@ -294,7 +294,7 @@
    ;; Environment
    #:%ENV #:p-env-get #:p-env-set
    ;; Module system
-   #:@INC #:%INC #:%SIG #:@ARGV #:$ARGV #:@_ #:%_args #:p-use #:p-require #:p-unimport #:p-require-parent #:p-require-file #:p-require-version #:p-note-inc
+   #:@INC #:%INC #:%SIG #:@ARGV #:$ARGV #:@_ #:%_ #:%_args #:p-use #:p-require #:p-unimport #:p-require-parent #:p-require-file #:p-require-version #:p-note-inc
    #:p-import-builtins #:p-unimport-builtins
    ;; Functions
    ;; Reference aliasing (use feature 'refaliasing'): p-setf's \-cast place
@@ -556,13 +556,15 @@
   (setf *pcl-current-package* perl-name))
 
 (defun pcl-pkg-perl-name (cl-pkg)
-  "Best-effort original-case Perl name for a CL package object.  Uses the
-   *pcl-pkg-name-map* registry; falls back to the CL name (with MAIN -> main)."
+  "The original-case Perl name of a CL package object: the *pcl-pkg-name-map*
+   registry (a `package NAME` statement writes it), else the INVERSE of the
+   name the reader made, %pcl-cl-pkg-to-perl-name (MAIN -> main).  A package
+   no `package` statement names -- first named in a qualified sub, `sub
+   K::m {...}` -- is a single-segment name the :invert reader case-flipped,
+   so the raw CL name answered \"k\" / \"PALATABLE\" (tasks #4941, #3671)."
   (let ((n (and cl-pkg (package-name cl-pkg))))
     (or (and n (gethash n *pcl-pkg-name-map*))
-        (cond ((null n) "main")
-              ((string= n "MAIN") "main")
-              (t n)))))
+        (if n (%pcl-cl-pkg-to-perl-name cl-pkg) "main"))))
 
 (defun %p-sub-bare-name (name)
   "The Perl sub name inside a codegen sub SYMBOL, or NIL when NAME is not one.
@@ -1223,6 +1225,12 @@
   ;;   :why  :FAMILY why it renamed (ir-spec 2b.3)
   ;;   :captured t   a nested closure names this binding (heap, not stack)
   (defparameter *p-let-fact-keys* '(:perl :why :captured))
+  ;; THE p-defcell FACT KEYS: a p-let entry's, plus
+  ;;   :lexical t    the cell is the dead cell (#291) of a name the unit binds
+  ;;                 only as a lexical -- no reference names it as a package
+  ;;                 variable (the compiler's binder) -- so it is no glob
+  ;;                 (task #3695: the stash view leaves it out)
+  (defparameter *p-defcell-fact-keys* (append *p-let-fact-keys* '(:lexical)))
   ;; THE p-sub FACT KEYS (s469bg).  `p-sub' carries a plist at a FIXED position
   ;; after its lambda list -- always present, possibly () -- holding what the
   ;; compiler PROVED about the sub and used to throw away at emission.
@@ -1239,9 +1247,13 @@
   ;;                             machinery: no :nonlocal_exit.* means no frame,
   ;;                             no :dynamic_scope.* means no save/restore
   ;;                             stack (plan-speed-and-ir-s470 SSB.3)
+  ;;   :package "P"              the package the body was COMPILED in, stated
+  ;;                             only where it is not the package of the
+  ;;                             sub's NAME (task #4941): READ at run time --
+  ;;                             p-sub binds it as *pcl-current-package*
   (defparameter *p-sub-fact-keys*
     '(:returns :wantarray-insensitive :writes-args :string-eval :captures :prototype
-      :needs :attributes))
+      :needs :attributes :package))
 
   (defun %p-check-facts (what name facts keys)
     "Validate a FACTS plist against its closed KEYS set.  Returns NIL.  ONE
@@ -1499,15 +1511,23 @@
   ;; at run time -- `prototype(\&f)` -- which the install registers in the
   ;; ONE registry p-prototype reads (task #2533, s500a: a classic `sub f ($$)`,
   ;; a `:prototype(...)` attribute and every `use constant` sub ('') all
-  ;; arrive here; ir-spec 2b.2a).
+  ;; arrive here; ir-spec 2b.2a) -- and :package, the package the body runs
+  ;; in (task #4941): perl runs a sub's code in the package it was COMPILED in,
+  ;; so `sub K::m {...}` written in main sees main as caller's package, a
+  ;; string eval's, a symbolic name's.  Absent, the body runs in the package of
+  ;; its NAME, which is then the compiling one.
   ;; Leading (declare ...) forms are lifted to the lambda head (before the
   ;; bookkeeping let*), e.g. the v2 pipeline's (declare (ignore %_args)
   ;; (dynamic-extent %_args)) for subs that never touch @_.
   (%p-check-facts "p-sub" name facts *p-sub-fact-keys*)
+  (unless (typep (getf facts :package) '(or null string))
+    (error "p-sub: :package of ~S must be a package-name string, not ~S"
+           name (getf facts :package)))
   (let* ((decls (loop while (and (consp (first body))
                                  (eq (first (first body)) 'declare))
                       collect (pop body)))
          (proto (getf facts :prototype))
+         (code-pkg (getf facts :package))
          (attrs (let ((a (getf facts :attributes)))
                   (if (and (consp a) (eq (first a) 'list)) (rest a) a)))
          (register (when proto
@@ -1533,7 +1553,7 @@
                    (lambda ,params
                      ,@decls
                      (p-frame-bind (%%perl-name)
-                                   (let ((*pcl-current-package* %%home-pkg)
+                                   (let ((*pcl-current-package* ,(or code-pkg '%%home-pkg))
                                          (*pcl-caller-wantarray* *wantarray*))
                                      (p-sub-frame
                                       ,@(when (%p-sub-facts-no-match-p facts)
@@ -1639,6 +1659,18 @@
    before the delete still reaches the sub, as perl's op keeps its pinned glob.
    A symbolic WRITE un-marks a variable; a sub install (%p-note-sub-install)
    un-marks a sub.")
+
+(defvar *p-lexical-cells* (make-hash-table :test 'eq :weakness :key)
+  "Package-variable symbols whose CELL is not a glob perl makes (task #3695):
+   symbol -> T.  A cell a p-defcell declared with `:lexical t' -- the dead cell
+   of direction D (#291) for a name the unit binds only as a LEXICAL, which the
+   compiler's binder proved no reference names as a package variable -- or with
+   `:why' -- a RENAMED lexical (`$x__file__N', a `state' cell).  The symbol
+   exists and its cell is bound, but perl's stash has no such glob, so the
+   stash VIEW (%p-stash-variable-name) does not list it.  A declaration of the
+   same symbol as a real package variable (a p-defcell without those facts,
+   from any unit loaded in any order) un-marks it; a lexical declaration marks
+   only a cell nobody declared yet.")
 
 (declaim (inline %p-stash-deleted-p))
 (defun %p-stash-deleted-p (sym)
@@ -2366,6 +2398,15 @@
 ;;; closures like $SIG{__WARN__} handlers to access the caller's @_ via dynamic scope.
 (defvar @_ (make-array 0 :adjustable t :fill-pointer 0)
   "Perl @_ - current subroutine arguments")
+
+;;; %_ -- main's, from EVERY package (task #4843): `_' is one of gv.c's
+;;; forced-main identifiers (+p-forced-main-names+), so an unqualified `%_'
+;;; anywhere is %main::_, exactly as `$_' and `@_' are.  Exported, so every
+;;; user package (:use :pcl) reads this one symbol; `local %_' binds it
+;;; dynamically like the other runtime-owned specials.  `%Foo::_', explicitly
+;;; qualified, is Foo's own (#685's foreign rule).
+(defvar %_ (make-hash-table :test 'equal)
+  "Perl %_ - main's hash of that name, from every package")
 
 ;;; Regex capture group variables ($1, $2, ... $9) and named captures (%+).
 ;;; A non-participating group is Perl undef, represented as *p-undef* (NOT raw
@@ -18389,8 +18430,9 @@ which is one of #1140's escape spellings (probed)."
 (defun %p-stash-variable-name (sym)
   "The perl NAME a package symbol gives the stash when it is a VARIABLE or a
    FILEHANDLE PCL records (task #1510, the bounded view of s522's ruling), or
-   NIL.  A variable counts when its cell is bound -- except two cells PCL makes
-   for EVERY package that perl's stash holds only once the program touches
+   NIL.  A variable counts when its cell is bound -- except a LEXICAL's cell
+   (*p-lexical-cells*, #3695: `my ($ok)' in a sub is no glob) and two cells PCL
+   makes for EVERY package that perl's stash holds only once the program touches
    them: `@ISA` (p-defpackage's empty vector) counts when it is non-empty, and
    the sort specials `$a` / `$b` when they hold a value.  A filehandle counts
    when *p-filehandles* has it."
@@ -18398,6 +18440,7 @@ which is one of #1140's escape spellings (probed)."
          (n (length name)))
     (cond
       ((gethash sym *p-stash-deleted*) nil)      ; a stash delete removed it (#3691)
+      ((gethash sym *p-lexical-cells*) nil)      ; a lexical's dead cell (#3695)
       ((and (> n 1) (find (char name 0) "$@%") (boundp sym))
        (let ((perl-name (%pcl-invert-case (subseq name 1)))
              (v (symbol-value sym)))
@@ -30145,7 +30188,7 @@ would consume, so it dies naming the stream (rule 12)."
    derived from it AT CALL TIME, never resolved at load time.")
 (push (lambda () (setf *pcl-cache-dir* (%p-default-cache-dir)))
       sb-ext:*init-hooks*)
-(defparameter *pcl-cache-generation* "v2-18800"
+(defparameter *pcl-cache-generation* "v2-18900"
   "Mixed into cache paths together with the effective pipeline; bump on any
    codegen change that invalidates cached module transpiles (pipeline flips,
    major emission changes).")
@@ -38802,10 +38845,17 @@ would consume, so it dies naming the stream (rule 12)."
    than binding a `let`, so its rename manifest — `:perl \"$x\" :why :FAMILY` —
    has to ride here or the two `__file__` families and the `state` cells reach
    emission as nothing but a mangled name.  Checked against the closed key set
-   and then IGNORED; the expansion is exactly what it was."
-  (%p-check-facts "p-defcell" sym facts *p-let-fact-keys*)
+   *p-defcell-fact-keys*.  ONE of them is READ (task #3695): a cell declared
+   with `:why' (a renamed lexical) or `:lexical t' (the dead cell of a name the
+   unit binds only lexically, ir-spec 2b.2a) is no glob perl makes, so it is
+   recorded in *p-lexical-cells* -- if nobody declared it before -- and the
+   stash view leaves it out; any other declaration of the symbol un-marks it."
+  (%p-check-facts "p-defcell" sym facts *p-defcell-fact-keys*)
   `(progn
      (define-symbol-macro ,sym (sb-ext:symbol-global-value ',sym))
+     ,(if (or (getf facts :why) (getf facts :lexical))
+          `(unless (boundp ',sym) (setf (gethash ',sym *p-lexical-cells*) t))
+          `(remhash ',sym *p-lexical-cells*))
      (unless (boundp ',sym)
        (setf (sb-ext:symbol-global-value ',sym) ,init))
      ',sym))
@@ -39749,14 +39799,27 @@ would consume, so it dies naming the stream (rule 12)."
   (let ((lazy (gethash fn *p-lazy-coderef-target*)))
     (and lazy (not (eq (gethash lazy *p-declared-subs*) :defined)))))
 
+(defun %p-sub-defined-p (sym &optional pinned)
+  "THE ONE READING of `defined &NAME' for the sub symbol SYM (task #3101): what
+   a CALL of the name finds -- a function that is not p-declare-sub's
+   forward-declaration stub (%p-sub-has-body-p's question) and not a late-bound
+   reference to a stub (%p-lazy-stub-p, #4561) -- whatever installed it: `sub
+   NAME {...}' and a glob assignment record :defined, an import that copied the
+   function (p-import-perl-symbol) records nothing, and the literal spelling
+   used to demand :defined while the symbolic one did not
+   (`defined &main::catfile' false, `defined &{\"main::catfile\"}' true).
+   PINNED: a literal spelling loaded BEFORE a stash delete keeps its glob
+   (#3696), so the delete mark does not hide the sub from it."
+  (and (if pinned
+           (and (fboundp sym) (not (eq (gethash sym *p-declared-subs*) :stub)))
+           (%p-sub-has-body-p sym))
+       (not (%p-lazy-stub-p (symbol-function sym)))))
+
 (defun %p-sub-defined-1 (pkg-str name-str after-delete)
-  "p-sub-defined's run-time half; AFTER-DELETE as %p-sub-deleted-at-load.
-   A CODE slot holding a late-bound ref to a stub is not defined (#4561)."
+  "p-sub-defined's run-time half; AFTER-DELETE as %p-sub-deleted-at-load: a
+   site loaded before the delete is PINNED to the old glob."
   (let ((sym (%p-sub-reflect-symbol pkg-str name-str)))
-    (if (and sym
-             (not (and after-delete (%p-stash-deleted-p sym)))
-             (eq (gethash sym *p-declared-subs*) :defined)
-             (not (and (fboundp sym) (%p-lazy-stub-p (symbol-function sym)))))
+    (if (and sym (%p-sub-defined-p sym (not after-delete)))
         (make-p-box 1)
         (make-p-box nil))))
 
@@ -39843,14 +39906,11 @@ would consume, so it dies naming the stream (rule 12)."
                    (make-p-box nil)
                    (make-p-box 1))))))
       ((or (stringp v) (numberp v))
-       (let* ((sym (%p-resolve-sub-symbol v))
-              (status (and sym (gethash sym *p-declared-subs*))))
-         ;; A stash delete (p-delete) leaves the :defined status for a
-         ;; COMPILED `defined &name` and MARKS the symbol, which is what a
-         ;; run-time lookup must see (#3511, #3831: %p-live-sub-p).
-         (if (and sym
-                  (%p-live-sub-p sym)
-                  (or (eq status :defined) (null status)))
+       ;; The literal spelling's question, asked at run time: a stash delete
+       ;; (p-delete) MARKS the symbol, which a run-time lookup must see
+       ;; (#3511, #3831), so the answer is never pinned (#3101).
+       (let ((sym (%p-resolve-sub-symbol v)))
+         (if (and sym (%p-sub-defined-p sym))
              (make-p-box 1)
              (make-p-box nil))))
       (t (make-p-box nil)))))

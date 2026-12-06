@@ -37,7 +37,7 @@ for my $n ('$x', '@arr', '%h', '$VERSION', '@ISA', '%config', '$_private',
 }
 
 # --- EXCEPTION (b): word-shaped but runtime-owned / thread-of-control -------
-for my $n ('$_', '@_', '%_args', '@ARGV', '$ARGV', '@ARGVOUT', '@INC', '%INC',
+for my $n ('$_', '@_', '%_', '%_args', '@ARGV', '$ARGV', '@ARGVOUT', '@INC', '%INC',
            '%ENV', '%SIG') {
   is(partition_name($n), 'exception', "exception, runtime-owned: $n");
 }
@@ -78,7 +78,7 @@ ok(!is_exception_global('@a'),  'is_exception_global false for @a');
 # They happen to agree today on every name that table lists; if a future
 # session changes one, this row fails and forces the other to be re-decided
 # on its own cause instead of drifting silently.
-my @immune = qw($_ @_ %_args @ARGV $ARGV @ARGVOUT @INC %ENV %INC %SIG);
+my @immune = qw($_ @_ %_ %_args @ARGV $ARGV @ARGVOUT @INC %ENV %INC %SIG);
 my @disagree = grep { !is_exception_global($_) } @immune;
 is_deeply(\@disagree, [],
           'every %PKG_SWITCH_IMMUNE_VARS name is also a partition exception');
