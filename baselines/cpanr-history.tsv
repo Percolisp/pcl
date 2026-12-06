@@ -7,3 +7,4 @@
 # a new sample and starts a new file.  ROW 1 IS THE ONE RUN (s547a member 3): the sample measured once, before anyone had looked at
 # a differing file.
 # date	sha	gen	same	total	by-area
+2026-12-06T20:00:22Z	dcfeb5a5	v2-18600	63	136	files=252/430 drifted=3/1
