@@ -29,8 +29,14 @@ no baseline moves.  NOT the other shape (runners reading STDERR).
 * **CI**: read the run of the last push first (`gh run list --limit 3`).  A red run in s548 was my own commit: it
   swept in the live task store with a task a running batch had already closed.  **A records commit adds task files
   BY NAME.**
-* Nothing is running.  **s548e** was STOPPED ON ORDER at the session`s end, to resume:  (Moo`s own test suite joins the CPAN board,
-  the owner 2026-12-07; brief `s548/s548e-prompt.md`; its worktree`s `scratch/s548e/STOP.md` says where it stands).
+* Nothing is running.  **s548e** (Moo`s own test suite joins the CPAN board, the owner 2026-12-07; brief
+  `s548/s548e-prompt.md`; worktree `agent-ad4872249e07a391d`, NO commit, on `cf6b4141`) was STOPPED HARD by me on the
+  owner`s word, before its census: its STOP.md still says "IN PROGRESS, legs running", but both first legs ENDED
+  (`scratch/s548e/m1/a.log` = the dist`s own lib, `b.log` = `--no-dist-lib`, each END rc=0, with its `.tsv` and
+  `.rows.tsv`; perl`s own `prove -l`: 71 files, 841 tests, all pass, no skips).  Resume = a NEW agent on that worktree
+  from the brief; the census, the list line and every record are still to do.
+  FIRST READING (not a census, no cause read yet): 48 PASS / 15 PARTIAL / 8 FAIL of 71 files, 708 ok / 34 not ok
+  against perl`s 841 -- the same both ways (the dist`s lib and the installed copy agree).
 * `README-proposed.md` sits beside `README.md`, UNTRACKED, on the owner`s request: never `git add` it.
 
 ## Two batches STOPPED ON ORDER, each resumed from its STOP.md (the owner's word to start subtasks comes first)
