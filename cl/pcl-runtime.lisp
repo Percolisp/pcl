@@ -43803,6 +43803,31 @@ would consume, so it dies naming the stream (rule 12)."
         (loop while (< (rxs-i s) (rxs-n s)) do (%pcl-rx-scan-step s))
         (coerce (rxs-out s) 'simple-string))))
 
+(defun %pcl-caret-groups (pat)
+  "perl's `(?^FLAGS:...)' / `(?^FLAGS)' -- the wrapper a qr// stringifies to
+   -- RESETS every flag to its default before it applies FLAGS, so inside the
+   group the flags are exactly FLAGS and none of the enclosing pattern's
+   (perlre, `(?^...)'; task #2500: `qr/a b/' interpolated into `/x|$r/x'
+   keeps its blank, `qr/a/' inside `/z$r/i' stays case-sensitive).  cl-ppcre
+   has no caret, so the reset is spelled out: `(?FLAGS-OFF' with OFF every
+   one of i m s x that FLAGS does not set -- `(?^:' is `(?-imsx:', `(?^i:' is
+   `(?i-msx:', `(?^imsx:' is `(?imsx:'.  A group that names x either way
+   makes %pcl-build-scanner strip /x blanks per scope itself
+   (%pcl-normalize-extended); the charset letters FLAGS may hold (`(?^u:')
+   are %pcl-strip-charset-flags'.  The rewrite scan before this pass reads the
+   caret for its own /x scopes (task #2443).  A `(?^' not followed by a run of
+   letters and `:' or `)' is not perl's (it dies there) and is left as it is."
+  (if (not (search "(?^" pat))
+      pat
+      (cl-ppcre:regex-replace-all
+       "\\(\\?\\^([a-zA-Z]*)(?=[:)])"
+       pat
+       (lambda (match flags)
+         (declare (ignore match))
+         (let ((off (remove-if (lambda (c) (find c flags)) "imsx")))
+           (concatenate 'string "(?" flags (if (string= off "") "" "-") off)))
+       :simple-calls t)))
+
 (defun %pcl-strip-charset-flags (pat)
   "Drop perl's CHARSET letters (a aa d l u) from inline modifier groups, and
    the USELESS letters c g o (perl warns \"Useless (?c) - use /gc modifier\" and
@@ -43900,12 +43925,9 @@ would consume, so it dies naming the stream (rule 12)."
          ;; The two flag-group passes run AFTER the scan (task #2443): the scan
          ;; reads each group's (?^…) / (?x…) header to track /x scopes, and a
          ;; group quoted by \Q is no header for either of them.
-         ;; Perl's (?^flags:...) is the stringified form of qr//.
-         ;; The '^' means "reset all flags to defaults".  CL-PPCRE uses (?flags:...)
-         ;; without '^'.  Simply remove the '^'; at the top level (no enclosing flags)
-         ;; the semantics are identical.
-         (pat (cl-ppcre:regex-replace-all "\\(\\?\\^" pat "(?"
-                                          :simple-calls t))
+         ;; Perl's (?^flags:...) is the stringified form of qr//, and its
+         ;; '^' RESETS every flag first (%pcl-caret-groups, task #2500).
+         (pat (%pcl-caret-groups pat))
          ;; The CHARSET letters in an inline modifier group — perl's `(?a:…)`
          ;; `(?aa:…)` `(?u:…)` `(?l:…)` `(?d:…)` and the flag-only `(?a)` —
          ;; are not cl-ppcre flags, and cl-ppcre does not merely ignore them:

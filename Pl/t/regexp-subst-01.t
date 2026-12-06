@@ -982,6 +982,26 @@ subst_agrees(<<'PL', "s543y: \\x{HEX} of a regex metacharacter is that literal c
 print "1 ", ("axb" =~ /a\x{2E}b/ ? 1 : 0), ("a.b" =~ /a\x{2E}b/ ? 1 : 0), ("a)b" =~ /a\x{29}b/ ? 1 : 0),
   ("a b" =~ /a\x{20}b/x ? 1 : 0), ("a]" =~ /a[\x{5D}]/ ? 1 : 0), ("a-" =~ /^a[b\x{2D}c]$/ ? 1 : 0), ("a." =~ /a\o{56}/ ? 1 : 0), "\n";
 PL
+# #2500 (s548b): a qr// embedded in a bigger pattern keeps ITS flags -- its
+# `(?^FLAGS:...)` wrapper's caret RESETS every flag, so the outer /x /i /m does
+# not reach inside (`(?^:` is `(?-imsx:`, %pcl-caret-groups).  The base turned
+# the caret into `(?:` and the outer flags leaked in: `qr/a b/` inside
+# `/x|$r/x` matched "ab" and not "a b" (1: perl 01, base 10), `(?^:^a ++b)`
+# under /x died (2), the outer /i reached a case-sensitive qr (3: perl 0,
+# base 1), the outer /m a qr without it (4: perl 0), and a plain qr inside an
+# /x qr (7: perl 10, base 01).  An /x qr inside a plain pattern, the inner
+# flags and the stringification stay (5 6 8, right on both).
+subst_agrees(<<'PL', "s548b #2500: an embedded qr keeps its own flags (the caret resets the outer /x /i /m)");
+my $r = qr/a b/;
+print "1 ", ("ab" =~ /x|$r/x ? 1 : 0), ("a b" =~ /x|$r/x ? 1 : 0), "\n";
+my $p = '(?^:^a ++b)'; print "2 ", (eval { "a  b" =~ /$p/x ? 1 : 0 } // "died"), "\n";
+my $c = qr/abc/; print "3 ", ("xABC" =~ /x$c/i ? 1 : 0), ("Xabc" =~ /x$c/i ? 1 : 0), "\n";
+my $m = qr/^b/; print "4 ", ("a\nb" =~ /z|$m/m ? 1 : 0), ("a\nb" =~ /z|^b/m ? 1 : 0), "\n";
+my $x = qr/a b/x; print "5 ", ("xab" =~ /x$x/ ? 1 : 0), ("x a b" =~ /x $x/ ? 1 : 0), "\n";
+my $i = qr/b/i; print "6 ", ("aB" =~ /a$i/ ? 1 : 0), ("AB" =~ /a$i/ ? 1 : 0), "\n";
+my $in = qr/b c/; my $out = qr/a $in/x; print "7 $out ", ("ab c" =~ $out ? 1 : 0), ("abc" =~ $out ? 1 : 0), "\n";
+print "8 ", qr/y/msix, " ", qr/z/, "\n";
+PL
 
 
 done_testing();
