@@ -1,5 +1,10 @@
 # s547 ended 2026-12-06 00:5x on the owner's word -- how the next session (s548) starts
 
+**s548 (2026-12-06), the owner: the README discussion is MOVED ONE SESSION ON.  It was brought up (a new wording + the
+eight questions); the owner gave one direction: the paragraph OPENS with the point, like "All files to continue
+development of this with AI are included - ..." (memory `project_readme_proposal_5807` has the draft on that opening).
+So the reminder below is owed again at the start of the session after s548, with that draft.**
+
 **FIRST THING, BEFORE ANY WORK: REMIND THE OWNER OF THE README PROPOSAL (#5807).**  The owner read it at the end of
 s547 and found it odd in one place: the clumsy text about all the files for making PCL with AI being on GitHub
 -- which the owner dislikes -- was only taken away, not replaced by something better.  (What the proposal did, as I
