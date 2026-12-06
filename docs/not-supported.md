@@ -446,6 +446,12 @@ the s522 ruling, task #1510 / #3511 / #3321):
   as perl.  (Fable ruling s522, 01:1x: accepted in place of the brief's
   "value dies".)
 
+* **A LEXICAL is no key** (#3695, s548a): `my` / `state` variables -- in a
+  sub, at file level (a promoted cell), a `state` once-flag -- have no glob,
+  so `keys %Pkg::` does not list them; a name the program ALSO uses as a
+  package variable of that package (a global use, `our`, `local`, `use vars`,
+  a string eval's global, another file's `$Pkg::x`) keeps its key.
+
 * **Deleting a non-sub symbol** (`delete $Pkg::{x}`, #3691, s523d) removes the
   GLOB from the package: the runtime MARKS the package's own `$x` / `@x` / `%x`
   symbols deleted, so code that names them keeps its cells (perl's pinned
@@ -465,6 +471,24 @@ variable removes only the sub (the element's value is the code ref); an interpol
 writes (`$Pkg::{foo} = \&bar`, hash assignment into a stash)
 are lost; `local` on a stash element is skipped; iteration order is not
 perl's; any other `*A:: = VALUE` is announced on stderr and ignored.
+
+Listed known divergences of the KEY SET (s548a, rare spellings; each found by
+the #3695 probe table, `scratch` of s548a):
+* a package variable reached ONLY symbolically (`${"Pkg::s"} = 2`,
+  `*{"Pkg::s"}{CODE}`) whose name is also a `my` of that package is not
+  listed (perl's symbolic access makes the glob; PCL's cell is the lexical's,
+  marked no-glob);
+* a lexical sub (`my sub f`) is listed under its compiler name
+  (`f__lexsub__N`);
+* the `$a` / `$b` globs `use List::Util qw(...)` makes in the importer are not
+  listed, nor a bareword filehandle after its `close`;
+* a name the TAP layer provides (`ok`, `is`, `like` ...) answers in EVERY
+  package once the program loaded Test::More: `*{"Pkg::ok"}{CODE}` and
+  `defined &Pkg::ok` are true where perl's are false unless Pkg imported it
+  (every package inherits the runtime's names), while `main->can('ok')` is
+  false although main imported it (method lookup skips an inherited name);
+* a name `use subs` declares answers `defined &NAME` true (perl: false, it
+  is a stub until a body is defined).
 
 **Why deferred, not permanent:** PCL package vars and subs already *are* CL
 symbols in a CL package, so the stash is introspectable via `do-symbols`.  The

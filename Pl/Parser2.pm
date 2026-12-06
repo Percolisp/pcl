@@ -10191,7 +10191,8 @@ sub _forward_global_decls {
       # parse() pre-declares them at the top of the file.
       $self->{_referenced_pkgs}{ defined($1) ? $1 : $2 } = 1;
       next if $pkg eq 'main' && $runtime_vars{$var};
-      $cross{"$pkg\::$var"} = 1;
+      # The perl package and canon, for the binder's question below.
+      $cross{"$pkg\::$var"} = [ defined($1) ? $1 : $2, defined($3) ? $3 : $4 ];
     }
   }
   if ($free_out && $caps) {
@@ -10251,9 +10252,16 @@ sub _forward_global_decls {
   $emit->($_, _fresh_container($_), ($lexical_only->($_) ? (':lexical', 't') : ()))
     for sort keys %seen;
   $emit->($_, _fresh_container(substr($_, 1))) for sort keys %caret;
+  # A qualified name the COMPILER wrote -- a string eval's capture alist
+  # reaching another section's promoted lexical (`(cons "$x" P::$x)`) -- is
+  # that lexical's cell: no package-variable reference in the document, a
+  # `my` / `state` of the name in P (#3695).
   for my $qv (sort keys %cross) {
     (my $var = $qv) =~ s/^.*:://;
-    $emit->($qv, _fresh_container($var));
+    my ($qpkg, $canon) = @{ $cross{$qv} };
+    my $lex = $bdr && !$bdr->names_package_var($qpkg, $canon)
+                   && $bdr->declares_lexical($qpkg, $canon);
+    $emit->($qv, _fresh_container($var), ($lex ? (':lexical', 't') : ()));
   }
   return () unless @decls;
   return (';; Forward declarations for undeclared package globals', @decls);
@@ -11876,7 +11884,7 @@ sub _lower_decl_list {
         for my $c (grep { $self->{_file_lex_renamed}{$_} } @all) {
           die "PCL internal: the promoted declarator $c was never published\n"
             if !$own{$c} && $self->{_emb_promoted}{$c};
-          push @{ $self->{_captured_decls} }, _decl_cell($c, _fresh_container($c))
+          push @{ $self->{_captured_decls} }, _promoted_decl_cell($c)
             if $own{$c};
         }
         $self->_reg_lex(@lets);
@@ -12261,7 +12269,7 @@ sub _emb_promoted_cells {
   my @alias;
   for my $n ($self->_embedded_my_names($first)) {
     my $why = delete $self->{_emb_promoted}{$n} or next;
-    push @{ $self->{_captured_decls} }, _decl_cell($n, _fresh_container($n));
+    push @{ $self->{_captured_decls} }, _promoted_decl_cell($n);
     push @alias, $self->_eval_reach_promoted($n) if $why eq q{span};
   }
   return @alias;
@@ -15592,12 +15600,23 @@ sub _decl_fresh {
 sub _push_promoted_cells {
   my ($self, $names, $has_init) = @_;
   for my $n (@$names) {
-    push @{ $self->{_captured_decls} }, _decl_cell($n, _fresh_container($n));
+    push @{ $self->{_captured_decls} }, _promoted_decl_cell($n);
     next if $has_init || ($self->{_fresh_cell}{$n} // '') ne 'unit';
     push @{ $self->{_captured_decls} },
       Pl::CLForm::to_string(['p-my-cell', ['list', ['list', cl_sym($n), _fresh_container($n)]]], 0);
   }
   return;
+}
+
+# THE ONE cell declaration of a promoted `my` (three publishing sites:
+# _push_promoted_cells, _emb_promoted_cells, the multi-declarator's own arm).
+# A promoted lexical is a package CELL but no glob perl makes, so it says
+# `:lexical t` -- the identity promotion (`p-defcell $x`, no rename, hence no
+# `:why`) included: `my $n = 0; sub inc { $n++ }` lists no `n` in `keys
+# %main::` (#3695; ir-spec 2b.2a).
+sub _promoted_decl_cell {
+  my ($n) = @_;
+  return _decl_cell($n, _fresh_container($n), undef, ':lexical', 't');
 }
 
 # #2644: the run position of a promoted declaration whose cell the promoter

@@ -34,7 +34,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 5;
+plan tests => 6;
 
 sub write_pl {
     my ($code) = @_;
@@ -100,6 +100,27 @@ print "2 ", join(" ", map { *{$_}{PACKAGE} } ("!", "0", "/", "Other", "stdin", "
 print "3 ", *{"STDIN"}{NAME}, " ", "" . *{"STDIN"}, " ", "" . *{"Other"}, "\n";
 my $n = "ENV"; print "4 ", (${*{$n}{HASH}}{PATH} eq $ENV{PATH} ? "env-ok" : "env-wrong"), "\n";
 @{"ARGV"} = (7, 8); print "5 @main::ARGV\n";
+PL
+
+# #4843 (s548a): `%_' is main's from every package, like `$_' and `@_' -- a
+# module's `local %_' is the hash its caller's callback reads (Text::CSV_PP's
+# filter), and restored after; an explicitly qualified `%Foo::_' is Foo's own
+# (#685).  #4941's forced-main face: `sub STDOUT' in package Q LIVES in main
+# and RUNS in Q.  Every line but 2 FAILS on 74de43a1.
+both_agree(<<'PL', '%_ is main\'s from every package; local %_ in a module reaches the caller (#4843)');
+package Foo;
+sub cb { my $f = shift; local %_ = (a => 1); $f->() }
+sub own { %_ = (o => 2); join ",", map { "$_=$_{$_}" } sort keys %_ }
+sub STDOUT { my @c = caller(0); my $s = "who"; join ",", $c[3], &$s() }
+sub who { "Foo-who" }
+package main;
+sub who { "main-who" }
+print "1 ", Foo::cb(sub { join ",", %_ }), "\n";
+print "2 ", (scalar(keys %_) ? "set" : "empty"), "\n";
+print "3 ", Foo::own(), " ", join(",", sort keys %main::_), "\n";
+%Foo::_ = (z => 9); print "4 ", join(",", keys %Foo::_), " ", join(",", sort keys %_), "\n";
+@_{qw(p q)} = (1, 2); print "5 ", join(",", sort keys %_), "\n";
+print "6 ", main::STDOUT(), "\n";
 PL
 
 # The runtime's forced-main list (#4310) and the compiler's are ONE fact.

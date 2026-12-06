@@ -157,7 +157,7 @@ itself carries no host-specific semantics beyond them.
   `main::` in every sigil (`$STDOUT`, `@ENV`, …) takes `main::`.  Example:
   `sub f { package Q; for (my $i = 0; $i < 3; $i++) { … } $g = 1 }`
   leaves all three `$i` lexical and writes `$Q::g`.  Already-qualified
-  names and the commonest specials (`$_ @_ @ARGV $ARGV %ENV @INC %INC %SIG`)
+  names and the commonest specials (`$_ @_ %_ @ARGV $ARGV %ENV @INC %INC %SIG`)
   are left unrewritten; `$a`/`$b` are requalified like any global (the
   sort lowering binds the pair its comparator reads, #287). Sub definitions, `*glob`
   installs and bareword calls in such a region never had the problem —
@@ -1461,8 +1461,11 @@ Two consequences a consumer must know:
 by name alone (`Pl::GlobalPartition`, the one authority both emitters ask):
 everything not word-shaped (punctuation and caret magic — `$@`, `$1`, `$!`,
 `|${^WARNING_BITS}|`, …) plus the runtime-owned word-shaped set
-`$_ @_ %_args @ARGV $ARGV @ARGVOUT @INC %INC %ENV %SIG` and the sort pair
-`$a`/`$b` in every package. For those a dynamic binding *is* the mechanism
+`$_ @_ %_ %_args @ARGV $ARGV @ARGVOUT @INC %INC %ENV %SIG` and the sort pair
+`$a`/`$b` in every package (`%_` since s548a, #4843: perl forces `_` into
+main in every sigil, so `%_` written under `package Foo` is main's hash and a
+module's `local %_` is the one its caller's callback reads; an explicitly
+qualified `%Foo::_` stays Foo's own, #685). For those a dynamic binding *is* the mechanism
 (sort binds the pair; the magic vars are where `local` actually runs hot),
 and mixing the two declarers on one symbol is a load-time error in SBCL —
 loud, never silent.
@@ -1575,6 +1578,7 @@ three are emitted:
 | `:perl` | the source spelling, sigil included (`"$x"`) | this NAME is a rename; the perl program called the variable that |
 | `:why` | a family keyword (`:exception-global`, `:qualified-global`, `:seam-shadow`, `:reread-shadow`, `:state-cell`, `:spanning`, `:captured`) | *why* the compiler renamed it — the §2b.3 family |
 | `:captured` | `t` | a nested anonymous sub's body names this binding: it must outlive the frame (heap, not stack, for a target without native closures) |
+| `:lexical` | `t` | **`p-defcell` only** (normative, s548a / #3695): the forward declaration of a name the unit binds ONLY lexically in that package -- a `let`-bound `my` the section-scoped text scan also declares as a cell (#291's dead cell), or a `state` cell's once-flag -- so the cell is the compiler's, no glob perl makes.  **Run-time meaning:** a cell declared with `:lexical` or `:why` (a promoted lexical's rename) is recorded, when the declaration is the first, in the runtime's lexical-cell table, and the stash view (`keys %Pkg::`, `exists $Pkg::{x}`, `*Pkg::x{CODE}` lookups through the view) leaves it out; any declaration WITHOUT the pair un-marks it, so a name the program also uses as a package variable (`$Pkg::x`, `our $x`, an unqualified global use the Binder resolves to the package) keeps its glob.  The decision is the Binder's (`names_package_var`), never a text scan.  Example: `package Foo; sub f { my ($ok) = @_ }` → `(p-defcell $ok (make-p-box nil) :lexical t)`, and `keys %Foo::` is `f` |
 
 `:perl`/`:why` come from the compiler's own RENAME MANIFEST, recorded at the
 moment the rename is minted — **never re-derived from the suffix text**, which
@@ -3075,7 +3079,9 @@ registers the function (visible to compile-time `BEGIN` code — the whole
 form is inside `eval-when`) and wraps the body so that at **every call**:
 1. the call FRAME is recorded -- the caller's package, the sub, the call site's location registers and the context (for
    `caller()`; §7.3c),
-2. `*pcl-current-package*` becomes the sub's home package,
+2. `*pcl-current-package*` becomes the package the sub's CODE was compiled
+   in: the `:package` fact when present (a qualified name defined from
+   another package, below), else the package of the sub's name,
 3. `*pcl-caller-wantarray*` snapshots `*wantarray*`,
 4. the body runs inside `(p-sub-frame …)` — the sub's return frame:
    a `(catch :p-return …)` whose value then goes through perl's LEAVE
@@ -3133,13 +3139,29 @@ print join " ", keys %CW::;                      # stubsub
 *D::copy = \&CW::stubsub; print defined &D::copy ? 1 : 0;   # 0
 ```
 
+**`defined &NAME` asks what a CALL of the name finds (normative, s548a /
+#3101): ONE predicate, `%p-sub-defined-p`, for the literal spelling
+(`defined &f`, `defined &Pkg::f`) and the symbolic one (`defined
+&{"Pkg::f"}`, `defined &$name`):** a function that is not a forward
+declaration's stub and not a late-bound reference to one -- whoever installed
+it.  `sub NAME {…}` and a glob assignment record the sub as defined; an import
+that COPIES the function (the `@EXPORT` convenience a shim without `import`
+gets, `p-import-perl-symbol`) records nothing, and the literal spelling used to
+demand the record, so `use File::Spec::Functions; defined &catfile` was false
+while `catfile(...)` ran.  Two refinements, both perl's: a literal site loaded
+before a stash delete keeps the glob it saw (#3696), a run-time spelling
+does not; and a name a package only INHERITS from the runtime (the TAP layer's
+`ok`) is no stash entry -- it is defined only where the runtime marked it a
+perl sub.
+
 **FACTS (normative, s469bg, task #1035 step 3)** is a plist at a FIXED
 position after the lambda list — **always present, possibly `()`** — holding
 what the compiler PROVED about this sub and used to throw away at emission.  A
 consumer reads the slot by POSITION, never by shape, and may drop it entirely:
-it changes no behaviour and the macro ignores it — with ONE exception,
-`:prototype`, a DECLARED fact perl exposes at run time, which the macro
-registers (below).  The key set is CLOSED at
+it changes no behaviour and the macro ignores it — except the DECLARED facts
+perl exposes at run time, which the macro acts on (below): `:prototype`,
+`:attributes` and `:package` (s548a; a consumer that drops the slot must
+still honour these three).  The key set is CLOSED at
 both ends (an unknown key is an error at macroexpansion):
 
 | key | value | meaning |
@@ -3151,6 +3173,7 @@ both ends (an unknown key is an error at macroexpansion):
 | `:captures` | a list of cell names | the promoted package cells this hoisted sub closes over, recorded by the promotion that PROVED the capture (§2b.3's `:captured` / `:spanning` families) |
 | `:prototype` | the text (`"$$"`) | the sub's PROTOTYPE as perl's `prototype(\&f)` reports it: the characters between the parens, whitespace kept — a classic `sub f ($$)`, `sub f ()` (`""`), a `:prototype(…)` attribute (which wins over a signature beside it), and every `use constant` sub (`""`).  A signature — any paren list where the feature is in force — is not a prototype and prints nothing.  **The one fact with run-time meaning (normative, s500a / #2533):** the `p-sub` expansion calls `(p-__pcl_set_prototype FN TEXT)` right after installing the function, so the registry `prototype()` reads holds it from the definition on (an anonymous `sub ($) {…}` reaches the same registrar through a `__pcl_set_prototype` call around its lambda).  Example: `use constant K => 1` → `(p-sub pl-K (&rest %_args) (:prototype "") (progn %_args 1))`, and `prototype(\&K)` is `''`.  This is the SUB's prototype; `prototype("CORE::NAME")` is a different question, answered by the runtime's generated `%pcl-core-prototypes` table (perl's own strings, `tools/gen-core-protos.pl`) — a keyword's string, NIL for the ~70 control-flow words, and the fatal `Can't find an opnumber for "NAME"` for a non-keyword, with the empty name `CORE::` undef rather than fatal (normative, s484a / #1586) |
 | `:needs` | a list of class keywords | the OBLIGATION classes this sub's BODY exercises, in §10b's own class names (`:nonlocal_exit.die`, `:dynamic_scope.local`, `:io`, `:regex.native` …) — task #1214.  **The one key here that is a COMPLETE answer rather than a proof-if-present**, so it is always printed and `()` is a real fact: nothing in this sub can throw, so a target needs no frame; nothing localizes, so it needs no save/restore stack (`docs/plan-speed-and-ir-s470.md` §B.3).  It also lets a backend compile a program PARTIALLY — every sub whose classes it implements — and refuse the rest with §9.3b's shape.  Computed by the same walk `pl2cl --manifest` uses, scoped to the body, so the two answers cannot drift |
+| `:package` | a package name (`"main"`) | the package the sub's CODE was compiled in, printed only when it is NOT the package of the sub's name: `sub K::m {…}` written under `package main` (normative, s548a / #4941).  **Run-time meaning:** the `p-sub` expansion binds `*pcl-current-package*` to it for the body, so the body's `caller` frames, a symbolic name, a string `eval` and a TAP pattern read by the caller's package (`like($@, '/RE\s+at /')`) see the package perl compiled the body in -- the name's package only decides where the sub LIVES.  A forced-main name (`sub STDOUT {…}` in package Q) lives in main and is compiled in Q the same way.  One reading, `Pl::Parser::sub_code_package`, serves both printers.  Example: `package main; sub K::m { my $n = "f"; &$n() }` → `(p-sub K::pl-m (&rest %_args) (… :package "main") …)`, and the call reaches `main::f`, as in perl |
 
 `()` is common and means exactly "nothing proven" (a `use constant`
 definition, lowered by a path that proves none of these facts, prints
@@ -4841,6 +4864,12 @@ via `(p-register-pkg-name :Animal "Animal")` — string-level lookups
 (method dispatch, `ref`) go through that registry. Multi-segment names
 (`File::Basename`) keep their exact spelling as `|File::Basename|`.
 A qualified Perl variable `$Foo::x` is the symbol `$x` in namespace `FOO`.
+**A namespace the registry does not know reads back by the exact inverse of
+the case rule (normative, s548a / #4941's second face, #3671):** a
+single-segment package only ever NAMED by a qualified sub or variable (`sub
+K::m {…}` with no `package K;` anywhere) is `K` to `caller`, `ref`, a stash
+walk and a sub's home, never `k`; no Perl package name answers in the
+host's case.
 
 **One spelling per name, at every site (normative, s543y, task #5514):** a
 name carrying a non-ASCII character is emitted pipe-quoted (`|$é|`) -- bare,

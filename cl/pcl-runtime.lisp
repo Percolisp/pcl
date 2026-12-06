@@ -39809,11 +39809,17 @@ would consume, so it dies naming the stream (rule 12)."
    used to demand :defined while the symbolic one did not
    (`defined &main::catfile' false, `defined &{\"main::catfile\"}' true).
    PINNED: a literal spelling loaded BEFORE a stash delete keeps its glob
-   (#3696), so the delete mark does not hide the sub from it."
-  (and (if pinned
-           (and (fboundp sym) (not (eq (gethash sym *p-declared-subs*) :stub)))
-           (%p-sub-has-body-p sym))
-       (not (%p-lazy-stub-p (symbol-function sym)))))
+   (#3696), so the delete mark does not hide the sub from it.
+   A symbol of :pcl itself is a name every user package INHERITS (the TAP
+   layer's pl-ok ...), not a stash entry: it counts only where the runtime
+   marked it a perl sub (:defined) -- a user install shadows it first
+   (%p-own-code-symbol), so the user's own sub is never a :pcl symbol."
+  (if (eq (symbol-package sym) (load-time-value (find-package :pcl)))
+      (eq (gethash sym *p-declared-subs*) :defined)
+      (and (if pinned
+               (and (fboundp sym) (not (eq (gethash sym *p-declared-subs*) :stub)))
+               (%p-sub-has-body-p sym))
+           (not (%p-lazy-stub-p (symbol-function sym))))))
 
 (defun %p-sub-defined-1 (pkg-str name-str after-delete)
   "p-sub-defined's run-time half; AFTER-DELETE as %p-sub-deleted-at-load: a

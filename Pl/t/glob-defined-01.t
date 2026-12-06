@@ -296,4 +296,40 @@ print "@r\n";
 PL
 is($pcl, $perl, '#5797: *STDOUT = $fh moves print, not descriptor 1; close / undef through the alias; *STDIN = $fh is not <>');
 
+# #3101 (s548a): `defined &NAME` asks what a CALL finds -- ONE predicate for
+# the literal and the symbolic spelling.  An import that copies the function
+# (File::Spec::Functions' @EXPORT, which has no `import` of its own) recorded
+# nothing, and the literal spelling demanded the record: `defined &catfile`
+# was false while `catfile(...)` ran.  The rest are the breaking shapes: a
+# forward declaration, `undef &f`, a constant, a sub defined later (true at
+# run time, false in a BEGIN above it), a name nobody defines (`use subs` is
+# a listed divergence: not-supported.md, live symbol-table hashes).  Line 1
+# FAILS on 74de43a1.
+{
+    open(my $m, '>', "$workdir/SrcExp.pm") or die;
+    print {$m} <<'PM';
+package SrcExp; use strict; require Exporter; our @ISA = ('Exporter'); our @EXPORT = qw(named closed);
+sub named { "named" }
+for my $m (qw(closed)) { no strict 'refs'; *{$m} = sub { "closure-$m" } }
+1;
+PM
+    close $m;
+    my ($perl, $pcl) = both('defimported', <<'PL');
+use lib '.';
+no strict 'refs';
+sub d { join "", map { $_ ? "d" : "u" } @_ }
+use File::Spec::Functions qw(catfile canonpath);
+print "1 ", d(defined &catfile, defined &main::catfile, defined(&main::canonpath), defined &{"main::catfile"}), " ", catfile("a", "b"), "\n";
+use SrcExp;
+print "2 ", d(defined &named, defined &main::closed, defined &{"main::named"}), " ", (\&main::named == \&SrcExp::named ? "same" : "diff"), "\n";
+sub h; sub gone { 1 } undef &gone;
+print "3 ", d(defined &h, defined &gone, defined &{"main::h"}, defined &{"gone"}), d(exists &h, exists &gone), "\n";
+use constant KONST => 5;
+print "4 ", d(defined &KONST, defined &later, defined &{"main::later"}, defined &main::explain, defined &{"main::explain"}), "\n";
+BEGIN { print "5 ", d(defined &later, defined &early), "\n" }
+sub early { 1 } sub later { 1 }
+PL
+    is($pcl, $perl, '#3101: defined &NAME of an imported sub is true, literal and symbolic alike; stubs, undef &f and BEGIN-before stay false');
+}
+
 done_testing();

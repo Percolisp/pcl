@@ -32,7 +32,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 15;
+plan tests => 16;
 
 sub run_cl {
     my ($code) = @_;
@@ -228,3 +228,27 @@ my $h = *{"Foo::"}{HASH}; print "r6 ", ref($h), " ", (exists $h->{bar} ? "bar" :
 *slosh::{HASH}->{ISA} = []; eval { slosh->import }; print "r7 ", ($@ ? "err" : "ok"), "\n";
 EOF
     "r1 HASH HASH\nr2 has-bar no-nope\nr3 bar,v\nr4 def\nr5 Bar:: Foo main:: main\nr6 HASH bar\nr7 ok\n");
+
+# #3695 (s548a): the stash lists GLOBS, never a lexical.  A name a section
+# binds only with `my` / `state` still gets a forward-declared cell (#291's
+# dead cell), now marked `:lexical t` by the Binder's answer, so `keys %Pkg::`
+# leaves it out -- HTTP-Tiny's "No unexpected subroutines defined" found `ok`
+# from a sub's `my ($ok, $reason)`.  The same name ALSO used as a package
+# variable keeps its glob: an interpolated global (S3 y), an `our` declared
+# after the `my` (S3 z), a string eval's global (S4 e), a `local` (S6 l).  A
+# file lexical a named sub captures is a promoted CELL and no glob either (S2
+# fl, S5).  Expected = perl 5.40.3; the 74de43a1 base lists the lexicals.
+test_cl('#3695: keys %Pkg:: lists no lexical; a name also used as a package variable keeps its glob', <<'EOF',
+no strict;
+sub show { my ($p) = @_; my @k = sort grep { !/^(?:BEGIN|__ANON__)$/ } keys %{"${p}::"}; my @c = grep { *{"${p}::$_"}{CODE} } @k; print "$p @k | @c\n" }
+package S1; sub f { my ($ok, $reason) = (1, ""); my %h; my @a; $ok }
+package S2; use feature 'state'; sub st { state $s = 0; $s++ } my $fl = 1; sub u { $fl }
+package S3; sub i1 { my $y = 1; $y } sub i2 { return "$y" } sub m { my $z = 1; $z } our $z;
+package S4; sub f { my $e = 1; $e } eval '$e = 5; 1' or die $@;
+package S5; my @list = (1); my %map = (a => 1); my $n = 0; sub g { $n++; scalar(@list) + $map{a} }
+package S6; sub f { local $S6::l = 1; my $m = 2; $m }
+package main;
+show($_) for qw(S1 S2 S3 S4 S5 S6);
+print "ok-code ", (exists $S1::{ok} ? 1 : 0), (*{"S1::ok"}{CODE} ? 1 : 0), "\n";
+EOF
+    "S1 f | f\nS2 st u | st u\nS3 i1 i2 m y z | i1 i2 m\nS4 e f | f\nS5 g | g\nS6 f l | f\nok-code 00\n");

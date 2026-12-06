@@ -87,6 +87,7 @@ package Pl::Binder;
 #       ->ours_visible_at($node)       the `our` bindings visible at $node (#2557)
 #       ->homed_away($pkg)             canons some use homes outside $pkg (s543h)
 #       ->names_package_var($pkg, $canon)  does a ref resolve to that package variable (#3695)
+#       ->declares_lexical($pkg, $canon)   is there a `my` / `state` $canon in $pkg (#3695)
 #       ->captures($block)             OUTER bindings read inside $block
 #       ->captures_name($n, $bare, $canons, eval => 1)  the capture question (s533d)
 #       ->has_string_eval($cv), ->eval_sees($b)  the string-eval CV fact (s533d)
@@ -1039,15 +1040,33 @@ sub uses_of {
 sub names_package_var {
   my ($self, $pkg, $canon) = @_;
   my $set = $self->{pkg_vars} //= do {
-    my %s;
-    for my $r (@{ $self->_sorted_refs }) {
-      my $b = $r->{binding} or next;
-      $s{ $b->{name} } = 1 if $b->{kind} eq 'global' || $b->{kind} eq 'our';
-    }
+    # Every resolved global is minted once in {globals}; an `our` is a
+    # binding of its own (a declaration with no later use counts too).
+    my %s = map { $_->{name} => 1 } grep { $_->{kind} eq 'global' } values %{ $self->{globals} };
+    $s{ $_->{name} } = 1 for grep { $_->{kind} eq 'our' } @{ $self->{bindings} };
     \%s;
   };
   my ($sigil, $bare) = $canon =~ /\A([\$\@\%])(.+)\z/s or return 0;
   return $set->{"$sigil${pkg}::$bare"} ? 1 : 0;
+}
+
+# Does the document declare a LEXICAL $canon (`my` / `state`) inside package
+# $pkg?  The other half of the forward declarations' question for a name the
+# compiler itself spells QUALIFIED (a string eval's capture alist reaching a
+# promoted cell of another section, `P::$x`): with no package-variable
+# reference (names_package_var) and such a declaration, the cell is that
+# lexical's, no glob (task #3695).
+sub declares_lexical {
+  my ($self, $pkg, $canon) = @_;
+  my $set = $self->{pkg_lexicals} //= do {
+    my %s;
+    for my $b (@{ $self->{bindings} }) {
+      next unless $b->{kind} eq 'my' || $b->{kind} eq 'state';
+      $s{ ($b->{perl_package} // 'main') . "\0" . $b->{canon} } = 1;
+    }
+    \%s;
+  };
+  return $set->{"$pkg\0$canon"} ? 1 : 0;
 }
 
 # eval-mode: the caller's lexical $canon (a capture-alist key, the outermost
@@ -1361,7 +1380,7 @@ sub _binder_for {
   $main->{rebuilds}++;
   _row('R', $main->{file}, $why, $caller, $which, 'tokens=' . ($nb->{last} + 1),
        'build_ms=' . $nb->{stats}{build_ms}) if ($main->{mode} // '') eq 'log';
-  if ($key == refaddr($main->{doc})) { %$main = (%$main, %$nb, file => $main->{file}, mode => $main->{mode}, others => $main->{others}, sorted => undef, by_binding => undef, textc => undef, held => undef, pkg_vars => undef) }
+  if ($key == refaddr($main->{doc})) { %$main = (%$main, %$nb, file => $main->{file}, mode => $main->{mode}, others => $main->{others}, sorted => undef, by_binding => undef, textc => undef, held => undef, pkg_vars => undef, pkg_lexicals => undef) }
   else { $main->{others}{$key} = $nb }
   return $key == refaddr($main->{doc}) ? $main : $nb;
 }

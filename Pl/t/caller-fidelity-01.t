@@ -22,7 +22,9 @@
 #   * the emission rows: the default build and `none' write the location
 #     registers, `-line-track' writes none, and only an anonymous sub that
 #     reads a frame carries :frame (its cost, +3.5 ns per call, is in
-#     p-anon-sub's docstring).
+#     p-anon-sub's docstring);
+#   * the package a qualified-name sub's CODE runs in (s548a, #4941): the
+#     package it was compiled in, never the package of its name.
 #
 # Every expectation is the live `perl' 5.40.3 answer (probed s539d); a
 # program that needs its own file name compares against $0.
@@ -44,7 +46,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 12;
+plan tests => 13;
 
 sub write_pl {
     my ($code) = @_;
@@ -257,3 +259,42 @@ is(run_cl($carp, opt => 'none'), $carp_out, 'PCL_OPT=none still tracks: croak / 
     like(transpile("# line 9 \"x.pl\"\nmy \$z = __LINE__ . __FILE__;\n"), qr/9 "x\.pl"|"x\.pl"/,
          '__FILE__ / __LINE__ after a directive are its constants');
 }
+
+# -- 7. The package a sub's CODE runs in (s548a, #4941, #3671). ---------------
+# `sub K::m {...}` written in package main LIVES in K and RUNS in main: its
+# frames, a symbolic name and a string eval read main (the `:package` fact,
+# ir-spec 5.1); a package only ever named by a qualified sub reads back in its
+# own case (`palatable`, `KK`), never the host's.  Expected: perl 5.40.3.
+# Inverse: on 74de43a1 every line but g fails (`k|main::who|k`, `K9-helper`,
+# `PALATABLE::f`, `kk::f`).
+is(run_cl(<<'PL'), <<'OUT', 'a qualified-name sub runs in the package it was compiled in; an unregistered package keeps its case');
+sub who { my @c = caller(0); my $p = caller; "$c[0]|$c[3]|$p" }
+sub K::m { return who() }
+print "a ", K::m(), "\n";
+my $o = bless {}, 'K'; print "b ", $o->m, "\n";
+package P; sub K2::m { return main::who() } package main;
+print "c ", K2::m(), "\n";
+package Q { sub K3::m { return main::who() } }
+print "d ", K3::m(), "\n";
+eval 'sub K5::e { return main::who() } 1' or die $@;
+print "e ", K5::e(), "\n";
+sub helper { "main-helper" } { package K9; sub helper { "K9-helper" } }
+sub K9::m { return join ",", &{"helper"}(), eval('__PACKAGE__'), eval('helper()') }
+print "f ", K9::m(), "\n";
+{ package K11; sub m { return main::who() } }
+print "g ", K11::m(), "\n";
+sub palatable::f { (caller(0))[3] }
+print "h ", palatable::f(), "\n";
+sub KK::f { (caller(0))[3] }
+print "i ", KK::f(), " ", ref(bless [], 'KK'), "\n";
+PL
+a main|main::who|main
+b main|main::who|main
+c P|main::who|P
+d Q|main::who|Q
+e main|main::who|main
+f main-helper,main,main-helper
+g K11|main::who|K11
+h palatable::f
+i KK::f KK
+OUT
