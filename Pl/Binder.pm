@@ -1040,9 +1040,17 @@ sub uses_of {
 sub names_package_var {
   my ($self, $pkg, $canon) = @_;
   my $set = $self->{pkg_vars} //= do {
-    # Every resolved global is minted once in {globals}; an `our` is a
-    # binding of its own (a declaration with no later use counts too).
-    my %s = map { $_->{name} => 1 } grep { $_->{kind} eq 'global' } values %{ $self->{globals} };
+    # The globals the WALK's references resolve to (the ref table) -- not
+    # every entry of {globals}: a later resolve() of a node outside any
+    # binding's range (a compiler query, not a reference of the document)
+    # mints one too, and `my $k = join "-", 1, 2` then counted as naming
+    # `$main::k`.  An `our` is a binding of its own (a declaration with no
+    # later use counts too).
+    my %s;
+    for my $r (@{ $self->_sorted_refs }) {
+      my $b = $r->{binding} or next;
+      $s{ $b->{name} } = 1 if $b->{kind} eq 'global';
+    }
     $s{ $_->{name} } = 1 for grep { $_->{kind} eq 'our' } @{ $self->{bindings} };
     \%s;
   };
