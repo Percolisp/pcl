@@ -1189,10 +1189,16 @@ sub parse {
 
   # - - - Find any "()" sets and create a node:
   # (Subcalls has been done at top of sub.)
+  # A Structure::Condition here is PPI's label for the `(…)` that opens a
+  # statement MODIFIER's condition (`last if ($k) = f();`): in an expression it
+  # is a parenthesised group like any List -- the equivalence the single-element
+  # arm and the fold already draw (W8) -- and this replacement is what carries
+  # the paren's LIST-ness to the operators: without it `($k) = f()` was the
+  # SCALAR assignment `$k = f()` (#6152, s548d).
   for(my $i=0; $i < scalar(@$e); $i++) {
     my $e_l     = $e->[$i];
     next
-        if !$self->is_list($e_l);
+        if !$self->is_list($e_l) && ref($e_l) ne 'PPI::Structure::Condition';
     say "parse: Replaces ()."           if 2 & DEBUG;
     $e_l        = $self->remove_expression_object_around($e_l);
     my @list    = $e_l->children();

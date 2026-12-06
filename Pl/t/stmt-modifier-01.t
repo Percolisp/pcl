@@ -79,7 +79,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 47;
+plan tests => 48;
 
 # Fixture modules built by the HARNESS (real perl), with their directory
 # interpolated into the generated program: the require rows then depend on
@@ -648,3 +648,24 @@ PL
     unlike($mid, qr/--pcl-if-ret--/,
            '#920 shape: …and gains no ret-var');
 }
+
+# #6152 (s548d): a parenthesised left side in a statement MODIFIER's condition
+# is a LIST assignment -- `last if ($k) = two();` gives $k the FIRST element
+# and tests the RHS COUNT.  PPI labels that leading `(…)` a Structure::Condition,
+# and PExpr's ()-replacement did not take it for a paren group, so the
+# assignment was `$k = scalar(two())`.  Line 7 holds the shapes that must not
+# move: a paren that is not an assignment, and a SCALAR assignment as the
+# condition.  Expected = perl 5.40.3 (scratch/s548d/m2/row.pl); the base printed
+# `1 c=1 k=7` / `2 r=7` / no `3 ran` / `4 n=1 a=7` / ...
+is(run_cl(<<'PL'), "1 c=1 k=u\n2 r=u\n3 ran\n3 t=u\n4 n=1 a=u\n5 w=2 k=u\n6 s=u\n7 xyz k=7\n",
+sub two { return (undef, 7) } sub oneu { return (undef) } sub sh { defined $_[0] ? $_[0] : "u" }
+my ($k, $r, $t, $c, %h); for (1, 2) { $c++; last if ($k) = two(); }
+print "1 c=$c k=", sh($k), "\n";
+for (1) { last unless ($r) = two(); } print "2 r=", sh($r), "\n";
+print "3 ran\n" if ($t) = oneu(); print "3 t=", sh($t), "\n";
+my $n = 0; $n++ if ($h{a}) = two(); $n++ unless () = two(); print "4 n=$n a=", sh($h{a}), "\n";
+my @q = ([undef, 7], [8], []); my $w = 0; $w++ while ($k) = @{ shift(@q) || [] }; print "5 w=$w k=", sh($k), "\n";
+my $s = ''; $s .= sh($_) for ($k) = two(); print "6 s=$s\n";
+my $a = 1; my $o = ''; $o .= "x" if ($a) == 1; $o .= "y" if ($a); $k = 0; $o .= "z" if $k = two(); print "7 $o k=$k\n";
+PL
+   '#6152: a one-variable paren list assignment as a statement modifier condition is a LIST assignment');
