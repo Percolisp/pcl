@@ -173,17 +173,17 @@ cpanr/Template-Direct/t/01-templating.t	TIMEOUT	-	TIMEOUT	UNREDUCED #6156 -- the
 cpanr/Template-Direct/t/pod.t	DIFF	3	NOTICE	HARNESS #6150 -- the POD file list follows the directory order of the run's copy (ext4) where the expectation's copy was read in tmpfs order; PCL prints exactly its copy's order
 cpanr/Term-Clui/t/term_clui.t	DIFF	5	SILENT	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
 cpanr/Test-Harness/t/000-load.t	DIFF	99	NOTICE	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
-cpanr/Test-Harness/t/aggregator.t	DIFF	17	LOUD	#2500 -- core-style TAP::Parser: qr/(?:not )?ok\b/ interpolated into an /x pattern loses its space, so no "not ok" line parses
-cpanr/Test-Harness/t/bailout.t	DIFF	2	LOUD	#6141 -- isa_ok with a NAME prints the bare name; behind it #2500: the not-ok and TODO lines do not parse (rows 3-4, 6-...)
+cpanr/Test-Harness/t/aggregator.t	DIFF	17	LOUD	#6158 -- measured on MAIN-READY-136 as #2500 (fixed and closed by s548b after the run; confirm at the next run): core-style TAP::Parser: qr/(?:not )?ok\b/ interpolated into an /x pattern loses its space, so no "not ok" line parses
+cpanr/Test-Harness/t/bailout.t	DIFF	2	LOUD	#6141 -- isa_ok with a NAME prints the bare name; behind it #2500 (fixed by s548b after the run; #6158): the not-ok and TODO lines do not parse (rows 3-4, 6-...)
 cpanr/Test-Harness/t/base.t	DIFF	3	NOTICE	#6141 -- isa_ok with a NAME prints the bare name
-cpanr/Test-Harness/t/callbacks.t	DIFF	8	LOUD	#2500 -- TAP::Parser's test-line pattern: an interpolated qr takes the outer /x, "not ok" lines do not parse
-cpanr/Test-Harness/t/errors.t	DIFF	3	LOUD	#2500 -- TAP::Parser's test-line pattern: an interpolated qr takes the outer /x, "not ok" lines do not parse
-cpanr/Test-Harness/t/file.t	DIFF	31	LOUD	#2500 -- TAP::Parser's test-line pattern: an interpolated qr takes the outer /x, "not ok" lines do not parse
+cpanr/Test-Harness/t/callbacks.t	DIFF	8	LOUD	#6158 -- measured on MAIN-READY-136 as #2500 (fixed and closed by s548b after the run; confirm at the next run): TAP::Parser's test-line pattern: an interpolated qr takes the outer /x, "not ok" lines do not parse
+cpanr/Test-Harness/t/errors.t	DIFF	3	LOUD	#6158 -- measured on MAIN-READY-136 as #2500 (fixed and closed by s548b after the run; confirm at the next run): TAP::Parser's test-line pattern: an interpolated qr takes the outer /x, "not ok" lines do not parse
+cpanr/Test-Harness/t/file.t	DIFF	31	LOUD	#6158 -- measured on MAIN-READY-136 as #2500 (fixed and closed by s548b after the run; confirm at the next run): TAP::Parser's test-line pattern: an interpolated qr takes the outer /x, "not ok" lines do not parse
 cpanr/Test-Harness/t/grammar.t	DIFF	3	LOUD	#6141 -- isa_ok with a NAME prints the bare name; behind it #6157: is_deeply fails a parsed (blessed) token against its plain hash (12 rows)
 cpanr/Test-Harness/t/iterators.t	DIFF	3	LOUD	#6141 -- isa_ok with a NAME prints the bare name; behind it rows 8-10: a process iterator's next() skips a line (not reduced)
 cpanr/Test-Harness/t/nested.t	DIFF	2	NOTICE	#6141 -- isa_ok with a NAME prints the bare name
 cpanr/Test-Harness/t/nofork.t	DIFF	1	LOUD	#1924 -- tied(%Config) is undef: PCL's %Config is a plain hash, so t/lib/NoFork.pm dies at load
-cpanr/Test-Harness/t/parse.t	DIFF	3	MODULE-MISSING	#6141 -- isa_ok with a NAME prints the bare name; behind it #2500: a test line parses as Unknown (rows 35-37) and the file stops at row 37 of 294
+cpanr/Test-Harness/t/parse.t	DIFF	3	MODULE-MISSING	#6141 -- isa_ok with a NAME prints the bare name; behind it #2500 (fixed by s548b after the run; #6158): a test line parses as Unknown (rows 35-37) and the file stops at row 37 of 294
 cpanr/Test-Harness/t/parser-subclass.t	DIFF	10	SILENT	#6141 -- isa_ok with a NAME prints the bare name
 cpanr/Test-TAP/t/00-load.t	DIFF	3	NOTICE	#6140 -- the TAP verdicts are perl's; diag() lines on STDOUT, where perl's Test::Builder writes them to STDERR (cl/pcl-test.lisp %tap-out keeps them on stdout for the board runner, #3241)
 cpanr/Text-MediaWiki-Parser/t/02-roundtrip.t	DIFF	9	LOUD	#6143 -- a test name holding # is printed raw (perl escapes it as \#); behind it #6155: list items and rules print as <li>attrs</li> (10 rows)

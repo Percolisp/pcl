@@ -1017,7 +1017,7 @@ distribution with several causes counts under each.
 | a compound assignment as a C-for condition (`$x >>= 1`) stores nothing on a raw slot: an endless load | TIMEOUT | 1 | 8 | #6149 | (g) new; ORDINARY |
 | `%^H` lexical hints | SILENT | 1 | 6 | NS:ns-compile-hints | (f) |
 | a computed `use constant \%h` defines nothing (dropped silently) | SILENT | 1 | 5 | #6147 | (g) new; ORDINARY |
-| a `qr//` interpolated into an `/x` pattern takes the outer /x: TAP::Parser parses no `not ok` line | SILENT | 1 | 4 | #2500 | (e) (in s548b's batch) |
+| measured as #2500: a `qr//` interpolated into an `/x` pattern takes the outer /x, TAP::Parser parses no `not ok` line | SILENT | 1 | 4 | #6158 | (e) #2500, FIXED by s548b after the run; confirm at the next run |
 | a module's first build runs its import twice | LOUD | 1 | 4 | NS:ns-first-run | (f) |
 | a regex code block as a condition, `(?(?{...})yes|no)` (after a heap abort at the default 1 GB) | EXHAUSTED | 1 | 4 | NS:ns-regex-code-blocks | (f) |
 | subs named `\`, `+`; hyper-operator spellings (List::Gen) | LOUD | 1 | 3 | NS:ns-operator-named-subs | (g) new; RARE, listed |
@@ -1043,18 +1043,19 @@ distribution with several causes counts under each.
 | `utf8::is_utf8` answers 1 | LOUD | 1 | 1 | NS:ns-unicode-semantics | (f), (d) |
 
 
+
 **Known against new, by distributions**: of the 73 differing distributions, 45 differ only by causes known before
 the run (a task in the store, a listed entry, or the Test::More design of #6140) and 28 by at least one new cause (18
 by new causes alone).  24 differ ONLY by the two harness causes (#6140 22, #6150 2).  **New**: sixteen tasks --
 fifteen ordinary (#6141-#6149, #6151-#6153, #6155, #6157; #6154's two new faces) and one not reduced (#6156); #6150 is
 tooling; three listed entries (`ns-glob-value-ops`, `ns-tied-hash-scalar`, `ns-operator-named-subs`) and a paragraph
-of `ns-charnames-runtime`.  **Known**: six tasks (#206, #1436, #1924, #2266, #2500, #2610; #2266 got its
+of `ns-charnames-runtime`.  **Known**: six tasks (#206, #1436, #1924, #2266, #2500 -- its four rows now keyed #6158, below --, #2610; #2266 got its
 `frequency: ordinary` from this face) and thirteen listed families; `ns-form-above-64k`'s own revisit condition is
 met (three distributions) and its rows moved to #6154.  **The silent ones** (the SILENT class's causes; the brief's
-"silent first"): #6141, #6143, #6147, #6152, #6155 (new, ordinary); #206, #2266, #2500 (known); #6150 (harness); the
+"silent first"): #6141, #6143, #6147, #6152, #6155, #6157 (new, ordinary); #206, #2266, #2500 (known; #6158); #6150 (harness); the
 listed rare ones.  **Every reproducer is the census's own** (`scratch/s547a/census/repro/` in the s547a worktree, none
 of a distribution's text), probed perl vs PCL; the distributions' own files ran only confined (the run, the reducer,
-three probe legs).  **Behind a first difference** (a row is keyed on its first differing line; the census read the not-ok rows behind the test-name causes): #2500 in Test-Harness `t/bailout.t` and `t/parse.t` (the file stops at row 37 of 294), **#6157 (new, ordinary: is_deeply fails a blessed hash against an equal plain hash)** in `t/grammar.t`, a process iterator that skips a line in `t/iterators.t` (rows 8-10, not reduced), and #6155 in Text-MediaWiki-Parser `t/02-roundtrip.t` -- each named in its row's note.
+three probe legs).  **Behind a first difference** (a row is keyed on its first differing line; the census read the not-ok rows behind the test-name causes): #2500 (fixed by s548b after the run) in Test-Harness `t/bailout.t` and `t/parse.t` (the file stops at row 37 of 294), **#6157 (new, ordinary: is_deeply fails a blessed hash against an equal plain hash)** in `t/grammar.t`, a process iterator that skips a line in `t/iterators.t` (rows 8-10, not reduced), and #6155 in Text-MediaWiki-Parser `t/02-roundtrip.t` -- each named in its row's note.
 
 
 ### 9f. What the third kind says
@@ -1084,3 +1085,17 @@ productive: fifteen new ordinary tasks from one run, against three from the seco
 measurement artefacts that the program kinds could not show -- the Test::More diag stream and the run's directory
 order -- both now tasks, and neither changed after the run.
 
+
+### 9g. After the run: a fix batch merged before this table did (2026-12-06 23:5x)
+
+s548b merged as `689bfe1d` (generation v2-18800) while the census was being written, and the s547a branch was rebased
+onto it.  **THE NUMBER STANDS as measured on MAIN-READY-136** (the reviewing session: the sample is not re-run on the
+new main, not for a check).  Two consequences, both by edit:
+
+* s548b fixed and CLOSED #2500, the cause of four Test-Harness rows (`t/aggregator.t`, `t/callbacks.t`, `t/errors.t`,
+  `t/file.t`).  CLOSE-WITH-ROWS needs them re-caused, and a run may not confirm them, so they are keyed on **#6158**
+  ("confirm at the next CPAN-R run"), their note keeping the measured cause.  The census's own `qr//`-in-`/x`
+  reproducers differed on -136 and are identical to perl on `689bfe1d`.
+* every other task's reproducer (`scratch/s547a/census/repro/` in the s547a worktree) was run ONCE more, perl against
+  the rebased tree (`legs/recheck.sh`, END rc=0 23:52:39): **each still differs** -- #6140-#6149, #6151-#6155,
+  #6157 and #2266.
