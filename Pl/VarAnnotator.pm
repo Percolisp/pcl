@@ -1625,9 +1625,9 @@ sub _arr_alias_list {
 }
 
 sub _tw_stmt_expr {
-  # $INCDEC_ROOT: the statement is a C-for condition, whose ROOT ++/-- keeps
+  # $CFOR_COND: the statement is a C-for condition, whose ROOT ++/-- keeps
   # its raw licence (_is_cfor_cond).
-  my ($ctx, $parts, $native_root, $uctx, $incdec_root) = @_;
+  my ($ctx, $parts, $native_root, $uctx, $cfor_cond) = @_;
   my @parts = grep { ref $_ && $_->significant && !_semi($_) } @$parts;
   return unless @parts;
 
@@ -1669,11 +1669,11 @@ sub _tw_stmt_expr {
   # `.=` write, so the str-buffer verdict sees the same writes Parser2 emits.
   local $ctx->{append_root} =
     ($native_root && append_rest(\@parts)) ? $parts[0]->content : undef;
-  _tw_expr_parse($ctx, \@parts, $native_root, $uctx, $incdec_root);
+  _tw_expr_parse($ctx, \@parts, $native_root, $uctx, $cfor_cond);
 }
 
 sub _tw_expr_parse {
-  my ($ctx, $parts, $native_root, $uctx, $incdec_root) = @_;
+  my ($ctx, $parts, $native_root, $uctx, $cfor_cond) = @_;
   my @parts = grep { ref $_ && $_->significant } @$parts;
   return unless @parts;
 
@@ -1746,8 +1746,9 @@ sub _tw_expr_parse {
     my $bare = _tw_bare_my_decl($expr_o, $root, $decls, $native_root && !$ctx->{seam});
     if (defined $bare) { _use($ctx, $bare, 'undef-decl') }
     else {
-      # read (and deleted) by the ROOT node's _tw_walk alone -- see there
-      local $ctx->{incdec_root} = ($incdec_root && !$ctx->{seam}) ? 1 : 0;
+      # read (and deleted) by the ROOT node's _tw_walk alone -- see there.
+      # (Not `incdec_root`: that key is the root ++/-- COUNT per name.)
+      local $ctx->{cfor_cond_root} = ($cfor_cond && !$ctx->{seam}) ? 1 : 0;
       _tw_walk($ctx, $expr_o, $root, $native_root && !$ctx->{seam}, $uctx, 1);
     }
     1;
@@ -1823,7 +1824,7 @@ sub _tw_walk {
   # The C-for condition's ROOT ++/-- licence (_is_cfor_cond): set by
   # _tw_expr_parse for the root walk only, and taken by its first call -- this
   # one -- so no node below the root, and no nested parse, ever sees it.
-  my $incdec_root = delete $ctx->{incdec_root};
+  my $cfor_cond_root = delete $ctx->{cfor_cond_root};
   my $node = $xo->get_a_node($id);
   my $kids = $xo->get_node_children($id) || [];
 
@@ -1904,7 +1905,7 @@ sub _tw_walk {
       if ($opc eq '++' || $opc eq '--') {
         my $ex  = $xo->get_a_node($kids->[$ex_i]);
         my $exk = $xo->get_node_children($kids->[$ex_i]) || [];
-        if (($root_native || $incdec_root) && ref($ex) eq 'PPI::Token::Symbol' && !@$exk
+        if (($root_native || $cfor_cond_root) && ref($ex) eq 'PPI::Token::Symbol' && !@$exk
             && $ex->content =~ /^\$\w+$/) {
           # `$x++;` / `++$x;` as its OWN statement (A-num regime, task #62):
           # a numeric ±1 write Parser2 lowers via the -raw twin.  Recorded
