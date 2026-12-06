@@ -115,6 +115,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [Writing to `$a`/`$b` inside a sort comparator](#writing-to-ab-inside-a-sort-comparator)
 * [Integers are unbounded: PCL has no 64-bit boundary](#integers-are-unbounded-pcl-has-no-64-bit-boundary--by-design--user-2026-09-07-revisit-pointer-task-1513) — no overflow to NV, no `use integer` wrap, no `%u`/`%d` clamp
 * [`**` returns an exact integer where Perl returns a float (NV)](#-returns-an-exact-integer-where-perl-returns-a-float-nv--fixed-s473d--task-1248b) — **FIXED s473d (#1248(b))**; heading kept as a pointer for older citations
+* [Bitwise operators on strings: PCL has no used-as-a-number flag](#bitwise-operators-on-strings-pcl-has-no-used-as-a-number-flag) — `"12" & "10"` is 8, perl's is the string "10"; listed 2026-12-06
 * [`use integer` — large shift / overflow edge cases](#use-integer--large-shift--overflow-edge-cases) — pointer into the section above
 * [Hex floating-point literals (`0x1.8p+1`)](#hex-floating-point-literals-0x18p1)
 
@@ -3678,6 +3679,73 @@ above, so an implementation of the boundary trips it deliberately.
 `perl-tests/bop.t` for the `use integer` face; s474b for `t/op/numconvert.t`'s
 1446-row shortfall, which is what unified them.  Memory:
 `project_power_op_float_divergence`.
+
+---
+
+<a id="ns-number-flag"></a>
+## Bitwise operators on strings: PCL has no used-as-a-number flag
+
+Ruled not supported 2026-12-06 (the project's owner's rule: what is expensive
+in code, in complexity or in speed is listed, not built).
+
+**Perl behaviour.**  `&`, `|`, `^` and `~` are two operators each: a NUMERIC
+one and a bit-STRING one that works on the characters.  perl chooses by a
+flag every value carries: "this value is a number, or has been USED as a
+number" (`SvNIOKp`).  The text of the value plays no part:
+
+    printf "%vd\n", "12" & "10";        # 49.48 -- the string "10": two string literals
+    my ($p, $q) = ("12", "10");
+    printf "%vd\n", $p & $q;            # 49.48 -- still two strings
+    my $n = "12"; my $u = $n + 0;       # $n has now been used as a number ...
+    print $n & "10";                    # 8     -- ... so this is the numeric operator
+    my @a = ("ab"); my $t = $a[0] + 0;
+    print $a[0] | "  ";                 # 0     -- the same for a string that is not a number at all
+
+**PCL behaviour.**  PCL keeps most strings as plain strings with no such
+flag, so for an operand that is a string it GUESSES from the text: a string
+that looks like a number takes the numeric operator, any other string the
+string operator.
+
+    "12" & "10"                         # PCL 8   (perl "10")
+    "12" | "3"                          # PCL 15  (perl "32")
+    $p & $q   (both "12" / "10")        # PCL 8   (perl "10")
+    $a[0] | "  "   after $a[0] + 0      # PCL "ab" (perl 0)
+    use feature 'bitwise'; "ab" | "cd"  # PCL "cf" (perl 0: under the feature `|` is always numeric)
+
+The guess is right in the cases programs normally have:
+
+* an operand that IS a number (`12 & "10"`, `$count & 1`, `$x + 0 & $y + 0`) -- numeric in both;
+* a numeric-looking string that the program has also used as a number (read
+  from input, compared with `==`, then masked) -- numeric in both;
+* two strings that do not look like numbers (`"AB" | "  "`, a bit vector,
+  packed data) -- the string operator in both;
+* a variable PCL keeps in a box -- an `our` variable, a lexical whose
+  reference is taken, `$!` -- remembers that it was used as a number, as in
+  perl.
+
+It is wrong, silently, in two cases: two numeric-LOOKING strings neither of
+which was ever used as a number (perl: string operator, PCL: numeric), and a
+string that does NOT look like a number but was used as one, held in an
+array or hash element or an ordinary `my` variable (perl: numeric, PCL:
+string).  `use feature 'bitwise'` (on by default from `use v5.28`) is not
+tracked for `&` `|` `^` `~`: they keep guessing.
+
+**What to write instead.**  Say which operator is meant: `$x + 0 & $y + 0`
+is numeric in perl and in PCL; under `use feature 'bitwise'` the dotted
+operators `&.` `|.` `^.` `~.` are always the string ones in both
+(`"12" &. "10"` is `"10"`).
+
+**Rationale.**  Following perl exactly needs the flag on every value,
+including the strings PCL stores raw in elements and plain lexicals (a
+change of the value representation, paid by every program), and removing
+the guess without the flag would turn the common second case above wrong.
+The same missing flag is what a module sees when it inspects a value through
+`B` to tell an integer from a string (`B::svref_2object($ref)->FLAGS`):
+YAML::PP's `!!int` rows are that face.
+
+**Affected tests.**  perl's `t/op/bop.t` rows 27-32 (a string variable and a
+constant string); YAML-PP `t/31.schema.t`, 13 rows.  Were tasks #1040 (the
+literal face) and #3780 (the raw-value face).
 
 ---
 

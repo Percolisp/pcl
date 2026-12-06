@@ -53,3 +53,12 @@
   guess makes the common case (a string that WAS used as a number) wrong.  Options to bring: list it as a known
   difference (the literal-literal case is rare in working programs), or carry the flag (a representation change).
 * After both merge the ordinary list reads 1 (#1040) + whatever #3616 leaves.
+
+## 22:0x  THE OWNER: #1040 is LISTED NOT SUPPORTED
+* `docs/not-supported.md` ns-number-flag written (perl's "used as a number" flag for `& | ^ ~`; both faces, what is
+  right, what to write instead); #1040 and #3780 closed as listed; 13 YAML-PP board rows and `op/bop.t` 27-32
+  re-keyed; ir-spec's pointer; DECIDED `## s548`.  Bars: `tools/ns-ids.pl --check` rc 0; the strict verdict register
+  + the baseline tests + every `Pl/t` file that names not-supported.md: 42 files / 2,132 tests PASS.
+* Triage 910 open, 9 ordinary + 107 rare.  CLAUDE.md "Test Status" says 9.
+* The two fix batches rebase over this when they are told main moved (both edit the board baseline and
+  not-supported.md in other places: no row of theirs is touched).

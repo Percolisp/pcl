@@ -233,10 +233,11 @@ s525u, task #1040).  `box-nv` sets it on every numification, a copy carries
 it, a store clears it, a dualvar is born with it (§3.2a), and the bitwise mode
 decision reads it: `$x = "abc"; $x + 0; $x | "  "` is the NUMERIC op (`0`), as
 in perl.  A translator that drops the caches must keep this bit.  A RAW value
-(an element, a raw slot, a foreach alias of one) has no such bit -- the
-residue is task #3780 -- and a string with no numification history still
-takes the textual `looks-like-number` guess until `use feature 'bitwise'` is
-an emitted fact (#1040, §10 bitwise row).
+(an element, a raw slot, a foreach alias of one) has no such bit, and a
+string with no numification history takes the textual `looks-like-number`
+guess; `use feature 'bitwise'` is not an emitted fact.  Both are LISTED
+not supported since 2026-12-06 (`docs/not-supported.md` ns-number-flag; were
+tasks #1040 and #3780; §10 bitwise row).
 
 When the compiler (VarAnnotator) proves a `my` scalar is only ever written
 raw-value shapes, it emits a **raw slot** instead: a plain host variable

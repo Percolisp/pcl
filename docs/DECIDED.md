@@ -11,6 +11,12 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s548 (2026-12-06, the reviewing session) -- the round merged; three batches at a time; #1040 listed
+- **A bitwise operator on strings decides by the TEXT, not by perl's "used as a number" flag: LISTED NOT SUPPORTED (the owner, 2026-12-06)** -- `"12" & "10"` is 8 in PCL and the string "10" in perl; carrying the flag is a change of the value representation, and removing the guess without it turns the common case wrong.  #1040 (the literal face) and #3780 (the raw-value face) CLOSED as listed; 13 YAML-PP board rows and `op/bop.t` 27-32 re-keyed -> `docs/not-supported.md` ns-number-flag.
+- **#3829 closed with its row**: `is` / `ok` / `like` / `isnt` / `cmp_ok` carry prototypes in Test::More, so a call in their argument slot is in scalar context and nothing is spread; only `is_deeply` spreads (s545b) -> session-log ## Session 548.
+- **Three batches at a time for this session (the owner, 2026-12-06; nothing else runs on the box)**; the default stays two -> `briefs-and-rules-for-claude-subagents/s548/PAUSE-s548.md`.
+- **Kind 3's two clock files go through the recipe's drift pass** (perl alone, before any PCL run): a drifted file leaves F, a distribution with no file left leaves N -> `s548/s547a-run-order.md`.
+
 ## s546 (2026-12-04, the reviewing session) -- the three stopped batches resumed; how the lighter bars are applied
 
 - **The method review's decisions 4 and 5, as applied (on their defaults; the USER has not ruled)**: the EVERYDAY and ROSETTA runs are taken by the reviewing session at the MERGE GATE (`~/pcl-agent-scratch/s546/review/merge-gate.sh`: full gate, Rosetta, everyday twice), a batch no longer owes them; the companion `--all --quick` is taken ONCE by a code batch on its final rebased tree and stands as the merge's when the merge is a fast-forward -- `briefs-and-rules-for-claude-subagents/s546/resume-1204.md`.
