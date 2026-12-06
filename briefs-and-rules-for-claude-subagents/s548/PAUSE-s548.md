@@ -37,3 +37,19 @@
   clock files go through the recipe's drift pass (perl alone, before any PCL run; a drifted file leaves F, a
   distribution with no file left leaves N).  Outputs under `~/pcl-agent-scratch/s548/cpanr/`.
 * NOT PUSHED: main is ahead of origin by the round and the s548 records; the owner was told and has not said to push.
+
+## 21:3x  THE OWNER: THREE BATCHES AT A TIME for now (nothing else runs on the box); push at my discretion
+* Pushed `92c5933f..3cb68941` (the round's merge and the s548 records).  READ ITS CI RUN before the next merge.
+* Two fix batches briefed and started beside s547a's stage 2 -- the open ORDINARY silent wrongs (exit criterion 1:
+  10 open), split by family:
+  - **s548a** (`s548/s548a-prompt.md`, v2-18700, IDs 6220-6239): names and packages -- #4941 (a sub's home package
+    is its compiling package; 11 IO-Compress rows), #4843 (`%_` is main's; 2 Text-CSV rows), #3695 (the stash view
+    lists lexicals; 1 HTTP-Tiny row), #3101 (`defined &NAME` of an imported sub).  Name resolution: the sweep is its gate.
+  - **s548b** (`s548/s548b-prompt.md`, v2-18800, IDs 6240-6259): values -- #971 (compound assignment through
+    `substr` / `vec` on an element), #1956 (`() = LIST`), #2500 (a `qr//` inside a `/x` pattern), #5407 (a
+    dereferenced clear's flush), #3616 (Text-CSV's encoding rows: isolate, fix only what is small).
+* **NOT briefed, a decision for the owner: #1040** (a bitwise operator on two numeric-looking strings).  Its fix
+  needs perl's "used as a number" flag on values PCL keeps as raw strings (#3780); without it, removing the text
+  guess makes the common case (a string that WAS used as a number) wrong.  Options to bring: list it as a known
+  difference (the literal-literal case is rare in working programs), or carry the flag (a representation change).
+* After both merge the ordinary list reads 1 (#1040) + whatever #3616 leaves.
