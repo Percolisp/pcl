@@ -1548,6 +1548,9 @@
                   ;; largest sub-call cost.
                   (%%perl-name (%p-sub-perl-name local-sym))
                   (%%home-pkg  (pcl-pkg-perl-name (symbol-package local-sym))))
+             ;; Unread when a :package fact names the body's package and the
+             ;; sub has no attributes (perl hands those to the NAME's package).
+             (declare (ignorable %%home-pkg))
              (setf (gethash local-sym *p-declared-subs*) :defined)
              (setf (symbol-function local-sym)
                    (lambda ,params

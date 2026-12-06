@@ -481,7 +481,10 @@ the #3695 probe table, `scratch` of s548a):
 * a lexical sub (`my sub f`) is listed under its compiler name
   (`f__lexsub__N`);
 * the `$a` / `$b` globs `use List::Util qw(...)` makes in the importer are not
-  listed, nor a bareword filehandle after its `close`;
+  listed, nor a bareword filehandle after its `close`, nor (in `keys
+  %main::`) a package no `package` statement names -- one only ever spelled
+  in a qualified sub name (`sub palatable::f {...}`), which otherwise reads
+  back by its own name (#3671);
 * a name the TAP layer provides (`ok`, `is`, `like` ...) answers in EVERY
   package once the program loaded Test::More: `*{"Pkg::ok"}{CODE}` and
   `defined &Pkg::ok` are true where perl's are false unless Pkg imported it
