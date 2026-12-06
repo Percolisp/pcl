@@ -3739,13 +3739,14 @@ operators `&.` `|.` `^.` `~.` are always the string ones in both
 including the strings PCL stores raw in elements and plain lexicals (a
 change of the value representation, paid by every program), and removing
 the guess without the flag would turn the common second case above wrong.
-The same missing flag is what a module sees when it inspects a value through
-`B` to tell an integer from a string (`B::svref_2object($ref)->FLAGS`):
-YAML::PP's `!!int` rows are that face.
+What is listed is the choice the bitwise operators make.  What a module
+reads about a value through `B` (`B::svref_2object($ref)->FLAGS`: YAML::PP
+telling an integer from a float from a string) is NOT listed: it is an open
+bug, task #6200.
 
 **Affected tests.**  perl's `t/op/bop.t` rows 27-32 (a string variable and a
-constant string); YAML-PP `t/31.schema.t`, 13 rows.  Were tasks #1040 (the
-literal face) and #3780 (the raw-value face).
+constant string).  Were tasks #1040 (the literal face) and #3780 (the
+raw-value face).
 
 ---
 

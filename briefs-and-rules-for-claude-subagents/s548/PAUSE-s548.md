@@ -62,3 +62,10 @@
 * Triage 910 open, 9 ordinary + 107 rare.  CLAUDE.md "Test Status" says 9.
 * The two fix batches rebase over this when they are told main moved (both edit the board baseline and
   not-supported.md in other places: no row of theirs is touched).
+
+## 22:2x  THE OWNER: the YAML-PP rows stay an OPEN BUG -- #6200
+* The 13 rows (YAML-PP `t/31.schema.t`) re-keyed NS:ns-number-flag -> **#6200**, filed with a probe of my own: 12 are
+  perl's arithmetic turning an integral float operand into an integer (an IV result; `6 / 2` the other way round),
+  seen through B; 1 is a string's number flags.  ns-number-flag now lists the bitwise operators only and points at
+  #6200 for B.  `frequency` rare (my estimate: only a module that asks B sees it), so the count stays 9 ordinary;
+  108 rare.  The strict verdict register and the baseline tests pass (6 files / 234 tests); ns-ids rc 0.
