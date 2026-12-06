@@ -1,4 +1,4 @@
-;;; pcl: pipeline=v2 gen=v2-18800
+;;; pcl: pipeline=v2 gen=v2-18900
 ;;;; Copyright (c) 2025-2026 the PCL authors
 ;;;; This is free software; you can redistribute it and/or modify it under the
 ;;;; same terms as the Perl 5 programming language system itself.
@@ -57,10 +57,10 @@
 (defvar $b (make-p-box nil))
 
 ;; Forward declarations for undeclared package globals
-(p-defcell $bit (make-p-box nil))
-(p-defcell $message (make-p-box nil))
-(p-defcell $name (make-p-box nil))
-(p-defcell $off (make-p-box nil))
+(p-defcell $bit (make-p-box nil) :lexical t)
+(p-defcell $message (make-p-box nil) :lexical t)
+(p-defcell $name (make-p-box nil) :lexical t)
+(p-defcell $off (make-p-box nil) :lexical t)
 (p-defcell warnings::$VERSION (make-p-box nil))
 (p-defcell warnings::%Offsets (make-hash-table :test 'equal))
 
