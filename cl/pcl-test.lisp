@@ -457,6 +457,66 @@
           (let ((s (to-string v)))
             (when (and (stringp s) (plusp (length s))) s)))))))
 
+;;; ─── THE ROW LINE (#6143, s548c) ───────────────────────────────────────────
+;;; In the Test::Builder personality a row is written as Test2::Formatter::TAP
+;;; writes it (assert_tap; Test::Builder::Formatter's no_subtest_space), probed
+;;; 5.40.3: a NAME holding a newline is split on /\n\r?/ (trailing empty pieces
+;;; kept) -- the first piece is the row's name, every further piece its own
+;;; `# PIECE' line after the row (and after its directive); a first piece
+;;; holding `#', or ending in `\', has every `\' doubled and every `#' written
+;;; `\#' (so a harness never reads `# TODO' / `# SKIP' inside a name).  The
+;;; one exception is perl's fast path: a PASSING row with no TODO whose name
+;;; holds neither a newline nor `#' is written raw, a trailing `\' included.
+;;; perl's t/test.pl personality writes the name raw, as before.  Only the
+;;; TAP line changes: the failure log and the skip registry read the raw name.
+(defun %tap-name-pieces (name)
+  "NAME split as perl's split(/\\n\\r?/, NAME, -1): a list of one or more strings."
+  (let ((pieces '()) (start 0) (len (length name)))
+    (loop for nl = (position #\Newline name :start start)
+          while nl
+          do (push (subseq name start nl) pieces)
+          (setf start (1+ nl))
+          (when (and (< start len) (char= (char name start) #\Return))
+            (incf start)))
+    (push (subseq name start) pieces)
+    (nreverse pieces)))
+
+(defun %tap-escape-name (piece)
+  "Every `\\' doubled, then every `#' written `\\#'."
+  (with-output-to-string (o)
+    (loop for c across piece
+          do (cond ((char= c #\\) (write-string "\\\\" o))
+                   ((char= c #\#) (write-string "\\#" o))
+                   (t (write-char c o))))))
+
+(defun %tap-row (verb name directive &optional pass)
+  "Write ONE row: `VERB N[ - NAME][DIRECTIVE]' and, in the Test::Builder
+   personality, NAME's further lines as `# LINE' lines (see above).  NAME is
+   the display string or NIL; DIRECTIVE NIL or its text (` # TODO why')."
+  (if (or (null name) (not *p-test-builder-used*))
+      (%tap-out "~A ~A~@[ - ~A~]~@[~A~]~%" verb *test-count* name directive)
+      (let* ((pieces (%tap-name-pieces name))
+             (first (car pieces))
+             (fast (and pass (null directive) (null (cdr pieces))
+                        (not (find #\# first)))))
+        (when (or (find #\# first)
+                  (and (not fast) (plusp (length first))
+                       (char= (char first (1- (length first))) #\\)))
+          (setf first (%tap-escape-name first)))
+        (%tap-out "~A ~A - ~A~@[~A~]~%" verb *test-count* first directive)
+        (dolist (more (cdr pieces))
+          (%tap-out "# ~A~%" more)))))
+
+(defun %tap-skip-reason (reason)
+  "A skip / todo_skip REASON as the row prints it: in the Test::Builder
+   personality `$why ||= \"\"' and every newline continued as `\\n# '
+   (Test::Builder::skip / todo_skip), NIL for an empty one; else the text."
+  (if *p-test-builder-used*
+      (let ((why (if (and reason (p-true-p reason)) (to-string (unbox reason)) "")))
+        (and (plusp (length why))
+             (ppcre:regex-replace-all "\\n" why (format nil "~%# "))))
+      (and reason (to-string (unbox reason)))))
+
 (defun test-ok (pass name &rest diag)
   (incf *test-count*)
   ;; Record the last test to run (all paths: pass/fail/skip) for crash localization.
@@ -469,17 +529,12 @@
     (when todo
       (let ((dn (test-display-value name)))
         (%test-record-row t pass dn "todo" todo)
+        (%tap-row (if pass "ok" "not ok") dn (format nil " # TODO ~A" todo) pass)
         (cond
           ((not pass)
            (incf *test-todo*)
-           (if dn
-               (%tap-out "not ok ~A - ~A # TODO ~A~%" *test-count* dn todo)
-               (%tap-out "not ok ~A # TODO ~A~%" *test-count* todo))
            (return-from test-ok nil))
           (t
-           (if dn
-               (%tap-out "ok ~A - ~A # TODO ~A~%" *test-count* dn todo)
-               (%tap-out "ok ~A # TODO ~A~%" *test-count* todo))
            (return-from test-ok t))))))
   (let ((entry (%skip-registry-lookup name)))
     ;; Registry says this test is documented not-supported.
@@ -500,28 +555,19 @@
          (return-from test-ok nil))
         (t
          ;; Unexpectedly passes -> emit ok AND flag the stale registry entry.
-         (%tap-out "ok ~A~@[ - ~A~]~%" *test-count* (test-display-value name))
+         (%tap-row "ok" (test-display-value name) nil t)
          (%tap-out "# REGISTRY-STALE: ~A test ~A now passes; drop skip-registry pattern ~S~%"
                    *current-test-file* *test-count* (fourth entry))
          (return-from test-ok t)))))
   (%test-record-row pass pass (test-display-value name) "" nil)
-  (let* ((display-name (test-display-value name))
-         (out (if display-name
-                  (format nil "~A ~A - ~A"
-                          (if pass "ok" "not ok")
-                          *test-count*
-                          display-name)
-                  (format nil "~A ~A"
-                          (if pass "ok" "not ok")
-                          *test-count*))))
-    (%tap-out "~A~%" out)
-    (unless pass
-      (incf *test-failures*)
-      (%test-log-failure *test-count* name diag)
-      (when diag
-        (dolist (d diag)
-          (%tap-out "# ~A~%" d))))
-    pass))
+  (%tap-row (if pass "ok" "not ok") (test-display-value name) nil pass)
+  (unless pass
+    (incf *test-failures*)
+    (%test-log-failure *test-count* name diag)
+    (when diag
+      (dolist (d diag)
+        (%tap-out "# ~A~%" d))))
+  pass)
 
 ;;; ok(test, name)
 (defun pl-ok (test &optional name)
@@ -1180,7 +1226,7 @@
     (dotimes (i n)
       (incf *test-count*)
       (%test-record-row t t nil "skip" r)
-      (%tap-out "ok ~A # skip ~A~%" *test-count* r)))
+      (%tap-out "ok ~A # skip~@[ ~A~]~%" *test-count* (%tap-skip-reason reason))))
   (p-last-dynamic "SKIP"))
 
 ;;; todo_skip(why, count) (#4884): COUNT rows `not ok N # TODO & SKIP WHY` --
@@ -1189,7 +1235,7 @@
 (defun %test-todo-skip-row (why)
   (incf *test-count*)
   (%test-record-row t nil nil "todo_skip" why)
-  (%tap-out "not ok ~A # TODO & SKIP ~A~%" *test-count* why))
+  (%tap-out "not ok ~A # TODO & SKIP~@[ ~A~]~%" *test-count* (%tap-skip-reason why)))
 
 (defun pl-todo_skip (reason &optional count)
   (let ((n (if (and count (%pcl-definedp count)) (truncate (to-number count)) 1))
@@ -1252,7 +1298,9 @@
 (defun pl-subtest (name code &rest args)
   (let ((name (to-string (unbox name)))
         (pass nil) (row-name nil) (skip nil))
-    (%tap-out "# Subtest: ~A~%" name)
+    ;; Test::Builder's `$ctx->note("Subtest: $name")': a NOTE, so a newline
+    ;; in NAME continues as a `# ' line (#6143).
+    (%tap-comment (list (format nil "Subtest: ~A" name)))
     (unwind-protect
          (let ((*tap-indent* (concatenate 'string *tap-indent* "    "))
                (*test-subtest-depth* (1+ *test-subtest-depth*))
@@ -1878,7 +1926,7 @@
        (let ((why (and reason (to-string (unbox reason)))))
          (incf *test-count*)
          (%test-record-row t t nil "skip" why)
-         (%tap-out "ok ~A # skip~@[ ~A~]~%" *test-count* why))
+         (%tap-out "ok ~A # skip~@[ ~A~]~%" *test-count* (%tap-skip-reason reason)))
        1)
 
 ;; ->is_passing: 1 while no assertion has failed, else 0.

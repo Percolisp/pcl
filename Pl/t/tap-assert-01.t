@@ -52,7 +52,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 47;
+plan tests => 48;
 
 sub run_cl {
     my ($code) = @_;
@@ -259,6 +259,27 @@ ok 5 - A reference of type 'CODE' isa 'CODE'
 ok 6 - An object of class 'Regexp' isa 'Regexp'
 # Looks like you failed 2 tests of 6.
 TAP
+
+# #6143 (s548c): a row's NAME is written as Test::Builder's TAP formatter
+# writes it -- `#' as `\#' (and `\' doubled when the name holds `#' or ends in
+# `\' outside the passing fast path), each further line of a name holding a
+# newline as its own `# ' line; a skip reason's and a subtest's note's newline
+# continued with `# '.  The whole STDOUT is perl 5.40.3's, byte for byte.
+# INVERSE: the base printed `a # b', a bare `line2', an empty line after `x',
+# `back\' and bare `lines' / `t' lines.
+is(run_cl(q{use Test::More tests => 7;
+ok(1, "a # b");
+ok(1, "line1\nline2");
+ok(1, "x\n");
+pass("end\\");
+TODO: { local $TODO = "t"; ok(1, "back\\"); }
+SKIP: { skip "two\nlines", 1; }
+subtest "s\nt" => sub { plan tests => 1; ok(1, "in # x") };
+}), join('', map { "$_\n" } '1..7', 'ok 1 - a \# b', 'ok 2 - line1', '# line2',
+          'ok 3 - x', '# ',    # one space: the empty piece after "x\n"
+          'ok 4 - end\\', 'ok 5 - back\\\\ # TODO t', 'ok 6 # skip two', '# lines',
+          '# Subtest: s', '# t', '    1..1', '    ok 1 - in \# x', 'ok 7 - s', '# t'),
+   "a test NAME holding # or a newline is written as Test::Builder writes it (#6143)");
 
 is(run_cl(q{use Test::More tests => 3;
 my $o = bless {}, 'Foo';
