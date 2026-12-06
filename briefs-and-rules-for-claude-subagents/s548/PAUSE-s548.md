@@ -108,3 +108,13 @@
 * s548c and s548d STOPPED ON ORDER with WIP commits and a STOP.md each (`3dbc0aa0`, `bd651edd`); their worktrees kept.
 * CI green on `e9a30df9` and `04fea0c4`.
 * THE HAND-OVER: `s548/resume-after-stop.md` (README first, then #6140, then the two resumes, then the meta review).
+
+## 2026-12-07 01:3x  AFTER THE END: the owner asks for Moo's own test suite on the CPAN board -- s548e
+* Asked "Moo should work?": the 102 distributions kind 3 refused for Moo were refused by the SAMPLE's rule (core-only
+  dependencies), not by PCL.  A probe of my own (has ro / rw / lazy, required, default, isa, extends, around, a
+  Moo::Role with requires / with) is byte-identical to perl on main.  But no standing measurement holds Moo: it is on
+  no board and in no sample; `docs/moo-status.md` is dated June.
+* THE OWNER: add Moo's own test suite to the board.  Brief `s548/s548e-prompt.md` (one dist, 73 t files, a one-time
+  row census; IDs 6300-6329; no code change expected, one cheap filler at most).  An exception to the widening pause
+  of the subset freeze, on the owner's word.
+* `README-proposed.md` sits beside `README.md` on the owner's request, UNTRACKED: never `git add` it.
