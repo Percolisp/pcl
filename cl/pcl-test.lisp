@@ -1488,9 +1488,20 @@
      (%tap-out "ok ~A # skip ~A~%" *test-count* skip))
     (t (test-ok pass (or row-name name)))))
 
+;;; A fork inside the CODE (#6144): Test::Builder keeps `$start_pid' and a
+;;; process other than it writes NO ending -- a child that `exit's or dies
+;;; inside leaves without the child's plan or the parent row; one whose CODE
+;;; returns warns "Forked inside subtest, but subtest never finished!" and
+;;; exits 255 (Test::Builder::subtest, perl 5.40.3).
+(defun %subtest-forked-return (start-pid)
+  (unless (= start-pid (sb-posix:getpid))
+    (p-warn (format nil "Forked inside subtest, but subtest never finished!~%"))
+    (p-exit 255)))
+
 (defun pl-subtest (name code &rest args)
   (let ((name (to-string (unbox name)))
-        (pass nil) (row-name nil) (skip nil))
+        (pass nil) (row-name nil) (skip nil)
+        (start-pid (sb-posix:getpid)))
     ;; Test::Builder's `$ctx->note("Subtest: $name")': a NOTE, so a newline
     ;; in NAME continues as a `# ' line (#6143).
     (%tap-comment (list (format nil "Subtest: ~A" name)))
@@ -1501,12 +1512,16 @@
                (*test-failures* 0) (*test-skipped* 0) (*test-todo* 0)
                (*test-results* (make-array 0 :adjustable t :fill-pointer 0)))
            (unwind-protect
-                (setf skip (catch '%subtest-skip-all
-                             (apply #'p-funcall-ref code args)
-                             nil))
-             (multiple-value-setq (pass row-name skip)
-               (%subtest-close name skip))))
-      (%subtest-report name pass row-name skip))
+                (progn
+                  (setf skip (catch '%subtest-skip-all
+                               (apply #'p-funcall-ref code args)
+                               nil))
+                  (%subtest-forked-return start-pid))
+             (when (= start-pid (sb-posix:getpid))
+               (multiple-value-setq (pass row-name skip)
+                 (%subtest-close name skip)))))
+      (when (= start-pid (sb-posix:getpid))
+        (%subtest-report name pass row-name skip)))
     (if pass 1 0)))
 
 ;;; Helper: split string (must be before pl-diag/pl-note which use it)

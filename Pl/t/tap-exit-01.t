@@ -121,6 +121,41 @@ for my $c (['dt-tests',   "use Test::More tests => 2; ok(1,'a'); ok(1,'b'); done
        "$tag: done_testing's plan line and verdict are Test::Builder's");
 }
 
+# A fork CHILD writes no ending (#6144, s548c): Test::Builder records the
+# ORIGINAL pid when Test::More loads and its _ending does nothing in another
+# process, plan or no plan; a fork inside a subtest leaves the subtest to the
+# parent (a child whose CODE returns warns "Forked inside subtest, but subtest
+# never finished!" and exits 255).  The layer compared $$ with the pid that set
+# the PLAN, so a done_testing program's child (no plan yet) wrote `# Tests were
+# run but no plan ...' and exited 254, and a child leaving a subtest wrote the
+# subtest's plan and parent row.  The TAP rows (every line but the `#' ones)
+# and the exit status are perl's.  INVERSE: on 4b29da03 all three differ.
+sub tap_rows { join "\n", grep { !/^\s*#/ } split /\n/, $_[0] }
+for my $c (['fk-dt',      "use Test::More; ok(1, 'one'); my \$pid = fork;\n"
+                        . "if (\$pid == 0) { open STDOUT, '>', '/dev/null'; exit 0 }\n"
+                        . "waitpid \$pid, 0; is(\$? >> 8, 0, 'child exit 0'); done_testing;\n"],
+           ['fk-subtest', "use Test::More; subtest 'forky' => sub { ok(1, 'in'); my \$pid = fork;\n"
+                        . "  if (\$pid == 0) { exit 0 } waitpid \$pid, 0; is(\$? >> 8, 0, 'child status') };\n"
+                        . "ok(1, 'after'); done_testing;\n"],
+           ['fk-st-ret',  "use Test::More; my \$pid; subtest 'forky' => sub { ok(1, 'in'); \$pid = fork;\n"
+                        . "  if (\$pid == 0) { ok(1, 'in child'); return } waitpid \$pid, 0;\n"
+                        . "  is(\$? >> 8, 0, 'child status') };\n"
+                        . "exit 0 if \$pid == 0; ok(1, 'after'); done_testing;\n"]) {
+    my ($tag, $body) = @$c;
+    my $src = "$workdir/$tag.perl.pl";
+    open(my $s, '>', $src) or die; print {$s} $body; close $s;
+    system("$^X $src >$workdir/$tag.perl.out 2>$workdir/$tag.perl.err");
+    my $perl_rc = $? >> 8;
+    my ($pcl_rc, $pcl_out) = run_pcl($tag, $body);
+    is(tap_rows($pcl_out) . " rc:$pcl_rc", tap_rows(slurp("$workdir/$tag.perl.out")) . " rc:$perl_rc",
+       "$tag: a fork child writes no TAP ending and keeps its own status (#6144)");
+    if ($tag eq 'fk-st-ret') {
+        my ($want) = slurp("$workdir/$tag.perl.err") =~ /^(Forked inside subtest.*)$/m;
+        my ($got)  = slurp("$workdir/$tag.err") =~ /^(Forked inside subtest.*)$/m;
+        is($got, $want, "$tag: a child whose subtest CODE returns says what Test::Builder says (#6144)");
+    }
+}
+
 # The t/test.pl ending (the TAP layer preloaded, no `use Test::More`): no status
 # of its own, and a non-zero entry status announced by the PCL fact line.
 {
