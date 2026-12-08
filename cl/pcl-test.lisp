@@ -38,21 +38,98 @@
    expects its `ok' through the re-open), so a file that never imports
    Test::More keeps writing to *standard-output*.")
 
+(defvar *tap-err-stream* nil
+  "Test::More's OWN failure stream (#6140): a dup of descriptor 2 taken with
+   *tap-stream*, as Test::Builder dups STDERR at load (`open $Testerr,
+   \">&STDERR\"').  NIL until then -- perl's t/test.pl writes its diagnostics
+   to the CURRENT STDERR.")
+
 (defun %tap-open-stream ()
-  "Take the TAP layer's dup of descriptor 1, once per process (#3530).  It
-   carries the STDOUT layers in force NOW (perl's dup inherits the layers of
-   the moment it is taken, not a later binmode) and is AUTOFLUSHED, as
-   Test::Builder autoflushes its handles AND the program's STDOUT -- which is
-   also set here, so a program line and a TAP line keep their order on one
-   descriptor through two streams."
+  "Take the TAP layer's dups of descriptors 1 and 2, once per process (#3530,
+   #6140).  Each carries the layers of its handle in force NOW (perl's dup
+   inherits the layers of the moment it is taken, not a later binmode) and is
+   AUTOFLUSHED, as Test::Builder autoflushes its handles AND the program's
+   STDOUT -- which is also set here, so a program line and a TAP line keep
+   their order on one descriptor through two streams, and a run with `2>&1'
+   keeps perl's order of rows and diagnostics."
   (unless *tap-stream*
     (finish-output *standard-output*)
     (setf *tap-stream*
           (sb-sys:make-fd-stream (sb-posix:dup 1) :output t :buffering :full
                                  :external-format (stream-external-format
                                                    sb-sys:*stdout*)))
+    (setf *tap-err-stream*
+          (sb-sys:make-fd-stream (sb-posix:dup 2) :output t :buffering :full
+                                 :external-format (stream-external-format
+                                                   sb-sys:*stderr*)))
     (setf (gethash *tap-stream* *p-autoflush-handles*) t
+          (gethash *tap-err-stream* *p-autoflush-handles*) t
           (gethash *standard-output* *p-autoflush-handles*) t)))
+
+;;; ─── THE TWO STREAMS AND THE ONE DECISION POINT (#6140, s548c) ─────────────
+;;; perl writes a TAP run to TWO streams (Test2::Formatter::TAP's OUT_STD /
+;;; OUT_ERR; t/test.pl's `_diag' is `$TODO ? _print : _print_stderr'): rows,
+;;; plans, `Bail out!', `note' and `# Subtest:' to STDOUT; `diag', a failing
+;;; row's diagnostics and the ending's `# Looks like ...' lines to STDERR --
+;;; to STDOUT again while a TODO is in force.  A line's writer says WHAT it
+;;; writes (%tap-out a row, %tap-diag a diagnostic); %tap-stream-for alone
+;;; says WHERE.  PCL_TAP_DIAG=stdout (read once per process) is the runners'
+;;; switch: every line on the TAP stream, byte for byte as before #6140 (the
+;;; board, the sweep and the companion read a failing row's got / expected
+;;; from the lines after it, #3241) -- a redirected output is ignored there,
+;;; as it was.
+(defvar *tap-diag-mode* nil
+  "NIL until the first TAP line reads PCL_TAP_DIAG; then :STDERR (unset, empty
+   or `stderr': perl's two streams) or :STDOUT (the runners' single stream).")
+
+(defun %tap-diag-mode ()
+  (or *tap-diag-mode*
+      (let ((v (sb-posix:getenv "PCL_TAP_DIAG")))
+        (setf *tap-diag-mode*
+              (cond ((or (null v) (string= v "") (string= v "stderr")) :stderr)
+                    ((string= v "stdout") :stdout)
+                    (t (p-die (format nil "PCL: PCL_TAP_DIAG=~A: the value must be stdout or stderr~%"
+                                      v))))))))
+
+;; Defined further down; declared so the text load of this file does not warn.
+(declaim (ftype function %current-todo %tap-comment))
+
+(defvar *tap-handles* (vector nil nil nil)
+  "The handles a program SET with Test::Builder's output / failure_output /
+   todo_output (indices 0 1 2; NIL = the layer's own stream).  Read by
+   %tap-stream-for only; written by %tap-handle-method only.")
+
+(defun %tap-stream-for (kind)
+  "THE decision point (#6140): the stream, or the handle a program set, that a
+   TAP line of KIND goes to.  KIND :OUT -- a row and its name's continuation
+   lines, a plan, a skip, `note', `# Subtest:', `Bail out!', PCL's fact lines;
+   :DIAG -- `diag', a failing row's diagnostics, the ending's closing lines."
+  (let ((out (or *tap-stream* *standard-output*)))
+    (cond
+      ((eq (%tap-diag-mode) :stdout) out)
+      ((eq kind :out) (or (svref *tap-handles* 0) out))
+      ((not (eq kind :diag))
+       (error "PCL internal: %tap-stream-for: a TAP line of kind ~S" kind))
+      ((%current-todo) (or (svref *tap-handles* 2) out))
+      (t (or (svref *tap-handles* 1) *tap-err-stream* *error-output*)))))
+
+(defun %tap-write (kind control args)
+  "The ONE writer behind %tap-out and %tap-diag."
+  (let ((target (%tap-stream-for kind))
+        (text (%tap-indent-lines (apply #'format nil control args))))
+    (if (streamp target)
+        (progn
+          (%p-with-wide-upgrade (%p-out-string text target nil))
+          (%p-maybe-autoflush target))
+        ;; A handle the program set: Test::Builder's _print_to_fh, `local($\,
+        ;; $\", $,) = (undef, ' ', '')' and a print (ties, layers, buffering
+        ;; its own).
+        (let ((fh (%p-out-fh-or-fail target "print")))
+          (when fh (%p-write-list fh (list text) nil "print"))))))
+
+(defun %tap-diag (control &rest args)
+  "A DIAGNOSTIC line (#6140): `diag', a failing row's lines, the ending's."
+  (%tap-write :diag control args))
 
 (defun %tap-out (control &rest args)
   "Every TAP line this layer emits, through ONE writer (task #1115).
@@ -81,15 +158,11 @@
    THE STREAM (#3530): Test::More's own dup of descriptor 1 once a package has
    `use'd Test::More (*tap-stream*), so a program that closes or re-opens
    STDOUT never loses a TAP line; otherwise the current STDOUT, which is what
-   perl's t/test.pl prints to.  The diagnostics stay on this stream, NOT on a
-   dup of descriptor 2 as Test::Builder writes them: the board runner reads
-   the TAP from stdout alone (#3241) and takes each failing row's got /
-   expected from the diagnostic lines after it."
-  (let ((stream (or *tap-stream* *standard-output*)))
-    (%p-with-wide-upgrade
-     (%p-out-string (%tap-indent-lines (apply #'format nil control args))
-                    stream nil))
-    (%p-maybe-autoflush stream)))
+   perl's t/test.pl prints to -- or the handle a program set with
+   Test::Builder->output.  A DIAGNOSTIC is not written here but by %tap-diag,
+   to the stream perl writes it to (#6140, %tap-stream-for: STDERR's side by
+   default, this stream under PCL_TAP_DIAG=stdout -- the runners' switch)."
+  (%tap-write :out control args))
 
 ;;; Test state
 (defvar *test-count* 0)
@@ -523,6 +596,44 @@
              (ppcre:regex-replace-all "\\n" why (format nil "~%# "))))
       (and reason (to-string (unbox reason)))))
 
+;;; A FAILING row's diagnostics (#6140): Test::Builder::ok writes `#   Failed
+;;; test 'NAME'' and `#   at FILE line N.' (`#   Failed test at FILE line N.'
+;;; for a row without a name; `Failed (TODO)' inside a TODO) and then the
+;;; assertion's own lines, all as `diag' -- to STDERR, to STDOUT inside a TODO.
+;;; FILE and line are its `caller': $Test::Builder::Level frames up from the
+;;; statement that called the assertion.  The header and a TODO row's lines are
+;;; written only on perl's streams: PCL_TAP_DIAG=stdout keeps the runners' stream
+;;; as it was before #6140 (no header; a failing TODO row with no lines).
+(defun %tap-caller-location ()
+  "(values FILE LINE) of the row's caller; LINE NIL when no location was
+   recorded (a program built without line tracking)."
+  (let* ((lv (%p-symref-scalar-value "Test::Builder::Level"))
+         (level (if (%pcl-definedp lv) (truncate (to-number lv)) 1))
+         (depth (- *pcl-sub-call-depth* (- level 2))))
+    (multiple-value-bind (file line)
+        (if (or (<= level 1) (< depth 1))
+            (values (%p-src-file-name) *p-src-line*)
+            (%p-frame-location depth))
+      (values file (and (integerp line) (plusp line) line)))))
+
+(defun %tap-failure-diag (name todo diag)
+  "The lines after a failing row NAME (the display string or NIL); TODO true
+   inside a TODO; DIAG the assertion's own lines."
+  (let ((perl-streams (eq (%tap-diag-mode) :stderr)))
+    (when (and perl-streams *p-test-builder-used*)
+      (multiple-value-bind (file line) (%tap-caller-location)
+        (let ((msg (if todo "Failed (TODO)" "Failed")))
+          (cond ((null name)
+                 (%tap-comment (list (format nil "  ~A test~@[ at ~A line ~A~]."
+                                             msg (and line file) line))
+                               :diag))
+                (t (%tap-comment (list (format nil "  ~A test '~A'" msg name)) :diag)
+                   (when line
+                     (%tap-diag "#   at ~A line ~A.~%" file line)))))))
+    (when (or perl-streams (not todo))
+      (dolist (d diag)
+        (%tap-diag "# ~A~%" d)))))
+
 (defun test-ok (pass name &rest diag)
   (incf *test-count*)
   ;; Record the last test to run (all paths: pass/fail/skip) for crash localization.
@@ -539,6 +650,7 @@
         (cond
           ((not pass)
            (incf *test-todo*)
+           (%tap-failure-diag dn t diag)
            (return-from test-ok nil))
           (t
            (return-from test-ok t))))))
@@ -570,9 +682,7 @@
   (unless pass
     (incf *test-failures*)
     (%test-log-failure *test-count* name diag)
-    (when diag
-      (dolist (d diag)
-        (%tap-out "# ~A~%" d))))
+    (%tap-failure-diag (test-display-value name) nil diag))
   pass)
 
 ;;; ok(test, name)
@@ -607,7 +717,7 @@
            (unbox x))
           (t x)))
     (error (e)
-      (%tap-out "### test-to-scalar ERROR: ~A~%" e)
+      (%tap-diag "### test-to-scalar ERROR: ~A~%" e)
       (force-output)
       x)))
 
@@ -1461,7 +1571,7 @@
      (values t nil skip))
     ((zerop *test-count*)
      (%tap-out "1..0~%")
-     (%tap-out "# No tests run!~%")
+     (%tap-diag "# No tests run!~%")
      (values nil (format nil "No tests run for subtest \"~A\"" name) nil))
     (t
      (when (or *test-no-plan* (null *test-planned*))
@@ -1469,12 +1579,12 @@
      (let ((planned (and *test-planned* (not *test-no-plan*)
                          (truncate (to-number *test-planned*)))))
        (when (and planned (/= planned *test-count*))
-         (%tap-out "# Looks like you planned ~A test~:P but ran ~A.~%"
-                   planned *test-count*))
+         (%tap-diag "# Looks like you planned ~A test~:P but ran ~A.~%"
+                    planned *test-count*))
        (when (plusp *test-failures*)
-         (%tap-out "# Looks like you failed ~A test~:P of ~A~:[~; run~].~%"
-                   *test-failures* *test-count*
-                   (and planned (/= planned *test-count*))))
+         (%tap-diag "# Looks like you failed ~A test~:P of ~A~:[~; run~].~%"
+                    *test-failures* *test-count*
+                    (and planned (/= planned *test-count*))))
        (values (and (zerop *test-failures*)
                     (or (null planned) (= planned *test-count*)))
                nil nil)))))
@@ -1539,18 +1649,19 @@
 ;;; and comments each LINE of the result (#3245's sibling: `diag(@lines)`
 ;;; printed ARRAY(0x..)).  ONE trailing newline ends the last line rather than
 ;;; starting an empty one (#4883, probed 5.40.3: `diag "x\n"` is `# x`, `note
-;;; "\n\n"` two `# ` lines, `diag ""` one).
-(defun %tap-comment (args)
+;;; "\n\n"` two `# ` lines, `diag ""` one).  KIND is the line's kind (#6140): :DIAG
+;;; for `diag', :OUT for `note' and a subtest's heading.
+(defun %tap-comment (args &optional (kind :out))
   (when args
     (let ((msg (format nil "~{~A~}" (mapcar #'to-string (%test-flat-values args)))))
       (when (and (plusp (length msg))
                  (char= (char msg (1- (length msg))) #\Newline))
         (setf msg (subseq msg 0 (1- (length msg)))))
       (dolist (line (split-string msg '(#\Newline)))
-        (%tap-out "# ~A~%" line)))))
+        (%tap-write kind "# ~A~%" (list line))))))
 
 (defun pl-diag (&rest args)
-  (%tap-comment args))
+  (%tap-comment args :diag))
 
 (defun pl-note (&rest args)
   (%tap-comment args))
@@ -1586,9 +1697,9 @@
   "Test::Builder's announcement of a status REAL the run was already leaving
    with; answers REAL, which the ending keeps."
   (if (zerop count)
-      (%tap-out "# Looks like your test exited with ~A before it could output anything.~%"
-                real)
-      (%tap-out "# Looks like your test exited with ~A just after ~A.~%" real count))
+      (%tap-diag "# Looks like your test exited with ~A before it could output anything.~%"
+                 real)
+      (%tap-diag "# Looks like your test exited with ~A just after ~A.~%" real count))
   real)
 
 (defun %test-builder-plan-verdict (plan count failed)
@@ -1596,10 +1707,10 @@
    the plan's count (a no_plan run's plan is printed now, from COUNT)."
   (let ((extra (- count plan)))
     (unless (zerop extra)
-      (%tap-out "# Looks like you planned ~A test~:P but ran ~A.~%" plan count))
+      (%tap-diag "# Looks like you planned ~A test~:P but ran ~A.~%" plan count))
     (when (plusp failed)
-      (%tap-out "# Looks like you failed ~A test~:P of ~A~:[~; run~].~%"
-                failed count (/= extra 0)))
+      (%tap-diag "# Looks like you failed ~A test~:P of ~A~:[~; run~].~%"
+                 failed count (/= extra 0)))
     (cond ((plusp failed) (min failed 254))
           ((/= extra 0) 255)
           (t 0))))
@@ -1614,12 +1725,12 @@
     (cond
       ((or *test-ended-early* (not (or plan (plusp count) (plusp failed)))) nil)
       ((and (null plan) (plusp count))
-       (%tap-out "# Tests were run but no plan was declared and done_testing() was not seen.~%")
+       (%tap-diag "# Tests were run but no plan was declared and done_testing() was not seen.~%")
        (cond ((plusp real) (%test-builder-exited real count))
              ((plusp failed) (min failed 254))
              (t 254)))
       ((plusp real) (%test-builder-exited real count))
-      ((zerop count) (%tap-out "# No tests run!~%") 255)
+      ((zerop count) (%tap-diag "# No tests run!~%") 255)
       (t
        (when (eq plan :no-plan)
          (%tap-out "1..~A~%" count)
@@ -1634,10 +1745,10 @@
    fresh_perl / runperl CHILD too, and a child that exits 1 from a BEGIN
    prints exactly what perl's does (perl-tests/blocks.t's `BEGIN{exit 1}')."
   (when (and *test-planned* (/= *test-count* *test-planned*))
-    (%tap-out "# Looks like you planned ~A tests but ran ~A.~%"
-              *test-planned* *test-count*))
+    (%tap-diag "# Looks like you planned ~A tests but ran ~A.~%"
+               *test-planned* *test-count*))
   (when (and (plusp real) (or *test-planned* *test-no-plan* (plusp *test-count*)))
-    (%tap-out "# PCL-EXIT status=~A after=~A~%" real *test-count*))
+    (%tap-diag "# PCL-EXIT status=~A after=~A~%" real *test-count*))
   (when *test-no-plan*
     (%tap-out "1..~A~%" *test-count*))
   nil)
@@ -1656,10 +1767,13 @@
           ;; fires both on a clean EOF and on an unhandled condition under
           ;; --non-interactive, and cannot itself tell which).  The *sweep* knows
           ;; the SBCL exit code and refines this into either "crashed mid-file
-          ;; (crash site ~test N+1)" or "reached EOF but under-counted".
+          ;; (crash site ~test N+1)" or "reached EOF but under-counted".  Like
+          ;; PCL-EXIT it is a line for the RUNNERS, written as a diagnostic
+          ;; (#6140): on their single stream under PCL_TAP_DIAG=stdout, on
+          ;; STDERR otherwise -- never a line on a program's STDOUT perl lacks.
           (when (and *test-planned* (< *test-count* *test-planned*))
-            (%tap-out "# PCL-INCOMPLETE last=~A planned=~A desc=~A~%"
-                      *test-count* *test-planned* (or *last-test-name* "?"))
+            (%tap-diag "# PCL-INCOMPLETE last=~A planned=~A desc=~A~%"
+                       *test-count* *test-planned* (or *last-test-name* "?"))
             (force-output))))
       *end-blocks*)
 
@@ -2041,19 +2155,62 @@
        (declare (ignore args))
        (%test-builder))
 
-;; Real Test::Builder: output = STDOUT, failure_output = STDERR,
-;; todo_output = STDOUT.
+;; ->output / ->failure_output / ->todo_output (#6140): the three streams
+;; %tap-stream-for reads.  A SETTER is Test::Builder::_new_fh: a filehandle
+;; (a glob, a glob reference, an IO object, a lexical or tied handle) is kept
+;; as it is; a SCALAR reference is opened for appending in memory; anything
+;; else is a file NAME opened for writing and autoflushed; an open that fails
+;; dies as perl's croak does.  The GETTER answers what was set, else the
+;; layer's own stream in a handle -- so `binmode($builder->failure_output,
+;; ':utf8')' re-layers the stream the diagnostics really go to (in place,
+;; #2777).  Under PCL_TAP_DIAG=stdout (the runners' single stream) a setter is
+;; ignored and a getter answers the handle NAME, as before #6140: real
+;; Test::Builder's defaults, STDOUT / STDERR / STDOUT.
+(defun %tap-new-fh-1 (v)
+  "V: the argument's VALUE -- a reference (an is-ref box), a stream, a glob,
+   a string."
+  (cond
+    ((and (p-box-p v) (p-box-is-ref v) (p-box-p (p-box-value v)))
+     (let ((h (make-p-box nil)))
+       (unless (p-true-p (%p-open-impl h ">>" v t))
+         (p-die (format nil "Can't open scalar ref ~A: ~A~%" (to-string v) (to-string (p-errno-string)))))
+       h))
+    ((and (not (stringp v)) (not (numberp v)) (ignore-errors (p-get-stream v))) v)
+    (t
+     (let ((h (make-p-box nil)))
+       (unless (p-true-p (%p-open-impl h ">" (to-string v) t))
+         (p-die (format nil "Can't open test output log ~A: ~A~%" (to-string v) (to-string (p-errno-string)))))
+       (setf (gethash (p-get-stream h) *p-autoflush-handles*) t)
+       h))))
+
+(defun %tap-new-fh (a)
+  (let ((v (if (and (p-box-p a) (not (p-box-is-ref a))) (p-box-value a) a)))
+    (%tap-new-fh-1 v)))
+
+(defun %tap-handle-method (index args)
+  "Test::Builder's output (INDEX 0), failure_output (1), todo_output (2)."
+  (let ((a (first args)))
+    (cond
+      ((eq (%tap-diag-mode) :stdout)
+       (make-p-box (if (= index 1) "STDERR" "STDOUT")))
+      (t
+       (when (and args (%pcl-definedp a))
+         (setf (svref *tap-handles* index) (%tap-new-fh a)))
+       (or (svref *tap-handles* index)
+           (let ((own (if (= index 1) *tap-err-stream* *tap-stream*)))
+             (make-p-box (or own (if (= index 1) "STDERR" "STDOUT")))))))))
+
 (defun |Test::Builder|::pl-output (self &rest args)
-       (declare (ignore self args))
-       (make-p-box "STDOUT"))
+       (declare (ignore self))
+       (%tap-handle-method 0 args))
 
 (defun |Test::Builder|::pl-failure_output (self &rest args)
-       (declare (ignore self args))
-       (make-p-box "STDERR"))
+       (declare (ignore self))
+       (%tap-handle-method 1 args))
 
 (defun |Test::Builder|::pl-todo_output (self &rest args)
-       (declare (ignore self args))
-       (make-p-box "STDOUT"))
+       (declare (ignore self))
+       (%tap-handle-method 2 args))
 
 
 ;;; Test::More's functions ARE subs in the Test::More stash (#3245): perl's

@@ -98,6 +98,8 @@ my $log_dir = $ENV{PCL_TEST_LOG_DIR} || "$project_root/.faillog";
 $log_dir = "$project_root/$log_dir" unless $log_dir =~ m{^/};
 system("rm -rf \Q$log_dir\E"); mkdir $log_dir;
 $ENV{PCL_TEST_LOG_DIR} = $log_dir;   # inherited by all forked children / system() calls
+# The TAP layer's diagnostics stay on the TAP stream these verdicts read (#6140, #3241).
+$ENV{PCL_TAP_DIAG} //= 'stdout';
 
 # Fresh saved core for the fresh_perl_*/runperl CHILDREN (see PCLPERL below):
 # without it every child source-loads the runtime (~1.2s+), and files with

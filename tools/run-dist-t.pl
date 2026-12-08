@@ -95,6 +95,8 @@ my $iflags = join " ", map { "-I$_" } @inc;
 # is not PCL's.  Every path this script passes on is absolute.
 # A relative PCL_ORACLE_CACHE names a directory under the CALLER's cwd, not the dist's.
 $ENV{PCL_ORACLE_CACHE} = File::Spec->rel2abs($ENV{PCL_ORACLE_CACHE}) if defined $ENV{PCL_ORACLE_CACHE};
+# The TAP layer's diagnostics stay on the TAP stream these verdicts read (#6140, #3241).
+$ENV{PCL_TAP_DIAG} //= 'stdout';
 chdir $dist or die "cannot chdir to $dist: $!\n";
 
 my $lisp = "/tmp/run-dist-t_$$.lisp";

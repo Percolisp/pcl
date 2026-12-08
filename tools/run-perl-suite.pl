@@ -196,6 +196,8 @@ if (!$ENV{PCL_SUITE_SCOPED}
 }
 
 my $root    = abs_path(dirname(abs_path($0)) . "/..");
+# The TAP layer's diagnostics stay on the TAP stream these verdicts read (#6140, #3241).
+$ENV{PCL_TAP_DIAG} //= 'stdout';
 my $pl2cl   = "$root/pl2cl";
 my $runtime = "$root/cl/pcl-runtime.lisp";
 my $testlib = "$root/cl/pcl-test.lisp";
