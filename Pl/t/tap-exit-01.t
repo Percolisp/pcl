@@ -202,9 +202,17 @@ sub streams { my ($r) = @_; "rc:$r->{rc}\n--STDOUT--\n$r->{out}--STDERR--\n$r->{
     my ($p4, $c4) = run_both('st-todo', "use Test::More tests => 2;\nTODO: {\n  local \$TODO = 'later';\n"
                                       . "  ok(0, 'not yet');\n  diag('in the todo');\n}\nok(1, 'a');\n");
     is(streams($c4), streams($p4), 'st-todo: a failing TODO row writes `Failed (TODO) test` and its diag on STDOUT (#6140)');
-    # (e) a failing row outside a TODO: its `Failed test` header, `at` line and the ending on STDERR.
-    my ($p5, $c5) = run_both('st-fail', "use Test::More tests => 3;\nok(1, 'a');\nok(0, 'b');\nok(0);\nnote('a note');\n");
-    is(streams($c5), streams($p5), 'st-fail: a failing row\'s header and the ending on STDERR, `note` on STDOUT (#6140)');
+    # (e) a failing row outside a TODO: its `Failed test` header, `at` line and the ending on STDERR --
+    # under a harness (HARNESS_ACTIVE) a header that follows a STDOUT line starts with an empty line
+    # (Test2::Formatter::TAP); without one it does not.  Both ways, so the row does not depend on prove.
+    my $fail = "use Test::More tests => 3;\nok(1, 'a');\nok(0, 'b');\nok(0);\nnote('a note');\n";
+    for my $harness (1, 0) {
+        local $ENV{HARNESS_ACTIVE} = $harness ? 1 : undef;
+        delete $ENV{HARNESS_ACTIVE} unless $harness;
+        my ($p5, $c5) = run_both("st-fail$harness", $fail);
+        is(streams($c5), streams($p5), "st-fail (HARNESS_ACTIVE " . ($harness ? 'set' : 'unset')
+           . "): a failing row's header and the ending on STDERR, `note` on STDOUT (#6140)");
+    }
 }
 
 # The t/test.pl ending (the TAP layer preloaded, no `use Test::More`): no status

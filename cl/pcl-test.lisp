@@ -103,29 +103,65 @@
   "THE decision point (#6140): the stream, or the handle a program set, that a
    TAP line of KIND goes to.  KIND :OUT -- a row and its name's continuation
    lines, a plan, a skip, `note', `# Subtest:', `Bail out!', PCL's fact lines;
-   :DIAG -- `diag', a failing row's diagnostics, the ending's closing lines."
+   :DIAG -- `diag', a failing row's diagnostics, the ending's closing lines.
+   The second value names the SIDE (Test::Builder's handle): :OUT (output),
+   :ERR (failure_output) or :TODO (todo_output)."
   (let ((out (or *tap-stream* *standard-output*)))
     (cond
-      ((eq (%tap-diag-mode) :stdout) out)
-      ((eq kind :out) (or (svref *tap-handles* 0) out))
+      ((eq (%tap-diag-mode) :stdout) (values out :out))
+      ((eq kind :out) (values (or (svref *tap-handles* 0) out) :out))
       ((not (eq kind :diag))
        (error "PCL internal: %tap-stream-for: a TAP line of kind ~S" kind))
-      ((%current-todo) (or (svref *tap-handles* 2) out))
-      (t (or (svref *tap-handles* 1) *tap-err-stream* *error-output*)))))
+      ((%current-todo) (values (or (svref *tap-handles* 2) out) :todo))
+      (t (values (or (svref *tap-handles* 1) *tap-err-stream* *error-output*) :err)))))
+
+(defvar *tap-last-target* nil
+  "The target the last TAP line went to (Test2::Formatter::TAP's _LAST_FH);
+   NIL = nothing written yet, which reads as the OUTPUT side.")
+
+(defun %tap-failed-header-p (raw)
+  "RAW (a line before its subtest indentation) is a `Failed test' header:
+   perl's /^#\\s*Failed( \\(TODO\\))? test / (Test2::Formatter::TAP)."
+  (and (plusp (length raw))
+       (char= (char raw 0) #\#)
+       (let ((rest (string-left-trim '(#\Space #\Tab #\Newline #\Return #\Page)
+                                     (subseq raw 1))))
+         (or (eql 0 (search "Failed test " rest))
+             (eql 0 (search "Failed (TODO) test " rest))))))
+
+(defun %tap-harness-gap-p (side target raw)
+  "Test2::Formatter::TAP's one stream rule: under HARNESS_ACTIVE a `Failed
+   test' header written to the FAILURE side right after a line that went to
+   another handle starts with an empty line (the TAP parser's display).  A
+   TODO row's lines are on the TODO side and get none; under the switch every
+   line is on one side and gets none."
+  (and (eq side :err)
+       *p-test-builder-used*
+       (not (eq target (or *tap-last-target* (values (%tap-stream-for :out)))))
+       (%tap-failed-header-p raw)
+       (p-true-p (%p-env-read "HARNESS_ACTIVE"))))
 
 (defun %tap-write (kind control args)
   "The ONE writer behind %tap-out and %tap-diag."
-  (let ((target (%tap-stream-for kind))
-        (text (%tap-indent-lines (apply #'format nil control args))))
-    (if (streamp target)
-        (progn
-          (%p-with-wide-upgrade (%p-out-string text target nil))
-          (%p-maybe-autoflush target))
-        ;; A handle the program set: Test::Builder's _print_to_fh, `local($\,
-        ;; $\", $,) = (undef, ' ', '')' and a print (ties, layers, buffering
-        ;; its own).
-        (let ((fh (%p-out-fh-or-fail target "print")))
-          (when fh (%p-write-list fh (list text) nil "print"))))))
+  (multiple-value-bind (target side) (%tap-stream-for kind)
+    (let* ((raw (apply #'format nil control args))
+           (text (if (%tap-harness-gap-p side target raw)
+                     (concatenate 'string (string #\Newline) (%tap-indent-lines raw))
+                     (%tap-indent-lines raw))))
+      (setf *tap-last-target* target)
+      (%tap-write-text target text))))
+
+(defun %tap-write-text (target text)
+  "Write TEXT to TARGET: the layer's own stream, or a handle the program set."
+  (if (streamp target)
+      (progn
+        (%p-with-wide-upgrade (%p-out-string text target nil))
+        (%p-maybe-autoflush target))
+      ;; A handle the program set: Test::Builder's _print_to_fh, `local($\,
+      ;; $\", $,) = (undef, ' ', '')' and a print (ties, layers, buffering
+      ;; its own).
+      (let ((fh (%p-out-fh-or-fail target "print")))
+        (when fh (%p-write-list fh (list text) nil "print")))))
 
 (defun %tap-diag (control &rest args)
   "A DIAGNOSTIC line (#6140): `diag', a failing row's lines, the ending's."
