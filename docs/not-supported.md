@@ -1966,7 +1966,9 @@ is printed), `KA - 1` and `KA -1` read `KA(-1)` (6), and `-KA` is the string
 when the list spells them: a hash literal `{ A => 1 }` or `+{ A => 1 }`,
 `(NAME => VALUE)` with a computed value, and the keys of `{ map { ($_ =>
 ...) } qw(A B) }` (`Pl::Parser::use_constant_read`, the one reading of the
-statement).  Write `KA()` where the name is built from data.
+statement); a spelled name may carry a package part, `"rua::rua" => 2` or
+`"toru'toru" => 3`, and defines that package's constant, as perl's.  Write
+`KA()` where the name is built from data.
 
 A literal `use constant` is folded by the compiler and never loads
 `constant.pm`, so `$INC{'constant.pm'}` is not set by it (perl sets it); a

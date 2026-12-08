@@ -3233,7 +3233,12 @@ The parse knows the names only where the list SPELLS them
 f())` are ordinary pairs, and the keys of `{ map { ($_ => ...) } qw(A B) }`
 get the zero-argument record without a fold; a name built from data is a
 call only with parentheses or `&` in the positions
-`docs/not-supported.md` ns-computed-constant-names lists.  Example: `my %c;
+`docs/not-supported.md` ns-computed-constant-names lists.  A NAME may carry a
+package part, `::` or the old `'`, quoted or bare (`"rua::rua" => 2`): it is
+that package's constant, in the compiler's static path and in the shipped
+module's `import` alike (perl's split, `(.*)(?:::|')(?=.)`), and a literal's
+fold belongs to that package (a bare `rua` folds inside package `rua`, never in
+the declaring one).  Example: `my %c;
 BEGIN { %c = (KA => 6) } use constant \%c;` → `(p-use "constant" :import-args
 (p-backslash %c))`, and `KA()` is 6.
 
