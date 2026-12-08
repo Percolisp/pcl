@@ -308,6 +308,12 @@ tools/run-perl-suite.pl --all --jobs 4           # full: AT LEAST ONCE PER ROUND
 # A runner chooses WHAT to load, never HOW SBCL starts — one drifting runner
 # is how #324 measured PCL on a 2 MB stack for months.
 PCL_SHOW_SBCL=1 <any runner>      # print the exact command it spawns
+PCL_TAP_DIAG=stdout <any runner>  # (#6140, s548c) the TAP layer writes `diag`, a failing row's diagnostics and the ending's
+                                  # `# Looks like ...` lines to STDERR, as perl's Test::Builder and t/test.pl do (a TODO row's
+                                  # stay on STDOUT); `stdout` puts every line back on the TAP stream.  SET by the three runners
+                                  # whose verdicts read a failing row's got / expected from the lines after it (#3241):
+                                  # tools/sweep-perl-tests.pl, tools/run-perl-suite.pl, tools/run-dist-t.pl (the board).
+                                  # Not set by ./pcl, everyday-smoke, rosetta-corpus, ir-conform.  A typo dies naming the values.
 # Paths OUTSIDE the checkout are derived, never written down:
 # tools/lib/PCLPaths.pm (perl_suite_t -> $PCL_PERL_SUITE_T / $PERLBREW_ROOT /
 # %Config).  Guards: Pl/t/no-hardcoded-paths-01.t (in the gate),

@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-08",
+   "description" : "FILED s548c (Opus 5.5, 2026-12-08) by member 6 (#6140)'s TO PROBE FIRST census (the amendment s549/s548c-amendment-6140.md step 3: measure only).\n\nREPRODUCER (scratch/s548c/m6/tbt.t, probed perl 5.40.3 vs base 4b29da03):\n    use Test::Builder::Tester tests => 1;\n    use Test::More;\n    test_out(\"not ok 1 - foo\");\n    test_fail(+1);\n    fail(\"foo\");\n    test_test(\"fail works\");\n  perl: 1..1 / ok 1 - fail works (rc 0)\n  PCL : 1..1 / Undefined subroutine &Test2::API::test2_stack called at .../Test/Builder/Tester.pm line 120. (rc 255)\nTest::Tester (scratch/s548c/m6/tt.t: `use Test::Tester; use Test::More tests => 2; check_test(sub { ok(1, \"x\") }, { ok => 1, name => \"x\" }, \"ok works\");`): PCL warns `You should load Test::Tester before Test::Builder`, prints the inner `ok 1 - x` as a real row and fails `result count` / `compare ok` (perl: rows 1-6, the inner row captured).\n\nMECHANISM: neither module has a PCL shim; perl's own copies load and expect Test::Builder to be the Test2-based builder (Test2::API stacks, hub capture, `$t->output($fh)` on tied handles).  PCL's Test::Builder is the TAP layer (cl/pcl-test.lisp), with the three output methods real since s548c (#6140) but no Test2 stack.\n\nWHERE IT IS MET: 22 files, ALL inside Test-Simple-1.302199's own suite (cpan-tests/modules, not on the board); 0 in the 30 board distributions, the CPAN-R corpus, perl-tests/, perl's t/, PWC, PWC-IN, Rosetta.  The switch PCL_TAP_DIAG (s548c) does not change this (no board / CPAN-R file uses either module).",
+   "frequency" : "rare",
+   "frequency_reason" : "0 uses in the board, CPAN-R, PWC, PWC-IN, Rosetta, perl-tests and perl's t/; only Test-Simple's own suite (22 files)",
+   "id" : "6260",
+   "status" : "pending",
+   "subject" : "LOUD (TAP layer): Test::Builder::Tester dies at its first test_out (perl's own copy transpiled: `Undefined subroutine &Test2::API::test2_stack`), and Test::Tester reports wrong rows -- PCL's Test::Builder is its own TAP layer, not the Test2 stack these modules drive",
+   "triage" : "in",
+   "triage_reason" : "Test::Builder::Tester / Test::Tester are core test modules; a test of a Test::Builder-based module uses them"
+}

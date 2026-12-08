@@ -1,0 +1,11 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-08",
+   "description" : "FILED s548c (Opus 5.5, 2026-12-08) from its tuned CPAN-R run (MOVED row cpanr/Test-Harness/t/parse.t, line 3 -> 269: the next cause behind #6141 / #6158; the file now runs all 294 rows and fails only row 268).\n\nREPRODUCER (my own, scratch/s548c/cpanr/repro/undefcode.pl; perl 5.40.3 vs the tree):\n    package P;\n    sub it { return }\n    sub nx { my $s = shift; return ($s->{i} ||= it())->() }\n    package main;\n    eval { P::nx({}) }; print \"1: $@\";\n    my $c; eval { $c->() }; print \"2: $@\";\n    eval { &$c() }; print \"3: $@\";\n  perl: 1: Can't use an undefined value as a subroutine reference at undefcode.pl line 4.  (2, 3: the same, lines 7, 8)\n  PCL : 1: Undefined subroutine &P:: called at undefcode.pl line 4.  2: Undefined subroutine &main:: called ...  3: the same.\nBoth die at the same statement (the place is right); the text names a sub with an EMPTY name, which is also misleading.\n\nWHY A TASK AND NOT NS:ns-error-text: that entry's own rule -- \"If a CPAN module pattern-matches a specific message it actually triggers, fix that one message at the point that raises it.\"  TAP::Parser's next() is `( $self->{_iter} ||= $self->_iter )->()` and parse.t line 964 checks `like pop @die, qr/Can't use/` for a broken iterator.  The fix is at the one place a code call meets a non-code value (an undef: perl's message; a defined non-code string stays a symbolic call).",
+   "id" : "6263",
+   "status" : "pending",
+   "subject" : "LOUD (message): calling an undefined value as a code reference dies `Undefined subroutine &PKG:: called` -- perl: `Can't use an undefined value as a subroutine reference`; Test-Harness's parse.t matches qr/Can't use/ on it",
+   "triage" : "in",
+   "triage_reason" : "a CPAN distribution's own test matches the message it triggers (ns-error-text's carve-out); announced, not silent"
+}

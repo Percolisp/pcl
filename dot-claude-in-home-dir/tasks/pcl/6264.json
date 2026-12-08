@@ -1,0 +1,11 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-08",
+   "description" : "FILED s548c (Opus 5.5, 2026-12-08) from its tuned CPAN-R run (4d501f10, ~/pcl-agent-scratch/s548/s548c/cpanr-run): the one NEW row, cpanr/Test-Harness/t/multiplexer.t DIFF line 57.  Every row is `ok`; only the NAMES of rows 57-77 differ, because the 'Three selectable sources (fork)' case reads three TAP::Parser sources -- each a child `$^X t/sample-tests/simple` -- through TAP::Parser::Multiplexer (IO::Select), and a row's name carries the line that arrived next.  Which child writes first is timing.\n\nMEASURED: three one-file confined re-runs on the same tree (scratch/s548c/cpanr/mux.sh tree 3, the run's confined cache) are identical to perl's expectation; in s547a's run on -136 PERL's own re-run (the drift pass) moved for this file, so it was judged drifted and not run (docs/rosetta-plan.md 9c names it), which is why it has no row; in s548c's run perl's drift pass did not move, the file ran, and PCL's order differed.  The order is timing on both sides; the drift rule catches it only when perl's re-run happens to move.\n\nNOT A REGRESSION of s548c (its members change the TAP layer of the PARENT; the sources are plain print scripts).  WHAT TO DECIDE (tooling): a PCL-side flake detector for kind 3 (a second PCL run of a NEW file before it is reported), or a listed exclusion of this file, or nothing (it is one of 431).  No row was added to the cause table: a row would read FIXED on most runs.",
+   "id" : "6264",
+   "status" : "pending",
+   "subject" : "HARNESS (CPAN-R): Test-Harness t/multiplexer.t's row ORDER depends on when three forked sources write (IO::Select) -- perl's OWN order moved in s547a's drift pass (the file was not run there); PCL identical to perl in 3 of 3 one-file re-runs, different in s548c's tuned run (NEW, line 57)",
+   "triage" : "tooling",
+   "triage_reason" : "the CPAN-R runner's verdict for a timing-dependent file; no PCL behaviour is wrong"
+}

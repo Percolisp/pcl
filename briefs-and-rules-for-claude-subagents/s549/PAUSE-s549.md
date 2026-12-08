@@ -23,3 +23,28 @@
 * QUEUED for the next free slot: **s548e** (Moo's own test suite joins the CPAN board): a NEW agent on worktree
   `agent-ad4872249e07a391d` from `s548/s548e-prompt.md`; both first legs are on disk, the census is owed.
 * DUE: the meta review (kind 3's run is in); the ROUND after the two merges (four code merges since -136).
+
+## 2026-12-09 00:2x  s548c MERGE-READY `618f586a` -> rebased, fast-forwarded: main = `3b668c60` (MAIN-READY-139 when its gate ends)
+* The owner asked at 23:5x whether both subtasks hang: they did not -- both were in their end bars, taking turns on the
+  one heavy slot (two batches with several 30-45 minute exclusive runs each on a 12 GB box).  Answered with the state.
+* s548c's report: six members; gate 382 / 12,860 on its tree; sweep 18,836 -> 18,836, 0 movers; companion quick 135 OK /
+  104 XDIFF / 232 DIFF, one LOST row in `mro/package_aliases_utf8.t` (a registered rows-unstable file; tree 69 / 63, base
+  72 / 66, every run at the 90 s timeout: the clock, no baseline edit); board 22 one-file runs, 7 rows re-keyed by
+  description; the tuned CPAN-R run **63 -> 91 of 136, files 252 -> 304 of 431** (52 rows left, 4 re-keyed, 1 NEW =
+  #6264, a timing-ordered file).
+* MY PROBES (perl -> main -> tree, `scratchpad/rv`, five programs, STDOUT / STDERR / exit status apart): the tree's
+  STDOUT is perl's in 4 of 5 (the base's in 0 of 5); the fifth differs only by the got / expected indentation of a
+  failing `is` INSIDE a TODO block (listed by the batch in `ns-tap-layer-rare`; on STDERR outside TODO, where no
+  sample compares).  `failure_output(\*STDOUT)`, an in-memory handle and back to `\*STDERR`: perl's bytes.  With
+  `PCL_TAP_DIAG=stdout` the tree differs from the base exactly by members 1-5 (is_deeply's path diagnostic, the fork
+  child's ending gone).  The fact line `# PCL-INCOMPLETE ...` is on STDERR by default now (listed).
+* #684 (match variables are not restored at scope exit): `frequency: ordinary` set by me -- two sample faces in two
+  kinds (pwcin/00679; cpanr String-Prettify through the RCS-keyword `$VERSION` idiom at a module's file scope), both
+  silent.  Triage: **6 ordinary** (#6147 #6149 #6152 #6155 in s548d, #6240, #684) + 109 rare.
+* s548d was told "main is now 3b668c6" 40 seconds into its exclusive CPAN-R run (stopped by it, as asked).  MY RULING
+  on what it re-takes after the rebase: its targeted gates, ir-conform, the sweep (the harness changed under it), the
+  ONE tuned CPAN-R run (BEFORE = 91 / 304 of 431, on the merged cause table), the full gate.  NOT re-taken: corpus-diff
+  / emission-ab (no `Pl/` change came in), the cost benches, the board one-file runs, and the companion quick (kept as
+  measured on its pre-rebase sha) -- THE ROUND on merged main follows its merge and takes the companion and the board.
+* The merge gate `s549-mg139` (full gate + Rosetta + everyday) queued 00:25 on `3b668c60`; log
+  `~/pcl-agent-scratch/s549/review/legs/merge-gate-139.log`.  The records script: `~/pcl-agent-scratch/s549/review/apply-139.pl`.
