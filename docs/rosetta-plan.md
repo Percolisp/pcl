@@ -1099,3 +1099,34 @@ new main, not for a check).  Two consequences, both by edit:
 * every other task's reproducer (`scratch/s547a/census/repro/` in the s547a worktree) was run ONCE more, perl against
   the rebased tree (`legs/recheck.sh`, END rc=0 23:52:39): **each still differs** -- #6140-#6149, #6151-#6155,
   #6157 and #2266.
+
+### 9h. s548c: PCL's own Test::More, the first fix batch measured on the sample (2026-12-08)
+
+s548c (members #6141 #6143 #6157 #6142 #6144, and #6140 as the owner's amendment) took ONE tuned run at its end, an
+exclusive leg, confined, one file at a time, a fresh `--outdir`, on a warm confined cache of its own, code 8ee923c7
+(on 4b29da03 = MAIN-READY-138 + records) + records: **`CPAN-R: 91 of 136 distributions identical to perl (66.9 %) --
+4d501f10 gen v2-18900`**, **`files: 304 of 431`**, `drifted: 2 files of 2 distributions left F, 1 distribution
+(every file drifted) left N`; buckets NEW 1, FIXED 52, MOVED 4, UNEXPLAINED 0, STALE 0 (log
+`~/pcl-agent-scratch/s548/s548c/cpanr-run.log`).  Against 9c: 63 -> 91 distributions, 252 of 430 -> 304 of 431 files
+(F grew by one: perl's drift pass moved on one file fewer, Test-Harness `t/multiplexer.t`).
+
+* **52 rows left by edit**: #6140 33, #6141 8, #6143 4, #6158 4 (s548b's #2500 fix, confirmed: #6158 closed with
+  them), #206 1, #6142 1, #6144 1.  **The 28 distributions now identical**, by the keys their rows had: #6140 alone
+  22 (the diagnostics on perl's STDERR -- the census's "22 of them by nothing else", exactly), #6140 with #6141 1,
+  #6140 with #6144 1, #206 1, #6141 1, #6142 1, #6143 1.  The 9c estimate "87 of 136 with #6140 and #6150 away" is
+  passed without #6150.
+* **4 MOVED, re-keyed to the next cause behind the fix** (each with a reproducer of the batch's own): String-Prettify
+  `t/02_filename.t` -> #684 (a match at a module's file scope leaks its `$1` into a later sub whose own `s///`
+  fails; silent), Text-MediaWiki-Parser `t/02-roundtrip.t` -> #6155 (already named behind it), Test-Harness
+  `t/iterators.t` -> **#6262** (`open FH, MODE, @empty` is a three-argument open with no path, so IPC::Open3's merged
+  STDERR fails in the child), Test-Harness `t/parse.t` -> **#6263** (`undef->()` dies `Undefined subroutine &PKG::
+  called`; the test matches perl's `Can't use`; ns-error-text's own carve-out).
+* **1 NEW, no row**: Test-Harness `t/multiplexer.t` -- every row `ok`, the NAMES of rows 57-77 carry the line that
+  arrived next from three forked sources (IO::Select); s547a's drift pass judged the same file drifted (perl's own
+  order moved), here perl's did not and PCL's did; three one-file re-runs of the tree are identical to perl.  A
+  timing property of the file, not a regression: **#6264** (tooling).
+
+What the kind now says: the Test::More surface of 9f is gone from the table except the text of a failing
+assertion's got / expected lines (listed, `ns-tap-layer-rare`: STDERR outside a TODO, and no file of the sample
+has a TODO block); what remains is the library surface, size, the compiler causes (s548d's batch) and the listed
+families.
