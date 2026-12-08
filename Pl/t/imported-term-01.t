@@ -57,7 +57,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 31;
+plan tests => 32;
 
 # A module whose @EXPORT is built from a VARIABLE, like Math::Complex's.
 my $libdir = tempdir(CLEANUP => 1);
@@ -391,3 +391,18 @@ both_agree(q{my %h; BEGIN { %h = (4 => 'RA', 5 => 'RB') } use constant { reverse
 use constant { map { ("P_$_" => 1) } qw(X) };
 print RA() + RB(), " ", P_X(), " ", (defined &main::reverse ? "reverse" : "-"), " ", (defined &main::map ? "map" : "-"), "\n";},
            q{#6147 `{ reverse %h }` / a computed key: the evaluated list's names, never `reverse` or `map`});
+# #6147's follow-up (s548d): a constant NAME with a PACKAGE part, `::` or the
+# old `'`, quoted or bare (perl's constant.pm splits it off).  The static walk
+# took a quoted name only as a plain identifier, so `{ "tahi" => 1, "rua::rua"
+# => 2 }` defined tahi and STOPPED without a word (perl's dist/constant
+# t/constant.t:420); a computed list reached the shim lib/constant.pm, whose
+# name rule had no package part ("Constant name 'rua::rua' is invalid").  The
+# bareword is a term (`rua::rua + 1`), and a literal's fold belongs to the
+# name's OWN package (a bare `rua` inside package rua).  INVERSE: fails on
+# 4b29da03 (Undefined subroutine &rua::rua).
+both_agree(q{sub show { join ",", @_ }
+use constant { "tahi" => 1, "rua::rua" => 2, "toru'toru" => 3 }; use constant "wha::wha" => 4;
+my %c; BEGIN { %c = ("Q::K" => 7) } use constant \%c; sub rua { "main-rua" }
+print show(tahi, rua::rua, toru::toru, wha::wha + 1, Q::K(), rua()), "\n";
+package rua; print rua + 1, "\n";},
+           q{#6147 a qualified constant name (`::` or `'`, quoted, or computed) defines that package's constant});

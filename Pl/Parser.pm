@@ -10519,18 +10519,26 @@ sub use_constant_names {
 # A constant's NAME token: a bare Word, or a QUOTED identifier -- constant.pm
 # takes the name as a string, and a fat comma quotes a word anyway, so
 # `use constant { 'c_sec' => 0 }` (core Time::Piece) and `use constant 'QA' =>
-# 4` declare c_sec and QA exactly as the bare spellings do (#5703).  An
+# 4` declare c_sec and QA exactly as the bare spellings do (#5703).  A name may
+# carry a PACKAGE part, `::` or the old `'` (constant.pm splits it off:
+# `use constant { "rua::rua" => 2, "toru'toru" => 3 }` defines rua::rua and
+# toru::toru; s548d, #6147's follow-up), returned with `::`.  An
 # interpolating or non-identifier string is no name this walk can read.
 sub _use_constant_name {
   my ($tok) = @_;
   return undef unless $tok;
-  return $tok->content if $tok->isa('PPI::Token::Word');
-  return undef unless $tok->isa('PPI::Token::Quote::Single')
-                   || $tok->isa('PPI::Token::Quote::Literal')
-                   || $tok->isa('PPI::Token::Quote::Double')
-                   || $tok->isa('PPI::Token::Quote::Interpolate');
-  my $s = $tok->string;
-  return $s =~ /\A[^\W\d]\w*\z/ ? $s : undef;
+  my $s;
+  if ($tok->isa('PPI::Token::Word')) { $s = $tok->content }
+  else {
+    return undef unless $tok->isa('PPI::Token::Quote::Single')
+                     || $tok->isa('PPI::Token::Quote::Literal')
+                     || $tok->isa('PPI::Token::Quote::Double')
+                     || $tok->isa('PPI::Token::Quote::Interpolate');
+    $s = $tok->string;
+    return undef unless $s =~ /\A(?:[^\W\d]\w*(?:::|'))*[^\W\d]\w*\z/;
+  }
+  $s =~ s/'/::/g;
+  return $s;
 }
 
 # Is $tok the separator after a constant's NAME (`=>` or `,`)?
@@ -10762,9 +10770,13 @@ sub register_constant_prototype {
     min_params => 0,
     is_proto   => 0,
     # A literal scalar value's fold (constant_fold_cl) and the package it is
-    # in force for: ExprToCL folds a use only there (task #4982).
+    # in force for: ExprToCL folds a use only there (task #4982) -- a
+    # qualified NAME's own package (`use constant "rua::rua" => 2` folds a
+    # bare `rua` inside package rua, never in the declaring one: s548d).
     (defined $fold_cl
-       ? (const_cl => $fold_cl, const_pkg => $env->current_package // 'main')
+       ? (const_cl => $fold_cl,
+          const_pkg => ($name =~ /\A(.+)::[^:]+\z/ ? $1
+                        : $env->current_package // 'main'))
        : ()),
   });
 }
