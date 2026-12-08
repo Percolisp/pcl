@@ -13,9 +13,9 @@ family have no textual `defun` anywhere).  The semantics of each op are its
 docstring in `cl/pcl-runtime.lisp`; the family RULES are `docs/ir-spec.md` §10
 and are quoted below per family.
 
-* names exported: **781**
+* names exported: **782**
 * families: **19** with an ir-spec §10 rule, **36** without one
-* with a machine-readable `Contract:` tail: **71** of 781
+* with a machine-readable `Contract:` tail: **71** of 782
 * UNCLASSIFIED (no family rule matches): **19**
 
 The contract columns come from a final `Contract:` paragraph of the op's own
@@ -1083,7 +1083,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-defpackage` | macro | `(name &rest options)` | — | — | — | — | — | — | — |
 | `p-sub-frame` | macro | `(&body body)` | — | — | — | — | — | — | — |
 
-## tap (28)
+## tap (29)
 
 *No ir-spec §10 row.*  the Test::More layer (cl/pcl-test.lisp) — not part of the language
 
@@ -1106,6 +1106,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `pl-like` | function(lazy) | `` | — | — | — | — | — | — | — |
 | `pl-locales_enabled` | function(lazy) | `` | — | — | — | — | — | — | — |
 | `pl-native_to_unicode` | function | `(&optional cp)` | — | — | — | — | — | — | — |
+| `pl-new_ok` | function(lazy) | `` | — | — | — | — | — | — | — |
 | `pl-note` | function(lazy) | `` | — | — | — | — | — | — | — |
 | `pl-ok` | function(lazy) | `` | — | — | — | — | — | — | — |
 | `pl-pass` | function(lazy) | `` | — | — | — | — | — | — | — |
