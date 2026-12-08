@@ -188,6 +188,13 @@ guard rows), then the rename machinery, then StringInterpolation:
    `_block_captures_name`, `ExprToCL2::_string_literal_form`, and
    VarAnnotator's three quote scans.  Gate per port: corpus-diff
    byte-identical + Pl/t gate (+ sweep when `lib/` shims are reachable).
+   **Status (s548d, #6151): `_interp_canon` is DELETED** -- the block-package
+   requalifier's candidates in interpolating text are the binder's refs at the
+   token (`Binder::use_canons`, the event `canon`), and `_interp_fixer`'s `@`
+   element and `%` arms skip a deref's name by the scanner's events
+   (`Parser2::_deref_name_starts`, event `form` `deref` + `name_span`, code
+   spans included); its private regex had named `%r` for `"$$r{k}"`.  The
+   other substitution regexes and `_interp_names` stay; still open.
 3. **StringInterpolation — DONE s426.**  `parse_interpolated_variable` is a
    `scan_one` dispatcher over (sigil, form, chain); the node BUILDING and the
    case-mod/literal outer loop stayed.  Four shapes are built as leaf tokens
@@ -251,7 +258,7 @@ Cache note for every wiring commit that changes emission: bump
   $Pl::InterpScan::UTF8_SOURCE`, set by `Pl::Parser2::parse` from the same
   `use utf8` statement test that decides the source decode.  Asked by every
   name scan here, VarAnnotator's quote-leaf USE scan, and the rename side's
-  `_interp_fixer` / `_interp_canon` / `_interp_names` (their `\b` had read a
+  `_interp_fixer` / `_interp_names` (and the deleted `_interp_canon`; their `\b` had read a
   high byte as a word character, so a rename never reached `"$q²"`).  A lone
   Latin-1 graphic byte in braces (`"${\xE9}"`) is still a one-character name
   (toke.c's VALID_LEN_ONE_IDENT).  Residue: `use utf8` is FILE-wide (a `no utf8`
