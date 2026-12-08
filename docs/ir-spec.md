@@ -3203,6 +3203,22 @@ list / its count.  The trailing `t` is the hash form `use constant { A => EXPR
 constant T => [1, 2]` → `(p-use-constant pl-T (make-p-box (p-array-init 1
 2)))`; `T == T` is true and `push @{+T}, 3` is kept.
 
+**A COMPUTED `use constant` list runs `constant->import` at the `use`
+(normative, s548d / #6147).**  When the statement's NAMES are not written as
+`NAME => VALUE` pairs -- `use constant \%c`, `use constant { map {...} LIST }`,
+`use constant { reverse %h }`, `use constant f()` -- it is the general `use
+MODULE LIST`: `(p-eval-always (p-use "constant" :import-args LIST))`, the
+shipped `constant` module's `import` run in BEGIN with the evaluated list, so
+the subs exist for every later BEGIN block and at run time.  Never dropped.
+The parse knows the names only where the list SPELLS them
+(`Pl::Parser::use_constant_read`, the one reading): `+{ A => 1 }` and `(A =>
+f())` are ordinary pairs, and the keys of `{ map { ($_ => ...) } qw(A B) }`
+get the zero-argument record without a fold; a name built from data is a
+call only with parentheses or `&` in the positions
+`docs/not-supported.md` ns-computed-constant-names lists.  Example: `my %c;
+BEGIN { %c = (KA => 6) } use constant \%c;` → `(p-use "constant" :import-args
+(p-backslash %c))`, and `KA()` is 6.
+
 **A use of a LITERAL `use constant` IS the literal (normative, s540d / #4982;
 Kind-A `const-fold`).**  A bare `NAME` or `NAME()` compiled after the
 statement that declared it (the positional rule below), in the declaring

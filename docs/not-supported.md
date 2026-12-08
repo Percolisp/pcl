@@ -238,6 +238,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [`pack`/`unpack` — pointer types (`p`/`P`) and 80-bit long double (`D`)](#packunpack--pointer-types-pp-and-80-bit-long-double-d)
 * [An IN-MEMORY handle opened onto STDOUT/STDERR/STDIN](#an-in-memory-handle-opened-onto-stdoutstderrstdin)
 * [`use open` with a COMPUTED layer list](#use-open-with-a-computed-layer-list)
+* [A `use constant` whose NAMES are computed: the bareword in five positions (s548d, listed)](#ns-computed-constant-names)
 * [PerlIO layer stacks and `PerlIO::get_layers`](#perlio-layer-stacks-and-perlioget_layers)
 * [`Hash::Util` bucket statistics](#hashutil-bucket-statistics)
 * [`${^MAX_NESTED_EVAL_BEGIN_BLOCKS}`](#max_nested_eval_begin_blocks)
@@ -1933,6 +1934,50 @@ where the pragma sits, as perl applies it.
 `open.pm` defines `import` and no `unimport`, so `use open qw(:utf8); no open;`
 still decodes, and `no open ':utf8'` is a fatal *Attempt to call undefined
 unimport method* (probed 5.40.3).
+
+---
+
+<a id="ns-computed-constant-names"></a>
+## A `use constant` whose NAMES are computed: the bareword in five positions (s548d, listed)
+
+**Perl behaviour:** `use constant LIST` runs `constant->import` at compile
+time with the evaluated list, so a name built from data -- `use constant
+\%c` of a hash filled in a `BEGIN` block, `use constant { reverse %h }` --
+is a declared nullary sub for the rest of the file, and its bareword parses
+as a term everywhere:
+
+    my %c; BEGIN { %c = (KA => 6, KB => 2) } use constant \%c;
+    print KA;  print KA + 1;   # 6  7    -- a term, not a filehandle
+    my $x = KA - 1;            # 5       -- binary minus
+    my $y = KA -1;             # 5
+    my $n = -KA;               # -6
+
+**PCL behaviour:** the list is evaluated at the `use`, in `BEGIN`, through the
+shipped `constant` module's `import` (task #6147: it used to be dropped
+without a word), so the constants EXIST and every call form works --
+`KA()`, `&KA`, `__PACKAGE__->KA`, `main::KA()`, `main->can('KA')`,
+`defined &KA` in a later `BEGIN` -- and so does the bareword in every other
+position probed (an operand of `/ * x . % < ==`, a condition, `?:`, a list
+or array reference, a subscript `$a[KA]` / `$h{+KA}`, `sort`, a sub body).
+The parse cannot know a name it never sees, so the bareword differs in five
+positions: `print KA;` and `print KA + 1` read `KA` as a FILEHANDLE (nothing
+is printed), `KA - 1` and `KA -1` read `KA(-1)` (6), and `-KA` is the string
+`"-KA"`.  The names ARE known -- and all five positions agree with perl --
+when the list spells them: a hash literal `{ A => 1 }` or `+{ A => 1 }`,
+`(NAME => VALUE)` with a computed value, and the keys of `{ map { ($_ =>
+...) } qw(A B) }` (`Pl::Parser::use_constant_read`, the one reading of the
+statement).  Write `KA()` where the name is built from data.
+
+A literal `use constant` is folded by the compiler and never loads
+`constant.pm`, so `$INC{'constant.pm'}` is not set by it (perl sets it); a
+computed list loads the module and sets it.
+
+**Rationale:** what a list built from data names is a run-time fact the
+static parse cannot read (`docs/static-parse-limits-review-s512.md`); listed
+by the census rule (rare: the five positions beside a name built in `BEGIN`;
+the CPAN-R sample's one computed list, ZMQ-Constants, is the module that
+defines its constants, and its tests import them by name).  Probe: 21
+positions of `use constant \%c` (perl 5.40.3 against s548d): 16 agree.
 
 ---
 
