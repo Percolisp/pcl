@@ -22,8 +22,9 @@
 # PCL-EXIT fact line for an explicit exit (tools/lib/PCLTap.pm reads it).
 #
 # perl 5.40.3 IS the oracle for the Test::More rows: the same program both
-# ways; the closing lines are compared as perl writes them (on STDERR) and PCL
-# writes them (on stdout, with the rest of the TAP -- %tap-out's #3241 rule).
+# ways; the closing lines are compared STREAM BY STREAM -- perl writes them on
+# STDERR, and since #6140 (s548c) so does PCL's TAP layer; PCL_TAP_DIAG=stdout
+# (the runners' switch) keeps every line on the TAP stream as before.
 
 use v5.30;
 use strict;
@@ -50,6 +51,8 @@ sub ending { join "\n", grep { /^# (?:Looks like|No tests run|Tests were run)/ }
 
 sub slurp { my ($p) = @_; open(my $f, '<', $p) or return ''; local $/; my $c = <$f>; $c // '' }
 
+# The ENVIRONMENT of a PCL run (`PCL_TAP_DIAG=stdout' for the runners' view).
+our $pcl_env = '';
 sub run_pcl {
     my ($tag, $body, @preload) = @_;
     my $src = "$workdir/$tag.pl";
@@ -58,8 +61,8 @@ sub run_pcl {
     my $cl_file = "$workdir/$tag.lisp";
     open(my $c, '>', $cl_file) or die; print {$c} $cl_code; close $c;
     my $pre = join ' ', map { "--load $_" } @preload;
-    system("sbcl @sbcl_rt $pre --load $cl_file >$workdir/$tag.out 2>$workdir/$tag.err");
-    return ($? >> 8, slurp("$workdir/$tag.out"));
+    system("$pcl_env sbcl @sbcl_rt $pre --load $cl_file >$workdir/$tag.out 2>$workdir/$tag.err");
+    return ($? >> 8, slurp("$workdir/$tag.out"), slurp("$workdir/$tag.err"));
 }
 
 my @cases = (
@@ -90,10 +93,11 @@ for my $c (@cases) {
     open(my $s, '>', $src) or die; print {$s} $body; close $s;
     system("$^X $src >$workdir/$tag.perl.out 2>$workdir/$tag.perl.err");
     my $perl_rc = $? >> 8;
-    my $perl_end = ending(slurp("$workdir/$tag.perl.out") . slurp("$workdir/$tag.perl.err"));
-    my ($pcl_rc, $pcl_out) = run_pcl($tag, $body);
+    my $perl_end = ending(slurp("$workdir/$tag.perl.out")) . "\n--STDERR--\n" . ending(slurp("$workdir/$tag.perl.err"));
+    my ($pcl_rc, $pcl_out, $pcl_err) = run_pcl($tag, $body);
     is($pcl_rc, $perl_rc, "$tag: exit status is Test::Builder's ($perl_rc)");
-    is(ending($pcl_out), $perl_end, "$tag: the closing lines are Test::Builder's");
+    is(ending($pcl_out) . "\n--STDERR--\n" . ending($pcl_err), $perl_end,
+       "$tag: the closing lines are Test::Builder's, on its streams (#6140)");
 }
 
 # done_testing in a Test::More run (#4282 (c), s545b): Test::Builder prints a
@@ -156,20 +160,76 @@ for my $c (['fk-dt',      "use Test::More; ok(1, 'one'); my \$pid = fork;\n"
     }
 }
 
+# TWO STREAMS (#6140, s548c): perl's Test::Builder writes `diag', a failing
+# row's diagnostics and the ending to STDERR, `note' and the rows to STDOUT,
+# and a TODO row's diagnostics to STDOUT.  The layer wrote every line to the
+# TAP stream; that stays the RUNNERS' switch, PCL_TAP_DIAG=stdout (the board,
+# the sweep and the companion read a failing row's got / expected from the
+# lines after it, #3241).  Each program is run by perl and by PCL from the SAME
+# file, so the `at FILE line N.' lines compare.  INVERSE: on 4b29da03 all five
+# rows fail (one stream; no `Failed test' header; no TODO diagnostics; the
+# switch's value never read).
+sub run_both {
+    my ($tag, $body, $env) = @_;
+    my $src = "$workdir/$tag.pl";
+    open(my $s, '>', $src) or die; print {$s} $body; close $s;
+    system("$^X $src >$workdir/$tag.perl.out 2>$workdir/$tag.perl.err");
+    my $perl_rc = $? >> 8;
+    system("$^X $src >$workdir/$tag.perl.both 2>&1");
+    local $pcl_env = $env // '';
+    my ($rc, $out, $err) = run_pcl($tag, $body);
+    return ({ rc => $perl_rc, out => slurp("$workdir/$tag.perl.out"), err => slurp("$workdir/$tag.perl.err"),
+              both => slurp("$workdir/$tag.perl.both") },
+            { rc => $rc, out => $out, err => $err });
+}
+sub streams { my ($r) = @_; "rc:$r->{rc}\n--STDOUT--\n$r->{out}--STDERR--\n$r->{err}" }
+{
+    # (a) the census's reproducer (repro/t2.t): three diag lines around two rows.
+    my $t2 = "use Test::More tests => 2;\ndiag(\"before\");\nok(1);\ndiag(\"mid\");\nok(1);\ndiag(\"after\");\n";
+    my ($p, $c) = run_both('st-t2', $t2);
+    is(streams($c), streams($p), 'st-t2: diag lines on STDERR, the rows on STDOUT, as Test::Builder writes them (#6140)');
+    # (b) the switch: under PCL_TAP_DIAG=stdout ONE stream, in perl's order (= perl's `2>&1'), and nothing
+    # on STDERR -- while the default is (a)'s two.
+    my ($p2, $c2) = run_both('st-t2-sw', $t2, 'env PCL_TAP_DIAG=stdout');
+    is("$c2->{out}--STDERR--\n$c2->{err}--DEFAULT STDOUT--\n$c->{out}",
+       "$p2->{both}--STDERR--\n--DEFAULT STDOUT--\n$p->{out}",
+       'st-switch: PCL_TAP_DIAG=stdout keeps every line on the TAP stream; unset, the streams split (#6140)');
+    # (c) any other value dies at the first TAP line, naming the legal ones.
+    my (undef, $c3) = run_both('st-typo', $t2, 'env PCL_TAP_DIAG=stdot');
+    ok($c3->{rc} != 0 && $c3->{err} =~ /PCL_TAP_DIAG=stdot: the value must be stdout or stderr/,
+       'st-typo: PCL_TAP_DIAG=stdot dies naming stdout and stderr (#6140)');
+    # (d) a failing row inside a TODO keeps its diagnostics on STDOUT (todo_output), a diag there too.
+    my ($p4, $c4) = run_both('st-todo', "use Test::More tests => 2;\nTODO: {\n  local \$TODO = 'later';\n"
+                                      . "  ok(0, 'not yet');\n  diag('in the todo');\n}\nok(1, 'a');\n");
+    is(streams($c4), streams($p4), 'st-todo: a failing TODO row writes `Failed (TODO) test` and its diag on STDOUT (#6140)');
+    # (e) a failing row outside a TODO: its `Failed test` header, `at` line and the ending on STDERR.
+    my ($p5, $c5) = run_both('st-fail', "use Test::More tests => 3;\nok(1, 'a');\nok(0, 'b');\nok(0);\nnote('a note');\n");
+    is(streams($c5), streams($p5), 'st-fail: a failing row\'s header and the ending on STDERR, `note` on STDOUT (#6140)');
+}
+
 # The t/test.pl ending (the TAP layer preloaded, no `use Test::More`): no status
 # of its own, and a non-zero entry status announced by the PCL fact line.
 {
-    my ($rc, $out) = run_pcl('h-fail', "plan(2); ok(1, 'a'); ok(0, 'b');\n", $testlib);
+    my ($rc, $out, $err) = run_pcl('h-fail', "plan(2); ok(1, 'a'); ok(0, 'b');\n", $testlib);
     is($rc, 0, 't/test.pl mode: a failing row leaves the exit status 0, as t/test.pl does');
-    unlike($out, qr/^# Looks like you failed/m, 't/test.pl mode: no Test::Builder failed-line');
-    ($rc, $out) = run_pcl('h-exit', "plan(2); ok(1, 'a'); exit 3;\n", $testlib);
+    unlike($out . $err, qr/^# Looks like you failed/m, 't/test.pl mode: no Test::Builder failed-line, on either stream');
+    # The fact line is a DIAGNOSTIC (#6140): on STDERR by default, on the TAP
+    # stream under the runners' switch -- where tools/lib/PCLTap.pm reads it.
+    ($rc, $out, $err) = run_pcl('h-exit', "plan(2); ok(1, 'a'); exit 3;\n", $testlib);
     is($rc, 3, 't/test.pl mode: an explicit exit keeps its status');
-    like($out, qr/^# PCL-EXIT status=3 after=1$/m, 't/test.pl mode: the entry status is announced by the PCL fact line');
+    ok($err =~ /^# PCL-EXIT status=3 after=1$/m && $out !~ /PCL-EXIT/,
+       't/test.pl mode: the entry status is announced by the PCL fact line, on STDERR (#6140)');
+    {
+        local $pcl_env = 'env PCL_TAP_DIAG=stdout';
+        ($rc, $out, $err) = run_pcl('h-exit-sw', "plan(2); ok(1, 'a'); exit 3;\n", $testlib);
+    }
+    ok($out =~ /^# PCL-EXIT status=3 after=1$/m && $err !~ /PCL-EXIT/,
+       't/test.pl mode: under PCL_TAP_DIAG=stdout the fact line is on the TAP stream the runners read (#6140)');
     # A fresh_perl CHILD has the layer preloaded and never plans: its output
     # is perl's, fact line or not (perl-tests/blocks.t's `BEGIN{exit 1}').
-    ($rc, $out) = run_pcl('h-child', "print \"begin\\n\"; BEGIN { print \"b\\n\" } exit 1;\n", $testlib);
+    ($rc, $out, $err) = run_pcl('h-child', "print \"begin\\n\"; BEGIN { print \"b\\n\" } exit 1;\n", $testlib);
     is($rc, 1, 't/test.pl mode: a child that never used the layer keeps its exit status');
-    unlike($out, qr/PCL-EXIT/, 't/test.pl mode: and prints no fact line (it ran no row and set no plan)');
+    unlike($out . $err, qr/PCL-EXIT/, 't/test.pl mode: and prints no fact line on either stream (it ran no row and set no plan)');
     # t/test.pl's done_testing prints `1..N' whatever was planned (`_print
     # "1..$n\n"'): that personality keeps it (#4282 (c) changed Test::More's).
     ($rc, $out) = run_pcl('h-dt', "plan(2); ok(1, 'a'); ok(1, 'b'); done_testing();\n", $testlib);

@@ -63,7 +63,11 @@ sub run_cl {
     my ($cl_fh, $cl_file) = tempfile(SUFFIX => '.lisp', UNLINK => 1);
     print $cl_fh $cl_code;
     close $cl_fh;
-    my $output = `sbcl @sbcl_rt --load $cl_file 2>&1`;
+    # The runners' ONE stream (#6140, s548c): these rows assert the layer's
+    # verdicts and diagnostic TEXT as the board / sweep read them, every line on
+    # the TAP stream.  The default -- perl's two streams, a failing row's
+    # `Failed test' header -- is guarded against perl in tap-exit-01.t (st-*).
+    my $output = `env PCL_TAP_DIAG=stdout sbcl @sbcl_rt --load $cl_file 2>&1`;
     $output =~ s/^;.*\n//gm;
     $output =~ s/^PCL Runtime loaded\n//gm;
     $output =~ s/^\s*\n//gm;
