@@ -5667,6 +5667,37 @@ one family (the s545 ruling on rare findings), not fixed:
   already called at FILE line N` (exit 1); PCL's second call is silent (exit
   0).  One call -- with or without a plan, with or without N -- is perl's
   (s545b, #4282 (c)).
+* **A failing assertion's RETURN value** is undef where perl's is `0`
+  (`print ok(0) ? "y" : "n"` agrees; `print "[", ok(0), "]"` prints `[]` against
+  perl's `[0]`) -- every TAP function, `ok` / `is` / `isa_ok` / `is_deeply` ...
+  (s548c, probes m1 `isa3.t`, m3 `deep3.t`).
+* **`skip` inside a `TODO:` block** writes `ok N # skip WHY`; perl writes
+  `ok N # TODO & SKIP WHY` (both a passing row; s548c).
+* **A failing subtest's `#   at FILE line N.`** names the line the `subtest`
+  statement STARTS on; perl names the line it ENDS on (its closing `};`).  A
+  diagnostic, on STDERR outside a TODO since #6140 (s548c).
+* **The layer's two fact lines for the runners**, `# PCL-EXIT status=N
+  after=M` and `# PCL-INCOMPLETE ...`, are written as diagnostics: on STDERR by
+  default, a line perl's STDERR lacks; on the TAP stream under
+  `PCL_TAP_DIAG=stdout`, where `tools/lib/PCLTap.pm` reads them (s548c, #6140).
+* **Under the runners' switch `PCL_TAP_DIAG=stdout`** every line is on the TAP
+  stream, as before s548c: `Test::Builder->output` / `failure_output` /
+  `todo_output` given a handle are IGNORED there and answer the names `STDOUT` /
+  `STDERR` (the board's, the sweep's and the companion's baselines were measured
+  that way).  Without the switch -- the default, and every program a user runs
+  -- the three are perl's: a filehandle, a glob, a glob reference, a lexical
+  handle, a scalar reference (an in-memory file, appended to) or a file name
+  (opened for writing), and the getter answers what was set, so
+  `binmode(Test::More->builder->failure_output, ':utf8')` reaches it (#6140).
+* **`failure_output(*STDOUT)` -- a GLOB, not a reference -- under a harness**:
+  perl's Test2::Formatter::TAP compares handles with `!=` and warns `Argument
+  "*main::STDOUT" isn't numeric in numeric ne (!=)` once per failing row; PCL
+  writes the rows without the warning (s548c, probe m6 `d-glob.t`).
+* **`Test::Builder::Tester` and `Test::Tester`** drive perl's Test2 stack
+  underneath Test::Builder; on PCL's layer the first dies at its first
+  `test_out` (`Undefined subroutine &Test2::API::test2_stack`), the second
+  reports its inner rows as real rows.  Only Test-Simple's own suite uses them
+  in the corpora (#6260).
 
 <a id="ns-no-module-unimport"></a>
 ## `no MODULE` for a module that is not a pragma does nothing (s545b, listed)

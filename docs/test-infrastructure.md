@@ -183,6 +183,24 @@ tools/runt sort
 The sweep script passes `*pcl-skip-cache* t` to SBCL so module caching is
 bypassed, ensuring each run starts from a clean state.
 
+### Where the TAP layer writes diagnostics: `PCL_TAP_DIAG` (#6140, s548c)
+
+PCL's Test::More writes as perl's does: rows, plans and `note` to STDOUT;
+`diag`, a failing row's `#   Failed test` header and got / expected lines,
+and the ending's `# Looks like ...` lines to STDERR (a TODO row's to STDOUT).
+The three runners whose verdicts read a failing row's diagnostics from the
+lines after it on the TAP stream (#3241) keep the old single stream with
+`PCL_TAP_DIAG=stdout`, each setting it once with `$ENV{PCL_TAP_DIAG} //=
+'stdout'`: `tools/sweep-perl-tests.pl`, `tools/run-perl-suite.pl` (the
+companion) and `tools/run-dist-t.pl` (the board; `tools/cpan-scoreboard.pl`
+spawns it).  It is an environment variable so a test's children inherit it;
+a test that clears `%ENV` before it spawns one loses it (name that as a
+mover's cause, never bless it).  `stderr` or unset = perl's two streams; any
+other value dies naming the two.  NOT set by `pcl`, `runpcl`,
+`tools/everyday-smoke.pl`, `tools/rosetta-corpus` (Rosetta, PWC, PWC-IN,
+CPAN-R) or `tools/ir-conform`: they measure the product.  The full rule:
+`docs/tap-assertion-audit.md` F20.
+
 ---
 
 ## How a MEASUREMENT runner loads the generated CL (task #467, s434)

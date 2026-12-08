@@ -53,9 +53,10 @@ checkable and there is no row to attach a diagnostic to.
 | `is` / `isnt` | value compare incl. undef pairs | reachable |
 | `like` / `unlike` | match / no-match | **was broken** — see F1 |
 | `cmp_ok` | operator dispatch | **was broken** — see F3 |
-| `is_deeply` | structural compare | reachable (diag improved, F8) |
+| `is_deeply` | structural compare | reachable (diag improved, F8); Test::More's `_deep_check` since s548c (F17) |
 | `use_ok` / `require_ok` | load error | reachable since s328; description fixed (F4) |
-| `isa_ok` | `p-isa` | reachable; descriptions were one key for four claims (F5) |
+| `isa_ok` | the `isa` METHOD, UNIVERSAL::isa's reftype rule | reachable; descriptions were one key for four claims (F5); a NAME is quoted, the verdict is Test::More's (F15) |
+| `new_ok` | `CLASS->new(@ARGS)` dies, or `isa_ok` on what it returns | added s548c (F18) |
 | `can_ok` | `p-can` per method | reachable; naming + degenerate calls fixed (F6) |
 | `skip` / `skip_all` | one-sided by definition | correct |
 | `skip_without_dynamic_extension` | **never checked its claim** (F7) | fixed |
@@ -64,8 +65,9 @@ checkable and there is no row to attach a diagnostic to.
 | `eq_hash` (feeds `ok`) | **type-errored on every call** (F2) | fixed |
 | `eq_set` (feeds `ok`) | refs in order + string-sorted rest, deep compare | reachable (#3432, s521c: was absent -- "Undefined subroutine") |
 | `todo_skip` | one-sided by definition (a TODO row) | added s539a (#4884): COUNT `not ok N # TODO & SKIP WHY` rows, `last TODO` |
-| `subtest` | the child's own verdict (failures, plan mismatch, no tests run) | reachable (#1576, s521c: was absent); `plan skip_all` inside is a parent SKIP row, never an exit; a die inside closes the child, reports the parent row and propagates (perl 5.40) |
-| the STREAM (every row above) | -- | since #3530 (s521c): Test::More's OWN dup of descriptor 1, taken at the first `use Test::More` (`*tap-stream*`), so closing or re-opening STDOUT loses no row; diagnostics stay on it (the board reads stdout alone, #3241); test.pl callers keep the current STDOUT |
+| `subtest` | the child's own verdict (failures, plan mismatch, no tests run) | reachable (#1576, s521c: was absent); `plan skip_all` inside is a parent SKIP row, never an exit; a die inside closes the child, reports the parent row and propagates (perl 5.40); a forked child leaves the subtest to the parent (F19) |
+| a test NAME (every row above) | -- | written as Test::Builder writes it: `\#`, a newline continued with `# ` (F16) |
+| the STREAM (every row above) | -- | since #3530 (s521c): Test::More's OWN dup of descriptor 1, taken at the first `use Test::More` (`*tap-stream*`), so closing or re-opening STDOUT loses no row; test.pl callers keep the current STDOUT.  Since #6140 (s548c) TWO streams, as perl: diagnostics on a dup of descriptor 2 (`*tap-err-stream*`), a TODO row's on the TAP stream; `PCL_TAP_DIAG=stdout` = the runners' single stream (F20) |
 
 ## Findings
 
@@ -155,10 +157,12 @@ the rest string-sorted, compared DEEPLY (is_deeply's comparison).
 program that closed STDOUT died with SBCL's raw closed-stream error at its
 next `ok`, and one that re-opened it lost the no_plan trailer.  Test::Builder
 prints through its own dup of STDOUT taken at load; so does this layer now.
-**Deviation, for a ruling:** Test::Builder writes failure diagnostics to a dup
-of STDERR; here they stay on the TAP stream, because the board runner reads
-the TAP from stdout alone and takes each failing row's got / expected from the
-lines after it (#3241) -- moving them would blank those columns.
+**Deviation, RULED and resolved (#6140, s548c -- F20):** Test::Builder writes
+failure diagnostics to a dup of STDERR; this layer kept them on the TAP stream,
+because the board runner reads the TAP from stdout alone and takes each failing
+row's got / expected from the lines after it (#3241).  Since s548c the DEFAULT
+is perl's two streams, and the three runners keep the one stream by the switch
+`PCL_TAP_DIAG=stdout`.
 
 **F14 (s545b, #4282 (c), #5882) -- `done_testing` and `is_deeply` read
 their arguments as Test::More does.**  `done_testing` printed `1..N` at every
@@ -171,6 +175,100 @@ line.  `is_deeply` has no prototype, so its argument list flattens
 (`is_deeply($g, $w, Dumper($x))` named the row `ARRAY(0x..)`), with Test::More's
 two-or-three-arguments complaint; `pass` / `fail` got their `(;$)` prototype in
 the shim.  Guards `Pl/t/tap-exit-01.t` (dt-*), `Pl/t/tap-assert-01.t` row 46.
+
+**F15 (s548c, #6141, #206) -- `isa_ok` named its row with the bare NAME and
+asked `p-isa`.**  Test::More writes `'NAME' isa 'CLASS'` for a given name
+(`An object of class 'C' isa 'C'`, `A reference of type 'ARRAY' isa ...`, `The
+class (or class-like) 'C' isa ...` without one) and asks the thing's own `isa` METHOD:
+`Can't locate / call method "isa"` is false, any other error dies `WHOA! I
+tried to call ->isa ...`; an unblessed reference answers by UNIVERSAL::isa's
+reftype rule (#206: `isa_ok([], 'ARRAY')` passes); a `qr//` is an object
+(class `Regexp`).  `%test-thing-kind`, `%test-isa-verdict`, `pl-isa_ok`.
+
+**F16 (s548c, #6143) -- a test NAME holding `#` or a newline was printed
+raw**, so a harness read the rest of the name as a directive or a comment.
+Test2::Formatter::TAP's rule in the Test::Builder personality: `#` becomes
+`\#` (a backslash before it doubled), a newline continues the name on a `# `
+line; `skip` / `todo_skip` reasons and the subtest heading continue a newline
+the same way (`%tap-row`, `%tap-skip-reason`).  perl's t/test.pl personality
+prints names raw, as t/test.pl does.
+
+**F17 (s548c, #6157) -- `is_deeply` compared a blessed hash against an equal
+plain hash as different.**  Test::More's `_deep_check` is ported
+(`%test-deep-check`): referents compared by REFTYPE, never by class; `Does not
+exist` for a missing element; `%Refs_Seen` for cycles (the base crashed on a
+cyclic structure); the reference-to-reference levels; a tied container read
+through its tie.  A failure's diagnostic is `_format_stack`'s path
+(`$got->{p}[1] = '1'` / `$expected->{p}[1] = '2'`), which `tools/lib/PCLTap.pm`
+reads as the row's got / expected pair.
+
+**F18 (s548c, #6142) -- `new_ok` was missing** ("Undefined subroutine").
+Test::More's: `CLASS->new(@ARGS)` under an eval that leaves `$@` alone, then
+`isa_ok`'s row on what it returned (`The object isa 'CLASS'` / `'NAME' isa
+...`); when `new` dies the row is `CLASS->new() died` with `Error was: ...`;
+it returns the object.
+
+**F19 (s548c, #6144) -- a forked child ran the TAP ending.**  Test::Builder
+records the pid at load (`Original_Pid`) and its END block does nothing in
+another process; `subtest` remembers `$start_pid`: a child that leaves the
+subtest by `exit` or `die` writes nothing of it, a child whose CODE returns
+warns `Forked inside subtest, but subtest never finished!` and exits 255.
+`*test-original-pid*` (the t/test.pl personality keeps the plan's pid),
+`%subtest-forked-return`.
+
+**F20 (s548c, #6140; RULED by the owner at the end of s548) -- the two
+streams.**  perl's Test::Builder writes the rows, the plan, `note`, `# Subtest:`
+and `Bail out!` to `output` (a dup of STDOUT taken at load); `diag`, a failing
+row's `#   Failed test 'NAME'` / `#   at FILE line N.` header and its
+got / expected lines, and the ending's `# Looks like ...` / `# No tests run!`
+lines to `failure_output` (a dup of STDERR); the same diagnostics of a row
+inside a TODO to `todo_output` (STDOUT).  The layer now does exactly that.
+* **ONE decision point**: `%tap-stream-for` (a line's KIND -- `:out` or `:diag`
+  -- the TODO state and the switch -> the stream, and the side as a second
+  value); `%tap-out` and `%tap-diag` are the one writer `%tap-write` with a
+  kind; no call site names a stream.  `*tap-err-stream*` is taken beside
+  `*tap-stream*` (`%tap-open-stream`), autoflushed, so `2>&1` keeps perl's
+  order.  The t/test.pl personality writes its diagnostics to the current
+  STDERR (its `_diag` is `$TODO ? _print : _print_stderr`).
+* **The failed-row header**: `#   Failed test 'NAME'` + `#   at FILE line N.`
+  (`Failed (TODO) test` in a TODO; `#   Failed test at FILE line N.` for a row
+  without a name), at the caller `$Test::Builder::Level` names
+  (`%tap-caller-location`, `%tap-failure-diag`).  Written in the default mode
+  only: under the switch the runners' text is byte for byte what it was.
+* **Test2::Formatter::TAP's harness line**: under `HARNESS_ACTIVE` a `Failed
+  test` header written to the failure side right after a line on another handle
+  starts with an empty line (`*tap-last-target*` is `_LAST_FH`).  Ported -- it is
+  one rule at the decision point.
+* **The redirect methods are real**: `output` / `failure_output` /
+  `todo_output` take what `Test::Builder::_new_fh` takes -- a handle, glob, glob
+  reference or lexical handle as it is; a scalar reference opened `>>` in
+  memory; anything else a file name opened `>` and autoflushed -- and the getter
+  answers what was set (else the layer's own stream), so
+  `binmode(Test::More->builder->failure_output, ':utf8')` reaches it.  Census
+  before the change (STOP.md of s548c): 0 setter calls with an argument in the
+  board, CPAN-R, PWC, PWC-IN, Rosetta, perl-tests and perl's t/ (12 files of
+  Test-Simple's own suite); the getter + `binmode` idiom in 6 board files and 1
+  CPAN-R file.
+* **THE SWITCH**: `PCL_TAP_DIAG=stdout` puts every line back on the TAP
+  stream, byte for byte as before s548c (the setters ignored, the getters
+  answering `STDOUT` / `STDERR`); `stderr` or unset is perl's; any other value
+  dies at the first TAP line naming the two.  An environment variable, read once
+  per process, so a test's child processes inherit it.  Set (`//=`) by
+  `tools/sweep-perl-tests.pl`, `tools/run-perl-suite.pl` and
+  `tools/run-dist-t.pl` (the board's `cpan-scoreboard.pl` spawns it): their
+  verdicts read a failing row's diagnostics from the lines after it.  Not set by
+  `pcl`, `runpcl`, the everyday battery, the Rosetta / PWC / CPAN-R samples or
+  ir-conform: those are the product or measure it.
+* **The PCL fact lines** `# PCL-EXIT` / `# PCL-INCOMPLETE` are diagnostics: on
+  STDERR by default, on the TAP stream under the switch, where `PCLTap.pm`
+  reads them.
+* Guards: `Pl/t/tap-exit-01.t` st-t2 (the census reproducer), st-switch,
+  st-typo, st-todo, st-fail (with and without `HARNESS_ACTIVE`), the
+  closing-lines rows compared stream by stream, h-exit / h-exit-sw;
+  `Pl/t/tap-assert-01.t` runs its programs under the switch (its rows assert the
+  verdicts and diagnostic TEXT the runners read).  Listed differences:
+  `docs/not-supported.md` `ns-tap-layer-rare`; the got / expected TEXT of a
+  failing `is` / `like` / `cmp_ok` is still t/test.pl's (#6261).
 
 ## The exit status (#3651, s523c; RULED s523)
 
