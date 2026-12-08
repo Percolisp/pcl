@@ -64,3 +64,34 @@
   tree (no code change = the old distributions' rows are the base's), two only if a filler changed code.
 * OWED BY ME: CI of the `5545d693` push read before the next merge; at s548d's MERGE-READY: review probes, rebase,
   merge gate, records, "main is now" to s548e; then THE ROUND (board + companion on merged main) and the meta review.
+
+## 2026-12-09 01:0x  CI green; the PPI maintainer answers pull request #459; s548e's interim report
+* CI: both pushes of the s548c merge green (`5545d693` and the notes commit).
+* **PPI #459**: the maintainer wrote (relayed by the owner): he wants to take much of it, reviews every change
+  himself, finds the first commit (91 cases at once) a lot, asks whether he should REQUEST changes that our side
+  reworks or PULL IN and adjust with us rebasing, and proposes ONE tracking comment with a checkbox per case of
+  `t/ppi_bugs_pcl.t` (requests as bullets under a case, a ping per batch).  MY RECOMMENDATION to the owner (not yet
+  decided by the owner; a reply drafted for the owner to post): both, by kind -- he adjusts spelling / layout himself
+  and we rebase; a DIFFERENT FIX is requested and reworked here, because a rework can be checked against perl's
+  reading, PPI's suite and PCL's corpus; offer to dissolve the first commit or split the PR per group IF he asks;
+  the checkbox comment is fine (the case names are our registry's keys).  On our side: #459's head IS the `pcl`
+  branch PCL vendors from, so TAG the tip before the first force-push (on the owner's word); the PPI program,
+  closed in s543, re-opens as occasional rework batches, one at a time, on his ping.
+* **s548e interim** (`WAITING FOR s548d'S MERGE`; nothing blessed, no commit): the cause table of Moo's suite is
+  read -- tasks #6300 .. #6309 filed.  To read first at its merge: **#6302** (`\&{$obj}` ignores a `&{}` overload:
+  Moo `isa` / `coerce` / `default` given an object; silent, ordinary), **#6305** (`$o->A::B::SUPER::new` dies for a
+  class name with `::`; loud, ordinary; a few lines in `p-method-call`, not taken as a filler because s548d holds
+  `cl/pcl-runtime.lisp`), #6301 (a `use` inside an anonymous block runs at the section head; silent, ordinary).
+  **#6308 is a DECISION for the owner**: `system $^X, (map "-I$_", @INC), ...` starts REAL perl (`$^X` is perl on
+  purpose, #1529) with PCL's own `lib/` in its `-I` list, so the child loads PCL's shims and dies in `lib/POSIX.pm`.
+  Also: the `ns-no-module-unimport` entry says no board dist uses `no Moo;` -- false once Moo joins: re-read #5602's
+  frequency at the merge.
+* s548d: rebased on -139; its tuned CPAN-R run `s548d-cpanr2` holds the box since 00:43.
+
+## 2026-12-09 01:1x  THE OWNER ENDS THE SESSION; the PPI fixes are the next session's first priority
+* The owner: save the PPI matter, it is prioritized next session; end now.  Saved: memory
+  `project_ppi_pr459_maintainer_review`, the drafted reply `s549/ppi-459-reply-draft.md` (not posted).
+* s548d and s548e STOPPED ON ORDER at 01:09, each with its STOP.md rewritten on top (s548d: `558ff356`, clean, all
+  members done, the tuned CPAN-R run killed at 333 of its files -- its outdir renamed PARTIAL, not a result; s548e:
+  `5545d693`, no commit, the queued Moo re-run killed before it started).
+* THE HAND-OVER: `s549/resume-after-stop.md` (PPI first, then the README, #6308, the two resumes, the ROUND, the meta review).
