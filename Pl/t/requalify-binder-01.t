@@ -46,7 +46,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
-plan tests => 14;
+plan tests => 16;
 
 sub write_pl {
     my ($code) = @_;
@@ -297,3 +297,44 @@ for my $t (
 ) { print eval($t) // "DIES $@", "\n" }
 PL
    '#5310: the same in eval text behind `package`; a name read only in a default is requalified');
+
+# ── 15-16. #6151 (s548d): in a block region a STRING's short deref --
+#    `"$$r{k}"`, `"$$r[0]"`, `"@$r[0,1]"`, `"@$r{...}"`, `"$#$r"` -- reads the
+#    SCALAR $r (Pl::InterpScan's event canon).  The requalifier's private
+#    regex collector named %r / @r there, which the binder rightly holds no
+#    record of: the whole file died at compile time (row 15, the census's
+#    class in a bare block -- List-Gen's face) -- and it never named $r, so
+#    a GLOBAL $r read only through such a deref would have kept the
+#    enclosing package's home (row 15 lines 4-5: a string, a regex, a
+#    heredoc).  Candidates now come from the binder (use_canons), and the
+#    rename fixer's @x / %x arms no longer take a deref's name for the
+#    aggregate (row 16, the BREAKING shapes: an aggregate and a scalar of one
+#    name, both read in one string -- lines 2 and 4 were SILENT WRONGS on the
+#    base, the deref rewritten to the aggregate's package).  Row 15 dies and
+#    row 16 differs on 2 of 5 lines on the base 4b29da03 (inverse-verified);
+#    perl 5.40.3's output.
+is(run_cl(<<'PL'), "name=x x\ng: 4 4 5 1\nh: 4 4\nc: 4 4 5 C m\nd: 5 C\n",
+{
+    package Counter;
+    sub new { my ($class, %a) = @_; return bless {%a}, $class }
+    sub label { my $self = shift; return "name=$$self{name} @$self{qw(name)}" }
+}
+print Counter->new(name => "x")->label, "\n";
+{ package Other; my $g = [4, 5]; print "g: $$g[0] @$g[0,1] $#$g\n"; }
+sub f { package Other; my $h = {a => 4}; { print "h: $$h{a} ${$h}{a}\n"; } } f();
+$main::g = [1, 2]; $C::g = [4, 5]; $main::h = {k => 'MAIN'}; $C::h = {k => 'C'};
+{ package C; print "c: $$g[0] @$g[0,1] $$h{k} ", ("C" =~ /^$$h{k}$/ ? "m" : "nm"), "\n"; print <<"E"; }
+d: $$g[1] $$h{k}
+E
+PL
+   '#6151: a string\'s $$r{k} / $$r[0] / @$r[..] in a block region reads the scalar $r');
+
+is(run_cl(<<'PL'), "b1 agg ref\nb2 outer ref\nb3 g gr 6 gr\nb5 9 4 4 9\nb6 mh mr mr mr \$mh\n",
+no warnings;
+{ package C; our %r = (k => 'agg'); my $r = {k => 'ref'}; print "b1 $r{k} $$r{k}\n"; }
+our %r2 = (k => 'outer'); { package C; my $r2 = {k => 'ref'}; print "b2 $r2{k} $$r2{k}\n"; }
+$main::r3 = {k => 'MAIN'}; { package C; %r3 = (k => 'g'); $r3 = {k => 'gr'}; @r3 = (6); print "b3 $r3{k} $$r3{k} $r3[0] @$r3{k}\n"; }
+sub g5 { package C; @s5 = (9); my ($s5) = @_; return "b5 $s5[0] $$s5[0] @$s5[0] @s5"; } print g5([4]), "\n";
+{ package C; my %h6 = (k => 'mh'); my $h6 = {k => 'mr'}; print "b6 $h6{k} $$h6{k} ${$h6}{k} @$h6{k} \$$h6{k}\n"; }
+PL
+   '#6151: an aggregate and a scalar of one name in one string: each spelling keeps its own variable');

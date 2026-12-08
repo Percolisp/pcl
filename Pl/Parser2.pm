@@ -875,7 +875,23 @@ sub _requalify_region {
       $cand{ '@' . substr($ai->content, 2) } = 1 if $ai->content =~ /^\$\#\w+$/;
     }
     $cand{ $_->[1] } = 1 for @{ _brace_name_refs($stmt) };
-    _interp_canon($stmt, undef, undef, \%cand);   # undef $live = collect all
+    # Interpolating text: the variables the BINDER reads there -- each
+    # reference Pl::InterpScan reports, with the container it reads as its
+    # canon (`"$$r{k}"` and `"@$r[0,1]"` read the scalar $r), the code of
+    # `@{[ ... ]}` included; the SAME table the rewrite below asks per token
+    # (#6151: a private regex collector named %r / @r there, which the binder
+    # rightly holds no record of, and the compile died; and it never named $r,
+    # so a global $r read only through such a deref kept the enclosing
+    # package's home).
+    for my $t (@{ $stmt->find('PPI::Token') || [] }) {
+      my $txt = _interp_token_text($t);
+      next unless defined $txt && $txt =~ /[\$\@]/;
+      my $bd = Pl::Binder::for_node($self, $t);
+      die "PCL internal: no binder holds `" . $t->content . "` at line "
+        . ($t->line_number // '?') . " (no-binder) -- the block-package requalifier"
+        . " cannot read its interpolation\n" unless $bd;
+      $cand{$_} = 1 for $bd->use_canons($t);
+    }
     # #5310: a one-token signature's DEFAULTS are code the binder records as
     # uses at the token -- `package Q; sub n ($x, $y = $g)` reads $Q::g, and
     # a name read only there was never offered.  Its text is not matched.
@@ -3443,58 +3459,6 @@ sub _set_cur_package {
   $self->environment->add_package($pkg);
 }
 
-# Canonical variables referenced by interpolation inside a string/regex/heredoc,
-# added to %$hit if live.  Sigil-AWARE (unlike _interp_names, which only grabs
-# the bare name and would conflate $h/%h): "$h"→$h, "$h{k}"→%h, "$h[0]"→@h,
-# "@h"→@h, "$#h"→@h.  Only the ambiguous brace-deref forms (${…}, @{…}) fall
-# back to bare-name matching against the live set (over-gates, never under).
-sub _interp_canon {
-  my ($node, $live, $live_bare, $hit) = @_;
-  for my $t (@{ $node->find('PPI::Token') || [] }) {
-    my $c;
-    if ($t->isa('PPI::Token::HereDoc')) {
-      next if Pl::PExpr::TokenUtils::heredoc_is_raw($t);  # #301: THE shared predicate
-      $c = join '', $t->heredoc;
-    } elsif ($t->isa('PPI::Token::Quote::Double')
-          || $t->isa('PPI::Token::Quote::Interpolate')
-          || $t->isa('PPI::Token::QuoteLike::Backtick')
-          || $t->isa('PPI::Token::QuoteLike::Command')
-          || $t->isa('PPI::Token::QuoteLike::Regexp')      # qr/$x/
-          || $t->isa('PPI::Token::QuoteLike::Readline')    # <$fh>
-          || $t->isa('PPI::Token::Regexp::Match')
-          || $t->isa('PPI::Token::Regexp::Substitute')) {
-      $c = $t->content;
-    } else { next; }
-    # The name captures run to the END of a package-qualified name: perl
-    # reads "$Foo::bar" as the QUALIFIED global, never as $Foo followed by
-    # literal "::bar".  Stopping at the first \w+ named a variable the
-    # string does not mention — harmless for a live-set lookup (qualified
-    # names are never live), fatal for the requalifier, which took the
-    # "@M7a" out of an already-requalified "@M7a::v" for a fresh global.
-    # A name's characters are the ONE scanner's (#5470: ASCII without `use
-    # utf8`, Pl::InterpScan::ident_char_rx).
-    my $w = Pl::InterpScan::ident_char_rx();
-    while ($c =~ /(?<!\\)\$#((?:$w)+(?:::(?:$w)+)*)/g) { $hit->{"\@$1"} = 1 if !$live || $live->{"\@$1"} }
-    while ($c =~ /(?<!\\)[\$\@]\s*\{\s*((?:$w)+(?:::(?:$w)+)*)/g) {          # ${x}/@{x} deref
-      # Collect-all mode has no live set to disambiguate the brace form
-      # against, so it names all three families — over-collection is inert
-      # (a canon with no matching spelling rewrites nothing) where a miss
-      # would be a silently unrequalified global.
-      if (!$live) { $hit->{"\$$1"} = $hit->{"\@$1"} = $hit->{"\%$1"} = 1 }
-      else { $hit->{$_} = 1 for @{ $live_bare->{$1} || [] } }
-    }
-    while ($c =~ /(?<!\\)\@((?:$w)+(?:::(?:$w)+)*)/g) { $hit->{"\@$1"} = 1 if !$live || $live->{"\@$1"} }
-    while ($c =~ /(?<!\\)\$((?:$w)+(?:::(?:$w)+)*)(\s*[\[\{])?/g) {          # $x / $x[.] / $x{.}
-      # Copy captures FIRST: the inner `=~ /\[/` on success resets $1 to undef
-      # (no groups), which silently dropped every interpolated "$x[i]" hit.
-      my ($nm, $br) = ($1, $2);
-      my $sig = !$br ? '$' : $br =~ /\[/ ? '@' : '%';
-      $hit->{"$sig$nm"} = 1 if !$live || $live->{"$sig$nm"};
-    }
-  }
-  return;
-}
-
 # Is this Symbol token the variable being DECLARED by an enclosing
 # my/state/our (the declarator), rather than a use of it?
 # `local` DECLARES NOTHING (task #4866, s540c): it saves and restores a
@@ -4754,18 +4718,49 @@ sub _interp_fixer {
   : $sigil eq '@' ? sub {
       my $n = 0;
       $n += $_[0] =~ s/(?<!\\)((?:\\\\)*)\@\Q$bare\E(?!$idc)(?!\{)(?!::)/$1\@$newbare/g;
-      $n += $_[0] =~ s/(?<!\\)((?:\\\\)*)\$\Q$bare\E(?=\[)/$1\$$newbare/g;
+      # (#6151) `$$x[0]` / `@$x[0,1]` read the SCALAR $x: never @x's element.
+      my ($src, $dr, $k) = ($_[0], undef, 0);
+      $_[0] =~ s{(?<!\\)((?:\\\\)*)\$\Q$bare\E(?=\[)}{
+        my ($pre, $at) = ($1, $-[0] + length($1) + 1);
+        ($dr //= _deref_name_starts($src))->{$at} ? "$pre\$$bare" : do { $k++; "$pre\$$newbare" }
+      }ge;
+      $n += $k;
       $n += $_[0] =~ s/(?<!\\)((?:\\\\)*)\$\#\Q$bare\E(?!$idc)(?!::)/$1\$#$newbare/g;
       $n += $_[0] =~ s/(?<!\\)((?:\\\\)*)\@\{\s*\Q$bare\E\s*\}/$1\@{$newbare}/g;
       $n += $_[0] =~ s/(?<!\\)((?:\\\\)*)\$\#\{\s*\Q$bare\E\s*\}/$1\$#{$newbare}/g;
       return $n;
     }
   : sub {
-      my $n = 0;
-      $n += $_[0] =~ s/(?<!\\)((?:\\\\)*)([\$\@])\Q$bare\E(?=\{)/$1$2$newbare/g;
+      # (#6151) `$$x{k}` / `@$x{...}` read the SCALAR $x: never %x's element.
+      my ($src, $dr, $n) = ($_[0], undef, 0);
+      $_[0] =~ s{(?<!\\)((?:\\\\)*)([\$\@])\Q$bare\E(?=\{)}{
+        my ($pre, $sg, $at) = ($1, $2, $-[2] + 1);
+        ($dr //= _deref_name_starts($src))->{$at} ? "$pre$sg$bare" : do { $n++; "$pre$sg$newbare" }
+      }ge;
       $n += _rename_hash_in_code($_[0], $bare, $newbare);        # #4822
       return $n;
     };
+}
+
+# (#6151) The offsets in $text where the NAME of a DEREF starts -- `$$x[0]`,
+# `@$x[0,1]`, `$$x{k}`, `@$x{...}` (and `$$$x[0]`) -- Pl::InterpScan's
+# reading: such a reference reads the SCALAR $x (its event canon), so the
+# aggregate arms of _interp_fixer above must not take its name for @x / %x.
+# The code of an interpolation (`@{[ $$x[0] ]}`, a subscript's guts) is read
+# span by span (Pl::InterpScan::code_spans), as the binder reads it.  Asked
+# lazily: only when an aggregate arm's spelling occurs in the text at all.
+sub _deref_name_starts {
+  my ($text, $off, $acc) = @_;
+  ($off, $acc) = (0, {}) unless $acc;
+  my $evs = eval { Pl::InterpScan::scan($text, postderef_qq => 1) } || [];
+  for my $ev (@$evs) {
+    $acc->{ $off + $ev->{name_span}[0] } = 1
+      if ($ev->{form} // '') eq 'deref' && $ev->{name_span};
+    for my $sp (Pl::InterpScan::code_spans($ev)) {
+      _deref_name_starts(substr($text, $sp->[0], $sp->[1] - $sp->[0]), $off + $sp->[0], $acc);
+    }
+  }
+  return $acc;
 }
 
 # #4822: a WHOLE hash `%h` interpolates nowhere -- "100%h" is text -- but the
