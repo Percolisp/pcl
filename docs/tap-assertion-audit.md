@@ -268,7 +268,7 @@ inside a TODO to `todo_output` (STDOUT).  The layer now does exactly that.
   `Pl/t/tap-assert-01.t` runs its programs under the switch (its rows assert the
   verdicts and diagnostic TEXT the runners read).  Listed differences:
   `docs/not-supported.md` `ns-tap-layer-rare`; the got / expected TEXT of a
-  failing `is` / `like` / `cmp_ok` is still t/test.pl's (#6261).
+  failing `is` / `like` / `cmp_ok` is still t/test.pl's (listed there too).
 
 ## The exit status (#3651, s523c; RULED s523)
 

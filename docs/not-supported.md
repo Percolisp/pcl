@@ -5693,6 +5693,16 @@ one family (the s545 ruling on rare findings), not fixed:
   perl's Test2::Formatter::TAP compares handles with `!=` and warns `Argument
   "*main::STDOUT" isn't numeric in numeric ne (!=)` once per failing row; PCL
   writes the rows without the warning (s548c, probe m6 `d-glob.t`).
+* **The got / expected TEXT of a failing `is` / `isnt` / `like` / `unlike` /
+  `cmp_ok`** is perl's t/test.pl format, not Test::Builder's: `#      got: '1'`
+  / `# expected: '2'` against perl's `#          got: '1'` / `#     expected:
+  '2'`; `like`'s `# expected to match: x` against `#     doesn't match
+  '(?^:x)'`; `cmp_ok`'s `# expected: > '2'` against perl's three lines.
+  Outside a TODO the lines are on STDERR (#6140); inside a TODO block they are
+  on STDOUT -- met only by a failing assertion in a TODO block: none of the
+  CPAN-R sample's 430 files has a TODO block, 13 of the board's 896 do (s548c,
+  probes m6 `a-{is,like,cmp}-todo.t`).  Under `PCL_TAP_DIAG=stdout` the text
+  is what the runners' baselines hold.
 * **`Test::Builder::Tester` and `Test::Tester`** drive perl's Test2 stack
   underneath Test::Builder; on PCL's layer the first dies at its first
   `test_out` (`Undefined subroutine &Test2::API::test2_stack`), the second

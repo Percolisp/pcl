@@ -166,7 +166,7 @@ for my $c (['fk-dt',      "use Test::More; ok(1, 'one'); my \$pid = fork;\n"
 # TAP stream; that stays the RUNNERS' switch, PCL_TAP_DIAG=stdout (the board,
 # the sweep and the companion read a failing row's got / expected from the
 # lines after it, #3241).  Each program is run by perl and by PCL from the SAME
-# file, so the `at FILE line N.' lines compare.  INVERSE: on 4b29da03 all five
+# file, so the `at FILE line N.' lines compare.  INVERSE: on 4b29da03 all six
 # rows fail (one stream; no `Failed test' header; no TODO diagnostics; the
 # switch's value never read).
 sub run_both {
