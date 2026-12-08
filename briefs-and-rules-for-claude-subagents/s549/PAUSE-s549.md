@@ -48,3 +48,19 @@
   measured on its pre-rebase sha) -- THE ROUND on merged main follows its merge and takes the companion and the board.
 * The merge gate `s549-mg139` (full gate + Rosetta + everyday) queued 00:25 on `3b668c60`; log
   `~/pcl-agent-scratch/s549/review/legs/merge-gate-139.log`.  The records script: `~/pcl-agent-scratch/s549/review/apply-139.pl`.
+
+## 2026-12-09 00:4x  MAIN-READY-139 = `3b668c60` (s548c); records `5545d693` pushed; s548e started
+* The merge gate: `Files=382, Tests=12860`, `Result: PASS`; `ROSETTA: 626 of 650`; `EVERYDAY: 116 of 122` (both runs);
+  `=== heavy.sh s549-mg139 leg END rc=0 2026-12-09 00:36:43`.
+* Records: CLAUDE.md (Test Status; Quick Reference gained `PCL_TAP_DIAG=stdout`; 39,969 characters -- the NEXT edit
+  must shorten first), REFERENCE (the switch, in full), HISTORY, STATUS, session log `## Session 549`; tasks BY NAME.
+* The s548c worktree REMOVED, its branch deleted; scratch files under 300 kB archived in
+  `~/pcl-agent-scratch/wt-archive/agent-a5181e5276ab856ca/s548c/` (without the two tree extractions).
+* **s548e RESUMED** (a NEW Opus 5.5 agent on worktree `agent-ad4872249e07a391d`, rebase target `5545d693`).  Told:
+  the first reading (48 / 15 / 8 of 71) is STALE -- s548c changed the TAP layer -- so Moo alone is re-run and the
+  census taken on the new table; member 1's cause reading goes on now, but NO blessing, list line, board run or gate
+  before my "main is now <sha>" for s548d's merge (its compiler fixes may fix Moo rows); if it gets there first it
+  ends its turn `WAITING FOR s548d'S MERGE` and is resumed in place.  MY RULING: member 2 is ONE board run on its
+  tree (no code change = the old distributions' rows are the base's), two only if a filler changed code.
+* OWED BY ME: CI of the `5545d693` push read before the next merge; at s548d's MERGE-READY: review probes, rebase,
+  merge gate, records, "main is now" to s548e; then THE ROUND (board + companion on merged main) and the meta review.
