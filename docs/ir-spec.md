@@ -188,6 +188,16 @@ itself carries no host-specific semantics beyond them.
   sub(bar) {}; }` transpiles (was "the binder holds no record of $r in
   `(bar)`"); `eval q{package Q10; use feature 'signatures'; sub n ($x, $y =
   $g) { $x + $y } n(4)}` reads `$Q10::g`.
+  **Interpolating text names what `Pl::InterpScan` reads (normative, s548d,
+  #6151).**  A region's candidates in a string, a regex or a heredoc are the
+  binder's refs at the token (`Binder::use_canons`: the scanner's event canon,
+  the code of `@{[ … ]}` included), and the rename of an aggregate never
+  reaches a deref's name (`Parser2::_deref_name_starts`): `"$$r{k}"`,
+  `"$$r[0]"`, `"@$r[0,1]"`, `"@$r{…}"` and `"$#$r"` read the SCALAR `$r`,
+  never `%r` / `@r`.  Example: `{ package C; my $s = {k => 1}; print
+  "$$s{k}\n" }` prints 1 (it died at compile time, "the binder holds no record
+  of %s"), and `{ package C; our %r = (k => 'a'); my $r = {k => 'b'}; print
+  "$r{k} $$r{k}" }` prints `a b`.
   **In a region the by-name `our` registry yields to the binder (normative,
   s543m, #5374).**  ExprToCL spells a bare name the Environment registered
   as an `our` of the current package `Pkg::NAME`; where the READER's package
@@ -1045,6 +1055,14 @@ resolves the referent, and `is-ref` on the wrapper is its only discriminator:
   `%p-flatten-list`'s scalar arm, and `p-setf`'s array-slice / hash-slice arms
   through `%p-assign-snapshot-vector` (a slice hands out the container's own
   element boxes, #818).
+- **An UNDEF read from a box is ONE element, `*p-undef*`** (normative, s548d,
+  task #6155): a never-assigned `my` / `our` holds host NIL in its box, and a
+  magic getter or a tie FETCH may answer NIL; in a list stream raw NIL is the
+  EMPTY list, so `%p-assign-snapshot` answers `*p-undef*` for each.  Example:
+  `sub f { my ($c, %h) = @_; join ",", map { "$_=" . ($h{$_} // "u") } sort keys
+  %h } my $n; print f("C", a => $n, b => 2)` prints `a=u,b=2` (the pairs
+  shifted and `a` vanished before), and `my ($x, @a) = (1, $never)` gives `@a`
+  one element.
 - **A slice store whose right side IS its target array copies it first**
   (normative, s543v, task #5469): the same COMMON rule asked of the whole
   container.  `@a[0,3,1,2] = @a` on (1,2,3,4) is 1 3 4 2 and the rotation
@@ -4045,6 +4063,14 @@ enclosing sub's frame.
 `(p-if COND THEN [ELSE])`, `(p-unless COND THEN [ELSE])` — plain
 conditionals over `p-true-p` (§3.3). Ternary `?:` is also `p-if`.
 
+**A statement MODIFIER's condition is an ordinary expression (normative,
+s548d, task #6152).**  A paren group that opens it is a list like any other
+(PPI calls it a Structure::Condition; PExpr's paren replacement reads it as
+a List, the W8 equivalence), so `last if ($k) = f();` is the LIST assignment
+-- true when `f()` returned any element, `$k` its first -- exactly as in the
+block form `if (($k) = f()) {...}`.  Example: `sub two { (undef, 7) } for (1)
+{ last if ($k) = two(); }` leaves the loop with `$k` undef.
+
 ### 6.2 Loops and loop control
 
 `p-while`, `p-until`, `p-for` (C-style: `(p-for (INIT) (COND) (STEP)
@@ -4224,6 +4250,17 @@ rebind the name to that box, so a closure keeps its own iteration's value --
 `(p-let (($x :box $x)) …)`.  A loop no closure captures keeps the one binding
 (same observable behaviour, unchanged emission); a C-style `for`'s head `my` is
 ONE variable across iterations in perl too, and stays so.
+
+**A C-style `for`'s CONDITION is an expression whose value is read
+(normative, s548d, task #6149).**  PPI builds the three head sections as
+statements, but COND lowers through the expression path, so it is never a
+statement root for the raw verdict: an assignment or a compound assignment
+there (`$k >>= 1`, `$m -= 2`, `$x = f()`) stores through the variable's box
+and its value is the loop's test.  The one root licence it keeps is a `++` /
+`--` that IS the condition (`for (my $i = N; $i--; )`): the value-consuming
+increment family stores back into a raw place (#1105's ruling).  INIT and STEP
+stay statement roots (`$i += 2` as the STEP keeps the counter raw).  Example:
+`for (my $k = 1024; $k >>= 1; ) { $n++ }` runs 10 times (it never ended).
 
 **Counting-loop range foreach** (s286b): a foreach whose list is a **sole
 range** `A..B` lowers to `(p-foreach-range ((VAR A B)) body…)` or its
