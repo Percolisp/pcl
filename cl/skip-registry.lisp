@@ -84,7 +84,10 @@ not-supported.md: 'Error compatibility for invalid Perl input'. (Scalar warn: va
                 ;; nullrocow)`).  NARROWED s497b to the second iteration, by number: the
                 ;; literal "" is a read-only box now (#1391 / #2103) and row 248 passes;
                 ;; `nullrocow` is a `use constant` VALUE, which is still writable.
-                (249 :read-only
+                ;; 249 -> 251 (s550c): the two `RT #132608 len=0x12000` rows before it
+                ;; run now (the run-form gate does not count string-literal text, so
+                ;; tr.t:494's 73,801-char eval compiles), and perl's numbering is PCL's.
+                (251 :read-only
                      "tr/// on a zero-length read-only CONSTANT (a `use constant` value) must die 'Modification of a read-only value' — a constant sub's value is not read-only. not-supported.md: 'A LITERAL reached through sort / reverse / grep in a foreach list is writable' (#1391).")
                 )
 
