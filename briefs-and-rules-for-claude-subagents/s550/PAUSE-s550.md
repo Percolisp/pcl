@@ -294,3 +294,10 @@ Then THE ROUND is due.
 * OWED BY ME while they run: the design note for #2610 + #4793 (a BEGIN-time effect the parse must know) and the
   ruling on #1924 (`%Config`'s values); a whole CPAN-R run after s550c's merge; `ci-heap/bisect.sh` on merged main
   then; CI of the -143 push to read (#6480's row may be red: re-run the job).
+
+## 23:55  THE SESSION ENDED on the owner's word -- the hand-over is `s550/resume-after-stop.md`
+* The three jobs were told to checkpoint and stop: s550c at `68ad06e4` (rebased, v2-19800; its sweep leg left to
+  finish; the full gate owed), s550f at `98a2fbfe` (members 1-3 done, 4 partly, 5 designed), the round at
+  `a2e702e0` (one board chunk done, one left running).
+* s550c closed #6402 #6403 #6480 in the live store ahead of its merge: NOT committed on main, they go in with it.
+* CI of the -143 push not read yet (in progress at the stop); red on the #6480 row alone is the known row.
