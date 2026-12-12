@@ -14,7 +14,7 @@ use warnings;
 
 use lib ".";
 
-use Test::More tests => 69;
+use Test::More tests => 70;
 use File::Temp qw(tempfile);
 use FindBin qw($RealBin);
 use lib $RealBin;
@@ -634,5 +634,21 @@ PL
          'die OBJECT never runs the object\'s "" overload');
     like($out, qr/^L: n=1 \[strx\|\]$/m,
          'die LIST stringifies each piece ONCE');
+}
+
+{
+    # #6403 (s550e): an eval TEXT with NO run-time statement -- white space,
+    # a comment, `;`, POD, `__END__`, a pragma alone -- yields the empty list /
+    # undef, as `eval ""` does; it yielded the last HEAD form's value (the
+    # symbol $b).  Twice (the eval cache), and the `map { eval } <DATA>` face.
+    # Live perl 5.40.3.
+    my $out = run_pl(<<'PL');
+my @t = (" ", "\n", "\n\n", "# c\n", ";", ";;", "\n# c\n;\n", "\n=pod\n\nx\n\n=cut\n", "__END__\nx\n", "use strict;", "", "1;\n", "2");
+for my $pass (1, 2) { print "M$pass: ", join(" ", map { my @l = eval $_; my $s = eval $_; scalar(@l) . (defined $s ? "=$s" : "u") } @t), "\n"; }
+my @out = map { eval } ("1+1\n", "2*3\n", "\n"); print "N: ", scalar(@out), ": @out\n";
+PL
+    is($out, "M1: 0u 0u 0u 0u 0u 0u 0u 0u 0u 0u 0u 1=1 1=2\n"
+           . "M2: 0u 0u 0u 0u 0u 0u 0u 0u 0u 0u 0u 1=1 1=2\nN: 2: 2 6\n",
+       'an eval text with no statement is the empty list / undef (#6403)');
 }
 }

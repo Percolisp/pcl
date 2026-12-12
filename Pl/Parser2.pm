@@ -2902,6 +2902,14 @@ sub parse {
     my @runtime = $self->_lower_block(\@top,
         Pl::VarAnnotator->analyze(\@top, undef, $self->_cur_sub_info, $self),
         ($self->eval_mode || $unit_tail) ? 'inherit' : undef);
+    # An EVAL-mode unit (eval STRING, do FILE) with NO run-time statement --
+    # white space, comments, `;`, POD, `__END__`, or declarations only --
+    # yields the empty list / undef (#6403), the value an empty sub body has
+    # (#2680, _lower_body_regime).  Without it the unit's value was whatever
+    # head form ran last: `(defvar $b ...)` made `eval "\n"` the symbol $b.
+    # p-eval's `eval ""` shortcut returns the same nil without a transpile.
+    @runtime = (['p-return-empty'])
+      if !@runtime && $self->eval_mode && $seg == $segments[-1];
     # The FILE half of the location register (task #1240): once per section's
     # run bucket, because the file changes only across a sub call (p-sub-frame
     # saves and restores it) or a file load.  See _lower_block's header.
