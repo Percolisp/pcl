@@ -61,7 +61,7 @@ sub _clean {
   $t =~ s/[0-9]+/N/g;
   $t =~ s/\s+/ /g;
   # Collapse a DEEP absolute path to its basename.  Since the s435 flip the
-  # commonest condition starts "PCL: statement not supported at /home/.../perl-N.N.N/t/op/substr.t
+  # commonest condition starts "PCL: statement not supported at <build-dir>/perl-N.N.N/t/op/substr.t
   # line N: ..." and the directory prefix alone overran the budget.  Two or
   # more directory components, and only where a path can START (whitespace or
   # an opening quote/paren), so a substitution in the quoted SOURCE TEXT

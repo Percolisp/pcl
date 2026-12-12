@@ -358,7 +358,7 @@ like($rows_out, qr/^SBCL\t2\t0\t1$/m, 'run-dist-t --rows reports the SBCL exit c
   is(PCLRecovery::abort_text($r), 'aborted-forms:2: The function MAIN::PL-NEW is undefined.',
      'recovery: the FIRST condition, up to three lines, cut at the next TAP line (the companion\'s text)');
   $r = PCLRecovery::read_recovery("; PCL recovery: top-level form aborted (recovered): PCL: statement not supported"
-                                  . " at /home/u/perl-5.40.3/t/op/substr.t line 12: <Foo=HASH(0x55d4f3a2b1c8)>\n");
+                                  . " at /srv/build/perl-5.40.3/t/op/substr.t line 12: <Foo=HASH(0x55d4f3a2b1c8)>\n");
   is(PCLRecovery::abort_text($r), 'aborted-forms:1: PCL: statement not supported at substr.t line N: <Foo=HASH(NxN)> ',
      'recovery: a deep path is its basename, digits are N, a hex address is NxN (stable between runs)');
   is(PCLRecovery::unreadable_text($r), '', 'recovery: no give-up line, no unreadable text');
