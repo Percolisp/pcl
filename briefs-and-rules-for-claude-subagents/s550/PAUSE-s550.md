@@ -30,6 +30,23 @@
 * The README proposal (#5807): "accept with the defaults" or the points to change.
 * #6308: a real-perl child started with `-I@INC` gets PCL's shim directories -- list it, or keep them out of `@INC`.
 
+## 13:50  s548d MERGED = MAIN-READY-140 (code `cb685ced`, generation v2-19100)
+* My probes perl -> main -> tree, one file per member: each reaches the bug on main and agrees with perl on the tree
+  (the one line left is the LISTED position of `ns-computed-constant-names`: `print NAME + ...`).  Rule 9a scan clean.
+* The merge gate on merged main (`~/pcl-agent-scratch/s550/review/merge-gate-140.log`, END rc=0 13:47:03):
+  gate 382 / 12,872 `Result: PASS`; `ROSETTA: 626 of 650`; `EVERYDAY: 116 of 122` (both runs).
+* The batch`s own bars: CPAN-R 91 -> 94 of 136 (files 304/431 -> 317/430), triage 4 ordinary + 112 rare on main,
+  cost flag +2.2 % a call on a two-scalar `my ($a, $b) = @_` (kept).
+* Tasks: #6155 #6152 #6149 #6147 #6151 closed with their rows, #6280 filed by the batch; #6300-#6309 (the Moo
+  census) committed when filed; #2013 and #4793 gained a second real program (Data::Float) and are ordinary now.
+* `--record` REFUSED both history rows: the tree counts as dirty by ANY untracked file outside scratch/ -- the
+  owner`s untracked `README-proposed.md` has made every merge-gate run dirty since s549.  That is why the history
+  tables stopped (the method review`s gap).  Fix: the file is named in `.git/info/exclude` (local, not
+  committed; it stays untracked); the two rows are re-taken on the clean tree.
+* s548e RESUMED 13:40 by a new Opus agent on its old worktree (main = `9b7ba11c` at its rebase).  Its ONE board run
+  is kept under `~/pcl-agent-scratch/s548/s548e/board-run/`: if clean it is the board half of THE ROUND.
+* NEXT BATCH WRITTEN: `s550/s550a-prompt.md` (#6145 #6148 #6150 #6310 #6311; v2-19200; task ids 6330-6349).
+
 ## At s548d's merge
 As `s549/resume-after-stop.md` "At s548d's merge": my probes, rebase, fast-forward, the merge gate
 (`~/pcl-agent-scratch/s549/review/merge-gate.sh`), records (CLAUDE.md Test Status is at the size limit: shorten
