@@ -39,7 +39,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix("$FindBin::Bin/../../cl/pcl-runtime.lisp");
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 39;
+plan tests => 42;
 
 # Run a Perl snippet through PCL and return filtered stdout.
 sub run_pcl {
@@ -613,5 +613,64 @@ use v5.36;
 MAIN();
 PL
 
+
+# ---- #6301 (s550b): a `use` nested in an ANONYMOUS block runs in source order --
+# An anon sub body, a `(&)` block argument and a map / do block that SWITCH
+# PACKAGE went down the old compiler's route, which hoisted the nested `use`
+# to the section head (ahead of every BEGIN / `use lib` above it), defined a
+# named sub nested there either at the head too (before the `use`) or only
+# when the anon sub first RAN.  perl runs the `use` where the parser reaches
+# it and installs the named sub at its closing brace.  Now those bodies lower
+# natively: the `use` joins the #55 interleave at its own position (as in a
+# named sub, #6003) and the nested sub is defined at _def_pos.  Inverse: the
+# base prints every import line ahead of `BEGIN 1`, `m defined` for R1, and
+# `def`/`undef` wrong in row 3.
+my $t6301 = tempdir(CLEANUP => 1);
+{
+    open my $mh, '>', "$t6301/S6301I.pm" or die "S6301I.pm: $!";
+    print $mh <<'PM';
+package S6301I;
+my $n = 0;
+sub import { my $c = caller; $n++; no strict 'refs'; print "import #$n into $c: m ", (defined &{"${c}::m"} ? "defined" : "not yet"), "\n" }
+1;
+PM
+    close $mh;
+}
+both_agree('#6301 a `use` in an anon sub / a (&) block that switches package runs in source order, before the nested sub exists', <<"PL");
+use lib '$t6301';
+sub exception (&) { my \$r = eval { \$_[0]->(); 1 }; \$r ? undef : \$@ }
+BEGIN { print "BEGIN 1\\n" }
+my \$never = sub { package P0; use S6301I; sub m {} 1 };
+BEGIN { print "BEGIN 2\\n" }
+exception { package R1; use S6301I; sub m { "R1::m" } };
+BEGIN { print "BEGIN 3\\n" }
+my \$e = exception { package R2; use S6301I; sub m { "R2::m" } die "boom\\n" };
+BEGIN { print "BEGIN 4\\n" }
+print "run ", R1->m, " ", R2->m, " ", P0->can('m') ? "P0 can" : "P0 cannot", " e=", \$e;
+PL
+both_agree('#6301 a `use` in a map / sort / eval / do block that switches package runs once, in source order', <<"PL");
+use lib '$t6301';
+BEGIN { print "BEGIN 1\\n" }
+my \@a = map { package M1; use S6301I; sub m {} \$_ * 2 } 1, 2;
+BEGIN { print "BEGIN 2\\n" }
+my \@s = sort { package M2; use S6301I; \$a <=> \$b } 3, 1, 2;
+BEGIN { print "BEGIN 3\\n" }
+eval { package M3; use S6301I; 1 };
+BEGIN { print "BEGIN 4\\n" }
+my \$d = do { package M4; use S6301I; sub m {} 7 };
+BEGIN { print "BEGIN 5\\n" }
+print "run \@a | \@s | \$d | ", __PACKAGE__, " ", (defined &M1::m ? "d" : "u"), (defined &M4::m ? "d" : "u"), "\\n";
+PL
+both_agree('#6301 a named sub nested in an anon block is defined at its closing brace, uncalled; the runtime package reverts', <<'PL');
+no strict 'refs';
+BEGIN { print "B0 ", (defined &P1::m ? "def" : "undef"), "\n" }
+my $code = sub { package P1; sub m { "P1::m" } };
+BEGIN { print "B1 ", (defined &P1::m ? "def" : "undef"), "\n" }
+sub f { "main::f" } { package XM; sub f { "XM::f" } }
+my $n = "f";
+my $c = sub { package XM; &$n() };
+my @r = map { package XM; &$n() } 1, 2;
+print "run ", P1->m, " ", $c->(), " @r ", do { package XM; &$n() }, " ", &$n(), "\n";
+PL
 
 done_testing();

@@ -14081,16 +14081,17 @@ sub _lower_embedded_body {
              ? ['p-return-empty'] : 'nil' ];
   }
 
-  # A `package` statement ANYWHERE in the block: v1's machinery wraps the
-  # body in the (*package* / *pcl-current-package*) revert let — the native
-  # nested-package branch instead relies on p-sub's dynamic bind for the
-  # runtime restore, which a bare lambda does not have (the switch leaked
-  # out of `map { package XM; … }`).  Keep v1's route.  (PPI find returns 0,
-  # not undef, when nothing matches.)
-  if ($self->_package_switches($block)) {
-    warn "pcl-raw\tbody-decl:package\n" if $ENV{PCL_E2_RAW_CENSUS};
-    return undef;
-  }
+  # A `package` statement ANYWHERE in the block: the native nested-package
+  # branch relies on a dynamic *pcl-current-package* binding for the runtime
+  # restore, which a bare map / grep / sort / eval / do lambda does not have
+  # (the switch leaked out of `map { package XM; … }`), so the body is wrapped
+  # in that binding below -- v1's revert let, the one an anon sub's lambda
+  # carries (_anon_home_pkg_binding).  Lowered here and not on v1's route, a
+  # `use` in the block runs at its own position in the #55 interleave and a
+  # named sub nested in it is defined at its closing brace (#6301); v1 put
+  # the `use` inside the lambda (an import per map element) or at the
+  # section head.
+  my $pkg_switch = $self->_package_switches($block) ? 1 : 0;
 
   # Tail shapes v1 lowers differently: scheduled/sub tails still decline.
   # A tail DECLARATION converts when its value semantics are covered by the
@@ -14165,6 +14166,8 @@ sub _lower_embedded_body {
     _ppi_state_restore($ppi_snap);
     return undef;
   }
+  return [['let', ['list', ['list', '*pcl-current-package*', '*pcl-current-package*']],
+           @$forms]] if $pkg_switch;
   return $forms;
 }
 
@@ -14196,14 +14199,18 @@ sub _lower_embedded_anon {
               ['block', 'nil', ['p-return-empty']]]]]);
   }
 
-  # Same conservative declines as the block form: package switches need v1's
-  # revert wrapper (the native nested-package branch relies on p-sub's
-  # dynamic bind, absent in a bare lambda); a tail declaration converts when
-  # the $decl_tail machinery covers its value semantics (s307).
-  if ($self->_package_switches($block)) {
-    warn "pcl-raw\tanon-decl:package\n" if $census;
-    return undef;
-  }
+  # A package switch in the body lowers natively (#6301): the lambda below
+  # binds *pcl-current-package* per call (_anon_home_pkg_binding), which is
+  # the runtime restore the native nested-package branch relies on -- a bare
+  # map / grep / do lambda has none, so the block form still declines.
+  # Lowered here, a `use` in the body joins the #55 interleave at its own
+  # position (_blk_sched) and a named sub nested in it is defined at its
+  # closing brace (_hoist_nested_sub, _def_pos), as in a named sub; v1's
+  # route put both at the section head (`exception { package R; use
+  # Moo::Role; sub m {} }` imported before every BEGIN above it) or left the
+  # named sub undefined until the anon sub first RAN.
+  # A tail declaration converts when the $decl_tail machinery covers its
+  # value semantics (s307).
   if ($stmts[-1]->isa('PPI::Statement::Variable')
       && !$self->_tail_block_stmt_ok($stmts[-1])) {
     warn "pcl-raw\tanon-decl:tail-decl\n" if $census;
