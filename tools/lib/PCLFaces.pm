@@ -19,13 +19,18 @@ package PCLFaces;
 #                   prefix); counted per file, as distinct sites
 #
 # and, for a file that ran NO rows and is none of the first two, DIED: the
-# program died at load (a perl-shaped die, an unresolved module, ...).
+# program died at load (a perl-shaped die, an unresolved module, ...).  Under
+# the RECOVERY load (the board since s550d) a die at load exits 0, so DIED is
+# read from the recovery's lines through PCLRecovery: aborted forms and no row.
+# Such a file also has s550d's `*ABORT*` row; summary_line does not count DIED
+# (the board's not-ok split counts the abort, once).
 #
 # The board carries the face in a zero-row file's `*FILE*` row's got column
 # (tools/cpan-scoreboard.pl); every runner prints summary_line() once per run.
 # A verdict never changes: a FAIL stays a FAIL -- this is what the FAIL is.
 use strict;
 use warnings;
+use PCLRecovery ();   # the ONE reader of the recovery load's lines (#6371)
 
 # THE heap / stack abort text (PCLRosetta::class_of's EXHAUSTED test reads it here).
 our $EXHAUSTED_RE = qr/Heap exhausted|Control stack exhausted|Binding stack/i;
@@ -70,15 +75,27 @@ sub first_line {
 
 # face(transpile_failed => BOOL, transpile_err => TEXT, stderr => TEXT,
 #      rows => N, rc => N) -> (CLASS, DETAIL): CLASS is TRANSPILE-FAIL,
-# EXHAUSTED, DIED or '' (DIED only for a file that ran no rows and exited
-# non-zero; '' = none of the faces).  DETAIL is the line that says so.
+# EXHAUSTED, DIED or '' (DIED only for a file that ran no rows and either
+# aborted a form under recovery or exited non-zero; '' = none of the faces).
+# DETAIL is the line that says so.
 sub face {
   my (%a) = @_;
   return ('TRANSPILE-FAIL', first_line($a{transpile_err})) if $a{transpile_failed};
   my $ex = exhausted_line($a{stderr});
   return ('EXHAUSTED', $ex) if defined $ex;
-  return ('DIED', first_line($a{stderr})) if !($a{rows} // 0) && ($a{rc} // 0) != 0;
-  return ('', '');
+  return ('', '') if $a{rows} // 0;
+  # Under the RECOVERY load (the board since s550d) a die at load exits 0: an
+  # aborted form with no row printed IS the death; its detail is the abort's
+  # FIRST condition as PCLRecovery cleans it (stable between runs).
+  my $rec = PCLRecovery::read_recovery($a{stderr});
+  if ($rec->{aborted}) {
+    (my $why = $rec->{first}) =~ s/^\s+|\s+$//g;
+    return ('DIED', $why);
+  }
+  return ('', '') if ($a{rc} // 0) == 0;
+  # A recovery line never reaches a row: the reader's give-up is the
+  # `*PLAN*` / `*FILE*` row's own suffix (tools/cpan-scoreboard.pl).
+  return ('DIED', first_line(join "\n", grep { !/^; PCL recovery:/ } split /\n/, $a{stderr} // ''));
 }
 
 # summary_line(\%n) -> the ONE line every runner prints per run, from the counts

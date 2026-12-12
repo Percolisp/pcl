@@ -34,7 +34,7 @@
 
 use strict;
 use warnings;
-use Test::More tests => 97;
+use Test::More tests => 99;
 use File::Temp qw(tempdir);
 use File::Copy qw(copy);
 use Cwd ();
@@ -397,7 +397,8 @@ like($rows_out, qr/^SBCL\t2\t0\t1$/m, 'run-dist-t --rows reports the SBCL exit c
     'abort-midrow.t'  => "use Test::More tests => 2;\n\$| = 1;\nprint STDERR 'half a stderr line';\n"
                        . "ok(1, 'first');\nis(sub { die \"abort-midrow fixture: dies while the row is built\\n\" }->(), 1, 'never written');\n"
                        . "ok(1, 'behind the die');\n",
-    # a die before any row: *FILE* (no TAP rows) and *ABORT*.
+    # a die before any row: *FILE* (DIED with the abort's condition, s550c's
+    # face) and *ABORT*.
     'abort-norow.t'   => "use Test::More tests => 2;\ndie \"abort-norow fixture: dies before any row\\n\";\n",
   );
   for my $f (sort keys %t) { open my $fh, '>', "$ad/t/$f" or die; print $fh $t{$f}; close $fh }
@@ -427,13 +428,21 @@ like($rows_out, qr/^SBCL\t2\t0\t1$/m, 'run-dist-t --rows reports the SBCL exit c
             '... the abort text is the condition alone (not glued to the pending stderr line)');
   is($tsv{'abort-norow.t'}, 'FAIL/0/0', 'a die before any row: FAIL');
   is_deeply($rows{'abort-norow.t'},
-            ["0\t*FILE*\tno TAP rows (rc=0)\t2 row(s)",
+            ["0\t*FILE*\tDIED: abort-norow fixture: dies before any row\t2 row(s)",
              "0\t*ABORT*\taborted-forms:1: abort-norow fixture: dies before any row\tno aborted form"],
             '... with *FILE* and *ABORT* side by side (two keys, each stable)');
   unlike($rowtext, qr/PCL recovery/, 'no recovery line reaches a row');
   like(do { local $/; open my $f, '<', "$tmp/abort.out" or die; <$f> },
        qr/^== TOTAL: 0 PASS \/ 3 PARTIAL \/ 1 FAIL \/ 0 SKIP of 4 file\(s\); 6 ok, 2 not ok$/m,
        'the totals: no PASS among four aborted files, 6 ok / 2 not ok counted behind and before the dies');
+  # THE DIED FACE under recovery (s550c on s550d): a zero-row file whose load
+  # aborted exits 0, so DIED is read from the recovery line (PCLFaces); the
+  # FACES line does not count it -- the abort is counted once, by the split.
+  my $aout = do { local $/; open my $f, '<', "$tmp/abort.out" or die; <$f> };
+  like($aout, qr/^\s+FAIL\s+abort-norow\.t\s.*rc=0  DIED$/m,
+       'a zero-row file whose load aborted shows the DIED face on its line (exit 0)') or diag($aout);
+  like($aout, qr/^FACES: transpile-fail 0, exhausted 0, files with drops 0$/m,
+       '... and the FACES line does not count it (no double count beside *ABORT*)');
 
   # The streams of the midrow file, as run-dist-t.pl's plain mode shows them:
   # stdout is the TAP alone, stderr has the recovery line on a line of its own.

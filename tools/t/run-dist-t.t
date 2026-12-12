@@ -21,7 +21,7 @@ use FindBin qw($RealBin);
 
 my $root = "$RealBin/../..";
 plan skip_all => 'sbcl not found' if !`which sbcl 2>/dev/null`;
-plan tests => 12;
+plan tests => 13;
 
 my $dist = tempdir(CLEANUP => 1);
 mkdir "$dist/t" or die "$dist/t: $!";
@@ -140,13 +140,16 @@ like($tout, qr/^PERL\t1\t\t1\t0\t0$/m, 'the perl oracle runs a `#!perl -T` file 
 
 # THE FACES (s550c, #6372; tools/lib/PCLFaces.pm): --rows names what a file
 # that does not transpile is -- TRANSPILE-FAIL (pl2cl's exit, still rc 2),
-# DIED (no rows, a die at load) -- and counts its distinct dropped statements.
+# DIED (no rows: a non-zero exit, or a die at load) -- and counts its distinct
+# dropped statements.  The board loads with RECOVERY (s550d): a die at load is
+# caught and the run exits 0, so DIED is read from the RECOVERY line.
 my $fdist = tempdir(CLEANUP => 1);
 mkdir "$fdist/t" or die "$fdist/t: $!";
 my %fx = (
   'tfail.t' => "{ package tmp; our \@c = (1,2);\n  package main;\n  { my \@c = (9); }\n  print \"\@c\\n\";\n}\n",
   'drop.t'  => "my \$x = 1;\nsub f :lvalue { \$x }\nprint \"1..1\\n\";\nprint \"ok 1\\n\";\nif (0) { f() = 3 }\n",
-  'died.t'  => "die \"fixture: dies at load\\n\";\nprint \"1..1\\nok 1\\n\";\n",
+  'died.t'  => "use Test::More tests => 1;\ndie \"fixture: dies at load\\n\";\n",
+  'gaveup.t' => "print STDERR \"fixture: gives up at load\\n\";\nexit 3;\nprint \"1..1\\nok 1\\n\";\n",
 );
 for my $n (sort keys %fx) { open my $fh, '>', "$fdist/t/$n" or die; print $fh $fx{$n}; close $fh }
 my $fo = `cd / && "$root/tools/run-dist-t.pl" --rows "$fdist" t/tfail.t 2>/dev/null`;
@@ -158,5 +161,9 @@ my $do = `cd / && "$root/tools/run-dist-t.pl" --rows "$fdist" t/drop.t 2>/dev/nu
 like($do, qr/^pass=1 fail=0 .*\n(?s:.*)^DROPS\t1$/m, 'a file with one dropped statement runs and reports DROPS 1')
   or diag($do);
 my $eo = `cd / && "$root/tools/run-dist-t.pl" --rows "$fdist" t/died.t 2>/dev/null`;
-like($eo, qr/^FACE\tDIED\tfixture: dies at load/m, 'a file that dies before its first row: FACE DIED with the die')
+like($eo, qr/^pass=0 fail=0 .*\n(?s:.*)^FACE\tDIED\tfixture: dies at load\n(?s:.*)^RECOVERY\t1\taborted-forms:1: fixture: dies at load/m,
+     'a die before the first row, caught by the recovery load: FACE DIED with the abort\'s condition, beside its RECOVERY line')
   or diag($eo);
+my $go = `cd / && "$root/tools/run-dist-t.pl" --rows "$fdist" t/gaveup.t 2>/dev/null`;
+like($go, qr/^FACE\tDIED\tfixture: gives up at load$/m, 'a file that exits non-zero before its first row: FACE DIED with its first line')
+  or diag($go);
