@@ -18408,12 +18408,15 @@ which is one of #1140's escape spellings (probed)."
 
 (defun %p-stash-add-child-namespaces (pkg-name h)
   "Add a \"<child>::\" key to stash hash H for every registered Perl package one
-   namespace segment deeper than PKG-NAME (\"\"/\"main\" = the root).  Values are
-   irrelevant — consumers (Class::Inspector->subclasses via keys %{\"Foo::\"})
-   only read the keys.  Orig-case names come from *pcl-pkg-name-map*, so
-   single-segment packages keep their case (Foo, not FOO).  Runs even when
-   PKG-NAME itself has no CL package, so intermediate namespaces (e.g. Sub:: when
-   only Sub::Override exists) still report their children."
+   namespace segment deeper than PKG-NAME (\"\"/\"main\" = the root).  The value
+   is the child's STASH GLOB, perl's own (#6311): the glob `*{\"Pkg::Child::\"}`
+   makes, so `ref \\$main::{\"Foo::\"}` is GLOB and `$main::{\"Foo::\"}->{k}` /
+   `%{$main::{\"Foo::\"}}` read Foo's stash (%p-glob-slot-place) -- the walk
+   down the tree an `is it loaded` helper takes.  Orig-case names come from
+   *pcl-pkg-name-map*, so single-segment packages keep their case (Foo, not
+   FOO).  Runs even when PKG-NAME itself has no CL package, so intermediate
+   namespaces (e.g. Sub:: when only Sub::Override exists) still report their
+   children."
   (let* ((root (or (string= pkg-name "")
                    (string= (string-downcase pkg-name) "main")))
          (prefix (if root "" (concatenate 'string pkg-name "::")))
@@ -18433,8 +18436,12 @@ which is one of #1140's escape spellings (probed)."
                (when (and child
                           (> (length child) 0)
                           (not (string= child "main")))
-                 (setf (gethash (concatenate 'string child "::") h)
-                       (make-p-box 1)))))))
+                 (let ((key (concatenate 'string child "::")))
+                   (unless (nth-value 1 (gethash key h))
+                     (setf (gethash key h)
+                           (make-p-box
+                            (p-dynamic-typeglob
+                             (concatenate 'string prefix key)))))))))))
 
 (defun %p-stash-variable-name (sym)
   "The perl NAME a package symbol gives the stash when it is a VARIABLE or a
@@ -33452,6 +33459,12 @@ would consume, so it dies naming the stream (rule 12)."
   ;; .pm; load PCL's TAP layer on demand instead (no-op if already loaded).
   (when (member module-name *p-pcl-provided-modules* :test #'string=)
     (p-ensure-test-lib)
+    ;; The module's package EXISTS, as perl's stash tree has it once the module
+    ;; loaded: its perl name is registered the way a `package' statement does
+    ;; (p-register-pkg-name), so `%main::' lists `Test::' and `%Test::' lists
+    ;; `More::' (#6311: an is-it-loaded walk down the stash tree).
+    (let ((own (%pcl-find-package module-name)))
+      (when own (p-register-pkg-name own module-name)))
     ;; Which package imported WHICH TAP flavour: the TAP layer decides what a
     ;; module's import changes for its caller (#3436: Test::More's like reads
     ;; a string pattern as maybe_regex does).
@@ -35430,7 +35443,14 @@ would consume, so it dies naming the stream (rule 12)."
   "The value bound to GLOB's SIGIL slot symbol (\"@\" array / \"%\" hash),
    binding INIT first if the slot is unbound.  Returning the live binding makes
    @{*{glob}} / %{*{glob}} read AND write through to the package variable
-   (Moo's _set_superclasses: @{*{_getglob(\"Pkg::ISA\")}} = @_)."
+   (Moo's _set_superclasses: @{*{_getglob(\"Pkg::ISA\")}} = @_).  The HASH
+   slot of a STASH glob `*Pkg::` is the stash itself, the p-stash view, as
+   `*Pkg::{HASH}` reads it (%p-stash-glob-slot; #6311: a walk down the tree
+   through `$main::{\"Foo::\"}`)."
+  (when (string= sigil "%")
+    (let ((stash-pkg (%p-stash-glob-pkg glob)))
+      (when stash-pkg
+        (return-from %p-glob-slot-place (p-stash stash-pkg)))))
   (let ((sym (let ((n (concatenate 'string sigil (p-typeglob-name glob)))
                    (p (p-typeglob-package glob)))
                (or (find-symbol n p) (intern n p)))))

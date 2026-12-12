@@ -32,7 +32,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 16;
+plan tests => 17;
 
 sub run_cl {
     my ($code) = @_;
@@ -256,3 +256,22 @@ show($_) for qw(S1 S2 S3 S4 S5 S6 S7);
 print "ok-code ", (exists $S1::{ok} ? 1 : 0), (*{"S1::ok"}{CODE} ? 1 : 0), "\n";
 EOF
     "S1 f | f\nS2 st u | st u\nS3 i1 i2 m y z | i1 i2 m\nS4 e f | f\nS5 g | g\nS6 f l | f\nS7 g | g\nok-code 00\n");
+
+# #6311 (s550a): a WALK DOWN THE STASH TREE.  A child package's key in its
+# parent's stash (`Foo::` in %main::) held a placeholder 1, so an is-it-loaded
+# helper's `$t = $t->{"A::"}; exists $t->{"B::"}` died "Can't use string ("1")
+# as a HASH ref" (CPAN Module-Locate).  The value is the child's stash GLOB
+# now, and a stash glob's HASH slot is the stash (%p-glob-slot-place); a module
+# PCL supplies itself (Test::More) registers its package, so `Test::` is a key.
+# Expected = perl 5.40.3; the 61cc4dae base dies at the first walk.
+test_pcl('#6311: a stash walk through $main::{"A::"}{"B::"}: the value is the child stash glob', <<'EOF',
+use Test::More tests => 1;
+package A::B::C; sub f { 1 }
+package main;
+sub loaded { my $t = \%main::; for (map "${_}::", split /::/, $_[0]) { return 0 if !exists $t->{$_}; $t = $t->{$_} } 1 }
+print "# ", join(" ", map { loaded($_) } qw(A::B::C A::B Test::More No::Such)), "\n";
+my $g = $main::{"A::"}{"B::"}; print "# ", ref(\$g), " ", join(",", sort keys %$g), " ", (exists $g->{"C::"}{f} ? "f" : "nof"), "\n";
+print "# ", join(",", sort grep /::$/, keys %A::), " ", scalar(grep { ref(\$_) eq 'GLOB' } values %A::), "\n";
+ok(1);
+EOF
+    "1..1\n# 1 1 1 0\n# GLOB C:: f\n# B:: 1\nok 1\n");

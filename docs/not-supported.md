@@ -239,6 +239,8 @@ The handful most likely to matter to a program that is otherwise portable:
 * [An IN-MEMORY handle opened onto STDOUT/STDERR/STDIN](#an-in-memory-handle-opened-onto-stdoutstderrstdin)
 * [`use open` with a COMPUTED layer list](#use-open-with-a-computed-layer-list)
 * [A `use constant` whose NAMES are computed: the bareword in five positions (s548d, listed)](#ns-computed-constant-names)
+* [A no-strict bareword that names a sub only at RUN time, or one an import makes invisibly (s550a, listed)](#ns-bareword-run-time-sub)
+* [`version->new` of a v-string LITERAL keeps no original text (s550a, listed)](#ns-version-vstring-literal)
 * [PerlIO layer stacks and `PerlIO::get_layers`](#perlio-layer-stacks-and-perlioget_layers)
 * [`Hash::Util` bucket statistics](#hashutil-bucket-statistics)
 * [`${^MAX_NESTED_EVAL_BEGIN_BLOCKS}`](#max_nested_eval_begin_blocks)
@@ -447,6 +449,15 @@ the s522 ruling, task #1510 / #3511 / #3321):
   as perl.  (Fable ruling s522, 01:1x: accepted in place of the brief's
   "value dies".)
 
+* **A child package's key** (`Foo::` in `%main::`, `Bar::` in `%Foo::`)
+  holds the child's STASH GLOB, perl's value (#6311, s550a; it held a
+  placeholder 1): `ref \$main::{"Foo::"}` is GLOB, and the glob read as a
+  hash -- `$main::{"Foo::"}->{f}`, `%{$main::{"Foo::"}}`, `%$g` for `$g =
+  *{"main::Foo::"}` -- is Foo's stash, so the walk down the tree an
+  is-it-loaded helper takes (`$t = $t->{"A::"}` per segment) answers as
+  perl's.  A module PCL supplies itself (Test::More) has its package key once
+  used (`Test::` in `%main::`, `More::` in `%Test::`).
+
 * **A LEXICAL is no key** (#3695, s548a): `my` / `state` variables -- in a
   sub, at file level (a promoted cell), a `state` once-flag -- have no glob,
   so `keys %Pkg::` does not list them; a name the program ALSO uses as a
@@ -492,7 +503,19 @@ the #3695 probe table, `scratch` of s548a):
   (every package inherits the runtime's names), while `main->can('ok')` is
   false although main imported it (method lookup skips an inherited name);
 * a name `use subs` declares answers `defined &NAME` true (perl: false, it
-  is a stub until a body is defined).
+  is a stub until a body is defined);
+* (s550a, the #6311 probe table) the NAMESPACES perl's `%main::` holds from
+  the start or that a pragma or a module PCL implements in its runtime makes
+  are no keys -- `CORE::`, `Internals::`, `UNIVERSAL::`, `utf8::`, `re::`,
+  `DynaLoader::`, `PerlIO::`, `main::`, `strict::`, `warnings::`,
+  `constant::`, and under PCL's own Test::More `Test::Builder` (perl's
+  Test::More loads it): `keys %main::` lists the packages the program and
+  its modules declare, plus `Test::More` once used;
+* a stash glob's NAME reads without its `main::`: the value of `Foo::` in
+  `%main::`, and `*{"main::Foo::"}`, print `*Foo::` (perl: `*main::Foo::`);
+* `*{$main::{f}}{CODE}` for a plain sub answers its code, where perl (whose
+  stash holds a sub with nothing else in its glob as a bare CODE reference,
+  `ref \$main::{f}` = REF in both) dies "Not a GLOB reference".
 
 **Why deferred, not permanent:** PCL package vars and subs already *are* CL
 symbols in a CL package, so the stash is introspectable via `do-symbols`.  The
@@ -1980,6 +2003,51 @@ by the census rule (rare: the five positions beside a name built in `BEGIN`;
 the CPAN-R sample's one computed list, ZMQ-Constants, is the module that
 defines its constants, and its tests import them by name).  Probe: 21
 positions of `use constant \%c` (perl 5.40.3 against s548d): 16 agree.
+
+<a id="ns-bareword-run-time-sub"></a>
+## A no-strict bareword that names a sub only at RUN time, or one an import makes invisibly (s550a, listed)
+
+**Perl behaviour:** without `strict subs` a bareword is a call when a sub of
+that name exists WHEN THE WORD IS COMPILED, else its own string:
+
+    require "./helpers.pl";          # defines is_mini() at RUN time
+    print "skipped\n" if is_mini;    # "skipped" -- compiled before the sub existed: the string
+    use Cc FOO, Wq;                  # Wq installed through a glob in BEGIN: CALLED
+
+**PCL behaviour:** a word nothing in the compiled source can place (no sub
+declared above it, no import the export scan reads, no constant) asks the
+IMAGE at run time (`p-bareword-value`, s550a #6148: it used to die "Undefined
+subroutine" for an ALL-CAPS word or one with no operator before it), so the
+first line CALLS `is_mini` (a sub that exists by the time the line runs) and
+prints nothing.  A mixed-case word after a separator or an operator is read as
+its string without asking (#266's ruling), so `Wq` above is the string where
+perl calls the glob-installed sub.  The ordinary cases agree: a sub declared
+above, a `use` whose exports are readable, a constant, a word no sub ever
+names (`use Class::Constant ZERO, ONE;`, `my @x = (FOO, BAR)`, `my $y =
+Foo;`).
+
+**Rationale:** what exists at the moment a word is compiled is a run-time fact
+of perl's single pass that a whole-unit parse cannot replay
+(`docs/static-parse-limits-review-s512.md`); listed by the census rule (rare:
+a sub defined by a run-time `require` of a file named as a bareword, or
+installed through a glob and spelled in mixed case after a comma).  Probes:
+`scratch` of s550a, `m2/k01.pl` and `m2/d02.pl` (perl 5.40.3).
+
+<a id="ns-version-vstring-literal"></a>
+## `version->new` of a v-string LITERAL keeps no original text (s550a, listed)
+
+**Perl behaviour:** a v-string literal remembers the text it was written as,
+and the version object stringifies to it: `version->new(v1.02.3)` prints
+`v1.02.3` (its `normal` is `v1.2.3`).
+
+**PCL behaviour:** the shipped `lib/version.pm` rebuilds the text from the
+ordinals (`sprintf "v%vd"`), so it prints `v1.2.3`.  A QUOTED version
+(`version->new("v1.02.3")`, `qv("1.02.3")`), `declare` and every comparison
+agree.
+
+**Rationale:** listed by the census rule (rare: a leading zero inside an
+unquoted v-string literal handed to `version`).  Probe: `scratch` of s550a,
+`m1/q1.pl`.
 
 ---
 
