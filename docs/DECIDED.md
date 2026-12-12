@@ -11,6 +11,12 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s550 (2026-12-12, the reviewing session) -- PPI pull request #459: the maintainer's rebase replaces the branch
+- **The PPI branch `pcl` is now the maintainer's rebase of our series (`d4630fb3`; the old tip = tag `pcl-before-rewrite`, `3cd86dab`)** -- compared first: `lib/` identical, 161 of 163 commits pair with the identical code change, every snippet still tested, his suite green on each commit, no row weaker; pushed on the owner's word -> ppi-fix-at-source-s527.md 12.
+- **A new PPI fix writes its rows as WHOLE-TREE tests (`test_statement` / `test_document`), TODO removed in the fixing commit; no "no longer TODO" commit** -- the maintainer's format; `docs/ppi-bug-report.t` keeps its own form -> ppi-fix-at-source-s527.md 12, REFERENCE rule 13.
+- **A commit id of the branch in a record before 2026-12-12 names a commit of the tag**; today's ids by subject are in `vendor/PPI/UPSTREAM`.
+- **He merges to master in parts and we rebase the rest after each part** (his plan, accepted by the owner); expression trees in PPI = an upstream issue AFTER the series is in.
+
 ## s548c (2026-12-06 .. 2026-12-08, Opus agent; resumed in s549 with the amendment) -- PCL's own Test::More: six faces of kind 3's census
 - **#6140 DONE (ruled by the owner at the end of s548): PCL's Test::More writes diagnostics where perl's does** -- `diag`, a failing row's `#   Failed test` header and got / expected lines, the ending's lines to STDERR (a dup of descriptor 2 taken at load), a TODO row's to STDOUT; ONE decision point `%tap-stream-for`; **`PCL_TAP_DIAG=stdout` keeps the old single stream, set by the sweep, the companion and `tools/run-dist-t.pl` only** (byte-identical to the tree before the change: the inverse) -> `docs/tap-assertion-audit.md` F20, `docs/test-infrastructure.md`.
 - **`Test::Builder->output` / `failure_output` / `todo_output` are REAL** (what `_new_fh` takes: a handle as it is, a scalar reference in memory, a file name opened), the getter answers what was set; under the switch they are ignored as before (listed) -> tap-assertion-audit F20, not-supported `ns-tap-layer-rare`.

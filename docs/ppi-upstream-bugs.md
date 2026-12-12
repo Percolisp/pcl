@@ -6,6 +6,9 @@ where each one is written down: a **minimal repro**, the actual token dump
 against the expected one, the **PPI version tested**, and the workaround PCL
 carries.  It is meant to be sendable to the PPI maintainers as it stands.
 
+* **Commit ids of the branch `pcl` written below name commits of the tag `pcl-before-rewrite`** (the branch was
+  replaced on 2026-12-12 by the maintainer's rebase of the same series: `docs/ppi-fix-at-source-s527.md` 12);
+  `vendor/PPI/UPSTREAM` lists today's ids by subject.
 * Upstream: <https://github.com/Perl-Critic/PPI> (issues), or rt.cpan.org / PPI.
 * **PPI version tested: 1.291** (perl 5.40.3).  Re-run a repro before filing it —
   a newer PPI may have fixed it.

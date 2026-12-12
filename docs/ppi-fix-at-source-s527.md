@@ -339,3 +339,45 @@ catalogue § in `docs/ppi-upstream-bugs.md`, a row in both report twins (TODO on
 AUTHOR_TESTING) -- in whichever batch is running, which vendors its clone branch with `tools/vendor-ppi`,
 fast-forwards the bare mirror at its MERGE-READY and leaves the fork and #459 to the reviewing session.  A repair in
 `Pl/` is written only for the declaration half PPI cannot know.
+
+## 12. The maintainer's rebase replaces the branch (2026-12-12)
+
+**What happened.**  The maintainer of PPI answered pull request #459 and rebased the series himself (his branch
+`pcl_rewrite`, `d4630fb3`, on the same base `455bfa73`): the code as it was, the tests rewritten.  Asked to compare
+it with `pcl` (`3cd86dab`), the reviewing session measured:
+* `lib/` is the same git tree at the two tips (`aa8c7cf0`), which is also `vendor/PPI/lib`: PCL is not affected;
+* 161 of the 163 commits pair up by subject, in the same order, each pair with the identical patch outside `t/`
+  (`git patch-id`) and the identical `lib/` tree; ours without a partner are the two test-only "no longer TODO"
+  commits, folded into their fix commits; his without a partner add `t/lib/PPI/Test/Tree.pm` and the format's
+  description in the branch's `CLAUDE.md`;
+* every snippet the seven changed test files parse is still parsed (710 in `t/ppi_bugs_pcl.t`; recorded by wrapping
+  `PPI::Tokenizer->new`), and the rows a tree cannot express are kept as plain assertions (a here-doc's body, a line
+  number, the CR cases, `feature_mods`, the `foreach` type);
+* `prove -l -r t` passes on each of his 163 commits and no TODO row passes on any of them (ours left 46 rows of
+  `t/ppi_token_unknown.t` passing inside a TODO at the tip; he removed those TODOs);
+* per snippet and per commit pair, no rewritten row passes where ours fails; three fail where ours passed (controls
+  whose whole tree is right only after a later fix; one of them, §11's two-statement snippet, stays TODO);
+* the series rebases onto upstream master 1.292 with no conflict and passes there (57,770 rows).
+
+**What was done, on the owner's word.**  The old tip is the tag `pcl-before-rewrite` in the fork and in the bare
+mirror; `d4630fb3` was pushed over `Percolisp/PPI` `pcl` (the head of #459), the bare mirror's `pcl` reset to it, and
+`vendor/PPI/UPSTREAM` rewritten by `tools/vendor-ppi` (the stamp only: the new commit ids; group AL now names §19
+too, because its commit removes that row's TODO).  **Every commit id of the branch written in a record before this
+date names a commit of the tag**; `vendor/PPI/UPSTREAM` lists the new ids by subject.
+
+**How it goes on (the maintainer's plan).**  He reads the branch and merges it to master in parts; after each part
+our side rebases the rest on master and adjusts.  A rebase of ours is checked the same way (pairs by subject, the
+patch outside `t/`, the snippet record, his suite on every commit) and, when `lib/` moves, by the instruments of a
+PPI refresh (the canary both ways, `tools/corpus-diff.pl`).
+
+**The test format of a new fix, from now on.**  A row is a WHOLE-TREE test: `test_statement` / `test_document` from
+`t/lib/PPI/Test/Tree.pm` with the complete tree perl's reading calls for, never an assertion that one token is
+absent.  The failing row is added inside a TODO block, and the commit that fixes it removes the TODO -- no separate
+"no longer TODO" commit.  The tree is pasted from the helper's `got:` output at the fixing commit and then read
+line by line against perl.  `docs/ppi-bug-report.t` keeps its own form (its rows must fail on stock PPI, rule 13);
+it is no longer a line-for-line twin of the branch's file.
+
+**Noticed, not ours to decide:** an attribute on `class` / `field` / `method` is `Operator :` + `Word` (+ a list),
+while on `sub` and `my` it is a `Token::Attribute`; a whole-tree row (`class Q :isa(P);`) now pins it.  Told to the
+maintainer with the go-ahead.  The question of PPI offering expression trees itself (what `Pl::PExpr` builds over a
+statement's flat children) becomes an upstream issue after the series is in.

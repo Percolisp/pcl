@@ -2,6 +2,13 @@
 
 Append new entries at the top. One section per session.
 
+## Session 550 (reviewing session, 2026-12-12 .. ; update at its end) -- opened on the PPI matter, the owner's first priority: the maintainer of PPI had rebased our series himself (`pcl_rewrite`, whole-tree tests) and asked for a comparison with `pcl`
+
+* **The comparison** (`docs/ppi-fix-at-source-s527.md` 12 has the measurements): `lib/` the same tree at the tips and in `vendor/PPI/lib`; 161 of 163 commits pair by subject with the identical patch outside `t/`; every snippet of the seven changed test files still parsed; `prove -l -r t` PASS on each of his 163 commits (71 files / 57,766 rows at the tip), no TODO row passing; per snippet and commit pair no row weaker, three stricter; the series on master 1.292: no conflict, 57,770 rows PASS.  The first reading of the row comparison named 46 snippets of `t/ppi_token_unknown.t` as weaker: those were the `no errors` / `PPI::Document` rows that upstream's `safe_new` fails ON PURPOSE inside a TODO, around rows our fixes had made pass; without them, none.
+* **A probe that was NOT a finding:** `method m { 1 }` on the line of its `use feature "class"` lexes `m { 1 }` as a match on the branch -- upstream's GH#460 (a feature applies to the rest of its line), fixed on master after our branch point; on the series rebased on master it is a word.
+* **The go-ahead sent by the owner; pushed on the owner's word:** tag `pcl-before-rewrite` = `3cd86dab`, `d4630fb3` over `Percolisp/PPI` `pcl`, the bare mirror reset, `vendor/PPI/UPSTREAM` rewritten (the stamp only).  No emission change, no generation bump.
+* Then, on the owner's word to continue as normal: s548d resumed (below, when it reports).
+
 ## Session 549 (reviewing session, 2026-12-08 .. ; update at its end) -- opened from the s548 hand-over on the owner`s word to continue: the README proposal brought up again (answer awaited), #6140 written as an amendment to s548c, s548c and s548d resumed on their waiting worktrees; s548c MERGED = MAIN-READY-139
 
 - **The start**: CI of the last push green in both workflows; the box freshly rebooted.  The README proposal (#5807) put to the owner in the first reply: the AI-files paragraph redrafted on the owner`s opening, the placement question, the note`s eight questions with the recommendations.  Not answered yet; nothing on main changes before it is.

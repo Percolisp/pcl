@@ -414,7 +414,7 @@ PASS / 130 PARTIAL / 24 FAIL / 67 SKIP of 896 files, 109,326 ok / 1,119 not
 ok**; the companion in the
 same round: `--all --quick` 135 OK / 104 XDIFF / 232 DIFF of 528, the full
 run 136 OK / 104 XDIFF / 235 DIFF, 0 NEW / 0 FIXED / 0 LOST against the edited baselines; the quick form since: the same, no mover; PPI `pcl` =
-`3cd86dab` (163 commits over upstream, 67 groups, 78 catalogued mis-lexes
+`d4630fb3` (163 commits over upstream, 67 groups, 78 catalogued mis-lexes
 fixed at the source;  the PPI
 program is CLOSED: `docs/ppi-fix-at-source-s527.md` section 11).
 **THE MAIN LOOP since s545 is a sample of a KIND of real program** (`docs/method-review-s545.md`, `docs/DECIDED.md` `## s545`).  **IN FLIGHT (s549): s548d (compiler causes of kind 3); next: s548e (Moo on the board), THE ROUND, the meta review; notes: `briefs-and-rules-for-claude-subagents/s549/PAUSE-s549.md`.**  Line tracking costs a median

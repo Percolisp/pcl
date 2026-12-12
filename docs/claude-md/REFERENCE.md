@@ -173,7 +173,9 @@ doc description here and writes the index line into its STOP.md.
     **Since s527a (DECIDED ## s527) the WORKAROUND IS THE FIX ITSELF**: PPI is
     vendored (`vendor/PPI`, the `pcl` branch), so a confirmed PPI bug is fixed on
     that branch in PPI's two-commit PR shape (its rows go into the branch's
-    `t/ppi_bugs_pcl.t`, the twin of `docs/ppi-bug-report.t`), the registry row in
+    `t/ppi_bugs_pcl.t`, the twin of `docs/ppi-bug-report.t`; since 2026-12-12 the
+    branch's rows are WHOLE-TREE tests in the maintainer's format, and a TODO is
+    removed in the commit that fixes its row: `docs/ppi-fix-at-source-s527.md` 12), the registry row in
     `Pl/PPIBugs.pm` gets `fixed_in => 'pcl'`, and the catalogue section records
     the group and commit.  A repair pass in `Pl/` is written only when the fix
     cannot go on the branch yet, and it is deleted (one commit, corpus-diff
