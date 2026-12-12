@@ -51,7 +51,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 11;
+plan tests => 12;
 
 sub write_pl {
     my ($code) = @_;
@@ -206,4 +206,19 @@ BEGIN { -d "/nonexist-pcl-4284" }
 print "1 run-phase=", 0+$!, "\n";
 __END__
 tail
+PL
+
+# #6332 (s550e): `$! = $copy` where $copy holds a COPY of $! -- the dualvar
+# (errno number + strerror string) -- gives the errno back.  The setter read
+# the box's STRING half as a number, 0: core IO::Socket::connect's
+# `$err = $!; ...; $! = $err if $err` left $! EMPTY after every refused
+# IO::Socket::INET->new, so `... or die "...: $!"` lost its reason.  Row 4 is
+# that shape with an open that fails, then an _error-style restore.
+both_agree(<<'PL', '#6332: $! = a copy of $! restores the errno (IO::Socket::connect)');
+$! = 111; my $e = $!; $! = 0; $! = $e; print "1 copy=", 0+$!, " [$!]\n";
+my %h = (e => $e); $! = 0; $! = $h{e}; print "2 elem=", 0+$!, "\n";
+{ local $! = $e; print "3 local=", 0+$!, "\n"; }
+sub conn { my $err; if (!open(my $f, "<", "/nonexistent-pcl-6332/x")) { $err = $!; $@ = "open: $!"; } $! = $err if $err; $err ? undef : 1 }
+sub fail { my $err = shift; { local($!); $! = 0; } $! = $err; return undef }
+my $r = conn() || fail($!); print "4 chain=", 0+$!, " ", ($!{ENOENT} ? "ENOENT" : "-"), " [$@]\n";
 PL

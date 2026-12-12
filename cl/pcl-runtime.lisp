@@ -2866,8 +2866,12 @@
             box)))))
 
 (defun (setf p-errno-string) (val)
-  "Perl $! = N — set errno to integer N (clears it when N=0)"
-  (let ((n (truncate (to-number (if (p-box-p val) (unbox val) val)))))
+  "Perl $! = N — set errno to integer N (clears it when N=0).  N is read as
+   a NUMBER through the box (to-number = box-nv), so a COPY of $! -- the
+   dualvar p-errno-string builds, number errno + string strerror -- gives its
+   errno back: IO::Socket's `$err = $!; ...; $! = $err` (task #6332).
+   Unboxing first read the string half, \"Connection refused\", as 0."
+  (let ((n (truncate (to-number val))))
     (setf *p-stored-errno* n)
     (setf (sb-alien:extern-alien "errno" sb-alien:int) n))
   val)
