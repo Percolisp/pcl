@@ -23,7 +23,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 61;
+plan tests => 62;
 
 sub run_cl {
     my ($code) = @_;
@@ -1351,4 +1351,31 @@ my ($s, $ss, $g, $b, $bs) = map { bless [], $_ } qw(S SS G B BS);
 t(sub { ${$s} }); t(sub { $$ss = "w1"; $$ss }); t(sub { *{$g}{NAME} });
 t(sub { my $c = $b; $c &.= 3; "$c" }); t(sub { my $c = $bs; $c &.= 3; "$c" });
 t(sub { my $c = "ab"; $c &.= "a"; $c }); t(sub { my $c = "a"; $c |.= "b"; $c });
+PL
+
+# s550b member 2 (#6302): \&$x, \&{$x}, defined &$x and exists &$x of an OPERAND that is
+# not code: an object overloading `&{}' stands for its handler's answer (also a chain
+# of two), a handler answer that is no reference dies, any other reference dies `Not a
+# subroutine reference'; a NAME stays late-bound (#517).  Every reference used to be read
+# as a sub NAME (`main::HASH(0x...)'): Moo's isa / coerce over a Type::Tiny constraint.
+oracle_row(<<'PL', 's550b #6302: \\&$x / defined / exists of an &{}-overloaded object, a chain, a non-reference answer, any other reference, a name');
+no warnings;
+package C; use overload '&{}' => sub { my $s = shift; sub { "called(@_)" } }, fallback => 1;
+package NC; use overload '&{}' => sub { 42 }, fallback => 1;
+package NC2; use overload '&{}' => sub { {} }, fallback => 1;
+package Chain; use overload '&{}' => sub { bless {}, 'C' }, fallback => 1;
+package main;
+sub named { "named(@_)" }
+my %k = (code => sub { "code(@_)" }, ovl => bless({}, 'C'), hash => {}, array => [], sref => \1,
+         blessed => bless({}, 'Plain'), name => "named", nc => bless({}, 'NC'), nc2 => bless([], 'NC2'),
+         chain => bless({}, 'Chain'));
+sub e { my $m = $@; $m =~ s/ at .*//s; "died: $m" }
+for my $k (sort keys %k) {
+  my $v = $k{$k};
+  my $r = eval { my $c = \&$v; ref($c) . " " . (eval { $c->(1) } // e()) } // e();
+  my $rb = eval { my $c = \&{$v}; ref($c) } // e();
+  my $d = eval { defined &$v ? "def" : "undef" } // e();
+  my $x = eval { exists &$v ? "ex" : "noex" } // e();
+  print "$k: $r | $rb | $d | $x\n";
+}
 PL

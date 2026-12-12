@@ -35031,6 +35031,39 @@ would consume, so it dies naming the stream (rule 12)."
         (funcall (symbol-function sym))
         name)))
 
+(defun %p-code-overload-target (val)
+  "What a CODE dereference of VAL denotes when VAL is an OBJECT whose class
+   overloads `&{}' (perl's deref overloading, #3395): the handler's answer,
+   which the caller dereferences in its turn (it may be another such object)
+   -- or NIL when VAL is no such object.  perl requires the answer to be a
+   reference and dies `Overloaded dereference did not return a reference'
+   otherwise.  A raw STRING is a sub NAME here, never a class (p-get-class
+   would answer it as one).  ONE reading for every `&{}' site (rule 11,
+   #6302): a call `&$o(...)' / `$o->(...)' (p-funcall-ref) and the three
+   %p-sub-operand serves -- `\\&$o', `defined &$o', `exists &$o' -- which
+   took the object for a sub NAME.  Asked only once VAL is known not to be
+   code."
+  (let ((h (and (not (stringp val)) (p-find-overload val "&{}"))))
+    (when h
+      (let ((r (p-call-overload h val nil nil)))
+        (if (string= (p-ref r) "")
+            (p-die "Overloaded dereference did not return a reference")
+            r)))))
+
+(defun %p-sub-operand (val)
+  "VAL as the operand of `\\&$x', `defined &$x' or `exists &$x' once it is
+   known not to be code itself (#6302, ir-spec \"\\\\&$x\").  An object whose
+   class overloads `&{}' stands for what its handler answers -- the caller
+   asks its own question again of that answer; any other REFERENCE dies `Not
+   a subroutine reference', as perl's rv2cv does; a NAME (a string, a number,
+   undef) comes back as VAL itself (EQ), for the caller's late-bound
+   symbolic arm (#517).  Every reference used to fall into that arm, so
+   `\\&{$obj}' was a ref to a sub named `main::HASH(0x...)'."
+  (or (%p-code-overload-target val)
+      (if (string/= (p-ref val) "")
+          (p-die "Not a subroutine reference")
+          val)))
+
 (defun p-funcall-ref (ref &rest args)
   "Call a code reference or a symbolic sub name (no-strict-refs semantics)."
   (let ((fn (unbox ref)))
@@ -35049,10 +35082,9 @@ would consume, so it dies naming the stream (rule 12)."
           ;; its handler answers (perl's deref overloading, #3395 -- Type::
           ;; Tiny's types are called as `Int->($x)`; Types::Standard's
           ;; LazyLoad stubs).  Off the fast path, like everything here.
-          (let ((h (and (p-get-class ref) (p-find-overload ref "&{}"))))
-            (when h
-              (return-from p-funcall-ref
-                (apply #'p-funcall-ref (p-call-overload h ref nil nil) args))))
+          (let ((target (%p-code-overload-target ref)))
+            (when target
+              (return-from p-funcall-ref (apply #'p-funcall-ref target args))))
           (when (%p-wrong-referent-p "CODE" fn) (%p-not-a-ref "CODE"))
           ;; Otherwise: treat as symbolic sub name (string/number).
           ;; Resolution is %p-resolve-sub-symbol's job — the ONE resolver all
@@ -35403,21 +35435,25 @@ would consume, so it dies naming the stream (rule 12)."
    p-backslash gives a code VALUE the anonymous scalar perl gives it, which is
    a reference one level too deep for `\\&$cr`.)"
   (multiple-value-bind (fn direct) (%p-denoted-code val)
-    (if direct
-        fn
-        (multiple-value-bind (sym perl-pkg bare)
-            (%p-resolve-sub-symbol (stringify-value (unbox val)))
-          (let ((s (or sym (%p-sub-symbol-in perl-pkg bare))))
-            (if s
-                (p-backslash-sub s)
-                ;; The package does not exist, so there is no symbol to be
-                ;; late-bound to and no AUTOLOAD to reach — but perl still
-                ;; hands back a CODE ref and dies only when it is CALLED.
-                (let ((full (format nil "~A::~A" perl-pkg bare)))
-                  (lambda (&rest args)
-                    (declare (ignore args))
-                    (p-die (format nil "Undefined subroutine &~A called"
-                                   full))))))))))
+    (when direct (return-from p-backslash-sub-ref fn))
+    ;; Not code: an object overloading `&{}' is its handler's answer, any
+    ;; other reference dies; only a NAME goes on (#6302, %p-sub-operand).
+    (let ((op (%p-sub-operand val)))
+      (unless (eq op val)
+        (return-from p-backslash-sub-ref (p-backslash-sub-ref op))))
+    (multiple-value-bind (sym perl-pkg bare)
+        (%p-resolve-sub-symbol (stringify-value (unbox val)))
+      (let ((s (or sym (%p-sub-symbol-in perl-pkg bare))))
+        (if s
+            (p-backslash-sub s)
+            ;; The package does not exist, so there is no symbol to be
+            ;; late-bound to and no AUTOLOAD to reach — but perl still
+            ;; hands back a CODE ref and dies only when it is CALLED.
+            (let ((full (format nil "~A::~A" perl-pkg bare)))
+              (lambda (&rest args)
+                (declare (ignore args))
+                (p-die (format nil "Undefined subroutine &~A called"
+                               full)))))))))
 
 (defun p-get-coderef (name-val)
   "Get a CL function from a Perl function name string or existing coderef.
@@ -40044,7 +40080,13 @@ would consume, so it dies naming the stream (rule 12)."
                       (and st (not (eq st :defined))
                            (not (%p-stash-deleted-p sym)))))
                 t)))
-        (t nil))))))
+        ;; Not code and not a name: an object overloading `&{}' is asked
+        ;; again through its handler's answer, another reference dies
+        ;; (#6302, %p-sub-operand); undef is no sub.
+        (t (let ((op (%p-sub-operand coderef)))
+             (if (eq op coderef)
+                 nil
+                 (return-from p-coderef-exists-p (p-coderef-exists-p op))))))))))
 
 (defun p-coderef-defined-p (coderef)
   "Perl defined &{$coderef} — true only if coderef points to a sub with a body.
@@ -40080,7 +40122,12 @@ would consume, so it dies naming the stream (rule 12)."
          (if (and sym (%p-sub-defined-p sym))
              (make-p-box 1)
              (make-p-box nil))))
-      (t (make-p-box nil)))))
+      ;; Not code and not a name: the `&{}' overload or perl's die, as
+      ;; p-coderef-exists-p (#6302, %p-sub-operand); undef is no sub.
+      (t (let ((op (%p-sub-operand coderef)))
+           (if (eq op coderef)
+               (make-p-box nil)
+               (p-coderef-defined-p op)))))))
 
 ;;; ============================================================
 ;;; Tied ARRAYS and HASHES (task #155) -- docs/tie-aggregates.md
