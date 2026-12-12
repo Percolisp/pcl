@@ -1,0 +1,37 @@
+# s550 -- the reviewing session's running notes (opened 2026-12-12 from `s549/resume-after-stop.md`)
+
+## 2026-12-12 10:00 .. 12:30  The PPI matter (the owner's first priority)
+* The maintainer of PPI had rebased our series himself (`Perl-Critic/PPI` `pcl_rewrite`, `d4630fb3`, whole-tree
+  tests) and asked for a comparison with `pcl`.  DONE, nothing lost; the measurements, the push and the new test
+  format: `docs/ppi-fix-at-source-s527.md` 12, DECIDED `## s550`, the session log.  The go-ahead was sent by the
+  owner; pushed on the owner's word (tag `pcl-before-rewrite` = `3cd86dab`; `d4630fb3` over the fork's `pcl`; the bare
+  mirror reset; `vendor/PPI/UPSTREAM` rewritten).  main = `33a4aa82` (records only; code still MAIN-READY-139).
+* The comparison's scripts lived in the session's scratch directory (temporary); the method is in memory
+  `project_ppi_pr459_maintainer_review` ("How the comparison was made").
+* NEXT ON PPI: wait for the maintainer; read #459 at each session start; when he has merged a part, rebase the rest
+  on master, re-vendor (`lib/` moves then: the canary both ways, corpus-diff, the sweep).
+
+## 12:40  On the owner's word to continue as normal
+* **s548d RESUMED**: a NEW Opus agent on its old worktree `agent-a669148cd7ce00d9e`, from its STOP.md.  Told: one
+  trivial rebase onto `33a4aa82` first (records only; verify no code file moved, then nothing already re-taken is
+  repeated and the warm confined cache stays valid); then the owed list in order -- the ONE tuned CPAN-R run with a
+  fresh outdir, the two cost benches, the full gate, records, tasks with their rows, MERGE-READY.  Task IDs 6281-6299.
+* **The meta review's measurements STARTED** (it is due: memory `feedback_meta_review_every_few_sessions`): a second
+  Opus agent, READ-ONLY, forbidden to start SBCL (s548d's exclusive runs), output `~/pcl-agent-scratch/s550/meta/REPORT.md`.
+  Six questions, each ending in a number: (A) the ledger of batches since the s545 review -- found per fixed, the
+  share from neighbour probes, was the sample loop followed; (B) convergence per kind -- the claim the s545 review
+  left open, with CPAN-R's remaining rows by class; (C) causes shared between kinds; (D) regressions and what caught
+  them; (E) the exit criteria then and now; (F) what no sample touches.  The synthesis is MINE:
+  `docs/method-review-s550.md`, the answer in its first paragraph, the owner's decisions listed.
+* s548e (Moo on the board) still waits for s548d's merge.  I run nothing heavy while s548d measures; my review
+  probes of its five members come at its MERGE-READY.
+
+## Open for the owner (reminded at 12:40)
+* The README proposal (#5807): "accept with the defaults" or the points to change.
+* #6308: a real-perl child started with `-I@INC` gets PCL's shim directories -- list it, or keep them out of `@INC`.
+
+## At s548d's merge
+As `s549/resume-after-stop.md` "At s548d's merge": my probes, rebase, fast-forward, the merge gate
+(`~/pcl-agent-scratch/s549/review/merge-gate.sh`), records (CLAUDE.md Test Status is at the size limit: shorten
+first), tasks BY NAME (6280 + what it files), remove the worktree, push, read CI, then resume s548e in place of it.
+Then THE ROUND is due.
