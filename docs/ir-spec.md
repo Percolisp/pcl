@@ -5626,6 +5626,18 @@ var ⇒ plain lexical binding, no localization at all).
   class's method WITH inheritance (`$o->Kid::m` finds `Base::m`).  A
   missing prefix class dies `Can't locate object method "m" via package
   "A::B" (perhaps you forgot to load "A::B"?)`.
+  **Found nowhere, a qualified name takes the unqualified lookup's last
+  steps FROM ITS CLASS** (normative, s550e, task #6331; perl's
+  `gv_fetchmethod_autoload`): `import` / `unimport` answer nothing, else the
+  class's AUTOLOAD -- inherited through ITS `@ISA` -- runs with `$AUTOLOAD`
+  (of the package where that AUTOLOAD was found) = `PKG::m`, through the ONE
+  step the unqualified path uses (`%pcl-dispatch-autoload`, called from
+  `%p-qualified-method-missing`); with no AUTOLOAD the die is `Can't locate
+  object method "m" via package "PKG"` -- never the invocant's class, never
+  `"PKG::m"`.  `$o->P::zed(1)` with only `sub P::AUTOLOAD` calls it with
+  `$P::AUTOLOAD = "P::zed"`; core `NEXT.pm`'s `$self->NEXT::m()` and
+  `EVERY::` reach their AUTOLOAD this way.  An explicit `->DESTROY` is not
+  autoloaded on either path (a listed difference).
   `$obj->$coderef(@a)` calls the code ref directly with the invocant
   prepended.
 - **A no-op `import`/`unimport` returns the EMPTY LIST in list context and
@@ -5700,7 +5712,22 @@ decimal splits its fraction into right-padded three-digit groups (`1.02` is
 `v1.20.0`), a dotted or v-string version is its parts, and the compare is
 element-wise — so `$VERSION = "2.7.18"` FAILS a `VERSION(2.719)` check while
 `$VERSION = 2.718` SATISFIES `VERSION("2.7.19")`.  `use Module VERSION` is the
-same call.
+same call (and is not made yet: #1689).
+
+**A version OBJECT is read as it is (normative, s550e, task #6330; perl's
+`universal_version`).**  When `$VERSION` or WANT is a reference whose class
+is-a `version` (`version->new`, `parse`, `declare`, `qv`, a subclass) its
+text is its `""` overload's answer; a v-string literal reads as its dotted
+spelling; anything else is its plain string, so any OTHER reference -- an
+object with its own `""` overload included -- dies `Invalid version format
+(non-numeric data)` as in perl.  A leading `v` is dotted whatever the dot
+count (`qv("2.3")` is `"v2.3"`, which is v2.3.0 and FAILS `VERSION(2.2)`), and
+an alpha `_` is removed before either reading (`"1.02_03"` is v1.20.300).
+The VALUE of `->VERSION` for a version object is its TEXT, a plain string
+(`ref(Foo->VERSION)` is empty).  The message prints both versions NORMALISED
+(`v2.4.0 required--this is only version v2.3.0`) when WANT is dotted-decimal,
+else both as written -- the requirement decides, as perl's VNORMAL /
+VSTRINGIFY choice does.
 
 ### 7.3c `caller()` reads the call-frame stack (normative, s539d, task #233)
 

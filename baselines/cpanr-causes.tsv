@@ -58,14 +58,18 @@
 # member 5: the module file is a scope, so its $VERSION match no longer leaks $1 into the later sub); the distribution
 # had no other row (expected CPAN-R +1 distribution; not measured by a full run).
 #
+# s550e (2026-12-12; TWO files through the corpus tool, confined, on the s550e tree bb07380a, v2-19600,
+# ~/pcl-agent-scratch/s550/s550e/samples.log): 2 rows LEFT by edit -- Class-Role Class-Role.t #6331 (FIXED by s550e
+# member 4: a qualified method name whose package has only an AUTOLOAD reaches it), Alvis-Pipeline 0-creation.t #6332
+# (FIXED by s550e member 3: $! = <a copy of $!> restores the errno, so the refused connect's die text carries it);
+# Class-Role had no other row (expected CPAN-R +1 distribution; Alvis-Pipeline keeps its two HARNESS #6333 rows).
+#
 # area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause
 cpanr/Acme-MyPeek/t/0010_test.t	DIFF	3	LOUD	NS:ns-integers-unbounded -- the largest unsigned integer plus one does not wrap to 0
-cpanr/Alvis-Pipeline/t/0-creation.t	DIFF	9	LOUD	#6332 -- $! is empty after a refused IO::Socket::INET->new connect, so the test's match of `Connection refused` in the die text fails [re-keyed s550a: the ns-sig row, fixed by #6310, the next cause]
 cpanr/Alvis-Pipeline/t/1-read.t	DIFF	3	SILENT	HARNESS #6333 -- the line prints the forked child's pid: perl's is deterministic in the sandbox's pid namespace, PCL's launcher and threads take pids first [re-keyed s550a from the ns-sig key: the first difference was always the pid]
 cpanr/Alvis-Pipeline/t/2-unicode.t	DIFF	3	SILENT	HARNESS #6333 -- the line prints the forked child's pid: perl's is deterministic in the sandbox's pid namespace, PCL's launcher and threads take pids first [re-keyed s550a from the ns-sig key; a character difference follows at line 5, not reduced]
 cpanr/Astro-Sunrise/t/05polar.t	DIFF	2	DROPPED	#2610 -- Test::Warn's block-form warning_like, imported by a string-eval use in BEGIN, is parsed as an unknown call (dropped)
 cpanr/Astro-Sunrise/t/11fatal.t	DIFF	2	LOUD	#2610 -- Test::Fatal's exception block, imported by a string-eval use in BEGIN, is parsed as an unknown call
-cpanr/Class-Role/t/Class-Role.t	DIFF	5	MODULE-MISSING	#6331 -- `$self->PARENTCLASS::foz` (a qualified method name whose package has only an AUTOLOAD) dies instead of calling PARENTCLASS::AUTOLOAD [re-keyed s550a: #6148 fixed, the next cause]
 cpanr/Code-Dumper/t/Code-Dumper.t	DIFF	1	LOUD	NS:ns-source-filters -- Filter::Simple
 cpanr/Convert-EastAsianWidth/t/2-big5.t	DIFF	3	LOUD	NS:ns-encode-codecs -- big5
 cpanr/Data-Float/t/const.t	DIFF	11	LOUD	NS:ns-integers-unbounded -- the test's own `$a += $a` doubled 1023 times stays an exact integer (row 10); behind it row 16: `significand_bits+1` of a glob-installed `sub ()` reads as a call with argument +1 (#4793) [re-keyed s548d from #6149]
