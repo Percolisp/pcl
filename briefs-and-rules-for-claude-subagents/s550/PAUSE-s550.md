@@ -146,3 +146,39 @@ Then THE ROUND is due.
   measurement; #6311 is a suspect task: reduce the two files first).  They join kind 3's head batch: #6145 #6150
   #6148 #6310 #6311.  Told the owner which others might be cheap and are NOT re-opened: the run-time `charnames::`
   functions (1 distribution), a scalar as an indirect object (2; the owner's "maybe later" of s425).
+
+## 20:45  s550b MERGED on main (`baf2efda`, code `0d29f763`, generation v2-19300) -- the merge gate was CUT
+* Fast-forwarded and its tasks closed with their rows (#6305 #6302 #6301 #6240 #684); the batch's own full gate on
+  its rebased tree: 382 / 12,889 PASS (`~/pcl-agent-scratch/s550/s550b/gate-final.log`).  My merge gate
+  (`review/merge-gate-142.log`) started 20:51 and has no END line: the box went down under it.
+
+## 21:00  THE BOX WENT DOWN -- four heavy legs at once; the session resumed 21:10 after a reboot
+* 21:00:58 systemd-oomd killed the GNOME session (memory pressure 67 % for 20 s; load 15, 2 G available): my merge
+  gate ran as a FOURTH bounded leg beside s550c's CPAN-R leg and s550d's TWO board lanes.  The owner rebooted 21:07.
+  The same failure as s536 (memory `project_heavy_slots_memory_pressure`); the four-slot script had been in place
+  since s543 on the word that the box was otherwise idle.
+* FIXED AT THE QUEUE: `~/pcl-agent-scratch/s513/heavy.sh` has THREE bounded slots again (slot 4 only with
+  `HEAVY_SLOT4=1` on one call; an exclusive leg still locks all four; the four-slot script is
+  `heavy.sh.four-slot-s543`).  The four stale holder files were removed.  NEW RULE in every launch message: ONE
+  leg per agent running or queued; read `free -g` first.  /tmp was emptied by the reboot.
+* The owner: keep three jobs at a time.
+* Lost: nothing committed.  Cut: my merge gate, s550c's `cpanr.sh` leg, s550d's board chunks a and b.
+* 21:15 `67f6f93b`: s550c's task files #6402 #6403 committed (an untracked file makes `--record` refuse).
+* 21:16 the merge gate re-queued: `review/merge-gate-142b.log` (label s550-mg142b).  AFTER ITS END rc=0:
+  `review/apply-142.pl <sha> 12889 3 112` (dry first; triage reads 3 ordinary now: #6332 + s550c's #6402 #6403 --
+  the sub1 "triage" target in the script still expects 5 -> 3), the history row commit, then `everyday --record`
+  alone if the gate's second record was refused, records, push, READ CI, archive + remove s550b's worktree
+  `agent-a20bd725c27207afe`.  main is 16 commits ahead of origin: NOT pushed until the gate has ended.
+* 21:20 s550c RESUMED by a new Opus agent on its old worktree `agent-ab21dd43dbf6788c8` (head `0ba81810` + two
+  uncommitted files): commit WIP, rebase onto `67f6f93b` (s550b touched Parser2 / ExprToCL / the runtime: conflicts
+  expected), base re-extracted, EVERY bar on the rebased tree; to check by measurement: its compile thresholds
+  beside s550b's `p-match-scope`.
+* 21:20 s550d RESUMED by a new Opus agent on its old worktree `agent-ac2639f1406959baa` (head `3d1a638b`): chunks
+  f e d c done, b a g to run in ONE lane on the current tree; MY RULING: the run stays one code state (-141 +
+  member 1), THEN rebase onto `67f6f93b` and re-run one-file exactly the files whose baseline rows s550b edited;
+  the census and the baseline edit on the rebased baseline.
+* s550c and s550d BOTH changed `tools/run-dist-t.pl` and `tools/cpan-scoreboard.pl` (s550c member 1 `e88bf674`:
+  the faces of a zero-row file; s550d member 1: recovery, `*ABORT*`).  Each was told to report its regions; the
+  second to merge is rebased by hand over the first.
+* THE THIRD SLOT: the next fix batch, s550e -- brief to write: #6332 #6331 #6330 (s550a's census) + #6402 #6403
+  (s550c's); generation v2-19600, task ids 6440-6459.
