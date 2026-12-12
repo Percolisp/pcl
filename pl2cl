@@ -1136,6 +1136,27 @@ sub program_text {
   return $new eq $text ? undef : $new;
 }
 
+# THE TRANSPILE-FAIL SIDE CHANNEL (s550c, task #6372 step 1): a PROGRAM whose
+# transpile dies leaves one line `TRANSPILE-FAIL<TAB>FILE<TAB>first line` in
+# the file $PCL_FACE_LOG names, so a runner that runs programs through `pcl`
+# (tools/everyday-smoke.pl: the transpile happens inside the runtime's script
+# cache, and the death is pl2cl's message and exit 255, as for any die) can
+# count the face without reading message texts.  A MEASUREMENT, like
+# PCL_DROP_LOG: unset, nothing happens; the error and the exit are unchanged;
+# never for a module or an extension (their failure is a die of the program
+# that loads them).  tools/lib/PCLFaces.pm reads it.
+sub _note_transpile_fail {
+  my ($err, $file) = @_;
+  my $path = $ENV{PCL_FACE_LOG};
+  return if !defined $path || !length $path;
+  my ($first) = grep { /\S/ } split /\n/, ($err // '');
+  ($first //= '') =~ s/[\t\r]+/ /g;
+  open(my $fh, '>>', $path) or return;   # never let the instrument change the outcome
+  print $fh "TRANSPILE-FAIL\t$file\t$first\n";
+  close $fh;
+  return;
+}
+
 # Where a program's CODE ends, for -n/-p's closing brace (the byte offset of
 # the line holding __END__/__DATA__, else of a trailing POD block, else the
 # end).  PPI's answer, because a text scan cannot know that a `__END__` line
@@ -1185,13 +1206,21 @@ if (@ARGV && -f $ARGV[0]) {
   my $text = ($is_module || $is_extension) ? undef
            : program_text(slurp_raw($source_file),
                           defined $source_name ? $source_name : $source_file);
-  my $output = parse_source('parse_file', $source_file,
-    ($lenient_ppi ? (lenient_ppi => 1) : ()),
-    (defined $text ? (text => $text) : ()),
-    (defined $source_name ? (source_name => $source_name) : ()),
-    # #2633: a module / extension is not the PROGRAM unit — its promoted file
-    # lexicals take unit-unique cells, never the identity spelling.
-    (($is_module || $is_extension) ? (module_unit => 1) : ()));
+  my $output;
+  eval {
+    $output = parse_source('parse_file', $source_file,
+      ($lenient_ppi ? (lenient_ppi => 1) : ()),
+      (defined $text ? (text => $text) : ()),
+      (defined $source_name ? (source_name => $source_name) : ()),
+      # #2633: a module / extension is not the PROGRAM unit — its promoted file
+      # lexicals take unit-unique cells, never the identity spelling.
+      (($is_module || $is_extension) ? (module_unit => 1) : ()));
+    1;
+  } or do {
+    my $e = $@;
+    _note_transpile_fail($e, $source_file) if !$is_module && !$is_extension;
+    die $e;
+  };
 
   # THE DEPENDENCY MANIFEST SIDECAR (task #1261).  Written BEFORE the emission
   # reaches the caller, because the runtime writes the cached .lisp from what

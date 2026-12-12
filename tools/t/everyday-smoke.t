@@ -242,6 +242,25 @@ my ($wa) = smoke('--corpus', $wcopy, '--outdir', "$TMP/waout", '--bless-expect',
 like($wa, qr/^REFUSED probe\/where-run\s+the COPY at another path differs/m,
      '#6150: the admission\'s third run is on the run\'s filesystem, runs 1 and 2 are not');
 
+# ------------------------------------------- the FACES line (s550c, #6372)
+# A program whose transpile fails (pl2cl's PCL_FACE_LOG record in its work
+# directory), one that exhausts SBCL's heap, one that drops a statement: the
+# run prints the board's one line, read by tools/lib/PCLFaces.pm.
+{
+    my $fc = "$TMP/faces-corpus";
+    for my $n (qw(tfail-one exh-two drop-three ok-four)) {
+        write_file("$fc/faces/$n.pl", qq{print "line 1\\n";\n});
+        write_file("$fc/faces/$n.expect", "line 1\n");
+    }
+    my ($fo) = smoke('--corpus', $fc, '--pcl', $FAKE, '--timeout', 5, '--outdir', "$TMP/fout", '--baseline', 'none');
+    like($fo, qr/^FACES: transpile-fail 1, exhausted 1, files with drops 1$/m,
+         'the run prints the FACES line: one transpile failure, one heap abort, one file with a drop')
+      or diag($fo);
+    ok(!-e "$TMP/fout/work/faces/tfail-one/.pcl-face-log", "the transpile-fail record is read and removed from the program's work directory");
+    my ($fo0) = fixture_run('--baseline', 'none');
+    like($fo0, qr/^FACES: transpile-fail 0, exhausted 0, files with drops 0$/m, 'a corpus with none of the faces says 0 0 0');
+}
+
 # ------------------------------------------------------------------- usage
 my ($uo, $urc) = smoke('--corpus', '/no/such/corpus/anywhere');
 is($urc, 2, 'a missing corpus exits 2');

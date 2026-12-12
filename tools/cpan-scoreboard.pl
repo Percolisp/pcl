@@ -134,6 +134,7 @@ use FindBin;
 use lib "$FindBin::RealBin/lib";
 use PCLTimeouts ();   # the ONE reader of a per-file timeout-allowance registry
 use PCLCauses ();     # the ONE reading of the CAUSE column (#993 I3)
+use PCLFaces ();      # the ONE reading of a file that does not transpile (s550c, #6372)
 
 my $root = abs_path(dirname(abs_path($0)) . "/..");
 
@@ -430,17 +431,24 @@ sub run_one {
                      && defined $perl[1] && length $perl[1]
                      && !$aborted && !length $unreadable;
   $class = 'FAIL' if $rc == 124;   # timeout
+  # THE FACE (s550c, #6372; run-dist-t.pl --rows prints it from PCLFaces):
+  # TRANSPILE-FAIL / EXHAUSTED / DIED / '' and the file's distinct drop sites.
+  # It names what a FAIL is; it never changes a verdict.
+  my ($face, $face_why) = $out =~ /^FACE\t([^\t\n]*)\t([^\n]*)$/m ? ($1, $2) : ('', '');
+  my $drops = $out =~ /^DROPS\t(\d+)$/m ? $1 : 0;
   open my $rf, '>', "$tmp/$w->{idx}.rows" or return undef;
   print $rf "$_\n" for ($out =~ /^ROW\t([^\n]*)$/mg);
   close $rf;
   return [$w->{dist}, t_name($w->{t}, $w->{dist}), $class, $ok, $notok, $rc,
           $w->{idx}, $plan, $skip, $sig, $short, (map { $_ // '' } @perl),
-          $aborted, $abort_text, $unreadable];
+          $aborted, $abort_text, $unreadable, $face, $face_why, $drops];
 }
-use constant NFIELDS => 20;   # the result line's fields (11 + the oracle's 6 + the recovery's 3)
+use constant NFIELDS => 23;   # the result line's fields (11 + the oracle's 6 + the recovery's 3 + the face's 3)
 # The recovery's three fields BY NAME (#6371): every reader goes through these,
 # so a batch that appends fields of its own to the result line moves them here.
 use constant { R_ABORTED => 17, R_ABORT_TEXT => 18, R_UNREADABLE => 19 };
+# The face's three fields BY NAME (s550c, #6372): the face, its text, the drop sites.
+use constant { F_FACE => 20, F_FACE_WHY => 21, F_DROPS => 22 };
 
 # A dist's t-files, RECURSIVELY and sorted (Type-Tiny keeps 371 of its 375
 # in subdirectories, s518e), and the NAME a row carries: the path under t/
@@ -590,7 +598,10 @@ sub file_rows {
     # synthetic row it would be invisible in a file of failing assertions.
     # A SKIP file keeps its row too: the blessed PERL-SKIP row is its record,
     # and dropping the row would read as FIXED in every --diff.
-    my $what = length($skip // '') ? "1..0 $skip (rc=$rc)" : "no TAP rows (rc=$rc)";
+    # A file that does not transpile says which face (s550c, #6372: PCLFaces).
+    my $what = length($skip // '')        ? "1..0 $skip (rc=$rc)"
+             : length($r->[F_FACE] // '') ? substr($r->[F_FACE] . ': ' . ($r->[F_FACE_WHY] // ''), 0, 240)
+             :                              "no TAP rows (rc=$rc)";
     $what .= ", $unreadable" if length($unreadable // '');   # the reader gave up (#6371)
     unshift @out, [0, '*FILE*', $what, (defined $plan && length $plan) ? "$plan row(s)" : 'TAP rows'];
   } elsif (length($short // '')) {
@@ -702,8 +713,9 @@ for my $dist (sort keys %by_dist) {
   for my $r (@{ $by_dist{$dist} }) {
     my (undef, $file, $class, $ok, $notok, $rc) = @$r;
     $n{$class}++;
-    printf "  %-8s %-28s ok=%-4d notok=%-4d rc=%d\n",
-           $class, $file, $ok, $notok, $rc;
+    printf "  %-8s %-28s ok=%-4d notok=%-4d rc=%d%s%s\n",
+           $class, $file, $ok, $notok, $rc, length($r->[F_FACE] // '') ? '  ' . $r->[F_FACE] : '',
+           ($r->[F_DROPS] // 0) ? '  drops=' . $r->[F_DROPS] : '';
     split_file($r, \%split, \%hid) if %cause;
     mismatch_file($r);
     $grand{ok} += $ok; $grand{notok} += $notok;
@@ -722,6 +734,15 @@ printf "\n== TOTAL: %d PASS / %d PARTIAL / %d FAIL / %d SKIP of %d file(s); %d o
        (map { $grand{$_} // 0 } @VERDICTS), $grand{files} // 0, $grand{ok} // 0, $grand{notok} // 0;
 print "   ", split_text(\%gsplit, \%ghid), "\n" if %cause;
 print "   (no --causes: the not-ok split needs the blessed row baseline)\n" unless %cause;
+# THE FACES of the run (s550c, #6372): ONE line; the sample runner prints the same.
+{
+  my %f;
+  for my $r (@rows) {
+    $f{ $r->[F_FACE] }++ if length($r->[F_FACE] // '');
+    $f{drops}++ if ($r->[F_DROPS] // 0) > 0;
+  }
+  print PCLFaces::summary_line(\%f), "\n";
+}
 print "$_\n" for sort @mismatch;
 if ($oracle) {
   my %o; my $secs = 0;

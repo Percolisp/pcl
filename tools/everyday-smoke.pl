@@ -145,6 +145,11 @@ use PCLPaths ();   # the ONE root resolver (task #1302)
 use PCLEveryday qw(first_diff_line verdict_for expected_rc_of first_complaint child_env TIMEOUT_RC
                    dist_copy dist_command);
 use PCLConfine qw(prefix confined_env self_test);
+use PCLFaces ();   # the ONE reading of a program that does not transpile (s550c, #6372)
+
+# The file in a program's WORK where pl2cl records a failed transpile
+# (PCL_FACE_LOG; read and removed by finish()).
+my $FACE_LOG = '.pcl-face-log';
 
 my $LINE_WIDTH = 160;   # every per-program line is cut to one terminal line
 # A program's STDOUT is read at most this far (s544c: a held-out program that
@@ -418,6 +423,9 @@ sub spawn {
     if ($prog->{root}) { dist_copy($prog->{root}, $work) }
     else { remove_tree($work) if -d $work; make_path($work) }
     my $env = child_env();
+    # THE TRANSPILE-FAIL SIDE CHANNEL (s550c, #6372; pl2cl _note_transpile_fail):
+    # in WORK, which is writable in the confinement too; finish() reads it.
+    $env->{PCL_FACE_LOG} = "$work/$FACE_LOG";
     # THE ONE EXEC POINT of a program command: under --confine it goes through
     # the bubblewrap prefix, with the confined world's environment (s544c).
     my @argv = @$cmd;
@@ -552,11 +560,19 @@ sub finish {
     my $got  = slurp_out("$k->{dir}/$p->{name}.out");
     my $want = slurp("$p->{base}.expect");
     my ($v, $line) = verdict_for($want, expected_rc($p), $got, $rc, $timed_out);
+    my $err = slurp("$k->{dir}/$p->{name}.err");
+    # THE FACE (s550c, #6372: tools/lib/PCLFaces.pm, the board's reading too):
+    # the transpile-fail record pl2cl left in WORK, the abort text, the drops.
+    my $flog = slurp("$k->{work}/$FACE_LOG");
+    my ($face) = PCLFaces::face(transpile_failed => (defined $flog && $flog =~ /^TRANSPILE-FAIL\t/m),
+                                stderr => $err, rows => 1, rc => $rc);
+    unlink "$k->{work}/$FACE_LOG";
     # A program that matched leaves nothing behind; one that did not keeps its
     # work directory, because what it wrote is usually the evidence.
     remove_tree($k->{work}) if $v eq 'same' && -d $k->{work};
     $res->{ $p->{key} } = { verdict => $v, line => $line, rc => $rc,
-                            complaint => first_complaint(slurp("$k->{dir}/$p->{name}.err")) };
+                            complaint => first_complaint($err),
+                            face => $face, drops => PCLFaces::drop_count($err) };
     return;
 }
 
@@ -588,6 +604,16 @@ sub report {
     for my $p (@$progs) { $tot{ $p->{area} }++; $same{ $p->{area} }++ if $res->{ $p->{key} }{verdict} eq 'same' }
     print "\n";
     printf("  %-12s %3d/%-3d same\n", $_, $same{$_} // 0, $tot{$_}) for sort keys %tot;
+    # THE FACES of the run (s550c, #6372): the board's line, from the same reading.
+    {
+        my %f;
+        for my $p (@$progs) {
+            my $r = $res->{ $p->{key} } or next;
+            $f{ $r->{face} }++ if length($r->{face} // '');
+            $f{drops}++ if ($r->{drops} // 0) > 0;
+        }
+        print PCLFaces::summary_line(\%f), "\n";
+    }
 
     my $exit = 0;
     if (defined $BASELINE && $BASELINE ne 'none') {

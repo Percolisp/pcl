@@ -28,6 +28,7 @@ use strict;
 use warnings;
 use Exporter 'import';
 use Digest::SHA ();
+use PCLFaces ();   # the abort text of the EXHAUSTED class (s550c, #6372)
 our @EXPORT_OK = qw(static_refusal static_words input_kind_refusal @INPUT_WORDS
                     task_of program_id class_of read_manifest
                     @CLASSES $UPSTREAM $PINNED $AREA $SPARSE
@@ -151,7 +152,7 @@ sub class_of {
     return 'DROPPED'        if $err =~ /statement dropped|PCL: refused|PCL: unsupported/;
     return 'NOT-SUPPORTED'  if $err =~ /not supported|not-supported/i;
     return 'MODULE-MISSING' if $err =~ /Can't locate|loadable object/;
-    return 'EXHAUSTED'      if $err =~ /Heap exhausted|Control stack exhausted|Binding stack/i;
+    return 'EXHAUSTED'      if $err =~ $PCLFaces::EXHAUSTED_RE;   # the ONE abort test (s550c)
     return 'LOUD'           if $rc != $want_rc && $rc != 0;
     return 'NOTICE'         if $err =~ /\S/;
     return 'SILENT';

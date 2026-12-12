@@ -21,7 +21,7 @@ use FindBin qw($RealBin);
 
 my $root = "$RealBin/../..";
 plan skip_all => 'sbcl not found' if !`which sbcl 2>/dev/null`;
-plan tests => 8;
+plan tests => 12;
 
 my $dist = tempdir(CLEANUP => 1);
 mkdir "$dist/t" or die "$dist/t: $!";
@@ -137,3 +137,26 @@ my $tcache = tempdir(CLEANUP => 1);
 my $tout = `cd / && PCL_ORACLE_CACHE="$tcache" "$root/tools/run-dist-t.pl" --oracle-only "$tdist" t/taint.t 2>&1`;
 like($tout, qr/^PERL\t1\t\t1\t0\t0$/m, 'the perl oracle runs a `#!perl -T` file tainted (the switch passed, as `make test` does)')
   or diag($tout);
+
+# THE FACES (s550c, #6372; tools/lib/PCLFaces.pm): --rows names what a file
+# that does not transpile is -- TRANSPILE-FAIL (pl2cl's exit, still rc 2),
+# DIED (no rows, a die at load) -- and counts its distinct dropped statements.
+my $fdist = tempdir(CLEANUP => 1);
+mkdir "$fdist/t" or die "$fdist/t: $!";
+my %fx = (
+  'tfail.t' => "{ package tmp; our \@c = (1,2);\n  package main;\n  { my \@c = (9); }\n  print \"\@c\\n\";\n}\n",
+  'drop.t'  => "my \$x = 1;\nsub f :lvalue { \$x }\nprint \"1..1\\n\";\nprint \"ok 1\\n\";\nif (0) { f() = 3 }\n",
+  'died.t'  => "die \"fixture: dies at load\\n\";\nprint \"1..1\\nok 1\\n\";\n",
+);
+for my $n (sort keys %fx) { open my $fh, '>', "$fdist/t/$n" or die; print $fh $fx{$n}; close $fh }
+my $fo = `cd / && "$root/tools/run-dist-t.pl" --rows "$fdist" t/tfail.t 2>/dev/null`;
+my $frc = $? >> 8;
+like($fo, qr/^FACE\tTRANSPILE-FAIL\tPCL: unsupported: `our` alias/m, 'a file pl2cl refuses: FACE TRANSPILE-FAIL with its first line, on STDOUT')
+  or diag($fo);
+is($frc, 2, 'and the exit status is still 2');
+my $do = `cd / && "$root/tools/run-dist-t.pl" --rows "$fdist" t/drop.t 2>/dev/null`;
+like($do, qr/^pass=1 fail=0 .*\n(?s:.*)^DROPS\t1$/m, 'a file with one dropped statement runs and reports DROPS 1')
+  or diag($do);
+my $eo = `cd / && "$root/tools/run-dist-t.pl" --rows "$fdist" t/died.t 2>/dev/null`;
+like($eo, qr/^FACE\tDIED\tfixture: dies at load/m, 'a file that dies before its first row: FACE DIED with the die')
+  or diag($eo);

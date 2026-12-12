@@ -60,7 +60,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 10;
+plan tests => 12;
 
 sub write_pl {
     my ($code) = @_;
@@ -162,3 +162,26 @@ like($out_tilde, qr/^trapped=yes$/m,
      'a dropped statement containing `~` still dies TRAPPABLY (p-die takes the message as data, not as a format control string)');
 like($out_tilde, qr/^after$/m,
      'and the file survives it — the format-error used to abort the whole load');
+
+# 8 ── THE TRANSPILE-FAIL SIDE CHANNEL (s550c, #6372; pl2cl _note_transpile_fail):
+# a PROGRAM whose transpile dies appends `TRANSPILE-FAIL<TAB>FILE<TAB>first
+# line` to $PCL_FACE_LOG -- the sample runner counts the face by it, because
+# under `pcl` the death is only pl2cl's message and exit 255 -- while the
+# error and the exit status stay what they were; a MODULE transpile never
+# writes it (its failure is a die of the program that loads it).
+{
+    my $refused = write_pl("{ package tmp; our \@c = (1,2);\n  package main;\n  { my \@c = (9); }\n  print \"\@c\\n\";\n}\n");
+    my (undef, $flog) = tempfile(SUFFIX => '.face', UNLINK => 1);
+    my $err8 = `PCL_FACE_LOG=$flog $pl2cl $refused 2>&1 >/dev/null`;
+    my $rc8 = $? >> 8;
+    my $log = do { open my $h, '<', $flog or die; local $/; <$h> } // '';
+    like($log, qr/^TRANSPILE-FAIL\t\Q$refused\E\tPCL: unsupported: `our` alias/m,
+         'a refused program leaves its TRANSPILE-FAIL record in $PCL_FACE_LOG')
+        or diag("log: $log; stderr: $err8");
+    open my $h, '>', $flog or die; close $h;
+    my $err8m = `PCL_FACE_LOG=$flog $pl2cl --module $refused 2>&1 >/dev/null`;
+    my $log2 = do { open my $h2, '<', $flog or die; local $/; <$h2> } // '';
+    ok($rc8 != 0 && $err8 =~ /^PCL: unsupported: `our` alias/m && $log2 eq '',
+       'the error and the non-zero exit are unchanged, and a --module transpile writes no record')
+        or diag("rc $rc8; stderr: $err8; module log: $log2");
+}

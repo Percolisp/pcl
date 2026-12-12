@@ -63,6 +63,7 @@ use PCLProc ();  # the ONE child-isolation helper: a run killed by `timeout`
                  # takes its pl2cl / SBCL with it (task #3064)
 use PCLDistPrereq ();  # the dist's BUILT prerequisites' blibs (task #3520)
 use PCLRecovery ();    # the ONE reading of the recovery load's lines (#467, #6371)
+use PCLFaces ();       # the ONE reading of a file that does not transpile (s550c, #6372)
 use Digest::MD5 ();    # the oracle cache key (s531b)
 use File::Path ();
 use File::Spec ();
@@ -213,9 +214,17 @@ if ($oracle) {
 # script and left the SBCL spinning, orphaned, for hours.
 my ($rc) = PCLProc::run_isolated(
   "perl -I$root $iflags $root/pl2cl --no-cache --lenient-ppi $tfile >$lisp 2>$err");
+# The transpile's STDERR is kept: its drop announcements are counted below.
+my $terr = do { local $/; open(my $f, '<', $err) or die; <$f> } // '';
 if ($rc != 0) {
-  my $e = do { local $/; open(my $f, '<', $err) or die; <$f> };
-  print STDERR "TRANSPILE-FAIL ($tfile):\n$e";
+  print STDERR "TRANSPILE-FAIL ($tfile):\n$terr";
+  # --rows (s550c, #6372): the face on STDOUT, where the scoreboard reads it;
+  # the counts are zero and the exit is still 2.
+  if ($rows_out) {
+    print "pass=0 fail=0  ($tfile)\n";
+    printf "FACE\tTRANSPILE-FAIL\t%s\n", PCLTap::tsv_clean(PCLFaces::first_line($terr));
+    printf "DROPS\t%d\n", PCLFaces::drop_count($terr);
+  }
   unlink $lisp, $err;
   exit 2;
 }
@@ -293,6 +302,13 @@ if ($summary_only) {
     printf "SBCL\t%d\t%d\t%d\n", $sbcl_status >> 8, $sbcl_status & 127,
            PCLTap::exit_is_verdict($raw, $sbcl_status >> 8, $tap->{ok} + $tap->{notok},
                                    $tap->{plan}, $tap->{failed}) ? 1 : 0;
+    # THE FACE (s550c, #6372): EXHAUSTED / DIED / '' -- PCLFaces, the one
+    # reading every runner shares -- and the drops the transpile and the run
+    # announced, as distinct sites.
+    my ($fc, $fd) = PCLFaces::face(stderr => $stderr, rows => $tap->{ok} + $tap->{notok},
+                                    rc => ($sbcl_status & 127) ? 128 + ($sbcl_status & 127) : $sbcl_status >> 8);
+    printf "FACE\t%s\t%s\n", $fc, PCLTap::tsv_clean($fd);
+    printf "DROPS\t%d\n", PCLFaces::drop_count($terr, $stderr);
     printf "PLAN\t%s\t%s\n", $tap->{plan} // '',
            defined $tap->{skip_all}
              ? '# SKIP ' . PCLTap::tsv_clean($tap->{skip_all}) : '';

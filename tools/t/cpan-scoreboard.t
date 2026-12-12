@@ -34,7 +34,7 @@
 
 use strict;
 use warnings;
-use Test::More tests => 90;
+use Test::More tests => 97;
 use File::Temp qw(tempdir);
 use File::Copy qw(copy);
 use Cwd ();
@@ -43,6 +43,7 @@ use lib "$FindBin::RealBin/../lib";
 use PCLTimeouts ();
 use PCLTap ();
 use PCLRecovery ();
+use PCLFaces ();
 
 my $root = "$FindBin::RealBin/../..";
 my $dist = "$FindBin::RealBin/fixture-dist";
@@ -501,3 +502,39 @@ STUB
   like($d, qr/^MISMATCH \*ABORT\* fake-dist abort-skip\.t: blessed 'aborted-forms:2: boom', now 'aborted-forms:1: boom'$/m,
        'an *ABORT* row whose count or condition moved prints a MISMATCH line');
 }
+# ── THE FACES (s550c, #6372; tools/lib/PCLFaces.pm) ────────────────────────
+# A file pl2cl refuses keeps its FAIL verdict and its *FILE* row, whose got
+# column now says TRANSPILE-FAIL and the refusal's first line; a file with a
+# dropped statement shows drops=N; the run prints ONE FACES line.
+{
+  my $fd = "$tmp/faces-dist";
+  mkdir $fd; mkdir "$fd/t";
+  open my $a, '>', "$fd/t/tfail.t" or die;
+  print $a "{ package tmp; our \@c = (1,2);\n  package main;\n  { my \@c = (9); }\n  print \"\@c\\n\";\n}\n";
+  close $a;
+  open my $b, '>', "$fd/t/drop.t" or die;
+  print $b "my \$x = 1;\nsub f :lvalue { \$x }\nprint \"1..1\\n\";\nprint \"ok 1\\n\";\nif (0) { f() = 3 }\n";
+  close $b;
+  my ($ft, $fr) = ("$tmp/faces.tsv", "$tmp/faces.rows.tsv");
+  my $fo = `perl \Q$root/tools/cpan-scoreboard.pl\E --no-oracle --jobs 2 --timeout 120 --tsv \Q$ft\E --rows \Q$fr\E \Q$fd\E 2>&1`;
+  my @t = do { open my $f, '<', $ft or die; grep { /\S/ && !/^#/ } <$f> };
+  chomp @t;
+  is_deeply(\@t, ["faces-dist\tdrop.t\tPASS\t1\t0\t0", "faces-dist\ttfail.t\tFAIL\t0\t0\t2"],
+            'the faces change no verdict: the refused file is FAIL 0/0 rc 2, the file with a drop PASSES');
+  my @r = do { open my $f, '<', $fr or die; grep { /\S/ && !/^#/ } <$f> };
+  like((grep { /\ttfail\.t\t/ } @r)[0] // '', qr/^faces-dist\ttfail\.t\t0\t\*FILE\*\tTRANSPILE-FAIL: PCL: unsupported: `our` alias/,
+       "the refused file's *FILE* row says TRANSPILE-FAIL and the refusal's first line");
+  like($fo, qr/^\s+PASS\s+drop\.t\s.*\bdrops=1$/m, 'the per-file line shows the drop count') or diag($fo);
+  like($fo, qr/^FACES: transpile-fail 1, exhausted 0, files with drops 1$/m, 'the run prints the FACES line')
+    or diag($fo);
+}
+# The reading itself (no SBCL): the heap abort is EXHAUSTED whatever else was
+# printed, a drop is counted once per site across the transpile's and the
+# run's stderr, and a clean zero-row exit is none of the faces.
+is_deeply([PCLFaces::face(stderr => "ok\nHeap exhausted during garbage collection: 0 bytes available\nfatal\n", rows => 2, rc => 1)],
+          ['EXHAUSTED', 'Heap exhausted during garbage collection: 0 bytes available'],
+          'PCLFaces: the heap abort text is EXHAUSTED, with its line, rows or not');
+is(PCLFaces::drop_count("PCL: statement dropped at a.t line 3: x -- y\n",
+                        "PCL: statement dropped at a.t line 3: x -- y\nPCL: statement dropped at a.t line 9: z -- y\n"),
+   2, 'PCLFaces: drops are DISTINCT sites over both texts');
+is_deeply([PCLFaces::face(stderr => '', rows => 0, rc => 0)], ['', ''], 'PCLFaces: a clean exit with no rows is none of the faces');

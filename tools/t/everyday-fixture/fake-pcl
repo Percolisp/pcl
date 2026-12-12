@@ -16,6 +16,10 @@
 #   slow-*   sleeps past any sane --timeout             -> TIMEOUT
 #   *noisy*  also writes SBCL-ish noise and one real     (the stderr filter is
 #            complaint to stderr                            exercised)
+#   tfail-*  a failed TRANSPILE: pl2cl's PCL_FACE_LOG record, its    (s550c, #6372:
+#            message on stderr, exit 255                         the FACES line)
+#   exh-*    the right output, then SBCL's heap abort text, exit 1
+#   drop-*   also announces a dropped statement on stderr
 #   anything else   exactly what perl printed           -> same
 #
 # STDIN is inherited by the child, so a program with a .stdin file gets it.
@@ -27,6 +31,13 @@ die "fake-pcl: no program\n" if !defined $prog;
 my $base = $prog; $base =~ s{.*/}{};
 
 if ($base =~ /^slow-/) { sleep 30; exit 0 }
+if ($base =~ /^tfail-/) {
+    if (defined $ENV{PCL_FACE_LOG} && open my $fl, '>>', $ENV{PCL_FACE_LOG}) {
+        print $fl "TRANSPILE-FAIL\t$prog\tPCL: unsupported: fixture\n"; close $fl;
+    }
+    print STDERR "PCL: unsupported: fixture\n";
+    exit 255;
+}
 
 open my $ph, '-|', $^X, $prog, @args or die "fake-pcl: $!\n";
 my @lines = <$ph>;
@@ -39,6 +50,8 @@ if ($base =~ /noisy/) {
     print STDERR "pcl: taint checks (-T) are not applied: PCL does not model taint\n";
     print STDERR "PCL: a real complaint\n";
 }
+print STDERR "PCL: statement dropped at $prog line 1: x; -- fixture\n" if $base =~ /^drop-/;
 print @lines;
+if ($base =~ /^exh-/) { print STDERR "Heap exhausted during garbage collection: fixture\n"; exit 1 }
 exit 3 if $base =~ /^rc-/;
 exit $status;
