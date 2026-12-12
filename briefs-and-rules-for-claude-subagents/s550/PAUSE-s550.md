@@ -112,6 +112,15 @@
 * QUEUE AFTER THESE: #6371 (the board loads with recovery; after the round), #6331 #6332 #6330 (ordinary, from
   s550a`s census), the soak run (#2945), the widened script samples, #930 (low).
 
+## 19:15  THE ROUND MERGED (s550r, `8e8e80c1`; baselines + docs): NOTHING MOVED on MAIN-READY-140
+* Companion `--all --quick` 135 OK / 104 XDIFF / 232 DIFF of 528 and the full run 136 / 104 / 235: s547r`s numbers
+  exactly, 0 NEW / 0 FIXED / 0 LOST; 12 not-run stamps re-blessed.  PWC-A 457 of 472 and PWC-IN 236 of 242:
+  unchanged, both history rows in.  The board half = s548e`s run, re-derived exactly (726 / 142 / 32 / 67 of 967);
+  0 new `no method found` rows.  #5163: 229 companion rows keyed on 15 closed tasks (as s547r).  No task filed.
+* The round is on -140; -141 (s550a) is NOT rounded.  The next round is due after s550b and s550c merge.
+* CLAUDE.md "Test Status" and STATUS.md carry the round`s numbers.  The worktree archived and removed.
+* THE THIRD SLOT: s550d = #6371 (the board loads with recovery), brief `s550/s550d-prompt.md`.
+
 ## At s548d's merge
 As `s549/resume-after-stop.md` "At s548d's merge": my probes, rebase, fast-forward, the merge gate
 (`~/pcl-agent-scratch/s549/review/merge-gate.sh`), records (CLAUDE.md Test Status is at the size limit: shorten
