@@ -1201,3 +1201,26 @@ re-runs of the tree and 4 of 4 of the base, timing on both sides).  Sub-NamedPar
 The table after the edit: 94 rows of 36 distributions, none keyed on s550a's five tasks.  By distributions broken,
 the keys that hold more than one: #6154 5, #2610 3, NS:ns-source-filters 3, NS:ns-xs 3, and two each for #1924,
 NS:ns-indirect-object-scalar, NS:ns-integers-unbounded.
+
+### 9k. s550c: the files that do not transpile, measured by one-file runs (2026-12-12)
+
+s550c (#6372's first batch: #6154's three faces and #6153, `docs/session-log.md` s550c) did NOT take a tuned run: its
+bar was the 27 rows keyed on #6154 and #6153, each run ONE FILE through the corpus tool, confined, tree vs base, on the
+tree rebased onto `67f6f93b` (s550b merged; log `~/pcl-agent-scratch/s550/s550c/cpanr-onefile-rebased.log`): **23 of
+the 27 identical to perl** on the tree, the base 0 of 27 (every row as keyed); buckets NEW 0, FIXED 0, MOVED 0,
+UNEXPLAINED 0, STALE 0 after the edit.
+
+* **23 rows left by edit**: Digest-SHA-PurePerl 17 (one large sub body compiled at the cheap policy: the cold run
+  24.2 s / 534 MB, warm 3.1 s, perl 0.01 s -- the cost flag), Parse-IASLog 2 (a large constant table is
+  data), Geography-States 1 (#6153: an init sub of ~120 nested stores through one `my`), Text-Template-Compact `t/00`
+  and `t/02` (the operator-table block split on a second attempt), Time-Normalize `t/ymd.t` (60 eval blocks after a
+  file-level `my` promote it).  **The 3 distributions now identical**: Geography-States, Parse-IASLog, Time-Normalize.
+* **4 re-keyed to the cause behind the fix** (reproducers of the batch's own, perl / base / tree): Digest-SHA-PurePerl
+  `t/base64.t` -> **#6403** (line 1, LOUD), `t/methods.t` -> **#6402** (line 7, SILENT), Net-Domain-TLD `t/01_ini.t` ->
+  **#6400** (line 2, LOUD: PPI lexes a spaced `%` cast as an operator), Text-Template-Compact `t/01_fromtext.t` ->
+  **UNREDUCED #6401** (line 21, SILENT).
+
+Expected at the next tuned run, from the edit (not measured whole): **103 of 135 distributions, about 355 of 426
+files** (9j's 331 + s550b's String-Prettify `t/02_filename.t` + these 23).  The table after the edit: 70 rows of 32
+distributions, none keyed on #6154 or #6153.  By distributions broken, the keys that hold more than one: #2610 3,
+NS:ns-source-filters 3, NS:ns-xs 3, and two each for #1924, NS:ns-indirect-object-scalar, NS:ns-integers-unbounded.
