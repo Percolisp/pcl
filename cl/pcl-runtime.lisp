@@ -48585,8 +48585,10 @@ would consume, so it dies naming the stream (rule 12)."
    version is its parts; a plain decimal splits its FRACTION into 3-digit
    groups, right-padded, which is why 1.02 is v1.20.0.  A leading `v' is
    dotted whatever the dot count: qv(\"2.3\") reads \"v2.3\", which is v2.3.0
-   and FAILS a VERSION(2.2) check (v2.3.0 < v2.200.0, #6330)."
-  (let* ((s (string-trim " " (pcl::to-string str)))
+   and FAILS a VERSION(2.2) check (v2.3.0 < v2.200.0, #6330).  An alpha
+   `_' is REMOVED before either reading, version.pm's rule (lib/version.pm
+   _parse): \"1.02_03\" is v1.20.300, never an invalid version."
+  (let* ((s (remove #\_ (string-trim " " (pcl::to-string str))))
          (v-p (and (plusp (length s)) (char-equal (char s 0) #\v)))
          (s (if v-p (subseq s 1) s)))
     (when (zerop (length s)) (return-from %p-version-parts nil))

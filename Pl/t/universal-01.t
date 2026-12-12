@@ -529,6 +529,7 @@ package Baz; use version; our $VERSION = qv('2.3');
 package Sv; our @ISA = ('version');
 package Qux; our $VERSION = Sv->new('2.0');
 package Q; our $VERSION = 'v1.2';
+package U; our $VERSION = '1.02_03';
 package MyV; use overload '""' => sub { "1.1" }, fallback => 1; sub new { bless {}, shift }
 package main;
 sub msg { my $e = shift; $e =~ s/ at .* line \d+\.?\n?\z//s; $e =~ s/\n\z//; $e }
@@ -541,7 +542,8 @@ print "5 ", chk("Q", "1.1"), " ", chk("Q", "1.002"), " ", chk("Q", "2.7.19"), "\
 print "6 ", join(",", map { my $v = $_->VERSION; "$v:" . ref($v) } qw(Foo Bar Baz Qux)), "\n";
 print "7 ", chk("Q", version->new("1.1")), " ", chk("Q", MyV->new), "\n";
 my $r = Foo->VERSION("1.0"); print "8 $r:", ref($r), "\n";
+print "9 ", chk("U", "1.01"), " ", chk("U", "1.03"), " ", chk("Foo", "1.2_1"), "\n";
 PL
     is(run_cl($prog), run_perl($prog),
-       '#6330: ->VERSION reads a version OBJECT ($VERSION or the requirement) as it is, answers its text, normalises a dotted message (perl oracle)');
+       '#6330: ->VERSION reads a version OBJECT ($VERSION or the requirement) as it is, answers its text, normalises a dotted message, drops an alpha _ (perl oracle)');
 }
