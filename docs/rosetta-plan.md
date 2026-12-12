@@ -1224,3 +1224,10 @@ Expected at the next tuned run, from the edit (not measured whole): **103 of 135
 files** (9j's 331 + s550b's String-Prettify `t/02_filename.t` + these 23).  The table after the edit: 70 rows of 32
 distributions, none keyed on #6154 or #6153.  By distributions broken, the keys that hold more than one: #2610 3,
 NS:ns-source-filters 3, NS:ns-xs 3, and two each for #1924, NS:ns-indirect-object-scalar, NS:ns-integers-unbounded.
+
+After the rebase onto `04e9e8e6` (s550e merged: #6402 and #6403 fixed), the two Digest-SHA-PurePerl rows re-keyed
+above were run again one-file, confined, on the tree `3f60bc79` (log `~/pcl-agent-scratch/s550/s550c/guard-6480-cpanr.log`):
+**both identical to perl**, and they leave the table -- Digest-SHA-PurePerl has no row left.  With s550e's own two
+(Class-Role `t/Class-Role.t`, Alvis-Pipeline `t/0-creation.t`; Class-Role had no other row), the expectation at the next
+tuned run becomes **105 of 135 distributions, about 360 of 426 files** (not measured whole; 135 - 30 distributions with a row, 426 - 66 rows); the
+table 66 rows of 30 distributions.

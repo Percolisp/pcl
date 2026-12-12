@@ -27,7 +27,10 @@ use strict;
 use warnings;
 use Test::More;
 use File::Temp qw(tempfile tempdir);
+use File::Path qw(make_path);
 use FindBin qw($RealBin);
+use lib "$RealBin/../../tools/lib";
+use PCLPaths ();   # cache_root -- where the saved core the #6480 row links in lives
 
 my $project_root = "$RealBin/../..";
 my $pcl_bin      = "$project_root/pcl";
@@ -35,7 +38,7 @@ my $pcl_bin      = "$project_root/pcl";
 plan skip_all => "pcl not found"  unless -x $pcl_bin;
 plan skip_all => "sbcl not found" unless `which sbcl 2>/dev/null`;
 
-plan tests => 14;
+plan tests => 15;
 
 my $dir = tempdir(CLEANUP => 1);
 my $n = 0;
@@ -167,3 +170,34 @@ my $s = sub { package Q::Anon; use parent -norequire, "Q::Base"; "anon" }; print
 my @l = map { do { package Q::Kid9; use base "Q::Base"; $_ * 2 } } 1, 2; print "6 @l ", Q::Kid9->new->m, "\n";
 print "7 [@Q::Kid4::ISA] [@Q::Kid6::ISA]\n";
 PL
+
+# ---- #6480 (s550c): row 2's program loads from a COLD module cache in a 640 MB heap ----
+# CI's 1 GB heap ran out (`Heap exhausted during garbage collection`, in
+# SB-C::CONSTRAINT-PROPAGATE under COMPILE-FILE) when row 2 compiled the
+# Pod::Simple chain from an EMPTY module cache: MAIN-READY-141 needed 934 MB,
+# -142 964 MB (the reviewing session's bisection, 16 MB steps).  s550c's
+# out-of-line cold half of %p-viv-root (#6153, cl/pcl-runtime.lisp
+# %P-VIV-ROOT-SLOW) took it to 484 MB: every hash-chain store through a
+# lexical root had put two type tests and an assignment on that variable,
+# and constraint propagation is quadratic in their count.  This row runs the
+# load from a fresh private cache (only the saved core linked in) at 640 MB,
+# a third under the default, so a slide back toward the edge fails HERE and
+# not as a heap abort on CI.  It fails on 04e9e8e6 (Heap exhausted at 640).
+# One cold compile of the chain: ~40 s.
+{
+    my $cache = tempdir(CLEANUP => 1);     # rmtree unlinks the link, never its target
+    chmod 0700, $cache;
+    my $core = PCLPaths::cache_root() . '/core';
+    make_path($core) if !-d $core;
+    symlink($core, "$cache/core") or die "symlink $core: $!";
+    my $f = write_pl(<<'PL');
+BEGIN { package MyX; use base "Pod::Simple::XHTML"; sub start_code { 1 } }
+print "isa=@MyX::ISA\n"; my $p = MyX->new; print ref($p), "\n";
+PL
+    my $perl = `perl $f 2>&1 </dev/null`;
+    my $err  = "$dir/err-6480";
+    my $pcl  = `PCL_CACHE_DIR='$cache' PCL_XSERVER= PCL_DYNAMIC_SPACE_MB=640 $pcl_bin $f 2>'$err' </dev/null`;
+    is($pcl, $perl, '#6480 the cold load of row 2\'s program (Pod::Simple::XHTML) fits a 640 MB heap (perl: '
+                    . ($perl =~ s/\n/\\n/gr) . ')')
+      or diag(do { open my $h, '<', $err; my @l = grep { /Heap exhausted|PCL:|error/i } <$h>; join '', @l[0 .. ($#l < 2 ? $#l : 2)] });
+}

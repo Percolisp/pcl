@@ -71,6 +71,12 @@
 # behind the fix -- Digest-SHA-PurePerl base64 -> #6403, methods (MOVED 1 -> 7) -> #6402, Net-Domain-TLD 01_ini -> #6400,
 # Text-Template-Compact 01_fromtext (MOVED 2 -> 21) -> UNREDUCED #6401.  The base half of the same leg: all 27 as keyed.
 #
+# s550c, after the rebase onto 04e9e8e6 (s550e merged; the two files through the corpus tool, confined, on the
+# tree 3f60bc79, v2-19800; ~/pcl-agent-scratch/s550/s550c/guard-6480-cpanr.log): 2 rows LEFT by edit --
+# Digest-SHA-PurePerl base64.t #6403 and methods.t #6402, both identical to perl (FIXED by s550e members 2 and 1
+# behind s550c's #6154 fix: an eval text with no statement is the empty list; `local *FH = *FH` keeps the handle);
+# Digest-SHA-PurePerl had no other row (expected CPAN-R +1 distribution).
+#
 # area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause
 cpanr/Acme-MyPeek/t/0010_test.t	DIFF	3	LOUD	NS:ns-integers-unbounded -- the largest unsigned integer plus one does not wrap to 0
 cpanr/Alvis-Pipeline/t/1-read.t	DIFF	3	SILENT	HARNESS #6333 -- the line prints the forked child's pid: perl's is deterministic in the sandbox's pid namespace, PCL's launcher and threads take pids first [re-keyed s550a from the ns-sig key: the first difference was always the pid]
@@ -85,8 +91,6 @@ cpanr/Data-Float/t/pow2.t	DIFF	9	LOUD	#4793 -- `max_finite_exp+1` of a glob-inst
 cpanr/Data-LNPath/t/01-path.t	DIFF	10	LOUD	NS:ns-glob-value-ops -- *{"main::$m"}->(ARGS): a glob called as code
 cpanr/Data-LNPath/t/02-escape.t	DIFF	5	LOUD	#1436 -- a bareword package name before ->{ (a symbolic hash) is called as a sub
 cpanr/Data-LNPath/t/03-alias.t	DIFF	9	LOUD	NS:ns-glob-value-ops -- *{"main::$m"}->(ARGS): a glob called as code
-cpanr/Digest-SHA-PurePerl/t/base64.t	DIFF	1	LOUD	#6403 -- `map { eval } <DATA>` over a DATA section ending in a blank line: PCL's eval of "\n" returns a stray value (perl: the empty list), so the plan reads 1..6 and the extra entry dies `Undefined subroutine &main::` (compiles since s550c)
-cpanr/Digest-SHA-PurePerl/t/methods.t	DIFF	7	SILENT	#6402 -- `local *FH = shift` with *FH itself as the argument loses the handle: _istext's `-T FH` is false and addfile "U" skips the universal-newline translation (the test prints its own "skip: flaky -T" line; compiles since s550c)
 cpanr/ExtUtils-CFeatureTest/t/01-basic-features.t	DIFF	1	LOUD	#1924 -- %Config has no obj_ext, so ExtUtils::CBuilder names the object file like the source and the compile fails
 cpanr/File-Tempdir/t/tests.t	DIFF	6	LOUD	NS:ns-destroy-gc -- a guard object removes its directory at scope exit
 cpanr/Filter-Object-Simple/t/Filter-Object-Simple.t	DIFF	2	LOUD	NS:ns-source-filters -- Filter::Simple (the unfiltered text then crashes)
