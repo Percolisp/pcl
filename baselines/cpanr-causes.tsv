@@ -40,7 +40,7 @@
 # code 7e2b16fa + records, v2-19100, ~/pcl-agent-scratch/s548/s548d/cpanr-run-s550.log): 13 rows LEFT by edit -- #6147 5
 # (ZMQ-Constants: a computed `use constant \%c`), #6149 5 (Data-Float: the C-for condition `$x >>= 1`), #6155 2
 # (Text-MediaWiki-Parser), #6152 1 (Win32-PerlExe-Env); MOVED 4, re-keyed by probe to the next cause behind the fix --
-# Data-Float const #6149 -> NS:ns-integers-unbounded, hex #6149 -> #2013, pow2 #6149 -> #2610, List-Gen
+# Data-Float const #6149 -> NS:ns-integers-unbounded, hex #6149 -> #2013, pow2 #6149 -> #4793, List-Gen
 # listgen_lazy_haskell #6151 -> #2610; NEW 0.  Drift: Test-Harness multiplexer.t drifted in perl's own pass (#6264).
 #
 # area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause
@@ -58,9 +58,9 @@ cpanr/Class-Constant/t/sequence.t	DIFF	2	LOUD	#6148 -- a bareword in the use imp
 cpanr/Class-Role/t/Class-Role.t	DIFF	2	LOUD	#6148 -- a package-name bareword in the use import list is called as a sub
 cpanr/Code-Dumper/t/Code-Dumper.t	DIFF	1	LOUD	NS:ns-source-filters -- Filter::Simple
 cpanr/Convert-EastAsianWidth/t/2-big5.t	DIFF	3	LOUD	NS:ns-encode-codecs -- big5
-cpanr/Data-Float/t/const.t	DIFF	11	LOUD	NS:ns-integers-unbounded -- the test's own `$a += $a` doubled 1023 times stays an exact integer (row 10); behind it row 16: `significand_bits+1` of a glob-installed `sub ()` reads as a call with argument +1 (#2610) [re-keyed s548d from #6149]
+cpanr/Data-Float/t/const.t	DIFF	11	LOUD	NS:ns-integers-unbounded -- the test's own `$a += $a` doubled 1023 times stays an exact integer (row 10); behind it row 16: `significand_bits+1` of a glob-installed `sub ()` reads as a call with argument +1 (#4793) [re-keyed s548d from #6149]
 cpanr/Data-Float/t/hex.t	DIFF	71	LOUD	#2013 -- hex_float's first `goto GOT_MAG` stands before `my @limbs` (outside the decl-hoist subset): a bare (go) beside the catch/throw of the later two, SBCL dies at the call [re-keyed s548d from #6149]
-cpanr/Data-Float/t/pow2.t	DIFF	9	LOUD	#2610 -- `max_finite_exp+1` of a glob-installed `sub ()` (the module's _mk_constant) reads as a call with argument +1, so pow2 does not croak [re-keyed s548d from #6149]
+cpanr/Data-Float/t/pow2.t	DIFF	9	LOUD	#4793 -- `max_finite_exp+1` of a glob-installed `sub ()` (the module's _mk_constant, run at the BEGIN-time use) reads as a call with argument +1, so pow2 does not croak; the detector is silent [re-keyed s548d from #6149]
 cpanr/Data-LNPath/t/01-path.t	DIFF	10	LOUD	NS:ns-glob-value-ops -- *{"main::$m"}->(ARGS): a glob called as code
 cpanr/Data-LNPath/t/02-escape.t	DIFF	5	LOUD	#1436 -- a bareword package name before ->{ (a symbolic hash) is called as a sub
 cpanr/Data-LNPath/t/03-alias.t	DIFF	9	LOUD	NS:ns-glob-value-ops -- *{"main::$m"}->(ARGS): a glob called as code
