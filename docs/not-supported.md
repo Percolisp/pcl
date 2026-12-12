@@ -5353,11 +5353,13 @@ sub, an eval STRING, a required file -- however it leaves (task #684).
 **PCL behaviour (s550b):** the same scopes, on every exit (docs/ir-spec.md
 "Match variables").  What differs, all rare:
 
-* a `foreach` whose LIST, or a C-style `for` whose INIT, holds a match: perl
-  evaluates that head outside the loop's scope, so PCL does not wrap such a
-  loop at all, and a match in its BODY is then still visible after the loop
-  (`for my $w ($s =~ /(\w+)/g) { $w =~ /(.)/ } print $1`: perl prints the
-  list's last capture, PCL the body's);
+* a `foreach` whose LIST holds a match: perl evaluates the LIST outside the
+  loop's scope, so PCL does not wrap such a loop at all, and a match in its
+  BODY is then still visible after the loop (`for my $w ($s =~ /(\w+)/g) {
+  $w =~ /(.)/ } print $1`: perl prints the list's last capture, PCL the
+  body's).  A C-style `for` whose INIT matches is not wrapped either; its body
+  keeps its own scope (one per iteration), so only a capture of its CONDITION
+  or STEP outlives the loop there;
 * a block the new compiler declines and the old compiler writes (a v1-text
   block) is no scope of its own; its sub frame still is;
 * perl restores which match OP is current, PCL restores the STATE, so a

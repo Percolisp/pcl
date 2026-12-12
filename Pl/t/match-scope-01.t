@@ -206,6 +206,8 @@ my $i = 0; while ("w$i" =~ /(\d)/ and $i < 2) { $i++ } print "3 while-cond: ", v
 "z" =~ /(z)/;
 for (my $j = 0; "c$j" =~ /(\d)/ && $j < 2; $j++) { } print "4 cfor-cond: ", v(), "\n";
 "z" =~ /(z)/;
+for (my $j = ("i7" =~ /(\d)/ ? 1 : 0); $j < 3; $j++) { "x" =~ /(x)/ } print "4b cfor-my-init: ", v(), "\n";
+"z" =~ /(z)/;
 @seen = (); for (qw(a1 b2)) { if (1) { /(\d)/; next } } print "5 next-out: ", v(), "\n";
 @seen = (); for (qw(a1 b2)) { push @seen, v(); if (1) { /(\d)/; next } } print "6 next-out seen: @seen\n";
 "z" =~ /(z)/;
@@ -242,7 +244,7 @@ sub rr { if (1) { "r4" =~ /(\d)/; return v() } } print "21 ret=", rr(), " out=",
 "o" =~ /(o)/; my @g2 = grep { /(\d)/ } qw(g1 h); print "27 grep out=", v(), "\n";
 "o" =~ /(o)/; if (0) { } elsif (1) { "e3" =~ /(\d)/ } print "28 elsif out=", v(), "\n";
 PL
-  is($got, $want, '#684: a required file, a die through a sub frame and an eval, last / next / return out of a matching block, sort / do / eval STRING, @- @+ %+ $& restored with $1, pos() not, a foreach LIST and an if CONDITION outside the scope (perl oracle)');
+  is($got, $want, '#684: a required file, a die through a sub frame and an eval, last / next / return out of a matching block, sort / do / eval STRING, @- @+ %+ $& restored with $1, pos() not, a foreach LIST, a C-for `my` INIT and an if CONDITION outside the scope (perl oracle)');
 }
 {
   my ($fh, $pl_file) = tempfile(SUFFIX => '.pl', UNLINK => 1);

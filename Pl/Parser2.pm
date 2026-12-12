@@ -13023,8 +13023,10 @@ sub _match_scoped {
 # A foreach LIST and a C-for INIT run BEFORE perl enters the loop's scope, so
 # a capture they leave survives the loop (`for ("a1" =~ /(\w)(\d)/) {}`
 # leaves $1 "a").  The loop is wrapped only when that head writes nothing;
-# the loop form is found under the lets its variable needs, and a shape not
-# found answers TRUE (no wrap: the state as before #684, never a new wrong).
+# the loop form is found under the lets its variable needs -- a `my` INIT is
+# such a let's binding (`for (my $i = f() =~ /(x)/ ...; ...)`), read too --
+# and a shape not found answers TRUE (no wrap: the state as before #684,
+# never a new wrong).
 sub _loop_head_writes {
   my ($form) = @_;
   while (ref $form eq 'ARRAY' && @$form) {
@@ -13035,6 +13037,8 @@ sub _loop_head_writes {
       my @head = @$spec[($1 eq 'foreach' ? 2 : 1) .. $#$spec];
       return @head ? Pl::Manifest::may_write_match_state(@head) : 0;
     }
+    return 1 if !ref $h && $h eq 'p-let' && ref $form->[1]
+      && Pl::Manifest::may_write_match_state($form->[1]);
     $form = $form->[-1];
   }
   return 1;
