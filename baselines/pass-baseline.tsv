@@ -1,4 +1,5 @@
 # taken-at: 5323d9e 2026-08-15
+# s550e (2026-12-12, Opus 5.5, EDITED BY HAND): method.t 79/20 -> 81/18 -- rows 34 35 pass (#6331: a qualified method name found nowhere dies naming the method and its package); ref.t 206/9 -> 207/8 -- row 118 passes (#6402: `local(*bar) = *bar` keeps the glob); TOTAL 18837 -> 18840.
 # s550a (2026-12-12, Opus 5.5, EDITED BY HAND): yadayada.t 21/13 -> 22/12 -- row 34 (`print ${\"D"} ... A ;`) passes (#6148: the no-strict bareword asks the image); TOTAL 18836 -> 18837 (~/pcl-agent-scratch/s550/s550a/sweep.log).
 # s548 (2026-12-07, the reviewing session, EDITED BY HAND; s548b's sweep on 000941da and its base sweep read the same): two rows that s545a's #5642 (`length` under `use bytes` counts octets) moved and that were never edited in here -- length.t 34/2 -> 38/2 (rows 15 18 21 23 left the skip registry at s545a and pass), pos.t 20/10 -> 21/9 (row 29 "Got expected length in bytes"; its fail row left at s545a); TOTAL 18831 -> 18836 = the sweep's `TOTAL passing`.
 # s548b (2026-12-06, Opus 5.5, EDITED BY HAND): eval.t 136/24 -> 138/22 -- rows 9 10 pass (#1956); TOTAL 18829 -> 18831.
@@ -539,7 +540,7 @@ magic.t	PARTIAL	158	30	208
 # this tree and a c8a8311 worktree (the file's other named fails identical on both, incl. the
 # unrecorded pre-existing `$pvlv_glob->method`).  No fail-baseline rows leave: the four were
 # among this PARTIAL file's unrecorded churn rows, never blessed.
-method.t	PARTIAL	79	20	163
+method.t	PARTIAL	81	18	163
 min_local.t	OK	10	0	10
 # s470bs-merge (2026-09-06, the batch's OWED full sweep) -- TWO ROWS EDITED BY
 #   HAND, both MEASURED on this tree AND on a `git archive 48d8e39` extraction
@@ -604,7 +605,7 @@ recurse.t	OK	26	2	28
 #   file's 31 failing rows are the SAME 31 (their numbers shift by 2), so fail-baseline.tsv is
 #   unchanged; baselines/row-shortfall.tsv perl-tests/magic.t 19 -> 21 in the same commit.
 # s521d (2026-10-18, Opus): flip.t 12 -> 13 passing by EDIT -- `$. = 15; ok(scalar(15..0))` passes now that `$.` keeps an assigned value with no current handle (#3518; the flip-flop compares with $.); one-file runs base 68aeebf5 12/2, tree 13/1.
-ref.t	PARTIAL	206	9	245
+ref.t	PARTIAL	207	8	245
 reset.t	OK	21	1	45
 reverse.t	OK	25	0	25
 scalar.t	OK	91	25	128
