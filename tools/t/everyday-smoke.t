@@ -227,6 +227,21 @@ like($vo, qr/^DRIFT \(1\)/m,                                    'a corrupted exp
 like($vo, qr/basic\/ok-plain\s+stdout differs at line 3/m,      'DRIFT names the program and the line');
 is($vrc, 1, 'DRIFT fails the run');
 
+# #6150: perl's copies are made on the RUN's filesystem, under --outdir, where
+# the PCL run makes its own -- a directory reads back in another order on
+# another filesystem (a tmpfs /tmp, an ext4 outdir), so a test that prints in
+# readdir order differed by the harness alone.  The program says where its cwd is.
+my $where = 'use Cwd (); print Cwd::getcwd() =~ m{/perl-scratch/} ? "on the run fs\n" : "elsewhere\n";' . "\n";
+write_file("$vcopy/basic/where-run.pl", $where);
+write_file("$vcopy/basic/where-run.expect", "on the run fs\n");
+my ($wo) = smoke('--corpus', $vcopy, '--outdir', "$TMP/wout", '--verify-with-perl', "$vcopy/basic/where-run.pl");
+like($wo, qr/^DRIFT \(0\)/m, '#6150: --verify-with-perl runs perl in a copy under --outdir (the run\'s filesystem)');
+my $wcopy = "$TMP/where-admit";
+write_file("$wcopy/probe/where-run.pl", $where);
+my ($wa) = smoke('--corpus', $wcopy, '--outdir', "$TMP/waout", '--bless-expect', "$wcopy/probe/where-run.pl");
+like($wa, qr/^REFUSED probe\/where-run\s+the COPY at another path differs/m,
+     '#6150: the admission\'s third run is on the run\'s filesystem, runs 1 and 2 are not');
+
 # ------------------------------------------------------------------- usage
 my ($uo, $urc) = smoke('--corpus', '/no/such/corpus/anywhere');
 is($urc, 2, 'a missing corpus exits 2');

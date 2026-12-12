@@ -551,10 +551,12 @@ sub manifest_names {
 # .rc beside each program it admits and prints one line per program.  The
 # address-space limit is the s493 one; it needs a shell's `ulimit`, because
 # core perl has no setrlimit.
+# The perl side copies on the RUN'S filesystem: the admission's third run goes
+# under the default run outdir (#6150; everyday-smoke.pl run_fs_tempdir).
 sub admit {
     my ($corpus, $say, $timeout, @files) = @_;
     my @cmd = ('/bin/sh', '-c', 'ulimit -v "$1" && ulimit -f "$2" && shift 2 && exec "$@"', 'sh', $ADDRESS_SPACE_KB, $FILE_BLOCKS,
-               $^X, $RUNNER, '--corpus', $corpus, '--bless-expect', '--timeout', $timeout, confine_args(), layout_args(), @files);
+               $^X, $RUNNER, '--corpus', $corpus, '--outdir', $OUTDIR, '--bless-expect', '--timeout', $timeout, confine_args(), layout_args(), @files);
     $say->("admit: @cmd[6 .. 12] FILE...  (ulimit -v $ADDRESS_SPACE_KB, -f $FILE_BLOCKS)\n");
     open my $ph, '-|', @cmd or die "rosetta-corpus: cannot run the admission: $!\n";
     my %said;
@@ -594,10 +596,13 @@ sub sort_out {
 # A drifted record carries the runner's own words as `detail` (a run's drift
 # pass writes them; the build's refusal wraps them in `why`).
 sub drift_pass {
-    my ($corpus, $say, $admitted) = @_;
+    my ($corpus, $say, $admitted, $outdir) = @_;
+    # perl's copies beside the run's own, on ONE filesystem (#6150): the run's
+    # outdir for a run's drift pass, the default run outdir for a build's.
+    $outdir //= $OUTDIR;
     return ($admitted, []) if !@$admitted;
     my @cmd = ('/bin/sh', '-c', 'ulimit -v "$1" && ulimit -f "$2" && shift 2 && exec "$@"', 'sh', $ADDRESS_SPACE_KB, $FILE_BLOCKS,
-               $^X, $RUNNER, '--corpus', $corpus, '--verify-with-perl', '--timeout', $REBUILD_TIMEOUT, confine_args(), layout_args(),
+               $^X, $RUNNER, '--corpus', $corpus, '--outdir', $outdir, '--verify-with-perl', '--timeout', $REBUILD_TIMEOUT, confine_args(), layout_args(),
                map { program_file("$corpus/$AREA", $_->{id}) } @$admitted);
     $say->(sprintf("drift: %d admitted programs re-run once: @cmd[6 .. 12] FILE...\n", scalar @$admitted));
     open my $ph, '-|', @cmd or die "rosetta-corpus: cannot run the drift pass: $!\n";
@@ -1494,7 +1499,7 @@ sub run_drift_pass {
     my ($dir, $outdir) = @_;
     my @names = corpus_names("$dir/corpus/$AREA");
     die "rosetta-corpus: no programs under $dir/corpus/$AREA\n" if !@names;
-    my (undef, $out) = drift_pass("$dir/corpus", sub { print $_[0] }, [map { +{ id => $_ } } @names]);
+    my (undef, $out) = drift_pass("$dir/corpus", sub { print $_[0] }, [map { +{ id => $_ } } @names], $outdir);
     make_path($outdir);
     my $file = "$outdir/DRIFTED.tsv";
     spew($file, "# tools/rosetta-corpus run: the run's DRIFT PASS (perl only, before any PCL run, "

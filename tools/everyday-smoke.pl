@@ -74,7 +74,11 @@
 #   --corpus DIR        the corpus (default <root>/everyday)
 #   --baseline FILE     the baseline (default <root>/baselines/everyday-baseline.tsv;
 #                       `--baseline none` = verdicts only, no buckets)
-#   --outdir DIR        where results and work directories go (default <root>/.everyday)
+#   --outdir DIR        where results and work directories go (default <root>/.everyday);
+#                       also where perl's copies of --verify-with-perl and the
+#                       admission's third run are made (#6150: ONE filesystem
+#                       for both sides -- a directory reads back in another
+#                       order on another filesystem)
 #   --record            append one row to baselines/everyday-history.tsv
 #                       (whole-corpus runs on a clean tree only; a non-default
 #                       corpus needs --history)
@@ -783,6 +787,17 @@ sub missing_needs {
     return @missing;
 }
 
+# A throwaway directory for perl's copies ON THE RUN'S FILESYSTEM: under
+# --outdir, where the PCL run makes its own (spawn's WORK).  A directory's
+# entries come back in creation order on a tmpfs and in hash order on ext4, so
+# perl on one and PCL on the other differ by the harness alone for any test
+# that prints in readdir order (Test::Pod's all_pod_files: #6150).
+sub run_fs_tempdir {
+    my $base = "$OUTDIR/perl-scratch";
+    make_path($base);
+    return tempdir(CLEANUP => 1, DIR => $base);
+}
+
 # Run PROGRAM under perl in a throwaway world; returns (stdout, status).
 # A distribution's test file (the dist layout, s547a) runs from a copy of its
 # distribution: runs a and b IN PLACE -- one path, the copy made fresh for each
@@ -824,11 +839,17 @@ sub admit {
     return (undef, undef, "run 2 exited $rc2, run 1 exited $rc1") if $rc2 != $rc1;
 
     # run 3: a copy at another absolute path, run from another cwd (a
-    # distribution's test file: a copy of the WHOLE distribution, perl_run's)
-    my $alt = "$tmp/alt";
+    # distribution's test file: a copy of the WHOLE distribution, perl_run's),
+    # ON THE RUN'S FILESYSTEM (#6150): runs 1 and 2 copy into the system temp
+    # directory (a tmpfs here), the PCL run copies under --outdir, and a
+    # directory reads back in a different order on each -- so a file whose
+    # output follows readdir order is refused as nondeterministic here rather
+    # than differing by the harness alone.
+    my $tmp3 = run_fs_tempdir();
+    my $alt = "$tmp3/alt";
     make_path($alt);
     if (!$p->{root}) { copy($p->{path}, "$alt/$p->{name}.pl") or return (undef, undef, "cannot copy the program: $!") }
-    my ($o3, $rc3, $to3) = perl_run($p, $tmp, 'c', $p->{root} ? 'alt' : "$alt/$p->{name}.pl");
+    my ($o3, $rc3, $to3) = perl_run($p, $tmp3, 'c', $p->{root} ? 'alt' : "$alt/$p->{name}.pl");
     return (undef, undef, "perl timed out in the COPY's run") if $to3;
     return (undef, undef, "huge output: the COPY printed more than $MAX_READ bytes") if huge($o3);
     return (undef, undef, "the COPY at another path differs from run 1 at stdout line "
@@ -865,7 +886,8 @@ sub verify_with_perl {
         if (!-f "$p->{base}.expect") { push @noexpect, $p->{key}; next }
         my @missing = missing_needs($p);
         if (@missing) { push @needs, "$p->{key}  (this perl lacks " . join(' ', @missing) . ")"; next }
-        my $tmp = tempdir(CLEANUP => 1);
+        # On the run's filesystem, beside the PCL run's copies (#6150).
+        my $tmp = run_fs_tempdir();
         my ($out, $rc, $to) = perl_run($p, $tmp, 'v');
         my $want = slurp("$p->{base}.expect");
         if ($to)             { push @drift, "$p->{key}  perl timed out" }
