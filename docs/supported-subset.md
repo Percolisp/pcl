@@ -181,6 +181,12 @@ wrong also carries `frequency` (`ordinary` | `rare`) and a one-line
   `rare` to `ordinary` needs only the evidence -- one real program that
   holds the shape; the Rosetta census (criterion 2) is where that evidence
   comes from.
+* **the numbers above are DATED, not current**: the live number is what
+  `tools/task-triage.pl` prints on main and what `CLAUDE.md` "Test Status"
+  quotes.  On 2026-12-12 (s550, main = MAIN-READY-140): 926 open -- 631 in,
+  125 out, 133 tooling, 37 decision; **4 ordinary + 112 rare** IN silent
+  wrongs (the path: 21 on 2026-11-24, 17 at the first method review, 6 at
+  the second; `docs/method-review-s550.md` 2).
 
 **The first pass is done (s543, 2026-11-16)**: every open task carries a
 `triage` field (`in` / `out` / `tooling` / `decision`) and a one-line
