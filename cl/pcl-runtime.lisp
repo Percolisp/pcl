@@ -48588,7 +48588,8 @@ would consume, so it dies naming the stream (rule 12)."
    and FAILS a VERSION(2.2) check (v2.3.0 < v2.200.0, #6330).  An alpha
    `_' is REMOVED before either reading, version.pm's rule (lib/version.pm
    _parse): \"1.02_03\" is v1.20.300, never an invalid version."
-  (let* ((s (remove #\_ (string-trim " " (pcl::to-string str))))
+  (let* ((s (string-trim " " (pcl::to-string str)))
+         (s (if (find #\_ s) (remove #\_ s) s))
          (v-p (and (plusp (length s)) (char-equal (char s 0) #\v)))
          (s (if v-p (subseq s 1) s)))
     (when (zerop (length s)) (return-from %p-version-parts nil))
@@ -48630,8 +48631,10 @@ would consume, so it dies naming the stream (rule 12)."
 (defun %p-version-object-p (v)
   "True when V is a version OBJECT: a reference whose class is-a `version'
    (perl's ISA_VERSION_OBJ).  A plain string `version' is not (its p-ref is
-   empty), nor is an unblessed reference (no invocant class)."
-  (and (plusp (length (pcl::p-ref v)))
+   empty), nor is an unblessed reference (no invocant class).  A string or a
+   number -- every ordinary $VERSION -- answers before any reference test."
+  (and (not (stringp v)) (not (numberp v))
+       (plusp (length (pcl::p-ref v)))
        (eq (pcl::%p-isa-mro v "version") pcl::+p-yes+)))
 
 (defun %p-version-text (v)
