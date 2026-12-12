@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-09",
+   "description" : "FILED s548e (Opus 5.5, 2026-12-09) by the Moo census, main 5545d693 (MAIN-READY-139).  docs/not-supported.md ns-eval-multi-package: \"Measured share: one event across the whole sweep + CPAN board ... Owner: task #242 (the refusal is deliberate; a real consumer re-opens it)\" -- #242 is a completed, unrelated task; this task is the re-opening the entry asks for, for the owner to rule.\n\nREPRODUCER (a), do FILE (scratch/s548e/p/dofile1.pl + dofile-inc.pl):\n    # dofile-inc.pl:  { package A1; sub f { \"A1\" } package B1; sub g { \"B1\" } }  print A1::f(), \" \", B1::g(), \"\\n\";  1;\n    my $r = do \"/abs/dofile-inc.pl\"; print defined $r ? \"do ok\\n\" : \"do failed: $@\\n\";\n  perl 5.40.3: A1 B1 / do ok\n  PCL (main):  do failed: PCL: unsupported in string eval: multiple package sections at (eval 1) line 1.\n  (`eval q{ package A2; sub f {} package B2; sub g {} 1 }` the same, p/ev4.pl -- the listed shape.)\nREPRODUCER (b), Moo curried delegation (scratch/s548e/p/hd1.pl):\n    { package Engine; use Moo; sub start { \"vroom \" . ($_[1] // '') } }\n    { package Car3; use Moo; has engine => (is => 'ro', default => sub { Engine->new }, handles => { go2 => [ start => 'curried' ] }); }\n    print Car3->new->go2(), \"\\n\";\n  perl: vroom curried;  PCL: dies at the `has`: \"Eval went very, very wrong\" + the Sub::Quote text (`package Car3; ... sub go2 { ... # BEGIN quote_sub PRELUDE / package Method::Generate::Accessor::_Generated; BEGIN {...} ... }`) + \"PCL: unsupported in string eval: multiple package sections\".  `handles => [qw(start)]` and `handles => { go => 'start' }` work.\nROWS: Moo-2.005005-0 accessor-handles.t *FILE* (perl 14 rows), accessor-weaken-pre-5_8_3.t *FILE* (perl 19 rows: it `do`es accessor-weaken.t).\n",
+   "frequency" : "ordinary",
+   "frequency_reason" : "`do FILE` of a file that declares two packages (a test helper, a config with a class) -- Moo's t/accessor-weaken-pre-5_8_3.t; Moo's documented `handles` with currying -- Moo's t/accessor-handles.t",
+   "id" : 6306,
+   "status" : "pending",
+   "subject" : "LOUD: the \"multiple package sections\" refusal of an eval text (ns-eval-multi-package, \"a real consumer re-opens it\") has TWO real consumers in Moo -- Sub::Quote's text for a CURRIED delegation (`handles => { n => [m => @args] }`) and `do FILE` of a file with two `package` statements",
+   "triage" : "in",
+   "triage_reason" : "eval STRING / do FILE / Moo's handles are in the subset; the refusal is perl-shaped and trappable, but it stops ordinary code"
+}

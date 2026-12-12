@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-09",
+   "description" : "FILED s548e (Opus 5.5, 2026-12-09) by the Moo census, main 5545d693 (MAIN-READY-139).\n\nREPRODUCER (scratch/s548e/p/super5.pl):\n    { package Base; sub new { bless {}, $_[0] } }\n    { package Foo::Kid; our @ISA = ('Base'); }\n    my $o = eval { Foo::Kid->Foo::Kid::SUPER::new() } or print \"two-part failed: $@\";\n    print \"two-part: \", ref($o), \"\\n\" if $o;\n  perl 5.40.3: two-part: Foo::Kid\n  PCL (main):  two-part failed: Can't locate object method \"new\" via package \"Foo::Kid::SUPER\" (perhaps you forgot to load \"Foo::Kid::SUPER\"?) at - line 1.\n  RIGHT on PCL: a one-part class (`Kid->Kid::SUPER::new`, p/super1.pl), also inside eval text.\nTHROUGH MOO (p/super6.pl): `{ package Some::Base; sub new {...} } { package My::Kid; use Moo; extends 'Some::Base'; has x => (is => 'ro'); } My::Kid->new(x => 3)` -> the same die (perl: ok).\nWHERE: cl/pcl-runtime.lisp p-method-call, \"Qualified method dispatch\" (~line 41968): the PKG::SUPER::method test looks for \"SUPER::\" only right after the FIRST \"::\"; otherwise the name is split at the LAST \"::\" (pkg \"Foo::Kid::SUPER\", method \"new\").  A fix: find \"::SUPER::\" anywhere and split there.  Not taken as s548e's filler: cl/pcl-runtime.lisp had open edits of s548d.\nROWS: Moo-2.005005-0 foreignbuildargs.t *FILE*, non-moo-extends-c3.t *FILE*, extends-non-moo.t *PLAN* (dies after 3), buildargs.t *PLAN* (dies after 38) -- the four first complaints; perl runs 4 + 3 + 10 + 44 rows there, PCL 0 + 0 + 3 + 38.\n",
+   "frequency" : "ordinary",
+   "frequency_reason" : "Moo's Method::Generate::Constructor emits `$invoker->CLASS::SUPER::new(...)` for every Moo class that extends a non-Moo class (Moo.pm construction_builder); almost every CPAN class name has `::`",
+   "id" : 6305,
+   "status" : "pending",
+   "subject" : "LOUD: `$obj->A::B::SUPER::m(...)` (a PKG::SUPER:: method call whose class name has `::`) dies \"Can't locate object method \"m\" via package \"A::B::SUPER\"\" -- so a Moo class named `My::Kid` that extends a NON-Moo class cannot be constructed (Moo's constructor calls `$invoker->My::Kid::SUPER::new(...)`)",
+   "triage" : "in",
+   "triage_reason" : "method calls / SUPER:: / inheritance are in the subset; an ordinary Moo class hierarchy dies at ->new"
+}

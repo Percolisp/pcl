@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-09",
+   "description" : "FILED s548e (Opus 5.5, 2026-12-09) by the Moo census, main 5545d693 (MAIN-READY-139).\n\nREPRODUCER (scratch/s548e/p/cd2.pl + cd1.pl):\n    { package C; use overload '&{}' => sub { sub { \"called(@_)\" } }, fallback => 1; sub new { bless {}, shift } }\n    my $o = C->new;\n    my $c = \\&{$o};\n    print \"ref: \", ref($c), \"\\n\";\n    print \"call: \", (eval { $c->(7) } // \"died: $@\"), \"\\n\";\n    my $h = {};\n    my $d = eval { \\&$h }; print defined $d ? \"no die\\n\" : \"died: $@\";\n  perl 5.40.3: ref: CODE / call: called(7) / died: Not a subroutine reference at ... line 7.\n  PCL (main):  ref: CODE / call: died: Undefined subroutine &main::HASH(0x1) called at ... / no die\n  (cd1.pl: `eval { \\&$v; 1 }` for a blessed HASH, a blessed ARRAY, {}, [], \\1 -- perl dies \"Not a subroutine reference\" for all five, PCL for none.)\n  `$o->(1)`, `&$o(2)`, `&{$o}(3)` DO apply the overload (p/ov1.pl): only the `\\&` reference-taking spelling is wrong -- #517's late binding of `\\&$name` (a NAME) is taken for a REFERENCE too.\n\nTHROUGH MOO (scratch/s548e/p/ov2.pl): `has foo => (is => 'ro', isa => IntC->new)` with IntC overloading `&{}` -> `Goo->new(foo => 3)` dies `isa check for \"foo\" failed: Undefined subroutine &Method::Generate::Accessor::HASH(0xc) called` (perl: ok).\nROWS: Moo-2.005005-0 method-generate-accessor.t rows 1 9 13 15 19 (\"... object rejected\": `_validate_codulatable` accepts the object), coerce-1.t *PLAN* (dies after row 2: the isa check above).\n",
+   "frequency" : "ordinary",
+   "frequency_reason" : "Moo's Method::Generate::Accessor::_generate_call_code does `$sub = \\&{$sub} if blessed($sub)` for EVERY blessed isa / coerce / default / trigger -- every Type::Tiny constraint is a blessed &{}-overloaded object (`has x => (isa => Int)`); _validate_codulatable's `eval { \\&$value; 1 }`",
+   "id" : 6302,
+   "status" : "pending",
+   "subject" : "SILENT WRONG: `\\&$x` / `\\&{$x}` with $x a NON-CODE REFERENCE is taken as a sub NAME -- no `&{}` overload is applied and no \"Not a subroutine reference\" die; the result is a late-bound ref to `&PKG::HASH(0x..)` (Moo's isa / coerce / default with an object: Type::Tiny constraints; 5 + 1 file of Moo's t/)",
+   "triage" : "in",
+   "triage_reason" : "references and overloading are in the subset; a code-convertible object yields a code ref that calls a sub named by the object's address, a validation that should die passes"
+}

@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-09",
+   "description" : "FILED s548e (Opus 5.5, 2026-12-09), a neighbour found by the Moo census's own probes (not hunted further), main 5545d693 (MAIN-READY-139).\n\nREPRODUCER (scratch/s548e/p/tern1.pl):\n    sub blk (&) { $_[0]->() }\n    sub show { print join(\"|\", map { defined ? $_ : 'undef' } @_), \"\\n\" }\n    show(blk { 0 } ? \"yes\" : \"no\", \"name\");\n    my @a = (blk { 1 } ? \"Y\" : \"N\", \"z\"); show(@a);\n  perl 5.40.3: no|name / Y|z\n  PCL (main):  0 / 1\nNo row of the Moo census rests on it.\n",
+   "frequency" : "rare",
+   "frequency_reason" : "found by a census probe (`ok(exception {...} ? 0 : 1, 'name')`), not in a program we hold; a `(&)` call used directly as a ternary condition is an unusual spelling",
+   "id" : 6309,
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a `(&)`-prototype call followed by `?:` -- `f(blk { 0 } ? \"yes\" : \"no\", \"name\")` -- keeps only the block call's value: the ternary and every later list element are DROPPED (perl: \"no|name\")",
+   "triage" : "in",
+   "triage_reason" : "prototypes and the block form of a call are in the subset; an expression part vanishes with no diagnostic"
+}

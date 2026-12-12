@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-09",
+   "description" : "FILED s548e (Opus 5.5, 2026-12-09) by the Moo census, main 5545d693 (MAIN-READY-139).\n\nREPRODUCER (scratch/s548e/p/fa1.pl):\n    use Carp; print Carp::format_arg(\"a\\nb\"), \"\\n\";\n  perl 5.40.3: \"a\\x{a}b\"   (format_arg quotes and escapes one argument as a backtrace line shows it)\n  PCL (main): Undefined subroutine &Carp::format_arg called at fa1.pl line 1.  (rc 255)\n(lib/Carp.pm defines croak confess carp cluck longmess shortmess *_heavy caller_info str_len_trim ret_summary ret_backtrace long_error_loc short_error_loc trusts get_status trusts_directly -- not format_arg.)\nROWS: Moo-2.005005-0 croak-locations.t row 1 \"Moo::_Util::_load_module\" (the test's $SIG{__DIE__} handler dies in format_arg; behind it the location itself is NS:ns-caller-fidelity #1360, the face of rows 2-3).\n",
+   "frequency" : "rare",
+   "frequency_reason" : "an undocumented Carp internal; only the t/lib/ErrorLocation.pm test helpers of Moo and Sub-Quote call it (grep of ~/.cpan/build)",
+   "id" : 6303,
+   "status" : "pending",
+   "subject" : "LOUD (rare): lib/Carp.pm (the must-win Carp shim) has no `Carp::format_arg` -- perl's Carp defines it (an internal, called by test helpers that rebuild a backtrace); \"Undefined subroutine &Carp::format_arg called\"",
+   "triage" : "in",
+   "triage_reason" : "Carp is in the subset and PCL replaces it whole; a name perl's Carp defines is missing from the replacement"
+}

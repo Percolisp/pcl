@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-09",
+   "description" : "FILED s548e (Opus 5.5, 2026-12-09) by the Moo census (Moo-2.005005-0 joins the CPAN board), main 5545d693 (MAIN-READY-139).\n\nREPRODUCER (scratch/s548e/p/sn2.pl):\n    unshift @INC, sub {\n      die \"Can't locate $_[1] (hidden)\\n\" if $_[1] eq 'Foo/Hidden.pm' or $_[1] eq 'Text/Wrap.pm' or $_[1] eq 'List/Util.pm';\n      return;\n    };\n    for my $m (qw(Foo::Hidden Text::Wrap List::Util)) {\n      my $r = eval \"require $m; 1\" ? \"loaded\" : \"hidden: $@\";\n      print \"require $m: $r\"; print \"\\n\" if $r eq 'loaded';\n    }\n  perl 5.40.3: all three \"hidden: Can't locate ... (hidden)\"\n  PCL (main): Foo::Hidden and Text::Wrap hidden; \"require List::Util: loaded\"\n\nWHY: `# pcl-shim: must-win` (docs/shipped-modules.md step 4, DECIDED s499j) answers the name BEFORE @INC is searched, @INC hooks included; perl asks @INC in order, so a hook at the front wins.  A fix would ask the CODE / object entries that sit AHEAD of the position the shim stands for, then the shim -- a decision for the owner (the must-win rule exists so a PERL5LIB copy of the XS module cannot win).\nROWS: Moo-2.005005-0 moo-utils-_subname-Sub-Name.t row 2 \"_subname uses Sub::Name::subname\" (Moo::_Utils picks Sub::Util::set_subname because `require Sub::Util` succeeds; perl takes the inline Sub::Name the hook serves).\n",
+   "frequency" : "rare",
+   "frequency_reason" : "only test suites hide a module this way (Moo's t/lib/InlineModule.pm; the Devel::Hide / Test::Without::Module shape); a program a user runs does not put a dying hook ahead of an XS module",
+   "id" : 6300,
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a must-win shim (Sub::Util, List::Util, Scalar::Util ...) is found BEFORE @INC, so an @INC CODE hook placed first to HIDE the module is never asked -- `require Sub::Util` loads where perl dies \"Can't locate\" (Moo t/moo-utils-_subname-Sub-Name.t)",
+   "triage" : "in",
+   "triage_reason" : "require / @INC hooks are in the subset; a module a hook hides still loads, and code that falls back on its absence takes the other branch silently"
+}

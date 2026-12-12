@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-09",
+   "description" : "FILED s548e (Opus 5.5, 2026-12-09) by the Moo census, main 5545d693 (MAIN-READY-139).\n\nREPRODUCER (scratch/s548e/p/ev3.pl):\n    sub mk3 { my $s = eval q{ sub { BEGIN { eval q{ 1 } or die; print \"C ok\\n\" } } } or print \"C died: $@\"; }\n    mk3();\n  perl 5.40.3: C ok\n  PCL (main):  C died: The variable %p-eval-env% is unbound. at (eval 5) line 1.\n  RIGHT on PCL: the BEGIN directly in the eval text (`eval q{ BEGIN { eval q{1} ... } 1 }`).\nEMISSION (`printf ' sub { BEGIN { eval q{ 1 } or die; print \"C ok\\n\" } } ' | ./pl2cl --eval-pkg main`): the `(p-BEGIN ... (p-eval \" 1 \" %p-eval-env%) ...)` form is emitted BEFORE `(let ((%p-eval-env% pcl:*p-eval-lex-alist*)) ... (p-anon-sub ...))` -- the same shape as #5401 (a named sub's signature default hoisted outside that let); ONE fix likely covers both: decide what a hoisted compile-phase form inside eval text binds %p-eval-env% to.\nROWS: Moo-2.005005-0 croak-locations.t *PLAN* (the file dies at its 4th location_ok, \"Moo::extends - extending a role - compile error: The variable ErrorLocation::%p-eval-env% is unbound\"; perl runs 29 rows).\n",
+   "frequency" : "rare",
+   "frequency_reason" : "a BEGIN nested in an anonymous sub in eval text, itself running eval -- Moo's t/lib/ErrorLocation.pm builds test code that way; no ordinary program known",
+   "id" : 6304,
+   "status" : "pending",
+   "subject" : "LOUD (rare): a BEGIN block inside an ANONYMOUS sub in string-eval text that runs a string eval dies \"The variable %p-eval-env% is unbound\" -- the BEGIN form is hoisted OUT of the eval body's `(let ((%p-eval-env% ...)))`; the #5401 mechanism, BEGIN face (Moo t/croak-locations.t)",
+   "triage" : "in",
+   "triage_reason" : "eval STRING must work (a hard requirement); an internal error escapes as the eval's $@"
+}

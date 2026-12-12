@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-09",
+   "description" : "FILED s548e (Opus 5.5, 2026-12-09) by the Moo census, main 5545d693 (MAIN-READY-139).\n\nREPRODUCER (scratch/s548e/p/wk2.pl):\n    use Scalar::Util qw(weaken isweak);\n    sub mk_ref { \\ 'yay' }\n    my $s = {}; my $r = {};\n    weaken($s->{a} = $r);        print \"assign var: isweak=\", (isweak($s->{a}) ? 1 : 0), \"\\n\";\n    weaken($s->{b} = mk_ref());  print \"assign call const: isweak=\", (isweak($s->{b}) ? 1 : 0), \"\\n\";\n    my $v = mk_ref(); weaken($s->{c} = $v); print \"assign var const: isweak=\", (isweak($s->{c}) ? 1 : 0), \"\\n\";\n  perl 5.40.3: 1 / 1 / 1\n  PCL (main):  1 / 0 / 0\n  RIGHT on PCL: `$h{one} = mk_ref(); weaken($h{one})` (p/wk1.pl) -- isweak 1.\nROWS: Moo-2.005005-0 accessor-weaken.t row 18 \"value weakened\" (`Foo->new(one => mk_ref())`, Moo's setter `Scalar::Util::weaken($_[0]->{\"one\"} = $value)`).  The file's other rows (4 9 10 11 16 19) are NS:ns-weaken-no-free.\n",
+   "frequency" : "rare",
+   "frequency_reason" : "needs both an assignment as weaken's argument (Moo's generated weak_ref setter spells it) AND a reference to a literal constant as the value; seen only in Moo's test",
+   "id" : 6307,
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `weaken($h->{k} = $v)` -- weaken of an ASSIGNMENT -- marks nothing when $v holds a reference to a CONSTANT (`\\ 'yay'`): isweak stays false (perl: true); the same with $v = {} works (Moo's weak_ref setter, t/accessor-weaken.t row 18)",
+   "triage" : "in",
+   "triage_reason" : "weaken's FLAG is modelled exactly by ns-weaken-no-free's own claim; here it is lost"
+}
