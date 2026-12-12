@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-12",
+   "description" : "FILED s550c (Opus 5.5, 2026-12-12) by a bar: the CPAN-R one-file run of cpanr/Net-Domain-TLD/t/01_ini.t after s550c's DATA literal (#6154 face 1) let the module's 86k-char table load.  The file now reaches this NEXT cause and is re-keyed to it.\n\nREPRO (my own): `my $h = { a => { x => 1, y => 2 } }; my %r; @r{ keys %{ $h->{a} } } = values % { $h->{a} }; print join(',', map { \"$_=$r{$_}\" } sort keys %r), \"\\n\";` -- perl 5.40.3 prints `x=1,y=2`; PCL (base b545ceb7 and s550c alike) dies at load with SBCL's `invalid number of arguments: 0` and a backtrace: the statement is emitted `(p-% (p-values) (make-p-box (p-hash ...)))`.\n\nPPI (vendor/PPI, the pcl branch): after `values` / `keys`, `%` followed by WHITESPACE then `{` is `Token::Operator('%')` + `Structure::Constructor`, and `% $h` is `Operator('%')` + `Symbol('$h')`; written without the space (`%{ ... }`) it is `Token::Cast('%')` + `Structure::Block`, right.  perl's toke.c skips whitespace after a sigil in term position (yyl_percent -> scan_ident), the sibling of ppi-upstream-bugs.md section 39 (a spaced `$ name`, fixed for `$` + a name on the same line; `_fix_spaced_sigils` merges `@ name` / `% name` only when a WORD follows).  Not covered: a spaced cast before `{` or before `$`.\n\nWHERE IT BELONGS: the PPI branch (rule 13: the fix on `pcl` in PPI's two-commit shape + a registry row in Pl/PPIBugs.pm + docs/ppi-upstream-bugs.md + docs/ppi-bug-report.t).  The PPI program is CLOSED (docs/ppi-fix-at-source-s527.md section 11), so this waits for the reviewing session's call.\n\nNOT tried by s550c (out of scope, vendor/ is not an agent's to edit).",
+   "found_by" : "bar",
+   "frequency" : "rare",
+   "frequency_reason" : "a space between a sigil cast and its block / scalar is an unusual spelling; one module of the 135-distribution sample",
+   "id" : "6400",
+   "status" : "pending",
+   "subject" : "PPI (rule 13): a SPACED `%` / `@` cast before `{` or `$` is lexed as an OPERATOR after a term-expecting word -- `values % { $h->{a} }`, `keys % $h` (Net-Domain-TLD 01_ini.t: (p-% (p-values) ...), a Lisp backtrace)",
+   "triage" : "in",
+   "triage_reason" : "valid perl lexed wrong; LOUD (a load-time Lisp backtrace, not tidy) -- a crash, not a silent wrong"
+}

@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-12",
+   "description" : "FILED s550c (Opus, 2026-12-12) by the batch's CPAN-R bar run (confined, one file).\n\nUntil s550c the module did not transpile (#6154 face 1b: its operator-table bare block was one 64.4k form; the split on the second attempt and the string-literal discount in the run-form gate fixed it).  t/00_compile.t and t/02_fromfile.t are now identical to perl; t/01_fromtext.t prints 119 of 122 rows as perl and fails rows 20, 22 and 32.  Each is a template of the shape `${%evalperl \"1\" tmp}${tlist[tmp]}` whose expected output is non-ASCII text from the test's own data; PCL prints it as mojibake (bytes of a multi-byte text re-encoded once more), so the divergence is in how the evaluated perl result or the template's stored text keeps its encoding -- an `evalperl` string eval of the template, or a utf8 flag lost on the way.\n\nNOT REDUCED: the batch's brief forbids a neighbour hunt; this task only keys the board row (`UNREDUCED #6401`).  The cheap discriminating measurement for whoever takes it: run the test's row-20 template through the module under perl and PCL with `utf8::is_utf8` / `length` printed for the stored text and for the evalperl result -- if the lengths differ before printing, it is the eval; if they agree, it is the output layer.\n\nReproducers must be our own text (the sample's text is not copied into the repo).",
+   "found_by" : "bar",
+   "frequency" : "rare",
+   "frequency_reason" : "one CPAN-R distribution, three rows of 122; the shape (a template engine evaluating perl text that yields non-ASCII) is not ordinary code",
+   "id" : "6401",
+   "status" : "pending",
+   "subject" : "UNREDUCED (CPAN-R): Text-Template-Compact t/01_fromtext.t rows 20, 22, 32 -- a `${%evalperl \"...\" tmp}` template whose result is non-ASCII text prints mojibake (the file compiles since s550c, #6154 face 1b)",
+   "triage" : "in",
+   "triage_reason" : "a silent wrong output (mojibake) in code PCL compiles; IN by the subset's rule for wrong output"
+}
