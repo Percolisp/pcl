@@ -438,6 +438,9 @@ sub run_one {
           $aborted, $abort_text, $unreadable];
 }
 use constant NFIELDS => 20;   # the result line's fields (11 + the oracle's 6 + the recovery's 3)
+# The recovery's three fields BY NAME (#6371): every reader goes through these,
+# so a batch that appends fields of its own to the result line moves them here.
+use constant { R_ABORTED => 17, R_ABORT_TEXT => 18, R_UNREADABLE => 19 };
 
 # A dist's t-files, RECURSIVELY and sorted (Type-Tiny keeps 371 of its 375
 # in subdirectories, s518e), and the NAME a row carries: the path under t/
@@ -574,7 +577,7 @@ sub row_desc {
 sub file_rows {
   my ($r) = @_;
   my (undef, undef, undef, $ok, $notok, $rc, $idx, $plan, $skip, undef, $short) = @$r;
-  my ($aborted, $abort_text, $unreadable) = @$r[17 .. 19];
+  my ($aborted, $abort_text, $unreadable) = @$r[R_ABORTED, R_ABORT_TEXT, R_UNREADABLE];
   my @out;
   if (open my $rf, '<', "$tmp/$idx.rows") {
     while (my $l = <$rf>) { chomp $l; push @out, [ split /\t/, $l, 5 ] }
