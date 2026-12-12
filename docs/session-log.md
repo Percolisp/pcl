@@ -8,6 +8,7 @@ Append new entries at the top. One section per session.
 * **A probe that was NOT a finding:** `method m { 1 }` on the line of its `use feature "class"` lexes `m { 1 }` as a match on the branch -- upstream's GH#460 (a feature applies to the rest of its line), fixed on master after our branch point; on the series rebased on master it is a word.
 * **The go-ahead sent by the owner; pushed on the owner's word:** tag `pcl-before-rewrite` = `3cd86dab`, `d4630fb3` over `Percolisp/PPI` `pcl`, the bare mirror reset, `vendor/PPI/UPSTREAM` rewritten (the stamp only).  No emission change, no generation bump.
 * Then, on the owner's word to continue as normal: s548d resumed (below, when it reports).
+* **The second method review** (due since s547-s548): the measurements by a read-only Opus study (records only; `~/pcl-agent-scratch/s550/meta/`), the synthesis `docs/method-review-s550.md`: the loop works (0.28 tasks filed per task closed, was 0.80; ordinary silent wrongs 17 -> 6), CPAN distributions` own tests have a listed floor of 14 % and a ceiling near 85 %, and size, the soak test and code with dependencies are the blind spots.  The reviewing session`s changes: DECIDED `## s550`; three decisions for the owner (its section 8).
 
 ## Session 549 (reviewing session, 2026-12-08 .. ; update at its end) -- opened from the s548 hand-over on the owner`s word to continue: the README proposal brought up again (answer awaited), #6140 written as an amendment to s548c, s548c and s548d resumed on their waiting worktrees; s548c MERGED = MAIN-READY-139
 

@@ -35,3 +35,16 @@ As `s549/resume-after-stop.md` "At s548d's merge": my probes, rebase, fast-forwa
 (`~/pcl-agent-scratch/s549/review/merge-gate.sh`), records (CLAUDE.md Test Status is at the size limit: shorten
 first), tasks BY NAME (6280 + what it files), remove the worktree, push, read CI, then resume s548e in place of it.
 Then THE ROUND is due.
+
+## 13:30  The meta review is written
+* The study's report arrived (about 20 minutes; it could not save its REPORT.md -- the report is its final message;
+  its scripts and tables are in `~/pcl-agent-scratch/s550/meta/`).  I re-counted the CPAN table's classes and the
+  history tables' ends: they agree.  `docs/method-review-s550.md` is the record; my rulings are DECIDED `## s550`.
+* THREE DECISIONS FOR THE OWNER (its section 8): the target's wording for CPAN code (ceiling about 85 %), the
+  steering number (the everyday battery is spent: steer by the table of kinds), the order size-and-soak vs the
+  dependency sample.  My defaults stand until the owner says otherwise.
+* WORK THIS CREATES, in order, after s548d's merge and the round: (1) kind 3's head: #6145 #6150 #6148 as one batch;
+  (2) a structural batch on size: #6154 #6153 + the heap tasks; (3) ONE soak run (#2945); (4) widen the script samples
+  (`$0`, example inputs); (5) the rule for the kind "code with dependencies", written after s548e's Moo result.
+  Housekeeping owed by me: `merge-gate.sh` appends the history tables; `found_by` in the rulebook's task section;
+  `docs/supported-subset.md` section 5's stale counts; `frequency` on #6262 #6263; a `cpanr-causes.tsv` row for #6264.

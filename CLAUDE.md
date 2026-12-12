@@ -417,7 +417,7 @@ run 136 OK / 104 XDIFF / 235 DIFF, 0 NEW / 0 FIXED / 0 LOST against the edited b
 `d4630fb3` (163 commits over upstream, 67 groups, 78 catalogued mis-lexes
 fixed at the source;  the PPI
 program is CLOSED: `docs/ppi-fix-at-source-s527.md` section 11).
-**THE MAIN LOOP since s545 is a sample of a KIND of real program** (`docs/method-review-s545.md`, `docs/DECIDED.md` `## s545`).  **IN FLIGHT (s549): s548d (compiler causes of kind 3); next: s548e (Moo on the board), THE ROUND, the meta review; notes: `briefs-and-rules-for-claude-subagents/s549/PAUSE-s549.md`.**  Line tracking costs a median
+**THE MAIN LOOP since s545 is a sample of a KIND of real program** (`docs/method-review-s545.md`, `docs/DECIDED.md` `## s545`).  **IN FLIGHT (s550): s548d (compiler causes of kind 3); next: s548e (Moo on the board), THE ROUND; notes: `briefs-and-rules-for-claude-subagents/s550/PAUSE-s550.md`.**  Line tracking costs a median
 +0.8 % on the bench (the counting loops +16 %: #5103) and +11 % emitted text
 (`docs/caller-implementation.md` "What it costs").  Known default-build limits
 flagged to the USER: `DESTROY` runs at program exit only; a filehandle that
@@ -540,7 +540,7 @@ of every entry (what it found, what it ruled) is in
   criteria, the triage rule.  A brief names IN tasks only; read it before writing one.
 - `rosetta-plan.md` — THE HELD-OUT SAMPLE (USER s543: the next session's main work): the corpus, the number
   (547 of 652 on -110), the census -> causes -> fix batches, the fresh sample, kind 2 and the reducer (8), kind 3 (9).  Read it before a sample brief.
-- `method-review-s545.md` — HOW WE WORK (USER s545): bugs come by KIND of program; sample, census, fix the head; what to stop.  Read before planning a session.
+- `method-review-s545.md`, `method-review-s550.md` — HOW WE WORK (USER s545): bugs come by KIND of program; sample, census, fix the head; s550: where it stops.  Read before planning.
 - `not-supported.md` — deliberate non-support (stable `ns-` ids).
 - `local-known-differences.md` — `local`: nine rare differing forms by example; LISTED, not ported (USER s544).
 - `production-readiness-review-s513.md` — before quoting a production date.
