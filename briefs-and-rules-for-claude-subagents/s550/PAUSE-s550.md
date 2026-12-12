@@ -94,6 +94,24 @@
   aborted form never reads PASS; an `AFTER-ABORT #N` marker for consequences).  NOT while s550r reads the board:
   the batch after the round.  The work behind the switch is a census of about one round.
 
+## 18:30  s550a MERGED = MAIN-READY-141 (code `ac6cd842`, generation v2-19200)
+* My probes perl -> main -> tree, one file per member (version 8 lines, barewords 13, child reaping 6, stash walks 7):
+  main differs in 8 / 13 / 4 / 1, the tree in none.  Rule 9a scan clean.  The bareword fix REUSES `p-bareword-value`
+  (a word the compiler cannot place asks the image at run time); what it cannot match is listed
+  (`ns-bareword-run-time-sub`).  Cost flag: a no-strict bareword naming a glob-installed sub, read in a loop, 2.9x.
+* The rebase: one conflict in `docs/session-log.md` (two new sections at the top: both kept); the code identical to
+  the measured tree.  The merge gate on merged main (`merge-gate-141.log`, END rc=0 18:23:51): gate 382 / 12,879
+  PASS, ROSETTA 626 of 650, EVERYDAY 116 of 122; both history rows in.
+* Its numbers: CPAN-R 94 of 136 -> 99 of 135 (files 331 of 426; one distribution left the count by the harness fix),
+  sweep TOTAL 18,837, triage 5 ordinary + 112 rare (the fifth = #6332, filed by its census: `$!` empty after a
+  refused `IO::Socket::INET->new`).  Filed: #6330 #6331 #6332 #6333.  `ns-sig` and `ns-live-stash-hashes` rewritten
+  to what is left (the two entries the owner re-opened: #6310 and #6311 closed).
+* TOLD: s550b and s550r "main is now".  The worktree archived and removed.
+* THE NEXT BATCH LAUNCHED: s550c (`s550/s550c-prompt.md`): files that do not transpile (#6372; #6154 three faces,
+  #6153, the runners count the faces, the drops read once).  v2-19400, task ids 6400-6419.
+* QUEUE AFTER THESE: #6371 (the board loads with recovery; after the round), #6331 #6332 #6330 (ordinary, from
+  s550a`s census), the soak run (#2945), the widened script samples, #930 (low).
+
 ## At s548d's merge
 As `s549/resume-after-stop.md` "At s548d's merge": my probes, rebase, fast-forward, the merge gate
 (`~/pcl-agent-scratch/s549/review/merge-gate.sh`), records (CLAUDE.md Test Status is at the size limit: shorten
