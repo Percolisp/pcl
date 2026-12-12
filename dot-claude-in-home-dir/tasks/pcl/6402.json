@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-12",
+   "description" : "Found by the s550c CPAN-R one-file bar: methods.t compiles since s550c (#6154 face 2) and runs to this, its next cause.\n\nReproducer (own):\n\n    my $f = \"/tmp/x.$$\"; open my $o, '>', $f or die; print $o \"line1\\n\"; close $o;\n    sub rd { local *FH = shift; my $l = <FH>; defined $l ? \"got $l\" : \"nothing\\n\" }\n    open(FH, '<', $f) or die; print rd(*FH);   # perl: got line1   PCL: nothing\n    open(G,  '<', $f) or die; print rd(*G);    # both: got line1\n\nWhy perl works: passing `*FH` puts a glob COPY in @_ that shares FH's GP (the slots); `local *FH` gives the GV a fresh GP, and assigning the copy back gives the GV the ORIGINAL slots.  PCL evaluates the right-hand side after the localisation reads the glob by name (or shares the localised cell), so the assignment copies the emptied glob.  The fix point is the `local` glob assignment: the right-hand value must be taken (its slots captured) BEFORE the save -- the same order perl's `local $x = $x` keeps for scalars.\n\nMeasured on the s550c tree (0ba81810): -T on a sysopen'd / binmode'd bareword handle is fine; only the self-assignment loses it.",
+   "found_by" : "bar",
+   "frequency" : "ordinary",
+   "frequency_reason" : "a sampled program (CPAN-R Digest-SHA-PurePerl) reaches it; `local *FH = shift` is the classic pre-lexical-handle idiom for a sub taking a handle, and the caller naming its own handle FH is common",
+   "id" : "6402",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: `local *FH = shift` (or `= $_[0]`) when the argument IS `*FH` -- the handle is lost: `sub rd { local *FH = shift; <FH> } open(FH, ...); rd(*FH)` reads nothing (perl: the first line); a different glob (`rd(*G)`) works.  Digest::SHA::PurePerl's _istext does exactly this, so its `addfile($f, \"U\")` sees `-T FH` false and skips the universal-newline translation (CPAN-R Digest-SHA-PurePerl t/methods.t row 6)",
+   "triage" : "in",
+   "triage_reason" : "a silent wrong (a handle silently empty) in a core feature (local on a glob)"
+}
