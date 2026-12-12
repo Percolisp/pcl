@@ -180,8 +180,18 @@ if (0) { } else { "l" =~ /(l)/ } print "17 else: ", v(), "\n";
 "z" =~ /(z)/;
 @seen = (); for my $x (qw(a1 b c3)) { push @seen, v(); if ($x =~ /(\d)/) { push @seen, "in" . v() } } print "19 for+if-cond: @seen after=", v(), "\n";
 @seen = (); my @l = ("w1", "w2"); while (my $x = shift @l) { if ($x =~ /(\d)/) { push @seen, v() } push @seen, "/" . v() } print "20: @seen after=", v(), "\n";
+"z" =~ /(z)/; $i = 2;
+"q" =~ /(q)/ while $i--; print "21 stmt-while: ", v(), "\n";
+"z" =~ /(z)/; $i = 1;
+"y" =~ /(y)/ until !$i--; print "22 stmt-until: ", v(), "\n";
+"z" =~ /(z)/; my $n = 0; my $s = "a1b2";
+$n++ while $s =~ /(\d)/g; print "23 stmt-while cond: $n ", v(), "\n";
+"z" =~ /(z)/; $i = 2;
+while ($i--) { "q" =~ /(q)/ } print "24 block-while: ", v(), "\n";
+"z" =~ /(z)/;
+"f" =~ /(f)/ for 1; print "25 stmt-for: ", v(), "\n";
 PL
-  is($got, $want, '#684: if / unless / else / bare / do / eval blocks, eval STRING, while / until / foreach / C-for loops, map / grep blocks and EXPR restore the match variables; a statement modifier does not (perl oracle)');
+  is($got, $want, '#684: if / unless / else / bare / do / eval blocks, eval STRING, while / until / foreach / C-for loops, map / grep blocks and EXPR and a `for` modifier restore the match variables; an `if` / `while` / `until` modifier does not (perl oracle)');
 }
 {
   my $lib = File::Temp::tempdir(CLEANUP => 1);

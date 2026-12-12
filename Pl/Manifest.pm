@@ -230,6 +230,24 @@ sub may_write_match_state {
   return _may_write_match_state($acc, $all);
 }
 
+# The two facts a BLOCK's match-variable scope reads (task #684, s550b; the
+# same walk): (1) may running FORMS write the match state, and (2) may a loop
+# control in them jump OUT of the block -- a `next` / `last` / `redo` / `goto`
+# anywhere in them, a nested loop's own included (an over-read only buys the
+# dearer scope shape, see p-match-scope).  A die needs no such fact: the eval
+# that catches it is a scope with an unwind-protect, and its restore is the
+# last word.
+my %LOOP_EXIT_HEAD = map { ($_ => 1) }
+  qw(p-next p-last p-redo p-last-dynamic go p-goto-computed);
+sub match_scope_facts {
+  my (@forms) = @_;
+  my $acc = _new_acc();
+  _walk($_, $acc) for @forms;
+  my ($all) = _all_heads($acc);
+  return (_may_write_match_state($acc, $all),
+          (grep { $all->{$_} } keys %LOOP_EXIT_HEAD) ? 1 : 0);
+}
+
 # ── Collection ────────────────────────────────────────────────────────────
 
 # Called from Pl::Passes::run — the one place a lowered top-level form is

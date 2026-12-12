@@ -16574,13 +16574,22 @@ create the key on a read-only call, which perl does not.
 ;;; it (Pl::Manifest::may_write_match_state -- the gate p-sub-frame's
 ;;; :no-match uses), so a block that cannot match pays nothing.
 ;;;
-;;; THE RESTORE IS AN UNWIND-PROTECT CLEANUP, so a die caught further out, a
-;;; `last` / `next` out of an inner block and a `return` all leave the state
-;;; the scope found (measured s550b: no cost over the normal-exit form on the
-;;; stage-0 benches).  A REPEATED scope over the same outer state -- a map
-;;; element, a C-for iteration -- reuses the snapshot that state was last
-;;; restored from (*p-match-snap-current*) instead of copying it again, and a
-;;; scope whose state is still that snapshot at its exit restores nothing.
+;;; A SUB, AN EVAL, A FILE and a block a loop control can jump OUT of (the
+;;; `:exits` shape of p-match-scope) restore in an UNWIND-PROTECT cleanup, so a
+;;; die caught further out, a `last` / `next` out of an inner block and a
+;;; `return` all leave the state the scope found; their snapshot is LAZY (taken
+;;; at the scope's first match, through the special *p-match-saved*).  EVERY
+;;; OTHER BLOCK restores at its normal exit only, from a snapshot taken at its
+;;; entry into a lexical: nothing but a die leaves such a block early, and the
+;;; eval that catches the die restores last (perl's unwinding restores every
+;;; scope on the way, and the catcher's is the one that stands).  Measured
+;;; s550b on re/pat.t's emission: the unwind-protect plus the special in each
+;;; of 165 blocks cost the compile 57 % more memory (1.13 -> 1.77 GB peak; the
+;;; run lost its 2 GB heap), the entry snapshot in a lexical 0 % (1.07 GB).  A
+;;; REPEATED scope over the same outer state -- a map element, a C-for
+;;; iteration -- reuses the snapshot that state was last taken or restored
+;;; from (*p-match-snap-current*) instead of copying it again, and a scope
+;;; whose state is still that snapshot at its exit restores nothing.
 (defvar *p-match-saved* nil
   "The match state the current SCOPE has overwritten, saved at its first
    successful match; :UNSAVED while the scope has matched nothing; NIL at the
@@ -16601,12 +16610,21 @@ create the key on a read-only call, which perl does not.
 
 (defmacro p-match-scope (&body body)
   "A BLOCK the compiler found a match in, as one perl scope for the match
-   variables (task #684): %p-match-scope under its emitted name.  BODY's
-   values pass through; on ANY exit the match state the block found is put
-   back if the block overwrote it.  `dynamic=yes`: the lazy snapshot is a
-   special bound per entry.
+   variables (task #684).  BODY's values pass through, and the match state the
+   block found is put back if the block overwrote it.  Two shapes, the
+   compiler's choice (Pl::Parser2::_match_scoped): (p-match-scope :exits
+   BODY...) for a block a `next` / `last` / `redo` / `goto` can jump out of --
+   %p-match-scope, restored on ANY exit; (p-match-scope BODY...) for every
+   other block -- restored at the normal exit, from a snapshot taken at entry
+   (a die out of it is restored by the eval that catches it).  `dynamic=yes`:
+   the :exits shape binds a special per entry.
    Contract: ctx=insensitive coerce=none magic=$1,$&,@-,@+,%+ dies=no dynamic=yes phase=no host=none"
-  `(%p-match-scope ,@body))
+  (if (eq (car body) :exits)
+      `(%p-match-scope ,@(cdr body))
+      (let ((found (gensym "FOUND")))
+        `(let ((,found (%p-match-snapshot)))
+           (multiple-value-prog1 (progn ,@body)
+             (%p-match-leave ,found))))))
 
 (defmacro p-sub-frame (&body body)
   "A Perl SUB frame: BODY with `return` bound to it, and perl's leave rule
@@ -46613,6 +46631,15 @@ would consume, so it dies naming the stream (rule 12)."
           (replace (the simple-vector *match-re*) v :start2 (+ 11 m n) :end2 (+ 11 m n n)))
         (when *match-derived-eager* (%p-derive-match-vars))))
   (setf *p-match-snap-current* (if (eq v :none) nil v))
+  (values))
+
+(defun %p-match-leave (found)
+  "Leave a BLOCK scope that found the match state FOUND (a %p-match-snapshot):
+   put FOUND back when the block changed the state."
+  (unless (if (eq found :none)
+              (and (not *match-have*) (zerop (the fixnum *p-captures-set*)))
+              (eq found *p-match-snap-current*))
+    (%p-match-restore found))
   (values))
 
 (defun %p-match-record (str match-start match-end reg-starts reg-ends

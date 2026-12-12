@@ -498,9 +498,17 @@ sub _fix_spaced_sigils {
 #   * a LIST / COND that spans lines — the EXPR moves after it, so its line
 #     numbers (`die` messages, `__LINE__`, caller) would shift;
 #   * a leading label, and any statement PPI did not class as plain.
+#
+# ONE difference stays: a `while` / `until` MODIFIER is not a scope for the
+# match variables, where the block loop is (task #684, probed 5.40.3:
+# `$m = ($s =~ /(b)/) while $c--; print $1` prints "b"; the `for` modifier IS
+# one, like its block).  The loops this pass makes from a while / until
+# modifier are recorded in %$made, keyed "LINE\0TEXT" (the text survives the
+# reparse and any later one, a flag on the node would not), and Parser2's
+# while arm reads it (Pl::Parser2::_from_loop_modifier).
 sub _desugar_loop_modifiers {
-  my ($doc) = @_;
-  my $changed = 0;
+  my ($doc, $made) = @_;
+  my ($changed, $indexed) = (0, 0);
   # A SUB NAMED LIKE THE KEYWORD (`state sub for() { 3 }` … `$t += for for
   # 1..2;`, t/op/lexsub.t's shapes, task #374(b)) makes the same word a TERM
   # in some positions — the lexsub rename decides which, position by
@@ -566,6 +574,13 @@ sub _desugar_loop_modifiers {
     my $etext = join '', map { $_->content } @expr;
     my ($body, $gap) = $etext =~ /^(.*?)(\s*)\z/s;
     my @toks = $st->tokens;
+    if ($made && $mod =~ /^(?:while|until)$/) {
+      # the passes before this one edit tokens in place: lines indexed before
+      # them may be stale, so index once, here (later rewrites in this loop
+      # touch only text AFTER the statements still to come)
+      $doc->flush_locations, $doc->index_locations if !$indexed++;
+      $made->{ $toks[0]->line_number . "\0$mod $list { $body;$gap }" } = 1;
+    }
     # The statement's own `;` stays after the block: PPI's lexer reads a `*`
     # right after a block's `}` as MULTIPLICATION, so the next statement
     # `*{"name"} = …` (Moo::Role:71) would lex as `} * {…}` without it.
@@ -864,7 +879,7 @@ sub _ppi_parse {
                | $self->_extract_prototype_attributes($doc)
                | $self->_desugar_anon_signatures($doc)
                | _rewrite_current_sub($doc, $in_eval)
-               | _desugar_loop_modifiers($doc))) {
+               | _desugar_loop_modifiers($doc, ref $self ? ($self->{_modifier_loops} //= {}) : undef))) {
     my $fixed = $doc->serialize;
     my $redo  = _ppi_new($fixed, %opt);   # the seed applies to the reparse too
     $doc = $redo if $redo;

@@ -13013,11 +13013,26 @@ sub _stmt_has_global_match {
 # C-for's body (per iteration), a map / grep / sort / do block.  The lowered
 # forms are wrapped in p-match-scope ONLY when the walk p-sub-frame's
 # :no-match gate uses finds a match-state writer in them, so a block that
-# cannot match costs nothing.  ONE helper for every site (rule 11).
+# cannot match costs nothing.  ONE helper for every site (rule 11).  A block a
+# loop control can jump out of takes the `:exits` shape (an unwind-protect);
+# every other block the cheap one (restored at its normal exit only: a die is
+# restored by the eval that catches it) -- the unwind-protect in every block
+# cost re/pat.t's compile 57 % more memory and the run its heap (s550b).
 sub _match_scoped {
   my ($self, @forms) = @_;
-  return @forms if !@forms || !Pl::Manifest::may_write_match_state(@forms);
-  return (['p-match-scope', @forms]);
+  return @forms if !@forms;
+  my ($writes, $exits) = Pl::Manifest::match_scope_facts(@forms);
+  return @forms if !$writes;
+  return (['p-match-scope', ($exits ? (':exits') : ()), @forms]);
+}
+
+# A while / until loop Pl::Parser::_desugar_loop_modifiers made from a
+# statement MODIFIER (`EXPR while COND;`) is not a match-variable scope in
+# perl, where the block loop is: that pass records each one it made.
+sub _from_loop_modifier {
+  my ($self, $stmt) = @_;
+  my $made = $self->fallback_parser->{_modifier_loops} or return 0;
+  return $made->{ $stmt->line_number . "\0" . $stmt->content } ? 1 : 0;
 }
 
 # A foreach LIST and a C-for INIT run BEFORE perl enters the loop's scope, so
@@ -13088,8 +13103,11 @@ sub _lower_compound {
   # any lowering: PExpr's cleanup mutates them destructively.
   my @dyn = $self->_dyn_keys(\@k);
 
-  return ($self->_match_scoped($self->_lower_while_stmt($c, $stmt, $vi, $tail_ctx, \@dyn)))[0]
-    if $c->{ckind} eq 'while';
+  if ($c->{ckind} eq 'while') {
+    my $mod = $self->_from_loop_modifier($stmt);   # read before PExpr's cleanup
+    my $loop = $self->_lower_while_stmt($c, $stmt, $vi, $tail_ctx, \@dyn);
+    return $mod ? $loop : ($self->_match_scoped($loop))[0];
+  }
 
   # PPI 1.291 sometimes hands a foreach's parenthesised LIST a
   # PPI::Structure::For instead of a Structure::List — measured on
