@@ -48583,14 +48583,17 @@ would consume, so it dies naming the stream (rule 12)."
    check (v2.7.18 < v2.719.0) while `$VERSION = 2.718` SATISFIES a
    `VERSION(\"2.7.19\")` one (v2.718.0 > v2.7.19).  A dotted or v-string
    version is its parts; a plain decimal splits its FRACTION into 3-digit
-   groups, right-padded, which is why 1.02 is v1.20.0."
+   groups, right-padded, which is why 1.02 is v1.20.0.  A leading `v' is
+   dotted whatever the dot count: qv(\"2.3\") reads \"v2.3\", which is v2.3.0
+   and FAILS a VERSION(2.2) check (v2.3.0 < v2.200.0, #6330)."
   (let* ((s (string-trim " " (pcl::to-string str)))
-         (s (if (and (plusp (length s)) (char-equal (char s 0) #\v)) (subseq s 1) s)))
+         (v-p (and (plusp (length s)) (char-equal (char s 0) #\v)))
+         (s (if v-p (subseq s 1) s)))
     (when (zerop (length s)) (return-from %p-version-parts nil))
     (let ((dots (count #\. s)))
       (cond
         ((find-if-not (lambda (c) (or (digit-char-p c) (char= c #\.))) s) nil)
-        ((> dots 1) (%p-version-split s))
+        ((or v-p (> dots 1)) (%p-version-split s))
         (t (let* ((dot (position #\. s))
                   (whole (if dot (subseq s 0 dot) s))
                   (frac  (if dot (subseq s (1+ dot)) "")))
@@ -48622,29 +48625,73 @@ would consume, so it dies naming the stream (rule 12)."
         (when (> x y) (return nil))
         finally (return nil)))
 
+(defun %p-version-object-p (v)
+  "True when V is a version OBJECT: a reference whose class is-a `version'
+   (perl's ISA_VERSION_OBJ).  A plain string `version' is not (its p-ref is
+   empty), nor is an unblessed reference (no invocant class)."
+  (and (plusp (length (pcl::p-ref v)))
+       (eq (pcl::%p-isa-mro v "version") pcl::+p-yes+)))
+
+(defun %p-version-text (v)
+  "The text UNIVERSAL::VERSION reads a version from (task #6330).  A version
+   OBJECT answers its own stringification through its \"\" overload -- perl
+   uses the object as it is, where the plain read printed the referent and
+   died \"Invalid version format\"; a v-string literal answers its dotted
+   spelling (perl reads the v-string magic); anything else its plain string
+   -- any OTHER reference stays its HASH(0x..) text, which no version
+   grammar accepts: perl's upg_version dies for it too, overload or not."
+  (let ((u (pcl::unbox v)))
+    (cond
+      ;; The reference box is the overload site (box-sv), U its referent.
+      ((%p-version-object-p u) (pcl::box-sv (pcl::make-p-box u)))
+      ((pcl::p-vstring-p u)
+       (or (pcl::p-vstring-display u)
+           (format nil "v~{~D~^.~}" (map 'list #'char-code (pcl::p-vstring-s u)))))
+      (t (pcl::to-string u)))))
+
 (defun pl-VERSION (obj &optional req &rest args)
+  "UNIVERSAL::VERSION.  The value is perl's: $CLASS::VERSION, a version
+   OBJECT's stringification (a plain string, never the object: #6330)."
   (declare (ignore args))
   (let* ((class (pcl::%pcl-invocant-class obj))
          (raw   (and class (pcl::%p-symref-scalar-value
                             (concatenate 'string class "::VERSION"))))
          (have  (and raw (not (eq raw pcl::*p-undef*)) (pcl::unbox raw))))
-    (cond
-      ((null req) (if have (pcl::make-p-box have) pcl::*p-undef*))
-      ((null have)
-       (pcl::p-die (format nil "~A does not define $~A::VERSION--version check failed"
-                           class class)))
-      (t (%p-version-check class have req)))))
+    (when req
+      (when (null have)
+        (pcl::p-die (format nil "~A does not define $~A::VERSION--version check failed"
+                            class class)))
+      (%p-version-check class (%p-version-text raw) (%p-version-text req)))
+    (cond ((null have) pcl::*p-undef*)
+          ((%p-version-object-p have) (pcl::make-p-box (%p-version-text have)))
+          (t (pcl::make-p-box have)))))
+
+(defun %p-version-dotted-p (text)
+  "True when the version TEXT is dotted-decimal: a leading `v' or two dots."
+  (let ((s (string-trim " " text)))
+    (or (and (plusp (length s)) (char-equal (char s 0) #\v))
+        (> (count #\. s) 1))))
+
+(defun %p-version-normal (parts)
+  "version.pm's normal form of PARTS: v1.2.0, padded to three components."
+  (format nil "v~{~D~^.~}"
+          (append parts (make-list (max 0 (- 3 (length parts))) :initial-element 0))))
 
 (defun %p-version-check (class have req)
-  "perl's `use`/->VERSION comparison, with its own two diagnostics."
+  "perl's `use`/->VERSION comparison, with its own two diagnostics.  HAVE and
+   REQ are version TEXTS (%p-version-text).  The message prints both
+   NORMALISED when REQ is dotted-decimal (`v2.4.0 ... only version v2.3.0'),
+   else both as written -- universal_version's VNORMAL / VSTRINGIFY choice."
   (let ((hv (%p-version-parts have))
         (rv (%p-version-parts req)))
     (when (or (null hv) (null rv))
       (pcl::p-die "Invalid version format (non-numeric data)"))
     (when (%p-version-less-p hv rv)
-      (pcl::p-die (format nil "~A version ~A required--this is only version ~A"
-                          class (pcl::to-string req) (pcl::to-string have))))
-    (pcl::make-p-box have)))
+      (let ((dotted (%p-version-dotted-p req)))
+        (pcl::p-die (format nil "~A version ~A required--this is only version ~A"
+                            class
+                            (if dotted (%p-version-normal rv) req)
+                            (if dotted (%p-version-normal hv) have)))))))
 
 (in-package :pcl)
 

@@ -55,7 +55,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" if !-x $pl2cl;
 plan skip_all => "sbcl not found"  if !`which sbcl 2>/dev/null`;
 
-plan tests => 20;
+plan tests => 21;
 
 sub write_pl {
     my ($code) = @_;
@@ -512,4 +512,36 @@ package Foo; sub K { bless {}, 'Obj' } print K->m, "\n";
 PL
     is(run_cl($prog), run_perl($prog),
        '#3369: a same-named sub in the CURRENT package makes NAME->m a call when perl compiled the site after it (perl oracle)');
+}
+
+{
+    # #6330 (s550e): UNIVERSAL::VERSION with a version OBJECT in $VERSION
+    # (version->new / declare / qv, a subclass) or as the requirement uses the
+    # object as it is -- its "" text, a leading `v' read dotted whatever the
+    # dot count -- where the referent was read and every check died "Invalid
+    # version format"; the value is the object's TEXT, never the object; the
+    # message prints both normalised when the requirement is dotted-decimal;
+    # any OTHER reference still dies (perl's upg_version, overload or not).
+    my $prog = <<'PL';
+package Foo; use version; our $VERSION = version->new('1.2.3');
+package Bar; use version; our $VERSION = version->declare('0.004');
+package Baz; use version; our $VERSION = qv('2.3');
+package Sv; our @ISA = ('version');
+package Qux; our $VERSION = Sv->new('2.0');
+package Q; our $VERSION = 'v1.2';
+package MyV; use overload '""' => sub { "1.1" }, fallback => 1; sub new { bless {}, shift }
+package main;
+sub msg { my $e = shift; $e =~ s/ at .* line \d+\.?\n?\z//s; $e =~ s/\n\z//; $e }
+sub chk { my ($c, $r) = @_; my $ok = eval { $c->VERSION($r); 1 }; $ok ? "ok" : "[" . msg($@) . "]" }
+print "1 ", chk("Foo", "1.2.0"), " ", chk("Foo", "1.3"), "\n";
+print "2 ", chk("Bar", "0.003"), " ", chk("Bar", "0.005"), " ", chk("Bar", v0.0.5), "\n";
+print "3 ", chk("Baz", "2.2"), " ", chk("Baz", "v2.4"), "\n";
+print "4 ", chk("Qux", "1.9"), " ", chk("Qux", "2.1"), "\n";
+print "5 ", chk("Q", "1.1"), " ", chk("Q", "1.002"), " ", chk("Q", "2.7.19"), "\n";
+print "6 ", join(",", map { my $v = $_->VERSION; "$v:" . ref($v) } qw(Foo Bar Baz Qux)), "\n";
+print "7 ", chk("Q", version->new("1.1")), " ", chk("Q", MyV->new), "\n";
+my $r = Foo->VERSION("1.0"); print "8 $r:", ref($r), "\n";
+PL
+    is(run_cl($prog), run_perl($prog),
+       '#6330: ->VERSION reads a version OBJECT ($VERSION or the requirement) as it is, answers its text, normalises a dotted message (perl oracle)');
 }
