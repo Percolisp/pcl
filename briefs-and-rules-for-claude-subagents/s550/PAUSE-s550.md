@@ -78,6 +78,12 @@
   no board dist used it.  It stays listed; whether `no Moo;` / `no Moose;` should be honoured is the owner`s to re-read.
 * The worktree `agent-ad4872249e07a391d` is archived and removed.
 
+## 16:20  THE THIRD BATCH WRITTEN AND LAUNCHED: s550b (`s550/s550b-prompt.md`)
+* The four ordinary silent wrongs that are open (criterion 1 reads 4): #6302 #6301 #6240 #684, and the loud Moo
+  cause #6305.  v2-19300, task ids 6380-6399.  #684 (match variables` scope) is LAST and staged: measure the cost
+  first; the per-iteration price on a loop body that matches is REPORTED for the owner, not silently paid.
+* Running: s550a, s550r (the round), s550b.
+
 ## At s548d's merge
 As `s549/resume-after-stop.md` "At s548d's merge": my probes, rebase, fast-forward, the merge gate
 (`~/pcl-agent-scratch/s549/review/merge-gate.sh`), records (CLAUDE.md Test Status is at the size limit: shorten
