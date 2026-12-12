@@ -13,9 +13,9 @@ family have no textual `defun` anywhere).  The semantics of each op are its
 docstring in `cl/pcl-runtime.lisp`; the family RULES are `docs/ir-spec.md` §10
 and are quoted below per family.
 
-* names exported: **782**
+* names exported: **783**
 * families: **19** with an ir-spec §10 rule, **36** without one
-* with a machine-readable `Contract:` tail: **71** of 782
+* with a machine-readable `Contract:` tail: **72** of 783
 * UNCLASSIFIED (no family rule matches): **19**
 
 The contract columns come from a final `Contract:` paragraph of the op's own
@@ -348,7 +348,7 @@ ir-spec §10 row **numeric compare** — numify; return `1`/`""` (`<=>` −1/0/1
 | `p->=` | function | `(a b)` | insensitive | num | none | no | no | no | none |
 | `p-chain-cmp` | macro | `(first-term &rest ops-and-terms)` | insensitive | none | none | no | no | no | none |
 
-## regex (5)
+## regex (6)
 
 ir-spec §10 row **regex** — match/substitute/transliterate against a box (writes back for s///, tr///); sets §8 match state; list context returns captures.  A FAILED `m//` answers by context and by NOTHING else: scalar/void gives `""`, LIST context gives the EMPTY LIST, spelled `(%p-empty-list)`
 
@@ -356,6 +356,7 @@ ir-spec §10 row **regex** — match/substitute/transliterate against a box (wri
 |---|---|---|---|---|---|---|---|---|---|
 | `p-!~` | function | `(string operation)` | — | — | — | — | — | — | — |
 | `p-=~` | function | `(string operation)` | — | — | — | — | — | — | — |
+| `p-match-scope` | macro | `(&body body)` | insensitive | none | $1,$&,@-,@+,%+ | no | yes | no | none |
 | `p-regex` | macro | `(&rest args)` | insensitive | none | none | no | no | no | ppcre |
 | `p-subst` | macro | `(&rest args)` | insensitive | str | none | no | no | no | ppcre |
 | `p-tr` | macro | `(&rest args)` | insensitive | str | none | no | no | no | none |

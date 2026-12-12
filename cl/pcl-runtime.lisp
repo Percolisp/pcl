@@ -16601,7 +16601,11 @@ create the key on a read-only call, which perl does not.
 
 (defmacro p-match-scope (&body body)
   "A BLOCK the compiler found a match in, as one perl scope for the match
-   variables (task #684): %p-match-scope under its emitted name."
+   variables (task #684): %p-match-scope under its emitted name.  BODY's
+   values pass through; on ANY exit the match state the block found is put
+   back if the block overwrote it.  `dynamic=yes`: the lazy snapshot is a
+   special bound per entry.
+   Contract: ctx=insensitive coerce=none magic=$1,$&,@-,@+,%+ dies=no dynamic=yes phase=no host=none"
   `(%p-match-scope ,@body))
 
 (defmacro p-sub-frame (&body body)
@@ -20977,12 +20981,12 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
    the eval's CALLER instead of in X."
   ;; an eval STRING compiled ahead is a match scope too (#684)
   (%p-match-scope
-    (if region-pkg
-        (let* ((pkg (%p-eval-region-package region-pkg))
-               (*package* pkg)
-               (*pcl-current-package* (pcl-pkg-perl-name pkg)))
-          (apply fn (mapcar #'p-eval-lex-lookup free-names)))
-        (apply fn (mapcar #'p-eval-lex-lookup free-names)))))
+   (if region-pkg
+       (let* ((pkg (%p-eval-region-package region-pkg))
+              (*package* pkg)
+              (*pcl-current-package* (pcl-pkg-perl-name pkg)))
+         (apply fn (mapcar #'p-eval-lex-lookup free-names)))
+       (apply fn (mapcar #'p-eval-lex-lookup free-names)))))
 
 (defun p-eval (string &optional lex-alist features)
   "Perl eval(STRING): transpile and evaluate a Perl string at runtime.
@@ -23263,16 +23267,16 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
     (let* ((box (if (p-box-p target-box) target-box (make-p-box target-box)))
            (cur (%psos-scalar-text box)))
       (labels ((layered (s)
-               (%psos-set-layer s ef)
-               (when (plusp (length layers))
-                 (setf (gethash s *p-layer-spelling*) spelling))
-               s)
-             (writable (class text pos)
-               (let ((s (make-instance class :target box :pos pos)))
-                 (layered s)
-                 (%psos-adopt s text)
-                 (%p-install-fh fh s)
-                 t)))
+                 (%psos-set-layer s ef)
+                 (when (plusp (length layers))
+                   (setf (gethash s *p-layer-spelling*) spelling))
+                 s)
+               (writable (class text pos)
+                 (let ((s (make-instance class :target box :pos pos)))
+                   (layered s)
+                   (%psos-adopt s text)
+                   (%p-install-fh fh s)
+                   t)))
         (cond
           ;; Write/truncate: the scalar becomes "" and the handle writes from 0.
           ((string= mode-str ">") (writable 'p-string-output-stream "" 0))
@@ -33018,9 +33022,9 @@ would consume, so it dies naming the stream (rule 12)."
         ;; level leaves (`$VERSION = ... =~ /(\d+)/g`) does not reach its caller
         (%p-load-unit (lambda ()
                         (%p-match-scope
-                          (if uncached
-                              (%p-load-module-uncached source-path)
-                              (%p-load-module-cached-1 source-path)))))
+                         (if uncached
+                             (%p-load-module-uncached source-path)
+                             (%p-load-module-cached-1 source-path)))))
         '%p-unit-no-return)))))
 
 (defun %p-load-module-cached-1 (source-path)
@@ -46545,27 +46549,27 @@ would consume, so it dies naming the stream (rule 12)."
     ;; the state is still the one a snapshot was restored from (#684)
     (*p-match-snap-current*)
     (t
-      (let* ((m *p-captures-set*)
-             (n *match-ngroups*)
-             (v (make-array (+ 11 m n n))))
-        (declare (type fixnum m n))
-        (setf (svref v 0) m
-              (svref v 1) *match-subject*
-              (svref v 2) *match-beg*
-              (svref v 3) *match-end*
-              (svref v 4) *match-whole*
-              (svref v 5) *match-pre*
-              (svref v 6) *match-post*
-              (svref v 7) *match-have*
-              (svref v 8) n
-              (svref v 9) *match-closers*
-              (svref v 10) *match-reg-names*)
-        (macrolet ((%cap-out (sym i) `(setf (svref v (+ 11 ,i)) ,sym)))
-          (%p-caps-nest m %cap-out $1 $2 $3 $4 $5 $6 $7 $8 $9 $10
-                        $11 $12 $13 $14 $15 $16 $17 $18 $19 $20))
-        (replace v (the simple-vector *match-rs*) :start1 (+ 11 m) :end2 n)
-        (replace v (the simple-vector *match-re*) :start1 (+ 11 m n) :end2 n)
-        (setf *p-match-snap-current* v)))))
+     (let* ((m *p-captures-set*)
+            (n *match-ngroups*)
+            (v (make-array (+ 11 m n n))))
+       (declare (type fixnum m n))
+       (setf (svref v 0) m
+             (svref v 1) *match-subject*
+             (svref v 2) *match-beg*
+             (svref v 3) *match-end*
+             (svref v 4) *match-whole*
+             (svref v 5) *match-pre*
+             (svref v 6) *match-post*
+             (svref v 7) *match-have*
+             (svref v 8) n
+             (svref v 9) *match-closers*
+             (svref v 10) *match-reg-names*)
+       (macrolet ((%cap-out (sym i) `(setf (svref v (+ 11 ,i)) ,sym)))
+         (%p-caps-nest m %cap-out $1 $2 $3 $4 $5 $6 $7 $8 $9 $10
+                       $11 $12 $13 $14 $15 $16 $17 $18 $19 $20))
+       (replace v (the simple-vector *match-rs*) :start1 (+ 11 m) :end2 n)
+       (replace v (the simple-vector *match-re*) :start1 (+ 11 m n) :end2 n)
+       (setf *p-match-snap-current* v)))))
 
 (defun %p-match-restore (v)
   "Put back the match state %p-match-snapshot copied: the frame that saved it
