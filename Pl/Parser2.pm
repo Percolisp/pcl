@@ -3447,7 +3447,38 @@ sub _flattenable_pkg_block {
   return undef unless grep { $_->isa('PPI::Statement::Package') } @inner;
   return undef if grep { $self->_is_local_stmt($_) } @inner;
   return undef unless _block_exit_free($block, $self->split_oversized_blocks);
+  # the second attempt dissolves no block that is a match scope (see below)
+  return undef if $self->split_oversized_blocks && _block_writes_match($block);
   return \@inner;
+}
+
+# Could a statement AT BLOCK's OWN LEVEL write the match variables?  Every
+# block perl leaves restores them (#684, s550b: p-match-scope), so a block the
+# #6154 split dissolves -- its statements spliced into the top level -- must
+# not hold a writer whose capture perl would put back at the block's end.  The
+# split is decided BEFORE lowering, so this reads tokens, not the lowered
+# forms Pl::Manifest::match_scope_facts reads, and it over-reads: a match /
+# substitution token or a `=~` / `!~` anywhere in BLOCK counts -- a condition
+# or a foreach LIST of a nested compound included -- except inside a sub body
+# (its frame is a scope) or a nested compound's own BLOCK (lowered as itself,
+# it keeps its own p-match-scope).  An over-read only leaves the block whole:
+# the unit is then refused as on the first attempt.
+sub _block_writes_match {
+  my ($block) = @_;
+  my $hit = $block->find_first(sub {
+    my $x = $_[1];
+    return undef if $x->isa('PPI::Statement::Sub');
+    if ($x->isa('PPI::Structure::Block') && $x != $block) {
+      my $p = $x->sprevious_sibling;
+      return undef if $p && $p->isa('PPI::Token::Word') && $p->content eq 'sub';
+      return undef if $x->parent->isa('PPI::Statement::Compound');
+    }
+    return 1 if $x->isa('PPI::Token::Regexp::Match')
+      || $x->isa('PPI::Token::Regexp::Substitute')
+      || ($x->isa('PPI::Token::Operator') && $x->content =~ /\A[=!]~\z/);
+    return 0;
+  });
+  return $hit ? 1 : 0;
 }
 
 # Can no `last` / `next` / `redo` / `goto` in BLOCK target BLOCK itself?  (A
@@ -5336,7 +5367,9 @@ sub _nlx_count {
 # statements are spliced into the statement stream instead, each a top-level
 # form of its own, where that keeps perl's meaning:
 #   - no label, no loop control that could target the block (_block_exit_free),
-#     no `local` and no `package` at its own level (their scope is the block);
+#     no `local` and no `package` at its own level (their scope is the block),
+#     no match-variable writer at its own level (_block_writes_match: the
+#     block's p-match-scope would put the capture back at its end, #684);
 #   - every declaration at its own level is a plain `my` STATEMENT (a `my` in a
 #     compound's head is scoped to that compound): each is PROMOTED to a cell
 #     renamed within the block (the extent-scoped promotion), so no `let` of
@@ -5361,6 +5394,7 @@ sub _split_shape_ok {
   my @inner = grep { $_->significant } $block->children;
   return 0 if grep { $_->isa('PPI::Statement::Package') || $self->_is_local_stmt($_) } @inner;
   return 0 unless _block_exit_free($block, 1);
+  return 0 if _block_writes_match($block);       # a match scope stays whole (#684)
   for my $d (_decl_syms_under($block, words => 'my|our|state|local', sub_bounds => 1)) {
     my ($w) = @$d;
     my $st = $w->statement or return 0;
