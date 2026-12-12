@@ -1,0 +1,12 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-12",
+   "description" : "FOUND s550 (2026-12-12, the reviewing session, at the merge of MAIN-READY-140; the method review docs/method-review-s550.md 9 had named the stopped history tables as a gap).\n\nTWO CAUSES, both in `git_state` / `record_history` of tools/everyday-smoke.pl (the dirty test is `git status --porcelain` minus `?? scratch/`):\n 1. an UNTRACKED file in the checkout (a draft kept untracked on purpose) made every merge-gate run read `+dirty`, so `--record` was REFUSED each time.  Worked around locally: the file is named in .git/info/exclude.\n 2. the merge gate takes TWO recorded runs in a row (`tools/rosetta-corpus run --record`, then `tools/everyday-smoke.pl --record`): the first appends `baselines/rosetta-history.tsv`, which makes the tree dirty, and the second is REFUSED (seen: `--record REFUSED: the tree is dirty (1 change(s) besides scratch/)`).  Worked around by hand: commit the first row, run the second.\n\nTHE FIX (small, tooling): the dirty test ignores (a) modifications of the history tables themselves (`baselines/*-history.tsv`: a row appended by a recorded run of the same sha does not change what is measured) and (b) untracked files that the run cannot load (outside Pl/ cl/ lib/ tools/ vendor/ perl-tests/ baselines/ everyday/) -- or simply: untracked files do not count, only modifications of tracked files outside the history tables.  A guard row in tools/t for each.  Then merge-gate.sh needs no commit between its runs.",
+   "found_by" : "bar",
+   "id" : "6370",
+   "status" : "pending",
+   "subject" : "TOOLING (tools/everyday-smoke.pl --record): a run that appends its history row makes the tree DIRTY for the next --record run, and ANY untracked file outside scratch/ makes it dirty -- the Rosetta and everyday history tables got no row from 2026-11-27 / 2026-12-01 until s550",
+   "triage" : "tooling",
+   "triage_reason" : "an instrument`s bookkeeping; no program behaves differently"
+}

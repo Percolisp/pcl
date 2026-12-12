@@ -43,6 +43,10 @@
   owner`s untracked `README-proposed.md` has made every merge-gate run dirty since s549.  That is why the history
   tables stopped (the method review`s gap).  Fix: the file is named in `.git/info/exclude` (local, not
   committed; it stays untracked); the two rows are re-taken on the clean tree.
+* The two history rows are IN (rosetta 626 of 650, everyday 116 of 122, v2-19100), taken by hand with a commit
+  between them: a recorded run`s own appended row makes the tree dirty for the next recorded run.  Filed #6370
+  (tooling: the dirty test should ignore the history tables and untracked files).  UNTIL IT IS FIXED: after the
+  merge gate, commit the first row, then `tools/everyday-smoke.pl --record` alone.
 * s548e RESUMED 13:40 by a new Opus agent on its old worktree (main = `9b7ba11c` at its rebase).  Its ONE board run
   is kept under `~/pcl-agent-scratch/s548/s548e/board-run/`: if clean it is the board half of THE ROUND.
 * NEXT BATCH WRITTEN: `s550/s550a-prompt.md` (#6145 #6148 #6150 #6310 #6311; v2-19200; task ids 6330-6349).
