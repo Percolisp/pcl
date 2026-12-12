@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-09",
+   "description" : "FILED s548d (Opus 5.5, 2026-12-09) by member 4's follow-up probe (#6147, the qualified constant names), tree = the s548d branch, base 4b29da03 (main, code MAIN-READY-138).\n\nREPRODUCER (scratch/s548d/m4/qn/f3.pl):\n    sub Foo::BAR () { 5 }\n    my $x = BAR;\n    print \"x $x\\n\";\nperl 5.40.3: `x BAR`.  PCL (base and tree): dies `Undefined subroutine &main::BAR called at f3.pl line 2`.\nThe same with `use constant Foo::BAR => 5;` (f2.pl): base printed `x 5` -- a SILENT wrong, the literal fold applied in main because the fold record's package was the DECLARING one; s548d set a qualified constant's fold package to its own (Pl/Parser.pm register_constant_prototype), so the tree is the loud form above.\n\nCAUSE (read, not reduced further): Pl/Environment.pm add_prototype stores the record under the bare name in the global `prototypes` table as well as per owner (`pkg_prototypes->{BAR}{Foo}`), and get_prototype('BAR') in main finds it.\nNOT a neighbour hunt: filed by the s545 rule (a probe-found neighbour is filed with its reproducer and frequency, not fixed in the batch).",
+   "frequency" : "rare",
+   "frequency_reason" : "needs code without `use strict` that names an UNDEFINED bareword equal to the last part of a qualified sub or constant declared in the same file; under strict perl itself dies at compile time (Bareword not allowed)",
+   "id" : "6280",
+   "status" : "pending",
+   "subject" : "LOUD (no strict only): a sub declared by a QUALIFIED name (`sub Foo::BAR () { 5 }`, `use constant Foo::BAR => 5`) gives its BARE name the zero-arg record in EVERY package -- a bareword `BAR` in main is compiled as a call of main::BAR and dies `Undefined subroutine &main::BAR`, where perl (no strict) reads the string \"BAR\"",
+   "triage" : "in",
+   "triage_reason" : "a loud difference inside the subset; rare by its spelling"
+}
