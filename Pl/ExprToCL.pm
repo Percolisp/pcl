@@ -3324,12 +3324,19 @@ sub gen_funcall_form {
           my $label = $label_node->content();
           my $parser = ($self->expr_o->can('has_parser')
                         && $self->expr_o->has_parser) ? $self->expr_o->parser : undef;
-          my $catch = $parser && $parser->lex_home->{_catch_labels};
+          my $home  = $parser && $parser->lex_home;
+          my $catch = $home && $home->{_catch_labels};
           if ($catch && $catch->{$label}) {
             # [TAG] = a #1747 nested-label entry: the thrown 1 sets its flag.
             my $c = $catch->{$label};
             return ref $c ? ['throw', $c->[0], '1'] : ['throw', $c, 'nil'];
           }
+          # #2013: a FORWARD goto (its label's tagbody not open yet) that no
+          # wrap took -- a `local` or an unhoistable declaration stands
+          # between -- cannot be a (go): announced, it falls through (rule
+          # 12's effect-only boundary; ir-spec 6.4).
+          return ['p-goto-unlowered', cl_string_literal($label)]
+            if $home && $home->{_goto_fwd} && $home->{_goto_fwd}{$label};
           return ['go', ':' . cl_sym($label)];
         }
       }

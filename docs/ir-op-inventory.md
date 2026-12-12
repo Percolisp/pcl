@@ -13,7 +13,7 @@ family have no textual `defun` anywhere).  The semantics of each op are its
 docstring in `cl/pcl-runtime.lisp`; the family RULES are `docs/ir-spec.md` §10
 and are quoted below per family.
 
-* names exported: **784**
+* names exported: **785**
 * families: **19** with an ir-spec §10 rule, **36** without one
 * with a machine-readable `Contract:` tail: **73** of 784
 * UNCLASSIFIED (no family rule matches): **19**
@@ -483,7 +483,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-capture-write` | function | `(value)` | — | — | — | — | — | — | — |
 | `p-high-capture` | function | `(n)` | — | — | — | — | — | — | — |
 
-## control-flow (27)
+## control-flow (28)
 
 *No ir-spec §10 row.*  conditionals, loops, loop control, sub return — ir-spec §6
 
@@ -505,6 +505,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-goto-computed` | macro | `(expr)` | — | — | — | — | — | — | — |
 | `p-goto-region` | macro | `((flag tag) &body body)` | — | — | — | — | — | — | — |
 | `p-goto-sub` | macro | `(fn)` | — | — | — | — | — | — | — |
+| `p-goto-unlowered` | function | `(label)` | — | — | — | — | — | — | — |
 | `p-if` | macro | `(condition then-form &optional else-form)` | — | — | — | — | — | — | — |
 | `p-last` | macro | `(&optional label)` | — | — | — | — | — | — | — |
 | `p-last-dynamic` | function | `(label-name)` | — | — | — | — | — | — | — |

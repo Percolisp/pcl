@@ -233,7 +233,7 @@
    #:p-delete-hash-slice #:p-delete-kv-hash-slice #:p-delete-array-slice #:p-delete-kv-array-slice
    ;; Control flow
    #:p-if #:p-unless #:p-while #:p-until #:p-do-while #:p-do-until #:p-for #:p-foreach #:p-foreach-raw #:p-foreach-range #:p-foreach-range-raw
-   #:p-return #:p-return-empty #:p-tail-value #:p-goto-sub #:p-goto-region #:p-goto-computed #:p-last #:p-last-dynamic #:p-next #:p-redo
+   #:p-return #:p-return-empty #:p-tail-value #:p-goto-sub #:p-goto-region #:p-goto-computed #:p-goto-unlowered #:p-last #:p-last-dynamic #:p-next #:p-redo
    ;; the DYNAMIC loop exit (task #1022 half (b)) — both names are emitted
    #:p-dyn-once #:%p-dyn-loop-exit
    #:p-continue #:p-break
@@ -19806,6 +19806,19 @@ what changes is that the element is the raw counter rather than a fresh box."
   (let ((target (gensym "GOTO-FN")))
     `(let ((,target (%p-goto-target ,expr)))
        (when ,target (p-goto-sub ,target)))))
+
+(defun p-goto-unlowered (label)
+  "Perl `goto LABEL` that the compiler could not lower (#2013): a FORWARD
+   goto to a label of an enclosing statement list when a `local` or a
+   declaration it cannot hoist stands between the goto and the label, so no
+   `catch` encloses the goto (ir-spec 6.4).  It is NOT a `(go)` -- the label's
+   tagbody opens only at the label, so that would be an SBCL compile error
+   losing the whole form.  An effect-only miss (rule 12's boundary, as the
+   computed-label goto above): it names itself on stderr and execution falls
+   through past the goto (docs/not-supported.md ns-goto-forward-unlowered)."
+  (%p-diag "PCL: goto ~A jumps forward past a `local` or a declaration PCL cannot hoist -- execution falls through (docs/not-supported.md).~%"
+           label)
+  nil)
 
 (defmacro p-return-empty (&optional (ctx '*wantarray*))
   "The VALUE of a bare `return;` — perl's EMPTY LIST in list context, undef

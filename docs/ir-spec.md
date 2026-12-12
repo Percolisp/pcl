@@ -4770,7 +4770,9 @@ Four source forms, four fates:
   (`LBL: while (…) {…}`) or a **bare block** (`LBL: { … }`), the only two
   shapes that swallow their label (s316) — same lowering, with the tagbody
   opening *at* that statement so the jump re-runs it from the top, as in
-  Perl.  In value position the run is bracketed in `(setf RET (progn …))`
+  Perl.  A FORWARD goto to it (from a statement before the loop) takes the
+  forward regime below like a standalone label, the loop statement opening
+  the segment after the catch (#2013, s550f; before, a bare `(go)`).  In value position the run is bracketed in `(setf RET (progn …))`
   and RET read after the tagbody (the §6.2 bare-block tail regime), since a
   `tagbody` yields nil.  The label's own loop-control `block`/`catch` tags
   are a separate namespace — `last LBL` inside is unaffected.
@@ -4862,11 +4864,38 @@ Composition rules (what a port must reproduce):
 - **Backward gotos are unaffected** by the catch machinery: only gotos
   lowered *inside a wrapped prefix* consult the label→tag map and become
   throws; a goto inside the tagbody remainder stays a lexical `(go)`.
-- **Scope guard**: the prefix is only catch-wrapped when it contains no
-  `my`/`state`/`local` declaration — wrapping would cut the declaration's
-  `let`/save scope short (the catch closes before the label).  Such
-  goto-before-declaration shapes are not lowered natively (v1 fallback via
-  gate), as is a label in **value position** (tagbody yields `nil`).
+- **Scope guard and the decl-hoist**: a declaration in the prefix would have
+  its `let` cut short by the catch (which closes before the label), so the
+  prefix's `my` declarations are HOISTED: ONE `p-let` binding every declared
+  name to a fresh container opens around the catch and the label point, and
+  each declaration lowers in place as its assignment only (#126; every `my`
+  shape since #2013 — a scalar, a name list `my ($a, @r) = …`, a container
+  `my @l = (1, 2)` / `my %h;`).  A declaration the goto jumps over leaves its
+  names fresh (undef / empty), perl's behaviour; the let is opened at each
+  entry of the statement list, so a hoisted name is fresh per entry (a loop
+  body) as `my` is.  NOT hoisted, and then the wrap declines at that level:
+  a `local`, `our`, `state`, a promoted file lexical, a statement modifier on
+  the declaration, an initializer that reads one of its own names or holds a
+  declarator, a name an EARLIER statement of the list reads (that read is the
+  OUTER variable).
+- **Decided once (#2013, s550f)**: every goto site is lowered by ONE rule in
+  ExprToCL, from two facts the statement lowering publishes: a catch tag
+  registered for the label (`_catch_labels`) → `(throw TAG nil)`; else the
+  label still AHEAD of the goto — registered by the statement list that holds
+  it until the label's own tagbody opens (`_goto_fwd`) → the announced
+  fall-through `(p-goto-unlowered "LABEL")`: it names itself on stderr and
+  execution continues past the goto (rule 12's effect-only boundary, as the
+  computed-label goto; `not-supported.md` ns-goto-forward-unlowered); else
+  → the lexical `(go :LABEL)`, which is then inside the label's tagbody.  A
+  forward goto is never a `(go)`: before, a level that declined the wrap
+  left its gotos as a bare `(go)` beside the catch / throw of the gotos a
+  deeper level wrapped (SBCL "attempt to GO to nonexistent tag" when the
+  first was taken), and a goto no level wrapped refused the WHOLE file
+  ("Parser2 TODO: forward goto to a standalone label").  Example: `sub f {
+  if ($_[0]) { goto OUT } local $h = 1; OUT: return 1 }` — the goto
+  announces itself and falls through.
+- A label in **value position**: the tagbody yields `nil`, so the remainder
+  is bracketed in `(setf RET (progn …))` and RET read after it.
 
 Perl's own restrictions (may not jump *into* a construct, nor into a
 different sub) are assumed, not checked — PCL compiles valid Perl (§design
@@ -7068,6 +7097,40 @@ a die while it loads exits 255 unless the file itself left an errno (task
 #4166).  Example, probed: with `D.pm` = `package D; die "dm\n";`, `eval {
 require D }` twice gives `dm\nCompilation failed in require…` then `Attempt to
 reload D.pm aborted.\nCompilation failed in require…`, and D's body ran once.
+
+### 9.0d A version requirement is CHECKED (normative, s550f, task #1689)
+
+**The perl PCL answers as** is ONE triple, `*p-perl-version*` (5.40.3, the
+version whose features and `Config` PCL carries): `$^V` (a v-string), `$]`
+(5.040003), the checks below and `lib/Config.pm`'s `version` /
+`subversion` all read it -- there is no second copy (it was 5.30.0 in
+`$]`/`$^V` beside a 5.40 Config, #871).
+
+`use VERSION` / `require VERSION` lower to `(p-eval-always (p-require-version
+"LIT"))` (a `require` where it stands): the literal is parsed as perl reads
+it (`5.006`, `5.6.1`, `v5.10`, `5.010_001`) and compared against the triple;
+an older running perl dies `Perl vX required--this is only vY, stopped`,
+with perl's `(did you mean vM.N.0?)` hint for a decimal like `5.10`.  `no
+VERSION` lowers to `(p-no-version "LIT")`, which dies `Perls since vX too
+modern--this is vY, stopped` when the running perl is that version or newer.
+The feature-bundle half of `use VERSION` is unchanged (§3.2h, #455).
+
+`use Module VERSION [LIST]` passes the version literal's VALUE to `p-use` as
+`:version` (a number, a string, or `(p-version-string …)` for a v-string);
+after the load and BEFORE the import -- also when the import list is `()` --
+`p-use` calls `Module->VERSION(VERSION)` as a METHOD (`UNIVERSAL::VERSION` or
+the module's own override, perl's order), whose die propagates out of the
+`use`.  The version token is read by ONE function
+(`Pl::Parser::use_module_version_token`) for both the check and the import
+list (which skips it).  A module the TAP layer provides
+(`*p-pcl-provided-modules*`) carries perl 5.40's `$VERSION` (Test::More
+1.302199), set on its first `use`.  Not checked: the version of a pragma
+(`use strict 1.0`), of an XS-only module, `use_ok` / `require_ok`'s version
+argument (`not-supported.md` ns-version-check-gaps).  Example, probed:
+`use List::Util 99;` dies `List::Util version 99 required--this is only
+version 1.63`; `eval "use 7; 1"` is false with `$@` = `Perl v7.0.0
+required--this is only v5.40.3, stopped …`; `no 5.006;` dies and `no 7;`
+passes.
 
 ### 9.1 The string-eval protocol (normative, s295)
 

@@ -11334,8 +11334,16 @@ sub _lower_block_1 {
   if (my @f = $self->_goto_nested_fire(\@s, $vi, $tail_ctx))  { return @f }
   if (my @f = $self->_goto_dispatch_hook(\@s, $vi, $tail_ctx)) { return @f }
 
-  if (@s >= 2) {
-    my @f = $self->_lower_goto_wraps(\@s, $vi, $tail_ctx);
+  # The labels of this list after its first statement (a standalone `L:` or
+  # one PPI glues onto a loop / bare block).  #2013: until a label's own
+  # tagbody opens (_lower_label_stmt, _blk_compound) a `goto` to it is a
+  # FORWARD goto -- registered here for ExprToCL's goto branch, which lowers
+  # one with no catch around it as the announced fall-through, never as a
+  # `(go)` with no tag in scope (ir-spec 6.4 "decided once").
+  my @labels = @s >= 2 ? $self->_goto_labels(\@s) : ();
+  local @{ $self->{_goto_fwd} //= {} }{ map { $_->[1] } @labels } = (1) x @labels;
+  if (@labels) {
+    my @f = $self->_lower_goto_wraps(\@s, $vi, $tail_ctx, \@labels);
     return @f if @f;
   }
 
@@ -11393,21 +11401,21 @@ sub _lower_block_1 {
 # gotos (in the tagbody remainder) keep the lexical (go).  Only the FIRST
 # standalone label of the list is considered (a later label's prefix
 # would cross this one's tagbody; the recursion inside the tagbody
-# re-scans).  The wrap is skipped — leaving the label case's forward-goto
-# gate as the safety net — when the prefix contains a declaration/local
-# statement (its let/save-restore scope must enclose the label, which the
-# catch would cut) or when the goto textually precedes such a statement.
+# re-scans).  The wrap is skipped when the prefix holds a declaration or a
+# `local` the hoist cannot take (its let/save-restore scope must enclose the
+# label, which the catch would cut); a goto left outside every catch is then
+# lowered by ExprToCL as the ANNOUNCED fall-through (the _goto_fwd registry,
+# #2013), never as a `(go)` with no tag.  A label PPI glues onto a loop or a
+# bare block is a target like a standalone one (the loop statement opens its
+# own segment; _blk_compound re-runs it on a backward goto).
 sub _lower_goto_wraps {
   no warnings q{recursion};   # an arm of _lower_block_1: it recurses through _lower_block
-  my ($self, $s, $vi, $tail_ctx) = @_;
+  my ($self, $s, $vi, $tail_ctx, $labels) = @_;
   my @s = @$s;
-  # ALL top-level standalone labels, in order.  The first drives the classic
-  # single-label wraps below; the full list drives the #252 general wrap.
-  my @labels;    # [index, name]
-  for my $i (1 .. $#s) {
-    my $l = Pl::Stmt::standalone_label($s[$i]);
-    push @labels, [$i, $l] if defined $l;
-  }
+  # The labels in order ([index, name, glued], _goto_labels).  The first
+  # drives the classic single-label wraps below; the full list drives the
+  # #252 general wrap.
+  my @labels = @$labels;
   my ($k, $lbl) = @labels ? @{ $labels[0] } : ();
   if (defined $k && $lbl =~ /^\w+$/) {
     my @prefix = @s[0 .. $k - 1];
@@ -11432,7 +11440,6 @@ sub _lower_goto_wraps {
         local $self->{_catch_labels}{$lbl} = $tag;
         $self->_lower_block(\@prefix, $vi, undef);
       };
-      $self->{_goto_caught}{ refaddr($s[$k]) } = 1;
       return (['catch', $tag, @pre_forms],
               $self->_lower_block([@s[$k .. $#s]], $vi, $tail_ctx));
     }
@@ -11445,8 +11452,8 @@ sub _lower_goto_wraps {
     # and lower each decl in place as its bare assignment (the
     # _goto_hoisted flag, consulted by the Statement::Variable branch).  A
     # goto that jumps over a hoisted decl leaves its box nil = undef,
-    # perl's jumped-over-my behaviour.  Anything outside the subset keeps
-    # the standalone-label forward-goto gate as the safety net.
+    # perl's jumped-over-my behaviour (since #2013 every `my` shape:
+    # _goto_hoist_decls).
     elsif (!$cross && $has_goto) {
       my $hoist = $self->_goto_hoist_decls(\@prefix);
       my @hoist = $hoist ? @$hoist : ();
@@ -11457,9 +11464,8 @@ sub _lower_goto_wraps {
           local $self->{_goto_hoisted} = { map { $_ => 1 } @hoist };
           $self->_lower_block(\@prefix, $vi, undef);
         };
-        $self->{_goto_caught}{ refaddr($s[$k]) } = 1;
         my $vi2 = { %$vi, map { $_ => { unboxable => 0 } } @hoist };
-        return (_decl_let([map { _decl_entry($_, ':box', '(make-p-box nil)', $vi) } @hoist],
+        return (_decl_let([map { _decl_fresh($_, $vi) } @hoist],
                  ['catch', $tag, @pre_forms],
                  $self->_lower_block([@s[$k .. $#s]], $vi2, $tail_ctx)));
       }
@@ -11483,8 +11489,7 @@ sub _lower_goto_wraps {
     # catch, whose next sibling form is Li's segment — exactly perl's jump
     # — and normal completion falls through the segments in source order.
     # The block value is the LAST segment's tail.  Backward or mixed gotos
-    # never fire this branch; they keep the classic tagbody machinery and
-    # its forward-goto gate as the safety net.
+    # never fire this branch; they keep the classic tagbody machinery.
     if (@labels && !grep { $_->[1] !~ /^\w+$/ } @labels) {
       my %ln;
       my $dup = grep { $ln{ $_->[1] }++ } @labels;
@@ -11492,9 +11497,10 @@ sub _lower_goto_wraps {
       LBL: for my $L (@labels) {
         my ($idx, $name) = @$L;
         for my $j (0 .. $#s) {
-          next if $j == $idx;
+          # a goto INSIDE a glued label's own loop re-runs it: backward
+          next if $j == $idx && !$L->[2];
           next unless Pl::Stmt::mentions_goto($s[$j], $name);
-          if ($j > $idx) { $backward = 1; last LBL; }
+          if ($j >= $idx) { $backward = 1; last LBL; }
           $any_goto = 1;
         }
       }
@@ -11518,7 +11524,7 @@ sub _lower_goto_wraps {
         $start = 0;
         for my $L (@labels) {
           push @segs, [ @s[$start .. $L->[0] - 1] ];
-          $start = $L->[0] + 1;
+          $start = $L->[0] + ($L->[2] ? 0 : 1);   # a glued label keeps its loop
         }
         push @segs, [ @s[$start .. $#s] ];
         my ($wrap, @tail_forms);
@@ -11532,12 +11538,34 @@ sub _lower_goto_wraps {
           @tail_forms = $self->_lower_block($segs[-1], $gvi, $tail_ctx);
         }
         return ($wrap, @tail_forms) if !@gh;
-        return (_decl_let([map { _decl_entry($_, ':box', '(make-p-box nil)', $vi) } @gh],
+        return (_decl_let([map { _decl_fresh($_, $vi) } @gh],
                          $wrap, @tail_forms));
       }
     }
   }
   return ();
+}
+
+# The goto TARGETS among a statement list's statements after the first, in
+# order, as [index, name, glued]: every standalone label, and a label PPI
+# glues onto a loop / bare block when its block's text holds a `goto` to it
+# (a loop label that only `next` / `last` name is no goto target; the text
+# test is made once per label statement).
+sub _goto_labels {
+  my ($self, $s) = @_;
+  my @labels;
+  for my $i (1 .. $#$s) {
+    next unless $s->[$i]->isa('PPI::Statement::Compound');
+    my $r = Pl::Stmt::classify($s->[$i]);
+    next unless defined $r->{label};
+    if ($r->{kind} eq 'label') { push @labels, [$i, $r->{label}, 0]; next }
+    my $hit = $self->{_glued_goto}{ refaddr $s->[$i] } //= do {
+      my $p = $s->[$i]->parent;
+      ($p && Pl::Stmt::mentions_goto($p, $r->{label})) ? 1 : 0;
+    };
+    push @labels, [$i, $r->{label}, 1] if $hit;
+  }
+  return @labels;
 }
 
 # The block-level arm per Pl::Stmt kind (each receives the record, the
@@ -12110,6 +12138,16 @@ sub _lower_decl_list {
               ($decl_tail ? $tail_ctx : undef));
     return $decl_tail ? ($self->_restore_caller_wa($tail_ctx, $f))[0] : $f;
   };
+  # #126 / #2013 decl-hoist: the forward-goto wrap pre-bound every name of
+  # this declaration in its outer let (_goto_hoist_decls refused modifiers,
+  # self-reading and declaring initializers) -- emit only the assignment.
+  if ($self->{_goto_hoisted}
+      && !grep { !$self->{_goto_hoisted}{$_} } @$vars) {
+    $self->_reg_lex(@$vars);
+    my $vi2 = { %$vi, map { $_ => { unboxable => 0 } } @$vars };
+    return (($has_init ? ($assign_form->()) : ()),
+            $self->_lower_block(\@rest, $vi2, $tail_ctx));
+  }
   if (@$vars == 1 && $self->{_file_lex_renamed}{$vars->[0]}) {
     $self->_push_promoted_cells($vars, $has_init);
     my @assign = $has_init ? ($assign_form->()) : ();
@@ -12453,17 +12491,12 @@ sub _lower_label_stmt {
   my @rest = @$rest;
   my $lbl = $rec->{label};
   die "Parser2 TODO: standalone label\n" if $lbl !~ /^\w+$/;
-  # Forward gotos handled by the #63 catch-wrap are marked; anything
-  # else that textually targets this label from an earlier sibling is
-  # an unhandled forward shape (goto before a decl outside the
-  # decl-hoist subset, goto from an outer level across an intervening
-  # label, …) → gate.
-  unless (delete $self->{_goto_caught}{ refaddr($first) }) {
-    for (my $p = $first->sprevious_sibling; $p; $p = $p->sprevious_sibling) {
-      die "Parser2 TODO: forward goto to a standalone label\n"
-        if Pl::Stmt::node_mentions_goto($p, $lbl);
-    }
-  }
+  # Inside the label's tagbody a `goto` to it is BACKWARD: the lexical (go)
+  # (#2013: _lower_block_1 registered it forward until here).  A forward
+  # goto the #63 / #126 / #252 wraps did not take was lowered by ExprToCL as
+  # the announced fall-through -- no gate here any more (it refused the
+  # whole FILE for a shape that is an effect-only miss, rule 12).
+  local $self->{_goto_fwd}{$lbl} = 0;
   return (['tagbody', ':' . $lbl,
            $self->_lower_block(\@rest, $vi, undef)])
     if !defined $tail_ctx;
@@ -12502,6 +12535,7 @@ sub _blk_compound {
     if ($lbl =~ /^\w+$/
         && grep { Pl::Stmt::mentions_goto($_, $lbl) } @s) {
       $self->{_goto_tagged}{ refaddr($first) } = 1;
+      local $self->{_goto_fwd}{$lbl} = 0;   # inside its tagbody: backward (#2013)
       my @inner = $self->_lower_block(\@s, $vi, $tail_ctx);
       # A tagbody yields NIL, so in value position bracket the run in
       # (setf RET (progn …)) and read RET after it — the same regime as the
@@ -17308,13 +17342,17 @@ sub _init_reads_scalar {
 
 # The forward-goto DECL-HOIST selection (#126, shared by the #252 general
 # wrap since #2287): the top-level declarations among $stmts that a
-# forward-goto catch-wrap may pre-bind as nil boxes in ONE let opened around
-# the whole wrap.  Returns the names in source order, or undef when any
-# declaration is outside the subset — a `local`, anything but `my`, a
-# non-single-scalar or modified decl, a re-declaration, a promoted file
-# lexical (a DEFVAR: a let would rebind the special), a self-reading init,
-# or a name that an EARLIER statement of $stmts reads (perl resolves that
-# read to the OUTER variable, which the hoisted binding would shadow).
+# forward-goto catch-wrap may pre-bind as fresh containers in ONE let opened
+# around the whole wrap.  Returns the names in source order, or undef when
+# any declaration is outside the subset — a `local`, anything but `my`, a
+# modified decl, a re-declaration, a promoted file lexical (a DEFVAR: a let
+# would rebind the special), a self-reading init, or a name that an EARLIER
+# statement of $stmts reads (perl resolves that read to the OUTER variable,
+# which the hoisted binding would shadow).  Since #2013 the subset holds
+# every `my` NAME LIST and container too (`my ($s) = @_`, `my @l = (1, 2)`,
+# `my %h;`): a scalar-only subset made the wrap decline at the level of the
+# first goto and open one level down, past the container, where the first
+# goto was no longer inside it (ir-spec 6.4 "decided once").
 sub _goto_hoist_decls {
   my ($self, $stmts) = @_;
   my (%seen, @hoist);
@@ -17325,19 +17363,60 @@ sub _goto_hoist_decls {
     return undef if $self->_is_local_stmt($st);
     my $kw = $st->schild(0);
     return undef if !$kw || $kw->content ne 'my';
-    my ($nm, $init, $dmc) = $self->_single_scalar_decl($st);
-    return undef if !$nm || $dmc || $seen{$nm}++;
-    return undef if $self->{_file_lex_renamed}{$nm};
-    my $rx = _reads_name_rx($nm);
+    my $names = $self->_goto_hoist_names($st) or return undef;
+    for my $nm (@$names) {
+      return undef if $seen{$nm}++ || $self->{_file_lex_renamed}{$nm};
+      my $rx = _hoist_reads_rx($nm);
+      return undef if grep { $_->content =~ $rx } @$stmts[0 .. $i - 1];
+    }
+    push @hoist, @$names;
+  }
+  return \@hoist;
+}
+
+# The names ONE `my` declaration statement hoists, or undef when it is
+# outside the subset (see _goto_hoist_decls).  A single scalar keeps its
+# #126 reading; a name list or a container (Pl::Stmt::multi_decl) is
+# hoisted when it carries no modifier, no declarator in its initializer and
+# no initializer that reads one of its own names (perl reads the OUTER one
+# there: _lower_decl_list's copy dance, which needs its own let).
+sub _goto_hoist_names {
+  my ($self, $st) = @_;
+  my ($nm, $init, $dmc) = $self->_single_scalar_decl($st);
+  if ($nm) {
+    return undef if $dmc;
     if (defined $init) {
       my (undef, $imod) = _split_modifier($init);
       return undef if defined $imod;
-      return undef if join('', map { $_->content } @$init) =~ $rx;
+      return undef if join('', map { $_->content } @$init) =~ _reads_name_rx($nm);
     }
-    return undef if grep { $_->content =~ $rx } @$stmts[0 .. $i - 1];
-    push @hoist, $nm;
+    return [$nm];
   }
-  return \@hoist;
+  my @k = Pl::Stmt::strip_semi($st->schildren);
+  my (undef, $kmod) = _split_modifier(\@k);
+  return undef if defined $kmod;
+  my ($vars, $has_init) = $self->_multi_decl($st, \@k);
+  return undef if !$vars || !@$vars;
+  if ($has_init) {
+    my $eq  = Pl::Stmt::decl_list_view(\@k)->{eq};
+    my @rhs = @k[$eq + 1 .. $#k];
+    return undef if _elems_declare_at_level(@rhs);
+    my $t = Pl::Stmt::joined_text(\@rhs);
+    return undef if grep { $t =~ _hoist_reads_rx($_) } @$vars;
+  }
+  return $vars;
+}
+
+# Textual "does this code read the variable NAME" for the hoist's scans: a
+# scalar as _reads_name_rx; a container also through its element, slice and
+# last-index spellings (`$l[0]`, `@l{…}`, `$#l`, `$h{k}`).  Over-firing only
+# declines the hoist (the label's gate then answers), never a wrong binding.
+sub _hoist_reads_rx {
+  my ($n) = @_;
+  my ($sigil, $w) = (substr($n, 0, 1), substr($n, 1));
+  return _reads_name_rx($n) if $sigil eq '$';
+  my $sub = $sigil eq '@' ? qr/\$\Q$w\E\s*\[|\$#\{?\Q$w\E\b/ : qr/\$\Q$w\E\s*\{/;
+  return qr/[\@\%]\Q$w\E\b|$sub/;
 }
 
 

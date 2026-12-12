@@ -62,7 +62,7 @@ sub test_transpile {
     is(run_cl($cl), run_perl($code), $name);
 }
 
-plan tests => 21;
+plan tests => 27;
 
 # Forward error-goto inside a sub, jumped to from inside an if branch.
 test_transpile('forward goto to error label inside sub',
@@ -172,3 +172,40 @@ test_transpile('#1747 goto into a nested block from a map block (a pseudo-block 
 # CL compile error that lost the whole form.
 test_transpile("#1747 goto into a named sub body dies: Can't find label",
     'no warnings; my $r = eval { goto H6; sub s6 { H6: print "insub\n" } 1 }; (my $e = $@) =~ s/ at .*//s; print defined $r ? "ok\n" : "die: $e\n";');
+
+# #2013 (s550f): ONE lowering per forward goto.  The decl-hoist took only
+# single scalars, so a list or container declaration between the first goto
+# and the label made the wrap decline at that level and open one level down,
+# past the declaration -- the first goto stayed a bare (go) with no tag beside
+# the catch/throw of the later ones (SBCL "attempt to GO to nonexistent tag"
+# when the first goto was taken).  Every `my` shape is hoisted now.
+test_transpile('#2013 goto before a list and a container decl, another after them',
+    'sub f { my ($s) = @_; my $v; if ($s eq "") { $v = 0; goto DONE; } my @l = (1, 2);'
+  . ' if ($s eq "x") { $v = 9; goto DONE; } $v = $l[1]; DONE: return "v=$v"; }'
+  . ' print join(",", f("3"), f("x"), f("")), "\n";');
+test_transpile('#2013 a goto before my @limbs inside an if block, two after it (Data-Float shape)',
+    'sub g { my $str = shift; if ($str =~ /^(\d+)(?:\.(\d+))?$/) { my ($int, $frac) = ($1, $2); my $value;'
+  . ' if ($int == 0) { $value = "zero"; goto GOT; } my @limbs; push @limbs, $_ for split //, $int;'
+  . ' my $n = @limbs; if ($n > 3) { $value = "big"; goto GOT; } elsif ($n > 9) { $value = "huge"; goto GOT; }'
+  . ' $value = "n$n"; GOT: return "$value/" . ($frac // "-"); } return "nomatch"; }'
+  . ' print join(",", g("0"), g("12.5"), g("12345"), g("x")), "\n";');
+test_transpile('#2013 a goto out of a map block inside a container declaration',
+    'sub h { my @r = map { goto L8 if $_ == 2; $_ } @_; my %seen = map { $_ => 1 } @r;'
+  . ' return join ",", sort keys %seen; L8: return "jumped"; } print h(1, 3), " ", h(1, 2), "\n";');
+test_transpile('#2013 a hoisted container is fresh at each entry of its block',
+    'my @keep; for my $i (1 .. 3) { my $t = $i; if ($i == 2) { goto N6 } my @l = ($i); push @keep, \@l; N6: }'
+  . ' print scalar(@keep), " ", ($keep[0] == $keep[1] ? "same" : "distinct"), " ", join(",", map { @$_ } @keep), "\n";');
+test_transpile('#2013 a forward goto to a label glued onto a loop',
+    'my $x = 1; my $n = 0; goto L if $x; print "skipped\n"; L: for my $i (1 .. 2) { $n++; print "loop $i\n" } print "n=$n\n";');
+# What the hoist cannot take (a `local` between the goto and its label): the
+# goto ANNOUNCES itself and falls through -- rule 12's effect-only boundary,
+# never a Lisp-level error (before: the whole file refused, "Parser2 TODO:
+# forward goto to a standalone label"; one level down: the bare (go)).
+{
+    my $code = 'our $h = 0; sub f { my $k = shift; if ($k) { goto OUT } local $h = 1; my @l = (1);'
+             . ' OUT: return "k=$k"; } print f(0), " ", f(1), "\n";';
+    my $out = eval { run_cl(Pl::Parser2->parse_code($code)) } // "transpile died: $@";
+    ok($out =~ /^PCL: goto OUT jumps forward past a `local` or a declaration PCL cannot hoist/m
+       && $out =~ /^k=0 k=1$/m && $out !~ /nonexistent tag|compiled-program-error|died/,
+       '#2013 a goto past a local is announced and falls through') or diag $out;
+}
