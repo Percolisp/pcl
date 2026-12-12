@@ -130,6 +130,17 @@ itself carries no host-specific semantics beyond them.
   `use constant`, `BEGIN`, ...) is hoisted out of the sub's form to just
   ahead of it (`Pl::Parser::_with_bucket`), and the definition joins the
   interleave at its closing brace like any other, never the section head.
+  **The ANONYMOUS faces too** (normative, s550b, task #6301): an anon
+  sub body, a `(&)` block argument and a map / grep / sort / eval / do
+  block that switches package (`exception { package R; use Moo::Role;
+  sub m {} }`) lower natively -- the anon sub's lambda binds
+  `*pcl-current-package*` per call, a body block is wrapped in
+  `(let ((*pcl-current-package* *pcl-current-package*)) ...)` -- so a
+  `use` nested there runs at its own source position in the interleave
+  (once, never per element / call) and a named sub nested there is
+  defined at its closing brace, uncalled.  The old compiler's route ran
+  that `use` at the section head (ahead of every BEGIN and `use lib`
+  above it) and left the named sub undefined until the anon sub first ran.
   A form that names one of the sub's own lexicals stays in the body and runs
   at each call (listed: `docs/not-supported.md`
   ns-compile-form-names-sub-lexical). A `package` statement mid-file starts a
@@ -844,7 +855,14 @@ already did.  Example: `($h{a} = "x") .= "y"` leaves `$h{a}` = `xy`, and
   TO a code ref is one level deeper than the code ref — normative, s483a /
   #1592).  A code ref itself is *not* made here: `\&NAME` is
   `p-backslash-sub` (the function) and `\&$cr` is `p-backslash-sub-ref`'s
-  direct branch (that same function).  Before #1592 `\` on a code value was
+  direct branch (that same function).  **`\&$x`, `defined &$x` and `exists
+  &$x` of a NON-CODE operand** (normative, s550b, task #6302): an object
+  whose class overloads `&{}` stands for what the handler returns (a chain
+  is followed; a non-reference answer dies `Overloaded dereference did not
+  return a reference`); any other reference dies `Not a subroutine
+  reference`; a string is the late-bound sub of that name (#517) and undef
+  the code ref of main:: (perl's own oddity).  ONE reading for every `&{}`
+  site (`%p-code-overload-target`, which `&$x(...)` / `$x->(...)` use too).  Before #1592 `\` on a code value was
   idempotent, which made `ref(\\&f)` answer `CODE` where perl says `REF` and
   left `${$refref}` indistinguishable from the fatal `${$coderef}`.
 
@@ -1937,6 +1955,22 @@ handle's next write adopts the scalar's text again; `close` leaves the last
 snapshot as a plain value).  A `<` handle reads the scalar's current text.
 Example: `print $fh "a"; my $c = $buf; $k{$buf} = 1; print $fh "b"` leaves
 `$c` and the key `"a"` and `$buf` `"ab"`, as in perl.
+
+**An in-memory handle's scalar holds OCTETS and the handle has a LAYER**
+(normative, s550b, task #6240).  The layer is a file's: open's mode suffix
+(with the `use open` defaults; a layer no name answers to fails the open,
+ENOENT), a later binmode, read by the same splitter (`%p-split-open-mode`,
+`%p-layer-ef`).  A write puts the octets the layer gives: under no layer /
+`:raw` / `:bytes` a character below 256 as itself -- the handle is a BYTE
+handle to `%p-byte-stream-p`, so a perl print of a wide string writes the
+whole string's UTF-8 and warns `Wide character in print` as on a file --,
+under `:utf8` / `:encoding(UTF-8)` a character's UTF-8, under another codec
+its encoding (PERLQQ `\x{HHHH}` for one it cannot map); a read decodes them;
+tell / seek count octets; get_layers reports `scalar` plus the spelling;
+sysread / syswrite there are undef with `$!` = EBADF (no descriptor).
+Example: `open $fh, ">:encoding(UTF-8)", \$b; print $fh "\x{2665}"` leaves
+`$b` the three octets e2 99 a5.  Not applied, as on a file: `:crlf` (#139);
+perl's `:encoding()` layer buffers until close / flush, PCL writes at once.
 
 **`.=` on a long string appends in place, behind the same kind of cell**
 (normative, s507p, task #2115).  When `.=` on a scalar box, a hash or array
@@ -5583,6 +5617,15 @@ var ⇒ plain lexical binding, no localization at all).
   current class's own) with `$AUTOLOAD` set to `Current::SUPER::method`,
   and only then a trappable `Can't locate object method … via package
   "CURRENT"` — perl names the current class there, not the parent.
+  **A QUALIFIED SUPER call** (normative, s550b, task #6305; perl's
+  `gv_fetchmethod` rule): the method name splits at its LAST `::`; a class
+  part `SUPER` searches the CALLER package's parents, a class part ending in
+  `::SUPER` (`$o->A::B::SUPER::m`) the parents of the class before it --
+  from ANY package, three name parts or more, the string form `my $m =
+  "A::B::SUPER::m"; $o->$m` alike -- and any other class part is that
+  class's method WITH inheritance (`$o->Kid::m` finds `Base::m`).  A
+  missing prefix class dies `Can't locate object method "m" via package
+  "A::B" (perhaps you forgot to load "A::B"?)`.
   `$obj->$coderef(@a)` calls the code ref directly with the invocant
   prepended.
 - **A no-op `import`/`unimport` returns the EMPTY LIST in list context and
@@ -6412,7 +6455,7 @@ be malformed (#1389), so that buffer is approximated, never lost.  Example:
 not** (s521b, task #3326 = #139 part (b), ruled s521): bottom first, the base
 `unix perlio` of every open descriptor handle, plus `utf8` when its discipline
 is UTF-8, or `encoding(NAME) utf8` for another codec; `scalar` for an
-in-memory handle; the empty list for a closed or unopened handle and for a
+in-memory handle, plus its layer spelling (s550b, #6240); the empty list for a closed or unopened handle and for a
 value that is not a handle; in scalar context the top entry.  Above the base
 the list is the layer SPELLING binmode / an open's suffix applied (normative,
 s521e #3515), never one derived from the discipline alone: `:utf8` is `utf8`
@@ -6444,7 +6487,7 @@ All are dynamically-scoped boxes exported from the runtime namespace:
 | `$_` | default topic. **The transpiler materializes it explicitly at parse time** (`add_implicit_default_param` / `_default_filetest_operand` in `Pl/PExpr.pm`, and the print family in `ExprToCL` `gen_funcall`): Perl's omitted-operand forms — `uc;`, `chomp;`, `length;`, bare `-e`, a bare `/re/` match, and bare `print;`/`say;`/`printf;` — arrive in the tree as `(p-uc $_)`, `(p-=~ $_ …)`, `(p-print $_)`, etc.  **A declared sub's `_` prototype slot takes the same default** (normative, s546a, task #260; `add_implicit_default_param` asks the sub's own record first): perl's `ck_entersub_args_proto` walk -- each supplied argument takes one slot past the `;`s, and when the arguments are used up and the NEXT prototype character is `_`, `$_` is passed (aliased: `sub inc (_) { $_[0]++ }` increments `$_`).  `(_)` defaults with no argument, `($_)` with one, `($;$_)` with two, `($;_)` never; `&f` / `&f(...)` bypass the prototype.  A lone `_` after a sigil is a prototype slot, never a signature parameter (`proto_text_has_named_params`).  **A translator implements no per-op defaulting** — there is no longer any runtime-side `$_` default. |
 | `@_` | current sub's args (lexical per `p-args-body`, §5.2) |
 | `$@` | last eval error (§6.3) |
-| `$1`…`$N`, `%+` | capture groups; set by the most recent successful match (`p-=~` family).  **A SUB FRAME is their scope (normative, s543t, #932's sub half / #2560):** a called sub's matches leave the caller's `$1`..`$N`, `$&`, ``, `%+` as they were once it returns normally (`p-sub-frame` -> `%p-match-scope`: the frame's first successful match snapshots the state it overwrites, the normal exit restores it; the return value is copied first, so `return $1` is the callee's) -- e.g. `if ("49/4" =~ m|(\S+)/(\S+)|) { f($1); f($2) }` reads the caller's `$2` although `f` matched.  NOT scopes yet: a die through the frame, a bare block, a loop body, map / grep / sort blocks, eval (#932, #684); and perl restores which OP is current while PCL restores the STATE, so a recursive call through the SAME op differs (#5543).  **Only a body that can write the match state carries the scope (normative, s543t2, #5545):** the compiler's walk (`Pl::Manifest::%MATCH_STATE_HEAD`, one registry by name: `p-=~` `p-!~` -- every m// and s///, also inside a map / grep / sort block, an eval BLOCK, an s///e replacement --, a string eval, a file's top level through `require` / `do FILE` / `use`, a format's `write`) adds `:match` to the sub's `:needs`, and a frame whose `:needs` is present without it -- or an anonymous sub's `(p-sub-frame :no-match ...)` -- has no scope; a call is not a writer (the callee has its own frame), and an unproven body (no `:needs`, the v1 seam, a form whose head is a form) keeps the scope -- e.g. `sub gcd { my ($a, $b) = @_; $b ? gcd($b, $a % $b) : $a }` carries none and `sub f { $_[0] =~ /(\d)/; $1 }` carries it.  **TWO SPELLINGS, one meaning (task #851):** `$1`…`$20` are emitted as bare symbols (one runtime special per group — that is what makes a capture read a variable read), and `$21` and up as `(p-high-capture N)`, which reads element N−1 of `@{^CAPTURE}`.  The two agree — `@{^CAPTURE}` is built from the same match RECORD that writes the specials, and it is complete — so **20 is a SPEED boundary, not a semantic one** and a translator may implement either spelling as the same accessor.  What PCL does NOT model is that a capture variable is READ-ONLY in perl (`$1 = 5`, `chop $1`, and `open $99` — which autovivifies into an undef scalar — are all `Modification of a read-only value attempted`); under PCL such a write is a silent no-op (task #873) |
+| `$1`…`$N`, `%+` | capture groups; set by the most recent successful match (`p-=~` family).  **A SUB FRAME is their scope (normative, s543t, #932's sub half / #2560):** a called sub's matches leave the caller's `$1`..`$N`, `$&`, ``, `%+` as they were once it returns normally (`p-sub-frame` -> `%p-match-scope`: the frame's first successful match snapshots the state it overwrites, the normal exit restores it; the return value is copied first, so `return $1` is the callee's) -- e.g. `if ("49/4" =~ m|(\S+)/(\S+)|) { f($1); f($2) }` reads the caller's `$2` although `f` matched.  **EVERY BLOCK PERL LEAVES IS A SCOPE (normative, s550b, task #684):** an if / elsif / else / unless block, a bare block, a do BLOCK, an eval BLOCK, an eval STRING, a required / used / do FILE's file scope; a while / until / foreach / C-for LOOP -- ONCE, around the whole loop: the body is NOT restored between iterations (probed: `for (qw(a1 b c3)) { print $1; /(\d)/ }` prints the previous iteration's capture); a C-for BODY per iteration; a map / grep / sort block or map / grep EXPR per element.  The restore is an unwind-protect cleanup, so a die caught further out, `last` / `next` / `return` out of an inner block all leave the state the scope found.  NOT scopes: a statement modifier, an if / while CONDITION (it belongs to the enclosing scope; a while condition is inside its loop's), a foreach LIST and a C-for INIT (perl evaluates them before it enters the loop: the loop is then not wrapped, `Parser2::_loop_head_writes`).  The runtime takes the scopes it runs (`p-eval-block`, `p-eval`, `p-eval-thunk`, `p-do`, the require loader); the compiler wraps a block in `(p-match-scope FORMS...)` only when the walk below finds a writer in it (`Parser2::_match_scoped`, ExprToCL's map / grep EXPR).  A repeated scope over the same outer state reuses the snapshot that state was restored from (`*p-match-snap-current*`) and a scope whose state is still that snapshot restores nothing.  Perl restores which OP is current while PCL restores the STATE, so a recursive call through the SAME op differs (#5543).  **Only a body that can write the match state carries the scope (normative, s543t2, #5545):** the compiler's walk (`Pl::Manifest::%MATCH_STATE_HEAD`, one registry by name: `p-=~` `p-!~` -- every m// and s///, also inside a map / grep / sort block, an eval BLOCK, an s///e replacement --, a string eval, a file's top level through `require` / `do FILE` / `use`, a format's `write`) adds `:match` to the sub's `:needs`, and a frame whose `:needs` is present without it -- or an anonymous sub's `(p-sub-frame :no-match ...)` -- has no scope; a call is not a writer (the callee has its own frame), and an unproven body (no `:needs`, the v1 seam, a form whose head is a form) keeps the scope -- e.g. `sub gcd { my ($a, $b) = @_; $b ? gcd($b, $a % $b) : $a }` carries none and `sub f { $_[0] =~ /(\d)/; $1 }` carries it.  **TWO SPELLINGS, one meaning (task #851):** `$1`…`$20` are emitted as bare symbols (one runtime special per group — that is what makes a capture read a variable read), and `$21` and up as `(p-high-capture N)`, which reads element N−1 of `@{^CAPTURE}`.  The two agree — `@{^CAPTURE}` is built from the same match RECORD that writes the specials, and it is complete — so **20 is a SPEED boundary, not a semantic one** and a translator may implement either spelling as the same accessor.  What PCL does NOT model is that a capture variable is READ-ONLY in perl (`$1 = 5`, `chop $1`, and `open $99` — which autovivifies into an undef scalar — are all `Modification of a read-only value attempted`); under PCL such a write is a silent no-op (task #873) |
 | `$0`, `@ARGV`, `%ENV` | program name, args, environment (`%ENV` writes through to the process).  **An `%ENV` element keeps perl's VALUE while the process sees its export (normative, s543e, task #1030):** a store stringifies a defined value in place (a stored reference reads back as its string, `ref` ''), and an UNDEF store exports `""` while the element stays undef -- `defined` 0, `exists` 1, a child sees an empty variable; `local $ENV{K}` is such an undef element for its extent and the old value (or absence) comes back.  Every `%ENV` reader and writer goes through one value layer (`%p-env-read` / `%p-env-store` / `%p-env-remove`), and an lvalue use of an element (`undef $ENV{K}`, `$ENV{K} =~ s///`, `chop`, `++`, `\$ENV{K}`, a foreach / `@_` alias) gets an element CELL that writes the environment.  Example: `$ENV{X} = undef; print defined $ENV{X} ? 1 : 0, exists $ENV{X} ? 1 : 0` prints `01`.  (Residue: `\$ENV{NEW}` without a write leaves NEW absent, where perl's hash has the key unexported.)  **`$0` is an ORDINARY WRITABLE box** (task #512), initialised by the program preamble to the script the compiler was given — not to `argv[0]`, which under a CL host is the lisp binary and is what no Perl program means by `$0`.  A translator must make it assignable: `$0 = "X"` is a plain scalar store whose value every later read sees, `local $0` saves and restores it, and because a SCALAR in the filehandle slot naming a handle IS that handle (§7.5), `$0 = "H"; print $0 LIST` writes through the handle named `H`.  What PCL does not do — and a host without argv-area access cannot — is the OS-level process rename `ps` reports; see `not-supported.md`. |
 | `$ENV{_PCL_RUNTIME_}` | **SYNTHETIC, set by the runtime — the host's own "am I here?" signal** (task #1529).  One key, a closed set of one.  Its value is the host's VERSION string (PCL's is what `pcl --version` prints).  It is present in `$ENV{…}`, `exists`, `keys`, `values`, `each` and every `%ENV` copy, and ABSENT from the real process environment, so **a child process does not inherit it** — that is the contract, not an implementation detail: `$^X` names real perl (§9), so a perl child that saw the key would conclude it runs under the host.  A host child sets its own.  A REAL environment variable of that name always WINS over the synthetic entry, which is what makes writing to it an ordinary `%ENV` write (it exports, as `%ENV` always does); `delete` (and a wholesale `%ENV = LIST`, and `local $ENV{_PCL_RUNTIME_}` for its extent) removes it for the rest of the process.  **A translator that emits for a different host MUST rename it** — the key asserts which runtime is executing. |
 | `$!` | last OS error (dualvar: numifies to errno, stringifies to message).  **Also a CANONICAL MAGIC BOX** — see the rule below. |

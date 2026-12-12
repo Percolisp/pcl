@@ -146,6 +146,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [Regex control verbs: `(*SKIP)`, `(*FAIL)`, `(*MARK:name)`, `(*PRUNE)`, …](#regex-control-verbs-skip-fail-markname-prune-)
 * [Regex escapes and constructs: passed through, translated, or refused (the audit table)](#ns-regex-escapes)
 * [The run-time `charnames::` functions (`viacode`, `vianame`, `string_vianame`)](#ns-charnames-runtime)
+* [The match variables' block scope: the residue (s550b, listed)](#ns-match-scope-residue)
 
 <a id="ns-index-subs"></a>
 ### Subroutines, arguments and closures
@@ -196,6 +197,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [A SYMBOLIC spelling of a package variable does not demote an identity-promoted lexical](#a-symbolic-spelling-of-a-package-variable-does-not-demote-an-identity-promoted-lexical-470)
 * [`undef *GLOB` leaves an EMPTY aggregate slot where perl REMOVES it](#undef-glob-leaves-an-empty-aggregate-slot-where-perl-removes-it--a-read-does-not-re-vivify-it-and-a-write-is-noticed-at-the-next-read-1117)
 * [A typeglob VALUE called as code, and the value of a glob assignment (s547a, listed)](#ns-glob-value-ops)
+* [`\&$x` of an UNDEF `$x` makes no `&main::` stub (s550b, listed)](#ns-undef-code-stub)
 
 <a id="ns-index-compile-model"></a>
 ### The compile model, `eval` and pragmas
@@ -2087,6 +2089,12 @@ spelling that decides bytes-vs-characters (`:raw`, `:bytes`, `:utf8`,
 * `binmode FH, ':pop'` of a BASE layer (`perlio`, then `unix`) changes the
   LIST only: perl's handle becomes unbuffered (and, with `unix` gone,
   unusable); PCL's keeps its buffering and keeps working;
+* an IN-MEMORY handle (`\$buf`) takes the same layers (s550b, #6240), with the
+  same two gaps (`:crlf` not applied) and two of its own: perl's `:encoding()`
+  layer BUFFERS output until close / flush, so the scalar read while such a
+  handle is open does not hold the text yet, where PCL writes at once; and a
+  malformed sequence read through `:utf8` is one character per bad octet in
+  PCL, a malformed string in perl;
 * an `:encoding(NAME)` SBCL has no codec for DIES naming the encoding (rule 12)
   rather than decoding as something else.  Measured over perl's `t/`,
   `perl-tests/`, `lib/` and the CPAN board, the only such name is `cp1047`
@@ -5333,6 +5341,43 @@ Still implemented as before:
 
 `lib/POSIX.pm`'s errno, `O_*` and `F_*` numbers are Linux's, like
 `lib/Fcntl.pm`'s and `lib/Errno.pm`'s; that portability gap is unchanged here.
+
+<a id="ns-match-scope-residue"></a>
+## The match variables' block scope: the residue (s550b, listed)
+
+**Perl behaviour:** the match variables (`$1`.., `$&`, `@-`, `%+`) are put
+back when perl leaves any block -- an if / else / bare / do / eval block, a
+loop (once), a C-for body and a map / grep / sort element (per iteration), a
+sub, an eval STRING, a required file -- however it leaves (task #684).
+
+**PCL behaviour (s550b):** the same scopes, on every exit (docs/ir-spec.md
+"Match variables").  What differs, all rare:
+
+* a `foreach` whose LIST, or a C-style `for` whose INIT, holds a match: perl
+  evaluates that head outside the loop's scope, so PCL does not wrap such a
+  loop at all, and a match in its BODY is then still visible after the loop
+  (`for my $w ($s =~ /(\w+)/g) { $w =~ /(.)/ } print $1`: perl prints the
+  list's last capture, PCL the body's);
+* a block the new compiler declines and the old compiler writes (a v1-text
+  block) is no scope of its own; its sub frame still is;
+* perl restores which match OP is current, PCL restores the STATE, so a
+  recursive call through the SAME op differs (#5543).
+
+**Cost (s550b, measured):** a block whose walk finds no match costs nothing;
+a matching scope is one special binding and an unwind-protect per entry, and
+a restore when it matched -- the numbers are in the session log `## Session
+s550b`.
+
+<a id="ns-undef-code-stub"></a>
+## `\&$x` of an UNDEF `$x` makes no `&main::` stub (s550b, listed)
+
+**Perl behaviour:** `\&$x` with `$x` undef answers a code reference to the
+empty-named sub `&main::` and CREATES that stub, so a later `exists &$x` is
+true (an interpreter artifact; `defined &$x` stays false).
+
+**PCL behaviour:** the reference is answered (s550b, #6302) but no stub is
+made, so the later `exists &$x` is false.  Rare: no program reads it on
+purpose.
 
 <a id="ns-regex-escapes"></a>
 ## Regex escapes and constructs: what is passed through, translated, or refused (the audit table)
