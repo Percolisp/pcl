@@ -1020,6 +1020,28 @@ resolves the referent, and `is-ref` on the wrapper is its only discriminator:
   `_IS_CANON`, and `$self->{+_IS_CANON}` reads that sub's value, not the key
   `"_IS_CANON"`.  `-WORD`, a literal `{_FOO}` key and `+WORD` under `no
   strict` keep the string.
+- **Under `no strict subs`, an UNQUALIFIED bareword the compiler cannot place
+  that would otherwise have been built into a CALL is the fifth
+  `(p-bareword-value "NAME")` site** (normative, s550a, #6148 #406).  Two
+  absence-of-knowledge guesses kept such a word a call -- an ALL-CAPS word
+  ("a constant or a handle") and a word with no operator before it -- and the
+  call died "Undefined subroutine" where perl reads the word as its string:
+  `use Class::Constant ZERO, ONE;`, `use Class::Role Pronk;`, `my @x = (FOO,
+  BAR)`, `my $y = Foo;`, `class Foo;`.  It is ONE decision at the one place a
+  bareword becomes a call (`Pl/PExpr.pm` `handle_subcalls`,
+  `_image_answers_bareword`); it subsumes the sole-paren-argument site above
+  for the no-previous-token case.  The image leaf takes the context wrap of
+  the call it stands for (`(p-scalar-ctx (p-bareword-value "FOO"))`; none in
+  an inherited slot or a tail).  Not this site: a word the operator to its
+  right autoquotes (`=>`, `->`), a LABEL operand (`goto` / `last` / `next` /
+  `redo` / `dump`), PPI's one-token `-WORD`, anything under `strict subs`.  A
+  HANDLE slot reads the marked word as the handle (`%p-fh-arg` reads an
+  unqualified `(p-bareword-value "NAME")` as it reads `(pl-NAME)`; in an
+  expression slot only when no sub of that name exists).  In a `use` import
+  list the image is exact: the list runs at compile time, when only the subs
+  above it exist.  What the image cannot replay -- a sub that exists only at
+  RUN time is called where perl compiled the word before it existed -- is
+  listed (docs/not-supported.md `ns-bareword-run-time-sub`).
 
 - **A TYPEGLOB is the one payload whose ref-ness lives on the box, not on the
   object** (normative, task #423). Perl distinguishes a glob *value*
@@ -5467,7 +5489,15 @@ var ⇒ plain lexical binding, no localization at all).
   does; a write through it is the deferred live-stash model (lost, as
   `$P::{x} = V` is).  NAME / PACKAGE are the glob's own: `*Foo::Bar::` is the
   glob `Bar::` in package `Foo`, the main stash is `main::` in `main`; every
-  other slot is the ordinary slot of that glob.
+  other slot is the ordinary slot of that glob.  **The same holds for every
+  hash read of a stash glob** (s550a, #6311): `%{G}`, `G->{k}`, `exists
+  G->{k}` reach the glob's `%` slot through `%p-glob-slot-place`, which
+  answers a stash glob with `(p-stash "P")`.  **A child package's key** in a
+  stash (`Foo::` in `%main::`, `Bar::` in `%Foo::`) holds the child's stash
+  glob (the empty-named typeglob `*{"P::C::"}` makes), so `ref
+  \$main::{"Foo::"}` is GLOB and the walk `$t = $t->{"A::"}` per segment
+  reads down the tree as perl's does.  A module PCL supplies in its runtime
+  (Test::More) registers its package name when used, so it is a key too.
 
   ```perl
   package Foo; sub bar {} package main;
