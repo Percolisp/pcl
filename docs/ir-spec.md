@@ -6486,7 +6486,17 @@ backtrace, and EXITS 0 on SIGTERM — a supervisor then reads success.
 - **CHLD** is also the host's own (child bookkeeping): the Perl handler runs
   AFTER the host's, and is held back while `system` / qx wait for their
   child, so a reaping handler (`waitpid(-1, WNOHANG)`) never takes their
-  status.
+  status.  **`"IGNORE"` reaps the program's `fork` children** (s550a, #6310):
+  the host's handler stays and a reaper chained after it asks, BY PID, only
+  the children `fork` made (the runtime records them; a pipe open's child is
+  its handle's, a `system` / qx child the host's, and `waitpid(-1)` is never
+  called).  So an exited child is gone (`kill 0, $pid` answers 0), and a
+  `wait` / `waitpid` for one blocks until it has exited and then answers -1
+  with `$!` = ECHILD and `$?` = -1 (WNOHANG: 0 while it runs) -- the kernel's
+  SIG_IGN, as perl has it.  A child that was already a zombie when `"IGNORE"`
+  was stored is waited for with its status (Linux reaps no zombie at the
+  store).  Not followed (docs/not-supported.md `ns-sig`): `system`, qx and a
+  pipe open's `close` keep the child's status where perl's answer -1.
 - **Runtime-owned signals.**  The signals the host itself catches at start-up
   (derived from the running image, never listed: on SBCL 2.6 / Linux ILL TRAP
   ABRT BUS FPE SEGV USR2 URG — USR2 is the garbage collector's stop signal)

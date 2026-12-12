@@ -2262,11 +2262,17 @@ process BY the signal (the normative contract is `docs/ir-spec.md` §8, "The
   signal itself; the handler is NOT installed`.  A program that owns its
   signal protocol should use USR1 or HUP.  (Design limit: a Lisp handler on
   SBCL's stop signal would deadlock the collector.)
-- **`$SIG{CHLD} = 'IGNORE'` does not auto-reap.**  SBCL's own SIGCHLD handler
-  must stay in force (run-program's bookkeeping), so the store is announced
-  once and children still need `wait`; `system` keeps returning the child's
-  status where perl's returns -1 under this setting.  A CHLD *handler* works
-  and is chained after SBCL's.
+- **`$SIG{CHLD} = 'IGNORE'` reaps the program's `fork` children only** (since
+  s550a, #6310).  SBCL's own SIGCHLD handler must stay in force (run-program's
+  bookkeeping), so PCL cannot hand the kernel SIG_IGN; it chains a reaper to
+  SBCL's handler that asks the children `fork` made, by pid: an exited one is
+  gone (`kill 0, $pid` answers 0) and `wait` / `waitpid` answer -1 with `$!` =
+  ECHILD, as perl's.  What is left: a child the program did not make with a
+  bare `fork` keeps its status -- `system` and qx return the child's status
+  (perl's return -1 and `$?` = -1 under this setting), a pipe open's `close`
+  answers the child's status (perl's answers false with `$?` = -1), and `wait`
+  under 'IGNORE' does not wait for a pipe open's child (perl's blocks until it
+  has exited).  A CHLD *handler* works and is chained after SBCL's.
 - **A reaping CHLD handler cannot take a qx or command pipe-open child's
   status.**  perl does not block SIGCHLD around qx / a `-|` command open, so a
   `waitpid(-1, WNOHANG)` handler reaps that child first and `$?` reads -1.

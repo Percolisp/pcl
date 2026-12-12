@@ -37,7 +37,7 @@ my @sbcl_rt      = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 26;
+plan tests => 28;
 
 my $workdir = tempdir(CLEANUP => 1);
 
@@ -409,4 +409,43 @@ sysread($s1, $b, 1);
 { local $SIG{CHLD} = sub { print "chld handler\n" }; @k = (kid(0.1)); $! = 0;
   $n = select($r = $rin, undef, undef, 3); $e = $!{EINTR} ? 1 : 0; waitpid($_, 0) for @k;
   print "handler: n=$n eintr=$e\n"; }
+PERL
+
+# 27-28: #6310 (s550a) -- $SIG{CHLD} = 'IGNORE' REAPS the program's fork
+# children.  perl gets SIG_IGN from the kernel: an exited child is gone
+# (`kill 0` answers 0) and a wait for one blocks until it exits, then answers
+# -1 with $! = ECHILD (10) and $? = -1.  PCL keeps SBCL's SIGCHLD handler
+# (run-program) and chains a reaper that asks only the children `fork' made,
+# by pid.  Row 28: `local` restores the handler; IGNORE, then a handler, then
+# DEFAULT (a zombie again); a child already a zombie when IGNORE is stored is
+# still waited for with its status (Linux reaps no zombie at the store).
+# system / qx keep their statuses (perl: -1) and stay listed (ns-sig).
+# INVERSE: on 61cc4dae both rows fail (`kill0=1`, `wait=<pid>`).
+same_as_perl('chld-ignore', <<'PERL', "\$SIG{CHLD} = 'IGNORE' reaps fork children; wait / waitpid answer -1 / ECHILD (#6310)");
+$| = 1; $SIG{CHLD} = 'IGNORE';
+sub nap { select(undef, undef, undef, $_[0]) }
+my $pid = fork // die; exit 0 if !$pid;
+nap(0.5); print "exited: kill0=", kill(0, $pid), "\n";
+my $w = wait; print "wait=$w status=$? echild=", ($! == 10 ? 1 : 0), "\n";
+$pid = fork // die; if (!$pid) { nap(0.5); exit 5 }
+print "running: kill0=", kill(0, $pid), " poll=", waitpid($pid, 1), " status=$?\n";
+$w = waitpid($pid, 0); print "waitpid=$w status=$? echild=", ($! == 10 ? 1 : 0), " after=", kill(0, $pid), "\n";
+my @k = map { my $s = $_; my $p = fork // die; if (!$p) { nap(0.2 * $s); exit $s } $p } 1, 2;
+$w = wait; print "two: wait=$w gone=", join(",", map { kill(0, $_) } @k), " again=", wait, "\n";
+PERL
+
+same_as_perl('chld-ignore-scope', <<'PERL', "local \$SIG{CHLD} = 'IGNORE' is restored; a handler and DEFAULT after IGNORE; a zombie from before IGNORE keeps its status (#6310)");
+$| = 1; my $got = 0;
+sub nap { select(undef, undef, undef, $_[0]) }
+$SIG{CHLD} = sub { $got++ };
+{ local $SIG{CHLD} = 'IGNORE'; my $pid = fork // die; exit 0 if !$pid;
+  nap(0.5); print "in scope: kill0=", kill(0, $pid), " wait=", wait, "\n"; }
+print "restored: ", ref($SIG{CHLD}), "\n";
+my $pid = fork // die; exit 7 if !$pid;
+my $w = waitpid($pid, 0); print "handler: ok=", ($w == $pid ? 1 : 0), " status=", $? >> 8, " ran=", ($got ? 1 : 0), "\n";
+$SIG{CHLD} = 'DEFAULT'; $pid = fork // die; exit 0 if !$pid;
+nap(0.5); print "default: kill0=", kill(0, $pid), " reaped=", (waitpid($pid, 0) == $pid ? 1 : 0), "\n";
+$pid = fork // die; exit 2 if !$pid;
+nap(0.5); $SIG{CHLD} = 'IGNORE';
+print "zombie: kill0=", kill(0, $pid), " wait=", (wait == $pid ? "pid" : "other"), " status=$?\n";
 PERL

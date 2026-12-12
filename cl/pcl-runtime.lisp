@@ -28811,6 +28811,89 @@ would consume, so it dies naming the stream (rule 12)."
   (declare (ignore info context))
   (%p-sig-deliver signo))
 
+;;; ── $SIG{CHLD} = 'IGNORE': the program's fork children are reaped (#6310) ──
+;;; perl gets SIG_IGN from the kernel: a child that exits is gone at once (no
+;;; zombie: `kill 0, $pid' answers 0), and a wait for one blocks until it has
+;;; exited and then fails with ECHILD (-1, $? = -1).  PCL cannot hand the
+;;; kernel SIG_IGN: SBCL's own SIGCHLD handler must stay in force, because
+;;; run-program's bookkeeping waits for ITS children through it.  So the
+;;; handler under 'IGNORE' is SBCL's, CHAINED to a reaper that asks only the
+;;; children the program's own `fork' made, BY PID -- never waitpid(-1), which
+;;; would take run-program's.  A pipe open's child belongs to its handle
+;;; (*p-pipe-pids*, waited at close) and a system / qx child to SBCL: neither
+;;; is recorded, so their statuses are still read (docs/not-supported.md
+;;; ns-sig: perl reads -1 there).  ir-spec §8 "The %SIG contract".
+(defvar *p-fork-children* nil
+  "PIDs of the children the program's `fork' made that no wait has reaped yet
+   (#6310): what the reaper under $SIG{CHLD} = 'IGNORE' asks.")
+
+(defvar *p-chld-ignored* nil
+  "True while $SIG{CHLD} is 'IGNORE' (%p-sig-apply-chld): a wait for a fork
+   child answers -1 / ECHILD, as the kernel's SIG_IGN does for perl (#6310).")
+
+(defun %p-fork-child-forget (pid)
+  "PID was reaped (or is no child any more): it leaves the record.  Never
+   destructive -- the reaper may run between any two forms."
+  (setf *p-fork-children* (remove pid *p-fork-children*)))
+
+(defun %p-fork-child-poll (pid)
+  "One WNOHANG wait for fork child PID: (values RPID STATUS) -- PID and its raw
+   status when it had exited (it leaves the record), 0 while it runs, -1 when it
+   is no child any more (ECHILD: it leaves the record).  Any other failure (an
+   EINTR) answers 0: the child is asked again next time."
+  (handler-case
+      (multiple-value-bind (rpid status) (sb-posix:waitpid pid sb-posix:wnohang)
+        (when (plusp rpid) (%p-fork-child-forget pid))
+        (values rpid status))
+    (sb-posix:syscall-error (e)
+      (cond ((eql (sb-posix:syscall-errno e) sb-posix:echild)
+             (%p-fork-child-forget pid)
+             (values -1 0))
+            (t (values 0 0))))))
+
+(defun %p-reap-fork-children ()
+  "Reap, without waiting, every recorded fork child that has exited (#6310)."
+  (dolist (pid *p-fork-children*)
+    (%p-fork-child-poll pid)))
+
+(defun %p-sig-chld-reaper (signo info context)
+  "SIGCHLD under $SIG{CHLD} = 'IGNORE' (#6310): SBCL's own handler FIRST, as
+   for a Perl handler (run-program's bookkeeping), then the program's exited
+   fork children are reaped.  No Perl code runs, so a `sleep' is not ended
+   (perl's SIG_IGN never interrupts one either)."
+  (sb-unix::sigchld-handler signo info context)
+  (%p-reap-fork-children))
+
+(defun %p-fork-child-wait-gone (pid)
+  "Block until fork child PID has exited, then forget it: the SIG_IGN wait,
+   whose status nobody reads.  ECHILD (the reaper took it) ends the wait; an
+   EINTR is retried.  A Perl die raised by a handler while it waits is not a
+   syscall error and unwinds as usual (the #2062 rule)."
+  (loop
+   (handler-case
+       (progn (sb-posix:waitpid pid 0) (return))
+     (sb-posix:syscall-error (e)
+       (unless (eql (sb-posix:syscall-errno e) sb-posix:eintr)
+         (return)))))
+  (%p-fork-child-forget pid))
+
+(defun %p-wait-ignored (pids nohang)
+  "wait / waitpid under $SIG{CHLD} = 'IGNORE' for the fork children PIDS (#6310).
+   A child that was ALREADY a zombie when the program stored 'IGNORE' is still
+   waited for normally, as on Linux (the store reaps no zombie): the first
+   poll answers it with its status.  Otherwise the wait blocks until every one
+   has exited -- or, with NOHANG, answers 0 while one still runs -- and then
+   fails with ECHILD: -1, $? = -1."
+  (dolist (pid pids)
+    (multiple-value-bind (rpid status) (%p-fork-child-poll pid)
+      (when (plusp rpid)
+        (return-from %p-wait-ignored (%p-wait-status-store rpid status)))))
+  (let ((running (intersection pids *p-fork-children*)))
+    (cond ((and running nohang) (%p-wait-status-store 0 0))
+          (t (mapc #'%p-fork-child-wait-gone running)
+             (%p-set-errno sb-posix:echild)
+             (%p-wait-status-store -1 0)))))
+
 (defun %p-sig-chld-handler (signo info context)
   "SIGCHLD with a Perl handler: SBCL's own handler FIRST (run-program's child
    bookkeeping reaps the children it started and records their statuses), then
@@ -28979,21 +29062,23 @@ would consume, so it dies naming the stream (rule 12)."
 
 (defun %p-sig-apply-chld (kind name)
   "SIGCHLD: SBCL's own handler stays in force in every case (run-program
-   needs it); a Perl handler is CHAINED after it."
+   needs it); a Perl handler is CHAINED after it, and so is the reaper of the
+   program's fork children under 'IGNORE' (#6310).  KIND is one of the three
+   %p-sig-kind answers; any other value dies (rule 12)."
   (cond ((not (fboundp 'sb-unix::sigchld-handler))
+         (setf *p-chld-ignored* nil)
          (unless (eq kind :default)
            (%p-announce-unsupported
             "%SIG" (format nil "$SIG{~A}" name)
             "this SBCL has no SIGCHLD handler to chain to; the handler is not installed")))
-        ((eq kind :handler)
-         (setf *p-sig-any-handler* t)
-         (sb-sys:enable-interrupt sb-unix:sigchld #'%p-sig-chld-handler))
         (t
-         (when (eq kind :ignore)
-           (%p-announce-unsupported
-            "%SIG" "$SIG{CHLD} = 'IGNORE'"
-            "children are NOT reaped automatically (run-program needs SIGCHLD)"))
-         (sb-sys:enable-interrupt sb-unix:sigchld #'sb-unix::sigchld-handler))))
+         (setf *p-chld-ignored* (eq kind :ignore))
+         (sb-sys:enable-interrupt
+          sb-unix:sigchld
+          (ecase kind
+            (:handler (setf *p-sig-any-handler* t) #'%p-sig-chld-handler)
+            (:ignore #'%p-sig-chld-reaper)
+            (:default #'sb-unix::sigchld-handler))))))
 
 (defun %p-sig-catchable-p (signo)
   "Whether SIGNO can be given a disposition at all (never KILL / STOP, and
@@ -29861,7 +29946,14 @@ would consume, so it dies naming the stream (rule 12)."
         ;; child (%p-install-fh's fork) already did this; this is the same rule
         ;; for the bare fork.
         (when (eql pid 0)
-          (box-set $$ (sb-posix:getpid)))
+          (box-set $$ (sb-posix:getpid))
+          (setf *p-fork-children* nil))  ; the child's children are its own
+        ;; The parent RECORDS the child (#6310: what 'IGNORE' reaps).  A child
+        ;; that exited before the push sent its SIGCHLD to a reaper that did
+        ;; not know it yet, so under 'IGNORE' it is asked once here.
+        (when (plusp pid)
+          (push pid *p-fork-children*)
+          (when *p-chld-ignored* (%p-fork-child-poll pid)))
         pid)
     (error ()
       (%pcl-save-errno)
@@ -29880,19 +29972,30 @@ would consume, so it dies naming the stream (rule 12)."
 (defun p-waitpid (pid &optional (flags 0))
   "Perl waitpid(PID, FLAGS) - wait for a child.  Returns the reaped PID (or -1
    / 0), and sets $? as %p-wait-status-store says (exit_code << 8 | signal, or
-   -1 when nothing was reaped)."
+   -1 when nothing was reaped).  Under $SIG{CHLD} = 'IGNORE' a wait for the
+   program's fork children (PID -1, or one of them) is %p-wait-ignored's
+   (#6310); a reaped fork child leaves the record either way."
   (let ((p (truncate (to-number (if (p-box-p pid) (unbox pid) pid))))
         (f (truncate (to-number (if (p-box-p flags) (unbox flags) flags)))))
-    (%p-child-host-error (progn (%pcl-save-errno) (%p-wait-status-store -1 0))
-                         (multiple-value-bind (rpid status) (sb-posix:waitpid p f)
-                           (%p-wait-status-store rpid status)))))
+    (if (and *p-chld-ignored* (or (eql p -1) (member p *p-fork-children*)))
+        (%p-wait-ignored (if (eql p -1) *p-fork-children* (list p))
+                         (logtest f sb-posix:wnohang))
+        (%p-child-host-error (progn (%pcl-save-errno) (%p-wait-status-store -1 0))
+                             (multiple-value-bind (rpid status) (sb-posix:waitpid p f)
+                               (when (plusp rpid) (%p-fork-child-forget rpid))
+                               (%p-wait-status-store rpid status))))))
 
 (defun p-wait ()
   "Perl wait - wait for any child.  Returns the reaped PID (or -1), sets $?
-   (%p-wait-status-store)."
-  (%p-child-host-error (progn (%pcl-save-errno) (%p-wait-status-store -1 0))
-                       (multiple-value-bind (rpid status) (sb-posix:wait)
-                         (%p-wait-status-store rpid status))))
+   (%p-wait-status-store).  Under $SIG{CHLD} = 'IGNORE' it waits for the
+   program's fork children by pid and answers -1 / ECHILD (#6310): never a
+   wait(2), which could take a run-program child of SBCL's."
+  (if *p-chld-ignored*
+      (%p-wait-ignored *p-fork-children* nil)
+      (%p-child-host-error (progn (%pcl-save-errno) (%p-wait-status-store -1 0))
+                           (multiple-value-bind (rpid status) (sb-posix:wait)
+                             (when (plusp rpid) (%p-fork-child-forget rpid))
+                             (%p-wait-status-store rpid status)))))
 
 (defun p-getppid ()
   "Perl getppid - parent process id."
