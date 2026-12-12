@@ -60,7 +60,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 12;
+plan tests => 13;
 
 sub write_pl {
     my ($code) = @_;
@@ -184,4 +184,19 @@ like($out_tilde, qr/^after$/m,
     ok($rc8 != 0 && $err8 =~ /^PCL: unsupported: `our` alias/m && $log2 eq '',
        'the error and the non-zero exit are unchanged, and a --module transpile writes no record')
         or diag("rc $rc8; stderr: $err8; module log: $log2");
+}
+
+# 9 ── A REFUSAL EXITS 255, also after the #6154 split's second attempt (s550c):
+# a unit with a splittable bare block whose refused form is ONE statement (a
+# list of anonymous subs) is attempted twice and still refused; the exit status
+# was an errno the second attempt left in $! (2), now perl's plain-die 255.
+{
+    my $pad  = join '', map { "  \$H{k$_} = $_ * \$t;\n" } 1 .. 120;
+    my $subs = join ', ', map { "sub { return \$_[0] + $_ }" } 1 .. 400;
+    my $big  = write_pl("our %H;\n{\n  my \$t = 1;\n$pad}\nmy \@s = ($subs);\nprint scalar(\@s), \"\\n\";\n");
+    my $err9 = `$pl2cl $big 2>&1 >/dev/null`;
+    my $rc9 = $? >> 8;
+    ok($rc9 == 255 && $err9 =~ /^PCL: unsupported: a single generated top-level form of \d+ chars exceeds/m,
+       'a program the second attempt still refuses dies tidily with exit 255')
+        or diag("rc $rc9; stderr: " . substr($err9, 0, 300));
 }

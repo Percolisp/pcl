@@ -1219,6 +1219,9 @@ if (@ARGV && -f $ARGV[0]) {
   } or do {
     my $e = $@;
     _note_transpile_fail($e, $source_file) if !$is_module && !$is_extension;
+    # the exit status of a refusal is perl's for a plain die, 255 -- not an errno a
+    # second attempt (#6154 1b) or any file test left behind in $!
+    ($!, $?) = (0, 0);
     die $e;
   };
 
