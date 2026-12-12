@@ -6481,12 +6481,16 @@ sub _image_answers_bareword {
   my ($self, $tok) = @_;
   return 0 if $self->has_environment
            && $self->environment->has_pragma('strict_subs');
-  my $next = ref($tok) && $tok->can('snext_sibling') ? $tok->snext_sibling : undef;
+  # Only a NAME can name a sub: PPI's one-token `-bareword` (perl's string at
+  # any strictness) is decided by the emitter's own `-WORD` rule.
+  return 0 if !ref($tok)
+           || $tok->content !~ /\A[^\W\d]\w*(?:(?:::|')[^\W\d]\w*)*\z/;
+  my $next = $tok->can('snext_sibling') ? $tok->snext_sibling : undef;
   return 0 if $next && $next->isa('PPI::Token::Operator')
            && ($next->content eq '->' || $next->content eq '=>');
   # A LABEL slot (`goto AGAIN`, `last OUTER`, `next LINE`, `redo X`): the
   # word is a label, which the loop-control lowering reads from the call form.
-  my $prev = ref($tok) && $tok->can('sprevious_sibling') ? $tok->sprevious_sibling : undef;
+  my $prev = $tok->can('sprevious_sibling') ? $tok->sprevious_sibling : undef;
   return 0 if $prev && $prev->isa('PPI::Token::Word')
            && $prev->content =~ /\A(?:goto|last|next|redo|dump)\z/;
   return 1;
