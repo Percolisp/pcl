@@ -3745,18 +3745,22 @@
 (defun %p-byte-stream-p (stream)
   "True when STREAM carries OCTETS.  A synonym stream — which is what the three
    standard handles are — is followed to the stream that holds the format.  An
-   in-memory (Gray) handle answers NIL: it stores CHARACTERS, so a wide
-   character reaches the scalar unchanged, as it does in perl."
+   in-memory handle with no decoding layer is a byte handle too: its scalar
+   holds octets, and perl's print of a wide string there writes the string's
+   UTF-8 and warns, as on a file (task #6240; it answered NIL, `as it does in
+   perl' -- it does not)."
   (let ((s (if (typep stream 'synonym-stream)
                (symbol-value (synonym-stream-symbol stream))
                stream)))
-    (and (sb-sys:fd-stream-p s)
-         (let ((ef (sb-impl::fd-stream-external-format s)))
-           ;; The byte format is a LIST now — `(:latin-1 :replacement #\?)` —
-           ;; so the test is on its HEAD; the bare keyword still answers for a
-           ;; handle a program opened `:encoding(latin1)` by hand.
-           (or (eq ef :latin-1) (and (consp ef) (eq (car ef) :latin-1))))
-         t)))
+    (if (%p-memory-stream-p s)
+        (eq (psos-kind s) :bytes)
+        (and (sb-sys:fd-stream-p s)
+             (let ((ef (sb-impl::fd-stream-external-format s)))
+               ;; The byte format is a LIST now — `(:latin-1 :replacement #\?)` —
+               ;; so the test is on its HEAD; the bare keyword still answers for a
+               ;; handle a program opened `:encoding(latin1)` by hand.
+               (or (eq ef :latin-1) (and (consp ef) (eq (car ef) :latin-1))))
+             t))))
 
 ;;; ── Signals HELD across a stream write (task #2375) ─────────────────────
 ;;; A Perl %SIG handler runs from a Lisp signal handler or from the relay
@@ -21656,12 +21660,43 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
 ;;; ADOPTS the scalar's current text again (perl's handle sees the write).
 ;;; close puts the last snapshot back as a plain value.  A read-only handle
 ;;; ("<") owns nothing: it reads the scalar's CURRENT text, as perl does.
+;;;
+;;; THE SCALAR HOLDS OCTETS AND THE HANDLE HAS A LAYER (task #6240).  perl's
+;;; in-memory handle is a PerlIO `:scalar` layer: whatever open's mode, a
+;;; later binmode or a `use open` default put above it encodes on the way in
+;;; and decodes on the way out, exactly as on a file.  So a write puts the
+;;; OCTETS its layer gives into the buffer -- a character below 128 (below 256
+;;; on a byte handle) as itself, any other as its encoding -- and a read
+;;; decodes them; positions (tell / seek / pos) count octets.  A raw handle
+;;; is a BYTE handle to %p-byte-stream-p, so a perl print of a wide string
+;;; takes the file's rule (%p-out-string: the whole string's UTF-8 and
+;;; `Wide character in print`).  PCL ignored the layers before: the scalar
+;;; held CHARACTERS and `>:encoding(UTF-8)` stored "\x{2665}" where perl
+;;; stores e2 99 a5.  KIND caches the discipline the hot paths test: :bytes,
+;;; :utf8, or the codec keyword of any other encoding.
 (defclass p-string-stream-mixin ()
   ((target :initarg :target :reader psos-target)
    (pos    :initarg :pos :initform 0 :accessor psos-pos)
    (buf    :initform nil :accessor psos-buf)     ; private adjustable string
    (cell   :initform nil :accessor psos-cell)    ; the :memfh cell it installs
-   (snap   :initform nil :accessor psos-snap)))  ; snapshot of BUF, NIL = stale
+   (snap   :initform nil :accessor psos-snap)    ; snapshot of BUF, NIL = stale
+   (ef     :initform nil :accessor psos-ef)      ; the layer's format, NIL = bytes
+   (kind   :initform :bytes :accessor psos-kind) ; :bytes, :utf8 or a codec
+   (last   :initform 1 :accessor psos-last)))    ; octets the last read took
+
+(defun %p-memory-stream-p (s)
+  "Is S an in-memory (`\\$scalar') handle's stream?"
+  (typep s 'p-string-stream-mixin))
+
+(defun %psos-layer-ef (s)
+  "In-memory stream S's external format: its layer's, octets by default."
+  (or (psos-ef s) +p-byte-external-format+))
+
+(defun %psos-set-layer (s ef)
+  "Put in-memory stream S under external format EF (open's mode, binmode)."
+  (let ((k (%p-ef-kind ef)))
+    (setf (psos-ef s) ef
+          (psos-kind s) (if (eq k :encoding) (if (consp ef) (car ef) ef) k))))
 
 ;; Write-only handle: open my $fh, ">",  \$s   /   ">>", \$s
 (defclass p-string-output-stream
@@ -21756,13 +21791,54 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
           (psos-snap s) nil)
     ch))
 
+(defun %psos-put-utf8 (s code)
+  "Write the UTF-8 octets of character CODE (perl's lax encoder: any code)."
+  (flet ((put (b) (%psos-put s (code-char b)))
+         (cont (shift) (logior #x80 (logand (ash code (- shift)) #x3F))))
+    (cond ((< code #x80) (put code))
+          ((< code #x800) (put (logior #xC0 (ash code -6))) (put (cont 0)))
+          ((< code #x10000)
+           (put (logior #xE0 (ash code -12))) (put (cont 6)) (put (cont 0)))
+          (t (put (logior #xF0 (ash code -18)))
+             (put (cont 12)) (put (cont 6)) (put (cont 0))))))
+
+(defun %psos-put-char (s ch)
+  "Write CH through S's layer (#6240): a character the discipline carries as
+   one octet goes in as itself; under `:utf8' / `:encoding(UTF-8)' any other
+   goes in as its UTF-8; under another codec every character is encoded, and
+   one it cannot map is perl's PERLQQ text `\\x{HHHH}'.  On a BYTE handle a
+   character above 255 can only arrive past %p-out-string (which already gave
+   the whole string's UTF-8 and the warning): it goes in as its UTF-8 silently,
+   %p-wide-char-upgrade's answer on a file."
+  (let ((code (char-code ch))
+        (kind (psos-kind s)))
+    (cond ((and (< code 256) (eq kind :bytes)) (%psos-put s ch))
+          ((and (< code 128) (eq kind :utf8)) (%psos-put s ch))
+          ((or (eq kind :bytes) (eq kind :utf8)) (%psos-put-utf8 s code))
+          (t (let ((octs (handler-case
+                             (sb-ext:string-to-octets (string ch) :external-format kind)
+                           (error () nil))))
+               (if octs
+                   (loop for o across octs do (%psos-put s (code-char o)))
+                   (loop for c across (format nil "\\x{~(~4,'0x~)}" code)
+                         do (%psos-put s c)))))))
+  ch)
+
 (defmethod sb-gray:stream-write-char ((s p-string-stream-mixin) ch)
-  (%psos-put s ch))
+  (%psos-put-char s ch))
 
 (defmethod sb-gray:stream-write-string
     ((s p-string-stream-mixin) string &optional (start 0) end)
-  (loop for i from start below (or end (length string))
-        do (%psos-put s (char string i)))
+  ;; the layer read once per string; a character the discipline carries as
+  ;; one octet takes %psos-put directly (the print bench's whole path)
+  (let ((kind (psos-kind s)))
+    (loop for i from start below (or end (length string))
+          do (let* ((ch (char string i))
+                    (code (char-code ch)))
+               (if (or (and (< code 128) (eq kind :utf8))
+                       (and (< code 256) (eq kind :bytes)))
+                   (%psos-put s ch)
+                   (%psos-put-char s ch)))))
   string)
 
 (defmethod sb-gray:stream-line-column ((s p-string-stream-mixin)) nil)
@@ -21790,16 +21866,63 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
            t)))
 
 ;; --- read side of a readable in-memory handle ("<", "+<", "+>") -----------
+(defun %psos-decode-utf8 (text p)
+  "The character the UTF-8 octets of TEXT at P encode, and how many octets it
+   took.  A malformed or cut-off sequence -- or a character above 255, which
+   has no octet -- is read as the one character it is: perl's lax `:utf8'
+   hands such bytes over as they stand (#4624's reading for a file)."
+  (let* ((len (length text))
+         (b (char-code (char text p)))
+         (need (cond ((<= #xC2 b #xDF) 2) ((<= #xE0 b #xEF) 3)
+                     ((<= #xF0 b #xF4) 4) (t 1))))
+    (if (or (= need 1) (> (+ p need) len))
+        (values (char text p) 1)
+        (let ((code (logand b (case need (2 #x1F) (3 #x0F) (t #x07)))))
+          (loop for i from (1+ p) below (+ p need)
+                do (let ((c (char-code (char text i))))
+                     (if (<= #x80 c #xBF)
+                         (setf code (logior (ash code 6) (logand c #x3F)))
+                         (return-from %psos-decode-utf8 (values (char text p) 1)))))
+          (if (< code char-code-limit)
+              (values (code-char code) need)
+              (values (char text p) 1))))))
+
+(defun %psos-decode-codec (text p ef)
+  "The character codec EF decodes from the octets of TEXT at P, and how many
+   octets it took: the shortest run (up to 4) that decodes to one character;
+   none does -> the octet as itself."
+  (loop for n from 1 to (min 4 (- (length text) p))
+        do (let* ((octs (%p-octet-vector (subseq text p (+ p n)) nil))
+                  (str (and octs
+                            (handler-case
+                                (sb-ext:octets-to-string octs :external-format ef)
+                              (error () nil)))))
+             (when (and str (= (length str) 1))
+               (return-from %psos-decode-codec (values (char str 0) n)))))
+  (values (char text p) 1))
+
 (defmethod sb-gray:stream-read-char ((s p-string-input-stream))
   (let ((text (%psos-text s))
         (p    (psos-pos s)))
     (if (< p (length text))
-        (progn (setf (psos-pos s) (1+ p)) (char text p))
+        (let ((ch (char text p))
+              (kind (psos-kind s)))
+          (if (or (eq kind :bytes) (and (eq kind :utf8) (< (char-code ch) 128)))
+              (progn (setf (psos-pos s) (1+ p) (psos-last s) 1) ch)
+              ;; a decoding layer (#6240): one character from its octets
+              (multiple-value-bind (dch n)
+                  (if (eq kind :utf8)
+                      (%psos-decode-utf8 text p)
+                      (%psos-decode-codec text p kind))
+                (setf (psos-pos s) (+ p n) (psos-last s) n)
+                dch)))
         :eof)))
 
 (defmethod sb-gray:stream-unread-char ((s p-string-input-stream) ch)
   (declare (ignore ch))
-  (when (> (psos-pos s) 0) (decf (psos-pos s)))
+  ;; back over the OCTETS the last read took (a decoded character: several)
+  (setf (psos-pos s) (max 0 (- (psos-pos s) (psos-last s)))
+        (psos-last s) 1)
   nil)
 
 (defvar *p-open-output-streams* (make-hash-table :test 'eq :weakness :key)
@@ -22436,7 +22559,11 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
 (defun %p-layer-spelling (target)
   "TARGET's recorded layer spelling, else the one its format implies."
   (multiple-value-bind (sp found) (gethash target *p-layer-spelling*)
-    (if found sp (%p-ef-spelling (stream-external-format target)))))
+    (if found
+        sp
+        (%p-ef-spelling (if (%p-memory-stream-p target)
+                            (%psos-layer-ef target)
+                            (stream-external-format target))))))
 
 ;;; A MALFORMED byte sequence on a decoding input handle (task #4624).  perl
 ;;; never loses the read: the lax `:utf8` layer hands the octets over as a
@@ -22504,6 +22631,7 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
       ;; a standard handle whose DESCRIPTOR was closed: the synonym is open,
       ;; what it stands for is not -- no layers, as for any closed handle.
       ((not (open-stream-p target)) nil)
+      ((%p-memory-stream-p target) (cons "scalar" (%p-layer-spelling target)))
       ((not (sb-sys:fd-stream-p target)) (list "scalar"))
       (t
        (append (subseq (list "unix" "perlio") 0 (- 2 (%p-layer-pops target)))
@@ -23090,39 +23218,49 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
   "Open an in-memory string filehandle over TARGET-BOX (the scalar behind \\$s).
    A writable mode makes the stream the owner of the scalar's text (the
    :memfh cell, see the note above p-string-stream-mixin)."
-  ;; Layers are stripped for dispatch: the scalar already holds CL characters,
-  ;; so an encoding layer has nothing to translate here (task #171).
-  (let* ((mode-str (%p-split-open-mode (to-string mode)))
-         (box (if (p-box-p target-box) target-box (make-p-box target-box)))
-         (cur (%psos-scalar-text box)))
-    (flet ((writable (class text pos)
-             (let ((s (make-instance class :target box :pos pos)))
-               (%psos-adopt s text)
-               (%p-install-fh fh s)
-               t)))
-      (cond
-        ;; Write/truncate: the scalar becomes "" and the handle writes from 0.
-        ((string= mode-str ">") (writable 'p-string-output-stream "" 0))
-        ;; Read+write, truncate: like ">", but the handle can also be read back.
-        ((string= mode-str "+>") (writable 'p-string-io-stream "" 0))
-        ;; Append: keep the contents, write offset at the end.
-        ((string= mode-str ">>") (writable 'p-string-output-stream cur (length cur)))
-        ;; Read+write, APPEND: the same over the read+write class (probed 5.40.3:
-        ;; `$s="abc"; open $m,"+>>",\$s` gives tell() 3 and a print leaves
-        ;; "abcde").
-        ((string= mode-str "+>>") (writable 'p-string-io-stream cur (length cur)))
-        ;; Read+write, keep contents: position at start, reads see the current
-        ;; contents, writes overwrite/extend in place (Perl's "+<" on a scalar).
-        ((string= mode-str "+<") (writable 'p-string-io-stream cur 0))
-        ;; Read: an INPUT-ONLY stream positioned at the start over the scalar
-        ;; ITSELF -- a later write of the scalar is what the next read sees
-        ;; (probed 5.40.3).  It shares the mixin, so seek/tell/SEEK_END are the
-        ;; same code; what it does not share is the write side -- perl refuses
-        ;; a print on a read handle (task #590).
-        ((string= mode-str "<")
-         (%p-install-fh fh (make-instance 'p-string-input-stream :target box))
-         t)
-        (t (warn "Unsupported in-memory open mode: ~A" mode-str) nil)))))
+  ;; The mode's layers are a file's (task #6240): the same splitter gives the
+  ;; base mode, the format (`use open' defaults included) and the spelling
+  ;; get_layers reports; a layer no name answers to fails the open, ENOENT.
+  (multiple-value-bind (mode-str layers ef bad spelling)
+      (%p-split-open-mode (to-string mode))
+    (when bad
+      (return-from %p-open-memory (%p-io-errno-fail 2)))
+    (let* ((box (if (p-box-p target-box) target-box (make-p-box target-box)))
+           (cur (%psos-scalar-text box)))
+      (labels ((layered (s)
+               (%psos-set-layer s ef)
+               (when (plusp (length layers))
+                 (setf (gethash s *p-layer-spelling*) spelling))
+               s)
+             (writable (class text pos)
+               (let ((s (make-instance class :target box :pos pos)))
+                 (layered s)
+                 (%psos-adopt s text)
+                 (%p-install-fh fh s)
+                 t)))
+        (cond
+          ;; Write/truncate: the scalar becomes "" and the handle writes from 0.
+          ((string= mode-str ">") (writable 'p-string-output-stream "" 0))
+          ;; Read+write, truncate: like ">", but the handle can also be read back.
+          ((string= mode-str "+>") (writable 'p-string-io-stream "" 0))
+          ;; Append: keep the contents, write offset at the end.
+          ((string= mode-str ">>") (writable 'p-string-output-stream cur (length cur)))
+          ;; Read+write, APPEND: the same over the read+write class (probed 5.40.3:
+          ;; `$s="abc"; open $m,"+>>",\$s` gives tell() 3 and a print leaves
+          ;; "abcde").
+          ((string= mode-str "+>>") (writable 'p-string-io-stream cur (length cur)))
+          ;; Read+write, keep contents: position at start, reads see the current
+          ;; contents, writes overwrite/extend in place (Perl's "+<" on a scalar).
+          ((string= mode-str "+<") (writable 'p-string-io-stream cur 0))
+          ;; Read: an INPUT-ONLY stream positioned at the start over the scalar
+          ;; ITSELF -- a later write of the scalar is what the next read sees
+          ;; (probed 5.40.3).  It shares the mixin, so seek/tell/SEEK_END are the
+          ;; same code; what it does not share is the write side -- perl refuses
+          ;; a print on a read handle (task #590).
+          ((string= mode-str "<")
+           (%p-install-fh fh (layered (make-instance 'p-string-input-stream :target box)))
+           t)
+          (t (warn "Unsupported in-memory open mode: ~A" mode-str) nil))))))
 
 ;;; --- Fork-pipe opens: open FH, "|-" / "-|" [, CMD] (#70) -------------------
 ;;; (*p-pipe-pids* is declared up with the standard-handle helpers, which have
@@ -25226,8 +25364,9 @@ would consume, so it dies naming the stream (rule 12)."
 
    A handle that is NOT open fails in Perl with errno EBADF; replicate that —
    set $! and return false — so error-checking code (io/binmode.t test 9)
-   observes the right $!.  A handle with no OS descriptor (an in-memory
-   string handle) carries characters and has no format to change: true, no-op.
+   observes the right $!.  An in-memory handle changes its layer as a file
+   does, from the next write or read on (task #6240); another handle with no
+   OS descriptor has no format to change: true, no-op.
 
    THE LAYER STRING carries perl's own grammar, so the leading colon is
    optional: `binmode FH, \"utf8\"` is `binmode FH, \":utf8\"` (task #1224,
@@ -25248,18 +25387,24 @@ would consume, so it dies naming the stream (rule 12)."
               (target0 (%p-stream-target stream)))
           (multiple-value-bind (ef bad popped spelling)
               (let ((fd (and (sb-sys:fd-stream-p target0) (open-stream-p target0))))
-                (if fd
-                    (%p-layer-ef text +p-byte-external-format+
-                                 (stream-external-format target0)
-                                 (%p-layer-pops target0)
-                                 (%p-layer-spelling target0))
-                    (%p-layer-ef text +p-byte-external-format+ nil
-                                 (%p-layer-pops target0))))
+                (cond (fd
+                       (%p-layer-ef text +p-byte-external-format+
+                                    (stream-external-format target0)
+                                    (%p-layer-pops target0)
+                                    (%p-layer-spelling target0)))
+                      ((%p-memory-stream-p target0)
+                       (%p-layer-ef text +p-byte-external-format+
+                                    (%psos-layer-ef target0)
+                                    (%p-layer-pops target0)
+                                    (%p-layer-spelling target0)))
+                      (t (%p-layer-ef text +p-byte-external-format+ nil
+                                      (%p-layer-pops target0)))))
             (if bad
                 (%p-io-errno-fail 2)                              ; ENOENT
                 (let ((target target0))
                   (prog1
                       (cond
+                        ((%p-memory-stream-p target) (%psos-set-layer target ef) t)
                         ((not (sb-sys:fd-stream-p target)) t)
                         ;; ALREADY IN THAT DISCIPLINE: nothing to do.  EQUAL, not
                         ;; EQ — the byte format is a LIST, `(:latin-1 :replacement
@@ -25453,7 +25598,11 @@ would consume, so it dies naming the stream (rule 12)."
    character, 0 at EOF) rather than waiting for LEN (task #2559).  The offset,
    error and EBADF handling is read's (%p-read-impl with the reader swapped):
    IO errors return undef, perl-semantic errors (negative length, offset
-   outside string) die."
+   outside string) die.  An in-memory handle has no descriptor: perl's
+   sysread there is undef with $! = EBADF (probed 5.40.3, #6240)."
+  (let ((s (and (not (%p-fh-tie fh)) (%p-live-stream fh))))
+    (when (and s (%p-memory-stream-p (%p-stream-target s)))
+      (return-from %p-sysread-impl (progn (%p-io-errno-fail 9) *p-undef*))))
   (%p-read-impl fh buf len offset #'%p-read-available))
 
 (defmacro p-sysread (fh buf &rest args)
@@ -25491,6 +25640,11 @@ would consume, so it dies naming the stream (rule 12)."
     ;; one answers NIL for every error, which would turn perl's die into a
     ;; quiet false (#1115).
     (let ((stream (%p-live-stream fh)))
+      ;; An in-memory handle has no descriptor: perl's syswrite there is
+      ;; undef with $! = EBADF and writes nothing, before any wide-character
+      ;; test (probed 5.40.3, #6240).
+      (when (and stream (%p-memory-stream-p (%p-stream-target stream)))
+        (return-from %p-syswrite-impl (%p-io-errno-fail 9)))
       (when (and stream (%p-byte-stream-p stream) (%p-wide-char-p str))
         (p-die "Wide character in syswrite")))
     (handler-case

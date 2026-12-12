@@ -647,4 +647,45 @@ open \$fh, '<:utf8', '$bad' or die; my \@l = <\$fh>; close \$fh;
 print "lines=", scalar(\@l), "\\n";
 PL
 
+# ── #6240 (s550b) — an in-memory handle HAS LAYERS: its scalar holds OCTETS,
+# and the layer from the open mode, a binmode or `use open` encodes on the way
+# in and decodes on the way out, exactly as on a file; a raw handle given a
+# wide string writes its whole UTF-8 and warns `Wide character`; tell / seek
+# count octets; sysread / syswrite there are undef with $! = EBADF (it has no
+# descriptor).  Every value perl 5.40.3's (probed).  Inverse: the base stored
+# CHARACTERS (`enc=2665`), never warned, decoded nothing (`list3=c3 a9 ..`) and
+# wrote through syswrite.
+is(run_cl(<<'PL'), 'enc=e2 99 a5|meth=e2 82 ac|raw=61 c3 a9 e2 80 99[Wide character in print]|oct=61 e9|say=e2 80 99 0a e9[Wide character in say]|bin=e9 c3 a9 e9|app4=c3 a9 c3 a9|tell3=5a a9 78|u16=41 00 e9 00|dbl=22 c3 a2 c2 82 c2 ac 22|sysundef9=|scalar,encoding(utf-8-strict),utf8=' . "\n", q{#6240 an in-memory handle encodes through its layer: open mode, IO::Handle, a raw wide print warns, binmode mid-stream, append, tell, UTF-16, syswrite, get_layers});
+sub hx { join " ", map { sprintf "%02x", ord } split //, $_[0] }
+my $w = ""; $SIG{__WARN__} = sub { $w .= ($_[0] =~ /^(Wide character in \w+)/ ? "[$1]" : "[other: $_[0]]") };
+my @r;
+sub row { push @r, "$_[0]=" . hx($_[1]) . $w; $w = "" }
+{ open my $fh, ">:encoding(utf8)", \(my $o = "") or die; print $fh "\x{2665}"; close $fh; row("enc", $o) }
+{ require IO::Handle; open my $fh, ">:utf8", \(my $o = "") or die; $fh->print("\x{20ac}"); close $fh; row("meth", $o) }
+{ open my $fh, ">", \(my $o = "") or die; print $fh "a\x{e9}\x{2019}"; close $fh; row("raw", $o) }
+{ open my $fh, ">", \(my $o = "") or die; print $fh "a\x{e9}"; close $fh; row("oct", $o) }
+{ use feature 'say'; open my $fh, ">", \(my $o = "") or die; say $fh "\x{2019}"; printf $fh "%s", "\x{e9}"; close $fh; row("say", $o) }
+{ open my $fh, ">", \(my $o = "") or die; print $fh "\x{e9}"; binmode $fh, ":utf8"; print $fh "\x{e9}"; binmode $fh; print $fh "\x{e9}"; close $fh; row("bin", $o) }
+{ my $o = "\xc3\xa9"; open my $fh, ">>:encoding(UTF-8)", \$o or die; print $fh "\x{e9}"; close $fh; row("app" . length($o), $o) }
+{ open my $fh, ">:utf8", \(my $o = "") or die; print $fh "\x{e9}x"; my $t = tell $fh; seek $fh, 0, 0; print $fh "Z"; close $fh; row("tell$t", $o) }
+{ open my $fh, ">:encoding(UTF-16LE)", \(my $o = "") or die; print $fh "A\x{e9}"; close $fh; row("u16", $o) }
+{ my $e = "\x{20ac}"; utf8::encode(my $b = $e); open my $fh, ">:utf8", \(my $o = "") or die; print $fh qq{"$b"}; close $fh; row("dbl", $o) }
+{ open my $fh, ">", \(my $o = "") or die; my $n = syswrite $fh, "abc"; row("sys" . (defined $n ? $n : "undef") . ($!+0), $o) }
+{ open my $fh, ">:encoding(UTF-8)", \(my $o = "") or die; row(join(",", PerlIO::get_layers($fh)), "") }
+print join("|", @r), "\n";
+PL
+is(run_cl(<<'PL'), 'list3=e9 0a 2019 0a 6c 61 73 74|getc=e9 2019 7a tell=2,5 eof=0|bin=e9 0a|raw=c3 a9 0a|read2=61 e9/62 63|rw=c3 a9 63 64 65 66/63 64 65 66|u16=41 e9|sysr=undef' . "\n", q{#6240 an in-memory handle decodes through its layer: readline list, getc / tell / eof, binmode, :raw, read, +<, UTF-16, sysread});
+sub hx { join " ", map { sprintf "%02x", ord } split //, $_[0] }
+my @r;
+{ my $o = "\xc3\xa9\n\xe2\x80\x99\nlast"; open my $fh, "<:encoding(UTF-8)", \$o or die; my @l = <$fh>; push @r, "list" . scalar(@l) . "=" . hx(join "", @l) }
+{ my $o = "\xc3\xa9\xe2\x80\x99z"; open my $fh, "<:utf8", \$o or die; my $c = getc $fh; my $t = tell $fh; my $c2 = getc $fh; my $t2 = tell $fh; my $e = eof($fh) ? 1 : 0; my $c3 = getc $fh; push @r, "getc=" . hx("$c$c2$c3") . " tell=$t,$t2 eof=$e" }
+{ my $o = "\xc3\xa9\n"; open my $fh, "<", \$o or die; binmode $fh, ":utf8"; my $l = <$fh>; push @r, "bin=" . hx($l) }
+{ my $o = "\xc3\xa9\n"; open my $fh, "<:raw", \$o or die; my $l = <$fh>; push @r, "raw=" . hx($l) }
+{ my $o = "a\xc3\xa9bc"; open my $fh, "<:utf8", \$o or die; my $n = read($fh, my $buf, 2); local $/; my $rest = <$fh>; push @r, "read$n=" . hx($buf) . "/" . hx($rest) }
+{ my $o = "abcdef"; open my $fh, "+<:utf8", \$o or die; print $fh "\x{e9}"; my $l = <$fh>; close $fh; push @r, "rw=" . hx($o) . "/" . hx($l) }
+{ my $o = "A\x00\xe9\x00"; open my $fh, "<:encoding(UTF-16LE)", \$o or die; local $/; my $s = <$fh>; push @r, "u16=" . hx($s) }
+{ my $o = "x\xc3\xa9y"; open my $fh, "<", \$o or die; my $n = sysread $fh, my $b, 2; push @r, "sysr=" . (defined $n ? $n : "undef") }
+print join("|", @r), "\n";
+PL
+
 done_testing();
