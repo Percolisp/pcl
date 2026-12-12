@@ -243,6 +243,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [A `use constant` whose NAMES are computed: the bareword in five positions (s548d, listed)](#ns-computed-constant-names)
 * [A no-strict bareword that names a sub only at RUN time, or one an import makes invisibly (s550a, listed)](#ns-bareword-run-time-sub)
 * [`version->new` of a v-string LITERAL keeps no original text (s550a, listed)](#ns-version-vstring-literal)
+* [The value of an eval text whose LAST statement does nothing at run time (s550e, listed)](#ns-eval-tail-compile-time)
 * [PerlIO layer stacks and `PerlIO::get_layers`](#perlio-layer-stacks-and-perlioget_layers)
 * [`Hash::Util` bucket statistics](#hashutil-bucket-statistics)
 * [`${^MAX_NESTED_EVAL_BEGIN_BLOCKS}`](#max_nested_eval_begin_blocks)
@@ -422,7 +423,10 @@ the s522 ruling, task #1510 / #3511 / #3321):
   variables with a cell (`our` / qualified scalars, arrays, hashes; `@ISA`
   when non-empty, `$a`/`$b` when they hold a value) and filehandles — so
   `keys`, `exists`, `scalar %{"Pkg::"}` answer as perl does.
-* **Sub values.**  A sub's element is its code ref.
+* **Sub values.**  A sub's element is its code ref.  (perl: the glob.)  So core
+  NEXT.pm's `*{$stash->{m}}{CODE}` finds nothing: `$self->NEXT::m()` reaches NEXT's AUTOLOAD (s550e,
+  #6331) and then returns quietly where perl calls the next `m`; `NEXT::DISTINCT` and `EVERY::LAST`
+  differ beyond that (listed s550e, rare: met in no sample).
 * **Deleting a sub** writes through, in every spelling — `delete $Pkg::{n}`,
   `delete @Pkg::{LIST}`, `delete @{"Pkg::"}{LIST}`, through a `\%{"Pkg::"}`
   ref: each snapshot is registered in `*p-stash-pkg-table*` and `p-delete` (the
@@ -2026,7 +2030,9 @@ its string without asking (#266's ruling), so `Wq` above is the string where
 perl calls the glob-installed sub.  The ordinary cases agree: a sub declared
 above, a `use` whose exports are readable, a constant, a word no sub ever
 names (`use Class::Constant ZERO, ONE;`, `my @x = (FOO, BAR)`, `my $y =
-Foo;`).
+Foo;`).  The same question in a FILEHANDLE slot (listed s550e, rare): with
+`sub FH { ... }` defined, perl compiles `open(FH, "<", $f)` as a CALL of `FH` (the handle is the
+name the sub returns) and a later `<FH>` reads nothing; PCL opens the bareword handle `FH`.
 
 **Rationale:** what exists at the moment a word is compiled is a run-time fact
 of perl's single pass that a whole-unit parse cannot replay
@@ -2882,7 +2888,9 @@ consequences, both measured (s538b):
   reclaimed early too.
 perl also destroys an object held by a file-level lexical before the `END` blocks; PCL
 destroys it after them.  perl calls `IO::Handle::DESTROY` / `UNIVERSAL::DESTROY` for the
-standard handles' IO objects at exit; PCL does not.
+standard handles' IO objects at exit; PCL does not.  An EXPLICIT method call `$obj->DESTROY()` (or
+`$obj->P::DESTROY()`) on a class with no `DESTROY` does not reach `AUTOLOAD` (perl: it does, like any
+method name); the exit-time destruction does (listed s550e, rare).
 
 **Rationale:** a GC finalizer runs after the object is gone (no `$self` to pass), and
 reference counts on every container would tax every program (`docs/scope-exit-destroy-design.md`
@@ -4334,6 +4342,33 @@ the sibling entry above, the unit is the eval — a discarded emission cannot
 carry a run-time form, and `$@` is where perl puts a compile error too.
 
 **Owner:** task #242.
+
+<a id="ns-eval-tail-compile-time"></a>
+## The value of an eval text whose LAST statement does nothing at run time (s550e, listed)
+
+**Perl behaviour:** an `eval STRING` (or `do FILE`) whose text ends in a
+statement that does nothing at run time -- a `use`, a `BEGIN` block, a
+named `sub`, a `package NAME;` -- answers by context: in LIST context the
+empty list, in SCALAR context the value of the last statement that RAN.
+A text with no run-time statement at all is the empty list / undef in both:
+
+    my @l = eval "1; use strict;";             # perl: ()   PCL: (1)
+    my @l = eval "7; sub zz {1}";              # perl: ()   PCL: (7)
+    my $s = eval "my \$q = 8; package Bar;";   # perl: 8    PCL: undef
+    my @l = eval "\n# comment\n";              # perl: ()   PCL: ()  (s550e, #6403)
+
+**PCL behaviour:** a text with NO run-time statement is the empty list /
+undef (s550e, task #6403: it used to answer the symbol of a head form).  A
+text with a run-time statement BEFORE a compile-time tail answers that
+statement's value in both contexts; `my ...; package NAME;` at the end
+answers the empty list.  `1; package Foo;` is the separate refusal
+[String eval with multiple package sections](#ns-eval-multi-package).
+
+**Rationale:** listed by the census rule (rare: a text that ends in a
+declaration is a module body, read for its side effects, and `require`
+checks a module's TRUE value, which the ordinary `1;` before the
+declarations already gives -- met in no sample).  Probes: s550e
+`m2/p06-mixed.pl` (perl 5.40.3).
 
 <a id="ns-form-above-64k"></a>
 ## A single generated top-level form above 64k characters

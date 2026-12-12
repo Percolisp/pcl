@@ -2084,6 +2084,13 @@ than store one — the reader side, `to-string`, promises a string to every
 consumer, and a double reaching `sprintf`'s width padding killed whole
 programs (#1230/#1245).
 
+**A store INTO `$!` reads the value's NUMBER, a dualvar's numeric half
+included** (normative, s550e, task #6332): `(setf (p-errno-string) V)` takes
+`(to-number V)` -- `box-nv`, which answers a dualvar's independent half --
+never the number of its string.  `my $e = $!; ...; $! = $e` restores the
+errno (core IO::Socket's `connect` saves and restores it around its cleanup:
+reading the string half made the refused connect's `$!` empty).
+
 ### 3.2b Interpolation extent — which text belongs to a `$`/`@` reference inside a dq string, regex or heredoc (normative, s426)
 
 ONE reader decides it — `Pl/InterpScan.pm` (`scan_one`), consumed by the
@@ -3863,7 +3870,14 @@ branch or tail bare block, a body whose last statement is `()`, and
 context, undef in scalar — never raw `nil`, which a list site keeps as ONE
 undef element.  A signature's parameter binding is not the body's value
 (`sub f ($x) { }` returns the empty list too, #752).  `p-return-empty` does not
-throw, so it carries no `:nonlocal_exit.return` obligation.
+throw, so it carries no `:nonlocal_exit.return` obligation.  **An eval-mode
+unit -- the text of an `eval STRING`, a `do FILE` -- with NO run-time
+statement is the same value** (s550e, task #6403): blank, comments only, `;`,
+POD, `__END__`, `use strict;` alone lower their last section's run-time part
+as `(p-return-empty)` (`Parser2` section loop), never the unit's head forms,
+whose last value (a `defvar`'s symbol) used to be the eval's answer.  A text
+whose compile-time-only LAST statement follows a run-time one is listed
+(not-supported ns-eval-tail-compile-time).
 
 ```lisp
 (p-sub pl-hook (&rest %_args) (:writes-args nil :needs ())
@@ -5425,6 +5439,19 @@ standard handles and ARGV / ARGVOUT keep their own IO localization.
 
     sub mk { my $fh = do { local *FH; *FH }; $fh }   # two calls, two handles
     sub openit { local *FH; open FH, "<", $_[0]; return *FH }   # the GP survives
+
+**A valued `local *NAME = VALUE` whose VALUE designates NAME's OWN glob keeps
+the glob** (normative, s550e, task #6402).  perl saves the GP and then installs
+VALUE's GP -- the SAME one -- so FH's slots and open handle stay, and what the
+scope does to them persists past it.  `*FH`, `\*FH`, the string `"FH"` and a
+copy `my $g = *FH` all designate it (`%p-glob-rhs-self-p`); the three valued
+forms (`p-local-glob`, `p-local-glob-if`, `p-local-glob-dynamic`) ask
+`%p-local-glob-rhs-kind`, which answers `:none` for that case -- nothing is
+cleared, nothing assigned.  The two-statement spelling `local *FH; *FH =
+shift` gives the localized EMPTY glob in perl too (`@_` aliases the GV that
+`local` emptied), and PCL agrees.
+
+    sub rd { local *FH = shift; scalar <FH> }   open FH, "<", $f;  rd(*FH)   # reads FH's next line
 
 `foreach $pkgvar (LIST)` is an *implicit* `local` of the loop variable —
 the body and everything it calls see the current element, and the old
