@@ -404,16 +404,16 @@ from the review rounds".
 
 ## Test Status -- CURRENT NUMBERS
 
-**s550, 2026-12-12: main = MAIN-READY-142 `0d29f763` (generation v2-19300; s543 .. s550 merged -99 .. -142; -142 = s550b: `docs/session-log.md`).**  Gate
-**382 files / 12,890 rows `Result: PASS`**; full
-sweep **TOTAL passing 18,837**, GATE clean; corpus-diff population 111
+**s550, 2026-12-12: main = MAIN-READY-143 `ca8bceb9` (generation v2-19600; s543 .. s550 merged -99 .. -143; -143 = s550e: `docs/session-log.md`).**  Gate
+**382 files / 12,895 rows `Result: PASS`**; full
+sweep **TOTAL passing 18,840**, GATE clean; corpus-diff population 111
 files; ir-conform 337 / 0; ir-host-leak 31; **EVERYDAY 116 of 122
-(95.1 %)**; **ROSETTA 626 of 650 (96.3 %; the held-out corpus)**; **PWC-A 457 of 472 (96.8 %)** (Perl Weekly Challenge, confined; `docs/rosetta-plan.md` 7); **PWC-IN 236 of 242 (97.5 %)** (KIND 2: input scripts, no arguments, empty STDIN; first run 230; section 8); **CPAN-R 99 of 135 distributions (73.3 %; files 331 of 426)** (KIND 3: pure-Perl CPAN distributions` own tests; first run 63; ceiling about 85 %: `docs/method-review-s550.md`; section 9); **3 live IN silent wrongs of ORDINARY code + 114 of rare spellings** (`tools/task-triage.pl`; exit criterion 1 counts the FIRST);
+(95.1 %)**; **ROSETTA 626 of 650 (96.3 %; the held-out corpus)**; **PWC-A 457 of 472 (96.8 %)** (Perl Weekly Challenge, confined; `docs/rosetta-plan.md` 7); **PWC-IN 236 of 242 (97.5 %)** (KIND 2: input scripts, no arguments, empty STDIN; first run 230; section 8); **CPAN-R 99 of 135 distributions (73.3 %; files 331 of 426)** (KIND 3: pure-Perl CPAN distributions` own tests; first run 63; ceiling about 85 %: `docs/method-review-s550.md`; section 9); **2 live IN silent wrongs of ORDINARY code + 114 of rare spellings** (`tools/task-triage.pl`; exit criterion 1 counts the FIRST);
 CPAN board (s550d: loads with RECOVERY, 35 `*ABORT*` files; on -141, s550b`s 11 files on -142): **733 PASS / 150 PARTIAL / 17 FAIL / 67 SKIP of 967 files, 110,182 ok / 1,166 not ok**; the companion (round s550r, on -140): `--all --quick` 135 OK / 104 XDIFF / 232 DIFF of 528, the full run 136 OK / 104 XDIFF / 235 DIFF, 0 NEW / 0 FIXED / 0 LOST; PPI `pcl` =
 `d4630fb3` (163 commits over upstream, 67 groups, 78 catalogued mis-lexes
 fixed at the source;  the PPI
 program is CLOSED: `docs/ppi-fix-at-source-s527.md` section 11).
-**THE MAIN LOOP since s545 is a sample of a KIND of real program** (`docs/method-review-s545.md`, `docs/DECIDED.md` `## s545`).  **IN FLIGHT (s550): s550c (#6372), s550e (#6402 #6403 #6332 #6331 #6330); notes: `briefs-and-rules-for-claude-subagents/s550/PAUSE-s550.md`.**  Line tracking costs a median
+**THE MAIN LOOP since s545 is a sample of a KIND of real program** (`docs/method-review-s545.md`, `docs/DECIDED.md` `## s545`).  **IN FLIGHT (s550): s550c (#6372), s550f (#1689 #2013 #6262 #6146 #2266); notes: `briefs-and-rules-for-claude-subagents/s550/PAUSE-s550.md`.**  Line tracking costs a median
 +0.8 % on the bench (the counting loops +16 %: #5103) and +11 % emitted text
 (`docs/caller-implementation.md` "What it costs").  Known default-build limits
 flagged to the USER: `DESTROY` runs at program exit only; a filehandle that

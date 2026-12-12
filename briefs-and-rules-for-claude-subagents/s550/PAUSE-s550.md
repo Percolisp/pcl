@@ -252,3 +252,35 @@ Then THE ROUND is due.
 * FILED #6480 (ordinary, IN): which module and form, then the same table on s550c's tree (its members 4 and 5
   lower exactly this work).  A red CI whose ONLY failure is this row with that text is #6480: re-run the job.
 * TO DO at s550c's merge: `review/ci-heap/measure.sh` with s550c's tree as the second side.
+
+## 23:30  THE CI ROW, BISECTED: s550b added 3 %, s550c halves it (#6480 corrected)
+* CI failed the same row three runs in a row on -142's code (a fourth passed) after a green day on -141: my
+  "measured and killed" of 23:10 was TOO STRONG -- 128 MB steps cannot see a 3 % shift.  The bisection
+  (`review/ci-heap/bisect.log`, cold cache, 16 MB steps), the smallest heap at which the row's program loads:
+  -141 934 MB; main (-142) 964 MB; s550c's branch head 484 MB.  The row sat at 91 % of the heap before s550b, s550b
+  took it to 94 %, s550c's tree brings it to 47 %.  s550b stays; s550c's merge is the fix.
+* ASKED OF s550c: which member moved it, and a guard row (the cold load under `PCL_DYNAMIC_SPACE_MB=640`); it
+  closes #6480.  UNTIL s550c MERGES a red CI whose ONLY failure is `use-base-phase-01.t` row 2 with `Heap
+  exhausted` is #6480.
+* LESSON: a threshold question is answered by bisecting the threshold, not by two coarse points around it.
+
+## 23:45  s550e MERGED = MAIN-READY-143 (code `ca8bceb9`, generation v2-19600)
+* My probes perl -> main -> tree, one file per member (`review/p-e/`: a valued local on its own glob 8 lines, an
+  eval text with no statement 13, `$!` 7, a qualified name's AUTOLOAD 10, VERSION with an object 8): main differs
+  in 6 / 10 / 3 / 10 / 5, the tree in none (byte-identical).  Rule 9a: the one name in the runtime diff is the
+  class `version` in UNIVERSAL::VERSION's object test -- perl's own core names it there (ISA_VERSION_OBJ): accepted.
+* The rebase: two conflicts, both docs (DECIDED and the session log: s550d's and s550e's new sections, both
+  kept, the newer on top); the compiler and the runtime identical to the measured tree.
+* The merge gate on merged main (`review/merge-gate-143.log`, END rc=0 23:40:23): gate 382 / 12,895 PASS, ROSETTA
+  626 of 650, EVERYDAY 116 of 122 (both runs); both history rows in.
+* Its numbers: sweep TOTAL 18,837 -> 18,840; companion `op/method.t` +2 rows; CPAN-R two files identical
+  (Class-Role, Alvis-Pipeline 0-creation); no cost flag left.  #6330 #6331 #6332 closed with their rows; #6402
+  #6403 FIXED, DONE-pending: their rows come with s550c's baseline edit -- s550c is told to run the two
+  Digest-SHA-PurePerl files after its rebase and close them.  Listed: `ns-eval-tail-compile-time` (new), three
+  entries extended (core NEXT.pm still skips the next class: a stash element is a code ref -- ns-live-stash-hashes).
+* GENERATIONS: s550c is told to take **v2-19800** at its rebase (its v2-19400 is below main's 19600 now; MY
+  choice for a clean cache key after a code rebase, not a rule -- CLAUDE.md says a batch keeps its number);
+  s550f holds 19700.
+* TOLD: s550c and s550f "main is now".  Running: s550c (a code rebase, then its bars again), s550f.
+  THE ROUND is due after s550c merges.  The third slot is free: the next brief needs my design note first
+  (#2610 + #4793; #1924).
