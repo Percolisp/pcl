@@ -417,7 +417,7 @@ run 136 OK / 104 XDIFF / 235 DIFF, 0 NEW / 0 FIXED / 0 LOST against the edited b
 `d4630fb3` (163 commits over upstream, 67 groups, 78 catalogued mis-lexes
 fixed at the source;  the PPI
 program is CLOSED: `docs/ppi-fix-at-source-s527.md` section 11).
-**THE MAIN LOOP since s545 is a sample of a KIND of real program** (`docs/method-review-s545.md`, `docs/DECIDED.md` `## s545`).  **IN FLIGHT (s550): s548e (Moo on the board); next: THE ROUND, then the plan of `docs/method-review-s550.md` 7; notes: `briefs-and-rules-for-claude-subagents/s550/PAUSE-s550.md`.**  Line tracking costs a median
+**THE MAIN LOOP since s545 is a sample of a KIND of real program** (`docs/method-review-s545.md`, `docs/DECIDED.md` `## s545`).  **IN FLIGHT (s550): s550a (kind 3`s head), s550r (THE ROUND; the board holds Moo since s548e: 967 files); next: the plan of `docs/method-review-s550.md` 7; notes: `briefs-and-rules-for-claude-subagents/s550/PAUSE-s550.md`.**  Line tracking costs a median
 +0.8 % on the bench (the counting loops +16 %: #5103) and +11 % emitted text
 (`docs/caller-implementation.md` "What it costs").  Known default-build limits
 flagged to the USER: `DESTROY` runs at program exit only; a filehandle that

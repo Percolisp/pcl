@@ -58,6 +58,26 @@
   then, else it reports the board half OPEN and I decide.
 * Running: s548e (Moo on the board), s550a (the fix batch), s550r (the round).
 
+## 16:00  s548e MERGED (`16fcc02c`; baselines + docs only, no code, no MAIN-READY number)
+* Moo-2.005005-0 is on the CPAN board: alone 49 PASS / 14 PARTIAL / 8 FAIL of 71, 712 ok / 34 not ok (perl: 841
+  rows); 45 rows blessed by hand.  The board with Moo: 726 / 142 / 32 / 67 of 967, 111,042 ok / 1,142 not ok; the
+  30 old dists alone 677 / 128 / 24 / 67 of 896, 110,330 ok / 1,108 not ok (the round s547r read 675 / 130 / 24 / 67,
+  109,326 / 1,119).  The run is kept under `~/pcl-agent-scratch/s548/s548e/board-run/` = the round`s board half.
+* ONE old row moved: Try-Tiny `finally.t` ran 16 of 30 (26 on -137, 11 on -138).  The board runs the dist`s OWN
+  Try::Tiny (`-I` wins), whose `finally` is a guard`s DESTROY; a collection before exit reclaims the guards (the
+  second bullet of ns-destroy-gc: listed).  MY CHECKS: the batch`s probe `p/dg3.pl` perl -> main (the first guard`s
+  DESTROY never runs on main); an ordinary `try / catch / finally` program through PCL`s shim runs every finally
+  in place, as perl -- so this is the board`s face, not what a user of Try::Tiny meets.
+* My review: the diff is baselines + docs only; the rebase onto main clean; verdict-register (strict) + the three
+  tools/t baseline tests + the size guard PASS on the rebased tree (156 tests); the batch`s full gate 382 / 12,872
+  PASS was on its tree before the rebase (main`s side of the rebase is records).
+* FOR THE NEXT MOO BRIEF: #6302 (a blessed `&{}` object as isa / coerce: Type::Tiny`s kind), #6305 (`A::B::SUPER::m`),
+  #6301 (`use` in an anonymous block) -- all ordinary.  Seen, not reduced: an SBCL style-warning "undefined function
+  Class::MOP::pl-get_metaclass_by_name" on STDERR in some Moo files under the board runner only.
+* FOR THE OWNER (not blocking): `no Moo;` is on the board now (5 rows, ns-no-module-unimport, #5602); the entry said
+  no board dist used it.  It stays listed; whether `no Moo;` / `no Moose;` should be honoured is the owner`s to re-read.
+* The worktree `agent-ad4872249e07a391d` is archived and removed.
+
 ## At s548d's merge
 As `s549/resume-after-stop.md` "At s548d's merge": my probes, rebase, fast-forward, the merge gate
 (`~/pcl-agent-scratch/s549/review/merge-gate.sh`), records (CLAUDE.md Test Status is at the size limit: shorten

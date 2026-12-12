@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-12",
+   "description" : "FILED s550a (Opus 5.5, 2026-12-12), found by a neighbour probe of member 1 (#6145: qv / version->declare in lib/version.pm).  PRE-EXISTING: the base (61cc4dae) gives the same answer with `version->new`; #6145 only makes the qv / declare spellings reach it.\n\nREPRODUCER (own, probed perl 5.40.3 / base 61cc4dae / tree):\n    package Foo; use version; our $VERSION = version->new('1.2.3');\n    package main;\n    eval { Foo->VERSION('1.2.0'); 1 } or print \"E1: $@\";\n    eval { Foo->VERSION('1.3'); 1 } or print \"E2: $@\";\n    print \"done\\n\";\n  perl: E2: Foo version 1.3 required--this is only version 1.2.3 at ... line 4. / done\n  PCL : E1: Invalid version format (non-numeric data) at ... line 3. / E2: the same / done\n\nMECHANISM (read, not changed): cl/pcl-runtime.lisp pl-VERSION (UNIVERSAL::VERSION, ~line 48130) takes `have` = (unbox raw) -- for a reference that is the referent hash -- and %p-version-check reads it with to-string, which is not the overload-aware box-sv; so a blessed version object reads as HASH(0x...) and %p-version-parts answers NIL.  perl's universal_version uses a version object as it is (sv_derived_from \"version\") and upg_version()s anything else (stringification with overloading).  The fix is in the runtime (core semantics): read $VERSION's string (and REQ's) through the box, so the \"\" overload answers, and print that string in the \"required--this is only version\" message (perl: \"this is only version v0.004\" for a declare('0.004') object).\n",
+   "found_by" : "neighbour probe",
+   "frequency" : "ordinary",
+   "frequency_reason" : "`our $VERSION = qv(...)` / `version->declare(...)` is what version.pm documents for a module VERSION (Math-PRBS, Path-Trim in CPAN-R), and `use Module MINVERSION` of such a module is the ordinary way to depend on it; not measured in a sample yet",
+   "id" : "6330",
+   "status" : "pending",
+   "subject" : "LOUD: `Class->VERSION(REQ)` (and so `use Class REQ`) dies \"Invalid version format (non-numeric data)\" when the class's $VERSION is a version OBJECT (version->new / qv / declare) -- UNIVERSAL::VERSION reads the object without its \"\" overload",
+   "triage" : "in",
+   "triage_reason" : "UNIVERSAL::VERSION is core; a module whose $VERSION is a version object cannot be required with a minimum version"
+}
