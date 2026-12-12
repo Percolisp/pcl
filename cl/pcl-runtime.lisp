@@ -42472,7 +42472,8 @@ would consume, so it dies naming the stream (rule 12)."
                      (p-die (format nil "CORE::~A is not a known built-in" meth-part))))))
             ;; General PKG::method — look up pl-METHOD in that package, then
             ;; in PKG's @ISA chain: perl's lookup starts at PKG and inherits
-            ;; (`$o->Parent::m` with m defined in Parent's own parent).
+            ;; (`$o->Parent::m` with m defined in Parent's own parent); found
+            ;; nowhere, PKG's AUTOLOAD (#6331, %p-qualified-method-missing).
             (target-pkg
              (let* ((msub (%pcl-cl-sub-name meth-part))
                     (fn (find-symbol msub target-pkg)))
@@ -42480,7 +42481,9 @@ would consume, so it dies naming the stream (rule 12)."
                  (return-from p-method-call (apply fn resolved-obj args)))
                (let ((inherited (%pcl-find-method-in-chain pkg-part msub)))
                  (when inherited
-                   (return-from p-method-call (apply inherited resolved-obj args))))))
+                   (return-from p-method-call (apply inherited resolved-obj args))))
+               (return-from p-method-call
+                 (%p-qualified-method-missing pkg-part meth-part resolved-obj args))))
             ;; Package not found — give proper error instead of falling through
             (t
              (p-die (format nil "Can't locate object method \"~A\" via package \"~A\" (perhaps you forgot to load \"~A\"?) at - line 1.~%"
@@ -42698,6 +42701,24 @@ would consume, so it dies naming the stream (rule 12)."
         (return-from %pcl-dispatch-autoload
           (values (apply (cdr al-info) obj args) t)))))
   (values nil nil))
+
+(defun %p-qualified-method-missing (pkg-part meth-part obj args)
+  "A QUALIFIED method name `PKG::m' whose PKG exists found no m in PKG or its
+   @ISA (task #6331).  perl's gv_fetchmethod_autoload then takes the steps
+   the unqualified lookup takes, from PKG: `import' / `unimport' answer
+   nothing; else PKG's AUTOLOAD (inherited too) runs with $AUTOLOAD = PKG::m
+   (%pcl-dispatch-autoload, the ONE step both paths share: core NEXT.pm's
+   `$self->NEXT::m()' and EVERY:: dispatch only through it); else perl's die,
+   naming m and PKG -- the call used to fall through to the unqualified walk
+   and die naming `PKG::m' via the invocant's class."
+  (if (or (string-equal meth-part "import") (string-equal meth-part "unimport"))
+      (%pcl-no-op-import-result)
+      (multiple-value-bind (result found)
+          (%pcl-dispatch-autoload pkg-part meth-part obj args)
+        (if found
+            result
+            (p-die (format nil "Can't locate object method \"~A\" via package \"~A\" at - line 1.~%"
+                           meth-part pkg-part))))))
 
 ;;; Package name conversion utilities for inheritance
 (defun perl-pkg-to-clos-class (name)

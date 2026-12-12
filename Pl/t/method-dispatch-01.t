@@ -59,7 +59,7 @@ sub run_cl {
     return $out;
 }
 
-plan tests => 9;
+plan tests => 10;
 
 # ── 1. dispatch stays live under runtime redefinition (#73) ───────────────
 # One SBCL launch: each line is one requirement the fast path must not break.
@@ -268,3 +268,32 @@ EOF
 is(run_cl($qualified_super),
    "1 Foo::Kid\n2 Base::m(Foo::Kid)\n3 Foo::Kid::m\n4 Base::m(Other)\n5 Foo::Kid::m\n6 auto[Foo::Kid::SUPER::zap]\n7 shaped\n8 Base::m(A::B::C)\n9 who(A::B::C)\n",
    "#6305 A::B::SUPER::m searches A::B's parents from any package (literal, string, three parts, AUTOLOAD, a missing class); a string SUPER::m is the caller's; a qualified name inherits");
+
+# ── 5. a QUALIFIED method name reaches AUTOLOAD (#6331, s550e) ─────────────
+# perl's gv_fetchmethod_autoload: a name with `::` starts the lookup in the
+# named package and its @ISA; found nowhere, that package's AUTOLOAD
+# (inherited too) runs with $AUTOLOAD = the qualified name -- the step the
+# unqualified lookup takes (core NEXT.pm, a pseudo-package with only an
+# AUTOLOAD: Class::Role's PARENTCLASS).  import / unimport answer nothing;
+# with no AUTOLOAD perl's die names the method and the package (it named
+# "S::zed" via the invocant's class).  Expected = perl 5.40.3's output.
+my $qualified_autoload = <<'EOF2';
+package R; our $AUTOLOAD; sub AUTOLOAD { "R[$AUTOLOAD](@_[1..$#_])" }
+package P; our @ISA = ('R');
+package S; sub AUTOLOAD { our $AUTOLOAD; return if $AUTOLOAD =~ /DESTROY$/; "S[$AUTOLOAD]" }
+package Q; sub new { bless {}, shift } sub has { "Q::has" }
+package N; sub other { 1 }
+package main;
+my $o = Q->new;
+print "1 ", $o->S::zed(1), "\n";
+print "2 ", Q->S::zap, "\n";
+my $m = "S::zed"; print "3 ", $o->$m(7), "\n";
+print "4 ", $o->P::inh(2, 3), "\n";
+my $e = eval { $o->N::zed(1); 1 } ? "lived" : $@;
+print "5 ", ($e =~ /^Can't locate object method "zed" via package "N"/ ? "shaped" : "RAW:$e"), "\n";
+my @r = $o->N::import; print "6 ", scalar(@r), "\n";
+print "7 ", $o->Q::has, "\n";
+EOF2
+is(run_cl($qualified_autoload),
+   "1 S[S::zed]\n2 S[S::zap]\n3 S[S::zed]\n4 R[P::inh](2 3)\n5 shaped\n6 0\n7 Q::has\n",
+   "#6331 \$o->PKG::m with no m in PKG runs PKG's (inherited) AUTOLOAD; import answers nothing; no AUTOLOAD: perl's die");
