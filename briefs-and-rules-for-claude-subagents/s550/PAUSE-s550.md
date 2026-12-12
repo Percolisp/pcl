@@ -84,6 +84,16 @@
   first; the per-iteration price on a loop body that matches is REPORTED for the owner, not silently paid.
 * Running: s550a, s550r (the round), s550b.
 
+## 16:45  The owner`s question: continue a board file past its die -> #6371
+* FAIL on the board = zero ok rows (no transpile, a die before the first row, a timeout, no TAP); a file that dies
+  midway is PARTIAL with a `*PLAN*` row.  Candidates today: 32 FAIL files and 31 files with a `*PLAN*` row.
+* The mechanism exists (`p-load-with-recovery`, used by the sweep and the companion since s434); the board`s runner
+  was never converted.  MEASURED with a throw-away copy on eight Moo files: five show more rows (moo.t 4 -> 8 all
+  passing, accessor-handles.t 0 -> 5, buildargs.t 38 -> 41, extends-non-moo.t 3 -> 4, croak-locations.t 3 -> 20 rows
+  run, the 17 new ones all failing and unread).  #6371 has the table and the design (always recovery; a file with an
+  aborted form never reads PASS; an `AFTER-ABORT #N` marker for consequences).  NOT while s550r reads the board:
+  the batch after the round.  The work behind the switch is a census of about one round.
+
 ## At s548d's merge
 As `s549/resume-after-stop.md` "At s548d's merge": my probes, rebase, fast-forward, the merge gate
 (`~/pcl-agent-scratch/s549/review/merge-gate.sh`), records (CLAUDE.md Test Status is at the size limit: shorten
