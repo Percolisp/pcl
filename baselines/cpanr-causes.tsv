@@ -43,19 +43,24 @@
 # Data-Float const #6149 -> NS:ns-integers-unbounded, hex #6149 -> #2013, pow2 #6149 -> #4793, List-Gen
 # listgen_lazy_haskell #6151 -> #2610; NEW 0.  Drift: Test-Harness multiplexer.t drifted in perl's own pass (#6264).
 #
+# s550a (2026-12-12; CPAN-R 94 of 136 -> 99 of 135 distributions, files 317 of 430 -> 331 of 426, its tuned run on
+# ed17c9ea = code a0d78cdd + records, v2-19200, ~/pcl-agent-scratch/s550/s550a/cpanr-run.log): 14 rows LEFT by edit --
+# #6145 10 (Math-PRBS 8, Path-Trim 2: version's qv / declare), #6148 3 (Class-Constant: a bareword in the use list), #6311 1
+# (Module-Locate 04isloaded: the stash walk); 5 HARNESS #6150 rows LEFT: their files are judged DRIFTED now -- perl's copies
+# are made on the run's filesystem, so the expectation's tmpfs readdir order is perl's own drift (a harness move, not PCL's);
+# MOVED 2 re-keyed by probe (perl / base / tree) -- Alvis-Pipeline 0-creation NS:ns-sig -> #6332, Class-Role #6148 -> #6331;
+# re-keyed by probe, not moved -- Alvis-Pipeline 1-read and 2-unicode NS:ns-sig -> HARNESS #6333 (the pid line), List-Gen
+# 04-load NS:ns-live-stash-hashes -> #1689; NEW 1, no row: Test-Harness multiplexer.t (#6264, the order of three forked
+# sources; identical in 2 of 4 tree and 4 of 4 base one-file re-runs).
+#
 # area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause
 cpanr/Acme-MyPeek/t/0010_test.t	DIFF	3	LOUD	NS:ns-integers-unbounded -- the largest unsigned integer plus one does not wrap to 0
-cpanr/Alvis-Pipeline/t/0-creation.t	DIFF	7	LOUD	NS:ns-sig -- $SIG{CHLD} = 'IGNORE' does not reap, so a dead child is still found by kill 0
-cpanr/Alvis-Pipeline/t/1-read.t	DIFF	3	LOUD	NS:ns-sig -- $SIG{CHLD} = 'IGNORE' does not reap, so a dead child is still found by kill 0
-cpanr/Alvis-Pipeline/t/2-unicode.t	DIFF	3	LOUD	NS:ns-sig -- $SIG{CHLD} = 'IGNORE' does not reap, so a dead child is still found by kill 0
+cpanr/Alvis-Pipeline/t/0-creation.t	DIFF	9	LOUD	#6332 -- $! is empty after a refused IO::Socket::INET->new connect, so the test's match of `Connection refused` in the die text fails [re-keyed s550a: the ns-sig row, fixed by #6310, the next cause]
+cpanr/Alvis-Pipeline/t/1-read.t	DIFF	3	SILENT	HARNESS #6333 -- the line prints the forked child's pid: perl's is deterministic in the sandbox's pid namespace, PCL's launcher and threads take pids first [re-keyed s550a from the ns-sig key: the first difference was always the pid]
+cpanr/Alvis-Pipeline/t/2-unicode.t	DIFF	3	SILENT	HARNESS #6333 -- the line prints the forked child's pid: perl's is deterministic in the sandbox's pid namespace, PCL's launcher and threads take pids first [re-keyed s550a from the ns-sig key; a character difference follows at line 5, not reduced]
 cpanr/Astro-Sunrise/t/05polar.t	DIFF	2	DROPPED	#2610 -- Test::Warn's block-form warning_like, imported by a string-eval use in BEGIN, is parsed as an unknown call (dropped)
 cpanr/Astro-Sunrise/t/11fatal.t	DIFF	2	LOUD	#2610 -- Test::Fatal's exception block, imported by a string-eval use in BEGIN, is parsed as an unknown call
-cpanr/Astro-Sunrise/t/13testpod.t	DIFF	5	SILENT	HARNESS #6150 -- the POD file list follows the directory order of the run's copy (ext4) where the expectation's copy was read in tmpfs order; PCL prints exactly its copy's order
-cpanr/CPAN-Porters/t/pod.t	DIFF	3	SILENT	HARNESS #6150 -- the POD file list follows the directory order of the run's copy (ext4) where the expectation's copy was read in tmpfs order; PCL prints exactly its copy's order
-cpanr/Class-Constant/t/compare.t	DIFF	2	LOUD	#6148 -- a bareword in the use import list (use Class::Constant ZERO, ONE ...) is called as a sub
-cpanr/Class-Constant/t/ordinal.t	DIFF	2	LOUD	#6148 -- a bareword in the use import list (use Class::Constant ZERO, ONE ...) is called as a sub
-cpanr/Class-Constant/t/sequence.t	DIFF	2	LOUD	#6148 -- a bareword in the use import list (use Class::Constant ZERO, ONE ...) is called as a sub
-cpanr/Class-Role/t/Class-Role.t	DIFF	2	LOUD	#6148 -- a package-name bareword in the use import list is called as a sub
+cpanr/Class-Role/t/Class-Role.t	DIFF	5	MODULE-MISSING	#6331 -- `$self->PARENTCLASS::foz` (a qualified method name whose package has only an AUTOLOAD) dies instead of calling PARENTCLASS::AUTOLOAD [re-keyed s550a: #6148 fixed, the next cause]
 cpanr/Code-Dumper/t/Code-Dumper.t	DIFF	1	LOUD	NS:ns-source-filters -- Filter::Simple
 cpanr/Convert-EastAsianWidth/t/2-big5.t	DIFF	3	LOUD	NS:ns-encode-codecs -- big5
 cpanr/Data-Float/t/const.t	DIFF	11	LOUD	NS:ns-integers-unbounded -- the test's own `$a += $a` doubled 1023 times stays an exact integer (row 10); behind it row 16: `significand_bits+1` of a glob-installed `sub ()` reads as a call with argument +1 (#4793) [re-keyed s548d from #6149]
@@ -64,7 +69,6 @@ cpanr/Data-Float/t/pow2.t	DIFF	9	LOUD	#4793 -- `max_finite_exp+1` of a glob-inst
 cpanr/Data-LNPath/t/01-path.t	DIFF	10	LOUD	NS:ns-glob-value-ops -- *{"main::$m"}->(ARGS): a glob called as code
 cpanr/Data-LNPath/t/02-escape.t	DIFF	5	LOUD	#1436 -- a bareword package name before ->{ (a symbolic hash) is called as a sub
 cpanr/Data-LNPath/t/03-alias.t	DIFF	9	LOUD	NS:ns-glob-value-ops -- *{"main::$m"}->(ARGS): a glob called as code
-cpanr/DataWarehouse/t/pod.t	DIFF	3	NOTICE	HARNESS #6150 -- the POD file list follows the directory order of the run's copy (ext4) where the expectation's copy was read in tmpfs order; PCL prints exactly its copy's order
 cpanr/Digest-SHA-PurePerl/t/allfcns.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
 cpanr/Digest-SHA-PurePerl/t/base64.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
 cpanr/Digest-SHA-PurePerl/t/bitbuf.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
@@ -103,23 +107,13 @@ cpanr/Lexical-Hints/t/global_hints.t	DIFF	3	LOUD	NS:ns-compile-hints -- %^H lexi
 cpanr/Lexical-Hints/t/rename.t	DIFF	4	LOUD	NS:ns-compile-hints -- %^H lexical hints
 cpanr/Lexical-Hints/t/run_time_set_hints.t	DIFF	3	LOUD	NS:ns-compile-hints -- %^H lexical hints
 cpanr/Lexical-Hints/t/scope_nesting.t	DIFF	3	LOUD	NS:ns-compile-hints -- %^H lexical hints
-cpanr/List-Gen/t/04-load.t	DIFF	3	LOUD	NS:ns-live-stash-hashes -- keys %main:: and *{"main::$_"}{CODE}
+cpanr/List-Gen/t/04-load.t	DIFF	3	LOUD	#1689 -- `use List::Gen 0` never calls List::Gen->VERSION(0), whose override imports :all, so the subs the test counts are not there [re-keyed s550a from the ns-live-stash-hashes key: not a stash cause]
 cpanr/List-Gen/t/listgen.t	DIFF	2	DROPPED	NS:ns-operator-named-subs -- &\(1 .. 3), the sub List::Gen names \
 cpanr/List-Gen/t/listgen_builtins.t	DIFF	2	LOUD	#2610 -- List::Gen::Lazy does not load: its glob-tag re-export of the block-form gen is unknown to the static parse
 cpanr/List-Gen/t/listgen_lazy.t	DIFF	2	DROPPED	#2610 -- gen {...} LIST re-exported by `use List::Gen::Lazy '*'` is not a block form to the static parse (dropped)
 cpanr/List-Gen/t/listgen_lazy_haskell.t	DIFF	2	DROPPED	#2610 -- Map {...} LIST re-exported by `use List::Gen::Haskell '*'` is not a block form to the static parse (dropped) [re-keyed s548d from #6151: the file compiles now]
 cpanr/List-Gen/t/listgen_ops.t	DIFF	2	DROPPED	NS:ns-operator-named-subs -- \&+ (a sub named +)
 cpanr/List-Gen/t/listgen_perl6.t	DIFF	2	DROPPED	NS:ns-operator-named-subs -- hyper-operator spellings <<+>>
-cpanr/List-Gen/t/pod.t	DIFF	2	NOTICE	HARNESS #6150 -- the POD file list follows the directory order of the run's copy (ext4) where the expectation's copy was read in tmpfs order; PCL prints exactly its copy's order
-cpanr/Math-PRBS/t/00-load.t	DIFF	2	LOUD	#6145 -- version->declare does not exist in PCL's version.pm: the module does not load
-cpanr/Math-PRBS/t/err.t	DIFF	2	MODULE-MISSING	#6145 -- version->declare does not exist in PCL's version.pm: the module does not load
-cpanr/Math-PRBS/t/intseq.t	DIFF	2	MODULE-MISSING	#6145 -- version->declare does not exist in PCL's version.pm: the module does not load
-cpanr/Math-PRBS/t/limits.t	DIFF	2	MODULE-MISSING	#6145 -- version->declare does not exist in PCL's version.pm: the module does not load
-cpanr/Math-PRBS/t/poly.t	DIFF	2	MODULE-MISSING	#6145 -- version->declare does not exist in PCL's version.pm: the module does not load
-cpanr/Math-PRBS/t/prbs.t	DIFF	2	MODULE-MISSING	#6145 -- version->declare does not exist in PCL's version.pm: the module does not load
-cpanr/Math-PRBS/t/seek.t	DIFF	2	MODULE-MISSING	#6145 -- version->declare does not exist in PCL's version.pm: the module does not load
-cpanr/Math-PRBS/t/taps.t	DIFF	2	MODULE-MISSING	#6145 -- version->declare does not exist in PCL's version.pm: the module does not load
-cpanr/Module-Locate/t/04isloaded.t	DIFF	5	LOUD	NS:ns-live-stash-hashes -- a stash walk through %main:: (a stash value is a glob)
 cpanr/Net-Detect/t/00.load.t	DIFF	2	LOUD	#6146 -- core Net::Ping does not load: Socket exports no IP_TOS / IP_TTL / getnameinfo
 cpanr/Net-Domain-TLD/t/01_ini.t	DIFF	2	DROPPED	#6154 -- one `my %h = (...)` data table compiles to a form over the 64k cap (ns-form-above-64k's revisit condition, met)
 cpanr/Object-ArrayType-New/t/basic.t	DIFF	1	SILENT	#2266 -- caller is empty at a used module's top level, so its `print ... unless caller` demo prints
@@ -128,8 +122,6 @@ cpanr/Object-Hybrid/t/Object-Hybrid.t	DIFF	2	DROPPED	NS:ns-indirect-object-scala
 cpanr/PBKDF2-Tiny/t/pbkdf2.t	DIFF	2	LOUD	NS:ns-unicode-semantics -- utf8::is_utf8 answers 1, the module refuses the password as a character string
 cpanr/Parse-IASLog/t/01_parse.t	DIFF	2	DROPPED	#6154 -- one `my %h = (...)` data table compiles to a form over the 64k cap (ns-form-above-64k's revisit condition, met)
 cpanr/Parse-IASLog/t/02_parse.t	DIFF	2	DROPPED	#6154 -- one `my %h = (...)` data table compiles to a form over the 64k cap (ns-form-above-64k's revisit condition, met)
-cpanr/Path-Trim/t/00.load.t	DIFF	2	LOUD	#6145 -- qv is not exported by PCL's version.pm: the module does not load
-cpanr/Path-Trim/t/app.t	DIFF	2	LOUD	#6145 -- qv is not exported by PCL's version.pm: the module does not load
 cpanr/SSVC/t/00-load.t	DIFF	1	LOUD	NS:ns-xs -- Time::Piece (core, XS)
 cpanr/SSVC/t/10-cisa.t	DIFF	1	LOUD	NS:ns-xs -- Time::Piece (core, XS)
 cpanr/SSVC/t/11-cisa-vector.t	DIFF	1	LOUD	NS:ns-xs -- Time::Piece (core, XS)
@@ -144,7 +136,6 @@ cpanr/Simple-Accessor/t/06-strict-constructor.t	DIFF	2	LOUD	NS:ns-first-run -- a
 cpanr/Simple-Accessor/t/10-inline-role.t	DIFF	7	LOUD	NS:ns-first-run -- a module's first build runs its import twice: "attribute already defined"
 cpanr/String-Prettify/t/02_filename.t	DIFF	12	SILENT	#684 -- a match at the module's file scope (`$VERSION = ... =~ /(\d+)/g`) leaks its $1 into a later sub whose own s/// fails: the path prefix reads `4` (perl: undef) [re-keyed s548c from #6143]
 cpanr/Template-Direct/t/01-templating.t	TIMEOUT	-	TIMEOUT	UNREDUCED #6156 -- the document compile runs past 60 s (perl 0.1 s); a sub-entry trace stops after Directory::exist in SubPage::loadTemplate
-cpanr/Template-Direct/t/pod.t	DIFF	3	NOTICE	HARNESS #6150 -- the POD file list follows the directory order of the run's copy (ext4) where the expectation's copy was read in tmpfs order; PCL prints exactly its copy's order
 cpanr/Test-Harness/t/iterators.t	DIFF	9	LOUD	#6262 -- IPC::Open3 with the error handle merged: its child's `open $_[0], $_[1], @_[2..$#_]` with an empty list fails, the merged STDERR line is lost (rows 8-10) [re-keyed s548c from #6141]
 cpanr/Test-Harness/t/nofork.t	DIFF	1	LOUD	#1924 -- tied(%Config) is undef: PCL's %Config is a plain hash, so t/lib/NoFork.pm dies at load
 cpanr/Test-Harness/t/parse.t	DIFF	269	LOUD	#6263 -- calling an undef as a code reference dies `Undefined subroutine &PKG:: called`, the test matches perl's `Can't use` (row 268 of 294) [re-keyed s548c from #6141]
