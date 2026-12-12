@@ -5374,8 +5374,10 @@ sub, an eval STRING, a required file -- however it leaves (task #684).
 **Cost (s550b, measured):** a block whose walk finds no match costs nothing;
 a matching block is a snapshot at entry (reused while the state is unchanged)
 and a check at its exit, a block a loop control can leave one special binding
-and an unwind-protect, and either a restore when it matched -- the numbers are
-in the session log `## Session s550b`.
+and an unwind-protect, and either a restore when it matched: about 10 to 50 ns
+each time a matching block is entered, +1 % to +10 % on a loop that does little
+but match (a C-for body +5.5 %, a capturing if block in a read loop +4.1 %, a
+map element +10.2 %) -- the numbers are in the session log `## Session s550b`.
 
 <a id="ns-undef-code-stub"></a>
 ## `\&$x` of an UNDEF `$x` makes no `&main::` stub (s550b, listed)

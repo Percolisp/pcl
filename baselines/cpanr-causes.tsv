@@ -53,6 +53,11 @@
 # 04-load NS:ns-live-stash-hashes -> #1689; NEW 1, no row: Test-Harness multiplexer.t (#6264, the order of three forked
 # sources; identical in 2 of 4 tree and 4 of 4 base one-file re-runs).
 #
+# s550b (2026-12-12; ONE file through the corpus tool, confined, on the s550b tree 0dddfd38 + records, v2-19300,
+# ~/pcl-agent-scratch/s550/s550b/samples.log): 1 row LEFT by edit -- String-Prettify 02_filename.t #684 (FIXED by s550b
+# member 5: the module file is a scope, so its $VERSION match no longer leaks $1 into the later sub); the distribution
+# had no other row (expected CPAN-R +1 distribution; not measured by a full run).
+#
 # area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause
 cpanr/Acme-MyPeek/t/0010_test.t	DIFF	3	LOUD	NS:ns-integers-unbounded -- the largest unsigned integer plus one does not wrap to 0
 cpanr/Alvis-Pipeline/t/0-creation.t	DIFF	9	LOUD	#6332 -- $! is empty after a refused IO::Socket::INET->new connect, so the test's match of `Connection refused` in the die text fails [re-keyed s550a: the ns-sig row, fixed by #6310, the next cause]
@@ -134,7 +139,6 @@ cpanr/Simple-Accessor/t/01-basic.t	DIFF	2	LOUD	NS:ns-first-run -- a module's fir
 cpanr/Simple-Accessor/t/02-test-builder.t	DIFF	2	LOUD	NS:ns-first-run -- a module's first build runs its import twice: "attribute already defined"
 cpanr/Simple-Accessor/t/06-strict-constructor.t	DIFF	2	LOUD	NS:ns-first-run -- a module's first build runs its import twice: "attribute already defined"
 cpanr/Simple-Accessor/t/10-inline-role.t	DIFF	7	LOUD	NS:ns-first-run -- a module's first build runs its import twice: "attribute already defined"
-cpanr/String-Prettify/t/02_filename.t	DIFF	12	SILENT	#684 -- a match at the module's file scope (`$VERSION = ... =~ /(\d+)/g`) leaks its $1 into a later sub whose own s/// fails: the path prefix reads `4` (perl: undef) [re-keyed s548c from #6143]
 cpanr/Template-Direct/t/01-templating.t	TIMEOUT	-	TIMEOUT	UNREDUCED #6156 -- the document compile runs past 60 s (perl 0.1 s); a sub-entry trace stops after Directory::exist in SubPage::loadTemplate
 cpanr/Test-Harness/t/iterators.t	DIFF	9	LOUD	#6262 -- IPC::Open3 with the error handle merged: its child's `open $_[0], $_[1], @_[2..$#_]` with an empty list fails, the merged STDERR line is lost (rows 8-10) [re-keyed s548c from #6141]
 cpanr/Test-Harness/t/nofork.t	DIFF	1	LOUD	#1924 -- tied(%Config) is undef: PCL's %Config is a plain hash, so t/lib/NoFork.pm dies at load
