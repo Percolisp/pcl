@@ -204,3 +204,27 @@ Then THE ROUND is due.
   changes for the agents (ONE leg each); my merge gate takes the fourth slot when the memory is there.
 * Not touched (the owner's desktop): the file indexer crawls the agent worktrees (4.5 G charged to it 17 minutes
   after the boot).  Suggested to the owner: exclude `~/pcl/.claude/worktrees` and `~/pcl-agent-scratch`.
+
+## 22:55  s550d MERGED (`46089654`; tools + baselines + docs, no change under Pl/ cl/ lib/: the code stays MAIN-READY-142)
+* #6371 closed with its rows: `tools/run-dist-t.pl` loads a board file with RECOVERY; a file with an aborted form
+  gets ONE `*ABORT*` row and never reads PASS; a row that fails only because of the abort is caused
+  `AFTER-ABORT <key>` (the grammar: `docs/failure-cause-classes.md`; CLAUDE.md rule 5 and REFERENCE carry it).  ONE
+  reader of the recovery lines, `tools/lib/PCLRecovery.pm`, shared with the companion runner.
+* The board (one run on -141 + the 11 files s550b moved re-run on -142): 726 / 142 / 32 / 67 -> 733 PASS / 150
+  PARTIAL / 17 FAIL / 67 SKIP of 967, 110,182 ok / 1,166 not ok; 39 files with an aborted form, +94 ok / +51 not ok
+  rows visible, 12 FAIL -> PARTIAL, 20 with nothing behind the die.  VISIBILITY, not a change in PCL.  The ok total
+  fell by 1,004 on one file's known heap flip (#4643 `105oneshot-deflate`).  34 new not-ok rows all read: 29
+  AFTER-ABORT (bzip2 never loaded, B::Deparse never loaded), 5 independent (#1706, new rare #6420 #6421).
+* The 26 "new timeouts" of the chunks run before the reboot were the box's load: all 28 files finish alone.
+* My review: probes perl -> main -> tree on Moo accessor-handles.t (14 / 0 / 5 + 2 aborts) and moo.t (8 / 4 / 8 +
+  1 abort) = the task's table; the companion runner's change read line by line (a faithful move into the shared
+  reader); on the rebased tree the strict verdict register, the path / license / size guards and four tools/t
+  files PASS (222 rows); the full gate on merged main 382 / 12,890 PASS (`review/merge-gate-s550d.log`, END rc=0
+  22:52:05).  No sample run: no code changed.
+* THE COMPANION RUNNER CHANGED (its recovery reading moved): the next ROUND's companion run is the first with it;
+  the batch's check was 648 cases through both readers, 0 differ.
+* TOLD s550c "main is now": it rebases over s550d in `tools/cpan-scoreboard.pl` (`run_one`: its three face fields
+  stay at 17-19, NFIELDS 23, s550d's R_* constants to 20-22), `tools/run-dist-t.pl` (a `use` line) and
+  `tools/t/cpan-scoreboard.t` (the test count); and under recovery a die at load exits 0, so its DIED face seldom
+  fires on the board -- it reports DIED from the RECOVERY line when no row printed.
+* Running: s550c (bench, then its last bars), s550e (its full gate).  THE ROUND is due after s550c merges.
