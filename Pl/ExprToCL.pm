@@ -3393,6 +3393,10 @@ sub gen_funcall_form {
     if (!$is_lambda_form) {
       my $expr_form = $self->gen_node_form($kids->[1]);
       my @rest = map { $self->gen_node_form($kids->[$_]) } 2 .. $#$kids;
+      # each element's EXPR is a match scope, as the block form's body is
+      # (#684; Pl::Parser2::_match_scoped's gate)
+      $expr_form = ['p-match-scope', $expr_form]
+        if Pl::Manifest::may_write_match_state($expr_form);
       return [$cl_func, ['lambda', ['list', '$_'], $expr_form], @rest];
     }
   }

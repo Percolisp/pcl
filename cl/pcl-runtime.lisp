@@ -404,7 +404,7 @@
    #:p-weaken #:p-isweak
    #:pl-__SUB__                         ; __SUB__ the parse did not resolve: dies
    ;; Compile-time definition macros (for BEGIN block support)
-   #:p-defpackage #:p-defclass #:p-ensure-class #:p-sub #:p-sub-frame #:p-cloned-sub #:p-anon-sub #:p-args-body #:p-raw-params #:p-declare-sub
+   #:p-defpackage #:p-defclass #:p-ensure-class #:p-sub #:p-sub-frame #:p-match-scope #:p-cloned-sub #:p-anon-sub #:p-args-body #:p-raw-params #:p-declare-sub
    ;; eval-when wrappers (named for readability in generated CL)
    #:p-eval-always #:p-BEGIN #:p-CHECK #:p-use-constant #:p-amp-call #:p-amp-spread
    #:p-detect-table #:p-detect-at #:p-detect-end #:p-detect-declare
@@ -16559,22 +16559,50 @@ create the key on a read-only call, which perl does not.
 ;;; matches nothing allocates nothing.  NIL outside every frame: the top level
 ;;; is perl's outermost scope and never restores.
 ;;;
-;;; NOT DONE (#932 / #684 keep them): a DIE that unwinds through the frame
-;;; does not restore (like p-loc-save, the normal exit only), and a BARE BLOCK,
-;;; a loop body, a map / grep / sort block and an eval are no scope of their
-;;; own -- only a sub is.
+;;; EVERY BLOCK PERL LEAVES IS SUCH A SCOPE (task #684, s550b; docs/ir-spec.md
+;;; "Match variables"): perl saves PL_curpm in each block context it pushes
+;;; and puts it back when the block is left, NORMALLY OR BY A DIE / last /
+;;; next / return unwinding through it.  Probed 5.40.3, the scopes are: a sub;
+;;; an if / elsif / else / unless block; a bare block; a do BLOCK; an eval
+;;; BLOCK and an eval STRING; a required / used / do FILE's file scope; a
+;;; while / until / foreach LOOP -- ONCE, around the whole loop: its body is
+;;; NOT restored between iterations (`for (qw(a1 b c3)) { print $1; /(\d)/ }`
+;;; prints the previous iteration's 1); a C-style for's body, per iteration; a
+;;; map / grep block or EXPR, per element.  A statement modifier is no scope.
+;;; The runtime takes the scopes it runs (an eval, a file); the compiler wraps
+;;; a block in p-match-scope only when its walk finds a match-state writer in
+;;; it (Pl::Manifest::may_write_match_state -- the gate p-sub-frame's
+;;; :no-match uses), so a block that cannot match pays nothing.
+;;;
+;;; THE RESTORE IS AN UNWIND-PROTECT CLEANUP, so a die caught further out, a
+;;; `last` / `next` out of an inner block and a `return` all leave the state
+;;; the scope found (measured s550b: no cost over the normal-exit form on the
+;;; stage-0 benches).  A REPEATED scope over the same outer state -- a map
+;;; element, a C-for iteration -- reuses the snapshot that state was last
+;;; restored from (*p-match-snap-current*) instead of copying it again, and a
+;;; scope whose state is still that snapshot at its exit restores nothing.
 (defvar *p-match-saved* nil
-  "The match state the current SUB FRAME has overwritten, saved at its first
-   successful match; :UNSAVED while the frame has matched nothing; NIL at the
-   top level, outside every frame.")
+  "The match state the current SCOPE has overwritten, saved at its first
+   successful match; :UNSAVED while the scope has matched nothing; NIL at the
+   top level, outside every scope.")
+
+(defvar *p-match-snap-current* nil
+  "The snapshot the CURRENT match state equals -- it was just restored from it
+   or just taken -- or NIL once a match or a clear changed the state.")
 
 (defmacro %p-match-scope (&body body)
   "BODY as one perl scope for the match variables (see *p-match-saved*)."
   (let ((s (gensym "SAVED")))
     `(let ((*p-match-saved* :unsaved))
-       (multiple-value-prog1 (progn ,@body)
+       (unwind-protect (progn ,@body)
          (let ((,s *p-match-saved*))
-           (unless (eq ,s :unsaved) (%p-match-restore ,s)))))))
+           (unless (or (eq ,s :unsaved) (eq ,s *p-match-snap-current*))
+             (%p-match-restore ,s)))))))
+
+(defmacro p-match-scope (&body body)
+  "A BLOCK the compiler found a match in, as one perl scope for the match
+   variables (task #684): %p-match-scope under its emitted name."
+  `(%p-match-scope ,@body))
 
 (defmacro p-sub-frame (&body body)
   "A Perl SUB frame: BODY with `return` bound to it, and perl's leave rule
@@ -20875,7 +20903,8 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
             (return-from p-do *p-undef*)))
       (when hook
         (return-from p-do (%p-do-hook filename hook)))
-      (%p-do-path filename abs-path))))
+      ;; the file's scope is a match scope (#684)
+      (%p-match-scope (%p-do-path filename abs-path)))))
 
 
 
@@ -20946,12 +20975,14 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
    same extent (task #503): the symbolic-sub resolver reads THAT, and without
    this binding an unqualified `&{'foo'}()` inside the region would resolve in
    the eval's CALLER instead of in X."
-  (if region-pkg
-      (let* ((pkg (%p-eval-region-package region-pkg))
-             (*package* pkg)
-             (*pcl-current-package* (pcl-pkg-perl-name pkg)))
-        (apply fn (mapcar #'p-eval-lex-lookup free-names)))
-      (apply fn (mapcar #'p-eval-lex-lookup free-names))))
+  ;; an eval STRING compiled ahead is a match scope too (#684)
+  (%p-match-scope
+    (if region-pkg
+        (let* ((pkg (%p-eval-region-package region-pkg))
+               (*package* pkg)
+               (*pcl-current-package* (pcl-pkg-perl-name pkg)))
+          (apply fn (mapcar #'p-eval-lex-lookup free-names)))
+        (apply fn (mapcar #'p-eval-lex-lookup free-names)))))
 
 (defun p-eval (string &optional lex-alist features)
   "Perl eval(STRING): transpile and evaluate a Perl string at runtime.
@@ -20979,7 +21010,8 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
   (p-loc-save
    (setq *p-src-file-id* (- (incf *p-eval-counter*))
          *p-src-line* 0)
-   (%p-eval-1 string lex-alist features)))
+   ;; an eval STRING is a match scope (#684)
+   (%p-match-scope (%p-eval-1 string lex-alist features))))
 
 (defun %p-eval-1 (string lex-alist features)
   "p-eval's body; see it for the contract."
@@ -21152,9 +21184,12 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
     (let ((run `(let ((|$^S| 1))
                   (box-set $@ "")
                   (catch :p-return ,@body))))
+      ;; AN EVAL BLOCK IS A MATCH SCOPE (#684): its cleanup runs as a die
+      ;; unwinds to the handler, so a caught die leaves the state the eval
+      ;; found -- whatever frames and blocks the die left on the way.
       `(p-loc-save
         (handler-case
-            (prog1 ,(if copy-out `(%p-leavesub ,run) run)
+            (prog1 (%p-match-scope ,(if copy-out `(%p-leavesub ,run) run))
               (box-set $@ ""))
           (error (e)
             (box-set $@ (%p-caught-perl-value e))
@@ -32979,10 +33014,13 @@ would consume, so it dies naming the stream (rule 12)."
     (%p-unit-result
      (p-loc-save
       (catch :p-return
+        ;; a required file's scope is a match scope (#684): a capture its top
+        ;; level leaves (`$VERSION = ... =~ /(\d+)/g`) does not reach its caller
         (%p-load-unit (lambda ()
-                        (if uncached
-                            (%p-load-module-uncached source-path)
-                            (%p-load-module-cached-1 source-path))))
+                        (%p-match-scope
+                          (if uncached
+                              (%p-load-module-uncached source-path)
+                              (%p-load-module-cached-1 source-path)))))
         '%p-unit-no-return)))))
 
 (defun %p-load-module-cached-1 (source-path)
@@ -46063,7 +46101,8 @@ would consume, so it dies naming the stream (rule 12)."
   (let ((n *p-captures-set*))
     (loop for i from 0 below n
           do (set (svref *p-capture-syms* i) *p-undef*)))
-  (setf *p-captures-set* 0)
+  (setf *p-captures-set* 0
+        *p-match-snap-current* nil)
   (%clear-match-strings))
 
 (declaim (inline %p-ppcre-scan))
@@ -46501,8 +46540,11 @@ would consume, so it dies naming the stream (rule 12)."
    simple-vector: #(captures-set subject beg end whole pre post have ngroups
    closers reg-names) then $1 .. $captures-set, then the ngroups starts and
    the ngroups ends."
-  (if (and (not *match-have*) (zerop (the fixnum *p-captures-set*)))
-      :none
+  (cond
+    ((and (not *match-have*) (zerop (the fixnum *p-captures-set*))) :none)
+    ;; the state is still the one a snapshot was restored from (#684)
+    (*p-match-snap-current*)
+    (t
       (let* ((m *p-captures-set*)
              (n *match-ngroups*)
              (v (make-array (+ 11 m n n))))
@@ -46523,7 +46565,7 @@ would consume, so it dies naming the stream (rule 12)."
                         $11 $12 $13 $14 $15 $16 $17 $18 $19 $20))
         (replace v (the simple-vector *match-rs*) :start1 (+ 11 m) :end2 n)
         (replace v (the simple-vector *match-re*) :start1 (+ 11 m n) :end2 n)
-        v)))
+        (setf *p-match-snap-current* v)))))
 
 (defun %p-match-restore (v)
   "Put back the match state %p-match-snapshot copied: the frame that saved it
@@ -46566,6 +46608,7 @@ would consume, so it dies naming the stream (rule 12)."
           (replace (the simple-vector *match-rs*) v :start2 (+ 11 m) :end2 (+ 11 m n))
           (replace (the simple-vector *match-re*) v :start2 (+ 11 m n) :end2 (+ 11 m n n)))
         (when *match-derived-eager* (%p-derive-match-vars))))
+  (setf *p-match-snap-current* (if (eq v :none) nil v))
   (values))
 
 (defun %p-match-record (str match-start match-end reg-starts reg-ends
@@ -46582,6 +46625,7 @@ would consume, so it dies naming the stream (rule 12)."
   ;; half: see *p-match-saved*) -- one special read and one compare after that.
   (when (eq *p-match-saved* :unsaved)
     (setf *p-match-saved* (%p-match-snapshot)))
+  (setf *p-match-snap-current* nil)
   (let ((n (if reg-starts (length reg-starts) 0)))
     (declare (type fixnum n))
     (%p-set-captures str reg-starts reg-ends n)

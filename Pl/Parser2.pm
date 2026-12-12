@@ -13006,6 +13006,40 @@ sub _stmt_has_global_match {
   return 0;
 }
 
+# THE MATCH-VARIABLE SCOPE OF A BLOCK (task #684, s550b; docs/ir-spec.md
+# "Match variables").  perl puts the match variables ($1.., $&, @-, %+) back
+# when it leaves a block: an if / elsif / else / unless block, a bare block, a
+# while / until / foreach / C-for LOOP (once, around the whole loop), a
+# C-for's body (per iteration), a map / grep / sort / do block.  The lowered
+# forms are wrapped in p-match-scope ONLY when the walk p-sub-frame's
+# :no-match gate uses finds a match-state writer in them, so a block that
+# cannot match costs nothing.  ONE helper for every site (rule 11).
+sub _match_scoped {
+  my ($self, @forms) = @_;
+  return @forms if !@forms || !Pl::Manifest::may_write_match_state(@forms);
+  return (['p-match-scope', @forms]);
+}
+
+# A foreach LIST and a C-for INIT run BEFORE perl enters the loop's scope, so
+# a capture they leave survives the loop (`for ("a1" =~ /(\w)(\d)/) {}`
+# leaves $1 "a").  The loop is wrapped only when that head writes nothing;
+# the loop form is found under the lets its variable needs, and a shape not
+# found answers TRUE (no wrap: the state as before #684, never a new wrong).
+sub _loop_head_writes {
+  my ($form) = @_;
+  while (ref $form eq 'ARRAY' && @$form) {
+    my $h = $form->[0];
+    if (!ref $h && $h =~ /\Ap-(foreach|for)(?:-|\z)/) {
+      my $spec = $form->[1];
+      return 1 if ref $spec ne 'ARRAY';
+      my @head = @$spec[($1 eq 'foreach' ? 2 : 1) .. $#$spec];
+      return @head ? Pl::Manifest::may_write_match_state(@head) : 0;
+    }
+    $form = $form->[-1];
+  }
+  return 1;
+}
+
 sub _lower_compound {
   my ($self, $stmt, $vi, $tail_ctx) = @_;
   my $c = Pl::Stmt::compound_shape($stmt);
@@ -13036,7 +13070,8 @@ sub _lower_compound {
     # statement for the same reason (see _dyn_keys).
     my $dyn = $self->_dyn_keys([$c->{block}->schildren,
                                 defined $cont ? $cont->schildren : ()]) ? 1 : 0;
-    return $self->_lower_bare_block($c->{block}, $label, $vi, $cont, $tail_ctx, $dyn);
+    return ($self->_match_scoped(
+      $self->_lower_bare_block($c->{block}, $label, $vi, $cont, $tail_ctx, $dyn)))[0];
   }
 
   my $kw = $c->{kw};
@@ -13049,7 +13084,8 @@ sub _lower_compound {
   # any lowering: PExpr's cleanup mutates them destructively.
   my @dyn = $self->_dyn_keys(\@k);
 
-  return $self->_lower_while_stmt($c, $stmt, $vi, $tail_ctx, \@dyn) if $c->{ckind} eq 'while';
+  return ($self->_match_scoped($self->_lower_while_stmt($c, $stmt, $vi, $tail_ctx, \@dyn)))[0]
+    if $c->{ckind} eq 'while';
 
   # PPI 1.291 sometimes hands a foreach's parenthesised LIST a
   # PPI::Structure::For instead of a Structure::List — measured on
@@ -13062,9 +13098,15 @@ sub _lower_compound {
   # Same lexer, same class of failure as #253 — see docs/ppi-upstream-bugs.md.
 
   bless $c->{rebless}, 'PPI::Structure::List' if $c->{rebless};
-  return $self->_lower_cfor_stmt($c, $stmt, $vi, $tail_ctx, \@dyn) if $c->{ckind} eq 'for-c';
+  if ($c->{ckind} eq 'for-c') {
+    my $loop = $self->_lower_cfor_stmt($c, $stmt, $vi, $tail_ctx, \@dyn);
+    return _loop_head_writes($loop) ? $loop : ($self->_match_scoped($loop))[0];
+  }
 
-  return $self->_lower_foreach_stmt($c, $stmt, $vi, $tail_ctx, \@dyn) if $c->{ckind} eq 'foreach';
+  if ($c->{ckind} eq 'foreach') {
+    my $loop = $self->_lower_foreach_stmt($c, $stmt, $vi, $tail_ctx, \@dyn);
+    return _loop_head_writes($loop) ? $loop : ($self->_match_scoped($loop))[0];
+  }
 
   # `try BLOCK catch (VAR) BLOCK [finally BLOCK]` — perl 5.34's feature 'try'.
   # The finally block is the one after the `finally` word (PCL's PPI keeps it
@@ -13121,7 +13163,8 @@ sub _lower_if_stmt {
       $test = ['p-!', $test] if $c->{kw} eq 'unless';
       $test = $steer->($c, $test);
       $chain = ['p-if', $test,
-                ['setf', $ret, ['progn', $self->_lower_scope([$c->{block}->schildren], $vi, $tail_ctx)]],
+                ['setf', $ret, ['progn', $self->_match_scoped(
+                  $self->_lower_scope([$c->{block}->schildren], $vi, $tail_ctx))]],
                 $chain];
     }
     $result = ['let', ['list', ['list', $ret, 'nil']], $chain, $ret];
@@ -13133,14 +13176,16 @@ sub _lower_if_stmt {
     my $form;
     if (@clauses && $clauses[-1]{kw} eq 'else') {
       my $c = pop @clauses;
-      $form = ['progn', $self->_lower_scope([$c->{block}->schildren], $vi, $tail_ctx)];
+      $form = ['progn', $self->_match_scoped(
+        $self->_lower_scope([$c->{block}->schildren], $vi, $tail_ctx))];
     }
     while (my $c = pop @clauses) {
       my $cond = $self->_lower_expr([_cond_parts($c->{cond})], $stmt, undef, 1);
       $cond = ['p-!', $cond] if $c->{kw} eq 'unless';
       $cond = $steer->($c, $cond);
       $form = ['p-if', $cond,
-               ['progn', $self->_lower_scope([$c->{block}->schildren], $vi, $tail_ctx)],
+               ['progn', $self->_match_scoped(
+                 $self->_lower_scope([$c->{block}->schildren], $vi, $tail_ctx))],
                (defined $form ? ($form) : ())];
     }
     $result = $form;
@@ -13250,7 +13295,7 @@ sub _lower_cfor_stmt {
                    $self->_lower_expr([_strip_semi($cond_s->schildren)], $stmt, undef, 1))]
       : ['list', 't'];
     my $step = $step_s ? ['list', $self->_lower_stmt($step_s, $vi)] : ['list'];
-    my @body = $self->_lower_scope([$block->schildren], $vi);
+    my @body = $self->_match_scoped($self->_lower_scope([$block->schildren], $vi));
     my $form = _decl_let([map { _decl_entry($_, ':box', '(make-p-box nil)', $vi) } @init_mys],
                 ['p-for', $initform, $cond, $step, _label_keys($label), @dyn, @body]);
     $self->{_let_bound_vars} = \%saved_lb;
@@ -13322,7 +13367,8 @@ sub _lower_cfor_stmt {
                  $self->_lower_expr([_strip_semi($cond_s->schildren)], $stmt, undef, 1))]
     : ['list', 't'];
   my $step = $step_s ? ['list', $self->_lower_stmt($step_s, $vi)] : ['list'];
-  my @body = $self->_lower_scope([$block->schildren], $vi);
+  # the body is a match scope PER ITERATION (#684); the loop is one more
+  my @body = $self->_match_scoped($self->_lower_scope([$block->schildren], $vi));
 
   my $form;
   if ($name) {
@@ -14166,6 +14212,8 @@ sub _lower_embedded_body {
     _ppi_state_restore($ppi_snap);
     return undef;
   }
+  # a map / grep / sort / do block is a match scope, per element / call (#684)
+  $forms = [$self->_match_scoped(@$forms)] if $for_func =~ /\A(?:map|grep|sort|do)\z/;
   return [['let', ['list', ['list', '*pcl-current-package*', '*pcl-current-package*']],
            @$forms]] if $pkg_switch;
   return $forms;
