@@ -6352,7 +6352,14 @@ it waits, so a parent waiting for EOF on a pipe (IPC::Open3's exec-status pipe,
 the child's stdin) sees it exactly when the program lets go; descriptors
 WITHOUT `FD_CLOEXEC` are handed to the program (`:preserve-fds`).  `pipe` installs both
 ends through the one installer, so they are `FD_CLOEXEC` above `$^F` as in perl.
-`open FH, MODE, LIST` flattens its LIST (`open $_[0], $_[1], @_[2..$#_]`), and
+`open FH, MODE, LIST` flattens its LIST (`open $_[0], $_[1], @_[2..$#_]`) and
+counts the arguments AFTER the flattening, at run time, as perl does (s550f,
+#6262): a LIST that holds nothing makes the TWO-argument open of MODE's text
+(`%p-open-list` → `%p-open-2arg`, the one entry the two-argument spelling
+also takes), so `open(FH, ">&STDOUT", @empty)` dups, `open(FH, "<", @empty)`
+fails ENOENT, `open(FH, "-|", @empty)` is the bare fork-open, while
+`open(FH, "+>", undef)` -- an argument that IS there -- stays the anonymous
+temporary file.  The arguments are evaluated in perl's order, FH MODE LIST.  And
 `\*STDIN`/`*STDOUT`/`*STDERR` (perl's forced-main names) are `*main::…` in
 every package.  So is a bare `local *STDOUT` (s519b, #3376): in package P
 it localizes `*main::STDOUT`, never `*P::STDOUT`.  `*A = *STDOUT` and

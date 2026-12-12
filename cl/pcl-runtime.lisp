@@ -24690,13 +24690,32 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
 (defun %p-open-spread-args (filename more)
   "open's LIST after MODE (#2082): when FILENAME or any of MORE is a raw list
    (an array, a slice — a non-string vector), flatten them all and answer
-   (values FIRST REST); an empty LIST gives undef as the filename, as perl's
-   `open FH, MODE, @empty` does.  The common all-scalar call is untouched."
+   (values FIRST REST EMPTY).  EMPTY is T when the LIST flattened to NOTHING:
+   perl counts open's arguments AFTER the flattening (pp_open's num_svs), so
+   `open FH, MODE, @empty` is the TWO-argument open of MODE's text (#6262).
+   The common all-scalar call is untouched."
   (flet ((listy (x) (and (vectorp x) (not (stringp x)))))
     (if (or (listy filename) (some #'listy more))
         (let ((flat (coerce (%p-flatten-list (cons filename more)) 'list)))
-          (values (if flat (car flat) *p-undef*) (cdr flat)))
-        (values filename more))))
+          (values (car flat) (cdr flat) (null flat)))
+        (values filename more nil))))
+
+(defun %p-open-2arg (fh expr)
+  "The TWO-argument open: EXPR's text names the mode and the file
+   (%p-open-parse-2arg).  The ONE entry for the two-argument spelling and for
+   a LIST that flattened to nothing (#6262: IPC::Open3's child runs `open
+   $_[0], $_[1], @_[2..$#_]` with \">&STDOUT\" and no third argument)."
+  (multiple-value-bind (parsed no-command) (%p-open-parse-2arg expr)
+    (%p-open-impl fh (car parsed) (cdr parsed) nil nil no-command)))
+
+(defun %p-open-list (fh mode filename more)
+  "`open FH, MODE, LIST`: the LIST flattened (%p-open-spread-args); when it
+   holds nothing the open is the two-argument form, else the three-argument
+   one (with MORE as the pipe's LIST form)."
+  (multiple-value-bind (file rest empty) (%p-open-spread-args filename more)
+    (if empty
+        (%p-open-2arg fh mode)
+        (%p-open-impl fh mode file t rest))))
 
 (defmacro p-open (fh mode &optional filename &rest more)
   "Perl open - open file with given mode.
@@ -24714,14 +24733,12 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
 
    perl's open is `open FH, MODE, LIST`: the arguments after MODE are a LIST
    and FLATTEN — IPC::Open3's `open $_[0], $_[1], @_[2..$#_]` hands the fd over
-   as an array SLICE (#2082).  %p-open-spread-args does it."
+   as an array SLICE (#2082) -- and perl counts them AFTER the flattening, so
+   an empty LIST is the two-argument open (#6262): %p-open-list decides at
+   run time.  The arguments are evaluated in perl's order, FH MODE LIST."
   (if filename
-      `(multiple-value-bind (%file %more)
-           (%p-open-spread-args ,filename (list ,@more))
-         (%p-open-impl (%p-fh-install-arg ,fh) ,mode %file t %more))
-      `(multiple-value-bind (%parsed %no-command) (%p-open-parse-2arg ,mode)
-         (%p-open-impl (%p-fh-install-arg ,fh) (car %parsed) (cdr %parsed)
-                       nil nil %no-command))))
+      `(%p-open-list (%p-fh-install-arg ,fh) ,mode ,filename (list ,@more))
+      `(%p-open-2arg (%p-fh-install-arg ,fh) ,mode)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; sysopen (task #730)

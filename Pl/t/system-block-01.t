@@ -54,7 +54,7 @@ sub run_cl {
     return $out;
 }
 
-plan tests => 51;
+plan tests => 53;
 
 # --- transpile (codegen) checks: the block lowers to a plain program arg ---
 like transpile('system { "/bin/echo" } "argv0", "x";'),
@@ -369,6 +369,23 @@ is run_cl(q{my $f = "/tmp/pcl-s501b-$$"; open(my $o, ">", $f) or die; print $o "
 sub xo { open $_[0], $_[1], @_[2..$#_] or die "xo: $!" } xo(my $h, "<", $f); print scalar <$h>; unlink $f;}),
    "slice\n",
    '#2082: open FH, MODE, LIST flattens an array slice after MODE';
+
+# #6262 (s550f): perl counts open's arguments AFTER the LIST flattens, so an
+# EMPTY list is the TWO-argument open of MODE's text -- IPC::Open3's child
+# dups STDERR onto STDOUT with `xopen \*STDERR, ">&STDOUT"` through `open
+# $_[0], $_[1], @_[2..$#_]`.  PCL took it as a three-argument open of undef
+# (ENOENT; "+>" an anonymous temp file).  Expectations probed vs perl 5.40.3.
+is run_cl(q{$| = 1; my @none; sub xo { open $_[0], $_[1], @_[2..$#_] }
+print "a ", (xo(\*G, ">&STDOUT") ? "ok" : "fail"), "\n"; print G "b via dup\n"; close G;
+print "c ", (open(my $r, "<", @none) ? "ok" : "fail $!"), "\n";
+print "d ", (open(my $t, "+>", @none) ? "ok" : "fail $!"), "\n";
+print "e ", (open(my $u, "+>", undef) ? "anon" : "fail"), "\n";}),
+   "a ok\nb via dup\nc fail No such file or directory\nd fail No such file or directory\ne anon\n",
+   '#6262: open FH, MODE, @empty is the two-argument open of MODE (a dup works; "<" / "+>" alone fail ENOENT)';
+is run_cl(q{use IPC::Open3; my $pid = open3(my $in, my $out, undef, "sh", "-c", "echo one; echo two 1>&2; echo three");
+my @l = <$out>; waitpid($pid, 0); print scalar(@l), " ", join("", @l) =~ s/\n/ /gr, "\n";}),
+   "3 one two three \n",
+   '#6262: open3 with an undef error handle merges the child\'s STDERR into its STDOUT';
 
 is run_cl('package Foo; print *STDIN, " ", *STDERR, "\n";'),
    "*main::STDIN *main::STDERR\n",
