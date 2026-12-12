@@ -39,9 +39,9 @@ rebase: its v2-19400 had fallen below main's); IDs 6400-6419.  All members done.
   at 640 MB the tree loads in 37 s with a 472 MB peak, the base exhausts.  The guard is ROW 15 of
   `Pl/t/use-base-phase-01.t` (fails on `04e9e8e6`).  **The file went from 12.2 s to 53 s alone with the row: read
   its gate time (rule 6) -- if it is the gate's slowest file now, the row moves to a file with slack.**
-* OWED, in order: the END line of `scratch/s550c/legs/sweep3.log` (sweep expected TOTAL 18,842, GATE clean; then
-  the targeted gate and the strict verdict register, all in that leg; no END line = re-run `sweep3.sh`); the full
-  gate on the final head; the session log's gate line; MERGE-READY.
+* The leg that ran at the stop FINISHED after it (the agent`s last message, 00:1x): sweep TOTAL passing 18,842
+  (main`s 18,840 + two `tr.t` rows), GATE clean; the targeted gate 17 files / 1,205 rows PASS; the strict verdict
+  register PASS.  **OWED: only the full gate on `68ad06e4`**, then the session log`s gate line and MERGE-READY.
 * AT ITS MERGE (the reviewing session): review probes perl -> main -> tree per member; rebase, fast-forward; the
   three task files above BY NAME; the merge gate (`~/pcl-agent-scratch/s550/review/merge-gate.sh 144` through
   heavy.sh; commit the Rosetta history row, then `tools/everyday-smoke.pl --record` alone); records by a script
