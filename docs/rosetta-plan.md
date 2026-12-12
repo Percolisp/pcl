@@ -1162,3 +1162,42 @@ distributions, 304 of 431 -> 317 of 430 files (F fell by one: perl's own drift p
 The table after the edit: 113 rows of 42 distributions, none keyed on s548d's five tasks.  By distributions broken,
 the keys that hold more than one: #6154 5, HARNESS #6150 5, #2610 3, NS:ns-source-filters 3, NS:ns-xs 3, and two each
 for #1924, #6145, #6148, NS:ns-indirect-object-scalar, NS:ns-integers-unbounded, NS:ns-live-stash-hashes.
+
+### 9j. s550a: the rest of the census's in-scope head, and the harness on one filesystem (2026-12-12)
+
+s550a (members #6145 #6148 #6150 #6310 #6311: version's `qv` / `declare`, a no-strict bareword in a `use` list, the
+harness's copies on one filesystem, `$SIG{CHLD} = 'IGNORE'` reaps, a walk down the stash tree) took ONE tuned run at
+its end, an exclusive leg, confined, one file at a time, a fresh `--outdir`, on a warm confined cache of its own,
+code `a0d78cdd` (on `61cc4dae` = MAIN-READY-140 + records): **`CPAN-R: 99 of 135 distributions identical to perl
+(73.3 %) -- ed17c9ea+dirty gen v2-19200`**, **`files: 331 of 426`**, `drifted: 7 files of 7 distributions left F, 2
+distributions (every file drifted) left N`; buckets NEW 1, FIXED 14, MOVED 2, UNEXPLAINED 0, STALE 0 (log
+`~/pcl-agent-scratch/s550/s550a/cpanr-run.log`).  Against 9i: 94 of 136 -> 99 of 135 distributions, 317 of 430 ->
+331 of 426 files.  (`+dirty`: record files only; the code is the commit's.)
+
+**PCL's moves**: 14 rows left by edit -- #6145 10 (Math-PRBS 8 files: `version->declare`; Path-Trim 2: `qv`), #6148 3
+(Class-Constant: `use Class::Constant ZERO, ONE, ...`), #6311 1 (Module-Locate `t/04isloaded.t`: the walk
+`$t = $t->{"Test::"}` down `%main::`).  **The 4 distributions now identical by PCL's change**: Class-Constant, Math-PRBS,
+Module-Locate, Path-Trim.  2 MOVED, re-keyed by probe (reproducers of the batch's own, perl / base / tree):
+Alvis-Pipeline `t/0-creation.t` line 7 -> 9 (#6310 reaps now; next: `$!` is empty after a refused
+`IO::Socket::INET->new`, **#6332**), Class-Role `t/Class-Role.t` line 2 -> 5 (#6148 passes the package name now; next:
+`$self->PARENTCLASS::foz`, a qualified method name whose package has only an AUTOLOAD, **#6331** -- core NEXT.pm
+depends on the same fallback).  Re-keyed without a move: Alvis-Pipeline `t/1-read.t` and `t/2-unicode.t` from ns-sig to
+**HARNESS #6333** (their first difference was always the line printing the forked child's pid: inside the sandbox's pid
+namespace perl's is 3 on every run, PCL's launcher and SBCL's threads take pids first), List-Gen `t/04-load.t` from
+ns-live-stash-hashes to **#1689** (`use List::Gen 0` never calls `List::Gen->VERSION(0)`).
+
+**The harness's moves (#6150)**: perl's side of a run (the drift pass) and the admission's third run now copy a
+distribution under the run's `--outdir`, on the filesystem of PCL's copies; before, perl read its copies on `/tmp` (a
+tmpfs) and the expectations of five Test::Pod files hold that order.  So perl's own drift pass moves on all five now
+(Astro-Sunrise `t/13testpod.t`, CPAN-Porters `t/pod.t`, DataWarehouse `t/pod.t`, List-Gen `t/pod.t`, Template-Direct
+`t/pod.t`): they are judged drifted, not run, and their 5 HARNESS #6150 rows leave; CPAN-Porters is identical (its other
+file is), DataWarehouse (one file) leaves N.  The next build of a corpus refuses such a file: the admission's third run is on the
+run's filesystem now and its first two on the temporary one, so a file printing in readdir order disagrees with
+itself.  Test-Harness `t/multiplexer.t` was not judged drifted this
+time, ran, and differed (NEW 1, no row: #6264, the order of three forked sources; identical to perl in 2 of 4 one-file
+re-runs of the tree and 4 of 4 of the base, timing on both sides).  Sub-NamedParams `t/params.t` and Tie-Locked
+`t/test.t` drift as in every run.
+
+The table after the edit: 94 rows of 36 distributions, none keyed on s550a's five tasks.  By distributions broken,
+the keys that hold more than one: #6154 5, #2610 3, NS:ns-source-filters 3, NS:ns-xs 3, and two each for #1924,
+NS:ns-indirect-object-scalar, NS:ns-integers-unbounded.

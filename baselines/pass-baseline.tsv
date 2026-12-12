@@ -1,5 +1,5 @@
 # taken-at: 5323d9e 2026-08-15
-# s550a (2026-12-12, Opus 5.5, EDITED BY HAND): yadayada.t 21/13 -> 22/12 -- row 34 (`print ${\"D"} ... A ;`) passes (#6148: the no-strict bareword asks the image); TOTAL 18836 -> 18837 (scratch/s550a/legs/sweep.log).
+# s550a (2026-12-12, Opus 5.5, EDITED BY HAND): yadayada.t 21/13 -> 22/12 -- row 34 (`print ${\"D"} ... A ;`) passes (#6148: the no-strict bareword asks the image); TOTAL 18836 -> 18837 (~/pcl-agent-scratch/s550/s550a/sweep.log).
 # s548 (2026-12-07, the reviewing session, EDITED BY HAND; s548b's sweep on 000941da and its base sweep read the same): two rows that s545a's #5642 (`length` under `use bytes` counts octets) moved and that were never edited in here -- length.t 34/2 -> 38/2 (rows 15 18 21 23 left the skip registry at s545a and pass), pos.t 20/10 -> 21/9 (row 29 "Got expected length in bytes"; its fail row left at s545a); TOTAL 18831 -> 18836 = the sweep's `TOTAL passing`.
 # s548b (2026-12-06, Opus 5.5, EDITED BY HAND): eval.t 136/24 -> 138/22 -- rows 9 10 pass (#1956); TOTAL 18829 -> 18831.
 # s543af (2026-11-30, Opus, EDITED BY HAND): bop.t 496/13 -> 499/10 -- rows 462 463 465 pass (#960: the overload dispatcher raises perl's `Operation "|": no method found'); TOTAL 18826 -> 18829.
