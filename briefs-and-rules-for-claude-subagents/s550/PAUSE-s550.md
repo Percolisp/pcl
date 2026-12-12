@@ -194,3 +194,13 @@ Then THE ROUND is due.
   #6331 #6330.  The rows of #6402 / #6403 arrive with s550c's merge: s550e is told to wait for "main is now".
 * Running: s550c (resumed), s550d (resumed), s550e.  THE NEXT ROUND is due after s550c and s550d merge
   (-141 and -142 are not rounded).
+
+## 21:40  The kill's cause CORRECTED on the owner's remark (the box has memory enough when nothing else runs)
+* The journal's `memory peak` lines of the dead boot: a BROWSER was up 13:07 .. 21:01 (7.7 G peak + 2.6 G swap);
+  the desktop's file indexer 4 G (mostly file cache); the eight leg scopes of the last half hour 1.1 .. 3.1 G each;
+  the user slice 11.7 G of 13.2 with the 4 G swap full.  My 21:00 note ("four heavy legs", no browser) was written
+  without reading them.  Four legs alone fit; four legs beside a browser do not -- s536 again.
+* `heavy.sh`: slot 4 is no longer closed; it opens while `MemAvailable` >= 4 GB (`HEAVY_SLOT4_MIN_KB`).  Nothing
+  changes for the agents (ONE leg each); my merge gate takes the fourth slot when the memory is there.
+* Not touched (the owner's desktop): the file indexer crawls the agent worktrees (4.5 G charged to it 17 minutes
+  after the boot).  Suggested to the owner: exclude `~/pcl/.claude/worktrees` and `~/pcl-agent-scratch`.
