@@ -48,3 +48,10 @@ Then THE ROUND is due.
   (`$0`, example inputs); (5) the rule for the kind "code with dependencies", written after s548e's Moo result.
   Housekeeping owed by me: `merge-gate.sh` appends the history tables; `found_by` in the rulebook's task section;
   `docs/supported-subset.md` section 5's stale counts; `frequency` on #6262 #6263; a `cpanr-causes.tsv` row for #6264.
+
+## 13:45  The owner on the listed floor
+* Asked what "listed" means, then judged two of the fifteen entries handleable: `$SIG{CHLD} = 'IGNORE'` (ns-sig) and
+  the stash walks (ns-live-stash-hashes, tagged DEFERRED).  FILED #6310 and #6311 (each with its discriminating
+  measurement; #6311 is a suspect task: reduce the two files first).  They join kind 3's head batch: #6145 #6150
+  #6148 #6310 #6311.  Told the owner which others might be cheap and are NOT re-opened: the run-time `charnames::`
+  functions (1 distribution), a scalar as an indirect object (2; the owner's "maybe later" of s425).
