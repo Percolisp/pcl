@@ -42110,45 +42110,37 @@ would consume, so it dies naming the stream (rule 12)."
       (setf own-missed nil)
       (handler-case (p-require class-name) (error () nil)))
 
-    ;; Dynamic SUPER:: dispatch: $obj->$method where $method = "SUPER::foo"
-    ;; Perl treats this as calling SUPER's foo from the object's own package.
-    (when (and colon-pos
-               (> (length method-name) 7)
-               (%pcl-string-prefix-p "SUPER::" method-name))
-      (let ((real-method (subseq method-name 7)))
-        (return-from p-method-call
-          (apply #'p-super-call resolved-obj real-method class-name args))))
-
     ;; Qualified method dispatch: $obj->PKG::method(args) calls PKG::method($obj, args)
     ;; directly, bypassing normal MRO. E.g. Foo->UNIVERSAL::can("x").
-    ;; Also handles PKG::SUPER::method (call method from PKG's parent).
     ;; (A name with no colon at all cannot be qualified — asked once, above.)
-    (let ((first-sep (and colon-pos (search "::" method-name))))
-      (when first-sep
-        ;; Split at the first "::" first, then check for PKG::SUPER::method pattern.
-        ;; For multi-level names like "E::D::foo", use the LAST "::" as the split
-        ;; (so pkg-part="E::D", meth-part="foo"), UNLESS meth-part starts with "SUPER::"
-        ;; (so "PKG::SUPER::method" stays split as pkg-part="PKG", meth-part="SUPER::method").
-        (let* ((first-meth (subseq method-name (+ first-sep 2)))
-               (sep-pos (if (and (>= (length first-meth) 7)
-                                 (string= (subseq first-meth 0 7) "SUPER::"))
-                            first-sep
-                            ;; Find last "::" in method-name
-                            (let ((last first-sep))
-                              (loop for i from (1+ first-sep) below (1- (length method-name))
-                                    when (and (char= (char method-name i) #\:)
-                                              (char= (char method-name (1+ i)) #\:))
-                                    do (setf last i))
-                              last)))
-               (pkg-part   (subseq method-name 0 sep-pos))
-               (meth-part  (subseq method-name (+ sep-pos 2)))
-               (target-pkg (%pcl-find-package pkg-part)))
-          ;; PKG::SUPER::method — call method from PKG's parent class
-          (when (and (>= (length meth-part) 7)
-                     (string= (subseq meth-part 0 7) "SUPER::"))
-            (let ((real-method (subseq meth-part 7)))
-              (return-from p-method-call
-                (apply #'p-super-call resolved-obj real-method pkg-part args))))
+    ;; The split is perl's gv_fetchmethod rule (#6305, ir-spec "SUPER::"): the
+    ;; method is the part after the LAST "::" and the part before it is the
+    ;; class.  A class part that IS "SUPER" is the CALLER's package's parents
+    ;; (`->SUPER::m` spelled as a string: the literal spelling is compiled to
+    ;; p-super-call); one that ENDS in "::SUPER" is the parents of the class
+    ;; before it, from ANY package and with any number of name parts (Moo's
+    ;; constructor calls `$invoker->My::Kid::SUPER::new(...)`).  The suffix
+    ;; test used to look only right after the FIRST "::", so a class named
+    ;; with `::` was split at its last "::" and died naming "My::Kid::SUPER".
+    (let ((last-sep (and colon-pos (search "::" method-name :from-end t))))
+      (when last-sep
+        (let* ((pkg-part   (subseq method-name 0 last-sep))
+               (meth-part  (subseq method-name (+ last-sep 2)))
+               (plen       (length pkg-part))
+               (target-pkg nil))
+          (cond
+            ((string= pkg-part "SUPER")
+             (return-from p-method-call
+               (apply #'p-super-call resolved-obj meth-part *pcl-current-package* args)))
+            ((and (> plen 7) (string= "::SUPER" pkg-part :start2 (- plen 7)))
+             (let ((super-of (subseq pkg-part 0 (- plen 7))))
+               (if (%pcl-find-package super-of)
+                   (return-from p-method-call
+                     (apply #'p-super-call resolved-obj meth-part super-of args))
+                   ;; No such class: perl names the class part before ::SUPER.
+                   (p-die (format nil "Can't locate object method \"~A\" via package \"~A\" (perhaps you forgot to load \"~A\"?) at - line 1.~%"
+                                  meth-part super-of super-of))))))
+          (setf target-pkg (%pcl-find-package pkg-part))
           ;; UNIVERSAL built-ins
           (cond
             ((string-equal pkg-part "UNIVERSAL")
@@ -42176,12 +42168,17 @@ would consume, so it dies naming the stream (rule 12)."
                  (if (and fn (fboundp fn))
                      (apply fn resolved-obj args)
                      (p-die (format nil "CORE::~A is not a known built-in" meth-part))))))
-            ;; General PKG::method — look up pl-METHOD in that package
+            ;; General PKG::method — look up pl-METHOD in that package, then
+            ;; in PKG's @ISA chain: perl's lookup starts at PKG and inherits
+            ;; (`$o->Parent::m` with m defined in Parent's own parent).
             (target-pkg
-             (let ((fn (find-symbol (%pcl-cl-sub-name meth-part)
-                                    target-pkg)))
+             (let* ((msub (%pcl-cl-sub-name meth-part))
+                    (fn (find-symbol msub target-pkg)))
                (when (and fn (%p-live-sub-p fn))
-                 (return-from p-method-call (apply fn resolved-obj args)))))
+                 (return-from p-method-call (apply fn resolved-obj args)))
+               (let ((inherited (%pcl-find-method-in-chain pkg-part msub)))
+                 (when inherited
+                   (return-from p-method-call (apply inherited resolved-obj args))))))
             ;; Package not found — give proper error instead of falling through
             (t
              (p-die (format nil "Can't locate object method \"~A\" via package \"~A\" (perhaps you forgot to load \"~A\"?) at - line 1.~%"

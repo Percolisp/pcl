@@ -59,7 +59,7 @@ sub run_cl {
     return $out;
 }
 
-plan tests => 8;
+plan tests => 9;
 
 # ── 1. dispatch stays live under runtime redefinition (#73) ───────────────
 # One SBCL launch: each line is one requirement the fast path must not break.
@@ -232,3 +232,39 @@ my @c = Base9->import(qw(x y));           print "5 ", scalar(@c), "\n";
 EOF
 is(run_cl($import_arms), "1 0\n2 0\n3 0\n4 0\n5 0\n",
    '#534 the unknown-package, @ISA-exhausted and SUPER:: arms answer the same empty list');
+
+# ── 4. a QUALIFIED SUPER:: call (#6305, s550b) ─────────────────────────────
+# perl's gv_fetchmethod rule: the method is the part after the LAST "::";
+# a class part that ENDS in "::SUPER" searches the parents of the class
+# before it, from ANY package and with any number of name parts (Moo's
+# constructor calls `$invoker->My::Kid::SUPER::new(...)`); a class part
+# that IS "SUPER" (a string method name) is the CALLER's package's parents;
+# a qualified name inherits from its class.  The suffix test used to look
+# only right after the FIRST "::", so `Foo::Kid::SUPER::new` died naming
+# the package "Foo::Kid::SUPER".  Expected = perl 5.40.3's output.
+my $qualified_super = <<'EOF';
+package Base; our $AUTOLOAD; sub new { bless {}, shift } sub m { "Base::m(" . ref($_[0]) . ")" } sub who { "who(" . ref($_[0]) . ")" }
+sub AUTOLOAD { my $n = $AUTOLOAD; return if $n =~ /DESTROY$/; "auto[$n]" }
+package Foo::Kid; our @ISA = ('Base'); sub m { "Foo::Kid::m" }
+sub inside { $_[0]->Foo::Kid::SUPER::m() }
+package A::B::C; our @ISA = ('Foo::Kid'); sub m { "A::B::C::m" }
+package Other; our @ISA = ('Base');
+package Zed; our @ISA = ('Base');
+sub dyn { my $s = "SUPER::m"; $_[1]->$s }
+package main;
+my $o = Foo::Kid->Foo::Kid::SUPER::new();
+my $c = A::B::C->new;
+print "1 ", ref($o), "\n";
+print "2 ", $o->inside, "\n";
+print "3 ", $c->A::B::C::SUPER::m(), "\n";
+print "4 ", Other->new->Foo::Kid::SUPER::m(), "\n";
+my $s = "A::B::C::SUPER::m"; print "5 ", $c->$s(), "\n";
+print "6 ", $o->Foo::Kid::SUPER::zap(), "\n";
+my $e = eval { $o->NoSuch::Pkg::SUPER::m(); 1 } ? "lived" : $@;
+print "7 ", ($e =~ /^Can't locate object method "m" via package "NoSuch::Pkg"/ ? "shaped" : "RAW:$e"), "\n";
+print "8 ", Zed->dyn($c), "\n";
+print "9 ", $c->Foo::Kid::who(), "\n";
+EOF
+is(run_cl($qualified_super),
+   "1 Foo::Kid\n2 Base::m(Foo::Kid)\n3 Foo::Kid::m\n4 Base::m(Other)\n5 Foo::Kid::m\n6 auto[Foo::Kid::SUPER::zap]\n7 shaped\n8 Base::m(A::B::C)\n9 who(A::B::C)\n",
+   "#6305 A::B::SUPER::m searches A::B's parents from any package (literal, string, three parts, AUTOLOAD, a missing class); a string SUPER::m is the caller's; a qualified name inherits");
