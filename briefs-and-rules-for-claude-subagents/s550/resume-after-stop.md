@@ -68,7 +68,8 @@ Worktree `agent-ab32a21ee83c95c7e`, HEAD `a2e702e0` (no tracked change yet); the
 IDs 6485-6499.  The round stays ON `a2e702e0` even when s550c merges.
 * DONE: the companion-runner check (the same SBCL command as the runner of -140); board chunk g (Moo 55 / 12 / 4
   of 71; ONE mover against s550d's run: `overloaded-coderefs.t` 2 ok -> 5 ok, NOT YET ATTRIBUTED).
-* Board chunk a was left running at the stop (`round7/board/board-a.log`: no END line = re-run alone).
+* Board chunk a FINISHED after the stop (the agent`s last message): it reads exactly as s550d`s run.  No leg of
+  the round is running or queued.  NEXT STEP: the companion quick (`round7/near-end.sh comp-quick ...`, in `round.status`).
 * NOT STARTED: board chunks f e d c b; the companion `--all --quick`; the full companion with stamps; the
   confined warm-up for v2-19600, PWC-A, PWC-IN; bars, records, the final gate.
 * A whole round is about five hours of box time: with two fix batches beside it, it is the job that waits.
