@@ -228,3 +228,16 @@ Then THE ROUND is due.
   `tools/t/cpan-scoreboard.t` (the test count); and under recovery a die at load exits 0, so its DIED face seldom
   fires on the board -- it reports DIED from the RECOVERY line when no row printed.
 * Running: s550c (bench, then its last bars), s550e (its full gate).  THE ROUND is due after s550c merges.
+
+## 23:10  THE THIRD SLOT: s550f LAUNCHED (`s550/s550f-prompt.md`; base `94d00ba2`; v2-19700; ids 6460-6479)
+* Chosen from the four sample tables' open causes by distributions / programs broken: what breaks two or more and
+  is not listed is #6154 (5: s550c has it), #2610 (3 CPAN distributions: a prototype set at run time) and #1924
+  (2: `%Config` is a 108-key subset).  #2610 with #4793 is ONE design question (a BEGIN-time effect the parse must
+  know) and #1924 is a question of WHICH values (this machine's perl, or PCL's own truth): both need my design
+  first -- NOT in a brief yet.  s550f takes the ordinary single-distribution causes that need no design:
+  #1689 (`use VERSION` is never checked), #2013 (forward goto), #6262 (open with an empty LIST), #6146 (Socket's
+  exports), #2266 (`caller` in a required file).
+* #1689's risk is named in the brief: a check that was never made may fail loads that work today; the batch
+  MEASURES every `use Module VERSION` against the shims' `$VERSION` before the fix.
+* s550e's task edits (#6330 #6331 #6332 #6402 #6403) sit uncommitted in the store until its merge.
+* OWED BY ME: the design note for #2610 + #4793, and the ruling on #1924; then THE ROUND after s550c merges.
