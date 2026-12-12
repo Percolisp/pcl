@@ -1,9 +1,19 @@
 ---
 name: project-ppi-pr459-maintainer-review
-description: "PPI upstream pull request #459: the maintainer answered (2026-12-08) and wants to review and integrate; THE USER'S PRIORITY for the session after s549; my recommendation and the drafted reply"
+description: "PPI upstream pull request #459: the maintainer rebased our series himself (pcl_rewrite, whole-tree tests); our comparison is done and clean (2026-12-12); the go-ahead is sent; waiting on the word to force-push the fork"
 metadata:
   type: project
 ---
+
+**STATE 2026-12-12 (update in place): the maintainer chose his own route.** He rebased our series himself as `Perl-Critic/PPI` branch `pcl_rewrite` (`d4630fb3`, on the same base `455bfa73`): the code as it was, every test rewritten as a whole-tree test (`test_document` / `test_statement`, `t/lib/PPI/Test/Tree.pm`, format in the branch CLAUDE.md), TODOs ending in the commit that fixes the row. His plan: (1) we compare it to `pcl`, (2) we give a go-ahead and push it into the pull request, (3) he reads and merges to master in parts, (4) we rebase on master after each part.
+
+**Step 1 is DONE (this session), verdict: nothing lost, go ahead.** Measured: `lib/` tree identical at the tips (`aa8c7cf0`, = `vendor/PPI/lib`); 161 of 163 commits pair by subject with an identical non-test patch and the same order (our two test-only "no longer TODO" commits are folded in; his two new ones add the helper and the CLAUDE.md note); every snippet of the seven changed test files is still tested; `prove -l -r t` passes on each of his 163 commits with no TODO row passing; per snippet and per commit pair no rewritten row is weaker than ours, three are stricter; the series rebases on master 1.292 without a conflict and passes there. One note sent along, not blocking: an attribute on `class` / `field` / `method` is `Operator :` + `Word`, on `sub` / `my` a `Token::Attribute`, and a whole-tree row now pins it.
+
+**The go-ahead reply is sent by the owner (2026-12-12, by email to the pull request). STILL WAITING: the word to push.** On the word: tag `3cd86dab` in the fork (`pcl-before-rewrite`), `git push --force-with-lease` `d4630fb3` to `Percolisp/PPI` `pcl`, reset the bare mirror`s `pcl` to it, then `tools/vendor-ppi <clone> pcl` (the lib is unchanged; only the stamp moves: new shas, group AL now names §19 too) and one PCL records commit. AFTER THAT: a new PPI fix follows HIS test format (a whole-tree row, TODO removed in the fixing commit) -- rule 13 and `docs/ppi-fix-at-source-s527.md` section 5 get that sentence at the next PPI change. The expression-tree question (his guess is right: `Pl::PExpr` builds precedence trees over a statement`s flat children) becomes an upstream issue AFTER the series is in.
+
+**How the comparison was made (repeat it at step 4):** pair commits by subject; `git patch-id` of the diff outside `t/`; record every text handed to `PPI::Tokenizer->new` while each test file runs (a `-M` wrapper) and attribute each TAP row to its snippet, on every commit of both branches; ignore the `no errors` / `PPI::Document` rows of `safe_new`, which fail on purpose inside a TODO. `Test::InDistDir` is not installed here: a no-op stand-in on `-I`.
+
+--- the history up to 2026-12-09 follows ---
 
 **THE FIRST PRIORITY OF THE SESSION AFTER s549 (the USER, 2026-12-09, at the close of s549: the PPI fixes are prioritized next session).**
 
