@@ -30,7 +30,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 14;
+plan tests => 18;
 
 my $DIR = tempdir(CLEANUP => 1);
 
@@ -329,3 +329,82 @@ eval { local %ENV = (T11B => "d"); die "x\n" }; print "5 ", sh(), "\n";
 { local $ENV{T11A} = "e"; print "7 ", sh(), "\n"; }
 print "8 ", sh(), " ", (defined $ENV{T11U} ? "D" : "U"), (exists $ENV{T11U} ? "E" : "N"), "\n";
 PL
+
+# ==== s550c (2026-12-12): files that do not transpile (#6154) ====
+
+# ---- #6154 face 1: a constant data table past the 64k run-form cap (2,400
+#      pairs, nested [..] / {..} values) was refused at transpile; it is DATA
+#      now -- (p-const-tree (quote SPEC)) -- built fresh, the same values ------
+{
+  my $tbl = "use strict;\nmy %t = (\n"
+    . join('', map { "  k$_ => " . ($_ % 50 ? "'value number $_'" : "[$_, 'x', { n => $_ }]") . ",\n" } 1 .. 2400)
+    . ");\nmy \@k = sort keys %t; print scalar(\@k), \" \$t{k7} \$t{k2350}[2]{n} \", ref(\$t{k50}), \"\\n\";\n"
+    . "\$t{k50}[0]++; my %u = (k50 => [50, 'x']); print \"\$t{k50}[0] \$u{k50}[0]\\n\";\n";
+  both_agree($tbl, '#6154 face 1: a 2,400-pair constant table past the 64k cap runs (DATA)');
+}
+
+# ---- #6154 face 3: 64 `eval { LIST = f() }` in ONE file-level lexical scope
+#      (a 5k-char file) exhausted the 1 GB compiler heap -- the non-local exits
+#      are what bound the compile; past $NLX_MAX the scope's `my` is promoted --
+{
+  my $ev = "use strict;\nsub f { return (1 .. 8) }\nmy (\$v1, \$v2, \$v3, \$v4, \$v5, \$v6, \$v7, \$v8);\nmy \$ok = 0;\n"
+    . join('', map { "eval { (\$v1, \$v2, \$v3, \$v4, \$v5, \$v6, \$v7, \$v8) = f() };\n\$ok++ if \$v8 == 8;\n" } 1 .. 64)
+    . "eval { die \"x\\n\" }; print \"ok \$ok \$\@\";\n";
+  both_agree($ev, '#6154 face 3: 64 evals in one file-level scope compile and run');
+}
+
+# ---- #6154 face 2: ONE sub body of 180 unrolled rounds (151k chars emitted)
+#      exhausted the heap at the default policy; it compiles at the cheap
+#      policy now.  Run under `ulimit -v` (the floor: never a heap abort), and
+#      TIMED relative to the same pipeline on 60 rounds in this run (the
+#      transpile is linear: 3x expected, 4.5x + 2 s allowed) ------------------
+{
+  my $gen = sub {
+    my ($n) = @_;
+    my @v = map { "\$$_" } qw(a b c d e f g h);
+    my $rot = sub { my ($x, $k) = @_; "((($x >> $k) | ($x << " . (32 - $k) . ")) & 0xffffffff)" };
+    my $sig = sub { my ($x, @k) = @_; "(" . join(" ^ ", map { $rot->($x, $_) } @k) . ")" };
+    my $s = "sub mix {\n  my (\$a, \$b, \$c, \$d, \$e, \$f, \$g, \$h) = (1 .. 8);\n  my (\$t, \$i) = (0, 0);\n";
+    for my $i (0 .. $n - 1) {
+      my @r = map { $v[($_ - $i) % 8] } 0 .. 7;
+      $s .= "  \$t = ($r[7] + " . $sig->($r[4], 6, 11, 25) . " + (($r[4] & $r[5]) ^ ((~$r[4]) & $r[6] & 0xffffffff)) + \$i++) & 0xffffffff; "
+          . "$r[7] = (\$t + " . $sig->($r[0], 2, 13, 22) . " + (($r[0] & $r[1]) | ($r[2] & ($r[0] | $r[1])))) & 0xffffffff; $r[3] = ($r[3] + \$t) & 0xffffffff;\n";
+    }
+    return $s . "  return (\$a ^ \$e) & 0xffff;\n}\nprint mix(), \"\\n\";\n";
+  };
+  my $timed = sub {
+    my ($n) = @_;
+    my $pl = write_pl($gen->($n));
+    my $perl = `perl $pl 2>&1`;
+    my $t0 = time;
+    my $cl = PCLCore::transpile("$pl2cl $pl");
+    my ($fh, $clf) = tempfile(DIR => $DIR, SUFFIX => '.lisp');
+    print $fh $cl; close $fh;
+    my $out = `sh -c 'ulimit -v 3000000; cd $DIR && sbcl @sbcl_rt --load $clf' 2>&1`;
+    my $dt = time - $t0;
+    $out =~ s/^;.*\n//gm; $out =~ s/^PCL Runtime loaded\n//gm; $out =~ s/^\s*\n//gm;
+    return ($out, $perl, $dt);
+  };
+  require Time::HiRes; Time::HiRes->import('time');
+  my (undef, undef, $t_small) = $timed->(60);
+  my ($out, $perl, $t_big) = $timed->(180);
+  ok($out eq $perl && $t_big <= 4.5 * $t_small + 2,
+     sprintf('#6154 face 2: a 180-round sub body compiles under ulimit -v and runs as perl (%s); %.1f s vs %.1f s for 60 rounds',
+             $perl =~ s/\n//r, $t_big, $t_small))
+    or diag("pcl: $out");
+}
+
+# ---- #6153: 100 nested autovivifying stores through ONE `my` scalar in one
+#      sub exhausted the compiler heap (863 MB, then the abort; 80 stores were
+#      599 MB): %p-viv-root's raw-slot arm was inline at every store, and
+#      SBCL's constraint propagation over its tests and assignments is
+#      quadratic.  The cold half is out of line now (%p-viv-root-slow) --
+#      the warm read path of #1241 unchanged ----------------------------------
+{
+  my @c = qw(Brazil Canada USA);
+  my $viv = "sub init_data {\n    my \$data;\n"
+    . join('', map { sprintf "    \$data->{%s}{K%03d} = [%d => \"N%d\"];\n", $c[$_ % 3], $_, $_ % 2, $_ } 1 .. 100)
+    . "    \$data;\n}\nmy \$d = init_data();\n"
+    . "print join(',', map { scalar keys %{\$d->{\$_}} } sort keys %\$d), \" \$d->{USA}{K002}[1]\\n\";\n";
+  both_agree($viv, '#6153: 100 nested autovivifying stores through one my scalar compile and run');
+}

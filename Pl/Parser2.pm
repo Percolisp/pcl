@@ -2932,7 +2932,10 @@ sub parse {
       # one place a lowered tree becomes text.  Captured/sched entries are v1
       # TEXT already and are not trees; they stay outside the registry.
       decls    => [map { Pl::CLForm::to_string(Pl::Passes::run($_, "decls"), 0) } @decls],
-      defs     => [map { Pl::CLForm::to_string(Pl::Passes::run($_, "defs"), 0) } @defs],
+      defs     => [map {
+        my $tree = Pl::Passes::run($_, "defs");
+        $self->_gate_oversized_sub(Pl::CLForm::to_string($tree, 0), $tree);
+      } @defs],
       # A top-level `my` nests its whole block remainder in ONE `let` form; for
       # a large block (arith.t's ~180 `$T++` calls) that single form exhausts
       # SBCL's compiler heap when the R1 hot ops open-code inline.  v1 caps this
@@ -2947,12 +2950,18 @@ sub parse {
       # printer's depth indentation would otherwise inflate the measure past
       # thresholds calibrated on v1-flat text (compile cost tracks content,
       # not layout) — three files spuriously gated at the E2.final root flip.
+      # Quoted DATA in a form (a large constant literal, #6154 face 1) is not
+      # compiled, so neither decider counts it: the walk that finds it runs
+      # only for a form already past the inlining cap's threshold.
       run      => [map {
-        my $text = Pl::CLForm::to_string(Pl::Passes::run($_, "run"), 0);
+        my $tree = Pl::Passes::run($_, "run");
+        my $text = Pl::CLForm::to_string($tree, 0);
         (my $collapsed = $text) =~ s/\s+/ /g;
+        my $size = length $collapsed;
+        $size -= Pl::CLForm::quoted_weight($tree)
+          if $size > $Pl::Parser::HUGE_FORM_CHARS;
         $self->_gate_oversized_run_form(
-          Pl::Parser::_cap_inlining_if_huge($text, length $collapsed),
-          length $collapsed);
+          Pl::Parser::_cap_inlining_if_huge($text, $size), $size);
       } @runtime],
       # These two buckets are v1 TEXT, never trees (see the note above), so
       # the #1171 manifest cannot walk them — it regex-scans them instead and
@@ -5221,15 +5230,50 @@ sub _embedded_decl_candidates {
 # actually keep every emitted form under the gate (pack.t s289: a 37k source
 # remainder emitted a 96k form).
 our $RUN_NEST_MAX = 20_000;   # chars of post-decl source remainder
+# WHAT BOUNDS THE COMPILE IS NOT THE TEXT (task #6154 face 3, s550c): a file
+# of 4,673 chars -- 60 `eval { (8 lexicals) = f() }` in one file-level scope --
+# exhausts the 1 GB compiler heap, where 180 plain statements in the same scope
+# compile at 186 MB.  SBCL's lifetime analysis makes every variable live at a
+# non-local-exit entry an ENVIRONMENT TN, live in every block of the function
+# (sb-c::setup-environment-tn-conflicts, sb-regalloc::grow-sc: 64 % of the
+# compile's allocation measured), so the memory grows with the SQUARE of the
+# non-local exits in one form: 20 evals 154 MB, 40 603 MB, 60 out of heap;
+# 60 `local` blocks 700 MB, 60 loops 573 MB.  The compile policy does not move
+# it (60 evals: 794 MB default, 677 MB at speed 0).  So the eval BLOCKS -- the
+# heaviest of the three, two exits each (the handler's and the return catch) --
+# are COUNTED in the remainder, a second tail beside the text's, and more than
+# $NLX_MAX of them promote the decl (each statement of its remainder then a
+# top-level form of its own).  Loops and `local` are not counted: the corpus
+# holds files with 41 loops, 21 `local`s and 34 eval blocks after one `my`
+# (loopctl.t, magic.t, infnan.t) that compile today, and counting them moved
+# eight files' emission for no gain; the threshold sits above all three.
+our $NLX_MAX = 40;
+sub _nlx_count {
+  my ($st) = @_;
+  my $n = 0;
+  # A named sub's body is its own function: not descended (undef prunes).
+  $st->find(sub {
+    my $x = $_[1];
+    return undef if $x->isa('PPI::Statement::Sub')
+      && !$x->isa('PPI::Statement::Scheduled');
+    if ($x->isa('PPI::Token::Word') && $x->content eq 'eval') {
+      my $nx = $x->snext_sibling;
+      $n++ if $nx && $nx->isa('PPI::Structure::Block');
+    }
+    return 0;
+  });
+  return $n;
+}
 sub _oversized_top_decls {
   my ($self, $stmts) = @_;
   my @only = grep { ref $_ && $_->isa('PPI::Statement') } @$stmts;
   # Runtime source weight per top-level statement: named-sub definitions
   # hoist out of the run bucket entirely; subs nested deeper hoist too.
-  my @w;
+  my (@w, @nlx);
   for my $st (@only) {
     if ($st->isa('PPI::Statement::Sub') && !$st->isa('PPI::Statement::Scheduled')) {
       push @w, 0;
+      push @nlx, 0;
       next;
     }
     my $len = length($st->content);
@@ -5238,16 +5282,22 @@ sub _oversized_top_decls {
         unless $sub->isa('PPI::Statement::Scheduled');
     }
     push @w, $len;
+    push @nlx, _nlx_count($st);
   }
-  my @tail;   # tail[i] = sum of w[i+1 ..]
-  my $acc = 0;
-  for my $i (reverse 0 .. $#only) { $tail[$i] = $acc; $acc += $w[$i] }
+  my (@tail, @ntail);   # tail[i] = sum of w[i+1 ..]; ntail the same of nlx
+  my ($acc, $nacc) = (0, 0);
+  for my $i (reverse 0 .. $#only) {
+    ($tail[$i], $ntail[$i]) = ($acc, $nacc);
+    $acc += $w[$i];
+    $nacc += $nlx[$i];
+  }
   my @forced;
   for my $i (0 .. $#only) {
     next unless $only[$i]->isa('PPI::Statement::Variable');
     my $kw = $only[$i]->schild(0);
     next unless $kw && $kw->content =~ /^(?:my|state)$/;
-    push @forced, $only[$i] if $tail[$i] > $RUN_NEST_MAX;
+    push @forced, $only[$i]
+      if $tail[$i] > $RUN_NEST_MAX || $ntail[$i] > $NLX_MAX;
   }
   return @forced;
 }
@@ -5276,6 +5326,44 @@ sub _gate_oversized_run_form {
       . " (it would exhaust the SBCL compiler heap at load): $head\n";
   }
   return $text;
+}
+
+# ONE LARGE SUB BODY (task #6154 face 2, s550c; ir-spec §5.1 "A body too large
+# to compile at the default policy").  A named sub is one SBCL function, and
+# the default policy's compile of a body past the run-form cap exhausts the
+# 1 GB heap: Digest::SHA::PurePerl's string-eval'd, fully unrolled rounds, a
+# generated 160-round mixer of 115k chars (heap exhausted at 856 MB RSS).  The
+# body is found HERE, before any compile, by the same whitespace-collapsed
+# measure the run-form gate reads, and compiled at a CHEAP POLICY instead --
+# `(declare (optimize (speed 0) (debug 0) (safety 1) (compilation-speed 3)))`,
+# which p-sub lifts to its lambda's head: the same 160 rounds then compile in
+# 1.5 s at 229 MB.  Measured before the other two remedies the brief named
+# (cutting the body into local functions; evaluating it): the first that
+# works is the one kept.  It costs the body its open-coded fast paths (the
+# R1 inline ops are not expanded at speed 0) -- only a body that could not
+# compile at all pays it.  Past $SUB_BODY_MAX even that policy is not enough,
+# and the body is refused, tidily, before SBCL sees it (the floor: never a
+# heap abort).  A body at or under $RUN_FORM_MAX is emitted as it always was.
+our $SUB_BODY_MAX = 600_000;   # chars, collapsed: the cheap policy's ceiling (640 rounds, 538k: 755 MB)
+our @CHEAP_POLICY = (['speed', '0'], ['debug', '0'], ['safety', '1'],
+                     ['compilation-speed', '3']);
+sub _gate_oversized_sub {
+  my ($self, $text, $tree) = @_;
+  return $text if length($text) <= $RUN_FORM_MAX;   # collapsing only shrinks it
+  (my $collapsed = $text) =~ s/\s+/ /g;
+  my $size = length($collapsed) - Pl::CLForm::quoted_weight($tree);
+  return $text if $size <= $RUN_FORM_MAX
+    || ref $tree ne 'ARRAY' || ($tree->[0] // '') ne 'p-sub' || @$tree < 5;
+  if ($size > $SUB_BODY_MAX) {
+    (my $head = substr($collapsed, 0, 120)) =~ s/\s+/ /g;
+    die "PCL: unsupported: a sub body of $size chars exceeds the"
+      . " $SUB_BODY_MAX-char limit (it would exhaust the SBCL compiler heap"
+      . " even at the cheap policy): $head\n";
+  }
+  my ($head, $name, $params, $facts, @body) = @$tree;
+  return Pl::CLForm::to_string(
+    [$head, $name, $params, $facts,
+     ['declare', ['optimize', @CHEAP_POLICY]], @body], 0);
 }
 
 # Refusal diagnostic for the capture-promotion path (CAPREFUSE, the analogue of

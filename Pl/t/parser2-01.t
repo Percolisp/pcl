@@ -929,4 +929,78 @@ sub paren_balance {
   like($f6 // '', qr/\$A__file__\d+|p-defcell \$A /, '#3347: ...and the scalar takes a cell');
 }
 
+# #6154 face 1 (s550c): a large CONSTANT list literal that initialises an
+# aggregate is DATA -- (p-const-tree (quote SPEC)) -- in every spelling, and the
+# run-form gate does not count the quoted part.  The threshold is lowered here
+# so the rows stay small; the end-to-end row (transpile-test-11.t) is full size.
+{
+  local $Pl::ExprToCL::CONST_TREE_MIN_CHARS = 1;
+  my $cl = Pl::Parser2->parse_code(
+    qq{my %h = (a => 1, b => [2, 'x'], c => {d => undef}, e => "t\\tb", f => []);\n}
+    . qq{my \@a = (1, 'two'); our \@o = ('x'); our %g; %g = (k => 'v');\n}
+    . qq{use constant T => { a => [1, 2] };\nsub r { return { a => 1 } }\n}
+    . qq{print scalar(keys %h), \@a, \@o, %g, T->{a}[0], r()->{a}, "\\n";\n});
+  like($cl =~ s{\s+}{ }gr, qr/\(p-hash-= %h\s+\(p-const-tree\s+\(quote\s+\(:vec "a" 1 "b" \(:aref 2 "x"\) "c" \(:href "d" \(:undef\)\) "e" \(:esc "t\\\\tb"\) "f" \(:aref\)\)\)\)/,
+       '#6154: my %h = (constants...) is (p-const-tree (quote (:vec ...))), nested [..] {..} undef and an escaped literal in the spec');
+  like($cl, qr/\(p-array-= \@a\s+\(p-const-tree\s+\(quote \(:vec 1 "two"\)\)\)\)/,
+       '#6154: my @a = (constants) takes the same data form');
+  like($cl, qr/\(p-hash-= %g\s+\(p-const-tree/, '#6154: a plain %g = (...) too');
+  like($cl, qr/\(p-use-constant pl-T\s+\(p-const-tree\s+\(quote \(:href "a" \(:aref 1 2\)\)\)\)\)/,
+       '#6154: use constant T => {...} builds its value from data');
+  like($cl, qr/\(p-tail-value\s+\(p-const-tree\s+\(quote \(:href "a" 1\)\)\)\)/,
+       '#6154: return {...} builds a fresh hash from data');
+  my $nc = Pl::Parser2->parse_code(qq{my \$x = 1; my %h = (a => \$x, b => 2); for (1, 2) { print }\n});
+  unlike($nc, qr/p-const-tree/,
+         '#6154: a literal holding a variable, and a foreach list (its literals are read-only), stay compiled');
+}
+{
+  my $small = Pl::Parser2->parse_code(qq{my %h = (a => 1, b => 2); print %h;\n});
+  unlike($small, qr/p-const-tree/, '#6154: below the threshold the emission is unchanged');
+  local $Pl::ExprToCL::CONST_TREE_MIN_CHARS = 1000;
+  local $Pl::Parser2::RUN_FORM_MAX = 3000;
+  local $Pl::Parser::HUGE_FORM_CHARS = 100;
+  my $tbl = "my %t = (\n" . join('', map { "  k$_ => 'value number $_',\n" } 1 .. 300) . ");\nprint scalar(keys %t), \"\\n\";\n";
+  my $cl = eval { Pl::Parser2->parse_code($tbl) };
+  is($@, '', '#6154: a 300-pair table past a 3000-char run-form cap is not refused: its quoted data is not counted');
+  like($cl // '', qr/p-const-tree/, '#6154: ...because it is data');
+}
+
+# #6154 face 3 (s550c): WHAT BOUNDS THE COMPILE is the non-local exits in one
+# form, not its text (60 evals in a 4.7k-char file exhausted the heap): more
+# than $NLX_MAX of them in a file-level `my`'s remainder promote it, so each
+# statement is a top-level form of its own.
+{
+  my $ev = sub {
+    my ($n) = @_;
+    "my (\$y, \$m);\nsub f { (1, 2) }\n" . ("eval { (\$y, \$m) = f() };\n" x $n) . "print \"\$y\\n\";\n";
+  };
+  my $few = Pl::Parser2->parse_code($ev->(20));
+  like($few, qr/\(p-let \(\(\$y :/, '#6154: 20 eval blocks after a file-level my keep it a let');
+  my $str = Pl::Parser2->parse_code("my \$y;\n" . ("eval \"1\";\n" x 48) . "print 1;\n");
+  like($str, qr/\(p-let \(\(\$y :/, '#6154: eval STRINGS are not counted (their exit is in the runtime)');
+  my $many = Pl::Parser2->parse_code($ev->(48));
+  unlike($many, qr/\(p-let \(\(\$y :/, '#6154: 48 eval blocks (past $NLX_MAX) promote the my ...');
+  my $top = () = $many =~ /^\(p-void-ctx \(p-eval-block/mg;
+  is($top, 48, '#6154: ... to a cell, the evals each a top-level form');
+}
+
+# #6154 face 2 (s550c): one sub body past the run-form cap compiles at the
+# CHEAP POLICY (p-sub lifts the declare to its lambda); past $SUB_BODY_MAX it
+# is refused tidily before SBCL sees it.  Caps lowered so the rows stay small;
+# the end-to-end row (transpile-test-11.t) is full size, under ulimit -v.
+{
+  local $Pl::Parser2::RUN_FORM_MAX = 400;
+  my $body = "sub mix { my (\$a, \$b) = (1, 2);\n" . ("  \$a = (\$a + \$b * 3) & 0xffff; \$b = (\$b ^ \$a) & 0xffff;\n" x 12)
+    . "  return \$a }\nprint mix(), \"\\n\";\n";
+  my $cl = Pl::Parser2->parse_code($body);
+  like($cl, qr/\(p-sub pl-mix\s+\(&rest %_args\)\s+\([^\n]*\)\s+\(declare \(optimize \(speed 0\) \(debug 0\) \(safety 1\) \(compilation-speed 3\)\)\)/,
+       '#6154: a sub body past the cap carries the cheap-policy declare');
+  my $short = Pl::Parser2->parse_code("sub tiny { 1 }\nprint tiny();\n");
+  unlike($short, qr/compilation-speed/, '#6154: a body under the cap is emitted as it was');
+  local $Pl::Parser2::SUB_BODY_MAX = 500;
+  eval { Pl::Parser2->parse_code($body) };
+  like($@, qr/^PCL: unsupported: a sub body of \d+ chars exceeds the 500-char limit/,
+       '#6154: past $SUB_BODY_MAX the body is refused, tidily, before any compile');
+}
+
 done_testing();

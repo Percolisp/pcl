@@ -220,7 +220,7 @@ my %FAMILY;
                     p-list-scalar p-slice-result p-lslice-1)],
   'slice-delete' => [qw(p-delete-hash-slice p-delete-kv-hash-slice
                         p-delete-array-slice p-delete-kv-array-slice)],
-  'aggregate-builtin' => [qw(p-hash p-array-init p-array-last-index
+  'aggregate-builtin' => [qw(p-hash p-array-init p-const-tree p-array-last-index
                              p-set-array-length p-push p-pop p-shift p-unshift
                              p-splice p-flatten p-flatten-args %p-push1 p-keys
                              p-values p-each p-grep p-map p-sort p-sort-get-fn

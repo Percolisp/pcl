@@ -2031,7 +2031,7 @@ sub _notinline_ops_decl {
   return "(declare (notinline " . join(' ', notinline_ops()) . "))";
 }
 
-my $HUGE_FORM_CHARS = 20000;
+our $HUGE_FORM_CHARS = 20000;   # read by Parser2's run-form gate too
 sub _cap_inlining_if_huge {
   my ($form, $size) = @_;
   # $size: optional layout-invariant measure of the form (whitespace

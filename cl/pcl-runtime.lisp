@@ -224,7 +224,7 @@
    ;; the aliasing-slice marker (task #1010) — emitted on a user sub's slice argument
    #:p-viv-slice
    #:p-aslice #:p-hslice #:p-kv-hslice #:p-kv-aslice #:p-list-scalar #:p-slice-result #:p-lslice-1
-   #:p-hash #:p-array-init #:p-array-last-index #:p-set-array-length
+   #:p-hash #:p-array-init #:p-const-tree #:p-array-last-index #:p-set-array-length
    #:p-push #:p-pop #:p-shift #:p-unshift #:p-splice #:p-flatten #:p-flatten-args
    ;; the local-push fast path (task #996 A3) — emitted, so exported
    #:%p-push1
@@ -13085,29 +13085,54 @@ per element."
 ;;; reached only by a raw slot holding undef, the one case that had nowhere to
 ;;; write.  A non-symbol root (a funcall, an element read, an already-expanded
 ;;; chain) is not a place we may assign to, and keeps the plain call.
-(defmacro %p-viv-root (place ensure-fn make-agg)
+;;;
+;;; THE COLD HALF IS OUT OF LINE (task #6153, s550c).  With the raw-slot test
+;;; and the vivification inline, every store through one root put two more type
+;;; tests on that variable and an assignment to it into the function, and
+;;; SBCL's constraint propagation over them is QUADRATIC in their count
+;;; (sb-c::constraint-propagate: 69 % of the compile's allocation measured):
+;;; 80 `$d->{A}{K} = 1` compiled in 2.66 s / 620 MB consed, ~100 exhausted the
+;;; heap (Geography-States' init sub).  Only the warm test stays inline -- a box
+;;; root, which a raw slot HOLDING a reference also is, takes the ensure
+;;; function exactly as before, so #1241's accessor read path is unchanged --
+;;; and the rest is %P-VIV-ROOT-SLOW, which answers the aggregate and, for a
+;;; raw slot holding undef, the new box the caller stores: the same 80 stores
+;;; 0.03 s / 12.6 MB.
+(defun %p-viv-root-slow (v kind)
+  "The cold half of %P-VIV-ROOT: the chain root's value V is not a box.
+   Returns (values AGG NEW-BOX): for a raw slot holding undef a fresh
+   aggregate of KIND (:hash or :array) and the reference box the caller
+   stores into the slot; otherwise the ensure function's answer and NIL."
+  (let ((h (unbox v)))
+    (if (or (null h) (eq h *p-undef*))
+        (let ((a (ecase kind
+                   (:hash (make-hash-table :test 'equal))
+                   (:array (make-array 0 :adjustable t :fill-pointer 0)))))
+          (values a (make-p-box a)))
+        (values (ecase kind
+                  (:hash (p-ensure-hashref v))
+                  (:array (p-ensure-arrayref v)))
+                nil))))
+
+(defmacro %p-viv-root (place ensure-fn kind)
   (if (symbolp place)
-      (let ((v (gensym "ROOT")) (a (gensym "AGG")))
+      (let ((v (gensym "ROOT")) (a (gensym "AGG")) (nb (gensym "NEW")))
         `(let ((,v ,place))
            (if (p-box-p ,v)
                (,ensure-fn ,v)
-               (let ((h (unbox ,v)))
-                 (if (or (null h) (eq h *p-undef*))
-                     (let ((,a ,make-agg))
-                       (setf ,place (make-p-box ,a))
-                       ,a)
-                     (,ensure-fn ,v))))))
+               (multiple-value-bind (,a ,nb) (%p-viv-root-slow ,v ,kind)
+                 (when ,nb (setf ,place ,nb))
+                 ,a))))
       `(,ensure-fn ,place)))
 
 (defmacro p-viv-ensure-hashref (place)
   "p-ensure-hashref for a chain ROOT: vivifies through PLACE when PLACE is a
    raw lexical slot holding undef, and through the box otherwise."
-  `(%p-viv-root ,place p-ensure-hashref (make-hash-table :test 'equal)))
+  `(%p-viv-root ,place p-ensure-hashref :hash))
 
 (defmacro p-viv-ensure-arrayref (place)
   "p-ensure-arrayref for a chain ROOT — the array twin of p-viv-ensure-hashref."
-  `(%p-viv-root ,place p-ensure-arrayref
-                (make-array 0 :adjustable t :fill-pointer 0)))
+  `(%p-viv-root ,place p-ensure-arrayref :array))
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (defun %p-accessor-place-p (place)
@@ -17918,6 +17943,47 @@ which is one of #1140's escape spellings (probed)."
       (dolist (elem elements)
         (add-element elem)))
     result))
+
+;;; A LARGE CONSTANT LITERAL, BUILT FROM DATA (task #6154 face 1; ir-spec
+;;; §2.4c).  The compiler emits (p-const-tree (quote SPEC)) for a list literal
+;;; that initialises an aggregate when every leaf is a constant and the tree is
+;;; large (Pl::ExprToCL::_const_tree_form): SBCL dumps the quoted SPEC as data
+;;; instead of compiling one call with an argument per element, whose compile
+;;; grows quadratically (a 30,000-pair table: 50 s compiled, 0.04 s as data).
+;;; SPEC is the literal's constructor tree in a CLOSED vocabulary, each node
+;;; built FRESH at every evaluation by the constructor the compiled form
+;;; calls, so the value is the same one:
+;;;   a string or number  itself (a literal, as in compiled code)
+;;;   (:vec X...)         (vector X...)            -- the list itself
+;;;   (:aref X...)        (make-p-box (p-array-init X...))   -- [ ... ]
+;;;   (:href X...)        (make-p-box (p-hash X...))         -- { ... }
+;;;   (:esc S)            the string (p-esc S) denotes
+;;;   (:undef)            (p-undef)
+;;; Anything else is a compiler bug and dies naming it (rule 12).
+(defun %p-const-tree-build (spec)
+  (cond
+    ((or (stringp spec) (numberp spec)) spec)
+    ((not (consp spec))
+     (error "PCL internal: p-const-tree: unknown leaf ~S" spec))
+    (t
+     (let ((args (cdr spec)))
+       (case (car spec)
+         ;; a LOOP, not (map 'simple-vector #'%p-const-tree-build ...): SBCL 2.6.0
+         ;; dies compiling that self-reference (DXIFY-DOWNWARD-FUNARGS, NIL node)
+         (:vec (coerce (loop for a in args collect (%p-const-tree-build a))
+                       'simple-vector))
+         (:aref (make-p-box (apply #'p-array-init
+                                   (mapcar #'%p-const-tree-build args))))
+         (:href (make-p-box (apply #'p-hash (mapcar #'%p-const-tree-build args))))
+         (:esc (%p-esc-decode (first args)))
+         (:undef (p-undef))
+         (t (error "PCL internal: p-const-tree: unknown node ~S" (car spec))))))))
+
+(defun p-const-tree (spec)
+  "The aggregate value a large constant literal denotes, built fresh from its
+   quoted constructor tree SPEC (see %p-const-tree-build).
+   Contract: ctx=insensitive coerce=none magic=none dies=no dynamic=no phase=no host=none"
+  (%p-const-tree-build spec))
 
 ;; Hash iterator state for each() - maps hash-table to list of remaining keys
 (defvar *hash-iterators* (make-hash-table :test 'eq))
@@ -30554,7 +30620,7 @@ would consume, so it dies naming the stream (rule 12)."
    derived from it AT CALL TIME, never resolved at load time.")
 (push (lambda () (setf *pcl-cache-dir* (%p-default-cache-dir)))
       sb-ext:*init-hooks*)
-(defparameter *pcl-cache-generation* "v2-19600"
+(defparameter *pcl-cache-generation* "v2-19800"
   "Mixed into cache paths together with the effective pipeline; bump on any
    codegen change that invalidates cached module transpiles (pipeline flips,
    major emission changes).")

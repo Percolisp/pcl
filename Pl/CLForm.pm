@@ -307,6 +307,25 @@ sub to_flat {
   return '(' . join(' ', @parts) . ')';
 }
 
+# The whitespace-collapsed text length of every `(quote X)` in FORM -- the
+# part of a top-level form's measure that is DATA, which the SBCL compiler
+# dumps without compiling (task #6154 face 1: a large constant literal is
+# emitted as (p-const-tree (quote SPEC)), Pl::ExprToCL::_const_tree_form).
+# Parser2's run-form gate subtracts it, so the 64k cap keeps measuring what it
+# was calibrated on: code.  One walk; a quoted subtree is not walked into.
+sub quoted_weight {
+  my ($f) = @_;
+  no warnings 'recursion';
+  return 0 if ref $f ne 'ARRAY';
+  if (@$f == 2 && !ref $f->[0] && $f->[0] eq 'quote') {
+    (my $t = to_flat($f)) =~ s/\s+/ /g;
+    return length $t;
+  }
+  my $w = 0;
+  $w += quoted_weight($_) for @$f;
+  return $w;
+}
+
 # THE ONE READING of the IR verification switch (task #1035, s466/s469bg;
 # docs/ir-spec.md 2b.2a).  PCL_IR_PLAIN=1 makes every printer that gained a
 # #1035 spelling -- the `p-let` declaration form, the `p-raw-params` per-name

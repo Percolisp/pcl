@@ -1984,7 +1984,7 @@ sub gen_binary_op_form {
         ? ['p-hash-=', $left,
            ['make-array', '0', ':adjustable', 't', ':fill-pointer', '0']]
         : ['p-hash-=', $left,
-           ['vector', map { $self->gen_node_form($_) } @$rhs_kids]];
+           _const_tree_form(['vector', map { $self->gen_node_form($_) } @$rhs_kids])];
       return $self->_aggregate_assign_value($result, $node_id);
     }
   }
@@ -2150,10 +2150,10 @@ sub gen_binary_op_form {
                                             $node_id);
     } elsif ($left_flat =~ /^\(p-cast-% /) {
       # %$ref = (list): assign to a dereferenced hash
-      return ['p-hash-deref-=', $left, $right];
+      return ['p-hash-deref-=', $left, _const_tree_form($right)];
     } elsif ($left_flat =~ /^\(p-cast-@ /) {
       # @$ref = (list): assign to a dereferenced array
-      return ['p-array-deref-=', $left, $right];
+      return ['p-array-deref-=', $left, _const_tree_form($right)];
     } elsif ($left_flat =~ /^\(p-(?:gethash|aref|aslice|hslice) /) {
       # Single-element / slice store: $h{k}=… / $a[i]=… (MUST precede the sigil
       # regexes: a package-qualified element form contains "::%"/"::@").
@@ -2187,9 +2187,9 @@ sub gen_binary_op_form {
     # Every other form takes the generic p-setf tail, as its unqualified twin
     # always did.
     } elsif ($left_flat =~ /^(?:[^()\s]*::)?(?:@|\|@(?=[^\W\d]))/) {
-      return ['p-array-=', $left, $right];
+      return ['p-array-=', $left, _const_tree_form($right)];
     } elsif ($left_flat =~ /^(?:[^()\s]*::)?(?:%|\|%(?=[^\W\d]))/) {
-      return $self->_aggregate_assign_value(['p-hash-=', $left, $right], $node_id);
+      return $self->_aggregate_assign_value(['p-hash-=', $left, _const_tree_form($right)], $node_id);
     } elsif ($left_flat =~ /^(?:[^()\s]*::)?(?:\$|\|\$(?=[^\W\d]))/) {
       return ['p-scalar-=', $left, $right];
     }
@@ -6574,6 +6574,93 @@ sub gen_func_ref_form {
   return "#'" . $node->{func_name};
 }
 
+# ── A LARGE CONSTANT LITERAL IS DATA (task #6154 face 1; ir-spec §2.4c) ────
+# A list literal that initialises an aggregate -- `my %h = (...)`, `@a =
+# (...)`, `our`, a plain assignment, an anonymous `[...]` / `{...}` (so
+# `use constant T => {...}` and `return {...}` too) -- compiles to ONE call
+# whose argument count is the element count, and SBCL's compile of such a call
+# grows quadratically: a 3,000-pair table read 0.55 s, a 30,000-pair one 50 s
+# (s550c), and its text passed the 64k run-form cap long before that.  When
+# EVERY leaf is a compile-time constant (a string or number literal, an
+# escaped literal, undef) and the tree is large, the literal goes out as
+# (p-const-tree (quote SPEC)): SPEC is the same constructor tree in a closed
+# keyword vocabulary (:vec, :aref, :href, :esc, :undef) and the runtime
+# builds a FRESH aggregate from it at each evaluation through the same
+# constructors the compiled form calls.  Quoted data costs the compiler
+# nothing (the same 30,000 pairs: 0.04 s), and the run-form gate does not
+# count it (Pl::CLForm::quoted_weight).
+#
+# ONE mechanism for every spelling: it is applied to the FORM a consumer
+# builds, at the consumers that copy their list into a new aggregate (the
+# hash / array assignments and the two anonymous constructors); a constructor
+# nested in a larger literal is taken into the outer tree.  NOT applied to a
+# list a consumer may alias -- a `foreach` list's literals are read-only
+# (%p-ro-literal-list-form) -- nor to a call's arguments.
+# Below the threshold the emission is unchanged, which keeps every ordinary
+# program's text as it was; tests lower it with `local`.
+our $CONST_TREE_MIN_CHARS = 16_000;
+
+my $CONST_NUM_RX = qr/\A(?:[-+]?(?:\d+\.?\d*|\.\d+)(?:[eEdD][-+]?\d+)?|#[xXoObB][-+]?[0-9a-fA-F]+)\z/;
+my $CONST_STR_RX = qr/\A"(?:[^"\\]|\\.)*"\z/s;
+
+# (SPEC, WEIGHT) for a constant constructor tree, or () when FORM is not one.
+# WEIGHT is the leaves' text length plus a little per node -- the same measure
+# the run-form cap reads, so the threshold means what the cap means.
+sub _const_tree_spec {
+  my ($f) = @_;
+  no warnings 'recursion';
+  if (!ref $f) {
+    return ($f, length($f) + 1) if $f =~ $CONST_STR_RX || $f =~ $CONST_NUM_RX;
+    return ();
+  }
+  return () if ref $f ne 'ARRAY' || !@$f;
+  my ($head, @args) = @$f;
+  return () if ref $head;
+  my $tag;
+  if ($head eq 'vector') { $tag = ':vec' }
+  elsif ($head eq 'make-p-box' && @args == 1 && ref $args[0] eq 'ARRAY') {
+    my ($h2, @a2) = @{ $args[0] };
+    if    ($h2 eq 'p-array-init') { $tag = ':aref'; @args = @a2 }
+    elsif ($h2 eq 'p-hash')       { $tag = ':href'; @args = @a2 }
+    elsif ($h2 eq 'make-array' && "@a2" eq '0 :adjustable t :fill-pointer 0') {
+      return ([':aref'], 8);
+    }
+    else { return () }
+  }
+  elsif ($head eq 'p-esc' && @args == 1 && !ref $args[0] && $args[0] =~ $CONST_STR_RX) {
+    return ([':esc', $args[0]], length($args[0]) + 8);
+  }
+  elsif ($head eq 'p-undef' && !@args) { return ([':undef'], 8) }
+  elsif ($head eq 'p-const-tree' && @args == 1 && ref $args[0] eq 'ARRAY'
+         && $args[0][0] eq 'quote') {
+    # A nested literal already made data on its own: take its SPEC in.
+    my $spec = $args[0][1];
+    return ($spec, length(Pl::CLForm::to_flat($spec)));
+  }
+  else { return () }
+  my ($w, @kids) = (8);
+  for my $a (@args) {
+    my ($s, $kw) = _const_tree_spec($a);
+    return () if !defined $kw;
+    push @kids, $s;
+    $w += $kw;
+  }
+  return ([$tag, @kids], $w);
+}
+
+# FORM, or its data spelling when it is a large constant constructor tree.
+sub _const_tree_form {
+  my ($f) = @_;
+  return $f if ref $f ne 'ARRAY'
+    || !($f->[0] eq 'vector' || $f->[0] eq 'make-p-box');
+  # The walk stops at the first leaf that is not a constant, so a literal
+  # holding a variable or a call costs one step; a constant one nested in a
+  # larger literal is walked again by the outer (depth is the cost factor).
+  my ($spec, $w) = _const_tree_spec($f);
+  return $f if !defined $w || $w < $CONST_TREE_MIN_CHARS;
+  return ['p-const-tree', ['quote', $spec]];
+}
+
 # E2 form variant of gen_array_init: [ … ] → (make-p-box (p-array-init …)).
 # Same list-context + tail_position handling as the text emitter (run once).
 sub gen_array_init_form {
@@ -6589,7 +6676,7 @@ sub gen_array_init_form {
   }
   $self->environment->tail_position($saved_tail) if $self->environment && $saved_tail;
   return @elements
-      ? ['make-p-box', ['p-array-init', @elements]]
+      ? _const_tree_form(['make-p-box', ['p-array-init', @elements]])
       : ['make-p-box', ['make-array', '0', ':adjustable', 't', ':fill-pointer', '0']];
 }
 
@@ -6602,7 +6689,7 @@ sub gen_hash_init_form {
   # Empty {} emits (p-hash) — the text twin printed "(p-hash )" (trailing
   # space from join-interpolation); normalized here per task #78 E2.final.
   my @pairs = map { $self->gen_node_form($_) } @$kids;
-  return ['make-p-box', ['p-hash', @pairs]];
+  return _const_tree_form(['make-p-box', ['p-hash', @pairs]]);
 }
 
 # The inline lambda for grep/map/sort/eval/do bodies (task #78 form emitter;

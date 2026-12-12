@@ -33,7 +33,7 @@ standing check that they have not drifted apart again.
 
 # Families with an ir-spec §10 rule
 
-## aggregate-builtin (27)
+## aggregate-builtin (28)
 
 ir-spec §10 row **array/hash builtins** — Perl signatures; `p-sort` default is string order, comparator lambda gets `$a`/`$b`; `p-defined` returns `1`/`""`.  `%p-sort-classic` and `%p-push1` are sugar — rewrite them back and nothing is lost
 
@@ -43,6 +43,7 @@ ir-spec §10 row **array/hash builtins** — Perl signatures; `p-sort` default i
 | `%p-sort-classic` | function | `(mode &rest items)` | — | — | — | — | — | — | — |
 | `p-array-init` | function | `(&rest elements)` | — | — | — | — | — | — | — |
 | `p-array-last-index` | function | `(arr)` | — | — | — | — | — | — | — |
+| `p-const-tree` | function | `(spec)` | insensitive | none | none | no | no | no | none |
 | `p-copy-array` | function | `(src)` | — | — | — | — | — | — | — |
 | `p-copy-hash` | function | `(h)` | — | — | — | — | — | — | — |
 | `p-each` | function | `(collection)` | — | — | — | — | — | — | — |
