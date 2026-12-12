@@ -34,7 +34,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 4;
+plan tests => 6;
 
 sub run_cl {
     my ($code) = @_;
@@ -133,3 +133,48 @@ is(run_cl($CMP_CASES),
    . "str 011\n"
    . "dol 11\n",
    "vcmp is componentwise (5.030000 == v5.30.0 > v5.14.0), in BOTH operand orders");
+
+# --------------------------------------------------------------------------
+# Task #6145: `qv` (exported by a bare `use version;`) and `version->declare`
+# did not exist, so a module that sets `our $VERSION = qv(...)` or
+# `version->declare(...)` did not load.  A qv / declare object is
+# DOTTED-DECIMAL whatever it looks like (qv("1.2") is v1.2.0, not v1.200.0;
+# qv("1") is v1.0.0), and its string is the value as written with a `v` put
+# in front of a one-dot spelling.  Every expectation is perl 5.40.3's.
+my $QV_CASES = <<'PL';
+use version; our $VERSION = qv("0.0.1"); print "$VERSION\n";
+my $v = version->declare("1.2.3"); print "$v\n";
+print version->parse("1.2")->normal, "\n";
+my @o;
+for my $s ("1.2", "1", "0.004", "1.02_03", "v1.2.3.4", v1.2.3) {
+  my $q = version->declare($s);
+  push @o, join("|", "$q", $q->numify, $q->normal, ($q->is_qv ? 1 : 0));
+}
+print join(" ", @o), "\n";
+my $q = qv("1.2");
+print join(" ", $q <=> version->parse("1.2"), $q <=> version->new("1.2.0"), ($q eq "v1.2" ? 1 : 0),
+  (qv("1.10") <=> qv("1.9")), ref(version::qv(1.5)), "" . version::qv(1.5)), "\n";
+PL
+is(run_cl($QV_CASES),
+   "0.0.1\n1.2.3\nv1.200.0\n"
+   . "v1.2|1.002000|v1.2.0|1 1|1.000000|v1.0.0|1 v0.004|0.004000|v0.4.0|1 "
+   . "v1.02_03|1.203000|v1.203.0|1 v1.2.3.4|1.002003004|v1.2.3.4|1 v1.2.3|1.002003|v1.2.3|1\n"
+   . "-1 0 1 1 version v1.5\n",
+   "#6145: qv / version->declare make a dotted-decimal object (stringify, numify, normal, compare)");
+
+# The import list, ported from perl's version.pm: a bare `use version` (and
+# `use version 0.77`, whose number is a version CHECK, not an import list)
+# exports qv; a list exports exactly what it names; `()` exports nothing; a
+# derived class's declare / qv bless into it.
+my $IMPORT_CASES = <<'PL';
+package A; use version 0.77; print defined(&A::qv) ? "A:qv " : "A:- ", defined(&A::declare) ? "decl\n" : "-\n";
+package B; use version qw(is_lax declare); print defined(&B::qv) ? "B:qv " : "B:- ", defined(&B::declare) ? "decl " : "- ", B::is_lax("1.2.3") ? 1 : 0, " ", ref(B::declare("2")), "\n";
+package C; use version (); print defined(&C::qv) ? "C:qv\n" : "C:-\n";
+package My::Ver; use parent -norequire, 'version';
+package main;
+my $d = My::Ver->declare("1.2"); my $e = My::Ver->qv("3");
+print ref($d), " $d ", ref($e), " $e\n";
+PL
+is(run_cl($IMPORT_CASES),
+   "A:qv -\nB:- decl 1 version\nC:-\nMy::Ver v1.2 My::Ver 3\n",
+   "#6145: version's import exports qv by default, exactly the names listed otherwise");

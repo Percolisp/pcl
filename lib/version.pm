@@ -19,6 +19,7 @@ use overload
     fallback => 1;
 
 our $VERSION = '0.9933';
+our $CLASS = 'version';
 
 # The real version.pm declares its own warning category as it loads (`use
 # warnings::register` plus an explicit call).  That registration is the whole
@@ -26,9 +27,65 @@ our $VERSION = '0.9933';
 # `require experimental`, which loads this module — task #875.
 warnings::register_categories(qw/version/);
 
+# ---------------------------------------------------------------------------
+# import — perl's own version.pm `import`, ported (task #6145).  With no
+# import list it exports `qv` (and re-points UNIVERSAL::VERSION); with a list
+# it exports exactly the names asked for: `qv`, `declare`, `is_strict`,
+# `is_lax`, `VERSION`.  A derived class (`package My::Ver; use parent
+# 'version'`) that imports gets its own `qv` / `declare`, which bless into it.
+# `use version 0.77;` is a version CHECK, not an import list: perl does not
+# pass the number to import, so it exports `qv` like a bare `use version;`.
+sub import {
+    no strict 'refs';
+    my $class = shift;
+    if ($class ne $CLASS) {
+        *{$class . '::declare'} = \&{$CLASS . '::declare'};
+        *{$class . '::qv'}      = \&{$CLASS . '::qv'};
+    }
+    my %args;
+    if (@_) { $args{$_} = 1 for @_ }
+    else    { %args = (qv => 1, 'UNIVERSAL::VERSION' => 1) }
+    my $callpkg = caller();
+    if (exists $args{declare} && !defined &{$callpkg . '::declare'}) {
+        *{$callpkg . '::declare'} = sub { return $class->declare(shift) };
+    }
+    if (exists $args{qv} && !defined &{$callpkg . '::qv'}) {
+        *{$callpkg . '::qv'} = sub { return $class->qv(shift) };
+    }
+    # 'UNIVERSAL::VERSION': perl's module points UNIVERSAL::VERSION at
+    # version::_VERSION, which is the core's own universal_version function --
+    # the method every class already inherits here (pl-VERSION): nothing to do.
+    if (exists $args{VERSION}) {
+        *{$callpkg . '::VERSION'} = \&UNIVERSAL::VERSION;
+    }
+    if (exists $args{is_strict} && !defined &{$callpkg . '::is_strict'}) {
+        *{$callpkg . '::is_strict'} = \&{$CLASS . '::is_strict'};
+    }
+    if (exists $args{is_lax} && !defined &{$callpkg . '::is_lax'}) {
+        *{$callpkg . '::is_lax'} = \&{$CLASS . '::is_lax'};
+    }
+}
+
+# A v-string literal (v1.2.3, or a bare 1.2.3) is read as its dotted
+# spelling with a leading `v` -- version::vpp's _un_vstring; perl's XS reads
+# the literal's own text, which differs only for a literal written with a
+# leading zero in a component (`v1.02.3` stringifies as such in perl).
+sub _un_vstring {
+    my $value = shift;
+    return ref(\$value) eq 'VSTRING' ? sprintf('v%vd', $value) : $value;
+}
+
 sub new {
     my ($class, $val) = @_;
+    $class = ref($class) || $class;
+    # A version object is copied, its dotted-decimal flag with it.
+    if (ref($val) && eval { $val->isa('version') }) {
+        my %copy = (string => $val->{string}, original => $val->{original});
+        $copy{qv} = 1 if $val->{qv};
+        return bless \%copy, $class;
+    }
     $val //= '';
+    $val = _un_vstring($val);
     # Store as string
     my $str = "$val";
     return bless { string => $str, original => $val }, $class;
@@ -36,6 +93,34 @@ sub new {
 
 # Shorthand: version->parse same as version->new
 sub parse { shift->new(@_) }
+
+# ---------------------------------------------------------------------------
+# qv / declare — a DOTTED-DECIMAL version object, whatever the spelling
+# (task #6145; perl's XS version_qv over upg_version(sv, TRUE)).  Every
+# component is a whole integer, never a 3-digit fraction group: qv("1.2") is
+# v1.2.0 where version->new("1.2") is v1.200.0, and qv("0.004") is v0.4.0.
+# The stringification is the value as written (spaces trimmed), with a `v`
+# put in front of a spelling with exactly ONE dot -- "1.2" -> "v1.2", while
+# "1.2.3" and "1" stay as they are (probed perl 5.40.3).  Called as a
+# function (`qv(V)`, `version::qv(V)`) or as a class method
+# (`version->declare(V)`, `My::Ver->qv(V)`, which blesses into My::Ver).
+sub qv {
+    my $value = shift;
+    my $class = $CLASS;
+    if (@_) {
+        $class = ref($value) || $value;
+        $value = shift;
+    }
+    $value = _un_vstring($value);
+    $value = '' if !defined $value;
+    my $str = "$value";
+    $str =~ s/\A\s+//;
+    $str =~ s/\s+\z//;
+    $str = "v$str" if $str !~ /\Av/ && ($str =~ tr/.//) == 1;
+    return bless { string => $str, original => $value, qv => 1 }, $class;
+}
+
+*declare = \&qv;
 
 sub stringify { $_[0]->{string} }
 
@@ -65,14 +150,17 @@ sub stringify { $_[0]->{string} }
 # dotted component just gets longer (v1.2_3 -> v1.23.0, 1.2.3_4 -> v1.2.34).
 # Turning it into a component separator in the dotted form is the plausible
 # reading and it is WRONG — measured against real perl, 24 rows apart.
+#
+# A second argument FORCES the dotted-decimal reading: a `qv` / `declare`
+# object is dotted whatever it looks like ("1" is v1.0.0, "v0.004" v0.4.0).
 sub _parse {
-    my $s = shift;
+    my ($s, $force_qv) = @_;
     $s = '' unless defined $s;
     $s = "$s";
     $s =~ s/\A\s+//;
     $s =~ s/\s+\z//;
     my $alpha = $s =~ /_/ ? 1 : 0;
-    my $qv = 0;
+    my $qv = $force_qv ? 1 : 0;
     $qv = 1 if $s =~ s/\Av//;
     my $dots = ($s =~ tr/.//);
     $qv = 1 if $dots > 1;
@@ -103,11 +191,20 @@ sub _parse {
     return (\@parts, $qv, $alpha);
 }
 
-sub _parts { my @r = _parse($_[0]); return $r[0] }
+# The parts of a version OBJECT (its dotted flag honoured) or of a plain value.
+sub _parts {
+    my $v = shift;
+    if (ref($v) && eval { $v->isa('version') }) {
+        my @r = _parse($v->{string}, $v->{qv});
+        return $r[0];
+    }
+    my @r = _parse($v);
+    return $r[0];
+}
 
 sub numify {
     my $self = shift;
-    my $p = _parts($self->{string});
+    my $p = _parts($self);
     my $str = sprintf('%d.', $p->[0]);
     if (@$p > 1) {
         for my $i (1 .. $#$p) { $str .= sprintf('%03d', $p->[$i]) }
@@ -118,7 +215,7 @@ sub numify {
 
 sub normal {
     my $self = shift;
-    my @c = @{ _parts($self->{string}) };
+    my @c = @{ _parts($self) };
     push @c, 0 while @c < 3;
     return 'v' . join('.', @c);
 }
@@ -126,8 +223,8 @@ sub normal {
 # Componentwise, missing components 0 — never a string compare (#870).
 sub vcmp {
     my ($l, $r, $swap) = @_;
-    my $lp = _parts("$l");
-    my $rp = _parts(ref($r) ? "$r" : $r);
+    my $lp = _parts($l);
+    my $rp = _parts($r);
     my $n = @$lp > @$rp ? scalar(@$lp) : scalar(@$rp);
     my $res = 0;
     for my $i (0 .. $n - 1) {
@@ -142,7 +239,7 @@ sub vcmp {
 }
 
 sub is_alpha { my @r = _parse($_[0]->{string}); return $r[2] }
-sub is_qv    { my @r = _parse($_[0]->{string}); return $r[1] }
+sub is_qv    { my @r = _parse($_[0]->{string}, $_[0]->{qv}); return $r[1] }
 
 # ---------------------------------------------------------------------------
 # is_strict / is_lax — the two version-string acceptance predicates.  Perl
