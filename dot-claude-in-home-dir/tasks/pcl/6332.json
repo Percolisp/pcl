@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-12",
+   "description" : "FILED s550a (Opus 5.5, 2026-12-12) by the CPAN-R census of s550a's tuned run (~/pcl-agent-scratch/s550/s550a/cpanr-run.log, v2-19200): Alvis-Pipeline t/0-creation.t MOVED line 7 -> 9 behind #6310 ('IGNORE' reaps now), and its next cause is this one: the module dies `\"can't connect ...: $!\"` and the test matches `$@ =~ /Connection refused/`.  The reproducers are this task's own.\n\nREPRODUCER (scratch/s550a/m7/n05.pl):\n    use IO::Socket::INET;\n    my $s = IO::Socket::INET->new(PeerAddr => \"127.0.0.1\", PeerPort => 29168, Proto => \"tcp\");\n    print defined $s ? \"connected\\n\" : \"refused: [$!] [$@]\\n\";\nperl: `refused: [Connection refused] [IO::Socket::INET: connect: Connection refused]`.  PCL (base 61cc4dae and the s550a tree): `refused: [] [IO::Socket::INET: connect: Connection refused]` -- $@ is right, $! is empty (errno 0).\n\nNOT the builtin: `socket` + `connect($s, sockaddr_in(29168, inet_aton(\"127.0.0.1\")))` leaves $! = \"Connection refused\" in PCL as in perl (scratch/s550a/m7/n04.pl, same on base and tree).  So the errno is lost on IO::Socket::INET's error path: core IO::Socket::INET::_error does `{ local($!); ... $sock->close() if defined fileno($sock); } $! = $err; return undef;` -- the measurement to take first: is $! right just after `$! = $err` in _error, and if so which later step (the `local $!` restore, the close, the return through IO::Socket::new / IO::Handle) clears it.\n\nPROBES: perl / base / tree -- n05 differs on both; n04 same on both.\n\nROWS: baselines/cpanr-causes.tsv cpanr/Alvis-Pipeline/t/0-creation.t (re-keyed to this task by s550a).",
+   "found_by" : "census",
+   "frequency" : "ordinary",
+   "frequency_reason" : "`IO::Socket::INET->new(...) or die \"cannot connect: $!\"` is the ordinary idiom of every client script; retry code tests $! / %!",
+   "id" : "6332",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: `$!` is EMPTY after a failed `IO::Socket::INET->new` (a refused connect) -- perl leaves the connect's errno (\"Connection refused\"); so `IO::Socket::INET->new(...) or die \"...: $!\"` loses its reason and code testing `$!` / `$!{ECONNREFUSED}` goes wrong",
+   "triage" : "in",
+   "triage_reason" : "IO::Socket::INET is core and $! is a core variable a program consumes"
+}

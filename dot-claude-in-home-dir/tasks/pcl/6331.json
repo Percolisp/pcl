@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-12",
+   "description" : "FILED s550a (Opus 5.5, 2026-12-12) by the CPAN-R census of s550a's tuned run (~/pcl-agent-scratch/s550/s550a/cpanr-run.log, code a0d78cdd = e80cb618's, v2-19200): Class-Role t/Class-Role.t MOVED line 2 -> 5 behind #6148, and its next cause is this one (the module's pseudo-package PARENTCLASS has only an AUTOLOAD, and the role code calls `$self->PARENTCLASS::foz`).  The reproducers are this task's own.\n\nREPRODUCER 1 (scratch/s550a/m7/n02.pl):\n    package P; sub AUTOLOAD { our $AUTOLOAD; print \"auto $AUTOLOAD\\n\"; 42 }\n    package Q; sub new { bless {}, shift }\n    package main;\n    my $o = Q->new;\n    print $o->P::zed(1), \"\\n\";\n    print Q->P::zap, \"\\n\";\nperl: `auto P::zed` 42 `auto P::zap` 42.  PCL (base 61cc4dae and the s550a tree): dies `Can't locate object method \"P::zed\" via package \"Q\"`.\n\nREPRODUCER 2 (scratch/s550a/m7/n03.pl), core NEXT.pm:\n    use NEXT;\n    package A; sub new { bless {}, shift } sub hi { print \"A::hi\\n\"; $_[0]->NEXT::hi() }\n    package B; sub hi { print \"B::hi\\n\" }\n    package C; our @ISA = (\"A\", \"B\");\n    package main; C->new->hi;\nperl: A::hi B::hi.  PCL: A::hi, then the same die (NEXT dispatches through NEXT::AUTOLOAD).\n\nperl's rule (pp_method_named / gv_fetchmethod_autoload): a method name with `::` starts the lookup in the named package (and its @ISA); when nothing is found there, that package's AUTOLOAD (inherited too) is called with $AUTOLOAD set to the fully qualified name.  PCL's p-method-call finds no `m` and dies without the AUTOLOAD step for a qualified name (an unqualified one does reach AUTOLOAD).\n\nPROBES: perl / base / tree -- n02 differs on both, n03 differs on both.  Related: #6305 (`$obj->A::B::SUPER::m`, a PKG::SUPER:: name), #334 (`->can(\"Pkg::name\")`).\n\nROWS: baselines/cpanr-causes.tsv cpanr/Class-Role/t/Class-Role.t (re-keyed to this task by s550a).",
+   "found_by" : "census",
+   "frequency" : "ordinary",
+   "frequency_reason" : "core NEXT.pm (`$self->NEXT::m()`, EVERY / EVERY::LAST) dispatches only through this fallback, and older CPAN class hierarchies use it; pseudo-packages with an AUTOLOAD (Class::Role PARENTCLASS) too; not measured in a sample yet",
+   "id" : "6331",
+   "status" : "pending",
+   "subject" : "LOUD: a method call with a QUALIFIED name, `$obj->Pkg::m(...)`, whose package Pkg has no `m` but an AUTOLOAD dies \"Can't locate object method \"Pkg::m\" via package ...\" -- perl calls Pkg::AUTOLOAD ($AUTOLOAD = \"Pkg::m\"); so core NEXT.pm (`$self->NEXT::m()`) does not work",
+   "triage" : "in",
+   "triage_reason" : "method dispatch is core; a qualified method name falling back to the package AUTOLOAD is how core NEXT.pm works"
+}

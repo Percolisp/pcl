@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-12",
+   "description" : "FILED s550a (Opus 5.5, 2026-12-12) by the CPAN-R census of s550a's tuned run (~/pcl-agent-scratch/s550/s550a/cpanr-run.log).  Alvis-Pipeline t/1-read.t and t/2-unicode.t were keyed NS:ns-sig (`$SIG{CHLD} = 'IGNORE'` does not reap), but their first differing line (3) is the line that prints the forked writer's pid: expectation `pid=3`, PCL `pid=11` -- on the base as on the tree (the old LOUD class came from the IGNORE announcement on stderr, gone with #6310; both are SILENT now).  2-unicode.t has a further difference behind it (lines 5-6, the decoded characters), not reduced.\n\nREPRODUCER (scratch/s550a/m7/n06.pl, the task's own), run through tools/pcl-confined:\n    my $p = fork;\n    if (!$p) { exit 0 }\n    waitpid $p, 0;\n    print \"parent $$ child $p\\n\";\nconfined perl: `parent 2 child 3`; confined ./runpcl: `parent 7 child 9`.\n\nWHY THE INSTRUMENT CANNOT SEE IT: bubblewrap gives each run a fresh pid namespace, so perl's pids are the same on every run -- the admission's three runs and the drift pass agree; a pid is only stable THERE, and PCL's process tree (the launcher, SBCL's own threads, which take ids from the same space) is not perl's.  A pid's VALUE is not a semantic property PCL can match.\n\nWHAT TO DECIDE (tooling): mask pid-shaped numbers when the program printed $$ or a fork / open3 result (hard to do soundly), or refuse at admission a program whose expectation holds its own pid (e.g. a fourth admission run with a different number of processes started before it), or list the two files.\n\nROWS: baselines/cpanr-causes.tsv cpanr/Alvis-Pipeline/t/1-read.t and t/2-unicode.t (re-keyed to this task by s550a).",
+   "found_by" : "census",
+   "frequency" : "rare",
+   "frequency_reason" : "two files of one distribution in 426; a test printing a pid in its TAP is unusual",
+   "id" : "6333",
+   "status" : "pending",
+   "subject" : "HARNESS (CPAN-R): a program that PRINTS a pid (`$$`, a fork child's pid) is compared by value -- inside the sandbox's pid namespace perl's pids are deterministic (parent 2, child 3), so the drift pass never moves, while PCL's launcher and SBCL threads take pids first (parent 7, child 9..11): Alvis-Pipeline t/1-read.t and t/2-unicode.t differ by that alone at their first differing line",
+   "triage" : "tooling",
+   "triage_reason" : "the comparison of the sample, not a PCL behaviour: a pid value is the OS's"
+}
