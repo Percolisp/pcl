@@ -125,10 +125,11 @@ our %Config = (
     ld      => 'gcc',
     ldflags => '',
 
-    # Perl version info
-    version     => '5.40.0',
+    # Perl version info: the perl PCL answers as, read from $^V (the runtime's
+    # *p-perl-version*: ONE source with $] and `use VERSION`, #1689).
+    version     => sprintf('%vd', $^V),
     api_version => '5.40.0',
-    subversion  => 0,
+    subversion  => (split /\./, sprintf('%vd', $^V))[2],
 
     # Path info
     startperl => '#!/usr/bin/perl',

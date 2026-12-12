@@ -50,7 +50,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 46;
+plan tests => 48;
 
 # ---- 1. the table is perl's -----------------------------------------------
 
@@ -369,6 +369,44 @@ PERL
     close $fh;
     is(run_cl($pl_file), scalar `perl $pl_file 2>&1`,
        'register_categories allocates like perl, and version.pm declares its own (#875)');
+}
+
+# #1689 / #871 (s550f): a version requirement is CHECKED, against the perl PCL
+# answers as -- 5.40.3, one source for $], $^V and every requirement.  The
+# programs print only what any perl from 5.36 to 5.98 prints alike (CI's perl
+# is 5.38): the message up to its "--this is only" tail.
+{
+    my ($fh, $pl_file) = tempfile(SUFFIX => '.pl', UNLINK => 1);
+    print $fh <<'PERL';
+sub try_it { my $r = eval $_[0]; (my $e = $@) =~ s/(--this is (?:only )?v[\d.]+, stopped).*/$1/s;
+             $e =~ s/v[\d.]+, stopped\z/VER/; print "$_[0]: ", ($e eq '' ? "r=$r" : $e), "\n" }
+try_it($_) for 'use 5.006; 1', 'use 5.6.1; 1', 'use v5.10; 1', 'use 5.010_001; 1', 'use v5.36; 1',
+               'use 7; 1', 'use v5.99.0; 1', 'use 5.6; 1', 'use 5.8; 1', 'no 5.006; 1', 'no 7; 1',
+               'no v5.10; 1', 'require 7; 1', 'require v5.36; 2';
+print "new\n" if $] >= 5.036 && $^V ge v5.36.0;
+PERL
+    close $fh;
+    is(run_cl($pl_file), scalar `perl $pl_file 2>&1`,
+       'use VERSION / no VERSION / require VERSION are checked against the perl PCL answers as (#1689, #871)');
+}
+{
+    my ($fh, $pl_file) = tempfile(SUFFIX => '.pl', UNLINK => 1);
+    print $fh <<'PERL';
+BEGIN { for (qw(VNum VStr VNone VOwn)) { $INC{"$_.pm"} = 1 } }
+BEGIN { package VNum; our $VERSION = 1.0; sub import { print "VNum import(@_[1..$#_])\n" } }
+BEGIN { package VStr; our $VERSION = '1.20'; }
+BEGIN { package VNone; sub import { print "VNone import\n" } }
+BEGIN { package VOwn; our $VERSION = '0.5'; sub VERSION { print "VOwn::VERSION($_[1])\n"; 7 }
+        sub import { print "VOwn import\n" } }
+sub try_it { my $r = eval $_[0]; (my $e = $@) =~ s/ at \(eval \d+\).*//s;
+             print "$_[0]: ", ($e eq '' ? "r=$r" : $e), "\n" }
+try_it($_) for 'use VNum 1.0; 1', 'use VNum 1.10; 1', 'use VNum 0.5 qw(a b); 1', 'use VNum 2 qw(a); 1',
+               'use VNum 2 (); 1', 'use VNum 1.0_1; 1', 'use VStr 1.2; 1', 'use VStr 1.3; 1',
+               'use VNone; 1', 'use VNone 1; 1', 'use VOwn 3; 1', 'use List::Util 1.2 qw(sum); sum(1,2)';
+PERL
+    close $fh;
+    is(run_cl($pl_file), scalar `perl $pl_file 2>&1`,
+       'use MODULE VERSION calls MODULE->VERSION(VERSION) after the load, before the import (#1689)');
 }
 
 # The shim is gone: what loads is the REAL module, from perl's own lib.

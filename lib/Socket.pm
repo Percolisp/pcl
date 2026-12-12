@@ -20,6 +20,12 @@ package Socket;
 use strict;
 use Exporter q{import};
 
+# perl 5.40's Socket (#1689): core IO::Socket says `use Socket 1.3`,
+# IO::Socket::IP 1.97, Net::Ping 2.007.  The shim's export list is a SUBSET of
+# that version's (docs/not-supported.md ns-socket-subset): a name it lacks
+# dies at the IMPORT, naming the name -- loudly, never silently.
+our $VERSION = '2.038';
+
 our @EXPORT = qw(
     PF_INET PF_INET6 PF_UNIX PF_UNSPEC AF_INET AF_INET6 AF_UNIX AF_UNSPEC
     SOCK_STREAM SOCK_DGRAM SOCK_RAW

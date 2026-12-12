@@ -6,6 +6,11 @@
 package File::Spec;
 use strict;
 
+# perl 5.40's File::Spec: with `join` below the shim has every public method
+# of File::Spec::Unix, so a `use File::Spec VERSION` (Path::Tiny says 0.86)
+# is checked against that (#1689).
+our $VERSION = '3.91';
+
 # ── WHY THIS IS A SHIM (not because File::Spec is XS — it is pure Perl) ──────
 #
 # The real File/Spec.pm is only an OS dispatcher:
@@ -217,5 +222,11 @@ sub abs2rel {
 }
 
 sub case_tolerant { return 0 }
+
+# File::Spec::Unix::join: catfile under another name.
+sub join {
+    my $self = shift;
+    return $self->catfile(@_);
+}
 
 1;

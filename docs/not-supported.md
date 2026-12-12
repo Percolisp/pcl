@@ -6015,3 +6015,31 @@ probed against perl 5.40.3:
   are perl's.
 * **The first run of a program after Test2's modules changed compiles them**:
   about 90 s for `Test2::V0` on this box, once (`docs/caching.md`).
+
+<a id="ns-version-check-gaps"></a>
+## A version requirement that is NOT checked: a pragma's, an XS-only module's, `use_ok`'s (s550f, listed)
+
+Since s550f (#1689) `use VERSION`, `no VERSION` and `use MODULE VERSION LIST`
+are checked as perl checks them (ir-spec "use VERSION").  Three spellings
+still are not, each rare: (1) `use PRAGMA VERSION` for a pragma PCL lowers
+itself (`strict`, `warnings`, `feature`, `utf8`, `integer`, `bytes`,
+`parent`, `base`, `constant`, `lib`, `vars`, `overload`, ...): the version is
+skipped as before -- perl dies only when it is newer than perl 5.40's copy
+(core File::Temp's `use parent 0.221` passes in both); (2) `use XSLoader
+VERSION` / `use DynaLoader VERSION`: the modules are never loaded and carry
+no `$VERSION`; (3) Test::More's `use_ok('Module', VERSION)`: the TAP layer
+loads the module and does not call `Module->VERSION(VERSION)`.  A failing
+requirement of these three passes silently where perl dies.  The text perl
+adds after a failed `use`, `BEGIN failed--compilation aborted at ...`, is not
+printed (the requirement's own message is).
+
+<a id="ns-socket-subset"></a>
+## lib/Socket.pm says perl 5.40's version (2.038) and exports a subset of its names (s550f, listed)
+
+Core modules require a Socket version (`IO::Socket` 1.3, `IO::Socket::IP`
+1.97, `Net::Ping` 2.007), and since s550f the requirement is checked
+(#1689), so the shim carries perl 5.40's `$VERSION`.  Its export list is a
+SUBSET of that version's (40 of perl's 310 names at s550f; member 4 of s550f
+added what core Net::Ping imports): a name it lacks dies at the IMPORT,
+naming the name (`"X" is not exported by the Socket module`) -- loudly, never
+silently.

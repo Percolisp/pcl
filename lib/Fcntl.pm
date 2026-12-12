@@ -22,6 +22,10 @@ package Fcntl;
 use strict;
 use Exporter q{import};
 
+# perl 5.40's Fcntl: the shim exports every name it does (162), so a `use
+# Fcntl VERSION` (core File::Temp says 1.03) is checked against that (#1689).
+our $VERSION = '1.18';
+
 our @EXPORT = qw(
     FD_CLOEXEC F_ALLOCSP F_ALLOCSP64 F_COMPAT F_DUP2FD F_DUPFD F_EXLCK 
     F_FREESP F_FREESP64 F_FSYNC F_FSYNC64 F_GETFD F_GETFL F_GETLK 

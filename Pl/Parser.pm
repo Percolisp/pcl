@@ -8227,6 +8227,21 @@ our %BUILTIN_BUNDLE_TERMS = (':5.39' => [qw(true false)], ':5.40' => [qw(true fa
 # `()` builtin it brings in, as perl's aliasing does: `true` / `false` / `inf`
 # / `nan` are TERMS, so `(1, true, false)` holds two booleans, not two
 # barewords (#3242, s517a: they were read as the strings "true" / "false").
+# `use VERSION` / `no VERSION` (#1689): a requirement on the running perl,
+# checked at COMPILE time where the statement stands (perl: `BEGIN { require
+# VERSION }`, so `eval "use 7; 1"` traps it), in source order with the file's
+# other `use` lines.  The RUNTIME owns the version PCL answers as
+# (*p-perl-version*, ir-spec "use VERSION"), so the check is emitted, never
+# folded here: the transpiler runs under whatever perl the host has.
+sub _emit_version_requirement {
+  my ($self, $type, $v) = @_;
+  (my $lit = $v) =~ s/(["\\])/\\$1/g;
+  my $fn = $type eq 'no' ? 'p-no-version' : 'p-require-version';
+  $self->_with_bucket('definitions', sub {
+    $self->_emit("(p-eval-always ($fn \"$lit\"))");
+  });
+}
+
 sub _emit_builtin_import {
   my ($self, $type, @names) = @_;
   my $fn   = $type eq 'no' ? 'p-unimport-builtins' : 'p-import-builtins';
@@ -8737,6 +8752,25 @@ sub _process_include_statement {
     return;
   }
 
+  # `use VERSION` / `no VERSION` are REQUIREMENTS, checked where perl checks
+  # them -- at compile time, in source order (_emit_version_requirement).
+  if ($module eq '' && ($type eq 'use' || $type eq 'no')) {
+    my $v = $stmt->version;
+    if (defined $v && length $v) {
+      $self->_emit_version_requirement($type, $v);
+      # perl 5.39+: `use v5.40` also imports the builtin VERSION BUNDLE
+      # (perlbuiltin "Version Bundles"; probed 5.40.3: `use v5.40; trim(...)`
+      # and `use v5.39` call it, `use v5.36` does not) -- the `use builtin
+      # ':5.40'` import, %INC untouched (perl: no builtin.pm entry).
+      my $n = _perl_version_number($v);
+      $self->_emit_builtin_import('use', ':5.40')
+        if $type eq 'use' && defined $n && $n >= 5.039 - 1e-9;
+      $self->_emit(";; $perl_code (pragma)");
+      $self->_emit("");
+      return;
+    }
+  }
+
   # Handle 'no' statements
   if ($type eq 'no') {
     if ($module eq 'lib') {
@@ -8759,19 +8793,6 @@ sub _process_include_statement {
     # still have to load (`no Moose` — perl requires it) would satisfy
     # p-use's already-loaded guard and the module would never arrive.
     $self->_emit_inc_note($module, $type) if _never_loaded_pragma($module);
-    $self->_emit("");
-    return;
-  }
-
-  # Handle version declarations (use v5.30, use 5.030, etc.)
-  if ($perl_code =~ /^use\s+v?5[\d.]+$/) {
-    # perl 5.39+: `use v5.40` also imports the builtin VERSION BUNDLE
-    # (perlbuiltin "Version Bundles"; probed 5.40.3: `use v5.40; trim(...)`
-    # and `use v5.39` call it, `use v5.36` does not) -- the `use builtin
-    # ':5.40'` import, %INC untouched (perl: no builtin.pm entry).
-    my $n = _perl_version_number($stmt->version);
-    $self->_emit_builtin_import('use', ':5.40') if defined $n && $n >= 5.039 - 1e-9;
-    $self->_emit(";; $perl_code (pragma)");
     $self->_emit("");
     return;
   }
@@ -9035,6 +9056,15 @@ sub _process_include_statement {
       my $into = $self->_reader_pkg_differs
                ? qq{ :into "$cur_pkg"}
                : '';
+      # `use Foo VERSION ...`: p-use checks Foo->VERSION(VERSION) between the
+      # load and the import (#1689).  The literal lowers as any number or
+      # v-string does, so the value is the one perl passes (1.10 is 1.1).
+      my $opts = "";
+      if (my $mver = use_module_version_token($stmt)) {
+        my $v_cl = $self->_parse_expression([$mver], $stmt);
+        $v_cl =~ s/^\s+|\s+$//g;
+        $opts = " :version $v_cl";
+      }
       $self->_emit("(p-eval-always");
       $self->_emit_detect_at($stmt);   # #2610, an instrument (off by default)
       # `use Foo ()` / `use Foo qw()` — an EXPLICIT empty list means "load it,
@@ -9045,11 +9075,11 @@ sub _process_include_statement {
       # exists precisely to skip IO.pm's loader — dragged in IO::Socket and
       # friends behind its back (task #197).
       if ($self->_use_has_empty_import_list($stmt)) {
-        $self->_emit("  (p-use \"$module\" :do-import nil$into))");
+        $self->_emit("  (p-use \"$module\" :do-import nil$opts$into))");
       } elsif (defined $args_cl && $args_cl ne '') {
-        $self->_emit("  (p-use \"$module\" :import-args $args_cl$into))");
+        $self->_emit("  (p-use \"$module\" :import-args $args_cl$opts$into))");
       } else {
-        $self->_emit("  (p-use \"$module\"$into))");
+        $self->_emit("  (p-use \"$module\"$opts$into))");
       }
     }
     elsif ($type eq 'require') {
@@ -10290,8 +10320,7 @@ sub _use_has_empty_import_list {
 
 sub _use_import_arg_tokens {
   my ($self, $stmt) = @_;
-  my $ver = $stmt->version;
-  $ver = (defined $ver && ref($ver)) ? $ver->content : $ver;
+  my $mver = use_module_version_token($stmt);
   my @args;
   my $past_module = 0;
   for my $c ($stmt->schildren) {
@@ -10302,24 +10331,39 @@ sub _use_import_arg_tokens {
       next;                                                    # anything else before it
     }
     next if $c->isa('PPI::Token::Structure') && $c->content eq ';';
-    # Skip the module VERSION number sitting right after the module name.
-    # PPI's $stmt->version is only filled for PERL-version statements
-    # (`use 5.030`), never for `use Module 1.0 LIST` — so the $ver comparison
-    # below was dead for module versions and every `use Foo 1.0 LIST` sent
-    # "1.0 LIST" through the expression parser (a PARSE ERROR progn, s327).
-    # Recognize the version positionally instead: a Number as the FIRST arg
-    # token is a VERSION unless an operator follows it (`use Foo 1.0, 'x'`
-    # makes it a plain list element — perl separates VERSION from LIST by the
-    # absence of a comma).
-    if (!@args
-        && ($c->isa('PPI::Token::Number') || $c->isa('PPI::Token::Number::Version'))) {
-      next if defined $ver && $ver ne '' && $c->content eq $ver;
-      my $next = $c->snext_sibling;
-      next if !$next || !$next->isa('PPI::Token::Operator');
-    }
+    # The module VERSION is not an import argument (use_module_version_token).
+    next if $mver && $c == $mver;
     push @args, $c;
   }
   return @args;
+}
+
+# The module VERSION of `use Module VERSION LIST` / `no Module VERSION LIST`,
+# as its PPI token, or undef (#1689: perl calls Module->VERSION(VERSION) after
+# the require).  PPI's $stmt->version is only filled for PERL-version
+# statements (`use 5.030`), never for `use Module 1.0 LIST`, so the version is
+# recognized positionally: a Number (a v-string is one too) as the FIRST token
+# after the module name, unless an operator follows it (`use Foo 1.0, 'x'`
+# makes it a plain list element -- perl separates VERSION from LIST by the
+# absence of a comma).  ONE reader: the import list skips exactly this token
+# (_use_import_arg_tokens; s327: a `use Foo 1.0 LIST` once sent "1.0 LIST"
+# through the expression parser), and the `use` emission checks it.
+sub use_module_version_token {
+  my ($stmt) = @_;
+  my $past_module = 0;
+  for my $c ($stmt->schildren) {
+    if (!$past_module) {
+      next if $c->isa('PPI::Token::Word')
+           && ($c->content eq 'use' || $c->content eq 'no' || $c->content eq 'require');
+      $past_module = 1 if $c->isa('PPI::Token::Word');   # the module name
+      next;
+    }
+    return undef if !$c->isa('PPI::Token::Number');
+    my $next = $c->snext_sibling;
+    return undef if $next && $next->isa('PPI::Token::Operator');
+    return $c;
+  }
+  return undef;
 }
 
 # Parse import list from use statement (e.g., qw(foo bar) or ('foo', 'bar')).

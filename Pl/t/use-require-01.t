@@ -77,7 +77,11 @@ note "-------- Transpilation Tests:";
 
 {
   my $result = Pl::Parser2->parse_code('use v5.30;');
-  unlike($result, qr/p-use|p-require\b/, 'use v5.30 is pragma comment');
+  # #1689 (s550f): `use VERSION` CHECKS the running perl at compile time --
+  # the one form it emits; still no module load.
+  unlike($result, qr/p-use|p-require\b(?!-version)/, 'use v5.30 loads no module');
+  like($result, qr/\(p-eval-always \(p-require-version "v5\.30"\)\)/,
+       '... and checks the perl version at compile time (perl: BEGIN)');
   unlike($result, qr/p-note-inc/, '... and sets no %INC entry — perl does not either');
 }
 

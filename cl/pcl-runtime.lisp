@@ -294,7 +294,7 @@
    ;; Environment
    #:%ENV #:p-env-get #:p-env-set
    ;; Module system
-   #:@INC #:%INC #:%SIG #:@ARGV #:$ARGV #:@_ #:%_ #:%_args #:p-use #:p-require #:p-unimport #:p-require-parent #:p-require-file #:p-require-version #:p-note-inc
+   #:@INC #:%INC #:%SIG #:@ARGV #:$ARGV #:@_ #:%_ #:%_args #:p-use #:p-require #:p-unimport #:p-require-parent #:p-require-file #:p-require-version #:p-no-version #:p-note-inc
    #:p-import-builtins #:p-unimport-builtins
    ;; Functions
    ;; Reference aliasing (use feature 'refaliasing'): p-setf's \-cast place
@@ -2788,12 +2788,20 @@
   (s "" :type string)
   (display nil))
 
-;;; Perl version ($^V) - we report as PCL
+;;; THE PERL PCL ANSWERS AS (#1689, #871; ir-spec "use VERSION"): ONE triple,
+;;; and $^V, $] and every version requirement (`use VERSION`, `no VERSION`,
+;;; `require VERSION`) read it; lib/Config.pm's `version` reads $^V.  It is
+;;; the perl whose tables PCL carries (the feature bundles, %warnings::Offsets,
+;;; %feature::feature: 5.40.3's) -- it said 5.30.0 until s550f, so `require
+;;; v5.36` died and `use v5.36` could not be checked.
+(defparameter *p-perl-version* '(5 40 3)
+  "(REVISION VERSION SUBVERSION) of the perl PCL emulates.")
+
+;;; Perl version ($^V)
 (defvar |$^V|
-  (make-p-vstring :s (coerce (list (code-char 5) (code-char 30) (code-char 0))
-                             'string)
-                  :display "v5.30.0")
-  "Perl version (compatibility).  Payload 5.30.0 matches $] = 5.030000.")
+  (make-p-vstring :s (map 'string #'code-char *p-perl-version*)
+                  :display (format nil "v~{~D~^.~}" *p-perl-version*))
+  "Perl version: *p-perl-version* as a v-string (perl: a version object).")
 
 ;;; Perl executable path ($^X) - point to perl so spawned subprocesses run Perl.
 ;;; RE-READ AT EVERY BOOT (#2689): a defvar's value is baked into the saved
@@ -4443,7 +4451,9 @@
 ;;; same family as |$\\| above).
 (defvar |$,| (make-p-box *p-undef*) "Output field separator for print (perl: undef until set)")
 ;;; Perl version number ($])
-(defvar |$]| (make-p-box "5.030000") "Perl version number")
+(defvar |$]| (make-p-box (destructuring-bind (r v s) *p-perl-version*
+                           (format nil "~D.~3,'0D~3,'0D" r v s)))
+  "Perl version number: *p-perl-version* as perl's decimal (5.040003).")
 ;;; Format/write special variables (rarely used in modern code)
 (defvar |$~| (make-p-box "STDOUT") "FORMAT_NAME - name of current report format for write (defaults to the selected handle's name, like Perl)")
 (defvar |$=| (make-p-box 60) "FORMAT_LINES_PER_PAGE - page length for write")
@@ -30620,7 +30630,7 @@ would consume, so it dies naming the stream (rule 12)."
    derived from it AT CALL TIME, never resolved at load time.")
 (push (lambda () (setf *pcl-cache-dir* (%p-default-cache-dir)))
       sb-ext:*init-hooks*)
-(defparameter *pcl-cache-generation* "v2-19800"
+(defparameter *pcl-cache-generation* "v2-19900"
   "Mixed into cache paths together with the effective pipeline; bump on any
    codegen change that invalidates cached module transpiles (pipeline flips,
    major emission changes).")
@@ -33644,8 +33654,13 @@ would consume, so it dies naming the stream (rule 12)."
                  rel-path (map 'list #'to-string @INC))))
 
 (defparameter *p-pcl-provided-modules*
-  '("Test::More" "Test::Simple" "Test2::Bundle::More" "Test::Builder")
-  "Modules whose interface PCL supplies INTERNALLY (here: the Test::More TAP API
+  '(("Test::More" . "1.302199") ("Test::Simple" . "1.302199")
+    ("Test2::Bundle::More" . "0.000162") ("Test::Builder" . "1.302199"))
+  "(NAME . VERSION) of the modules whose interface PCL supplies INTERNALLY.
+  VERSION is the $VERSION of perl 5.40's copy, which the TAP layer stands for:
+  p-use sets $NAME::VERSION from it, so `use Test::More 0.88` passes its
+  version check (#1689) and `$Test::More::VERSION` reads as perl's.
+  The interface: here the Test::More TAP API
   lives in cl/pcl-test.lisp; Test::Builder is the bridge object it answers
   as, #3346).  `use`-ing them must NOT load the real .pm — the
   real Test::More is a front of the Test2 stack, and PCL answers it with its
@@ -33725,7 +33740,7 @@ would consume, so it dies naming the stream (rule 12)."
    pragma, which PCL drops at parse time and so never reaches p-use."
   (%p-note-inc-path (p-module-to-path module-name)))
 
-(defun p-use (module-name &key (import-args :default) (do-import t) into)
+(defun p-use (module-name &key (import-args :default) (do-import t) into version)
   "Perl use - load module at compile time and import symbols.
    MODULE-NAME: 'Foo::Bar' or 'Foo/Bar.pm'
    IMPORT-ARGS: the evaluated import list (a vector) — `use Foo X` makes X a Perl
@@ -33737,14 +33752,45 @@ would consume, so it dies naming the stream (rule 12)."
    `package Foo;` opens its own section.  A `package` inside a do{}/eval{} block
    is only a RUNTIME switch, though, so a `use` hoisted out of such a block would
    import into the enclosing package instead — the codegen names the package
-   explicitly there."
-  ;; Skip XS-only modules that cannot be transpiled
+   explicitly there.
+   VERSION: `use Foo VERSION ...` — Foo->VERSION(VERSION) runs after the load
+   and before the import, also when the import is not called (`use Foo 1.2 ()`),
+   as perl's BEGIN { require Foo; Foo->VERSION(1.2); Foo->import(...) } (#1689)."
+  ;; Skip XS-only modules that cannot be transpiled.  Never loaded, so there is
+  ;; no $VERSION to check against: a VERSION is not checked here.
   (when (member module-name *p-xs-only-modules* :test #'string=)
     (p-note-inc module-name)
     (return-from p-use t))
   ;; Modules PCL provides internally (Test::More TAP API): don't load the real
   ;; .pm; load PCL's TAP layer on demand instead (no-op if already loaded).
-  (when (member module-name *p-pcl-provided-modules* :test #'string=)
+  (let ((provided (assoc module-name *p-pcl-provided-modules* :test #'string=)))
+    (when provided
+      (return-from p-use
+        (%p-use-provided provided import-args do-import into version))))
+  ;; Lexical pragmas (strict/warnings/feature/...): never load the core .pm —
+  ;; PCL doesn't model the hint bitmasks they touch.  Reached only via a string
+  ;; require (the `if` pragma) or an explicit `require strict`.
+  (when (member module-name *p-pragma-modules* :test #'string-equal)
+    (p-note-inc module-name)
+    (return-from p-use t))
+  (%p-use-load module-name import-args do-import
+               (or (and into (%pcl-find-package into)) *package*) version))
+
+(defun %p-use-version-check (module-name version)
+  "`use MODULE VERSION`: MODULE->VERSION(VERSION), a METHOD call (a module's own
+   VERSION answers; perl calls it), between the load and the import (#1689)."
+  (when version
+    (p-method-call module-name "VERSION" version)))
+
+(defun %p-use-finish (module-name version do-import caller-pkg import-args)
+  "The tail every loaded `use` shares: the VERSION check, then the import."
+  (%p-use-version-check module-name version)
+  (when do-import
+    (%p-do-import module-name caller-pkg import-args)))
+
+(defun %p-use-provided (provided import-args do-import into version)
+  "p-use of a module PCL provides (*p-pcl-provided-modules*): the TAP layer."
+  (let ((module-name (car provided)))
     (p-ensure-test-lib)
     ;; The module's package EXISTS, as perl's stash tree has it once the module
     ;; loaded: its perl name is registered the way a `package' statement does
@@ -33752,6 +33798,11 @@ would consume, so it dies naming the stream (rule 12)."
     ;; `More::' (#6311: an is-it-loaded walk down the stash tree).
     (let ((own (%pcl-find-package module-name)))
       (when own (p-register-pkg-name own module-name)))
+    ;; ... and its $VERSION is perl's copy's, which a `use M VERSION` checks.
+    (let ((name (concatenate 'string module-name "::VERSION")))
+      (when (member (%p-symref-scalar-value name) (list nil *p-undef*))
+        (%p-symref-scalar-set name (cdr provided))))
+    (%p-use-version-check module-name version)
     ;; Which package imported WHICH TAP flavour: the TAP layer decides what a
     ;; module's import changes for its caller (#3436: Test::More's like reads
     ;; a string pattern as maybe_regex does).
@@ -33766,21 +33817,16 @@ would consume, so it dies naming the stream (rule 12)."
     (when (and do-import (not (eq import-args :default)))
       (funcall (intern "%TEST-IMPORT" :pcl) import-args))
     (p-note-inc module-name)
-    (return-from p-use t))
-  ;; Lexical pragmas (strict/warnings/feature/...): never load the core .pm —
-  ;; PCL doesn't model the hint bitmasks they touch.  Reached only via a string
-  ;; require (the `if` pragma) or an explicit `require strict`.
-  (when (member module-name *p-pragma-modules* :test #'string-equal)
-    (p-note-inc module-name)
-    (return-from p-use t))
-  (let ((rel-path (p-module-to-path module-name))
-        (caller-pkg (or (and into (%pcl-find-package into)) *package*)))
+    t))
+
+(defun %p-use-load (module-name import-args do-import caller-pkg version)
+  "p-use of a module that is a FILE: load it once, then %p-use-finish."
+  (let ((rel-path (p-module-to-path module-name)))
     ;; Already loaded?  (An undef entry -- a load that died -- dies, #4162.)
+    ;; Still import for repeated use statements (but not for bare require).
     (when (%p-inc-loaded-p rel-path)
-      ;; Still import for repeated use statements (but not for bare require)
-      (when do-import
-        (%p-do-import module-name caller-pkg import-args))
-      (return-from p-use t))
+      (%p-use-finish module-name version do-import caller-pkg import-args)
+      (return-from %p-use-load t))
     ;; An XS module whose load already told us there is no artifact here is NOT
     ;; INSTALLED, and stays so for the rest of the process (#1917).
     (when (gethash rel-path *p-xs-unavailable-modules*)
@@ -33804,9 +33850,8 @@ would consume, so it dies naming the stream (rule 12)."
     ;; second half of it: it announced, on stderr, a state perl treats as
     ;; ordinary.
     (when (member rel-path *p-loading-modules* :test #'string=)
-      (when do-import
-        (%p-do-import module-name caller-pkg import-args))
-      (return-from p-use t))
+      (%p-use-finish module-name version do-import caller-pkg import-args)
+      (return-from %p-use-load t))
     ;; Find module in @INC -- calling any @INC HOOK on the way (#1815)
     (multiple-value-bind (abs-path hook) (%p-require-locate rel-path)
       (unless (or abs-path hook)
@@ -33830,9 +33875,8 @@ would consume, so it dies naming the stream (rule 12)."
                  (let ((*p-loading-modules* (cons rel-path *p-loading-modules*)))
                    (%p-require-run rel-path abs-path hook))
                (p-xs-no-artifact () (%p-xs-not-installed rel-path)))))
-        ;; Import symbols from module (skipped for bare require)
-        (when do-import
-          (%p-do-import module-name caller-pkg import-args))
+        ;; The VERSION check, then the import (skipped for bare require)
+        (%p-use-finish module-name version do-import caller-pkg import-args)
         ;; `require` answers the file's value the first time (#1688)
         value))))
 
@@ -33895,19 +33939,49 @@ would consume, so it dies naming the stream (rule 12)."
                       (or (third parts) 0)))
             (%p-parse-require-version (to-number body))))))
 
+(defun %p-perl-version-cmp (maj min pat)
+  "-1 / 0 / 1: the requirement vMAJ.MIN.PAT against *p-perl-version*."
+  (loop for x in (list maj min pat)
+        for y in *p-perl-version*
+        do (cond ((< x y) (return -1))
+                 ((> x y) (return 1)))
+        finally (return 0)))
+
+(defun %p-version-hint (ver maj min)
+  "perl's `(did you mean vMAJ.N.0?)` for a short DECIMAL requirement such as
+   5.6 (= v5.600.0), or NIL (pp_ctl.c S_require_version): only for a revision
+   of at most 5, not a v-string or dotted spelling, at most three fraction
+   digits, and no `.0` in the literal's text (5.006 is meant as written)."
+  (let* ((s (to-string ver))
+         (body (remove #\_ s))
+         (dot (position #\. body)))
+    (when (and (<= maj 5)
+               (plusp (length s)) (char/= (char-downcase (char s 0)) #\v)
+               (< (count #\. body) 2)
+               (not (search ".0" s))
+               (<= (if dot (- (length body) dot 1) 0) 3))
+      (format nil "v~D.~D.0" maj (floor min (if (>= min 600) 100 10))))))
+
 (defun p-require-version (ver)
-  "Perl `require VERSION` — die when VERSION exceeds the running version,
-   else return 1.  Emitted by codegen for version-literal requires; also the
-   runtime path for `require $v` with a numeric $v."
+  "Perl `require VERSION` and `use VERSION` — die when VERSION exceeds the
+   perl PCL emulates (*p-perl-version*), else return 1.  Emitted for a version
+   literal after `require` / `use` (#1689: the `use` half was never checked);
+   also the runtime path for `require $v` with a numeric $v."
   (multiple-value-bind (maj min pat) (%p-parse-require-version ver)
-    (multiple-value-bind (cmaj cmin cpat)
-        (%p-parse-require-version (to-number (unbox |$]|)))
-      (if (or (> maj cmaj)
-              (and (= maj cmaj) (> min cmin))
-              (and (= maj cmaj) (= min cmin) (> pat cpat)))
-          (p-die (format nil "Perl v~D.~D.~D required--this is only v~D.~D.~D, stopped"
-                         maj min pat cmaj cmin cpat))
-          1))))
+    (when (plusp (%p-perl-version-cmp maj min pat))
+      (let ((hint (%p-version-hint ver maj min)))
+        (p-die (format nil "Perl v~D.~D.~D required~@[ (did you mean ~A?)~]--this is only ~A, stopped"
+                       maj min pat hint (p-vstring-display |$^V|)))))
+    1))
+
+(defun p-no-version (ver)
+  "Perl `no VERSION` — die when the perl PCL emulates is VERSION or NEWER
+   (perl: `Perls since vX too modern`), else return 1 (#1689)."
+  (multiple-value-bind (maj min pat) (%p-parse-require-version ver)
+    (unless (plusp (%p-perl-version-cmp maj min pat))
+      (p-die (format nil "Perls since v~D.~D.~D too modern--this is ~A, stopped"
+                     maj min pat (p-vstring-display |$^V|))))
+    1))
 
 (defun p-require-file (path)
   "Perl require with a string/path argument.

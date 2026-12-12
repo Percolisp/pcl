@@ -838,12 +838,13 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-reset` | function | `(&optional pattern)` | — | — | — | — | — | — | — |
 | `p-study` | function | `(&optional str)` | — | — | — | — | — | — | — |
 
-## module-system (11)
+## module-system (12)
 
 *No ir-spec §10 row.*  use/require and the @INC bookkeeping — ir-spec §9
 
 | name | kind | lambda list | ctx | coerce | magic | dies | dynamic | phase | host |
 |---|---|---|---|---|---|---|---|---|---|
+| `p-no-version` | function | `(ver)` | — | — | — | — | — | — | — |
 | `p-note-inc` | function | `(module-name)` | — | — | — | — | — | — | — |
 | `p-require` | function | `(module-name)` | — | — | — | — | — | — | — |
 | `p-require-file` | function | `(path)` | — | — | — | — | — | — | — |
@@ -854,7 +855,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-unit-return` | macro | `(module-true form)` | — | — | — | — | — | — | — |
 | `p-unit-value` | macro | `(form)` | — | — | — | — | — | — | — |
 | `p-unit-value-assumed` | function | `nil` | — | — | — | — | — | — | — |
-| `p-use` | function | `(module-name &key (import-args :default) (do-import t) into)` | — | — | — | — | — | — | — |
+| `p-use` | function | `(module-name &key (import-args :default) (do-import t) into version)` | — | — | — | — | — | — | — |
 
 ## oo (8)
 
