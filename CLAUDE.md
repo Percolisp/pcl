@@ -404,16 +404,16 @@ from the review rounds".
 
 ## Test Status -- CURRENT NUMBERS
 
-**s550, 2026-12-12: main = MAIN-READY-141 `ac6cd842` (generation v2-19200; s543 .. s550 merged -99 .. -141; -141 = s550a: `docs/session-log.md`).**  Gate
-**382 files / 12,879 rows `Result: PASS`**; full
+**s550, 2026-12-12: main = MAIN-READY-142 `0d29f763` (generation v2-19300; s543 .. s550 merged -99 .. -142; -142 = s550b: `docs/session-log.md`).**  Gate
+**382 files / 12,889 rows `Result: PASS`**; full
 sweep **TOTAL passing 18,837**, GATE clean; corpus-diff population 111
 files; ir-conform 337 / 0; ir-host-leak 31; **EVERYDAY 116 of 122
-(95.1 %)**; **ROSETTA 626 of 650 (96.3 %; the held-out corpus)**; **PWC-A 457 of 472 (96.8 %)** (Perl Weekly Challenge, confined; first run 386; `docs/rosetta-plan.md` 7); **PWC-IN 236 of 242 (97.5 %)** (KIND 2: input scripts, no arguments, empty STDIN; first run 230; section 8); **CPAN-R 99 of 135 distributions (73.3 %; files 331 of 426)** (KIND 3: pure-Perl CPAN distributions` own tests; first run 63; ceiling about 85 %: `docs/method-review-s550.md`; section 9); **5 live IN silent wrongs of ORDINARY code + 112 of rare spellings** (`tools/task-triage.pl`; exit criterion 1 counts the FIRST);
+(95.1 %)**; **ROSETTA 626 of 650 (96.3 %; the held-out corpus)**; **PWC-A 457 of 472 (96.8 %)** (Perl Weekly Challenge, confined; first run 386; `docs/rosetta-plan.md` 7); **PWC-IN 236 of 242 (97.5 %)** (KIND 2: input scripts, no arguments, empty STDIN; first run 230; section 8); **CPAN-R 99 of 135 distributions (73.3 %; files 331 of 426)** (KIND 3: pure-Perl CPAN distributions` own tests; first run 63; ceiling about 85 %: `docs/method-review-s550.md`; section 9); **3 live IN silent wrongs of ORDINARY code + 112 of rare spellings** (`tools/task-triage.pl`; exit criterion 1 counts the FIRST);
 CPAN board (the round s550r, on MAIN-READY-140; Moo joined): **726 PASS / 142 PARTIAL / 32 FAIL / 67 SKIP of 967 files, 111,042 ok / 1,142 not ok**; the companion in the same round: `--all --quick` 135 OK / 104 XDIFF / 232 DIFF of 528, the full run 136 OK / 104 XDIFF / 235 DIFF, 0 NEW / 0 FIXED / 0 LOST; PPI `pcl` =
 `d4630fb3` (163 commits over upstream, 67 groups, 78 catalogued mis-lexes
 fixed at the source;  the PPI
 program is CLOSED: `docs/ppi-fix-at-source-s527.md` section 11).
-**THE MAIN LOOP since s545 is a sample of a KIND of real program** (`docs/method-review-s545.md`, `docs/DECIDED.md` `## s545`).  **IN FLIGHT (s550): s550b (ordinary silent wrongs), s550c (#6372: files that do not transpile), s550d (#6371: the board loads with recovery); notes: `briefs-and-rules-for-claude-subagents/s550/PAUSE-s550.md`.**  Line tracking costs a median
+**THE MAIN LOOP since s545 is a sample of a KIND of real program** (`docs/method-review-s545.md`, `docs/DECIDED.md` `## s545`).  **IN FLIGHT (s550): s550c (#6372), s550d (#6371), s550e (#6402 #6403 #6332 #6331 #6330); notes: `briefs-and-rules-for-claude-subagents/s550/PAUSE-s550.md`.**  Line tracking costs a median
 +0.8 % on the bench (the counting loops +16 %: #5103) and +11 % emitted text
 (`docs/caller-implementation.md` "What it costs").  Known default-build limits
 flagged to the USER: `DESTROY` runs at program exit only; a filehandle that
@@ -427,7 +427,7 @@ end (`docs/not-supported.md` ns-escaping-filehandle; the open half is
 s543a, except from a BEGIN / END / `use` body (#5101).  Cost flags kept by the s536 rule (each with its numbers in `docs/session-log.md` s543 at its merge): s543g `local($h{k}) = g(...)` +29 %;
 s543j a valued `local` slice tail +58 % a call; s543n bareword `print OUT` +9.5 %, `<IN>` +6.7 %; s543m the drop flush's test, `@a = ()` +81 %,
 `$h{k} = undef` +36..47 % (#5540); s543l `local $a[1]` +12 %, `local %INC` +23 %; **s543t a sub that MATCHES +8.9 % in a loop (a sub
-without a match is back in noise since s543t2, #5545)**; s543v a slice store from its own array +15.5 % (the copy); s543ab a captured no-initialiser `my` reset at each call +11.4 %; s544a a plain-scalar object's own `++` without `=` +85 % (the copy); s544b an array of scalar references built and read +5.7 %; s548b a clear through a reference, `%$h = ()` +22 %, `@$a = ()` +51 %; s548d a two-scalar `my ($a, $b) = @_` +2.2 % a call; s550a a no-strict bareword of a glob-installed sub 2.9x a read (s543y's `\b` and s543z's POSIX call costs were taken back by s543ae; its pole functions, `log10` .., keep the trap mask).
+without a match is back in noise since s543t2, #5545)**; s543v a slice store from its own array +15.5 % (the copy); s543ab a captured no-initialiser `my` reset at each call +11.4 %; s544a a plain-scalar object's own `++` without `=` +85 % (the copy); s544b an array of scalar references built and read +5.7 %; s548b a clear through a reference, `%$h = ()` +22 %, `@$a = ()` +51 %; s548d a two-scalar `my ($a, $b) = @_` +2.2 % a call; s550a a no-strict bareword of a glob-installed sub 2.9x a read; s550b a block that MATCHES, per entry: C-for body +5.5 %, map element +10.2 % (s543y's `\b` and s543z's POSIX call costs were taken back by s543ae; its pole functions, `log10` .., keep the trap mask).
 
 **REPLACED IN PLACE at every merge (one paragraph); the previous paragraph
 moves to the top of `docs/claude-md/HISTORY.md` part 1.**  This is the only

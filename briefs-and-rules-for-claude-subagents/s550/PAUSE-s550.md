@@ -182,3 +182,15 @@ Then THE ROUND is due.
   second to merge is rebased by hand over the first.
 * THE THIRD SLOT: the next fix batch, s550e -- brief to write: #6332 #6331 #6330 (s550a's census) + #6402 #6403
   (s550c's); generation v2-19600, task ids 6440-6459.
+
+## 21:25  s550b = MAIN-READY-142 (code `0d29f763`, generation v2-19300): the merge gate re-run is clean
+* `review/merge-gate-142b.log`, END rc=0 21:22:13: gate 382 / 12,889 `Result: PASS`, ROSETTA 626 of 650, EVERYDAY
+  116 of 122 (both runs); both history rows in (the everyday row taken alone after the Rosetta row's commit: #6370).
+* Its numbers: sweep TOTAL 18,837 (+0), Moo alone 49 / 14 / 8 -> 55 / 10 / 6 of 71 (748 ok / 40 not ok), triage
+  1 ordinary after its five closed; 3 now with s550c's #6402 #6403.  Cost flag kept (the owner is told): a block
+  that MATCHES pays per entry -- a C-for body +5.5 %, a map element +10.2 %.
+* My review probes of its five members were taken before the merge at 20:45 (the session that went down).
+* s550e LAUNCHED 21:24 (`s550/s550e-prompt.md`; base `86dd832f`; v2-19600; ids 6440-6459): #6402 #6403 #6332
+  #6331 #6330.  The rows of #6402 / #6403 arrive with s550c's merge: s550e is told to wait for "main is now".
+* Running: s550c (resumed), s550d (resumed), s550e.  THE NEXT ROUND is due after s550c and s550d merge
+  (-141 and -142 are not rounded).
