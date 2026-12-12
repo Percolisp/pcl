@@ -30,7 +30,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 18;
+plan tests => 19;
 
 my $DIR = tempdir(CLEANUP => 1);
 
@@ -407,4 +407,30 @@ PL
     . "    \$data;\n}\nmy \$d = init_data();\n"
     . "print join(',', map { scalar keys %{\$d->{\$_}} } sort keys %\$d), \" \$d->{USA}{K002}[1]\\n\";\n";
   both_agree($viv, '#6153: 100 nested autovivifying stores through one my scalar compile and run');
+}
+
+# ---- #6154 face 1b: a `{ package X; ... }` block whose nested bare block
+#      holds two 70-row operator tables of anonymous subs (Text-Template-
+#      Compact's shape) lowered to ONE 74.6k-char form and the unit was
+#      refused.  The gate's refusal now makes a second attempt that splits the
+#      bare block -- its `my`s promoted, each statement a form of its own ----
+{
+  my $rows = join '', map {
+    $_ % 9 == 0 ? "      [],\n"
+    : "      ['Lm', 'op$_', 2, sub { my (\$x, \$y) = \@_; return \$dataset->{v}{\$x} + $_ * (\$y // 0) }, 'end$_'],\n"
+  } 1 .. 70;
+  my $ttc = "use strict;\nuse warnings;\n{\n  package Calc::Parser;\n  our \@Ops;\n  our %Ops;\n"
+    . "  our \$dataset = { v => { a => 3 } };\n  our \$re;\n  {\n    my \$prio = 0;\n"
+    . "    for (\n$rows    ) {\n      if (!\@\$_) { \$prio++; next }\n"
+    . "      my (\$type, \$key, \$argc, \$code, \$close) = \@\$_;\n"
+    . "      my \$op = { type => \$type, key => \$key, prio => \$prio, code => \$code, close => \$close };\n"
+    . "      push \@Ops, \$op;\n      \$Ops{\$key} = \$op;\n    }\n"
+    . "    for (\n$rows    ) {\n      if (!\@\$_) { next }\n"
+    . "      \$Ops{\"u\$_->[1]\"} = { key => \"u\$_->[1]\", prio => \$prio + 1, code => \$_->[3] };\n    }\n"
+    . "    my %c;\n    for (map { \$_->{key} } \@Ops) { \$c{\$_} = 1 }\n"
+    . "    sub to_re { my (\$m) = \@_; my \$s = join '|', map { quotemeta } sort keys %\$m; return \$s }\n"
+    . "    my \$a = to_re(\\%c);\n    \$re = qr/\$a/;\n  }\n  sub count { return scalar \@Ops }\n}\n"
+    . "my \$op = \$Calc::Parser::Ops{op10};\n"
+    . "print Calc::Parser::count(), \" \$op->{prio} \", \$op->{code}->('a', 2), ' ', \$Calc::Parser::Ops{uop11}{prio}, ' ', ('op5' =~ \$Calc::Parser::re ? 1 : 0), \"\\n\";\n";
+  both_agree($ttc, '#6154 face 1b: an oversized bare block in a package block is split on the second attempt');
 }

@@ -132,6 +132,11 @@ has eval_features => (is => 'ro', default => sub { [] });
 # `un 1, 2` un(1), 2 inside it.  Compiler input, keyed into the eval cache.
 has eval_protos => (is => 'ro', default => sub { [] });
 
+# #6154 face 1b (s550c): the SECOND attempt at a unit whose first attempt the
+# run-form gate refused -- top-level bare blocks are then SPLIT (see
+# _split_block_p).  Set only by _parse_split_retry, never by a caller.
+has split_oversized_blocks => (is => 'ro', default => 0);
+
 # Pre-pass result, keyed by package: { pkg => { perl sub name →
 # { cl_name, insensitive } } } (read by ExprToCL's `insensitive-call` rule).
 # Bareword sub resolution is package-scoped in Perl, so ExprToCL/VarAnnotator
@@ -367,19 +372,42 @@ sub _publish_strict_refs {
 # but the bytes compiled are these.  Absent = the file's own bytes.
 sub parse_file {
   my ($class, $fn, %opts) = @_;
-  return $class->new(filename => $fn,
+  return _parse_split_retry($class, filename => $fn,
                      (defined $opts{source_name} ? (source_name => $opts{source_name}) : ()),
                      ($opts{module_unit} ? (module_unit => 1) : ()),
                      (defined $opts{text} ? (code => $opts{text}) : ()),
-                    )->parse;
+                    );
 }
 sub parse_code {
   my ($class, $code, %opts) = @_;
-  return $class->new(
+  return _parse_split_retry($class,
     code => $code,
     map { $_ => $opts{$_} } grep { defined $opts{$_} }
       qw(eval_mode eval_pkg eval_captures eval_features eval_protos),
-  )->parse;
+  );
+}
+
+# ONE RETRY, CHOSEN BY MEASUREMENT (#6154 face 1b, s550c).  A top-level form
+# past $RUN_FORM_MAX is refused (_gate_oversized_run_form); when the unit holds
+# a bare block that could be split into top-level forms (_split_block_p), the
+# gate throws a Pl::Parser2::SplitRetry instead and the unit is compiled once
+# more from its text with split_oversized_blocks set.  So a block is split
+# exactly when the unit would otherwise be refused -- every unit that compiles
+# today keeps its emission byte for byte -- and the second attempt's gate dies
+# with the ordinary refusal if splitting was not enough.
+sub _parse_split_retry {
+  my ($class, %args) = @_;
+  my $out = eval { $class->new(%args)->parse };
+  return $out if !$@;
+  my $err = $@;
+  die $err unless ref $err && ref($err) eq 'Pl::Parser2::SplitRetry';
+  return $class->new(%args, split_oversized_blocks => 1)->parse;
+}
+
+{
+  package Pl::Parser2::SplitRetry;
+  # stringifies to the refusal it stands for, should anything print it
+  use overload '""' => sub { $_[0]{msg} }, fallback => 1;
 }
 
 # Pre-pass: `goto LABEL` (plain-word label form) whose nearest sub-like
@@ -2198,6 +2226,7 @@ sub parse {
   # rest of that already-read form, so the switch must happen between
   # top-level forms.  A `package` nested deeper than the positions handled
   # here dies in _lower_stmt (whole-file v1 fallback).
+  $self->{_unit_doc} = $doc;   # the gate's split-candidate scan (#6154 face 1b)
   my @segments = ({ pkg => $root_pkg, stmts => [], reopen => 0 });
   my $cur_pkg = 'main';
   my %opened  = (main => 1);   # packages whose full preamble was already emitted
@@ -2830,7 +2859,7 @@ sub parse {
     # (a fragment); every other site asks _eval_word_caps (eval_site_cells).
     $self->{_eval_unit_caps} = $seg->{eval_unit_caps} // {};
     my (@decls, @defs, @def_lines, @top);
-    for my $child (@{ $seg->{stmts} }) {
+    for my $child ($self->_split_stmts($seg->{stmts})) {
       # eval_pkg_region (#226): this segment leads with a `package X;` that is
       # lowered IN the statement stream, so a sub after it belongs to X — but
       # this loop runs BEFORE lowering, where the Environment still says the
@@ -2952,7 +2981,10 @@ sub parse {
       # not layout) — three files spuriously gated at the E2.final root flip.
       # Quoted DATA in a form (a large constant literal, #6154 face 1) is not
       # compiled, so neither decider counts it: the walk that finds it runs
-      # only for a form already past the inlining cap's threshold.
+      # only for a form already past the inlining cap's threshold.  Nor does
+      # the GATE count a string literal's text (Pl::CLForm::string_weight: a
+      # file name in every anonymous sub made the refusal depend on the
+      # install directory, #6154 face 1b); the inlining decider still does.
       run      => [map {
         my $tree = Pl::Passes::run($_, "run");
         my $text = Pl::CLForm::to_string($tree, 0);
@@ -2960,8 +2992,10 @@ sub parse {
         my $size = length $collapsed;
         $size -= Pl::CLForm::quoted_weight($tree)
           if $size > $Pl::Parser::HUGE_FORM_CHARS;
+        my $gate_size = $size > $Pl::Parser2::RUN_FORM_MAX
+          ? $size - Pl::CLForm::string_weight($tree) : $size;
         $self->_gate_oversized_run_form(
-          Pl::Parser::_cap_inlining_if_huge($text, $size), $size);
+          Pl::Parser::_cap_inlining_if_huge($text, $size), $gate_size);
       } @runtime],
       # These two buckets are v1 TEXT, never trees (see the note above), so
       # the #1171 manifest cannot walk them — it regex-scans them instead and
@@ -3412,11 +3446,33 @@ sub _flattenable_pkg_block {
   my @inner = grep { $_->significant } $block->children;
   return undef unless grep { $_->isa('PPI::Statement::Package') } @inner;
   return undef if grep { $self->_is_local_stmt($_) } @inner;
+  return undef unless _block_exit_free($block, $self->split_oversized_blocks);
+  return \@inner;
+}
+
+# Can no `last` / `next` / `redo` / `goto` in BLOCK target BLOCK itself?  (A
+# bare block IS a one-iteration loop: dissolving it -- T-A1 flattening, the
+# #6154 split -- removes the exit loop control lands on.)  A labeled one
+# anywhere refuses; an unlabeled one is safe under a real loop or a sub body.
+# PRECISE (the #6154 split's second attempt only, so no unit that compiles
+# today changes): a LABELED `last` / `next` / `redo` names a labeled loop and
+# can never land on an unlabeled block, and `next if COND` is an unlabeled one
+# with a modifier (the default reading takes the modifier word for a label);
+# a `goto` still refuses.
+my %STMT_MODIFIER = map { $_ => 1 } qw(if unless while until for foreach);
+sub _block_exit_free {
+  my ($block, $precise) = @_;
   for my $br (@{ $block->find('PPI::Statement::Break') || [] }) {
     my @bk = $br->schildren;
     next unless @bk && $bk[0]->isa('PPI::Token::Word')
       && $bk[0]->content =~ /^(?:last|next|redo|goto)$/;
-    return undef if @bk > 1 && $bk[1]->isa('PPI::Token::Word');   # labeled
+    my $word2 = @bk > 1 && $bk[1]->isa('PPI::Token::Word');
+    if ($precise) {
+      return 0 if $bk[0]->content eq 'goto';
+      next if $word2 && !$STMT_MODIFIER{ $bk[1]->content };         # labeled
+    } else {
+      return 0 if $word2;                                             # labeled
+    }
     my $safe = 0;
     for (my $p = $br->parent; $p && $p != $block; $p = $p->parent) {
       if ($p->isa('PPI::Statement::Sub')) { $safe = 1; last }     # named sub body
@@ -3431,9 +3487,9 @@ sub _flattenable_pkg_block {
         }
       }
     }
-    return undef unless $safe;
+    return 0 unless $safe;
   }
-  return \@inner;
+  return 1;
 }
 
 # The flatten refusal's question (s296; asked through the BINDER since 1c
@@ -5045,6 +5101,13 @@ sub _rename_captured_file_lexicals {
     my $force = $forced{ refaddr($decl) };
     my $ok = $self->_promote_captured($stmts, \@subs, $decl, $canon, $bare,
                                       $force);
+    # a split block's `my` that cannot be promoted leaves the block whole
+    # (#6154 face 1b): the run-form gate then refuses the unit as before
+    if ($force && !$ok
+        && (my $blks = $self->{_split_decl_block}{ refaddr($decl) })) {
+      $self->{_split_refused}{ refaddr($_) } = 1 for @$blks;
+      return;
+    }
     die "Parser2 TODO: oversized top-level my extent: $canon not promotable\n"
       if $force && !$ok;
   };
@@ -5264,6 +5327,85 @@ sub _nlx_count {
   });
   return $n;
 }
+# SPLITTING A BARE BLOCK (#6154 face 1b, s550c).  A top-level bare block
+# lowers to ONE form, `(let ((*package* ...)) (block nil (tagbody :redo ...)))`,
+# however many statements it holds -- Text-Template-Compact's operator table
+# block (a 12k-char source, 79 anonymous subs) is a 64.4k-char form, over the
+# run-form cap.  On the unit's SECOND attempt (split_oversized_blocks, set by
+# _parse_split_retry only after the gate refused the first), such a block's
+# statements are spliced into the statement stream instead, each a top-level
+# form of its own, where that keeps perl's meaning:
+#   - no label, no loop control that could target the block (_block_exit_free),
+#     no `local` and no `package` at its own level (their scope is the block);
+#   - every declaration at its own level is a plain `my` STATEMENT (a `my` in a
+#     compound's head is scoped to that compound): each is PROMOTED to a cell
+#     renamed within the block (the extent-scoped promotion), so no `let` of
+#     the block reaches past it -- and a segment `my` before the block is
+#     promoted too, or its `let` would hold the spliced statements in one form;
+#   - a promotion the machinery refuses leaves the block whole
+#     (_split_refused): the second attempt then refuses as the first did.
+# A top-level block runs once, so a cell and a fresh lexical are the same.
+our $SPLIT_MIN = 2_000;     # source chars: a smaller block is not worth a form each
+sub _split_block_p {
+  my ($self, $st) = @_;
+  return 0 unless $self->split_oversized_blocks;
+  return 0 unless $st->isa('PPI::Statement::Compound');
+  my @k = $st->schildren;
+  return 0 unless @k == 1 && $k[0]->isa('PPI::Structure::Block');
+  return 0 if $self->{_split_refused}{ refaddr $st };
+  return 0 if length($st->content) < $SPLIT_MIN;
+  return _split_shape_ok($self, $k[0]);
+}
+sub _split_shape_ok {
+  my ($self, $block) = @_;
+  my @inner = grep { $_->significant } $block->children;
+  return 0 if grep { $_->isa('PPI::Statement::Package') || $self->_is_local_stmt($_) } @inner;
+  return 0 unless _block_exit_free($block, 1);
+  for my $d (_decl_syms_under($block, words => 'my|our|state|local', sub_bounds => 1)) {
+    my ($w) = @$d;
+    my $st = $w->statement or return 0;
+    next if $st->isa('PPI::Statement::Compound') && $st->parent == $block;
+    return 0 unless $st->isa('PPI::Statement::Variable') && $st->parent == $block
+      && $w->content eq 'my' && $st->schild(0) == $w;
+  }
+  return 1;
+}
+# STMTS with every block _split_block_p accepts replaced by its statements
+# (recursively); $forced, when given, collects each spliced block's `my`
+# statements, and $self->{_split_decl_block} maps each to its block.
+sub _split_stmts {
+  my ($self, $stmts, $forced) = @_;
+  return map {
+    my $st = $_;
+    if (ref $st && $st->isa('PPI::Statement') && $self->_split_block_p($st)) {
+      my @kids = grep { $_->isa('PPI::Statement') && !$_->isa('PPI::Statement::Null') }
+                 ($st->schildren)[0]->schildren;
+      for my $c (@kids) {
+        next unless $forced && $c->isa('PPI::Statement::Variable');
+        push @$forced, $c;
+        push @{ $self->{_split_decl_block}{ refaddr $c } }, $st;
+      }
+      $self->_split_stmts(\@kids, $forced);
+    } else {
+      $st;
+    }
+  } @$stmts;
+}
+# Does the unit hold a block the second attempt could split?  (The gate asks
+# before it throws the retry; an over-approximation costs one retry of a
+# unit that is refused anyway.)
+sub _unit_has_split_candidate {
+  my ($self) = @_;
+  my $doc = $self->{_unit_doc} or return 0;
+  for my $st (@{ $doc->find('PPI::Statement::Compound') || [] }) {
+    my @k = $st->schildren;
+    next unless @k == 1 && $k[0]->isa('PPI::Structure::Block');
+    next if length($st->content) < $SPLIT_MIN;
+    return 1 if _split_shape_ok($self, $k[0]);
+  }
+  return 0;
+}
+
 sub _oversized_top_decls {
   my ($self, $stmts) = @_;
   my @only = grep { ref $_ && $_->isa('PPI::Statement') } @$stmts;
@@ -5299,6 +5441,30 @@ sub _oversized_top_decls {
     push @forced, $only[$i]
       if $tail[$i] > $RUN_NEST_MAX || $ntail[$i] > $NLX_MAX;
   }
+  # #6154 face 1b: the `my`s of a block the second attempt splits, and every
+  # segment `my` before such a block (its `let` would hold the spliced
+  # statements in one form) -- see _split_block_p.
+  if ($self->split_oversized_blocks) {
+    my $last_split = -1;
+    my @splits;
+    for my $i (0 .. $#only) {
+      next unless $self->_split_block_p($only[$i]);
+      $last_split = $i;
+      push @splits, $i;
+      my @in;
+      $self->_split_stmts([$only[$i]], \@in);
+      push @forced, @in;
+    }
+    for my $i (0 .. $last_split - 1) {
+      next unless $only[$i]->isa('PPI::Statement::Variable');
+      my $kw = $only[$i]->schild(0);
+      next unless $kw && $kw->content =~ /^(?:my|state)$/;
+      push @forced, $only[$i];
+      # refused, it leaves every split after it whole (its `let` holds them)
+      push @{ $self->{_split_decl_block}{ refaddr $only[$i] } },
+        map { $only[$_] } grep { $_ > $i } @splits;
+    }
+  }
   return @forced;
 }
 
@@ -5313,7 +5479,7 @@ sub _oversized_top_decls {
 # torture-scale generated source, where one honest loud row is the accepted
 # outcome — a pre-flip effort to compile an arbitrarily huge single form is
 # not required by any target.
-# docs/not-supported.md: 'A single generated top-level form above 64k chars'.
+# docs/not-supported.md ns-form-above-64k (rewritten s550c: what is still refused).
 our $RUN_FORM_MAX = 64_000;
 sub _gate_oversized_run_form {
   my ($self, $text, $size) = @_;
@@ -5321,9 +5487,14 @@ sub _gate_oversized_run_form {
   $size //= length($text);
   if ($size > $RUN_FORM_MAX) {
     (my $head = substr($text, 0, 120)) =~ s/\s+/ /g;
-    die "PCL: unsupported: a single generated top-level form of $size chars"
+    my $msg = "PCL: unsupported: a single generated top-level form of $size chars"
       . " exceeds the $RUN_FORM_MAX-char limit"
       . " (it would exhaust the SBCL compiler heap at load): $head\n";
+    # a unit with a block the second attempt can split is compiled once more
+    # (_parse_split_retry, #6154 face 1b)
+    die bless({ msg => $msg }, 'Pl::Parser2::SplitRetry')
+      if !$self->split_oversized_blocks && $self->_unit_has_split_candidate;
+    die $msg;
   }
   return $text;
 }

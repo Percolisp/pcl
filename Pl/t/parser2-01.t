@@ -1003,4 +1003,47 @@ sub paren_balance {
        '#6154: past $SUB_BODY_MAX the body is refused, tidily, before any compile');
 }
 
+# #6154 face 1b (s550c): a bare block whose ONE form the run-form gate refuses
+# is SPLIT on the unit's second attempt (_parse_split_retry): its `my`s are
+# promoted to cells and each statement is a top-level form of its own.
+{
+  local $Pl::Parser2::RUN_FORM_MAX = 8000;
+  local $Pl::Parser2::SPLIT_MIN = 100;
+  my $tbl = join '', map { "  ['k$_', sub { return \$_[0] + $_ }],\n" } 1 .. 20;
+  my $blk = "{\n  my \$p = 0;\n  for (\n$tbl  ) { \$H{\$_->[0]} = \$_->[1] }\n"
+    . "  for (\n$tbl  ) { \$p++ }\n  print \$p, \"\\n\";\n}\nprint \$p // 'u', \"\\n\";\n";
+  my $out = eval { Pl::Parser2->parse_code("our %H;\n$blk") } // "DIED: $@";
+  unlike($out, qr/DIED|tagbody :redo/, '#6154 1b: an oversized bare block is split on the second attempt');
+  like($out, qr/\(p-scalar-= \$p__file__\d+ 0\)/, '#6154 1b: ... its my promoted to a cell renamed within the block');
+  like($out, qr/\(p-print \(p-\/\/ \$p /, '#6154 1b: ... and the same name after the block is still the global');
+  # a `local` at the block's own level ends at the block: never split, the
+  # ordinary refusal (a string, not the retry object)
+  (my $lblk = $blk) =~ s/  my \$p = 0;/  local \$g = 1; my \$p = 0;/;
+  my $loc = eval { Pl::Parser2->parse_code("our (%H, \$g);\n$lblk"); 1 };
+  ok(!$loc && !ref($@) && $@ =~ /^PCL: unsupported: a single generated top-level form/,
+     '#6154 1b: a block with a local at its level is not split -- the refusal stands');
+  # Text-Template-Compact's package block holds a LABELED `next` inside a named
+  # sub: it never lands on an unlabeled block, so the second attempt flattens
+  # the package block (the precise reading) and splits the inner one
+  my $pkg = "{\n  package P;\n  our %H;\n$blk  sub f { L: for (1 .. 2) { next L if \$_[0] } return 1 }\n}\n";
+  my $po = eval { Pl::Parser2->parse_code($pkg) } // "DIED: $@";
+  unlike($po, qr/DIED|tagbody :redo/, '#6154 1b: a labeled next in a named sub does not stop the split');
+  # a segment `my` before the block must be promoted too (its `let` would hold
+  # the spliced statements); when the promotion refuses (here: a second `my $q`
+  # at the same level), the block stays whole and the ORDINARY refusal
+  # stands -- never an internal error
+  my $fam = eval { Pl::Parser2->parse_code("our %H;\nmy \$q = 1;\nmy \$q = 2;\n$blk" . "print \$q;\n"); 1 };
+  ok(!$fam && !ref($@) && $@ =~ /^PCL: unsupported: a single generated top-level form/,
+     '#6154 1b: a segment my the promotion refuses leaves the block whole -- the refusal stands')
+    or diag($@);
+}
+
+# #6154 face 1b: the GATE does not count a string literal's text (a file name
+# in every anonymous sub made the refusal depend on the install directory)
+{
+  local $Pl::Parser2::RUN_FORM_MAX = 2000;
+  my $out = eval { Pl::Parser2->parse_code('print "' . ('abc ' x 1000) . "\\n\";\n") } // "DIED: $@";
+  unlike($out, qr/DIED/, '#6154 1b: a long string literal does not count toward the run-form cap');
+}
+
 done_testing();

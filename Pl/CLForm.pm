@@ -326,6 +326,27 @@ sub quoted_weight {
   return $w;
 }
 
+# The text of every STRING LITERAL in FORM beyond its two quotes (collapsed as
+# the measure is), outside `(quote X)` -- a constant the compiler dumps, whose
+# length costs it nothing.  The run-form gate subtracts it (#6154 face 1b,
+# s550c): a file name is printed into every anonymous sub's `(p-file "...")`,
+# so Text-Template-Compact's 79-sub table measured 63,310 chars from one
+# directory and 69,993 from a deeper one -- the refusal depended on where the
+# module was installed.
+sub string_weight {
+  my ($f) = @_;
+  no warnings 'recursion';
+  if (ref $f ne 'ARRAY') {
+    return 0 unless defined $f && !ref $f && $f =~ /\A"(?:[^"\\]|\\.)*"\z/s;
+    (my $t = $f) =~ s/\s+/ /g;
+    return length($t) - 2;
+  }
+  return 0 if @$f == 2 && !ref $f->[0] && $f->[0] eq 'quote';
+  my $w = 0;
+  $w += string_weight($_) for @$f;
+  return $w;
+}
+
 # THE ONE READING of the IR verification switch (task #1035, s466/s469bg;
 # docs/ir-spec.md 2b.2a).  PCL_IR_PLAIN=1 makes every printer that gained a
 # #1035 spelling -- the `p-let` declaration form, the `p-raw-params` per-name

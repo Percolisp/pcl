@@ -205,7 +205,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [Context propagation into string eval](#context-propagation-into-string-eval)
 * [String eval with multiple package sections](#string-eval-with-multiple-package-sections)
 * [String eval ending in an unconvertible declaration](#string-eval-ending-in-an-unconvertible-declaration)
-* [A single generated top-level form above 64k characters](#a-single-generated-top-level-form-above-64k-characters)
+* [A generated form too large to compile: a top-level form above 64k characters that cannot be split, a sub body above 600k](#a-generated-form-too-large-to-compile-a-top-level-form-above-64k-characters-that-cannot-be-split-a-sub-body-above-600k)
 * [Pathological expression nesting depth (≥ ~10k) — DEFERRED](#pathological-expression-nesting-depth--10k--deferred--revisit-after-release-1)
 * [Lexical compile-time hints (`$^H` / `%^H` scoping)](#lexical-compile-time-hints-h--h-scoping)
 * [`autodie` — file scope, no location, the built-ins it does not wrap](#autodie--file-scope-no-location-the-built-ins-it-does-not-wrap)
@@ -4371,38 +4371,62 @@ declarations already gives -- met in no sample).  Probes: s550e
 `m2/p06-mixed.pl` (perl 5.40.3).
 
 <a id="ns-form-above-64k"></a>
-## A single generated top-level form above 64k characters
+## A generated form too large to compile: a top-level form above 64k characters that cannot be split, a sub body above 600k
 
-**What:** one emitted top-level runtime form whose whitespace-collapsed length
-exceeds `$RUN_FORM_MAX` (64,000 chars).
+**What is left (s550c, task #6154 -- rewritten from the s466 entry):** the
+compiler now keeps most large files under the cap by construction, and refuses
+only what it cannot split:
 
-**Error:** `PCL: unsupported: a single generated top-level form of N chars
-exceeds the 64000-char limit (it would exhaust the SBCL compiler heap at
-load): …`
+- a large CONSTANT literal (`my %h = (...)`, `our @a = (...)`, `use constant
+  T => {...}`, `return {...}`, a nested table) is emitted as data,
+  `(p-const-tree (quote SPEC))`, and its quoted text is not counted (face 1a;
+  ir-spec 2.4c); nor is a string literal's text (a file name printed into
+  every anonymous sub made the refusal depend on the install directory);
+- a top-level BARE block whose one form is refused is SPLIT on the unit's
+  second attempt -- its `my`s promoted to cells renamed within the block, each
+  statement a top-level form of its own (face 1b; Parser2 `_split_block_p`);
+- a file-level `my` followed by more than 40 `eval` blocks is promoted so each
+  statement is its own form (face 3: the compile is bounded by the non-local
+  exits in one form, not by its text);
+- a named sub body past the cap compiles at the cheap policy (face 2; ir-spec
+  5.1).
 
-**Why:** SBCL's register allocator grows superlinearly in form size; a
-162k-char form OOMed a 1 GB heap outright, while the largest form in the
-whole corpus that loads fine is ~55k. Refusing at transpile time with a
-precise message beats emitting CL that crashes SBCL at load with no
-attribution. The limit is never raised (RULED s346 §2). The one measured
-event is torture-scale generated source; one honest loud row there is the
-accepted outcome, and shrinking arbitrary generated forms is not required by
-any target.
+**Still refused -- error 1:** `PCL: unsupported: a single generated top-level
+form of N chars exceeds the 64000-char limit (it would exhaust the SBCL
+compiler heap at load): …` -- when ONE statement lowers past the cap by itself
+(a `foreach` over a list of some 200 anonymous subs; one huge expression), or
+when the oversized form is a block that cannot be split: a labeled block, a
+`last` / `next` / `redo` / `goto` that could land on it, a `local`, a `package`
+or a non-`my` declaration (`our`, `state`, a `my` inside an expression) at its
+own level, or a `my` the promotion refuses.
 
-**Why it is NOT statement-level** (task #1037's classification, s466): the unit
-is a GENERATED form, not a source statement.  The property is discovered after
-lowering, the form is already the concatenation of many statements, and there
-is no one statement whose death would keep the rest loadable — replacing any
-single statement inside it with a die leaves the form just as oversized.
+**Still refused -- error 2:** `PCL: unsupported: a sub body of N chars exceeds
+the 600000-char limit (it would exhaust the SBCL compiler heap even at the
+cheap policy): …` -- one named sub whose emitted body is past 600k chars (640
+fully unrolled hash rounds were 538k and compiled in 755 MB).
 
-**Revisit if:** a real CPAN module produces such a form — then the fix is
-splitting the run form (option (a): extend `_oversized_top_decls`), not
-raising the cap.  **MET (s547a, 2026-12-06): three of the 136 CPAN-R
-distributions are refused by it** (two ship a data table as one `my %h =
-(...)` literal, one a large `{ package ...; }` block; forms of 69k-77k
-chars) -> task #6154, which their rows are keyed on.
+**Not refused, can still exhaust the heap at load (the EXHAUSTED face):** a
+form under the cap that holds many non-local exits other than `eval` blocks --
+60 `local` blocks or 60 loops in one file-level scope compile in 573-700 MB;
+past ~100 they need more than the 1 GB heap.  Measured in task #6154 (what
+bounds the compile); counted by the runners' `exhausted N` line.
 
-**Owner:** tasks #230 / #242; the revisit: #6154.
+**Why the cap stays:** SBCL's register allocator grows superlinearly in form
+size; a 162k-char form OOMed a 1 GB heap outright.  The limit is never raised
+(RULED s346 §2); what changed is what is MEASURED (code, not data or string
+text) and that a block the compiler can split is split.
+
+**Why it is NOT statement-level** (task #1037's classification, s466): the
+unit is a GENERATED form, not a source statement, discovered after lowering;
+replacing one statement inside it with a die leaves it just as oversized.
+
+**Revisit if:** a sampled program or a CPAN distribution is refused by error 1
+or 2, or EXHAUSTED by the non-eval face -- the next step is splitting a
+foreach's list (evaluate the anonymous subs one form each into a vector) or
+counting `local` / loops in the promotion criterion with a corpus that keeps
+its emission.
+
+**Owner:** tasks #230 / #242; #6154 (the s550c work and its measurements).
 
 <a id="ns-our-alias-region"></a>
 ## An `our` alias whose requalified region contains a nested package statement or an inner-scope re-declaration

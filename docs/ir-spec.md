@@ -802,6 +802,45 @@ writes `in` to `$f` and `out` to the original stdout.
 Example — `tie *FH, 'T'; print FH "a", "b"` calls `T::PRINT($obj, "a", "b")`
 and nothing is written anywhere else.
 
+### 2.4c A large constant literal is DATA -- `p-const-tree` (normative, s550c, task #6154 face 1)
+
+An aggregate INITIALISER whose value is a constant literal tree -- strings,
+numbers, `undef`, nested `[...]` / `{...}` of the same -- and whose printed
+constant text weighs at least `$Pl::ExprToCL::CONST_TREE_MIN_CHARS` (16,000)
+is emitted as
+
+```lisp
+(p-const-tree (quote SPEC))
+```
+
+where SPEC is the tree as data: a string or a number stands for itself,
+`(:vec A ...)` is the flat item vector a list assignment takes (what
+`(vector ...)` built), `(:aref A ...)` an array reference
+(`(make-p-box (p-array-init ...))`), `(:href K V ...)` a hash reference,
+`(:esc "...")` a string with backslash escapes (`p-esc`) and `(:undef)`.
+`p-const-tree` builds the tree FRESH at every evaluation, exactly as the code
+it replaces did: `my %h = (...)` run twice makes two hashes, and storing into
+`$h{k}[0]` changes no later evaluation's copy.  ONE mechanism covers every
+spelling that lowers through the aggregate-assignment path or the array /
+hash initialiser: `my %h = (...)`, `my @a = (...)`, `our`, a plain
+assignment, `use constant NAME => {...} / [...]`, `return {...}`.  Not taken:
+a `foreach` list (its read-only literals already take
+`%p-ro-literal-list-form`) and call arguments.
+
+**The gate measures code.**  The run-form gate
+(`Pl::Parser2::_gate_oversized_run_form`, `docs/not-supported.md` `ns-form-above-64k`) and the inlining cap subtract the
+whitespace-collapsed text of every `(quote X)` (`Pl::CLForm::quoted_weight`),
+and the gate alone also the text of every string literal beyond its quotes
+(`Pl::CLForm::string_weight`): the SBCL compiler dumps a constant without
+compiling it, so neither costs it anything -- and a file name printed into
+each anonymous sub's `(p-file "...")` had made the refusal of
+Text-Template-Compact depend on its install directory (63,310 chars from one,
+69,993 from a deeper one).
+
+Example -- a 30,000-pair `my %tld = (...)` loads in 0.04 s (it was 50 s of
+SBCL compile as one form, and refused above the cap).
+
+
 ### 2.5 References
 
 **`\` applied to a LIST is a LIST of references, one per element** (normative,
@@ -3379,6 +3418,47 @@ A translator to another host needs the same four, or the equivalent of a
 per-package "no such function" hook: the decision belongs at the CALL, which
 is where perl makes it, and not at an error boundary, because `eval {}` must
 be able to see the AUTOLOAD *value*.
+
+**A body too large to compile at the default policy (normative, s550c, task
+#6154 face 2).**  A named sub is one SBCL function; past the run-form cap
+(64,000 collapsed chars, data and string text not counted, §2.4c) the default
+policy's compile of a long straight-line body -- a fully unrolled hash round
+-- exhausts the 1 GB compiler heap (180 rounds: out of heap).  Such a body's
+`p-sub` carries a leading `(declare (optimize (speed 0) (debug 0) (safety 1)
+(compilation-speed 3)))` (`Pl::Parser2::_gate_oversized_sub`, lifted into the
+lambda by `p-sub` like any leading declaration): 160 rounds compile in 1.5 s
+and 229 MB, 640 rounds (538k chars) in 755 MB.  `(safety 1)` keeps every type
+check of the default; the cost is the body's own speed.  Past
+`$SUB_BODY_MAX` (600,000 chars) the sub is refused at transpile time, one
+tidy line (`docs/not-supported.md` `ns-form-above-64k`).
+
+**What bounds a file scope's compile is its non-local exits, not its text
+(normative, s550c, task #6154 face 3).**  A file-level `my` nests the rest of
+its scope in one `let`, i.e. ONE function.  SBCL makes every variable live at
+a non-local-exit entry an ENVIRONMENT TN, live in every block of the function,
+so the register allocator's memory grows with the square of the exits: 60
+`eval { (8 lexicals) = f() }` in a 4,673-char file exhausted the heap where
+180 plain statements took 186 MB.  So the remainder's `eval` BLOCKS are
+counted beside its text, and more than `$Pl::Parser2::NLX_MAX` (40) of them
+promote the `my` to a cell, each statement then a top-level form of its own
+(`_oversized_top_decls`).  `local` and loops are not counted (the corpus
+compiles files with 41 loops / 21 `local`s after one `my` and counting them
+moved eight files' emission); a scope with ~100 of those is the EXHAUSTED face
+`ns-form-above-64k` lists.
+
+**A bare block the gate refuses is split on a second attempt (normative,
+s550c, task #6154 face 1b).**  When a top-level form is over the cap and the
+unit holds a bare block that could be split, the gate throws
+`Pl::Parser2::SplitRetry` and the unit is compiled once more from its text
+with `split_oversized_blocks` set (`_parse_split_retry`): a top-level bare
+block (also one inside a flattened `{ package X; ... }` block) whose own level
+holds no label target, no `local` / `package`, and only plain `my` statements
+is spliced into the statement stream, its `my`s promoted to cells renamed
+within the block (a segment `my` before it as well).  A unit that compiles
+today is never re-attempted, so its emission is unchanged; a second attempt
+that is still over the cap refuses as before.  The second attempt reads loop
+control PRECISELY: a labeled `last` / `next` / `redo` never lands on an
+unlabeled block, and `next if COND` is not a label.
 
 ### 5.2 Arguments — two body shapes
 
@@ -8657,7 +8737,7 @@ The other eleven:
 | `p-.=` | the place | a slice (bare / `p-list-scalar` / `p-slice-result`) -> its last element's place (§3.2e3); element `(p-gethash\|p-aref …)` -> append in place through the vivified temps; deref element -> append; `(p-cast-$ …)` -> `%p-deref-append`; other element / accessor place -> store-back; scalar box or raw slot |
 | `p-pre++` `p-post++` `p-pre--` `p-post--` | the place | a one-element `(vector X)` unwrapped; a slice -> its last element's box place (§3.2e3); box-returning `(p-aref-box\|p-gethash-box …)`; `(p-cast-$ …)` (the old value captured first); element / accessor places -> store-back; a variable |
 | `p-scalar-=` | the VALUE form | `(p-backslash …)` -> store the reference box itself (box-in-box, through STORE when tied); anything else -> a value store |
-| `%p-viv-root` | the place | a variable -> vivify a fresh aggregate INTO it; an expression -> the ensure function |
+| `%p-viv-root` | the place | a variable -> vivify a fresh aggregate INTO it; an expression -> the ensure function.  Only the warm test (a box root) is inline; the raw-slot vivification is the out-of-line `%p-viv-root-slow`, which answers the aggregate and the new box the caller stores (s550c, #6153: inline, 80 stores through one root cost SBCL 620 MB of constraint propagation) |
 | `p-viv-ensure-arrayref` | (via `%p-viv-root`) | as above, with an array |
 | `p-sort-cmp` | the body | leading `declare` forms hoisted above the `return` catch |
 | `%define-compound-pair` / `%store-back-form` | the place | element place -> container and key bound once, container vivified; a slice -> its last element's place (§3.2e3; the short-circuit assigns through `%p-elem-place-form` too); an LVALUE BUILTIN place (`p-pos p-vec p-substr p-substr-bytes p-array-last-index`) -> every argument bound ONCE (`%p-once-args-form`, also asked by `%p-elem-place-form` for `\|\|=` `&&=` `//=`), then read-modify-write through its `defsetf` writer; other accessor place -> read-modify-write; a raw slot (the `-raw` twin) -> plain `setf`; else the generic store.  **The lvalue builtin's TARGET (normative, #971):** when it is an element, the compiler hands the element's BOX -- `substr($a[0],0,2) .= "Q"` is `(p-.= (p-substr (p-aref-box @a 0) 0 2) "Q")` -- for `=` (#960) and for EVERY compound operator alike (`_lvalue_target_form`); the element's VALUE there wrote the result nowhere |
