@@ -1,4 +1,4 @@
-;;; pcl: pipeline=v2 gen=v2-19200
+;;; pcl: pipeline=v2 gen=v2-19300
 ;;;; Copyright (c) 2025-2026 the PCL authors
 ;;;; This is free software; you can redistribute it and/or modify it under the
 ;;;; same terms as the Perl 5 programming language system itself.
@@ -1242,154 +1242,162 @@
               (p-line 170)
               (p-let (($tlen :num (%pcl-to-number-strict (p-length $tmpl) "$tlen")))
                 (p-line 171)
-                (p-while 1
-                  (p-line 172)
-                  (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
-                  (p-line 173)
-                  (p-if (p->= $ti $tlen) (p-last))
-                  (p-line 174)
-                  (p-let (($ch :box (make-p-box nil)))
-                    (p-my-= $ch (p-substr $tmpl $ti 1))
+                (p-match-scope
+                  (p-while 1
+                    (p-line 172)
+                    (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
+                    (p-line 173)
+                    (p-if (p->= $ti $tlen) (p-last))
                     (p-line 174)
-                    (p-post++ $ti)
-                    (p-line 175)
-                    (p-let (($grpbeg :box (make-p-box nil)))
-                      (p-my-= $grpbeg (p-undef))
+                    (p-let (($ch :box (make-p-box nil)))
+                      (p-my-= $ch (p-substr $tmpl $ti 1))
+                      (p-line 174)
+                      (p-post++ $ti)
                       (p-line 175)
-                      (p-let (($grpend :num (%pcl-to-number-strict (p-undef) "$grpend")))
-                        (p-line 176)
-                        (p-if (p-str-eq $ch "(")
-                          (progn (p-line 177)
-                            (setf $grpend
-                              (%pcl-to-number-strict (pl-_pack_find_group_end $tmpl $ti)
-                                "$grpend"))
-                            (p-line 178)
-                            (p-my-= $grpbeg $ti)
-                            (p-line 178)
-                            (p-my-= $ti (p-+ $grpend 1))))
-                        (p-line 180)
-                        (p-let (($bang :box (make-p-box nil)))
-                          (p-my-= $bang 0)
-                          (p-line 181)
-                          (p-while
-                            (p-&& (p-< $ti $tlen)
+                      (p-let (($grpbeg :box (make-p-box nil)))
+                        (p-my-= $grpbeg (p-undef))
+                        (p-line 175)
+                        (p-let (($grpend :num (%pcl-to-number-strict (p-undef) "$grpend")))
+                          (p-line 176)
+                          (p-if (p-str-eq $ch "(")
+                            (progn (p-line 177)
+                              (setf $grpend
+                                (%pcl-to-number-strict (pl-_pack_find_group_end $tmpl $ti)
+                                  "$grpend"))
+                              (p-line 178)
+                              (p-my-= $grpbeg $ti)
+                              (p-line 178)
+                              (p-my-= $ti (p-+ $grpend 1))))
+                          (p-line 180)
+                          (p-let (($bang :box (make-p-box nil)))
+                            (p-my-= $bang 0)
+                            (p-line 181)
+                            (p-match-scope
+                              (p-while
+                                (p-&& (p-< $ti $tlen)
+                                  (p-scalar-ctx
+                                    (p-=~ (p-substr $tmpl $ti 1)
+                                      (p-regex :pat "[!<>]" :flags "" :tier :native))))
+                                (p-line 182)
+                                (p-if (p-str-eq (p-substr $tmpl $ti 1) "!") (p-my-= $bang 1))
+                                (p-line 183)
+                                (p-post++ $ti)))
+                            (p-line 186)
+                            (p-let
+                              (($all :box (make-p-box nil))
+                                ($count :box (make-p-box nil))
+                                ($nrep :box (make-p-box nil)))
                               (p-scalar-ctx
-                                (p-=~ (p-substr $tmpl $ti 1)
-                                  (p-regex :pat "[!<>]" :flags "" :tier :native))))
-                            (p-line 182)
-                            (p-if (p-str-eq (p-substr $tmpl $ti 1) "!") (p-my-= $bang 1))
-                            (p-line 183)
-                            (p-post++ $ti))
-                          (p-line 186)
-                          (p-let
-                            (($all :box (make-p-box nil))
-                              ($count :box (make-p-box nil))
-                              ($nrep :box (make-p-box nil)))
-                            (p-scalar-ctx
-                              (p-list-= (vector $all $count $nrep)
-                                (p-list-ctx (pl-_pack_parse_count $tmpl (p-backslash $ti)))))
-                            (p-line 187)
-                            (p-if (p-! (p-&& (p-defined $nrep) (p->= $nrep 1)))
-                              (p-my-= $nrep 1))
-                            (p-line 188)
-                            (p-if (p-defined $grpbeg)
-                              (progn (p-line 189)
-                                (p-let (($inner :box (make-p-box nil)))
-                                  (p-my-= $inner
-                                    (p-substr $tmpl $grpbeg (p-- $grpend $grpbeg)))
-                                  (p-line 190)
-                                  (p-incf $pos (p-* (pl-_pack_template_size $inner) $nrep))
-                                  (p-line 191)
-                                  (p-next))))
-                            (p-line 193)
-                            (p-if (p-str-eq $ch "@")
-                              (progn (p-line 193)
-                                (p-my-= $pos
+                                (p-list-= (vector $all $count $nrep)
+                                  (p-list-ctx (pl-_pack_parse_count $tmpl (p-backslash $ti)))))
+                              (p-line 187)
+                              (p-if (p-! (p-&& (p-defined $nrep) (p->= $nrep 1)))
+                                (p-my-= $nrep 1))
+                              (p-line 188)
+                              (p-if (p-defined $grpbeg)
+                                (progn (p-line 189)
+                                  (p-let (($inner :box (make-p-box nil)))
+                                    (p-my-= $inner
+                                      (p-substr $tmpl $grpbeg (p-- $grpend $grpbeg)))
+                                    (p-line 190)
+                                    (p-incf $pos (p-* (pl-_pack_template_size $inner) $nrep))
+                                    (p-line 191)
+                                    (p-next))))
+                              (p-line 193)
+                              (p-if (p-str-eq $ch "@")
+                                (progn (p-line 193)
+                                  (p-my-= $pos
+                                    (p-if $bang
+                                      (p-if (p-defined $count) $count 0)
+                                      (p-+ 0 (p-if (p-defined $count) $count 0))))
+                                  (p-line 193)
+                                  (p-next)))
+                              (p-line 195)
+                              (p-if (p-str-eq $ch "x")
+                                (progn (p-line 196)
                                   (p-if $bang
-                                    (p-if (p-defined $count) $count 0)
-                                    (p-+ 0 (p-if (p-defined $count) $count 0))))
-                                (p-line 193)
-                                (p-next)))
-                            (p-line 195)
-                            (p-if (p-str-eq $ch "x")
-                              (progn (p-line 196)
-                                (p-if $bang
-                                  (progn (p-line 197)
-                                    (p-let (($n :box (make-p-box nil)))
-                                      (p-my-= $n (p-if (p-> $nrep 0) $nrep 1))
-                                      (p-line 198)
-                                      (p-incf $pos (p-% (p-- $n (p-% $pos $n)) $n))))
-                                  (progn (p-line 199) (p-incf $pos $nrep)))
-                                (p-line 200)
-                                (p-next)))
-                            (p-line 202)
-                            (p-if (p-str-eq $ch "X")
-                              (progn (p-line 203)
-                                (p-if $bang
-                                  (progn (p-line 204)
-                                    (p-let (($n :box (make-p-box nil)))
-                                      (p-my-= $n (p-if (p-> $nrep 0) $nrep 1))
-                                      (p-line 205)
-                                      (p-my-= $pos (p-* (p-int (p-/ $pos $n)) $n))))
-                                  (progn (p-line 206)
-                                    (p-decf $pos $nrep)
-                                    (p-line 206)
-                                    (p-if (p-< $pos 0) (p-my-= $pos 0))))
-                                (p-line 207)
-                                (p-next)))
-                            (p-line 209)
-                            (p-let (($nb :box (make-p-box nil)))
-                              (p-scalar-ctx
-                                (p-list-= (vector $nb)
-                                  (p-list-ctx (pl-_pack_type_info $ch $bang))))
-                              (p-line 210)
-                              (p-if $nb
-                                (progn (p-line 210)
-                                  (p-incf $pos (p-* $nb $nrep))
-                                  (p-line 210)
+                                    (progn (p-line 197)
+                                      (p-let (($n :box (make-p-box nil)))
+                                        (p-my-= $n (p-if (p-> $nrep 0) $nrep 1))
+                                        (p-line 198)
+                                        (p-incf $pos (p-% (p-- $n (p-% $pos $n)) $n))))
+                                    (progn (p-line 199) (p-incf $pos $nrep)))
+                                  (p-line 200)
                                   (p-next)))
-                              (p-line 211)
-                              (p-if
-                                (p-|| (p-|| (p-str-eq $ch "A") (p-str-eq $ch "a"))
-                                  (p-str-eq $ch "Z"))
-                                (progn (p-line 211) (p-incf $pos $nrep) (p-line 211) (p-next)))
-                              (p-line 212)
-                              (p-if (p-|| (p-str-eq $ch "B") (p-str-eq $ch "b"))
-                                (progn (p-line 212)
-                                  (p-incf $pos (p-int (p-/ (p-+ $nrep 7) 8)))
-                                  (p-line 212)
+                              (p-line 202)
+                              (p-if (p-str-eq $ch "X")
+                                (progn (p-line 203)
+                                  (p-if $bang
+                                    (progn (p-line 204)
+                                      (p-let (($n :box (make-p-box nil)))
+                                        (p-my-= $n (p-if (p-> $nrep 0) $nrep 1))
+                                        (p-line 205)
+                                        (p-my-= $pos (p-* (p-int (p-/ $pos $n)) $n))))
+                                    (progn (p-line 206)
+                                      (p-decf $pos $nrep)
+                                      (p-line 206)
+                                      (p-if (p-< $pos 0) (p-my-= $pos 0))))
+                                  (p-line 207)
                                   (p-next)))
-                              (p-line 213)
-                              (p-if (p-|| (p-str-eq $ch "H") (p-str-eq $ch "h"))
-                                (progn (p-line 213)
-                                  (p-incf $pos (p-int (p-/ (p-+ $nrep 1) 2)))
-                                  (p-line 213)
-                                  (p-next)))
-                              (p-line 214)
-                              (p-if (p-|| (p-str-eq $ch "f") (p-str-eq $ch "F"))
-                                (progn (p-line 214)
-                                  (p-incf $pos (p-* 4 $nrep))
-                                  (p-line 214)
-                                  (p-next)))
-                              (p-line 215)
-                              (p-if (p-|| (p-str-eq $ch "d") (p-str-eq $ch "D"))
-                                (progn (p-line 215)
-                                  (p-incf $pos (p-* 8 $nrep))
-                                  (p-line 215)
-                                  (p-next)))
-                              (p-line 216)
-                              (p-if (p-|| (p-str-eq $ch "p") (p-str-eq $ch "P"))
-                                (progn (p-line 216)
-                                  (p-incf $pos (p-* 8 $nrep))
-                                  (p-line 216)
-                                  (p-next)))
-                              (p-line 217)
-                              (p-if
-                                (p-|| (p-|| (p-str-eq $ch "W") (p-str-eq $ch "U"))
-                                  (p-str-eq $ch "w"))
-                                (progn (p-line 217) (p-incf $pos $nrep) (p-line 217) (p-next)))
-                              (p-line 218)
-                              (p-if (p-str-eq $ch ".") (progn (p-line 218) (p-next))))))))))
+                              (p-line 209)
+                              (p-let (($nb :box (make-p-box nil)))
+                                (p-scalar-ctx
+                                  (p-list-= (vector $nb)
+                                    (p-list-ctx (pl-_pack_type_info $ch $bang))))
+                                (p-line 210)
+                                (p-if $nb
+                                  (progn (p-line 210)
+                                    (p-incf $pos (p-* $nb $nrep))
+                                    (p-line 210)
+                                    (p-next)))
+                                (p-line 211)
+                                (p-if
+                                  (p-|| (p-|| (p-str-eq $ch "A") (p-str-eq $ch "a"))
+                                    (p-str-eq $ch "Z"))
+                                  (progn (p-line 211)
+                                    (p-incf $pos $nrep)
+                                    (p-line 211)
+                                    (p-next)))
+                                (p-line 212)
+                                (p-if (p-|| (p-str-eq $ch "B") (p-str-eq $ch "b"))
+                                  (progn (p-line 212)
+                                    (p-incf $pos (p-int (p-/ (p-+ $nrep 7) 8)))
+                                    (p-line 212)
+                                    (p-next)))
+                                (p-line 213)
+                                (p-if (p-|| (p-str-eq $ch "H") (p-str-eq $ch "h"))
+                                  (progn (p-line 213)
+                                    (p-incf $pos (p-int (p-/ (p-+ $nrep 1) 2)))
+                                    (p-line 213)
+                                    (p-next)))
+                                (p-line 214)
+                                (p-if (p-|| (p-str-eq $ch "f") (p-str-eq $ch "F"))
+                                  (progn (p-line 214)
+                                    (p-incf $pos (p-* 4 $nrep))
+                                    (p-line 214)
+                                    (p-next)))
+                                (p-line 215)
+                                (p-if (p-|| (p-str-eq $ch "d") (p-str-eq $ch "D"))
+                                  (progn (p-line 215)
+                                    (p-incf $pos (p-* 8 $nrep))
+                                    (p-line 215)
+                                    (p-next)))
+                                (p-line 216)
+                                (p-if (p-|| (p-str-eq $ch "p") (p-str-eq $ch "P"))
+                                  (progn (p-line 216)
+                                    (p-incf $pos (p-* 8 $nrep))
+                                    (p-line 216)
+                                    (p-next)))
+                                (p-line 217)
+                                (p-if
+                                  (p-|| (p-|| (p-str-eq $ch "W") (p-str-eq $ch "U"))
+                                    (p-str-eq $ch "w"))
+                                  (progn (p-line 217)
+                                    (p-incf $pos $nrep)
+                                    (p-line 217)
+                                    (p-next)))
+                                (p-line 218)
+                                (p-if (p-str-eq $ch ".") (progn (p-line 218) (p-next)))))))))))
                 (p-line 221)
                 (p-caller-ctx (p-tail-value $pos))))))))))
 
@@ -1416,91 +1424,96 @@
             (p-if
               (p-&& (p-< (p-cast-$ $ti_ref :strict) $tlen)
                 (p-str-eq (p-substr $tmpl (p-cast-$ $ti_ref :strict-lv) 1) "["))
-              (progn (p-line 234)
-                (p-post++ (p-cast-$ $ti_ref))
-                (p-line 235)
-                (p-let
-                  (($start :num (%pcl-to-number-strict (p-cast-$ $ti_ref :strict) "$start")))
-                  (p-line 236)
-                  (p-let (($depth :scalar 1))
-                    (p-line 237)
-                    (p-while (p-&& (p-< (p-cast-$ $ti_ref :strict) $tlen) (p-> $depth 0))
-                      (p-line 238)
-                      (p-let
-                        (($c :str
-                            (%pcl-to-string-strict
-                              (p-substr $tmpl (p-cast-$ $ti_ref :strict-lv) 1)
-                              "$c")))
+              (progn
+                (p-match-scope (p-line 234)
+                  (p-post++ (p-cast-$ $ti_ref))
+                  (p-line 235)
+                  (p-let
+                    (($start :num (%pcl-to-number-strict (p-cast-$ $ti_ref :strict) "$start")))
+                    (p-line 236)
+                    (p-let (($depth :scalar 1))
+                      (p-line 237)
+                      (p-while (p-&& (p-< (p-cast-$ $ti_ref :strict) $tlen) (p-> $depth 0))
                         (p-line 238)
-                        (p-post++ (p-cast-$ $ti_ref))
-                        (p-line 239)
-                        (p-if (p-str-eq $c "[")
-                          (progn (p-line 239) (p-incf-raw $depth :numeric))
-                          (p-if (p-str-eq $c "]")
-                            (progn (p-line 240) (p-decf-raw $depth :numeric))))))
-                    (p-line 242)
-                    (p-if (p-> $depth 0)
-                      (p-die :loc
-                        "cl/pack-impl.pl line 242"
-                        (p-esc "No group ending character ']' found in template\\n")))
-                    (p-line 244)
-                    (p-let (($inner :box (make-p-box nil)))
-                      (p-my-= $inner
-                        (p-substr $tmpl $start (p-- (p-- (p-cast-$ $ti_ref :strict) $start) 1)))
-                      (p-line 245)
-                      (p-if
-                        (p-scalar-ctx
-                          (p-=~ $inner (p-regex :pat "^\\d+$" :flags "" :tier :native)))
-                        (progn (p-line 246)
-                          (p-let (($n :box (make-p-box nil)))
-                            (p-my-= $n (p-+ $inner 0))
-                            (p-line 247)
-                            ;; return (0, $n, $n)
+                        (p-let
+                          (($c :str
+                              (%pcl-to-string-strict
+                                (p-substr $tmpl (p-cast-$ $ti_ref :strict-lv) 1)
+                                "$c")))
+                          (p-line 238)
+                          (p-post++ (p-cast-$ $ti_ref))
+                          (p-line 239)
+                          (p-if (p-str-eq $c "[")
+                            (progn (p-line 239) (p-incf-raw $depth :numeric))
+                            (p-if (p-str-eq $c "]")
+                              (progn (p-line 240) (p-decf-raw $depth :numeric))))))
+                      (p-line 242)
+                      (p-if (p-> $depth 0)
+                        (p-die :loc
+                          "cl/pack-impl.pl line 242"
+                          (p-esc "No group ending character ']' found in template\\n")))
+                      (p-line 244)
+                      (p-let (($inner :box (make-p-box nil)))
+                        (p-my-= $inner
+                          (p-substr $tmpl
+                            $start
+                            (p-- (p-- (p-cast-$ $ti_ref :strict) $start) 1)))
+                        (p-line 245)
+                        (p-if
+                          (p-scalar-ctx
+                            (p-=~ $inner (p-regex :pat "^\\d+$" :flags "" :tier :native)))
+                          (progn (p-line 246)
+                            (p-let (($n :box (make-p-box nil)))
+                              (p-my-= $n (p-+ $inner 0))
+                              (p-line 247)
+                              ;; return (0, $n, $n)
 (p-return 0 $n $n))))
-                      (p-line 249)
-                      (p-if (p->= (p-index $inner "@") 0)
-                        (p-die :loc
-                          "cl/pack-impl.pl line 249"
-                          (p-esc "Within []-length '@' not allowed\\n")))
-                      (p-line 250)
-                      (p-if
-                        (p-&&
-                          (p-scalar-ctx
-                            (p-=~ $inner (p-regex :pat "^\\d" :flags "" :tier :native)))
-                          (p-scalar-ctx
-                            (p-!~ $inner (p-regex :pat "^\\d+$" :flags "" :tier :native))))
-                        (p-die :loc
-                          "cl/pack-impl.pl line 250"
-                          (p-esc "Malformed integer in []\\n")))
-                      (p-line 251)
-                      (p-let (($n :box (make-p-box nil)))
-                        (p-my-= $n (pl-_pack_template_size $inner))
-                        (p-line 252)
-                        ;; return (0, $n, $n)
-(p-return 0 $n $n)))))))
+                        (p-line 249)
+                        (p-if (p->= (p-index $inner "@") 0)
+                          (p-die :loc
+                            "cl/pack-impl.pl line 249"
+                            (p-esc "Within []-length '@' not allowed\\n")))
+                        (p-line 250)
+                        (p-if
+                          (p-&&
+                            (p-scalar-ctx
+                              (p-=~ $inner (p-regex :pat "^\\d" :flags "" :tier :native)))
+                            (p-scalar-ctx
+                              (p-!~ $inner (p-regex :pat "^\\d+$" :flags "" :tier :native))))
+                          (p-die :loc
+                            "cl/pack-impl.pl line 250"
+                            (p-esc "Malformed integer in []\\n")))
+                        (p-line 251)
+                        (p-let (($n :box (make-p-box nil)))
+                          (p-my-= $n (pl-_pack_template_size $inner))
+                          (p-line 252)
+                          ;; return (0, $n, $n)
+(p-return 0 $n $n))))))))
             (p-line 254)
             (p-if
               (p-&& (p-< (p-cast-$ $ti_ref :strict) $tlen)
                 (p-scalar-ctx
                   (p-=~ (p-substr $tmpl (p-cast-$ $ti_ref :strict-lv) 1)
                     (p-regex :pat "\\d" :flags "" :tier :native))))
-              (progn (p-line 255)
-                (p-let (($n :box (make-p-box nil)))
-                  (p-my-= $n 0)
-                  (p-line 256)
-                  (p-while
-                    (p-&& (p-< (p-cast-$ $ti_ref :strict) $tlen)
-                      (p-scalar-ctx
-                        (p-=~ (p-substr $tmpl (p-cast-$ $ti_ref :strict-lv) 1)
-                          (p-regex :pat "\\d" :flags "" :tier :native))))
-                    (p-line 257)
-                    (p-my-= $n
-                      (p-+ (p-* $n 10) (p-substr $tmpl (p-cast-$ $ti_ref :strict-lv) 1)))
-                    (p-line 257)
-                    (p-post++ (p-cast-$ $ti_ref)))
-                  (p-line 259)
-                  ;; return (0, $n, $n)
-(p-return 0 $n $n))))
+              (progn
+                (p-match-scope (p-line 255)
+                  (p-let (($n :box (make-p-box nil)))
+                    (p-my-= $n 0)
+                    (p-line 256)
+                    (p-match-scope
+                      (p-while
+                        (p-&& (p-< (p-cast-$ $ti_ref :strict) $tlen)
+                          (p-scalar-ctx
+                            (p-=~ (p-substr $tmpl (p-cast-$ $ti_ref :strict-lv) 1)
+                              (p-regex :pat "\\d" :flags "" :tier :native))))
+                        (p-line 257)
+                        (p-my-= $n
+                          (p-+ (p-* $n 10) (p-substr $tmpl (p-cast-$ $ti_ref :strict-lv) 1)))
+                        (p-line 257)
+                        (p-post++ (p-cast-$ $ti_ref))))
+                    (p-line 259)
+                    ;; return (0, $n, $n)
+(p-return 0 $n $n)))))
             (p-line 261)
             ;; return (0, 1, 1)
 (p-return 0 1 1)))))))
@@ -2056,931 +2069,994 @@
               (p-line 454)
               (p-let (($tlen :num (%pcl-to-number-strict (p-length $tmpl) "$tlen")))
                 (p-line 455)
-                (p-while 1
-                  (p-line 456)
-                  (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
-                  (p-line 457)
-                  (p-if (p->= $ti $tlen) (p-last))
-                  (p-line 458)
-                  (p-let (($ch :box (make-p-box nil)))
-                    (p-my-= $ch (p-substr $tmpl $ti 1))
+                (p-match-scope
+                  (p-while 1
+                    (p-line 456)
+                    (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
+                    (p-line 457)
+                    (p-if (p->= $ti $tlen) (p-last))
                     (p-line 458)
-                    (p-post++ $ti)
-                    (p-line 459)
-                    (p-let (($grpbeg :box (make-p-box nil)))
-                      (p-my-= $grpbeg (p-undef))
+                    (p-let (($ch :box (make-p-box nil)))
+                      (p-my-= $ch (p-substr $tmpl $ti 1))
+                      (p-line 458)
+                      (p-post++ $ti)
                       (p-line 459)
-                      (p-let (($grpend :num (%pcl-to-number-strict (p-undef) "$grpend")))
-                        (p-line 460)
-                        (p-if (p-str-eq $ch "(")
-                          (progn (p-line 461)
-                            (setf $grpend
-                              (%pcl-to-number-strict (pl-_pack_find_group_end $tmpl $ti)
-                                "$grpend"))
-                            (p-line 462)
-                            (p-my-= $grpbeg $ti)
-                            (p-line 462)
-                            (p-my-= $ti (p-+ $grpend 1))
-                            (p-line 462)
-                            (p-my-= $ch "(")))
-                        (p-line 464)
-                        (p-let
-                          (($bang :box (make-p-box nil))
-                            ($be :box (make-p-box nil))
-                            ($le :box (make-p-box nil)))
-                          (p-scalar-ctx
-                            (p-list-= (vector $bang $be $le)
-                              (p-list-ctx
-                                (pl-_pack_parse_mods $tmpl
-                                  (p-backslash $ti)
-                                  $inh_be
-                                  $inh_le
-                                  $ch
-                                  "pack"))))
-                          (p-line 466)
+                      (p-let (($grpbeg :box (make-p-box nil)))
+                        (p-my-= $grpbeg (p-undef))
+                        (p-line 459)
+                        (p-let (($grpend :num (%pcl-to-number-strict (p-undef) "$grpend")))
+                          (p-line 460)
+                          (p-if (p-str-eq $ch "(")
+                            (progn (p-line 461)
+                              (setf $grpend
+                                (%pcl-to-number-strict (pl-_pack_find_group_end $tmpl $ti)
+                                  "$grpend"))
+                              (p-line 462)
+                              (p-my-= $grpbeg $ti)
+                              (p-line 462)
+                              (p-my-= $ti (p-+ $grpend 1))
+                              (p-line 462)
+                              (p-my-= $ch "(")))
+                          (p-line 464)
                           (p-let
-                            (($ti_before_count :num
-                                (%pcl-to-number-strict $ti "$ti_before_count")))
-                            (p-line 467)
+                            (($bang :box (make-p-box nil))
+                              ($be :box (make-p-box nil))
+                              ($le :box (make-p-box nil)))
+                            (p-scalar-ctx
+                              (p-list-= (vector $bang $be $le)
+                                (p-list-ctx
+                                  (pl-_pack_parse_mods $tmpl
+                                    (p-backslash $ti)
+                                    $inh_be
+                                    $inh_le
+                                    $ch
+                                    "pack"))))
+                            (p-line 466)
                             (p-let
-                              (($star :box (make-p-box nil))
-                                ($count :box (make-p-box nil))
-                                ($nrep :box (make-p-box nil)))
-                              (p-scalar-ctx
-                                (p-list-= (vector $star $count $nrep)
-                                  (p-list-ctx (pl-_pack_parse_count $tmpl (p-backslash $ti)))))
-                              (p-line 468)
-                              (p-let (($had_count :box (make-p-box nil)))
-                                (p-my-= $had_count (p-|| $star (p-> $ti $ti_before_count)))
-                                (p-line 469)
-                                (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
-                                (p-line 473)
-                                (p-if
-                                  (p-&& (p-< $ti $tlen) (p-str-eq (p-substr $tmpl $ti 1) "/"))
-                                  (progn (p-line 474)
-                                    (p-post++ $ti)
-                                    (p-line 475)
-                                    (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
-                                    (p-line 475)
-                                    (p-if (p->= $ti $tlen) (p-last))
-                                    (p-line 475)
-                                    (let ((*package* *package*))
-                                      (block nil
-                                        (tagbody :redo
-                                          (p-line 477)
-                                          (p-let (($c :box (make-p-box nil)))
-                                            (p-my-= $c (p-substr $tmpl $ti 1))
-                                            (p-line 478)
-                                            (p-if
-                                              (p-|| (p-|| (p-str-eq $c "*") (p-str-eq $c "["))
-                                                (p-scalar-ctx
-                                                  (p-=~ $c
-                                                    (p-regex :pat "\\d"
-                                                      :flags ""
-                                                      :tier :native))))
-                                              (p-die :loc
-                                                "cl/pack-impl.pl line 478"
-                                                (p-esc
-                                                  "'/' does not take a repeat count in pack\\n"))))
-                                          :next)))
-                                    (p-line 481)
-                                    (p-let (($dfmt :box (make-p-box nil)))
-                                      (p-my-= $dfmt (p-substr $tmpl $ti 1))
-                                      (p-line 481)
-                                      (p-post++ $ti)
-                                      (p-line 482)
-                                      (p-let
-                                        (($dbang :box (make-p-box nil))
-                                          ($dbe2 :box (make-p-box nil))
-                                          ($dle2 :box (make-p-box nil)))
-                                        (p-scalar-ctx
-                                          (p-list-= (vector $dbang $dbe2 $dle2)
-                                            (p-list-ctx
-                                              (pl-_pack_parse_mods $tmpl
-                                                (p-backslash $ti)
-                                                $be
-                                                $le
-                                                $dfmt
-                                                "pack"))))
-                                        (p-line 483)
+                              (($ti_before_count :num
+                                  (%pcl-to-number-strict $ti "$ti_before_count")))
+                              (p-line 467)
+                              (p-let
+                                (($star :box (make-p-box nil))
+                                  ($count :box (make-p-box nil))
+                                  ($nrep :box (make-p-box nil)))
+                                (p-scalar-ctx
+                                  (p-list-= (vector $star $count $nrep)
+                                    (p-list-ctx (pl-_pack_parse_count $tmpl (p-backslash $ti)))))
+                                (p-line 468)
+                                (p-let (($had_count :box (make-p-box nil)))
+                                  (p-my-= $had_count (p-|| $star (p-> $ti $ti_before_count)))
+                                  (p-line 469)
+                                  (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
+                                  (p-line 473)
+                                  (p-if
+                                    (p-&& (p-< $ti $tlen)
+                                      (p-str-eq (p-substr $tmpl $ti 1) "/"))
+                                    (progn
+                                      (p-match-scope (p-line 474)
+                                        (p-post++ $ti)
+                                        (p-line 475)
                                         (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
-                                        (p-line 484)
-                                        (p-let
-                                          (($ti_before_dcount :num
-                                              (%pcl-to-number-strict $ti "$ti_before_dcount")))
-                                          (p-line 485)
-                                          (p-let
-                                            (($dstar2 :box (make-p-box nil))
-                                              ($dcnt2 :box (make-p-box nil))
-                                              ($dnrep2 :box (make-p-box nil)))
-                                            (p-scalar-ctx
-                                              (p-list-= (vector $dstar2 $dcnt2 $dnrep2)
-                                                (p-list-ctx
-                                                  (pl-_pack_parse_count $tmpl
-                                                    (p-backslash $ti)))))
-                                            (p-line 486)
-                                            (p-let
-                                              (($had_dcount :str
-                                                  (%pcl-to-string-strict
-                                                    (p-|| $dstar2 (p-> $ti $ti_before_dcount))
-                                                    "$had_dcount")))
-                                              (p-line 487)
-                                              (p-let
-                                                (($dnb :box (make-p-box nil))
-                                                  ($dsig :box (make-p-box nil))
-                                                  ($ddbe :box (make-p-box nil)))
-                                                (p-scalar-ctx
-                                                  (p-list-= (vector $dnb $dsig $ddbe)
-                                                    (p-list-ctx
-                                                      (pl-_pack_type_info $dfmt $dbang))))
-                                                (p-line 488)
-                                                (p-let (($actual_count :box (make-p-box nil)))
-                                                  (p-line 489)
+                                        (p-line 475)
+                                        (p-if (p->= $ti $tlen) (p-last))
+                                        (p-line 475)
+                                        (p-match-scope
+                                          (let ((*package* *package*))
+                                            (block nil
+                                              (tagbody :redo
+                                                (p-line 477)
+                                                (p-let (($c :box (make-p-box nil)))
+                                                  (p-my-= $c (p-substr $tmpl $ti 1))
+                                                  (p-line 478)
                                                   (p-if
                                                     (p-||
-                                                      (p-|| (p-str-eq $dfmt "a")
-                                                        (p-str-eq $dfmt "A"))
-                                                      (p-str-eq $dfmt "Z"))
-                                                    (progn (p-line 491)
-                                                      (p-let (($darg :box (make-p-box nil)))
-                                                        (p-my-= $darg
-                                                          (p-if
-                                                            (p-< (p-cast-$ $ai_ref :strict)
-                                                              $nargs)
-                                                            (p-aref-deref $args_ref
-                                                              (p-post++ (p-cast-$ $ai_ref))
-                                                              :strict-lv)
-                                                            ""))
-                                                        (p-line 492)
-                                                        (p-if (p-! (p-defined $darg))
-                                                          (p-my-= $darg ""))
-                                                        (p-line 493)
-                                                        (p-let (($dlen :box (make-p-box nil)))
-                                                          (p-my-= $dlen (p-length $darg))
-                                                          (p-line 494)
-                                                          (p-if (p-|| (p-! $had_dcount) $dstar2)
-                                                            (progn (p-line 496)
-                                                              (p-my-= $actual_count
-                                                                (p-if (p-str-eq $dfmt "Z")
-                                                                  (p-+ $dlen 1)
-                                                                  $dlen)))
-                                                            (progn (p-line 498)
-                                                              (p-my-= $actual_count $dnrep2)))
-                                                          (p-line 501)
-                                                          (p-let
-                                                            (($nb :box (make-p-box nil))
-                                                              ($sig :box (make-p-box nil))
-                                                              ($dbe :box (make-p-box nil)))
-                                                            (p-scalar-ctx
-                                                              (p-list-= (vector $nb $sig $dbe)
-                                                                (p-list-ctx
-                                                                  (pl-_pack_type_info $ch
-                                                                    $bang))))
-                                                            (p-line 502)
-                                                            (p-if $nb
-                                                              (progn (p-line 503)
-                                                                (p-.=
-                                                                  (p-cast-$ $result_ref
-                                                                    :strict-lv)
-                                                                  (pl-_pack_emit_int
-                                                                    $actual_count
-                                                                    $nb
-                                                                    $sig
-                                                                    (p-if $be
-                                                                      1
-                                                                      (vector (p-if $le 0 $dbe))))))
+                                                      (p-|| (p-str-eq $c "*")
+                                                        (p-str-eq $c "["))
+                                                      (p-scalar-ctx
+                                                        (p-=~ $c
+                                                          (p-regex :pat "\\d"
+                                                            :flags ""
+                                                            :tier :native))))
+                                                    (p-die :loc
+                                                      "cl/pack-impl.pl line 478"
+                                                      (p-esc
+                                                        "'/' does not take a repeat count in pack\\n"))))
+                                                :next))))
+                                        (p-line 481)
+                                        (p-let (($dfmt :box (make-p-box nil)))
+                                          (p-my-= $dfmt (p-substr $tmpl $ti 1))
+                                          (p-line 481)
+                                          (p-post++ $ti)
+                                          (p-line 482)
+                                          (p-let
+                                            (($dbang :box (make-p-box nil))
+                                              ($dbe2 :box (make-p-box nil))
+                                              ($dle2 :box (make-p-box nil)))
+                                            (p-scalar-ctx
+                                              (p-list-= (vector $dbang $dbe2 $dle2)
+                                                (p-list-ctx
+                                                  (pl-_pack_parse_mods $tmpl
+                                                    (p-backslash $ti)
+                                                    $be
+                                                    $le
+                                                    $dfmt
+                                                    "pack"))))
+                                            (p-line 483)
+                                            (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
+                                            (p-line 484)
+                                            (p-let
+                                              (($ti_before_dcount :num
+                                                  (%pcl-to-number-strict $ti
+                                                    "$ti_before_dcount")))
+                                              (p-line 485)
+                                              (p-let
+                                                (($dstar2 :box (make-p-box nil))
+                                                  ($dcnt2 :box (make-p-box nil))
+                                                  ($dnrep2 :box (make-p-box nil)))
+                                                (p-scalar-ctx
+                                                  (p-list-= (vector $dstar2 $dcnt2 $dnrep2)
+                                                    (p-list-ctx
+                                                      (pl-_pack_parse_count $tmpl
+                                                        (p-backslash $ti)))))
+                                                (p-line 486)
+                                                (p-let
+                                                  (($had_dcount :str
+                                                      (%pcl-to-string-strict
+                                                        (p-|| $dstar2
+                                                          (p-> $ti $ti_before_dcount))
+                                                        "$had_dcount")))
+                                                  (p-line 487)
+                                                  (p-let
+                                                    (($dnb :box (make-p-box nil))
+                                                      ($dsig :box (make-p-box nil))
+                                                      ($ddbe :box (make-p-box nil)))
+                                                    (p-scalar-ctx
+                                                      (p-list-= (vector $dnb $dsig $ddbe)
+                                                        (p-list-ctx
+                                                          (pl-_pack_type_info $dfmt $dbang))))
+                                                    (p-line 488)
+                                                    (p-let
+                                                      (($actual_count :box (make-p-box nil)))
+                                                      (p-line 489)
+                                                      (p-if
+                                                        (p-||
+                                                          (p-|| (p-str-eq $dfmt "a")
+                                                            (p-str-eq $dfmt "A"))
+                                                          (p-str-eq $dfmt "Z"))
+                                                        (progn (p-line 491)
+                                                          (p-let (($darg :box (make-p-box nil)))
+                                                            (p-my-= $darg
                                                               (p-if
-                                                                (p-|| (p-str-eq $ch "A")
-                                                                  (p-str-eq $ch "a"))
-                                                                (progn (p-line 505)
-                                                                  (pl-_pack_str_one $ch
-                                                                    (p-string-concat
-                                                                      $actual_count)
-                                                                    1
-                                                                    0
-                                                                    $result_ref))
-                                                                (p-if (p-str-eq $ch "Z")
-                                                                  (progn (p-line 507)
-                                                                    (pl-_pack_str_one "Z"
-                                                                      (p-string-concat
-                                                                        $actual_count)
-                                                                      (p-+
-                                                                        (p-length
-                                                                          (p-string-concat
-                                                                            $actual_count))
-                                                                        1)
-                                                                      0
-                                                                      $result_ref))
-                                                                  (p-if (p-str-eq $ch "w")
-                                                                    (progn (p-line 509)
-                                                                      (p-let
-                                                                        (($v :box
-                                                                            (make-p-box nil)))
-                                                                        (p-my-= $v
-                                                                          $actual_count)
-                                                                        (p-line 510)
-                                                                        (p-.=
-                                                                          (p-cast-$ $result_ref
-                                                                            :strict-lv)
-                                                                          (p-scalar-ctx
-                                                                            (pl-_pack_ber $v)))))))))
-                                                            (p-line 513)
-                                                            (pl-_pack_str_one $dfmt
-                                                              $darg
-                                                              $actual_count
-                                                              0
-                                                              $result_ref)))))
-                                                    (p-if $dnb
-                                                      (progn (p-line 516)
-                                                        (p-let
-                                                          (($remaining :box (make-p-box nil)))
-                                                          (p-my-= $remaining
-                                                            (p-- $nargs
-                                                              (p-cast-$ $ai_ref :strict)))
-                                                          (p-line 517)
-                                                          (p-if (p-|| (p-! $had_dcount) $dstar2)
-                                                            (progn (p-line 519)
-                                                              (p-my-= $actual_count $remaining))
-                                                            (progn (p-line 522)
-                                                              (p-my-= $actual_count
-                                                                (p-if (p-< $dnrep2 $remaining)
-                                                                  $dnrep2
-                                                                  $remaining))))
-                                                          (p-line 525)
-                                                          (p-let
-                                                            (($nb :box (make-p-box nil))
-                                                              ($sig :box (make-p-box nil))
-                                                              ($dbe :box (make-p-box nil)))
-                                                            (p-scalar-ctx
-                                                              (p-list-= (vector $nb $sig $dbe)
-                                                                (p-list-ctx
-                                                                  (pl-_pack_type_info $ch
-                                                                    $bang))))
-                                                            (p-line 526)
-                                                            (p-if $nb
-                                                              (progn (p-line 527)
-                                                                (p-.=
-                                                                  (p-cast-$ $result_ref
-                                                                    :strict-lv)
-                                                                  (pl-_pack_emit_int
-                                                                    $actual_count
-                                                                    $nb
-                                                                    $sig
-                                                                    (p-if $be
-                                                                      1
-                                                                      (vector (p-if $le 0 $dbe))))))
-                                                              (p-if
-                                                                (p-|| (p-str-eq $ch "A")
-                                                                  (p-str-eq $ch "a"))
-                                                                (progn (p-line 529)
-                                                                  (pl-_pack_str_one $ch
-                                                                    (p-string-concat
-                                                                      $actual_count)
-                                                                    1
-                                                                    0
-                                                                    $result_ref))
-                                                                (p-if (p-str-eq $ch "Z")
-                                                                  (progn (p-line 531)
-                                                                    (pl-_pack_str_one "Z"
-                                                                      (p-string-concat
-                                                                        $actual_count)
-                                                                      (p-+
-                                                                        (p-length
-                                                                          (p-string-concat
-                                                                            $actual_count))
-                                                                        1)
-                                                                      0
-                                                                      $result_ref))
-                                                                  (p-if (p-str-eq $ch "w")
-                                                                    (progn (p-line 533)
-                                                                      (p-let
-                                                                        (($v :box
-                                                                            (make-p-box nil)))
-                                                                        (p-my-= $v
-                                                                          $actual_count)
-                                                                        (p-line 534)
-                                                                        (p-.=
-                                                                          (p-cast-$ $result_ref
-                                                                            :strict-lv)
-                                                                          (p-scalar-ctx
-                                                                            (pl-_pack_ber $v)))))))))
-                                                            (p-line 537)
+                                                                (p-< (p-cast-$ $ai_ref :strict)
+                                                                  $nargs)
+                                                                (p-aref-deref $args_ref
+                                                                  (p-post++ (p-cast-$ $ai_ref))
+                                                                  :strict-lv)
+                                                                ""))
+                                                            (p-line 492)
+                                                            (p-if (p-! (p-defined $darg))
+                                                              (p-my-= $darg ""))
+                                                            (p-line 493)
                                                             (p-let
-                                                              (($dbe_eff :box
-                                                                  (make-p-box nil)))
-                                                              (p-my-= $dbe_eff
-                                                                (p-if $dbe2
-                                                                  1
-                                                                  (p-if $dle2 0 $ddbe)))
-                                                              (p-line 538)
-                                                              (p-let (($i :scalar 0))
-                                                                (p-for ()
-                                                                  ((p-&& (p-< $i $actual_count)
-                                                                      (p-<
-                                                                        (p-cast-$ $ai_ref
-                                                                          :strict)
-                                                                        $nargs)))
-                                                                  ((p-incf-raw $i :numeric))
-                                                                  (p-line 539)
-                                                                  (p-let
-                                                                    (($val :box
-                                                                        (make-p-box nil)))
-                                                                    (p-my-= $val
-                                                                      (p-aref-deref $args_ref
-                                                                        (p-post++
-                                                                          (p-cast-$ $ai_ref))
-                                                                        :strict-lv))
-                                                                    (p-line 540)
-                                                                    (p-.=
-                                                                      (p-cast-$ $result_ref
-                                                                        :strict-lv)
-                                                                      (pl-_pack_emit_int $val
-                                                                        $dnb
-                                                                        $dsig
-                                                                        $dbe_eff)))))))))
-                                                      (p-if (p-str-eq $dfmt "w")
-                                                        (progn (p-line 544)
-                                                          (p-let
-                                                            (($remaining :box
-                                                                (make-p-box nil)))
-                                                            (p-my-= $remaining
-                                                              (p-- $nargs
-                                                                (p-cast-$ $ai_ref :strict)))
-                                                            (p-line 545)
-                                                            (p-my-= $actual_count
+                                                              (($dlen :box (make-p-box nil)))
+                                                              (p-my-= $dlen (p-length $darg))
+                                                              (p-line 494)
                                                               (p-if
                                                                 (p-|| (p-! $had_dcount)
                                                                   $dstar2)
-                                                                $remaining
-                                                                (p-if (p-< $dnrep2 $remaining)
-                                                                  $dnrep2
-                                                                  $remaining)))
-                                                            (p-line 548)
-                                                            (p-let
-                                                              (($nb :box (make-p-box nil))
-                                                                ($sig :box (make-p-box nil))
-                                                                ($dbe :box (make-p-box nil)))
-                                                              (p-scalar-ctx
-                                                                (p-list-= (vector $nb $sig $dbe)
-                                                                  (p-list-ctx
-                                                                    (pl-_pack_type_info $ch
-                                                                      $bang))))
-                                                              (p-line 549)
-                                                              (p-if $nb
-                                                                (progn (p-line 550)
-                                                                  (p-.=
-                                                                    (p-cast-$ $result_ref
-                                                                      :strict-lv)
-                                                                    (pl-_pack_emit_int
-                                                                      $actual_count
-                                                                      $nb
-                                                                      $sig
-                                                                      (p-if $be
+                                                                (progn (p-line 496)
+                                                                  (p-my-= $actual_count
+                                                                    (p-if (p-str-eq $dfmt "Z")
+                                                                      (p-+ $dlen 1)
+                                                                      $dlen)))
+                                                                (progn (p-line 498)
+                                                                  (p-my-= $actual_count
+                                                                    $dnrep2)))
+                                                              (p-line 501)
+                                                              (p-let
+                                                                (($nb :box (make-p-box nil))
+                                                                  ($sig :box (make-p-box nil))
+                                                                  ($dbe :box (make-p-box nil)))
+                                                                (p-scalar-ctx
+                                                                  (p-list-=
+                                                                    (vector $nb $sig $dbe)
+                                                                    (p-list-ctx
+                                                                      (pl-_pack_type_info $ch
+                                                                        $bang))))
+                                                                (p-line 502)
+                                                                (p-if $nb
+                                                                  (progn (p-line 503)
+                                                                    (p-.=
+                                                                      (p-cast-$ $result_ref
+                                                                        :strict-lv)
+                                                                      (pl-_pack_emit_int
+                                                                        $actual_count
+                                                                        $nb
+                                                                        $sig
+                                                                        (p-if $be
+                                                                          1
+                                                                          (vector
+                                                                            (p-if $le 0 $dbe))))))
+                                                                  (p-if
+                                                                    (p-|| (p-str-eq $ch "A")
+                                                                      (p-str-eq $ch "a"))
+                                                                    (progn (p-line 505)
+                                                                      (pl-_pack_str_one $ch
+                                                                        (p-string-concat
+                                                                          $actual_count)
                                                                         1
-                                                                        (vector
-                                                                          (p-if $le 0 $dbe))))))
-                                                                (p-if (p-str-eq $ch "w")
-                                                                  (progn (p-line 552)
-                                                                    (p-let
-                                                                      (($v :box
-                                                                          (make-p-box nil)))
-                                                                      (p-my-= $v $actual_count)
-                                                                      (p-line 553)
-                                                                      (p-.=
-                                                                        (p-cast-$ $result_ref
-                                                                          :strict-lv)
-                                                                        (p-scalar-ctx
-                                                                          (pl-_pack_ber $v)))))))
-                                                              (p-line 556)
-                                                              (p-let (($i :scalar 0))
-                                                                (p-for ()
-                                                                  ((p-&& (p-< $i $actual_count)
-                                                                      (p-<
-                                                                        (p-cast-$ $ai_ref
-                                                                          :strict)
-                                                                        $nargs)))
-                                                                  ((p-incf-raw $i :numeric))
-                                                                  (p-line 557)
-                                                                  (p-let
-                                                                    (($v :box
-                                                                        (make-p-box nil)))
-                                                                    (p-my-= $v
-                                                                      (p-scalar-ctx
-                                                                        (builtin::pl-numify
+                                                                        0
+                                                                        $result_ref))
+                                                                    (p-if (p-str-eq $ch "Z")
+                                                                      (progn (p-line 507)
+                                                                        (pl-_pack_str_one "Z"
+                                                                          (p-string-concat
+                                                                            $actual_count)
+                                                                          (p-+
+                                                                            (p-length
+                                                                              (p-string-concat
+                                                                                $actual_count))
+                                                                            1)
+                                                                          0
+                                                                          $result_ref))
+                                                                      (p-if (p-str-eq $ch "w")
+                                                                        (progn (p-line 509)
+                                                                          (p-let
+                                                                            (($v :box
+                                                                                (make-p-box nil)))
+                                                                            (p-my-= $v
+                                                                              $actual_count)
+                                                                            (p-line 510)
+                                                                            (p-.=
+                                                                              (p-cast-$
+                                                                                $result_ref
+                                                                                :strict-lv)
+                                                                              (p-scalar-ctx
+                                                                                (pl-_pack_ber $v)))))))))
+                                                                (p-line 513)
+                                                                (pl-_pack_str_one $dfmt
+                                                                  $darg
+                                                                  $actual_count
+                                                                  0
+                                                                  $result_ref)))))
+                                                        (p-if $dnb
+                                                          (progn (p-line 516)
+                                                            (p-let
+                                                              (($remaining :box
+                                                                  (make-p-box nil)))
+                                                              (p-my-= $remaining
+                                                                (p-- $nargs
+                                                                  (p-cast-$ $ai_ref :strict)))
+                                                              (p-line 517)
+                                                              (p-if
+                                                                (p-|| (p-! $had_dcount)
+                                                                  $dstar2)
+                                                                (progn (p-line 519)
+                                                                  (p-my-= $actual_count
+                                                                    $remaining))
+                                                                (progn (p-line 522)
+                                                                  (p-my-= $actual_count
+                                                                    (p-if
+                                                                      (p-< $dnrep2 $remaining)
+                                                                      $dnrep2
+                                                                      $remaining))))
+                                                              (p-line 525)
+                                                              (p-let
+                                                                (($nb :box (make-p-box nil))
+                                                                  ($sig :box (make-p-box nil))
+                                                                  ($dbe :box (make-p-box nil)))
+                                                                (p-scalar-ctx
+                                                                  (p-list-=
+                                                                    (vector $nb $sig $dbe)
+                                                                    (p-list-ctx
+                                                                      (pl-_pack_type_info $ch
+                                                                        $bang))))
+                                                                (p-line 526)
+                                                                (p-if $nb
+                                                                  (progn (p-line 527)
+                                                                    (p-.=
+                                                                      (p-cast-$ $result_ref
+                                                                        :strict-lv)
+                                                                      (pl-_pack_emit_int
+                                                                        $actual_count
+                                                                        $nb
+                                                                        $sig
+                                                                        (p-if $be
+                                                                          1
+                                                                          (vector
+                                                                            (p-if $le 0 $dbe))))))
+                                                                  (p-if
+                                                                    (p-|| (p-str-eq $ch "A")
+                                                                      (p-str-eq $ch "a"))
+                                                                    (progn (p-line 529)
+                                                                      (pl-_pack_str_one $ch
+                                                                        (p-string-concat
+                                                                          $actual_count)
+                                                                        1
+                                                                        0
+                                                                        $result_ref))
+                                                                    (p-if (p-str-eq $ch "Z")
+                                                                      (progn (p-line 531)
+                                                                        (pl-_pack_str_one "Z"
+                                                                          (p-string-concat
+                                                                            $actual_count)
+                                                                          (p-+
+                                                                            (p-length
+                                                                              (p-string-concat
+                                                                                $actual_count))
+                                                                            1)
+                                                                          0
+                                                                          $result_ref))
+                                                                      (p-if (p-str-eq $ch "w")
+                                                                        (progn (p-line 533)
+                                                                          (p-let
+                                                                            (($v :box
+                                                                                (make-p-box nil)))
+                                                                            (p-my-= $v
+                                                                              $actual_count)
+                                                                            (p-line 534)
+                                                                            (p-.=
+                                                                              (p-cast-$
+                                                                                $result_ref
+                                                                                :strict-lv)
+                                                                              (p-scalar-ctx
+                                                                                (pl-_pack_ber $v)))))))))
+                                                                (p-line 537)
+                                                                (p-let
+                                                                  (($dbe_eff :box
+                                                                      (make-p-box nil)))
+                                                                  (p-my-= $dbe_eff
+                                                                    (p-if $dbe2
+                                                                      1
+                                                                      (p-if $dle2 0 $ddbe)))
+                                                                  (p-line 538)
+                                                                  (p-let (($i :scalar 0))
+                                                                    (p-for ()
+                                                                      ((p-&&
+                                                                          (p-< $i
+                                                                            $actual_count)
+                                                                          (p-<
+                                                                            (p-cast-$ $ai_ref
+                                                                              :strict)
+                                                                            $nargs)))
+                                                                      ((p-incf-raw $i
+                                                                          :numeric))
+                                                                      (p-line 539)
+                                                                      (p-let
+                                                                        (($val :box
+                                                                            (make-p-box nil)))
+                                                                        (p-my-= $val
                                                                           (p-aref-deref
                                                                             $args_ref
                                                                             (p-post++
                                                                               (p-cast-$ $ai_ref))
-                                                                            :strict-lv))))
-                                                                    (p-line 558)
-                                                                    (p-.=
-                                                                      (p-cast-$ $result_ref
-                                                                        :strict-lv)
-                                                                      (p-scalar-ctx
-                                                                        (pl-_pack_ber $v))))))))))))
-                                                  (p-line 561)
-                                                  (p-next))))))))))
-                                (p-line 565)
-                                (p-if (p-defined $grpbeg)
-                                  (progn (p-line 566)
-                                    (p-let (($inner :box (make-p-box nil)))
-                                      (p-my-= $inner
-                                        (p-substr $tmpl $grpbeg (p-- $grpend $grpbeg)))
-                                      (p-line 568)
-                                      (p-let
-                                        (($gti :num
-                                            (%pcl-to-number-strict (pl-_pack_skip_ws $inner 0)
-                                              "$gti")))
-                                        (p-line 569)
-                                        (p-if (p-< $gti (p-length $inner))
-                                          (progn (p-line 570)
-                                            (p-let (($fc :box (make-p-box nil)))
-                                              (p-my-= $fc (p-substr $inner $gti 1))
-                                              (p-line 571)
-                                              (p-if
-                                                (p-scalar-ctx
-                                                  (p-=~ $fc
-                                                    (p-regex :pat "^[\\d\\*\\[]"
-                                                      :flags ""
-                                                      :tier :native)))
-                                                (p-die :loc
-                                                  "cl/pack-impl.pl line 571"
-                                                  (p-esc
-                                                    "()-group starts with a count in pack\\n"))))))
-                                        (p-line 573)
-                                        (p-if $star
-                                          (progn (p-line 574)
-                                            (p-while (p-< (p-cast-$ $ai_ref :strict) $nargs)
-                                              (p-line 575)
+                                                                            :strict-lv))
+                                                                        (p-line 540)
+                                                                        (p-.=
+                                                                          (p-cast-$ $result_ref
+                                                                            :strict-lv)
+                                                                          (pl-_pack_emit_int
+                                                                            $val
+                                                                            $dnb
+                                                                            $dsig
+                                                                            $dbe_eff)))))))))
+                                                          (p-if (p-str-eq $dfmt "w")
+                                                            (progn (p-line 544)
+                                                              (p-let
+                                                                (($remaining :box
+                                                                    (make-p-box nil)))
+                                                                (p-my-= $remaining
+                                                                  (p-- $nargs
+                                                                    (p-cast-$ $ai_ref :strict)))
+                                                                (p-line 545)
+                                                                (p-my-= $actual_count
+                                                                  (p-if
+                                                                    (p-|| (p-! $had_dcount)
+                                                                      $dstar2)
+                                                                    $remaining
+                                                                    (p-if
+                                                                      (p-< $dnrep2 $remaining)
+                                                                      $dnrep2
+                                                                      $remaining)))
+                                                                (p-line 548)
+                                                                (p-let
+                                                                  (($nb :box (make-p-box nil))
+                                                                    ($sig :box
+                                                                      (make-p-box nil))
+                                                                    ($dbe :box
+                                                                      (make-p-box nil)))
+                                                                  (p-scalar-ctx
+                                                                    (p-list-=
+                                                                      (vector $nb $sig $dbe)
+                                                                      (p-list-ctx
+                                                                        (pl-_pack_type_info $ch
+                                                                          $bang))))
+                                                                  (p-line 549)
+                                                                  (p-if $nb
+                                                                    (progn (p-line 550)
+                                                                      (p-.=
+                                                                        (p-cast-$ $result_ref
+                                                                          :strict-lv)
+                                                                        (pl-_pack_emit_int
+                                                                          $actual_count
+                                                                          $nb
+                                                                          $sig
+                                                                          (p-if $be
+                                                                            1
+                                                                            (vector
+                                                                              (p-if $le 0 $dbe))))))
+                                                                    (p-if (p-str-eq $ch "w")
+                                                                      (progn (p-line 552)
+                                                                        (p-let
+                                                                          (($v :box
+                                                                              (make-p-box nil)))
+                                                                          (p-my-= $v
+                                                                            $actual_count)
+                                                                          (p-line 553)
+                                                                          (p-.=
+                                                                            (p-cast-$
+                                                                              $result_ref
+                                                                              :strict-lv)
+                                                                            (p-scalar-ctx
+                                                                              (pl-_pack_ber $v)))))))
+                                                                  (p-line 556)
+                                                                  (p-let (($i :scalar 0))
+                                                                    (p-for ()
+                                                                      ((p-&&
+                                                                          (p-< $i
+                                                                            $actual_count)
+                                                                          (p-<
+                                                                            (p-cast-$ $ai_ref
+                                                                              :strict)
+                                                                            $nargs)))
+                                                                      ((p-incf-raw $i
+                                                                          :numeric))
+                                                                      (p-line 557)
+                                                                      (p-let
+                                                                        (($v :box
+                                                                            (make-p-box nil)))
+                                                                        (p-my-= $v
+                                                                          (p-scalar-ctx
+                                                                            (builtin::pl-numify
+                                                                              (p-aref-deref
+                                                                                $args_ref
+                                                                                (p-post++
+                                                                                  (p-cast-$
+                                                                                    $ai_ref))
+                                                                                :strict-lv))))
+                                                                        (p-line 558)
+                                                                        (p-.=
+                                                                          (p-cast-$ $result_ref
+                                                                            :strict-lv)
+                                                                          (p-scalar-ctx
+                                                                            (pl-_pack_ber $v))))))))))))
+                                                      (p-line 561)
+                                                      (p-next)))))))))))
+                                  (p-line 565)
+                                  (p-if (p-defined $grpbeg)
+                                    (progn
+                                      (p-match-scope (p-line 566)
+                                        (p-let (($inner :box (make-p-box nil)))
+                                          (p-my-= $inner
+                                            (p-substr $tmpl $grpbeg (p-- $grpend $grpbeg)))
+                                          (p-line 568)
+                                          (p-let
+                                            (($gti :num
+                                                (%pcl-to-number-strict
+                                                  (pl-_pack_skip_ws $inner 0)
+                                                  "$gti")))
+                                            (p-line 569)
+                                            (p-if (p-< $gti (p-length $inner))
+                                              (progn
+                                                (p-match-scope (p-line 570)
+                                                  (p-let (($fc :box (make-p-box nil)))
+                                                    (p-my-= $fc (p-substr $inner $gti 1))
+                                                    (p-line 571)
+                                                    (p-if
+                                                      (p-scalar-ctx
+                                                        (p-=~ $fc
+                                                          (p-regex :pat "^[\\d\\*\\[]"
+                                                            :flags ""
+                                                            :tier :native)))
+                                                      (p-die :loc
+                                                        "cl/pack-impl.pl line 571"
+                                                        (p-esc
+                                                          "()-group starts with a count in pack\\n")))))))
+                                            (p-line 573)
+                                            (p-if $star
+                                              (progn (p-line 574)
+                                                (p-while (p-< (p-cast-$ $ai_ref :strict) $nargs)
+                                                  (p-line 575)
+                                                  (p-let
+                                                    (($ai_before :num
+                                                        (%pcl-to-number-strict
+                                                          (p-cast-$ $ai_ref :strict)
+                                                          "$ai_before")))
+                                                    (p-line 576)
+                                                    (p-let (($iter_base :box (make-p-box nil)))
+                                                      (p-my-= $iter_base
+                                                        (p-length
+                                                          (p-cast-$ $result_ref :strict-lv)))
+                                                      (p-line 577)
+                                                      (pl-_pack_tmpl $inner
+                                                        $ai_ref
+                                                        $args_ref
+                                                        $result_ref
+                                                        $be
+                                                        $le
+                                                        $iter_base
+                                                        (p-+ $depth 1))
+                                                      (p-line 578)
+                                                      (p-if
+                                                        (p-== (p-cast-$ $ai_ref :strict)
+                                                          $ai_before)
+                                                        (p-last))))))
+                                              (progn (p-line 581)
+                                                (p-let (($r :scalar 0))
+                                                  (p-for ()
+                                                    ((p-< $r $nrep))
+                                                    ((p-incf-raw $r :numeric))
+                                                    (p-line 582)
+                                                    (p-let (($iter_base :box (make-p-box nil)))
+                                                      (p-my-= $iter_base
+                                                        (p-length
+                                                          (p-cast-$ $result_ref :strict-lv)))
+                                                      (p-line 583)
+                                                      (pl-_pack_tmpl $inner
+                                                        $ai_ref
+                                                        $args_ref
+                                                        $result_ref
+                                                        $be
+                                                        $le
+                                                        $iter_base
+                                                        (p-+ $depth 1)))))))
+                                            (p-line 586)
+                                            (p-next))))))
+                                  (p-line 590)
+                                  (p-if (p-str-eq $ch "x")
+                                    (progn (p-line 591)
+                                      (p-if $bang
+                                        (progn (p-line 593)
+                                          (p-let (($n :box (make-p-box nil)))
+                                            (p-my-= $n (p-if (p-> $nrep 0) $nrep 1))
+                                            (p-line 594)
+                                            (p-let (($cur :box (make-p-box nil)))
+                                              (p-my-= $cur
+                                                (p-length (p-cast-$ $result_ref :strict-lv)))
+                                              (p-line 595)
                                               (p-let
-                                                (($ai_before :num
-                                                    (%pcl-to-number-strict
-                                                      (p-cast-$ $ai_ref :strict)
-                                                      "$ai_before")))
-                                                (p-line 576)
-                                                (p-let (($iter_base :box (make-p-box nil)))
-                                                  (p-my-= $iter_base
-                                                    (p-length (p-cast-$ $result_ref :strict-lv)))
-                                                  (p-line 577)
-                                                  (pl-_pack_tmpl $inner
-                                                    $ai_ref
-                                                    $args_ref
-                                                    $result_ref
-                                                    $be
-                                                    $le
-                                                    $iter_base
-                                                    (p-+ $depth 1))
-                                                  (p-line 578)
-                                                  (p-if
-                                                    (p-== (p-cast-$ $ai_ref :strict)
-                                                      $ai_before)
-                                                    (p-last))))))
-                                          (progn (p-line 581)
-                                            (p-let (($r :scalar 0))
-                                              (p-for ()
-                                                ((p-< $r $nrep))
-                                                ((p-incf-raw $r :numeric))
-                                                (p-line 582)
-                                                (p-let (($iter_base :box (make-p-box nil)))
-                                                  (p-my-= $iter_base
-                                                    (p-length (p-cast-$ $result_ref :strict-lv)))
-                                                  (p-line 583)
-                                                  (pl-_pack_tmpl $inner
-                                                    $ai_ref
-                                                    $args_ref
-                                                    $result_ref
-                                                    $be
-                                                    $le
-                                                    $iter_base
-                                                    (p-+ $depth 1)))))))
-                                        (p-line 586)
-                                        (p-next)))))
-                                (p-line 590)
-                                (p-if (p-str-eq $ch "x")
-                                  (progn (p-line 591)
-                                    (p-if $bang
-                                      (progn (p-line 593)
-                                        (p-let (($n :box (make-p-box nil)))
-                                          (p-my-= $n (p-if (p-> $nrep 0) $nrep 1))
-                                          (p-line 594)
-                                          (p-let (($cur :box (make-p-box nil)))
-                                            (p-my-= $cur
-                                              (p-length (p-cast-$ $result_ref :strict-lv)))
-                                            (p-line 595)
-                                            (p-let
-                                              (($pad :scalar (p-% (p-- $n (p-% $cur $n)) $n)))
-                                              (p-line 596)
-                                              (p-.= (p-cast-$ $result_ref :strict-lv)
-                                                (p-str-x (p-chr 0) $pad))))))
-                                      (progn (p-line 598)
-                                        (p-.= (p-cast-$ $result_ref :strict-lv)
-                                          (p-str-x (p-chr 0) $nrep))))
-                                    (p-line 600)
-                                    (p-next)))
-                                (p-line 602)
-                                (p-if (p-str-eq $ch "X")
-                                  (progn (p-line 603)
-                                    (p-if $bang
-                                      (progn (p-line 605)
-                                        (p-let (($n :box (make-p-box nil)))
-                                          (p-my-= $n (p-if (p-> $nrep 0) $nrep 1))
-                                          (p-line 606)
-                                          (p-let (($cur :box (make-p-box nil)))
-                                            (p-my-= $cur
-                                              (p-length (p-cast-$ $result_ref :strict-lv)))
-                                            (p-line 607)
-                                            (p-setf (p-cast-$ $result_ref :strict-lv)
-                                              (p-substr (p-cast-$ $result_ref :strict-lv)
-                                                0
-                                                (p-* (p-int (p-/ $cur $n)) $n))))))
-                                      (progn (p-line 609)
-                                        (p-let
-                                          (($fp :scalar
-                                              (p-- (p-length (p-cast-$ $result_ref :strict-lv))
-                                                $nrep)))
-                                          (p-line 610)
-                                          (p-setf (p-cast-$ $result_ref :strict-lv)
-                                            (p-substr (p-cast-$ $result_ref :strict-lv)
-                                              0
-                                              (p-if (p-< $fp 0) 0 $fp))))))
-                                    (p-line 612)
-                                    (p-next)))
-                                (p-line 614)
-                                (p-if (p-str-eq $ch "@")
-                                  (progn (p-line 616)
-                                    (p-let (($n :box (make-p-box nil)))
-                                      (p-my-= $n (p-if (p-defined $count) $count 0))
-                                      (p-line 617)
-                                      (p-let
-                                        (($t :num
-                                            (%pcl-to-number-strict
-                                              (p-if $bang $n (p-+ $out_base $n))
-                                              "$t")))
-                                        (p-line 618)
-                                        (p-if
-                                          (p-< (p-length (p-cast-$ $result_ref :strict-lv)) $t)
-                                          (progn (p-line 618)
-                                            (p-.= (p-cast-$ $result_ref :strict-lv)
-                                              (p-str-x (p-chr 0)
-                                                (p-- $t
-                                                  (p-length (p-cast-$ $result_ref :strict-lv))))))
-                                          (p-if
-                                            (p-> (p-length (p-cast-$ $result_ref :strict-lv))
-                                              $t)
-                                            (progn (p-line 619)
+                                                (($pad :scalar
+                                                    (p-% (p-- $n (p-% $cur $n)) $n)))
+                                                (p-line 596)
+                                                (p-.= (p-cast-$ $result_ref :strict-lv)
+                                                  (p-str-x (p-chr 0) $pad))))))
+                                        (progn (p-line 598)
+                                          (p-.= (p-cast-$ $result_ref :strict-lv)
+                                            (p-str-x (p-chr 0) $nrep))))
+                                      (p-line 600)
+                                      (p-next)))
+                                  (p-line 602)
+                                  (p-if (p-str-eq $ch "X")
+                                    (progn (p-line 603)
+                                      (p-if $bang
+                                        (progn (p-line 605)
+                                          (p-let (($n :box (make-p-box nil)))
+                                            (p-my-= $n (p-if (p-> $nrep 0) $nrep 1))
+                                            (p-line 606)
+                                            (p-let (($cur :box (make-p-box nil)))
+                                              (p-my-= $cur
+                                                (p-length (p-cast-$ $result_ref :strict-lv)))
+                                              (p-line 607)
                                               (p-setf (p-cast-$ $result_ref :strict-lv)
                                                 (p-substr (p-cast-$ $result_ref :strict-lv)
                                                   0
-                                                  $t)))))
-                                        (p-line 620)
-                                        (p-next)))))
-                                (p-line 622)
-                                (p-if (p-str-eq $ch ".")
-                                  (progn (p-line 625)
-                                    (p-let (($tgt :box (make-p-box nil)))
-                                      (p-my-= $tgt
-                                        (p-if (p-< (p-cast-$ $ai_ref :strict) $nargs)
-                                          (p-int
-                                            (p-scalar-ctx
-                                              (builtin::pl-numify
-                                                (p-//
-                                                  (p-aref-deref $args_ref
-                                                    (p-post++ (p-cast-$ $ai_ref))
-                                                    :strict-lv)
-                                                  0))))
-                                          0))
-                                      (p-line 626)
-                                      (p-let
-                                        (($abs_tgt :num
-                                            (%pcl-to-number-strict
-                                              (p-if $star $tgt (p-+ $out_base $tgt))
-                                              "$abs_tgt")))
-                                        (p-line 627)
-                                        (p-let (($cur :box (make-p-box nil)))
-                                          (p-my-= $cur
-                                            (p-length (p-cast-$ $result_ref :strict-lv)))
-                                          (p-line 628)
-                                          (p-if (p-< $cur $abs_tgt)
-                                            (progn (p-line 628)
+                                                  (p-* (p-int (p-/ $cur $n)) $n))))))
+                                        (progn (p-line 609)
+                                          (p-let
+                                            (($fp :scalar
+                                                (p--
+                                                  (p-length (p-cast-$ $result_ref :strict-lv))
+                                                  $nrep)))
+                                            (p-line 610)
+                                            (p-setf (p-cast-$ $result_ref :strict-lv)
+                                              (p-substr (p-cast-$ $result_ref :strict-lv)
+                                                0
+                                                (p-if (p-< $fp 0) 0 $fp))))))
+                                      (p-line 612)
+                                      (p-next)))
+                                  (p-line 614)
+                                  (p-if (p-str-eq $ch "@")
+                                    (progn (p-line 616)
+                                      (p-let (($n :box (make-p-box nil)))
+                                        (p-my-= $n (p-if (p-defined $count) $count 0))
+                                        (p-line 617)
+                                        (p-let
+                                          (($t :num
+                                              (%pcl-to-number-strict
+                                                (p-if $bang $n (p-+ $out_base $n))
+                                                "$t")))
+                                          (p-line 618)
+                                          (p-if
+                                            (p-< (p-length (p-cast-$ $result_ref :strict-lv))
+                                              $t)
+                                            (progn (p-line 618)
                                               (p-.= (p-cast-$ $result_ref :strict-lv)
-                                                (p-str-x (p-chr 0) (p-- $abs_tgt $cur))))
-                                            (p-if (p-> $cur $abs_tgt)
-                                              (progn (p-line 629)
+                                                (p-str-x (p-chr 0)
+                                                  (p-- $t
+                                                    (p-length (p-cast-$ $result_ref :strict-lv))))))
+                                            (p-if
+                                              (p-> (p-length (p-cast-$ $result_ref :strict-lv))
+                                                $t)
+                                              (progn (p-line 619)
                                                 (p-setf (p-cast-$ $result_ref :strict-lv)
                                                   (p-substr (p-cast-$ $result_ref :strict-lv)
                                                     0
-                                                    $abs_tgt)))))
-                                          (p-line 630)
-                                          (p-next))))))
-                                (p-line 632)
-                                (p-if
-                                  (p-|| (p-|| (p-str-eq $ch "p") (p-str-eq $ch "P"))
-                                    (p-str-eq $ch "D"))
-                                  (progn (p-line 633)
-                                    (p-die :loc
-                                      "cl/pack-impl.pl line 633"
-                                      (p-string-concat "Invalid type '"
-                                        $ch
-                                        (p-esc "' in pack\\n")))))
-                                (p-line 637)
-                                (p-if $star
-                                  (p-my-= $nrep (p-- $nargs (p-cast-$ $ai_ref :strict))))
-                                (p-line 640)
-                                (p-let
-                                  (($nb :box (make-p-box nil))
-                                    ($sig :box (make-p-box nil))
-                                    ($dbe :box (make-p-box nil)))
-                                  (p-scalar-ctx
-                                    (p-list-= (vector $nb $sig $dbe)
-                                      (p-list-ctx (pl-_pack_type_info $ch $bang))))
-                                  (p-line 641)
-                                  (p-if $nb
-                                    (progn (p-line 642)
-                                      (p-let (($be2 :box (make-p-box nil)))
-                                        (p-my-= $be2 (p-if $be 1 (p-if $le 0 $dbe)))
-                                        (p-line 643)
-                                        (p-let (($r :scalar 0))
-                                          (p-for ()
-                                            ((p-< $r $nrep))
-                                            ((p-incf-raw $r :numeric))
-                                            (p-line 644)
-                                            (p-let (($v :box (make-p-box nil)))
-                                              (p-my-= $v
-                                                (p-if (p-< (p-cast-$ $ai_ref :strict) $nargs)
+                                                    $t)))))
+                                          (p-line 620)
+                                          (p-next)))))
+                                  (p-line 622)
+                                  (p-if (p-str-eq $ch ".")
+                                    (progn (p-line 625)
+                                      (p-let (($tgt :box (make-p-box nil)))
+                                        (p-my-= $tgt
+                                          (p-if (p-< (p-cast-$ $ai_ref :strict) $nargs)
+                                            (p-int
+                                              (p-scalar-ctx
+                                                (builtin::pl-numify
                                                   (p-//
                                                     (p-aref-deref $args_ref
                                                       (p-post++ (p-cast-$ $ai_ref))
                                                       :strict-lv)
-                                                    0)
-                                                  0))
-                                              (p-line 645)
-                                              (p-let (($nv :box (make-p-box nil)))
-                                                (p-my-= $nv
-                                                  (p-scalar-ctx (builtin::pl-numify $v)))
-                                                (p-line 646)
-                                                (p-if (p-!= $nv $nv)
-                                                  (p-die :loc
-                                                    "cl/pack-impl.pl line 646"
-                                                    (p-esc "Cannot pack NaN in pack\\n")))
-                                                (p-line 647)
-                                                (p-if (p-&& (p-!= $nv 0) (p-== $nv (p-* $nv 2)))
-                                                  (p-die :loc
-                                                    "cl/pack-impl.pl line 647"
-                                                    (p-.
-                                                      (p-. "Cannot pack "
-                                                        (p-if (p-< $nv 0) "-Inf" "Inf"))
-                                                      (p-esc " in pack\\n"))))
-                                                (p-line 648)
+                                                    0))))
+                                            0))
+                                        (p-line 626)
+                                        (p-let
+                                          (($abs_tgt :num
+                                              (%pcl-to-number-strict
+                                                (p-if $star $tgt (p-+ $out_base $tgt))
+                                                "$abs_tgt")))
+                                          (p-line 627)
+                                          (p-let (($cur :box (make-p-box nil)))
+                                            (p-my-= $cur
+                                              (p-length (p-cast-$ $result_ref :strict-lv)))
+                                            (p-line 628)
+                                            (p-if (p-< $cur $abs_tgt)
+                                              (progn (p-line 628)
                                                 (p-.= (p-cast-$ $result_ref :strict-lv)
-                                                  (pl-_pack_emit_int (p-int $nv) $nb $sig $be2))))))
-                                        (p-line 650)
-                                        (p-next))))
-                                  (p-line 654)
-                                  (p-if (p-str-eq $ch "f")
-                                    (progn (p-line 655)
-                                      (p-let (($be2 :box (make-p-box nil)))
-                                        (p-my-= $be2 (p-if $be 1 (p-if $le 0 0)))
-                                        (p-line 656)
-                                        (p-let (($r :scalar 0))
-                                          (p-for ()
-                                            ((p-< $r $nrep))
-                                            ((p-incf-raw $r :numeric))
-                                            (p-line 657)
-                                            (p-let (($v :box (make-p-box nil)))
-                                              (p-my-= $v
-                                                (p-if (p-< (p-cast-$ $ai_ref :strict) $nargs)
-                                                  (p-//
-                                                    (p-aref-deref $args_ref
-                                                      (p-post++ (p-cast-$ $ai_ref))
-                                                      :strict-lv)
-                                                    0)
-                                                  0))
-                                              (p-line 658)
-                                              (p-.= (p-cast-$ $result_ref :strict-lv)
-                                                (pl-_pack_float32 $v $be2)))))
-                                        (p-line 660)
-                                        (p-next))))
-                                  (p-line 662)
-                                  (p-if (p-|| (p-str-eq $ch "d") (p-str-eq $ch "F"))
-                                    (progn (p-line 663)
-                                      (p-let (($be2 :box (make-p-box nil)))
-                                        (p-my-= $be2 (p-if $be 1 (p-if $le 0 0)))
-                                        (p-line 664)
-                                        (p-let (($r :scalar 0))
-                                          (p-for ()
-                                            ((p-< $r $nrep))
-                                            ((p-incf-raw $r :numeric))
-                                            (p-line 665)
-                                            (p-let (($v :box (make-p-box nil)))
-                                              (p-my-= $v
-                                                (p-if (p-< (p-cast-$ $ai_ref :strict) $nargs)
-                                                  (p-//
-                                                    (p-aref-deref $args_ref
-                                                      (p-post++ (p-cast-$ $ai_ref))
-                                                      :strict-lv)
-                                                    0)
-                                                  0))
-                                              (p-line 666)
-                                              (p-.= (p-cast-$ $result_ref :strict-lv)
-                                                (pl-_pack_float64 $v $be2)))))
-                                        (p-line 668)
-                                        (p-next))))
-                                  (p-line 672)
+                                                  (p-str-x (p-chr 0) (p-- $abs_tgt $cur))))
+                                              (p-if (p-> $cur $abs_tgt)
+                                                (progn (p-line 629)
+                                                  (p-setf (p-cast-$ $result_ref :strict-lv)
+                                                    (p-substr (p-cast-$ $result_ref :strict-lv)
+                                                      0
+                                                      $abs_tgt)))))
+                                            (p-line 630)
+                                            (p-next))))))
+                                  (p-line 632)
                                   (p-if
-                                    (p-||
+                                    (p-|| (p-|| (p-str-eq $ch "p") (p-str-eq $ch "P"))
+                                      (p-str-eq $ch "D"))
+                                    (progn (p-line 633)
+                                      (p-die :loc
+                                        "cl/pack-impl.pl line 633"
+                                        (p-string-concat "Invalid type '"
+                                          $ch
+                                          (p-esc "' in pack\\n")))))
+                                  (p-line 637)
+                                  (p-if $star
+                                    (p-my-= $nrep (p-- $nargs (p-cast-$ $ai_ref :strict))))
+                                  (p-line 640)
+                                  (p-let
+                                    (($nb :box (make-p-box nil))
+                                      ($sig :box (make-p-box nil))
+                                      ($dbe :box (make-p-box nil)))
+                                    (p-scalar-ctx
+                                      (p-list-= (vector $nb $sig $dbe)
+                                        (p-list-ctx (pl-_pack_type_info $ch $bang))))
+                                    (p-line 641)
+                                    (p-if $nb
+                                      (progn (p-line 642)
+                                        (p-let (($be2 :box (make-p-box nil)))
+                                          (p-my-= $be2 (p-if $be 1 (p-if $le 0 $dbe)))
+                                          (p-line 643)
+                                          (p-let (($r :scalar 0))
+                                            (p-for ()
+                                              ((p-< $r $nrep))
+                                              ((p-incf-raw $r :numeric))
+                                              (p-line 644)
+                                              (p-let (($v :box (make-p-box nil)))
+                                                (p-my-= $v
+                                                  (p-if (p-< (p-cast-$ $ai_ref :strict) $nargs)
+                                                    (p-//
+                                                      (p-aref-deref $args_ref
+                                                        (p-post++ (p-cast-$ $ai_ref))
+                                                        :strict-lv)
+                                                      0)
+                                                    0))
+                                                (p-line 645)
+                                                (p-let (($nv :box (make-p-box nil)))
+                                                  (p-my-= $nv
+                                                    (p-scalar-ctx (builtin::pl-numify $v)))
+                                                  (p-line 646)
+                                                  (p-if (p-!= $nv $nv)
+                                                    (p-die :loc
+                                                      "cl/pack-impl.pl line 646"
+                                                      (p-esc "Cannot pack NaN in pack\\n")))
+                                                  (p-line 647)
+                                                  (p-if
+                                                    (p-&& (p-!= $nv 0) (p-== $nv (p-* $nv 2)))
+                                                    (p-die :loc
+                                                      "cl/pack-impl.pl line 647"
+                                                      (p-.
+                                                        (p-. "Cannot pack "
+                                                          (p-if (p-< $nv 0) "-Inf" "Inf"))
+                                                        (p-esc " in pack\\n"))))
+                                                  (p-line 648)
+                                                  (p-.= (p-cast-$ $result_ref :strict-lv)
+                                                    (pl-_pack_emit_int (p-int $nv)
+                                                      $nb
+                                                      $sig
+                                                      $be2))))))
+                                          (p-line 650)
+                                          (p-next))))
+                                    (p-line 654)
+                                    (p-if (p-str-eq $ch "f")
+                                      (progn (p-line 655)
+                                        (p-let (($be2 :box (make-p-box nil)))
+                                          (p-my-= $be2 (p-if $be 1 (p-if $le 0 0)))
+                                          (p-line 656)
+                                          (p-let (($r :scalar 0))
+                                            (p-for ()
+                                              ((p-< $r $nrep))
+                                              ((p-incf-raw $r :numeric))
+                                              (p-line 657)
+                                              (p-let (($v :box (make-p-box nil)))
+                                                (p-my-= $v
+                                                  (p-if (p-< (p-cast-$ $ai_ref :strict) $nargs)
+                                                    (p-//
+                                                      (p-aref-deref $args_ref
+                                                        (p-post++ (p-cast-$ $ai_ref))
+                                                        :strict-lv)
+                                                      0)
+                                                    0))
+                                                (p-line 658)
+                                                (p-.= (p-cast-$ $result_ref :strict-lv)
+                                                  (pl-_pack_float32 $v $be2)))))
+                                          (p-line 660)
+                                          (p-next))))
+                                    (p-line 662)
+                                    (p-if (p-|| (p-str-eq $ch "d") (p-str-eq $ch "F"))
+                                      (progn (p-line 663)
+                                        (p-let (($be2 :box (make-p-box nil)))
+                                          (p-my-= $be2 (p-if $be 1 (p-if $le 0 0)))
+                                          (p-line 664)
+                                          (p-let (($r :scalar 0))
+                                            (p-for ()
+                                              ((p-< $r $nrep))
+                                              ((p-incf-raw $r :numeric))
+                                              (p-line 665)
+                                              (p-let (($v :box (make-p-box nil)))
+                                                (p-my-= $v
+                                                  (p-if (p-< (p-cast-$ $ai_ref :strict) $nargs)
+                                                    (p-//
+                                                      (p-aref-deref $args_ref
+                                                        (p-post++ (p-cast-$ $ai_ref))
+                                                        :strict-lv)
+                                                      0)
+                                                    0))
+                                                (p-line 666)
+                                                (p-.= (p-cast-$ $result_ref :strict-lv)
+                                                  (pl-_pack_float64 $v $be2)))))
+                                          (p-line 668)
+                                          (p-next))))
+                                    (p-line 672)
+                                    (p-if
                                       (p-||
                                         (p-||
                                           (p-||
                                             (p-||
-                                              (p-|| (p-|| (p-str-eq $ch "a") (p-str-eq $ch "A"))
-                                                (p-str-eq $ch "Z"))
-                                              (p-str-eq $ch "b"))
-                                            (p-str-eq $ch "B"))
-                                          (p-str-eq $ch "H"))
-                                        (p-str-eq $ch "h"))
-                                      (p-str-eq $ch "u"))
-                                    (progn (p-line 674)
-                                      (p-let (($arg :box (make-p-box nil)))
-                                        (p-my-= $arg
-                                          (p-if (p-< (p-cast-$ $ai_ref :strict) $nargs)
-                                            (p-//
-                                              (p-aref-deref $args_ref
-                                                (p-post++ (p-cast-$ $ai_ref))
-                                                :strict-lv)
-                                              "")
-                                            ""))
-                                        (p-line 675)
-                                        (pl-_pack_str_one $ch $arg $nrep $star $result_ref)
-                                        (p-line 676)
-                                        (p-next))))
-                                  (p-line 680)
-                                  (p-if (p-str-eq $ch "U")
-                                    (progn (p-line 681)
-                                      (p-let (($r :scalar 0))
-                                        (p-for ()
-                                          ((p-< $r $nrep))
-                                          ((p-incf-raw $r :numeric))
-                                          (p-line 682)
-                                          (p-let (($v :box (make-p-box nil)))
-                                            (p-my-= $v
-                                              (p-if (p-< (p-cast-$ $ai_ref :strict) $nargs)
-                                                (p-//
-                                                  (p-aref-deref $args_ref
-                                                    (p-post++ (p-cast-$ $ai_ref))
-                                                    :strict-lv)
-                                                  0)
-                                                0))
-                                            (p-line 683)
-                                            (p-let (($nv :box (make-p-box nil)))
-                                              (p-my-= $nv
-                                                (p-scalar-ctx (builtin::pl-numify $v)))
-                                              (p-line 684)
-                                              (p-if (p-!= $nv $nv)
-                                                (p-die :loc
-                                                  "cl/pack-impl.pl line 684"
-                                                  (p-esc "Cannot pack NaN in pack\\n")))
-                                              (p-line 685)
-                                              (p-if (p-&& (p-!= $nv 0) (p-== $nv (p-* $nv 2)))
-                                                (p-die :loc
-                                                  "cl/pack-impl.pl line 685"
-                                                  (p-.
-                                                    (p-. "Cannot pack "
-                                                      (p-if (p-< $nv 0) "-Inf" "Inf"))
-                                                    (p-esc " in pack\\n"))))
-                                              (p-line 686)
-                                              (pl-_pack_utf8_char (p-int $nv) $result_ref)))))
-                                      (p-line 688)
-                                      (p-next)))
-                                  (p-line 690)
-                                  (p-if (p-str-eq $ch "W")
-                                    (progn (p-line 691)
-                                      (p-let (($r :scalar 0))
-                                        (p-for ()
-                                          ((p-< $r $nrep))
-                                          ((p-incf-raw $r :numeric))
-                                          (p-line 692)
-                                          (p-let (($v :box (make-p-box nil)))
-                                            (p-my-= $v
-                                              (p-if (p-< (p-cast-$ $ai_ref :strict) $nargs)
-                                                (p-//
-                                                  (p-aref-deref $args_ref
-                                                    (p-post++ (p-cast-$ $ai_ref))
-                                                    :strict-lv)
-                                                  0)
-                                                0))
-                                            (p-line 693)
-                                            (p-let (($nv :box (make-p-box nil)))
-                                              (p-my-= $nv
-                                                (p-scalar-ctx (builtin::pl-numify $v)))
-                                              (p-line 694)
-                                              (p-if (p-!= $nv $nv)
-                                                (p-die :loc
-                                                  "cl/pack-impl.pl line 694"
-                                                  (p-esc "Cannot pack NaN in pack\\n")))
-                                              (p-line 695)
-                                              (p-if (p-&& (p-!= $nv 0) (p-== $nv (p-* $nv 2)))
-                                                (p-die :loc
-                                                  "cl/pack-impl.pl line 695"
-                                                  (p-.
-                                                    (p-. "Cannot pack "
-                                                      (p-if (p-< $nv 0) "-Inf" "Inf"))
-                                                    (p-esc " in pack\\n"))))
-                                              (p-line 696)
-                                              (p-.= (p-cast-$ $result_ref :strict-lv)
-                                                (p-chr (p-int $nv)))))))
-                                      (p-line 698)
-                                      (p-next)))
-                                  (p-line 700)
-                                  (p-if (p-str-eq $ch "w")
-                                    (progn (p-line 701)
-                                      (p-let (($r :scalar 0))
-                                        (p-for ()
-                                          ((p-< $r $nrep))
-                                          ((p-incf-raw $r :numeric))
-                                          (p-line 702)
-                                          (p-let (($raw :box (make-p-box nil)))
-                                            (p-my-= $raw
-                                              (p-if (p-< (p-cast-$ $ai_ref :strict) $nargs)
-                                                (p-//
-                                                  (p-aref-deref $args_ref
-                                                    (p-post++ (p-cast-$ $ai_ref))
-                                                    :strict-lv)
-                                                  0)
-                                                0))
-                                            (p-line 703)
-                                            (p-let (($orig_s :box (make-p-box nil)))
-                                              (p-my-= $orig_s (p-string-concat $raw))
-                                              (p-line 704)
-                                              (p-let (($v :box (make-p-box nil)))
-                                                (p-my-= $v
-                                                  (p-scalar-ctx (builtin::pl-numify $raw)))
-                                                (p-line 705)
-                                                (p-if (p-!= $v $v)
+                                              (p-||
+                                                (p-||
+                                                  (p-|| (p-str-eq $ch "a") (p-str-eq $ch "A"))
+                                                  (p-str-eq $ch "Z"))
+                                                (p-str-eq $ch "b"))
+                                              (p-str-eq $ch "B"))
+                                            (p-str-eq $ch "H"))
+                                          (p-str-eq $ch "h"))
+                                        (p-str-eq $ch "u"))
+                                      (progn (p-line 674)
+                                        (p-let (($arg :box (make-p-box nil)))
+                                          (p-my-= $arg
+                                            (p-if (p-< (p-cast-$ $ai_ref :strict) $nargs)
+                                              (p-//
+                                                (p-aref-deref $args_ref
+                                                  (p-post++ (p-cast-$ $ai_ref))
+                                                  :strict-lv)
+                                                "")
+                                              ""))
+                                          (p-line 675)
+                                          (pl-_pack_str_one $ch $arg $nrep $star $result_ref)
+                                          (p-line 676)
+                                          (p-next))))
+                                    (p-line 680)
+                                    (p-if (p-str-eq $ch "U")
+                                      (progn (p-line 681)
+                                        (p-let (($r :scalar 0))
+                                          (p-for ()
+                                            ((p-< $r $nrep))
+                                            ((p-incf-raw $r :numeric))
+                                            (p-line 682)
+                                            (p-let (($v :box (make-p-box nil)))
+                                              (p-my-= $v
+                                                (p-if (p-< (p-cast-$ $ai_ref :strict) $nargs)
+                                                  (p-//
+                                                    (p-aref-deref $args_ref
+                                                      (p-post++ (p-cast-$ $ai_ref))
+                                                      :strict-lv)
+                                                    0)
+                                                  0))
+                                              (p-line 683)
+                                              (p-let (($nv :box (make-p-box nil)))
+                                                (p-my-= $nv
+                                                  (p-scalar-ctx (builtin::pl-numify $v)))
+                                                (p-line 684)
+                                                (p-if (p-!= $nv $nv)
                                                   (p-die :loc
-                                                    "cl/pack-impl.pl line 705"
-                                                    (p-esc "Cannot compress NaN in pack\\n")))
-                                                (p-line 706)
-                                                (p-if (p-&& (p-< $v 0) (p-== $v (p-* $v 2)))
+                                                    "cl/pack-impl.pl line 684"
+                                                    (p-esc "Cannot pack NaN in pack\\n")))
+                                                (p-line 685)
+                                                (p-if (p-&& (p-!= $nv 0) (p-== $nv (p-* $nv 2)))
                                                   (p-die :loc
-                                                    "cl/pack-impl.pl line 706"
-                                                    (p-esc "Cannot compress -Inf in pack\\n")))
-                                                (p-line 707)
-                                                (p-if (p-< $v 0)
+                                                    "cl/pack-impl.pl line 685"
+                                                    (p-.
+                                                      (p-. "Cannot pack "
+                                                        (p-if (p-< $nv 0) "-Inf" "Inf"))
+                                                      (p-esc " in pack\\n"))))
+                                                (p-line 686)
+                                                (pl-_pack_utf8_char (p-int $nv) $result_ref)))))
+                                        (p-line 688)
+                                        (p-next)))
+                                    (p-line 690)
+                                    (p-if (p-str-eq $ch "W")
+                                      (progn (p-line 691)
+                                        (p-let (($r :scalar 0))
+                                          (p-for ()
+                                            ((p-< $r $nrep))
+                                            ((p-incf-raw $r :numeric))
+                                            (p-line 692)
+                                            (p-let (($v :box (make-p-box nil)))
+                                              (p-my-= $v
+                                                (p-if (p-< (p-cast-$ $ai_ref :strict) $nargs)
+                                                  (p-//
+                                                    (p-aref-deref $args_ref
+                                                      (p-post++ (p-cast-$ $ai_ref))
+                                                      :strict-lv)
+                                                    0)
+                                                  0))
+                                              (p-line 693)
+                                              (p-let (($nv :box (make-p-box nil)))
+                                                (p-my-= $nv
+                                                  (p-scalar-ctx (builtin::pl-numify $v)))
+                                                (p-line 694)
+                                                (p-if (p-!= $nv $nv)
                                                   (p-die :loc
-                                                    "cl/pack-impl.pl line 707"
-                                                    (p-esc
-                                                      "Cannot compress negative numbers in pack\\n")))
-                                                (p-line 708)
-                                                (p-if (p-&& (p-!= $v 0) (p-== $v (p-* $v 2)))
+                                                    "cl/pack-impl.pl line 694"
+                                                    (p-esc "Cannot pack NaN in pack\\n")))
+                                                (p-line 695)
+                                                (p-if (p-&& (p-!= $nv 0) (p-== $nv (p-* $nv 2)))
                                                   (p-die :loc
-                                                    "cl/pack-impl.pl line 708"
-                                                    (p-esc "Cannot compress Inf in pack\\n")))
-                                                (p-line 709)
-                                                (p-if (p-!= $v (p-int $v))
-                                                  (p-die :loc
-                                                    "cl/pack-impl.pl line 709"
-                                                    (p-esc
-                                                      "Can only compress unsigned integers in pack\\n")))
-                                                (p-line 715)
-                                                (p-if
-                                                  (p-&&
-                                                    (p-scalar-ctx
-                                                      (p-=~ $orig_s
-                                                        (p-regex :pat "[eE]"
-                                                          :flags ""
-                                                          :tier :native)))
-                                                    (p->= $v (p-** 2 64)))
-                                                  (p-die :loc
-                                                    "cl/pack-impl.pl line 715"
-                                                    (p-esc
-                                                      "Can only compress unsigned integers in pack\\n")))
-                                                (p-line 717)
-                                                (p-my-= $v (p-int $v))
-                                                (p-line 718)
+                                                    "cl/pack-impl.pl line 695"
+                                                    (p-.
+                                                      (p-. "Cannot pack "
+                                                        (p-if (p-< $nv 0) "-Inf" "Inf"))
+                                                      (p-esc " in pack\\n"))))
+                                                (p-line 696)
                                                 (p-.= (p-cast-$ $result_ref :strict-lv)
-                                                  (p-scalar-ctx
-                                                    (pl-_pack_ber $v
+                                                  (p-chr (p-int $nv)))))))
+                                        (p-line 698)
+                                        (p-next)))
+                                    (p-line 700)
+                                    (p-if (p-str-eq $ch "w")
+                                      (progn
+                                        (p-match-scope (p-line 701)
+                                          (p-match-scope
+                                            (p-let (($r :scalar 0))
+                                              (p-for ()
+                                                ((p-< $r $nrep))
+                                                ((p-incf-raw $r :numeric))
+                                                (p-match-scope (p-line 702)
+                                                  (p-let (($raw :box (make-p-box nil)))
+                                                    (p-my-= $raw
                                                       (p-if
-                                                        (p-scalar-ctx
-                                                          (p-=~ $orig_s
-                                                            (p-regex :pat "^\\s*\\+?\\s*(\\d+)(?:\\.\\d*)?\\s*$"
-                                                              :flags ""
-                                                              :tier :native)))
-                                                        $1
-                                                        (p-undef))))))))))
-                                      (p-line 720)
-                                      (p-next)))
-                                  (p-line 723)
-                                  (p-if (p-str-eq $ch "/")
+                                                        (p-< (p-cast-$ $ai_ref :strict) $nargs)
+                                                        (p-//
+                                                          (p-aref-deref $args_ref
+                                                            (p-post++ (p-cast-$ $ai_ref))
+                                                            :strict-lv)
+                                                          0)
+                                                        0))
+                                                    (p-line 703)
+                                                    (p-let (($orig_s :box (make-p-box nil)))
+                                                      (p-my-= $orig_s (p-string-concat $raw))
+                                                      (p-line 704)
+                                                      (p-let (($v :box (make-p-box nil)))
+                                                        (p-my-= $v
+                                                          (p-scalar-ctx
+                                                            (builtin::pl-numify $raw)))
+                                                        (p-line 705)
+                                                        (p-if (p-!= $v $v)
+                                                          (p-die :loc
+                                                            "cl/pack-impl.pl line 705"
+                                                            (p-esc
+                                                              "Cannot compress NaN in pack\\n")))
+                                                        (p-line 706)
+                                                        (p-if
+                                                          (p-&& (p-< $v 0)
+                                                            (p-== $v (p-* $v 2)))
+                                                          (p-die :loc
+                                                            "cl/pack-impl.pl line 706"
+                                                            (p-esc
+                                                              "Cannot compress -Inf in pack\\n")))
+                                                        (p-line 707)
+                                                        (p-if (p-< $v 0)
+                                                          (p-die :loc
+                                                            "cl/pack-impl.pl line 707"
+                                                            (p-esc
+                                                              "Cannot compress negative numbers in pack\\n")))
+                                                        (p-line 708)
+                                                        (p-if
+                                                          (p-&& (p-!= $v 0)
+                                                            (p-== $v (p-* $v 2)))
+                                                          (p-die :loc
+                                                            "cl/pack-impl.pl line 708"
+                                                            (p-esc
+                                                              "Cannot compress Inf in pack\\n")))
+                                                        (p-line 709)
+                                                        (p-if (p-!= $v (p-int $v))
+                                                          (p-die :loc
+                                                            "cl/pack-impl.pl line 709"
+                                                            (p-esc
+                                                              "Can only compress unsigned integers in pack\\n")))
+                                                        (p-line 715)
+                                                        (p-if
+                                                          (p-&&
+                                                            (p-scalar-ctx
+                                                              (p-=~ $orig_s
+                                                                (p-regex :pat "[eE]"
+                                                                  :flags ""
+                                                                  :tier :native)))
+                                                            (p->= $v (p-** 2 64)))
+                                                          (p-die :loc
+                                                            "cl/pack-impl.pl line 715"
+                                                            (p-esc
+                                                              "Can only compress unsigned integers in pack\\n")))
+                                                        (p-line 717)
+                                                        (p-my-= $v (p-int $v))
+                                                        (p-line 718)
+                                                        (p-.= (p-cast-$ $result_ref :strict-lv)
+                                                          (p-scalar-ctx
+                                                            (pl-_pack_ber $v
+                                                              (p-if
+                                                                (p-scalar-ctx
+                                                                  (p-=~ $orig_s
+                                                                    (p-regex :pat "^\\s*\\+?\\s*(\\d+)(?:\\.\\d*)?\\s*$"
+                                                                      :flags ""
+                                                                      :tier :native)))
+                                                                $1
+                                                                (p-undef))))))))))))
+                                          (p-line 720)
+                                          (p-next))))
+                                    (p-line 723)
+                                    (p-if (p-str-eq $ch "/")
+                                      (p-die :loc
+                                        "cl/pack-impl.pl line 723"
+                                        (p-esc "Invalid type '/' in pack\\n")))
+                                    (p-line 724)
                                     (p-die :loc
-                                      "cl/pack-impl.pl line 723"
-                                      (p-esc "Invalid type '/' in pack\\n")))
-                                  (p-line 724)
-                                  (p-die :loc
-                                    "cl/pack-impl.pl line 724"
-                                    (p-string-concat "Invalid type '"
-                                      $ch
-                                      (p-esc "' in pack\\n"))))))))))))))))))))
+                                      "cl/pack-impl.pl line 724"
+                                      (p-string-concat "Invalid type '"
+                                        $ch
+                                        (p-esc "' in pack\\n")))))))))))))))))))))
 
 (p-sub pl-_pack_check_brackets
   (&rest %_args)
@@ -3160,28 +3236,30 @@
                 (setf --pcl-if-ret--2
                   (p-|| (p-|| (p-str-eq $ch "A") (p-str-eq $ch "a")) (p-str-eq $ch "Z")))
                 (setf --pcl-if-ret--2
-                  (progn (p-line 801)
-                    (p-let (($n :box (make-p-box nil)))
-                      (p-my-= $n (p-if $all (p-- $slen (p-cast-$ $si_ref :strict)) $nrep))
-                      (p-line 802)
-                      (p-if (p-< $n 0) (p-my-= $n 0))
-                      (p-line 803)
-                      (p-let (($raw :box (make-p-box nil)))
-                        (p-my-= $raw
-                          (p-if (p-< (p-cast-$ $si_ref :strict) $slen)
-                            (p-substr $s (p-cast-$ $si_ref :strict-lv) $n)
-                            ""))
-                        (p-line 804)
-                        (p-incf (p-cast-$ $si_ref :strict-lv) $n)
-                        (p-line 805)
-                        (p-if (p-str-eq $ch "A")
-                          (p-=~ $raw
-                            (p-subst :pat "[ \\x00]+$" :rep "" :flags "" :tier :native)))
-                        (p-line 806)
-                        (p-if (p-str-eq $ch "Z")
-                          (p-=~ $raw (p-subst :pat "\\x00.*" :rep "" :flags "s" :tier :native)))
-                        (p-line 807)
-                        (p-caller-ctx (p-funcall-ref $push_val $raw))))))
+                  (progn
+                    (p-match-scope (p-line 801)
+                      (p-let (($n :box (make-p-box nil)))
+                        (p-my-= $n (p-if $all (p-- $slen (p-cast-$ $si_ref :strict)) $nrep))
+                        (p-line 802)
+                        (p-if (p-< $n 0) (p-my-= $n 0))
+                        (p-line 803)
+                        (p-let (($raw :box (make-p-box nil)))
+                          (p-my-= $raw
+                            (p-if (p-< (p-cast-$ $si_ref :strict) $slen)
+                              (p-substr $s (p-cast-$ $si_ref :strict-lv) $n)
+                              ""))
+                          (p-line 804)
+                          (p-incf (p-cast-$ $si_ref :strict-lv) $n)
+                          (p-line 805)
+                          (p-if (p-str-eq $ch "A")
+                            (p-=~ $raw
+                              (p-subst :pat "[ \\x00]+$" :rep "" :flags "" :tier :native)))
+                          (p-line 806)
+                          (p-if (p-str-eq $ch "Z")
+                            (p-=~ $raw
+                              (p-subst :pat "\\x00.*" :rep "" :flags "s" :tier :native)))
+                          (p-line 807)
+                          (p-caller-ctx (p-funcall-ref $push_val $raw)))))))
                 (p-if (setf --pcl-if-ret--2 (p-str-eq $ch "H"))
                   (setf --pcl-if-ret--2
                     (progn (p-line 809)
@@ -3627,761 +3705,822 @@
               (p-line 913)
               (p-let (($tlen :num (%pcl-to-number-strict (p-length $tmpl) "$tlen")))
                 (p-line 914)
-                (p-while 1
-                  :dyn
-                  t
-                  (p-line 915)
-                  (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
-                  (p-line 916)
-                  (p-if (p->= $ti $tlen) (p-last))
-                  (p-line 917)
-                  (p-let (($ch :box (make-p-box nil)))
-                    (p-my-= $ch (p-substr $tmpl $ti 1))
+                (p-match-scope
+                  (p-while 1
+                    :dyn
+                    t
+                    (p-line 915)
+                    (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
+                    (p-line 916)
+                    (p-if (p->= $ti $tlen) (p-last))
                     (p-line 917)
-                    (p-post++ $ti)
-                    (p-line 918)
-                    (p-let (($grpbeg :box (make-p-box nil)))
-                      (p-my-= $grpbeg (p-undef))
+                    (p-let (($ch :box (make-p-box nil)))
+                      (p-my-= $ch (p-substr $tmpl $ti 1))
+                      (p-line 917)
+                      (p-post++ $ti)
                       (p-line 918)
-                      (p-let (($grpend :num (%pcl-to-number-strict (p-undef) "$grpend")))
-                        (p-line 919)
-                        (p-if (p-str-eq $ch "(")
-                          (progn (p-line 920)
-                            (setf $grpend
-                              (%pcl-to-number-strict (pl-_pack_find_group_end $tmpl $ti)
-                                "$grpend"))
-                            (p-line 921)
-                            (p-my-= $grpbeg $ti)
-                            (p-line 921)
-                            (p-my-= $ti (p-+ $grpend 1))
-                            (p-line 921)
-                            (p-my-= $ch "(")))
-                        (p-line 923)
-                        (p-let
-                          (($bang :box (make-p-box nil))
-                            ($be :box (make-p-box nil))
-                            ($le :box (make-p-box nil)))
-                          (p-scalar-ctx
-                            (p-list-= (vector $bang $be $le)
-                              (p-list-ctx
-                                (pl-_pack_parse_mods $tmpl
-                                  (p-backslash $ti)
-                                  $inh_be
-                                  $inh_le
-                                  $ch
-                                  "unpack"))))
-                          (p-line 925)
+                      (p-let (($grpbeg :box (make-p-box nil)))
+                        (p-my-= $grpbeg (p-undef))
+                        (p-line 918)
+                        (p-let (($grpend :num (%pcl-to-number-strict (p-undef) "$grpend")))
+                          (p-line 919)
+                          (p-if (p-str-eq $ch "(")
+                            (progn (p-line 920)
+                              (setf $grpend
+                                (%pcl-to-number-strict (pl-_pack_find_group_end $tmpl $ti)
+                                  "$grpend"))
+                              (p-line 921)
+                              (p-my-= $grpbeg $ti)
+                              (p-line 921)
+                              (p-my-= $ti (p-+ $grpend 1))
+                              (p-line 921)
+                              (p-my-= $ch "(")))
+                          (p-line 923)
                           (p-let
-                            (($ti_before_count :num
-                                (%pcl-to-number-strict $ti "$ti_before_count")))
-                            (p-line 926)
+                            (($bang :box (make-p-box nil))
+                              ($be :box (make-p-box nil))
+                              ($le :box (make-p-box nil)))
+                            (p-scalar-ctx
+                              (p-list-= (vector $bang $be $le)
+                                (p-list-ctx
+                                  (pl-_pack_parse_mods $tmpl
+                                    (p-backslash $ti)
+                                    $inh_be
+                                    $inh_le
+                                    $ch
+                                    "unpack"))))
+                            (p-line 925)
                             (p-let
-                              (($all :box (make-p-box nil))
-                                ($count :box (make-p-box nil))
-                                ($nrep :box (make-p-box nil)))
-                              (p-scalar-ctx
-                                (p-list-= (vector $all $count $nrep)
-                                  (p-list-ctx (pl-_pack_parse_count $tmpl (p-backslash $ti)))))
-                              (p-line 927)
-                              (p-let (($had_count :box (make-p-box nil)))
-                                (p-my-= $had_count (p-|| $all (p-> $ti $ti_before_count)))
-                                (p-line 928)
-                                (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
-                                (p-line 931)
-                                (p-if
-                                  (p-&& (p-< $ti $tlen) (p-str-eq (p-substr $tmpl $ti 1) "/"))
-                                  (progn (p-line 932)
-                                    (p-post++ $ti)
-                                    (p-line 933)
-                                    (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
-                                    (p-line 934)
-                                    (p-if (p->= $ti $tlen)
-                                      (p-die :loc
-                                        "cl/pack-impl.pl line 934"
-                                        (p-esc "Code missing after '/' in unpack\\n")))
-                                    (p-line 934)
-                                    (let ((*package* *package*))
-                                      (block nil
-                                        (tagbody :redo
-                                          (p-line 937)
-                                          (p-let (($c :box (make-p-box nil)))
-                                            (p-my-= $c (p-substr $tmpl $ti 1))
-                                            (p-line 938)
-                                            (p-if
-                                              (p-|| (p-|| (p-str-eq $c "*") (p-str-eq $c "["))
-                                                (p-scalar-ctx
-                                                  (p-=~ $c
-                                                    (p-regex :pat "\\d"
-                                                      :flags ""
-                                                      :tier :native))))
-                                              (p-die :loc
-                                                "cl/pack-impl.pl line 938"
-                                                (p-esc
-                                                  "'/' does not take a repeat count in unpack\\n"))))
-                                          :next)))
-                                    (p-line 940)
-                                    (p-let
-                                      (($nb :box (make-p-box nil))
-                                        ($sig :box (make-p-box nil))
-                                        ($dbe :box (make-p-box nil)))
-                                      (p-scalar-ctx
-                                        (p-list-= (vector $nb $sig $dbe)
-                                          (p-list-ctx (pl-_pack_type_info $ch $bang))))
-                                      (p-line 941)
-                                      (p-let (($slash_n :box (make-p-box nil)))
-                                        (p-my-= $slash_n 0)
-                                        (p-line 942)
-                                        (p-if $nb
-                                          (progn (p-line 943)
-                                            (p-let (($be2 :box (make-p-box nil)))
-                                              (p-my-= $be2 (p-if $be 1 (p-if $le 0 $dbe)))
-                                              (p-line 944)
-                                              (p-if
-                                                (p-> (p-+ (p-cast-$ $si_ref :strict) $nb)
-                                                  $slen)
-                                                (progn (p-line 945)
-                                                  (p-if (p-! (p-> $depth 0)) (p-last))
-                                                  (p-line 946)
-                                                  (p-die :loc
-                                                    "cl/pack-impl.pl line 946"
-                                                    (p-esc
-                                                      "length/code after end of string in unpack\\n"))))
-                                              (p-line 948)
-                                              (p-my-= $slash_n
-                                                (pl-_unpack_read_int $s
-                                                  (p-cast-$ $si_ref :strict-lv)
-                                                  $nb
-                                                  $be2
-                                                  $sig))
-                                              (p-line 949)
-                                              (p-incf (p-cast-$ $si_ref :strict-lv) $nb)))
-                                          (p-if (p-str-eq $ch "w")
-                                            (progn (p-line 951)
-                                              (p-let (($more :box (make-p-box nil)))
-                                                (p-my-= $more 1)
-                                                (p-line 952)
-                                                (p-while $more
-                                                  (p-line 953)
-                                                  (p-if (p->= (p-cast-$ $si_ref :strict) $slen)
+                              (($ti_before_count :num
+                                  (%pcl-to-number-strict $ti "$ti_before_count")))
+                              (p-line 926)
+                              (p-let
+                                (($all :box (make-p-box nil))
+                                  ($count :box (make-p-box nil))
+                                  ($nrep :box (make-p-box nil)))
+                                (p-scalar-ctx
+                                  (p-list-= (vector $all $count $nrep)
+                                    (p-list-ctx (pl-_pack_parse_count $tmpl (p-backslash $ti)))))
+                                (p-line 927)
+                                (p-let (($had_count :box (make-p-box nil)))
+                                  (p-my-= $had_count (p-|| $all (p-> $ti $ti_before_count)))
+                                  (p-line 928)
+                                  (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
+                                  (p-line 931)
+                                  (p-if
+                                    (p-&& (p-< $ti $tlen)
+                                      (p-str-eq (p-substr $tmpl $ti 1) "/"))
+                                    (progn
+                                      (p-match-scope (p-line 932)
+                                        (p-post++ $ti)
+                                        (p-line 933)
+                                        (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
+                                        (p-line 934)
+                                        (p-if (p->= $ti $tlen)
+                                          (p-die :loc
+                                            "cl/pack-impl.pl line 934"
+                                            (p-esc "Code missing after '/' in unpack\\n")))
+                                        (p-line 934)
+                                        (p-match-scope
+                                          (let ((*package* *package*))
+                                            (block nil
+                                              (tagbody :redo
+                                                (p-line 937)
+                                                (p-let (($c :box (make-p-box nil)))
+                                                  (p-my-= $c (p-substr $tmpl $ti 1))
+                                                  (p-line 938)
+                                                  (p-if
+                                                    (p-||
+                                                      (p-|| (p-str-eq $c "*")
+                                                        (p-str-eq $c "["))
+                                                      (p-scalar-ctx
+                                                        (p-=~ $c
+                                                          (p-regex :pat "\\d"
+                                                            :flags ""
+                                                            :tier :native))))
                                                     (p-die :loc
-                                                      "cl/pack-impl.pl line 953"
+                                                      "cl/pack-impl.pl line 938"
                                                       (p-esc
-                                                        "Unterminated compressed integer in unpack\\n")))
-                                                  (p-line 954)
-                                                  (p-let
-                                                    (($b__excl__7 :box
-                                                        (make-p-box nil)
-                                                        :perl "$b" :why :exception-global))
-                                                    (p-my-= $b__excl__7
-                                                      (p-ord
-                                                        (p-substr $s
-                                                          (p-post++ (p-cast-$ $si_ref))
-                                                          1)))
-                                                    (p-line 955)
-                                                    (p-my-= $more (p-bit-and $b__excl__7 #x80))
-                                                    (p-line 955)
-                                                    (p-my-= $slash_n
-                                                      (p-bit-or (p-<< $slash_n 7)
-                                                        (p-bit-and $b__excl__7 #x7F)))))))
-                                            (p-if (p-str-eq $ch "Z")
-                                              (progn (p-line 959)
-                                                (p-let
-                                                  (($end :num
-                                                      (%pcl-to-number-strict
-                                                        (p-index $s
-                                                          (p-esc "\\u0000")
-                                                          (p-cast-$ $si_ref :strict-lv))
-                                                        "$end")))
-                                                  (p-line 960)
-                                                  (p-if (p-< $end 0)
-                                                    (progn (p-line 960)
-                                                      (setf $end
-                                                        (%pcl-to-number-strict $slen "$end"))))
-                                                  (p-line 961)
-                                                  (p-let (($raw :box (make-p-box nil)))
-                                                    (p-my-= $raw
-                                                      (p-substr $s
-                                                        (p-cast-$ $si_ref :strict-lv)
-                                                        (p-- $end (p-cast-$ $si_ref :strict))))
-                                                    (p-line 962)
-                                                    (p-setf (p-cast-$ $si_ref :strict-lv)
-                                                      (p-+ $end 1))
-                                                    (p-line 963)
-                                                    (p-if (p-> (p-cast-$ $si_ref :strict) $slen)
-                                                      (p-setf (p-cast-$ $si_ref :strict-lv)
-                                                        $slen))
-                                                    (p-line 964)
-                                                    (p-my-= $slash_n (p-+ $raw 0)))))
-                                              (progn (p-line 966)
-                                                (p-let (($n :box (make-p-box nil)))
-                                                  (p-my-= $n
-                                                    (p-if $all
-                                                      (p-- $slen (p-cast-$ $si_ref :strict))
-                                                      $nrep))
-                                                  (p-line 967)
-                                                  (p-let (($raw :box (make-p-box nil)))
-                                                    (p-my-= $raw
+                                                        "'/' does not take a repeat count in unpack\\n"))))
+                                                :next))))
+                                        (p-line 940)
+                                        (p-let
+                                          (($nb :box (make-p-box nil))
+                                            ($sig :box (make-p-box nil))
+                                            ($dbe :box (make-p-box nil)))
+                                          (p-scalar-ctx
+                                            (p-list-= (vector $nb $sig $dbe)
+                                              (p-list-ctx (pl-_pack_type_info $ch $bang))))
+                                          (p-line 941)
+                                          (p-let (($slash_n :box (make-p-box nil)))
+                                            (p-my-= $slash_n 0)
+                                            (p-line 942)
+                                            (p-if $nb
+                                              (progn (p-line 943)
+                                                (p-let (($be2 :box (make-p-box nil)))
+                                                  (p-my-= $be2 (p-if $be 1 (p-if $le 0 $dbe)))
+                                                  (p-line 944)
+                                                  (p-if
+                                                    (p-> (p-+ (p-cast-$ $si_ref :strict) $nb)
+                                                      $slen)
+                                                    (progn (p-line 945)
+                                                      (p-if (p-! (p-> $depth 0)) (p-last))
+                                                      (p-line 946)
+                                                      (p-die :loc
+                                                        "cl/pack-impl.pl line 946"
+                                                        (p-esc
+                                                          "length/code after end of string in unpack\\n"))))
+                                                  (p-line 948)
+                                                  (p-my-= $slash_n
+                                                    (pl-_unpack_read_int $s
+                                                      (p-cast-$ $si_ref :strict-lv)
+                                                      $nb
+                                                      $be2
+                                                      $sig))
+                                                  (p-line 949)
+                                                  (p-incf (p-cast-$ $si_ref :strict-lv) $nb)))
+                                              (p-if (p-str-eq $ch "w")
+                                                (progn (p-line 951)
+                                                  (p-let (($more :box (make-p-box nil)))
+                                                    (p-my-= $more 1)
+                                                    (p-line 952)
+                                                    (p-while $more
+                                                      (p-line 953)
                                                       (p-if
-                                                        (p-< (p-cast-$ $si_ref :strict) $slen)
-                                                        (p-substr $s
-                                                          (p-cast-$ $si_ref :strict-lv)
-                                                          $n)
-                                                        ""))
-                                                    (p-line 968)
-                                                    (p-incf (p-cast-$ $si_ref :strict-lv) $n)
-                                                    (p-line 969)
-                                                    (p-if (p-str-eq $ch "A")
-                                                      (p-=~ $raw
-                                                        (p-subst :pat "[ \\x00]+$"
-                                                          :rep ""
-                                                          :flags ""
-                                                          :tier :native)))
-                                                    (p-line 970)
-                                                    (p-my-= $slash_n (p-+ $raw 0))))))))
-                                        (p-line 973)
-                                        (p-while 1
-                                          :dyn
-                                          t
-                                          (p-line 974)
-                                          (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
-                                          (p-line 974)
-                                          (p-if (p->= $ti $tlen) (p-last))
-                                          (p-line 975)
-                                          (p-let (($dch :box (make-p-box nil)))
-                                            (p-my-= $dch (p-substr $tmpl $ti 1))
-                                            (p-line 975)
-                                            (p-post++ $ti)
-                                            (p-line 976)
-                                            (p-let
-                                              (($dbang :box (make-p-box nil))
-                                                ($dbe2 :box (make-p-box nil))
-                                                ($dle2 :box (make-p-box nil)))
-                                              (p-scalar-ctx
-                                                (p-list-= (vector $dbang $dbe2 $dle2)
-                                                  (p-list-ctx
-                                                    (pl-_pack_parse_mods $tmpl
-                                                      (p-backslash $ti)
-                                                      $be
-                                                      $le
-                                                      $dch
-                                                      "unpack"))))
-                                              (p-line 977)
-                                              (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
-                                              (p-line 978)
-                                              (p-let
-                                                (($dall :box (make-p-box nil))
-                                                  ($dcnt :box (make-p-box nil))
-                                                  ($dnrep :box (make-p-box nil)))
-                                                (p-scalar-ctx
-                                                  (p-list-= (vector $dall $dcnt $dnrep)
-                                                    (p-list-ctx
-                                                      (pl-_pack_parse_count $tmpl
-                                                        (p-backslash $ti)))))
-                                                (p-line 979)
-                                                (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
-                                                (p-line 982)
-                                                (p-let
-                                                  (($chain :str
-                                                      (%pcl-to-string-strict
-                                                        (p-&& (p-< $ti $tlen)
-                                                          (p-str-eq (p-substr $tmpl $ti 1) "/"))
-                                                        "$chain")))
-                                                  (p-line 983)
-                                                  (p-if $chain
-                                                    (progn (p-line 983) (p-post++ $ti)))
-                                                  (p-line 985)
-                                                  (p-let
-                                                    (($dnb :box (make-p-box nil))
-                                                      ($dsig :box (make-p-box nil))
-                                                      ($ddbe :box (make-p-box nil)))
-                                                    (p-scalar-ctx
-                                                      (p-list-= (vector $dnb $dsig $ddbe)
-                                                        (p-list-ctx
-                                                          (pl-_pack_type_info $dch $dbang))))
-                                                    (p-line 986)
-                                                    (p-if $chain
-                                                      (progn (p-line 988)
-                                                        (p-if $dnb
-                                                          (progn (p-line 989)
-                                                            (p-let
-                                                              (($dbe3 :box (make-p-box nil)))
-                                                              (p-my-= $dbe3
-                                                                (p-if $dbe2
-                                                                  1
-                                                                  (p-if $dle2 0 $ddbe)))
-                                                              (p-line 990)
-                                                              (p-if
-                                                                (p->
-                                                                  (p-+
-                                                                    (p-cast-$ $si_ref :strict)
-                                                                    $dnb)
-                                                                  $slen)
-                                                                (p-die :loc
-                                                                  "cl/pack-impl.pl line 990"
-                                                                  (p-esc
-                                                                    "length/code after end of string in unpack\\n")))
-                                                              (p-line 992)
-                                                              (p-my-= $slash_n
-                                                                (pl-_unpack_read_int $s
-                                                                  (p-cast-$ $si_ref :strict-lv)
-                                                                  $dnb
-                                                                  $dbe3
-                                                                  $dsig))
-                                                              (p-line 993)
-                                                              (p-incf
+                                                        (p->= (p-cast-$ $si_ref :strict) $slen)
+                                                        (p-die :loc
+                                                          "cl/pack-impl.pl line 953"
+                                                          (p-esc
+                                                            "Unterminated compressed integer in unpack\\n")))
+                                                      (p-line 954)
+                                                      (p-let
+                                                        (($b__excl__7 :box
+                                                            (make-p-box nil)
+                                                            :perl "$b" :why :exception-global))
+                                                        (p-my-= $b__excl__7
+                                                          (p-ord
+                                                            (p-substr $s
+                                                              (p-post++ (p-cast-$ $si_ref))
+                                                              1)))
+                                                        (p-line 955)
+                                                        (p-my-= $more
+                                                          (p-bit-and $b__excl__7 #x80))
+                                                        (p-line 955)
+                                                        (p-my-= $slash_n
+                                                          (p-bit-or (p-<< $slash_n 7)
+                                                            (p-bit-and $b__excl__7 #x7F)))))))
+                                                (p-if (p-str-eq $ch "Z")
+                                                  (progn (p-line 959)
+                                                    (p-let
+                                                      (($end :num
+                                                          (%pcl-to-number-strict
+                                                            (p-index $s
+                                                              (p-esc "\\u0000")
+                                                              (p-cast-$ $si_ref :strict-lv))
+                                                            "$end")))
+                                                      (p-line 960)
+                                                      (p-if (p-< $end 0)
+                                                        (progn (p-line 960)
+                                                          (setf $end
+                                                            (%pcl-to-number-strict $slen
+                                                              "$end"))))
+                                                      (p-line 961)
+                                                      (p-let (($raw :box (make-p-box nil)))
+                                                        (p-my-= $raw
+                                                          (p-substr $s
+                                                            (p-cast-$ $si_ref :strict-lv)
+                                                            (p-- $end
+                                                              (p-cast-$ $si_ref :strict))))
+                                                        (p-line 962)
+                                                        (p-setf (p-cast-$ $si_ref :strict-lv)
+                                                          (p-+ $end 1))
+                                                        (p-line 963)
+                                                        (p-if
+                                                          (p-> (p-cast-$ $si_ref :strict)
+                                                            $slen)
+                                                          (p-setf (p-cast-$ $si_ref :strict-lv)
+                                                            $slen))
+                                                        (p-line 964)
+                                                        (p-my-= $slash_n (p-+ $raw 0)))))
+                                                  (progn
+                                                    (p-match-scope (p-line 966)
+                                                      (p-let (($n :box (make-p-box nil)))
+                                                        (p-my-= $n
+                                                          (p-if $all
+                                                            (p-- $slen
+                                                              (p-cast-$ $si_ref :strict))
+                                                            $nrep))
+                                                        (p-line 967)
+                                                        (p-let (($raw :box (make-p-box nil)))
+                                                          (p-my-= $raw
+                                                            (p-if
+                                                              (p-< (p-cast-$ $si_ref :strict)
+                                                                $slen)
+                                                              (p-substr $s
                                                                 (p-cast-$ $si_ref :strict-lv)
-                                                                $dnb)))
-                                                          (p-if (p-str-eq $dch "w")
-                                                            (progn (p-line 995)
-                                                              (p-my-= $slash_n 0)
-                                                              (p-line 996)
-                                                              (p-let
-                                                                (($more :box (make-p-box nil)))
-                                                                (p-my-= $more 1)
-                                                                (p-line 997)
-                                                                (p-while $more
-                                                                  (p-line 998)
-                                                                  (p-if
-                                                                    (p->=
-                                                                      (p-cast-$ $si_ref
-                                                                        :strict)
-                                                                      $slen)
-                                                                    (p-last))
-                                                                  (p-line 999)
-                                                                  (p-let
-                                                                    (($b__excl__8 :box
-                                                                        (make-p-box nil)
-                                                                        :perl "$b" :why :exception-global))
-                                                                    (p-my-= $b__excl__8
-                                                                      (p-ord
-                                                                        (p-substr $s
-                                                                          (p-post++
-                                                                            (p-cast-$ $si_ref))
-                                                                          1)))
-                                                                    (p-line 1000)
-                                                                    (p-my-= $more
-                                                                      (p-bit-and $b__excl__8
-                                                                        #x80))
-                                                                    (p-line 1000)
-                                                                    (p-my-= $slash_n
-                                                                      (p-bit-or
-                                                                        (p-<< $slash_n 7)
-                                                                        (p-bit-and $b__excl__8
-                                                                          #x7F)))))))
-                                                            (progn (p-line 1004)
-                                                              (p-let
-                                                                (($raw2 :box (make-p-box nil)))
-                                                                (p-my-= $raw2
-                                                                  (p-if
-                                                                    (p-<
-                                                                      (p-cast-$ $si_ref
-                                                                        :strict)
-                                                                      $slen)
-                                                                    (p-substr $s
-                                                                      (p-cast-$ $si_ref
-                                                                        :strict-lv)
-                                                                      $slash_n)
-                                                                    ""))
-                                                                (p-line 1005)
-                                                                (p-incf
-                                                                  (p-cast-$ $si_ref :strict-lv)
-                                                                  $slash_n)
-                                                                (p-line 1006)
-                                                                (p-if (p-str-eq $dch "A")
-                                                                  (p-=~ $raw2
-                                                                    (p-subst :pat "[ \\x00]+$"
-                                                                      :rep ""
-                                                                      :flags ""
-                                                                      :tier :native)))
-                                                                (p-line 1007)
-                                                                (p-if (p-str-eq $dch "Z")
-                                                                  (p-=~ $raw2
-                                                                    (p-subst :pat "\\x00.*"
-                                                                      :rep ""
-                                                                      :flags "s"
-                                                                      :tier :native)))
-                                                                (p-line 1008)
-                                                                (p-my-= $slash_n (p-+ $raw2 0)))))))
-                                                      (progn (p-line 1013)
-                                                        (p-if $dnb
-                                                          (progn (p-line 1014)
-                                                            (p-let
-                                                              (($dbe3 :box (make-p-box nil)))
-                                                              (p-my-= $dbe3
-                                                                (p-if $dbe2
-                                                                  1
-                                                                  (p-if $dle2 0 $ddbe)))
-                                                              (p-line 1015)
-                                                              (p-let (($i :scalar 0))
-                                                                (p-for ()
-                                                                  ((p-&& (p-< $i $slash_n)
-                                                                      (p-<=
-                                                                        (p-+
+                                                                $n)
+                                                              ""))
+                                                          (p-line 968)
+                                                          (p-incf (p-cast-$ $si_ref :strict-lv)
+                                                            $n)
+                                                          (p-line 969)
+                                                          (p-if (p-str-eq $ch "A")
+                                                            (p-=~ $raw
+                                                              (p-subst :pat "[ \\x00]+$"
+                                                                :rep ""
+                                                                :flags ""
+                                                                :tier :native)))
+                                                          (p-line 970)
+                                                          (p-my-= $slash_n (p-+ $raw 0)))))))))
+                                            (p-line 973)
+                                            (p-match-scope
+                                              (p-while 1
+                                                :dyn
+                                                t
+                                                (p-line 974)
+                                                (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
+                                                (p-line 974)
+                                                (p-if (p->= $ti $tlen) (p-last))
+                                                (p-line 975)
+                                                (p-let (($dch :box (make-p-box nil)))
+                                                  (p-my-= $dch (p-substr $tmpl $ti 1))
+                                                  (p-line 975)
+                                                  (p-post++ $ti)
+                                                  (p-line 976)
+                                                  (p-let
+                                                    (($dbang :box (make-p-box nil))
+                                                      ($dbe2 :box (make-p-box nil))
+                                                      ($dle2 :box (make-p-box nil)))
+                                                    (p-scalar-ctx
+                                                      (p-list-= (vector $dbang $dbe2 $dle2)
+                                                        (p-list-ctx
+                                                          (pl-_pack_parse_mods $tmpl
+                                                            (p-backslash $ti)
+                                                            $be
+                                                            $le
+                                                            $dch
+                                                            "unpack"))))
+                                                    (p-line 977)
+                                                    (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
+                                                    (p-line 978)
+                                                    (p-let
+                                                      (($dall :box (make-p-box nil))
+                                                        ($dcnt :box (make-p-box nil))
+                                                        ($dnrep :box (make-p-box nil)))
+                                                      (p-scalar-ctx
+                                                        (p-list-= (vector $dall $dcnt $dnrep)
+                                                          (p-list-ctx
+                                                            (pl-_pack_parse_count $tmpl
+                                                              (p-backslash $ti)))))
+                                                      (p-line 979)
+                                                      (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
+                                                      (p-line 982)
+                                                      (p-let
+                                                        (($chain :str
+                                                            (%pcl-to-string-strict
+                                                              (p-&& (p-< $ti $tlen)
+                                                                (p-str-eq (p-substr $tmpl $ti 1)
+                                                                  "/"))
+                                                              "$chain")))
+                                                        (p-line 983)
+                                                        (p-if $chain
+                                                          (progn (p-line 983) (p-post++ $ti)))
+                                                        (p-line 985)
+                                                        (p-let
+                                                          (($dnb :box (make-p-box nil))
+                                                            ($dsig :box (make-p-box nil))
+                                                            ($ddbe :box (make-p-box nil)))
+                                                          (p-scalar-ctx
+                                                            (p-list-= (vector $dnb $dsig $ddbe)
+                                                              (p-list-ctx
+                                                                (pl-_pack_type_info $dch
+                                                                  $dbang))))
+                                                          (p-line 986)
+                                                          (p-if $chain
+                                                            (progn
+                                                              (p-match-scope (p-line 988)
+                                                                (p-if $dnb
+                                                                  (progn (p-line 989)
+                                                                    (p-let
+                                                                      (($dbe3 :box
+                                                                          (make-p-box nil)))
+                                                                      (p-my-= $dbe3
+                                                                        (p-if $dbe2
+                                                                          1
+                                                                          (p-if $dle2 0 $ddbe)))
+                                                                      (p-line 990)
+                                                                      (p-if
+                                                                        (p->
+                                                                          (p-+
+                                                                            (p-cast-$ $si_ref
+                                                                              :strict)
+                                                                            $dnb)
+                                                                          $slen)
+                                                                        (p-die :loc
+                                                                          "cl/pack-impl.pl line 990"
+                                                                          (p-esc
+                                                                            "length/code after end of string in unpack\\n")))
+                                                                      (p-line 992)
+                                                                      (p-my-= $slash_n
+                                                                        (pl-_unpack_read_int $s
                                                                           (p-cast-$ $si_ref
-                                                                            :strict)
-                                                                          $dnb)
-                                                                        $slen)))
-                                                                  ((p-incf-raw $i :numeric))
-                                                                  :dyn
-                                                                  t
-                                                                  (p-line 1016)
-                                                                  (p-funcall-ref $push_val
-                                                                    (pl-_unpack_read_int $s
-                                                                      (p-cast-$ $si_ref
-                                                                        :strict-lv)
-                                                                      $dnb
-                                                                      $dbe3
-                                                                      $dsig))
-                                                                  (p-line 1017)
-                                                                  (p-incf
-                                                                    (p-cast-$ $si_ref
-                                                                      :strict-lv)
-                                                                    $dnb)))))
-                                                          (p-if
-                                                            (p-||
-                                                              (p-||
-                                                                (p-||
+                                                                            :strict-lv)
+                                                                          $dnb
+                                                                          $dbe3
+                                                                          $dsig))
+                                                                      (p-line 993)
+                                                                      (p-incf
+                                                                        (p-cast-$ $si_ref
+                                                                          :strict-lv)
+                                                                        $dnb)))
+                                                                  (p-if (p-str-eq $dch "w")
+                                                                    (progn (p-line 995)
+                                                                      (p-my-= $slash_n 0)
+                                                                      (p-line 996)
+                                                                      (p-let
+                                                                        (($more :box
+                                                                            (make-p-box nil)))
+                                                                        (p-my-= $more 1)
+                                                                        (p-line 997)
+                                                                        (p-while $more
+                                                                          (p-line 998)
+                                                                          (p-if
+                                                                            (p->=
+                                                                              (p-cast-$ $si_ref
+                                                                                :strict)
+                                                                              $slen)
+                                                                            (p-last))
+                                                                          (p-line 999)
+                                                                          (p-let
+                                                                            (($b__excl__8 :box
+                                                                                (make-p-box nil)
+                                                                                :perl "$b" :why :exception-global))
+                                                                            (p-my-= $b__excl__8
+                                                                              (p-ord
+                                                                                (p-substr $s
+                                                                                  (p-post++
+                                                                                    (p-cast-$
+                                                                                      $si_ref))
+                                                                                  1)))
+                                                                            (p-line 1000)
+                                                                            (p-my-= $more
+                                                                              (p-bit-and
+                                                                                $b__excl__8
+                                                                                #x80))
+                                                                            (p-line 1000)
+                                                                            (p-my-= $slash_n
+                                                                              (p-bit-or
+                                                                                (p-<< $slash_n
+                                                                                  7)
+                                                                                (p-bit-and
+                                                                                  $b__excl__8
+                                                                                  #x7F)))))))
+                                                                    (progn
+                                                                      (p-match-scope
+                                                                        (p-line 1004)
+                                                                        (p-let
+                                                                          (($raw2 :box
+                                                                              (make-p-box nil)))
+                                                                          (p-my-= $raw2
+                                                                            (p-if
+                                                                              (p-<
+                                                                                (p-cast-$
+                                                                                  $si_ref
+                                                                                  :strict)
+                                                                                $slen)
+                                                                              (p-substr $s
+                                                                                (p-cast-$
+                                                                                  $si_ref
+                                                                                  :strict-lv)
+                                                                                $slash_n)
+                                                                              ""))
+                                                                          (p-line 1005)
+                                                                          (p-incf
+                                                                            (p-cast-$ $si_ref
+                                                                              :strict-lv)
+                                                                            $slash_n)
+                                                                          (p-line 1006)
+                                                                          (p-if
+                                                                            (p-str-eq $dch "A")
+                                                                            (p-=~ $raw2
+                                                                              (p-subst :pat "[ \\x00]+$"
+                                                                                :rep ""
+                                                                                :flags ""
+                                                                                :tier :native)))
+                                                                          (p-line 1007)
+                                                                          (p-if
+                                                                            (p-str-eq $dch "Z")
+                                                                            (p-=~ $raw2
+                                                                              (p-subst :pat "\\x00.*"
+                                                                                :rep ""
+                                                                                :flags "s"
+                                                                                :tier :native)))
+                                                                          (p-line 1008)
+                                                                          (p-my-= $slash_n
+                                                                            (p-+ $raw2 0)))))))))
+                                                            (progn (p-line 1013)
+                                                              (p-if $dnb
+                                                                (progn (p-line 1014)
+                                                                  (p-let
+                                                                    (($dbe3 :box
+                                                                        (make-p-box nil)))
+                                                                    (p-my-= $dbe3
+                                                                      (p-if $dbe2
+                                                                        1
+                                                                        (p-if $dle2 0 $ddbe)))
+                                                                    (p-line 1015)
+                                                                    (p-let (($i :scalar 0))
+                                                                      (p-for ()
+                                                                        ((p-&&
+                                                                            (p-< $i $slash_n)
+                                                                            (p-<=
+                                                                              (p-+
+                                                                                (p-cast-$
+                                                                                  $si_ref
+                                                                                  :strict)
+                                                                                $dnb)
+                                                                              $slen)))
+                                                                        ((p-incf-raw $i
+                                                                            :numeric))
+                                                                        :dyn
+                                                                        t
+                                                                        (p-line 1016)
+                                                                        (p-funcall-ref $push_val
+                                                                          (pl-_unpack_read_int
+                                                                            $s
+                                                                            (p-cast-$ $si_ref
+                                                                              :strict-lv)
+                                                                            $dnb
+                                                                            $dbe3
+                                                                            $dsig))
+                                                                        (p-line 1017)
+                                                                        (p-incf
+                                                                          (p-cast-$ $si_ref
+                                                                            :strict-lv)
+                                                                          $dnb)))))
+                                                                (p-if
                                                                   (p-||
                                                                     (p-||
                                                                       (p-||
                                                                         (p-||
                                                                           (p-||
-                                                                            (p-str-eq $dch "A")
-                                                                            (p-str-eq $dch "a"))
-                                                                          (p-str-eq $dch "Z"))
-                                                                        (p-str-eq $dch "B"))
-                                                                      (p-str-eq $dch "b"))
-                                                                    (p-str-eq $dch "H"))
-                                                                  (p-str-eq $dch "h"))
-                                                                (p-str-eq $dch "u"))
-                                                              (p-str-eq $dch "U"))
-                                                            (progn (p-line 1022)
-                                                              (pl-_unpack_str $dch
-                                                                $slash_n
-                                                                0
-                                                                $s
-                                                                $si_ref
-                                                                $push_val
-                                                                $checksum_p))
-                                                            (p-if (p-str-eq $dch "(")
-                                                              (progn (p-line 1024)
-                                                                (p-let
-                                                                  (($ge :num
-                                                                      (%pcl-to-number-strict
-                                                                        (pl-_pack_find_group_end
-                                                                          $tmpl
-                                                                          $ti)
-                                                                        "$ge")))
-                                                                  (p-line 1025)
-                                                                  (p-let
-                                                                    (($inner :box
-                                                                        (make-p-box nil)))
-                                                                    (p-my-= $inner
-                                                                      (p-substr $tmpl
-                                                                        $ti
-                                                                        (p-- $ge $ti)))
-                                                                    (p-line 1025)
-                                                                    (p-my-= $ti (p-+ $ge 1))
-                                                                    (p-line 1026)
-                                                                    (p-let (($r :scalar 0))
-                                                                      (p-for ()
-                                                                        ((p-< $r $slash_n))
-                                                                        ((p-incf-raw $r
-                                                                            :numeric))
-                                                                        (p-line 1027)
+                                                                            (p-||
+                                                                              (p-||
+                                                                                (p-||
+                                                                                  (p-str-eq $dch
+                                                                                    "A")
+                                                                                  (p-str-eq $dch
+                                                                                    "a"))
+                                                                                (p-str-eq $dch
+                                                                                  "Z"))
+                                                                              (p-str-eq $dch
+                                                                                "B"))
+                                                                            (p-str-eq $dch "b"))
+                                                                          (p-str-eq $dch "H"))
+                                                                        (p-str-eq $dch "h"))
+                                                                      (p-str-eq $dch "u"))
+                                                                    (p-str-eq $dch "U"))
+                                                                  (progn (p-line 1022)
+                                                                    (pl-_unpack_str $dch
+                                                                      $slash_n
+                                                                      0
+                                                                      $s
+                                                                      $si_ref
+                                                                      $push_val
+                                                                      $checksum_p))
+                                                                  (p-if (p-str-eq $dch "(")
+                                                                    (progn (p-line 1024)
+                                                                      (p-let
+                                                                        (($ge :num
+                                                                            (%pcl-to-number-strict
+                                                                              (pl-_pack_find_group_end
+                                                                                $tmpl
+                                                                                $ti)
+                                                                              "$ge")))
+                                                                        (p-line 1025)
                                                                         (p-let
-                                                                          (($iter_base :box
+                                                                          (($inner :box
                                                                               (make-p-box nil)))
-                                                                          (p-my-= $iter_base
-                                                                            (p-cast-$ $si_ref
-                                                                              :strict))
-                                                                          (p-line 1028)
-                                                                          (pl-_unpack_tmpl
-                                                                            $inner
-                                                                            $s
-                                                                            $si_ref
-                                                                            $push_val
-                                                                            $be
-                                                                            $le
-                                                                            $checksum_p
-                                                                            $iter_base
-                                                                            (p-+ $depth 1)))))))))))
-                                                        (p-line 1031)
-                                                        (p-last)))))))))
-                                        (p-line 1034)
-                                        (p-next)))))
-                                (p-line 1038)
-                                (p-if (p-defined $grpbeg)
-                                  (progn (p-line 1039)
-                                    (p-let (($inner :box (make-p-box nil)))
-                                      (p-my-= $inner
-                                        (p-substr $tmpl $grpbeg (p-- $grpend $grpbeg)))
-                                      (p-line 1040)
-                                      (p-let
-                                        (($gti :num
-                                            (%pcl-to-number-strict (pl-_pack_skip_ws $inner 0)
-                                              "$gti")))
-                                        (p-line 1041)
-                                        (p-if (p-< $gti (p-length $inner))
-                                          (progn (p-line 1042)
-                                            (p-let (($fc :box (make-p-box nil)))
-                                              (p-my-= $fc (p-substr $inner $gti 1))
-                                              (p-line 1043)
-                                              (p-if
-                                                (p-scalar-ctx
-                                                  (p-=~ $fc
-                                                    (p-regex :pat "^[\\d\\*\\[]"
-                                                      :flags ""
-                                                      :tier :native)))
-                                                (p-die :loc
-                                                  "cl/pack-impl.pl line 1043"
-                                                  (p-esc
-                                                    "()-group starts with a count in unpack\\n"))))))
-                                        (p-line 1045)
+                                                                          (p-my-= $inner
+                                                                            (p-substr $tmpl
+                                                                              $ti
+                                                                              (p-- $ge $ti)))
+                                                                          (p-line 1025)
+                                                                          (p-my-= $ti
+                                                                            (p-+ $ge 1))
+                                                                          (p-line 1026)
+                                                                          (p-let
+                                                                            (($r :scalar 0))
+                                                                            (p-for ()
+                                                                              ((p-< $r
+                                                                                  $slash_n))
+                                                                              ((p-incf-raw $r
+                                                                                  :numeric))
+                                                                              (p-line 1027)
+                                                                              (p-let
+                                                                                (($iter_base :box
+                                                                                    (make-p-box nil)))
+                                                                                (p-my-=
+                                                                                  $iter_base
+                                                                                  (p-cast-$
+                                                                                    $si_ref
+                                                                                    :strict))
+                                                                                (p-line 1028)
+                                                                                (pl-_unpack_tmpl
+                                                                                  $inner
+                                                                                  $s
+                                                                                  $si_ref
+                                                                                  $push_val
+                                                                                  $be
+                                                                                  $le
+                                                                                  $checksum_p
+                                                                                  $iter_base
+                                                                                  (p-+ $depth
+                                                                                    1)))))))))))
+                                                              (p-line 1031)
+                                                              (p-last))))))))))
+                                            (p-line 1034)
+                                            (p-next))))))
+                                  (p-line 1038)
+                                  (p-if (p-defined $grpbeg)
+                                    (progn
+                                      (p-match-scope (p-line 1039)
+                                        (p-let (($inner :box (make-p-box nil)))
+                                          (p-my-= $inner
+                                            (p-substr $tmpl $grpbeg (p-- $grpend $grpbeg)))
+                                          (p-line 1040)
+                                          (p-let
+                                            (($gti :num
+                                                (%pcl-to-number-strict
+                                                  (pl-_pack_skip_ws $inner 0)
+                                                  "$gti")))
+                                            (p-line 1041)
+                                            (p-if (p-< $gti (p-length $inner))
+                                              (progn
+                                                (p-match-scope (p-line 1042)
+                                                  (p-let (($fc :box (make-p-box nil)))
+                                                    (p-my-= $fc (p-substr $inner $gti 1))
+                                                    (p-line 1043)
+                                                    (p-if
+                                                      (p-scalar-ctx
+                                                        (p-=~ $fc
+                                                          (p-regex :pat "^[\\d\\*\\[]"
+                                                            :flags ""
+                                                            :tier :native)))
+                                                      (p-die :loc
+                                                        "cl/pack-impl.pl line 1043"
+                                                        (p-esc
+                                                          "()-group starts with a count in unpack\\n")))))))
+                                            (p-line 1045)
+                                            (p-if $all
+                                              (progn (p-line 1046)
+                                                (p-while (p-< (p-cast-$ $si_ref :strict) $slen)
+                                                  (p-line 1047)
+                                                  (p-let
+                                                    (($si_before :num
+                                                        (%pcl-to-number-strict
+                                                          (p-cast-$ $si_ref :strict)
+                                                          "$si_before")))
+                                                    (p-line 1048)
+                                                    (p-let (($iter_base :box (make-p-box nil)))
+                                                      (p-my-= $iter_base
+                                                        (p-cast-$ $si_ref :strict))
+                                                      (p-line 1049)
+                                                      (pl-_unpack_tmpl $inner
+                                                        $s
+                                                        $si_ref
+                                                        $push_val
+                                                        $be
+                                                        $le
+                                                        $checksum_p
+                                                        $iter_base
+                                                        (p-+ $depth 1))
+                                                      (p-line 1050)
+                                                      (p-if
+                                                        (p-== (p-cast-$ $si_ref :strict)
+                                                          $si_before)
+                                                        (p-last))))))
+                                              (progn (p-line 1053)
+                                                (p-let (($r :scalar 0))
+                                                  (p-for ()
+                                                    ((p-< $r $nrep))
+                                                    ((p-incf-raw $r :numeric))
+                                                    (p-line 1054)
+                                                    (p-let (($iter_base :box (make-p-box nil)))
+                                                      (p-my-= $iter_base
+                                                        (p-cast-$ $si_ref :strict))
+                                                      (p-line 1055)
+                                                      (pl-_unpack_tmpl $inner
+                                                        $s
+                                                        $si_ref
+                                                        $push_val
+                                                        $be
+                                                        $le
+                                                        $checksum_p
+                                                        $iter_base
+                                                        (p-+ $depth 1)))))))
+                                            (p-line 1058)
+                                            (p-next))))))
+                                  (p-line 1062)
+                                  (p-if (p-str-eq $ch "x")
+                                    (progn (p-line 1063)
+                                      (p-if $bang
+                                        (progn (p-line 1065)
+                                          (p-let (($n :box (make-p-box nil)))
+                                            (p-my-= $n (p-if (p-> $nrep 0) $nrep 1))
+                                            (p-line 1066)
+                                            (p-incf (p-cast-$ $si_ref :strict-lv)
+                                              (p-% (p-- $n (p-% (p-cast-$ $si_ref :strict) $n))
+                                                $n))))
                                         (p-if $all
-                                          (progn (p-line 1046)
-                                            (p-while (p-< (p-cast-$ $si_ref :strict) $slen)
-                                              (p-line 1047)
-                                              (p-let
-                                                (($si_before :num
-                                                    (%pcl-to-number-strict
-                                                      (p-cast-$ $si_ref :strict)
-                                                      "$si_before")))
-                                                (p-line 1048)
-                                                (p-let (($iter_base :box (make-p-box nil)))
-                                                  (p-my-= $iter_base
-                                                    (p-cast-$ $si_ref :strict))
-                                                  (p-line 1049)
-                                                  (pl-_unpack_tmpl $inner
-                                                    $s
-                                                    $si_ref
-                                                    $push_val
-                                                    $be
-                                                    $le
-                                                    $checksum_p
-                                                    $iter_base
-                                                    (p-+ $depth 1))
-                                                  (p-line 1050)
-                                                  (p-if
-                                                    (p-== (p-cast-$ $si_ref :strict)
-                                                      $si_before)
-                                                    (p-last))))))
-                                          (progn (p-line 1053)
-                                            (p-let (($r :scalar 0))
-                                              (p-for ()
-                                                ((p-< $r $nrep))
-                                                ((p-incf-raw $r :numeric))
-                                                (p-line 1054)
-                                                (p-let (($iter_base :box (make-p-box nil)))
-                                                  (p-my-= $iter_base
-                                                    (p-cast-$ $si_ref :strict))
-                                                  (p-line 1055)
-                                                  (pl-_unpack_tmpl $inner
-                                                    $s
-                                                    $si_ref
-                                                    $push_val
-                                                    $be
-                                                    $le
-                                                    $checksum_p
-                                                    $iter_base
-                                                    (p-+ $depth 1)))))))
-                                        (p-line 1058)
-                                        (p-next)))))
-                                (p-line 1062)
-                                (p-if (p-str-eq $ch "x")
-                                  (progn (p-line 1063)
-                                    (p-if $bang
-                                      (progn (p-line 1065)
-                                        (p-let (($n :box (make-p-box nil)))
-                                          (p-my-= $n (p-if (p-> $nrep 0) $nrep 1))
-                                          (p-line 1066)
-                                          (p-incf (p-cast-$ $si_ref :strict-lv)
-                                            (p-% (p-- $n (p-% (p-cast-$ $si_ref :strict) $n))
-                                              $n))))
-                                      (p-if $all
-                                        (progn (p-line 1067)
-                                          (p-setf (p-cast-$ $si_ref :strict-lv) $slen))
-                                        (progn (p-line 1070)
-                                          (p-if
-                                            (p-> (p-+ (p-cast-$ $si_ref :strict) $nrep) $slen)
+                                          (progn (p-line 1067)
+                                            (p-setf (p-cast-$ $si_ref :strict-lv) $slen))
+                                          (progn (p-line 1070)
+                                            (p-if
+                                              (p-> (p-+ (p-cast-$ $si_ref :strict) $nrep)
+                                                $slen)
+                                              (p-die :loc
+                                                "cl/pack-impl.pl line 1070"
+                                                (p-esc "'x' outside of string in unpack\\n")))
+                                            (p-line 1071)
+                                            (p-incf (p-cast-$ $si_ref :strict-lv) $nrep))))
+                                      (p-line 1073)
+                                      (p-next)))
+                                  (p-line 1075)
+                                  (p-if (p-str-eq $ch "X")
+                                    (progn (p-line 1076)
+                                      (p-if $bang
+                                        (progn (p-line 1078)
+                                          (p-let (($n :box (make-p-box nil)))
+                                            (p-my-= $n (p-if (p-> $nrep 0) $nrep 1))
+                                            (p-line 1079)
+                                            (p-setf (p-cast-$ $si_ref :strict-lv)
+                                              (p-* (p-int (p-/ (p-cast-$ $si_ref :strict) $n))
+                                                $n))))
+                                        (progn (p-line 1081)
+                                          (p-if (p-> $nrep (p-cast-$ $si_ref :strict))
                                             (p-die :loc
-                                              "cl/pack-impl.pl line 1070"
-                                              (p-esc "'x' outside of string in unpack\\n")))
-                                          (p-line 1071)
-                                          (p-incf (p-cast-$ $si_ref :strict-lv) $nrep))))
-                                    (p-line 1073)
-                                    (p-next)))
-                                (p-line 1075)
-                                (p-if (p-str-eq $ch "X")
-                                  (progn (p-line 1076)
-                                    (p-if $bang
-                                      (progn (p-line 1078)
-                                        (p-let (($n :box (make-p-box nil)))
-                                          (p-my-= $n (p-if (p-> $nrep 0) $nrep 1))
-                                          (p-line 1079)
-                                          (p-setf (p-cast-$ $si_ref :strict-lv)
-                                            (p-* (p-int (p-/ (p-cast-$ $si_ref :strict) $n))
-                                              $n))))
-                                      (progn (p-line 1081)
-                                        (p-if (p-> $nrep (p-cast-$ $si_ref :strict))
-                                          (p-die :loc
-                                            "cl/pack-impl.pl line 1081"
-                                            (p-esc "'X' outside of string in unpack\\n")))
-                                        (p-line 1082)
-                                        (p-decf (p-cast-$ $si_ref :strict-lv) $nrep)))
-                                    (p-line 1084)
-                                    (p-next)))
-                                (p-line 1087)
-                                (p-if (p-str-eq $ch "@")
-                                  (progn (p-line 1088)
-                                    (p-let (($n :box (make-p-box nil)))
-                                      (p-my-= $n (p-if (p-defined $count) $count 0))
-                                      (p-line 1089)
-                                      (p-setf (p-cast-$ $si_ref :strict-lv)
-                                        (p-if $bang $n (p-+ $group_base $n)))
-                                      (p-line 1090)
-                                      (p-next))))
-                                (p-line 1092)
-                                (p-if (p-|| (p-str-eq $ch "%") (p-str-eq $ch "!"))
-                                  (progn (p-line 1092) (p-next)))
-                                (p-line 1093)
-                                (p-if
-                                  (p-|| (p-|| (p-str-eq $ch "p") (p-str-eq $ch "P"))
-                                    (p-str-eq $ch "D"))
-                                  (progn (p-line 1093)
-                                    (p-die :loc
-                                      "cl/pack-impl.pl line 1093"
-                                      (p-string-concat "Invalid type '"
-                                        $ch
-                                        (p-esc "' in unpack\\n")))))
-                                (p-line 1094)
-                                (p-if (p-str-eq $ch ".")
-                                  (progn (p-line 1100)
-                                    (p-if $all
-                                      (progn (p-line 1101)
-                                        (p-funcall-ref $push_val (p-cast-$ $si_ref :strict-lv)))
-                                      (p-if (p-&& (p-defined $count) (p-== $count 0))
-                                        (progn (p-line 1103) (p-funcall-ref $push_val 0))
-                                        (p-if (p-&& (p-defined $count) (p->= $count 2))
-                                          (progn (p-line 1105)
-                                            (p-funcall-ref $push_val
-                                              (p-cast-$ $si_ref :strict-lv)))
-                                          (progn (p-line 1107)
-                                            (p-funcall-ref $push_val
-                                              (p-- (p-cast-$ $si_ref :strict) $group_base))))))
-                                    (p-line 1109)
-                                    (p-next)))
-                                (p-line 1113)
-                                (p-let
-                                  (($nb :box (make-p-box nil))
-                                    ($sig :box (make-p-box nil))
-                                    ($dbe :box (make-p-box nil)))
-                                  (p-scalar-ctx
-                                    (p-list-= (vector $nb $sig $dbe)
-                                      (p-list-ctx (pl-_pack_type_info $ch $bang))))
-                                  (p-line 1114)
-                                  (p-if $nb
-                                    (progn (p-line 1115)
-                                      (p-let (($be2 :box (make-p-box nil)))
-                                        (p-my-= $be2 (p-if $be 1 (p-if $le 0 $dbe)))
-                                        (p-line 1116)
-                                        (p-let (($n :box (make-p-box nil)))
-                                          (p-my-= $n
-                                            (p-if $all
-                                              (p-int
-                                                (p-/ (p-- $slen (p-cast-$ $si_ref :strict))
-                                                  $nb))
-                                              $nrep))
-                                          (p-line 1117)
-                                          (p-let (($i :scalar 0))
-                                            (p-for ()
-                                              ((p-< $i $n))
-                                              ((p-incf-raw $i :numeric))
-                                              :dyn
-                                              t
-                                              (p-line 1118)
-                                              (p-if
-                                                (p-> (p-+ (p-cast-$ $si_ref :strict) $nb)
-                                                  $slen)
-                                                (p-last))
-                                              (p-line 1119)
-                                              (p-funcall-ref $push_val
-                                                (pl-_unpack_read_int $s
-                                                  (p-cast-$ $si_ref :strict-lv)
-                                                  $nb
-                                                  $be2
-                                                  $sig))
-                                              (p-line 1120)
-                                              (p-incf (p-cast-$ $si_ref :strict-lv) $nb)))
-                                          (p-line 1122)
-                                          (p-next)))))
-                                  (p-line 1126)
-                                  (p-if (p-str-eq $ch "f")
-                                    (progn (p-line 1127)
-                                      (p-let (($be2 :box (make-p-box nil)))
-                                        (p-my-= $be2 (p-if $be 1 (p-if $le 0 0)))
-                                        (p-line 1128)
-                                        (p-let (($n :box (make-p-box nil)))
-                                          (p-my-= $n
-                                            (p-if $all
-                                              (p-int
-                                                (p-/ (p-- $slen (p-cast-$ $si_ref :strict)) 4))
-                                              $nrep))
-                                          (p-line 1129)
-                                          (p-let (($i :scalar 0))
-                                            (p-for ()
-                                              ((p-< $i $n))
-                                              ((p-incf-raw $i :numeric))
-                                              :dyn
-                                              t
-                                              (p-line 1130)
-                                              (p-if
-                                                (p-> (p-+ (p-cast-$ $si_ref :strict) 4) $slen)
-                                                (p-last))
-                                              (p-line 1131)
-                                              (p-funcall-ref $push_val
-                                                (pl-_unpack_float32 $s
-                                                  (p-cast-$ $si_ref :strict-lv)
-                                                  $be2))
-                                              (p-line 1131)
-                                              (p-incf (p-cast-$ $si_ref :strict-lv) 4)))
-                                          (p-line 1133)
-                                          (p-next)))))
-                                  (p-line 1135)
-                                  (p-if (p-|| (p-str-eq $ch "d") (p-str-eq $ch "F"))
-                                    (progn (p-line 1136)
-                                      (p-let (($be2 :box (make-p-box nil)))
-                                        (p-my-= $be2 (p-if $be 1 (p-if $le 0 0)))
-                                        (p-line 1137)
-                                        (p-let (($n :box (make-p-box nil)))
-                                          (p-my-= $n
-                                            (p-if $all
-                                              (p-int
-                                                (p-/ (p-- $slen (p-cast-$ $si_ref :strict)) 8))
-                                              $nrep))
-                                          (p-line 1138)
-                                          (p-let (($i :scalar 0))
-                                            (p-for ()
-                                              ((p-< $i $n))
-                                              ((p-incf-raw $i :numeric))
-                                              :dyn
-                                              t
-                                              (p-line 1139)
-                                              (p-if
-                                                (p-> (p-+ (p-cast-$ $si_ref :strict) 8) $slen)
-                                                (p-last))
-                                              (p-line 1140)
-                                              (p-funcall-ref $push_val
-                                                (pl-_unpack_float64 $s
-                                                  (p-cast-$ $si_ref :strict-lv)
-                                                  $be2))
-                                              (p-line 1140)
-                                              (p-incf (p-cast-$ $si_ref :strict-lv) 8)))
-                                          (p-line 1142)
-                                          (p-next)))))
-                                  (p-line 1146)
+                                              "cl/pack-impl.pl line 1081"
+                                              (p-esc "'X' outside of string in unpack\\n")))
+                                          (p-line 1082)
+                                          (p-decf (p-cast-$ $si_ref :strict-lv) $nrep)))
+                                      (p-line 1084)
+                                      (p-next)))
+                                  (p-line 1087)
+                                  (p-if (p-str-eq $ch "@")
+                                    (progn (p-line 1088)
+                                      (p-let (($n :box (make-p-box nil)))
+                                        (p-my-= $n (p-if (p-defined $count) $count 0))
+                                        (p-line 1089)
+                                        (p-setf (p-cast-$ $si_ref :strict-lv)
+                                          (p-if $bang $n (p-+ $group_base $n)))
+                                        (p-line 1090)
+                                        (p-next))))
+                                  (p-line 1092)
+                                  (p-if (p-|| (p-str-eq $ch "%") (p-str-eq $ch "!"))
+                                    (progn (p-line 1092) (p-next)))
+                                  (p-line 1093)
                                   (p-if
-                                    (p-||
+                                    (p-|| (p-|| (p-str-eq $ch "p") (p-str-eq $ch "P"))
+                                      (p-str-eq $ch "D"))
+                                    (progn (p-line 1093)
+                                      (p-die :loc
+                                        "cl/pack-impl.pl line 1093"
+                                        (p-string-concat "Invalid type '"
+                                          $ch
+                                          (p-esc "' in unpack\\n")))))
+                                  (p-line 1094)
+                                  (p-if (p-str-eq $ch ".")
+                                    (progn (p-line 1100)
+                                      (p-if $all
+                                        (progn (p-line 1101)
+                                          (p-funcall-ref $push_val
+                                            (p-cast-$ $si_ref :strict-lv)))
+                                        (p-if (p-&& (p-defined $count) (p-== $count 0))
+                                          (progn (p-line 1103) (p-funcall-ref $push_val 0))
+                                          (p-if (p-&& (p-defined $count) (p->= $count 2))
+                                            (progn (p-line 1105)
+                                              (p-funcall-ref $push_val
+                                                (p-cast-$ $si_ref :strict-lv)))
+                                            (progn (p-line 1107)
+                                              (p-funcall-ref $push_val
+                                                (p-- (p-cast-$ $si_ref :strict) $group_base))))))
+                                      (p-line 1109)
+                                      (p-next)))
+                                  (p-line 1113)
+                                  (p-let
+                                    (($nb :box (make-p-box nil))
+                                      ($sig :box (make-p-box nil))
+                                      ($dbe :box (make-p-box nil)))
+                                    (p-scalar-ctx
+                                      (p-list-= (vector $nb $sig $dbe)
+                                        (p-list-ctx (pl-_pack_type_info $ch $bang))))
+                                    (p-line 1114)
+                                    (p-if $nb
+                                      (progn (p-line 1115)
+                                        (p-let (($be2 :box (make-p-box nil)))
+                                          (p-my-= $be2 (p-if $be 1 (p-if $le 0 $dbe)))
+                                          (p-line 1116)
+                                          (p-let (($n :box (make-p-box nil)))
+                                            (p-my-= $n
+                                              (p-if $all
+                                                (p-int
+                                                  (p-/ (p-- $slen (p-cast-$ $si_ref :strict))
+                                                    $nb))
+                                                $nrep))
+                                            (p-line 1117)
+                                            (p-let (($i :scalar 0))
+                                              (p-for ()
+                                                ((p-< $i $n))
+                                                ((p-incf-raw $i :numeric))
+                                                :dyn
+                                                t
+                                                (p-line 1118)
+                                                (p-if
+                                                  (p-> (p-+ (p-cast-$ $si_ref :strict) $nb)
+                                                    $slen)
+                                                  (p-last))
+                                                (p-line 1119)
+                                                (p-funcall-ref $push_val
+                                                  (pl-_unpack_read_int $s
+                                                    (p-cast-$ $si_ref :strict-lv)
+                                                    $nb
+                                                    $be2
+                                                    $sig))
+                                                (p-line 1120)
+                                                (p-incf (p-cast-$ $si_ref :strict-lv) $nb)))
+                                            (p-line 1122)
+                                            (p-next)))))
+                                    (p-line 1126)
+                                    (p-if (p-str-eq $ch "f")
+                                      (progn (p-line 1127)
+                                        (p-let (($be2 :box (make-p-box nil)))
+                                          (p-my-= $be2 (p-if $be 1 (p-if $le 0 0)))
+                                          (p-line 1128)
+                                          (p-let (($n :box (make-p-box nil)))
+                                            (p-my-= $n
+                                              (p-if $all
+                                                (p-int
+                                                  (p-/ (p-- $slen (p-cast-$ $si_ref :strict))
+                                                    4))
+                                                $nrep))
+                                            (p-line 1129)
+                                            (p-let (($i :scalar 0))
+                                              (p-for ()
+                                                ((p-< $i $n))
+                                                ((p-incf-raw $i :numeric))
+                                                :dyn
+                                                t
+                                                (p-line 1130)
+                                                (p-if
+                                                  (p-> (p-+ (p-cast-$ $si_ref :strict) 4)
+                                                    $slen)
+                                                  (p-last))
+                                                (p-line 1131)
+                                                (p-funcall-ref $push_val
+                                                  (pl-_unpack_float32 $s
+                                                    (p-cast-$ $si_ref :strict-lv)
+                                                    $be2))
+                                                (p-line 1131)
+                                                (p-incf (p-cast-$ $si_ref :strict-lv) 4)))
+                                            (p-line 1133)
+                                            (p-next)))))
+                                    (p-line 1135)
+                                    (p-if (p-|| (p-str-eq $ch "d") (p-str-eq $ch "F"))
+                                      (progn (p-line 1136)
+                                        (p-let (($be2 :box (make-p-box nil)))
+                                          (p-my-= $be2 (p-if $be 1 (p-if $le 0 0)))
+                                          (p-line 1137)
+                                          (p-let (($n :box (make-p-box nil)))
+                                            (p-my-= $n
+                                              (p-if $all
+                                                (p-int
+                                                  (p-/ (p-- $slen (p-cast-$ $si_ref :strict))
+                                                    8))
+                                                $nrep))
+                                            (p-line 1138)
+                                            (p-let (($i :scalar 0))
+                                              (p-for ()
+                                                ((p-< $i $n))
+                                                ((p-incf-raw $i :numeric))
+                                                :dyn
+                                                t
+                                                (p-line 1139)
+                                                (p-if
+                                                  (p-> (p-+ (p-cast-$ $si_ref :strict) 8)
+                                                    $slen)
+                                                  (p-last))
+                                                (p-line 1140)
+                                                (p-funcall-ref $push_val
+                                                  (pl-_unpack_float64 $s
+                                                    (p-cast-$ $si_ref :strict-lv)
+                                                    $be2))
+                                                (p-line 1140)
+                                                (p-incf (p-cast-$ $si_ref :strict-lv) 8)))
+                                            (p-line 1142)
+                                            (p-next)))))
+                                    (p-line 1146)
+                                    (p-if
                                       (p-||
                                         (p-||
                                           (p-||
@@ -4390,38 +4529,39 @@
                                                 (p-||
                                                   (p-||
                                                     (p-||
-                                                      (p-|| (p-str-eq $ch "A")
-                                                        (p-str-eq $ch "a"))
-                                                      (p-str-eq $ch "Z"))
-                                                    (p-str-eq $ch "H"))
-                                                  (p-str-eq $ch "h"))
-                                                (p-str-eq $ch "B"))
-                                              (p-str-eq $ch "b"))
-                                            (p-str-eq $ch "u"))
-                                          (p-str-eq $ch "U"))
-                                        (p-str-eq $ch "W"))
-                                      (p-str-eq $ch "w"))
-                                    (progn (p-line 1148)
-                                      (pl-_unpack_str $ch
-                                        $nrep
-                                        $all
-                                        $s
-                                        $si_ref
-                                        $push_val
-                                        $checksum_p)
-                                      (p-line 1149)
-                                      (p-next)))
-                                  (p-line 1152)
-                                  (p-if (p-str-eq $ch "/")
+                                                      (p-||
+                                                        (p-|| (p-str-eq $ch "A")
+                                                          (p-str-eq $ch "a"))
+                                                        (p-str-eq $ch "Z"))
+                                                      (p-str-eq $ch "H"))
+                                                    (p-str-eq $ch "h"))
+                                                  (p-str-eq $ch "B"))
+                                                (p-str-eq $ch "b"))
+                                              (p-str-eq $ch "u"))
+                                            (p-str-eq $ch "U"))
+                                          (p-str-eq $ch "W"))
+                                        (p-str-eq $ch "w"))
+                                      (progn (p-line 1148)
+                                        (pl-_unpack_str $ch
+                                          $nrep
+                                          $all
+                                          $s
+                                          $si_ref
+                                          $push_val
+                                          $checksum_p)
+                                        (p-line 1149)
+                                        (p-next)))
+                                    (p-line 1152)
+                                    (p-if (p-str-eq $ch "/")
+                                      (p-die :loc
+                                        "cl/pack-impl.pl line 1152"
+                                        (p-esc "'/' must follow a numeric type in unpack\\n")))
+                                    (p-line 1153)
                                     (p-die :loc
-                                      "cl/pack-impl.pl line 1152"
-                                      (p-esc "'/' must follow a numeric type in unpack\\n")))
-                                  (p-line 1153)
-                                  (p-die :loc
-                                    "cl/pack-impl.pl line 1153"
-                                    (p-string-concat "Invalid type '"
-                                      $ch
-                                      (p-esc "' in unpack\\n"))))))))))))))))))))
+                                      "cl/pack-impl.pl line 1153"
+                                      (p-string-concat "Invalid type '"
+                                        $ch
+                                        (p-esc "' in unpack\\n")))))))))))))))))))))
 
 (p-sub pl-_next_format_item
   (&rest %_args)
@@ -4453,13 +4593,14 @@
                       (p-line 1168)
                       (p-my-= $ti (p-+ $grpend 1)))))
                 (p-line 1170)
-                (p-while
-                  (p-&& (p-< $ti $tlen)
-                    (p-scalar-ctx
-                      (p-=~ (p-substr $tmpl $ti 1)
-                        (p-regex :pat "[!<>]" :flags "" :tier :native))))
-                  (p-line 1170)
-                  (p-post++ $ti))
+                (p-match-scope
+                  (p-while
+                    (p-&& (p-< $ti $tlen)
+                      (p-scalar-ctx
+                        (p-=~ (p-substr $tmpl $ti 1)
+                          (p-regex :pat "[!<>]" :flags "" :tier :native))))
+                    (p-line 1170)
+                    (p-post++ $ti)))
                 (p-line 1171)
                 (pl-_pack_parse_count $tmpl (p-backslash $ti))
                 (p-line 1172)

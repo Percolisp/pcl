@@ -308,7 +308,7 @@ my %FAMILY;
               perl-pkg-to-clos-class %pcl-super-indirect)],
   'overload' => [qw(*p-overload-table* p-register-overloads p-find-overload
                     p-call-overload p-overload-strval p-overloaded)],
-  'regex' => [qw(p-=~ p-!~ p-subst p-tr p-regex)],
+  'regex' => [qw(p-=~ p-!~ p-subst p-tr p-regex p-match-scope)],
   'compiled-regex' => [qw(p-regex-from-parts p-qr p-qr-from-parts)],
   'magic-global' => [qw(@INC %INC %SIG @ARGV $ARGV @_ %_args p-errno-string
                         *p-errno-table*)],
