@@ -241,3 +241,14 @@ Then THE ROUND is due.
   MEASURES every `use Module VERSION` against the shims' `$VERSION` before the fix.
 * s550e's task edits (#6330 #6331 #6332 #6402 #6403) sit uncommitted in the store until its merge.
 * OWED BY ME: the design note for #2610 + #4793, and the ruling on #1924; then THE ROUND after s550c merges.
+
+## 23:10  A RED CI RUN on main (49017433914, a records push on -142's code): ONE row, heap exhausted in the compiler
+* `Pl/t/use-base-phase-01.t` row 2 (the cold load of Pod::Simple::XHTML): `Heap exhausted during garbage
+  collection`, 95.6 % of the 1 GB heap, in constraint propagation under COMPILE-FILE.  The run before it, same code,
+  passed.  I had merged s550d before reading it (my rule: read CI before the next merge) -- s550d has no code.
+* MY SUSPECT WAS s550b (the match-scope wrappers raise compile memory).  MEASURED AND KILLED: the row's program,
+  cold cache, on -141 and on main: both pass at 1024 MB (peak RSS 924 / 910 MB), both exhaust at 896, 768, 640
+  (`review/ci-heap/measure2.log`).  The row has sat at the heap's edge since before s550b.  Nothing reverted.
+* FILED #6480 (ordinary, IN): which module and form, then the same table on s550c's tree (its members 4 and 5
+  lower exactly this work).  A red CI whose ONLY failure is this row with that text is #6480: re-run the job.
+* TO DO at s550c's merge: `review/ci-heap/measure.sh` with s550c's tree as the second side.
