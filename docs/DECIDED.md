@@ -11,6 +11,16 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s550r (2026-12-12, Opus agent) -- THE ROUND on MAIN-READY-140 (`11dd608f`, code `cb685ced`, v2-19100): the companion `--quick` and the full run with stamps, one run of each script sample, the board half read from s548e's run; every instrument quiet
+- **The round's companion and sample numbers are of MAIN-READY-140's code (`11dd608f` / `91e0d661`); its board half is s548e's run on the same code** -- MAIN-READY-137 .. -140 are rounded, -141 (s550a, merged while the round ran) is not -> session-log ## Session s550r.
+- **A batch's board run on main's code, with every chunk log ending in its END line, IS the round's board half when the reviewing session says so**: the round re-derives its totals and `--diff` from the kept tables, checks the code identity and edits no board row (s548e's run, 726 / 142 / 32 / 67 of 967).
+- **The old dists' board move 675/130 -> 677/128 (1,119 -> 1,108 not ok) is s548a's 14 rows (#4941 11, #4843 2, #3695 1, already out by its edit) and the #4643 flap**; Try-Tiny `finally.t` -14 ok is s548e's listed `*PLAN*` row (NS:ns-destroy-gc, -138).
+- **The companion is quiet on -140**: quick 135 OK / 104 XDIFF / 232 DIFF of 528, full 136 / 104 / 235, 0 NEW / 0 FIXED / 0 LOST both; the only baseline change is 12 not-run stamps re-blessed `s550 2026-12-12`.
+- **PWC-A 457 of 472 and PWC-IN 236 of 242 on -140, unchanged, every bucket 0**; a round taking both `--record` rows sets the first row aside before the second run (#6370) and commits both by edit.
+- **An exclusive leg queued in the same minute other batches' long bounded legs start is WITHDRAWN before it runs and queued again near their end** (COMMON.md HEAVY SLOTS 7; twice in this round, neither waiter ran).
+- **A batch that closes tasks in the live store ahead of its merge makes the strict verdict register on the live store fail on every other worktree until it merges** (s550a's #6145 #6148 #6150: 19 cpanr rows at 18:01); the round took that bar on its committed store, and on the live store again after the rebase onto -141 (PASS).
+- **`no method found`: 0 NEW on the board, 0 in the companion.**  #5163: 229 companion rows keyed on the same 15 CLOSED tasks (9,220 rows on -140; 9,219 after s550a's edit on -141); s548d's five closed tasks key no live row.
+
 ## s550a (2026-12-12, Opus agent) -- the rest of kind 3's in-scope head: version's qv / declare, a bareword the image answers, the harness on one filesystem, 'IGNORE' reaps, a walk down the stash tree
 - **A no-strict bareword the compiler cannot place asks the IMAGE wherever it used to become a call** (#6148, #406): the ALL-CAPS guess and the no-previous-token guess built a call that died; the plain list `my @x = (FOO, BAR)` differed on the base too, so it is ONE decision in `Pl/PExpr.pm` `handle_subcalls` (`_image_answers_bareword`), not a `use`-list branch; labels, `-WORD`, `=>` / `->` and strict subs keep their readings; the leaf takes its call's context wrap -> ir-spec "the fifth (p-bareword-value) site".
 - **A sub that exists only at RUN time is called where perl compiled the bareword as its string** (the image cannot replay compile time; rare) -> not-supported `ns-bareword-run-time-sub`.
