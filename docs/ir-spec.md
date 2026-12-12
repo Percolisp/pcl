@@ -3452,8 +3452,11 @@ unit holds a bare block that could be split, the gate throws
 `Pl::Parser2::SplitRetry` and the unit is compiled once more from its text
 with `split_oversized_blocks` set (`_parse_split_retry`): a top-level bare
 block (also one inside a flattened `{ package X; ... }` block) whose own level
-holds no label target, no `local` / `package`, and only plain `my` statements
-is spliced into the statement stream, its `my`s promoted to cells renamed
+holds no label target, no `local` / `package`, no match-variable writer (a
+match or substitution token, a `=~` / `!~`, outside a sub body or a nested
+compound's own block: the block is a match scope, "Match variables" -- a split
+would let its capture outlive it; `_block_writes_match`), and only plain `my`
+statements is spliced into the statement stream, its `my`s promoted to cells renamed
 within the block (a segment `my` before it as well).  A unit that compiles
 today is never re-attempted, so its emission is unchanged; a second attempt
 that is still over the cap refuses as before.  The second attempt reads loop

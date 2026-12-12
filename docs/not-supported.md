@@ -4396,9 +4396,10 @@ form of N chars exceeds the 64000-char limit (it would exhaust the SBCL
 compiler heap at load): …` -- when ONE statement lowers past the cap by itself
 (a `foreach` over a list of some 200 anonymous subs; one huge expression), or
 when the oversized form is a block that cannot be split: a labeled block, a
-`last` / `next` / `redo` / `goto` that could land on it, a `local`, a `package`
-or a non-`my` declaration (`our`, `state`, a `my` inside an expression) at its
-own level, or a `my` the promotion refuses.
+`last` / `next` / `redo` / `goto` that could land on it, a `local`, a `package`,
+a match (`=~`, `m//`, `s///`: the block is a match-variable scope, #684) or a
+non-`my` declaration (`our`, `state`, a `my` inside an expression) at its own
+level, or a `my` the promotion refuses.
 
 **Still refused -- error 2:** `PCL: unsupported: a sub body of N chars exceeds
 the 600000-char limit (it would exhaust the SBCL compiler heap even at the
@@ -5422,6 +5423,11 @@ sub, an eval STRING, a required file -- however it leaves (task #684).
   or STEP outlives the loop there;
 * a block the new compiler declines and the old compiler writes (a v1-text
   block) is no scope of its own; its sub frame still is;
+* a top-level `{ package X; ... }` block is FLATTENED into the file's
+  statements (T-A1), so a match at its own level outlives it (`{ package P;
+  "ab" =~ /(a)/ } print $1`: perl prints nothing, PCL `a`; found by s550c,
+  present on MAIN-READY-141 + s550b); the #6154 split's second attempt does
+  not flatten or split such a block;
 * perl restores which match OP is current, PCL restores the STATE, so a
   recursive call through the SAME op differs (#5543);
 * a `next` / `redo` made by a SUB the block calls (a dynamic loop exit: `sub
