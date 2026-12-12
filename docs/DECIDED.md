@@ -11,6 +11,13 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s550b (2026-12-12, Opus agent) -- the four ordinary silent wrongs that were open (#684 #6240 #6301 #6302) and the loud Moo cause beside them (#6305)
+- **A qualified method name splits at its LAST `::`; `SUPER` there means the CALLER package's parents, `A::B::SUPER` the parents of `A::B`, from any package** (perl's `gv_fetchmethod`; `$o->Kid::m` searches Kid WITH inheritance) -> ir-spec "SUPER::name" (s550b paragraph), #6305.
+- **`\&$x` / `defined &$x` / `exists &$x` of a non-code reference apply the `&{}` overload or die `Not a subroutine reference`**; one reader for every `&{}` site (`%p-code-overload-target`); `\&$undef` making perl's `&main::` stub is LISTED -> ir-spec section 6 (s550b), not-supported ns-undef-code-stub, #6302.
+- **An anonymous sub / `(&)` block / map / grep / sort / eval / do block that switches package lowers natively: its nested `use` runs at its own source position, once; its named sub is defined at its closing brace** -> ir-spec "interleave" (s550b), #6301.
+- **An in-memory handle's scalar holds OCTETS and the handle has a layer, exactly as a file** (open's suffix + `use open` defaults + binmode; a raw handle is a byte handle, so a wide print writes UTF-8 and warns; sysread / syswrite EBADF); `:encoding()`'s buffering until close is LISTED -> ir-spec section 7 (s550b paragraph), not-supported the layers entry, #6240.
+- **Every block perl leaves is a scope for the match variables; a LOOP is ONE scope (not one per iteration: probed), a C-for body and a map / grep / sort element one per iteration; a foreach LIST / C-for INIT and a condition are outside** -> ir-spec "Match variables" (s550b), not-supported ns-match-scope-residue, #684.
+- **Stage 2 (every block) was BUILT: COSTLINE** -> session-log s550b.
 ## s550r (2026-12-12, Opus agent) -- THE ROUND on MAIN-READY-140 (`11dd608f`, code `cb685ced`, v2-19100): the companion `--quick` and the full run with stamps, one run of each script sample, the board half read from s548e's run; every instrument quiet
 - **The round's companion and sample numbers are of MAIN-READY-140's code (`11dd608f` / `91e0d661`); its board half is s548e's run on the same code** -- MAIN-READY-137 .. -140 are rounded, -141 (s550a, merged while the round ran) is not -> session-log ## Session s550r.
 - **A batch's board run on main's code, with every chunk log ending in its END line, IS the round's board half when the reviewing session says so**: the round re-derives its totals and `--diff` from the kept tables, checks the code identity and edits no board row (s548e's run, 726 / 142 / 32 / 67 of 967).
