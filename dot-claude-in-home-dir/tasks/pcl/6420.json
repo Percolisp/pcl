@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-12",
+   "description" : "FOUND BY the s550d census (2026-12-12, #6371: the board's recovery load let Scalar-List-Utils t/subname.t run past its `use B::Deparse` die -- FAIL 0/0 -> PARTIAL 14/7).  Rows 7, 9, 10 of t/subname.t (no description): `{ package Blork; set_subname \" Bar!\", $x; ::is($x->(), \"Blork:: Bar!\") }` -- got 'main:: Bar!'; the same for `set_subname \"Dynamic $_\", $x` (rows 9 10, 'main::Dynamic 4' / 5).\n\nREPRODUCER (scratch/s550d/probes/setsub.pl in the s550d worktree, perl 5.40.3 vs ./runpcl on code MAIN-READY-141):\n  use Sub::Util qw(set_subname subname);\n  my $x = set_subname foo => sub { (caller 0)[3] };\n  print $x->(), \"\\n\";                         # perl main::foo       PCL main::foo\n  { package Blork; Sub::Util::set_subname(\"Bar\", $x);\n    print $x->(), \" \", Sub::Util::subname($x), \"\\n\"; }   # perl Blork::Bar Blork::Bar   PCL main::Bar main::Bar\n  package Other; my $y = Sub::Util::set_subname(\"baz\", sub { 1 });\n  print Sub::Util::subname($y), \"\\n\";           # perl Other::baz      PCL main::baz\n\nWHERE: lib/Sub/Util.pm set_subname qualifies a name without `::` as `main::` (#3529, s523b: probed at package main only).  ListUtil.xs takes CopSTASH(PL_curcop) -- the package of the CALLING statement -- for a name with no package part.  The fix is in the shim: the caller's package (caller(0))[0].\n\nBOARD ROWS keyed on it: Scalar-List-Utils-1.70-0 t/subname.t rows 7, 9, 10.",
+   "found_by" : "census",
+   "frequency" : "rare",
+   "frequency_reason" : "every set_subname call in the board dists and lib/ passes a QUALIFIED name (\"${class}::$name\", Moo, Role::Tiny, Class::Method::Modifiers); the unqualified spelling is met only in Scalar-List-Utils t/subname.t",
+   "id" : "6420",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `Sub::Util::set_subname(NAME, $code)` with an UNQUALIFIED name qualifies it with `main::` -- perl qualifies it with the CALLER's package (`package Blork; set_subname \"Bar\", $x` names it Blork::Bar; PCL main::Bar), so subname() and caller(0)[3] inside the renamed sub answer the wrong package",
+   "triage" : "in",
+   "triage_reason" : "Sub::Util is core (Scalar-List-Utils); subname / caller(0)[3] are values a program consumes"
+}

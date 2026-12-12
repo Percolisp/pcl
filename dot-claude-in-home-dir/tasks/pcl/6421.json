@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-12",
+   "description" : "FOUND BY the s550d census (2026-12-12, #6371: the board's recovery load let Scalar-List-Utils t/subname.t run past its `use B::Deparse` die).  Row 19 'subname in deleted package': got 'ToDelete::foo', expected '__ANON__::foo'.\n\nREPRODUCER (scratch/s550d/probes/delpkg.pl in the s550d worktree, perl 5.40.3 vs ./runpcl on code MAIN-READY-141):\n  use Sub::Util qw(subname); use Symbol qw(delete_package);\n  sub ToDelete::foo { 42 }\n  my $foo = \\&ToDelete::foo;\n  delete_package 'ToDelete';\n  print subname($foo), \" \", $foo->(), \"\\n\";   # perl __ANON__::foo 42   PCL ToDelete::foo 42\n\nWHERE: the one sub-name record (%pcl-sub-names, #3529) keeps the package string; perl's CV keeps its GV, whose stash is freed by delete_package, and the name then reads __ANON__::NAME.  A fix would have delete_package (lib/Symbol.pm or the stash delete it reaches) rewrite the package part of the names of the subs it removes.\n\nBOARD ROWS keyed on it: Scalar-List-Utils-1.70-0 t/subname.t row 19.",
+   "found_by" : "census",
+   "frequency" : "rare",
+   "frequency_reason" : "deleting a package and then asking a surviving code reference its name is met only in Scalar-List-Utils t/subname.t (\"this used to segfault\"); no board dist, lib/ module or corpus program does it",
+   "id" : "6421",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `Sub::Util::subname($code)` of a sub whose package was removed by `Symbol::delete_package` still answers the old package (`ToDelete::foo`) -- perl answers `__ANON__::foo` (the sub's stash is gone)",
+   "triage" : "in",
+   "triage_reason" : "Sub::Util and Symbol are core; subname is a value a program consumes"
+}
