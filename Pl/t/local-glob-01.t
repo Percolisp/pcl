@@ -56,7 +56,7 @@ sub run_pl {
     return $output;
 }
 
-plan tests => 18;
+plan tests => 19;
 
 # 1. RHS reads @_, which *_ localization would otherwise clear first.
 is(run_pl(<<'PL'), "foobar\n", 'local *_ = \join("",@_) sees old @_');
@@ -264,6 +264,29 @@ our $c = 0; for my $i (1..3) { local $c = $c + $i; print "11 $c\n"; }
 our $x = 1; { local $x = 2 if 1; { local *x; print "12 ", (defined $x ? $x : "undef"), "\n"; } print "13 $x\n"; }
 our $y = 1; { local $y = 2 if 0; { local *y; print "14 ", (defined $y ? $y : "undef"), "\n"; } print "15 $y\n"; }
 our $z = 1; { local $z = 3; my $f = sub { $z }; { local *z; $z = 4; print "16 ", $f->(), "\n"; } print "17 ", $f->(), "\n"; }
+PL
+
+# #6402 (s550e): `local *FH = VALUE` where VALUE names FH ITSELF -- a glob value
+# passed in (`shift`, `$_[0]`), `\*FH`, the name "FH", a copy `my $g = *FH`,
+# `*FH` written literally -- keeps FH's slots and its open handle: perl's
+# `local` with a value marks the GV and the assignment installs the SAME GP
+# (Digest::SHA::PurePerl::_istext: `local *FH = shift; -T FH`).  What the
+# scope does to the slots stays after it.  Expected lines: perl 5.40.3.
+is(run_file(lg(<<'PL')), "1 l1 l2 l3 l4\n2 l5\n3 l6\n4 T,more,fd 1 2 3 s2 | 1 2 3 s2\n5 l7 21\n", q{local *FH = <FH's own glob> keeps the handle and the slots (#6402)});
+my $d = "__DIR__/self";
+open my $o, ">", $d or die; print $o "l1\nl2\nl3\nl4\nl5\nl6\nl7\n"; close $o;
+sub rd1 { local *FH = shift; my $l = <FH>; chomp $l; $l }
+sub rd2 { local *FH = $_[0]; my $l = <FH>; chomp $l; $l }
+sub chk { local *FH = shift; join ",", (-T FH ? "T" : "B"), (eof(FH) ? "eof" : "more"), (defined fileno(FH) ? "fd" : "nofd") }
+our @FH = (1, 2); our $FH = "s";
+sub slots { local *FH = shift; push @FH, 3; $FH .= "2"; "@FH $FH" }
+open(FH, "<", $d) or die;
+print "1 ", rd1(*FH), " ", rd2(*FH), " ", rd1(\*FH), " ", rd1("FH"), "\n";
+my $g = *FH; { local *FH = $g; my $l = <FH>; chomp $l; print "2 $l\n"; }
+{ local *FH = *FH; my $l = <FH>; chomp $l; print "3 $l\n"; }
+print "4 ", chk(*FH), " ", slots(*FH), " | @FH $FH\n";
+my $n = <FH>; chomp $n; print "5 $n ", tell(FH), "\n";
+close FH;
 PL
 
 system('rm', '-rf', $lg_dir);

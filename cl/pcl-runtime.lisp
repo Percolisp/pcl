@@ -30550,7 +30550,7 @@ would consume, so it dies naming the stream (rule 12)."
    derived from it AT CALL TIME, never resolved at load time.")
 (push (lambda () (setf *pcl-cache-dir* (%p-default-cache-dir)))
       sb-ext:*init-hooks*)
-(defparameter *pcl-cache-generation* "v2-19300"
+(defparameter *pcl-cache-generation* "v2-19600"
   "Mixed into cache paths together with the effective pipeline; bump on any
    codegen change that invalidates cached module transpiles (pipeline flips,
    major emission changes).")
@@ -38265,6 +38265,33 @@ would consume, so it dies naming the stream (rule 12)."
           ((functionp rhs)      :code)
           (t                    :none))))
 
+(defun %p-glob-rhs-self-p (rhs ss)
+  "True when the glob-assignment value RHS designates the very glob whose
+   SCALAR slot symbol is SS -- a glob value or glob reference of it, or its
+   name as a string, read as %p-glob-assign-slots reads them (a string names
+   a glob in the TARGET's package, so only the name is compared)."
+  (let ((inner (%p-glob-rhs-inner rhs)))
+    (flet ((names-ss-p (g)
+             (eq ss (find-symbol (%p-slot-name "$" (p-typeglob-name g))
+                                 (p-typeglob-package g)))))
+      (cond ((p-typeglob-p rhs) (names-ss-p rhs))
+            ((p-typeglob-p inner) (names-ss-p inner))
+            ((stringp inner)
+             (string= (%p-slot-name "$" (%pcl-invert-case inner)) (symbol-name ss)))
+            (t nil)))))
+
+(defun %p-local-glob-rhs-kind (rhs ss)
+  "WHICH slots `local *NAME = RHS` empties before it assigns (task #6402):
+   %p-glob-rhs-slot-kind's answer, except :none when RHS designates NAME's
+   OWN glob (`local *FH = shift` called as `f(*FH)`, `= $_[0]`, `= \\*FH`,
+   `= \"FH\"`, `= *FH`).  perl's `local` with a value saves the GP and marks
+   the GV (GvINTRO); the assignment then installs the value's GP -- here the
+   SAME one -- so the scope keeps NAME's slots and its open handle, and what
+   it does to them stays after the restore.  A PCL glob value is a NAME, so
+   emptying the glob first left the value naming the emptied glob.  The
+   caller skips the assignment for :none (an undef RHS assigns nothing)."
+  (if (%p-glob-rhs-self-p rhs ss) :none (%p-glob-rhs-slot-kind rhs)))
+
 (defun %p-glob-assign-slots (pkg uname rhs)
   "Assign RHS to the appropriate slot of typeglob (PKG package-object, UNAME
    already-upcased name string).  Dispatch is by type of the unwrapped RHS —
@@ -39479,7 +39506,10 @@ would consume, so it dies naming the stream (rule 12)."
    WHOLE glob, as perl does.  With a value, only the slot the value names is
    cleared (%p-glob-rhs-slot-kind): perl's `local *_ = \\my $a` replaces the
    SCALAR slot and leaves @_ alone, and clearing everything is what made core
-   File::Find's `find()` visit nothing (task #2080).
+   File::Find's `find()` visit nothing (task #2080).  A value that names the
+   localized glob ITSELF (`local *FH = shift` with `*FH` passed in) empties
+   nothing and assigns nothing: the scope keeps FH's slots
+   (%p-local-glob-rhs-kind, task #6402).
 
    RHS-FORM is evaluated FIRST, before anything is saved or cleared: localizing
    *_ clears the @_ slot, so an RHS that reads @_ (Text::ParseWords'
@@ -39493,11 +39523,11 @@ would consume, so it dies naming the stream (rule 12)."
        (declare (ignorable ,rv))
        (multiple-value-bind (,cs ,ss ,as ,hs) (%p-glob-syms ,pkg-str ,name-str)
          (let ((,sv (%p-glob-save ,cs ,ss ,as ,hs))
-               (,kd ,(if (eq rhs-form :none) :all `(%p-glob-rhs-slot-kind ,rv))))
+               (,kd ,(if (eq rhs-form :none) :all `(%p-local-glob-rhs-kind ,rv ,ss))))
            (%p-glob-clear ,cs ,ss ,as ,hs ,kd)
            ,@(if (eq rhs-form :none)
                  nil
-                 `((p-glob-assign ,pkg-str ,name-str ,rv)))
+                 `((unless (eq ,kd :none) (p-glob-assign ,pkg-str ,name-str ,rv))))
            (let ((,st ,(if (eq rhs-form :none)
                            `(%p-std-local-enter ,pkg-str ,name-str)
                            nil)))
@@ -39539,7 +39569,8 @@ would consume, so it dies naming the stream (rule 12)."
    rather than a second macro — the save/restore and the conditional clear are
    the same mechanism, and only the value half differs."
   (let ((cs (gensym "CS")) (ss (gensym "SS")) (as (gensym "AS")) (hs (gensym "HS"))
-        (sv (gensym "SAVED")) (rv (gensym "RHS")) (st (gensym "STD")))
+        (sv (gensym "SAVED")) (rv (gensym "RHS")) (st (gensym "STD"))
+        (kd (gensym "KIND")))
     `(multiple-value-bind (,cs ,ss ,as ,hs) (%p-glob-syms ,pkg-str ,name-str)
        (let ((,sv (%p-glob-save ,cs ,ss ,as ,hs))
              (,st nil))
@@ -39547,9 +39578,10 @@ would consume, so it dies naming the stream (rule 12)."
            ,(if (eq rhs-form :none)
                 `(progn (%p-glob-clear ,cs ,ss ,as ,hs :all)
                         (setf ,st (%p-std-local-enter ,pkg-str ,name-str)))
-                `(let ((,rv ,rhs-form))
-                   (%p-glob-clear ,cs ,ss ,as ,hs (%p-glob-rhs-slot-kind ,rv))
-                   (p-glob-assign ,pkg-str ,name-str ,rv))))
+                `(let* ((,rv ,rhs-form)
+                        (,kd (%p-local-glob-rhs-kind ,rv ,ss)))
+                   (%p-glob-clear ,cs ,ss ,as ,hs ,kd)
+                   (unless (eq ,kd :none) (p-glob-assign ,pkg-str ,name-str ,rv)))))
          (unwind-protect (progn ,@body)
            (%p-std-local-leave ,st)
            (%p-glob-restore ,sv ,cs ,ss ,as ,hs))))))
@@ -39572,7 +39604,8 @@ would consume, so it dies naming the stream (rule 12)."
    see the old one."
   (let ((pk (gensym "PKG")) (un (gensym "UNAME"))
         (cs (gensym "CS")) (ss (gensym "SS")) (as (gensym "AS")) (hs (gensym "HS"))
-        (sv (gensym "SAVED")) (rv (gensym "RHS")) (st (gensym "STD")))
+        (sv (gensym "SAVED")) (rv (gensym "RHS")) (st (gensym "STD"))
+        (kd (gensym "KIND")))
     `(multiple-value-bind (,pk ,un) (%p-glob-dynamic-target ,name-form)
        (let ((,rv ,(if (eq rhs-form :none) nil rhs-form)))
          (declare (ignorable ,rv))
@@ -39580,15 +39613,16 @@ would consume, so it dies naming the stream (rule 12)."
            (let ((,sv (%p-glob-save ,cs ,ss ,as ,hs))
                  (,st nil))
              (when ,cond-form
-               (%p-glob-clear ,cs ,ss ,as ,hs
-                              ,(if (eq rhs-form :none)
-                                   :all
-                                   `(%p-glob-rhs-slot-kind ,rv)))
-               ,@(if (eq rhs-form :none)
-                     `((setf ,st (%p-std-local-enter
-                                  (%pcl-cl-pkg-to-perl-name ,pk)
-                                  (%pcl-invert-case ,un))))
-                     `((%p-glob-assign-slots ,pk ,un ,rv))))
+               (let ((,kd ,(if (eq rhs-form :none)
+                               :all
+                               `(%p-local-glob-rhs-kind ,rv ,ss))))
+                 (%p-glob-clear ,cs ,ss ,as ,hs ,kd)
+                 ,@(if (eq rhs-form :none)
+                       `((setf ,st (%p-std-local-enter
+                                    (%pcl-cl-pkg-to-perl-name ,pk)
+                                    (%pcl-invert-case ,un))))
+                       `((unless (eq ,kd :none)
+                           (%p-glob-assign-slots ,pk ,un ,rv))))))
              (unwind-protect (progn ,@body)
                (%p-std-local-leave ,st)
                (%p-glob-restore ,sv ,cs ,ss ,as ,hs))))))))
