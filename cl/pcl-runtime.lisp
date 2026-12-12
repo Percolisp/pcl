@@ -16568,7 +16568,10 @@ create the key on a read-only call, which perl does not.
 ;;; while / until / foreach LOOP -- ONCE, around the whole loop: its body is
 ;;; NOT restored between iterations (`for (qw(a1 b c3)) { print $1; /(\d)/ }`
 ;;; prints the previous iteration's 1); a C-style for's body, per iteration; a
-;;; map / grep block or EXPR, per element.  A statement modifier is no scope.
+;;; map / grep block or EXPR, per element; a `for` statement modifier, like its
+;;; block.  An `if` / `unless` / `while` / `until` statement modifier is no scope
+;;; (Pl::Parser::_desugar_loop_modifiers records the while / until loops it
+;;; makes from one, and Parser2 leaves those unwrapped).
 ;;; The runtime takes the scopes it runs (an eval, a file); the compiler wraps
 ;;; a block in p-match-scope only when its walk finds a match-state writer in
 ;;; it (Pl::Manifest::may_write_match_state -- the gate p-sub-frame's

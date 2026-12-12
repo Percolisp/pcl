@@ -1242,8 +1242,7 @@
               (p-line 170)
               (p-let (($tlen :num (%pcl-to-number-strict (p-length $tmpl) "$tlen")))
                 (p-line 171)
-                (p-match-scope
-                  (p-while 1
+                (p-match-scope :exits (p-while 1
                     (p-line 172)
                     (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
                     (p-line 173)
@@ -2069,8 +2068,7 @@
               (p-line 454)
               (p-let (($tlen :num (%pcl-to-number-strict (p-length $tmpl) "$tlen")))
                 (p-line 455)
-                (p-match-scope
-                  (p-while 1
+                (p-match-scope :exits (p-while 1
                     (p-line 456)
                     (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
                     (p-line 457)
@@ -2133,7 +2131,8 @@
                                     (p-&& (p-< $ti $tlen)
                                       (p-str-eq (p-substr $tmpl $ti 1) "/"))
                                     (progn
-                                      (p-match-scope (p-line 474)
+                                      (p-match-scope :exits
+                                        (p-line 474)
                                         (p-post++ $ti)
                                         (p-line 475)
                                         (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
@@ -2535,7 +2534,8 @@
                                   (p-line 565)
                                   (p-if (p-defined $grpbeg)
                                     (progn
-                                      (p-match-scope (p-line 566)
+                                      (p-match-scope :exits
+                                        (p-line 566)
                                         (p-let (($inner :box (make-p-box nil)))
                                           (p-my-= $inner
                                             (p-substr $tmpl $grpbeg (p-- $grpend $grpbeg)))
@@ -2958,7 +2958,8 @@
                                     (p-line 700)
                                     (p-if (p-str-eq $ch "w")
                                       (progn
-                                        (p-match-scope (p-line 701)
+                                        (p-match-scope :exits
+                                          (p-line 701)
                                           (p-match-scope
                                             (p-let (($r :scalar 0))
                                               (p-for ()
@@ -3705,8 +3706,7 @@
               (p-line 913)
               (p-let (($tlen :num (%pcl-to-number-strict (p-length $tmpl) "$tlen")))
                 (p-line 914)
-                (p-match-scope
-                  (p-while 1
+                (p-match-scope :exits (p-while 1
                     :dyn
                     t
                     (p-line 915)
@@ -3771,7 +3771,8 @@
                                     (p-&& (p-< $ti $tlen)
                                       (p-str-eq (p-substr $tmpl $ti 1) "/"))
                                     (progn
-                                      (p-match-scope (p-line 932)
+                                      (p-match-scope :exits
+                                        (p-line 932)
                                         (p-post++ $ti)
                                         (p-line 933)
                                         (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
@@ -3933,8 +3934,7 @@
                                                           (p-line 970)
                                                           (p-my-= $slash_n (p-+ $raw 0)))))))))
                                             (p-line 973)
-                                            (p-match-scope
-                                              (p-while 1
+                                            (p-match-scope :exits (p-while 1
                                                 :dyn
                                                 t
                                                 (p-line 974)
@@ -3998,7 +3998,8 @@
                                                           (p-line 986)
                                                           (p-if $chain
                                                             (progn
-                                                              (p-match-scope (p-line 988)
+                                                              (p-match-scope :exits
+                                                                (p-line 988)
                                                                 (p-if $dnb
                                                                   (progn (p-line 989)
                                                                     (p-let
@@ -4244,7 +4245,8 @@
                                   (p-line 1038)
                                   (p-if (p-defined $grpbeg)
                                     (progn
-                                      (p-match-scope (p-line 1039)
+                                      (p-match-scope :exits
+                                        (p-line 1039)
                                         (p-let (($inner :box (make-p-box nil)))
                                           (p-my-= $inner
                                             (p-substr $tmpl $grpbeg (p-- $grpend $grpbeg)))

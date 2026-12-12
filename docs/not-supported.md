@@ -5351,7 +5351,8 @@ loop (once), a C-for body and a map / grep / sort element (per iteration), a
 sub, an eval STRING, a required file -- however it leaves (task #684).
 
 **PCL behaviour (s550b):** the same scopes, on every exit (docs/ir-spec.md
-"Match variables").  What differs, all rare:
+"Match variables"), a `for` statement modifier included and an `if` /
+`unless` / `while` / `until` one excluded as in perl.  What differs, all rare:
 
 * a `foreach` whose LIST holds a match: perl evaluates the LIST outside the
   loop's scope, so PCL does not wrap such a loop at all, and a match in its
@@ -5363,12 +5364,18 @@ sub, an eval STRING, a required file -- however it leaves (task #684).
 * a block the new compiler declines and the old compiler writes (a v1-text
   block) is no scope of its own; its sub frame still is;
 * perl restores which match OP is current, PCL restores the STATE, so a
-  recursive call through the SAME op differs (#5543).
+  recursive call through the SAME op differs (#5543);
+* a `next` / `redo` made by a SUB the block calls (a dynamic loop exit: `sub
+  skip { next } ... for (...) { if (/(x)/) { skip() } }`) leaves a matching
+  block without its restore when the block holds no loop control of its own
+  (the cheap shape restores at the normal exit only); a `last` that way is
+  restored by the loop it leaves.
 
 **Cost (s550b, measured):** a block whose walk finds no match costs nothing;
-a matching scope is one special binding and an unwind-protect per entry, and
-a restore when it matched -- the numbers are in the session log `## Session
-s550b`.
+a matching block is a snapshot at entry (reused while the state is unchanged)
+and a check at its exit, a block a loop control can leave one special binding
+and an unwind-protect, and either a restore when it matched -- the numbers are
+in the session log `## Session s550b`.
 
 <a id="ns-undef-code-stub"></a>
 ## `\&$x` of an UNDEF `$x` makes no `&main::` stub (s550b, listed)
