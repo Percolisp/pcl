@@ -51,6 +51,13 @@
   is kept under `~/pcl-agent-scratch/s548/s548e/board-run/`: if clean it is the board half of THE ROUND.
 * NEXT BATCH WRITTEN: `s550/s550a-prompt.md` (#6145 #6148 #6150 #6310 #6311; v2-19200; task ids 6330-6349).
 
+## 14:00  THREE at a time for THIS session (the owner`s word; the default stays two)
+* The third task is THE ROUND, s550r (`s550/s550r-start.md`; a new Opus agent, its own worktree; the round`s directory
+  `~/pcl-agent-scratch/s550/round6/`; task ids 6350-6369).  It takes the companion quick, the full companion and
+  ONE run of each PWC sample first; the board half LAST: s548e`s one board run if it is merge-ready and clean by
+  then, else it reports the board half OPEN and I decide.
+* Running: s548e (Moo on the board), s550a (the fix batch), s550r (the round).
+
 ## At s548d's merge
 As `s549/resume-after-stop.md` "At s548d's merge": my probes, rebase, fast-forward, the merge gate
 (`~/pcl-agent-scratch/s549/review/merge-gate.sh`), records (CLAUDE.md Test Status is at the size limit: shorten
