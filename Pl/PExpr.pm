@@ -6479,8 +6479,12 @@ sub _is_paren_list_term {
 # undeclared bareword does not compile in perl, so the call stays (rule 9).
 sub _image_answers_bareword {
   my ($self, $tok) = @_;
-  return 0 if $self->has_environment
-           && $self->environment->has_pragma('strict_subs');
+  # No environment, no program: a PExpr parsing a bare token list (a unit
+  # test, a tool) knows neither the pragmas nor the image it would ask, so the
+  # word keeps the call reading it had before #6148 (expr-01.t's zero-argument
+  # paren-less call).  Every compile path hands its environment on.
+  return 0 if !$self->has_environment;
+  return 0 if $self->environment->has_pragma('strict_subs');
   # Only a NAME can name a sub: PPI's one-token `-bareword` (perl's string at
   # any strictness) is decided by the emitter's own `-WORD` rule.
   return 0 if !ref($tok)
