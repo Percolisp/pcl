@@ -284,3 +284,13 @@ Then THE ROUND is due.
 * TOLD: s550c and s550f "main is now".  Running: s550c (a code rebase, then its bars again), s550f.
   THE ROUND is due after s550c merges.  The third slot is free: the next brief needs my design note first
   (#2610 + #4793; #1924).
+
+## 23:55  THE THIRD SLOT: THE ROUND s550r2 LAUNCHED on MAIN-READY-143 (`s550/s550r2-start.md`; ids 6485-6499)
+* Four merges unrounded (-141, -142, s550d's runners, -143): due by the 3-4 rule.  It is not held for s550c:
+  s550c needs a code rebase and its bars again, and is rounded next time with s550f.
+* The round takes the companion quick + full (the first with s550d's changed runner: its first check), THE WHOLE
+  BOARD on one code state with the recovery runner (one lane; `round7/`), and the two script samples.
+* Running: s550c (rebase over s550e, v2-19800), s550f, s550r2.
+* OWED BY ME while they run: the design note for #2610 + #4793 (a BEGIN-time effect the parse must know) and the
+  ruling on #1924 (`%Config`'s values); a whole CPAN-R run after s550c's merge; `ci-heap/bisect.sh` on merged main
+  then; CI of the -143 push to read (#6480's row may be red: re-run the job).
