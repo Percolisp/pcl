@@ -63,6 +63,13 @@
 # member 4: a qualified method name whose package has only an AUTOLOAD reaches it), Alvis-Pipeline 0-creation.t #6332
 # (FIXED by s550e member 3: $! = <a copy of $!> restores the errno, so the refused connect's die text carries it);
 # Class-Role had no other row (expected CPAN-R +1 distribution; Alvis-Pipeline keeps its two HARNESS #6333 rows).
+# s550c (2026-12-12; one-file runs of the 27 rows keyed #6154 / #6153, confined, base vs tree, through the corpus tool;
+# ~/pcl-agent-scratch/s550/s550c/cpanr-onefile.log): 23 rows LEFT by edit -- #6154 22 (Digest-SHA-PurePerl 17: an
+# oversized sub body compiles at the cheap policy; Parse-IASLog 2: a large literal table is data; Text-Template-Compact
+# 00 / 02: the refused bare block is split; Time-Normalize ymd.t: eval blocks bound a file scope), #6153 1
+# (Geography-States: the viv root's cold half out of line); 4 re-keyed by probe (perl / base / tree) to the next cause
+# behind the fix -- Digest-SHA-PurePerl base64 -> #6403, methods (MOVED 1 -> 7) -> #6402, Net-Domain-TLD 01_ini -> #6400,
+# Text-Template-Compact 01_fromtext (MOVED 2 -> 21) -> UNREDUCED #6401.  The base half of the same leg: all 27 as keyed.
 #
 # area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause
 cpanr/Acme-MyPeek/t/0010_test.t	DIFF	3	LOUD	NS:ns-integers-unbounded -- the largest unsigned integer plus one does not wrap to 0
@@ -78,29 +85,11 @@ cpanr/Data-Float/t/pow2.t	DIFF	9	LOUD	#4793 -- `max_finite_exp+1` of a glob-inst
 cpanr/Data-LNPath/t/01-path.t	DIFF	10	LOUD	NS:ns-glob-value-ops -- *{"main::$m"}->(ARGS): a glob called as code
 cpanr/Data-LNPath/t/02-escape.t	DIFF	5	LOUD	#1436 -- a bareword package name before ->{ (a symbolic hash) is called as a sub
 cpanr/Data-LNPath/t/03-alias.t	DIFF	9	LOUD	NS:ns-glob-value-ops -- *{"main::$m"}->(ARGS): a glob called as code
-cpanr/Digest-SHA-PurePerl/t/allfcns.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
-cpanr/Digest-SHA-PurePerl/t/base64.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
-cpanr/Digest-SHA-PurePerl/t/bitbuf.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
-cpanr/Digest-SHA-PurePerl/t/bitorder.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
-cpanr/Digest-SHA-PurePerl/t/fips180-4.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
-cpanr/Digest-SHA-PurePerl/t/fips198.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
-cpanr/Digest-SHA-PurePerl/t/gg.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
-cpanr/Digest-SHA-PurePerl/t/gglong.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
-cpanr/Digest-SHA-PurePerl/t/hmacsha.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
-cpanr/Digest-SHA-PurePerl/t/inheritance.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
-cpanr/Digest-SHA-PurePerl/t/ireland.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
-cpanr/Digest-SHA-PurePerl/t/methods.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
-cpanr/Digest-SHA-PurePerl/t/nistbit.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
-cpanr/Digest-SHA-PurePerl/t/nistbyte.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
-cpanr/Digest-SHA-PurePerl/t/rfc2202.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
-cpanr/Digest-SHA-PurePerl/t/sha1.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
-cpanr/Digest-SHA-PurePerl/t/sha224.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
-cpanr/Digest-SHA-PurePerl/t/sha256.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
-cpanr/Digest-SHA-PurePerl/t/sha384.t	DIFF	1	EXHAUSTED	#6154 -- the load evals fully unrolled SHA rounds as one sub each: its compile exhausts the heap (1 GB and 3 GB), an SBCL abort
+cpanr/Digest-SHA-PurePerl/t/base64.t	DIFF	1	LOUD	#6403 -- `map { eval } <DATA>` over a DATA section ending in a blank line: PCL's eval of "\n" returns a stray value (perl: the empty list), so the plan reads 1..6 and the extra entry dies `Undefined subroutine &main::` (compiles since s550c)
+cpanr/Digest-SHA-PurePerl/t/methods.t	DIFF	7	SILENT	#6402 -- `local *FH = shift` with *FH itself as the argument loses the handle: _istext's `-T FH` is false and addfile "U" skips the universal-newline translation (the test prints its own "skip: flaky -T" line; compiles since s550c)
 cpanr/ExtUtils-CFeatureTest/t/01-basic-features.t	DIFF	1	LOUD	#1924 -- %Config has no obj_ext, so ExtUtils::CBuilder names the object file like the source and the compile fails
 cpanr/File-Tempdir/t/tests.t	DIFF	6	LOUD	NS:ns-destroy-gc -- a guard object removes its directory at scope exit
 cpanr/Filter-Object-Simple/t/Filter-Object-Simple.t	DIFF	2	LOUD	NS:ns-source-filters -- Filter::Simple (the unfiltered text then crashes)
-cpanr/Geography-States/t/000_tests.t	DIFF	2	EXHAUSTED	#6153 -- the module's init sub of ~120 nested stores through one `my $data` exhausts the heap at compile time
 cpanr/GoSaveTool/t/text.t	DIFF	1	MODULE-MISSING	NS:ns-xs -- Unicode::Normalize (core, XS)
 cpanr/Hash-Type/t/02_sort_fields.t	DIFF	4	DROPPED	NS:ns-indirect-object-scalar -- new $ht(...)
 cpanr/Hash-Type/t/03_sort_dates.t	DIFF	4	DROPPED	NS:ns-indirect-object-scalar -- new $ht(...)
@@ -124,13 +113,11 @@ cpanr/List-Gen/t/listgen_lazy_haskell.t	DIFF	2	DROPPED	#2610 -- Map {...} LIST r
 cpanr/List-Gen/t/listgen_ops.t	DIFF	2	DROPPED	NS:ns-operator-named-subs -- \&+ (a sub named +)
 cpanr/List-Gen/t/listgen_perl6.t	DIFF	2	DROPPED	NS:ns-operator-named-subs -- hyper-operator spellings <<+>>
 cpanr/Net-Detect/t/00.load.t	DIFF	2	LOUD	#6146 -- core Net::Ping does not load: Socket exports no IP_TOS / IP_TTL / getnameinfo
-cpanr/Net-Domain-TLD/t/01_ini.t	DIFF	2	DROPPED	#6154 -- one `my %h = (...)` data table compiles to a form over the 64k cap (ns-form-above-64k's revisit condition, met)
+cpanr/Net-Domain-TLD/t/01_ini.t	DIFF	2	LOUD	#6400 -- a spaced hash cast `% $h` (PPI) reaches `values` with no argument: invalid number of arguments, a Lisp backtrace at load (the data table compiles since s550c)
 cpanr/Object-ArrayType-New/t/basic.t	DIFF	1	SILENT	#2266 -- caller is empty at a used module's top level, so its `print ... unless caller` demo prints
 cpanr/Object-ArrayType-New/t/ex_defaults.t	DIFF	1	SILENT	#2266 -- caller is empty at a used module's top level, so its `print ... unless caller` demo prints
 cpanr/Object-Hybrid/t/Object-Hybrid.t	DIFF	2	DROPPED	NS:ns-indirect-object-scalar -- OPEN $FH ... / PRINT $FH ...
 cpanr/PBKDF2-Tiny/t/pbkdf2.t	DIFF	2	LOUD	NS:ns-unicode-semantics -- utf8::is_utf8 answers 1, the module refuses the password as a character string
-cpanr/Parse-IASLog/t/01_parse.t	DIFF	2	DROPPED	#6154 -- one `my %h = (...)` data table compiles to a form over the 64k cap (ns-form-above-64k's revisit condition, met)
-cpanr/Parse-IASLog/t/02_parse.t	DIFF	2	DROPPED	#6154 -- one `my %h = (...)` data table compiles to a form over the 64k cap (ns-form-above-64k's revisit condition, met)
 cpanr/SSVC/t/00-load.t	DIFF	1	LOUD	NS:ns-xs -- Time::Piece (core, XS)
 cpanr/SSVC/t/10-cisa.t	DIFF	1	LOUD	NS:ns-xs -- Time::Piece (core, XS)
 cpanr/SSVC/t/11-cisa-vector.t	DIFF	1	LOUD	NS:ns-xs -- Time::Piece (core, XS)
@@ -147,10 +134,7 @@ cpanr/Template-Direct/t/01-templating.t	TIMEOUT	-	TIMEOUT	UNREDUCED #6156 -- the
 cpanr/Test-Harness/t/iterators.t	DIFF	9	LOUD	#6262 -- IPC::Open3 with the error handle merged: its child's `open $_[0], $_[1], @_[2..$#_]` with an empty list fails, the merged STDERR line is lost (rows 8-10) [re-keyed s548c from #6141]
 cpanr/Test-Harness/t/nofork.t	DIFF	1	LOUD	#1924 -- tied(%Config) is undef: PCL's %Config is a plain hash, so t/lib/NoFork.pm dies at load
 cpanr/Test-Harness/t/parse.t	DIFF	269	LOUD	#6263 -- calling an undef as a code reference dies `Undefined subroutine &PKG:: called`, the test matches perl's `Can't use` (row 268 of 294) [re-keyed s548c from #6141]
-cpanr/Text-Template-Compact/t/00_compile.t	DIFF	2	DROPPED	#6154 -- a `{ package ...; }` block of ~500 lines compiles to a form over the 64k cap (ns-form-above-64k's revisit condition, met)
-cpanr/Text-Template-Compact/t/01_fromtext.t	DIFF	2	DROPPED	#6154 -- a `{ package ...; }` block of ~500 lines compiles to a form over the 64k cap (ns-form-above-64k's revisit condition, met)
-cpanr/Text-Template-Compact/t/02_fromfile.t	DIFF	2	DROPPED	#6154 -- a `{ package ...; }` block of ~500 lines compiles to a form over the 64k cap (ns-form-above-64k's revisit condition, met)
-cpanr/Time-Normalize/t/ymd.t	DIFF	4	EXHAUSTED	#6154 -- the test file's largest form (30,480 chars, under the cap) exhausts the compile heap after `ok 2`
+cpanr/Text-Template-Compact/t/01_fromtext.t	DIFF	21	SILENT	UNREDUCED #6401 -- rows 20 22 32: a `${%evalperl "..." tmp}` template whose result is non-ASCII prints mojibake (the module compiles since s550c)
 cpanr/Time-Piece-DayOfWeek/t/00-load.t	DIFF	2	MODULE-MISSING	NS:ns-xs -- Time::Piece (core, XS)
 cpanr/Time-Piece-DayOfWeek/t/01-methods.t	DIFF	2	MODULE-MISSING	NS:ns-xs -- Time::Piece (core, XS)
 cpanr/Unicode-Char/t/03-n.t	DIFF	2	LOUD	NS:ns-charnames-runtime -- a string eval's \N{} does not inherit the file's :loose
