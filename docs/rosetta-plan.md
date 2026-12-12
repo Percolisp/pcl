@@ -1130,3 +1130,35 @@ What the kind now says: the Test::More surface of 9f is gone from the table exce
 assertion's got / expected lines (listed, `ns-tap-layer-rare`: STDERR outside a TODO, and no file of the sample
 has a TODO block); what remains is the library surface, size, the compiler causes (s548d's batch) and the listed
 families.
+
+### 9i. s548d: five compiler causes of the census, the second fix batch measured on the sample (2026-12-12)
+
+s548d (members #6155 #6152 #6149 #6147 #6151: a never-assigned `my` in an argument list, a modifier's one-variable
+list assignment, a compound assignment as a C-for condition, a computed `use constant`, a string's short deref in a
+block that switches package) took ONE tuned run at its end, an exclusive leg, confined, one file at a time, a fresh
+`--outdir`, on a warm confined cache of its own, code `7e2b16fa` (on `33a4aa82` = MAIN-READY-139 + records) + records:
+**`CPAN-R: 94 of 136 distributions identical to perl (69.1 %) -- 67a76378 gen v2-19100`**, **`files: 317 of 430`**,
+`drifted: 3 files of 3 distributions left F, 1 distribution (every file drifted) left N`; buckets NEW 0, FIXED 13,
+MOVED 4, UNEXPLAINED 0, STALE 0 (log `~/pcl-agent-scratch/s548/s548d/cpanr-run-s550.log`).  Against 9h: 91 -> 94
+distributions, 304 of 431 -> 317 of 430 files (F fell by one: perl's own drift pass moved on Test-Harness
+`t/multiplexer.t` this time, the timing property of #6264).
+
+* **13 rows left by edit**: #6147 5 (ZMQ-Constants, all five files: a computed `use constant \%c`), #6149 5
+  (Data-Float `class` `copysign` `id_cmp` `nextafter` `parts`: the load-time range probe's C-for condition
+  `$x >>= 1` ends now), #6155 2 (Text-MediaWiki-Parser, both files), #6152 1 (Win32-PerlExe-Env).  **The 3
+  distributions now identical**: ZMQ-Constants, Text-MediaWiki-Parser, Win32-PerlExe-Env.
+* **4 MOVED, re-keyed by probe to the next cause behind the fix** (reproducers of the batch's own, perl / base /
+  tree): Data-Float `t/const.t` -> NS:ns-integers-unbounded (row 10: the test's own `$a += $a`, 1023 doublings,
+  stays an exact integer; behind it row 16, `significand_bits+1` of a glob-installed `sub ()` read as a call with
+  argument `+1`), `t/hex.t` -> **#2013** (hex_float's first forward `goto GOT_MAG` stands before `my @limbs`, an
+  aggregate outside the decl-hoist subset, so it lowers as a bare `(go)` beside the catch / throw of the two later
+  gotos and SBCL dies at the call with a backtrace -- the two lowerings #2013 names; the base does the same),
+  `t/pow2.t` -> **#4793** (`max_finite_exp+1` of the module's glob-installed `sub ()` constants, installed while the
+  test's BEGIN-time `use_ok` loads it, reads as a call that swallows `+1`, so `pow2` does not croak; the detector is
+  silent); List-Gen `t/listgen_lazy_haskell.t` -> **#2610** (it compiles now; its block forms re-exported by
+  `use List::Gen::Haskell '*'` are dropped, as `t/listgen_lazy.t`'s).  Data-Float stays different on these three
+  files.
+
+The table after the edit: 113 rows of 42 distributions, none keyed on s548d's five tasks.  By distributions broken,
+the keys that hold more than one: #6154 5, HARNESS #6150 5, #2610 3, NS:ns-source-filters 3, NS:ns-xs 3, and two each
+for #1924, #6145, #6148, NS:ns-indirect-object-scalar, NS:ns-integers-unbounded, NS:ns-live-stash-hashes.
