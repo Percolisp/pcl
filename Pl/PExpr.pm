@@ -4492,6 +4492,14 @@ sub handle_subcalls {
                                               $next_op);
             next;
           }
+          # An ALL-CAPS word nothing here can place, in `no strict subs`
+          # code, is perl's string unless a sub / constant of that name is
+          # known -- asked of the IMAGE (#6148, _image_answers_bareword).
+          if ($verdict_bop eq 'no' && $next_op ne '=>' && $next_op ne '->'
+              && $self->_image_answers_bareword($now)) {
+            $e->[$i] = _image_bareword_token($now);
+            next;
+          }
           my($top_node, $top_id) = $self->make_node_insert('funcall');
           my $node_id = $self->make_node($now);
           $self->add_child_to_node($top_id, $node_id);
@@ -4753,33 +4761,9 @@ sub handle_subcalls {
     # fail at runtime, which is correct Perl behavior for typo'd sub names).
     if ($end_pars < $i + 1) {
       my $callable_fb = $self->_bareword_callable_here($sub_name, $now);
-      # THE SOLE ARGUMENT of a parenthesised sub or method call, `foo(n)` /
-      # `$o->m(n)` (task #2664): under `no strict subs` perl reads a name it
-      # cannot call there as its own TEXT, so `foo(n)` passes "n".  That is
-      # the no-previous-token case the rule below deliberately does not widen
-      # on `no` (an absence of knowledge -- a sub imported past the export
-      # scan must still be CALLED), so the question goes to the IMAGE, the
-      # same runtime arm a qualified unplaceable name and a whole-statement
-      # bareword already take: call the sub if one exists, else the string.
-      # Upper-case words included (`foo(STDERR)` is the string "STDERR", not a
-      # handle -- the call loaded a bare symbol).  Builtin callees keep today's
-      # reading (their slots -- `close(fh)` -- are handled by name elsewhere).
-      if ($callable_fb eq 'no'
-          && $i == 0
-          && !($self->has_environment
-               && $self->environment->has_pragma('strict_subs'))
-          && $self->_is_paren_list_term($now)) {
-        # A FRESH token carries the mark, never the shared PPI Word: the
-        # verdict is this parse's, and a later parse of the same statement
-        # (after a nested `sub inner` is registered) answers `yes` and must
-        # build the call from an unmarked Word (parser2-01.t row 164).
-        my $w = PPI::Token::Word->new($now->content);
-        $w->{_bareword_runtime} = 1;
-        $e->[$i] = $w;
-        next;
-      }
       # ALL-CAPS words are filehandles/constants — leave as funcalls.  ASCII
-      # only; all_caps_call_guess's header says why (#820).
+      # only; all_caps_call_guess's header says why (#820).  (A `no` verdict
+      # in `no strict subs` code reaches the image instead, below: #6148.)
       my $is_all_caps_fb = _all_caps_guess_here($sub_name, $callable_fb);
       unless ($callable_fb eq 'yes' || $is_all_caps_fb) {
         my $prev_is_unary     = 0;
@@ -4858,6 +4842,16 @@ sub handle_subcalls {
           $self->_mark_unplaceable_bareword($now, $sub_name, $callable_fb);
           next;
         }
+      }
+      # Still here, the word would be built into a CALL: a sub known here
+      # (`yes`), or a name nothing here can place (`no`) that the two
+      # absence-of-knowledge guesses above keep a call -- an ALL-CAPS word,
+      # or one with no operator before it (`my $y = Foo;`, `use M Pronk;`,
+      # the sole argument `foo(n)` of #2664 / `(n)` of #1594).  In `no strict
+      # subs` code a `no` word is asked of the IMAGE instead (#6148).
+      if ($callable_fb eq 'no' && $self->_image_answers_bareword($now)) {
+        $e->[$i] = _image_bareword_token($now);
+        next;
       }
     }
 
@@ -6467,6 +6461,48 @@ sub _is_paren_list_term {
 #   * a word autoquoted by the operator to its right, `=>` and `->`, which perl
 #     quotes whatever the name means;
 #   * a trailing-`::` name (`Foo::Bar::`), which is always a string in perl.
+#
+# AND THE ONE PLACE A `no` WORD WOULD STILL BECOME A CALL (#6148).  Two guesses
+# in handle_subcalls kept an unplaceable bareword a CALL because PCL's name
+# knowledge is incomplete: an ALL-CAPS word ("a constant or a handle"), and a
+# word with no operator before it (`my $y = Foo;`, `use M ZERO, ONE;`,
+# `use M Pronk;`, `return Foo`).  A call of a sub that does not exist dies,
+# where perl -- which knows every sub at that point -- reads the word as its
+# own string.  So in `no strict subs` code the word asks the IMAGE, the answer
+# the sole paren argument (#2664), the bare paren list (#1594) and the
+# statement site (#1249(7)) already take: the sub when one exists at run time
+# (an import past the export scan, a constant: still CALLED), else perl's
+# string.  In a `use` import list the image is exact: the list runs at compile
+# time, when only the subs above it exist.  A HANDLE slot reads the marked word
+# as the handle it reads a call form as (`_bareword_slot_word`'s third shape
+# here; `%p-fh-arg`'s image arm in the runtime).  Under `use strict subs` an
+# undeclared bareword does not compile in perl, so the call stays (rule 9).
+sub _image_answers_bareword {
+  my ($self, $tok) = @_;
+  return 0 if $self->has_environment
+           && $self->environment->has_pragma('strict_subs');
+  my $next = ref($tok) && $tok->can('snext_sibling') ? $tok->snext_sibling : undef;
+  return 0 if $next && $next->isa('PPI::Token::Operator')
+           && ($next->content eq '->' || $next->content eq '=>');
+  # A LABEL slot (`goto AGAIN`, `last OUTER`, `next LINE`, `redo X`): the
+  # word is a label, which the loop-control lowering reads from the call form.
+  my $prev = ref($tok) && $tok->can('sprevious_sibling') ? $tok->sprevious_sibling : undef;
+  return 0 if $prev && $prev->isa('PPI::Token::Word')
+           && $prev->content =~ /\A(?:goto|last|next|redo|dump)\z/;
+  return 1;
+}
+
+# A FRESH Word carrying the image mark, never the shared PPI token: the verdict
+# is this parse's, and a later parse of the same statement (after a nested `sub
+# inner` is registered) answers `yes` and must build the call from an unmarked
+# Word (parser2-01.t row 164).
+sub _image_bareword_token {
+  my ($tok) = @_;
+  my $w = PPI::Token::Word->new($tok->content);
+  $w->{_bareword_runtime} = 1;
+  return $w;
+}
+
 sub _mark_unplaceable_bareword {
   my ($self, $tok, $name, $verdict, $next_op) = @_;
   if ($verdict eq 'no'

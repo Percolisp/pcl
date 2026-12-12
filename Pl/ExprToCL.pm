@@ -738,6 +738,10 @@ sub gen_node_form {
     # bound by its node's context like any sub call (#2861).
     return $self->_amp_call_ctx_form($lf, $node_id)
       if ref $lf eq 'ARRAY' && $lf->[0] eq 'p-amp-call';
+    # A bareword asked of the IMAGE is a CALL when the sub exists, so it is
+    # bound by its node's context exactly as the call it stands for (#6148).
+    return $self->_image_bareword_ctx_form($lf, $node_id)
+      if ref $lf eq 'ARRAY' && $lf->[0] eq 'p-bareword-value';
     return $lf;
   }
   my $desc = ref($node) ? ref($node) . ':' . (eval { $node->content } // '?')
@@ -3950,6 +3954,19 @@ sub _aggregate_assign_value {
 # `&NAME` / `&$code` / `&{EXPR}` with no argument list (p-amp-call) is a sub
 # CALL, so its node's static context binds *wantarray* exactly as a `NAME()`
 # call's does -- it used to inherit whatever bind surrounded it (#2861).
+# `(p-bareword-value "NAME")` -- an unplaceable bareword the IMAGE answers
+# (PExpr::_image_answers_bareword): the sub's call when one exists, so it takes
+# the context wrap of a user sub call (gen_funcall_form's tail): none in an
+# inherited slot or a tail position, else the node's context, void included.
+sub _image_bareword_ctx_form {
+  my ($self, $form, $node_id) = @_;
+  my $ctx = defined $node_id
+            ? $self->expr_o->get_node_context($node_id) : INHERIT_CTX;
+  return $form if $ctx == INHERIT_CTX;
+  return $form if $self->environment && $self->environment->tail_position;
+  return $self->_ctx_wrap_form($form, $ctx);
+}
+
 sub _amp_call_ctx_form {
   my ($self, $call, $node_id) = @_;
   my $ctx = defined $node_id

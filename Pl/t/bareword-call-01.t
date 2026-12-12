@@ -45,7 +45,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 62;
+plan tests => 64;
 
 sub run_cl {
     my ($code) = @_;
@@ -532,3 +532,34 @@ test_cl('+WORD under strict subs: -WORD, a literal key and no-strict +WORD stay 
   . qq{print \$h{+_FOO}, \$h{-bar}, \$h{_FOO}, "\\n";\n}
   . qq{{ no strict; my %g = (nosub => 5); print \$g{+nosub}, "\\n"; }},
     "149\n5\n");
+
+# ── s550a (#6148, #406): a `no` word that would become a CALL asks the IMAGE ──
+# Under `no strict subs` perl reads a bareword that names no sub known at that
+# point as its own string.  Two guesses kept such a word a CALL that died
+# "Undefined subroutine": an ALL-CAPS word (`use Class::Constant ZERO, ONE;`,
+# `my @x = (FOO, BAR)`) and a word with no operator before it (`use Class::Role
+# Pronk;`, `my $y = Foo;`, #406's `class Foo;`).  The image is asked now
+# (p-bareword-value: the sub when one exists, else the string).  Probed 5.40.3;
+# INVERSE: on 61cc4dae row 63 dies "Undefined subroutine &main::ZERO".  Row 64
+# holds the shapes the change could break and passes on the base too: a
+# constant / sub declared above and a builtin name in a `use` list are CALLED;
+# a glob-installed sub read through the image keeps its call's context; label
+# slots (`goto AGAIN`, `next OUT`) stay labels; ALL-CAPS handles of `pipe` /
+# `opendir` / an eval's `-e NOPE_FH` stay handles.
+test_cl('a no-strict bareword in a use list, a bare list, an assignment, a call argument is its string',
+    qq{BEGIN { package Cc; sub import { shift; print "import: \@_\\n" } \$INC{"Cc.pm"} = 1 }\n}
+  . qq{use Cc ZERO, ONE;\npackage Spoole { use Cc Pronk; }\n}
+  . qq{my \@x = (FOO, BAR); my \$y = Foo; my \@z = (1, BAZ);\n}
+  . qq{sub class { "class(\@_)" } my \$c = class Qux;\nprint "\@x \$y \@z \$c\\n";},
+    "import: ZERO ONE\nimport: Pronk\nFOO BAR Foo 1 BAZ class(Qux)\n");
+test_cl('the image keeps calls, contexts, labels and handles',
+    qq{BEGIN { package Cc; sub import { shift; print "import: \@_\\n" } \$INC{"Cc.pm"} = 1 }\n}
+  . qq{use constant K => 7; sub ABOVE { "above" }\nuse Cc K, ABOVE, time > 0 ? "t" : "f";\n}
+  . qq{BEGIN { my \$n = "GLOBBED"; *{"main::\$n"} = sub { wantarray ? "list" : "scalar" } }\n}
+  . qq{my \$s = GLOBBED; my \@l = (GLOBBED); print "\$s \@l\\n";\n}
+  . qq{my \$n = 0; AGAIN: \$n++; goto AGAIN if \$n < 3;\n}
+  . qq{OUT: for my \$i (1 .. 3) { for my \$j (1 .. 3) { next OUT if \$j == 2; last OUT if \$i == 3 } }\n}
+  . qq{pipe(RD, WR) or die; print WR "piped\\n"; close WR; my \$p = <RD>; close RD;\n}
+  . qq{opendir(DH, ".") or die; my \@e = readdir(DH); closedir(DH);\n}
+  . qq{print "n=\$n \$p", (\@e > 1 ? "dir" : "nodir"), " ", eval q{ (-e NOPE_FH) ? 1 : 0 }, "\\n";},
+    "import: 7 above t\nscalar list\nn=3 piped\ndir 0\n");

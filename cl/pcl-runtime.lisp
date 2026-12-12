@@ -24704,6 +24704,27 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
                         name))
             (not (upper-case-p (char name 0)))))))
 
+(defun %p-image-bareword-handle-name (fh-form)
+  "The perl NAME of an emitted `(p-bareword-value \"NAME\")` form whose NAME
+   is unqualified, or NIL: the image form PExpr gives a bareword it cannot
+   place (#6148), which a handle slot reads as the handle NAME.  A qualified
+   name keeps its own path (#1996: resolved as a symbolic name at run time)."
+  (and (consp fh-form)
+       (eq (car fh-form) 'p-bareword-value)
+       (consp (cdr fh-form))
+       (null (cddr fh-form))
+       (stringp (second fh-form))
+       (plusp (length (second fh-form)))
+       (not (search "::" (second fh-form)))
+       (not (find #\' (second fh-form)))
+       (second fh-form)))
+
+(defun %p-image-bareword-names-sub-p (name)
+  "Is there a sub NAME in the image now (the EXPR-slot question of
+   %p-expr-slot-defers-to-sub, for the image form)?"
+  (let ((sym (%p-resolve-sub-symbol name)))
+    (and sym (fboundp sym))))
+
 ;;; AN INSTALLING HANDLE SLOT IS A PLACE, NOT A VALUE (task #1309).
 ;;; `open($a[0], …)` must reach the array's own SLOT: perl vivifies the handle
 ;;; into it before it even attempts the open, so after a failed open the
@@ -24920,6 +24941,14 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
        ;; "tst" — symbolic-FH open(\$TST="TST") then bareword use.)
        `',(intern (%pcl-invert-case
                    (subseq (%pcl-invert-case (symbol-name (car fh-form))) 3))))
+      ;; (p-bareword-value "NAME"): an UNQUALIFIED bareword the compiler could
+      ;; not place, asked of the image (#6148) -- the same fact as the (pl-NAME)
+      ;; call form above, so a handle slot reads it as the same handle; in an
+      ;; EXPR slot a sub of that name, when one exists, is called instead.
+      ((and call-form-is-a-handle (%p-image-bareword-handle-name fh-form)
+            (or (not (eq call-form-is-a-handle :expr-slot))
+                (not (%p-image-bareword-names-sub-p (second fh-form)))))
+       `',(intern (%pcl-invert-case (second fh-form))))
       ;; An install slot's evaluated operand is the PLACE the opener writes:
       ;; as-is (a tied scalar there is perl's STORE, not a FETCH).
       ((eq call-form-is-a-handle :install) fh-form)
@@ -30197,7 +30226,7 @@ would consume, so it dies naming the stream (rule 12)."
    derived from it AT CALL TIME, never resolved at load time.")
 (push (lambda () (setf *pcl-cache-dir* (%p-default-cache-dir)))
       sb-ext:*init-hooks*)
-(defparameter *pcl-cache-generation* "v2-19100"
+(defparameter *pcl-cache-generation* "v2-19200"
   "Mixed into cache paths together with the effective pipeline; bump on any
    codegen change that invalidates cached module transpiles (pipeline flips,
    major emission changes).")
