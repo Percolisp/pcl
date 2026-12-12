@@ -1022,6 +1022,14 @@ sub paren_balance {
   my $loc = eval { Pl::Parser2->parse_code("our (%H, \$g);\n$lblk"); 1 };
   ok(!$loc && !ref($@) && $@ =~ /^PCL: unsupported: a single generated top-level form/,
      '#6154 1b: a block with a local at its level is not split -- the refusal stands');
+  # a match at the block's own level: the block is a match-variable scope
+  # (#684, p-match-scope), so it is never split -- perl puts $1 back at its end
+  for my $m ('"ab" =~ /(a)/;', '$x =~ $re;', 'my ($k) = $_[0] =~ s/a/b/r;') {
+    (my $mblk = $blk) =~ s/  my \$p = 0;/  $m my \$p = 0;/;
+    my $mo = eval { Pl::Parser2->parse_code("our (%H, \$x, \$re);\n$mblk"); 1 };
+    ok(!$mo && !ref($@) && $@ =~ /^PCL: unsupported: a single generated top-level form/,
+       "#6154 1b: a block that matches at its level ($m) is not split -- it is a match scope");
+  }
   # Text-Template-Compact's package block holds a LABELED `next` inside a named
   # sub: it never lands on an unlabeled block, so the second attempt flattens
   # the package block (the precise reading) and splits the inner one
