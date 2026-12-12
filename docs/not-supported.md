@@ -2817,7 +2817,15 @@ their warnings), Path-Tiny `temp.t`, YAML-PP `49.include.t`, Log-Log4perl `016Ex
 Template-Toolkit `leak.t`.  NOW PASSING (s538b): ref.t "DESTROY called on array elem" /
 "on closure variable" (global destruction proper); Try-Tiny `context.t` and `finally.t` now run
 all their rows (`context.t` passes all 25), but both still exit with Test::More's count
-taken in its `END` block, before the `finally` blocks ran at exit.
+taken in its `END` block, before the `finally` blocks ran at exit.  Since MAIN-READY-138
+(measured s548e; the board's `*PLAN*` row "ran 16 of 30") a collection runs before exit in
+`finally.t` and reclaims 14 of its dropped guards, whose `finally` blocks then never run --
+the second bullet above, its timing moved by an unrelated change (one-file runs:
+MAIN-READY-136 / -137 26 ok, -138 11, -139 / -140 12).  Which guards survive to exit
+depends on when the collector runs, so a later tree may read either face.  On the board
+since s548e, Moo's `demolish-basics.t`, `demolish-throw.t` and
+`demolish-global_destruction.t` (DEMOLISH at scope exit, at `undef $obj`, at exit) are
+this entry's too (7 rows).
 
 **Rows MISSING, not failing, when the assertion is inside a destructor.**  A destructor that
 runs at exit can produce its row after the plan's other rows, or after the harness has
@@ -5763,8 +5771,11 @@ perl's `no M LIST;` is `BEGIN { require M; M->unimport(LIST) }`.  PCL drops
 the statement for every module that is not one of its pragmas: `M` is not
 loaded and `M->unimport` is not called.  Probed 5.40.3: a module whose
 `unimport` prints `unimport` prints it under perl, nothing under PCL.  Rare in
-the corpora (no `no Moose;` / `no Moo;` / `no MODULE` line in the board's
-dists or the Rosetta corpus).  The pragmas (`no strict`, `no warnings`, `no
+the corpora when it was listed (no `no Moose;` / `no Moo;` / `no MODULE` line in
+the board's dists or the Rosetta corpus); since s548e the board holds Moo's own
+suite, whose `t/no-moo.t` says `no Moo;` / `no Moo::Role;` (5 rows keyed here,
+#5602) -- `no Moose;` is the idiom Moose's manual teaches (Moo's own POD does
+not), so the frequency is the owner's to re-read.  The pragmas (`no strict`, `no warnings`, `no
 feature`, ...) and `no lib` have their own paths and are not this entry
 (`no overload OP` is #1569).
 
