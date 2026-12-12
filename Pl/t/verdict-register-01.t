@@ -23,7 +23,11 @@
 #   * every task key is a file in the TREE's task store
 #     (dot-claude-in-home-dir/tasks/pcl) with an `id`, whose status is not
 #     completed / done;
-#   * an UNREDUCED key's task names the t-file (the dumping-ground guard).
+#   * an UNREDUCED key's task names the t-file (the dumping-ground guard);
+#   * an `AFTER-ABORT <marker> <key>` cell (s550d, #6371: a row behind an
+#     aborted top-level form that fails only because of it) has its INNER
+#     key checked like any key, and its file has an `*ABORT*` row on the
+#     board (a consequence of an abort the file does not have is a wrong record).
 #
 # GATE for baselines/cpan-board14-fails.tsv and (s543o) the Rosetta cause table
 # baselines/rosetta-causes.tsv (s544c: and the fresh sample's, pwc-causes.tsv)
@@ -145,6 +149,17 @@ TODO: {
       or diag(show($board->{prob}{task}));
     is(scalar @{ $board->{prob}{unreduced} || [] }, 0, 'board: every UNREDUCED key\'s task names the t-file')
       or diag(show($board->{prob}{unreduced}));
+}
+# AFTER-ABORT (#6371): the consequence names its file's abort, so the file must
+# HAVE an aborted form -- an `*ABORT*` row in the same baseline.
+{
+    my $rows = baseline_causes("$root/baselines/cpan-board14-fails.tsv", 'board') || [];
+    my %aborted = map { ("$_->{fields}[0]\t$_->{fields}[1]" => 1) }
+                  grep { ($_->{fields}[3] // '') eq '*ABORT*' } @$rows;
+    my @orphan = map { "$_->{key}: " . substr($_->{cause} // '', 0, 90) }
+                 grep { (parse_cause($_->{cause}))[4] && !$aborted{"$_->{fields}[0]\t$_->{fields}[1]"} } @$rows;
+    is(scalar @orphan, 0, 'board: every AFTER-ABORT row is in a file that has an *ABORT* row (#6371)')
+      or diag(show(\@orphan));
 }
 
 # ── GATE: the held-out corpora's cause tables (s543o; s544c) ────────────────

@@ -75,6 +75,14 @@ our @CLASSES = qw(not-supported parked bug other unexplained perl-skip);
 #   UNREDUCED #N ...  unreduced    ours, not isolated yet; N holds the hunt
 #   HARNESS #N ...    harness      the board tooling, not PCL
 #   UNEXPLAINED ...   unexplained  the legal first-bless marker (#993)
+#   AFTER-ABORT <one of the KEYED markers above> ...
+#                     (s550d, #6371) a row behind an ABORTED top-level form
+#                     (the board's recovery load) that fails only because of
+#                     what that form did not do: the class and the key are the
+#                     INNER marker's -- the key of the file's abort, the cause
+#                     its `*ABORT*` row carries -- and parse_cause's fifth
+#                     answer is 1.  A keyless (PERL-SKIP, UNEXPLAINED), legacy
+#                     or nested inner marker is not in the grammar.
 #
 # Everything after the key is the NOTE, and the note is never classified:
 # that is what makes the key checkable (Pl/t/verdict-register-01.t).
@@ -113,13 +121,24 @@ sub _s486a_class {
     return 'other';
 }
 
-# parse_cause($cause) -> ($class, $key, $note, $legacy)
+# parse_cause($cause) -> ($class, $key, $note, $legacy, $after_abort)
 #   $key    the marker's key (a task number, an ns- id, a DECIDED label), or
 #           undef for the keyless markers and for every legacy cell
 #   $note   the text after the key (leading separators kept as written)
 #   $legacy 1 when the cell is not in the grammar (read by s486a's rule)
+#   $after_abort 1 for an `AFTER-ABORT <marker> <key>` cell (#6371): the
+#           other four answers are the INNER marker's, so every count by
+#           class (the not-supported share, the board's ours / ruled split)
+#           places a consequence with the abort that caused it
 sub parse_cause {
     my ($cause) = @_;
+    if (defined $cause && $cause =~ /^AFTER-ABORT\s+(.*)\z/s) {
+        my $inner = $1;
+        my ($class, $key, $note, $legacy) = parse_cause($inner);
+        return ($class, undef, $cause, 1, 1)
+            if $legacy || !defined $key || $inner =~ /^AFTER-ABORT/;
+        return ($class, $key, $note, 0, 1);
+    }
     if (!has_cause($cause)) {
         return ('unexplained', undef, $1, 0)
             if defined $cause && $cause =~ /^UNEXPLAINED(.*)\z/s;

@@ -202,4 +202,32 @@ spew("$root/baselines/row-shortfall.tsv",
        '--markdown gains the grammar\'s columns only when a population spells them');
 }
 
+# ── AFTER-ABORT (s550d, #6371): a consequence of an aborted form is counted
+# in its abort's class -- the inner marker's -- and named on the board's line.
+{
+  use lib "$RealBin/../lib";
+  require PCLCauses;
+  is_deeply([PCLCauses::parse_cause('AFTER-ABORT #6305 (the class was never built)')],
+            ['bug', 6305, ' (the class was never built)', 0, 1],
+            'AFTER-ABORT #N: the inner class and key, the fifth answer 1');
+  is_deeply([PCLCauses::parse_cause('AFTER-ABORT NS:ns-b -- the object B::Deparse did not build')],
+            ['not-supported', 'ns-b', ' -- the object B::Deparse did not build', 0, 1],
+            'AFTER-ABORT NS:<id>: a consequence of a ruled abort is ruled');
+  is((PCLCauses::parse_cause('AFTER-ABORT PERL-SKIP x'))[3], 1, 'AFTER-ABORT of a KEYLESS marker is not in the grammar (legacy)');
+  is((PCLCauses::parse_cause('AFTER-ABORT AFTER-ABORT #5 x'))[3], 1, 'a nested AFTER-ABORT is not in the grammar');
+  is((PCLCauses::parse_cause('AFTER-ABORT free text'))[3], 1, 'AFTER-ABORT of a marker-less text is not in the grammar');
+  ok(!(PCLCauses::parse_cause('#6305 (a row)'))[4], 'a plain cell\'s fifth answer is false');
+  spew("$root/baselines/cpan-board14-fails.tsv",
+    join("\t", 'Dist-1.0', 'c.t', 0, '*ABORT*', 'aborted-forms:1: x', 'no aborted form', '#77 (a task)'),
+    join("\t", 'Dist-1.0', 'c.t', 4, 'behind it', '', '', 'AFTER-ABORT #77 (never built)'),
+    join("\t", 'Dist-1.0', 'c.t', 5, 'ruled behind it', '', '', 'AFTER-ABORT NS:ns-xs (never built)'),
+    join("\t", 'Dist-1.0', 'c.t', 6, 'independent', '', '', '#78 (its own bug)'),
+  );
+  my ($out) = run_census();
+  like($out, qr/CPAN board.*\n\s+CAUSES: 4 of 4 — not-supported 1, parked 0, bug 3, other 0, unexplained 0/,
+       'AFTER-ABORT rows count in their abort\'s class (bug 3 = the *ABORT* row, one consequence, one independent)');
+  like($out, qr/3 failing assertion\(s\) \+ 0 \*FILE\* row\(s\) \+ 1 \*ABORT\* row\(s\); 2 of the rows are AFTER-ABORT/,
+       'the board\'s note names the *ABORT* rows and the AFTER-ABORT consequences');
+}
+
 done_testing();

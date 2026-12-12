@@ -58,6 +58,21 @@ grammar are one function.
 | `PERL-FAILS ...` | `perl-fails` | — (perl fails or TODO-fails the row too) | perl's |
 | `HARNESS #N ...` | `harness` | task N (the board tooling: `run-dist-t.pl`, the scoreboard, the oracle; `cl/pcl-test.lisp` is PCL's product, so its bugs are `#N`) | harness |
 | `UNEXPLAINED ...` | `unexplained` | — (the legal first-bless marker, #993) | — |
+| `AFTER-ABORT <keyed marker> ...` | the inner marker's | the inner marker's: the key of the file's ABORT (s550d, #6371) | the inner marker's |
+
+* **`AFTER-ABORT` (s550d, #6371)** marks a row behind an aborted top-level form
+  (the board's recovery load) that fails ONLY because of what that form did
+  not do -- a variable never set, a class never built, an object never made.
+  It wraps one of the KEYED markers (`#N`, `NS:<id>`, `PARKED:<id>`,
+  `UNREDUCED #N`, `HARNESS #N`), normally the cause the file's `*ABORT*` row
+  carries: `AFTER-ABORT #6305 (the class was never built)`,
+  `AFTER-ABORT NS:ns-b -- ...`.  `parse_cause` answers the INNER marker's
+  class and key (and a fifth answer, 1), so every count by class places a
+  consequence with the abort that caused it: fix the abort and the row is
+  re-read, never filed as a bug of its own.  The gate checks the inner key
+  like any key, and that the row's file HAS an `*ABORT*` row.  A keyless,
+  legacy or nested inner marker is not in the grammar.  A row behind an abort
+  that fails for a reason of its OWN keeps its own cause, without the marker.
 
 * **The note is never classified.**  `UNREDUCED #4087 (looks like NS:caller)`
   is `unreduced`; `NS:ns-xs -- #233 ...` is `not-supported`.  That is what makes
@@ -97,7 +112,9 @@ as history; 21 had a bad key when it arrived):
   store (`dot-claude-in-home-dir/tasks/pcl`) with an `id`, whose status is not
   `completed` / `done` (the store spells six statuses; a missing or id-less
   file is red);
-* an `UNREDUCED` key's task names the t-file.
+* an `UNREDUCED` key's task names the t-file;
+* an `AFTER-ABORT` row's inner key is checked like any key, and its file has
+  an `*ABORT*` row on the board (s550d).
 
 It is the GATE for the CPAN board (`baselines/cpan-board14-fails.tsv`) and a
 REPORT — counts printed with `note`, never a failing row — for
@@ -144,6 +161,28 @@ so the round run passes `--refresh-oracle`.  `--no-oracle` turns it off.
   `PERL-FAILS` on a row perl passes — a report of the board run, never a gate,
   because perl's answer depends on the box.  A blessed row of another class
   whose description perl also fails prints as a `PERL-FAILS CANDIDATE`.
+* **The aborted form (s550d, #6371).**  `tools/run-dist-t.pl` loads with
+  RECOVERY (`docs/test-infrastructure.md`), so a die aborts its top-level form
+  and the rows behind it run.  A file whose load aborted one or more forms
+  gets ONE synthetic row,
+  `dist  t-file  0  *ABORT*  aborted-forms:N: <first condition>  no aborted form`
+  (the condition cleaned by `tools/lib/PCLRecovery.pm`, the companion's
+  reading, so the text is stable between runs), and can never read PASS --
+  nor SKIP: the die, not the skip, is its story.  **How `*ABORT*` and
+  `*PLAN*` sit together: they are two independent keys.**  A file that aborts
+  once and then runs every planned row (exiting with the TAP verdict) has
+  `*ABORT*` alone; one that aborts and runs short has both (`*PLAN*` still
+  says `ran M of N, rc R`); one that aborts and prints no row has `*ABORT*`
+  beside its `*FILE*` row.  Each text is stable on its own, and `--diff`
+  prints a `MISMATCH *ABORT*` line when the count or the first condition
+  moves, as it does for a moved `*PLAN*`.  The cause of an `*ABORT*` row is
+  the cause of its first abort -- usually the key the old `*PLAN*` / `*FILE*`
+  row carried; the rows newly visible behind it are caused one by one, a
+  consequence with `AFTER-ABORT <that key>`.  The reader GIVING UP (`; PCL
+  recovery: unreadable form, stopping`) is written on the `*PLAN*` /
+  `*FILE*` row's text (`..., unreadable-form: <why>`), and a file whose plan
+  was met before it still gets that `*PLAN*` row -- never silence.  The split
+  line adds `; K file(s) with an aborted form (J of them ours)`.
 * `tools/cause-census.pl --by-id` is the ruled cost per not-supported id across
   the populations (the s521 review's "NOT IN THE PLAN" table, as a query).
 

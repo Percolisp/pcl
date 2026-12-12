@@ -181,6 +181,7 @@ use PCLShortfall ();   # the ONE reader/writer of the shared shortfall baseline 
 use PCLTimeouts ();    # the ONE reader of a per-file timeout-allowance registry
 use PCLCauses ();      # the ONE reading of the CAUSE column (#993 I3)
 use PCLBaseline ();    # a bless SPLICES the measured blocks, never the file (#1835)
+use PCLRecovery ();    # the ONE reading of the recovery load's lines (#467; shared with the board, #6371)
 
 # Contain the whole sweep in its own memory-capped cgroup: a runaway child
 # (e.g. the pl2cl eval-server ballooning on op/cond.t's 20k-nested ternary)
@@ -867,45 +868,22 @@ sub run_one {
   # is what keeps such a file from reading as OK.  Deliberately BEFORE the
   # status decision — unlike the orphan note below, which is an observation
   # about the RUN (#367) and must not turn a matching file into a DIFF.
-  my $aborted = () = $pcl =~ /; PCL recovery: top-level form aborted/g;
-  if ($aborted) {
-    # Up to three lines, like the crash subgroup above: SBCL's commonest
-    # report here — "The function\nMAIN::PL-NEW\nis undefined." — is wrapped
-    # over three, and a one-line capture reads "The function" and names
-    # nothing.  Stop at whatever the file printed next (TAP, or the next
-    # recovery line), or the signature swallows a test row.
-    my ($first) = $pcl =~ /; PCL recovery: top-level form aborted \(recovered\): ([^\n]*(?:\n[^\n]*){0,2})/;
-    $first //= '';
-    $first =~ s/\n(?:ok |not ok |1\.\.|#|;).*//s;
-    $first =~ s/[0-9]+/N/g;
-    $first =~ s/\s+/ /g;
-    # Collapse a DEEP absolute path to its basename.  The signature is 90
-    # characters and exists to NAME the condition; since the s435 flip the
-    # commonest one starts
-    #   "PCL: statement not supported at /home/…/perl-N.N.N/t/op/substr.t line N: …"
-    # and the directory prefix alone overran the budget — every drop-caused
-    # abort came back as "…/perl-N.N.N/t/o", naming nothing.  Two or more
-    # directory components, and only where a path can START (whitespace or an
-    # opening quote/paren), so a substitution in the quoted SOURCE TEXT
-    # (`s/a/b/`) and a shallow "/dev/tty" are left alone.  Cosmetic by
-    # construction: read_snapshot compares status + counts, never $sig.
-    $first =~ s{(?<=[\s"'(])/(?:[^\s/"']+/){2,}}{}g;
-    $sig = join('; ', grep { length } $sig,
-                sprintf("aborted-forms:%d%s", $aborted,
-                        length $first ? ": " . substr($first, 0, 90) : ''));
-  }
-  # The recovery's OTHER exit: the READER gave up, so everything past that
+  # The lines are read by PCLRecovery (the ONE reading, shared with the CPAN
+  # board's tools/run-dist-t.pl since #6371): the first condition is up to
+  # three lines (SBCL's "The function\nMAIN::PL-NEW\nis undefined."), cut at
+  # the next TAP / recovery line, numbers and hex addresses normalised, a DEEP
+  # absolute path collapsed to its basename (since the s435 flip the commonest
+  # condition starts "PCL: statement not supported at /home/…/perl-N.N.N/t/…"
+  # and the prefix alone overran the 90-character budget).  Cosmetic by
+  # construction: read_snapshot compares status + counts, never $sig.
+  # The recovery's OTHER exit is the READER giving up, so everything past that
   # point in the file was never even read (the #419 shape — one `>0x10FFFF`
-  # literal makes the rest of an emitted file unreadable).  A plain `--load`
-  # reported that as a crash; the recovery prints and returns, so without this
-  # rule such a file would come back with no signature at all — the exact
-  # blind spot this block exists to close.
-  if ($pcl =~ /; PCL recovery: unreadable form, stopping: ([^\n]*)/) {
-    my $why = $1;
-    $why =~ s/[0-9]+/N/g;
-    $why =~ s/\s+/ /g;
-    $sig = join('; ', grep { length } $sig, "unreadable-form: " . substr($why, 0, 90));
-  }
+  # literal made the rest of an emitted file unreadable).  A plain `--load`
+  # reported that as a crash; the recovery prints and returns, so without the
+  # `unreadable-form:` signature such a file would come back with none at all.
+  my $rec = PCLRecovery::read_recovery($pcl);
+  $sig = join('; ', grep { length } $sig, PCLRecovery::abort_text($rec),
+              PCLRecovery::unreadable_text($rec));
 
   $status = $terr != 0                                   ? 'TRANSPILE'
           : $sbcl_exit == 124                            ? 'TIMEOUT'

@@ -23,7 +23,20 @@
 #   ROW <TAB> num <TAB> description <TAB> got <TAB> expected <TAB> directive
 # so tools/cpan-scoreboard.pl can keep a ROW-level board baseline with a cause
 # column (task #1502).  Both counts and rows come from ONE parse
-# (tools/lib/PCLTap.pm) — two parsers would drift (rule 11).
+# (tools/lib/PCLTap.pm) — two parsers would drift (rule 11).  And, when the
+# RECOVERY load (below) aborted a form or its reader gave up,
+#   RECOVERY <TAB> aborted forms <TAB> aborted-forms:N: FIRST <TAB> unreadable-form: WHY
+# (tools/lib/PCLRecovery.pm, the companion's reading; an empty field = none).
+#
+# THE LOAD IS A RECOVERY LOAD (s550d, task #6371; the rule of
+# docs/test-infrastructure.md: every MEASUREMENT runner loads with recovery, a
+# program does not): `pcl::p-load-with-recovery` evaluates the emitted file one
+# top-level form at a time and goes on past a form an uncaught die aborted, as
+# tools/sweep-perl-tests.pl and tools/run-perl-suite.pl have since s434 (#467).
+# With the plain `--load` this runner used, the first die ended the file and
+# every row behind it was invisible.  A file with an aborted form can never
+# read PASS: the scoreboard writes its `*ABORT*` row.  The CPAN-R sample
+# (tools/rosetta-corpus) and every program runner stay a PLAIN load.
 #
 # <t-file> may be relative to <dist-dir> (e.g. t/basic.t) or an absolute path.
 #
@@ -49,6 +62,7 @@ use PCLSbcl ();  # the ONE sbcl command-line builder (task #344; #2959: this run
 use PCLProc ();  # the ONE child-isolation helper: a run killed by `timeout`
                  # takes its pl2cl / SBCL with it (task #3064)
 use PCLDistPrereq ();  # the dist's BUILT prerequisites' blibs (task #3520)
+use PCLRecovery ();    # the ONE reading of the recovery load's lines (#467, #6371)
 use Digest::MD5 ();    # the oracle cache key (s531b)
 use File::Path ();
 use File::Spec ();
@@ -212,8 +226,21 @@ if ($rc != 0) {
 # gives the source-mode line back.  `*pcl-skip-cache*` is about the MODULE fasl
 # cache (a dist test transpiles its modules fresh), not the runtime: the core
 # changes nothing there.
+#
+# THE LOAD (#6371): `p-load-with-recovery`, as the other two measurement
+# runners load (see the header).  It lives in cl/pcl-test.lisp, the TAP layer,
+# which the runtime otherwise loads on demand at `use Test::More`
+# (p-ensure-test-lib); it is loaded FIRST here, through the SAME extension
+# loader that on-demand load calls (the cached fasl, #4962: no compile, no
+# style-warnings on stderr) -- not through p-ensure-test-lib itself, which also
+# marks the run as Test::Builder's (*p-test-builder-used*: the TAP layer's END
+# would then end a file that never said `use Test::More` as Test::Builder ends
+# one).  Its dups of descriptors 1 and 2 are taken at `use Test::More`, not at
+# load (#3530 #6140), so loading it early changes nothing a file sees.
+my $testlib_eval = '(pcl::%p-load-extension-file \"pcl-test\" (merge-pathnames \"pcl-test.lisp\" pcl::*pcl-runtime-directory*))';
 my $sbcl_cmd = PCLSbcl::sbcl_prefix_str(runtime => "$root/cl/pcl-runtime.lisp", quote => 0)
-  . " --eval \"(setf pcl::*pcl-skip-cache* t)\" --load $lisp";
+  . " --eval \"(setf pcl::*pcl-skip-cache* t)\" --eval \"$testlib_eval\""
+  . " --eval \"(pcl::p-load-with-recovery \\\"$lisp\\\")\"";
 print STDERR "SBCL[run-dist-t]: $sbcl_cmd\n" if $ENV{PCL_SHOW_SBCL};
 # The run's PERL5LIB (the dist's built prerequisites, computed above).
 local $ENV{PERL5LIB} = $run_perl5lib if @prereq_dirs;
@@ -237,6 +264,15 @@ if (open(my $f, '<', $err)) { local $/; $stderr = <$f> // ''; }
 # it (measured s473w: two Algorithm-Diff files read FAIL 0/0 in a loaded board
 # run and 32/3 + 102/20 alone).
 unlink $lisp, $err, $out;
+
+# The recovery load's own lines (#6371), read by the companion's reader
+# (PCLRecovery, rule 11).  They are written on the program's *error-output*,
+# so on stderr -- where they cannot touch the TAP -- unless the program has
+# re-pointed STDERR: `open STDERR, '>&STDOUT'` puts them on stdout (read here
+# too; the `^;` filter below keeps them out of the TAP), `open STDERR, '>',
+# FILE` into that file, where no runner sees them (the companion has the same
+# blind spot; docs/test-infrastructure.md names it).
+my $recovery = PCLRecovery::read_recovery("$stderr\n$raw");
 
 # Filter SBCL noise.
 $raw =~ s/^;[^\n]*\n//gm;
@@ -264,14 +300,20 @@ if ($summary_only) {
       print join("\t", 'ROW', $r->{num}, $r->{desc}, $r->{got},
                        $r->{expected}, $r->{directive}), "\n";
     }
+    # The recovery's verdict (#6371): the scoreboard turns it into the file's
+    # `*ABORT*` row and puts a reader give-up on its `*PLAN*` / `*FILE*` row.
+    printf "RECOVERY\t%d\t%s\t%s\n", $recovery->{aborted},
+           PCLRecovery::abort_text($recovery), PCLRecovery::unreadable_text($recovery)
+      if $recovery->{aborted} || defined $recovery->{unreadable};
   }
   # Show the detail on a failure AND on a run that stops short of its plan
   # (#3282: JSON-PP's 099_binaryNN.t printed `1..1536`, ran 0 rows and its
   # only words -- the TAP layer's `# Looks like you planned 1536 tests but ran
   # 0.` -- were thrown away with the rest of the stream, so the run read as
-  # silent).
+  # silent) AND on a run whose load aborted a form (#6371).
   my $short = defined $tap->{plan} && $tap->{ok} + $tap->{notok} < $tap->{plan};
-  print STDERR $raw, $stderr if $tap->{notok} || $short;
+  print STDERR $raw, $stderr
+    if $tap->{notok} || $short || $recovery->{aborted} || defined $recovery->{unreadable};
 } else {
   print $raw;
   print STDERR $stderr;

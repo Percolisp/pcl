@@ -163,12 +163,22 @@ sub companion_population {
 }
 
 sub board_population {
-    my ($assert, $file) = (0, 0);
+    my ($assert, $file, $abort, $after) = (0, 0, 0, 0);
     my $r = kc("$bl/cpan-board14-fails.tsv", 'board');
     return { missing => "$bl/cpan-board14-fails.tsv" } unless $r;
-    ($_->[2][3] eq '*FILE*') ? $file++ : $assert++ for @$r;
+    for (@$r) {
+        if    ($_->[2][3] eq '*FILE*')  { $file++ }
+        elsif ($_->[2][3] eq '*ABORT*') { $abort++ }
+        else                            { $assert++ }
+        # A row behind an aborted form that fails only because of it (#6371):
+        # counted in its abort's class, and named here so the share of
+        # consequences is visible.
+        $after++ if (PCLCauses::parse_cause($_->[1]))[4];
+    }
     return { weight => 'row', rows => $r,
-             note => "$assert failing assertion(s) + $file *FILE* row(s)" };
+             note => "$assert failing assertion(s) + $file *FILE* row(s)"
+                   . ($abort ? " + $abort *ABORT* row(s)" : '')
+                   . ($after ? "; $after of the rows are AFTER-ABORT (consequences of an aborted form, in its class)" : '') };
 }
 
 # The registered XDIFF divergences: every one cites a not-supported.md section

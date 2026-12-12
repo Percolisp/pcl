@@ -37,7 +37,13 @@ sub spawned_line {
   return ($line, $out);
 }
 
-my $tail = qr{ --eval "\(setf pcl::\*pcl-skip-cache\* t\)" --load /tmp/run-dist-t_\d+\.lisp$};
+# The runner's own tail: the skip-cache --eval, then THE RECOVERY LOAD (#6371)
+# -- the TAP layer through the extension loader `use Test::More` uses, then
+# `p-load-with-recovery` of the emitted file, never a plain `--load` of it.
+my $tail = join '', qr{ --eval "\(setf pcl::\*pcl-skip-cache\* t\)"},
+  qr{ --eval "\(pcl::%p-load-extension-file \\"pcl-test\\" \(merge-pathnames \\"pcl-test\.lisp\\" pcl::\*pcl-runtime-directory\*\)\)"},
+  qr{ --eval "\(pcl::p-load-with-recovery \\"/tmp/run-dist-t_\d+\.lisp\\"\)"$};
+$tail = qr{$tail};
 my $rt = "$abs/cl/pcl-runtime.lisp";
 
 {
@@ -46,7 +52,7 @@ my $rt = "$abs/cl/pcl-runtime.lisp";
   ok(defined $line && index($line, "$want ") == 0,
      'the default line IS PCLSbcl::sbcl_prefix_str (the cached core when it exists)')
     or diag("got: " . ($line // "(none)") . "\nwant prefix: $want");
-  like($line // '', $tail, 'followed by the runner\'s own skip-cache --eval and the test --load');
+  like($line // '', $tail, 'followed by the runner\'s own skip-cache --eval and the RECOVERY load of the test (#6371)');
   like($out, qr/^pass=1 fail=0/m, 'and the file runs: pass=1 fail=0');
 }
 {

@@ -24,16 +24,25 @@
 #     which is why a merely slow file read as FAIL 0/0 — #1512);
 #   * --diff prints NEW / FIXED / LOST and the CAUSES line, and says
 #     "LOST: NOT CHECKED" rather than nothing when the per-file tables are
-#     absent — an unchecked gate must never look like a passed one.
+#     absent — an unchecked gate must never look like a passed one;
+#   * THE RECOVERY LOAD (s550d, #6371): a die no longer ends a file -- the rows
+#     behind it are counted, the file gets ONE `*ABORT*` row and is never PASS
+#     (nor SKIP); a die inside a `subtest` leaves the top-level stream at the
+#     top level; the recovery's own lines never reach the TAP; the reader's
+#     give-up is written on the `*PLAN*` / `*FILE*` row (a stub runner: no valid
+#     Perl reaches that path today).
 
 use strict;
 use warnings;
-use Test::More tests => 61;
+use Test::More tests => 90;
 use File::Temp qw(tempdir);
+use File::Copy qw(copy);
+use Cwd ();
 use FindBin;
 use lib "$FindBin::RealBin/../lib";
 use PCLTimeouts ();
 use PCLTap ();
+use PCLRecovery ();
 
 my $root = "$FindBin::RealBin/../..";
 my $dist = "$FindBin::RealBin/fixture-dist";
@@ -165,14 +174,18 @@ is_deeply(\@table,
 
 my @rowlines = do { open my $f, '<', $rows or die; grep { /\S/ && !/^#/ } <$f> };
 chomp @rowlines;
-is(scalar(@rowlines), 4, 'four rows: the *PLAN* row, the named failure, the unnamed failure, the *FILE* row');
+is(scalar(@rowlines), 5, 'five rows: the *PLAN* and *ABORT* rows, the named failure, the unnamed failure, the *FILE* row');
 is($rowlines[0], "fixture-dist\tdies.t\t0\t*PLAN*\tran 1 of 3, rc 255\t3 row(s)",
    'a file that dies after row 1 gets a *PLAN* row: ran M of N, rc R (#3241)');
-is($rowlines[1], "fixture-dist\trows.t\t2\tfixture named fail\t'2'\t'3'",
+# The recovery load (#6371): the die no longer ends the file silently -- the
+# aborted form is ONE row of its own, beside the shortfall it caused.
+is($rowlines[1], "fixture-dist\tdies.t\t0\t*ABORT*\taborted-forms:1: fixture: dies after row N\tno aborted form",
+   'the same file gets an *ABORT* row: the count and the first condition, cleaned (#6371)');
+is($rowlines[2], "fixture-dist\trows.t\t2\tfixture named fail\t'2'\t'3'",
    'a named failing assertion carries its got and expected');
-is($rowlines[2], "fixture-dist\trows.t\t3\t\t\t",
+is($rowlines[3], "fixture-dist\trows.t\t3\t\t\t",
    'an unnamed failing assertion keys on the empty description');
-like($rowlines[3], qr/^fixture-dist\tskipped\.t\t0\t\*FILE\*\t1\.\.0 # SKIP fixture: nothing to run here \(rc=0\)\t/,
+like($rowlines[4], qr/^fixture-dist\tskipped\.t\t0\t\*FILE\*\t1\.\.0 # SKIP fixture: nothing to run here \(rc=0\)\t/,
      'a file that produced NO TAP gets a *FILE* row naming why');
 unlike(join("\n", @rowlines), qr/\trows\.t\t0\t\*PLAN\*/,
        'a file that met its plan gets no *PLAN* row, failing rows or not (it exits with the TAP verdict, #3651)');
@@ -237,7 +250,9 @@ like($rows_out, qr/^SBCL\t2\t0\t1$/m, 'run-dist-t --rows reports the SBCL exit c
        'a blessed row of a file the current board did not run is UNVERIFIED');
   like($out, qr/^MISMATCH \*PLAN\* fixture-dist dies\.t: blessed 'ran 2 of 3, rc 255', now 'ran 1 of 3, rc 255'$/m,
        'a *PLAN* row whose shortfall text moved prints a MISMATCH line');
-  like($out, qr/^3 NEW \/ 1 FIXED \/ 2 UNVERIFIED \/ 0 LOST$/m,
+  like($out, qr/^NEW\s+fixture-dist dies\.t #0 \*ABORT\*$/m,
+       'an *ABORT* row the baseline does not hold is NEW, like any row (#6371)');
+  like($out, qr/^4 NEW \/ 1 FIXED \/ 2 UNVERIFIED \/ 0 LOST$/m,
        'only the row of a file that ran its plan is FIXED; the summary counts UNVERIFIED');
 }
 
@@ -328,4 +343,161 @@ like($rows_out, qr/^SBCL\t2\t0\t1$/m, 'run-dist-t --rows reports the SBCL exit c
   close $bf;
   my $d = `perl \Q$root/tools/cpan-scoreboard.pl\E --diff \Q$causes\E \Q$tmp/skip.rows.tsv\E --board-baseline \Q$bb\E --board-current \Q$tmp/skip.tsv\E 2>&1`;
   unlike($d, qr/^(?:FIXED|LOST)\s+fixture-dist skipped\.t/m, '--diff: a SKIP file reports neither FIXED nor LOST');
+}
+
+# ── THE RECOVERY READER (tools/lib/PCLRecovery.pm; the companion's reading) ──
+# ONE reading of `; PCL recovery: ...` for tools/run-perl-suite.pl and
+# tools/run-dist-t.pl (rule 11).  The texts are what the companion has written
+# into its signature column since s434, so a condition reads the same in both.
+{
+  my $r = PCLRecovery::read_recovery(
+      "noise\n; PCL recovery: top-level form aborted (recovered): The function\n"
+    . "MAIN::PL-NEW\nis undefined.\nok 3 - a row\n"
+    . "; PCL recovery: top-level form aborted (recovered): second\n");
+  is($r->{aborted}, 2, 'recovery: every per-form abort line is counted');
+  is(PCLRecovery::abort_text($r), 'aborted-forms:2: The function MAIN::PL-NEW is undefined.',
+     'recovery: the FIRST condition, up to three lines, cut at the next TAP line (the companion\'s text)');
+  $r = PCLRecovery::read_recovery("; PCL recovery: top-level form aborted (recovered): PCL: statement not supported"
+                                  . " at /home/u/perl-5.40.3/t/op/substr.t line 12: <Foo=HASH(0x55d4f3a2b1c8)>\n");
+  is(PCLRecovery::abort_text($r), 'aborted-forms:1: PCL: statement not supported at substr.t line N: <Foo=HASH(NxN)> ',
+     'recovery: a deep path is its basename, digits are N, a hex address is NxN (stable between runs)');
+  is(PCLRecovery::unreadable_text($r), '', 'recovery: no give-up line, no unreadable text');
+  $r = PCLRecovery::read_recovery("; PCL recovery: unreadable form, stopping: READ error at 1234: too many colons\n");
+  is($r->{aborted} . '|' . PCLRecovery::unreadable_text($r), '0|unreadable-form: READ error at N: too many colons',
+     'recovery: the reader\'s give-up is its own text (the #1505 shape)');
+  is(PCLRecovery::abort_text(PCLRecovery::read_recovery("ok 1\n")), '', 'recovery: a clean load has no abort text');
+  is(length(PCLRecovery::abort_text(PCLRecovery::read_recovery(
+       "; PCL recovery: top-level form aborted (recovered): " . ('x' x 300) . "\n"))),
+     length('aborted-forms:1: ') + 90, 'recovery: the condition keeps the companion\'s 90-character budget');
+}
+
+# ── THE RECOVERY LOAD on the board (s550d, #6371) ───────────────────────────
+# tools/run-dist-t.pl loads with pcl::p-load-with-recovery, as the sweep and
+# the companion do: a die aborts its top-level form, the rows behind it run.
+{
+  my $ad = "$tmp/abort-dist";
+  mkdir $ad; mkdir "$ad/t";
+  my %t = (
+    # dies at its third statement; every row behind the die passes, the plan
+    # is met and the run exits 0 -- the abort ALONE keeps it from PASS.
+    'abort-pass.t'    => "use Test::More tests => 3;\nok(1, 'before the die');\n"
+                       . "die \"abort-pass fixture: dies at statement three\\n\";\n"
+                       . "ok(1, 'behind the die, one');\nok(1, 'behind the die, two');\n",
+    # a die INSIDE a subtest: the child is closed and its parent row written,
+    # the die propagates and aborts the top-level form; the next row is a
+    # TOP-LEVEL row again (the stream's indentation is the subtest's binding).
+    'abort-subtest.t' => "use Test::More tests => 3;\nok(1, 'before the subtest');\n"
+                       . "subtest 'dies inside' => sub {\n  plan tests => 2;\n  ok(1, 'inside, before the die');\n"
+                       . "  die \"abort-subtest fixture: dies inside the subtest\\n\";\n  ok(1, 'inside, never reached');\n};\n"
+                       . "is(2, 3, 'behind the subtest');\n",
+    # a die while a row is being BUILT, with a stderr line pending without its
+    # newline: the recovery's line is on stderr, on a line of its own, never in
+    # the TAP (#3241).
+    'abort-midrow.t'  => "use Test::More tests => 2;\n\$| = 1;\nprint STDERR 'half a stderr line';\n"
+                       . "ok(1, 'first');\nis(sub { die \"abort-midrow fixture: dies while the row is built\\n\" }->(), 1, 'never written');\n"
+                       . "ok(1, 'behind the die');\n",
+    # a die before any row: *FILE* (no TAP rows) and *ABORT*.
+    'abort-norow.t'   => "use Test::More tests => 2;\ndie \"abort-norow fixture: dies before any row\\n\";\n",
+  );
+  for my $f (sort keys %t) { open my $fh, '>', "$ad/t/$f" or die; print $fh $t{$f}; close $fh }
+  my ($at, $ar) = ("$tmp/abort.tsv", "$tmp/abort.rows.tsv");
+  system("perl \Q$root/tools/cpan-scoreboard.pl\E --no-oracle --jobs 2 --timeout 120 "
+       . "--tsv \Q$at\E --rows \Q$ar\E \Q$ad\E >$tmp/abort.out 2>&1") == 0
+    or diag("scoreboard exited $?");
+  my %tsv = map { chomp; my @f = split /\t/; ($f[1] => join('/', @f[2 .. 4])) }
+            do { open my $f, '<', $at or die; grep { /\S/ } <$f> };
+  my @rl = do { open my $f, '<', $ar or die; grep { /\S/ && !/^#/ } <$f> };
+  chomp @rl;
+  my %rows; push @{ $rows{ (split /\t/)[1] } }, join("\t", (split /\t/, $_, -1)[2 .. 5]) for @rl;
+  my $rowtext = join("\n", @rl);
+
+  is($tsv{'abort-pass.t'}, 'PARTIAL/3/0', 'a file that dies at its third statement: the rows behind the die are counted (3 ok)');
+  is_deeply($rows{'abort-pass.t'},
+            ["0\t*ABORT*\taborted-forms:1: abort-pass fixture: dies at statement three\tno aborted form"],
+            '... and its ONE failing row is *ABORT*: every row passed and the plan was met, yet it is not PASS');
+  is($tsv{'abort-subtest.t'}, 'PARTIAL/1/2', 'a die inside a subtest: the subtest row and the row behind it are counted');
+  is_deeply($rows{'abort-subtest.t'},
+            ["0\t*ABORT*\taborted-forms:1: abort-subtest fixture: dies inside the subtest\tno aborted form",
+             "2\tdies inside\t\t", "3\tbehind the subtest\t'2'\t'3'"],
+            '... the row behind it is a TOP-LEVEL row (number 3, got / expected), and the plan is met: no *PLAN*');
+  is($tsv{'abort-midrow.t'}, 'PARTIAL/2/0', 'a die while a row is built: the row behind it is counted');
+  is_deeply($rows{'abort-midrow.t'},
+            ["0\t*ABORT*\taborted-forms:1: abort-midrow fixture: dies while the row is built\tno aborted form"],
+            '... the abort text is the condition alone (not glued to the pending stderr line)');
+  is($tsv{'abort-norow.t'}, 'FAIL/0/0', 'a die before any row: FAIL');
+  is_deeply($rows{'abort-norow.t'},
+            ["0\t*FILE*\tno TAP rows (rc=0)\t2 row(s)",
+             "0\t*ABORT*\taborted-forms:1: abort-norow fixture: dies before any row\tno aborted form"],
+            '... with *FILE* and *ABORT* side by side (two keys, each stable)');
+  unlike($rowtext, qr/PCL recovery/, 'no recovery line reaches a row');
+  like(do { local $/; open my $f, '<', "$tmp/abort.out" or die; <$f> },
+       qr/^== TOTAL: 0 PASS \/ 3 PARTIAL \/ 1 FAIL \/ 0 SKIP of 4 file\(s\); 6 ok, 2 not ok$/m,
+       'the totals: no PASS among four aborted files, 6 ok / 2 not ok counted behind and before the dies');
+
+  # The streams of the midrow file, as run-dist-t.pl's plain mode shows them:
+  # stdout is the TAP alone, stderr has the recovery line on a line of its own.
+  my $so = `cd / && "$root/tools/run-dist-t.pl" "$ad" t/abort-midrow.t 2>$tmp/midrow.err`;
+  my $se = do { local $/; open my $f, '<', "$tmp/midrow.err" or die; <$f> } // '';
+  unlike($so, qr/PCL recovery/, 'the recovery line is not on the TAP stream (stdout alone is parsed, #3241)');
+  like($so, qr/^ok 2 - behind the die$/m, 'the row behind the die is a whole TAP line');
+  like($se, qr/^half a stderr line\n?; PCL recovery: top-level form aborted \(recovered\): abort-midrow fixture/m,
+       'the recovery line starts on a line of its own on stderr, after the pending half line');
+  my $rs = `cd / && "$root/tools/run-dist-t.pl" --rows "$ad" t/abort-pass.t 2>/dev/null`;
+  like($rs, qr/^RECOVERY\t1\taborted-forms:1: abort-pass fixture: dies at statement three ?\t$/m,
+       'run-dist-t --rows reports the recovery: the count, the abort text, no give-up');
+}
+
+# ── the reader's GIVE-UP and SKIP under recovery: a STUB runner ────────────
+# No valid Perl makes the emitted CL unreadable today (#419 and #1505 were the
+# last shapes, both fixed), so these rows run a byte COPY of the scoreboard in
+# a temp tree whose tools/run-dist-t.pl prints canned --rows answers.
+{
+  my $fake = "$tmp/fake";
+  mkdir $fake; mkdir "$fake/tools";
+  copy("$root/tools/cpan-scoreboard.pl", "$fake/tools/cpan-scoreboard.pl") or die "copy: $!";
+  symlink(Cwd::abs_path("$root/tools/lib"), "$fake/tools/lib") or die "symlink: $!";
+  open my $s, '>', "$fake/tools/run-dist-t.pl" or die;
+  print $s <<'STUB';
+#!/usr/bin/env perl
+# A stub of tools/run-dist-t.pl for tools/t/cpan-scoreboard.t: canned answers.
+my $t = $ARGV[-1]; $t =~ s{.*/}{};
+if (grep { $_ eq '--oracle-only' } @ARGV) {
+  print $t eq 'abort-skip.t' ? "PERL\t0\t# SKIP why\t0\t0\t0\n" : "PERL\t2\t\t2\t0\t0\n";
+  print "ORACLE\tmeasured\t0.01\n"; exit 0;
+}
+my %a = (
+  'unread-met.t'  => [2, 0, "0\t0\t1", "2\t", "0\t\tunreadable-form: READ error at N: too many colons"],
+  'unread-none.t' => [0, 0, "0\t0\t0", "\t",  "0\t\tunreadable-form: READ error at N: too many colons"],
+  'abort-skip.t'  => [0, 0, "0\t0\t0", "0\t# SKIP why", "1\taborted-forms:1: boom \t"],
+);
+my $r = $a{$t} or die "stub: no answer for $t\n";
+print "pass=$r->[0] fail=$r->[1]  ($t)\nSBCL\t$r->[2]\nPLAN\t$r->[3]\nRECOVERY\t$r->[4]\n";
+STUB
+  close $s;
+  chmod 0755, "$fake/tools/run-dist-t.pl", "$fake/tools/cpan-scoreboard.pl";
+  my $fd = "$tmp/fake-dist";
+  mkdir $fd; mkdir "$fd/t";
+  for my $f (qw(unread-met.t unread-none.t abort-skip.t)) { open my $fh, '>', "$fd/t/$f" or die; close $fh }
+  my $out = `perl \Q$fake/tools/cpan-scoreboard.pl\E --jobs 1 --tsv \Q$tmp/fake.tsv\E --rows \Q$tmp/fake.rows.tsv\E \Q$fd\E 2>&1`;
+  my %tsv = map { chomp; my @f = split /\t/; ($f[1] => join('/', @f[2 .. 4])) }
+            do { open my $f, '<', "$tmp/fake.tsv" or die "no table: $out"; grep { /\S/ } <$f> };
+  my @rl = do { open my $f, '<', "$tmp/fake.rows.tsv" or die; grep { /\S/ && !/^#/ } <$f> };
+  chomp @rl;
+  my %rows; push @{ $rows{ (split /\t/)[1] } }, join("\t", (split /\t/, $_, -1)[2 .. 5]) for @rl;
+  is($tsv{'unread-met.t'}, 'PARTIAL/2/0', 'a reader give-up after a met plan is never PASS');
+  is_deeply($rows{'unread-met.t'}, ["0\t*PLAN*\tran 2 of 2, rc 0, unreadable-form: READ error at N: too many colons\t2 row(s)"],
+            '... its *PLAN* row carries the give-up text');
+  is_deeply($rows{'unread-none.t'}, ["0\t*FILE*\tno TAP rows (rc=0), unreadable-form: READ error at N: too many colons\tTAP rows"],
+            'a reader give-up before any row: the *FILE* row carries the give-up text');
+  is($tsv{'abort-skip.t'}, 'FAIL/0/0', 'a file that aborted a form and then skipped is FAIL, never SKIP (perl skips it)');
+  is_deeply($rows{'abort-skip.t'}, ["0\t*FILE*\t1..0 # SKIP why (rc=0)\t0 row(s)", "0\t*ABORT*\taborted-forms:1: boom\tno aborted form"],
+            '... with its *ABORT* row (the cell has no trailing blank)');
+  # --diff: an *ABORT* row whose text moved prints a MISMATCH line.
+  my $mb = "$tmp/mismatch.rows.tsv";
+  open my $mf, '>', $mb or die;
+  print $mf "fake-dist\tabort-skip.t\t0\t*ABORT*\taborted-forms:2: boom\tno aborted form\t#999 (a cause)\n";
+  close $mf;
+  my $d = `perl \Q$root/tools/cpan-scoreboard.pl\E --diff \Q$mb\E \Q$tmp/fake.rows.tsv\E 2>&1`;
+  like($d, qr/^MISMATCH \*ABORT\* fake-dist abort-skip\.t: blessed 'aborted-forms:2: boom', now 'aborted-forms:1: boom'$/m,
+       'an *ABORT* row whose count or condition moved prints a MISMATCH line');
 }

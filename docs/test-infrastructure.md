@@ -203,11 +203,16 @@ CPAN-R) or `tools/ir-conform`: they measure the product.  The full rule:
 
 ---
 
-## How a MEASUREMENT runner loads the generated CL (task #467, s434)
+## How a MEASUREMENT runner loads the generated CL (task #467, s434; the board since s550d, #6371)
 
-**Rule: both measurement runners load the emitted CL with
-`pcl::p-load-with-recovery`; a program (`./runpcl`, a user's own SBCL) uses a
-plain load.**
+**Rule: all three measurement runners -- `tools/sweep-perl-tests.pl` (the
+sweep), `tools/run-perl-suite.pl` (the companion) and `tools/run-dist-t.pl`
+(the CPAN board, since s550d) -- load the emitted CL with
+`pcl::p-load-with-recovery`; a program (`./runpcl`, `./pcl`,
+`tools/everyday-smoke.pl`, a user's own SBCL) and the held-out samples
+(`tools/rosetta-corpus`: Rosetta, PWC, PWC-IN, CPAN-R) use a plain load** --
+they measure identity with perl, and perl ends a program at its first
+uncaught die.
 
 `p-load-with-recovery` (`cl/pcl-test.lisp`) reads and evaluates the generated
 file **one top-level form at a time** and continues past an uncaught error in
@@ -247,6 +252,33 @@ finding, not a re-bless.
 
 Users stay on a plain load on purpose: recovery is a MEASUREMENT policy — it
 buys rows after a failure, which a harness wants and a program must not.
+
+**The board (s550d, #6371).**  `tools/run-dist-t.pl` was never converted: it
+`--load`ed the file, so a board file that died hid every row behind the die
+(measured on eight Moo files: five showed more rows under recovery, moo.t 4 ->
+8 of 8).  Since s550d it loads the TAP layer first (through the extension
+loader `use Test::More` itself calls, so the cached fasl and no style-warning
+noise; not `p-ensure-test-lib`, which would also mark a file that never said
+`use Test::More` as Test::Builder's) and then `p-load-with-recovery`.  The two
+runners that read the recovery's lines read them through ONE module,
+`tools/lib/PCLRecovery.pm` (rule 11): the count of aborted forms, the first
+condition cleaned to be stable between runs (up to three lines, cut at the
+next TAP line, hex addresses and digits normalised, a deep path to its
+basename, 90 characters), the reader's give-up.  On the board a file with an
+aborted form gets ONE `*ABORT*` row and can never read PASS or SKIP; a give-up
+is written on its `*PLAN*` / `*FILE*` row (`docs/failure-cause-classes.md`
+"The CPAN board").  The recovery's lines are on stderr, which the board never
+parses (#3241), and on stdout only when the program dup'ed STDERR onto it
+(read too; the `^;` filter keeps them out of the TAP).
+
+**The blind spot both runners share:** the recovery writes on the program's
+CURRENT `*error-output*`, so a file that re-points STDERR into a FILE (`open
+STDERR, '>', $tmp` -- Log-Log4perl does it in seven test files and reads the
+file back) sends every later recovery line there: no runner sees it, and the
+file reads as if no form had aborted.  Closing it is a `cl/` change (the
+loader writing its own lines to the stream it started with), not taken in
+s550d; the board's run-to-run diff catches the case (a file whose rows grew
+with no `*ABORT*` row).
 
 **The signature has a 90-character budget, and a path can eat all of it.**
 Since the s435 announce→DIE flip the commonest aborted-form condition is the

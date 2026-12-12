@@ -106,6 +106,24 @@
 #
 # (`of no plan` / `a plan` when no plan line was printed; R = SBCL's exit, or
 # 124 for a timeout).  A file that ran NO rows keeps its `*FILE*` row instead.
+#
+# THE ABORTED FORM (s550d, #6371): tools/run-dist-t.pl loads with RECOVERY, so
+# a die no longer ends the file -- the rows behind it run (ok and not ok).  A
+# file whose load aborted one or more top-level forms can NEVER read PASS
+# (nor SKIP): it gets ONE synthetic row, whatever else it has,
+#
+#   dist <TAB> t-file <TAB> 0 <TAB> *ABORT* <TAB> aborted-forms:N: FIRST <TAB> no aborted form
+#
+# (FIRST = the first abort's condition, cleaned as the companion cleans it --
+# tools/lib/PCLRecovery.pm -- so the text is stable between runs).  `*ABORT*`
+# and `*PLAN*` are independent keys: a file that aborts once and then runs
+# every planned row (exiting with the TAP verdict) has `*ABORT*` alone; one
+# that aborts and runs short has both; one that aborts and prints no row at
+# all has `*ABORT*` beside its `*FILE*` row.  The reader GIVING UP (`; PCL
+# recovery: unreadable form, stopping`: nothing after it was read) is written
+# on the `*PLAN*` / `*FILE*` row's got text (`..., unreadable-form: WHY`), and a
+# file whose plan was met before it still gets that `*PLAN*` row -- never
+# silence.
 
 use strict;
 use warnings;
@@ -195,11 +213,12 @@ if (@ARGV && $ARGV[0] eq '--diff') {
     }
     # A *PLAN* row in both files whose shortfall text MOVED (ran 8 -> ran 1):
     # neither NEW nor FIXED, and it is the line that says a file stops earlier.
+    # The same for an *ABORT* row whose count or first condition moved (#6371).
     for my $k (sort keys %$base) {
         my ($b, $c) = ($base->{$k}, $cur->{$k});
-        next unless $c && $b->{desc} eq '*PLAN*' && $c->{got} ne $b->{got};
-        printf "MISMATCH *PLAN* %s %s: blessed '%s', now '%s'\n",
-               $b->{dist}, $b->{file}, $b->{got}, $c->{got};
+        next unless $c && $b->{desc} =~ /^\*(?:PLAN|ABORT)\*\z/ && $c->{got} ne $b->{got};
+        printf "MISMATCH %s %s %s: blessed '%s', now '%s'\n",
+               $b->{desc}, $b->{dist}, $b->{file}, $b->{got}, $c->{got};
     }
 
     # LOST — baseline PASSING rows the current run did not produce.  Row files
@@ -390,24 +409,35 @@ sub run_one {
   # not short.
   my ($sbcl_rc, $sig, $verdict) =
     ($out =~ /^SBCL\t(\d+)\t(\d+)(?:\t(\d))?$/m) ? ($1, $2, $3 // 0) : (undef, 0, 0);
+  # The recovery load's verdict (#6371; tools/lib/PCLRecovery.pm's texts,
+  # written by run-dist-t.pl): the aborted forms and the reader's give-up.
+  my ($aborted, $abort_text, $unreadable) = (0, '', '');
+  ($aborted, $abort_text, $unreadable) = ($1, $2, $3)
+    if $out =~ /^RECOVERY\t(\d+)\t([^\t\n]*)\t([^\t\n]*)$/m;
+  s/\s+\z// for $abort_text, $unreadable;   # a cell edited by hand: no trailing blank
   my $short = shortfall($ok + $notok, $plan, $skip,
-                        $rc == 124 ? 124 : ($sbcl_rc // $rc), $rc != 124 && $verdict);
+                        $rc == 124 ? 124 : ($sbcl_rc // $rc), $rc != 124 && $verdict,
+                        $unreadable);
   my $class = $ok == 0                         ? 'FAIL'
-            : ($notok || $rc != 0 || length $short) ? 'PARTIAL'
+            : ($notok || $rc != 0 || length $short || $aborted) ? 'PARTIAL'
             :                                    'PASS';
   # SKIP (#4160): a file perl skips TOO is not a failure -- and only then:
   # PCL's skip_all alone is FAIL, because PCL skipping a file perl runs is a
   # divergence (a module PCL cannot load, a feature probe answering wrong).
+  # A file whose load aborted a form (or whose reader gave up) is not a
+  # skip: the die, not the skip, is its story (#6371).
   $class = 'SKIP' if $class eq 'FAIL' && $ok + $notok == 0 && length($skip)
-                     && defined $perl[1] && length $perl[1];
+                     && defined $perl[1] && length $perl[1]
+                     && !$aborted && !length $unreadable;
   $class = 'FAIL' if $rc == 124;   # timeout
   open my $rf, '>', "$tmp/$w->{idx}.rows" or return undef;
   print $rf "$_\n" for ($out =~ /^ROW\t([^\n]*)$/mg);
   close $rf;
   return [$w->{dist}, t_name($w->{t}, $w->{dist}), $class, $ok, $notok, $rc,
-          $w->{idx}, $plan, $skip, $sig, $short, map { $_ // '' } @perl];
+          $w->{idx}, $plan, $skip, $sig, $short, (map { $_ // '' } @perl),
+          $aborted, $abort_text, $unreadable];
 }
-use constant NFIELDS => 17;   # the result line's fields (11 + the oracle's 6)
+use constant NFIELDS => 20;   # the result line's fields (11 + the oracle's 6 + the recovery's 3)
 
 # A dist's t-files, RECURSIVELY and sorted (Type-Tiny keeps 371 of its 375
 # in subdirectories, s518e), and the NAME a row carries: the path under t/
@@ -436,15 +466,18 @@ sub t_name {
 }
 
 # The shortfall text for a file that RAN rows (see the header, #3241): '' when
-# the plan is met and the exit is clean, else "ran M of N, rc R".
+# the plan is met and the exit is clean, else "ran M of N, rc R".  A reader
+# give-up (#6371: nothing after that point was read) is never a met plan: the
+# text then always exists and ends ", unreadable-form: WHY".
 sub shortfall {
-  my ($ran, $plan, $skip, $exit, $verdict) = @_;
+  my ($ran, $plan, $skip, $exit, $verdict, $unreadable) = @_;
   return '' if $ran == 0;                       # the *FILE* row's case
   my $planned = (defined $plan && length $plan) ? $plan : undef;
-  return '' if defined $planned && $ran == $planned && (!$exit || $verdict);
-  return '' if length($skip // '');             # 1..0 # SKIP after rows: not a plan
-  return sprintf 'ran %d of %s, rc %d', $ran,
-                 defined $planned ? $planned : 'no plan', $exit // 0;
+  my $unread = length($unreadable // '') ? ", $unreadable" : '';
+  return '' if !length $unread && defined $planned && $ran == $planned && (!$exit || $verdict);
+  return '' if !length $unread && length($skip // '');   # 1..0 # SKIP after rows: not a plan
+  return sprintf 'ran %d of %s, rc %d%s', $ran,
+                 defined $planned ? $planned : 'no plan', $exit // 0, $unread;
 }
 
 sub spawn_one {
@@ -541,17 +574,21 @@ sub row_desc {
 sub file_rows {
   my ($r) = @_;
   my (undef, undef, undef, $ok, $notok, $rc, $idx, $plan, $skip, undef, $short) = @$r;
+  my ($aborted, $abort_text, $unreadable) = @$r[17 .. 19];
   my @out;
   if (open my $rf, '<', "$tmp/$idx.rows") {
     while (my $l = <$rf>) { chomp $l; push @out, [ split /\t/, $l, 5 ] }
     close $rf;
   }
+  # A load that aborted a form (#6371): ONE row, whatever else the file has.
+  unshift @out, [0, '*ABORT*', $abort_text, 'no aborted form'] if $aborted;
   if ($ok == 0 && $notok == 0) {
     # No TAP at all: the file's story is "it did not run", and without a
     # synthetic row it would be invisible in a file of failing assertions.
     # A SKIP file keeps its row too: the blessed PERL-SKIP row is its record,
     # and dropping the row would read as FIXED in every --diff.
     my $what = length($skip // '') ? "1..0 $skip (rc=$rc)" : "no TAP rows (rc=$rc)";
+    $what .= ", $unreadable" if length($unreadable // '');   # the reader gave up (#6371)
     unshift @out, [0, '*FILE*', $what, (defined $plan && length $plan) ? "$plan row(s)" : 'TAP rows'];
   } elsif (length($short // '')) {
     # It ran rows and stopped short of its plan, or exited non-zero (#3241).
@@ -602,6 +639,13 @@ sub split_file {
   for my $row (file_rows($r)) {
     my $c = $cause{"$base\t$file\t$row->[1]"};
     my $g = defined $c ? PCLCauses::class_group(PCLCauses::cause_class($c)) : 'unblessed';
+    # An aborted form (#6371) is no assertion and hides none (a shortfall
+    # behind it is its *PLAN* row's): counted on its own.
+    if ($row->[1] eq '*ABORT*') {
+      $hid->{abort}++;
+      $hid->{abort_ours}++ if $g eq 'ours';
+      next;
+    }
     if ($row->[1] eq '*FILE*' || $row->[1] eq '*PLAN*') {
       next if $class eq 'SKIP';
       my $n = 0;
@@ -642,8 +686,10 @@ sub mismatch_file {
 sub split_text {
   my ($s, $h) = @_;
   my $t = join(' / ', map { sprintf '%d %s', $s->{$_} // 0, $_ } grep { $_ ne 'unread' || $s->{$_} } @SPLIT);
-  return sprintf "not ok rows: %s; + %d assertion(s) never reached behind %d whole-file row(s) (%d of them ours)",
-                 $t, $h->{rows} // 0, $h->{files} // 0, $h->{ours} // 0;
+  return sprintf("not ok rows: %s; + %d assertion(s) never reached behind %d whole-file row(s) (%d of them ours)",
+                 $t, $h->{rows} // 0, $h->{files} // 0, $h->{ours} // 0)
+       . ($h->{abort} ? sprintf("; %d file(s) with an aborted form (%d of them ours)",
+                                $h->{abort}, $h->{abort_ours} // 0) : '');
 }
 
 for my $dist (sort keys %by_dist) {
@@ -666,7 +712,7 @@ for my $dist (sort keys %by_dist) {
   $grand{$_} += $n{$_} for @VERDICTS;
   $grand{files} += $total;
   $gsplit{$_} += $split{$_} // 0 for @SPLIT;
-  $ghid{$_} += $hid{$_} // 0 for qw(rows files ours);
+  $ghid{$_} += $hid{$_} // 0 for qw(rows files ours abort abort_ours);
   $grand_bad += $n{FAIL};   # FAIL alone: a SKIP file is not a failure
 }
 printf "\n== TOTAL: %d PASS / %d PARTIAL / %d FAIL / %d SKIP of %d file(s); %d ok, %d not ok\n",
@@ -707,7 +753,8 @@ if (defined $rows_file) {
   open my $fh, '>', $rows_file or die "open $rows_file: $!\n";
   printf $fh "# cpan-board ROW-level failures — one line per FAILING assertion, plus one\n"
            . "#   `*FILE*` row per t-file that produced no TAP rows at all, and one\n"
-           . "#   `*PLAN*` row per t-file that ran rows but missed its plan or exited non-zero.\n"
+           . "#   `*PLAN*` row per t-file that ran rows but missed its plan or exited non-zero,\n"
+           . "#   and one `*ABORT*` row per t-file whose recovery load aborted a top-level form.\n"
            . "# Columns: dist, t-file, num, description, got, expected [, cause]\n"
            . "# Join key: (dist, t-file, description) — never the number (#1041).\n"
            . "# Written by tools/cpan-scoreboard.pl --rows, tree %s, %04d-%02d-%02d, perl %vd\n"
