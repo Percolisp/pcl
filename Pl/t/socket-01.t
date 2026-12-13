@@ -131,4 +131,64 @@ test_sock('connect to a closed port fails and sets $!',
      my $ok = connect($cli, sockaddr_in($port, INADDR_LOOPBACK));
      print "connect_failed ", ($ok ? 0 : 1), "\n";');
 
+# --- core Net::Ping's import list (#6146, s550f) -----------------------------
+# Net::Ping's own `use Socket` lines, then the :addrinfo tag and the numeric
+# getaddrinfo / getnameinfo shapes it calls (no name or service database: the
+# answers do not depend on the machine).  A name Socket lacks still dies at
+# the import, naming it.
+test_sock('Socket exports what core Net::Ping imports (IP_TOS IP_TTL getnameinfo, :addrinfo)',
+    'use Socket 2.007;
+     use Socket qw( SOCK_DGRAM SOCK_STREAM SOCK_RAW AF_INET PF_INET IPPROTO_TCP
+                    SOL_SOCKET SO_ERROR SO_BROADCAST IPPROTO_IP IP_TOS IP_TTL
+                    inet_ntoa inet_aton getnameinfo sockaddr_in );
+     use Socket qw(:addrinfo IPPROTO_ICMP unpack_sockaddr_in);
+     print join(" ", IP_TOS, IP_TTL, IPPROTO_ICMP, AI_NUMERICHOST, AI_PASSIVE,
+                NI_NUMERICHOST, NI_NUMERICSERV, NIx_NOSERV, EAI_NONAME), "\n";
+     my $sa = sockaddr_in(80, inet_aton("127.0.0.1"));
+     my ($err, $host, $serv) = getnameinfo($sa, NI_NUMERICHOST | NI_NUMERICSERV);
+     print "gni err=[", $err + 0, "|$err] $host $serv\n";
+     ($err, $host, $serv) = getnameinfo($sa, NI_NUMERICHOST, NIx_NOSERV);
+     print "gni noserv $host ", defined $serv ? "d" : "u", "\n";
+     my ($e2, @r) = getaddrinfo("127.0.0.1", 80, { socktype => SOCK_STREAM, flags => AI_NUMERICHOST });
+     my ($p, $a) = unpack_sockaddr_in($r[0]{addr});
+     print "gai err=[", $e2 + 0, "] n=", scalar(@r), " $r[0]{family} $r[0]{socktype} $r[0]{protocol} ", inet_ntoa($a), ":$p\n";
+     my ($e3) = getaddrinfo("no.such.invalid", 80, { flags => AI_NUMERICHOST });
+     print "gai bad=[", $e3 + 0, "|$e3]\n";
+     print "def ", (defined &Socket::EAI_BADHINTS ? 1 : 0), " exists ", (exists &Socket::EAI_BADHINTS ? 1 : 0), "\n";
+     eval "use Socket qw(NO_SUCH_NAME); 1" or print "import: ", $@ =~ /"NO_SUCH_NAME" is not exported by the Socket module/ ? "dies" : "?", "\n";');
+
+# --- a read after a REFUSED non-blocking connect (#6146, s550f) -------------
+# Net::Ping's tcp ping connects non-blocking and reads one byte: the refusal
+# arrives as the read's errno.  sysread / read / readline set $! to
+# ECONNREFUSED as perl does (it was left 0); getc's failure is EBADF, perl's
+# do_eof exit.
+test_sock('a read after a refused non-blocking connect sets $! (sysread read readline; getc EBADF)',
+    'use Socket;
+     use Fcntl qw(F_GETFL F_SETFL O_NONBLOCK);
+     use POSIX qw(ECONNREFUSED EBADF);
+     socket(my $srv, PF_INET, SOCK_STREAM, getprotobyname("tcp")) or die;
+     bind($srv, sockaddr_in(0, INADDR_LOOPBACK)) or die;
+     listen($srv, 1) or die;
+     my ($port) = sockaddr_in(getsockname($srv));
+     close $srv;
+     sub refused {
+       socket(my $fh, PF_INET, SOCK_STREAM, getprotobyname("tcp")) or die;
+       fcntl($fh, F_SETFL, fcntl($fh, F_GETFL, 0) | O_NONBLOCK);
+       connect($fh, sockaddr_in($port, INADDR_LOOPBACK));
+       my $w = ""; vec($w, fileno($fh), 1) = 1;
+       select(undef, my $wo = $w, undef, 2);
+       return $fh;
+     }
+     my $buf;
+     my $s = refused(); $! = 0; my $r = sysread($s, $buf, 1);
+     print "sysread ", defined $r ? $r : "u", " refused=", ($! == ECONNREFUSED ? 1 : 0), "\n";
+     $! = 0; $r = sysread($s, $buf, 1);
+     print "again ", defined $r ? $r : "u", " errno=", $! + 0, "\n";
+     $s = refused(); $! = 0; $r = read($s, $buf, 4);
+     print "read ", defined $r ? $r : "u", " refused=", ($! == ECONNREFUSED ? 1 : 0), "\n";
+     $s = refused(); $! = 0; my $l = <$s>;
+     print "readline ", defined $l ? "d" : "u", " refused=", ($! == ECONNREFUSED ? 1 : 0), "\n";
+     $s = refused(); $! = 0; my $c = getc($s);
+     print "getc ", defined $c ? "d" : "u", " ebadf=", ($! == EBADF ? 1 : 0), "\n";');
+
 done_testing();

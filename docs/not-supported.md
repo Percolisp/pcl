@@ -6058,7 +6058,14 @@ printed (the requirement's own message is).
 Core modules require a Socket version (`IO::Socket` 1.3, `IO::Socket::IP`
 1.97, `Net::Ping` 2.007), and since s550f the requirement is checked
 (#1689), so the shim carries perl 5.40's `$VERSION`.  Its export list is a
-SUBSET of that version's (40 of perl's 310 names at s550f; member 4 of s550f
-added what core Net::Ping imports): a name it lacks dies at the IMPORT,
-naming the name (`"X" is not exported by the Socket module`) -- loudly, never
-silently.
+SUBSET of that version's (79 of perl's 310 names since s550f member 4, which
+added what core Net::Ping imports -- `IP_TOS`, `IP_TTL`, `IPPROTO_ICMP`,
+`IPPROTO_IPV6` and the whole `:addrinfo` tag; 40 before): a name it lacks
+dies at the IMPORT, naming the name (`"X" is not exported by the Socket
+module`) -- loudly, never silently.  `getaddrinfo` / `getnameinfo` answer
+for IPv4 only, over the core host and service databases: an IPv6 address (a
+literal, a family-10 hint, an AF_INET6 sockaddr) DIES at the call with a
+`Socket::NAME: IPv6 is not supported` text.  The four deprecated IDN flags
+and the two error codes Linux does not define (`EAI_BADHINTS`,
+`EAI_PROTOCOL`) die at the call with perl's own texts, and any other unknown
+`Socket::NAME` dies as perl's AUTOLOAD does.

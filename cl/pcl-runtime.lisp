@@ -25606,10 +25606,31 @@ would consume, so it dies naming the stream (rule 12)."
   "Perl binmode — bareword filehandle is auto-quoted."
   `(%p-binmode-impl (%p-fh-arg ,fh) ,@args))
 
-(defun %p-read-fail (stream &optional (errno sb-posix:eisdir))
+(defun %p-condition-errno (c)
+  "The errno an SBCL fd-stream error C reports, or NIL.  SBCL's read error
+   (sb-impl::simple-stream-perror) keeps no errno slot: its LAST format
+   argument is (strerror errno), so the number is found by matching that text
+   against strerror's table.  Exact, and on the failure path only -- where
+   re-reading the C errno could see a value clobbered after the failing call
+   (the #1237 ruling).  Anything else -- not an SBCL stream error, or a text
+   strerror does not produce -- is NIL: the caller then leaves `$!` alone."
+  (let ((text (and (typep c 'stream-error)
+                   (typep c 'simple-condition)
+                   (car (last (simple-condition-format-arguments c))))))
+    (when (stringp text)
+      (loop for n from 1 below 256
+            when (string= text (sb-int:strerror n)) return n))))
+
+(defun %p-read-fail (stream &optional condition)
   "A READ from STREAM failed at the OS level.  perl answers undef (or an empty
    record) AND sets `$!`; PCL used to answer only the first half, so `$!` kept
    whatever the previous operation had left.
+
+   CONDITION, when the caller passes the stream error it caught, names the
+   errno of any OTHER failing read(2): a socket whose non-blocking connect was
+   refused reports ECONNREFUSED at its first read, and perl's `$!` says so
+   (probed 5.40.3, task #6146: core Net::Ping's tcp ping reads it).  It is
+   decoded by %p-condition-errno; the directory test below still comes first.
 
    THE ONE ERRNO PCL CAN NAME EXACTLY IS EISDIR, and it is the one that costs
    rows.  On Linux `open F, '.'` SUCCEEDS — O_RDONLY on a directory is legal —
@@ -25621,23 +25642,22 @@ would consume, so it dies naming the stream (rule 12)."
    pays nothing and there is no per-handle flag to keep in step with reopens
    and dups.  Re-reading the C `errno` instead is what s470bs ruled out: an
    allocation between the failing call and the read can clobber it.  Any other
-   read failure leaves `$!` alone — which is what PCL did for every one of
-   them before — rather than inventing a number perl does not report.
+   read failure whose CONDITION names no errno (or a caller that passes none)
+   leaves `$!` alone, rather than inventing a number perl does not report.
 
-   ERRNO is what THIS entry reports for that directory, because they do not
-   all agree: sysread, read, readline and a list-context slurp say EISDIR,
-   and `getc` says EBADF — measured with `$!` cleared AFTER the open, since
-   perl's own open leaves ENOTTY/EBADF behind from its isatty probe and a
-   sloppy probe reads that instead.  perl's getc takes its \"handle is not
-   open for reading\" exit, which is a SETERRNO(EBADF); the caller names its
-   own answer rather than this helper guessing one for it.
+   sysread, read, readline and a list-context slurp say EISDIR for that
+   directory; `getc` is NOT a caller: it says EBADF for every failing read
+   (its \"handle is not open for reading\" exit, SETERRNO(EBADF)) -- measured
+   with `$!` cleared AFTER the open, since perl's own open leaves ENOTTY/EBADF
+   behind from its isatty probe and a sloppy probe reads that instead.
 
    Always returns NIL, so a caller can end with `(%p-read-fail s)`."
-  (let ((fd (and stream (%p-fd-of-stream stream))))
-    (when fd
-      (let ((st (ignore-errors (sb-posix:fstat fd))))
-        (when (and st (sb-posix:s-isdir (sb-posix:stat-mode st)))
-          (%p-io-errno-fail errno)))))
+  (let* ((fd (and stream (%p-fd-of-stream stream)))
+         (st (and fd (ignore-errors (sb-posix:fstat fd)))))
+    (if (and st (sb-posix:s-isdir (sb-posix:stat-mode st)))
+        (%p-io-errno-fail sb-posix:eisdir)
+        (let ((os (and condition (%p-condition-errno condition))))
+          (when os (%p-set-errno os)))))
   nil)
 
 (defun %p-read-impl (fh buf len &optional offset (reader #'read-sequence))
@@ -25685,7 +25705,7 @@ would consume, so it dies naming the stream (rule 12)."
                 (box-set buf data)))
           got)
       ((or p-exception p-die-error) (e) (error e))  ; a perl die (#2062 #5380)
-      (error () (%p-read-fail (p-get-stream fh)) *p-undef*))))
+      (error (c) (%p-read-fail (p-get-stream fh) c) *p-undef*))))
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (defun %p-once-place-form (place fn)
@@ -27533,7 +27553,10 @@ would consume, so it dies naming the stream (rule 12)."
         ;; the caller's, not a read failure — %p-read-impl re-raises it the
         ;; same way (rule 11).
         ((or p-exception p-die-error) (e) (error e))  ; a perl die (#2062 #5380)
-        (error () (%p-read-fail stream sb-posix:ebadf))))))
+        ;; A FAILING read is EBADF too, whatever read(2) said: the same
+        ;; do_eof exit (a directory, #1237; a refused socket's ECONNREFUSED,
+        ;; probed 5.40.3 for #6146) -- so getc does not ask %p-read-fail.
+        (error () (%p-io-errno-fail sb-posix:ebadf))))))
 
 (defmacro p-getc (&rest args)
   "Perl getc — bareword filehandle is auto-quoted."
@@ -27597,7 +27620,8 @@ would consume, so it dies naming the stream (rule 12)."
         r)
     ;; Any stream error (e.g. reading from a directory) → nil like perl, AND
     ;; `$!` set the way perl sets it: %p-read-fail names EISDIR for a
-    ;; directory handle and leaves $! alone for anything else (task #1237).
+    ;; directory handle (task #1237) and the condition's own errno for any
+    ;; other failing read(2) -- a refused socket's ECONNREFUSED (#6146).
     ;; The second value T says the nil is a FAILURE, not end of file: slurp
     ;; mode's empty first record is an EOF answer only (task #660; perl's
     ;; PerlIO_error test in do_readline).
@@ -27606,8 +27630,7 @@ would consume, so it dies naming the stream (rule 12)."
     ;; timeout of perlfunc (#2260 / #5380, s543l: it was swallowed, the read
     ;; went on and the eval completed with $@ empty).
     ((or p-exception p-die-error) (e) (error e))
-    (stream-error () (values (%p-read-fail stream) t))
-    (error () (values (%p-read-fail stream) t))))
+    (error (c) (values (%p-read-fail stream c) t))))
 
 (defun %p-read-record-1 (stream sep)
   "%p-read-record's record rule, with no error handling of its own."
