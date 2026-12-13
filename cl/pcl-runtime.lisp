@@ -19811,17 +19811,18 @@ what changes is that the element is the raw counter rather than a fresh box."
        (when ,target (p-goto-sub ,target)))))
 
 (defun p-goto-unlowered (label)
-  "Perl `goto LABEL` that the compiler could not lower (#2013): a FORWARD
-   goto to a label of an enclosing statement list when a `local` or a
-   declaration it cannot hoist stands between the goto and the label, or a
-   label between them is also reached by a goto from after it (the forward
-   catch would cut that label's tagbody), so no `catch` encloses the goto
-   (ir-spec 6.4).  It is NOT a `(go)` -- the label's
-   tagbody opens only at the label, so that would be an SBCL compile error
+  "Perl `goto LABEL` that the compiler could not lower (#2013): a goto to a
+   label whose tagbody is not open where the goto stands and that no `catch`
+   encloses (ir-spec 6.4): a `local` or a declaration the hoist cannot take stands
+   between, a label between is also reached by a goto from after it (the
+   forward catch would cut its tagbody), the goto sits before a goto into a
+   nested block of the same list, or the label is in another package section
+   of the file (another top-level form).  It is NOT a `(go)` -- the label's
+   tagbody is not open there, so that would be an SBCL compile error
    losing the whole form.  An effect-only miss (rule 12's boundary, as the
    computed-label goto above): it names itself on stderr and execution falls
    through past the goto (docs/not-supported.md ns-goto-forward-unlowered)."
-  (%p-diag "PCL: goto ~A jumps forward past a `local` or a declaration PCL cannot hoist, or across a label another goto jumps back to -- execution falls through (docs/not-supported.md).~%"
+  (%p-diag "PCL: goto ~A is a jump PCL cannot lower here -- execution falls through (docs/not-supported.md ns-goto-forward-unlowered).~%"
            label)
   nil)
 

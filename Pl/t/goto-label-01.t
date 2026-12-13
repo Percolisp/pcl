@@ -62,7 +62,7 @@ sub test_transpile {
     is(run_cl($cl), run_perl($code), $name);
 }
 
-plan tests => 28;
+plan tests => 30;
 
 # Forward error-goto inside a sub, jumped to from inside an if branch.
 test_transpile('forward goto to error label inside sub',
@@ -205,7 +205,7 @@ test_transpile('#2013 a forward goto to a label glued onto a loop',
     my $code = 'our $h = 0; sub f { my $k = shift; if ($k) { goto OUT } local $h = 1; my @l = (1);'
              . ' OUT: return "k=$k"; } print f(0), " ", f(1), "\n";';
     my $out = eval { run_cl(Pl::Parser2->parse_code($code)) } // "transpile died: $@";
-    ok($out =~ /^PCL: goto OUT jumps forward past a `local` or a declaration PCL cannot hoist/m
+    ok($out =~ /^PCL: goto OUT is a jump PCL cannot lower here -- execution falls through/m
        && $out =~ /^k=0 k=1$/m && $out !~ /nonexistent tag|compiled-program-error|died/,
        '#2013 a goto past a local is announced and falls through') or diag $out;
 }
@@ -217,7 +217,34 @@ test_transpile('#2013 a forward goto to a label glued onto a loop',
     my $code = 'print "a\n"; goto M; print "fall\n"; B: print "x\n"; M: print "b\n";'
              . ' goto B if 0; print "end\n";';
     my $out = eval { run_cl(Pl::Parser2->parse_code($code)) } // "transpile died: $@";
-    ok($out =~ /^PCL: goto M jumps forward past .* or across a label another goto jumps back to/m
+    ok($out =~ /^PCL: goto M is a jump PCL cannot lower here -- execution falls through/m
        && $out =~ /^end$/m && $out !~ /nonexistent tag|compiled-program-error|died/,
        '#2013 a forward goto across a label reached backward is announced and falls through') or diag $out;
+}
+# And two shapes where the goto's label is outside every list the wraps see
+# (s550f; before: a bare `(go)` and SBCL's compiled-program-error backtrace;
+# the base refused the whole file): the label in ANOTHER package section of
+# the file (each section is its own top-level form), and a forward goto in
+# the statements before a goto into a nested block of the same list.
+{
+    my $code = 'print "a\n"; goto M; print "fall\n"; { package Foo; print "in Foo\n"; } M: print "b\n";'
+             . ' goto N; package Bar; print "in Bar\n"; package main; N: print "end\n";';
+    # the whole pl2cl pipeline: a program of several package sections needs
+    # its package preamble, which run_cl's bare parse_code text has not
+    require File::Temp;
+    my ($ph, $pf) = File::Temp::tempfile(SUFFIX => '.pl', UNLINK => 1);
+    print $ph $code; close $ph;
+    my $cl = PCLCore::transpile("$FindBin::Bin/../../pl2cl --no-cache $pf");
+    my $out = run_cl($cl);
+    ok($out =~ /^PCL: goto M is a jump PCL cannot lower here/m && $out =~ /^PCL: goto N is a jump PCL cannot lower here/m
+       && $out =~ /^in Bar$/m && $out =~ /^end$/m && $out !~ /nonexistent tag|compiled-program-error|died/,
+       '#2013 a goto to a label of another package section is announced and falls through') or diag $out;
+}
+{
+    my $code = '$n = 0; print "a\n"; goto M; print "fall\n"; goto L if $n; if ($n) { L: print "in L\n"; }'
+             . ' M: print "end\n";';
+    my $out = eval { run_cl(Pl::Parser2->parse_code($code)) } // "transpile died: $@";
+    ok($out =~ /^PCL: goto M is a jump PCL cannot lower here/m
+       && $out =~ /^end$/m && $out !~ /nonexistent tag|compiled-program-error|died/,
+       '#2013 a forward goto before a goto into a nested block is announced and falls through') or diag $out;
 }

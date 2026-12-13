@@ -4880,7 +4880,11 @@ Composition rules (what a port must reproduce):
   OUTER variable).
   The wraps also decline when a label between a forward goto and its target
   is reached by a goto from AFTER it (`goto M; B: ... M: ... goto B`): the
-  forward catch would cut B's tagbody.
+  forward catch would cut B's tagbody.  And no wrap reaches a label of
+  ANOTHER package section (each section is its own top-level form): the
+  section loop registers the other sections' labels as not open while a
+  section is lowered, and a list registers its labels BEFORE the #1747
+  nested-block hooks, whose prefix list does not hold them (s550f).
 - **Decided once (#2013, s550f)**: every goto site is lowered by ONE rule in
   ExprToCL, from two facts the statement lowering publishes: a catch tag
   registered for the label (`_catch_labels`) → `(throw TAG nil)`; else the

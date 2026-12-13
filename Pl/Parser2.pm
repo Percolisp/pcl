@@ -2801,8 +2801,21 @@ sub parse {
   }
 
   # ---- Lower each segment into a section record.
+  # #2013 (s550f): the goto labels of every segment's statement list.  A
+  # section is its own top-level form, so no catch or tagbody can reach a
+  # label of ANOTHER section: while a segment is lowered, the other
+  # segments' labels are registered as not open (_goto_fwd), and a `goto` to
+  # one is the announced fall-through, never a `(go)` with no tag (a forward
+  # goto across a file-level `package` switch or a `{ package P; ... }` block).
+  my @seg_labels = map {
+    my @k = $self->_split_stmts($_->{stmts});
+    [ map { $_->[1] } $self->_goto_labels([undef, @k]) ];
+  } @segments;
   my @sections;
-  for my $seg (@segments) {
+  for my $si (0 .. $#segments) {
+    my $seg = $segments[$si];
+    my @other = map { @{ $seg_labels[$_] } } grep { $_ != $si } 0 .. $#segments;
+    local @{ $self->{_goto_fwd} //= {} }{ @other } = (1) x @other;
     $self->_check_sub_captures($seg->{stmts});
     $self->cur_pkg($seg->{pkg});
     $self->_set_cur_package($seg->{pkg});
@@ -11330,18 +11343,22 @@ sub _lower_block_1 {
   my @s = Pl::Stmt::lowered_statements($stmts);
   return () unless @s;
 
-  # -- #1747 goto into a nested block: the common level, then the path.
-  if (my @f = $self->_goto_nested_fire(\@s, $vi, $tail_ctx))  { return @f }
-  if (my @f = $self->_goto_dispatch_hook(\@s, $vi, $tail_ctx)) { return @f }
-
   # The labels of this list after its first statement (a standalone `L:` or
   # one PPI glues onto a loop / bare block).  #2013: until a label's own
   # tagbody opens (_lower_label_stmt, _blk_compound) a `goto` to it is a
   # FORWARD goto -- registered here for ExprToCL's goto branch, which lowers
   # one with no catch around it as the announced fall-through, never as a
-  # `(go)` with no tag in scope (ir-spec 6.4 "decided once").
+  # `(go)` with no tag in scope (ir-spec 6.4 "decided once").  Registered
+  # BEFORE the #1747 hooks below: a forward goto in the prefix of a goto
+  # into a nested block names a label of THIS list that the hook's prefix
+  # list does not hold (s550f).
   my @labels = @s >= 2 ? $self->_goto_labels(\@s) : ();
   local @{ $self->{_goto_fwd} //= {} }{ map { $_->[1] } @labels } = (1) x @labels;
+
+  # -- #1747 goto into a nested block: the common level, then the path.
+  if (my @f = $self->_goto_nested_fire(\@s, $vi, $tail_ctx))  { return @f }
+  if (my @f = $self->_goto_dispatch_hook(\@s, $vi, $tail_ctx)) { return @f }
+
   if (@labels) {
     my @f = $self->_lower_goto_wraps(\@s, $vi, $tail_ctx, \@labels);
     return @f if @f;
