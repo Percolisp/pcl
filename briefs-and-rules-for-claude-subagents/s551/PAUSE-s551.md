@@ -89,3 +89,26 @@
 ## 02:50  CI of the -144 push is GREEN (run 49046323330, `5b51d05b`)
 * The proof #6480 asked for: the row passes on CI with the heap half free (494 MB needed, measured here).  The install
   matrix did not run (the merge touches none of its paths; its newest run stands).
+
+## 06:57  s550f reported MERGE-READY `56b520f3` (06:47) -- REVIEWED, SENT BACK for member 1 (#1689); the round is on its samples
+* My probes (`~/pcl-agent-scratch/s551/review/p-f/`, perl -> main -> tree): members 2-5 check out -- a forward goto
+  (its p2 / p3: main refuses the file, tree = perl), `open FH, MODE, @empty` (f3: main 9 lines wrong, tree = perl),
+  Socket / sockopt / Net::Ping (f4: main dies at the import, tree = perl, 21 lines), `caller` in a required / do
+  file (f5: main 16 lines wrong, tree 1 line: `caller(0)` inside a string eval at file level, the same on main,
+  under ns-caller-fidelity).
+* MEMBER 1 REGRESSES VALID ORDINARY CODE, so no merge: (1) `use Getopt::Long 2.24 qw(:config ...)` DIES on the tree
+  ("Invalid version format"), runs on main and perl -- the check reaches a defect that pre-exists
+  (`Getopt::Long->VERSION` dies on main too: a module's own `VERSION` method ending in `shift->SUPER::VERSION(@_)`);
+  (2) a shim whose `$VERSION` is absent or below perl 5.40.3's dies on a requirement perl meets (`use Cwd 3.0`,
+  `use Carp 1.52`; eleven shims by `p-f/shimver.pl`) -- the batch had LISTED that; (3) `use overload 1.0` dies on
+  main and tree.
+* **RULING (s551, for DECIDED at the merge): every shipped shim of a module perl 5.40.3 ships carries perl 5.40.3's
+  `$VERSION` of that module.**  PCL declares itself 5.40.3; the input is valid Perl (rule 9), so a version line perl
+  meets must pass; a shim that lacks one function of that version fails at that function, loudly, as today.  The
+  batch's "raise a version only when the shim is checked against that version's interface" is overruled.  Guard: a
+  static row with the table checked in (CI's perl is older) and an explicit exceptions list.
+* s550f was RESUMED BY MESSAGE (same session: that works) with the three fixes and the bars to re-take (targeted
+  gate, emission-ab over lib, companion one-file x3, everyday, the sweep, the full gate last).  Its other bars stand.
+* The round: companion and board halves done and committed in its worktree (WIP 1-4); board on -144 = 733 / 150 /
+  17 / 67 of 967, no verdict moved, 113,199 ok / 1,181 not ok (the #4643 flap files on their long face); the whole
+  CPAN-R run is queued (exclusive), PWC-A and PWC-IN after it.
