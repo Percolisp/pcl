@@ -4,17 +4,17 @@
 * PPI pull request #459: no comment since ours of 2026-12-12 10:26 (the go-ahead on the maintainer's rebase).  Nothing to do.
 * CI: the last SIX pushes are green (49029812860 .. 49031954061), the three that were in progress at the stop included.
   The #6480 row passed on them -- main needed 964 MB of the 1 GB heap, so a green run was luck, not a fix.
-* The box: up since the 21:00 reboot, no leg running, `HEAVY.holder` empty.  The owner at 02:2x: nobody else uses the
+* The box: up since the 21:00 reboot, no leg running, `HEAVY.holder` empty.  The owner at 02:13: nobody else uses the
   computer tonight -- the heavy queue's rules stay (slot 4 at 4 GB measured available), no browser is beside the legs.
 * The three stopped agents are NOT reachable by message from a new session ("no transcript"): each is resumed by a NEW
   Opus 5.5 agent on its WAITING worktree, told to read its `STOP.md` first.  (The hand-over note already said so; the
   memory line "resumed IN PLACE by SendMessage" holds only inside the session that launched the agent.)
 
-## 02:20  s550f RESUMED (a new Opus agent on `agent-a09788d414b77010f`, HEAD `98a2fbfe`)
+## 02:12  s550f RESUMED (a new Opus agent on `agent-a09788d414b77010f`, HEAD `98a2fbfe`)
 * Its order: member 4's `sysread` errno, member 5 from the design, the owed items of 1-3, the end bars, records.
-* Told at 02:5x: main is now `5ec09e89`; it takes generation **v2-19900** at its rebase (19700 is below main's 19800).
+* Told at 02:22: main is now `5ec09e89`; it takes generation **v2-19900** at its rebase (19700 is below main's 19800).
 
-## 02:25 - 02:55  s550c REVIEWED AND MERGED = MAIN-READY-144 (code `8b5e3ac7`, generation v2-19800)
+## 02:12 - 02:21  s550c REVIEWED AND MERGED = MAIN-READY-144 (code `8b5e3ac7`, generation v2-19800)
 * It owed only its full gate, and main had only records since its base: the merge gate on merged main IS that gate
   (the code is byte-identical to the measured `68ad06e4`).  So no agent was relaunched for it; the merge is mine.
 * MY PROBES, perl -> main -> tree (`~/pcl-agent-scratch/s551/review/p-c/`, one file per member):
