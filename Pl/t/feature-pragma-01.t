@@ -50,7 +50,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 50;
+plan tests => 51;
 
 # ---- 1. the table is perl's -----------------------------------------------
 
@@ -447,6 +447,28 @@ PERL
     close $fh;
     is(run_cl($pl_file), "ran, Config is \$]\n",
        'core shims meet the requirements perl meets: perl 5.40.3\'s $VERSION each (s550f review)');
+}
+# A pragma PCL lowers itself skips a version perl accepts (s550f review): `use
+# overload 1.0 LIST` read the 1.0 as a key without a value and died "The
+# value ...", and `use overload 1 (...)` / `1.00 ()` were dropped.  The one
+# reader of a module VERSION (use_module_version_token) now tells the
+# handler-list reader which token to skip.  The other pragmas already did.
+{
+    my ($fh, $pl_file) = tempfile(SUFFIX => '.pl', UNLINK => 1);
+    print $fh <<'PERL';
+package S1; use overload 1.0 q("") => sub { "s1" }, '+' => sub { 42 }; sub new { bless {}, shift }
+package S2; use overload 1 ('""' => sub { "s2" });
+package S3; use overload 1.00 (); sub new { bless {}, shift }
+package main;
+use strict 1.0; use warnings 1.0; use utf8 1.0; { use integer 1.0; } use bytes 1.0;
+use constant 1.0 X => 3; use vars 1.0 qw($v1); use lib 0.5; use parent 0.2 -norequire, 'S1';
+my $a = S1->new; print "$a ", $a + 1, " X=", X, "\n";
+print bless({}, 'S2') . "\n";
+print ref(S3->new), " ", (overload::Overloaded(S3->new) ? "ov" : "plain"), " ", main->new, "\n";
+PERL
+    close $fh;
+    is(run_cl($pl_file), scalar `perl $pl_file 2>&1`,
+       'a pragma lowered by PCL skips a version perl accepts: use overload 1.0 LIST (s550f review)');
 }
 
 # The shim is gone: what loads is the REAL module, from perl's own lib.

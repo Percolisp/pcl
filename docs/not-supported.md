@@ -4034,6 +4034,18 @@ that one mechanism, and the large-shift corners are the same C-ABI detail.
 
 ---
 
+<a id="ns-use-integer-overload"></a>
+## An overloaded operator under `use integer` is not dispatched (found s550f review, listed)
+
+Under `use integer`, perl still calls an object's overloaded `+` (the integer
+ops are overloadable as the plain ones are): `package S; use overload "+" =>
+sub { 42 }; ... use integer; S->new + 1` is 42.  PCL's integer arithmetic
+numifies the operand instead and dies `Operation "0+": no method found,
+argument in overloaded package S` -- loudly, at the operation (the same
+before s550f).  Rare: found by a review probe, not by a program.
+
+---
+
 <a id="ns-pow-exact-integer"></a> <!-- RETIRED -->
 ## `**` returns an exact integer where Perl returns a float (NV)  *(FIXED s473d — task #1248(b))*
 

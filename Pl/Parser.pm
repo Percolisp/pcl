@@ -9268,6 +9268,12 @@ sub _process_use_overload {
   my ($self, $stmt, $perl_code) = @_;
 
   # Collect all tokens after the 'overload' keyword and before the semicolon.
+  # A module VERSION (`use overload 1.0 LIST`) is not a key of the handler
+  # list -- the ONE reader, use_module_version_token, says which token it is;
+  # it was read as a key without a value ("The value ...", s550f review).
+  # The version itself is not checked: a pragma PCL lowers itself
+  # (not-supported.md ns-version-check-gaps).
+  my $mver = use_module_version_token($stmt);
   my @arg_tokens;
   my $past_module = 0;
   for my $child ($stmt->children) {
@@ -9276,6 +9282,7 @@ sub _process_use_overload {
         if $child->isa('PPI::Token::Word') && $child->content eq 'overload';
       next;
     }
+    next if $mver && $child == $mver;
     next if $child->isa('PPI::Token::Structure');   # semicolon
     # Skip only leading whitespace (preserve whitespace within the list)
     next if !@arg_tokens && $child->isa('PPI::Token::Whitespace');
