@@ -43,7 +43,7 @@ my @sbcl_rt      = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 28;
+plan tests => 34;
 
 my $workdir = tempdir(CLEANUP => 1);
 
@@ -168,4 +168,78 @@ for my $c (['12-die-hashref', 'die { code => 42 };'],
            ['16-die-coderef', 'die sub { 1 };']) {
     my ($perl, $pcl) = stderr_status_of(@$c);
     is($pcl, $perl, "uncaught object die $c->[0]: stderr text and status are perl's");
+}
+
+# A STACK THAT RUNS OUT IS ONE LINE (task #2556, s551d).  perl has no recursion
+# limit: a runaway recursion grows until it is out of memory (probed 5.40.3
+# under `ulimit -v`: "Out of memory in perl:util:safesysrealloc", `eval {}` does
+# not trap it, the END blocks run and read $? = 1, exit 1).  PCL's limit is
+# SBCL's fixed 1 MB binding stack -- about 15,000 nested named calls,
+# docs/not-supported.md ns-deep-recursion -- and its death was SBCL's: a
+# guard-page note, a "proceed with caution" line and a ~1,000-line backtrace.
+# Now it is SBCL's one C-runtime note (printed by its signal handler before any
+# Lisp runs; cl/pcl-runtime.lisp says why it stays), then ONE PCL line naming
+# the stack and the running statement's FILE line N, and perl's exit: status 1,
+# through the END phase, not trapped by `eval {}` or a string eval.  perl is not
+# run here -- its side of a runaway is out of memory by design -- so each row
+# asserts the form: STDOUT, the status, the count of SBCL notes, the rest.
+sub stack_death_of {
+    my ($tag, $body, @prefix) = @_;
+    @prefix = @sbcl_rt unless @prefix;
+    my $src = "$workdir/$tag.pl";
+    open(my $s, '>', $src) or die; print {$s} $body; close $s;
+    my $cl_code = `$pl2cl $src 2>/dev/null`;
+    my $cl_file = "$workdir/$tag.lisp";
+    open(my $c, '>', $cl_file) or die; print {$c} $cl_code; close $c;
+    my $out = `sbcl @prefix --load $cl_file 2>$workdir/$tag.err`;
+    my $rc = $? >> 8;
+    open(my $e, '<', "$workdir/$tag.err") or die; my @err = <$e>; close $e;
+    my $note = qr/^INFO: (?:Binding|Control) stack guard page unprotected$/;
+    my $notes = grep { /$note/ } @err;
+    my $rest = join '', grep { !/$note/ } @err;
+    return ("$out|rc=$rc|notes=$notes|$rest", $src);
+}
+my $down = 'sub down { my $n = shift; $n ? 1 + down($n - 1) : 0 }';
+my $line = sub { "PCL: recursion too deep (the $_[0] stack is exhausted) at $_[1] line $_[2].\n" };
+{
+    my ($got, $src) = stack_death_of('s1-named',
+        "\$| = 1; print \"before\\n\";\n$down\nprint down(100000), \"\\n\"; print \"after\\n\";\n");
+    is($got, "before\n|rc=1|notes=1|" . $line->('binding', $src, 2),
+       'a runaway named recursion dies in ONE PCL line + SBCL\'s note, exit 1 (#2556)');
+}
+{
+    my ($got, $src) = stack_death_of('s2-eval-block',
+        "$down\nmy \$r = eval { down(100000) };\nprint \"trapped: [\$@]\\n\";\n");
+    is($got, "|rc=1|notes=1|" . $line->('binding', $src, 1),
+       'eval {} does NOT trap a stack that ran out (perl does not trap it either)');
+}
+{
+    my ($got, $src) = stack_death_of('s3-string-eval',
+        "$down\nmy \$r = eval 'down(100000); 1';\nprint \"trapped: [\$@]\\n\";\n");
+    is($got, "|rc=1|notes=1|" . $line->('binding', $src, 1),
+       'nor does a string eval: one line, exit 1');
+}
+{
+    my ($got, $src) = stack_death_of('s4-end',
+        "END { print \"END ran, status \$?\\n\" }\n$down\ndown(100000);\n");
+    is($got, "END ran, status 1\n|rc=1|notes=1|" . $line->('binding', $src, 2),
+       'the END blocks run after it and read $? = 1, perl\'s out-of-memory exit');
+}
+{
+    my ($got, $src) = stack_death_of('s5-anon',
+        "my \$f; \$f = sub { my \$n = shift; \$n ? 1 + \$f->(\$n - 1) : 0 };\nprint \$f->(100000), \"\\n\";\n");
+    is($got, "|rc=1|notes=1|" . $line->('binding', $src, 1),
+       'an anonymous recursive closure (no call frame) dies the same way');
+}
+{
+    # A 2 MB control stack runs out before the binding stack (160 bytes of
+    # control stack a frame against 64 of binding stack): the CONTROL stack's
+    # death takes the same one line.
+    my @small = @sbcl_rt;
+    for my $i (0 .. $#small - 1) {
+        $small[$i + 1] = 2 if $small[$i] eq "--control-stack-size";
+    }
+    my ($got, $src) = stack_death_of('s6-control', "$down\nprint down(14000), \"\\n\";\n", @small);
+    is($got, "|rc=1|notes=1|" . $line->('control', $src, 1),
+       'a control stack that runs out is one line too');
 }

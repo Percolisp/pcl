@@ -20720,22 +20720,26 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
 
 (defun %p-uncaught-die-hook (condition hook)
   "*invoke-debugger-hook* for an UNCAUGHT perl die: print perl's ONE line and
-   exit with perl's status.  Anything else is handed to the hook that was in
-   place (SBCL's --non-interactive quit), backtrace and all."
-  (if (%p-perl-die-p condition)
-      (let ((text (%p-uncaught-die-text condition)))
-        (ignore-errors
-          (format *error-output* "~A~:[~%~;~]" text
-                  (or (typep condition 'p-exception)
-                      (and (plusp (length text))
-                           (char= (char text (1- (length text))) #\Newline))))
-          (finish-output *error-output*))
-        ;; NOT :abort — the exit hooks run the END blocks and flush every
-        ;; handle, which perl also does on the die path (see *exit-hooks*).
-        (%p-exit-process (%p-uncaught-die-status)))
-      (if *p-prev-debugger-hook*
-          (funcall *p-prev-debugger-hook* condition hook)
-          (sb-debug::debugger-disabled-hook condition hook))))
+   exit with perl's status.  A STACK THAT RAN OUT is one line too (task #2556,
+   %p-report-stack-exhausted below).  Anything else is handed to the hook that
+   was in place (SBCL's --non-interactive quit), backtrace and all."
+  (let ((stack (%p-stack-exhausted-kind condition)))
+    (cond
+      (stack (%p-report-stack-exhausted stack))
+      ((%p-perl-die-p condition)
+       (let ((text (%p-uncaught-die-text condition)))
+         (ignore-errors
+           (format *error-output* "~A~:[~%~;~]" text
+                   (or (typep condition 'p-exception)
+                       (and (plusp (length text))
+                            (char= (char text (1- (length text))) #\Newline))))
+           (finish-output *error-output*))
+         ;; NOT :abort — the exit hooks run the END blocks and flush every
+         ;; handle, which perl also does on the die path (see *exit-hooks*).
+         (%p-exit-process (%p-uncaught-die-status))))
+      (*p-prev-debugger-hook*
+       (funcall *p-prev-debugger-hook* condition hook))
+      (t (sb-debug::debugger-disabled-hook condition hook)))))
 
 (defun %p-arm-uncaught-die-hook ()
   "Put %p-uncaught-die-hook in front of whatever hook is installed, chaining to
@@ -20752,6 +20756,116 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
   (unless (eq sb-ext:*invoke-debugger-hook* #'%p-uncaught-die-hook)
     (setf *p-prev-debugger-hook* sb-ext:*invoke-debugger-hook*)
     (setf sb-ext:*invoke-debugger-hook* #'%p-uncaught-die-hook)))
+
+;;; ── A STACK RUNS OUT: ONE LINE, EXIT 1 (task #2556; docs/ir-spec.md §6.3d;
+;;;    docs/not-supported.md ns-deep-recursion) ─────────────────────────────
+;;;
+;;; perl has no recursion limit: a runaway recursion grows until "Out of
+;;; memory!" and exit 1 (croak_no_mem -> my_exit(1); the END blocks run), and
+;;; it is not trappable.  PCL's limit is SBCL's BINDING stack -- a fixed 1 MB
+;;; (BINDING_STACK_SIZE, compiled into SBCL's runtime; no command-line option
+;;; sizes it) onto which every sub frame pushes four to nine special bindings,
+;;; so about 15,000 nested named calls -- and, far beyond that, the 512 MB
+;;; control stack tools/lib/PCLSbcl.pm sizes.  The PLACE is perl's: the
+;;; program dies.  The FORM was SBCL's: its C runtime's guard-page note, a
+;;; "proceed with caution" line, the condition and a ~1,000-line backtrace.
+;;;
+;;; SBCL's C runtime enters Lisp through sb-kernel's BINDING- / CONTROL- /
+;;; ALIEN-STACK-EXHAUSTED-ERROR, each of which writes its caution line and
+;;; signals the condition.  Each is ENCAPSULATED (%p-stack-exhausted-entry):
+;;; it ARMS the uncaught-die hook -- the condition reaches the debugger only
+;;; after this, so arming here is exact, p-die's argument -- and runs the
+;;; original with *error-output* pointed at a null stream, so the caution line
+;;; goes nowhere, remembering the real stream for the report.  The condition
+;;; then travels as it always did: NOT trappable by `eval {}' (p-eval-block
+;;; and p-try catch ERROR, and a storage-condition is not one -- perl's rule
+;;; too), still seen by the exit path's two serious-condition handlers (a
+;;; DESTROY in global destruction, the at-exit fasl build), and at the
+;;; debugger %p-uncaught-die-hook hands it to %p-report-stack-exhausted.
+;;;
+;;; WHAT IS LEFT OF SBCL'S FORM: the one note its C signal handler prints
+;;; (`INFO: Binding stack guard page unprotected') before any Lisp runs.  Only
+;;; a fully buffered libc stderr from start-up could hold it back, and that
+;;; would also hold back the C runtime's per-collection GC lines that
+;;; tools/soak.pl reads as they come -- so it stays: the death is SBCL's
+;;; one-line note and PCL's one line.  Its twin, `... guard page reprotected',
+;;; printed while the dying program unwinds past the page, is silenced
+;;; (%p-silence-c-stderr).
+(defvar *p-stack-exhausted-stream* nil
+  "The *error-output* in force when SBCL said a stack ran out: where the
+   one-line report goes (%p-stack-exhausted-entry nulls *error-output* around
+   SBCL's own caution line).")
+
+(defvar *p-null-output* (make-broadcast-stream)
+  "A stream that discards everything: where SBCL's caution line goes.")
+
+(defparameter +p-stack-exhaustion-kinds+
+  '(("BINDING-STACK-EXHAUSTED-ERROR" "BINDING-STACK-EXHAUSTED" "binding")
+    ("CONTROL-STACK-EXHAUSTED-ERROR" "CONTROL-STACK-EXHAUSTED" "control")
+    ("ALIEN-STACK-EXHAUSTED-ERROR" "ALIEN-STACK-EXHAUSTED" "alien"))
+  "SBCL's three stack-exhaustion entries, in sb-kernel: the function its C
+   runtime calls when a stack's guard page is hit, the condition that
+   function signals, and the stack's name in PCL's report.")
+
+(defun %p-stack-exhausted-kind (condition)
+  "The name of the stack CONDITION says ran out (\"binding\", \"control\",
+   \"alien\"), or NIL when CONDITION is not a stack exhaustion."
+  (loop for (nil cname kind) in +p-stack-exhaustion-kinds+
+        for class = (find-symbol cname "SB-KERNEL")
+        when (and class (find-class class nil) (typep condition class))
+        return kind))
+
+(defun %p-silence-c-stderr ()
+  "Point the C runtime's stdio `stderr' at /dev/null, so the note SBCL prints
+   while a dying program unwinds back past a stack's guard page (`INFO: ...
+   guard page reprotected') does not follow PCL's one line.  Lisp's own
+   streams write descriptor 2 directly and are untouched; so is the
+   descriptor.  glibc and musl name the variable `stderr', macOS and the BSDs
+   `__stderrp'; with neither, the note stays."
+  (let* ((name (find-if #'sb-sys:find-foreign-symbol-address
+                        '("stderr" "__stderrp")))
+         (var (and name (sb-sys:find-foreign-symbol-address name))))
+    (when var
+      (let ((null (sb-alien:alien-funcall
+                   (sb-alien:extern-alien
+                    "fopen" (function sb-sys:system-area-pointer
+                                      sb-alien:c-string sb-alien:c-string))
+                   "/dev/null" "w")))
+        (unless (zerop (sb-sys:sap-int null))
+          (setf (sb-sys:sap-ref-sap (sb-sys:int-sap var) 0) null))))))
+
+(defun %p-report-stack-exhausted (stack)
+  "A STACK that ran out, uncaught: ONE line naming it and perl's FILE line N
+   of the statement that was running (the location registers -- the deepest
+   call PCL knows), then perl's out-of-memory exit: status 1, through the END
+   phase (NOT :abort -- the unwind frees the stack the END blocks and the
+   handle flushes need)."
+  (ignore-errors (%p-silence-c-stderr))
+  (let ((s (or *p-stack-exhausted-stream* *error-output*)))
+    (ignore-errors
+      (format s "PCL: recursion too deep (the ~A stack is exhausted) at ~A.~%"
+              stack (or (%p-loc-string) "(eval 0) line 0"))
+      (finish-output s)))
+  (%p-exit-process 1))
+
+(defun %p-stack-exhausted-entry (original &rest args)
+  "The encapsulation of each of SBCL's stack-exhaustion entries (above)."
+  (%p-arm-uncaught-die-hook)
+  (setf *p-stack-exhausted-stream* *error-output*)
+  (let ((*error-output* *p-null-output*))
+    (apply original args)))
+
+(dolist (k +p-stack-exhaustion-kinds+)
+  (let ((entry (find-symbol (first k) "SB-KERNEL")))
+    (cond ((and entry (fboundp entry))
+           (unless (sb-int:encapsulated-p entry 'pcl-stack-exhausted)
+             (sb-int:encapsulate entry 'pcl-stack-exhausted
+                                 #'%p-stack-exhausted-entry)))
+          (t
+           (%p-announce-unsupported
+            "a stack running out" (third k)
+            (format nil "this SBCL has no sb-kernel:~(~A~); its death keeps SBCL's form"
+                    (first k)))))))
 
 ;;; p-can is called below and defined much later; its forward declaration is
 ;;; the (function (t t) t) proclamation at the top of this file.  A second,

@@ -62,6 +62,7 @@ use File::Spec;
 use JSON::PP ();
 use Time::HiRes qw(time);
 use Scalar::Util qw(refaddr);
+use PCLFaces ();   # $EXHAUSTED_RE: the ONE heap / stack abort test (s551d)
 use Exporter 'import';
 use Pl::VendorPPI;
 use PCLEveryday qw(verdict_for first_complaint child_env dist_copy dist_command);
@@ -145,7 +146,7 @@ sub run_text {
     # on a failed allocation); an SBCL that stopped itself at its own heap or stack limit; a kill.
     my $ra = ($killed
               || ($a{vmem} && !$to && ($rc == 139 || $rc == 134 || ($rc != 0 && $err =~ /Out of memory/)))
-              || (!$to && $err =~ /Heap exhausted|Control stack exhausted|Binding stack exhausted/)) ? 1 : 0;
+              || (!$to && $err =~ $PCLFaces::EXHAUSTED_RE)) ? 1 : 0;
     my $pk = $a{peak} ? _slurp("$meta/peak") : '';
     return { rc => $rc, out => _slurp("$meta/out", $MAX_READ + 1), err => $err, secs => $secs,
              timed_out => $to, runaway => $ra, killed => $killed, peak_kb => ($pk =~ /(\d+)\s*\z/ ? $1 : undef) };

@@ -32,8 +32,11 @@ use strict;
 use warnings;
 use PCLRecovery ();   # the ONE reader of the recovery load's lines (#6371)
 
-# THE heap / stack abort text (PCLRosetta::class_of's EXHAUSTED test reads it here).
-our $EXHAUSTED_RE = qr/Heap exhausted|Control stack exhausted|Binding stack/i;
+# THE heap / stack abort text (PCLRosetta::class_of's EXHAUSTED test and PCLReduce's
+# runaway test read it here).  `stack is exhausted` is PCL's own one line for a
+# stack that ran out (s551d, #2556: "PCL: recursion too deep (the control stack
+# is exhausted) at F line N."); the binding stack's also matches `Binding stack`.
+our $EXHAUSTED_RE = qr/Heap exhausted|Control stack exhausted|Binding stack|stack is exhausted/i;
 
 # The fixed prefix of the transpile-time drop announcement.
 our $DROP_RE = qr/^PCL: statement dropped at (.+?) line (\d+):/m;

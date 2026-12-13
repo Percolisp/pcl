@@ -4782,6 +4782,34 @@ The two raise sites are `%p-die-error` (every string die) and `p-die`'s object
 branch; a host condition that is not a perl die (an internal error) does not
 call it.  Nothing on the non-die path pays.
 
+### 6.3d A stack that runs out DIES in one line, exit 1, untrappable (normative, s551d, task #2556)
+
+perl has no recursion limit; a runaway recursion ends when memory does --
+`Out of memory!`, exit status 1 after the END phase, and neither `eval {}` nor
+`$SIG{__DIE__}` sees it.  A host whose stacks are fixed (PCL: SBCL's 1 MB
+binding stack, docs/not-supported.md ns-deep-recursion) dies in the SAME PLACE
+and the same way: the program ends with status 1 through the END phase (the END
+blocks read `$?` = 1, every handle is flushed), `eval {}` and a string eval do
+not trap it, `$SIG{__DIE__}` is not called, and STDERR carries ONE line naming
+the stack and perl's FILE and line of the statement that was running (the
+location registers, 6.3b; `(eval 0) line 0` without them) -- never the host's
+condition report or a backtrace:
+
+    sub down { my $n = shift; $n ? 1 + down($n - 1) : 0 }
+    END { print "END $?\n" }
+    my $r = eval { down(100000) };   # STDERR: PCL: recursion too deep (the binding stack is exhausted) at prog.pl line 1.
+                                     # STDOUT: END 1        exit status 1
+
+The text deliberately does not say "Out of memory" (perl's `t/op/recurse.t`
+SKIPS a deep-recursion row on that text).  SBCL's C runtime prints one note of
+its own first (`INFO: Binding stack guard page unprotected`, from its signal
+handler, before any Lisp runs); a host may keep such a note when removing it
+would cost something else (here: holding back the C runtime's live GC lines).
+The mechanism (cl/pcl-runtime.lisp, beside `%p-uncaught-die-hook`): SBCL's
+three stack-exhaustion entries are encapsulated to arm the uncaught-die hook
+and to silence their own caution line; the hook reports a stack-exhaustion
+condition and exits.  Nothing on the non-exhaustion path pays.
+
 ### 6.4 goto
 
 Four source forms, four fates:
