@@ -85,3 +85,7 @@
   `use List::Gen::Lazy '*'` -> `gen(&;$$$) first(&@) ...`.  It means the transpiler loads module code under the host
   perl at transpile time: a new kind of thing for it to do, so not mine to decide.  Nothing waits for the answer.
 * A correction on #4793: its member 2 fixes the reduced reproducer, not Data-Float's own shape (a helper).
+
+## 02:50  CI of the -144 push is GREEN (run 49046323330, `5b51d05b`)
+* The proof #6480 asked for: the row passes on CI with the heap half free (494 MB needed, measured here).  The install
+  matrix did not run (the merge touches none of its paths; its newest run stands).
