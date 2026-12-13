@@ -2593,7 +2593,12 @@ where perl takes the jump: a target inside a `while`/`until`/C-style `for`
 body (perl enters it and skips the first test), inside a `do`/`eval`/`map`
 block, or reached past a `my`/`local` declaration on the way (the goto's own
 statement included -- `my $x = f() or goto L;` with L nested).  A target in a
-`foreach` body dies with perl's own text, as perl does.  perl 5.40 itself
+`foreach` body dies with perl's own text, as perl does.  A label on an
+expression statement inside an EXPRESSION's `do` block (`defined undef ${;
+do { j: \(my $foo = "foo") } }`, perl's own t/op/goto.t lines 832-836) is a
+dropped statement (announced at compile time, a die if reached; the drop
+census counts the three since s550f, when the file stopped being a
+whole-file refusal).  perl 5.40 itself
 deprecates the whole construct ("will become fatal in Perl 5.42"); PCL does
 not print that warning.  Owner of the residue: task #3320.
 

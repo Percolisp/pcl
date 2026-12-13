@@ -809,6 +809,13 @@
 #     silent literal text "N{...}" before #1494; now each statement drops, announced.  The file:
 #     700/136 -> 716/71 (perl-suite-run.tsv).  Running a user's translator at transpile time is the
 #     USER's open question (user code at transpile time).
+#   s550f (2026-12-13, Opus, edited not re-blessed): t/op/goto.t 0 -> 3 -- a LEGAL increase (it converts a
+#     worse failure into a counted drop): the file was a whole-file refusal ("Parser2 TODO: forward goto to a
+#     standalone label", TRANSPILE-FAIL in perl-suite-run.tsv since s431) and transpiles since s550f member 2
+#     (#2013, the label gate gone); the three statements that drop are lines 832 834 836, a goto INTO a label
+#     on an expression statement inside an expression's `do` block (`${; do { j: \(my $foo = "foo") } }`),
+#     announced, a run-time die if reached -- the ns-goto-nested-block family (#3320).  Measured: ./pl2cl <
+#     t/op/goto.t on the base (rc 2) and the tree (3 `PCL: statement dropped` lines), scratch/s550f/legs/bars1.log.
 #   s535 (2026-11-08, the round attribution, edited not re-blessed): t/op/write.t 1 -> 0 --
 #     the `Handle single node of unknown type` drop is gone since s532e (MAIN-READY-69, 59317afd:
 #     PPI group AU §40 #3745, `PPI::Token::Format` holds a format body and the stripper is deleted);
@@ -829,6 +836,7 @@ t/comp/final_line_num.t	1	Handle single node of unknown type. Dump: x1
 t/comp/parser.t	4	Bug. Fell through. Missing case: ['Statement::Null<;>','Token::Pod<=pod x1 | Bug. Fell through. Missing case: ['Statement<check_line(537, \'first line of interp in here-doc\');>','Stateme x1 | Bug. Fell through. Missing case: ['Statement<check_line(540, \'first line of interp in second here-doc on ...> x1 | Handle single node of unknown type. Dump: x1
 t/op/coreamp.t	4	PCL: Can't modify non-lvalue subroutine call in assignment x4
 t/op/for.t	1	foreach whose loop variable is a dereference (#1580) x1
+t/op/goto.t	3	Bug. Fell through. Missing case: ['Statement::Compound<j:>','Statement::Expression<\\(my $foo = "foo")>'] x1 | Bug. Fell through. Missing case: ['Statement::Compound<k:>','Statement::Expression<\\(my $foo = "foo")>'] x1 | Bug. Fell through. Missing case: ['Statement::Compound<l:>','Statement::Expression<\\(my $foo = 0)>'] x1
 t/op/lex.t	1	Bug. Fell through. Missing case: ['Statement::Include<no strict;>','Statement<\\$_>'] x1
 t/op/method.t	1	Bug. Fell through. Missing case: ['Token::Symbol<$obj>','Token::Quote::Double<"a">'] x1
 t/op/ref.t	1	Bug. Fell through. Missing case: ['Token::Symbol<$object>','Token::Quote::Double<"FOO">'] x1
