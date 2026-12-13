@@ -143,3 +143,9 @@
   Object-ArrayType-New).  The next round takes it.
 * RUNNING: s551a alone (worktree `agent-ab6c1fbb9dc7f5da6`).  It gets "main is now <sha>" after the push.
 * OWED at the session's end: the CI read of this push; s550f's worktree removed (archive its scratch STOP.md).
+
+## 08:45  THE SOAK BRIEF s551b (`s551/s551b-prompt.md`, #2945; ids 6520-6539; a measurement batch, no generation)
+* The CPAN sample's remaining causes after s550f (`baselines/cpanr-causes.tsv`, 61 rows): the only in-scope key with
+  2+ distributions is #2610 (s551a has it); the rest is listed (NS) or single files.  So the free slot goes to the
+  method review's item 4 (my default order, the owner's decision 3 still open): exit criterion 3, the soak test,
+  never run.  The size half of that item is done (s550c closed #6154 #6153); #4643 / #4322 (heap) stay open.
