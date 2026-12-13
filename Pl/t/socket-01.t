@@ -217,4 +217,55 @@ test_sock('setsockopt / getsockopt reach the system call (IP_TTL IP_TOS SO_KEEPA
      $! = 0; my $g = getsockopt($s, 9999, 1);
      print "bad-get ", (defined $g ? "d" : "u"), " ", ($! ? 1 : 0), "\n";');
 
+# --- A closed stream leaves the line-count table (#6523, s551c) -------------
+# The table `$.` reads (*p-fh-lines*) is a PLAIN table, and its entry kept
+# every stream ever read alive: a socket's explicit close and an implicit
+# close (a scope exit, a reopen) left theirs, so a server kept one closed
+# socket stream per connection (822 MB at 1.56 M requests) that no collection
+# could take.  A MECHANISM row: the program runs, then the table is counted
+# (the Lisp form appended after it).  400 loopback connections closed
+# explicitly leave none; 600 handles closed by their scope stay under the
+# prune bound (256, doubling from what is left).  The 1754e489 base counts
+# 1400.
+sub run_cl_then {
+    my ($code, $form) = @_;
+    my ($fh, $pl_file) = tempfile(SUFFIX => '.pl', UNLINK => 1);
+    print $fh $code;
+    close $fh;
+    my $cl_code = PCLCore::transpile(qq{$pl2cl $pl_file}) . "\n$form\n";
+    my ($cl_fh, $cl_file) = tempfile(SUFFIX => '.lisp', UNLINK => 1);
+    print $cl_fh $cl_code;
+    close $cl_fh;
+    my $output = `sbcl @sbcl_rt --load $cl_file 2>&1`;
+    $output =~ s/^;.*\n//gm;
+    $output =~ s/^PCL Runtime loaded\n//gm;
+    $output =~ s/^\s*\n//gm;
+    return $output;
+}
+is(run_cl_then(<<'PL', <<'LISP'), "got 400 600\npins lines=bounded eof=bounded\n",
+use Socket; use File::Temp qw(tempfile);
+my ($tfh, $tf) = tempfile(UNLINK => 1); print $tfh "line\n" x 3; close $tfh;
+socket(my $srv, PF_INET, SOCK_STREAM, getprotobyname("tcp")) or die;
+setsockopt($srv, SOL_SOCKET, SO_REUSEADDR, 1);
+bind($srv, sockaddr_in(0, INADDR_LOOPBACK)) or die; listen($srv, 5) or die;
+my ($port) = sockaddr_in(getsockname($srv));
+my ($got, $files) = (0, 0);
+for my $i (1 .. 400) {
+    socket(my $c, PF_INET, SOCK_STREAM, getprotobyname("tcp")) or die;
+    connect($c, sockaddr_in($port, INADDR_LOOPBACK)) or die "connect: $!";
+    accept(my $s, $srv) or die "accept: $!";
+    my $old = select($c); $| = 1; select($s); $| = 1; select($old);
+    print $c "ping $i\n"; my $line = <$s>; $got++ if $line eq "ping $i\n";
+    print $s "pong\n"; my $r = <$c>;
+    close $s; close $c;
+}
+for my $i (1 .. 600) { open(my $fh, "<", $tf) or die; my $l = <$fh>; $files++ if $l eq "line\n" }
+print "got $got $files\n";
+PL
+(format t "pins lines=~a eof=~a~%"
+        (let ((n (hash-table-count pcl::*p-fh-lines*))) (if (<= n 257) "bounded" n))
+        (let ((n (hash-table-count pcl::*p-eof-seen*))) (if (<= n 257) "bounded" n)))
+LISP
+    '#6523: an explicitly closed socket and a scope-closed handle leave the line-count table');
+
 done_testing();

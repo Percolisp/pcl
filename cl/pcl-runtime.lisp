@@ -4163,16 +4163,59 @@
   "Per-filehandle input line counter (Perl IoLINES): stream -> line count, a
    FIXNUM once a readline has answered a record on the stream, (COUNT) before
    that (perl's IOf_NOLINE, task #660; see the note above).")
+;;; A CLOSED STREAM LEAVES THE TABLE (#6523).  The table is PLAIN (a weak one
+;;; is synchronized and scanned at every collection: s536h), so its entry kept
+;;; every stream that was ever read alive -- an explicit `close` of a FILE
+;;; removed it, but a socket's close, an implicit close (a scope exit, a
+;;; reopen: the count is CARRIED to the new stream) and the previous `$.`
+;;; handle left theirs: a server kept one closed socket stream per connection
+;;; (~570 bytes; 822 MB at 1.56 M requests), which no collection could take.
+;;; A closed stream's count is read by nothing -- its handle holds another
+;;; stream or is gone, and an explicit close reset it -- except while it is
+;;; `$.`'s handle (*p-last-read-handle*).  So a NEW entry first prunes the
+;;; closed streams when the table has doubled since the last prune
+;;; (%p-fh-pins-prune; amortized O(1), never on a line of a stream already
+;;; counted), and a socket's explicit close removes its own at once.  A stream
+;;; dropped OPEN stays until the descriptor trigger (%p-collect-dead-handles
+;;; weakens these pins): not-supported ns-escaping-filehandle.
+(sb-ext:defglobal **p-fh-pins-prune-at** 256
+  "The *p-fh-lines* / *p-eof-seen* count at which a new entry prunes first.")
+
+(defun %p-fh-pins-prune (table)
+  "Remove from TABLE (*p-fh-lines* or *p-eof-seen*) every CLOSED stream but
+   `$.''s handle, and set the next prune at twice what is left (at least 256)."
+  (let ((dead '()))
+    (maphash (lambda (s v)
+               (declare (ignore v))
+               (when (and (streamp s) (not (open-stream-p s))
+                          (not (eq s *p-last-read-handle*)))
+                 (push s dead)))
+             table)
+    (dolist (s dead) (remhash s table))
+    (setf **p-fh-pins-prune-at** (max 256 (* 2 (hash-table-count table))))))
+
+(declaim (inline %p-fh-pins-room))
+(defun %p-fh-pins-room (table)
+  "Before TABLE gains a key: prune it when it has reached its prune count."
+  (when (>= (hash-table-count table) **p-fh-pins-prune-at**)
+    (%p-fh-pins-prune table)))
+
 (declaim (inline %p-fh-lines-of %p-fh-lines-bump))
 (defun %p-fh-lines-of (stream)
   "STREAM's input line counter (perl IoLINES), 0 if none."
   (let ((v (gethash stream *p-fh-lines* 0)))
     (if (consp v) (car v) v)))
+(defun %p-fh-lines-first (stream)
+  "STREAM's first counted record: its entry is new (%p-fh-pins-room)."
+  (%p-fh-pins-room *p-fh-lines*)
+  (setf (gethash stream *p-fh-lines*) 1))
 (defun %p-fh-lines-bump (stream)
   "A readline ANSWERED a record on STREAM: bump its counter, which also marks
    the stream as having answered one (the fixnum form, task #660)."
-  (let ((v (gethash stream *p-fh-lines* 0)))
-    (setf (gethash stream *p-fh-lines*) (1+ (if (consp v) (car v) v)))))
+  (multiple-value-bind (v found) (gethash stream *p-fh-lines*)
+    (if found
+        (setf (gethash stream *p-fh-lines*) (1+ (if (consp v) (car v) v)))
+        (%p-fh-lines-first stream))))
 (defun %p-fh-answered-p (stream)
   "Has a readline answered a record on STREAM since it was opened?  perl's
    IOf_NOLINE (task #660)."
@@ -4195,6 +4238,7 @@
   (let ((n (truncate (to-number new-val))))
     (if *p-last-read-handle*
         (let ((h *p-last-read-handle*))
+          (%p-fh-pins-room *p-fh-lines*)
           (setf (gethash h *p-fh-lines*)
                 (if (%p-fh-answered-p h) n (list n))))
         (setf *p-dot-value* n))
@@ -24091,6 +24135,7 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
       (setf *p-reopen-carry* nil)
       (when (eq (first c) fh)
         (unless (zerop (second c))
+          (%p-fh-pins-room *p-fh-lines*)      ; a closed stream leaves (#6523)
           (setf (gethash stream *p-fh-lines*) (list (second c))))
         (when (third c) (setf *p-last-read-handle* stream))))))
 
@@ -25303,7 +25348,13 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
   (when (%p-argv-handle-p fh) (return-from %p-close-impl (%p-close-argv)))
   (let ((v (%p-resolve-fh fh)))
     (cond
-      ((%p-socket-p v) (%p-close-socket v) (%p-forget-fh fh) 1)
+      ;; A socket's EXPLICIT close resets its line count too (doio.c
+      ;; do_close), and its stream leaves the two pin tables at once (#6523:
+      ;; a server kept every connection's stream).
+      ((%p-socket-p v)
+       (let ((s (gethash v *p-socket-streams*)))
+         (when s (remhash s *p-fh-lines*) (remhash s *p-eof-seen*)))
+       (%p-close-socket v) (%p-forget-fh fh) 1)
       ((streamp v)
        ;; An EXPLICIT close resets the handle's line count, open or already
        ;; closed (task #683, doio.c do_close: IoLINES(io) = 0 when not
@@ -25363,6 +25414,7 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
    handle enters the EOF state and $! is left alone (probed 5.40.3)."
   (let ((s (%p-stream-target stream)))
     (when (and (sb-sys:fd-stream-p s) (not (gethash s *p-eof-seen*)))
+      (%p-fh-pins-room *p-eof-seen*)        ; a closed stream leaves (#6523)
       (setf (gethash s *p-eof-seen*) t)
       (unless keep-errno (%p-set-errno 0)))))
 
@@ -28344,7 +28396,8 @@ would consume, so it dies naming the stream (rule 12)."
         ;; -- in the not-yet-answered form: perl's nextargv OPENS the file,
         ;; which clears IOf_NOLINE, so an empty file read in slurp mode is
         ;; "" once (task #660).
-        (t (setf (gethash *p-argv-stream* *p-fh-lines*)
+        (t (%p-fh-pins-room *p-fh-lines*)     ; a closed stream leaves (#6523)
+           (setf (gethash *p-argv-stream* *p-fh-lines*)
                  (list *p-argv-last-count*))
            *p-argv-stream*)))
 
