@@ -838,8 +838,10 @@ sub _site_chain {
         my ($pi, $prev) = @{ $eff[-1] || [] };
         # A RUN-TIME fact (a file-scope `*NAME = sub () {...}`: perl's parse
         # never sees it, PCL reads it as an arity hint) changes nothing below
-        # an earlier fact.
-        next if $prev && $f->{at}{runtime};
+        # an earlier fact; nor does an IF-UNDEFINED one (`BEGIN { eval "sub
+        # NAME () {...}" unless defined &NAME }`, s551e #6503: an earlier fact
+        # means NAME is defined, so that text never ran).
+        next if $prev && ($f->{at}{runtime} || $f->{at}{if_undefined});
         # A bodiless declaration below the unit's OWN sub with a body (a
         # definition, a glob alias, a constant) changes nothing.  A module's
         # record is not one: a `require` merges at a RUN-time statement.
@@ -853,7 +855,7 @@ sub _site_chain {
             # one once either is.
             my %at = %{ $prev->{at} };
             delete $at{forward} if !$f->{at}{forward};
-            delete $at{runtime};
+            delete @at{qw(runtime if_undefined)};
             my ($ri, $rec) = $i > $pi ? ($i, $f) : ($pi, $prev);
             $eff[-1] = [ $ri, { %$rec, at => \%at } ];
             next;

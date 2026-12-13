@@ -35,7 +35,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 11;
+plan tests => 12;
 
 sub write_pl {
     my ($code) = @_;
@@ -288,3 +288,60 @@ my @q = (Q + 1, "x", &Q); print "@q\n";
 PL
    "9 10\n9\n9\n4 x 9\n",
    "a compiled fact decides, a run-time glob assignment never displaces an earlier fact");
+
+# ── 12. s551e (#6503): a literal eval text of `sub NAME (PROTO) {...}`
+# definitions in a BEGIN body declares each prototype to the parse below it,
+# as the glob alias does (Pl::Parser::eval_text_sub_facts, read at
+# begin_eval_literal's positions by glob_sub_alias_stmts' walk): `()` `($)`
+# `(&@)` and none; '' / q{} / a here-document; several subs in one text; an
+# INTERPOLATED body with a literal name and prototype (`(\$)` in a "" text is
+# `($)`); both arms of an if/else agreeing; `unless defined &NAME` (and an
+# earlier definition keeps its own prototype: the text never ran); a value
+# READ (`or die`); a `use` line beside the subs; a qualified name; a bodiless
+# forward declaration above the definition; a `package R;` inside the BEGIN body
+# (the subs are R's; Q's own later `sub RK` is another sub).  run_cl merges stderr, so the row
+# also says the detector stays QUIET.  FAILS on 143bb968 (1:1, one(4 5), a
+# dropped block call, ... and an announcement per name). ──
+is(run_cl(<<'PL'),
+no warnings;
+BEGIN { eval "sub HAS () { 1 }" }
+my $h = HAS + 1; print "1:$h\n";
+BEGIN { eval 'sub ONE ($) { "one(@_)" }' }
+my @o = (ONE 4, 5); print "2:@o\n";
+BEGIN { eval q{ sub BLK (&@) { my $c = shift; join ",", map { $c->($_) } @_ } } }
+my $b = BLK { $_[0] * 2 } 1, 2, 3; print "3:$b\n";
+BEGIN { eval q{ sub NOP { "nop(@_)" } } }
+my @n = (NOP 1, 2); print "4:@n\n";
+BEGIN { eval <<'END';
+sub HD () { 10 }
+END
+}
+my $hd = HD + 1; print "5:$hd\n";
+BEGIN { eval q{ sub S1 () { 3 } sub S2 ($) { $_[0] * 7 } 1; } }
+my @s = (S1 + 1, S2 2, 9); print "6:@s\n";
+BEGIN { my $v = 42; eval "sub IV () { $v }" }
+my $iv = IV + 1; print "7:$iv\n";
+BEGIN { if ($] > 5) { eval "sub ARM () { 1 }" } else { eval "sub ARM () { 0 }" } }
+my $arm = ARM + 1; print "8:$arm\n";
+BEGIN { eval "sub GD () { 1 }" unless defined &GD; }
+my $gd = GD + 1; print "9:$gd\n";
+sub PRE () { 11 }
+BEGIN { eval q{ sub PRE ($) { "pre(@_)" } } unless defined(&PRE) }
+my @pre = (PRE + 1, 2); print "10:@pre\n";
+BEGIN { eval "sub OK1 () { 4 }; 1" or die $@ }
+my $ok1 = OK1 + 1; print "11:$ok1\n";
+BEGIN { eval "use strict; sub UB (\$) { \"ub(\@_)\" }" }
+my @ub = (UB 1, 2); print "12:@ub\n";
+BEGIN { eval "sub Foo::Q () { 2 }" }
+my $q = Foo::Q + 1; print "13:$q\n";
+BEGIN { eval "sub FW (\$);" }
+my @fw = (FW 1, 2); print "14:@fw\n";
+sub FW { "fw(@_)" }
+package Q;
+BEGIN { package R; eval q{ sub RK ($) { "rk(@_)" } } }
+my @c = (R::RK 1, 2); print "15:@c\n";
+sub RK { "q(@_)" }
+my @d = (RK 1, 2); print "16:@d\n";
+PL
+   "1:2\n2:one(4) 5\n3:2,4,6\n4:nop(1 2)\n5:11\n6:4 14 9\n7:43\n8:2\n9:2\n10:12 2\n11:5\n12:ub(1) 2\n13:3\n14:fw(1) 2\n15:rk(1) 2\n16:q(1 2)\n",
+   'a literal eval text of sub definitions in BEGIN declares their prototypes (#6503)');

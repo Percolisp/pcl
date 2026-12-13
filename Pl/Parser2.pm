@@ -2809,8 +2809,12 @@ sub parse {
         for my $fact (Pl::Parser::glob_sub_alias_stmts($s->block)) {
           my $fp   = $self->fallback_parser;
           my $info = $fp->_glob_alias_sig_info($fact) or next;
+          # ... in the package the statement compiles in: a `package P;`
+          # inside the BEGIN body governs it (s551e: an eval text compiles
+          # its subs there; the `use` collection is positioned the same way).
+          local $fp->environment->package_stack->[-1] = _package_of_element($fact->{stmt});
           $fp->_register_sub_prototype($fact->{stmt}, $fact->{name}, $info,
-                                       'glob-alias', 0);
+                                       'glob-alias', 0, $fact->{site_flags});
         }
       }
     }

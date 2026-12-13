@@ -1522,7 +1522,7 @@ sub collect_prototypes {
   for my $fact (glob_sub_alias_stmts($doc)) {
     my $info = $self->_glob_alias_sig_info($fact) or next;
     $self->_register_sub_prototype($fact->{stmt}, $fact->{name}, $info,
-                                   'glob-alias', 0);
+                                   'glob-alias', 0, $fact->{site_flags});
   }
   return 1;
 }
@@ -1612,10 +1612,12 @@ sub _walk_prototype_facts {
 #     Test2::Util's own CAN_REALLY_FORK memoizes by re-assigning ITSELF
 #     from inside its body, and that one must NOT override).
 #
-# glob_sub_alias_fact recognizes one statement; glob_sub_alias_stmts collects
-# the ones that run at load under a node; _glob_alias_sig_info resolves a
-# fact to the prototype record to register (undef = no fact: an unresolvable
-# target, or candidates that disagree).
+# glob_sub_alias_fact recognizes one statement (eval_text_sub_facts the
+# other spelling of the same fact, a literal eval text's `sub NAME (PROTO)
+# {...}`, #6503); glob_sub_alias_stmts collects the ones that run at load
+# under a node; _glob_alias_sig_info resolves a fact to the prototype record
+# to register (undef = no fact: an unresolvable target, or candidates that
+# disagree).
 
 # One statement: `*NAME = RHS ;` where RHS carries code — `\&TARGET`, an
 # anon `sub (PROTO) {…}` (any mix, e.g. across a ternary), or a bare anon
@@ -1729,6 +1731,8 @@ sub glob_sub_alias_stmts {
     }
     if ($child->isa('PPI::Statement')) {
       if (my $fact = glob_sub_alias_fact($child)) { push @out, $fact; }
+      # a literal eval text's sub definitions: the same facts (#6503)
+      push @out, eval_text_sub_facts($child);
     }
     if ($child->isa('PPI::Node')) {
       next if $child->isa('PPI::Structure::Block') && _block_is_anon_sub_body($child);
@@ -7435,11 +7439,15 @@ sub _sub_sig_info {
 # seam must supply one too, or a sub lowered through here would silently
 # neuter the position test for its own name.
 sub _register_sub_prototype {
-  my ($self, $stmt, $name, $sig_info, $prototype, $is_signature_syntax) = @_;
+  my ($self, $stmt, $name, $sig_info, $prototype, $is_signature_syntax, $site_flags) = @_;
   return unless $name;
   my $prev = $self->environment->raw_prototype($name);
   my $pkg  = $self->environment->current_package();
   my $site = Pl::PExpr::TokenUtils::decl_site($stmt);
+  # What an eval text's sub says about its fact (eval_text_sub_facts): a
+  # guarded one holds only where no earlier fact does (`if_undefined`), a
+  # bodiless one is a forward declaration (Environment::_site_chain).
+  $site = { %$site, %$site_flags } if $site_flags && $site;
   # A `:prototype(…)` attribute IS the prototype, even beside an inline one
   # or a signature (perl: "Prototype '$$' overridden by attribute") — never
   # overwrite its record (s500a, #2533: the signature spelling used to).
@@ -10832,7 +10840,8 @@ sub use_reg_site {
 # Test::Warn"; $ok = 0 if $@ }`).  THE SHAPE (rule 9a: no module is named
 # here): a statement directly in a BEGIN body whose eval RUNS whenever the
 # statement does -- see begin_eval_literal -- of ONE string literal that does
-# not interpolate (q{} / '' / a "" without `$` `@` `\`), whose text is one or
+# not interpolate (q{} / '' / a "" without `$` `@` `\`; a `<<'T'` here-document
+# since s551e: eval_literal_text), and is not guarded, whose text is one or
 # more `use MODULE ...;` statements, optionally followed by a bare true value
 # (`1`).  Anything else -- a computed text, a text holding other code, an
 # eval outside BEGIN (it runs after the file is parsed), `require` + a
@@ -10846,8 +10855,13 @@ sub use_statements_of {
             @{ $doc->find('PPI::Statement::Include') || [] };
   for my $pair (begin_body_statements($doc)) {
     my ($sch, $st) = @$pair;
-    my ($q, $reads) = begin_eval_literal($st) or next;
-    my $frag = fragment_doc($q->string) or next;
+    my ($q, $reads, $guard) = begin_eval_literal($st) or next;
+    # A text that runs only where a sub is not yet defined (the guard) may
+    # not run at all, and a text that interpolates is computed.
+    next if defined $guard;
+    my ($text, $interp) = eval_literal_text($q);
+    next if $interp;
+    my $frag = fragment_doc($text) or next;
     my @fs = $frag->schildren;
     my $tail = @fs > 1 ? _bare_number_statement($fs[-1]) : undef;
     pop @fs if defined $tail;
@@ -10889,7 +10903,13 @@ sub begin_body_statements {
 #   EXPR if eval LIT;            the condition of a statement modifier
 #   if (eval LIT) {...}          the condition of an if / unless compound
 #                                (also negated: `!eval LIT`, `not eval LIT`)
-# The literal must not interpolate: a computed text is not the file's.
+# and one where it runs only while a sub is not yet defined -- the third
+# value, GUARD, is that sub's name (#6503, s551e):
+#   eval LIT unless defined &NAME;     (also `if !defined &NAME`, `if not
+#                                      defined &NAME`, `defined(&NAME)`)
+# The literal is a quote or a here-document; whether its text interpolates
+# is eval_literal_text's answer, for the reader to judge (a computed `use`
+# is not the file's; a sub head can be literal in an interpolated text).
 sub begin_eval_literal {
   my ($st) = @_;
   if ($st->isa('PPI::Statement::Compound')) {
@@ -10908,6 +10928,13 @@ sub begin_eval_literal {
   return if ref $st ne 'PPI::Statement' && ref $st ne 'PPI::Statement::Variable';
   my @t = $st->schildren;
   pop @t if @t && $t[-1]->isa('PPI::Token::Structure') && $t[-1]->content eq ';';
+  # eval LIT unless defined &NAME -- the eval, guarded by its modifier
+  if (@t >= 5 && $t[2]->isa('PPI::Token::Word')
+      && ($t[2]->content eq 'if' || $t[2]->content eq 'unless')) {
+    my $q = _eval_literal_at(\@t, 0);
+    my $g = $q ? _undefined_sub_guard($t[2]->content, @t[3 .. $#t]) : undef;
+    return ($q, 0, $g) if defined $g;
+  }
   # EXPR if/unless eval LIT -- the modifier's condition ends the statement
   if (@t >= 4 && $t[-3]->isa('PPI::Token::Word')
       && ($t[-3]->content eq 'if' || $t[-3]->content eq 'unless')) {
@@ -10931,15 +10958,99 @@ sub begin_eval_literal {
           && $t[2]->content =~ /\A(?:\|\||or|&&|and)\z/) ? ($q, 1) : ();
 }
 
-# The literal of `eval LIT` at $t->[$i], or undef.
+# The literal of `eval LIT` at $t->[$i] (a quote or a here-document), or
+# undef.
 sub _eval_literal_at {
   my ($t, $i) = @_;
   my ($w, $q) = @$t[$i, $i + 1];
   return undef if !$w || !$w->isa('PPI::Token::Word') || $w->content ne 'eval';
-  return undef if !$q || !$q->isa('PPI::Token::Quote');
-  return undef if !($q->isa('PPI::Token::Quote::Single') || $q->isa('PPI::Token::Quote::Literal'))
-                  && $q->string =~ /[\$\@\\]/;
+  return undef if !$q || !($q->isa('PPI::Token::Quote') || $q->isa('PPI::Token::HereDoc'));
   return $q;
+}
+
+# The TEXT of an eval literal and whether it INTERPOLATES (a `""` / `qq` /
+# `<<"T"` / `<<T` text holding `$` `@` or `\`): as written, escapes and all.
+sub eval_literal_text {
+  my ($q) = @_;
+  my ($text, $literal);
+  if ($q->isa('PPI::Token::HereDoc')) {
+    $text    = join '', $q->heredoc;
+    $literal = ($q->{_mode} // '') eq 'literal';
+  }
+  else {
+    $text    = $q->string;
+    $literal = $q->isa('PPI::Token::Quote::Single') || $q->isa('PPI::Token::Quote::Literal');
+  }
+  return ($text, !$literal && $text =~ /[\$\@\\]/ ? 1 : 0);
+}
+
+# NAME when the modifier `unless defined &NAME` / `if !defined &NAME` (or
+# `not`, or `defined(&NAME)`) is exactly what follows the eval; else undef.
+sub _undefined_sub_guard {
+  my ($kw, @c) = @_;
+  if ($kw eq 'if') {
+    my $neg = shift @c;
+    return undef if !$neg || !$neg->isa('PPI::Token::Operator')
+                 || ($neg->content ne '!' && $neg->content ne 'not');
+  }
+  my $d = shift @c;
+  return undef if !$d || !$d->isa('PPI::Token::Word') || $d->content ne 'defined';
+  if (@c == 1 && $c[0]->isa('PPI::Structure::List')) {
+    my @in = $c[0]->schildren;
+    return undef if @in != 1 || !$in[0]->isa('PPI::Statement::Expression');
+    @c = $in[0]->schildren;
+  }
+  return undef if @c != 1 || !$c[0]->isa('PPI::Token::Symbol');
+  return $c[0]->content =~ /\A&([A-Za-z_]\w*(?:::\w+)*)\z/ ? $1 : undef;
+}
+
+# The SUB DEFINITIONS a literal eval text compiles, as glob_sub_alias_fact
+# facts at STATEMENT (#6503, s551e): perl defines a text's named subs when it
+# COMPILES the text, so `BEGIN { eval "sub HAS () { 1 }" }` declares HAS's
+# `()` to the parse of everything below, exactly as `BEGIN { *HAS = sub ()
+# { 1 } }` does -- the same fact, registered by the same consumers
+# (glob_sub_alias_stmts' walk; the source-order chain decides between it
+# and the file's other facts of the name).  The statement is one of
+# begin_eval_literal's positions; the text holds named subs with a body and
+# nothing else but `use` / `no` lines and a bare-number tail.  A text that
+# interpolates still declares when every sub's NAME and PROTOTYPE are
+# literal -- they are what the parse needs; the body is the run time's
+# (`eval "sub X () { $v }"`; a prototype in a `""` text is written `(\$)`,
+# read as `($)`).  A computed name, a `package` line, an attribute, any other
+# statement: no fact (the run-time detector still compares what ran).  A
+# GUARDED text (`unless defined &NAME`) declares only NAME, as a fact that
+# never displaces an earlier one (Environment::_site_chain `if_undefined`):
+# the eval runs only where nothing defined NAME above it.
+sub eval_text_sub_facts {
+  my ($st) = @_;
+  my ($q, undef, $guard) = begin_eval_literal($st) or return;
+  my ($text, $interp) = eval_literal_text($q);
+  return if $text !~ /\bsub\b/;
+  my $frag = fragment_doc($text) or return;
+  my @fs = $frag->schildren;
+  pop @fs if @fs > 1 && defined _bare_number_statement($fs[-1]);
+  my @facts;
+  for my $s (@fs) {
+    next if $s->isa('PPI::Statement::Include');
+    return if !$s->isa('PPI::Statement::Sub') || $s->isa('PPI::Statement::Scheduled')
+           || grep { $_->isa('PPI::Token::Attribute') } $s->schildren;
+    my $name = $s->name;
+    return if !defined $name || $name !~ /\A[A-Za-z_]\w*(?:::\w+)*\z/;
+    return if defined $guard && $guard ne $name;
+    my ($p) = grep { $_->isa('PPI::Token::Prototype') } $s->schildren;
+    my $proto = $p ? $p->content : undef;
+    if (defined $proto && $interp) {
+      return if $proto =~ /(?<!\\)\$|(?<!\\)\@[\w:{\$]/;
+      $proto =~ s/\\(.)/$1/g;
+    }
+    # A bodiless `sub NAME (PROTO);` is a forward declaration, as in the
+    # file (decl_site's `forward`: it never displaces a sub with a body).
+    my %flags = ((defined $guard ? (if_undefined => 1) : ()),
+                 ($s->block ? () : (forward => 1)));
+    push @facts, { name => $name, stmt => $st, (%flags ? (site_flags => \%flags) : ()),
+                   candidates => [ defined $proto ? { proto => $proto } : { bare => 1 } ] };
+  }
+  return @facts;
 }
 
 # The number a statement is nothing but (an eval text's `1;` tail: the `use`

@@ -8123,11 +8123,26 @@ assignment's value, or an `if` / `unless` condition -- where the eval's VALUE
 is read, only a text ending in a true `1`, because `eval "use M" or <fallback>`
 answers false on success and perl runs the fallback too); a `use constant` in
 that text declares its names as a file-level one does
-(Parser2::_premerge_use_constant_prototypes walks the same collection).  What
-stays for the detector is the COMPUTED: a glob name built at run time, a
-constant a module generates through a helper; and a literal eval text of
-`sub NAME (PROTO) {...}` definitions in a BEGIN body (rare,
-ns-begin-installed-parse).
+(Parser2::_premerge_use_constant_prototypes walks the same collection).
+**A literal eval text of sub definitions in a BEGIN body declares them
+(normative, s551e, #6503)**: perl defines a text's named subs when it
+compiles the text, so at the same positions the text's `sub NAME (PROTO)
+{...}` (and a bodiless `sub NAME (PROTO);`, a forward declaration) is the
+glob alias's fact -- `BEGIN { eval "sub HAS () { 1 }" }  my $h = HAS + 1;` is
+2 (Pl::Parser::eval_text_sub_facts, one more reading of the same literal
+reader, registered by glob_sub_alias_stmts' walk: also inside a compound's
+arms, where two arms of one name and prototype agree and two that differ
+leave the LATER arm's fact, the detector comparing what ran).  The text may
+also hold `use` / `no` lines and a bare-number tail; it may interpolate when
+every sub's NAME and PROTOTYPE are literal (`eval "sub X () { $v }"`: the body
+is the run time's; `(\$)` in a `""` text is `($)`).  A guarded `eval LIT
+unless defined &NAME` (or `if !defined &NAME`) declares NAME as a fact that
+never displaces an earlier one (the text runs only where nothing defined NAME
+above it).  The reader takes a `<<'T'` here-document as it takes a quote, for
+`use` texts too.  What stays for the detector is the COMPUTED: a glob name
+built at run time, a constant a module generates through a helper, an eval
+text whose sub NAME is interpolated, two arms that disagree
+(ns-begin-installed-parse).
 
 ## 10. Op inventory — family rules
 

@@ -39,7 +39,7 @@ my $libdir  = "$RealBin/lib";
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 20;
+plan tests => 21;
 
 sub write_pl {
     my ($code) = @_;
@@ -137,6 +137,12 @@ both_agree('BEGIN { unless (eval "use TagMod qw(f0); use TagNest qw(n1); 1") { e
 both_agree('BEGIN { eval "use constant PI4 => 4; 1" } my $p = PI4 + 1; print "$p\n"; '
            . 'BEGIN { eval q{use constant { K1 => 2, K2 => 3 }; 1} or die $@ } my $k = K1 + K2 * 1; print "$k\n";',
            'a literal eval of `use constant` in BEGIN declares the constants');
+# s551e (#6503): the literal reader is one for `use` and `sub` texts, and it
+# reads a here-document too (`<<'T'`, and `<<"T"` without `$` `@` `\`).
+# FAILS on 143bb968 (4 / 6).
+both_agree("BEGIN { eval <<'E';\nuse constant HC => 4; 1\nE\n}\nmy \$h = HC + 1; print \"\$h\\n\";\n"
+           . "BEGIN { eval <<\"E\";\nuse constant HC2 => 6;\nE\n}\nmy \$h2 = HC2 + 1; print \"\$h2\\n\";\n",
+           'a here-document eval of `use constant` in BEGIN declares the constants');
 # ---- negatives ------------------------------------------------------------
 
 # A string eval OUTSIDE BEGIN runs after the line below was parsed: f0 is

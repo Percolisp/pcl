@@ -43,7 +43,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 27;
+plan tests => 29;
 
 # The instrument's emission must never reach the shared module cache.
 my $cache = tempdir(CLEANUP => 1);
@@ -122,6 +122,26 @@ PL
 ($out, $log) = detect_run($MERLYN2);
 is_deeply($log, ["main::zany\t1\tdeclare\t2\tlist-call\t()"],
           'merlyn: an eval-made forward declaration in BEGIN is ONE event at a call above the definition');
+
+# s551e (#6503): the same declaration as a LITERAL eval text is read by the
+# parse (Pl::Parser::eval_text_sub_facts), so the call between it and the
+# definition is perl's `zany() + 1` (43) and no event; what the parse cannot
+# read still is one: a COMPUTED name, and two if/else arms that disagree on
+# the prototype (the arm that ran decides in perl).  FAILS on 143bb968 (42,
+# and a third event, zany's `declare ... list-call ()`).
+my $EVALSUB = <<'PL';
+BEGIN { eval "sub zany ();" }
+print zany + 1, "\n";
+sub zany { 42 }
+BEGIN { my $n = "dyn"; eval "sub $n () { 8 }" }
+my $d = dyn + 1; print "$d\n";
+BEGIN { if (time > 0) { eval "sub arm () { 1 }" } else { eval 'sub arm ($) { 0 }' } }
+my @a = (arm + 1, "x"); print "@a\n";
+PL
+($out, $log) = detect_run($EVALSUB);
+like($out, qr/\A43\n/, 'a literal eval text\'s forward declaration in BEGIN is read: zany() + 1 (perl 43)');
+is_deeply($log, ["main::dyn\t4\tsub\t5\tunknown-args\t()", "main::arm\t6\tsub\t7\tproto:\$\t()"],
+          'an eval text with a computed name, and disagreeing arms, are still ONE event each');
 
 my $SETP = <<'PL';
 sub sp { scalar(@_) }

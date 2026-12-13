@@ -2272,10 +2272,16 @@ BETWEEN a BEGIN-time `()` alias and a later named definition of the same name
 -- `BEGIN { *V = sub () { 5 } } my @a = (V + 1, "x"); sub V { "v(@_)" }` --
 is parsed as perl parses it (the term), but perl INLINED the constant at that
 call and PCL calls the sub, redefined by then: `1 x`, perl `6 x` (#6502).
-**Announced, not read (rare, listed):** a literal eval text of prototyped
-`sub NAME (PROTO) {...}` definitions in a BEGIN body (`BEGIN { eval "sub HAS
-() { 1 }" }  my $h = HAS + 1;` prints 1 and the detector's line, perl 2; the
-conditional-constant idiom `eval "sub HAS_X () { 1 }"` / `{ 0 }`) (#6503).
+**Read since s551e (#6503):** a literal eval text of `sub NAME (PROTO) {...}`
+definitions in a BEGIN body declares them (`BEGIN { eval "sub HAS () { 1 }" }
+my $h = HAS + 1;` is 2; ir-spec 9.3c).  **Announced, not read (rare,
+listed):** such a text whose sub NAME is interpolated (`eval "sub $n () { 8
+}"`); two arms of an `if` / `else` that define one name with DIFFERENT
+prototypes (the parse takes the later arm's, perl the arm that ran:
+`BEGIN { if (time > 0) { eval "sub arm () { 1 }" } else { eval 'sub arm ($) {
+0 }' } } my @a = (arm + 1, "x");` gives `1 x` and the detector's line, perl `2
+x`); a text that also holds a `package` line or other code; a guarded text of
+`use` lines (`eval "use constant GC => 3" unless defined &GC`).
 **Announced falsely (rare, listed):** an import that a LATER BEGIN-time
 definition replaces (`BEGIN { eval "use M qw(f)" or eval 'sub f {...}' }`,
 perl's "Prototype mismatch") is announced against the import although the
