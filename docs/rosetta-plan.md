@@ -1231,3 +1231,78 @@ above were run again one-file, confined, on the tree `3f60bc79` (log `~/pcl-agen
 (Class-Role `t/Class-Role.t`, Alvis-Pipeline `t/0-creation.t`; Class-Role had no other row), the expectation at the next
 tuned run becomes **105 of 135 distributions, about 360 of 426 files** (not measured whole; 135 - 30 distributions with a row, 426 - 66 rows); the
 table 66 rows of 30 distributions.
+
+## 10. The fourth kind: CPAN distributions whose whole dependency closure is pure Perl (s551f, 2026-12-13)
+
+Kind 3 measured the distributions that need NOTHING but core perl; 874 of its 1,500 walked (58 %) were refused as
+`non-core-dep` -- the distributions real code is made of.  **The fourth kind takes those**: a distribution whose whole
+dependency closure is pure Perl, its own tests run with the closure on `@INC`, the dependencies unpacked and NOTHING
+BUILT (no `Makefile.PL` / `Build.PL` is run on either side, no installer).  It measures "does PCL run this code, its
+tests and the pure-Perl code it stands on"; it does not measure installing.  Moo's users are their own stratum (M).
+
+### 10a. The rule of the draw (fixed in `briefs-and-rules-for-claude-subagents/s551/s551f-prompt.md` before anything was fetched), as applied
+
+1. **The frame and the order are kind 3's** (9a 1-2): its pinned index, NOT re-fetched -- the build reads the CPAN-R
+   corpus's frame file and checks its sha256 against `baselines/cpanr-corpus.tsv`'s header (`a507d9df...c9c341c`) --,
+   the order sha256(`cpanr-s547:<name>`), half A.  **The candidates are kind 3's `non-core-dep`**, in its order, from
+   its journal and its kept tarballs (each tarball's sha256 checked against kind 3's journal); a position kind 3
+   walked with any other verdict is not a candidate (its 101 `author-cap` were never fetched by kind 3 and stay
+   out, as written).  Past kind 3's 1,500 the walk goes on in the same order (fetching, one request at a time,
+   retried once, sha256 kept), each position judged by kind 3's own steps (`board` / `perl-core` by name, the
+   fetch, the unpack, the static kind of 9a 5) WITHOUT kind 3's author cap (that cap was kind 3's sample's; this
+   kind's cap is clause 4's); a distribution of no reason there is `core-only` (kind 3's kind, not a candidate).  A
+   candidate on the CPAN board or in the CPAN-R corpus is refused by name (`board`, `cpanr`).
+2. **The closure** (`PCLDistPrereq::closure`): the candidate's `runtime`, `build` and `test` `requires` (META.json,
+   else META.yml -- read by core `JSON::PP` / `CPAN::Meta::YAML`, one reader `PCLDistPrereq::meta_prereqs`; a
+   META.json that does not decode falls to META.yml; ranges read by core `CPAN::Meta::Requirements`); configure,
+   develop, recommends and suggests are never followed.  A module perl v5.40.3 ships (`Module::CoreList`, named, not
+   the box's `$]`) in a satisfying version adds nothing; every other is resolved to its distribution through THE
+   PINNED INDEX (the module's own index path) and that distribution's own RUNTIME requires are followed, to the
+   fixed point; a requirement that resolves to the candidate's own distribution adds nothing.  A module the index
+   gives to `perl` itself at a version above 5.40.3's core is not fetched: perl's sources are C, so `xs-dep`.
+3. **The refusals, the first that applies** (`@PCLDistPrereq::CLOSURE_REFUSALS`): `unresolved` (a module the index
+   does not hold), `dep-fetch` / `dep-unpack` (a dependency's tarball cannot be fetched / unpacked by 9a 4's rules --
+   the clause is silent on them; they are placed where a closure cannot be known), `xs-dep` (a closure distribution
+   holds a `.xs` / `.c` / `.h` file outside `t/` and `xt/` -- kind 3's reading of "holds", so a C file under
+   `example/` or `corpus/` counts -- or the closure requires an `Inline` module), `needs-build` (no `lib/` holding a
+   `.pm`, a `*.PL` under `lib/` or a `*.pm.PL`, or a `Makefile.PL` / `Build.PL` listing a non-empty `PL_FILES`),
+   `no-meta` (a dependency's META cannot be read), `too-large` (more than 40 distributions), `perl-version` (a
+   requirement of perl above 5.40.3, the candidate's own included).  Each refusal names its culprits and BLAMES the
+   candidate's direct requirements whose own part of the closure holds one (`REFUSALS.tsv`, below).
+4. **The strata**: M = a candidate whose closure holds the distribution `Moo`; O = every other admitted; the first 60
+   admitted of each, at most two per author directory WITHIN a stratum (`author-cap`, decided after the closure, which
+   decides the stratum); the walk ends when both are full or at 4,000 positions.
+5. **The dependencies**: fetched by the index's path (kind 3's kept tarball first), one request at a time, retried
+   once, the sha256 kept (`work/deps.jsonl`, the manifest's `# dep:` lines), each unpacked into its own new empty
+   directory by kind 3's archive refusals; a dependency's own tests are never run.
+6. **THE ONE @INC RULE**: `-I t/lib -I lib` of the candidate, then the `lib/` of every closure distribution in closure
+   order (breadth-first from the candidate, a level's distributions by name) -- the same list to perl and to PCL
+   (`PCLEveryday::dist_command`'s closure argument; the runner's `--dist-inc`).
+7. **Admission per test file**: kind 3's clause 6 as amended (perl only, confined, three runs agree, exit 0, 60 s, not a
+   `1..0` skip-all, the taint switch of the first line passed), the address space capped at **256 MB** (`ulimit -v
+   262144` on the admission's and the drift pass's perl runs).  Measured before the walk: a Moo program of our own (a
+   class, a subclass, a role, a lazy attribute, an `around`, 1,000 objects) runs under perl 5.40.3 in 20 MB of address
+   space and fails at 16 MB, confined or not (max RSS 10.5 MB).  **A correction of the brief's wording**: kind 3's
+   memory cap was not 64 MB -- its admission ran at `ulimit -v 4000000` (PCLRosetta `$ADDRESS_SPACE_KB`); 64 MB is the
+   runner's STDOUT cap (`huge-output`), which 9a 6 above calls "the 64 MB cap".
+8. **The number**: `CPAN-D: n of N distributions identical to perl`, under it `files: f of F`, then `M: n of N` and
+   `O: n of N` (the runner's `--strata`); taken once, exclusive, confined, a fresh `--outdir`, after the drift pass.
+9. **Confinement** as kind 3's, its own cache root (`PCL_CONFINED_DIR=~/.pcl-cache/confined-cpand`).
+
+**A reading of clause 1 against clause 5** (made here, for the reviewing session to confirm): "half B is never fetched,
+read, run, counted by name or listed" is read as a rule about the SAMPLE -- the candidates, which is what clause 1 is
+about.  A DEPENDENCY that falls in half B is fetched and loaded like any other: clause 5 fetches every dependency by
+the index's path, and clause 3's list of refusals is closed and names no half-B reason.  How many closures reach a
+half-B distribution is counted (BUILD-INFO `closures-reaching-the-reserved-half`, `CLOSURES.tsv` column 5), so the
+other reading's number can be computed without a new walk.  No half-B CANDIDATE is ever walked.
+
+**The tooling** (`tools/rosetta-corpus --corpus cpand`, a fifth descriptor over the ONE recipe): what kind 3's code
+did not have, generalised rather than copied -- kind 3's walk split into `tarball_of` / `fetch_and_kind` /
+`admit_dist` (kind 3's behaviour unchanged; its rows in `tools/t/rosetta-corpus.t` and `--corpus cpanr verify`
+unchanged), the closure walk `build_closures` beside kind 3's `build_dists`; the resolver
+`PCLDistPrereq::closure` (unit rows in `tools/t/dist-prereq.t`: a core-satisfied requirement, a version above
+core's, a cycle, an unresolved module, an XS dependency two levels down, the order, the reasons' order);
+`PCLRosetta::cpand_dep_facts`; the manifest's `# closure:` and `# dep:` lines, `verify` checking `DIR/deps` as it
+checks the corpus; the runner's `--dist-inc` (the closure's directories, on both sides and shown read-only to the
+confinement) and `--strata` (the per-stratum lines and the history's ` M=m/N O=o/N`); the reducer runs a candidate
+with its closure.
