@@ -298,6 +298,51 @@ evalperl vmethods/hash wrapper) reached the 120 s timeout in this run at load ~9
 in the census they died at ~24 s with the binding-stack exhaustion, the other face
 of #3869.  The default stays `announce` (§9).
 
+## 12. After #4793 member 1 (s551a): the table says what the parse DID
+
+**The change.**  The harmless class (§6: a `()` sub where the compiler read an
+unknown word) covered TWO parses: the TERM (`print Y, "\n"`: no argument either
+way, truly harmless) and the word the parse then GAVE arguments (`Y + 1` read
+as the list call `Y(+1)`: perl calls `Y` with none and adds 1).  The second hid
+real silent wrongs -- the reproducer prints 7 where perl prints 8, Data-Float's
+generated `max_finite_exp + 1` and Data::Float's own tests (#4793).  Since s551a
+the table's KIND is `unknown-args` for the second (Pl::PExpr::handle_subcalls
+notes it at the one place a paren-less word is given arguments, through
+Environment::detect_note_args), and only `unknown` stays harmless.  A
+parenthesised `Y(...)` stays `unknown`: perl itself refuses arguments in
+parentheses to a `()` sub, and against any other prototype `unknown` already
+mismatches.
+
+**The re-count -- the STOP rule's measurement, BEFORE the announcement
+shipped.**  Measured with `PCL_DETECT=log` on the member-1 tree (WIP 74a4b8af,
+gen v2-20000; base main 8d189b89): the log lines whose assumed kind is
+`unknown-args` and whose installed prototype is `()` are exactly the sites that
+turn from harmless (silent) to reported.
+
+| population | log lines | of them `unknown` + `()` (terms, still silent) | `unknown-args` + `()` (newly reported) |
+|---|---|---|---|
+| gate (382 files) | 162 | 159 | **0** |
+| sweep (`--jobs 4`) | 0 | 0 | **0** |
+| everyday (122 programs; EVERYDAY 116 of 122 unchanged) | 46 | 46 | **0** |
+| CPAN board chunk a (13 dists, 145 files) | 4 (`list-call` vs `(;$)`) | 0 | **0** |
+
+No program of the four populations gains a line, so no announcement prints on
+a program whose output is right; the sites it does report are the computed
+`()` constants given arguments, every one a wrong answer (the probe table of
+s551a: 21 programs, stdout unchanged base -> tree, 6 announced, the 13 terms and
+right answers silent).  What stays silent is listed in not-supported.md
+`ns-begin-installed-parse` ("Still silent"): the word in print's handle slot,
+a no-strict lowercase term compiled as a string, an import a later BEGIN-time
+definition replaces.
+
+**And two static reads shrank what the detector must catch** (s551a members 2
+and 3): a literal braced glob name `*{"PKG::NAME"} = sub (P) {...}` in a BEGIN
+body now declares its prototype like `*NAME` (the reproducer prints `7 8`), and
+a literal `eval "use M ..."` anywhere in a BEGIN body imports like a file-level
+`use` (Astro-Sunrise's `BEGIN { $ok = 1; eval "use Test::Warn"; $ok = 0 if $@ }`).
+What is left for the detector is the COMPUTED: a glob name built at run time,
+a constant a module generates through a helper.
+
 ## Appendix A -- the gate's 53 distinct call sites
 
 `unit  name  install:line/kind  call:line  assumed  installed`  (CORE: = perl's own lib; /tmp/*.pl = a gate test's program)

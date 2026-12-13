@@ -2203,18 +2203,29 @@ longer in this not-supported bucket.
 RUN, so a sub or a prototype that a BEGIN block installs by running code --
 `*{$name} = COND ? sub ($) {…} : sub ($$) {…}` (brian d foy), `BEGIN { eval
 "sub zany ();" }` (merlyn), `Scalar::Util::set_prototype(\&f, '$$')`, `BEGIN {
-my $m = "Time::HiRes"; eval "use $m qw(stat utime)" }` (#3200 -- the LITERAL
-`BEGIN { eval q{ use M LIST } }` is read as an import since s515a, #3184), a
-module found only through `use lib "$FindBin::Bin/lib"` (#3201: that path is
-not on the transpile-time search list) -- governs every LATER statement:
-`do_it 'a', 'b'` passes one argument under `($)`.
+my $m = "Time::HiRes"; eval "use $m qw(stat utime)" }` (#3200), a constant a
+module GENERATES through a helper and exports by name (Data::Float's
+`*{__PACKAGE__."::".$name} = sub () { $value }`), a module found only through
+`use lib "$FindBin::Bin/lib"` (#3201: that path is not on the transpile-time
+search list) -- governs every LATER statement: `do_it 'a', 'b'` passes one
+argument under `($)`, `Y + 1` is `Y() + 1` under `()`.
+
+**What PCL reads statically (so it is NOT this entry):** a LITERAL `use` in an
+eval text in a BEGIN body -- `BEGIN { eval q{ use M LIST } }` since s515a
+(#3184), and since s551a also beside other statements, as the first operand
+of `or` / `||`, an assignment's value or an `if` / `unless` condition, one or
+more `use` lines, a true `1` at the end (needed where the eval's value is
+read: `eval "use M" or <fallback>` stays unread, perl runs the fallback too);
+and a glob assigned code in a BEGIN body with a literal name, `*NAME` /
+`*PKG::NAME` and since s551a `*{"PKG::NAME"}` / `*{'NAME'}` (#4793).
 
 **PCL behaviour:** the whole unit is parsed before anything runs, so such a
 name keeps the parse the TEXT gives it (an unknown word, a plain list call, the
-built-in).  A computed `()` constant used as `if (_IS_VMS)` or `X | Y` is
-harmless (the call has no argument either way); one followed by a term, a
-`($)` sub called with a list, and a displaced built-in are not.  A STRING EVAL
-compiled after the install does see it (task #2870, ir-spec §9.1 piece 4).
+built-in).  A computed `()` constant used as a TERM -- `if (_IS_VMS)`, `X |
+Y`, `print Y, "\n"` -- is harmless (no argument either way); one the parse
+GIVES arguments (`Y + 1` read as `Y(+1)`), a `($)` sub called with a list, and
+a displaced built-in are not.  A STRING EVAL compiled after the install does
+see it (task #2870, ir-spec §9.1 piece 4).
 
 **The detector (task #2610) -- a FLAG (USER ruling, DECIDED ## s513); ON
 (`announce`) by default -- from s514d, and again since s516a after an OFF
@@ -2228,13 +2239,27 @@ installed a sub with prototype (P); set PCL_DETECT=die to stop here` -- and the
 run continues.  `PCL_DETECT=die` dies there instead (perl-shaped, trappable),
 `PCL_DETECT=off` silences it, `PCL_DETECT=log` (or `PCL_DETECT_LOG=FILE`
 alone) keeps the s513d measurement line in a file.  The contract is ir-spec
-§9.3c.  **Never announced (known harmless):** a nullary `()` constant
-installed where the compiler read an unknown bareword term (File::Path's
+§9.3c.  **Announced since s551a (#4793):** a `()` sub installed where the
+compiler read an unknown word and GAVE it arguments -- the line ends `(the
+parse gave that call arguments; perl reads it without)`; the program still
+runs the wrong parse (`Y + 1` prints 7 where perl prints 8), but no longer
+silently.  **Never announced (known harmless):** a nullary `()` constant
+installed where the compiler read an unknown bareword TERM (File::Path's
 `_IS_VMS`, Sub::Quote's `_CAN_TRACK_*`: no argument either way), and a call
 parsed against the unit's own definition's prototype that the runtime
 registry lost (a registry gap, #2961's family).  The measurements per
-population are in `docs/detector-measurement-s513d.md` §3 (s513d) and §6
-(s514d, production mode).
+population are in `docs/detector-measurement-s513d.md` §3 (s513d), §6
+(s514d, production mode) and §12 (s551a).
+
+**Still silent (rare, listed):** (1) the word in print's HANDLE slot --
+`print Y + 1` with `Y` a computed `()` constant: the parse reads `Y` as a
+filehandle and prints nothing, perl prints 8 (the task's "second sign", not
+built); (2) under `no strict`, a LOWERCASE unknown word used as a term before a
+comma (`print sig_bits, "\n"`) compiles to the string "sig_bits", where perl
+calls the generated constant -- the harmless class does not hold for it; (3)
+an import that a LATER BEGIN-time definition replaces (`BEGIN { eval "use M
+qw(f)" or eval 'sub f {...}' }`, perl's "Prototype mismatch") is announced
+against the import although the parse matches the final sub.
 
 **Affected tests:** none in the gate or the sweep beyond the detector's own
 guard (`Pl/t/detect-01.t`); an announcement is a stderr line, so no
@@ -5383,6 +5408,12 @@ them to the OS, so the pair means the same thing on every host, but a program
 that compares `CLOCK_MONOTONIC` against a number it got from elsewhere on
 macOS (where the system value is 6) will disagree.  Any other id DIES naming
 itself (CLAUDE.md rule 12) rather than answering a wrong time.
+
+**`stat` and `utime` keep WHOLE seconds** (rare, listed s551a): the shim's two
+are core's, so `utime 1000000000.5, 1000000000.25, $f; (stat $f)[9]` is
+1000000000 where perl's Time::HiRes answers 1000000000.25 (perl's own
+`$Config{d_hires_stat}`-style fractional fields are not read).  File::Copy
+imports both; a copy that preserves times keeps the whole second.
 
 <a id="ns-data-handle-no-file"></a>
 ## `DATA` where there is no source file: `-e`, a piped program, `do FILE`, an eval text (s543z)

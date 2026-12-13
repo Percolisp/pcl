@@ -2831,6 +2831,18 @@ never is.
   only `+`).  `nomethod` answers a conversion too, with the conversion's own
   name as the fourth argument. One reading: `%p-conversion-value` (the own
   handler inline) and the dispatcher's three conversion rows.
+  **A conversion that answers the object ITSELF** (normative, s551a, task
+  #6156) -- a reference to the same referent, `return $self` from a `bool`,
+  `""` or `0+` handler, own or derived -- is not converted again (that is the
+  same call forever): the ORDINARY conversion of the reference runs, as perl's
+  sv.c does when `SvRV(tmpsv) == SvRV(sv)` -- true, `CLASS=HASH(0x..)`, the
+  address.  An answer that is ANOTHER overloaded object is converted through
+  its own class (`bool` answering an object whose `bool` is 0 is false).  The
+  test is `%p-conversion-self-p`, inside `%p-conversion-value`, so the three
+  conversion sites share it.  And the modifying string operators `chomp` /
+  `chop` read their scalar as perl does -- its stringification, overloading
+  included -- so `chomp $obj` of an object whose `""` ends in a newline
+  leaves the plain string without it (`%p-box-string-for-write`).
 
 - **The dereference overloads `@{}` / `%{}` (normative, s536b, task #4305).**
   EVERY array dereference of an object whose class (or an ancestor)
@@ -8019,8 +8031,12 @@ Every program and module unit — never a string eval's — carries, right after
 its leading `(in-package :pcl)`, one form `(p-eval-always (pcl::p-detect-table
 UNIT CALLS DEFS))`: CALLS is how the compiler read each bareword call name,
 `(PKG NAME STATEMENT-LINE KIND)` with KIND in `builtin` / `unknown` /
-`list-call` / `proto:<text>`, and DEFS what the unit itself defines, `(PKG NAME
-PROTO LINE)`.  Each BEGIN block and `use` is marked `(pcl::p-detect-at LINE)`
+`unknown-args` / `list-call` / `proto:<text>`, and DEFS what the unit itself
+defines, `(PKG NAME PROTO LINE)`.  KIND says what the PARSE DID (s551a, task
+#4793): `unknown` is a word the compiler did not know and read as a TERM (no
+argument), `unknown-args` one it did not know and then GAVE arguments -- the
+paren-less list call `Y + 1` = `Y(+1)`; a parenthesised `Y(...)` stays
+`unknown` (perl itself refuses arguments in parentheses to a `()` sub).  Each BEGIN block and `use` is marked `(pcl::p-detect-at LINE)`
 and the table is retired by `(pcl::p-detect-end UNIT)` before the unit's
 `(p-run-compile-phase-blocks)`.  While a unit's table is active, a sub
 installed under a name (p-sub, a glob assignment's CODE slot, a glob copy,
@@ -8037,8 +8053,11 @@ the run-time mode `PCL_DETECT` decides what it does:
 
 Any other value dies naming it.  The KNOWN-HARMLESS disagreements are never
 announced nor died on (they are logged): a nullary `()` sub where the
-compiler read an unknown bareword term (the call takes no argument either way;
-docs/detector-measurement-s513d.md shape 1), and a call parsed against the
+compiler read an unknown bareword TERM -- kind `unknown`, never
+`unknown-args` (the term takes no argument either way;
+docs/detector-measurement-s513d.md shape 1; a word given arguments is a real
+mis-parse and is reported, its line ending `(the parse gave that call
+arguments; perl reads it without)`), and a call parsed against the
 unit's OWN definition's prototype where the runtime registry has lost it
 (shape 5).  The table's lists are constant data; the runtime turns them into
 lookup tables on the unit's first comparison.
@@ -8048,6 +8067,18 @@ Example — `BEGIN { *{"do_it"} = sub ($) {…} } print do_it 'a', 'b';` reads
 then `'b'`), and the run prints, once, `PCL: prog.pl line 2: 'main::do_it' was
 parsed as a call of a sub it did not know but code that ran at line 1
 installed a sub with prototype ($); set PCL_DETECT=die to stop here`.
+
+What the compiler reads STATICALLY before the table is needed at all (s551a):
+a `*NAME`, `*PKG::NAME` or literal braced `*{"PKG::NAME"}` / `*{'NAME'}`
+glob assigned code in a BEGIN body declares the assigned sub's prototype
+(Pl::Parser::glob_sub_alias_fact), and a `use` inside a literal eval text in
+a BEGIN body imports like a file-level `use` (Pl::Parser::use_statements_of;
+the eval alone, the first operand of `or` / `||` / `and` / `&&`, an
+assignment's value, or an `if` / `unless` condition -- where the eval's VALUE
+is read, only a text ending in a true `1`, because `eval "use M" or <fallback>`
+answers false on success and perl runs the fallback too).  What stays for the
+detector is the COMPUTED: a glob name built at run time, a constant a module
+generates through a helper.
 
 ## 10. Op inventory — family rules
 
