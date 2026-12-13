@@ -326,6 +326,17 @@ turn from harmless (silent) to reported.
 | everyday (122 programs; EVERYDAY 116 of 122 unchanged) | 46 | 46 | **0** |
 | CPAN board chunk a (13 dists, 145 files) | 4 (`list-call` vs `(;$)`) | 0 | **0** |
 
+The emission moves only in those table rows: corpus-diff against main e02c741e
+shows 82 of 111 perl-tests files changed and every changed line is a table row
+whose kind went `unknown` -> `unknown-args` (2,385 rows; `is` 1,578, `like` 290,
+`ok` 163, `skip` 129, `plan` 57, ...: test.pl's functions, required at run time
+and called without parentheses).  One attribution limit seen there, older than
+this change: the row's LINE is the parse clock's (`parse_site`), and a statement
+parsed once more with a stale clock records under that stale line too --
+perl-tests/aassign.t's line 549's `is "..."` also marks line 450's `is(...)`.
+Both the lookup and the argument note read the same clock, so the row stays
+consistent with itself; a report could name the stale line beside the real one.
+
 No program of the four populations gains a line, so no announcement prints on
 a program whose output is right; the sites it does report are the computed
 `()` constants given arguments, every one a wrong answer (the probe table of

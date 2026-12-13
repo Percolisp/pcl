@@ -86,16 +86,24 @@
 # behind s550c's #6154 fix: an eval text with no statement is the empty list; `local *FH = *FH` keeps the handle);
 # Digest-SHA-PurePerl had no other row (expected CPAN-R +1 distribution).
 #
+# s551a (2026-12-13; the nine rows its brief names, through the corpus tool, confined, one file at a time, base main
+# e02c741e vs the s551a tree 17b7b5ba, v2-20000, ~/pcl-agent-scratch/s551/s551a/samples.log): 3 rows LEFT by edit --
+# Astro-Sunrise 05polar.t and 11fatal.t #2610 (a literal `eval "use M"` beside other statements in a BEGIN body imports
+# like a file-level use: Test::Warn`s and Test::Fatal`s block forms), Template-Direct 01-templating.t UNREDUCED #6156
+# (reduced and FIXED: a `bool` handler answering the object itself runs the ordinary conversion; chomp of an object with
+# `""` overloading); re-keyed in place, not moved -- Data-Float pow2.t and const.t keep #4793 (the module`s computed glob
+# name in a helper; stdout unchanged, now announced); List-Gen listgen_builtins / listgen_lazy / listgen_lazy_haskell and
+# autouse autouse.t unchanged (stdout identical base -> tree).  Expected CPAN-R +2 distributions (Astro-Sunrise and
+# Template-Direct have no other row; not measured by a full run).
+#
 # area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause
 cpanr/Acme-MyPeek/t/0010_test.t	DIFF	3	LOUD	NS:ns-integers-unbounded -- the largest unsigned integer plus one does not wrap to 0
 cpanr/Alvis-Pipeline/t/1-read.t	DIFF	3	SILENT	HARNESS #6333 -- the line prints the forked child's pid: perl's is deterministic in the sandbox's pid namespace, PCL's launcher and threads take pids first [re-keyed s550a from the ns-sig key: the first difference was always the pid]
 cpanr/Alvis-Pipeline/t/2-unicode.t	DIFF	3	SILENT	HARNESS #6333 -- the line prints the forked child's pid: perl's is deterministic in the sandbox's pid namespace, PCL's launcher and threads take pids first [re-keyed s550a from the ns-sig key; a character difference follows at line 5, not reduced]
-cpanr/Astro-Sunrise/t/05polar.t	DIFF	2	DROPPED	#2610 -- Test::Warn's block-form warning_like, imported by a string-eval use in BEGIN, is parsed as an unknown call (dropped)
-cpanr/Astro-Sunrise/t/11fatal.t	DIFF	2	LOUD	#2610 -- Test::Fatal's exception block, imported by a string-eval use in BEGIN, is parsed as an unknown call
 cpanr/Code-Dumper/t/Code-Dumper.t	DIFF	1	LOUD	NS:ns-source-filters -- Filter::Simple
 cpanr/Convert-EastAsianWidth/t/2-big5.t	DIFF	3	LOUD	NS:ns-encode-codecs -- big5
-cpanr/Data-Float/t/const.t	DIFF	11	LOUD	NS:ns-integers-unbounded -- the test's own `$a += $a` doubled 1023 times stays an exact integer (row 10); behind it row 16: `significand_bits+1` of a glob-installed `sub ()` reads as a call with argument +1 (#4793) [re-keyed s548d from #6149]
-cpanr/Data-Float/t/pow2.t	DIFF	9	LOUD	#4793 -- `max_finite_exp+1` of a glob-installed `sub ()` (the module's _mk_constant, run at the BEGIN-time use) reads as a call with argument +1, so pow2 does not croak; the detector is silent [re-keyed s548d from #6149]
+cpanr/Data-Float/t/const.t	DIFF	11	LOUD	NS:ns-integers-unbounded -- the test's own `$a += $a` doubled 1023 times stays an exact integer (row 10); behind it row 16: `significand_bits+1` of a glob-installed `sub ()` reads as a call with argument +1 (#4793; announced since s551a) [re-keyed s548d from #6149]
+cpanr/Data-Float/t/pow2.t	DIFF	9	LOUD	#4793 -- `max_finite_exp+1` of a glob-installed `sub ()` (the module's _mk_constant, run at the BEGIN-time use) reads as a call with argument +1, so pow2 does not croak; announced since s551a (a computed glob name in a helper: the detector table's unknown-args kind) [re-keyed s548d from #6149]
 cpanr/Data-LNPath/t/01-path.t	DIFF	10	LOUD	NS:ns-glob-value-ops -- *{"main::$m"}->(ARGS): a glob called as code
 cpanr/Data-LNPath/t/02-escape.t	DIFF	5	LOUD	#1436 -- a bareword package name before ->{ (a symbolic hash) is called as a sub
 cpanr/Data-LNPath/t/03-alias.t	DIFF	9	LOUD	NS:ns-glob-value-ops -- *{"main::$m"}->(ARGS): a glob called as code
@@ -139,7 +147,6 @@ cpanr/Simple-Accessor/t/01-basic.t	DIFF	2	LOUD	NS:ns-first-run -- a module's fir
 cpanr/Simple-Accessor/t/02-test-builder.t	DIFF	2	LOUD	NS:ns-first-run -- a module's first build runs its import twice: "attribute already defined"
 cpanr/Simple-Accessor/t/06-strict-constructor.t	DIFF	2	LOUD	NS:ns-first-run -- a module's first build runs its import twice: "attribute already defined"
 cpanr/Simple-Accessor/t/10-inline-role.t	DIFF	7	LOUD	NS:ns-first-run -- a module's first build runs its import twice: "attribute already defined"
-cpanr/Template-Direct/t/01-templating.t	TIMEOUT	-	TIMEOUT	UNREDUCED #6156 -- the document compile runs past 60 s (perl 0.1 s); a sub-entry trace stops after Directory::exist in SubPage::loadTemplate
 cpanr/Test-Harness/t/nofork.t	DIFF	1	LOUD	#1924 -- tied(%Config) is undef: PCL's %Config is a plain hash, so t/lib/NoFork.pm dies at load
 cpanr/Test-Harness/t/parse.t	DIFF	269	LOUD	#6263 -- calling an undef as a code reference dies `Undefined subroutine &PKG:: called`, the test matches perl's `Can't use` (row 268 of 294) [re-keyed s548c from #6141]
 cpanr/Text-Template-Compact/t/01_fromtext.t	DIFF	21	SILENT	UNREDUCED #6401 -- rows 20 22 32: a `${%evalperl "..." tmp}` template whose result is non-ASCII prints mojibake (the module compiles since s550c)
