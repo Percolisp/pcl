@@ -43,7 +43,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 19;
+plan tests => 25;
 
 # The instrument's emission must never reach the shared module cache.
 my $cache = tempdir(CLEANUP => 1);
@@ -220,3 +220,59 @@ is_deeply($log, [], '... and announces nothing');
 
 ($out, $log) = flag_run($DIE, 'bogus');
 unlike($out, qr/A:a/, 'an unknown PCL_DETECT mode stops the program ...');
+
+# ---- #4793: the table says what the parse DID with an unknown word ------
+# The lookup answers `unknown` for a TERM (`print Y, ...`: no argument either
+# way, the harmless class) and for a word the parse then GIVES arguments
+# (`Y + 1` is the list call Y(+1), which perl never makes to a `()` sub); the
+# second is the table kind `unknown-args` and is REPORTED.  (`print Y + 1` is
+# neither: the word in print's handle slot is a filehandle there -- the
+# task's second sign, not built.)  Inverse: on main 8d189b89 the site is
+# `unknown`, the harmless class drops it and rows 21 / 22 / 24 / 25 fail.
+# Two shapes no static reading sees: a COMPUTED glob name in BEGIN, and a
+# constant a module generates through a helper and exports by name
+# (Data::Float's shape, Pl/t/lib/DetectGen.pm).
+my $ARGS = <<'PL';
+BEGIN { no strict 'refs'; my $n = "Y"; *{"main::$n"} = sub () { 7 } }
+print Y, "\n";
+my $v = Y + 1; print "$v\n";
+PL
+my $ARGS_SITE = "PCL: FILE line 3: 'main::Y' was parsed as a call of a sub it did not "
+              . "know but code that ran at line 1 installed a sub with prototype () "
+              . "(the parse gave that call arguments; perl reads it without); set PCL_DETECT=die to stop here";
+($out, $log) = flag_run($ARGS, 'announce');
+is($out, "7\n7\n", 'unknown-args: the wrong parse still runs (Y swallows "+1"; perl 8)');
+is_deeply($log, [$ARGS_SITE],
+          '... the call GIVEN arguments is announced once; the term on line 2 stays silent');
+{
+    my $cl = PCLCore::transpile("$pl2cl " . write_pl($ARGS));
+    like($cl, qr/\("main" "Y" 2 "unknown"\)\s*\("main" "Y" 3 "unknown-args"\)/,
+         '... the table: the term is `unknown`, the call with arguments `unknown-args`');
+    my $cl_plain = PCLCore::transpile("$pl2cl " . write_pl("no strict;\nprint Y, \"\\n\";\nmy \@r = (Y, 1);\n"));
+    unlike($cl_plain, qr/unknown-args/, '... a program whose unknown words are all terms has no such kind');
+}
+my $ARGS_DIE = <<'PL';
+BEGIN {
+  no strict 'refs';
+  my $n = "Y";
+  my $ok = eval { *{"main::$n"} = sub () { 7 }; 1 };
+  print "trapped: $@" if !$ok;
+}
+my $v = Y + 1; print "$v\n";
+PL
+($out, $log) = flag_run($ARGS_DIE, 'die');
+like($out, qr/^trapped: 'main::Y' was parsed as a call of a sub it did not know but code that ran at line 6 installed a sub with prototype \(\) \(the parse gave that call arguments; perl reads it without\) at \S+ line 7\.\n/,
+     'unknown-args under PCL_DETECT=die: a perl-shaped, trappable die naming the site');
+my $GEN = <<"PL";
+use lib '$RealBin/lib';
+use strict;
+use DetectGen qw(gen_max);
+print gen_max, "\\n";
+my \$v = gen_max + 1; print "\$v\\n";
+PL
+($out, $log) = flag_run($GEN, 'announce');
+is_deeply([$out, $log],
+          ["1023\n1023\n", ["PCL: FILE line 5: 'main::gen_max' was parsed as a call of a sub it did not "
+                            . "know but code that ran at line 3 installed a sub with prototype () "
+                            . "(the parse gave that call arguments; perl reads it without); set PCL_DETECT=die to stop here"]],
+          'a constant a module GENERATES and exports by name: its call with arguments is announced (Data::Float)');

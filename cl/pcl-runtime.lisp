@@ -2235,9 +2235,8 @@
    (format nil "'~A' was parsed as ~A but ~A~A"
            name
            (cond ((string= assumed "builtin") "the built-in")
-                 ((string= assumed "unknown") "a call of a sub it did not know")
-                 ((string= assumed "unknown-args")
-                  "a call with arguments of a sub it did not know")
+                 ((or (string= assumed "unknown") (string= assumed "unknown-args"))
+                  "a call of a sub it did not know")
                  ((string= assumed "list-call") "a list-operator call")
                  (t (format nil "a call with prototype (~A)" (subseq assumed 6))))
            (format nil "code that ran at line ~D installed a sub with ~A"
@@ -2246,7 +2245,7 @@
            ;; #4793: the one reading perl is certain of -- a `()' sub's call
            ;; takes no argument, so what the parse gave it belongs around it
            (if (and (string= assumed "unknown-args") (equal proto ""))
-               " (perl reads that call without arguments)"
+               " (the parse gave that call arguments; perl reads it without)"
                ""))))
 
 (defun %p-detect-report (u name proto install-kind call-line assumed def)
