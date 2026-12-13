@@ -2988,7 +2988,14 @@ consequences, both measured (s538b):
 * an object the garbage collector reclaimed before exit gets NONE: in a loop that made and
   dropped 100,000 objects, 9,727 were still there at exit (perl: 100,000 calls, each at its
   scope exit), and an object held only by a variable that is never read again can be
-  reclaimed early too.
+  reclaimed early too.  **Measured over an hour (s551b, the soak test,
+  `docs/soak-test.md`):** `tools/soak/objchurn.pl` made and dropped 433,866,000 objects
+  of a two-class hierarchy in 60 minutes and its `DESTROY` ran for NONE of them while the
+  program ran (perl: every one, at its block's exit); a destructor that releases a
+  resource (it closed a filehandle kept in every tenth object) never runs, so the
+  resource is released only by whatever else PCL has (here the descriptor trigger of
+  ns-escaping-filehandle).  Memory stays flat all the same (the live heap 24.9-25.1 MB
+  for the hour): the collector reclaims the objects, it just calls nothing.
 perl also destroys an object held by a file-level lexical before the `END` blocks; PCL
 destroys it after them.  perl calls `IO::Handle::DESTROY` / `UNIVERSAL::DESTROY` for the
 standard handles' IO objects at exit; PCL does not.  An EXPLICIT method call `$obj->DESTROY()` (or
@@ -3109,7 +3116,16 @@ stays different from perl, measured s540c / s541:
   the flush never releases a lock or a descriptor;
 * a dropped handle's DESCRIPTOR (and a lock held through it) stays in use
   until one of the triggers or exit; only a blocking `flock` on the same file
-  and running out of descriptors are triggers;
+  and running out of descriptors are triggers.  **Measured over an hour
+  (s551b, the soak test, `docs/soak-test.md`):** a program that opens files
+  into objects and drops them (`tools/soak/objchurn.pl`, 20 opens an
+  iteration, the handle closed by the object's `DESTROY` in perl) holds
+  descriptors in a sawtooth from ~15 to the soft limit (1,024) under PCL
+  where perl holds 3-23; no open failed in 43.4 million, but every ~1,000th
+  open runs the trigger's FULL collection -- 43,387 collections in the hour,
+  12 a second -- and the program ran at 603 iterations a second against
+  perl's 1,831 (0.33x; without the handles it runs at 0.64x perl, so about
+  half of that gap is the trigger path);
 * a lexical still IN SCOPE but never used again (a lock guard: `my $guard =
   lock_it(); work();`) looks dropped to the collector, so at a trigger PCL
   closes it too: a blocking `flock` of the SAME file proceeds where perl
@@ -3124,7 +3140,16 @@ stays different from perl, measured s540c / s541:
   child is reaped at `close` or exit (perl reaps it at the drop);
 * a GLOB handle (`Symbol::gensym`, `IO::File->new`, or any handle a `*$fh`
   dereference made a glob for) is named in the handle table, so it stays open
-  until exit (its bytes are written at an `undef $x;` statement, above);
+  until exit (its bytes are written at an `undef $x;` statement, above).
+  **Measured (s551b, the soak test, `docs/soak-test.md`):** every IO::Socket
+  object is one, so a server that takes connections with `$srv->accept` and
+  lets each socket leave its block without `close` (perl closes it there)
+  runs out of descriptors: `tools/soak/server.pl --mode scope` at 200
+  connections a second reached 1,007 descriptors in 5.5 s and then every
+  `accept` failed "Too many open files" -- the trigger's full collection
+  (~48 a second) frees nothing it can close -- until the program gave up at
+  26 s (perl: 36,001 connections in 3 minutes, 4 descriptors).  `close $c`
+  (`--mode close`) holds the descriptors flat (5-6 for the hour);
 * `$.` keeps a dropped last-read handle's count until a trigger (perl: undef
   as soon as the handle is freed);
 * the collector is CONSERVATIVE: a stale word on a stack can keep a dropped

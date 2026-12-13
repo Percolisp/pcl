@@ -195,6 +195,23 @@ Moo-heavy service constructing many objects would feel the 25x.
 program for an hour: RSS over time, file descriptors, GC pauses); signal handling under load; `fork`
 and pipes beyond the everyday rows; behaviour at memory pressure.  Filed as #2945.
 
+**4f, the first run (s551b, 2026-12-13, main `76de4e88`; `docs/soak-test.md`).**  `tools/soak.pl` now
+runs a program for an hour under PCL beside its perl twin, from outside (`/proc`, SBCL's collection
+line), in a capped scope.  Three programs, an hour each: the **log follower** (5,000 lines a second,
+rotations, report files, reopens) is flat -- memory, descriptors, pace -- and passes the proposed
+criterion; the **object churner** holds its memory (the live heap 25 MB all hour) but runs no `DESTROY`
+(0 of 434 million objects; listed, ns-destroy-gc), so the handles its objects hold are closed only when
+the descriptors run out, by a full collection every ~1,000 opens, at a third of perl's pace (listed,
+ns-escaping-filehandle); the **IO::Socket server** answered every request right but fell from 200 to 14
+requests a second, its heap growing 23 -> 324 MB, because every `accept` costs O(connections so far)
+(#6521, found by this run); without that cost the server keeps its pace, but its heap fills with
+garbage the collector does not reach in time -- at 3,000 connections a second it died of heap
+exhaustion after 8.7 minutes, and flat with a forced full collection every 20,000 requests (#6523).  Signals were handled within a millisecond everywhere.  Under memory
+pressure PCL keeps ~2x perl's bytes per item and stops at SBCL's fixed 1 GB heap with an untidy
+"Heap exhausted" (#5518), a fifth of what perl kept under the same 2 GB cap.  Not measured yet: GC
+pauses (#6520), `fork` under load.  A production claim for long-running servers waits for #6521,
+#6523 and #5518 at least.
+
 **4g. Platform.**  Linux x86-64 only in CI (`ubuntu-latest`; the install matrix is one Ubuntu 24.04
 image); SBCL ≥ 2.5.2; PPI ≥ 1.291.  The USER's own rule (2026-09-06) requires a macOS leg before a
 platform-touching change ships; a production claim needs that leg to exist.  No Windows.
