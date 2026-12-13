@@ -125,3 +125,12 @@
   6 CPAN-R rows (CLOSE-WITH-ROWS).  Set back to `in_progress` (`review/tasks-status.pl`); they close at its merge.
   For the next brief: "a task is closed by the reviewing session at the merge" needs to be in the frame's words.
 * Worktrees: the round's and `s550/round7/sample-wt` removed.  s550f is on its three version-check fixes.
+
+## 07:51  s551a LAUNCHED (Opus, its own worktree; `s551/s551a-prompt.md`; v2-20000, ids 6500-6519)
+* Base main `8d189b89` (pushed).  Beside it: s550f, back in its worktree `agent-a09788d414b77010f` on the three
+  version-check fixes (expected MERGE-READY again after its sweep and gate; merges as -145, v2-19900).
+* The launch message tells it: never set a task `completed` (the reviewing session closes at the merge).
+* WHAT A NEW SESSION DOES IF THIS ONE STOPS HERE: read both worktrees' `scratch/<label>/STOP.md`; a batch that
+  reports MERGE-READY is reviewed with probes perl -> main -> tree (`~/pcl-agent-scratch/s551/review/p-f/` holds
+  s550f's: f1c / f1d are the version lines that must be identical to perl before it merges), then
+  `review/merge-gate.sh 145`, the records, the push, the CI read, the worktree removed.
