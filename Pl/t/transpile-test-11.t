@@ -30,7 +30,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 19;
+plan tests => 20;
 
 my $DIR = tempdir(CLEANUP => 1);
 
@@ -433,4 +433,67 @@ PL
     . "my \$op = \$Calc::Parser::Ops{op10};\n"
     . "print Calc::Parser::count(), \" \$op->{prio} \", \$op->{code}->('a', 2), ' ', \$Calc::Parser::Ops{uop11}{prio}, ' ', ('op5' =~ \$Calc::Parser::re ? 1 : 0), \"\\n\";\n";
   both_agree($ttc, '#6154 face 1b: an oversized bare block in a package block is split on the second attempt');
+}
+
+# ==== s551d (2026-12-13): the file of 88 small statements (#5799) ====
+
+# ---- #5799: a file-level `my @r;` then 88 one-line statements
+#      `@a = ...; @r = eval { (EXPR) }; print "NN ", join("|", ...), "\n";`
+#      (the s543ag review probe's shape, ~15k chars) printed NOTHING and died
+#      `Heap exhausted during garbage collection` (1 GB): all 88 eval blocks
+#      and print-map lambdas were ONE `p-let` form.  It is #6154 face 3's
+#      mechanism (environment TNs, quadratic in the non-local exits); s550c's
+#      promotion past 40 eval blocks reaches it (measured s551d: the same file
+#      with the promotion switched off exhausts the heap, 0 rows; with it,
+#      88 rows at 95 MB peak).  The row's file is generated from that probe's
+#      own expressions (the environment-free ones, cycled to 88); TIMED
+#      relative to the same pipeline on 44 rows in this run (linear: 2x
+#      expected, 3x + perl's time allowed) -------------------------------------
+{
+  my @e = ('length $s > 2', 'length $s . "de"', 'length $s x 2', 'length $s || 0',
+    'length $s == 3 ? "three" : "no"', 'uc $s . "y"', 'lc $t cmp lc $s',
+    'lc $t eq lc "abcde" ? "same" : "diff"', 'ucfirst lc $t . "FG"', 'ref $r eq "ARRAY"',
+    'ref $r || "none"', 'ref \$x eq "SCALAR", ref []', 'defined $u && $x', 'defined $u // 5',
+    'defined $x ? "def" : "undef"', '!defined $u, not defined $x',
+    'exists $h{a} ? 1 : 0, exists $h{zz} || "no"', 'delete $h{b} || 5', 'int $x / 2',
+    'abs $y - 5', 'sqrt $y * 8', 'hex "ff" + 1', 'oct "10" . "0"', 'oct "0x1f" & 15',
+    'ord $s + 1', 'chr ord "a" + 1', 'chr 65 . ""', 'shift @a || "def"',
+    'shift(@a) + shift @a', 'pop @a // 9, scalar @a', 'scalar @a + 1',
+    'scalar reverse "abc", "def"', 'two(), two(1), two(0, undef)', 'first_lc("QQ") . uc "z"',
+    'cnt(lc "A", uc "b"), cnt(map lc, "A", "B")', 'join ",", map lc, "A", "B"',
+    'join ",", map { uc } "a", "b"', 'join ",", grep defined, 1, undef, 2',
+    'join ",", map chr, 65, 66', 'join ",", sort { length $a <=> length $b } "ccc", "a", "bb"',
+    'join "-", 1, 2 . 3', 'sprintf "%s/%s", lc "A", uc "b" . "c"', '"a" x length "abc", "z"',
+    'quotemeta "a.b" . "c"');
+  my $gen = sub {
+    my ($n) = @_;
+    my $src = "no warnings; no strict;\n"
+      . "our (\$s, \$t, \$x, \$y, \$u, \@a, %h, \$r) = (\"abc\", \"ABCDE\", 7, 2, undef);\n"
+      . "\@a = (5, 0, 3); %h = (a => 1, b => 0); \$r = [1, 2];\n"
+      . "sub two { (shift || 3) + (shift // 4) }\nsub first_lc { lc shift }\nsub cnt { scalar \@_ }\nmy \@r;\n";
+    for my $i (1 .. $n) {
+      $src .= sprintf "\@a = (5, 0, 3); %%h = (a => 1, b => 0); \$s = \"abc\"; \@r = eval { (%s) }; "
+        . "print \"%02d \", (\$@ ? \"DIED\" : join(\"|\", map { defined \$_ ? \$_ : \"undef\" } \@r)), \"\\n\";\n",
+        $e[($i - 1) % @e], $i;
+    }
+    return $src;
+  };
+  require Time::HiRes;
+  my $timed = sub {
+    my ($n) = @_;
+    my $pl = write_pl($gen->($n));
+    my $p0 = Time::HiRes::time();
+    my $perl = `cd $DIR && perl $pl 2>&1`;
+    my $pdt = Time::HiRes::time() - $p0;
+    my $t0 = Time::HiRes::time();
+    my $out = run_cl($pl);
+    return ($out, $perl, Time::HiRes::time() - $t0, $pdt);
+  };
+  my (undef, undef, $t44) = $timed->(44);
+  my ($out, $perl, $t88, $p88) = $timed->(88);
+  my $rows = () = $out =~ /^\d\d /mg;
+  ok($out eq $perl && $rows == 88 && $t88 <= 8 * $p88 + 3 * $t44 + 0.5,
+     sprintf('#5799: 88 `@r = eval { (EXPR) }; print ...` statements after a file-level my run as perl (%d rows); %.1f s vs %.1f s for 44 rows',
+             $rows, $t88, $t44))
+    or diag("pcl: " . substr($out, 0, 600));
 }
