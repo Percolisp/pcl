@@ -6052,7 +6052,17 @@ skipped as before -- perl dies only when it is newer than perl 5.40's copy
 VERSION` / `use DynaLoader VERSION`: the modules are never loaded and carry
 no `$VERSION`; (3) Test::More's `use_ok('Module', VERSION)`: the TAP layer
 loads the module and does not call `Module->VERSION(VERSION)`.  A failing
-requirement of these three passes silently where perl dies.  The text perl
+requirement of these three passes silently where perl dies.  The other way
+round, LOUDLY: a shipped shim whose `$VERSION` is BELOW perl 5.40's copy --
+`Carp` 1.50 (perl 1.54), `POSIX` 2.13 (2.20), `Time::HiRes` 1.9764 (1.9777),
+`MIME::Base64` 3.16 (3.16_01), `PerlIO::encoding` 0.30 (0.31) -- or that
+carries none -- `Cwd`, `Errno`, `Config`, `File::Spec::Functions` -- dies on
+a requirement perl's copy meets (`Carp version 1.54 required--this is only
+version 1.50`, `Cwd does not define $Cwd::VERSION--version check failed`).
+No requirement of the board's distributions, the four samples or `lib/`
+names one of them (measured s550f); each is raised when its shim is checked
+against that version's interface, not before (Fcntl 1.18, File::Spec 3.91
+and Socket 2.038 were, in s550f).  The text perl
 adds after a failed `use`, `BEGIN failed--compilation aborted at ...`, is not
 printed (the requirement's own message is).
 
