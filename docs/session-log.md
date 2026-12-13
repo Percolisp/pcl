@@ -2,6 +2,97 @@
 
 Append new entries at the top. One section per session.
 
+## Session s551a (Opus agent, 2026-12-13 07:5x .. 11:4x, launched by the reviewing session s551) -- #4793 both members, the facts of one name read in source order (the review), a literal `eval "use ..."` anywhere in a BEGIN body, #6156 reduced and fixed; generation v2-20000; rebased once onto e02c741e (MAIN-READY-145)
+
+**Member 1 (#4793 member 1, #4882): the detector table says what the parse DID.**  Pl/Environment.pm
+`detect_note_args` (with `_detect_key`, the key `_detect_note` shares) turns a site's `unknown` into
+`unknown-args` when Pl/PExpr.pm `handle_subcalls` builds the paren-less call WITH arguments -- the one place
+that happens; cl/pcl-runtime.lisp knows the kind, compares it like `unknown`, keeps it out of the harmless
+class, and the announcement says `(the parse gave that call arguments; perl reads it without)`.  MEASURED
+FIRST (`PCL_DETECT=log`, the member-1 tree): newly reported sites gate 0, sweep 0, everyday 0, board chunk a 0
+-> the STOP rule did not trigger.  Probes (computed names, 21): stdout unchanged base -> tree, 6 programs
+announced (the wrong ones), 13 terms / right ones silent; die / off / log, a warm cache (announced every run:
+the BEGIN runs at each load), PCL_OPT=none.
+
+**Member 2: a literal `eval "use ..."` anywhere in a BEGIN body.**  Pl::Parser::use_statements_of reads each
+statement of a BEGIN body (begin_body_statements, also used by _import_directive_uses) whose eval runs whenever
+the statement does (begin_eval_literal): alone, the first operand of `or` / `||` / `and` / `&&`, an assignment's
+value, an `if` / `unless` condition or modifier; the text is one or more `use` lines with an optional number
+tail; where the value is READ the tail must be a true number (the COULD-BREAK `eval "use M" or eval 'sub f
+{...}'` stays unread: the eval answers false on success and perl runs the fallback).  Probes 22: base = perl 13,
+tree = perl 20 (b04: perl's exit status 2 from `$!` at a BEGIN die vs 255, pre-existing; b09: Time::HiRes
+whole seconds, listed).
+
+**Member 3 (#4793 member 2): a literal braced glob name.**  glob_sub_alias_fact reads `*{"PKG::NAME"}` /
+`*{'NAME'}` (glob_assign_target, glob_literal_name).  Probes 15: base = perl 2, tree = perl 14 (c11, a computed
+name in a loop: announced).  detect-01.t's die row moved to a computed name (its literal spelling now parses
+right: row 20 asserts that).
+
+**Member 4 (#6156): Template-Direct's timeout.**  Reduced to `bool` answering the object itself (perl: the
+ordinary conversion; PCL: the handler again, forever) -- %p-conversion-self-p in %p-conversion-value; behind
+it chomp / chop of an overloaded object -- %p-box-string-for-write.  t/01-templating.t identical to perl.
+
+
+**The review fix (s551, member 3b): the facts of one name are read in source order.**  The review found that
+member 3 carried an older fault to the braced spelling: a BEGIN glob alias registered after a later named
+`sub V2 {...}` displaced it (`BEGIN { if (0) { *{"main::V2"} = sub () { 5 } } } sub V2 {...} (V2 + 1, "x")`:
+perl `called(1 x)`, the tree `1 x`; main got the braced spelling right only because it did not read it).
+Pl/Environment.pm `_sited_record` now keeps every registration of a name in ONE document as a source-order
+chain (`_site_chain`; `_proto_at_site` walks it back): the later fact decides a call below both; a bodiless
+forward declaration (decl_site marks it `forward`) does not displace a sub with a body; same-prototype facts
+fold to the earlier site keeping the later registration's record (the #3870 constant fold).  Review item (a):
+`_premerge_use_constant_prototypes` walks the same use collection, so `BEGIN { eval "use constant PI4 => 4; 1" }`
+declares PI4.  The detector compares no call below the unit's own definition written after the install
+(%p-detect-compare; DEFS carries the last line the unit declares the sub on).  Probes (p5, 32 programs, one not valid perl):
+every valid one = perl with no announcement, except a call BETWEEN the alias and the later definition (perl
+inlined the constant: #6502) and an eval text of sub definitions (a6 and merlyn2: wrong and announced, #6503).  Listed rare, each a task:
+#6500 #6501 #6502 #6503.
+
+
+**Member 3c: the full gate found one shape the chain broke** (perf-levers-16.t row 19, the ruled #4982 guard):
+`use constant PI => 3; *PI = sub () { 9 }; print PI` printed 9, perl 3.  _premerge_glob_const_prototypes registers a
+FILE-SCOPE `*NAME = sub () {...}` (PCL's arity hint, #2871), and the chain made that run-time assignment the later
+fact; main kept the constant only by registration order.  The pass now marks the site `runtime` outside a BEGIN body
+(the existing _inside_begin_block), and _site_chain never lets a run-time fact displace an earlier one (a forward
+declaration displaces a run-time fact).  Guard glob-sub-alias-01.t row 11 (a BEGIN alias after `use constant` decides:
+main 3 4; a run-time glob after a named sub, a forward declaration, a `use constant` does not: 00e582f9 `10 x`).  The
+no-strict reverse (a run-time `()` glob read as declaring the word below it, perl the string) is listed (rare, no task).
+**Bars** (logs in ~/pcl-agent-scratch/s551/s551a/):
+- targeted gate after the fix: 95 files / 4,027 rows PASS (order-tgt4.log, END 10:08:24); after 3c 97 files / 4,156 rows
+  PASS (order-tgt5.log, END 11:05:54).
+- corpus-diff vs e02c741e: 82 of 111 files differ, silent drops 5 unchanged, shapes identical; every changed
+  line a detector-table row: 2,385 kind rows `unknown` -> `unknown-args` (test.pl's paren-less `is` `like` `ok`
+  ...) and 4 DEFS lines moved to the last declaration (each.t, split.t, sub.t, undef.t).  emission-ab: 53 files,
+  47 SAME, 6 DIFF, kind rows only.  After 3c both are byte-identical to the run before it (order-tgt5.log).
+- samples: Astro-Sunrise 05polar / 11fatal and Template-Direct 01-templating IDENTICAL to perl; Data-Float
+  pow2 / const stdout unchanged, now announced; List-Gen x3 + autouse unchanged (samples.log END 09:03:37; re-taken
+  on the final code: the same verdicts and counts, every stdout byte-identical, retake.log END 10:45:16, and after 3c,
+  every-retake.log END 11:19:42).
+- companion one-file runs base vs tree: 0 NEW / 0 FIXED / 0 LOST, identical (comp.log END 09:13:33, comp2.log
+  END 09:15:27; the tree re-taken on the final code, retake.log END 10:45:16 and every-retake.log END 11:19:42: every verdict = base); lib/subs.t
+  lib/constant.t lib/overload.t are not in perl's t/ (substitutes run: uni/overload.t, lib/overload_fallback.t,
+  lib/overload_nomethod.t, lib/proxy_constant_subs.t).
+- the three artifacts regenerated on the final tree: byte-identical to the v2-20000 stamp commit.
+- sweep --jobs 4: TOTAL passing 18,842 -> 18,842, GATE clean, 0 new / 0 fixed, on 00e582f9 (sweep2.log END 10:15:15)
+  and again after 3c on 88a52c25 (sweep3.log END 11:10:13); UNSTABLE magic.t / method.t the same rows in every run and
+  identical on base (unst.log END 09:23:59).
+- ir-conform 337 pass / 0 fail / 0 stale; ir-host-leak 31 (ir2.log END 10:17:09); drop census 17 files / 78 drops, every row
+  the blessed one (dc.log END 10:25:34).
+- EVERYDAY 116 of 122 -> 116 of 122 (both runs, no announcement on stderr; every2.log END 10:27:08, and after 3c on
+  05c056b6, every-retake.log END 11:19:42).
+- cost (pl2cl wall time, heavy.sh bench, best of 7, base e02c741e vs tree): core Test/More.pm (2,043 lines; the same
+  emitted text on both) 1.119 -> 1.141 s (+2.0 %, median +2.3 %; cost4.log END 11:42:18); a generated file of 400 forward
+  declarations, 400 definitions and 400 calls (the chain's ordinary worst case) 3.471 -> 3.489 s (+0.5 %); core File::Copy
+  0.621 -> 0.631 s (+1.5 %; its `BEGIN { eval q{use Time::HiRes ...} }` is read now, so the tree reads that module's facts);
+  a 2,000-line file of 666 `first { ... } LIST` under `BEGIN { eval "use List::Util ..." }` 9.19 -> 10.56 s (+15 %): base
+  DROPS all 666 statements (the import unread), the tree parses them as block-form calls -- the work of a right parse, not
+  overhead (both stop at the 64k-form limit on that file; cost3.log END 11:31:33).  No run-time cost: the emission of
+  ordinary code changes only in the detector's table rows.
+- FULL gate last, on 05c056b6: 382 files / 12,971 rows `Result: PASS` (fullgate.log END 11:25:21; 12,952 on main + detect-01 8,
+  import-tag-01 6, glob-sub-alias-01 3, overload-01 2).  The first full run, on 743bbdac, failed perf-levers-16.t row 19 (member 3c).
+- drop census 17 files / 78 drops and ir-conform / ir-host-leak were taken on 00e582f9; 3c changed no emission of the corpus
+  or the shims (corpus-diff and emission-ab byte-identical to the run before it).
+
 ## Session s550f (Opus agents, 2026-12-12 .. 2026-12-13; stopped at s550's end on the owner's word, resumed by a new agent on the same worktree) -- version requirements are checked (#1689, settles #871), ONE lowering of a forward goto (#2013), an empty open LIST (#6262), Socket for core Net::Ping and a read's errno (#6146), `caller` at a loaded file's top level (#2266); generation v2-19900 (v2-19700 until the s550c rebase)
 
 **The tree.**  Base `04ab8e3b`; members 1-4 as WIP commits by the first agent; stopped at 23:55 with member 4 half done.  The resumed agent finished member 4 (the read errno), wrote member 5 from its design, rebased onto `5ec09e89` (s550c merged, v2-19800: conflicts = the generation line -- v2-19900 taken --, the IR inventory -- regenerated --, the three artifacts -- regenerated) and then onto `5b51d05b` and `0f7280dd` (records only) -- after the review fixes onto `6dea319e` (the round s551r merged: records and companion baselines; the conflicts were the three baseline header lines, no data row of either side touched the other's; the code is byte-identical to the gated `a50f4f3f`), and took every bar on the final rebased tree against the `5b51d05b` extraction (code `8b5e3ac7`).
