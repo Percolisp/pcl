@@ -26588,12 +26588,15 @@ would consume, so it dies naming the stream (rule 12)."
   (optval sb-sys:system-area-pointer) (optlen (* (sb-alien:unsigned 32))))
 
 (defun %p-sockopt-octets (optval)
-  "OPTVAL as perl's setsockopt hands it to the system call (pp_ssockopt): a
-   STRING's bytes as they are (pack(\"i\", 7), a struct linger); anything else
-   -- a number, undef -- a native int.  A wide character dies, as perl's
-   SvPVbyte does."
+  "OPTVAL as perl's setsockopt hands it to the system call (pp_ssockopt's
+   `SvPOK(sv) && !SvIsBOOL(sv)`): a STRING's bytes as they are (pack(\"i\", 7),
+   a struct linger; a dualvar's string half); anything else -- a number (a
+   stringified one too: perl 5.36+ sets no public POK on it), a boolean
+   (+p-yes+ / +p-no+), undef -- a native int.  A wide character dies, as
+   perl's SvPVbyte does."
   (let ((v (unbox optval)))
-    (if (or (stringp v) (p-vstring-p v))
+    (if (and (or (stringp v) (p-vstring-p v))
+             (not (eq v +p-yes+)) (not (eq v +p-no+)))
         (let* ((s (to-string v))
                (o (make-array (length s) :element-type '(unsigned-byte 8))))
           (dotimes (i (length s) o)

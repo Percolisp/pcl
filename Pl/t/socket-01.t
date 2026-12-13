@@ -194,9 +194,10 @@ test_sock('a read after a refused non-blocking connect sets $! (sysread read rea
 # --- setsockopt / getsockopt are the system calls (#6146, s550f) -----------
 # Only SO_REUSEADDR was wired: every other option (Net::Ping's IP_TTL /
 # IP_TOS) succeeded as a silent no-op, getsockopt ignored the LEVEL and read
-# 0.  A number OPTVAL is a native int (a stringified one too, GH #18642), a
-# string its bytes; getsockopt answers the bytes the call wrote; a failure is
-# undef with $!.
+# 0.  A number OPTVAL is a native int (a stringified one too, GH #18642; a
+# boolean), a string its bytes (a dualvar's string half: pp_ssockopt's
+# SvPOK); getsockopt answers the bytes the call wrote; a failure is undef
+# with $!.
 test_sock('setsockopt / getsockopt reach the system call (IP_TTL IP_TOS SO_KEEPALIVE TCP_NODELAY, a failure)',
     'use Socket qw(:DEFAULT IPPROTO_IP IP_TTL IP_TOS SO_KEEPALIVE SO_LINGER IPPROTO_TCP TCP_NODELAY);
      socket(my $s, PF_INET, SOCK_STREAM, getprotobyname("tcp")) or die;
@@ -208,6 +209,9 @@ test_sock('setsockopt / getsockopt reach the system call (IP_TTL IP_TOS SO_KEEPA
      print "keepalive ", setsockopt($s, SOL_SOCKET, SO_KEEPALIVE, 1), " ", get_i(SOL_SOCKET, SO_KEEPALIVE), "\n";
      print "nodelay ", get_i(IPPROTO_TCP, TCP_NODELAY), " ", (setsockopt($s, IPPROTO_TCP, TCP_NODELAY, 1) ? 1 : 0), " ", get_i(IPPROTO_TCP, TCP_NODELAY), "\n";
      print "linger ", length(getsockopt($s, SOL_SOCKET, SO_LINGER)), "\n";
+     print "bool ", (setsockopt($s, SOL_SOCKET, SO_REUSEADDR, !1) ? 1 : 0), " ", get_i(SOL_SOCKET, SO_REUSEADDR), " ", (setsockopt($s, SOL_SOCKET, SO_REUSEADDR, !0) ? 1 : 0), " ", get_i(SOL_SOCKET, SO_REUSEADDR), "\n";
+     use Scalar::Util qw(dualvar);
+     print "dual-str ", (setsockopt($s, SOL_SOCKET, SO_REUSEADDR, dualvar(1, "")) ? 1 : 0), " str ", (setsockopt($s, SOL_SOCKET, SO_REUSEADDR, "1") ? 1 : 0), "\n";
      $! = 0; my $r = setsockopt($s, 9999, 1, 1);
      print "bad ", (defined $r ? "d" : "u"), " ", ($! ? 1 : 0), "\n";
      $! = 0; my $g = getsockopt($s, 9999, 1);

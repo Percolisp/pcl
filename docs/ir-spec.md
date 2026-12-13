@@ -6513,8 +6513,9 @@ Two consequences a translator must implement or lose output:
     `getc` on any failing read is EBADF (perl's do_eof exit);
   - `setsockopt` / `getsockopt` are setsockopt(2) / getsockopt(2) with LEVEL
     and OPTNAME as given (s550f, #6146): a STRING OPTVAL is passed as its
-    bytes, anything else (a number -- a stringified one too, GH #18642 --,
-    undef) as a native int; `getsockopt` answers the bytes the call wrote
+    bytes (a dualvar's string half -- perl's `SvPOK(sv) && !SvIsBOOL(sv)`),
+    anything else (a number -- a stringified one too, GH #18642 --, a
+    boolean `!1` / `!0`, undef) as a native int; `getsockopt` answers the bytes the call wrote
     (`unpack("i", ...)` reads an int option); a failure is undef with `$!`.
     Example: after `setsockopt($s, IPPROTO_IP, IP_TTL, 7)`, `unpack("i",
     getsockopt($s, IPPROTO_IP, IP_TTL))` is 7;
