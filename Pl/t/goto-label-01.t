@@ -62,7 +62,7 @@ sub test_transpile {
     is(run_cl($cl), run_perl($code), $name);
 }
 
-plan tests => 27;
+plan tests => 28;
 
 # Forward error-goto inside a sub, jumped to from inside an if branch.
 test_transpile('forward goto to error label inside sub',
@@ -208,4 +208,16 @@ test_transpile('#2013 a forward goto to a label glued onto a loop',
     ok($out =~ /^PCL: goto OUT jumps forward past a `local` or a declaration PCL cannot hoist/m
        && $out =~ /^k=0 k=1$/m && $out !~ /nonexistent tag|compiled-program-error|died/,
        '#2013 a goto past a local is announced and falls through') or diag $out;
+}
+# The other shape the wraps decline (s550f, perl's t/op/goto.t `goto moretests`):
+# a forward goto across a label that a LATER goto jumps back to -- the forward
+# catch would cut that label's tagbody.  Announced, falls through (perl: a b
+# end); the base refused the whole file.
+{
+    my $code = 'print "a\n"; goto M; print "fall\n"; B: print "x\n"; M: print "b\n";'
+             . ' goto B if 0; print "end\n";';
+    my $out = eval { run_cl(Pl::Parser2->parse_code($code)) } // "transpile died: $@";
+    ok($out =~ /^PCL: goto M jumps forward past .* or across a label another goto jumps back to/m
+       && $out =~ /^end$/m && $out !~ /nonexistent tag|compiled-program-error|died/,
+       '#2013 a forward goto across a label reached backward is announced and falls through') or diag $out;
 }

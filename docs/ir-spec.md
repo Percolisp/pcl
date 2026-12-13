@@ -4878,6 +4878,9 @@ Composition rules (what a port must reproduce):
   the declaration, an initializer that reads one of its own names or holds a
   declarator, a name an EARLIER statement of the list reads (that read is the
   OUTER variable).
+  The wraps also decline when a label between a forward goto and its target
+  is reached by a goto from AFTER it (`goto M; B: ... M: ... goto B`): the
+  forward catch would cut B's tagbody.
 - **Decided once (#2013, s550f)**: every goto site is lowered by ONE rule in
   ExprToCL, from two facts the statement lowering publishes: a catch tag
   registered for the label (`_catch_labels`) → `(throw TAG nil)`; else the

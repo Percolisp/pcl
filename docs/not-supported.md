@@ -2610,7 +2610,7 @@ deprecates the whole construct ("will become fatal in Perl 5.42"); PCL does
 not print that warning.  Owner of the residue: task #3320.
 
 <a id="ns-goto-forward-unlowered"></a>
-### A forward goto past a `local` or a declaration the hoist cannot take: announced, falls through (#2013, s550f)
+### A forward goto past a `local`, a declaration the hoist cannot take, or a label reached backward: announced, falls through (#2013, s550f)
 
 A forward `goto LABEL` to a label later in the same statement list is
 lowered with a catch around the statements before the label, and their `my`
@@ -2618,11 +2618,14 @@ declarations hoisted out of it (`ir-spec.md` §6.4 "Scope guard and the
 decl-hoist" -- every `my` shape).  When a statement between the goto and the
 label cannot be hoisted -- a `local`, an `our` or `state` declaration, a `my`
 with a statement modifier, an initializer that reads one of its own names, a
-name an earlier statement reads, a promoted file lexical -- the goto is
-lowered as `p-goto-unlowered`: when it is reached it prints `PCL: goto LABEL
-jumps forward past a `local` or a declaration PCL cannot hoist -- execution
-falls through` on stderr and execution continues after the goto, where perl
-jumps (rule 12's effect-only boundary; the computed-label goto above has the
+name an earlier statement reads, a promoted file lexical -- or when a
+label between the goto and its target is ALSO reached by a goto from after it (`goto M; ...
+B: ... M: ... goto B;`: the forward catch would cut B's tagbody; perl's own
+t/op/goto.t `goto moretests`, a torture test), the goto is lowered as
+`p-goto-unlowered`: when it is reached it prints `PCL: goto LABEL jumps
+forward past a `local` or a declaration PCL cannot hoist, or across a label
+another goto jumps back to -- execution falls through` on stderr and
+execution continues after the goto, where perl jumps (rule 12's effect-only boundary; the computed-label goto above has the
 same shape).  Before s550f the same shape was a whole-file refusal ("Parser2
 TODO: forward goto to a standalone label") or a bare `(go)` that SBCL
 refused with a backtrace.  No program of the samples or the board is known
