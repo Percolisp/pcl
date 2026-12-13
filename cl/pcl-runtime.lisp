@@ -2128,7 +2128,7 @@
   logged)            ; log dedup: "NAME\0CALL-LINE"
 
 (defun %p-detect-kind-known-p (kind)
-  (or (member kind '("builtin" "list-call" "unknown") :test #'string=)
+  (or (member kind '("builtin" "list-call" "unknown" "unknown-args") :test #'string=)
       (and (>= (length kind) 6) (string= kind "proto:" :end1 6))))
 
 (defun %p-detect-mode ()
@@ -2199,14 +2199,17 @@
          ;; displaced only by CORE::GLOBAL or an IMPORT into the call's package
          (or (string= install-pkg "CORE::GLOBAL")
              (and (eq install-kind :glob) (string= install-pkg call-pkg))))
-        ((or (string= assumed "unknown") (string= assumed "list-call"))
+        ((or (string= assumed "unknown") (string= assumed "unknown-args")
+             (string= assumed "list-call"))
          (and proto t))
         (t (not (equal proto (subseq assumed 6))))))
 
 (defun %p-detect-harmless-p (assumed proto def)
   "The KNOWN-HARMLESS disagreements (see the section commentary): a nullary
-   sub where the compiler read a bareword TERM, or a call parsed against the
-   unit's own definition's prototype that the registry lost (PROTO NIL)."
+   sub where the compiler read a bareword TERM (kind `unknown' -- never
+   `unknown-args', a word the parse GAVE arguments: perl calls a `()' sub with
+   none, #4793), or a call parsed against the unit's own definition's
+   prototype that the registry lost (PROTO NIL)."
   (or (and (string= assumed "unknown") (equal proto ""))
       (and (null proto) def (not (eq (car def) :none))
            (string= assumed (concatenate 'string "proto:" (car def))))))
@@ -2229,15 +2232,22 @@
    BEGIN-time code installed under NAME before it."
   (values
    (format nil "~A line ~D" (%p-detect-unit-unit u) call-line)
-   (format nil "'~A' was parsed as ~A but ~A"
+   (format nil "'~A' was parsed as ~A but ~A~A"
            name
            (cond ((string= assumed "builtin") "the built-in")
                  ((string= assumed "unknown") "a call of a sub it did not know")
+                 ((string= assumed "unknown-args")
+                  "a call with arguments of a sub it did not know")
                  ((string= assumed "list-call") "a list-operator call")
                  (t (format nil "a call with prototype (~A)" (subseq assumed 6))))
            (format nil "code that ran at line ~D installed a sub with ~A"
                    (%p-detect-unit-at u)
-                   (if proto (format nil "prototype (~A)" proto) "no prototype")))))
+                   (if proto (format nil "prototype (~A)" proto) "no prototype"))
+           ;; #4793: the one reading perl is certain of -- a `()' sub's call
+           ;; takes no argument, so what the parse gave it belongs around it
+           (if (and (string= assumed "unknown-args") (equal proto ""))
+               " (perl reads that call without arguments)"
+               ""))))
 
 (defun %p-detect-report (u name proto install-kind call-line assumed def)
   "One disagreement, by U's mode.  announce: ONE stderr line per site per
@@ -30744,7 +30754,7 @@ would consume, so it dies naming the stream (rule 12)."
    derived from it AT CALL TIME, never resolved at load time.")
 (push (lambda () (setf *pcl-cache-dir* (%p-default-cache-dir)))
       sb-ext:*init-hooks*)
-(defparameter *pcl-cache-generation* "v2-19900"
+(defparameter *pcl-cache-generation* "v2-20000"
   "Mixed into cache paths together with the effective pipeline; bump on any
    codegen change that invalidates cached module transpiles (pipeline flips,
    major emission changes).")

@@ -4856,6 +4856,13 @@ sub handle_subcalls {
     }
 
     # Everything to the right of the Expr seems to be parameter(s).
+    # #4793: THIS is where a paren-less word is GIVEN arguments -- the
+    # detector table's site of a name the prototype lookup did not know says
+    # so (`unknown-args`), so a `()` sub installed at BEGIN time under it is
+    # reported: perl reads that call with no argument.  A term stays
+    # `unknown` (the harmless class).
+    $self->environment->detect_note_args($sub_name)
+      if $end_pars >= $i + 1 && $self->has_environment;
     my($top_node, $top_id) = $self->make_node_insert('funcall');
     my $c_ids   = $self->parse_list($e, $i+1, $end_pars);
     # A Word THIS parse builds into a call is no unplaceable bareword: a mark

@@ -628,19 +628,21 @@ sub _proto_entry {
 #   builtin      the name is a perl keyword and nothing displaced it here;
 #   proto:TEXT   a prototype (TEXT may be empty: a `()` term);
 #   list-call    a known sub with no prototype (a plain list operator);
-#   unknown      no record: an unknown word (a string, or a list call by shape).
+#   unknown      no record, and the parse made the word a TERM (a string, an
+#                image-asked bareword, a call with no argument);
+#   unknown-args no record, and the parse then GAVE the word arguments (a
+#                list-operator call by shape: `Y + 1, "\n"` is Y(+1, "\n")) --
+#                written over `unknown` by detect_note_args, where PExpr builds
+#                that call (#4793: the lookup's answer alone could not tell
+#                the harmless term from the call perl never makes to a `()`
+#                sub).
 # Parser2 emits the table into the unit (p-detect-table); the runtime compares
 # it with what BEGIN-time code installs (cl/pcl-runtime.lisp %p-detect-check).
 # A question asked with no published parse site (a registration-time look)
 # has no position and is not a call site: not recorded.
 sub _detect_note {
     my ($self, $name, $ans) = @_;
-    my $site = $self->parse_site or return;
-    my $line = $site->{pos} ? $site->{pos}[0] : undef;
-    return if !defined $line;
-    my ($pkg, $bare) = (defined $name && $name =~ /\A(.+)::([^:]+)\z/)
-                     ? ($1, $2) : ($self->current_package // 'main', $name);
-    return if !defined $bare || $bare eq '';
+    my ($key, $pkg, $bare, $site) = $self->_detect_key($name) or return;
     my $kind = detect_kind($self, $bare, $ans);
     # #3206: where an import / `use subs` / CORE::GLOBAL override of the
     # builtin is in force, the emission calls the override (ExprToCL's
@@ -651,7 +653,37 @@ sub _detect_note {
     $kind = 'list-call'
       if $kind eq 'builtin'
       && defined $self->builtin_override_target($pkg, $bare, @{ $site->{pos} }[0, 1]);
-    $self->detect_calls->{"$pkg\0$bare\0$line"} //= $kind;
+    $self->detect_calls->{$key} //= $kind;
+    return;
+}
+
+# The table key of a call site of NAME at the statement being parsed --
+# (package, bare name, the statement's line) -- with the parts and the site,
+# or the empty list when no parse site is published (not a call site) or the
+# name has no bare part.  The ONE key both writers use.
+sub _detect_key {
+    my ($self, $name) = @_;
+    my $site = $self->parse_site or return;
+    my $line = $site->{pos} ? $site->{pos}[0] : undef;
+    return if !defined $line;
+    my ($pkg, $bare) = (defined $name && $name =~ /\A(.+)::([^:]+)\z/)
+                     ? ($1, $2) : ($self->current_package // 'main', $name);
+    return if !defined $bare || $bare eq '';
+    return ("$pkg\0$bare\0$line", $pkg, $bare, $site);
+}
+
+# The parse GAVE an unknown word ARGUMENTS at the statement being parsed
+# (PExpr::handle_subcalls, where it builds that call): the site's `unknown`
+# becomes `unknown-args` (see the closed set above).  Any other kind stands --
+# a recorded answer that was not `unknown` came from a record, and its call
+# was parsed against it.
+sub detect_note_args {
+    my ($self, $name) = @_;
+    return if !$self->{detect_calls};
+    my ($key) = $self->_detect_key($name) or return;
+    my $calls = $self->detect_calls;
+    $calls->{$key} = 'unknown-args'
+      if defined $calls->{$key} && $calls->{$key} eq 'unknown';
     return;
 }
 
