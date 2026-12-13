@@ -3169,18 +3169,31 @@ stays different from perl, measured s540c / s541:
   read-write buffer state cannot be read once the stream is gone);
 * a PIPE handle with a child (`open my $p, "-|", …`) is not collected: the
   child is reaped at `close` or exit (perl reaps it at the drop);
-* a GLOB handle (`Symbol::gensym`, `IO::File->new`, or any handle a `*$fh`
-  dereference made a glob for) is named in the handle table, so it stays open
-  until exit (its bytes are written at an `undef $x;` statement, above).
-  **Measured (s551b, the soak test, `docs/soak-test.md`):** every IO::Socket
-  object is one, so a server that takes connections with `$srv->accept` and
-  lets each socket leave its block without `close` (perl closes it there)
-  runs out of descriptors: `tools/soak/server.pl --mode scope` at 200
-  connections a second reached 1,007 descriptors in 5.5 s and then every
-  `accept` failed "Too many open files" -- the trigger's full collection
-  (~48 a second) frees nothing it can close -- until the program gave up at
-  26 s (perl: 36,001 connections in 3 minutes, 4 descriptors).  `close $c`
-  (`--mode close`) holds the descriptors flat (5-6 for the hour);
+* a GLOB handle made by `Symbol::gensym` -- every `IO::File->new`,
+  `IO::Handle->new`, IO::Socket object -- is collected like a lexical one
+  since s551c (#6521, #6522): its glob has a private name once gensym's
+  stash delete ran, released when the object's last value is gone, and the
+  descriptor trigger's collection then closes its IO (measured s551c: 400
+  IO::File objects dropped unclosed under `ulimit -n 64`, 1,000 IO::Socket
+  accepts dropped unclosed under `ulimit -n 256`: all served, a kept one still
+  works; the 1754e489 base died at the 61st / 126th).  A SOCKET dropped
+  unclosed (`accept(my $c, $srv); print $c ...` in a loop, or an IO::Socket
+  object) is the same since s551c: its stream closes its descriptor when
+  collected (#6522: the strong stream cache and SBCL's cancelled socket
+  finalizer kept every socket ever read or written).  **Measured before
+  that (s551b, the soak test, `docs/soak-test.md`):** a server that takes
+  connections with `$srv->accept` and lets each socket leave its block
+  without `close` (perl closes it there) ran out of descriptors:
+  `tools/soak/server.pl --mode scope` at 200 connections a second reached
+  1,007 descriptors in 5.5 s and then every `accept` failed "Too many open
+  files" -- the trigger's full collection (~48 a second) freed nothing it
+  could close -- until the program gave up at 26 s (perl: 36,001 connections
+  in 3 minutes, 4 descriptors).  The descriptors of such a server now follow
+  the sawtooth of the bullet above (up to the soft limit, then a trigger);
+  `close $c` (`--mode close`) holds them flat.  A glob handle named in source
+  (`open(FH, ...)`, `\*FH`) or made with a glob literal more than 16 globs
+  before gensym's delete stays open until exit (its bytes are written at an
+  `undef $x;` statement, above);
 * `$.` keeps a dropped last-read handle's count until a trigger (perl: undef
   as soon as the handle is freed);
 * the collector is CONSERVATIVE: a stale word on a stack can keep a dropped

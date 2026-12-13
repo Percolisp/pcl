@@ -34,7 +34,7 @@ my $pcl  = "$root/pcl";
 plan skip_all => "pcl not found"  if !-x $pcl;
 plan skip_all => "sbcl not found" if !`which sbcl 2>/dev/null`;
 
-plan tests => 16;
+plan tests => 17;
 
 my $dir = tempdir(CLEANUP => 1);
 
@@ -484,4 +484,29 @@ PL
 {
     my ($perl, $pcl_out) = run_both("$f16' '$dir");
     is($pcl_out, $perl, '#5407: a container cleared through a reference (`%$self = ();`, `@{ $self->{l} } = ();`, `undef @$r;`) flushes the handles its referent held');
+}
+
+# 17: a GLOB handle dropped unclosed gives its descriptor back at the trigger
+# (#6521 + #6522, s551c).  IO::File / IO::Socket objects are Symbol::gensym
+# globs whose IO PCL files under the glob's name, so a dropped one stayed open
+# until exit ("named in the handle table") and the program ran out of
+# descriptors after `ulimit -n' of them.  The glob a stash delete removes now
+# has a private name released once its last value is gone -- at the
+# descriptor trigger's collection at the latest -- and the trigger then
+# collects its IO.  A kept object still reads at the end.  The 1754e489 base
+# dies "Too many open files" at the ~60th open.
+my $f17 = write_prog('globfh.pl', <<'PL');
+use strict; use warnings; use IO::File;
+my ($n, $keep) = (0);
+for my $i (1 .. 400) {
+    my $fh = IO::File->new($0, "r") or die "open $i: $!\n";
+    my $l = <$fh>; $n++ if defined $l;
+    $keep = $fh if $i == 1;
+}
+my $l2 = <$keep>;
+print "read $n, kept ", (defined $l2 ? "reads" : "eof"), "\n";
+PL
+{
+    my ($perl, $pcl_out) = run_both($f17, "ulimit -n 64 &&");
+    is($pcl_out, $perl, '#6521/#6522: 400 IO::File objects dropped unclosed under ulimit -n 64; a kept one still reads');
 }

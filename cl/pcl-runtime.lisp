@@ -21997,8 +21997,14 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
 ;;; lazily wrap it in a cached bidirectional stream the first time it is used for
 ;;; I/O.  The stream is cached per socket because re-making it would lose buffered
 ;;; data.
-(defvar *p-socket-streams* (make-hash-table :test 'eq)
-  "Cache mapping an sb-bsd-sockets:socket object to its lazily-made stream.")
+(defvar *p-socket-streams* (make-hash-table :test 'eq :weakness :key)
+  "Cache mapping an sb-bsd-sockets:socket object to its lazily-made stream.
+   WEAK in the socket (#6522): a strong table kept every socket ever read or
+   written alive, so one dropped without `close' (`accept(my $c, $srv); print
+   $c ...' in a loop) never gave its descriptor back and accept died `Too
+   many open files' after `ulimit -n' connections.  Now it goes with its
+   socket, and its descriptor comes back at the descriptor trigger, as a
+   dropped file handle's does (not-supported ns-escaping-filehandle).")
 
 (defun %p-socket-p (x)
   "True if X is an sb-bsd-sockets socket object."
@@ -22006,11 +22012,17 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
 
 (defun %p-socket-stream (sock)
   "Lazily make (and cache) a bidirectional character stream over socket SOCK.
-   :buffering :none so writes hit the wire immediately (line protocols)."
+   :buffering :none so writes hit the wire immediately (line protocols).
+   :auto-close t (#6522): making the stream CANCELS the socket object's own
+   finalizer (sb-bsd-sockets), so without it a socket dropped unclosed after
+   its first read or write kept its descriptor for good; with it the stream's
+   finalizer closes the descriptor once the collector finds it unreachable --
+   at the descriptor trigger at the latest, as a dropped file handle."
   (or (gethash sock *p-socket-streams*)
       (setf (gethash sock *p-socket-streams*)
             (sb-bsd-sockets:socket-make-stream
-             sock :input t :output t :buffering :none :element-type 'character))))
+             sock :input t :output t :buffering :none :element-type 'character
+             :auto-close t))))
 
 (defun %p-as-stream (v)
   "Coerce a resolved filehandle value to a CL stream: pass a stream through,
@@ -24564,6 +24576,7 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
    that have not run yet -- the cheap test a PerlIO_flush(NULL) site makes."
   (or *p-dead-streams* (%p-finalizers-pending-p)))
 
+(declaim (ftype function %p-glob-detached-release-dead))
 (defun %p-run-dead-handle-finalizers (&optional collect (mode :write))
   "Run, in THIS thread, every finalizer a collection has queued, then
    %p-drain-dead-streams with MODE.  SBCL runs finalizers on its own thread,
@@ -24578,16 +24591,30 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
    finalizer thread walks every registered object to rehash the finalizer
    table, and a pointer it left on its own (conservatively scanned) stack kept
    a dropped stream alive through a collection -- Path::Tiny's input_output.t
-   hung on that every time; a stopped thread has no stack."
+   hung on that every time; a stopped thread has no stack.  When the
+   collection found a detached glob handle dead (%p-glob-detached-release-dead,
+   #6522) its IO is released and a SECOND collection takes it -- after the
+   finalizer table's rehash: until the rehash, SBCL keeps every finalizable
+   object the first collection moved on a STRONG list
+   (sb-impl::*finalizer-rehashlist*), so a second collection before it frees
+   none of them (measured s551c)."
   (let ((r *p-finalizer-drain*))
     (if (null r)
-        (progn (when collect (sb-ext:gc :full t))
+        (progn (when collect
+                 (sb-ext:gc :full t)
+                 (when (%p-glob-detached-release-dead)
+                   (sb-kernel:run-pending-finalizers)
+                   (sb-ext:gc :full t)))
                (sb-kernel:run-pending-finalizers)
                (%p-drain-dead-streams mode))
         (let ((running (typep (symbol-value (svref r 4)) 'sb-thread:thread)))
           (when running (funcall (svref r 0)))
           (unwind-protect
-               (progn (when collect (sb-ext:gc :full t))
+               (progn (when collect
+                        (sb-ext:gc :full t)
+                        (when (%p-glob-detached-release-dead)
+                          (funcall (svref r 2))
+                          (sb-ext:gc :full t)))
                       (funcall (svref r 2))
                       (loop while (funcall (svref r 3)))
                       (%p-drain-dead-streams mode))
@@ -39971,16 +39998,27 @@ would consume, so it dies naming the stream (rule 12)."
 
 (defun %p-glob-detached-sweep ()
   "Release every detached glob name none of whose values is alive
-   (%p-glob-release); keep the rest and set the next sweep's count."
-  (let ((keep '()) (n 0))
+   (%p-glob-release); keep the rest and set the next sweep's count.
+   Answers how many names were released."
+  (let ((keep '()) (n 0) (released 0))
     (dolist (rec **p-detached-globs**)
       (if (notany #'sb-ext:weak-pointer-value (car rec))
-          (%p-glob-release (cadr rec) (cddr rec))
+          (progn (%p-glob-release (cadr rec) (cddr rec)) (incf released))
           (progn (push rec keep) (incf n))))
     (setf **p-detached-globs** keep
           **p-detached-count** n
           **p-detached-swept-at** sb-ext:*gc-run-time*
-          **p-detached-next-sweep** (max 64 (* 2 n)))))
+          **p-detached-next-sweep** (max 64 (* 2 n)))
+    released))
+
+(defun %p-glob-detached-release-dead ()
+  "The descriptor trigger's share (%p-run-dead-handle-finalizers, right after
+   its full collection): a dropped glob handle's IO -- an IO::File /
+   IO::Socket object, Symbol::gensym + open -- is filed under its detached
+   name, so the collection that found the glob dead could not take the IO.
+   Release the dead names; true when one was, and the trigger then collects
+   once more so their streams reach their finalizers in THIS trigger (#6522)."
+  (and (plusp **p-detached-count**) (plusp (%p-glob-detached-sweep))))
 
 (defun %p-local-glob-io-shared-p (io-sym stream)
   "True when STREAM, the scope's IO, is also some other handle's -- a glob

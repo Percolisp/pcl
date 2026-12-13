@@ -5076,6 +5076,22 @@ explicit `close` cancels the finalizer, so nothing is closed twice.  SBCL's own
 `open` finalizer — which closed a collected stream at once and WITHOUT
 writing its buffer — is cancelled.
 
+**A socket and a glob handle** (s551c, #6522 #6521).  A SOCKET's stream (made
+at its first read or write; unbuffered, so nothing waits in it) closes its
+descriptor when collected (`:auto-close`: making it cancels the socket
+object's own finalizer), and the stream cache is weak in the socket, so a
+socket dropped unclosed gives its descriptor back at a trigger like a file
+handle.  A GLOB handle made by `Symbol::gensym` (IO::File, IO::Handle,
+IO::Socket objects) files its IO under the glob's private name (the detach
+of "A stash element operation asks its ONE key"); the trigger's collection
+releases the private names of globs it found dead and, when it released one,
+collects once more — after the finalizer table's rehash, which until then
+holds every finalizable object the first collection moved — so their IO is
+closed by the same trigger.  The line counters and end-of-file marks drop a
+CLOSED stream (every new entry prunes them once the table doubled; a
+socket's explicit close at once), so only an open dropped stream waits for
+a trigger there.
+
 **When a dropped write handle's bytes reach the file** — the first of: a
 trigger; the next `PerlIO_flush(NULL)` site (which flushes every open handle,
 dropped or not); exit, after the `END` blocks.  Never at the drop, which is

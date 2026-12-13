@@ -268,4 +268,53 @@ PL
 LISP
     '#6523: an explicitly closed socket and a scope-closed handle leave the line-count table');
 
+# --- A socket dropped without close gives its descriptor back (#6522, s551c) --
+# The stream cache *p-socket-streams* was a STRONG table, and making a socket's
+# stream cancels the socket object's own finalizer (sb-bsd-sockets): a socket
+# read or written once and dropped unclosed kept its descriptor for good, so a
+# server whose accepted socket is a loop lexical died `Too many open files'
+# after `ulimit -n' connections.  The cache is weak in the socket and the
+# stream closes its descriptor when collected (:auto-close), so the
+# descriptor comes back at the descriptor trigger, as a dropped file
+# handle's.  Under `ulimit -n 64': 300 connections whose two sockets are
+# dropped unclosed, while the first pair, KEPT, still works at the end.
+# Differential (perl under the same limit); the 1754e489 base dies at the
+# 30th connection.
+{
+    my $prog = <<'PL';
+use strict; use warnings; use Socket;
+socket(my $srv, PF_INET, SOCK_STREAM, getprotobyname('tcp')) or die "socket: $!";
+setsockopt($srv, SOL_SOCKET, SO_REUSEADDR, 1);
+bind($srv, pack_sockaddr_in(0, inet_aton('127.0.0.1'))) or die "bind: $!";
+listen($srv, 64) or die "listen: $!";
+my ($port) = unpack_sockaddr_in(getsockname($srv));
+my ($got, @keep) = (0);
+for my $i (1 .. 300) {
+    socket(my $cl, PF_INET, SOCK_STREAM, getprotobyname('tcp')) or die "socket $i: $!";
+    connect($cl, pack_sockaddr_in($port, inet_aton('127.0.0.1'))) or die "connect $i: $!";
+    accept(my $c, $srv) or die "accept $i: $!";
+    my $o = select($cl); $| = 1; select($c); $| = 1; select($o);
+    print $cl "hi $i\n"; my $l = <$c>; print $c "ok\n"; my $r = <$cl>;
+    $got++ if $l eq "hi $i\n" && $r eq "ok\n";
+    @keep = ($c, $cl) if $i == 1;
+}
+my ($c, $cl) = @keep;
+print $c "late\n"; my $l = <$cl>;
+print "served $got kept ", (defined fileno($c) ? "open" : "closed"), " $l";
+PL
+    my ($fh, $file) = tempfile(SUFFIX => '.pl', UNLINK => 1);
+    print $fh $prog;
+    close $fh;
+    my $perl_out = `sh -c 'ulimit -S -n 64; exec perl $file' 2>&1`;
+    my $cl_code = PCLCore::transpile(qq{$pl2cl $file});
+    my ($cl_fh, $cl_file) = tempfile(SUFFIX => '.lisp', UNLINK => 1);
+    print $cl_fh $cl_code;
+    close $cl_fh;
+    my $cl_out = `sh -c 'ulimit -S -n 64; exec sbcl @sbcl_rt --load $cl_file' 2>&1`;
+    $cl_out =~ s/^;.*\n//gm;
+    $cl_out =~ s/^PCL Runtime loaded\n//gm;
+    $cl_out =~ s/^\s*\n//gm;
+    is($cl_out, $perl_out, '#6522: ulimit -n 64, 300 connections dropped unclosed; the kept pair still works');
+}
+
 done_testing();
