@@ -134,3 +134,12 @@
   reports MERGE-READY is reviewed with probes perl -> main -> tree (`~/pcl-agent-scratch/s551/review/p-f/` holds
   s550f's: f1c / f1d are the version lines that must be identical to perl before it merges), then
   `review/merge-gate.sh 145`, the records, the push, the CI read, the worktree removed.
+
+## 08:45  s550f MERGED = MAIN-READY-145 (code `cf7a20f2`, v2-19900); merge gate 382 / 12,952 PASS, ROSETTA 626, EVERYDAY 116
+* Its three review fixes came back 08:25 and my version probes are perl's on its tree; records in the session log
+  (`## Session s551`) and DECIDED (`## s551`, `## s550f`).  Closed: #1689 #2013 #6262 #6146 #2266 #871 #1654.
+  Filed: #6460 (the batch), #6485 (the review; rare).  Triage 1 ordinary (#4793) + 116 rare.
+* CPAN-R stays 105 of 135 in the records until a whole run; the batch expects +2 distributions (Net-Detect,
+  Object-ArrayType-New).  The next round takes it.
+* RUNNING: s551a alone (worktree `agent-ab6c1fbb9dc7f5da6`).  It gets "main is now <sha>" after the push.
+* OWED at the session's end: the CI read of this push; s550f's worktree removed (archive its scratch STOP.md).
