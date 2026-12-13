@@ -206,3 +206,8 @@
   member 4 = #6560, design ruled, code committed (WIP `02eb297f`), generation changed to v2-20400.
 * Both told: main = `6fbaf413`+; rebase before the final bars.
 * OWED: worktree of s551e removed; CI read of this push; a ROUND (three code merges since s551r).
+
+## 14:46  s551f LAUNCHED (the fourth kind, CPAN-D; worktree `agent-afb14bb7312b78be7`; ids 6600-6639); s551e's worktree removed
+* In flight: s551c (bars + soak), s551d (member 4 = #6560, then final bars; v2-20400), s551f (a measurement batch).
+* The memory index is at 24,343 of 24,400 bytes: trim the STATE line before adding to it (the size guard was run
+  BEFORE this commit -- do that every time).
