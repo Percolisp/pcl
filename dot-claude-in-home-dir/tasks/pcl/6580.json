@@ -1,0 +1,11 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "description" : "FILED s551 (the reviewing session, 2026-12-13) by the review probe of s551e (~/pcl-agent-scratch/s551/review/p-e/e5.pl row d, e6.pl; perl / main / tree).\n\nLABEL: silent wrong (rare)\n\n    eval \"package VF 1.25; package VG 2.5 { sub v { 1 } } 1\"; print VF->VERSION // \"undef\", \" \", VG->VERSION\n  perl: 1.25 2.5      main (8f6ed4c4): undef 2.5      s551e tree (3593afd1): undef 2.5\nPRE-EXISTING: main accepts this text (a block-form package is not a second SECTION for the old refusal) and loses the first version too.  The neighbours are right on the s551e tree: `package VA 1.25; sub x { 1 } package VB 2.5 { ... }` (a statement between), `package VC 1.25; package VD 2.5;` (two statement forms), `package VH 1.25; our $y = 1; package VI 2.5 { ... }`, and the same two lines as a FILE (e6.pl) -- so it is the eval route with NOTHING between a versioned package statement and a package block.\nFREQUENCY: rare (a versioned package statement with an empty section, in a run-time text).\nWHERE TO LOOK: s551e`s `_lower_package_stmt` sets $VERSION per statement in a multi-section text; this text may still take the single-section route (one statement-form `package` only).\n",
+   "found_by" : "review probe",
+   "frequency" : "rare",
+   "id" : "6580",
+   "status" : "pending",
+   "subject" : "An eval TEXT that holds `package A 1.25;` directly followed by a BLOCK-form `package B 2.5 { ... }` loses A`s $VERSION (A->VERSION is undef; perl 1.25) -- a file with the same two lines is right",
+   "triage" : "in"
+}
