@@ -35,7 +35,8 @@ the outermost frame it is the empty list.
 (sb-ext:defglobal *p-frames* (make-array 320 :initial-element 0))
 ;; frame D (1 = the outermost sub call) is slots 5D .. 5D+4:
 ;;   +0 the CALLER's package    *pcl-current-package* at the call
-;;   +1 the frame's sub         a named sub's "Pkg::name", or an anonymous sub's FUNCTION
+;;   +1 the frame's sub         a named sub's "Pkg::name", an anonymous sub's FUNCTION,
+;;                              or (:file . NAME) for a require / use / do FILE (s550f)
 ;;   +2 the call site's file id } the location registers (ir-spec §6.3b)
 ;;   +3 the call site's line    } as they stood at the call
 ;;   +4 the frame's context     *wantarray* at the call
@@ -77,8 +78,16 @@ answered the generated `.lisp` file and a Lisp form offset).
   carries NOW: a `Sub::Util::set_subname` name (`%pcl-sub-names`), else
   `PKG::__ANON__`.  The function reaches itself through a `labels` name —
   free per call, and the identity rules of #1083 are unchanged.
-* NOT `eval {}`, `eval STRING`, `require`, `sort` blocks, `map`/`grep`
-  blocks — perl has frames for the first three, PCL does not (see below).
+* the LOAD of a file by `require`, `use` or `do FILE` (s550f, task #2266):
+  `%p-require-run` (both require entries and the @INC hooks) and `p-do`
+  run it under `p-frame-bind` with the sub slot `(:file . NAME)`, so
+  `caller` at the file's top level answers the loading statement, and
+  `caller(0)` the sub `(eval)`, hasargs 0, the context (a require's
+  scalar, a do's own), evaltext NAME as written and is_require 1 -- perl's
+  answers.  One frame per file load: a cons and the five stores, next to a
+  fasl load; a sub call's prologue is the same expansion as before.
+* NOT `eval {}`, `eval STRING`, `sort` blocks, `map`/`grep` blocks — perl
+  has frames for the first two, PCL does not (see below).
 
 `goto &sub` replaces the frame: the depth goes one down, and
 `*pcl-current-package*` and the location registers go back to what the
@@ -233,7 +242,7 @@ no `, <FH> line N` tail.
 | item | why | cost if added |
 |---|---|---|
 | a frame for every anonymous sub | +3.5 ns on a 28 ns anonymous call (+12 %), the anoncall row +4 % | measured, left out |
-| `eval {}` / `eval STRING` / `require` frames (`(eval)`, evaltext, is_require) | each would be the same prologue as an anonymous frame, on every eval execution | ~+3.5 ns per eval (the anonymous frame's number) |
+| `eval {}` / `eval STRING` frames (`(eval)`, evaltext) | each would be the same prologue as an anonymous frame, on every eval execution | ~+3.5 ns per eval (the anonymous frame's number); the `require` / `do FILE` frame IS kept since s550f (once per file load) |
 | hints / bitmask / hinthash (fields 8-10) | PCL keeps no per-frame pragma state | — |
 | `@DB::args`, `CORE::GLOBAL::caller`, frames `Sub::Uplevel` hides | tier 2, a design (docs/not-supported.md ns-caller-fidelity) | — |
 

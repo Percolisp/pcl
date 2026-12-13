@@ -587,9 +587,13 @@ the cost); `PCL_OPT=-line-track` is the A/B switch that turns them off again
   sees that sub's CALLER one level up, not the anonymous frame.  Log::Log4perl
   counts perl's frames past its anonymous logger methods (#5106, with the
   bitmask below).
-- **`eval` / `require` frames** — `(eval)`, evaltext, is_require.  The same
-  prologue on every eval execution (~+3.5 ns each); not built.  caller(N)
-  across an `eval {}` counts one frame fewer than perl.
+- **`eval` frames** — `(eval)`, evaltext.  The same prologue on every eval
+  execution (~+3.5 ns each); not built.  caller(N) across an `eval {}`
+  counts one frame fewer than perl.  (The `require` / `use` / `do FILE`
+  frame IS kept since s550f, #2266: `caller` at a loaded file's top level
+  is the loading statement.  Its residue: a `BEGIN` body in the loaded file
+  sees that file frame as caller(0), where perl sees the BEGIN frame, and a
+  `use`-time site is `-` line 0, #5101.)
 - **The hint fields 8-10** (hints, bitmask, hinthash) are undef: PCL keeps
   no per-frame pragma state.  perl's bitmask is defined under `use warnings`,
   and Log::Log4perl's PatternLayout reads an undefined one as "caller choked"

@@ -5883,7 +5883,8 @@ at the call).  `caller(N)` answers frame `depth - N`:
 |---|---|
 | scalar context | the calling package |
 | `caller` (no EXPR) | `(PACKAGE FILE LINE)` |
-| `caller(N)` | eleven fields: package, file, line, subname, hasargs (1; `""` for a frame `&name;` made, which p-amp-call records), wantarray (1 / `""` / undef), then evaltext, is_require, hints, bitmask, hinthash (all undef) |
+| `caller(N)` | eleven fields: package, file, line, subname, hasargs (1; `""` for a frame `&name;` made, which p-amp-call records), wantarray (1 / `""` / undef), then evaltext, is_require, hints, bitmask, hinthash (all undef for a sub frame) |
+| `caller(N)` naming a FILE frame | package, file, line of the `require` / `use` / `do FILE`, subname `(eval)`, hasargs 0, wantarray (a require's `""`, a do's own context), evaltext = the file's name as written (`R1.pm`, `./lib/x.pl`), is_require 1, the hints undef |
 | past the outermost frame, a negative N | the empty list / undef |
 
 FILE and LINE are the location registers, written in every build since
@@ -5897,7 +5898,23 @@ END body the main program's last line; #5101), and from a sub DEFINED by a
 string eval (the caller's file, #1360).  The compiler marks an anonymous sub
 `:frame` iff its body calls the `caller` builtin or compiles perl at run time
 (`Pl::Parser2::anon_reads_frames`); any other anonymous sub, an `eval`, a
-`require`, a sort / map / grep block is not a frame.  `goto &sub` replaces the
+sort / map / grep block is not a frame.
+
+**A loaded file is a FILE frame (normative, s550f, task #2266).**  The load
+behind `require`, `use` (both through `%p-require-run`, @INC hooks included)
+and `do FILE` (`p-do`) runs under `p-frame-bind` with the sub slot
+`(:file . NAME)` -- the same frame, no second stack, and a sub call's
+prologue is unchanged.  So `caller` at a loaded file's TOP LEVEL is the
+loading statement's package, file and line (the `unless caller` "run as a
+script" idiom, `t/lib/common.pl`'s `my (undef, $file) = caller`), `caller(1)`
+there is the sub that called `require`, a nested require names the requiring
+file, and Carp from a module's top level reports the require's site.  Not
+perl's: a `BEGIN` body in the loaded file sees the file frame as caller(0)
+(perl: the BEGIN frame), a `use`-time site is `-` line 0 (#5101), and the
+eval-block frames between are absent.
+
+    # R.pm:  my @c = caller(0); print "@c[0..3] $c[6] $c[7]";
+    sub loader { require R } loader();   # "main c.pl 1 (eval) R.pm 1"  `goto &sub` replaces the
 current frame: the target's frame records the ORIGINAL call.
 
     sub f { my @c = caller(0); "@c[0,3]" }  my $g = sub { (caller(0))[3] };

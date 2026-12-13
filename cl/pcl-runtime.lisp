@@ -517,17 +517,20 @@
 ;;; before the frame rebinds it) and the sub's name into the frame's slots.
 ;;; They used to be two consed stacks, *pcl-caller-pkg-stack* and
 ;;; *pcl-caller-subname-stack*, pushed by two dynamic bindings per call.
-(defmacro p-frame-bind ((sub) &body body)
+(defmacro p-frame-bind ((sub &optional (ctx '*wantarray*)) &body body)
   "Run BODY as call frame *pcl-sub-call-depth* + 1, whose sub is SUB -- the
-   ONE prologue a named sub (p-sub) and an anonymous one (p-anon-sub)
+   ONE prologue a named sub (p-sub), an anonymous one (p-anon-sub) and a
+   file frame (a require / do FILE: SUB is (:file . NAME), task #2266)
    share.  It binds the depth FIRST and then fills the frame's slots
    (%p-frame-enter), both BEFORE BODY's own bindings change
-   *pcl-current-package*: slot 0 is the CALLER's package."
+   *pcl-current-package*: slot 0 is the CALLER's package.  CTX is the
+   frame's context, *wantarray* at the call unless the frame says otherwise
+   (a require's is scalar)."
   (let ((d (gensym "DEPTH")))
     `(let* ((,d (1+ *pcl-sub-call-depth*))
             (*pcl-sub-call-depth* ,d))
        (declare (fixnum ,d))
-       (%p-frame-enter ,d *pcl-current-package* ,sub *wantarray*)
+       (%p-frame-enter ,d *pcl-current-package* ,sub ,ctx)
        ,@body)))
 
 ;;; Maps a CL package-name string (e.g. "FOO") to the original-case Perl name
@@ -20385,7 +20388,10 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
 ;;;   +0  the CALLER's package: *pcl-current-package* at the call (a string)
 ;;;   +1  the frame's SUB: the qualified name of a named sub (a string), or
 ;;;       the FUNCTION of an anonymous one -- its name can change after the
-;;;       call (Sub::Util::set_subname), so it is read at caller() time
+;;;       call (Sub::Util::set_subname), so it is read at caller() time --
+;;;       or (:file . NAME) for a FILE frame: the require / use / do FILE
+;;;       that is loading NAME (task #2266), perl's `(eval)' frame with
+;;;       evaltext NAME and is_require 1
 ;;;   +2  the CALL SITE's file id   } the two location registers above as
 ;;;   +3  the CALL SITE's line      } they stood at the call; line 0 = none
 ;;;   +4  the frame's CONTEXT: *wantarray* at the call (T / NIL / :VOID)
@@ -20465,15 +20471,30 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
   "Frame DEPTH's sub name, perl's (caller(N))[3]: a named sub's qualified
    name as its frame stored it; for an anonymous sub the name it carries NOW
    -- Sub::Util::set_subname's (%pcl-sub-names), else PKG::__ANON__ for the
-   package it was compiled in (p-anon-sub)."
+   package it was compiled in (p-anon-sub); `(eval)' for a file frame."
   (let ((sub (%p-frame-slot depth 1)))
     (cond ((stringp sub) sub)
           ((functionp sub)
            (or (gethash sub %pcl-sub-names)
                (concatenate 'string (or (%p-anon-sub-package sub) "main")
                             "::__ANON__")))
-          (t (error "PCL internal: call frame ~D holds ~S, not a sub name or a function"
+          ((%p-file-frame-p sub) "(eval)")
+          (t (error "PCL internal: call frame ~D holds ~S, not a sub name, a function or a file"
                     depth sub)))))
+
+(declaim (inline %p-file-frame-p))
+(defun %p-file-frame-p (sub)
+  "Is SUB, a frame's slot +1, a FILE frame's (:file . NAME)?"
+  (and (consp sub) (eq (car sub) :file)))
+
+(defmacro %p-with-file-frame ((name &optional (ctx '*wantarray*)) &body body)
+  "Run BODY -- the load of a file -- as a FILE frame (task #2266): perl's
+   require / use / do FILE push an `(eval)' context, so `caller' at the
+   file's top level answers the loading statement's package, file and line,
+   and `caller(0)' adds the sub `(eval)', hasargs 0, the context CTX, the
+   evaltext NAME (the string the program wrote: R1.pm, ./lib/x.pl) and
+   is_require 1.  The frame of p-frame-bind, so no second stack."
+  `(p-frame-bind ((cons :file ,name) ,ctx) ,@body))
 
 (defun %p-frame-wantarray (depth)
   "Frame DEPTH's context as perl's (caller(N))[5]: 1 list, \"\" scalar,
@@ -21009,7 +21030,10 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
   "Perl do FILE - find file in @INC, transpile and eval it.
    Returns undef on I/O error (file not found), clears $@.
    Sets $@ to error message on compilation/execution error.
-   Binds *pcl-caller-wantarray* so wantarray() in the do-file sees the calling context."
+   Binds *pcl-caller-wantarray* so wantarray() in the do-file sees the calling context.
+   The file runs as a FILE frame named FILENAME (the string written) in the
+   do's own context (task #2266): perl's do FILE is a require-kind `(eval)'
+   frame, so `caller' at the file's top level is the do's site."
   (let ((*pcl-caller-wantarray* *wantarray*)
         (filename (to-string (unbox filename-val))))
     ;; An @INC hook's source filter runs while the file is READ, and a die in
@@ -21019,10 +21043,11 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
           (error (e)
             (box-set $@ (make-p-box (format nil "~A" e)))
             (return-from p-do *p-undef*)))
-      (when hook
-        (return-from p-do (%p-do-hook filename hook)))
-      ;; the file's scope is a match scope (#684)
-      (%p-match-scope (%p-do-path filename abs-path)))))
+      (%p-with-file-frame (filename)
+        (if hook
+            (%p-do-hook filename hook)
+            ;; the file's scope is a match scope (#684)
+            (%p-match-scope (%p-do-path filename abs-path)))))))
 
 
 
@@ -33132,13 +33157,17 @@ would consume, so it dies naming the stream (rule 12)."
   "Load the file REQUIRE found for KEY -- ABS-PATH, or the source the @INC
    HOOK supplied (from %P-REQUIRE-LOCATE) -- and give %INC its entry:
    INC-VALUE for a file, the hook element for a hook unless the hook stored
-   one itself (perlvar %INC).  The file's value (#1688)."
+   one itself (perlvar %INC).  The file's value (#1688).
+   The load runs as a FILE frame named KEY, in scalar context (task #2266):
+   `caller' at the file's top level is the require's / use's site -- both
+   require entries (p-use, p-require-file) and the @INC hooks pass here."
   (let ((value (%p-require-true-or-die
                 key (%p-require-guard
                      key (lambda ()
-                           (if hook
-                               (%p-inc-hook-load key hook)
-                               (p-load-module-cached abs-path)))))))
+                           (%p-with-file-frame (key nil)
+                             (if hook
+                                 (%p-inc-hook-load key hook)
+                                 (p-load-module-cached abs-path))))))))
     (cond ((null hook) (setf (gethash key *p-inc-table*) inc-value))
           ((not (third hook))
            (setf (gethash key *p-inc-table*) (second hook))))
@@ -41389,8 +41418,10 @@ would consume, so it dies naming the stream (rule 12)."
                          wantarray evaltext is_require hints bitmask hinthash
    Past the outermost frame, at the top level, or for a negative N: the
    empty list / undef (#3399).  hasargs is 1, '' for a frame `&name;' made
-   (*p-amp-frames*); evaltext, is_require and the three hint fields are
-   undef -- PCL keeps none of them per frame."
+   (*p-amp-frames*), 0 for a FILE frame (a require / use / do FILE, #2266:
+   whose evaltext is the file's name as written and is_require 1); a sub
+   frame's evaltext and is_require, and every frame's three hint fields,
+   are undef -- PCL keeps no pragma state per frame."
   (let* ((lvl (if (typep level 'fixnum)
                   level
                   ;; Any other level: its number, truncated; one too large
@@ -41408,10 +41439,16 @@ would consume, so it dies naming the stream (rule 12)."
           pkg
           (multiple-value-bind (file line) (%p-frame-location depth)
             (let ((fields (if level-p
-                              (list pkg file line (%p-frame-sub-name depth)
-                                    (if (member depth *p-amp-frames*) "" 1)
-                                    (%p-frame-wantarray depth)
-                                    *p-undef* *p-undef* *p-undef* *p-undef* *p-undef*)
+                              (let ((file-frame (%p-frame-slot depth 1)))
+                                (if (%p-file-frame-p file-frame)
+                                    (list pkg file line "(eval)" 0
+                                          (%p-frame-wantarray depth)
+                                          (cdr file-frame) 1
+                                          *p-undef* *p-undef* *p-undef*)
+                                    (list pkg file line (%p-frame-sub-name depth)
+                                          (if (member depth *p-amp-frames*) "" 1)
+                                          (%p-frame-wantarray depth)
+                                          *p-undef* *p-undef* *p-undef* *p-undef* *p-undef*)))
                               (list pkg file line))))
               ;; A PCL list-vector (like p-localtime): a CL multiple value would
               ;; be cut to one by the calling form.

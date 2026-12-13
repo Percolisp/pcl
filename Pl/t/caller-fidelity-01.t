@@ -46,7 +46,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 13;
+plan tests => 14;
 
 sub write_pl {
     my ($code) = @_;
@@ -297,4 +297,55 @@ f main-helper,main,main-helper
 g K11|main::who|K11
 h palatable::f
 i KK::f KK
+OUT
+
+# -- 8. A FILE frame: require / use / do FILE (s550f, task #2266). -----------
+# perl's require, use and do FILE push an `(eval)' context, so `caller' at a
+# loaded file's top level answers the loading statement (package, file,
+# line), caller(0) adds the sub `(eval)', hasargs 0, the context (a require's
+# is scalar, a do's is its own), evaltext = the name as written and is_require
+# 1; caller(1) is the sub that called require; a nested require names the
+# requiring file; Carp from a module's top level reports the require's site;
+# a sub of the loaded file called later and the main top level are unchanged.
+# Expected: perl 5.40.3.  Inverse: on 5ec09e89 lines a b c e s f f fail (the
+# frames above the file, `Main2::dl`, `U|U`).
+is(run_cl(<<'PL'), <<'OUT', 'a require / use / do FILE is a frame: caller at the file top level is the loading statement');
+use File::Temp qw(tempdir);
+my $d = tempdir(CLEANUP => 1);
+sub wr { open my $f, ">", "$d/$_[0]" or die; print $f $_[1]; close $f }
+wr("R.pm", <<'M');
+package R;
+use Carp;
+sub show { join "|", map { defined $_ ? $_ : "U" } @_ }
+my @c = caller; my @c0 = caller(0); my @c1 = caller(1);
+print "a ", scalar(@c), " $c[0] ", ($c[1] eq $0 ? "F" : $c[1]), " $c[2]\n";
+print "b ", scalar(@c0), " ", show(@c0[0,3,4,5,6,7]), "\n";
+print "c ", show(@c1[0,3]), "\n";
+print "d loaded-as-script\n" unless caller;
+eval { croak "top" }; (my $m = $@) =~ s/\Q$0\E/F/; print "e $m";
+require S;
+sub later { my @c = caller(0); my @c1 = caller(1); print "h ", show(@c[0,3]), " ", scalar(@c1), "\n" }
+1;
+M
+wr("S.pm", 'package S; my @c = caller; print "s $c[0] ", ($c[1] =~ /R\.pm\z/ ? "R.pm" : $c[1]), " $c[2]\n"; 1;');
+wr("D.pl", 'my @c0 = caller(0); print "f ", join("|", map { defined $_ ? $_ : "U" } @c0[0,2,3,4,5,7]), " ", ($c0[6] =~ m{/D\.pl\z} ? "NAME" : $c0[6]), "\n"; 7;');
+package Main2;
+unshift @INC, $d;
+sub loader { require R }
+loader();
+R::later();
+sub dl { do "$d/D.pl" } my @r = dl();
+my $v = do "$d/D.pl"; print "g $v\n";
+my @top = caller; print "i ", scalar(@top), "\n";
+PL
+a 3 Main2 F 22
+b 11 Main2|(eval)|0||R.pm|1
+c Main2|Main2::loader
+e top at F line 22.
+s R R.pm 10
+h Main2|R::later 0
+f Main2|25|(eval)|0|1|1 NAME
+f Main2|26|(eval)|0||1 NAME
+g 7
+i 0
 OUT
