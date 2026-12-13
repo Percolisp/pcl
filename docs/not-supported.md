@@ -1762,11 +1762,18 @@ glob's CODE slot, and a glob assignment's value is the glob (true):
 assignment's value is empty -- so `... = \&f and next` falls through to the
 statement after it.  Calling the sub by name (`&{"main::$name"}(7)`,
 `"main::$name"->(7)`, `\&{"main::$name"}`) and `\*thing` as a handle work.
+`&{*g}(5)` and `&$glob` die "Undefined subroutine &*main::g" too;
+`goto &{*g}` and `goto &{ COND ? *a : *b }` die "The function
+common-lisp:nil is undefined" (trappable; at a `use`, a Lisp backtrace).
 
 **Rationale:** listed by the census rule (rare: an unusual spelling, met in
 two CPAN-R distributions' tests and one module, Data-LNPath and
-Module-Locate -- where the stray statement only warns).  The lines above are
-the probe (perl 5.40.3 against MAIN-READY-136).
+Module-Locate -- where the stray statement only warns -- and a third since
+s550f checks `use Module VERSION` (#1689), List-Gen: its `sub VERSION { goto &{
+@_ > 1 && $_[1] == 0 ? *import : *UNIVERSAL::VERSION } }` is reached by
+`use List::Gen 0`).  The lines above are the probe (perl 5.40.3 against
+MAIN-READY-136; the `&{*g}` / `goto` lines against s550f's tree, the same on
+its base).
 
 <a id="ns-local-rare-forms"></a>
 ## `local`: the rare forms that differ, listed by example

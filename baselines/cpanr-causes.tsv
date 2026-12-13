@@ -58,6 +58,15 @@
 # member 5: the module file is a scope, so its $VERSION match no longer leaks $1 into the later sub); the distribution
 # had no other row (expected CPAN-R +1 distribution; not measured by a full run).
 #
+# s550f (2026-12-13; the six rows keyed on its tasks through the corpus tool, confined, one file at a time, on the
+# s550f tree 36ad744a = 5b51d05b + the batch, v2-19900, scratch/s550f/legs/conf-every.log in the s550f worktree):
+# 5 rows LEFT by edit -- Data-Float hex.t #2013 (one lowering of a forward goto), Net-Detect 00.load.t #6146 (core
+# Net::Ping loads: Socket's names), Object-ArrayType-New basic.t + ex_defaults.t #2266 (caller at a used module's top
+# level), Test-Harness iterators.t #6262 (open's empty LIST); MOVED 1, re-keyed by probe (perl / base / tree) --
+# List-Gen 04-load #1689 -> NS:ns-glob-value-ops (line 3 -> 2: the version check now runs List::Gen's own VERSION,
+# which calls a glob value as code; the same die on the base for a direct List::Gen->VERSION(0)).  NEW 0.  Expected CPAN-R
+# +2 distributions (Net-Detect and Object-ArrayType-New have no other row; not measured by a full run).
+#
 # s550e (2026-12-12; TWO files through the corpus tool, confined, on the s550e tree bb07380a, v2-19600,
 # ~/pcl-agent-scratch/s550/s550e/samples.log): 2 rows LEFT by edit -- Class-Role Class-Role.t #6331 (FIXED by s550e
 # member 4: a qualified method name whose package has only an AUTOLOAD reaches it), Alvis-Pipeline 0-creation.t #6332
@@ -86,7 +95,6 @@ cpanr/Astro-Sunrise/t/11fatal.t	DIFF	2	LOUD	#2610 -- Test::Fatal's exception blo
 cpanr/Code-Dumper/t/Code-Dumper.t	DIFF	1	LOUD	NS:ns-source-filters -- Filter::Simple
 cpanr/Convert-EastAsianWidth/t/2-big5.t	DIFF	3	LOUD	NS:ns-encode-codecs -- big5
 cpanr/Data-Float/t/const.t	DIFF	11	LOUD	NS:ns-integers-unbounded -- the test's own `$a += $a` doubled 1023 times stays an exact integer (row 10); behind it row 16: `significand_bits+1` of a glob-installed `sub ()` reads as a call with argument +1 (#4793) [re-keyed s548d from #6149]
-cpanr/Data-Float/t/hex.t	DIFF	71	LOUD	#2013 -- hex_float's first `goto GOT_MAG` stands before `my @limbs` (outside the decl-hoist subset): a bare (go) beside the catch/throw of the later two, SBCL dies at the call [re-keyed s548d from #6149]
 cpanr/Data-Float/t/pow2.t	DIFF	9	LOUD	#4793 -- `max_finite_exp+1` of a glob-installed `sub ()` (the module's _mk_constant, run at the BEGIN-time use) reads as a call with argument +1, so pow2 does not croak; the detector is silent [re-keyed s548d from #6149]
 cpanr/Data-LNPath/t/01-path.t	DIFF	10	LOUD	NS:ns-glob-value-ops -- *{"main::$m"}->(ARGS): a glob called as code
 cpanr/Data-LNPath/t/02-escape.t	DIFF	5	LOUD	#1436 -- a bareword package name before ->{ (a symbolic hash) is called as a sub
@@ -109,17 +117,14 @@ cpanr/Lexical-Hints/t/global_hints.t	DIFF	3	LOUD	NS:ns-compile-hints -- %^H lexi
 cpanr/Lexical-Hints/t/rename.t	DIFF	4	LOUD	NS:ns-compile-hints -- %^H lexical hints
 cpanr/Lexical-Hints/t/run_time_set_hints.t	DIFF	3	LOUD	NS:ns-compile-hints -- %^H lexical hints
 cpanr/Lexical-Hints/t/scope_nesting.t	DIFF	3	LOUD	NS:ns-compile-hints -- %^H lexical hints
-cpanr/List-Gen/t/04-load.t	DIFF	3	LOUD	#1689 -- `use List::Gen 0` never calls List::Gen->VERSION(0), whose override imports :all, so the subs the test counts are not there [re-keyed s550a from the ns-live-stash-hashes key: not a stash cause]
+cpanr/List-Gen/t/04-load.t	DIFF	2	LOUD	NS:ns-glob-value-ops -- `use List::Gen 0` now calls List::Gen->VERSION(0) (#1689), whose `goto &{ ... ? *import : *UNIVERSAL::VERSION }` calls a typeglob value as code: PCL dies [re-keyed s550f from #1689]
 cpanr/List-Gen/t/listgen.t	DIFF	2	DROPPED	NS:ns-operator-named-subs -- &\(1 .. 3), the sub List::Gen names \
 cpanr/List-Gen/t/listgen_builtins.t	DIFF	2	LOUD	#2610 -- List::Gen::Lazy does not load: its glob-tag re-export of the block-form gen is unknown to the static parse
 cpanr/List-Gen/t/listgen_lazy.t	DIFF	2	DROPPED	#2610 -- gen {...} LIST re-exported by `use List::Gen::Lazy '*'` is not a block form to the static parse (dropped)
 cpanr/List-Gen/t/listgen_lazy_haskell.t	DIFF	2	DROPPED	#2610 -- Map {...} LIST re-exported by `use List::Gen::Haskell '*'` is not a block form to the static parse (dropped) [re-keyed s548d from #6151: the file compiles now]
 cpanr/List-Gen/t/listgen_ops.t	DIFF	2	DROPPED	NS:ns-operator-named-subs -- \&+ (a sub named +)
 cpanr/List-Gen/t/listgen_perl6.t	DIFF	2	DROPPED	NS:ns-operator-named-subs -- hyper-operator spellings <<+>>
-cpanr/Net-Detect/t/00.load.t	DIFF	2	LOUD	#6146 -- core Net::Ping does not load: Socket exports no IP_TOS / IP_TTL / getnameinfo
 cpanr/Net-Domain-TLD/t/01_ini.t	DIFF	2	LOUD	#6400 -- a spaced hash cast `% $h` (PPI) reaches `values` with no argument: invalid number of arguments, a Lisp backtrace at load (the data table compiles since s550c)
-cpanr/Object-ArrayType-New/t/basic.t	DIFF	1	SILENT	#2266 -- caller is empty at a used module's top level, so its `print ... unless caller` demo prints
-cpanr/Object-ArrayType-New/t/ex_defaults.t	DIFF	1	SILENT	#2266 -- caller is empty at a used module's top level, so its `print ... unless caller` demo prints
 cpanr/Object-Hybrid/t/Object-Hybrid.t	DIFF	2	DROPPED	NS:ns-indirect-object-scalar -- OPEN $FH ... / PRINT $FH ...
 cpanr/PBKDF2-Tiny/t/pbkdf2.t	DIFF	2	LOUD	NS:ns-unicode-semantics -- utf8::is_utf8 answers 1, the module refuses the password as a character string
 cpanr/SSVC/t/00-load.t	DIFF	1	LOUD	NS:ns-xs -- Time::Piece (core, XS)
@@ -135,7 +140,6 @@ cpanr/Simple-Accessor/t/02-test-builder.t	DIFF	2	LOUD	NS:ns-first-run -- a modul
 cpanr/Simple-Accessor/t/06-strict-constructor.t	DIFF	2	LOUD	NS:ns-first-run -- a module's first build runs its import twice: "attribute already defined"
 cpanr/Simple-Accessor/t/10-inline-role.t	DIFF	7	LOUD	NS:ns-first-run -- a module's first build runs its import twice: "attribute already defined"
 cpanr/Template-Direct/t/01-templating.t	TIMEOUT	-	TIMEOUT	UNREDUCED #6156 -- the document compile runs past 60 s (perl 0.1 s); a sub-entry trace stops after Directory::exist in SubPage::loadTemplate
-cpanr/Test-Harness/t/iterators.t	DIFF	9	LOUD	#6262 -- IPC::Open3 with the error handle merged: its child's `open $_[0], $_[1], @_[2..$#_]` with an empty list fails, the merged STDERR line is lost (rows 8-10) [re-keyed s548c from #6141]
 cpanr/Test-Harness/t/nofork.t	DIFF	1	LOUD	#1924 -- tied(%Config) is undef: PCL's %Config is a plain hash, so t/lib/NoFork.pm dies at load
 cpanr/Test-Harness/t/parse.t	DIFF	269	LOUD	#6263 -- calling an undef as a code reference dies `Undefined subroutine &PKG:: called`, the test matches perl's `Can't use` (row 268 of 294) [re-keyed s548c from #6141]
 cpanr/Text-Template-Compact/t/01_fromtext.t	DIFF	21	SILENT	UNREDUCED #6401 -- rows 20 22 32: a `${%evalperl "..." tmp}` template whose result is non-ASCII prints mojibake (the module compiles since s550c)
