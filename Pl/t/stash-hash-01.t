@@ -32,7 +32,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 17;
+plan tests => 19;
 
 sub run_cl {
     my ($code) = @_;
@@ -275,3 +275,60 @@ print "# ", join(",", sort grep /::$/, keys %A::), " ", scalar(grep { ref(\$_) e
 ok(1);
 EOF
     "1..1\n# 1 1 1 0\n# GLOB C:: f\n# B:: 1\nok 1\n");
+
+# #6521 (s551c): A STASH DELETE OF ONE KEY COSTS ONE KEY, AND THE GLOB IT
+# REMOVES STAYS WITH THE VALUES THAT HOLD IT.  Symbol::gensym -- under every
+# IO::Handle / IO::Socket object -- takes `\*{"Symbol::GENn"}` and deletes
+# `$Symbol::{GENn}`: the delete built a snapshot of the whole package (every
+# earlier GEN name included), and the slots the object used after it were
+# interned in package Symbol by name, for good -- quadratic time, a heap that
+# climbed per connection, a by-name lookup and `keys %Symbol::` that saw them.
+# The element read / exists / delete ask the one key (%p-stash-entry); the
+# glob values made from the name just before keep the glob under a private
+# name (%p-glob-detach), released once none of them is alive.  Row a-d: the
+# detach (a: gensym's slots out of the stash; b: two refs share; c: a CODE
+# slot; d: 3,000 of them); e: a forward declaration is an element (#4561's
+# rule, now shared by the one-key test); f: a held view's delete, the same
+# path; g: a symbolic stash name.  Expected = perl 5.40.3; the 1754e489 base
+# prints `a 11`, `b 1 eq e`, `c nocode 0`, `d 3001`, `e 01`.
+test_cl('#6521: a stash delete detaches the glob its values hold; one-key element ops', <<'EOF',
+no strict 'refs';
+use Symbol ();
+my $r = Symbol::gensym(); my $name = *$r{NAME};
+${*$r}{t} = 1; ${*$r} = "s"; @{*$r} = (1, 2);
+print "a ", (exists $Symbol::{$name} ? 1 : 0), scalar(grep { $_ eq $name } keys %Symbol::), " ${*$r}{t} ${*$r} ", scalar(@{*$r}), " ", "" . *$r, "\n";
+my $r1 = \*{"P::X"}; my $r2 = \*{"P::X"}; delete $P::{X}; ${*$r1}{a} = 1;
+print "b ", ${*$r2}{a} // "undef", " ", ($r1 == $r2 ? "eq" : "ne"), " ", (exists $P::{X} ? "e" : "ne"), "\n";
+sub foo { 42 } my $cr = \*foo; delete $main::{foo};
+print "c ", (*$cr{CODE} ? *$cr{CODE}->() : "nocode"), " ", (defined &{"main::foo"} ? 1 : 0), "\n";
+my @keep; for my $i (1 .. 3000) { my $x = Symbol::gensym(); ${*$x}{t} = $i; push @keep, $x if $i % 1000 == 0 }
+print "d ", scalar(grep { /^GEN/ } keys %Symbol::), " ", join(",", map { ${*$_}{t} } @keep), "\n";
+sub fwd;
+print "e ", (defined *{"main::fwd"} ? 1 : 0), (exists $main::{fwd} ? 1 : 0), "\n";
+our $hx = 1; sub hz { 3 } my $st = \%main::; delete $$st{hx}; delete $st->{hz};
+print "f ", (exists $$st{hx} ? 1 : 0), (exists $main::{hx} ? 1 : 0), (exists $main::{hz} ? 1 : 0), (defined &{"main::hz"} ? 1 : 0), "\n";
+package Foo; our $v = 1; sub f { 1 } package main;
+my $p = "Foo::";
+print "g ", (exists $$p{f} ? 1 : 0), (exists $$p{v} ? 1 : 0), (exists $$p{nope} ? 1 : 0), " ", ${"Foo" . "::"}{v}, " ";
+delete $$p{f}; print defined &{"Foo::f"} ? 1 : 0, (exists $$p{f} ? 1 : 0), "\n";
+EOF
+    "a 00 1 s 2 *Symbol::GEN0\nb 1 eq ne\nc 42 0\nd 0 1000,2000,3000\ne 11\nf 0000\ng 110 *Foo::v 00\n");
+
+# #6521 TIMED: 4,000 Symbol::gensym + one slot each.  The bound is RELATIVE
+# to perl's own time in this run (CLAUDE.md rule 6): 8 x perl + 0.5 s.
+# Measured s551c: perl 0.002 s, PCL 0.016 s; the 1754e489 base 3.2 s
+# (quadratic: 8,000 took 12.4 s).
+{
+    my $gen = 'use Symbol (); use Time::HiRes qw(time); my $t0 = time; my $n = 0; '
+            . 'for (1 .. 4000) { my $x = Symbol::gensym(); ${*$x}{t} = 1; $n++ } '
+            . 'printf "%d %.3f\n", $n, time - $t0;';
+    my ($fh, $pl_file) = tempfile(SUFFIX => '.pl', UNLINK => 1);
+    print $fh $gen;
+    close $fh;
+    my ($perl_n, $perl_t) = split ' ', `perl $pl_file 2>&1`;
+    my ($pcl_n, $pcl_t)   = split ' ', run_cl($gen);
+    my $bound = 8 * $perl_t + 0.5;
+    ok(defined $pcl_n && $pcl_n eq $perl_n && defined $pcl_t && $pcl_t <= $bound,
+       sprintf('#6521 timed: 4,000 gensym + slot within 8x perl + 0.5 s = %.2f s (took %s s, perl %.3f s)',
+               $bound, $pcl_t // 'NEVER', $perl_t));
+}

@@ -480,6 +480,16 @@ the s522 ruling, task #1510 / #3511 / #3321):
   glob) while the stash view, `exists`, a symbolic read `${"Pkg::x"}` and
   every `@ISA` reader (`isa`, method resolution) miss them, and `delete`
   returns the glob.
+* **A glob value made just before the delete keeps the glob** (s551c,
+  #6521): `my $r = \*{"Symbol::GENn"}; delete $Symbol::{GENn}` -- the
+  Symbol::gensym idiom under every IO::Handle / IO::Socket object -- hands
+  the glob to `$r` under a private name, so its slots (`${*$r}{k}`, its IO,
+  `*$r{CODE}`) are its own, out of the stash, released once `$r` and its
+  copies are gone; and every element read / `exists` / `delete` asks its one
+  key (a server's IO objects cost a constant each, not the size of package
+  Symbol).  "Just before" is the last 16 glob values a glob literal or
+  `*{"..."}` made; one made earlier keeps sharing the name's symbols (the
+  marking above).
 
 WHAT DOES NOT (still DEFERRED): a SYMBOLIC write or vivifying access after the
 delete (`${"Pkg::x"} = 2`, `push @{"Pkg::a"}, 9`, `scalar @{"Pkg::a"}`) makes
@@ -493,6 +503,16 @@ variable removes only the sub (the element's value is the code ref); an interpol
 writes (`$Pkg::{foo} = \&bar`, hash assignment into a stash)
 are lost; `local` on a stash element is skipped; iteration order is not
 perl's; any other `*A:: = VALUE` is announced on stderr and ignored.
+
+Listed known divergences found by the #6521 probe table (s551c, rare; perl
+5.40.3 vs PCL): a by-name glob READ `*{"Pkg::n"}{HASH}` of a name not in
+the stash does not create the stash entry (perl's lookup vivifies the glob,
+so a later `exists $Pkg::{n}` is true); deleting a FORMAT's name finds no
+element (`exists` false, `delete` returns undef); deleting a child
+namespace `delete $Pkg::{"Sub::"}` leaves it in place (`Pkg::Sub->can`
+still answers); `Symbol::geniosym` returns undef where perl returns an
+IO::File object, and `Symbol::delete_package` leaves the package's stash
+key.
 
 Listed known divergences of the KEY SET (s548a, rare spellings; each found by
 the #3695 probe table, `scratch` of s548a):

@@ -1015,9 +1015,16 @@
   (if (stringp name) (coerce name 'simple-string) name))
 
 (defun %pcl-cl-sub-name (name)
+  ;; BOUNDED (#6521): a program that asks for a fresh name each time -- every
+  ;; Symbol::gensym's stash delete asks for `GENn' -- grew the memo by one
+  ;; entry per call, for good.  The answer is pure, so a full memo is emptied
+  ;; and refilled with the names in use.
   (or (gethash name *pcl-cl-sub-name-table*)
-      (setf (gethash (%pcl-memo-key name) *pcl-cl-sub-name-table*)
-            (%pcl-invert-case (concatenate 'string "pl-" (string name))))))
+      (progn
+        (when (>= (hash-table-count *pcl-cl-sub-name-table*) 65536)
+          (clrhash *pcl-cl-sub-name-table*))
+        (setf (gethash (%pcl-memo-key name) *pcl-cl-sub-name-table*)
+              (%pcl-invert-case (concatenate 'string "pl-" (string name)))))))
 
 ;;; %pcl-loop-tag: catch/throw tag for a labeled loop or block.  PREFIX is the
 ;;; literal "LAST"/"NEXT"/"REDO" (a string, so readtable-case never touches it);
@@ -1686,6 +1693,15 @@
    same symbol as a real package variable (a p-defcell without those facts,
    from any unit loaded in any order) un-marks it; a lexical declaration marks
    only a cell nobody declared yet.")
+
+(declaim (inline %p-glob-hidden-name-p))
+(defun %p-glob-hidden-name-p (name)
+  "True when NAME (a symbol name or a glob's stored name) holds a NUL: the
+   private name under which a glob a stash delete removed keeps its slots
+   (%p-glob-detach, #6521).  No perl identifier holds a NUL and the symbolic
+   paths refuse one, so the stash view skips these names and perl never
+   spells one."
+  (find (code-char 0) name))
 
 (declaim (inline %p-stash-deleted-p))
 (defun %p-stash-deleted-p (sym)
@@ -5230,6 +5246,12 @@
   "(CL package . NAME) -> the FIRST p-typeglob made for that glob: the object
    whose address every later `\\*NAME' reports (see object-address).")
 
+(defvar *p-glob-detached-identity*
+  (make-hash-table :test 'equal :weakness :value :synchronized t)
+  "*p-glob-identity-table* for the private names of the globs a stash delete
+   detached (%p-glob-detach, #6521): WEAK in the value, so the entry goes with
+   the last value of the glob -- nothing can spell the name again.")
+
 (defun object-address (obj)
   "Stable unique numeric identity for OBJ — the basis for Perl ref identity
    (refaddr, == on refs) and ref stringification (CODE/HASH/ARRAY(0x..)).
@@ -5238,9 +5260,13 @@
    identity is the GLOB's, not the label object's: `\\*STDIN == \\*STDIN' is
    true in perl and both print one GLOB(0x…) (task #2682)."
   (when (p-typeglob-p obj)
-    (let ((key (cons (p-typeglob-package obj) (p-typeglob-name obj))))
-      (setf obj (or (gethash key *p-glob-identity-table*)
-                    (setf (gethash key *p-glob-identity-table*) obj)))))
+    (let* ((name (p-typeglob-name obj))
+           (key (cons (p-typeglob-package obj) name))
+           (table (if (%p-glob-hidden-name-p name)
+                      *p-glob-detached-identity*
+                      *p-glob-identity-table*)))
+      (setf obj (or (gethash key table)
+                    (setf (gethash key table) obj)))))
   #+sbcl
   (or (gethash obj *p-object-id-table*)
       (setf (gethash obj *p-object-id-table*)
@@ -17693,8 +17719,12 @@ which is one of #1140's escape spellings (probed)."
        (%p-deref-strict-string "HASH" h site)
        (when (find #\Nul (%p-symref-name h))
          (return-from p-gethash-deref *p-undef*))
-       (let ((sym-hash (p-ensure-hashref ref)))
-         (p-gethash sym-hash key)))
+       ;; A STASH name (`${"Pkg::"}{k}', Exporter's `${$pkg."::"}{EXPORT_FAIL}')
+       ;; asks its one key (#6521), never the whole view.
+       (let ((stash (%p-stash-ref-name h)))
+         (if stash
+             (%p-stash-fetch stash key)
+             (p-gethash (p-ensure-hashref ref) key))))
       ;; $scalarref->{k} on the READ path: perl's fatal.  Without it the box
       ;; reached SBCL's GETHASH and the program died with a type error naming a
       ;; P-BOX — uncatchable in Perl terms (#163 referent rule, #154's shape).
@@ -18422,6 +18452,32 @@ which is one of #1140's escape spellings (probed)."
     nil))
 
 (declaim (special *pcl-own-method-cache*))   ; defined with method dispatch below
+(declaim (ftype function %p-glob-detach))
+(defun %p-stash-delete-entry (stash-pkg k v found)
+  "THE stash delete of the key K of the perl package STASH-PKG, whose view
+   element is V (FOUND when the view holds K) -- from a held view (p-delete)
+   or asked for the one key (%p-stash-delete, #6521).  Returns delete's value.
+   First the glob VALUES made from the name just before (Symbol::gensym's
+   `\\*{...}') keep the glob: it leaves the stash with them (%p-glob-detach).
+   A non-CODE element (its value is a glob) leaves the package (#3691,
+   %p-stash-delete-glob) and comes back as the value.  Otherwise the sub is
+   MARKED, never unbound (#3831): a call COMPILED before the delete keeps
+   reaching it (perl's op pins the glob, and YAML::Tiny calls refaddr after
+   deleting it), while every RUN-TIME name lookup misses (%p-live-sub-p); the
+   *p-declared-subs* entry STAYS, so a COMPILED `defined &Pkg::name' keeps
+   seeing the sub (#3511); the own-method cache answers a hit without asking
+   the mark, so it is dropped."
+  (let ((pkg (%p-stash-package stash-pkg)))
+    (when pkg (%p-glob-detach pkg (%pcl-invert-case k))))
+  (if (and found (p-box-p v) (p-typeglob-p (p-box-value v)))
+      (progn (%p-stash-delete-glob (p-box-value v))
+             (p-box-value v))
+      (let ((sym (%p-resolve-sub-symbol (concatenate 'string stash-pkg "::" k))))
+        (when (and sym (fboundp sym))
+          (setf (gethash sym *p-stash-deleted*) t)
+          (clrhash *pcl-own-method-cache*))
+        (if found (%p-hash-unbox-elem v) *p-undef*))))
+
 (defun p-delete (hash key)
   "Perl delete function for hashes - returns unboxed value
    Contract: ctx=insensitive coerce=str magic=none dies=yes dynamic=no phase=no host=none"
@@ -18445,31 +18501,15 @@ which is one of #1140's escape spellings (probed)."
          (if found (unbox v) *p-undef*)))
       ((%p-wrong-referent-p "HASH" h) (%p-not-a-ref "HASH"))
       (t
-       ;; Stash write-through: deleting a sub entry from a package stash
-       ;; (delete $Pkg::{name}) must really remove the sub from the package.
+       ;; Stash write-through: a delete from a held stash VIEW (`delete
+       ;; $st->{k}' with $st = \%Pkg::; a slice) is the one stash delete,
+       ;; %p-stash-delete-entry, with the view's element.
        (let ((stash-pkg (gethash h *p-stash-pkg-table*)))
-         ;; A non-CODE symbol (its snapshot value is a glob): the glob leaves
-         ;; the package (#3691, %p-stash-delete-glob) and comes back as
-         ;; delete's value.
          (when stash-pkg
-           (let ((v (gethash k h)))
-             (when (and (p-box-p v) (p-typeglob-p (p-box-value v)))
-               (%p-stash-delete-glob (p-box-value v))
-               (remhash k h)
-               (return-from p-delete (p-box-value v)))))
-         (when stash-pkg
-           (let ((sym (%p-resolve-sub-symbol
-                       (concatenate 'string stash-pkg "::" k))))
-             ;; MARKED, never unbound (#3831): a call COMPILED before the
-             ;; delete keeps reaching the sub (perl's op pins the glob, and
-             ;; YAML::Tiny calls refaddr after deleting it), while every
-             ;; RUN-TIME name lookup misses (%p-live-sub-p).  The
-             ;; *p-declared-subs* entry STAYS, so a COMPILED `defined
-             ;; &Pkg::name` keeps seeing the sub (#3511).  The own-method
-             ;; cache answers a hit without asking the mark, so it is dropped.
-             (when (and sym (fboundp sym))
-               (setf (gethash sym *p-stash-deleted*) t)
-               (clrhash *pcl-own-method-cache*)))))
+           (multiple-value-bind (v found) (gethash k h)
+             (remhash k h)
+             (return-from p-delete
+               (%p-stash-delete-entry stash-pkg k v found)))))
        (multiple-value-bind (v found) (gethash k h)
          (cond
            ;; A %SIG signal slot (#2107): perl's delete is its clear-magic —
@@ -18756,32 +18796,169 @@ which is one of #1140's escape spellings (probed)."
 
 (defun %p-stash-add-variable-names (pkg h)
   "Add a key to stash snapshot H for every variable / filehandle of PKG that
-   %p-stash-variable-name names and no sub already keys."
+   %p-stash-variable-name names and no sub already keys -- never a detached
+   glob's private name (%p-glob-hidden-name-p, #6521)."
   (do-symbols (sym pkg)
-    (when (eq (symbol-package sym) pkg)
+    (when (and (eq (symbol-package sym) pkg)
+               (not (%p-glob-hidden-name-p (symbol-name sym))))
       (let ((perl-name (%p-stash-variable-name sym)))
         (when (and perl-name (not (nth-value 1 (gethash perl-name h))))
           (setf (gethash perl-name h) (%p-stash-variable-value pkg perl-name)))))))
 
+(defun %p-stash-sub-p (sym)
+  "Does the stash view list the sub SYM (a `pl-' symbol PRESENT in its
+   package)?  A definition with a body, or a PERL forward declaration that is
+   still live (#4561: Role::Tiny skips a class's own stub); never a
+   p-declare-sub pre-declaration STUB of a sub defined later (Moo::Role's
+   make_role must not see subs only declared: docs/declaration-ordering-fix-plan.md).
+   THE ONE rule of p-stash's walk and of %p-stash-entry-symbol."
+  (or (%p-sub-has-body-p sym)
+      (and (gethash sym *p-forward-subs*)
+           (%p-live-sub-p sym))))
+
+(defun %p-stash-package (pkg-name)
+  "The CL package the stash view of the PERL package PKG-NAME reads, or NIL:
+   main for \"\" / \"main\", else the package %pcl-find-package answers -- the
+   resolver a stash alias writes (#3321), so `keys %A::` after `*A:: = *B::`
+   is B's."
+  (if (or (string= pkg-name "") (string-equal pkg-name "main"))
+      (find-package "MAIN")
+      (or (%pcl-find-package pkg-name)
+          (find-package (%pcl-invert-case pkg-name))
+          (find-package pkg-name))))
+
+(defun %p-stash-entry-symbol (pkg bare)
+  "The symbol behind the element BARE (a perl name, no trailing `::') of the
+   stash view of the CL package PKG, and its kind: (values SYM :sub) -- the
+   sub `pl-BARE' the view lists (%p-stash-sub-p) --, (values SYM :var) -- a
+   variable / filehandle symbol %p-stash-variable-name names BARE --, or NIL.
+   p-stash's own per-symbol rule asked for ONE name, without building the view
+   (#4301 for `defined *{...}', #6521 for a stash element read / exists /
+   delete).  Only symbols PRESENT in PKG count, as the view's `eq
+   symbol-package' test; a sub keys before a variable of the same name, as in
+   the view; a name holding a NUL is never an element (%p-glob-hidden-name-p)."
+  (unless (%p-glob-hidden-name-p bare)
+    (flet ((own (cl-name)
+             (multiple-value-bind (sym status) (find-symbol cl-name pkg)
+               (and (member status '(:internal :external))
+                    (eq (symbol-package sym) pkg)
+                    sym))))
+      (let ((sub (and (plusp (length bare)) (own (%pcl-cl-sub-name bare)))))
+        (if (and sub (%p-stash-sub-p sub))
+            (values sub :sub)
+            (loop for cl-name in (list (%pcl-invert-case (concatenate 'string "$" bare))
+                                       (%pcl-invert-case (concatenate 'string "@" bare))
+                                       (%pcl-invert-case (concatenate 'string "%" bare))
+                                       (%pcl-invert-case bare))
+                  do (let ((sym (own cl-name)))
+                       (when (and sym (equal (%p-stash-variable-name sym) bare))
+                         (return (values sym :var))))))))))
+
 (defun %p-stash-has-entry-p (pkg bare)
-  "Does PKG's stash snapshot (p-stash) hold the key BARE, a perl name?  The
-   snapshot's own per-symbol rule asked for ONE name, without building it
-   (task #4301): the sub `pl-BARE' with a body (%p-sub-has-body-p), or a
-   variable / filehandle symbol %p-stash-variable-name names BARE.  Only
-   symbols PRESENT in PKG count, as p-stash's `eq symbol-package' test."
-  (flet ((own (cl-name)
-           (multiple-value-bind (sym status) (find-symbol cl-name pkg)
-             (and (member status '(:internal :external))
-                  (eq (symbol-package sym) pkg)
-                  sym))))
-    (or (let ((sub (own (%pcl-cl-sub-name bare))))
-          (and sub (%p-sub-has-body-p sub)))
-        (loop for cl-name in (list (%pcl-invert-case (concatenate 'string "$" bare))
-                                   (%pcl-invert-case (concatenate 'string "@" bare))
-                                   (%pcl-invert-case (concatenate 'string "%" bare))
-                                   (%pcl-invert-case bare))
-              thereis (let ((sym (own cl-name)))
-                        (and sym (equal (%p-stash-variable-name sym) bare)))))))
+  "Does PKG's stash view (p-stash) hold the key BARE, a perl name?  The view's
+   per-symbol rule for ONE name, without building it (task #4301):
+   %p-stash-entry-symbol."
+  (and (%p-stash-entry-symbol pkg bare) t))
+
+(defun %p-stash-child-key-p (key)
+  "True when the stash KEY names a child namespace (`Sub::'): the view's walk
+   over the registered packages answers it (%p-stash-add-child-namespaces)."
+  (let ((n (length key)))
+    (and (>= n 2) (string= "::" key :start2 (- n 2)))))
+
+(defun %p-stash-entry (pkg-name key)
+  "(values VALUE FOUND): what `(gethash KEY (p-stash PKG-NAME))' answers --
+   the sub's code ref box or the variable's glob box -- asked for the ONE key
+   without building the view (#6521: `delete $Symbol::{GENn}', run by every
+   Symbol::gensym, built a snapshot of the whole package to delete one key).
+   A child namespace key goes to the view, whose walk is the only reading of
+   it."
+  (if (%p-stash-child-key-p key)
+      (gethash key (p-stash pkg-name))
+      (let ((pkg (%p-stash-package pkg-name)))
+        (multiple-value-bind (sym kind) (and pkg (%p-stash-entry-symbol pkg key))
+          (ecase kind
+            (:sub (values (make-p-box (symbol-function sym)) t))
+            (:var (values (%p-stash-variable-value pkg key) t))
+            ((nil) (values nil nil)))))))
+
+(defun %p-stash-fetch (pkg-name key)
+  "`$Pkg::{KEY}' read: the element value p-gethash reads from the view
+   (%p-stash-entry), undef for a missing key."
+  (multiple-value-bind (v found) (%p-stash-entry pkg-name (to-string key))
+    (if found (%p-hash-unbox-elem v) *p-undef*)))
+
+(defun %p-stash-exists (pkg-name key)
+  "`exists $Pkg::{KEY}' -- perl's 1 or \"\" (p-exists' value), from
+   %p-stash-entry."
+  (p-bool (nth-value 1 (%p-stash-entry pkg-name (to-string key)))))
+
+(defun %p-stash-delete (pkg-name key)
+  "`delete $Pkg::{KEY}' for ONE key, without building the view: the element
+   %p-stash-entry answers goes through %p-stash-delete-entry, the one stash
+   delete p-delete also takes for a held view."
+  (let ((k (to-string key)))
+    (multiple-value-bind (v found) (%p-stash-entry pkg-name k)
+      (%p-stash-delete-entry pkg-name k v found))))
+
+(defun %p-stash-ref-name (ref)
+  "The PERL package name when REF (a box or a value) is a symbolic hash
+   designator naming a STASH -- a string (or a number, %p-symref-name) ending
+   in `::', read as %p-cast-%-symbolic reads it: `$$p{k}' with $p = \"Pkg::\",
+   `${\"Pkg::\"}{k}' --, else NIL.  Lets an element read / exists / delete
+   through such a name ask the one key (#6521) instead of building the view."
+  (let* ((v (if (p-box-p ref) (p-box-value ref) ref))
+         (name (and (or (stringp v) (numberp v)) (%p-symref-name v)))
+         (n (length name)))
+    (and name (>= n 2) (string= "::" name :start2 (- n 2))
+         (not (find (code-char 0) name))
+         (subseq name 0 (- n 2)))))
+
+;;; A STASH ELEMENT OPERATION ASKS ITS ONE KEY (#6521).  The compiler emits
+;;; `$Pkg::{k}' / `exists' / `delete' as the hash primitive over `(p-stash
+;;; "Pkg")', and a no-strict `$$p{k}' as the primitive over `(p-ensure-hashref
+;;; $p)'; either way the operand used to build the WHOLE view first.  These
+;;; compiler macros send the literal view form to the per-key functions, and
+;;; give the symbolic form one test (%p-stash-ref-name) before its ordinary
+;;; path -- the emitted text is unchanged.  The read through a symbolic name
+;;; is p-gethash-deref's own arm.  A held view (`$st->{k}') keeps p-delete's
+;;; write-through, the same %p-stash-delete-entry.
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (defun %p-stash-view-form-p (form)
+    "True when FORM is the literal `(p-stash NAME)' the compiler emits."
+    (and (consp form) (eq (car form) 'p-stash) (consp (cdr form)) (null (cddr form))))
+
+  (defun %p-ensure-hashref-form-p (form)
+    "True when FORM is a one-argument `(p-ensure-hashref X)' (a no-strict deref)."
+    (and (consp form) (eq (car form) 'p-ensure-hashref) (consp (cdr form))
+         (null (cddr form)))))
+
+(define-compiler-macro p-gethash (&whole form hash key)
+  (if (%p-stash-view-form-p hash)
+      `(%p-stash-fetch ,(second hash) ,key)
+      form))
+
+(defmacro %p-stash-or-ref-op (op stash-fn hash key)
+  "The expansion for OP (p-delete / p-exists) over `(p-ensure-hashref X)': a
+   stash name asks STASH-FN for the one key, anything else takes OP's own
+   path (NOTINLINE: OP's compiler macro must not expand it again)."
+  (let ((r (gensym "REF")) (p (gensym "STASH")))
+    `(let* ((,r ,(second hash))
+            (,p (%p-stash-ref-name ,r)))
+       (if ,p
+           (,stash-fn ,p ,key)
+           (locally (declare (notinline ,op))
+             (,op (p-ensure-hashref ,r) ,key))))))
+
+(define-compiler-macro p-delete (&whole form hash key)
+  (cond ((%p-stash-view-form-p hash) `(%p-stash-delete ,(second hash) ,key))
+        ((%p-ensure-hashref-form-p hash) `(%p-stash-or-ref-op p-delete %p-stash-delete ,hash ,key))
+        (t form)))
+
+(define-compiler-macro p-exists (&whole form hash key)
+  (cond ((%p-stash-view-form-p hash) `(%p-stash-exists ,(second hash) ,key))
+        ((%p-ensure-hashref-form-p hash) `(%p-stash-or-ref-op p-exists %p-stash-exists ,hash ,key))
+        (t form)))
 
 (defun p-stash (pkg-name)
   "Return the package stash as a hash mapping Perl symbol names to code-ref boxes.
@@ -18790,39 +18967,21 @@ which is one of #1140's escape spellings (probed)."
    delete $::{foo} → (p-delete (p-stash \"main\") \"foo\") returns the code ref.
    Reads are a snapshot (not a live view); deletes write through to the package
    via *p-stash-pkg-table*."
-  (let* ((pkg-str (if (or (string= (string-downcase pkg-name) "main")
-                          (string= pkg-name ""))
-                      "MAIN"
-                      (%pcl-invert-case pkg-name)))
-         ;; A non-main name goes through %pcl-find-package, the resolver a
-         ;; stash alias writes (#3321): `keys %A::` after `*A:: = *B::` is B's.
-         (pkg (if (string= pkg-str "MAIN")
-                  (find-package pkg-str)
-                  (or (%pcl-find-package pkg-name)
-                      (find-package pkg-str) (find-package pkg-name))))
+  (let* ((pkg (%p-stash-package pkg-name))
          (h (make-hash-table :test 'equal)))
     (when pkg
       (do-symbols (sym pkg)
-        ;; Skip forward-declaration STUBS (p-declare-sub).  A stub is fboundp
-        ;; but not a real definition; Perl would not have it in the symbol
-        ;; table yet.  Including it makes use-time package introspection
-        ;; (Moo::Role's make_role via _all_subs) see subs that are only
-        ;; *declared*, not yet defined — exactly the bug in
-        ;; docs/declaration-ordering-fix-plan.md.  A real definition flips the
-        ;; entry to :defined, so this only hides pure stubs.  A PERL forward
-        ;; declaration (`sub NAME;`, `*X = \&stub`) is a stash entry with no
-        ;; body and is listed (#4561: Role::Tiny skips a class's own stub and
-        ;; composes a role's).
+        ;; Skip forward-declaration STUBS (p-declare-sub): %p-stash-sub-p.
         (when (and (eq (symbol-package sym) pkg)
-                   (or (%p-sub-has-body-p sym)
-                       (and (gethash sym *p-forward-subs*)
-                            (%p-live-sub-p sym))))
+                   (%p-stash-sub-p sym))
           (let* ((name (symbol-name sym))
                  (n (length name)))
             ;; PL-xxx → Perl sub "xxx".  Reverse the :invert reader transform
             ;; (invert is its own inverse) then strip the now-lowercase prefix,
             ;; so a mixed/upper sub name keeps its case (Bar→Bar, QUUX→QUUX).
-            (when (and (>= n 4) (string-equal (subseq name 0 3) "PL-"))
+            ;; A detached glob's private name is no element (#6521).
+            (when (and (>= n 4) (string-equal (subseq name 0 3) "PL-")
+                       (not (%p-glob-hidden-name-p name)))
               (let ((perl-name (subseq (%pcl-invert-case name) 3)))
                 (setf (gethash perl-name h)
                       (make-p-box (symbol-function sym))))))))
@@ -24476,9 +24635,9 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
          (boxed (p-box-p v0))
          (v     (if boxed (p-box-value v0) v0)))
     (cond
-      ;; p-make-typeglob stores the name %pcl-invert-case'd; invert back so the
-      ;; message names the handle the way the program spelled it.
-      ((p-typeglob-p v) (%pcl-invert-case (p-typeglob-name v)))
+      ;; The glob's PERL name, as the program spelled it (p-make-typeglob
+      ;; stores it case-inverted; a detached glob's display name, #6521).
+      ((p-typeglob-p v) (%p-glob-perl-name v))
       ;; A QUOTED SYMBOL is how the compiler spells a bareword handle NAME
       ;; everywhere else — `(p-readline 'FH)`, `:fh 'FH`, and since task #594
       ;; `(p-open $d ">&" 'STDOUT)`.  %p-resolve-fh already knows that shape,
@@ -38717,6 +38876,41 @@ would consume, so it dies naming the stream (rule 12)."
    becomes a variable name, so the one place %p-caret-uname has to be applied."
   (concatenate 'string sigil (%p-caret-uname uname)))
 
+;;; A GLOB A STASH DELETE REMOVES STAYS WITH THE VALUES THAT HOLD IT (#6521).
+;;; perl's `delete $Pkg::{NAME}' takes the GV out of the stash, and a reference
+;;; or a glob value taken before keeps it, slots and all -- Symbol::gensym's
+;;; whole idiom (`my $ref = \*{"Symbol::GENn"}; delete $Symbol::{GENn}; $ref'),
+;;; so every IO::Handle / IO::Socket object is such a glob.  A PCL typeglob is
+;;; a LABEL (package + name) and its slots are the package's symbols, so the
+;;; slots an object used AFTER the delete were interned in package Symbol by
+;;; name, for good: one hash and one IO symbol per connection (a server's heap
+;;; climbed), every later stash view walked them, and a by-name lookup saw the
+;;; object's slots.  So a stash delete hands the glob VALUES made from the name
+;;; just before it -- the last +p-glob-ring-size+ made, this ring -- a PRIVATE
+;;; name (NAME, a NUL, a number: %p-glob-hidden-name-p) that keeps their slots,
+;;; their perl-visible name kept for display, as `local *NAME''s restore hands
+;;; its scope's glob over (%p-glob-hand-over); and once none of them is left,
+;;; the private name's symbols are uninterned (%p-glob-detached-sweep,
+;;; amortized over the detaches).  A private name is never written in source
+;;; and never spelled by perl, so form-at-a-time loading cannot meet it (the
+;;; #3691 rule is about NAMES a later form may read).  A glob value made longer
+;;; ago than the ring keeps the old sharing (not-supported "Live symbol-table
+;;; hashes").
+(defconstant +p-glob-ring-size+ 16)
+(declaim (type simple-vector **p-glob-ring**) (type fixnum **p-glob-ring-pos**))
+(sb-ext:defglobal **p-glob-ring** (make-array +p-glob-ring-size+ :initial-element nil)
+  "The last +p-glob-ring-size+ typeglob values made from a NAME (#6521).")
+(sb-ext:defglobal **p-glob-ring-pos** 0
+  "The ring slot the next glob value takes.")
+
+(declaim (inline %p-glob-ring-note))
+(defun %p-glob-ring-note (g)
+  "Record the glob value G, just made from a name, in the ring; answer G."
+  (let ((i **p-glob-ring-pos**))
+    (setf (svref **p-glob-ring** i) g
+          **p-glob-ring-pos** (if (= i (1- +p-glob-ring-size+)) 0 (1+ i))))
+  g)
+
 (defun p-make-typeglob (pkg-str name-str)
   "Create a typeglob object for *Pkg::Name."
   (let ((pkg (or (%pcl-find-package pkg-str)
@@ -38724,7 +38918,7 @@ would consume, so it dies naming the stream (rule 12)."
                  (make-package (perl-pkg-to-cl-pkg-name pkg-str) :use '(:cl :pcl)))))
     (let ((g (make-p-typeglob pkg (%pcl-invert-case name-str))))
       (when *p-local-glob-frames* (%p-local-glob-note g))
-      g)))
+      (%p-glob-ring-note g))))
 
 (defun %p-glob-rhs-inner (rhs)
   "What a glob-assignment RHS refers to: the unboxed RHS, with two readings
@@ -39062,7 +39256,7 @@ would consume, so it dies naming the stream (rule 12)."
        (multiple-value-bind (pkg-str bare-str) (%p-glob-dynamic-name name-box)
          (let ((pkg (or (%pcl-find-package pkg-str)
                         (make-package (perl-pkg-to-cl-pkg-name pkg-str) :use '(:cl :pcl)))))
-           (make-p-typeglob pkg (%pcl-invert-case bare-str))))))))
+           (%p-glob-ring-note (make-p-typeglob pkg (%pcl-invert-case bare-str)))))))))
 
 (defparameter *p-magical-glob-words*
   '("SIG" "ENV" "INC" "ARGV" "STDIN" "STDOUT" "STDERR" "ISA")
@@ -39608,33 +39802,132 @@ would consume, so it dies naming the stream (rule 12)."
           (remhash io-sym *p-filehandles*)
           (remhash io-sym *p-fh-glob-aliases*))))))
 
+(defun %p-glob-hand-over (globs pkg fresh code-sym scalar-sym array-sym hash-sym io-sym)
+  "Hand a glob to the typeglob values GLOBS under the name FRESH of PKG: the
+   slots it HAS -- the sub of CODE-SYM, the values of SCALAR-SYM / ARRAY-SYM /
+   HASH-SYM (NIL: none) and the IO filed under IO-SYM -- are SHARED by FRESH's
+   symbols (the same box / array / hash / function / stream), and every value
+   in GLOBS is re-pointed at FRESH, keeping its perl-visible name as its
+   display name (`*main::FH').  What the OLD name keeps is the caller's
+   business.  THE ONE hand-over: `local *NAME''s restore
+   (%p-local-glob-handoff, #3868) and a stash delete (%p-glob-detach, #6521)."
+  (when (and code-sym (fboundp code-sym))
+    (let ((fc (intern (%pcl-uname-to-sub fresh) pkg)))
+      (setf (fdefinition fc) (fdefinition code-sym))
+      (let ((d (gethash code-sym *p-declared-subs*)))
+        (when d (setf (gethash fc *p-declared-subs*) d)))))
+  (loop for (sigil sym) in (list (list "$" scalar-sym) (list "@" array-sym) (list "%" hash-sym))
+        when (and sym (boundp sym))
+        do (setf (symbol-value (intern (%p-slot-name sigil fresh) pkg)) (symbol-value sym)))
+  (when io-sym
+    (multiple-value-bind (s present) (gethash io-sym *p-filehandles*)
+      (when present (setf (gethash (intern fresh pkg) *p-filehandles*) s)))
+    (multiple-value-bind (a present) (gethash io-sym *p-fh-glob-aliases*)
+      (when present (setf (gethash (intern fresh pkg) *p-fh-glob-aliases*) a))))
+  (dolist (g globs)
+    (let ((shown (cons (%p-glob-perl-package g) (%p-glob-perl-name g))))
+      (setf (p-typeglob-name g) fresh
+            (gethash g *p-glob-display-names*) shown)))
+  fresh)
+
 (defun %p-local-glob-handoff (frame code-sym scalar-sym array-sym hash-sym)
   "Move the scope's glob -- the four slots and the IO -- to a fresh hidden name
    and re-point every glob value FRAME recorded at it, keeping the perl-visible
    name (`*main::FH`).  The caller restores the old glob afterwards."
-  (let* ((pkg (symbol-package scalar-sym))
-         (un (subseq (symbol-name scalar-sym) 1))
-         (fresh (%pcl-invert-case
-                 (format nil "~A__PCL_LOCAL_~D" (%pcl-invert-case un)
-                         (incf *p-anon-fh-seq*))))
-         (io-sym (%p-glob-io-sym scalar-sym))
-         (fresh-io (intern fresh pkg)))
-    (multiple-value-bind (fc fs fa fh) (%p-glob-syms-in pkg fresh)
-      (when (fboundp code-sym)
-        (setf (fdefinition fc) (fdefinition code-sym))
-        (let ((d (gethash code-sym *p-declared-subs*)))
-          (when d (setf (gethash fc *p-declared-subs*) d))))
-      (when (boundp scalar-sym) (setf (symbol-value fs) (symbol-value scalar-sym)))
-      (when (boundp array-sym) (setf (symbol-value fa) (symbol-value array-sym)))
-      (when (boundp hash-sym) (setf (symbol-value fh) (symbol-value hash-sym))))
-    (multiple-value-bind (s present) (gethash io-sym *p-filehandles*)
-      (when present (setf (gethash fresh-io *p-filehandles*) s)))
-    (multiple-value-bind (a present) (gethash io-sym *p-fh-glob-aliases*)
-      (when present (setf (gethash fresh-io *p-fh-glob-aliases*) a)))
-    (dolist (g (%p-lgf-values frame))
-      (let ((shown (cons (%p-glob-perl-package g) (%p-glob-perl-name g))))
-        (setf (p-typeglob-name g) fresh
-              (gethash g *p-glob-display-names*) shown)))))
+  (let ((un (subseq (symbol-name scalar-sym) 1)))
+    (%p-glob-hand-over (%p-lgf-values frame) (symbol-package scalar-sym)
+                       (%pcl-invert-case
+                        (format nil "~A__PCL_LOCAL_~D" (%pcl-invert-case un)
+                                (incf *p-anon-fh-seq*)))
+                       code-sym scalar-sym array-sym hash-sym
+                       (%p-glob-io-sym scalar-sym))))
+
+(sb-ext:defglobal **p-detached-globs** '()
+  "One record per stash delete that detached glob values (#6521): (WEAK-POINTERS
+   PKG . PRIVATE-NAME).  %p-glob-detached-sweep releases a record's name once
+   none of its values is alive.")
+(sb-ext:defglobal **p-detached-count** 0
+  "Records in **p-detached-globs**.")
+(sb-ext:defglobal **p-detached-next-sweep** 64
+  "The record count at which the next detach sweeps (twice the records the
+   last sweep kept, at least 64): amortized O(1) a detach.  A collection since
+   the last sweep (**p-detached-swept-at**) sweeps at the next detach.")
+(sb-ext:defglobal **p-detach-seq** 0
+  "The number in the next private glob name.")
+(sb-ext:defglobal **p-detached-swept-at** 0
+  "sb-ext:*gc-run-time* at the last sweep: a collection since then may have
+   cleared some record's weak pointers, so the next detach sweeps.")
+
+(defun %p-sub-sym-name-of (uname)
+  "The `pl-' sub symbol NAME of the glob name UNAME (symbol case), as
+   %pcl-uname-to-sub answers it but NOT memoized: a detach's names are one-off
+   (one per Symbol::gensym), and the memo keeps every name it is asked."
+  (%pcl-invert-case (concatenate 'string "pl-" (%pcl-invert-case uname))))
+
+(defun %p-glob-detach (pkg uname)
+  "A stash delete of the name UNAME (symbol case) of the CL package PKG: the
+   glob values made from that name just before (the ring) keep the glob,
+   handed over to a private name (%p-glob-hand-over) -- the slots it has now,
+   and every slot they use later, live there, not in the stash.  The old
+   name's own symbols stay as the caller leaves them (#3691: marked).  The
+   glob identity recorded for the name (object-address) goes with the values
+   when it is one of them, so a by-name glob made later is a new one and the
+   values keep their address."
+  (let ((ring **p-glob-ring**) (hits '()))
+    (dotimes (i +p-glob-ring-size+)
+      (let ((g (svref ring i)))
+        (when (and g (eq (p-typeglob-package g) pkg) (string= (p-typeglob-name g) uname))
+          (pushnew g hits :test #'eq)
+          (setf (svref ring i) nil))))
+    (when hits
+      (flet ((own (name)
+               (multiple-value-bind (sym status) (find-symbol name pkg)
+                 (and (member status '(:internal :external)) sym))))
+        (let* ((fresh (format nil "~A~C~D" uname (code-char 0) (incf **p-detach-seq**)))
+               (key (cons pkg uname))
+               (first-glob (car (member (gethash key *p-glob-identity-table*) hits :test #'eq))))
+          (when first-glob
+            (remhash key *p-glob-identity-table*)
+            (setf (gethash (cons pkg fresh) *p-glob-detached-identity*) first-glob))
+          (%p-glob-hand-over hits pkg fresh (own (%p-sub-sym-name-of uname))
+                             (own (%p-slot-name "$" uname)) (own (%p-slot-name "@" uname))
+                             (own (%p-slot-name "%" uname)) (%p-handle-key pkg uname))
+          (push (list* (mapcar #'sb-ext:make-weak-pointer hits) pkg fresh)
+                **p-detached-globs**)
+          (when (or (>= (incf **p-detached-count**) **p-detached-next-sweep**)
+                    (and (>= **p-detached-count** 64)
+                         (/= sb-ext:*gc-run-time* **p-detached-swept-at**)))
+            (%p-glob-detached-sweep)))))))
+
+(defun %p-glob-release (pkg fresh)
+  "Release the private glob name FRESH of PKG, none of whose glob values is
+   alive -- nothing can spell the glob again: its symbols leave the handle /
+   sub tables and the package.  An IO still open is left to the collector,
+   as a dropped lexical handle's is (%p-own-stream: written out and closed
+   once found unreachable; not-supported ns-escaping-filehandle)."
+  (dolist (name (list (%p-slot-name "$" fresh) (%p-slot-name "@" fresh)
+                      (%p-slot-name "%" fresh) fresh (%p-sub-sym-name-of fresh)))
+    (multiple-value-bind (sym status) (find-symbol name pkg)
+      (when (and sym (member status '(:internal :external)) (eq (symbol-package sym) pkg))
+        (remhash sym *p-filehandles*)
+        (remhash sym *p-dirhandles*)
+        (remhash sym *p-fh-glob-aliases*)
+        (remhash sym *p-declared-subs*)
+        (remhash sym *p-forward-subs*)
+        (unintern sym pkg)))))
+
+(defun %p-glob-detached-sweep ()
+  "Release every detached glob name none of whose values is alive
+   (%p-glob-release); keep the rest and set the next sweep's count."
+  (let ((keep '()) (n 0))
+    (dolist (rec **p-detached-globs**)
+      (if (notany #'sb-ext:weak-pointer-value (car rec))
+          (%p-glob-release (cadr rec) (cddr rec))
+          (progn (push rec keep) (incf n))))
+    (setf **p-detached-globs** keep
+          **p-detached-count** n
+          **p-detached-swept-at** sb-ext:*gc-run-time*
+          **p-detached-next-sweep** (max 64 (* 2 n)))))
 
 (defun %p-local-glob-io-shared-p (io-sym stream)
   "True when STREAM, the scope's IO, is also some other handle's -- a glob

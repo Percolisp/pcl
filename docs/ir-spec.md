@@ -5748,6 +5748,39 @@ var ⇒ plain lexical binding, no localization at all).
   package B0; sub hi {"hi"} package main; *A0:: = *B0::;
   print ref(bless {}, "A0"), " ", A0->hi;   # B0 hi
   ```
+- **A stash element operation asks its ONE key; a deleted glob stays with
+  its values (normative, s551c, task #6521).**  The emitted text is
+  unchanged: `$P::{k}`, `exists $P::{k}`, `delete $P::{k}` over `(p-stash
+  "P")`, and a no-strict `$$p{k}` / `exists` / `delete` over a symbolic name
+  ending in `::` (`$p = "Symbol::"`, `${"P::"}{k}`), are answered for the key
+  alone by the view's own per-symbol rule (`%p-stash-entry-symbol`; compiler
+  macros on `p-gethash` / `p-exists` / `p-delete`, `p-gethash-deref`'s
+  symbolic arm) -- never by building the view: the answer is what `(gethash k
+  (p-stash "P"))` would hold (a child namespace key `C::` alone still reads
+  the view).  A held view (`$st = \%P::; delete $st->{k}`) and a slice take
+  the same delete, `%p-stash-delete-entry`.  **The detach:** a stash delete
+  of NAME first hands the typeglob values made from that name just before it
+  (the last 16 a glob literal / `*{"..."}` made: the ring) a PRIVATE name --
+  NAME, a NUL, a number -- that shares the slots the glob has and keeps every
+  slot they use later, their perl-visible name kept for `*g{NAME}`, `"" .
+  *g` and messages; the glob identity of the name (`refaddr`) goes with them.
+  That is Symbol::gensym's idiom (`\*{"Symbol::GENn"}`, then `delete
+  $Symbol::{GENn}`), so an IO::Handle / IO::Socket object's slots live under
+  the private name, never in package Symbol: `keys %Symbol::` and a by-name
+  lookup do not see them, and once no value of the glob is alive the private
+  name's symbols are uninterned and leave the handle and sub tables (a sweep
+  amortized over the detaches, run sooner after a collection; an IO still
+  open is left to the collector, as a dropped lexical handle's is).  A
+  private name holds a NUL, which no perl identifier and no symbolic path
+  spells, so the view skips it and form-at-a-time loading never meets it (the
+  #3691 rule is about names a later form may read).  A glob value made longer
+  ago than the ring keeps sharing the name's symbols (not-supported.md "Live
+  symbol-table hashes").
+
+  ```perl
+  use Symbol (); my $r = Symbol::gensym(); ${*$r}{t} = 1;
+  print scalar(grep /^GEN/, keys %Symbol::), " ${*$r}{t} ", *$r{NAME};   # 0 1 GEN0
+  ```
 - **The HASH slot of a stash glob is the stash (normative, s531c, task
   #4020).**  `(p-glob-slot G "HASH")` where G is a stash glob -- the
   `(p-stash "P")` view the spelling `*P::` evaluates to, or the empty-named
