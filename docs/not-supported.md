@@ -162,6 +162,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [A lexical sub (`my sub NAME`) reached from outside the token stream](#a-lexical-sub-my-sub-name-reached-from-a-place-that-is-not-the-token-stream)
 * [A sub whose ONLY statement is a `my sub` declaration returns a value (s546, listed)](#ns-my-sub-only-body)
 * [Subs NAMED by punctuation, and operator-shaped DSL spellings (List::Gen; s547a, listed)](#ns-operator-named-subs)
+* [Deep recursion: about 15,000 nested calls (SBCL's binding stack; s551d)](#ns-deep-recursion)
 * [Lazy argument evaluation / `$SIG{__WARN__}` side effects during argument build](#lazy-argument-evaluation--sig__warn__-side-effects-during-argument-build)
 
 <a id="ns-index-control-flow"></a>
@@ -5031,6 +5032,58 @@ ONE distribution of the CPAN-R sample, List-Gen, whose tests exercise its own
 DSL; PPI does not round-trip several of its files).  The block-form
 `gen {...} LIST` that List::Gen::Lazy re-exports by a glob tag is a separate,
 ordinary cause (#2610).
+
+<a id="ns-deep-recursion"></a>
+## Deep recursion: about 15,000 nested calls (SBCL's binding stack; s551d, #1929 #2113 #2556)
+
+**Perl behaviour:** perl has no recursion limit.  A recursion grows on the heap
+until memory runs out (perl runs each shape below at 100,000 deep in about
+0.05 s and 60 MB); a runaway one dies `Out of memory!` (5.40.3: `Out of memory
+in perl:util:safesysrealloc`), exit status 1, after the END blocks, and
+`eval {}` does not trap it.  (`-w` warns `Deep recursion` at 100 levels; that is
+a warning, not a limit.)
+
+**PCL behaviour:** every Perl sub frame binds four to nine Lisp special
+variables, and SBCL keeps those bindings on its BINDING stack, a fixed 1 MB
+compiled into SBCL's runtime (BINDING_STACK_SIZE; no command-line option sizes
+it, in 2.5.2 or 2.6.0).  The deepest recursion that runs (measured s551d, SBCL
+2.6.0):
+
+| shape | deepest that runs | dies at |
+|---|---|---|
+| a named sub, a method call, a `&$code` call, a sub defined by a string eval | 15,305 | 15,500 |
+| an anonymous recursive closure; a sub with a `local` | 10,045 | 10,240 |
+| a sort block whose comparator recurses | 6,734 | 6,831 (perl itself dies by SIGSEGV between 2,000 and 4,000 here) |
+
+The control stack (512 MB, `tools/lib/PCLSbcl.pm`) is not the limit: 160 bytes a
+named frame.  Past the limit the program DIES, as perl's does when memory runs
+out, in one line -- after the one note SBCL's C runtime prints first:
+
+```
+INFO: Binding stack guard page unprotected
+PCL: recursion too deep (the binding stack is exhausted) at prog.pl line 2.
+```
+
+exit status 1, through the END phase (they see `$?` = 1); `eval {}` and a
+string eval do not trap it, nor does `$SIG{__DIE__}` see it.  The line names
+perl's FILE and line of the statement that was running when the stack ran out
+(`(eval 0) line 0` under `PCL_OPT=-line-track`).  A control stack that runs out
+(a smaller `--control-stack-size`) says `control` in the same line.
+
+**Rationale:** 66,000 or 100,000 frames need a call frame that binds NO
+special variable (one binding a frame still caps at ~61,000): the context
+(`*wantarray*`), the current package, the frame depth and the caller's context
+passed or saved without a dynamic binding -- a calling-convention redesign
+(#233, and the wantarray work of rule 8), not a parameter.  Relocating the
+binding stack at start-up is not possible on x86-64 SBCL (its non-local-exit
+points keep the stack's address in their frames).  The design options and what
+not to retry are on #1929.  Ordinary programs recurse far less deep (a tree
+walk, a recursive descent parser: tens to hundreds); Rosetta's
+`Count-the-coins` is a program that needs more.
+
+**Affected tests:** perl's `t/op/recurse.t` rows 27 28 (66,000 deep, the
+companion); perl-tests `recurse.t` row 27.  A runaway recursion's row is a
+CRASH in the sweep, as before (exit 1 with the TAP layer's "exited with 1").
 
 <a id="ns-lexical-sub-indirect"></a>
 ## A lexical sub (`my sub NAME`) reached from a place that is not the token stream
