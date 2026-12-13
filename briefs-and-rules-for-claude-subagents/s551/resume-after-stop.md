@@ -81,10 +81,8 @@ session (three held for s551 only).  The order below is the order of value.
 * THE META REVIEW is due in s552-s553.
 
 ## Decisions that are the owner's (none blocks the three batches)
-* **Deep recursion** (new, s551d): past about 15,300 frames PCL dies (tidily since s551d); perl runs 100,000+.  The
-  only fix is a call frame that binds NO special variable (context, package, depth and caller mark passed or saved
-  another way) -- a calling-convention redesign in #233's family; it would also touch every call's speed.  Do it,
-  or keep it listed?
+* ~~Deep recursion~~ **RULED by the owner at the session's end: ON HOLD** -- about 15,000 calls deep is an
+  acceptable limit; it stays listed (ns-deep-recursion); #1929 / #2113 go in no brief (DECIDED `## s551`).
 * #2610: may the transpiler ask the host perl what a `use` line imports and with which prototypes?
 * The three decisions of `docs/method-review-s550.md` section 8; the README proposal (#5807); #6308; s550b's cost
   flag; s551a's complexity flag (the prototype table is a source-order chain of facts; +2.0 % transpile time on

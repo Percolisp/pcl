@@ -77,6 +77,7 @@ not-supported.md → only then probe.*
 
 - **MAIN-READY-147 = s551e**: ns-eval-multi-package was RE-OPENED by its own rule (two real consumers in Moo) and the refusal is gone; `do FILE` stays on the eval route (perl: `do` compiles in the caller's package and writes `%INC`).
 - **#6560 is fixed by keeping the lever, not by dropping it** (ruled for s551d member 4): an `insensitive-call` site keeps its static context and binds it once any named sub's code has been replaced at run time (one global, flipped one way); the lever-off cost is measured beside it for the owner.  A proof about a BODY may be spent at a call site only while the NAME still means that body.
+- **DEEP RECURSION IS ON HOLD (the owner, 2026-12-13): a limit of about 15,000 calls deep is acceptable**; the limit stays listed (ns-deep-recursion) and dies tidily; the call-frame redesign is not scheduled and #1929 / #2113 go in no brief until the owner re-opens them.
 - **Deep recursion past about 15,300 frames is LISTED, not fixable by a setting** (ns-deep-recursion; SBCL's binding stack is a build-time constant): the fix is a call frame without special bindings -- the calling-convention redesign (#233's family), brought to the owner as a decision; nothing else is to be retried (#1929 "what NOT to retry").
 - **A brief names an SBCL option only after it was read in SBCL's own `--help` / source** (s551d: `--binding-stack-size` does not exist).
 - **Three subjobs in parallel held for this session** on the owner's word; the default stays two.
