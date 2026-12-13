@@ -188,3 +188,11 @@
 * Kept on purpose: the local branch `s551b-unsquashed` (the soak batch's WIP history; its content equals the
   merged commit) -- delete it at the next clean-up.
 * A ROUND is owed after the next code merge (-145 and -146 are unrounded; s551c would be the third).
+
+## 12:21  THREE IN PARALLEL this session (the owner); s551d and s551e LAUNCHED beside s551c
+* The owner: the stash rebuild (#6521) is quite high priority -- it is s551c's first member; s551c was told to keep
+  it a self-contained commit and to mark `MEMBER 1 COMMITTED: <sha>` at the top of its STOP.md (probe it then).
+* s551d (`s551d-prompt.md`, worktree `agent-a2df5dbec69a620c9`, v2-20200, ids 6560-6579): #1929 #2113 #2556 #5799.
+* s551e (`s551e-prompt.md`, worktree `agent-a26166806df26d711`, v2-20300, ids 6580-6599): #6306 #6503; both
+  reproduce on main (`review/p-e/e1.pl`).  RULED: ns-eval-multi-package is re-opened by its own rule.
+* s551c's timed soak runs are EXCLUSIVE legs (`bench`) now that the box is shared.
