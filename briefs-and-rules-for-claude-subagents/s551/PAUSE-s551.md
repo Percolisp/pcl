@@ -211,3 +211,10 @@
 * In flight: s551c (bars + soak), s551d (member 4 = #6560, then final bars; v2-20400), s551f (a measurement batch).
 * The memory index is at 24,343 of 24,400 bytes: trim the STATE line before adding to it (the size guard was run
   BEFORE this commit -- do that every time).
+
+## 15:26  SESSION END (the owner).  Three batches stopped on order; the next session starts from `resume-after-stop.md`
+* s551d WIP `210fcf56` (v2-20400): #6560 fixed, probed early (`review/p-d/`: 25 shapes perl's); owes sweep,
+  instruments, full gate.  s551c WIP `33c9243c`: four members in; owes objchurn, #5518 re-take, everyday, sweep,
+  gate, the server's exclusive hour.  s551f WIP `9e506488`: the tool done, the build cut at 274 of 4,000, the one
+  run not started; two readings of its rule RULED (in the resume note and DECIDED).
+* No leg of any batch is running or queued.  A ROUND is owed (-145 .. -147).

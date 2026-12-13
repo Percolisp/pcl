@@ -81,6 +81,9 @@ not-supported.md → only then probe.*
 - **A brief names an SBCL option only after it was read in SBCL's own `--help` / source** (s551d: `--binding-stack-size` does not exist).
 - **Three subjobs in parallel held for this session** on the owner's word; the default stays two.
 
+- **The fourth kind (CPAN-D, s551f) -- two readings of its rule**: half B's ban is about CANDIDATES (a dependency in half B is loaded and marked `seen-as-dep` for a later fresh draw); a `.xs` / `.c` / `.h` file outside `t/` `xt/` makes a closure `xs-dep`.  The kind is "the WHOLE closure pure Perl"; its low yield (about one candidate in eight) is the measurement, and the table of the modules that refuse the most closures is its road map.
+- **Run `prove Pl/t/claude-md-size-01.t` BEFORE every records commit** (s551: one commit pushed with the memory index 217 bytes over).
+
 ## s551r (2026-12-13, Opus agent) -- THE ROUND on MAIN-READY-144 (`5b51d05b`, code `8b5e3ac7`, v2-19800): the companion `--quick` and the full run with stamps, the WHOLE CPAN board, the whole CPAN-R run and one run of each script sample; -141 .. -144 rounded, every mover attributed
 - **The round's numbers are of MAIN-READY-144's code (`5b51d05b`)**: companion quick 135 OK / 104 XDIFF / 232 DIFF of 528, full 136 / 104 / 235 (on the edited baselines; as s550r); board 733 PASS / 150 PARTIAL / 17 FAIL / 67 SKIP of 967, 113,199 ok / 1,181 not ok, 35 `*ABORT*` files; CPAN-R 105 of 135 distributions, files 360 of 426; PWC-A 457 of 472; PWC-IN 236 of 242 -> session-log ## Session s551r.
 - **#381 (`h F` with a declared sub `h` and an existing class `F`) is a SILENT WRONG since s550a, rare**: s550a's "a lone bareword is its own string" (#6148 member 2) turned the old die into `h("F")`, where perl's intuit_method calls `F->h`; op/lexsub.t rows 18 19 are produced for the first time and keyed on #381 (reproducer `round8/probes/lexsub1.pl`).
