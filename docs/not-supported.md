@@ -2636,8 +2636,9 @@ on stderr and execution continues after the goto, where perl jumps (rule
 12's effect-only boundary; the computed-label goto above has the same
 shape).  Before s550f the same shapes were a whole-file refusal ("Parser2
 TODO: forward goto to a standalone label") or a bare `(go)` that SBCL
-refused with a backtrace.  No program of the samples or the board is known
-to need them.
+refused with a backtrace.  No row of the samples, the board or the sweep
+moved with the change; perl's own t/op/goto.t, a torture test of goto, is
+the one file known to reach these shapes.
 
 A `goto LABEL` whose LABEL is also the name of a sub declared in the file
 (`sub foo { goto bar; ... bar: ... } sub bar { }`, t/op/goto.t row 8) parses
