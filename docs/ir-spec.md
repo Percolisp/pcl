@@ -7371,6 +7371,30 @@ main effect is on the body. The eval TEXT was read in the caller's
 package before the thunk runs, so the lambda's own symbols are
 unaffected by the binding.
 
+**An eval text with several package sections is ONE region of its own
+package, every `package` statement lowered IN PLACE (normative, s551e,
+#6306; it was refused, "multiple package sections").**  A text the three
+collapses above do not take -- two statement-form switches, two block
+forms, a bare block whose packages cannot be flattened, a single switch
+after leading statements the M1 whitelist declines -- and therefore every
+`do FILE` of a file with two `package` statements, is compiled from the
+document's top-level statements AS WRITTEN: no section is opened, no bare
+block is flattened (it keeps its scope), and each `package NAME;` /
+`package NAME { }` takes the in-place arm a switch inside a block or sub
+body of a FILE takes (`Parser2::_lower_package_stmt`): sub names,
+`__PACKAGE__`, a one-argument `bless` and `use ... :into` from the
+Environment's package stack, globals homed by the binder's positional
+package, `p-set-current-package` at run time (restored when the eval
+returns).  There is no region argument, so `*package*` stays the caller's,
+as it does under the in-place arm in a file (a symbolic reference, a BEGIN
+block's symbolic reference and a one-argument `bless` in a later section
+were probed right: they read the Environment or `*pcl-current-package*`).
+Every `package NAME VERSION` statement of the text sets its
+`$VERSION` at the head of the compile phase.  Example: `eval q{ package A;
+sub f { 1 } package B; sub g { 2 } A::f() + B::g() }` is 3, and a `do FILE`
+of `{ package D1; sub f {} package D2; sub g {} }` defines `D1::f` and
+`D2::g`.
+
 Because the containers
 are bound as ordinary lexical parameters, everything inside the body —
 including closures and **named subs the eval defines**, which outlive

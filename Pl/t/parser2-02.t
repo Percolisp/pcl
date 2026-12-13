@@ -397,22 +397,27 @@ like($s5, qr/\(&rest %_args\)[\s\S]*p-args-body/, 'W14: interleaved shift run st
     ok(defined $ok, "#1587: a flattened bare-block blockform collapses [$w]")
       or diag($@);
   }
-  # …and a NON-literal tail inside the erased bare block still refuses, because
-  # the flattening erases that block's lexical scope (the s353 whitelists are
-  # what license the collapse, and they are unchanged).
-  eval { Pl::Parser2->parse_code(q[{ package BB7 { 1 } push @main::z, 1; }],
-                                 eval_mode => 1, eval_pkg => 'main') };
-  like($@, qr/^PCL: unsupported in string eval: multiple package sections/,
-       '#1587: a non-literal tail in an ERASED bare block stays refused');
+  # …and a NON-literal tail inside the bare block is no longer refused (#6306,
+  # s551e; #1642's shape): the flattening would erase that block's lexical
+  # scope, so the collapse arm still declines it -- and the text then lowers as
+  # ONE region of the document's statements as written, the bare block in
+  # place with its scope and the block form through the in-place arm
+  # (perl 5.40.3: `eval` of it pushes "main", the package after the block).
+  my $bb7 = eval { Pl::Parser2->parse_code(q[{ package BB7 { 1 } push @main::z, 1; }],
+                                           eval_mode => 1, eval_pkg => 'main') };
+  like($bb7 // "ERR: $@",
+       qr/\(p-set-current-package :BB7 "BB7"\)\s*\(p-line 1\)\s*1\s*\(p-set-current-package :main "main"\)\s*\(p-line 1\)\s*\(p-push main::\@z 1\)/,
+       '#6306: a non-literal tail after a block form in a bare block lowers in place, the push back in main');
 
-  # The multi-switch shape stays refused (zero measured events).
-  eval { Pl::Parser2->parse_code(q{package A1; sub a {1} package B1; sub b {2} 1},
-                                 eval_mode => 1, eval_pkg => 'main') };
-  # The refusal text became perl-shaped at the E4.1 flip (#242): it now reaches
-  # `$@` as an ordinary trappable Perl error, not a "Parser2 TODO:" note that
-  # used to key a silent v1 retry.  The assertion — still refused — is unchanged.
-  like($@, qr/^PCL: unsupported in string eval: multiple package sections/,
-       '#226: two package sections still refused');
+  # The multi-switch shape compiles (#6306, s551e: it was refused, "multiple
+  # package sections"; Moo's do FILE and Sub::Quote's curried text are two real
+  # consumers): every `package` statement is lowered in place, each sub named
+  # for ITS section (perl 5.40.3: A1::a and B1::b are defined).
+  my $ms = eval { Pl::Parser2->parse_code(q{package A1; sub a {1} package B1; sub b {2} 1},
+                                          eval_mode => 1, eval_pkg => 'main') };
+  like($ms // "ERR: $@",
+       qr/\(p-sub A1::pl-a .*\n\(p-sub B1::pl-b .*\n(?s:.*)\(p-set-current-package :A1 "A1"\)(?s:.*)\(p-set-current-package :B1 "B1"\)/,
+       '#6306: two package sections compile, each sub named for its own section');
 }
 
 # ---- state in named subs: native per-sub cell (rename family __state__N) ----

@@ -198,12 +198,13 @@ The handful most likely to matter to a program that is otherwise portable:
 * [`undef *GLOB` leaves an EMPTY aggregate slot where perl REMOVES it](#undef-glob-leaves-an-empty-aggregate-slot-where-perl-removes-it--a-read-does-not-re-vivify-it-and-a-write-is-noticed-at-the-next-read-1117)
 * [A typeglob VALUE called as code, and the value of a glob assignment (s547a, listed)](#ns-glob-value-ops)
 * [`\&$x` of an UNDEF `$x` makes no `&main::` stub (s550b, listed)](#ns-undef-code-stub)
+* [A required file with no `package` statement is compiled in `main`, not in the caller's package (s551e, listed)](#ns-require-caller-package)
 
 <a id="ns-index-compile-model"></a>
 ### The compile model, `eval` and pragmas
 
 * [Context propagation into string eval](#context-propagation-into-string-eval)
-* [String eval with multiple package sections](#string-eval-with-multiple-package-sections)
+* [String eval with multiple package sections — RESOLVED s551e](#ns-eval-multi-package)
 * [String eval ending in an unconvertible declaration](#string-eval-ending-in-an-unconvertible-declaration)
 * [A generated form too large to compile: a top-level form above 64k characters that cannot be split, a sub body above 600k](#a-generated-form-too-large-to-compile-a-top-level-form-above-64k-characters-that-cannot-be-split-a-sub-body-above-600k)
 * [Pathological expression nesting depth (≥ ~10k) — DEFERRED](#pathological-expression-nesting-depth--10k--deferred--revisit-after-release-1)
@@ -3759,6 +3760,40 @@ the switch has nothing left to apply to.  Decision confirmed 2026-07-11.
 **Affected tests:** None in `perl-tests/` (found by the session-282 edge
 probe battery, `Pl/t/transpile-test-04b.t` covers the supported shapes).
 
+**The same in a string eval or `do FILE` with several package sections
+(s551e, #6306):** such a text was refused until s551e; it now lowers every
+`package` statement in place, so a text that ends in one after a statement
+that ran answers the package name: `eval "8; package Foo;"` and `eval
+"package A; 9; package Foo;"` are "Foo" (perl: 8 and 9, in list context
+too); so is `sub f { 7; package Foo; }` in a file (perl 7).  A text the
+single-switch collapse takes (`my $q = 8; package Bar;`) answers the empty
+list instead ([ns-eval-tail-compile-time](#ns-eval-tail-compile-time)).
+Probe: s551e `p/m3b.pl`.
+
+---
+
+<a id="ns-require-caller-package"></a>
+## A required file with no `package` statement is compiled in `main`, not in the caller's package (s551e, listed)
+
+**Perl behaviour:** `require` compiles the file it loads in the package of
+the `require` statement (pp_require's doeval_compile takes the caller's
+`CopSTASH`), so a file that does not begin with its own `package` statement
+defines its subs and globals in the CALLER's package -- and `do FILE` does
+the same:
+
+    package Foo; require "./lib.pl";    # lib.pl: print __PACKAGE__;   perl: Foo
+
+**PCL behaviour:** a required file is transpiled in MODULE mode, which
+starts every file in `main` (`(in-package :main)`), so the file above prints
+`main` and its subs land in `main`.  `do FILE` is RIGHT: it compiles the text
+as an eval text in the caller's package (probed s551e, `p/d1.pl`, `p/d2.pl`).
+
+**Rationale:** listed by the census rule (rare: a module file begins with
+its `package` statement; a package-less library file is required from
+`main` in the idiom).  Making it right means the caller's package in module
+mode's preamble AND in the module cache's key.  Found by s551e's probe of
+the `do FILE` route (#6306).
+
 ---
 
 <a id="ns-sort-ab-package-switch"></a>
@@ -4401,65 +4436,40 @@ point scope-tracked hint snapshots in the transpiler (a per-scope constant
 alist captured at transpile time, restored via unwind-protect at runtime
 scope exit) is the design sketch.
 
-<a id="ns-eval-multi-package"></a>
-## String eval with multiple package sections
+<a id="ns-eval-multi-package"></a> <!-- RETIRED -->
+## String eval with multiple package sections  [RESOLVED s551e, task #6306]
 
-**What:** an `eval` string that changes package more than once, e.g.
-`eval 'package A; …; package B; …'`, and — the same refusal, reached from
-the other side — an eval whose leading statements before a `package X;` are
-not the narrow initializer shapes the s353 whitelist accepts.
+**NOT a limitation any more.**  The heading is kept so older citations
+resolve.  An `eval` string (or `evalbytes`, or a `do FILE`, which compiles
+its file as an eval text) that changes package more than once, or whose
+leading statements before one `package X;` the narrow s353 whitelist did
+not accept, used to die `PCL: unsupported in string eval: multiple package
+sections`.  The entry said the refusal stood "until a real consumer
+re-opens it"; Moo held two (Sub::Quote's text for a curried delegation,
+`handles => { n => [m => @args] }`, and a test's `do FILE` of a file with
+two `package` statements), and the reviewing session re-opened it
+(2026-12-13).
 
-```perl
-eval 'package A; our $x = 1; package B; our $y = 2; 1';   # PCL: unsupported
-eval 'my $v = some_free_global(); package X; $v';         # PCL: unsupported
-```
-
-**Error (perl-shaped, trappable in `$@` exactly like any other eval error):**
-`PCL: unsupported in string eval: multiple package sections`
-
-**Why:** an eval body lowers as ONE thunk, and the thunk cannot change the
-reader package part-way through. The single-switch shape is supported and
-common — it lowers AS section X through the D1-lite qualified emission
-(#226, RULED s345 §2). A *second* switch would need the thunk split into
-independently-packaged sections with values threaded between them, which is
-whole-file section machinery inside a runtime eval.
-Measured share: one event across the whole sweep + CPAN board, and it is a
-shape no surveyed CPAN module uses.
-
-**The single-switch shape is ALL SEVEN spellings (task #1587, s484a)** — a
-VERSION is not a second switch, and a BLOCK form is not a switch at all:
+Such a text is now ONE region of the eval's own package whose statements
+are the document's top level as written, and every `package` statement in
+it -- at the top level, in a bare block, in a sub body -- is lowered in
+place, by the arm a `package X;` inside a block or sub body of a FILE takes
+(`docs/ir-spec.md` 9.1, "An eval text with several package sections").
+The single-switch shapes below keep their own collapse and their emission
+is unchanged:
 
 ```perl
-eval 'package Foo;';        eval 'package Foo; 1';          # always worked
-eval 'package Foo 1.2;';    eval 'package Foo 1.2; 1';      # accepted s484a
-eval 'package Foo 1.2';                                     # accepted s484a
-eval 'package Foo { 1 }';   eval 'package Foo 1.2 { 1 }';   # accepted s484a
+eval 'package A; our $x = 1; package B; our $y = 2; 1';   # works (s551e)
+eval 'my $v = some_free_global(); package X; $v';         # works (s551e)
+eval 'package Foo 1.2;';  eval 'package Foo { 1 }';       # one switch (#1587)
 ```
 
-`package X VERSION;` is one switch that also sets `$X::VERSION`, at the head
-of the region's compile phase where perl sets it (a `BEGIN` in the same
-region reads it — s437's rule). `package X { … }` is self-contained: the
-code after the block is back in the outer package, and the block form is
-lowered by the same `_lower_block` arm a nested `package X { … }` takes in
-file mode. Two block forms in one eval are still two blockforms and still
-refused, so `eval 'package A { } package B { }'` remains a multi-switch.
-
-**The block form counts inside a BARE BLOCK too** — `eval '{ my $x; package
-X { … } 1 }'`, which is `t/uni/opcroak.t`'s shape and `t/op/inccode.t`'s.
-**What still refuses there is a non-literal TAIL**: flattening the bare block
-erases its lexical scope, so the s353 whitelists are what license the
-collapse, and the tail rule (literal-only) applies only to that erased case.
-`eval '{ package X { … } push @INC, $y; }'` is therefore still
-`multiple package sections` — owner **task #1642**, which carries the
-reproducer and the reason the rule is conservative for a block form.
-
-**Why it is NOT statement-level** (task #1037's classification, s466): the unit
-here *is* the eval.  The emission is produced by the `pl2cl --server`
-subprocess and discarded on error, so there is no run-time form to carry a
-die — and perl's own contract for `eval STRING` is that what does not compile
-sets `$@`, which is exactly where this lands.
-
-**Owner:** task #242 (the refusal is deliberate; a real consumer re-opens it).
+What is left of the family is listed elsewhere: a text that ENDS in a
+`package NAME;` statement answers NAME, not the value of the statement
+before it ([ns-block-ends-in-package](#ns-block-ends-in-package)); a
+versioned `package NAME VERSION;` nested in a sub body is refused in a file
+and in an eval text alike (`Parser2 TODO: versioned nested package
+statement`).
 
 <a id="ns-eval-unconvertible-decl"></a>
 ## String eval ending in an unconvertible declaration
@@ -4501,8 +4511,9 @@ A text with no run-time statement at all is the empty list / undef in both:
 undef (s550e, task #6403: it used to answer the symbol of a head form).  A
 text with a run-time statement BEFORE a compile-time tail answers that
 statement's value in both contexts; `my ...; package NAME;` at the end
-answers the empty list.  `1; package Foo;` is the separate refusal
-[String eval with multiple package sections](#ns-eval-multi-package).
+answers the empty list.  `8; package Foo;` (a refusal until s551e,
+[ns-eval-multi-package](#ns-eval-multi-package)) answers "Foo": the
+listed [ns-block-ends-in-package](#ns-block-ends-in-package).
 
 **Rationale:** listed by the census rule (rare: a text that ends in a
 declaration is a module body, read for its side effects, and `require`

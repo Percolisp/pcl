@@ -2412,7 +2412,7 @@ sub parse {
   # for that shape.
   # A VERSION IS NOT A SECOND SWITCH (task #1587).  `package X VERSION;` is one
   # switch that also sets $VERSION, so it collapses like the plain spelling and
-  # the version rides along in `version_pkg`/`version`: the section emission
+  # the version rides along in `versions` (_seg_versions): the section emission
   # spells the cell `X::$VERSION` instead of the section package's, and puts it
   # at the HEAD of the compile phase, where perl sets it (s437 — a BEGIN in the
   # same region reads it).  Refusing it cost t/op/packagev.t its whole method
@@ -2423,9 +2423,7 @@ sub parse {
       && _seg_is_pkg_switch($segments[1])) {
     $self->{_eval_pkg_stmt} = $segments[1]{pkg_stmt};
     @segments = ({ pkg => $root_pkg, reopen => 0, eval_pkg_region => 1,
-                   version      => $segments[1]{version},
-                   version_pkg  => $segments[1]{pkg},
-                   version_stmt => $segments[1]{pkg_stmt},
+                   versions => [ _seg_versions($segments[1]) ],
                    stmts => [ @{ $segments[0]{stmts} },
                               $segments[1]{pkg_stmt}, @{ $segments[1]{stmts} } ] });
   }
@@ -2477,9 +2475,7 @@ sub parse {
       if ($self->_eval_safe_leading_stmts(\@lead)
           && (!$erased || _eval_literal_only_stmts(\@trail))) {
         @segments = ({ pkg => $root_pkg, reopen => 0, eval_pkg_region => 1,
-                       version      => $segments[$b]{version},
-                       version_pkg  => $segments[$b]{pkg},
-                       version_stmt => $segments[$b]{pkg_stmt},
+                       versions => [ _seg_versions($segments[$b]) ],
                        stmts => [ @lead, $segments[$b]{pkg_stmt}, @trail ] });
       }
     }
@@ -2501,21 +2497,36 @@ sub parse {
       && _eval_literal_only_stmts($segments[3]{stmts})) {
     $self->{_eval_pkg_stmt} = $segments[2]{pkg_stmt};
     @segments = ({ pkg => $root_pkg, reopen => 0, eval_pkg_region => 1,
-                   version      => $segments[2]{version},
-                   version_pkg  => $segments[2]{pkg},
-                   version_stmt => $segments[2]{pkg_stmt},
+                   versions => [ _seg_versions($segments[2]) ],
                    stmts => [ @{ $segments[1]{stmts} },
                               $segments[2]{pkg_stmt}, @{ $segments[2]{stmts} },
                               @{ $segments[3]{stmts} } ] });
   }
-  # RULED REFUSAL (fable-answers-s345.md §2, amended s353; rephrased in the
-  # E4.1 step-2 commit, #242).  Two residual multi-segment shapes: a true
-  # multi-switch (`package A; …; package B; …`) and leading statements the M1
-  # whitelist declines.  §5a.3 requires the text to reach `$@` perl-shaped —
-  # this is an ordinary Perl-level error the program can trap, not a compiler
-  # note.  docs/not-supported.md: 'String eval with multiple package sections'.
-  die "PCL: unsupported in string eval: multiple package sections\n"
-    if $self->eval_mode && @segments > 1;
+  # EVERY OTHER MULTI-SEGMENT TEXT (#6306, s551e; was the "multiple package
+  # sections" refusal, ns-eval-multi-package, #242): a true multi-switch
+  # (`package A; …; package B; …`, a `do FILE` of a file with two packages),
+  # two block forms, a bare block whose packages the arms above cannot
+  # collapse, leading statements the M1 whitelist declines (Sub::Quote's text
+  # for a curried delegation leads with `my @curries = …`).  The eval is ONE
+  # region of the eval's own package whose statements are the DOCUMENT's top
+  # level as written: no segment is consumed and no bare block is flattened,
+  # so every `package` statement -- at the top level, in a bare block, in a
+  # sub body -- is lowered IN PLACE by _lower_package_stmt, the arm a
+  # `package X;` inside a block or sub body takes in a FILE (qualified names,
+  # the Environment's package stack, p-set-current-package at run time), and
+  # a bare block keeps its lexical scope.  The globals of each section were
+  # homed by the binder's positional package (_requalify_eval_text,
+  # _requalify_block_globals_after_pkg_switch), so nothing needs the reader
+  # in another package.  No region package: p-eval-thunk keeps `*package*`
+  # the caller's (the in-place arm's residue in a file, too).  Every
+  # `package NAME VERSION` statement of the text sets its $VERSION at the
+  # head of the compile phase (_seg_versions).  The arms above are untouched,
+  # so the emission of every text they accept is unchanged.
+  if ($self->eval_mode && @segments > 1) {
+    @segments = ({ pkg => $root_pkg, reopen => 0, eval_pkg_region => 1,
+                   versions => [ _seg_versions(@segments) ],
+                   stmts => [ $doc->schildren ] });
+  }
   # E3: `eval '...; my $x = EXPR'` — the eval's VALUE is the trailing
   # declaration's statement value.  Eval mode lowers the top level with
   # tail_ctx='inherit' (s308b), so the $decl_tail machinery covers the same
@@ -2836,14 +2847,16 @@ sub parse {
     # the hoist in _lower_block's Statement::Package branch.
     $self->{_eval_pkg_enter} = $seg->{eval_pkg_region} ? [] : undef;
     $self->{_eval_pkg_enter_cl} = undef;
-    # #1587: the ONE `package NAME VERSION` statement in this segment whose
-    # $VERSION the SECTION emits (see `version_pkg` below and the head of the
-    # compile phase in _assemble).  _lower_block's Statement::Package branch
-    # refuses a versioned nested switch — nothing else would set $VERSION —
-    # and exempts exactly this element, so the refusal and the exemption are
-    # derived from the same field instead of two agreeing conditions.
-    $self->{_eval_version_stmt} = defined $seg->{version} ? $seg->{version_stmt}
-                                                          : undef;
+    # #1587: the `package NAME VERSION` statements of a collapsed eval region
+    # whose $VERSION the SECTION emits (`versions`, _seg_versions: one for the
+    # arms that collapse a single switch, every one for the #6306 region; see
+    # _pkg_version_forms and the head of the compile phase in _assemble).
+    # _lower_block's Statement::Package branch refuses a versioned nested
+    # switch — nothing else would set $VERSION — and exempts exactly these
+    # elements, so the refusal and the exemption are derived from the same
+    # field instead of two agreeing conditions.
+    $self->{_eval_version_stmts} =
+      { map { (refaddr($_->[2]) => 1) } @{ $seg->{versions} // [] } };
     # Named subs + Scheduled blocks of this segment — the embedded-my
     # let-hoist consults these (a sub referencing the name vetoes the hoist).
     $self->{_seg_named_subs} = _collect_named_subs($seg->{stmts});
@@ -2971,9 +2984,10 @@ sub parse {
       unit_tail => ($unit_tail && @top) ? 1 : 0,   # #4168, see above
       reopen   => $seg->{reopen},
       version  => $seg->{version},
-      # #1587: only an eval-mode collapsed region sets this — the package the
-      # $VERSION cell belongs to, when it is not the section's own.
-      version_pkg => $seg->{version_pkg},
+      # #1587: only an eval-mode collapsed region sets this — [VERSION, the
+      # package the $VERSION cell belongs to, the statement] per versioned
+      # `package` statement it holds (_seg_versions).
+      versions => $seg->{versions},
       # Every top-level form passes through the Kind-B optimization registry
       # (Pl::Passes::run — the identity until a pass is registered) HERE, the
       # one place a lowered tree becomes text.  Captured/sched entries are v1
@@ -12446,7 +12460,7 @@ sub _lower_package_stmt {
   # where perl sets it (task #1587; `version_pkg` in _lower_segments).
   die "Parser2 TODO: versioned nested package statement\n"
     if defined $version
-    && !($self->{_eval_version_stmt} && $first == $self->{_eval_version_stmt});
+    && !$self->{_eval_version_stmts}{ refaddr $first };
   my $blk  = $rec->{block};
   my $env  = $self->environment;
   my $fp   = $self->fallback_parser;
@@ -16117,20 +16131,37 @@ sub _decl_cell {
 # each, and a second copy of the rule would be a second chance to disagree
 # about the phase, which is the one thing s437 had to fix.
 #
-# `version_pkg` is the eval collapse's: it folds a `package X VERSION;` /
+# `versions` is the eval collapse's: it folds a `package X VERSION;` /
 # `package X VERSION { … }` into a region segment whose own package is the
-# eval's ROOT, so the cell must be spelled for X, not for the section.
+# eval's ROOT, so the cell must be spelled for X, not for the section -- and
+# #6306's region holds every versioned switch of the text, each spelled for
+# its own package, all at the head (perl sets each as its statement compiles;
+# a BEGIN placed BEFORE a later `package Y VERSION;` that reads $Y::VERSION
+# sees it early -- not measured anywhere).
 sub _pkg_version_forms {
   my ($self, $sec, $pkg) = @_;
-  return () unless defined $sec->{version};
-  (my $prefix = $self->fallback_parser
-                     ->_cl_pkg_designator($sec->{version_pkg} // $pkg)) =~ s/^://;
-  my $sym    = "$prefix\::\$VERSION";
-  my $ver_cl = ($sec->{version} =~ /^\d+(?:\.\d+)?$/) ? $sec->{version}
-                                                      : "\"$sec->{version}\"";
-  return ("(eval-when (:compile-toplevel :load-toplevel :execute)",
-          "  " . _decl_cell($sym, '(make-p-box nil)') . ")",
-          "(p-scalar-= $sym $ver_cl)", '');
+  my @v = $sec->{versions} ? map { [ $_->[0], $_->[1] ] } @{ $sec->{versions} }
+        : defined $sec->{version} ? ([ $sec->{version}, $pkg ])
+        : ();
+  my @out;
+  for my $v (@v) {
+    my ($version, $vpkg) = @$v;
+    (my $prefix = $self->fallback_parser->_cl_pkg_designator($vpkg)) =~ s/^://;
+    my $sym    = "$prefix\::\$VERSION";
+    my $ver_cl = ($version =~ /^\d+(?:\.\d+)?$/) ? $version : "\"$version\"";
+    push @out, "(eval-when (:compile-toplevel :load-toplevel :execute)",
+               "  " . _decl_cell($sym, '(make-p-box nil)') . ")",
+               "(p-scalar-= $sym $ver_cl)", '';
+  }
+  return @out;
+}
+
+# The version records [VERSION, PACKAGE, STATEMENT] of the segments' versioned
+# `package NAME VERSION` statements, in source order -- what a collapsed eval
+# region carries as `versions` (#1587; every one of them for #6306's region).
+sub _seg_versions {
+  return map { [ $_->{version}, $_->{pkg}, $_->{pkg_stmt} ] }
+         grep { defined $_->{version} && $_->{pkg_stmt} } @_;
 }
 
 # One `p-raw-params` entry `(NAME CLASS . FACTS)` (task #1035, step 3).  A parameter of

@@ -14,7 +14,7 @@ use warnings;
 
 use lib ".";
 
-use Test::More tests => 70;
+use Test::More tests => 71;
 use File::Temp qw(tempfile);
 use FindBin qw($RealBin);
 use lib $RealBin;
@@ -162,8 +162,8 @@ sub run_pl {
 }
 
 SKIP: {
-    skip "pl2cl not found", 54 if !-x $pl2cl;
-    skip "sbcl not found",  54 if !`which sbcl 2>/dev/null`;
+    skip "pl2cl not found", 55 if !-x $pl2cl;
+    skip "sbcl not found",  55 if !`which sbcl 2>/dev/null`;
 
     # Test 1: basic arithmetic
     {
@@ -650,5 +650,45 @@ PL
     is($out, "M1: 0u 0u 0u 0u 0u 0u 0u 0u 0u 0u 0u 1=1 1=2\n"
            . "M2: 0u 0u 0u 0u 0u 0u 0u 0u 0u 0u 0u 1=1 1=2\nN: 2: 2 6\n",
        'an eval text with no statement is the empty list / undef (#6403)');
+}
+
+{
+    # #6306 (s551e): a run-time text with SEVERAL package sections compiles,
+    # each `package` statement lowered in place (Parser2::_lower_package_stmt)
+    # -- it died "PCL: unsupported in string eval: multiple package sections":
+    # two switches, the caller's package after; a sub per section; `our` in
+    # each (the alias crosses the package line) and the same text twice; a
+    # captured lexical written in the second section; Sub::Quote's curried
+    # shape (a bare block led by an ARRAY `my`, a sub with an inner package and
+    # BEGIN); two versioned switches; a block form with a non-literal tail in a
+    # bare block (#1642); a `do FILE` of a file with two packages, called from
+    # package Cl (perl compiles it in the CALLER's package).  Live perl 5.40.3.
+    my $out = run_pl(<<'PL');
+my $cap = "CAP";
+my $r1 = eval q{ package P1a; my @p = (__PACKAGE__); package P1b; push @p, __PACKAGE__; "@p" };
+print "A1:$r1:", __PACKAGE__, ":$@\n";
+eval q{ package P2a; sub f { "f@" . __PACKAGE__ } package P2b; sub g { "g@" . __PACKAGE__ } 1 };
+print "A2:", P2a::f(), " ", P2b::g(), "\n";
+for my $k (1, 2) {
+  my $r3 = eval q{ package P3a; our $x; $x .= "a"; package P3b; my $s = $x; our $x = "b"; "$s/$x/$P3a::x/$P3b::x" };
+  print "A3:$r3\n";
+}
+my $r5 = eval q{ package P5a; my $t = 1; package P5b; $cap .= "!"; "$cap/$t/" . __PACKAGE__ };
+print "A5:$r5:$cap\n";
+my @c = (7, 8); my $um;
+eval q{ { my @cc = @c; my $u = \$um; package P14; sub go2 { package P14::In; BEGIN { $^H = $^H } join(",", __PACKAGE__, @cc, @_) } $$u = \&go2; } 1 };
+print "A14:", $um->("x"), "|$@\n";
+my $r17 = eval q{ package P17a 1.5; package P17b 2.5; "$P17a::VERSION $P17b::VERSION" };
+print "A17:$r17\n";
+our @z; my $r19 = eval q[{ package BB7 { sub h { 1 } } push @main::z, __PACKAGE__; }];
+print "A19:$r19:@z\n";
+my $inc = ($0 =~ m{^/} ? $0 : "./$0") . ".inc.pl";
+open my $fh, '>', $inc or die; print $fh "{ package D1; sub f { 'D1' } package D2; sub g { 'D2' } }\n(__PACKAGE__, D1::f(), D2::g());\n"; close $fh;
+package Cl; my @d = do $inc; print "A20:@d:$@\n"; unlink $inc;
+PL
+    is($out, "A1:P1a P1b:main:\nA2:f\@P2a g\@P2b\nA3:a/b/a/b\nA3:aa/b/aa/b\n"
+           . "A5:CAP!/1/P5b:CAP!\nA14:P14::In,7,8,x|\nA17:1.5 2.5\nA19:1:main\n"
+           . "A20:Cl D1 D2:\n",
+       'a run-time text with several package sections compiles (#6306)');
 }
 }
