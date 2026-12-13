@@ -6091,6 +6091,13 @@ one family (the s545 ruling on rare findings), not fixed:
   already called at FILE line N` (exit 1); PCL's second call is silent (exit
   0).  One call -- with or without a plan, with or without N -- is perl's
   (s545b, #4282 (c)).
+* **`done_testing`'s RETURN value** is undef where perl's Test::Builder
+  answers 1 (`release $ctx, 1`), so a wrapper test that runs the real one by
+  `unless (defined do $file) { die "$file: $@" if $@; die "$file: $!" if $! }`
+  runs every row and then dies on a stale `$!` (Moo's
+  `t/accessor-weaken-pre-5_8_3.t`, which reached its `do` only at s551e's
+  #6306; probe `do` of a file ending in `done_testing;`: perl `[1]`, PCL
+  undef).  Found by s551e's board bar.
 * **A failing assertion's RETURN value** is undef where perl's is `0`
   (`print ok(0) ? "y" : "n"` agrees; `print "[", ok(0), "]"` prints `[]` against
   perl's `[0]`) -- every TAP function, `ok` / `is` / `isa_ok` / `is_deeply` ...

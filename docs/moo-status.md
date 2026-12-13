@@ -49,7 +49,7 @@ either way.
 | NS:ns-destroy-gc (#2370) | `DEMOLISH` runs at exit, not at scope exit or `undef $obj` | 7 |
 | NS:ns-no-module-unimport (#5602) | `no Moo;` / `no Moo::Role;` / `no Moo::sification;` do nothing (croak-locations.t stops after row 26 on the last) | 7 |
 | NS:ns-weaken-no-free | `weak_ref` attributes never turn undef (no reference counts) | 6 |
-| #6306 (NS:ns-eval-multi-package) | curried delegation (`handles => { n => [m => @args] }`) and `do FILE` of a two-package file are refused | 2 files (whole) |
+| ~~#6306 (NS:ns-eval-multi-package)~~ FIXED s551e | curried delegation (`handles => { n => [m => @args] }`) and `do FILE` of a two-package file compile: accessor-handles.t 14 of 14; accessor-weaken-pre-5_8_3.t runs its `do`'d file (accessor-weaken.t's own 7 rows) and then dies on done_testing's undef (NS:ns-tap-layer-rare) | 0 (1 *ABORT*) |
 | NS:ns-strict-refs | the compile-time half of `strict subs`: a broken module's bareword compiles, so loading it does not die | 2 |
 | NS:ns-mro | always C3: a DFS-legal `extends` list dies (moo.t); `next::method` is not provided (non-moo-extends-c3.t, whole) | 2 files |
 | NS:ns-b | B::Deparse (overloaded-coderefs.t deparses a constructor) | 1 file (whole) |
