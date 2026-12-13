@@ -836,18 +836,24 @@ sub _site_chain {
     for my $p (@sorted) {
         my ($i, $f) = @$p;
         my ($pi, $prev) = @{ $eff[-1] || [] };
+        # A RUN-TIME fact (a file-scope `*NAME = sub () {...}`: perl's parse
+        # never sees it, PCL reads it as an arity hint) changes nothing below
+        # an earlier fact.
+        next if $prev && $f->{at}{runtime};
         # A bodiless declaration below the unit's OWN sub with a body (a
         # definition, a glob alias, a constant) changes nothing.  A module's
         # record is not one: a `require` merges at a RUN-time statement.
         next if $prev && $f->{at}{forward} && !$prev->{at}{forward}
-                && !$prev->{from_module};
+                && !$prev->{at}{runtime} && !$prev->{from_module};
         if ($prev && _proto_shape_key($prev) eq _proto_shape_key($f)) {
             # The LATER REGISTRATION's record (its origin tags, a constant's
             # fold -- a package's own `use constant` registered after the
             # same-named record a `require` merged in, #3870) at the EARLIER
-            # site -- a site with a body once either has one.
+            # site -- a site with a body once either has one, a compile-time
+            # one once either is.
             my %at = %{ $prev->{at} };
             delete $at{forward} if !$f->{at}{forward};
+            delete $at{runtime};
             my ($ri, $rec) = $i > $pi ? ($i, $f) : ($pi, $prev);
             $eff[-1] = [ $ri, { %$rec, at => \%at } ];
             next;

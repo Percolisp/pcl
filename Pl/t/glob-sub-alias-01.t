@@ -35,7 +35,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 10;
+plan tests => 11;
 
 sub write_pl {
     my ($code) = @_;
@@ -262,3 +262,29 @@ my @g = (G + 1, "x"); print "@g\n";
 PL
    "v(1 x)\nv2(1 x)\na(1 x)\nb(1) x\n6 x\n6 x\n6 x\n10 x\n",
    'a glob alias and a named sub of one name: the later in source order decides the call');
+
+# ── 11. s551a (the gate after the review fix): a fact that perl COMPILES
+# decides, one that only RUNS does not.  A BEGIN-time alias below a `use
+# constant` redefines it (9 10; main gave 3 4).  A FILE-SCOPE `*R = sub () {
+# 9 }` runs after the file is compiled: it is PCL's arity hint for a name
+# nothing else declares and never displaces an earlier fact -- a named sub (R
+# stays a list call), a forward declaration, a `use constant` (its fold, 4 x;
+# &Q sees the new sub).  FAILS on 00e582f9 (the run-time glob was the later
+# fact: 10 x three times) and on main e02c741e (3 4). ──
+is(run_cl(<<'PL'),
+no warnings;
+use constant PI => 3;
+BEGIN { *PI = sub () { 9 } }
+my @p = (PI, PI + 1); print "@p\n";
+sub R { 3 }
+*R = sub () { 9 };
+my @r = (R + 1, "x"); print "@r\n";
+sub F;
+*F = sub () { 9 };
+my @f = (F + 1, "x"); print "@f\n";
+use constant Q => 3;
+*Q = sub () { 9 };
+my @q = (Q + 1, "x", &Q); print "@q\n";
+PL
+   "9 10\n9\n9\n4 x 9\n",
+   "a compiled fact decides, a run-time glob assignment never displaces an earlier fact");

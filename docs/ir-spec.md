@@ -3757,7 +3757,10 @@ sub () { 5 } } sub V { "v(@_)" } print V + 1, "x"` calls V with the list (perl
 compiles the named definition after the BEGIN: it REDEFINES the sub,
 prototype included, whether or not the assignment ran), and the reverse order
 makes V the `()` term; a later BODILESS `sub V;` never displaces a sub that has
-a body (perl warns "Prototype mismatch" and keeps it).  One difference stays
+a body (perl warns "Prototype mismatch" and keeps it), and a FILE-SCOPE `*V =
+sub () {...}` -- a RUN-time assignment, PCL's arity hint for a name nothing
+else declares -- never displaces an earlier fact (`use constant PI => 3; *PI =
+sub () { 9 }; print PI` folds 3, as perl inlined it).  One difference stays
 (rare, ns-begin-installed-parse): a call BETWEEN the alias and the named
 definition is parsed as the `()` term, as perl parses it, but perl has already
 INLINED the constant there and PCL calls the sub, redefined by then.

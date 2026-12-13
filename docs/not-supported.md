@@ -2279,6 +2279,13 @@ conditional-constant idiom `eval "sub HAS_X () { 1 }"` / `{ 0 }`) (#6503).
 definition replaces (`BEGIN { eval "use M qw(f)" or eval 'sub f {...}' }`,
 perl's "Prototype mismatch") is announced against the import although the
 parse matches the final sub.
+**Read where perl does not (rare, listed, no task: the s545 rule):** a
+FILE-SCOPE `*K = sub () { 5 }` runs at run time, but PCL reads it as declaring
+the `()` term for the code below it when nothing else declares K (an arity
+hint; it never displaces an earlier fact, s551a): under `no strict`, `*K = sub
+() { 5 }; my $x = K + 1;` gives 6, perl compiled K before the assignment ran,
+as the string, and gives 1.  Under `use strict` perl refuses the bareword, so
+only no-strict code meets it.
 
 **Affected tests:** none in the gate or the sweep beyond the detector's own
 guard (`Pl/t/detect-01.t`); an announcement is a stderr line, so no

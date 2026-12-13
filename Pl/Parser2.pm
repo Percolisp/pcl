@@ -1296,13 +1296,9 @@ sub _premerge_glob_const_prototypes {
     # on purpose: a plain runtime `*NAME = \&OTHER` leaves later barewords
     # as strings in perl too (no compile-time knowledge) — current behavior
     # is already correct there.
+    my $in_begin = _inside_begin_block($stmt);
     if ($k[2]->isa('PPI::Token::Cast') && $k[2]->content eq '\\'
         && $k[3]->isa('PPI::Token::Symbol') && $k[3]->content =~ /^&/) {
-      my $in_begin = 0;
-      for (my $p = $stmt->parent; $p; $p = $p->parent) {
-        if ($p->isa('PPI::Statement::Scheduled')
-            && ($p->type // '') eq 'BEGIN') { $in_begin = 1; last }
-      }
       next unless $in_begin;
       $self->environment->add_prototype($name,
         { params => [], min_params => -1, is_proto => 0 }, undef,
@@ -1311,13 +1307,20 @@ sub _premerge_glob_const_prototypes {
     }
     next if !($k[2]->isa('PPI::Token::Word') && $k[2]->content eq 'sub');
     next if !($k[3]->isa('PPI::Token::Prototype') && $k[3]->content eq '()');
+    my $site = Pl::Parser::use_reg_site($stmt);   # #2871: unknown above it
+    # Outside a BEGIN body the assignment runs at RUN time: perl's parse never
+    # sees it, so the record is only PCL's arity hint for a name nothing else
+    # declares -- it never displaces an earlier fact of the name
+    # (Environment::_site_chain): `use constant PI => 3; *PI = sub () { 9 };
+    # print PI` folds 3, as perl inlined it (s551a).
+    $site->{runtime} = 1 if $site && !$in_begin;
     $self->environment->add_prototype($name, {
       params     => [],
       min_params => 0,
       max_params => 0,
       is_proto   => 1,
       proto_string => '',
-    }, undef, Pl::Parser::use_reg_site($stmt));   # #2871: unknown above it
+    }, undef, $site);
   }
 }
 
