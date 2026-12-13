@@ -5082,8 +5082,9 @@ walk, a recursive descent parser: tens to hundreds); Rosetta's
 `Count-the-coins` is a program that needs more.
 
 **Affected tests:** perl's `t/op/recurse.t` rows 27 28 (66,000 deep, the
-companion); perl-tests `recurse.t` row 27.  A runaway recursion's row is a
-CRASH in the sweep, as before (exit 1 with the TAP layer's "exited with 1").
+companion); perl-tests `recurse.t` rows 27 28 (the same program in a child:
+its output and its status 1).  A file whose own recursion runs out is a CRASH
+in the sweep, as before (exit 1 with the TAP layer's "exited with 1").
 
 <a id="ns-lexical-sub-indirect"></a>
 ## A lexical sub (`my sub NAME`) reached from a place that is not the token stream
