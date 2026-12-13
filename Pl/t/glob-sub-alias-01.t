@@ -35,7 +35,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 8;
+plan tests => 9;
 
 sub write_pl {
     my ($code) = @_;
@@ -194,3 +194,30 @@ my @r = ((*r1, *r2) = (\"r1", \"r2")); print "9 ", scalar(@r), " $r1 $r2\n";
 PL
    "1 x1 y1\n2 x2 y2\n3 f 1 2\n4 c 7 d 8\n5 c\n6 1 qq\n7 2 m1 m2\n8 p\n9 2 r1 r2\n",
    '(*x, *y) = LIST assigns each glob (#4442)');
+
+# ── 9. s551a (#4793 member 2): the glob spelled with a LITERAL name in braces
+# -- `*{"PKG::NAME"}` / `*{'NAME'}` -- is the same glob, so a BEGIN-time
+# `= sub (PROTO) {...}` declares the prototype exactly as `*NAME = ...` does:
+# the `()` constant takes no argument (`Y + 1` is 8, not Y(+1)), a closure
+# constant too, `($)` takes ONE argument, `(&@)` a block, `(\@)` the array by
+# reference, a qualified name lands in its own package, an unqualified one in
+# the current package.  A COMPUTED name (`*{"main::$n"}`) stays unread (member
+# 1's detector reports its call).  FAILS on 8d189b89: 7 / 1023 / one(a b) /
+# a dropped block call / 0 0 / nothing (print's handle slot). ──
+is(run_cl(<<'PL'),
+BEGIN { no strict "refs"; *{"main::Y"} = sub () { 7 }; }
+print Y, " ", Y + 1, "\n";
+BEGIN { no strict "refs"; my $v = 1023; *{"main::mfe"} = sub () { $v }; }
+print mfe+1, "\n";
+BEGIN { no strict "refs"; *{"main::one"} = sub ($) { "one(@_)" } }
+my @r = (one "a", "b"); print "@r\n";
+BEGIN { no strict "refs"; *{'main::blk'} = sub (&@) { my $c = shift; join ",", map { $c->() } @_ } }
+print blk { $_ * 2 } 1, 2, 3; print "\n";
+BEGIN { no strict "refs"; *{"cnt"} = sub (\@) { scalar @{$_[0]} } }
+my @a = (1, 2, 3); print cnt(@a), " ", (cnt @a), "\n";
+package Foo;
+BEGIN { no strict "refs"; *{"Bar::K"} = sub () { 5 }; *{'Z'} = sub () { 9 } }
+print Z + 1, " ", Bar::K + 1, "\n";
+PL
+   "7 8\n1024\none(a) b\n2,4,6\n3 3\n10 6\n",
+   'a literal braced glob name in BEGIN declares the assigned sub\'s prototype (#4793)');

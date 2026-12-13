@@ -1620,25 +1620,25 @@ sub _walk_prototype_facts {
 # One statement: `*NAME = RHS ;` where RHS carries code — `\&TARGET`, an
 # anon `sub (PROTO) {…}` (any mix, e.g. across a ternary), or a bare anon
 # `sub {…}` (existence only, no prototype), or a whole glob `*TARGET` (its
-# CODE slot is aliased too, #3851).  Returns undef when the statement is not
-# this shape or carries no code candidate (`*G = \$x`, `local *G = …`,
-# `*$name = …` all decline; a `*TARGET` with no known sub resolves nothing).
+# CODE slot is aliased too, #3851).  The glob may also be spelled with a
+# LITERAL name in braces, `*{"PKG::NAME"}` / `*{'NAME'}` (s551a, #4793: the
+# same glob, so the same fact; see glob_literal_name).  Returns undef when the
+# statement is not this shape or carries no code candidate (`*G = \$x`,
+# `local *G = …`, `*$name = …`, `*{"main::$n"} = …` all decline; a `*TARGET`
+# with no known sub resolves nothing).
 sub glob_sub_alias_fact {
   my ($stmt) = @_;
   my @k = grep { $_->significant } $stmt->children;
-  return undef unless @k >= 3;
-  my ($sym, $eq) = @k[0, 1];
-  return undef unless $sym->isa('PPI::Token::Symbol')
-    && $sym->content =~ /\A\*([A-Za-z_'][\w']*(?:::[\w']+)*)\z/;
-  my $name = $1;
-  return undef unless $eq->isa('PPI::Token::Operator') && $eq->content eq '=';
+  my ($name, $eqi) = glob_assign_target(\@k);
+  return undef if !defined $name;
   my @cands;
   # A WHOLE-GLOB alias `*NAME = *TARGET;` (or `*TARGET{CODE}`) aliases the
   # CODE slot too, prototype included -- Test::Warn's `*warning_like =
   # *warnings_like;` (#3851) -- so it is TARGET's sub exactly as `\&TARGET`
   # is.  Only the bare spelling: the RHS is the one glob and nothing else.
   my @rhs = grep { !($_->isa('PPI::Token::Structure') && $_->content eq ';') }
-            @k[2 .. $#k];
+            @k[$eqi + 1 .. $#k];
+  return undef if !@rhs;
   my $glob;
   $glob = $1 if $rhs[0]->isa('PPI::Token::Symbol')
     && $rhs[0]->content =~ /\A\*([A-Za-z_'][\w']*(?:::[\w']+)*)\z/;
@@ -1648,7 +1648,7 @@ sub glob_sub_alias_fact {
               && $rhs[1]->content =~ /\A\{\s*CODE\s*\}\z/))) {
     return { name => $name, candidates => [ { target => $glob } ], stmt => $stmt };
   }
-  for my $i (2 .. $#k) {
+  for my $i ($eqi + 1 .. $#k) {
     my $t = $k[$i];
     if ($t->isa('PPI::Token::Cast') && $t->content eq "\\"
         && $i < $#k
@@ -1667,6 +1667,42 @@ sub glob_sub_alias_fact {
   }
   return undef unless @cands;
   return { name => $name, candidates => \@cands, stmt => $stmt };
+}
+
+# The glob a statement's significant tokens K ASSIGN to, as (NAME, index of
+# the `=`), or the empty list: `*NAME =` / `*PKG::NAME =`, or the braced
+# literal `*{"PKG::NAME"} =` / `*{'NAME'} =` (glob_literal_name).
+sub glob_assign_target {
+  my ($k) = @_;
+  my ($name, $eqi);
+  if (@$k >= 3 && $k->[0]->isa('PPI::Token::Symbol')
+      && $k->[0]->content =~ /\A\*([A-Za-z_'][\w']*(?:::[\w']+)*)\z/) {
+    ($name, $eqi) = ($1, 1);
+  }
+  elsif (@$k >= 4 && $k->[0]->isa('PPI::Token::Cast') && $k->[0]->content eq '*') {
+    ($name, $eqi) = (glob_literal_name($k->[1]), 2);
+  }
+  return if !defined $name;
+  return if !$k->[$eqi]->isa('PPI::Token::Operator') || $k->[$eqi]->content ne '=';
+  return ($name, $eqi);
+}
+
+# The NAME of a braced glob block `{"PKG::NAME"}` / `{'NAME'}` / `{q{NAME}}`
+# when its one statement is one string literal that does not interpolate and
+# spells a sub name; undef otherwise (`{"main::$n"}`, `{$ref}`, `{EXPR}`).
+# An unqualified name is the current package's, as `*NAME` is.
+sub glob_literal_name {
+  my ($blk) = @_;
+  return undef if !$blk || !$blk->isa('PPI::Structure::Block');
+  my @st = $blk->schildren;
+  return undef if @st != 1 || !$st[0]->isa('PPI::Statement');
+  my @t = $st[0]->schildren;
+  return undef if @t != 1 || !$t[0]->isa('PPI::Token::Quote');
+  my $q = $t[0];
+  my $s = $q->string;
+  return undef if !$q->isa('PPI::Token::Quote::Single')
+                  && !($q->isa('PPI::Token::Quote::Double') && $s !~ /[\$\@\\]/);
+  return $s =~ /\A[A-Za-z_][\w]*(?:::\w+)*\z/ ? $s : undef;
 }
 
 # Every glob-alias statement under $node that RUNS WHEN $NODE'S CODE RUNS:

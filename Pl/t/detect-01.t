@@ -43,7 +43,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 25;
+plan tests => 26;
 
 # The instrument's emission must never reach the shared module cache.
 my $cache = tempdir(CLEANUP => 1);
@@ -205,8 +205,8 @@ is_deeply($log_def, $log, '... and the same two announced lines');
 
 my $DIE = <<'PL';
 BEGIN {
-  no strict 'refs';
-  my $ok = eval { *{"main::do_it"} = sub ($) { "A:$_[0]" }; 1 };
+  no strict 'refs'; my $n = "do_it";
+  my $ok = eval { *{"main::$n"} = sub ($) { "A:$_[0]" }; 1 };
   print "trapped: $@" if !$ok;
 }
 print do_it 'a', 'b';
@@ -221,6 +221,15 @@ is_deeply($log, [], '... and announces nothing');
 ($out, $log) = flag_run($DIE, 'bogus');
 unlike($out, qr/A:a/, 'an unknown PCL_DETECT mode stops the program ...');
 
+# s551a (#4793 member 2): the program above was spelled with the LITERAL name
+# `*{"main::do_it"}` until the static reading learned that spelling (Pl::Parser
+# ::glob_literal_name); the die row now uses a computed name, and the literal
+# spelling must PARSE RIGHT -- perl's `A:ab`, no die even under die mode.
+# Inverse: on 8d189b89 this program dies "trapped: 'main::do_it' was parsed ...".
+(my $DIE_LIT = $DIE) =~ s/\*\{"main::\$n"\}/*{"main::do_it"}/;
+($out, $log) = flag_run($DIE_LIT, 'die');
+is($out, "A:ab\n", 'a literal braced glob name in BEGIN is read statically: parsed right, nothing to die on');
+
 # ---- #4793: the table says what the parse DID with an unknown word ------
 # The lookup answers `unknown` for a TERM (`print Y, ...`: no argument either
 # way, the harmless class) and for a word the parse then GIVES arguments
@@ -228,7 +237,7 @@ unlike($out, qr/A:a/, 'an unknown PCL_DETECT mode stops the program ...');
 # second is the table kind `unknown-args` and is REPORTED.  (`print Y + 1` is
 # neither: the word in print's handle slot is a filehandle there -- the
 # task's second sign, not built.)  Inverse: on main 8d189b89 the site is
-# `unknown`, the harmless class drops it and rows 21 / 22 / 24 / 25 fail.
+# `unknown`, the harmless class drops it and rows 22 / 23 / 25 / 26 fail.
 # Two shapes no static reading sees: a COMPUTED glob name in BEGIN, and a
 # constant a module generates through a helper and exports by name
 # (Data::Float's shape, Pl/t/lib/DetectGen.pm).
