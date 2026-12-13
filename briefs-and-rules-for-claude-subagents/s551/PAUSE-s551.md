@@ -149,3 +149,8 @@
   2+ distributions is #2610 (s551a has it); the rest is listed (NS) or single files.  So the free slot goes to the
   method review's item 4 (my default order, the owner's decision 3 still open): exit criterion 3, the soak test,
   never run.  The size half of that item is done (s550c closed #6154 #6153); #4643 / #4322 (heap) stay open.
+
+## 08:46  s551b LAUNCHED (Opus, its own worktree); two jobs run: s551a (fix) and s551b (the soak test)
+* A new session that finds them stopped: each worktree's `scratch/<label>/STOP.md`; launch a NEW Opus agent on it.
+* Open for the owner, none blocking: the decision on #2610 (ask the host perl what a `use` line imports); the
+  three decisions of `docs/method-review-s550.md` section 8; the README proposal; #6308; s550b's cost flag.
