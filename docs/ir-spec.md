@@ -6504,6 +6504,13 @@ Two consequences a translator must implement or lose output:
     so a successful call leaves 0;
   - `getc` at end of file sets EBADF; `eof` keeps `$!` (it does enter the
     end-of-file state, so a readline after it keeps `$!` too);
+  - a read that FAILS sets `$!` to the system call's errno (s550f, #6146):
+    `sysread` / `read` / readline on a socket whose non-blocking connect was
+    refused answer undef with ECONNREFUSED, and the next `sysread` is 0 (the
+    error is consumed); a directory handle is EISDIR.  The errno comes from
+    the stream error itself, never from re-reading C's errno after the
+    failure (an allocation in between may have overwritten it, #1237).
+    `getc` on any failing read is EBADF (perl's do_eof exit);
   - the main program's RUN phase starts with `$! = 0` when the program came
     from a FILE that does not stop at `__END__` / `__DATA__` (perl's lexer
     read it to its end); a `-e` program keeps what its BEGIN blocks left;
