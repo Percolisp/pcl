@@ -48961,11 +48961,10 @@ would consume, so it dies naming the stream (rule 12)."
    else both as written -- universal_version's VNORMAL / VSTRINGIFY choice."
   (let ((hv (%p-version-parts have))
         (rv (%p-version-parts req)))
-    ;; perl's text, then the version text that is not one (rule 12: the die
-    ;; names what it was handed; perl's own message names nothing).
+    ;; A version TEXT that is not one: perl's own text, exactly (the perl
+    ;; oracle rows of Pl/t/universal-01.t compare it).
     (when (or (null hv) (null rv))
-      (pcl::p-die (format nil "Invalid version format (non-numeric data): ~S"
-                          (if hv req have))))
+      (pcl::p-die "Invalid version format (non-numeric data)"))
     (when (%p-version-less-p hv rv)
       (let ((dotted (%p-version-dotted-p req)))
         (pcl::p-die (format nil "~A version ~A required--this is only version ~A"

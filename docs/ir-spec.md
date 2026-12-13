@@ -7189,8 +7189,11 @@ that ends in `shift->SUPER::VERSION(@_)` or `UNIVERSAL::VERSION($c, @_)`
 hands its `@_` on as the raw vector, and that vector -- an empty one too --
 is not the requirement.  The requirement is the second flattened argument
 when there is one; none is perl's usage die `Usage: UNIVERSAL::VERSION(sv,
-...)`.  A version text that is not one dies with perl's text and the text it
-was handed: `Invalid version format (non-numeric data): "abc"` (rule 12).
+...)`.  A version text that is not one dies with perl's exact text, `Invalid
+version format (non-numeric data)` (the perl-oracle rows compare it); a
+raw `@_` vector cannot be told from an array REFERENCE at the reader (both
+are the CL vector), so the flattening at entry is the guard, not a test
+there.
 
 ### 9.1 The string-eval protocol (normative, s295)
 
