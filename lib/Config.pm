@@ -13,6 +13,9 @@ use strict;
 use warnings;
 use Exporter 'import';
 
+# perl 5.40.3's own Config.pm says "5.040003"; every shim of a module perl
+# ships carries that perl's $VERSION (s550f review ruling, Pl/t/core-deps-01.t).
+our $VERSION = '5.040003';
 our @EXPORT = qw(%Config);
 our @EXPORT_OK = qw(config_vars config_re myconfig);
 

@@ -7170,9 +7170,14 @@ the module's own override, perl's order), whose die propagates out of the
 (`Pl::Parser::use_module_version_token`) for both the check and the import
 list (which skips it).  A module the TAP layer provides
 (`*p-pcl-provided-modules*`) carries perl 5.40's `$VERSION` (Test::More
-1.302199), set on its first `use`.  Not checked: the version of a pragma
-(`use strict 1.0`), of an XS-only module, `use_ok` / `require_ok`'s version
-argument (`not-supported.md` ns-version-check-gaps).  Example, probed:
+1.302199), set on its first `use`, and every shipped shim (`lib/**/*.pm`)
+of a module perl 5.40.3 ships carries that perl's `$VERSION` of the module
+(the s550f review ruling; the table and its exceptions are
+`Pl/t/core-deps-01.t` section 4).  Not checked: the version of a pragma PCL
+lowers itself (`use strict 1.0`; the handler-list reader of `use overload
+1.0 LIST` skips the same token `use_module_version_token` names), of an
+XS-only module, `use_ok` / `require_ok`'s version argument
+(`not-supported.md` ns-version-check-gaps).  Example, probed:
 `use List::Util 99;` dies `List::Util version 99 required--this is only
 version 1.63`; `eval "use 7; 1"` is false with `$@` = `Perl v7.0.0
 required--this is only v5.40.3, stopped …`; `no 5.006;` dies and `no 7;`

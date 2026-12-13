@@ -17,7 +17,7 @@ package PerlIO::encoding;
 use strict;
 use warnings;
 
-our $VERSION = '0.30';
+our $VERSION = '0.31';
 
 # PERLQQ | WARN_ON_ERR | ONLY_PRAGMA_WARNINGS, as perl sets it.
 our $fallback = 0x0100 | 0x0002 | 0x0010;

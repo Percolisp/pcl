@@ -23,7 +23,7 @@ use strict;
 use warnings;
 use Exporter 'import';
 
-our $VERSION = '1.9764';
+our $VERSION = '1.9777';
 
 our @EXPORT_OK = qw(
     time sleep usleep nanosleep

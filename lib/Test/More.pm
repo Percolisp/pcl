@@ -29,7 +29,7 @@
 
 package Test::More;
 
-our $VERSION = '0.01';
+our $VERSION = '1.302199';
 
 sub ok      ($;$);
 sub is      ($$;$);

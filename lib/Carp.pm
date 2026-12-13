@@ -34,7 +34,7 @@ our @EXPORT      = qw(carp croak confess);
 our @EXPORT_OK   = qw(cluck longmess shortmess verbose);
 our @EXPORT_FAIL = qw(verbose);    # `use Carp qw(verbose)' turns $Verbose on
 
-our $VERSION = '1.50';
+our $VERSION = '1.54';
 
 our $MaxEvalLen = 0;
 our $Verbose    = 0;

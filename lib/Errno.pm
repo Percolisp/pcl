@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: Artistic-1.0-Perl OR GPL-1.0-or-later
 
 package Errno;
+our $VERSION = '1.38';
 use strict;
 use Exporter q{import};
 

@@ -33,6 +33,7 @@
 #   abs_path("/")            -> "/"
 
 package Cwd;
+our $VERSION = '3.91';
 use strict;
 
 our @EXPORT    = qw(cwd getcwd fastcwd fastgetcwd);

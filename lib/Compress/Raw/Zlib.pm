@@ -43,7 +43,7 @@ use Scalar::Util ();
 our ($VERSION, $XS_VERSION, @ISA, @EXPORT, %EXPORT_TAGS, @EXPORT_OK,
      %DEFLATE_CONSTANTS, @DEFLATE_CONSTANTS, $gzip_os_code);
 
-$VERSION = '2.214';
+$VERSION = '2.212';
 $XS_VERSION = $VERSION;
 
 @ISA = qw(Exporter);

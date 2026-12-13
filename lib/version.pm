@@ -18,7 +18,7 @@ use overload
     '<=>' => \&vcmp,
     fallback => 1;
 
-our $VERSION = '0.9933';
+our $VERSION = '0.9930';
 our $CLASS = 'version';
 
 # The real version.pm declares its own warning category as it loads (`use

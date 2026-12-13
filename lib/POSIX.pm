@@ -39,7 +39,7 @@ use warnings;
 use Exporter ();
 use Fcntl ();
 
-our $VERSION = '2.13';
+our $VERSION = '2.20';
 
 sub _croak { require Carp; Carp::croak(@_) }
 # perl's XS and %reimpl functions check their argument COUNT first.  The

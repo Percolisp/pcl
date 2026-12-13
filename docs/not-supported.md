@@ -6075,23 +6075,23 @@ Since s550f (#1689) `use VERSION`, `no VERSION` and `use MODULE VERSION LIST`
 are checked as perl checks them (ir-spec "use VERSION").  Three spellings
 still are not, each rare: (1) `use PRAGMA VERSION` for a pragma PCL lowers
 itself (`strict`, `warnings`, `feature`, `utf8`, `integer`, `bytes`,
-`parent`, `base`, `constant`, `lib`, `vars`, `overload`, ...): the version is
-skipped as before -- perl dies only when it is newer than perl 5.40's copy
-(core File::Temp's `use parent 0.221` passes in both); (2) `use XSLoader
-VERSION` / `use DynaLoader VERSION`: the modules are never loaded and carry
-no `$VERSION`; (3) Test::More's `use_ok('Module', VERSION)`: the TAP layer
+`parent`, `base`, `constant`, `lib`, `vars`, `overload`, `open`, `locale`,
+`re`, `overloading`, `builtin`, `warnings::register`): the version is
+skipped -- a version perl accepts runs (probed s550f review, every one of
+them; `use overload 1.0 LIST` read the version as a handler key and died
+before), and perl dies only when it is newer than perl 5.40's copy (core
+File::Temp's `use parent 0.221` passes in both); (2) `use XSLoader VERSION`
+/ `use DynaLoader VERSION`: the modules are never loaded and carry no
+`$VERSION`; (3) Test::More's `use_ok('Module', VERSION)`: the TAP layer
 loads the module and does not call `Module->VERSION(VERSION)`.  A failing
-requirement of these three passes silently where perl dies.  The other way
-round, LOUDLY: a shipped shim whose `$VERSION` is BELOW perl 5.40's copy --
-`Carp` 1.50 (perl 1.54), `POSIX` 2.13 (2.20), `Time::HiRes` 1.9764 (1.9777),
-`MIME::Base64` 3.16 (3.16_01), `PerlIO::encoding` 0.30 (0.31) -- or that
-carries none -- `Cwd`, `Errno`, `Config`, `File::Spec::Functions` -- dies on
-a requirement perl's copy meets (`Carp version 1.54 required--this is only
-version 1.50`, `Cwd does not define $Cwd::VERSION--version check failed`).
-No requirement of the board's distributions, the four samples or `lib/`
-names one of them (measured s550f); each is raised when its shim is checked
-against that version's interface, not before (Fcntl 1.18, File::Spec 3.91
-and Socket 2.038 were, in s550f).  The text perl
+requirement of these three passes silently where perl dies.  `use feature
+VERSION;` with no list differs the other way: perl calls feature's import
+with nothing and dies `No features specified` (as for a bare `use
+feature;`); PCL runs it -- input perl refuses (rule 9).  Every shipped shim
+of a module perl 5.40.3 ships carries THAT perl's `$VERSION` (the s550f
+review ruling; the table is `Pl/t/core-deps-01.t` section 4), so a
+requirement perl's copy meets is met; what such a shim lacks of that
+version's interface fails at the missing function, loudly.  The text perl
 adds after a failed `use`, `BEGIN failed--compilation aborted at ...`, is not
 printed (the requirement's own message is).
 

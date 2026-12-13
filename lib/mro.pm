@@ -23,7 +23,7 @@ package mro;
 use strict;
 use warnings;
 
-our $VERSION = '1.29_01';
+our $VERSION = '1.29';
 
 # `use mro;` / `use mro 'c3';` — no-op (PCL is C3 already).  Not exported.
 sub import { }

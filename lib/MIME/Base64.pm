@@ -24,7 +24,7 @@ use strict;
 use warnings;
 use Exporter 'import';
 
-our $VERSION = '3.16';
+our $VERSION = '3.16_01';
 our @EXPORT    = qw(encode_base64 decode_base64);
 our @EXPORT_OK = qw(encode_base64url decode_base64url
                     encoded_base64_length decoded_base64_length);

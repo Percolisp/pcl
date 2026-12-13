@@ -17,4 +17,6 @@
 
 package B::Deparse;
 
+our $VERSION = '1.76';
+
 die "B::Deparse is not supported by PCL (it decompiles perl's op tree, which PCL does not have; see docs/not-supported.md \"B\")\n";

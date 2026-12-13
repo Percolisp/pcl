@@ -181,4 +181,64 @@ is_deeply(\%flag, {}, "no test file imports an installed-but-non-core module wit
     }
 }
 
+# ---- 4. every shipped shim of a module perl 5.40.3 ships carries THAT perl's
+# $VERSION (the s550f review ruling, s551).  PCL answers as perl 5.40.3
+# (*p-perl-version*), and `use Module VERSION` is checked (#1689), so a shim
+# whose $VERSION is absent or lower turns a valid program into a dead one at
+# its first line, where a shim missing one function of that version fails
+# only at that function.  The table is checked in: CI's perl is older and
+# cannot be asked.  A shim that is not in the table must be named in
+# %no_perl_version with its reason, so a new shim cannot arrive without one.
+# Where the running perl's Module::CoreList knows 5.040003, the table itself
+# is checked against it.
+{
+    my %perl_5_40_3 = (
+        'B' => '1.89', 'B::Deparse' => '1.76', 'Carp' => '1.54',
+        'Compress::Raw::Zlib' => '2.212', 'Config' => '5.040003', 'Cwd' => '3.91',
+        'Digest::MD5' => '2.58_01', 'Digest::SHA' => '6.04', 'Encode' => '3.21',
+        'English' => '1.11', 'Errno' => '1.38', 'Fcntl' => '1.18', 'File::Glob' => '1.42',
+        'File::Spec' => '3.91', 'File::Spec::Functions' => '3.91', 'Hash::Util' => '0.32',
+        'IO' => '1.55', 'IO::Handle' => '1.55', 'List::Util' => '1.63',
+        'MIME::Base64' => '3.16_01', 'Math::BigInt::Calc' => '2.003002', 'POSIX' => '2.20',
+        'PerlIO::encoding' => '0.31', 'Scalar::Util' => '1.63', 'Socket' => '2.038',
+        'Storable' => '3.32', 'Sub::Util' => '1.63', 'Test::More' => '1.302199',
+        'Time::HiRes' => '1.9777', 'attributes' => '0.36', 'autodie' => '2.37',
+        'bigint' => '0.67', 'bignum' => '0.67', 'bigrat' => '0.67', 'charnames' => '1.50',
+        'constant' => '1.33', 'diagnostics' => '1.40', 'mro' => '1.29',
+        'version' => '0.9930', 'warnings' => '1.70',
+    );
+    my %no_perl_version = (
+        'Clone'         => 'a CPAN module: perl does not ship it',
+        'Try::Tiny'     => 'a CPAN module: perl does not ship it',
+        'PerlIO::Layer' => "part of perl's PerlIO core: no file and no \$VERSION in perl",
+        'PCL::'         => "PCL's own namespace (the facts overlays, lib/PCL/Facts/)",
+    );
+    my @problems;
+    my %shim;
+    find(sub { $shim{ path_to_module(substr($File::Find::name, length("$root/lib/"))) } = $File::Find::name
+                   if /\.pm\z/ }, "$root/lib");
+    for my $m (sort keys %shim) {
+        my $want = $perl_5_40_3{$m};
+        if (!defined $want) {
+            push @problems, "$m: a shim in neither the table nor the exceptions"
+                unless $no_perl_version{$m} || grep { /::\z/ && index($m, $_) == 0 } keys %no_perl_version;
+            next;
+        }
+        open my $fh, '<', $shim{$m} or die "$shim{$m}: $!";
+        my $src = do { local $/; <$fh> };
+        close $fh;
+        my ($have) = $src =~ /^\s*(?:our\s+)?\$(?:\Q$m\E::)?VERSION\s*=\s*['"]?([\w.]+)/m;
+        push @problems, "$m: \$VERSION " . ($have // 'ABSENT') . ", perl 5.40.3's is $want"
+            if ($have // '') ne $want;
+    }
+    push @problems, map { "$_: in the table, but lib/ has no shim" } grep { !$shim{$_} } sort keys %perl_5_40_3;
+    if (my $cl = $Module::CoreList::version{5.040003}) {
+        push @problems, map { "$_: the table says $perl_5_40_3{$_}, Module::CoreList's 5.040003 says "
+                                  . ($cl->{$_} // 'undef') }
+                        grep { ($cl->{$_} // '') ne $perl_5_40_3{$_} } sort keys %perl_5_40_3;
+    }
+    is_deeply(\@problems, [], "every shim of a module perl 5.40.3 ships has that perl's \$VERSION (s550f review)")
+        or diag(join("\n", @problems));
+}
+
 done_testing();

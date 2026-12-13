@@ -267,7 +267,7 @@
 
 (p-line 26)
 
-(p-scalar-= mro::$VERSION "1.29_01")
+(p-scalar-= mro::$VERSION "1.29")
 
 (p-line 119)
 

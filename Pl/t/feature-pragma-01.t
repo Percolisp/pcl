@@ -50,7 +50,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 49;
+plan tests => 50;
 
 # ---- 1. the table is perl's -----------------------------------------------
 
@@ -432,6 +432,21 @@ PERL
     close $fh;
     is(run_cl($pl_file), scalar `perl $pl_file 2>&1`,
        'an own VERSION that passes @_ to SUPER:: / UNIVERSAL::VERSION: the args flatten (s550f review)');
+}
+# A shipped shim of a module perl 5.40.3 ships carries THAT perl's $VERSION
+# (the s550f review ruling; the static table is Pl/t/core-deps-01.t section
+# 4): requirements every perl since 5.36 meets run.  The expected text is
+# fixed -- CI's perl is older than the one PCL answers as.
+{
+    my ($fh, $pl_file) = tempfile(SUFFIX => '.pl', UNLINK => 1);
+    print $fh <<'PERL';
+use Cwd 3.0; use Carp 1.52; use POSIX 2.0 (); use Config 0; use Errno 1.0;
+use File::Spec::Functions 3.0; use Time::HiRes 1.97 ();
+print "ran, Config ", ($Config::VERSION == $] ? "is" : "is not"), " \$]\n";
+PERL
+    close $fh;
+    is(run_cl($pl_file), "ran, Config is \$]\n",
+       'core shims meet the requirements perl meets: perl 5.40.3\'s $VERSION each (s550f review)');
 }
 
 # The shim is gone: what loads is the REAL module, from perl's own lib.

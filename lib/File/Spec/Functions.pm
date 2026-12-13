@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: Artistic-1.0-Perl OR GPL-1.0-or-later
 
 package File::Spec::Functions;
+our $VERSION = '3.91';
 use strict;
 use File::Spec;
 
