@@ -112,3 +112,16 @@
 * The round: companion and board halves done and committed in its worktree (WIP 1-4); board on -144 = 733 / 150 /
   17 / 67 of 967, no verdict moved, 113,199 ok / 1,181 not ok (the #4643 flap files on their long face); the whole
   CPAN-R run is queued (exclusive), PWC-A and PWC-IN after it.
+
+## 07:51  THE ROUND s551r IS MERGED (`0f93e8de`, baselines and records only; its own full gate 382 / 12,930 PASS)
+* Numbers of -144, now in CLAUDE.md / STATUS.md / the board review doc (section 0g, with the batch status):
+  **CPAN-R 105 of 135 (77.8 %; files 360 of 426)** -- was 99 / 331: s550c over the whole sample; PWC-A 457 of 472,
+  PWC-IN 236 of 242, unchanged, every bucket 0; board 733 / 150 / 17 / 67 of 967 (no verdict moved), 113,199 ok /
+  1,181 not ok; companion quick 135 / 104 / 232, full 136 / 104 / 235 on the edited baselines, every mover of
+  -141 .. -144 attributed by one-file runs (DECIDED `## s551r`).
+* **#381 is a silent wrong since s550a, rare** (`h F` with a declared sub `h` and a class `F` runs `h("F")`; perl
+  calls `F->h`): triage 1 ordinary (#4793) + 115 rare.  #1932 closed with this merge (its four rows are out).
+* s550f had set its seven tasks `completed` in the LIVE store before its merge: main's verdict register failed on
+  6 CPAN-R rows (CLOSE-WITH-ROWS).  Set back to `in_progress` (`review/tasks-status.pl`); they close at its merge.
+  For the next brief: "a task is closed by the reviewing session at the merge" needs to be in the frame's words.
+* Worktrees: the round's and `s550/round7/sample-wt` removed.  s550f is on its three version-check fixes.
