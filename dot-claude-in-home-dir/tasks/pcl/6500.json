@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-13",
+   "description" : "FOUND s551a (Opus 5.5, 2026-12-13) by the reviewing session's probe (~/pcl-agent-scratch/s551/review/p-a/a4.pl lines 5 and 21) and reduced by s551a; PRE-EXISTING (main e02c741e prints the same).\n\nREPRODUCERS (perl 5.40.3 vs ./runpcl; base = tree):\n  sub T { \"t(@_)\" } print T + 1, \"\\n\"; print \"|\\n\";   perl: `t(1 ` newline `)` then `|`;  PCL: nothing, then `|`\n  sub ZZ ($) { $_[0] * 2 } print ZZ 4, 5; print \"\\n\"; perl: 85;  PCL: nothing (the newline only)\n  BEGIN { *Z = sub ($) { $_[0] * 2 } } print Z 4, 5;  perl: 85;  PCL: nothing\n  BEGIN { my $n = \"Y\"; *{\"main::$n\"} = sub () { 7 } } print Y + 1, \"\\n\";   perl: 8;  PCL: nothing (a computed `()` constant: the same slot, #4793's \"second sign\")\n  sub T { \"t(@_)\" } print T, \"\\n\";   perl = PCL: t()  (no argument: unaffected)\n\nWHAT HAPPENS: Pl::Environment::print_slot_handle asks only whether a declared name is a `()` TERM (the caller's _is_zero_arg_func / _word_is_declared_term); an all-caps word with the handle shape that is a declared sub WITH arguments (a list call, `($)`) answers \"handle\", so `print T + 1` prints `+1` to the handle T.  perl calls a known sub there.  Nothing on stderr.\n\nWHY RARE: an all-caps sub NAME given arguments right after print / printf / say; all-caps names are mostly `()` constants, which already take the term path.  Listed in docs/not-supported.md ns-begin-installed-parse \"Still silent\" (1).\nLABEL: silent wrong (rare)\n",
+   "found_by" : "review probe",
+   "frequency" : "rare",
+   "frequency_reason" : "an ALL-CAPS sub given arguments right after print / printf / say; the all-caps names real code uses there are `()` constants (the term path) or filehandles",
+   "id" : "6500",
+   "status" : "pending",
+   "subject" : "An ALL-CAPS word given arguments in print's HANDLE slot is read as a filehandle and prints nothing, also when the compiler KNOWS the sub: `sub T { \"t(@_)\" } print T + 1, \"\\n\";` (perl `t(1 \\n)`), `sub ZZ ($) { $_[0] * 2 } print ZZ 4, 5;` (perl 85)",
+   "triage" : "in",
+   "triage_reason" : "a wrong value with nothing on stderr, in ordinary-looking syntax; the fix is the print slot asking the prototype record whether the word is a known sub"
+}

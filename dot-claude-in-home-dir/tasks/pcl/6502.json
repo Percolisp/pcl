@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-13",
+   "description" : "FOUND s551a (Opus 5.5, 2026-12-13) while fixing the review's order-rule finding (the later of a glob alias and a named sub decides a call below both, ir-spec 5.2).\n\nREPRODUCER (perl 5.40.3 vs ./runpcl):\n  BEGIN { *V = sub () { 5 } }\n  my @a = (V + 1, \"x\"); print \"@a\\n\";      perl: 6 x     PCL: 1 x\n  sub V { \"called(@_)\" }\n  my @v = (V + 1, \"x\"); print \"@v\\n\";      perl: called(1 x)   PCL: called(1 x)\n(the same with `*{\"main::V\"}`).\n\nWHAT HAPPENS: the first call is PARSED as perl parses it since s551a (the `()` term: V() + 1), but perl folds a call of a constant sub into its value at compile time; the named definition below then redefines V (\"Constant subroutine V redefined\").  PCL calls V at run time and gets the redefined sub: \"called()\" + 1 = 1.  Nothing on stderr (the detector compares parses, not values).\n\nWHY RARE: a constant installed at BEGIN time AND redefined later in the same file, with a call between (perl itself warns twice).  Listed in docs/not-supported.md ns-begin-installed-parse \"Still silent\" (3).  Making it right means folding such a call to the value the BEGIN installed (the const-fold optimization does it for `use constant` only).\nLABEL: silent wrong (rare)\n",
+   "found_by" : "review probe",
+   "frequency" : "rare",
+   "frequency_reason" : "a BEGIN-installed constant redefined by a later named sub of the same file, called in between; perl warns \"Constant subroutine redefined\"",
+   "id" : "6502",
+   "status" : "pending",
+   "subject" : "A call BETWEEN a BEGIN-time `()` glob alias and a later named `sub` of the same name: perl INLINED the constant at that call (6 x), PCL calls the sub, redefined by then (1 x)",
+   "triage" : "in",
+   "triage_reason" : "a wrong value with nothing on stderr, but only in code perl itself warns about twice"
+}

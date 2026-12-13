@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-13",
+   "description" : "FOUND s551a (Opus 5.5, 2026-12-13) by the reviewing session's probe (~/pcl-agent-scratch/s551/review/p-a/a6.pl line 16); PRE-EXISTING (main prints 1 silently; since s551a member 1 the site is ANNOUNCED: `... (the parse gave that call arguments; perl reads it without)`).\n\nREPRODUCER:\n  BEGIN { eval \"sub HAS () { 1 }\" }\n  my $h = HAS + 1; print \"$h\\n\";     perl: 2    PCL: 1 + the detector's line\nThe idiom it stands for: conditional constants, `if (...) { eval \"sub HAS_X () { 1 }\" } else { eval \"sub HAS_X () { 0 }\" }` in a BEGIN.\n\nWHAT HAPPENS: the eval text runs at BEGIN time and defines HAS with `()`; the static parse reads only the `use` lines of a literal eval text (Pl::Parser::use_statements_of, s551a member 2: the text must be `use` statements alone) and the named-sub pre-scan never sees the text's subs.\n\nTHE SAME STATIC SHAPE as member 2 (a literal, non-interpolating eval text in a BEGIN body, at a position where it runs whenever the statement does -- Pl::Parser::begin_eval_literal): what is missing is feeding the fragment's `sub NAME (PROTO)` statements to the prototype registration at the BEGIN statement's site (the v2 sub pre-scan's add_prototype, with the BEGIN as the site).  Two branches of an `if` defining the same name with the SAME prototype agree, so the record is sound.  The review asked: one call away? No -- the sub pre-scan walks the file's own statements, not fragments; so LISTED (not-supported ns-begin-installed-parse \"Announced, not read\") and filed here.\n(The sibling the review raised with it -- a `use constant` inside such an eval text -- WAS one call away and is read since s551a: Parser2::_premerge_use_constant_prototypes walks use_statements_of.)\nLABEL: loud (rare: a literal eval text of prototyped sub definitions in BEGIN; announced by the detector since s551a)\n",
+   "found_by" : "review probe",
+   "frequency" : "rare",
+   "frequency_reason" : "a literal eval text defining prototyped subs in a BEGIN body; the CPAN conditional-constant idiom, seen in no sample program so far",
+   "id" : "6503",
+   "status" : "pending",
+   "subject" : "A literal eval text of prototyped `sub NAME (PROTO) {...}` definitions in a BEGIN body does not declare the prototype: `BEGIN { eval \"sub HAS () { 1 }\" }  my $h = HAS + 1;` prints 1 (perl 2); the detector announces it",
+   "triage" : "in",
+   "triage_reason" : "a wrong value, announced on stderr since s551a; the static shape is member 2's"
+}
