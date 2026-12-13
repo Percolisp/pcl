@@ -136,10 +136,14 @@ sub dist_copy {
 # (PCLDistPrereq::dist_perl_switches; the CPAN-R rule's AMENDMENT 1), read from
 # ROOT/REL: the reducer's candidate at COPY/REL runs as its original ran.  The
 # world has no PERL5LIB / PERL5OPT to carry (child_env deletes both).
+# EXTRA (s551f, the CPAN-D corpus): the lib/ directories of the distribution's
+# dependency closure, in closure order, AFTER its own (dist_inc_dirs' `extra`):
+# absolute, read in place -- only the distribution itself is copied.
 sub dist_command {
-    my ($cmd, $copy, $rel, $root) = @_;
+    my ($cmd, $copy, $rel, $root, $extra) = @_;
     $root //= $copy;
-    my @inc = map { $copy . substr($_, length $root) } PCLDistPrereq::dist_inc_dirs($root);
+    my @inc = map { index($_, "$root/") == 0 ? $copy . substr($_, length $root) : $_ }
+              PCLDistPrereq::dist_inc_dirs($root, extra => $extra || []);
     return (@$cmd, PCLDistPrereq::dist_perl_switches("$root/$rel", inc => \@inc), "$copy/$rel");
 }
 

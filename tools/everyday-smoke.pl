@@ -119,6 +119,18 @@
 #                       over what is left, and a `drifted:` line under the
 #                       files line counts what left.  tools/rosetta-corpus run
 #                       takes the pass and passes this (the run order of s548).
+#   --dist-inc FILE     (s551f; the dist layout only) the -I directories a
+#                       distribution's test files get AFTER its own t/lib and
+#                       lib -- THE ONE @INC RULE of the CPAN-D corpus: the lib/
+#                       of every distribution of its dependency closure, in
+#                       closure order -- on BOTH sides: a line `<area>/<Name>
+#                       TAB DIR TAB DIR ...` per distribution (no DIR: an empty
+#                       closure).  Each DIR is shown read-only to a confined
+#                       run.  A selected program whose distribution has no line
+#                       is an error, never a run without its dependencies.
+#   --strata FILE       (s551f; the dist layout only) a line `<area>/<Name> TAB
+#                       STRATUM` per distribution: the number is printed per
+#                       stratum too, `STRATUM: n of N`, under the files line.
 #
 # A NAMED CORPUS (s543o, task #2104) is a non-default --corpus with its own
 # --label, --baseline and --history: tools/rosetta-corpus run passes all three
@@ -161,7 +173,7 @@ my $MAX_READ = 64 * 1024 * 1024;
 # ------------------------------------------------------------------ options
 my %opt = (jobs => 2, timeout => 60, layout => 'flat');
 GetOptions(\%opt, qw(jobs=i timeout=i pcl=s corpus=s baseline=s outdir=s
-                     record history=s label=s bless-expect verify-with-perl list confine=s layout=s drifted=s help|h))
+                     record history=s label=s bless-expect verify-with-perl list confine=s layout=s drifted=s dist-inc=s strata=s help|h))
     or usage(2);
 usage(0) if $opt{help};
 if ($opt{layout} !~ /^(?:flat|dist)\z/) { print STDERR "everyday-smoke: --layout is flat or dist, not '$opt{layout}'\n"; exit 2 }
@@ -223,6 +235,14 @@ my $DRIFT = defined $opt{drifted} ? read_drifted($opt{drifted}, \@MEMBERS) : und
 my ($SELECTED, $IS_SUBSET) = select_programs(\@ALL, \@MEMBERS, \@ARGV);
 @$SELECTED = grep { !$DRIFT->{keys}{ $_->{key} } } @$SELECTED if $DRIFT;   # (one named by its key)
 if (!@$SELECTED) { print STDERR "everyday-smoke: nothing selected\n"; exit 2 }
+
+# THE CLOSURE'S -I DIRECTORIES and THE STRATA (s551f, the CPAN-D corpus): per
+# distribution, from the files tools/rosetta-corpus writes from its manifest.
+my $DIST_INC = defined $opt{'dist-inc'} ? read_group_table($opt{'dist-inc'}, '--dist-inc', $SELECTED) : undef;
+my $STRATA   = defined $opt{strata}     ? read_group_table($opt{strata}, '--strata', $SELECTED)       : undef;
+if ($STRATA && (my ($bad) = grep { @{ $STRATA->{$_} } != 1 } sort keys %$STRATA)) {
+    print STDERR "everyday-smoke: --strata $opt{strata}: $bad has no single stratum\n"; exit 2;
+}
 
 if ($opt{list}) { print "$_->{key}\n" for @$SELECTED; exit 0 }
 
@@ -324,7 +344,7 @@ sub dist_record {
 # `# args:`.
 sub program_argv {
     my ($cmd, $p, $work, $file) = @_;
-    return dist_command($cmd, $work, $p->{rel}, $p->{root}) if $p->{root};
+    return dist_command($cmd, $work, $p->{rel}, $p->{root}, $DIST_INC ? $DIST_INC->{ $p->{group} } : undef) if $p->{root};
     return (@$cmd, $file // $p->{path}, @{ $p->{args} });
 }
 
@@ -374,6 +394,29 @@ sub read_drifted {
     $n_all{ $_->{group} }++ for @$members;
     return { keys => \%keys, files => scalar(keys %keys), groups => scalar(keys %n_drift),
              groups_out => scalar(grep { $n_drift{$_} == $n_all{$_} } keys %n_drift) };
+}
+
+# --dist-inc FILE / --strata FILE (the dist layout's; s551f): -> { group =>
+# [FIELD...] }, a line `<area>/<Name> TAB FIELD ...` each (`#` lines are
+# comments).  Every selected program's distribution must have a line: one
+# without would run without its dependencies, or uncounted in its stratum.
+sub read_group_table {
+    my ($file, $what, $selected) = @_;
+    if (!$DIST) { print STDERR "everyday-smoke: $what is the dist layout's (--layout dist)\n"; exit 2 }
+    open my $fh, '<:raw', $file or do { print STDERR "everyday-smoke: $what $file: $!\n"; exit 2 };
+    my %t;
+    while (defined(my $l = <$fh>)) {
+        next if $l =~ /^\s*#/ || $l !~ /\S/;
+        chomp $l;
+        my ($g, @f) = split /\t/, $l;
+        if (exists $t{$g}) { print STDERR "everyday-smoke: $what $file names $g twice\n"; exit 2 }
+        $t{$g} = [grep { length } @f];
+    }
+    close $fh;
+    if (my ($p) = grep { !$t{ $_->{group} } } @$selected) {
+        print STDERR "everyday-smoke: $what $file has no line for $p->{group} (its program $p->{key})\n"; exit 2;
+    }
+    return \%t;
 }
 
 # A named program (a key or a path) may be any program of ALL; an AREA (or, in
@@ -430,7 +473,8 @@ sub spawn {
     # the bubblewrap prefix, with the confined world's environment (s544c).
     my @argv = @$cmd;
     if (defined $CONFINE) {
-        @argv = (prefix(work => $work, cache => $CONFINE, ro => [$ROOT, $CORPUS], cmd => $cmd), @$cmd);
+        @argv = (prefix(work => $work, cache => $CONFINE, ro => [$ROOT, $CORPUS, ($DIST_INC && $prog->{group} ? @{ $DIST_INC->{ $prog->{group} } || [] } : ())],
+                        cmd => $cmd), @$cmd);
         $env  = confined_env($env, $CONFINE);
     }
     my $pid = fork();
@@ -644,8 +688,16 @@ sub report {
         printf("drifted: %s of %s left F, %s (every file drifted) left N -- perl's own re-run moved; judged drifted, not run\n",
                $pl->($DRIFT->{files}, 'file'), $pl->($DRIFT->{groups}, 'distribution'), $pl->($DRIFT->{groups_out}, 'distribution'))
             if $DRIFT;
+        # THE STRATA (s551f, the CPAN-D corpus): the same count per stratum, under it.
+        my $strata = '';
+        if ($STRATA) {
+            my (%sn, %ss);
+            for my $g (@g) { my $s = $STRATA->{$g}[0]; $sn{$s}++; $ss{$s}++ if ($gsame{$g} // 0) == $gn{$g} }
+            printf("%s: %d of %d\n", $_, $ss{$_} // 0, $sn{$_}) for sort keys %sn;
+            $strata = join('', map { " $_=" . ($ss{$_} // 0) . "/$sn{$_}" } sort keys %sn);
+        }
         record_history($gs, scalar @g, { files => $n }, { files => $m }, $is_subset, $sha, $dirty,
-                       $DRIFT ? " drifted=$DRIFT->{files}/$DRIFT->{groups_out}" : '') if $opt{record};
+                       ($DRIFT ? " drifted=$DRIFT->{files}/$DRIFT->{groups_out}" : '') . $strata) if $opt{record};
         return $exit;
     }
     printf("\n%s: %d of %d identical to perl (%.1f %%) -- %s%s gen %s\n",

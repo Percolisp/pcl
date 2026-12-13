@@ -37,13 +37,16 @@ package PCLPaths;
 #
 #   cpanr_dir — the fourth, a random sample of pure-Perl CPAN distributions'
 #   own tests ($PCL_CPANR_DIR, else beside it; s547a).
+#
+#   cpand_dir — the fifth, CPAN distributions whose whole dependency closure is
+#   pure Perl ($PCL_CPAND_DIR, else beside it; s551f).
 use strict;
 use warnings;
 use Config;
 use Cwd ();
 use File::Basename qw(dirname);
 use Exporter 'import';
-our @EXPORT_OK = qw(perl_suite_t cache_root root root_of program_inc perl_builtin_inc_dirs rosetta_dir pwc_dir pwcin_dir cpanr_dir);
+our @EXPORT_OK = qw(perl_suite_t cache_root root root_of program_inc perl_builtin_inc_dirs rosetta_dir pwc_dir pwcin_dir cpanr_dir cpand_dir);
 
 # The t/ directory of the perl BUILD tree matching the running perl.
 #   1. $PCL_PERL_SUITE_T                      — explicit, always wins
@@ -234,6 +237,20 @@ sub cpanr_dir {
     my $env = $ENV{PCL_CPANR_DIR};
     return _trim_slashes($env) if defined $env && length $env;
     return cache_root() . '/cpanr';
+}
+
+# The fifth, a fourth KIND of program: CPAN distributions whose WHOLE dependency
+# closure is pure Perl, their own tests run with the closure on @INC (s551f;
+# docs/rosetta-plan.md section 10): `tools/rosetta-corpus --corpus cpand`.  Its
+# walk reads the fourth's frame, journal and kept tarballs (cpanr_dir); the
+# candidates' and dependencies' tarballs it fetches itself, its journal, the
+# admitted distributions and their dependencies live here.
+#
+#   $PCL_CPAND_DIR when it is set and non-empty, else <cache_root>/cpand
+sub cpand_dir {
+    my $env = $ENV{PCL_CPAND_DIR};
+    return _trim_slashes($env) if defined $env && length $env;
+    return cache_root() . '/cpand';
 }
 
 # The CONFINED runs' own cache root (s544c; tools/lib/PCLConfine.pm): a program

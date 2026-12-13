@@ -39,7 +39,9 @@ use TAP::Parser::SourceHandler::Perl ();
 # rule for every runner that runs a dist's test file: tools/run-dist-t.pl (the
 # board and its perl oracle), tools/board-timing.pl, and the corpus runner's
 # dist layout (tools/everyday-smoke.pl --layout dist, through
-# PCLEveryday::dist_command: the CPAN-R sample, tools/rosetta-corpus --corpus cpanr).
+# PCLEveryday::dist_command: the CPAN-R sample, tools/rosetta-corpus --corpus cpanr;
+# since s551f the CPAN-D sample, whose `extra` is the dependency closure's lib/
+# directories in closure order).
 #   dist_inc_dirs(DIST, no_dist_lib => 0|1, extra => [DIR...]) -> (DIR...)
 sub dist_inc_dirs {
   my ($dist, %a) = @_;
@@ -89,33 +91,221 @@ sub _first_line {
   return $buf =~ /(.*)/ ? $1 : undef;
 }
 
+# THE META READING (ONE reader for the requirements below and for the closure
+# of the fifth corpus, s551f): a distribution's `requires` by phase, from
+# META.json (core JSON::PP; its meta-spec 2 `prereqs`, or the 1.x keys a few
+# META.json files carry), else META.yml (core CPAN::Meta::YAML; the 1.x keys
+# `requires`, `build_requires`, and Module::Install's `test_requires`).  A
+# META.json that does not decode falls to META.yml (kind 3's reading of
+# "META.json, else META.yml").  Only `requires`: recommends, suggests,
+# configure and develop are never read.
+#   meta_prereqs(DIST) -> ({ runtime => {MOD => VERSION}, build => {...}, test => {...} }, FILE)
+#                         or (undef, why)
+my %V1_KEY = (runtime => 'requires', build => 'build_requires', test => 'test_requires');
+sub meta_prereqs {
+  my ($dist) = @_;
+  my $from_v1 = sub {
+    my ($meta) = @_;
+    return { map { my $r = $meta->{ $V1_KEY{$_} }; ($_ => (ref $r eq 'HASH' ? { %$r } : {})) } keys %V1_KEY };
+  };
+  if (-f "$dist/META.json" && open my $fh, '<:raw', "$dist/META.json") {
+    my $meta = eval { JSON::PP->new->utf8->decode(do { local $/; <$fh> }) };
+    if (ref $meta eq 'HASH') {
+      return ($from_v1->($meta), 'META.json') if ref $meta->{prereqs} ne 'HASH';
+      my %p;
+      for my $phase (keys %V1_KEY) {
+        my $r = ref $meta->{prereqs}{$phase} eq 'HASH' ? $meta->{prereqs}{$phase}{requires} : undef;
+        $p{$phase} = ref $r eq 'HASH' ? { %$r } : {};
+      }
+      return (\%p, 'META.json');
+    }
+  }
+  if (-f "$dist/META.yml") {
+    require CPAN::Meta::YAML;
+    my $y = eval { CPAN::Meta::YAML->read("$dist/META.yml") };
+    return ($from_v1->($y->[0]), 'META.yml') if $y && ref $y->[0] eq 'HASH';
+  }
+  return (undef, 'no META.json or META.yml that loads');
+}
+
 # The dist's requirements: { module => minimum version string ('0' = any) }.
 sub requirements {
   my ($dist) = @_;
   my %req;
-  my $add = sub {
-    my ($m, $v) = @_;
-    return if $m eq 'perl';
-    $v = '0' if !defined $v || $v eq '';
-    $req{$m} = $v if !exists $req{$m} || _vcmp($v, $req{$m}) > 0;
-  };
-  if (open my $fh, '<:raw', "$dist/META.json") {
-    my $meta = JSON::PP->new->utf8->decode(do { local $/; <$fh> });
-    my $pr = $meta->{prereqs} || {};
-    for my $phase (qw(runtime build test)) {
-      my $r = ($pr->{$phase} || {})->{requires} || {};
-      $add->($_, $r->{$_}) for keys %$r;
-    }
-  } elsif (-f "$dist/META.yml") {
-    require CPAN::Meta::YAML;
-    my $y = CPAN::Meta::YAML->read("$dist/META.yml") or return {};
-    my $meta = $y->[0] || {};
-    for my $key (qw(requires build_requires test_requires)) {
-      my $r = $meta->{$key} || {};
-      $add->($_, $r->{$_}) for keys %$r;
+  my ($p) = meta_prereqs($dist);
+  return \%req if !$p;
+  for my $phase (qw(runtime build test)) {
+    my $r = $p->{$phase};
+    for my $m (keys %$r) {
+      next if $m eq 'perl';
+      my $v = $r->{$m};
+      $v = '0' if !defined $v || $v eq '';
+      $req{$m} = $v if !exists $req{$m} || _vcmp($v, $req{$m}) > 0;
     }
   }
   return \%req;
+}
+
+# The requirements of the PHASES asked for, merged as one
+# CPAN::Meta::Requirements (core; it reads a range like ">= 1.2, < 2"):
+#   phase_requirements(DIST, PHASE...) -> (REQ, FILE, \@notes) or (undef, why)
+# A version string the module cannot read is taken as "any version" and noted.
+sub phase_requirements {
+  my ($dist, @phases) = @_;
+  my ($p, $file) = meta_prereqs($dist);
+  return (undef, $file) if !$p;
+  require CPAN::Meta::Requirements;
+  my $req = CPAN::Meta::Requirements->new;
+  my @notes;
+  for my $phase (@phases) {
+    my $r = $p->{$phase} or die "phase_requirements: '$phase' is not runtime, build or test\n";
+    for my $m (sort keys %$r) {
+      my $v = $r->{$m};
+      $v = '0' if !defined $v || $v eq '' || ref $v;
+      next if eval { $req->add_string_requirement($m, $v); 1 };
+      push @notes, "$phase requires $m '$v': not a version this reader takes; read as any version";
+      $req->add_minimum($m, 0);
+    }
+  }
+  return ($req, $file, \@notes);
+}
+
+# ── THE CLOSURE of the fifth corpus (s551f; the rule of the draw in
+# briefs-and-rules-for-claude-subagents/s551/s551f-prompt.md, clauses 2-3 and
+# 6; docs/rosetta-plan.md section 10) ────────────────────────────────────────
+# A candidate's requirements (its runtime, build and test `requires`) are
+# followed: a module the build's perl ships in a version that satisfies the
+# requirement is CORE and adds nothing; any other module is resolved to its
+# distribution through the pinned index, and that distribution's own RUNTIME
+# requirements are followed in turn, to the fixed point.  The closure is the
+# set of distributions reached (the candidate itself not counted), in the
+# order of THE ONE @INC RULE: breadth-first from the candidate, a level's
+# distributions by name.
+#
+#   closure(requires => REQ (the candidate's), self => PATH (the candidate's
+#           index path: a requirement resolving to it is the candidate's own),
+#           core => { MODULE => VERSION } (Module::CoreList of the perl),
+#           perl => VERSION (that perl, for a `perl` requirement),
+#           index => CODE(MODULE) -> PATH | undef,
+#           name => CODE(PATH) -> the distribution's name (the order's ties),
+#           dist => CODE(PATH) -> FACTS, max => N (too-large above it))
+#   FACTS = { requires => REQ (its runtime) | undef, fail => 'dep-fetch' |
+#             'dep-unpack' | undef, why => text, no_meta => 0|1,
+#             xs => [FILE...], build => WHY | undef }
+#   -> { order => [PATH...], depth => {PATH => N}, names => {PATH => NAME},
+#        edges => {PATH => [PATH...]}, facts => {PATH => FACTS},
+#        direct => {MODULE => PATH | undef}, unresolved => [[MODULE, WHO]],
+#        inline => [[WHO, MODULE]], perl_above => [[WHO, RANGE]],
+#        refusal => REASON | undef, culprits => [TEXT...], blame => [MODULE...] }
+#
+# THE REFUSAL is the first reason that applies, in clause 3's order with the
+# two the clause is silent on placed where a closure cannot be known
+# (@CLOSURE_REFUSALS).  BLAME names the candidate's DIRECT requirements whose
+# own part of the closure holds a culprit: the module a user `use`s that
+# makes the closure unfit (the build's road-map table).
+our @CLOSURE_REFUSALS = qw(unresolved dep-fetch dep-unpack xs-dep needs-build no-meta too-large perl-version);
+sub closure {
+  my (%a) = @_;
+  for my $k (qw(requires core perl index name dist max)) { die "closure: no $k\n" if !defined $a{$k} }
+  my (%depth, %names, %edges, %facts, %direct, %seen, @order, @unresolved, @inline, @perl_above);
+  # The modules of REQ (required by WHO) that are not core, noting perl and Inline.
+  my $need = sub {
+    my ($req, $who) = @_;
+    my @n;
+    for my $m (sort $req->required_modules) {
+      if ($m eq 'perl') {
+        push @perl_above, [$who, $req->requirements_for_module('perl')] if !$req->accepts_module('perl', $a{perl});
+        next;
+      }
+      push @inline, [$who, $m] if $m =~ /^Inline(?:::|\z)/;
+      next if exists $a{core}{$m} && $req->accepts_module($m, $a{core}{$m} // 0);
+      push @n, $m;
+    }
+    return @n;
+  };
+  my @front;
+  for my $m ($need->($a{requires}, 'the candidate')) {
+    my $p = $a{index}->($m);
+    $direct{$m} = $p;
+    if (!defined $p) { push @unresolved, [$m, 'the candidate']; next }
+    next if defined $a{self} && $p eq $a{self};
+    push @front, $p if !$seen{$p}++;
+  }
+  for (my $d = 1; @front; $d++) {
+    $names{$_} //= $a{name}->($_) for @front;
+    my @level = sort { $names{$a} cmp $names{$b} || $a cmp $b } @front;
+    @front = ();
+    for my $p (@level) {
+      $depth{$p} = $d;
+      push @order, $p;
+      my $f = $facts{$p} = $a{dist}->($p);
+      next if !$f->{requires};    # its own requirements cannot be read: refused below
+      my %e;
+      for my $m ($need->($f->{requires}, $names{$p})) {
+        my $q = $a{index}->($m);
+        if (!defined $q) { push @unresolved, [$m, $names{$p}]; next }
+        next if defined $a{self} && $q eq $a{self};
+        $e{$q} = 1 if $q ne $p;
+        push @front, $q if !$seen{$q}++;
+      }
+      $edges{$p} = [sort keys %e];
+    }
+  }
+  my %r = (order => \@order, depth => \%depth, names => \%names, edges => \%edges, facts => \%facts,
+           direct => \%direct, unresolved => \@unresolved, inline => \@inline, perl_above => \@perl_above);
+  # The culprit DISTRIBUTIONS (paths) of each reason, and the culprit texts.
+  my @by = (
+    [unresolved     => [], [map { "$_->[0] (required by $_->[1])" } @unresolved]],
+    ['dep-fetch'    => [grep { ($facts{$_}{fail} // '') eq 'dep-fetch' } @order]],
+    ['dep-unpack'   => [grep { ($facts{$_}{fail} // '') eq 'dep-unpack' } @order]],
+    ['xs-dep'       => [grep { @{ $facts{$_}{xs} || [] } } @order], [map { "$_->[1] (required by $_->[0])" } @inline]],
+    ['needs-build'  => [grep { !$facts{$_}{fail} && defined $facts{$_}{build} } @order]],
+    ['no-meta'      => [grep { !$facts{$_}{fail} && $facts{$_}{no_meta} } @order]],
+    ['too-large'    => [], @order > $a{max} ? [scalar(@order) . " distributions, more than $a{max}"] : []],
+    ['perl-version' => [], [map { "$_->[0] requires perl $_->[1]" } @perl_above]],
+  );
+  for my $b (@by) {
+    my ($why, $paths, $texts) = @$b;
+    next if !@$paths && !@{ $texts || [] };
+    $r{refusal}  = $why;
+    $r{culprits} = [(map { $names{$_} } @$paths), @{ $texts || [] }];
+    $r{blame}    = _blame(\%r, $why, $paths, $a{max});
+    last;
+  }
+  return \%r;
+}
+
+# The DIRECT requirements whose own part of the closure holds a culprit of WHY.
+sub _blame {
+  my ($r, $why, $paths, $max) = @_;
+  my %reach;
+  my $reach = sub {    # every path reachable from P, P included (a cycle is fine)
+    my ($p) = @_;
+    return $reach{$p} if $reach{$p};
+    my %s = ($p => 1);
+    my @todo = ($p);
+    while (defined(my $x = shift @todo)) { for my $y (@{ $r->{edges}{$x} || [] }) { push @todo, $y if !$s{$y}++ } }
+    return $reach{$p} = \%s;
+  };
+  my %who = map { ($_ => 1) } @$paths;    # culprit distributions
+  my %name_of = reverse %{ $r->{names} };
+  my @who_names = $why eq 'unresolved' ? map { $_->[1] } @{ $r->{unresolved} }
+                : $why eq 'xs-dep'       ? map { $_->[0] } @{ $r->{inline} }
+                : $why eq 'perl-version' ? map { $_->[0] } @{ $r->{perl_above} }
+                : ();
+  $who{ $name_of{$_} } = 1 for grep { defined $name_of{$_} } @who_names;
+  my @b;
+  for my $m (sort keys %{ $r->{direct} }) {
+    my $p = $r->{direct}{$m};
+    if (!defined $p) { push @b, $m if $why eq 'unresolved'; next }
+    if ($why eq 'too-large') { push @b, $m if keys %{ $reach->($p) } > $max; next }
+    push @b, $m if grep { $who{$_} } keys %{ $reach->($p) };
+  }
+  # the candidate's own requirement (an Inline module, a perl above this one) blames nothing beyond itself
+  push @b, map { $_->[1] } grep { $_->[0] eq 'the candidate' } @{ $r->{inline} } if $why eq 'xs-dep';
+  push @b, 'perl' if $why eq 'perl-version' && grep { $_->[0] eq 'the candidate' } @{ $r->{perl_above} };
+  my %u;
+  return [grep { !$u{$_}++ } @b];
 }
 
 sub _vcmp {

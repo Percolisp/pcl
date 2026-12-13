@@ -35,7 +35,8 @@ our @EXPORT_OK = qw(static_refusal static_words input_kind_refusal @INPUT_WORDS
                     $PERL_TIMEOUT $REBUILD_TIMEOUT $MAX_OUTPUT $ADDRESS_SPACE_KB $FILE_BLOCKS
                     corpus corpora pwc_candidate pwc_program_id order_key in_half plan_chunk
                     cpan_dist_name cpan_author cpanr_frame board_dist_names cpanr_unpack cpanr_kind
-                    tree_digest @CPANR_KINDS @CPANR_FILE_REASONS cpanr_dist_reason);
+                    tree_digest @CPANR_KINDS @CPANR_FILE_REASONS cpanr_dist_reason
+                    cpand_dep_facts);
 
 # ── THE SOURCE ─────────────────────────────────────────────────────────────
 # The pinned commit of the s493 clone (2026-09-20): every name and digest in
@@ -337,7 +338,8 @@ sub cpan_author {
 }
 
 # cpanr_frame(TEXT of 02packages.details.txt) ->
-#   ({ name => { name, path, packages, author } }, { header line key => value }, package lines)
+#   ({ name => { name, path, packages, author } }, { header line key => value }, package lines,
+#    { package => its path } (s551f: the fifth corpus resolves a module to its distribution by it))
 # Clause 1's tie rule: the path with the MOST package lines, ties by the
 # GREATER path in string order.
 sub cpanr_frame {
@@ -345,13 +347,14 @@ sub cpanr_frame {
     my ($head, $body) = split /\r?\n\r?\n/, $text, 2;
     die "cpanr_frame: no blank line after the header: not an 02packages file\n" if !defined $body;
     my %h = map { /^([A-Za-z-]+):\s*(.*?)\s*$/ ? ($1 => $2) : () } split /\r?\n/, $head;
-    my (%count, $lines);
+    my (%count, $lines, %pkg);
     for my $l (split /\r?\n/, $body) {
         next if $l !~ /\S/;
         my @f = split ' ', $l;
         die "cpanr_frame: a package line without three columns: '$l'\n" if @f != 3;
         $count{ $f[2] }++;
         $lines++;
+        $pkg{ $f[0] } = $f[2];
     }
     my %by;
     push @{ $by{ cpan_dist_name($_) } }, $_ for keys %count;
@@ -361,7 +364,7 @@ sub cpanr_frame {
         $c{$n} = { name => $n, path => $best, packages => $count{$best}, author => cpan_author($best),
                    paths => scalar @{ $by{$n} } };
     }
-    return (\%c, \%h, $lines // 0);
+    return (\%c, \%h, $lines // 0, \%pkg);
 }
 
 # The CPAN board's distribution NAMES (clause 3), from its list
@@ -499,6 +502,70 @@ sub cpanr_kind {
     }
     return ('non-core-dep', \@bad) if @bad;
     return (undef, []);
+}
+
+# ── THE FIFTH CORPUS, THE FOURTH KIND: CPAN DISTRIBUTIONS WHOSE WHOLE
+# DEPENDENCY CLOSURE IS PURE PERL (s551f; the rule of the draw in
+# briefs-and-rules-for-claude-subagents/s551/s551f-prompt.md, FIXED there
+# before anything was fetched; docs/rosetta-plan.md section 10) ─────────────
+# In code (the closure itself: PCLDistPrereq::closure):
+#   1  the frame and the order are the fourth corpus's (its pinned index, NOT
+#      re-fetched; sha256 of "cpanr-s547:<name>", half A); a CANDIDATE is a
+#      distribution kind 3's walk classified non-core-dep (its journal, its
+#      kept tarballs); past kind 3's 1,500 walked the walk goes on in the same
+#      order, fetching, each position judged by kind 3's static kind
+#      (cpanr_kind), to at most 4,000 walked.  A distribution on the CPAN board
+#      or in the CPAN-R corpus is refused by name (`board`, `cpanr`)
+#   2  the closure: the candidate's runtime, test and build requires; a module
+#      core in perl 5.40.3 at the required version adds nothing; any other is
+#      resolved through the pinned index and its distribution's RUNTIME
+#      requires followed, to the fixed point
+#   3  the closure is refused by the first reason that applies
+#      (PCLDistPrereq::@CLOSURE_REFUSALS); a dependency's static facts are
+#      cpand_dep_facts below
+#   4  the strata: M = a closure holding the distribution Moo, O = the rest;
+#      the first 60 admitted of each, at most two per author directory within
+#      a stratum
+#   5  a dependency's tarball by the index's path, one request at a time,
+#      retried once, its sha256 kept; unpacked by cpanr_unpack; its tests never run
+#   6  THE ONE @INC RULE: -I t/lib -I lib of the candidate, then the lib/ of
+#      every closure distribution in closure order, perl's side and PCL's alike
+#   7  admission per test file: kind 3's, the address space at 256 MB
+#   8  THE NUMBER: CPAN-D: n of N distributions identical to perl, files: f of F,
+#      M: n of N, O: n of N
+#   9  every execution of a fetched file confined, one PCL process at a time
+#
+# cpand_dep_facts(ROOT) -> { xs => [FILE...], build => WHY | undef }: a
+# dependency distribution's static facts (clause 3) on its unpacked tree.
+#   xs     its .xs / .c / .h files -- outside t/ and xt/, kind 3's reading of
+#          "anywhere" (a test's helper is not the module's)
+#   build  why it cannot be loaded from its lib/ without a build step: no lib/
+#          holding a .pm (its modules at the root by the classic layout, or
+#          none), a module GENERATED at build time (a `*.PL` under lib/, a
+#          `*.pm.PL` anywhere outside t/ and xt/), or a Makefile.PL / Build.PL
+#          that lists a non-empty PL_FILES / PL_files
+sub cpand_dep_facts {
+    my ($root) = @_;
+    my @files = _tree_files($root);
+    my (@xs, @pl);
+    for my $f (@files) {
+        my ($top) = $f =~ m{^([^/]+)/};
+        next if defined $top && ($top eq 't' || $top eq 'xt');
+        push @xs, $f if $f =~ /\.(?:xs|c|h)\z/;
+        push @pl, $f if $f =~ m{^lib/.+\.PL\z} || $f =~ /\.pm\.PL\z/;
+    }
+    my $listed;
+    for my $b ('Makefile.PL', 'Build.PL') {
+        next if !-f "$root/$b" || -l "$root/$b";
+        open my $fh, '<:raw', "$root/$b" or next;
+        my $t = do { local $/; <$fh> } // '';
+        close $fh;
+        $listed //= "its $b lists $1" if $t =~ /\b(PL_FILES|PL_files)\b\s*=>\s*\{\s*[^\s}]/;
+    }
+    my $build = !grep({ m{^lib/.+\.pm\z} } @files) ? 'no lib/ holding a .pm'
+              : @pl                                ? "a module generated at build time ($pl[0])"
+              :                                      $listed;
+    return { xs => \@xs, build => $build };
 }
 
 # A distribution tree's DIGEST (the manifest's per-distribution line, so
@@ -642,6 +709,37 @@ my %CORPUS = (
         title    => 'the MANIFEST of the third kind of program, a random sample of pure-Perl CPAN distributions\' own tests (tools/rosetta-corpus --corpus cpanr; docs/rosetta-plan.md section 9)',
         licence  => "CPAN distributions are their authors' text under their own licences",
     },
+    # THE FOURTH KIND (s551f): CPAN distributions whose WHOLE dependency closure
+    # is pure Perl, their own tests run with the closure on @INC.  select
+    # 'closure': the walk of clauses 1-7 above (cpand_dep_facts) over kind 3's
+    # candidates.  Beside the cpanr keys:
+    #   frame_from        the corpus whose pinned frame (checked against its
+    #                     manifest's header), journal and kept tarballs this one reads
+    #   walk_max          clause 1: at most N positions of the half walked
+    #   strata            clause 4: [NAME, the distribution a closure must hold], ...,
+    #                     [NAME] (every other admitted candidate)
+    #   stratum_size      clause 4: the first N admitted of each stratum; cap is per
+    #                     author directory WITHIN a stratum
+    #   max_closure       clause 3: `too-large` above N distributions
+    #   address_space_kb  clause 7: `ulimit -v` of the admission's and the drift
+    #                     pass's perl runs (kind 3 ran at $ADDRESS_SPACE_KB)
+    cpand => {
+        name => 'cpand', label => 'CPAN-D', area => 'cpand',
+        upstream => $CPANR_MIRROR, mirror => $CPANR_MIRROR, frame => $CPANR_FRAME, salt => $CPANR_SALT, frame_from => 'cpanr',
+        select => 'closure', layout => 'dist', walk_max => 4000, cap => 2, file_cap => 20,
+        strata => [['M', 'Moo'], ['O']], stratum_size => 60, max_closure => 40, address_space_kb => 262_144,
+        admit_timeout => 60, amendment => 1, half => { %PWC_HALF_A }, confine => 1, dir_fn => 'cpand_dir',
+        kind => 'the test files of CPAN distributions whose whole dependency closure is pure Perl (kind 3\'s non-core-dep'
+              . ' candidates; every runtime, build and test requires not core in this perl resolved through the pinned index,'
+              . ' each dependency\'s runtime requires followed: no XS, a lib/, no build step, a META, at most 40 distributions,'
+              . ' no perl above this one) -- dependencies unpacked, nothing built, no Makefile.PL / Build.PL is run;'
+              . ' each test file run from its distribution\'s root with the taint switch of its first line (as `make test`),'
+              . ' -I t/lib -I lib, then the lib/ of every closure distribution in closure order, no arguments, an empty STDIN',
+        manifest => 'baselines/cpand-corpus.tsv', causes => 'baselines/cpand-causes.tsv',
+        history  => 'baselines/cpand-history.tsv', outdir => '.cpand',
+        title    => 'the MANIFEST of the fourth kind of program, CPAN distributions whose whole dependency closure is pure Perl (tools/rosetta-corpus --corpus cpand; docs/rosetta-plan.md section 10)',
+        licence  => "CPAN distributions are their authors' text under their own licences",
+    },
 );
 sub corpus { my ($name) = @_; return defined $name ? $CORPUS{$name} : undef }
 sub corpora { return sort keys %CORPUS }
@@ -654,7 +752,13 @@ sub corpora { return sort keys %CORPUS }
 # programs; a walked corpus adds sample; a corpus of a KIND adds kind; the
 # CPAN-R corpus (s547a) adds frame, frame-updated, distributions and one
 #   # dist: <Name> TAB <frame path> TAB <tarball sha256> TAB <tree digest>
-# line per admitted distribution, read into $head{dist}{Name}).
+# line per admitted distribution, read into $head{dist}{Name}; the CPAN-D corpus
+# (s551f) adds dependencies and, per dependency distribution and per admitted
+# distribution's closure,
+#   # dep: <directory> TAB <frame path> TAB <tarball sha256> TAB <tree digest>
+#   # closure: <Name> TAB <stratum> TAB <directory> <directory> ... (closure order)
+# read into $head{dep}{directory} and $head{closure}{Name} = { stratum, deps }).
+
 sub read_manifest {
     my ($path) = @_;
     open my $fh, '<:raw', $path or return (undef, undef, "cannot read the manifest $path: $!");
@@ -668,7 +772,22 @@ sub read_manifest {
         }
         return (undef, undef, "$path line $.: a `# dist:` line needs Name, path, tarball sha256 and tree digest, TAB-separated")
             if $l =~ /^#\s*dist:/;
-        if ($l =~ /^#\s*(source|commit|perl|programs|kind|sample|frame|frame-updated|distributions):\s*(.*?)\s*$/) { $head{$1} = $2; next }
+        # (s551f, the fifth corpus) a dependency distribution and a candidate's closure
+        if ($l =~ /^#\s*dep:\s*(\S+)\t(\S+)\t([0-9a-f]{64})\t([0-9a-f]{64})\s*$/) {
+            return (undef, undef, "$path line $.: the dependency $1 is listed twice") if $head{dep}{$1};
+            $head{dep}{$1} = { path => $2, tarball => $3, tree => $4 };
+            next;
+        }
+        return (undef, undef, "$path line $.: a `# dep:` line needs its directory, path, tarball sha256 and tree digest, TAB-separated")
+            if $l =~ /^#\s*dep:/;
+        if ($l =~ /^#\s*closure:\s*(\S+)\t(\S+)\t(.*?)\s*$/) {
+            return (undef, undef, "$path line $.: the closure of $1 is listed twice") if $head{closure}{$1};
+            $head{closure}{$1} = { stratum => $2, deps => [split ' ', $3] };
+            next;
+        }
+        return (undef, undef, "$path line $.: a `# closure:` line needs Name, stratum and its dependencies (space-separated), TAB-separated")
+            if $l =~ /^#\s*closure:/;
+        if ($l =~ /^#\s*(source|commit|perl|programs|kind|sample|frame|frame-updated|distributions|dependencies):\s*(.*?)\s*$/) { $head{$1} = $2; next }
         next if $l =~ /^\s*#/ || $l !~ /\S/;
         my @f = split /\t/, $l, -1;
         return (undef, undef, "$path line $.: expected 4 tab-separated fields, got " . scalar(@f))

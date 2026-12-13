@@ -1,0 +1,34 @@
+# cpand-causes.tsv -- THE FOURTH KIND'S CAUSE TABLE, and the baseline of `tools/rosetta-corpus --corpus cpand run`
+# (s551f; docs/rosetta-plan.md section 10 "The fourth kind: CPAN distributions with a pure-Perl dependency closure").
+#
+# THIS FILE LISTS WHAT IS WRONG, like baselines/cpanr-causes.tsv: one row per admitted TEST FILE of the CPAN-D sample
+# (kind 3's non-core-dep candidates of the pinned 02packages.details.txt.gz, half A, in the order
+# sha256("cpanr-s547:<name>"), the walk going on to at most 4,000 positions; each candidate's WHOLE dependency
+# closure pure Perl -- its runtime, build and test requires not core in perl 5.40.3 resolved through the pinned
+# index, each dependency's runtime requires followed: no XS, a lib/, no build step, a META, at most 40
+# distributions, no perl above 5.40.3; two strata, M (the closure holds Moo) and O (the rest), the first 60
+# admitted of each, two per author directory within a stratum; its first 20 admitted test files, each run from its
+# distribution's root with -I t/lib -I lib and then the lib/ of every closure distribution in closure order, perl
+# and PCL alike) whose STDOUT or exit status under PCL is not perl's; a file that matches has NO row.  THE NUMBER
+# counts DISTRIBUTIONS: one row makes its distribution differ.  NAMES ONLY: a distribution's files are their
+# authors' text and, with their expected output, never enter this repository (`tools/rosetta-corpus --corpus cpand
+# build` walks the pinned frame; baselines/cpand-corpus.tsv holds names and digests).  A note is one line written
+# by hand -- never a pasted stderr line: PCL's complaints quote the program.
+#
+# COLUMNS (TAB-separated): the Rosetta cause table's five.
+#   area/Name/t/file  cpand/<Name>/t/<file>.t, the name in baselines/cpand-corpus.tsv
+#   verdict           DIFF | RC | TIMEOUT, as tools/everyday-smoke.pl decides it
+#   first-diff-line   the first differing STDOUT line; `-` for RC and TIMEOUT
+#   class             the FIRST-COMPLAINT class (`tools/rosetta-corpus --corpus cpand classify`;
+#                     docs/rosetta-plan.md section 3), one of: SILENT LOUD NOT-SUPPORTED DROPPED
+#                     MODULE-MISSING NOTICE TIMEOUT EXHAUSTED -- where the narrowing starts, not a cause
+#   cause             the board's grammar (docs/failure-cause-classes.md "The grammar"): `#N ...` an
+#                     OPEN task, `NS:<id> ...` a docs/not-supported.md id, `UNREDUCED #N ...` not
+#                     reduced yet -- task N names the file.  Pl/t/verdict-register-01.t checks every
+#                     KEY, the five fields, the class and the name: a typo fails the gate.
+#
+# ROWS CHANGE OR LEAVE BY EDIT, never by a re-bless (there is no --bless-baseline): the runner's
+# buckets, as for the Rosetta table (NEW exits 1; FIXED: edit the row out, citing the batch; MOVED:
+# re-attribute; UNEXPLAINED and STALE exit 1).
+#
+# area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause

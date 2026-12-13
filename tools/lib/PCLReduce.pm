@@ -102,7 +102,7 @@ sub run_text {
         dist_copy($g->{root}, $cwd);
         $file = "$cwd/$g->{rel}";
         _spew($file, $a{text});
-        @cmd = dist_command($side, $cwd, $g->{rel}, $g->{root});
+        @cmd = dist_command($side, $cwd, $g->{rel}, $g->{root}, $g->{inc});
     } else {
         $file = "$dir/$R->{name}.pl";
         _spew($file, $a{text});
@@ -411,6 +411,8 @@ sub ddmin {
 #   max_pcl / max_secs   the budget (PCL runs, wall seconds);  phase2  1 = phase 2 too
 #   group     (s547a) { root => a distribution's root, rel => 't/<file>.t' }: PROG is that
 #             distribution's test file, and every candidate runs in a copy of the distribution
+#             (s551f: inc => [DIR...], the closure's lib/ directories after its own -- the
+#             caller shows them to a confined run through `show`)
 sub reduce_program {
     my (%a) = @_;
     my $R = { %a, perl => $a{perl} // $^X, max_pcl => $a{max_pcl} // 200, max_secs => $a{max_secs} // 600,

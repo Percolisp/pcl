@@ -415,7 +415,7 @@ ok(!-e "$TMP/huge/corpus/h/huge.expect", 'the runner: and no expectation is writ
 # THE SECOND CORPUS (s544c): `--corpus pwc`, a WALKED sample -- the order of
 # SHA-256("<commit>:<path>"), the author cap, the PREFIX chunks, the stop.
 # =========================================================================
-is_deeply([corpora()], [qw(cpanr pwc pwcin rosetta)], 'corpora: the four descriptors (s547a: cpanr)');
+is_deeply([corpora()], [qw(cpand cpanr pwc pwcin rosetta)], 'corpora: the five descriptors (s547a: cpanr; s551f: cpand)');
 is(corpus('rosetta')->{label}, 'ROSETTA', 'the rosetta descriptor keeps its label');
 is(corpus('pwc')->{label}, 'PWC-A', 'the pwc descriptor: its result line is PWC-A');
 is(corpus('pwcin')->{label}, 'PWC-IN', 'the pwcin descriptor (s545d): its result line is PWC-IN');
@@ -1300,5 +1300,228 @@ like($co, qr{^# DRIFTED \(the run's drift pass; not run, not counted\): cpanr/\Q
      'cpanr drift: classify names each drifted file, not as NOT RUN');
 unlike($co, qr/^# NOT RUN: /m, 'cpanr drift: a drifted file is not a file that did not run');
 }   # SKIP: the cpanr build / run rows
+
+# =========================================================================
+# THE FOURTH KIND (s551f): `--corpus cpand` -- CPAN distributions whose WHOLE
+# dependency closure is pure Perl, their own tests run with the closure on
+# @INC.  NO NETWORK: a second synthetic mirror, and a synthetic KIND 3 WALK
+# (its frame, journal, kept tarballs and manifest header) written HERE: kind
+# 3 "walked" the first half of half A's positions, the CPAN-D walk goes on
+# past it by fetching from the mirror.
+# =========================================================================
+my $CPAND = corpus('cpand');
+is_deeply([@$CPAND{qw(label area select layout frame_from walk_max cap stratum_size max_closure file_cap admit_timeout address_space_kb confine salt)}],
+          ['CPAN-D', 'cpand', 'closure', 'dist', 'cpanr', 4000, 2, 60, 40, 20, 60, 262144, 1, 'cpanr-s547'],
+          'cpand: the descriptor carries the rule\'s numbers (4,000 walked, 60 a stratum, two per author, 40 a closure, 256 MB, confined)');
+is_deeply($CPAND->{strata}, [['M', 'Moo'], ['O']], 'cpand: the strata M (a closure holding Moo) and O (the rest)');
+is_deeply([@$CPAND{qw(frame salt)}, $CPAND->{half}], [@$CPANR{qw(frame salt)}, $CPANR->{half}], 'cpand: kind 3\'s frame, order and half');
+{
+    local $ENV{PCL_CPAND_DIR} = "$TMP/cpand-elsewhere/";
+    is(PCLPaths::cpand_dir(), "$TMP/cpand-elsewhere", 'cpand_dir: $PCL_CPAND_DIR wins');
+    local $ENV{PCL_CPAND_DIR} = '';
+    local $ENV{PCL_CACHE_DIR} = "$TMP/cache";
+    is(PCLPaths::cpand_dir(), "$TMP/cache/cpand", 'cpand_dir: else beside the module cache');
+}
+# A dependency's static facts (clause 3) on its tree.
+for my $c (['pure', { 'lib/Dep/P.pm' => "package Dep::P; 1;\n", 't/x.c' => "/* a test helper */\n" }, { xs => [], build => undef }],
+           ['xs', { 'lib/Dep/X.pm' => "1;\n", 'X.xs' => "/* */\n", 'ppport.h' => "/* */\n" }, { xs => ['X.xs', 'ppport.h'], build => undef }],
+           ['root', { 'Dep.pm' => "1;\n" }, { xs => [], build => 'no lib/ holding a .pm' }],
+           ['plgen', { 'lib/Dep/G.pm' => "1;\n", 'lib/Dep/Gen.pm.PL' => "1;\n" }, { xs => [], build => 'a module generated at build time (lib/Dep/Gen.pm.PL)' }],
+           ['plfiles', { 'lib/Dep/F.pm' => "1;\n", 'Makefile.PL' => "WriteMakefile(NAME => 'F', PL_FILES => { 'x.PL' => 'lib/F.pm' });\n" },
+            { xs => [], build => 'its Makefile.PL lists PL_FILES' }],
+           ['plfiles-empty', { 'lib/Dep/E.pm' => "1;\n", 'Makefile.PL' => "WriteMakefile(NAME => 'E', PL_FILES => {});\n" }, { xs => [], build => undef }]) {
+    my ($n, $files, $want) = @$c;
+    write_file("$TMP/depfacts/$n/$_", $files->{$_}) for keys %$files;
+    is_deeply(PCLRosetta::cpand_dep_facts("$TMP/depfacts/$n"), $want, "dependency facts: $n");
+}
+# THE ONE @INC RULE in the command (clause 6): the closure's directories after the distribution's own, absolute.
+make_path("$TMP/incd/Dist/lib", "$TMP/incd/Dist/t/lib", "$TMP/incd/deps/A/lib", "$TMP/incd/deps/B/lib");
+write_file("$TMP/incd/Dist/t/a.t", "print 1;\n");
+is_deeply([PCLEveryday::dist_command(['P'], '/copy', 't/a.t', "$TMP/incd/Dist", ["$TMP/incd/deps/B/lib", "$TMP/incd/deps/A/lib", "$TMP/incd/deps/none/lib"])],
+          ['P', '-I/copy/t/lib', '-I/copy/lib', "-I$TMP/incd/deps/B/lib", "-I$TMP/incd/deps/A/lib", '/copy/t/a.t'],
+          'dist_command: t/lib, lib of the copy, then the closure\'s lib/ in the order given, read in place (a missing one left out)');
+
+SKIP: {
+skip 'bubblewrap is not available: the cpand build / run rows are skipped (the descriptor confines)', 1 if !$CAN_CONFINE;
+my $M2 = "$TMP/cpand-mirror";
+my $K3 = "$TMP/cpand-k3";
+$ENV{PCL_CPANR_DIR} = $K3;
+# role => [module(s) it provides, dist name, author, files-or-undef (index only), kind 3's verdict when it walks it]
+sub dmeta {
+    my ($name, $req, $extra) = @_;
+    return JSON::PP->new->canonical->encode({ abstract => 'x', author => ['x'], dynamic_config => 0, generated_by => 'hand',
+        license => ['perl_5'], 'meta-spec' => { version => 2 }, name => $name, release_status => 'stable', version => '1.0',
+        prereqs => { runtime => { requires => { strict => 0, %{ $req || {} } } }, %{ $extra || {} } } });
+}
+sub dpm { my ($mod, $v) = @_; (my $f = "lib/$mod.pm") =~ s{::}{/}g; return ($f => "package $mod;\nsub v { '$v' }\n1;\n") }
+my %DS;
+my $cand = sub {
+    my ($role, $base, $author, $req, %f) = @_;
+    my $name = half_name($base, 1);
+    (my $mod = $name) =~ s/-/::/g;
+    $DS{$role} = { name => $name, author => $author, mods => [$mod], k3 => 'non-core-dep',
+                   files => { 'META.json' => dmeta($name, $req), dpm($mod, 'c'), 't/00-ok.t' => ok_t($name), %f } };
+};
+my $dep = sub {
+    my ($role, $base, $want_a, $mod, $files, $k3) = @_;
+    my $name = $base eq 'Moo' ? 'Moo' : half_name($base, $want_a);
+    $DS{$role} = { name => $name, author => 'DEPS' . uc($role), mods => [$mod], k3 => $k3 // 'no-tests', files => $files };
+};
+$cand->('ok', 'Cd-Ok', 'OKAY', { 'Dep::Pure' => 0 },
+        't/00-ok.t'   => ok_t('ok', "use Dep::Pure; use Dep::Leaf; print q(# ), Dep::Pure::v(), q( ), Dep::Leaf::v(), qq{\\n};\n"),
+        't/01-diff.t' => qq{use Dep::Pure; print "1..2\\nok 1\\nok 2 - ", Dep::Pure::v(), "\\n";\n});
+$cand->('moo', 'Cd-Moo', 'MOOER', { 'Moo' => '2.0' }, 't/00-ok.t' => ok_t('moo', "use Moo; print q(# ), Moo::v(), qq{\\n};\n"));
+$cand->('xs', 'Cd-Xs', 'XSER', { 'Dep::Mid' => 0 });
+$cand->('unres', 'Cd-Unres', 'UNRES', { 'No::Such::Mod' => 0 });
+$cand->('build', 'Cd-Build', 'BUILDER', { 'Dep::Build' => 0 });
+$cand->('nometa', 'Cd-Nometa', 'NOMETAD', { 'Dep::Nometa' => 0 });
+$cand->('perl', 'Cd-Perl', 'PERLER', { 'Dep::Newperl' => 0 });
+$cand->('fetch', 'Cd-Fetch', 'FETCHER', { 'Dep::Gone' => 0 });
+$cand->("cap$_", "Cd-Cap$_", 'CAPD', { 'Dep::Pure' => 0 }) for 1 .. 3;
+$cand->('cpanr', 'Cd-Cpanr', 'CPANRD', { 'Dep::Pure' => 0 });
+$cand->('board', 'Cd-Board', 'BOARDD', { 'Dep::Pure' => 0 });
+$cand->('core', 'Cd-Core', 'COREY', { 'Carp' => 0 });
+$DS{core}{k3} = 'admitted';
+$cand->('fails', 'Cd-Fails', 'FAILER', { 'Dep::Pure' => 0 }, 't/00-ok.t' => qq{print "1..1\\nnot ok 1\\n"; exit 1;\n});
+$DS{halfb} = { name => half_name('Cd-Bee', 0), author => 'BEED', mods => ['Cd::Bee'], k3 => 'non-core-dep',
+               files => { 'META.json' => dmeta('Cd-Bee', { 'Dep::Pure' => 0 }), dpm('Cd::Bee', 'b'), 't/00-ok.t' => ok_t('bee') } };
+$DS{k3cap} = { name => half_name('Cd-Capped', 1), author => 'CAPD', mods => ['Cd::Capped'], k3 => 'author-cap', files => undef };
+$dep->('pure', 'Dep-Pure', 1, 'Dep::Pure', { 'META.json' => dmeta('Dep-Pure', { 'Dep::Leaf' => '1.0' }), dpm('Dep::Pure', 'pure') });
+$dep->('leaf', 'Dep-Leaf', 0, 'Dep::Leaf', { 'META.json' => dmeta('Dep-Leaf', {}, { test => { requires => { 'Test::Never::Followed' => 0 } } }),
+                                             dpm('Dep::Leaf', 'leaf') });
+$dep->('moodist', 'Moo', 1, 'Moo', { 'META.json' => dmeta('Moo', {}), dpm('Moo', 'moo') });
+$dep->('mid', 'Dep-Mid', 1, 'Dep::Mid', { 'META.json' => dmeta('Dep-Mid', { 'Dep::Xs' => 0 }), dpm('Dep::Mid', 'mid') });
+$dep->('depxs', 'Dep-Xs', 1, 'Dep::Xs', { 'META.json' => dmeta('Dep-Xs', {}), dpm('Dep::Xs', 'x'), 'Xs.xs' => "/* xs */\n" }, 'xs');
+$dep->('depbuild', 'Dep-Build', 1, 'Dep::Build', { 'META.json' => dmeta('Dep-Build', {}), 'Build.pm' => "package Dep::Build; 1;\n" }, 'no-lib');
+$dep->('depnometa', 'Dep-Nometa', 1, 'Dep::Nometa', { dpm('Dep::Nometa', 'n') });
+$dep->('newperl', 'Dep-Newperl', 1, 'Dep::Newperl', { 'META.json' => dmeta('Dep-Newperl', { perl => '9.0' }), dpm('Dep::Newperl', 'np') });
+$dep->('gone', 'Dep-Gone', 1, 'Dep::Gone', undef, 'fetch');
+my @PKG2;
+for my $role (sort keys %DS) {
+    my $d = $DS{$role};
+    my $a = $d->{author};
+    $d->{path} = sprintf('%s/%s/%s/%s-1.0.tar.gz', substr($a, 0, 1), substr($a, 0, 2), $a, $d->{name});
+    push @PKG2, map { [$_, $d->{path}] } @{ $d->{mods} };
+    synth_tar("$M2/authors/id/$d->{path}", "$d->{name}-1.0", $d->{files}) if $d->{files};
+}
+my $FT2 = "File:         02packages.details.txt\nLine-Count:   " . scalar(@PKG2) . "\nLast-Updated: Sun, 13 Dec 2026 10:00:00 GMT\n\n"
+        . join('', map { sprintf("%-40s %s %s\n", $_->[0], '1.0', $_->[1]) } sort { $a->[0] cmp $b->[0] } @PKG2);
+make_path("$K3/frame");
+IO::Compress::Gzip::gzip(\$FT2 => "$K3/frame/02packages.details.txt.gz") or die;
+make_path("$M2/modules");     # (the mirror serves the index too: a failed fetch asks it whether it answers)
+IO::Compress::Gzip::gzip(\$FT2 => "$M2/modules/02packages.details.txt.gz") or die;
+my $FSHA2 = Digest::SHA->new(256)->addfile("$K3/frame/02packages.details.txt.gz", 'b')->hexdigest;
+# THE KIND 3 WALK: the first half of half A's positions, kind 3's verdicts, its kept tarballs.
+my @ORD2 = sort { ckey($a) cmp ckey($b) } grep { in_half($CPANR->{half}, ckey($_)) } map { $DS{$_}{name} } keys %DS;
+my %RO = map { ($DS{$_}{name} => $_) } keys %DS;
+my $K = int(@ORD2 / 2);
+my $jl = '';
+for my $p (1 .. $K) {
+    my $d = $DS{ $RO{ $ORD2[$p - 1] } };
+    my %r = (pos => $p, name => $d->{name}, path => $d->{path}, author => $d->{author}, verdict => $d->{k3});
+    if ($d->{files}) {
+        make_path("$K3/work/tarballs/" . ($d->{path} =~ s{/[^/]+\z}{}r));
+        system('cp', "$M2/authors/id/$d->{path}", "$K3/work/tarballs/$d->{path}") == 0 or die;
+        $r{tarball} = Digest::SHA->new(256)->addfile("$K3/work/tarballs/$d->{path}", 'b')->hexdigest;
+    }
+    $jl .= JSON::PP->new->canonical->encode(\%r) . "\n";
+}
+write_file("$K3/work/journal.jsonl", $jl);
+my $K3MAN = "$ROOT/baselines/cpanr-corpus.tsv";
+write_file($K3MAN, "# cpanr-corpus.tsv (test: kind 3's header)\n# frame: $FSHA2 modules/02packages.details.txt.gz\n"
+                   . "# dist: $DS{cpanr}{name}\t$DS{cpanr}{path}\t" . ('0' x 64) . "\t" . ('0' x 64) . "\n");
+write_file("$ROOT/baselines/cpan-board-dists.tsv", "# a board list\n$DS{board}{name}-1.0-0\tx\n");
+my $DD = "$TMP/cpand-dir";
+my @DB = ('--corpus', 'cpand', 'build', '--mirror', "file://$M2", '--file-cap', 2, '--admit-timeout', 5);
+my ($dbo, $dbrc) = tool(@DB, '--dir', $DD);
+is($dbrc, 0, 'cpand build: exit 0') or diag($dbo);
+like($dbo, qr/^frame: \S+ \(the cpanr corpus's, pinned by baselines\/cpanr-corpus\.tsv\), sha256 $FSHA2, /m, 'cpand build: kind 3\'s frame, by its manifest\'s pin');
+like($dbo, qr/^kind 3's walk: $K positions decided /m, 'cpand build: kind 3\'s walk read');
+my %W = map { my @f = split /\t/; ($f[1] => [@f[0, 3], $f[4] // '']) } grep { !/^#/ } split /\n/, slurp("$DD/WALK.tsv");
+is_deeply([sort { $W{$a}[0] <=> $W{$b}[0] } keys %W], \@ORD2, 'cpand build: WALK.tsv walks half A in kind 3\'s order, past kind 3\'s walk (the half ran out)');
+ok(!grep({ in_half($CPANR->{half}, ckey($_)) ? 0 : $W{$_} } map { $DS{$_}{name} } keys %DS), 'cpand build: no position of half B is walked');
+my %DW = (ok => 'admitted', moo => 'admitted', xs => 'xs-dep', unres => 'unresolved', build => 'needs-build', nometa => 'no-meta',
+          perl => 'perl-version', fetch => 'dep-fetch', cpanr => 'cpanr', board => 'board', fails => 'perl-fails');
+is($W{ $DS{$_}{name} }[1], $DW{$_}, "cpand build: $_ ($DS{$_}{name}) -> $DW{$_}") for sort keys %DW;
+is_deeply([map { $W{ $DS{$_}{name} }[1] } sort { ckey($DS{$a}{name}) cmp ckey($DS{$b}{name}) } qw(cap1 cap2 cap3)], ['admitted', 'admitted', 'author-cap'],
+          'cpand build: two admitted per author directory within a stratum, the third `author-cap`');
+like($W{ $DS{core}{name} }[1], qr/^(?:kind3:admitted|core-only)$/, 'cpand build: a distribution of core requirements only is not a candidate');
+is($W{ $DS{k3cap}{name} } && $W{ $DS{k3cap}{name} }[1], $W{ $DS{k3cap}{name} }[0] <= $K ? 'kind3:author-cap' : 'fetch',
+   'cpand build: a position kind 3 walked carries kind 3\'s verdict');
+ok(grep({ $W{$_}[0] > $K && $W{$_}[1] !~ /^kind3:/ } keys %W), 'cpand build: the walk went on past kind 3\'s, judging by kind 3\'s steps');
+my %CL = map { my @f = split /\t/; ($f[0] => \@f) } grep { !/^#/ } split /\n/, slurp("$DD/CLOSURES.tsv");
+my ($PN, $LN, $MN) = map { $DS{$_}{name} } qw(pure leaf moodist);
+is($CL{ $DS{ok}{name} }[5], "$PN $LN", 'cpand build: the closure in order, breadth-first (Dep::Pure, then the Dep::Leaf it requires)');
+is($CL{ $DS{ok}{name} }[2], 'O', 'cpand build: a closure without Moo is stratum O');
+is($CL{ $DS{moo}{name} }[2], 'M', 'cpand build: a closure holding Moo is stratum M');
+is_deeply([@{ $CL{ $DS{xs}{name} } }[6, 7]], [$DS{depxs}{name}, 'Dep::Mid'], 'cpand build: xs-dep two levels down, blamed on the direct requirement');
+like(slurp("$DD/corpus/cpand/$DS{ok}{name}/t/00-ok.t.expect"), qr/^# pure leaf$/m,
+     'cpand build: THE ONE @INC RULE -- the test file loaded both closure distributions from their lib/');
+is_deeply([sort map { s{.*/}{}r } glob("$DD/deps/*")], [sort map { "$_-1.0" } $PN, $LN, $MN], 'cpand build: DIR/deps holds the admitted closures\' dependencies only');
+my $REF = slurp("$DD/REFUSALS.tsv");
+like($REF, qr/^reason\txs-dep\t1$/m, 'cpand build: REFUSALS.tsv counts each reason');
+like($REF, qr/^module\tall\tDep::Mid\t1$/m, 'cpand build: and the modules that refuse the most closures');
+like($REF, qr/^culprit\tall\t\Q$DS{depxs}{name}\E\t1$/m, 'cpand build: and the culprit distributions');
+my $DI = slurp("$DD/BUILD-INFO");
+like($DI, qr/^strata\tM 1 \(SHORT: 60 asked\), O 3 \(SHORT: 60 asked\)$/m, 'cpand build: the strata, a short stratum said so');
+like($DI, qr/^closures-reaching-the-reserved-half\t\d+ candidates, 4 of them admitted$/m, 'cpand build: closures reaching a dependency of the reserved half, counted');
+ok(!-e "$DD/work/tarballs/T/TE/Test::Never::Followed", 'cpand build: a dependency\'s test requirements are never followed');
+unlike(join('', $dbo, $DI, slurp("$DD/WALK.tsv"), slurp("$DD/CLOSURES.tsv")), qr/\Q$DS{halfb}{name}\E/, 'cpand build: a candidate of half B is never named');
+# THE MANIFEST, verify, run, classify, reduce
+my $DMAN = "$ROOT/baselines/cpand-corpus.tsv";
+my ($dmo, $dmrc) = tool('--corpus', 'cpand', 'manifest', '--dir', $DD);
+is($dmrc, 0, 'cpand manifest: exit 0') or diag($dmo);
+write_file($DMAN, $dmo);
+like($dmo, qr/^# closure: \Q$DS{ok}{name}\E\tO\t\Q$PN\E-1\.0 \Q$LN\E-1\.0$/m, 'cpand manifest: a closure line, its stratum, its dependencies in order');
+like($dmo, qr/^# dep: \Q$PN\E-1\.0\t\Q$DS{pure}{path}\E\t[0-9a-f]{64}\t[0-9a-f]{64}$/m, 'cpand manifest: a dep line, its path, tarball and tree digests');
+like($dmo, qr/^# THE REFUSAL TABLE .*\n(?:#.*\n)*#   xs-dep\t1$/m, 'cpand manifest: the refusal table in its header');
+my ($dvo, $dvrc) = tool('--corpus', 'cpand', 'verify', '--dir', $DD);
+is($dvrc, 0, 'cpand verify: the build matches its manifest') or diag($dvo);
+my $depf = "$DD/deps/$PN-1.0/lib/Dep/Pure.pm";
+my $dept = slurp($depf);
+write_file($depf, $dept . "# touched\n");
+($dvo, $dvrc) = tool('--corpus', 'cpand', 'verify', '--dir', $DD);
+like($dvo, qr/^CHANGED the dependency \Q$PN\E-1\.0 \(tree digest /m, 'cpand verify: a changed byte of a dependency fails');
+write_file($depf, $dept);
+make_path("$DD/deps/Stray-1.0");
+($dvo, $dvrc) = tool('--corpus', 'cpand', 'verify', '--dir', $DD);
+like($dvo, qr/^EXTRA   \S+\/deps\/Stray-1\.0 /m, 'cpand verify: a dependency the manifest does not list fails');
+rmdir "$DD/deps/Stray-1.0";
+write_file("$ROOT/baselines/cpand-causes.tsv", $HEAD . "cpand/$DS{ok}{name}/t/01-diff.t\tDIFF\t2\tSILENT\tUNREDUCED #2104\n");
+write_file("$ROOT/baselines/cpand-history.tsv", "# cpand-history.tsv (test)\n# date\tsha\tgen\tsame\ttotal\tby-area\n");
+my ($dro, $drrc) = tool('--corpus', 'cpand', 'run', '--dir', $DD, '--pcl', $CFAKE, '--timeout', 10, '--outdir', "$TMP/cpand-out");
+like($dro, qr/^CPAN-D: 3 of 4 distributions identical to perl \(75\.0 %\) -- \S+ gen v2-TEST\nfiles: 4 of 5\n(?:drifted: .*\n)?M: 1 of 1\nO: 2 of 3$/m,
+     'cpand run: THE NUMBER, the files line, and the number per stratum') or diag($dro);
+is($drrc, 0, 'cpand run: exit 0 against its cause table');
+like($dro, qr/^drift: 5 admitted programs re-run once: .*--verify-with-perl/m, 'cpand run: the drift pass first');
+like(slurp("$TMP/cpand-out/DIST-INC.tsv"), qr{^cpand/\Q$DS{ok}{name}\E\t\Q$DD\E/deps/\Q$PN\E-1\.0/lib\t\Q$DD\E/deps/\Q$LN\E-1\.0/lib$}m,
+     'cpand run: the closure\'s lib/ directories from the manifest (the runner\'s --dist-inc)');
+is(slurp("$TMP/cpand-out/cpand/$DS{ok}{name}/t/00-ok.t.out"), slurp("$DD/corpus/cpand/$DS{ok}{name}/t/00-ok.t.expect"),
+   'cpand run: the command under test got the same -I directories (the stand-in loads the closure as perl did)');
+my ($dco) = tool('--corpus', 'cpand', 'classify', '--dir', $DD, '--outdir', "$TMP/cpand-out");
+like($dco, qr/^# distributions: 1 of 4 differ /m, 'cpand classify: the group rule');
+my ($dxo, $dxrc) = tool('--corpus', 'cpand', 'reduce', '--dir', $DD, '--outdir', "$TMP/cpand-out", '--pcl', $CFAKE, '--max-secs', 120);
+is($dxrc, 0, 'cpand reduce: exit 0') or diag($dxo);
+like($dxo, qr/^\Q$DS{ok}{name}\E\/t\/01-diff\.t (?:CONVERGED|BUDGET) SILENT: /m, 'cpand reduce: the differing file reduces with its closure on @INC (perl runs it clean)');
+($dvo, $dvrc) = tool('--corpus', 'cpand', 'verify', '--dir', $DD);
+is($dvrc, 0, 'cpand reduce / run: nothing written into the corpus or its dependencies') or diag($dvo);
+# The walk's bounds, resumable slices, the rule's numbers kept.
+my ($wo) = tool(@DB, '--dir', "$TMP/cpand-w", '--walk-max', $K);
+like(slurp("$TMP/cpand-w/BUILD-INFO"), qr/^walk-ended\tthe walk's bound: $K positions walked$/m, 'cpand build --walk-max: kind 3\'s positions only');
+my ($so1) = tool(@DB, '--dir', "$TMP/cpand-s1", '--stratum-size', 1);
+like(slurp("$TMP/cpand-s1/BUILD-INFO"), qr/^walk-ended\tthe strata are full: 1 admitted in each$/m, 'cpand build --stratum-size 1: the walk ends when both strata are full');
+my $DSL = "$TMP/cpand-sliced";
+my ($dso, $dsrc) = tool(@DB, '--dir', $DSL, '--slice', 1);
+my $dslices = 1;
+while ($dsrc == 3 && $dslices < 80) { ($dso, $dsrc) = tool(@DB, '--dir', $DSL, '--slice', 1); $dslices++ }
+is($dsrc, 0, "cpand build --slice: the walk ends after $dslices slices") or diag($dso);
+is(slurp("$DSL/WALK.tsv"), slurp("$DD/WALK.tsv"), 'cpand build: the sliced walk is the one-shot walk');
+is(slurp("$DSL/CLOSURES.tsv"), slurp("$DD/CLOSURES.tsv"), 'cpand build: closure for closure');
+($dso, $dsrc) = tool(@DB, '--dir', $DSL, '--stratum-size', 3);
+is($dsrc, 2, 'cpand build: a walk is continued only by the rule it began with');
+write_file($K3MAN, slurp($K3MAN) =~ s/$FSHA2/'f' x 64/er);
+($dso, $dsrc) = tool(@DB, '--dir', "$TMP/cpand-pin");
+like($dso, qr/pins f{64} -- not THE frame/, 'cpand build: a frame that is not the one kind 3\'s manifest pins is refused');
+}   # SKIP: the cpand build / run rows
 
 done_testing();
