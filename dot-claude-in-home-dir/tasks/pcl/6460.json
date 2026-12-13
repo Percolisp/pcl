@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-13",
+   "description" : "FILED s550f (Opus, 2026-12-13) by the companion bar of #2266.  The three files that `require \"../t/lib/common.pl\"` (lib/croak.t 225 rows; ../lib/strict.t 141 and ../lib/warnings.t 943, outside the default dirs) died at common.pl line 25 with `Can't identify pragma to test from file name ''` (#2266: `caller` at a required file's top level was empty).  Since s550f member 5 the caller is right and they reach the next line: `my ($tests, @prgs) = setup_multiple_progs(@w_files);` dies `Undefined subroutine &main::setup_multiple_progs called at common.pl line N` -- in every one of the three, on the s550f tree (scratch/s550f/legs/comp.log in the s550f worktree; the base dies at the caller line).\n\nCAUSE (a HARNESS cause, not a PCL behaviour): the companion runs a file with PCL's transpilable stub perl-tests/t/test.pl in the shadow t/ (tools/run-perl-suite.pl, the s316v layout).  The stub ports run_multiple_progs (#1652) with its own internal _setup_one_file, but not perl's public setup_multiple_progs(FILES) -> ($tests, @prgs) that common.pl calls (perl's t/test.pl line 1313).  After it, common.pl calls run_multiple_progs('', @prgs) with the record list.\n\nFIX SHAPE: the stub's setup_multiple_progs over a list of files, built from the existing _setup_one_file (rule 11), returning the count of tests and the records the stub's run_multiple_progs takes; then read what the three files do next (the record programs run as PCL children through PCLPERL, as run_multiple_progs's other users do).  A harness change: CLAUDE.md's WHAT TO RUN WHEN row (the full sweep + the companion --all --quick in the batch, baselines edited row by row).\n\nKEYED ON THIS TASK (re-keyed from #2266 by s550f): baselines/perl-suite-run.tsv lib/croak.t, baselines/perl-suite-fails.tsv lib/croak.t *summary*, baselines/row-shortfall.tsv t/lib/croak.t 225.",
+   "found_by" : "bar",
+   "frequency" : "rare",
+   "frequency_reason" : "no program is affected: three files of perl's own test suite, through PCL's own harness stub",
+   "id" : "6460",
+   "status" : "pending",
+   "subject" : "PCL's stub t/test.pl has no setup_multiple_progs: t/lib/common.pl's users (lib/croak.t, ../lib/strict.t, ../lib/warnings.t) produce no rows",
+   "triage" : "tooling",
+   "triage_reason" : "the companion's harness stub (perl-tests/t/test.pl) lacks a test.pl helper; no PCL behaviour is wrong"
+}

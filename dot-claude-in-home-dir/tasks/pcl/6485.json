@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-13",
+   "description" : "FILED s551 (the reviewing session, 2026-12-13) from the review probes of s550f (not its regression: main `8d189b89` and the s550f tree both do it).\n\nREPRODUCER (`~/pcl-agent-scratch/s551/review/p-f/f1h.pl`; perl -> main -> s550f tree):\n  my $v = eval { Getopt::Long->VERSION }; print defined $v ? $v : \"undef\", \" \", exists $INC{\"Getopt/Long.pm\"} ? \"loaded\" : \"no\", \"\\n\";\n  perl:  undef no        (UNIVERSAL::VERSION of an unloaded package is undef; nothing is loaded)\n  main:  the call died inside Getopt::Long's own VERSION (the defect s550f's review fix 1 removed) -- %INC says loaded\n  tree:  2.57 loaded\n  `eval { Cwd->VERSION(3); 1 }`: perl dies \"Cwd defines neither package nor VERSION--version check failed\", %INC no; PCL: ok, %INC loaded.\n  `No::Such::Class->VERSION`: undef on all three, no die.\n\nNOT REDUCED (no neighbour hunt): which step loads the module -- the method call's class lookup at run time, or the compiler when it sees a static class name -- is the first thing to find.\nLABEL: silent wrong (rare): a different value, no message.",
+   "found_by" : "review probe",
+   "frequency" : "rare",
+   "frequency_reason" : "a class-method call on a module the program never loaded is itself unusual; a program that probes `Module->VERSION` or `Module->can(...)` to test whether a module is PRESENT without loading it gets yes where perl says no",
+   "id" : "6485",
+   "status" : "pending",
+   "subject" : "A method call on a class NAME whose module is not loaded LOADS the module: `Getopt::Long->VERSION` answers 2.57 and sets %INC where perl answers undef and loads nothing",
+   "triage" : "in",
+   "triage_reason" : "core method resolution: PCL loads a module the program did not ask for; the answers of VERSION / can / isa on an unloaded class differ"
+}
