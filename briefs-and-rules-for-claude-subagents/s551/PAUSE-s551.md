@@ -157,3 +157,16 @@
 
 ## 08:57  CI of the MAIN-READY-145 push is GREEN (run 49078078003, `e02c741e` = code `cf7a20f2` + records)
 * The install matrix did not run (no path of its own touched).  The next merge may go.
+
+## 09:21  s551a PROBED EARLY (its four members have code; its sweep was running): one regression sent to it
+* My probes: `~/pcl-agent-scratch/s551/review/p-a/` a1..a6 (perl -> main -> tree).  Right: member 1's announcement
+  (one line per site, the term silent), member 2 (a2 / a3: the block call below a BEGIN `eval "use M"`; no pragma
+  leaks out of the text; an absent module's import does not displace the file's own sub), member 3's braced names,
+  member 4 (a5: main loops, tree = perl).
+* THE REGRESSION (a6 lines 9-11): `BEGIN { if (0) { *{"main::V2"} = sub () { 5 } } } sub V2 { ... } (V2 + 1, "x")`
+  -- main right, tree wrong; the bare `*V` spelling is wrong on main too.  The cause is the ORDER RULE, not the
+  condition: a named `sub NAME` later in the source than the glob assignment always decides the call below it
+  (it redefines the sub if the assignment ran).  Asked: one resolver for both facts by source position, guard row.
+* Not regressions, announced since member 1: `BEGIN { eval "use constant PI4 => 4" }` and
+  `BEGIN { eval "sub HAS () { 1 }" }` (the second is a frequent CPAN idiom) -- done if one call away, else listed
+  and filed.  If it lists them: (b) is the next candidate member of the family, read against the sample first.
