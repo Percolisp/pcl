@@ -39,3 +39,18 @@
     (grep not-supported.md BEFORE reading a difference as a finding) is there for exactly this.
 * The merge: rebase onto `ada04194` (records only, no conflict), fast-forward, the three task files #6402 #6403 #6480
   by name (`5ec09e89`), the listing (`a67106f0`).  The merge gate: see the next entry.
+
+## 02:32  THE MERGE GATE of -144 PASSED; records
+* `~/pcl-agent-scratch/s551/review/merge-gate-144.log` (END rc=0 02:31:54): gate **382 files / 12,930 rows PASS** (379 s),
+  ROSETTA 626 of 650, EVERYDAY 116 of 122 on both runs; both history rows committed (the script commits the Rosetta row
+  between the two recorded runs now, so the everyday `--record` no longer refuses on a dirty tree).
+* Rule 6: `use-base-phase-01.t` 49.9 s with its row 15, seventh slowest (`first-run-01.t` 263 s): the row stays.
+* Triage on the live store: 0 ordinary + 114 rare.  #6154 #6153 closed with their rows; #6372 stays open.
+* TWO OWED RULINGS WRITTEN (DECIDED `## s551`, the tasks): `%Config` stays PCL's own table (#1924, by a census: real code
+  misses only toolchain keys); #4793's detector silence is the harmless class keyed on the lookup's answer -- the design
+  (two members) is on the task and is the next fix brief's first member.
+* THE ROUND: not resumed on -143; restarted on -144 as **s551r** (`s551/s551r-start.md`, directory `s551/round8/`, ids
+  6485-6499): it takes the whole CPAN-R run too.  The old round's worktree `agent-ab32a21ee83c95c7e` and
+  `s550/round7/sample-wt` are removed once s551r has copied what it needs (round7 itself stays: it is the model).
+* NEXT for me: push, read CI, `s551/review/ci-heap/bisect.sh` on merged main (the #6480 threshold), launch s551r, archive
+  and remove s550c's worktree, the memory STATE line.
