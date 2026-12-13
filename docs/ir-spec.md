@@ -6511,6 +6511,13 @@ Two consequences a translator must implement or lose output:
     the stream error itself, never from re-reading C's errno after the
     failure (an allocation in between may have overwritten it, #1237).
     `getc` on any failing read is EBADF (perl's do_eof exit);
+  - `setsockopt` / `getsockopt` are setsockopt(2) / getsockopt(2) with LEVEL
+    and OPTNAME as given (s550f, #6146): a STRING OPTVAL is passed as its
+    bytes, anything else (a number -- a stringified one too, GH #18642 --,
+    undef) as a native int; `getsockopt` answers the bytes the call wrote
+    (`unpack("i", ...)` reads an int option); a failure is undef with `$!`.
+    Example: after `setsockopt($s, IPPROTO_IP, IP_TTL, 7)`, `unpack("i",
+    getsockopt($s, IPPROTO_IP, IP_TTL))` is 7;
   - the main program's RUN phase starts with `$! = 0` when the program came
     from a FILE that does not stop at `__END__` / `__DATA__` (perl's lexer
     read it to its end); a `-e` program keeps what its BEGIN blocks left;

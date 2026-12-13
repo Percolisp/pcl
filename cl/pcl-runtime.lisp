@@ -21044,10 +21044,10 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
             (box-set $@ (make-p-box (format nil "~A" e)))
             (return-from p-do *p-undef*)))
       (%p-with-file-frame (filename)
-        (if hook
-            (%p-do-hook filename hook)
-            ;; the file's scope is a match scope (#684)
-            (%p-match-scope (%p-do-path filename abs-path)))))))
+                          (if hook
+                              (%p-do-hook filename hook)
+                              ;; the file's scope is a match scope (#684)
+                              (%p-match-scope (%p-do-path filename abs-path)))))))
 
 
 
@@ -26579,42 +26579,72 @@ would consume, so it dies naming the stream (rule 12)."
   (%c-endnetent)
   1)
 
+(sb-alien:define-alien-routine ("setsockopt" %c-setsockopt) sb-alien:int
+  (fd sb-alien:int) (level sb-alien:int) (optname sb-alien:int)
+  (optval sb-sys:system-area-pointer) (optlen (sb-alien:unsigned 32)))
+
+(sb-alien:define-alien-routine ("getsockopt" %c-getsockopt) sb-alien:int
+  (fd sb-alien:int) (level sb-alien:int) (optname sb-alien:int)
+  (optval sb-sys:system-area-pointer) (optlen (* (sb-alien:unsigned 32))))
+
+(defun %p-sockopt-octets (optval)
+  "OPTVAL as perl's setsockopt hands it to the system call (pp_ssockopt): a
+   STRING's bytes as they are (pack(\"i\", 7), a struct linger); anything else
+   -- a number, undef -- a native int.  A wide character dies, as perl's
+   SvPVbyte does."
+  (let ((v (unbox optval)))
+    (if (or (stringp v) (p-vstring-p v))
+        (let* ((s (to-string v))
+               (o (make-array (length s) :element-type '(unsigned-byte 8))))
+          (dotimes (i (length s) o)
+            (let ((c (char-code (char s i))))
+              (when (> c 255) (p-die "Wide character in setsockopt"))
+              (setf (aref o i) c))))
+        (let ((o (make-array 4 :element-type '(unsigned-byte 8))))
+          (sb-sys:with-pinned-objects (o)
+            (setf (sb-sys:sap-ref-32 (sb-sys:vector-sap o) 0)
+                  (logand (truncate (to-number v)) #xffffffff)))
+          o))))
+
 (defun %p-setsockopt-impl (fh level optname optval)
-  "Perl setsockopt(SOCK, LEVEL, OPTNAME, OPTVAL).  Only SO_REUSEADDR (the one real
-   server code uses) is wired; others succeed as no-ops.  1 on success, '' + $!."
-  (declare (ignore level))
+  "Perl setsockopt(SOCK, LEVEL, OPTNAME, OPTVAL): setsockopt(2) with LEVEL and
+   OPTNAME as given and OPTVAL as %p-sockopt-octets packs it.  1 on success,
+   undef + $! on failure (s550f, #6146: only SO_REUSEADDR was wired and every
+   other option succeeded as a no-op -- core Net::Ping's IP_TTL / IP_TOS)."
   (let ((sock (%p-get-socket fh)))
     (unless sock (return-from %p-setsockopt-impl ""))
-    (handler-case
-        (progn
-          (when (= (truncate (to-number optname)) 2)        ; SO_REUSEADDR
-            (setf (sb-bsd-sockets:sockopt-reuse-address sock)
-                  (/= 0 (truncate (to-number optval)))))
-          1)
-      (error () (%pcl-save-errno) ""))))
+    (let ((buf (%p-sockopt-octets optval)))
+      (if (zerop (sb-sys:with-pinned-objects (buf)
+                   (%c-setsockopt (sb-bsd-sockets:socket-file-descriptor sock)
+                                  (truncate (to-number level))
+                                  (truncate (to-number optname))
+                                  (sb-sys:vector-sap buf) (length buf))))
+          1
+          (progn (%pcl-save-errno) *p-undef*)))))
 
 (defmacro p-setsockopt (fh level optname optval)
   "Perl setsockopt — bareword filehandle is auto-quoted."
   `(%p-setsockopt-impl (%p-fh-arg ,fh) ,level ,optname ,optval))
 
 (defun %p-getsockopt-impl (fh level optname)
-  "Perl getsockopt(SOCK, LEVEL, OPTNAME): return the option value packed as a
-   native int.  Only SO_REUSEADDR is wired; others read 0."
-  (declare (ignore level))
+  "Perl getsockopt(SOCK, LEVEL, OPTNAME): getsockopt(2) into a 256-byte buffer,
+   as pp_gsockopt does; the bytes the call wrote, as a byte string (an int
+   option reads back with unpack(\"i\", ...)).  undef + $! on failure (s550f,
+   #6146: only SO_REUSEADDR was wired, the LEVEL ignored, every other option
+   read 0)."
   (let ((sock (%p-get-socket fh)))
     (unless sock (return-from %p-getsockopt-impl ""))
-    (handler-case
-        (let ((v (if (= (truncate (to-number optname)) 2)
-                     (if (sb-bsd-sockets:sockopt-reuse-address sock) 1 0)
-                     0)))
-          ;; pack 'i' — native 4-byte int, little-endian on x86-64.
-          (let ((s (make-string 4 :initial-element #\Nul)))
-            (setf (char s 0) (code-char (logand v #xff))
-                  (char s 1) (code-char (logand (ash v -8) #xff))
-                  (char s 2) (code-char (logand (ash v -16) #xff))
-                  (char s 3) (code-char (logand (ash v -24) #xff)))
-            s))
-      (error () (%pcl-save-errno) ""))))
+    (let ((buf (make-array 256 :element-type '(unsigned-byte 8)
+                           :initial-element 0)))
+      (sb-alien:with-alien ((len (sb-alien:unsigned 32) 256))
+        (if (zerop (sb-sys:with-pinned-objects (buf)
+                     (%c-getsockopt (sb-bsd-sockets:socket-file-descriptor sock)
+                                    (truncate (to-number level))
+                                    (truncate (to-number optname))
+                                    (sb-sys:vector-sap buf)
+                                    (sb-alien:addr len))))
+            (%p-octets-string (subseq buf 0 (min len 256)))
+            (progn (%pcl-save-errno) *p-undef*))))))
 
 (defmacro p-getsockopt (fh level optname)
   "Perl getsockopt — bareword filehandle is auto-quoted."
@@ -33165,9 +33195,9 @@ would consume, so it dies naming the stream (rule 12)."
                 key (%p-require-guard
                      key (lambda ()
                            (%p-with-file-frame (key nil)
-                             (if hook
-                                 (%p-inc-hook-load key hook)
-                                 (p-load-module-cached abs-path))))))))
+                                               (if hook
+                                                   (%p-inc-hook-load key hook)
+                                                   (p-load-module-cached abs-path))))))))
     (cond ((null hook) (setf (gethash key *p-inc-table*) inc-value))
           ((not (third hook))
            (setf (gethash key *p-inc-table*) (second hook))))

@@ -16,8 +16,9 @@ filehandle layer lazily wraps a socket object in a cached bidirectional stream s
   itself errors — that is IO::Handle territory, separate feature).
 - `t/io/socket.t`'s server/client split uses real `fork`; our regression uses the
   single-process pattern instead. The perl-file fork parts stay gated on fork.
-- `getsockopt` only wires SO_REUSEADDR; UDP `send`/`recv` with an explicit peer
-  addr work but are lightly tested.
+- `setsockopt` / `getsockopt` are the system calls (s550f, #6146; before, only
+  SO_REUSEADDR was wired and every other option was a silent no-op reading 0).
+  UDP `send`/`recv` with an explicit peer addr work but are lightly tested.
 
 ---
 

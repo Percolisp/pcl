@@ -191,4 +191,26 @@ test_sock('a read after a refused non-blocking connect sets $! (sysread read rea
      $s = refused(); $! = 0; my $c = getc($s);
      print "getc ", defined $c ? "d" : "u", " ebadf=", ($! == EBADF ? 1 : 0), "\n";');
 
+# --- setsockopt / getsockopt are the system calls (#6146, s550f) -----------
+# Only SO_REUSEADDR was wired: every other option (Net::Ping's IP_TTL /
+# IP_TOS) succeeded as a silent no-op, getsockopt ignored the LEVEL and read
+# 0.  A number OPTVAL is a native int (a stringified one too, GH #18642), a
+# string its bytes; getsockopt answers the bytes the call wrote; a failure is
+# undef with $!.
+test_sock('setsockopt / getsockopt reach the system call (IP_TTL IP_TOS SO_KEEPALIVE TCP_NODELAY, a failure)',
+    'use Socket qw(:DEFAULT IPPROTO_IP IP_TTL IP_TOS SO_KEEPALIVE SO_LINGER IPPROTO_TCP TCP_NODELAY);
+     socket(my $s, PF_INET, SOCK_STREAM, getprotobyname("tcp")) or die;
+     sub get_i { unpack("i", getsockopt($s, $_[0], $_[1])) }
+     print "ttl ", (setsockopt($s, IPPROTO_IP, IP_TTL, 7) ? 1 : 0), " ", get_i(IPPROTO_IP, IP_TTL), "\n";
+     my $t = 9; my $str = "$t";
+     print "ttl-str ", (setsockopt($s, IPPROTO_IP, IP_TTL, $t) ? 1 : 0), " ", get_i(IPPROTO_IP, IP_TTL), "\n";
+     print "tos ", (setsockopt($s, IPPROTO_IP, IP_TOS, pack("I", 16)) ? 1 : 0), " ", get_i(IPPROTO_IP, IP_TOS), "\n";
+     print "keepalive ", setsockopt($s, SOL_SOCKET, SO_KEEPALIVE, 1), " ", get_i(SOL_SOCKET, SO_KEEPALIVE), "\n";
+     print "nodelay ", get_i(IPPROTO_TCP, TCP_NODELAY), " ", (setsockopt($s, IPPROTO_TCP, TCP_NODELAY, 1) ? 1 : 0), " ", get_i(IPPROTO_TCP, TCP_NODELAY), "\n";
+     print "linger ", length(getsockopt($s, SOL_SOCKET, SO_LINGER)), "\n";
+     $! = 0; my $r = setsockopt($s, 9999, 1, 1);
+     print "bad ", (defined $r ? "d" : "u"), " ", ($! ? 1 : 0), "\n";
+     $! = 0; my $g = getsockopt($s, 9999, 1);
+     print "bad-get ", (defined $g ? "d" : "u"), " ", ($! ? 1 : 0), "\n";');
+
 done_testing();
