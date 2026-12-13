@@ -64,3 +64,9 @@
   under `~/pcl-agent-scratch/wt-archive/` and removed with their branches.  Kept: s550f's, the round's, `s523c-2`
   (unmerged) and the README proposal's (`agent-acd6b3d9378d84f68`, waiting on the owner).  `s550/round7/sample-wt` goes
   when s551r has its own.
+
+## 02:45  the triage count was one short: #4793 is an ORDINARY silent wrong and was never labelled
+* `tools/task-triage.pl` reads the label from the task's text; #4793 (frequency ordinary, prints `7 7` for perl's `7 8`
+  with nothing on stderr, met by Data-Float `t/pow2.t`) said "silent wrong" only in lower case inside a sentence, so the
+  count read 0 after s550c's merge.  A `LABEL: silent wrong` line added: **1 ordinary (#4793) + 114 rare**; CLAUDE.md and
+  the memory line say so.  It is the first member of the next fix brief (its design is on the task).
