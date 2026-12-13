@@ -4410,7 +4410,18 @@ fully unrolled hash rounds were 538k and compiled in 755 MB).
 form under the cap that holds many non-local exits other than `eval` blocks --
 60 `local` blocks or 60 loops in one file-level scope compile in 573-700 MB;
 past ~100 they need more than the 1 GB heap.  Measured in task #6154 (what
-bounds the compile); counted by the runners' `exhausted N` line.
+bounds the compile); counted by the runners' `exhausted N` line.  **A sub
+body is bounded by what it holds too, not by its characters** (the s551
+review's probe at s550c's merge, `gen4.pl`: one sub whose unrolled rounds
+assign the same two lexicals in every round, `$a = ($a * 31 + N) % M; $c ^=
+...`): 368 rounds are a 63,665-char body, UNDER the cap, compiled at the
+default policy -- heap exhausted (so on the base); 700 rounds (120k, the cheap
+policy) compile in 570 MB and 1,000 (171k) in 797 MB, both identical to perl;
+1,400 rounds (240k, far under error 2's 600k) exhaust the heap at the cheap
+policy.  The 600k ceiling was measured on one generator; what bounds a body is
+most likely the assignments to one variable (the mechanism of #6153).  Listed,
+not filed: a generated, fully unrolled body is rare, and the real one of the
+sample (Digest::SHA::PurePerl) compiles.
 
 **Why the cap stays:** SBCL's register allocator grows superlinearly in form
 size; a 162k-char form OOMed a 1 GB heap outright.  The limit is never raised
