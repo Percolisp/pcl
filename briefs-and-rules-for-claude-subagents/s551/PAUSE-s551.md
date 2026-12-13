@@ -183,3 +183,8 @@
   #5518 got its numbers (PCL keeps a fifth of what perl keeps under a 2 GB cap, dies untidily).
 * NEXT: `s551/s551c-prompt.md` (the server passes the soak: #6521 #6523 #6522 #6520; v2-20100, ids 6540-6559).
 * OWED: CI read of this push; both worktrees removed (branch s551b-unsquashed goes with its worktree).
+
+## 12:06  s551c LAUNCHED (Opus; worktree `agent-aa6eca77926c8c9fd`); the two merged worktrees removed
+* Kept on purpose: the local branch `s551b-unsquashed` (the soak batch's WIP history; its content equals the
+  merged commit) -- delete it at the next clean-up.
+* A ROUND is owed after the next code merge (-145 and -146 are unrounded; s551c would be the third).
