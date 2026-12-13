@@ -404,16 +404,14 @@ from the review rounds".
 
 ## Test Status -- CURRENT NUMBERS
 
-**s551, 2026-12-13: main = MAIN-READY-145 `cf7a20f2` (generation v2-19900; s543 .. s550 merged -99 .. -145; -145 = s550f: `docs/session-log.md`).**  Gate
-**382 files / 12,952 rows `Result: PASS`**; full
+**s551, 2026-12-13: main = MAIN-READY-146 `0039940c` (generation v2-20000; s543 .. s551 merged -99 .. -146; -146 = s551a: `docs/session-log.md`).**  Gate
+**382 files / 12,971 rows `Result: PASS`**; full
 sweep **TOTAL passing 18,842**, GATE clean; corpus-diff population 111
 files; ir-conform 337 / 0; ir-host-leak 31; **EVERYDAY 116 of 122
-(95.1 %)**; **ROSETTA 626 of 650 (96.3 %; held out)**; **PWC-A 457 of 472 (96.8 %)** (confined; `docs/rosetta-plan.md` 7); **PWC-IN 236 of 242 (97.5 %)** (KIND 2: input scripts, no arguments, empty STDIN; section 8); **CPAN-R 105 of 135 distributions (77.8 %; files 360 of 426)** (KIND 3: pure-Perl CPAN distributions` own tests; ceiling about 85 %: `docs/method-review-s550.md`; section 9); **1 live IN silent wrong of ORDINARY code (#4793) + 116 of rare spellings** (`tools/task-triage.pl`; exit criterion 1 counts the FIRST);
+(95.1 %)**; **ROSETTA 626 of 650 (96.3 %; held out)**; **PWC-A 457 of 472 (96.8 %)** (confined; `docs/rosetta-plan.md` 7); **PWC-IN 236 of 242 (97.5 %)** (KIND 2: input scripts; section 8); **CPAN-R 105 of 135 distributions (77.8 %; files 360 of 426)** (KIND 3: CPAN distributions` own tests; ceiling about 85 %; section 9); **0 live IN silent wrongs of ORDINARY code + 119 of rare spellings** (`tools/task-triage.pl`; exit criterion 1 counts the FIRST); **SOAK (criterion 3, first run): the server FAILS (#6521 #6523)**;
 CPAN board (round s551r, on -144; loads with RECOVERY, 35 `*ABORT*` files): **733 PASS / 150 PARTIAL / 17 FAIL / 67 SKIP of 967 files, 113,199 ok / 1,181 not ok**; the companion (round s551r, on -144): `--all --quick` 135 OK / 104 XDIFF / 232 DIFF of 528, the full run 136 OK / 104 XDIFF / 235 DIFF, 0 NEW / 0 FIXED / 0 LOST; PPI `pcl` =
-`d4630fb3` (163 commits over upstream, 78 catalogued mis-lexes
-fixed at the source;  the PPI
-program is CLOSED: `docs/ppi-fix-at-source-s527.md` section 11).
-**THE MAIN LOOP since s545 is a sample of a KIND of real program** (`docs/method-review-s545.md`, `docs/DECIDED.md` `## s545`).  **IN FLIGHT (s551): s551a (#4793 #2610 #6156); notes: `briefs-and-rules-for-claude-subagents/s551/PAUSE-s551.md`.**  Line tracking costs a median
+`d4630fb3` (163 commits over upstream; the PPI program is CLOSED: `docs/ppi-fix-at-source-s527.md` 11).
+**THE MAIN LOOP since s545 is a sample of a KIND of real program** (`docs/method-review-s545.md`, `docs/DECIDED.md` `## s545`).  **IN FLIGHT (s551): s551c (#6521 #6523 #6522 #6520); notes: `briefs-and-rules-for-claude-subagents/s551/PAUSE-s551.md`.**  Line tracking costs a median
 +0.8 % on the bench (the counting loops +16 %: #5103) and +11 % emitted text
 (`docs/caller-implementation.md` "What it costs").  Known default-build limits
 flagged to the USER: `DESTROY` runs at program exit only; a filehandle that
@@ -523,6 +521,7 @@ of every entry (what it found, what it ruled) is in
 - `test-skip-registry.md`, `failure-cause-classes.md` — marking rows.
 - `tap-assertion-audit.md` — before touching `cl/pcl-test.lisp`.
 - `everyday-battery.md` — before quoting the EVERYDAY number.
+- `soak-test.md` — the soak test (`tools/soak.pl`), its pass criterion.
 - `cpan-board-failure-review-s521.md` — before picking a board batch or
   quoting a board number.
 - `test-infrastructure.md`, `sweep-bug-catalog.md`.

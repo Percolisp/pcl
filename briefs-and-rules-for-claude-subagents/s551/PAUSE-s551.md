@@ -170,3 +170,16 @@
 * Not regressions, announced since member 1: `BEGIN { eval "use constant PI4 => 4" }` and
   `BEGIN { eval "sub HAS () { 1 }" }` (the second is a frequent CPAN idiom) -- done if one call away, else listed
   and filed.  If it lists them: (b) is the next candidate member of the family, read against the sample first.
+
+## 12:05  s551a + s551b MERGED = MAIN-READY-146 (code `0039940c`, v2-20000; soak batch `f8bf286f`); merge gate 382 / 12,971 PASS
+* ROSETTA 626, EVERYDAY 116.  Records: session log `## Session s551`, DECIDED `## s551`, CLAUDE.md (39,955
+  characters), STATUS.md.  Closed #6156 #4882.  Triage: **0 ordinary silent wrongs** + 119 rare (criterion 1 met).
+* s551a's review fix made the prototype table a source-order chain of facts (`Pl::Environment::_sited_record`):
+  FLAGGED as added complexity; +2.0 % pl2cl on Test::More, nothing at run time.
+* THE SOAK'S FIRST RUN (`docs/soak-test.md`, `baselines/soak-baseline.tsv`): logproc PASS; objchurn PASS WITH
+  LISTED LIMITS (DESTROY 0 of 433 M objects; handles closed only when descriptors run out); THE SERVER FAILS:
+  #6521 (gensym rebuilds a stash to delete one key; re-measured: 4,000 calls 7.2 s, perl < 0.3 s), #6523 (garbage
+  not collected in time: heap exhausted after 1.56 M connections); #6522 rare (sockets pinned by a strong cache);
+  #5518 got its numbers (PCL keeps a fifth of what perl keeps under a 2 GB cap, dies untidily).
+* NEXT: `s551/s551c-prompt.md` (the server passes the soak: #6521 #6523 #6522 #6520; v2-20100, ids 6540-6559).
+* OWED: CI read of this push; both worktrees removed (branch s551b-unsquashed goes with its worktree).
