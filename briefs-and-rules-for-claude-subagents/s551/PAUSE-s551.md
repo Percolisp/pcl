@@ -1,0 +1,41 @@
+# s551 -- the running notes of the reviewing session (2026-12-13; newest at the bottom)
+
+## 02:10  START from `s550/resume-after-stop.md`
+* PPI pull request #459: no comment since ours of 2026-12-12 10:26 (the go-ahead on the maintainer's rebase).  Nothing to do.
+* CI: the last SIX pushes are green (49029812860 .. 49031954061), the three that were in progress at the stop included.
+  The #6480 row passed on them -- main needed 964 MB of the 1 GB heap, so a green run was luck, not a fix.
+* The box: up since the 21:00 reboot, no leg running, `HEAVY.holder` empty.  The owner at 02:2x: nobody else uses the
+  computer tonight -- the heavy queue's rules stay (slot 4 at 4 GB measured available), no browser is beside the legs.
+* The three stopped agents are NOT reachable by message from a new session ("no transcript"): each is resumed by a NEW
+  Opus 5.5 agent on its WAITING worktree, told to read its `STOP.md` first.  (The hand-over note already said so; the
+  memory line "resumed IN PLACE by SendMessage" holds only inside the session that launched the agent.)
+
+## 02:20  s550f RESUMED (a new Opus agent on `agent-a09788d414b77010f`, HEAD `98a2fbfe`)
+* Its order: member 4's `sysread` errno, member 5 from the design, the owed items of 1-3, the end bars, records.
+* Told at 02:5x: main is now `5ec09e89`; it takes generation **v2-19900** at its rebase (19700 is below main's 19800).
+
+## 02:25 - 02:55  s550c REVIEWED AND MERGED = MAIN-READY-144 (code `8b5e3ac7`, generation v2-19800)
+* It owed only its full gate, and main had only records since its base: the merge gate on merged main IS that gate
+  (the code is byte-identical to the measured `68ad06e4`).  So no agent was relaunched for it; the merge is mine.
+* MY PROBES, perl -> main -> tree (`~/pcl-agent-scratch/s551/review/p-c/`, one file per member):
+  - c1 (large constant literals: 34 kinds of leaf, a duplicate key, nested `[]` / `{}`, `qw`, `use constant`, a sub
+    returning the literal twice with eight kinds of mutation between): main refuses (a 100,329-char form), the tree is
+    identical to perl; 7 `p-const-tree` forms in the emission.
+  - c2 (two split bare blocks of 450 anonymous subs each: a `my` that shadows AND reads the outer one of its name, a
+    named sub and closures over the block's `my`s, an eval text that writes one, the same names again in the second
+    block, a file-level `my` of the name after it): main refuses (301,298 chars), the tree identical.
+  - c3b (70 eval blocks after one `my` of 8 lexicals, a closure, an eval text): main exhausts the heap, the tree
+    identical.  (c3, 4 lexicals: main passes too -- it did not reach the bug; kept as a meaning check.)
+  - c5 (26 vivification shapes through a `my` root): tree = main byte for byte.  Four lines differ from perl on BOTH:
+    a string / `""` / `0` root under strict lives (#2403, known) and `$_[0]->{a}{b} = 7` does not vivify the caller's
+    undef `my` (the `@_` aliasing listed in not-supported.md).  Nothing of s550c's.
+  - c4 (one 98 KB sub of unrolled rounds): **the cheap policy's ceiling depends on the body's SHAPE.**  368 rounds =
+    a 63,665-char body, under the cap, default policy: heap exhausted (main too); 700 (120k) 570 MB and 1,000 (171k)
+    797 MB compile and match perl; 1,400 (240k) exhaust at the cheap policy, far under the documented 600k.  No
+    regression (main exhausts from 368 up); LISTED with the numbers in `ns-form-above-64k`, not filed (rare).
+  - A FALSE ALARM OF MINE, written down so it is not repeated: the 1,000-round case printed
+    `1076846981537778883155373` where perl prints `1.07684698153778e+24` and I took it for a wrong of the cheap policy.
+    It is "integers are unbounded" (by design, listed) and a small sub prints the same on main.  The lookup order
+    (grep not-supported.md BEFORE reading a difference as a finding) is there for exactly this.
+* The merge: rebase onto `ada04194` (records only, no conflict), fast-forward, the three task files #6402 #6403 #6480
+  by name (`5ec09e89`), the listing (`a67106f0`).  The merge gate: see the next entry.
