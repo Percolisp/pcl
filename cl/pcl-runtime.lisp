@@ -48920,22 +48920,28 @@ would consume, so it dies naming the stream (rule 12)."
            (format nil "v~{~D~^.~}" (map 'list #'char-code (pcl::p-vstring-s u)))))
       (t (pcl::to-string u)))))
 
-(defun pl-VERSION (obj &optional req &rest args)
+(defun pl-VERSION (&rest args)
   "UNIVERSAL::VERSION.  The value is perl's: $CLASS::VERSION, a version
-   OBJECT's stringification (a plain string, never the object: #6330)."
-  (declare (ignore args))
-  (let* ((class (pcl::%pcl-invocant-class obj))
-         (raw   (and class (pcl::%p-symref-scalar-value
-                            (concatenate 'string class "::VERSION"))))
-         (have  (and raw (not (eq raw pcl::*p-undef*)) (pcl::unbox raw))))
-    (when req
-      (when (null have)
-        (pcl::p-die (format nil "~A does not define $~A::VERSION--version check failed"
-                            class class)))
-      (%p-version-check class (%p-version-text raw) (%p-version-text req)))
-    (cond ((null have) pcl::*p-undef*)
-          ((%p-version-object-p have) (pcl::make-p-box (%p-version-text have)))
-          (t (pcl::make-p-box have)))))
+   OBJECT's stringification (a plain string, never the object: #6330).
+   ARGS are flattened like isa / can / DOES (#3280): a class's own VERSION
+   that ends in `shift->SUPER::VERSION(@_)' or `UNIVERSAL::VERSION($c, @_)'
+   hands its @_ over as the raw vector, which was read as the requirement --
+   an EMPTY @_ too -- and died \"Invalid version format\" (s550f review)."
+  (%with-builtin-args (obj) args "UNIVERSAL::VERSION(sv, ...)"
+                      (let* ((flat  (pcl::%p-builtin-arg-list args))
+                             (req   (and (cdr flat) (second flat)))
+                             (class (pcl::%pcl-invocant-class obj))
+                             (raw   (and class (pcl::%p-symref-scalar-value
+                                                (concatenate 'string class "::VERSION"))))
+                             (have  (and raw (not (eq raw pcl::*p-undef*)) (pcl::unbox raw))))
+                        (when req
+                          (when (null have)
+                            (pcl::p-die (format nil "~A does not define $~A::VERSION--version check failed"
+                                                class class)))
+                          (%p-version-check class (%p-version-text raw) (%p-version-text req)))
+                        (cond ((null have) pcl::*p-undef*)
+                              ((%p-version-object-p have) (pcl::make-p-box (%p-version-text have)))
+                              (t (pcl::make-p-box have))))))
 
 (defun %p-version-dotted-p (text)
   "True when the version TEXT is dotted-decimal: a leading `v' or two dots."
@@ -48955,8 +48961,11 @@ would consume, so it dies naming the stream (rule 12)."
    else both as written -- universal_version's VNORMAL / VSTRINGIFY choice."
   (let ((hv (%p-version-parts have))
         (rv (%p-version-parts req)))
+    ;; perl's text, then the version text that is not one (rule 12: the die
+    ;; names what it was handed; perl's own message names nothing).
     (when (or (null hv) (null rv))
-      (pcl::p-die "Invalid version format (non-numeric data)"))
+      (pcl::p-die (format nil "Invalid version format (non-numeric data): ~S"
+                          (if hv req have))))
     (when (%p-version-less-p hv rv)
       (let ((dotted (%p-version-dotted-p req)))
         (pcl::p-die (format nil "~A version ~A required--this is only version ~A"

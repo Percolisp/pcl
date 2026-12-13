@@ -50,7 +50,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 48;
+plan tests => 49;
 
 # ---- 1. the table is perl's -----------------------------------------------
 
@@ -407,6 +407,31 @@ PERL
     close $fh;
     is(run_cl($pl_file), scalar `perl $pl_file 2>&1`,
        'use MODULE VERSION calls MODULE->VERSION(VERSION) after the load, before the import (#1689)');
+}
+# A class's OWN VERSION that hands its @_ on -- `shift->SUPER::VERSION(@_)`
+# (the shape of a widely used option parser) or `UNIVERSAL::VERSION($c, @_)`:
+# UNIVERSAL::VERSION took the raw @_ vector as the requirement, an EMPTY one
+# too, and died "Invalid version format" -- `use X 2.24 qw(...)` killed a
+# valid program at its first line (s550f review).  Its arguments flatten now,
+# like isa / can / DOES (#3280).
+{
+    my ($fh, $pl_file) = tempfile(SUFFIX => '.pl', UNLINK => 1);
+    print $fh <<'PERL';
+BEGIN { $INC{"VSup.pm"} = $INC{"VFun.pm"} = 1 }
+BEGIN { package VSup; require Exporter; our @ISA = ('Exporter'); our $VERSION = 2.57; our $req;
+        sub VERSION { $req = $_[1] if @_ > 1; shift->SUPER::VERSION(@_) }
+        sub import { shift; print "VSup import(@_)\n" } }
+BEGIN { package VFun; our $VERSION = '1.20'; sub VERSION { my $c = shift; UNIVERSAL::VERSION($c, @_) } }
+sub try_it { my $r = eval $_[0]; (my $e = $@) =~ s/ at .*//s;
+             print "$_[0]: ", ($e eq '' ? "r=$r" : $e), "\n" }
+try_it($_) for 'VSup->VERSION', 'VSup->VERSION(2.3)', 'use VSup 2.24 qw(:config no_ignore_case); 1',
+               'use VSup 2.3; 1', 'use VSup 99; 1', 'VFun->VERSION', 'VFun->VERSION(1.1)',
+               'VFun->VERSION(1.3)', 'UNIVERSAL::VERSION("VSup", 2)', 'UNIVERSAL::VERSION()';
+print "req=$VSup::req\n";
+PERL
+    close $fh;
+    is(run_cl($pl_file), scalar `perl $pl_file 2>&1`,
+       'an own VERSION that passes @_ to SUPER:: / UNIVERSAL::VERSION: the args flatten (s550f review)');
 }
 
 # The shim is gone: what loads is the REAL module, from perl's own lib.

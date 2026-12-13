@@ -7178,6 +7178,15 @@ version 1.63`; `eval "use 7; 1"` is false with `$@` = `Perl v7.0.0
 required--this is only v5.40.3, stopped …`; `no 5.006;` dies and `no 7;`
 passes.
 
+`UNIVERSAL::VERSION` (`pl-VERSION`) takes its arguments as a LIST and
+flattens it, like `isa` / `can` / `DOES` (#3280): a class's own `VERSION`
+that ends in `shift->SUPER::VERSION(@_)` or `UNIVERSAL::VERSION($c, @_)`
+hands its `@_` on as the raw vector, and that vector -- an empty one too --
+is not the requirement.  The requirement is the second flattened argument
+when there is one; none is perl's usage die `Usage: UNIVERSAL::VERSION(sv,
+...)`.  A version text that is not one dies with perl's text and the text it
+was handed: `Invalid version format (non-numeric data): "abc"` (rule 12).
+
 ### 9.1 The string-eval protocol (normative, s295)
 
 String eval must let the eval'd code *read and write* the enclosing
