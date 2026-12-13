@@ -83,7 +83,7 @@ session (three held for s551 only).  The order below is the order of value.
 ## Decisions that are the owner's (none blocks the three batches)
 * ~~Deep recursion~~ **RULED by the owner at the session's end: ON HOLD** -- about 15,000 calls deep is an
   acceptable limit; it stays listed (ns-deep-recursion); #1929 / #2113 go in no brief (DECIDED `## s551`).
-* ~~#2610~~ **RULED by the owner after the session's end: an OPT-IN FLAG on the `pcl` command, off by default**
+* ~~#2610~~ **RULED by the owner after the session's end: an OPT-IN FLAG on the `pcl` command, `--ask-perl-about-imports`, off by default**
   (never automatic: a `use` line can have side effects); the design to brief is on the task and in DECIDED `## s551`.
   A brief for it is a candidate for s552 (it covers the generated-constant and computed-re-export shapes).
 * The three decisions of `docs/method-review-s550.md` section 8; the README proposal (#5807); #6308; s550b's cost
