@@ -18,6 +18,7 @@
 # (the file-level reason covers it wholesale, as before #185).  It must be
 # hand-placed and justified by a MEASUREMENT that the row set is
 # nondeterministic; --bless-rows never invents it and never overwrites it.
+# s551r (2026-12-13, Opus 5.5, THE ROUND s551r on 5b51d05b = MAIN-READY-144 (code 8b5e3ac7, v2-19800)) -- TEN ROWS ADDED BY HAND (not a --bless-rows: the round edits baselines, it never re-blesses them from a run): mro/next_NEXT.t and mro/next_NEXT_utf8.t *summary* = s550e (MAIN-READY-143, #6331): row 4 now runs and fails (registered already) and PCL's TAP numbering shifts, the runner's renumbered summary row (~/pcl-agent-scratch/s551/round8/comp-full-suitelog/mro_next_NEXT.t.fails.tsv; one-file MR-142 XDIFF 1/0 -> MR-143 DIFF 1/1); op/signatures.t "else / elsif / for / foreach / if / unless / until / while does not swallow trailing comma" -- `eval 'sub ($x = KW, $y) {}'` must fail to compile and no longer dies (else / elsif since s543aa, MAIN-READY-123; the six others since s550a, MAIN-READY-141, #6148 member 2: a lone bareword in a paren list is its own string) = the file-level reason's rule-9 rows (NS:Error compatibility for invalid Perl input), as they were registered before s409.
 # s548b (2026-12-06, Opus 5.5) -- ONE STALE row LEFT BY HAND (not a --bless-rows): op/current_sub.t "__SUB__ returns undef in list context" (`is +()=__SUB__, 1`) = s548b #1956 (`+() = LIST` is a list assignment); the companion --all --quick on the s548b tree read the file STALE 11/0 (was XDIFF 10/1), its serial re-run a REAL MOVE, and so did the one-file run (~/pcl-agent-scratch/s548/s548b/logs/comp-quick-all.log, blessrows.log).
 # s543af (2026-12-01, Opus 5.5) -- ONE ROW ADDED BY HAND (what --bless-rows op/smartmatch.t measured, without its rewrite of these notes): op/smartmatch.t "undef ~~ $ov_obj does not match" diverges: the eval text's `~~' is read as `~ ~' (smart match is OUT) and `~' on the object (a class overloading `~~' / `""' / `eq', no fallback) now dies `Operation "~": no method found' as perl's `~' would; the row passed on nothing (scratch/s543af/logs/bless-smartmatch.log).
 # s543ac (THE ROUND on MAIN-READY-120 e7ba7cf6 = code 89ff243e, v2-17350) -- EDITED BY HAND (not a --bless-rows): run/fresh_perl.t "\# core dump in 20000716.007 (\#3516)" OUT = s543u (MAIN-READY-117: the program `"x" =~ /(\G?x)?/` passes; one-file MR-116 71/20 -> MR-117 72/19); class/field.t *summary* -> its 32 diverging rows = s543w (MAIN-READY-116: the file no longer dies after its third refused class form, every refused form is recovered and the file runs to its end; ~/pcl-agent-scratch/s543/round3/comp-quick-suitelog/class_field.t.fails.tsv, the keys by the runner's own projection).
@@ -349,9 +350,11 @@ mro/method_caching_utf8.t	[at t/mro/method_caching_utf8.t line 51]
 mro/method_caching_utf8.t	[at t/mro/method_caching_utf8.t line 53]
 mro/method_caching_utf8.t	[at t/mro/method_caching_utf8.t line 55]
 mro/method_caching_utf8.t	[at t/mro/method_caching_utf8.t line 59]
+mro/next_NEXT.t	*summary*
 mro/next_NEXT.t	... got the right value from Bar->foo
 mro/next_NEXT.t	... got the right value from Fuz->foo
 mro/next_NEXT.t	... got the right value using NEXT in a subclass of a C3 class
+mro/next_NEXT_utf8.t	*summary*
 mro/next_NEXT_utf8.t	... got the right value from Bᛆ->fಓ
 mro/next_NEXT_utf8.t	... got the right value from Fᶽ->fಓ
 mro/next_NEXT_utf8.t	... got the right value using NEXT in a subclass of a C3 class
@@ -992,6 +995,8 @@ op/signatures.t	do does not swallow trailing comma
 op/signatures.t	dump does not swallow trailing comma
 op/signatures.t	duplicate sig var names
 op/signatures.t	each does not swallow trailing comma
+op/signatures.t	else does not swallow trailing comma
+op/signatures.t	elsif does not swallow trailing comma
 op/signatures.t	endgrent does not swallow trailing comma
 op/signatures.t	endhostent does not swallow trailing comma
 op/signatures.t	endnetent does not swallow trailing comma
@@ -1017,6 +1022,8 @@ op/signatures.t	field does not swallow trailing comma
 op/signatures.t	fileno does not swallow trailing comma
 op/signatures.t	finally does not swallow trailing comma
 op/signatures.t	flock does not swallow trailing comma
+op/signatures.t	for does not swallow trailing comma
+op/signatures.t	foreach does not swallow trailing comma
 op/signatures.t	fork does not swallow trailing comma
 op/signatures.t	format does not swallow trailing comma
 op/signatures.t	formline does not swallow trailing comma
@@ -1053,6 +1060,7 @@ op/signatures.t	goto does not swallow trailing comma
 op/signatures.t	grep does not swallow trailing comma
 op/signatures.t	handle commonality in scalar parms # TODO can't handle commonaility
 op/signatures.t	hex does not swallow trailing comma
+op/signatures.t	if does not swallow trailing comma
 op/signatures.t	index does not swallow trailing comma
 op/signatures.t	int does not swallow trailing comma
 op/signatures.t	ioctl does not swallow trailing comma
@@ -1174,10 +1182,12 @@ op/signatures.t	uc does not swallow trailing comma
 op/signatures.t	ucfirst does not swallow trailing comma
 op/signatures.t	umask does not swallow trailing comma
 op/signatures.t	undef does not swallow trailing comma
+op/signatures.t	unless does not swallow trailing comma
 op/signatures.t	unlink does not swallow trailing comma
 op/signatures.t	unpack does not swallow trailing comma
 op/signatures.t	unshift does not swallow trailing comma
 op/signatures.t	untie does not swallow trailing comma
+op/signatures.t	until does not swallow trailing comma
 op/signatures.t	use does not swallow trailing comma
 op/signatures.t	utime does not swallow trailing comma
 op/signatures.t	values does not swallow trailing comma
@@ -1187,6 +1197,7 @@ op/signatures.t	waitpid does not swallow trailing comma
 op/signatures.t	wantarray does not swallow trailing comma
 op/signatures.t	warn does not swallow trailing comma
 op/signatures.t	when does not swallow trailing comma
+op/signatures.t	while does not swallow trailing comma
 op/signatures.t	write does not swallow trailing comma
 op/signatures.t	x does not swallow trailing comma
 op/sigsystem.t	*summary*

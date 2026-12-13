@@ -1,3 +1,4 @@
+# s551r (2026-12-13, Opus 5.5, THE ROUND s551r on 5b51d05b = MAIN-READY-144 (code 8b5e3ac7, v2-19800); EDITED BY HAND -- ~/pcl-agent-scratch/s551/round8/: the companion --all --quick and the full run (comp-quick*.log, comp-full*.log; the runner's serial re-run = parallel for every file below) and one-file runs --jobs 1 on MR-141 ac6cd842, MR-142 0d29f763, MR-143 ca8bceb9 (onefile/attr-{a,b}/, legs/attr-{a,b}.log); MR-140 = the last round's full run (s550r, round6)): OUT 17 -- op/while.t 12 13 14 15 (#1932, CLOSED with its rows) and re/pat_rt_report.t 72 (#1721) = s550b (MAIN-READY-142, #684); op/override.t 31 (#1870) and op/yadayada.t 34 = s550a (MAIN-READY-141, #6148 member 2); op/gv.t 23 and uni/gv.t 23 = s550a (#6311); op/gv.t 77 78 79 and uni/gv.t 61 = s550e (MAIN-READY-143, #6402; TIMEOUT files: the rows pass in the quick run, the full run and the one-file runs on MR-143 and main); uni/method.t 22 23 = s550e (#6331); op/ref.t 118 (#1826) and op/write.t 161 = s550e (the member not isolated).  IN 1 -- op/write.t 599 NS:ns-format-write (the 500-row window moved by one).  RE-KEYED 2 -- op/lexsub.t 18 19: produced since s550a and failing, #381 (was the closed #376 + #377 + #374).
 # s550e (2026-12-12, Opus 5.5, EDITED BY HAND -- one-file runs --jobs 1, base = the 86dd832f extraction vs the s550e tree, ~/pcl-agent-scratch/s550/s550e/comp.log; the brief's 13 files op/local.t op/glob.t io/open.t op/eval.t comp/require.t op/do.t op/magic.t io/errno.t io/socket.t op/method.t op/universal.t comp/use.t mro/next_method.t; ROW DIFF 2 FIXED / 0 NEW / 0 LOST): op/method.t 106/20 -> 108/18 -- PCL's rows 34 35 (`Can't locate object method "foo" via package "E::F"`, read from the kept TAP: the qualified name found nowhere now dies naming the method and ITS package, #6331) pass; the two rows LEAVE perl-suite-fails.tsv (their old causes, indirect-object syntax and #1433, were a number pairing: the rows have no name).
 # s550b (2026-12-12, Opus 5.5, EDITED BY HAND -- one-file runs --jobs 1, base = the b545ceb7 extraction vs the s550b tree 0dddfd38, ~/pcl-agent-scratch/s550/s550b/comp1-final.log; 32 files: the brief's 20, member 4's in-memory capture files of t/io, the files member 3's emission changed): OUT io/utf8.t 61 `getc returning non-utf8 after utf8` (#1710's in-memory bullet; FIXED by s550b member 4, #6240: an in-memory `<:utf8` handle decodes, so getc returns chr 256).  re/pat_advanced.t 716/71 -> 717/70 is its *rows-unstable* row (#1082, the `each` order), no edit; otherwise ROW DIFF 0 NEW / 0 LOST on both sides.
 # s550c (2026-12-12, Opus 5.5, EDITED BY HAND -- one-file runs --jobs 1, base = the cd9df666 extraction vs the s550c tree, ~/pcl-agent-scratch/s550/s550c/trt2.log, comp-optr-tree.out / comp-optr-base.out): op/tr.t 95 96 `RT #132608 len=0x12000` (+ count) OUT -- the two `RT #132608 len=0x12000` rows run: tr.t:494 builds a 73,801-char eval string and the run-form gate no longer counts string-literal text (#6154 face 1b), so it compiles and both rows pass as in perl; with them the `renumbered` *summary* row leaves (PCL's numbers are perl's again) and row 251's got is re-texted `not ok [PCL #249]` -> `not ok`.
@@ -3504,13 +3505,9 @@ op/gv.t	59	ok	not ok	[at t/op/gv.t line 202]	NS:ns-typeglob-internals (was #1664
 op/gv.t	61	ok	not ok	[at t/op/gv.t line 205]	NS:ns-typeglob-internals (was #1664)
 op/gv.t	63	ok	not ok	[at t/op/gv.t line 208]	NS:ns-typeglob-internals (was #1664)
 op/gv.t	74	ok	not ok	[at t/op/gv.t line 234]	NS:ns-typeglob-internals (was #1664)
-op/gv.t	77	ok	not ok	[at t/op/gv.t line 245]	NS:ns-typeglob-internals (was #1664)
-op/gv.t	78	ok	not ok	[at t/op/gv.t line 246]	NS:ns-typeglob-internals (was #1664)
-op/gv.t	79	ok	not ok	[at t/op/gv.t line 247]	NS:ns-typeglob-internals (was #1664)
 op/gv.t	83	ok	not ok	[at t/op/gv.t line 268]	NS:Warnings-gated diagnostics are absent (#221)
 op/gv.t	173	ok	not ok	[at t/op/gv.t line 508]	NS:ns-typeglob-internals (was #1664)
 op/gv.t	184	ok	not ok	[at t/op/gv.t line 564]	NS:ns-typeglob-internals (was #1664)
-op/gv.t	23	ok	not ok	[at t/op/gv.t line 97]	NS:ns-typeglob-internals (was #1664)
 op/gv.t	277	ok	(missing)	[perl \#128597] No crash when gp_free calls ckWARN_d	NS:ns-typeglob-internals (was #1664)
 op/gv.t	210	ok	(missing)	[perl \#1804] *$x assignment when $x is FAKE	NS:ns-typeglob-internals (was #1664)
 op/gv.t	200	ok	(missing)	[perl \#71254] assignment of globs to vars with pos	NS:ns-typeglob-internals (was #1664)
@@ -4135,8 +4132,8 @@ op/lexsub.t	112	ok	not ok [PCL #104]	my subs in anon subs are cloned	#376 + #377
 op/lexsub.t	13	ok	(missing)	our sub foo; applies to subsequent sub foo {}	#376 + #377 + #374 — the LEXICAL SUB family (`my sub` / `state sub` / `our sub`): the forward declaration, the lexical alias, the per-invocation clone and the rename's uncovered spellings
 op/lexsub.t	11	ok	not ok	our sub foo; makes lex alias for existing sub	#376 + #377 + #374 — the LEXICAL SUB family (`my sub` / `state sub` / `our sub`): the forward declaration, the lexical alias, the per-invocation clone and the rename's uncovered spellings
 op/lexsub.t	12	ok	not ok	our sub foo; makes lex alias for existing sub (amper)	#376 + #377 + #374 — the LEXICAL SUB family (`my sub` / `state sub` / `our sub`): the forward declaration, the lexical alias, the per-invocation clone and the rename's uncovered spellings
-op/lexsub.t	19	ok	(missing)	our sub symbol translation & meth names after print	#376 + #377 + #374 — the LEXICAL SUB family (`my sub` / `state sub` / `our sub`): the forward declaration, the lexical alias, the per-invocation clone and the rename's uncovered spellings
-op/lexsub.t	18	ok	(missing)	our sub symbol translation does not affect meth names	#376 + #377 + #374 — the LEXICAL SUB family (`my sub` / `state sub` / `our sub`): the forward declaration, the lexical alias, the per-invocation clone and the rename's uncovered spellings
+op/lexsub.t	19	ok	not ok [PCL #18]	our sub symbol translation & meth names after print	#381 -- s551r round: produced since s550a (MAIN-READY-141, #6148 member 2; MR-140 (missing) -> MR-141 not ok) and FAILS: `(h F)` after `our sub h` runs h("F") where perl's intuit_method calls F->h (t/op/lexsub.t:91 / :96); was keyed on the closed lexical-sub family (#376 + #377 + #374) while never produced
+op/lexsub.t	18	ok	not ok [PCL #17]	our sub symbol translation does not affect meth names	#381 -- s551r round: produced since s550a (MAIN-READY-141, #6148 member 2; MR-140 (missing) -> MR-141 not ok) and FAILS: `(h F)` after `our sub h` runs h("F") where perl's intuit_method calls F->h (t/op/lexsub.t:91 / :96); was keyed on the closed lexical-sub family (#376 + #377 + #374) while never produced
 op/lexsub.t	9	ok	not ok	our sub visible inside itself after decl	#376 + #377 + #374 — the LEXICAL SUB family (`my sub` / `state sub` / `our sub`): the forward declaration, the lexical alias, the per-invocation clone and the rename's uncovered spellings
 op/lexsub.t	10	ok	not ok	our sub visible inside itself after decl (amper)	#376 + #377 + #374 — the LEXICAL SUB family (`my sub` / `state sub` / `our sub`): the forward declaration, the lexical alias, the per-invocation clone and the rename's uncovered spellings
 op/lexsub.t	14	ok	not ok [PCL #13]	our sub with proto	#376 + #377 + #374 — the LEXICAL SUB family (`my sub` / `state sub` / `our sub`): the forward declaration, the lexical alias, the per-invocation clone and the rename's uncovered spellings
@@ -4322,7 +4319,6 @@ op/override.t	23	ok	not ok [PCL #9]	``	#1870
 op/override.t	34	ok	not ok [PCL #18]	`` does not ignore &CORE::GLOBAL::readpipe aliased to a constant	#1870
 op/override.t	30	ok	not ok [PCL #14]	constant inlining does not undo "use subs" on keywords	#1870
 op/override.t	36	ok	not ok [PCL #20]	keywords respect global constant overrides	#1870
-op/override.t	31	ok	not ok [PCL #15]	no crash with CORE::GLOBAL::do stub	#1870
 op/override.t	22	ok	not ok [PCL #8]	qx	#1870
 op/override.t	24	ok	not ok [PCL #10]	qx	#1870
 op/override.t	16	ok	(missing)	rcatline	#1870
@@ -4500,7 +4496,6 @@ op/ref.t	36	ok	not ok	Scalar dereference	#1823 — a dereference of `*STDOUT{IO}
 op/ref.t	40	ok	not ok	Scalar dereference	#1823 — a dereference of `*STDOUT{IO}` / `*STDERR{FORMAT}` must be perl's FATAL naming the kind: probed, `${*STDOUT{IO}}` dies "Not a SCALAR reference" and `@{*STDOUT{IO}}` "Not an ARRAY reference" in perl 5.40.3 while PCL LIVES (probes/misc1.pl F1/F2).  The GLOB-slot half of #1628's wrong-kind-dereference family
 op/ref.t	109	ok	not ok	[at t/op/ref.t line 313]	NS:`DESTROY` called by garbage collector — line 313 is `main::isnt (ref shift, 'HASH')` INSIDE a `DESTROY` sub, so the row runs only if the destructor runs when perl runs it
 op/ref.t	117	ok	not ok	[at t/op/ref.t line 371]	#1826 — lines 371/372 are `\(@fuu)` / `\(1,@fuu,@baa)`, the distributive backslash over a parenthesised list.  PROBED (scratch/s473t6a/probes/backslash-list.pl): PCL and perl 5.40.3 agree on all four shapes in isolation, so these rows fail on the FILE's state after the line-335 drop aborts its form (#1433's blast radius).  NOT isolated further in s473t6a
-op/ref.t	118	ok	not ok [PCL #121]	[at t/op/ref.t line 372]	#1826 — lines 371/372 are `\(@fuu)` / `\(1,@fuu,@baa)`, the distributive backslash over a parenthesised list.  PROBED (scratch/s473t6a/probes/backslash-list.pl): PCL and perl 5.40.3 agree on all four shapes in isolation, so these rows fail on the FILE's state after the line-335 drop aborts its form (#1433's blast radius).  NOT isolated further in s473t6a
 op/ref.t	131	ok	(missing)	[at t/op/ref.t line 483]	#1826 — `my $x = doit $object "FOO";` (indirect object with a SCALAR invocant AND arguments) is a ruled DROP at ref.t line 335, and the drop aborts the form: perl rows 131-141 and 255-257 are never produced.  NS:Indirect object syntax (#399)
 op/ref.t	132	ok	(missing)	[at t/op/ref.t line 489]	#1826 — `my $x = doit $object "FOO";` (indirect object with a SCALAR invocant AND arguments) is a ruled DROP at ref.t line 335, and the drop aborts the form: perl rows 131-141 and 255-257 are never produced.  NS:Indirect object syntax (#399)
 op/ref.t	133	ok	(missing)	[at t/op/ref.t line 502]	#1826 — `my $x = doit $object "FOO";` (indirect object with a SCALAR invocant AND arguments) is a ruled DROP at ref.t line 335, and the drop aborts the form: perl rows 131-141 and 255-257 are never produced.  NS:Indirect object syntax (#399)
@@ -5386,10 +5381,6 @@ op/vec.t	32	ok	not ok	err msg when modifying read-only refs	NS:Error compatibili
 op/warn.t	26	ok	not ok	!SvOK tied $@ that returns ref is used	NS:Warnings-gated diagnostics are absent (#221) -- the rows count and match the text of a `warn` that reaches $SIG{__WARN__}; see also NS:`$SIG{__DIE__}` and `$SIG{__WARN__}` handler invocation
 op/warn.t	21	ok	not ok	Wide character in warn (not print)	NS:Warnings-gated diagnostics are absent (#221)
 op/warn.t	22	ok	not ok	warn stringifies in the absence of $SIG{__WARN__}	NS:Warnings-gated diagnostics are absent (#221)
-op/while.t	12	ok	not ok	[at t/op/while.t line 112]	#1932 -- `$`` / `$&` / `$'` after a `while (/.../g)` loop exits: perl leaves the LAST successful match's pre/post-match, PCL leaves the failed attempt's
-op/while.t	13	ok	not ok	[at t/op/while.t line 112]	#1932 -- `$`` / `$&` / `$'` after a `while (/.../g)` loop exits: perl leaves the LAST successful match's pre/post-match, PCL leaves the failed attempt's
-op/while.t	14	ok	not ok	[at t/op/while.t line 112]	#1932 -- `$`` / `$&` / `$'` after a `while (/.../g)` loop exits: perl leaves the LAST successful match's pre/post-match, PCL leaves the failed attempt's
-op/while.t	15	ok	not ok	[at t/op/while.t line 121]	#1932 -- `$`` / `$&` / `$'` after a `while (/.../g)` loop exits: perl leaves the LAST successful match's pre/post-match, PCL leaves the failed attempt's
 op/while.t	26	ok	not ok	[perl \#72406] segv with do{}until CONST where const is not folded	NS:Error compatibility for invalid Perl input -- `do{}until CONST` where the constant is not a compile-time constant is rejected by perl
 op/write.t	400	ok	(missing)	#400	NS:`format` / `write` report formatting -- the file aborts at `Undefined subroutine &main::formline`
 op/write.t	8	ok	not ok [PCL #9]	#8	NS:`format` / `write` report formatting -- the file aborts at `Undefined subroutine &main::formline`
@@ -5531,6 +5522,7 @@ op/write.t	479	ok	(missing)	\#79532 - formline coerces its arguments	NS:`format`
 op/write.t	595	ok	(missing)	^ format with glob copy	NS:`format` / `write` report formatting -- the file aborts at `Undefined subroutine &main::formline`
 op/write.t	596	ok	(missing)	^ format with glob copy	NS:`format` / `write` report formatting -- the file aborts at `Undefined subroutine &main::formline`
 op/write.t	597	ok	(missing)	^ format with glob copy	NS:`format` / `write` report formatting -- the file aborts at `Undefined subroutine &main::formline`
+op/write.t	599	ok	(missing)	^ format with real glob	NS:ns-format-write -- s551r round: s550e (MAIN-READY-143) passes swrite row 161, so the file's diverging rows fall 538 -> 537 and the 500-row log window shows one row it did not before (row 599, never produced: the file aborts at its formline before it); formats stay not-supported
 op/write.t	578	ok	(missing)	active format cannot be freed	NS:`format` / `write` report formatting -- the file aborts at `Undefined subroutine &main::formline`
 op/write.t	586	ok	(missing)	anonymous hashes	NS:`format` / `write` report formatting -- the file aborts at `Undefined subroutine &main::formline`
 op/write.t	477	ok	(missing)	assign to ^A sets FmLINES	NS:`format` / `write` report formatting -- the file aborts at `Undefined subroutine &main::formline`
@@ -5607,7 +5599,6 @@ op/write.t	582	ok	(missing)	nested formats	NS:`format` / `write` report formatti
 op/write.t	584	ok	(missing)	no crash with invalid use/format inside format	NS:`format` / `write` report formatting -- the file aborts at `Undefined subroutine &main::formline`
 op/write.t	589	ok	(missing)	pragmata on format line	NS:`format` / `write` report formatting -- the file aborts at `Undefined subroutine &main::formline`
 op/write.t	10	ok	not ok [PCL #11]	skipspace inside "${...}"	NS:`format` / `write` report formatting -- the file aborts at `Undefined subroutine &main::formline`
-op/write.t	161	ok	(missing)	swrite("1^*2 3@*4", "N", "\x{b1}") class=""	NS:`format` / `write` report formatting -- the file aborts at `Undefined subroutine &main::formline`
 op/write.t	191	ok	(missing)	swrite("1^*2 3@*4", "N", "\x{b1}") class=""	NS:`format` / `write` report formatting -- the file aborts at `Undefined subroutine &main::formline`
 op/write.t	162	ok	(missing)	swrite("1^*2 3@*4", "N", "\x{b1}") class="Count"	NS:`format` / `write` report formatting -- the file aborts at `Undefined subroutine &main::formline`
 op/write.t	192	ok	(missing)	swrite("1^*2 3@*4", "N", "\x{b1}") class="Count"	NS:`format` / `write` report formatting -- the file aborts at `Undefined subroutine &main::formline`
@@ -5904,7 +5895,6 @@ op/yadayada.t	26	ok	not ok	[at t/op/yadayada.t line 61]	NS:Error compatibility f
 op/yadayada.t	28	ok	not ok	[at t/op/yadayada.t line 61]	NS:Error compatibility for invalid Perl input -- every row evals a `...` spelling perl rejects at COMPILE time (`$x = ...;`, `... if ...`, a `...` with a following statement) and matches $@ against /\Asyntax error/.  The working `...` statement itself is right in PCL (probed s473t6c: both die "Unimplemented")
 op/yadayada.t	30	ok	not ok	[at t/op/yadayada.t line 61]	NS:Error compatibility for invalid Perl input -- every row evals a `...` spelling perl rejects at COMPILE time (`$x = ...;`, `... if ...`, a `...` with a following statement) and matches $@ against /\Asyntax error/.  The working `...` statement itself is right in PCL (probed s473t6c: both die "Unimplemented")
 op/yadayada.t	33	ok	not ok	Parsing '...' in "print  D  ...  A ;" as a range operator	NS:Error compatibility for invalid Perl input -- every row evals a `...` spelling perl rejects at COMPILE time (`$x = ...;`, `... if ...`, a `...` with a following statement) and matches $@ against /\Asyntax error/.  The working `...` statement itself is right in PCL (probed s473t6c: both die "Unimplemented")
-op/yadayada.t	34	ok	not ok	Parsing '...' in "print ${\"D"}  ...  A ;" as a range operator	NS:Error compatibility for invalid Perl input -- every row evals a `...` spelling perl rejects at COMPILE time (`$x = ...;`, `... if ...`, a `...` with a following statement) and matches $@ against /\Asyntax error/.  The working `...` statement itself is right in PCL (probed s473t6c: both die "Unimplemented")
 opbasic/concat.t	239	ok	not ok	*Bar =  (*Bar  . *Bar . "Baz")
 opbasic/concat.t	253	ok	not ok	RT #132595
 opbasic/concat.t	23	ok	not ok	perl #26905, left ne unicode
@@ -6768,7 +6758,6 @@ re/pat_rt_report.t	0	(none)	renumbered	*summary*	#1721
 re/pat_rt_report.t	1	ok	not ok	Match UTF-8 char in presence of (??{ }); Bug 20000731.001 (\#3600)	#1721
 re/pat_rt_report.t	44	ok	not ok	Correct pmop flags checked when empty pattern; Bug 20020412.005 (\#8935)	#1721
 re/pat_rt_report.t	45	ok	not ok	Correct pmop flags checked when empty pattern; Bug 20020412.005 (\#8935)	#1721
-re/pat_rt_report.t	72	ok	not ok	$1 is still UTF-8; Bug 18232	#1721
 re/pat_rt_report.t	93	ok	(missing)	Propagated modifier; in regexp; Bug 22354	#1721
 re/pat_rt_report.t	94	ok	(missing)	Propagated modifier; in regexp - with /m; Bug 22354	#1721
 re/pat_rt_report.t	95	ok	(missing)	Propagated modifier; in multiline regexp; Bug 22354	#1721
@@ -8927,7 +8916,6 @@ uni/gv.t	33	ok	not ok	Warning on conversion to NV	NS:Warnings-gated diagnostics 
 uni/gv.t	41	ok	not ok	Warning on conversion to NV	NS:Warnings-gated diagnostics are absent (#221)
 uni/gv.t	31	ok	not ok	Warning on conversion to UV	NS:Warnings-gated diagnostics are absent (#221)
 uni/gv.t	39	ok	not ok	Warning on conversion to UV	NS:Warnings-gated diagnostics are absent (#221)
-uni/gv.t	23	ok	not ok	[at t/uni/gv.t line 102]	NS:ns-typeglob-internals (was #1664)
 uni/gv.t	28	ok	not ok	[at t/uni/gv.t line 122]	NS:ns-typeglob-internals (was #1664)
 uni/gv.t	49	ok	not ok	[at t/uni/gv.t line 178]	NS:ns-typeglob-internals (was #1664)
 uni/gv.t	50	ok	not ok	[at t/uni/gv.t line 180]	NS:ns-typeglob-internals (was #1664)
@@ -8935,7 +8923,6 @@ uni/gv.t	53	ok	not ok [PCL #55]	[at t/uni/gv.t line 206]	NS:ns-typeglob-internal
 uni/gv.t	55	ok	not ok [PCL #57]	[at t/uni/gv.t line 209]	NS:ns-typeglob-internals (was #1664)
 uni/gv.t	59	ok	not ok [PCL #61]	[at t/uni/gv.t line 217]	NS:ns-typeglob-internals (was #1664)
 uni/gv.t	60	ok	not ok [PCL #62]	[at t/uni/gv.t line 219]	NS:ns-typeglob-internals (was #1664)
-uni/gv.t	61	ok	not ok [PCL #63]	[at t/uni/gv.t line 226]	NS:ns-typeglob-internals (was #1664)
 uni/gv.t	65	ok	not ok [PCL #67]	[at t/uni/gv.t line 242]	NS:ns-typeglob-internals (was #1664)
 uni/gv.t	73	ok	(missing)	[at t/uni/gv.t line 286]	NS:ns-typeglob-internals (was #1664)
 uni/gv.t	150	ok	(missing)	[at t/uni/gv.t line 489]	NS:ns-typeglob-internals (was #1664)
@@ -8977,8 +8964,6 @@ uni/lex_utf8.t	2	ok	not ok	single char in 0x80 .. 0xFF	NS:`use bytes` -- byte vi
 uni/lower.t	0	ok*	(no TAP)	*summary*	#1036 -- NS:Unicode case folding and property tables [DEFERRED] (RULED by the USER s465) -- and t/uni/case.pl, which all four case-mapping files run, loads Unicode::UCD -> Storable, an XS module PCL cannot load ("Can't locate loadable object for module Storable in @INC"), so lower.t and title.t produce NO TAP at all and fold.t/upper.t abort after a handful of rows
 uni/method.t	34	ok	not ok	Can't access [nÃ¨w], stored in a scalar, as a method through a UTF-8 package.	NS:Error message text and format -- the method name is quoted differently, and a non-printable in it is not \x{}-escaped, in "Can't call method … on unblessed reference" / "Can't locate object method … via package …"
 uni/method.t	41	ok	not ok	Can't access [nÃ¨w], stored in a scalar, as a method, when the UTF-8 package name is also in a scalar.	NS:Error message text and format -- the method name is quoted differently, and a non-printable in it is not \x{}-escaped, in "Can't call method … on unblessed reference" / "Can't locate object method … via package …"
-uni/method.t	22	ok	not ok	[at t/uni/method.t line 65]	NS:Error message text and format -- a fully-qualified method name that is NOT found is reported as the whole spelling via package "UNIVERSAL" where perl names the method and the package it looked in; the SUCCESS path works (probed: `$o->E::F::bar` is E::F::bar)
-uni/method.t	23	ok	not ok	[at t/uni/method.t line 67]	NS:Error message text and format -- a fully-qualified method name that is NOT found is reported as the whole spelling via package "UNIVERSAL" where perl names the method and the package it looked in; the SUCCESS path works (probed: `$o->E::F::bar` is E::F::bar)
 uni/opcroak.t	1	ok	not ok	Not enough arguments croak is UTF-8 clean	#1587
 uni/opcroak.t	2	ok	not ok	Too many arguments croak is UTF-8 clean	#1587
 uni/opcroak.t	3	ok	not ok	bad type croak is UTF-8 clean	#1587
