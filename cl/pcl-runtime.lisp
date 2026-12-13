@@ -2303,6 +2303,11 @@
         (destructuring-bind (call-pkg line assumed) c
           (when (and (> line (%p-detect-unit-at u))
                      (not (and def (eql line (cdr def))))   ; the definition itself
+                     ;; below the unit's own definition written AFTER this
+                     ;; install: perl compiles that definition later, so it
+                     ;; decides the call, never the install (s551a)
+                     (not (and def (> (cdr def) (%p-detect-unit-at u))
+                               (> line (cdr def))))
                      (or (string= call-pkg pkg) (string= pkg "CORE::GLOBAL"))
                      (%p-detect-mismatch-p assumed proto kind pkg call-pkg))
             (%p-detect-report u qual proto kind line assumed def)))))))

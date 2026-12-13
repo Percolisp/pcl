@@ -725,6 +725,8 @@ sub _proto_at_site {
     return $rec if !$site || !$site->{pos} || !defined $site->{doc}
                  || !defined $at->{doc} || $site->{doc} != $at->{doc};
     return $rec if _site_cmp($site->{pos}, $at->{pos}) >= 0;
+    # Above the newest fact: the fact in force before it (_sited_record).
+    return _proto_at_site($rec->{before}, $site) if ref($rec->{before}) eq 'HASH';
     return undef if $at->{unknown_before};
     return { params => [], min_params => -1, is_proto => 0 };
 }
@@ -743,8 +745,9 @@ sub _proto_shape_key {
     # import_directive (#4881) is a fact ABOUT the sub, not its prototype: an
     # overlay may add it to a prototype the source declares.  const_cl /
     # const_pkg (#4982) are the literal constant's FOLD, not its prototype.
+    # before / facts are a stored record's source-order chain (_sited_record).
     delete @r{qw(at from_module from_attr attr_text from_overlay overlay_unit
-                 import_directive const_cl const_pkg)};
+                 import_directive const_cl const_pkg before facts)};
     local $Data::Dumper::Sortkeys = 1;
     local $Data::Dumper::Indent   = 0;
     local $Data::Dumper::Terse    = 1;
@@ -766,25 +769,95 @@ sub overlay_conflict_check {
 
 # The record a (re)registration stores: a COPY carrying its site -- the
 # caller's explicit one, else the one the record already carries, else the
-# registering `use` statement's (reg_site).  A re-registration of the SAME
-# prototype keeps the EARLIER site of the two (`sub f ($);` above, the
-# definition below: in force from the forward declaration); a DIFFERENT
-# prototype is in force from its own site (perl: "Prototype mismatch").
+# registering `use` statement's (reg_site).
+#
+# EVERY registration of a name in ONE document is a FACT at its site, and the
+# record in force at a call site is the newest fact at or above it in SOURCE
+# order, whatever order the registrations arrive in (ir-spec 5.2; s551a: the
+# BEGIN-time glob alias is registered after the named-sub pre-scan, so
+# `BEGIN { *V = sub () { 5 } }  sub V { ... }  V + 1` answered `()` -- perl's
+# named definition REDEFINES the sub at compile time and the call is a list
+# call; in the reverse order the glob assignment redefines it and the call is
+# the `()` term).  The stored record is the NEWEST fact -- what a DEFINITION
+# question and a call site of another document get -- linked to the fact in
+# force above it (`before`, read by _proto_at_site), and it carries every
+# fact (`facts`) so a later registration rebuilds the chain exactly.
+# _site_chain folds two kinds of fact into their neighbour.  A
+# re-registration of the SAME prototype keeps the EARLIER site (`sub f ($);`
+# above, the definition below: in force from the forward declaration).  A
+# BODILESS declaration (a `forward` site) does not displace a fact of the
+# unit's own whose sub has a body (perl warns "Prototype mismatch" and keeps
+# the defined sub's prototype); a module's record (`from_module`) is not such
+# a fact.  A DIFFERENT prototype is in force from its own site.
 sub _sited_record {
     my ($self, $sig_info, $existing, $at) = @_;
     return $sig_info if ref($sig_info) ne 'HASH';   # a bare '$$' (old API)
     my %r = %$sig_info;
+    # A record handed in may itself be a stored chain (a re-site of the
+    # attribute record): only its own fact is registered.
+    delete @r{qw(before facts)};
     $at //= $r{at} // $self->reg_site;
     if ($at) { $r{at} = $at } else { delete $r{at} }
     my $old = ref($existing) eq 'HASH' && $existing->{at};
-    if ($old && _proto_shape_key($existing) eq _proto_shape_key(\%r)) {
-        $r{at} = $old
-          if !$r{at}
-             || (defined $old->{doc} && defined $r{at}{doc}
-                 && $old->{doc} == $r{at}{doc}
-                 && _site_cmp($old->{pos}, $r{at}{pos}) < 0);
+    if ($old && $r{at} && _same_doc_sites($old, $r{at})) {
+        my $key   = _proto_shape_key(\%r);
+        my @facts = grep { !(_site_cmp($_->{at}{pos}, $r{at}{pos}) == 0
+                             && _proto_shape_key($_) eq $key) }
+                    @{ $existing->{facts} || [ _own_fact($existing) ] };
+        return _site_chain([ @facts, \%r ]);
     }
+    $r{at} = $old if $old && !$r{at}
+                     && _proto_shape_key($existing) eq _proto_shape_key(\%r);
     return \%r;
+}
+
+sub _same_doc_sites {
+    my ($p, $q) = @_;
+    return defined $p->{doc} && defined $q->{doc} && $p->{doc} == $q->{doc}
+        && ref($p->{pos}) eq 'ARRAY' && ref($q->{pos}) eq 'ARRAY';
+}
+
+# A stored record's OWN fact: the record without its chain.
+sub _own_fact {
+    my ($rec) = @_;
+    my %f = %$rec;
+    delete @f{qw(before facts)};
+    return \%f;
+}
+
+# The chain of FACTS (one document's registrations of one name) in source
+# order, newest first: see _sited_record.
+sub _site_chain {
+    my ($facts) = @_;
+    my $n = 0;
+    my @sorted = sort { _site_cmp($a->[1]{at}{pos}, $b->[1]{at}{pos}) || $a->[0] <=> $b->[0] }
+                 map { [ $n++, $_ ] } @$facts;
+    my @eff;   # [registration index, record]
+    for my $p (@sorted) {
+        my ($i, $f) = @$p;
+        my ($pi, $prev) = @{ $eff[-1] || [] };
+        # A bodiless declaration below the unit's OWN sub with a body (a
+        # definition, a glob alias, a constant) changes nothing.  A module's
+        # record is not one: a `require` merges at a RUN-time statement.
+        next if $prev && $f->{at}{forward} && !$prev->{at}{forward}
+                && !$prev->{from_module};
+        if ($prev && _proto_shape_key($prev) eq _proto_shape_key($f)) {
+            # The LATER REGISTRATION's record (its origin tags, a constant's
+            # fold -- a package's own `use constant` registered after the
+            # same-named record a `require` merged in, #3870) at the EARLIER
+            # site -- a site with a body once either has one.
+            my %at = %{ $prev->{at} };
+            delete $at{forward} if !$f->{at}{forward};
+            my ($ri, $rec) = $i > $pi ? ($i, $f) : ($pi, $prev);
+            $eff[-1] = [ $ri, { %$rec, at => \%at } ];
+            next;
+        }
+        push @eff, [ $i, $f ];
+    }
+    my $head;
+    $head = { %{ $_->[1] }, ($head ? (before => $head) : ()) } for @eff;
+    $head->{facts} = $facts;
+    return $head;
 }
 
 sub _proto_record {

@@ -1247,19 +1247,25 @@ sub _premerge_strict_pragma {
 # got TWO arguments and answered 5 characters.  That is what made
 # `File::Temp::tempfile(OPEN => 0)` die "The template must end with at least 4
 # 'X' characters" on a template ending in ten X.
+#
+# The `use` statements are the collection every file-level `use` feeds
+# (Pl::Parser::use_statements_of), so a literal `BEGIN { eval "use constant
+# PI4 => 4; 1" }` declares PI4 from its BEGIN statement too (s551a; ANCHOR =
+# the statement that gives the site and the package).
 sub _premerge_use_constant_prototypes {
   my ($self, $doc) = @_;
   my $fp = $self->fallback_parser;
-  for my $inc (@{ $doc->find('PPI::Statement::Include') || [] }) {
+  for my $u (Pl::Parser::use_statements_of($doc)) {
+    my ($inc, $at) = @$u;
     next unless ($inc->type // '') eq 'use' && ($inc->module // '') eq 'constant';
-    local $self->environment->{reg_site} = Pl::Parser::use_reg_site($inc);  # #2871
+    local $self->environment->{reg_site} = Pl::Parser::use_reg_site($at);  # #2871
     # ... in the PACKAGE the `use` compiles in (task #3870), the way the
     # include pre-merge positions an import (#3143).  Registered under `main`,
     # a constant of `package A` lost to the record a later `require` of a
     # module declaring the SAME name merged into A (positioned at the
     # require): every call above the require read the name as unknown -- the
     # string "_INTERNAL_DEBUG" in Log::Log4perl::Appender::new, true.
-    local $fp->environment->package_stack->[-1] = _package_of_element($inc);
+    local $fp->environment->package_stack->[-1] = _package_of_element($at);
     # ... with a literal scalar's FOLD (task #4982), so a sub body lowered
     # before the in-stream statement folds its uses too.  A COMPUTED list's
     # known names (#6147) get the record without a fold: the value is the
@@ -3411,10 +3417,24 @@ sub _detect_table_form {
     my $proto = $kind =~ /\Aproto:(.*)\z/s ? $q->($1) : 'nil';
     push @d, '(' . join(' ', $q->($pkg), $q->($name), $proto, $line // 0) . ')';
   };
+  # LINE: the LAST line the unit declares the sub on (in the document of its
+  # first declaration) -- the facts of a name are in force in source order
+  # (Environment::_sited_record), so a named definition below a BEGIN-time
+  # install decides every call below it (%p-detect-compare), and a forward
+  # declaration's definition further down is that definition.
+  my (%last, %doc);
   for my $s (@{ $env->get_declared_subs || [] }) {
     my $name = $s->{name} // next;
-    $def->($s->{package} // 'main', $name, $env->raw_prototype($name),
-           $s->{pos} ? $s->{pos}[0] : 0);
+    my $k = ($s->{package} // 'main') . "\0$name";
+    $doc{$k} //= $s->{doc};
+    next if defined $doc{$k} && defined $s->{doc} && $doc{$k} != $s->{doc};
+    my $l = $s->{pos} ? $s->{pos}[0] : 0;
+    $last{$k} = $l if !defined $last{$k} || $l > $last{$k};
+  }
+  for my $s (@{ $env->get_declared_subs || [] }) {
+    my $name = $s->{name} // next;
+    my $pkg  = $s->{package} // 'main';
+    $def->($pkg, $name, $env->raw_prototype($name), $last{"$pkg\0$name"});
   }
   my $per = $env->pkg_prototypes;
   for my $name (sort keys %$per) {

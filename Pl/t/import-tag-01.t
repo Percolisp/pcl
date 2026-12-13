@@ -39,7 +39,7 @@ my $libdir  = "$RealBin/lib";
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 19;
+plan tests => 20;
 
 sub write_pl {
     my ($code) = @_;
@@ -128,6 +128,15 @@ both_agree('BEGIN { unless (eval "use TagMod qw(f0); use TagNest qw(n1); 1") { e
     is($pcl, "mine(a,b)\n",
        'NEGATIVE: `eval "use M" or <fallback definition>` -- a read eval with no true tail is not an import');
 }
+
+# s551a (review): a `use constant` in that eval text declares its NAMES too --
+# the same collection a file-level `use constant` feeds
+# (Parser2::_premerge_use_constant_prototypes walks use_statements_of), so
+# `PI4 + 1` is 5, not PI4(+1) = 4 with the detector's line; the hash form and
+# the `or die` position as well.  FAILS on 17b7b5ba (4 / 2).
+both_agree('BEGIN { eval "use constant PI4 => 4; 1" } my $p = PI4 + 1; print "$p\n"; '
+           . 'BEGIN { eval q{use constant { K1 => 2, K2 => 3 }; 1} or die $@ } my $k = K1 + K2 * 1; print "$k\n";',
+           'a literal eval of `use constant` in BEGIN declares the constants');
 # ---- negatives ------------------------------------------------------------
 
 # A string eval OUTSIDE BEGIN runs after the line below was parsed: f0 is

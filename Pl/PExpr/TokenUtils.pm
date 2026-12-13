@@ -318,13 +318,20 @@ sub compound_assign_text_re { return qr/(?:$COMPOUND_ASSIGN_ALT)/ }
 #
 # Returns undef for a synthesized or detached element with no location; every
 # caller must read that as "unknown", never as "before".
+#
+# The site of a BODILESS sub declaration (`sub NAME;`, `sub NAME (PROTO);`)
+# says so (`forward`): its prototype record does not displace an earlier one
+# whose sub HAS a body -- perl warns "Prototype mismatch" and keeps the
+# defined sub's prototype (Environment::_sited_record, ir-spec 5.2).
 sub decl_site {
   my ($elem) = @_;
   return undef unless ref($elem) && Scalar::Util::blessed($elem)
                    && $elem->can('location') && $elem->can('top');
   my $loc = $elem->location or return undef;
   my $top = $elem->top      or return undef;
-  return { doc => Scalar::Util::refaddr($top), pos => [ $loc->[0], $loc->[1] ] };
+  my $site = { doc => Scalar::Util::refaddr($top), pos => [ $loc->[0], $loc->[1] ] };
+  $site->{forward} = 1 if $elem->isa('PPI::Statement::Sub') && !$elem->block;
+  return $site;
 }
 
 # Is this PPI::Token::HereDoc a RAW (non-interpolating) heredoc?  THE one

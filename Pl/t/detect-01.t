@@ -43,7 +43,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 26;
+plan tests => 27;
 
 # The instrument's emission must never reach the shared module cache.
 my $cache = tempdir(CLEANUP => 1);
@@ -103,8 +103,25 @@ PL
 
 ($out, $log) = detect_run($MERLYN);
 is($out, "42", 'merlyn: the program output is untouched');
-is_deeply($log, ["main::zany\t1\tdeclare\t3\tlist-call\t()"],
-          'merlyn: an eval-made forward declaration in BEGIN is ONE event');
+# s551a (the facts of one name in source order, ir-spec 5.2 / 9.3c): the named
+# definition on line 2 comes AFTER the install and redefines the sub, prototype
+# included ("Prototype mismatch: sub main::zany () vs none"), so perl too calls
+# `zany + 1, "\n"` with the list and prints 42 -- the parse is RIGHT and the
+# event this row asserted until s551a was a false one.  FAILS on e02c741e (one
+# `declare ... list-call ()` line).
+is_deeply($log, [],
+          'merlyn: the definition below the eval-made declaration decides the call (perl 42): no event');
+
+# ... and the event is still there where the parse IS wrong: a call BETWEEN
+# the eval-made `()` declaration and the definition (perl 43, PCL 42).
+my $MERLYN2 = <<'PL';
+BEGIN { eval((time > 0) ? "sub zany ();" : "sub zany (\@);") }
+print zany + 1, "\n";
+sub zany { 42 }
+PL
+($out, $log) = detect_run($MERLYN2);
+is_deeply($log, ["main::zany\t1\tdeclare\t2\tlist-call\t()"],
+          'merlyn: an eval-made forward declaration in BEGIN is ONE event at a call above the definition');
 
 my $SETP = <<'PL';
 sub sp { scalar(@_) }
@@ -236,8 +253,8 @@ is($out, "A:ab\n", 'a literal braced glob name in BEGIN is read statically: pars
 # (`Y + 1` is the list call Y(+1), which perl never makes to a `()` sub); the
 # second is the table kind `unknown-args` and is REPORTED.  (`print Y + 1` is
 # neither: the word in print's handle slot is a filehandle there -- the
-# task's second sign, not built.)  Inverse: on main 8d189b89 the site is
-# `unknown`, the harmless class drops it and rows 22 / 23 / 25 / 26 fail.
+# task's second sign, not built: #6500.)  Inverse: on main 8d189b89 the site is
+# `unknown`, the harmless class drops it and rows 23 / 24 / 26 / 27 fail.
 # Two shapes no static reading sees: a COMPUTED glob name in BEGIN, and a
 # constant a module generates through a helper and exports by name
 # (Data::Float's shape, Pl/t/lib/DetectGen.pm).

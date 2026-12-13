@@ -2217,7 +2217,11 @@ of `or` / `||`, an assignment's value or an `if` / `unless` condition, one or
 more `use` lines, a true `1` at the end (needed where the eval's value is
 read: `eval "use M" or <fallback>` stays unread, perl runs the fallback too);
 and a glob assigned code in a BEGIN body with a literal name, `*NAME` /
-`*PKG::NAME` and since s551a `*{"PKG::NAME"}` / `*{'NAME'}` (#4793).
+`*PKG::NAME` and since s551a `*{"PKG::NAME"}` / `*{'NAME'}` (#4793).  Since
+s551a a `use constant` in such an eval text declares its names (`BEGIN { eval
+"use constant PI4 => 4; 1" }  PI4 + 1` is 5), and a glob alias and a named
+`sub NAME` of the same file are read in SOURCE ORDER: the later of the two
+decides a call below both (ir-spec 5.2).
 
 **PCL behaviour:** the whole unit is parsed before anything runs, so such a
 name keeps the parse the TEXT gives it (an unknown word, a plain list call, the
@@ -2251,15 +2255,30 @@ registry lost (a registry gap, #2961's family).  The measurements per
 population are in `docs/detector-measurement-s513d.md` §3 (s513d), §6
 (s514d, production mode) and §12 (s551a).
 
-**Still silent (rare, listed):** (1) the word in print's HANDLE slot --
-`print Y + 1` with `Y` a computed `()` constant: the parse reads `Y` as a
-filehandle and prints nothing, perl prints 8 (the task's "second sign", not
-built); (2) under `no strict`, a LOWERCASE unknown word used as a term before a
-comma (`print sig_bits, "\n"`) compiles to the string "sig_bits", where perl
-calls the generated constant -- the harmless class does not hold for it; (3)
-an import that a LATER BEGIN-time definition replaces (`BEGIN { eval "use M
-qw(f)" or eval 'sub f {...}' }`, perl's "Prototype mismatch") is announced
-against the import although the parse matches the final sub.
+**Still silent (rare, listed; each a task labelled silent wrong, rare):**
+(1) an ALL-CAPS word given arguments in print's HANDLE slot is read as a
+filehandle and prints nothing -- a computed `()` constant (`BEGIN { my $n =
+"Y"; *{"main::$n"} = sub () { 7 } } print Y + 1, "\n";`: perl 8) and, the
+same mechanism, a sub the compiler KNOWS (`sub T { "t(@_)" } print T + 1,
+"\n";`: perl `t(1 \n)`; `sub ZZ ($) { $_[0] * 2 } print ZZ 4, 5;`: perl 85);
+the print slot asks only whether a declared name is a `()` TERM (#6500);
+(2) under `no strict`, a LOWERCASE unknown word used as a term before a comma
+compiles to a string where perl calls the generated constant -- a module
+whose `import` installs `*{"${caller}::$n"} = sub () { length $n }` for each
+name it is given, then `use My::Gen qw(abc defgh); print defgh, "\n";` prints
+`defgh` (perl 5) -- the harmless class does not hold for it (#6501); (3) a call
+BETWEEN a BEGIN-time `()` alias and a later named definition of the same name
+-- `BEGIN { *V = sub () { 5 } } my @a = (V + 1, "x"); sub V { "v(@_)" }` --
+is parsed as perl parses it (the term), but perl INLINED the constant at that
+call and PCL calls the sub, redefined by then: `1 x`, perl `6 x` (#6502).
+**Announced, not read (rare, listed):** a literal eval text of prototyped
+`sub NAME (PROTO) {...}` definitions in a BEGIN body (`BEGIN { eval "sub HAS
+() { 1 }" }  my $h = HAS + 1;` prints 1 and the detector's line, perl 2; the
+conditional-constant idiom `eval "sub HAS_X () { 1 }"` / `{ 0 }`) (#6503).
+**Announced falsely (rare, listed):** an import that a LATER BEGIN-time
+definition replaces (`BEGIN { eval "use M qw(f)" or eval 'sub f {...}' }`,
+perl's "Prototype mismatch") is announced against the import although the
+parse matches the final sub.
 
 **Affected tests:** none in the gate or the sweep beyond the detector's own
 guard (`Pl/t/detect-01.t`); an announcement is a stderr line, so no

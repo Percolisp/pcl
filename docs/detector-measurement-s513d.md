@@ -330,7 +330,11 @@ The emission moves only in those table rows: corpus-diff against main e02c741e
 shows 82 of 111 perl-tests files changed and every changed line is a table row
 whose kind went `unknown` -> `unknown-args` (2,385 rows; `is` 1,578, `like` 290,
 `ok` 163, `skip` 129, `plan` 57, ...: test.pl's functions, required at run time
-and called without parentheses).  One attribution limit seen there, older than
+and called without parentheses), plus, after the review fix below, four DEFS
+rows whose line moved to the LAST line the unit declares the sub on (each.t
+`Hash::Util::num_buckets` 72 -> 119, split.t `foo` 671 -> 677, sub.t
+`predeclared` 221 -> 222, undef.t `f` 187 -> 191: a second declaration, a second
+definition, or a forward declaration followed by its definition).  One attribution limit seen there, older than
 this change: the row's LINE is the parse clock's (`parse_site`), and a statement
 parsed once more with a stale clock records under that stale line too --
 perl-tests/aassign.t's line 549's `is "..."` also marks line 450's `is(...)`.
@@ -353,6 +357,18 @@ a literal `eval "use M ..."` anywhere in a BEGIN body imports like a file-level
 `use` (Astro-Sunrise's `BEGIN { $ok = 1; eval "use Test::Warn"; $ok = 0 if $@ }`).
 What is left for the detector is the COMPUTED: a glob name built at run time,
 a constant a module generates through a helper.
+
+After the review (s551a, the order rule, ir-spec 5.2): the facts of one name are
+read in source order, so a named definition written after a BEGIN-time install
+decides the calls below it.  The runtime compare now skips such a call (DEFS
+carries the LAST line the unit declares the sub on), so the detector no
+longer reports a disagreement where the parse is perl's.  On the order probes
+(`BEGIN { *V = sub () { 5 } } sub V {...} V + 1` and twelve siblings) every
+right program is silent (the unfixed base announced none either: it parsed
+them wrong, with the install).  merlyn's shape (detect-01.t rows 4 / 5): the
+eval-made `()` declaration followed by `sub zany { 42 }` is no longer an event
+(perl prints 42, the parse is right); a call ABOVE the definition still is.
+This only removes reports, so the re-count above stands.
 
 ## Appendix A -- the gate's 53 distinct call sites
 

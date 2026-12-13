@@ -3746,7 +3746,21 @@ is unaffected (whole program).  Example: `print f(@a); sub f ($) { $_[0] }`
 with `@a = (10, 20, 30)` prints 10, not 3.  "The statement being lowered" is
 the INNERMOST one: inside a block the compiler lowers whole (a BEGIN body),
 each statement is its own site, so `BEGIN { use constant K => 4; print K }`
-prints 4 (s536b, #4562 -- the BEGIN's own site made K a string).
+prints 4 (s536b, #4562 -- the BEGIN's own site made K a string).  **Every
+fact of one name in one document is positional TOGETHER (s551a)**: a named
+definition, a forward declaration, a BEGIN-time glob alias (`*V = sub () {
+5 }`, ir-spec 9.3c), a `use constant`, an import -- the one LATER in source
+order decides a call below both, whatever order the compiler registers them in
+(`Pl::Environment::_sited_record` keeps them as a source-order chain;
+`_proto_at_site` walks it back for a call between two).  So `BEGIN { *V =
+sub () { 5 } } sub V { "v(@_)" } print V + 1, "x"` calls V with the list (perl
+compiles the named definition after the BEGIN: it REDEFINES the sub,
+prototype included, whether or not the assignment ran), and the reverse order
+makes V the `()` term; a later BODILESS `sub V;` never displaces a sub that has
+a body (perl warns "Prototype mismatch" and keeps it).  One difference stays
+(rare, ns-begin-installed-parse): a call BETWEEN the alias and the named
+definition is parsed as the `()` term, as perl parses it, but perl has already
+INLINED the constant there and PCL calls the sub, redefined by then.
 
 **A bare name the CURRENT package records is resolved against that record
 (normative, s543b / #4795).**  When the package a bare `NAME` is compiled in
@@ -8059,8 +8073,12 @@ docs/detector-measurement-s513d.md shape 1; a word given arguments is a real
 mis-parse and is reported, its line ending `(the parse gave that call
 arguments; perl reads it without)`), and a call parsed against the
 unit's OWN definition's prototype where the runtime registry has lost it
-(shape 5).  The table's lists are constant data; the runtime turns them into
-lookup tables on the unit's first comparison.
+(shape 5).  A call BELOW the unit's own definition that stands AFTER the
+install is never compared (s551a): perl compiles that definition later, so it
+decides the call (5.2's facts in source order) -- DEFS carries, for each
+declared sub, the LAST line the unit declares it on.  The table's
+lists are constant data; the runtime turns them into lookup tables on the
+unit's first comparison.
 
 Example — `BEGIN { *{"do_it"} = sub ($) {…} } print do_it 'a', 'b';` reads
 `do_it 'a', 'b'` as a call of an unknown sub with two arguments (perl: one,
@@ -8076,9 +8094,13 @@ a BEGIN body imports like a file-level `use` (Pl::Parser::use_statements_of;
 the eval alone, the first operand of `or` / `||` / `and` / `&&`, an
 assignment's value, or an `if` / `unless` condition -- where the eval's VALUE
 is read, only a text ending in a true `1`, because `eval "use M" or <fallback>`
-answers false on success and perl runs the fallback too).  What stays for the
-detector is the COMPUTED: a glob name built at run time, a constant a module
-generates through a helper.
+answers false on success and perl runs the fallback too); a `use constant` in
+that text declares its names as a file-level one does
+(Parser2::_premerge_use_constant_prototypes walks the same collection).  What
+stays for the detector is the COMPUTED: a glob name built at run time, a
+constant a module generates through a helper; and a literal eval text of
+`sub NAME (PROTO) {...}` definitions in a BEGIN body (rare,
+ns-begin-installed-parse).
 
 ## 10. Op inventory — family rules
 

@@ -35,7 +35,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 9;
+plan tests => 10;
 
 sub write_pl {
     my ($code) = @_;
@@ -221,3 +221,44 @@ print Z + 1, " ", Bar::K + 1, "\n";
 PL
    "7 8\n1024\none(a) b\n2,4,6\n3 3\n10 6\n",
    'a literal braced glob name in BEGIN declares the assigned sub\'s prototype (#4793)');
+
+# ── 10. s551a (review): the ORDER RULE -- a BEGIN-time glob alias and a named
+# `sub NAME` of the same file are two facts of one name, and the one LATER in
+# source order decides a call below both (ir-spec 5.2, #2871's "from its
+# position" for the two kinds together; Environment::_sited_record keeps them
+# as a source-order chain).  A named definition below the alias REDEFINES the
+# sub at compile time, whether or not the alias ran (a list call v(1 x), `($)`
+# b(1) x, `()` 10 x), both spellings of the glob; an alias below the
+# definition redefines it (6 x); a later BODILESS `sub F;` does not displace
+# the alias's `()` (perl keeps a defined sub's prototype).  FAILS on 17b7b5ba
+# (the alias, registered after the named-sub pre-scan, replaced the record:
+# 1 x / a dropped statement / 5 / 9 x). ──
+is(run_cl(<<'PL'),
+no warnings;
+BEGIN { if (0) { *V = sub () { 5 } } }
+sub V { "v(@_)" }
+my @v = (V + 1, "x"); print "@v\n";
+BEGIN { if (0) { *{"main::V2"} = sub () { 5 } } }
+sub V2 { "v2(@_)" }
+my @v2 = (V2 + 1, "x"); print "@v2\n";
+BEGIN { *A = sub () { 5 } }
+sub A { "a(@_)" }
+my @a = (A + 1, "x"); print "@a\n";
+BEGIN { *{"main::B"} = sub () { 5 } }
+sub B ($) { "b(@_)" }
+my @b = (B 1, "x"); print "@b\n";
+sub W { "w(@_)" }
+BEGIN { *W = sub () { 5 } }
+my @w = (W + 1, "x"); print "@w\n";
+sub W2 { "w2(@_)" }
+BEGIN { *{"main::W2"} = sub () { 5 } }
+my @w2 = (W2 + 1, "x"); print "@w2\n";
+BEGIN { *{'F'} = sub () { 5 } }
+sub F;
+my @f = (F + 1, "x"); print "@f\n";
+BEGIN { *G = sub ($) { $_[0] * 2 } }
+sub G () { 9 }
+my @g = (G + 1, "x"); print "@g\n";
+PL
+   "v(1 x)\nv2(1 x)\na(1 x)\nb(1) x\n6 x\n6 x\n6 x\n10 x\n",
+   'a glob alias and a named sub of one name: the later in source order decides the call');
