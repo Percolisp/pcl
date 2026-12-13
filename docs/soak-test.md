@@ -49,7 +49,8 @@ The tool's header is the reference (every option).  The essentials:
 * **The TSV**: one row every `--sample` seconds -- `t_s phase rss_kb hwm_kb
   fds threads cpu_s iterations gc_count gc_trigger_kb` (from `/proc/PID`).
 * **The GC columns** (PCL only).  SBCL's counters can be read only inside the
-  image, and the batch added no runtime hook (#6520 files it).  From OUTSIDE,
+  image; the PAUSES come from the runtime's own log since s551c (the next
+  section, "The GC log").  From OUTSIDE,
   `SBCL_DYNDEBUG__GENCGC_VERBOSE=1` makes SBCL's C runtime print `Next gc
   when N bytes have been consed` after every collection: `gc_count` counts
   them and `gc_trigger_kb` is N / 1024 = the heap in use after that
@@ -65,14 +66,66 @@ The tool's header is the reference (every option).  The essentials:
   quarter; a floor judges memory only if its quarter holds a drop or the
   figure stays within ~2 % (nothing promoted to wait for).  The second-half
   SLOPE of `gc_trigger_kb` is kept in the summary but measures the
-  promotion climb as much as a leak.  GC PAUSES are not measured (the line
-  has no duration): #6520.
+  promotion climb as much as a leak.  The line has no duration: the pauses
+  are `gc_pause_max_ms` / `gc_pause_p99_ms`, read from "The GC log".
 * **The summary line**: `SOAK: PROG minutes= iterations= rss_start= rss_end=
   rss_max= rss_slope_kb_per_min= fds_start= fds_max= fds_end= exit= side=
   end= warmup_s= iter_per_s= hwm_kb= cpu_s= gc= gc_warmup=
   gc_trigger_start_kb= gc_trigger_end_kb= gc_trigger_slope_kb_per_min=
-  gc_drops= gc_floor_q2_kb= gc_floor_q4_kb= hup_ms= term_ms= exit_ms= result=` (slopes by least squares over the
+  gc_drops= gc_floor_q2_kb= gc_floor_q4_kb= gc_pause_max_ms= gc_pause_p99_ms= hup_ms= term_ms= exit_ms= result=` (slopes by least squares over the
   SECOND HALF of the soak rows; `result` = the RESULT line's MD5, 8 hex).
+
+## The GC log -- `PCL_GC_LOG=FILE` (s551c, #6520)
+
+With `PCL_GC_LOG=FILE` in its environment -- and only then -- a PCL program
+appends one row per garbage collection to FILE; `tools/soak.pl` sets it for
+the PCL side (`OUT.gc.tsv`, beside the TSV; `--no-gc-log` leaves it out).
+Unset or empty, the runtime installs nothing (no hook, no cost: the emitted
+text and the program's speed are the same, measured below); a value that
+reads as a switch (`0 1 on off yes no true false`) dies naming what the
+variable takes, and a FILE that cannot be opened dies too (one `PCL:` line,
+exit status 2, before the program runs).  The variable is read in ONE place
+(`%p-gc-log-file` in `cl/pcl-runtime.lisp`), at the runtime's load (source
+mode) and when a saved core boots; a core saved while the log runs stops it
+first (a `# pcl-gc-log stopped ... the image is being saved` line), so no core
+carries the hook.
+
+```
+# pcl-gc-log pid=1848006 start_epoch=1797161189.809329 sbcl=2.6.0.debian gcs=n_lisp_gcs
+t_s	gcs	pause_ms	cpu_ms	gen	consed_bytes	dynamic_bytes
+0.260	1	2.000	1.754	0	53731376	25230720
+# summary pid=1848006 seconds=0.353 rows=1 gcs=1 pause_total_ms=2.000 pause_max_ms=2.000 pause_p99_ms=2.000 cpu_total_ms=1.754
+# pcl-gc-log stopped pid=1848006: exit
+```
+
+* `t_s` seconds since the log started; `pause_ms` SBCL's `*gc-real-time*`
+  -- the collection's WALL time, on SBCL's coarse real clock (1 ms ticks on
+  Linux, so a short pause reads 0 or 1 ms); `cpu_ms` SBCL's `*gc-run-time*`
+  -- the process's CPU time in the collection (1 us; the two agree within a
+  tick: the collector is single-threaded and the world is stopped); `gen`
+  the oldest generation whose collection count changed (SBCL counts the
+  collections of each generation; `-` when none changed); `consed_bytes`
+  allocated since the previous row; `dynamic_bytes` the heap in use when the
+  row is written.
+* **A row covers `gcs` collections**, normally one.  SBCL runs the after-GC
+  hooks on its FINALIZER thread, after the collection (read in SBCL 2.6.0's
+  `src/code/gc.lisp` and measured), and a hook reads SBCL's running totals
+  when it runs: collections that came before that thread could run are seen
+  together -- `gcs` is SBCL's own count (`n_lisp_gcs` of the C runtime; 1 a
+  hook call where the runtime does not export it).  Their pauses are summed,
+  so a maximum or a p99 can only OVERSTATE.  Measured: a program's first run
+  (transpile + compile) had 57 rows for 86 collections; a warm run and a
+  steady server, one collection a row (the soak legs below).
+* **The summary line** at exit (after the END blocks and the flushes): rows,
+  collections, the total / max / p99 pause (the p99 from a histogram of 2 %
+  buckets: an upper bound within 2 %) and the CPU total.  A SIGKILL leaves no
+  summary; the rows are on disk (each row is flushed).
+* **One block per process.**  A process forked from the logging one does not
+  log (its rows would interleave); a PCL program started with the variable
+  still set (a child `pcl`, a core build) appends its own block.  `soak.pl`
+  takes the block of its child's pid (else the last) and, of its rows, those
+  inside the soak: `gc_pause_max_ms`, `gc_pause_p99_ms` (nearest rank), `-`
+  when the soak holds no collection, for perl, or for a tree without the log.
 
 ## The corpus -- `tools/soak/`
 

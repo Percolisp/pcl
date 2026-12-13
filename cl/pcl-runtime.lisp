@@ -3279,7 +3279,7 @@
         (when (zerop (logand (%p-status) 255))
           (%p-set-status 1))))))
 
-(declaim (ftype function %p-destroy-pin %p-run-global-destruction))
+(declaim (ftype function %p-destroy-pin %p-run-global-destruction %p-gc-log-finish))
 
 (defun %p-run-end-phase ()
   "The exit hook: run the END blocks, destroy the objects still alive (perl's
@@ -3317,6 +3317,9 @@
       ;; A first run's deferred fasl build (task #2702): after every END
       ;; and every flush, before the one nested exit below can skip it.
       (%p-run-exit-build)
+      ;; PCL_GC_LOG's summary (#6520): after every collection the exit
+      ;; work above caused; a no-op unless the log runs.
+      (%p-gc-log-finish)
       (unless (= final (logand pending 255))
         (sb-ext:exit :code final)))))
 
@@ -24684,6 +24687,233 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
       (if (%p-out-of-fds-p (sb-posix:syscall-errno e))
           (progn (%p-collect-dead-handles) (funcall thunk))
           (error e)))))
+
+;;; ------------------------------------------------------------
+;;; PCL_GC_LOG=FILE -- one row per garbage collection (task #6520, s551c;
+;;; docs/soak-test.md "The GC log").  OFF unless the variable names a file:
+;;; then, and only then, %p-gc-log-start opens FILE for append and puts
+;;; %p-gc-log-row on sb-ext:*after-gc-hooks*.  Unset, nothing is installed
+;;; and nothing is paid (the emitted text does not change either way).  The
+;;; variable is read in ONE place, %p-gc-log-file, at the runtime's load
+;;; (source mode) and when a saved core boots (sb-ext:*init-hooks*: the
+;;; decision is per process, as PCL_RAW_ELEMS's); a core SAVED while the log
+;;; runs stops it first (sb-ext:*save-hooks*), so no core carries the hook.
+;;;
+;;; What SBCL gives, read from its 2.6.0 source and measured: the after-GC
+;;; hooks run on the FINALIZER thread, once per collection, after it -- and
+;;; a hook reads SBCL's running totals when it runs, so collections that came
+;;; before the thread could run (busy, or STOPPED: PCL's descriptor trigger
+;;; stops it for its own collection) are seen together.  A row therefore
+;;; covers `gcs` collections -- SBCL's own count, the C runtime's n_lisp_gcs
+;;; (1 a hook call where the runtime does not export it) -- normally one;
+;;; its pause is their sum, so a maximum or a p99 can only overstate.
+;;;   t_s           seconds since the log started (SBCL's real clock)
+;;;   gcs           the collections the row covers
+;;;   pause_ms      SBCL's *gc-real-time*: the collections' wall time (SBCL's
+;;;                 real clock is coarse: 1 ms ticks on Linux)
+;;;   cpu_ms        SBCL's *gc-run-time*: the process's CPU time in them (1 us)
+;;;   gen           the oldest generation whose collection count changed
+;;;                 (`-` when none did: a row of several collections can
+;;;                 bring a count back to its old value)
+;;;   consed_bytes  allocated since the previous row
+;;;   dynamic_bytes the heap in use when the row is written
+;;; A block starts with a `# pcl-gc-log pid=...' line and the header row; the
+;;; exit hook writes the rows still owed and one `# summary' line (rows,
+;;; collections, total / max / p99 pause; the p99 from a histogram of 2 %
+;;; buckets, an upper bound within 2 %).  A process forked from the logging
+;;; one does not log (its rows would interleave); a PCL program started with
+;;; the variable still set appends its own block.
+(defstruct (%p-gc-log (:constructor %make-p-gc-log))
+  (stream nil)
+  (file "")
+  (pid 0 :type fixnum)
+  (mutex (sb-thread:make-mutex :name "PCL_GC_LOG"))
+  (start 0)
+  (n-addr nil)
+  (last-n 0)
+  (last-real 0)
+  (last-run 0)
+  (last-consed 0)
+  (gens (make-array 6 :initial-element 0))
+  (rows 0)
+  (gcs 0)
+  (total-us 0)
+  (max-us 0)
+  (cpu-us 0)
+  (hist (make-array 1200 :element-type 'fixnum :initial-element 0)))
+
+(sb-ext:defglobal **p-gc-log** nil
+  "The PCL_GC_LOG state while the log runs in this process, else NIL (#6520).")
+
+(defun %p-gc-log-refuse (fmt &rest args)
+  "A PCL_GC_LOG the runtime cannot honour: one `PCL:' line, exit status 2.
+   It runs before the program (at load or core boot), so nothing is lost."
+  (format *error-output* "PCL: ~?~%" fmt args)
+  (finish-output *error-output*)
+  (sb-ext:exit :code 2 :abort t))
+
+(defun %p-gc-log-file ()
+  "PCL_GC_LOG's FILE, or NIL when the variable is unset or empty.  Rule 12: a
+   value that reads as a switch (0 1 on off yes no true false) is a typo for a
+   file name and dies naming what the variable takes."
+  (let ((v (sb-posix:getenv "PCL_GC_LOG")))
+    (cond ((or (null v) (string= v "")) nil)
+          ((member v '("0" "1" "on" "off" "yes" "no" "true" "false")
+                   :test #'string-equal)
+           (%p-gc-log-refuse "PCL_GC_LOG=~A: the value is the FILE each garbage collection's row is appended to (a path); unset or empty is off" v))
+          (t v))))
+
+(defun %p-gc-us (ticks)
+  "TICKS of SBCL's internal clocks in microseconds."
+  (round (* ticks 1000000) internal-time-units-per-second))
+
+(defun %p-gc-log-gen (st)
+  "The oldest generation whose collection count changed since the last row
+   (SBCL counts the collections of each generation), or \"-\"; the counts are
+   kept for the next row."
+  (let ((gens (%p-gc-log-gens st))
+        (gen "-"))
+    (dotimes (g 6)
+      (let ((n (sb-ext:generation-number-of-gcs g)))
+        (unless (eql n (svref gens g))
+          (setf gen g (svref gens g) n))))
+    gen))
+
+(defun %p-gc-hist-index (us)
+  "The histogram bucket of a pause of US microseconds: 0 for none, else
+   bucket B holds [1.02^(B-1), 1.02^B)."
+  (if (< us 1)
+      0
+      (min 1199 (1+ (floor (log (float us 1d0)) (log 1.02d0))))))
+
+(defun %p-gc-log-note (st)
+  "Write the row of the collections since the previous one, if there were
+   any.  Called with the log's mutex held."
+  (let* ((addr (%p-gc-log-n-addr st))
+         (n (and addr (sb-sys:signed-sap-ref-32 (sb-sys:int-sap addr) 0)))
+         (gcs (if n
+                  (let ((d (- n (%p-gc-log-last-n st)))) (if (minusp d) 1 d))
+                  1)))
+    (when (plusp gcs)
+      (let* ((real sb-ext:*gc-real-time*)
+             (run sb-ext:*gc-run-time*)
+             (consed (sb-ext:get-bytes-consed))
+             (us (%p-gc-us (- real (%p-gc-log-last-real st))))
+             (cpu (%p-gc-us (- run (%p-gc-log-last-run st))))
+             (s (%p-gc-log-stream st)))
+        (format s "~,3F~C~D~C~,3F~C~,3F~C~A~C~D~C~D~%"
+                (/ (%p-gc-us (- (get-internal-real-time) (%p-gc-log-start st))) 1d6)
+                #\Tab gcs #\Tab (/ us 1d3) #\Tab (/ cpu 1d3) #\Tab (%p-gc-log-gen st)
+                #\Tab (- consed (%p-gc-log-last-consed st)) #\Tab (sb-kernel:dynamic-usage))
+        (finish-output s)
+        (setf (%p-gc-log-last-n st) (or n 0)
+              (%p-gc-log-last-real st) real
+              (%p-gc-log-last-run st) run
+              (%p-gc-log-last-consed st) consed)
+        (incf (%p-gc-log-rows st))
+        (incf (%p-gc-log-gcs st) gcs)
+        (incf (%p-gc-log-total-us st) us)
+        (incf (%p-gc-log-cpu-us st) cpu)
+        (setf (%p-gc-log-max-us st) (max us (%p-gc-log-max-us st)))
+        (incf (aref (%p-gc-log-hist st) (%p-gc-hist-index us)))))))
+
+(defun %p-gc-log-stop (&optional (why "the image is being saved"))
+  "Stop the log: no hook, the file closed with a line that says WHY.  The
+   save hook (a core built while PCL_GC_LOG is set never carries the log),
+   the exit summary and a failed write call it."
+  (let ((st **p-gc-log**))
+    (setf **p-gc-log** nil
+          sb-ext:*after-gc-hooks* (remove '%p-gc-log-row sb-ext:*after-gc-hooks*)
+          sb-ext:*save-hooks* (remove '%p-gc-log-stop sb-ext:*save-hooks*))
+    (when st
+      (ignore-errors
+        (format (%p-gc-log-stream st) "# pcl-gc-log stopped pid=~D: ~A~%"
+                (%p-gc-log-pid st) why)
+        (close (%p-gc-log-stream st)))))
+  nil)
+
+(defun %p-gc-log-row ()
+  "The after-GC hook (SBCL's finalizer thread).  Only the process that
+   started the log writes; a failed write announces itself once and stops the
+   log (an effect-only miss, rule 12)."
+  (let ((st **p-gc-log**))
+    (when (and st (= (sb-posix:getpid) (%p-gc-log-pid st)))
+      (handler-case
+          (sb-thread:with-mutex ((%p-gc-log-mutex st))
+            (%p-gc-log-note st))
+        (error (e)
+          (format *error-output* "PCL: PCL_GC_LOG=~A: a row could not be written (~A); the log stops~%"
+                  (%p-gc-log-file st) (substitute #\Space #\Newline (princ-to-string e)))
+          (%p-gc-log-stop "a row could not be written"))))))
+
+(defun %p-gc-log-p99-us (st)
+  "The p99 of the rows' pauses from the histogram: the upper edge of the
+   bucket that holds it (never above the largest pause)."
+  (let* ((hist (%p-gc-log-hist st))
+         (need (ceiling (* 99 (%p-gc-log-rows st)) 100))
+         (sum 0))
+    (dotimes (b (length hist) (%p-gc-log-max-us st))
+      (incf sum (aref hist b))
+      (when (and (plusp need) (>= sum need))
+        (return (if (zerop b)
+                    0
+                    (min (%p-gc-log-max-us st) (round (expt 1.02d0 b)))))))))
+
+(defun %p-gc-log-finish ()
+  "The exit summary (%p-run-end-phase, after the END blocks and the flushes):
+   the rows still owed, one `# summary' line, then the log stops."
+  (let ((st **p-gc-log**))
+    (when (and st (= (sb-posix:getpid) (%p-gc-log-pid st)))
+      (ignore-errors
+        (sb-thread:with-mutex ((%p-gc-log-mutex st))
+          (%p-gc-log-note st)
+          (format (%p-gc-log-stream st)
+                  "# summary pid=~D seconds=~,3F rows=~D gcs=~D pause_total_ms=~,3F pause_max_ms=~,3F pause_p99_ms=~,3F cpu_total_ms=~,3F~%"
+                  (%p-gc-log-pid st)
+                  (/ (%p-gc-us (- (get-internal-real-time) (%p-gc-log-start st))) 1d6)
+                  (%p-gc-log-rows st) (%p-gc-log-gcs st)
+                  (/ (%p-gc-log-total-us st) 1d3) (/ (%p-gc-log-max-us st) 1d3)
+                  (/ (%p-gc-log-p99-us st) 1d3) (/ (%p-gc-log-cpu-us st) 1d3))))
+      (%p-gc-log-stop "exit"))))
+
+(defun %p-gc-log-start ()
+  "Start the log when PCL_GC_LOG names a file: open it for append, write the
+   block's head, take SBCL's totals as the zero and install the hooks."
+  (let ((file (%p-gc-log-file)))
+    (when (and file (null **p-gc-log**))
+      (let ((s (handler-case
+                   (open (%p-literal-path file) :direction :output :if-exists :append
+                                                :if-does-not-exist :create
+                                                :external-format :latin-1)
+                 (error (e)
+                   (%p-gc-log-refuse "PCL_GC_LOG=~A: cannot open it for append (~A)" file
+                                     (substitute #\Space #\Newline (princ-to-string e))))))
+            (st (%make-p-gc-log)))
+        (let ((addr (sb-sys:find-foreign-symbol-address "n_lisp_gcs")))
+          (setf (%p-gc-log-stream st) s
+                (%p-gc-log-file st) file
+                (%p-gc-log-pid st) (sb-posix:getpid)
+                (%p-gc-log-start st) (get-internal-real-time)
+                (%p-gc-log-n-addr st) addr
+                (%p-gc-log-last-n st) (if addr (sb-sys:signed-sap-ref-32 (sb-sys:int-sap addr) 0) 0)
+                (%p-gc-log-last-real st) sb-ext:*gc-real-time*
+                (%p-gc-log-last-run st) sb-ext:*gc-run-time*
+                (%p-gc-log-last-consed st) (sb-ext:get-bytes-consed))
+          (%p-gc-log-gen st)
+          (multiple-value-bind (sec usec) (sb-ext:get-time-of-day)
+            (format s "# pcl-gc-log pid=~D start_epoch=~D.~6,'0D sbcl=~A gcs=~A~%"
+                    (%p-gc-log-pid st) sec usec (lisp-implementation-version)
+                    (if addr "n_lisp_gcs" "one-per-hook-call")))
+          (format s "t_s~Cgcs~Cpause_ms~Ccpu_ms~Cgen~Cconsed_bytes~Cdynamic_bytes~%"
+                  #\Tab #\Tab #\Tab #\Tab #\Tab #\Tab)
+          (finish-output s)
+          (setf **p-gc-log** st)
+          (pushnew '%p-gc-log-row sb-ext:*after-gc-hooks*)
+          (pushnew '%p-gc-log-stop sb-ext:*save-hooks*)))))
+  nil)
+
+(%p-gc-log-start)
+(pushnew '%p-gc-log-start sb-ext:*init-hooks*)
 
 (defun %p-dup-src-name (have-val val name-str)
   "The handle NAME a dup-open's source designator spells, when it spells one:

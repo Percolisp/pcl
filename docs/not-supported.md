@@ -3191,9 +3191,11 @@ stays different from perl, measured s540c / s541:
   in 3 minutes, 4 descriptors).  The descriptors of such a server now follow
   the sawtooth of the bullet above (up to the soft limit, then a trigger);
   `close $c` (`--mode close`) holds them flat.  A glob handle named in source
-  (`open(FH, ...)`, `\*FH`) or made with a glob literal more than 16 globs
-  before gensym's delete stays open until exit (its bytes are written at an
-  `undef $x;` statement, above);
+  (`open(FH, ...)`, `\*FH`) stays open until exit, as in perl (the stash
+  holds it); one whose glob a stash delete removed more than 16 glob values
+  after the glob was made (a hand-written gensym that builds globs in
+  between) stays open until exit too (its bytes are written at an `undef
+  $x;` statement, above);
 * `$.` keeps a dropped last-read handle's count until a trigger (perl: undef
   as soon as the handle is freed);
 * the collector is CONSERVATIVE: a stale word on a stack can keep a dropped

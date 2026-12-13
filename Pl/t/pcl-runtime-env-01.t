@@ -35,7 +35,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 12;
+plan tests => 14;
 
 sub run_cl {
     my ($code) = @_;
@@ -148,3 +148,40 @@ test_cl('scalar(%INC) is the key count too',
 
 test_cl('scalar(\\%ENV) is still the REFERENCE, not a count',
     'my $r = \%ENV; print ref(scalar($r)), "\n";', "HASH\n");
+
+# ── PCL_GC_LOG=FILE (task #6520, s551c; docs/soak-test.md "The GC log") ───
+# With the variable set the runtime appends one row per garbage collection
+# (and a summary line at exit) and the program's own output is untouched;
+# unset, NOTHING is installed (no after-GC hook, no state); a value that
+# reads as a switch dies naming what the variable takes, exit status 2.
+{
+    my ($gfh, $glog) = tempfile(SUFFIX => '.tsv', UNLINK => 1);
+    close $gfh;
+    unlink $glog;
+    my $out;
+    {
+        local $ENV{PCL_GC_LOG} = $glog;
+        $out = run_cl('my @a; for my $i (1 .. 1000000) { push @a, "x$i"; @a = () if @a > 20000 } print "done\n";');
+    }
+    my $log = '';
+    if (open my $g, '<', $glog) { local $/; $log = <$g>; close $g }
+    ok($out eq "done\n"
+       && $log =~ /^# pcl-gc-log pid=\d+ start_epoch=[\d.]+ /m
+       && $log =~ /^t_s\tgcs\tpause_ms\tcpu_ms\tgen\tconsed_bytes\tdynamic_bytes$/m
+       && $log =~ /^[\d.]+\t[1-9]\d*\t[\d.]+\t[\d.]+\t(?:\d|-)\t\d+\t\d+$/m
+       && $log =~ /^# summary pid=\d+ seconds=[\d.]+ rows=[1-9]\d* gcs=[1-9]\d* pause_total_ms=[\d.]+ pause_max_ms=[\d.]+ pause_p99_ms=[\d.]+ cpu_total_ms=[\d.]+$/m,
+       'PCL_GC_LOG=FILE: one row per collection and an exit summary; the output is untouched')
+        or diag("output: $out\nlog:\n$log");
+}
+{
+    local $ENV{PCL_GC_LOG};
+    delete $ENV{PCL_GC_LOG};
+    my $off = `sbcl @sbcl_rt --eval '(progn (format t "hooks=~S state=~S~%" sb-ext:*after-gc-hooks* pcl::**p-gc-log**) (finish-output))' 2>&1`;
+    local $ENV{PCL_GC_LOG} = 'on';
+    my $typo = `sbcl @sbcl_rt --eval '(princ "ran")' 2>&1`;
+    my $rc = $? >> 8;
+    ok($off =~ /^hooks=NIL state=NIL$/mi && $typo =~ /^PCL: PCL_GC_LOG=on: the value is the FILE /m
+       && $typo !~ /ran/ && $rc == 2,
+       'PCL_GC_LOG unset installs nothing; a switch-like value dies naming what it takes (exit 2)')
+        or diag("unset: $off\ntypo (rc $rc): $typo");
+}

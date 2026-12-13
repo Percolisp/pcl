@@ -55,7 +55,7 @@ close $fh;
 
 my @COLS = qw(t_s phase rss_kb hwm_kb fds threads cpu_s iterations gc_count gc_trigger_kb);
 my @KEYS = qw(minutes iterations rss_start rss_end rss_max rss_slope_kb_per_min fds_start fds_max
-              fds_end exit side end warmup_s hup_ms term_ms result);
+              fds_end exit side end warmup_s gc_pause_max_ms gc_pause_p99_ms hup_ms term_ms result);
 
 # One run: returns (exit status, stdout, the parsed summary, the TSV rows).
 sub run_soak {
@@ -99,15 +99,26 @@ my ($rc, $out, $s, $hdr, $rows) = run_soak("$tmp/perl.tsv", '--perl', @common);
 check_side('perl', $rc, $out, $s, $hdr, $rows);
 is($s->{gc}, '-', 'perl: no GC columns');
 is($s->{gc_drops}, '-', 'perl: no GC floors');
+is($s->{gc_pause_max_ms}, '-', 'perl: no GC pauses');
 my $perl_result = $s->{result};
 like($out, qr/^SOAK-RESULT: RESULT keys=50$/m, 'perl: the RESULT line is reported');
 
 SKIP: {
-    skip 'sbcl not found: the PCL leg', 17 if !$have_sbcl;
+    skip 'sbcl not found: the PCL leg', 19 if !$have_sbcl;
     my ($rc2, $out2, $s2, $hdr2, $rows2) = run_soak("$tmp/pcl.tsv", @common);
     check_side('pcl', $rc2, $out2, $s2, $hdr2, $rows2);
     like($s2->{gc} // '', qr/^\d+$/, 'pcl: the GC log was read (gc is a count)');
     like($s2->{gc_drops} // '', qr/^\d+$/, 'pcl: the floors are computed (gc_drops is a count)');
+    # PCL_GC_LOG (#6520): the child appends one row per collection to
+    # OUT.gc.tsv -- a block headed by its pid, a summary line at exit (the
+    # SIGTERM runs the exit hooks) -- and the summary's pause fields come
+    # from it (`-` when the short soak itself holds no collection).
+    my $gl = '';
+    if (open my $g, '<', "$tmp/pcl.tsv.gc.tsv") { local $/; $gl = <$g>; close $g }
+    ok($gl =~ /^# pcl-gc-log pid=\d+ start_epoch=[\d.]+ /m && $gl =~ /^t_s\tgcs\tpause_ms\tcpu_ms\tgen\tconsed_bytes\tdynamic_bytes$/m
+       && $gl =~ /^# summary pid=\d+ .*\bpause_max_ms=[\d.]+ pause_p99_ms=[\d.]+ /m,
+       'pcl: PCL_GC_LOG wrote its block, header row and exit summary') or diag($gl);
+    like($s2->{gc_pause_max_ms} // '', qr/^(?:\d+\.\d{3}|-)$/, "pcl: gc_pause_max_ms is read from the GC log ($s2->{gc_pause_max_ms})");
     is($s2->{result}, $perl_result, 'pcl: the same RESULT line as perl');
     ok(-s "$tmp/pcl.tsv.stderr", 'pcl: the stderr log is kept');
 }

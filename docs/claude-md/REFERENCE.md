@@ -316,6 +316,13 @@ PCL_TAP_DIAG=stdout <any runner>  # (#6140, s548c) the TAP layer writes `diag`, 
                                   # whose verdicts read a failing row's got / expected from the lines after it (#3241):
                                   # tools/sweep-perl-tests.pl, tools/run-perl-suite.pl, tools/run-dist-t.pl (the board).
                                   # Not set by ./pcl, everyday-smoke, rosetta-corpus, ir-conform.  A typo dies naming the values.
+PCL_GC_LOG=FILE <any runner>      # (#6520, s551c) the program's runtime appends ONE TSV row per garbage collection to FILE
+                                  # (t_s gcs pause_ms cpu_ms gen consed_bytes dynamic_bytes; a block per process headed
+                                  # `# pcl-gc-log pid=N`, a `# summary` line at exit: rows, collections, total / max / p99
+                                  # pause).  Unset or empty = OFF: no hook installed, nothing paid.  Read at the runtime's load
+                                  # and at a core's boot; a value that reads as a switch (1, on, yes, ...) dies naming what it
+                                  # takes, an unopenable FILE dies (exit 2).  tools/soak.pl sets it (OUT.gc.tsv) for the
+                                  # gc_pause_max_ms / gc_pause_p99_ms fields.  docs/soak-test.md "The GC log".
 # Paths OUTSIDE the checkout are derived, never written down:
 # tools/lib/PCLPaths.pm (perl_suite_t -> $PCL_PERL_SUITE_T / $PERLBREW_ROOT /
 # %Config).  Guards: Pl/t/no-hardcoded-paths-01.t (in the gate),

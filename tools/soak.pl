@@ -86,15 +86,25 @@
 # gc_drops counts the drops (> 5 % and > 1 MB), gc_floor_q2_kb /
 # gc_floor_q4_kb are the lowest figures of the soak's second and last
 # quarter.  A floor judges memory only if its quarter holds a drop or the
-# figure stays within ~2 % (nothing promoted to wait for).  GC PAUSES are not
-# measurable this way (the log line has no duration): #6520.
+# figure stays within ~2 % (nothing promoted to wait for).
+#
+# THE GC PAUSES (PCL only; `-` for perl, with --no-gc-log, or for a tree
+# without the hook).  The child also gets PCL_GC_LOG=OUT.gc.tsv (task #6520,
+# s551c): the runtime appends one row per collection -- `t_s gcs pause_ms
+# cpu_ms gen consed_bytes dynamic_bytes`, a block per process headed `#
+# pcl-gc-log pid=N start_epoch=E`, a `# summary` line at exit
+# (docs/soak-test.md "The GC log").  The rows of the CHILD's block (its pid;
+# else the last block) that fall inside the soak give gc_pause_max_ms and
+# gc_pause_p99_ms (nearest rank) -- `-` when the soak holds no collection.  A
+# row covers `gcs` collections (normally one; their pauses summed), so both
+# can only overstate.
 #
 # THE SUMMARY (stdout, and as the TSV's last `#` line), one line:
 #   SOAK: PROG minutes=N iterations=I rss_start=.. rss_end=.. rss_max=..
 #     rss_slope_kb_per_min=.. fds_start=.. fds_max=.. fds_end=.. exit=..
 #     side=.. end=.. warmup_s=.. iter_per_s=.. hwm_kb=.. cpu_s=.. gc=.. gc_warmup=..
 #     gc_trigger_start_kb=.. gc_trigger_end_kb=.. gc_trigger_slope_kb_per_min=..
-#     gc_drops=.. gc_floor_q2_kb=.. gc_floor_q4_kb=..
+#     gc_drops=.. gc_floor_q2_kb=.. gc_floor_q4_kb=.. gc_pause_max_ms=.. gc_pause_p99_ms=..
 #     hup_ms=.. term_ms=.. exit_ms=.. result=..
 # (memory in kB; the slopes by least squares over the SECOND HALF of the soak
 # rows -- the first half holds what is left of the warm-up; exit = the status,
@@ -215,6 +225,9 @@ my $DIR = tempdir("soak-$NAME-XXXXXX", TMPDIR => 1);
 my $ENV_CHILD = PCLEveryday::child_env();
 $ENV_CHILD->{SOAK_DIR} = $DIR;
 $ENV_CHILD->{SBCL_DYNDEBUG__GENCGC_VERBOSE} = 1 if $SIDE eq 'pcl' && !$opt{'no-gc-log'};
+my $GC_LOG = "$OUT.gc.tsv";
+unlink $GC_LOG;
+$ENV_CHILD->{PCL_GC_LOG} = $GC_LOG if $SIDE eq 'pcl' && !$opt{'no-gc-log'};
 
 # ------------------------------------------------------------------ start
 open my $TSV, '>', $OUT or die "soak: $OUT: $!\n";
@@ -442,6 +455,7 @@ my %s = (
     gc_trigger_end_kb => (@soak && $soak[-1]{trig} ne '-' ? $soak[-1]{trig} : '-'),
     gc_trigger_slope_kb_per_min => slope(\@soak, 'trig'),
     gc_floors(\@gc_events, $soak_start, $soak_end_t),
+    gc_pauses($GC_LOG, $PID, $soak_start, $soak_end_t),
     hup_ms => sig_ms('HUP'),
     term_ms => ($nostart ? '-' : sig_ms('TERM')),
     exit_ms => ($term_sent && $exit_t ? sprintf('%.0f', 1000 * ($exit_t - $term_sent)) : '-'),
@@ -450,7 +464,7 @@ my %s = (
 my @order = qw(minutes iterations rss_start rss_end rss_max rss_slope_kb_per_min fds_start fds_max
                fds_end exit side end warmup_s iter_per_s hwm_kb cpu_s gc gc_warmup gc_trigger_start_kb
                gc_trigger_end_kb gc_trigger_slope_kb_per_min gc_drops gc_floor_q2_kb gc_floor_q4_kb
-               hup_ms term_ms exit_ms result);
+               gc_pause_max_ms gc_pause_p99_ms hup_ms term_ms exit_ms result);
 my @lines = ("SOAK: $NAME " . join(' ', map { "$_=$s{$_}" } @order));
 push @lines, 'SOAK-RESULT: ' . ($result // '(no RESULT line on stdout)');
 push @lines, map { "SOAK-INFO: $_" } @info;
@@ -513,6 +527,40 @@ sub gc_floors {
     return (gc_drops => $drops,
             gc_floor_q2_kb => $floor->($from + $q, $from + 2 * $q),
             gc_floor_q4_kb => $floor->($from + 3 * $q, $to));
+}
+
+# THE PAUSES from the runtime's PCL_GC_LOG file (see the header): the rows of
+# the block of process PID (else the last block) whose time falls in
+# [FROM, TO]; the largest pause_ms and the nearest-rank p99.  `-` for perl,
+# with --no-gc-log, without the file (a tree without the hook), or when the
+# soak holds no row.
+sub gc_pauses {
+    my ($file, $pid, $from, $to) = @_;
+    my %none = (gc_pause_max_ms => '-', gc_pause_p99_ms => '-');
+    return %none if $SIDE ne 'pcl' || $opt{'no-gc-log'} || !defined $from;
+    open my $fh, '<', $file or return %none;
+    my (@order, $cur);
+    while (my $l = <$fh>) {
+        if ($l =~ /^# pcl-gc-log pid=(\d+) start_epoch=([\d.]+)/) {
+            $cur = { pid => $1, start => $2, pauses => [] };
+            push @order, $cur;
+            next;
+        }
+        next if !$cur || $l =~ /^(?:#|t_s\t)/;
+        my @f = split /\t/, $l;
+        next if @f < 7 || $f[0] !~ /^[\d.]+$/ || $f[2] !~ /^[\d.]+$/;
+        my $t = $cur->{start} + $f[0];
+        push @{ $cur->{pauses} }, $f[2] if $t >= $from && $t <= $to;
+    }
+    close $fh;
+    my ($blk) = grep { $_->{pid} == $pid } @order;
+    $blk //= $order[-1];
+    return %none if !$blk || !@{ $blk->{pauses} };
+    my @p = sort { $a <=> $b } @{ $blk->{pauses} };
+    my $rank = int(0.99 * @p + 0.999999);
+    $rank = 1 if $rank < 1;
+    return (gc_pause_max_ms => sprintf('%.3f', $p[-1]),
+            gc_pause_p99_ms => sprintf('%.3f', $p[$rank - 1]));
 }
 
 sub first_trig {
