@@ -10788,41 +10788,134 @@ sub use_reg_site {
 }
 
 # The `use` statements of a document as perl IMPORTS them at compile time
-# (task #3184): every Include, plus the one a top-level-or-nested
-# `BEGIN { eval q{ use MODULE LIST } }` compiles at BEGIN time -- perl runs
-# that `use` (the eval only guards a missing module), so its imports are in
-# force from the BEGIN statement on (File::Copy: `use Time::HiRes qw(stat
-# utime)`).  LITERAL shape only: the block holds exactly one statement,
-# `eval STRING`, whose string is a non-interpolating literal (q{} / '' / a
-# "" without `$`/`@`) holding exactly one `use` statement; anything else is
-# computed and stays unread.  Returns [INCLUDE, ANCHOR, KEEP] triples: ANCHOR
-# is the statement that gives the import its package and site (the Include
-# itself, or the BEGIN), KEEP holds the fragment document alive (PPI empties
-# a destroyed document's tokens, #414).
+# (task #3184; widened s551a, #2610's shape S1): every Include, plus each one
+# a LITERAL eval text compiles in a BEGIN body -- perl runs that `use` while
+# it parses (the eval only guards a missing module), so its imports are in
+# force from the BEGIN statement on (File::Copy: `BEGIN { eval q{ use
+# Time::HiRes qw(stat utime) } }`; a test's `BEGIN { $ok = 1; eval "use
+# Test::Warn"; $ok = 0 if $@ }`).  THE SHAPE (rule 9a: no module is named
+# here): a statement directly in a BEGIN body whose eval RUNS whenever the
+# statement does -- see begin_eval_literal -- of ONE string literal that does
+# not interpolate (q{} / '' / a "" without `$` `@` `\`), whose text is one or
+# more `use MODULE ...;` statements, optionally followed by a bare true value
+# (`1`).  Anything else -- a computed text, a text holding other code, an
+# eval outside BEGIN (it runs after the file is parsed), `require` + a
+# method-call `import` -- stays unread.  Returns [INCLUDE, ANCHOR, KEEP]
+# triples: ANCHOR is the statement that gives the import its package and
+# site (the Include itself, or the BEGIN), KEEP holds the fragment document
+# alive (PPI empties a destroyed document's tokens, #414).
 sub use_statements_of {
   my ($doc) = @_;
   my @out = map { [$_, $_, undef] }
             @{ $doc->find('PPI::Statement::Include') || [] };
+  for my $pair (begin_body_statements($doc)) {
+    my ($sch, $st) = @$pair;
+    my ($q, $reads) = begin_eval_literal($st) or next;
+    my $frag = fragment_doc($q->string) or next;
+    my @fs = $frag->schildren;
+    my $tail = @fs > 1 ? _bare_number_statement($fs[-1]) : undef;
+    pop @fs if defined $tail;
+    # A position that READS the eval's value takes the `use` only when that
+    # value is TRUE after it (`eval "use M; 1" or ...`): `eval "use M" or
+    # eval 'sub f {...}'` answers false on success, so perl ran the other
+    # branch too -- a definition the import must not hide (unread).
+    next if $reads && !($tail && $tail != 0);
+    next if !@fs || grep { !$_->isa('PPI::Statement::Include')
+                           || ($_->type // '') ne 'use' } @fs;
+    push @out, map { [$_, $sch, $frag] } @fs;
+  }
+  return @out;
+}
+
+# Every statement DIRECTLY in a BEGIN block's body, as [BEGIN, STATEMENT]
+# pairs in source order (a nested BEGIN is reached by its own pair: `find`
+# sees every Scheduled statement).  The one walk the BEGIN-time readings of a
+# file share (use_statements_of, Parser2::_import_directive_uses).
+sub begin_body_statements {
+  my ($doc) = @_;
+  my @out;
   for my $sch (@{ $doc->find('PPI::Statement::Scheduled') || [] }) {
     next if ($sch->type // '') ne 'BEGIN';
     my ($blk) = grep { $_->isa('PPI::Structure::Block') } $sch->schildren;
     next if !$blk;
-    my @st = $blk->schildren;
-    next if @st != 1 || ref $st[0] ne 'PPI::Statement';
-    my @t = $st[0]->schildren;
-    pop @t if @t && $t[-1]->isa('PPI::Token::Structure') && $t[-1]->content eq ';';
-    next if @t != 2 || !$t[0]->isa('PPI::Token::Word') || $t[0]->content ne 'eval';
-    my $q = $t[1];
-    next if !$q->isa('PPI::Token::Quote');
-    next if !($q->isa('PPI::Token::Quote::Single') || $q->isa('PPI::Token::Quote::Literal'))
-            && $q->string =~ /[\$\@\\]/;
-    my $frag = fragment_doc($q->string) or next;
-    my @fs = $frag->schildren;
-    next if @fs != 1 || !$fs[0]->isa('PPI::Statement::Include')
-            || ($fs[0]->type // '') ne 'use';
-    push @out, [$fs[0], $sch, $frag];
+    push @out, map { [$sch, $_] } grep { $_->isa('PPI::Statement') } $blk->schildren;
   }
   return @out;
+}
+
+# The string-literal token of `eval LITERAL` when STATEMENT (one statement of
+# a BEGIN body) runs that eval whenever the statement runs, and whether the
+# statement READS the eval's value; the empty list otherwise.  The
+# positions, each one where perl evaluates the eval first and always:
+#   eval LIT;                    alone (File::Copy's line) -- not read
+#   eval LIT OP ...;             the first operand of `or` `||` `and` `&&`
+#   my $ok = eval LIT ...;       an assignment's value (`my` / `our` / plain)
+#   EXPR if eval LIT;            the condition of a statement modifier
+#   if (eval LIT) {...}          the condition of an if / unless compound
+#                                (also negated: `!eval LIT`, `not eval LIT`)
+# The literal must not interpolate: a computed text is not the file's.
+sub begin_eval_literal {
+  my ($st) = @_;
+  if ($st->isa('PPI::Statement::Compound')) {
+    my ($kw, $cond) = $st->schildren;
+    return if !$kw || !$kw->isa('PPI::Token::Word')
+           || ($kw->content ne 'if' && $kw->content ne 'unless')
+           || !$cond || !$cond->isa('PPI::Structure::Condition');
+    my @c = $cond->schildren;
+    return if @c != 1 || !$c[0]->isa('PPI::Statement::Expression');
+    my @t = $c[0]->schildren;
+    shift @t if @t == 3 && $t[0]->isa('PPI::Token::Operator')
+             && ($t[0]->content eq '!' || $t[0]->content eq 'not');
+    my $q = @t == 2 ? _eval_literal_at(\@t, 0) : undef;
+    return $q ? ($q, 1) : ();
+  }
+  return if ref $st ne 'PPI::Statement' && ref $st ne 'PPI::Statement::Variable';
+  my @t = $st->schildren;
+  pop @t if @t && $t[-1]->isa('PPI::Token::Structure') && $t[-1]->content eq ';';
+  # EXPR if/unless eval LIT -- the modifier's condition ends the statement
+  if (@t >= 4 && $t[-3]->isa('PPI::Token::Word')
+      && ($t[-3]->content eq 'if' || $t[-3]->content eq 'unless')) {
+    my $q = _eval_literal_at(\@t, $#t - 1);
+    return $q ? ($q, 1) : ();
+  }
+  # an assignment's value: [my|our] $NAME = eval LIT ...
+  my $assigned = 0;
+  if (@t >= 3 && $t[0]->isa('PPI::Token::Word')
+      && ($t[0]->content eq 'my' || $t[0]->content eq 'our')) {
+    shift @t;
+  }
+  if (@t >= 4 && $t[0]->isa('PPI::Token::Symbol') && $t[0]->content =~ /\A\$\w+\z/
+      && $t[1]->isa('PPI::Token::Operator') && $t[1]->content eq '=') {
+    splice @t, 0, 2;
+    $assigned = 1;
+  }
+  my $q = _eval_literal_at(\@t, 0) or return;
+  return ($q, $assigned) if @t == 2;
+  return ($t[2]->isa('PPI::Token::Operator')
+          && $t[2]->content =~ /\A(?:\|\||or|&&|and)\z/) ? ($q, 1) : ();
+}
+
+# The literal of `eval LIT` at $t->[$i], or undef.
+sub _eval_literal_at {
+  my ($t, $i) = @_;
+  my ($w, $q) = @$t[$i, $i + 1];
+  return undef if !$w || !$w->isa('PPI::Token::Word') || $w->content ne 'eval';
+  return undef if !$q || !$q->isa('PPI::Token::Quote');
+  return undef if !($q->isa('PPI::Token::Quote::Single') || $q->isa('PPI::Token::Quote::Literal'))
+                  && $q->string =~ /[\$\@\\]/;
+  return $q;
+}
+
+# The number a statement is nothing but (an eval text's `1;` tail: the `use`
+# before it ran whatever the eval then answers), or undef.
+sub _bare_number_statement {
+  my ($st) = @_;
+  return undef if ref $st ne 'PPI::Statement';
+  my @t = $st->schildren;
+  pop @t if @t && $t[-1]->isa('PPI::Token::Structure') && $t[-1]->content eq ';';
+  return undef if @t != 1 || ref $t[0] ne 'PPI::Token::Number'
+               || $t[0]->content !~ /\A[0-9]+\z/;
+  return $t[0]->content;
 }
 
 # THE record a constant's name gets: a zero-arg prototype, so a bareword use

@@ -39,7 +39,7 @@ my $libdir  = "$RealBin/lib";
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 14;
+plan tests => 19;
 
 sub write_pl {
     my ($code) = @_;
@@ -105,6 +105,29 @@ both_agree(q{BEGIN { eval 'use TagNest qw(stat)' } print stat("x"), "\n";},
            "... a single-quoted body; an imported builtin name overrides it");
 both_agree('BEGIN { eval q{ use NoSuchModXyz qw(f0) } } print "ok:", (defined &f0 ? 1 : 0), "\n";',
            '... a module that is not there: the eval guards it, nothing imported');
+
+# s551a (#2610 shape S1): the BEGIN body may hold OTHER statements, the eval
+# may sit where its value is read (with a true tail), and one text may hold
+# several `use` lines -- a test's `BEGIN { $ok = 1; eval "use Test::Warn";
+# $ok = 0 if $@ }`.  Inverse: on main 8d189b89 the first row DROPS the
+# block call and the others announce a mis-parse.
+both_agree('BEGIN { my $ok = 1; eval "use TagMod qw(f2)"; $ok = 0 if $@ } my @r = f2 { uc } "p", "q"; print "@r\n";',
+           'a BEGIN body with other statements: its `eval "use ..."` imports a (&@) block sub');
+both_agree('BEGIN { my $c = 1; eval q{ use TagNest qw(stat) }; } print stat("x"), "\n";',
+           '... and an imported builtin name displaces the builtin (File::Copy\'s line, widened)');
+both_agree('BEGIN { eval "use TagMod qw(f0); 1" or die "none: $@" } print f0 "a", "\n";',
+           '... the eval as the first operand of `or`, its text ending in a true `1`');
+both_agree('BEGIN { unless (eval "use TagMod qw(f0); use TagNest qw(n1); 1") { exit 0 } } print f0 "a", "\n"; print n1 "b", "\n";',
+           '... an `unless` condition; TWO `use` lines in one text');
+# COULD-BREAK: `eval "use M qw(f)" or eval q{sub f ...}` -- without a true
+# tail the eval answers FALSE even when the `use` worked, so perl defines the
+# fallback too and THAT is what the call reaches: the import must stay
+# unread, or the ($) prototype would pass the COUNT (`mine(2)`).
+{
+    my ($pcl) = run_cl(q{BEGIN { eval "use TagMod qw(f0)" or eval q{no warnings; sub f0 { "mine(" . join(",", @_) . ")" } 1} } my @x = ("a", "b"); print f0(@x), "\n";});
+    is($pcl, "mine(a,b)\n",
+       'NEGATIVE: `eval "use M" or <fallback definition>` -- a read eval with no true tail is not an import');
+}
 # ---- negatives ------------------------------------------------------------
 
 # A string eval OUTSIDE BEGIN runs after the line below was parsed: f0 is

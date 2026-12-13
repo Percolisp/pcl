@@ -1634,23 +1634,19 @@ sub _import_directive_uses {
   my ($self, $doc) = @_;
   my $env = $self->environment;
   my @out;
-  for my $sch (@{ $doc->find('PPI::Statement::Scheduled') || [] }) {
-    next if ($sch->type // '') ne 'BEGIN';
-    my ($blk) = grep { $_->isa('PPI::Structure::Block') } $sch->schildren;
-    next if !$blk;
-    for my $st ($blk->schildren) {
-      next if ref $st ne 'PPI::Statement';
-      my ($word, @rest) = $st->schildren;
-      next if !$word || !$word->isa('PPI::Token::Word');
-      local $env->package_stack->[-1] = _package_of_element($st);
-      my $rec = $env->raw_prototype($word->content);
-      next if ref($rec) ne 'HASH' || !$rec->{import_directive};
-      my $text = _directive_use_text(\@rest) // next;
-      my $frag = Pl::Parser::fragment_doc($text) or next;
-      my @fs = $frag->schildren;
-      next if @fs != 1 || !$fs[0]->isa('PPI::Statement::Include');
-      push @out, [$fs[0], $st, $frag];
-    }
+  for my $pair (Pl::Parser::begin_body_statements($doc)) {
+    my $st = $pair->[1];
+    next if ref $st ne 'PPI::Statement';
+    my ($word, @rest) = $st->schildren;
+    next if !$word || !$word->isa('PPI::Token::Word');
+    local $env->package_stack->[-1] = _package_of_element($st);
+    my $rec = $env->raw_prototype($word->content);
+    next if ref($rec) ne 'HASH' || !$rec->{import_directive};
+    my $text = _directive_use_text(\@rest) // next;
+    my $frag = Pl::Parser::fragment_doc($text) or next;
+    my @fs = $frag->schildren;
+    next if @fs != 1 || !$fs[0]->isa('PPI::Statement::Include');
+    push @out, [$fs[0], $st, $frag];
   }
   return @out;
 }
