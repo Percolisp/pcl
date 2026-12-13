@@ -154,3 +154,6 @@
 * A new session that finds them stopped: each worktree's `scratch/<label>/STOP.md`; launch a NEW Opus agent on it.
 * Open for the owner, none blocking: the decision on #2610 (ask the host perl what a `use` line imports); the
   three decisions of `docs/method-review-s550.md` section 8; the README proposal; #6308; s550b's cost flag.
+
+## 08:57  CI of the MAIN-READY-145 push is GREEN (run 49078078003, `e02c741e` = code `cf7a20f2` + records)
+* The install matrix did not run (no path of its own touched).  The next merge may go.
