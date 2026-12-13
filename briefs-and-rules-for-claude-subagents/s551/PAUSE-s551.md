@@ -65,8 +65,23 @@
   (unmerged) and the README proposal's (`agent-acd6b3d9378d84f68`, waiting on the owner).  `s550/round7/sample-wt` goes
   when s551r has its own.
 
-## 02:45  the triage count was one short: #4793 is an ORDINARY silent wrong and was never labelled
+## 02:39  the triage count was one short: #4793 is an ORDINARY silent wrong and was never labelled
 * `tools/task-triage.pl` reads the label from the task's text; #4793 (frequency ordinary, prints `7 7` for perl's `7 8`
   with nothing on stderr, met by Data-Float `t/pow2.t`) said "silent wrong" only in lower case inside a sentence, so the
   count read 0 after s550c's merge.  A `LABEL: silent wrong` line added: **1 ordinary (#4793) + 114 rare**; CLAUDE.md and
   the memory line say so.  It is the first member of the next fix brief (its design is on the task).
+
+## 02:43  THE NEXT FIX BRIEF IS WRITTEN (`s551/s551a-prompt.md`), waiting for a slot; ONE DECISION FOR THE OWNER
+* After s550c the head of the CPAN sample's in-scope causes is ONE family: a parse fact that only BEGIN-time code
+  produces -- 8 files of 4 distributions (#2610 x6, #4793 x2).  By shape (read in the sources, on #2610): S1 a literal
+  `eval "use M"` in BEGIN (Astro-Sunrise x2); S2 a module that generates its `()` constants through a helper
+  (Data-Float x2); S3 a computed re-export through the module's own import (List-Gen x3); S4 autouse's run-time import.
+* s551a = what is right under any decision: the detector records term vs arguments and announces (#4793 member 1), S1
+  as a static shape, a literal glob assignment in BEGIN (#4793 member 2), and the reduction of #6156.  v2-20000, ids
+  6500-6519.  It launches when s550f or the round frees a slot (two at a time).
+* **THE OWNER'S DECISION (open; written on #2610):** S2 and S3 -- 5 of the 8 files -- cannot be read statically.  The
+  transpiler runs under a real perl, which can be ASKED what a `use` line imports and with which prototypes (a child
+  perl, cached per module).  Measured, confined: `use Data::Float qw(...)` -> `max_finite_exp() pow2($)`;
+  `use List::Gen::Lazy '*'` -> `gen(&;$$$) first(&@) ...`.  It means the transpiler loads module code under the host
+  perl at transpile time: a new kind of thing for it to do, so not mine to decide.  Nothing waits for the answer.
+* A correction on #4793: its member 2 fixes the reduced reproducer, not Data-Float's own shape (a helper).
