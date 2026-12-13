@@ -182,6 +182,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [Indirect object syntax with a SCALAR invocant — MAYBE LATER](#indirect-object-syntax-with-a-scalar-invocant-method-obj-list--maybe-later--user-decision-s425)
 * [`tie` on a filehandle — announced, not silent](#tie-on-a-filehandle--announced-not-silent-scalar-array-and-hash-tie-work)
 * [A tied hash with no `SCALAR` method, in scalar context, when it is empty (s547a, listed)](#ns-tied-hash-scalar)
+* [A tied `@INC` (s551e, listed)](#ns-tied-inc)
 * [`mro` pragma — DFS default, ordering switch, full API](#mro-pragma--dfs-default-ordering-switch-and-full-api)
 * [Overloaded `+=`, `++` on an object held by two variables (the `=` copy constructor)](#overloaded---on-an-object-held-by-two-variables-the--copy-constructor) — a class that overloads a mutating operator ITSELF, without `=`; the usual class (`+`, `-`, `.`) is unaffected
 
@@ -2656,7 +2657,8 @@ block is lowered (`ir-spec.md` §6.4).  Three neighbouring shapes DIE at the
 goto, at run time, with a trappable `PCL: unsupported goto into …` message
 where perl takes the jump: a target inside a `while`/`until`/C-style `for`
 body (perl enters it and skips the first test), inside a `do`/`eval`/`map`
-block, or reached past a `my`/`local` declaration on the way (the goto's own
+block or a `package NAME { ... }` block (t/comp/package_block.t rows 6-7,
+reached since s551e), or reached past a `my`/`local` declaration on the way (the goto's own
 statement included -- `my $x = f() or goto L;` with L nested).  A target in a
 `foreach` body dies with perl's own text, as perl does.  A label on an
 expression statement inside an EXPRESSION's `do` block (`defined undef ${;
@@ -3600,6 +3602,22 @@ difference shows only when the count is printed or compared as a string.
 **Rationale:** listed by the census rule (rare: printing the scalar value of
 an empty tied hash; one CPAN-R distribution, Hash-Type's `t/04_nested_each.t`,
 which prints it).  A class with `SCALAR` gets its method's answer.
+
+<a id="ns-tied-inc"></a>
+## A tied `@INC` (s551e, listed rare)
+
+**Perl behaviour:** `tie @INC, 'Tie::StdArray'; @INC = ('./d', @orig);
+require TiMod;` searches the tied array's elements (FETCHSIZE / FETCH):
+`./d/TiMod.pm` loads.
+
+**PCL behaviour:** the tie answers reads of `@INC` from Perl code
+(`$INC[0]` is `./d`), but `require` / `use` / `do FILE` search PCL's own
+`@INC` vector, which the tie leaves empty: `Can't locate TiMod.pm in @INC
+(@INC contains: )`.
+
+**Rationale:** listed by the census rule (rare: nobody ties `@INC` outside
+perl's own t/op/inccode-tie.t, which reaches its first `require` only since
+s551e's #6306 and stops there after 1 of 89 rows).
 
 <a id="ns-tie-filehandle"></a>
 ## `tie` on a filehandle  [IMPLEMENTED s514d (task #2590); what is left]

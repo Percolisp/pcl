@@ -8139,7 +8139,10 @@ is the run time's; `(\$)` in a `""` text is `($)`).  A guarded `eval LIT
 unless defined &NAME` (or `if !defined &NAME`) declares NAME as a fact that
 never displaces an earlier one (the text runs only where nothing defined NAME
 above it).  The reader takes a `<<'T'` here-document as it takes a quote, for
-`use` texts too.  What stays for the detector is the COMPUTED: a glob name
+`use` texts too.  A BEGIN body's fact -- an eval text's or a glob alias's --
+belongs to the package its statement compiles in: a `package P;` inside the
+BEGIN body governs it (`BEGIN { package R; eval q{ sub RK ($) {...} } }`
+declares R::RK).  What stays for the detector is the COMPUTED: a glob name
 built at run time, a constant a module generates through a helper, an eval
 text whose sub NAME is interpolated, two arms that disagree
 (ns-begin-installed-parse).
