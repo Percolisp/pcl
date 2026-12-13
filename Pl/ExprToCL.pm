@@ -3920,7 +3920,8 @@ sub gen_funcall_form {
     # Kind-A `insensitive-call` (Pl::Passes): a KNOWN user sub whose body
     # never observes its context — no `wantarray`, every `return` scalar-
     # rooted (Parser2::_sub_return_facts, the fact rides sub_info) — is
-    # called WITHOUT the *wantarray* bind: the callee cannot tell, and the
+    # called WITHOUT the *wantarray* bind while no proven sub has been
+    # replaced (p-insensitive-call, #6560): the callee cannot tell, and the
     # bind is a special-variable rebinding per call.  ExprToCL2's native
     # funcall rule, folded here (Phase A); the general form is the bind.
     return $self->_gen_funcall_tail($call, $ctx, $func_name, $force_user);
@@ -3938,7 +3939,16 @@ sub _gen_funcall_tail {
   return $call if $self->environment && $self->environment->tail_position;
   my $info = $self->sub_info->{$func_name};
   my $insens = ($info && $info->{insensitive}) ? 1 : 0;
-  return Pl::Passes::fact('insensitive-call', $insens, $call)
+  # The proof is about ONE BODY; the site spends it on the NAME, which a
+  # run-time replacement (Memoize, a mock, `local *f`) can give another body.
+  # So the site keeps its context: p-insensitive-call binds it once the
+  # runtime's guard says a proven sub was replaced (#6560, ir-spec §4).  A
+  # site whose ordinary form binds nothing (a void statement in a body that
+  # is already void) has nothing to keep.
+  return Pl::Passes::fact('insensitive-call', $insens,
+                          $self->_ctx_bind_elided($ctx)
+                            ? $call
+                            : ['p-insensitive-call', _wantarray_value($ctx), $call])
     if $insens && Pl::Passes::enabled('insensitive-call');
   return Pl::Passes::fact('insensitive-call', $insens,
                           $self->_ctx_wrap_form($call, $ctx));
@@ -4132,10 +4142,21 @@ sub _ref_operand_is_single {
 
 sub _ctx_wrap_form {
   my ($self, $call, $ctx) = @_;
-  return $call if $ctx == VOID_CTX
-               && $self->environment && $self->environment->wa_void_active;
-  my $wa = $ctx == LIST_CTX ? 't' : $ctx == VOID_CTX ? ':void' : 'nil';
-  return Pl::CLForm::ctx_bind($wa, $call);
+  return $call if $self->_ctx_bind_elided($ctx);
+  return Pl::CLForm::ctx_bind(_wantarray_value($ctx), $call);
+}
+
+# A void call in a statement whose ambient is already :void binds nothing.
+sub _ctx_bind_elided {
+  my ($self, $ctx) = @_;
+  return $ctx == VOID_CTX
+      && $self->environment && $self->environment->wa_void_active;
+}
+
+# The *wantarray* value of a static context, as a CL token.
+sub _wantarray_value {
+  my ($ctx) = @_;
+  return $ctx == LIST_CTX ? 't' : $ctx == VOID_CTX ? ':void' : 'nil';
 }
 
 # `eval STRING` — the call, with everything the eval SITE knows that the eval

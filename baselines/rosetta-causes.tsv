@@ -42,7 +42,7 @@
 # area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause
 rosetta/0047-Amb	DIFF	1	NOT-SUPPORTED	NS:ns-regex-code-blocks -- the (?{...}) block is stripped, announced
 rosetta/0193-Character-codes	DIFF	1	MODULE-MISSING	NS:ns-xs -- Unicode::Normalize is XS
-rosetta/0293-Count-the-coins	DIFF	1	EXHAUSTED	#1929 -- a 100,000-deep memoized recursion exhausts the binding stack at depth ~10,000 (one PCL line since s551d, #2556); its FIRST line (2 for 242) is #6560, Memoize's wrapper at an insensitive-call site (s551d)
+rosetta/0293-Count-the-coins	DIFF	2	EXHAUSTED	#1929 -- a 100,000-deep memoized recursion exhausts the binding stack at depth ~10,000 (one PCL line since s551d, #2556); line 1 is perl's since s551d (#6560, Memoize's wrapper at an insensitive-call site, fixed)
 rosetta/0337-Department-numbers	DIFF	3	NOT-SUPPORTED	NS:ns-regex-code-blocks -- the (?{...}) block is stripped, announced
 rosetta/0346-Determine-if-a-string-is-squeezable	DIFF	1	MODULE-MISSING	NS:ns-xs -- Unicode::Normalize is XS
 rosetta/0477-Fibonacci-sequence	DIFF	24	SILENT	NS:ns-integers-unbounded -- integer + past 2**64 stays exact where perl turns to a double (by design, #1513)

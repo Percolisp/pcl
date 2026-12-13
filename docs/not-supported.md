@@ -163,6 +163,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [A sub whose ONLY statement is a `my sub` declaration returns a value (s546, listed)](#ns-my-sub-only-body)
 * [Subs NAMED by punctuation, and operator-shaped DSL spellings (List::Gen; s547a, listed)](#ns-operator-named-subs)
 * [Deep recursion: about 15,000 nested calls (SBCL's binding stack; s551d)](#ns-deep-recursion)
+* [A BEGIN-time call between an import of `f` and the file's own proven `sub f` (s551d)](#ns-insensitive-begin-window)
 * [Lazy argument evaluation / `$SIG{__WARN__}` side effects during argument build](#lazy-argument-evaluation--sig__warn__-side-effects-during-argument-build)
 
 <a id="ns-index-control-flow"></a>
@@ -5054,6 +5055,7 @@ it, in 2.5.2 or 2.6.0).  The deepest recursion that runs (measured s551d, SBCL
 | a named sub, a method call, a `&$code` call, a sub defined by a string eval | 15,305 | 15,500 |
 | an anonymous recursive closure; a sub with a `local` | 10,045 | 10,240 |
 | a sort block whose comparator recurses | 6,734 | 6,831 (perl itself dies by SIGSEGV between 2,000 and 4,000 here) |
+| a named sub whose recursive call is a proven-insensitive site (`return 1 + down($n - 1)`, ir-spec §4) | 12,188 | 12,383 -- and 10,045 / 10,240 once the program has replaced a proven sub (Memoize; the guard of #6560 then binds the context at the site), as with `PCL_OPT=-insensitive-call` |
 
 The control stack (512 MB, `tools/lib/PCLSbcl.pm`) is not the limit: 160 bytes a
 named frame.  Past the limit the program DIES, as perl's does when memory runs
@@ -5085,6 +5087,34 @@ walk, a recursive descent parser: tens to hundreds); Rosetta's
 companion); perl-tests `recurse.t` rows 27 28 (the same program in a child:
 its output and its status 1).  A file whose own recursion runs out is a CRASH
 in the sweep, as before (exit 1 with the TAP layer's "exited with 1").
+
+<a id="ns-insensitive-begin-window"></a>
+## A BEGIN-time call between an import of `f` and the file's own proven `sub f` (s551d, #6560)
+
+**Perl behaviour:** `use Foo qw(f); sub g { my $x = f(); ... } BEGIN { g() }
+sub f { ... }` calls Foo's `f` from `g` at BEGIN time, with the call's own
+context; the later `sub f` replaces it ("Subroutine f redefined" under
+warnings).
+
+**PCL behaviour:** `g`'s call of `f` is compiled against the FILE's `sub f`
+(a call written in the BEGIN block itself is not: it binds as usual); when that body is proven `:wantarray-insensitive` the site is a
+`p-insensitive-call` (ir-spec §4), and the guard that makes such a site bind its
+context watches only the names a p-sub install has marked -- the file's `sub f`
+is installed after that BEGIN block runs.  So the call reaches the imported
+body WITHOUT the context bind: if that body reads `wantarray`, it sees the
+surrounding context instead of the call's (probed s551d: `my $x = f()` in a
+void statement sees void, scalar in perl;
+`scratch/s551d/m4/p/q09-beginwin2.pl` in the batch's worktree).  After the file's `sub f` is
+installed every call is right, and every replacement AFTER the install (a glob
+assignment, `local *f`, Memoize, an `eval "sub f"`, an import over it) binds as
+perl's calls do.
+
+**Rationale:** covering it would need every insensitive site to register its
+name at load time (`load-time-value`), for a program that imports a name, defines
+the same name itself and calls it at BEGIN time in between -- perl's own
+redefinition warning case.  `PCL_OPT=-insensitive-call` binds every site.
+
+**Affected tests:** none known.
 
 <a id="ns-lexical-sub-indirect"></a>
 ## A lexical sub (`my sub NAME`) reached from a place that is not the token stream

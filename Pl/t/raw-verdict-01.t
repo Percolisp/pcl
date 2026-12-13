@@ -375,12 +375,12 @@ test_cl('#890: a dualvar in a numeric-only slot keeps both sides',
 
 $cl = Pl::Parser2->parse_code(
   q{sub f { my $a = shift; return $a + 1 } my $x = f(1); g($x); print "$x\n";});
-like($cl, qr/\(\$x :scalar \(pl-f 1\)\)/,
+like($cl, qr/\(\$x :scalar \(p-insensitive-call nil \(pl-f 1\)\)\)/,
      '#77 proven-num return: plain raw slot, no freeze wrapper');
 
 $cl = Pl::Parser2->parse_code(
   q{sub f { my $a = shift; return $a . "x" } my $x = f(1); g($x); print "$x\n";});
-like($cl, qr/\(\$x :scalar \(pl-f 1\)\)/, '#77 proven-str return: plain raw slot');
+like($cl, qr/\(\$x :scalar \(p-insensitive-call nil \(pl-f 1\)\)\)/, '#77 proven-str return: plain raw slot');
 
 # The gate switches it off — the general form comes back.
 {

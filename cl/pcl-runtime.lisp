@@ -383,6 +383,8 @@
    ;; exported so a test or a REPL can flip it without reaching into pcl::
    #:*p-raw-elems*
    #:p-list-ctx #:p-scalar-ctx #:p-void-ctx #:p-caller-ctx
+   ;; an insensitive-call site and the one global it asks (#6560, ir-spec §4)
+   #:p-insensitive-call #:*p-insensitive-intact*
    #:p-sort-cmp
    #:*pcl-caller-wantarray*
    ;; Call depth = the current frame of the call-frame stack caller() reads (s539d)
@@ -1518,7 +1520,9 @@
   ;; in (task #4941): perl runs a sub's code in the package it was COMPILED in,
   ;; so `sub K::m {...}` written in main sees main as caller's package, a
   ;; string eval's, a symbolic name's.  Absent, the body runs in the package of
-  ;; its NAME, which is then the compiling one.
+  ;; its NAME, which is then the compiling one.  And :wantarray-insensitive:
+  ;; the install marks the body proven for the insensitive-call guard (#6560,
+  ;; %p-insensitive-guard), whose sites call it without the context bind.
   ;; Leading (declare ...) forms are lifted to the lambda head (before the
   ;; bookkeeping let*), e.g. the v2 pipeline's (declare (ignore %_args)
   ;; (dynamic-extent %_args)) for subs that never touch @_.
@@ -1543,6 +1547,10 @@
                              :test #'string=)
                      (%p-empty-sub-body-p body))
             '((%p-mark-empty-destroy (symbol-function local-sym)))))
+         ;; Before the install note, which asks the guard (#6560).
+         (proven
+          (when (getf facts :wantarray-insensitive)
+            '((%p-note-insensitive-sub local-sym))))
          (install
           `(let* ((local-sym (%p-reserve-sub-name ',name))
                   ;; Per-sub constants, computed ONCE at definition:
@@ -1571,6 +1579,7 @@
                  `((%p-apply-sub-attributes (symbol-function local-sym) %%home-pkg
                                             ',attrs)))
              ,@empty-destroy
+             ,@proven
              (%p-note-sub-install local-sym :sub))))
     (if *pcl-fasl-build*
         ;; Building a module fasl: the compile pass reserves the NAME (the
@@ -2370,13 +2379,65 @@
                  (not (gethash (symbol-function sym) *p-empty-destroy-subs*)))
         (setf *p-destroy-live* t)))))
 
+;;; THE INSENSITIVE-CALL GUARD (task #6560, s551d; ir-spec §4, p-insensitive-call).
+;;; The compiler proves a sub `:wantarray-insensitive' from ONE BODY
+;;; (Parser2::_sub_return_facts: no `wantarray', every return scalar-rooted),
+;;; and its unit's call sites spend the proof as a fact about the NAME: they
+;;; call it without the context bind.  That holds only while the name holds a
+;;; body some unit proved.  A run-time replacement -- Memoize's wrapper, a test
+;;; mock `*f = sub {...}', `local *f = ...', an `eval "sub f {...}"' that reads
+;;; wantarray, an import over a local sub -- spends it: the new body may read the
+;;; context the site no longer binds (Rosetta 0293 printed 2 for 242).
+;;;
+;;; So each insensitive site asks ONE global, a defglobal (one memory load, no
+;;; special lookup), and binds its own static context like an ordinary call
+;;; once the global says nil.  The global flips ONE WAY, the first time a
+;;; PROVEN NAME (one a p-sub install marked) is left holding anything but a
+;;; proven body.  Every code-slot write calls %p-insensitive-guard after it:
+;;; the three install writers through %p-note-sub-install (p-sub, the glob
+;;; assignment's CODE arm, the glob copy), the rest directly (the import's
+;;; function arm, `use builtin', `\&f = \&g', the unbinds -- `undef &f',
+;;; `undef *f', `local *f' and its restore).  A name nobody proved never flips
+;;; it: an import into a fresh name, AUTOLOAD installing one, a module's own
+;;; subs.  A proven body replaced by another proven body does not either: no
+;;; site can tell.
+(sb-ext:defglobal *p-insensitive-intact* t)
+(declaim (type boolean *p-insensitive-intact*))
+
+(defvar *p-insensitive-names* (make-hash-table :test 'eq)
+  "The sub symbols a p-sub install marked proven: insensitive sites may call
+   them without the context bind.")
+
+(defvar *p-insensitive-fns* (make-hash-table :test 'eq :weakness :key)
+  "The function objects of the proven bodies (weak: a redefined body goes).")
+
+(defun %p-note-insensitive-sub (sym)
+  "The p-sub install of a body its unit proved :wantarray-insensitive."
+  (setf (gethash (symbol-function sym) *p-insensitive-fns*) t
+        (gethash sym *p-insensitive-names*) t)
+  nil)
+
+(defun %p-insensitive-guard (sym)
+  "SYM's code slot just changed.  Flip the guard when SYM is a proven name now
+   holding no proven body -- no body at all included, since a call then reaches
+   AUTOLOAD, which may read its context."
+  (when (and *p-insensitive-intact*
+             (symbolp sym)
+             (gethash sym *p-insensitive-names*)
+             (not (and (fboundp sym)
+                       (gethash (symbol-function sym) *p-insensitive-fns*))))
+    (setf *p-insensitive-intact* nil))
+  nil)
+
 (declaim (inline %p-note-sub-install))
 (defun %p-note-sub-install (sym kind)
   "SYM just got a sub, through install KIND (:sub, :glob, :glob-copy, or
    :set-prototype with SYM the FUNCTION): the visible-prototype index is stale,
    and the detector (#2610), when a table is active, compares it.  A DESTROY or
-   AUTOLOAD may open the global-destruction gate (#2371)."
+   AUTOLOAD may open the global-destruction gate (#2371); a replaced proven
+   body flips the insensitive-call guard (#6560)."
   (incf *p-sub-table-epoch*)
+  (when *p-insensitive-intact* (%p-insensitive-guard sym))
   ;; A NEW sub under a name a stash delete removed is visible again (#3831).
   (when (and (symbolp sym) (%p-stash-deleted-p sym))
     (remhash sym *p-stash-deleted*))
@@ -2972,6 +3033,27 @@
   "Evaluate BODY in the context this sub was CALLED in — the propagating case
    (goto &sub, a tail call): *wantarray* becomes the saved caller context."
   `(let ((*wantarray* *pcl-caller-wantarray*)) ,@body))
+
+;;; AN INSENSITIVE-CALL SITE (task #6560, s551d; ir-spec §4).  Not a fifth
+;;; context: CTX is the site's static context (t / nil / :void, as above) and
+;;; CALL the call of a sub its unit proved :wantarray-insensitive.  While
+;;; *p-insensitive-intact* holds (see %p-insensitive-guard) the call runs with
+;;; no bind -- the proven body cannot tell -- and once a proven name has been
+;;; given another body, with the bind an ordinary call has.  ONE copy of the
+;;; call, as a local function the two arms share (dynamic-extent: no closure
+;;; is allocated); measured beside the bare call on a 8-million-call fib:
+;;; within noise (s551d).
+(defmacro p-insensitive-call (ctx call)
+  "CALL, a call of a proven-insensitive sub, bound to the site's context CTX
+   only once a proven sub has been replaced."
+  (unless (member ctx '(t nil :void))
+    (error "p-insensitive-call: context must be T, NIL or :VOID, not ~S" ctx))
+  (let ((f (gensym "CALL")))
+    `(flet ((,f () ,call))
+       (declare (dynamic-extent #',f))
+       (if *p-insensitive-intact*
+           (,f)
+           (let ((*wantarray* ,ctx)) (,f))))))
 
 ;;; THE SORT COMPARATOR, NAMED (task #281 item 6, s414).  A `sort BLOCK` /
 ;;; `sort NAME` comparator is a lambda over the comparison pair whose body
@@ -12506,7 +12588,8 @@ per element."
           ;; \&c = \&d — a code alias is a glob-slot store, so the two names
           ;; share one function object (and one coderef identity).
           ((eq (car place) 'p-backslash-sub)
-           `(setf (symbol-function ,target) (p-alias-code-target ,value)))
+           `(prog1 (setf (symbol-function ,target) (p-alias-code-target ,value))
+                    (%p-insensitive-guard ,target)))   ; #6560
           ;; \(@a) = LIST — the parenthesized-ARRAY spelling.  Not a rebind of
           ;; the NAME (that is \@a = REF above) but of each element SLOT, and
           ;; the array is resized to the right-hand length; the emitter hands
@@ -30907,7 +30990,7 @@ would consume, so it dies naming the stream (rule 12)."
    derived from it AT CALL TIME, never resolved at load time.")
 (push (lambda () (setf *pcl-cache-dir* (%p-default-cache-dir)))
       sb-ext:*init-hooks*)
-(defparameter *pcl-cache-generation* "v2-20300"
+(defparameter *pcl-cache-generation* "v2-20400"
   "Mixed into cache paths together with the effective pipeline; bump on any
    codegen change that invalidates cached module transpiles (pipeline flips,
    major emission changes).")
@@ -33791,7 +33874,8 @@ would consume, so it dies naming the stream (rule 12)."
           ;; lambdas with an interned-but-unbound local symbol get the fn.
           ((fboundp from-sym)
            (let ((to-sym (%p-own-code-symbol to-pkg cl-name (fdefinition from-sym))))
-             (setf (fdefinition to-sym) (fdefinition from-sym))))
+             (setf (fdefinition to-sym) (fdefinition from-sym))
+             (%p-insensitive-guard to-sym)))   ; an import over a proven sub (#6560)
           ;; Symbol exists but no function: still do shadowing-import
           (t
            (shadowing-import from-sym to-pkg)))))))
@@ -38557,7 +38641,8 @@ would consume, so it dies naming the stream (rule 12)."
                                   (format nil "the runtime defines no builtin::~A" name)))
           (let ((sym (intern (%pcl-cl-sub-name name) to)))
             (setf (fdefinition sym) (fdefinition from))
-            (setf (gethash sym *p-declared-subs*) :defined))))))
+            (setf (gethash sym *p-declared-subs*) :defined)
+            (%p-insensitive-guard sym))))))
   t)
 
 (defun p-unimport-builtins (&rest names)
@@ -39139,7 +39224,8 @@ would consume, so it dies naming the stream (rule 12)."
    own and leaves the inherited function to every other package."
   (let ((sym (%p-own-code-symbol pkg (%pcl-uname-to-sub uname) nil)))
     (when (fboundp sym) (fmakunbound sym))
-    (remhash sym *p-declared-subs*)))
+    (remhash sym *p-declared-subs*)
+    (%p-insensitive-guard sym)))
 
 (defun %p-glob-clear-io-slot (pkg uname)
   "DEREGISTER the IO slot of glob PKG::UNAME — the open-stream registration,
@@ -39644,7 +39730,8 @@ would consume, so it dies naming the stream (rule 12)."
   ;; entry and %p-glob-restore puts it back — only the clear half was missing).
   (when (member kind '(:all :code))
     (when (fboundp code-sym) (fmakunbound code-sym))
-    (remhash code-sym *p-declared-subs*))
+    (remhash code-sym *p-declared-subs*)
+    (%p-insensitive-guard code-sym))   ; `local *f` empties a proven name (#6560)
   (when (member kind '(:all :scalar))
     (setf (symbol-value scalar-sym) (%p-glob-empty-slot "$")))
   (when (member kind '(:all :array))
@@ -39668,6 +39755,7 @@ would consume, so it dies naming the stream (rule 12)."
       (when (fboundp code-sym) (fmakunbound code-sym)))
   (if (aref saved 8) (setf (gethash code-sym *p-declared-subs*) (aref saved 8))
       (remhash code-sym *p-declared-subs*))
+  (%p-insensitive-guard code-sym)   ; the restored body may not be a proven one (#6560)
   (if (aref saved 2) (setf (symbol-value scalar-sym) (aref saved 3)) (makunbound scalar-sym))
   (if (aref saved 4) (setf (symbol-value array-sym)  (aref saved 5)) (makunbound array-sym))
   (if (aref saved 6) (setf (symbol-value hash-sym)   (aref saved 7)) (makunbound hash-sym))
@@ -40724,7 +40812,8 @@ would consume, so it dies naming the stream (rule 12)."
     (when sym
       (when (fboundp sym) (fmakunbound sym))
       ;; Keep entry so exists &sub still returns true
-      (setf (gethash sym *p-declared-subs*) :was-defined)))
+      (setf (gethash sym *p-declared-subs*) :was-defined)
+      (%p-insensitive-guard sym)))
   *p-undef*)
 
 (defun p-coderef-exists-p (coderef)

@@ -95,8 +95,10 @@ like($cl3, qr/\(\$x :box \(make-p-box nil\)\)/, 'ref-taken scalar stays boxed');
 # no *wantarray* bind; context-sensitive callee keeps the bind.
 my $rec = Pl::Parser2->parse_code(
   'sub fib { my ($n) = @_; return $n if $n < 2; return fib($n-1) + fib($n-2); } print fib(10), "\n";');
-like($rec, qr/\(p-\+ \(pl-fib \(p-- \$n 1\)\) \(pl-fib \(p-- \$n 2\)\)\)/,
-     'insensitive callee: direct native calls, no *wantarray* bind');
+# #6560: the site keeps its static context for the run-time guard
+# (p-insensitive-call, ir-spec section 4) and binds nothing while no proven sub is replaced.
+like($rec, qr/\(p-\+ \(p-insensitive-call nil \(pl-fib \(p-- \$n 1\)\)\)\s+\(p-insensitive-call nil \(pl-fib \(p-- \$n 2\)\)\)\)/,
+     'insensitive callee: direct native calls, no *wantarray* bind (a guard site, scalar)');
 my $ctx = Pl::Parser2->parse_code(
   'sub pair { my ($x) = @_; return ($x, $x); } sub inc { my ($x) = @_; return $x + 1; } my $s = 0; $s = inc(pair(7) + 0) + 100;');
 like($ctx, qr/\(p-scalar-ctx \(pl-pair 7\)\)/,
@@ -131,7 +133,7 @@ like($str, qr/\(p-let \(\(\$t :scalar \(p-\. \$s " world"\)\)\)/, 'native p-. co
 # A known-sub call under a top-level operator unboxes (`my $x = f() + 1`).
 my $fca = Pl::Parser2->parse_code(
   'sub add { my ($a, $b) = @_; return $a + $b; } my $x = add(2, 3) + 1; print "$x\n";');
-like($fca, qr/\(p-let \(\(\$x :scalar \(p-\+ \(pl-add 2 3\) 1\)\)\)/,
+like($fca, qr/\(p-let \(\(\$x :scalar \(p-\+ \(p-insensitive-call nil \(pl-add 2 3\)\) 1\)\)\)/,
      'funcall under arith op: raw slot, direct native call');
 
 # A BARE known-sub call could return a box — but $x's only use is string
@@ -139,7 +141,7 @@ like($fca, qr/\(p-let \(\(\$x :scalar \(p-\+ \(pl-add 2 3\) 1\)\)\)/,
 # dies on overload-capable refs instead of freezing them).
 my $fcb = Pl::Parser2->parse_code(
   'sub give { my ($a) = @_; return $a; } my $x = give(2); print "$x\n";');
-like($fcb, qr/\(\$x :str \(%pcl-to-string-strict \(pl-give 2\) "\$x"\)\)/,
+like($fcb, qr/\(\$x :str \(%pcl-to-string-strict \(p-insensitive-call nil \(pl-give 2\)\) "\$x"\)\)/,
      'bare funcall RHS with all-string uses freezes raw (B-str)');
 # With an opaque use added (bare return value escapes), the box stays.
 my $fcb2 = Pl::Parser2->parse_code(
@@ -741,7 +743,7 @@ EOF
   # top-level sub $child, not stop at it (substr.t's `sub run_tests { sub bar {…}
   # is(bar,…) }`).
   my $nsub = Pl::Parser2->parse_code(q[sub k {} sub outer { sub inner { 7 } k(inner); }]);
-  like($nsub, qr/\(pl-k \(pl-inner\)\)/,
+  like($nsub, qr/\(pl-k \(p-insensitive-call t \(pl-inner\)\)\)/,
        'bareword call to a sub nested inside another sub resolves to (pl-inner)');
   unlike($nsub, qr/pl-"inner"|\(pl-k "inner"/,
        'nested-sub bareword is not left as the string "inner"');

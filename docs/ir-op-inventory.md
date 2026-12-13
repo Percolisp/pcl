@@ -13,9 +13,9 @@ family have no textual `defun` anywhere).  The semantics of each op are its
 docstring in `cl/pcl-runtime.lisp`; the family RULES are `docs/ir-spec.md` §10
 and are quoted below per family.
 
-* names exported: **786**
+* names exported: **788**
 * families: **19** with an ir-spec §10 rule, **36** without one
-* with a machine-readable `Contract:` tail: **73** of 786
+* with a machine-readable `Contract:` tail: **73** of 788
 * UNCLASSIFIED (no family rule matches): **19**
 
 The contract columns come from a final `Contract:` paragraph of the op's own
@@ -169,16 +169,18 @@ ir-spec §10 row **compound assignment** — read-modify-write; boxed macros sto
 | `p-str-x=` | macro | `(place value)` | — | — | — | — | — | — | — |
 | `p-str-x=-raw` | macro | `(var &rest %args)` | — | — | — | — | — | — | — |
 
-## context-frame (8)
+## context-frame (10)
 
-ir-spec §10 row **context & frames** — names, not operations: each expands to exactly the `let`/`lambda` shape it replaced, so a translator implements the expansion and nothing else
+ir-spec §10 row **context & frames** — names, not operations: each expands to exactly the `let`/`lambda` shape it replaced, so a translator implements the expansion and nothing else -- except `p-insensitive-call`, a call that binds its context only once the run-time guard `*p-insensitive-intact*` says a proven sub was replaced (§4, #6560): a translator may always bind
 
 | name | kind | lambda list | ctx | coerce | magic | dies | dynamic | phase | host |
 |---|---|---|---|---|---|---|---|---|---|
+| `*p-insensitive-intact*` | global | `` | — | — | — | — | — | — | — |
 | `*pcl-caller-wantarray*` | variable | `` | — | — | — | — | — | — | — |
 | `*pcl-sub-call-depth*` | variable | `` | — | — | — | — | — | — | — |
 | `*wantarray*` | variable | `` | — | — | — | — | — | — | — |
 | `p-caller-ctx` | macro | `(&body body)` | — | — | — | — | — | — | — |
+| `p-insensitive-call` | macro | `(ctx call)` | — | — | — | — | — | — | — |
 | `p-list-ctx` | macro | `(&body body)` | — | — | — | — | — | — | — |
 | `p-scalar-ctx` | macro | `(&body body)` | — | — | — | — | — | — | — |
 | `p-sort-cmp` | macro | `(params &body body)` | — | — | — | — | — | — | — |

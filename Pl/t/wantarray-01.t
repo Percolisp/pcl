@@ -54,7 +54,7 @@ sub test_cl {
     is($out, $expected, $name) or diag("Got: [$out]");
 }
 
-plan tests => 23;
+plan tests => 25;
 
 # ── Bug 2: p-wantarray return values ──────────────────────────────────────
 
@@ -258,3 +258,28 @@ test_cl('a tail comma and return LIST give their operands the caller context',
      my @a = tl(); my $b = tl(); tl(); print "| @a $b\n";
      my @c = rt(); my $d = rt(); rt(); print "| @c $d\n";',
     "1L 2L 1S 2S 1V 2V | 1 2 2\n3L 4L 3S 4S 3V 4V | 3 4 4");
+
+# ── #6560 (s551d): a proven-insensitive sub REPLACED at run time ─────────────
+# The compiler proves `:wantarray-insensitive` of ONE BODY and its call sites
+# drop the context bind; a glob assignment, a `local *f` or an `eval "sub f"`
+# gives the name another body that reads its context.  The site keeps its
+# static context (p-insensitive-call) and binds it once the runtime's guard
+# flips (ir-spec section 4).  Probed vs perl 5.40.3 (scratch/s551d/m4/p/g1.pl,
+# g2.pl); INVERSE: both rows fail on 143bb968 (the first field: V for S, 30 for
+# 20, 60 for 50 -- the void statement's context leaked into the scalar site).
+test_cl('a mock replacing a proven sub sees each site\'s own context',
+    'sub f { my $x = shift // 1; return $x + 0 } sub g { "g(@_)" }
+     sub w { my $r = f(1); my @r = f(2); my $n = f(3) + 1; "$r|@r|$n" } sub t { f(4) } sub tr2 { return f(5) }
+     print w(), "\n";
+     { no warnings "redefine"; *f = sub { defined wantarray ? (wantarray ? (1, 2, 3) : "S") : "V" } }
+     my $x = f() . "!"; my @a = f(); my $c = 1 ? f() : 0; my @c = 1 ? f() : 0;
+     print w(), " | $x | @a | ", g(f()), " | $c | @c | ", scalar(t()), " ", t(), " | ", scalar(tr2()), " ", tr2(), "\n";',
+    "1|2|4\nS|1 2 3|1 | S! | 1 2 3 | g(1 2 3) | S | 1 2 3 | S 123 | S 123");
+test_cl('local *f and an eval redefinition of a proven sub see each site\'s context',
+    'sub f { my $x = shift; return $x * 2 } sub w { my $r = f(1); my @r = f(2); "$r|@r|" . (f(3) + 1) }
+     print w(), "\n";
+     { no warnings "redefine"; local *f = sub { defined wantarray ? (wantarray ? 10 : 20) : 30 }; print w(), "\n" }
+     print w(), "\n";
+     eval q{no warnings "redefine"; sub f { defined wantarray ? (wantarray ? 40 : 50) : 60 } 1} or die $@;
+     print w(), "\n";',
+    "2|4|7\n20|10|21\n2|4|7\n50|40|51");

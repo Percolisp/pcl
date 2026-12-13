@@ -33,7 +33,7 @@ my $runtime = "$project_root/cl/pcl-runtime.lisp";
 my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found" unless `which sbcl 2>/dev/null`;
-plan tests => 32;
+plan tests => 34;
 
 # One program that exercises the Kind-A transforms: a raw let slot with a
 # counting loop (raw-slot + foreach-range), an append-only string
@@ -132,13 +132,58 @@ PERL
     close $afh;
     my $t = sub { my ($opt) = @_; local $ENV{PCL_OPT} = $opt if defined $opt; delete local $ENV{PCL_OPT} unless defined $opt; PCLCore::transpile(qq{$pl2cl $a_file}) };
     my $d = $t->(undef);
-    like($d,   qr/\(setf \(p-gethash %h "k"\) \(pl-ins 2\)\)/, 'default: elem-setf + no bind around the insensitive call');
+    like($d,   qr/\(setf \(p-gethash %h "k"\) \(p-insensitive-call nil \(pl-ins 2\)\)\)/, 'default: elem-setf + no bind around the insensitive call (a guard site, #6560)');
     like($d,   qr/\(p-scalar-ctx \(pl-sens\)\)/,   'default: a context-SENSITIVE sub keeps its bind');
     my $ni = $t->('-insensitive-call');
     like($ni,  qr/\(setf \(p-gethash %h "k"\) \(p-scalar-ctx \(pl-ins 2\)\)\)/, '-insensitive-call: the bind is back, setf stays');
     my $ne = $t->('-elem-setf');
-    like($ne,  qr/\(p-setf \(p-gethash %h "k"\) \(pl-ins 2\)\)/, '-elem-setf: p-setf is back, no bind stays');
+    like($ne,  qr/\(p-setf \(p-gethash %h "k"\) \(p-insensitive-call nil \(pl-ins 2\)\)\)/, '-elem-setf: p-setf is back, no bind stays');
     like($ne,  qr/\(p-setf \(p-aref \@a 1\) 7\)/,           '-elem-setf: the array element too');
+}
+
+# #6560 (s551d): THE GUARD.  An insensitive site is (p-insensitive-call CTX
+# CALL) (above); its no-bind arm runs while pcl:*p-insensitive-intact* holds,
+# and the guard flips only when a name a p-sub install proved is left holding
+# another body (ir-spec section 4).  Read at exit.  The INVERSE row is the
+# lever's: a program that imports, defines, AUTOLOADs a fresh name and
+# redefines a proven sub with another proven body replaces nothing a site
+# relies on, so every site still runs without the bind.  Both rows fail on
+# 143bb968 (no guard there: `guard=none`, and the mock saw V for S and L).
+{
+    my $guard_of = sub {
+        my ($prog) = @_;
+        my ($fh, $f) = tempfile(SUFFIX => '.pl', UNLINK => 1);
+        print $fh $prog;
+        close $fh;
+        my $cl = PCLCore::transpile(qq{$pl2cl $f})
+               . qq{\n(format t "~&guard=~A~%" (symbol-value (find-symbol "*P-INSENSITIVE-INTACT*" "PCL")))\n};
+        my ($cfh, $cl_file) = tempfile(SUFFIX => '.lisp', UNLINK => 1);
+        print $cfh $cl;
+        close $cfh;
+        my $out = `sbcl @sbcl_rt --load $cl_file 2>&1`;
+        my ($g) = $out =~ /^guard=(\S+)$/m;
+        return join('|', grep { /^OUT / } split /\n/, $out) . ' guard=' . ($g // 'none');
+    };
+    is($guard_of->(<<'PERL'), 'OUT 7 4|OUT 3 3 guard=t',
+use List::Util qw(max);
+sub ins { my ($x) = @_; return $x + 1 }
+package A; our $AUTOLOAD;
+sub AUTOLOAD { my $n = $AUTOLOAD; $n =~ s/.*:://; return if $n eq 'DESTROY';
+  no strict 'refs'; *{$AUTOLOAD} = sub { 3 }; goto &$AUTOLOAD }
+package main;
+my $a = ins(max(2, 6)); my @b = ins(3); print "OUT $a @b\n";
+eval 'no warnings "redefine"; sub ins { my ($x) = @_; return $x * 1 } 1' or die $@;
+my $c = A::made(); my $d = ins(3); print "OUT $c $d\n";
+PERL
+       '#6560 inverse: no proven sub replaced (imports, AUTOLOAD, a proven redefinition) -- the guard stays intact');
+    is($guard_of->(<<'PERL'), 'OUT 2 3|OUT S L guard=nil',
+sub ins { my ($x) = @_; return $x + 1 }
+sub use_ins { my $r = ins(1); my @r = ins(2); return "$r @r" }
+print "OUT ", use_ins(), "\n";
+{ no warnings 'redefine'; *ins = sub { defined wantarray ? wantarray ? "L" : "S" : "V" } }
+print "OUT ", use_ins(), "\n";
+PERL
+       '#6560: a glob assignment over a proven sub flips the guard; the sites bind their context');
 }
 
 # --- 2. not a correctness switch: same output under every setting --------

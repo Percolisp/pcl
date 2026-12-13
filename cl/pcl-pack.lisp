@@ -1,4 +1,4 @@
-;;; pcl: pipeline=v2 gen=v2-20300
+;;; pcl: pipeline=v2 gen=v2-20400
 ;;;; Copyright (c) 2025-2026 the PCL authors
 ;;;; This is free software; you can redistribute it and/or modify it under the
 ;;;; same terms as the Perl 5 programming language system itself.
@@ -1244,7 +1244,7 @@
                 (p-line 171)
                 (p-match-scope :exits (p-while 1
                     (p-line 172)
-                    (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
+                    (p-my-= $ti (p-insensitive-call nil (pl-_pack_skip_ws $tmpl $ti)))
                     (p-line 173)
                     (p-if (p->= $ti $tlen) (p-last))
                     (p-line 174)
@@ -1261,7 +1261,8 @@
                           (p-if (p-str-eq $ch "(")
                             (progn (p-line 177)
                               (setf $grpend
-                                (%pcl-to-number-strict (pl-_pack_find_group_end $tmpl $ti)
+                                (%pcl-to-number-strict
+                                  (p-insensitive-call nil (pl-_pack_find_group_end $tmpl $ti))
                                   "$grpend"))
                               (p-line 178)
                               (p-my-= $grpbeg $ti)
@@ -1299,7 +1300,11 @@
                                     (p-my-= $inner
                                       (p-substr $tmpl $grpbeg (p-- $grpend $grpbeg)))
                                     (p-line 190)
-                                    (p-incf $pos (p-* (pl-_pack_template_size $inner) $nrep))
+                                    (p-incf $pos
+                                      (p-*
+                                        (p-insensitive-call nil
+                                          (pl-_pack_template_size $inner))
+                                        $nrep))
                                     (p-line 191)
                                     (p-next))))
                               (p-line 193)
@@ -1484,7 +1489,7 @@
                             (p-esc "Malformed integer in []\\n")))
                         (p-line 251)
                         (p-let (($n :box (make-p-box nil)))
-                          (p-my-= $n (pl-_pack_template_size $inner))
+                          (p-my-= $n (p-insensitive-call nil (pl-_pack_template_size $inner)))
                           (p-line 252)
                           ;; return (0, $n, $n)
 (p-return 0 $n $n))))))))
@@ -2070,7 +2075,7 @@
                 (p-line 455)
                 (p-match-scope :exits (p-while 1
                     (p-line 456)
-                    (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
+                    (p-my-= $ti (p-insensitive-call nil (pl-_pack_skip_ws $tmpl $ti)))
                     (p-line 457)
                     (p-if (p->= $ti $tlen) (p-last))
                     (p-line 458)
@@ -2087,7 +2092,8 @@
                           (p-if (p-str-eq $ch "(")
                             (progn (p-line 461)
                               (setf $grpend
-                                (%pcl-to-number-strict (pl-_pack_find_group_end $tmpl $ti)
+                                (%pcl-to-number-strict
+                                  (p-insensitive-call nil (pl-_pack_find_group_end $tmpl $ti))
                                   "$grpend"))
                               (p-line 462)
                               (p-my-= $grpbeg $ti)
@@ -2125,7 +2131,8 @@
                                 (p-let (($had_count :box (make-p-box nil)))
                                   (p-my-= $had_count (p-|| $star (p-> $ti $ti_before_count)))
                                   (p-line 469)
-                                  (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
+                                  (p-my-= $ti
+                                    (p-insensitive-call nil (pl-_pack_skip_ws $tmpl $ti)))
                                   (p-line 473)
                                   (p-if
                                     (p-&& (p-< $ti $tlen)
@@ -2135,7 +2142,8 @@
                                         (p-line 474)
                                         (p-post++ $ti)
                                         (p-line 475)
-                                        (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
+                                        (p-my-= $ti
+                                          (p-insensitive-call nil (pl-_pack_skip_ws $tmpl $ti)))
                                         (p-line 475)
                                         (p-if (p->= $ti $tlen) (p-last))
                                         (p-line 475)
@@ -2181,7 +2189,9 @@
                                                     $dfmt
                                                     "pack"))))
                                             (p-line 483)
-                                            (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
+                                            (p-my-= $ti
+                                              (p-insensitive-call nil
+                                                (pl-_pack_skip_ws $tmpl $ti)))
                                             (p-line 484)
                                             (p-let
                                               (($ti_before_dcount :num
@@ -2268,14 +2278,15 @@
                                                                     (p-.=
                                                                       (p-cast-$ $result_ref
                                                                         :strict-lv)
-                                                                      (pl-_pack_emit_int
-                                                                        $actual_count
-                                                                        $nb
-                                                                        $sig
-                                                                        (p-if $be
-                                                                          1
-                                                                          (vector
-                                                                            (p-if $le 0 $dbe))))))
+                                                                      (p-insensitive-call nil
+                                                                        (pl-_pack_emit_int
+                                                                          $actual_count
+                                                                          $nb
+                                                                          $sig
+                                                                          (p-if $be
+                                                                            1
+                                                                            (vector
+                                                                              (p-if $le 0 $dbe)))))))
                                                                   (p-if
                                                                     (p-|| (p-str-eq $ch "A")
                                                                       (p-str-eq $ch "a"))
@@ -2356,14 +2367,15 @@
                                                                     (p-.=
                                                                       (p-cast-$ $result_ref
                                                                         :strict-lv)
-                                                                      (pl-_pack_emit_int
-                                                                        $actual_count
-                                                                        $nb
-                                                                        $sig
-                                                                        (p-if $be
-                                                                          1
-                                                                          (vector
-                                                                            (p-if $le 0 $dbe))))))
+                                                                      (p-insensitive-call nil
+                                                                        (pl-_pack_emit_int
+                                                                          $actual_count
+                                                                          $nb
+                                                                          $sig
+                                                                          (p-if $be
+                                                                            1
+                                                                            (vector
+                                                                              (p-if $le 0 $dbe)))))))
                                                                   (p-if
                                                                     (p-|| (p-str-eq $ch "A")
                                                                       (p-str-eq $ch "a"))
@@ -2434,11 +2446,13 @@
                                                                         (p-.=
                                                                           (p-cast-$ $result_ref
                                                                             :strict-lv)
-                                                                          (pl-_pack_emit_int
-                                                                            $val
-                                                                            $dnb
-                                                                            $dsig
-                                                                            $dbe_eff)))))))))
+                                                                          (p-insensitive-call
+                                                                            nil
+                                                                            (pl-_pack_emit_int
+                                                                              $val
+                                                                              $dnb
+                                                                              $dsig
+                                                                              $dbe_eff))))))))))
                                                           (p-if (p-str-eq $dfmt "w")
                                                             (progn (p-line 544)
                                                               (p-let
@@ -2476,14 +2490,17 @@
                                                                       (p-.=
                                                                         (p-cast-$ $result_ref
                                                                           :strict-lv)
-                                                                        (pl-_pack_emit_int
-                                                                          $actual_count
-                                                                          $nb
-                                                                          $sig
-                                                                          (p-if $be
-                                                                            1
-                                                                            (vector
-                                                                              (p-if $le 0 $dbe))))))
+                                                                        (p-insensitive-call nil
+                                                                          (pl-_pack_emit_int
+                                                                            $actual_count
+                                                                            $nb
+                                                                            $sig
+                                                                            (p-if $be
+                                                                              1
+                                                                              (vector
+                                                                                (p-if $le
+                                                                                  0
+                                                                                  $dbe)))))))
                                                                     (p-if (p-str-eq $ch "w")
                                                                       (progn (p-line 552)
                                                                         (p-let
@@ -2543,7 +2560,8 @@
                                           (p-let
                                             (($gti :num
                                                 (%pcl-to-number-strict
-                                                  (pl-_pack_skip_ws $inner 0)
+                                                  (p-insensitive-call nil
+                                                    (pl-_pack_skip_ws $inner 0))
                                                   "$gti")))
                                             (p-line 569)
                                             (p-if (p-< $gti (p-length $inner))
@@ -2793,10 +2811,11 @@
                                                         (p-esc " in pack\\n"))))
                                                   (p-line 648)
                                                   (p-.= (p-cast-$ $result_ref :strict-lv)
-                                                    (pl-_pack_emit_int (p-int $nv)
-                                                      $nb
-                                                      $sig
-                                                      $be2))))))
+                                                    (p-insensitive-call nil
+                                                      (pl-_pack_emit_int (p-int $nv)
+                                                        $nb
+                                                        $sig
+                                                        $be2)))))))
                                           (p-line 650)
                                           (p-next))))
                                     (p-line 654)
@@ -2821,7 +2840,8 @@
                                                     0))
                                                 (p-line 658)
                                                 (p-.= (p-cast-$ $result_ref :strict-lv)
-                                                  (pl-_pack_float32 $v $be2)))))
+                                                  (p-insensitive-call nil
+                                                    (pl-_pack_float32 $v $be2))))))
                                           (p-line 660)
                                           (p-next))))
                                     (p-line 662)
@@ -2846,7 +2866,8 @@
                                                     0))
                                                 (p-line 666)
                                                 (p-.= (p-cast-$ $result_ref :strict-lv)
-                                                  (pl-_pack_float64 $v $be2)))))
+                                                  (p-insensitive-call nil
+                                                    (pl-_pack_float64 $v $be2))))))
                                           (p-line 668)
                                           (p-next))))
                                     (p-line 672)
@@ -3593,7 +3614,8 @@
                                       t
                                       (p-line 882)
                                       (p-funcall-ref $push_val
-                                        (pl-_unpack_utf8_char $s $si_ref))
+                                        (p-insensitive-call t
+                                          (pl-_unpack_utf8_char $s $si_ref)))
                                       (p-line 882)
                                       (p-post++ $done))))))
                             (p-if (setf --pcl-if-ret--2 (p-str-eq $ch "W"))
@@ -3710,7 +3732,7 @@
                     :dyn
                     t
                     (p-line 915)
-                    (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
+                    (p-my-= $ti (p-insensitive-call nil (pl-_pack_skip_ws $tmpl $ti)))
                     (p-line 916)
                     (p-if (p->= $ti $tlen) (p-last))
                     (p-line 917)
@@ -3727,7 +3749,8 @@
                           (p-if (p-str-eq $ch "(")
                             (progn (p-line 920)
                               (setf $grpend
-                                (%pcl-to-number-strict (pl-_pack_find_group_end $tmpl $ti)
+                                (%pcl-to-number-strict
+                                  (p-insensitive-call nil (pl-_pack_find_group_end $tmpl $ti))
                                   "$grpend"))
                               (p-line 921)
                               (p-my-= $grpbeg $ti)
@@ -3765,7 +3788,8 @@
                                 (p-let (($had_count :box (make-p-box nil)))
                                   (p-my-= $had_count (p-|| $all (p-> $ti $ti_before_count)))
                                   (p-line 928)
-                                  (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
+                                  (p-my-= $ti
+                                    (p-insensitive-call nil (pl-_pack_skip_ws $tmpl $ti)))
                                   (p-line 931)
                                   (p-if
                                     (p-&& (p-< $ti $tlen)
@@ -3775,7 +3799,8 @@
                                         (p-line 932)
                                         (p-post++ $ti)
                                         (p-line 933)
-                                        (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
+                                        (p-my-= $ti
+                                          (p-insensitive-call nil (pl-_pack_skip_ws $tmpl $ti)))
                                         (p-line 934)
                                         (p-if (p->= $ti $tlen)
                                           (p-die :loc
@@ -3833,11 +3858,12 @@
                                                           "length/code after end of string in unpack\\n"))))
                                                   (p-line 948)
                                                   (p-my-= $slash_n
-                                                    (pl-_unpack_read_int $s
-                                                      (p-cast-$ $si_ref :strict-lv)
-                                                      $nb
-                                                      $be2
-                                                      $sig))
+                                                    (p-insensitive-call nil
+                                                      (pl-_unpack_read_int $s
+                                                        (p-cast-$ $si_ref :strict-lv)
+                                                        $nb
+                                                        $be2
+                                                        $sig)))
                                                   (p-line 949)
                                                   (p-incf (p-cast-$ $si_ref :strict-lv) $nb)))
                                               (p-if (p-str-eq $ch "w")
@@ -3938,7 +3964,9 @@
                                                 :dyn
                                                 t
                                                 (p-line 974)
-                                                (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
+                                                (p-my-= $ti
+                                                  (p-insensitive-call nil
+                                                    (pl-_pack_skip_ws $tmpl $ti)))
                                                 (p-line 974)
                                                 (p-if (p->= $ti $tlen) (p-last))
                                                 (p-line 975)
@@ -3961,7 +3989,9 @@
                                                             $dch
                                                             "unpack"))))
                                                     (p-line 977)
-                                                    (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
+                                                    (p-my-= $ti
+                                                      (p-insensitive-call nil
+                                                        (pl-_pack_skip_ws $tmpl $ti)))
                                                     (p-line 978)
                                                     (p-let
                                                       (($dall :box (make-p-box nil))
@@ -3973,7 +4003,9 @@
                                                             (pl-_pack_parse_count $tmpl
                                                               (p-backslash $ti)))))
                                                       (p-line 979)
-                                                      (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
+                                                      (p-my-= $ti
+                                                        (p-insensitive-call nil
+                                                          (pl-_pack_skip_ws $tmpl $ti)))
                                                       (p-line 982)
                                                       (p-let
                                                         (($chain :str
@@ -4023,12 +4055,14 @@
                                                                             "length/code after end of string in unpack\\n")))
                                                                       (p-line 992)
                                                                       (p-my-= $slash_n
-                                                                        (pl-_unpack_read_int $s
-                                                                          (p-cast-$ $si_ref
-                                                                            :strict-lv)
-                                                                          $dnb
-                                                                          $dbe3
-                                                                          $dsig))
+                                                                        (p-insensitive-call nil
+                                                                          (pl-_unpack_read_int
+                                                                            $s
+                                                                            (p-cast-$ $si_ref
+                                                                              :strict-lv)
+                                                                            $dnb
+                                                                            $dbe3
+                                                                            $dsig)))
                                                                       (p-line 993)
                                                                       (p-incf
                                                                         (p-cast-$ $si_ref
@@ -4147,13 +4181,14 @@
                                                                         t
                                                                         (p-line 1016)
                                                                         (p-funcall-ref $push_val
-                                                                          (pl-_unpack_read_int
-                                                                            $s
-                                                                            (p-cast-$ $si_ref
-                                                                              :strict-lv)
-                                                                            $dnb
-                                                                            $dbe3
-                                                                            $dsig))
+                                                                          (p-insensitive-call t
+                                                                            (pl-_unpack_read_int
+                                                                              $s
+                                                                              (p-cast-$ $si_ref
+                                                                                :strict-lv)
+                                                                              $dnb
+                                                                              $dbe3
+                                                                              $dsig)))
                                                                         (p-line 1017)
                                                                         (p-incf
                                                                           (p-cast-$ $si_ref
@@ -4194,9 +4229,11 @@
                                                                       (p-let
                                                                         (($ge :num
                                                                             (%pcl-to-number-strict
-                                                                              (pl-_pack_find_group_end
-                                                                                $tmpl
-                                                                                $ti)
+                                                                              (p-insensitive-call
+                                                                                nil
+                                                                                (pl-_pack_find_group_end
+                                                                                  $tmpl
+                                                                                  $ti))
                                                                               "$ge")))
                                                                         (p-line 1025)
                                                                         (p-let
@@ -4254,7 +4291,8 @@
                                           (p-let
                                             (($gti :num
                                                 (%pcl-to-number-strict
-                                                  (pl-_pack_skip_ws $inner 0)
+                                                  (p-insensitive-call nil
+                                                    (pl-_pack_skip_ws $inner 0))
                                                   "$gti")))
                                             (p-line 1041)
                                             (p-if (p-< $gti (p-length $inner))
@@ -4444,11 +4482,12 @@
                                                   (p-last))
                                                 (p-line 1119)
                                                 (p-funcall-ref $push_val
-                                                  (pl-_unpack_read_int $s
-                                                    (p-cast-$ $si_ref :strict-lv)
-                                                    $nb
-                                                    $be2
-                                                    $sig))
+                                                  (p-insensitive-call t
+                                                    (pl-_unpack_read_int $s
+                                                      (p-cast-$ $si_ref :strict-lv)
+                                                      $nb
+                                                      $be2
+                                                      $sig)))
                                                 (p-line 1120)
                                                 (p-incf (p-cast-$ $si_ref :strict-lv) $nb)))
                                             (p-line 1122)
@@ -4480,9 +4519,10 @@
                                                   (p-last))
                                                 (p-line 1131)
                                                 (p-funcall-ref $push_val
-                                                  (pl-_unpack_float32 $s
-                                                    (p-cast-$ $si_ref :strict-lv)
-                                                    $be2))
+                                                  (p-insensitive-call t
+                                                    (pl-_unpack_float32 $s
+                                                      (p-cast-$ $si_ref :strict-lv)
+                                                      $be2)))
                                                 (p-line 1131)
                                                 (p-incf (p-cast-$ $si_ref :strict-lv) 4)))
                                             (p-line 1133)
@@ -4514,9 +4554,10 @@
                                                   (p-last))
                                                 (p-line 1140)
                                                 (p-funcall-ref $push_val
-                                                  (pl-_unpack_float64 $s
-                                                    (p-cast-$ $si_ref :strict-lv)
-                                                    $be2))
+                                                  (p-insensitive-call t
+                                                    (pl-_unpack_float64 $s
+                                                      (p-cast-$ $si_ref :strict-lv)
+                                                      $be2)))
                                                 (p-line 1140)
                                                 (p-incf (p-cast-$ $si_ref :strict-lv) 8)))
                                             (p-line 1142)
@@ -4578,7 +4619,7 @@
             (p-let (($ti :box (make-p-box nil)))
               (p-my-= $ti 0)
               (p-line 1163)
-              (p-my-= $ti (pl-_pack_skip_ws $tmpl $ti))
+              (p-my-= $ti (p-insensitive-call nil (pl-_pack_skip_ws $tmpl $ti)))
               (p-line 1164)
               ;; return ('', '') if $ti >= $tlen
 (p-if (p->= $ti $tlen) (p-return "" ""))
@@ -4591,7 +4632,9 @@
                   (progn (p-line 1167)
                     (p-let
                       (($grpend :num
-                          (%pcl-to-number-strict (pl-_pack_find_group_end $tmpl $ti) "$grpend")))
+                          (%pcl-to-number-strict
+                            (p-insensitive-call nil (pl-_pack_find_group_end $tmpl $ti))
+                            "$grpend")))
                       (p-line 1168)
                       (p-my-= $ti (p-+ $grpend 1)))))
                 (p-line 1170)

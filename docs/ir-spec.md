@@ -2980,6 +2980,36 @@ built-in is emitted bare in every slot (`print lc $x` is
 whose value reads the context (`p-list-=`, `p-hash-=`) is bound to the `=`
 node's own context, whatever its right-hand side.
 
+**An insensitive-call site** (normative, s551d, task #6560).  A call of a sub
+its own unit proved `:wantarray-insensitive` (§5.1's p-sub fact: no `wantarray`,
+every return scalar-shaped) is emitted `(p-insensitive-call CTX CALL)`, CTX
+the site's static context (`t` / `nil` / `:void`).  It is not a fifth context:
+it expands to ONE copy of CALL (a `dynamic-extent` local function) run
+**without** the bind while the defglobal `*p-insensitive-intact*` is true, and
+inside `(let ((*wantarray* CTX)) …)` once it is false.  The proof is about ONE
+BODY, the site spends it on the NAME, and a run-time replacement (Memoize's
+wrapper, a mock `*f = sub {…}`, `local *f = …`, an `eval "sub f {…}"` that
+reads `wantarray`, an import over the local sub) gives the name another body
+that may read its context.  The guard flips ONE WAY, to false, when a name a
+p-sub install marked proven (the `:wantarray-insensitive` fact on `p-sub`) is
+left holding anything but a body some unit proved: every code-slot write asks
+`%p-insensitive-guard` after it -- the three install writers through
+`%p-note-sub-install` (p-sub, the glob assignment's CODE arm, the glob copy),
+the rest directly (the import's function arm, `use builtin`, `\&f = \&g`,
+`undef &f`, `undef *f`, `local *f` and its restore).  An unbound proven name
+flips it too: a call then reaches AUTOLOAD, which may read its context.  A name
+nobody proved never flips it (an import into a fresh name, AUTOLOAD installing
+one, a module's own subs), nor does a proven body replaced by another proven
+body (`eval "sub f { 7 }"`): no site can tell.  The fact does not cross units
+(`sub_info` is built per file and per eval text from its own subs), so no eval
+cache key depends on it.  A void site in a statement whose ambient is already
+`:void` binds nothing either way and stays bare.  `PCL_OPT=-insensitive-call`
+emits the ordinary bind.  **The residue** (listed, `docs/not-supported.md`
+ns-insensitive-begin-window): a site that runs BEFORE its own unit's proven
+`sub f` is installed -- a BEGIN block between an import of `f` and the file's
+own `sub f` (perl warns "Subroutine f redefined") -- calls the imported body
+without the bind.
+
 The expansion is exactly the `let` it replaces — same binding, same body,
 identical code after macroexpansion, no runtime cost. There is no fifth
 context: the compiler-side builder (`Pl::CLForm::ctx_bind`) dies on an
@@ -3299,7 +3329,7 @@ both ends (an unknown key is an error at macroexpansion):
 | key | value | meaning |
 |---|---|---|
 | `:returns` | `:num` / `:str` | every `return` and the implicit tail value proved the SAME raw family (#77), so a call-site write `my $x = f()` needs no coercion wrapper |
-| `:wantarray-insensitive` | `t` | the caller's context provably cannot be observed: no `wantarray` in the body and every returned value is scalar-shaped (§4).  **True-only**: the walk answers 0 on any doubt, so an absent key already says "not proven" |
+| `:wantarray-insensitive` | `t` | the caller's context provably cannot be observed: no `wantarray` in the body and every returned value is scalar-shaped (§4).  **True-only**: the walk answers 0 on any doubt, so an absent key already says "not proven".  **Read at run time** (s551d, #6560): the install marks the body and the name proven for the insensitive-call guard (§4, `p-insensitive-call`) |
 | `:writes-args` | `t` / `nil` | does the sub write through `@_` into its caller's variables (#189, §5.2)?  **Both directions**: the scan answers 1 on any doubt, so `nil` is a real proof that the arguments may be passed by value |
 | `:string-eval` | `t` | the body contains a string `eval`.  True-only, and conservative: `->eval`, `eval =>` and a hash key spelled `eval` over-fire harmlessly |
 | `:captures` | a list of cell names | the promoted package cells this hoisted sub closes over, recorded by the promotion that PROVED the capture (§2b.3's `:captured` / `:spanning` families) |
@@ -9171,13 +9201,14 @@ Generated CL (abridged):
 (let ((@who (make-array 0 :adjustable t :fill-pointer 0)))
   (p-array-= @who (vector "ann" "bob"))
   (p-foreach ($w @who) :my t
-    (p-print (pl-greet $w) "
+    (p-print (p-insensitive-call t (pl-greet $w)) "
 ")))
 ```
 
-The call carries **no** context bind: `greet`'s body never observes
-`wantarray`, so the `insensitive-call` emission rule (`Pl/Passes.pm`) drops
-it. The general shape — what you see whenever the callee might look — is
+The call carries **no** context bind while no proven sub has been replaced:
+`greet`'s body never observes `wantarray`, so the `insensitive-call` emission
+rule (`Pl/Passes.pm`) emits the guarded site, which binds `t` only once the
+runtime's guard says a proven sub was given another body (§4, #6560). The general shape — what you see whenever the callee might look — is
 `(p-list-ctx (pl-greet $w))`, §4.
 
 Faithful JavaScript-flavored translation, applying this manual:

@@ -314,7 +314,8 @@ my %FAMILY;
                         *p-errno-table*)],
   'context-frame' => [qw(*wantarray* p-list-ctx p-scalar-ctx p-void-ctx
                          p-caller-ctx p-sort-cmp *pcl-caller-wantarray*
-                         *pcl-sub-call-depth*)],
+                         *pcl-sub-call-depth*
+                         p-insensitive-call *p-insensitive-intact*)],
   'runtime-config' => [qw(*p-raw-elems*)],
   'package-tracking' => [qw(*pcl-current-package* p-set-current-package
                             p-register-pkg-name)],
@@ -680,7 +681,7 @@ my %SPEC10_RULE = (
   'io' => 'Perl builtins; bareword handles are symbols; `p-open` boxes its handle argument.  2-arg `p-open` parses pipe/dup modes; `p-close` on a pipe handle reaps the child and sets `$?`',
   'command-capture' => 'wantarray-sensitive, exactly like `p-readline`: scalar/void yields the whole captured stdout as one string, LIST context yields it SPLIT INTO `$/` RECORDS',
   'introspection' => '§7; `p-caller` returns package but file/line are stubs (divergence)',
-  'context-frame' => 'names, not operations: each expands to exactly the `let`/`lambda` shape it replaced, so a translator implements the expansion and nothing else',
+  'context-frame' => 'names, not operations: each expands to exactly the `let`/`lambda` shape it replaced, so a translator implements the expansion and nothing else -- except `p-insensitive-call`, a call that binds its context only once the run-time guard `*p-insensitive-intact*` says a proven sub was replaced (§4, #6560): a translator may always bind',
   'declaration' => 'names carrying the compiler\'s own VERDICTS — a binding\'s class, a parameter\'s class, a sub\'s proven facts.  Every one expands to exactly the form it replaced, and every set is CLOSED.  A translator may drop all three vocabularies and still produce a correct program',
   'ir-literal' => 'TRANSPARENT macros.  `p-esc` expands to the string literal its escaped payload denotes — the alphabet is the data form\'s (§12b), so a translator implements ONE string-unescape for both; `p-fact` expands to its second argument, the licence list being an annotation `pl2cl --facts` writes for a consumer and this target never reads',
   'source-location' => 'DIAGNOSTIC STATE, never a value: the line a die reports when it carries no location of its own (§6.3b).  `p-line` writes the current statement\'s line, `p-file` the current file, and `p-loc-save` restores the pair on a NORMAL return only — a die must leave them at the die site for its catcher to read.  A translator that does not want perl\'s `at FILE line N.` may drop all of it',
