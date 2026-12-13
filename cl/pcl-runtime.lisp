@@ -5823,6 +5823,21 @@
         (%p-die-error nil "Operation \"~A\": no method found, argument ~A"
                       (%ar-key row) (side lf a)))))
 
+(declaim (inline %p-conversion-self-p))
+(defun %p-conversion-self-p (answer val)
+  "True when a conversion handler's ANSWER is a reference to VAL's OWN
+   referent (`return $self' from a `bool' / `\"\"' / `0+' handler).  perl
+   does not convert that answer again -- it would be the same call forever
+   -- but runs the ORDINARY conversion of the reference (sv.c's three
+   conversions test `SvRV(tmpsv) != SvRV(sv)'): true, `CLASS=HASH(0x..)',
+   the address (#6156: Template::Direct::Directory's `bool' answers the
+   object itself when asked from inside its own package).  A string or a
+   number answer is the overwhelmingly common case and costs two type tests."
+  (and (not (stringp answer)) (not (numberp answer))
+       (let ((a (if (p-box-p answer) (p-box-value answer) answer))
+             (o (if (p-box-p val) (p-box-value val) val)))
+         (and (not (stringp a)) (not (numberp a)) (eq a o)))))
+
 (declaim (inline %p-conversion-value))
 (defun %p-conversion-value (val key)
   "The value of conversion KEY (`\"\"', `0+', `bool') on VAL, as two values:
@@ -5833,11 +5848,16 @@
    overwhelmingly common case and this runs at every stringification of an
    object: the hit costs one `p-find-overload' and one call (measured on
    the `ovlsub' bench row: one out-of-line function here cost ~3.5 %, task
-   #972); the derivation and the rest of perl's order are %p-amagic-call's."
+   #972); the derivation and the rest of perl's order are %p-amagic-call's.
+   An answer that is the object ITSELF is NIL NIL (%p-conversion-self-p)."
   (let ((own (p-find-overload val key)))
-    (if own
-        (values (p-call-overload own val nil nil) t)
-        (%p-amagic-call key val nil))))
+    (multiple-value-bind (v hit)
+        (if own
+            (values (p-call-overload own val nil nil) t)
+            (%p-amagic-call key val nil))
+      (if (and hit (%p-conversion-self-p v val))
+          (values nil nil)
+          (values v hit)))))
 (declaim (notinline %p-conversion-value))
 
 ;;; `use overload` WRITES THE STASH (#135).  perl's overload table IS the
@@ -8464,6 +8484,17 @@
              (cons (subseq s 0 (- len sep-len)) sep-len)
              (cons s 0)))))))
 
+(declaim (inline %p-box-string-for-write))
+(defun %p-box-string-for-write (box)
+  "The string a modifying string operator (chomp, chop) reads from BOX: a
+   plain string payload as it is (the hot `while (<F>) { chomp }' case);
+   anything else as perl reads the SCALAR -- to-string of the BOX, so a tied
+   or magic box answers through its protocol and a reference through its
+   class's `\"\"' overloading or its CLASS=HASH(0x..) spelling (#6156).
+   to-string of the UNBOXED payload lost both: the bare HASH(0x..)."
+  (let ((v (p-box-value box)))
+    (if (stringp v) v (to-string box))))
+
 (defun p-chomp-one (var)
   "Chomp a single variable (helper for p-chomp)."
   (%p-when-tied (r var)                 ; chomp @tied: each element's box (#155)
@@ -8473,8 +8504,12 @@
     ;; Box: chomp its value — through the box's own protocol (unbox /
     ;; box-set), so a magic box answers: a read-only literal dies even when
     ;; there is nothing to remove, as in perl (#2103, `for ("x\n") { chomp }`).
+    ;; A payload that is not a plain string is read as perl reads the SCALAR
+    ;; (to-string of the box = box-sv): an object with `""` overloading is
+    ;; its handler's string, a plain reference its CLASS=HASH(0x..) spelling
+    ;; -- `chomp $self->{content}` of an overloaded file object (#6156).
     ((p-box-p var)
-     (let* ((s (to-string (unbox var)))
+     (let* ((s (%p-box-string-for-write var))
             (result (p-chomp-single s)))
        ;; a magic cell is written even when nothing was removed (a read-only
        ;; literal dies) -- but not a tied element, which perl STOREs only on a
@@ -8541,8 +8576,8 @@
     ;; Box: chop its value — READ and WRITE through the box's own protocol
     ;; (unbox / box-set), so a magic box answers: a read-only literal dies
     ;; (#2103, `for ("abc") { chop }`), a tied or lvalue cell is honoured.
-    ((p-box-p var)
-     (let* ((s (to-string (unbox var)))
+    ((p-box-p var)                      ; the string as p-chomp-one reads it
+     (let* ((s (%p-box-string-for-write var))
             (result (p-chop-single s)))
        (box-set var (car result))
        (cdr result)))

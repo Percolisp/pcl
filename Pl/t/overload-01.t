@@ -23,7 +23,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 62;
+plan tests => 64;
 
 sub run_cl {
     my ($code) = @_;
@@ -1378,4 +1378,65 @@ for my $k (sort keys %k) {
   my $x = eval { exists &$v ? "ex" : "noex" } // e();
   print "$k: $r | $rb | $d | $x\n";
 }
+PL
+
+# s551a member 4 (#6156): a conversion handler (`bool', `""', `0+') that answers the
+# object ITSELF -- Template::Direct::Directory's `bool' does when asked from inside its
+# own package -- is not converted again: perl runs the ORDINARY conversion of the
+# reference (sv.c: `SvRV(tmpsv) != SvRV(sv)'): true, CLASS=HASH(0x..), the address.  An
+# answer that is ANOTHER overloaded object is still converted (Z's false).  And chomp /
+# chop read an object as perl reads the scalar: its `""' string, the scalar becomes that
+# string.  FAILS on 8d189b89: the first program never ends (the run is cut at 120 s),
+# the second chomps nothing.
+sub oracle_row_timed {
+    my ($prog, $name) = @_;
+    my ($fh, $pl_file) = tempfile(SUFFIX => '.pl', UNLINK => 1);
+    print $fh $prog; close $fh;
+    my $want = `perl $pl_file 2>&1`;
+    my $cl_code = `$pl2cl $pl_file 2>/dev/null`;
+    my ($cl_fh, $cl_file) = tempfile(SUFFIX => '.lisp', UNLINK => 1);
+    print $cl_fh $cl_code;
+    close $cl_fh;
+    my $out = `timeout -k 5 120 sbcl @sbcl_rt --load $cl_file 2>&1`;
+    $out =~ s/^;.*\n//gm;
+    $out =~ s/^PCL Runtime loaded\n//gm;
+    $out =~ s/^\s*\n//gm;
+    is($out, $want, "$name (perl oracle)");
+}
+oracle_row_timed(<<'PL', 's551a #6156: a bool / "" / 0+ handler answering the object itself runs the ordinary conversion');
+use Scalar::Util qw(refaddr);
+package D;
+use overload 'bool' => \&ab, '""' => sub { "D" };
+sub new { bless {}, shift }
+sub ab { my ($self) = @_; my ($p) = caller; return 1 if $p ne ref($self); return $self; }
+sub selftest { my $s = shift; return $s ? "T" : "F" }
+package S; use overload '""' => sub { $_[0] }, fallback => 1;
+package N; use overload '0+' => sub { $_[0] }, fallback => 1;
+package B2; use overload 'bool' => sub { $_[0] };
+package Z; use overload 'bool' => sub { 0 };
+package C2; use overload 'bool' => sub { bless {}, 'Z' };
+package main;
+my $d = D->new;
+print(($d ? "t" : "f"), " ", $d->selftest, "\n");
+my $s = bless {}, 'S';
+print((("$s" =~ /^S=HASH\(0x[0-9a-f]+\)\z/) ? "plain" : "other"), "\n");
+my $n = bless [], 'N';
+print((($n + 0) == refaddr($n) ? "addr" : "other"), "\n");
+my $b = bless {}, 'B2';
+print(($b ? "true" : "false"), " ", (!$b ? "neg" : "pos"), "\n");
+my $c = bless {}, 'C2';
+print(($c ? "true" : "false"), "\n");
+PL
+oracle_row_timed(<<'PL', 's551a #6156: chomp / chop of an object read its "" string; the scalar becomes the string');
+package F; use overload '""' => sub { "abc\n" };
+sub new { bless {}, shift }
+package main;
+my $x = F->new; my $n = chomp($x);
+print "[$x] n=$n ", (ref($x) ? "ref" : "plain"), "\n";
+my %h = (c => F->new); chomp($h{c});
+print "[$h{c}] ", (ref($h{c}) ? "ref" : "plain"), "\n";
+my $y = F->new; chop($y);
+print "[$y] ", (ref($y) ? "ref" : "plain"), "\n";
+my $r = [1]; my $m = chomp($r);
+print "n=$m ", ref($r), "\n";
 PL
