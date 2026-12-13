@@ -196,3 +196,13 @@
 * s551e (`s551e-prompt.md`, worktree `agent-a26166806df26d711`, v2-20300, ids 6580-6599): #6306 #6503; both
   reproduce on main (`review/p-e/e1.pl`).  RULED: ns-eval-multi-package is re-opened by its own rule.
 * s551c's timed soak runs are EXCLUSIVE legs (`bench`) now that the box is shared.
+
+## 14:44  s551e MERGED = MAIN-READY-147 (code `3593afd1`, v2-20300); merge gate 382 / 12,976 PASS, ROSETTA 626, EVERYDAY 116
+* Closed #6306 #6503 #1642 #1691; filed #6580 (rare).  Triage: 1 ordinary (#6560, in s551d as member 4) + 120 rare.
+* s551c: member 1 (#6521) probed on `4ca15474`: timing = perl's, 16 stash probes no regression (`review/p-c/`).
+  All four members committed; its bars and the exclusive soak runs are in progress.
+* s551d: member 1 NOT fixable by a setting (no `--binding-stack-size`; listed ns-deep-recursion; a decision for the
+  owner: a call frame without special bindings); member 2 done; member 3 already fixed by s550c (guard row added);
+  member 4 = #6560, design ruled, code committed (WIP `02eb297f`), generation changed to v2-20400.
+* Both told: main = `6fbaf413`+; rebase before the final bars.
+* OWED: worktree of s551e removed; CI read of this push; a ROUND (three code merges since s551r).
