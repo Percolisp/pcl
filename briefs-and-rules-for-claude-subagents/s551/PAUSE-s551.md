@@ -54,3 +54,13 @@
   `s550/round7/sample-wt` are removed once s551r has copied what it needs (round7 itself stays: it is the model).
 * NEXT for me: push, read CI, `s551/review/ci-heap/bisect.sh` on merged main (the #6480 threshold), launch s551r, archive
   and remove s550c's worktree, the memory STATE line.
+
+## 02:40  pushed (`5b51d05b`); THE ROUND s551r LAUNCHED; the #6480 threshold on merged main; worktrees
+* The push's CI run 49046323330 is in progress: read it before the next merge.
+* **s551r** runs on `5b51d05b` (a new worktree `agent-a4281a7533be4bd31`): companion quick + full, the whole board, PWC-A,
+  PWC-IN and the whole CPAN-R run.  s550f was told main's numbers and that the round's exclusive legs come first in turn.
+* #6480 step 3: the cold load of Pod::Simple::XHTML passes from 494 MB on merged main (484 fails); it was 964 on -143.
+* Worktrees: s550c's (`agent-ab21dd43dbf6788c8`, 633 MB) and the stopped round's (`agent-ab32a21ee83c95c7e`) archived
+  under `~/pcl-agent-scratch/wt-archive/` and removed with their branches.  Kept: s550f's, the round's, `s523c-2`
+  (unmerged) and the README proposal's (`agent-acd6b3d9378d84f68`, waiting on the owner).  `s550/round7/sample-wt` goes
+  when s551r has its own.
