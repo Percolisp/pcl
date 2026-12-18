@@ -1,0 +1,11 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "description" : "FILED s552 (the reviewing session, 2026-12-19) by the review probe of s551c (~/pcl-agent-scratch/s552/review/p-c/s7.pl; perl / main / tree).\n\nLABEL: loud (dies where perl runs)\n\n    use Socket; use IO::Handle;\n    socketpair(my $a, my $b, AF_UNIX, SOCK_STREAM, PF_UNSPEC) or die;\n    open(my $d, \">&\", $a) or die \"dup: $!\"; $d->autoflush(1); print $d \"dup\\n\"; print scalar <$b>;\n  perl: dup      main (ad838cc9, code 3593afd1): `dup: Bad file descriptor at s7.pl line 3.`      s551c tree (33c9243c): the same\nPRE-EXISTING, not s551c`s.  The dup arm of open resolves the source to a descriptor through the FILE-stream path; a socket handle`s value is the sb-bsd-sockets object (its stream is made lazily by %p-socket-stream), so the descriptor is not found.  The descriptor is `(sb-bsd-sockets:socket-file-descriptor sock)`.\nWHERE TO LOOK: cl/pcl-runtime.lisp %p-open-impl`s dup modes (`>&` `<&` `+<&` and the `&=` forms) -- the place that turns the source handle into a descriptor; give it the socket case there (ONE place, rule 11).  A dup`d socket must then read and write like a socket (a plain fd-stream over the dup`d descriptor is enough for a stream socket).\nNOT MEASURED: `fileno($sock)`-based fdopen alone; a dup of a LISTENING socket; IPC::Open3 with sockets (uses the `>&` form).\nFREQUENCY (it is loud, so no frequency field): daemons that re-open STDIN / STDOUT onto a socket (`open(STDOUT, \">&\", $client)`) are the ordinary user -- inetd-style servers and IPC::Open3.\n",
+   "found_by" : "review probe",
+   "id" : "6581",
+   "status" : "pending",
+   "subject" : "LOUD: a dup of a SOCKET handle -- `open(my $d, \">&\", $sock)` (also `<&`, and `+<&=` with fileno) -- dies `Bad file descriptor`; perl dups it",
+   "triage" : "in",
+   "triage_reason" : "sockets are IN (supported-subset: I/O builtins); a loud death on a core open mode"
+}
