@@ -43,7 +43,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 46;
+plan tests => 48;
 
 # The instrument's emission must never reach the shared module cache.
 my $cache = tempdir(CLEANUP => 1);
@@ -322,7 +322,7 @@ PL
 # line ends with one clause pointing at that flag (perl prints 1023 / 1024;
 # the wrong parse's 1023 / 1023 is unchanged).  Inverse: on 128f1608 the line
 # ends "perl reads it without); set PCL_DETECT=die ...", no clause.
-my $IMPORT_CLAUSE = " (imported from DetectGen: pcl --ask-perl-about-imports reads that import as perl does)";
+my $IMPORT_CLAUSE = " (imported from DetectGen: pcl --ask-perl-about-imports may read that import as perl does)";
 is_deeply([$out, $log],
           ["1023\n1023\n", ["PCL: FILE line 5: 'main::gen_max' was parsed as a call of a sub it did not "
                             . "know but code that ran at line 3 installed a sub with prototype () "
@@ -410,6 +410,28 @@ my ($cl_oth) = ask_transpile($ASKGEN, 'Some::Other');
 is_deeply([[mark_lines()], $cl_oth_plain], [[], $cl_off],
           '=Some::Other: AskPerlGen is not asked; the emission is the off emission (plus the table\'s note)');
 
+# A line the static reading RESOLVES is never asked, the setting on: an
+# ordinary Exporter module whose names it sees (a sub, a variable), the
+# compiler's own pragmas `use vars` / `use subs`, a shim, `use M ()`.  The
+# side channel PCL_ASK_PERL_LOG names every line asked; it stays empty, and
+# the module's marker is not written.
+{
+    my $log = "$cache/askperl-resolved.log";
+    unlink $mark, $log;
+    my ($cl_res, $err_res) = ask_transpile(<<"PL", '1', PCL_ASK_PERL_LOG => $log);
+use lib '$RealBin/lib';
+use AskPerlPlain qw(plain_f \$plain_v);
+use vars qw(\$vv);
+use subs qw(sb);
+use List::Util qw(first);
+use AskPerlGen ();
+print plain_f 3, "\\n";
+PL
+    is_deeply([$err_res, [mark_lines()], -e $log ? 'a line was asked' : 'none asked'],
+              ['', [], 'none asked'],
+              'flag on: a line the static reading resolves is never asked (Exporter names seen, vars, subs, a shim, M ())');
+}
+
 # THE SETTING ON: perl loads the module ONCE at transpile time ...
 my ($cl_on, $err_on, $rc_on) = ask_transpile($ASKGEN, '1');
 my @m = mark_lines();
@@ -438,6 +460,16 @@ my ($cl_imp, $err_imp) = ask_transpile($ASKIMP, '1');
 my ($o_imp) = run_text($cl_imp);
 is_deeply([$err_imp, $o_imp], ['', "2 4 6\n"],
           'flag on: a sub a module\'s own import installs with (&@) takes its block (perl: 2 4 6)');
+
+# ... and an import the static reading does not see (a glob-assigned closure
+# handing the call on) asked for with a word only it reads, `'*'`: an import
+# word the module holds nothing for is unresolved too (List::Gen::Lazy's
+# `use List::Gen::Lazy '*'`).
+my $ASKSTAR = $ASKIMP =~ s/use AskPerlImport;/use AskPerlStar '*';/r;
+my ($cl_star, $err_star) = ask_transpile($ASKSTAR, '1');
+my ($o_star) = run_text($cl_star);
+is_deeply([$err_star, $o_star], ['', "2 4 6\n"],
+          'flag on: `use M \'*\'` through a glob-assigned import is asked too, the block form parses (perl: 2 4 6)');
 
 # WHEN PERL CANNOT ANSWER the static reading stands and ONE stderr line says
 # which line and why -- never a die: a module that dies at load, one that is

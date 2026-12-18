@@ -315,6 +315,8 @@ sub _death_line {
   my ($i) = grep { $l[$_] =~ /\A(?:Compilation failed in require|BEGIN failed--compilation aborted)/ } 0 .. $#l;
   my $l = (defined $i && $i > 0) ? $l[$i - 1] : $l[-1];
   $l =~ s/\s+\(\@INC (?:contains|entries checked):.*//;
+  # the child program's own location says nothing to the user (its line is ours)
+  $l =~ s/ at -e line \d+\.\z//;
   $l = substr($l, 0, 200) . '...' if length $l > 200;
   return $l;
 }
@@ -359,7 +361,9 @@ sub _now { require Time::HiRes; return Time::HiRes::time() }
 
 # PCL_ASK_PERL_LOG=FILE appends one line per asked `use` line -- the
 # measurement side channel (the counts of docs/static-parse-limits-review-s512.md
-# "Asking perl"): OUTCOME FILE LINE MODULE SECONDS NAMES DISAGREEING WHY.
+# "Asking perl"): OUTCOME FILE LINE MODULE SECONDS NAMES DISAGREEING WHY,
+# and for a line perl and the static reading disagree on, each such name with
+# both prototypes, `NAME:(STATIC)>(PERL)` (`(-)` = no prototype).
 sub log_line {
   my (@f) = @_;
   my $path = $ENV{PCL_ASK_PERL_LOG} or return;

@@ -2340,7 +2340,11 @@ docs/static-parse-limits-review-s512.md); a module the host perl cannot load
 stands and ONE stderr line names the line and why); a module found only
 through a computed `use lib` path (`"$FindBin::Bin/lib"`, #3201: the child is
 given the literal `use lib` directories above the line); a `use M;` whose
-`@EXPORT` the module builds at load time (no gap the static reading can see);
+`@EXPORT` the module builds at load time, and a name the module's source
+DEFINES that BEGIN-time code in the module then redefines (no gap the static
+reading can see in the first, a record of the name in the second: the line is
+resolved and never asked; the detector still announces such a mis-parse,
+which is why its clause says the flag MAY read the import);
 a `use` in a RUN-TIME eval text when the module is found only through the
 program's run-time `@INC` (the eval's transpile does not see that list, so
 perl cannot find the module either; a module on the program's `-I` /
@@ -2350,8 +2354,8 @@ NOTHING IS EXECUTED:** the transpiler runs no code of the program or its
 modules while it compiles (the owner's guarantee, `Pl/t/detect-01.t`).
 When the detector announces a mis-parsed call of an IMPORTED sub (compiled
 in another package) in a unit compiled without the setting, the line ends
-`(imported from PKG: pcl --ask-perl-about-imports reads that import as perl
-does)`, in every mode.
+`(imported from PKG: pcl --ask-perl-about-imports may read that import as
+perl does)`, in every mode.
 
 **Affected tests:** none in the gate or the sweep beyond the detector's own
 guard (`Pl/t/detect-01.t`); an announcement is a stderr line, so no

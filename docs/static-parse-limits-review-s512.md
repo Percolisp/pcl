@@ -180,3 +180,34 @@ recorded in #2610 with its costs.
 5. **Keyword plugins** — per module, only when a target needs one (Object::Pad is the likely first).
    **Source filters** — the filed transpile-time route, only when a target needs it.
 6. The family-C "open" row (`use re`, `indirect`, `bareword_filehandles`) — probe when touched.
+
+## 5. Asking perl: what the flag resolves (s552a, task #2610; the owner's ruling)
+
+**For the owner, in one line:** PENDING-ONE-LINE
+
+**The flag.**  `pcl --ask-perl-about-imports` (environment `PCL_ASK_PERL_ABOUT_IMPORTS=1`, or
+`=Module::A,Module::B` for those modules' lines only) is an OPT-IN second source of parse facts: for a
+`use` line the static reading leaves unresolved, the transpiler asks a child of the perl that runs it
+what the line imports, and parses with the answer -- family A (§2) closed for the `use` lines of a
+program and of the modules it loads.  **Without the flag the transpiler executes no user code** (the
+owner's guarantee, `Pl/t/detect-01.t`); with it the child runs the module's top level, as perl does at
+that line.  Mechanism and cache: `Pl/AskPerl.pm`, `docs/caching.md` 3a, ir-spec 5.2.
+
+**Which lines are asked -- ONE predicate, `Pl::Parser::use_unresolved_reason`**, reading where the
+static reading gives up: the ONE resolver of a module's facts (`_extract_module_prototypes`) did not
+find the file; or the module's own package defines `import`; or the line imports a word -- a name, a
+`:tag`, an argument only the module's import reads (`'*'`) -- for which the module's facts hold no
+record (the names `_merge_module_prototypes` imports nothing for, its result since s552a).  Never asked:
+`use M ()`, a module the static skip list answers, PCL's own shim, a module with a facts overlay, an
+ordinary Exporter module whose names the static reading sees, a variable import (`$x`).
+
+**What it resolves and what not, by shape (#2610's S1-S4):**
+
+| shape | example | without the flag | with it |
+|---|---|---|---|
+| S1 a literal `eval "use M"` in BEGIN | Astro-Sunrise | read statically since s551a | (not asked: already resolved) |
+| S2 a module generates constants through a helper | Data::Float `_mk_constant` | `max_finite_exp + 1` read as `max_finite_exp(+1)`, announced | **read as perl does** (Data-Float t/pow2.t now identical) |
+| S3 a computed re-export through the module's own import | `use List::Gen::Lazy '*'` | `gen {...} LIST` dropped (7 + 42 drops in two files) | **read as perl does** (0 + 3 drops: the 3 left are other parse causes); the files still differ: #6601, #6600 |
+| S4 a run-time import in the file's own BEGIN | `"autouse"->import(...)` | announced | unchanged, still announced (not a `use` line; autouse's stubs are replaced at the first call) |
+
+PENDING-TABLES

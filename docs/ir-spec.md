@@ -8253,7 +8253,7 @@ of a sub COMPILED in another package than the one it is installed in (its
 `sub NAME` record or an anonymous sub's home package: %p-detect-imported-from)
 and ASKED is neither `t` nor a list holding that package, the report's words
 (announce and die alike) end, before the mode's tail, with ` (imported from
-PKG: pcl --ask-perl-about-imports reads that import as perl does)`.
+PKG: pcl --ask-perl-about-imports may read that import as perl does)`.
 
 What the compiler reads STATICALLY before the table is needed at all (s551a):
 a `*NAME`, `*PKG::NAME` or literal braced `*{"PKG::NAME"}` / `*{'NAME'}`

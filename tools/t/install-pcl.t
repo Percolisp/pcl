@@ -38,7 +38,7 @@ my $inst = "$root/tools/install-pcl";
 
 plan skip_all => "install-pcl not executable" unless -x $inst;
 plan skip_all => "sbcl not found" unless `which sbcl 2>/dev/null`;
-plan tests => 61;
+plan tests => 64;
 
 my $prefix = tempdir(CLEANUP => 1);
 
@@ -187,6 +187,36 @@ my @in_cdir = grep { m{/modules/} } tree_files($cdir);
 ok(scalar(grep { /\.lisp$/ } @in_cdir),
    'the cached module transpile lands under PCL_CACHE_DIR (#1303)')
     or diag("files under $cdir:\n  " . join("\n  ", tree_files($cdir)));
+
+# --ask-perl-about-imports (s552a, #2610): the installed pcl takes the flag,
+# its child perl answers for a module of OUR OWN (a constant it generates
+# through a helper and exports by name: the static reading cannot see it), and
+# the answer is cached under the per-user cache of the run's HOME -- never
+# under the install prefix.
+{
+    my $mdir = tempdir(CLEANUP => 1);
+    my $homeC = tempdir(CLEANUP => 1);
+    open my $mh, '>', "$mdir/InstAskGen.pm" or die $!;
+    print $mh <<'PM';
+package InstAskGen;
+use strict;
+use Exporter 'import';
+our @EXPORT_OK;
+BEGIN {
+    no strict 'refs';
+    for my $name ('inst_max') { my $v = 1023; *{"InstAskGen::$name"} = sub () { $v }; push @EXPORT_OK, $name }
+}
+1;
+PM
+    close $mh;
+    my @before = tree_files($full);
+    my $ask = `HOME=$homeC $full/bin/pcl --ask-perl-about-imports -e 'use lib "$mdir"; use InstAskGen qw(inst_max); print inst_max + 1' 2>&1`;
+    is($ask, '1024', 'the installed pcl takes --ask-perl-about-imports (inst_max + 1 as perl reads it)') or diag($ask);
+    my @answers = grep { m{/\.pcl-cache/ask/[0-9a-f]+\.json\z} } tree_files("$homeC/.pcl-cache");
+    is(scalar(@answers), 1, "and perl's answer is cached under that HOME's .pcl-cache/ask/")
+        or diag("files under $homeC/.pcl-cache:\n  " . join("\n  ", tree_files("$homeC/.pcl-cache")));
+    is_deeply([tree_files($full)], \@before, 'and nothing under the install prefix is written by it');
+}
 
 # --- 7. the PATH hint, both branches ----------------------------------------
 # It prints the exact line to paste, and only when it is needed.  Never an rc

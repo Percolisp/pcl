@@ -10562,20 +10562,37 @@ sub merge_use_facts {
 #   * no file found: unresolved;
 #   * the module's own package defines `import`: unresolved -- the merge
 #     reads the list the way Exporter does, and that import may do anything
-#     (List::Gen's `use List::Gen::Lazy '*'`);
-#   * a sub name, a `:tag`, a `!name` or `/pattern/` the merge could not
-#     resolve: unresolved.  Variables (`$x` `@x` `%x`), `-options` and version
-#     numbers are not sub names.
+#     (List::Gen's `use List::Gen::Haskell '*'`);
+#   * a core pragma whose import the COMPILER reads itself
+#     (%IMPORT_READ_BY_COMPILER): resolved, the whole line;
+#   * a word the line imports that the merge holds nothing for -- a sub name,
+#     a `:tag`, a `!name`, a `/pattern/`, an argument only the module's import
+#     reads (`'*'`: List::Gen::Lazy, whose import is a glob-assigned closure
+#     the static reading does not see): unresolved.  A variable (`$x` `@x`
+#     `%x` `*x`) is no sub: never a reason.
+#
+# The core pragmas whose import the compiler READS itself, so a line of theirs
+# is resolved although their package defines `import`: `use vars`
+# (_process_use_vars declares the variables) and `use subs` (Parser2's
+# builtin-override pre-merge predeclares the names).  Core pragmas are
+# language (rule 9a's exception); any other pragma with its own import is
+# asked like a module (`use if COND, M => LIST` imports M's names).
+our %IMPORT_READ_BY_COMPILER = map { $_ => 1 } qw(vars subs);
+
 sub use_unresolved_reason {
   my ($self, $inc, $module, $menv, $gaps) = @_;
-  return undef if use_imports_nothing($inc);
+  return undef if use_imports_nothing($inc) || $IMPORT_READ_BY_COMPILER{$module};
   my $how = $_module_how{$module} or return undef;
   return undef if $how->{skip};
   return 'its file was not found' if !$how->{path};
   return undef if $how->{shim} || $how->{overlay};
   return 'it defines its own import'
     if $menv && ($menv->pkg_prototypes->{import} || {})->{$module};
-  my @names = grep { /\A(?:&?[A-Za-z_]\w*|:\w+|!\S+|\/.*)\z/s } @{ $gaps || [] };
+  # Every word the module holds nothing for counts -- a name, a `:tag`, and
+  # an argument only the module's import reads (`'*'`: List::Gen's "all") --
+  # except a VARIABLE (`$x`, `@x`, `%x`, `*x`): no sub, so nothing the parse
+  # needs, and an ordinary Exporter module's variable export has no record.
+  my @names = grep { !/\A[\$\@%*][\w:^{]/ } @{ $gaps || [] };
   return 'no definition of ' . join(', ', map { "'$_'" } @names) if @names;
   return undef;
 }
@@ -10666,18 +10683,20 @@ sub _ask_perl_about_use {
 sub _ask_perl_answer_env {
   my ($self, $ans, $menv, $module, $file, $line, $why) = @_;
   my $aenv = Pl::Environment->new();
-  my ($disagree, @names) = (0);
+  my (@dis, @names);
   for my $n (sort keys %{ $ans->{names} }) {
     my $p = $ans->{names}{$n};
     my $rec = $self->_sub_sig_info(undef, defined $p ? "($p)" : undef, 0);
     $aenv->add_prototype($n, $rec);
     push @names, $n;
     my $static = $menv && $menv->get_prototype("${module}::$n");
-    $disagree++ if $static && Pl::Environment::_proto_shape_key($static)
-                              ne Pl::Environment::_proto_shape_key($rec);
+    push @dis, "$n:(" . ($static->{proto_string} // (($static->{min_params} // -1) == 0 ? '' : '-'))
+                . ')>(' . (defined $p ? $p : '-') . ')'
+      if $static && Pl::Environment::_proto_shape_key($static)
+                     ne Pl::Environment::_proto_shape_key($rec);
   }
   Pl::AskPerl::log_line($ans->{cached} ? 'cached' : 'asked', $file, $line, $module,
-                        sprintf('%.3f', $ans->{seconds}), scalar(@names), $disagree, $why);
+                        sprintf('%.3f', $ans->{seconds}), scalar(@names), scalar(@dis), $why, join(' ', @dis));
   return { env => $aenv, names => \@names, files => [ sort keys %{ $ans->{files} } ] };
 }
 

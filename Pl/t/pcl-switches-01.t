@@ -308,4 +308,18 @@ row('-m with nothing after it', q{-m}, '', "Missing argument to -m.\n", 25);
     ok($cl =~ /\(p-setf \|\$\\\\\| /, 'pl2cl on STDIN, a program: the #! -l applies (control)');
 }
 
+# ---- s552a (#2610): --ask-perl-about-imports, pcl's own long option --------
+# (kind 3: a flag that carries a value only through `=`; the end-to-end rows,
+# the owner's guarantee among them, are in Pl/t/detect-01.t).  pcl-only rows.
+row('--ask-perl-about-imports=LIST is pcl\'s own option, not perl\'s unknown switch',
+    q{--ask-perl-about-imports=Some::Mod,Other -e 'print "a\n"'}, "a\n", '', 0);
+row('--ask-perl-about-imports takes no separate argument: the next word is the program',
+    q{--ask-perl-about-imports -e 'print "b\n"'}, "b\n", '', 0);
+row('--ask-perl-about-imports= (empty) dies naming what it expects',
+    q{--ask-perl-about-imports= -e 1}, '',
+    qr/\Apcl: --ask-perl-about-imports=: expected a comma-separated list of module names after =\n\z/, 2);
+row('--ask-perl-about-imports=LIST with a word that is not a module name dies naming it',
+    q{--ask-perl-about-imports=Foo,1x -e 1}, '',
+    qr/\Apcl: --ask-perl-about-imports=Foo,1x: .*not 'Foo,1x'/, 2);
+
 done_testing();

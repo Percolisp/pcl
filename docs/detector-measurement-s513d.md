@@ -382,7 +382,7 @@ every mode:
     PCL: t.pl line 5: 'main::gen_max' was parsed as a call of a sub it did not
     know but code that ran at line 3 installed a sub with prototype () (the
     parse gave that call arguments; perl reads it without) (imported from
-    DetectGen: pcl --ask-perl-about-imports reads that import as perl does);
+    DetectGen: pcl --ask-perl-about-imports may read that import as perl does);
     set PCL_DETECT=die to stop here
 
 **What "imported" means here** (`%p-detect-imported-from`): the installed sub

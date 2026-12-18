@@ -2299,7 +2299,7 @@
                     (let ((asked (%p-detect-unit-asked u)))
                       (not (or (eq asked t)
                                (member from asked :test #'string=)))))
-               (format nil " (imported from ~A: pcl --ask-perl-about-imports reads that import as perl does)"
+               (format nil " (imported from ~A: pcl --ask-perl-about-imports may read that import as perl does)"
                        from)
                ""))))
 
