@@ -1289,12 +1289,16 @@ tests and the pure-Perl code it stands on"; it does not measure installing.  Moo
    `O: n of N` (the runner's `--strata`); taken once, exclusive, confined, a fresh `--outdir`, after the drift pass.
 9. **Confinement** as kind 3's, its own cache root (`PCL_CONFINED_DIR=~/.pcl-cache/confined-cpand`).
 
-**A reading of clause 1 against clause 5** (made here, for the reviewing session to confirm): "half B is never fetched,
-read, run, counted by name or listed" is read as a rule about the SAMPLE -- the candidates, which is what clause 1 is
-about.  A DEPENDENCY that falls in half B is fetched and loaded like any other: clause 5 fetches every dependency by
-the index's path, and clause 3's list of refusals is closed and names no half-B reason.  How many closures reach a
-half-B distribution is counted (BUILD-INFO `closures-reaching-the-reserved-half`, `CLOSURES.tsv` column 5), so the
-other reading's number can be computed without a new walk.  No half-B CANDIDATE is ever walked.
+**A reading of clause 1 against clause 5, RULED by the reviewing session (s552)**: "half B is never fetched, read,
+run, counted by name or listed" is a rule about the CANDIDATES (clause 1 is the sample's frame and order).  A
+DEPENDENCY that falls in half B is fetched and loaded like any other (clause 5 fetches every dependency by the index's
+path; clause 3's refusals are closed and name no half-B reason), the closures that reach half B are counted (BUILD-INFO
+`closures-reaching-the-reserved-half`, `CLOSURES.tsv` column 5), and **every half-B distribution loaded as a
+dependency is MARKED in the corpus table**: its `# dep:` line ends in `seen-as-dep` and the header counts them
+(`verify` checks the mark both ways), so that a later fresh draw from half B can flag a distribution whose code this
+corpus already ran.  No half-B CANDIDATE is ever walked.  The ruling matters to the strata: **Moo itself lies in half
+B** (its order key begins `9ff7`), so every closure of stratum M reaches half B.  The second reading, also RULED: a
+`.xs` / `.c` / `.h` file outside `t/` and `xt/` makes a closure `xs-dep`, as kind 3 read "holds" (clause 3).
 
 **The tooling** (`tools/rosetta-corpus --corpus cpand`, a fifth descriptor over the ONE recipe): what kind 3's code
 did not have, generalised rather than copied -- kind 3's walk split into `tarball_of` / `fetch_and_kind` /
@@ -1306,3 +1310,83 @@ core's, a cycle, an unresolved module, an XS dependency two levels down, the ord
 checks the corpus; the runner's `--dist-inc` (the closure's directories, on both sides and shown read-only to the
 confinement) and `--strata` (the per-stratum lines and the history's ` M=m/N O=o/N`); the reducer runs a candidate
 with its closure.
+
+### 10b. The build (2026-12-13 .. 12-18; perl only, confined; resumed in s552 and ended 2026-12-18 22:44 UTC)
+
+| count | |
+|---|---:|
+| names in the frame / in half A (half B 21,383: no candidate of it walked) | 42,654 / 21,271 |
+| positions walked (the walk's bound: 4,000; kind 3's 1,500 from its journal and kept tarballs, 2,500 more fetched) | 4,000 |
+| not candidates, kind 3's verdicts of its 1,500: admitted 137, xs 122, no-lib 116, author-cap 101, no-tests 78, no-meta 54, perl-fails 14, nondeterministic 2, pcl-ships-it 1, unpack 1 | 626 |
+| not candidates past 1,500 (kind 3's static kind): core-only 306, no-lib 208, xs 198, no-tests 100, no-meta 89, unpack 3 | 904 |
+| **CANDIDATES** (874 of kind 3's `non-core-dep` + 1,596 past its walk) | **2,470** |
+| refused by name: board 1, cpanr 0 | 1 |
+| **refused by the closure** (clause 3, the first reason that applies): **xs-dep 1,833**, unresolved 95, needs-build 81, no-meta 9, perl-version 5; dep-fetch 0, dep-unpack 0, too-large 0 | 2,023 |
+| clean closures (446): M 45, O 401 | |
+| ... of them `stratum-full` (O was full at position 747) / `author-cap` (M 7, O 2) | 332 / 9 |
+| ... refused at admission (every file): perl-fails 6, skip-all 3, nondeterministic 2 | 11 |
+| files refused: skip-all 104, perl-fails 47, nondeterministic 24, timeout 1; past the file cap 65 | |
+| **admitted N** (80 authors): **M 34 (SHORT: 60 asked), O 60** | **94** |
+| **admitted files F** | **382** |
+| dependency distributions of the admitted closures (`DIR/deps`; 98 of them in half B, marked `seen-as-dep`) | 174 |
+| dependency tarballs unpacked for all closures (523.3 MB; 4,286 fetched by this walk, the rest kind 3's) | 4,485 |
+| closures reaching a half-B distribution: candidates / admitted | 2,299 / 82 |
+
+`verify` rc 0 (382 files of 94 distributions, 174 dependencies).  The walk ran in four slices (the first two in s551,
+cut at position 274 by the session's end; the last two in s552, 28 minutes for 3,726 positions on a warm dependency
+store).  **Stratum M stays short**: 45 clean closures holding Moo in 4,000 positions (one in about 90), 7 of them over the
+author cap and 4 refused at admission, so M is 34 (its 34th at position 3,942).  That is the kind as
+ruled ("the whole closure pure Perl"), not a fault of the walk.
+
+**THE %INC AUDIT** (clause 6, #6308; `scratch/s551f/inc-audit.pl`: every admitted file once more under perl, confined,
+by the admission's own command, an audit module of ours writing `%INC` at END): **0 loads from the checkout** -- perl's
+side loads nothing from a PCL directory.  Where the 382 files' modules came from: perl's core 32,987 loads (323
+modules), the closures 5,374 (453; Moo's own files in about 110 files each), the distributions' own `lib/` and `t/lib`
+1,020 (276), and **perl's `site_perl` 360 loads of 14 modules in 149 files of 48 distributions** -- modules installed on
+the box (PPI's dependencies, Moo's stack, a few more) that no closure holds: `Class::XSAccessor` 109 files (Moo's
+optional XS accessor generator), `Cpanel::JSON::XS` 40 (Mojo::JSON's optional XS), `Role::Tiny` 26 (Mojo::Base's
+optional roles), `Params::Util` 22, `Clone` 17, `Test::Pod` 9 (optional POD tests), `URI` 1.  PCL's `@INC` holds the
+same `site_perl` directories, so both sides SEE the same files; an XS one fails to load under PCL ("Can't locate" for
+an XS module without a shim) and its caller takes its pure-Perl path, as on a perl without it.  Said here because a
+difference it causes is the box's, not the closure's.
+
+**Which copy each side loads** (clause 6's measurement; `scratch/s551f/trytiny.sh`, confined): of the 174 dependencies
+only Try-Tiny has a module at a path PCL's `lib/` also holds (`Try/Tiny.pm`, not must-win).  With the CGI-Cookie-Splitter
+closure on `-I`, perl AND PCL both load the closure's `Try-Tiny-0.32/lib/Try/Tiny.pm` (a `-I` directory comes before
+PCL's `lib/`, as in perl); without a closure PCL loads its own `lib/Try/Tiny.pm`.  `Test::More` is perl's core copy on
+perl's side and PCL's own (`lib/Test/More.pm`, must-win: PCL's TAP implementation) on PCL's, whatever `@INC` says;
+no admitted closure holds Test-Simple.
+
+**THE REFUSAL ROAD MAP: which XS dependencies stand between PCL and the most distributions.**  74 % of the
+candidates (1,833 of 2,470) are refused `xs-dep`; 510 distinct XS distributions are culprits; 429 of the 1,833 closures
+have exactly one.  From the journal (`scratch/s551f/roadmap.pl`; a closure refused `xs-dep` was refused by the FIRST
+reason that applies, so clearing its XS culprits does not prove the rest of it clean):
+
+| XS distribution | closures it is in | closures it ALONE refuses | how it is reached (a dependency that requires it) |
+|---|---:|---:|---|
+| Clone | 967 | 45 | HTTP-Message (all of LWP / HTTP), Data-Compare, Dancer2, Catmandu, ... (34 dependencies) -- **PCL SHIPS a Clone shim (must-win)**; the rule refuses it anyway |
+| HTML-Parser | 673 | 0 | CGI, Catalyst-Runtime, HTML-Tree, HTML-Mason, ... (30 dependencies require `HTML::Entities`, 14 `HTML::Parser`) |
+| Params-SomeUtil | 610 | 26 | **Sub-Exporter 0.992 and Data-OptList 0.115 require it** (their newer releases left Params-Util) |
+| Params-Util | 508 | 8 | Moose, Package-DeprecationManager, Perl-PrereqScanner, Log-Dispatchouli, ... (25 dependencies; an XS distribution with a pure-Perl fallback: refused by clause 3) |
+| Class-Load-XS, Package-Stash-XS, Moose | 396 each | 0 | the Moose stack |
+| Params-Validate | 354 | 9 | DateTime and its family |
+| DateTime | 289 | 0 | |
+| List-MoreUtils-XS | 230 | 21 | List-MoreUtils |
+| DBI | 209 | 24 | |
+| Net-SSLeay | 197 | 11 | IO-Socket-SSL, LWP-Protocol-https |
+| IO-Tty | 173 | 29 | IPC-Run, Expect |
+| PerlIO-utf8_strict | 162 | 0 | Mixin-Linewise, Catalyst-Runtime, utf8-all |
+| XML-Parser | 151 | 11 | |
+| Template-Toolkit | 128 | 23 | (its optional XS stash; PCL runs TT on the board from its own source) |
+| TermReadKey, DBD-SQLite, XML-LibXML, Sub-Name, PadWalker, YAML-LibYAML, JSON-XS | 102, 97, 94, 89, 87, 83, 80 | 6, 0, 8, 3, 5, 2, 4 | |
+
+Taken greedily (the culprit in the most closures not yet cleared, then the next), the first ten -- Clone, HTML-Parser,
+Params-SomeUtil, Params-Util, Class-Load-XS, Moose, Package-Stash-XS, Params-Validate, DateTime, List-MoreUtils-XS --
+leave 414 closures with no XS culprit, the first twenty 820, the first twenty-five 903.  The DIRECT requirements
+blamed by the most refused closures (a module a candidate `use`s whose part of the closure holds a culprit): Moose 283,
+LWP::UserAgent 163, DateTime 122, DBI 91, List::MoreUtils 78, HTTP::Request::Common 60, Template 59, Moose::Role 54,
+Moose::Util::TypeConstraints 49, DBD::SQLite 46.  Against kind 3's twenty modules (9b: Moo 102, Moose 96,
+Test::Exception 89, LWP::UserAgent 80, ...): Moo and Test::Exception are no obstacle here (pure-Perl closures), and the
+road map is Moose, LWP's Clone and HTML-Parser, and RJBS's Params-SomeUtil under Sub-Exporter.  **What a later kind
+could do with it** (a proposal, not this rule): admit a closure whose only XS culprits are modules PCL already ships a
+shim for (Clone alone clears 45 closures; Scalar-List-Utils is in 14).
