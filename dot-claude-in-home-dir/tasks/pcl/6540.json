@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FILED s552 (s551c resumed, Opus claude-opus-5-5, 2026-12-19) from the probe the reviewing session asked for at the s551d rebase (scratch/s551c/probes/guard/g1..g4.pl in the s551c worktree; perl / main 128f1608 / tree = s551c rebased on it).\n\nREPRODUCER (g1.pl):\n  sub f { 5 } sub g { my @l = (f(), f()); scalar @l } print g(); delete $main::{f}; eval q{ sub f { wantarray ? (1,2,3) : 9 } }; print g(), \"\\n\";\nperl 5.40.3: 22 -- g was compiled against the glob *main::f; the delete takes that glob out of the stash, and the string eval compiles `sub f` into a NEW glob, so g keeps calling the OLD body (5).\nPCL (main 128f1608 AND the s551c tree, identical): 26 -- the delete only MARKS the sub (#3831: a call compiled before the delete keeps reaching the symbol), and the eval's `sub f` is installed into the SAME symbol, so g's calls reach the new body.  (The context is right: the #6560 guard flipped and the new body sees list context; it is the IDENTITY of the callee that differs.)\ng3.pl (a glob value \\*f taken just before the delete -- the s551c detach path): the same, perl 22 / main = tree 26; *$gv{CODE} defined on all three.\nNOT affected: g2.pl / g4.pl, `*f = sub {...}` after the delete (with or without a glob value taken): perl 26 = main = tree (that glob assignment was compiled against the SAME glob as g's calls, so perl too reaches the new body).\n\nWHERE: %p-stash-delete-entry (cl/pcl-runtime.lisp, the #3831 mark) + the install of a name a stash delete marked (%p-note-sub-install drops the mark: the new sub becomes visible AND replaces the old body for the old call sites).  A fix gives the redefinition a fresh symbol while call sites compiled before the delete keep the old one -- the call sites name the symbol, so this is the #3831 model itself; measure the cost before any design.  Rare: not fixed in s551c (filed because the reviewing session asked for a row or a task).\n",
+   "found_by" : "review probe",
+   "frequency" : "rare",
+   "frequency_reason" : "known only from a probe: deleting a sub from a stash and then redefining the same name by a string eval; the namespace::clean-style deletes in modules we hold are not followed by a redefinition",
+   "id" : "6540",
+   "status" : "pending",
+   "subject" : "SILENT (rare): after `delete $Pkg::{f}`, an `eval q{sub f {...}}` redefinition is reached by calls compiled BEFORE the delete; perl keeps calling the old body (the eval makes a new glob) -- main = s551c tree",
+   "triage" : "in",
+   "triage_reason" : "core stash / sub semantics; silent"
+}

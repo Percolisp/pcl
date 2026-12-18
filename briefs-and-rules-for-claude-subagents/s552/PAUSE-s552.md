@@ -83,3 +83,33 @@
   `cl/pcl-test.lisp` x2, `cl/pcl-xs.lisp` -- do not ask the #6560 guard; rare; rides with the next harness change).
   Inside the runtime file the census is clean: ten guarded writers of a program name, six unguarded that are benign
   by reading (a stub onto an unbound name, a hand-off to a fresh hidden name, four load-time installs of the runtime's own).
+
+## 00:24  s551d REPORTED MERGE-READY (`c08e7a9d`) -- MERGED = MAIN-READY-148 (code `95819ac3`, v2-20400)
+* Its bars on the rebased tree: sweep TOTAL passing 18,842 (+0), GATE clean, drops 5; ir-conform 337 / 0 / 0 stale;
+  ir-host-leak 31; EVERYDAY 116 (both runs); ROSETTA 626; the seven companion files identical base = tree; the full
+  gate 382 files / 12,987 rows PASS (`gate2.log` END rc=0 00:17:35).
+* MY PROBES: member 4 was probed in s551 (25 shapes, perl's); member 2 now (`~/pcl-agent-scratch/s552/review/p-d/`
+  r1.pl r2.pl): main prints 1,014 stderr lines, the tree 2 (SBCL's own C note + the PCL line), exit 1, END runs and
+  sees 1; neither `eval` nor `__DIE__` traps it (as designed).  The census of code-slot writers: above (#6585).
+* THE METHOD-CALL ROW, three rounds, median of 10: main 0.270 / 0.274 / 0.267, tree 0.301 / 0.295 / 0.296 -- a STABLE
+  +8..11 % with byte-identical emission.  Kept as a cost flag (the s536 rule).  WHAT I OWE: the same row on merged main
+  after s551c (another runtime edit): if it moves back by itself, the layout reading is confirmed and the flag goes;
+  if it stays, it is a task of its own (a profile of `p-method-call` on both images, not padding).
+* The merge: rebase onto main (records only, no conflict), fast-forward, #6560 #2556 #5799 closed (no baseline row is
+  keyed on them) = `128f1608`; **triage 0 ordinary + 123 rare: EXIT CRITERION 1 IS MET AGAIN.**
+* Told s551c (rebase before its hour; where s551d's guard meets its stash delete, with one probe to take) and s551f.
+* **s552a LAUNCHED** in the freed slot (a new worktree; base `128f1608`).
+* The merge gate of -148 is queued behind s551c's objchurn soak leg (exclusive).
+
+## 00:46  THE MERGE GATE of -148 PASSED; records
+* `~/pcl-agent-scratch/s552/review/merge-gate-148.log` (END rc=0 00:46:19): gate **382 files / 12,987 rows PASS**
+  (419 s), ROSETTA 626 of 650, EVERYDAY 116 of 122 on both runs, every bucket 0.
+* MY SLIP: the tree was dirty while it ran (these notes uncommitted, and an agent's new task file #6540 untracked), so
+  neither `--record` wrote its history row.  RULE FOR THE NEXT MERGE: commit the notes and `git status --short` must be
+  EMPTY before the merge gate is queued.  The two recorded runs are re-taken on the clean tree (below).
+* Records: CLAUDE.md "Test Status" (39,950 characters; the filehandle sentence lost a parenthesis that
+  not-supported.md holds, the recursion limit and s551d's cost flag came in), HISTORY.md, STATUS.md (the gate row; a
+  NEW row "very deep recursion" in "What deliberately does not work").
+* #6540 filed by s551c from the probe I asked for at its rebase: after `delete $Pkg::{f}`, an `eval q{sub f {...}}`
+  is reached by calls compiled before the delete (perl: the old body; main = tree; the CONTEXT is right -- the guard
+  flipped); rare.
