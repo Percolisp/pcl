@@ -177,7 +177,13 @@ them.  A program PASSES when its PCL hour (`--minutes 60 --sample 10
    fills and falls at a collection (a trivial PCL program: about 1.5 MB a
    minute between collections).
 4. **Flat descriptors**: `fds_max` <= the perl twin's `fds_max` + 2 (PCL
-   holds one descriptor more from its start).
+   holds one descriptor more from its start).  [NOTE s551c, the reason
+   given, the program's margin unchanged: with the GC log on (`tools/soak.pl`
+   sets `PCL_GC_LOG` for a PCL child since s551c; "The GC log" above) the
+   PCL side also holds the log's own file -- TWO descriptors more than perl
+   from its start (measured: a PCL program's 5 -> 6 with the variable set)
+   -- so such a run's bound is the twin's `fds_max` + 3.  The instrument's
+   descriptor is not the program's; a run with `--no-gc-log` keeps + 2.]
 5. **Steady throughput**: a fed program keeps up with its feeder (the last
    quarter's iterations a second >= 95 % of the feed rate); an unfed one
    keeps its pace (the last quarter >= 80 % of the first).
