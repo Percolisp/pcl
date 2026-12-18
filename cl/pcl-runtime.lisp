@@ -24725,10 +24725,10 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
 ;;; the variable still set appends its own block.
 (defstruct (%p-gc-log (:constructor %make-p-gc-log))
   (stream nil)
-  (file "")
+  (path "")
   (pid 0 :type fixnum)
   (mutex (sb-thread:make-mutex :name "PCL_GC_LOG"))
-  (start 0)
+  (t0 0)
   (n-addr nil)
   (last-n 0)
   (last-real 0)
@@ -24802,7 +24802,7 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
              (cpu (%p-gc-us (- run (%p-gc-log-last-run st))))
              (s (%p-gc-log-stream st)))
         (format s "~,3F~C~D~C~,3F~C~,3F~C~A~C~D~C~D~%"
-                (/ (%p-gc-us (- (get-internal-real-time) (%p-gc-log-start st))) 1d6)
+                (/ (%p-gc-us (- (get-internal-real-time) (%p-gc-log-t0 st))) 1d6)
                 #\Tab gcs #\Tab (/ us 1d3) #\Tab (/ cpu 1d3) #\Tab (%p-gc-log-gen st)
                 #\Tab (- consed (%p-gc-log-last-consed st)) #\Tab (sb-kernel:dynamic-usage))
         (finish-output s)
@@ -24843,7 +24843,7 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
             (%p-gc-log-note st))
         (error (e)
           (format *error-output* "PCL: PCL_GC_LOG=~A: a row could not be written (~A); the log stops~%"
-                  (%p-gc-log-file st) (substitute #\Space #\Newline (princ-to-string e)))
+                  (%p-gc-log-path st) (substitute #\Space #\Newline (princ-to-string e)))
           (%p-gc-log-stop "a row could not be written"))))))
 
 (defun %p-gc-log-p99-us (st)
@@ -24870,7 +24870,7 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
           (format (%p-gc-log-stream st)
                   "# summary pid=~D seconds=~,3F rows=~D gcs=~D pause_total_ms=~,3F pause_max_ms=~,3F pause_p99_ms=~,3F cpu_total_ms=~,3F~%"
                   (%p-gc-log-pid st)
-                  (/ (%p-gc-us (- (get-internal-real-time) (%p-gc-log-start st))) 1d6)
+                  (/ (%p-gc-us (- (get-internal-real-time) (%p-gc-log-t0 st))) 1d6)
                   (%p-gc-log-rows st) (%p-gc-log-gcs st)
                   (/ (%p-gc-log-total-us st) 1d3) (/ (%p-gc-log-max-us st) 1d3)
                   (/ (%p-gc-log-p99-us st) 1d3) (/ (%p-gc-log-cpu-us st) 1d3))))
@@ -24883,17 +24883,17 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
     (when (and file (null **p-gc-log**))
       (let ((s (handler-case
                    (open (%p-literal-path file) :direction :output :if-exists :append
-                                                :if-does-not-exist :create
-                                                :external-format :latin-1)
+                         :if-does-not-exist :create
+                         :external-format :latin-1)
                  (error (e)
                    (%p-gc-log-refuse "PCL_GC_LOG=~A: cannot open it for append (~A)" file
                                      (substitute #\Space #\Newline (princ-to-string e))))))
             (st (%make-p-gc-log)))
         (let ((addr (sb-sys:find-foreign-symbol-address "n_lisp_gcs")))
           (setf (%p-gc-log-stream st) s
-                (%p-gc-log-file st) file
+                (%p-gc-log-path st) file
                 (%p-gc-log-pid st) (sb-posix:getpid)
-                (%p-gc-log-start st) (get-internal-real-time)
+                (%p-gc-log-t0 st) (get-internal-real-time)
                 (%p-gc-log-n-addr st) addr
                 (%p-gc-log-last-n st) (if addr (sb-sys:signed-sap-ref-32 (sb-sys:int-sap addr) 0) 0)
                 (%p-gc-log-last-real st) sb-ext:*gc-real-time*
@@ -27370,26 +27370,44 @@ would consume, so it dies naming the stream (rule 12)."
   "Perl getsockopt — bareword filehandle is auto-quoted."
   `(%p-getsockopt-impl (%p-fh-arg ,fh) ,level ,optname))
 
+(defun %p-socketpair-attempt (fh1 fh2)
+  "One attempt of socketpair's emulation (sb-bsd-sockets has no socketpair):
+   a stream pair connected over a bound loopback listener, S1 the connecting
+   end, S2 the accepted one.  1 on success; '' with `$!' set on failure, and
+   then every socket the attempt made is closed -- the listener always -- so a
+   half-made pair holds no descriptor (s552 review of #6522)."
+  (let ((srv nil) (a nil) (b nil) (ok nil))
+    (unwind-protect
+         (handler-case
+             (progn
+               (setf srv (make-instance 'sb-bsd-sockets:inet-socket
+                                        :type :stream :protocol :tcp))
+               (setf (sb-bsd-sockets:sockopt-reuse-address srv) t)
+               (sb-bsd-sockets:socket-bind srv #(127 0 0 1) 0)
+               (sb-bsd-sockets:socket-listen srv 1)
+               (let ((port (nth-value 1 (sb-bsd-sockets:socket-name srv))))
+                 (setf a (make-instance 'sb-bsd-sockets:inet-socket
+                                        :type :stream :protocol :tcp))
+                 (sb-bsd-sockets:socket-connect a #(127 0 0 1) port)
+                 (setf b (sb-bsd-sockets:socket-accept srv)))
+               (%p-install-fh fh1 a)
+               (%p-install-fh fh2 b)
+               (setf ok t)
+               1)
+           (error () (%pcl-save-errno) ""))
+      (when srv (ignore-errors (sb-bsd-sockets:socket-close srv)))
+      (unless ok
+        (when a (ignore-errors (sb-bsd-sockets:socket-close a)))
+        (when b (ignore-errors (sb-bsd-sockets:socket-close b)))))))
+
 (defun %p-socketpair-impl (fh1 fh2 domain type protocol)
-  "Perl socketpair(S1, S2, DOMAIN, TYPE, PROTOCOL).  sb-bsd-sockets has no direct
-   socketpair; emulate an AF_UNIX/AF_INET stream pair over a bound loopback
-   listener so S1<->S2 are connected.  1 on success, '' + $!."
+  "Perl socketpair(S1, S2, DOMAIN, TYPE, PROTOCOL): %p-socketpair-attempt under
+   the openers' descriptor retry (%p-with-fd-retry: out of descriptors, the
+   collector gives a dropped pair's back and the attempt runs once more), as
+   socket and accept have it.  1 on success, '' + $!."
   (declare (ignore domain type protocol))
-  (handler-case
-      (let ((srv (make-instance 'sb-bsd-sockets:inet-socket :type :stream :protocol :tcp)))
-        (setf (sb-bsd-sockets:sockopt-reuse-address srv) t)
-        (sb-bsd-sockets:socket-bind srv #(127 0 0 1) 0)
-        (sb-bsd-sockets:socket-listen srv 1)
-        (multiple-value-bind (host port) (sb-bsd-sockets:socket-name srv)
-          (declare (ignore host))
-          (let ((a (make-instance 'sb-bsd-sockets:inet-socket :type :stream :protocol :tcp)))
-            (sb-bsd-sockets:socket-connect a #(127 0 0 1) port)
-            (let ((b (sb-bsd-sockets:socket-accept srv)))
-              (ignore-errors (sb-bsd-sockets:socket-close srv))
-              (%p-install-fh fh1 a)
-              (%p-install-fh fh2 b)
-              1))))
-    (error () (%pcl-save-errno) "")))
+  (%p-with-fd-retry ((lambda (v) (equal v "")))
+                    (%p-socketpair-attempt fh1 fh2)))
 
 (defmacro p-socketpair (fh1 fh2 domain type protocol)
   "Perl socketpair — both filehandles are auto-quoted."

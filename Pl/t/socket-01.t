@@ -302,6 +302,13 @@ my ($c, $cl) = @keep;
 print $c "late\n"; my $l = <$cl>;
 print "served $got kept ", (defined fileno($c) ? "open" : "closed"), " $l";
 PL
+    my ($perl_out, $cl_out) = run_both_ulimit64($prog);
+    is($cl_out, $perl_out, '#6522: ulimit -n 64, 300 connections dropped unclosed; the kept pair still works');
+}
+
+# PROG under real perl and under PCL, each with the soft descriptor limit 64.
+sub run_both_ulimit64 {
+    my ($prog) = @_;
     my ($fh, $file) = tempfile(SUFFIX => '.pl', UNLINK => 1);
     print $fh $prog;
     close $fh;
@@ -314,7 +321,32 @@ PL
     $cl_out =~ s/^;.*\n//gm;
     $cl_out =~ s/^PCL Runtime loaded\n//gm;
     $cl_out =~ s/^\s*\n//gm;
-    is($cl_out, $perl_out, '#6522: ulimit -n 64, 300 connections dropped unclosed; the kept pair still works');
+    return ($perl_out, $cl_out);
+}
+
+# --- socketpair has the openers' descriptor retry too (s552 review of #6522) --
+# socket and accept ran under %p-with-fd-retry, socketpair (an emulation over
+# a loopback listener) did not: a pair dropped unclosed never gave its two
+# descriptors back.  Under `ulimit -n 64': 300 pairs dropped, every other one
+# written and read first, the first pair KEPT and still working at the end.
+# Differential; the ad838cc9 base dies at the 30th pair.
+{
+    my ($perl_out, $cl_out) = run_both_ulimit64(<<'PL');
+use strict; use warnings; use Socket;
+my ($used, $unused, @keep) = (0, 0);
+for my $i (1 .. 300) {
+    socketpair(my $x, my $y, AF_UNIX, SOCK_STREAM, PF_UNSPEC) or die "socketpair $i: $!";
+    if ($i % 2) {
+        my $o = select($x); $| = 1; select($o);
+        print $x "x$i\n"; my $l = <$y>; $used++ if $l eq "x$i\n";
+    } else { $unused++ }
+    @keep = ($x, $y) if $i == 1;
+}
+my ($x, $y) = @keep;
+print $x "late\n"; my $l = <$y>;
+print "pairs $used used $unused unused, kept ", (defined fileno($x) ? "open" : "closed"), " $l";
+PL
+    is($cl_out, $perl_out, 'socketpair under ulimit -n 64: 300 pairs dropped unclosed; the kept pair still works');
 }
 
 done_testing();

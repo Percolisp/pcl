@@ -5051,9 +5051,11 @@ is acted on in the program's thread, never on SBCL's finalizer thread:
   OF THAT FILE are closed — which releases a lock held through them — and the
   program's own call follows (blocking or not, as written).  A file only
   another process locks costs one `fstat`, never a collection;
-* an opener (`open`, `sysopen`, a dup, `pipe`, `opendir`, `socket`, `accept`)
-  failing with EMFILE or ENFILE collects, closes every recorded descriptor and
-  retries once;
+* an opener (`open`, `sysopen`, a dup, `pipe`, `opendir`, `socket`,
+  `socketpair` (s552 review of #6522), `accept`) failing with EMFILE or ENFILE
+  collects, closes every recorded descriptor and retries once (a failed
+  `socketpair` attempt first closes the sockets it made: its emulation's
+  listener and a half-made pair);
 * the exit hook, after the `END` blocks, writes and closes every record.
 
 **Why not close at the collection.**  SBCL keeps no dead variable alive, so a
