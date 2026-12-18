@@ -121,3 +121,16 @@
   deleted.  Kept: s551c's, s551f's, s552a's (running); `agent-a2e094e8f372e5f03` (s523c, unmerged) and
   `agent-acd6b3d9378d84f68` (the README proposal, waiting on the owner), as in s551.
 * The memory state line rewritten for s552 (23,170 bytes); the PPI note updated.
+
+## 00:57  THE ORDER ON THE BOX RULED: s551f's one run BEFORE s551c's hour
+* s551c (rebased, `976f3b09`): everything but THE HOUR re-taken -- targeted gate 28 files / 1,042 rows PASS, sweep
+  TOTAL passing 18,842 (+0) clean, EVERYDAY 116, the precheck equal on all four, the pressure leg = #5518 unchanged;
+  objchurn 10 min passed on the pre-rebase code (729 it/s, a flat 26.4 MB floor).  Member 5 (socketpair) and the
+  accessor fix are `f1fa9512`.  The guard probe I asked for: its only code-slot write goes to the private detach name,
+  so no guard call is owed; the one difference from perl is main's too (#6540).
+* s551f: THE WALK ENDED at its bound -- 4,000 positions, 2,470 candidates, **94 admitted (Moo stratum 34, SHORT; other
+  60)**, 382 files, 174 dependencies; 1,833 closures refused `xs-dep` (**Clone alone stands in 967 of them**).  Rebased
+  onto -148.  Its warm-up runs (bounded), then a proof leg, then THE ONE RUN (exclusive).
+* RULED: shortest first -- s551f's legs, then the hour (the other order would hold a 20-minute run and the census
+  behind a 65-minute one; the next fix brief waits on the census).  s551c queues the hour when it sees
+  `s551f-onerun` holding the slots; s551f messages me at the run's end.
