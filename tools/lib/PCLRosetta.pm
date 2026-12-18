@@ -755,9 +755,13 @@ sub corpora { return sort keys %CORPUS }
 # line per admitted distribution, read into $head{dist}{Name}; the CPAN-D corpus
 # (s551f) adds dependencies and, per dependency distribution and per admitted
 # distribution's closure,
-#   # dep: <directory> TAB <frame path> TAB <tarball sha256> TAB <tree digest>
+#   # dep: <directory> TAB <frame path> TAB <tarball sha256> TAB <tree digest> [TAB seen-as-dep]
 #   # closure: <Name> TAB <stratum> TAB <directory> <directory> ... (closure order)
 # read into $head{dep}{directory} and $head{closure}{Name} = { stratum, deps }).
+# `seen-as-dep` MARKS a dependency whose distribution lies in the RESERVED
+# half of the order (the reviewing session's ruling, s552: a dependency in
+# half B is fetched and loaded, and marked, so that a later fresh draw from
+# half B can flag a distribution whose code this corpus already ran).
 
 sub read_manifest {
     my ($path) = @_;
@@ -773,12 +777,13 @@ sub read_manifest {
         return (undef, undef, "$path line $.: a `# dist:` line needs Name, path, tarball sha256 and tree digest, TAB-separated")
             if $l =~ /^#\s*dist:/;
         # (s551f, the fifth corpus) a dependency distribution and a candidate's closure
-        if ($l =~ /^#\s*dep:\s*(\S+)\t(\S+)\t([0-9a-f]{64})\t([0-9a-f]{64})\s*$/) {
+        if ($l =~ /^#\s*dep:\s*(\S+)\t(\S+)\t([0-9a-f]{64})\t([0-9a-f]{64})(\tseen-as-dep)?\s*$/) {
             return (undef, undef, "$path line $.: the dependency $1 is listed twice") if $head{dep}{$1};
-            $head{dep}{$1} = { path => $2, tarball => $3, tree => $4 };
+            $head{dep}{$1} = { path => $2, tarball => $3, tree => $4, seen_as_dep => $5 ? 1 : 0 };
             next;
         }
-        return (undef, undef, "$path line $.: a `# dep:` line needs its directory, path, tarball sha256 and tree digest, TAB-separated")
+        return (undef, undef, "$path line $.: a `# dep:` line needs its directory, path, tarball sha256 and tree digest,"
+                              . " TAB-separated (then `seen-as-dep` for a distribution of the reserved half)")
             if $l =~ /^#\s*dep:/;
         if ($l =~ /^#\s*closure:\s*(\S+)\t(\S+)\t(.*?)\s*$/) {
             return (undef, undef, "$path line $.: the closure of $1 is listed twice") if $head{closure}{$1};
@@ -787,7 +792,7 @@ sub read_manifest {
         }
         return (undef, undef, "$path line $.: a `# closure:` line needs Name, stratum and its dependencies (space-separated), TAB-separated")
             if $l =~ /^#\s*closure:/;
-        if ($l =~ /^#\s*(source|commit|perl|programs|kind|sample|frame|frame-updated|distributions|dependencies):\s*(.*?)\s*$/) { $head{$1} = $2; next }
+        if ($l =~ /^#\s*(source|commit|perl|programs|kind|sample|frame|frame-updated|distributions|dependencies|seen-as-dep):\s*(.*?)\s*$/) { $head{$1} = $2; next }
         next if $l =~ /^\s*#/ || $l !~ /\S/;
         my @f = split /\t/, $l, -1;
         return (undef, undef, "$path line $.: expected 4 tab-separated fields, got " . scalar(@f))

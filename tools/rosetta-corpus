@@ -1577,6 +1577,16 @@ sub dep_dir_of {
     return $b;
 }
 
+# Is a dependency's distribution (by its frame path) in the RESERVED half of
+# the order?  The manifest MARKS such a dependency `seen-as-dep` (the reviewing
+# session's ruling, s552: clause 1's "half B is never fetched" is about the
+# CANDIDATES; a dependency in half B is fetched and loaded, and marked, so a
+# later fresh draw from half B can flag a distribution this corpus already ran).
+sub dep_in_reserved_half {
+    my ($path) = @_;
+    return in_half($C->{half}, Digest::SHA::sha256_hex("$C->{salt}:" . PCLRosetta::cpan_dist_name($path))) ? 0 : 1;
+}
+
 # ONE DEPENDENCY's facts (PCLDistPrereq::closure's FACTS), fetched and
 # unpacked the first time (clause 5: by the index's path, one request at a
 # time, retried once, its sha256 kept), recorded in work/deps.jsonl.  The
@@ -1840,6 +1850,12 @@ sub differences_closures {
     }
     my %used = map { map { ($_ => 1) } @{ $_->{deps} } } values %$cl;
     push @d, map { "EXTRA   the dependency $_ (no closure names it)" } grep { !$used{$_} } sort keys %$deps;
+    for my $x (sort keys %$deps) {
+        my $want = dep_in_reserved_half($deps->{$x}{path});
+        next if $want == $deps->{$x}{seen_as_dep};
+        push @d, $want ? "CHANGED the dependency $x (its distribution lies in the reserved half: its dep: line must say seen-as-dep)"
+                       : "CHANGED the dependency $x (its distribution lies in the half walked: its dep: line must not say seen-as-dep)";
+    }
     return (@d, "MISSING the dependencies: $dir/deps") if !-d "$dir/deps";
     opendir(my $dh, "$dir/deps") or return (@d, "cannot read $dir/deps: $!");
     my @on_disk = sort grep { !/^\.\.?$/ } readdir $dh;
@@ -1961,7 +1977,7 @@ sub manifest_dists {
     }
     # THE CLOSURES (s551f, the CPAN-D corpus): each admitted distribution's
     # stratum and dependencies in closure order, and each dependency's pin.
-    my (@cl, @dep, %dep);
+    my (@cl, @dep, %dep, $n_seen);
     if ($C->{select} eq 'closure') {
         my $D = deps_state($dir, undef, [], sub {});
         my %by_dir = map { ($_->{dir} => $_) } grep { $_->{verdict} eq 'ok' } values %{ $D->{rec} };
@@ -1973,7 +1989,9 @@ sub manifest_dists {
         for my $d (sort keys %dep) {
             my $r = $by_dir{$d} or die "rosetta-corpus: the dependency $d has no record in $dir/work/deps.jsonl\n";
             die "rosetta-corpus: the dependency $d is not in $dir/deps\n" if !-d "$dir/deps/$d";
-            push @dep, "# dep: " . join("\t", $d, $r->{path}, $r->{tarball}, PCLRosetta::tree_digest("$dir/deps/$d")) . "\n";
+            my $seen = dep_in_reserved_half($r->{path});
+            $n_seen++ if $seen;
+            push @dep, "# dep: " . join("\t", $d, $r->{path}, $r->{tarball}, PCLRosetta::tree_digest("$dir/deps/$d"), $seen ? 'seen-as-dep' : ()) . "\n";
         }
     }
     my ($file) = $C->{manifest} =~ m{([^/]+)\z};
@@ -1989,6 +2007,8 @@ sub manifest_dists {
           "# perl: $info->{'perl-version'}\n",
           "# distributions: " . scalar(keys %g) . "\n",
           (@dep ? "# dependencies: " . scalar(@dep) . "\n" : ()),
+          (@dep ? "# seen-as-dep: " . ($n_seen // 0) . " of them in the reserved half $C->{half}{other} (marked on their dep: lines:"
+                  . " fetched and loaded as dependencies, never candidates)\n" : ()),
           "# programs: " . scalar(@names) . "\n",
           "# kind: $info->{kind}\n",
           "# sample: $info->{sample}\n",
@@ -1999,7 +2019,8 @@ sub manifest_dists {
           "#\n",
           (@cl ? ("# each admitted distribution's closure, one `closure:` line: Name TAB its stratum TAB its dependencies' directories in closure order\n",
                   @cl, "#\n",
-                  "# each dependency, one `dep:` line: its directory TAB the frame's path TAB sha256 of the tarball TAB the tree digest\n",
+                  "# each dependency, one `dep:` line: its directory TAB the frame's path TAB sha256 of the tarball TAB the tree digest"
+                  . " [TAB seen-as-dep: its distribution lies in the reserved half]\n",
                   @dep, "#\n") : ()),
           "# area/Name/t/file\tsha256 of the test file\tsha256 of the .expect\texpected exit status\n";
     for my $n (@names) {

@@ -1475,8 +1475,20 @@ write_file($DMAN, $dmo);
 like($dmo, qr/^# closure: \Q$DS{ok}{name}\E\tO\t\Q$PN\E-1\.0 \Q$LN\E-1\.0$/m, 'cpand manifest: a closure line, its stratum, its dependencies in order');
 like($dmo, qr/^# dep: \Q$PN\E-1\.0\t\Q$DS{pure}{path}\E\t[0-9a-f]{64}\t[0-9a-f]{64}$/m, 'cpand manifest: a dep line, its path, tarball and tree digests');
 like($dmo, qr/^# THE REFUSAL TABLE .*\n(?:#.*\n)*#   xs-dep\t1$/m, 'cpand manifest: the refusal table in its header');
+# (s552 ruling) a dependency of the reserved half is fetched, loaded and MARKED; Dep-Leaf and Moo lie in half B
+like($dmo, qr/^# dep: \Q$LN\E-1\.0\t\Q$DS{leaf}{path}\E\t[0-9a-f]{64}\t[0-9a-f]{64}\tseen-as-dep$/m,
+     'cpand manifest: a dependency of the reserved half is marked seen-as-dep');
+like($dmo, qr/^# seen-as-dep: 2 of them in the reserved half B /m, 'cpand manifest: the marked dependencies counted in the header');
 my ($dvo, $dvrc) = tool('--corpus', 'cpand', 'verify', '--dir', $DD);
 is($dvrc, 0, 'cpand verify: the build matches its manifest') or diag($dvo);
+write_file($DMAN, $dmo =~ s/^(# dep: \Q$LN\E-1\.0\t.*)\tseen-as-dep$/$1/mr);
+($dvo, $dvrc) = tool('--corpus', 'cpand', 'verify', '--dir', $DD);
+like($dvo, qr/^CHANGED the dependency \Q$LN\E-1\.0 \(its distribution lies in the reserved half: its dep: line must say seen-as-dep\)$/m,
+     'cpand verify: a dependency of the reserved half without its mark fails');
+write_file($DMAN, $dmo =~ s/^(# dep: \Q$PN\E-1\.0\t.*)$/$1\tseen-as-dep/mr);
+($dvo, $dvrc) = tool('--corpus', 'cpand', 'verify', '--dir', $DD);
+like($dvo, qr/^CHANGED the dependency \Q$PN\E-1\.0 \(its distribution lies in the half walked: /m, 'cpand verify: a mark on a dependency of the half walked fails');
+write_file($DMAN, $dmo);
 my $depf = "$DD/deps/$PN-1.0/lib/Dep/Pure.pm";
 my $dept = slurp($depf);
 write_file($depf, $dept . "# touched\n");
