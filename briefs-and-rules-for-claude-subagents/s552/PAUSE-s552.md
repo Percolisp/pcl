@@ -72,3 +72,14 @@
   one whole CPAN-R run, everyday, one sweep).  The owner's guarantee is a guard row: without the flag a fixture
   module's load-time marker file is NOT written at transpile time.  v2-20500 only if a default changes; ids 6600-6619.
   Launched when a slot frees, AFTER s551f's resume (the order of the hand-over note) unless the owner says otherwise.
+
+## 00:20  THE OWNER: three batches at a time for this session; alone on the computer
+* **s551f RESUMED** (a new Opus agent on `agent-afb14bb7312b78be7`, HEAD `9e506488`): rebase onto `3c3c3ea4`, the walk
+  to its end, THE ONE RUN on the main of the day (after s551d / s551c if they have merged by then), the census, the
+  refusal road map.  The two readings of the hand-over note are in its launch message as RULED.  Its task ids are
+  **6620-6639** (6600-6619 are s552a's).
+* The next free slot takes `s552a` (`--ask-perl-about-imports`).
+* Filed by the review read of s551d's guard: #6585 (three code-slot writers outside `cl/pcl-runtime.lisp` --
+  `cl/pcl-test.lisp` x2, `cl/pcl-xs.lisp` -- do not ask the #6560 guard; rare; rides with the next harness change).
+  Inside the runtime file the census is clean: ten guarded writers of a program name, six unguarded that are benign
+  by reading (a stub onto an unbound name, a hand-off to a fresh hidden name, four load-time installs of the runtime's own).
