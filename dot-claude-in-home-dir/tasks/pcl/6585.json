@@ -1,0 +1,15 @@
+{
+   "blockedBy" : [
+      "6560"
+   ],
+   "blocks" : [],
+   "description" : "FILED s552 (the reviewing session, 2026-12-19) by a read of every code-slot writer on the s551d tree (worktree agent-a2df5dbec69a620c9, d1f88b97): a census of `(setf (symbol-function ..))`, `(setf (fdefinition ..))`, `(fmakunbound ..)`.\n\nLABEL: silent wrong (rare) -- none reproduced; a completeness gap of an invariant.\n\ns551d`s rule (cl/pcl-runtime.lisp, THE INSENSITIVE-CALL GUARD): \"every code-slot write calls %p-insensitive-guard after it\".  In cl/pcl-runtime.lisp that holds: the ten writers of a PROGRAM name are guarded (p-sub through %p-note-sub-install, the refalias store, the two imports, %p-glob-install-code, the glob copy / clear / restore, p-undef-sub); the unguarded ones are benign by reading (%p-declare-sub-stub writes only an UNBOUND name; %p-local-glob-handoff copies to a fresh hidden name; four load-time installs of the runtime`s own functions).\nNOT GUARDED, outside that file: cl/pcl-test.lisp ~2278 and ~2300 (the harness copies its functions onto the user package`s own symbol), cl/pcl-xs.lisp ~1077 (parked with pclxs).  A proven-insensitive program sub named like a harness function, installed BEFORE the harness import overwrites it, would leave its sites calling the harness body without the context bind.\nTHE FIX: one `(%p-insensitive-guard own)` after each write (the function is in the pcl package).  It is a HARNESS file: the cadence is the sweep + the companion `--all --quick` -- so it rides with the next batch that touches cl/pcl-test.lisp (the `done_testing` return value is such a one), never alone.\n",
+   "found_by" : "review read",
+   "frequency" : "rare",
+   "frequency_reason" : "needs a program-defined sub proven wantarray-insensitive whose NAME the test harness (or an XS load) later overwrites with a body that reads its context; known only from the read of the writers",
+   "id" : "6585",
+   "status" : "pending",
+   "subject" : "The insensitive-call guard (#6560) is not asked by THREE code-slot writers outside cl/pcl-runtime.lisp: cl/pcl-test.lisp (two `(setf (fdefinition own) (fdefinition src))` of the harness import) and cl/pcl-xs.lisp:1077",
+   "triage" : "in",
+   "triage_reason" : "the completeness of the #6560 guard; silent if met"
+}
