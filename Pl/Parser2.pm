@@ -1553,17 +1553,7 @@ sub _premerge_include_prototypes {
   };
   for my $inc (@{ $doc->find('PPI::Statement::Include') || [] }) {
     next unless ($inc->type // '') eq 'use' && ($inc->module // '') eq 'lib';
-    for my $child ($inc->schildren) {
-      if ($child->isa('PPI::Token::Quote')) {
-        my $path = $child->string;
-        $seed->($path)
-          if $path !~ /[\$\@]/ || $child->isa('PPI::Token::Quote::Single');
-      } elsif ($child->isa('PPI::Token::QuoteLike::Words')) {
-        (my $c = $child->content) =~ s/^qw\s*[\(\[\{<]//;
-        $c =~ s/[\)\]\}>]$//;
-        $seed->(grep { length } split /\s+/, $c);
-      }
-    }
+    $seed->(@$_) for Pl::Parser::use_lib_literal_dirs($inc);
   }
   $self->_premerge_one_include($_) for Pl::Parser::use_statements_of($doc);
   # A call that IS a `use` for the parse (#4881) -- read AFTER the loop above,
@@ -1598,12 +1588,7 @@ sub _premerge_one_include {
   if ($type eq 'use') {
     my $module = $inc->module or return;
     return if $module =~ $PRAGMA_INCLUDES;
-    my $menv = $fp->_extract_module_prototypes($module) or return;
-    my @imports = $fp->_parse_use_import_list($inc);
-    $fp->_merge_module_prototypes($menv, \@imports, $module,
-                                  none => Pl::Parser::use_imports_nothing($inc));
-    # #733: `use M 'name';` with no parens — see _merge_bare_quote_imports.
-    $fp->_merge_bare_quote_imports($inc, $menv, scalar @imports, $module);
+    $fp->merge_use_facts($inc, $at);   # the ONE merge of a `use` line (s552a)
   } elsif ($type eq 'require') {
     if (my $module = $inc->module) {
       my $menv = $fp->_extract_module_prototypes($module) or return;
@@ -3467,8 +3452,16 @@ sub _detect_table_form {
     }
   }
   my $unit = $self->_detect_unit_name;
+  # A unit compiled under --ask-perl-about-imports says so (s552a): T, or the
+  # modules its =LIST named, whose imported subs the runtime's report then
+  # points at no flag for.  Written only then, so a default unit's form is
+  # the form of before.
+  my $s = Pl::AskPerl::setting();
+  my $asked = !defined $s ? ''
+            : !ref $s     ? ' t'
+            : " '(" . join(' ', map { $q->($_) } sort keys %$s) . ')';
   return "(pcl::p-eval-always (pcl::p-detect-table " . $q->($unit) . "\n '(" . join("\n   ", @c) . ")\n '("
-       . join("\n   ", @d) . ")))";
+       . join("\n   ", @d) . ")$asked))";
 }
 
 # T-A1 (docs/v2-transfer-plan.md): is this top-level statement a bare block

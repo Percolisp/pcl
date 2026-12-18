@@ -46,14 +46,20 @@ package PCLSwitches;
 use strict;
 use warnings;
 
-# pcl's own long options: name => 1 (a flag) or 2 (takes a value, as
-# `--name=VALUE` or `--name VALUE`).  They are recognised only BEFORE the
-# program argument, exactly as `pcl` always parsed them.
+# pcl's own long options: name => 1 (a flag), 2 (takes a value, as
+# `--name=VALUE` or `--name VALUE`) or 3 (a flag that may carry a value, only
+# as `--name=VALUE`: the next word is never taken).  They are recognised only
+# BEFORE the program argument, exactly as `pcl` always parsed them.
 our %PCL_LONG = (
   'check' => 1, 'check-stdin' => 2, 'check-keep' => 2, 'version' => 1,
   'verbose' => 1, 'no-cache' => 1, 'clear-cache' => 1, 'cache-info' => 1,
-  'make-core' => 1, 'help' => 1,
+  'make-core' => 1, 'help' => 1, 'ask-perl-about-imports' => 3,
 );
+
+# The questions `--ask-perl-about-...` can ask (s552a, task #2610).  A
+# misspelled one dies naming these, as a PCL_OPT typo names the optimizations
+# -- it never falls through to perl's switch grammar as a cluster of letters.
+our @ASK_PERL_QUESTIONS = qw(imports);
 
 # perl's exit status for a switch error is whatever errno the croak finds --
 # 25 (ENOTTY) on every probe of perl 5.40.3 here, from a terminal, a pipe and
@@ -190,10 +196,18 @@ sub parse_argv {
       if ($PCL_LONG{$name} == 2) {
         $val = shift @w if !defined $val;
         $r{pcl}{$name} = $val;
+      } elsif ($PCL_LONG{$name} == 3) {
+        $r{pcl}{$name} = defined $val ? $val : 1;
       } else {
         $r{pcl}{$name} = 1;
       }
       next;
+    }
+    if ($a =~ /^(--ask-perl-about[^=]*)/) {
+      push @events, ['!', "pcl: unknown option $1: the questions are "
+                          . join(', ', map { "--ask-perl-about-$_" } @ASK_PERL_QUESTIONS)
+                          . "\n", 2];
+      last;
     }
     shift @w;
     push @words, $a;

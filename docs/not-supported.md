@@ -2032,7 +2032,11 @@ when the list spells them: a hash literal `{ A => 1 }` or `+{ A => 1 }`,
 ...) } qw(A B) }` (`Pl::Parser::use_constant_read`, the one reading of the
 statement); a spelled name may carry a package part, `"rua::rua" => 2` or
 `"toru'toru" => 3`, and defines that package's constant, as perl's.  Write
-`KA()` where the name is built from data.
+`KA()` where the name is built from data.  `--ask-perl-about-imports`
+(s552a, #ns-begin-installed-parse) does NOT read these: the `use constant`
+line is the program's own and `constant` is resolved statically, so it is
+never asked; it reads a MODULE's generated constants that a `use` line
+imports (Data::Float's).
 
 A literal `use constant` is folded by the compiler and never loads
 `constant.pm`, so `$INC{'constant.pm'}` is not set by it (perl sets it); a
@@ -2316,6 +2320,38 @@ hint; it never displaces an earlier fact, s551a): under `no strict`, `*K = sub
 () { 5 }; my $x = K + 1;` gives 6, perl compiled K before the assignment ran,
 as the string, and gives 1.  Under `use strict` perl refuses the bareword, so
 only no-strict code meets it.
+
+**What `--ask-perl-about-imports` resolves (s552a, task #2610; OPT-IN).**
+`pcl --ask-perl-about-imports` (`PCL_ASK_PERL_ABOUT_IMPORTS=1`, or
+`=Module::A,Module::B`) asks a child of the host perl, for each `use` line the
+static reading leaves unresolved (`Pl::Parser::use_unresolved_reason`: the
+module's file not found, the module's own package defines `import`, or a
+name / `:tag` the line imports that the module's source does not show), what
+the line imports, and parses with that answer (`Pl/AskPerl.pm`; docs/caching.md
+3a).  It RESOLVES: a constant a module GENERATES and exports by name
+(Data::Float), a sub a module's own `import` installs (List::Gen's `use
+List::Gen::Lazy '*'`, a `(&@)` sub's block form), a module the static reading
+does not find but perl does.  It does NOT resolve: the program's OWN BEGIN
+blocks (brian d foy's glob, merlyn's eval -- they are not `use` lines); a
+`use` whose import is computed at run time (`use autouse 'Carp' => qw(carp
+croak)` installs stubs perl replaces at the first call: S4 of
+docs/static-parse-limits-review-s512.md); a module the host perl cannot load
+(it is absent, dies at load, or takes longer than 10 s: the static reading
+stands and ONE stderr line names the line and why); a module found only
+through a computed `use lib` path (`"$FindBin::Bin/lib"`, #3201: the child is
+given the literal `use lib` directories above the line); a `use M;` whose
+`@EXPORT` the module builds at load time (no gap the static reading can see);
+a `use` in a RUN-TIME eval text when the module is found only through the
+program's run-time `@INC` (the eval's transpile does not see that list, so
+perl cannot find the module either; a module on the program's `-I` /
+`PERL5LIB` / perl's own directories is answered as for a file, and the
+failure line of an eval's transpile is not shown).  **WITHOUT THE SETTING
+NOTHING IS EXECUTED:** the transpiler runs no code of the program or its
+modules while it compiles (the owner's guarantee, `Pl/t/detect-01.t`).
+When the detector announces a mis-parsed call of an IMPORTED sub (compiled
+in another package) in a unit compiled without the setting, the line ends
+`(imported from PKG: pcl --ask-perl-about-imports reads that import as perl
+does)`, in every mode.
 
 **Affected tests:** none in the gate or the sweep beyond the detector's own
 guard (`Pl/t/detect-01.t`); an announcement is a stderr line, so no

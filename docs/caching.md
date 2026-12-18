@@ -20,6 +20,7 @@ Everything lives under `~/.pcl-cache/` (or `$PCL_CACHE_DIR`, §6):
 | the main script itself, the same way (§2c) | `scripts/` | as for a module, plus the `-I` list, the current directory and `PERL5LIB` | `--no-cache` |
 | each distinct `eval "STRING"` text's transpile (§3) | `evals/` | as for a module | `--no-cache` |
 | the compiled `pack`, `mro` and `warnings` extensions (§4) | `ext/` | the extension file's bytes or the runtime change | `PCL_NO_FASL_CACHE=1` |
+| perl's answers under `--ask-perl-about-imports`: what a `use` line imports (§3a) | `ask/` | a file the line loaded changes (and a new entry for another line text, library-directory list or perl) | the setting off: never read or written |
 
 `proto/` holds the compiler's notes on each module's prototypes and
 exports, and `xs/` holds XS artifacts, which are installed rather than
@@ -273,6 +274,41 @@ one where the 30-day last-use prune matters most.
 and script caches: one switch for all three. `pcl --cache-info` lists
 `evals/` beside the others, and `pcl --clear-cache` removes it.
 
+## 3a. The answers of `--ask-perl-about-imports` (s552a)
+
+`pcl --ask-perl-about-imports` (environment: `PCL_ASK_PERL_ABOUT_IMPORTS=1`,
+or `=Module::A,Module::B` for only those modules' lines) is the OPT-IN second
+source of parse facts (task #2610): for a `use` line whose imports PCL cannot
+read from the module's source, the transpiler asks a child of the perl that
+runs it what the line imports, and parses with that answer
+(`Pl/AskPerl.pm`; which lines, `Pl::Parser::use_unresolved_reason`).
+**Without the setting PCL runs no code of yours while it compiles; with it,
+the child perl runs the module's top level**, as perl itself does at that
+line.
+
+Each answer is kept under `~/.pcl-cache/ask/`, one JSON file per line. The
+key is the line's text, the module name, the library directories the child
+was given (the program's `use lib` directories above the line, `-I`,
+`PERL5LIB`, perl's own; never PCL's shim `lib/`, #6308) and the perl
+binary. An entry also records the content hash of **every file the line
+loaded** (the child's `%INC` difference), and a lookup whose files do not
+all hash the same asks again. So a second transpile of the same program
+asks nothing (`Pl/t/detect-01.t`: a module that writes a marker file at
+load writes it once). A line perl cannot answer (the module is absent, dies
+at load, or takes longer than 10 seconds, ``;
+`PCL_ASK_PERL_TIMEOUT` shortens it for a test) leaves no entry; the static
+reading stands for it and one STDERR line says so.
+
+The setting is part of the **compiler fingerprint** (Appendix A) when it is
+set, and only then: a module, script or eval entry written with it is never
+read without it, and the other way round, while a run without it computes
+every key exactly as before the setting existed. The files a line loaded
+are also dependencies of the transpile that asked (the `.deps` manifest of
+§2), so editing one re-transpiles the program. A **timed-out** line is the
+one exception to "a cache cannot change a result": its static reading is
+cached like any emission, and `pcl --clear-cache` (or touching the program)
+asks again. `pcl --cache-info` lists `ask/`; `pcl --clear-cache` removes it.
+
 ## 4. The compiled extensions (pack, mro, warnings, xs)
 
 `cl/pcl-pack.lisp`, `cl/pcl-mro.lisp` and `cl/pcl-warnings.lisp` are
@@ -328,12 +364,14 @@ Moved to the end of the page: [Appendix B](#appendix-b-measured-numbers).
 
 | variable | meaning | default |
 |---|---|---|
-| `PCL_CACHE_DIR` | root of every per-user cache: `modules/`, `scripts/`, `evals/`, `ext/`, `proto/`, `core/`, `xs/` | `~/.pcl-cache` |
+| `PCL_CACHE_DIR` | root of every per-user cache: `modules/`, `scripts/`, `evals/`, `ext/`, `proto/`, `ask/`, `core/`, `xs/` | `~/.pcl-cache` |
 | `PCL_COMPILE_DIRS` | colon-separated directories (`PERL5LIB` syntax); a module under one is compiled to a `.fasl`, and set, the list REPLACES the default. `*` = every directory. The **main script** is exempt from this list (§2c) | every directory (since s540, #4986; before it, perl's installed library directories and PCL's own `lib/`) |
 | `PCL_NO_COMPILE_DIRS` | same syntax; a module, or the main script, under one is **never** compiled to native code (it still gets the `.lisp` and manifest cache); wins over `PCL_COMPILE_DIRS` on any match. `*` = compile nothing | empty |
 | `PCL_NO_FASL_CACHE=1` | the older name for `PCL_NO_COMPILE_DIRS='*'`; also the one switch that turns off the **compiled extensions** of §4 | |
 | `PCL_NO_CACHE` / `pcl --no-cache` | this run reads and writes no module cache, **no script cache and no eval cache**: one switch. It does *not* disable the saved core (§1) or the compiled extensions (§4), which are compiles of files in PCL's own tree, keyed by their bytes | off |
 | `PCL_OPT` | switch named speed optimizations off (`PCL_OPT=none` is the fully generic output). Not a cache setting, but it selects different compiler output, so it is part of the compiler fingerprint, together with `PCL_NO_RAW_VERDICT`, `PCL_FACTS` and `PCL_IR_PLAIN`: a run under one setting never reads an entry written under another. `pcl --cache-info` prints the ones in force | all optimizations on |
+| `PCL_ASK_PERL_ABOUT_IMPORTS` | `1`: ask perl what each unresolved `use` line imports (§3a); `Module::A,Module::B`: only those modules' lines; unset or empty: never (PCL runs no code of yours at compile time). Part of the compiler fingerprint when set, and only then | unset |
+| `PCL_ASK_PERL_LOG=FILE` | append one line per asked `use` line (asked / cached / failed, the line, the module, seconds, names, names perl and the static reading disagree on, why it was asked): the measurement side channel | unset |
 | `PCL_NO_CORE=1` | never build or use a saved core; always load the runtime from source | off |
 | `PCL_CORE=path` | use this specific saved core | |
 | `PCL_FASL_DEBUG=1` | trace each module and extension load: `FASL HIT`, `fasl-build` or `TEXT`, and why | off |
@@ -344,8 +382,9 @@ Moved to the end of the page: [Appendix B](#appendix-b-measured-numbers).
 | flag | what it does |
 |---|---|
 | `pcl --cache-info` | where the cache is, size and count per kind, which core this run would use and why, the compile policy in effect, and the compiler fingerprint with the perl binary, the PPI sources and the output-selecting environment it hashed. **The** diagnostic for "PCL did not notice my change" |
-| `pcl --clear-cache` | removes everything under `PCL_CACHE_DIR` that PCL made: modules, scripts and evals (`.lisp`, `.fasl`, `.deps`, `.failed`), compiled extensions, prototype notes and saved cores. One flag, no selection; the core rebuilds on the next run (about 20 seconds). **Not** the XS artifacts (`tools/pcl-xs-install --clean` removes those) |
+| `pcl --clear-cache` | removes everything under `PCL_CACHE_DIR` that PCL made: modules, scripts and evals (`.lisp`, `.fasl`, `.deps`, `.failed`), compiled extensions, prototype notes, the answers of `--ask-perl-about-imports` (`ask/`) and saved cores. One flag, no selection; the core rebuilds on the next run (about 20 seconds). **Not** the XS artifacts (`tools/pcl-xs-install --clean` removes those) |
 | `pcl --no-cache` | this run only: skip the module, script and eval caches entirely. Not the core (§1) or the compiled extensions (§4): `PCL_NO_CORE` and `PCL_NO_FASL_CACHE` are those |
+| `pcl --ask-perl-about-imports[=LIST]` | ask perl what each unresolved `use` line imports (§3a); sets `PCL_ASK_PERL_ABOUT_IMPORTS` for every process of the run. A misspelled `--ask-perl-about-...` dies naming the questions there are |
 | `pcl --version` | PCL version, cache generation, SBCL version, PPI version |
 | `pcl --make-core` | build the cached core now, then exit |
 
@@ -418,6 +457,14 @@ cost, measured 2026-09-17: about 95 extra `stat` calls, about 0.8
 milliseconds, paid once per process that loads a module and invisible in a
 `pcl` run's wall time. The compiler's prototype notes (`proto/`) are keyed
 on the same fingerprint.
+
+The fingerprint also hashes the environment that selects an emission:
+`PCL_OPT`, `PCL_NO_RAW_VERDICT`, `PCL_FACTS` and `PCL_IR_PLAIN` always (an
+unset one as empty), and `PCL_ASK_PERL_ABOUT_IMPORTS` only when it is set
+(s552a), so that a run without it computes the key it computed before the
+setting existed (`*p-emission-env-vars*` / `*p-emission-env-vars-when-set*`
+in the runtime, `@EMISSION_ENV` / `@EMISSION_ENV_WHEN_SET` in
+`Pl/ProtoCache.pm`; `Pl/t/cache-surface-01.t` compares the two halves).
 
 ## Appendix B. Measured numbers
 

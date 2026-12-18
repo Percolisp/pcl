@@ -2166,7 +2166,8 @@
   raw-defs           ; the table's DEFS list, until the first comparison
   calls              ; bare name -> list of (PKG LINE KIND), built lazily
   defs               ; "PKG::NAME" -> (PROTOTYPE-or-:none . DEFINITION-LINE)
-  logged)            ; log dedup: "NAME\0CALL-LINE"
+  logged             ; log dedup: "NAME\0CALL-LINE"
+  asked)             ; --ask-perl-about-imports at compile: T, or its =LIST (s552a)
 
 (defun %p-detect-kind-known-p (kind)
   (or (member kind '("builtin" "list-call" "unknown" "unknown-args") :test #'string=)
@@ -2186,14 +2187,18 @@
           ((string= v "log") :log)
           (t (%p-die-error nil (format nil "PCL_DETECT=~A: the modes are announce, die, off and log~%" v))))))
 
-(defun p-detect-table (unit calls defs)
+(defun p-detect-table (unit calls defs &optional asked)
   "Register UNIT's detector table (see the section commentary).  The two lists
    are kept as they came (constant data in the unit) and turned into tables on
    the unit's first comparison, so a unit whose compile phase installs nothing
-   pays one push."
+   pays one push.  ASKED is T when the unit was compiled under
+   --ask-perl-about-imports, or the list of module names its =LIST named
+   (s552a; the compiler writes it only then, so a default unit's form is the
+   form of before): its report of a sub imported from such a module carries
+   no pointer to that flag."
   (let ((mode (%p-detect-mode)))
     (unless (eq mode :off)
-      (push (%make-p-detect-unit :unit unit :mode mode
+      (push (%make-p-detect-unit :unit unit :mode mode :asked asked
                                  :raw-calls calls :raw-defs defs)
             *p-detect-active*)))
   nil)
@@ -2268,12 +2273,14 @@
                   #\Tab install-kind #\Tab call-line #\Tab assumed
                   #\Tab (if proto (format nil "(~A)" proto) "none")))))))
 
-(defun %p-detect-site-text (u name proto call-line assumed)
+(defun %p-detect-site-text (u name proto call-line assumed &optional from)
   "The report's words: how the compiler READ the call at CALL-LINE, and what
-   BEGIN-time code installed under NAME before it."
+   BEGIN-time code installed under NAME before it.  FROM, when given, is the
+   package the installed sub was compiled in -- an IMPORTED sub -- and a unit
+   compiled without --ask-perl-about-imports says that flag reads it (s552a)."
   (values
    (format nil "~A line ~D" (%p-detect-unit-unit u) call-line)
-   (format nil "'~A' was parsed as ~A but ~A~A"
+   (format nil "'~A' was parsed as ~A but ~A~A~A"
            name
            (cond ((string= assumed "builtin") "the built-in")
                  ((or (string= assumed "unknown") (string= assumed "unknown-args"))
@@ -2287,17 +2294,40 @@
            ;; takes no argument, so what the parse gave it belongs around it
            (if (and (string= assumed "unknown-args") (equal proto ""))
                " (the parse gave that call arguments; perl reads it without)"
+               "")
+           (if (and from
+                    (let ((asked (%p-detect-unit-asked u)))
+                      (not (or (eq asked t)
+                               (member from asked :test #'string=)))))
+               (format nil " (imported from ~A: pcl --ask-perl-about-imports reads that import as perl does)"
+                       from)
                ""))))
 
-(defun %p-detect-report (u name proto install-kind call-line assumed def)
+(defun %p-detect-imported-from (sym pkg)
+  "The package the sub now under SYM was compiled in, when that is not PKG, the
+   package SYM is in: perl's IMPORTED sub (s552a, #2610 member 3).  NIL for a
+   sub compiled in PKG itself -- a BEGIN block's glob assignment in the unit's
+   own package -- and for a function that records no home (%pcl-sub-names for
+   a named sub, %p-sub-stash-of for an anonymous one)."
+  (let* ((fn (and (symbolp sym) (fboundp sym) (symbol-function sym)))
+         (name (and fn (gethash fn %pcl-sub-names)))
+         (home (cond ((stringp name)
+                      (let ((i (search "::" name :from-end t)))
+                        (and i (subseq name 0 i))))
+                     (fn (%p-sub-stash-of fn)))))
+    (and (stringp home) (not (string= home pkg)) home)))
+
+(defun %p-detect-report (u name proto install-kind call-line assumed def
+                         &optional from)
   "One disagreement, by U's mode.  announce: ONE stderr line per site per
-   process; die: a perl-shaped, trappable die; log: the s513d line."
+   process; die: a perl-shaped, trappable die; log: the s513d line.  FROM: see
+   %p-detect-site-text."
   (ecase (%p-detect-unit-mode u)
     (:log (%p-detect-log u name proto install-kind call-line assumed))
     ((:announce :die)
      (unless (%p-detect-harmless-p assumed proto def)
        (multiple-value-bind (where what)
-           (%p-detect-site-text u name proto call-line assumed)
+           (%p-detect-site-text u name proto call-line assumed from)
          (if (eq (%p-detect-unit-mode u) :die)
              (%p-die-error nil (format nil "~A at ~A.~%" what where))
              (let ((key (format nil "~A~C~A~C~D" (%p-detect-unit-unit u)
@@ -2351,7 +2381,8 @@
                                (> line (cdr def))))
                      (or (string= call-pkg pkg) (string= pkg "CORE::GLOBAL"))
                      (%p-detect-mismatch-p assumed proto kind pkg call-pkg))
-            (%p-detect-report u qual proto kind line assumed def)))))))
+            (%p-detect-report u qual proto kind line assumed def
+                              (%p-detect-imported-from sym pkg))))))))
 
 (defun p-detect-declare (sym proto)
   "A forward declaration gave SYM the prototype PROTO (#2610, an instrument)."
@@ -12678,7 +12709,7 @@ per element."
           ;; share one function object (and one coderef identity).
           ((eq (car place) 'p-backslash-sub)
            `(prog1 (setf (symbol-function ,target) (p-alias-code-target ,value))
-                    (%p-insensitive-guard ,target)))   ; #6560
+              (%p-insensitive-guard ,target)))   ; #6560
           ;; \(@a) = LIST — the parenthesized-ARRAY spelling.  Not a rebind of
           ;; the NAME (that is \@a = REF above) but of each element SLOT, and
           ;; the array is resized to the right-hand length; the emitter hands
@@ -32224,7 +32255,8 @@ would consume, so it dies naming the stream (rule 12)."
                 (format nil "~A (~D files)~:[~; vendored~]"
                         (first ppi) (length ppi) (%p-vendored-ppi))
                 "not found: no vendor/PPI/lib under the compiler root and none on this program's @INC -- recorded as absent")))
-  (let ((set (loop for v in *p-emission-env-vars*
+  (let ((set (loop for v in (append *p-emission-env-vars*
+                                    *p-emission-env-vars-when-set*)
                    for raw = (sb-posix:getenv v)
                    when (and raw (plusp (length raw)))
                    collect (format nil "~A=~A" v raw))))
@@ -32336,6 +32368,16 @@ would consume, so it dies naming the stream (rule 12)."
    can (one is Lisp, one is Perl).  A variable that only WARNS or dumps
    (PCL_E2_RAW_CENSUS, PCL_DROP_LOG, PCL_PROTO_ORACLE) does not belong here:
    the emitted text is what this list is about.")
+
+(defparameter *p-emission-env-vars-when-set*
+  '("PCL_ASK_PERL_ABOUT_IMPORTS")
+  "The emission-selecting variables that join the compiler stamp ONLY WHEN
+   SET (non-empty), so a run without them computes exactly the stamp it
+   computed before they existed (s552a: PCL_ASK_PERL_ABOUT_IMPORTS, `pcl
+   --ask-perl-about-imports`, the opt-in second source of parse facts --
+   Pl/AskPerl.pm; with the setting off every key is the key of before).  THE
+   PERL-SIDE TWIN is @Pl::ProtoCache::EMISSION_ENV_WHEN_SET; the gate row that
+   compares *p-emission-env-vars* compares these too.")
 
 (defun %p-perl-on-path ()
   "The `perl` binary a transpile will run, as a truename: the first executable
@@ -32454,6 +32496,12 @@ would consume, so it dies naming the stream (rule 12)."
     ;; empty are one answer, since the compiler reads both as "off".
     (dolist (v *p-emission-env-vars*)
       (format acc "~C~A=~A" #\Nul v (or (sb-posix:getenv v) "")))
+    ;; ... and those that join only when set (s552a): unset, a run computes
+    ;; the stamp it computed before they existed.
+    (dolist (v *p-emission-env-vars-when-set*)
+      (let ((raw (sb-posix:getenv v)))
+        (when (and raw (plusp (length raw)))
+          (format acc "~C~A=~A" #\Nul v raw))))
     (subseq (format nil "~{~2,'0X~}"
                     (coerce (sb-md5:md5sum-string
                              (get-output-stream-string acc))

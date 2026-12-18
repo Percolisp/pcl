@@ -23,6 +23,7 @@ use Pl::ExprToCL;
 use Pl::Environment;
 use Pl::Passes ();
 use Pl::ProtoCache;
+use Pl::AskPerl ();   # --ask-perl-about-imports (task #2610, s552a)
 use Pl::Stmt ();
 # THE global partition (task #289): every declaration this file emits, and the
 # `local` lowering below, ask the same function whether a name keeps today's
@@ -9068,17 +9069,9 @@ sub _process_include_statement {
   # General use/require — emit to definitions bucket (before runtime code)
   $self->_with_bucket('definitions', sub {
     if ($type eq 'use') {
-      my @imports = $self->_parse_use_import_list($stmt);
-
-      # Extract prototypes from module at transpile time
-      # This allows prototypes in other files to work..
-      my $module_env = $self->_extract_module_prototypes($module);
-      if ($module_env) {
-        $self->_merge_module_prototypes($module_env, \@imports, $module,
-                                        none => use_imports_nothing($stmt));
-        # #733: `use M 'name';` with no parens — see _merge_bare_quote_imports.
-        $self->_merge_bare_quote_imports($stmt, $module_env, scalar @imports, $module);
-      }
+      # Extract prototypes from module at transpile time (merge_use_facts,
+      # the ONE merge of a `use` line's facts).
+      $self->merge_use_facts($stmt);
 
       # Perl: `use Module LIST` makes LIST a normal list that is evaluated and
       # passed to Module->import(LIST).  Transpile the import-arg tokens through
@@ -9494,6 +9487,11 @@ sub _find_module_file {
 }
 
 
+# How _extract_module_prototypes answered each module, process-wide as its own
+# memo is: { skip => 1 } (the skip list below), { path => undef } (no file),
+# { path => FILE, shim => 0|1, overlay => 0|1 }.  Read by use_unresolved_reason.
+my %_module_how;
+
 # Extract prototypes from a module by parsing it at transpile time.
 # Returns the Environment from parsing, or undef on failure.
 #
@@ -9526,6 +9524,9 @@ sub _extract_module_prototypes {
     _note_overlay_dep($module, $overlays);
     return $cache->{$module};
   }
+  # HOW the module was answered goes to %_module_how below (s552a): the skip
+  # list, no file, PCL's shim, a facts overlay or a file -- what
+  # use_unresolved_reason reads.
 
   # Skip known core modules that don't have prototypes affecting codegen.
   # (List::Util is intentionally NOT skipped: its shim declares block
@@ -9553,6 +9554,7 @@ sub _extract_module_prototypes {
     my $overlay = $self->_facts_overlay_path($module);
     $overlays->{$module} = $overlay;
     _note_overlay_dep($module, $overlays);
+    $_module_how{$module} = { skip => 1 };
     return $cache->{$module} =
       $overlay ? $self->_facts_overlay_env($module, $overlay) : undef;
   }
@@ -9594,9 +9596,12 @@ sub _extract_module_prototypes {
   # and "does not resolve at all" (a dist's t/lib can change either).
   $paths->{$module} = $module_path;
   Pl::ProtoCache::note_dep('mod', $module, $module_path);
+  $_module_how{$module} = { path => $module_path };
   return $cache->{$module} = undef unless $module_path;
   my $overlay = $self->_facts_overlay_path($module);
   $overlays->{$module} = $overlay;
+  $_module_how{$module}{shim}    = index($module_path, "$_pcl_lib_dir/") == 0 ? 1 : 0;
+  $_module_how{$module}{overlay} = $overlay ? 1 : 0;
 
   # L2 — the on-disk memo.  A hit prunes the whole branch: the entry already
   # holds what the recursive walk below would have merged, and its recorded
@@ -10237,15 +10242,27 @@ sub _merge_module_prototypes {
   # ($;$)` (task #3961; use_imports_nothing is the ONE reading).
   return if $opt{none};
 
-  # If specific imports requested, only import those
+  # If specific imports requested, only import those.
+  #
+  # THIS IS WHERE THE STATIC READING GIVES UP on a `use` line (s552a, #2610):
+  # a name the line imports that the module's facts hold no record of -- a
+  # constant the module GENERATES (Data::Float's _mk_constant), a name its
+  # own `import` makes up -- and a `:tag` they hold no list for import
+  # NOTHING here.  They are RETURNED (the merge's only result), and
+  # use_unresolved_reason reads them.
   if ($imports && @$imports) {
+    my $sets = $module_env->import_sets || {};
+    my @gaps = grep { /\A:(\w+)\z/ && !$sets->{ $1 eq 'DEFAULT' ? '' : ":$1" } }
+               @$imports;
     for my $name (_expand_import_tags($module_env, $imports)) {
       my $proto = $own->($name);
       if ($proto) {
         $add->($name, $proto);
+      } else {
+        push @gaps, $name;
       }
     }
-    return;
+    return @gaps;
   }
 
   # Otherwise import @EXPORT (we'd need to track this in Environment)
@@ -10313,6 +10330,8 @@ sub _merge_module_prototypes {
       $add->($name, $proto);
     }
   }
+  # ... and with no list, an @EXPORT name the facts hold no record of.
+  return grep { !$own->($_) } @{ ($module_env->import_sets || {})->{''} || [] };
 }
 
 
@@ -10453,11 +10472,17 @@ sub use_module_version_token {
 #     (the same function, restricted to the bare names) instead of replacing
 #     it — a name the module does not declare adds nothing, and a name it
 #     does adds one prototype and takes none away.
+#
+# Returns the quoted words the module does NOT know (s552a): an argument to
+# its own import, or a name its source never shows -- the reading gives up on
+# both (use_unresolved_reason).
 sub _merge_bare_quote_imports {
   my ($self, $stmt, $module_env, $had_imports, $module) = @_;
   return if $had_imports || !$module_env;
   my @bare = $self->bare_quote_import_names($stmt, $module_env, $module);
   $self->_merge_module_prototypes($module_env, \@bare, $module) if @bare;
+  my %known = map { $_ => 1 } @bare;
+  return grep { !$known{$_} } $self->_parse_use_import_list($stmt, bare_quote => 1);
 }
 
 # THE ONE READING of an unparenthesised quoted import list (#733, widened by
@@ -10495,6 +10520,165 @@ sub use_imports_nothing {
   return 0 if grep { $_->isa('PPI::Token::QuoteLike::Words')
                      || $_->isa('PPI::Token::Quote') } @kids;
   return 1;
+}
+
+# THE ONE MERGE OF A `use` LINE'S FACTS (s552a).  Both readers of a `use`
+# line -- v1's in-stream use branch and Parser2's pre-merge
+# (_premerge_one_include, which also takes a BEGIN-body import-directive call
+# as a `use`) -- ran the same four lines; they call this.  INC is the Include
+# statement, AT the element whose line the import is reported at (the
+# directive call's statement, else INC).  Returns the module's facts.
+#
+# Under PCL_ASK_PERL_ABOUT_IMPORTS (`pcl --ask-perl-about-imports`, task
+# #2610) a line the static reading leaves unresolved is then ASKED of the
+# host perl (_ask_perl_about_use).  Never from a facts walk
+# (collect_prototypes_only): a module's facts for its importers stay the
+# static reading's, and the prototype memo never holds an asked answer.
+sub merge_use_facts {
+  my ($self, $inc, $at) = @_;
+  my $module = $inc->module or return undef;
+  my @imports = $self->_parse_use_import_list($inc);
+  my $menv = $self->_extract_module_prototypes($module);
+  my @gaps;
+  if ($menv) {
+    @gaps = $self->_merge_module_prototypes($menv, \@imports, $module,
+                                            none => use_imports_nothing($inc));
+    # #733: `use M 'name';` with no parens — see _merge_bare_quote_imports.
+    push @gaps, $self->_merge_bare_quote_imports($inc, $menv, scalar @imports, $module);
+  }
+  $self->_ask_perl_about_use($inc, $at // $inc, $module, $menv, \@gaps)
+    if !$self->collect_prototypes_only && Pl::AskPerl::asks_about($module);
+  return $menv;
+}
+
+# THE PREDICATE (s552a, #2610): why the static reading leaves the `use` line
+# INC unresolved, or undef when it resolves it -- a line it resolves is never
+# asked.  It reads what the reading itself DID: how the ONE resolver answered
+# the module (%_module_how) and the import names the ONE merge gave up on
+# (GAPS, _merge_module_prototypes' result).
+#   * `use M ()` calls no import: nothing to resolve;
+#   * a module the skip list answers, PCL's own shim, a module with a facts
+#     overlay: resolved by construction (the run loads THAT, not perl's copy);
+#   * no file found: unresolved;
+#   * the module's own package defines `import`: unresolved -- the merge
+#     reads the list the way Exporter does, and that import may do anything
+#     (List::Gen's `use List::Gen::Lazy '*'`);
+#   * a sub name, a `:tag`, a `!name` or `/pattern/` the merge could not
+#     resolve: unresolved.  Variables (`$x` `@x` `%x`), `-options` and version
+#     numbers are not sub names.
+sub use_unresolved_reason {
+  my ($self, $inc, $module, $menv, $gaps) = @_;
+  return undef if use_imports_nothing($inc);
+  my $how = $_module_how{$module} or return undef;
+  return undef if $how->{skip};
+  return 'its file was not found' if !$how->{path};
+  return undef if $how->{shim} || $how->{overlay};
+  return 'it defines its own import'
+    if $menv && ($menv->pkg_prototypes->{import} || {})->{$module};
+  my @names = grep { /\A(?:&?[A-Za-z_]\w*|:\w+|!\S+|\/.*)\z/s } @{ $gaps || [] };
+  return 'no definition of ' . join(', ', map { "'$_'" } @names) if @names;
+  return undef;
+}
+
+# The `use lib` directories a `use` line at AT sees: each literal `use lib`
+# list above it in its document, in source order (perl unshifts each as it
+# compiles it).  The literal reading is Parser2's pre-merge seed's
+# (use_lib_literal_dirs).
+sub _use_lib_lists_above {
+  my ($at) = @_;
+  my $doc = $at->top;
+  return () if !$doc->isa('PPI::Document');
+  my @here = @{ $at->location || [0, 0] }[0, 1];
+  my @lists;
+  for my $inc (@{ $doc->find('PPI::Statement::Include') || [] }) {
+    next if ($inc->type // '') ne 'use' || ($inc->module // '') ne 'lib';
+    my @loc = @{ $inc->location || [0, 0] }[0, 1];
+    last if $loc[0] > $here[0] || ($loc[0] == $here[0] && $loc[1] >= $here[1]);
+    my @d = map { @$_ } use_lib_literal_dirs($inc);
+    push @lists, \@d if @d;
+  }
+  return @lists;
+}
+
+# The directories a `use lib` statement names LITERALLY, one list per token:
+# a quoted string (an interpolating one only without `$` / `@`), a qw()
+# list.  An interpolated path is computed at run time (the #235 family) and
+# stays out.  THE ONE READING: Parser2's pre-merge seeds the transpile-time
+# search list with it (token by token, as it always did), the asked child's
+# `use lib` lines are built from it.
+sub use_lib_literal_dirs {
+  my ($inc) = @_;
+  my @lists;
+  for my $child ($inc->schildren) {
+    if ($child->isa('PPI::Token::Quote')) {
+      my $path = $child->string;
+      push @lists, [$path]
+        if $path !~ /[\$\@]/ || $child->isa('PPI::Token::Quote::Single');
+    } elsif ($child->isa('PPI::Token::QuoteLike::Words')) {
+      (my $c = $child->content) =~ s/^qw\s*[\(\[\{<]//;
+      $c =~ s/[\)\]\}>]$//;
+      push @lists, [grep { length } split /\s+/, $c];
+    }
+  }
+  return @lists;
+}
+
+# Ask the host perl what the `use` line INC imports (task #2610, s552a; the
+# child and its answer cache are Pl::AskPerl) when use_unresolved_reason says
+# the static reading leaves it unresolved, and merge the answer AFTER the
+# static facts at the same site, so perl's answer is the newest fact there:
+# each name with its prototype, as if `sub NAME (PROTO)` were seen in the
+# module (a name perl reports without one is a plain known sub).  Asked once
+# per line per transpile (the pre-merge runs twice and v1's in-stream merge
+# once more); the answer is merged again after every static re-merge.  When
+# perl cannot answer, the static reading stands and ONE stderr line says so.
+sub _ask_perl_about_use {
+  my ($self, $inc, $at, $module, $menv, $gaps) = @_;
+  my $why = $self->use_unresolved_reason($inc, $module, $menv, $gaps) // return;
+  my $file = $self->filename // '-';
+  my $line = $at->line_number // 0;
+  my $text = $inc->content;
+  my $memo = ($self->{_ask_perl_memo} //= {})->{"$file\0$line\0$text"} //= do {
+    my ($ans, $fail) = Pl::AskPerl::ask(
+      line    => $text,
+      module  => $module,
+      inc     => [ grep { !ref $_ && $_base_dirs{$_} } @{ $self->inc_paths } ],
+      use_lib => [ _use_lib_lists_above($at) ]);
+    if (!$ans) {
+      print STDERR "PCL: --ask-perl-about-imports: perl could not answer for "
+                 . "`use $module` at $file line $line: $fail; the static reading stands\n";
+      Pl::AskPerl::log_line('failed', $file, $line, $module, '', '', '', "$why; $fail");
+      { failed => 1 };
+    } else {
+      $self->_ask_perl_answer_env($ans, $menv, $module, $file, $line, $why);
+    }
+  };
+  return if $memo->{failed};
+  # The files the line loaded are inputs of this transpile (the module
+  # cache's manifest re-checks them, as it does a path-required file).
+  Pl::ProtoCache::note_dep('file', $_, $_) for @{ $memo->{files} };
+  $self->_merge_module_prototypes($memo->{env}, $memo->{names}, undef);
+  return;
+}
+
+# perl's answer ANS as an Environment of records, counting the names perl
+# and the static reading disagree on (perl wins) for PCL_ASK_PERL_LOG.
+sub _ask_perl_answer_env {
+  my ($self, $ans, $menv, $module, $file, $line, $why) = @_;
+  my $aenv = Pl::Environment->new();
+  my ($disagree, @names) = (0);
+  for my $n (sort keys %{ $ans->{names} }) {
+    my $p = $ans->{names}{$n};
+    my $rec = $self->_sub_sig_info(undef, defined $p ? "($p)" : undef, 0);
+    $aenv->add_prototype($n, $rec);
+    push @names, $n;
+    my $static = $menv && $menv->get_prototype("${module}::$n");
+    $disagree++ if $static && Pl::Environment::_proto_shape_key($static)
+                              ne Pl::Environment::_proto_shape_key($rec);
+  }
+  Pl::AskPerl::log_line($ans->{cached} ? 'cached' : 'asked', $file, $line, $module,
+                        sprintf('%.3f', $ans->{seconds}), scalar(@names), $disagree, $why);
+  return { env => $aenv, names => \@names, files => [ sort keys %{ $ans->{files} } ] };
 }
 
 sub _parse_use_import_list {

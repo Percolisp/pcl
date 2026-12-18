@@ -214,9 +214,19 @@ sub _stat_part {
 # nothing else can.  A variable that only warns or dumps does not belong here.
 our @EMISSION_ENV = qw(PCL_OPT PCL_NO_RAW_VERDICT PCL_FACTS PCL_IR_PLAIN);
 
+# …and the emission-selecting variables that join the stamp ONLY WHEN SET
+# (non-empty), so a run without them computes exactly the stamp it computed
+# before they existed (s552a: PCL_ASK_PERL_ABOUT_IMPORTS, the opt-in second
+# source of parse facts, Pl::AskPerl -- the owner's "with the setting off,
+# every key byte-identical to today's").  The runtime twin is
+# pcl::*p-emission-env-vars-when-set*; the same gate row compares them.
+our @EMISSION_ENV_WHEN_SET = qw(PCL_ASK_PERL_ABOUT_IMPORTS);
+
 sub _toolchain_parts {
   my @parts;
   push @parts, map { "$_=" . ($ENV{$_} // '') } @EMISSION_ENV;
+  push @parts, map { "$_=$ENV{$_}" }
+               grep { defined $ENV{$_} && length $ENV{$_} } @EMISSION_ENV_WHEN_SET;
   my $perl = _running_perl();
   push @parts, 'perl=' . (defined $perl ? 1 : 0);
   push @parts, _stat_part($perl) if defined $perl;

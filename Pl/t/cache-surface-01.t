@@ -39,7 +39,7 @@ use PCLSbcl ();   # sbcl_prefix — the %p-mtime contract row asks the runtime i
 plan skip_all => "pcl not found"  unless -x $pcl;
 plan skip_all => "sbcl not found" unless `which sbcl 2>/dev/null`;
 
-plan tests => 61;
+plan tests => 62;
 
 my $dir = tempdir(CLEANUP => 1);       # where the fixture modules live
 
@@ -284,6 +284,15 @@ sub run_pcl {
     ok(scalar(@l), 'the runtime names the emission-selecting environment');
     is(join(',', sort @l), join(',', sort @p),
        '... and Pl::ProtoCache names exactly the same variables (#1861)');
+    # s552a: the variables that join the stamp ONLY WHEN SET are one list too
+    # (PCL_ASK_PERL_ABOUT_IMPORTS: off, every key is the key of before).
+    # Inverse: on 128f1608 neither list exists.
+    my ($lw) = $lisp =~ /\(defparameter \*p-emission-env-vars-when-set\*\s*\n?\s*'\(([^)]*)\)/;
+    my ($pw) = $pm   =~ /our \@EMISSION_ENV_WHEN_SET = qw\(([^)]*)\)/;
+    my @lw = defined $lw ? ($lw =~ /"([^"]+)"/g) : ();
+    my @pw = defined $pw ? split(' ', $pw) : ();
+    ok(scalar(@lw) && join(',', sort @lw) eq join(',', sort @pw),
+       '... and so are the when-set variables (s552a): the runtime and Pl::ProtoCache name the same ones');
 }
 
 sub _slurp_file {

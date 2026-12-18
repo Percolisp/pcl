@@ -62,6 +62,23 @@ my ($check, $check_stdin, $check_keep) = @long{qw(check check-stdin check-keep)}
 my ($make_core, $clear_cache, $cache_info, $want_version, $no_cache, $want_help)
   = @long{qw(make-core clear-cache cache-info version no-cache help)};
 my $verbose = $long{verbose};
+# --ask-perl-about-imports[=Module::A,Module::B] (s552a, task #2610): the
+# environment spelling is the ONE switch every process reads -- pl2cl here,
+# the runtime's own transpiles of the modules and eval texts it meets, the
+# cache keys (the compiler fingerprint) -- so the flag only sets it.  Its value
+# is read by Pl::AskPerl::parse_setting, the one reading.
+if (defined $long{'ask-perl-about-imports'}) {
+  require lib; lib->import("$ROOT");
+  require Pl::AskPerl;
+  my $v = $long{'ask-perl-about-imports'};
+  my (undef, $why) = Pl::AskPerl::parse_setting($v);
+  if (defined $why || $v eq '') {
+    print STDERR "pcl: --ask-perl-about-imports=$v: "
+               . ($why // 'expected a comma-separated list of module names after =') . "\n";
+    exit 2;
+  }
+  { no warnings 'once'; $ENV{$Pl::AskPerl::ENV_NAME} = $v; }
+}
 
 for my $e (@{ $sw->{events} }) {
   my ($k, $arg, $status) = @$e;
@@ -389,9 +406,12 @@ sub clear_cache {
   require lib; lib->import("$ROOT");
   require Pl::ProtoCache;
   my $p = Pl::ProtoCache::clear();
+  # …and the answers perl gave under --ask-perl-about-imports (s552a).
+  require Pl::AskPerl;
+  my $a = Pl::AskPerl::clear();
   say "pcl: cleared $n cached module file(s) from $cache_dir, $p prototype entr(y|ies) from "
-    . Pl::ProtoCache::cache_dir() . " and $k runtime core file(s) from "
-    . PCLSbcl::core_cache_dir();
+    . Pl::ProtoCache::cache_dir() . ", $a perl answer(s) from " . Pl::AskPerl::cache_dir()
+    . " and $k runtime core file(s) from " . PCLSbcl::core_cache_dir();
 }
 
 # ---- pcl --version -------------------------------------------------------
@@ -480,7 +500,7 @@ sub cache_info {
 # ext/ is the compiled PCL EXTENSIONS (task #1202): cl/pcl-pack.lisp and its
 # siblings, keyed by their own bytes plus the runtime identity.
 sub print_kinds {
-  for my $kind (qw(modules scripts evals ext proto core xs)) {
+  for my $kind (qw(modules scripts evals ext proto ask core xs)) {
     my @f = grep { -f $_ } glob("\Q$cache_dir\E/$kind/*");
     my $bytes = 0; $bytes += -s $_ for @f;
     if (!@f) { say sprintf("  %-9s (empty)", "$kind/"); next }
@@ -666,6 +686,19 @@ pcl's own options (before the program):
   --help         this message
   --check        run the program under perl AND under PCL and say whether
                  they agree (below)
+  --ask-perl-about-imports[=Module::A,Module::B]
+                 OPT-IN: for each `use` line whose imports PCL cannot read
+                 from the module's source (a constant the module makes up at
+                 load time, a module with its own import, a module PCL does
+                 not find), ask THIS perl what the line imports and parse
+                 with its answer.  The child perl LOADS THE MODULE -- runs its
+                 top level, as perl itself does at that line.  Without the
+                 flag PCL runs no code of yours while it compiles.  With
+                 =LIST, only those modules' lines are asked.  The answers are
+                 cached (ask/ under PCL_CACHE_DIR) until a file the line loaded
+                 changes; a line perl cannot answer (the module is absent,
+                 dies, or takes over 10 s) keeps PCL's own reading and says so
+                 on STDERR.  Also: PCL_ASK_PERL_ABOUT_IMPORTS=1 or =Module::A,...
 
 Checking a program against perl (--check):
   pcl --check [options] script.pl [args...]
@@ -732,8 +765,8 @@ Caches:
                  this flag only does the build early.
   --clear-cache  Remove everything PCL made under PCL_CACHE_DIR -- the cached
                  modules, scripts and evals (.lisp / .fasl / .deps), the
-                 compiled extensions, the transpiler's prototype facts and
-                 the saved cores -- then
+                 compiled extensions, the transpiler's prototype facts, the
+                 answers of --ask-perl-about-imports and the saved cores -- then
                  exit.  The next run rebuilds what it needs.  XS artifacts are
                  NOT a cache and are left alone: they are installed by
                  tools/pcl-xs-install and removed by its --clean.
@@ -766,6 +799,11 @@ Environment:
   PCL_CORE=path         Use THIS saved core instead of the cached one.
   PCL_NO_CORE=1         Never build or use the cached core (an installed core
                         still counts).
+  PCL_ASK_PERL_ABOUT_IMPORTS=1 | =Module::A,Module::B
+                        The environment spelling of --ask-perl-about-imports
+                        (pl2cl and runpcl read it too).  Part of the compiler
+                        fingerprint: a cache entry made with it is never used
+                        without it, and the other way round.
 
   _PCL_RUNTIME_         SET BY PCL, not read by it -- the one honest signal
                         that Perl code is running under PCL.  Its value is the

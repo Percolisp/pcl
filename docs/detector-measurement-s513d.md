@@ -370,6 +370,43 @@ eval-made `()` declaration followed by `sub zany { 42 }` is no longer an event
 (perl prints 42, the parse is right); a call ABOVE the definition still is.
 This only removes reports, so the re-count above stands.
 
+## 13. The detector names `--ask-perl-about-imports` (s552a, #2610 member 3)
+
+**The change.**  Since s552a the transpiler can ask the host perl what a `use`
+line imports (`pcl --ask-perl-about-imports`, opt-in: `Pl/AskPerl.pm`,
+docs/caching.md 3a).  So when the detector reports a call the parse got wrong
+of an IMPORTED sub, and the unit was compiled without that setting, the report
+says the setting exists -- one clause before the mode's tail, the same words in
+every mode:
+
+    PCL: t.pl line 5: 'main::gen_max' was parsed as a call of a sub it did not
+    know but code that ran at line 3 installed a sub with prototype () (the
+    parse gave that call arguments; perl reads it without) (imported from
+    DetectGen: pcl --ask-perl-about-imports reads that import as perl does);
+    set PCL_DETECT=die to stop here
+
+**What "imported" means here** (`%p-detect-imported-from`): the installed sub
+was COMPILED in another package than the one it is installed in -- its
+recorded name (`sub NAME`, %pcl-sub-names) or an anonymous sub's home package
+(%p-sub-stash-of) differs from the target's.  That is the case an Exporter
+import, a module's own `import` and a BEGIN-time `*main::f = \&Other::f` all
+have; a BEGIN block's glob assignment of a sub written in the unit's own
+package is not imported and keeps the line of before (detect-01.t's
+`$ARGS_SITE`, unchanged).  (perl's own flag, GvIMPORTED_CV, keys on the
+package of the CODE DOING the assignment instead; the two agree on every
+import through a `use`, which is the case the clause is for.)
+
+**"Compiled without the setting"**: a unit compiled with it writes a fourth
+argument into its table form, `(p-detect-table UNIT CALLS DEFS ASKED)` -- `t`,
+or the list of modules its `=LIST` named -- and a sub imported from a module
+the unit was asked about gets no clause.  A unit compiled without the setting
+writes the three-argument form of before (the default emission is unchanged:
+corpus-diff IDENTICAL).
+
+**Counts.**  The clause changes only the text of lines the detector already
+printed: no line is added or removed, so §12's re-count stands (gate 0 /
+sweep 0 / everyday 0 newly reported).
+
 ## Appendix A -- the gate's 53 distinct call sites
 
 `unit  name  install:line/kind  call:line  assumed  installed`  (CORE: = perl's own lib; /tmp/*.pl = a gate test's program)
