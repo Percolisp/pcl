@@ -5079,7 +5079,9 @@ passed or saved without a dynamic binding -- a calling-convention redesign
 (#233, and the wantarray work of rule 8), not a parameter.  Relocating the
 binding stack at start-up is not possible on x86-64 SBCL (its non-local-exit
 points keep the stack's address in their frames).  The design options and what
-not to retry are on #1929.  Ordinary programs recurse far less deep (a tree
+not to retry are on #1929.  ON HOLD (the owner, 2026-12-13; `docs/DECIDED.md`
+`## s551`): about 15,000 calls deep is an acceptable limit, and the redesign
+is not scheduled.  Ordinary programs recurse far less deep (a tree
 walk, a recursive descent parser: tens to hundreds); Rosetta's
 `Count-the-coins` is a program that needs more.
 
