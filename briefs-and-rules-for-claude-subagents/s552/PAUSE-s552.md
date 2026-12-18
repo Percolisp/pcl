@@ -36,14 +36,14 @@
   full gate, THE SERVER HOUR last (exclusive), records.
 * s551f (the fourth kind) waits for a free slot.
 
-## 23:55 - 00:25  REVIEW PROBES of s551c members 2 and 3 (perl -> main -> tree), `~/pcl-agent-scratch/s552/review/p-c/`
+## 23:50 - 23:58  REVIEW PROBES of s551c members 2 and 3 (perl -> main -> tree), `~/pcl-agent-scratch/s552/review/p-c/`
 * l1.pl (the `$.` / end-of-file tables across the 256-entry prune: 600 + 700 handles, a third closed, a third
   undef'd, reopen, eof, seek, `$.` assigned): tree = main on every line.  One line differs from perl on BOTH
   (`local $. = 77`): filed #6582 (rare).
 * s3.pl under `ulimit -n 64` (8 sections of handles dropped unclosed): main dies in every section; the tree is
   perl's on IO::File, gensym + open, socket + accept, explicit close.  **GAP: `socketpair` (sections 1, 2, 5) still
   dies `Too many open files`** -- `%p-socketpair-impl` is the one descriptor-making builtin without
-  `%p-with-fd-retry`.  SENT to the agent at 00:12 as a member of the same family (one wrapper + a row; stop and file
+  `%p-with-fd-retry`.  SENT to the agent at 23:55 as a member of the same family (one wrapper + a row; stop and file
   if it is more).
 * sp.pl (150,000 socket round trips): main 1.90-1.95 s, tree 1.82-2.06 s (beside two sweeps: noise) -- no cost seen
   for the weak stream cache.
@@ -54,3 +54,21 @@
   ordinary).  The ordinary idiom (`local $.; while (<$fh>) { ... $. ... }`) is RIGHT (d2.pl), IO::Handle's
   `input_line_number` too (d4.pl).
 * Triage after the filing: 1 ordinary (#6560, in s551d) + 122 rare.
+
+## 00:00  Both batches under way; the next brief written
+* s551d: rebased (no conflict; code diff empty, so its corpus-diff stands); **sweep2 END rc=0 23:54:03: TOTAL passing
+  18,842 -> 18,842, GATE clean, drops 5**; the method-call bench row, round 1 of 3: main 0.270 / tree 0.301 (median of
+  10) -- the same +11 % as in s551 with byte-identical emission.  MY READING: the pad experiments of s551 moved the row
+  from 0.250 to 0.294 by unused defuns alone, so the row is layout-sensitive by about +-10 % and main's own number is
+  one draw of that; no padding (ruled at the launch), the three rounds go in the cost line.
+* s551c: rebased; took my `socketpair` finding as member 5 (`%p-socketpair-attempt` under `%p-with-fd-retry`; it closes
+  the emulation's listener always and a half-made pair on failure; guard socket-01.t row 10) and, by its own
+  source-mode probe, FOUND AND FIXED a fault of member 4: the defuns `%p-gc-log-file` / `%p-gc-log-start` replaced the
+  defstruct accessors of the slots `file` / `start` (the hook's error path then called a 0-argument function); the
+  slots are renamed.  Its first sweep (18,842, clean) is void as the final bar -- the runtime changed after it.
+* **`s552/s552a-prompt.md` WRITTEN**: `--ask-perl-about-imports` (#2610, the owner's ruling of 2026-12-13) -- the
+  question and its answer feeding the SAME prototype table, the flag + `PCL_ASK_PERL_ABOUT_IMPORTS` in the compiler
+  fingerprint, the detector naming the flag, and what the flag is worth measured with it ON (the sample's six files,
+  one whole CPAN-R run, everyday, one sweep).  The owner's guarantee is a guard row: without the flag a fixture
+  module's load-time marker file is NOT written at transpile time.  v2-20500 only if a default changes; ids 6600-6619.
+  Launched when a slot frees, AFTER s551f's resume (the order of the hand-over note) unless the owner says otherwise.
