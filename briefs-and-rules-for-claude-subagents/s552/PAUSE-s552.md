@@ -113,3 +113,11 @@
 * #6540 filed by s551c from the probe I asked for at its rebase: after `delete $Pkg::{f}`, an `eval q{sub f {...}}`
   is reached by calls compiled before the delete (perl: the old body; main = tree; the CONTEXT is right -- the guard
   flipped); rare.
+
+## 00:50  -148 RECORDED AND PUSHED
+* The two recorded runs on the clean tree (`review/record-148.log`, END rc=0 00:50:11): ROSETTA 626 of 650, EVERYDAY
+  116 of 122; both history rows committed.  `git push`: `ad838cc9..a0e107b8`.  READ ITS CI RUN before the next merge.
+* s551d's worktree removed (small state in `~/pcl-agent-scratch/wt-archive/s551d-agent-a2df5dbec69a620c9/`), its branch
+  deleted.  Kept: s551c's, s551f's, s552a's (running); `agent-a2e094e8f372e5f03` (s523c, unmerged) and
+  `agent-acd6b3d9378d84f68` (the README proposal, waiting on the owner), as in s551.
+* The memory state line rewritten for s552 (23,170 bytes); the PPI note updated.
