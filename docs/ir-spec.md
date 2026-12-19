@@ -3798,10 +3798,11 @@ INLINED the constant there and PCL calls the sub, redefined by then.
 **What a `use` imports, asked of perl (normative, s552a, task #2610; OPT-IN).**
 Under `PCL_ASK_PERL_ABOUT_IMPORTS` (`pcl --ask-perl-about-imports`; unset, the
 transpiler executes no user code) a `use` line the static reading leaves
-unresolved -- `Pl::Parser::use_unresolved_reason`: the module's file not found;
-the module's own package defines `import`; a word the line imports that the
-module's facts hold no record of -- a name, `:tag`, `!name`, `/pattern/` or an
-argument only its import reads (`'*'`), never a variable (the words
+unresolved -- `Pl::Parser::use_unresolved_reason`: the module's file not found
+(and its package not one the unit defines itself); the module's own
+package defines `import`; a word the line imports that the module's facts
+hold no record of -- a name, `:tag`, `!name`, `/pattern/` or an argument only
+its import reads (`'*'`), never a variable (the words
 `_merge_module_prototypes` gives up on); never `use M ()`, a module the skip
 list answers, PCL's own shim, a module with a facts overlay, the compiler's
 own pragmas `use vars` / `use subs` -- is asked of
@@ -3809,10 +3810,14 @@ a child of `$^X` (Pl/AskPerl.pm): `package <scratch>; <the line as written>`
 with the program's library directories, never PCL's shim `lib/`.  Every CODE
 slot the line leaves in the scratch package is an import of that name, with
 the prototype `prototype()` reports, registered AS IF `sub NAME (PROTO)` were
-seen in the module (no prototype: a plain known sub) and merged at the line's
-site AFTER the static facts of the line, so it is the newest fact there:
-where perl and the static reading disagree on a name, perl's answer decides
-the calls below.  A line perl cannot answer (absent, dies at load, over
+seen in the module (no prototype: a plain known sub) and merged AFTER the
+static facts of the line, sited just BELOW the line (`use_reg_site_below`: the
+end of the statement -- perl compiles the whole `use` before its import runs,
+so a bareword in the line's own list is still a string: `use Class::Constant
+ZERO, ONE;`), so it is the newest fact for every call below it: where perl and
+the static reading disagree on a name, perl's answer decides those calls.  (The
+static imports are still sited AT the line: not-supported.md
+ns-use-list-barewords.)  A line perl cannot answer (absent, dies at load, over
 `$Pl::AskPerl::TIMEOUT` = 10 s) keeps the static reading and prints ONE
 stderr line naming it.  A facts walk of a module for its importers
 (`collect_prototypes_only`) never asks: a module's facts stay the static

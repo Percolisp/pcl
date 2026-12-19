@@ -248,6 +248,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [A no-strict bareword that names a sub only at RUN time, or one an import makes invisibly (s550a, listed)](#ns-bareword-run-time-sub)
 * [`version->new` of a v-string LITERAL keeps no original text (s550a, listed)](#ns-version-vstring-literal)
 * [The value of an eval text whose LAST statement does nothing at run time (s550e, listed)](#ns-eval-tail-compile-time)
+* [A bareword in a `use` line's OWN import list that the line imports is called there (s552a, listed)](#ns-use-list-barewords)
 * [PerlIO layer stacks and `PerlIO::get_layers`](#perlio-layer-stacks-and-perlioget_layers)
 * [`Hash::Util` bucket statistics](#hashutil-bucket-statistics)
 * [`${^MAX_NESTED_EVAL_BEGIN_BLOCKS}`](#max_nested_eval_begin_blocks)
@@ -2000,6 +2001,33 @@ still decodes, and `no open ':utf8'` is a fatal *Attempt to call undefined
 unimport method* (probed 5.40.3).
 
 ---
+
+<a id="ns-use-list-barewords"></a>
+## A bareword in a `use` line's OWN import list that the line imports is called there (s552a, listed)
+
+**Perl behaviour:** `use M LIST` is `BEGIN { require M; M->import(LIST) }`,
+and perl compiles the whole statement before it runs: a name the line
+imports is not yet a sub inside its own list, so without `use strict` a
+bareword there is a STRING:
+
+    use POSIX floor, ceil;          # imports "floor" and "ceil"
+    print floor(2.5), " ", ceil(2.5), "\n";   # 2 3
+
+**PCL behaviour:** the static reading puts a module's imports in force AT
+the `use` statement (`Pl::Parser::use_reg_site`), so `floor, ceil` in the
+line's own list are calls of the subs being imported, run at BEGIN:
+"Undefined subroutine &main::floor called".  The answers of
+`--ask-perl-about-imports` are in force BELOW the line
+(`use_reg_site_below`), as perl's are: `use Class::Constant ZERO, ONE, TWO;`
+is read as perl reads it with the flag, and without it too (the static
+reading does not know the names that import makes).  Write the list quoted,
+`use POSIX qw(floor ceil);`, as `use strict` requires anyway.
+
+**Rationale:** listed by the census rule (rare: a bareword import list only
+compiles without `use strict`; found beside s552a's fix of the same order
+for the flag's answers).  Moving the static imports below the line is ONE
+switch (`use_reg_site` to `use_reg_site_below` at the `use` handlers) but
+changes the default emission (a generation bump), which s552a was not to do.
 
 <a id="ns-computed-constant-names"></a>
 ## A `use constant` whose NAMES are computed: the bareword in five positions (s548d, listed)

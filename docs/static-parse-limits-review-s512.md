@@ -195,11 +195,13 @@ that line.  Mechanism and cache: `Pl/AskPerl.pm`, `docs/caching.md` 3a, ir-spec 
 
 **Which lines are asked -- ONE predicate, `Pl::Parser::use_unresolved_reason`**, reading where the
 static reading gives up: the ONE resolver of a module's facts (`_extract_module_prototypes`) did not
-find the file; or the module's own package defines `import`; or the line imports a word -- a name, a
-`:tag`, an argument only the module's import reads (`'*'`) -- for which the module's facts hold no
-record (the names `_merge_module_prototypes` imports nothing for, its result since s552a).  Never asked:
+find the file (and the unit does not define the package itself); or the module's own package
+defines `import`; or the line imports a word -- a name, a `:tag`, an argument only the module's
+import reads (`'*'`) -- for which the module's facts hold no record (the names
+`_merge_module_prototypes` imports nothing for, its result since s552a).  Never asked:
 `use M ()`, a module the static skip list answers, PCL's own shim, a module with a facts overlay, an
-ordinary Exporter module whose names the static reading sees, a variable import (`$x`).
+ordinary Exporter module whose names the static reading sees, a variable import (`$x`), the compiler's
+own pragmas `use vars` / `use subs`.
 
 **What it resolves and what not, by shape (#2610's S1-S4):**
 

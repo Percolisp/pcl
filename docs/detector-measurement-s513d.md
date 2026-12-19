@@ -392,7 +392,13 @@ recorded name (`sub NAME`, %pcl-sub-names) or an anonymous sub's home package
 import, a module's own `import` and a BEGIN-time `*main::f = \&Other::f` all
 have; a BEGIN block's glob assignment of a sub written in the unit's own
 package is not imported and keeps the line of before (detect-01.t's
-`$ARGS_SITE`, unchanged).  (perl's own flag, GvIMPORTED_CV, keys on the
+`$ARGS_SITE`, unchanged).  The clause says "may": it shows for every imported
+sub, also one the flag does not read -- an import a BEGIN block's own code
+calls, `"autouse"->import(...)` (autouse's t/autouse.t, #2610's S4: unchanged
+with the flag, still announced), and a name the module defines and BEGIN-time
+code in it then redefines (resolved statically, never asked).  Telling a `use`
+line's install from the others at run time would take a second marker (p-use
+and Test::More's use_ok, which the flag reads, both binding it); not done.  (perl's own flag, GvIMPORTED_CV, keys on the
 package of the CODE DOING the assignment instead; the two agree on every
 import through a `use`, which is the case the clause is for.)
 

@@ -10691,6 +10691,11 @@ sub _ask_perl_about_use {
   # The files the line loaded are inputs of this transpile (the module
   # cache's manifest re-checks them, as it does a path-required file).
   Pl::ProtoCache::note_dep('file', $_, $_) for @{ $memo->{files} };
+  # perl compiles the WHOLE statement before the import runs: what perl
+  # answered is in force BELOW the line, never in its own list (`use
+  # Class::Constant ZERO, ONE;` passes the strings "ZERO" and "ONE").
+  local $self->environment->{reg_site} = use_reg_site_below($at)
+                                         // $self->environment->{reg_site};
   $self->_merge_module_prototypes($memo->{env}, $memo->{names}, undef);
   return;
 }
@@ -11049,6 +11054,20 @@ sub use_reg_site {
   my ($stmt) = @_;
   my $site = Pl::PExpr::TokenUtils::decl_site($stmt) or return undef;
   return { %$site, unknown_before => 1 };
+}
+
+# The site just BELOW the statement STMT (its last token's end): where an
+# import perl runs after compiling the whole statement is in force from.  Only
+# --ask-perl-about-imports' answers take it (s552a); the static imports are
+# still sited AT the statement (use_reg_site), so a bareword in a `use` line's
+# own list that the line imports is called there (not-supported.md
+# ns-use-list-barewords).
+sub use_reg_site_below {
+  my ($stmt) = @_;
+  my $site = use_reg_site($stmt) or return undef;
+  my $last = $stmt->can('last_token') && $stmt->last_token or return $site;
+  my $loc  = $last->location or return $site;
+  return { %$site, pos => [ $loc->[0], $loc->[1] + length $last->content ] };
 }
 
 # The `use` statements of a document as perl IMPORTS them at compile time

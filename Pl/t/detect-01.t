@@ -43,7 +43,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 48;
+plan tests => 49;
 
 # The instrument's emission must never reach the shared module cache.
 my $cache = tempdir(CLEANUP => 1);
@@ -470,6 +470,23 @@ my ($cl_star, $err_star) = ask_transpile($ASKSTAR, '1');
 my ($o_star) = run_text($cl_star);
 is_deeply([$err_star, $o_star], ['', "2 4 6\n"],
           'flag on: `use M \'*\'` through a glob-assigned import is asked too, the block form parses (perl: 2 4 6)');
+
+# ... and perl's answer is in force BELOW the line, never in its own list:
+# `use AskPerlNamed EACH, BOTH;` passes the strings (Class::Constant's shape;
+# s552a's CPAN-R run with the flag found Class-Constant's tests dying
+# "Undefined subroutine &main::ZERO" when the answer was sited AT the line).
+my $ASKNAMED = <<"PL";
+use lib '$RealBin/lib';
+use AskPerlNamed EACH, BOTH;
+print EACH { \$_ * 2 } 1, 2, 3;
+print "\\n";
+print BOTH { \$_ + 1 } 1, 2;
+print "\\n";
+PL
+my ($cl_named, $err_named) = ask_transpile($ASKNAMED, '1');
+my ($o_named) = run_text($cl_named);
+is_deeply([$err_named, $o_named], ['', "2,4,6\n2,3\n"],
+          'flag on: the names a line imports are not subs in its own list, its calls below parse with the answer (perl: 2,4,6 / 2,3)');
 
 # WHEN PERL CANNOT ANSWER the static reading stands and ONE stderr line says
 # which line and why -- never a die: a module that dies at load, one that is
