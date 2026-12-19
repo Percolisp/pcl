@@ -2,6 +2,54 @@
 
 Append new entries at the top. One section per session.
 
+## Session s552f (Opus agent, 2026-12-19, launched by the reviewing session s552) -- the first scaling fix batch: four places where the transpiler's own time grows faster than its input, each with byte-identical output (#6741 the capture promotion, #6740 the use-facts merge, the postderef_qq reader, #6742 step one); no generation bump (v2-20700); #6720 held with the code generator
+
+**The rule of the batch: a speed fix is proven by its answers.**  Besides the emission bars, every answer of
+the changed functions was dumped by a module loaded with `-M` (no Pl change;
+`/home/bernt/pcl-agent-scratch/s552/s552f/helpers/S552fDump.pm`, runner `idproof.pl` beside it): each
+`_promote_captured` verdict and the subs-after-the-declaration list it was handed, every stored use-facts chain
+after every `add_prototype` / `add_pkg_prototype` and every `_proto_at_site` answer, every postderef_qq answer, and
+an md5 over every PExpr tree.  Base d3641438 vs the tree, cold private caches, one hash seed, 789 files (perl-tests
+111, perl's own t/ 527, lib 57, cpan-tests/modules 94; 15,768 promotions, 935,922 chain rows, 553,531 at-answers,
+23,518 postderef_qq answers): IDENTICAL.  corpus-diff identical across 111 files (silent drops 5, unchanged),
+emission-ab over lib 57 SAME, the three artifacts regenerated in scratch identical to the checked-in ones,
+`PCL_OPT=none` over the corpus 111 identical, the drop census equal to the blessed one, gate-set-scan base vs tree
+identical over 638 files.
+
+**Member 0 (#6741).**  `_promote_captured` asked, for every `my` name of a file, which named subs lie after the
+declaration in its extent by an `_elem_within` parent walk for every (sub, later statement) pair -- cubic.
+ONE index per segment (`_post_decl_index`: each sub's ancestors with the child on its path, the last segment
+index of each sub's chain) and `_post_decl_subs` reading it: the same subs in the same order (the argument is
+the comment above the helpers).  file-lexicals-subs 100/200/400: 3.62/22.11/151.64 -> 1.69/4.03/11.27 CPU s (k
+2.77 -> 1.55); B/Deparse.pm 22.23 -> 14.54 s.  Perl::Tidy::Formatter (confined, sampled): TIMEOUT at 105 s ->
+COMPLETES in 447.8 s; the task's "under 60 s" did not hold: what is left is the per-captured-declaration walks
+over every later statement (`_rewrite_var_uses` 47.6 %, `_hard_decl_count` 14.6 %, the eval-word find): #6801.
+
+**Member 1 (#6740).**  A fact's `_proto_shape_key` (a Data::Dumper) is computed once (`_fact_key`, a table per
+Environment that holds the fact).  The "no redundant fact" variant is not provably identical and was not taken.
+use-constant 300/600/1200: 22.77/53.24/176.34 -> 2.69/9.79/42.79 s; lib/Errno.pm 1.98 -> 0.71 s, lib/Fcntl.pm
+1.68 -> 0.79 s.  The chain is still rebuilt (sorted, relinked) at every registration of a name: k 2.05 -> #6800.
+
+**Member 2 (the postderef_qq reader).**  `_includes_before` keeps a block's `use` / `no` statements in a list
+made once per block and checked at each lookup like PPI's own position cache; the text is read at each lookup.
+stmts-print 750/1500/3000: 1.94/5.60/15.72 -> 1.50/3.61/9.14 s.  The other readers of the same walk shape (four
+package walkers, `presumed_features`, `re_pragma_at`) are all #6743's; nothing new filed.
+
+**Member 3 (#6742 step one).**  PExpr's reduction loop reads a term's op_info and operator name once per term.
+expr-concat 150/300/600: 0.39/0.80/2.67 -> 0.32/0.63/1.95 s (k unchanged at about 1.8: the scan is still one
+pass per reduction -- step two); Regexp::Common::zip (confined): 18.54 -> 15.13 s user, emission identical; its
+next wall is `CLForm::_flat` (36 %).
+
+**#6720, held:** its cell measured BEFORE on the tree: stmts-assign 1000/3000/10000 1.60/7.22/CAP (3 GB at
+10,000), stmts-sub 1.78/7.70/CAP; memory k 1.87.
+
+Guards: four mechanism rows in `Pl/t/parser2-02.t` (counters, no clock), each failing on the base.
+
+**Bars on the final tree** (logs in the worktree's `scratch/s552f/logs/`, each ending in heavy.sh's END line): the
+full sweep (`--jobs 4`; #6741 is promotion) TOTAL passing 18,842 (+0), GATE clean, drops 5 = the census, 0 new / 0
+fixed (two PARTIAL files are crash-file noise: their emission is byte-identical to the base's).  Filed: #6800 (the
+use-facts chain rebuilt per registration), #6801 (Formatter's next wall).
+
 ## Session s552c (Opus agent, 2026-12-19, launched by the reviewing session s552) -- THE namespace::clean LOAD CHAIN, the head of the CPAN-D census (#6634): an end-of-compile queue with B::Hooks::EndOfScope over it (member 1; #6645 by the prototype skip's own premise), Hash::Util::FieldHash in plain Perl (member 2), `goto &f` from an anonymous sub (member 3, #6600), a run statement before `__END__` (member 4, #6622), Package::Stash's backend over symbolic refs (member 5) the ternary-arm flat list found on its path (member 5b, #6680) and the no-strict bareword in every value position (member 6, #6695); generation v2-20700; rebased onto 928daf3d (MAIN-READY-151), c1609525 and 239f0b89
 
 **Member 1 (#6634, #6645): the end-of-compile queue and B::Hooks::EndOfScope.**  ONE runtime primitive,
