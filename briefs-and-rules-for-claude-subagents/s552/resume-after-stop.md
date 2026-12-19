@@ -50,15 +50,22 @@ heavy leg by heavy.sh's own exit, never by grepping its log; leave no background
    at the merge); the fix shape is #6725, which the owner decides with the reviewing session.  At the merge it is
    **MAIN-READY-155**; CLOSE-WITH-ROWS for #6704.
 2. **s552h** (the Mojolicious follow-up's RUNTIME half: #6485 #334 #6709 #6708) -- worktree
-   `.claude/worktrees/agent-a8c0568345e51bdf7`, based on main `4e64edf6`, generation **v2-21100**, ids 6840-6859
-   (6840-6843 used), brief `s552/s552h-prompt.md`, stop note `scratch/s552h/STOP.md`.  DONE and accepted with owed
-   items: all four members (the auto-require REMOVED ENTIRELY, ruled; `p-can` shares the method call's reader;
-   `next::method` / `next::can` / `maybe::next::method` in `lib/mro.pm`; a Lisp-defined function through a code
-   ref gets perl's spread argument list).  OWED, from the two rulings (STOP.md lists them): member 3 -- the die
-   names the caller's line, the C3 linearization cache, the spellings the frame table cannot see, the ns-mro and
-   ir-spec text, the mro companion runs; member 4 -- the population list of the Lisp-defined verdict, the bench
-   A/B (anoncall above 3 % = a cost flag); then the acceptance (the walk, the CPAN-D rows, the whole CPAN-D run)
-   and every bar of the brief.  It rebases AFTER s552e has merged.
+   `.claude/worktrees/agent-a8c0568345e51bdf7`, HEAD `ab575b0e` (WIP) on main `4e64edf6`, generation **v2-21100**,
+   ids 6840-6859 (6840-6845 used), brief `s552/s552h-prompt.md`, stop note `scratch/s552h/STOP.md`.  DONE and
+   accepted: all four members (the auto-require REMOVED ENTIRELY, ruled; `p-can` shares the method call's reader;
+   `next::method` / `next::can` / `maybe::next::method` in `lib/mro.pm`, the linearization cached per class: 6.6
+   -> 5.4 us a call against perl's 0.51, the lever is #6844; a Lisp-defined function through a code ref gets
+   perl's spread argument list -- its verdict PROVED BY POPULATION: 14 distinct functions over the gate, the
+   everyday battery and the walk, every one the runtime's).  THE WALK, taken twice: programs 01-10 = perl; 11
+   (Test::Mojo) differs by 6 rows "Connect timeout" (suspect: the Poll reactor's `steady_time`, not this batch's).
+   **A RULING IS OWED** (rule 12: a miss must die or work, never pick the wrong method): (a) a code ref to
+   `next::method` made OUTSIDE the renamed body picks the wrong method; the fix is written and NOT applied
+   (`scratch/s552h/pending/p3.pl`: a frame for any anonymous sub that calls through a code ref, +2.2 % of the
+   anonymous subs of the CPAN-D closure) -- apply it, or make that spelling die; (b) a named helper doing `goto
+   &next::method` is filed rare (#6845).  perl names ITS OWN mro.pm line in the "No next::method" die, so naming
+   lib/mro.pm is right (my item was wrong).  NOT TAKEN: the bench A/B (anoncall above 3 % = a cost flag), the
+   CPAN-D rows, the whole CPAN-D run, every bar of the brief.  Member 4's temporary instrument is a patch in
+   scratch, in no commit.  It rebases AFTER s552e has merged.
 3. **s552s** (the runtime scaling review, #6590; docs + tool, no fix, no number) -- worktree
    `.claude/worktrees/agent-a14550cbc06272b56`, HEAD `c2ad6f22` on main `a6a4fe53` (NOT rebased), ids 6780-6799
    (6780-6791 used), brief `s552/s552-scaling-review-prompt.md` "AT LAUNCH OF s552s", stop note
