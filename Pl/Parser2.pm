@@ -16402,9 +16402,15 @@ sub _gate_seam_my_shadow {
       next unless $block;
       next unless $live->{$s->content};
       # `state` has per-instance semantics driven by state_var_renames —
-      # renaming the token would bypass that machinery; always gate.
+      # renaming the token would bypass that machinery; always gate.  An
+      # array or hash takes the container blocker, the split the exception
+      # rename makes (#6643, s552b: `my @a` in an anonymous sub or a map
+      # block under a live `@a` was refused "non-scalar"); _rename_binding
+      # renames one binding's uses whatever the sigil.
       my $why = $w->content eq 'state' ? 'state'
-              : $self->_shadow_rename_blocker($block, $s, 'eval_ok');
+              : $s->content =~ /^\$/
+                ? $self->_shadow_rename_blocker($block, $s, 'eval_ok')
+                : $self->_state_container_blocker($block, $s, 'eval_ok');
       die "Parser2 TODO: my-shadow of live lexical " . $s->content
         . " inside fallback block ($why)\n" if $why;
       $self->_rename_binding($s,

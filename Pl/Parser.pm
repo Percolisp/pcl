@@ -9968,6 +9968,11 @@ sub module_import_effects {
 # of `use strict; use warnings; use utf8`) => `strict->import(); ...`.  (The
 # `experimental->import($_) for qw(...)` loop is NOT written out: Mojo::Base
 # runs it only for its `-signatures` flag, and conditions are not read.)
+# A TEXT rewrite, and by construction it does not see a loop variable other
+# than `$_`, a list held in an array (`$_->import for @PRAGMAS`), or
+# `->import` called with arguments in the loop.  Do not extend it spelling by
+# spelling: the next spelling that is needed is the signal to read the import
+# sub through the parser instead (not-supported.md ns-import-effect-conditions).
 sub _import_loops_unrolled {
   my ($c) = @_;
   # The block spelling `for (qw(...)) { $_->import }` -- also the module

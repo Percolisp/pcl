@@ -36,7 +36,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
-plan tests => 21;
+plan tests => 22;
 
 sub write_pl {
     my ($code) = @_;
@@ -243,6 +243,22 @@ PL
 # `0 2 1 5 4 6 3` (CL's stable-sort asking only "a < b?").
 is(run_cl(<<'PL'), "1 2 4 5 3 0 6 3\n", 'a file `my $b = 3` beside `sort { $a <=> $b }`: the block reads the lexical, in perl\'s merge-sort order (s545c, #5885)');
 my $b = 3; my @s = sort { $a <=> $b } (5, 1, 4, 2, 6, 3, 0); print "@s $b\n";
+PL
+
+# #6643 (s552b): a SEAM shadow of an ARRAY or a HASH -- a `my @a` / `my %h` in
+# an anonymous sub or a map block while the outer one is live -- was refused
+# "non-scalar" (the file did not compile: Sub::Exporter::Progressive's
+# `my ($self, @args) = @_` in a closure of a sub with the same line).  It is
+# renamed like a scalar now: its element, `$#`, slice and kv-slice uses, a
+# string eval inside the block, a nested re-declaration in an inner block and
+# closures made per map element each keep their own variable.  perl 5.40.3.
+is(run_cl(<<'PL'), "2 0\n2 2 3 b,2 b c | a,1\n101 11 212 22 | 1 2 3\n2 5 1 | 1 2 3\n1 0 1 0 0 2 0 2 0 0 | 1 2 3\n", 'seam shadows of an array and a hash: anon sub, map block, string eval, nested, closures (#6643)');
+sub mk { my ($self, @args) = @_; my $c = sub { my ($self, @args) = @_; return scalar @args }; return $c->(7, 8, 9) . " " . scalar(@args) }
+print mk(1), "\n";
+my %h = (a => 1); my $c = sub { my %h = (b => 2, c => 3); my @k = sort keys %h; return "$h{b} @h{qw(b c)} " . join(",", %h{b}) . " @k" }; print $c->(), " | ", join(",", %h), "\n";
+my @a = (1, 2, 3); my @r = map { my @a = ($_) x $_; "$a[0]$#a@a[0,-1]" . scalar(@a) } 1 .. 2; print "@r | @a\n";
+$c = sub { my @a = (4, 5); my $n; { my @a = (6); $n = scalar @a } return eval(q{scalar(@a) . " $a[1]"}) . " $n" }; print $c->(), " | @a\n";
+my @subs = map { my @a = ($_); sub { push @a, 0; "@a" } } 1 .. 2; print join(" ", map { $_->(), $_->() } @subs), " | @a\n";
 PL
 
 # ── RULE 12 (in-process, a real binder): a use the rewrite cannot reach, a

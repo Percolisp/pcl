@@ -6460,3 +6460,89 @@ literal, a family-10 hint, an AF_INET6 sockaddr) DIES at the call with a
 and the two error codes Linux does not define (`EAI_BADHINTS`,
 `EAI_PROTOCOL`) die at the call with perl's own texts, and any other unknown
 `Socket::NAME` dies as perl's AUTOLOAD does.
+
+---
+
+<a id="ns-import-effect-conditions"></a>
+## A module's import EFFECT is read off its source text: a condition around it is not (s552b, listed)
+
+A `use MODULE` can change how the CALLER's file is compiled: its `import` sub
+turns on a feature (`feature->import('signatures')`, #2872) or the utf8 pragma
+(`require utf8; utf8->import`, #6638; ir-spec §3.2g).  PCL compiles the whole
+file before any import runs, so it reads those effects off the module's
+SOURCE (`Pl::Parser::module_import_effects`), by the shape of the call.  What
+that reading does not see:
+
+* **A condition around the call.**  The call counts whatever decides it at run
+  time: `use Test2::V0 -no_utf8 => 1` (or `-no_pragmas`) still decodes the
+  file as UTF-8, and a module that turns utf8 (or a feature) on only for one
+  import argument, used without that argument, turns it on for PCL.  Probed
+  5.40.3: `length("é")` is 2 under perl, 1 under PCL in both.  These were right
+  before s552b by accident (nothing was read); they are the cost of reading
+  the ordinary unconditional case (Test2::V0's default).
+* **What is not spelled as a call**: a COMPUTED `$^H` (common::sense's
+  `$^H |= 0x...`), utf8 imported into another package
+  (`'utf8'->import::into($target)`, utf8::all, which also needs the XS
+  PerlIO::utf8_strict), a delegate called WITH arguments
+  (`Other->import(@list)`), a loop over anything but a literal `qw(...)` of
+  `$_->import`.  The file then stays octets (or the feature off).
+* **Two levels at most**: the module's own import and one no-argument
+  delegate's (Test2::V0 -> Test2::Plugin::UTF8).
+
+The exact answer is perl's own: the hint bits after the real import.  The
+place for it is the `--ask-perl-about-imports` flag (s552a), once it carries
+hints; extending the text reading spelling by spelling is not the way.
+
+<a id="ns-seam-shadow-brace"></a>
+## A `${x}` / `$#{a}` CODE brace of a name re-declared in an anonymous sub or a map block refuses the file (s552b, listed)
+
+`my @a = (1); my $c = sub { my @a = (1, 2); return $#{a} };` (and the scalar
+`my $x = 1; my $c = sub { my $x = 2; ${x} }`) does not transpile: `Parser2
+TODO: my-shadow of live lexical ... inside fallback block (brace-deref)`, the
+whole file (a module that holds it fails to load).  The re-declaration itself
+compiles since s552b for every sigil (#6643); only the CODE brace spelling of
+the name inside the block (not `"${x}"` in a string, which is renamed) keeps
+the old refusal.  Rare: the brace spelling of a plain name is uncommon.
+Measured s552b: the one rename (`_rename_binding`) reaches the brace (the
+binder records it, `via brace`), so with the `brace-deref` refusal taken out
+of the two blockers the shapes probed (`${x}`, `$#{a}`, `${a}[1]`, `@{a}[0,2]`,
+`%{h}`, `${h}{b}`) all answer as perl; taking it out is a change to the state,
+exception and re-read renames too, not made here.
+
+<a id="ns-qualified-beside-lexical"></a>
+## `${main::x}` beside a same-named lexical, and `$main::x` after `our $x; my $x` in one scope, read the lexical (s552b, listed)
+
+`our $x = "g"; my $c = sub { my $x = 2; $x . ${main::x} }` is `2g` in perl,
+`22` in PCL (the braced qualified spelling inside a block whose `my $x` was
+renamed); `our $x = "g"; my $x = 2; print $main::x` (the `my` re-declaring an
+`our` of the SAME scope) is `g` in perl, `2` in PCL.  `$main::x` inside the
+sub, and the same with the `my` in an inner block, are right.  Found by a
+probe beside #6643; rare spellings.
+
+<a id="ns-my-init-reads-inner"></a>
+## `my @x = ($x[0])` in an inner block reads the NEW `@x` (s552b, listed)
+
+perl's `my` is visible only AFTER its statement, so `my @x = (5); { my @x =
+($x[0], 1); print "<@x>" }` prints `<5 1>`; PCL's inner declaration's
+initialiser reads the new, empty `@x` (`< 1>`).  The scalar spelling (`my $x = $x + 1`) and
+a re-read of the whole array (`my @a = (@a, 1)`) are right (#2631, #4642).
+Found by a probe beside #6620 (s552b); differs on the base too; rare.
+
+<a id="ns-list-refgen-deref"></a>
+## `\(@$ar)` -- a reference to each element of a dereferenced array -- is one reference to the array (s552b, listed)
+
+`my @g = \(@$ar)` is a list of references to `$ar`'s elements in perl (`[1, 2]`
+gives two SCALAR references); PCL gives ONE reference to the array, as `\@$ar`
+would (the same under `local @a = \(@$ar)`).  `\(@a)` of a named array and
+`map { \$_ } @$ar` are right.  Found by a probe beside #6620 (s552b); differs
+on the base too; rare.
+
+<a id="ns-use-version-filetest"></a>
+## `use MODULE VERSION -X`: a one-letter file test after the version is a string (s552b, listed; #6661)
+
+`use M 1.2 -w` hands `import` the STRING `-w` (perl: the value of the file
+test `-w $_`); `use M 1.2 -f $0` dies `Undefined subroutine &main::f`.  PCL's
+PPI branch lexes `-w` after a Number as a minus and a word
+(`docs/ppi-upstream-bugs.md` §82).  The same list without a version, and
+every `-word` of two or more letters (`use M 1.2 -setup => 1`, #6644), are
+right.  Rare.
