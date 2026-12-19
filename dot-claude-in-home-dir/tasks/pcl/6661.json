@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FILED s552b (Opus 5.5 agent, 2026-12-19) from the reviewing session's probe of #6644 (~/pcl-agent-scratch/s552/review/p-b/b4.pl .. b6.pl, module lib/VM.pm there).  perl 5.40.3 vs PCL on s552b's tree (before #6644 every line handed 1.2 to import, so this is not a regression of a right answer):\n\n    use VM -w;            # perl, PCL: import()          (the file test of $_, false)\n    use VM 1.2 -w;        # perl: VERSION(1.2) import()  PCL: import(-w)\n    use VM 1.2 -e, 'a';   # perl: import(,a)             PCL: import(-e,a)\n    use VM 1.2 -f $0;     # perl: import(1)              PCL: dies Undefined subroutine &main::f called\n    use VM 1.2 -d => 1;   # perl, PCL: import(-d,1)      (`=>` quotes it)\n\nTHE CAUSE IS PPI'S TOKENIZATION (vendored pcl branch d4630fb3), token dumps:\n    use VM -w;       => Word<use> Word<VM> Operator<-w> Structure<;>\n    use VM 1.2 -w;   => Word<use> Word<VM> Number::Float<1.2> Operator<-> Word<w> Structure<;>\n    use VM 1.2 -f $0; => Word<use> Word<VM> Number::Float<1.2> Operator<-> Word<f> Magic<$0> Structure<;>\nAfter a Number PPI takes `-` as a binary minus, so the file-test operator is split; perl's toke.c force_version makes the version its own token and lexes the list from a fresh term position.  PCL skips exactly the version token (_use_import_arg_tokens) and parses what is left -- the split tokens.  By rule 13 this is a PPI bug (fix on the vendored branch: inside a `use MODULE NUMBER` include, the token after the version starts a term); the PPI program is CLOSED (docs/ppi-fix-at-source-s527.md 11) and the spelling is rare, so it is LISTED, not fixed: a PCL-side re-lex would be a new repair pass (parser-review-s525 section 5).  A `-word` of two or more letters is a string either way (perl reads `-foo` as \"-foo\"), which is why #6644's own spelling is right.",
+   "found_by" : "review probe",
+   "frequency" : "rare",
+   "frequency_reason" : "a module version followed by a one-letter file test as the first import argument is an unusual spelling; known only from a review probe (the same list without a version is right)",
+   "id" : "6661",
+   "status" : "pending",
+   "subject" : "LOUD / SILENT (rare): `use MODULE VERSION -X ...` with a one-letter FILE TEST after the version -- PPI lexes the `-` after the Number as a binary minus (`1.2 -w` = Number, Operator `-`, Word `w`), so the list reads the string \"-w\" (perl: the file test of $_) and `use M 1.2 -f $0` dies \"Undefined subroutine &main::f\"",
+   "triage" : "in",
+   "triage_reason" : "valid perl; a PPI mis-lex after a module version; silent for -w / -e, loud (dies) for -f FILE"
+}
