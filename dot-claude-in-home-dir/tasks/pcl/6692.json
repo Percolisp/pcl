@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FILED s552c (2026-12-19, Opus 5.5 agent, worktree agent-a34328e7e553e1082).  Reproducer of OUR OWN, perl 5.40.3 vs PCL:\n\n    no strict \"refs\";\n    BEGIN { print exists $Hash::{foo} ? 1 : 0, defined *{\"Hash::foo\"}{HASH} ? 1 : 0, defined *{\"Hash::bar\"}{ARRAY} ? 1 : 0, \"\\n\" }\n    { no warnings; %Hash::foo; @Hash::bar; }\n    # perl: 000    PCL: 111\n\nCAUSE (read, not reduced further -- the s552c cap): PCL declares a unit's package variables up front, before\nits BEGIN blocks run (rule 3's compile-time visibility: the declarations are in eval-when forms ahead of the\ncode), so a BEGIN-time question about a variable the compiler has not reached yet in perl's order finds it.\nPackage::Stash's get.t asks exactly that (`get_symbol('%foo')` in a BEGIN before `%Hash::foo;`).  Not tried:\nmoving declarations to their source position (every BEGIN-visible sub reads package variables).\n",
+   "found_by" : "s552c member 5 (Package-Stash-0.40's own t/get.t, the acceptance run)",
+   "frequency" : "rare",
+   "frequency_reason" : "only code that asks at BEGIN time whether a variable mentioned later in the same file exists; Package-Stash's own test is the one place met (no sample program)",
+   "id" : "6692",
+   "status" : "pending",
+   "subject" : "LISTED (rare): a package variable the file names LATER already exists at BEGIN time -- `BEGIN { exists $P::{foo} }` before `%P::foo` is compiled answers 1 (perl 0), and `*{\"P::foo\"}{HASH}` is defined; Package-Stash's own t/get.t rows 1, 5, 9 (\"got nothing yet\")",
+   "triage" : "in",
+   "triage_reason" : "a wrong answer, listed (not-supported.md ns-package-stash-pp, the acceptance paragraph); the compile model declares a file's package variables before its BEGIN blocks run"
+}

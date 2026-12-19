@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FILED s552c (2026-12-19, Opus 5.5 agent, worktree agent-a34328e7e553e1082).  Reproducer of OUR OWN, perl 5.40.3 vs PCL:\n\n    { package Q; BEGIN { 1 } our $x; }\n    print join(\",\", sort keys %Q::), \"\\n\";     # perl: BEGIN,x   PCL: x\n    BEGIN { 1 } print exists $main::{BEGIN} ? \"B\" : \"noB\", \"\\n\";   # perl: B   PCL: noB\n\nCAUSE: a BEGIN block is run by the compiler and leaves no sub behind in PCL (perl keeps a GV named BEGIN whose CV\nslot is freed after the block runs), so the view built from the CL package has no such key.  Not tried: a\nplaceholder key per package that compiled a BEGIN (the view would need to know the package's BEGIN blocks;\n`use` lines count too).  Listed in ns-live-stash-hashes' \"KEY SET\" list.\n",
+   "found_by" : "s552c member 5 (Package-Stash-0.40's own t/basic.t, the acceptance run)",
+   "frequency" : "rare",
+   "frequency_reason" : "only code that lists a whole stash and compares the set; met in Package-Stash's own test, in no sample program",
+   "id" : "6694",
+   "status" : "pending",
+   "subject" : "LISTED (rare): the stash view lists no `BEGIN` key -- perl's `keys %P::` holds BEGIN for a package with a BEGIN block (or a `use` inside it); Package::Stash's list_all_symbols differs; Package-Stash's own t/basic.t row 120",
+   "triage" : "in",
+   "triage_reason" : "a wrong answer in the stash view's key set; listed in not-supported.md ns-live-stash-hashes' key-set list"
+}
