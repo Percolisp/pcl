@@ -450,8 +450,9 @@ option C' written out for real: chunks as top-level functions, compiled, run,
 output compared; `MODE=count` over the population), `cfroom.lisp` /
 `cfwho.lisp` / `cfreal.lisp` / `cfdrop.lisp` (F2: compile-file probed after
 every form), `dxrepro/` (F2 in plain SBCL), `sprof*.lisp` (sb-sprof of SBCL's
-compile).  All on SBCL 2.6.0 unless marked; 2.5.2 is a core built in the
-install-matrix container.
+compile), `tapcmp.sh` (lifted vs emitted TAP, the sweep's way), `hole.sh` /
+`runcost.sh` / `rawcount.lisp` (5.3 choice 3).  All on SBCL 2.6.0 unless
+marked; 2.5.2 is a core built in the install-matrix container.
 
 ### 5.1 The map
 
@@ -572,9 +573,11 @@ the sweep runs a test (the sweep's own transpile, loaded by
 `perl-tests/`, once as emitted and once lifted), TAP row by row: identical,
 319 / 67 / 1,112 / 183 rows (local.t's 9 `not ok` the same in both).  No
 other lifted output was compared.  Over the population C' lifts ALL 2,007
-statements of the corpus's big lists, leaves no parent over K (the largest:
-8), needs no demotion; in named sub bodies over 4,000 chars (perl's lib 6
-subs, CPAN-D 1) it lifts 220 of 225 statements (5 kept: a mid-body `return`).
+statements of the corpus's big lists (none of them writes a raw lexical:
+the accumulator script, which does, is 5.3 choice 3), leaves no parent over
+K (the largest: 8), needs no demotion; in named sub bodies over 4,000 chars
+(perl's lib 6 subs, CPAN-D 1) it lifts 220 of 225 statements (5 kept: a
+mid-body `return`).
 Two rules came out of the count: the variable rule (5.3 choice 3) and the
 CLOSED-BLOCK rule -- a scope-headed statement that is not the last of its
 list is a closed `{ my ...; }` block (a declaration's scope runs to the end of
@@ -767,7 +770,7 @@ what it measured:
 | (A) promote the file-level `my` on a statement count | as N forms | a file-level raw counting loop 12x (0.024 -> 0.29 s: the lexical becomes a global cell, the ops generic); a sub-call loop 1.6x; no help inside a long sub or loop body | bench rows r1 r2 |
 | (B) the cheap policy on any form over K statements | regex-literals 300 4.22 -> 0.93 s, local.t 1.73 -> 0.42, arith.t 1.76 -> 0.51; for-modifiers and labels unchanged | 3.3x on everything in the form | chunk.lisp |
 | (C) chunks in place (`flet` + notinline) | regex 1.81 s at K=25, for-modifiers 1.94, labels 0.25; arith.t, local.t, ref.t nothing | 1.75x on a raw loop the chunk closes over | chunk.lisp: local functions stay in ONE SBCL component |
-| (C') chunks LIFTED to top-level functions of the lexicals they use | 3-8x less (5.2 F1's table), live rise 3-14x less | none under the variable rule (choice 3) | lift.lisp, the real emission |
+| (C') chunks LIFTED to top-level functions of the lexicals they use | 3-8x less (5.2 F1's table), live rise 3-14x less | none on a parent that keeps its raw loops; a raw loop the overflow moves into a chunk 1.5-2x (choice 3) | lift.lisp, the real emission |
 | (D) SBCL's analysis off (`*constraint-propagate*` NIL) | - | does not compile 7 of 16 bench rows; 3-4x slower where it does | 5.2 F5 |
 | SBCL's iteration limits | neutral on F1's forms | none | 5.2 F5 |
 
@@ -782,17 +785,70 @@ holding `next` / `last` / `redo` / `return` to a target outside it stays put.
 K: 25 measured; K = 50 loses 30-60 % of the gain and K = 100 about half (the
 proxy, leaves compiled apart).  Recommendation: K = 25.
 
-**3. What a chunk does with a raw lexical it WRITES** (r1 = a 5e6-step raw
-counting loop, r2 = a 2e6-call loop):
-- keep that statement in the parent (RAW=keep): r1 unchanged (0.021 s); over
-  the population it keeps 0 statements at file level and 5 of 225 in long sub
-  bodies;
-- pass it in and return it (`multiple-value-setq`, RAW=return): r1 0.021 ->
-  0.031-0.034 s (the chunk's parameters are untyped), r2 unchanged;
-- demote it to a box: r1 3.9x, r2 1.5x.
+**3. What a chunk does with a raw lexical it WRITES.**  A box, array, hash
+or code value is passed as the object, and a raw lexical only read is passed
+by value, under every rule.  The question is the statement that WRITES a raw
+lexical of the parent:
+- RAW=keep: the statement stays in the parent;
+- RAW=return: the lexical is passed in and returned (`multiple-value-setq`);
+  the chunk's parameter is untyped, so each write is a generic operation;
+- demotion: the lexical becomes a box (r1 3.9x, r2 1.5x; r1 = a 5e6-step raw
+  counting loop, r2 = a 2e6-call loop);
+- MIXED (the reviewing session's rule): a STRAIGHT-LINE statement that writes
+  a raw lexical is lifted as under return; a statement holding a LOOP that
+  writes one stays in the parent, unless the parent would still hold more
+  than K statements -- then those loops are lifted too, as under return (the
+  OVERFLOW).
 
-A box, array, hash or code value is passed as the object, and a raw lexical
-only read is passed by value, in every variant.  Recommendation: keep.
+*Keep cures the corpus and not the accumulator script.*  Every program C' was
+measured on above declares its counter `my $s = @ARGV` -- not a constant, so
+the counter is a BOX (Part 1's axes do it to stop constant folding; the
+for-modifiers 300 cell of 5.2 F1, 4.99 -> 0.74 s, ran under keep with a box
+counter) -- and the corpus's long lists write no raw lexical.  The
+accumulator script -- `my $total = 0;` at file level and many statements
+adding to it -- is raw, and keep lifts nothing of it.  The real lifted text
+(K = 25), run the way `%p-run-script-cached-1` runs a script: the text, then
+the exit build in the same image (`hole.sh`; every run printed perl's
+answer; the runs over 120 s were stopped by the cap):
+
+| program | its counter | keep | return | mixed |
+|---|---|---|---|---|
+| fm600: `my $s = @ARGV;` then 600 x `$s += $_ for @a;` | a box | lifts 602 of 602 (25 chunks): output at 1.14 s, the first run 2.5 s CPU (text 1.13, exit build 1.35) / 236 MB, the second run 0.01 s; today 316 s, then exit status 1 | the same text | the same text |
+| fm600r: `my $s = 0;` then the same 600 | raw; every statement a loop that writes it | lifts 1 (the print): no output in 120 s | lifts 602 (25 chunks): output at 1.61 s, the first run 3.5 s / 229 MB, the second 0.02 s | the parent would keep 600 loops: the overflow lifts them -- the same text as return |
+| counter-literal 478: `my $s = 0;` then 478 x `$s += I;` | raw; straight-line | lifts 1: no output in 120 s | 479 in 20 chunks: output at 0.21 s, the first run 0.36 s / 94 MB, the second 0.02 s | the same text as return |
+| r1M: 30 x `$s += I;` then r1's loop | raw | lifts 1 of 32 | lifts all 32, the loop in a chunk | lifts the 30, the loop stays in the parent |
+| r1O: 30 small raw loops then r1's loop | raw; 31 loops | lifts 1 of 32 | lifts all 32 | the overflow: the same text as return |
+
+*The run cost* (`runcost.sh`: each program's three texts in ONE image,
+called in turn, min of 11, two rounds; a loaded box -- load 11 of 16 cores,
+so the two rounds and two identical texts differ by up to 25 %): r1M keep
+0.031-0.035 s, mixed 0.030-0.032 (its loop is keep's code), return
+0.047-0.048; r1O keep 0.028-0.030, return and mixed (one text) 0.045-0.057;
+r1 forced into chunks at K = 1, keep 0.033-0.042, return and mixed (one text)
+0.056-0.078.  On a quieter box earlier (`drun2.log`, min of 3) r1 at K = 1
+was 0.021 under keep and 0.031-0.034 under return.  So a raw loop
+run inside a chunk costs 1.5-2x; a straight-line write in a chunk costs
+nothing measurable (r1M's 30, once each).
+
+*Who writes a raw lexical* (`rawcount.lisp` over the 211 files of 5.2 F1):
+70 statements of file-level lists in 14 files (12 of them hold a loop) and 330
+statements of named sub bodies in 94 files (123 hold a loop).  Inside a list
+of more than K statements: only chars.t's 33 `$c = "\cA";` (in one
+67-statement list, a form under 4,000 characters); the 222 statements of sub
+bodies over K write none.  So keep and
+mixed lift the same 2,227 of the 2,232 statements of the population's big
+lists, with no overflow: the population does not hold the accumulator script,
+and the rule is chosen on the programs above.
+
+Recommendation: MIXED.  Keep leaves the accumulator script -- ordinary script
+style -- in the one function (no output in 120 s at 478 or 600 statements);
+return cures it but puts every raw loop into a chunk; mixed cures it too
+(the same texts as return on counter-literal 478, fm600r and r1O) and keeps a
+raw loop typed in the parent while the parent fits in K.  What it costs:
+nothing where the parent fits in K (r1M); where it does not, the overflow
+moves every raw-writing loop of that list into a chunk, 1.5-2x on the loop
+(r1O, fm600r).  Not measured: an overflow that lifts only as many loops as
+the parent needs to fit in K.
 
 **4. What C' retires.**  The promotion triggers (`$RUN_NEST_MAX`,
 `$NLX_MAX`), the #6154 bare-block split retry and the cheap policy over 64k
