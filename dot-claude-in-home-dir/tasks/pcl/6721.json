@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FILED s552e (2026-12-19, Opus 5.5 agent, worktree agent-a9fea2894e0e5c509), found by #6704's acceptance generator\n(`package PN; our $x = N; sub f { local $x = $x + 1; return $x } PN::f();` x 400): `./pcl` run 1 prints \"done\", run 2\n(the compiled script) dies with a Lisp backtrace -- base 928daf3d and the s552e tree alike (NOT #6704's):\n\n    Unhandled type-error ... The value 256 is not of type (unsigned-byte 8)\n    0: (SB-IMPL::HASHSET-%INSERT #<SB-IMPL::ROBINHOOD-HASHSET (LAMBDA (SB-C::A SB-C::B) :IN SB-C::MAKE-FUN-NAME-HASHSET)\n        255/512 keys, psl=255 ...> ...)\n    1: (SB-C:%COMPILER-DEFUN |p257|::PL-F ...)   ... (PCL::%P-LOAD-MODULE-FASL #P\".../scripts/....fasl\")\n\nTHE CAUSE IS SBCL'S (the cheap discriminating measurement, taken): a function name's hash in the compiler's fun-name\nhashset is its symbol NAME's, so N functions of the SAME name in N packages all collide, and the robin-hood probe\nlength overflows its (unsigned-byte 8) at 256.  Plain SBCL, no PCL: a file of 300 x `(defpackage \"QN\" (:use :cl))\n(in-package \"QN\") (defun f () N)` -> `compile-file` dies with the same type-error on SBCL 2.6.0 AND 2.5.2 (the\nfloor); the same 300 with DISTINCT names (`fN`) compiles; the 300 same-named defuns in 300 SEPARATE files compile\nand load into one image; loading the one file as SOURCE works.  So the limit is per COMPILED FILE.\nPCL: `package PN; sub f { N }` x N -- N = 250 runs both runs; N = 260 and 300: run 2 dies (scratch/s552e/hs/).\n(The 4,000-package `local` generator printed its output and exited 1 with no message on both runs, s552e tree --\nnot discriminated: base halts there for #6704; the 1,000-package one exits 0 on both trees.)\n\nWHO MEETS IT: ONE file (a script or a module) holding more than 255 packages that each define a sub of the same\nname (`new`, `import`, `f`) -- generated code, a big single-file program.  Loud: a crash with a backtrace on the\nSECOND run (the compiled one), not tidy.\nTHE NEXT MEASUREMENT (not taken): whether PCL can split such a file's compiled top level (or name the defuns\nuniquely: the symbol is per package already, the hash is not) -- or an upstream SBCL report (the psl field width).\n",
+   "found_by" : "bar",
+   "frequency" : "rare",
+   "frequency_reason" : "needs more than 255 packages with a same-named sub in ONE file (generated code); separate files are fine",
+   "id" : "6721",
+   "status" : "pending",
+   "subject" : "LOUD (rare): one file defining a sub of the SAME name in more than 255 packages dies on its SECOND (compiled) run -- SBCL's compiler fun-name hashset overflows its probe length at 256 (plain SBCL 2.5.2 and 2.6.0 reproduce it with 300 same-named defuns in one compile-file)",
+   "triage" : "in",
+   "triage_reason" : "valid perl (many packages in one file, each with `sub f`); the compiled run crashes with a Lisp backtrace"
+}

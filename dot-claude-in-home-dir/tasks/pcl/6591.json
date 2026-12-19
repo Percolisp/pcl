@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FILED s552c (2026-12-19, Opus 5.5 agent, worktree agent-a34328e7e553e1082), id from the reviewing session's range; the next cause of the row once #6695 let the file past Moo's `isa => Bool` (it died at load before).\n\nThe program (scratch/s552c/p/m6/lzw/lzw24.pl: the subtest alone, the distribution's lib and closure by `use lib`; REPEAT is the subtest's repeat count, 15,000 = 6,705,000 bytes):\n\n    my $c = Compress::LZW::Compressor->new(max_code_size => 24);\n    my $d = Compress::LZW::Decompressor->new;\n    my $comp = $c->compress($testdata x $repeat);\n    my $ok = $d->decompress($comp) eq $testdata x $repeat;\n\nIn the run (CPAN-D acceptance, scratch/s552c/accept2, confined, the tree f0deef71): subtests 1-4 pass as perl's, then `# Test data size: 6705000` and the 60 s clock kills it (TIMEOUT).\n\nTHE NUMBERS (perl's time for the same subtest, PCL's with the clock off capped at ten minutes, the profile's top five): @@NUMBERS@@\n\nThis goes to the RUNTIME part of the scaling review (#6590), not to a batch of its own.\n",
+   "found_by" : "s552c member 6's re-run of the rows keyed #6695 (Compress-LZW t/30_options.t)",
+   "frequency" : "rare",
+   "frequency_reason" : "@@FREQ@@",
+   "id" : "6591",
+   "status" : "pending",
+   "subject" : "LOUD (TIME): CPAN-D's Compress-LZW t/30_options.t passes its first four subtests and is killed by the corpus tool's 60 s clock inside the 24-bit subtest -- a pure-Perl LZW compress + decompress of 6,705,000 bytes (a per-byte `substr` / hash loop on a Moo object); goes to the runtime part of the scaling review (#6590)",
+   "triage" : "in",
+   "triage_reason" : "LOUD (time): the file is killed, nothing is silently wrong"
+}
