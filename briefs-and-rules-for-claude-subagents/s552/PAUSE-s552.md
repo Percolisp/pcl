@@ -613,3 +613,23 @@
   status); corrected and pushed a minute later; the CI run of the first of the two pushes may be red on that guard.
   RULE FOR ME: a guard's exit status is read from `$?` into a file, never through a pipe.
 * Worktrees of s552p and s552q: archive both with `archive-wt.sh` once the gate above has passed.
+
+## 17:25  s552c MERGED = MAIN-READY-152 (code 946f1179, v2-20700); s552f LAUNCHED; the gates passed
+* s552c: rebased (one conflict: DECIDED's top sections, both kept), fast-forwarded; #6501 #6600 #6622 #6634 #6645
+  #6680 #6695 closed.  MERGE GATE `merge-gate-152.log` END rc=0 17:18:12: **382 files / 13,078 rows PASS**, ROSETTA
+  626 (row recorded), EVERYDAY 116 twice (row recorded) -- both history rows written this time (#6587's pre-run
+  commit worked).  This gate also covers s552q's merge (documents and the tool).  CPAN-D 41 -> 49 of 94 (files 193 ->
+  227 of 372).  Triage: 4 ordinary (#1718 #6485 #6592 #6708) + 131 rare.  Cost flags in REFERENCE (two lines).
+  #6595 = a rare silent wrong the batch INTRODUCES (a computed-name glob install at run time + the same name as a
+  bareword string; 0 of 14,435 files); one design with #6594 (a per-unit snapshot at the end of the compile phase).
+* Worktrees of s552p and s552q archived and removed (264 MB + 116 MB in wt-archive).  s552c's: archive next.
+* **s552f LAUNCHED 17:00** (agent `a1be901cba1d19248`; ids 6800-6819; no generation): #6741, #6740, the postderef_qq
+  walk, #6742 step one.  **#6720 HELD** out of it (statement lowering = the code generator; the owner's word) -- it
+  joins on the owner's word.
+* s552d (resumed, rebased onto -152; three conflicts, unions kept): #6485's experiment moved nothing; its board run
+  found A REGRESSION ON MAIN: IO-Compress 192 rows / 44 files abort on "Compress::Raw::Zlib version 2.214
+  required--this is only version 2.212" (s550f's 6e23295a, merged after round s551r) -- a task is being filed in
+  its range; FOR THE ROUND.  Ruling owed back from it: the stale-cache test decides its generation bump.
+* s552e: bench done 17:04; feread3 +7.5..9.9 % and listcopy +5.6..8.3 % in all three rounds, five rows faster;
+  its hypothesis is code placement; I asked for a THIRD core (the base + dead weight of the same size at the same
+  places) to decide.  Then rebase onto -152 and the full gate.

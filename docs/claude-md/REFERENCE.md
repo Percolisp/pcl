@@ -682,6 +682,8 @@ The measurement behind each line is in `docs/session-log.md` at that batch's mer
 - Line tracking (on by default since s543a): a median +0.8 % on the bench, the counting loops +16 % (#5103), +11 %
   emitted text (`docs/caller-implementation.md` "What it costs").
 - s552b: a `for (A..B)` topic loop whose body calls code binds `$_` boxed, not raw -- a method named like an allowlisted builtin +14.2 %, a call inside an interpolation +8.7 %, a readline +8.8 % an iteration (#6641, #6660; a readline can call a tied READLINE, so it stays refused).
+- s552c: a no-strict bareword the compiler cannot place, in a value position, asks the image at every evaluation -- `(..., foo)` +67 %, `$x . foo` +91 % an iteration (one `p-bareword-value` ~220 ns, a string literal ~4.5 ns; #6594, one design with #6595).
+- s552c: a `?:` arm / `&&` `||` right side holding a list, in LIST context, is flattened -- `scalar(f($c ? (@a, @b) : ()))` +20 %, `for ($c ? (@a, @b) : ())` +16 %, `f($c && (@a, 4))` +19 % (the values are perl's now; #6680).
 
 ## Key Files to Read: the Semantic Deep-Dives
 
