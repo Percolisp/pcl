@@ -1653,3 +1653,24 @@ Mojolicious application to run without stand-ins:
 Steps 1-10 were reached on the rebased tree (928daf3d).  Steps 9 and later ran with the TLS limit raised by hand.
 The compile time of a cold module cache is large: about 150 Mojolicious files compile in two to three runs of
 110 s each.
+
+**THE WALK RE-TAKEN on the tree rebased on MAIN-READY-152 (s552c's must-win Hash::Util::FieldHash, B::Hooks::EndOfScope
+and Package::Stash::PP merged; 2026-12-19, `scratch/s552d/m4/walk5.sh`).**
+- With every stand-in of run 5 except s551f's FieldHash, all eleven programs have perl's stdout and exit status,
+  on the warm run and on the measured one.  s552c's shim takes the stand-in's place.
+- With NO stand-in at all, 01 02 03 05 06 are identical.  The others fail as follows:
+  - 04 Mojo::JSON stops at #6706.
+  - 07 Mojo::IOLoop stops at #6485 ("Undefined subroutine &Mojo::Reactor::EV::new").
+  - 08 Mojo::UserAgent stops at 07's failure, through "Attempt to reload Mojo/IOLoop.pm".
+  - 09, 10 and 11 stop at #334 ("Can't locate object method "" via package "Mojolicious"").
+- **THE WALK'S HEAD IS NOW #6706, #6485 and #334**: the brief after s552d.  #6704 (s552e) is not reached without
+  stand-ins, because #334 stops the load first.  The rest of the order stands: #6709, #2610 (below), #6707, #6708 and #1718 (the two silent ones),
+  #6710.
+- **STEP 12 RE-CHECKED without its Poll.pm stand-in** (#6695 merged with s552c).  07 Mojo::IOLoop is identical in 4 s:
+  `$min - steady_time` now calls.  11 Test::Mojo fails all six (`# Connect timeout`).  The cause is Mojo/Reactor/Poll.pm lines 14
+  and 135, `steady_time + $after`.  Mojo::Util installs `steady_time` with an EMPTY prototype through `monkey_patch` at
+  run time.  The static parse cannot know that prototype, so it reads a list-operator call that takes `+$after` as its
+  argument, and every timer's deadline is "now".  This is #2610, announced on stderr ("installed a sub with
+  prototype () (the parse gave that call arguments").  So the stand-in stays, keyed #2610 now, not #6695.
+  Whether the opt-in `pcl --ask-perl-about-imports` (s552a) answers it was not measured: its first run recompiles
+  every module and timed out at 110 s.  The probe was stopped to keep the box free for the exclusive leg.
