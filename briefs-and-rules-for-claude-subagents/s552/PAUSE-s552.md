@@ -134,3 +134,11 @@
 * RULED: shortest first -- s551f's legs, then the hour (the other order would hold a 20-minute run and the census
   behind a 65-minute one; the next fix brief waits on the census).  s551c queues the hour when it sees
   `s551f-onerun` holding the slots; s551f messages me at the run's end.
+
+## 02:16  s551f's ONE RUN ENDED: **CPAN-D 38 of 94 distributions (40.4 %); files 188 of 372**
+* On MAIN-READY-148 (`95819ac3`, v2-20400); Moo stratum 10 of 34, other 28 of 60; one distribution drifted
+  (Algorithm-CheckDigits, 10 files); the Rosetta proof on the same tree 626 of 650.  The number was written down before
+  any differing file was opened.  KIND 3 (no dependencies) stands at 77.8 %: code that LOADS OTHER CPAN CODE is the
+  weakest kind measured so far, by a wide margin -- the census (184 files to classify) picks the next fix briefs.
+* s551c's HOUR starts behind it (queued 01:29:37); s552a's first heavy leg waits the hour out (told); CI green on the
+  -148 push (run 50405063157).
