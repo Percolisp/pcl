@@ -4634,7 +4634,14 @@ sub gen_ternary {
 # spreads one level (a call's arguments, join, map, grep, sort, push, print):
 # `join " ", $c ? (@a, @b) : ()` joined ARRAY(0x..)s.  The flattening rule is
 # gen_comma_form's LIST arm: a list whose every element is provably one scalar
-# stays a vector, any other goes through p-flatten-args.
+# stays a vector, any other goes through p-flatten-args.  "Provably one scalar"
+# is the STRONGER existing proof, _push_item_is_scalar (a literal, a string, a
+# `$` variable or element, a constructor, a scalar operator, `(ONE such)`), plus
+# a ternary of two such (_list_operand_is_scalar) -- so `f($a ? 1 : ($b ? 2 :
+# 3))` and `("$_<", "$_>")` keep the vector and only an arm holding an array, a
+# hash, a slice, a call or `wantarray` pays the flatten.  (gen_comma_form keeps
+# _node_is_definitely_scalar: widening that one moves emission corpus-wide,
+# #1141's own optimization.)
 sub _flat_list_operand_form {
   my ($self, $node_id, $ctx, $form) = @_;
   return $form if !defined $ctx || $ctx != LIST_CTX;
@@ -4642,8 +4649,23 @@ sub _flat_list_operand_form {
   my $node = $self->expr_o->get_a_node($node_id);
   return $form if !$self->expr_o->is_internal_node_type($node) || ($node->{type} // '') ne 'tree_val';
   my $kids = $self->expr_o->get_node_children($node_id);
-  return $form if !grep { !$self->_node_is_definitely_scalar($_) } @$kids;
+  return $form if !grep { !$self->_list_operand_is_scalar($_) } @$kids;
   return ['p-flatten-args', ['list', 'list', @$form[1 .. $#$form]]];
+}
+
+# Provably ONE scalar as an element of a list operand: _push_item_is_scalar, or
+# a ternary whose BOTH arms are (kept here, not in _push_item_is_scalar, whose
+# other consumers -- push's fast path, local's one-scalar value -- decline a
+# ternary on purpose).
+sub _list_operand_is_scalar {
+  my ($self, $id) = @_;
+  my $n = $self->expr_o->get_a_node($id);
+  if ($self->expr_o->is_internal_node_type($n) && ($n->{type} // '') eq 'ternary') {
+    my $k = $self->expr_o->get_node_children($id) || [];
+    return @$k == 3 && $self->_list_operand_is_scalar($k->[1])
+                    && $self->_list_operand_is_scalar($k->[2]) ? 1 : 0;
+  }
+  return $self->_push_item_is_scalar($id) ? 1 : 0;
 }
 
 

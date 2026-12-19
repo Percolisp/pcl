@@ -4042,8 +4042,11 @@ rule, through ONE helper, `_flat_list_operand_form`), never the `(vector @a
 @b)` list temp the paren list lowers to elsewhere (right only where the
 consumer flattens deeply: a list assignment, `foreach`): `join " ", $c ?
 (@a, @b) : ()` joined `ARRAY(0x..)`s, and `for ($c ? (@a) : ())` aliased
-nothing.  An operand of provable scalars stays a vector; SCALAR and INHERIT
-contexts are untouched (the comma operator's last element; the tail's own
+nothing.  An operand of provable scalars stays a vector -- "provably one
+scalar" is `_push_item_is_scalar` (a literal, a string, a `$` variable or
+element, a constructor, a scalar operator, `(ONE such)`) or a ternary of two
+such, so `f($a ? 1 : ($b ? 2 : 3))` and `("$_<", "$_>")` pay nothing; SCALAR
+and INHERIT contexts are untouched (the comma operator's last element; the tail's own
 `*wantarray*` dispatch):
 
 ```lisp
