@@ -3232,6 +3232,56 @@
   "True while a required file (a module, an extension) is being loaded:
    its (p-run-compile-phase-blocks) is a UNIT boundary, not the program's.")
 
+;;; THE END-OF-COMPILE QUEUE (task #6634, s552c; ir-spec 9.0a "The
+;;; end-of-compile queue").  Code a running program hands to
+;;; builtin::queue_end_of_compile(CODE) runs when the unit COMPILING NOW has
+;;; compiled: at that unit's boundary, OLDEST FIRST, before its UNITCHECK
+;;; blocks -- perl's order for a scope-end hook, probed with the real
+;;; B::Hooks::EndOfScope (pure-Perl mode): hooks run in registration order,
+;;; all before the file's UNITCHECK blocks.  "Compiling now" is dynamic, as
+;;; perl's %^H is: a module's `import` reached by `use`, and a used module's
+;;; own RUN phase, run while the IMPORTING file is compiling, so their hooks
+;;; are that file's (probed: a run-time `on_scope_end` in a used module's body
+;;; fires at the end of the file holding the `use` line).  So each unit's
+;;; queue knows the queue it was opened inside: at its boundary it drains and
+;;; hands the rest of its load to that OUTER queue, and the main program's
+;;; outer is :CLOSED -- a hook queued at run time never runs (perl's
+;;; pure-Perl implementation never runs a run-time registration either).
+;;; %p-load-unit opens the queue of a required file; a module fasl build's
+;;; compile pass, whose `use` imports run again when the fasl loads, queues
+;;; into a discarded one (%p-build-module-fasl-1).  A string eval is no unit
+;;; here: what it queues goes to the unit compiling around it, or nowhere
+;;; (not-supported ns-scope-end-is-unit-end).  lib/B/Hooks/EndOfScope.pm
+;;; stands on it.
+(defun %p-new-end-of-compile-queue (outer)
+  "A fresh end-of-compile queue: (HOOKS . OUTER), HOOKS newest first."
+  (cons nil outer))
+
+(defvar *p-end-of-compile-hooks* (%p-new-end-of-compile-queue :closed)
+  "The end-of-compile queue of the unit compiling now, or :CLOSED when none
+   is (the main program's boundary has passed).")
+
+(defun %p-queue-end-of-compile (code)
+  "builtin::queue_end_of_compile(CODE): queue CODE for the unit compiling now;
+   1 when queued, undef when no unit is compiling (CODE then never runs)."
+  (let ((q *p-end-of-compile-hooks*))
+    (if (consp q)
+        (progn (push code (car q)) 1)
+        *p-undef*)))
+
+(defun %p-run-end-of-compile-hooks ()
+  "The unit's boundary: run its end-of-compile queue oldest first -- a hook
+   queued by a hook runs too -- in void context; the rest of the unit's load
+   queues into the OUTER queue."
+  (let ((q *p-end-of-compile-hooks*))
+    (when (consp q)
+      (loop while (car q)
+            do (let ((hooks (reverse (car q))))
+                 (setf (car q) nil)
+                 (let ((*wantarray* :void))
+                   (dolist (h hooks) (p-funcall-ref h)))))
+      (setf *p-end-of-compile-hooks* (cdr q)))))
+
 (defun %p-load-unit (thunk)
   "Call THUNK (the load of one required file) with the unit's own phase
    queues; see the note above *p-unit-load*."
@@ -3241,6 +3291,8 @@
   (let (check init)
     (unwind-protect
          (let ((*p-unit-load* t) (*unitcheck-blocks* nil) (*p-class-snapshot* nil)
+               (*p-end-of-compile-hooks*
+                (%p-new-end-of-compile-queue *p-end-of-compile-hooks*))
                (*check-blocks* nil) (*init-blocks* nil))
            (unwind-protect (funcall thunk)
              (setf check *check-blocks* init *init-blocks*)))
@@ -3268,10 +3320,12 @@
    and not when the file stops at `__END__` / `__DATA__` (no EOF read): both
    keep the errno, as here."
   (when *p-unit-load*
+    (%p-run-end-of-compile-hooks)
     (loop while *unitcheck-blocks* do (funcall (pop *unitcheck-blocks*)))
     (return-from p-run-compile-phase-blocks nil))
   (unless (or *p-main-data-section* (equal (to-string (symbol-value (quote $0))) "-e"))
     (%p-set-errno 0))
+  (%p-run-end-of-compile-hooks)
   (loop while *unitcheck-blocks* do (funcall (pop *unitcheck-blocks*)))
   (setf |${^GLOBAL_PHASE}| "CHECK")
   (%p-drain-compile-blocks)
@@ -31530,7 +31584,7 @@ would consume, so it dies naming the stream (rule 12)."
    derived from it AT CALL TIME, never resolved at load time.")
 (push (lambda () (setf *pcl-cache-dir* (%p-default-cache-dir)))
       sb-ext:*init-hooks*)
-(defparameter *pcl-cache-generation* "v2-20600"
+(defparameter *pcl-cache-generation* "v2-20700"
   "Mixed into cache paths together with the effective pipeline; bump on any
    codegen change that invalidates cached module transpiles (pipeline flips,
    major emission changes).")
@@ -33511,6 +33565,11 @@ would consume, so it dies naming the stream (rule 12)."
     (handler-case
         (multiple-value-bind (out warnings-p failure-p)
             (let ((*pcl-fasl-build* t)
+                  ;; The compile pass runs the module's `use` imports (they
+                  ;; run again when the fasl loads); an import that queues an
+                  ;; end-of-compile hook (on_scope_end) queues it here, into a
+                  ;; queue no boundary drains -- the load queues it once (#6634).
+                  (*p-end-of-compile-hooks* (%p-new-end-of-compile-queue :closed))
                   (*compile-verbose* nil)
                   (*compile-print* nil)
                   ;; A module load is invisible in perl, so its COMPILATION
@@ -38998,6 +39057,9 @@ would consume, so it dies naming the stream (rule 12)."
     (def "BASE64_DECODE" #'%p-base64-decode)
     ;; A deep copy of a value graph (#4989): (COPY, CLASS...) or ().
     (def "DEEP_COPY" #'%p-deep-copy)
+    ;; Queue CODE to run when the unit compiling now has compiled (#6634):
+    ;; 1, or undef when no unit is compiling.  lib/B/Hooks/EndOfScope.pm.
+    (def "QUEUE_END_OF_COMPILE" #'%p-queue-end-of-compile)
     ;; bsd_glob(3), the engine CORE::glob runs with the csh flags (#3160):
     ;; builtin::bsd_glob(PATTERN, FLAGNAME...) -> (STATUS, MATCH...), STATUS
     ;; 0 or GLOB_ABEND's -2.  lib/File/Glob.pm owns the GLOB_* numbers.

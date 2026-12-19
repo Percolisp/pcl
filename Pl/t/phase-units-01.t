@@ -190,4 +190,57 @@ row('a module\'s CHECK / INIT / END run in its package; a string eval in END wor
 run(q{p07.pl});
 row('... and from the cached fasl', q{p07.pl}, $p07, '', 0);
 
+# THE END-OF-COMPILE QUEUE (s552c, #6634; ir-spec 9.0a): PCL's own
+# B::Hooks::EndOfScope queues `on_scope_end` blocks for the unit COMPILING
+# NOW.  They run at its boundary, oldest first, before its UNITCHECK blocks; a
+# dying one warns and the rest run; a used module's BEGIN-time hook runs at
+# ITS end, its import's and its run phase's at the end of the file holding
+# the `use` line; a module required at run time has its own; a run-time
+# registration never runs.  Expected output probed with the REAL
+# B::Hooks::EndOfScope 0.28 (pure-Perl mode) under perl 5.40.3.  INVERSE: on
+# c23e4115 there is no B::Hooks::EndOfScope (the real one never fires: the
+# load dies on Hash::Util::FieldHash, #6634).  The cached run is the guard of
+# the module fasl build: its compile pass runs `use HookA`'s import again,
+# and that hook must not be queued twice.
+put('lib/HookA.pm', <<'PM');
+package HookA;
+use B::Hooks::EndOfScope;
+sub import { my $c = caller; on_scope_end { print "hook for $c\n" } }
+BEGIN { on_scope_end { print "HookA compiled\n" } }
+UNITCHECK { print "HookA unitcheck\n" }
+on_scope_end { print "run phase A\n" };
+print "HookA run\n";
+1;
+PM
+put('lib/HookB.pm', <<'PM');
+package HookB;
+use B::Hooks::EndOfScope 'on_scope_end';
+BEGIN { on_scope_end { print "HookB compiled\n" } }
+print "HookB run\n";
+1;
+PM
+put('p08.pl', <<'PL');
+use lib 'lib';
+use B::Hooks::EndOfScope;
+BEGIN { on_scope_end { print "main hook 1\n" }; on_scope_end { die "boom\n" }; on_scope_end { print "main hook 3\n" } }
+UNITCHECK { print "main unitcheck\n" }
+use HookA;
+BEGIN { print "after use HookA\n" }
+print "run\n";
+require HookB;
+on_scope_end { print "never main\n" };
+print "end\n";
+PL
+my $p08 = "HookA compiled\nHookA unitcheck\nHookA run\nafter use HookA\nmain hook 1\nmain hook 3\n"
+        . "run phase A\nhook for main\nmain unitcheck\nrun\nHookB compiled\nHookB run\nend\n";
+my $p08_err = qr/\AA scope-end callback raised an exception, which can not be propagated when B::Hooks::EndOfScope operates in pure-perl mode\..*\n\nboom\n/s;
+SKIP: {
+    skip 'the perl oracle has no B::Hooks::EndOfScope', 2
+        if $pcl eq 'perl' && !eval { require B::Hooks::EndOfScope; 1 };
+    row(q{on_scope_end: at the unit's end, oldest first, before UNITCHECK; a used module's run phase queues for the user (#6634)},
+        q{--no-cache p08.pl}, $p08, $p08_err, 0);
+    run(q{p08.pl});
+    row('... and from the cached fasl: the fasl build queues nothing twice', q{p08.pl}, $p08, $p08_err, 0);
+}
+
 done_testing();

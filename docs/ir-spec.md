@@ -7279,6 +7279,32 @@ itself is warnings-gated and absent).  Example, probed:
 boundary runs the program's CHECK blocks at its first module's boundary, which
 is how `pcl -c` said `syntax OK` before a later `use` could fail.
 
+**The end-of-compile queue** (normative, s552c, task #6634).  Beside the
+UNITCHECK queue every unit has a queue of code to run when it has compiled:
+`builtin::queue_end_of_compile(CODE)` (`%p-queue-end-of-compile`) puts CODE
+on the queue of the unit COMPILING NOW and answers 1, or answers undef when
+no unit is compiling, and CODE then never runs.  The unit's boundary
+(`p-run-compile-phase-blocks`, `%p-run-end-of-compile-hooks`) runs its queue
+OLDEST FIRST, in void context, before its UNITCHECK blocks; code queued by
+that code runs too.  "Compiling now" is dynamic, as perl's `%^H` is: a
+module's `import` reached by `use`, and a used module's own run phase, run
+while the IMPORTING file compiles, so what they queue is that file's.  Each
+queue therefore knows the queue it was opened inside (`%p-load-unit` opens
+it, `(HOOKS . OUTER)`), and its boundary hands the rest of the unit's load
+to OUTER; the main program's outer is `:closed`, so code queued at run time
+-- a module required at run time, after its own boundary, included -- never
+runs.  A module fasl build's compile pass, whose `use` imports run again
+when the fasl loads, queues into a discarded queue.  A string eval is no
+unit: what it queues goes to the unit compiling around it, or nowhere.
+Probed against the real B::Hooks::EndOfScope 0.28 in its pure-Perl mode
+(perl 5.40.3): `BEGIN { on_scope_end {A}; on_scope_end {B} } UNITCHECK {U}`
+runs A B U; a run-time `on_scope_end` in a `use`d module's body runs at the
+end of the file holding the `use` line, in registration order with that
+file's own hooks and the one its `import` queues.  perl runs such code when the
+innermost LEXICAL scope being compiled ends, PCL when the unit ends
+(not-supported ns-scope-end-is-unit-end); `lib/B/Hooks/EndOfScope.pm` is
+written on this queue.
+
 ### 9.0b An @INC element that is a reference is a HOOK (normative, s531a, task #1815)
 
 `require` (`p-use`, `p-require-file`) and `do FILE` (`p-do`) walk @INC in

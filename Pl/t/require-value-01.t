@@ -68,6 +68,15 @@ my %mods = (
   LpE => "package LpE; my \$i = 3; while (\$i) { \$i-- }\n",
   # #5332: a file whose top level counts its runs
   LiA => "package LiA; \$main::lia++; 1;\n",
+  # #6622: `__END__` / `__DATA__` after the last run statement
+  EnA => "package EnA;\nmy \$x = 5;\n__END__\njunk\n",
+  EnB => "package EnB;\n{ my \$x = 6; }\n__END__\n",
+  EnC => "package EnC;\n{ my \$x = 7; }\n__DATA__\nd1\nd2\n",
+  EnD => "package EnD;\nmy \$x = 8;\nsub a { 1 }\n\n=pod\n\ntext\n\n=cut\n\n__END__\n",
+  EnE => "package EnE;\nsub data { local \$/; my \$d = <DATA>; \$d }\nmy \@a = (1, 2, 3);\n__DATA__\nl1\nl2\n",
+  EnF => "package EnF;\nmy \$x = 0;\n__END__\n",
+  EnG => "package EnG;\nsub run { print \"modulino\\n\" }\nrun() unless caller;\n__END__\n",
+  EnH => "package EnH;\nsub b { 1 }\n__END__\n",
 );
 for my $m (sort keys %mods) {
   open(my $f, '>', "$workdir/mt/$m.pm") or die; print {$f} $mods{$m}; close $f;
@@ -219,5 +228,22 @@ eval { require DiesMod }; { local %INC = %INC; my $r = eval { require DiesMod; 1
 { local %INC = ("Odd.pm"); print "11 ", (exists $INC{"Odd.pm"} ? "E" : "N"), (defined $INC{"Odd.pm"} ? "D" : "U"), "\n"; }
 PL
 is($pcl, $perl, 'local %INC / local $INC{NAME} keep the store require writes, restored on every exit (#5332)');
+
+# #6622 (s552c): a file whose last RUN statement is followed by `__END__` /
+# `__DATA__` answers that statement's value -- a `my`, a bare block, an
+# array's count, a modifier -- to `require` and to `do FILE`; DATA stays
+# readable; a file of subs only, or a false last value, still dies.  INVERSE:
+# on c23e4115 EnA..EnE and EnG die "did not return a true value" (the
+# `__END__` statement took the tail position).
+($perl, $pcl) = both('endval', <<'PL');
+use lib 'mt';
+for my $m (qw(EnA EnB EnC EnD EnE EnF EnG EnH)) {
+  my $rv = eval "require $m";
+  print "$m rv=", (defined $rv ? "'$rv'" : 'undef'), ($@ =~ /did not return a true value/ ? " false-value" : $@ ? " other" : ""), "\n";
+}
+for my $m (qw(EnA EnB EnC EnF)) { my $dv = do "./mt/$m.pm"; print "do $m=", (defined $dv ? $dv : 'undef'), "\n" }
+print "data=", EnE::data();
+PL
+is($pcl, $perl, 'a run statement followed by __END__ / __DATA__ is the file value, for require and do FILE (#6622)');
 
 done_testing;

@@ -68,9 +68,13 @@ my @w = builtin::md5_update(1, 2, 3, 4, '', "\x{263a}");
 print scalar(@r), ' ', length($r[4]), ' ', scalar(@w), "\n";
 print builtin::base64_encode('abc' x 30, '|'), ' ', builtin::base64_decode('YW J=jZA'), ' ',
       (defined builtin::base64_encode("\x{263a}", '') ? 'def' : 'undef'), "\n";
+BEGIN { our @eoc; builtin::queue_end_of_compile(sub { push @eoc, "h1"; builtin::queue_end_of_compile(sub { push @eoc, "h3" }) });
+        builtin::queue_end_of_compile(sub { push @eoc, "h2" }) }
+UNITCHECK { push our @eoc, "uc" }
+our @eoc; print join(",", @eoc), " ", (defined builtin::queue_end_of_compile(sub { print "never\n" }) ? "def" : "undef"), "\n";
 PERL
 
-plan tests => 7;
+plan tests => 8;
 is($lines[0], 'Out In In,Out', 'deep_copy: (COPY, CLASS...) -- blessings kept, each class named once');
 is($lines[1], '0 0 0 0', 'deep_copy declines (empty list) on CODE, a glob, a regexp, a non-reference');
 is($lines[2], 'cycle', 'deep_copy: a cycle is copied once and stays a cycle, sharing nothing');
@@ -80,3 +84,8 @@ is($lines[4], '900150983cd24fb0d6963f7d28e17f72 undef',
 is($lines[5], '5 6 0', 'md5_update: four words + the 6 bytes left after one block of 70; () for a wide character');
 is($lines[6], ('YWJj' x 19) . '|' . ('YWJj' x 11) . '| ab undef',
    'base64_encode: EOL after 76 characters and after the last; base64_decode skips and stops at =; undef when wide');
+# s552c (#6634): the end-of-compile queue (ir-spec 9.0a), the primitive
+# lib/B/Hooks/EndOfScope.pm stands on.  INVERSE: on c23e4115 the name is
+# no builtin and the call dies.
+is($lines[7], "h1,h2,h3,uc undef",
+   "queue_end_of_compile: runs at the unit's end, oldest first, a hook's own hook too, before UNITCHECK; undef at run time");

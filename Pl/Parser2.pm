@@ -3009,6 +3009,16 @@ sub parse {
       # must load before the code that follows it runs) and lower through the
       # statement fallback in _lower_block.
       next if $child->isa('PPI::Statement::Null');
+      # `__END__` / `__DATA__` RUNS NOTHING: its one effect, the DATA handle,
+      # is a compile-phase form.  It is the file's last statement, and lowered
+      # last it held the TAIL position, so the last statement that does run
+      # lost it -- a module ending `{ ... }` or `my $x = 5;` before `__END__`
+      # gave require a false value (#6622).  Lowered first, it leaves the tail
+      # to that statement, the one _unit_value_stmt names.
+      if ($child->isa('PPI::Statement::End') || $child->isa('PPI::Statement::Data')) {
+        unshift @top, $child;
+        next;
+      }
       push @top, $child;
     }
     # File top level has no consumer of the last statement's value — except

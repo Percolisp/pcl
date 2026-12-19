@@ -4588,6 +4588,62 @@ point scope-tracked hint snapshots in the transpiler (a per-scope constant
 alist captured at transpile time, restored via unwind-protect at runtime
 scope exit) is the design sketch.
 
+<a id="ns-scope-end-is-unit-end"></a>
+## A scope-end hook runs when the FILE has compiled, not when its block has (`B::Hooks::EndOfScope`)
+
+**Perl behaviour:** `on_scope_end { ... }` (B::Hooks::EndOfScope, under
+namespace::clean and namespace::autoclean) runs its block when perl finishes
+compiling the innermost LEXICAL scope that was being compiled when the hook
+was queued -- a `{ ... }` block, a `package NAME { ... }` block, a string
+eval, a file.  Both of its implementations stand on what PCL does not have:
+the XS one on Variable::Magic's free hook on `%^H`, the pure-Perl one on an
+object in `%^H` whose field-hash entry perl deletes when it frees the
+scope's hints (ns-compile-hints, ns-fieldhash-no-gc).
+
+**PCL behaviour (s552c, task #6634):** PCL ships its own B::Hooks::EndOfScope
+(`lib/B/Hooks/EndOfScope.pm`, a must-win shim) over the end-of-compile queue
+(ir-spec 9.0a): the block runs when the FILE (the unit) compiling at the
+time has compiled -- for namespace::clean's own hook, the end of the file
+holding the `use` line -- before that file's UNITCHECK blocks, oldest
+first; a dying hook is warned about and passed over, as the pure-Perl
+implementation does.  Code that queues at run time never runs, as in perl's
+pure-Perl mode.  So a file-level `use namespace::clean` (the ordinary
+spelling) cleans what perl cleans.  What differs, probed perl 5.40.3:
+
+    { BEGIN { on_scope_end { print "inner block hook\n" } } BEGIN { print "b2\n" } }
+    BEGIN { print "b3\n" }
+
+perl prints `b2`, `inner block hook`, `b3`; PCL `b2`, `b3`, and the hook at
+the end of the file.  A `use namespace::clean` inside a `package NAME { ... }`
+block or a bare block therefore also removes the imports of subs defined
+LATER in the file in that package; a hook queued while a string eval
+compiles (a BEGIN or a `use` in its text) runs at the end of the unit
+compiling around the eval, or not at all when that is the run phase (perl:
+at the end of the eval's compile -- the eval's UNITCHECK blocks do not run
+either, #174).  `B::Hooks::EndOfScope::PP` / `::XS` are not provided (no
+code but their own tests names them).
+
+<a id="ns-fieldhash-no-gc"></a>
+## Field hashes keep their entries after the key object is gone (`Hash::Util::FieldHash`)
+
+**Perl behaviour:** a field hash (`fieldhash %h`, Hash::Util::FieldHash) keys
+an entry by the reference ADDRESS of an object key and deletes the entry when
+perl frees the object (its keys are weak); a thread clone re-keys it.
+
+**PCL behaviour (s552c, task #6634):** PCL ships its own Hash::Util::FieldHash
+(`lib/Hash/Util/FieldHash.pm`, a must-win shim: perl's is XS) as a tied hash
+in plain Perl: `fieldhash` / `fieldhashes` / `idhash` / `idhashes` / `id` /
+`id_2obj` / `register` answer as perl's -- a reference key is its `refaddr`
+(an object with `""` overloading too), a field hash registers the object a
+store keys by, an idhash does not, an existing hash keeps its pairs.  PCL's
+reference address is never reused (ir-spec "refaddr"), so an entry is never
+found under a new object; but nothing deletes it when the object goes away:
+`keys %h` / `scalar %h` keep counting entries of dead objects, and a program
+that keys a long-lived field hash by many short-lived objects keeps their
+entries for good (a leak).  Probed perl 5.40.3:
+`fieldhash my %h; { my $o = {}; $h{$o} = 1 } print scalar keys %h` is 0,
+PCL 1.  Threads are not supported, so the clone rule has no case.
+
 <a id="ns-eval-multi-package"></a> <!-- RETIRED -->
 ## String eval with multiple package sections  [RESOLVED s551e, task #6306]
 
