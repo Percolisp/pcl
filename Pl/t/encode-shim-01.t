@@ -228,7 +228,9 @@ P
 # 9. Unicode::Normalize (s552d, #6647): lib/Unicode/Normalize.pm over SBCL's
 # normalization (Unicode 15.0 both).  The four forms, normalize / check by
 # every form name, decompose / reorder / compose / composeContiguous, FCD /
-# FCC / checkFCD, the character data, perl's croak for an unknown form.  Only
+# FCC / checkFCD, the character data, perl's croak for an unknown form.  The
+# partial forms over splitOnLastStarter; a tied argument fetched ONCE per call
+# (perl's dist/Unicode-Normalize/t/tie.t).  Only
 # inputs where perl's check answers YES or NO (its MAYBE is answered
 # definitely by the shim: the row after this block).  Main died at the use
 # ("Can't locate Unicode/Normalize.pm").
@@ -256,6 +258,11 @@ row('compat', map { cp(getCompat($_)) } 0x41, 0xE9, 0xFB01, 0x3392, 0xAC01);
 row('flag', utf8::is_utf8(NFC("abc")) ? 1 : 0, utf8::is_utf8(NFD("\xE9")) ? 1 : 0, length NFD("\xE9"));
 row('exports', join ',', sort @Unicode::Normalize::EXPORT);
 row('version', $Unicode::Normalize::VERSION);
+row('split', map { cp($_) } splitOnLastStarter("a\x{301}b\x{300}\x{316}"), splitOnLastStarter("\x{301}\x{302}"), splitOnLastStarter(''));
+{ my $u = "e\x{301}x\x{300}"; my $p = NFC_partial($u); row('partial', cp($p), cp($u)); }
+{ my $u = "A\x{30A}"; my $p = normalize_partial('KD', $u); row('partial KD', cp($p), cp($u), trap(sub { my $v = 'a'; normalize_partial('X', $v) })); }
+{ package Counter; sub TIESCALAR { my ($c, $v) = @_; bless \$v, $c } sub FETCH { ${$_[0]}++ } }
+{ tie my $n, 'Counter', 10; row('tied, one fetch each', map { $_->($n) } \&NFD, \&FCD, \&FCC, \&checkNFC, \&checkFCC, \&reorder, \&NFKC); }
 P
 
 # Not differential: perl's MAYBE (undef) is the shim's definite YES / NO, and
@@ -263,17 +270,17 @@ P
 # die) and die when called (docs/not-supported.md ns-unicode-normalize).
 {
     my $out = run_cl(write_pl(<<'P'));
-use Unicode::Normalize qw(checkNFC checkNFKC checkFCC getComposite isExclusion NFC_partial splitOnLastStarter);
+use Unicode::Normalize qw(checkNFC checkNFKC checkFCC getComposite isExclusion isSingleton isNFC_MAYBE);
 print join(' ', map { my $r = $_; defined $r ? ($r ? 'YES' : 'NO') : 'MAYBE' }
                 checkNFC("e\x{301}"), checkNFC("\x{E9}\x{301}"), checkNFKC("a\x{300}"), checkFCC("\x{E9}")), "\n";
 print trap(sub { getComposite(0x41, 0x30A) }), "\n", trap(sub { isExclusion(0x958) }), "\n",
-      trap(sub { my $s = "a"; NFC_partial($s) }), "\n", trap(sub { splitOnLastStarter("a") }), "\n";
+      trap(sub { isSingleton(0x212B) }), "\n", trap(sub { isNFC_MAYBE(0x301) }), "\n";
 P
     is($out, "NO YES NO YES\n"
            . "died:Unicode::Normalize::getComposite is not supported by PCL (docs/not-supported.md ns-unicode-normalize)\n"
            . "died:Unicode::Normalize::isExclusion is not supported by PCL (docs/not-supported.md ns-unicode-normalize)\n"
-           . "died:Unicode::Normalize::NFC_partial is not supported by PCL (docs/not-supported.md ns-unicode-normalize)\n"
-           . "died:Unicode::Normalize::splitOnLastStarter is not supported by PCL (docs/not-supported.md ns-unicode-normalize)\n",
+           . "died:Unicode::Normalize::isSingleton is not supported by PCL (docs/not-supported.md ns-unicode-normalize)\n"
+           . "died:Unicode::Normalize::isNFC_MAYBE is not supported by PCL (docs/not-supported.md ns-unicode-normalize)\n",
        'Unicode::Normalize: perl\'s MAYBE is a definite YES / NO; the unsupported names import and die at the call (#6647)');
 }
 

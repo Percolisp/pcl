@@ -24,9 +24,9 @@
 # string holding a character that may compose with the one before it; this
 # shim answers the definite YES or NO there (docs/not-supported.md
 # ns-unicode-normalize).  The names whose answers need Unicode data SBCL does
-# not expose (the composition-exclusion and quick-check properties, the partial
-# forms) EXIST, so an import list does not die, and die
-# when CALLED, naming themselves.
+# not expose (the composition-exclusion and quick-check properties, perl's
+# getComposite) EXIST, so an import list does not die, and die when CALLED,
+# naming themselves.
 
 package Unicode::Normalize;
 use strict;
@@ -76,10 +76,12 @@ sub normalize ($$) {
 }
 
 # --- the checks: YES / NO by comparison (perl's MAYBE is answered definitely) ----
-sub checkNFD ($)  { NFD($_[0]) eq $_[0] }
-sub checkNFC ($)  { NFC($_[0]) eq $_[0] }
-sub checkNFKD ($) { NFKD($_[0]) eq $_[0] }
-sub checkNFKC ($) { NFKC($_[0]) eq $_[0] }
+# (each argument is read ONCE, as perl's XS does: a tied or magical value is
+# fetched once per call)
+sub checkNFD ($)  { my $s = $_[0]; NFD($s) eq $s }
+sub checkNFC ($)  { my $s = $_[0]; NFC($s) eq $s }
+sub checkNFKD ($) { my $s = $_[0]; NFKD($s) eq $s }
+sub checkNFKC ($) { my $s = $_[0]; NFKC($s) eq $s }
 
 our %formCheck = (
     NFC  => \&checkNFC,  C  => \&checkNFC,
@@ -185,9 +187,35 @@ sub checkFCD ($) {
     }
     return !!1;
 }
-sub FCD ($)      { checkFCD($_[0]) ? $_[0] : NFD($_[0]) }
+sub FCD ($)      { my $s = $_[0]; checkFCD($s) ? $s : NFD($s) }
 sub FCC ($)      { composeContiguous(reorder(decompose($_[0]))) }
-sub checkFCC ($) { FCC($_[0]) eq $_[0] }
+sub checkFCC ($) { my $s = $_[0]; FCC($s) eq $s }
+
+# --- the partial forms -------------------------------------------------------------
+# splitOnLastStarter is perl's XS loop: the string up to its last character of
+# combining class 0, and the rest from there.  normalize_partial is perl's Perl.
+sub splitOnLastStarter {
+    my $s = $_[0];
+    my $i = length $s;
+    while ($i > 0) {
+        $i--;
+        last if getCombinClass(ord substr($s, $i, 1)) == 0;
+    }
+    return (substr($s, 0, $i), substr($s, $i));
+}
+sub normalize_partial ($$) {
+    if (exists $formNorm{$_[0]}) {
+        my $n = normalize($_[0], $_[1]);
+        my ($p, $u) = splitOnLastStarter($n);
+        $_[1] = $u;
+        return $p;
+    }
+    Carp::croak($PACKAGE . "::normalize_partial: invalid form name: $_[0]");
+}
+sub NFD_partial ($)  { return normalize_partial('NFD',  $_[0]) }
+sub NFC_partial ($)  { return normalize_partial('NFC',  $_[0]) }
+sub NFKD_partial ($) { return normalize_partial('NFKD', $_[0]) }
+sub NFKC_partial ($) { return normalize_partial('NFKC', $_[0]) }
 
 # --- the names that need data SBCL does not expose: they die when CALLED ---------
 # (perl's prototypes kept, so a call parses as under perl)
@@ -207,11 +235,5 @@ sub isNFC_MAYBE ($)     { _unsupported('isNFC_MAYBE') }
 sub isNFKD_NO ($)       { _unsupported('isNFKD_NO') }
 sub isNFKC_NO ($)       { _unsupported('isNFKC_NO') }
 sub isNFKC_MAYBE ($)    { _unsupported('isNFKC_MAYBE') }
-sub splitOnLastStarter  { _unsupported('splitOnLastStarter') }
-sub normalize_partial ($$) { _unsupported('normalize_partial') }
-sub NFC_partial ($)     { _unsupported('NFC_partial') }
-sub NFD_partial ($)     { _unsupported('NFD_partial') }
-sub NFKC_partial ($)    { _unsupported('NFKC_partial') }
-sub NFKD_partial ($)    { _unsupported('NFKD_partial') }
 
 1;

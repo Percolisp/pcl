@@ -1188,7 +1188,12 @@ decomposition, and on 200 more drawn across the code space
 (`0xA0 + 1153 * i`, i = 0..199), each alone and followed by U+0301 (s552d,
 `scratch/s552d/m3/p2.pl`).  `normalize`, `check`, `decompose`, `reorder`,
 `compose`, `composeContiguous`, `FCD`, `FCC`, `checkFCD`, `getCombinClass`,
-`getCanon` and `getCompat` give perl's answers.
+`getCanon`, `getCompat`, `splitOnLastStarter` and the partial forms give perl's
+answers.  perl's own `dist/Unicode-Normalize/t` (twelve files, run with the
+module's undocumented test helpers supplied: `scratch/s552d/m3/dist-run.pl`):
+ten files identical (form, illegal, norm, null, partial1, partial2, proto,
+split, test, tie); `fcdc.t` 63 of 70, the seven being perl's MAYBE; `func.t`
+34 of 217, stopping at its first `getComposite` call (test 35).
 
 **Where the answers differ.**  perl's `checkNFC`, `checkNFKC` and `checkFCC`
 are Unicode's quick check: for a string holding a character that may compose
@@ -1196,17 +1201,19 @@ with the one before it, they answer MAYBE (undef).  The shim compares the
 string with its normalized form, so it answers YES (1) or NO ("") there:
 `checkNFC("e\x{301}")` is undef in perl and "" here; `checkNFC("\x{1E9B}\x{323}")`
 is undef in perl and 1 here.  Where perl answers YES or NO, the shim gives the
-same answer.  The common idiom `checkNFC($s) ? $s : NFC($s)` returns the same
-string either way.  Only a program that tests `defined checkNFC(...)` sees the
-difference.
+same answer.  Rare, and a program that normalizes "unless the check says yes"
+does the right thing either way (`checkNFC($s) ? $s : NFC($s)`); the one shape
+that differs is `defined checkNFC($s)`.
 
 **Names that die when called.**  `getComposite` (perl's composite includes
 the composition exclusions; SBCL's composition excludes them),
 `isExclusion`, `isSingleton`, `isNonStDecomp`, `isComp2nd`, `isComp_Ex`,
-`isNFD_NO`, `isNFC_NO`, `isNFC_MAYBE`, `isNFKD_NO`, `isNFKC_NO`,
-`isNFKC_MAYBE`, `splitOnLastStarter`, `normalize_partial` and
-`NFC_partial` / `NFD_partial` / `NFKC_partial` / `NFKD_partial` need
-Unicode property tables that SBCL does not expose.  They exist, so an import
+`isNFD_NO`, `isNFC_NO`, `isNFC_MAYBE`, `isNFKD_NO`, `isNFKC_NO` and
+`isNFKC_MAYBE` need Unicode property tables that SBCL does not expose (the
+one-level decomposition and the composition-exclusion list are internal to
+SBCL).  perl's module also carries undocumented helpers for its own test
+files (`ok`, `dot_t_pack_U`, `dot_t_unpack_U`, `get_printable_string`): not
+shipped.  They exist, so an import
 list that names them loads, and each dies when called:
 `Unicode::Normalize::NAME is not supported by PCL`.  Code points above
 U+10FFFF cannot be represented (the host's `char-code-limit`).
