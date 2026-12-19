@@ -3,7 +3,7 @@
 Where do the parser, the code generator and the runtime take time or memory
 that grows FASTER than their input?  Three reviews, one instrument, this one
 document: **Part 1 the parser (s552p, task #6588)**, **Part 2 the code
-generator (s552q, #6589)**, Part 3 the runtime (s552s, #6590).  A REVIEW: it measures,
+generator (s552q, #6589)**, **Part 3 the runtime (s552s, #6590)**.  A REVIEW: it measures,
 names, reads and proposes; no line under `Pl/`, `cl/` or `lib/` changed.  The
 brief: `briefs-and-rules-for-claude-subagents/s552/s552-scaling-review-prompt.md`.
 
@@ -71,7 +71,7 @@ tools/scaling-probe.pl --gen NAME N                            # print one gener
   by the probe's fence) and without the transpile server.
 - Output: the table on stdout; under `--out DIR` the raw rows (`raw.tsv`:
   axis, phase, N, CPU, wall, RSS, status, reps, load, and since Part 3 the
-  live heap after a full GC for an R row, section 6.2), the table
+  live heap after a full GC for an R row, section 6), the table
   (`table.tsv`), every generated program and its emitted Lisp, every sampler
   report (`AXIS/N/sampler.txt`).
 - **A fix batch's bar is ONE cell, before and after**:
@@ -1007,3 +1007,769 @@ measured (pack.t; sort.t 0.50, signatures.t 0.46): linear work on large files.
 - Perl::Tidy::Formatter (its T times out, Part 1 F1).
 - Timing on a quiet box: every number here is CPU time on a shared box, min
   of 3 where under 5 s.
+
+## 6. Part 3: the runtime (s552s, #6590)
+
+**Scope**: what a RUNNING program pays as its DATA grows -- `cl/pcl-runtime.lisp`
+(50,117 lines), `cl/pcl-test.lisp`, the sources of the generated three
+(`cl/pack-impl.pl`, `lib/mro.pm`, `lib/warnings.pm`), the module loader and
+the caches at run time, the string representation's bytes / characters
+boundary, the regex engine's entry, the output path.  Owner doc
+`docs/runtime-review-s525.md`.  Known going in and not re-reviewed: #6591
+(`vec` / `substr` under `use bytes`: re-taken as cells and extended, F1 and
+6.4), the constant factors of `docs/speed-low-hanging-review-s540.md` and
+`docs/where-the-time-goes.md` (a constant ratio to perl is the speed
+program's, not this review's: `unpack` 40-124x, #74), #6704 (the
+thread-local-slot limit) and #6720.
+
+**The method, for a run.**  Each axis is ONE program whose data grows (a
+string's length, an array's or a hash's size, a loop's iterations, a
+directory's entries), transpiled and compiled ONCE per size and then RUN
+beside perl on the same program: time and peak RSS, the exponent k over N ..
+4N, and the RATIO to perl at every size.  A finding is a ratio that GROWS
+with N (PCL's exponent above perl's); a shape quadratic in perl too is a
+control (`-control` axes, and perl's own k > 1.3 printed as "the oracle").
+sb-sprof (`:cpu`, at 5 ms) names the function on every flagged cell, and the
+function is then READ.  Retention axes keep their live data constant and
+read the live heap after a full GC.
+
+**The instrument's runtime views** (added by this part to
+`tools/scaling-probe.pl`):
+- Axes: the groups `data` (strings `data-str-*`, buffers `data-buf-*`,
+  regexes `data-re-*`, arrays `data-arr-*`, hashes `data-hash*`, objects
+  `data-obj-*`, calls `data-call-*`, numbers `data-num-*`, I/O `data-io-*`,
+  `local` on big aggregates `data-local-*`, the GC `data-gc-live-heap`,
+  `require` `data-require-loaded`, the test harness `data-test-*`) and
+  `retention` (`retain-*`): 6.1 lists them all.
+- Phases: **R** = the compiled program's run (the fasl loaded into the
+  cached core, its own cache directory, one discarded warm-up at the first
+  size, and at every size for an axis that brings its own modules); **Cc** = the compile alone; **R.live** = the image's CPU and the
+  live heap after a full GC (raw.tsv's last column).
+- Rows: `R/perl` (the ratio at each size, net of the empty program; RATIO
+  when it grows 1.6x over the last window N .. 4N with a PCL net of 0.2 s at
+  4N, MEMRATIO the same for peak RSS with 30 MB), `Rlive` (retention axes:
+  the live heap per size, net; LIVE when it reaches 4 MB and doubles over
+  the window).
+- Sizing: an axis grows past its three sizes while PCL's net is under 1 s
+  (or perl's under 0.1 s), never past a PCL net of 5 s or perl's 30 s, at
+  most `--grow-max K` sizes (8); `--no-grow` keeps the three.
+- `--sprof [cpu|alloc|both]` on every flagged R cell (`--sprof-all`: every
+  cell), at the largest size whose CPU stayed under 20 s.
+- Re-measuring one cell after a fix:
+  `tools/scaling-probe.pl --axis data-re-lexer-alt --phase R --sizes 2500,5000,10000`.
+
+Throw-away probes outside the tool (`scratch/s552s/` of the review's
+worktree): `sprof1.sh` (sample one program), `live1.sh` (the live heap and
+the side tables' entry counts after a full GC), `popgrep.pl` (6.3),
+`mapmd.pl` (6.1's table).  SBCL 2.6.0; perl 5.40.3.
+
+### 6.1 The map
+
+Every runtime axis, phase R, beside perl (`tools/scaling-probe.pl --group
+data,retention --phase R --sprof`, run as seven `heavy.sh` legs A, A2, B, C, D,
+D2, E; the whole output under `scratch/s552s/map/` and `scratch/s552s/logs/`
+of the review's worktree).  N = the data size (characters, elements,
+iterations, depth); PCL R s = the compiled run's CPU; k = the exponent over
+the last window N .. 4N, net of the empty program; R/perl = the ratio at each
+size (`-` where perl's time is under 0.01 s); the memory column is the peak
+RSS, or for a retention axis the LIVE heap after a full GC, net.  A long run
+of sizes shows its first two and last two.  Every axis gave perl's answer: no
+WRONG.
+
+| axis | N | PCL R s | k | perl s | R/perl | PCL MB (peak; live for retention) | verdict |
+|---|---|---|---|---|---|---|---|
+| `data-concat` | 200k/400k/../12.8M/25.6M | 0.01/0.01/../0.17/0.34 | 1.00 | 0.00/0.00/../0.17/0.35 | -/-/../1.0/1.0 | 34/36/../145/258 | fine |
+| `data-str-append-hash` | 50k/100k/../3.2M/6.4M | 0.01/0.01/../0.11/0.21 | 1.01 | 0.00/0.00/../0.06/0.14 | -/-/../1.7/1.5 | 33/34/../82/131 | fine |
+| `data-str-append-elem` | 50k/100k/../3.2M/6.4M | 0.01/0.01/../0.11/0.21 | 1.03 | 0.00/0.00/../0.04/0.10 | -/-/../2.5/2.0 | 33/34/../82/131 | fine |
+| `data-str-append-obj` | 50k/100k/../3.2M/6.4M | 0.02/0.04/../0.66/1.25 | 0.94 | 0.00/0.00/../0.24/0.51 | -/-/../2.7/2.4 | 51/67/../122/195 | fine |
+| `data-str-append-our` | 50k/100k/../3.2M/6.4M | 0.01/0.01/../0.08/0.15 | 1.01 | 0.00/0.00/../0.04/0.09 | -/-/../1.8/1.6 | live 0.4/0.8/../24.7/49.5 | fine (live = the string: 4 bytes a character + buffer headroom) |
+| `data-str-append-closure` | 50k/100k/200k/400k | 0.71/2.79/12.95/66.13 | 2.29 | 0.00/0.00/0.00/0.02 | -/-/-/3306.4 | 105/105/107/128 | **F2 #6781** |
+| `data-str-append-ref` | 50k/100k/../3.2M/6.4M | 0.01/0.02/../0.19/0.39 | 1.03 | 0.00/0.00/../0.12/0.18 | -/-/../1.5/2.1 | 33/34/../82/131 | fine |
+| `data-str-append-arg` | 50k/100k/../3.2M/6.4M | 0.02/0.03/../0.45/0.92 | 1.00 | 0.00/0.01/../0.28/0.52 | -/2.2/../1.6/1.8 | 42/51/../109/157 | fine |
+| `data-str-concat-assign` | 50k/100k/../3.2M/6.4M | 0.01/0.01/../0.10/0.19 | 1.00 | 0.00/0.00/../0.08/0.16 | -/-/../1.2/1.1 | 34/34/../89/145 | fine |
+| `data-str-interp-assign` | 50k/100k/200k | 1.19/5.17/26.59 | 2.24 | 0.00/0.00/0.00 | -/-/- | 105/105/116 | **F3 #6782** |
+| `data-str-prepend-control` | 20k/40k/80k | 0.27/0.84/3.27 | 1.81 | 0.00/0.03/0.11 | -/27.9/29.7 | 105/105/105 | control: quadratic in perl; ratio ~29x |
+| `data-str-substr-read` | 50k/100k/../3.2M/6.4M | 0.02/0.04/../0.75/1.30 | 0.89 | 0.00/0.02/../0.46/0.86 | -/1.9/../1.6/1.5 | 36/40/../108/132 | fine |
+| `data-str-substr-4arg` | 50k/100k/200k | 4.10/23.16/93.06 | 2.25 | 0.00/0.00/0.02 | -/-/4652.9 | 100/106/129 | **F1 #6780** |
+| `data-str-substr-lvalue` | 50k/100k/200k | 4.91/23.93/TIMEOUT | 2.29* | 0.00/0.01/0.02 | -/2392.5/- | 100/107/130 | **F1 #6780** (TIMEOUT at 200k) |
+| `data-str-substr-bytes` | 5k/10k/../40k/80k | 0.13/0.43/../6.15/27.70 | 2.07 | 0.00/0.00/../0.00/0.01 | -/-/../-/2769.0 | 34/34/../36/38 | **#6591** |
+| `data-str-vec-sieve` | 5k/10k/../80k/160k | 0.07/0.26/../14.58/55.41 | 1.97 | 0.00/0.00/../0.03/0.05 | -/-/../485.7/1108.1 | 51/87/../125/125 | **#6591** (+ F1 #6780) |
+| `data-str-vec-read` | 5k/10k/../40k/80k | 0.17/0.54/../7.79/27.43 | 1.88 | 0.00/0.00/../0.00/0.00 | -/-/../-/- | 33/33/../34/34 | **#6591** |
+| `data-str-length-cond` | 50k/100k/../3.2M/6.4M | 0.01/0.02/../0.38/0.74 | 0.98 | 0.00/0.00/../0.17/0.34 | -/-/../2.2/2.1 | 33/33/../57/81 | fine |
+| `data-str-index-scan` | 50k/100k/../3.2M/6.4M | 0.02/0.02/../0.51/1.02 | 1.01 | 0.00/0.00/../0.16/0.32 | -/-/../3.1/3.2 | 33/33/../57/81 | fine |
+| `data-str-rindex-scan` | 50k/100k/200k | 26.80/107.31/PRED(430s) | 2.00* | 0.00/0.00/0.01 | -/-/- | 33/34/0 | **F4 #6783** (200k predicted 430 s) |
+| `data-str-chop-loop` | 50k/100k/200k | 2.06/9.36/43.29 | 2.20 | 0.00/0.01/0.01 | -/935.7/4328.2 | 130/125/148 | **F1 #6780** |
+| `data-str-front-consume` | 20k/40k/80k/160k | 0.36/1.42/7.34/38.71 | 2.39 | 0.00/0.00/0.00/0.01 | -/-/-/3870.6 | 113/121/130/143 | **F1 #6780** |
+| `data-str-front-subst` | 20k/40k/80k | 0.70/2.96/13.67 | 2.15 | 0.02/0.07/0.26 | 34.5/42.1/52.6 | 124/131/135 | control: quadratic in perl (k 1.85); ratio 35-53x |
+| `data-str-wide-substr` | 50k/100k/200k | 0.02/0.03/0.05 | 0.97 | 6.36/25.28/102.16 | 0.0/0.0/0.0 | 36/39/46 | fine (PERL quadratic: 102 s at 200k) |
+| `data-str-wide-ord` | 50k/100k/200k | 0.02/0.03/0.04 | 0.92 | 6.70/26.63/97.56 | 0.0/0.0/0.0 | 36/39/46 | fine (PERL quadratic: 98 s at 200k) |
+| `data-str-ops` | 50k/100k/../800k/1.6M | 0.07/0.12/../1.03/2.48 | 1.12 | 0.00/0.00/../0.08/0.17 | -/-/../12.9/14.5 | 86/89/../198/311 | fine (linear; 13-24x constant) |
+| `data-str-split-chars` | 50k/100k/../800k/1.6M | 0.03/0.05/../0.76/1.84 | 1.42 | 0.02/0.04/../0.46/0.94 | 1.4/1.2/../1.6/1.9 | 72/90/../371/959 | fine-ish: k 1.42, ratio 1.0 to 1.9 (the GC on a growing live heap) |
+| `data-str-split-join` | 50k/100k/../800k/1.6M | 0.04/0.06/../0.87/1.99 | 1.35 | 0.01/0.04/../0.39/0.82 | 3.3/1.4/../2.2/2.4 | 78/93/../367/783 | fine-ish: k 1.35, ratio 1.4 to 2.4 over 32x (the GC on a growing live heap, as split-chars) |
+| `data-str-unpack-all` | 50k/100k/../400k/800k | 6.50/0.63/../2.26/4.48 | 0.92 | 0.00/0.01/../0.05/0.11 | -/62.3/../45.2/40.6 | 439/100/../142/206 | fine (linear; 40-62x constant: #74; the first size built the cache) |
+| `data-str-unpack-walk` | 20k/40k/../320k/640k | 0.22/0.39/../2.62/5.30 | 0.99 | 0.00/0.00/../0.05/0.11 | -/-/../52.3/48.1 | 89/91/../108/134 | fine (linear; 48-70x constant: #74) |
+| `data-str-unpack-skip` | 20k/40k/../320k/640k | 0.36/0.63/../5.29/9.84 | 1.01 | 0.00/0.00/../0.06/0.13 | -/-/../88.1/75.7 | 90/90/../108/139 | fine (linear; 76-124x constant: #74) |
+| `data-str-sprintf-items` | 20k/40k/80k | 1.09/4.06/15.89 | 1.94 | 0.00/0.00/0.01 | -/-/1588.8 | 48/65/85 | **F5 #6784** |
+| `data-str-numify` | 50k/100k/../3.2M/6.4M | 0.01/0.02/../0.32/0.62 | 0.95 | 0.00/0.01/../0.31/0.63 | -/1.5/../1.0/1.0 | 40/48/../84/84 | fine |
+| `data-str-interp-assign-plain` | 50k/100k/200k | 3.87/22.58/118.23 | 2.47 | 0.00/0.00/0.00 | -/-/- | 109/136/211 | **F3 #6782** |
+| `data-str-elem-self-concat` | 50k/100k/200k | 1.98/8.38/25.42 | 1.84 | 0.00/0.00/0.01 | -/-/2540.7 | 105/105/115 | **F3 #6782** (the token spelling on an element) |
+| `data-str-elem-interp-assign` | 50k/100k/200k | 0.83/3.71/20.27 | 2.32 | 0.00/0.00/0.00 | -/-/- | 105/106/127 | **F3 #6782** |
+| `data-str-our-interp-assign` | 50k/100k/200k | 0.95/4.04/21.02 | 2.24 | 0.00/0.00/0.00 | -/-/- | 105/105/116 | **F3 #6782** |
+| `data-str-sub-last-append` | 20k/40k/80k/160k | 0.20/0.62/2.28/9.93 | 2.01 | 0.00/0.00/0.00/0.01 | -/-/-/991.8 | 105/105/105/105 | **F2 #6781** |
+| `data-str-sub-return-append` | 20k/40k/../320k/640k | 0.01/0.01/../0.06/0.09 | 0.78 | 0.00/0.00/../0.02/0.04 | -/-/../2.5/2.0 | 36/40/../83/87 | fine (the control of F2: `return;`) |
+| `data-str-method-last-append` | 20k/40k/80k/160k | 0.21/0.62/2.37/10.08 | 2.02 | 0.00/0.00/0.00/0.01 | -/-/-/1006.7 | 107/108/108/109 | **F2 #6781** |
+| `data-re-match-g` | 50k/100k/../800k/1.6M | 0.02/0.02/../0.12/0.23 | 0.96 | 0.00/0.00/../0.03/0.06 | -/-/../3.8/3.7 | 37/37/../42/48 | fine |
+| `data-re-match-g-capture` | 50k/100k/../800k/1.6M | 0.02/0.03/../0.17/0.37 | 0.96 | 0.00/0.01/../0.08/0.19 | -/2.7/../2.1/1.9 | 43/49/../93/99 | fine |
+| `data-re-lexer-G` | 20k/40k/../320k/640k | 0.02/0.02/../0.11/0.23 | 0.91 | 0.00/0.00/../0.09/0.20 | -/-/../1.2/1.1 | 42/47/../87/160 | fine |
+| `data-re-lexer-alt` | 20k/40k/80k | 28.18/TIMEOUT/- | - | 0.01/0.01/0.05 | 2817.5/-/- | 48/53/- | **F8 #6787** |
+| `data-re-match-list` | 50k/100k/../400k/800k | 0.08/0.12/../0.52/1.08 | 1.10 | 0.04/0.08/../0.34/0.64 | 1.7/1.4/../1.5/1.7 | 84/89/../173/268 | fine |
+| `data-re-subst-g` | 50k/100k/../800k/1.6M | 0.04/0.07/../0.50/1.25 | 1.15 | 0.01/0.01/../0.13/0.27 | 3.3/6.4/../3.8/4.6 | 50/64/../145/307 | fine |
+| `data-re-subst-e` | 20k/40k/../320k/640k | 0.03/0.05/../0.20/0.68 | 1.31 | 0.01/0.03/../0.28/0.32 | 1.9/1.5/../0.7/2.1 | 44/52/../122/228 | fine (k 1.31; the ratio 0.7-2.1, noise) |
+| `data-re-split-re` | 50k/100k/200k/400k | 0.17/0.31/0.61/1.13 | 0.96 | 0.09/0.27/0.49/1.00 | 1.8/1.1/1.2/1.1 | 72/90/115/212 | fine |
+| `data-re-no-match` | 50k/100k/../800k/1.6M | 0.03/0.04/../0.17/0.31 | 0.91 | 0.00/0.00/../0.00/0.00 | -/-/../-/- | 37/37/../42/49 | fine |
+| `data-re-growing` | 20k/40k/../320k/640k | 0.03/0.03/../0.12/0.15 | 0.30 | 0.02/0.13/../19.00/63.55 | 0.9/0.1/../0.0/0.0 | 39/42/../81/86 | fine (PERL quadratic: 63.6 s at 640k) |
+| `data-re-growing-start` | 20k/40k/../320k/640k | 0.01/0.02/../0.09/0.19 | 0.99 | 0.01/0.06/../13.70/56.14 | 0.8/0.2/../0.0/0.0 | 39/42/../81/86 | fine (PERL quadratic: 56.1 s at 640k) |
+| `data-re-tr-count` | 50k/100k/../800k/1.6M | 0.02/0.03/../0.15/0.28 | 0.91 | 0.00/0.00/../0.01/0.02 | -/-/../14.0/13.6 | 33/33/../39/45 | fine |
+| `data-re-pos-walk` | 20k/40k/../320k/640k | 0.02/0.03/../0.15/0.28 | 0.91 | 0.00/0.01/../0.08/0.16 | -/2.3/../1.8/1.7 | 41/46/../86/90 | fine |
+| `data-arr-unshift` | 50k/100k/../800k/1.6M | 0.02/0.03/../0.11/0.25 | 1.00 | 0.00/0.00/../0.05/0.10 | -/-/../2.0/2.4 | 44/56/../142/196 | fine |
+| `data-arr-splice-front` | 50k/100k/../800k/1.6M | 0.02/0.03/../0.14/0.23 | 0.89 | 0.00/0.01/../0.11/0.22 | -/2.2/../1.2/1.0 | 45/58/../87/96 | fine |
+| `data-arr-splice-mid-control` | 5k/10k/../40k/80k | 0.05/0.18/../2.75/11.04 | 2.02 | 0.00/0.00/../0.03/0.14 | -/-/../91.3/78.8 | 34/37/../48/64 | control: quadratic in perl (k 1.90); ratio 67-91x, constant |
+| `data-arr-pop` | 50k/100k/../800k/1.6M | 0.01/0.01/../0.04/0.07 | 1.02 | 0.00/0.00/../0.06/0.13 | -/-/../0.6/0.5 | 33/34/../46/61 | fine |
+| `data-arr-index-grow` | 50k/100k/../800k/1.6M | 0.01/0.01/../0.03/0.05 | 0.97 | 0.00/0.00/../0.04/0.09 | -/-/../0.5/0.5 | 34/35/../47/61 | fine |
+| `data-arr-push-ref` | 50k/100k/../800k/1.6M | 0.01/0.01/../0.05/0.08 | 0.88 | 0.00/0.00/../0.06/0.12 | -/-/../0.7/0.6 | 34/36/../59/80 | fine |
+| `data-arr-cfor-scalar` | 50k/100k/../800k/1.6M | 0.01/0.01/../0.05/0.08 | 0.99 | 0.00/0.00/../0.10/0.20 | -/-/../0.4/0.4 | 34/35/../51/69 | fine |
+| `data-arr-cfor-lastidx` | 50k/100k/../800k/1.6M | 0.01/0.01/../0.04/0.06 | 0.91 | 0.00/0.00/../0.10/0.21 | -/-/../0.3/0.3 | 33/34/../39/45 | fine |
+| `data-arr-neg-index` | 50k/100k/../800k/1.6M | 0.01/0.01/../0.04/0.07 | 1.02 | 0.00/0.00/../0.09/0.20 | -/-/../0.3/0.3 | 33/33/../39/45 | fine |
+| `data-arr-sort-str` | 20k/40k/../320k/640k | 0.02/0.04/../0.40/0.89 | 1.08 | 0.01/0.03/../0.37/0.77 | 1.5/1.0/../1.1/1.1 | 38/43/../114/197 | fine |
+| `data-arr-sort-num` | 20k/40k/../320k/640k | 0.01/0.02/../0.12/0.26 | 1.11 | 0.00/0.01/../0.12/0.25 | -/1.4/../0.9/1.0 | 36/39/../85/148 | fine |
+| `data-arr-sort-sub` | 20k/40k/../160k/320k | 0.09/0.16/../0.60/1.20 | 0.92 | 0.02/0.04/../0.17/0.35 | 4.1/3.8/../3.5/3.4 | 84/87/../109/117 | fine |
+| `data-arr-sort-schwartz` | 20k/40k/../320k/640k | 0.05/0.09/../0.82/2.63 | 1.34 | 0.03/0.05/../0.62/1.58 | 1.4/1.7/../1.3/1.7 | 45/58/../218/312 | fine (k 1.34 like perl's 1.22; ratio 1.0-1.7) |
+| `data-arr-list-ops` | 50k/100k/../400k/800k | 0.17/0.31/../0.75/1.75 | 1.23 | 0.20/0.38/../0.72/1.51 | 0.8/0.8/../1.0/1.2 | 90/117/../302/606 | fine (the x2.27 is noise around parity) |
+| `data-arr-return-list` | 50k/100k/../800k/1.6M | 0.02/0.03/../0.15/0.32 | 1.01 | 0.00/0.01/../0.20/0.41 | -/1.9/../0.7/0.8 | 41/49/../118/203 | fine |
+| `data-arr-args` | 50k/100k/../800k/1.6M | 0.03/0.06/../0.42/0.92 | 1.08 | 0.02/0.04/../0.37/0.78 | 1.2/1.2/../1.1/1.2 | 44/55/../177/283 | fine |
+| `data-arr-delete-exists` | 50k/100k/../800k/1.6M | 0.01/0.02/../0.12/0.22 | 0.93 | 0.00/0.00/../0.10/0.21 | -/-/../1.1/1.0 | 36/39/../83/95 | fine |
+| `data-arr-list-append-control` | 2k/4k/8k/16k | 0.03/0.10/0.32/1.10 | 1.77 | 0.02/0.09/0.38/1.42 | 1.2/1.0/0.8/0.8 | 50/88/111/105 | control: quadratic in perl |
+| `data-arr-sort-numstr` | 20k/40k/../320k/640k | 0.02/0.04/../0.30/0.60 | 1.04 | 0.00/0.02/../0.27/0.57 | -/1.5/../1.1/1.0 | 39/45/../129/197 | fine |
+| `data-push-shift` | 200k/400k/../3.2M/6.4M | 0.01/0.02/../0.11/0.22 | 1.01 | 0.00/0.02/../0.23/0.44 | -/0.7/../0.4/0.5 | 36/40/../89/145 | fine |
+| `data-hash` | 200k/400k/../1.6M/3.2M | 0.06/0.11/../0.66/1.57 | 1.39 | 0.17/0.32/../1.63/3.29 | 0.3/0.3/../0.4/0.5 | 70/101/../289/475 | fine (k 1.39 like perl's 1.09 at PCL 0.3-0.5x perl; the GC on a growing heap) |
+| `data-hash-delete` | 50k/100k/../800k/1.6M | 0.02/0.04/../0.35/0.97 | 1.40 | 0.01/0.04/../0.55/1.25 | 1.6/0.8/../0.6/0.8 | 42/51/../162/285 | fine (k 1.40 like perl's 1.29; PCL faster) |
+| `data-hash-count-loop` | 20k/40k/80k | 1.52/5.55/23.48 | 1.98 | 0.00/0.00/0.02 | -/-/1173.7 | 106/106/111 | **F6 #6785** |
+| `data-hash-bool-loop` | 20k/40k/../320k/640k | 0.01/0.02/../0.09/0.18 | 1.14 | 0.00/0.00/../0.14/0.38 | -/-/../0.6/0.5 | 36/39/../81/120 | fine |
+| `data-hash-each` | 50k/100k/../800k/1.6M | 0.03/0.04/../0.41/0.91 | 1.22 | 0.02/0.07/../0.98/2.10 | 0.9/0.5/../0.4/0.4 | 47/61/../201/322 | fine |
+| `data-hash-iterate` | 50k/100k/../800k/1.6M | 0.03/0.06/../0.58/1.49 | 1.35 | 0.05/0.14/../1.68/3.63 | 0.5/0.4/../0.3/0.4 | 50/67/../321/514 | fine (k 1.35; PCL 0.3-0.5x perl) |
+| `data-hash-slice-copy` | 50k/100k/../800k/1.6M | 0.04/0.07/../0.81/1.80 | 1.41 | 0.07/0.23/../2.54/5.53 | 0.4/0.3/../0.3/0.3 | 56/79/../234/401 | fine (k 1.41 at a ratio 0.2-0.4: PCL faster; the GC) |
+| `data-hash-nested` | 50k/100k/../800k/1.6M | 0.02/0.03/../0.22/0.50 | 1.12 | 0.01/0.03/../0.56/1.24 | 1.0/0.7/../0.4/0.4 | 41/50/../184/277 | fine |
+| `data-hash-exists-miss` | 50k/100k/../800k/1.6M | 0.03/0.05/../0.48/1.04 | 1.30 | 0.02/0.07/../0.81/1.73 | 1.1/0.6/../0.6/0.6 | 49/66/../186/289 | fine |
+| `data-hash-delete-each` | 50k/100k/../800k/1.6M | 0.03/0.05/../0.42/1.02 | 1.24 | 0.01/0.06/../0.74/1.62 | 2.3/0.7/../0.6/0.6 | 47/61/../201/308 | fine |
+| `data-hash-long-keys` | 2k/4k/../32k/64k | 0.01/0.04/../0.25/0.40 | 0.88 | 0.00/0.00/../0.02/0.06 | -/-/../12.1/6.6 | 49/64/../263/333 | fine |
+| `data-hash-list-assign-control` | 1k/2k/4k/8k | 0.06/0.17/0.62/2.49 | 1.99 | 0.03/0.12/0.52/2.39 | 1.8/1.3/1.2/1.0 | 85/88/95/99 | control: quadratic in perl (k 2.16) |
+| `data-obj-new-call` | 20k/40k/../320k/640k | 0.05/0.08/../0.39/0.75 | 0.91 | 0.00/0.02/../0.16/0.32 | -/3.5/../2.4/2.3 | 78/85/../86/87 | fine |
+| `data-obj-isa-depth` | 50/100/200/400 | 0.48/1.51/4.88/20.00 | 1.87 | 0.00/0.00/0.00/0.01 | -/-/-/1999.6 | 67/89/98/101 | **F10 #4523** (depth = N classes) |
+| `data-obj-can-isa` | 20k/40k/../320k/640k | 0.08/0.16/../1.19/2.13 | 0.97 | 0.00/0.00/../0.06/0.12 | -/-/../19.8/17.7 | 47/60/../85/85 | fine |
+| `data-obj-autoload` | 20k/40k/../320k/640k | 0.08/0.14/../0.96/1.86 | 0.96 | 0.00/0.01/../0.14/0.28 | -/13.6/../6.8/6.6 | 53/67/../88/88 | fine |
+| `data-obj-dyn-method` | 20k/40k/../320k/640k | 0.01/0.02/../0.09/0.14 | 0.79 | 0.00/0.00/../0.04/0.08 | -/-/../2.0/1.6 | 39/44/../85/85 | fine |
+| `data-obj-overload` | 20k/40k/../320k/640k | 0.04/0.06/../0.23/0.43 | 0.86 | 0.00/0.01/../0.09/0.18 | -/5.1/../2.5/2.4 | 57/80/../85/85 | fine |
+| `data-call-recurse` | 1k/2k/4k/8k | 0.01/0.01/0.01/0.02 | flat | 0.00/0.00/0.00/0.01 | -/-/-/1.1 | 34/34/35/38 | fine |
+| `data-call-caller-depth` | 500/1k/2k/4k | 0.02/0.03/0.05/0.07 | 0.78 | 0.00/0.01/0.03/0.06 | -/2.2/1.4/1.1 | 43/54/75/85 | fine |
+| `data-call-die-depth` | 500/1k/2k/4k | 0.02/0.03/0.04/0.07 | 0.74 | 0.00/0.00/0.01/0.02 | -/-/3.8/3.3 | 38/42/50/67 | fine |
+| `data-call-die-unwind` | 500/1k/2k/4k | 0.01/0.01/0.01/0.01 | flat | 0.00/0.00/0.00/0.00 | -/-/-/- | 34/34/35/36 | fine |
+| `data-call-local` | 50k/100k/../800k/1.6M | 0.02/0.03/../0.12/0.20 | 0.80 | 0.00/0.00/../0.07/0.13 | -/-/../1.6/1.5 | 44/56/../83/84 | fine |
+| `data-call-closures` | 50k/100k/../800k/1.6M | 0.01/0.02/../0.19/0.45 | 1.20 | 0.02/0.05/../0.47/0.92 | 0.4/0.3/../0.4/0.5 | 43/53/../205/335 | fine |
+| `data-call-string-eval` | 200/400/../3.2k/6.4k | 0.19/0.34/../2.49/6.14 | 1.08 | 0.00/0.00/../0.00/0.01 | -/-/../-/613.0 | 87/87/../92/98 | fine |
+| `data-call-sort-cmp-big` | 20k/40k/../320k/640k | 0.04/0.09/../0.75/1.64 | 1.09 | 0.02/0.06/../1.05/2.74 | 1.7/1.3/../0.7/0.6 | 40/47/../118/166 | fine |
+| `data-num-factorial` | 200/400/../3.2k/6.4k | 0.01/0.01/../0.01/0.02 | flat | 0.00/0.00/../0.00/0.00 | -/-/../-/- | 33/33/../39/60 | by design: ns-integers-unbounded (memory k 2.42; time flat) |
+| `data-num-fib` | 500/1k/../8k/16k | 0.01/0.01/../0.01/0.01 | flat | 0.00/0.00/../0.00/0.00 | -/-/../-/- | 33/33/../36/46 | by design: ns-integers-unbounded (memory k 2.04; time flat) |
+| `data-num-int` | 100k/200k/../1.6M/3.2M | 0.01/0.01/../0.06/0.10 | 0.87 | 0.00/0.01/../0.10/0.20 | -/0.7/../0.6/0.5 | 36/39/../81/83 | fine |
+| `data-num-sum-past-64` | 50k/100k/../800k/1.6M | 0.01/0.01/../0.03/0.05 | 1.06 | 0.00/0.00/../0.01/0.02 | -/-/../2.0/1.9 | 34/36/../57/81 | fine |
+| `data-io-print-lines` | 50k/100k/../800k/1.6M | 0.03/0.04/../0.21/0.39 | 0.88 | 0.00/0.00/../0.06/0.13 | -/-/../3.4/2.9 | 46/58/../84/85 | fine |
+| `data-io-readline` | 50k/100k/../800k/1.6M | 0.05/0.10/../0.55/1.08 | 0.95 | 0.00/0.01/../0.14/0.29 | -/8.8/../3.9/3.7 | 58/82/../84/84 | fine |
+| `data-io-slurp` | 50k/100k/200k/400k | 0.13/0.25/0.48/1.18 | 1.14 | 0.02/0.05/0.10/0.22 | 6.2/4.8/4.7/5.3 | 92/124/254/359 | fine |
+| `data-io-read-chunks` | 50k/100k/../800k/1.6M | 0.04/0.06/../0.27/0.50 | 0.81 | 0.00/0.00/../0.06/0.13 | -/-/../4.4/3.8 | 56/79/../135/136 | fine |
+| `data-io-read-append` | 50k/100k/200k | 0.32/1.34/6.86 | 2.23 | 0.00/0.00/0.01 | -/-/685.6 | 121/242/350 | **F1 #6780** |
+| `data-io-sysread-append` | 50k/100k/200k | 0.30/1.35/6.30 | 2.20 | 0.00/0.01/0.02 | -/133.9/314.8 | 125/214/284 | **F1 #6780** |
+| `data-io-memfh-write` | 50k/100k/../800k/1.6M | 0.08/0.14/../0.96/1.99 | 0.96 | 0.00/0.00/../0.05/0.11 | -/-/../19.0/18.0 | 68/85/../338/500 | fine |
+| `data-io-memfh-read` | 50k/100k/../400k/800k | 0.10/0.16/../0.66/1.40 | 1.08 | 0.01/0.03/../0.12/0.26 | 8.9/5.2/../5.5/5.4 | 67/87/../240/383 | fine |
+| `data-io-getc` | 20k/40k/../320k/640k | 0.05/0.09/../0.56/1.11 | 0.97 | 0.02/0.05/../0.43/0.87 | 2.1/1.6/../1.3/1.3 | 51/69/../84/84 | fine |
+| `data-io-seek-read` | 20k/40k/../160k/320k | 0.10/0.19/../0.67/1.32 | 0.92 | 0.04/0.11/../0.42/0.81 | 2.3/1.6/../1.6/1.6 | 43/53/../84/85 | fine |
+| `data-io-utf8-lines` | 20k/40k/../320k/640k | 0.02/0.03/../0.16/0.29 | 0.87 | 0.01/0.01/../0.08/0.16 | 1.0/2.0/../1.9/1.8 | 39/45/../84/84 | fine |
+| `data-io-eof-loop` | 20k/40k/../320k/640k | 0.02/0.03/../0.19/0.38 | 0.95 | 0.00/0.00/../0.04/0.10 | -/-/../4.5/3.8 | 42/50/../84/84 | fine |
+| `data-io-open-close` | 2k/4k/../32k/64k | 0.04/0.07/../0.43/0.84 | 0.97 | 0.01/0.02/../0.20/0.40 | 3.0/3.1/../2.1/2.1 | 45/57/../87/88 | fine |
+| `data-io-record-reads` | 50k/100k/../800k/1.6M | 0.03/0.05/../0.28/0.47 | 0.88 | 0.00/0.00/../0.08/0.15 | -/-/../3.4/3.1 | 54/75/../85/85 | fine |
+| `data-buf-index-append` | 20k/40k/80k | 0.68/4.78/29.16 | 2.72 | 0.00/0.01/0.02 | -/477.6/1457.5 | 102/107/132 | **F11 #6789** |
+| `data-buf-lexer-append` | 20k/40k/80k | 0.65/2.54/12.76 | 2.16 | 0.20/1.32/7.40 | 3.2/1.9/1.7 | 110/110/121 | control: quadratic in perl (k 2.60) |
+| `data-buf-substr-append` | 20k/40k/../320k/640k | 0.02/0.04/../0.17/0.34 | 0.86 | 0.00/0.01/../0.06/0.19 | -/2.9/../2.8/1.8 | 41/49/../104/144 | fine |
+| `data-buf-eq-append` | 5k/10k/../40k/80k | 0.07/0.14/../0.87/3.53 | 1.81 | 0.00/0.00/../0.12/1.00 | -/-/../7.2/3.5 | 108/114/../113/113 | control: quadratic in perl (k 2.82) |
+| `data-gc-live-heap` | 200k/400k/800k | 0.72/1.30/2.61 | 0.94 | 0.42/0.60/0.74 | 1.7/2.2/3.5 | 199/316/614 | fine (the ratio is the build; the loop share k ~0.6) |
+| `data-local-big-hash-elem` | 50k/100k/../800k/1.6M | 0.03/0.04/../0.33/0.70 | 1.12 | 0.04/0.07/../0.65/1.19 | 0.5/0.5/../0.5/0.6 | 48/59/../167/296 | fine |
+| `data-local-big-array` | 50k/100k/../800k/1.6M | 0.01/0.01/../0.03/0.04 | 1.06 | 0.00/0.00/../0.09/0.20 | -/-/../0.3/0.2 | 34/34/../39/46 | fine |
+| `data-local-big-hash` | 50k/100k/../800k/1.6M | 0.02/0.04/../0.34/0.65 | 1.03 | 0.03/0.07/../0.57/1.07 | 0.5/0.4/../0.6/0.6 | 45/55/../164/296 | fine |
+| `data-require-loaded` | 50k/100k/../800k/1.6M | 0.06/0.14/../0.72/1.32 | 1.13 | 0.01/0.01/../0.04/0.10 | 5.6/13.8/../17.9/13.1 | 62/86/../86/87 | fine (linear; ~13x constant) |
+| `data-test-is-deeply` | 5k/10k/../40k/80k | 0.09/0.16/../0.47/1.19 | 1.11 | 0.24/0.45/../1.75/3.16 | 0.4/0.3/../0.3/0.4 | 61/80/../183/296 | fine |
+| `data-test-explain` | 5k/10k/20k/40k | 0.09/0.24/0.81/2.48 | 1.71 | 0.10/0.10/0.14/0.26 | 0.9/2.3/5.8/9.5 | 50/58/75/113 | **F12 #6790** |
+| `data-test-many-oks` | 20k/40k/../320k/640k | 0.09/0.10/../0.69/1.34 | 0.99 | 0.36/0.61/../4.65/9.94 | 0.2/0.2/../0.1/0.1 | 48/55/../103/136 | fine |
+| `use-modules` | 20/40/../160/320 | 0.06/0.09/../0.20/0.30 | 0.69 | 0.00/0.00/../0.00/0.01 | -/-/../-/29.6 | 54/64/../95/101 | fine (warm: linear; leg E2, a warm-up at every size) |
+| `require-modules` | 20/40/../160/320 | 0.04/0.06/../0.17/0.34 | 0.68 | 0.00/0.00/../0.00/0.01 | -/-/../-/33.1 | 54/64/../100/110 | fine (warm: linear; leg E2, a warm-up at every size) |
+| `retain-eval-same` | 2k/4k/8k | 1.87/3.56/6.40 | 0.89 | 0.01/0.00/0.01 | 186.0/-/639.2 | live 0.2/0.2/0.2 | fine (flat live heap; the ratio is perl at 0.00 s); a cached eval still costs ~0.9 ms an EXECUTION: #2191 |
+| `retain-pos-abandoned` | 20k/40k/80k/160k | 0.76/1.50/2.76/HEAP | 0.94 | 0.00/0.00/0.01/0.02 | -/-/275.1/- | live 78.9/157.8/315.7/- | **F7 #6786** (160k: heap exhausted, the program dies) |
+| `retain-each-abandoned` | 20k/40k/80k/160k | 0.18/0.34/0.69/1.72 | 1.19 | 0.08/0.15/0.30/0.59 | 2.2/2.2/2.3/2.9 | live 39.3/78.6/157.2/314.3 | **F7 #6786** |
+| `retain-array-each-abandoned` | 20k/40k/../320k/640k | 0.03/0.04/../0.29/0.63 | 1.19 | 0.00/0.01/../0.10/0.21 | -/3.4/../2.8/2.9 | live 5.1/10.2/../81.6/163.3 | **F7 #6786** |
+| `retain-eval-distinct` | 100/200/../1.6k/3.2k | 0.10/0.19/../1.27/2.49 | 0.96 | 0.00/0.00/../0.00/0.00 | -/-/../-/- | live 0.2/0.4/../1.4/2.7 | by design: the eval cache, 0.85 KB a distinct text, no bound (F13) |
+| `retain-temp-strings` | 20k/40k/../160k/320k | 0.47/0.93/../3.59/7.21 | 1.01 | 0.00/0.00/../0.01/0.02 | -/-/../358.6/360.2 | live 0.0/0.0/../0.0/0.0 | fine (linear; 360x constant: perl folds `x 1000` at compile time) |
+| `retain-list-returns` | 20k/40k/../320k/640k | 0.04/0.06/../0.25/0.47 | 0.89 | 0.01/0.02/../0.19/0.40 | 2.7/2.5/../1.3/1.2 | live 0.0/0.0/../0.0/0.0 | fine |
+| `retain-closures` | 20k/40k/../320k/640k | 0.01/0.01/../0.06/0.09 | 0.73 | 0.00/0.00/../0.07/0.15 | -/-/../0.7/0.5 | live 0.0/0.0/../0.0/0.0 | fine |
+| `retain-local` | 20k/40k/../320k/640k | 0.01/0.02/../0.07/0.10 | 0.75 | 0.00/0.00/../0.02/0.05 | -/-/../2.9/1.9 | live 0.0/0.0/../0.0/0.0 | fine |
+| `retain-regex-match` | 20k/40k/../320k/640k | 0.02/0.04/../0.14/0.26 | 0.80 | 0.00/0.01/../0.06/0.13 | -/2.7/../2.2/1.9 | live 0.1/0.1/../0.0/0.0 | fine |
+| `retain-regex-distinct` | 2k/4k/../32k/64k | 0.02/0.04/../0.26/0.56 | 1.13 | 0.00/0.00/../0.03/0.06 | -/-/../8.2/9.2 | live 5.7/11.3/../90.8/181.6 | **F13 #6791** |
+| `retain-qr-distinct` | 2k/4k/../32k/64k | 0.02/0.04/../0.26/0.56 | 1.14 | 0.00/0.00/../0.04/0.08 | -/-/../6.3/6.9 | live 5.7/11.3/../90.8/181.6 | **F13 #6791** |
+| `retain-eval-die` | 20k/40k/../320k/640k | 0.04/0.06/../0.31/0.86 | 1.22 | 0.00/0.00/../0.04/0.09 | -/-/../7.5/9.5 | live 0.0/0.0/../0.0/0.0 | fine |
+| `retain-objects` | 20k/40k/../320k/640k | 0.04/0.07/../0.32/0.60 | 0.88 | 0.00/0.01/../0.10/0.20 | -/5.8/../3.1/3.0 | live 0.1/0.1/../0.1/0.1 | fine |
+| `retain-objects-destroy` | 20k/40k/../160k/320k | 0.12/0.23/../0.80/1.52 | 0.98 | 0.01/0.01/../0.06/0.14 | 11.5/22.3/../13.2/10.8 | live 0.1/0.1/../0.1/0.1 | fine |
+| `retain-queue` | 20k/40k/../320k/640k | 0.02/0.04/../0.12/0.17 | 0.57 | 0.00/0.01/../0.07/0.11 | -/2.9/../1.6/1.5 | live 0.0/0.0/../0.0/0.0 | fine |
+| `retain-hash-churn` | 20k/40k/../320k/640k | 0.03/0.05/../0.30/0.61 | 0.68 | 0.01/0.01/../0.11/0.24 | 1.9/4.1/../2.7/2.5 | live 0.0/0.0/../0.0/0.0 | fine |
+| `retain-buffer-front` | 20k/40k/../320k/640k | 0.12/0.22/../1.23/2.66 | 1.04 | 0.00/0.00/../0.03/0.06 | -/-/../40.7/44.2 | live 0.0/0.0/../0.0/0.0 | fine |
+| `retain-open-close` | 2k/4k/../32k/64k | 0.05/0.11/../0.74/1.35 | 0.98 | 0.02/0.04/../0.30/0.61 | 2.3/2.6/../2.4/2.2 | live 0.2/0.4/../0.7/0.8 | fine |
+| `retain-open-noclose` | 2k/4k/../32k/64k | 0.06/0.10/../0.64/1.39 | 0.97 | 0.01/0.04/../0.36/0.64 | 4.7/2.2/../1.8/2.2 | live 0.4/0.5/../0.9/1.0 | fine |
+| `retain-hash-keys-distinct` | 20k/40k/../320k/640k | 0.03/0.04/../0.17/0.41 | 1.03 | 0.00/0.00/../0.07/0.15 | -/-/../2.3/2.7 | live 0.0/0.0/../0.0/0.0 | fine |
+| `retain-can-distinct` | 20k/40k/../160k/320k | 0.08/0.15/../0.54/1.10 | 0.81 | 0.01/0.04/../0.14/0.30 | 7.0/3.5/../3.8/3.6 | live 2.7/5.4/../5.6/8.7 | fine (perl grows more) |
+| `retain-sprintf-formats` | 20k/40k/../160k/320k | 0.28/0.39/../1.53/3.21 | 0.99 | 0.00/0.01/../0.03/0.11 | -/38.6/../50.8/29.1 | live 0.0/0.0/../0.0/0.0 | fine |
+| `retain-pack-templates` | 20k/40k/80k | 13.57/18.06/27.77 | 0.52 | 0.00/0.00/0.01 | -/-/2776.3 | live 0.9/0.9/0.8 | fine |
+| `retain-split-distinct` | 2k/4k/../32k/64k | 0.03/0.05/../0.36/0.90 | 1.18 | 0.00/0.00/../0.05/0.16 | -/-/../7.1/5.6 | live 5.7/11.5/../92.3/184.6 | **F13 #6791** |
+| `retain-symref-distinct` | 2k/4k/../32k/64k | 0.03/0.05/../0.23/0.43 | 1.05 | 0.00/0.00/../0.03/0.05 | -/-/../7.3/8.4 | live 0.9/1.9/../15.1/30.1 | by design: grows in perl too (the globs) |
+
+### 6.2 The findings, ranked by seconds at a real size
+
+**How they are ranked.**  A running program's "real maximum" is its DATA,
+and none of the populations runs on data of size: the Rosetta and PWC
+programs run on their examples, the CPAN tests on their fixtures.  So each
+finding is ranked by its measured cost carried, on its own exponent, to a
+size an ordinary production input reaches -- **one megabyte of text, or
+100,000 records / calls** -- and by how many real files carry its shape
+(6.3).  Every number below is the R phase's CPU on a shared box (load 4-14),
+min of 3 where under 5 s; the ratios to perl are the finding, not the
+seconds' last digit.  The F-numbers are the order the findings were found in
+(the tasks cite them); the table is the rank.
+
+| rank | finding | task | at a reference input | PCL | perl | files with the shape (CPAN-D / PWC-A) |
+|---|---|---|---|---|---|---|
+| 1 | F8 a failing `\G` scans the rest of the string | #6787 | a `/gc` lexer over 100 KB / 1 MB | 28 s (measured) / ~45 min | 0.01 s | 135 / 15 |
+| 2 | F1 a partial write copies the whole string | #6780 | a 1 MB buffer consumed in 100-byte records | ~60 s | ~0 | 824 / 504 (4-arg substr), 594 / 131 (lvalue) |
+| 3 | F7 pos / `each` side tables not weak (memory) | #6786 | a `my $s` matched with //g (or /gc) once per loop iteration | every such string kept until exit; 160,000 of 1 KB exhaust the 1 GB heap: the program DIES | constant | 135 / 15 (`/gc`), 2,948 / 184 (`each`) |
+| 4 | F6 `keys` counted builds the key list | #6785 | a count after each of 100,000 inserts | ~37 s | 0.03 s | 5,461 / 425 |
+| 5 | F13 the regex scanner cache keeps every distinct pattern (memory) | #6791 | 100,000 distinct words matched one by one | ~280 MB kept until exit | constant | (data-derived patterns: not countable) |
+| 6 | F3 `$s = "${s}..."` is not an append | #6782 | 1 MB built in 20-character pieces | ~16 s | ~0 | 297 / 229 |
+| 7 | F2 a sub ending in an append copies the buffer | #6781 | 1 MB emitted in 20-character pieces through it | ~10 s | ~0 | 705 / 10 |
+| 8 | F4 `rindex` with a position is O(position) | #6783 | a 1 MB text walked back line by line | ~7 min | ~0 | 32 / 3 |
+| 9 | F9 scalar `readdir` is O(entries) per call | #6788 | a directory of 100,000 entries | ~16 s | ~0 | 123 / 8 |
+| 10 | F11 a truth test / `eq` / `index` on a growing object buffer copies it | #6789 | 1 MB appended to `$self->{buf}` in 100-byte pieces, tested after each | a few s | ~0 | <= 1,527 / 2 (upper bound) |
+| 11 | F10 an inherited method call costs depth^2 | #4523 (extended) | 1,000,000 calls 30 classes up | ~9 s | ~0.1 s | (depth not measured) |
+| 12 | F12 `explain` keeps an alist of the refs printed | #6790 | `explain` of 40,000 refs | 2.5 s (measured) | 0.26 s | 2,137 / 14 |
+| 13 | F5 `sprintf` with N conversions | #6784 | `sprintf('%s,' x N, LIST)`, N = 80,000 | 15.9 s (measured) | 0.01 s | 2 / 1 |
+| -- | (#6591, extended) `vec` / `substr` / `length` under `use bytes` scan | #6591 | a `vec` sieve of 160,000 bits | 55 s (measured) | 0.05 s | 176 / 11 (`vec` writes) |
+
+**The order to fix** (this review's proposal; the reviewing session decides,
+and F3 / F6 are the code generator's, held with it): (1) **F8 #6787** -- the
+lexer idiom of every hand-written tokenizer, 28 s at 100 KB, a contained fix
+in the regex entry; (2) **F7 #6786** (HIGH by the reviewing session's ruling)
+-- an ordinary loop DIES of heap, three `:weakness :key` lines plus a
+measurement of the //g hot path; (3) **F1 #6780** starting with its cheapest
+third (c), `read` / `sysread` at `length $buf` as an append (the file and
+socket readers), then the front (a); then F13 #6791 (a cap: the choice
+below), F11 #6789 (the choice below), and the small runtime ones (F4, F9,
+F12, F5: a few lines each).  F6 #6785 is the commonest shape (5,461 CPAN-D
+files) and the alternative third if the code generator is opened.
+
+**F1 -- #6780: a write into PART of a string copies the WHOLE string.**
+4-argument `substr`, lvalue `substr`, `chop`, `read` / `sysread` at an
+offset and a `vec` write each build a new string of the full length:
+
+| cell | sizes | PCL s | k | perl s |
+|---|---|---|---|---|
+| `data-str-front-consume` (`substr($buf, 0, 4, '')` until empty) | 20k/40k/80k/160k | 0.36/1.42/7.34/38.71 | 2.39 | 0.00 .. 0.01 |
+| `data-str-substr-4arg` (`substr($s, $i, 1, 'c')` over the string) | 50k/100k/200k | 4.10/23.16/93.06 | 2.25 | 0.00/0.00/0.02 |
+| `data-str-substr-lvalue` (`substr($s, $i, 1) = 'c'`) | 50k/100k/200k | 4.91/23.93/TIMEOUT | 2.29 | 0.00/0.01/0.02 |
+| `data-str-chop-loop` (`chop` until empty) | 50k/100k/200k | 2.06/9.36/43.29 | 2.20 | 0.00/0.01/0.01 |
+| `data-str-vec-sieve` (#6591's sieve) | 5k .. 160k | 0.07 .. 55.41 | 1.97 | 0.00 .. 0.05 |
+| `data-io-read-append` (`read($fh, $buf, 4096, length $buf)` over N lines, ~21 N bytes) | 50k/100k/200k | 0.32/1.34/6.86 | 2.23 | 0.00/0.00/0.01 |
+| `data-io-sysread-append` (the same with `sysread`) | 50k/100k/200k | 0.30/1.35/6.30 | 2.20 | 0.00/0.01/0.02 |
+
+*Sampled*: `pcl:p-substr` 70-80 % inclusive, `p-chop-one` / `p-chop-single`
+99 %; the self time is allocation (`pthread_sigmask`, `gc_alloc_large`) and
+"elsewhere" (the copy routines, 65-70 %).  *Read*: `p-substr`'s 4-argument
+arm builds `(concatenate 'string (subseq s 0 st) replacement (subseq s
+end))` and `box-set`s it; `p-chop-single` is a `subseq`; `%p-read-impl`
+with an offset concatenates the old head and the data; `p-vec-set`
+`copy-seq`s.  *Why*: a PCL string is a VALUE (`my $t = $s` shares the Lisp
+string), so a write must not be seen through other holders, and copying is
+the safe way.  Perl writes in place (`sv_insert`: same length over the old
+characters, else the shorter side moved; a removal at offset 0 is `sv_chop`,
+the OOK offset, O(1)).  The str-buffer / :strbuf machinery solved exactly
+this for APPENDS (a private, growing buffer whose characters [0, fill) never
+change: the "LIVE READ" note above `%p-live-text`).  *At a real size*: a
+1 MB input consumed in 100-byte records is about 60 s (the front-consume
+cell's 12 ns a copied character), in 4-byte records 25 minutes; a
+100,000-character string patched at every other position, 24 s.  A file
+read with `read($fh, $buf, 4096, length $buf)`: 4 MB in 6.9 s, 16 MB about
+110 s (the exponent).  *Proposed*: (a) the FRONT -- a :strbuf cell gets a start
+offset (perl's OOK), so `substr($x, 0, K, '')` advances it; compatible with
+the cell's invariant, every live reader stays right; (b) the MIDDLE --
+writes into the private buffer, which breaks the invariant, so the readers
+that keep a view (the match record's displaced prefix) must copy what they
+keep or check a write generation; (c) the END -- `read` / `sysread` at
+offset `length $buf`, the reader's idiom, is an APPEND and can take the `.=`
+path's :strbuf push with no change to the invariant: the cheapest third,
+and the one a file or socket reader meets.  The owner's design
+(runtime-review-s525).
+*Could break*: aliasing (the buffer must stay PRIVATE), `\substr` /
+the lvalue cell, pos(), tie / magic (keep the copy path), `use bytes`.
+*Bars*: the five cells linear with perl; gate, sweep, companion
+op/substr.t, op/vec.t, op/chop.t, op/sysio.t, op/read.t.  *Owner*: the
+runtime (`docs/runtime-review-s525.md`, `docs/where-the-time-goes.md`'s
+str-buffer).  *Not a finding*: `s/^(....)//` until empty is quadratic in
+PERL too (k 1.85: the capture keeps a copy of the subject), ratio 35-53x.
+
+**F2 -- #6781: a sub whose LAST statement is an append copies the buffer at
+every call.**  `sub add { $buf .= $_[0] }` returns the appended scalar; the
+leave rule (`%p-leavesub-scalar`, applied in every context, :void included
+by design) unboxes it, and a :strbuf box's getter answers a `subseq` of the
+whole buffer:
+
+| cell | sizes | PCL s | k | perl s |
+|---|---|---|---|---|
+| `data-str-append-closure` (`my $f = sub { $s .= $_[0] }`) | 50k/100k/200k/400k | 0.71/2.79/12.95/66.13 | 2.29 | 0.00 .. 0.02 |
+| `data-str-sub-last-append` (named sub, leg A2) | 20k/40k/80k/160k | 0.20/0.62/2.28/9.93 | 2.01 | 0.00 .. 0.01 |
+| `data-str-method-last-append` (`$_[0]{out} .= $_[1]`) | 20k/40k/80k/160k | 0.21/0.62/2.37/10.08 | 2.02 | 0.00 .. 0.01 |
+| `data-str-sub-return-append` (with `return;`, the control) | 20k .. 640k | 0.01 .. 0.09 | 0.78 | 0.00 .. 0.04 |
+
+*Sampled*: `sb-kernel:vector-subseq` 76 % inclusive under the sub.  *Read*:
+`p-sub-frame` -> `%p-leavesub` (its docstring: ":void does NOT skip the
+copy", because the void regime binds :void around a whole discarded
+statement, so a consumed inner call sees :void too) -> `%p-leavesub-scalar`
+-> `unbox` -> the :strbuf getter `(subseq buf 0)`; the next append drops the
+snapshot.  Perl: no copy in void context, a copy-on-write share in scalar
+context.  The family of #2881 / #3830 (readers that must not snapshot).
+*At a real size*: an emitter writing a 1 MB document in 20-character pieces
+through such a method: 50,000 calls, about 10 s (the cell's 0.4 ns a copied
+character).  *Proposed*: (A) a LAZY snapshot -- a :strbuf box leaves as a
+fresh box whose getter copies [0, fill-at-leave) of the buffer's current
+data vector on first read (correct by the :strbuf invariant; a discarded
+value is never copied); (B) exact void calls -- a statement whose root is a
+call sets a discard flag the callee's frame reads and clears at entry.
+*Bars*: the cell and `data-str-sub-last-append` / `-method-last-append`
+linear, `-sub-return-append` unchanged; gate, sweep, the bench's call rows
+(the leave rule is inline on every return).  *Owner*: the runtime.
+
+**F3 -- #6782: `$s = "${s}ab"` is not lowered as the append it is.**  The
+token spelling `$s = $s . 'ab'` is (VarAnnotator's `append_rest`: the
+str-buffer verdict, `%pcl-str-append`); the interpolated spelling becomes
+`(setf $s (p-string-concat $s "ab"))`, a new string per iteration:
+`data-str-interp-assign` 50k/100k/200k: 1.19/5.17/26.59 s (k 2.24), perl
+0.00 (5.28+ compiles it to one OP_MULTICONCAT appending to its target);
+`data-str-concat-assign`, the token spelling, is linear (PCL/perl 1.0-1.3).  The
+other spellings (leg A2): `$s = "$s, $_"` 3.87/22.58/118.23 s (k 2.47),
+`our $s; $s = "${s}ab"` 0.95/4.04/21.02, `$o{buf} = "$o{buf}ab"`
+0.83/3.71/20.27, and the TOKEN spelling on an element, `$o{buf} = $o{buf} .
+"ab"`, 1.98/8.38/25.42 (`%p-concat-2` 69 %): an append only for a raw
+lexical.
+*Sampled*: `%p-join-strings` 69 % inclusive.  *Read*: `append_rest`
+(VarAnnotator 167) accepts the tokens `$s = $s . REST` only.  *At a real
+size*: a 1 MB string built in 20-character pieces, about 16 s.
+*Proposed*: `append_rest` (the ONE recogniser) also accepts a double-quoted
+string whose first interpolated part is exactly `$s` / `${s}` (InterpScan
+decides; never `$s[..]`, `$s{..}`, `$s->`, `$s::x`) and hands on the rest
+as `$s .= "REST"`.  *Could break*: a `.=` overload (perl calls `.` here:
+keep to the raw-slot verdict), a tied `$s`, `"$s"` alone.  *Bars*: the
+interp cells linear; corpus-diff, emission-ab, gate, sweep, generation bump.
+*Owner*: the code generator (section 5; `docs/codegen-review-s526.md`).
+
+**F4 -- #6783: `rindex($s, $x, $pos)` costs O($pos).**
+`data-str-rindex-scan` (a backward walk) 50k/100k: 26.80/107.31 s (k 2.00;
+200k predicted 430 s), perl 0.00; the forward twin `index` is linear (3.2x
+perl).  *Sampled*: CL `search` 94 % inclusive, the generic element reads
+(`vector-hairy-data-vector-ref/check-bounds` 27 %, `eql` 10 %).  *Read*:
+`p-rindex`'s normal arm is `(search sub s :from-end t :end2 end-pos)`; an
+SBCL probe: with `:end2 nil` SBCL's string search answers at once, WITH
+`:end2` it takes the generic path, which scans [0, end2) forward and keeps
+the last hit (2.2 ms a call at 200,000 characters).  *At a real size*: a
+1 MB text walked back line by line (20,000 calls), about 7 minutes.
+*Proposed*: a backward loop from the position (first character, then
+`string=` on the piece), ~15 lines; the same loop forward would remove
+index's 3x.  *Bars*: the cell linear; gate, sweep, companion op/index.t.
+*Owner*: the runtime.  (The generic `search` is also #4966's mechanism, in
+cl-ppcre's constant-prefix scan.)
+
+**F5 -- #6784: `sprintf` with N conversions is quadratic in N** (rare).
+`data-str-sprintf-items` (`sprintf('%s,' x N, 1 .. N)`, 5 times)
+20k/40k/80k: 1.09/4.06/15.89 s (k 1.94), perl 0.00 .. 0.01.  *Sampled*:
+`nth` 99.1 % self.  *Read*: `p-sprintf` flattens its arguments into a LIST
+and `sprintf-one` (and the `*` width / precision / vector-flag arms) read
+`(nth i args)`.  *Proposed*: coerce to a simple-vector once, `svref`.
+*Real*: the repeated-template spelling is rare (CPAN-D 2 files, PWC-A 1,
+Rosetta 6); a short template with a long list is not affected.
+
+**F6 -- #6785: `keys %h` in a scalar position builds the key list to count
+it.**  `$c += keys %h` lowers to `(p-incf $c (p-keys %h))`, `scalar(keys
+%h)` to `(p-scalar (p-keys %h))`; `p-keys` always builds the vector of
+every key (`keys` is not in ExprToCL's %WANTARRAY_SENSITIVE and p-keys
+ignores the context).  Probe (`data-hash-count-loop`'s program, a count
+after each insert) 10k/20k/40k: 0.69/1.93/6.77 s, perl 0.00-0.01.  The
+O(1) answer exists: `%p-hash-user-count`.  *At a real size*: a count per
+record over 100,000 records, about 37 s (the map: 20k/40k/80k
+1.52/5.55/23.48 s, k 1.98; `if (%h)` and `scalar(%h)` are linear).  *Proposed*: a scalar-context
+`keys` (and `values`) lowers to a count form that resets the iterator and
+answers `%p-hash-user-count`, through the context classification
+`scalar(@a)` already uses.  *Real*: the commonest shape of all here --
+CPAN-D 5,461 files / 13,296 sites, PWC-A 425 / 530 -- though most count
+once.  *Owner*: the code generator + one runtime function.
+
+**F7 -- #6786: three side tables keyed on a value are not weak** (memory;
+HIGH by the reviewing session's ruling: the program DIES).
+`*p-match-pos*` (a box's pos() state), `*hash-iterators*` and
+`*array-iterators*` (an unfinished `each`) are plain `eq` tables; every other
+value-keyed table of the runtime is `:weakness :key`.  A scalar whose pos()
+stays set -- every `/gc` lexer ends that way, since a failing /gc match KEEPS
+pos -- and a container whose `each` was left early stay reachable from the
+table with their whole contents.  Measured with the live heap after a full
+GC and the tables' entry counts (`scratch/s552s/live1.sh`):
+
+| program | N 5k / 20k | live MB | table entries |
+|---|---|---|---|
+| `retain-pos-abandoned` (a fresh 1 KB string, `if ($s =~ /b/g)`) | 5k / 20k | 42.8 / 101.9 | 5,000 / 20,000 |
+| a `\G.../gc` lexer sub on a 50-word string | 5k / 20k | 28.5 / 44.7 | 5,000 / 20,000 |
+| `retain-each-abandoned` (a fresh 20-key hash, one `each`) | 5k / 20k | 32.9 / 62.3 | 5,000 / 20,000 |
+| `retain-array-each-abandoned` | 5k / 20k | 24.3 / 28.1 | 5,000 / 20,000 |
+
+The map's Rlive rows (leg D2): `retain-pos-abandoned` 20k/40k/80k
+78.9/157.8/315.7 MB live, and at 160k the program DIES (SBCL "Heap
+exhausted, game over" at 1 GB); `retain-each-abandoned` 20k .. 160k
+39.3 .. 314.3 MB; `retain-array-each-abandoned` 20k .. 640k 5.1 .. 163.3 MB.
+Perl frees all of them (pos() is magic ON the scalar, the iterator a field
+OF the hash).  *Proposed*: `:weakness :key` on the three tables (three
+lines), measuring the //g hot path before and after; the alternative is a
+pos slot on the box.  *At a real size*: a lexer called once per record keeps
+every record's string: a log of any size read line by line through
+such a sub keeps every line it was given, until the program exits.  *Owner*: the runtime.
+
+**F8 -- #6787: a `\G` match that FAILS at pos() scans the rest of the
+string.**  The perlop lexer (`if (/\G([a-z]+)/gc) {...} elsif (/\G(\d+)/gc)
+{...}`) is quadratic: `data-re-lexer-alt` 2.5k/5k/10k/20k/40k tokens
+0.83/2.36/7.45/28.18 s/TIMEOUT, perl 0.00-0.01; its one-branch twin
+`data-re-lexer-G` (every attempt matches) is linear, 1.1-1.6x perl.
+*Sampled*: the cl-ppcre matcher closures 96 % inclusive, the [a-z] class test
+(`%pcl-cc-table-test`) 18 % self: tried at every later position.  *Read*: a
+pattern every match of which begins with \G is compiled with the \G DROPPED
+(ANCHORED-G, the note above `*p-gpos*`) and the m// arms -- scalar //g, the
+single match, list //g -- scan UNANCHORED from pos() and reject a match that
+does not start there (`%p-starts-at-p`) afterwards; a hit at pos stops the
+scan at once, a miss walks to the end.  Perl tries one start
+(PREGf_ANCH_GPOS).  *Proposed*: an ANCHORED-G attempt tries pos() only: the
+vendored cl-ppcre's non-multiline start anchor matches at the scan's :start
+(`closures.lisp` 365), and its scanner has a one-attempt path for a
+start-anchored regex.  *At a real size*: a tokenizer over 100 KB, half a
+minute; over 1 MB, about 45 minutes.  *Real*: `/gc` in CPAN-D 135 files /
+874 sites; Text::Balanced's extract_* functions (about 30 sites).  *Owner*:
+the runtime's regex entry.
+
+**F9 -- #6788: scalar `readdir` costs O(entries) per call** (rare by size).
+`%p-readdir-impl` keeps the names as a LIST and answers `(nth idx entries)`
+after `(length entries)`: a `while (defined(my $f = readdir $dh))` over
+10k/20k/40k entries 0.38/0.85/2.78 s, perl 0.00.  *Proposed*: a
+simple-vector (`svref`), a few lines.  *Real*: 123 CPAN-D files; the cost
+needs a directory of tens of thousands of entries.  File::Find reads in list
+context (not affected).
+
+**F10 -- #4523 (extended): an inherited method call costs depth^2 per
+call.**  `data-obj-isa-depth` (a chain of N classes, the method at the root,
+20,000 calls): N 50/100/200/400 0.48/1.51/4.88/20.00 s (k 1.87), perl
+0.00-0.01.  *Sampled*: `find-in-class` 99 % inclusive; `string=*` 39 % and
+`equal` 32 % self under `%member-test`.  *Read*: `p-method-call` walks @ISA
+again at every call (no inherited cache: #4523, the s534a design), and each
+step checks the PATH so far, a list, with `member :test #'equal`: depth^2/2
+string compares a call.  At ordinary depths (2-10) this is a constant of
+about 1 us a call; it grows with deep component stacks.  *Proposed*: the
+visited check as a hash set (the quadratic term), and #4523's cache, whose
+hit validation re-reads one link per class (linear in the depth: measure the
+cell before and after).  *Owner*: the runtime (`docs/method-lookup-eval-s534.md`).
+
+**F11 -- #6789: a test or a search on a growing object buffer copies it.**
+#2881 and #3830 made substr, `=~`, `length` and `defined` read a :strbuf
+box LIVE; every other rvalue read of a hash element (an object field) that
+holds one goes through `%p-hash-unbox-elem` to the cell's getter, which
+answers `(subseq buf 0)` once per append.  `data-buf-index-append`
+(`$o{buf} .= "line $_\n"` then `index($o{buf}, "\n", $p)` until no newline)
+20k/40k/80k: 0.68/4.78/29.16 s (k 2.72), perl 0.00-0.02; probes with a
+truth test `if ($o{buf})` or `$o{buf} eq "x"` after each append: 20k/40k
+1.27/4.14 and 1.20/4.27 s, perl ~0.  A raw lexical buffer is linear (the
+str-buffer verdict holds the string itself: 0.43 s at 40k).  *Sampled*:
+`%p-hash-unbox-elem` 98.5 % inclusive, `vector-subseq` 81 %.  *Two fix
+shapes, a CHOICE for the fix batch* (runtime; measured in plain SBCL 2.6.0,
+scratchpad `disp.lisp` / `disp2.lisp`): (i) the getter answers a displaced
+VIEW instead of the snapshot -- displaced to the buffer's DATA VECTOR, as
+the match record's view already is, never to the adjustable buffer: SBCL
+registers each array displaced to an adjustable one on its target, and
+making one then costs 6.9 / 13.8 / 27.7 / 60.1 us at 1,000 / 2,000 / 4,000 /
+8,000 views (quadratic) against 0.05 us on a simple vector; reading through a
+view costs `string=` 2.2x and a `char` loop 3.7x (`search` the same), every
+consumer that coerces to a simple-string copies it again, and a kept view
+pins its data vector (the snapshot it replaces: 1.1 ms a megacharacter);
+(ii) the readers that keep nothing (the truth test, `eq` / `ne` / `cmp`,
+`index` / `rindex`) take the BOX through the compiler macro substr, m//,
+`length` and `defined` already have (`%p-peek-form`, `cl/pcl-runtime.lisp`
+15850-15870) and read `%p-live-text`: no emission change, no slower reads;
+the cost is one compiler macro and one live arm per reader.
+
+**F12 -- #6790: `explain` is quadratic in the references it prints** (rare).
+`cl/pcl-test.lisp`'s Dumper keeps the references printed so far in an ALIST
+(`*dumper-seen*`) and `assoc`s each new one: `data-test-explain` (N hash
+refs) 5k/10k/20k/40k 0.09/0.24/0.81/2.48 s, perl 0.10-0.26 (ratio 0.9 to
+9.5); `%assoc-eq` 92 % self.  *Proposed*: an `eq` hash table per call.
+`is_deeply` and N `ok`s are linear (PCL faster than perl).
+
+**F13 -- #6791: the regex scanner cache keeps every distinct pattern**
+(memory).  `*pcl-scanner-cache*` maps pattern + options to a compiled
+scanner and is never cleared; its docstring's premise ("distinct patterns are
+bounded") holds for literals, not for a pattern interpolated from data.
+Rlive: `retain-regex-distinct` (`/$p/` with a new `$p` each iteration),
+`retain-qr-distinct` (`qr/b$_/`) and `retain-split-distinct` (`split /$sep/`)
+2k .. 64k: 5.7 .. 181.6 / 184.6 MB live, 2.84 KB a pattern; perl's peak RSS
+stays 8 MB.  A qr// object carries its own scanner, so for a qr the entry only
+keeps it alive.  *The cap, a CHOICE for the fix batch* (runtime): a hit of an interpolated
+pattern costs about 0.06 us over a literal's match (1,000,000 `/$p/`: 0.48
+s, the literal 0.42 s), a miss -- a compile -- about 8.7 us; so a cap of C
+entries keeps at most C x 2.84 KB and costs one recompile per pattern used
+again after its eviction.  A: `clrhash` at C (no per-hit bookkeeping); B: an
+LRU (one write per hit, to measure against the 0.06 us).  Either way a qr
+object's scanner need not enter the table.  The string-eval
+cache has the same shape by design: `retain-eval-distinct` 100 .. 3,200
+distinct texts, 0.2 .. 2.7 MB (0.85 KB a text) -- its bound is none.
+*At a real size*: 100,000 distinct words matched one by one, about 280 MB.
+
+### 6.3 The population: which real files carry each finding's shape
+
+A runtime finding is a SHAPE of code meeting a SIZE of data.  The corpora
+give the shapes; none gives production data (6.7).  The shapes were counted
+as text (`scratch/s552s/popgrep.pl` of the review's worktree: one regex per
+shape, bounded to a line, files under 2 MB) over the populations of section 3
+-- Rosetta (2,889 files), PWC-A (19,787), PWC-IN (242), CPAN-R (2,739),
+CPAN-D (155,751: the corpus with its closures), PCL's `lib/` (58).  Files /
+sites; a text count over-counts a little (a shape in POD or a string) and
+under-counts spellings across lines.
+
+| shape | Rosetta | PWC-A | PWC-IN | CPAN-R | CPAN-D | lib/ |
+|---|---|---|---|---|---|---|
+| `cond-match-g` | 0 / 0 | 7 / 8 | 0 / 0 | 4 / 14 | 111 / 245 | 0 / 0 |
+| `each` | 25 / 38 | 184 / 197 | 4 / 4 | 107 / 173 | 2948 / 5591 | 2 / 4 |
+| `elem-buf-read` | 4 / 8 | 2 / 2 | 0 / 0 | 35 / 49 | 1527 / 3608 | 0 / 0 |
+| `explain` | 0 / 0 | 14 / 17 | 1 / 2 | 31 / 57 | 2137 / 3489 | 0 / 0 |
+| `front-subst` | 29 / 41 | 267 / 401 | 3 / 3 | 135 / 289 | 5120 / 12373 | 6 / 18 |
+| `interp-self-assign` | 3 / 3 | 229 / 297 | 0 / 0 | 4 / 4 | 297 / 434 | 4 / 5 |
+| `keys-scalar` | 16 / 21 | 425 / 530 | 3 / 3 | 82 / 140 | 5461 / 13296 | 4 / 17 |
+| `match-gc` | 1 / 2 | 15 / 18 | 1 / 1 | 6 / 142 | 135 / 874 | 0 / 0 |
+| `read-append` | 0 / 0 | 0 / 0 | 0 / 0 | 1 / 2 | 56 / 75 | 0 / 0 |
+| `readdir-scalar` | 0 / 0 | 8 / 8 | 0 / 0 | 3 / 3 | 123 / 191 | 0 / 0 |
+| `rindex-pos` | 0 / 0 | 3 / 3 | 0 / 0 | 2 / 6 | 32 / 133 | 0 / 0 |
+| `sprintf-x-list` | 6 / 6 | 1 / 2 | 0 / 0 | 0 / 0 | 2 / 2 | 0 / 0 |
+| `sub-append-elem` | 1 / 1 | 1 / 1 | 0 / 0 | 20 / 36 | 565 / 1053 | 0 / 0 |
+| `sub-last-append` | 5 / 5 | 10 / 12 | 0 / 0 | 6 / 8 | 705 / 1364 | 1 / 3 |
+| `substr-lvalue` | 8 / 11 | 131 / 181 | 0 / 0 | 8 / 28 | 594 / 2418 | 2 / 2 |
+| `substr4` | 66 / 84 | 504 / 703 | 5 / 8 | 21 / 55 | 824 / 1959 | 6 / 9 |
+| `substr4-front` | 0 / 0 | 37 / 44 | 0 / 0 | 0 / 0 | 187 / 396 | 0 / 0 |
+| `vec-set` | 5 / 10 | 11 / 14 | 0 / 0 | 5 / 7 | 176 / 410 | 0 / 0 |
+
+Shapes: `substr4` = `substr($v, A, B, R)`; `substr4-front` = the same at
+offset 0 with an empty replacement (consuming a buffer); `substr-lvalue` =
+`substr(...) = ...`; `vec-set` = `vec(...) = ...`; `read-append` = `read` /
+`sysread` with `length` as the offset; `sub-last-append` = a sub body whose
+last statement is a `.=`; `sub-append-elem` = `$self->{k} .=` / `$_[0]->{k}
+.=`; `interp-self-assign` = `$s = "$s..."` / `"${s}..."`; `front-subst` =
+`$v =~ s/^...//`; `cond-match-g` = a //g match as an `if` / `unless`
+condition; `match-gc` = a `/gc` match; `each`; `keys-scalar` = `keys` in a
+count or boolean position; `rindex-pos` = `rindex` with three arguments;
+`readdir-scalar` = `$x = readdir` / `while (readdir`; `sprintf-x-list` = a
+repeated template (`'%s,' x @list`).
+
+### 6.4 The read of `cl/` (section 3's shapes)
+
+Every hit of the brief's shapes in `cl/pcl-runtime.lisp` (50,117 lines),
+`cl/pcl-test.lisp` and the sources of the generated three, either turned into
+a cell (and then a finding or FINE) or dismissed with what bounds it.
+
+- **`append` / `nconc` / `concatenate` building a result in a loop.**  The
+  partial-write family (F1: `p-substr` 4-argument, `%p-read-impl` at an
+  offset) is the hit that matters.  Dismissed: `%p-glob-words`'s `nconc` (per
+  WORD of the glob pattern: the source), `%pcl-isa-ancestry`'s `nconc` (per
+  class of one MRO), `%p-load-unit`'s CHECK / INIT `append` (copies the new
+  unit's own few blocks), `%p-split-empty-regex` (once per call).
+- **`length` / `nth` / `last` / `nthcdr` on a list per iteration.**
+  `sprintf-one` / `p-sprintf` (F5), `%p-readdir-impl` (F9).  Dismissed:
+  `p-getpwent` / `p-getgrent` / `p-getprotoent` index the system's list per
+  call (quadratic in /etc/passwd's lines: hundreds), `p-aref`'s list arm (a
+  list value indexed once), `%p-version-less-p` (a version's parts),
+  `p-sort-cmp` / `p-return` / `p-array-fill` (macro expansion: the source).
+- **`copy-seq` / `subseq` / `replace` of a whole value per element
+  operation.**  F1 (`p-chop-single`, `p-vec-set`, the substr arms), F2 (the
+  :strbuf getter's snapshot on leave).  `p-sort` / `p-reverse` copy once per
+  call (linear: `data-arr-sort-*`, `data-str-reverse`).
+- **A scan of a whole value per call where perl reads a flag.**  #6591
+  (`%p-wide-char-p` under `use bytes`: `p-vec`, `p-substr-bytes`, and --
+  added to #6591 by this part -- `length` under `use bytes`, a `for ($i = 0;
+  $i < length($s); ...)` loop 0.41/0.95/3.09 s at 25k/50k/100k characters,
+  perl 0.00); `keys` in a scalar position (F6: `p-keys` builds the vector).
+  `p-index` scans from its position (linear; 3.2x perl); `p-rindex` with a
+  position takes SBCL's generic `search` (F4).
+- **`position` / `find` / `assoc` / `member` over a structure that grows.**
+  `p-eval-lex-lookup` (the alist of one eval's captured lexicals: the
+  source), `%p-mod-dep-resolves-as-recorded-p` (an `assoc` over one module's
+  recorded dependencies, per dependency: tens), `%p-class-sub-known-p` (one
+  class's snapshot).  In `cl/pcl-test.lisp`: `%test-deep-referents`
+  (`is_deeply`'s seen list, an `assoc` by `string=`) and `%dumper-value`
+  (`explain`'s seen list, an `assoc` by `eq`) are per reference over every
+  reference seen so far -- the cells `data-test-is-deeply` /
+  `data-test-explain` (6.1).
+- **A vector grown by one without amortisation.**  Six `adjust-array`
+  sites: three double (`%pcl-str-append` 8380, `%p-strbuf-push` 14366,
+  `%p-flatten-grow` 16459); `%p-array-grow-discarding` and `%p-array-fill-range`
+  size exactly but once per whole-array ASSIGNMENT (O(n) anyway); the tied
+  `@_` signature arm grows by one per supplied argument (a call's
+  arguments).  `$#a = $i` in a loop: linear (0.26 s for 600,000 elements).
+- **`format nil` / `princ-to-string` per element; `intern` / `find-symbol`
+  per access.**  Number stringification is a per-value cost (linear:
+  `data-str-numify`, `data-str-join`); a symbolic reference interns its name
+  per access (the name's length; the stash is a hash table).
+- **A hash table hashing a long string per lookup.**  `*p-eval-string-cache*`
+  (`equal` on the eval TEXT: perl compiles the whole text too; its bound is
+  6.1's `retain-eval-*` rows), the scanner cache keyed on the pattern (the
+  pattern's length per look-up; #5063 for an interpolated pattern) -- and
+  never cleared: F13.
+- **Side tables keyed on a value.**  Every one was read for weakness: F7.
+- **Recursion over a list's length.**  None on data: `%p-flatten-list-general`
+  recurses into a nested list (its depth), not along one.
+- **The regex entry: what is copied per match.**  `%p-store-match` keeps
+  the subject (shared, not copied) and copies the register offsets into
+  reused vectors; `$&`, `$1` and the rest are derived on first read.  A
+  match on a growing string is linear in PCL (`data-re-growing`) and
+  quadratic in PERL (its copy-on-write share of the subject breaks at every
+  append: 63.6 s at 640,000).
+- **The output path.**  `print` to a handle in a loop, `printf`, a
+  `$|`-unbuffered handle: the `data-io-*` cells (6.1).
+- **The module loader at run time.**  `require` of a loaded module is an
+  `%INC` look-up (`data-require-loaded`); N modules loaded: the `use-modules`
+  / `require-modules` R cells (6.1), the manifest check per module
+  (`docs/caching.md`): directory probes per recorded dependency.
+
+### 6.5 The FINE axes (one line each; a constant ratio is the speed program's)
+
+- Appends: `.=` into a lexical, a hash / array element, an object field, an `our`, a deref, `@_` (`data-str-append-*`), the token spelling `$s = $s . X` on a lexical, `data-concat`: linear, 1.0-2.5x perl.  A string costs 4 bytes a character plus the buffer's doubling headroom (49.5 MB live for 6.4 M characters; perl 6.4 MB): constant.
+- String readers: `substr` read, `length`, `index` scanning forward (3.2x), `ord` / `substr` on a wide string (linear; PERL is quadratic there: 102 s at 200k), `tr` counting (14x), `reverse` / `uc` / `lc` / `ucfirst` / `sprintf "%s"` / `x` / `eq` / a missing `index` over 100k characters (`data-str-ops`, 13-24x), numification, `unpack` (linear, 40-124x: #74's template memoization).
+- `split //` into characters: k 1.42 against perl's 1.08, the ratio 1.0 to 1.9 up to 1.6 M characters, 959 MB peak against 281; `split` + `join` of words: k 1.35 against 1.09, the ratio 1.4 to 2.4 over 32x.  Allocation and the GC on a growing live heap (the samples: `string`, `replace`, `extend-vector`, `pthread_sigmask`), no function that grows.  Mild exponents of the same kind, PCL at or below perl: `data-hash` (k 1.39, PCL 0.3-0.5x perl), `data-hash-delete` (1.40 against 1.29), `data-hash-iterate` (1.35, 0.3-0.5x), `data-arr-sort-schwartz` (1.34 against 1.22), `data-re-subst-e` (1.31 against 1.10).
+- Regexes: `//g` walks with and without captures, the one-branch `\G` lexer, list `//g`, `s///g`, `s///e`, `split` on a regex, a miss, `pos` walks, `tr`: linear, 1.1-6x.  A match on a GROWING string is linear in PCL and quadratic in PERL (`data-re-growing`: 63.6 s at 640k; perl's copy-on-write share breaks at every append).
+- Arrays: push / pop / shift / unshift, `splice` at the front, index growth, negative indexes, `$#a` and `scalar(@a)` loop bounds, `delete` / `exists`, sort (string, numeric, a comparator sub, Schwartzian, mixed), map / grep, list returns, `@_` of N arguments: linear, 0.3-4x.  A middle `splice` is quadratic in both (67-91x, constant).
+- Hashes: insert, delete, `each`, iteration, slices, nested, `exists` on a miss, `delete` during `each`, 2,000-character keys, `if (%h)` / `scalar(%h)`: linear, 0.3-12x (PCL often faster).  `%h = (%h, k => v)` is quadratic in both.
+- Objects: `new` + method, `can` / `isa` (18-29x), AUTOLOAD (7-14x), a method by name in a variable, overloading: linear.
+- Calls: recursion to 8,000 deep, `caller` and `die` at depth 4,000, `local` in a loop, closures, a big sort comparator: linear.  A string eval costs about 0.8-0.9 ms an EXECUTION, a new text or the same one (linear; the cached CL text is read and compiled again at each execution: #2191, which the review measured again -- 2,000 x `eval '1 + 1'` 1.87 s, sb-sprof: the SBCL compiler).
+- Numbers: integer loops, a sum past 2**64: linear.  `data-num-factorial` / `-fib` grow MEMORY (k 2.0-2.4, time flat at these sizes) BY DESIGN: ns-integers-unbounded keeps the exact integer where perl flattens to a double; its documented hazard, measured once: an unmasked `$h = $h * 33 + ord` over 40k / 80k / 160k characters 0.43 / 0.94 / 2.78 s, perl 0.00.
+- I/O: `print` N lines, `<$fh>`, a slurp, `read` in chunks (no offset), `getc`, `seek` + `read`, `:utf8` lines, `eof` loops, N `open` / `close`, record reads (`$/ = \N`), in-memory handles read: linear, 1.3-9x; in-memory handles written 18-26x (linear).
+- `local` on a big hash element, a whole big array or hash: linear, PCL faster than perl.
+- `require` of a loaded module (an `%INC` look-up): linear, ~13x.  N small modules `use`d or `require`d on a warm cache (leg E2): 20 .. 320 modules 0.06 .. 0.30 s and 0.04 .. 0.34 s, linear.  The test harness: `is_deeply` of N structures and N `ok`s are linear and faster than perl.
+- The GC with a growing live heap: `data-gc-live-heap` (a constant 2,000,000-iteration garbage loop beside 200k .. 800k kept elements) -- the ratio's growth is the BUILD of the kept data; the loop's own share grows 0.16 to 0.38 s (k about 0.6).
+- Retention, flat: temporary strings, list returns, closures, `local`, one regex matched N times, `eval` + `die`, objects with and without `DESTROY`, a queue, hash churn, a buffer consumed from the front, open + close, `open` without `close` (the handle leaves its block), distinct hash keys (deleted), distinct `sprintf` formats, distinct `pack` templates, the same eval text N times.  `can` with N distinct names grows LESS than perl.  N distinct symbolic package variables (`${"main::v$_"}`) grow in both (perl keeps the globs too): 64,000 of them ran at `a6a4fe53` (+30 MB live; perl +20 MB peak) -- a data point for #6704, whose limit is about 3,500 assigned package variables.
+
+### 6.6 The instrument's limits, as found
+
+- **A run-time cache build is not the axis's first datum.**  The R phase
+  runs the compiled program with its own cache directory; a program whose
+  FIRST run builds something (the `unpack` template cache, a module's fasl)
+  read 6.5 s / 439 MB at its smallest size and 0.6 s at the next.  Every R
+  axis now runs one discarded warm-up at its first size, and an axis that
+  brings its own modules at EVERY size: leg E's `use-modules` read one
+  cold run at 160 modules (the image 5.86 s, the wall 44.6 s with the
+  transpiling children) beside a warm 0.14 s at 80, because a run of 5 s or
+  more is not repeated; leg E2 re-took the module loader.
+- **Growth stops at a PCL net of 5 s.**  A quadratic cell grown to 15 s
+  spent its next size on the 120 s timeout; sb-sprof samples the largest
+  size whose CPU stayed under 20 s, never a timed-out one.
+- **The Rlive view is for retention axes only.**  A data axis keeps its data
+  live on purpose (`our $s`, like perl); its live heap is not a finding.
+- **perl's own exponent above 1.3 is the ORACLE** (printed as a note): a
+  shape quadratic in perl (`s/^(....)//` until empty, `$s = "ab$s"`, a
+  middle `splice`, `@a = (@a, $x)`, a match on a growing string) is a
+  control, and only the RATIO's growth counts there.
+- **The ratio is noisy below 0.2 s of PCL time** (the RATIO flag needs a PCL
+  net of 0.2 s): `data-arr-list-ops`'s x2.27 is PCL 0.8x-1.2x of perl around
+  parity on a shared box -- not a finding.
+- **A shared box** (load 4-14, written at the head and end of each leg's
+  log): CPU times carry the load; the exponents, the memory and a ratio that
+  GROWS are the findings.  The constant ratios of 6.5 (3.2x, 13-24x, ...)
+  are min of 3 on that box, descriptive only: no exclusive bench leg was
+  taken, so none is a speed number to quote (the speed program's bench
+  is).
+- **The population is TEXT** (`scratch/s552s/popgrep.pl`): a shape's files
+  and sites, never its data size; the corpora run on their examples, so a
+  finding's "real size" is an extrapolation on the cell's own exponent to a
+  reference input (1 MB of text, 100,000 records), said as such.
+
+### 6.7 What could not be measured
+
+**NOT YET MEASURED** (the session ended; the continuation's first work):
+- **An exclusive bench leg** for any ratio to be quoted as a speed number
+  (6.6): none was taken.
+- **A cold-cache module load** as an axis (the first run of N modules): one
+  datum only (6.6), the first-run family #6710.
+- **The soak shape of 6.8** (a proposal for #6786 / #6791, not run).
+- **Real data sizes** of the populations (below).
+
+Known limits, by design or listed:
+- The real data sizes of real programs: no corpus runs on production data
+  (the Rosetta and PWC programs on their examples, the CPAN tests on their
+  fixtures).  The ranking is by the reference input (6.2).
+- `DESTROY`-timed retention (`DESTROY` runs at exit only: a known limit,
+  `docs/not-supported.md`); a filehandle that leaves its block
+  (ns-escaping-filehandle): retention by design, not measured here.
+- Deep recursion beyond about 15,000 frames (ns-deep-recursion) and the
+  thread-local-slot limit of about 3,500 package variables (#6704): known
+  limits, not re-measured.
+- A quiet-box timing table: every number is CPU time on a shared box; no
+  exclusive bench leg was taken.  Every finding's perl time is at or near
+  0.00 s, so the findings are stated as exponents and seconds, never as a
+  ratio.
+- The module loader on a COLD cache (a program's first run): the R phase
+  discards it by design; leg E's one cold datum (160 fresh modules, 44.6 s
+  of wall time, most of it the transpiling children) belongs to the
+  first-run family (#6710), not measured as an axis here.
+
+### 6.8 Why the soak test did not see F7 (#6786) or F13 (#6791)
+
+The soak (`docs/soak-test.md`; exit criterion 3 met on the server's second
+hour by the proposed criterion) is blind to this class because none of its
+programs RUNS the shapes:
+
+| program | a scalar `//g` (or `/gc`) on a fresh `my` | an `each` left early | a pattern built from data |
+|---|---|---|---|
+| `server.pl` (200 requests a second) | no: one `m{...}` without `/g` per request | no `each` | no: literal patterns only |
+| `logproc.pl` (5,000 lines a second) | no: two literal matches without `/g`, one `s/\d+/N/g` (a substitution, not a scalar match) | no (the word appears in a comment) | no |
+| `objchurn.pl` | no regex | no `each` | no |
+
+So the live heap had nothing to grow by.  How fast it WOULD grow: F7 keeps
+about 1 KB per abandoned scalar of a 100-200 character line (the /gc lexer
+probe: +1.1 KB a call on a 250-character string), F13 2.84 KB per distinct
+pattern, an abandoned `each` on a 20-key hash about 2 KB.  Criterion 3's
+bound is 20 kB a minute, so the soak would FAIL at about 20 leaked scalars,
+7 new patterns or 10 abandoned iterators A MINUTE -- at the server's 200
+requests a second, a leak on one request in 600 is enough.
+
+**A proposal for the task (not a change, #6786 / #6791 carry it): one added
+request shape in `server.pl`** -- parse the request's query string with a
+lexer sub on a fresh lexical, route by a prefix pattern built from the
+request, and look up one header with an `each` that stops at the match:
+
+```perl
+sub parse_query { my $q = shift; my %f;
+    while ($q =~ /\G(\w+)=(\w*)&?/gc) { $f{$1} = $2 }        # F7: pos stays set (a /gc miss keeps it)
+    return \%f }
+my $route = $path =~ /^\Q$user\E\// ? 'own' : 'other';      # F13: one pattern per distinct $user
+while (my ($k, $v) = each %$hdr) { last if $k eq 'host' }  # F7: the iterator left early
+```
+
+with `server-client.pl` sending `/u<id>/...?a=1&b=2` and a growing `<id>`.
+Under perl the floor stays flat; under PCL today the hour fails criterion 3
+by about three orders of magnitude, and it passes once #6786 and #6791 are
+fixed -- so the shape is the soak-level bar for both.
