@@ -15,6 +15,12 @@
 #                          [--eight] [--reps 3] [--sample] [--out DIR]
 #                          [--cap-mb 3072] [--timeout 120] [--fence scope|none]
 #                          [--opt PCL_OPT] [--keep] [--list] [--gen NAME N]
+#   tools/scaling-probe.pl --file PATH [--file PATH..] [--phase P,T] [--sample]
+#                          a REAL file, one size, never run under perl (a CPAN
+#                          file: the whole tool under tools/pcl-confined)
+#   tools/scaling-probe.pl --population [corpus|lib|perllib|cpand..] [--pop-tsv F]
+#                          HOW BIG IS REAL (the brief's section 4): median / p95
+#                          / max and the file of the max, per source measure
 #
 # WHY.  Batch s552e met a transpile QUADRATIC in the statements of one block
 # (#6720: `_blk_tail` recursed once per statement and copied the rest of the
@@ -89,7 +95,7 @@ my $ROOT = PCLPaths::root($FindBin::RealBin);
 my %opt = (reps => 3, 'cap-mb' => 3072, timeout => 120, fence => 'scope');
 GetOptions(\%opt, 'axis=s', 'group=s', 'phase=s', 'sizes=s', 'scale=f', 'eight',
            'reps=i', 'sample', 'out=s', 'cap-mb=i', 'timeout=i', 'fence=s',
-           'opt=s', 'keep', 'list', 'gen=s', 'population', 'pop-tsv=s', 'help')
+           'opt=s', 'keep', 'list', 'gen=s', 'population', 'pop-tsv=s', 'file=s@', 'help')
   or usage(2);
 usage(0) if $opt{help};
 
@@ -109,31 +115,38 @@ axis(name => 'stmts-print', group => 'source', base => 500,
 axis(name => 'stmts-our', group => 'source', base => 500,
      desc => '`our $xI = I;` x N, one flat file (#6720 calibration)',
      gen => sub { lines($_[0], sub { "our \$x$_[0] = $_[0];\n" }) . qq{print "\$x$_[0]\\n";\n} });
+# EVERY counter below starts at `@ARGV` (0 at run time, opaque to SBCL): a raw
+# lexical that starts at a LITERAL and is assigned literal-derived values N
+# times explodes SBCL's own type derivation (#6593) -- a generator with that
+# body measures #6593, not its axis.  ONE axis measures it on purpose:
+axis(name => 'counter-literal', group => 'source', base => 50,
+     desc => '`my $s = 0;` + `$s += I;` x N: SBCL type derivation on a literal-started raw lexical (#6593, on purpose)',
+     gen => sub { "my \$s = 0;\n" . lines($_[0], sub { "\$s += $_[0];\n" }) . qq{print "\$s\\n";\n} });
 axis(name => 'stmts-assign', group => 'source', base => 500,
      desc => '`$s += I;` x N, one flat file',
-     gen => sub { "my \$s = 0;\n" . lines($_[0], sub { "\$s += $_[0];\n" }) . qq{print "\$s\\n";\n} });
+     gen => sub { "my \$s = \@ARGV;\n" . lines($_[0], sub { "\$s += $_[0];\n" }) . qq{print "\$s\\n";\n} });
 axis(name => 'stmts-sub', group => 'source', base => 500,
      desc => '`$s += I;` x N inside ONE sub body',
-     gen => sub { "sub f {\n  my \$s = 0;\n" . lines($_[0], sub { "  \$s += $_[0];\n" })
+     gen => sub { "sub f {\n  my \$s = \@ARGV;\n" . lines($_[0], sub { "  \$s += $_[0];\n" })
                   . "  return \$s;\n}\nprint f(), \"\\n\";\n" });
 axis(name => 'stmts-loop', group => 'source', base => 500,
      desc => '`$s += I;` x N inside ONE foreach body',
-     gen => sub { "my \$s = 0;\nfor my \$i (1) {\n" . lines($_[0], sub { "  \$s += $_[0] * \$i;\n" })
+     gen => sub { "my \$s = \@ARGV;\nfor my \$i (1) {\n" . lines($_[0], sub { "  \$s += $_[0] * \$i;\n" })
                   . "}\nprint \"\$s\\n\";\n" });
 axis(name => 'sub-ifs', group => 'source', base => 250,
      desc => 'ONE sub of N `if ($tok eq "tI") { $r += $x * I; $x = "v$r" if $r > I }` (#6630\'s shape)',
-     gen => sub { "sub f {\n  my (\$tok, \$x) = \@_; my \$r = 0;\n"
+     gen => sub { "sub f {\n  my (\$tok, \$x) = \@_; my \$r = \@ARGV;\n"
                   . lines($_[0], sub { "  if (\$tok eq 't$_[0]') { \$r += \$x * $_[0]; \$x = \"v\$r\" if \$r > $_[0]; }\n" })
                   . "  return \$r;\n}\nprint f('t3', 2), \"\\n\";\n" });
 axis(name => 'subs-bodies', group => 'source', base => 50,
      desc => 'N subs of 20 statements each (a large module: per-sub work over the whole file?)',
-     gen => sub { lines($_[0], sub { my $i = $_[0]; "sub f$i {\n  my (\$x) = \@_; my \$r = 0;\n"
+     gen => sub { lines($_[0], sub { my $i = $_[0]; "sub f$i {\n  my (\$x) = \@_; my \$r = \@ARGV;\n"
                     . join('', map { "  \$r += \$x * $_; \$x = \"v\$r\" if \$r > $_;\n" } 1 .. 9)
                     . "  return \$r;\n}\n" })
                   . qq{print f1(2) + f$_[0](2), "\\n";\n} });
 axis(name => 'same-name-loops', group => 'source', base => 300,
      desc => 'N loops `for my $i (1 .. 2) { $s += $i * I }`: N bindings of ONE name',
-     gen => sub { "my \$s = 0;\n" . lines($_[0], sub { "for my \$i (1 .. 2) { \$s += \$i * $_[0] }\n" })
+     gen => sub { "my \$s = \@ARGV;\n" . lines($_[0], sub { "for my \$i (1 .. 2) { \$s += \$i * $_[0] }\n" })
                   . qq{print "\$s\\n";\n} });
 axis(name => 'methods-self', group => 'source', base => 200,
      desc => 'N methods `sub mI { my $self = shift; return $self->{n} + I }` (one name bound N times)',
@@ -146,18 +159,18 @@ axis(name => 'stmts-hash', group => 'source', base => 500,
                   . qq{print scalar(keys %h), "\\n";\n} });
 axis(name => 'stmts-if', group => 'source', base => 400,
      desc => '`if ($x) { $s += I }` x N (compound statements in one block)',
-     gen => sub { "my \$x = 1; my \$s = 0;\n" . lines($_[0], sub { "if (\$x) { \$s += $_[0] }\n" })
+     gen => sub { "my \$x = 1; my \$s = \@ARGV;\n" . lines($_[0], sub { "if (\$x) { \$s += $_[0] }\n" })
                   . qq{print "\$s\\n";\n} });
 axis(name => 'stmts-one-line', group => 'source', base => 500,
      desc => 'N statements `$s += I;` on ONE line',
-     gen => sub { "my \$s = 0; " . lines($_[0], sub { "\$s += $_[0]; " }) . qq{print "\$s\\n";\n} });
+     gen => sub { "my \$s = \@ARGV; " . lines($_[0], sub { "\$s += $_[0]; " }) . qq{print "\$s\\n";\n} });
 axis(name => 'stmt-modifiers', group => 'source', base => 400,
      desc => '`$s += I if $x;` x N (statement modifiers)',
-     gen => sub { "my \$x = 1; my \$s = 0;\n" . lines($_[0], sub { "\$s += $_[0] if \$x;\n" })
+     gen => sub { "my \$x = 1; my \$s = \@ARGV;\n" . lines($_[0], sub { "\$s += $_[0] if \$x;\n" })
                   . qq{print "\$s\\n";\n} });
 axis(name => 'for-modifiers', group => 'source', base => 300,
      desc => '`$s += $_ for 1 .. 2;` x N (loop modifiers)',
-     gen => sub { "my \$s = 0;\n" . lines($_[0], sub { "\$s += \$_ * $_[0] for 1 .. 2;\n" })
+     gen => sub { "my \$s = \@ARGV;\n" . lines($_[0], sub { "\$s += \$_ * $_[0] for 1 .. 2;\n" })
                   . qq{print "\$s\\n";\n} });
 
 # --- declarations -----------------------------------------------------------
@@ -189,7 +202,7 @@ axis(name => 'subs', group => 'source', base => 300,
 axis(name => 'subs-called', group => 'source', base => 300,
      desc => 'N subs, each called once (`$s += fI();`)',
      gen => sub { my $n = $_[0]; lines($n, sub { "sub f$_[0] { return $_[0] }\n" })
-                  . "my \$s = 0;\n" . lines($n, sub { "\$s += f$_[0]();\n" }) . qq{print "\$s\\n";\n} });
+                  . "my \$s = \@ARGV;\n" . lines($n, sub { "\$s += f$_[0]();\n" }) . qq{print "\$s\\n";\n} });
 axis(name => 'packages', group => 'source', base => 300,
      desc => 'N `package PI; our $v = I; sub f { $v }` sections',
      gen => sub { my $n = $_[0]; lines($n, sub { "package P$_[0]; our \$v = $_[0]; sub f { return \$v }\n" })
@@ -197,10 +210,10 @@ axis(name => 'packages', group => 'source', base => 300,
 axis(name => 'proto-subs', group => 'source', base => 300,
      desc => 'N subs `sub pI($) { $_[0] + I }`, each called once paren-less',
      gen => sub { my $n = $_[0]; lines($n, sub { "sub p$_[0](\$) { return \$_[0] + $_[0] }\n" })
-                  . "my \$s = 0;\n" . lines($n, sub { "\$s += p$_[0] 1;\n" }) . qq{print "\$s\\n";\n} });
+                  . "my \$s = \@ARGV;\n" . lines($n, sub { "\$s += p$_[0] 1;\n" }) . qq{print "\$s\\n";\n} });
 axis(name => 'proto-calls', group => 'source', base => 400,
      desc => 'one `sub p($$)` called paren-less N times',
-     gen => sub { "sub p(\$\$) { return \$_[0] + \$_[1] }\nmy \$s = 0;\n"
+     gen => sub { "sub p(\$\$) { return \$_[0] + \$_[1] }\nmy \$s = \@ARGV;\n"
                   . lines($_[0], sub { "\$s += p $_[0], 1;\n" }) . qq{print "\$s\\n";\n} });
 axis(name => 'lexical-subs', group => 'source', base => 200,
      desc => 'N `my sub lI { I }`, the first and last called',
@@ -227,10 +240,10 @@ sub modules_case {
     }
     my $main = "use lib 'lib';\n";
     if ($how eq 'use') {
-        $main .= lines($n, sub { "use M$_[0];\n" }) . "my \$s = 0;\n"
+        $main .= lines($n, sub { "use M$_[0];\n" }) . "my \$s = \@ARGV;\n"
                . lines($n, sub { "\$s += f$_[0]_1 1;\n" });
     } else {
-        $main .= lines($n, sub { "require M$_[0];\n" }) . "my \$s = 0;\n"
+        $main .= lines($n, sub { "require M$_[0];\n" }) . "my \$s = \@ARGV;\n"
                . lines($n, sub { "\$s += M$_[0]::f$_[0]_1(1);\n" });
     }
     return { main => $main . qq{print "\$s\\n";\n}, files => \%files };
@@ -239,15 +252,15 @@ sub modules_case {
 # --- nesting ----------------------------------------------------------------
 axis(name => 'nest-if', group => 'source', base => 50,
      desc => '`if ($x) {` nested N deep',
-     gen => sub { my $n = $_[0]; "my \$x = 1; my \$s = 0;\n" . ("if (\$x) {\n" x $n) . "\$s += $n;\n"
+     gen => sub { my $n = $_[0]; "my \$x = 1; my \$s = \@ARGV;\n" . ("if (\$x) {\n" x $n) . "\$s += $n;\n"
                   . ("}\n" x $n) . qq{print "\$s\\n";\n} });
 axis(name => 'nest-for', group => 'source', base => 40,
      desc => '`for my $iK (1) {` nested N deep',
-     gen => sub { my $n = $_[0]; "my \$s = 0;\n" . lines($n, sub { "for my \$i$_[0] (1) {\n" })
+     gen => sub { my $n = $_[0]; "my \$s = \@ARGV;\n" . lines($n, sub { "for my \$i$_[0] (1) {\n" })
                   . "\$s += \$i1 + $n;\n" . ("}\n" x $n) . qq{print "\$s\\n";\n} });
 axis(name => 'nest-block', group => 'source', base => 50,
      desc => 'bare blocks `{` nested N deep, a `my` in each',
-     gen => sub { my $n = $_[0]; "my \$s = 0;\n" . lines($n, sub { "{ my \$v$_[0] = 1;\n" })
+     gen => sub { my $n = $_[0]; "my \$s = \@ARGV;\n" . lines($n, sub { "{ my \$v$_[0] = 1;\n" })
                   . "\$s = \$v1 + $n;\n" . ("}\n" x $n) . qq{print "\$s\\n";\n} });
 axis(name => 'nest-anon-sub', group => 'source', base => 30,
      desc => 'anonymous subs nested N deep, each called',
@@ -284,7 +297,7 @@ axis(name => 'expr-and', group => 'source', base => 300,
      gen => sub { "my \$x = 1;\nmy \$s = " . join(' && ', ('$x') x ($_[0] - 1), $_[0]) . ";\nprint \"\$s\\n\";\n" });
 axis(name => 'paren-depth', group => 'source', base => 100,
      desc => 'one expression nested N parentheses deep `(((... $x + 1 ...) + 1) + 1)`',
-     gen => sub { my $n = $_[0]; "my \$x = 0;\nmy \$s = " . ('(' x $n) . '$x' . (' + 1)' x $n) . ";\nprint \"\$s\\n\";\n" });
+     gen => sub { my $n = $_[0]; "my \$x = \@ARGV;\nmy \$s = " . ('(' x $n) . '$x' . (' + 1)' x $n) . ";\nprint \"\$s\\n\";\n" });
 axis(name => 'list-literal', group => 'source', base => 1000,
      desc => 'one list literal `(1, 2, ..., N)`',
      gen => sub { "my \@a = (" . join(', ', 1 .. $_[0]) . ");\nprint scalar(\@a), \" \$a[-1]\\n\";\n" });
@@ -368,16 +381,16 @@ axis(name => 'regex-groups', group => 'source', base => 200,
      gen => sub { "my \$s = 'a' x $_[0];\nmy \@m = \$s =~ /^" . ('(a)' x $_[0]) . "\$/;\nprint scalar(\@m), \"\\n\";\n" });
 axis(name => 'regex-literals', group => 'source', base => 300,
      desc => 'N statements each with its own regex literal',
-     gen => sub { "my \$s = 'abc'; my \$c = 0;\n" . lines($_[0], sub { "\$c++ if \$s =~ /b|x$_[0]/;\n" })
+     gen => sub { "my \$s = 'abc'; my \$c = \@ARGV;\n" . lines($_[0], sub { "\$c++ if \$s =~ /b|x$_[0]/;\n" })
                   . qq{print "\$c\\n";\n} });
 axis(name => 'subst-literals', group => 'source', base => 300,
      desc => 'N statements each with its own `s///`',
-     gen => sub { "my \$s = 'abc'; my \$t; my \$c = 0;\n"
+     gen => sub { "my \$s = 'abc'; my \$t; my \$c = \@ARGV;\n"
                   . lines($_[0], sub { "(\$t = \$s) =~ s/b/x$_[0]/; \$c++ if \$t ne \$s;\n" })
                   . qq{print "\$c\\n";\n} });
 axis(name => 'tr-ops', group => 'source', base => 300,
      desc => 'N statements each with a `tr///`',
-     gen => sub { "my \$s = 'abcabc'; my \$c = 0;\n" . lines($_[0], sub { "\$c += (\$s =~ tr/a-c//);\n" })
+     gen => sub { "my \$s = 'abcabc'; my \$c = \@ARGV;\n" . lines($_[0], sub { "\$c += (\$s =~ tr/a-c//);\n" })
                   . qq{print "\$c\\n";\n} });
 
 # --- closures, labels, evals ------------------------------------------------
@@ -396,18 +409,18 @@ axis(name => 'file-lexicals-subs', group => 'source', base => 200,
                   . qq{print g1() + g$n(), "\\n";\n} });
 axis(name => 'labels', group => 'source', base => 200,
      desc => 'N labelled loops `LI: for my $j (1) { next LI }`',
-     gen => sub { "my \$s = 0;\n" . lines($_[0], sub { "L$_[0]: for my \$j (1) { \$s += $_[0]; next L$_[0] }\n" })
+     gen => sub { "my \$s = \@ARGV;\n" . lines($_[0], sub { "L$_[0]: for my \$j (1) { \$s += $_[0]; next L$_[0] }\n" })
                   . qq{print "\$s\\n";\n} });
 axis(name => 'gotos', group => 'source', base => 200,
      desc => 'N `goto LI; ...; LI:` pairs in one block',
-     gen => sub { "my \$s = 0;\n" . lines($_[0], sub { "goto L$_[0];\n\$s += 1000;\nL$_[0]: \$s += $_[0];\n" })
+     gen => sub { "my \$s = \@ARGV;\n" . lines($_[0], sub { "goto L$_[0];\n\$s += 1000;\nL$_[0]: \$s += $_[0];\n" })
                   . qq{print "\$s\\n";\n} });
 axis(name => 'string-evals', group => 'source', base => 50,
      desc => 'N string-eval call sites `$s += eval "I";`',
-     gen => sub { "my \$s = 0;\n" . lines($_[0], sub { "\$s += eval \"$_[0]\";\n" }) . qq{print "\$s\\n";\n} });
+     gen => sub { "my \$s = \@ARGV;\n" . lines($_[0], sub { "\$s += eval \"$_[0]\";\n" }) . qq{print "\$s\\n";\n} });
 axis(name => 'eval-blocks', group => 'source', base => 100,
      desc => 'N `eval { $s += I };` blocks in one file',
-     gen => sub { "my \$s = 0;\n" . lines($_[0], sub { "eval { \$s += $_[0] };\n" }) . qq{print "\$s\\n";\n} });
+     gen => sub { "my \$s = \@ARGV;\n" . lines($_[0], sub { "eval { \$s += $_[0] };\n" }) . qq{print "\$s\\n";\n} });
 
 # --- text that is not code --------------------------------------------------
 axis(name => 'comments', group => 'source', base => 5000,
@@ -453,8 +466,21 @@ if (defined $opt{gen}) {          # --gen NAME N: print the program (main text) 
 if ($opt{population}) { population(@ARGV); exit 0 }
 
 # ================================================================= SELECTION
+# --file PATH (repeatable, or comma-separated): a REAL file as a one-size
+# "axis" -- phases P and T by default (C with --phase); perl never runs it
+# (a CPAN file is read as text: run the whole tool under tools/pcl-confined),
+# so it has no WRONG check.  The bar of a fix on a real file.
 my @sel;
-if (defined $opt{axis}) {
+for my $f (map { split /,/ } @{ $opt{file} || [] }) {
+    my $abs = Cwd::abs_path($f);
+    die "scaling-probe: no file `$f'\n" if !defined $abs || !-f $abs;
+    (my $nm = $abs) =~ s{.*/}{};
+    push @sel, { name => "file:$nm", group => 'file', base => 1, desc => $abs, file => $abs,
+                 gen => sub { open my $h, '<:raw', $abs or die "$abs: $!"; local $/; my $t = <$h>; $t } };
+}
+if (@sel) {
+    # the files alone
+} elsif (defined $opt{axis}) {
     for my $nm (split /,/, $opt{axis}) {
         my @m = $AXIS{$nm} ? ($AXIS{$nm}) : grep { $_->{name} =~ /^\Q$nm\E/ } @AXES;
         die "scaling-probe: no axis `$nm' (--list)\n" if !@m;
@@ -464,7 +490,7 @@ if (defined $opt{axis}) {
     my $g = $opt{group} // 'source';
     @sel = grep { $g eq 'all' || $_->{group} eq $g } @AXES;
 }
-my %DEFAULT_PHASES = (source => 'P,T,C', data => 'R', retention => 'R');
+my %DEFAULT_PHASES = (source => 'P,T,C', data => 'R', retention => 'R', file => 'P,T');
 sub phases_for {
     my ($ax) = @_;
     my @p = split /,/, ($opt{phase} // $DEFAULT_PHASES{ $ax->{group} });
@@ -478,6 +504,7 @@ sub phases_for {
 }
 sub sizes_for {
     my ($ax) = @_;
+    return (1) if $ax->{file};
     return split /,/, $opt{sizes} if defined $opt{sizes};
     my $b = int($ax->{base} * ($opt{scale} // 1) + 0.5) || 1;
     return ($b, 2 * $b, 4 * $b);
@@ -692,14 +719,15 @@ for my $ax (@sel) {
         write_file("$dir/prog.pl", ref $prog ? $prog->{main} : $prog);
         for my $rel (keys %files) { make_path(dirname("$dir/$rel")); write_file("$dir/$rel", $files{$rel}) }
         # perl first: the oracle of validity, of the answer and (phase R) of complexity.
-        my $pr = measure('perl', $dir, $n);
-        rawrow($ax, 'perl', $n, $pr);
+        my $pr = $ax->{file} ? { status => 'ok', cpu => 0, rss_mb => 0, wall => 0, out => undef }
+                             : measure('perl', $dir, $n);
+        rawrow($ax, 'perl', $n, $pr) if !$ax->{file};
         if ($pr->{status} ne 'ok') {
             print "# $ax->{name} N=$n: PERL fails ($pr->{status}) -- the generator is wrong; axis skipped\n";
             last;
         }
         $res{perl}{$n} = $pr;
-        my $want = slurp($pr->{out});
+        my $want = $ax->{file} ? undef : slurp($pr->{out});
         for my $ph (qw(P T C R)) {
             next if !$need{$ph} || $dead{$ph};
             if ($ph =~ /^(?:C|R)$/ && ($dead{T} || !-s "$dir/prog.lisp")) { $dead{$ph} = 'after T'; next }
@@ -728,7 +756,7 @@ for my $ax (@sel) {
                 push @wrong, "N=$n T: dropped statement(s)" if $e =~ /^PCL: statement dropped/m;
             }
             my $chk = $ph eq 'C' ? $res{Ct}{$n} : $ph eq 'R' ? $res{R}{$n} : undef;
-            if ($chk && $chk->{status} eq 'ok') {
+            if ($chk && $chk->{status} eq 'ok' && defined $want) {
                 my $got = slurp($chk->{out});
                 if ($got ne $want) {
                     push @wrong, sprintf("N=%d %s: perl said %s, PCL said %s", $n, $ph eq 'C' ? 'Ct' : 'R',
@@ -826,7 +854,7 @@ sub sample_t {
         my $sec = '';
         for (@l) {
             if (/^-- (.*)/) { $sec = $1; print "#   -- $sec\n"; next }
-            print "#   $_" if $sec =~ /^(?:by phase|by innermost Pl:: module)/ || ($sec =~ /^(?:leaf|inclusive)/ && /^\s+\d+\s+([0-9.]+)%/ && $1 >= 4);
+            print "#   $_" if $sec =~ /^(?:by phase|by innermost Pl:: module)/ || ($sec =~ /^(?:leaf|inclusive|by innermost Pl:: function)/ && /^\s+\d+\s+([0-9.]+)%/ && $1 >= 4);
             print "#   $_" if /^samples/;
         }
     }
@@ -840,7 +868,7 @@ sub sample_t {
 sub sampler_source { return <<'EOS' }
 package PCLScalingSampler;
 use strict; use warnings; use Time::HiRes qw(setitimer ITIMER_PROF);
-my (%leaf, %incl, %self_pkg, %pl_frame, %phase, $n);
+my (%leaf, %incl, %self_pkg, %pl_frame, %pl_func, %phase, $n);
 my @PHASE = ([qr/^PPI::/ => 'ppi (PPI itself)'],
              [qr/^Pl::(?:PExpr|InterpScan|Stmt|PPIBugs|PPIExpect|Environment|ProtoCache|Manifest|AskPerl|RegexTier|CaseMods|VendorPPI)\b|^Pl::Parser::/ => 'parse (Parser.pm, PExpr, InterpScan, Stmt, facts)'],
              [qr/^Pl::Parser2::/ => 'lower (Parser2: passes + lowering)'],
@@ -848,16 +876,18 @@ my @PHASE = ([qr/^PPI::/ => 'ppi (PPI itself)'],
              [qr/^Pl::(?:CLForm|ExprToCL|Passes|DataForm|OpcodeTree|ClassicSort)::/ => 'emit (CLForm, ExprToCL, Passes)']);
 sub _phase_of { my $s = shift; for (@PHASE) { return $_->[1] if $s =~ $_->[0] } return undef }
 $SIG{PROF} = sub {
-  $n++; my %seen; my $i = 0; my $first = 1; my ($ph, $plf);
+  $n++; my %seen; my $i = 0; my $first = 1; my ($ph, $plf, $plfn);
   while ($i < 400 and my @c = caller($i++)) {
     my $s = $c[3]; next if $s eq '(eval)' || $s =~ /^PCLScalingSampler::/;
     if ($first) { $leaf{$s}++; $first = 0; (my $p = $s) =~ s/::[^:]*$//; $self_pkg{$p}++ }
     $incl{$s}++ unless $seen{$s}++;
     $ph //= _phase_of($s);
     $plf //= $s =~ /^(Pl::\w+(?:::\w+)*)::[^:]+$/ ? $1 : undef;
+    $plfn //= $s if $s =~ /^Pl::/;
   }
   $phase{$ph // 'other (perl core, startup)'}++;
   $pl_frame{$plf // '(no Pl:: frame)'}++;
+  $pl_func{$plfn // '(no Pl:: frame)'}++;
 };
 setitimer(ITIMER_PROF, 0.05, 0.05);
 END { setitimer(ITIMER_PROF, 0, 0); open my $o, '>', $ENV{SAMPLER_OUT} or die; $n ||= 1; print $o "samples $n\n";
@@ -865,6 +895,7 @@ END { setitimer(ITIMER_PROF, 0, 0); open my $o, '>', $ENV{SAMPLER_OUT} or die; $
     for (sort { $h->{$b} <=> $h->{$a} || $a cmp $b } keys %$h) { printf $o "%6d %5.1f%% %s\n", $h->{$_}, 100*$h->{$_}/$n, $_; last if ++$k >= $max } };
   $top->('by phase (leaf-first: the innermost frame that belongs to a phase)', \%phase, 10);
   $top->('by innermost Pl:: module (a PPI walk charged to the pass that asked)', \%pl_frame, 12);
+  $top->('by innermost Pl:: function (what a PPI walk or a perl builtin was doing for)', \%pl_func, 16);
   $top->('self by package', \%self_pkg, 12);
   $top->('leaf', \%leaf, 14);
   $top->('inclusive', \%incl, 40); }
@@ -893,6 +924,10 @@ BEGIN { @POP_MEASURES = (
   [uses           => 'use / no / require statements'],
   [use_same       => '`use` statements naming ONE module, the most (each re-merges the module facts)'],
   [use_constants  => '`use constant` statements'],
+  [same_name_mys  => '`my` / `state` / `our` declarations of ONE name in the file, the most (the binder scans every binding of a name per reference)'],
+  [ppi_ser        => 'characters PPI::Lexer::_continues serializes (`ref $Statement !~ /.../` stringifies the statement so far at each of its top-level tokens), file total'],
+  [expr_ops       => 'binary / unary operators in ONE comma-free run of an expression, the most (PExpr rescans the run for the highest-precedence operator at every reduction)'],
+  [promo_work     => 'sum over file-level `my` statements of (named subs after it) x (statements after it): the subs x post-statements walk of _promote_captured'],
   [depth          => 'deepest block nesting'],
   [str_len        => 'longest string literal (characters)'],
   [heredoc_lines  => 'longest heredoc (lines)'],
@@ -995,6 +1030,15 @@ sub measure_file {
         $m{file_mys}++;
         $first_my //= $i if ($k->type // '') eq 'my';
     }
+    {
+        my @st = grep { $_->isa('PPI::Statement') } @kids;
+        my ($subs_after, $pw) = (0, 0);
+        for my $i (reverse 0 .. $#st) {
+            $pw += $subs_after * ($#st - $i) if $st[$i]->isa('PPI::Statement::Variable') && ($st[$i]->type // '') eq 'my';
+            $subs_after++ if $st[$i]->isa('PPI::Statement::Sub');
+        }
+        $m{promo_work} = $pw;
+    }
     $m{toplet_stmts} = defined $first_my ? scalar(grep { $_->isa('PPI::Statement') } @kids[$first_my + 1 .. $#kids]) : 0;
     my %same;
     for my $inc (@{ $doc->find('PPI::Statement::Include') || [] }) {
@@ -1004,6 +1048,28 @@ sub measure_file {
     }
     for (values %same) { $m{use_same} = $_ if $_ > $m{use_same} }
     $m{use_constants} = $same{constant} // 0;
+    my %nm;
+    for my $v (@{ $doc->find('PPI::Statement::Variable') || [] }) {
+        $nm{$_}++ for $v->variables;
+    }
+    for (values %nm) { $m{same_name_mys} = $_ if $_ > $m{same_name_mys} }
+    for my $ex (@{ $doc->find(sub { $_[1]->isa('PPI::Statement') || $_[1]->isa('PPI::Structure') }) || [] }) {
+        my $run = 0;
+        for my $c ($ex->schildren) {
+            next if !$c->isa('PPI::Token::Operator');
+            my $o = $c->content;
+            if ($o eq ',' || $o eq '=>') { $run = 0; next }
+            $run++;
+            $m{expr_ops} = $run if $run > $m{expr_ops};
+        }
+    }
+    for my $st (@{ $doc->find(sub { $_[1]->isa('PPI::Statement') && !$_[1]->__LEXER__normal }) || [] }) {
+        my $so_far = 0;
+        for my $c ($st->children) {
+            $m{ppi_ser} += $so_far if $c->significant && $so_far;
+            $so_far += length $c->content;
+        }
+    }
     walk_node($doc, \%m, 0, 0);
     return \%m;
 }
