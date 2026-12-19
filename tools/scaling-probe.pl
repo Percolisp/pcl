@@ -1649,10 +1649,15 @@ for my $ax (@sel) {
             # s552s: the axis' FIRST run warms the cache dir (a module or an
             # extension the program first needs at run time is built into it
             # once: data-str-unpack-all's first R was 6.5 s / 439 MB, its next
-            # size 0.6 s); the warm-up run is discarded.
+            # size 0.6 s); the warm-up run is discarded.  A size that brings
+            # its OWN modules (a lib/ beside the program: use-modules) has new
+            # files at every size, so it warms up at every size: use-modules'
+            # 160 measured one cold run (image 5.86 s, wall 44.6 s with the
+            # transpiling children) beside a warm 0.14 s at 80, because a run
+            # of 5 s or more is not repeated.
             run_child(cmd => (phase_cmd('R', $dir))[0], cwd => $dir, env => (phase_cmd('R', $dir))[1],
                       out => "$dir/Rwarm.out", err => "$dir/Rwarm.err", base => "$dir/Rwarm")
-                if $ph eq 'R' && $i == 0;
+                if $ph eq 'R' && ($i == 0 || -d "$dir/lib");
             my @r = measure($ph, $dir, $n);
             if ($ph eq 'C') {
                 $res{$_}{$n} = shift @r for qw(Ct Cf);

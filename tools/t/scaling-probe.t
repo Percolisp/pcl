@@ -80,6 +80,14 @@ unlike($rres, qr/WRONG|PERL fails/, 'R phase: no wrong answer, no generator fail
 my @rraw = do { open my $r, '<', "$rout/raw.tsv" or die; <$r> };
 cmp_ok(scalar(grep { /^data-push-shift\tR\t\d+\t.*\t[0-9.]+$/ } @rraw), '==', 3,
        'raw.tsv: one R row per size, with its live heap');
+# the discarded warm-up: at the first size only, unless the size brings its
+# own modules (a lib/ beside the program), which are new at every size
+ok(-e "$rout/data-push-shift/1000/Rwarm.out", 'R warm-up: the first size of a data axis');
+ok(!-e "$rout/data-push-shift/2000/Rwarm.out", 'R warm-up: not at its later sizes');
+my $mout = tempdir(CLEANUP => 1);
+my $mres = `$^X $tool --axis use-modules --phase R --sizes 2,4 --reps 1 --fence none --out "$mout" 2>&1`;
+is($?, 0, 'the module loader R cell runs end to end') or diag($mres);
+ok(-e "$mout/use-modules/$_/Rwarm.out", "R warm-up: use-modules warms at size $_") for 2, 4;
 
 # 4. the population mode (section 4 of the brief): the shipped lib/ set
 my $pop = `$^X $tool --population lib --pop-tsv "$out/pop.tsv" 2>&1`;
