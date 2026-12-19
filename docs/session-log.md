@@ -47,8 +47,12 @@ Guards: four mechanism rows in `Pl/t/parser2-02.t` (counters, no clock), each fa
 
 **Bars on the final tree** (logs in the worktree's `scratch/s552f/logs/`, each ending in heavy.sh's END line): the
 full sweep (`--jobs 4`; #6741 is promotion) TOTAL passing 18,842 (+0), GATE clean, drops 5 = the census, 0 new / 0
-fixed (two PARTIAL files are crash-file noise: their emission is byte-identical to the base's).  Filed: #6800 (the
-use-facts chain rebuilt per registration), #6801 (Formatter's next wall).
+fixed (two PARTIAL files are crash-file noise: their emission is byte-identical to the base's).  The full gate
+(`tools/prove-core`): 382 files / 13,086 rows (+8: the four guard pairs) `Result: PASS` on its second run; the first
+failed ONE row, die-exit-status-01.t 34 (SBCL's raw "Control stack exhausted while pseudo-atomic"), which fails in this
+worktree with its default cache 8 of 15 fresh-core runs and 0 of 49 for the same code elsewhere or with a fresh
+`PCL_CACHE_DIR` -> #6802.  ROSETTA 626 of 650, EVERYDAY 116 of 122 (both unchanged).  Filed: #6800 (the use-facts
+chain rebuilt per registration), #6801 (Formatter's next wall), #6802 (the flaky row).
 
 ## Session s552c (Opus agent, 2026-12-19, launched by the reviewing session s552) -- THE namespace::clean LOAD CHAIN, the head of the CPAN-D census (#6634): an end-of-compile queue with B::Hooks::EndOfScope over it (member 1; #6645 by the prototype skip's own premise), Hash::Util::FieldHash in plain Perl (member 2), `goto &f` from an anonymous sub (member 3, #6600), a run statement before `__END__` (member 4, #6622), Package::Stash's backend over symbolic refs (member 5) the ternary-arm flat list found on its path (member 5b, #6680) and the no-strict bareword in every value position (member 6, #6695); generation v2-20700; rebased onto 928daf3d (MAIN-READY-151), c1609525 and 239f0b89
 
