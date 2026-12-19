@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FILED s552c (2026-12-19, Opus 5.5 agent, worktree agent-a34328e7e553e1082).  Reproducer of OUR OWN:\n\n    use Test::More tests => 1;\n    print \"# builder: \", (exists $INC{\"Test/Builder.pm\"} ? 1 : 0), \"\\n\";\n    ok(1);\n    # perl 5.40.3: \"# builder: 1\" (and Test/Builder/Module.pm, Test2/... are in %INC too)\n    # PCL (base d2b5f0da and s552c's tree): \"# builder: 0\" -- %INC holds Test/More.pm only\n\nTHE FACE: Test::Differences 0.73's _identify_callers_test_package_of_choice greps `keys %INC` for \"Test/Builder.pm\"\nand \"Test.pm\"; with neither it returns nothing, eq_or_diff takes its last branch -- Carp::cluck \"Can't identify test\nlib in use, doesn't seem to be Test.pm or Test::Builder based\" -- and writes no TAP row, so the file falls short of\nits plan.  docs/not-supported.md already lists the stash side of the same fact (ns-live-stash-hashes: \"under PCL's\nown Test::More `Test::Builder` (perl's Test::More loads it)\" is no key of %main::).\n\nWHAT A FIX WOULD BE (not tried): PCL's Test::More / Test::Simple / Test::Builder layer sets $INC{\"Test/Builder.pm\"}\n(and Test/Builder/Module.pm) when it loads, as perl's does -- a harness file (cl/pcl-test.lisp: the companion\n`--all --quick` per batch, WHAT TO RUN WHEN).  Check the readers first: a module that then CALLS into Test::Builder\n(Test::Builder->new->ok / ->diag, which Test::Differences does next) must find those methods -- they exist on PCL's\nlayer (Test::More->builder).\n\nROW keyed on it (baselines/cpand-causes.tsv, re-keyed by s552c from #6634): List-DoubleLinked t/10-basics.t.\n",
+   "found_by" : "s552c's acceptance (List-DoubleLinked t/10-basics.t, keyed #6634 before: it now loads and stops here)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "Test::Differences (eq_or_diff) is a common test dependency on CPAN; every eq_or_diff row of such a file is lost; CPAN-D's List-DoubleLinked t/10-basics.t meets it",
+   "id" : "6696",
+   "status" : "pending",
+   "subject" : "PCL's Test::More leaves `Test/Builder.pm` out of %INC (perl's Test::More loads Test::Builder), so a test module that picks its back end by %INC finds neither -- Test::Differences' eq_or_diff clucks \"Can't identify test lib in use\" and writes NO row",
+   "triage" : "in",
+   "triage_reason" : "missing test rows in ordinary test files (PCL's own TAP layer, cl/pcl-test.lisp: a product bug, #N, not HARNESS)"
+}

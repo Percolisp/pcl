@@ -427,3 +427,31 @@
   NO array (nested scalar ternaries, two strings) -- SENT BACK; now only arms that can hold a list pay the flatten
   (`e3052ced`: the stronger existing proof + a ternary of two such arms, inside the helper; `gen_comma_form`'s own
   predicate untouched: #1141).  `cl/pcl-pack.lisp` is back to its pre-#6680 bytes.
+
+## 10:40  s552b MERGE-READY -> MERGED = MAIN-READY-151 (code `6fb408ae`, v2-20600); #6704 measured; #6695 into s552c
+* **s552b**: its full gate 382 files / 13,041 rows PASS (END rc=0 10:38:02, on -150); rebased onto main (records
+  only moved) and fast-forwarded.  Five members (#6620 #6641+#6660 #6644 #6638 #6643), all reviewed with my probes.
+  **CPAN-D 38 -> 41 of 94 (files 188 -> 193)**, sweep 18,842 (+0), EVERYDAY 116, ROSETTA 626.  CLOSED with the
+  merge: #6620 #6638 #6641 #6644 #6660 #6643 (no baseline row keyed on them).  Its cost line is in REFERENCE "The
+  cost flags".  Filed by it: #6661 - #6666 (#6666 = a CPAN-D run on a cold confined cache times out: Test2::V0's
+  127-module closure takes about two minutes once).
+* TRIAGE after the closes: **3 ordinary** (#6600 #6680 #6695: all in s552c) + 131 rare.  The instrument reads the
+  words SILENT WRONG: #6680 and #6695 said "SILENT:" and were not counted -- subjects corrected by me.
+* **#6704 (s552d measured; I confirmed on main)**: a size limit of the default build -- 3,400 lines of
+  `our $xN = N;` run, 3,600 HALT the image ("Thread local storage exhausted", 34 lines of C backtrace, no output,
+  no END).  One of SBCL's 4,096 thread-local slots per assigned package variable.  Moo two attributes: 966 slots;
+  a partial Mojo::UserAgent: 2,197.  **BRIEF WRITTEN: `s552/s552e-prompt.md`** (the cell macros take no slot;
+  `--tls-limit` at the start; a tidy line; v2-20900; ids 6720-6739) -- TO LAUNCH in the slot s552b frees.  Three
+  CPAN-D rows are keyed on it already (s552c's cause-table edit).
+* **#6695 (s552c found; ordinary silent, on main too)**: a bareword naming a sub that an import installs at BEGIN
+  is the STRING in every list position when strict is off -- my probe: wrong in nine positions, right as a lone
+  scalar; right under `use strict`; **wrong under `use Moo` alone** (the unit does not know Moo turned strict on).
+  RULED: member 6 of s552c, the sweep stopped, the fix at the one place the list positions pass, a break table.
+* s552c's acceptance over EOS's 12: **6 of 12 distributions, files 32 of 46** (stand-ins: 3 of 12, 28 of 46); no
+  file lost against the stand-ins.  s552d: Unicode::Normalize in (my probe: 51 lines = perl).
+* NOT a regression, checked on -149 / -150 / the three trees: a bare `use Moo` prints 8 detector lines on stderr
+  (`Moo::_linear_isa` parsed with mro's prototype): it is #6631's.
+* MY SLIP: one probe `cd`-ed into s552b's worktree at the top level of a command (the harness moved my working
+  directory there); back at once.  Subshells only.
+* The merge gate script now commits the task store before each recorded run (#6587's workaround) and commits the
+  everyday history row.

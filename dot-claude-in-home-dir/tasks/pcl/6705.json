@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FILED s552d (2026-12-19, Opus 5.5 agent): found by member 2's probe of POSIX::dup2 (#6646); both faces are on main\nd2b5f0da without dup2 -- dup2 only adds a way to reach them.  Reproducers of our own (probe.sh, perl 5.40.3 vs base):\n\n    # the EOF latch\n    my ($w, $f) = File::Temp::tempfile(UNLINK => 1); print $w \"L1\\n\"; close $w;\n    open my $A, '<', $f or die; my @a = <$A>;                # read to EOF\n    open my $app, '>>', $f or die; print $app \"L2\\n\"; close $app;\n    my $l = <$A>;            # perl undef (PerlIO's EOF flag)     main \"L2\\n\"\n    seek($A, 0, 1); my $l2 = <$A>;   # perl \"L2\\n\"                main undef (already consumed)\n    # after dup2: open A (read to EOF), dup2(fileno($B), fileno($A)): perl's <$A> undef, PCL's B's first line\n\n    # tell of a dup\n    open my $B, '<', $f or die; open my $A, '<&', $B or die;\n    my $x = <$A>; my $y = <$B>;   # both perl and PCL: A \"L1\", B undef (A's buffer took the shared offset)\n    print tell($B);               # perl 0 (B's own PerlIO buffer position)   main 9 (the descriptor's offset)\n\nThe mechanism: PerlIO keeps, per handle, an end-of-file flag set by a read that returned 0 and cleared by a seek, and\na buffer position it answers tell from; PCL's handle asks the descriptor (a read calls read(2) again; tell asks\nlseek).  Listed in docs/not-supported.md ns-posix (the dup2 paragraph).  A fix would keep a per-stream EOF latch that\nreadline / read / getc honour and seek / sysseek clear, and answer tell from the stream's own position.\n",
+   "found_by" : "neighbour probe",
+   "frequency" : "rare",
+   "frequency_reason" : "both need a second reader of one open file or a file that grows under a handle already at EOF; perlfaq5's tail idiom (read to EOF, sleep, seek($fh, 0, 1), read again) still prints every line under PCL, only at another moment",
+   "id" : 6705,
+   "status" : "pending",
+   "subject" : "A handle reads the DESCRIPTOR's state where perl's PerlIO keeps its own: after end of file a read reads again (perl stays at EOF until a seek: the file grew, or a dup2 put another file on the descriptor), and tell of a handle sharing its offset with a dup answers the shared offset (perl: its own buffer's position)",
+   "triage" : "in",
+   "triage_reason" : "valid perl; a value the program reads (the line after EOF, the tell) differs from perl's"
+}

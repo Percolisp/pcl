@@ -681,6 +681,7 @@ The measurement behind each line is in `docs/session-log.md` at that batch's mer
 - TAKEN BACK: s543y's `\b` and s543z's POSIX call costs (by s543ae; its pole functions, `log10` .., keep the trap mask).
 - Line tracking (on by default since s543a): a median +0.8 % on the bench, the counting loops +16 % (#5103), +11 %
   emitted text (`docs/caller-implementation.md` "What it costs").
+- s552b: a `for (A..B)` topic loop whose body calls code binds `$_` boxed, not raw -- a method named like an allowlisted builtin +14.2 %, a call inside an interpolation +8.7 %, a readline +8.8 % an iteration (#6641, #6660; a readline can call a tied READLINE, so it stays refused).
 
 ## Key Files to Read: the Semantic Deep-Dives
 

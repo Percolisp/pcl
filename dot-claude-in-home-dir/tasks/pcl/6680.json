@@ -8,7 +8,7 @@
    "frequency_reason" : "`push @args, ($opt ? (@extra) : ())` and `map {...} ($c ? (@x, @y) : ())` are everyday idioms; found on namespace::clean's `-except => [...]` path (`map {($_ => 1)} ($args{-except} ? (ref $args{-except} eq 'ARRAY' ? @{$args{-except}} : $args{-except}) : ())`)",
    "id" : "6680",
    "status" : "pending",
-   "subject" : "SILENT: a ternary arm that is a PARENTHESISED LIST holding an array (`$c ? (@a, @b) : ()`, `$c ? (@$r) : ()`) is ONE element per array in a call, join, map, grep, sort, reverse, print, push or sprintf argument -- the arrays arrive as ARRAY(0x..): gen_tree_val_form's LIST arm builds a raw `(vector @a @b)` list temp where the comma arm (the same paren list as a direct argument) builds `(p-flatten-args (list ...))`",
+   "subject" : "SILENT WRONG: a ternary arm that is a PARENTHESISED LIST holding an array (`$c ? (@a, @b) : ()`, `$c ? (@$r) : ()`) is ONE element per array in a call, join, map, grep, sort, reverse, print, push or sprintf argument -- the arrays arrive as ARRAY(0x..): gen_tree_val_form's LIST arm builds a raw `(vector @a @b)` list temp where the comma arm (the same paren list as a direct argument) builds `(p-flatten-args (list ...))`",
    "triage" : "in",
    "triage_reason" : "a silent wrong answer of ordinary list code (exit criterion 1 counts it)"
 }
