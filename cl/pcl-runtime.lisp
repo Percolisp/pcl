@@ -1726,6 +1726,10 @@
     `(let ((@_ ,(if shifts `(%p-shared-shift %_args ,bind ,shifts) bind)))
        ,@body)))
 
+;;; INLINE for the one caller on a per-call path, p-funcall-ref's
+;;; %p-call-code (s552h, #6708: a full call there was ~2 ns of a ~40 ns
+;;; anonymous call); the emitted prologue (p-raw-params) keeps calling it.
+(declaim (inline %p-args-need-flatten))
 (defun %p-args-need-flatten (args)
   "True when the raw &rest ARGS list holds an aggregate that Perl's argument
    flattening must spread: a raw non-string vector (an array) or a hash-table
@@ -1735,6 +1739,7 @@
   (loop for a in args
         thereis (or (and (vectorp a) (not (stringp a)))
                     (hash-table-p a))))
+(declaim (notinline %p-args-need-flatten))
 
 (defmacro p-raw-params ((&rest params) &body body)
   "Signature fast path for `sub f { my ($a,$b) = @_; … }` whose body provably
@@ -37208,13 +37213,33 @@ would consume, so it dies naming the stream (rule 12)."
              (p-die (format nil "Too many arguments~@[ for ~A~]" (%p-lisp-fn-perl-name fn))))
             (t (apply fn flat))))))
 
+;;; THE LAST ANSWER, KEPT (s552h): %simple-fun-name is ~11 ns (SBCL decodes
+;;; the function's packed info), a tenth of an anonymous sub's call with an
+;;; array; a loop calls the SAME function, so the verdict for the last
+;;; function asked is kept.  One immutable cons, replaced whole: a reader in
+;;; another thread sees an old pair or a new one, never half of each, and a
+;;; function's verdict never changes (its name is fixed at compile time).
+(sb-ext:defglobal *p-lisp-fn-memo* (cons nil nil))
+
+(declaim (inline %p-lisp-defined-fn-memo-p))
+(defun %p-lisp-defined-fn-memo-p (fn)
+  "%p-lisp-defined-fn-p of FN, answered from the one-entry memo when FN was
+   the last function asked."
+  (let ((m *p-lisp-fn-memo*))
+    (if (eq (car m) fn)
+        (cdr m)
+        (let ((v (%p-lisp-defined-fn-p fn)))
+          (setf *p-lisp-fn-memo* (cons fn v))
+          v))))
+
 (declaim (inline %p-call-code))
 (defun %p-call-code (fn args)
   "Call the function FN with a perl call's raw ARGS: as they are, unless FN
    is Lisp-defined and an argument is an array or a hash (the note above)."
+  (declare (inline %p-args-need-flatten))
   (if (or (sb-kernel:closurep fn)
           (not (%p-args-need-flatten args))
-          (not (%p-lisp-defined-fn-p fn)))
+          (not (%p-lisp-defined-fn-memo-p fn)))
       (apply fn args)
       (%p-apply-lisp-fn fn args)))
 
