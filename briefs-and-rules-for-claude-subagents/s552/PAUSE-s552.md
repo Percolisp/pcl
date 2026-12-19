@@ -476,3 +476,23 @@
   auto-requires the class's file: the EV reactor), **#334** (`CLASS->can('SUPER::can')`: no Mojolicious program
   loads), the timer face of #6695.  RULED ordinary BY REACH, all three; none fixed in s552d: THE NEXT BRIEF's
   members (to write from its tasks when the walk ends).
+
+## 11:40  THE SCALING REVIEW (the owner, HIGH PRIORITY): three reviews filed, the first launched
+* The owner asked what blows up a large file -- measured by me on main: NOT PPI (3,000 statements: 0.15-0.23 s,
+  22-27 MB, linear); the transpile is quadratic for ANY statement (`print "x$_\n";` x 3,000 = 12.3 s / 740 MB).  A
+  50 ms stack sampler: 63 % inside `_lower_block` -> `_lower_block_1` -> `_blk_expr` -> `_blk_tail`, which recurses
+  once per statement and copies the rest of the list at every level; a second quadratic for interpolating strings
+  (`_postderef_qq_active_for`: 37 % inclusive).  #6720 (filed by s552e with this measurement), now HIGH.
+* The owner's word: a full review of the parser, then the code generator, then the runtime, for memory and speed;
+  how they run is mine.  FILED **#6588 #6589 #6590** (high).  BRIEF: `s552/s552-scaling-review-prompt.md` -- one
+  instrument (`tools/scaling-probe.pl`: axes x N / 2N / 4N x phases PPI / transpile / SBCL compile / run beside
+  perl; the exponent for time and for peak memory; a sampler names the function), a targeted read, the population
+  of real code to rank; ONE document `docs/scaling-review-s552.md`; NO fix in a review.
+* HOW THEY RUN (my decision): one Opus agent per review, in order; a review is read-and-measure work under a memory
+  cap, so it runs BESIDE the three batch slots.  **s552p (the parser) LAUNCHED 11:40** (base `c97b0000`; ids
+  6740-6759): it builds the instrument and sends the whole source-shape map first.  s552q (6760-6779) and s552s
+  (6780-6799) start when the instrument is committed.  FIX BATCHES take ordinary slots: #6720's is the first, when
+  s552c has merged; it goes AHEAD of the Mojolicious follow-up (#6706 #6485 #334).
+* TRIAGE: 4 ordinary now (#6600 #6680 #6695 in s552c; #6485 raised by s552d on my ruling: `CLASS->can` answers
+  true for a class perl never loaded).
+* The sampler is kept at `~/pcl-agent-scratch/s552/review/Sampler.pm`.
