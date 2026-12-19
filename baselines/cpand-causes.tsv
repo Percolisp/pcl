@@ -31,6 +31,10 @@
 # buckets, as for the Rosetta table (NEW exits 1; FIXED: edit the row out, citing the batch; MOVED:
 # re-attribute; UNEXPLAINED and STALE exit 1).
 #
+# s552b (2026-12-19; CPAN-D 38 -> 41 of 94, files 188 -> 193 of 372, its scratch/s552b/logs/cpand-whole.full, code
+# 4aa2d5af on c23e4115, v2-20600): 6 rows LEFT by edit -- #6620 4 (Crypt-XkcdPassword 02nonrandom 03filter 04roget,
+# String-Sections 01_parse_lines), #6641 1 (Log-Procmail 20abstract), #6638 1 (Parallel-Subs error-handling).
+#
 # area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause
 cpand/Algorithm-CheckDigits/t/plugina.t	DIFF	1	LOUD	#6628 -- the plug-in package imported the sub CheckDigits, and Algorithm::CheckDigits->plug_in compiles as that sub's call
 cpand/Algorithm-CheckDigits/t/pluginb.t	DIFF	1	NOT-SUPPORTED	NS:ns-indirect-object-scalar -- the module builds its plug-ins by new with a scalar class name
@@ -60,9 +64,6 @@ cpand/Compress-LZW/t/10_large.t	DIFF	2	LOUD	#6634 -- Hash::Util::FieldHash (core
 cpand/Compress-LZW/t/20_objects.t	DIFF	1	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
 cpand/Compress-LZW/t/30_options.t	DIFF	1	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
 cpand/Cookie-Baker/t/01_bake.t	DIFF	13	LOUD	NS:ns-builtin-override -- Test::Time installs CORE::GLOBAL::time / sleep at run time (#2053)
-cpand/Crypt-XkcdPassword/t/02nonrandom.t	DIFF	2	LOUD	#6620 -- local @_ = ($ref) flattens the referent, so Moo's isa / coerce check of a reference-valued attribute sees the wrong value and dies
-cpand/Crypt-XkcdPassword/t/03filter.t	DIFF	2	LOUD	#6620 -- local @_ = ($ref) flattens the referent, so Moo's isa / coerce check of a reference-valued attribute sees the wrong value and dies
-cpand/Crypt-XkcdPassword/t/04roget.t	DIFF	2	LOUD	#6620 -- local @_ = ($ref) flattens the referent, so Moo's isa / coerce check of a reference-valued attribute sees the wrong value and dies
 cpand/Data-Password-zxcvbn-German/t/basic.t	TIMEOUT	-	TIMEOUT	#6630 -- the first load of its 66,358-line dictionary module (53 s to transpile, then the SBCL compile) passes the test time limit; the module cache never fills
 cpand/Data-Queue/t/Data-Queue.t	DIFF	1	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
 cpand/DataStore-CAS/t/06-cas-handleobj.t	DIFF	3	MODULE-MISSING	#6637 -- VirtualHandle keeps its store object in its glob's scalar slot; read back through a glob deref it is a number, so _cas is 0 and forwarded calls die
@@ -103,7 +104,6 @@ cpand/Getopt-Euclid/t/fail_missing_required.t	TIMEOUT	-	TIMEOUT	#6630 -- the fir
 cpand/Getopt-Euclid/t/fail_no_spec.t	TIMEOUT	-	TIMEOUT	#6630 -- the first load of Perl::Tidy::Formatter (48,605 lines) takes 654 s to transpile, past the test's time limit; the module cache never fills
 cpand/HealthCheck-Parallel/t/HealthCheck-Parallel.t	DIFF	4	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so HealthCheck cannot load; use parent hides that death until SUPER::new (#6633)
 cpand/List-DoubleLinked/t/10-basics.t	DIFF	2	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
-cpand/Log-Procmail/t/20abstract.t	TIMEOUT	-	TIMEOUT	#6641 -- the raw-topic licence lets a statement-modifier for over a range bind $_ raw around a call of the reader method next; its while (<$fh>) then never ends
 cpand/MKDoc-Text-Structured/t/019_insert_spaces.t	DIFF	23	LOUD	#6632 -- like with a STRING pattern hands it to CL-PPCRE untranslated: the POSIX class [:space:] never matches
 cpand/Math-InterpolationCompiler/t/01-linear.t	DIFF	3	MODULE-MISSING	NS:ns-mro -- next::method (lib/mro.pm has no next::method)
 cpand/Mojo-DB-Results-Role-Struct/t/00-report-prereqs.t	DIFF	2	LOUD	#6623 -- under strict, core Module::Metadata's version->new calls its own later sub version: every version read dies (the report-prereqs file)
@@ -146,7 +146,6 @@ cpand/MooX-Emulate-Class-Accessor-Fast/t/no_replace_existing_symbols.t	DIFF	1	LO
 cpand/MooX-Emulate-Class-Accessor-Fast/t/recreated_accessors.t	DIFF	1	LOUD	#6622 -- Package::Stash::PP ends in a bare block before __END__ and answers false to require, so Package::Stash cannot load
 cpand/Mooish-Base/t/base.t	DIFF	1	MODULE-MISSING	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
 cpand/Mooish-Base/t/debug-moo.t	DIFF	1	MODULE-MISSING	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
-cpand/Parallel-Subs/t/error-handling.t	DIFF	31	NOTICE	#6638 -- Test2::V0 turns utf8 on for the test file by its import; PCL reads the file as bytes, so a subtest name with an em-dash prints double-encoded
 cpand/Parallel-Subs/t/memory-leak.t	DIFF	2	LOUD	NS:ns-destroy-gc -- the test checks that a weakened reference is undef after its scope ends
 cpand/SVN-ACL/t/00-basic.t	DIFF	2	LOUD	#6621 -- YAML::Mo (Mo::Inline's one-line builder) has a qualified bareword before the use strict at the end of its line; PCL calls it
 cpand/Signer-AWSv4/t/02_s3.t	DIFF	1	MODULE-MISSING	NS:ns-xs -- Time::Piece (core, XS)
@@ -156,7 +155,6 @@ cpand/Signer-AWSv4/t/04_rds_with_session_token.t	DIFF	1	MODULE-MISSING	NS:ns-xs 
 cpand/Signer-AWSv4/t/05_ses.t	DIFF	1	MODULE-MISSING	NS:ns-xs -- Time::Piece (core, XS)
 cpand/Software-Policy-CodeOfConduct/t/00-report-prereqs.t	DIFF	2	LOUD	#6623 -- under strict, core Module::Metadata's version->new calls its own later sub version: every version read dies (the report-prereqs file)
 cpand/Software-Policy-CodeOfConduct/t/01-basic.t	DIFF	1	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
-cpand/String-Sections/t/01_parse_lines.t	DIFF	2	LOUD	#6620 -- local @_ = ($ref) flattens the referent, so Moo's isa / coerce check of a reference-valued attribute sees the wrong value and dies
 cpand/String-Validator-Email/t/00-load.t	DIFF	2	LOUD	#6625 -- Net::DNS::Resolver::Base picks its parent by use base of a constant; PCL puts the name in @ISA, so Email::Valid dies at load
 cpand/String-Validator-Email/t/10-matches.t	DIFF	2	LOUD	#6625 -- Net::DNS::Resolver::Base picks its parent by use base of a constant; PCL puts the name in @ISA, so Email::Valid dies at load
 cpand/String-Validator-Email/t/11-length.t	DIFF	2	LOUD	#6625 -- Net::DNS::Resolver::Base picks its parent by use base of a constant; PCL puts the name in @ISA, so Email::Valid dies at load
