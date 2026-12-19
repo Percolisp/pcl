@@ -45,7 +45,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 66;
+plan tests => 67;
 
 sub run_cl {
     my ($code) = @_;
@@ -600,4 +600,25 @@ pipe(rd, wr) or die; syswrite(wr, "p\n"); close(wr); my $got = <rd>; close(rd);
 my $n = 0; OUT: for my $i (1, 2) { $n++; next OUT }
 print f(@a), " ", join(",", keys %k), " $s{Bool} ", f(@d), " ", f(1, K, K2), " $got";
 print "n=$n ", f(lc_word, Other), "\n";
+PROG
+# Row 67 (s552c, the gate's transpile-test-01b row 91): the image answers when
+# the word RUNS, perl answered when it was COMPILED -- a glob the unit itself
+# assigns at RUN time (`*rt = \&real2;` / `*{"main::zz"} = …` / `*{"${pkg}::yy"} = …` outside every
+# BEGIN block and sub body) stays the string in every value position
+# (Parser::run_time_glob_names), while an install made by a sub that a BEGIN
+# calls, and an eval text compiled after the assignment, still call it.
+# Probed 5.40.3; INVERSE: on 928daf3d the eval text and the BEGIN-time install
+# print "rte" and "sss".
+test_cl('a glob the unit assigns at run time keeps the string; BEGIN-time and eval-time readers call (#6695)',
+    <<'PROG', "rt!\n1 rt rt Qe\nQs zzz yyy\n");
+sub real2 { "Q" }
+sub show { print rt . "!", "\n" }
+*rt = \&real2;
+my @l = (1, rt); my %h = (k => rt);
+show();
+print "@l $h{k} ", eval 'rt . "e"', "\n";
+sub init { *ss = \&real2 }
+BEGIN { init() }
+*{"main::zz"} = \&real2; my $pkg = "main"; *{"${pkg}::yy"} = \&real2;
+print ss . "s ", zz . "z ", yy . "y\n";
 PROG

@@ -6474,6 +6474,10 @@ sub _is_paren_list_term {
 # What stays a STRING, and why:
 #   * `not-yet` — POSITIVE knowledge that this file declares the name BELOW, so
 #     perl provably does not know it here either;
+#   * an unqualified name whose glob this unit assigns in a statement that
+#     provably runs at RUN time (`*rt = \&real2;` at file scope:
+#     _unit_assigns_glob_at_run_time) — the image would hold that sub when
+#     the word runs, perl compiled the word before it existed;
 #   * a word autoquoted by the operator to its right, `=>` and `->`, which perl
 #     quotes whatever the name means;
 #   * a trailing-`::` name (`Foo::Bar::`), which is always a string in perl.
@@ -6527,11 +6531,29 @@ sub _image_bareword_token {
   return $w;
 }
 
+# Does the UNIT this token sits in assign the word's glob at RUN time
+# (Pl::Parser::run_time_glob_names)?  The image answers when the word RUNS,
+# perl answered when it was COMPILED: `*rt = \&real2; print rt . "!"` holds a
+# sub named rt by then, and perl prints "rt!".  The set is computed once per
+# document and kept on it.  A token outside any document (a unit test's bare
+# token list) has no unit: no.
+sub _unit_assigns_glob_at_run_time {
+  my ($tok) = @_;
+  return 0 if !ref($tok) || !$tok->can('top');
+  my $top = $tok->top;
+  return 0 if !$top->isa('PPI::Document');
+  $top->{_pcl_run_time_globs} //= Pl::Parser::run_time_glob_names($top);
+  (my $bare = $tok->content) =~ s/\A.*(?:::|')//;
+  return $top->{_pcl_run_time_globs}{$bare} ? 1 : 0;
+}
+
 sub _mark_unplaceable_bareword {
   my ($self, $tok, $name, $verdict, $next_op) = @_;
   if ($verdict eq 'no'
       && !(defined $next_op && ($next_op eq '=>' || $next_op eq '->'))
-      && ($name =~ /::[^\W\d]\w*\z/ || $self->_image_answers_bareword($tok))) {
+      && ($name =~ /::[^\W\d]\w*\z/
+          || ($self->_image_answers_bareword($tok)
+              && !_unit_assigns_glob_at_run_time($tok)))) {
     $tok->{_bareword_runtime} = 1;
     return;
   }

@@ -1765,6 +1765,59 @@ sub glob_sub_alias_stmts {
   return @out;
 }
 
+# The other half of that walk (s552c, #6695): the bare names whose glob a
+# statement under $node assigns -- `*NAME = …` / `*{"PKG::NAME"} = …`, any
+# right-hand side (glob_assign_target), or a computed package ending in a
+# literal `::NAME` (_glob_block_tail_name) -- when that statement provably runs
+# at RUN time, after the unit is compiled: outside every BEGIN block (an END /
+# INIT / CHECK block runs after the unit's compilation too) and outside every
+# named or anonymous sub body (a body may be called at BEGIN time, so it
+# proves nothing).  POSITIVE knowledge, like `not-yet`: a word under no strict
+# subs that names one of these is perl's STRING even though the image will
+# hold a sub of that name by the time the word runs (PExpr::
+# _mark_unplaceable_bareword).  Returns a hash ref NAME => 1.
+sub run_time_glob_names {
+  my ($node, $out) = @_;
+  $out //= {};
+  for my $child ($node->schildren) {
+    next if $child->isa('PPI::Statement::Scheduled') && ($child->type // '') eq 'BEGIN';
+    next if $child->isa('PPI::Statement::Sub');
+    if ($child->isa('PPI::Statement')) {
+      my @k = grep { $_->significant } $child->children;
+      my ($name) = glob_assign_target(\@k);
+      # A computed PACKAGE with a literal last component names the same bare
+      # word: `*{"${pkg}::rt"} = …`, `*{$pkg . "::rt"} = …`.
+      $name = _glob_block_tail_name($k[1])
+        if !defined $name && @k >= 4 && $k[0]->isa('PPI::Token::Cast')
+           && $k[0]->content eq '*' && $k[2]->isa('PPI::Token::Operator')
+           && $k[2]->content eq '=';
+      if (defined $name) {
+        (my $bare = $name) =~ s/\A.*(?:::|')//;
+        $out->{$bare} = 1;
+      }
+    }
+    if ($child->isa('PPI::Node')) {
+      next if $child->isa('PPI::Structure::Block') && _block_is_anon_sub_body($child);
+      run_time_glob_names($child, $out);
+    }
+  }
+  return $out;
+}
+
+# The bare NAME a braced glob block ends in when its one statement's LAST
+# token is a string literal whose text ends in `::NAME` with NAME literal --
+# `{"${pkg}::rt"}`, `{$pkg . '::rt'}` -- else undef (`{"main::$n"}`, `{$ref}`).
+sub _glob_block_tail_name {
+  my ($blk) = @_;
+  return undef if !$blk || !$blk->isa('PPI::Structure::Block');
+  my @st = $blk->schildren;
+  return undef if @st != 1 || !$st[0]->isa('PPI::Statement');
+  my @t = $st[0]->schildren;
+  my $q = $t[-1];
+  return undef if !$q || !$q->isa('PPI::Token::Quote');
+  return $q->string =~ /::([A-Za-z_]\w*)\z/ ? $1 : undef;
+}
+
 # THE one answer to "is this Structure::Block an ANONYMOUS sub's body?" (#6000):
 # the block's earlier siblings, past the head's optional parts -- a prototype
 # (`sub ($;@) {`), a signature or a `()` list (`sub ($x) {`, `sub () {`), and

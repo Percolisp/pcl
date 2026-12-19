@@ -2128,10 +2128,20 @@ first line CALLS `is_mini` (a sub that exists by the time the line runs) and
 prints nothing.  Since s552c (#6695) a word in ANY value position asks -- a
 list element, an operator's operand, a call argument -- so `Wq` above is
 called as perl calls it, and so is a sub an import installs at BEGIN through
-a computed glob (`has x => (isa => Bool)`, Mojo's `$min - steady_time`).  The
-other side of the same question: a sub installed at RUN time ABOVE the line
-(`*rt = sub { ... }; my @l = (1, rt);`) is called where perl, which compiled
-the line before the glob was assigned, gives `"rt"`.  The ordinary cases
+a computed glob (`has x => (isa => Bool)`, Mojo's `$min - steady_time`).  A
+glob the UNIT ITSELF assigns in a statement that runs at run time -- a
+`*NAME = …` / `*{"PKG::NAME"} = …` / `*{"${pkg}::NAME"} = …` outside every
+BEGIN block and sub body, inside an `if`, a loop or a bare block included --
+keeps perl's string in those positions (`*rt = sub { ... }; my @l = (1,
+rt);` gives `"rt"`).  The other side of the same question: a sub installed
+at RUN time ABOVE the line that the unit does not spell as such a statement
+(a computed NAME `*{"main::$n"} = sub { ... }`, an install inside a sub the
+program calls at run time, another unit's run-time code) is called where
+perl, which compiled the line before the glob was assigned, gives the
+string; the lone value `my $y = rt;` (#6148's site) is called even when the
+unit assigns the glob itself; and a name an import installs invisibly at
+BEGIN that the unit ALSO assigns at run time (`*inv = \&other;`) stays the
+string where perl calls it.  The ordinary cases
 agree: a sub declared above, a `use` whose exports are readable, a constant,
 a word no sub ever names (`use Class::Constant ZERO, ONE;`, `my @x = (FOO,
 BAR)`, `my $y = Foo;`, `print "x=", nosuch;`).  The same question in a
@@ -2145,7 +2155,9 @@ of perl's single pass that a whole-unit parse cannot replay
 a sub defined by a run-time `require` of a file named as a bareword, or
 installed through a glob at run time above a no-strict line that names it).
 Probes: `scratch` of s550a, `m2/k01.pl` and `m2/d02.pl`; s552c's
-`p/m6/brk1.pl` (32 positions; row 28 is the run-time glob) (perl 5.40.3).
+`p/m6/brk1.pl` (32 positions; row 28, the run-time glob, agrees since the
+unit's own run-time assignment keeps the string) and `p/m6/gate/r91b.pl`,
+`t1.pl` .. `t4.pl` (perl 5.40.3).
 
 <a id="ns-version-vstring-literal"></a>
 ## `version->new` of a v-string LITERAL keeps no original text (s550a, listed)
