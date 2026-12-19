@@ -2,8 +2,8 @@
 
 Where do the parser, the code generator and the runtime take time or memory
 that grows FASTER than their input?  Three reviews, one instrument, this one
-document: **Part 1 the parser (s552p, task #6588)**, Part 2 the code generator
-(s552q, #6589), Part 3 the runtime (s552s, #6590).  A REVIEW: it measures,
+document: **Part 1 the parser (s552p, task #6588)**, **Part 2 the code
+generator (s552q, #6589)**, Part 3 the runtime (s552s, #6590).  A REVIEW: it measures,
 names, reads and proposes; no line under `Pl/`, `cl/` or `lib/` changed.  The
 brief: `briefs-and-rules-for-claude-subagents/s552/s552-scaling-review-prompt.md`.
 
