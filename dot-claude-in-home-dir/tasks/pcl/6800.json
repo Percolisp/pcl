@@ -1,0 +1,15 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FOUND BY the s552f cell bar (tools/scaling-probe.pl --axis use-constant --phase T, base d3641438 vs the s552f tree; sampler at 1,200).\n\nWHAT s552f DID (#6740): a fact's _proto_shape_key (Data::Dumper) is computed ONCE per fact (Pl::Environment::_fact_key, a table per Environment) instead of for every fact at every later registration.  Provably the same chains (the S552fDump chain rows, base vs tree, over the population).  The rejected variant (b) \"no redundant fact\" is NOT provably identical (#6740's own counterexample; a later registration's tags win, #3870).\n\nWHAT IS LEFT: every registration of a name (each `use constant` line registers constant::import and constant::_install again) still REBUILDS the name's chain from all its facts: _sited_record greps the facts list (O(F)) and _site_chain sorts it by site (O(F log F) _site_cmp calls) and relinks every effective record.  So N `use constant` lines cost O(N^2 log N).\n  cell use-constant T, CPU s (shared box): base 22.77 / 53.24 / 176.34 at 300 / 600 / 1,200 -> s552f 2.69 / 9.79 / 42.79 (k 2.05).\n  sampler at 1,200 (s552f tree): leaf _site_chain 39.5 %, _site_cmp 28.5 % (the sort), _package_of_element 11.0 % (#6743), _fact_key 8.1 % (the grep's table lookups); inclusive add_pkg_prototype 79.7 %.\n  real files: lib/Errno.pm (134 constants) 1.82 -> 0.64 s, lib/Fcntl.pm 1.37 -> 0.70 s (probe.sh, one run each): the residual is small at ordinary sizes (p95 11 constants in lib/) and large only in files with hundreds of `use constant` lines.\n\nTHE NEXT STEP (not done, needs its own identity argument): an INCREMENTAL chain -- a fact whose site is after every existing fact (the common case: `use` lines are registered in source order) extends the previous effective list by one fold step instead of re-sorting and relinking all of them; or a proof that makes variant (b) safe.  THE PROOF to run: the S552fDump chain rows (every stored chain after every add_prototype / add_pkg_prototype, every _proto_at_site answer) base vs tree EMPTY over perl-tests, perl's own t/, lib/**/*.pm, cpan-tests/modules (/home/bernt/pcl-agent-scratch/s552/s552f/helpers/S552fDump.pm, runner idproof.pl beside it).",
+   "found_by" : "bar (s552f: the use-constant cell after the #6740 memo, tools/scaling-probe.pl + the stack sampler)",
+   "frequency" : "rare",
+   "frequency_reason" : "rare by size: the residual is quadratic in the number of `use` registrations of ONE name; at ordinary sizes (p95 11 `use constant` lines in lib/, Errno 134) it is under a second after s552f; only files with hundreds of `use constant` lines pay seconds",
+   "id" : "6800",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "LOUD (time): after s552f the use-facts merge still rebuilds a name's whole site chain at every registration -- N `use constant` lines are O(N^2 log N) in Pl::Environment::_site_chain (sort + relink of every fact); 1,200 lines 42.8 s",
+   "triage" : "in",
+   "triage_reason" : "valid perl transpiles slowly (a LOUD cost, never a wrong answer); the residual of #6740"
+}
