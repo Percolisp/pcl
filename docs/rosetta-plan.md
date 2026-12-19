@@ -1412,6 +1412,17 @@ App-supertouch's two files as TIMEOUT, both baseline verdicts once warm.  The ru
 the core; until it loads the admitted files' modules (#6666), a run on a fresh tree reads its TIMEOUTs against a warm
 re-run.
 
+**A second property (s552c): a distribution's OWN modules always run FIRST-RUN.**  The corpus tool copies each test
+file's distribution to its own work path (`<outdir>/work/cpand/<dist>/<file>/<dist>/lib/...`), and a module's cache
+key holds its path (`docs/caching.md` section 2), so every CPAN-D / CPAN-R file transpiles and builds the distribution's
+own modules afresh; only the closure under `~/.pcl-cache/cpand/deps` is warm (the confined module cache holds one
+entry per run directory and test file for the same `Compress/LZW/Compressor.pm`).  What that means for the number: for
+the distribution's own code the sample measures what a user sees on the FIRST run after an install, not on the runs
+after it, and a bug of the first (cache-building) run only -- the compile pass's family, #6690 and #6699 (Compress-LZW
+`t/01_basic.t`, `t/10_large.t`: a variable imported in a circular `use` is unaliased on that run) -- counts once per
+file that loads the module, while a user meets it once per install.  The tool is not changed (the reviewing session,
+s552c): a row of that family names it in its cause.
+
 **What it holds that the number hides**: (1) the 184 differing files are not 184 findings -- 20 are one
 distribution's (Getopt-Euclid) and one cause (#6630, the first load of a 48,605-line module), 18 are YAML's behind one
 source filter; (2) **25 of the 56 differing distributions stop at their first module load on two causes of core

@@ -49,6 +49,12 @@
 # Software-Policy-CodeOfConduct), #6624 3 (Type::Tiny's &Internals::SvREADONLY: File-ChangeNotify), #6696 1 (filed:
 # Test/Builder.pm not in %INC: List-DoubleLinked, its first differing line 2 -> 3).  Not a full run: the whole
 # CPAN-D number is the exclusive run's.
+# s552c member 6 (2026-12-19; the 5 rows keyed #6695 re-run confined on f0deef71 = 928daf3d + the batch, v2-20700,
+# scratch/s552c/logs/final2.log `CPAN-D (subset): 8 of 17, files 37 of 70`): LEFT 1 -- Compress-LZW t/20_objects.t;
+# MOVED 4 to their next cause, read by probe -- #6699 2 (Compress-LZW 01_basic, 10_large: first run, a variable imported
+# in a circular `use` is unaliased; the corpus tool's per-file work path makes every file a first run of the
+# distribution's own modules, docs/rosetta-plan.md 10c), #6591 1 (Compress-LZW 30_options: time), #6592 1 (Data-Queue:
+# `use Test::More qw(no_plan)` drops the prototypes; first differing line 1 -> 16).
 #
 # area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause
 cpand/Algorithm-CheckDigits/t/plugina.t	DIFF	1	LOUD	#6628 -- the plug-in package imported the sub CheckDigits, and Algorithm::CheckDigits->plug_in compiles as that sub's call
@@ -72,13 +78,12 @@ cpand/CPAN-Maker/t/00-cpan-maker.t	DIFF	1	LOUD	#6626 -- Readonly gets its protot
 cpand/CPAN-Maker/t/01-filter.t	DIFF	2	LOUD	#6636 -- IO::WrapTie calls PRELOAD in the indirect-object form on a qualified class name; PCL calls the class name, so IO::Scalar cannot load
 cpand/Cache-Scalar-WithExpiry/t/01_basic.t	DIFF	8	LOUD	NS:ns-builtin-override -- Test::Time installs CORE::GLOBAL::time / sleep at run time (#2053)
 cpand/Cache-Scalar-WithExpiry/t/02_cache_with_expiry.t	DIFF	2	NOTICE	NS:ns-builtin-override -- Test::Time installs CORE::GLOBAL::time / sleep at run time (#2053)
-cpand/Compress-LZW/t/01_basic.t	DIFF	2	LOUD	#6695 -- a bareword naming a sub an import installs at BEGIN is the STRING in a list element without use strict, so Moo's isa gets 'Bool' (Types::Standard) and the class dies at load
-cpand/Compress-LZW/t/10_large.t	DIFF	2	LOUD	#6695 -- a bareword naming a sub an import installs at BEGIN is the STRING in a list element without use strict, so Moo's isa gets 'Bool' (Types::Standard) and the class dies at load
-cpand/Compress-LZW/t/20_objects.t	DIFF	1	LOUD	#6695 -- a bareword naming a sub an import installs at BEGIN is the STRING in a list element without use strict, so Moo's isa gets 'Bool' (Types::Standard) and the class dies at load
-cpand/Compress-LZW/t/30_options.t	DIFF	1	LOUD	#6695 -- a bareword naming a sub an import installs at BEGIN is the STRING in a list element without use strict, so Moo's isa gets 'Bool' (Types::Standard) and the class dies at load
+cpand/Compress-LZW/t/01_basic.t	DIFF	2	NOT-SUPPORTED	#6699 -- first run: Compress::LZW::Compressor imports $INIT_CODE_SIZE (`use Compress::LZW qw(:const)`) while Compress::LZW is mid-compile and the alias is lost on the run that builds the modules, so max_code_size's Type::Tiny check fails and its explanation needs B::Deparse
+cpand/Compress-LZW/t/10_large.t	DIFF	2	NOT-SUPPORTED	#6699 -- first run: Compress::LZW::Compressor imports $INIT_CODE_SIZE (`use Compress::LZW qw(:const)`) while Compress::LZW is mid-compile and the alias is lost on the run that builds the modules, so max_code_size's Type::Tiny check fails and its explanation needs B::Deparse
+cpand/Compress-LZW/t/30_options.t	TIMEOUT	-	TIMEOUT	#6591 -- subtests 1-4 as perl's, then the 24-bit subtest's pure-Perl LZW compress + decompress of 6,705,000 bytes passes the 60 s clock
 cpand/Cookie-Baker/t/01_bake.t	DIFF	13	LOUD	NS:ns-builtin-override -- Test::Time installs CORE::GLOBAL::time / sleep at run time (#2053)
 cpand/Data-Password-zxcvbn-German/t/basic.t	TIMEOUT	-	TIMEOUT	#6630 -- the first load of its 66,358-line dictionary module (53 s to transpile, then the SBCL compile) passes the test time limit; the module cache never fills
-cpand/Data-Queue/t/Data-Queue.t	DIFF	1	LOUD	#6695 -- a bareword naming a sub an import installs at BEGIN is the STRING in a list element without use strict, so Moo's isa gets 'Bool' (Types::Standard) and the class dies at load
+cpand/Data-Queue/t/Data-Queue.t	DIFF	16	LOUD	#6592 -- `use Test::More qw(no_plan)` is read as an import list, so cmp_ok loses its prototype and `cmp_ok(($stack->add(1))[0], '==', 5)` gets 1 (the slice's list, not its element)
 cpand/DataStore-CAS/t/06-cas-handleobj.t	DIFF	3	MODULE-MISSING	#6637 -- VirtualHandle keeps its store object in its glob's scalar slot; read back through a glob deref it is a number, so _cas is 0 and forwarded calls die
 cpand/DataStore-CAS/t/11-store-simple.t	DIFF	3	MODULE-MISSING	#6637 -- VirtualHandle keeps its store object in its glob's scalar slot; read back through a glob deref it is a number, so _cas is 0 and forwarded calls die
 cpand/Dist-AutomationPolicy/t/00-report-prereqs.t	DIFF	2	LOUD	#6623 -- under strict, core Module::Metadata's version->new calls its own later sub version: every version read dies (the report-prereqs file)
