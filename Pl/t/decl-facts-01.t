@@ -303,7 +303,10 @@ PERL
     # at the runtime, not by reading the emitter.  The ONE acted-on cell fact
     # (s548a, #3695): a p-defcell with `:why` or `:lexical t` records the cell
     # as no glob, a plain one un-records it -- the expansions differ in exactly
-    # that form and nothing else (forms 5 and 6).
+    # that form and nothing else (forms 5 and 6).  The mark's "nobody declared
+    # it before" test is the cell helper %p-cell-bound-p since s552e (#6704),
+    # and for a name that is not special it expands to the GLOBAL-value read,
+    # never a `(boundp 'SYM)' (which would take a thread-local slot at load).
     my $out = lisp_out(<<'LISP');
 (in-package :pcl)
 (princ (if (equal (macroexpand-1 '(p-let (($x :box (make-p-box nil))) $x))
@@ -325,12 +328,13 @@ PERL
                       '(p-defcell $x (make-p-box nil) :perl "$y" :why :captured))))
          (if (and (equal (third plain) '(remhash '$x *p-lexical-cells*))
                   (equal (third named)
-                         '(unless (boundp '$x) (setf (gethash '$x *p-lexical-cells*) t)))
+                         '(unless (%p-cell-bound-p $x) (setf (gethash '$x *p-lexical-cells*) t)))
+                  (equal (macroexpand-1 '(%p-cell-bound-p $x)) '(%p-global-bound-p '$x))
                   (equal (remove (third plain) plain :test #'equal)
                          (remove (third named) named :test #'equal)))
              "T" "F")))
 (princ (if (equal (third (macroexpand-1 '(p-defcell $x (make-p-box nil) :lexical t)))
-                  '(unless (boundp '$x) (setf (gethash '$x *p-lexical-cells*) t)))
+                  '(unless (%p-cell-bound-p $x) (setf (gethash '$x *p-lexical-cells*) t)))
            "T" "F"))
 (princ (if (equal (macroexpand-1 '(p-sub pl-f (&rest %_args) () body))
                   (macroexpand-1
