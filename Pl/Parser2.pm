@@ -15190,7 +15190,11 @@ sub _lower_expr {
              : "$ctx" eq 'inherit'  ? 3
              : "$ctx" eq ':void'    ? 2
              :                        0;
-  $self->_gate_seam_my_shadow(@parts) unless $self->{_lower_expr_plain};
+  if (!$self->{_lower_expr_plain}) {
+    if (my $why = $self->_gate_seam_my_shadow(@parts)) {
+      return $self->_seam_shadow_drop(\@parts, $stmt, $why);
+    }
+  }
   # ONE parse, ONE generator, no capture: nothing emits v1 text during an
   # expression lowering any more — an embedded block the structural route
   # declines is compiled by v1 INSIDE the hook (lower_embedded_block →
@@ -16384,14 +16388,19 @@ sub _reads_name_rx {
 # Observed: `my $x = "outer"; my @r = map { my $x = $_ * 2; $x } (1,2,3);`
 # left $x == 6; same for `do { my $x = …; }` and anon-sub bodies.
 # W8.5: RENAME the shadow to a fresh `$x__shadow__N` within its Block (its
-# whole Perl scope) when safe; otherwise die → v1 (interpolated uses,
-# re-shadows, string eval — see _shadow_rename_blocker).  A same-level `my`
-# in a fallback statement stays untouched: that is the sanctioned seam
-# contract (v2 registered the name; v1 assigns into the existing binding).
+# whole Perl scope) when safe.  When a declaration cannot be renamed safely
+# (a re-shadow, a `${x}` code brace -- see _shadow_rename_blocker -- or a
+# `state`) NOTHING is renamed and the refusal is returned: the caller drops
+# the STATEMENT (_seam_shadow_drop: announced, a perl-shaped run-time die at
+# the site), never the whole file (#6643, s552b).  undef = every shadow
+# renamed.  A same-level `my` in a fallback statement stays untouched: that
+# is the sanctioned seam contract (v2 registered the name; v1 assigns into
+# the existing binding).
 sub _gate_seam_my_shadow {
   my ($self, @parts) = @_;
   my $live = $self->{_live_lex};
-  return unless $live && %$live;
+  return undef unless $live && %$live;
+  my @rename;
   for my $part (@parts) {
     next unless ref $part && $part->isa('PPI::Node');
     # nested => 1 and the triple's own $block: a `my` directly under a
@@ -16411,19 +16420,37 @@ sub _gate_seam_my_shadow {
               : $s->content =~ /^\$/
                 ? $self->_shadow_rename_blocker($block, $s, 'eval_ok')
                 : $self->_state_container_blocker($block, $s, 'eval_ok');
-      die "Parser2 TODO: my-shadow of live lexical " . $s->content
-        . " inside fallback block ($why)\n" if $why;
-      $self->_rename_binding($s,
-        _reg_rename($s->content,
-                    $s->content . q(__shadow__) . $self->{_shadow_rename_counter}++,
-                    q(:seam-shadow)));
+      return "a `my` of the live lexical " . $s->content
+           . " inside a block lowered through the seam cannot be renamed ($why)" if $why;
+      push @rename, $s;
     }
   }
+  for my $s (@rename) {
+    $self->_rename_binding($s,
+      _reg_rename($s->content,
+                  $s->content . q(__shadow__) . $self->{_shadow_rename_counter}++,
+                  q(:seam-shadow)));
+  }
+  return undef;
+}
+
+# The statement a seam-shadow refusal drops (_gate_seam_my_shadow): announced
+# once, and a perl-shaped, trappable run-time die at the site in its place
+# (Pl::Parser::_dropped_statement_cl) -- the rest of the file compiles.
+sub _seam_shadow_drop {
+  my ($self, $parts, $stmt, $why) = @_;
+  my $fb = $self->fallback_parser;
+  my $key = refaddr(ref $stmt ? $stmt : $parts->[0]);
+  $fb->_announce_dropped_statement($parts, $stmt, $why)
+    if !$self->{_drop_announced}{$key}++;
+  return raw($fb->_dropped_statement_cl($parts, $stmt, $why));
 }
 
 sub _fallback_stmt {
   my ($self, $stmt, %opt) = @_;
-  $self->_gate_seam_my_shadow($stmt);
+  if (my $why = $self->_gate_seam_my_shadow($stmt)) {
+    return $self->_seam_shadow_drop([$stmt], $stmt, $why);
+  }
   my ($text, $opens) = $self->_fallback_stmt_capture($stmt, %opt);
   die "Parser2 TODO: statement fallback left $opens open scope(s): " . $stmt->content
     if $opens;

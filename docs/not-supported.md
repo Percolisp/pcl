@@ -6494,15 +6494,20 @@ place for it is the `--ask-perl-about-imports` flag (s552a), once it carries
 hints; extending the text reading spelling by spelling is not the way.
 
 <a id="ns-seam-shadow-brace"></a>
-## A `${x}` / `$#{a}` CODE brace of a name re-declared in an anonymous sub or a map block refuses the file (s552b, listed)
+## A `${x}` / `$#{a}` CODE brace of a name re-declared in an anonymous sub or a map block drops the statement (s552b, listed)
 
 `my @a = (1); my $c = sub { my @a = (1, 2); return $#{a} };` (and the scalar
-`my $x = 1; my $c = sub { my $x = 2; ${x} }`) does not transpile: `Parser2
-TODO: my-shadow of live lexical ... inside fallback block (brace-deref)`, the
-whole file (a module that holds it fails to load).  The re-declaration itself
-compiles since s552b for every sigil (#6643); only the CODE brace spelling of
-the name inside the block (not `"${x}"` in a string, which is renamed) keeps
-the old refusal.  Rare: the brace spelling of a plain name is uncommon.
+`my $x = 1; my $c = sub { my $x = 2; ${x} }`) is a DROPPED STATEMENT: `PCL:
+statement dropped at F line N: ... cannot be renamed (brace-deref)` at
+transpile time, and reaching it dies `PCL: statement not supported at F line
+N: ...` (perl-shaped, trappable outside the statement; the rest of the file
+runs).  Before s552b it was a transpile-time die of the whole file (a module
+that held it failed to load with an SBCL backtrace).  The re-declaration
+itself compiles since s552b for every sigil (#6643); only the CODE brace
+spelling of the name inside the block (not `"${x}"` in a string, which is
+renamed) keeps the refusal.  The unit is the statement the compiler was
+lowering: inside `my $r = eval { ... }` that is the whole statement, so that
+`eval` does not trap it.  Rare: the brace spelling of a plain name is uncommon.
 Measured s552b: the one rename (`_rename_binding`) reaches the brace (the
 binder records it, `via brace`), so with the `brace-deref` refusal taken out
 of the two blockers the shapes probed (`${x}`, `$#{a}`, `${a}[1]`, `@{a}[0,2]`,

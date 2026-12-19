@@ -60,7 +60,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 13;
+plan tests => 14;
 
 sub write_pl {
     my ($code) = @_;
@@ -199,4 +199,31 @@ like($out_tilde, qr/^after$/m,
     ok($rc9 == 255 && $err9 =~ /^PCL: unsupported: a single generated top-level form of \d+ chars exceeds/m,
        'a program the second attempt still refuses dies tidily with exit 255')
         or diag("rc $rc9; stderr: " . substr($err9, 0, 300));
+}
+
+# 14 ── A SEAM-SHADOW REFUSAL DROPS ITS STATEMENT, not the file (#6643, s552b):
+# a `my` that re-declares a live lexical inside an anonymous sub / a map block
+# and whose `${x}` / `$#{a}` CODE brace the rename does not take (brace-deref,
+# not-supported.md ns-seam-shadow-brace) was a transpile-time die -- the whole
+# file, and a module holding it failed to load with an SBCL backtrace.  Now
+# the statement is dropped: announced, a drop in a branch not taken costs
+# nothing, the statements before it run, and reaching it dies perl-shaped.
+# (The die goes to stderr, unbuffered: its line can come first.)
+# The unit is the statement the compiler was lowering (here the anonymous
+# sub's own statement; inside `my $r = eval { ... }` it is that whole
+# statement).  (Base: pl2cl exits 255, "Parser2 TODO: ... (non-scalar)".)
+{
+    my ($cl14, $err14) = transpile_dropping(<<'PL');
+my @a = (1); print "before\n";
+if ($ENV{PCL_T_NEVER_SET_6643}) { my $d = sub { my @a = (1, 2); return $#{a} }; }
+my @r = map { my @a = ($_) x 2; scalar(@a) } 1 .. 2; print "after @a @r\n";
+my $d = sub { my @a = (1, 2); return $#{a} };
+print "not reached\n";
+PL
+    my $out14 = run_cl($cl14);
+    ok($out14 =~ /^before\nafter 1 2 2\n/m && $out14 !~ /not reached/
+       && $out14 =~ /PCL: statement not supported at \S+ line 4: my \$d = sub .*cannot be renamed \(brace-deref\)/
+       && $err14 =~ /^PCL: statement dropped at \S+ line 2: /m && $err14 =~ /^PCL: statement dropped at \S+ line 4: /m,
+       'a seam-shadow refusal (brace-deref) drops the statement: announced, unreached costs nothing, reached dies (#6643)')
+        or diag("out: $out14\nerr: $err14");
 }
