@@ -164,6 +164,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [A sub whose ONLY statement is a `my sub` declaration returns a value (s546, listed)](#ns-my-sub-only-body)
 * [Subs NAMED by punctuation, and operator-shaped DSL spellings (List::Gen; s547a, listed)](#ns-operator-named-subs)
 * [Deep recursion: about 15,000 nested calls (SBCL's binding stack; s551d)](#ns-deep-recursion)
+* [Too many package variables: SBCL's thread-local slots (s552e)](#ns-tls-slots)
 * [A BEGIN-time call between an import of `f` and the file's own proven `sub f` (s551d)](#ns-insensitive-begin-window)
 * [Lazy argument evaluation / `$SIG{__WARN__}` side effects during argument build](#lazy-argument-evaluation--sig__warn__-side-effects-during-argument-build)
 
@@ -5436,6 +5437,57 @@ walk, a recursive descent parser: tens to hundreds); Rosetta's
 companion); perl-tests `recurse.t` rows 27 28 (the same program in a child:
 its output and its status 1).  A file whose own recursion runs out is a CRASH
 in the sweep, as before (exit 1 with the TAP layer's "exited with 1").
+
+<a id="ns-tls-slots"></a>
+## Too many package variables: SBCL's thread-local slots (s552e, #6704)
+
+**Perl behaviour:** perl has no limit on the number of package variables, nor
+on how many of them are `local`ized or used by `sort`: a symbol table grows on
+the heap.
+
+**PCL behaviour:** SBCL keeps a fixed table of thread-local storage SLOTS, and
+a symbol takes one, for good, the first time compiled code binds it
+dynamically (or tests `boundp` of it).  When the table is full the next one
+HALTS the image: a fatal internal error, not a Lisp condition -- a C backtrace,
+no END blocks, nothing to trap.  Since s552e an ordinary package variable
+(`our $x`, `$Pkg::x`, `local $x`, an array or hash) takes NO slot (the cell
+macros test the global value, `%p-cell-bound-p`; ir-spec 7.2), so what takes
+slots is what is REALLY bound: the runtime's own specials (the core uses 565)
+and `$a` / `$b` in every package with a general sort block (two each).  The
+table holds 8,192 slots (`--tls-limit`, tools/lib/PCLSbcl.pm; SBCL's default
+is 4,096), so the death needs about 3,800 packages that each have a general
+sort block.  Measured s552e: hello and 10,000 `our` variables take 565 slots,
+a Moo class 573.
+
+The death, when it comes, is one perl-shaped line at the next CODE LOAD -- a
+module's fasl or text (`require` / `use`), the script's text, a string eval --
+once the image is within a sixteenth of its limit (7,680 slots of 8,192):
+
+```
+PCL: too many package variables (7700 thread-local slots of 8192 used) at prog.pl line 12.
+Compilation failed in require at prog.pl line 12.
+```
+
+It is a plain `die`: a string eval traps it (and sets `$@`; the next load dies
+again the same way), a `require` does not, and the END blocks run and read the
+status of any uncaught die.  **The hole:** the check runs once per load, so ONE
+load that alone takes more than a sixteenth of the limit -- more than 512 slots
+at 8,192, i.e. more than 256 packages with a general sort block in ONE file --
+can still run out in the middle and halt as before.
+
+**What to do:** `PCL_TLS_LIMIT=N` (a positive integer; anything else dies)
+raises the table for one run: a slot costs 8 bytes a thread (65,536 slots: +1
+MB of RSS, measured s552e; nursery GC time does not move).  A `pl2cl
+--executable` binary keeps the number in force when it was BUILT
+(`:save-runtime-options`): it does not read `PCL_TLS_LIMIT` when it starts.
+
+**Rationale:** the slot table is SBCL's, fixed when the image starts.  `$a` /
+`$b` are bound by `sort` for real (perl saves and restores them around the
+sort), so they keep their slots.
+
+**Affected tests:** none in the suites; `Pl/t/die-exit-status-01.t` row 35
+(the death at a lowered limit) and `Pl/t/our-local-01.t` row 38 (5,000
+`our` variables run).
 
 <a id="ns-insensitive-begin-window"></a>
 ## A BEGIN-time call between an import of `f` and the file's own proven `sub f` (s551d, #6560)

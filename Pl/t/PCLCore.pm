@@ -59,8 +59,8 @@ END {
 }
 
 # sbcl args that go BETWEEN `sbcl` and the caller's `--load <cl_file>`:
-#   core mode:   --core <core> --control-stack-size 512 --noinform --non-interactive
-#   source mode: --control-stack-size 512 --noinform --non-interactive --load <runtime>
+#   core mode:   --core <core> --control-stack-size 512 --tls-limit 8192 --noinform --non-interactive
+#   source mode: --control-stack-size 512 --tls-limit 8192 --noinform --non-interactive --load <runtime>
 #
 # The prefix itself is BUILT IN ONE PLACE for all five runners that spawn SBCL
 # (tools/lib/PCLSbcl.pm, task #344) — the gate reaches it through here, so the

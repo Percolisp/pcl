@@ -45,6 +45,25 @@ our @EXPORT_OK = qw(sbcl_prefix sbcl_prefix_str cached_core core_cache_dir clear
 # about all four runners at once, which is the point of it living here.
 our $STACK_MB = 512;
 
+# Thread-local storage slots (#6704).  SBCL gives a symbol one slot when it is
+# dynamically bound -- or when compiled code tests `boundp` of it as a
+# constant -- for good; at 4,096 (SBCL's default) the next one HALTS the image
+# ("Thread local storage exhausted", a C-runtime fatal error).  The cell
+# macros take no slot since s552e, so what is left is the really-bound
+# specials: the runtime's own (the core uses 565) and `$a` / `$b` in every
+# package with a general sort block.  A slot costs 8 bytes per thread, written
+# at thread start: measured s552e on hello, RSS 33.5 MB at 4,096, 33.6 at 8,192
+# (within noise), 34.5 at 65,536 (+1 MB: two threads, the main one and SBCL's
+# finalizer), start-up unchanged at all three.  A RUNTIME option like --core
+# and --control-stack-size: it must come before --non-interactive or SBCL
+# aborts ("C runtime option --tls-limit in the middle of Lisp options").
+# Accepted with a saved core on 2.5.2 (the floor) and 2.6.0.
+# 8,192 and not 65,536: member 1 leaves real programs at 565-1,186 slots (about
+# 7x headroom), and 65,536 buys nothing a measured program needs for its +1 MB
+# (nursery GC time does not move with the limit).  `tls_limit` / PCL_TLS_LIMIT
+# raise it for one run: the not-supported ns-tls-slots entry names it.
+our $TLS_LIMIT = 8192;
+
 # Dynamic space (the GC'd heap), MB.  undef = EMIT NO FLAG, i.e. SBCL's own
 # default (1 GB on this build) — which is what every runner spawned before this
 # existed, so an unset knob leaves all five command lines byte-identical
@@ -65,8 +84,8 @@ our $STACK_MB = 512;
 our $DYNAMIC_SPACE_MB;
 
 # The arguments between `sbcl` and the caller's own --load/--eval, as a LIST.
-#   core mode:    --core <core> --control-stack-size N --noinform --non-interactive
-#   source mode:  --control-stack-size N --noinform --non-interactive --load <runtime>
+#   core mode:    --core <core> --control-stack-size N --tls-limit 8192 --noinform --non-interactive
+#   source mode:  --control-stack-size N --tls-limit 8192 --noinform --non-interactive --load <runtime>
 #
 # Options:
 #   runtime  => path to cl/pcl-runtime.lisp (source mode; omit to load nothing)
@@ -81,6 +100,12 @@ our $DYNAMIC_SPACE_MB;
 #               positive integer emits NO flag, because a malformed allowance
 #               must not silently become a different heap size than the one
 #               written down.
+#   tls_limit => --tls-limit for this call (slots; see $TLS_LIMIT above).  Falls
+#               back to $ENV{PCL_TLS_LIMIT}, then $TLS_LIMIT.  A value that is not a
+#               positive integer DIES naming where it came from: unlike the heap
+#               allowance (a per-file registry row), this is a user's knob, and a
+#               typo must not silently run at a different limit.  An EMPTY
+#               PCL_TLS_LIMIT is unset (the shell's `VAR= cmd').
 #
 # RESOLUTION ORDER for the core (first hit wins):
 #   1. an explicit `core`                      (the caller knows best)
@@ -109,7 +134,13 @@ sub sbcl_prefix {
     my $heap = $o{dynamic_space_mb} // $DYNAMIC_SPACE_MB
                                     // $ENV{PCL_DYNAMIC_SPACE_MB};
     undef $heap unless defined $heap && $heap =~ /^[1-9][0-9]*$/;
+    my ($tls, $tls_from) = defined $o{tls_limit}         ? ($o{tls_limit}, 'tls_limit')
+                         : length($ENV{PCL_TLS_LIMIT} // '') ? ($ENV{PCL_TLS_LIMIT}, 'PCL_TLS_LIMIT')
+                         :                               ($TLS_LIMIT, '$TLS_LIMIT');
+    die "PCL: $tls_from must be a positive integer (thread-local slots), not '$tls'\n"
+        if $tls !~ /\A[1-9][0-9]*\z/;
     my @base = ('--control-stack-size', $o{stack_mb} // $STACK_MB,
+                '--tls-limit', $tls,
                 (defined $heap ? ('--dynamic-space-size', $heap) : ()),
                 '--noinform', '--non-interactive');
     my $core = $o{core};

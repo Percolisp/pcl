@@ -58,7 +58,7 @@ my $rt = "$abs/cl/pcl-runtime.lisp";
 {
   my ($line, $out) = spawned_line(PCL_NO_CORE => 1);
   ok(defined $line && $line !~ /--core/, 'PCL_NO_CORE=1: no --core (source mode)');
-  like($line // '', qr{^sbcl --control-stack-size 512 --noinform --non-interactive --load \Q$rt\E$tail},
+  like($line // '', qr{^sbcl --control-stack-size 512 --tls-limit 8192 --noinform --non-interactive --load \Q$rt\E$tail},
        'PCL_NO_CORE=1 gives back the old hand-written source-mode line');
   like($out, qr/^pass=1 fail=0/m, 'and the file runs there too');
 }

@@ -5518,6 +5518,28 @@ keeps `defvar`. Name-based access — `symbol-value`, `boundp`,
 `makunbound`, the glob and symbolic-ref helpers — reaches the same storage
 either way, so nothing in the runtime has to know which side a name is on.
 
+**A cell takes no host thread-local slot** (normative, s552e, task #6704).
+The macros that ensure a cell's storage (`p-defcell`'s define-once guard, the
+`p-scalar-=` / `p-array-=` / `p-hash-=` / `p-list-=` / `p-setf` / `p-push` /
+`p-splice` / `p-local-cell` first-store guards) ask ONE question,
+`%p-cell-bound-p`: for a name that is not special it reads the GLOBAL value
+(`symbol-global-value` against the unbound marker), for a special it keeps
+`boundp`.  The reason is the host's: SBCL gives a symbol one thread-local
+slot, for good, when compiled code BINDS it or tests `boundp` of it as a
+constant -- the slot is taken when the code LOADS, whether or not the test
+runs -- and its table is fixed (`--tls-limit`, 8,192 in PCL's runners; SBCL's
+default 4,096); a full table halts the image.  A cell is never dynamically
+bound, so its global value IS its value: the answer is the same, and only
+really-bound names (the runtime's specials, `$a` / `$b` of a package with a
+general sort block) hold slots.  The three code loaders (a module's fasl or
+text, a string eval) read the slot counter first (`p-tls-slots`) and die
+perl-shaped -- `PCL: too many package variables (N thread-local slots of M
+used) at F line L.`, trappable like any die at a `require` or an eval -- once
+the image is within a sixteenth of its limit; docs/not-supported.md
+ns-tls-slots has the hole (one load that alone takes more than that).
+A translator to a host with per-thread binding slots must not spend one per
+package variable.
+
 `local` saves the current **value** and restores it on scope exit
 (dynamic, not lexical): `p-local-cell` for a cell, a dynamic `let` for an
 exception name, plus the dedicated `p-local-*` macros for hash/array
@@ -7351,7 +7373,7 @@ as a plain free variable. The unit is the whole compile phase.
 
 **Declarations are define-once.** Both declarers initialize a variable only
 when it is not already bound — `defvar` by definition, `p-defcell` by an
-explicit `boundp` guard. This is load-bearing, not tidiness: the same name
+explicit guard (`%p-cell-bound-p`: "does the GLOBAL value exist", 7.2). This is load-bearing, not tidiness: the same name
 can be declared by more than one section of a file *and* by more than one
 file, and a module can be loaded twice; an unconditional initialization
 would wipe a value an earlier declaration's code had already assigned. A

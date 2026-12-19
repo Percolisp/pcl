@@ -799,6 +799,12 @@ Environment:
   PCL_CORE=path         Use THIS saved core instead of the cached one.
   PCL_NO_CORE=1         Never build or use the cached core (an installed core
                         still counts).
+  PCL_TLS_LIMIT=N       SBCL's thread-local slots for this run (default 8192).
+                        Raise it only for the death `PCL: too many package
+                        variables (...)` (docs/not-supported.md
+                        ns-tls-slots).  A value that is not a positive
+                        integer dies.  `pl2cl --executable` writes the number
+                        in force at the build into the binary.
   PCL_ASK_PERL_ABOUT_IMPORTS=1 | =Module::A,Module::B
                         The environment spelling of --ask-perl-about-imports
                         (pl2cl and runpcl read it too).  Part of the compiler

@@ -698,6 +698,26 @@
           (floor (sb-alien:extern-alien "dynamic_values_bytes" (sb-alien:unsigned 32))
                  sb-vm:n-word-bytes)))
 
+;;; ── The slot limit as ONE perl-shaped line (#6704; docs/not-supported.md
+;;;    ns-tls-slots) ──────────────────────────────────────────────────────
+;;; SBCL's exhaustion is a FATAL internal error (measured s552e: the C trap
+;;; enters SB-KERNEL::INTERNAL-ERROR, which prints "Thread local storage
+;;; exhausted." and calls %HALT): no condition is signalled, the image halts
+;;; with a C backtrace, no END.  What Lisp CAN see is the counter
+;;; (p-tls-slots).  Slots are taken only when CODE LOADS -- a module's fasl or
+;;; text, the script's text, a string eval's forms -- so those three loaders
+;;; ask this first and DIE perl-shaped once the image is within a sixteenth of
+;;; its limit (512 slots at the 8,192 tools/lib/PCLSbcl.pm passes): a load
+;;; that would have needed the last few slots dies one load early, in one line,
+;;; instead of halting in the middle.  One counter read per load: free.
+(defun %p-tls-check ()
+  "Die (perl-shaped, trappable like any die at a `require' or an eval) when the
+   image's thread-local slots are within a sixteenth of the limit; see above."
+  (multiple-value-bind (used limit) (p-tls-slots)
+    (when (> used (- limit (floor limit 16)))
+      (p-die (format nil "PCL: too many package variables (~D thread-local slots of ~D used)"
+                     used limit)))))
+
 ;;; ── THE MODULE-FASL BUILD MODE (task #1188) ────────────────────────────
 ;;; A module is cached as CL text and, since session 251, LOADED AS SOURCE on
 ;;; every run — which means SBCL recompiles it every run (`use JSON::PP` cost
@@ -21892,6 +21912,7 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
                                                    (load-time-value (find-package :pcl))))
                                     (*pcl-current-package* *pcl-current-package*)
                                     (eof '#:eof))
+                                (%p-tls-check)   ; #6704: before the forms take slots
                                 (with-input-from-string (in cl-text)
                                   (loop with r = nil
                                         for form = (read in nil eof)
@@ -33803,6 +33824,7 @@ would consume, so it dies naming the stream (rule 12)."
    then run its first half a second time."
   ;; The identity in the fasl's own NAME already means this SBCL wrote it, so
   ;; this arm is for a leftover from an older key scheme or a truncated file.
+  (%p-tls-check)                        ; #6704: before the code takes slots
   (handler-case
       (progn (handler-bind ((warning #'muffle-warning)) (load fasl-path))
              t)
@@ -33828,6 +33850,7 @@ would consume, so it dies naming the stream (rule 12)."
    perl `die', caught or not -- but only on the FORM-TRACKING stream LOAD
    opens for a pathname (SBCL target-load.lisp `condition-herald').  Same
    forms, same evaluation, no herald.  The caller binds the rest."
+  (%p-tls-check)                        ; #6704: before the code takes slots
   (with-open-file (in lisp-path)
     (load in)))
 

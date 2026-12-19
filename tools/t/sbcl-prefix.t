@@ -11,7 +11,7 @@
 # the harness.  Run it directly:  prove tools/t/sbcl-prefix.t
 use strict;
 use warnings;
-use Test::More tests => 48;
+use Test::More tests => 54;
 use File::Temp qw(tempdir);
 use FindBin qw($RealBin);
 use lib "$RealBin/../lib";
@@ -22,6 +22,7 @@ use PCLSbcl qw(sbcl_prefix sbcl_prefix_str cached_core core_cache_dir clear_cach
 # with the cache switched off; the fake runtimes below are not loadable Lisp
 # and must never trigger a build.  The cached core has its own block at the end.
 $ENV{PCL_NO_CORE} = 1;
+delete $ENV{PCL_TLS_LIMIT};   # the rows below expect the default limit
 
 my $dir = tempdir(CLEANUP => 1);
 my $rt  = "$dir/pcl-runtime.lisp";
@@ -30,23 +31,23 @@ for my $f ($rt, $core) { open my $fh, '>', $f or die $!; print $fh "x\n"; close 
 
 # --- source mode -----------------------------------------------------------
 is_deeply([ sbcl_prefix(runtime => $rt) ],
-          ['--control-stack-size', 512, '--noinform', '--non-interactive',
+          ['--control-stack-size', 512, '--tls-limit', 8192, '--noinform', '--non-interactive',
            '--load', $rt],
           'source mode: stack flag first, runtime last');
 
 is_deeply([ sbcl_prefix() ],
-          ['--control-stack-size', 512, '--noinform', '--non-interactive'],
+          ['--control-stack-size', 512, '--tls-limit', 8192, '--noinform', '--non-interactive'],
           'no runtime: prefix loads nothing (the caller supplies a core-mode load)');
 
 # --- core mode -------------------------------------------------------------
 # --core is a C RUNTIME option: SBCL aborts if it appears after a toplevel one.
 is_deeply([ sbcl_prefix(core => $core, runtime => $rt) ],
-          ['--core', $core, '--control-stack-size', 512,
+          ['--core', $core, '--control-stack-size', 512, '--tls-limit', 8192,
            '--noinform', '--non-interactive'],
           'core mode: --core FIRST, and the runtime is not source-loaded');
 
 is_deeply([ sbcl_prefix(core => '', runtime => $rt) ],
-          ['--control-stack-size', 512, '--noinform', '--non-interactive',
+          ['--control-stack-size', 512, '--tls-limit', 8192, '--noinform', '--non-interactive',
            '--load', $rt],
           'empty core string falls back to source mode');
 
@@ -54,6 +55,23 @@ is_deeply([ sbcl_prefix(core => '', runtime => $rt) ],
 my @small = sbcl_prefix(runtime => $rt, stack_mb => 64);
 is($small[1], 64, 'stack_mb overrides the default');
 is($PCLSbcl::STACK_MB, 512, 'the default the four runners share is 512 MB (#324)');
+is($PCLSbcl::TLS_LIMIT, 8192, 'the thread-local slot limit every runner passes is 8,192 (#6704; SBCL default 4,096)');
+{
+  local $ENV{PCL_TLS_LIMIT} = 65536;
+  my @p = sbcl_prefix(runtime => $rt);
+  is_deeply([@p[2..3]], ['--tls-limit', 65536], 'PCL_TLS_LIMIT is honoured, in the C runtime options');
+  my @q = sbcl_prefix(runtime => $rt, tls_limit => 1100);
+  is($q[3], 1100, 'an explicit tls_limit wins over the environment');
+  local $ENV{PCL_TLS_LIMIT} = '';
+  is((sbcl_prefix(runtime => $rt))[3], 8192, 'an EMPTY PCL_TLS_LIMIT is unset: the default');
+  local $ENV{PCL_TLS_LIMIT} = '8k';
+  is(eval { sbcl_prefix(runtime => $rt); 1 } ? 'lived' : $@,
+     "PCL: PCL_TLS_LIMIT must be a positive integer (thread-local slots), not '8k'\n",
+     'a PCL_TLS_LIMIT that is not a positive integer dies naming the variable');
+  is(eval { sbcl_prefix(runtime => $rt, tls_limit => 0); 1 } ? 'lived' : $@,
+     "PCL: tls_limit must be a positive integer (thread-local slots), not '0'\n",
+     '... and so does a tls_limit that is not one');
+}
 
 # --- dynamic space (the heap), task #1590 ----------------------------------
 # The DEFAULT must emit NO flag: that is what makes every runner's command
@@ -65,12 +83,12 @@ ok( !grep({ $_ eq '--dynamic-space-size' } sbcl_prefix(runtime => $rt)),
 is($PCLSbcl::DYNAMIC_SPACE_MB, undef, 'and the package default is "unset", not a number');
 
 is_deeply([ sbcl_prefix(runtime => $rt, dynamic_space_mb => 2048) ],
-          ['--control-stack-size', 512, '--dynamic-space-size', 2048,
+          ['--control-stack-size', 512, '--tls-limit', 8192, '--dynamic-space-size', 2048,
            '--noinform', '--non-interactive', '--load', $rt],
           'dynamic_space_mb sits with the other C RUNTIME options, before --noinform');
 
 is_deeply([ sbcl_prefix(core => $core, runtime => $rt, dynamic_space_mb => 2048) ],
-          ['--core', $core, '--control-stack-size', 512,
+          ['--core', $core, '--control-stack-size', 512, '--tls-limit', 8192,
            '--dynamic-space-size', 2048, '--noinform', '--non-interactive'],
           'core mode: --core still FIRST, the heap flag after the stack flag');
 
@@ -79,10 +97,10 @@ is_deeply([ sbcl_prefix(core => $core, runtime => $rt, dynamic_space_mb => 2048)
   # inherits its parent file's allowance without a second plumbing path.
   local $ENV{PCL_DYNAMIC_SPACE_MB} = 3072;
   my @p = sbcl_prefix(runtime => $rt);
-  is_deeply([@p[0..3]], ['--control-stack-size', 512, '--dynamic-space-size', 3072],
+  is_deeply([@p[0..5]], ['--control-stack-size', 512, '--tls-limit', 8192, '--dynamic-space-size', 3072],
             'PCL_DYNAMIC_SPACE_MB is honoured');
   my @q = sbcl_prefix(runtime => $rt, dynamic_space_mb => 2048);
-  is($q[3], 2048, 'an explicit dynamic_space_mb wins over the environment');
+  is($q[5], 2048, 'an explicit dynamic_space_mb wins over the environment');
 }
 
 # A malformed allowance emits NO flag rather than a heap size nobody wrote
@@ -99,44 +117,44 @@ for my $bad ('2048MB', '0', 'lots', '', '-512', '1.5') {
   local $ENV{PCL_TEST_CORE} = $core;
   utime time - 100, time - 100, $rt;                 # core is NEWER than runtime
   is_deeply([ sbcl_prefix(runtime => $rt, env_core => 1) ],
-            ['--core', $core, '--control-stack-size', 512,
+            ['--core', $core, '--control-stack-size', 512, '--tls-limit', 8192,
              '--noinform', '--non-interactive'],
             'env_core: a core at least as new as the runtime is used');
 
   utime time + 100, time + 100, $rt;                 # runtime is NEWER than core
   is_deeply([ sbcl_prefix(runtime => $rt, env_core => 1) ],
-            ['--control-stack-size', 512, '--noinform', '--non-interactive',
+            ['--control-stack-size', 512, '--tls-limit', 8192, '--noinform', '--non-interactive',
              '--load', $rt],
             'env_core: a core OLDER than the runtime is refused (never masks an edit)');
   utime time - 100, time - 100, $rt;
 
   local $ENV{PCL_TEST_CORE} = '1';
   is_deeply([ sbcl_prefix(runtime => $rt, env_core => 1) ],
-            ['--control-stack-size', 512, '--noinform', '--non-interactive',
+            ['--control-stack-size', 512, '--tls-limit', 8192, '--noinform', '--non-interactive',
              '--load', $rt],
             'env_core: the legacy "1" value is not a path');
 
   local $ENV{PCL_TEST_CORE} = "$dir/does-not-exist.core";
   is_deeply([ sbcl_prefix(runtime => $rt, env_core => 1) ],
-            ['--control-stack-size', 512, '--noinform', '--non-interactive',
+            ['--control-stack-size', 512, '--tls-limit', 8192, '--noinform', '--non-interactive',
              '--load', $rt],
             'env_core: a missing core file falls back to source mode');
 
   local $ENV{PCL_TEST_CORE} = "$dir/does-not-exist.core";
   is_deeply([ sbcl_prefix(runtime => $rt, core => $core, env_core => 1) ],
-            ['--core', $core, '--control-stack-size', 512,
+            ['--core', $core, '--control-stack-size', 512, '--tls-limit', 8192,
              '--noinform', '--non-interactive'],
             'an explicit core wins over the environment');
 }
 
 # --- string form -----------------------------------------------------------
 is(sbcl_prefix_str(runtime => '/a b/rt.lisp'),
-   'sbcl --control-stack-size 512 --noinform --non-interactive --load '
+   'sbcl --control-stack-size 512 --tls-limit 8192 --noinform --non-interactive --load '
    . quotemeta('/a b/rt.lisp'),
    'sbcl_prefix_str quotes PATH arguments by default, never the flags');
 
 is(sbcl_prefix_str(runtime => '/a/rt.lisp', quote => 0),
-   'sbcl --control-stack-size 512 --noinform --non-interactive --load /a/rt.lisp',
+   'sbcl --control-stack-size 512 --tls-limit 8192 --noinform --non-interactive --load /a/rt.lisp',
    'quote => 0 reproduces the callers that never quoted (byte-identical move)');
 
 # --- the INSTALLED core (task #277) ----------------------------------------
@@ -152,13 +170,13 @@ is(sbcl_prefix_str(runtime => '/a/rt.lisp', quote => 0),
     open my $fh, '>', $irt or die $!; print $fh "x\n"; close $fh;
 
     is_deeply([ sbcl_prefix(runtime => $irt) ],
-              ['--control-stack-size', 512, '--noinform', '--non-interactive',
+              ['--control-stack-size', 512, '--tls-limit', 8192, '--noinform', '--non-interactive',
                '--load', $irt],
               'installed core: absent -> source mode (a checkout is unaffected)');
 
     open my $cf, '>', $icore or die $!; print $cf "x\n"; close $cf;
     is_deeply([ sbcl_prefix(runtime => $irt) ],
-              ['--core', $icore, '--control-stack-size', 512,
+              ['--core', $icore, '--control-stack-size', 512, '--tls-limit', 8192,
                '--noinform', '--non-interactive'],
               'installed core: <root>/pcl.core beside <root>/cl/ is used');
 
@@ -166,7 +184,7 @@ is(sbcl_prefix_str(runtime => '/a/rt.lisp', quote => 0),
     # it must reflect is ignored, never trusted.
     utime time - 100, time - 100, $icore;
     is_deeply([ sbcl_prefix(runtime => $irt) ],
-              ['--control-stack-size', 512, '--noinform', '--non-interactive',
+              ['--control-stack-size', 512, '--tls-limit', 8192, '--noinform', '--non-interactive',
                '--load', $irt],
               'installed core: a core older than the runtime is ignored');
 
@@ -219,7 +237,7 @@ SKIP: {
     {
         local $ENV{PCL_NO_CORE} = 1;
         is_deeply([ sbcl_prefix(runtime => $rrt) ],
-                  ['--control-stack-size', 512, '--noinform', '--non-interactive',
+                  ['--control-stack-size', 512, '--tls-limit', 8192, '--noinform', '--non-interactive',
                    '--load', $rrt],
                   'PCL_NO_CORE=1: the runtime is loaded from source');
     }

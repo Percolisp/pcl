@@ -43,7 +43,7 @@ my @sbcl_rt      = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 34;
+plan tests => 35;
 
 my $workdir = tempdir(CLEANUP => 1);
 
@@ -242,4 +242,50 @@ my $line = sub { "PCL: recursion too deep (the $_[0] stack is exhausted) at $_[1
     my ($got, $src) = stack_death_of('s6-control', "$down\nprint down(14000), \"\\n\";\n", @small);
     is($got, "|rc=1|notes=1|" . $line->('control', $src, 1),
        'a control stack that runs out is one line too');
+}
+
+# TOO MANY PACKAGE VARIABLES IS ONE LINE (task #6704, s552e;
+# docs/not-supported.md ns-tls-slots).  SBCL halts the image when its
+# thread-local slots run out (a fatal internal error: no Lisp condition, a C
+# backtrace, no END).  Since s552e a package variable takes no slot -- only a
+# really-bound special does, `$a` / `$b` in a package with a general sort
+# block -- and the three code loaders (a module's fasl or text, a string eval)
+# read the counter first and DIE perl-shaped once the image is within a
+# sixteenth of its limit.  The limit is lowered here (--tls-limit, what
+# PCL_TLS_LIMIT sets) to the core's own slots + 230, and 100 sort packages
+# take 200 more: past the margin, short of the halt.  The death is a plain
+# die's: a string eval traps it (and the next one dies again), a `require'
+# does not -- perl's "Compilation failed in require" -- and the END blocks run
+# and read the status perl gives a plain `die' with $! = 0 (the oracle).
+{
+    my ($u) = `sbcl @sbcl_rt --eval '(progn (format t "~D~%" (pcl::p-tls-slots)) (finish-output))' 2>/dev/null` =~ /^(\d+)$/m;
+    my $limit = ($u // 0) + 230;
+    my @low = @sbcl_rt;
+    for my $i (0 .. $#low - 1) {
+        $low[$i + 1] = $limit if $low[$i] eq "--tls-limit";
+    }
+    open(my $m, '>', "$workdir/Tm.pm") or die; print {$m} "package Tm; 1;\n"; close $m;
+    my $src = "$workdir/tls-slots.pl";
+    open(my $s, '>', $src) or die;
+    print {$s} "END { print \"END ran, status \$?\\n\" }\nuse lib '$workdir';\n\$| = 1;\n";
+    print {$s} "package P$_; sub s { my \@s = sort { lc(\$a) cmp lc(\$b) } \@_; \$s[0] }\n" for 1 .. 100;
+    print {$s} "package main;\nmy \$r = eval \"2 + 3\";\nprint 'eval: [', defined \$r ? \$r : 'undef', \"] [\$@]\";\n",
+               "eval \"4\";\nprint \"again: [\$@]\";\n\$! = 0;\nrequire Tm;\nprint \"not reached\\n\";\n";
+    close $s;
+    my $cl_file = "$workdir/tls-slots.lisp";
+    system("$pl2cl $src > $cl_file 2>/dev/null");
+    my $out = `sbcl @low --load $cl_file 2>$workdir/tls-slots.err`;
+    my $rc = $? >> 8;
+    open(my $e, '<', "$workdir/tls-slots.err") or die; my $err = join '', <$e>; close $e;
+    $err =~ s/^While evaluating the form starting at line[^\n]*\n//;   # plain --load's herald
+    $err =~ s/^\s+of #P"[^"]*"://;
+    my $plain = `$^X -e 'END { print "END ran, status \$?\\n" } \$! = 0; die "x\\n"' 2>/dev/null`;
+    my $ps = $? >> 8;
+    my $msg = qr/PCL: too many package variables \((\d+) thread-local slots of \Q$limit\E used\)/;
+    my $ok = $out =~ /\Aeval: \[undef\] \[$msg at \(eval 1\) line 1\.\n\]again: \[$msg at \(eval 2\) line 1\.\n\]\Q$plain\E\z/
+          && $1 > $limit - int($limit / 16) && $1 < $limit
+          && $err =~ /\A$msg at \Q$src\E line 110\.\nCompilation failed in require at \Q$src\E line 110\.\n\z/
+          && $rc == $ps && $plain eq "END ran, status 255\n";
+    ok($ok, 'too many package variables: ONE perl-shaped die at the next load -- an eval traps it (twice), a require does not, END runs with a plain die\'s status (#6704)')
+        or diag("limit=$limit\nout=[$out]\nerr=[$err]\nrc=$rc perl=$ps [$plain]");
 }
