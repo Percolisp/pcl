@@ -1,0 +1,15 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FILED s552h (2026-12-19, Opus 5.5 agent, worktree agent-a8c0568345e51bdf7), member 3 (#6709), answering the reviewing session's rule-12 question (\"a miss must die or work, never pick the wrong method\").\nREPRODUCER (scratch/s552h/p/nm6.pl in that worktree):\n  use mro; use Sub::Util ();\n  package A; sub new { bless {}, shift } sub h { \"A::h\" } sub g { \"A::g(WRONG)\" }\n  package B; our @ISA = ('A');\n  sub helper { goto &next::method }\n  *B::h = Sub::Util::set_subname(\"B::h\", sub { \"B>\" . helper($_[0]) });\n  sub g { $_[0]->h }\n  package main; print B->new->g, \"\\n\";\nperl: B>A::h   PCL (s552h tree ab575b0e): B>A::g(WRONG); calling B->new->h directly dies \"must be used in method context\" (perl: B>A::h).\nWHY: a RENAMED anonymous sub is the running method only if it is a call frame; the compiler gives an anonymous sub a frame when its body can reach next::method (the name in any spelling, `->$m`, `goto`, `caller`, a string eval; and, prepared but NOT yet applied in s552h, a call through a code reference: scratch/s552h/pending/p3.pl).  Here the body only calls a NAMED helper; the helper's `goto` replaces the helper's frame with next::method's, so the walk's second named frame is the method that called the renamed sub.  The same residue as ns-caller-fidelity (a sub the body calls that reads caller(1)).\nNO CHEAP FIX FOUND: making every anonymous sub that calls a named sub a frame is nearly every anonymous sub; Sub::Util::set_subname returning a frame-binding wrapper breaks the identity perl keeps (set_subname returns the same CV) and costs every renamed accessor (Mojo's monkey_patch).  To be listed in docs/not-supported.md ns-mro (text prepared: scratch/s552h/pending/ns2.pl).\n",
+   "found_by" : "probe (s552h member 3, the reviewing session's spellings question)",
+   "frequency" : "rare",
+   "frequency_reason" : "needs set_subname on an anonymous sub plus next::method reached only through a named helper that does goto; known only from a probe",
+   "id" : "6845",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a renamed anonymous sub (Sub::Util::set_subname) that reaches next::method only through a NAMED helper's `goto &next::method` picks the CALLER's method (perl: the renamed sub's) -- the walk cannot see the frameless renamed body",
+   "triage" : "in",
+   "triage_reason" : "a silent wrong of a supported feature (next::method, s552h)"
+}

@@ -696,3 +696,11 @@
 * The periodic meta review asks whether we WORK the right way; it stays due in s553, its own piece.  #6880 asks
   whether the PROJECT is reachable (the five questions).  I had filed it as the meta review "widened": wrong.  The
   task, the memory line and this note are corrected; two reviews, neither replaces the other.
+
+## 23:15  THE SESSION ENDS on the owner's word; next time THE SOAK FIRST
+* All three agents were told to stop at a clean point, to leave no background shell, and to write `STOP.md` for a
+  NEW agent.  s552e: stopped, HEAD ad54ba7c, everything but its soak.  s552s: stopped, HEAD c2ad6f22, THE MAP IS
+  WHOLE (legs A, A2, B, C, D, D2, E2), section 6 committed; a rebase and the gate are owed.  s552h: see
+  `resume-after-stop.md`.
+* THE HAND-OVER IS `s552/resume-after-stop.md`.  The session's entry is in `docs/session-log.md` (`## Session s552
+  (the reviewing session`), its rulings in `docs/DECIDED.md` `## s552 (2026-12-19, the reviewing session)`.

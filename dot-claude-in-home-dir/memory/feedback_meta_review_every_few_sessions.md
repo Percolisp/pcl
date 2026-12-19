@@ -19,3 +19,8 @@ Every two or three sessions the reviewing session looks at the work from above: 
 - Deliver ONE document, plain words, the answer in its first paragraph.
 - Related: [[feedback_fable_never_executes_delegate_to_opus]] (the measurements are Opus work, the synthesis is mine), [[project_bug_mountain_review_5740]] (the earlier step of the same question).
 - My interpretation, not the USER's words: "either in a subtask or by yourself" means the form is free; the standing part is the cadence and the altitude.
+
+**Not to be confused (the owner, s552, 2026-12-19):** the meta review is about HOW we work -- is the method right.
+A review of whether the PROJECT is reachable (task #6880: can it work, CPAN "expect it to work", faster than perl,
+another target, the intermediate code as the product) is a DIFFERENT piece; it does not replace the meta review
+and the meta review is not "widened" into it.

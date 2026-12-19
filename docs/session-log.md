@@ -2,6 +2,61 @@
 
 Append new entries at the top. One section per session.
 
+## Session s552 (the reviewing session, 2026-12-18 23:50 .. 2026-12-19 ~23:15, started from `s551/resume-after-stop.md`; ended on the owner's word with three agents stopped at a clean point) -- eight batches merged (MAIN-READY-148 .. -154 and two scaling reviews without a number); the owner's question "what blows up large files" became the three SCALING REVIEWS; the code generator is decided with the owner; #6880, the review of whether the project is reachable, ordered
+
+**Merged.**  -148 s551d, -149 s551c (the server passes the soak), -150 s552a (`pcl --ask-perl-about-imports`),
+-151 s552b (the head of the CPAN-D census), -152 s552c (the namespace::clean load chain: CPAN-D 41 -> 49 of 94),
+-153 s552f (the first scaling fix batch, emission byte-identical), -154 s552d (the Mojolicious chain: Socket, dup2,
+Unicode::Normalize, IO::Handle::blocking); s551f (the CPAN-D census) and the scaling reviews' Parts 1 and 2 (s552p
+the parser, s552q the code generator, `tools/scaling-probe.pl`) as records / docs + tool.  Each batch has its own
+entry below.  Main at the end: code `250e4569`, generation v2-20700, gate 382 files / 13,167 rows, sweep 18,842,
+ROSETTA 627 of 650, EVERYDAY 116 of 122, CPAN-D 49 of 94 distributions (files 230 of 372).
+
+**The owner's rulings and requests** (paraphrased): three agents at a time for this session, reviews included, and
+no new launch when one ends except to keep three running; a full review of the parser, then the code generator, then
+the runtime, for memory and speed (#6588 #6589 #6590); the fork of the exit build is approved (s552e member 4); THE
+CODE GENERATOR IS DECIDED TOGETHER -- no code-generator fix batch on the reviewing session's own word (s552g, #6720,
+#6725 and the choices of `docs/scaling-review-s552.md` 5.3 wait); a high-level review of where the project stands
+(#6880: five questions; NOT the periodic meta review, which asks how we work and stays due in s553); at the next
+session THE SOAK RUNS FIRST.
+
+**What the scaling reviews found** (`docs/scaling-review-s552.md`).  Part 1, the parser: the blow-up on large files
+is our own lowering, not PPI (#6720: one recursion level and one list copy per statement; 10,000 statements reach
+3 GB), a cubic capture pass (#6741, fixed in s552f: 152 s -> 11 s), the use-facts merge (#6740, fixed 4x, still
+quadratic: #6800).  Part 2, the code generator: everything after a file-level `my` is ONE SBCL function (#6760; the
+measured cure is lifted chunks of 25 statements with a closed-block rule), `compile-file` keeps the IR of every
+form with a dynamic-extent value (#6762; CPAN::Distribution peaks at 969 MB), SBCL's reoptimize loop (#6593;
+`sb-c::*reoptimize-limit*` 1 is a mitigation, 10-15x).  Part 3, the runtime (s552s, STOPPED before its last leg):
+twelve findings filed (#6780 - #6791), the first three by its order: a `\G` match that fails at pos scans the rest
+of the string (#6787), a write into part of a string copies the string (#6780), `keys` in scalar position builds
+the key list (#6785); and TWO LEAKS THE SOAK CANNOT SEE: the match-position and iterator tables are not weak
+(#6786, HIGH: a loop with a scalar `//g` on a fresh lexical dies of heap exhaustion at 160,000 iterations) and the
+scanner cache has no bound (#6791).
+
+**Review findings worth keeping.**  (1) s552h's wide measurement of #6485: removing the auto-require of a method
+call breaks exactly three things -- two subs perl's interpreter defines at start-up (`version::`, `PerlIO::Layer`)
+and a `require constant` the compiler DROPPED, which the auto-require had hidden.  Its census of the include path
+then found that every `no MODULE` compiles to a comment (#6842, the FIFTH ordinary silent wrong: `no
+namespace::clean` stops ending its region) and THE INSTRUMENT GAP: a statement emitted as a comment or as nothing
+is invisible to the drop census.  (2) s552e's three-core control (base, tree, base padded with dead code of the
+same size): two bench rows 6-10 % slower are not image layout -- the slot-free cell test inverts an `if`, SBCL
+lays the consequent first, and the storage-making arm (182 bytes at an array assignment, 6,055 sites in the
+corpus) moves the loops after it; every runtime callee is instruction-identical.  Accepted and flagged; the fix
+shape is #6725.  (3) s552e's CPAN-D rows past the old halt: #6724 (namespace::clean's snapshot holds a sub of the
+class), and an ordinary program at 1.94 GB where perl uses 33 MB (#5518).  (4) A gate row is flaky: die-exit-
+status-01.t 34 (#6802; 15 of 15 pass on each side in s552e's comparison).
+
+**Slips of the reviewing session.**  A records push with the memory index 22 bytes over its limit (the guard's
+status was read through a pipe; rule: `$?` into a file).  A worktree removed while a polling loop of its agent was
+still alive (it waited seven hours for a line a bench leg never prints; rule: list child shells by working
+directory before archiving, and a brief tells an agent to wait on heavy.sh's exit, never on a log line).  #6880
+first filed as the meta review "widened"; corrected the same day.  One sentence about s552e's mechanism ("a taken
+jump per iteration") was wrong and was corrected by the agent's disassembly.
+
+**Stopped, to resume in place** (`s552/resume-after-stop.md`): s552e (everything but its soak), s552s (the runtime
+review's last leg and its section 6), s552h (the Mojolicious follow-up's runtime half: four members coded and
+accepted, the acceptance and the bars owed).  Written, not launched: s552i (the compiler half + #6842).
+
 ## Session s552d (Opus agent, 2026-12-19 ~07:xx .. ~20:xx, launched by the reviewing session s552) -- the Mojolicious load chain: Socket's names by measurement and the socket numbers from ONE source (#6635, #6701 unproven on macOS), a real POSIX `dup2` (#6646), Unicode::Normalize over SBCL's normalization (#6647), the walk to the first ruling-sized layer (rosetta-plan 10g); runtime + shims + harness, no emission change, no generation bump
 
 **Member 1 (#6635) and 1b (#6701): Socket.**  Socket's new names were chosen by measurement, from what core
