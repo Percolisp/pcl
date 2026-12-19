@@ -131,6 +131,14 @@ my @benches = (
   # (s539d, #233): the anon wrapper's frame is the one `caller` inside a
   # closure reads, so its per-call cost is measured on its own row.
   ['anoncall',  "$HN my \$f = sub { \$_[0] + 1 }; my \$s=0; \$s = \$f->(\$s) for 1 .. \$n; print \"\$s\\n\";", 3_000_000, 0],
+  # The same two shapes called with an ARRAY (s552h, #6708): a call through a
+  # reference now spreads an array itself when the function is the RUNTIME's
+  # (a Lisp lambda list), so it asks which kind of function it holds.  A
+  # perl NAMED sub answers at once (it is a closure); a non-capturing
+  # ANONYMOUS sub pays the question (a closurep test, the argument scan and
+  # the function's name) -- these two rows are where that shows.
+  ['refarr',    "$HN sub add2 { \$_[0] + \$_[1] } my \$f = \\&add2; my \@a = (1, 2); my \$s=0; \$s += \$f->(\@a) for 1 .. \$n; print \"\$s\\n\";", 3_000_000, 0],
+  ['anonarr',   "$HN my \$f = sub { \$_[0] + \$_[1] }; my \@a = (1, 2); my \$s=0; \$s += \$f->(\@a) for 1 .. \$n; print \"\$s\\n\";", 3_000_000, 0],
   # The same protocol behind a METHOD call, which is ~15x a plain call
   # (section 7 of docs/faster-codegen-suggestions.md) — so N is smaller and
   # the return's share of the row is correspondingly smaller.  That contrast

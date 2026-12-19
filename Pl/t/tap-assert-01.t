@@ -52,7 +52,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 53;
+plan tests => 54;
 
 sub run_cl {
     my ($code) = @_;
@@ -240,6 +240,45 @@ not ok 6 - ref to ref
 #     ${${     $got}} = '1'
 #     ${${$expected}} = '2'
 # Looks like you failed 2 tests of 6.
+TAP
+
+# ------------------------- 3e. a harness function through a CODE REF (#6708)
+# `Test::More->can('ok')->(@args)` (Test::Mojo asserts only this way) and
+# `my $f = \&Test::More::is; $f->(@args)`: perl spreads the array into @_;
+# the harness's functions are Lisp defuns with fixed lambda lists, and a call
+# through a reference handed them the ARRAY -- `ok' tested it (always true)
+# and lost its name, so a FAILING test printed `ok 1'; `is' / `like' died
+# "invalid number of arguments".  The call through the reference spreads the
+# list for a Lisp-defined function (p-funcall-ref, s552h).  Rows 4-6: an
+# array REF arrives as ONE argument (Test::Mojo's json_is shape).  Verdicts
+# probed vs perl 5.40.3; INVERSE: on 4e64edf6 row 1 is `ok 1' and the run
+# dies at row 2.
+is(join('', grep { /^(?:not )?ok |^1\.\./ } split /^/, run_cl(q{use Test::More tests => 11;
+my @f = (0, 'ok through can, an array: must fail'); Test::More->can('ok')->(@f);
+my $is = \&Test::More::is; my @p = (1, 1, 'is through \&, an array'); $is->(@p);
+my @l = ('abc', qr/z/, 'like through can: must fail'); Test::More->can('like')->(@l);
+my @aa = (1, 2); my @bb = (1, 3);
+Test::More->can('is_deeply')->(\@aa, \@bb, 'is_deeply two array REFS: must fail');
+Test::More->can('is_deeply')->([1, 2], [1, 2], 'is_deeply two anon array refs');
+my @y = ([1, 2], [1, 2], 'is_deeply an array holding two refs'); Test::More->can('is_deeply')->(@y);
+my @c = (3, '<', 5, 'cmp_ok through can'); Test::More->can('cmp_ok')->(@c);
+sub amp { &$is } amp(7, 7, 'the &$f; form passes the caller @_');
+sub deleg { $is->(@_) } deleg(8, 8, 'delegating $f->(@_)');
+my @s = (1, 1, 'a slice', 'x'); $is->(@s[0 .. 2]);
+my %h = (got => 1); $is->(%h, 'a hash spreads: must fail');
+})), <<'TAP', 'a harness function called through a code ref spreads an array argument; a ref stays one argument (#6708)');
+1..11
+not ok 1 - ok through can, an array: must fail
+ok 2 - is through \&, an array
+not ok 3 - like through can: must fail
+not ok 4 - is_deeply two array REFS: must fail
+ok 5 - is_deeply two anon array refs
+ok 6 - is_deeply an array holding two refs
+ok 7 - cmp_ok through can
+ok 8 - the &$f; form passes the caller @_
+ok 9 - delegating $f->(@_)
+ok 10 - a slice
+not ok 11 - a hash spreads: must fail
 TAP
 
 # ---------------------------------------------------- 4. Test::More's wording

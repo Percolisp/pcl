@@ -37121,6 +37121,103 @@ would consume, so it dies naming the stream (rule 12)."
           (p-die "Not a subroutine reference")
           val)))
 
+;;; A LISP-DEFINED FUNCTION CALLED THROUGH A CODE REFERENCE (s552h, #6708;
+;;; ir-spec "A CL function that stands for a perl sub flattens its argument
+;;; LIST").  perl's calling convention spreads an array / hash argument into
+;;; @_; PCL's puts that work in the CALLEE -- a perl sub's prologue flattens
+;;; (p-args-body, p-raw-params) -- so a call passes its containers raw.  A
+;;; function the RUNTIME defines (the TAP harness's ok / is / like ...,
+;;; builtin::, utf8::, a CORE:: builtin taken as \&CORE::lc) has a Lisp lambda
+;;; list and no prologue: `Test::More->can('ok')->(@args)' handed it the ARRAY
+;;; as its first argument, so a failing test printed `ok' (Test::Mojo asserts
+;;; only this way).  A direct named call is spread by the compiler, a method
+;;; call by p-method-call; the call through a reference is spread HERE, once,
+;;; for every such function -- not in its 23 lambda lists.
+;;;
+;;; WHICH FUNCTIONS: %p-lisp-defined-fn-p.  A perl NAMED sub is always a
+;;; CLOSURE (its p-sub lambda closes over the frame's perl name), so a closure
+;;; is never asked.  A non-capturing perl ANONYMOUS sub is a simple-fun named
+;;; by p-anon-sub: the STRING \"PKG::__ANON__\" (sb-int:named-lambda) or
+;;; (LABELS #:|PKG::__ANON__| ...) with an UNINTERNED symbol (its :frame
+;;; form).  Every other simple-fun is the runtime's: a defun (named by its
+;;; symbol) or a lambda it installs under a perl name (builtin::ceil is
+;;; (LAMBDA (X) ...)).  Measured on the s552h core: none of the runtime's 709
+;;; pl- / p- functions is a closure.  The order of the test is the cost
+;;; order: closurep (a header read), then the argument scan, then the name.
+(declaim (inline %p-lisp-defined-fn-p))
+(defun %p-lisp-defined-fn-p (fn)
+  "True when FN, a non-closure function, is the runtime's rather than a
+   compiled perl anonymous sub (see the note above)."
+  (and (sb-kernel:simple-fun-p fn)
+       (let ((name (sb-kernel:%simple-fun-name fn)))
+         (not (or (stringp name)
+                  (and (consp name) (eq (first name) 'labels)
+                       (symbolp (second name))
+                       (null (symbol-package (second name)))))))))
+
+(defun %p-lisp-fn-builtin-name (fn)
+  "The keyword NAME when the Lisp-defined FN is the built-in CORE::NAME
+   (pcl::p-NAME with a row in perl's prototype table), else NIL."
+  (let ((sym (sb-kernel:%simple-fun-name fn)))
+    (when (and (symbolp sym) (eq (symbol-package sym) (find-package :pcl)))
+      (let ((s (symbol-name sym)))
+        (when (and (> (length s) 2) (string= "P-" s :end2 2))
+          (let ((name (string-downcase (subseq s 2))))
+            (and (%p-core-builtin-arity name) name)))))))
+
+(defun %p-lisp-fn-arity (fn)
+  "FN's perl (values MIN MAX); MAX is NIL for a list.  A built-in counts by
+   its PROTOTYPE (its lambda list carries the runtime's own optional
+   parameters: p-lc's case-mapping regime); any other function by its
+   lambda list (&rest / &key: no MAX)."
+  (let ((builtin (%p-lisp-fn-builtin-name fn)))
+    (if builtin
+        (%p-core-builtin-arity builtin)
+        (let ((min 0) (max 0) (state :req))
+          (dolist (p (sb-kernel:%simple-fun-arglist fn) (values min max))
+            (case p
+              (&optional (setf state :opt))
+              ((&rest &body &key &allow-other-keys) (return (values min nil)))
+              (&aux (return (values min max)))
+              (t (if (eq state :req)
+                     (progn (incf min) (incf max))
+                     (incf max)))))))))
+
+(defun %p-lisp-fn-perl-name (fn)
+  "The perl name a count error names for the Lisp-defined FN: a built-in's
+   bare keyword (perl: `Too many arguments for lc'), a defun's Pkg::name, or
+   NIL for a lambda the runtime installed under a name it does not carry
+   (builtin::ceil)."
+  (let ((name (sb-kernel:%simple-fun-name fn)))
+    (cond ((%p-lisp-fn-builtin-name fn))
+          ((symbolp name) (%p-sub-perl-name name))
+          (t nil))))
+
+(defun %p-apply-lisp-fn (fn args)
+  "Apply the Lisp-defined FN to ARGS spread as perl spreads a call's list
+   (p-flatten-args: each element's own cell, so `utf8::encode' through a
+   reference still writes the array's element; a `&$f;' caller's @_ is
+   adopted).  A COUNT the lambda list cannot take dies perl-shaped and
+   trappable, never as SBCL's \"invalid number of arguments\"."
+  (let* ((flat (coerce (p-flatten-args args) 'list))
+         (n (length flat)))
+    (multiple-value-bind (min max) (%p-lisp-fn-arity fn)
+      (cond ((< n min)
+             (p-die (format nil "Not enough arguments~@[ for ~A~]" (%p-lisp-fn-perl-name fn))))
+            ((and max (> n max))
+             (p-die (format nil "Too many arguments~@[ for ~A~]" (%p-lisp-fn-perl-name fn))))
+            (t (apply fn flat))))))
+
+(declaim (inline %p-call-code))
+(defun %p-call-code (fn args)
+  "Call the function FN with a perl call's raw ARGS: as they are, unless FN
+   is Lisp-defined and an argument is an array or a hash (the note above)."
+  (if (or (sb-kernel:closurep fn)
+          (not (%p-args-need-flatten args))
+          (not (%p-lisp-defined-fn-p fn)))
+      (apply fn args)
+      (%p-apply-lisp-fn fn args)))
+
 (defun p-funcall-ref (ref &rest args)
   "Call a code reference or a symbolic sub name (no-strict-refs semantics)."
   (let ((fn (unbox ref)))
@@ -37128,7 +37225,7 @@ would consume, so it dies naming the stream (rule 12)."
     (when (p-box-p fn)
       (setf fn (p-box-value fn)))
     (if (functionp fn)
-        (apply fn args)
+        (%p-call-code fn args)
         ;; Not a function.  A wrong-kind referent ($hashref->()) is perl's
         ;; fatal — it used to reach the symbolic branch below and be reported
         ;; as "Undefined subroutine &main::HASH(0x1) called", i.e. its own
@@ -37155,7 +37252,7 @@ would consume, so it dies naming the stream (rule 12)."
               (%p-resolve-sub-symbol fn)
             (let ((fn-val (when (and sym (%p-live-sub-p sym)) (symbol-function sym))))
               (if fn-val
-                  (apply fn-val args)
+                  (%p-call-code fn-val args)
                   ;; No body at that name: this is "a plain call reached no
                   ;; body" and gets the ONE answer — the sub's own package's
                   ;; AUTOLOAD with $AUTOLOAD set, else perl's die (task #468,
@@ -43524,6 +43621,33 @@ would consume, so it dies naming the stream (rule 12)."
         (cond ((not found) (%p-die-error nil "Can't find an opnumber for \"~A\"" name))
               ((null proto) *p-undef*)
               (t proto)))))
+
+(defun %p-core-builtin-arity (name)
+  "(values MIN MAX) a call to the built-in CORE::NAME accepts, read off perl's
+   prototype for it (`_' an optional one, `;' starts the optional ones, `@' /
+   `%' a list: MAX NIL; `\\X' and `\\[...]' one each), or NIL when NAME has
+   no prototype (a keyword that is no function: \\&CORE::NAME of it is no
+   code ref) or is no keyword -- the count p-funcall-ref holds a built-in
+   taken as `\\&CORE::NAME' to (#6708)."
+  (let ((proto (and (plusp (length name))
+                    (gethash name %pcl-core-prototypes))))
+    (when (stringp proto)
+      (let ((min 0) (max 0) (optional nil) (i 0) (n (length proto)))
+        (loop while (< i n)
+              do (let ((c (char proto i)))
+                   (case c
+                     (#\; (setf optional t))
+                     ((#\@ #\%) (return-from %p-core-builtin-arity (values min nil)))
+                     (#\_ (incf max))
+                     (#\\ (setf i (if (and (< (1+ i) n) (char= (char proto (1+ i)) #\[))
+                                      (or (position #\] proto :start i) (1- n))
+                                      (1+ i)))
+                          (incf max)
+                          (unless optional (incf min)))
+                     (t (incf max)
+                        (unless optional (incf min)))))
+                 (incf i))
+        (values min max)))))
 
 (defun p-prototype (&optional ref)
   "Perl prototype() - returns the prototype string of a function, or undef.

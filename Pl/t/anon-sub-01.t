@@ -22,7 +22,7 @@ use FindBin qw($RealBin);
 use lib $RealBin;
 use PCLCore;
 
-use Test::More tests => 73;
+use Test::More tests => 74;
 BEGIN { use_ok('Pl::PExpr') };
 
 my $code;
@@ -549,4 +549,35 @@ BEGIN { for my $op (qw/a b/) { my $k = "k$op"; push @S, sub () { my $z = 7; "$op
 BEGIN { for my $op (qw/c/) { my $k = "k$op"; push @S, sub :lvalue { my $z = 8; my $r = "$op$k$z"; $r } } }
 BEGIN { for my $i (1, 2) { my $h = $i * 10; $T{$i} = sub ($) { my $y = $_[0]; $h + $y } } }
 print $P->("Foo"), " ", join(" ", map { $_->() } @S), " ", $T{1}->(1), " ", $T{2}->(2), "\n";
+PL
+
+# #6708 (s552h): a function the RUNTIME defines -- a built-in taken as
+# \&CORE::NAME, utf8::, builtin:: -- called through a CODE REF with an array
+# argument.  perl spreads the array into @_; PCL leaves that to the callee's
+# prologue, which a Lisp lambda list does not have, so the function got the
+# ARRAY (`\&CORE::lc->(@a)` lower-cased its length).  The call through the
+# reference spreads the list for a Lisp-defined function (p-funcall-ref) and
+# holds it to the built-in's count (perl: "Too many arguments for lc").
+# INVERSE rows: a perl sub through a reference keeps its own @_ (count,
+# aliasing); a REFERENCE stays one argument.  Base 4e64edf6: rows 1-12 wrong.
+both_agree(<<'PL', '#6708 a runtime-defined function through a code ref spreads an array argument');
+no warnings;
+sub t { my ($l, $c) = @_; my $v = eval { $c->() }; my $e = $@; $e =~ s/ at \S+ line \d+\.\n\z//; print "$l=", (defined $v ? "[$v]" : "undef"), ($e ? " DIES[$e]" : ""), "\n" }
+our $UC = \&CORE::uc; sub amp { &$UC }
+t("lc array", sub { my $f = \&CORE::lc; my @a = ("AB"); $f->(@a) });
+t("lc slice", sub { my $f = \&CORE::lc; my @a = ("AB", "CD"); $f->(@a[1]) });
+t("uc deleg", sub { my $g = sub { $UC->(@_) }; $g->("ab") });
+t("uc amp", sub { amp("cd") });
+t("lc too many", sub { my $f = \&CORE::lc; my @a = ("A", "B"); $f->(@a) });
+t("can CORE::lc", sub { my @a = ("QQ"); main->can('CORE::lc')->(@a) });
+t("utf8::encode writes", sub { my $f = \&utf8::encode; my @a = ("\x{100}"); $f->(@a); length $a[0] });
+t("utf8::upgrade", sub { my $f = \&utf8::upgrade; my @a = ("x"); $f->(@a) });
+t("utf8::is_utf8", sub { my $f = \&utf8::is_utf8; my @a = ("\x{100}"); $f->(@a) ? 1 : 0 });
+t("builtin::trim", sub { my $f = \&builtin::trim; my @a = ("  x  "); "[" . $f->(@a) . "]" });
+t("builtin::reftype", sub { my $f = \&builtin::reftype; my @a = ({}); $f->(@a) });
+t("builtin::ceil", sub { my $f = \&builtin::ceil; my @a = (1.2); $f->(@a) });
+t("a ref is one arg", sub { my $f = \&builtin::reftype; my @a = (1); $f->(\@a) });
+t("perl anon sub", sub { my $f = sub { scalar @_ }; my @a = (1, 2, 3); $f->(@a) });
+t("perl named sub", sub { sub cnt { scalar @_ } my $f = \&cnt; my @a = (1, 2, 3); $f->(@a, 4) });
+t("perl sub aliases", sub { my $f = sub { $_[0] = "w" }; my @a = (1); $f->(@a); $a[0] });
 PL
