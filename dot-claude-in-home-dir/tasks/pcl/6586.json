@@ -2,12 +2,12 @@
    "blockedBy" : [],
    "blocks" : [],
    "description" : "FILED s552 (the reviewing session, 2026-12-19) at the merge of s552a (MAIN-READY-150), from the review of s552b member 4 (#6638).\n\nThe static reader (Pl::Parser::module_import_effects) does not read conditions: a module whose import turns utf8 (or a feature) on only for some arguments is read as always turning it on -- s552b member 4 lists four rows that were right before and differ now (a module that turns utf8 on only for one import argument, used without it; `use Test2::V0 -no_utf8 => 1`; and the whole-file reading of `no utf8` afterwards / a block-scoped `use`).  The flag of s552a already runs the real `use` line in a child perl and reads back what it installed (Pl/AskPerl.pm).  The same child can report the compile-time hints in force just after the line: `$^H & 0x00800000` (utf8), the feature bits / `%^H` feature keys, `strict` and `warnings` if wanted.  With that in the answer, use_unresolved_reason would also ask a line whose module has a CONDITIONAL import effect (the reader knows when it skipped a condition), and the answer replaces the assumption.\n\nNot a bug of the default build (the flag is opt-in; without it the listed assumption stands).  Scope: the answer format (versioned: the cache under <cache>/ask/ must not serve an old answer without hints), the predicate, one probe table (the four rows of s552b`s p4 that differ: each perl`s with the flag on), the guarantee row unchanged (nothing asked without the flag).\n\nTriage: IN (the flag is part of the product), loud / opt-in; no silent wrong of its own.",
-   "found_by" : "review read",
+   "found_by" : "review (s552, the merge of s552a)",
    "frequency" : "rare",
    "frequency_reason" : "only a module whose import switches a pragma on conditionally, in a file with non-ASCII source text, and only as an improvement of the opt-in flag",
    "id" : "6586",
    "status" : "pending",
    "subject" : "FOLLOW-UP (the opt-in flag, loud today): `pcl --ask-perl-about-imports` could carry the HINTS perl holds after the real import -- the utf8 bit and the feature bundle -- so that `use M ARGS` turning utf8 or a feature on only under a condition is read exactly, where the static import-effects reader assumes it always does (ns-import-effect-conditions)",
-   "triage" : "in",
-   "triage_reason" : "the completeness of the #6560 guard; silent if met"
+   "triage" : "IN",
+   "triage_reason" : "an improvement of the opt-in flag, which is part of the product; no wrong answer of the default build"
 }
