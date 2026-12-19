@@ -299,3 +299,21 @@
 * s552b: rebased onto -149; member 4's three flipped files = one fixed, two identical on both sides (the timeouts were
   box load); its subset 12 -> 19 of 23 files.  A micro bench of member 2's cost (the loops that lose the licence) is
   ordered.
+
+## 07:00  s552c: members 1, 2, 4 committed; RULING IN ADVANCE on member 5 (Package::Stash)
+* Its BEFORE: the census's whole-chain stand-in run EOS = **0 of 12 distributions, files 1 of 46** (the stand-ins
+  never clean, and more stands behind); run ALL exited rc=2 inside the leg -- stays "pending" for s552d.
+* Member 1 (`e54ea241`): `builtin::queue_end_of_compile` (a per-unit end-of-compile queue, chained to the outer unit:
+  a module's import queues for the importing file), the must-win `lib/B/Hooks/EndOfScope.pm`, a facts overlay for
+  `on_scope_end (&)` because the prototype walk skips every `B::` module.  ASKED: narrow the skip by mechanism (a
+  shipped shim is never skipped) and drop the overlay, or say what the skip protects.  Member 4 (#6622) in the same
+  commit.  Member 2 (`5777efbc`): FieldHash as a hidden tie; the tied-hash paths now pass the key AS GIVEN (perl
+  does: a reference key reaches FETCH / STORE unstringified).
+* Member 5: Package::Stash::PP's `add_symbol` aliases a stash from a hashref (`local *__ANON__:: = $namespace`) --
+  live-stash territory.  **RULED IN ADVANCE**: no live stash hashes; if the measurement confirms it, a must-win
+  `lib/Package/Stash/PP.pm` in plain Perl over symbolic references (the place perl fills with Package::Stash::XS),
+  with four conditions: the API-call table from the sample's closures first; a tidy die for what it cannot do; the
+  distribution's own tests as the acceptance table; the behaviour table (a package variable of the same name must
+  survive the clean).
+* archived: s551c's scratch without its four tree extractions (`wt-archive/s551c-agent-aa6eca77926c8c9fd/`, 3.3 MB,
+  the bench programs included); worktree and branch removed.
