@@ -112,8 +112,15 @@ GetOptions(\%opt, 'axis=s', 'group=s', 'phase=s', 'sizes=s', 'scale=f', 'eight',
            'reps=i', 'sample', 'out=s', 'cap-mb=i', 'timeout=i', 'fence=s',
            'opt=s', 'keep', 'list', 'gen=s', 'population', 'pop-tsv=s', 'file=s@', 'help',
            # s552q (the code generator review): --split / --emit, see "s552q" below
-           'split', 'emit')
+           'split', 'emit',
+           # s552s (the runtime review): --grow-max / --no-grow / --sprof, see "s552s" below
+           'grow-max=i', 'no-grow', 'sprof:s', 'sprof-all')
   or usage(2);
+$opt{'grow-max'} //= 8;
+if (defined $opt{sprof}) {
+    $opt{sprof} = 'cpu' if $opt{sprof} eq '';
+    $opt{sprof} =~ /^(?:cpu|alloc|both)$/ or die "scaling-probe: --sprof cpu|alloc|both\n";
+}
 usage(0) if $opt{help};
 
 # ===================================================================== AXES
@@ -506,6 +513,686 @@ axis(name => 'locals-file', group => 'source', base => 100,
      gen => sub { my $n = $_[0]; "our (" . join(', ', map { "\$g$_" } 1 .. $n) . ");\n"
                   . lines($n, sub { "local \$g$_[0] = $_[0];\n" }) . qq{print \$g1 + \$g$n, "\\n";\n} });
 
+# ============================================ s552s: THE RUNTIME'S AXES (#6590)
+# (the runtime review, docs/scaling-review-s552.md Part 3).  DATA axes grow
+# the DATA a small program works on -- bytes, elements, keys, depth,
+# iterations -- and are RUN beside perl (phase R); perl is the oracle of
+# complexity, so an axis is a finding when PCL's exponent is higher than
+# perl's or the ratio PCL / perl GROWS with N, not when both are quadratic
+# (the `-control` axes are quadratic in perl too, on purpose).  RETENTION
+# axes run a loop N times whose LIVE data is constant: the live heap after a
+# full GC at the end (Rlive) and the peak RSS must not grow with N.
+# A template's __N__ is the size; every counter starts at `@ARGV` (#6593).
+# Without --sizes, a data / retention axis GROWS: N, 2N, 4N, ... until PCL's
+# run is measurable (net 1 s, and perl's net 0.1 s) or long (15 s), at most
+# --grow-max sizes; the exponents are taken over the LAST three sizes.
+sub dax {
+    my ($name, $group, $base, $desc, $tmpl, %extra) = @_;
+    axis(name => $name, group => $group, base => $base, desc => $desc, %extra,
+         gen => sub { (my $t = $tmpl) =~ s/__N__/$_[0]/g; $t });
+}
+
+# --- strings: append to every kind of place --------------------------------
+dax('data-str-append-hash', 'data', 50000, '`$h{s} .= "ab"` x N (append to a hash element)', <<'P');
+my %h = (s => ''); $h{s} .= 'ab' for 1 .. __N__;
+print length($h{s}), "\n";
+P
+dax('data-str-append-elem', 'data', 50000, '`$a[0] .= "ab"` x N (append to an array element)', <<'P');
+my @a = (''); $a[0] .= 'ab' for 1 .. __N__;
+print length($a[0]), "\n";
+P
+dax('data-str-append-obj', 'data', 50000, '`$self->{buf} .= $x` in a method, x N (an object buffer)', <<'P');
+package Buf; sub new { return bless { buf => '' }, shift } sub add { $_[0]{buf} .= $_[1]; return }
+package main; my $o = Buf->new; $o->add('ab') for 1 .. __N__;
+print length($o->{buf}), "\n";
+P
+dax('data-str-append-our', 'data', 50000, '`$s .= "ab"` x N on a package variable', <<'P');
+our $s = ''; $s .= 'ab' for 1 .. __N__;
+print length($s), "\n";
+P
+dax('data-str-append-closure', 'data', 50000, '`$s .= $_[0]` x N in a closure over a lexical (a boxed capture)', <<'P');
+my $s = ''; my $f = sub { $s .= $_[0] }; $f->('ab') for 1 .. __N__;
+print length($s), "\n";
+P
+dax('data-str-append-ref', 'data', 50000, '`$$r .= "ab"` x N through a reference', <<'P');
+my $s = ''; my $r = \$s; $$r .= 'ab' for 1 .. __N__;
+print length($s), "\n";
+P
+dax('data-str-append-arg', 'data', 50000, '`$_[0] .= "ab"` x N through @_ aliasing', <<'P');
+sub app { $_[0] .= 'ab'; return } my $s = ''; app($s) for 1 .. __N__;
+print length($s), "\n";
+P
+dax('data-str-concat-assign', 'data', 50000, '`$s = $s . "ab"` x N (perl appends in place)', <<'P');
+my $s = ''; $s = $s . 'ab' for 1 .. __N__;
+print length($s), "\n";
+P
+dax('data-str-interp-assign', 'data', 50000, '`$s = "${s}ab"` x N (perl appends in place)', <<'P');
+my $s = ''; $s = "${s}ab" for 1 .. __N__;
+print length($s), "\n";
+P
+dax('data-str-prepend-control', 'data', 20000, '`$s = "ab$s"` x N (quadratic in perl too: a CONTROL)', <<'P');
+my $s = ''; $s = "ab$s" for 1 .. __N__;
+print length($s), "\n";
+P
+# --- strings: walk a string of N characters --------------------------------
+dax('data-str-substr-read', 'data', 50000, '`substr($s, $i, 1)` for every position of a string of 2N chars', <<'P');
+my $s = 'ab' x __N__; my $c = @ARGV;
+for my $i (0 .. length($s) - 1) { $c++ if substr($s, $i, 1) eq 'b' }
+print "$c\n";
+P
+dax('data-str-substr-4arg', 'data', 50000, '`substr($s, $i, 1, "c")` at every other position (an in-place edit)', <<'P');
+my $s = 'ab' x __N__; my $c = @ARGV;
+for (my $i = 1; $i < length $s; $i += 2) { substr($s, $i, 1, 'c') }
+$c += ($s =~ tr/c//); print "$c\n";
+P
+dax('data-str-substr-lvalue', 'data', 50000, '`substr($s, $i, 1) = "c"` at every other position', <<'P');
+my $s = 'ab' x __N__; my $c = @ARGV;
+for (my $i = 1; $i < length $s; $i += 2) { substr($s, $i, 1) = 'c' }
+$c += ($s =~ tr/c//); print "$c\n";
+P
+dax('data-str-substr-bytes', 'data', 5000, '`substr($s, $i, 1)` under `use bytes` over a string of 2N chars (#6591)', <<'P');
+use bytes; my $s = 'ab' x __N__; my $c = @ARGV;
+for my $i (0 .. length($s) - 1) { $c++ if substr($s, $i, 1) eq 'b' }
+print "$c\n";
+P
+dax('data-str-vec-sieve', 'data', 5000, 'a `vec` bit-vector sieve of Eratosthenes up to N (#6591 calibration)', <<'P');
+my $n = __N__; my $v = ''; my $c = @ARGV;
+for my $i (2 .. $n) { next if vec($v, $i, 1); $c++; for (my $j = $i * $i; $j <= $n; $j += $i) { vec($v, $j, 1) = 1 } }
+print "$c\n";
+P
+dax('data-str-vec-read', 'data', 5000, '`vec($s, $i, 8)` for every byte of a string of N bytes', <<'P');
+my $s = 'ab' x (__N__ / 2); my $c = @ARGV;
+for my $i (0 .. length($s) - 1) { $c += vec($s, $i, 8) }
+print "$c\n";
+P
+dax('data-str-length-cond', 'data', 50000, '`$i++ while $i < length $s` over a string of 2N chars', <<'P');
+my $s = 'ab' x __N__; my $i = @ARGV;
+$i++ while $i < length $s;
+print "$i\n";
+P
+dax('data-str-index-scan', 'data', 50000, '`index($s, "b", $p)` from each hit to the next over 2N chars', <<'P');
+my $s = 'ab' x __N__; my ($c, $p) = (scalar(@ARGV), 0);
+while (($p = index($s, 'b', $p)) >= 0) { $c++; $p++ }
+print "$c\n";
+P
+dax('data-str-rindex-scan', 'data', 50000, '`rindex($s, "b", $p - 1)` from the end to the start over 2N chars', <<'P');
+my $s = 'ab' x __N__; my ($c, $p) = (scalar(@ARGV), length $s);
+while ($p > 0 && ($p = rindex($s, 'b', $p - 1)) >= 0) { $c++ }
+print "$c\n";
+P
+dax('data-str-chop-loop', 'data', 50000, '`chop $s` until empty, a string of 2N chars', <<'P');
+my $s = 'ab' x __N__; my $c = @ARGV;
+while (length $s) { chop $s; $c++ }
+print "$c\n";
+P
+dax('data-str-front-consume', 'data', 20000, '`substr($buf, 0, 4, "")` until empty (a buffer eaten from the front; perl: O(1) each)', <<'P');
+my $buf = 'abcd' x __N__; my $c = @ARGV;
+while (length $buf) { my $chunk = substr($buf, 0, 4, ''); $c++ if $chunk eq 'abcd' }
+print "$c\n";
+P
+dax('data-str-front-subst', 'data', 20000, '`$buf =~ s/^(....)//` until empty (a buffer eaten from the front by a regex)', <<'P');
+my $buf = 'abcd' x __N__; my $c = @ARGV;
+while ($buf =~ s/^(....)//) { $c++ if $1 eq 'abcd' }
+print "$c\n";
+P
+dax('data-str-wide-substr', 'data', 50000, '`substr` at every position of a NON-ASCII string of 2N chars', <<'P');
+my $s = "\x{263A}b" x __N__; my $c = @ARGV;
+for my $i (0 .. length($s) - 1) { $c++ if substr($s, $i, 1) eq 'b' }
+print "$c\n";
+P
+dax('data-str-wide-ord', 'data', 50000, '`ord(substr(...))` over a NON-ASCII string of 2N chars, then `length`', <<'P');
+my $s = "\x{e9}\x{263A}" x __N__; my $c = @ARGV;
+for my $i (0 .. length($s) - 1) { $c += ord(substr($s, $i, 1)) & 1 }
+print $c + length($s), "\n";
+P
+dax('data-str-ops', 'data', 50000, '20 x each of reverse, uc, lc, ucfirst, tr, sprintf %s, x 2, eq, index (miss), length on a string of 2N chars', <<'P');
+my $s = 'ab' x __N__; my $t = $s; my $c = @ARGV;
+for (1 .. 20) {
+  $c += length(scalar reverse $s) + length(uc $s) + length(lc $s) + length(ucfirst $s);
+  (my $u = $s) =~ tr/a/c/; $c += length(sprintf('%s', $u)) + length($s x 2);
+  $c++ if $s eq $t; $c += index($s, 'z'); $c += length $s;
+}
+print "$c\n";
+P
+dax('data-str-split-chars', 'data', 50000, '`split //` of a string of 2N chars, 5 times', <<'P');
+my $s = 'ab' x __N__; my $c = @ARGV;
+for (1 .. 5) { my @ch = split //, $s; $c += @ch }
+print "$c\n";
+P
+dax('data-str-split-join', 'data', 50000, '`join(",", 1 .. N)` then `split /,/` of it, 5 times', <<'P');
+my $c = @ARGV;
+for (1 .. 5) { my $s = join(',', 1 .. __N__); my @f = split /,/, $s; $c += @f + length $s }
+print "$c\n";
+P
+dax('data-str-unpack-all', 'data', 50000, '`unpack("C*")` and `pack("C*")` of N bytes, 5 times', <<'P');
+my $s = 'ab' x (__N__ / 2); my $c = @ARGV;
+for (1 .. 5) { my @b = unpack('C*', $s); my $t = pack('C*', @b); $c += @b + length $t }
+print "$c\n";
+P
+dax('data-str-unpack-walk', 'data', 20000, '`unpack("N", substr($s, $i, 4))` over a buffer of 4N bytes (binary parsing)', <<'P');
+my $s = pack('N*', 1 .. __N__); my $c = @ARGV;
+for (my $i = 0; $i < length $s; $i += 4) { $c += unpack('N', substr($s, $i, 4)) }
+print "$c\n";
+P
+dax('data-str-unpack-skip', 'data', 20000, '`unpack("x$i N", $s)` over a buffer of 4N bytes (a skip count into one string)', <<'P');
+my $s = pack('N*', 1 .. __N__); my $c = @ARGV;
+for (my $i = 0; $i < length $s; $i += 4) { $c += unpack("x$i N", $s) }
+print "$c\n";
+P
+dax('data-str-sprintf-items', 'data', 20000, '`sprintf("%s," x N, 1 .. N)`, 5 times', <<'P');
+my $c = @ARGV;
+for (1 .. 5) { my $s = sprintf('%s,' x __N__, 1 .. __N__); $c += length $s }
+print "$c\n";
+P
+dax('data-str-numify', 'data', 50000, '`"$_"` then `+ 0` of N numbers (stringify / numify)', <<'P');
+my $c = @ARGV; for (1 .. __N__) { my $t = "$_"; $c += $t + 0.5 }
+print "$c\n";
+P
+
+# --- regexes ----------------------------------------------------------------
+dax('data-re-match-g', 'data', 50000, '`$c++ while $s =~ /b/g` over 2N chars', <<'P');
+my $s = 'ab' x __N__; my $c = @ARGV;
+$c++ while $s =~ /b/g;
+print "$c\n";
+P
+dax('data-re-match-g-capture', 'data', 50000, '`$c += length $1 while $s =~ /(b)/g` over 2N chars', <<'P');
+my $s = 'ab' x __N__; my $c = @ARGV;
+$c += length $1 while $s =~ /(b)/g;
+print "$c\n";
+P
+dax('data-re-lexer-G', 'data', 20000, '`while ($s =~ /\G(\d+),?/gc)` over N numbers (a tokenizer)', <<'P');
+my $s = join(',', 1 .. __N__); my $c = @ARGV;
+while ($s =~ /\G(\d+),?/gc) { $c += $1 }
+print "$c\n";
+P
+dax('data-re-lexer-alt', 'data', 20000, 'a lexer: `if (/\G\d+/gc) ... elsif (/\G,/gc) ...` with failing alternatives, over N numbers', <<'P');
+my $s = join(',', 1 .. __N__) . ';'; my ($c, $k) = (scalar(@ARGV), 0);
+while (1) {
+  if    ($s =~ /\G([a-z]+)/gc) { $k++ }
+  elsif ($s =~ /\G(\d+)/gc)    { $c += $1 }
+  elsif ($s =~ /\G,/gc)        { $k++ }
+  else  { last }
+}
+print "$c $k ", pos($s), "\n";
+P
+dax('data-re-match-list', 'data', 50000, '`my @m = ($s =~ /(\d+)/g)` over N numbers, 5 times', <<'P');
+my $s = join(' ', 1 .. __N__); my $c = @ARGV;
+for (1 .. 5) { my @m = ($s =~ /(\d+)/g); $c += @m }
+print "$c\n";
+P
+dax('data-re-subst-g', 'data', 50000, '`s/b/c/g` over 2N chars, 5 times', <<'P');
+my $s = 'ab' x __N__; my $c = @ARGV;
+for (1 .. 5) { (my $t = $s) =~ s/b/c/g; $c += ($t =~ tr/c//) }
+print "$c\n";
+P
+dax('data-re-subst-e', 'data', 20000, '`s/(\d+)/$1 + 1/ge` over N numbers', <<'P');
+my $s = join(' ', 1 .. __N__); my $c = @ARGV;
+$s =~ s/(\d+)/$1 + 1/ge; $c += length $s;
+print "$c\n";
+P
+dax('data-re-split-re', 'data', 50000, '`split /\s*,\s*/` of N fields, 5 times', <<'P');
+my $s = join(' , ', 1 .. __N__); my $c = @ARGV;
+for (1 .. 5) { my @f = split /\s*,\s*/, $s; $c += @f }
+print "$c\n";
+P
+dax('data-re-no-match', 'data', 50000, '`$s =~ /x/` (no match) and `/^a.*z$/` over 2N chars, 20 times', <<'P');
+my $s = 'ab' x __N__; my $c = @ARGV;
+for (1 .. 20) { $c++ if $s =~ /x/; $c++ if $s =~ /^a.*z$/; $c++ if $s =~ /b$/ }
+print "$c\n";
+P
+dax('data-re-growing', 'data', 20000, '`$s .= "ab"; $c++ if $s =~ /ab$/` N times (a match on a growing string)', <<'P');
+my $s = ''; my $c = @ARGV;
+for (1 .. __N__) { $s .= 'ab'; $c++ if $s =~ /ab$/ }
+print "$c\n";
+P
+dax('data-re-growing-start', 'data', 20000, '`$s .= "ab"; $c++ if $s =~ /^ab/` N times (an anchored match on a growing string)', <<'P');
+my $s = ''; my $c = @ARGV;
+for (1 .. __N__) { $s .= 'ab'; $c++ if $s =~ /^ab/ }
+print "$c\n";
+P
+dax('data-re-tr-count', 'data', 50000, '`$c += ($s =~ tr/b//)` over 2N chars, 20 times', <<'P');
+my $s = 'ab' x __N__; my $c = @ARGV;
+$c += ($s =~ tr/b//) for 1 .. 20;
+print "$c\n";
+P
+dax('data-re-pos-walk', 'data', 20000, '`/\G./gc` one character at a time with `pos` read, 2N chars', <<'P');
+my $s = 'ab' x __N__; my $c = @ARGV;
+while ($s =~ /\G(.)/gc) { $c++ if pos($s) % 2 && $1 eq 'a' }
+print "$c\n";
+P
+
+# --- arrays -----------------------------------------------------------------
+dax('data-arr-unshift', 'data', 50000, '`unshift @a, $_` x N, then sum', <<'P');
+my @a; unshift @a, $_ for 1 .. __N__; my $c = @ARGV; $c += $_ for @a;
+print "$c $a[0]\n";
+P
+dax('data-arr-splice-front', 'data', 50000, '`splice(@a, 0, 1)` until empty (perl: O(1) each)', <<'P');
+my @a = (1 .. __N__); my $c = @ARGV;
+while (@a) { my ($x) = splice(@a, 0, 1); $c += $x }
+print "$c\n";
+P
+dax('data-arr-splice-mid-control', 'data', 5000, '`splice(@a, @a / 2, 1)` until empty (O(N) a call in perl too: a CONTROL)', <<'P');
+my @a = (1 .. __N__); my $c = @ARGV;
+while (@a) { my ($x) = splice(@a, @a / 2, 1); $c += $x }
+print "$c\n";
+P
+dax('data-arr-pop', 'data', 50000, '`push` N, then `pop` until empty', <<'P');
+my @a; push @a, $_ for 1 .. __N__; my $c = @ARGV;
+$c += pop @a while @a;
+print "$c\n";
+P
+dax('data-arr-index-grow', 'data', 50000, '`$a[$i] = $i` for i ascending (growth by index store)', <<'P');
+my @a; $a[$_] = $_ for 0 .. __N__ - 1; my $c = @ARGV; $c += @a;
+print "$c $a[-1]\n";
+P
+dax('data-arr-push-ref', 'data', 50000, '`push @{$h{k}}, $_` x N (an array inside a hash)', <<'P');
+my %h; push @{ $h{k} }, $_ for 1 .. __N__; my $c = @ARGV; $c += @{ $h{k} };
+print "$c\n";
+P
+dax('data-arr-cfor-scalar', 'data', 50000, '`for (my $i = 0; $i < scalar(@a); $i++)` over N', <<'P');
+my @a = (1 .. __N__); my $c = @ARGV;
+for (my $i = 0; $i < scalar(@a); $i++) { $c += $a[$i] }
+print "$c\n";
+P
+dax('data-arr-cfor-lastidx', 'data', 50000, '`for (my $i = 0; $i <= $#a; $i++)` over N', <<'P');
+my @a = (1 .. __N__); my $c = @ARGV;
+for (my $i = 0; $i <= $#a; $i++) { $c += $a[$i] }
+print "$c\n";
+P
+dax('data-arr-neg-index', 'data', 50000, '`$a[-1 - $i % 10]` x N on an array of N', <<'P');
+my @a = (1 .. __N__); my $c = @ARGV;
+$c += $a[-1 - $_ % 10] for 1 .. __N__;
+print "$c\n";
+P
+dax('data-arr-sort-str', 'data', 20000, '`sort @w` of N strings, 3 times', <<'P');
+my @w = map { 'w' . ($_ * 7919 % __N__) } 1 .. __N__; my $c = @ARGV;
+for (1 .. 3) { my @s = sort @w; $c += length $s[0] }
+print "$c\n";
+P
+dax('data-arr-sort-num', 'data', 20000, '`sort { $a <=> $b } @n` of N numbers, 3 times', <<'P');
+my @n = map { $_ * 7919 % __N__ } 1 .. __N__; my $c = @ARGV;
+for (1 .. 3) { my @s = sort { $a <=> $b } @n; $c += $s[-1] }
+print "$c\n";
+P
+dax('data-arr-sort-sub', 'data', 20000, '`sort by_num @n` (a named comparator) of N numbers, 3 times', <<'P');
+sub by_num { $a <=> $b }
+my @n = map { $_ * 7919 % __N__ } 1 .. __N__; my $c = @ARGV;
+for (1 .. 3) { my @s = sort by_num @n; $c += $s[-1] }
+print "$c\n";
+P
+dax('data-arr-sort-schwartz', 'data', 20000, 'a Schwartzian transform over N strings', <<'P');
+my @w = map { 'w' . ($_ * 7919 % __N__) } 1 .. __N__; my $c = @ARGV;
+my @s = map { $_->[1] } sort { $a->[0] <=> $b->[0] or $a->[1] cmp $b->[1] } map { [length, $_] } @w;
+print $c + @s, " $s[0]\n";
+P
+dax('data-arr-list-ops', 'data', 50000, '5 x each of reverse, map, grep, copy, slice, join, foreach alias on an array of N', <<'P');
+my @a = (1 .. __N__); my $c = @ARGV;
+for (1 .. 5) {
+  my @r = reverse @a; my @m = map { $_ * 2 } @a; my @g = grep { $_ % 3 } @a;
+  my @b = @a; my @sl = @a[0 .. $#a]; my $j = join(',', @a);
+  $_ += 1 for @b;
+  $c += $r[0] + $m[-1] + @g + $b[0] + @sl + length $j;
+}
+print "$c\n";
+P
+dax('data-arr-return-list', 'data', 50000, 'a sub returning an array of N (`wantarray ? @a : ...`), 10 calls', <<'P');
+my @a = (1 .. __N__); my $c = @ARGV;
+sub f { return wantarray ? @a : scalar @a }
+for (1 .. 10) { my @b = f(); $c += @b; $c += f() }
+print "$c\n";
+P
+dax('data-arr-args', 'data', 50000, '`f(@a)` with N arguments (an @_ of N aliases), 20 calls', <<'P');
+my @a = (1 .. __N__); my $c = @ARGV;
+sub cnt { my $s = 0; $s += $_ for @_; return scalar(@_) + $s }
+$c += cnt(@a) for 1 .. 20;
+print "$c\n";
+P
+dax('data-arr-delete-exists', 'data', 50000, '`delete $a[$i]` on every other element, then `exists` over N', <<'P');
+my @a = (1 .. __N__); my $c = @ARGV;
+for (my $i = 1; $i < @a; $i += 2) { delete $a[$i] }
+for my $i (0 .. $#a) { $c++ if exists $a[$i] }
+print "$c\n";
+P
+dax('data-arr-list-append-control', 'data', 2000, '`@a = (@a, $_)` x N (quadratic in perl too: a CONTROL)', <<'P');
+my @a; @a = (@a, $_) for 1 .. __N__; my $c = @ARGV; $c += @a;
+print "$c\n";
+P
+
+# --- hashes -----------------------------------------------------------------
+dax('data-hash-delete', 'data', 50000, 'insert N keys, then `delete` each', <<'P');
+my %h; $h{$_} = $_ for 1 .. __N__; my $c = @ARGV;
+$c += delete $h{$_} for 1 .. __N__;
+print $c + keys(%h), "\n";
+P
+dax('data-hash-count-loop', 'data', 20000, '`scalar(keys %h)` after each of N inserts (perl: a stored count)', <<'P');
+my %h; my $c = @ARGV;
+for (1 .. __N__) { $h{$_} = 1; $c += scalar(keys %h) }
+print "$c\n";
+P
+dax('data-hash-bool-loop', 'data', 20000, '`$c++ if %h` after each of N inserts (a hash in boolean context)', <<'P');
+my %h; my $c = @ARGV;
+for (1 .. __N__) { $h{$_} = 1; $c++ if %h; $c++ if scalar(%h) }
+print "$c\n";
+P
+dax('data-hash-each', 'data', 50000, '`while (my ($k, $v) = each %h)` over N keys', <<'P');
+my %h; $h{$_} = $_ for 1 .. __N__; my $c = @ARGV;
+while (my ($k, $v) = each %h) { $c += $v }
+print "$c\n";
+P
+dax('data-hash-iterate', 'data', 50000, '`for (keys %h)`, `values %h`, `sort keys %h` over N keys', <<'P');
+my %h; $h{$_} = $_ for 1 .. __N__; my $c = @ARGV;
+$c += $h{$_} for keys %h; $c += $_ for values %h; my @s = sort keys %h; $c += @s;
+print "$c\n";
+P
+dax('data-hash-slice-copy', 'data', 50000, 'a hash slice of N keys and `%g = %h`, 3 times', <<'P');
+my %h; $h{$_} = $_ for 1 .. __N__; my @k = (1 .. __N__); my $c = @ARGV;
+for (1 .. 3) { my @v = @h{@k}; my %g = %h; $c += @v + keys %g }
+print "$c\n";
+P
+dax('data-hash-nested', 'data', 50000, '`$h{$i % 100}{$i} = 1` x N, then count', <<'P');
+my %h; $h{$_ % 100}{$_} = 1 for 1 .. __N__; my $c = @ARGV;
+$c += keys %{ $h{$_} } for keys %h;
+print "$c\n";
+P
+dax('data-hash-exists-miss', 'data', 50000, '`exists $h{"x$_"}` (a miss) x N on a hash of N keys', <<'P');
+my %h; $h{$_} = $_ for 1 .. __N__; my $c = @ARGV;
+for (1 .. __N__) { $c++ if exists $h{"x$_"}; $c++ if exists $h{$_} }
+print "$c\n";
+P
+dax('data-hash-delete-each', 'data', 50000, '`delete $h{$k}` of the current key during `each` over N keys', <<'P');
+my %h; $h{$_} = $_ for 1 .. __N__; my $c = @ARGV;
+while (my ($k, $v) = each %h) { $c += $v; delete $h{$k} }
+print $c + keys(%h), "\n";
+P
+dax('data-hash-long-keys', 'data', 2000, '1,000 keys of N characters: insert and look up', <<'P');
+my $p = 'k' x __N__; my %h; my $c = @ARGV;
+$h{$p . $_} = $_ for 1 .. 1000; $c += $h{$p . $_} for 1 .. 1000;
+print "$c\n";
+P
+dax('data-hash-list-assign-control', 'data', 1000, '`%h = (%h, $_ => 1)` x N (quadratic in perl too: a CONTROL)', <<'P');
+my %h; %h = (%h, $_ => 1) for 1 .. __N__; my $c = @ARGV; $c += keys %h;
+print "$c\n";
+P
+
+# --- objects and calls ------------------------------------------------------
+dax('data-obj-new-call', 'data', 20000, 'N objects `P->new(v => $_)`, each with two accessor calls', <<'P');
+package P; sub new { my ($cl, %a) = @_; return bless { %a }, $cl } sub v { return $_[0]{v} }
+sub set { $_[0]{v} = $_[1]; return $_[0] }
+package main; my $c = @ARGV;
+for (1 .. __N__) { my $o = P->new(v => $_); $c += $o->set($_ + 1)->v }
+print "$c\n";
+P
+axis(name => 'data-obj-isa-depth', group => 'data', base => 50,
+     desc => 'a method of the ROOT class called 20,000 times on an object N classes deep (`@ISA` chain)',
+     gen => sub { my $n = $_[0];
+                  "package C1; sub new { return bless {}, shift } sub meth { return 1 }\n"
+                  . join('', map { "package C$_; our \@ISA = ('C" . ($_ - 1) . "');\n" } 2 .. $n)
+                  . "package main; my \$o = C$n->new; my \$c = \@ARGV;\n"
+                  . "\$c += \$o->meth for 1 .. 20000;\n\$c++ if \$o->isa('C1'); \$c++ if \$o->can('meth');\nprint \"\$c\\n\";\n" });
+dax('data-obj-can-isa', 'data', 20000, '`can` / `isa` / `ref` x N on an object 3 classes deep', <<'P');
+package A; sub new { return bless {}, shift } sub meth { 1 }
+package B; our @ISA = ('A'); package C; our @ISA = ('B');
+package main; my $o = C->new; my $c = @ARGV;
+for (1 .. __N__) { $c++ if $o->can('meth'); $c++ if $o->isa('A'); $c++ if ref($o) eq 'C' }
+print "$c\n";
+P
+dax('data-obj-autoload', 'data', 20000, 'N calls of an AUTOLOADed method (never installed)', <<'P');
+package Q; our $AUTOLOAD; sub new { return bless {}, shift }
+sub AUTOLOAD { my $n = $AUTOLOAD; $n =~ s/.*:://; return if $n eq 'DESTROY'; return length $n }
+package main; my $o = Q->new; my $c = @ARGV;
+$c += $o->frob for 1 .. __N__;
+print "$c\n";
+P
+dax('data-obj-dyn-method', 'data', 20000, '`$o->$name()` with a method name in a variable x N', <<'P');
+package R; sub new { return bless {}, shift } sub m1 { 1 } sub m2 { 2 }
+package main; my $o = R->new; my $c = @ARGV; my @n = ('m1', 'm2');
+for (1 .. __N__) { my $m = $n[$_ % 2]; $c += $o->$m() }
+print "$c\n";
+P
+dax('data-obj-overload', 'data', 20000, 'N additions of an overloaded `+` object', <<'P');
+package V; use overload '+' => sub { V->new($_[0]{v} + (ref $_[1] ? $_[1]{v} : $_[1])) }, '0+' => sub { $_[0]{v} };
+sub new { return bless { v => $_[1] }, $_[0] }
+package main; my $x = V->new(0); my $c = @ARGV;
+$x = $x + 1 for 1 .. __N__;
+print $c + $x->{v}, "\n";
+P
+dax('data-call-recurse', 'data', 1000, 'a recursion N deep (`r($d - 1)`), 20 times', <<'P', max => 8000);
+no warnings 'recursion';
+sub r { my $d = shift; return $d ? 1 + r($d - 1) : 0 }
+my $c = @ARGV; $c += r(__N__) for 1 .. 20;
+print "$c\n";
+P
+dax('data-call-caller-depth', 'data', 500, '`caller(0)` at every level of a recursion N deep, 20 times', <<'P', max => 4000);
+no warnings 'recursion';
+sub r { my $d = shift; my @c = caller(0); return $d ? (@c ? 1 : 0) + r($d - 1) : 0 }
+my $c = @ARGV; $c += r(__N__) for 1 .. 20;
+print "$c\n";
+P
+dax('data-call-die-depth', 'data', 500, '`eval { die "x\n" }` at every level of a recursion N deep, 20 times', <<'P', max => 4000);
+no warnings 'recursion';
+sub r { my $d = shift; eval { die "x\n" }; return $d ? ($@ eq "x\n" ? 1 : 0) + r($d - 1) : 0 }
+my $c = @ARGV; $c += r(__N__) for 1 .. 20;
+print "$c\n";
+P
+dax('data-call-die-unwind', 'data', 500, '`die` at the bottom of a recursion N deep, caught at the top, 20 times', <<'P', max => 4000);
+no warnings 'recursion';
+sub r { my $d = shift; die "bottom $d\n" if !$d; return 1 + r($d - 1) }
+my $c = @ARGV; for (1 .. 20) { eval { r(__N__) }; $c++ if $@ eq "bottom 0\n" }
+print "$c\n";
+P
+dax('data-call-local', 'data', 50000, '`local $g = $_[0]` in a sub called N times', <<'P');
+our $g = 0; sub f { local $g = $_[0]; return $g + 1 }
+my $c = @ARGV; $c += f($_) for 1 .. __N__;
+print "$c $g\n";
+P
+dax('data-call-closures', 'data', 50000, 'N closures created, kept and called', <<'P');
+my @f; for my $i (1 .. __N__) { push @f, sub { return $i } } my $c = @ARGV;
+$c += $_->() for @f;
+print "$c\n";
+P
+dax('data-call-string-eval', 'data', 200, 'N string evals of DIFFERENT text', <<'P');
+my $c = @ARGV; $c += eval "$_ + 1" for 1 .. __N__;
+print "$c\n";
+P
+dax('data-call-sort-cmp-big', 'data', 20000, '`sort { $h{$a} <=> $h{$b} } keys %h` over N keys', <<'P');
+my %h; $h{"k$_"} = $_ * 7919 % __N__ for 1 .. __N__; my $c = @ARGV;
+my @k = sort { $h{$a} <=> $h{$b} } keys %h;
+print $c + @k, " $h{$k[-1]}\n";
+P
+
+# --- numbers ----------------------------------------------------------------
+dax('data-num-factorial', 'data', 200, '`$f *= $_` for 1 .. N (perl: an NV, then inf; PCL: an exact integer)', <<'P');
+my $f = 1 + @ARGV; $f *= $_ for 1 .. __N__;
+print $f > 1e300 ? "big\n" : "small\n";
+P
+dax('data-num-fib', 'data', 500, 'Fibonacci `($a, $b) = ($b, $a + $b)` N times (perl: NV past 2**64)', <<'P');
+my ($x, $y) = (0 + @ARGV, 1); ($x, $y) = ($y, $x + $y) for 1 .. __N__;
+print $y > 1e300 ? "big\n" : $y > 1e15 ? "mid\n" : "$y\n";
+P
+dax('data-num-int', 'data', 100000, 'integer and float sums over 1 .. N', <<'P');
+my $s = @ARGV; my $f = 0.5 * @ARGV;
+for (1 .. __N__) { $s += $_ * $_ % 7; $f += 1 / $_ }
+printf "%d %.3f\n", $s, $f;
+P
+dax('data-num-sum-past-64', 'data', 50000, '`$s += 2**62` N times (perl: NV; PCL: a 2-word integer)', <<'P');
+my $s = @ARGV; $s += 4611686018427387904 for 1 .. __N__;
+print $s > 1e18 ? "big\n" : "small\n";
+P
+
+# --- I/O ----------------------------------------------------------------------
+dax('data-io-print-lines', 'data', 50000, '`print $fh "..."` N lines to a file', <<'P');
+open my $o, '>', 'io.txt' or die "io.txt: $!"; print $o "line $_ abcdefghij\n" for 1 .. __N__; close $o;
+print -s 'io.txt', "\n";
+P
+dax('data-io-readline', 'data', 50000, '`while (<$fh>)` over a file of N lines (written first)', <<'P');
+open my $o, '>', 'io.txt' or die "io.txt: $!"; print $o "line $_ abcdefghij\n" for 1 .. __N__; close $o;
+open my $i, '<', 'io.txt' or die; my $c = @ARGV; while (my $l = <$i>) { chomp $l; $c += length $l } close $i;
+print "$c\n";
+P
+dax('data-io-slurp', 'data', 50000, 'a slurp (`local $/`) and a list read of a file of N lines, 3 times', <<'P');
+open my $o, '>', 'io.txt' or die "io.txt: $!"; print $o "line $_ abcdefghij\n" for 1 .. __N__; close $o;
+my $c = @ARGV;
+for (1 .. 3) { open my $i, '<', 'io.txt' or die; my $t = do { local $/; <$i> }; close $i; $c += length $t;
+               open $i, '<', 'io.txt' or die; my @l = <$i>; close $i; $c += @l }
+print "$c\n";
+P
+dax('data-io-read-chunks', 'data', 50000, '`read($fh, $buf, 4096)` over a file of N lines', <<'P');
+open my $o, '>', 'io.txt' or die "io.txt: $!"; print $o "line $_ abcdefghij\n" for 1 .. __N__; close $o;
+open my $i, '<', 'io.txt' or die; my $c = @ARGV; my $buf;
+while (my $r = read($i, $buf, 4096)) { $c += $r } close $i;
+print "$c\n";
+P
+dax('data-io-read-append', 'data', 50000, '`read($fh, $buf, 4096, length $buf)` (append at an offset) over a file of N lines', <<'P');
+open my $o, '>', 'io.txt' or die "io.txt: $!"; print $o "line $_ abcdefghij\n" for 1 .. __N__; close $o;
+open my $i, '<', 'io.txt' or die; my $buf = ''; my $c = @ARGV;
+1 while read($i, $buf, 4096, length $buf); close $i;
+print $c + length($buf), "\n";
+P
+dax('data-io-sysread-append', 'data', 50000, '`sysread($fh, $buf, 4096, length $buf)` over a file of N lines', <<'P');
+open my $o, '>', 'io.txt' or die "io.txt: $!"; print $o "line $_ abcdefghij\n" for 1 .. __N__; close $o;
+open my $i, '<', 'io.txt' or die; my $buf = ''; my $c = @ARGV;
+1 while sysread($i, $buf, 4096, length $buf); close $i;
+print $c + length($buf), "\n";
+P
+dax('data-io-memfh-write', 'data', 50000, '`print $fh` N lines to an in-memory handle (`open $fh, ">", \$buf`)', <<'P');
+my $buf = ''; open my $o, '>', \$buf or die; print $o "line $_ abcdefghij\n" for 1 .. __N__; close $o;
+print length($buf), "\n";
+P
+dax('data-io-memfh-read', 'data', 50000, '`while (<$fh>)` over an in-memory handle of N lines', <<'P');
+my $t = join('', map { "line $_ abcdefghij\n" } 1 .. __N__); my $c = @ARGV;
+open my $i, '<', \$t or die; while (my $l = <$i>) { $c += length $l } close $i;
+print "$c\n";
+P
+dax('data-io-getc', 'data', 20000, '`getc` over a file of N lines', <<'P');
+open my $o, '>', 'io.txt' or die "io.txt: $!"; print $o "line $_ abcdefghij\n" for 1 .. __N__; close $o;
+open my $i, '<', 'io.txt' or die; my $c = @ARGV; while (defined(my $ch = getc $i)) { $c++ } close $i;
+print "$c\n";
+P
+dax('data-io-seek-read', 'data', 20000, '`seek` + `read` of 10 bytes at N positions of a file of N lines', <<'P');
+open my $o, '>', 'io.txt' or die "io.txt: $!"; print $o "line $_ abcdefghij\n" for 1 .. __N__; close $o;
+open my $i, '<', 'io.txt' or die; my $c = @ARGV; my $sz = -s 'io.txt';
+for (1 .. __N__) { seek($i, ($_ * 7919) % ($sz - 10), 0); read($i, my $b, 10); $c += length $b; $c++ if tell($i) > 0 }
+close $i; print "$c\n";
+P
+dax('data-io-utf8-lines', 'data', 20000, '`<$fh>` under `:encoding(UTF-8)` over N lines of non-ASCII text', <<'P');
+open my $o, '>:encoding(UTF-8)', 'io.txt' or die "io.txt: $!"; print $o "line $_ \x{e9}\x{263A}\n" for 1 .. __N__; close $o;
+open my $i, '<:encoding(UTF-8)', 'io.txt' or die; my $c = @ARGV; while (my $l = <$i>) { $c += length $l } close $i;
+print "$c\n";
+P
+dax('data-io-eof-loop', 'data', 20000, '`until (eof $fh) { <$fh> }` over N lines, and `$.`', <<'P');
+open my $o, '>', 'io.txt' or die "io.txt: $!"; print $o "line $_ abcdefghij\n" for 1 .. __N__; close $o;
+open my $i, '<', 'io.txt' or die; my $c = @ARGV; until (eof $i) { my $l = <$i>; $c += $. } close $i;
+print "$c\n";
+P
+dax('data-io-open-close', 'data', 2000, '`open` / `<$fh>` / `close` of one file N times', <<'P');
+open my $o, '>', 'io.txt' or die "io.txt: $!"; print $o "line $_\n" for 1 .. 10; close $o; my $c = @ARGV;
+for (1 .. __N__) { open my $i, '<', 'io.txt' or die; my $l = <$i>; $c += length $l; close $i }
+print "$c\n";
+P
+dax('data-io-record-reads', 'data', 50000, '`local $/ = \100; <$fh>` over a file of N lines', <<'P');
+open my $o, '>', 'io.txt' or die "io.txt: $!"; print $o "line $_ abcdefghij\n" for 1 .. __N__; close $o;
+open my $i, '<', 'io.txt' or die; my $c = @ARGV; { local $/ = \100; while (my $r = <$i>) { $c += length $r } } close $i;
+print "$c\n";
+P
+
+# --- memory retention: the loop's LIVE data is constant --------------------
+dax('retain-eval-distinct', 'retention', 100, 'N string evals of DIFFERENT text (the eval cache grows by design: its bound?)', <<'P');
+my $c = @ARGV; $c += eval "$_ + 1" for 1 .. __N__;
+print "$c\n";
+P
+dax('retain-temp-strings', 'retention', 20000, 'a 1,000-char temporary string per iteration', <<'P');
+my $c = @ARGV; for (1 .. __N__) { my $t = ('x' x 1000) . $_; $c += length $t }
+print "$c\n";
+P
+dax('retain-list-returns', 'retention', 20000, 'a 50-element list returned and dropped per iteration', <<'P');
+sub f { return (1 .. 50) } my $c = @ARGV;
+for (1 .. __N__) { my @x = f(); $c += @x }
+print "$c\n";
+P
+dax('retain-closures', 'retention', 20000, 'a closure created, called and dropped per iteration', <<'P');
+my $c = @ARGV; for my $i (1 .. __N__) { my $v = $i; my $f = sub { return $v + 1 }; $c += $f->() }
+print "$c\n";
+P
+dax('retain-local', 'retention', 20000, '`local $g` in a sub called per iteration', <<'P');
+our $g = 0; sub f { local $g = $_[0]; return $g } my $c = @ARGV;
+$c += f($_) for 1 .. __N__;
+print "$c\n";
+P
+dax('retain-regex-match', 'retention', 20000, 'a capturing match per iteration', <<'P');
+my $c = @ARGV; for (1 .. __N__) { "abc$_" =~ /(b)(c)(\d+)/ and $c += length $3 }
+print "$c\n";
+P
+dax('retain-regex-distinct', 'retention', 2000, 'a match against a DIFFERENT interpolated pattern per iteration', <<'P');
+my $c = @ARGV; for (1 .. __N__) { my $p = "a$_"; $c++ if "xa${_}y" =~ /$p/ }
+print "$c\n";
+P
+dax('retain-qr-distinct', 'retention', 2000, 'a DIFFERENT `qr//` object made and dropped per iteration', <<'P');
+my $c = @ARGV; for (1 .. __N__) { my $re = qr/b$_/; $c++ if "ab$_" =~ $re }
+print "$c\n";
+P
+dax('retain-eval-die', 'retention', 20000, '`eval { die "x$_\n" }` per iteration', <<'P');
+my $c = @ARGV; for (1 .. __N__) { eval { die "x$_\n" }; $c++ if $@ }
+print "$c\n";
+P
+dax('retain-objects', 'retention', 20000, 'an object (no DESTROY) made and dropped per iteration', <<'P');
+package P; sub new { return bless { v => $_[1] }, $_[0] }
+package main; my $c = @ARGV; for (1 .. __N__) { my $o = P->new($_); $c += $o->{v} }
+print "$c\n";
+P
+dax('retain-objects-destroy', 'retention', 20000, 'an object WITH a DESTROY method made and dropped per iteration', <<'P');
+package D; sub new { return bless { v => $_[1], pad => 'x' x 100 }, $_[0] } sub DESTROY { }
+package main; my $c = @ARGV; for (1 .. __N__) { my $o = D->new($_); $c += $o->{v} }
+print "$c\n";
+P
+dax('retain-queue', 'retention', 20000, 'a queue: `push` a ref, `shift` when over 100 (an array used as a FIFO)', <<'P');
+my @q; my $c = @ARGV; for (1 .. __N__) { push @q, [$_]; $c += (shift @q)->[0] if @q > 100 }
+print $c + @q, "\n";
+P
+dax('retain-hash-churn', 'retention', 20000, 'a hash: insert key i, delete key i - 100 (a sliding window)', <<'P');
+my %h; my $c = @ARGV; for (1 .. __N__) { $h{$_} = [$_]; my $d = delete $h{$_ - 100}; $c += $d->[0] if $d }
+print $c + keys(%h), "\n";
+P
+dax('retain-buffer-front', 'retention', 20000, 'a buffer: append 100 bytes, remove 100 from the front, per iteration', <<'P');
+my $b = ''; my $c = @ARGV; for (1 .. __N__) { $b .= 'x' x 100; $c += length substr($b, 0, 100, '') }
+print $c + length($b), "\n";
+P
+dax('retain-open-close', 'retention', 2000, '`open` / read / `close` of one file per iteration', <<'P');
+open my $o, '>', 'io.txt' or die "io.txt: $!"; print $o "line $_\n" for 1 .. 10; close $o; my $c = @ARGV;
+for (1 .. __N__) { open my $f, '<', 'io.txt' or die "io.txt: $!"; my $l = <$f>; $c += length $l; close $f }
+print "$c\n";
+P
+dax('retain-open-noclose', 'retention', 2000, '`open` / read of one file per iteration, the lexical handle DROPPED (perl closes it)', <<'P');
+open my $o, '>', 'io.txt' or die "io.txt: $!"; print $o "line $_\n" for 1 .. 10; close $o; my $c = @ARGV;
+for (1 .. __N__) { open my $f, '<', 'io.txt' or die "io.txt: $!"; my $l = <$f>; $c += length $l }
+print "$c\n";
+P
+dax('retain-hash-keys-distinct', 'retention', 20000, 'a one-key hash with a DIFFERENT key per iteration', <<'P');
+my $c = @ARGV; for (1 .. __N__) { my %h = ("k$_" => 1); $c += keys %h }
+print "$c\n";
+P
+dax('retain-can-distinct', 'retention', 20000, '`can("mI")` with a DIFFERENT method name per iteration (a miss)', <<'P');
+package P; sub new { return bless {}, shift }
+package main; my $o = P->new; my $c = @ARGV;
+for (1 .. __N__) { $c++ if !$o->can("m$_") }
+print "$c\n";
+P
+dax('retain-sprintf-formats', 'retention', 20000, '`sprintf("%${w}d")` with a DIFFERENT format per iteration', <<'P');
+my $c = @ARGV; for (1 .. __N__) { my $w = $_ % 5000 + 1; $c += length sprintf("%${w}d|%d", 1, $_) }
+print "$c\n";
+P
+dax('retain-pack-templates', 'retention', 20000, '`pack("A$n")` with a DIFFERENT template per iteration', <<'P');
+my $c = @ARGV; for (1 .. __N__) { my $n = $_ % 5000 + 1; $c += length pack("A$n N", 'x', $_) }
+print "$c\n";
+P
+dax('retain-split-distinct', 'retention', 2000, '`split /$sep/` with a DIFFERENT separator per iteration', <<'P');
+my $c = @ARGV; for (1 .. __N__) { my $sep = "x$_"; my @f = split /$sep/, "ax${_}b"; $c += @f }
+print "$c\n";
+P
+dax('retain-symref-distinct', 'retention', 2000, 'a DIFFERENT package variable written through a symbolic reference per iteration (perl keeps them too)', <<'P');
+no strict 'refs'; my $c = @ARGV; for (1 .. __N__) { ${"main::v$_"} = $_; $c += ${"main::v$_"} }
+print "$c\n";
+P
+
 my %AXIS = map { $_->{name} => $_ } @AXES;
 
 if ($opt{list}) {
@@ -565,6 +1252,15 @@ sub sizes_for {
     return split /,/, $opt{sizes} if defined $opt{sizes};
     my $b = int($ax->{base} * ($opt{scale} // 1) + 0.5) || 1;
     return ($b, 2 * $b, 4 * $b);
+}
+# s552s: a data / retention axis run with R and no --sizes GROWS (see the
+# runtime's axes above): sizes are added by doubling until the run is
+# measurable or long, and its exponents are taken over the LAST three sizes.
+sub grows {
+    my ($ax) = @_;
+    return 0 if $ax->{file} || defined $opt{sizes} || $opt{'no-grow'};
+    return 0 if $ax->{group} ne 'data' && $ax->{group} ne 'retention';
+    return scalar grep { $_ eq 'R' } phases_for($ax);
 }
 
 my $OUT = $opt{out} // tempdir('scaling-probe-XXXXXX', TMPDIR => 1, CLEANUP => !$opt{keep});
@@ -656,6 +1352,7 @@ sub run_child {
 #        Cf = (compile CPU, the whole child's peak RSS).  Modules are
 #        transpiled and loaded from text (*pcl-skip-cache*).
 my $HWM = '(lambda () (with-open-file (s "/proc/self/status") (loop for l = (read-line s nil) while l when (and (> (length l) 6) (string= "VmHWM:" l :end2 6)) return (parse-integer l :start 6 :junk-allowed t))))';
+my $R_LIVE = '(let ((cpu (/ (get-internal-run-time) internal-time-units-per-second))) (sb-ext:gc :full t) (with-open-file (o "R.live" :direction :output :if-exists :supersede) (format o "cpu=~,3F live=~D~%" cpu (sb-kernel:dynamic-usage))))';
 sub phase_cmd {
     my ($phase, $dir) = @_;
     my %env = (PCL_MEM_CAPPED => 1, (defined $opt{opt} ? (PCL_OPT => $opt{opt}) : ()));
@@ -669,9 +1366,19 @@ sub phase_cmd {
                  '--eval', qq{(let* ((t1 (get-internal-run-time)) (ok (let ((pcl::*p-build-after-run* t)) (pcl::%p-build-module-fasl-1 "$dir/prog.lisp" "$dir/prog.fasl")))) (with-open-file (o "$dir/C.cf" :direction :output :if-exists :supersede) (format o "cf=~,3F~%" (/ (- (get-internal-run-time) t1) internal-time-units-per-second))) (unless ok (sb-ext:exit :code 3)))}],
                 \%env);
     }
+    # s552s: Cc = the compile ALONE (no text run): what R needs when Ct / Cf
+    # are not asked for -- a data axis' program would otherwise run twice.
+    if ($phase eq 'Cc') {
+        return ([@SBCL, '--eval', '(setf pcl::*pcl-skip-cache* t)',
+                 '--eval', qq{(let ((pcl::*p-build-after-run* t)) (or (pcl::%p-build-module-fasl-1 "$dir/prog.lisp" "$dir/prog.fasl") (sb-ext:exit :code 3)))}],
+                \%env);
+    }
     # R loads the fasl with the module cache ON, in a private directory: the
     # first rep fills it, the min of --reps is the warm run a user sees.
-    if ($phase eq 'R')    { return ([@SBCL, '--load', "$dir/prog.fasl"], { %env, PCL_CACHE_DIR => "$OUT/pcl-cache" }) }
+    # s552s: when the load returns the image writes R.live -- its CPU so far
+    # (the run's time: the full GC and the exit after it are not the
+    # program's) and the LIVE heap after a full GC (the retention measure).
+    if ($phase eq 'R')    { return ([@SBCL, '--load', "$dir/prog.fasl", '--eval', $R_LIVE], { %env, PCL_CACHE_DIR => "$OUT/pcl-cache" }) }
     if ($phase eq 'perl') { return ([$^X, 'prog.pl'], {}) }
     die "phase $phase";
 }
@@ -692,11 +1399,19 @@ sub measure {
     my $out = $phase eq 'T' ? "$dir/prog.lisp" : "$dir/$phase.out";
     $out = "$dir/split.lisp" if $extra_env && $extra_env->{SPLIT_OUT};   # s552q: prog.lisp stays the table's
     my ($best, $minrss, $n) = (undef, undef, 0);
+    my $minlive;
     while (1) {
-        unlink "$dir/C.ct", "$dir/C.cf";
+        unlink "$dir/C.ct", "$dir/C.cf", "$dir/R.live";
         my $r = run_child(cmd => \@cmd, cwd => $dir, env => $env, out => $out,
                           err => "$dir/$phase.err", base => "$dir/$phase");
         $n++;
+        if ($phase eq 'R' && $r->{status} eq 'ok') {      # s552s: the image's own figures
+            my ($cpu, $live) = slurp("$dir/R.live") =~ /cpu=([0-9.]+) live=(\d+)/;
+            if (defined $cpu) {
+                $r->{cpu} = $cpu;
+                $minlive = $live / 1048576 if !defined $minlive || $live / 1048576 < $minlive;
+            }
+        }
         if ($phase eq 'C') {
             my ($ct, $hwm) = slurp("$dir/C.ct") =~ /ct=([0-9.]+) hwm=(\d+)/;
             my ($cf) = slurp("$dir/C.cf") =~ /cf=([0-9.]+)/;
@@ -713,6 +1428,7 @@ sub measure {
     }
     $best->{rss_mb} = $minrss;
     $best->{reps} = $n;
+    $best->{live_mb} = $minlive if defined $minlive;
     return $best if $phase ne 'C';
     my %common = (status => $best->{status}, reps => $n, out => $best->{out}, err => $best->{err},
                   wall => $best->{wall}, rc => $best->{rc});
@@ -733,7 +1449,7 @@ sub baseline {
     return $BASE{$phase} if $BASE{$phase};
     my $dir = "$OUT/_empty";
     if (!-d $dir) { make_path($dir); write_file("$dir/prog.pl", qq{print "ok\\n";\n}) }
-    my @chain = $phase eq 'R' ? ('T', 'C', 'R') : $phase =~ /^C[tf]$/ ? ('T', 'C') : ($phase);
+    my @chain = $phase eq 'R' ? ('T', 'Cc', 'R') : $phase =~ /^C[tf]$/ ? ('T', 'C') : ($phase);
     for my $p (@chain) {
         next if $BASE{$p} || ($p eq 'C' && $BASE{Ct});
         my @r = measure($p, $dir, 'base');
@@ -770,6 +1486,8 @@ for my $ax (@sel) {
     my %need = map { $_ => 1 } @phases;
     $need{T} = 1 if grep { /^(?:Ct|Cf|R)$/ } @phases;
     $need{C} = 1 if grep { /^(?:Ct|Cf|R)$/ } @phases;
+    my $compile_only = $need{R} && !$need{Ct} && !$need{Cf};     # s552s: Cc, not the text run
+    my $grow = grows($ax);                                         # s552s
     my (%res, %dead, @wrong);
     my $i = 0;
     while ($i < @sizes) {
@@ -793,6 +1511,14 @@ for my $ax (@sel) {
         for my $ph (qw(P T C R)) {
             next if !$need{$ph} || $dead{$ph};
             if ($ph =~ /^(?:C|R)$/ && ($dead{T} || !-s "$dir/prog.lisp")) { $dead{$ph} = 'after T'; next }
+            if ($ph eq 'C' && $compile_only) {                     # s552s: compile, do not run
+                unlink "$dir/prog.fasl";
+                my ($r) = measure('Cc', $dir, $n);
+                $res{Cc}{$n} = $r;
+                rawrow($ax, 'Cc', $n, $r);
+                $dead{C} = $r->{status} if $r->{status} ne 'ok';
+                next;
+            }
             if ($ph eq 'R' && ($dead{C} || !-s "$dir/prog.fasl")) { $dead{$ph} = 'after C'; next }
             my $key = $ph eq 'C' ? 'Ctotal' : $ph;
             if (my $p = predicted_too_big($res{$key} || {}, \@sizes, $i)) {
@@ -832,15 +1558,39 @@ for my $ax (@sel) {
             my $t = $res{T}{$n};
             push @sizes, 2 * $n if $t && $t->{status} eq 'ok' && $t->{cpu} < 10 && $t->{rss_mb} < 500;
         }
+        # s552s: a data / retention axis grows until its run is measurable
+        # (PCL net 1 s and perl net 0.1 s) or long (PCL net 15 s, perl 30 s).
+        if ($grow && $i == $#sizes && @sizes < $opt{'grow-max'} && $res{R}{$n} && $res{R}{$n}{status} eq 'ok') {
+            my $rn = $res{R}{$n}{cpu} - baseline('R')->{cpu};
+            my $pn = $res{perl}{$n}{cpu} - baseline('perl')->{cpu};
+            my $more = ($rn < 1.0 || $pn < 0.1) && $rn < 15 && $pn < 30;
+            $more = 0 if $ax->{max} && 2 * $n > $ax->{max};
+            push @sizes, 2 * $n if $more;
+        }
         $i++;
     }
     next if !$res{perl};
     $dead{Ct} = $dead{Cf} = $dead{C} if $dead{C};
+    # s552s: the window of the exponents -- a grown axis' last three sizes
+    my @okR = grep { $res{R}{$_} && $res{R}{$_}{status} eq 'ok' } @sizes;
+    my @win = $grow && @sizes > 3 ? @sizes[-3 .. -1] : @sizes[0 .. 2];
+    @win = @okR[-3 .. -1] if $grow && @okR >= 3 && grep { !$res{R}{$_} || $res{R}{$_}{status} ne 'ok' } @win;
+    my @rflags;
     for my $ph (qw(P T Cf Ct R)) {
         next if !grep { $_ eq $ph } @phases;
-        report_row($ax, $ph, \@sizes, $res{$ph} || {}, \@wrong, $dead{$ph});
+        my @f = report_row($ax, $ph, \@sizes, $res{$ph} || {}, \@wrong, $dead{$ph},
+                           win => \@win, ($ph eq 'R' ? (ref => $res{perl}) : ()));
+        push @rflags, @f if $ph eq 'R';
     }
-    report_row($ax, 'perl', \@sizes, $res{perl}, [], undef) if grep { $_ eq 'R' } @phases;
+    if (grep { $_ eq 'R' } @phases) {                                            # s552s
+        report_row($ax, 'perl', \@sizes, $res{perl}, [], undef, win => \@win);
+        push @rflags, report_ratio($ax, \@sizes, $res{R} || {}, $res{perl}, \@win);
+        push @rflags, report_live($ax, \@sizes, $res{R} || {}, \@win);
+        my @real = grep { !/^\(/ } @rflags;
+        if ($opt{sprof} && @okR && ($opt{'sprof-all'} || @real)) {
+            sprof_r($ax, "$OUT/$ax->{name}/$okR[-1]", $okR[-1]);
+        }
+    }
     report_emit($ax, \@sizes, $res{E}) if $opt{emit} && $res{E};                  # s552q
     split_t($ax, \@sizes, $res{T}) if $opt{split} && $res{T};                      # s552q
     if ($opt{sample} && $res{T}) {
@@ -860,18 +1610,9 @@ sub kexp {
     return sprintf '%.2f', log($v4 / $v1) / log($f);
 }
 
-sub report_row {
-    my ($ax, $ph, $sizes, $r, $wrong, $dead) = @_;
-    my $b = baseline($ph);
-    my (@t, @m, @flags);
-    for my $n (@$sizes) {
-        my $x = $r->{$n};
-        if (!$x) { push @t, '-'; push @m, '-'; next }
-        if ($x->{status} ne 'ok') { push @t, $x->{status}; push @m, sprintf('%.0f', $x->{rss_mb}); push @flags, "$x->{status}\@$n"; next }
-        push @t, sprintf('%.2f', $x->{cpu});
-        push @m, sprintf('%.0f', $x->{rss_mb});
-    }
-    my ($n1, $n2, $n4) = @$sizes;
+# The exponents of one row over the window (n1, n2, n4), net of the baseline.
+sub kpair {
+    my ($r, $b, $n1, $n2, $n4) = @_;
     my ($kt, $km) = ('-', '-');
     my $ok = sub { my $n = shift; defined $n && $r->{$n} && $r->{$n}{status} eq 'ok' };
     my $net = sub { my ($n, $k) = @_; my $v = $r->{$n}{$k} - $b->{$k}; $v < 0 ? 0 : $v };
@@ -882,9 +1623,33 @@ sub report_row {
         $kt = kexp($net->($n1, 'cpu'), $net->($n2, 'cpu'), $n2 / $n1, 0.03) . '*';
         $km = kexp($net->($n1, 'rss_mb'), $net->($n2, 'rss_mb'), $n2 / $n1, 3) . '*';
     }
-    for my $k ([$kt, 'TIME'], [$km, 'MEM']) {
+    return ($kt, $km);
+}
+
+# s552s: %o = (win => [n1, n2, n4] -- the exponents' window (a grown axis:
+# its last three sizes), ref => perl's results for an R row: R is flagged
+# only where its exponent is at least 0.3 above perl's (both quadratic is
+# perl's own shape: a `-control` axis)).  Returns the flags.
+sub report_row {
+    my ($ax, $ph, $sizes, $r, $wrong, $dead, %o) = @_;
+    my $b = baseline($ph);
+    my (@t, @m, @flags);
+    for my $n (@$sizes) {
+        my $x = $r->{$n};
+        if (!$x) { push @t, '-'; push @m, '-'; next }
+        if ($x->{status} ne 'ok') { push @t, $x->{status}; push @m, sprintf('%.0f', $x->{rss_mb}); push @flags, "$x->{status}\@$n"; next }
+        push @t, sprintf('%.2f', $x->{cpu});
+        push @m, sprintf('%.0f', $x->{rss_mb});
+    }
+    my @win = $o{win} ? @{ $o{win} } : @$sizes[0 .. 2];
+    my ($kt, $km) = kpair($r, $b, @win);
+    my ($pkt, $pkm) = $o{ref} ? kpair($o{ref}, baseline('perl'), @win) : ('-', '-');
+    for my $k ([$kt, 'TIME', $pkt], [$km, 'MEM', $pkm]) {
         my ($v) = $k->[0] =~ /^([0-9.]+)/;
-        push @flags, "$k->[1] k=$v" if defined $v && $v > 1.3;
+        next if !defined $v || $v <= 1.3;
+        my ($pv) = $k->[2] =~ /^([0-9.]+)/;
+        if (defined $pv && $v - $pv < 0.3) { push @flags, "($k->[1] k=$v like perl's $pv)"; next }
+        push @flags, "$k->[1] k=$v" . ($o{ref} ? " (perl $k->[2])" : '');
     }
     push @flags, map { "WRONG $_" } @$wrong;
     push @flags, "stopped: $dead" if $dead && !grep { /^\Q$dead\E\@/ } @flags;
@@ -893,6 +1658,102 @@ sub report_row {
         $ax->{name}, $ph, $sz, join('/', @t), $kt, join('/', @m), $km, join('; ', @flags);
     print $line;
     push @TABLE, [$ax->{name}, $ax->{group}, $ph, $sz, join('/', @t), $kt, join('/', @m), $km, join('; ', @flags), $ax->{desc}];
+    return @flags;
+}
+
+# s552s: the RATIO row of an R axis -- PCL's net CPU and net peak RSS over
+# perl's at each size, and how much the ratio grew over the window: a constant
+# ratio is the speed program's business, a ratio that GROWS is this review's
+# (flagged at x1.6 over the window, i.e. an exponent 0.34 above perl's, when
+# PCL's net run at the top size is at least 0.2 s / its net memory 30 MB).
+sub report_ratio {
+    my ($ax, $sizes, $r, $p, $win) = @_;
+    my ($br, $bp) = (baseline('R'), baseline('perl'));
+    my (%rt, %rm, @flags);
+    for my $n (@$sizes) {
+        next if !$r->{$n} || $r->{$n}{status} ne 'ok' || !$p->{$n};
+        my ($rc, $pc) = ($r->{$n}{cpu} - $br->{cpu}, $p->{$n}{cpu} - $bp->{cpu});
+        my ($rmm, $pm) = ($r->{$n}{rss_mb} - $br->{rss_mb}, $p->{$n}{rss_mb} - $bp->{rss_mb});
+        $rt{$n} = [$rc < 0 ? 0 : $rc, $pc >= 0.01 ? $rc / $pc : undef];
+        $rm{$n} = [$rmm < 0 ? 0 : $rmm, $pm >= 2 ? ($rmm < 0 ? 0 : $rmm) / $pm : undef];
+    }
+    my ($n1, $n4) = ($win->[0] // 0, $win->[2] // $win->[1] // 0);
+    my $grow = sub {
+        my ($h, $floor) = @_;
+        return '-' if !$h->{$n1} || !$h->{$n4} || !defined $h->{$n1}[1] || !defined $h->{$n4}[1] || $h->{$n1}[1] <= 0;
+        my $g = $h->{$n4}[1] / $h->{$n1}[1];
+        return sprintf('x%.2f', $g) . ($h->{$n4}[0] >= $floor ? '' : '(small)');
+    };
+    my ($gt, $gm) = ($grow->(\%rt, 0.2), $grow->(\%rm, 30));
+    push @flags, "RATIO $gt" if $gt =~ /^x([0-9.]+)$/ && $1 >= 1.6;
+    push @flags, "MEMRATIO $gm" if $gm =~ /^x([0-9.]+)$/ && $1 >= 1.6;
+    my $fmt = sub { my ($h, $n) = @_; return '-' if !$h->{$n} || !defined $h->{$n}[1]; sprintf '%.1f', $h->{$n}[1] };
+    my $sz = join '/', @$sizes;
+    my ($t, $m) = (join('/', map { $fmt->(\%rt, $_) } @$sizes), join('/', map { $fmt->(\%rm, $_) } @$sizes));
+    printf "%-20s %-5s %-17s %-26s %-7s %-26s %-7s %s\n", $ax->{name}, 'R/pl', $sz, $t, $gt, $m, $gm, join('; ', @flags);
+    push @TABLE, [$ax->{name}, $ax->{group}, 'R/perl', $sz, $t, $gt, $m, $gm, join('; ', @flags), 'PCL net / perl net; the growth over the window'];
+    return @flags;
+}
+
+# s552s: the LIVE heap after a full GC at the end of the run (Rlive), net of
+# the one-line program's: a retention axis' loop keeps constant live data, so
+# a live heap that grows with N is a leak (flagged at 4 MB net and x2 over the
+# window).  Printed for every retention axis and for a data axis that grows.
+sub report_live {
+    my ($ax, $sizes, $r, $win) = @_;
+    my $b = baseline('R');
+    return () if !defined $b->{live_mb};
+    my %net;
+    for my $n (@$sizes) {
+        next if !$r->{$n} || $r->{$n}{status} ne 'ok' || !defined $r->{$n}{live_mb};
+        my $v = $r->{$n}{live_mb} - $b->{live_mb};
+        $net{$n} = $v < 0 ? 0 : $v;
+    }
+    my ($n1, $n4) = ($win->[0] // 0, $win->[2] // $win->[1] // 0);
+    return () if !defined $net{$n1} || !defined $net{$n4};
+    my $k = kexp($net{$n1}, $net{$n4}, $n4 / $n1, 1);
+    my @flags;
+    push @flags, sprintf('LIVE +%.1f MB', $net{$n4}) if $net{$n4} >= 4 && $net{$n4} >= 2 * ($net{$n1} > 0.5 ? $net{$n1} : 0.5);
+    return () if !@flags && $ax->{group} ne 'retention';
+    my $sz = join '/', @$sizes;
+    my $m = join('/', map { defined $net{$_} ? sprintf('%.1f', $net{$_}) : '-' } @$sizes);
+    printf "%-20s %-5s %-17s %-26s %-7s %-26s %-7s %s\n", $ax->{name}, 'Rlive', $sz, '-', '-', $m, $k, join('; ', @flags);
+    push @TABLE, [$ax->{name}, $ax->{group}, 'Rlive', $sz, '-', '-', $m, $k, join('; ', @flags), 'live heap MB after a full GC at the end, net'];
+    return @flags;
+}
+
+# s552s: SBCL's statistical profiler on the fasl of one size (--sprof cpu |
+# alloc | both): the flat report (self, total, cumulative) to sprof-MODE.txt
+# beside the case, and its lines over 2 % of self time on stdout.  The
+# function a finding names is read from here.
+sub sprof_r {
+    my ($ax, $dir, $n) = @_;
+    for my $mode ($opt{sprof} eq 'both' ? qw(cpu alloc) : ($opt{sprof})) {
+        my $rep = "$dir/sprof-$mode.txt";
+        unlink $rep;
+        my $r = run_child(cmd => [@SBCL, '--eval', '(require :sb-sprof)',
+                                  '--eval', qq{(sb-sprof:with-profiling (:max-samples 400000 :mode :$mode :sample-interval 0.005 :report nil) (load "$dir/prog.fasl"))},
+                                  '--eval', qq{(with-open-file (o "$rep" :direction :output :if-exists :supersede) (sb-sprof:report :type :flat :max 60 :stream o))}],
+                          cwd => $dir, env => { PCL_MEM_CAPPED => 1, PCL_CACHE_DIR => "$OUT/pcl-cache" },
+                          out => "$dir/sprof.out", err => "$dir/sprof.err", base => "$dir/sprof");
+        print "# sprof $mode $ax->{name} N=$n ($r->{status}, cpu $r->{cpu} s): $rep\n";
+        my (@rows, $else);
+        for (split /\n/, slurp($rep)) {
+            print "#   $_\n" if /^\s*Number of samples/;
+            $else = $1 if /^\s*\d+\s+([0-9.]+)\s+elsewhere/;
+            push @rows, [$1, $2, $3] if /^\s*\d+\s+\d+\s+([0-9.]+)\s+\d+\s+([0-9.]+)\s+\d+\s+[0-9.]+\s+\S+\s+(.*)$/;
+        }
+        my $k = 0;
+        for (grep { $_->[0] >= 2 } @rows) { printf "#   self %5.1f%%  total %5.1f%%  %s\n", @$_; last if ++$k >= 12 }
+        print "#   (elsewhere: $else % -- samples in no known function: foreign code, a copy routine)\n" if $else && $else >= 5;
+        # the runtime's own functions by INCLUSIVE share (where the self time is
+        # in SBCL internals or "elsewhere", this names the PCL function that asked)
+        $k = 0;
+        for (sort { $b->[1] <=> $a->[1] } grep { $_->[2] =~ /^pcl:|%p|^\(.*pcl::/ && $_->[1] >= 5 } @rows) {
+            printf "#   total %5.1f%%  self %5.1f%%  %s\n", $_->[1], $_->[0], $_->[2];
+            last if ++$k >= 8;
+        }
+    }
 }
 
 sub rawrow {
