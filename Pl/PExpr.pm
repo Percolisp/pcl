@@ -6460,9 +6460,18 @@ sub _is_paren_list_term {
 # (`Parser2::_rewrite_bareword_stmt` -> `p-bareword-value`): call the sub if one
 # exists at that name, else answer perl's string.  Both outcomes are perl's.
 #
+# An UNQUALIFIED name asks the image too, in `no strict subs` code (s552c,
+# #6695): #266's measured cases -- `print "x=", nosuch;`, `@ISA = (Exporter)`
+# -- still print their text (no sub of that name exists at run time), and a
+# sub an import installs at BEGIN through a glob, which no table here sees
+# (Types::Standard's `Bool`), is CALLED in a list element / a hash or anon
+# constructor value / a call argument / `print`'s and `return`'s list / a
+# binary operand, as the lone scalar position (#6148) already called it:
+# `has x => (isa => Bool)` under a `use Moo` the unit cannot see turn strict
+# on handed Moo the string "Bool".  Under `use strict subs` the call reading
+# is unchanged (_image_answers_bareword answers no).
+#
 # What stays a STRING, and why:
-#   * an UNQUALIFIED name — #266's measured ruling; the corpus depends on
-#     `print "x=", nosuch;` and `@ISA = (Exporter)` reading as text;
 #   * `not-yet` — POSITIVE knowledge that this file declares the name BELOW, so
 #     perl provably does not know it here either;
 #   * a word autoquoted by the operator to its right, `=>` and `->`, which perl
@@ -6521,8 +6530,8 @@ sub _image_bareword_token {
 sub _mark_unplaceable_bareword {
   my ($self, $tok, $name, $verdict, $next_op) = @_;
   if ($verdict eq 'no'
-      && $name =~ /::[^\W\d]\w*\z/
-      && !(defined $next_op && ($next_op eq '=>' || $next_op eq '->'))) {
+      && !(defined $next_op && ($next_op eq '=>' || $next_op eq '->'))
+      && ($name =~ /::[^\W\d]\w*\z/ || $self->_image_answers_bareword($tok))) {
     $tok->{_bareword_runtime} = 1;
     return;
   }

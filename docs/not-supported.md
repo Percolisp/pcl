@@ -2125,12 +2125,17 @@ declared above it, no import the export scan reads, no constant) asks the
 IMAGE at run time (`p-bareword-value`, s550a #6148: it used to die "Undefined
 subroutine" for an ALL-CAPS word or one with no operator before it), so the
 first line CALLS `is_mini` (a sub that exists by the time the line runs) and
-prints nothing.  A mixed-case word after a separator or an operator is read as
-its string without asking (#266's ruling), so `Wq` above is the string where
-perl calls the glob-installed sub.  The ordinary cases agree: a sub declared
-above, a `use` whose exports are readable, a constant, a word no sub ever
-names (`use Class::Constant ZERO, ONE;`, `my @x = (FOO, BAR)`, `my $y =
-Foo;`).  The same question in a FILEHANDLE slot (listed s550e, rare): with
+prints nothing.  Since s552c (#6695) a word in ANY value position asks -- a
+list element, an operator's operand, a call argument -- so `Wq` above is
+called as perl calls it, and so is a sub an import installs at BEGIN through
+a computed glob (`has x => (isa => Bool)`, Mojo's `$min - steady_time`).  The
+other side of the same question: a sub installed at RUN time ABOVE the line
+(`*rt = sub { ... }; my @l = (1, rt);`) is called where perl, which compiled
+the line before the glob was assigned, gives `"rt"`.  The ordinary cases
+agree: a sub declared above, a `use` whose exports are readable, a constant,
+a word no sub ever names (`use Class::Constant ZERO, ONE;`, `my @x = (FOO,
+BAR)`, `my $y = Foo;`, `print "x=", nosuch;`).  The same question in a
+FILEHANDLE slot (listed s550e, rare): with
 `sub FH { ... }` defined, perl compiles `open(FH, "<", $f)` as a CALL of `FH` (the handle is the
 name the sub returns) and a later `<FH>` reads nothing; PCL opens the bareword handle `FH`.
 
@@ -2138,8 +2143,9 @@ name the sub returns) and a later `<FH>` reads nothing; PCL opens the bareword h
 of perl's single pass that a whole-unit parse cannot replay
 (`docs/static-parse-limits-review-s512.md`); listed by the census rule (rare:
 a sub defined by a run-time `require` of a file named as a bareword, or
-installed through a glob and spelled in mixed case after a comma).  Probes:
-`scratch` of s550a, `m2/k01.pl` and `m2/d02.pl` (perl 5.40.3).
+installed through a glob at run time above a no-strict line that names it).
+Probes: `scratch` of s550a, `m2/k01.pl` and `m2/d02.pl`; s552c's
+`p/m6/brk1.pl` (32 positions; row 28 is the run-time glob) (perl 5.40.3).
 
 <a id="ns-version-vstring-literal"></a>
 ## `version->new` of a v-string LITERAL keeps no original text (s550a, listed)
@@ -2351,15 +2357,19 @@ filehandle and prints nothing -- a computed `()` constant (`BEGIN { my $n =
 same mechanism, a sub the compiler KNOWS (`sub T { "t(@_)" } print T + 1,
 "\n";`: perl `t(1 \n)`; `sub ZZ ($) { $_[0] * 2 } print ZZ 4, 5;`: perl 85);
 the print slot asks only whether a declared name is a `()` TERM (#6500);
-(2) under `no strict`, a LOWERCASE unknown word used as a term before a comma
-compiles to a string where perl calls the generated constant -- a module
-whose `import` installs `*{"${caller}::$n"} = sub () { length $n }` for each
-name it is given, then `use My::Gen qw(abc defgh); print defgh, "\n";` prints
-`defgh` (perl 5) -- the harmless class does not hold for it (#6501); (3) a call
+(2) READ since s552c (#6695): under `no strict` a LOWERCASE unknown word
+used as a term before a comma asks the image like every value-position
+bareword, so `use My::Gen qw(abc defgh); print defgh, "\n";` (an `import`
+that installs `*{"${caller}::$n"} = sub () { length $n }`) prints 5 as perl
+does (#6501's shape; `abc + 0` is still the announced `abc(+0)`); (3) a call
 BETWEEN a BEGIN-time `()` alias and a later named definition of the same name
 -- `BEGIN { *V = sub () { 5 } } my @a = (V + 1, "x"); sub V { "v(@_)" }` --
 is parsed as perl parses it (the term), but perl INLINED the constant at that
 call and PCL calls the sub, redefined by then: `1 x`, perl `6 x` (#6502).
+(4) a unary minus on such a word -- `BEGIN { my $n = "Num"; *{"main::$n"} =
+sub () { 40 } } my $x = -Num;` -- is the string `"-Num"` even under `use
+strict` (PPI's one-token `-WORD`; the compiler's `-WORD` rule asks no image),
+where perl gives -40 (#6698).
 **Read since s551e (#6503):** a literal eval text of `sub NAME (PROTO) {...}`
 definitions in a BEGIN body declares them (`BEGIN { eval "sub HAS () { 1 }" }
 my $h = HAS + 1;` is 2; ir-spec 9.3c).  **Announced, not read (rare,

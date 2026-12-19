@@ -45,7 +45,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 64;
+plan tests => 66;
 
 sub run_cl {
     my ($code) = @_;
@@ -563,3 +563,41 @@ test_cl('the image keeps calls, contexts, labels and handles',
   . qq{opendir(DH, ".") or die; my \@e = readdir(DH); closedir(DH);\n}
   . qq{print "n=\$n \$p", (\@e > 1 ? "dir" : "nodir"), " ", eval q{ (-e NOPE_FH) ? 1 : 0 }, "\\n";},
     "import: 7 above t\nscalar list\nn=3 piped\ndir 0\n");
+
+# ── s552c (#6695): an unplaceable LOWER- / mixed-case bareword in a VALUE position asks the IMAGE too ──
+# Under `no strict subs` a sub that an import installs at BEGIN through a glob
+# with a computed name (Types::Standard's `Bool`) is invisible to every table
+# here; the lone scalar (`my $s = Bool`, #6148) and `(Bool)` alone already asked
+# the image, every other value position -- a list element, a hash / anon
+# constructor value, a call argument, `return`'s list, a binary operand --
+# emitted the STRING (`has x => (isa => Bool)` under a `use Moo` gave Moo
+# "Bool").  ONE place: _mark_unplaceable_bareword, which both value sites of
+# handle_subcalls pass.  Probed 5.40.3; INVERSE: on 928daf3d row 65 prints the
+# names ("isa Bool Str ...", "a Pair").  Row 66 holds what it could break: a word
+# no sub names stays its text (`Nosuch`, `-Nosuch2`, `lc_word`), the left of
+# `=>` and a hash subscript are never calls, a sub defined LATER is the string,
+# constants stay calls, a label stays a label; its lowercase `pipe(rd, wr)`
+# also fails on the base (the handle slots got literal strings and read
+# nothing; the image form reaches the handle reader as the strict call form does).
+test_cl('a BEGIN-installed sub in a no-strict list element, hash value, call argument, return list, operand is called (#6695)',
+    <<'PROG', "isa T<Bool> T<Str> T<Bool> T<Bool> T<Bool> T<Str> T<Bool> T<Str> a 1 2\ncall: T<Bool>|T<Str> ret: T<Bool>|2 op: T<Str>!\n");
+BEGIN { for my $n (qw(Bool Str)) { my $v = "T<$n>"; *{"main::$n"} = sub () { $v } } }
+BEGIN { my $n = "Pair"; *{"main::$n"} = sub { (1, 2) } }
+sub f { join "|", @_ }
+my @x = (isa => Bool); my %h = (isa => Bool, is => 'ro'); my $r = { isa => Bool }; my $a = [Bool, Str];
+my ($p, $q) = (Bool, Str); push @x, Str; my @l = (a => Pair);
+print "@x $h{isa} $r->{isa} @$a $p $q @l\n";
+print "call: ", f(Bool, Str), " ret: ", f(sub { return (Bool, 2) }->()), " op: ", Str . "!", "\n";
+PROG
+test_cl('no-strict words no sub names, fat-comma keys, subscripts, later subs, constants, labels keep their readings (#6695)',
+    <<'PROG', "Nosuch|1|-Nosuch2 Bool 5 1|later 1|5|6 p\nn=2 lc_word|Other\n");
+BEGIN { my $n = "Bool"; *{"main::$n"} = sub () { "T" } }
+sub f { join "|", @_ }
+my @a = (Nosuch, 1, -Nosuch2); my %k = (Bool => 1); my %s = (Bool => 5);
+my @d = (1, later); sub later { "L" }
+use constant K => 5; sub K2 () { 6 }
+pipe(rd, wr) or die; syswrite(wr, "p\n"); close(wr); my $got = <rd>; close(rd);
+my $n = 0; OUT: for my $i (1, 2) { $n++; next OUT }
+print f(@a), " ", join(",", keys %k), " $s{Bool} ", f(@d), " ", f(1, K, K2), " $got";
+print "n=$n ", f(lc_word, Other), "\n";
+PROG

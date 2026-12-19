@@ -1038,8 +1038,19 @@ resolves the referent, and `is-ref` on the wrapper is its only discriminator:
 - **The same `(p-bareword-value "NAME")` is emitted for a PACKAGE-QUALIFIED
   bareword used as a VALUE that the compiler could not place** (normative,
   s492a, task #1996).  A bareword in operator context — after `,`, after `=`,
-  before a binary operator — reads as its own text under `no strict subs`, and
-  that is right for an UNQUALIFIED name the compiler does not know.  It is not
+  before a binary operator — reads as its own text under `no strict subs`
+  when no sub of that name exists, and since s552c (task #6695) an UNQUALIFIED
+  name the compiler does not know asks the image there too: a sub an import
+  installs at BEGIN through a glob with a computed name (Types::Standard's
+  `Bool`) is invisible to every table, and `(isa => Bool)` handed the string
+  to Moo where perl calls `Bool` -- so EVERY value position (a list element,
+  a hash or anon-constructor value, a call argument, `print`'s and `return`'s
+  list, a binary operand) is `(p-bareword-value "NAME")`, the one emission the
+  lone scalar position (#6148) already had (ONE place:
+  `PExpr::_mark_unplaceable_bareword`, which both value sites of
+  `handle_subcalls` pass).  A word no sub names still prints its text
+  (`print "x=", nosuch;`, `@ISA = (Exporter)`); `use strict subs` units keep
+  the call reading, byte-identical.  It is not
   right for a qualified one: no compile-time table crosses a `use`
   (`declared_subs` is this file's subs; the prototype table is keyed by the
   BARE name and carries only what the export scan could read -- though the
