@@ -2,6 +2,64 @@
 
 Append new entries at the top. One section per session.
 
+## Session s552b (Opus agent, 2026-12-19 ~01:00 .. ~10:00, launched by the reviewing session s552) -- the head of the CPAN-D census, five members: `local @a = ($ref)` (#6620), the raw-topic licence vs a call (#6641, #6660), `use M VERSION -word` (#6644), utf8 turned on by a module's import (#6638), a non-scalar seam shadow (#6643); generation v2-20600; rebased three times (main 390ae645; c23e4115 = MAIN-READY-149, s551c; d2b5f0da = MAIN-READY-150, s552a)
+
+**Member 1 (#6620): `local @a = LIST` stores LIST as `@a = LIST` does.**  `p-copy-array` / `p-copy-hash`
+(cl/pcl-runtime.lisp) bind a fresh container filled by the assignment's own walk (`p-array-fill` /
+`p-hash-fill`, rule 11): one scalar -- a reference included -- is one element, never its referent's
+contents, and a blessed source's copy is a plain container.  Callers: Parser2 `_local_solo_binding`, the
+self-referential `my`, v1's two local paths.  Probe table 25 shapes: tree = perl (base wrong on 9).
+Guards: local-list-assign-01.t rows 25-29 (fail on bb622291).
+
+**Member 2 (#6641, #6660): a call or a readline withdraws the raw-topic licence.**  ONE predicate
+(`_topic_raw_tokens_ok`): a `->` that calls code (`_topic_arrow_calls`: anything but a subscript or a
+postfix deref of data), an `&` call, a readline token, and the same inside an interpolation
+(`_topic_raw_interp_ok` through `Pl::InterpScan`; a refused scan refuses).  Probes: the 60 allowlisted
+words as method names (base 60 wrong, tree 0); 21 shapes tree = perl = `PCL_OPT=-raw-topic`; a call-free
+body keeps `p-foreach-range-raw`.  Guards: passes-01.t rows 30-32.  COST: micro rows, base c23e4115 vs tree, median of 10 (the loop timed inside the program): an allowlisted-name method call in a range loop +14.2 % per iteration (70.4 -> 80.4 ns), the same through `"x@{[ $o->m ]}"` +8.7 %, one `my $l = <$fh>` per iteration +8.8 %, a `while (defined(my $l = <$fh>))` at end of file +1.0 % -- the readline refusal stays as wide (a readline can call code: a tied READLINE; ruled s552); no bench-exec row (0 of 77), no corpus or lib/ topic loop changes emission.  Member 1 is faster: `local @g = (1, 2, 3, $_[0])` -19.5 % a call.
+
+**Member 3 (#6644): `use MODULE VERSION -word`.**  `Pl::Parser::use_module_version_token` reads what is
+written against the number's text (toke.c `S_force_version`): white space, `;`, `{`, `}` or the end make it
+the VERSION; a comma or `=>` an import argument.  Probe 21 lines: tree = perl but `no M 1.2 -foo`
+(ns-no-module-unimport, base too).  Guard: feature-pragma-01.t row 48.  Found: the branch's PPI lexes `use
+M 1.2 -w` as a binary minus (rule 13: ppi-upstream-bugs §82, ppi-bug-report.t 733-735, #6661, rare).
+
+**Member 4 (#6638): a module's import that turns utf8 on.**  The import-effects reader reads `require utf8;
+utf8->import` and its spellings, a `$_->import for qw(... utf8)` loop (`_import_loops_unrolled`, a text
+rewrite: its comment and ir-spec say what it cannot see) and one no-argument delegate (Test2::V0 ->
+Test2::Plugin::UTF8); `parse` re-reads a high-byte source decoded when one of its `use` statements turns
+utf8 on (`_read_unit`, `_utf8_import_reread`); a string eval's site counts it (`_utf8_import_regions`).
+Probe table 25 rows: tree = perl on 20, base wrong on 13 of them; THE COST: 4 rows right on base are
+wrong now (`no utf8` after the `use`, `{ use M; }`, `-no_utf8`, a conditional import: listed).  Population:
+3 of 11,647 files flip, all CPAN-D Parallel-Subs (Test2::V0).  Guards: utf8-source-01.t rows 62-63.
+
+**Member 5 (#6643): a non-scalar seam shadow is renamed.**  `_gate_seam_my_shadow` sends `my @a` / `my %h`
+to the container blocker and `_rename_binding` renames it; a form that still cannot be renamed (a `${x}` /
+`$#{a}` code brace) drops the STATEMENT (`_seam_shadow_drop`) instead of the file.  Probe table 43 rows:
+tree = perl on 34 (6 brace drops, 3 of #6663, base too); the reviewing session's own 14 groups = perl.
+Guards: rename-binder-01.t row 19, drop-die-01.t row 14.
+
+**The bars.**  Members 1-2 targeted gate 28 files / 1,506 rows, members 3-5 23 / 1,252 (`PASS`).  On the -149
+rebase (c23e4115): corpus-diff IDENTICAL over 111 files (silent drops 5), lib 54 SAME, ir-host-leak 31, ir-conform
+337 / 0 / 8 known / 0 stale, drop census 17 / 78 = blessed, gate-SET scan 638 files base vs tree: diff empty; the
+sweep TOTAL passing 18,842 -> 18,842, GATE clean, 0 new / 0 fixed (the same two unstable rows as every sweep, magic.t
+110 and method.t 96); the 14 named companion files (+ perl's lib/utf8.t) the same verdict and counts base vs tree;
+EVERYDAY 116 -> 116 (the second run), ROSETTA 626 -> 626, buckets 0; **THE ONE whole CPAN-D run, exclusive and
+confined: 38 -> 41 of 94 distributions, files 188 -> 193 of 372 (M 10 -> 12, O 28 -> 29)**, six cause rows left by
+edit.  Its App-supertouch TIMEOUTs are a fresh tree's cold module cache (Test2::V0's 127-module closure, 90-124 s
+cold, against the 60 s clock; the base times out the same way; warm, the tree gives both baseline verdicts in 3-5 s):
+#6666 filed, rosetta-plan 10c.  On the -150 rebase (d2b5f0da, s552a): corpus-diff IDENTICAL and lib 54 SAME again,
+targeted gate 52 files / 2,666 rows `PASS`, the p3 / p4 tables as before, member 3 with the flag off and on = perl,
+everyday 116; `docs/ir-op-inventory.tsv` regenerated (member 1's two docstrings).  The full gate ran on the final sha (its line is in the batch report and STOP file).  Member 4
+costs no measurable transpile time (a high-byte file without `use utf8`: 0.296 -> 0.290 s, median of 5).
+
+
+**Found and filed (ids 6660-6666)**: #6660 (the readline face of #6641, fixed as member 2), #6661 (the branch's PPI
+lexes `use M 1.2 -w` as a binary minus; rule 13 logged; rare), #6662 (the `brace-deref` refusal is obsolete: the
+cleanup at its four call sites, measured; rare, loud), #6663 / #6664 / #6665 (rare silent wrongs, base too, each with
+its `ns-` entry), #6666 (TOOLING: a CPAN-D run on a cold confined cache).  The two rows the sweep prints as unstable
+at every run were read and left (magic.t 110, method.t 96).
+
 ## Session s552a (Opus agent, 2026-12-18 ~23:5x .. 2026-12-19 ~08:40, launched by the reviewing session s552) -- `--ask-perl-about-imports`: the opt-in second source of parse facts (#2610, the owner's ruling), its flag and caches, the detector names it; what it is worth measured with the flag on; no generation bump
 
 **Member 1: the question and its answer.**  THE PREDICATE is `Pl::Parser::use_unresolved_reason` -- the one place the static reading gives up, read from what it DID: how the ONE resolver (`_extract_module_prototypes`) answered the module (%_module_how: skip list / no file -- unless the unit defines that package itself / shim / facts overlay / file) and the words the ONE merge (`_merge_module_prototypes`, now returning them) imported nothing for, plus a module whose own package defines `import`.  Both readers of a `use` line (v1's in-stream branch, Parser2's pre-merge and its import-directive path) call ONE new method, `merge_use_facts`.  The child (Pl/AskPerl.pm): `$^X -e` with the program's base library dirs and the literal `use lib` lists above the line (one `use lib` per list, perl's order), never PCL's shim lib/ (#6308), `package PCL::AskPerl::Scratch; <the line>`, then a BEGIN that writes every CODE slot with its `prototype()` and every new %INC file to an answer file; STDIN /dev/null, STDOUT /dev/null, STDERR to a file, its own process group killed at `$TIMEOUT` (10 s).  The answer is an Environment of `sub NAME (PROTO)` records merged AFTER the static facts, sited just BELOW the line (`use_reg_site_below`: perl compiles the whole statement before the import runs, so a bareword in the line's own list stays a string -- the first version sited it AT the line and the CPAN-R run with the flag caught it: Class-Constant's tests died "Undefined subroutine &main::ZERO"; guard row in detect-01.t, fixture Pl/t/lib/AskPerlNamed.pm) (perl wins; disagreements counted in PCL_ASK_PERL_LOG with both prototypes).  The static imports are still sited AT the line: a bareword in a `use` line's own list that the line imports is called there (`use POSIX floor, ceil;` without strict dies "Undefined subroutine &main::floor"; perl passes strings) -- LISTED, ns-use-list-barewords (moving them is one switch but a default emission change).  Perl cannot answer: ONE stderr line `PCL: --ask-perl-about-imports: perl could not answer for `use M` at FILE line N: <why>; the static reading stands`.  Modules the program loads: their transpiles run with the same environment, so their `use` lines are asked too.  A run-time eval text: asked as for a file when the module is on the program's -I / PERL5LIB / perl's own dirs; one found only through the program's run-time @INC is not found by the eval's transpile (static or asked) and the failure line of an eval's transpile is not shown -- LISTED (ns-begin-installed-parse).

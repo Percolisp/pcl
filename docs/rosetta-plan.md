@@ -1404,6 +1404,14 @@ drift pass (perl, confined, the 382 files) judged 10 files drifted, all of Algor
 printed another STDOUT line), so F = 382 - 10 and N = 94.  (Rosetta on the same tree just before: 626 of 650, buckets
 0.)  Under kind 3's first run (63 of 136, 46.3 %; files 58.6 %) by six points, and the files by eight (50.5 %).
 
+**A property of the instrument (s552b)**: the warm-up leg is what made that run read true.  On a fresh tree's COLD
+confined cache the first file that loads Test2::V0 is killed by its own 60 s clock inside the one-time compile of
+Test2::V0's closure (127 modules, 90-124 s cold; no single module), and a file killed mid-compile leaves the cache
+unfinished, so the next run is killed the same way: s552b's run (`41 of 94`, files 193 of 372, on `4aa2d5af`) read
+App-supertouch's two files as TIMEOUT, both baseline verdicts once warm.  The runner's own confine-warmup builds only
+the core; until it loads the admitted files' modules (#6666), a run on a fresh tree reads its TIMEOUTs against a warm
+re-run.
+
 **What it holds that the number hides**: (1) the 184 differing files are not 184 findings -- 20 are one
 distribution's (Getopt-Euclid) and one cause (#6630, the first load of a 48,605-line module), 18 are YAML's behind one
 source filter; (2) **25 of the 56 differing distributions stop at their first module load on two causes of core
