@@ -653,3 +653,25 @@
   control for feread3 / listcopy; then one rebase over -152 and -153, full gate), s552s.
 * NEXT BRIEF TO WRITE (when s552d has merged): the Mojolicious follow-up -- #6706 (a value-position `local`), #6485
   (18 CPAN-D files), #334 (4 files); with no stand-in 5 of 11 Mojolicious programs = perl.
+
+## 20:45  s552d MERGED = MAIN-READY-154 (code 250e4569; v2-20700 stays); s552h LAUNCHED
+* s552d: Socket names + ONE runtime table for the constants (#6701 stays open: macOS unproven), dup2,
+  Unicode::Normalize, IO::Handle::blocking (#2011), IO::Poll.  NO generation bump -- SETTLED BY TEST: a module
+  fasl's name carries `*pcl-runtime-identity*` (a content hash of the runtime source), so a changed `defun` needs no
+  bump (DECIDED "s552d").  #6635 #6646 #6647 #6700 #6702 #6703 #2011 closed.
+* MERGE GATE `merge-gate-154.log` END rc=0 20:36:07: **382 files / 13,167 rows PASS**, **ROSETTA 627** (was 626),
+  EVERYDAY 116 twice; both rows recorded.  CPAN-D 49 of 94, files 227 -> 230 of 372 (its whole run had no
+  `--record`: no history row; Mooish-Base base.t fails on a FIRST run only, #6710 -- warm it is 50 / 232).
+  `tools/t/rosetta-corpus.t`'s count moves 522 / 523 between runs on one tree (main's code, s545d's loop at 904).
+* **s552h LAUNCHED 20:30** (agent `a8c0568345e51bdf7`; brief `s552/s552h-prompt.md`; v2-21100 reserved; ids
+  6840-6859): #6485 (the WIDE measurement first), #334, #6709, #6708.  **NEXT BRIEF: s552i, the parser half**
+  (#6706 a value-position `local`, #6707 a class name whose last part is a constant of its module, #6592
+  `qw(no_plan)` as an import list, #1718 `/p`); v2-21200, ids 6860-6879.  h + i hold ALL FOUR ordinary silent wrongs.
+* THE OWNER ASKED about a shell "hanging" for 7 h under s552c: an orphaned polling loop of the agent (`until grep
+  'leg END'` on a BENCH leg's log, whose END line says `bench END`; then the worktree was removed).  Killed.  RULE
+  FOR ME: before `archive-wt.sh`, list the harness's child shells whose cwd is in the worktree (`readlink
+  /proc/PID/cwd`), not only a grep of command lines.  RULE FOR BRIEFS: wait for a leg with heavy.sh's own exit,
+  never by grepping its log for a line.
+* s552e (paused by the account limit 17:25 - 20:23): bench done; member 4's cost = +38 MB peak on a 400-sub first
+  run, +39 MB on a cold Moo (the worker's dirty pages), wall unchanged; rebased onto -152 clean; its four CPAN-D rows
+  TIMEOUT at 60 s (hypothesis: a cold cache under v2-20900; a 600 s re-run decides; a HANG would be the fork's).
