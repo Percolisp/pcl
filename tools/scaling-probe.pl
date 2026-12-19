@@ -1178,6 +1178,23 @@ dax('data-require-loaded', 'data', 50000, '`require Carp` N times (loaded after 
 my $c = @ARGV; for (1 .. __N__) { require Carp; $c++ }
 print "$c\n";
 P
+# the test harness (cl/pcl-test.lisp) on a big structure: a CPAN test's shape
+dax('data-test-is-deeply', 'data', 5000, '`is_deeply` of two equal arrays of N hash refs (Test::More)', <<'P');
+use Test::More;
+my @a = map { { k => $_, v => [$_] } } 1 .. __N__; my @b = map { { k => $_, v => [$_] } } 1 .. __N__;
+is_deeply(\@a, \@b, 'deep');
+done_testing();
+P
+dax('data-test-explain', 'data', 5000, '`explain` (Test::More\'s Dumper) of an array of N hash refs', <<'P');
+use Test::More;
+my @a = map { { k => $_ } } 1 .. __N__; my @e = explain(\@a);
+ok(scalar(@e) == 1, 'one string'); done_testing();
+P
+dax('data-test-many-oks', 'data', 20000, 'N/2 `ok` calls (a test file with N/2 tests)', <<'P');
+use Test::More;
+ok($_, "t$_") for 1 .. __N__ / 2;
+done_testing();
+P
 
 # --- memory retention: the loop's LIVE data is constant --------------------
 # the runtime's side tables keyed on a VALUE (a box, a hash, an array) and not
@@ -1629,6 +1646,13 @@ for my $ax (@sel) {
                 rawrow($ax, $ph, $n, $r);
                 next;
             }
+            # s552s: the axis' FIRST run warms the cache dir (a module or an
+            # extension the program first needs at run time is built into it
+            # once: data-str-unpack-all's first R was 6.5 s / 439 MB, its next
+            # size 0.6 s); the warm-up run is discarded.
+            run_child(cmd => (phase_cmd('R', $dir))[0], cwd => $dir, env => (phase_cmd('R', $dir))[1],
+                      out => "$dir/Rwarm.out", err => "$dir/Rwarm.err", base => "$dir/Rwarm")
+                if $ph eq 'R' && $i == 0;
             my @r = measure($ph, $dir, $n);
             if ($ph eq 'C') {
                 $res{$_}{$n} = shift @r for qw(Ct Cf);
