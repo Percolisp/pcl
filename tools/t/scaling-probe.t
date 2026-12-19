@@ -66,6 +66,21 @@ my @raw = do { open my $r, '<', "$out/raw.tsv" or die; <$r> };
 cmp_ok(scalar(grep { /^stmts-assign\tT\t/ } @raw), '==', 3, 'raw.tsv: one T row per size');
 ok(-s "$out/stmts-assign/12/prog.lisp", 'the emitted program is kept');
 
+# 3b. the RUN phase (Part 3, s552s): a data cell and a retention cell beside
+# perl -- the R / perl / R/pl rows, the live heap (Rlive, raw.tsv's last
+# column), no wrong answer.  --sizes keeps the sizes fixed (no growth).
+my $rout = tempdir(CLEANUP => 1);
+my $rres = `$^X $tool --axis data-push-shift,retain-eval-same --phase R --sizes 1000,2000,4000 --reps 1 --fence none --out "$rout" 2>&1`;
+is($?, 0, 'the R cells run end to end') or diag($rres);
+for my $row ('data-push-shift\s+R', 'data-push-shift\s+perl', 'data-push-shift\s+R/pl',
+             'retain-eval-same\s+R', 'retain-eval-same\s+Rlive') {
+    like($rres, qr{^$row\s+1000/2000/4000\s}m, "R phase: a `$row` line");
+}
+unlike($rres, qr/WRONG|PERL fails/, 'R phase: no wrong answer, no generator failure');
+my @rraw = do { open my $r, '<', "$rout/raw.tsv" or die; <$r> };
+cmp_ok(scalar(grep { /^data-push-shift\tR\t\d+\t.*\t[0-9.]+$/ } @rraw), '==', 3,
+       'raw.tsv: one R row per size, with its live heap');
+
 # 4. the population mode (section 4 of the brief): the shipped lib/ set
 my $pop = `$^X $tool --population lib --pop-tsv "$out/pop.tsv" 2>&1`;
 is($?, 0, 'population mode runs over lib/') or diag($pop);

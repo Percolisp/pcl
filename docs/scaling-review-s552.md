@@ -70,7 +70,8 @@ tools/scaling-probe.pl --gen NAME N                            # print one gener
   core); `pl2cl` run with `PCL_MEM_CAPPED=1` (its own 4 GB re-exec is replaced
   by the probe's fence) and without the transpile server.
 - Output: the table on stdout; under `--out DIR` the raw rows (`raw.tsv`:
-  axis, phase, N, CPU, wall, RSS, status, reps, load), the table
+  axis, phase, N, CPU, wall, RSS, status, reps, load, and since Part 3 the
+  live heap after a full GC for an R row, section 6.2), the table
   (`table.tsv`), every generated program and its emitted Lisp, every sampler
   report (`AXIS/N/sampler.txt`).
 - **A fix batch's bar is ONE cell, before and after**:

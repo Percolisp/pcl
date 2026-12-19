@@ -570,6 +570,39 @@ dax('data-str-interp-assign', 'data', 50000, '`$s = "${s}ab"` x N (perl appends 
 my $s = ''; $s = "${s}ab" for 1 .. __N__;
 print length($s), "\n";
 P
+dax('data-str-interp-assign-plain', 'data', 50000, '`$s = "$s, $_"` x N (the plain `$s` spelling)', <<'P');
+my $s = ''; $s = "$s, $_" for 1 .. __N__;
+print length($s), "\n";
+P
+dax('data-str-elem-self-concat', 'data', 50000, '`$o{buf} = $o{buf} . "ab"` x N (an element appended by assignment)', <<'P');
+my %o = (buf => ''); $o{buf} = $o{buf} . "ab" for 1 .. __N__;
+print length($o{buf}), "\n";
+P
+dax('data-str-elem-interp-assign', 'data', 50000, '`$o{buf} = "$o{buf}ab"` x N', <<'P');
+my %o = (buf => ''); $o{buf} = "$o{buf}ab" for 1 .. __N__;
+print length($o{buf}), "\n";
+P
+dax('data-str-our-interp-assign', 'data', 50000, '`$s = "${s}ab"` x N on an `our $s` (a box, not a raw slot)', <<'P');
+our $s = ''; $s = "${s}ab" for 1 .. __N__;
+print length($s), "\n";
+P
+dax('data-str-sub-last-append', 'data', 20000, 'a sub whose LAST statement is `$buf .= $_[0]` (its value is the sub\'s return) called N times in void context', <<'P');
+my $buf = ''; my $c = @ARGV;
+sub add { $buf .= $_[0] }
+add('ab') for 1 .. __N__;
+print length($buf) + $c, "\n";
+P
+dax('data-str-method-last-append', 'data', 20000, 'a method whose LAST statement is `$self->{out} .= $_[1]` called N times in void context', <<'P');
+package Out; sub new { bless { out => '' }, shift } sub emit { $_[0]{out} .= $_[1] }
+package main; my $o = Out->new; $o->emit('ab') for 1 .. __N__;
+print length($o->{out}) + @ARGV, "\n";
+P
+dax('data-str-sub-return-append', 'data', 20000, 'a sub that appends and then `return;`s (the control for the two above)', <<'P');
+my $buf = ''; my $c = @ARGV;
+sub add { $buf .= $_[0]; return }
+add('ab') for 1 .. __N__;
+print length($buf) + $c, "\n";
+P
 dax('data-str-prepend-control', 'data', 20000, '`$s = "ab$s"` x N (quadratic in perl too: a CONTROL)', <<'P');
 my $s = ''; $s = "ab$s" for 1 .. __N__;
 print length($s), "\n";
@@ -1095,6 +1128,57 @@ open my $i, '<', 'io.txt' or die; my $c = @ARGV; { local $/ = \100; while (my $r
 print "$c\n";
 P
 
+# --- buffers read while they grow, local on big aggregates, the GC, require -
+dax('data-buf-index-append', 'data', 20000, 'append a line to `$o{buf}`, then `index($o{buf}, "\n", $p)` from the last hit (a line reader)', <<'P');
+my %o = (buf => ''); my ($c, $p) = (scalar(@ARGV), 0);
+for (1 .. __N__) { $o{buf} .= "line $_\n"; while ((my $nl = index($o{buf}, "\n", $p)) >= 0) { $c++; $p = $nl + 1 } }
+print "$c $p\n";
+P
+dax('data-buf-lexer-append', 'data', 20000, 'append a token to `$o{buf}`, then `/\G(\d+),/gc` from the saved pos (an incremental lexer)', <<'P');
+my %o = (buf => ''); my ($c, $p) = (scalar(@ARGV), 0);
+for (1 .. __N__) { $o{buf} .= "$_,"; pos($o{buf}) = $p; while ($o{buf} =~ /\G(\d+),/gc) { $c += $1 } $p = pos($o{buf}) }
+print "$c $p\n";
+P
+dax('data-buf-substr-append', 'data', 20000, 'append a line to `$o{buf}`, then `substr($o{buf}, -1)` (the live read)', <<'P');
+my %o = (buf => ''); my $c = @ARGV;
+for (1 .. __N__) { $o{buf} .= "line $_\n"; $c++ if substr($o{buf}, -1) eq "\n"; $c += length($o{buf}) > 0 }
+print "$c\n";
+P
+dax('data-buf-eq-append', 'data', 5000, 'append to `$o{buf}`, then `$o{buf} ne ""` and `$o{buf} =~ /b\z/` (reads of the whole value after each append)', <<'P');
+my %o = (buf => ''); my $c = @ARGV;
+for (1 .. __N__) { $o{buf} .= "ab"; $c++ if $o{buf} ne ''; $c++ if $o{buf} =~ /b\z/ }
+print "$c\n";
+P
+dax('data-gc-live-heap', 'data', 200000, 'a LIVE structure of N small arrays, then a FIXED 2,000,000 temporary strings (does the GC cost grow with the live heap?)', <<'P');
+my @keep = map { [$_, "k$_"] } 1 .. __N__; my $c = @ARGV;
+for (1 .. 2000000) { my $t = "x$_" . 'y'; $c += length $t }
+print $c + @keep, "\n";
+P
+dax('data-local-big-hash-elem', 'data', 50000, '`local $h{1}` in a sub called 20,000 times, %h of N keys', <<'P');
+our %h; $h{$_} = $_ for 1 .. __N__; my $c = @ARGV;
+sub f { local $h{1} = 5; return $h{1} } $c += f() for 1 .. 20000;
+print $c + keys(%h), "\n";
+P
+dax('data-local-big-array', 'data', 50000, '`local @a = (1, 2)` in a sub called 2,000 times, @a of N elements (perl: saves the array, O(1))', <<'P');
+our @a = (1 .. __N__); my $c = @ARGV;
+sub g { local @a = (1, 2); return scalar @a } $c += g() for 1 .. 2000;
+print $c + @a, "\n";
+P
+dax('data-local-big-hash', 'data', 50000, '`local %h = (a => 1)` in a sub called 2,000 times, %h of N keys', <<'P');
+our %h; $h{$_} = $_ for 1 .. __N__; my $c = @ARGV;
+sub g { local %h = (a => 1); return scalar keys %h } $c += g() for 1 .. 2000;
+print $c + keys(%h), "\n";
+P
+dax('data-arr-sort-numstr', 'data', 20000, '`sort { $a <=> $b }` of N numeric STRINGS (perl numifies each once), 3 times', <<'P');
+my @n = map { '' . ($_ * 7919 % __N__) } 1 .. __N__; my $c = @ARGV;
+for (1 .. 3) { my @s = sort { $a <=> $b } @n; $c += $s[-1] }
+print "$c\n";
+P
+dax('data-require-loaded', 'data', 50000, '`require Carp` N times (loaded after the first: an %INC look-up)', <<'P');
+my $c = @ARGV; for (1 .. __N__) { require Carp; $c++ }
+print "$c\n";
+P
+
 # --- memory retention: the loop's LIVE data is constant --------------------
 dax('retain-eval-distinct', 'retention', 100, 'N string evals of DIFFERENT text (the eval cache grows by design: its bound?)', <<'P');
 my $c = @ARGV; $c += eval "$_ + 1" for 1 .. __N__;
@@ -1559,11 +1643,12 @@ for my $ax (@sel) {
             push @sizes, 2 * $n if $t && $t->{status} eq 'ok' && $t->{cpu} < 10 && $t->{rss_mb} < 500;
         }
         # s552s: a data / retention axis grows until its run is measurable
-        # (PCL net 1 s and perl net 0.1 s) or long (PCL net 15 s, perl 30 s).
+        # (PCL net 1 s and perl net 0.1 s) or long (PCL net 5 s -- a quadratic
+        # axis then stops below the timeout -- or perl 30 s).
         if ($grow && $i == $#sizes && @sizes < $opt{'grow-max'} && $res{R}{$n} && $res{R}{$n}{status} eq 'ok') {
             my $rn = $res{R}{$n}{cpu} - baseline('R')->{cpu};
             my $pn = $res{perl}{$n}{cpu} - baseline('perl')->{cpu};
-            my $more = ($rn < 1.0 || $pn < 0.1) && $rn < 15 && $pn < 30;
+            my $more = ($rn < 1.0 || $pn < 0.1) && $rn < 5 && $pn < 30;
             $more = 0 if $ax->{max} && 2 * $n > $ax->{max};
             push @sizes, 2 * $n if $more;
         }
@@ -1588,7 +1673,11 @@ for my $ax (@sel) {
         push @rflags, report_live($ax, \@sizes, $res{R} || {}, \@win);
         my @real = grep { !/^\(/ } @rflags;
         if ($opt{sprof} && @okR && ($opt{'sprof-all'} || @real)) {
-            sprof_r($ax, "$OUT/$ax->{name}/$okR[-1]", $okR[-1]);
+            # the largest size that ran in 20 s (sampling slows a run; a timed-out
+            # profile names nothing), else the smallest OK one
+            my @fit = grep { ($res{R}{$_}{cpu} // 0) <= 20 } @okR;
+            my $pn = @fit ? $fit[-1] : $okR[0];
+            sprof_r($ax, "$OUT/$ax->{name}/$pn", $pn);
         }
     }
     report_emit($ax, \@sizes, $res{E}) if $opt{emit} && $res{E};                  # s552q
@@ -1647,6 +1736,7 @@ sub report_row {
     for my $k ([$kt, 'TIME', $pkt], [$km, 'MEM', $pkm]) {
         my ($v) = $k->[0] =~ /^([0-9.]+)/;
         next if !defined $v || $v <= 1.3;
+        if ($ph eq 'perl') { push @flags, "($k->[1] k=$v: the oracle)"; next }   # s552s: a note, never a flag
         my ($pv) = $k->[2] =~ /^([0-9.]+)/;
         if (defined $pv && $v - $pv < 0.3) { push @flags, "($k->[1] k=$v like perl's $pv)"; next }
         push @flags, "$k->[1] k=$v" . ($o{ref} ? " (perl $k->[2])" : '');
@@ -1698,11 +1788,14 @@ sub report_ratio {
 # s552s: the LIVE heap after a full GC at the end of the run (Rlive), net of
 # the one-line program's: a retention axis' loop keeps constant live data, so
 # a live heap that grows with N is a leak (flagged at 4 MB net and x2 over the
-# window).  Printed for every retention axis and for a data axis that grows.
+# window).  Printed for every retention axis.
 sub report_live {
     my ($ax, $sizes, $r, $win) = @_;
     my $b = baseline('R');
     return () if !defined $b->{live_mb};
+    # a DATA axis may keep its data in a package variable to the end (`our $s`
+    # grown to N: live, as in perl) -- its memory is the peak RSS row's
+    return () if $ax->{group} ne 'retention';
     my %net;
     for my $n (@$sizes) {
         next if !$r->{$n} || $r->{$n}{status} ne 'ok' || !defined $r->{$n}{live_mb};
@@ -1714,7 +1807,6 @@ sub report_live {
     my $k = kexp($net{$n1}, $net{$n4}, $n4 / $n1, 1);
     my @flags;
     push @flags, sprintf('LIVE +%.1f MB', $net{$n4}) if $net{$n4} >= 4 && $net{$n4} >= 2 * ($net{$n1} > 0.5 ? $net{$n1} : 0.5);
-    return () if !@flags && $ax->{group} ne 'retention';
     my $sz = join '/', @$sizes;
     my $m = join('/', map { defined $net{$_} ? sprintf('%.1f', $net{$_}) : '-' } @$sizes);
     printf "%-20s %-5s %-17s %-26s %-7s %-26s %-7s %s\n", $ax->{name}, 'Rlive', $sz, '-', '-', $m, $k, join('; ', @flags);
@@ -1759,7 +1851,8 @@ sub sprof_r {
 sub rawrow {
     my ($ax, $ph, $n, $r) = @_;
     print $RAW join("\t", $ax->{name}, $ph, $n, sprintf('%.3f', $r->{cpu}), sprintf('%.2f', $r->{wall}),
-                    sprintf('%.1f', $r->{rss_mb}), $r->{status}, $r->{reps} // 1, load()), "\n";
+                    sprintf('%.1f', $r->{rss_mb}), $r->{status}, $r->{reps} // 1, load(),
+                    $r->{live_mb} // '-'), "\n";                                # s552s: R's live heap (R.live)
 }
 
 sub write_table {
