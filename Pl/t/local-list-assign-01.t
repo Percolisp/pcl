@@ -43,7 +43,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 28;
+plan tests => 29;
 
 # One transpile + one SBCL run for the whole family; one `is` per line.
 my $fixture = <<'PL';
@@ -107,6 +107,10 @@ sub la3 { local %Hh = ($HR); my ($k) = keys %Hh; return scalar(keys %Hh) . " " .
 sub one { $AR }
 sub la4 { local @A = one(); my $a = scalar(@A) . " " . ref($A[0]); local @A = @$AR; return "$a|" . scalar(@A) . " @A" }
 print "27 ", la1("orig"), "\n"; print "28 ", la2(), "\n"; print "29 ", la3(), "\n"; print "30 ", la4(), " after=@A\n";
+require Scalar::Util; our $OH = bless {x => 1}, "K"; our $OA = bless [5], "K";
+sub lb { local %Hh = %$OH; $Hh{y} = 2; local @A = @$OA; my ($bh, $ba) = (Scalar::Util::blessed(\%Hh), Scalar::Util::blessed(\@A));
+         return scalar(keys %Hh) . "|" . (defined $bh ? $bh : "plain") . "|" . join(",", map { "$_=$Hh{$_}" } sort keys %Hh) . " " . scalar(@A) . "|" . (defined $ba ? $ba : "plain") }
+print "31 ", lb(), "\n";
 PL
 
 my ($fh, $pl_file) = tempfile(SUFFIX => '.pl', UNLINK => 1);
@@ -171,3 +175,4 @@ line_is(27, '1 ARRAY', 'local @_ = ($aref) holds the one reference (#6620)');
 line_is(28, '1 HASH|1 ARRAY', 'local (@_) = $href and local @A = ($aref): one element each');
 line_is(29, '1 HKEY U', 'local %h = ($href): the reference is one KEY with an undef value');
 line_is(30, '1 ARRAY|3 7 8 9 after=', 'a sub returning one reference is one element; local @A = @$r still copies the elements');
+line_is(31, '2|plain|x=1,y=2 1|plain', 'local %h = %$blessed_hash / local @a = @$blessed_array: the copy is a PLAIN container (the class key was copied, #6620)');

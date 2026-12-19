@@ -14211,7 +14211,7 @@ sub _topic_raw_tokens_ok {
         || $t->isa('PPI::Token::QuoteLike')) {
       require Pl::Binder;
       for my $it (Pl::Binder::_interp_texts($t)) {
-        return 0 unless _topic_raw_interp_ok($it->[0]);
+        return 0 if !_topic_raw_interp_ok($it->[0]);
       }
       next;
     }
@@ -14238,12 +14238,14 @@ sub _topic_raw_tokens_ok {
   return 1;
 }
 
-# One interpolating TEXT of the body: its code spans pass the same walk.  Code
-# PPI cannot read refuses (the safe direction: the loop only loses its licence).
+# One interpolating TEXT of the body: its code spans pass the same walk.  A text
+# the scanner refuses, or code PPI cannot read, refuses (the safe direction:
+# the loop only loses its licence).
 sub _topic_raw_interp_ok {
   my ($text) = @_;
-  return 1 unless $text =~ /[\$\@]/;
-  my $evs = eval { Pl::InterpScan::scan($text, postderef_qq => 1) } || [];
+  return 1 if $text !~ /[\$\@]/;
+  my $evs = eval { Pl::InterpScan::scan($text, postderef_qq => 1) };
+  return 0 if ref($evs) ne 'ARRAY';   # a text the scanner refuses: refuse too
   for my $ev (@$evs) {
     # a bareword hash key (`"$h{name}"`) is a string, not a call
     my %key = map { ($_->{guts_span}[0] => 1) }
@@ -14252,7 +14254,7 @@ sub _topic_raw_interp_ok {
       my $code = substr($text, $sp->[0], $sp->[1] - $sp->[0]);
       next if $key{ $sp->[0] } && $code =~ /^\s*-?[^\W\d]\w*\s*\z/;
       my $frag = eval { Pl::Parser::fragment_doc($code) } or return 0;
-      return 0 unless _topic_raw_tokens_ok([$frag->tokens]);
+      return 0 if !_topic_raw_tokens_ok([$frag->tokens]);
     }
   }
   return 1;
