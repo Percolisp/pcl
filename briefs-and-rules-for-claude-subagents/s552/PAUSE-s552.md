@@ -260,3 +260,8 @@
 * s552b member 5 (#6643, `80651abd`) probed, b7.pl 14 groups: tree = perl everywhere, main refuses.  All five members
   committed.  Ruled: the brace-deref refusal stays (filed as a candidate), the three listed rare silent wrongs get
   TASKS too.  Owed: member 4's population measurement, the bars.
+
+## 05:48  MERGE GATE of the s551f merge: green (`s552/review/merge-gate-148f.log`, END rc=0 05:48:14, on `390ae645`)
+* Gate **382 files / 12,994 rows `Result: PASS`** (+7 rows: the register's CPAN-D keys); ROSETTA 626 of 650;
+  EVERYDAY 116 of 122 twice.  No history rows (the tree was dirty with s551c's notes in #6521 / #6523; the code is
+  -148's, whose rows exist).  CLAUDE.md + STATUS.md: 12,994.  Pushed.
