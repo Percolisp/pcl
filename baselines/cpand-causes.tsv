@@ -69,6 +69,13 @@
 # the second is identical; `use Types::Common` alone on a first run dies "Coercion Join already exists in this library",
 # scratch/s552d/logs/mooish.log); App-supertouch 00_diag.t has no row (a TIMEOUT in the run, SAME in two one-file runs).
 #
+# s552e (2026-12-19; the 4 rows keyed #6704 re-run confined on 7797520c = 51f31309 (MAIN-READY-154) + the batch, v2-20900,
+# --timeout 600 and then warm at 60 (scratch/s552e/legs/post2.log in the s552e worktree, `CPAN-D (subset): 0 of 3, files
+# 0 of 4`; NEW 0, UNEXPLAINED 0): the image no longer halts on any of the four.  All 4 RE-KEYED to their next cause, each
+# first error read -- #6724 2 (filed: namespace::clean removes a sub defined after it; Dist-AutomationPolicy 01-common,
+# 02-synopsis, MOVED 1 -> 2), #5518 1 (the 1 GB heap: Software-Policy-CodeOfConduct 01-basic, MOVED 1 -> 2), #6485 1
+# (a `->can` on an unloaded class loads it, by a probe of `Mojo::Reactor::EV->can("new")`: Mojo-OBS-Client 00-load).
+#
 # area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause
 cpand/Algorithm-CheckDigits/t/plugina.t	DIFF	1	LOUD	#6628 -- the plug-in package imported the sub CheckDigits, and Algorithm::CheckDigits->plug_in compiles as that sub's call
 cpand/Algorithm-CheckDigits/t/pluginb.t	DIFF	1	NOT-SUPPORTED	NS:ns-indirect-object-scalar -- the module builds its plug-ins by new with a scalar class name
@@ -100,8 +107,8 @@ cpand/Data-Queue/t/Data-Queue.t	DIFF	16	LOUD	#6592 -- `use Test::More qw(no_plan
 cpand/DataStore-CAS/t/06-cas-handleobj.t	DIFF	3	MODULE-MISSING	#6637 -- VirtualHandle keeps its store object in its glob's scalar slot; read back through a glob deref it is a number, so _cas is 0 and forwarded calls die
 cpand/DataStore-CAS/t/11-store-simple.t	DIFF	3	MODULE-MISSING	#6637 -- VirtualHandle keeps its store object in its glob's scalar slot; read back through a glob deref it is a number, so _cas is 0 and forwarded calls die
 cpand/Dist-AutomationPolicy/t/00-report-prereqs.t	DIFF	2	LOUD	#6623 -- under strict, core Module::Metadata's version->new calls its own later sub version: every version read dies (the report-prereqs file)
-cpand/Dist-AutomationPolicy/t/01-common.t	DIFF	1	LOUD	#6704 -- the image halts: thread-local storage exhausted (about 3,500 package variables touched; reached once namespace::clean loads)
-cpand/Dist-AutomationPolicy/t/02-synopsis.t	DIFF	1	LOUD	#6704 -- the image halts: thread-local storage exhausted (about 3,500 package variables touched; reached once namespace::clean loads)
+cpand/Dist-AutomationPolicy/t/01-common.t	DIFF	2	LOUD	#6724 -- namespace::clean removes `data`, a sub the module defines AFTER its `use namespace::clean` (perl keeps it): the method call finds no `data`
+cpand/Dist-AutomationPolicy/t/02-synopsis.t	DIFF	2	LOUD	#6724 -- namespace::clean removes `data`, a sub the module defines AFTER its `use namespace::clean` (perl keeps it): the method call finds no `data`
 cpand/Email-FolderType/t/10killeft.t	DIFF	2	LOUD	NS:ns-invalid-perl -- the test checks that a string eval of a call with too few arguments for its prototype fails to compile
 cpand/Exporter-Handy/t/02-basic.t	DIFF	1	LOUD	#6629 -- Exporter::Extensible calls strict->import while Exporter::Handy (which defines a sub strict) loads; the run-time invocant resolves in the loading package
 cpand/Exporter-Handy/t/02-export.t	DIFF	1	LOUD	#6629 -- Exporter::Extensible calls strict->import while Exporter::Handy (which defines a sub strict) loads; the run-time invocant resolves in the loading package
@@ -137,7 +144,7 @@ cpand/MKDoc-Text-Structured/t/019_insert_spaces.t	DIFF	23	LOUD	#6632 -- like wit
 cpand/Math-InterpolationCompiler/t/01-linear.t	DIFF	3	MODULE-MISSING	NS:ns-mro -- next::method (lib/mro.pm has no next::method)
 cpand/Mojo-DB-Results-Role-Struct/t/00-report-prereqs.t	DIFF	2	LOUD	#6623 -- under strict, core Module::Metadata's version->new calls its own later sub version: every version read dies (the report-prereqs file)
 cpand/Mojo-DB-Results-Role-Struct/t/struct.t	DIFF	1	LOUD	NS:ns-class-syntax -- Struct::Dumb 0.16 declares `class Struct::Dumb::Struct` in a string eval when $feature::feature{class} is defined, so Role::Tiny's require of it fails (seen as "Attempt to reload Struct/Dumb.pm"; Socket's names load since s552d, #6635)
-cpand/Mojo-OBS-Client/t/00-load.t	DIFF	2	LOUD	#6704 -- the image halts: thread-local storage exhausted (about 3,500 package variables touched) (Socket's names load since s552d, #6635)
+cpand/Mojo-OBS-Client/t/00-load.t	DIFF	2	LOUD	#6485 -- `Mojo::Reactor::EV->can("new")` loads the module and answers true (perl: false, nothing loaded), so Mojo::IOLoop picks the EV reactor and the load ends in a reload refusal
 cpand/Mojolicious-Plugin-Authorization/t/01-functional.t	DIFF	1	MODULE-MISSING	#334 -- Mojo::DynamicMethods' `can('SUPER::can')`, a QUALIFIED method name, returns false (perl resolves it), so `$self->$caller_can(...)` calls an empty name: Can't locate object method "" via package "Mojolicious" (Socket's names load since s552d, #6635)
 cpand/Mojolicious-Plugin-Authorization/t/03-no_config.t	DIFF	1	MODULE-MISSING	#334 -- Mojo::DynamicMethods' `can('SUPER::can')`, a QUALIFIED method name, returns false (perl resolves it), so `$self->$caller_can(...)` calls an empty name: Can't locate object method "" via package "Mojolicious" (Socket's names load since s552d, #6635)
 cpand/Mojolicious-Plugin-Fondation-SessionStore/t/01-plugin.t	DIFF	1	LOUD	#6485 -- Mojo::Loader::load_class's `Mojo::Reactor::EV->can('new')` LOADS the module (perl loads nothing), so Mojo::Reactor's detect picks EV: Undefined subroutine &Mojo::Reactor::EV::new (Socket's names load since s552d, #6635)
@@ -168,7 +175,7 @@ cpand/Signer-AWSv4/t/04_rds.t	DIFF	1	MODULE-MISSING	NS:ns-xs -- Time::Piece (cor
 cpand/Signer-AWSv4/t/04_rds_with_session_token.t	DIFF	1	MODULE-MISSING	NS:ns-xs -- Time::Piece (core, XS)
 cpand/Signer-AWSv4/t/05_ses.t	DIFF	1	MODULE-MISSING	NS:ns-xs -- Time::Piece (core, XS)
 cpand/Software-Policy-CodeOfConduct/t/00-report-prereqs.t	DIFF	2	LOUD	#6623 -- under strict, core Module::Metadata's version->new calls its own later sub version: every version read dies (the report-prereqs file)
-cpand/Software-Policy-CodeOfConduct/t/01-basic.t	DIFF	1	LOUD	#6704 -- the image halts: thread-local storage exhausted (about 3,500 package variables touched; reached once namespace::clean loads)
+cpand/Software-Policy-CodeOfConduct/t/01-basic.t	DIFF	2	EXHAUSTED	#5518 -- SBCL's fixed 1 GB heap: exhausted after 13.5 s at maxRSS 1.08 GB (at 8192 MB it runs to its end at maxRSS 1.94 GB; perl 0.17 s, 33 MB)
 cpand/String-Validator-Email/t/00-load.t	DIFF	2	LOUD	#6625 -- Net::DNS::Resolver::Base picks its parent by use base of a constant; PCL puts the name in @ISA, so Email::Valid dies at load
 cpand/String-Validator-Email/t/10-matches.t	DIFF	2	LOUD	#6625 -- Net::DNS::Resolver::Base picks its parent by use base of a constant; PCL puts the name in @ISA, so Email::Valid dies at load
 cpand/String-Validator-Email/t/11-length.t	DIFF	2	LOUD	#6625 -- Net::DNS::Resolver::Base picks its parent by use base of a constant; PCL puts the name in @ISA, so Email::Valid dies at load
