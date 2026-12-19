@@ -246,3 +246,17 @@
   population whose reading FLIPS, each run against perl base vs tree.
 * **FOLLOW-UP TO FILE at s552a's merge**: the `--ask-perl-about-imports` flag can answer "does this `use` turn utf8
   (or a feature) on" EXACTLY -- the hint bits after the real import -- once its answer carries hints.
+
+## 05:39  s551c's SECOND HOUR PASSES ALL FIVE POINTS (on `3b11e0d6`; `soak-server60b.log` END rc=0 05:38:52)
+* `SOAK: server minutes=60.00 iterations=720002 rss_start=67828 rss_end=124460 rss_max=131820 fds_max=7 exit=0
+  iter_per_s=200.0 gc=211 gc_floor_q2_kb=86453 gc_floor_q4_kb=86044 gc_pause_max_ms=18 hup_ms=0.1 term_ms=0.1`,
+  0 bad requests.  Point 3: floor q4 - q2 = **-409 kB** (bound 600; the first hour +1,633), RSS Q4 max 129 MB <=
+  1.25 x Q2 max 126 MB.  Older-generation floors 29.9 / 29.4 / 32.8 MB: three collections in an hour show no trend
+  either way -- recorded as that, not as a finding.
+* **EXIT CRITERION 3 is met by the PROPOSED criterion** (docs/soak-test.md; the owner's word on the criterion itself
+  is still open -- to bring up at session end).  The first hour stays recorded as a FAIL.
+* Owed by s551c before MERGE-READY: three bench rounds (m147 / m148 / tree: `sigarith`, `accum`, `methret`,
+  `methinh`), the records, the rebase, one everyday run.
+* s552b member 5 (#6643, `80651abd`) probed, b7.pl 14 groups: tree = perl everywhere, main refuses.  All five members
+  committed.  Ruled: the brace-deref refusal stays (filed as a candidate), the three listed rare silent wrongs get
+  TASKS too.  Owed: member 4's population measurement, the bars.

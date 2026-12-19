@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FILED s552b (Opus 5.5 agent, worktree agent-a316bd81de9ebca1d, 2026-12-19), probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh (base = main bb622291, tree = the s552b branch).\n\nLABEL: silent (rare)\n\n    our $x = \"g\"; my $c = sub { my $x = 2; return $x . ${main::x} }; print $c->(), \"\\n\";   # perl: 2g   PCL: 22 (base too)\n    our $x = \"g\"; my $c = sub { my $x = 2; return $x . $main::x }; print $c->(), \"\\n\";      # perl: 2g   PCL: 2g (right)\n    our $x = \"g\"; my $x = 2; print $x, ${main::x}, $main::x, \"\\n\";                     # perl: 2gg  PCL: 222 (base too)\n    $main::x = \"g\"; my $x = 2; print $x, ${main::x}, $main::x, \"\\n\";                   # perl: 2gg  PCL: 2gg (right)\n    our $x = \"g\"; { my $x = 2; print $x, ${main::x}, $main::x, \"\\n\"; }               # perl: 2gg  PCL: 2gg (right)\n(scratch/s552b/p5/g06-g11.pl).  Two faces: the BRACED qualified spelling inside a block whose `my $x` is a seam shadow, and the plain qualified spelling when a `my` re-declares an `our` of the SAME scope.  Not caused by s552b (base identical).\n\nListed: docs/not-supported.md ns-qualified-beside-lexical.",
+   "found_by" : "neighbour probe",
+   "frequency" : "rare",
+   "frequency_reason" : "a qualified spelling of a package variable that also has a same-named lexical in scope: the braced form inside a shadowing closure, or `our $x; my $x;` in one scope (perl warns there); uncommon",
+   "id" : "6663",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: `${main::x}` beside a renamed same-named lexical, and `$main::x` after `our $x; my $x` in one scope, read the LEXICAL",
+   "triage" : "in",
+   "triage_reason" : "valid perl, a silent wrong value"
+}

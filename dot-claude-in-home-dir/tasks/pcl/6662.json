@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FILED s552b (Opus 5.5 agent, worktree agent-a316bd81de9ebca1d, 2026-12-19), probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh (base = main bb622291, tree = the s552b branch).\n\nLABEL: loud (rare)\n\n    my @a = (1); my $c = sub { my @a = (1, 2); return $#{a} }; print $c->(), \"\\n\";   # perl: 1\n    my $x = 1; my $c = sub { my $x = 2; return ${x} }; print $c->(), \"\\n\";       # perl: 2\n    PCL (base and tree): Parser2 TODO: my-shadow of live lexical @a / $x inside fallback block (brace-deref) -- the whole file; a module that holds it fails to load.\n\nTHE CANDIDATE CLEANUP (measured s552b, not made -- the reviewing session's ruling: it guards three other renames): `_shadow_rename_blocker` and `_state_container_blocker` (Pl/Parser2.pm) answer \"brace-deref\" when `_has_code_brace_deref` finds a `${name}` brace anywhere in the scope -- a relic of the pre-binder rename.  `_rename_binding` (1c port 4) rewrites a brace use (`_rename_binding_use`, kind 'brace') and the binder records it (`via brace`, Pl/Binder.pm).  With the two `return \"brace-deref\"` lines taken out, six brace shapes in a seam shadow all answered as perl (scratch/s552b/p5/g01-g05, e12, f03: `${x}`, `${ x }`, `$#{a}`, `${a}[1]`, `@{a}[0,2]`, `scalar(@{a})`, `${h}{b}`, `keys %{h}`, a map block, a `${\"x\"}` symbolic store beside it).  The same refusal guards the state rename (dies \"Parser2 TODO: state ... (brace-deref)\"), the exception rename (skips the decl) and the re-read rename (_rename_rereading_embedded_mys: `next if _has_code_brace_deref`); taking it out changes those three too, so the fix is the four call sites together + corpus-diff + the gate-set scan.\n\nListed: docs/not-supported.md ns-seam-shadow-brace.",
+   "found_by" : "neighbour probe",
+   "frequency" : "rare",
+   "frequency_reason" : "the code-brace spelling `${x}` / `$#{a}` of a plain lexical name, inside an anonymous sub or a map block that re-declares an outer lexical of the same name: uncommon spelling in a rare position",
+   "id" : "6662",
+   "status" : "pending",
+   "subject" : "LOUD (transpile refusal, the whole file): a `${x}` / `$#{a}` CODE brace of a name re-declared in an anonymous sub or a map block is refused \"brace-deref\" -- the refusal is obsolete: the one rename reaches the brace",
+   "triage" : "in",
+   "triage_reason" : "valid perl refused (the whole file); the rewrite exists, only the detector is stale"
+}
