@@ -87,6 +87,7 @@ use Getopt::Long qw(GetOptions);
 use File::Temp qw(tempdir);
 use File::Path qw(make_path);
 use File::Basename qw(dirname);
+use Scalar::Util ();
 use POSIX ();
 use Cwd ();
 
@@ -927,12 +928,13 @@ BEGIN { @POP_MEASURES = (
   [same_name_mys  => '`my` / `state` / `our` declarations of ONE name in the file, the most (the binder scans every binding of a name per reference)'],
   [ppi_ser        => 'characters PPI::Lexer::_continues serializes (`ref $Statement !~ /.../` stringifies the statement so far at each of its top-level tokens), file total'],
   [expr_ops       => 'binary / unary operators in ONE comma-free run of an expression, the most (PExpr rescans the run for the highest-precedence operator at every reduction)'],
-  [promo_work     => 'sum over file-level `my` statements of (named subs after it) x (statements after it): the subs x post-statements walk of _promote_captured'],
+  [promo_work     => 'sum over EVERY `my` name (any depth) of (named subs of the file) x (statements after it in its block): the subs x post-statements walk of _promote_captured'],
   [depth          => 'deepest block nesting'],
   [str_len        => 'longest string literal (characters)'],
   [heredoc_lines  => 'longest heredoc (lines)'],
   [interp         => 'interpolating strings / heredocs'],
   [pdq_steps      => 'sibling steps of the per-string feature walk (sum over interpolating strings of their preceding siblings, every level)'],
+  [eval_steps     => 'sibling steps of the per-site walk at a STRING eval (PPI presumed_features + the site scan: sum over string-eval words of their preceding siblings, every level)'],
   [list_elems     => 'longest list / anon constructor (top-level commas + 1)'],
   [qw_words       => 'longest qw()'],
   [regex_len      => 'longest regex / substitution literal (characters)'],
@@ -1030,12 +1032,23 @@ sub measure_file {
         $m{file_mys}++;
         $first_my //= $i if ($k->type // '') eq 'my';
     }
-    {
-        my @st = grep { $_->isa('PPI::Statement') } @kids;
-        my ($subs_after, $pw) = (0, 0);
-        for my $i (reverse 0 .. $#st) {
-            $pw += $subs_after * ($#st - $i) if $st[$i]->isa('PPI::Statement::Variable') && ($st[$i]->type // '') eq 'my';
-            $subs_after++ if $st[$i]->isa('PPI::Statement::Sub');
+    {   # _promote_captured runs for EVERY `my` name of the unit (any depth, sub
+        # bodies too): every named sub of the unit x every statement after the
+        # decl in its block, each pair an _elem_within parent walk
+        my $nsubs = grep { $_->block && ($_->isa('PPI::Statement::Scheduled') || $_->name) }
+                    @{ $doc->find('PPI::Statement::Sub') || [] };
+        my ($pw, %after) = (0);
+        for my $v (@{ $doc->find('PPI::Statement::Variable') || [] }) {
+            next if ($v->type // '') ne 'my';
+            my $par = $v->parent or next;
+            next if !($par->isa('PPI::Structure::Block') || $par->isa('PPI::Document'));
+            if (!$after{ Scalar::Util::refaddr($par) }) {
+                my @sib = grep { $_->isa('PPI::Statement') } $par->schildren;
+                $after{ Scalar::Util::refaddr($par) } = { map { (Scalar::Util::refaddr($sib[$_]) => $#sib - $_) } 0 .. $#sib };
+            }
+            my $di = $after{ Scalar::Util::refaddr($par) }{ Scalar::Util::refaddr($v) };
+            my $names = () = $v->symbols;
+            $pw += $nsubs * $di * ($names || 1) if defined $di;
         }
         $m{promo_work} = $pw;
     }
@@ -1124,6 +1137,9 @@ sub walk_node {
                 $m->{str_len} = $len if $len > $m->{str_len};
             }
             if ($interp) { $m->{interp}++; $m->{pdq_steps} += $here }
+        } elsif ($k->isa('PPI::Token::Word') && $k->content eq 'eval'
+                 && !(($k->snext_sibling // '') && $k->snext_sibling->isa('PPI::Structure::Block'))) {
+            $m->{eval_steps} += $here;
         } elsif ($k->isa('PPI::Token::QuoteLike::Words')) {
             my $w = () = $k->literal;
             $m->{qw_words} = $w if $w > $m->{qw_words};
