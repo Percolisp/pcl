@@ -7,3 +7,4 @@
 # closure holds Moo; O: the rest).  A new frame is a new sample and starts a new file.  ROW 1 IS THE ONE RUN (s551f
 # member 2): the sample measured once, before anyone had looked at a differing file.
 # date	sha	gen	same	total	by-area
+2026-12-19T00:16:17Z	a1f74087	v2-20400	38	94	files=188/372 drifted=10/0 M=10/34 O=28/60
