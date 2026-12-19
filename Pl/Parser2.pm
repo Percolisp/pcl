@@ -15140,13 +15140,19 @@ sub _anon_sub_named {
 # see this frame unless the body itself reads one -- the residue
 # docs/not-supported.md ns-caller-fidelity names.  ONE predicate: the v1
 # seam's anonymous-sub arm (Pl::Parser::parse_block_as_function) asks it too.
+# A body that does `goto &f` (any `goto`: #6600, s552c) has a frame as well:
+# p-goto-sub REPLACES the current frame -- it pops one and restores the
+# caller's package from it -- so a frameless anonymous sub let it restore
+# nothing at depth 0 (the target's `caller` named the anonymous sub's home
+# package: `*import = sub { goto &Exporter::import }` exported into its own
+# package) and pop the CALLER's frame below that.
 sub anon_reads_frames {
   my ($block) = @_;
   my $calls = $block->find(sub {
     my $e = $_[1];
     return '' unless $e->isa('PPI::Token::Word');
     my $c = $e->content;
-    return '' unless $c eq 'caller' || $c eq 'CORE::caller';
+    return '' unless $c eq 'caller' || $c eq 'CORE::caller' || $c eq 'goto' || $c eq 'CORE::goto';
     my $p = $e->sprevious_sibling;
     return !($p && $p->isa('PPI::Token::Operator') && $p->content eq '->');
   });

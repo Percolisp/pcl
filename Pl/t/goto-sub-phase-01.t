@@ -38,7 +38,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 19;
+plan tests => 22;
 
 sub run_cl {
     my ($code) = @_;
@@ -138,6 +138,34 @@ sub gw { my $t = 0; goto &wa }
 print join(",", gw()), " ", scalar(gw()), "\n";
 }), "L S\n",
    'scalar(gw()) is SCALAR context inside a list-context statement (#1045)');
+
+# #6600 -- `goto &f` from an ANONYMOUS sub.  p-goto-sub replaces the goer's
+# FRAME, but an anonymous sub pushed one only when its body read caller, so
+# the goto popped the CALLER's frame (or none at depth 0): caller / caller(1)
+# named main where perl names the anonymous sub's caller, and Exporter's
+# import reached by `*import = sub { goto \&Exporter::import }` exported into
+# the wrong package.  Probed against perl 5.40.3; both rows fail on c23e4115.
+my $anon_goto = q{package A; sub imp { my @c = caller; my @c0 = caller(0); my @c1 = caller(1); return join(":", $c[0], $c[2], $c0[3], $c1[3] // 'u', wantarray ? 'L' : defined(wantarray) ? 'S' : 'V') }
+package B; *anon = sub { goto &A::imp };
+*chain = sub { goto &B::anon };
+package C; sub callit { B::anon() } sub callchain { my $s = B::chain(); $s }
+package main;
+my @l = C::callit(); print "@l\n"; print scalar(C::callchain()), "\n";
+};
+is(run_cl($anon_goto), "C:4:A::imp:C::callit:L\nC:4:A::imp:C::callchain:S\n",
+   'goto &f from an anonymous sub: caller, caller(1) and wantarray are the goer\'s (#6600)');
+{
+    local $ENV{PCL_OPT} = 'none';
+    is(run_cl($anon_goto), "C:4:A::imp:C::callit:L\nC:4:A::imp:C::callchain:S\n",
+       'goto &f from an anonymous sub, PCL_OPT=none (#6600)');
+}
+is(run_cl(q{package Mid; our @EXPORT; BEGIN { @EXPORT = ("midf") } sub midf { "midf" }
+BEGIN { *import = sub { require Exporter; goto \&Exporter::import } }
+package main;
+BEGIN { Mid->import }
+print defined &main::midf ? "midf in main" : "midf NOT in main", " ", defined &Mid::midf ? "kept" : "lost", "\n";
+}), "midf in main kept\n",
+   'an anonymous import that does goto \&Exporter::import exports into its caller (#6600)');
 
 # ------------------------------------------------- 2. local in a phase block
 
