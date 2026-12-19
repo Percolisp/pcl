@@ -265,3 +265,15 @@
 * Gate **382 files / 12,994 rows `Result: PASS`** (+7 rows: the register's CPAN-D keys); ROSETTA 626 of 650;
   EVERYDAY 116 of 122 twice.  No history rows (the tree was dirty with s551c's notes in #6521 / #6523; the code is
   -148's, whose rows exist).  CLAUDE.md + STATUS.md: 12,994.  Pushed.
+
+## 06:33  CI green on the push (`77e7a0ca`); s551c's bench rounds: the two suspects were noise, the method question stays open
+* `gh run list`: CI `77e7a0ca` success (the s551f merge + records).
+* s551c, two rounds, median of 10, tree against -148's code: `sigarith` -3.2 / +6.2 %, `accum` +1.0 / +2.0 % (per-sample
+  spread ±15 %), `methret` +1.2 / +1.4 %, `methinh` +0.5 / -0.1 %.  RULED: no third round, no bisect (my "slower in
+  all three rounds" trigger was too literal for a sub-noise difference).
+* The method-call cost of s551d does NOT reproduce on bench-exec's own rows: -148 against -147 is -5.8 / -4.9 %
+  (`methret`) and -3.9 / -2.6 % (`methinh`) -- FASTER.  The +8..11 % was measured on a program that is lost.  At
+  s551c's merge the CLAUDE.md cost flag is reworded: "s551d: one method-call program +10 %, not on bench-exec's
+  method rows (#6560)".
+* s551c's slip: an exclusive waiter queued one minute after s552a's long bounded leg blocked every bounded start
+  from 06:13 to 06:32; it killed the waiter itself.
