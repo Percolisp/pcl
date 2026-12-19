@@ -66,4 +66,14 @@ my @raw = do { open my $r, '<', "$out/raw.tsv" or die; <$r> };
 cmp_ok(scalar(grep { /^stmts-assign\tT\t/ } @raw), '==', 3, 'raw.tsv: one T row per size');
 ok(-s "$out/stmts-assign/12/prog.lisp", 'the emitted program is kept');
 
+# 4. the population mode (section 4 of the brief): the shipped lib/ set
+my $pop = `$^X $tool --population lib --pop-tsv "$out/pop.tsv" 2>&1`;
+is($?, 0, 'population mode runs over lib/') or diag($pop);
+like($pop, qr/^## lib: \d+ files$/m, 'population: the set header');
+for my $m (qw(block_stmts block_mys sub_stmts subs use_constants pdq_steps)) {
+    like($pop, qr/^\Q$m\E\s+\d+\s+\d+\s+\d+\s+\S/m, "population: a $m row (median p95 max file)");
+}
+my @prow = do { open my $p, '<', "$out/pop.tsv" or die "pop.tsv: $!"; <$p> };
+cmp_ok(scalar(@prow), '>', 10, 'population: one tsv row per file');
+
 done_testing();

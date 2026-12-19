@@ -89,7 +89,7 @@ my $ROOT = PCLPaths::root($FindBin::RealBin);
 my %opt = (reps => 3, 'cap-mb' => 3072, timeout => 120, fence => 'scope');
 GetOptions(\%opt, 'axis=s', 'group=s', 'phase=s', 'sizes=s', 'scale=f', 'eight',
            'reps=i', 'sample', 'out=s', 'cap-mb=i', 'timeout=i', 'fence=s',
-           'opt=s', 'keep', 'list', 'gen=s', 'help')
+           'opt=s', 'keep', 'list', 'gen=s', 'population', 'pop-tsv=s', 'help')
   or usage(2);
 usage(0) if $opt{help};
 
@@ -120,6 +120,26 @@ axis(name => 'stmts-loop', group => 'source', base => 500,
      desc => '`$s += I;` x N inside ONE foreach body',
      gen => sub { "my \$s = 0;\nfor my \$i (1) {\n" . lines($_[0], sub { "  \$s += $_[0] * \$i;\n" })
                   . "}\nprint \"\$s\\n\";\n" });
+axis(name => 'sub-ifs', group => 'source', base => 250,
+     desc => 'ONE sub of N `if ($tok eq "tI") { $r += $x * I; $x = "v$r" if $r > I }` (#6630\'s shape)',
+     gen => sub { "sub f {\n  my (\$tok, \$x) = \@_; my \$r = 0;\n"
+                  . lines($_[0], sub { "  if (\$tok eq 't$_[0]') { \$r += \$x * $_[0]; \$x = \"v\$r\" if \$r > $_[0]; }\n" })
+                  . "  return \$r;\n}\nprint f('t3', 2), \"\\n\";\n" });
+axis(name => 'subs-bodies', group => 'source', base => 50,
+     desc => 'N subs of 20 statements each (a large module: per-sub work over the whole file?)',
+     gen => sub { lines($_[0], sub { my $i = $_[0]; "sub f$i {\n  my (\$x) = \@_; my \$r = 0;\n"
+                    . join('', map { "  \$r += \$x * $_; \$x = \"v\$r\" if \$r > $_;\n" } 1 .. 9)
+                    . "  return \$r;\n}\n" })
+                  . qq{print f1(2) + f$_[0](2), "\\n";\n} });
+axis(name => 'same-name-loops', group => 'source', base => 300,
+     desc => 'N loops `for my $i (1 .. 2) { $s += $i * I }`: N bindings of ONE name',
+     gen => sub { "my \$s = 0;\n" . lines($_[0], sub { "for my \$i (1 .. 2) { \$s += \$i * $_[0] }\n" })
+                  . qq{print "\$s\\n";\n} });
+axis(name => 'methods-self', group => 'source', base => 200,
+     desc => 'N methods `sub mI { my $self = shift; return $self->{n} + I }` (one name bound N times)',
+     gen => sub { "package O;\nsub new { return bless { n => 1 }, shift }\n"
+                  . lines($_[0], sub { "sub m$_[0] { my \$self = shift; return \$self->{n} + $_[0] }\n" })
+                  . "package main;\nmy \$o = O->new;\n" . qq{print \$o->m1 + \$o->m$_[0], "\\n";\n} });
 axis(name => 'stmts-hash', group => 'source', base => 500,
      desc => '`$h{I} = I;` x N, one flat file',
      gen => sub { "my %h;\n" . lines($_[0], sub { "\$h{$_[0]} = $_[0];\n" })
@@ -430,6 +450,7 @@ if (defined $opt{gen}) {          # --gen NAME N: print the program (main text) 
     print ref $p ? $p->{main} : $p;
     exit 0;
 }
+if ($opt{population}) { population(@ARGV); exit 0 }
 
 # ================================================================= SELECTION
 my @sel;
@@ -529,10 +550,11 @@ sub run_child {
     }
     my $err = slurp($c{err});
     my $status = 'ok';
-    if ($rc == 124 || $wall >= $opt{timeout} - 1) { $status = 'TIMEOUT' }
-    elsif ($err =~ /Heap exhausted/) { $status = 'HEAP' }
+    if    ($rc == 124) { $status = 'TIMEOUT' }
+    elsif ($err =~ /Heap exhausted/) { $status = 'HEAP' }     # before the wall test: a heap abort can land at the limit
     elsif ($err =~ /Control stack exhausted|control stack guard page/i) { $status = 'STACK' }
     elsif ($err =~ /Out of memory|Cannot allocate memory|mmap: .*failed|could not allocate/i) { $status = 'CAP' }
+    elsif ($wall >= $opt{timeout} - 1) { $status = 'TIMEOUT' }
     elsif ($rc == 137 || $sig == 9) { $status = 'OOM' }
     elsif ($rc != 0 || $sig) { $status = "FAIL($rc)" }
     return { cpu => $u + $s, wall => $wall, rss_mb => $kbm / 1024, rc => $rc, status => $status,
@@ -848,6 +870,203 @@ END { setitimer(ITIMER_PROF, 0, 0); open my $o, '>', $ENV{SAMPLER_OUT} or die; $
   $top->('inclusive', \%incl, 40); }
 1;
 EOS
+
+# ============================================================== POPULATION
+# --population [SET|DIR|FILE ...]: HOW BIG IS REAL?  Reads each file AS TEXT
+# through the vendored PPI (nothing is run) and prints, per measure, the
+# median, the 95th percentile, the maximum and the file holding it.  SETs:
+#   corpus   perl-tests/*.t (tools/corpus-diff.pl's population)
+#   lib      PCL's own lib/**/*.pm
+#   perllib  perl's own library ($Config{privlib}, its .pm files)
+#   cpand    the CPAN-D closures (PCLPaths::cpand_dir: corpus + deps, */lib/**/*.pm)
+# Default: all four.  --pop-tsv FILE keeps one row per file.
+my @POP_MEASURES;   # filled in a BEGIN: the population run starts before this line runs
+BEGIN { @POP_MEASURES = (
+  [lines          => 'lines of the file'],
+  [stmts          => 'statements in the file (all levels)'],
+  [block_stmts    => 'statements in the LARGEST block (one statement list; #6720 grows on it)'],
+  [block_mys      => '`my` / `state` statements in ONE block, the most (each nests the rest of its block: one `let` level)'],
+  [sub_stmts      => 'statements in the largest NAMED sub body (top level of the body)'],
+  [toplet_stmts   => 'file-level statements after the first file-level `my` (one SBCL top-level form)'],
+  [subs           => 'named subs'],
+  [packages       => 'package statements'],
+  [uses           => 'use / no / require statements'],
+  [use_same       => '`use` statements naming ONE module, the most (each re-merges the module facts)'],
+  [use_constants  => '`use constant` statements'],
+  [depth          => 'deepest block nesting'],
+  [str_len        => 'longest string literal (characters)'],
+  [heredoc_lines  => 'longest heredoc (lines)'],
+  [interp         => 'interpolating strings / heredocs'],
+  [pdq_steps      => 'sibling steps of the per-string feature walk (sum over interpolating strings of their preceding siblings, every level)'],
+  [list_elems     => 'longest list / anon constructor (top-level commas + 1)'],
+  [qw_words       => 'longest qw()'],
+  [regex_len      => 'longest regex / substitution literal (characters)'],
+  [elsif_arms     => 'longest if / elsif chain (arms)'],
+  [file_mys       => 'file-level `my` / `our` / `state` statements'],
+) }
+
+sub pop_files {
+    my @args = @_ ? @_ : qw(corpus lib perllib cpand);
+    my %sets;
+    require Config;
+    for my $a (@args) {
+        my @f;
+        if    ($a eq 'corpus')  { @f = sort glob("$ROOT/perl-tests/*.t") }
+        elsif ($a eq 'lib')     { @f = find_files("$ROOT/lib", qr/\.pm$/) }
+        elsif ($a eq 'perllib') { @f = find_files($Config::Config{privlib}, qr/\.pm$/) }
+        elsif ($a eq 'cpand')   { my $d = PCLPaths::cpand_dir();
+                                  @f = grep { m{/lib/} } find_files("$d/deps", qr/\.pm$/), find_files("$d/corpus", qr/\.pm$/) }
+        elsif (-d $a)           { @f = find_files($a, qr/\.(?:pm|pl|t)$/) }
+        elsif (-f $a)           { @f = ($a) }
+        else { die "scaling-probe: --population: no set, directory or file `$a'\n" }
+        $sets{$a} = \@f;
+    }
+    return \%sets, \@args;
+}
+
+sub find_files {
+    my ($dir, $re) = @_;
+    my @out;
+    return () if !-d $dir;
+    require File::Find;
+    File::Find::find({ no_chdir => 1, wanted => sub { push @out, $File::Find::name if -f $_ && defined $File::Find::name && -f $_ && $_ =~ $re } }, $dir);
+    return sort @out;
+}
+
+sub population {
+    my ($sets, $order) = pop_files(@_);
+    unshift @INC, $ROOT;
+    require Pl::VendorPPI;
+    my %rows;      # set -> [ { file, measure => v } ]
+    my $tsv;
+    if ($opt{'pop-tsv'}) {
+        open $tsv, '>', $opt{'pop-tsv'} or die "$opt{'pop-tsv'}: $!";
+        print $tsv join("\t", 'set', 'file', map { $_->[0] } @POP_MEASURES), "\n";
+    }
+    for my $set (@$order) {
+        my $nf = 0;
+        for my $f (@{ $sets->{$set} }) {
+            next if -s $f > 4_000_000;              # a data blob, not code
+            my $m = eval {
+                local $SIG{ALRM} = sub { die "timeout\n" };
+                alarm 60;
+                my $r = measure_file($f);
+                alarm 0;
+                $r;
+            };
+            alarm 0;
+            next if !$m;
+            $m->{file} = $f;
+            push @{ $rows{$set} }, $m;
+            print $tsv join("\t", $set, $f, map { $m->{ $_->[0] } } @POP_MEASURES), "\n" if $tsv;
+            $nf++;
+        }
+        print STDERR "# population $set: $nf files read\n";
+    }
+    for my $set (@$order, 'ALL') {
+        my @r = $set eq 'ALL' ? map { @{ $rows{$_} || [] } } @$order : @{ $rows{$set} || [] };
+        next if !@r;
+        printf "\n## %s: %d files\n%-14s %8s %8s %9s  %s\n", $set, scalar @r, 'measure', 'median', 'p95', 'max', 'file holding the max';
+        for my $mm (@POP_MEASURES) {
+            my $k = $mm->[0];
+            my @s = sort { $a->{$k} <=> $b->{$k} } @r;
+            my $q = sub { $s[ int($_[0] * $#s + 0.5) ]{$k} };
+            (my $where = $s[-1]{file}) =~ s{^\Q$ROOT\E/}{};
+            printf "%-14s %8d %8d %9d  %s\n", $k, $q->(0.5), $q->(0.95), $s[-1]{$k}, $where;
+        }
+    }
+    print "\n# measures:\n", map { sprintf "#   %-14s %s\n", @$_ } @POP_MEASURES;
+}
+
+# One file's measures, from ONE walk of its PPI document.
+sub measure_file {
+    my ($f) = @_;
+    open my $h, '<:raw', $f or return undef;
+    local $/;
+    my $src = <$h>;
+    my $doc = PPI::Document->new(\$src, keep_line_endings => 1) or return undef;
+    my %m = map { $_->[0] => 0 } @POP_MEASURES;
+    $m{lines} = ($src =~ tr/\n//);
+    my $first_my;
+    my @kids = $doc->schildren;
+    for my $i (0 .. $#kids) {
+        my $k = $kids[$i];
+        next if !$k->isa('PPI::Statement::Variable');
+        $m{file_mys}++;
+        $first_my //= $i if ($k->type // '') eq 'my';
+    }
+    $m{toplet_stmts} = defined $first_my ? scalar(grep { $_->isa('PPI::Statement') } @kids[$first_my + 1 .. $#kids]) : 0;
+    my %same;
+    for my $inc (@{ $doc->find('PPI::Statement::Include') || [] }) {
+        next if ($inc->type // '') ne 'use';
+        my $mod = $inc->module // next;
+        $same{$mod}++;
+    }
+    for (values %same) { $m{use_same} = $_ if $_ > $m{use_same} }
+    $m{use_constants} = $same{constant} // 0;
+    walk_node($doc, \%m, 0, 0);
+    return \%m;
+}
+
+sub walk_node {
+    my ($node, $m, $depth, $steps_above) = @_;
+    my $is_list = $node->isa('PPI::Document') || $node->isa('PPI::Structure::Block');
+    my @kids = $node->children;
+    if ($is_list) {
+        my $n = grep { $_->isa('PPI::Statement') } @kids;
+        $m->{block_stmts} = $n if $n > $m->{block_stmts};
+        my $nm = grep { $_->isa('PPI::Statement::Variable') && ($_->type // '') =~ /^(?:my|state)$/ } @kids;
+        $m->{block_mys} = $nm if $nm > $m->{block_mys};
+        $depth++ if $node->isa('PPI::Structure::Block');
+        $m->{depth} = $depth if $depth > $m->{depth};
+        my $p = $node->parent;
+        if ($p && $p->isa('PPI::Statement::Sub') && !$p->isa('PPI::Statement::Scheduled') && $n > $m->{sub_stmts}) {
+            $m->{sub_stmts} = $n;
+        }
+    }
+    if ($node->isa('PPI::Structure::List') || $node->isa('PPI::Structure::Constructor')) {
+        for my $e (grep { $_->isa('PPI::Statement') } @kids) {
+            my $c = 1 + grep { $_->isa('PPI::Token::Operator') && ($_->content eq ',' || $_->content eq '=>') } $e->children;
+            $m->{list_elems} = $c if $c > $m->{list_elems};
+        }
+    }
+    if ($node->isa('PPI::Statement')) {
+        $m->{stmts}++;
+        $m->{subs}++     if $node->isa('PPI::Statement::Sub') && !$node->isa('PPI::Statement::Scheduled') && defined $node->name;
+        $m->{packages}++ if $node->isa('PPI::Statement::Package');
+        $m->{uses}++     if $node->isa('PPI::Statement::Include');
+        if ($node->isa('PPI::Statement::Compound') && ($node->type // '') eq 'if') {
+            my $arms = 1 + grep { $_->isa('PPI::Token::Word') && $_->content eq 'elsif' } $node->children;
+            $m->{elsif_arms} = $arms if $arms > $m->{elsif_arms};
+        }
+    }
+    my $si = 0;    # the significant-sibling index, for the per-string walk's cost
+    for my $k (@kids) {
+        my $here = $is_list ? $steps_above + $si : $steps_above;
+        $si++ if $k->significant;
+        if ($k->isa('PPI::Node')) { walk_node($k, $m, $depth, $here); next }
+        if ($k->isa('PPI::Token::Quote') || $k->isa('PPI::Token::HereDoc')) {
+            my $interp = $k->isa('PPI::Token::Quote::Double') || $k->isa('PPI::Token::Quote::Interpolate')
+                      || ($k->isa('PPI::Token::HereDoc') && $k->content !~ /^<<~?\s*'/);
+            if ($k->isa('PPI::Token::HereDoc')) {
+                my @hl = $k->heredoc;
+                $m->{heredoc_lines} = @hl if @hl > $m->{heredoc_lines};
+                my $len = length join '', @hl;
+                $m->{str_len} = $len if $len > $m->{str_len};
+            } else {
+                my $len = length $k->content;
+                $m->{str_len} = $len if $len > $m->{str_len};
+            }
+            if ($interp) { $m->{interp}++; $m->{pdq_steps} += $here }
+        } elsif ($k->isa('PPI::Token::QuoteLike::Words')) {
+            my $w = () = $k->literal;
+            $m->{qw_words} = $w if $w > $m->{qw_words};
+        } elsif ($k->isa('PPI::Token::Regexp') || $k->isa('PPI::Token::QuoteLike::Regexp')) {
+            my $len = length $k->content;
+            $m->{regex_len} = $len if $len > $m->{regex_len};
+        }
+    }
+}
 
 # =================================================================== UTIL
 sub write_file { my ($f, $t) = @_; open my $h, '>', $f or die "$f: $!"; print $h $t; close $h; return $f }
