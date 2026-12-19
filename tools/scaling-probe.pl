@@ -77,6 +77,20 @@
 #
 # A fix batch's bar is ONE cell, before and after:
 #   tools/scaling-probe.pl --axis stmts-print --phase T --sizes 1000,2000,4000
+#
+# THE CODE GENERATOR'S TWO VIEWS (s552q, task #6589):
+#   --split  T once more at EVERY size with the phase entry subs wrapped: CPU
+#            and the RISE of the peak RSS charged to the innermost open phase
+#            (ppi, binder, rename, analyze, lower, exprparse, exprcl, passes,
+#            print, gate, assemble; `other` = the rest: startup, the repairs
+#            and pre-passes) -- each phase's exponent, so a flagged T cell
+#            names its phase in memory as well as in time (the sampler is
+#            time only).  The split run's own numbers are not the table's.
+#   --emit   the EMITTED TEXT per size (no child: read from prog.lisp):
+#            bytes, bytes without leading indentation, the deepest paren
+#            nesting, the number of top-level forms, the largest top-level
+#            form (whitespace-collapsed characters, the measure of the 64k
+#            run-form gate) and the longest line, with the exponents.
 use strict;
 use warnings;
 use FindBin;
@@ -96,7 +110,9 @@ my $ROOT = PCLPaths::root($FindBin::RealBin);
 my %opt = (reps => 3, 'cap-mb' => 3072, timeout => 120, fence => 'scope');
 GetOptions(\%opt, 'axis=s', 'group=s', 'phase=s', 'sizes=s', 'scale=f', 'eight',
            'reps=i', 'sample', 'out=s', 'cap-mb=i', 'timeout=i', 'fence=s',
-           'opt=s', 'keep', 'list', 'gen=s', 'population', 'pop-tsv=s', 'file=s@', 'help')
+           'opt=s', 'keep', 'list', 'gen=s', 'population', 'pop-tsv=s', 'file=s@', 'help',
+           # s552q (the code generator review): --split / --emit, see "s552q" below
+           'split', 'emit')
   or usage(2);
 usage(0) if $opt{help};
 
@@ -450,6 +466,46 @@ axis(name => 'retain-eval-same', group => 'retention', base => 2000,
      desc => 'the SAME string eval N times in a loop (live data constant)',
      gen => sub { "my \$s = 0;\nfor my \$i (1 .. $_[0]) { \$s += eval '1 + 1' }\nprint \"\$s\\n\";\n" });
 
+# --- s552q (the code generator review, #6589): the emitted SHAPE -----------
+# A file-level `my` makes the rest of the file ONE top-level form (a `p-let`
+# around it); without one, every statement is a top-level form of its own.
+# Each `-our` axis is its neighbour above with the SAME statements and the
+# counters declared `our`: the pair is the one-form-vs-many-forms measurement
+# of phase C.  And the statement kinds that nest the REST of their block in
+# the output (`my`, `local`, a lexical filehandle) beside two that do not.
+axis(name => 'stmts-assign-our', group => 'source', base => 500,
+     desc => '`$s += I;` x N after `our $s` (stmts-assign as N top-level forms)',
+     gen => sub { "our \$s = \@ARGV;\n" . lines($_[0], sub { "\$s += $_[0];\n" }) . qq{print "\$s\\n";\n} });
+axis(name => 'regex-literals-our', group => 'source', base => 300,
+     desc => 'regex-literals with `our` counters (N top-level forms)',
+     gen => sub { "our \$s = 'abc'; our \$c = \@ARGV;\n" . lines($_[0], sub { "\$c++ if \$s =~ /b|x$_[0]/;\n" })
+                  . qq{print "\$c\\n";\n} });
+axis(name => 'labels-our', group => 'source', base => 200,
+     desc => 'labels with an `our` counter (N top-level forms)',
+     gen => sub { "our \$s = \@ARGV;\n" . lines($_[0], sub { "L$_[0]: for my \$j (1) { \$s += $_[0]; next L$_[0] }\n" })
+                  . qq{print "\$s\\n";\n} });
+axis(name => 'for-modifiers-our', group => 'source', base => 300,
+     desc => 'for-modifiers with an `our` counter (N top-level forms)',
+     gen => sub { "our \$s = \@ARGV;\n" . lines($_[0], sub { "\$s += \$_ * $_[0] for 1 .. 2;\n" })
+                  . qq{print "\$s\\n";\n} });
+axis(name => 'fh-lexicals', group => 'source', base => 100,
+     desc => '`open my $fI, \'<\', $0` x N inside ONE sub (a lexical handle nests the rest twice: let + scope-close)',
+     gen => sub { my $n = $_[0]; "sub f {\n  my \$c = \@ARGV;\n"
+                  . lines($n, sub { "  open my \$f$_[0], '<', \$0 or die; \$c++ if defined <\$f$_[0]>;\n" })
+                  . "  return \$c;\n}\nprint f(), \"\\n\";\n" });
+axis(name => 'states', group => 'source', base => 300,
+     desc => '`state $sI = I;` x N inside ONE sub (a declaration that does NOT nest)',
+     gen => sub { my $n = $_[0]; "use feature 'state';\nsub f {\n" . lines($n, sub { "  state \$s$_[0] = $_[0];\n" })
+                  . "  return \$s1 + \$s$n;\n}\nprint f(), \"\\n\";\n" });
+axis(name => 'ours-sub', group => 'source', base => 300,
+     desc => '`our $oI = I;` x N inside ONE sub (a declaration that does NOT nest)',
+     gen => sub { my $n = $_[0]; "sub f {\n" . lines($n, sub { "  our \$o$_[0] = $_[0];\n" })
+                  . "  return \$o1 + \$o$n;\n}\nprint f(), \"\\n\";\n" });
+axis(name => 'locals-file', group => 'source', base => 100,
+     desc => '`local $gI = I;` x N at FILE level (each nests the rest of the file)',
+     gen => sub { my $n = $_[0]; "our (" . join(', ', map { "\$g$_" } 1 .. $n) . ");\n"
+                  . lines($n, sub { "local \$g$_[0] = $_[0];\n" }) . qq{print \$g1 + \$g$n, "\\n";\n} });
+
 my %AXIS = map { $_->{name} => $_ } @AXES;
 
 if ($opt{list}) {
@@ -546,6 +602,7 @@ EOD
 my $SAMPLER_DIR = "$OUT/sampler-lib";
 make_path($SAMPLER_DIR);
 write_file("$SAMPLER_DIR/PCLScalingSampler.pm", sampler_source());
+write_file("$SAMPLER_DIR/PCLScalingSplit.pm", split_source());     # s552q
 
 # One child, fenced: returns { cpu, wall, rss_mb, rc, status, out, err }.
 sub run_child {
@@ -629,7 +686,11 @@ sub measure {
     if ($extra_env && $extra_env->{SAMPLER_OUT}) {     # the sampler rides on T
         splice @cmd, 1, 0, "-I$SAMPLER_DIR", '-MPCLScalingSampler';
     }
+    if ($extra_env && $extra_env->{SPLIT_OUT}) {       # s552q: so does the phase split
+        splice @cmd, 1, 0, "-I$SAMPLER_DIR", '-MPCLScalingSplit';
+    }
     my $out = $phase eq 'T' ? "$dir/prog.lisp" : "$dir/$phase.out";
+    $out = "$dir/split.lisp" if $extra_env && $extra_env->{SPLIT_OUT};   # s552q: prog.lisp stays the table's
     my ($best, $minrss, $n) = (undef, undef, 0);
     while (1) {
         unlink "$dir/C.ct", "$dir/C.cf";
@@ -755,6 +816,7 @@ for my $ax (@sel) {
             if ($ph eq 'T') {
                 my $e = slurp($r[0]{err} // '');
                 push @wrong, "N=$n T: dropped statement(s)" if $e =~ /^PCL: statement dropped/m;
+                $res{E}{$n} = emit_measure("$dir/prog.lisp") if $opt{emit};   # s552q
             }
             my $chk = $ph eq 'C' ? $res{Ct}{$n} : $ph eq 'R' ? $res{R}{$n} : undef;
             if ($chk && $chk->{status} eq 'ok' && defined $want) {
@@ -779,6 +841,8 @@ for my $ax (@sel) {
         report_row($ax, $ph, \@sizes, $res{$ph} || {}, \@wrong, $dead{$ph});
     }
     report_row($ax, 'perl', \@sizes, $res{perl}, [], undef) if grep { $_ eq 'R' } @phases;
+    report_emit($ax, \@sizes, $res{E}) if $opt{emit} && $res{E};                  # s552q
+    split_t($ax, \@sizes, $res{T}) if $opt{split} && $res{T};                      # s552q
     if ($opt{sample} && $res{T}) {
         my ($big) = grep { $res{T}{$_} && $res{T}{$_}{status} eq 'ok' } reverse @sizes;
         sample_t($ax, "$OUT/$ax->{name}/$big", $big) if $big;
@@ -902,6 +966,171 @@ END { setitimer(ITIMER_PROF, 0, 0); open my $o, '>', $ENV{SAMPLER_OUT} or die; $
   $top->('inclusive', \%incl, 40); }
 1;
 EOS
+
+# ===================================== s552q: THE T SPLIT AND THE EMITTED TEXT
+# (the code generator review, task #6589; docs/scaling-review-s552.md Part 2)
+
+# --split: T once more per size under PCLScalingSplit; one line per phase that
+# holds at least 2 % of the largest size's CPU or peak rise, with exponents.
+sub split_t {
+    my ($ax, $sizes, $tres) = @_;
+    my (%v, @ok);
+    for my $n (@$sizes) {
+        next if !$tres->{$n} || $tres->{$n}{status} ne 'ok';
+        my $dir = "$OUT/$ax->{name}/$n";
+        my $r = measure('T', $dir, $n, { SPLIT_OUT => "$dir/split.txt" });
+        next if $r->{status} ne 'ok';
+        for (split /\n/, slurp("$dir/split.txt")) {
+            my ($ph, $fr, $cpu, $mb) = /^(\S+)\s+(\S+)\s+([0-9.-]+)\s+([0-9.-]+)$/ or next;
+            $v{$ph}{$n} = [$cpu, $mb, $fr];
+        }
+        push @ok, $n;
+    }
+    return if !@ok;
+    open my $st, '>>', "$OUT/split.tsv" or die "$OUT/split.tsv: $!";
+    for my $ph (sort keys %v) {
+        print $st join("\t", $ax->{name}, $ph, $_, @{ $v{$ph}{$_} }), "\n" for grep { $v{$ph}{$_} } @ok;
+    }
+    close $st;
+    my ($n1, $nl) = ($ok[0], $ok[-1]);
+    my $tot = $v{TOTAL}{$nl} or return;
+    print "# split $ax->{name} (T per phase, exclusive; cpu s / peak-RSS rise MB at ", join('/', @ok), "):\n";
+    for my $ph (grep { $_ ne 'TOTAL' } sort { ($v{$b}{$nl}[0] // 0) <=> ($v{$a}{$nl}[0] // 0) } keys %v) {
+        my $big = $v{$ph}{$nl} or next;
+        next if $big->[0] < 0.02 * $tot->[0] && $big->[1] < 0.02 * $tot->[1];
+        my $kk = sub { my $i = shift; my ($a, $b) = map { $v{$ph}{$_} ? $v{$ph}{$_}[$i] : 0 } $n1, $nl;
+                       $n1 == $nl ? '-' : kexp($a < 0 ? 0 : $a, $b < 0 ? 0 : $b, $nl / $n1, $i ? 3 : 0.03) };
+        printf "#   %-10s cpu %-22s k=%-5s  rise %-22s k=%-5s  frames %s\n", $ph,
+            join('/', map { sprintf '%.2f', $v{$ph}{$_} ? $v{$ph}{$_}[0] : 0 } @ok), $kk->(0),
+            join('/', map { sprintf '%.0f', $v{$ph}{$_} ? $v{$ph}{$_}[1] : 0 } @ok), $kk->(1),
+            $big->[2];
+    }
+}
+
+sub split_source { return <<'EOS' }
+package PCLScalingSplit;
+# The phase split of one transpile (tools/scaling-probe.pl --split, s552q):
+# the phase entry subs are wrapped; CPU and the RISE of the peak RSS (VmHWM)
+# are charged to the innermost open phase (exclusive); a direct recursion of
+# one phase is one frame.  Written at END to $ENV{SPLIT_OUT}.
+use strict; use warnings; no warnings 'recursion';
+my @LABELS = (
+  [ppi       => qw(Pl::Parser::_ppi_parse)],
+  [binder    => qw(Pl::Binder::build_for)],
+  [rename    => qw(Pl::Parser2::_rename_spanning_lexicals Pl::Parser2::_rename_state_vars
+                   Pl::Parser2::_rename_exception_mys Pl::Parser2::_rename_rereading_embedded_mys
+                   Pl::Parser2::_rename_captured_file_lexicals Pl::Parser2::_rename_free_eval_captures
+                   Pl::Parser2::_rename_lexical_subs)],
+  [analyze   => qw(Pl::VarAnnotator::analyze)],
+  [lower     => qw(Pl::Parser2::_lower_block Pl::Parser2::_lower_sub)],
+  [exprparse => qw(Pl::PExpr::parse_expr_to_tree Pl::Parser::_parse_expression_form)],
+  [exprcl    => qw(Pl::ExprToCL::gen_node_form)],
+  [passes    => qw(Pl::Passes::run)],
+  [print     => qw(Pl::CLForm::to_string Pl::CLForm::to_flat Pl::CLForm::to_program)],
+  [gate      => qw(Pl::Parser2::_gate_oversized_run_form Pl::Parser2::_gate_oversized_sub
+                   Pl::CLForm::quoted_weight Pl::CLForm::string_weight Pl::Parser::_cap_inlining_if_huge)],
+  [assemble  => qw(Pl::Parser2::_forward_global_decls Pl::Parser2::_interleaved_defs)],
+);
+my (%cpu, %rise, %frames, @stack);
+sub _hwm {   # touches no global the transpiler reads: $_, $., $!, $@ stay the caller's
+  local ($_, $., $!, $@);
+  open my $h, '<', '/proc/self/status' or return 0;
+  my $buf = '';
+  sysread $h, $buf, 4096;
+  return $buf =~ /^VmHWM:\s+(\d+)/m ? $1 : 0;
+}
+sub _cpu { my @t = times; return $t[0] + $t[1] }
+my ($T0, $H0) = (_cpu(), _hwm());
+sub _wrap {
+  my ($label, $name) = @_;
+  no strict 'refs'; no warnings 'redefine';
+  return 0 if !defined &{$name};
+  my $orig = \&{$name};
+  *{$name} = sub {
+    no warnings 'recursion';
+    return &$orig if @stack && $stack[-1][0] eq $label;
+    my $f = [$label, _cpu(), _hwm(), 0, 0];     # label, cpu0, hwm0, children's cpu, children's rise
+    push @stack, $f;
+    my $g = bless [$f], 'PCLScalingSplit::Guard';
+    return &$orig;
+  };
+  return 1;
+}
+sub PCLScalingSplit::Guard::DESTROY {
+  my $f = $_[0][0];
+  my ($ct, $cr) = (_cpu() - $f->[1], _hwm() - $f->[2]);
+  pop @stack while @stack && $stack[-1] != $f;
+  pop @stack;
+  $cpu{$f->[0]} += $ct - $f->[3];
+  $rise{$f->[0]} += $cr - $f->[4];
+  $frames{$f->[0]}++;
+  if (@stack) { $stack[-1][3] += $ct; $stack[-1][4] += $cr }
+}
+INIT {   # pl2cl requires some of these at run time: load them first, then wrap
+  for my $m (qw(Pl::Parser Pl::Parser2 Pl::Binder Pl::VarAnnotator Pl::ExprToCL Pl::Passes Pl::CLForm Pl::PExpr)) {
+    eval "require $m; 1";
+  }
+  for my $l (@LABELS) { my ($lab, @subs) = @$l; _wrap($lab, $_) for @subs }
+}
+END {
+  my $out = $ENV{SPLIT_OUT} or return;
+  open my $o, '>', $out or return;
+  my ($tt, $hh) = (_cpu() - $T0, _hwm() - $H0);
+  my ($st, $sh) = (0, 0);
+  for my $l (@LABELS) {
+    my $k = $l->[0];
+    printf $o "%s %d %.3f %.1f\n", $k, $frames{$k} // 0, $cpu{$k} // 0, ($rise{$k} // 0) / 1024;
+    $st += $cpu{$k} // 0;
+    $sh += $rise{$k} // 0;
+  }
+  printf $o "other - %.3f %.1f\n", $tt - $st, ($hh - $sh) / 1024;
+  printf $o "TOTAL - %.3f %.1f\n", $tt, _hwm() / 1024;
+}
+1;
+EOS
+
+# --emit: the emitted text of one size, read from prog.lisp with a reader-
+# aware scan (strings, |symbols|, #\chars and ; comments do not count).
+sub emit_measure {
+    my ($f) = @_;
+    my $t = slurp($f);
+    my %m = (bytes => length $t, lines => ($t =~ tr/\n//), depth => 0, forms => 0, largest => 0, longest => 0);
+    (my $s = $t) =~ s/^[ \t]+//mg;
+    $m{noindent} = length $s;
+    for (split /\n/, $t) { $m{longest} = length if length > $m{longest} }
+    my ($d, $start) = (0, 0);
+    while ($t =~ /\G(?:[^"();|#\\]+|"(?:[^"\\]|\\.)*"|;[^\n]*|#\\.|\|(?:[^|\\]|\\.)*\||(\()|(\))|.)/gs) {
+        if (defined $1) {
+            $start = $-[0] if $d == 0;
+            $d++;
+            $m{depth} = $d if $d > $m{depth};
+        } elsif (defined $2) {
+            $d--;
+            if ($d == 0) {
+                $m{forms}++;
+                (my $c = substr($t, $start, $+[0] - $start)) =~ s/\s+/ /g;
+                $m{largest} = length $c if length $c > $m{largest};
+            }
+        }
+    }
+    return \%m;
+}
+
+sub report_emit {
+    my ($ax, $sizes, $e) = @_;
+    my @ok = grep { $e->{$_} } @$sizes;
+    return if !@ok;
+    open my $et, '>>', "$OUT/emit.tsv" or die "$OUT/emit.tsv: $!";
+    for my $n (@ok) {
+        print $et join("\t", $ax->{name}, $n, map { $e->{$n}{$_} } qw(bytes noindent lines depth forms largest longest)), "\n";
+    }
+    close $et;
+    my $k = sub { my $key = shift; @ok < 2 ? '-' : kexp($e->{$ok[0]}{$key}, $e->{$ok[-1]}{$key}, $ok[-1] / $ok[0], 1) };
+    my $row = sub { my ($key, $div) = @_; join('/', map { sprintf '%.0f', $e->{$_}{$key} / ($div || 1) } @ok) };
+    printf "# emit %s at %s: text KB %s (k=%s), without indentation KB %s (k=%s); depth %s (k=%s); top-level forms %s; largest form %s chars (k=%s); longest line %s\n",
+        $ax->{name}, join('/', @ok), $row->('bytes', 1024), $k->('bytes'), $row->('noindent', 1024), $k->('noindent'),
+        $row->('depth'), $k->('depth'), $row->('forms'), $row->('largest'), $k->('largest'), $row->('longest');
+}
 
 # ============================================================== POPULATION
 # --population [SET|DIR|FILE ...]: HOW BIG IS REAL?  Reads each file AS TEXT
