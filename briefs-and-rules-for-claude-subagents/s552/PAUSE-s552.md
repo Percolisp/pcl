@@ -633,3 +633,23 @@
 * s552e: bench done 17:04; feread3 +7.5..9.9 % and listcopy +5.6..8.3 % in all three rounds, five rows faster;
   its hypothesis is code placement; I asked for a THIRD core (the base + dead weight of the same size at the same
   places) to decide.  Then rebase onto -152 and the full gate.
+
+## 20:20  s552f MERGED = MAIN-READY-153 (code 0a1a6973; emission identical, v2-20700 stays); s552s LAUNCHED
+* s552f: #6741 (the capture walk: one index per segment), #6740 (a fact's shape key once), the postderef_qq reader
+  (`_includes_before`), #6742 step one (`%opmemo`).  Identity over 789 files (every answer + emission md5), sweep
+  18,842, its gate 382 / 13,086 on the second run.  #6741 #6740 closed; residuals #6800 (the use-facts chain is
+  re-sorted at every registration: k still 2), #6801 (Perl::Tidy::Formatter completes in 448 s, not the 60 s the
+  review predicted: the capture pass is still 85 %).  **#6720 HELD** (the owner's word is needed); its BEFORE cell:
+  10,000 statements = the 3 GB cap.
+* MERGE GATE `merge-gate-153.log` END rc=0 20:15:43: **382 files / 13,086 rows PASS**, ROSETTA 626, EVERYDAY 116
+  twice; both history rows written.
+* **A FLAKY GATE ROW, #6802**: `die-exit-status-01.t` row 34 (a control stack that runs out) printed SBCL's raw
+  "Control stack exhausted while pseudo-atomic" once in s552c's gate and once in s552f's (8 of 15 fresh runs in
+  s552f's worktree with its default cache; 0 of 49 elsewhere; emission identical).  Passed in merge gates -152 and
+  -153.  s552e (which touches the exit path) is asked for 15 runs each side.
+* **s552s LAUNCHED 19:15** (agent `a14550cbc06272b56`; the runtime scaling review #6590 = Part 3; ids 6780-6799;
+  no fix; #6591 is its named first finding).
+* RUNNING (three): s552d (exclusive leg: the whole CPAN-D run + soak; then rebase, full gate), s552e (three-core
+  control for feread3 / listcopy; then one rebase over -152 and -153, full gate), s552s.
+* NEXT BRIEF TO WRITE (when s552d has merged): the Mojolicious follow-up -- #6706 (a value-position `local`), #6485
+  (18 CPAN-D files), #334 (4 files); with no stand-in 5 of 11 Mojolicious programs = perl.
