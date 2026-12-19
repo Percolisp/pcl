@@ -1,0 +1,15 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FILED s552 (the reviewing session, 2026-12-19) ON THE OWNER`S WORD, HIGH PRIORITY: after #6720 (the transpile is quadratic in the statements of one block; found by growing one axis and sampling the stack, not by reading) the owner asked for a full review of the parser, then the code generator, then the runtime -- can each be done better for memory and for speed, and are there more cases of growth faster than the input?\n\nTHE BRIEF (one for the three reviews): briefs-and-rules-for-claude-subagents/s552/s552-scaling-review-prompt.md.  METHOD: one instrument, tools/scaling-probe.pl (axes x sizes N / 2N / 4N x phases: PPI, transpile, SBCL compile, run beside perl; the exponent for time and for peak memory; a stack sampler / sb-sprof names the function of each flagged cell), then a targeted read for the shapes the findings had, then the population of real code (how big is real?) to rank each finding.  A REVIEW: no line under Pl/, cl/ or lib/ changes; every finding becomes a task and goes through a fix batch whose bar is its cell`s exponent before and after.  ONE document: docs/scaling-review-s552.md, a part per review.\n\nHOW THEY RUN (the reviewing session`s decision): one Opus agent per review, in the order parser -> code generator -> runtime; the first builds the instrument and runs the whole source-shape map once, which tells the other two where to look; the second and third may overlap once the instrument is committed.  A review is read-and-measure work (probes under a memory cap, short timing legs), so it runs BESIDE the three batch slots.  Fix batches from the findings take ordinary batch slots; #6720`s fix is the first.\n\nTHIS PART: label s552p, task ids 6740-6759.  Known going in: `Pl::PExpr::StringInterpolation::_postderef_qq_active_for` walks the sibling statements per interpolating string (37 % inclusive of a 3,000-line `print \"x$_\\n\";` transpile); PPI itself is linear (0.2 s, 27 MB at 3,000 statements).  Owner of the area: docs/parser-review-s525.md.",
+   "found_by" : "the owner`s request after #6720",
+   "frequency" : "ordinary",
+   "frequency_reason" : "ordinary by size: any large file, long sub body or large data set meets a super-linear phase",
+   "id" : "6588",
+   "priority" : "high",
+   "status" : "pending",
+   "subject" : "HIGH PRIORITY (the owner, s552): THE SCALING REVIEW, part 1 -- THE PARSER: a full review for memory and speed -- PPI use, Pl/Parser.pm, PExpr, InterpScan, Stmt, Binder, the module-facts readers; builds the instrument (tools/scaling-probe.pl) and the whole source-shape map; label s552p",
+   "triage" : "in",
+   "triage_reason" : "time and memory of the transpiler and of running programs inside the subset; a review, no wrong answer of its own"
+}
