@@ -230,3 +230,19 @@
   loop (`eval { scan } || []` then `return 1`) -- must refuse; no `unless` in new lines.
 * s551c member 6 read (the diff of `3b11e0d6`): the unmemoized name is passed on the delete path alone, three call
   sites, the 65,536 clear stays the backstop.  Nothing to object.
+
+## 05:00 - 05:10  s552b members 3 + 4 reviewed
+* Member 3 (#6644, `58652168` + `fdeeeb70`): the version token is decided by what is written AGAINST the number
+  (toke.c's rule).  My probe b4 / b6: the `-word` forms are perl's.  FOUND: after a version a single-letter `-X` (a
+  file test in perl) is a string on the tree, and `use VM 1.2 -f $0` dies -- PPI lexes `1.2 -w` as a binary minus + a
+  word.  Not a regression (main handed the version to import for all of them).  FILED #6661 (rare), listed; asked for
+  its section in `docs/ppi-upstream-bugs.md` + the report row (rule 13's log).  #6660 = member 2's readline hang.
+* Member 4 (#6638, `9c10f19c`): the import-effects reader gains the `utf8` effect (`utf8->import` in a module's
+  import, one no-argument delegate level, a written-out `$_->import for qw(..)`); a source with a high byte and no
+  `use utf8` is read again, decoded, when a `use` of the file turns utf8 on.  25 rows: 20 perl's (base: 13 of those
+  wrong).  **FOUR rows right on base are wrong on the tree** (a module that turns utf8 on only for an argument;
+  `-no_utf8`; `no utf8` afterwards; a block-scoped `use`): conditions are not read, the reading is whole-file --
+  listed (`ns-import-effect-conditions`).  ACCEPTED, with a population measurement owed: the files of every
+  population whose reading FLIPS, each run against perl base vs tree.
+* **FOLLOW-UP TO FILE at s552a's merge**: the `--ask-perl-about-imports` flag can answer "does this `use` turn utf8
+  (or a feature) on" EXACTLY -- the hint bits after the real import -- once its answer carries hints.
