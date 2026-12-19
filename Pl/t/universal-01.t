@@ -661,3 +661,54 @@ PL
     is(run_cl($prog), run_perl($prog),
        '#6485: a method call loads nothing -- an unloaded class answers VERSION undef, VERSION(N) dies "defines neither package nor VERSION", can() false, a method dies "perhaps you forgot to load"; version->new / PerlIO::Layer->find exist at start-up; require constant loads constant.pm (perl oracle)');
 }
+
+{
+    # #6709 (s552h): next::method / next::can / maybe::next::method -- perl's
+    # mro.pm wrappers over _nextcan, ported into lib/mro.pm: the C3 next
+    # method after the RUNNING sub's package in the invocant's linearization,
+    # the running sub read off caller() (an anonymous frame skipped, so a
+    # closure inside a method finds the method; a set_subname'd anonymous sub
+    # is a frame of its own -- Mojo::Base's `weak` constructor).  Inverse: on
+    # the 4e64edf6 base the first call dies (`Can't locate object method
+    # "method" via package "next"`).
+    my $prog = <<'PL';
+use mro;
+use Sub::Util qw(set_subname);
+sub clean { my $e = shift; $e =~ s/ at \S+ line \d+\.\n\z//; $e }
+package A; sub new { my $c = shift; bless {a => [@_]}, ref $c || $c } sub hello { "A::hello(" . join(",", @_[1..$#_]) . ")" } sub only_a { "A::only_a" }
+sub m3 { "A" }
+package B; our @ISA = ('A');
+sub hello { my $s = shift; "B>" . $s->next::method(1, 2) }
+sub probe_can { my $s = shift; my $c = $s->next::can; defined $c ? "can" : "undef" }
+sub only_a { my $s = shift; my $c = $s->next::can; "only_a:" . ($c ? $c->($s) : 'none') }
+sub missing { my $s = shift; my @r = $s->maybe::next::method; "maybe:" . scalar(@r) }
+sub missing_s { my $s = shift; my $r = $s->maybe::next::method; "maybes:" . (defined $r ? "def" : "undef") }
+sub dies { my $s = shift; eval { $s->next::method; 1 } ? "lived" : "died[" . main::clean($@) . "]" }
+sub anon { my $s = shift; my $f = sub { $s->next::method }; $f->() }
+sub only_a_ev { my $s = shift; my $r = eval { $s->next::method }; "ev:" . ($r // "undef:" . main::clean($@)) }
+sub m3 { my $s = shift; join "", map { $s->next::method } 1 }
+package C; our @ISA = ('A'); sub hello { my $s = shift; "C>" . $s->next::method(@_) } sub m3 { "C>" . $_[0]->next::method }
+package D; our @ISA = ('B', 'C'); use mro 'c3'; sub hello { my $s = shift; "D>" . $s->next::method(@_) } sub m3 { "D>" . $_[0]->next::method }
+package main;
+my $b = B->new;
+print "1 ", join(" | ", $b->hello, $b->probe_can, $b->only_a, $b->missing, $b->missing_s, $b->dies), "\n";
+print "2 anon: ", (eval { $b->anon } // "died[" . clean($@) . "]"), "\n";
+print "3 ", $b->only_a_ev, "\n";
+print "4 ", B->new->m3, " | ", D->new->m3, "\n";
+print "5 ", D->new->hello(7), "\n";
+package E; our @ISA = ('A');
+package main;
+{ no strict 'refs'; *{"E::_Base::new"} = set_subname("E::_Base::new", sub { my $self = shift->next::method(@_); $self->{w} = 1; $self }); unshift @E::ISA, 'E::_Base'; @E::_Base::ISA = ('A'); }
+my $o = E->new(1, 2);
+print "6 ", ref($o), " ", join(',', @{$o->{a}}), " w=", ($o->{w} // 'undef'), "\n";
+my $f = sub { $_[0]->next::method };
+print "7 ", (eval { $f->($b); 1 } ? "lived" : "died[" . clean($@) . "]"), "\n";
+package F; our @ISA = ('A'); sub hello { my $s = shift; my $g = sub { $s->next::method(9) }; "F>" . $g->() }
+package G; our @ISA = ('A'); sub only_a { my $c = G->next::can; "G:" . ($c ? $c->('G') : 'none') }
+package H; our @ISA = ('A'); sub zz { my @x = ($_[0]->maybe::next::method); scalar(@x) }
+package main;
+print "8 ", F->new->hello, " ", G->only_a, " ", H->new->zz, "\n";
+PL
+    is(run_cl($prog), run_perl($prog),
+       '#6709: next::method / next::can / maybe::next::method -- C3 next after the running sub, anonymous frames skipped, a set_subname\'d anonymous constructor (Mojo::Base weak), none found dies / answers empty (perl oracle)');
+}

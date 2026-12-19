@@ -13,10 +13,11 @@
 # The real `mro` is a core, partly-XS facility PCL cannot transpile.  PCL's
 # object system is CLOS-backed and dispatches in C3 *always*, so this shim
 # provides only what real consumers need — `mro::get_linear_isa` computed in C3
-# from @ISA — and accepts `use mro` / `require mro`.  Perl's DFS default, the
-# ability to switch ordering, and the rest of the API (set_mro/get_mro/
-# get_isarev/next::method/...) are intentionally NOT emulated; see
-# docs/not-supported.md ("mro pragma") and docs/mro-plan.md.  This is provisional
+# from @ISA — and accepts `use mro` / `require mro`, and the C3 next-method
+# family `next::method` / `next::can` / `maybe::next::method` (s552h, #6709;
+# `_nextcan` at the end).  Perl's DFS default, the ability to switch
+# ordering, and set_mro/get_mro/get_isarev are intentionally NOT emulated;
+# see docs/not-supported.md ("mro pragma") and docs/mro-plan.md.  This is provisional
 # and will be revisited if a real module is shown to depend on the missing parts.
 
 package mro;
@@ -79,6 +80,12 @@ sub _c3_linearize {
 
     # Leaf class: just itself.
     return [$class] unless @parents;
+
+    # ONE parent: merge(L[P], [P]) is L[P] itself (P heads L[P] and nothing
+    # else is left to interleave), so L[C] = C, L[P] -- the merge loop below
+    # would produce exactly that, at several times the cost.  The common
+    # case, and next::method asks it on every call (s552h, #6709).
+    return [$class, @{ _c3_linearize($parents[0], $seen) }] if @parents == 1;
 
     my @seqs = map { [ @{ _c3_linearize($_, $seen) } ] } @parents;
     push @seqs, [@parents];
