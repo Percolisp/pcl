@@ -211,6 +211,7 @@ tools/rosetta-corpus run [--record]  # the HELD-OUT corpus (650 Rosetta programs
 tools/rosetta-corpus --corpus pwc run   # THE FRESH SAMPLE (472 programs, run CONFINED: `tools/pcl-confined CMD`): `PWC-A: N of 472`
 tools/rosetta-corpus --corpus pwcin run   # KIND 2 (242 input scripts, confined): `PWC-IN: N of 242`; `--corpus NAME reduce` shrinks the failures
 tools/rosetta-corpus --corpus cpanr run   # KIND 3 (136 CPAN distributions, confined): `CPAN-R: N of 136`
+tools/rosetta-corpus --corpus cpand run   # KIND 4 (94 distributions with their closures, confined): `CPAN-D: N of 94`
 tools/board-timing.pl --run        # the board's RUN phase, perl vs PCL (docs/cpan-runtime-comparison-s541.md)
 tools/run-perl-suite.pl --all --quick --jobs 4   # perl's own t/ (the companion), default form
 tools/run-perl-suite.pl --jobs 1 FILE            # one companion file
@@ -408,23 +409,18 @@ from the review rounds".
 **382 files / 12,987 rows `Result: PASS`**; full
 sweep **TOTAL passing 18,842**, GATE clean; corpus-diff population 111
 files; ir-conform 337 / 0; ir-host-leak 31; **EVERYDAY 116 of 122
-(95.1 %)**; **ROSETTA 626 of 650 (96.3 %; held out)**; **PWC-A 457 of 472 (96.8 %)** (confined; `docs/rosetta-plan.md` 7); **PWC-IN 236 of 242 (97.5 %)** (KIND 2: input scripts; section 8); **CPAN-R 105 of 135 distributions (77.8 %; files 360 of 426)** (KIND 3: CPAN distributions` own tests; ceiling about 85 %; section 9); **0 live IN silent wrongs of ORDINARY code + 123 of rare spellings** (`tools/task-triage.pl`; exit criterion 1 counts the FIRST); **SOAK (criterion 3, first run): the server FAILS (#6521 #6523)**;
+(95.1 %)**; **ROSETTA 626 of 650 (96.3 %; held out)**; **PWC-A 457 of 472 (96.8 %)** (confined; `docs/rosetta-plan.md` 7); **PWC-IN 236 of 242 (97.5 %)** (KIND 2: input scripts; section 8); **CPAN-R 105 of 135 distributions (77.8 %; files 360 of 426)** (KIND 3: CPAN distributions` own tests; ceiling about 85 %; section 9); **CPAN-D 38 of 94 distributions (40.4 %; files 188 of 372)** (KIND 4: with the pure-Perl closure; section 10); **5 live IN silent wrongs of ORDINARY code (#6620 #6638 #6641 #6644 #6600) + 128 of rare spellings** (`tools/task-triage.pl`; exit criterion 1 counts the FIRST); **SOAK (criterion 3, first run): the server FAILS (#6521 #6523)**;
 CPAN board (round s551r, on -144; loads with RECOVERY, 35 `*ABORT*` files): **733 PASS / 150 PARTIAL / 17 FAIL / 67 SKIP of 967 files, 113,199 ok / 1,181 not ok**; the companion (round s551r, on -144): `--all --quick` 135 OK / 104 XDIFF / 232 DIFF of 528, the full run 136 OK / 104 XDIFF / 235 DIFF, 0 NEW / 0 FIXED / 0 LOST; PPI `pcl` =
 `d4630fb3` (163 commits over upstream; the PPI program is CLOSED: `docs/ppi-fix-at-source-s527.md` 11).
-**THE MAIN LOOP since s545 is a sample of a KIND of real program** (`docs/method-review-s545.md`, `docs/DECIDED.md` `## s545`).  **IN FLIGHT (s552): s551c (#6521 #6523), s551f (CPAN-D), s552a (#2610); notes: `briefs-and-rules-for-claude-subagents/s552/PAUSE-s552.md`.**  Line tracking costs a median
+**THE MAIN LOOP since s545 is a sample of a KIND of real program** (`docs/method-review-s545.md`, `docs/DECIDED.md` `## s545`).  **IN FLIGHT (s552): s551c (#6521 #6523), s552a (#2610), s552b (the census`s compiler causes); notes: `briefs-and-rules-for-claude-subagents/s552/PAUSE-s552.md`.**  Line tracking costs a median
 +0.8 % on the bench (the counting loops +16 %: #5103) and +11 % emitted text
 (`docs/caller-implementation.md` "What it costs").  Known default-build limits
 flagged to the USER: `DESTROY` runs at program exit only; recursion ends about 15,000 calls deep (ns-deep-recursion); a filehandle that
-leaves its opening block is written out before the next child process, at a
-`flock` / descriptor trigger, at an explicit `undef $fh` / `undef $obj` /
-`delete $h{fh}`, at a container cleared / an element set to undef / a void `pop` `shift`
-`splice` (s543m) or at exit, never at the block's
-end (`docs/not-supported.md` ns-escaping-filehandle; the open half is
-#5407 #5412); `caller`, `croak` and a runtime die name perl's file and line since
-s543a, except from a BEGIN / END / `use` body (#5101).  Cost flags kept by the s536 rule (each with its numbers in `docs/session-log.md` s543 at its merge): s543g `local($h{k}) = g(...)` +29 %;
+leaves its opening block is written out at the triggers of `docs/not-supported.md` ns-escaping-filehandle (the next child process, a `flock`, an
+explicit `undef` / `delete`, a container cleared) or at exit, never at the block's end (the open half is #5407 #5412); `caller`, `croak` and a runtime die name perl's file and line since
+s543a, except from a BEGIN / END / `use` body (#5101).  Cost flags kept by the s536 rule (numbers: `docs/session-log.md` at each merge): s543g `local($h{k}) = g(...)` +29 %;
 s543j a valued `local` slice tail +58 % a call; s543n bareword `print OUT` +9.5 %, `<IN>` +6.7 %; s543m the drop flush's test, `@a = ()` +81 %,
-`$h{k} = undef` +36..47 % (#5540); s543l `local $a[1]` +12 %, `local %INC` +23 %; **s543t a sub that MATCHES +8.9 % in a loop (a sub
-without a match is back in noise since s543t2, #5545)**; s543v a slice store from its own array +15.5 % (the copy); s543ab a captured no-initialiser `my` reset at each call +11.4 %; s544a a plain-scalar object's own `++` without `=` +85 % (the copy); s544b an array of scalar references built and read +5.7 %; s548b a clear through a reference, `%$h = ()` +22 %, `@$a = ()` +51 %; s548d a two-scalar `my ($a, $b) = @_` +2.2 % a call; s550a a no-strict bareword of a glob-installed sub 2.9x a read; s550b a block that MATCHES, per entry: C-for body +5.5 %, map element +10.2 %; s550c a sub body past 64k runs unoptimized (Digest::SHA::PurePerl 3 s, perl 0.01 s); s551d a method call +10 % (layout; #6560) (s543y's `\b` and s543z's POSIX call costs were taken back by s543ae; its pole functions, `log10` .., keep the trap mask).
+`$h{k} = undef` +36..47 % (#5540); s543l `local $a[1]` +12 %, `local %INC` +23 %; **s543t a sub that MATCHES +8.9 % in a loop**; s543v a slice store from its own array +15.5 % (the copy); s543ab a captured no-initialiser `my` reset at each call +11.4 %; s544a a plain-scalar object's own `++` without `=` +85 % (the copy); s544b an array of scalar references built and read +5.7 %; s548b a clear through a reference, `%$h = ()` +22 %, `@$a = ()` +51 %; s550a a no-strict bareword of a glob-installed sub 2.9x a read; s550b a block that MATCHES, per entry: C-for body +5.5 %, map element +10.2 %; s550c a sub body past 64k runs unoptimized (Digest::SHA::PurePerl 3 s, perl 0.01 s); s551d a method call +10 % (layout; #6560).
 
 **REPLACED IN PLACE at every merge (one paragraph); the previous paragraph
 moves to the top of `docs/claude-md/HISTORY.md` part 1.**  This is the only
@@ -533,7 +529,7 @@ of every entry (what it found, what it ruled) is in
 - `supported-subset.md` — THE FROZEN TARGET (USER s543; a draft): what PCL promises, IN / OUT, the exit
   criteria, the triage rule.  A brief names IN tasks only; read it before writing one.
 - `rosetta-plan.md` — THE HELD-OUT SAMPLE (USER s543: the next session's main work): the corpus, the number
-  (547 of 652 on -110), the census -> causes -> fix batches, the fresh sample, kind 2 and the reducer (8), kind 3 (9).  Read it before a sample brief.
+  (547 of 652 on -110), the census -> causes -> fix batches, the fresh sample, kind 2 and the reducer (8), kind 3 (9), kind 4 (10).  Read it before a sample brief.
 - `method-review-s545.md`, `method-review-s550.md` — HOW WE WORK (USER s545): bugs come by KIND of program; sample, census, fix the head; s550: where it stops.  Read before planning.
 - `not-supported.md` — deliberate non-support (stable `ns-` ids).
 - `local-known-differences.md` — `local`: nine rare differing forms by example; LISTED, not ported (USER s544).
