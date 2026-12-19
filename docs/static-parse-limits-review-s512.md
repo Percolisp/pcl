@@ -1,5 +1,8 @@
 # What a static parse of Perl cannot know — the failures PCL will cause that we have not seen yet (review, s512, 2026-10-07)
 
+**Since s552a (2026-12-19):** the opt-in `pcl --ask-perl-about-imports` reads the `use` lines of family A
+as perl does -- what it resolves, measured with the flag on: §5.
+
 **The USER's question (s512):** "What failures will our static parsing cause that we haven't seen yet?
 If prototypes/signatures are set dynamically it fails.  What else?  Is there known discussion about this?"
 
@@ -183,7 +186,12 @@ recorded in #2610 with its costs.
 
 ## 5. Asking perl: what the flag resolves (s552a, task #2610; the owner's ruling)
 
-**For the owner, in one line:** PENDING-ONE-LINE
+**For the owner, in one line:** with the flag, perl answers the 410 unresolved `use` lines of the CPAN-R sample in
+8 s, and the #2610 shapes it was built for read as perl reads them -- Data-Float's generated constants
+(t/pow2.t now identical), List-Gen's re-exported block forms (49 dropped statements down to 3; its files
+still fail on #6601 and #6600) -- while nothing else moved in perl-tests, everyday or CPAN-R; the run
+found one bug of the flag's own, fixed (Class-Constant).  Without the flag nothing changes and no user
+code runs.
 
 **The flag.**  `pcl --ask-perl-about-imports` (environment `PCL_ASK_PERL_ABOUT_IMPORTS=1`, or
 `=Module::A,Module::B` for those modules' lines only) is an OPT-IN second source of parse facts: for a
@@ -212,4 +220,59 @@ own pragmas `use vars` / `use subs`.
 | S3 a computed re-export through the module's own import | `use List::Gen::Lazy '*'` | `gen {...} LIST` dropped (7 + 42 drops in two files) | **read as perl does** (0 + 3 drops: the 3 left are other parse causes); the files still differ: #6601, #6600 |
 | S4 a run-time import in the file's own BEGIN | `"autouse"->import(...)` | announced | unchanged, still announced (not a `use` line; autouse's stubs are replaced at the first call) |
 
-PENDING-TABLES
+**The six sample files, perl / without the flag / with it** (CPAN-R's own runner, confined, one file at a
+time; the CPAN-R run of the final tree is the "with" column; "announced" = the detector's lines):
+
+| file | perl | without | with |
+|---|---|---|---|
+| Data-Float t/pow2.t (S2) | 25 ok | 21 ok / 4 not ok, 6 announced (with the clause) | **25 ok, identical**, nothing announced |
+| Data-Float t/const.t (S2) | 30 ok | 28 ok / 2 not ok, 6 announced | 28 ok / 2 not ok (the same two rows: `$a += $a` 1023 times stays exact, NS:ns-integers-unbounded), nothing announced |
+| List-Gen t/listgen_lazy.t (S3) | 30 ok | 7 statements dropped, nothing runs | 0 dropped; List::Gen::Lazy does not load: #6601 (`\& curry` with a space) |
+| List-Gen t/listgen_lazy_haskell.t (S3) | 254 ok | 42 dropped | 3 dropped (`zip <1 .. 3>, ...` twice, `\&cycle << '[' >> ']'`: other parse causes); List::Gen::Lazy does not load (#6601) |
+| List-Gen t/listgen_builtins.t (S3) | 7 ok | List::Gen::Lazy does not load | the same (#6601) |
+| autouse t/autouse.t (S4) | 15 ok | 14 ok / 1 not ok, 2 announced | the same, still announced (a BEGIN block's own `"autouse"->import`, not a `use` line) |
+
+The `#2610` rows of `baselines/cpanr-causes.tsv` stay (the default is unchanged); Data-Float pow2.t is
+identical only WITH the flag.
+
+**What was asked, per population** (`PCL_ASK_PERL_LOG`; "lines" = distinct `use` lines; a line asked
+once per transpile, again in each unit that compiles it; "cached" = answered from `ask/`):
+
+| population | lines asked | answered (fresh / cached) | perl could not answer | disagreeing with the static reading | asking time |
+|---|---|---|---|---|---|
+| perl-tests (the full sweep, 111 files) | 5 | 2 / 0 | 3 (eval texts: `use Foo` / `use Apack` of absent modules; `use encoding`, which perl 5.40 refuses) | 0 | 0.07 s |
+| everyday (122 programs) | 14 | 10 / 3 | 1 (a module the program writes at BEGIN into a computed directory) | 0 | 0.25 s |
+| CPAN-R (426 files) | 410 (435 entries: a line is asked again in each unit that compiles it) | 371 / 45 | 18 lines (19 entries): 12 a module not installed here or not on the line's library path; 4 Latin2 (its import refuses a script it did not rewrite); 3 Class::Role (its import calls the importing package's own `import`, which only the unit defines) | 10 entries, 38 names | 8.1 s |
+
+Why lines were asked (CPAN-R): per entry, the module's own package defines `import` 373 (45 answered from the cache, 7 not answerable), a word the static facts hold nothing for 50 (Data::Float's generated constants, List::Gen::Lazy's `'*'`, export tags), the file not found 12 (none answerable).  Every disagreement is List::Gen's: the List::Util subs it
+re-exports carry `(@)` in perl and no prototype in the static facts (harmless: `(@)` parses as a list
+call), and List::Gen::Lazy's `flip` is `($)`.
+
+**What moved with the flag on** (against the same tree with it off):
+
+- **perl-tests sweep:** TOTAL passing 18,842 off and 18,842 on, the same buckets: **0 movers**.
+- **everyday:** 115 of 122 off and 115 of 122 on, **0 movers** (the one NEW, Math-BigInt-BigFloat
+  TIMEOUT, is the cold cache of a moved compiler fingerprint in both runs: identical on the second run
+  either way; main's 116 stands).
+- **CPAN-R: 108 of 135 distributions, files 366 of 426** (the run of the final code, `dabc1a21` on main bb622291
+  = MAIN-READY-148's code; s551c's runtime merge came after it), against the default's last record 105 / 360
+  (2026-12-13, `5b51d05b`: older than s550f / s551a, whose baseline edits expect more; no flag-off run of
+  this tree was taken -- every mover was run one file at a time, flag off and on, instead).  Movers against
+  the baseline rows: **FIXED 1**, Data-Float t/pow2.t -- the flag (S2).  **NEW 3, none the flag's:**
+  List-Gen t/06-load.t -- a MAIN regression since the s551 round (s550f made `use List::Gen 0.1` run
+  List::Gen's own `VERSION`, whose `goto &{*UNIVERSAL::VERSION}` is ns-glob-value-ops; 04-load's row was
+  re-keyed then, 06-load got none; main 128f1608 crashes the same way in a one-file confined run);
+  Test2-Tools-Condition t/01_basic.t and Test-Harness t/000-load.t -- TIMEOUTs of the cold confined cache
+  (the compiler fingerprint moved with the code) under a loaded box: one-file runs, flag off and on alike,
+  time out cold and pass warm (Test2-Tools-Condition) or pass cold and warm (Test-Harness, under the
+  one-file runner's 120 s against the run's 60 s).  The first run (`ca286370`, 107 of 135, files 364) found the flag's one bug:
+  Class-Constant's three files died "Undefined subroutine &main::ZERO" -- perl's answer was sited AT the
+  `use` line, so `use Class::Constant ZERO, ONE, TWO;` called the names it imports; sited below the line
+  since `dabc1a21`, all seven Class-Constant files are identical with the flag (a guard row, detect-01.t).
+  The `#2610` rows of `baselines/cpanr-causes.tsv` stay.
+
+
+**What it costs** (the s552a session log has the table): with the flag off, noise (`./pl2cl` over
+Test::More's source 1.202 s on main, 1.185 s on the tree; `pcl -e` hello 0.187 / 0.185 s); with it on, one
+child perl per unresolved line the first time -- median 0.019 s, at most 0.064 s, 8.1 s for the whole CPAN-R
+sample -- and a cached answer after that (Test::More's one asked line: 1.223 s).
