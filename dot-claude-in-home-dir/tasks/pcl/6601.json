@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FILED s552a (Opus 5.5, 2026-12-19) by member 4's measurement of `--ask-perl-about-imports` (#2610): every List-Gen test file that loads List::Gen::Lazy dies `Attempt to reload List/Gen/Lazy.pm aborted. Compilation failed in require` with or without the flag, because the module's `use overload ..., (map {$_ => \\& curry} qw(< <<)), ...` (lib/List/Gen/Lazy.pm line 377) is a statement PCL cannot lower.  It is the remaining whole-file cause of cpanr/List-Gen/t/listgen_builtins.t, listgen_lazy.t and listgen_lazy_haskell.t once the flag reads their imports.\n\nREPRODUCER (own; scratch/s552a/p/amp.pl in the s552a worktree):\n    sub curry { \"c(@_)\" }\n    my $r = \\& curry;\n    print $r->(1), \"\\n\";\n    my %h = (map {$_ => \\& curry} qw(a b));\n    print $h{b}->(2), \"\\n\";\nperl 5.40.3: c(1) / c(2).  PCL (s552a tree on 128f1608): `PCL: statement dropped at amp.pl line 2: my $r = \\& curry; -- Handle single node of unknown type`, the same at line 4, then the run dies.\n\nNot probed: `& name(...)` as a call, `defined & name`, `\\ &name`.  Check docs/ppi-upstream-bugs.md / the PPI token dump first (rule 13): PPI may split `&` from the word.\n\nFrequency rare: whitespace between `&` and a sub name is unusual style.  Triage IN: loud (a dropped statement, the module does not load).",
+   "found_by" : "s552a member 4 (CPAN-R List-Gen, --ask-perl-about-imports)",
+   "frequency" : "rare",
+   "frequency_reason" : "whitespace between the & sigil and a sub name is unusual style (one CPAN-R distribution, List-Gen)",
+   "id" : "6601",
+   "status" : "pending",
+   "subject" : "LOUD (rare, parse): `\\& name` -- a reference to a named sub with WHITESPACE between `&` and the name -- is a dropped statement (`Handle single node of unknown type`); perl reads it as `\\&name` (List::Gen::Lazy line 377: `(map {\\$_ => \\& curry} qw(< <<))`, so the module does not load)",
+   "triage" : "in",
+   "triage_reason" : "loud: a dropped statement at compile time; the module that holds it does not load"
+}
