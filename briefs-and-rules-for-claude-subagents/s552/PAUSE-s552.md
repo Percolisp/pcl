@@ -277,3 +277,12 @@
   method rows (#6560)".
 * s551c's slip: an exclusive waiter queued one minute after s552a's long bounded leg blocked every bounded start
   from 06:13 to 06:32; it killed the waiter itself.
+
+## 06:40  s551c MERGE-READY and MERGED by fast-forward = **MAIN-READY-149** (code `3ff5d35e`; generation v2-20400 unchanged)
+* Its report: six members (#6521 stash delete + the memo, #6523 the `$.` / EOF tables, #6522 the weak socket cache
+  + socketpair's retry, #6520 `PCL_GC_LOG`); full gate 382 / 12,996 on its pre-rebase tree, sweep 18,842 (+0) clean,
+  EVERYDAY 116 (also on the rebased tree), ir-conform 337 / 0 / 0 stale, ir-host-leak 31, ir-inventory 788;
+  hello 0.19 s / 52.9 MB unchanged.  Rebased by me onto main (records only since its own rebase), no conflict.
+* CLOSED with the merge: #6520 #6521 #6522 #6523 (no baseline row is keyed on them; the register guard passes).
+  #6540 stays open (rare, filed by the batch).
+* Merge gate `review-mergegate-149` queued (expected 382 files / 13,003 rows).
