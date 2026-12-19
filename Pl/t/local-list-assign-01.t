@@ -43,7 +43,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 24;
+plan tests => 28;
 
 # One transpile + one SBCL run for the whole family; one `is` per line.
 my $fixture = <<'PL';
@@ -100,6 +100,13 @@ our %V = (k => 1, a => 1, b => 2);
 sub v3 { local @V{qw(a b)} = (5,6,7) } sub v4 { my $z = 1; local($V{k}) = 5 }
 my @v3 = v3(); my $s3 = v3(); my @v4 = v4(); my $s4 = v4();
 print "26 @v3|$s3 @v4|$s4 $V{k}$V{a}$V{b}\n";
+our $AR = [7, 8, 9]; our $HR = {k => 1};
+sub la1 { local @_ = ($AR); return scalar(@_) . " " . ref($_[0]) }
+sub la2 { local (@_) = $HR; my $a = scalar(@_) . " " . ref($_[0]); local @A = ($AR); return "$a|" . scalar(@A) . " " . ref($A[0]) }
+sub la3 { local %Hh = ($HR); my ($k) = keys %Hh; return scalar(keys %Hh) . " " . ($k =~ /^HASH\(/ ? "HKEY" : $k) . " " . (defined $Hh{$k} ? "D" : "U") }
+sub one { $AR }
+sub la4 { local @A = one(); my $a = scalar(@A) . " " . ref($A[0]); local @A = @$AR; return "$a|" . scalar(@A) . " @A" }
+print "27 ", la1("orig"), "\n"; print "28 ", la2(), "\n"; print "29 ", la3(), "\n"; print "30 ", la4(), " after=@A\n";
 PL
 
 my ($fh, $pl_file) = tempfile(SUFFIX => '.pl', UNLINK => 1);
@@ -157,3 +164,10 @@ line_is(24, '5 6 9', 'a parenthesised SLICE target was a list assignment already
 line_is(25, '9 9 9 1 2 3 K 1', 'every localization is restored');
 line_is(26, '5 6|3 5|1 112',
         'a valued local SLICE / paren-element assignment is the list assignment\'s value by context (#5253)');
+
+# ── #6620 (s552b): the RHS of `local @a` / `local %h` is a LIST -- one reference
+#    is ONE element (one key), never its referent spread (Moo's isa checks)
+line_is(27, '1 ARRAY', 'local @_ = ($aref) holds the one reference (#6620)');
+line_is(28, '1 HASH|1 ARRAY', 'local (@_) = $href and local @A = ($aref): one element each');
+line_is(29, '1 HKEY U', 'local %h = ($href): the reference is one KEY with an undef value');
+line_is(30, '1 ARRAY|3 7 8 9 after=', 'a sub returning one reference is one element; local @A = @$r still copies the elements');

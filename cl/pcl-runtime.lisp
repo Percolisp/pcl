@@ -41370,67 +41370,25 @@ would consume, so it dies naming the stream (rule 12)."
            (%p-local-hash-slice-nested ,hv ,kf 0 (lambda () ,@body))
            (p-local-hash-elem ,hv ,kf ,@body)))))
 
+;;; `local @a = LIST` / `local %h = LIST` (and the self-referential `my @a =
+;;; (..@a..)` init) bind a FRESH container holding LIST exactly as `@a = LIST`
+;;; / `%h = LIST` would store it: the assignment's own fill, never a second
+;;; walk (#6620, s552b).  The RHS is a LIST in list context, so ONE scalar --
+;;; a reference included -- is one element (one key), never its referent
+;;; spread: the copies used to UNBOX a scalar source first, and `local @_ =
+;;; ($aref)` (Moo's generated isa / coerce checks) assigned the elements.
 (defun p-copy-array (src)
-  "Create a fresh flat copy of SRC for 'local @arr = expr' bindings.
-   Flattens nested adjustable vectors exactly like p-array-= does, so that
-   'local @a = (X, @a, Y)' correctly interpolates the old @a contents."
-  (let ((result (make-array 0 :adjustable t :fill-pointer 0))
-        (raw (%p-tie-view-of          ; a tied source: its view (#155)
-              (cond ((and (vectorp src) (not (stringp src))) src)
-                    ((null src) nil)
-                    (t (unbox src))))))
-    (labels ((add-items (x)
-               (cond
-                 ((null x))
-                 ((stringp x)
-                  (vector-push-extend (make-p-box x) result))
-                 ((hash-table-p x)
-                  (maphash (lambda (k v)
-                             (when (%p-real-hash-key-p k)
-                               (vector-push-extend (make-p-box k) result)
-                               (%p-array-store-scalar result v)))
-                           x))
-                 ((p-flatten-marker-p x)
-                  (add-items (p-flatten-marker-array x)))
-                 ((and (vectorp x) (not (stringp x)))
-                  (loop for item across x
-                        do (%p-array-fill-item item result add-items)))
-                 ((listp x)
-                  (loop for item in x
-                        do (%p-array-fill-item item result add-items)))
-                 (t
-                  (%p-array-store-scalar result x)))))
-      (add-items raw))
-    result))
+  "A fresh array holding the list SRC as `@a = SRC' stores it (p-array-fill:
+   a vector / hash / flatten marker spreads, a scalar or a reference is one
+   element, a tied source copies through FETCH)."
+  (p-array-fill (make-array 0 :adjustable t :fill-pointer 0) src))
 
 (defun p-copy-hash (h)
-  "Create a fresh copy of a hash for 'local %h = expr' semantics.
-   Handles both hash-table input (direct copy) and vector/list input
-   (interpreted as flat k-v pairs, like p-hash-=)."
-  (let* ((raw (%p-tie-view-of         ; a tied source: its view (#155)
-               (if (or (hash-table-p h)
-                       (and (vectorp h) (not (stringp h))))
-                   h
-                   (unbox h))))
-         (copy (make-hash-table :test 'equal)))
-    (cond
-      ((hash-table-p raw)
-       ;; Value entries are p-boxes; a plain (setf (gethash k copy) v) would
-       ;; SHARE those boxes, so `my %h = %h; $h{k}=…` would mutate the source
-       ;; (perl copies).  Mint a fresh entry box per real key (same copy the
-       ;; vector branch below gets via %p-make-hash-entry); the internal
-       ;; :__class__ bless-key is a plain value → copy verbatim.
-       (maphash (lambda (k v)
-                  (setf (gethash k copy)
-                        (if (%p-real-hash-key-p k) (%p-make-hash-entry v) v)))
-                raw))
-      ((and (vectorp raw) (not (stringp raw)))
-       (let ((flat (%p-flatten-list raw)))
-         (loop for i from 0 below (length flat) by 2
-               do (setf (gethash (%p-hash-key (aref flat i)) copy)
-                        (if (< (1+ i) (length flat))
-                            (%p-make-hash-entry (aref flat (1+ i)))
-                            *p-undef*))))))
+  "A fresh hash holding the list H as `%h = H' stores it (p-hash-fill: a
+   table copies its pairs into fresh entry boxes, a vector is flat pairs, a
+   scalar or a reference is one key with an undef value)."
+  (let ((copy (make-hash-table :test 'equal)))
+    (p-hash-fill copy h)
     copy))
 
 ;;; ============================================================
