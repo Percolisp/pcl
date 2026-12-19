@@ -8,6 +8,6 @@
    "id" : "6586",
    "status" : "pending",
    "subject" : "FOLLOW-UP (the opt-in flag, loud today): `pcl --ask-perl-about-imports` could carry the HINTS perl holds after the real import -- the utf8 bit and the feature bundle -- so that `use M ARGS` turning utf8 or a feature on only under a condition is read exactly, where the static import-effects reader assumes it always does (ns-import-effect-conditions)",
-   "triage" : "IN",
+   "triage" : "in",
    "triage_reason" : "an improvement of the opt-in flag, which is part of the product; no wrong answer of the default build"
 }
