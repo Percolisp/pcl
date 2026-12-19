@@ -230,6 +230,7 @@ PCL_OPT=-line-track ./pl2cl < prog.pl   # no location registers: line tracking's
 PCL_OPT=-const-fold ./pl2cl < prog.pl   # ONE name off (here: a literal `use constant` stays a call, #4982)
 PCL_SHOW_SBCL=1 <any runner>       # print the exact SBCL command it spawns
 PCL_TAP_DIAG=stdout <any runner>   # TAP diagnostics on STDOUT (the instruments set it; default STDERR, #6140)
+pcl --ask-perl-about-imports x.pl   # OPT-IN (s552a): perl answers what an unresolved `use` line imports; off = no user code runs
 PCL_GC_LOG=FILE <any runner>      # one row per garbage collection (unset: free)
 ```
 
@@ -419,9 +420,7 @@ CPAN board (round s551r, on -144; loads with RECOVERY, 35 `*ABORT*` files): **73
 flagged to the USER: `DESTROY` runs at program exit only; recursion ends about 15,000 calls deep (ns-deep-recursion); a filehandle that
 leaves its opening block is written out at the triggers of `docs/not-supported.md` ns-escaping-filehandle (the next child process, a `flock`, an
 explicit `undef` / `delete`, a container cleared) or at exit, never at the block's end (the open half is #5407 #5412); `caller`, `croak` and a runtime die name perl's file and line since
-s543a, except from a BEGIN / END / `use` body (#5101).  Cost flags kept by the s536 rule (numbers: `docs/session-log.md` at each merge): s543g `local($h{k}) = g(...)` +29 %;
-s543j a valued `local` slice tail +58 % a call; s543n bareword `print OUT` +9.5 %, `<IN>` +6.7 %; s543m the drop flush's test, `@a = ()` +81 %,
-`$h{k} = undef` +36..47 % (#5540); s543l `local $a[1]` +12 %, `local %INC` +23 %; **s543t a sub that MATCHES +8.9 % in a loop**; s543v a slice store from its own array +15.5 % (the copy); s543ab a captured no-initialiser `my` reset at each call +11.4 %; s544a a plain-scalar object's own `++` without `=` +85 % (the copy); s548b a clear through a reference, `%$h = ()` +22 %, `@$a = ()` +51 %; s550a a no-strict bareword of a glob-installed sub 2.9x a read; s550b a block that MATCHES, per entry: C-for body +5.5 %, map element +10.2 %; s550c a sub body past 64k runs unoptimized (Digest::SHA::PurePerl 3 s, perl 0.01 s); s551d one method-call program +10 % (#6560; not bench-exec`s rows).
+s543a, except from a BEGIN / END / `use` body (#5101).  **Cost flags kept by the s536 rule** (correctness over a fix's speed cost; each flagged to the USER): THE LIST, with its numbers, is `docs/claude-md/REFERENCE.md` "Standing rules from the review rounds" -> "The cost flags"; a merge that adds one adds its line THERE.
 
 **REPLACED IN PLACE at every merge (one paragraph); the previous paragraph
 moves to the top of `docs/claude-md/HISTORY.md` part 1.**  This is the only

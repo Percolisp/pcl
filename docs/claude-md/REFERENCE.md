@@ -654,6 +654,34 @@ record, kept only as history.)
   the s519 round-level cadence: the BRIEF names the `op/` files as the
   batch's bounded leg.
 
+### The cost flags (kept by the s536 rule; the list moved here from `CLAUDE.md` "Test Status" at s552, 2026-12-19)
+
+The owner's s536 ruling: when a correctness fix slows something, KEEP the fix and FLAG the cost with its numbers;
+real-program benchmarking decides later (#4621).  This is the list of the flags that are open -- one line per flag,
+added by the reviewing session at the merge that brings it, removed when a later batch takes the cost back (say which).
+The measurement behind each line is in `docs/session-log.md` at that batch's merge.
+
+- s543g: `local($h{k}) = g(...)` +29 %.
+- s543j: a valued `local` slice tail +58 % a call.
+- s543n: bareword `print OUT` +9.5 %, `<IN>` +6.7 %.
+- s543m: the drop flush's test -- `@a = ()` +81 %, `$h{k} = undef` +36..47 % (#5540).
+- s543l: `local $a[1]` +12 %, `local %INC` +23 %.
+- s543t: a sub that MATCHES +8.9 % in a loop (a sub without a match is back in noise since s543t2, #5545).
+- s543v: a slice store from its own array +15.5 % (the copy).
+- s543ab: a captured no-initialiser `my` reset at each call +11.4 %.
+- s544a: a plain-scalar object's own `++` without `=` +85 % (the copy).
+- s544b: an array of scalar references built and read +5.7 %.
+- s548b: a clear through a reference -- `%$h = ()` +22 %, `@$a = ()` +51 %.
+- s548d: a two-scalar `my ($a, $b) = @_` +2.2 % a call.
+- s550a: a no-strict bareword of a glob-installed sub 2.9x a read.
+- s550b: a block that MATCHES, per entry -- C-for body +5.5 %, map element +10.2 %.
+- s550c: a sub body past 64k runs unoptimized (Digest::SHA::PurePerl 3 s, perl 0.01 s).
+- s551d: one method-call program +8..11 % with identical emission (#6560); NOT reproduced on bench-exec's `methret` /
+  `methinh` (there -148 is 3-6 % faster than -147; s551c's three-column bench); the program itself is lost: open.
+- TAKEN BACK: s543y's `\b` and s543z's POSIX call costs (by s543ae; its pole functions, `log10` .., keep the trap mask).
+- Line tracking (on by default since s543a): a median +0.8 % on the bench, the counting loops +16 % (#5103), +11 %
+  emitted text (`docs/caller-implementation.md` "What it costs").
+
 ## Key Files to Read: the Semantic Deep-Dives
 
 ### Semantic Deep-Dives (read before touching these areas)

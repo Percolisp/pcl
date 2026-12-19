@@ -346,3 +346,26 @@
   (the listed differences: scope end at the unit, a field hash never frees, tied-key strings, an eval tail), #6689
   (rare silent: `($c ? @a : @b) = LIST` is a scalar store; base too), #6690.
 * The 13 detector lines on a warm Moo run are #6631 (`mro::get_linear_isa` lacks `($;$)`), base too.
+
+## 08:35  s552a MERGE-READY, reviewed, MERGED by fast-forward = **MAIN-READY-150** (code `f709a4da`; no generation bump)
+* `pcl --ask-perl-about-imports` (#2610; `PCL_ASK_PERL_ABOUT_IMPORTS=1|LIST`): the ONE predicate
+  `Pl::Parser::use_unresolved_reason` picks the `use` lines the static reading could not resolve; a child perl
+  answers; the answer is in force just BELOW the line; cached under `<cache>/ask/` against the md5 of every file the
+  line loaded; the setting joins the compiler fingerprint only when set.
+* MY PROBE of the owner's guarantee (`s552/review/p-a/a1.pl`, a module that writes a marker file when loaded):
+  `pl2cl` with the flag off writes NO marker and its emission is main's byte for byte (paths aside); with
+  `PCL_ASK_PERL_ABOUT_IMPORTS=1` the marker is written by perl and `print defgh` / `abc + 1` print 5 / 4 as perl
+  (off: `defgh` / 3 + the detector's line, which now names the flag).
+* Its bars: corpus-diff IDENTICAL (111), emission-ab 54 SAME, sweep 18,842 (+0) clean, EVERYDAY 116, ROSETTA 626,
+  full gate 382 / 13,028 on its tree; cost flag off within noise (Test::More 1.202 -> 1.185 s).  With the flag ON:
+  CPAN-R 108 of 135 (files 366 of 426) -- `pow2.t` fixed; 410 lines asked in 8.1 s.
+* **A FINDING ABOUT MAIN, not the batch's**: List-Gen `t/06-load.t` crashes on main (the s550f cause: `use List::Gen
+  0.1` runs the module's own VERSION, a listed `goto &{*glob}`) and has NO row in `baselines/cpanr-causes.tsv`: the
+  recorded CPAN-R file count is one too high.  OWED at the round: the row, by edit.
+* #2610 STAYS OPEN (its rows in the CPAN-R cause table stay: the default build is unchanged).  #6600 #6601 filed.
+  Listed by it: `ns-use-list-barewords` (`use POSIX floor, ceil;` without strict dies on main too).
+* **CLAUDE.md TRIMMED** for the flag's line: the cost-flag list (16 flags + the two taken back + line tracking) moved
+  to REFERENCE "Standing rules from the review rounds" -> "The cost flags", complete again (the three flags I had
+  shortened out today are back in it); CLAUDE.md is at 39,375 characters.
+* FOLLOW-UP TO FILE (mine): the flag can carry the HINTS after the real import (utf8, features) -- the exact answer
+  for s552b's `ns-import-effect-conditions`.
