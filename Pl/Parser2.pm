@@ -5230,6 +5230,9 @@ sub _rename_captured_file_lexicals {
   # gate on $RUN_FORM_MAX is the backstop).
   my %forced = map { (refaddr($_) => 1) } $self->_oversized_top_decls($stmts);
   return unless @subs || %forced;
+  # #6741: "the subs after the decl" for every promotion below, from ONE
+  # index over these @subs and $stmts (_post_decl_subs).
+  my $pidx = _post_decl_index($stmts, \@subs);
 
   # Tally declarations (my/state, by bare name) and disqualify any bare name
   # ever used in array/hash family form.
@@ -5260,7 +5263,7 @@ sub _rename_captured_file_lexicals {
     my ($decl, $canon, $bare) = @_;
     my $force = $forced{ refaddr($decl) };
     my $ok = $self->_promote_captured($stmts, \@subs, $decl, $canon, $bare,
-                                      $force);
+                                      $force, undef, $pidx);
     # a split block's `my` that cannot be promoted leaves the block whole
     # (#6154 face 1b): the run-form gate then refuses the unit as before
     if ($force && !$ok
@@ -5310,7 +5313,7 @@ sub _rename_captured_file_lexicals {
     my $canon = $sym->content;
     (my $bare = $canon) =~ s/^[\$\@\%]//;
     next if $self->{_file_lex_renamed}{$canon};
-    $self->_promote_captured($stmts, \@subs, $top, $canon, $bare, 0, $sym);
+    $self->_promote_captured($stmts, \@subs, $top, $canon, $bare, 0, $sym, $pidx);
   }
   # An IDENTITY-promoted file lexical (one declaration file-wide, promoted
   # under its own name) is still a LEXICAL to every string eval in the
@@ -5700,6 +5703,69 @@ sub _gate_oversized_sub {
      ['declare', ['optimize', @CHEAP_POLICY]], @body], 0);
 }
 
+# "Which of @$subs lie AFTER $decl in its extent" (#6741) -- the question
+# _promote_captured asked, for every declaration, as a grep over every
+# statement after the decl per sub, each test a parent walk through PPI's
+# overloaded `==` (cubic in a file with many `my`s and named subs).  The
+# answer is the same list, read from an index built once per
+# _rename_captured_file_lexicals call over the same $stmts and @$subs:
+#   inside{P}  for every proper ancestor P of sub k: [k, c], c = P's child on
+#              the way down to the sub (the sub itself when P is its parent),
+#              pushed in @$subs order;
+#   segmax[k]  the largest position in $stmts of a statement that IS sub k or
+#              holds it (the segment extent's answer).
+# Today's test "sub == p or sub strictly inside p, for some p after the decl"
+# is "an ancestor-or-self of the sub sits at a position past the decl's".  In
+# a block extent E the statements are E's children, and the only child of E
+# that is an ancestor-or-self of a sub is the c recorded under inside{E}; a
+# sub outside E has none.  PPI's `==` is refaddr equality (Element.pm
+# __equals), so positions keyed by refaddr answer it; $di is the FIRST
+# position of the decl, as the grep's first hit was.  The renames that follow
+# rewrite token text only, never a statement or a sub, so one index serves the
+# whole call.
+sub _post_decl_index {
+  my ($stmts, $subs) = @_;
+  my %last;
+  for my $i (0 .. $#$stmts) {
+    $last{ refaddr($stmts->[$i]) } = $i if ref $stmts->[$i];
+  }
+  my (%inside, @segmax);
+  for my $k (0 .. $#$subs) {
+    my $c = $subs->[$k];
+    my $m = $last{ refaddr($c) };
+    for (my $p = $c->parent; $p; $c = $p, $p = $p->parent) {
+      push @{ $inside{ refaddr($p) } }, [ $k, $c ];
+      my $l = $last{ refaddr($p) };
+      $m = $l if defined $l && (!defined $m || $l > $m);
+    }
+    $segmax[$k] = $m;
+  }
+  return { inside => \%inside, segmax => \@segmax };
+}
+
+# ($di, [subs after it]) for $decl in $estmts (its extent's statements: the
+# children of block $extent, or the segment's $stmts when $extent is undef).
+sub _post_decl_subs {
+  my ($pidx, $subs, $extent, $estmts, $decl) = @_;
+  my (%first, %last);
+  for my $i (0 .. $#$estmts) {
+    next unless ref $estmts->[$i];
+    my $a = refaddr($estmts->[$i]);
+    $first{$a} //= $i;
+    $last{$a} = $i;
+  }
+  my $di = $first{ refaddr($decl) };
+  return (undef, []) if !defined $di;
+  if (!$extent) {
+    my $segmax = $pidx->{segmax};
+    return ($di, [ map { $subs->[$_] }
+                   grep { defined $segmax->[$_] && $segmax->[$_] > $di } 0 .. $#$subs ]);
+  }
+  return ($di, [ map { $subs->[ $_->[0] ] }
+                 grep { my $l = $last{ refaddr($_->[1]) }; defined $l && $l > $di }
+                 @{ $pidx->{inside}{ refaddr($extent) } || [] } ]);
+}
+
 # Refusal diagnostic for the capture-promotion path (CAPREFUSE, the analogue of
 # the span loop's SPANREFUSE).  Always returns 1 so it can gate a `next if`.
 sub _caprefuse {
@@ -5725,21 +5791,18 @@ sub _promote_captured {
   # _embedded_decl_candidates).  Such a promotion never takes the identity
   # branch or the string-eval waivers: both leave the name as it is, which
   # for an embedded decl is exactly the veto path's shared cell today.
-  my ($self, $stmts, $subs, $decl, $canon, $bare, $force, $emb_sym) = @_;
+  my ($self, $stmts, $subs, $decl, $canon, $bare, $force, $emb_sym, $pidx) = @_;
   my $sig    = substr($canon, 0, 1);
   my $extent = _enclosing_block($decl);                     # block, or undef = segment
   my $estmts = $extent ? [ grep { $_->isa('PPI::Statement') } $extent->schildren ]
                        : $stmts;
-  my ($di) = grep { ref $estmts->[$_] && $estmts->[$_] == $decl } 0 .. $#$estmts;
-  return if !defined $di && _caprefuse($canon, 'decl not top-level in its extent');
-  my @post = @{$estmts}[$di + 1 .. $#$estmts];
   # The promotion is needed only when a named sub AFTER the decl captures it —
   # a sub textually before the decl does not close over it in Perl.
-  my @psubs;
-  for my $sub (@$subs) {
-    push @psubs, $sub
-      if grep { ref $_ && ($sub == $_ || _elem_within($sub, $_)) } @post;
-  }
+  my ($di, $psubs) = _post_decl_subs($pidx // _post_decl_index($stmts, $subs),
+                                     $subs, $extent, $estmts, $decl);
+  return if !defined $di && _caprefuse($canon, 'decl not top-level in its extent');
+  my @post = @{$estmts}[$di + 1 .. $#$estmts];
+  my @psubs = @$psubs;
   # A $force decl (oversized top-level extent — see _oversized_top_decls)
   # must be promoted regardless of capture; every other safety rule below
   # still applies, and the caller gates the file when we return falsy.

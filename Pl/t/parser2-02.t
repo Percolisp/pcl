@@ -1058,4 +1058,24 @@ EOF
      '#3375: the loop runs, EXPR sees the outer binding, the declared variable is fresh after (perl 5.40.3)');
 }
 
+# #6741 (s552f): the capture promotion asks "which named subs lie AFTER this
+# `my` in its extent" of an index built once per segment
+# (Parser2::_post_decl_index), not by a parent walk (_elem_within, PPI's
+# overloaded `==`) for every (sub, later statement) pair of every declaration
+# -- cubic in a file with many file lexicals and named subs (Perl::Tidy::
+# Formatter did not transpile in 120 s).  N segment-level lexicals, each read
+# by a named sub after it: the base walks about N^3 / 6 parents here (N = 40:
+# tens of thousands); the index walks none.  Mechanism row, no clock.
+{
+  my $walks = 0;
+  my $orig  = \&Pl::Parser2::_elem_within;
+  no warnings 'redefine';
+  local *Pl::Parser2::_elem_within = sub { $walks++; goto &$orig };
+  my $src = join('', map { "my \$cv$_ = $_;\nsub cg$_ { return \$cv$_ }\n" } 1 .. 40)
+          . "print cg1() + cg40(), \"\\n\";\n";
+  my $out = eval { Pl::Parser2->parse_code($src) } // '';
+  like($out, qr/cv40/, '#6741: 40 captured file lexicals transpile');
+  cmp_ok($walks, '<', 40, '#6741: the promotion of 40 captured file lexicals walks no parent chain per (sub, statement) pair');
+}
+
 done_testing();
