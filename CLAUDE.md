@@ -510,6 +510,7 @@ of every entry (what it found, what it ruled) is in
   `cpan-runtime-comparison-s541.md` (the board's RUN phase alone: 4.2x
   perl; 29 % of it is compiling at run time), `speed-review-s509.md`, `where-the-time-goes.md`,
   `faster-codegen-suggestions.md`.
+- `scaling-review-s552.md` — what grows FASTER than its input (`tools/scaling-probe.pl`).
 
 **Tests, triage, baselines**
 - `test-debugging-runbook.md` — the faillog loop, FIX vs REGISTER.

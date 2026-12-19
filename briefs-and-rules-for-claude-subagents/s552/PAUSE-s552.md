@@ -584,3 +584,13 @@
   - s552p's map cells a - i (the emitter's quadratic text for anything that nests; the cliffs under the 20,000
     and 64,000 character caps; heap exhaustion at 200 labelled loops / 600 regex statements; nested `for` k = 4;
     the 64,000-character refusals; compile-file's memory per form).
+
+## 15:20  s552p (the parser scaling review) MERGED: main code/tools = d08d53a5; s552q RESUMED in its place
+* Rebased onto main and fast-forwarded: `docs/scaling-review-s552.md` (Part 1), `tools/scaling-probe.pl`,
+  `tools/t/scaling-probe.t`.  NO code under Pl/ cl/ lib/ -> NO MAIN-READY number, no Rosetta / everyday row; the plain
+  full gate on merged main is `~/pcl-agent-scratch/s552/review/gate-s552p.log`.  #6588 closed.  Index lines: CLAUDE.md
+  Speed, REFERENCE, DECIDED "s552p".
+* RUNNING (three): s552c (its whole CPAN-D run ENDED rc=0 15:10; its full gate runs), s552e (member 4), s552q
+  (resumed 15:15, told to rebase onto main and write Part 2).  PARKED: s552d, until s552c has merged.
+* Worktree of s552p: NOT archived yet -- s552q reads the map's files in `scratch/s552p/map1{,b}/`; archive it when
+  s552q is MERGE-READY.
