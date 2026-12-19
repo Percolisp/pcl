@@ -225,4 +225,56 @@ row('cp932 text', cp(encode('cp932', "\x{65E5}\x{672C} \x{FF71}\x{2460}")), cp(d
 P
 
 
+# 9. Unicode::Normalize (s552d, #6647): lib/Unicode/Normalize.pm over SBCL's
+# normalization (Unicode 15.0 both).  The four forms, normalize / check by
+# every form name, decompose / reorder / compose / composeContiguous, FCD /
+# FCC / checkFCD, the character data, perl's croak for an unknown form.  Only
+# inputs where perl's check answers YES or NO (its MAYBE is answered
+# definitely by the shim: the row after this block).  Main died at the use
+# ("Can't locate Unicode/Normalize.pm").
+compare_lines(<<'P', 'Unicode::Normalize');
+use Unicode::Normalize qw(:all);
+for my $s ('', 'abc', "\xE9", "\x{1E0A}\x{323}", "\x{FB01}", "\x{1100}\x{1161}\x{11A8}", "\x{D55C}", "\x{1D15E}",
+           "\x{2F800}", "\x{1F600}\x{E9}", "\x{212B}", "\x{958}", "\x{344}", "\x{3392}\x{BD}", "\x{C5}\x{301}") {
+  my $l = cp($s);
+  row("forms $l", cp(NFD($s)), cp(NFC($s)), cp(NFKD($s)), cp(NFKC($s)));
+  row("ops $l", cp(decompose($s)), cp(decompose($s, 1)), cp(reorder($s)), cp(compose($s)), cp(composeContiguous($s)),
+      cp(FCD($s)), cp(FCC($s)));
+  row("idempotent $l", (NFC(NFC($s)) eq NFC($s) && NFKD(NFKD($s)) eq NFKD($s)) ? 1 : 0);
+}
+row('reorder', cp(reorder("a\x{301}\x{323}\x{334}b\x{302}\x{316}")), cp(compose("\x{E2}\x{323}")), cp(composeContiguous("a\x{323}\x{302}")));
+for my $s ('abc', "\xE9", "e\x{323}\x{301}", "\x{958}", "\x{301}\x{316}") {
+  row("check " . cp($s), map { my $r = $_->($s); defined $r ? ($r ? 'YES' : 'NO') : 'MAYBE' } \&checkNFD, \&checkNFKD, \&checkFCD);
+}
+row('check NFC', map { my $r = checkNFC($_); defined $r ? ($r ? 'YES' : 'NO') : 'MAYBE' } 'abc', "\xE9", "\x{958}", "e\x{316}\x{301}\x{316}");
+row('normalize', map { cp(normalize($_, "\x{FB01}\x{E9}")) } qw(C D KC KD NFC NFD NFKC NFKD));
+row('check form', map { check($_, "\xE9") ? 'YES' : 'NO' } qw(D KD NFD NFKD));
+row('bad form', trap(sub { normalize('X', 'a') }), trap(sub { check('Y', 'a') }));
+row('ccc', map { getCombinClass($_) } 0x41, 0x301, 0x316, 0x334, 0x5B9, 0x93C, 0x1D165, 0x3099);
+row('canon', map { cp(getCanon($_)) } 0x41, 0xE9, 0x1EAD, 0xAC01, 0x212B, 0xFB01);
+row('compat', map { cp(getCompat($_)) } 0x41, 0xE9, 0xFB01, 0x3392, 0xAC01);
+row('flag', utf8::is_utf8(NFC("abc")) ? 1 : 0, utf8::is_utf8(NFD("\xE9")) ? 1 : 0, length NFD("\xE9"));
+row('exports', join ',', sort @Unicode::Normalize::EXPORT);
+row('version', $Unicode::Normalize::VERSION);
+P
+
+# Not differential: perl's MAYBE (undef) is the shim's definite YES / NO, and
+# the names whose data SBCL does not expose exist (an import list does not
+# die) and die when called (docs/not-supported.md ns-unicode-normalize).
+{
+    my $out = run_cl(write_pl(<<'P'));
+use Unicode::Normalize qw(checkNFC checkNFKC checkFCC getComposite isExclusion NFC_partial splitOnLastStarter);
+print join(' ', map { my $r = $_; defined $r ? ($r ? 'YES' : 'NO') : 'MAYBE' }
+                checkNFC("e\x{301}"), checkNFC("\x{E9}\x{301}"), checkNFKC("a\x{300}"), checkFCC("\x{E9}")), "\n";
+print trap(sub { getComposite(0x41, 0x30A) }), "\n", trap(sub { isExclusion(0x958) }), "\n",
+      trap(sub { my $s = "a"; NFC_partial($s) }), "\n", trap(sub { splitOnLastStarter("a") }), "\n";
+P
+    is($out, "NO YES NO YES\n"
+           . "died:Unicode::Normalize::getComposite is not supported by PCL (docs/not-supported.md ns-unicode-normalize)\n"
+           . "died:Unicode::Normalize::isExclusion is not supported by PCL (docs/not-supported.md ns-unicode-normalize)\n"
+           . "died:Unicode::Normalize::NFC_partial is not supported by PCL (docs/not-supported.md ns-unicode-normalize)\n"
+           . "died:Unicode::Normalize::splitOnLastStarter is not supported by PCL (docs/not-supported.md ns-unicode-normalize)\n",
+       'Unicode::Normalize: perl\'s MAYBE is a definite YES / NO; the unsupported names import and die at the call (#6647)');
+}
+
 done_testing();

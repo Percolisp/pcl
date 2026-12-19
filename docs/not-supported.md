@@ -1176,6 +1176,41 @@ row): the UTF-8 flag (#1389), a read-only source, the croak location (#233),
 the in-place remainder through a raw slot (#3060), and code points above
 U+10FFFF (the host's `char-code-limit`).
 
+<a id="ns-unicode-normalize"></a>
+## Unicode::Normalize: perl's MAYBE, and the names over data SBCL does not expose (s552d, #6647)
+
+`lib/Unicode/Normalize.pm` (s552d) has perl 5.40.3's version (1.32), export
+lists and tags.  It normalizes through SBCL's own `sb-unicode:normalize-string`,
+over SBCL's Unicode data, which is **Unicode 15.0** (SBCL 2.5.2 and 2.6.0
+both); perl 5.40.3's tables are **Unicode 15.0.0** too.  The four forms agree
+with perl's on all 17,029 code points that have a canonical or compatibility
+decomposition, and on 200 more drawn across the code space
+(`0xA0 + 1153 * i`, i = 0..199), each alone and followed by U+0301 (s552d,
+`scratch/s552d/m3/p2.pl`).  `normalize`, `check`, `decompose`, `reorder`,
+`compose`, `composeContiguous`, `FCD`, `FCC`, `checkFCD`, `getCombinClass`,
+`getCanon` and `getCompat` give perl's answers.
+
+**Where the answers differ.**  perl's `checkNFC`, `checkNFKC` and `checkFCC`
+are Unicode's quick check: for a string holding a character that may compose
+with the one before it, they answer MAYBE (undef).  The shim compares the
+string with its normalized form, so it answers YES (1) or NO ("") there:
+`checkNFC("e\x{301}")` is undef in perl and "" here; `checkNFC("\x{1E9B}\x{323}")`
+is undef in perl and 1 here.  Where perl answers YES or NO, the shim gives the
+same answer.  The common idiom `checkNFC($s) ? $s : NFC($s)` returns the same
+string either way.  Only a program that tests `defined checkNFC(...)` sees the
+difference.
+
+**Names that die when called.**  `getComposite` (perl's composite includes
+the composition exclusions; SBCL's composition excludes them),
+`isExclusion`, `isSingleton`, `isNonStDecomp`, `isComp2nd`, `isComp_Ex`,
+`isNFD_NO`, `isNFC_NO`, `isNFC_MAYBE`, `isNFKD_NO`, `isNFKC_NO`,
+`isNFKC_MAYBE`, `splitOnLastStarter`, `normalize_partial` and
+`NFC_partial` / `NFD_partial` / `NFKC_partial` / `NFKD_partial` need
+Unicode property tables that SBCL does not expose.  They exist, so an import
+list that names them loads, and each dies when called:
+`Unicode::Normalize::NAME is not supported by PCL`.  Code points above
+U+10FFFF cannot be represented (the host's `char-code-limit`).
+
 <a id="ns-sig-die-warn"></a>
 ## `$SIG{__DIE__}` and `$SIG{__WARN__}` handler invocation
 

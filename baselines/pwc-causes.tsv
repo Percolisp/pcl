@@ -40,14 +40,16 @@
 # ahead of the sub's form), #5757 1 (00260), #260 1 (02906); NEW 0, MOVED 0.  An intermediate run on the code before the
 # old compiler's path (452 of 472, 3b30808f) is not kept: its history row was replaced by this run's.
 #
+# s552d (2026-12-19; the two programs, through the corpus tool, confined, one run, on the s552d tree after efa8d6c9, v2-20400,
+# scratch/s552d/m3/runs/pwc): 2 rows LEFT by edit -- NS:ns-xs Unicode::Normalize 2 (01768 01828: lib/Unicode/Normalize.pm,
+# #6647); both identical to perl; NEW 0, MOVED 0.
+#
 # area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause
 pwc/00079-c381-mattneleigh-ch-2	DIFF	9	SILENT	NS:ns-use-english -- @ARG inside a sub is empty (#502)
 pwc/00173-c267-mattneleigh-ch-2	DIFF	4	SILENT	NS:ns-use-english -- @ARG inside a sub is empty (#502)
 pwc/00703-c242-solathian-ch-1	DIFF	1	DROPPED	NS:ns-given-when -- smart match ~~ refused
 pwc/01053-c081-jo-37-ch-1	DIFF	2	NOT-SUPPORTED	NS:ns-regex-code-blocks -- (?{ }) / (??{ })
 pwc/01688-c365-kjetillll-ch-1	TIMEOUT	-	TIMEOUT	#5891 -- TIMEOUT: perl 0.09 s, PCL past 60 s (an eval STRING of a ~23,000-term sum)
-pwc/01768-c186-arne-sommer-ch-2	DIFF	1	MODULE-MISSING	NS:ns-xs -- Unicode::Normalize is XS
-pwc/01828-c186-julien-fiegehenn-ch-2	DIFF	1	MODULE-MISSING	NS:ns-xs -- Unicode::Normalize is XS
 pwc/02005-c022-lakpatashi-ch-1	DIFF	1	DROPPED	NS:ns-given-when -- given / when refused
 pwc/03016-c185-kueppo-wesley-ch-2	DIFF	1	LOUD	NS:ns-regex-recursion -- (?&name)
 pwc/03114-c299-santiago-leyva-ch-2	DIFF	3	SILENT	NS:ns-will-not-stay-shared -- a named sub nested in a sub keeps its first call's lexicals in perl

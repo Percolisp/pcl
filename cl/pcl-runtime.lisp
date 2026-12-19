@@ -39099,6 +39099,31 @@ would consume, so it dies naming the stream (rule 12)."
     ;; platform's grovel lacks the name; a name outside the table dies.
     (def "SOCKET_CONSTANT"
         (lambda (name) (or (%p-socket-constant (to-string name)) *p-undef*)))
+    ;; Unicode normalization (s552d, #6647): lib/Unicode/Normalize.pm over
+    ;; SBCL's own Unicode data (15.0, as perl 5.40.3's).  FORM is NFC / NFD /
+    ;; NFKC / NFKD; any other name dies (rule 12).  The combining class and the
+    ;; primary composite (composition exclusions excluded, Hangul included) are
+    ;; what the shim's reorder / compose need; COMPOSITE answers undef for none.
+    (def "UNICODE_NORMALIZE"
+        (lambda (form str)
+          (let* ((f (to-string form))
+                 (key (cdr (assoc f '(("NFC" . :nfc) ("NFD" . :nfd) ("NFKC" . :nfkc) ("NFKD" . :nfkd))
+                                  :test #'string=))))
+            (unless key
+              (p-die (format nil "builtin::unicode_normalize: ~A is not a normalization form (NFC NFD NFKC NFKD)" f)))
+            (sb-unicode:normalize-string (to-string str) key))))
+    (def "UNICODE_COMBINING_CLASS"
+        (lambda (cp)
+          (let ((n (truncate (to-number cp))))
+            ;; outside Unicode's range there is no character: class 0, as perl
+            (if (< -1 n char-code-limit) (sb-unicode:combining-class (code-char n)) 0))))
+    (def "UNICODE_COMPOSITE"
+        (lambda (a b)
+          (let* ((m (truncate (to-number a)))
+                 (n (truncate (to-number b)))
+                 (c (and (< -1 m char-code-limit) (< -1 n char-code-limit)
+                         (sb-unicode::primary-composition (code-char m) (code-char n)))))
+            (if c (char-code c) *p-undef*))))
     ;; dup2(2) on two descriptors (s552d, #6646): lib/POSIX.pm's dup2.  NEW then
     ;; names OLD's open file, and a handle PCL holds on NEW reads and writes it
     ;; (the handle's stream is the descriptor's, as perl's PerlIO is).  NEW on

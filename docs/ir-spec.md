@@ -1490,6 +1490,19 @@ IS the descriptor, so it reads and writes the new open file from then on (its
 buffered output included), as a perl handle does.  A handle at end of file reads
 the descriptor again (perl's PerlIO keeps its EOF flag: #6705).
 
+**Unicode normalization (normative, s552d, #6647).**  Three primitives carry
+lib/Unicode/Normalize.pm, over SBCL's Unicode data (15.0, the version of perl
+5.40.3's tables).  `builtin::unicode_normalize(FORM, STRING)` -> the string in
+FORM, which is one of `NFC NFD NFKC NFKD`; any other name **dies** (rule 12: the
+shim maps perl's form names `C D KC KD` itself).  A byte string is a string of
+characters below 256, so `NFD("\xE9")` has two characters, as perl's upgrade
+gives.  `builtin::unicode_combining_class(CP)` -> the canonical combining class,
+0 outside Unicode's range.  `builtin::unicode_composite(CP1, CP2)` -> the
+primary composite of the pair (Hangul LV / LVT included, the composition
+exclusions **excluded**), or undef.  This is what perl's `compose` uses, NOT
+perl's `getComposite`, which includes the exclusions (that name dies:
+not-supported.md ns-unicode-normalize).
+
 **The numeric model (normative, s473a).**  A number in the IR is either a
 host **integer of arbitrary precision** or an IEEE **double**;
 `*read-default-float-format*` is double-float, i.e. every float literal in

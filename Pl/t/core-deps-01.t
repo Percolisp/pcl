@@ -202,7 +202,7 @@ is_deeply(\%flag, {}, "no test file imports an installed-but-non-core module wit
         'MIME::Base64' => '3.16_01', 'Math::BigInt::Calc' => '2.003002', 'POSIX' => '2.20',
         'PerlIO::encoding' => '0.31', 'Scalar::Util' => '1.63', 'Socket' => '2.038',
         'Storable' => '3.32', 'Sub::Util' => '1.63', 'Test::More' => '1.302199',
-        'Time::HiRes' => '1.9777', 'attributes' => '0.36', 'autodie' => '2.37',
+        'Time::HiRes' => '1.9777', 'Unicode::Normalize' => '1.32', 'attributes' => '0.36', 'autodie' => '2.37',
         'bigint' => '0.67', 'bignum' => '0.67', 'bigrat' => '0.67', 'charnames' => '1.50',
         'constant' => '1.33', 'diagnostics' => '1.40', 'mro' => '1.29',
         'version' => '0.9930', 'warnings' => '1.70',

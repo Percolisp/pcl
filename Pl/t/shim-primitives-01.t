@@ -20,6 +20,9 @@
 # of these names, so the expectations are PCL's documented answers; every
 # row fails on the base (`Undefined subroutine &BUILTIN::deep_copy`).
 
+# s552d (#6647) adds lib/Unicode/Normalize.pm's three: unicode_normalize (an unknown
+# form name dies), unicode_combining_class, unicode_composite.
+
 use v5.30;
 use strict;
 use warnings;
@@ -72,9 +75,16 @@ BEGIN { our @eoc; builtin::queue_end_of_compile(sub { push @eoc, "h1"; builtin::
         builtin::queue_end_of_compile(sub { push @eoc, "h2" }) }
 UNITCHECK { push our @eoc, "uc" }
 our @eoc; print join(",", @eoc), " ", (defined builtin::queue_end_of_compile(sub { print "never\n" }) ? "def" : "undef"), "\n";
+print join(' ', map { join('.', map { sprintf '%X', ord } split //, builtin::unicode_normalize($_, "\x{FB01}\x{E9}")) } qw(NFC NFD NFKC NFKD)),
+      ' ', (eval { builtin::unicode_normalize('C', 'a'); 1 } ? 'lived' : ($@ =~ /C is not a normalization form/ ? 'died' : $@)), "\n";
+print join(' ', builtin::unicode_combining_class(0x301), builtin::unicode_combining_class(0x41),
+                builtin::unicode_combining_class(0x110000), sprintf('%X', builtin::unicode_composite(0x65, 0x301)),
+                sprintf('%X', builtin::unicode_composite(0xAC00, 0x11A8)),
+                defined builtin::unicode_composite(0x915, 0x93C) ? 'def' : 'undef',
+                defined builtin::unicode_composite(0x41, 0x110000) ? 'def' : 'undef'), "\n";
 PERL
 
-plan tests => 8;
+plan tests => 10;
 is($lines[0], 'Out In In,Out', 'deep_copy: (COPY, CLASS...) -- blessings kept, each class named once');
 is($lines[1], '0 0 0 0', 'deep_copy declines (empty list) on CODE, a glob, a regexp, a non-reference');
 is($lines[2], 'cycle', 'deep_copy: a cycle is copied once and stays a cycle, sharing nothing');
@@ -89,3 +99,7 @@ is($lines[6], ('YWJj' x 19) . '|' . ('YWJj' x 11) . '| ab undef',
 # no builtin and the call dies.
 is($lines[7], "h1,h2,h3,uc undef",
    "queue_end_of_compile: runs at the unit's end, oldest first, a hook's own hook too, before UNITCHECK; undef at run time");
+is($lines[8], 'FB01.E9 FB01.65.301 66.69.E9 66.69.65.301 died',
+   'unicode_normalize (s552d, #6647): the four forms; another form name dies (rule 12)');
+is($lines[9], '230 0 0 E9 AC01 undef undef',
+   'unicode_combining_class (0 outside Unicode); unicode_composite: the primary composite, Hangul LV+T, undef for an exclusion and outside Unicode');
