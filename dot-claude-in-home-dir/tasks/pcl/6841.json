@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FILED s552h (2026-12-19, Opus 5.5 agent, worktree agent-a8c0568345e51bdf7) from member 1 (#6485), on the reviewing session's ruling B.  The census of module-keyed early returns on the include path (Pl/Parser.pm _process_include_statement) that drop a NON-`use` include: after s552h fixed `require constant` (it emitted NOTHING; constant.pm never loaded), these remain, each %INC-only:\n- `require vars;` / `no vars` -> the `vars` arm (_process_use_vars) returns: vars.pm never loads, $INC{\"vars.pm\"} unset (perl: set).\n- `require overload;` -> the `overload` arm (_process_use_overload) returns: $INC{\"overload.pm\"} unset (perl: set).  It occurs in Type::Tiny (Type/Tiny.pm, _HalfOp.pm, Types/Standard.pm, t/lib/Type/Puny.pm), Future.pm, Test::Deep, Test::Builder, Data::Printer's Filter/GenericClass.pm.  PROBED (scratch/s552h/p/ro.pl): overload::StrVal / Overloaded / Method and a run-time `overload->import('\"\"' => sub {...})` all work (runtime natives), so ONLY %INC differs.\n- `require base;` / `require parent;` -> the base/parent arm (_process_use_base, no list) returns: %INC unset.\n- `require lib;` -> _process_use_lib with no list returns: %INC unset.\n- `no constant;` (s552h left it) -> the `no` branch emits a comment only: perl loads constant.pm (%INC set; constant has no unimport).\nReproducer for each: `require X; print $INC{\"X.pm\"} ? \"set\" : \"unset\"` -- perl set, PCL unset.  (The wider `no MODULE` family -- every non-pragma `no M LIST` drops BOTH the require and the unimport -- is its own task, filed by s552h beside this one.)\nFIX SHAPE: route the non-`use` include of each through the general require (p-require \"X\") after (or instead of) the arm, as s552h did for constant: `if ($module eq 'X' && $type eq 'use')`.  An emission change in the files that spell it; corpus-diff names them.\n",
+   "found_by" : "review probe (s552h member 1, the include-path census the reviewing session asked for)",
+   "frequency" : "rare",
+   "frequency_reason" : "the modules' functions work without the load (overload:: is native, vars/base/parent/lib do nothing without a list); only a program reading %INC for them sees a difference",
+   "id" : "6841",
+   "status" : "pending",
+   "subject" : "`require vars` / `require overload` / `require base|parent` / `require lib` / `no constant` set no %INC: a module-keyed arm of the include path swallows the non-`use` include (%INC-only; s552h fixed `require constant`)",
+   "triage" : "in",
+   "triage_reason" : "a statement perl runs (a file load) that PCL drops; %INC-only"
+}

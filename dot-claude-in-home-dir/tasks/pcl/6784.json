@@ -1,0 +1,15 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FOUND BY the runtime part of the scaling review (s552s, #6590; docs/scaling-review-s552.md section 6, F5).  Opus 5.5 agent, worktree agent-a14550cbc06272b56.\n\nTHE MEASUREMENT (tools/scaling-probe.pl, phase R; CPU s on a shared box; scratch/s552s/map/A/):\n  data-str-sprintf-items  `for (1 .. 5) { my $s = sprintf('%s,' x N, 1 .. N) }`\n      N 20k/40k/80k:  PCL 1.09/4.06/15.89 s (k 1.94)   perl 0.00/0.00/0.01\n\nSAMPLED (sb-sprof, N=80k): `nth` 99.1 % self, under pcl:p-sprintf -> pcl::sprintf-one.\n\nREAD (cl/pcl-runtime.lisp): `p-sprintf` (9912) flattens its arguments into a LIST (`loop ... nconcing`, 9923) and every consumer reads by index with `nth`: `sprintf-one` (9568: `(nth arg-idx args)` twice), the vector flag (9985), `*` width (10004) and precision (10040), the vector-flag call (10107).  Conversion i costs O(i): N conversions cost N^2/2 list steps.\n\nPROPOSED FIX (runtime, local): coerce the flattened list to a SIMPLE-VECTOR once (`(coerce args 'simple-vector)`) and read with `svref`; `n-args` is its length.  sprintf-one's `args` parameter becomes the vector (its two `nth` -> `svref`; it already receives the index).\nWHAT COULD BREAK: any other caller of sprintf-one passing a list (grep: p-printf / the formline path / %p-sprintf-* helpers) -- one coerce at each entry, or accept both through `elt` on a vector; the tied-container view (`%p-tie-views`) is flattened before the coerce, unchanged.\nTHE BARS: data-str-sprintf-items linear (k <= 1.3, R/pl constant); the gate (sprintf rows); the companion op/sprintf.t, op/sprintf2.t one-file runs; the full sweep (cl/ change); the bench's sprintf row unchanged or faster (#74 is the template memoization, a separate constant).\n\nREAL PROGRAMS (section 6.3, a text scan; files / sites): `sprintf` / `printf` with a repeated template `\"...\" x @list` -- CPAN-D 2 / 2, PWC-A 1 / 2, Rosetta 6 / 6.  (A long list given to a SHORT template is not affected: only the conversions index it.)\n",
+   "found_by" : "census",
+   "frequency" : "rare",
+   "frequency_reason" : "the cost needs thousands of arguments in ONE sprintf / printf call (20,000: 1.1 s); the repeated-template spelling is rare in the corpora (a text scan: CPAN-D 2 files, PWC-A 1, Rosetta 6) and ordinary formatting passes a handful of arguments",
+   "id" : 6784,
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "LOUD (time): `sprintf` / `printf` with N arguments is QUADRATIC in N -- p-sprintf keeps its arguments in a LIST and reads conversion i with `(nth i args)` (80,000 items in one sprintf: 15.9 s, perl 0.01 s; the scaling review s552s F5)",
+   "triage" : "in",
+   "triage_reason" : "a long argument list to one sprintf / printf (a row of numbers formatted with `\"%d \" x @a`) runs quadratically where perl is linear; the answer is right, the time is not"
+}
