@@ -388,6 +388,128 @@ program has one); a run longer than an hour (the server without #6521 at 200 req
 second would take hours to reach the heap exhaustion the fast run reached in
 8.7 minutes).
 
+## The second run (s551c, 2026-12-13 and 2026-12-18/19: the fixes of s551c, #6521 #6523 #6522 #6520)
+
+The trees: the fast server and logproc on `05f8a5b3` (main MAIN-READY-147 +
+members 1-4, v2-20300); objchurn on `4bfd86f7` (the same + member 5, the
+`socketpair` retry; before s551d merged); the pressure reading, the precheck
+again and the FIRST hour on `976f3b09` (all of s551c rebased onto
+MAIN-READY-148, v2-20400: s551d's insensitive-call guard beside it); the
+second hour, its precheck and its bars on `3b11e0d6` (the same + member 6, the
+fix of what the first hour measured).  Every leg went through
+`heavy.sh` (`bench`: the whole box), its `HEAVY.holder` sampled at the start
+and the end (only the leg itself both times); the GC log was on for every PCL
+run (`gc_pause_max_ms` / `gc_pause_p99_ms`; criterion 4 counts its
+descriptor, the note there).  The perl twins were not re-run: their s551b
+rows stand.  Outputs and leg logs: `~/pcl-agent-scratch/s551/s551c/`
+(`soak/`, `logs/`).
+
+**The same answer first** (`logs/precheck.log` on `05f8a5b3`, END 14:46:48;
+`logs/precheck2.log` on `976f3b09`, END 00:51:56): for a fixed count the
+RESULT line is identical under perl and PCL on both trees -- logproc
+`d55f0655`, server `--mode close` `88caea24`, server `--accept builtin`
+`88caea24`, objchurn `909ac433` (the MD5 of the RESULT line).
+
+| program | tree | iterations | it/s | RSS start / max / end (MB) | live heap after GC: start -> end; FLOOR Q2 -> Q4; drops | fds start / max | CPU | GC pauses max / p99 | HUP / TERM | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|
+| server, `--mode close` (IO::Socket `->accept` + `close`), feed 200/s, 60 min: THE FIRST HOUR | 976f3b09 | 720,003 | 200 | 65.8 / 143.5 / 132.0 | 24.1 -> 62.2; floor 34.2 -> 35.8 (**+1,633 kB**; Q3 39.5); 35 drops | 6 / 7 | 8 % | 24 / 20 ms | 0.1 / 0.1 ms | **FAIL (3, the floor half, by its letter)**: the sub-name memo's sawtooth, below -- fixed (member 6) |
+| server, `--mode close`, feed 200/s, 60 min: THE SECOND HOUR | 3b11e0d6 | 720,002 | 200 | 66.2 / 128.7 / 121.5 | 24.1 -> 50.9; floor 34.4 -> 34.0 (**-409 kB**; Q3 30.6); 27 drops; the older generation's floors 29.9 / 29.4 / 32.8 | 6 / 7 | 7 % | 18 / 16 ms | 0.1 / 0.1 ms | **PASS** |
+| server, `--accept builtin`, feed 3,000/s, 20 min | 05f8a5b3 | 3,600,016 | 3,000 | 68.0 / 115.8 / 107.6 | 24.1 -> 31.6; floor 27.5 -> 27.9 (+455 kB); 6 drops, the floor after each drop 27.8 / 28.0 / 28.5 / 27.5 / 27.9 / 27.9 / 28.4 MB | 7 / 7 | 18 % | 13 / 12 ms | 0.1 / 0.1 ms | **the bar met**: s551b died at 522 s (heap exhausted); this one kept the rate 678 s past it, floor without a trend |
+| logproc, feed 5,000 lines/s, 10 min | 05f8a5b3 | 3,001,750 | 5,003 | 48.3 / 105.7 / 105.7 | 24.1 -> 34.6, no drop in 10 minutes (s551b's hour: 34.4 at 600 s, the same 194 collections) | 6 / 6 | 4 % | 8 / 4 ms | 0.2 / 0.1 ms | **no worse** than the s551b hour (PASS); floor unjudged in 10 minutes |
+| objchurn (unfed), 10 min | 4bfd86f7 | 437,130 | 729 | 96.2 / 96.5 / 62.3 | 26.4 flat (Q2 = Q4, every figure within 2 %) | 37 / **1,024** | 100 % | 23 / 14 ms | 0.0 / 0.1 ms | **PASS WITH A LISTED LIMIT** over 10 minutes (the descriptor sawtooth, ns-escaping-filehandle; `DESTROY` 0 of 87,426,000, ns-destroy-gc); Q4 744 >= Q1 714 |
+| logproc `--unbounded`, `--mem 2G --swap 0`, feed 50,000/s | 976f3b09 | 1,697,501 kept | -- | 45.7 / 926.4 at the end | Heap exhausted, game over + a Lisp backtrace, exit 1, at 35 s | 6 / 6 | -- | 170 / 119 ms | -- | **#5518 unchanged**: s551b kept 1,712,501 at 35 s -- the difference is under the count's resolution (about one SOAK line a second = 50,000 lines) and under one nursery (~97,000 kept lines) |
+
+* **The first hour (`976f3b09`).**  200 requests a second in every quarter
+  (199.8 / 200.0 / 200.0 / 200.0) at 8 % CPU, 0 bad of 720,003; the HUP at
+  300 s and the TERM handled in 0.1 ms, exit 0 at the deadline; descriptors
+  6-7 (the perl twin 4, + 3 with the GC log: at the bound); RSS 58-143 MB,
+  the last quarter's 138 under 1.25 x the second's 137.  The live heap's
+  floor: Q2 34.2, Q3 39.5, Q4 35.8 MB -- +1,633 kB from Q2 to Q4 against the
+  600 kB the hour allows, with drops in every quarter (35 in all), so memory
+  is JUDGED and FAILS by the letter.  It does not climb (Q3 is above Q4), and
+  the cause was found the same night: each connection's IO::Socket is a
+  Symbol::gensym, whose `delete $Symbol::{GENn}` took one entry in the
+  sub-name memo.  Member 1's bound empties the memo at 65,536 entries, so
+  the memo is a SAWTOOTH (~85 bytes an entry, up to ~6 MB, a period of 5.5
+  minutes at 200 connections a second), and each quarter's floor is read
+  wherever the sawtooth stands at that quarter's lowest drop: 11 % of the
+  cycle in Q2, 23 % in Q3, 37 % in Q4 -- ~16,800 entries, ~1.4 MB of the
+  1.6 MB.  A floor that depends on where a 5.5-minute sawtooth stands is no
+  reading: the removed names were taken off the memo (member 6, `docs/DECIDED.md`
+  `## s551c`; 60,000 connections: the memo 60,072 -> 71 entries, the heap
+  after a full collection 37.7 -> 31.3 MB) and the hour was run again.
+* **The second hour (`3b11e0d6`, with member 6).**  200 requests a second
+  in every quarter (199.9 / 200.0 / 200.0 / 200.0) at 7 % CPU (the first
+  hour 8 %), 0 bad of 720,002; the HUP and the TERM handled in 0.1 ms, exit
+  0 at the deadline; descriptors 6-7 (at the bound, as before); RSS 54-129
+  MB, the last quarter's 129 under 1.25 x the second's 126.  The live
+  heap's floor: Q2 34.4, Q3 30.6, Q4 34.0 MB -- -409 kB from Q2 to Q4, with
+  drops in every quarter (27): memory JUDGED, PASS.  The collections of the
+  older generation leave 29.9 / 29.4 / 32.8 MB (the first hour's six: 33.0
+  .. 44.2); between them the generation-1 collections climb in steps of
+  ~3.4 MB, two collections a step, and each older collection takes the heap
+  back down -- promoted garbage waiting for its generation, the curve the
+  criterion's floor reading is written for.  The third older floor stands
+  one such step above the first two: three collections in an hour cannot
+  show a trend, and the criterion reads the floor.  Generation 1 is
+  collected every ~137 s against the first hour's ~103 s: the memo no
+  longer grows per connection.
+
+* **The fast server -- #6523's bar.**  3,000 requests a second in every
+  quarter (2,988 / 3,000 / 3,000 / 3,000) at 18 % CPU; 290 collections, an
+  older generation collected six times, and the live heap after each of those
+  drops back to 27.5-28.5 MB (least squares over the drop floors: +6 kB a
+  minute, the criterion's 20); RSS 79-116 MB from the second quarter on.  The
+  quarter minimums differ by 455 kB, more than the 200 kB a 20-minute run's
+  bound allows (20 kB x the 10 minutes between the quarters' middles): with
+  one or two drops a quarter, a quarter's minimum is ONE drop's floor, and the
+  single drops spread over 1 MB without a trend.  The hour is the reading
+  the criterion is written for.  (The cause of the s551b climb was a pin, not
+  the collector's policy: the `$.` table kept every closed socket stream,
+  `docs/DECIDED.md` `## s551c`.)
+* **logproc** follows its s551b hour minute for minute: 5,000 lines a second,
+  the live heap climbing with promoted garbage (24.1 -> 34.6 MB in ten
+  minutes; s551b's first drop came at ~11 minutes) -- no worse; its PASS row
+  stands.
+* **objchurn** holds its memory (26.4 MB live in every quarter: the trigger's
+  full collections, ~15 a second, leave nothing promoted) and runs at 729
+  iterations a second against the s551b hour's 603 (not attributed: the tree
+  is several merges newer); the descriptors make the listed sawtooth to the
+  soft limit and no `open` failed.  The objects' handles are LEXICAL handles
+  (`open my $fh`), so member 3's glob-handle collection does not change this
+  curve, as expected.
+* **The pressure reading** (#5518) is unchanged by the batch: SBCL's fixed
+  1 GB heap ends the program at the same 35 s with the same untidy death.
+
+**GC pauses** (the first run could not measure them): the longest pause of
+any steady run is 23 ms (objchurn, whose ~15 collections a second are FULL
+collections forced by the descriptor trigger), the first hour 24 ms (p99 20), the second 18 ms (p99 16); a growing heap
+pays 170 ms at its largest collection.
+
+### The verdict of the second run (against the proposed criterion)
+
+| program | 1 answer | 2 hour + signals | 3 memory (floor; RSS) | 4 descriptors | 5 pace | verdict |
+|---|---|---|---|---|---|---|
+| server, `--mode close`, 200/s: THE FIRST HOUR (`976f3b09`) | same | 60 min, 0.1 / 0.1 ms, exit 0 | floor **+1,633 kB** (bound 600 kB; drops in every quarter): FAILS by the letter -- the memo's sawtooth; RSS Q4 138 <= 1.25 x 137 | 7 = the bound (perl 4; + 3) | Q4 200/s = the feed | **FAIL (3)**: the cause fixed (member 6), the hour run again |
+| server, `--mode close`, 200/s: THE SECOND HOUR (`3b11e0d6`) | same (the precheck again on this tree) | 60 min, 0.1 / 0.1 ms, exit 0 | floor **-409 kB** (bound 600 kB; drops in every quarter); RSS Q4 129 <= 1.25 x 126 | 7 = the bound (perl 4; + 3) | Q4 200/s = the feed | **PASS** |
+| server, builtin accept, 3,000/s (20 min) | same | 20 min, 0.1 / 0.1 ms, exit 0 | drop floors 27.5-28.5 MB, no trend (+6 kB/min); the quarter-minimum reading +455 kB (bound 200 kB for 20 min); RSS Q4 116 <= 1.25 x 115 | 7 (perl 4; + 3 with the GC log) | 3,000/s = the feed | **the brief's bar met** (s551b: heap exhausted at 522 s) |
+| logproc (10 min) | same | 10 min, 0.2 / 0.1 ms, exit 0 | climbing to the first drop as in s551b; the hour's PASS stands | 6 (perl 4; + 3) | 5,003/s = the feed | **no worse** (PASS by the s551b hour) |
+| objchurn (10 min) | same | 10 min, 0.0 / 0.1 ms, exit 0 | 26.4 MB flat; RSS Q4 96 <= 1.25 x 96 | **1,024**: listed | Q4 744 >= 80 % of Q1 714 | **PASS WITH A LISTED LIMIT** (as s551b) |
+
+**Exit criterion 3** (`docs/supported-subset.md` section 5: "the soak test
+passes ... a server-shaped program for an hour"): MET BY THE PROPOSED
+CRITERION on the second hour.  The server that fell to 14 requests a second
+in s551b's hour (#6521) and ran out of heap at 522 s under 3,000 a second
+(#6523) holds 200 a second for the hour at 7 % CPU with a flat floor, its
+descriptors at the perl twin's + 3 (the GC log's two included) and its
+signals handled; logproc's s551b hour stands as a PASS and its 10-minute
+re-take is no worse; objchurn passes WITH A LISTED LIMIT (the descriptor
+sawtooth of ns-escaping-filehandle).  Two things the claim carries: the
+criterion is still the PROPOSED one of "What passing means" (the owner's
+word on it is open), and the first hour's failure stays on the record above
+-- its floor reading measured where the memo's sawtooth stood, which member
+6 removed.
+
 ## Running the next soak
 
 Quiet box, one leg at a time through `heavy.sh`, the perl twin first; check

@@ -2,6 +2,122 @@
 
 Append new entries at the top. One section per session.
 
+## Session s551c (Opus agents, 2026-12-13 12:xx .. 15:25, stopped on the owner's word; resumed in place 2026-12-18 23:50 .. 2026-12-19 ~07:00 by a new agent in s552) -- THE SERVER PASSES THE SOAK (exit criterion 3, by the proposed criterion, on the second hour): a stash delete of one key (#6521; and a REMOVED name kept off the sub-name memo, member 6, found by the first hour), the server's garbage collected in time (#6523), a socket dropped without close gives its descriptor back (#6522, and `socketpair` after the s552 review), `PCL_GC_LOG` (#6520); runtime + tools only, no emission change, no generation bump (main's v2-20400 carried)
+
+**Member 1 (#6521): a stash delete of one key costs one key.**  `$P::{k}`, `exists` and `delete` over the
+literal `(p-stash "P")`, and a no-strict `$$p{k}` / `${"P::"}{k}`, ask the one key through three compiler
+macros (`p-gethash` / `p-delete` / `p-exists`) and one arm of `p-gethash-deref` -- the emitted text is
+unchanged.  A delete DETACHES the glob values made from the name just before it (a ring of the last 16 per
+name) to a private name `NAME<NUL>seq`, so `Symbol::gensym`'s glob keeps its slots after `delete
+$Symbol::{GENn}` as in perl, and an amortized sweep uninterns the private names whose last value died.  The
+sub-name memo is bounded at 65,536 names.  Probe table 23 programs: tree = perl 17, base 10 (the rest
+listed rare).  Guards: stash-hash-01.t rows 18-19 (19 = the timed row, `8 * perl + 0.5 s`).
+
+**Member 2 (#6523): the server's garbage was reachable.**  A census after a plain full collection found
+`*p-fh-lines*` (the `$.` table) holding one closed socket stream per connection -- the 822 MB of generation
+3 in the s551b fast run; the s551b discriminator was flat because the descriptor trigger weakens that table
+for its collection.  Neither suspect of the task was the cause (the two weak handle-name tables are empty
+after a full collection; no generation policy collects a reachable object; no GC setting changed).  A
+socket's explicit close removes its stream from the `$.` / EOF tables at once; a new entry of either table
+prunes the closed streams once the table has doubled since the last prune.  Guard: socket-01.t row 8.
+
+**Member 3 (#6522): a socket or a gensym'd glob handle dropped without close gives its descriptor back at
+the trigger.**  `*p-socket-streams*` is weak in the key and the socket's stream is made `:auto-close t`;
+the trigger's collection runs SBCL's finalizer rehash before a second full collection when it released a
+detached glob (`sb-impl::*finalizer-rehashlist*` holds every finalizable object the first collection moved
+until the rehash runs; found with `sb-ext:search-roots`).  Probe table (`ulimit -S -n 256`, 10 programs):
+tree = perl 10 of 10, base = perl 2 of 10.  Guards: socket-01.t row 9, fh-collect-01.t row 17.
+
+**Member 4 (#6520): `PCL_GC_LOG=FILE`.**  One TSV row per collection (`t_s gcs pause_ms cpu_ms gen
+consed_bytes dynamic_bytes`) from an after-GC hook installed only when the variable is set, plus a `#
+summary` line at exit (max, p99, total); unset = no hook.  A switch-like value (`on`, `1`, ...) dies with
+exit 2.  `tools/soak.pl` sets it for a PCL child and reports `gc_pause_max_ms` / `gc_pause_p99_ms`.  Guards:
+pcl-runtime-env-01.t rows 13-14, tools/t/soak.t (40 rows).  The s552 source-mode probe (`PCL_NO_CORE=1`)
+found the member's two defuns `%p-gc-log-file` / `%p-gc-log-start` replacing the defstruct accessors of the
+slots `file` / `start` ("clobbers structure accessor"; the hook's error path called the 0-argument reader
+with the state): the slots are `path` / `t0` now (member 5's commit).
+
+**Member 5 (the s552 review of #6522): `socketpair` has the openers' descriptor retry.**  It was the one
+descriptor-making builtin outside `%p-with-fd-retry`, so a dropped pair never came back (`ulimit -n 64`:
+died at the 30th pair).  `%p-socketpair-attempt` runs under the same wrapper as `socket` / `accept`; a
+failed attempt closes what it made (the emulation's loopback listener always, a half-made pair).  Probes
+perl / base ad838cc9 / tree: the row's program tree = perl, base dies; the review's eight-section probe
+tree = perl on 7 (the 8th, a dup of a socket, is the same on main and was filed by the reviewing session),
+base 0 of 8.  Guard: socket-01.t row 10 (rows 8-10 fail on ad838cc9).
+
+**Member 6 (the first server hour, #6521): a name REMOVED from the stash builds its sub name without the
+memo.**  The first hour (976f3b09) failed criterion 3's floor half by its letter, +1,633 kB against 600 kB.
+A census after a full collection (every special variable of every package holding a table, list or
+vector; 2,000 / 20,000 / 60,000 loopback IO::Socket connections) found the sub-name memo
+`*pcl-cl-sub-name-table*` taking ONE entry per connection: Symbol::gensym's `delete $Symbol::{GENn}` asked
+it for the one-off name (%p-stash-entry-symbol, %p-resolve-sub-symbol).  Member 1's bound (emptied at
+65,536) made that a sawtooth, not a leak -- ~85 bytes an entry, a 5.5-minute period at 200 connections a
+second -- and the hour's quarter floors sat at 11 % (Q2), 23 % (Q3) and 37 % (Q4) of its cycle: ~16,800
+entries = ~1.4 MB of the 1.6 MB, and Q3's floor (39.5 MB) above Q4's (35.8).  `%pcl-sub-name-of` is the
+transform unmemoized; THE PREDICATE: the name is being REMOVED from the stash (%p-stash-delete passes
+ONE-OFF to %p-stash-entry / %p-stash-entry-symbol, %p-stash-delete-entry to %p-resolve-sub-symbol,
+%p-glob-detach's %p-sub-sym-name-of); every other caller keeps the memo, whose clear stays the backstop.
+A first draft also took the stash element read / exists off the memo: they cost +108 / +138 ns an op
+(`exists $Foo::{name}` +62.6 %), so the route was narrowed to the delete (cost below).  60,000
+connections: memo 60,072 -> 71 entries, heap after a full GC 37.7 -> 31.3 MB; the census's only other
+movers are member 1's detach records (swept at the first detach after each collection) and the DESTROY
+registry (a weak vector, 8,192 slots from 20,000 connections on).  Guard: stash-hash-01.t row 20 (3,000
+`IO::Handle->new`, the memo under 1,000 entries; the 976f3b09 base counts 3,011).
+
+**Bars** (logs under `~/pcl-agent-scratch/s551/s551c/logs/`, each ending in its `heavy.sh ... END` line).
+Rebased twice in s552: onto ad838cc9 (records only; the code diff empty, nothing re-taken), then onto
+128f1608 = MAIN-READY-148 (s551d merged: one conflict in DECIDED, both kept; by eye, the batch writes a code
+slot only under the detach's PRIVATE name, so s551d's insensitive-call guard is asked by every path that
+changes a visible name's body; the guard probe perl / main / tree: equal, except a rare divergence of main's
+own, `eval q{sub f}` after `delete $main::{f}`, filed #6540).  On the final rebased tree `976f3b09`: targeted
+gate 28 files / 1,042 rows PASS (`tgate3.log`); full sweep `TOTAL passing 18,842` (+0), GATE clean, census 5
+= 5 (`sweep4.log`, END 00:44:50); EVERYDAY 116 of 122 = BEFORE on the second run (`everyday6.log`; the first
+run's Math-BigInt-BigFloat TIMEOUT is the cold module cache after the generation moved); the soak precheck
+RESULT perl = PCL on all four, the same MD5s as on 05f8a5b3 (`precheck2.log`).  THE FIRST HOUR then failed
+criterion 3's floor half (member 6), and the bars were re-taken on the tree with member 6, `3b11e0d6` (the
+reviewing session's ruling): targeted gate 41 files / 1,694 rows PASS (`tgate4.log`, END 03:49:53); full
+sweep `TOTAL passing 18,842` (+0), GATE clean, census 5 = 5, the same two unstable files (`sweep5.log`,
+END 03:56:27); EVERYDAY 116 of 122 on both runs (`everyday2x.log`); the precheck SAME on all four, the same
+MD5s (`precheck3.log`); THE FULL GATE 382 files / 12,996 rows `Result: PASS` (= main's 12,987 at
+MAIN-READY-148 + this batch's 9; `fullgate2.log`, END 04:09:06); ir-conform 337 / 0 fail / 8 known / 0 stale, ir-host-leak 31, ir-inventory 788 (s551d's two; the checked-in files unchanged) (`irc3.log`, END 04:13:09).  On `4bfd86f7` (the batch on
+ad838cc9): THE FULL GATE 382 files / 12,984 rows `Result: PASS` (= 12,976 + this batch's 8; `fullgate.log`,
+END 00:22:00), sweep 18,842 / GATE clean (`sweep3.log`), ir-conform 337 / 0 fail / 0 stale, ir-host-leak 31,
+ir-inventory 786 unchanged (`irc2.log`).  On the members' tree (2026-12-13): the companion one-file runs
+io/socket, io/open, io/fs, op/stash, op/gv (TIMEOUT both), uni/stash, op/undef identical base = tree (0 NEW /
+0 FIXED / 0 LOST; lib/Symbol has no companion file; member 5 touches only `socketpair`, whose companion file
+io/socketpair.t skips on `%Config`); the board's IO-Compress t/105oneshot-gzip.t and HTTP-Tiny t/001_api.t
+identical.
+
+**The soak** (`docs/soak-test.md` "The second run (s551c)"): THE FIRST HOUR (`976f3b09`) failed criterion 3's floor
+half by its letter -- +1,633 kB against 600 kB: the sub-name memo's per-connection sawtooth read at three
+phases (member 6).  THE SECOND HOUR (`3b11e0d6`, with member 6; `soak-server60b.log`, END 05:38:52) passes
+all five points: 200 requests a second in every quarter at 7 % CPU, 0 bad of 720,002; floor Q2 34.4 -> Q4
+34.0 MB live (-409 kB; drops in every quarter); RSS Q4 129 <= 1.25 x Q2 126; descriptors 7 = the bound;
+HUP / TERM 0.1 / 0.1 ms; GC pause max 18 ms -- exit criterion 3 met by the proposed criterion.  The fast server (3,000/s, 20 min,
+05f8a5b3) kept the rate 678 s past the 522 s where s551b died, the floor after each older-generation drop
+27.5-28.5 MB with no trend; logproc 10 min no worse than its PASS hour; objchurn 10 min (4bfd86f7) PASS WITH
+A LISTED LIMIT, 729 it/s, floor 26.4 MB flat; #5518's pressure number unchanged (1,697,501 lines at 35 s vs
+1,712,501).  GC pauses (the new log): steady runs 13-23 ms at most, a growing heap 170 ms.
+
+**Cost** (base vs tree): bench-exec sum 8.622 -> 8.938 s (+3.7 %; 2026-12-13, base 1754e489), blessnew-d
++8 % on a re-take with identical emission and GC time and the in-program loop -1.9..+2.3 %: read as layout /
+GC-timing noise, FLAGGED; hello world best of 7 0.19 = 0.19 s; a short program's max RSS (base ad838cc9 vs
+tree, 7 runs each, `hellorss.log`): hello 52.9 = 52.9 MB, 200 file opens + reads 53.5 vs 53.4 MB -- #6523's
+prune and #6522's weak cache cost a short program nothing measurable; member 1's timed row 4,000 gensym +
+slot inside 8 x perl + 0.5 s (the base took 7.2 s).  Member 6 (base 976f3b09 vs tree, the loop timed inside
+the program, base and tree alternated, median of 10, 1,000,000 ops: `cost-micro2.log`): `exists $Foo::{name}`
++2.7 %, `$Foo::{name}` read +2.5 %, delete + re-create +3.4 %, `defined &{$s}` +1.8 %, `Foo->can` -2.5 %,
+`&{$s}()` -1.2 % -- noise; 200,000 Symbol::gensym -7.3 % (`cost-micro.log`: the first draft, also
+unmemoizing the element read / exists, cost +27.6 % / +62.6 % there and was narrowed); the bench-exec RUNTIME A/B against
+976f3b09 (`cost-bench.log`, END 04:38:50) moves no stash row (symref -1.9 %, moo-objs -7.5 %, the bless rows
+-3..-6 %); its `sigarith` +13.9 % and `accum` +23 % re-measured against main's MAIN-READY-148 code
+(95819ac3), median of 10 interleaved, two rounds (`bench3a.log`, `bench3b.log`): `sigarith` -3.2 / +6.2 %,
+`accum` +1.0 / +2.0 % -- two rounds, within the +-15 % per-sample spread: noise (the reviewing session ruled
+no third round and no bisect).  s551d's method-row question: on bench-exec's `methret` / `methinh` (emission
+byte-identical on -147, -148 and this tree) -148 is 5 / 3 % FASTER than -147 and this tree within +-1.4 % of
+-148 -- the -147 -> -148 move does not reproduce on them; `meth.pl` itself is lost with s551d's worktree; open.  Flags: complexity -- the detach ring, the private-name
+release sweep and the trigger's second collection (member 3) are new runtime machinery (+764 / -132 lines of cl/pcl-runtime.lisp with comments); `PCL_GC_LOG` adds nothing when unset.
+
 ## Session s551f (Opus agents, 2026-12-13 .. 12-19: launched by the reviewing session s551, stopped on order at its end, resumed in place by a new agent in s552, 2026-12-18 .. 12-19) -- THE FOURTH KIND OF SAMPLE, CPAN-D (CPAN distributions whose whole dependency closure is pure Perl): the walk to its bound, THE ONE RUN (38 of 94), the census (184 rows, 28 tasks), the head measured as "identical if it alone were fixed"; measurement only -- nothing under `Pl/`, `cl/`, `lib/`, no generation
 
 **The tool** (`tools/rosetta-corpus --corpus cpand`, committed in the WIP members): kind 3's draw with a closure rule

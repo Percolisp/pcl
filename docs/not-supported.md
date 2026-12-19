@@ -3177,10 +3177,13 @@ stays different from perl, measured s540c / s541:
   IO::File objects dropped unclosed under `ulimit -n 64`, 1,000 IO::Socket
   accepts dropped unclosed under `ulimit -n 256`: all served, a kept one still
   works; the 1754e489 base died at the 61st / 126th).  A SOCKET dropped
-  unclosed (`accept(my $c, $srv); print $c ...` in a loop, or an IO::Socket
-  object) is the same since s551c: its stream closes its descriptor when
-  collected (#6522: the strong stream cache and SBCL's cancelled socket
-  finalizer kept every socket ever read or written).  **Measured before
+  unclosed (`accept(my $c, $srv); print $c ...` in a loop, a `socketpair`,
+  or an IO::Socket object) is the same since s551c: its stream closes its
+  descriptor when collected (#6522: the strong stream cache and SBCL's
+  cancelled socket finalizer kept every socket ever read or written), and
+  `socketpair` has the openers' descriptor retry since the s552 review
+  (measured: 300 pairs dropped under `ulimit -n 64`, perl = tree; the
+  ad838cc9 base died at the 30th).  **Measured before
   that (s551b, the soak test, `docs/soak-test.md`):** a server that takes
   connections with `$srv->accept` and lets each socket leave its block
   without `close` (perl closes it there) ran out of descriptors:
