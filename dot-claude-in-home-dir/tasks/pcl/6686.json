@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FILED s552c (2026-12-19, Opus 5.5 agent, worktree agent-a34328e7e553e1082).  lib/Hash/Util/FieldHash.pm (must-win, plain\nPerl) keys by refaddr; PCL's addresses come from a counter and are never reused (%p-ref-address), so no entry\nis ever found under a new object -- but none is ever removed.  Reproducer of OUR OWN:\n\n    use Hash::Util::FieldHash qw(fieldhash);\n    fieldhash my %h; { my $o = {}; $h{$o} = 1 } print scalar(keys %h), \"\\n\";   # perl: 0   PCL: 1\n\nWHAT NOT TO RETRY: an SBCL weak hash table keyed by the referent -- the tie's FETCH/STORE get the key as given\nand the object's lifetime ends only at exit for DESTROY; a weak table would need a finalizer path PCL does not\nhave for user objects (and garbage collection timing is not perl's freeing point either).\n",
+   "found_by" : "s552c member 2 (probe table perl 5.40.3 vs PCL)",
+   "frequency" : "rare",
+   "frequency_reason" : "the sample's users (Mojo::DynamicMethods, HealthCheck, B::Hooks::EndOfScope's PP mode) key field hashes by long-lived objects or classes and never count them; inside-out objects of a long-running process would leak",
+   "id" : "6686",
+   "status" : "pending",
+   "subject" : "LISTED (leak): Hash::Util::FieldHash under PCL never deletes the entry of a key object that is gone -- `fieldhash my %h; { my $o = {}; $h{$o} = 1 } print scalar keys %h` is 0 in perl, 1 in PCL; a long-lived field hash keyed by many short-lived objects grows for good",
+   "triage" : "in",
+   "triage_reason" : "a listed difference of a shim PCL ships (docs/not-supported.md ns-fieldhash-no-gc); PCL has no reference counts (DESTROY at exit only)"
+}

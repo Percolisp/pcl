@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FILED s552c (2026-12-19, Opus 5.5 agent, worktree agent-a34328e7e553e1082).  PCL's lib/B/Hooks/EndOfScope.pm queues the\nblock on the end-of-compile queue (ir-spec 9.0a, builtin::queue_end_of_compile), which a UNIT (a file) drains\nat its compile -> run boundary.  PCL keeps no per-block compile scope (%^H is not scoped: ns-compile-hints), so a\nhook queued inside a block runs at the end of the file.  Reproducer of OUR OWN:\n\n    use B::Hooks::EndOfScope;\n    { BEGIN { on_scope_end { print \"inner block hook\\n\" } } BEGIN { print \"b2\\n\" } }\n    BEGIN { print \"b3\\n\" }\n    # perl: b2 / inner block hook / b3      PCL: b2 / b3 / inner block hook\n\nA string eval's own compile has no boundary either (its UNITCHECK blocks do not run: #174).\nWHAT NOT TO RETRY: an object in %^H with a DESTROY (perl's PP mode) -- PCL runs DESTROY at exit only.\n",
+   "found_by" : "s552c member 1 (probe table perl 5.40.3 with the real B::Hooks::EndOfScope 0.28 vs PCL)",
+   "frequency" : "rare",
+   "frequency_reason" : "namespace::clean / namespace::autoclean are used at file level in the ordinary spelling (the hook then runs where perl runs it); `package NAME { ... }` blocks with a clean inside are met in no sample",
+   "id" : "6685",
+   "status" : "pending",
+   "subject" : "LISTED (rare): a B::Hooks::EndOfScope hook (namespace::clean, namespace::autoclean) runs when the FILE has compiled, not when its BLOCK has -- `{ BEGIN { on_scope_end {...} } BEGIN { print \"b2\" } } BEGIN { print \"b3\" }`: perl b2, hook, b3; PCL b2, b3, then the hook; a hook queued while a string eval compiles runs at the end of the surrounding unit or not at all",
+   "triage" : "in",
+   "triage_reason" : "a listed difference of a shim PCL ships (docs/not-supported.md ns-scope-end-is-unit-end)"
+}

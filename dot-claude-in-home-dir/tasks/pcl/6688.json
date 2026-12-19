@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FILED s552c (2026-12-19, Opus 5.5 agent, worktree agent-a34328e7e553e1082).  Reproducer of OUR OWN (perl 5.40.3 vs PCL;\nbase c23e4115 the same):\n\n    my $v = eval \"package Q1;\\nmy \\$x = 5;\\nsub a { 1 }\\n\"; print defined $v ? $v : \"undef\", \"\\n\";   # perl: 5   PCL: undef\n\nWithout the `package Q1;` line PCL answers 5 (ns-eval-tail-compile-time's rule).  `require` of the same text is\nright (s552c #6622: the unit-value statement is chosen over the segment loop).  The eval-mode path keeps a named\nsub inside a package region among its top forms and takes it as the last statement.\n",
+   "found_by" : "s552c member 4 (the #6622 probe table, T06 T08 T10 T19)",
+   "frequency" : "rare",
+   "frequency_reason" : "a do-FILE'd configuration file ends in data, not in sub definitions; a module ends in `1;` before or after its subs and is read by require (right since s552c #6622)",
+   "id" : "6688",
+   "status" : "pending",
+   "subject" : "LISTED (rare): `do FILE` / `eval STRING` of a text with a `package NAME;` statement whose run-time statements are followed by a named sub answers undef in scalar context -- `eval \"package Q1;\\nmy \\$x = 5;\\nsub a { 1 }\\n\"`: perl 5, PCL undef (the named sub in the package region stays in the unit's top forms and is read as the tail)",
+   "triage" : "in",
+   "triage_reason" : "a listed wrong answer (docs/not-supported.md ns-eval-tail-compile-time)"
+}

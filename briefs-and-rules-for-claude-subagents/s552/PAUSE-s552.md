@@ -336,3 +336,13 @@
   side of `&&` `||` `//` is ONE ELEMENT PER ARRAY in every one-level consumer -- `join " ", $c ? (@a, @b) : ()` prints
   `ARRAY(0x..) ARRAY(0x..)`.  Found through namespace::clean's `-except`.  RULED: lands in s552c as member 5b (its
   own commit, corpus-diff, the run-time-context probes, a cost row).  Triage: 6 ordinary until it merges.
+
+## 08:05  s552c: the namespace::clean behaviour table COLD and WARM
+* 11 programs, perl / PCL cold / PCL warm (a private cache per row): = perl everywhere except R05 (`no
+  namespace::clean`, #5602, both) and R10 COLD: a function imported AFTER the clean and called as a METHOD is gone
+  on a module's first run only (#2702's double `use`) -- filed **#6690** (silent, first-run-only, rare).  A later
+  sub, Moo's accessors, `use overload` after the clean, `use constant` after it: perl's, cold and warm.
+* Tasks filed by s552c: #6680 (ordinary; member 5b), #6681-#6684 (the Package::Stash shim's limits), #6685-#6688
+  (the listed differences: scope end at the unit, a field hash never frees, tied-key strings, an eval tail), #6689
+  (rare silent: `($c ? @a : @b) = LIST` is a scalar store; base too), #6690.
+* The 13 detector lines on a warm Moo run are #6631 (`mro::get_linear_isa` lacks `($;$)`), base too.

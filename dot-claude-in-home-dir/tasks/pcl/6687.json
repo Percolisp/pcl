@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FILED s552c (2026-12-19, Opus 5.5 agent, worktree agent-a34328e7e553e1082).  Reproducers of OUR OWN (perl 5.40.3 vs PCL):\n\n    package T; sub TIEHASH { bless {}, shift } sub STORE { print ref($_[1]) || \"str\", \"\\n\" } sub FETCH {} sub EXISTS { 0 } sub DELETE {}\n    package main; tie my %h, 'T'; my $r = [];\n    { local $h{$r} = 1; }            # perl: ARRAY (STORE)   PCL: str\n\n    use Hash::Util::FieldHash qw(fieldhash);\n    fieldhash my %f; my $k = []; $f{$k} = 1; print join(\",\", keys %f), \"\\n\";   # perl: an id number   PCL: ARRAY(0x1)\n\n(1) `local` of a hash element localises through the string key (p-local's element path).  (2) VarAnnotator's\nB-regime \"strkey\" freeze keeps a key lexical as its string unless the file's text matches `tie %`\n(_tie_hash_in_file); a hash tied by a CALLED sub (fieldhash) is not seen.  s552c moved the four other paths\n(autoviv gethash, delete slices, alias-helem, argbox) to %p-tie-key.\n",
+   "found_by" : "s552c member 2 (tied-key probe table)",
+   "frequency" : "rare",
+   "frequency_reason" : "field hashes are keyed by `$self` (a sub's argument, never frozen) in the sample; `local` of a tied element by an object key is met in no sample",
+   "id" : "6687",
+   "status" : "pending",
+   "subject" : "LISTED (rare): a TIED hash (a field hash included) gets the key's STRING where perl passes the reference in two spellings -- `local $h{$obj}` (EXISTS / STORE get \"HASH(0x..)\"), and a lexical initialised with a reference and used only as a subscript or a string in a file with no `tie %...` text (the B-regime string freeze: `fieldhash my %h; my $k = []; $h{$k} = 1` stores under ARRAY(0x..))",
+   "triage" : "in",
+   "triage_reason" : "a listed wrong answer (docs/not-supported.md ns-fieldhash-no-gc, last paragraph)"
+}
