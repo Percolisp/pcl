@@ -38,7 +38,7 @@ my $inst = "$root/tools/install-pcl";
 
 plan skip_all => "install-pcl not executable" unless -x $inst;
 plan skip_all => "sbcl not found" unless `which sbcl 2>/dev/null`;
-plan tests => 64;
+plan tests => 65;
 
 my $prefix = tempdir(CLEANUP => 1);
 
@@ -137,6 +137,8 @@ ok(-f "$full/lib/pcl/pcl.core", 'the saved core is built into <prefix>/lib/pcl/p
 my $shown = `PCL_SHOW_SBCL=1 $full/bin/runpcl $src 2>&1`;
 like($shown, qr{--core \Q$full/lib/pcl/pcl.core\E},
      'and the installed runpcl spawns SBCL with exactly that core') or diag($shown);
+like($shown, qr{--control-stack-size \d+ --tls-limit 8192 --noinform},
+     '... and with the thread-local slot limit, among the C runtime options (#6704)') or diag($shown);
 
 # --- 2. the installed pcl runs ----------------------------------------------
 is(`$full/bin/pcl $src 2>&1`, $perl_out, 'the installed pcl runs a script');
