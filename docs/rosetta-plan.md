@@ -1390,3 +1390,182 @@ Test::Exception 89, LWP::UserAgent 80, ...): Moo and Test::Exception are no obst
 road map is Moose, LWP's Clone and HTML-Parser, and RJBS's Params-SomeUtil under Sub-Exporter.  **What a later kind
 could do with it** (a proposal, not this rule): admit a closure whose only XS culprits are modules PCL already ships a
 shim for (Clone alone clears 45 closures; Scalar-List-Utils is in 14).
+
+### 10c. THE NUMBER
+
+**`CPAN-D: 38 of 94 distributions identical to perl (40.4 %) -- a1f74087 gen v2-20400`**, under it **`files: 188 of
+372`**, **`M: 10 of 34`**, **`O: 28 of 60`** and **`drifted: 10 files of 1 distribution left F, 0 distributions
+(every file drifted) left N`** -- THE ONE RUN, 2026-12-18 23:27 .. 2026-12-19 00:16 UTC, an exclusive bench leg (load
+1.67 at its start, the holder list this leg alone; `heavy.sh ... END rc=1`, the rc of a first run's NEW bucket),
+confined, one file at a time, a fresh `--outdir`, on the confined cache the warm-up leg had filled (every module an
+admitted file names, loaded once), code MAIN-READY-148 (`95819ac3`, v2-20400) + the s551f tooling (`a1f74087`);
+written into the batch's STOP file and `baselines/cpand-history.tsv` row 1 before any differing file was opened.  The
+drift pass (perl, confined, the 382 files) judged 10 files drifted, all of Algorithm-CheckDigits (perl's own re-run
+printed another STDOUT line), so F = 382 - 10 and N = 94.  (Rosetta on the same tree just before: 626 of 650, buckets
+0.)  Under kind 3's first run (63 of 136, 46.3 %; files 58.6 %) by six points, and the files by eight (50.5 %).
+
+**What it holds that the number hides**: (1) the 184 differing files are not 184 findings -- 20 are one
+distribution's (Getopt-Euclid) and one cause (#6630, the first load of a 48,605-line module), 18 are YAML's behind one
+source filter; (2) **25 of the 56 differing distributions stop at their first module load on two causes of core
+modules' surface, not of the language**: Hash::Util::FieldHash, a core XS module PCL has no build of (16: what
+namespace::clean / namespace::autoclean stand on, and Mojolicious), and four names core Socket lacks (9, every
+Mojolicious distribution); (3) the strata differ: **M (the closure holds Moo) reads 10 of 34 (29 %), O 28 of 60 (47
+%)** -- Moo's own stack brings namespace::autoclean, Type::Tiny (#6624) and Moo's generated `local @_ = ($value)`
+checks (#6620, silent); (4) **kind 3's head is gone**: no differing file of this run differs by a TAP comment line
+alone (kind 3's 33 files, #6140, closed by s548c) -- the one file whose verdict lines agree with perl's
+(Cache-Scalar-WithExpiry `t/02`) lacks Test::Time's `# sleep 1` notes because the override was never installed
+(`ns-builtin-override`).
+
+### 10d. The classes, the census's method, the reducer
+
+The classes (`tools/rosetta-corpus --corpus cpand classify`, over the 184 differing files): SILENT 1, LOUD 124,
+NOT-SUPPORTED 2, DROPPED 8, MODULE-MISSING 19, NOTICE 2, TIMEOUT 22, EXHAUSTED 6.  The verdicts: DIFF 162, TIMEOUT 22,
+RC 0.  **How the census read them** (light, capped, confined probes only, one at a time, during another batch's
+exclusive soak hour; `scratch/s551f/`): each file's first complaint; an `Attempt to reload X aborted` chain (124 LOUD
+files hold many: a module's failure is swallowed by an eval and the NEXT `require` of it reports only the reload)
+followed by a `require` probe of the distribution's closure, one module at a time, down to the first real error
+(`descend.sh`); then the cause reproduced by a program of the census's own (`repro/r1` .. `r32`, none of a
+distribution's text), probed perl vs PCL, and the reproducer written into the cause's task.  Two files needed more:
+Log-Procmail's TIMEOUT (a scratch copy of the distribution with trace lines in its module, run confined and never
+committed: the loop was the reader's `while (<$fh>)` under a statement-modifier `for`; one line rewritten as a block
+`for my $k (...)` passed all 63 rows, and `PCL_OPT=-raw-topic` named the lever, #6641), and Barcode-DataMatrix's two
+BASE256 rows (found by reading the encoder, #6640).  **The tool's reducer ran on ONE file** (`--corpus cpand reduce`,
+Barcode-DataMatrix `t/01-encoding.t`, the only file no probe had explained when its leg was queued): it reached its
+budget -- 9 PCL runs of about 65 s, 601 s, 16 lines to 16, nothing removed, since every try re-runs a 1,000-line
+encoder -- and the cause was found by reading meanwhile; the same leg's four other files had been explained by
+probes before their turn, so the reducer was stopped there.  **This departs from the brief's "every differing
+distribution REDUCED (the tool's reducer)"**: the census reduced by hand, a reproducer of its own of at most 15
+lines per cause, smaller than the reducer's output and free of any distribution's text, and kept the reducer for
+the file a probe could not explain (flagged in the batch's report).
+
+### 10e. The census: the causes, by distributions broken (`baselines/cpand-causes.tsv`)
+
+A row is keyed on its file's FIRST cause (the first failure in load order; what stands behind it is named in the task
+when a probe showed it).  Origins: (e) in the task store before this run, (f) listed not supported, (g) new
+(#6620-#6647, each with a reproducer of the census's own; #6631, #6633 and #6643-#6647 key no row: a NOTICE, and
+causes found BEHIND a row's first cause).  A distribution with several causes counts under each.  The last numeric
+column and the one after it are the measurement the next fix briefs are ordered by -- read the paragraph under the
+table.
+
+| cause | label | distributions | files | of them only this cause | identical if it alone were fixed | origin |
+|---|---|---:|---:|---:|---|---|
+| #6634 | loud (ordinary) | 16 | 45 | 12 | 1 of 16 (stand-in) | g |
+| #6635 | loud (ordinary) | 9 | 26 | 7 | 0 of 9 (stand-in) | g |
+| #6623 | loud (ordinary) | 5 | 5 | 1 | 0 of 5 (stand-in) | g |
+| #6621 | loud (ordinary) | 3 | 5 | 2 | 1 of 3 (stand-in) | g |
+| #6630 | loud (rare) | 2 | 21 | 2 | <= 2 (read) | g |
+| #6622 | loud (ordinary) | 2 | 5 | 1 | 1 of 2 (stand-in 1, read 1) | g |
+| #6620 | silent wrong (ordinary) | 2 | 4 | 2 | 2 of 2 (stand-in) | g |
+| NS:ns-builtin-override | listed | 2 | 3 | 2 | <= 2 (read) | f |
+| NS:ns-source-filters | listed | 1 | 18 | 0 | 0 (read) | f |
+| #6642 | loud (ordinary) | 1 | 6 | 1 | <= 1 (read) | g |
+| #6625 | silent wrong (rare) | 1 | 5 | 1 | <= 1 (read) | g |
+| NS:ns-xs | listed | 1 | 5 | 1 | <= 1 (read) | f |
+| #495 | - | 1 | 3 | 0 | 0 (read) | e |
+| #6627 | loud (ordinary) | 1 | 3 | 0 | 0 (read) | g |
+| NS:ns-form-above-64k | listed | 1 | 3 | 0 | 0 (read) | f |
+| NS:ns-regex-recursion | listed | 1 | 3 | 1 | <= 1 (read) | f |
+| #6624 | loud (ordinary) | 1 | 2 | 1 | <= 1 (read) | g |
+| #6629 | loud (rare) | 1 | 2 | 1 | <= 1 (read) | g |
+| #6637 | silent wrong (rare) | 1 | 2 | 1 | <= 1 (read) | g |
+| NS:ns-indirect-object-scalar | listed | 1 | 2 | 0 | 0 (read) | f |
+| NS:ns-live-stash-hashes | listed | 1 | 2 | 1 | <= 1 (read) | f |
+| #5101 | - | 1 | 1 | 1 | <= 1 (read) | e |
+| #6308 | (ordinary) | 1 | 1 | 1 | <= 1 (read) | e |
+| #6626 | loud (ordinary) | 1 | 1 | 0 | 0 (read) | g |
+| #6628 | loud (rare) | 1 | 1 | 0 | 0 (read) | g |
+| #6632 | silent wrong (rare) | 1 | 1 | 1 | <= 1 (read) | g |
+| #6636 | loud (ordinary) | 1 | 1 | 0 | 0 (read) | g |
+| #6638 | silent wrong (ordinary) | 1 | 1 | 0 | 0 (read) | g |
+| #6639 | silent wrong (rare) | 1 | 1 | 0 | 0 (read) | g |
+| #6640 | silent wrong (rare) | 1 | 1 | 1 | <= 1 (read) | g |
+| #6641 | silent wrong (ordinary) | 1 | 1 | 1 | 1 of 1 (stand-in) | g |
+| NS:ns-destroy-gc | listed | 1 | 1 | 0 | 0 (read) | f |
+| NS:ns-given-when | listed | 1 | 1 | 1 | <= 1 (read) | f |
+| NS:ns-invalid-perl | listed | 1 | 1 | 1 | <= 1 (read) | f |
+| NS:ns-mro | listed | 1 | 1 | 1 | <= 1 (read) | f |
+
+**IDENTICAL IF IT ALONE WERE FIXED** (the reviewing session's question, s552: this number, not the row count, orders
+the next fix briefs).  Measured where a STAND-IN was cheap: every file of the cause's distributions run again (the
+same confined one-file runs, `tools/rosetta-corpus --corpus cpand run --outdir NEW --pcl "pcl -I<stand-in> ..." DIST
+...`), with a stand-in on PCL's side only -- a plain-Perl substitute of the missing core module, or a copy of the
+culprit module changed at its one spelling, put on `-I` (the `--pcl` switches come before the closure's `-I` in the
+command); perl's side is the corpus's expectation.  A stand-in is not a fix (a plain hash for a field hash, the
+identity for a normalization): it shows how far the files get with that one cause out of the way.  A file that then
+runs on to its next cause still differs, so the number is small where a load chain is long.  Where no stand-in was
+cheap the number is READ: the distributions whose every differing row is that cause (an upper bound; the files'
+next cause unknown).  The stand-ins and runs: `scratch/s551f/standin/`, `legs/standin.sh` and `legs/standin2.sh`
+(logs `logs/standin-leg.log`, `logs/standin2-leg.log`), never committed.
+
+**The single causes, measured**: #6620 alone makes both its distributions identical (Crypt-XkcdPassword,
+String-Sections: 6 of 6 files); #6641 its one (Log-Procmail: the test's one statement-modifier `for` rewritten as a
+block `for my $k`, in a scratch copy -- STDOUT identical, 63 rows); #6621 one of three (BioUtil; SVN-ACL and YAML then
+stop at YAML::Mo's `has`, undefined when YAML.pm calls it -- the next layer, not explained; YAML's other 18 files stand
+behind the source filter); #6622 one of two (Freecell-App; MooX-Emulate also holds #6634 rows); **#6634 alone one of
+16** (HealthCheck-Parallel; files 3 -> 4); **#6635 alone none of 9** (files 2 -> 2); #6623 alone none of 5 (its four
+`00-report-prereqs` files become identical, files 0 -> 4, but each of their distributions has another cause, and
+Test-CheckDeps's own file then stops at Test::Builder's `todo_start`, #4886).
+
+**What stands behind the two heads: LOAD CHAINS**, each layer found by a confined probe with the layers above it stood
+in:
+- **namespace::clean / namespace::autoclean** (12 of #6634's 16 distributions): #6634 (Hash::Util::FieldHash) ->
+  **#6643** (Sub::Exporter::Progressive does not transpile: its import installs an anonymous sub that re-declares
+  `my (..., @args)`; the one-line form `my @a = (1); my @r = map { my @a = ($_, $_); scalar @a } 1 .. 2;` fails the
+  same way) -> **#6644** (B::Hooks::EndOfScope declares its export with `use Sub::Exporter::Progressive VERSION -setup
+  => {...}`, and PCL hands the version to import: nothing is exported; SILENT in general) -> **#6600** (the s552a
+  batch's task: `goto &f` from an anonymous sub leaves `caller` at that sub's package, so Sub::Exporter::Progressive's
+  hand-over to Exporter's import exports into its own package -- filed there as rare, ORDINARY here) -> #6622
+  (Package::Stash::PP's tail value) -> `ns-live-stash-hashes` (Package::Stash::PP aliases a stash through a glob;
+  stood in by its own pre-5.13 symbolic-glob path) -> **#6645** (namespace::clean's `on_scope_end { ... }` block
+  calls: the `(&)` prototype arrives at BEGIN through Module::Implementation, `ns-begin-installed-parse`; a facts
+  overlay is the fix) -> namespace::clean loads.  It then does not clean at the end of the scope (the PP
+  implementation needs the field hash's entry freed with `%^H`; the plain-hash stand-in never frees it), so a test
+  that checks that an imported function is gone would still differ.  The seven stood in together (run EOS): the
+  count is pending (run EOS, queued behind the box's exclusive benches when this was written).
+- **Mojolicious** (#6635's 9, and 3 of #6634's through Mojo::DynamicMethods): #6635 (Socket's names) -> #6634
+  (Mojo::DynamicMethods) -> **#6646** (core IO::Socket::IP imports POSIX's `dup2`, left out by ns-posix) -> **#6647**
+  (Mojo::Util loads core Unicode::Normalize: XS, no build; SBCL has the four normalizations).  Runs AB (FieldHash +
+  Socket) and ABD (+ a `dup2` that loads): none of 11; every Mojolicious file of ABD stops at Unicode::Normalize.
+  Both chains stood in, with an identity Unicode::Normalize (run ALL, the 24 distributions of #6634 and #6635):
+  the count is pending (run ALL, queued with run EOS).
+
+### 10f. What the fourth kind says, and THE HEAD
+
+**Against kind 3.**  Kind 3 drew distributions that need NOTHING but core perl; its first run read 63 of 136 (46.3 %;
+files 58.6 %), and four fix batches later 105 of 135 (77.8 %, ceiling near 85 %).  The fourth kind lets the closure
+in, and starts six points lower (40.4 %; files 50.5 %).  The difference is not the language: kind 3's head was PCL's
+own Test::More (#6140, gone since s548c -- no file of this run differs by a TAP comment line alone), while this head
+is **the core-module surface a dependency stack needs at load** -- Hash::Util::FieldHash, Socket, POSIX's `dup2`,
+Unicode::Normalize, all core, all XS or absent in PCL -- and **compiler causes met only inside such stacks**:
+Sub::Exporter::Progressive's array shadow (#6643), the version before `-setup` (#6644), the anonymous goto (#6600),
+Package::Stash::PP's tail and stash alias (#6622, ns-live-stash-hashes), Moo's generated checks (#6620 silent, #6642
+the heap).  Kind 3 could not see them: a closure is where namespace::clean and Mojolicious live.
+
+**The strata say the same**: M (the closure holds Moo) 10 of 34, O 28 of 60.  Moo itself loads; what fails is what Moo
+users also load (namespace::autoclean, Type::Tiny #6624) and Moo's generated code under PCL (#6620, #6642).
+
+**Silent wrongs**: the classifier's first complaint named ONE file SILENT; the census filed NINE silent causes, found
+behind louder first complaints -- ordinary #6620 #6638 #6641 #6644, rare #6625 #6632 #6637 #6639 #6640 -- and met a
+tenth (#6600, ordinary here).  A census that stopped at the class would have missed all of them but one file.
+
+**THE HEAD for the next fix briefs, by the number that orders them** (identical if fixed alone, measured; a chain counts
+as one brief when no single member moves a distribution):
+1. **#6620** (silent, ordinary: `local @_ = ($ref)` flattens; Moo's isa / coerce checks): 2 of 2 alone, one lowering.
+   With it the other ordinary compiler causes of this sample: #6641 (silent: the raw-topic licence, 1 of 1 alone);
+   #6644 (silent: the version before `-word`) and #6643 (the array / hash seam shadow -- a one-line program fails),
+   which key no row (both stand behind #6634) but are ordinary in themselves; #6638 (silent: the utf8 pragma turned on
+   by an import; 0 of 1 alone -- its distribution's other file is ns-destroy-gc); #6621 + #6623 (the bareword rule
+   does not read source position; 1 of 3 and 0 of 5 alone, 10 file rows together).
+2. **The namespace::clean chain** as one brief: #6634 + #6643 + #6644 + #6600 + #6622 + #6645 and a decision on
+   ns-live-stash-hashes for Package::Stash::PP -- the count with the seven stood in pending (#6634 alone: 1 of 16).
+3. **The Mojolicious chain** as one brief: #6635 + #6646 + #6647 (+ #6634 for Mojo::DynamicMethods) -- the count
+   with both chains stood in pending (#6635 alone: 0 of 9).
+Proposed next fix brief: (1), the compiler causes, because each is ordinary, four are silent, and #6620 alone moves
+two distributions (the reviewing session wrote it as s552b: #6620 #6641 #6644 #6638 #6643); then (2) and (3), each a
+module-surface batch whose stand-ins here are the acceptance probe.
+
+**Flags.** The census reduced by hand and kept the tool's reducer for a file no probe explained (10d). The run copies
+a distribution per test file and the module cache is keyed by path, so a distribution's own modules compile for every
+file (a harness property, written into #6630; it turns a big own module into a TIMEOUT per file). 149 files load
+optional XS from perl's site_perl outside the closure (10b's audit); a module that tries XS first and falls back to
+PP takes the PP path under PCL either way, so the verdicts stand, but perl's side may run the XS path.

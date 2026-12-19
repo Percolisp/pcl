@@ -2,6 +2,37 @@
 
 Append new entries at the top. One section per session.
 
+## Session s551f (Opus agents, 2026-12-13 .. 12-19: launched by the reviewing session s551, stopped on order at its end, resumed in place by a new agent in s552, 2026-12-18 .. 12-19) -- THE FOURTH KIND OF SAMPLE, CPAN-D (CPAN distributions whose whole dependency closure is pure Perl): the walk to its bound, THE ONE RUN (38 of 94), the census (184 rows, 28 tasks), the head measured as "identical if it alone were fixed"; measurement only -- nothing under `Pl/`, `cl/`, `lib/`, no generation
+
+**The tool** (`tools/rosetta-corpus --corpus cpand`, committed in the WIP members): kind 3's draw with a closure rule
+(PCLRosetta's `cpand` corpus, `PCLDistPrereq`'s closure resolver over the pinned index); the manifest's `closure:`
+and `dep:` lines (a fifth field `seen-as-dep` for a reserved-half dependency, RULED s552); the run passes each
+distribution's closure `-I` list (`DIST-INC.tsv`) and stratum (`STRATA.tsv`) to `tools/everyday-smoke.pl`; tests in
+`tools/t/rosetta-corpus.t` (514).
+
+**The walk** (perl only, confined, slices 01-04): 4,000 positions, 2,470 candidates; refused 1,833 xs-dep, 95
+unresolved, 81 needs-build, 9 no-meta, 5 perl-version, 1 the board's; admitted 94 (M 34 -- the stratum ran short --,
+O 60), 382 files, 174 dependencies; the refusal road map (Clone in 967 of the xs-dep closures; 25 culprits cover 903).
+The %INC audit: no file loads anything from the checkout; 149 files of 48 distributions load something from perl's
+site_perl, outside the closure (Class::XSAccessor 109, Cpanel::JSON::XS 40, ...: optional XS a module tries first).
+
+**THE ONE RUN** (2026-12-19 01:27-02:16 local, an exclusive bench leg, confined, on MAIN-READY-148 + the tooling):
+`CPAN-D: 38 of 94 distributions identical to perl (40.4 %)`, files 188 of 372, M 10 of 34, O 28 of 60.  Rosetta on
+the same tree just before: 626 of 650.
+
+**The census** (during s551c's soak hour: light capped confined probes, one at a time): every differing file
+classified by its first cause; `baselines/cpand-causes.tsv` 184 rows over 35 keys (21 new tasks key rows, 3 older
+tasks, 11 not-supported ids); tasks #6620-#6647 filed (the second range granted in s552), each with a reproducer of
+the census's own.  The head by rows is two core modules' surface (#6634 Hash::Util::FieldHash, #6635 Socket's names);
+measured with stand-ins (the reviewing session's question), #6634 alone makes 1 of its 16 distributions identical
+and #6635 none of 9 -- they head LOAD CHAINS (namespace::clean: seven causes; Mojolicious: four), the counts with each chain stood in
+whole pending; #6620 alone makes both of its distributions identical.  New ordinary
+findings beside the chains: #6643 (a one-line `my @a` shadow in a map block does not compile), #6644 (SILENT:
+`use M VERSION -word`), #6641 (SILENT: the raw-topic licence vs a method call), #6642 (a Moo constructor of ~20
+checked attributes exhausts the heap), #6630 (one sub's transpile time is quadratic in its size).  The tool's
+reducer ran on one file (budget reached; the cause found by reading, #6640) -- the census reduced by hand (FLAGGED).
+Full text: `docs/rosetta-plan.md` section 10; rulings: `docs/DECIDED.md` `## s551f`.
+
 ## Session s551d (Opus agents, 2026-12-13 ~11:5x .. 15:25, stopped on order at s551's end; resumed in place by a new agent in s552, 2026-12-18 23:45 .. 2026-12-19 00:3x; launched by the reviewing sessions s551 / s552) -- deep recursion MEASURED, not fixed (#1929 #2113: the limit is SBCL's fixed 1 MB binding stack; ON HOLD since on the owner's word); a stack that runs out dies in one PCL line (#2556); the 88-statement file is s550c's (#5799); #6560 found by a bar and fixed as member 4 (an insensitive-call site keeps its context once a proven sub is replaced); generation v2-20400
 
 **Member 1 (#1929 + #2113): MEASURED, NOT FIXED (FLAGGED).**  The depth table (scratch/s551d/m1/, base 143bb968 = tree): named sub, method call, `&$code`, a string-eval'd sub reach 15,305 and die at 15,500; an anonymous recursive closure and a sub with `local` 10,045 / 10,240; a recursive sort comparator 6,734 / 6,831 (perl itself SEGVs there between 2,000 and 4,000); perl runs every other shape at 100,000.  Every death is on the BINDING stack (4 to 9 specials a frame, 16 bytes each), none on the 512 MB control stack (160 B a named frame).  SBCL's binding stack is BINDING_STACK_SIZE = 1 MB, a constant of its C runtime (validate.h in 2.5.2 and 2.6.0); no `--binding-stack-size` exists -- lever (b) of the brief is not there.  66,000 frames need a frame binding NO special (one binding still caps at ~61,000): #233's calling-convention work, ruled out for the batch; relocating the stack is impossible on x86-64 (no :unbind-in-unwind: the saved binding-stack pointers live in frame TNs).  The table, the design options and what not to retry are on #1929 / #2113; the limit is stated in not-supported ns-deep-recursion.  The depth table after = before (depth-tree.txt), stderr 1,014 -> 2 lines; PCL_NO_CORE=1 the same limit.  The owner then put deep recursion ON HOLD (DECIDED ## s551: ~15,000 deep is the accepted limit, the redesign goes in no brief); the s552 resume did no more work on it and wrote the hold into ns-deep-recursion and the ## s551d line.
