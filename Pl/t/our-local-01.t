@@ -63,7 +63,7 @@ sub run_pl {
     return $output;
 }
 
-plan tests => 36;
+plan tests => 38;
 
 say "# -------- 'our' Transpilation Tests:";
 
@@ -432,6 +432,47 @@ PERL
     for my $i (0 .. $#what) {
         is($got[$i], $want[$i], "local our: $what[$i] (#3240)");
     }
+}
+
+# ── #6704 (s552e): the cell-ensuring macros test a cell's GLOBAL value (no
+# thread-local slot) and keep `boundp' for a SPECIAL.  First the specials that
+# ARE dynamically bound -- `local $_', sort's $a / $b (main and another
+# package), `local $/', `local $,' -- still read the BOUND value in a callee,
+# and a store inside the binding (the store macro's special arm) writes the
+# binding and is undone with it.  Then the size itself: 5,000 package
+# variables assigned in 50 blocks HALTED the image on the base ("Thread local
+# storage exhausted", exit 1, nothing printed); the run must print its last
+# line.  Untimed by ruling (the store's speed is tools/bench-exec.pl's): the
+# transpile of 5,000 statements alone takes seconds.
+{
+    my $bound = <<'PERL';
+sub show { return "[$_]" }
+sub setit { $_ = "set" }
+my @o;
+for (qw(a b)) { push @o, show() }
+{ local $_ = "L"; push @o, show(); setit(); push @o, show(); }
+push @o, defined $_ ? "def:$_" : "undef";
+sub by { $a <=> $b }
+sub seta { $a = $a }
+our @r = sort { seta(); by() } (3, 1, 2);
+push @o, "@r";
+package Q; sub byq { $b cmp $a } our @q = sort { byq() } qw(x z y); push @o, "@q"; $a = "qa"; push @o, $Q::a;
+package main;
+sub rd { my $fh = shift; scalar <$fh> }
+{ local $/ = undef; open my $fh, '<', \"x\ny\n"; push @o, length(rd($fh)) }
+{ local $/ = "y"; open my $fh, '<', \"x\ny\nz"; push @o, length(rd($fh)) }
+open my $fh, '<', \"x\ny\n"; push @o, length(rd($fh));
+sub sep { $, = "-" } { local $,; sep(); push @o, defined $, ? "sep:$," : "nosep" } push @o, defined $, ? "after:$," : "after:undef";
+print join("|", @o), "\n";
+PERL
+    is(run_pl($bound), "[a]|[b]|[L]|[set]|undef|1 2 3|z y x|qa|4|3|2|sep:-|after:undef\n",
+       '#6704: local $_ / sort $a $b / local $/ / local $, are read BOUND in a callee, a store inside the binding is undone with it');
+    my $big = '';
+    for my $k (0 .. 49) {
+        $big .= '{ ' . join(' ', map { my $i = $k * 100 + $_; "our \$x$i = $i;" } 1 .. 100) . " }\n";
+    }
+    $big .= qq{print "done \$x5000\\n";\n};
+    is(run_pl($big), "done 5000\n", '#6704: 5,000 package variables assigned: the program runs to its last line (the base halted the image)');
 }
 
 done_testing();

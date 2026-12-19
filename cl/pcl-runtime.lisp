@@ -632,6 +632,72 @@
       (t (eval `(define-symbol-macro ,sym (sb-ext:symbol-global-value ',sym)))
          sym))))
 
+;;; ── "Is this cell's storage there?" without a thread-local slot (#6704) ──
+;;; Every macro that creates a global's storage on first use (p-scalar-=,
+;;; p-array-=, p-hash-=, p-list-=, p-setf's element arms, p-push, p-splice,
+;;; p-defcell, p-local-cell and p-local-cell-if) asks this ONE question.  It
+;;; used to be `(boundp 'SYM)', and SBCL compiles `boundp' of a CONSTANT symbol
+;;; to a thread-local-first test that gives SYM a TLS index when the code is
+;;; LOADED -- whether or not the test ever runs, and for good.  SBCL has a fixed
+;;; number of such slots (4,096 by default; the core uses 568), so a program
+;;; whose compiled code tests about 3,500 distinct globals HALTED the image
+;;; ("Thread local storage exhausted", a C-runtime fatal error, no END).
+;;;
+;;; A CELL is never dynamically bound (p-defcell's docstring; the partition),
+;;; so for it -- and for any symbol that is not special: a lexical's symbol, a
+;;; name not yet declared -- `boundp' IS the test of the GLOBAL value, and the
+;;; global value can be read without a slot.  Only a SPECIAL (the exception
+;;; set: $_, @_, %ENV, $a / $b of every package, the punctuation variables)
+;;; can hold a dynamic binding, and it keeps `boundp': such a symbol is really
+;;; bound, so it holds a slot anyway.  The kind is the COMPILE-TIME one; the
+;;; emitter `defvar's every exception-set name a section references, in that
+;;; section, before the use (with a global value), so an exception name is
+;;; already :special wherever a store to it is compiled.
+;;;
+;;; MEASURED (s552e, on SBCL 2.5.2 -- the floor -- and 2.6.0): over a constant
+;;; symbol only `boundp' takes a slot (symbol-value, set, makunbound and
+;;; symbol-global-value read / write take none); at SAFETY 0
+;;; `sb-ext:symbol-global-value' compiles to one load of the symbol's value
+;;; word with no unbound check, and `sb-kernel:make-unbound-marker' folds to
+;;; the marker constant (9 on 2.6.0, #x50000109 on 2.5.2), so the inlined test
+;;; is two instructions, slot-free, and right on an unbound symbol.  It is an
+;;; INLINE FUNCTION and not a `locally' in the expansion because a top-level
+;;; form loaded from TEXT is run by SBCL's simple evaluator, which calls
+;;; `symbol-global-value' as the safe function and ignores the declaration (an
+;;; unbound cell then died "The variable ... is unbound"); the out-of-line
+;;; function is compiled at safety 0 once, here.  Both are SBCL internals: the
+;;; guard rows in Pl/t/global-cell-01.t (also run under the floor by
+;;; tools/t/sbcl-floor.t) are what keep this honest.
+(declaim (inline %p-global-bound-p))
+(defun %p-global-bound-p (sym)
+  "True when SYM has a GLOBAL value; no thread-local slot, no unbound check.
+   SYM is always a quoted symbol (%p-cell-bound-p's expansion)."
+  (declare (optimize (safety 0)) (symbol sym))
+  (not (eq (sb-ext:symbol-global-value sym) (sb-kernel:make-unbound-marker))))
+
+(defmacro %p-cell-bound-p (sym)
+  "True when SYM's storage exists -- `(boundp 'SYM)' without a thread-local
+   slot for a symbol that is not special (see the commentary above)."
+  (if (not (symbolp sym))
+      `(boundp ',sym)               ; not a variable name: boundp's own answer
+      (case (sb-int:info :variable :kind sym)
+        (:special `(boundp ',sym))
+        ((:macro :unknown :global :constant) `(%p-global-bound-p ',sym))
+        (t (error "PCL: %p-cell-bound-p: unexpected variable kind ~S of ~S"
+                  (sb-int:info :variable :kind sym) sym)))))
+
+(defun p-tls-slots ()
+  "(values USED LIMIT): the thread-local storage slots in use and available in
+   this image (#6704).  SBCL keeps the next free TLS offset, in BYTES, as the
+   raw word of sb-vm::*free-tls-index* (read as a fixnum it is shifted by the
+   fixnum tag) and the size of the area in the C runtime's
+   dynamic_values_bytes (`--tls-limit' sets it).  When USED reaches LIMIT the
+   next symbol that needs a slot halts the image."
+  (values (floor (ash sb-vm::*free-tls-index* sb-vm:n-fixnum-tag-bits)
+                 sb-vm:n-word-bytes)
+          (floor (sb-alien:extern-alien "dynamic_values_bytes" (sb-alien:unsigned 32))
+                 sb-vm:n-word-bytes)))
+
 ;;; ── THE MODULE-FASL BUILD MODE (task #1188) ────────────────────────────
 ;;; A module is cached as CL text and, since session 251, LOADED AS SOURCE on
 ;;; every run — which means SBCL recompiles it every run (`use JSON::PP` cost
@@ -10181,7 +10247,7 @@
       (let ((val (gensym "VAL"))
             (cur (gensym "CUR")))
         `(let ((,val ,value))
-           (unless (boundp ',place)
+           (unless (%p-cell-bound-p ,place)
              (%p-ensure-storage (quote ,place))
              (setf (symbol-value ',place) (make-p-box nil)))
            (let ((,cur (p-box-value ,place)))
@@ -10214,7 +10280,7 @@
       ;; can modify it in place: ($a = expr) .= "suffix" sets $a to expr."suffix".
       (let ((val (gensym "VAL")))
         `(let ((,val ,value))
-           (unless (boundp ',place)
+           (unless (%p-cell-bound-p ,place)
              (%p-ensure-storage (quote ,place))
              (setf (symbol-value ',place) (make-p-box nil)))
            (box-set ,place ,val)
@@ -11791,7 +11857,7 @@ per element."
                              binds)
                        (push `(%p-array-add-items ,v ,place) fills)))))
           `(progn
-             (unless (boundp ',place)
+             (unless (%p-cell-bound-p ,place)
                (%p-ensure-storage (quote ,place))
                (setf (symbol-value ',place) (make-array 0 :adjustable t :fill-pointer 0)))
              ;; the segment fill writes the STORAGE; a tied array (#155) takes
@@ -11804,7 +11870,7 @@ per element."
                    ,place))))
         (let ((general
                `(let ((,val (let ((*wantarray* t)) ,(or copy value))))
-                  (unless (boundp ',place)
+                  (unless (%p-cell-bound-p ,place)
                     (%p-ensure-storage (quote ,place))
                     (setf (symbol-value ',place) (make-array 0 :adjustable t :fill-pointer 0)))
                   (p-array-fill ,place ,val))))
@@ -11814,7 +11880,7 @@ per element."
           ;; exact form, and only when tied at run time; everything else is the
           ;; general path unchanged.
           (if (%p-self-reverse-form-p place value)
-              `(if (and (boundp ',place) (%p-tied ,place))
+              `(if (and (%p-cell-bound-p ,place) (%p-tied ,place))
                    (progn (%p-ta-reverse-in-place (%p-tied ,place)) ,place)
                    ,general)
               general)))))
@@ -11973,7 +12039,7 @@ per element."
         (cnt (gensym "CNT"))
         (ret (gensym "RET")))
     `(let ((,val ,value))
-       (unless (boundp ',place)
+       (unless (%p-cell-bound-p ,place)
          (%p-ensure-storage (quote ,place))
          (setf (symbol-value ',place) (make-hash-table :test 'equal)))
        (let ((,cnt (p-hash-fill ,place ,val)))
@@ -12416,7 +12482,7 @@ per element."
                     ;; the RHS (it has to READ them to build the target list),
                     ;; so repeating the `boundp' here would be a second test per
                     ;; element on the hot path.
-                    `((unless (boundp ',lvar)
+                    `((unless (%p-cell-bound-p ,lvar)
                         (%p-ensure-storage (quote ,lvar))
                         (setf (symbol-value ',lvar) (make-p-box nil)))))
                 (box-set ,lvar (if (< ,idx-expr (length ,src-vec))
@@ -12472,7 +12538,7 @@ per element."
                       forms))
                (t
                 (push `(progn
-                         (unless (boundp ',var)
+                         (unless (%p-cell-bound-p ,var)
                            (%p-ensure-storage (quote ,var))
                            (setf (symbol-value ',var) (make-p-box nil)))
                          (box-set ,var *p-undef*))
@@ -12724,7 +12790,7 @@ per element."
               ;; without storage reads as undef either way.
               `(progn
                  ,@(mapcar (lambda (v)
-                             `(unless (boundp ',v)
+                             `(unless (%p-cell-bound-p ,v)
                                 (%p-ensure-storage (quote ,v))
                                 (setf (symbol-value ',v) (make-p-box nil))))
                            vars)
@@ -13012,7 +13078,7 @@ per element."
            (key (caddr place))
            (val (gensym "VAL")))
        `(let ((,val ,value))
-          (unless (boundp ',hash)
+          (unless (%p-cell-bound-p ,hash)
             (%p-ensure-storage (quote ,hash))
             (setf (symbol-value ',hash) (make-hash-table :test 'equal)))
           (setf (p-gethash ,hash ,key) ,val))))
@@ -13024,7 +13090,7 @@ per element."
            (idx (caddr place))
            (val (gensym "VAL")))
        `(let ((,val ,value))
-          (unless (boundp ',arr)
+          (unless (%p-cell-bound-p ,arr)
             (%p-ensure-storage (quote ,arr))
             (setf (symbol-value ',arr) (make-array 0 :adjustable t :fill-pointer 0)))
           (setf (p-aref ,arr ,idx) ,val))))
@@ -13147,7 +13213,7 @@ per element."
                  ,src-vec)))
          (if (symbolp arr)
              `(progn
-                (unless (boundp ',arr)
+                (unless (%p-cell-bound-p ,arr)
                   (%p-ensure-storage (quote ,arr))
                   (setf (symbol-value ',arr) (make-array 0 :adjustable t :fill-pointer 0)))
                 ,body)
@@ -13186,7 +13252,7 @@ per element."
                  ,src-vec)))
          (if (symbolp hash)
              `(progn
-                (unless (boundp ',hash)
+                (unless (%p-cell-bound-p ,hash)
                   (%p-ensure-storage (quote ,hash))
                   (setf (symbol-value ',hash) (make-hash-table :test 'equal)))
                 ,body)
@@ -16207,7 +16273,7 @@ per element."
   (if (symbolp arr)
       ;; Simple array variable: ensure declared
       `(progn
-         (unless (boundp ',arr)
+         (unless (%p-cell-bound-p ,arr)
            (%p-ensure-storage (quote ,arr))
            (setf (symbol-value ',arr) (make-array 0 :adjustable t :fill-pointer 0)))
          (p-push-impl ,arr ,@items))
@@ -17294,7 +17360,7 @@ which is one of #1140's escape spellings (probed)."
   "Perl splice - auto-declares array if unbound (handles @Foo::ISA etc.)"
   (if (symbolp arr)
       `(progn
-         (unless (boundp ',arr)
+         (unless (%p-cell-bound-p ,arr)
            (%p-ensure-storage (quote ,arr))
            (setf (symbol-value ',arr) (make-array 0 :adjustable t :fill-pointer 0)))
          (p-splice-impl ,arr ,@args))
@@ -31716,7 +31782,7 @@ would consume, so it dies naming the stream (rule 12)."
    derived from it AT CALL TIME, never resolved at load time.")
 (push (lambda () (setf *pcl-cache-dir* (%p-default-cache-dir)))
       sb-ext:*init-hooks*)
-(defparameter *pcl-cache-generation* "v2-20700"
+(defparameter *pcl-cache-generation* "v2-20900"
   "Mixed into cache paths together with the effective pipeline; bump on any
    codegen change that invalidates cached module transpiles (pipeline flips,
    major emission changes).")
@@ -40762,7 +40828,7 @@ would consume, so it dies naming the stream (rule 12)."
        declaration in each), and a module can be loaded twice.  `defvar`
        makes the later ones no-ops; an unconditional (setf symbol-global-value)
        would WIPE a value an earlier section already assigned — a silent
-       wrong.  Hence the boundp guard.
+       wrong.  Hence the guard (%p-cell-bound-p: the global value, no TLS slot, #6704).
 
    (2) COMPILE-TIME VISIBILITY.  Top-level `progn` keeps its subforms
        top-level, so define-symbol-macro is processed at compile time and the
@@ -40797,9 +40863,9 @@ would consume, so it dies naming the stream (rule 12)."
   `(progn
      (define-symbol-macro ,sym (sb-ext:symbol-global-value ',sym))
      ,(if (or (getf facts :why) (getf facts :lexical))
-          `(unless (boundp ',sym) (setf (gethash ',sym *p-lexical-cells*) t))
+          `(unless (%p-cell-bound-p ,sym) (setf (gethash ',sym *p-lexical-cells*) t))
           `(remhash ',sym *p-lexical-cells*))
-     (unless (boundp ',sym)
+     (unless (%p-cell-bound-p ,sym)
        (setf (sb-ext:symbol-global-value ',sym) ,init))
      ',sym))
 
@@ -40867,7 +40933,7 @@ would consume, so it dies naming the stream (rule 12)."
     ;; a tied scalar THROUGH the tie (FETCH the old value, STORE, STORE it back
     ;; at exit) -- %p-local-tied-enter/exit.  That is what makes `local' through
     ;; a tied ALIAS (lib/English.pm's $LIST_SEPARATOR) reach the variable.
-    `(let* ((,old (if (boundp ',sym) (sb-ext:symbol-global-value ',sym) '%p-cell-unbound))
+    `(let* ((,old (if (%p-cell-bound-p ,sym) (sb-ext:symbol-global-value ',sym) '%p-cell-unbound))
             (,new ,init)
             (,tied (%p-local-tied-enter ,old ,new)))
        (unless ,tied (%p-cell-set ',sym ,new))
@@ -40942,7 +41008,7 @@ would consume, so it dies naming the stream (rule 12)."
     ;; A TIED cell is localized through its tie, as in p-local-cell (#2084 (2)).
     `(let* ((,c ,cond-form)
             (,old (if ,c
-                      (if (boundp ',sym) (sb-ext:symbol-global-value ',sym) '%p-cell-unbound)
+                      (if (%p-cell-bound-p ,sym) (sb-ext:symbol-global-value ',sym) '%p-cell-unbound)
                       nil))
             (,new (when ,c ,init))
             (,tied (when ,c (%p-local-tied-enter ,old ,new))))
