@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FILED s552c (2026-12-19, Opus 5.5 agent, worktree agent-a34328e7e553e1082) while running member 5's\nnamespace::clean behaviour table: `use namespace::clean -except => ['reftype']` removed `reftype` anyway.\nReproducer of OUR OWN, perl 5.40.3 vs PCL (base c23e4115 and tree the same):\n\n    my @r = (1, 2); my @s = (3); my $t = 1;\n    print join(\" \", ($t ? (@r, @s) : ())), \"\\n\";     # perl: 1 2 3     PCL: ARRAY(0x1) ARRAY(0x2)\n    sub cnt { scalar @_ } print cnt($t ? (@r, @s) : ()), \"\\n\";   # perl: 3   PCL: 2\n    my @f = map { $_ } ($t ? (@$r) : ());            # (with $r = \\@r) perl: 1 2   PCL: ARRAY(0x1)\n\nSame for grep, sort, reverse, print, push, sprintf.  `for (...)` and a list ASSIGNMENT are right (their\nflatten is deep).  A sub's tail `$t ? (@r, @s) : ()` is right (INHERIT arm: p-flatten-args).\n\nCAUSE: Pl/ExprToCL.pm gen_tree_val_form, LIST_CTX: a multi-child paren list returns ['vector', @forms]\n(a list temp whose aggregate elements are unflattened), and a single non-scalar child ['vector', $child];\nevery one-level collector (%p-collect-list, p-flatten-args, p-join, ...) then takes each array as ONE\nelement.  gen_comma_form's LIST arm (5915) already builds `(p-flatten-args (list ...))` unless every\nkid is definitely scalar -- the same paren list reaches one arm or the other depending on whether it\nis a direct argument or a ternary arm.\n",
+   "found_by" : "s552c member 5 (namespace::clean behaviour table, `-except`)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "`push @args, ($opt ? (@extra) : ())` and `map {...} ($c ? (@x, @y) : ())` are everyday idioms; found on namespace::clean's `-except => [...]` path (`map {($_ => 1)} ($args{-except} ? (ref $args{-except} eq 'ARRAY' ? @{$args{-except}} : $args{-except}) : ())`)",
+   "id" : "6680",
+   "status" : "pending",
+   "subject" : "SILENT: a ternary arm that is a PARENTHESISED LIST holding an array (`$c ? (@a, @b) : ()`, `$c ? (@$r) : ()`) is ONE element per array in a call, join, map, grep, sort, reverse, print, push or sprintf argument -- the arrays arrive as ARRAY(0x..): gen_tree_val_form's LIST arm builds a raw `(vector @a @b)` list temp where the comma arm (the same paren list as a direct argument) builds `(p-flatten-args (list ...))`",
+   "triage" : "in",
+   "triage_reason" : "a silent wrong answer of ordinary list code (exit criterion 1 counts it)"
+}

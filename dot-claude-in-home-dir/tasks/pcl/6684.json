@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FILED s552c (2026-12-19, Opus 5.5 agent, worktree agent-a34328e7e553e1082).\n\n    Package::Stash->new({});                 # perl: an anonymous stash   PCL: dies \"Package::Stash->new with a hash\n                                             #   reference (an anonymous stash) is not supported by PCL (...)\"\n    Package::Stash->new('P')->add_symbol('fh');   # perl: vivifies the IO slot   PCL: dies naming the call\n\n    use Symbol; print defined Symbol::geniosym() ? 1 : 0;   # perl: 1 (IO::File)   PCL: 0\n\n(b) goes away when Symbol::geniosym returns an IO object (an IO slot value PCL can store: `*{$fh}{IO}`\nassigned to a glob works today); the shim then stops dying.  (a) needs a stash that is not a package: PCL's\npackages are CL packages.\n",
+   "found_by" : "s552c member 5",
+   "frequency" : "rare",
+   "frequency_reason" : "neither appears in the CPAN-D sample's closures (namespace::clean adds a hash and code/scalar/array values only)",
+   "id" : "6684",
+   "status" : "pending",
+   "subject" : "LOUD (rare): PCL's Package::Stash dies naming the call for (a) an ANONYMOUS stash (`Package::Stash->new(\\%hash)`, the CPAN module's 0.38+ feature) and (b) add_symbol / get_or_add_symbol of an IO slot with no value -- the second because Symbol::geniosym answers undef under PCL (perl: an IO::File object)",
+   "triage" : "in",
+   "triage_reason" : "a tidy refusal of a shim PCL ships (rule 12: a die naming the call, never a quiet no-op); docs/not-supported.md ns-package-stash-pp"
+}

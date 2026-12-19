@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FILED s552c (2026-12-19, Opus 5.5 agent, worktree agent-a34328e7e553e1082).  PCL's lib/Package/Stash/PP.pm returns\n`\\%{\"P::\"}` from namespace(); that hash is the snapshot docs/not-supported.md ns-live-stash-hashes describes:\nkeys and `delete` answer as perl's (a delete MARKS the sub), a STORE into it reaches nothing.\n\n    my $ns = Package::Stash->new('P')->namespace;\n    $ns->{x} = \\&f;            # perl: installs P::x   PCL: lost\n    print P->can('x') ? 1 : 0; # perl: 1   PCL: 0\n\nOwned by ns-live-stash-hashes (DEFERRED; not started by s552c on the reviewer's ruling).\n",
+   "found_by" : "s552c member 5",
+   "frequency" : "rare",
+   "frequency_reason" : "namespace::clean reads namespace() only on its debugger path (`$^P & 0x01` with DB::sub defined); no write through it in the sample's closures",
+   "id" : "6683",
+   "status" : "pending",
+   "subject" : "LISTED (rare): Package::Stash->namespace is the package's stash VIEW -- a fresh copy at each call -- so a write through the hash it returns (`$stash->namespace->{x} = ...`, `delete` aside) is lost; perl returns the live symbol table",
+   "triage" : "in",
+   "triage_reason" : "the ns-live-stash-hashes deferral (DEFERRED by the s522 ruling) seen through a shim PCL ships; listed in ns-package-stash-pp"
+}

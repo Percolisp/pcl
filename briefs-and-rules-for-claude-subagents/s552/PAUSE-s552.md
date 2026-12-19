@@ -317,3 +317,22 @@
   survive the clean).
 * archived: s551c's scratch without its four tree extractions (`wt-archive/s551c-agent-aa6eca77926c8c9fd/`, 3.3 MB,
   the bench programs included); worktree and branch removed.
+
+## 07:30 - 08:00  s552b's bounded bars clean; s552c: the Package::Stash shim, the `B::` skip, a NEW ordinary silent wrong (#6680)
+* s552b on the rebased tree (`4aa2d5af`): corpus-diff IDENTICAL (111), emission-ab 54 SAME, gate-SET diff empty,
+  sweep 18,842 (+0) clean, 14 companion files unchanged, drop census = blessed.  Its two "UNSTABLE" rows are the old
+  ones of every sweep (method.t 96 since s532c, magic.t 110 the `$0` row).  Owed: leg C (the micro rows + the whole
+  CPAN-D run), everyday / Rosetta, records, the full gate.
+* s552c member 5: namespace::clean is the ONLY caller of Package::Stash in the sample; the real PP module dies in
+  `add_symbol` on every import (the stash alias).  Its shim plan ACCEPTED (my ruling in advance).  The behaviour
+  table WARM: perl's on every row but the `no namespace::clean` window (#5602, listed).  **COLD** (a module's first
+  build) post-clean imports are removed too (#2702: a module's own `use` lines run twice on that run) -- ASKED: the
+  whole table cold, STOP if anything else is removed, a task for it.
+* The `B::` skip: narrowed by mechanism (`pcl_ships_module`: a module PCL ships is never skipped) and the overlay
+  dropped -- but it then walks Carp, warnings, mro, IO::Handle for nearly every file: I gave it name-resolution
+  bars (corpus-diff explained, gate-SET scan, transpile time cold / warm, the sweep) and a fall-back (must-win shims
+  only).
+* **#6680 (NEW, ordinary, SILENT, base too)**: a parenthesised list holding an array as a ternary arm or the right
+  side of `&&` `||` `//` is ONE ELEMENT PER ARRAY in every one-level consumer -- `join " ", $c ? (@a, @b) : ()` prints
+  `ARRAY(0x..) ARRAY(0x..)`.  Found through namespace::clean's `-except`.  RULED: lands in s552c as member 5b (its
+  own commit, corpus-diff, the run-time-context probes, a cost row).  Triage: 6 ordinary until it merges.

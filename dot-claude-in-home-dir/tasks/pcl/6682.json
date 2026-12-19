@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FILED s552c (2026-12-19, Opus 5.5 agent, worktree agent-a34328e7e553e1082).  Reproducer of OUR OWN, perl 5.40.3 vs PCL:\n\n    package P; our $both = 'v'; sub both { 's' }\n    package main; no strict 'refs';\n    delete ${\"P::\"}{both};                       # = Package::Stash->new('P')->remove_glob('both')\n    print P->can('both') ? 1 : 0, \" \", ${\"P::both\"} // 'undef', \"\\n\";   # perl: 0 undef   PCL: 0 v\n\nCAUSE: PCL's stash delete MARKS the sub (ns-live-stash-hashes, \"Deleting a sub\"); a package variable's cell\nis not part of the mark, so a run-time symbolic lookup still finds it.  `$P::both` compiled before the delete\nreads 'v' in both (perl's op pins the glob).  remove_symbol('$both') keeps the scalar for the same reason.\nWHAT NOT TO RETRY: unbinding the variable's cell (#3831: unbinding killed every compiled reader).\n",
+   "found_by" : "s552c member 5 (op-by-op measurement of Package::Stash against perl)",
+   "frequency" : "rare",
+   "frequency_reason" : "namespace::clean restores every non-code slot right after its remove_glob, so the window is never observed through it; a direct remove_glob followed by a symbolic read is met in no sample",
+   "id" : "6682",
+   "status" : "pending",
+   "subject" : "LISTED (rare): Package::Stash remove_glob / remove_symbol of a name that is BOTH a sub and a package variable removes the sub but leaves the variable reachable by a symbolic `${\"P::n\"}` read -- perl removes the whole glob, so a symbolic read gives undef (code compiled before the remove keeps the old variable in both)",
+   "triage" : "in",
+   "triage_reason" : "a listed wrong answer of a shim PCL ships (docs/not-supported.md ns-package-stash-pp)"
+}
