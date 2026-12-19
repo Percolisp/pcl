@@ -1596,3 +1596,60 @@ a distribution per test file and the module cache is keyed by path, so a distrib
 file (a harness property, written into #6630; it turns a big own module into a TIMEOUT per file). 149 files load
 optional XS from perl's site_perl outside the closure (10b's audit); a module that tries XS first and falls back to
 PP takes the PP path under PCL either way, so the verdicts stand, but perl's side may run the XS path.
+
+### 10g. s552d: the Mojolicious walk, layer by layer (2026-12-19)
+
+After its fixes (Socket's names #6635, the socket numbers #6701, `dup2` #6646, Unicode::Normalize #6647), batch
+s552d walked Mojolicious 9.54 (the sample's version, from its closure), one module at a time.  It used eleven
+programs of its own (`scratch/s552d/m4/NN-*.pl`):
+- a class with `has`; five Mojo::Util functions; a DOM query; a JSON round trip; a URL taken apart; a template;
+- three IOLoop timer ticks; a UserAgent transaction against an embedded app;
+- a Mojolicious route; a Lite app with two routes;
+- a Test::Mojo GET of a Lite app's text route and its JSON route (`get_ok`, `status_is`, `content_is`,
+  `json_is`).
+
+Each program ran under perl and under PCL, CONFINED.  s551f's Hash::Util::FieldHash stand-in was on PCL's `-I`,
+because s552c's real shim was not merged when the walk ran.  A layer the walk did not fix was STOOD IN (a scratch
+copy of the one Mojolicious file, an environment variable, or a module on `-M`; never in the repository), and the
+walk went on.  A row's last column names every stand-in it needed: **the follow-up batch has to remove the layers
+in this order.**  After the reviewing session's ruling (rows 13-14), no further layer was fixed here: the later
+ones are filed and stood in.
+
+| step | program (module) | first failure, by mechanism | task | fixed here / filed / listed | stand-ins needed to reach it |
+|---|---|---|---|---|---|
+| 0 | every Mojo module | Socket's names; IO::Socket::IP's `dup2`; Mojo::Util's Unicode::Normalize; Mojo::DynamicMethods' Hash::Util::FieldHash | #6635 #6646 #6647; #6634 | the first three **fixed here**; FieldHash is s552c's | FieldHash (fh) |
+| 1 | 01 Mojo::Base, 03 Mojo::DOM, 05 Mojo::URL, 06 Mojo::Template | none: identical | -- | -- | fh |
+| 2 | 02 Mojo::Util | stdout identical; stderr carries a #2610 detector line (`b64_encode` and the other names Mojo::Util installs at run time with `monkey_patch`; 17 such lines by step 15) | #2610 | listed (the announce; `pcl --ask-perl-about-imports` may answer it, s552a) | fh |
+| 3 | 04 Mojo::JSON | `(local $DEPTH = $DEPTH + 1) > MAX_DEPTH`: a value-position `local` whose right side reads its target is refused (#3370's guard), so every decode of an object or array dies | #6706 | filed (ordinary by reach) | fh |
+| 4 | 07 Mojo::IOLoop | "Undefined subroutine &Mojo::Reactor::EV::new": `Mojo::Reactor::EV->can('new')` AUTO-REQUIRES the class (p-method-call's run-time require) and so picks an EV reactor that cannot load | #6485 | filed (ordinary by reach; the auto-require measurement is in the task) | fh, #6706 (JSON copy) |
+| 5 | 07 Mojo::IOLoop | stdout identical, but the loop takes 379-654 s: `$min - steady_time` reads `steady_time` (installed by `monkey_patch`) as a STRING, so every timeout is the process's age | #6695 | filed (s552c's member) | fh, #6706, #6485 (`MOJO_REACTOR=Mojo::Reactor::Poll`) |
+| 6 | 08 Mojo::UserAgent | as 4 and 5 | #6485 #6695 | -- | as 5 |
+| 7 | 09 Mojolicious, 10 Lite, 11 Test::Mojo | "Can't locate object method "" via package "Mojolicious"" at Mojo/DynamicMethods.pm line 17: `can` with a QUALIFIED name (`UNIVERSAL::can($class, 'SUPER::can')`) looks the name up literally | #334 | filed (ordinary by reach) | fh, #6706, #6485 |
+| 8 | 09, 10, 11 | "Thread local storage exhausted": the image halts at ~3,530 package variables | #6704 | filed (s552e's) | + #334 (a Mojo/DynamicMethods.pm copy) |
+| 9 | 09, 10, 11 | "Can't locate object method "method" via package "next"": Mojo::Base's `weak => 1` attributes call `shift->next::method(@_)` from a set_subname'd ANONYMOUS `new` | #6709 | filed (ns-mro "until needed": now IN, by ruling) | + #6704 (`--tls-limit 16384` RAISED BY HAND through a PATH wrapper, for the measurement only) |
+| 10 | 09 Mojolicious, 10 Lite | none: stdout and exit status identical (stderr: the #2610 lines of step 2) | -- | -- | + #6709 (a next::method written from perl's rule, on `-M`; plus one `caller(0)` line in a Mojo/Base.pm copy, which makes the anonymous sub a frame) |
+| 11 | 11 Test::Mojo | "IO::Handle::blocking is not implemented under PCL (no fcntl)" at Mojo/IOLoop/Server.pm line 74 | #2011 | **fixed here** (`builtin::blocking`; non-blocking `sysread` answers EAGAIN) | as 10 |
+| 12 | 11 | the loop hangs: every `next_tick` waits the process's age (step 5's cause) | #6695 | filed (s552c's) | as 10 |
+| 13 | 11 | "Undefined subroutine &Mojo::IOLoop::TLS" at Server.pm line 77: `Mojo::IOLoop::TLS->can_tls` compiles as a CALL of `&Mojo::IOLoop::TLS`, because the module's own `use constant TLS` (an empty prototype named like its package's last part) is found for the class name | #6707 | filed (ordinary by reach) | + #6695 (`steady_time()` in a Mojo/Reactor/Poll.pm copy) |
+| 14 | 11 | "Undefined subroutine &IO::Poll::POLLIN": IO::Poll's XS half (the `POLL*` bits, `_poll`) was missing | -- | **fixed here** (lib/IO.pm + `builtin::poll`) | + #6707 (`Mojo::IOLoop::TLS::->` in Server.pm and Client.pm copies) |
+| 15 | 11 | THE REQUEST RUNS, then `ok 1` with no name and "invalid number of arguments: 1" in the harness: `Test::More->can($name)->(@args)` hands the array UNFLATTENED to the harness's native functions -- a FAILING test PASSES this way | #6708 | filed (SILENT WRONG, high) | as 14 |
+| 16 | 11 | 5 of 6 pass; `json_is('/a/1')` gets undef: GET /j is answered by the "/" route, because `${^POSTMATCH}` is EMPTY under PCL and Mojolicious::Routes::Pattern consumes the whole path with it | #1718 | filed (now ordinary by reach: a SILENT misroute) | + #6708 (an `&Test::More::NAME(@args)` call in a Test/Mojo.pm copy) |
+| 17 | 11, on the FIRST run after a module's fasl is rebuilt | "Inconsistent hierarchy during C3 merge of 'Mojolicious::Routes::Route'": the compile pass and the load both run the module's `use` lines, so Mojo::Base `-base` and Mojo::DynamicMethods `-dispatch` each edit `@ISA` twice; the death comes through step 10's stand-in (mro::get_linear_isa) | #6710 | filed (#6690's first-run family) | + #1718 (`substr($$pathref, $+[0])` in a Mojolicious/Routes/Pattern.pm copy) |
+| **END** | 11 Test::Mojo | **none: `ok 1 - GET /` .. `ok 6`, `1..6`, exit 0, as under perl** | -- | -- | all of the above, on a second (warm) run |
+
+**THE END STATE (run 5, all stand-ins, a warm cache):** all eleven programs have perl's stdout and exit status.
+Their only stderr is the #2610 detector lines: 0, 1, 0, 0, 0, 0, 2, 14, 17, 17, 17 for programs 01-11.  With
+#6695 stood in, 07 Mojo::IOLoop takes 5 s (it took 379-654 s).  The order in which the layers must fall for a
+Mojolicious application to run without stand-ins:
+- FieldHash (s552c);
+- #6706, #6485, #334;
+- #6704 (s552e);
+- #6709 (next::method and the anonymous frame);
+- #6695 (s552c);
+- #6707;
+- #6708 and #1718, the two SILENT ones;
+- #6710 (first run only).
+
+Steps 1-10 were reached on the rebased tree (928daf3d).  Steps 9 and later ran with the TLS limit raised by hand.
+The compile time of a cold module cache is large: about 150 Mojolicious files compile in two to three runs of
+110 s each.

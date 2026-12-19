@@ -129,6 +129,21 @@ sub gets {
 sub error    { 0 }
 sub clearerr { 0 }
 
+#--------------------------------------------------------------------------#
+# Blocking mode
+#--------------------------------------------------------------------------#
+
+# IO.xs's io_blocking: the descriptor's O_NONBLOCK flag, read and, with an
+# argument, set (true: blocking, false: non-blocking).  The answer is the
+# state BEFORE -- 1 or 0 -- or undef with $! (#2011, s552d).  The runtime
+# reads the flag; a read on a non-blocking handle still WAITS for its first
+# byte where perl answers undef with EAGAIN (docs/not-supported.md
+# ns-nonblocking-read).
+sub blocking {
+    my $fh = shift;
+    return @_ ? builtin::blocking($fh, $_[0] ? 1 : 0) : builtin::blocking($fh);
+}
+
 # PCL does not implement taint mode, so no handle is ever tainted and there is
 # nothing to untaint: 0 is perl's success value.
 sub untaint { 0 }
@@ -141,11 +156,6 @@ sub sync {
     # fsync(2).  PCL has no fsync, and a handle that claims durability it did
     # not provide is the worst possible answer.
     Carp::croak('IO::Handle::sync is not implemented under PCL (no fsync)');
-}
-
-sub blocking {
-    # Needs fcntl(F_GETFL/F_SETFL), which PCL does not provide yet.
-    Carp::croak('IO::Handle::blocking is not implemented under PCL (no fcntl)');
 }
 
 sub ungetc {
@@ -196,6 +206,54 @@ sub new_tmpfile {
     unlink $name;
     bless $fh, ref($class) || $class;
     return $fh;
+}
+
+#--------------------------------------------------------------------------#
+# IO::Poll's XS half (s552d): the POLL* constants and _poll
+#--------------------------------------------------------------------------#
+
+package IO::Poll;
+
+# The numbers poll(2) sees.  SBCL's grovel answers what it has
+# (builtin::poll_constant); the rest come from the platform's <poll.h>,
+# per OS (the shape of lib/Socket.pm's table).  Linux: asm-generic/poll.h;
+# macOS: sys/poll.h, where POLLWRNORM is POLLOUT.  perl's IO::Poll on Linux
+# has no POLLNORM (`IO::Poll::POLLNORM` is an undefined sub there too).
+my %POLL_OS = (
+    linux  => { POLLIN => 0x001, POLLPRI => 0x002, POLLOUT => 0x004,
+                POLLERR => 0x008, POLLHUP => 0x010, POLLNVAL => 0x020,
+                POLLRDNORM => 0x040, POLLRDBAND => 0x080,
+                POLLWRNORM => 0x100, POLLWRBAND => 0x200 },
+    darwin => { POLLIN => 0x001, POLLPRI => 0x002, POLLOUT => 0x004,
+                POLLERR => 0x008, POLLHUP => 0x010, POLLNVAL => 0x020,
+                POLLRDNORM => 0x040, POLLRDBAND => 0x080,
+                POLLWRNORM => 0x004, POLLWRBAND => 0x100 },
+);
+for my $name (qw(POLLIN POLLPRI POLLOUT POLLERR POLLHUP POLLNVAL
+                 POLLRDNORM POLLWRNORM POLLRDBAND POLLWRBAND)) {
+    my $v = builtin::poll_constant($name);
+    $v = $POLL_OS{$^O}{$name} if !defined $v;
+    no strict 'refs';
+    if (defined $v) {
+        *{"IO::Poll::$name"} = sub () { $v };
+    }
+    else {
+        *{"IO::Poll::$name"} = sub () {
+            Carp::croak("IO::Poll::$name: PCL knows no value of it on $^O");
+        };
+    }
+}
+
+# _poll(TIMEOUT_MS, FD, EVENTS, FD, EVENTS, ...): poll(2); on success each
+# EVENTS argument is overwritten with its revents (and each FD rewritten),
+# as IO.xs does through ST(i).  Answers poll's count, -1 with $! on failure.
+sub _poll {
+    my $timeout = shift;
+    my ($ret, @out) = builtin::poll($timeout, @_);
+    if ($ret >= 0) {
+        $_[$_] = $out[$_] for 0 .. $#out;
+    }
+    return $ret;
 }
 
 1;

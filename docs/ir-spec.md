@@ -1503,6 +1503,25 @@ exclusions **excluded**), or undef.  This is what perl's `compose` uses, NOT
 perl's `getComposite`, which includes the exclusions (that name dies:
 not-supported.md ns-unicode-normalize).
 
+**Blocking mode and poll (normative, s552d, #2011).**  IO.xs's two system-call
+halves are builtins under lib/IO.pm.  `builtin::blocking(FH [, BLK])` is perl's
+io_blocking: the `O_NONBLOCK` flag of FH's descriptor (SBCL's grovelled
+`sb-posix:o-nonblock`) is read, and set when BLK is given (true: blocking,
+false: non-blocking); the answer is the state BEFORE, `1` or `0`, or undef
+with `$!` (EBADF for a handle without a descriptor: closed, in-memory).
+`sysread` on a non-blocking descriptor with nothing ready answers undef with
+`$!` = EAGAIN; the flag is read on that would-block path only
+(`%p-fail-if-nonblocking`), so a ready read costs nothing.  The other readers
+still wait (not-supported.md ns-nonblocking-read).
+`builtin::poll(TIMEOUT_MS, FD, EVENTS, ...)` is poll(2) through sb-alien with
+`struct pollfd` laid out by hand (SBCL's `sb-unix:unix-poll` exists only under
+`:os-provides-poll`, which macOS lacks).  It answers `(RET, FD1, REVENTS1,
+...)`; on failure `(-1)` with `$!`.  IO::Poll's `_poll` writes the pairs back
+into its arguments, as IO.xs does through `ST(i)`.
+`builtin::poll_constant(NAME)` is SBCL's grovelled value of one of the ten
+`POLL*` names, or undef where SBCL has none (lib/IO.pm's per-OS table
+answers); any other name **dies**.
+
 **The numeric model (normative, s473a).**  A number in the IR is either a
 host **integer of arbitrary precision** or an IEEE **double**;
 `*read-default-float-format*` is double-float, i.e. every float literal in

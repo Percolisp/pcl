@@ -5636,6 +5636,40 @@ result straight back in is not mistaken for a struct.
 `ioctl` is not implemented at all, for the same reason plus the absence of any
 constant table.
 
+---
+
+<a id="ns-nonblocking-read"></a>
+## A non-blocking handle: only `sysread` answers EAGAIN (s552d, #2011)
+
+`IO::Handle::blocking` works since s552d: it reads and sets the descriptor's
+`O_NONBLOCK` flag (SBCL's grovelled number, so it is right per OS) and answers
+the state before, as perl's IO.xs does.  An `fcntl($fh, F_SETFL, ... |
+O_NONBLOCK)` sets the same flag.  What PCL does on such a descriptor:
+
+- **`sysread` with nothing ready** answers undef with `$!` = EAGAIN at once,
+  as perl does (the runtime asks the flag on the would-block path only).  Data,
+  EOF and a blocking descriptor are unchanged.  Guard rows: `Pl/t/io-shim-01.t`
+  25-27.
+- **`readline` (`<$fh>`), `read`, `getc` and `eof`** with nothing ready still
+  WAIT for input, where perl answers undef with EAGAIN.  They read through
+  SBCL's buffered fd-stream, which waits for input when `read(2)` says
+  EWOULDBLOCK.
+- **`syswrite` / `print` to a full pipe or socket** write EVERYTHING and wait
+  for room, where perl's `syswrite` answers a partial count (or undef with
+  EAGAIN).  The data is the same; a program that interleaves other work
+  between partial writes only waits longer.
+- **A reactor over `select` / `IO::Poll`** sees the descriptor's readiness.
+  Bytes that a `readline` or `read` already pulled into the handle's buffer
+  are not visible to it, as with perl's PerlIO buffer.  A `sysread` of LEN
+  can also leave buffered bytes past LEN that the next poll does not see;
+  perl's `read(2)` leaves them in the kernel, where poll does.  A reactor
+  that reads 64 KB or more per call (Mojolicious reads 128 KB) does not meet
+  this.
+
+The probes (perl 5.40.3 vs PCL, s552d): `scratch/s552d/m5/b2.pl` (sysread:
+identical); `b3.pl` (readline), `b4.pl` (read) and `b5.pl` (a 200,000-byte
+syswrite to a non-blocking pipe) answer at once under perl and wait under PCL.
+
 <a id="ns-loop-control-indirect"></a>
 ## An unlabelled `last`/`next`/`redo` through an indirect call, a string eval, or across compilation units
 
@@ -6719,7 +6753,10 @@ $CRLF`).  The other 216 still die at the IMPORT.
   number set another option on macOS (#6701: `SOL_SOCKET` is 1 on Linux,
   0xffff there).  On Linux every value is perl's (probed: all 35 numbers
   the OS sees); on macOS the numbers come from the same grovel, UNPROVEN
-  there -- no CI leg runs on macOS.
+  there -- no CI leg runs on macOS.  The same holds for IO::Poll's event bits (s552d):
+  five come from SBCL's grovel (`builtin::poll_constant`), the other five
+  (`POLLPRI`, `POLLRDNORM`, `POLLRDBAND`, `POLLWRNORM`, `POLLWRBAND`) from a
+  per-OS table in lib/IO.pm, and the darwin values are UNPROVEN the same way.
 - **The names SBCL does not grovel** -- `SO_REUSEPORT`, `SO_PROTOCOL`,
   `IPV6_V6ONLY`, `IP_TOS`, `IP_TTL`, `SOMAXCONN` -- come from a per-OS table
   in the shim (Linux and darwin, each value cited from that OS's header);

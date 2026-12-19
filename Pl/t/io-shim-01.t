@@ -30,7 +30,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 24;
+plan tests => 28;
 
 sub run_cl {
     my ($code) = @_;
@@ -293,3 +293,71 @@ test_cl('INVERSE: require Foo if COND does run when COND is true',
                    . qq{close \$fh; close \$o; close \$d; unlink \$p, "\$p.o";\n});
     is($out, "3 2\n5\n3\n5\n", '#3023 SEEK_END on sysopen / named +> / dup / File::Temp handles takes the size from fstat after the flush');
 }
+
+# s552d: IO::Handle::blocking (#2011) and IO::Poll's XS half (IO.xs, lib/IO.pm),
+# each compared with THIS host's perl (the poll bits and revents are per OS).
+sub perl_vs_cl {
+    my ($name, $code) = @_;
+    my ($fh, $pl_file) = tempfile(SUFFIX => '.pl', UNLINK => 1);
+    print $fh $code;
+    close $fh;
+    my $want = `$^X $pl_file 2>&1`;
+    $want =~ s/^\s*\n//gm;
+    is(run_cl($code), $want, $name);
+}
+
+# blocking() reads and sets O_NONBLOCK, answering the state BEFORE (1/0), undef
+# + EBADF for a closed or in-memory handle.  The base croaked "not implemented".
+perl_vs_cl('#2011 IO::Handle::blocking: query, set, the previous state, EBADF (closed, in-memory), a socket',
+    qq{use IO::Handle; use Socket;\n}
+  . qq{pipe(my \$r, my \$w) or die; my \@o;\n}
+  . qq{push \@o, "q=" . \$r->blocking, "set0=" . \$r->blocking(0), "q=" . \$r->blocking;\n}
+  . qq{push \@o, "again=" . \$r->blocking(0), "set1=" . \$r->blocking(1), "q=" . \$r->blocking;\n}
+  . qq{push \@o, "str=" . \$w->blocking(""), "wq=" . \$w->blocking;\n}
+  . qq{close \$r; my \$c = \$r->blocking; push \@o, "closed=" . (defined \$c ? \$c : "undef:" . (\$! + 0));\n}
+  . qq{open my \$m, '<', \\"abc"; my \$mm = \$m->blocking; push \@o, "mem=" . (defined \$mm ? \$mm : "undef:" . (\$! + 0));\n}
+  . qq{socketpair(my \$s1, my \$s2, AF_UNIX, SOCK_STREAM, 0) or die; push \@o, "sock=" . \$s1->blocking(0) . "," . \$s1->blocking;\n}
+  . qq{syswrite(\$s2, "hi"); my \$n = sysread(\$s1, my \$b, 10); push \@o, "ready=\$n:\$b";\n}
+  . qq{print join(" ", \@o), "\\n";\n});
+
+# sysread on a NON-blocking descriptor with nothing ready answers undef with
+# EAGAIN at once (SBCL's fd-stream would have waited); data, EOF and a
+# blocking pipe are unchanged.
+perl_vs_cl('#2011 sysread on a non-blocking pipe: EAGAIN when empty, the data when ready, 0 at EOF',
+    qq{use IO::Handle;\n}
+  . qq{pipe(my \$r, my \$w) or die; \$r->blocking(0);\n}
+  . qq{my \$rv = sysread(\$r, my \$buf, 10); print "empty=", (defined \$rv ? \$rv : "undef:" . (\$!{EAGAIN} ? "EAGAIN" : \$! + 0)), "\\n";\n}
+  . qq{syswrite(\$w, "xy"); \$rv = sysread(\$r, \$buf, 10); print "ready=\$rv:\$buf\\n";\n}
+  . qq{\$rv = sysread(\$r, \$buf, 10); print "again=", (defined \$rv ? \$rv : "undef:" . (\$!{EAGAIN} ? "EAGAIN" : \$! + 0)), "\\n";\n}
+  . qq{close \$w; \$rv = sysread(\$r, \$buf, 10); print "eof=", (defined \$rv ? \$rv : "undef"), "\\n";\n});
+
+# The inverse: a BLOCKING descriptor's sysread still WAITS for its data -- a
+# child writes after a pause; one that was set non-blocking and back waits too.
+perl_vs_cl('#2011 sysread on a BLOCKING pipe (also one set non-blocking and back) waits for a late writer', <<'PL');
+use IO::Handle;
+for my $flip (0, 1) {
+  pipe(my $r, my $w) or die;
+  if ($flip) { $r->blocking(0); $r->blocking(1) }
+  my $pid = fork; die if !defined $pid;
+  if (!$pid) { close $r; select(undef, undef, undef, 0.3); syswrite $w, "late"; exit 0 }
+  close $w; my $n = sysread($r, my $buf, 10); waitpid $pid, 0;
+  print "flip=$flip n=", (defined $n ? $n : "undef:" . ($! + 0)), " buf=$buf\n";
+}
+PL
+
+# IO::Poll: the ten event bits, _poll writing revents back into its arguments,
+# HUP / NVAL / the empty call, and core IO/Poll.pm's object API over it.  The
+# base had neither the constants nor _poll.
+perl_vs_cl('IO::Poll (IO.xs half): the POLL* bits, _poll in place, HUP, NVAL, the object API',
+    qq{use strict; use warnings; use IO::Handle;\n}
+  . qq{use IO::Poll qw(POLLIN POLLOUT POLLERR POLLHUP POLLNVAL POLLPRI POLLRDNORM POLLWRNORM POLLRDBAND POLLWRBAND);\n}
+  . qq{print join(" ", POLLIN, POLLPRI, POLLOUT, POLLERR, POLLHUP, POLLNVAL, POLLRDNORM, POLLWRNORM, POLLRDBAND, POLLWRBAND), "\\n";\n}
+  . qq{pipe(my \$r, my \$w) or die;\n}
+  . qq{my \@p = (fileno \$r, POLLIN, fileno \$w, POLLOUT); my \$n = IO::Poll::_poll(0, \@p); print "n=\$n rev=\@p[1,3]\\n";\n}
+  . qq{syswrite \$w, "x"; \@p = (fileno \$r, POLLIN | POLLPRI, fileno \$w, POLLOUT); \$n = IO::Poll::_poll(100, \@p); print "n=\$n rev=\@p[1,3]\\n";\n}
+  . qq{close \$w; \@p = (fileno \$r, POLLIN); \$n = IO::Poll::_poll(0, \@p); print "hup n=\$n rev=\$p[1]\\n";\n}
+  . qq{\@p = (9999, POLLIN); \$n = IO::Poll::_poll(0, \@p); print "nval n=\$n rev=\$p[1]\\n";\n}
+  . qq{\$n = IO::Poll::_poll(10); print "empty n=\$n\\n";\n}
+  . qq{pipe(my \$r2, my \$w2) or die; syswrite \$w2, "yy";\n}
+  . qq{my \$poll = IO::Poll->new; \$poll->mask(\$r2 => POLLIN); \$poll->mask(\$w2 => POLLOUT);\n}
+  . qq{my \$c = \$poll->poll(0.5); print "obj n=\$c in=", scalar(\$poll->handles(POLLIN)), " out=", scalar(\$poll->handles(POLLOUT)), " ev=", \$poll->events(\$r2), "\\n";\n});

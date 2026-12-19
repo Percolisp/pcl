@@ -26611,16 +26611,35 @@ would consume, so it dies naming the stream (rule 12)."
          (let ((st (ignore-errors (sb-posix:fstat fd))))
            (and st (sb-posix:s-isreg (sb-posix:stat-mode st)))))))
 
+(defun %p-fail-if-nonblocking (stream)
+  "sysread's would-block exit (#2011, s552d): STREAM has no character ready.
+   On an O_NONBLOCK descriptor perl's read(2) answers EAGAIN at once, where
+   SBCL's fd-stream would wait for input; so signal the error SBCL's own read
+   error has the shape of (its last format argument is strerror's text), and
+   %p-read-impl answers undef with $! = EAGAIN.  A blocking descriptor
+   returns and the caller waits.  The flag is read HERE, on the would-block
+   path only, so a ready read pays nothing and no per-handle flag can go
+   stale across a dup or an fcntl."
+  (let* ((fd (%p-fd-of-stream stream))
+         (fl (and fd (ignore-errors (sb-posix:fcntl fd sb-posix:f-getfl)))))
+    (when (and fl (logtest fl sb-posix:o-nonblock))
+      (error 'sb-int:simple-stream-error
+             :stream stream :format-control "~A"
+             :format-arguments (list (sb-int:strerror sb-posix:eagain))))))
+
 (defun %p-read-available (tmp stream)
   "sysread's reader (task #2559): what ONE read(2) returns -- block for the
    first character (0 at EOF), then take only what is available without
    blocking, up to (length TMP).  A regular file is always ready, so it reads
    in one sequence call; a pipe, socket or tty returns a partial count instead
-   of waiting for LEN characters as read-sequence would."
+   of waiting for LEN characters as read-sequence would.  With nothing ready
+   on a non-blocking descriptor it fails with EAGAIN instead of blocking."
   (let ((n (length tmp)))
     (if (or (zerop n) (%p-regular-file-stream-p stream))
         (read-sequence tmp stream)
-        (let ((c (read-char stream nil :eof)))
+        (let ((c (or (read-char-no-hang stream nil :eof)
+                     (progn (%p-fail-if-nonblocking stream)
+                            (read-char stream nil :eof)))))
           (if (eq c :eof)
               0
               (let ((got 1))
@@ -28489,6 +28508,56 @@ would consume, so it dies naming the stream (rule 12)."
 (defmacro p-fcntl (fh func arg)
   "Perl fcntl — bareword filehandle is auto-quoted, like fileno's."
   `(%p-fcntl-impl (%p-fh-arg ,fh) ,func ,arg))
+
+(defun %p-poll (timeout &rest args)
+  "builtin::poll, IO::Poll's _poll (IO.xs; s552d): poll(2) over ARGS =
+   (FD EVENTS FD EVENTS ...), waiting TIMEOUT milliseconds (negative: no
+   limit).  Answers (RET FD1 REVENTS1 ...): RET is poll's count; on failure
+   (-1) with $!, and no pairs -- perl's XS then leaves its arguments alone.
+   struct pollfd is {int fd; short events; short revents;} on every POSIX ABI,
+   so it is laid out here by hand: SBCL's own sb-unix:pollfd and unix-poll
+   exist only where SBCL itself polls (:os-provides-poll), not on macOS."
+  (let* ((flat (p-flatten-args args))
+         (n (floor (length flat) 2))
+         (buf (make-array (* 8 (max n 1)) :element-type '(unsigned-byte 8)
+                          :initial-element 0))
+         (ms (max -1 (min (truncate (to-number timeout)) (1- (expt 2 31))))))
+    (sb-sys:with-pinned-objects (buf)
+      (let ((sap (sb-sys:vector-sap buf)))
+        (dotimes (j n)
+          (setf (sb-sys:sap-ref-32 sap (* 8 j))
+                (ldb (byte 32 0) (truncate (to-number (aref flat (* 2 j)))))
+                (sb-sys:sap-ref-16 sap (+ 4 (* 8 j)))
+                (ldb (byte 16 0) (truncate (to-number (aref flat (1+ (* 2 j))))))))
+        (let ((r (sb-alien:alien-funcall
+                  (sb-alien:extern-alien
+                   "poll" (function sb-alien:int sb-sys:system-area-pointer
+                                    sb-alien:unsigned-long sb-alien:int))
+                  sap n ms)))
+          (if (< r 0)
+              (progn (%p-set-errno (sb-alien:get-errno)) (vector -1))
+              (let ((out (make-array (1+ (* 2 n)) :adjustable t :fill-pointer 0)))
+                (vector-push-extend r out)
+                (dotimes (j n out)
+                  (vector-push-extend (sb-sys:signed-sap-ref-32 sap (* 8 j)) out)
+                  (vector-push-extend (sb-sys:signed-sap-ref-16 sap (+ 6 (* 8 j)))
+                                      out)))))))))
+
+(defun %p-poll-constant (name)
+  "builtin::poll_constant (s552d): the OS's number for poll(2)'s event bit
+   NAME as SBCL grovelled it, or NIL where SBCL has none -- lib/IO.pm then
+   takes it from its per-OS table (the shape of builtin::socket_constant).  A
+   name outside poll's ten dies, naming it."
+  (let ((name (to-string name)))
+    (unless (member name '("POLLIN" "POLLPRI" "POLLOUT" "POLLERR" "POLLHUP"
+                           "POLLNVAL" "POLLRDNORM" "POLLWRNORM" "POLLRDBAND"
+                           "POLLWRBAND")
+                    :test #'string=)
+      (p-die (format nil "builtin::poll_constant: ~A is not a poll event PCL knows" name)))
+    (let ((sym (find-symbol name :sb-unix)))
+      (if (and sym (boundp sym) (integerp (symbol-value sym)))
+          (symbol-value sym)
+          *p-undef*))))
 
 (defun %p-getc-impl (&optional fh)
   "Perl getc - read single character.
@@ -39134,6 +39203,34 @@ would consume, so it dies naming the stream (rule 12)."
             (sb-posix:syscall-error (e)
               (%p-set-errno (sb-posix:syscall-errno e))
               *p-undef*))))
+    ;; IO::Handle::blocking's primitive (#2011, s552d): perl's io_blocking
+    ;; (IO.xs).  The O_NONBLOCK flag of FH's descriptor is read and, when BLK
+    ;; is given, set (true: blocking, false: non-blocking); the answer is the
+    ;; state BEFORE -- 1 blocking, 0 non-blocking -- or undef with $! (EBADF
+    ;; for a handle with no descriptor).  The flag is SBCL's grovelled
+    ;; O_NONBLOCK, right on each OS (lib/Fcntl.pm's number is Linux's).
+    (def "BLOCKING"
+        (lambda (fh &optional (blk nil blk-p))
+          (let* ((stream (%p-live-stream fh))
+                 (fd (and stream (%p-fd-of-stream stream))))
+            (if (null fd)
+                (progn (%p-set-errno 9) *p-undef*)
+                (handler-case
+                    (let* ((mode (sb-posix:fcntl fd sb-posix:f-getfl))
+                           (new (cond ((not blk-p) mode)
+                                      ((p-true-p blk)
+                                       (logandc2 mode sb-posix:o-nonblock))
+                                      (t (logior mode sb-posix:o-nonblock)))))
+                      (unless (= new mode)
+                        (sb-posix:fcntl fd sb-posix:f-setfl new))
+                      (if (logtest mode sb-posix:o-nonblock) 0 1))
+                  (sb-posix:syscall-error (e)
+                    (%p-set-errno (sb-posix:syscall-errno e))
+                    *p-undef*))))))
+    ;; IO::Poll's XS half (IO.xs; s552d): poll(2) itself and the event bits
+    ;; SBCL grovels.  lib/IO.pm owns the rest.
+    (def "POLL" #'%p-poll)
+    (def "POLL_CONSTANT" #'%p-poll-constant)
     ;; Leave the process NOW: no END blocks, no buffer flush.  That is a
     ;; property of the HOST's exit, not of any module, and nothing in Perl can
     ;; say it (`exit` runs the END phase).
