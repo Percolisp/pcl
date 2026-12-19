@@ -55,7 +55,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" if !-x $pl2cl;
 plan skip_all => "sbcl not found"  if !`which sbcl 2>/dev/null`;
 
-plan tests => 22;
+plan tests => 24;
 
 sub write_pl {
     my ($code) = @_;
@@ -570,4 +570,94 @@ print "9 ", chk("U", "1.01"), " ", chk("U", "1.03"), " ", chk("Foo", "1.2_1"), "
 PL
     is(run_cl($prog), run_perl($prog),
        '#6330: ->VERSION reads a version OBJECT ($VERSION or the requirement) as it is, answers its text, normalises a dotted message, drops an alpha _ (perl oracle)');
+}
+
+{
+    # #334 (s552h): `can` with a QUALIFIED name -- `can("Pkg::m")`,
+    # `can("SUPER::m")`, `can("X::SUPER::m")` -- is split by the method call's
+    # own reader (%p-split-method-name) and searched from where it says; the
+    # name used to be looked up LITERALLY, so every such `can` was undef.
+    # SUPER is the CALLER's package's parents (Helper has none: UNIVERSAL);
+    # a package that does not exist searches UNIVERSAL alone and loads
+    # nothing (ModZ.pm sits in a `use lib` directory).  The last three lines
+    # are Mojo::DynamicMethods::import's shape: `$caller->can('SUPER::can')`
+    # called later as `$self->$caller_can($method)`.
+    my $dir = File::Temp::tempdir(CLEANUP => 1);
+    open my $m, '>', "$dir/ModZ.pm" or die;
+    print $m 'package ModZ; sub foo { 1 } $main::modz_loaded = 1; 1;' . "\n";
+    close $m;
+    my $prog = <<'PL';
+sub x { 42 }
+package Parent; sub hello { "hi" } sub greet { "P-greet" } sub new { bless {}, shift }
+package Child; our @ISA = ('Parent'); sub greet { "C-greet" }
+package GrandKid; our @ISA = ('Child');
+package Helper;
+sub nm { my $f = shift; !defined $f ? 'undef' : !ref $f ? "'$f'" :
+  $f == \&UNIVERSAL::can ? 'UNIVERSAL::can' : $f == \&UNIVERSAL::isa ? 'UNIVERSAL::isa' : $f == \&Parent::hello ? 'Parent::hello' :
+  $f == \&Parent::greet ? 'Parent::greet' : $f == \&Child::greet ? 'Child::greet' : $f == \&main::x ? 'main::x' : "CODE" }
+sub run {
+  print "1 ", nm(main->can('main::x')), " ", nm(Child->can('Parent::hello')), " ", nm(Child->can('Child::hello')), " ", nm(GrandKid->can('Child::greet')), "\n";
+  print "2 ", nm(Child->can('SUPER::can')), " ", nm(UNIVERSAL::can('Child', 'SUPER::can')), " ", nm(Child->can('SUPER::nosuch')), "\n";
+  print "3 ", nm(main->can('ModZ::foo')), " loaded=", ($main::modz_loaded ? 1 : 0), " inc=", (exists $INC{'ModZ.pm'} ? 1 : 0), "\n";
+  print "4 ", nm(main->can('No::Such::Pkg::x')), " ", nm(main->can('No::Such::Pkg::can')), " ", nm(Child->can('Parent::SUPER::isa')), " ", nm(Child->can('Child::SUPER::greet')), "\n";
+  my $o = Child->new;
+  print "5 ", nm($o->can('Parent::greet')), " ", nm($o->can('SUPER::isa')), " ", nm($o->can('greet')), " ", nm(Child->can('UNIVERSAL::can')), " ", nm(main->can('CORE::lc')), "\n";
+  my @l = Child->can('SUPER::nosuch'); print "6 ", scalar(@l), "\n";
+}
+package Kid; our @ISA = ('Parent');
+sub greet { "K-greet" }
+sub run {
+  my $c = Kid->UNIVERSAL::can('SUPER::hello');
+  my $k = bless {}, 'Kid'; my $s = 'SUPER::greet';
+  print "7 ", Helper::nm(Kid->can('SUPER::hello')), " ", Helper::nm(Kid->can('SUPER::greet')), " ", (defined $c ? $c->() : 'undef'), " ", Helper::nm($k->can('SUPER::greet')), " ", Helper::nm(Kid->can($s)), "\n";
+}
+package main;
+Helper::run(); Kid::run();
+package My::Base; sub new { bless {}, shift } sub real { "real" }
+package My::App; our @ISA = ('My::Base');
+package DM;
+sub import {
+  my $caller = $_[1];
+  my $caller_can = $caller->can('SUPER::can');
+  no strict 'refs';
+  *{"${caller}::_Dynamic::can"} = sub { my ($self, $method, @rest) = @_; my $can = $self->$caller_can($method, @rest); return undef unless $can; return $can };
+  unshift @{"${caller}::ISA"}, "${caller}::_Dynamic";
+}
+package main;
+DM->import('My::App');
+my $app = My::App->new;
+print "8 ", ($app->can('real') ? 'yes' : 'no'), " ", (defined $app->can('nope') ? 'def' : 'undef'), " ", (My::App->can('real') == \&My::Base::real ? 'My::Base::real' : 'other'), "\n";
+PL
+    $prog = qq{use lib "$dir";\n} . $prog;
+    is(run_cl($prog), run_perl($prog),
+       '#334: can() with a qualified name -- Pkg::m, SUPER::m (the caller\'s parents), X::SUPER::m, CORE::m, a missing package (UNIVERSAL, nothing loaded), Mojo::DynamicMethods\' $caller->can(SUPER::can) called as a method (perl oracle)');
+}
+
+{
+    # #6485 (s552h): a method call LOADS NOTHING.  It used to require the
+    # class's file whenever the package did not exist, so a class nothing
+    # loaded answered from a module the program never asked for:
+    # `Getopt::Long->VERSION` was defined (perl: undef, nothing loaded) and
+    # `Cwd->VERSION(3)` passed (perl dies).  What perl's INTERPRETER defines at
+    # start-up stays callable without a `use`: version's methods (universal.c),
+    # PerlIO::Layer->find (perlio.c).  And `require constant` loads
+    # constant.pm (it used to emit nothing, hidden by the auto-require).
+    # Inverse: on the 4e64edf6 base lines 1, 2, 5 and 8 differ.
+    my $prog = <<'PL';
+my $v = Getopt::Long->VERSION;
+print "1 ", (defined $v ? "def" : "undef"), " ", ($INC{"Getopt/Long.pm"} ? "loaded" : "no"), "\n";
+eval { Cwd->VERSION(3) };
+print "2 ", ($@ =~ /^Cwd defines neither package nor VERSION--version check failed/ ? "ok" : "bad: $@"), "\n";
+print "3 ", (ModX->can('new') ? "can" : "cannot"), "\n";
+eval { Foo->bar };
+print "4 ", ($@ =~ /^Can't locate object method "bar" via package "Foo" \(perhaps you forgot to load "Foo"\?\)/ ? "ok" : "bad: $@"), "\n";
+print "5 ", scalar(grep { m{^(Getopt|Cwd|ModX|Foo)\b} } keys %INC), "\n";
+my $vo = version->new("1.2.3");
+print "6 $vo ", ($vo > version->parse("1.2") ? "gt" : "le"), " ", version->declare("1.2"), " ", version->qv("1.2"), "\n";
+print "7 ", (PerlIO::Layer->find("perlio") ? "yes" : "no"), " ", (defined(PerlIO::Layer->find("nosuch")) ? "def" : "undef"), "\n";
+BEGIN { require constant; print "8 ", ($INC{"constant.pm"} ? "inc" : "noinc"), " ", (defined &constant::import ? "import" : "none"), "\n"; constant->import(TWO => 2) }
+print "9 ", TWO, "\n";
+PL
+    is(run_cl($prog), run_perl($prog),
+       '#6485: a method call loads nothing -- an unloaded class answers VERSION undef, VERSION(N) dies "defines neither package nor VERSION", can() false, a method dies "perhaps you forgot to load"; version->new / PerlIO::Layer->find exist at start-up; require constant loads constant.pm (perl oracle)');
 }

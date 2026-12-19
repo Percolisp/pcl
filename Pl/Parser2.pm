@@ -15337,15 +15337,27 @@ sub _anon_sub_named {
 # nothing at depth 0 (the target's `caller` named the anonymous sub's home
 # package: `*import = sub { goto &Exporter::import }` exported into its own
 # package) and pop the CALLER's frame below that.
+# The THIRD word family is a method NAME (#6709, s552h): `->next::method',
+# `->next::can', `->maybe::next::method' read the enclosing method's name and
+# package from the frames (lib/mro.pm _nextcan), and Mojo::Base's `weak => 1'
+# attributes call `shift->next::method(@_)' from an anonymous `new' renamed by
+# Sub::Util::set_subname -- without a frame the walk found the sub that called
+# `CLASS->new'.  These are always written after `->', so for them the arrow
+# test is inverted (for `caller' / `goto' it excludes a method of that name).
+# A name reached through a string (`$s->${\ "next::method"}') finds no frame:
+# the ns-caller-fidelity residue.
+my %FRAME_WORD   = map { $_ => 1 } qw(caller CORE::caller goto CORE::goto);
+my %FRAME_METHOD = map { $_ => 1 } qw(next::method next::can maybe::next::method);
 sub anon_reads_frames {
   my ($block) = @_;
   my $calls = $block->find(sub {
     my $e = $_[1];
     return '' unless $e->isa('PPI::Token::Word');
     my $c = $e->content;
-    return '' unless $c eq 'caller' || $c eq 'CORE::caller' || $c eq 'goto' || $c eq 'CORE::goto';
+    return '' unless $FRAME_WORD{$c} || $FRAME_METHOD{$c};
     my $p = $e->sprevious_sibling;
-    return !($p && $p->isa('PPI::Token::Operator') && $p->content eq '->');
+    my $after_arrow = ($p && $p->isa('PPI::Token::Operator') && $p->content eq '->') ? 1 : 0;
+    return $FRAME_METHOD{$c} ? $after_arrow : !$after_arrow;
   });
   return 1 if $calls;
   return _anon_compiles_at_runtime($block) ? 1 : 0;

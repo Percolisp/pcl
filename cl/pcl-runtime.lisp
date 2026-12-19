@@ -44338,6 +44338,44 @@ would consume, so it dies naming the stream (rule 12)."
        (setq ,@(mapcan (lambda (b) (list (second b) `(%p-copy-back-value ,(first b) ,(second b))))
                        bindings)))))
 
+(defun %p-split-method-name (method-name)
+  "perl's gv_fetchmethod split of a METHOD NAME holding `::' -- the ONE
+   reading of a qualified name, asked by the method call and by `can'
+   (#6305, #334; ir-spec \"SUPER::\").  The method is the part after the LAST
+   `::', the part before it names where the search starts.  Returns
+   (values CLASS METHOD SUPER), or NIL when the name holds no `::':
+     a class part `SUPER'          -> the CALLER's package
+                                      (*pcl-current-package*), SUPER :caller;
+     a class part ending `::SUPER' -> the class before it, SUPER :class
+                                      (any package, any number of parts);
+     any other class part          -> that class, SUPER nil.
+   With SUPER the search starts at CLASS's PARENTS, else at CLASS itself.
+   The suffix test used to look only right after the FIRST `::', so a class
+   named with `::' was split at its last `::' and died naming
+   \"My::Kid::SUPER\"."
+  (declare (type string method-name))
+  (let ((last-sep (search "::" method-name :from-end t)))
+    (when last-sep
+      (let* ((pkg-part (subseq method-name 0 last-sep))
+             (meth     (subseq method-name (+ last-sep 2)))
+             (plen     (length pkg-part)))
+        (cond
+          ((string= pkg-part "SUPER")
+           (values *pcl-current-package* meth :caller))
+          ((and (> plen 7) (string= "::SUPER" pkg-part :start2 (- plen 7)))
+           (values (subseq pkg-part 0 (- plen 7)) meth :class))
+          (t (values pkg-part meth nil)))))))
+
+(defun %p-core-builtin-fn (name)
+  "The FUNCTION the built-in CORE::NAME is (pcl's p-NAME), or NIL -- the one
+   reading of the virtual CORE:: namespace a method lookup meets: a
+   `->CORE::uc' call, a `CORE' entry in an @ISA, `can(\"CORE::lc\")'.  A
+   p-NAME that is a MACRO is no function to call or hand out (applying its
+   expander was a Lisp crash)."
+  (let ((fn (find-symbol (concatenate 'string "P-" (string-upcase name)) :pcl)))
+    (and fn (fboundp fn) (not (macro-function fn)) (not (special-operator-p fn))
+         (symbol-function fn))))
+
 (defun p-method-call (obj method &rest args)
   "Perl method call - looks up p-METHOD function in object's package and walks MRO for inheritance"
   ;; Method argument lists flatten like any Perl call: $o->m(@a, %h) spreads its
@@ -44449,47 +44487,41 @@ would consume, so it dies naming the stream (rule 12)."
             class-name +p-handle-class+
             raw-class  +p-handle-class+
             own-missed nil))
-    ;; Auto-load the package if it doesn't exist yet.
-    ;; This mirrors how Perl automatically has core modules (like version.pm)
-    ;; pre-loaded in its runtime.  When user code writes `new version ~$_` or
-    ;; `SomeModule->method` without an explicit `use`, we attempt a require here
-    ;; so the package can be found during dispatch.
-    (when (null (%pcl-find-package class-name))
-      ;; The require may DEFINE the method in the class's own package, so what
-      ;; the fast path learned about that package no longer holds.
-      (setf own-missed nil)
-      (handler-case (p-require class-name) (error () nil)))
+    ;; A method call LOADS NOTHING (#6485, ir-spec "Method calls load
+    ;; nothing"): perl answers `Getopt::Long->VERSION` undef, `ModX->can('new')`
+    ;; false and `Foo->bar` dies "perhaps you forgot to load" for a class no
+    ;; one required.  A require used to be attempted here for any class whose
+    ;; package did not exist, which made those answers come from a module the
+    ;; program never loaded.  The packages perl's INTERPRETER defines at
+    ;; start-up (version's methods, PerlIO::Layer::find) exist here from the
+    ;; start too: the start-up sub table at %pcl-def-ext-stub.
 
     ;; Qualified method dispatch: $obj->PKG::method(args) calls PKG::method($obj, args)
     ;; directly, bypassing normal MRO. E.g. Foo->UNIVERSAL::can("x").
     ;; (A name with no colon at all cannot be qualified — asked once, above.)
-    ;; The split is perl's gv_fetchmethod rule (#6305, ir-spec "SUPER::"): the
-    ;; method is the part after the LAST "::" and the part before it is the
-    ;; class.  A class part that IS "SUPER" is the CALLER's package's parents
-    ;; (`->SUPER::m` spelled as a string: the literal spelling is compiled to
-    ;; p-super-call); one that ENDS in "::SUPER" is the parents of the class
-    ;; before it, from ANY package and with any number of name parts (Moo's
-    ;; constructor calls `$invoker->My::Kid::SUPER::new(...)`).  The suffix
-    ;; test used to look only right after the FIRST "::", so a class named
-    ;; with `::` was split at its last "::" and died naming "My::Kid::SUPER".
-    (let ((last-sep (and colon-pos (search "::" method-name :from-end t))))
-      (when last-sep
-        (let* ((pkg-part   (subseq method-name 0 last-sep))
-               (meth-part  (subseq method-name (+ last-sep 2)))
-               (plen       (length pkg-part))
-               (target-pkg nil))
-          (cond
-            ((string= pkg-part "SUPER")
+    ;; The split is perl's gv_fetchmethod rule, %p-split-method-name (#6305,
+    ;; ir-spec "SUPER::"; `can` asks the same function, #334).  A class part
+    ;; "SUPER" searches the CALLER's package's parents (`->SUPER::m` spelled
+    ;; as a string: the literal spelling is compiled to p-super-call); one
+    ;; ending in "::SUPER" the parents of the class before it (Moo's
+    ;; constructor calls `$invoker->My::Kid::SUPER::new(...)`).
+    (multiple-value-bind (pkg-part meth-part super)
+        (and colon-pos (%p-split-method-name method-name))
+      (when pkg-part
+        (let ((target-pkg nil))
+          (case super
+            (:caller
              (return-from p-method-call
-               (apply #'p-super-call resolved-obj meth-part *pcl-current-package* args)))
-            ((and (> plen 7) (string= "::SUPER" pkg-part :start2 (- plen 7)))
-             (let ((super-of (subseq pkg-part 0 (- plen 7))))
-               (if (%pcl-find-package super-of)
-                   (return-from p-method-call
-                     (apply #'p-super-call resolved-obj meth-part super-of args))
-                   ;; No such class: perl names the class part before ::SUPER.
-                   (p-die (format nil "Can't locate object method \"~A\" via package \"~A\" (perhaps you forgot to load \"~A\"?) at - line 1.~%"
-                                  meth-part super-of super-of))))))
+               (apply #'p-super-call resolved-obj meth-part pkg-part args)))
+            (:class
+             (if (%pcl-find-package pkg-part)
+                 (return-from p-method-call
+                   (apply #'p-super-call resolved-obj meth-part pkg-part args))
+                 ;; No such class: perl names the class part before ::SUPER.
+                 (p-die (format nil "Can't locate object method \"~A\" via package \"~A\" (perhaps you forgot to load \"~A\"?) at - line 1.~%"
+                                meth-part pkg-part pkg-part))))
+            ((nil))
+            (t (error "p-method-call: unknown SUPER kind ~S" super)))
           (setf target-pkg (%pcl-find-package pkg-part))
           ;; UNIVERSAL built-ins
           (cond
@@ -44514,8 +44546,8 @@ would consume, so it dies naming the stream (rule 12)."
             ;; "3foo"->CORE::uc  ⟹  (p-uc "3foo")
             ((string-equal pkg-part "CORE")
              (return-from p-method-call
-               (let ((fn (find-symbol (format nil "P-~A" (string-upcase meth-part)) :pcl)))
-                 (if (and fn (fboundp fn))
+               (let ((fn (%p-core-builtin-fn meth-part)))
+                 (if fn
                      (apply fn resolved-obj args)
                      (p-die (format nil "CORE::~A is not a known built-in" meth-part))))))
             ;; General PKG::method — look up pl-METHOD in that package, then
@@ -44621,8 +44653,8 @@ would consume, so it dies naming the stream (rule 12)."
                      ;; CORE is a virtual Perl namespace for built-in functions.
                      ;; When @ISA includes "CORE", method lookup falls back to p-METHOD.
                      (when (string-equal cls-str "CORE")
-                       (let ((fn (find-symbol (format nil "P-~A" (string-upcase method-name)) :pcl)))
-                         (when (and fn (fboundp fn))
+                       (let ((fn (%p-core-builtin-fn method-name)))
+                         (when fn
                            (return-from p-method-call (apply fn resolved-obj args)))))
                      (let* ((pkg (%pcl-find-package cls-str))
                             (fn  (when pkg
@@ -44982,20 +45014,49 @@ would consume, so it dies naming the stream (rule 12)."
   "Perl can() - return the code reference for METHOD-NAME resolvable from the
    invocant's class (walking @ISA + UNIVERSAL), or nil.  Only methods actually
    defined in a class's own package count — inherited CL symbols (e.g. the pcl
-   built-ins a user package :uses) are ignored, matching p-method-call."
+   built-ins a user package :uses) are ignored, matching p-method-call.
+   A QUALIFIED name (`can(\"Pkg::m\")', `can(\"SUPER::m\")', `X::SUPER::m')
+   is split by the method call's own reader, %p-split-method-name, and
+   searched from where it says -- never looked up literally (#334): Mojo::
+   DynamicMethods asks `$caller->can('SUPER::can')' from a package with no
+   parents and gets \\&UNIVERSAL::can, as in perl."
   (let* ((method-str (to-string method-name))
          (class-name (%pcl-invocant-class invocant)))
     (unless class-name
       (return-from p-can nil))
-    (dolist (cls (%pcl-isa-ancestry class-name) nil)
+    (multiple-value-bind (start meth super)
+        (and (find #\: method-str) (%p-split-method-name method-str))
+      (cond
+        ((null start) (%p-can-find (%pcl-isa-ancestry class-name) method-str))
+        ((and (null super) (string= start "CORE")) (%p-core-builtin-fn meth))
+        (t (%p-can-find (%p-qualified-search-order start super) meth))))))
+
+(defun %p-qualified-search-order (start super)
+  "The classes a QUALIFIED method name is searched in (#334), split by
+   %p-split-method-name: START's linearized ancestry (itself, its @ISA,
+   UNIVERSAL), without START itself when SUPER.  A START that names no
+   package searches UNIVERSAL alone -- perl's gv_fetchmeth with no stash
+   (`main->can(\"No::Such::can\")' is \\&UNIVERSAL::can, `->can(\"No::Such::x\")'
+   undef) -- and loads nothing."
+  (if (%pcl-find-package start)
+      (let ((order (%pcl-isa-ancestry start)))
+        (if super (cdr order) order))
+      (list "UNIVERSAL")))
+
+(defun %p-can-find (classes method-str)
+  "The function METHOD-STR names in the first of CLASSES whose OWN package
+   defines it, or NIL -- `can''s walk (p-can).  Only a sub local to the
+   package counts (an inherited CL symbol is no method)."
+  (let ((sub-name (%pcl-cl-sub-name method-str)))
+    (dolist (cls classes nil)
       (let* ((pkg (%pcl-find-package cls))
-             (fn  (when pkg (find-symbol (%pcl-cl-sub-name method-str) pkg))))
+             (fn  (when pkg (find-symbol sub-name pkg))))
         (when (and fn (eq (symbol-package fn) pkg) (%p-live-sub-p fn)
                    ;; A forward-declaration STUB is fboundp but not a real method
                    ;; (Perl wouldn't have compiled it yet) — ignore it, matching
                    ;; p-stash.  See docs/declaration-ordering-fix-plan.md.
                    (not (eq (gethash fn *p-declared-subs*) :stub)))
-          (return-from p-can (symbol-function fn)))))))
+          (return (symbol-function fn)))))))
 
 (defun %p-can-answer (invocant &rest args)
   "`can` AS A PERL PROGRAM SEES IT (task #1912) — the CODE ref, or perl's
@@ -49694,13 +49755,39 @@ would consume, so it dies naming the stream (rule 12)."
 ;;; The mro/warnings/xs stubs below were always spelled this way; pack/unpack
 ;;; were the two that were not (rule 11 — the same mechanism in two spellings,
 ;;; and the odd one out is the wrong one).
+;;;
+;;; TWO LOADERS (s552h, #6485).  EXT is either the NAME of an artifact
+;;; (cl/EXT.lisp, `p-load-extension`) or `(:require MODULE)`: a SHIM perl's
+;;; interpreter stands in for -- a sub perl defines at START-UP whose PCL
+;;; implementation is a lib/ module (the version object's methods,
+;;; universal.c).  The stub requires the module, whose subs install over it.
+;;; Which load ran is not the question the delegation asks: it asks whether
+;;; NAME is still THIS stub (the symbol's `%pcl-ext-stub` property).  If it
+;;; is, the load did not define it and the stub dies (rule 12) -- for a shim
+;;; with perl's "Undefined subroutine"; if it is not, the stub delegates.
+;;; That also serves a reference to the stub taken BEFORE the load and called
+;;; after it (`my $f = \&mro::get_linear_isa;` then two calls): the second
+;;; call used to find p-load-extension answering NIL and die "not found".
 (defmacro %pcl-def-ext-stub (name ext)
-  `(defun ,name (&rest args)
-     (let ((loaded (p-load-extension ,ext)))
-       (if loaded
-           (apply (symbol-function ',name) args)
-           (error "~a: cl/~a.lisp not found in ~a" ,ext ,ext
-                  (or *pcl-runtime-directory* "(no runtime dir)"))))))
+  (multiple-value-bind (load fail)
+      (if (stringp ext)
+          (values `(p-load-extension ,ext)
+                  `(error "~a: cl/~a.lisp not found in ~a" ,ext ,ext
+                          (or *pcl-runtime-directory* "(no runtime dir)")))
+          (destructuring-bind (kind module) ext
+            (unless (eq kind :require)
+              (error "%pcl-def-ext-stub: unknown loader ~S for ~S" ext name))
+            (values `(p-require ,module)
+                    `(p-die (format nil "Undefined subroutine &~A called"
+                                    (%p-sub-perl-name ',name))))))
+    `(progn
+       (defun ,name (&rest args)
+         ,load
+         (let ((fn (symbol-function ',name)))
+           (if (eq fn (get ',name '%pcl-ext-stub))
+               ,fail
+               (apply fn args))))
+       (setf (get ',name '%pcl-ext-stub) (symbol-function ',name)))))
 
 ;;; ============================================================
 ;;; pack / unpack (basic implementation)
@@ -49764,6 +49851,39 @@ would consume, so it dies naming the stream (rule 12)."
 (%pcl-def-ext-stub warnings::pl-register_categories "pcl-warnings")
 (%pcl-def-ext-stub warnings::pl-warn "pcl-warnings")
 (%pcl-def-ext-stub warnings::pl-warnif "pcl-warnings")
+
+;;; ============================================================
+;;; SUBS PERL'S INTERPRETER DEFINES AT START-UP (s552h, #6485)
+;;; ============================================================
+;;; A method call loads nothing (p-method-call, ir-spec "Method calls load
+;;; nothing"), so a package perl's INTERPRETER populates before the program's
+;;; first line must exist here from the start too -- otherwise `version->new`
+;;; with no `use version` (perl: it works) would die.  This is a table of
+;;; perl-core DATA: each line names the perl source file that defines the
+;;; subs (perl 5.40.3, `grep { defined &{"PKG::$_"} } keys %PKG::` with
+;;; nothing loaded).  The rest of perl's start-up packages -- UNIVERSAL,
+;;; utf8, re, Internals, builtin, PerlIO::get_layers, PerlIO::Layer::find --
+;;; are runtime functions defined where their families live; the whole
+;;; perl-vs-PCL table is in docs/ir-spec.md "Method calls load nothing".
+;;;
+;;; universal.c (vxs.inc): the version object's methods.  The implementation
+;;; is the shim lib/version.pm (must-win), required at the first call; a
+;;; program that says `use version` loads it as before.  KNOWN DIFFERENCE
+;;; (docs/not-supported.md ns-version-core-inc): after that first call
+;;; %INC has version.pm, which perl's never gets without a `use`.  The names
+;;; are the ones the shim implements (`declare` is its glob alias of `qv`);
+;;; perl's `_VERSION`, `boolean` and `noop` are not in it (the same table).
+(p-defpackage :version)
+(%pcl-def-ext-stub version::pl-new (:require "version"))
+(%pcl-def-ext-stub version::pl-parse (:require "version"))
+(%pcl-def-ext-stub version::pl-qv (:require "version"))
+(%pcl-def-ext-stub version::pl-declare (:require "version"))
+(%pcl-def-ext-stub version::pl-stringify (:require "version"))
+(%pcl-def-ext-stub version::pl-numify (:require "version"))
+(%pcl-def-ext-stub version::pl-normal (:require "version"))
+(%pcl-def-ext-stub version::pl-vcmp (:require "version"))
+(%pcl-def-ext-stub version::pl-is_alpha (:require "version"))
+(%pcl-def-ext-stub version::pl-is_qv (:require "version"))
 
 ;;; ============================================================
 ;;; Package initialization
@@ -50161,6 +50281,46 @@ would consume, so it dies naming the stream (rule 12)."
         (make-array (length l) :initial-contents l :adjustable t :fill-pointer t)
         (if l (car (last l)) pcl::*p-undef*))))
 (setf (gethash 'pl-get_layers pcl::*p-declared-subs*) :defined)
+(in-package :pcl)
+
+;; PerlIO::Layer::find -- a perl CORE sub too (perlio.c), defined without any
+;; `use`; perl has no PerlIO/Layer.pm at all (s552h, #6485: it used to be a
+;; lib/ shim that only the method call's auto-require ever reached).
+;; `PerlIO::Layer->find(NAME [, LOAD])` answers a PerlIO::Layer object for a
+;; layer NAME perl has REGISTERED, else undef (probed 5.40.3).  Registered at
+;; start-up: the names below.  PerlIO::NAME registers more when it loads --
+;; LOAD true asks find to require it (perl does), and a loaded
+;; PerlIO/encoding.pm registers `encoding`.  A layer SPEC with an argument
+;; (`encoding(utf8)`) or a colon is not a name: undef.  perl's object is a
+;; SCALAR ref to the layer's C address; PCL's holds the name.
+(defparameter *p-startup-layers*
+  '("perlio" "unix" "stdio" "crlf" "utf8" "bytes" "raw" "pop" "scalar")
+  "The PerlIO layers perl 5.40.3 has registered before the program starts.")
+
+(defun %p-layer-registered-p (name)
+  (or (member name *p-startup-layers* :test #'string=)
+      (nth-value 1 (gethash (concatenate 'string "PerlIO/" name ".pm")
+                            *p-inc-table*))))
+
+(defpackage :|PerlIO::Layer| (:use :cl :pcl))
+(in-package :|PerlIO::Layer|)
+(defun pl-find (&rest args)
+  "perl's PerlIO::Layer->find(NAME [, LOAD]) (perlio.c)."
+  (unless (<= 2 (length args) 3)
+    (pcl::p-die "Usage class->find(name[,load])"))
+  (let* ((v (pcl::unbox (second args)))
+         (name (and (pcl::%pcl-definedp v) (pcl::to-string v))))
+    (when (and name (plusp (length name))
+               (not (find-if (lambda (c) (member c '(#\( #\:))) name)))
+      (when (and (not (pcl::%p-layer-registered-p name))
+                 (third args) (pcl::p-true-p (third args)))
+        (ignore-errors (pcl::p-require (concatenate 'string "PerlIO::" name))))
+      (when (pcl::%p-layer-registered-p name)
+        (return-from pl-find
+          (pcl::p-bless (pcl::p-backslash (pcl::make-p-box name))
+                        "PerlIO::Layer"))))
+    pcl::*p-undef*))
+(setf (gethash 'pl-find pcl::*p-declared-subs*) :defined)
 (in-package :pcl)
 
 ;; POSIX module stubs
@@ -50730,9 +50890,15 @@ would consume, so it dies naming the stream (rule 12)."
                                                 (concatenate 'string class "::VERSION"))))
                              (have  (and raw (not (eq raw pcl::*p-undef*)) (pcl::unbox raw))))
                         (when req
+                          ;; perl's two texts (universal.c): a class with no
+                          ;; package at all -- nothing loaded it, #6485 --
+                          ;; "defines neither package nor VERSION".
                           (when (null have)
-                            (pcl::p-die (format nil "~A does not define $~A::VERSION--version check failed"
-                                                class class)))
+                            (pcl::p-die (if (and class (pcl::%pcl-find-package class))
+                                            (format nil "~A does not define $~A::VERSION--version check failed"
+                                                    class class)
+                                            (format nil "~A defines neither package nor VERSION--version check failed"
+                                                    class))))
                           (%p-version-check class (%p-version-text raw) (%p-version-text req)))
                         (cond ((null have) pcl::*p-undef*)
                               ((%p-version-object-p have) (pcl::make-p-box (%p-version-text have)))

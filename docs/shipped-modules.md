@@ -92,7 +92,6 @@ in detail why it exists.
 | `Package::Stash::PP` | a CPAN module (Package::Stash's pure-Perl backend): it aliases a scratch stash to the package's and reads globs back out of the stash hash, which PCL's stash views cannot do (ns-live-stash-hashes).  PCL's own implementation of the API in plain Perl over symbolic references (s552c, #6634); the real `Package::Stash` front and Module::Implementation still load and pick it.  What differs: [`not-supported.md`](not-supported.md) ns-package-stash-pp.  Must-win |
 | `Try::Tiny` | the real one runs `finally` blocks from a `DESTROY` method; this one calls them directly at the same points |
 | `Math::BigInt::Calc` | see below |
-| `PerlIO::Layer` | a minimal `find`, since PCL has no PerlIO layer objects |
 | `warnings` | the query and emit functions (`warnings::enabled` and the rest), with every category reported as enabled; `use warnings` itself is a pragma and never loads it |
 | `Test::More` | prototypes only: it is never run (the runtime supplies Test::More, step 3 above), but the compiler reads the assertion functions' prototypes from it -- and `use_ok`'s IMPORT-DIRECTIVE fact (`sub use_ok ($;@) :pcl_import_directive;`, see "The import-directive fact" below; #4881) |
 

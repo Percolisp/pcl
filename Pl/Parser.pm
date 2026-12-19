@@ -8861,9 +8861,13 @@ sub _process_include_statement {
   # which loads subs.pm and gets %INC right.
 
   # Handle 'use constant' specially -- a COMPUTED list goes on to the general
-  # `use` below: constant->import on the evaluated list, in BEGIN (#6147)
-  if ($module eq 'constant') {
-    return if $self->_process_use_constant($stmt, $perl_code) || $type ne 'use';
+  # `use` below: constant->import on the evaluated list, in BEGIN (#6147).
+  # `use` ONLY: `require constant;` is the general require below, which loads
+  # constant.pm.  It used to return here and emit NOTHING, so `require
+  # constant; constant->import(X => 1)` installed X only because a method call
+  # used to require its class on the fly (#6485, s552h).
+  if ($module eq 'constant' && $type eq 'use') {
+    return if $self->_process_use_constant($stmt, $perl_code);
   }
 
   # Handle 'use vars' - declare package globals with defvar

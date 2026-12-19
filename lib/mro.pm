@@ -116,4 +116,70 @@ sub _c3_linearize {
     return \@result;
 }
 
+# --- next::method / next::can / maybe::next::method (task #6709, s552h) ---
+# perl's own mro.pm layout: the three are plain Perl wrappers in the packages
+# `next' and `maybe::next' over mro::_nextcan, which perl writes in XS
+# (ext/mro/mro.xs __nextcan) and this shim in Perl over `caller'.  So, as in
+# perl, they exist once `use mro' / `require mro' has run (Mojo::Base,
+# Class::C3, MRO::Compat do it).  docs/not-supported.md ns-mro.
+#
+# _nextcan(SELF, THROW): the method NAME and the CLASS to resume after are the
+# contextually enclosing method's -- walking OUT from the wrapper's caller:
+# perl's loop counts two real named sub frames (the first is the wrapper
+# itself, next::method / next::can / maybe::next::method, called from the
+# method), skipping a sub named `__ANON__' and a frame that is no sub call
+# (`(eval)').  A Sub::Util::set_subname name counts as a name: Mojo::Base's
+# `weak => 1' attributes install an anonymous `new' named CLASS::_Base::new.
+# Then the next class after that package in SELF's C3 linearization (always
+# C3, perl's S_mro_get_linear_isa_c3, whatever the class's own mro) whose OWN
+# package defines that name.  None: undef / the empty list, or with THROW
+# perl's die.  Not cached (perl caches per class and name); each call walks.
+sub _nextcan {
+    my ($self, $throw_nomethod) = @_;
+    my $class = ref($self) || $self;
+    my ($fq, $found) = (undef, 0);
+    for (my $i = 1; ; $i++) {
+        my @c = caller($i);
+        die "next::method/next::can/maybe::next::method must be used in method context"
+            if !@c;
+        my $sub = $c[3];
+        next if !defined $sub || $sub eq '(eval)' || $sub eq 'DB::sub';
+        next if substr($sub, -10) eq '::__ANON__';
+        if (++$found == 2) { $fq = $sub; last }
+    }
+    my $sep = rindex($fq, '::');
+    die "next::method/next::can/maybe::next::method cannot find enclosing method"
+        if $sep < 0;
+    my $stash = substr($fq, 0, $sep);
+    my $name  = substr($fq, $sep + 2);
+    my @linear = @{ _c3_linearize($class) };
+    my $i = 0;
+    $i++ while $i < @linear && $linear[$i] ne $stash;
+    no strict 'refs';
+    for my $c (@linear[$i + 1 .. $#linear]) {
+        return \&{"${c}::$name"} if defined &{"${c}::$name"};
+    }
+    die "No next::method '$name' found for $class" if $throw_nomethod;
+    return;
+}
+
+package    # perl's mro.pm hides it from PAUSE the same way
+    next;
+
+sub can { mro::_nextcan($_[0], 0) }
+
+sub method {
+    my $method = mro::_nextcan($_[0], 1);
+    goto &$method;
+}
+
+package    # hide from PAUSE
+    maybe::next;
+
+sub method {
+    my $method = mro::_nextcan($_[0], 0);
+    goto &$method if defined $method;
+    return;
+}
+
 1;

@@ -9,8 +9,10 @@
 #
 # Regression for the t/io/binmode.t crash (2026-06-25): `find PerlIO::Layer
 # 'perlio'` (an indirect method call on a core package PCL did not ship) died
-# with an uncaught "Can't locate object method", aborting the whole file.  PCL
-# now auto-requires a minimal lib/PerlIO/Layer.pm shim on first dispatch.  Also:
+# with an uncaught "Can't locate object method", aborting the whole file.  Since
+# s552h (#6485) PerlIO::Layer::find is a runtime sub defined at start-up, as
+# perl's perlio.c defines it (it was a lib/ shim that only the method call's
+# auto-require reached, and a method call loads nothing now).  Also:
 # binmode on a filehandle that is not open must fail with errno EBADF, not
 # silently succeed.
 

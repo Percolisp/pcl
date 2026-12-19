@@ -215,7 +215,6 @@ is_deeply(\%flag, {}, "no test file imports an installed-but-non-core module wit
         'indirect' => 'a CPAN module: perl does not ship it',
         'multidimensional' => 'a CPAN module: perl does not ship it',
         'bareword::filehandles' => 'a CPAN module: perl does not ship it',
-        'PerlIO::Layer' => "part of perl's PerlIO core: no file and no \$VERSION in perl",
         'PCL::'         => "PCL's own namespace (the facts overlays, lib/PCL/Facts/)",
     );
     my @problems;
