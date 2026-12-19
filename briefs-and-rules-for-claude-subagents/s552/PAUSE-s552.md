@@ -496,3 +496,25 @@
 * TRIAGE: 4 ordinary now (#6600 #6680 #6695 in s552c; #6485 raised by s552d on my ruling: `CLASS->can` answers
   true for a class perl never loaded).
 * The sampler is kept at `~/pcl-agent-scratch/s552/review/Sampler.pm`.
+
+## 12:45  The scaling review's first findings; TWO FIX BRIEFS written (s552f, s552g); #6593 reduced by me
+* s552p's instrument reproduces my calibration.  **Finding 1 (parser)**: a module `use`d N times re-merges its
+  prototype facts (`Pl::Environment::_sited_record` + one Data::Dumper per call: 12 N^2 calls) -- 300 `use constant`
+  lines 16.8 s, 600 lines 73.6 s; `lib/Errno.pm` (135 lines; every `%!` program) 4.4 s once per cache.
+* **#6593 (FILED by me, high; the owner asked "SBCL can't run a loop with 1K statements?")**: it is SBCL's own
+  compiler, on ONE shape -- a RAW lexical that starts at a LITERAL and is changed by literals many times.  PCL:
+  `my $s = 0;` + 200 x `$s += N;` 12.4 s, 400 x `$s++` 17.1 s, 400 in a loop > 120 s; start not a literal 1.8 s;
+  addend a variable 2.8 s; PCL_OPT=none 1.2 s.  Hand-written Lisp (2.6.0, N = 200): 28-43 s; a parameter as start
+  0.07 s; `(declare (type fixnum s))` 0.6 s; a lower policy or `(type t)`: no help.  The phase is NOT profiled yet.
+  s552p told: `$s += literal` as an axis's filler body measures this bug in every C cell -- change the body.
+* Leads for the code generator (s552p's map, not yet examined): the emitted TEXT nests one level per `my` / `local`
+  (500 file-level `my`s = 1.3 MB of Lisp; 1,000 hit the 3 GB cap in `Pl::CLForm::to_string`); real maxima: 74 `my`s
+  in one block, subs of 356 and 479 statements.
+* **BRIEFS**: `s552/s552f-prompt.md` (#6720 + `_postderef_qq_active_for` + the `use`-facts merge: three refactors of
+  a walk, EMISSION BYTE-IDENTICAL, no generation bump, no sweep; ids 6800-6819) -- TO LAUNCH when s552c has merged;
+  `s552/s552g-prompt.md` (#6593: the phase, then the mitigation that is free at run time, preferably in the macro;
+  v2-21000; ids 6820-6839) -- TO LAUNCH in the next free batch slot.  Both go AHEAD of the Mojolicious follow-up.
+* s552c: final2 accepted (acceptance 8 of 17, files 37 of 70); new causes behind the #6695 rows: #6699 (a circular
+  `use` importing a variable, first-run only: rare, #6690's family), #6591 (speed: pure-Perl LZW of 6.7 MB),
+  #6592 (`use Test::More qw(no_plan)` drops the prototypes).  FACT for the samples: the corpus tool copies each
+  file's distribution to its own path, so every CPAN-D / CPAN-R file runs the distribution's modules FIRST-RUN.
