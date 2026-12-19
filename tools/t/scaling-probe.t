@@ -1,0 +1,69 @@
+#!/usr/bin/env perl
+# Copyright (c) 2025-2026 the PCL authors
+# This is free software; you can redistribute it and/or modify it under the
+# same terms as the Perl 5 programming language system itself.
+# SPDX-License-Identifier: Artistic-1.0-Perl OR GPL-1.0-or-later
+
+# tools/scaling-probe.pl (task #6588, the scaling review s552): its axis table
+# is whole (every axis named, grouped, sized), every generator writes a program
+# perl runs and answers in one short line, and one small cell runs end to end
+# -- the table line, table.tsv and raw.tsv -- so a fix batch's bar ("this
+# cell's exponent, before and after") is a command that works.  Run directly:
+#   prove tools/t/scaling-probe.t
+# The cell runs with --fence none (no systemd scope; the ulimit and the
+# timeout stay) at sizes of a few statements: seconds, not minutes.
+use strict;
+use warnings;
+use Test::More;
+use File::Temp qw(tempdir);
+use FindBin qw($RealBin);
+
+my $tool = "$RealBin/../scaling-probe.pl";
+ok(-x $tool, 'tools/scaling-probe.pl is executable');
+
+# 1. the axis table
+my @list = `$^X $tool --list`;
+is($?, 0, '--list exits 0');
+shift @list;    # the header
+my %axis;
+for (@list) {
+    my ($name, $group, $base, $desc) = /^(\S+)\s+(\S+)\s+(\d+)\s+(.+)$/ or next;
+    $axis{$name} = { group => $group, base => $base, desc => $desc };
+}
+cmp_ok(scalar(keys %axis), '>=', 60, 'at least 60 axes');
+my %groups = map { $_->{group} => 1 } values %axis;
+ok($groups{$_}, "group $_ present") for qw(source data retention);
+ok($axis{$_}, "calibration axis $_ present") for qw(stmts-print stmts-our);
+ok(!grep({ $_->{base} < 1 } values %axis), 'every axis has a base size');
+
+# 2. every generator: a program perl runs, a short answer
+my $dir = tempdir(CLEANUP => 1);
+for my $name (sort keys %axis) {
+    next if $name =~ /modules$/;    # needs its lib/ files: covered by the cell below
+    my $prog = `$^X $tool --gen $name 4`;
+    open my $h, '>', "$dir/$name.pl" or die "$dir/$name.pl: $!";
+    print $h $prog;
+    close $h;
+    my $out = `cd "$dir" && $^X $name.pl 2>&1`;
+    my $rc = $?;
+    my @l = split /\n/, $out;
+    ok($rc == 0 && @l >= 1 && (@l <= 4 || $name eq 'stmts-print'),
+       "generator $name: perl runs it and answers shortly") or diag("rc=$rc out=$out");
+}
+
+# 3. one cell end to end (P and T), and the modules generator's files
+my $out = tempdir(CLEANUP => 1);
+my $res = `$^X $tool --axis stmts-assign,use-modules --phase P,T --sizes 3,6,12 --reps 1 --fence none --out "$out" 2>&1`;
+is($?, 0, 'one cell runs end to end') or diag($res);
+like($res, qr/^axis\s+phase\s+sizes/m, 'the table header');
+for my $ph (qw(P T)) {
+    like($res, qr/^stmts-assign\s+$ph\s+3\/6\/12\s+\S+\s+\S+\s+\S+\s+\S+/m, "stmts-assign $ph line");
+    like($res, qr/^use-modules\s+$ph\s+3\/6\/12\s/m, "use-modules $ph line (its lib/ files written)");
+}
+unlike($res, qr/WRONG|PERL fails/, 'no wrong answer, no generator failure');
+ok(-s "$out/table.tsv" && -s "$out/raw.tsv", 'table.tsv and raw.tsv written');
+my @raw = do { open my $r, '<', "$out/raw.tsv" or die; <$r> };
+cmp_ok(scalar(grep { /^stmts-assign\tT\t/ } @raw), '==', 3, 'raw.tsv: one T row per size');
+ok(-s "$out/stmts-assign/12/prog.lisp", 'the emitted program is kept');
+
+done_testing();
