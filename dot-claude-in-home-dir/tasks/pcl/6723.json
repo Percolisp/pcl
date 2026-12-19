@@ -1,0 +1,15 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FILED s552e (2026-12-19, Opus 5.5 agent, worktree agent-a9fea2894e0e5c509) on the reviewing session's word: an idea NOT to build, a decision for the owner (speed: first-run latency).\n\nSINCE s552e (#6704 member 4) the first run's fasl is compiled by a forked worker after the program has ended; the program's process WAITS for it, so the next run finds the fasl exactly as before, and the first run's wall time still includes the compile.  Measured (scratch/s552e/m4/sig.pl): a 1,500-sub program prints `done`, then the build takes 17-19 s before the process exits; the 2,000-line probe of cost.pl about 25 s in all.  For a user at a prompt that is 17 s of waiting for a cache.\n\nTHE IDEA: the parent need not wait -- detach the worker (setsid / double fork) and exit at once with the program's status; the fasl appears when the worker is done.\n\nWHY IT IS A DECISION, NOT A REFACTOR: (1) every instrument that runs a program twice and expects run 2 to be the COMPILED run (first-run-01.t `second run` rows, everyday-smoke's admission test, the Rosetta / PWC / CPAN corpora's two-run discipline, bench numbers of a \"warm\" run) would race the worker: run 2 could start before the fasl exists and run from text again, or start while the worker still writes; (2) two first runs in a row would start two workers on one entry (the temp + rename keeps the file whole, but the work doubles); (3) a worker that outlives the program also outlives the terminal's process group -- Ctrl-C no longer reaches it, and the s552e PR_SET_PDEATHSIG would kill it at once; (4) resource accounting (a CI job, a cgroup) sees a process that lingers after the job.\n\nCheap measurement for the decision: the share of first-run wall time that is the exit build, over the everyday corpus with a fresh cache (s552e bench leg: `everyday first runs` base vs tree), and the same with the build skipped (PCL_NO_FASL_CACHE=1).",
+   "found_by" : "reviewing session (s552e member 4 review)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "every first run of every program pays it",
+   "id" : "6723",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "DECISION (owner, speed): with the exit build in a forked worker (s552e) the program's process need not WAIT for it -- the prompt could return when the program ends and the fasl appear seconds later; it changes what \"run 2\" means for every instrument",
+   "triage" : "out",
+   "triage_reason" : "speed of a first run; every output and status is already right"
+}
