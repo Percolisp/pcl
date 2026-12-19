@@ -219,3 +219,14 @@
   (the archive of s551d kept legs and logs, not `m4/bench/`)**; the stand-ins are bench-exec's `methret` /
   `methinh` on -147 / -148 / tree.  RULE: an archive keeps the WHOLE scratch unless it is over a few hundred MB.
 * Second hour: started 04:38:50 on `3b11e0d6`, ENDs about 05:39.
+
+## 04:50 - 05:00  Review of s552b members 1 + 2 while the hour runs (probes `s552/review/p-b/b1..b3.pl`)
+* Member 1 (#6620, `4c7d03c3`): `p-copy-array` / `p-copy-hash` are now a fresh container + the assignment's own fill
+  (60 lines of a second walk deleted).  b1.pl, 16 groups: tree = perl; main wrong in 4 places -- and ONE the task did
+  not name: `local %h = %$obj` left `%h` BLESSED (the old copy took the `:__class__` key).  Asked: a guard row on it,
+  and the callers of the two copies named in the report.
+* Member 2 (#6641 + the neighbour #6660 `for (1..N) { while (<$fh>) {} }`, `bf394bd4`): `_topic_arrow_calls`, the
+  interpolations' code spans, a readline token.  b2 / b3: tree = perl.  SENT BACK: a scan that dies LICENSES the
+  loop (`eval { scan } || []` then `return 1`) -- must refuse; no `unless` in new lines.
+* s551c member 6 read (the diff of `3b11e0d6`): the unmemoized name is passed on the delete path alone, three call
+  sites, the 65,536 clear stays the backstop.  Nothing to object.
