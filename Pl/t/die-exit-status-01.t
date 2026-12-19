@@ -260,9 +260,12 @@ my $line = sub { "PCL: recursion too deep (the $_[0] stack is exhausted) at $_[1
 {
     my ($u) = `sbcl @sbcl_rt --eval '(progn (format t "~D~%" (pcl::p-tls-slots)) (finish-output))' 2>/dev/null` =~ /^(\d+)$/m;
     my $limit = ($u // 0) + 230;
-    my @low = @sbcl_rt;
-    for my $i (0 .. $#low - 1) {
-        $low[$i + 1] = $limit if $low[$i] eq "--tls-limit";
+    # The shared prefix with ONE option changed, named @prefix as in
+    # stack_death_of above (gate-cost-01.t: a gate file's sbcl command is
+    # built from the shared builder and named so).
+    my @prefix = @sbcl_rt;
+    for my $i (0 .. $#prefix - 1) {
+        $prefix[$i + 1] = $limit if $prefix[$i] eq "--tls-limit";
     }
     open(my $m, '>', "$workdir/Tm.pm") or die; print {$m} "package Tm; 1;\n"; close $m;
     my $src = "$workdir/tls-slots.pl";
@@ -274,7 +277,7 @@ my $line = sub { "PCL: recursion too deep (the $_[0] stack is exhausted) at $_[1
     close $s;
     my $cl_file = "$workdir/tls-slots.lisp";
     system("$pl2cl $src > $cl_file 2>/dev/null");
-    my $out = `sbcl @low --load $cl_file 2>$workdir/tls-slots.err`;
+    my $out = `sbcl @prefix --load $cl_file 2>$workdir/tls-slots.err`;
     my $rc = $? >> 8;
     open(my $e, '<', "$workdir/tls-slots.err") or die; my $err = join '', <$e>; close $e;
     $err =~ s/^While evaluating the form starting at line[^\n]*\n//;   # plain --load's herald
