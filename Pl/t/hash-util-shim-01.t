@@ -159,4 +159,46 @@ $h{a} = 3; row('legal key after clear', $h{a});
 row('illegal key after clear', trap(sub { $h{zz} = 1 }));
 P
 
+# 6. Hash::Util::FieldHash (s552c, #6634): a must-win shim, a hidden tie in
+# plain Perl (perl's is XS: `use Hash::Util::FieldHash` died on the base, so
+# every row here fails on c23e4115).  A reference key is its refaddr, a field
+# hash registers the object a STORE keys by, an idhash does not; the entries
+# of a dead object stay (ns-fieldhash-no-gc), so no row counts them.  The key
+# reaches the tie methods AS GIVEN on the paths that stringified it: a glob
+# reference, a nested store `$h{$obj}{k} = v`, a delete slice.
+compare_lines(<<'P', 'fieldhash');
+use Hash::Util::FieldHash qw(fieldhash fieldhashes idhash idhashes id id_2obj register);
+use Scalar::Util qw(refaddr);
+fieldhash my %h;
+my ($ar, $hr, $cr, $obj, $gr) = ([], {}, sub {1}, bless({}, 'Obj'), \*STDOUT);
+$h{$_} = ref $_ for $ar, $hr, $cr, $obj, $gr;
+$h{plain} = 'str';
+row('count', scalar(keys %h));
+row('fetch', map { $h{$_} // 'undef' } $ar, $hr, $cr, $obj, $gr, 'plain');
+row('keys are ids', scalar(grep { /^\d+$/ } keys %h), (exists $h{refaddr $gr} ? 'glob-id' : 'glob-name'));
+row('exists', exists $h{$cr} ? 1 : 0, exists $h{[]} ? 1 : 0, exists $h{id $obj} ? 1 : 0);
+row('delete', delete $h{$hr}, scalar(keys %h));
+row('delete slice', join(',', delete @h{$ar, $cr}), scalar(keys %h));
+row('tied', defined(tied %h) ? 'tied' : 'undef');
+$h{$ar} = 1; $h{$ar}++; $h{$ar} .= '+'; row('update', $h{$ar});
+$h{$cr}{deep} = 5; row('nested store', ref($h{$cr}), $h{$cr}{deep}, scalar(grep { !/^\d+$/ && $_ ne 'plain' } keys %h));
+my $n = 0; while (my ($k, $v) = each %h) { $n++ } row('each', $n);
+row('id', id('abc'), id($ar) == refaddr($ar) ? 'refaddr' : 'other');
+row('id_2obj', id_2obj(id $ar) == $ar ? 'same' : 'other', defined(id_2obj($ar)) ? 'def' : 'undef');
+my $u = []; my $x = $h{$u}; row('fetch registers not', defined(id_2obj(id $u)) ? 'reg' : 'unreg');
+register($u); row('register', id_2obj(id $u) == $u ? 'same' : 'other', register($u) == $u ? 'obj' : 'other');
+row('register non-ref', eval { register('s'); 1 } ? 'lived' : ($@ =~ /^Attempt to register a non-ref at /) ? 'died' : "died: $@");
+idhash my %i; my $t = []; $i{$t} = 1; row('idhash', (keys %i)[0] == id($t) ? 1 : 0, defined(id_2obj(id $t)) ? 'reg' : 'unreg');
+my %pre = (a => 1, b => 2); fieldhash %pre; row('existing pairs kept', join(',', sort keys %pre));
+fieldhashes \my (%fa, %fb); $fa{$ar} = 1; $fb{$ar} = 2; row('fieldhashes', $fa{$ar}, $fb{$ar}, scalar(fieldhashes(\my %fc, \my %fd)));
+idhashes \my (%ia); $ia{$hr} = 1; row('idhashes', (keys %ia)[0] == id($hr) ? 1 : 0);
+row('fieldhash returns', ref(fieldhash my %e), ref(fieldhash %h));
+package Ov { use overload '""' => sub { 'OV' }, fallback => 1 }
+my $ov = bless [], 'Ov'; $h{$ov} = 7; row('overloaded key', exists $h{id $ov} ? 'id' : 'str', exists $h{OV} ? 'OVkey' : 'noOV');
+package Person { use Hash::Util::FieldHash qw(fieldhash); fieldhash my %name;
+  sub new { my ($c, $n) = @_; my $s = bless \(my $x), $c; $name{$s} = $n; $s } sub name { $name{+shift} } }
+row('inside-out', Person->new('ann')->name, Person->new('bob')->name);
+%h = (); row('cleared', scalar(keys %h));
+P
+
 done_testing;

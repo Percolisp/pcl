@@ -16366,7 +16366,7 @@ costs TWO hash lookups, not four — a hash slice pays this per element."
   (let ((h (unbox hash)))
     (cond ((hash-table-p h)
            (let ((k (to-string key)))
-             (or (%p-when-tied-hash (r h) (%p-tie-elem-box r k))
+             (or (%p-when-tied-hash (r h) (%p-tie-elem-box r (%p-tie-key key)))
                  (%p-hash-elem-cell h k) (%p-hash-defelem-box h k))))
           ;; %ENV: the element cell, so `for (@ENV{...}) { s/// }` writes (#1030)
           ((eq h '%ENV-MARKER%) (%p-env-cell-box (to-string key)))
@@ -16398,7 +16398,7 @@ create the key on a read-only call, which perl does not.
               ;; exports the key (#1030)
               ((eq h '%ENV-MARKER%) (%p-env-cell-box k))
               (t (make-p-box (p-gethash hash key))))
-        (or (%p-when-tied-hash (r h) (%p-tie-elem-box r k))
+        (or (%p-when-tied-hash (r h) (%p-tie-elem-box r (%p-tie-key key)))
             (%p-hash-elem-cell h k) (%p-hash-defelem-box h k)))))
 
 (defun p-gethash-deref-argbox (ref key &optional site)
@@ -17688,7 +17688,7 @@ which is one of #1140's escape spellings (probed)."
   "The slot at KEY of hash HASH, as a HASH — vivified when absent or undef.
    Handles boxes in hash values."
   (%p-when-tied-hash (r (unbox hash))
-                     (return-from p-autoviv-gethash (%p-tie-autoviv r (to-string key) t)))
+                     (return-from p-autoviv-gethash (%p-tie-autoviv r (%p-tie-key key) t)))
   (let* ((h (unbox hash))
          (k (to-string key)))
     (multiple-value-bind (stored found) (gethash k h)
@@ -17710,7 +17710,7 @@ which is one of #1140's escape spellings (probed)."
   "The slot at KEY of hash HASH, as an ARRAY — vivified when absent or undef.
    Handles boxes in hash values."
   (%p-when-tied-hash (r (unbox hash))
-                     (return-from p-autoviv-gethash-for-array (%p-tie-autoviv r (to-string key) nil)))
+                     (return-from p-autoviv-gethash-for-array (%p-tie-autoviv r (%p-tie-key key) nil)))
   (let* ((h (unbox hash))
          (k (to-string key)))
     (multiple-value-bind (stored found) (gethash k h)
@@ -18743,7 +18743,7 @@ which is one of #1140's escape spellings (probed)."
                            (let ((result (make-array n :adjustable t :fill-pointer 0)))
                              (dotimes (i n result)
                                (vector-push-extend
-                                (%p-tie-value (%p-tie-call r "DELETE" (to-string (svref flat i))))
+                                (%p-tie-value (%p-tie-call r "DELETE" (%p-tie-key (svref flat i))))
                                 result)))))
       ;; Wrong kind of referent (delete @{$aryref}{…}): perl's fatal.  The loop
       ;; below calls GETHASH directly rather than going through p-gethash, so it
@@ -18774,7 +18774,7 @@ which is one of #1140's escape spellings (probed)."
                          (return-from p-delete-kv-hash-slice
                            (let ((result (make-array (* 2 n) :adjustable t :fill-pointer 0)))
                              (dotimes (i n result)
-                               (let ((k (to-string (svref flat i))))
+                               (let ((k (%p-tie-key (svref flat i))))
                                  (vector-push-extend k result)
                                  (vector-push-extend (%p-tie-value (%p-tie-call r "DELETE" k)) result))))))
       ;; Wrong kind of referent: perl's fatal (task #154) — this loop calls
@@ -41830,12 +41830,16 @@ would consume, so it dies naming the stream (rule 12)."
 (defun %p-tie-key (key)
   "A hash subscript as a tied hash's methods receive it: AS GIVEN, not
    stringified -- a reference stays a reference (Tie::RefHash) and undef stays
-   undef (perl-tests/hash.t, probed).  A plain scalar box gives its value."
+   undef (perl-tests/hash.t, probed).  A plain scalar box gives its value.
+   A reference to a GLOB (`\\*STDOUT`) is a reference too (s552c: a field
+   hash keyed by a glob reference, Hash::Util::FieldHash, read the glob's
+   name); a glob VALUE (`*STDOUT`) is no reference and gives its name."
   (cond
     ((not (p-box-p key)) (or key *p-undef*))
     ((let ((v (p-box-value key)))
        (or (p-box-p v) (hash-table-p v) (functionp v)
-           (and (vectorp v) (not (stringp v)))))
+           (and (vectorp v) (not (stringp v)))
+           (and (p-box-is-ref key) (p-typeglob-p v))))
      key)
     (t (or (unbox key) *p-undef*))))
 

@@ -4636,13 +4636,24 @@ in plain Perl: `fieldhash` / `fieldhashes` / `idhash` / `idhashes` / `id` /
 `id_2obj` / `register` answer as perl's -- a reference key is its `refaddr`
 (an object with `""` overloading too), a field hash registers the object a
 store keys by, an idhash does not, an existing hash keeps its pairs.  PCL's
-reference address is never reused (ir-spec "refaddr"), so an entry is never
-found under a new object; but nothing deletes it when the object goes away:
+reference address comes from a counter and is never reused (`%p-ref-address`),
+so an entry is never found under a new object; but nothing deletes it when the object goes away:
 `keys %h` / `scalar %h` keep counting entries of dead objects, and a program
 that keys a long-lived field hash by many short-lived objects keeps their
 entries for good (a leak).  Probed perl 5.40.3:
 `fieldhash my %h; { my $o = {}; $h{$o} = 1 } print scalar keys %h` is 0,
 PCL 1.  Threads are not supported, so the clone rule has no case.
+
+Listed known divergences found by the s552c probe table (rare; they hold
+for every tied hash, a field hash included, perl 5.40.3 vs PCL): `local
+$h{$obj}` hands EXISTS and STORE the reference's STRING (perl: the
+reference; perl's own restore DELETE gets the string); and a lexical
+initialised with a reference and used ONLY as a hash subscript or a string
+is kept as its string when no `tie %...` appears in the file (the
+raw-numeric B-regime freeze, docs/raw-numeric-verdict.md) -- a hash tied by
+a called sub (`fieldhash my %h; my $k = []; $h{$k} = 1`) then stores under
+`ARRAY(0x..)`.  A key that is a sub's argument, or is used any other way
+(returned, a method called on it), is the reference.
 
 <a id="ns-eval-multi-package"></a> <!-- RETIRED -->
 ## String eval with multiple package sections  [RESOLVED s551e, task #6306]
