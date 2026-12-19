@@ -10,6 +10,7 @@ use strict;
 use warnings;
 
 use Moo;
+use Scalar::Util ();
 
 =head1 NAME
 
@@ -800,11 +801,12 @@ sub _sited_record {
     if ($at) { $r{at} = $at } else { delete $r{at} }
     my $old = ref($existing) eq 'HASH' && $existing->{at};
     if ($old && $r{at} && _same_doc_sites($old, $r{at})) {
-        my $key   = _proto_shape_key(\%r);
+        my $keys  = $self->{_fact_keys} //= {};
+        my $key   = _fact_key($keys, \%r);
         my @facts = grep { !(_site_cmp($_->{at}{pos}, $r{at}{pos}) == 0
-                             && _proto_shape_key($_) eq $key) }
+                             && _fact_key($keys, $_) eq $key) }
                     @{ $existing->{facts} || [ _own_fact($existing) ] };
-        return _site_chain([ @facts, \%r ]);
+        return _site_chain([ @facts, \%r ], $keys);
     }
     $r{at} = $old if $old && !$r{at}
                      && _proto_shape_key($existing) eq _proto_shape_key(\%r);
@@ -815,6 +817,25 @@ sub _same_doc_sites {
     my ($p, $q) = @_;
     return defined $p->{doc} && defined $q->{doc} && $p->{doc} == $q->{doc}
         && ref($p->{pos}) eq 'ARRAY' && ref($q->{pos}) eq 'ARRAY';
+}
+
+# The shape key of a FACT, computed once per fact (#6740).  A `use M` line
+# re-registers M's prototypes at its own site, so after N lines a name holds N
+# facts and each registration re-keyed every one of them (_site_chain): N^2
+# Data::Dumper calls (lib/Errno.pm's 134 `use constant` lines, 216,006).  The
+# key is the SAME _proto_shape_key string, remembered: a fact is a fresh hash
+# made here (_sited_record's copy, _own_fact's) and nothing writes it once it
+# is in a `facts` list (only _sited_record reads that list; a stored record
+# and its `before` links are copies), so its key cannot change.  The table
+# holds the fact itself, so its address is never reused while the entry
+# lives; it lives on the Environment, as long as the records it keys.
+sub _fact_key {
+    my ($keys, $f) = @_;
+    my $e = $keys->{ Scalar::Util::refaddr($f) };
+    return $e->[1] if $e;
+    my $k = _proto_shape_key($f);
+    $keys->{ Scalar::Util::refaddr($f) } = [ $f, $k ];
+    return $k;
 }
 
 # A stored record's OWN fact: the record without its chain.
@@ -828,14 +849,17 @@ sub _own_fact {
 # The chain of FACTS (one document's registrations of one name) in source
 # order, newest first: see _sited_record.
 sub _site_chain {
-    my ($facts) = @_;
+    my ($facts, $keys) = @_;
     my $n = 0;
     my @sorted = sort { _site_cmp($a->[1]{at}{pos}, $b->[1]{at}{pos}) || $a->[0] <=> $b->[0] }
                  map { [ $n++, $_ ] } @$facts;
-    my @eff;   # [registration index, record]
+    # [registration index, record, its shape key]: a merged record below is a
+    # copy of a fact with another `at`, and `at` is not in the key, so it
+    # carries that fact's key (#6740: _fact_key).
+    my @eff;
     for my $p (@sorted) {
         my ($i, $f) = @$p;
-        my ($pi, $prev) = @{ $eff[-1] || [] };
+        my ($pi, $prev, $pkey) = @{ $eff[-1] || [] };
         # A RUN-TIME fact (a file-scope `*NAME = sub () {...}`: perl's parse
         # never sees it, PCL reads it as an arity hint) changes nothing below
         # an earlier fact; nor does an IF-UNDEFINED one (`BEGIN { eval "sub
@@ -847,7 +871,8 @@ sub _site_chain {
         # record is not one: a `require` merges at a RUN-time statement.
         next if $prev && $f->{at}{forward} && !$prev->{at}{forward}
                 && !$prev->{at}{runtime} && !$prev->{from_module};
-        if ($prev && _proto_shape_key($prev) eq _proto_shape_key($f)) {
+        my $fkey = _fact_key($keys, $f);
+        if ($prev && $pkey eq $fkey) {
             # The LATER REGISTRATION's record (its origin tags, a constant's
             # fold -- a package's own `use constant` registered after the
             # same-named record a `require` merged in, #3870) at the EARLIER
@@ -857,10 +882,10 @@ sub _site_chain {
             delete $at{forward} if !$f->{at}{forward};
             delete @at{qw(runtime if_undefined)};
             my ($ri, $rec) = $i > $pi ? ($i, $f) : ($pi, $prev);
-            $eff[-1] = [ $ri, { %$rec, at => \%at } ];
+            $eff[-1] = [ $ri, { %$rec, at => \%at }, $fkey ];
             next;
         }
-        push @eff, [ $i, $f ];
+        push @eff, [ $i, $f, $fkey ];
     }
     my $head;
     $head = { %{ $_->[1] }, ($head ? (before => $head) : ()) } for @eff;

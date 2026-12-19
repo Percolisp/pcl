@@ -1078,4 +1078,58 @@ EOF
   cmp_ok($walks, '<', 40, '#6741: the promotion of 40 captured file lexicals walks no parent chain per (sub, statement) pair');
 }
 
+# #6740 (s552f): a name's facts (ir-spec 5.2: one per `use` / declaration
+# site) are keyed by _proto_shape_key (a Data::Dumper of the record) ONCE per
+# fact, kept in a table the merge consults -- not again for every fact at
+# every later registration of the name.  N `use constant` lines register
+# `constant::import` N times: the base computes about 12 N^2 keys (N = 40:
+# 19,358), the table about 10 N.  Mechanism row, no clock.
+{
+  my $keys = 0;
+  my $orig = \&Pl::Environment::_proto_shape_key;
+  no warnings 'redefine';
+  local *Pl::Environment::_proto_shape_key = sub { $keys++; goto &$orig };
+  my $src = join('', map { "use constant UC$_ => $_;\n" } 1 .. 40) . "print UC1 + UC40, \"\\n\";\n";
+  my $out = eval { Pl::Parser2->parse_code($src) } // '';
+  like($out, qr/UC40/i, '#6740: 40 `use constant` lines transpile');
+  cmp_ok($keys, '<', 20 * 40, '#6740: 40 `use constant` lines compute each fact\'s shape key once, not once per later registration');
+}
+
+# s552f: the postderef_qq reader (StringInterpolation::_includes_before) reads
+# the `use` / `no` statements before a string from a list made ONCE per
+# enclosing block and checked at each lookup, not by walking every earlier
+# sibling for every string (quadratic: 31 % of a 2,000-line `print "x$_\n"`
+# file).  100 interpolating prints: the base asks `significant` about 20,400
+# siblings inside the reader, the list about 300.  Mechanism row, no clock.
+{
+  our $in_reader = 0;
+  my $sig  = 0;
+  my $orig = \&Pl::PExpr::StringInterpolation::_postderef_qq_active_for;
+  my $osig = \&PPI::Element::significant;
+  no warnings 'redefine';
+  local *Pl::PExpr::StringInterpolation::_postderef_qq_active_for
+    = sub { local $in_reader = 1; return $orig->(@_) };
+  local *PPI::Element::significant = sub { $sig++ if $in_reader; goto &$osig };
+  my $src = "use strict;\nmy \$v = 1;\n" . join('', map { "print \"x$_ \$v\\n\";\n" } 1 .. 100);
+  my $out = eval { Pl::Parser2->parse_code($src) } // '';
+  like($out, qr/x100 /, 's552f: 100 interpolating prints transpile');
+  cmp_ok($sig, '<', 5 * 100, 's552f: the postderef_qq reader does not walk the earlier siblings once per string');
+}
+
+# #6742 step one (s552f): PExpr's reduction loop reads a term's op_info once
+# per term, not once per term per reduction (an N-term run is reduced N times;
+# the base scan re-read every term each time: Regexp::Common::zip's 735
+# concatenations, 4 s).  A 100-term concatenation: the base calls op_info
+# about 20,600 times, the memo about 1,000.  Mechanism row, no clock.
+{
+  my $calls = 0;
+  my $orig  = \&Pl::PExpr::op_info;
+  no warnings 'redefine';
+  local *Pl::PExpr::op_info = sub { $calls++; goto &$orig };
+  my $src = "my \$s = 'a';\nmy \$t = " . join(' . ', ('$s') x 100) . ";\nprint length(\$t), \"\\n\";\n";
+  my $out = eval { Pl::Parser2->parse_code($src) } // '';
+  like($out, qr/length/, '#6742: a 100-term concatenation transpiles');
+  cmp_ok($calls, '<', 20 * 100, '#6742: the reduction loop reads each term\'s op_info once, not once per reduction');
+}
+
 done_testing();

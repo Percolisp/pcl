@@ -13,7 +13,7 @@ use Moo;
 
 use Pl::VendorPPI;   # PPI, from vendor/PPI/lib (s527a)
 use PPI::Document;
-use Scalar::Util qw(refaddr);
+use Scalar::Util qw(refaddr weaken);
 
 use Pl::CaseMods ();     # THE case-escape machine (#3510), shared with the regex consumer
 use Pl::InterpScan ();   # THE variable-reference scanner (#237/#388); see
@@ -616,9 +616,7 @@ sub _postderef_qq_active_for {
     if ($parent->isa('PPI::Structure::Block')
         || $parent->isa('PPI::Document')) {
       my $verdict;
-      for my $sib ($parent->schildren) {
-        last if refaddr($sib) == refaddr($node);
-        next unless $sib->isa('PPI::Statement::Include');
+      for my $sib (_includes_before($parent, $node)) {
         my $c = $sib->content;
         if ($c =~ /^\s*use\s/) {
           $verdict = 1 if $c =~ /\bpostderef(?:_qq)?\b/
@@ -636,6 +634,45 @@ sub _postderef_qq_active_for {
     $node = $parent;
   }
   return $SITE_POSTDEREF_QQ ? 1 : 0;
+}
+
+# The `use` / `no` statements (PPI::Statement::Include) among $parent's
+# significant children BEFORE $node -- all of them when $node is not one of
+# those children -- in source order: the only siblings the reader above acts
+# on (s552f; it walked every preceding sibling, per string, at every level:
+# quadratic in a long block, 31 % of a 2,000-line `print "x$_\n"` file).  The
+# list is made ONCE per parent and kept on it, checked at every lookup the way
+# PPI checks its own position cache (PPI::Node::__position): the parent holds
+# as many children as when it was made, $node still sits at its recorded
+# index, and every listed statement still sits at its own (a pass that
+# removes, inserts or moves a statement makes it again).  The statements'
+# TEXT is read at each lookup, as before.  The one change the check cannot
+# see is a non-`use` child turned in place into a `use` statement: PCL never
+# makes one (no pass inserts a `use` / `no` statement; its fragments replace
+# numbers, `local`, declarations, signatures and `goto`s).  The unified "in
+# effect at this site" resolver over every such reader is #6743.
+sub _includes_before {
+  my ($parent, $node) = @_;
+  my $kids = $parent->{children} || [];
+  my $c    = $parent->{_pcl_includes};
+  my $i    = $c && @$kids == $c->{n} ? $c->{pos}{ refaddr $node } : undef;
+  if (!(defined $i && refaddr($kids->[$i]) == refaddr($node)
+        && !grep { !$_->[1] || refaddr($kids->[ $_->[0] ]) != refaddr($_->[1]) }
+                 @{ $c->{incs} })) {
+    my (%pos, @incs);
+    for my $j (0 .. $#$kids) {
+      $pos{ refaddr $kids->[$j] } = $j;
+      next unless $kids->[$j]->significant && $kids->[$j]->isa('PPI::Statement::Include');
+      push @incs, [ $j, $kids->[$j] ];
+      weaken($incs[-1][1]);
+    }
+    $c = $parent->{_pcl_includes} = { n => scalar(@$kids), pos => \%pos, incs => \@incs };
+    $i = $pos{ refaddr $node };
+  }
+  # $node among the significant children: the walk stopped there; otherwise it
+  # never met it and read every one.
+  my $stop = defined $i && $node->significant ? $i : scalar(@$kids);
+  return map { $_->[1] } grep { $_->[0] < $stop } @{ $c->{incs} };
 }
 
 # The MINOR version a `use 5.x` statement asks for: the dotted spelling

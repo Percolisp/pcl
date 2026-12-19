@@ -1796,6 +1796,24 @@ sub parse {
   # - - - handle ops:
 
   # Loop, replacing highest precedence 'op' with small tree:
+  # #6742 step one (s552f): the scan below re-reads EVERY term of the run at
+  # every reduction (N reductions x 2N+1 terms -- Regexp::Common::zip's 735
+  # concatenations spent 4 s here).  A term's op_info and operator name are
+  # read ONCE per term for this loop and remembered: both answer from the
+  # term alone (its class and text, the precedence table, and for the word
+  # `isa` the feature state at the term's own site), which no reduction
+  # changes -- a reduction puts a NEW item in the run, which gets its own
+  # entry.  The entry holds the term, so a freed item's address cannot be
+  # reused by another term while the loop runs.  The same values in the same
+  # order: the same operator is selected at every round.
+  my %opmemo;
+  my $opmemo = sub {
+    my ($t) = @_;
+    return (scalar($self->op_info($t)), scalar($self->is_token_operator($t))) if !ref $t;
+    my $m = $opmemo{ Scalar::Util::refaddr($t) }
+         //= [ $t, scalar($self->op_info($t)), scalar($self->is_token_operator($t)) ];
+    return ($m->[1], $m->[2]);
+  };
   while(1) {
     my $hi_ix;
     my $hi_prio = -1;
@@ -1803,7 +1821,7 @@ sub parse {
 
     for (my $i=0; $i < scalar(@$e); $i++) {
       my $term  = $e->[$i];
-      my $info  = $self->op_info($term);
+      my ($info, $term_op) = $opmemo->($term);
       next
           if !defined $info;
 
@@ -1813,12 +1831,12 @@ sub parse {
 
       # Check for unary minus/plus: if '-' or '+' has no operand before it
       # (or previous item is an operator), treat as unary with high precedence
-      my $op_str = $self->is_token_operator($term) // '';
+      my $op_str = $term_op // '';
       if ($op_str eq '-' || $op_str eq '+') {
         my $is_unary = 0;
         if ($i == 0) {
           $is_unary = 1;  # Nothing before it
-        } elsif ($self->is_token_operator($e->[$i-1])) {
+        } elsif (($opmemo->($e->[$i-1]))[1]) {
           $is_unary = 1;  # Previous is an operator
         }
         if ($is_unary) {
@@ -1842,7 +1860,7 @@ sub parse {
         $hi_prio= $info->{prec};
         $op     = $term;
         $op_info= $info;
-        $op_name= $self->is_token_operator($op);
+        $op_name= $term_op;
       }
     }
     last
