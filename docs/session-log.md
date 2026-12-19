@@ -57,6 +57,60 @@ jump per iteration") was wrong and was corrected by the agent's disassembly.
 review's last leg and its section 6), s552h (the Mojolicious follow-up's runtime half: four members coded and
 accepted, the acceptance and the bars owed).  Written, not launched: s552i (the compiler half + #6842).
 
+## Session s552e (Opus agent, 2026-12-19, launched by the reviewing session s552) -- a program's package variables no longer exhaust SBCL's thread-local storage (#6704): one cell test that takes no slot, `--tls-limit 8192`, the rest of the halt as one perl-shaped die, and (member 4, the reviewing session's ruling) the first run's exit build in a forked worker; generation v2-20900; rebased onto 51f31309 (MAIN-READY-154)
+
+**Member 1: a cell takes no thread-local slot.**  SBCL gives a symbol a thread-local slot for good when compiled
+code tests `(boundp 'CONSTANT)` -- at LOAD, whether the test runs or not (measured on 2.5.2 and 2.6.0: only `boundp`
+takes one).  The 19 cell-ensuring sites now go through ONE macro, `%p-cell-bound-p`: a special keeps `boundp`;
+everything else reads the global value (`%p-global-bound-p`, an inline function at safety 0 -- a `locally (safety
+0)` spelling broke the core build, because the simple evaluator ignores the declaration).  `p-tls-slots` = (values
+used limit).  Acceptance on run 2 at SBCL's default 4,096: hello 568 -> 565; 10,000 `our` in ten files HALT -> 569;
+4,000 `local` / captured `my` / `local` hash HALT -> 566; Moo 1,186 -> 573; Mojolicious::Lite (confined) 2,998 ->
+593.  The store: the thread-local load gone, 354 -> 347 bytes.  #6704's first table had been measured through
+`./runpcl` (every module from source): a real `./pcl` run takes more (DECIDED).
+
+**Member 2: `--tls-limit 8192`** from tools/lib/PCLSbcl.pm, among the C runtime options (after `--non-interactive`
+SBCL aborts); `PCL_TLS_LIMIT` / `tls_limit`, a bad value dies naming the variable; RSS 33.5 / 33.6 / 34.5 MB at 4,096
+/ 8,192 / 65,536; `pl2cl --executable` keeps the build's number.  Alone it moves the halt from ~3,500 to ~7,600
+`our` variables; with member 1 what is left takes slots only for `$a` / `$b` of a general sort block (two a package).
+
+**Member 3: what is left of the halt is one perl-shaped die** at the next code load (`%p-tls-check` at the module
+fasl / text loader and the string eval, within a sixteenth of the limit): `PCL: too many package variables (N
+thread-local slots of M used) at F line L.` -- trappable by an eval, END runs with a plain die's status.
+not-supported.md ns-tls-slots (the hole: one load of more than 512 slots).
+
+**Member 4 (the reviewing session's ruling): the first run's exit build runs in a forked worker.**  Member 1 made a
+4,000-package program reach the end of its run -- and then it printed "done" and exited 1 with no message: the
+exit-time compile ran out of SBCL's 1 GB heap inside a collection ("Heap exhausted, game over.", a fatal end, no
+condition), in the program's own process, with fds 1 and 2 already at /dev/null.  Now the parent forks a worker that
+compiles and `_exit`s, waits for it, and keeps the program's status; the `.failed` marker records the cause (`exit 1:
+Heap exhausted, game over.`, `killed by signal N`); s510f's early EOF kept for both pipes; SIGINT / SIGTERM / SIGHUP
+during the wait end both at once with the program's status.  Probes perl vs run 1 vs run 2: 18 of 19 (the 19th a
+pre-existing race); guards in first-run-01.t (a real `ulimit -f` kills the worker; base exits 153).  Cost: the first
+run's peak memory gains the worker's dirty pages (+38 MB a 400-sub program, +39 MB Moo), wall unchanged within 1 s.
+
+**The two slow bench rows (feread3 +10 %, listcopy +6 %) and the three-core control** (the reviewing session's
+design): a padded base -- the base runtime plus the batch's definitions as dead weight -- stays at the base, so it is
+not the image's layout; every runtime callee is instruction-identical over the three cores, and the one function that
+differs is the USER hot function.  The slot-free test inverts the IF's arms after IR1's fold and SBCL lays the
+consequent first, so the storage-making arm of a package-aggregate assignment outside a loop is now INLINE (182
+bytes) and the loop after it lands elsewhere; per iteration the tree executes fewer instructions.  Ruled: accept and
+flag; the out-of-line arm is #6725 (6,055 arm-carrying forms in the corpus emission), a generated-code-shape change
+for the owner.
+
+**Pl/t/decl-facts-01.t row 36** is an expectation rewrite (accepted): it expected `(unless (boundp '$x) ...)` and now
+expects `(unless (%p-cell-bound-p $x) ...)` plus the cell's expansion to `%p-global-bound-p`.  A summary read through
+`tail` had hidden its failure at first (the targeted gate after the first rebase; corrected to the reviewing session).
+
+**CPAN-D:** the 4 rows keyed #6704 no longer halt; re-keyed by edit to #6724 2 (filed: namespace::clean removes a sub
+defined after it), #5518 1 (the 1 GB heap: 1.94 GB at 8192 MB, perl 33 MB), #6485 1 (`->can` loads the module).
+
+**Filed:** #6720 (pl2cl quadratic in a block's statements; the reviewing session's measurement), #6721 (a sub of the
+same name in more than 255 packages of one file: SBCL's fun-name hashset, 2.5.2-2.6.3, fixed in 2.6.4), #6722 /
+#6723 (decisions for the owner: a failed cache build is silent; the parent need not wait), #6724, #6725.
+
+**Bars:** DECIDED `## s552e` "The bars of s552e".
+
 ## Session s552d (Opus agent, 2026-12-19 ~07:xx .. ~20:xx, launched by the reviewing session s552) -- the Mojolicious load chain: Socket's names by measurement and the socket numbers from ONE source (#6635, #6701 unproven on macOS), a real POSIX `dup2` (#6646), Unicode::Normalize over SBCL's normalization (#6647), the walk to the first ruling-sized layer (rosetta-plan 10g); runtime + shims + harness, no emission change, no generation bump
 
 **Member 1 (#6635) and 1b (#6701): Socket.**  Socket's new names were chosen by measurement, from what core
