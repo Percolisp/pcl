@@ -33,7 +33,7 @@ my $runtime = "$project_root/cl/pcl-runtime.lisp";
 my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found" unless `which sbcl 2>/dev/null`;
-plan tests => 34;
+plan tests => 37;
 
 # One program that exercises the Kind-A transforms: a raw let slot with a
 # counting loop (raw-slot + foreach-range), an append-only string
@@ -184,6 +184,51 @@ print "OUT ", use_ins(), "\n";
 print "OUT ", use_ins(), "\n";
 PERL
        '#6560: a glob assignment over a proven sub flips the guard; the sites bind their context');
+}
+
+# #6641 (s552b): the raw-topic licence (#761) is REFUSED when the body CALLS
+# code it cannot see -- a METHOD, whatever its name (`$o->next`, `->print`:
+# words on the licence's allowlist), a computed one (`->$m`), a call inside an
+# interpolation (`"@{[ $o->next ]}"`) -- or reads a line (`while (<$fh>)`
+# assigns $_: #6660).  The callee's `$_ = 'w'` must reach the loop's $_.  The
+# INVERSE is the lever's: a call-free body (a subscript, a postfix deref, an
+# interpolated hash key) keeps the raw binding.  Mechanism + behaviour fail on
+# bb622291; the inverse passes on both.
+{
+    my $src_file = sub {
+        my ($prog) = @_;
+        my ($fh, $f) = tempfile(SUFFIX => '.pl', UNLINK => 1);
+        print $fh $prog;
+        close $fh;
+        return $f;
+    };
+    my $calls = $src_file->(<<'PERL');
+package Q; sub new { bless {}, shift } sub next { $_ = 'w'; "next:$_" } sub other { $_ = 'w'; "other:$_" }
+package main; my $o = Q->new; my $m = 'other';
+for (1 .. 1) { print "A ", $o->next, " topic=$_\n" }
+for (1 .. 1) { print "B ", $o->$m(), " topic=$_\n" }
+for (1 .. 1) { print "C @{[ $o->next ]} topic=$_\n" }
+print "D ", $o->next, " topic=$_\n" for 1 .. 1;
+my $data = "x\ny\n"; open my $fh, "<", \$data or die; my $n = 0;
+for (1 .. 1) { while (<$fh>) { last if ++$n > 9 } print "E n=$n\n" }
+PERL
+    my $cl = PCLCore::transpile(qq{$pl2cl $calls});
+    unlike($cl, qr/p-foreach-range-raw/,
+           '#6641: a body that calls a method (->next, ->$m, in an interpolation) binds $_ boxed');
+    my ($cfh, $cl_file) = tempfile(SUFFIX => '.lisp', UNLINK => 1);
+    print $cfh $cl;
+    close $cfh;
+    my $out = join '', grep { /^[A-E] / } `sbcl @sbcl_rt --load $cl_file 2>&1`;
+    is($out, "A next:w topic=w\nB other:w topic=w\nC next:w topic=w\nD next:w topic=w\nE n=2\n",
+       "#6641: the method's \$_ = 'w' reaches the loop's \$_ (perl 5.40.3)");
+    my $free = $src_file->(<<'PERL');
+my %h = (name => 1); my $ar = [1, 2]; my $s = 0;
+for (1 .. 3) { $s += scalar($ar->@*) + $ar->[0] + $h{name} + $_ }
+for (1 .. 2) { print "$h{name} $_ $ar->[1]\n" }
+PERL
+    my $fcl = PCLCore::transpile(qq{$pl2cl $free});
+    my @raw = $fcl =~ /p-foreach-range-raw/g;
+    is(scalar(@raw), 2, '#6641 inverse: a call-free body (subscript, postfix deref, interpolated key) keeps the raw binding');
 }
 
 # --- 2. not a correctness switch: same output under every setting --------

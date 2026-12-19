@@ -14169,20 +14169,60 @@ sub _topic_raw_ok {
   # `$_++`, `$_ .= …`, `$_ =~ …`, `local $_`, `chomp $_`, `tie $_`, a nested
   # `for $_ (…)`.  Text-shaped, so it over-fires — the safe direction.
   return 0 if Pl::VarAnnotator::text_gate_tags('$_', $block->content, 1);
-  for my $t ($block->tokens) {
+  return _topic_raw_tokens_ok([$block->tokens]);
+}
+
+# A `->` that CALLS code (#6641): whatever follows it but a subscript
+# (`->[0]`, `->{k}`: a deref) or a postfix deref of DATA (`->@*`, `->%*`,
+# `->$*`, `->$#*`, a slice `->@[…]` / `->@{…}` / `->%[…]` / `->%{…}`).  A
+# List is a code-ref call (`$c->(…)`); a Word is a METHOD name -- also one
+# spelled like a keyword or an allowlisted builtin (`$o->next`, `->print`,
+# `->values`), a `SUPER::` or qualified one --; a Symbol is a computed
+# method (`->$m`, `->$m(…)`); any other Cast (`->${\ …}`, `->&*`) calls too.
+sub _topic_arrow_calls {
+  my ($arrow) = @_;
+  my $nx = $arrow->snext_sibling or return 1;
+  return 0 if $nx->isa('PPI::Structure::Subscript');
+  if ($nx->isa('PPI::Token::Cast')) {
+    my $c = $nx->content;
+    return 0 if $c =~ /^(?:\$\#?|\@|%)\*\z/;
+    my $sub = $nx->snext_sibling;
+    return 0 if ($c eq '@' || $c eq '%') && $sub && $sub->isa('PPI::Structure::Subscript');
+  }
+  return 1;
+}
+
+# The token walk of _topic_raw_ok, also over the CODE of an interpolation
+# (`"@{[ $o->next ]}"`, `"${\ f() }"`, `"$h{ f() }"`: perl compiles it as an
+# expression of the body -- Pl::InterpScan::code_spans, read as a fragment
+# the way the binder reads it).
+sub _topic_raw_tokens_ok {
+  my ($tokens) = @_;
+  for my $t (@$tokens) {
     # ANY regex construct: a bare `//`, `s///` or `tr///` acts on $_ with no
     # `=~` for the gate above to see, and two of those three WRITE it.
     return 0 if $t->isa('PPI::Token::Regexp')
              || $t->isa('PPI::Token::QuoteLike::Regexp');
+    # A readline `<$fh>` is I/O, and as a `while` condition it ASSIGNS $_
+    # with no `$_` in the text (#6660: `for (1..N) { while (<$fh>) {} }`
+    # re-read its raw counter forever).
+    return 0 if $t->isa('PPI::Token::QuoteLike::Readline');
+    if ($t->isa('PPI::Token::Quote') || $t->isa('PPI::Token::HereDoc')
+        || $t->isa('PPI::Token::QuoteLike')) {
+      require Pl::Binder;
+      for my $it (Pl::Binder::_interp_texts($t)) {
+        return 0 unless _topic_raw_interp_ok($it->[0]);
+      }
+      next;
+    }
     # A CODE-REF call carries no Word for the name check below to catch:
-    # `$c->(…)` is an Operator `->` whose next sibling is a List (a `->`
-    # before a SUBSCRIPT is an ordinary deref and stays allowed), and
+    # `$c->(…)` is an Operator `->` whose next sibling is a List, and
     # `&$c(…)` / `&{$c}(…)` are an `&` Cast.  Found by corpus-diff, not by
     # reasoning: perl-tests/closure.t calls `$foo[$_]->(4 - $_)` inside a
-    # topic loop, and the callee may read the global $_.
+    # topic loop, and the callee may read the global $_.  A METHOD call is a
+    # call too, whatever its name (#6641): _topic_arrow_calls.
     if ($t->isa('PPI::Token::Operator') && $t->content eq '->') {
-      my $nx = $t->snext_sibling;
-      return 0 if $nx && $nx->isa('PPI::Structure::List');
+      return 0 if _topic_arrow_calls($t);
       next;
     }
     return 0 if $t->isa('PPI::Token::Cast') && $t->content eq '&';
@@ -14194,6 +14234,26 @@ sub _topic_raw_ok {
     next if $nx && $nx->isa('PPI::Token::Operator')
          && $nx->content eq '=>';                             # key => …
     return 0;             # may be a call into code this compiler cannot see
+  }
+  return 1;
+}
+
+# One interpolating TEXT of the body: its code spans pass the same walk.  Code
+# PPI cannot read refuses (the safe direction: the loop only loses its licence).
+sub _topic_raw_interp_ok {
+  my ($text) = @_;
+  return 1 unless $text =~ /[\$\@]/;
+  my $evs = eval { Pl::InterpScan::scan($text, postderef_qq => 1) } || [];
+  for my $ev (@$evs) {
+    # a bareword hash key (`"$h{name}"`) is a string, not a call
+    my %key = map { ($_->{guts_span}[0] => 1) }
+              grep { $_->{open} eq '{' && $_->{guts_span} } @{ $ev->{chain} || [] };
+    for my $sp (Pl::InterpScan::code_spans($ev)) {
+      my $code = substr($text, $sp->[0], $sp->[1] - $sp->[0]);
+      next if $key{ $sp->[0] } && $code =~ /^\s*-?[^\W\d]\w*\s*\z/;
+      my $frag = eval { Pl::Parser::fragment_doc($code) } or return 0;
+      return 0 unless _topic_raw_tokens_ok([$frag->tokens]);
+    }
   }
   return 1;
 }
