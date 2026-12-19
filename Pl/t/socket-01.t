@@ -349,4 +349,112 @@ PL
     is($cl_out, $perl_out, 'socketpair under ulimit -n 64: 300 pairs dropped unclosed; the kept pair still works');
 }
 
+# --- the Socket names core IO::Socket::IP and Mojolicious import (#6635, s552d) --
+# inet_pton / inet_ntop (glibc's text forms: no leading zero in a dotted quad,
+# one `::`, a dotted tail, the longest zero run compressed), sockaddr_in6,
+# sockaddr_family, the :crlf tag, the three per-OS options, and the dies of
+# malformed arguments (perl's value, not its text).  Main dies at the import.
+test_sock('Socket: inet_pton / inet_ntop / sockaddr_in6 / sockaddr_family / :crlf / SO_REUSEPORT IPV6_V6ONLY SO_PROTOCOL (#6635)',
+    'use Socket qw(:DEFAULT inet_pton inet_ntop IPV6_V6ONLY :crlf);
+     for my $s ("127.0.0.1", "256.1.1.1", "01.2.3.4", "1.2.3.4.", "1.2.3") {
+       my $r = inet_pton(AF_INET, $s); print "4 $s ", defined $r ? inet_ntop(AF_INET, $r) : "undef", "\n" }
+     for my $s ("::1", "::", "1::", "1:2:3:4:5:6:7::", "::ffff:1.2.3.4", "::1.2.3.4", "1:0:0:2:0:0:0:3",
+                "2001:0db8:0000:0000:0000:ff00:0042:8329", "1::2::3", ":::", "1:", "::12345", "::1.2.3.256", "1:2:3:4:5:6:7:8::") {
+       my $r = inet_pton(AF_INET6, $s); print "6 $s ", defined $r ? unpack("H*", $r) . " " . inet_ntop(AF_INET6, $r) : "undef", "\n" }
+     my $sa = pack_sockaddr_in6(8080, inet_pton(AF_INET6, "fe80::1"), 3, 7);
+     my @u = unpack_sockaddr_in6($sa);
+     print unpack("H*", $sa), " ", sockaddr_family($sa), " $u[0] $u[2] $u[3] ", inet_ntop(AF_INET6, scalar unpack_sockaddr_in6($sa)), "\n";
+     print sockaddr_family(pack_sockaddr_in(80, inet_aton("127.0.0.1"))), " ", unpack("H*", CR . LF . CRLF . $CRLF), "\n";
+     print join(" ", SO_REUSEPORT, IPV6_V6ONLY, SO_PROTOCOL), "\n";
+     for my $c (sub { inet_pton(99, "1.2.3.4") }, sub { inet_ntop(AF_INET, "abc") }, sub { sockaddr_family("x") },
+                sub { pack_sockaddr_in6(1, "abc") }, sub { unpack_sockaddr_in6("x" x 27) }, sub { my $x = sockaddr_in6($sa) }) {
+       print eval { $c->(); 1 } ? "lived" : "died", "\n" }');
+
+test_sock('setsockopt SO_REUSEPORT: a second listener on the same port; SO_PROTOCOL reads 6 / 17 (#6635)',
+    'use Socket;
+     sub l { my ($p, $reuse) = @_;
+       socket(my $s, PF_INET, SOCK_STREAM, getprotobyname("tcp")) or die;
+       setsockopt($s, SOL_SOCKET, SO_REUSEPORT, 1) or die "set: $!" if $reuse;
+       return (bind($s, pack_sockaddr_in($p, inet_aton("127.0.0.1"))) && listen($s, 5)) ? $s : undef }
+     my $a = l(0, 1); my ($port) = unpack_sockaddr_in(getsockname($a));
+     print "get ", unpack("i", getsockopt($a, SOL_SOCKET, SO_REUSEPORT)), "\n";
+     print "second ", (l($port, 1) ? "bound" : "refused"), " third ", (l($port, 0) ? "bound" : "refused"), "\n";
+     socket(my $u, PF_INET, SOCK_DGRAM, getprotobyname("udp")) or die;
+     print "proto ", unpack("i", getsockopt($a, SOL_SOCKET, SO_PROTOCOL)), " ", unpack("i", getsockopt($u, SOL_SOCKET, SO_PROTOCOL)), "\n";');
+
+# --- a socket PCL cannot make FAILS, never another kind (#6702, s552d) ----------
+# AF_INET6 made an IPv4 socket and answered true, SOCK_RAW a stream (rule 12).
+# Now the failure a host without the family gives.  Not differential: perl
+# makes the IPv6 socket (docs/not-supported.md ns-socket-subset).
+is(run_cl('use Socket; use POSIX qw(EAFNOSUPPORT ESOCKTNOSUPPORT);
+           print socket(my $s, PF_INET6, SOCK_STREAM, 0) ? "made" : "failed", " ", ($! == EAFNOSUPPORT ? "EAFNOSUPPORT" : 0 + $!), "\n";
+           print socket(my $r, PF_INET, SOCK_RAW, 1) ? "made" : "failed", " ", ($! == ESOCKTNOSUPPORT ? "ESOCKTNOSUPPORT" : 0 + $!), "\n";
+           print socket(my $t, PF_INET, SOCK_STREAM, 0) ? "made" : "failed", "\n";'),
+   "failed EAFNOSUPPORT\nfailed ESOCKTNOSUPPORT\nmade\n",
+   'socket(AF_INET6) / socket(SOCK_RAW) fail with EAFNOSUPPORT / ESOCKTNOSUPPORT instead of making an IPv4 stream (#6702)');
+
+# --- the socket numbers are the OS's own, from ONE source (#6701, s552d) --------
+# lib/Socket.pm types no number the OS sees: its constants and the socket
+# builtins read the runtime's one table (builtin::socket_constant over SBCL's
+# grovel).  Every row here is OS-independent by construction: differential
+# against perl on the same host, or a consistency / source check, never a
+# number of one OS.
+test_sock('setsockopt / getsockopt round trips, raw and IO::Socket::INET loopback, shutdown HOW, a sockaddr of another family (#6701)',
+    'use Socket qw(:DEFAULT IPPROTO_TCP IPPROTO_IP TCP_NODELAY); use IO::Socket::INET; use POSIX qw(EAFNOSUPPORT EINVAL);
+     socket(my $s, PF_INET, SOCK_STREAM, getprotobyname("tcp")) or die "socket: $!";
+     sub rt { my ($lvl, $opt, $val, $name, $fmt) = @_; $fmt ||= "i";
+       my $ok = setsockopt($s, $lvl, $opt, $val); my $g = getsockopt($s, $lvl, $opt);
+       print "$name ", ($ok ? 1 : "fail"), " ", (defined $g ? join(",", unpack($fmt, $g)) : "undef"), "\n" }
+     rt(SOL_SOCKET, SO_REUSEADDR, 1, "SO_REUSEADDR"); rt(SOL_SOCKET, SO_KEEPALIVE, 1, "SO_KEEPALIVE");
+     rt(SOL_SOCKET, SO_KEEPALIVE, 0, "SO_KEEPALIVE-off"); rt(SOL_SOCKET, SO_RCVBUF, 65536, "SO_RCVBUF");
+     rt(SOL_SOCKET, SO_SNDBUF, 65536, "SO_SNDBUF"); rt(IPPROTO_TCP, TCP_NODELAY, 1, "TCP_NODELAY");
+     rt(SOL_SOCKET, SO_LINGER, pack("ii", 1, 7), "SO_LINGER", "ii"); rt(SOL_SOCKET, SO_BROADCAST, 1, "SO_BROADCAST");
+     rt(IPPROTO_IP, IP_TTL, 33, "IP_TTL"); rt(IPPROTO_IP, IP_TOS, 16, "IP_TOS");
+     print "SO_TYPE ", unpack("i", getsockopt($s, SOL_SOCKET, SO_TYPE)) == SOCK_STREAM ? "STREAM" : "other",
+           " SO_ERROR ", unpack("i", getsockopt($s, SOL_SOCKET, SO_ERROR)), "\n";
+     bind($s, sockaddr_in(0, INADDR_LOOPBACK)) or die "bind: $!"; listen($s, SOMAXCONN) or die "listen: $!";
+     my ($port) = sockaddr_in(getsockname($s));
+     socket(my $c, PF_INET, SOCK_STREAM, getprotobyname("tcp")) or die;
+     connect($c, sockaddr_in($port, INADDR_LOOPBACK)) or die "connect: $!";
+     my $peer = accept(my $a, $s) or die "accept: $!";
+     print "accept ", sockaddr_family($peer) == AF_INET ? "AF_INET" : "other", " ", inet_ntoa((sockaddr_in($peer))[1]), "\n";
+     syswrite($c, "hi\n"); my $l = <$a>; print "raw $l";
+     print "shutdown WR ", (shutdown($c, SHUT_WR) ? 1 : 0), " eof ", (defined(<$a>) ? 0 : 1), "\n";
+     print "shutdown 7 ", (shutdown($a, 7) ? 1 : ($! == EINVAL ? "EINVAL" : 0 + $!)), " RDWR ", (shutdown($a, SHUT_RDWR) ? 1 : 0), "\n";
+     socket(my $b, PF_INET, SOCK_STREAM, getprotobyname("tcp")) or die;
+     print "bind in6 ", (bind($b, pack_sockaddr_in6(0, "\0" x 16)) ? 1 : ($! == EAFNOSUPPORT ? "EAFNOSUPPORT" : 0 + $!)), "\n";
+     print "connect short ", (connect($b, "x") ? 1 : ($! == EINVAL ? "EINVAL" : 0 + $!)), "\n";
+     my $srv = IO::Socket::INET->new(Listen => 5, LocalAddr => "127.0.0.1", LocalPort => 0, ReuseAddr => 1, Proto => "tcp") or die "srv: $@";
+     my $cli = IO::Socket::INET->new(PeerAddr => "127.0.0.1", PeerPort => $srv->sockport, Proto => "tcp") or die "cli: $@";
+     my $acc = $srv->accept or die "acc"; print $cli "via INET\n"; $cli->flush; my $m = <$acc>; print "INET $m";
+     print "INET ", $srv->sockdomain == AF_INET ? "AF_INET" : "other", " ", $srv->socktype == SOCK_STREAM ? "STREAM" : "other",
+           " ", $srv->protocol == IPPROTO_TCP ? "TCP" : "other", " ", $acc->peerhost, "\n";
+     my $u = IO::Socket::INET->new(Proto => "udp", LocalAddr => "127.0.0.1", LocalPort => 0) or die "udp: $@";
+     print "UDP ", $u->socktype == SOCK_DGRAM ? "DGRAM" : "other", " ", $u->protocol == IPPROTO_UDP ? "UDP" : "other", "\n";');
+
+test_sock('Socket: every constant the OS sees has perl\'s value on this host (#6701)',
+    'use Socket ();
+     for my $n (qw(PF_INET PF_INET6 PF_UNIX PF_UNSPEC AF_INET AF_INET6 AF_UNIX AF_UNSPEC SOCK_STREAM SOCK_DGRAM SOCK_RAW
+                   SOL_SOCKET SO_REUSEADDR SO_KEEPALIVE SO_BROADCAST SO_ERROR SO_RCVBUF SO_SNDBUF SO_TYPE SO_LINGER
+                   SHUT_RD SHUT_WR SHUT_RDWR IPPROTO_IP IPPROTO_TCP IPPROTO_UDP IPPROTO_ICMP IPPROTO_IPV6 TCP_NODELAY
+                   IP_TOS IP_TTL SO_REUSEPORT IPV6_V6ONLY)) {
+       no strict "refs"; my $v = eval { &{"Socket::$n"}() }; print "$n ", defined $v ? $v : "dies", "\n" }');
+
+is(run_cl('use Socket qw(:DEFAULT IPPROTO_TCP IPPROTO_IP TCP_NODELAY);
+           my @bad = grep { builtin::socket_constant($_) != eval "Socket::$_()" }
+             qw(AF_INET AF_INET6 AF_UNIX AF_UNSPEC SOCK_STREAM SOCK_DGRAM SOCK_RAW SOL_SOCKET SO_REUSEADDR SO_TYPE
+                SO_ERROR SO_BROADCAST SO_SNDBUF SO_RCVBUF SO_KEEPALIVE SO_LINGER TCP_NODELAY IPPROTO_IP IPPROTO_TCP
+                IPPROTO_UDP SHUT_RD SHUT_WR SHUT_RDWR);
+           print "differ: @bad\n";
+           print PF_INET == AF_INET && PF_UNIX == AF_UNIX ? "pf=af\n" : "pf!=af\n";
+           print eval { builtin::socket_constant("SO_NOSUCH"); 1 } ? "lived\n" : ($@ =~ /SO_NOSUCH is not a socket constant/ ? "died naming it\n" : "died: $@");'),
+   "differ: \npf=af\ndied naming it\n",
+   'Socket\'s constants ARE the runtime\'s socket table; an unknown name dies (#6701, rule 12)');
+
+{
+    open my $fh, '<', "$project_root/lib/Socket.pm" or die "lib/Socket.pm: $!";
+    my @typed = grep { /^\s*use constant (?:AF|PF|SOCK|SOL|SO|IPPROTO|SHUT|TCP|IP|IPV6)_\w+\s*=>\s*\d/ } <$fh>;
+    is(join('', @typed), '', 'lib/Socket.pm types no socket number the OS sees: they come from builtin::socket_constant or the per-OS table (#6701)');
+}
+
 done_testing();

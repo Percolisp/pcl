@@ -107,6 +107,13 @@ sub prefix {
         next if grep { _under($p, $_) } @ro;                                        # inside one shown already
         push @ro, $p;
     }
+    # s552d (#6700): an include directory the command names (`-I/abs/dir`, e.g. a census stand-in on `--pcl`) that the
+    # confinement does not show is REFUSED -- inside, it is simply absent, and the run would measure without it.
+    my @rw = ($work, $cache, map { _canon($_) } @{ $a{rw} || [] });
+    for my $d (map { _canon($_) } grep { -d } map { m{^-I(/.+)} ? $1 : () } @{ $a{cmd} || [] }) {
+        die "PCLConfine: -I$d is not visible inside the confinement (not under the checkout or a shown path) -- refused, nothing run\n"
+            if (_under($d, $home) || _under($d, '/tmp') || _under($d, '/run')) && !grep { _under($d, $_) } @ro, @rw;
+    }
     my @argv = ($bw, '--unshare-net', '--unshare-pid', '--unshare-ipc', '--die-with-parent', '--new-session',
                 '--ro-bind', '/', '/', '--dev', '/dev', '--proc', '/proc',
                 '--tmpfs', '/tmp', '--tmpfs', '/run', '--tmpfs', $home);

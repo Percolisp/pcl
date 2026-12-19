@@ -368,7 +368,8 @@ tasks, 11 not-supported ids); tasks #6620-#6647 filed (the second range granted 
 the census's own.  The head by rows is two core modules' surface (#6634 Hash::Util::FieldHash, #6635 Socket's names);
 measured with stand-ins (the reviewing session's question), #6634 alone makes 1 of its 16 distributions identical
 and #6635 none of 9 -- they head LOAD CHAINS (namespace::clean: seven causes; Mojolicious: four), the counts with each chain stood in
-whole pending; #6620 alone makes both of its distributions identical.  New ordinary
+whole taken by s552d (confined, the stand-ins proven seen): namespace::clean's seven 3 of 12 (files 28 of 46),
+both chains 6 of 24 (files 38 of 83; s552c's first EOS run, 0 of 12, was void: #6700); #6620 alone makes both of its distributions identical.  New ordinary
 findings beside the chains: #6643 (a one-line `my @a` shadow in a map block does not compile), #6644 (SILENT:
 `use M VERSION -word`), #6641 (SILENT: the raw-topic licence vs a method call), #6642 (a Moo constructor of ~20
 checked attributes exhausts the heap), #6630 (one sub's transpile time is quadratic in its size).  The tool's

@@ -1539,14 +1539,21 @@ in:
   calls: the `(&)` prototype arrives at BEGIN through Module::Implementation, `ns-begin-installed-parse`; a facts
   overlay is the fix) -> namespace::clean loads.  It then does not clean at the end of the scope (the PP
   implementation needs the field hash's entry freed with `%^H`; the plain-hash stand-in never frees it), so a test
-  that checks that an imported function is gone would still differ.  The seven stood in together (run EOS): the
-  count is pending (run EOS, queued behind the box's exclusive benches when this was written).
+  that checks that an imported function is gone would still differ.  The seven stood in together (run EOS, taken by s552d: confined,
+  on `d2b5f0da`, each stand-in proven loaded from its directory first): **3 of 12 distributions identical, files 28 of
+  46** (M 3 of 10, O 0 of 2; MooX-Emulate-Class-Accessor-Fast, Text-Graph, WWW-OpenBao; 5 files TIMEOUT on a box at
+  load 7-8).  s552c's first run of EOS (0 of 12, files 1 of 46) is VOID: the confinement did not show its stand-in
+  directories, so it measured the bare chain (#6700, refused by the tool since s552d).
 - **Mojolicious** (#6635's 9, and 3 of #6634's through Mojo::DynamicMethods): #6635 (Socket's names) -> #6634
   (Mojo::DynamicMethods) -> **#6646** (core IO::Socket::IP imports POSIX's `dup2`, left out by ns-posix) -> **#6647**
   (Mojo::Util loads core Unicode::Normalize: XS, no build; SBCL has the four normalizations).  Runs AB (FieldHash +
   Socket) and ABD (+ a `dup2` that loads): none of 11; every Mojolicious file of ABD stops at Unicode::Normalize.
-  Both chains stood in, with an identity Unicode::Normalize (run ALL, the 24 distributions of #6634 and #6635):
-  the count is pending (run ALL, queued with run EOS).
+  Both chains stood in, with an identity Unicode::Normalize (run ALL, the 24 distributions of #6634 and #6635;
+  taken by s552d with run EOS): **6 of 24 distributions identical, files 38 of 83** (M 4 of 13, O 2 of 11; the three
+  of EOS and CGI-Cookie-Splitter, HealthCheck-Parallel, Mojo-DOM-Role-Style).  No Mojolicious application loads yet:
+  past the four stand-ins, Mojo::Loader / Mojo::Reactor::Poll die on the #2610 detector (Mojo::Util's imports, which
+  `--ask-perl-about-imports` may read), Mojo-OBS-Client halts the Lisp image (`Thread local storage exhausted`), and
+  six files TIMEOUT -- s552d's walk (10g) names each layer.
 
 ### 10f. What the fourth kind says, and THE HEAD
 
@@ -1576,9 +1583,10 @@ as one brief when no single member moves a distribution):
    by an import; 0 of 1 alone -- its distribution's other file is ns-destroy-gc); #6621 + #6623 (the bareword rule
    does not read source position; 1 of 3 and 0 of 5 alone, 10 file rows together).
 2. **The namespace::clean chain** as one brief: #6634 + #6643 + #6644 + #6600 + #6622 + #6645 and a decision on
-   ns-live-stash-hashes for Package::Stash::PP -- the count with the seven stood in pending (#6634 alone: 1 of 16).
+   ns-live-stash-hashes for Package::Stash::PP -- the count with the seven stood in **3 of 12** (run EOS; #6634 alone: 1 of 16).
 3. **The Mojolicious chain** as one brief: #6635 + #6646 + #6647 (+ #6634 for Mojo::DynamicMethods) -- the count
-   with both chains stood in pending (#6635 alone: 0 of 9).
+   with both chains stood in **6 of 24** (run ALL, 3 more than EOS; #6635 alone: 0 of 9; no Mojolicious application
+   loads yet -- 10e).
 Proposed next fix brief: (1), the compiler causes, because each is ordinary, four are silent, and #6620 alone moves
 two distributions (the reviewing session wrote it as s552b: #6620 #6641 #6644 #6638 #6643); then (2) and (3), each a
 module-surface batch whose stand-ins here are the acceptance probe.

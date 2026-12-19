@@ -622,6 +622,27 @@ SKIP: {
     like($co7, qr/^ROSETTA \(subset\): 1 of 1 /m, 'confine: and measures what an unconfined run measures');
     ($co7, $c7rc) = tool('run', '--dir', $D, '--pcl', $FAKE, '--outdir', "$TMP/conf-ros2", 'rosetta/0001-Alpha-Same');
     unlike($co7, qr/confined/, 'confine: the rosetta descriptor alone does not confine');
+    # s552d (#6700): a -I directory the confinement does not show is refused, never silently absent (s552c's stand-in
+    # runs pointed -I at an unshown archive: one measured without its stand-ins, one died at the warm-up unexplained).
+    # (a directory of its own: $TMP itself is shown to the smoke run, whose fake pcl lives there)
+    my $UNSHOWN = tempdir(CLEANUP => 1) . '/unshown-inc';
+    make_path($UNSHOWN);
+    my ($co9, $c9rc) = run_cmd($^X, $CONFINED_TOOL, $^X, "-I$UNSHOWN", '-e', 'print "RAN\n"');
+    isnt($c9rc, 0, 'confine: pcl-confined refuses a -I directory the confinement does not show (#6700)');
+    like($co9, qr/unshown-inc is not visible inside the confinement/, 'confine: and names the directory');
+    unlike($co9, qr/RAN/, 'confine: and the command did not run');
+    my ($co10, $c10rc) = smoke('--corpus', "$D/corpus", '--pcl', "$FAKE -I$UNSHOWN", '--outdir', "$TMP/conf-inc",
+                               '--baseline', 'none', '--confine', "$TMP/confined", '--jobs', 1);
+    isnt($c10rc, 0, 'confine: the runner refuses a --pcl whose -I directory the confinement does not show (#6700)');
+    like($co10, qr/unshown-inc is not visible inside the confinement/, 'confine: and names it');
+    ok(!-d "$TMP/conf-inc/rosetta", 'confine: and no program ran');
+    make_path("$ROOT/inc-shown");   # (not $ROOT/tools: that is a link out of the test's ROOT, into a hidden home)
+    my ($co11) = run_cmd($^X, $CONFINED_TOOL, $^X, "-I$ROOT/inc-shown", '-e', 'print -d $INC[0] ? "seen\n" : "absent\n"');
+    is($co11, "seen\n", 'confine: a -I directory under the checkout is shown and passes (#6700)');
+    my $wd = "$TMP/conf-work";
+    make_path("$wd/lib");
+    my ($co12) = run_cmd($^X, $CONFINED_TOOL, '--work', $wd, $^X, "-I$wd/lib", '-e', 'print -d $INC[0] ? "seen\n" : "absent\n"');
+    is($co12, "seen\n", 'confine: a -I directory under the writable work directory passes too (#6700)');
 }
 
 # ------------------------------------------------- THE REDUCER (s545d)

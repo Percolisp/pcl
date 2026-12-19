@@ -1455,6 +1455,34 @@ my ($c, @classes) = builtin::deep_copy(bless { a => [1] }, 'K');   # a fresh K, 
 my @none = builtin::deep_copy({ code => sub { 1 } });              # ()
 ```
 
+**The socket numbers (normative, s552d, #6701).**  `builtin::socket_constant(NAME)`
+-> the OS's own number for a socket constant, from SBCL's
+`sb-bsd-sockets-internal` (grovelled from the platform's headers when SBCL was
+built).  NAME is one of a CLOSED table (`*p-socket-constant-names*`: the
+families, `SOCK_STREAM DGRAM RAW`, `SOL_SOCKET`, the `SO_*` lib/Socket.pm
+exports, `TCP_NODELAY`, `IPPROTO_IP TCP UDP ICMP IPV6`, `SHUT_RD WR RDWR`, and
+the errnos the socket builtins set); a name outside it DIES naming it (rule
+12); a name in it this platform's grovel lacks answers **undef**, and
+lib/Socket.pm then dies at the CALL with perl's `Your vendor has not defined
+Socket macro X, used`.  The socket builtins read the SAME table, never a
+literal: `socket` makes a socket only of `AF_UNIX` / `AF_INET` and
+`SOCK_STREAM` / `SOCK_DGRAM` (the type's low four bits; the bits above them,
+Linux's `SOCK_NONBLOCK` / `SOCK_CLOEXEC`, are ignored) and otherwise FAILS with
+`$!` = `EAFNOSUPPORT` / `ESOCKTNOSUPPORT`, never making another kind;
+`bind` / `connect` / `send` take a packed sockaddr of family `AF_UNIX` or
+`AF_INET` only (another family fails with `EAFNOSUPPORT`, one shorter than its
+family field with `EINVAL`); `shutdown`'s HOW is one of the three `SHUT_*`
+(another fails with `EINVAL`); the sockaddr PCL writes (`getsockname`,
+`getpeername`, `accept`, `recv`'s) carries the table's `AF_INET` as a native
+little-endian 16-bit family -- lib/Socket.pm's one layout (#6701: BSD's
+`sin_len` byte is not written).  `setsockopt` / `getsockopt` pass LEVEL and
+OPTNAME to the system call as they are, so the shim's numbers ARE the OS's.
+
+```perl
+builtin::socket_constant('SOL_SOCKET');   # 1 on Linux, 0xffff on macOS: the platform's own
+builtin::socket_constant('SO_NOSUCH');    # dies: not a socket constant PCL knows
+```
+
 **The numeric model (normative, s473a).**  A number in the IR is either a
 host **integer of arbitrary precision** or an IEEE **double**;
 `*read-default-float-format*` is double-float, i.e. every float literal in

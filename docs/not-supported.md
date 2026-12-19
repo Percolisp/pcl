@@ -6644,6 +6644,55 @@ and the two error codes Linux does not define (`EAI_BADHINTS`,
 `EAI_PROTOCOL`) die at the call with perl's own texts, and any other unknown
 `Socket::NAME` dies as perl's AUTOLOAD does.
 
+**Since s552d (#6635, #6701): 94 of the 310 names**, and where each number
+comes from.  Added what core `IO::Socket::IP` and Mojolicious import:
+`sockaddr_family`, `inet_pton` / `inet_ntop` (glibc's text forms),
+`sockaddr_in6` / `pack_sockaddr_in6` / `unpack_sockaddr_in6` (perl's layout:
+family, port, flowinfo, 16 address bytes, scope id), `SO_REUSEPORT`,
+`SO_PROTOCOL`, `IPV6_V6ONLY`, and the `:crlf` tag (`CR LF CRLF $CR $LF
+$CRLF`).  The other 216 still die at the IMPORT.
+
+- **The OS's own numbers, from ONE source.**  Every constant SBCL's
+  sb-bsd-sockets grovels from the platform's headers (the families, `SOCK_*`,
+  `SOL_SOCKET`, the `SO_*` options, `TCP_NODELAY`, the `IPPROTO_*`, `SHUT_*`)
+  is asked of the runtime's socket table (`builtin::socket_constant`, the
+  same table `socket`, `bind`, `connect`, `send`, `shutdown`,
+  `getsockname` read), never typed in the shim: setsockopt / getsockopt
+  hand LEVEL and OPTNAME to the system call as they are, so a typed Linux
+  number set another option on macOS (#6701: `SOL_SOCKET` is 1 on Linux,
+  0xffff there).  On Linux every value is perl's (probed: all 35 numbers
+  the OS sees); on macOS the numbers come from the same grovel, UNPROVEN
+  there -- no CI leg runs on macOS.
+- **The names SBCL does not grovel** -- `SO_REUSEPORT`, `SO_PROTOCOL`,
+  `IPV6_V6ONLY`, `IP_TOS`, `IP_TTL`, `SOMAXCONN` -- come from a per-OS table
+  in the shim (Linux and darwin, each value cited from that OS's header);
+  on any other OS the name stays declared and DIES at the CALL with perl's
+  text for a macro the platform does not define (`Your vendor has not
+  defined Socket macro X, used`), as it does on darwin for `SO_PROTOCOL`.
+- **Left typed, on purpose:** the `AI_*`, `NI_*`, `NIx_*` and `EAI_*` numbers
+  are the Linux values on every OS.  No system call sees them -- the shim's
+  own getaddrinfo / getnameinfo are their only consumer -- so they differ
+  from perl's only when a program PRINTS one on another OS.  `INADDR_*` are
+  packed addresses, the same on every OS.
+- **Not made:** a socket of a family other than `AF_INET` / `AF_UNIX`, or of
+  a type other than `SOCK_STREAM` / `SOCK_DGRAM`, FAILS with
+  `EAFNOSUPPORT` / `ESOCKTNOSUPPORT` (#6702; perl makes an `AF_INET6`
+  socket, PCL has no IPv6 socket).  It made an IPv4 stream until s552d.  A
+  packed sockaddr of another family (an `AF_INET6` one from
+  `pack_sockaddr_in6`) given to `bind` / `connect` / `send` fails with
+  `EAFNOSUPPORT`, a short one with `EINVAL`; until s552d it was read as an
+  IPv4 address.  `shutdown` with a HOW other than the three `SHUT_*` fails
+  with `EINVAL` (it shut both ways).
+- **The sockaddr layout** PCL writes and reads is Linux's (a 16-bit family
+  first): BSD's leading `sin_len` byte is not written.  A sockaddr PCL makes
+  is read back by PCL only (the runtime unpacks it into sb-bsd-sockets'
+  address and port), so the layout matters only to a program that takes a
+  sockaddr apart by hand on macOS (#6701 lists it).
+- `send` / `recv` FLAGS are ignored (the shim exports no `MSG_*`, so a
+  program names a flag only by number); `socketpair`'s DOMAIN / TYPE /
+  PROTOCOL are ignored -- it always makes a connected stream pair over
+  loopback.
+
 ---
 
 <a id="ns-import-effect-conditions"></a>

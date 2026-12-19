@@ -26761,15 +26761,48 @@ would consume, so it dies naming the stream (rule 12)."
 ;;; matching Perl's core calling convention.
 ;;; ============================================================
 
+;;; THE SOCKET NUMBERS (s552d, #6701): the OS's own value of each socket
+;;; constant, from SBCL's sb-bsd-sockets-internal (grovelled from the platform's
+;;; headers when SBCL was built), so lib/Socket.pm never types a number the OS
+;;; sees, and the arms below read the same source.  The table is the closed set
+;;; of perl names PCL answers: a name outside it DIES (rule 12); a name in it the
+;;; platform's grovel lacks answers NIL (the shim then dies at the CALL, as perl's
+;;; Socket does for a macro the platform does not define).  PF_x is AF_x.
+(defparameter *p-socket-constant-names*
+  '(("AF_INET" . "AF-INET") ("AF_INET6" . "AF-INET6") ("AF_UNIX" . "AF-LOCAL")
+    ("AF_UNSPEC" . "AF-UNSPEC")
+    ("SOCK_STREAM" . "SOCK-STREAM") ("SOCK_DGRAM" . "SOCK-DGRAM") ("SOCK_RAW" . "SOCK-RAW")
+    ("SOL_SOCKET" . "SOL-SOCKET") ("SO_REUSEADDR" . "SO-REUSEADDR") ("SO_TYPE" . "SO-TYPE")
+    ("SO_ERROR" . "SO-ERROR") ("SO_BROADCAST" . "SO-BROADCAST") ("SO_SNDBUF" . "SO-SNDBUF")
+    ("SO_RCVBUF" . "SO-RCVBUF") ("SO_KEEPALIVE" . "SO-KEEPALIVE") ("SO_LINGER" . "SO-LINGER")
+    ("TCP_NODELAY" . "TCP-NODELAY")
+    ("IPPROTO_IP" . "IPPROTO_IP") ("IPPROTO_TCP" . "IPPROTO_TCP") ("IPPROTO_UDP" . "IPPROTO_UDP")
+    ("IPPROTO_ICMP" . "IPPROTO_ICMP") ("IPPROTO_IPV6" . "IPPROTO_IPV6")
+    ("SHUT_RD" . "SHUT_RD") ("SHUT_WR" . "SHUT_WR") ("SHUT_RDWR" . "SHUT_RDWR")
+    ("EAFNOSUPPORT" . "EAFNOSUPPORT") ("ESOCKTNOSUPPORT" . "ESOCKTNOSUPPORT") ("EINVAL" . "EINVAL"))
+  "Perl socket constant name -> its symbol in sb-bsd-sockets-internal.")
+
+(defun %p-socket-constant (name)
+  "The OS's number for the socket constant NAME (a string of
+   *p-socket-constant-names*), or NIL when this platform's grovel lacks it.  A
+   name outside the table dies, naming it."
+  (let ((hit (assoc name *p-socket-constant-names* :test #'string=)))
+    (unless hit
+      (p-die (format nil "builtin::socket_constant: ~A is not a socket constant PCL knows" name)))
+    (let ((sym (find-symbol (cdr hit) :sb-bsd-sockets-internal)))
+      (and sym (boundp sym) (integerp (symbol-value sym)) (symbol-value sym)))))
+
 (defun %p-pack-sockaddr-in (addr port)
   "Re-pack an (addr-vector . port) into a 16-byte struct sockaddr_in byte string
-   so Perl's unpack_sockaddr_in / Socket.pm can read it back: family AF_INET=2
-   (native little-endian on x86-64), port in network order, 4 address bytes, 8 NUL
-   pad."
+   so Perl's unpack_sockaddr_in / Socket.pm can read it back: family AF_INET (the
+   OS's number, a native little-endian short on every platform PCL runs on), port
+   in network order, 4 address bytes, 8 NUL pad -- lib/Socket.pm's one layout
+   (#6701: BSD's sin_len byte is not written; PCL reads its own layout back)."
   (let ((s (make-string 16 :initial-element #\Nul))
-        (p (logand (truncate port) #xffff)))
-    (setf (char s 0) (code-char 2)                               ; AF_INET lo (LE)
-          (char s 1) (code-char 0)                               ; AF_INET hi
+        (p (logand (truncate port) #xffff))
+        (af (%p-socket-constant "AF_INET")))
+    (setf (char s 0) (code-char (ldb (byte 8 0) af))             ; AF_INET lo (LE)
+          (char s 1) (code-char (ldb (byte 8 8) af))             ; AF_INET hi
           (char s 2) (code-char (logand (ash p -8) #xff))        ; port hi (network)
           (char s 3) (code-char (logand p #xff))                 ; port lo (network)
           (char s 4) (code-char (logand (aref addr 0) #xff))
@@ -26777,6 +26810,11 @@ would consume, so it dies naming the stream (rule 12)."
           (char s 6) (code-char (logand (aref addr 2) #xff))
           (char s 7) (code-char (logand (aref addr 3) #xff)))
     s))
+
+(define-condition p-socket-errno (error)
+  ((number :initarg :number :reader p-socket-errno-number))
+  (:documentation "A socket call refused before the system call, with the errno
+   perl's would leave (%p-parse-sockaddr: a family PCL cannot address)."))
 
 (defun %p-parse-sockaddr (name)
   "Parse a packed sockaddr byte-string from Perl (Socket.pm's pack_sockaddr_in /
@@ -26787,12 +26825,14 @@ would consume, so it dies naming the stream (rule 12)."
          (len (length s))
          (fam (if (>= len 2)
                   (logior (char-code (char s 0)) (ash (char-code (char s 1)) 8))
-                  2)))
+                  -1)))
     (cond
-      ((= fam 1)                                          ; AF_UNIX: family + path
+      ((= fam (%p-socket-constant "AF_UNIX"))             ; AF_UNIX: family + path
        (let ((nul (or (position #\Nul s :start 2) len)))
          (values :unix (subseq s 2 nul) nil)))
-      (t                                                  ; AF_INET (default)
+      ((/= fam (%p-socket-constant "AF_INET"))            ; s552d (#6702): no default family
+       (error 'p-socket-errno :number (%p-socket-constant (if (< fam 0) "EINVAL" "EAFNOSUPPORT"))))
+      (t                                                  ; AF_INET
        (let ((port (if (>= len 4)
                        (logior (ash (char-code (char s 2)) 8) (char-code (char s 3)))
                        0))
@@ -26806,18 +26846,31 @@ would consume, so it dies naming the stream (rule 12)."
   "Perl socket(SOCK, DOMAIN, TYPE, PROTOCOL): create an unconnected socket object
    and install it as the filehandle SOCK.  1 on success, '' (and sets $!) on
    failure."
-  (let ((dom   (truncate (to-number domain)))            ; AF_INET=2 AF_UNIX=1
-        (typ   (truncate (to-number type)))              ; SOCK_STREAM=1 SOCK_DGRAM=2
+  (let ((dom   (truncate (to-number domain)))            ; AF_INET / AF_UNIX (the OS's numbers)
+        (typ   (truncate (to-number type)))              ; SOCK_STREAM / SOCK_DGRAM
         (proto (truncate (to-number protocol))))
+    ;; s552d (#6702): a domain or type PCL cannot make FAILS as a host without it
+    ;; does -- AF_INET6 (and any other family) used to fall through to an IPv4
+    ;; socket, SOCK_RAW / SOCK_SEQPACKET to a stream (rule 12).  The type's flag
+    ;; bits (SOCK_NONBLOCK / SOCK_CLOEXEC, above the low four: Linux's
+    ;; SOCK_TYPE_MASK; the BSDs have no such bits) are ignored as before.
+    (unless (member dom (list (%p-socket-constant "AF_UNIX") (%p-socket-constant "AF_INET")))
+      (%p-set-errno (%p-socket-constant "EAFNOSUPPORT"))
+      (return-from %p-socket-impl ""))
+    (setf typ (logand typ #xf))
+    (unless (member typ (list (%p-socket-constant "SOCK_STREAM") (%p-socket-constant "SOCK_DGRAM")))
+      (%p-set-errno (%p-socket-constant "ESOCKTNOSUPPORT"))
+      (return-from %p-socket-impl ""))
     (%p-with-fd-retry ((lambda (v) (equal v "")))
                       (handler-case
-                          (let* ((stype (if (= typ 2) :datagram :stream))
-                                 (sock (if (= dom 1)
+                          (let* ((dgram (= typ (%p-socket-constant "SOCK_DGRAM")))
+                                 (stype (if dgram :datagram :stream))
+                                 (sock (if (= dom (%p-socket-constant "AF_UNIX"))
                                            (make-instance 'sb-bsd-sockets:local-socket :type stype)
                                            (make-instance 'sb-bsd-sockets:inet-socket :type stype
-                                                          :protocol (cond ((= proto 17) :udp)
-                                                                          ((= proto 6) :tcp)
-                                                                          ((= typ 2) :udp)
+                                                          :protocol (cond ((= proto (%p-socket-constant "IPPROTO_UDP")) :udp)
+                                                                          ((= proto (%p-socket-constant "IPPROTO_TCP")) :tcp)
+                                                                          (dgram :udp)
                                                                           (t :tcp))))))
                             (%p-install-fh fh sock)
                             1)
@@ -26837,6 +26890,7 @@ would consume, so it dies naming the stream (rule 12)."
               (sb-bsd-sockets:socket-bind sock a)
               (sb-bsd-sockets:socket-bind sock a b))
           1)
+      (p-socket-errno (c) (%p-set-errno (p-socket-errno-number c)) "")
       (error () (%pcl-save-errno) ""))))
 
 (defmacro p-bind (fh name)
@@ -26853,6 +26907,7 @@ would consume, so it dies naming the stream (rule 12)."
               (sb-bsd-sockets:socket-connect sock a)
               (sb-bsd-sockets:socket-connect sock a b))
           1)
+      (p-socket-errno (c) (%p-set-errno (p-socket-errno-number c)) "")
       (error () (%pcl-save-errno) ""))))
 
 (defmacro p-connect (fh name)
@@ -26892,12 +26947,19 @@ would consume, so it dies naming the stream (rule 12)."
   `(%p-accept-impl (%p-fh-install-arg ,newfh) (%p-fh-arg ,serverfh)))
 
 (defun %p-shutdown-impl (fh how)
-  "Perl shutdown(SOCK, HOW): HOW 0=read 1=write 2=both.  1 on success, '' + $!."
+  "Perl shutdown(SOCK, HOW): HOW is SHUT_RD / SHUT_WR / SHUT_RDWR (the OS's
+   numbers).  1 on success, '' + $!."
   (let ((sock (%p-get-socket fh)))
     (unless sock (return-from %p-shutdown-impl ""))
     (handler-case
-        (let ((dir (case (truncate (to-number how))
-                     (0 :input) (1 :output) (t :io))))
+        (let* ((h (truncate (to-number how)))
+               (dir (cond ((eql h (%p-socket-constant "SHUT_RD")) :input)
+                          ((eql h (%p-socket-constant "SHUT_WR")) :output)
+                          ((eql h (%p-socket-constant "SHUT_RDWR")) :io))))
+          ;; s552d: an unknown HOW is EINVAL, as shutdown(2) answers (it was :io)
+          (unless dir
+            (%p-set-errno (%p-socket-constant "EINVAL"))
+            (return-from %p-shutdown-impl ""))
           (sb-bsd-sockets:socket-shutdown sock :direction dir)
           1)
       (error () (%pcl-save-errno) ""))))
@@ -26919,6 +26981,7 @@ would consume, so it dies naming the stream (rule 12)."
                 (declare (ignore kind))
                 (sb-bsd-sockets:socket-send sock data nil :address (list a b)))
               (sb-bsd-sockets:socket-send sock data nil)))
+      (p-socket-errno (c) (%p-set-errno (p-socket-errno-number c)) "")
       (error () (%pcl-save-errno) ""))))
 
 (defmacro p-send (fh msg flags &optional to)
@@ -39031,6 +39094,11 @@ would consume, so it dies naming the stream (rule 12)."
         (lambda (name)
           (let ((hit (assoc (to-string name) *p-signal-numbers* :test #'string=)))
             (if hit (cdr hit) *p-undef*))))
+    ;; A socket constant's number, the OS's own (s552d, #6701): the table the
+    ;; socket builtins read too (%p-socket-constant).  undef when this
+    ;; platform's grovel lacks the name; a name outside the table dies.
+    (def "SOCKET_CONSTANT"
+        (lambda (name) (or (%p-socket-constant (to-string name)) *p-undef*)))
     ;; Leave the process NOW: no END blocks, no buffer flush.  That is a
     ;; property of the HOST's exit, not of any module, and nothing in Perl can
     ;; say it (`exit` runs the END phase).
