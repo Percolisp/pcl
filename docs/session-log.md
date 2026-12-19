@@ -2,6 +2,104 @@
 
 Append new entries at the top. One section per session.
 
+## Session s552c (Opus agent, 2026-12-19, launched by the reviewing session s552) -- THE namespace::clean LOAD CHAIN, the head of the CPAN-D census (#6634): an end-of-compile queue with B::Hooks::EndOfScope over it (member 1; #6645 by the prototype skip's own premise), Hash::Util::FieldHash in plain Perl (member 2), `goto &f` from an anonymous sub (member 3, #6600), a run statement before `__END__` (member 4, #6622), Package::Stash's backend over symbolic refs (member 5) the ternary-arm flat list found on its path (member 5b, #6680) and the no-strict bareword in every value position (member 6, #6695); generation v2-20700; rebased onto 928daf3d (MAIN-READY-151) and c1609525
+
+**Member 1 (#6634, #6645): the end-of-compile queue and B::Hooks::EndOfScope.**  ONE runtime primitive,
+`builtin::queue_end_of_compile(CODE)`, over `*p-end-of-compile-hooks*`: a `(HOOKS . OUTER)` cons that `%p-load-unit`
+opens per required file and `p-run-compile-phase-blocks` drains at the unit's boundary (oldest first, before
+UNITCHECK; a hook that queues another runs in the same drain), then falls back to OUTER -- so a hook a used
+module's import or run phase queues fires at the IMPORTING file's end, as perl's `%^H` gives (the first design,
+"close the queue after a unit", failed that probe).  Main's run time is `:closed`; a fasl build's compile pass
+queues into a discarded queue.  The must-win shim `lib/B/Hooks/EndOfScope.pm`.  Listed: the hook fires at the end
+of the FILE, not of the innermost block (ns-scope-end-is-unit-end, #6685).  #6645: the prototype walk skipped every
+`B::` module by name (a Session-49 cost list "with no prototypes affecting codegen"), so the first commit carried a
+facts overlay.  Measured, the wide fix ("never skip a module PCL ships") costs +22 % of a warm transpile of a
+20-line Carp + IO::Handle file and +100 % cold (Carp's walk pays the proto cache's first use per process) -> #6691,
+not kept.  KEPT (f0240f15): a shim that DECLARES A PROTOTYPE is never skipped (`shim_declares_prototypes`, the
+skip's premise read from the data): File::Glob and B::Hooks::EndOfScope are walked, the B::Hooks overlay is gone,
+File::Glob's stays as #6691's duplicate.  Its bars as a name-resolution change, re-taken on d2b5f0da (s552a's `%_module_how` kept: a shim that declares a prototype is walked AND recorded as a shim; s552a's ask flag asks none of the four shims): corpus-diff identical (111 files), gate-SET 0 diff lines over 638 files, lib 52 of 52 SAME, transpile time head vs narrowing over five files cold and warm -6.3 % .. +0.8 % (noise).
+
+**Member 2 (#6634): Hash::Util::FieldHash.**  `lib/Hash/Util/FieldHash.pm`, must-win: fieldhash / fieldhashes /
+idhash / idhashes / id / id_2obj / register, a hidden tie of its own class keyed by refaddr (never reused in PCL);
+the entries of a freed object stay (ns-fieldhash-no-gc, #6686).  Runtime: a tied hash's key reaches its methods AS
+GIVEN on four more paths (`%p-tie-key` for a GLOB reference, the tied branches of autovivify / an element argument /
+`%p-alias-helem` / the delete slices); two rare tied-key spellings listed (#6687).  FieldHash has no companion
+file.  Mojolicious's next layer: Mojo::Util dies on Socket's `inet_pton` (#6635); Mojo::Base loads.
+
+**Member 3 (#6600).**  An anonymous sub pushed a frame only when its body read `caller`, so `p-goto-sub` (which
+replaces the goer's frame) popped the CALLER's: `caller` named the wrong sub and package, and an anonymous import
+doing `goto \&Exporter::import` (Sub::Exporter::Progressive) exported into the wrong package.  `anon_reads_frames`
+counts `goto`.  Guard rows goto-sub-phase-01.t 11-13.  Cost (bench, d2b5f0da vs tree, medians of 7): a sub call +0.6 %, a closure call +1.0 %, an anonymous goto +1.1 % -- min and max overlap, noise; the emission differs only by the anonymous goer's `:frame`.
+
+**Member 4 (#6622).**  `__END__` / `__DATA__` was lowered last and held the tail position, so a file whose last run
+statement is a `my` or a bare block before it gave require a false value; it is lowered first now.  `package X;` +
+a named sub tail in eval mode stays listed (#6688).
+
+**Member 5: Package::Stash::PP.**  The real PP died on add_symbol, get_or_add_symbol and `list_all_symbols('SCALAR')`
+and was wrong on has / get of `$`; namespace::clean is its only caller in the sample's closures.  Route accepted by
+the reviewing session: a must-win `lib/Package/Stash/PP.pm` written from the API documentation, over symbolic refs
+(live stash hashes stay deferred).  Inexact, listed with tasks: #6681 (`$` answers "defined"), #6682 (a sub +
+variable name: only the sub leaves), #6683 (`namespace` is a view), #6684 (anonymous stash, valueless IO: tidy
+dies), #6692 (a later-named variable exists at BEGIN), #6693 (`*x{IO}` is a GLOB ref), #6694 (no BEGIN key).
+Runtime found on the way: `*x{SCALAR}` lost its reference-ness out of a sub (p-backslash); a glob install of a
+reference after `delete $P::{x}` left the name out of the stash (`%p-glob-var-slot-symbol` un-marks the slot it
+writes; the row that must not move -- the deleted sub stays gone -- beside it).  Tried and taken back: answering a
+marked name's slots as a new glob's (breaks a glob value made outside `%p-glob-detach`'s ring; in #6682).
+ACCEPTANCE: Package-Stash-0.40's own tests, 18 of 27 files as perl's, the 8 others by cause (ns-package-stash-pp).
+BEHAVIOUR TABLE (namespace::clean, R01-R11, perl / cold / warm, a fresh cache per row): = perl but R05 (the `no
+namespace::clean` window, #5602) and R10 cold (a function imported after the clean is removed on the first build:
+#2702's compile pass, #6690).
+
+**Member 5b (#6680, ordinary SILENT).**  A ternary arm (and the right side of `&&` `||` `//`) in LIST context was a
+`(vector @a @b)` list temp, right for the deep consumers and wrong for every one-level one: a call's arguments,
+join, map, grep, sort, push, sprintf got ARRAY(0x..), and `for ($c ? (@a, @b) : ())` never reached `@b`
+(namespace::clean's `-except => [...]`).  ONE helper at the two wrappers, gen_comma_form's rule (ir-spec,
+normative).  The first version used `_node_is_definitely_scalar` as its proof of "one scalar", and every site it changed over the population was an arm of SCALARS (pack.t's `("$_<", "$_>")`, pack-impl.pl's and Socket.pm's `C ? 1 : (C2 ? 0 : $x)`), paying a flatten for nothing (the reviewing session's point): the helper now asks `_list_operand_is_scalar` -- the existing `_push_item_is_scalar` or a ternary of two such; gen_comma_form keeps its predicate (#1141, which got the shapes as a note).  Final: corpus-diff IDENTICAL (111 files, drops 5), lib 56 of 57 SAME (Socket.pm's `$protocol || ($t == SOCK_STREAM ? IPPROTO_TCP : ...)`: the `()` constants are calls to the proof), cl/pcl-pack.lisp unchanged.  Break probe = perl but the listed lvalue `($c ? @a : @b) = LIST` (#6689).  Cost (bench2, 1M iterations, median of 7, 928daf3d vs the tree; the values are perl's now, the base's were not): `scalar(f($c ? (@a, @b) : ()))` 0.472 -> 0.568 s (+20 %), `for ($c ? (@a, @b) : ())` 0.459 -> 0.532 s (+16 %), `f($c && (@a, 4))` 0.468 -> 0.558 s (+19 %) -- a cost flag kept by the s536 rule.
+
+**Member 6 (#6695, ordinary SILENT; added by the reviewing session).**  Under `no strict subs` a sub an import
+installs at BEGIN through a computed glob (Types::Standard's `Bool`, Mojo::Util's monkey_patch of `steady_time`)
+is invisible to every compile-time table.  The lone scalar (`my $s = Bool`, #6148) asked the image; every operator
+or separator context -- a list element, a hash / anon value, a call argument, print / return lists, a binary or
+unary operand -- emitted the literal string: `has x => (isa => Bool)` under a `use Moo` handed Moo "Bool", and
+Mojo::Reactor::Poll's `$min - steady_time` (batch s552d's face) subtracted 0, so every timer slept for the age of
+the process.  ONE place: `PExpr::_mark_unplaceable_bareword`, which both value sites of handle_subcalls pass,
+gives an unqualified `no` word the image mark when `_image_answers_bareword` says yes (no under strict subs, for a
+label slot, a non-name, before `=>` / `->`); strict units are byte-identical.  The smaller fix the reviewing
+session asked about -- read `strict->import` from an import sub the way s552b's `module_import_effects` reads utf8
+-- would also have fixed the two faces, but corpus-diff is blind to it (0 of 111: no corpus file uses such an
+import) and after member 6 it changes only error parity: filed, #6697.  Break table, perl -> 928daf3d -> tree (43
+positions + the operators the reviewing session named): = perl but a sub installed at RUN time above the line
+(called, where perl gives the string) and two pre-existing (`Num + 2` is
+#2610's announced `Num(+2)`; `-Num` is the string even under strict, PPI's one-token `-WORD`: #6698).  On the way:
+a lowercase `pipe(rd, wr)` read nothing on the base (the handle slots got strings) and #6501's shape (`print defgh,
+"\n"` of a generated constant) is read now.  corpus-diff vs 2e3d7915: 4 of 111 + 1 shape (defins.t, join.t,
+lop.t, magic.t, imported-term.pl), every site a strict-off word no sub names -- same values; lib 57 of 57 SAME.
+THE FULL GATE on that tree FAILED: transpile-test-01b row 91 (`*rt = \&real2; print rt . "!\n"`, perl `rt!`) is exactly the run-time row the break table had listed -- an existing gate row is never listed away (the reviewing session).  THE GUARD: the image answers when the word RUNS, perl answered when it was COMPILED, so a glob the UNIT ITSELF assigns in a statement that provably runs at run time -- `*NAME = …`, `*{"PKG::NAME"} = …`, `*{"${pkg}::NAME"} = …`, outside every BEGIN block and every sub body (a body may be called at BEGIN) -- keeps the word's string at member 6's site (`Pl::Parser::run_time_glob_names`, beside glob_sub_alias_stmts, one set per document; positive knowledge, like `not-yet`).  The #6148 sites keep the base's reading (a 0 there means CALL).  Probes perl / 928daf3d / tree (p/m6/gate: r91b, t1 .. t4): = perl but the lone scalar `my $x = rt` (as the base) and a computed NAME `*{"main::$n"} = …` (called; perl and the base give the string: the one line that differs from both -> #6595, SILENT, rare: over 14,435 files 102 units assign a computed-name glob at run time, 4 of them also ask the image for a word, 0 share a name), and a name installed invisibly at BEGIN AND assigned at run time stays the string (as the base); all listed.  Guard rows Pl/t/bareword-call-01.t 65-67 (all three fail on 928daf3d).  The five rows keyed #6695, re-run confined on the final tree: Compress-LZW t/20_objects.t identical (left); the four others moved to their next cause, read by probe -- #6699 (Compress-LZW 01_basic, 10_large: a variable imported in a circular `use` is unaliased on the run that first builds the modules, #6690's mechanism; and the corpus tool's per-file work path makes every CPAN-D / CPAN-R file a first run of the distribution's own modules: rosetta-plan 10c), #6591 (30_options: the 24-bit subtest's 6.7 MB pure-Perl compress passes the clock.  Its cause, by sb-sprof: `vec` and `substr` under `use bytes` scan the WHOLE string for a character above 255 at every call, and a `vec` write copies the string -- quadratic.  It is ordinary: a `vec` sieve of 200,000 takes 61 s against perl's 0.06 s.  Named to the scaling review's runtime part, #6590; not fixed), #6592 (Data-Queue: `use Test::More qw(no_plan)` is read as an import list and drops cmp_ok's prototype).  Cost (bench2, the same method): `my @l = ($i, foo)` 0.348 -> 0.580 s (+67 %), `$x . foo` 0.254 -> 0.485 s (+91 %); one `p-bareword-value` costs ~220 ns and 32 bytes consed, against ~4.5 ns for a string literal (it asks the image at every evaluation and caches nothing).  No-strict code only, and only at sites the static reading cannot place.  A cost flag kept by the s536 rule, #6594, which is ONE DESIGN with #6595: a snapshot of the unit's unplaceable names at the end of its compile phase (`(p-run-compile-phase-blocks)`), not now.
+
+**Bars.**  
+On the tree rebased onto c1609525.  The pre-rebase shas the logs name map as: f0deef71 = 8d66d7c0, 27fc35a3 = 10e39367, f995db7f = a137fb6f.
+- **THE FULL GATE** (`PCLXS_DIR=~/pclxs tools/prove-core -j8 Pl/t/`) on the final tree: **382 files / 13,078 rows, `Result: PASS`** (END rc=0 16:34:52, on 52f18c16 + these records; MAIN-READY-151 had 13,041).
+  - On 27fc35a3 it FAILED twice: transpile-test-01b row 91 (member 6; the guard fixes it), and die-exit-status-01.t row 34 under -j8 load (it passed alone, and on the final run: passed).
+- **corpus-diff vs 928daf3d:** 10 of 111 + 2 shapes, every one explained.
+  - member 4: anonsub, readline, reset, sprintf, state, magic (part), punct-arrays-glob;
+  - member 3: method;
+  - member 6: defins, join, lop, magic, imported-term.
+  - SILENT-DROP: "silent drops: 5, unchanged" (the leg alone, END rc=0 16:28:05 on 52f18c16).
+- **emission-ab:**
+  - 27fc35a3 (before the guard) vs HEAD: perl-tests 111 of 111 SAME; the 155 CPAN-D corpus + closure files whose run-time glob set is non-empty, 155 SAME; lib 57 of 57 SAME.
+  - lib, 928daf3d vs HEAD: 56 SAME + Socket.pm (#6680).
+- **The three artifacts**, regenerated on the final tree: unchanged (gen=v2-20700), balanced.
+- **IR tools:** ir-conform 337 pass / 0 fail / 8 known / 0 stale (of 345); ir-inventory unchanged; ir-host-leak 31.
+- **THE FULL SWEEP** (on 8d66d7c0, before the guard): TOTAL passing 18,842 -> 18,842 (+0); 0 new, 0 fixed; GATE clean; silent drops 5 = the census's 5; the drop census 78 in 17 files, the tree's own.  The guard changes no perl-tests emission, so the sweep stands without a second run (the reviewing session).
+- **One-file runs, base vs tree:**
+  - perl-tests, the 10 corpus-diff files: base = tree (magic.t 158 / 30 / 17 on both);
+  - companion, 20 files: base = tree (op/magic.t P 207/1, C 179/29 on both; op/gv.t TIMEOUT on both).
+- **CPAN-D, THE WHOLE RUN** on 10e39367 (exclusive, confined, warm cache; END rc=0): 49 of 94 distributions (52.1 %), files 227 of 372, M 18 of 34, O 31 of 60.  Buckets NEW 0 / FIXED 0 / MOVED 0 / UNEXPLAINED 0 / STALE 0.  The table before read 41 of 94, files 193 of 372.  The guard reaches no CPAN-D file, so nothing was re-run.  Its row in baselines/cpand-history.tsv was appended by hand in the tool's own columns: the run had no `--record`, and the reviewing session ruled that nothing is re-run.  The Rosetta and everyday history rows belong to the merge gate.
+- **CPAN-D, the 17-distribution acceptance** (confined): 8 of 17, files 37 of 70.
+- **warm-all:** 157 modules, 112 load, 45 fail.
+- **EVERYDAY** 116 of 122 (95.1 %), twice; **ROSETTA** 626 of 650 (96.3 %).
+- **Triage** (the live store): 1,000 open; 7 ordinary silent wrongs, of which #6600, #6680 and #6695 are this batch's (they leave at the merge), #6592 is filed by it and not fixed, and #1718, #6485 and #6708 belong to others; 132 rare.
+
 ## Session s552b (Opus agent, 2026-12-19 ~01:00 .. ~10:00, launched by the reviewing session s552) -- the head of the CPAN-D census, five members: `local @a = ($ref)` (#6620), the raw-topic licence vs a call (#6641, #6660), `use M VERSION -word` (#6644), utf8 turned on by a module's import (#6638), a non-scalar seam shadow (#6643); generation v2-20600; rebased three times (main 390ae645; c23e4115 = MAIN-READY-149, s551c; d2b5f0da = MAIN-READY-150, s552a)
 
 **Member 1 (#6620): `local @a = LIST` stores LIST as `@a = LIST` does.**  `p-copy-array` / `p-copy-hash`
