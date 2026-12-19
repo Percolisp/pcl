@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FILED s552c (2026-12-19, Opus 5.5 agent, worktree agent-a34328e7e553e1082), during member 6's break table.\n\nReproducer of OUR OWN:\n\n    use strict;\n    BEGIN { no strict \"refs\"; my $n = \"Num\"; *{\"main::$n\"} = sub () { 40 } }\n    my $x = -Num; print \"$x\\n\";      # perl: -40; PCL (928daf3d and the s552c tree): -Num\n\nWith `sub Num () { 40 }` written in the file PCL gives -40 too (the table knows it).  PPI lexes `-Num` as ONE word token and the emitter's `-WORD` rule (the string unless the name is known callable) is not strict-dependent; so it is NOT member 6's mechanism (the value-position mark, PExpr::_mark_unplaceable_bareword) and was not taken there.  A fix asks the image for the bare name (the negated call when a sub exists, else the string \"-Num\"), keyed on the mechanism.  Same family as ns-begin-installed-parse (a bullet there).\n",
+   "found_by" : "s552c member 6 break table (scratch/s552c/p/m6/brk1.pl row 11; neg3.pl)",
+   "frequency" : "rare",
+   "frequency_reason" : "a unary minus on a bareword constant that only a computed BEGIN glob install defines: no sample program meets it",
+   "id" : "6698",
+   "status" : "pending",
+   "subject" : "`-WORD` where WORD names a sub only a BEGIN-time glob install defines (no table sees it) is the string \"-WORD\" even under `use strict`; perl negates the call (`-Num` with `*{\"main::$n\"} = sub () { 40 }` gives -40)",
+   "triage" : "in",
+   "triage_reason" : "a silent wrong, rare spelling"
+}

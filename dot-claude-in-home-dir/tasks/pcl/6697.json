@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FILED s552c (2026-12-19, Opus 5.5 agent, worktree agent-a34328e7e553e1082), on the coordinator's word during member 6 (#6695).\n\nReproducer of OUR OWN (scratch/s552c/p/m6/r3 copies s552d's r3 shape; minimal):\n\n    # lib/Base2.pm\n    package Base2; sub import { $_->import for qw(strict warnings) } 1;\n    # x.pl\n    use lib \"lib\"; use Base2;\n    my $n = \"v\"; print ${$n}, \"\\n\";   # perl dies: Can't use string (\"v\") as a SCALAR ref while \"strict refs\" in use\n\nPCL (928daf3d and the s552c tree) prints an empty line: s552b's `module_import_effects` (Pl/Parser.pm) reads feature / experimental / utf8 / overload::constant from an import sub, never `strict->import`, so `use Moo;` / `use Mojo::Base -base;` alone leave the unit no-strict.\n\nWhat it does NOT cause any more: the bareword half.  Since s552c member 6 an unplaceable bareword in a no-strict unit asks the image in every value position, so `(isa => Bool)` and `$min - steady_time` are right without strict being known (perl -> 928daf3d -> tree: scratch/s552c/p/m6/b3.pl, r3/p2.pl).\n\nWhat is left: ERROR PARITY on failing programs (strict refs / vars / subs dies that perl gives and PCL does not), plus any emission strict selects.  The fix reads `strict->import` / `strict::import` like the utf8 effect -- a pragma / name-resolution change: its bars are the sweep, the gate-SET scan and the CPAN runs (corpus-diff shows 0 of 111: no corpus file uses such an import).\n",
+   "found_by" : "s552c member 6 (#6695): b3.pl (use Moo alone) and s552d's Mojolicious walk (r3/p2.pl)",
+   "frequency" : "rare",
+   "frequency_reason" : "after #6695 a correct program's output does not change; only a program that perl kills under strict differs (a missing die); a working CPAN module is strict-clean",
+   "id" : "6697",
+   "status" : "pending",
+   "subject" : "An import that turns strict ON (`strict->import` in Moo / Mojo::Base / strictures / a Base2-style `sub import { $_->import for qw(strict warnings) }`) is not read: the unit compiles as no-strict, so strict refs / vars / subs dies are missing where perl dies",
+   "triage" : "in",
+   "triage_reason" : "error parity: errors fail in the same places as perl (standing rule); rare because only failing programs differ"
+}
