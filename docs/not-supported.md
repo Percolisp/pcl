@@ -2135,7 +2135,8 @@ BEGIN block and sub body, inside an `if`, a loop or a bare block included --
 keeps perl's string in those positions (`*rt = sub { ... }; my @l = (1,
 rt);` gives `"rt"`).  The other side of the same question: a sub installed
 at RUN time ABOVE the line that the unit does not spell as such a statement
-(a computed NAME `*{"main::$n"} = sub { ... }`, an install inside a sub the
+(a computed NAME `*{"main::$n"} = sub { ... }` -- #6595: the base gave the
+string there, s552c's member 6 calls it -- an install inside a sub the
 program calls at run time, another unit's run-time code) is called where
 perl, which compiled the line before the glob was assigned, gives the
 string; the lone value `my $y = rt;` (#6148's site) is called even when the
