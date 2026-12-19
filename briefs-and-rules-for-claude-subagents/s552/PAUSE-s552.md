@@ -390,3 +390,20 @@
 * s552b: **CPAN-D 38 -> 41 of 94** (files 188 -> 193) on its one run; member 2's cost: an allowlisted-name method
   call in a range loop +14.2 % an iteration, an interpolated call +8.7 %, a readline +8.8 % (the wide readline
   refusal STAYS: a readline can call a tied handle's code); member 1 -19.5 % a call.
+
+## 09:00  -150's history rows LOST twice (agents' task files dirty the tree); the Socket finding is the bad case
+* The re-take (`record-150.log`): clean at its start, dirty four minutes later (#6701 #6702 filed by s552d): ROSETTA
+  626, EVERYDAY 116, no rows.  NOT appended by hand.  FILED **#6587**: the record step should not count task-store
+  files as dirt.  MAIN-READY-150 has no history row; its numbers are in this file and in CLAUDE.md.
+* **s552d: the answer is (b)** -- `%p-setsockopt-impl` / `%p-getsockopt-impl` hand the level and the option straight
+  to the OS and `lib/Socket.pm` types LINUX numbers: every `setsockopt` of a PCL program is wrong on macOS today
+  (**#6701**, ordinary on macOS).  `socket()`'s domain is translated, the sockaddr is re-packed in one layout: both
+  self-consistent.  **RULED: member 1b of s552d** -- one name -> number primitive over `sb-bsd-sockets-internal`,
+  every runtime reader of a socket number on the same source; proof on Linux = no constant moves + OS-independent
+  round-trip rows + ten soak minutes; cap about 150 lines.  #6701 STAYS OPEN ("fixed by construction, unproven on
+  macOS").  **FOR THE OWNER: CI has NO macOS leg** (`ci.yml`, `container.yml`, `install-matrix.yml` all run on
+  ubuntu-latest) -- the portability rule names one; to bring up at the session's end.
+* #6702 (rare, fixed in s552d): `socket(AF_INET6, ...)` made an IPv4 socket and answered true -- now it fails as
+  perl's would on a box without the family; real IPv6 stays open in the task.
+* s552b: App-supertouch's timeouts are the cold cache (the BASE timed out twice at the run's 60 s clock, the tree
+  passed warm); CPAN-D stands at 41 of 94.  Asked: the name of the module whose first compile takes about 60 s.

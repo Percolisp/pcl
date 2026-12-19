@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "description" : "FILED s552 (the reviewing session, 2026-12-19).\n\nThe record step refuses a dirty tree so that a row names code that exists (right).  But the TASK STORE lives in the repository (dot-claude-in-home-dir/tasks/pcl, reached through the ~/.claude/tasks/pcl symlink), and agents of running batches file and annotate tasks at any moment: `git status --short` then shows `?? dot-claude-in-home-dir/tasks/pcl/NNNN.json` or ` M ...` and the row is not written (the run prints its sha as `<sha>+dirty`).  s552: MAIN-READY-148 needed a second take; -149 got its rows; -150 lost them twice within four minutes of a clean commit (#6700, then #6701 #6702 filed by s552d meanwhile); the merge of s551f too.\n\nWANTED: the dirt test of both tools ignores paths under dot-claude-in-home-dir/tasks/ and dot-claude-in-home-dir/memory/ (records, not code: they cannot change what was measured), and says in the row or on stdout that it did.  One predicate shared by the two tools (tools/lib), a tools/t row each.  Nothing else about the dirt test changes: a modified file anywhere else still refuses.\n\nUntil then: the reviewing session commits the notes and the task files and starts the merge gate at once; a lost row is noted, never appended by hand.",
+   "found_by" : "the merge gates of s552",
+   "frequency" : "rare",
+   "frequency_reason" : "an instrument of the project, not a program`s behaviour",
+   "id" : "6587",
+   "status" : "pending",
+   "subject" : "HARNESS: `tools/rosetta-corpus run --record` and `tools/everyday-smoke.pl --record` write no history row when the tree is dirty -- and a task file an agent has just filed (an untracked or modified file under dot-claude-in-home-dir/tasks/pcl/) counts as dirt, so with three batches in flight a merge loses its history row (MAIN-READY-150 has none: two attempts)",
+   "triage" : "in",
+   "triage_reason" : "a harness fault that loses a measurement`s record; no wrong answer of PCL"
+}

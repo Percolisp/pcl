@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FILED s552d (2026-12-19, Opus 5.5 agent): found by member 1's probe of IPV6_V6ONLY (the reviewing session asked\nwhether the new constant WORKS on an AF_INET6 socket).\n\n    use Socket qw(:DEFAULT IPV6_V6ONLY IPPROTO_IPV6);\n    my $ok = socket(my $s6, PF_INET6, SOCK_STREAM, 0);\n    print $ok ? 1 : \"fail $!\", \"\\n\";                          # perl 1           main 1 (an IPv4 socket)\n    print sockaddr_family(getsockname($s6)), \"\\n\";              # perl 10          main 2\n    print setsockopt($s6, IPPROTO_IPV6, IPV6_V6ONLY, 1) ? 1 : \"fail\", \"\\n\";   # perl 1   main fail\n\ncl/pcl-runtime.lisp %p-socket-impl chose `(if (= dom 1) local-socket inet-socket)` and `(if (= typ 2) :datagram\n:stream)`: every other family made an IPv4 socket, every other type a stream -- the fall-through rule 12 forbids.\nFIXED IN s552d: a domain other than AF_UNIX / AF_INET fails with $! = EAFNOSUPPORT, a type other than SOCK_STREAM /\nSOCK_DGRAM (its low four bits; the SOCK_NONBLOCK / SOCK_CLOEXEC flags ignored as before) with ESOCKTNOSUPPORT --\nthe failure a host without the family gives, which IO::Socket::IP and `or die \"...: $!\"` handle.  Guard:\nPl/t/socket-01.t (the AF_INET6 row; fails on main).\n\nOPEN (the listed difference): real IPv6 -- sb-bsd-sockets has an inet6-socket class (SBCL 2.6.0); what is missing is\nthe sockaddr_in6 half of %p-parse-sockaddr / %p-pack-sockaddr-in, the domain arm, and getaddrinfo / getnameinfo's\nIPv6 (lib/Socket.pm dies \"IPv6 is not supported\" today).  Listed in docs/not-supported.md ns-socket-subset.\n",
+   "found_by" : "neighbour probe",
+   "frequency" : "rare",
+   "frequency_reason" : "a direct socket() with AF_INET6 / SOCK_RAW is rare in the code we hold (IO::Socket::IP reaches AF_INET6 only through getaddrinfo, whose IPv6 already dies in the shim; Net::Ping's SOCK_RAW needs root); found by s552d's IPV6_V6ONLY probe",
+   "id" : 6702,
+   "status" : "pending",
+   "subject" : "socket(SOCK, AF_INET6, ...) made an IPv4 socket and answered true (any domain but AF_UNIX fell through to AF_INET; SOCK_RAW / SOCK_SEQPACKET to a stream) -- rule 12; s552d makes such a socket FAIL with EAFNOSUPPORT / ESOCKTNOSUPPORT; IPv6 sockets themselves stay unsupported (listed ns-socket-subset)",
+   "triage" : "in",
+   "triage_reason" : "valid perl; a silent wrong (a socket of another family than asked) became a loud, perl-shaped failure; real IPv6 support is the open half"
+}
