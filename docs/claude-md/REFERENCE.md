@@ -235,6 +235,11 @@ tools/task-triage.pl [--list CLASS]             # the open tasks by TRIAGE class
 PCL_OPT=-const-fold ./pl2cl < prog.pl        # ONE name off: a literal `use constant` stays a call (#4982, s540d: by default a bare use
                                              #  of a literal `use constant` of this unit, in its package, IS the literal -- ir-spec, the fold rule)
 PCL_OPT=-raw-numeric,-str-buffer ./runpcl x.pl   # named ones off (PCL_NO_RAW_VERDICT=1 = -raw-numeric)
+pcl --ask-perl-about-imports[=M::A,M::B] x.pl   # OPT-IN (s552a, #2610): ask the host perl what each UNRESOLVED `use` line imports
+                                             #  (Pl::Parser::use_unresolved_reason; PCL_ASK_PERL_ABOUT_IMPORTS=1|LIST for pl2cl / runpcl).
+                                             #  Without it the transpiler executes NO user code; with it the child perl runs the module's
+                                             #  top level -- ask only about code you would run under perl.  Answers cached in <cache>/ask/;
+                                             #  PCL_ASK_PERL_LOG=FILE lists every line asked (docs/caching.md 3a)
 
 # INSTALL PCL onto a machine (task #277, release phase 1).  The runtime and its
 # saved core are COMPILED AT INSTALL — the XS model, never at first use.

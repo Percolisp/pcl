@@ -3799,10 +3799,12 @@ INLINED the constant there and PCL calls the sub, redefined by then.
 Under `PCL_ASK_PERL_ABOUT_IMPORTS` (`pcl --ask-perl-about-imports`; unset, the
 transpiler executes no user code) a `use` line the static reading leaves
 unresolved -- `Pl::Parser::use_unresolved_reason`: the module's file not found;
-the module's own package defines `import`; a name, `:tag`, `!name` or
-`/pattern/` the line imports that the module's facts hold no record of (the
-names `_merge_module_prototypes` gives up on); never `use M ()`, a module the
-skip list answers, PCL's own shim, a module with a facts overlay -- is asked of
+the module's own package defines `import`; a word the line imports that the
+module's facts hold no record of -- a name, `:tag`, `!name`, `/pattern/` or an
+argument only its import reads (`'*'`), never a variable (the words
+`_merge_module_prototypes` gives up on); never `use M ()`, a module the skip
+list answers, PCL's own shim, a module with a facts overlay, the compiler's
+own pragmas `use vars` / `use subs` -- is asked of
 a child of `$^X` (Pl/AskPerl.pm): `package <scratch>; <the line as written>`
 with the program's library directories, never PCL's shim `lib/`.  Every CODE
 slot the line leaves in the scratch package is an import of that name, with

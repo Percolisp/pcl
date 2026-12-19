@@ -10559,7 +10559,9 @@ sub merge_use_facts {
 #   * `use M ()` calls no import: nothing to resolve;
 #   * a module the skip list answers, PCL's own shim, a module with a facts
 #     overlay: resolved by construction (the run loads THAT, not perl's copy);
-#   * no file found: unresolved;
+#   * no file found: unresolved -- unless the unit defines that package
+#     itself (AT, the line's element in its unit: read from the unit, and a
+#     child, which has only the file system, could not load it either);
 #   * the module's own package defines `import`: unresolved -- the merge
 #     reads the list the way Exporter does, and that import may do anything
 #     (List::Gen's `use List::Gen::Haskell '*'`);
@@ -10580,11 +10582,16 @@ sub merge_use_facts {
 our %IMPORT_READ_BY_COMPILER = map { $_ => 1 } qw(vars subs);
 
 sub use_unresolved_reason {
-  my ($self, $inc, $module, $menv, $gaps) = @_;
+  my ($self, $inc, $module, $menv, $gaps, $at) = @_;
   return undef if use_imports_nothing($inc) || $IMPORT_READ_BY_COMPILER{$module};
   my $how = $_module_how{$module} or return undef;
   return undef if $how->{skip};
-  return 'its file was not found' if !$how->{path};
+  if (!$how->{path}) {
+    # A package the unit defines ITSELF (`package Foo; ... BEGIN { $INC{'Foo.pm'}
+    # = 1 } use Foo;`) is read from the unit; a child, which has only the
+    # file system, could not load it either.
+    return _unit_defines_package($at // $inc, $module) ? undef : 'its file was not found';
+  }
   return undef if $how->{shim} || $how->{overlay};
   return 'it defines its own import'
     if $menv && ($menv->pkg_prototypes->{import} || {})->{$module};
@@ -10595,6 +10602,16 @@ sub use_unresolved_reason {
   my @names = grep { !/\A[\$\@%*][\w:^{]/ } @{ $gaps || [] };
   return 'no definition of ' . join(', ', map { "'$_'" } @names) if @names;
   return undef;
+}
+
+# Does the document holding EL (the line, or a BEGIN-body directive call's
+# statement) have a `package MODULE` statement?
+sub _unit_defines_package {
+  my ($el, $module) = @_;
+  my $doc = $el->top;
+  return 0 if !$doc->isa('PPI::Document');
+  return scalar grep { ($_->namespace // '') eq $module }
+                     @{ $doc->find('PPI::Statement::Package') || [] };
 }
 
 # The `use lib` directories a `use` line at AT sees: each literal `use lib`
@@ -10651,7 +10668,7 @@ sub use_lib_literal_dirs {
 # perl cannot answer, the static reading stands and ONE stderr line says so.
 sub _ask_perl_about_use {
   my ($self, $inc, $at, $module, $menv, $gaps) = @_;
-  my $why = $self->use_unresolved_reason($inc, $module, $menv, $gaps) // return;
+  my $why = $self->use_unresolved_reason($inc, $module, $menv, $gaps, $at) // return;
   my $file = $self->filename // '-';
   my $line = $at->line_number // 0;
   my $text = $inc->content;
