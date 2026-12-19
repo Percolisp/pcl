@@ -286,3 +286,16 @@
 * CLOSED with the merge: #6520 #6521 #6522 #6523 (no baseline row is keyed on them; the register guard passes).
   #6540 stays open (rare, filed by the batch).
 * Merge gate `review-mergegate-149` queued (expected 382 files / 13,003 rows).
+
+## 06:49  MERGE GATE of -149: green (`s552/review/merge-gate-149.log`, END rc=0 06:48:47, on `c23e4115`)
+* Gate **382 files / 13,003 rows `Result: PASS`**; ROSETTA 626 of 650 (history row committed by the script);
+  EVERYDAY 116 of 122 twice (row recorded).
+* RECORDS: CLAUDE.md "Test Status" replaced in place (MAIN-READY-149 `3ff5d35e`; the SOAK sentence: criterion 3 met by
+  the PROPOSED criterion; IN FLIGHT s552a, s552b, s552c; s551d's cost flag reworded; a `PCL_GC_LOG` line in Quick
+  Reference), the -148 paragraph at the top of HISTORY part 1; STATUS.md: 13,003 and a NEW row for the long-running
+  server.  **CLAUDE.md is at 39,930 characters: the next merge needs a real trim** (candidate: the cost-flag list).
+* **s552c LAUNCHED** 06:42 (Opus, a new worktree, base `c23e4115`; v2-20700; ids 6680-6699); it inherits the census's
+  unrun whole-chain stand-in run EOS as its BEFORE.
+* s552b: rebased onto -149; member 4's three flipped files = one fixed, two identical on both sides (the timeouts were
+  box load); its subset 12 -> 19 of 23 files.  A micro bench of member 2's cost (the loops that lose the licence) is
+  ordered.
