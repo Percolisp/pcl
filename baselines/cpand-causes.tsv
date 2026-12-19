@@ -35,17 +35,30 @@
 # 4aa2d5af on c23e4115, v2-20600): 6 rows LEFT by edit -- #6620 4 (Crypt-XkcdPassword 02nonrandom 03filter 04roget,
 # String-Sections 01_parse_lines), #6641 1 (Log-Procmail 20abstract), #6638 1 (Parallel-Subs error-handling).
 #
+# s552c (2026-12-19; the 50 rows keyed #6634 / #6622 -- 17 distributions, every file of each -- through the corpus tool,
+# confined, on the s552c tree e3052ced = d2b5f0da + the batch, v2-20700, AFTER an untimed warm-up of the confined cache
+# (the s551f census's rule, scratch/s552c/legs/warmup-mine.pl): scratch/s552c/logs/final1.log in the s552c worktree,
+# `CPAN-D (subset): 8 of 17 distributions, files 36 of 70`): 32 rows LEFT by edit -- #6634 27 (Hash::Util::FieldHash,
+# B::Hooks::EndOfScope over the end-of-compile queue and Package::Stash's backend now load namespace::clean /
+# namespace::autoclean: BankAccount-Validator-UK, CGI-Cookie-Splitter basic.t, HealthCheck-Parallel, Mooish-Base 2,
+# MooX-Emulate-Class-Accessor-Fast 5, Text-Graph 8, WWW-OpenBao 9) and #6622 5 (a run statement before __END__ keeps
+# the file value: Freecell-App 00-load, MooX-Emulate-Class-Accessor-Fast 4); MOVED 18, re-keyed by probe (each first
+# error read, a hidden "Attempt to reload" through a one-module load) -- #6695 5 (filed: a BEGIN-imported bareword
+# in a list element without strict; Compress-LZW 4, Data-Queue), #6635 6 (Socket's names: Mojolicious-Plugin-Fondation
+# 2, Test-Mock-Mango 3, WebService-AcousticBrainz), #6704 3 (thread-local storage: Dist-AutomationPolicy 2,
+# Software-Policy-CodeOfConduct), #6624 3 (Type::Tiny's &Internals::SvREADONLY: File-ChangeNotify), #6696 1 (filed:
+# Test/Builder.pm not in %INC: List-DoubleLinked, its first differing line 2 -> 3).  Not a full run: the whole
+# CPAN-D number is the exclusive run's.
+#
 # area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause
 cpand/Algorithm-CheckDigits/t/plugina.t	DIFF	1	LOUD	#6628 -- the plug-in package imported the sub CheckDigits, and Algorithm::CheckDigits->plug_in compiles as that sub's call
 cpand/Algorithm-CheckDigits/t/pluginb.t	DIFF	1	NOT-SUPPORTED	NS:ns-indirect-object-scalar -- the module builds its plug-ins by new with a scalar class name
 cpand/Algorithm-CheckDigits/t/sedol.t	DIFF	3	NOT-SUPPORTED	NS:ns-indirect-object-scalar -- the module builds its plug-ins by new with a scalar class name
 cpand/AnyEvent-Callback/t/010-ae-cb.t	DIFF	5	LOUD	NS:ns-given-when -- cmp_ok with the smartmatch operator ~~
 cpand/App-supertouch/t/supertouch.t	DIFF	1	LOUD	#6308 -- Test::Script's real-perl child gets PCL's shim directories (lib/File/Spec.pm) and dies on its CORE::cwd
-cpand/BankAccount-Validator-UK/t/00-load.t	DIFF	2	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
 cpand/Barcode-DataMatrix/t/01-encoding.t	DIFF	12	LOUD	#6640 -- the BASE256 encoder stores through an array reference at a post-incremented index; PCL evaluates that index before the stored value, so every pad is one position off
 cpand/BioUtil/t/seq.t	DIFF	2	LOUD	#6621 -- a bareword Exporter in @ISA is a string until a use strict further down the file; PCL calls it as a sub
 cpand/BioUtil/t/util.t	DIFF	2	LOUD	#6621 -- a bareword Exporter in @ISA is a string until a use strict further down the file; PCL calls it as a sub
-cpand/CGI-Cookie-Splitter/t/basic.t	DIFF	1	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
 cpand/CP932IBM-R2/t/1002_mbeach.t	DIFF	22	SILENT	#6639 -- UTF8::R2 joins its character pattern from a qw list inside a regex's @{[ ]} block; PCL keeps the last word, so a multi-byte character splits into bytes
 cpand/CP932IBM-R2/t/1003_mbtr.t	DIFF	1	DROPPED	NS:ns-form-above-64k -- one generated top-level form of the test passes 64k characters
 cpand/CP932IBM-R2/t/1006_ioget.t	DIFF	2	LOUD	#495 -- a bareword filehandle handed to a sub the module's import installs under a computed name: an unbound symbol, a Lisp backtrace
@@ -59,25 +72,24 @@ cpand/CPAN-Maker/t/00-cpan-maker.t	DIFF	1	LOUD	#6626 -- Readonly gets its protot
 cpand/CPAN-Maker/t/01-filter.t	DIFF	2	LOUD	#6636 -- IO::WrapTie calls PRELOAD in the indirect-object form on a qualified class name; PCL calls the class name, so IO::Scalar cannot load
 cpand/Cache-Scalar-WithExpiry/t/01_basic.t	DIFF	8	LOUD	NS:ns-builtin-override -- Test::Time installs CORE::GLOBAL::time / sleep at run time (#2053)
 cpand/Cache-Scalar-WithExpiry/t/02_cache_with_expiry.t	DIFF	2	NOTICE	NS:ns-builtin-override -- Test::Time installs CORE::GLOBAL::time / sleep at run time (#2053)
-cpand/Compress-LZW/t/01_basic.t	DIFF	2	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
-cpand/Compress-LZW/t/10_large.t	DIFF	2	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
-cpand/Compress-LZW/t/20_objects.t	DIFF	1	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
-cpand/Compress-LZW/t/30_options.t	DIFF	1	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
+cpand/Compress-LZW/t/01_basic.t	DIFF	2	LOUD	#6695 -- a bareword naming a sub an import installs at BEGIN is the STRING in a list element without use strict, so Moo's isa gets 'Bool' (Types::Standard) and the class dies at load
+cpand/Compress-LZW/t/10_large.t	DIFF	2	LOUD	#6695 -- a bareword naming a sub an import installs at BEGIN is the STRING in a list element without use strict, so Moo's isa gets 'Bool' (Types::Standard) and the class dies at load
+cpand/Compress-LZW/t/20_objects.t	DIFF	1	LOUD	#6695 -- a bareword naming a sub an import installs at BEGIN is the STRING in a list element without use strict, so Moo's isa gets 'Bool' (Types::Standard) and the class dies at load
+cpand/Compress-LZW/t/30_options.t	DIFF	1	LOUD	#6695 -- a bareword naming a sub an import installs at BEGIN is the STRING in a list element without use strict, so Moo's isa gets 'Bool' (Types::Standard) and the class dies at load
 cpand/Cookie-Baker/t/01_bake.t	DIFF	13	LOUD	NS:ns-builtin-override -- Test::Time installs CORE::GLOBAL::time / sleep at run time (#2053)
 cpand/Data-Password-zxcvbn-German/t/basic.t	TIMEOUT	-	TIMEOUT	#6630 -- the first load of its 66,358-line dictionary module (53 s to transpile, then the SBCL compile) passes the test time limit; the module cache never fills
-cpand/Data-Queue/t/Data-Queue.t	DIFF	1	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
+cpand/Data-Queue/t/Data-Queue.t	DIFF	1	LOUD	#6695 -- a bareword naming a sub an import installs at BEGIN is the STRING in a list element without use strict, so Moo's isa gets 'Bool' (Types::Standard) and the class dies at load
 cpand/DataStore-CAS/t/06-cas-handleobj.t	DIFF	3	MODULE-MISSING	#6637 -- VirtualHandle keeps its store object in its glob's scalar slot; read back through a glob deref it is a number, so _cas is 0 and forwarded calls die
 cpand/DataStore-CAS/t/11-store-simple.t	DIFF	3	MODULE-MISSING	#6637 -- VirtualHandle keeps its store object in its glob's scalar slot; read back through a glob deref it is a number, so _cas is 0 and forwarded calls die
 cpand/Dist-AutomationPolicy/t/00-report-prereqs.t	DIFF	2	LOUD	#6623 -- under strict, core Module::Metadata's version->new calls its own later sub version: every version read dies (the report-prereqs file)
-cpand/Dist-AutomationPolicy/t/01-common.t	DIFF	1	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
-cpand/Dist-AutomationPolicy/t/02-synopsis.t	DIFF	1	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
+cpand/Dist-AutomationPolicy/t/01-common.t	DIFF	1	LOUD	#6704 -- the image halts: thread-local storage exhausted (about 3,500 package variables touched; reached once namespace::clean loads)
+cpand/Dist-AutomationPolicy/t/02-synopsis.t	DIFF	1	LOUD	#6704 -- the image halts: thread-local storage exhausted (about 3,500 package variables touched; reached once namespace::clean loads)
 cpand/Email-FolderType/t/10killeft.t	DIFF	2	LOUD	NS:ns-invalid-perl -- the test checks that a string eval of a call with too few arguments for its prototype fails to compile
 cpand/Exporter-Handy/t/02-basic.t	DIFF	1	LOUD	#6629 -- Exporter::Extensible calls strict->import while Exporter::Handy (which defines a sub strict) loads; the run-time invocant resolves in the loading package
 cpand/Exporter-Handy/t/02-export.t	DIFF	1	LOUD	#6629 -- Exporter::Extensible calls strict->import while Exporter::Handy (which defines a sub strict) loads; the run-time invocant resolves in the loading package
-cpand/File-ChangeNotify/t/all.t	DIFF	1	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
-cpand/File-ChangeNotify/t/excluded-dirs.t	DIFF	1	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
-cpand/File-ChangeNotify/t/instantiate-twice.t	DIFF	1	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
-cpand/Freecell-App/t/00-load.t	DIFF	1	LOUD	#6622 -- Freecell::App is a modulino whose last statement (the run call with an unless-caller modifier) stands before __END__: require answers false
+cpand/File-ChangeNotify/t/all.t	DIFF	1	LOUD	#6624 -- Type::Tiny's & call of Internals::SvREADONLY is a compile error of its sub, so File::ChangeNotify::Event dies at load (a form compiled with errors)
+cpand/File-ChangeNotify/t/excluded-dirs.t	DIFF	1	LOUD	#6624 -- Type::Tiny's & call of Internals::SvREADONLY is a compile error of its sub, so File::ChangeNotify::Event dies at load (a form compiled with errors)
+cpand/File-ChangeNotify/t/instantiate-twice.t	DIFF	1	LOUD	#6624 -- Type::Tiny's & call of Internals::SvREADONLY is a compile error of its sub, so File::ChangeNotify::Event dies at load (a form compiled with errors)
 cpand/Future-Mojo/t/00-report-prereqs.t	DIFF	2	LOUD	#6623 -- under strict, core Module::Metadata's version->new calls its own later sub version: every version read dies (the report-prereqs file)
 cpand/Future-Mojo/t/default_loop.t	DIFF	1	LOUD	#6627 -- Test::Identity is built on Test::Builder::Module; base.pm loads perl's core file, whose import calls Test2::API (undefined under PCL's TAP layer)
 cpand/Future-Mojo/t/future.t	DIFF	1	LOUD	#6627 -- Test::Identity is built on Test::Builder::Module; base.pm loads perl's core file, whose import calls Test2::API (undefined under PCL's TAP layer)
@@ -102,8 +114,7 @@ cpand/Getopt-Euclid/t/fail_minimal_clash.t	TIMEOUT	-	TIMEOUT	#6630 -- the first 
 cpand/Getopt-Euclid/t/fail_misplaced_type.t	TIMEOUT	-	TIMEOUT	#6630 -- the first load of Perl::Tidy::Formatter (48,605 lines) takes 654 s to transpile, past the test's time limit; the module cache never fills
 cpand/Getopt-Euclid/t/fail_missing_required.t	TIMEOUT	-	TIMEOUT	#6630 -- the first load of Perl::Tidy::Formatter (48,605 lines) takes 654 s to transpile, past the test's time limit; the module cache never fills
 cpand/Getopt-Euclid/t/fail_no_spec.t	TIMEOUT	-	TIMEOUT	#6630 -- the first load of Perl::Tidy::Formatter (48,605 lines) takes 654 s to transpile, past the test's time limit; the module cache never fills
-cpand/HealthCheck-Parallel/t/HealthCheck-Parallel.t	DIFF	4	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so HealthCheck cannot load; use parent hides that death until SUPER::new (#6633)
-cpand/List-DoubleLinked/t/10-basics.t	DIFF	2	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
+cpand/List-DoubleLinked/t/10-basics.t	DIFF	3	LOUD	#6696 -- PCL's Test::More leaves Test/Builder.pm out of %INC, so Test::Differences' eq_or_diff writes no row
 cpand/MKDoc-Text-Structured/t/019_insert_spaces.t	DIFF	23	LOUD	#6632 -- like with a STRING pattern hands it to CL-PPCRE untranslated: the POSIX class [:space:] never matches
 cpand/Math-InterpolationCompiler/t/01-linear.t	DIFF	3	MODULE-MISSING	NS:ns-mro -- next::method (lib/mro.pm has no next::method)
 cpand/Mojo-DB-Results-Role-Struct/t/00-report-prereqs.t	DIFF	2	LOUD	#6623 -- under strict, core Module::Metadata's version->new calls its own later sub version: every version read dies (the report-prereqs file)
@@ -123,9 +134,9 @@ cpand/Mojolicious-Plugin-Fondation/t/04-priority.t	DIFF	1	LOUD	#6635 -- Socket l
 cpand/Mojolicious-Plugin-Fondation/t/06-controllers.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
 cpand/Mojolicious-Plugin-Fondation/t/07-zones.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
 cpand/Mojolicious-Plugin-Fondation/t/08-static.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
-cpand/Mojolicious-Plugin-Fondation/t/09-resolver.t	DIFF	1	MODULE-MISSING	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so Mojo::DynamicMethods (Mojolicious) cannot load
+cpand/Mojolicious-Plugin-Fondation/t/09-resolver.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
 cpand/Mojolicious-Plugin-Fondation/t/10-api.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
-cpand/Mojolicious-Plugin-Fondation/t/11-cycle-integration.t	DIFF	1	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so Mojo::DynamicMethods (Mojolicious) cannot load
+cpand/Mojolicious-Plugin-Fondation/t/11-cycle-integration.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
 cpand/Mojolicious-Plugin-Fondation/t/11-denied-condition.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
 cpand/Mojolicious-Plugin-Fondation/t/12-context-log.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
 cpand/Mojolicious-Plugin-Fondation/t/13-fondation-command.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
@@ -135,17 +146,6 @@ cpand/Mojolicious-Plugin-Fondation/t/error-pages.t	DIFF	1	LOUD	#6635 -- Socket l
 cpand/Mojolicious-Plugin-RequestBase/t/basic.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
 cpand/Mojolicious-Plugin-Restify-OtherActions/t/10-otheractions.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
 cpand/Mojolicious-Plugin-VHost/t/basic.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
-cpand/MooX-Emulate-Class-Accessor-Fast/t/BUILD_in_local_class.t	DIFF	1	MODULE-MISSING	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
-cpand/MooX-Emulate-Class-Accessor-Fast/t/accessors.t	DIFF	1	LOUD	#6622 -- Package::Stash::PP ends in a bare block before __END__ and answers false to require, so Package::Stash cannot load
-cpand/MooX-Emulate-Class-Accessor-Fast/t/adopt.t	DIFF	2	MODULE-MISSING	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
-cpand/MooX-Emulate-Class-Accessor-Fast/t/class_accessor_chained_fast.t	DIFF	1	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
-cpand/MooX-Emulate-Class-Accessor-Fast/t/construction.t	DIFF	2	LOUD	#6622 -- Package::Stash::PP ends in a bare block before __END__ and answers false to require, so Package::Stash cannot load
-cpand/MooX-Emulate-Class-Accessor-Fast/t/getset.t	DIFF	1	MODULE-MISSING	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
-cpand/MooX-Emulate-Class-Accessor-Fast/t/list_assign.t	DIFF	2	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
-cpand/MooX-Emulate-Class-Accessor-Fast/t/no_replace_existing_symbols.t	DIFF	1	LOUD	#6622 -- Package::Stash::PP ends in a bare block before __END__ and answers false to require, so Package::Stash cannot load
-cpand/MooX-Emulate-Class-Accessor-Fast/t/recreated_accessors.t	DIFF	1	LOUD	#6622 -- Package::Stash::PP ends in a bare block before __END__ and answers false to require, so Package::Stash cannot load
-cpand/Mooish-Base/t/base.t	DIFF	1	MODULE-MISSING	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
-cpand/Mooish-Base/t/debug-moo.t	DIFF	1	MODULE-MISSING	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
 cpand/Parallel-Subs/t/memory-leak.t	DIFF	2	LOUD	NS:ns-destroy-gc -- the test checks that a weakened reference is undef after its scope ends
 cpand/SVN-ACL/t/00-basic.t	DIFF	2	LOUD	#6621 -- YAML::Mo (Mo::Inline's one-line builder) has a qualified bareword before the use strict at the end of its line; PCL calls it
 cpand/Signer-AWSv4/t/02_s3.t	DIFF	1	MODULE-MISSING	NS:ns-xs -- Time::Piece (core, XS)
@@ -154,7 +154,7 @@ cpand/Signer-AWSv4/t/04_rds.t	DIFF	1	MODULE-MISSING	NS:ns-xs -- Time::Piece (cor
 cpand/Signer-AWSv4/t/04_rds_with_session_token.t	DIFF	1	MODULE-MISSING	NS:ns-xs -- Time::Piece (core, XS)
 cpand/Signer-AWSv4/t/05_ses.t	DIFF	1	MODULE-MISSING	NS:ns-xs -- Time::Piece (core, XS)
 cpand/Software-Policy-CodeOfConduct/t/00-report-prereqs.t	DIFF	2	LOUD	#6623 -- under strict, core Module::Metadata's version->new calls its own later sub version: every version read dies (the report-prereqs file)
-cpand/Software-Policy-CodeOfConduct/t/01-basic.t	DIFF	1	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
+cpand/Software-Policy-CodeOfConduct/t/01-basic.t	DIFF	1	LOUD	#6704 -- the image halts: thread-local storage exhausted (about 3,500 package variables touched; reached once namespace::clean loads)
 cpand/String-Validator-Email/t/00-load.t	DIFF	2	LOUD	#6625 -- Net::DNS::Resolver::Base picks its parent by use base of a constant; PCL puts the name in @ISA, so Email::Valid dies at load
 cpand/String-Validator-Email/t/10-matches.t	DIFF	2	LOUD	#6625 -- Net::DNS::Resolver::Base picks its parent by use base of a constant; PCL puts the name in @ISA, so Email::Valid dies at load
 cpand/String-Validator-Email/t/11-length.t	DIFF	2	LOUD	#6625 -- Net::DNS::Resolver::Base picks its parent by use base of a constant; PCL puts the name in @ISA, so Email::Valid dies at load
@@ -169,31 +169,14 @@ cpand/Test-Auto/t/Test_Auto_Plugin.t	DIFF	1	EXHAUSTED	#6642 -- the first object 
 cpand/Test-Auto/t/Test_Auto_Subtests.t	DIFF	1	EXHAUSTED	#6642 -- the first object construction compiles the Moo constructor (14 type-checked attributes, a string-eval'd named sub) and SBCL exhausts its heap
 cpand/Test-Auto/t/Test_Auto_Types.t	DIFF	1	EXHAUSTED	#6642 -- the first object construction compiles the Moo constructor (14 type-checked attributes, a string-eval'd named sub) and SBCL exhausts its heap
 cpand/Test-CheckDeps/t/10-basics.t	DIFF	2	LOUD	#6623 -- under strict, core Module::Metadata's version->new calls its own later sub version: ExtUtils::MakeMaker's version is read as invalid
-cpand/Test-Mock-Mango/t/collection.t	DIFF	1	MODULE-MISSING	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so Mojo::DynamicMethods (Mojolicious) cannot load
-cpand/Test-Mock-Mango/t/cursor.t	DIFF	1	MODULE-MISSING	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so Mojo::DynamicMethods (Mojolicious) cannot load
-cpand/Test-Mock-Mango/t/db.t	DIFF	1	MODULE-MISSING	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so Mojo::DynamicMethods (Mojolicious) cannot load
-cpand/Text-Graph/t/00.load.t	DIFF	2	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
-cpand/Text-Graph/t/Graph-DataSet.t	DIFF	2	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
-cpand/Text-Graph/t/Graph.t	DIFF	2	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
-cpand/Text-Graph/t/Graph_Bar.t	DIFF	2	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
-cpand/Text-Graph/t/Graph_Errors.t	DIFF	2	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
-cpand/Text-Graph/t/Graph_Line.t	DIFF	2	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
-cpand/Text-Graph/t/Graph_arrayref.t	DIFF	2	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
-cpand/Text-Graph/t/Graph_config.t	DIFF	2	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
+cpand/Test-Mock-Mango/t/collection.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
+cpand/Test-Mock-Mango/t/cursor.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
+cpand/Test-Mock-Mango/t/db.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
 cpand/Translate-Fluent/t/00-load.t	DIFF	1	LOUD	NS:ns-regex-recursion -- Regexp::Grammars' named-rule recursion (?&NAME) in the module's grammar
 cpand/Translate-Fluent/t/20-base-methods.t	DIFF	1	LOUD	NS:ns-regex-recursion -- Regexp::Grammars' named-rule recursion (?&NAME) in the module's grammar
 cpand/Translate-Fluent/t/40-parse-file.t	DIFF	1	LOUD	NS:ns-regex-recursion -- Regexp::Grammars' named-rule recursion (?&NAME) in the module's grammar
 cpand/Type-TinyX-Facets/t/facets.t	DIFF	1	LOUD	#5101 -- Test::Lib's import reads (caller)[1] inside a use and gets -, so it finds no t/lib
-cpand/WWW-OpenBao/t/00-load.t	DIFF	1	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
-cpand/WWW-OpenBao/t/10-paths.t	DIFF	1	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
-cpand/WWW-OpenBao/t/20-request.t	DIFF	1	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
-cpand/WWW-OpenBao/t/30-login-k8s.t	DIFF	1	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
-cpand/WWW-OpenBao/t/40-delete-ladder.t	DIFF	1	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
-cpand/WWW-OpenBao/t/50-health.t	DIFF	1	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
-cpand/WWW-OpenBao/t/60-read-version.t	DIFF	1	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
-cpand/WWW-OpenBao/t/70-secret-exists.t	DIFF	1	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
-cpand/WWW-OpenBao/t/80-read-secret-metadata.t	DIFF	1	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so B::Hooks::EndOfScope and namespace::clean / namespace::autoclean on it cannot load
-cpand/WebService-AcousticBrainz/t/01-methods.t	DIFF	1	LOUD	#6634 -- Hash::Util::FieldHash (core, XS) has no PCL build, so Mojo::DynamicMethods (Mojolicious) cannot load
+cpand/WebService-AcousticBrainz/t/01-methods.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
 cpand/YAML/t/2-scalars.t	DIFF	1	LOUD	#6621 -- YAML::Mo (Mo::Inline's one-line builder) has a qualified bareword before the use strict at the end of its line; PCL calls it
 cpand/YAML/t/basic-tests.t	DIFF	1	DROPPED	NS:ns-source-filters -- Filter::Util::Call (Spiffy's -Base filter, through Test::YAML / Test::Base)
 cpand/YAML/t/bugs-emailed.t	DIFF	1	LOUD	NS:ns-source-filters -- Filter::Util::Call (Spiffy's -Base filter, through Test::YAML / Test::Base)
