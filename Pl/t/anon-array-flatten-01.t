@@ -35,7 +35,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 2;
+plan tests => 3;
 
 sub run_cl {
     my ($code) = @_;
@@ -110,4 +110,38 @@ PL
 4 [1,REF,2,REF]
 2 [u,u]
 2
+OUT
+
+# #6680 (s552c): the same list through the OTHER consumers.  A ternary arm (and the
+# right side of && || //) in LIST context lowered to a `(vector @a @b)` list temp; a
+# call's arguments, join, map, grep, sort, reverse, push, sprintf spread ONE level, so
+# each array arrived as ARRAY(0x..), and `for ($c ? (@a) : ())` aliased copies.
+# The arm is now a flat list (Pl/ExprToCL.pm _flat_list_operand_form, ir-spec).
+# Row 7 is the scalar / return context the fix must not touch; row 9 is
+# namespace::clean's -except spelling.  Every line is perl 5.40.3's.
+test_cl('a list in a ternary arm or a short-circuit operand is flat in every list consumer (#6680)',
+        <<'PL', <<'OUT');
+my @r = (1, 2); my @s = (3); my $t = 1; my $f = 0; my %h = (k => 'v');
+sub cnt { scalar @_ } sub two { (8, 9) }
+sub show { my $w = wantarray; defined $w ? ($w ? 'L' : 'S') : 'V' }
+print "1 ", join(" ", $t ? (@r, @s) : ()), " | ", cnt($t ? (@r, @s) : ()), " | ", join(" ", map { $_ } ($t ? (@r) : ())), "\n";
+print "2 ", join(" ", grep { 1 } ($t ? (@r, @s) : ())), " | ", join(" ", sort ($t ? (@s, @r) : ())), " | ", join(" ", reverse($t ? (@r, @s) : ())), "\n";
+my @p; push @p, ($t ? (@r, @s) : ()); print "3 @p | ", sprintf("%s-%s-%s", ($t ? (@r, @s) : ())), "\n";
+print "4 ", join(" ", $t && (@r, @s)), " | ", join(" ", $f || (@r, @s)), " | ", join(" ", undef // (@r, @s)), "\n";
+print "5 ", join(" ", $t ? ($f ? () : (@r, @s)) : ()), " | ", join(" ", $f || ($t && (@r, @s))), "\n";
+print "6 ", join(" ", sort($t ? (%h, b => 2) : ())), " | ", join(" ", $t ? (two(), 7) : ()), " | ", join(" ", $t ? (show(), @r[1, 0]) : ()), "\n";
+sub f_ret { return $t ? (@r, @s) : () } my @l = f_ret(); my $sc = f_ret();
+my $n = $t ? (@r, @s) : (1, 2); print "7 ", scalar(@l), " $sc $n\n";
+my @a = (1, 2); $_ *= 10 for ($t ? (@a) : ()); my @b = (5); sub inc { $_++ for @_ } inc($t ? (@a, @b) : ()); print "8 @a @b\n";
+my %e = map {( $_ => 1 )} ( $t ? ( ref [] eq 'ARRAY' ? @{ ['x', 'y'] } : 'z' ) : () ); print "9 ", join(",", sort keys %e), "\n";
+PL
+1 1 2 3 | 3 | 1 2
+2 1 2 3 | 1 2 3 | 3 2 1
+3 1 2 3 | 1-2-3
+4 1 2 3 | 1 2 3 | 1 2 3
+5 1 2 3 | 1 2 3
+6 2 b k v | 8 9 7 | L 2 1
+7 3 1 1
+8 11 21 6
+9 x,y
 OUT

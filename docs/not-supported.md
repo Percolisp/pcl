@@ -118,6 +118,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [Bitwise operators on strings: PCL has no used-as-a-number flag](#bitwise-operators-on-strings-pcl-has-no-used-as-a-number-flag) — `"12" & "10"` is 8, perl's is the string "10"; listed 2026-12-06
 * [`use integer` — large shift / overflow edge cases](#use-integer--large-shift--overflow-edge-cases) — pointer into the section above
 * [Hex floating-point literals (`0x1.8p+1`)](#hex-floating-point-literals-0x18p1)
+* [A ternary of two ARRAYS as a list-assignment target is assigned as a scalar (s552c, listed)](#ns-ternary-array-lvalue)
 
 <a id="ns-index-strings"></a>
 ### Strings and Unicode
@@ -4725,6 +4726,20 @@ row, #6693, #6694, #6681); `get.t` 7 rows, then the IO-slot die (#6692 3,
 anonymous-stash die (#6681, #6684); `extension.t` 3 rows (#6683);
 `scalar-values.t` (B's SV classes, listed "B"); `stash-deletion.t` 1 row
 (deleting a child namespace, ns-live-stash-hashes).
+
+<a id="ns-ternary-array-lvalue"></a>
+## A ternary of two ARRAYS as a list-assignment target is assigned as a scalar (s552c, listed)
+
+**Perl behaviour:** `($c ? @a : @b) = (10, 20)` assigns the list to the
+array the condition chooses (the ternary is an lvalue, and with array arms
+the assignment is a LIST assignment).
+
+**PCL behaviour:** the parenthesised ternary is lowered as a SCALAR
+assignment target (the rule that is right for scalar arms, `($c ? $x : $y)
+= V`), so the chosen array is left unchanged -- probed perl 5.40.3:
+`our @a = (1, 2); ($c ? @a : @b) = (10, 20)` gives `[10 20]`, PCL `[1 2]`.
+The ordinary spelling `@{ $c ? \@a : \@b } = LIST` is right.  Listed (rare:
+met in no sample), task #6689.
 
 <a id="ns-eval-multi-package"></a> <!-- RETIRED -->
 ## String eval with multiple package sections  [RESOLVED s551e, task #6306]

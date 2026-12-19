@@ -4031,6 +4031,25 @@ value is passed on as arguments (`sub as (@) { parent => @_ }`, then
 (if *wantarray* (p-flatten-args (list list "parent" @_)) (progn "parent" @_))
 ```
 
+**A ternary ARM and a short-circuit RIGHT operand in LIST context are FLAT
+lists (normative, s552c, task #6680).**  The same rule for the two
+value-transparent wrappers: `$c ? (LIST) : (LIST)` and `X && (LIST)` / `X
+|| (LIST)` / `X // (LIST)` hand their operand on unchanged to whatever
+consumes it -- a call's arguments, `join`, `map`, `push`, `print` -- and
+those spread ONE level.  So a parenthesised operand whose elements are not
+all provably one scalar is `(p-flatten-args (list list …))` (gen_comma_form's
+rule, through ONE helper, `_flat_list_operand_form`), never the `(vector @a
+@b)` list temp the paren list lowers to elsewhere (right only where the
+consumer flattens deeply: a list assignment, `foreach`): `join " ", $c ?
+(@a, @b) : ()` joined `ARRAY(0x..)`s, and `for ($c ? (@a) : ())` aliased
+nothing.  An operand of provable scalars stays a vector; SCALAR and INHERIT
+contexts are untouched (the comma operator's last element; the tail's own
+`*wantarray*` dispatch):
+
+```lisp
+(p-join " " (p-if $c (p-flatten-args (list list @a @b)) (vector)))
+```
+
 **A CORE BUILTIN before `->` is a CALL (normative, s518e, task #3401).**
 `caller->isa("X")`, `time->m`: perl's keyword wins over a class name, so the
 invocant is the builtin's SCALAR value, `(p-scalar-ctx (p-caller))`; a

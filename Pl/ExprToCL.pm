@@ -2041,6 +2041,10 @@ sub gen_binary_op_form {
   my $right = $SHORT_CIRCUIT_OP{$op}
             ? $self->_rvalue_form(sub { $self->gen_node_form($kids->[1]) })
             : $self->gen_node_form($kids->[1]);
+  # The right operand IS the operator's value: a flat list (#6680).
+  $right = $self->_flat_list_operand_form($kids->[1],
+                                          $self->expr_o->get_node_context($node_id), $right)
+    if $SHORT_CIRCUIT_OP{$op} && defined $node_id;
 
   # `$s =~ $p` with `use re '/FLAGS'` in force: perl compiles a RUN-TIME
   # pattern with the op's default modifiers too (#4042, probed: `use re '/i';
@@ -4616,10 +4620,30 @@ sub gen_ternary {
   # The CONDITION is a plain read even when the ternary is an lvalue (#5511,
   # _rvalue_form): `\($h{c} ? $x : $y)` creates no `$h{c}`.
   my $cond = $self->_rvalue_form(sub { $self->gen_node_form($kids->[0]) });
-  my $then  = $self->gen_node_form($kids->[1]);
-  my $else  = $self->gen_node_form($kids->[2]);
+  my $then  = $self->_flat_list_operand_form($kids->[1], $ctx, $self->gen_node_form($kids->[1]));
+  my $else  = $self->_flat_list_operand_form($kids->[2], $ctx, $self->gen_node_form($kids->[2]));
 
   return ['p-if', $cond, $then, $else];
+}
+
+# A LIST-context operand that a VALUE-TRANSPARENT wrapper -- a ternary's arm,
+# the right side of `&&` `||` `//` -- hands on unchanged must be a FLAT list
+# (#6680).  A parenthesised list lowers (gen_tree_val_form) to a `(vector ...)`
+# LIST TEMP whose aggregate elements are still unflattened, which is right where
+# the consumer flattens deeply (a list assignment, foreach) and wrong where it
+# spreads one level (a call's arguments, join, map, grep, sort, push, print):
+# `join " ", $c ? (@a, @b) : ()` joined ARRAY(0x..)s.  The flattening rule is
+# gen_comma_form's LIST arm: a list whose every element is provably one scalar
+# stays a vector, any other goes through p-flatten-args.
+sub _flat_list_operand_form {
+  my ($self, $node_id, $ctx, $form) = @_;
+  return $form if !defined $ctx || $ctx != LIST_CTX;
+  return $form if ref($form) ne 'ARRAY' || @$form < 2 || ref($form->[0]) || $form->[0] ne 'vector';
+  my $node = $self->expr_o->get_a_node($node_id);
+  return $form if !$self->expr_o->is_internal_node_type($node) || ($node->{type} // '') ne 'tree_val';
+  my $kids = $self->expr_o->get_node_children($node_id);
+  return $form if !grep { !$self->_node_is_definitely_scalar($_) } @$kids;
+  return ['p-flatten-args', ['list', 'list', @$form[1 .. $#$form]]];
 }
 
 
