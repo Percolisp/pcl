@@ -1,0 +1,15 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FOUND BY the runtime part of the scaling review (s552s, #6590; docs/scaling-review-s552.md section 6, F12): the map's data-test-* cells (the test harness on a big structure).  Opus 5.5 agent, worktree agent-a14550cbc06272b56.\n\nTHE MEASUREMENT (R = the compiled run's CPU; shared box):\n  data-test-explain   `my @a = map { { k => $_ } } 1 .. N; my @e = explain(\\@a)`\n      N 5k/10k/20k/40k:  PCL 0.09/0.24/0.81/2.48 s (k 1.71)   perl 0.10/0.10/0.14/0.26   (ratio 0.9 -> 9.5)\n  its twins are fine: data-test-is-deeply (N hash refs compared, PCL 0.3-0.4x perl), data-test-many-oks (N ok, 0.1-0.2x perl).\n\nSAMPLED (sb-sprof at the largest size): `sb-kernel:%assoc-eq` 91.6 % self; `%dumper-value` / `%dumper-array` 98 % inclusive.\n\nREAD (cl/pcl-test.lisp): `*dumper-seen*` (1454) is an ALIST of ref identity -> the $VAR1 path it was first printed at (for a cycle or a shared ref); `%dumper-value` (1529) `assoc`s every reference against it and pushes each new one: O(references) per reference.  Perl's Data::Dumper keeps a hash (`$s->{seen}`).\n\nPROPOSED FIX (cl/pcl-test.lisp, a few lines): an `eq` hash table bound per explain call (`(let ((*dumper-seen* (make-hash-table :test 'eq))) ...)` at 1547), gethash / setf gethash in %dumper-value.\nWHAT COULD BREAK: the back-reference output (`$VAR1->[0]` paths) for a cycle or a shared ref -- the same answers, a different container; nothing else reads *dumper-seen*.\nTHE BARS: data-test-explain linear (k <= 1.3); the gate (Pl/t rows on explain / diag); the companion and CPAN-board files that explain (one-file runs of the ones the batch names).\n\nREAL PROGRAMS (section 6.3, a text scan; files / sites): `explain` -- CPAN-D 2,137 / 3,489, CPAN-R 31 / 57, PWC-A 14 / 17.\n",
+   "found_by" : "census",
+   "frequency" : "rare",
+   "frequency_reason" : "explain is common in tests (a text scan: CPAN-D 2,137 files / 3,489 sites, CPAN-R 31 / 57) but on small structures, and mostly on the failure path (`diag explain`); the cost needs thousands of references in one dump (40,000: 2.5 s)",
+   "id" : 6790,
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "LOUD (time): Test::More's `explain` (cl/pcl-test.lisp's Dumper) keeps the references it has printed in an ALIST and looks each new one up in it -- QUADRATIC in the references of the structure (40,000 hash refs 2.5 s, perl 0.26 s) (the scaling review s552s F12)",
+   "triage" : "in",
+   "triage_reason" : "a test that explains a large structure runs quadratically in its references where perl is linear; the output is right, the time is not"
+}

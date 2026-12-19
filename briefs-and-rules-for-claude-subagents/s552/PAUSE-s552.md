@@ -691,3 +691,8 @@
   arm-carrying sites, 182 bytes at an array assignment), a generated-code-shape question for the owner.
 * s552s interim: #6780 - #6788 filed (the `\G` lexer #6787, partial string writes #6780, `keys` in scalar position
   #6785 first); #6782 is the code generator's.  The map's I/O, retention and require legs are still to come.
+
+## 22:45  CORRECTION (the owner): #6880 is NOT the meta review
+* The periodic meta review asks whether we WORK the right way; it stays due in s553, its own piece.  #6880 asks
+  whether the PROJECT is reachable (the five questions).  I had filed it as the meta review "widened": wrong.  The
+  task, the memory line and this note are corrected; two reviews, neither replaces the other.
