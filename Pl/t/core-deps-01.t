@@ -211,6 +211,7 @@ is_deeply(\%flag, {}, "no test file imports an installed-but-non-core module wit
         'Clone'         => 'a CPAN module: perl does not ship it',
         'Try::Tiny'     => 'a CPAN module: perl does not ship it',
         'B::Hooks::EndOfScope' => 'a CPAN module: perl does not ship it',
+        'Package::Stash::PP' => 'a CPAN module: perl does not ship it',
         'PerlIO::Layer' => "part of perl's PerlIO core: no file and no \$VERSION in perl",
         'PCL::'         => "PCL's own namespace (the facts overlays, lib/PCL/Facts/)",
     );

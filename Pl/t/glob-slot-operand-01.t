@@ -59,7 +59,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 9;
+plan tests => 10;
 
 sub write_pl {
     my ($code) = @_;
@@ -210,4 +210,17 @@ my $g = gensym; my $v = *{$g}{SCALAR}; print "2 ", ref($v), " [", (defined $$v ?
 print "3 [", join("][", map { defined *main::gso_empty{$_} ? "def" : "undef" } qw(ARRAY HASH CODE)), "]\n";
 my $s = *main::gso_fresh{SCALAR}; $$s = 9; print "4 ", ${"main::gso_fresh"}, " ", (*main::gso_same{SCALAR} == *main::gso_same{SCALAR} ? "same" : "diff"), "\n";
 open my $fh, "<", "/etc/passwd" or die; print "5 ", ref(*$fh{SCALAR}), " ", ref(*STDOUT{SCALAR}), "\n";
+PL
+
+# ---- s552c: the SCALAR slot's reference is made by p-backslash, so it stays a
+# reference when a sub RETURNS it -- it was a plain box-in-box and the frame
+# exit unboxed it to the VALUE (Package::Stash's get_symbol('$x') read "pkgvar").
+both_agree(<<'PL', 's552c *NAME{SCALAR} returned from a sub is still a SCALAR ref');
+package GsoP; our $both = "pv"; sub both { 1 }
+package main; no strict "refs";
+sub slot { my ($n, $s) = @_; return *{"GsoP::$n"}{$s} }
+sub tail { *{"GsoP::both"}{SCALAR} }
+my $r = slot("both", "SCALAR"); print "1 ", ref($r), " ", $$r, "\n";
+print "2 ", ref(tail()), " ", ref(slot("never", "SCALAR")), "\n";
+use strict; my $w = slot("both", "SCALAR"); $$w = "set"; print "3 $GsoP::both\n";
 PL

@@ -32,7 +32,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 20;
+plan tests => 22;
 
 sub run_cl {
     my ($code, $form) = @_;    # FORM: Lisp run after the program (a mechanism row)
@@ -155,6 +155,41 @@ print exists $Q::{ISA} ? "exists" : "gone", " ", scalar(@Q::ISA), "\n";
 print "end\n";
 EOF
     "gone\nundef\nr=1 top=1\ny\nGLOB *main::y\n1 2\ngone\nP::meth\nno-method\ngone 1\nend\n");
+
+# s552c (Package::Stash remove_symbol, namespace::clean re-adds a cleaned
+# name's other slots so): a glob install of a REFERENCE after the delete puts
+# the name back.  The CODE arm did (%p-note-sub-install); the SCALAR / ARRAY /
+# HASH arms left the mark, so the name stayed out of the view, `exists` and a
+# symbolic read (cl/pcl-runtime.lisp %p-glob-var-slot-symbol).  The base
+# answers a1=0 h1=0 s1=0 and lists only a2 c1 h2.  perl 5.40.3's output.
+test_cl('#3691 / s552c: a glob install of a reference after a stash delete puts the name back', <<'EOF',
+no strict 'refs';
+@Foo::a1 = (1); %Foo::h1 = (a => 1); $Foo::s1 = 1; sub Foo::c1 { 1 }
+for my $n (qw(a1 h1 s1 c1)) { delete $Foo::{$n} }
+*{"Foo::a1"} = [5]; *{"Foo::h1"} = { b => 2 }; *{"Foo::s1"} = \7; *{"Foo::c1"} = sub { 2 };
+*{"Foo::a2"} = [5]; *{"Foo::h2"} = { b => 2 };
+print join(" ", map { "$_=" . (exists $Foo::{$_} ? 1 : 0) } qw(a1 h1 s1 c1 a2 h2)), "\n";
+print join(" ", sort grep { /\d/ } keys %Foo::), "\n";
+print "${\"Foo::s1\"} @{\"Foo::a1\"} ${\"Foo::h1\"}{b}\n";
+EOF
+    "a1=1 h1=1 s1=1 c1=1 a2=1 h2=1\na1 a2 c1 h1 h2 s1\n7 5 2\n");
+
+# ... and the row that must NOT move (the reviewing session, s552c): a name that had a SUB and
+# variables, deleted, then its variable slots put back by reference -- namespace::clean's own restore
+# path -- leaves the sub GONE to every run-time lookup (can, a symbolic defined, a method call, `exists`
+# compiled later by a string eval).  The un-mark is per SLOT.  perl 5.40.3's output.
+test_cl('#3691 / s552c: putting the variable slots of a deleted name back does not bring its sub back', <<'EOF',
+no strict 'refs';
+package P; our $f = 'sv'; our @f = (1, 2); our %f = (k => 'v'); sub f { 'sub' }
+package main;
+my ($s, $a, $h) = (\$P::f, \@P::f, \%P::f);
+delete $P::{f};
+*{"P::f"} = $s; *{"P::f"} = $a; *{"P::f"} = $h;
+print P->can('f') ? "can" : "gone", " ", defined &{"P::f"} ? "def" : "gone", " ",
+      (eval { P->f; 1 } ? "called" : "nomethod"), " ", (eval 'exists &P::f' ? "exists" : "gone"), "\n";
+print ${"P::f"}, " ", scalar(@{"P::f"}), " ", ${"P::f"}{k}, " ", (exists $P::{f} ? "key" : "nokey"), "\n";
+EOF
+    "gone gone nomethod gone\nsv 2 v key\n");
 
 test_pcl('#3691: a delete inside a sub, then top-level reads', <<'EOF',
 our $x = 1; sub r { $x }

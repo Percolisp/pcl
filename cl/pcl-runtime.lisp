@@ -39470,6 +39470,18 @@ would consume, so it dies naming the stream (rule 12)."
    caller skips the assignment for :none (an undef RHS assigns nothing)."
   (if (%p-glob-rhs-self-p rhs ss) :none (%p-glob-rhs-slot-kind rhs)))
 
+(declaim (inline %p-glob-var-slot-symbol))
+(defun %p-glob-var-slot-symbol (pkg sigil uname)
+  "The SIGIL (\"$\" \"@\" \"%\") variable symbol of *PKG::UNAME (UNAME already
+   inverted) that a glob install of a reference writes: interned, and a stash
+   delete's mark on it dropped (#3691) -- the install puts the name back in
+   the stash, as perl's makes a new glob there (%p-stash-live-sym's CREATE
+   rule; the CODE arm gets the same from %p-note-sub-install).  Without it
+   `delete $P::{x}; *{\"P::x\"} = \@new` left x out of `keys %P::`, `exists`
+   and a symbolic read: Package::Stash's remove_symbol and namespace::clean
+   re-add a name's other slots exactly so (s552c)."
+  (%p-stash-live-sym (intern (%p-slot-name sigil uname) pkg) t))
+
 (defun %p-glob-assign-slots (pkg uname rhs)
   "Assign RHS to the appropriate slot of typeglob (PKG package-object, UNAME
    already-upcased name string).  Dispatch is by type of the unwrapped RHS —
@@ -39494,18 +39506,15 @@ would consume, so it dies naming the stream (rule 12)."
       ;; *foo = \$scalar — SCALAR slot (inner is the p-box = the variable itself)
       ((p-box-p inner)
        (%p-glob-overload-entry pkg uname inner)
-       (setf (symbol-value (intern (%p-slot-name "$" uname) pkg))
-             inner))
+       (setf (symbol-value (%p-glob-var-slot-symbol pkg "$" uname)) inner))
 
       ;; *foo = \@array — ARRAY slot (inner is the adjustable vector)
       ((and (vectorp inner) (adjustable-array-p inner))
-       (setf (symbol-value (intern (%p-slot-name "@" uname) pkg))
-             inner))
+       (setf (symbol-value (%p-glob-var-slot-symbol pkg "@" uname)) inner))
 
       ;; *foo = \%hash — HASH slot (inner is the hash-table)
       ((hash-table-p inner)
-       (setf (symbol-value (intern (%p-slot-name "%" uname) pkg))
-             inner))
+       (setf (symbol-value (%p-glob-var-slot-symbol pkg "%" uname)) inner))
 
       ;; *foo = $fh (a lexical handle: PCL's spelling of perl's glob REF,
       ;; %p-handle-payload-p) -- the handle becomes foo's IO slot, so `local
@@ -40156,7 +40165,9 @@ would consume, so it dies naming the stream (rule 12)."
         ((string= slot-s "SCALAR")
          (let ((sym (find-sym "$")))
            (unless (boundp sym) (setf (symbol-value sym) (make-p-box nil)))
-           (make-p-box (symbol-value sym))))
+           ;; THE reference maker (s552c): a plain box-in-box lacked is-ref, so the
+           ;; reference was unboxed to the VALUE on its way out of a sub.
+           (p-backslash (symbol-value sym))))
         ;; ARRAY/HASH return \@foo / \%foo — a reference (box containing the
         ;; vector / hash-table).  A slot a glob CLEAR removed reads as ABSENT
         ;; while its container is still the registered empty one (task #1117):

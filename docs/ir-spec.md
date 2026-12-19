@@ -5796,7 +5796,11 @@ var ⇒ plain lexical binding, no localization at all).
   misses -- `our $x = 1; delete $::{x}; print exists $::{x} ? 1 : 0, $x`
   prints `01`; `delete` returns the glob.  A symbolic WRITE after the delete
   un-marks the name and shares the old cell (perl: a new variable;
-  not-supported.md).  Every delete spelling
+  not-supported.md).  A glob install of a REFERENCE after the delete
+  (`*{"P::x"} = \@new`, `\%h`, `\$s`) un-marks the slot it writes and puts
+  the new container there (`%p-glob-var-slot-symbol`, s552c) -- the name is
+  back in the stash, as after a CODE install; the other two slots stay
+  marked.  Every delete spelling
   reaches `p-delete`; deleting a SUB marks `pl-n` the same way (s531a,
   #3831), never unbinding it: a call COMPILED before the delete keeps reaching
   the sub (perl's op holds the glob -- YAML::Tiny deletes its imported
@@ -7070,7 +7074,10 @@ slot of every glob -- for a name nothing mentioned, a `Symbol::gensym` glob
 and a lexical handle's glob alike; `*x{ARRAY}` / `*x{HASH}` / `*x{CODE}`
 answer undef until used, as in perl.  Example: `ref(*main::never{SCALAR})`
 is `SCALAR`, and `${ *{gensym()}{SCALAR} }` is undef rather than a dereference
-of undef (YAML::PP's represent_glob reads every slot that way).
+of undef (YAML::PP's represent_glob reads every slot that way).  The reference is
+made by `p-backslash` (s552c), so it is a reference wherever it goes: returned
+from a sub (`sub s { *{"P::x"}{SCALAR} }`) it stays one -- it was unboxed to
+the VALUE on its way out, and Package::Stash's `get_symbol('$x')` read a string.
 
 *Boundary (accepted, probed):* perl's `*! = *src` REPLACES the glob, so
 afterwards `$!` is `src`'s plain scalar and the magic is gone; PCL's plain

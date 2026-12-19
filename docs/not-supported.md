@@ -202,12 +202,14 @@ The handful most likely to matter to a program that is otherwise portable:
 * [A typeglob VALUE called as code, and the value of a glob assignment (s547a, listed)](#ns-glob-value-ops)
 * [`\&$x` of an UNDEF `$x` makes no `&main::` stub (s550b, listed)](#ns-undef-code-stub)
 * [A required file with no `package` statement is compiled in `main`, not in the caller's package (s551e, listed)](#ns-require-caller-package)
+* [`Package::Stash`: PCL's own pure-Perl backend, and the answers it cannot make exact (s552c, listed)](#ns-package-stash-pp)
 
 <a id="ns-index-compile-model"></a>
 ### The compile model, `eval` and pragmas
 
 * [Context propagation into string eval](#context-propagation-into-string-eval)
 * [String eval with multiple package sections — RESOLVED s551e](#ns-eval-multi-package)
+* [A scope-end hook runs when the FILE has compiled, not when its block has (`B::Hooks::EndOfScope`, s552c)](#ns-scope-end-is-unit-end)
 * [String eval ending in an unconvertible declaration](#string-eval-ending-in-an-unconvertible-declaration)
 * [A generated form too large to compile: a top-level form above 64k characters that cannot be split, a sub body above 600k](#a-generated-form-too-large-to-compile-a-top-level-form-above-64k-characters-that-cannot-be-split-a-sub-body-above-600k)
 * [Pathological expression nesting depth (≥ ~10k) — DEFERRED](#pathological-expression-nesting-depth--10k--deferred--revisit-after-release-1)
@@ -251,6 +253,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [A bareword in a `use` line's OWN import list that the line imports is called there (s552a, listed)](#ns-use-list-barewords)
 * [PerlIO layer stacks and `PerlIO::get_layers`](#perlio-layer-stacks-and-perlioget_layers)
 * [`Hash::Util` bucket statistics](#hashutil-bucket-statistics)
+* [Field hashes keep their entries after the key object is gone (`Hash::Util::FieldHash`, s552c)](#ns-fieldhash-no-gc)
 * [`${^MAX_NESTED_EVAL_BEGIN_BLOCKS}`](#max_nested_eval_begin_blocks)
 * [`use English` — everything works except `@ARG` inside a sub](#use-english--everything-works-except-arg-inside-a-sub)
 * [`%SIG`](#sig)
@@ -485,7 +488,13 @@ the s522 ruling, task #1510 / #3511 / #3321):
   symbols deleted, so code that names them keeps its cells (perl's pinned
   glob) while the stash view, `exists`, a symbolic read `${"Pkg::x"}` and
   every `@ISA` reader (`isa`, method resolution) miss them, and `delete`
-  returns the glob.
+  returns the glob.  A glob install of a REFERENCE under the name afterwards
+  (`*{"Pkg::x"} = \@new` -- how Package::Stash's `remove_symbol` and
+  namespace::clean put a name's other slots back) returns the name to the
+  stash, as a CODE install always did (s552c); code compiled before the
+  delete then sees the new container where perl's pinned glob keeps the old.
+  A by-name SLOT read `*{"Pkg::x"}{HASH}` of a deleted name still finds the
+  old container (listed, #6682).
 * **A glob value made just before the delete keeps the glob** (s551c,
   #6521): `my $r = \*{"Symbol::GENn"}; delete $Symbol::{GENn}` -- the
   Symbol::gensym idiom under every IO::Handle / IO::Socket object -- hands
@@ -540,6 +549,9 @@ the #3695 probe table, `scratch` of s548a):
   false although main imported it (method lookup skips an inherited name);
 * a name `use subs` declares answers `defined &NAME` true (perl: false, it
   is a stub until a body is defined);
+* (s552c, Package-Stash's own t/basic.t) no `BEGIN` key: perl keeps one in a
+  package that compiled a BEGIN block or a `use`; PCL's BEGIN leaves no sub
+  behind (#6694);
 * (s550a, the #6311 probe table) the NAMESPACES perl's `%main::` holds from
   the start or that a pragma or a module PCL implements in its runtime makes
   are no keys -- `CORE::`, `Internals::`, `UNIVERSAL::`, `utf8::`, `re::`,
@@ -4621,7 +4633,7 @@ compiles (a BEGIN or a `use` in its text) runs at the end of the unit
 compiling around the eval, or not at all when that is the run phase (perl:
 at the end of the eval's compile -- the eval's UNITCHECK blocks do not run
 either, #174).  `B::Hooks::EndOfScope::PP` / `::XS` are not provided (no
-code but their own tests names them).
+code but their own tests names them).  Task #6685.
 
 <a id="ns-fieldhash-no-gc"></a>
 ## Field hashes keep their entries after the key object is gone (`Hash::Util::FieldHash`)
@@ -4642,7 +4654,7 @@ so an entry is never found under a new object; but nothing deletes it when the o
 that keys a long-lived field hash by many short-lived objects keeps their
 entries for good (a leak).  Probed perl 5.40.3:
 `fieldhash my %h; { my $o = {}; $h{$o} = 1 } print scalar keys %h` is 0,
-PCL 1.  Threads are not supported, so the clone rule has no case.
+PCL 1.  Threads are not supported, so the clone rule has no case.  Task #6686.
 
 Listed known divergences found by the s552c probe table (rare; they hold
 for every tied hash, a field hash included, perl 5.40.3 vs PCL): `local
@@ -4653,7 +4665,66 @@ is kept as its string when no `tie %...` appears in the file (the
 raw-numeric B-regime freeze, docs/raw-numeric-verdict.md) -- a hash tied by
 a called sub (`fieldhash my %h; my $k = []; $h{$k} = 1`) then stores under
 `ARRAY(0x..)`.  A key that is a sub's argument, or is used any other way
-(returned, a method called on it), is the reference.
+(returned, a method called on it), is the reference.  Task #6687.
+
+<a id="ns-package-stash-pp"></a>
+## `Package::Stash`: PCL's own pure-Perl backend, and the answers it cannot make exact (s552c, listed)
+
+**Perl behaviour:** Package::Stash (CPAN; namespace::clean's one way into the
+symbol table) manipulates a package's symbol table through an XS backend or
+the pure-Perl `Package::Stash::PP`, which aliases a scratch stash to the
+package's (`local *__ANON__:: = $namespace`), reads the glob back out of the
+stash hash, and asks `B` which slots a glob has.
+
+**PCL behaviour (s552c, task #6634):** PCL's stash hashes are views, not the
+symbol table (ns-live-stash-hashes), so the CPAN backend's `add_symbol`,
+`get_or_add_symbol` and `list_all_symbols('SCALAR')` died, and namespace::clean,
+which adds a symbol on every import, could not load.  PCL ships its own
+`Package::Stash::PP` (`lib/Package/Stash/PP.pm`, a must-win shim written
+from the module's documentation); the real `Package::Stash` front and
+Module::Implementation still load and pick it.  It speaks symbolic
+references -- `*{"P::n"}{SLOT}`, `*{"P::n"} = REF`, `delete ${"P::"}{n}`,
+`keys %{"P::"}` -- which PCL answers from the package itself.  `new`,
+`name`, `namespace`, `add_symbol`, `get_symbol`, `get_or_add_symbol`,
+`has_symbol`, `remove_glob`, `remove_symbol`, `list_all_symbols` and
+`get_all_symbols` answer as perl's for code, arrays, hashes and the IO slot,
+and for scalars as below.  What differs, each listed with its task:
+
+* `has_symbol('$x')` and `list_all_symbols('SCALAR')` answer "the package
+  scalar holds a DEFINED value"; perl answers "the glob has a scalar slot"
+  (true for a declared undef `our $x`, and for a name the compiled source
+  mentions as `$P::x`).  #6681.
+* `remove_glob` / `remove_symbol` of a name that is BOTH a sub and a package
+  variable removes the sub; a symbolic `${"P::n"}` read afterwards still finds
+  the variable (perl: undef); and after `remove_symbol('%x')` (or `@x`, `$x`)
+  `has_symbol` and `*{"P::x"}{HASH}` still find the removed container.  #6682.
+* `namespace` returns the stash VIEW: a store through it is lost.  #6683.
+* An anonymous stash (`new` with a hash reference) and `add_symbol` of an IO
+  slot with no value die naming the call (`Symbol::geniosym` answers undef
+  under PCL).  #6684.
+* `*x{IO}` is a GLOB reference under PCL (perl: an IO::File object), so
+  `add_symbol` refuses it as an IO value and `remove_symbol` of another slot
+  of a name whose glob holds a filehandle dies.  #6693.
+* A package variable the file names LATER already exists at BEGIN time
+  (`get_symbol('%foo')` in a BEGIN before `%P::foo;` answers a hash; perl
+  undef): PCL declares a unit's package variables before its BEGIN blocks
+  run.  #6692.
+
+namespace::clean asks `has_symbol` only for a code slot and its
+`%__NAMESPACE_CLEAN_STORAGE`, and decides what to restore after a
+`remove_glob` with `get_symbol`, so none of these is seen through it.
+
+Measured (s552c): Package-Stash-0.40's own tests, confined, one file at a
+time, perl 5.40.3 beside PCL.  18 of its 27 files answer as perl's (five
+skip in both: the anonymous-stash and XS files; `zzz-check-breaks.t` dies
+alike in both, a module absent).  `warnings-taint.t` is perl's own death in
+that runner (`-T` on the `#!` line).  The 8 that differ, by cause:
+`basic.t` and `impl-selection/basic-pp.t` 9 rows each (#6682 6 and an extra
+row, #6693, #6694, #6681); `get.t` 7 rows, then the IO-slot die (#6692 3,
+#6684 / #6693 4); `io.t` dies after 2 (#6693); `edge-cases.t` 1 row, then the
+anonymous-stash die (#6681, #6684); `extension.t` 3 rows (#6683);
+`scalar-values.t` (B's SV classes, listed "B"); `stash-deletion.t` 1 row
+(deleting a child namespace, ns-live-stash-hashes).
 
 <a id="ns-eval-multi-package"></a> <!-- RETIRED -->
 ## String eval with multiple package sections  [RESOLVED s551e, task #6306]
@@ -4730,7 +4801,10 @@ A text with no run-time statement at all is the empty list / undef in both:
 undef (s550e, task #6403: it used to answer the symbol of a head form).  A
 text with a run-time statement BEFORE a compile-time tail answers that
 statement's value in both contexts; `my ...; package NAME;` at the end
-answers the empty list.  `8; package Foo;` (a refusal until s551e,
+answers the empty list.  A text with a `package NAME;` statement whose
+run-time statements are followed by a named sub (`package Q1; my $x = 5;
+sub a { 1 }`) answers undef in scalar context (perl: 5; s552c, #6688).
+`8; package Foo;` (a refusal until s551e,
 [ns-eval-multi-package](#ns-eval-multi-package)) answers "Foo": the
 listed [ns-block-ends-in-package](#ns-block-ends-in-package).
 
@@ -6176,6 +6250,10 @@ things stay different from perl:
   import with an external effect (printing, a file, a lock) does it twice.
   Probed s545b: a module that says `use Dup;` where Dup's import prints through
   a dup of STDOUT prints twice on the first run, once on every later run.
+  The same pass leaves the module's imports in place before its load, so
+  namespace::clean (s552c) on that one run also removes a function the module
+  imports AFTER its `use namespace::clean`: a call to it as a METHOD (or a `can`)
+  finds nothing on the first run and works on every later run (task #6690).
   Owner: #2702.
 * **A program that never ends in an ordinary way is never cached.**  The build
   runs only at an ordinary exit: the end of the program, `exit N`, or an
