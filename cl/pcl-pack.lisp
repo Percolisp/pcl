@@ -2285,8 +2285,11 @@
                                                                           $sig
                                                                           (p-if $be
                                                                             1
-                                                                            (vector
-                                                                              (p-if $le 0 $dbe)))))))
+                                                                            (p-flatten-args
+                                                                              (list
+                                                                                (p-if $le
+                                                                                  0
+                                                                                  $dbe))))))))
                                                                   (p-if
                                                                     (p-|| (p-str-eq $ch "A")
                                                                       (p-str-eq $ch "a"))
@@ -2374,8 +2377,11 @@
                                                                           $sig
                                                                           (p-if $be
                                                                             1
-                                                                            (vector
-                                                                              (p-if $le 0 $dbe)))))))
+                                                                            (p-flatten-args
+                                                                              (list
+                                                                                (p-if $le
+                                                                                  0
+                                                                                  $dbe))))))))
                                                                   (p-if
                                                                     (p-|| (p-str-eq $ch "A")
                                                                       (p-str-eq $ch "a"))
@@ -2497,10 +2503,11 @@
                                                                             $sig
                                                                             (p-if $be
                                                                               1
-                                                                              (vector
-                                                                                (p-if $le
-                                                                                  0
-                                                                                  $dbe)))))))
+                                                                              (p-flatten-args
+                                                                                (list
+                                                                                  (p-if $le
+                                                                                    0
+                                                                                    $dbe))))))))
                                                                     (p-if (p-str-eq $ch "w")
                                                                       (progn (p-line 552)
                                                                         (p-let
