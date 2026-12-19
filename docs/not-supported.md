@@ -6507,7 +6507,7 @@ Measured s552b: the one rename (`_rename_binding`) reaches the brace (the
 binder records it, `via brace`), so with the `brace-deref` refusal taken out
 of the two blockers the shapes probed (`${x}`, `$#{a}`, `${a}[1]`, `@{a}[0,2]`,
 `%{h}`, `${h}{b}`) all answer as perl; taking it out is a change to the state,
-exception and re-read renames too, not made here.
+exception and re-read renames too, not made here (#6662).
 
 <a id="ns-qualified-beside-lexical"></a>
 ## `${main::x}` beside a same-named lexical, and `$main::x` after `our $x; my $x` in one scope, read the lexical (s552b, listed)
@@ -6517,7 +6517,7 @@ exception and re-read renames too, not made here.
 renamed); `our $x = "g"; my $x = 2; print $main::x` (the `my` re-declaring an
 `our` of the SAME scope) is `g` in perl, `2` in PCL.  `$main::x` inside the
 sub, and the same with the `my` in an inner block, are right.  Found by a
-probe beside #6643; rare spellings.
+probe beside #6643; rare spellings (#6663).
 
 <a id="ns-my-init-reads-inner"></a>
 ## `my @x = ($x[0])` in an inner block reads the NEW `@x` (s552b, listed)
@@ -6526,7 +6526,7 @@ perl's `my` is visible only AFTER its statement, so `my @x = (5); { my @x =
 ($x[0], 1); print "<@x>" }` prints `<5 1>`; PCL's inner declaration's
 initialiser reads the new, empty `@x` (`< 1>`).  The scalar spelling (`my $x = $x + 1`) and
 a re-read of the whole array (`my @a = (@a, 1)`) are right (#2631, #4642).
-Found by a probe beside #6620 (s552b); differs on the base too; rare.
+Found by a probe beside #6620 (s552b); differs on the base too; rare (#6665).
 
 <a id="ns-list-refgen-deref"></a>
 ## `\(@$ar)` -- a reference to each element of a dereferenced array -- is one reference to the array (s552b, listed)
@@ -6535,7 +6535,7 @@ Found by a probe beside #6620 (s552b); differs on the base too; rare.
 gives two SCALAR references); PCL gives ONE reference to the array, as `\@$ar`
 would (the same under `local @a = \(@$ar)`).  `\(@a)` of a named array and
 `map { \$_ } @$ar` are right.  Found by a probe beside #6620 (s552b); differs
-on the base too; rare.
+on the base too; rare (#6664).
 
 <a id="ns-use-version-filetest"></a>
 ## `use MODULE VERSION -X`: a one-letter file test after the version is a string (s552b, listed; #6661)
