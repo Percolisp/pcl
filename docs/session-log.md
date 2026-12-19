@@ -2,7 +2,7 @@
 
 Append new entries at the top. One section per session.
 
-## Session s552c (Opus agent, 2026-12-19, launched by the reviewing session s552) -- THE namespace::clean LOAD CHAIN, the head of the CPAN-D census (#6634): an end-of-compile queue with B::Hooks::EndOfScope over it (member 1; #6645 by the prototype skip's own premise), Hash::Util::FieldHash in plain Perl (member 2), `goto &f` from an anonymous sub (member 3, #6600), a run statement before `__END__` (member 4, #6622), Package::Stash's backend over symbolic refs (member 5) the ternary-arm flat list found on its path (member 5b, #6680) and the no-strict bareword in every value position (member 6, #6695); generation v2-20700; rebased onto 928daf3d (MAIN-READY-151) and c1609525
+## Session s552c (Opus agent, 2026-12-19, launched by the reviewing session s552) -- THE namespace::clean LOAD CHAIN, the head of the CPAN-D census (#6634): an end-of-compile queue with B::Hooks::EndOfScope over it (member 1; #6645 by the prototype skip's own premise), Hash::Util::FieldHash in plain Perl (member 2), `goto &f` from an anonymous sub (member 3, #6600), a run statement before `__END__` (member 4, #6622), Package::Stash's backend over symbolic refs (member 5) the ternary-arm flat list found on its path (member 5b, #6680) and the no-strict bareword in every value position (member 6, #6695); generation v2-20700; rebased onto 928daf3d (MAIN-READY-151), c1609525 and 239f0b89
 
 **Member 1 (#6634, #6645): the end-of-compile queue and B::Hooks::EndOfScope.**  ONE runtime primitive,
 `builtin::queue_end_of_compile(CODE)`, over `*p-end-of-compile-hooks*`: a `(HOOKS . OUTER)` cons that `%p-load-unit`
@@ -15,7 +15,7 @@ of the FILE, not of the innermost block (ns-scope-end-is-unit-end, #6685).  #664
 `B::` module by name (a Session-49 cost list "with no prototypes affecting codegen"), so the first commit carried a
 facts overlay.  Measured, the wide fix ("never skip a module PCL ships") costs +22 % of a warm transpile of a
 20-line Carp + IO::Handle file and +100 % cold (Carp's walk pays the proto cache's first use per process) -> #6691,
-not kept.  KEPT (f0240f15): a shim that DECLARES A PROTOTYPE is never skipped (`shim_declares_prototypes`, the
+not kept.  KEPT (8378cd30): a shim that DECLARES A PROTOTYPE is never skipped (`shim_declares_prototypes`, the
 skip's premise read from the data): File::Glob and B::Hooks::EndOfScope are walked, the B::Hooks overlay is gone,
 File::Glob's stays as #6691's duplicate.  Its bars as a name-resolution change, re-taken on d2b5f0da (s552a's `%_module_how` kept: a shim that declares a prototype is walked AND recorded as a shim; s552a's ask flag asks none of the four shims): corpus-diff identical (111 files), gate-SET 0 diff lines over 638 files, lib 52 of 52 SAME, transpile time head vs narrowing over five files cold and warm -6.3 % .. +0.8 % (noise).
 
@@ -72,29 +72,29 @@ positions + the operators the reviewing session named): = perl but a sub install
 (called, where perl gives the string) and two pre-existing (`Num + 2` is
 #2610's announced `Num(+2)`; `-Num` is the string even under strict, PPI's one-token `-WORD`: #6698).  On the way:
 a lowercase `pipe(rd, wr)` read nothing on the base (the handle slots got strings) and #6501's shape (`print defgh,
-"\n"` of a generated constant) is read now.  corpus-diff vs 2e3d7915: 4 of 111 + 1 shape (defins.t, join.t,
+"\n"` of a generated constant) is read now.  corpus-diff vs e9718120: 4 of 111 + 1 shape (defins.t, join.t,
 lop.t, magic.t, imported-term.pl), every site a strict-off word no sub names -- same values; lib 57 of 57 SAME.
 THE FULL GATE on that tree FAILED: transpile-test-01b row 91 (`*rt = \&real2; print rt . "!\n"`, perl `rt!`) is exactly the run-time row the break table had listed -- an existing gate row is never listed away (the reviewing session).  THE GUARD: the image answers when the word RUNS, perl answered when it was COMPILED, so a glob the UNIT ITSELF assigns in a statement that provably runs at run time -- `*NAME = …`, `*{"PKG::NAME"} = …`, `*{"${pkg}::NAME"} = …`, outside every BEGIN block and every sub body (a body may be called at BEGIN) -- keeps the word's string at member 6's site (`Pl::Parser::run_time_glob_names`, beside glob_sub_alias_stmts, one set per document; positive knowledge, like `not-yet`).  The #6148 sites keep the base's reading (a 0 there means CALL).  Probes perl / 928daf3d / tree (p/m6/gate: r91b, t1 .. t4): = perl but the lone scalar `my $x = rt` (as the base) and a computed NAME `*{"main::$n"} = …` (called; perl and the base give the string: the one line that differs from both -> #6595, SILENT, rare: over 14,435 files 102 units assign a computed-name glob at run time, 4 of them also ask the image for a word, 0 share a name), and a name installed invisibly at BEGIN AND assigned at run time stays the string (as the base); all listed.  Guard rows Pl/t/bareword-call-01.t 65-67 (all three fail on 928daf3d).  The five rows keyed #6695, re-run confined on the final tree: Compress-LZW t/20_objects.t identical (left); the four others moved to their next cause, read by probe -- #6699 (Compress-LZW 01_basic, 10_large: a variable imported in a circular `use` is unaliased on the run that first builds the modules, #6690's mechanism; and the corpus tool's per-file work path makes every CPAN-D / CPAN-R file a first run of the distribution's own modules: rosetta-plan 10c), #6591 (30_options: the 24-bit subtest's 6.7 MB pure-Perl compress passes the clock.  Its cause, by sb-sprof: `vec` and `substr` under `use bytes` scan the WHOLE string for a character above 255 at every call, and a `vec` write copies the string -- quadratic.  It is ordinary: a `vec` sieve of 200,000 takes 61 s against perl's 0.06 s.  Named to the scaling review's runtime part, #6590; not fixed), #6592 (Data-Queue: `use Test::More qw(no_plan)` is read as an import list and drops cmp_ok's prototype).  Cost (bench2, the same method): `my @l = ($i, foo)` 0.348 -> 0.580 s (+67 %), `$x . foo` 0.254 -> 0.485 s (+91 %); one `p-bareword-value` costs ~220 ns and 32 bytes consed, against ~4.5 ns for a string literal (it asks the image at every evaluation and caches nothing).  No-strict code only, and only at sites the static reading cannot place.  A cost flag kept by the s536 rule, #6594, which is ONE DESIGN with #6595: a snapshot of the unit's unplaceable names at the end of its compile phase (`(p-run-compile-phase-blocks)`), not now.
 
 **Bars.**  
-On the tree rebased onto c1609525.  The pre-rebase shas the logs name map as: f0deef71 = 8d66d7c0, 27fc35a3 = 10e39367, f995db7f = a137fb6f.
-- **THE FULL GATE** (`PCLXS_DIR=~/pclxs tools/prove-core -j8 Pl/t/`) on the final tree: **382 files / 13,078 rows, `Result: PASS`** (END rc=0 16:34:52, on 52f18c16 + these records; MAIN-READY-151 had 13,041).
+On the tree rebased onto c1609525, then onto 239f0b89 (memory and task files only).  The pre-rebase shas the logs name map as: f0deef71 = 33d201ee, 27fc35a3 = 996eb7a8, f995db7f = 8e79f66c.
+- **THE FULL GATE** (`PCLXS_DIR=~/pclxs tools/prove-core -j8 Pl/t/`) on the final tree: **382 files / 13,078 rows, `Result: PASS`** (END rc=0 16:34:52, on 52f18c16 + these records, i.e. on c1609525 before the last rebase onto 239f0b89, which moved only the memory index and task files; MAIN-READY-151 had 13,041).
   - On 27fc35a3 it FAILED twice: transpile-test-01b row 91 (member 6; the guard fixes it), and die-exit-status-01.t row 34 under -j8 load (it passed alone, and on the final run: passed).
 - **corpus-diff vs 928daf3d:** 10 of 111 + 2 shapes, every one explained.
   - member 4: anonsub, readline, reset, sprintf, state, magic (part), punct-arrays-glob;
   - member 3: method;
   - member 6: defins, join, lop, magic, imported-term.
-  - SILENT-DROP: "silent drops: 5, unchanged" (the leg alone, END rc=0 16:28:05 on 52f18c16).
+  - SILENT-DROP: "silent drops: 5, unchanged" (the leg alone, END rc=0 16:28:05 on 52f18c16, = 33ee51e4 after the rebase onto 239f0b89).
 - **emission-ab:**
   - 27fc35a3 (before the guard) vs HEAD: perl-tests 111 of 111 SAME; the 155 CPAN-D corpus + closure files whose run-time glob set is non-empty, 155 SAME; lib 57 of 57 SAME.
   - lib, 928daf3d vs HEAD: 56 SAME + Socket.pm (#6680).
 - **The three artifacts**, regenerated on the final tree: unchanged (gen=v2-20700), balanced.
 - **IR tools:** ir-conform 337 pass / 0 fail / 8 known / 0 stale (of 345); ir-inventory unchanged; ir-host-leak 31.
-- **THE FULL SWEEP** (on 8d66d7c0, before the guard): TOTAL passing 18,842 -> 18,842 (+0); 0 new, 0 fixed; GATE clean; silent drops 5 = the census's 5; the drop census 78 in 17 files, the tree's own.  The guard changes no perl-tests emission, so the sweep stands without a second run (the reviewing session).
+- **THE FULL SWEEP** (on 33d201ee, before the guard): TOTAL passing 18,842 -> 18,842 (+0); 0 new, 0 fixed; GATE clean; silent drops 5 = the census's 5; the drop census 78 in 17 files, the tree's own.  The guard changes no perl-tests emission, so the sweep stands without a second run (the reviewing session).
 - **One-file runs, base vs tree:**
   - perl-tests, the 10 corpus-diff files: base = tree (magic.t 158 / 30 / 17 on both);
   - companion, 20 files: base = tree (op/magic.t P 207/1, C 179/29 on both; op/gv.t TIMEOUT on both).
-- **CPAN-D, THE WHOLE RUN** on 10e39367 (exclusive, confined, warm cache; END rc=0): 49 of 94 distributions (52.1 %), files 227 of 372, M 18 of 34, O 31 of 60.  Buckets NEW 0 / FIXED 0 / MOVED 0 / UNEXPLAINED 0 / STALE 0.  The table before read 41 of 94, files 193 of 372.  The guard reaches no CPAN-D file, so nothing was re-run.  Its row in baselines/cpand-history.tsv was appended by hand in the tool's own columns: the run had no `--record`, and the reviewing session ruled that nothing is re-run.  The Rosetta and everyday history rows belong to the merge gate.
+- **CPAN-D, THE WHOLE RUN** on 996eb7a8 (exclusive, confined, warm cache; END rc=0): 49 of 94 distributions (52.1 %), files 227 of 372, M 18 of 34, O 31 of 60.  Buckets NEW 0 / FIXED 0 / MOVED 0 / UNEXPLAINED 0 / STALE 0.  The table before read 41 of 94, files 193 of 372.  The guard reaches no CPAN-D file, so nothing was re-run.  Its row in baselines/cpand-history.tsv was appended by hand in the tool's own columns: the run had no `--record`, and the reviewing session ruled that nothing is re-run.  The Rosetta and everyday history rows belong to the merge gate.
 - **CPAN-D, the 17-distribution acceptance** (confined): 8 of 17, files 37 of 70.
 - **warm-all:** 157 modules, 112 load, 45 fail.
 - **EVERYDAY** 116 of 122 (95.1 %), twice; **ROSETTA** 626 of 650 (96.3 %).

@@ -49,7 +49,7 @@
 # Software-Policy-CodeOfConduct), #6624 3 (Type::Tiny's &Internals::SvREADONLY: File-ChangeNotify), #6696 1 (filed:
 # Test/Builder.pm not in %INC: List-DoubleLinked, its first differing line 2 -> 3).  Not a full run: the whole
 # CPAN-D number is the exclusive run's.
-# s552c member 6 (2026-12-19; the 5 rows keyed #6695 re-run confined on 8d66d7c0 = 928daf3d + the batch, v2-20700,
+# s552c member 6 (2026-12-19; the 5 rows keyed #6695 re-run confined on 33d201ee = 928daf3d + the batch, v2-20700,
 # scratch/s552c/logs/final2.log `CPAN-D (subset): 8 of 17, files 37 of 70`): LEFT 1 -- Compress-LZW t/20_objects.t;
 # MOVED 4 to their next cause, read by probe -- #6699 2 (Compress-LZW 01_basic, 10_large: first run, a variable imported
 # in a circular `use` is unaliased; the corpus tool's per-file work path makes every file a first run of the
