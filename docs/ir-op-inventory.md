@@ -1209,7 +1209,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-detect-at` | function | `(line)` | — | — | — | — | — | — | — |
 | `p-detect-declare` | function | `(sym proto)` | — | — | — | — | — | — | — |
 | `p-detect-end` | function | `(unit)` | — | — | — | — | — | — | — |
-| `p-detect-table` | function | `(unit calls defs)` | — | — | — | — | — | — | — |
+| `p-detect-table` | function | `(unit calls defs &optional asked)` | — | — | — | — | — | — | — |
 | `p-ensure-class` | macro | `(name)` | — | — | — | — | — | — | — |
 | `p-eof-argv` | function | `nil` | — | — | — | — | — | — | — |
 | `p-import-builtins` | function | `(&rest names)` | — | — | — | — | — | — | — |
