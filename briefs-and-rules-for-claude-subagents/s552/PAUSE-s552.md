@@ -160,3 +160,16 @@
 * s551f: 173 of 184 differing files keyed, 19 tasks filed (6620-6639), a second range given (6640-6659).  THE HEAD:
   **#6634 Hash::Util::FieldHash + B::Hooks::EndOfScope (45 files / 16 distributions)**, then #6635 Socket names for
   Mojolicious (26 / 9).  Asked for: per head cause, how many distributions become IDENTICAL if it alone is fixed.
+
+## 03:40 - 04:10  s551c member 6 (the memo fix), NARROWED by its measured cost; every bounded re-take green
+* Condition 2 caught a regression in the first draft: `exists $Pkg::{name}` +62.6 %, a stash element read +27.6 %
+  (`can`, `defined &{$s}`, `&{$s}()` in noise).  The fix is now the DELETE alone ("the name is being REMOVED from the
+  stash" -- one clause); on that tree every kind is within noise (+-3 %; gensym -7 %), 60,000 connections leave the
+  memo at 71 entries and the heap after a full collection at 31.3 MB.
+* Condition 1 (the census of every special variable that holds a table, list or vector, at 2,000 / 20,000 / 60,000
+  connections): only the detached-glob list (bounded by member 1's sweep) and the destroy registry (a weak vector,
+  flat from 20,000) move.  Condition 3: the guard row in stash-hash-01.t (base: memo 3,011, fails).
+* On `3b11e0d6`: targeted gate 41 files / 1,694 rows PASS; sweep TOTAL passing 18,842 (+0), clean; EVERYDAY 116 twice;
+  the precheck SAME; **the full gate 382 files / 12,996 rows PASS** (`fullgate2.log` END 04:09:06).  Left: the
+  bench-exec A/B and THE SECOND HOUR, both exclusive, queued when s551f's stand-in leg and s552a's whole CPAN-R run
+  (flag on) are near their end, about 04:30.
