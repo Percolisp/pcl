@@ -531,3 +531,32 @@
   x statements x a parent walk).  CORRECTION of an earlier lead: "one sub of 500 statements does not compile" was
   #6593 through the generator's literal counter; with an opaque counter 400 statements compile in 0.5 s; the
   loop-body cell (400 statements: 3 s / 390 MB in SBCL) is real beyond it.
+
+## 13:50  THE OWNER: the code generator is discussed TOGETHER; the fork is approved; s552d's walk is at its end
+* **THE OWNER'S WORD (paraphrased): everything about the code generator is discussed with them, together.**  So: NO
+  code-generator fix batch is launched on my own -- `s552g` (#6593) STAYS UNLAUNCHED; the one-form / chunking /
+  promotion design, the flat emission of nested `my`s and the literal-counter mitigation go to the owner as ONE
+  discussion when s552q's part is in.  s552f (three walks, emission byte-identical) I told the owner I would still
+  run unless they say otherwise.
+* **The fork of the exit build: APPROVED by the owner** (asked what needs forking: the script's fasl is compiled in
+  the exiting process; a FATAL SBCL error there -- heap exhausted in a GC-inhibited section, TLS exhausted -- ends
+  the process with status 1 after the program ran correctly; nothing can catch it; only another process can).
+  s552e member 4: the parent waits and exits with the program's status; the cause goes into the `.failed` marker
+  (the module-build convention), NOT to stderr -- s510f's rule (both fds to /dev/null, a pipe reader sees EOF when
+  the program ends) STAYS; my "one tidy line" withdrawn.  #6721 (SBCL's fun-name hashset at 256 same-named
+  functions in one file) is fixed upstream in 2.6.4: nothing to report.
+* **s552q, finding 1**: the statements after a file-level `my` are ONE top-level form and SBCL's compile of one
+  function is super-linear (constraint propagation 45-81 %; lifetime analysis for loops / labels): 300 regex
+  statements 4.1 s / 581 MB as one form vs 0.9 s / 96 MB as N forms; 600 for-modifiers 32 s / 969 MB vs 1.1 s;
+  arith.t 1.8 s / 123 MB vs 0.4 s / 9 MB; paid twice on a first run.  Real sizes: p95 179 in test scripts, max 548.
+  `_oversized_top_decls` promotes only by characters (20,000) or eval blocks (40).  ASKED: option (C) chunking
+  inside the scope measured beside (A) promote-by-statement-count and (B) the cheap policy, for file level, sub
+  bodies and loop bodies.  FOR THE DISCUSSION.
+* **s552d's walk is DONE** (WIP `b00e6f0b`): all 11 programs, Mojo::Base through Test::Mojo, give perl's stdout and
+  status ON STAND-INS; `docs/rosetta-plan.md` 10g holds the 17 steps.  THE ORDER THE LAYERS FALL: FieldHash (s552c),
+  #6706, #6485, #334, #6704 (s552e), #6709 (next::method + the anonymous sub as a frame: the same predicate as
+  s552c's #6600 fix), #6695 (s552c), #6707, #6708, #1718 (`${^POSTMATCH}` empty: Mojolicious misroutes silently),
+  #6710 (@ISA edited twice on the first run: #6690's family).  **#6708: a Test::More function called through a
+  code ref with an array -- a FAILING TEST PASSES** (23 harness defuns with fixed lambda lists; builtin:: / utf8:: /
+  CORE:: natives share the bug).  Silent, ordinary by reach: #6708 #1718 #6710.  Fixed in s552d beyond its brief:
+  IO::Handle::blocking (#2011), IO::Poll.  It goes to its bars now.
