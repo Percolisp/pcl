@@ -3529,6 +3529,37 @@ repair for it, so none is deleted.  Guard: the registry row §81, the twins' §8
 
 ---
 
+## 82. After a module VERSION in `use MODULE VERSION LIST`, a one-letter file test is lexed as a binary minus and a word: `use M 1.2 -w` (task #6661)  [CONFIRMED PCL's branch d4630fb3; 1.291 RIGHT]
+
+**Minimal repro** (valid perl; `lib/VM.pm` prints what `VERSION` and `import` receive):
+
+```perl
+use VM 1.2 -w;        # perl 5.40.3: VERSION(1.2), import()    -- the file test of $_ (false)
+use VM 1.2 -f $0;     # perl 5.40.3: VERSION(1.2), import(1)
+```
+
+**PPI tokens** (the branch): `Word(use) Word(VM) Number::Float(1.2) Operator(-) Word(w)` and `... Number::Float(1.2)
+Operator(-) Word(f) Magic($0)`; the same after a v-string (`use VM v1.2.3 -w`).  **Expected** (1.291 gives it):
+`Word(use) Word(VM) Number::Float(1.2) Operator(-w)` / `Operator(-f) Magic($0)`.  perl reads the version of a
+`use` / `no` by itself (toke.c `S_force_version`: a number followed by white space, `;`, `{` or `}` becomes the
+VERSION token), and the LIST after it is lexed from a fresh TERM position -- where `-w` is a file test, exactly
+as in `use VM -w` (right on both).  The branch's term-end reading after a Number (right in `print 1.2 -w`, a
+subtraction, which 1.291 lexes as the file test) has no exception for a `use` statement's version.  Two-letter
+`-words` are a string either way (`use M 1.2 -setup => 1` imports `-setup`, #6644; 1.291 lexes it as one Word
+`-setup`, the branch as `Operator(-) Word(setup)` -- both read right by PCL).
+
+**Impact on PCL**: `use VM 1.2 -w` / `use VM 1.2 -e, 'a'` pass the STRING `-w` / `-e` to import (perl: the file
+test's value); `use VM 1.2 -f $0` dies `Undefined subroutine &main::f called`.  Rare (found by a review probe of
+#6644); the same list WITHOUT a version is right.
+
+**No workaround: LISTED, #6661** (a PCL-side re-lex of the token after the version would be a new repair pass,
+`docs/parser-review-s525.md` section 5; the PPI program is closed, `docs/ppi-fix-at-source-s527.md` 11).  The
+fix belongs on the branch: inside a `use` / `no` Include, the token after the module version starts a term.
+Guard: the registry rows §82 in `docs/ppi-bug-report.t` (they PASS on 1.291 and FAIL on the branch, like three
+of §80's).
+
+---
+
 ## Possibly FIXED upstream — verify before trusting
 
 * **`word :` in a ternary lexed as a Label** — **RESOLVED (s527d): the shape is §47 (the ternary MIDDLE operand after a named unary), fixed on PCL's branch by group S.** `Pl::PExpr::_fix_ppi_ternary_label_bug`

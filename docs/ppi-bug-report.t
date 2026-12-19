@@ -21,7 +21,7 @@
 #
 use strict;
 use warnings;
-use Test::More tests => 732;
+use Test::More tests => 735;
 use PPI;
 
 # Significant tokens of a snippet, as "Class=content" strings.
@@ -2752,4 +2752,16 @@ for my $code ( q{print $x[1] / 2;}, q{print $a[$i]/$b[$i];}, q{print $a[1] / 2 /
     my @t = map { short_class($_) } toks($code);
     ok( grep( $_ eq q{Operator=/}, @t ) && !grep( /^Regexp::Match=/, @t ), squash($code) . ": a division (control)" )
         or diag "got: @t";
+}
+# §82 -- after a module VERSION in `use MODULE VERSION LIST` the list is lexed
+# from a term position (toke.c S_force_version makes the version its own
+# token): a one-letter file test stays one Operator.  These rows PASS on 1.291
+# and FAIL on PCL's branch, whose term-end reading after a Number (right in
+# `print 1.2 -w`) has no exception for a use statement's version (#6661).
+for my $case ( [ q{use VM 1.2 -w;},     q{Operator=-w} ],
+               [ q{use VM 1.2 -f $0;},  q{Operator=-f} ],
+               [ q{use VM v1.2.3 -w;},  q{Operator=-w} ] ) {
+    my ( $code, $want ) = @$case;
+    my @t = map { short_class($_) } toks($code);
+    ok( grep( $_ eq $want, @t ), "$code: the file test $want after the version" ) or diag "got: @t";
 }
