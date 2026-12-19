@@ -156,6 +156,28 @@ sub must_win_shim {
   return $_must_win{$file} = $hit;
 }
 
+# Does PCL ship MODULE as a shim (a file in its lib/) that DECLARES A
+# PROTOTYPE?  The prototype walk's cost skip (_extract_module_prototypes) rests
+# on "these modules have no prototypes affecting codegen"; a shim that declares
+# one breaks the premise, so it is never skipped (s552c, #6645).  A cheap read
+# of the shim's own text, memoised like must_win_shim: `sub NAME (` at the
+# start of a line (shims use no signatures).  "File::Glob" -> lib/File/Glob.pm.
+my %_shim_protos;
+sub shim_declares_prototypes {
+  my ($module) = @_;
+  return $_shim_protos{$module} if exists $_shim_protos{$module};
+  (my $file = "$module.pm") =~ s{::}{/}g;
+  my $hit = 0;
+  if (open my $fh, '<', "$_pcl_lib_dir/$file") {
+    while (my $line = <$fh>) {
+      last if $line =~ /^__(?:END|DATA)__\b/;
+      if ($line =~ /^\s*sub\s+[A-Za-z_]\w*\s*\(/) { $hit = 1; last }
+    }
+    close $fh;
+  }
+  return $_shim_protos{$module} = $hit;
+}
+
 # Track modules currently being parsed (cycle detection)
 has _parsing_modules => (
   is        => 'rw',
@@ -9546,9 +9568,17 @@ sub _extract_module_prototypes {
   # Cwd left in s536g (#4601): perl's `cwd` / `getcwd` carry NO prototype, so
   # a bare `cwd` is a call only where Cwd's export made it a known sub -- the
   # fact the core arity table used to fake as `cwd => 0` for every file.
+  # A module PCL ships as a shim that DECLARES A PROTOTYPE is never skipped
+  # (s552c, #6645; shim_declares_prototypes): the skip is a cost measure for
+  # modules with no prototypes affecting codegen, and a shim's prototypes are
+  # the data rule 9a puts there -- B::Hooks::EndOfScope's `on_scope_end (&)`
+  # was stated a second time in a facts overlay because `B::` caught it.  (Not
+  # every shipped module: walking Carp's shim for nearly every file cost +22 %
+  # of a warm transpile, measured s552c.)
   if ($module =~ /^(Carp|
                     XSLoader|DynaLoader|Exporter|base|parent|strict|warnings|
-                    utf8|bytes|overload|mro|B::|File::(?!Spec)|IO::|Data::Dumper)/x) {
+                    utf8|bytes|overload|mro|B::|File::(?!Spec)|IO::|Data::Dumper)/x
+      && !shim_declares_prototypes($module)) {
     # The facts overlay (task #2878) is DATA about the module, not a walk of
     # it: a module skipped for cost still gets the facts its overlay states.
     my $overlay = $self->_facts_overlay_path($module);
