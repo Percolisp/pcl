@@ -58,8 +58,13 @@ my $out = `$root/runpcl $prog 2>&1`;
 like($out, qr/^A 1,2,3,4,5,6,7$/m, "pack/unpack run under $ver (the pack artifact compiles)");
 
 # Gate files, each run whole under the floor.
+# global-cell-01.t: %p-global-bound-p reads SBCL internals (the unbound marker,
+# symbol-global-value; #6704) -- its rows ask the helper on the floor too.
+# die-exit-status-01.t: --tls-limit with a saved core, and the death at the
+# limit (row 35), on the floor.
 my @files = qw(int-wide-01.t tap-exit-01.t storable-shim-01.t digest-shim-01.t
-               extension-preamble-01.t list-arg-context-01.t);
+               extension-preamble-01.t list-arg-context-01.t
+               global-cell-01.t die-exit-status-01.t);
 for my $f (@files) {
     my $res = `prove $root/Pl/t/$f 2>&1`;
     my ($verdict) = $res =~ /^Result: (\w+)/m;
