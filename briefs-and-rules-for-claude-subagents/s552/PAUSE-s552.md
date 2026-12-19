@@ -188,3 +188,34 @@
 * TO WRITE when s551f's full table is in: the brief for the two LOAD CHAINS (#6634 + #6645 + #6600 + #6643 + #6622;
   #6635 + #6646 + #6647) -- ordered by "distributions identical if the whole chain is fixed", which s551f's chain
   runs measure.
+
+## 04:30 - 04:50  s551f MERGED (code unchanged: -148 + the CPAN-D tool and census); s552b LAUNCHED; `s552c-prompt.md` written
+* RULED for s551f: no full gate of its own (its diff is tools/, tools/t, docs, baselines; the box is held by the
+  soak hour) -- the merge gate on merged main is its gate; light bars only (five tool tests 656 rows, five guards,
+  `cpand verify` 382 files of 94, `cpanr verify`): `LIGHT-BARS END rc=0 04:40:57`.  MERGE-READY `85bb5186`.
+* MERGED by fast-forward; its 28 tasks #6620 .. #6647 committed by name (`938ff1df`), then #6601 + s552a's note in
+  #6501 (`bb622291` = main now).  Worktree `agent-afb14bb7312b78be7` REMOVED; its WHOLE scratch (157 MB: `run1/`,
+  `repro/r1..r32`, `standin/`, `standin-runs/`, `census/`, `legs/`, logs) is kept at
+  `~/pcl-agent-scratch/wt-archive/s551f-agent-afb14bb7312b78be7/` -- the stand-ins are the acceptance probe of s552c.
+* **NOT DONE by s551f, owed**: the two whole-chain stand-in runs (EOS over 12 distributions, ALL over 24): four
+  counts in `docs/rosetta-plan.md` 10e / 10f, two in DECIDED `## s551f`, one in the session log say "pending".
+  Script `legs/standin2.sh` in the archive (its paths name the removed worktree: `$W` must be re-pointed).  s552c
+  takes it as its BEFORE (its launch message must say so).
+* MERGE GATE `review-mergegate-148f` queued 04:46 behind the hour (log `s552/review/merge-gate-148f.log`).  The code
+  is -148's, so the label stays MAIN-READY-148; the gate proves the tools change (Rosetta + everyday run through
+  the changed tool).
+* **s552b LAUNCHED** 04:45 (Opus, a new worktree, base `bb622291`): FIVE members -- #6620 #6641 #6644 #6638 and
+  **#6643** (added: the non-scalar seam shadow; a one-line program does not compile; a link of both load chains);
+  v2-20600, ids 6660-6679.
+* **`s552/s552c-prompt.md`** (committed; launches in s551c's slot after its merge): the namespace::clean chain as
+  ONE design -- a must-win `B::Hooks::EndOfScope` whose `on_scope_end` queues its block on the loading unit's
+  UNITCHECK queue (takes Module::Implementation, the XS / PP implementations, Sub::Exporter::Progressive and the
+  field hash off the load path; the difference "end of scope vs end of unit" is listed), `Hash::Util::FieldHash` as
+  a shipped module (the id-reuse question first), #6600, #6622, and a measurement of what Package::Stash::PP asks of
+  a stash.  v2-20700, ids 6680-6699.  The Mojolicious chain (#6635 #6646 #6647) is the brief after it (s552d).
+* s551c: its bench A/B before the second hour shows no stash row moving; `sigarith` +13.9 % and `accum` +23 % (the
+  two smallest timings) -- ORDERED: three more rounds of those two after the hour, against -148's code, and a bisect
+  if either is slower in all three.  With them the method-call question of s551d: **`meth.pl` is LOST -- MY SLIP
+  (the archive of s551d kept legs and logs, not `m4/bench/`)**; the stand-ins are bench-exec's `methret` /
+  `methinh` on -147 / -148 / tree.  RULE: an archive keeps the WHOLE scratch unless it is over a few hundred MB.
+* Second hour: started 04:38:50 on `3b11e0d6`, ENDs about 05:39.
