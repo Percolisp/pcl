@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FILED s551f (the CPAN-D census, s552, 2026-12-19; Opus 5.5 agent, worktree agent-afb14bb7312b78be7) from THE ONE RUN of the fourth kind's sample (scratch/s551f/run1 on a1f74087, generation v2-20400; baselines/cpand-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: loud, misplaced (rare)\n\n    # lib/Dies.pm                              # lib/Kid.pm\n    package Dies;                              package Kid;\n    sub new { return bless {}, shift }         use parent 'Dies';\n    require Missing::Module::Xyz;              1;\n    1;\n    # main\n    use lib 'lib';\n    my $ok = eval \"use Kid; 1\";\n    print $ok ? \"use Kid succeeded\\n\" : \"use Kid failed: \" . (split /\\n/, $@)[0] . \"\\n\";\n\nperl: `use Kid failed: Can't locate Missing/Module/Xyz.pm in @INC ... at lib/Dies.pm line 3.`  PCL: `use Kid\nsucceeded`.  `use base` the same.  cl/pcl-runtime.lisp p-require-parent says it is NON-FATAL on purpose (\"the parent\nmay be an inline same-file package (no .pm to find) or simply unavailable\").  perl's rules: parent.pm requires\neach name and dies on ANY failure (unless -norequire); base.pm ignores only \"Can't locate <the parent's own file>\"\nwhen the package already has symbols, and dies otherwise.  The fix: those two rules, keyed on the condition, not a\nblanket handler-case.  Probe the inline-package case (`package P; sub m {1} package K; use parent -norequire, 'P';`\nand `use base 'P'` with P defined above) before and after.\n\nFOUND IN: HealthCheck-Parallel (`use parent 'HealthCheck'`; HealthCheck.pm dies at `use Hash::Util::FieldHash`;\nthe test then dies at `$class->SUPER::new` with \"Undefined subroutine &HealthCheck::new\").\n",
+   "found_by" : "census",
+   "frequency" : "rare",
+   "frequency_reason" : "only a program whose parent class fails to load meets it (in the sample: a parent that needs the absent Hash::Util::FieldHash); the death is moved and renamed, not hidden, except when the parent's methods are never called",
+   "id" : "6633",
+   "status" : "pending",
+   "subject" : "`use parent 'X'` / `use base 'X'` SWALLOW every error of X's load (p-require-parent is a handler-case around p-use): a parent that DIES while loading leaves `use Kid` succeeding, and the program fails later with a misleading \"Undefined subroutine &X::new\" -- perl's `use Kid` dies with X's load error",
+   "triage" : "in",
+   "triage_reason" : "valid perl; errors must fail in the same places as perl"
+}

@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FILED s551f (the CPAN-D census, s552, 2026-12-19; Opus 5.5 agent, worktree agent-afb14bb7312b78be7) from THE ONE RUN of the fourth kind's sample (scratch/s551f/run1 on a1f74087, generation v2-20400; baselines/cpand-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: loud (rare)\n\n    # lib/Setup.pm\n    package Setup;\n    sub import { strict->import; warnings->import; return 1 }\n    1;\n    # lib/Mine.pm\n    package Mine;\n    use Setup;\n    sub strict { return 'Mine::strict' }\n    sub hello { return 'hello from Mine' }\n    1;\n    # main\n    use lib 'lib'; use Mine;\n    print Mine::hello(), \"\\n\";   # perl: hello from Mine   PCL: Undefined subroutine &Mine::strict called at lib/Setup.pm line 2.\n\nThe emission at the site is right (`(p-resolve-invocant \"strict\")`); p-resolve-invocant (cl/pcl-runtime.lisp) does\n`(find-symbol func-name *package*)`, and *package* during a fasl load is the package being loaded.  The 2-argument\nform (#3369) already carries the site's package for subs of THIS file; the 1-argument form should carry it too.\n\nFOUND IN: Exporter-Handy (Exporter::Extensible's exporter_setup, line 654, calls the strict pragma's import as\na class method; it runs while Exporter::Handy, which defines and exports its own sub named strict, loads).\n",
+   "found_by" : "census",
+   "frequency" : "rare",
+   "frequency_reason" : "needs a module whose import calls Name->method while a package that defines a sub Name loads; met once (Exporter::Handy defines `sub strict`); silent when that sub is already defined",
+   "id" : "6629",
+   "status" : "pending",
+   "subject" : "A single-segment bareword invocant resolved at RUN time (p-resolve-invocant) asks the DYNAMIC *package*: `strict->import` inside Setup::import, run while Mine (which defines `sub strict`) is being loaded, calls Mine::strict -- perl decides by the SITE's package at compile time; when the sub is not yet defined PCL dies \"Undefined subroutine &Mine::strict\"",
+   "triage" : "in",
+   "triage_reason" : "valid perl; a pragma import from another module's import"
+}

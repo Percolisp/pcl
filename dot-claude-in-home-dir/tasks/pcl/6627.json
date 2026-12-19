@@ -1,0 +1,12 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FILED s551f (the CPAN-D census, s552, 2026-12-19; Opus 5.5 agent, worktree agent-afb14bb7312b78be7) from THE ONE RUN of the fourth kind's sample (scratch/s551f/run1 on a1f74087, generation v2-20400; baselines/cpand-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: loud (ordinary)\n\n    # lib/My/TestThing.pm\n    package My::TestThing;\n    use strict; use warnings;\n    use base qw( Test::Builder::Module );\n    our @EXPORT = qw( same_ref );\n    my $CLASS = __PACKAGE__;\n    sub same_ref { my ($x, $y, $name) = @_; return $CLASS->builder->ok($x == $y, $name) }\n    1;\n    # main\n    use strict; use warnings;\n    use Test::More tests => 1;\n    use lib 'lib';\n    use My::TestThing;\n    my $r = [];\n    same_ref($r, $r, 'same reference');\n\nperl: `1..1` / `ok 1 - same reference`.  PCL: `1..1` then \"Undefined subroutine &Test2::API::test2_in_preload\ncalled at .../lib/5.40.3/Test/Builder/Module.pm line 78.\"  cl/pcl-test.lisp answers Test::Builder::Module->builder\n(#3400) but base.pm still requires the core file (the package has no $VERSION / the file is not marked loaded), and\nthat file's import is Test2's.  The fix belongs in PCL's TAP layer (its Test::Builder::Module: import + $VERSION +\n%INC), not a stub of Test2::API.\n\nFOUND IN: Future-Mojo (3 files, Test::Identity).\n",
+   "found_by" : "census",
+   "id" : "6627",
+   "status" : "pending",
+   "subject" : "LOUD: a test module written on Test::Builder::Module (`use base qw( Test::Builder::Module )`) makes base.pm load perl's CORE Test/Builder/Module.pm, whose import calls Test2::API::test2_in_preload -- undefined under PCL's own TAP layer (\"Undefined subroutine &Test2::API::test2_in_preload\"), so the test dies at the module's `use`",
+   "triage" : "in",
+   "triage_reason" : "valid perl; the standard way to write a Test:: helper module"
+}

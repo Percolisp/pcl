@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FILED s551f (the CPAN-D census, s552, 2026-12-19; Opus 5.5 agent, worktree agent-afb14bb7312b78be7) from THE ONE RUN of the fourth kind's sample (scratch/s551f/run1 on a1f74087, generation v2-20400; baselines/cpand-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: silent wrong (rare)\n\n    use strict; use warnings;\n    sub f { return \"f($_[0])\" }\n    my @a; my $i = 0;      $a[$i++] = f($i);         print \"array elem, call: $a[0]\\n\";          # perl and PCL: f(0)\n    my $r = []; my $j = 0; $r->[$j++] = $j * 10;     print \"arrow elem, expr: $r->[0]\\n\";        # perl: 0      PCL: 10\n    my $s = []; my $k = 0; $s->[$k++] = f($k);       print \"arrow elem, call: $s->[0]\\n\";        # perl: f(0)   PCL: f(1)\n    my %h; my $m = 0;      $h{$m++} = f($m);         print \"hash elem, call: $h{0}\\n\";           # perl and PCL: f(0)\n    my $t = {}; my $n = 0; $t->{$n++} = f($n);       print \"arrow hash elem, call: $t->{0}\\n\";   # perl: f(0)   PCL: f(1)\n\n(scratch/s551f/repro/r26/order2.pl, order.pl.)  perl's scalar assignment runs its right side first and then the\ntarget's ops (a bare variable on the right is read late: `$h{$k++} = $k` stores 1 in both).  PCL's lowering of an\nelement store through a reference evaluates the container and the subscript first.  The sibling #2765 is the\ncompound-assignment order (`$a[$i] += ++$i`); this one is the plain `=`.  Probe with the fix: `$$r[$i++] = ...`,\n`$r->[$i][$j++] = ...`, a slice `@$r[$i++, $i] = ...`, and `local $r->{$k++} = ...`.\n\nFOUND IN: Barcode-DataMatrix 01-encoding.t (rows 12-13, the BASE256 mode: the encoder stores each codeword through an array\nreference at a post-incremented index while the value's position argument reads the same index, so every\npseudo-random pad is computed from the next position).  The reducer\nreached its budget on this file (9 PCL runs of 65 s each, nothing removed); the cause was found by reading.\n",
+   "found_by" : "census",
+   "frequency" : "rare",
+   "frequency_reason" : "needs a side effect in the subscript of a reference element store whose right side reads the same variable (C- or Java-ported encoders store at a post-incremented index a value computed from that index); met once in the sample (Barcode-DataMatrix)",
+   "id" : "6640",
+   "status" : "pending",
+   "subject" : "SILENT: an element store through a REFERENCE -- `$r->[$i++] = f($i)`, `$t->{$n++} = f($n)` -- evaluates the SUBSCRIPT before the right side (perl: the right side first); a plain `$a[$i++] = f($i)` / `$h{$k++} = f($k)` is right",
+   "triage" : "in",
+   "triage_reason" : "valid perl; the order of a core assignment; silent"
+}

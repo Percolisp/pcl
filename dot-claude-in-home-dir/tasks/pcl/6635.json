@@ -1,0 +1,12 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FILED s551f (the CPAN-D census, s552, 2026-12-19; Opus 5.5 agent, worktree agent-afb14bb7312b78be7) from THE ONE RUN of the fourth kind's sample (scratch/s551f/run1 on a1f74087, generation v2-20400; baselines/cpand-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: loud (ordinary)\n\n    use Socket qw(inet_pton AF_INET);\n    print length(inet_pton(AF_INET, \"127.0.0.1\")), \"\\n\";       # perl: 4   PCL: \"inet_pton\" is not exported by the Socket module\n    use IO::Socket::IP;                                         # perl: loads   PCL: \"sockaddr_family\" / \"IPV6_V6ONLY\" / \"SO_REUSEPORT\" are not exported\n\ndocs/not-supported.md ns-socket-subset lists the subset (79 of perl's 310 names) and says a missing name dies at the\nimport, loudly.  This task is the widening the census asks for: the four names above (inet_pton for AF_INET at\nleast; AF_INET6 dies at the call, as getaddrinfo's IPv6 does), each with perl's value / behaviour probed, and the\nentry's count updated.  NOTE: Mojolicious then needs Hash::Util::FieldHash (#6634) -- Mojo::DynamicMethods -- before\nits programs can run: take this after or with #6634, never as a number mover alone.\n\nFOUND IN: Mojo-DB-Results-Role-Struct, Mojo-DOM-Role-Style, Mojolicious-Plugin-Authorization,\nMojolicious-Plugin-Fondation, Mojolicious-Plugin-Fondation-SessionStore, Mojolicious-Plugin-RequestBase,\nMojolicious-Plugin-Restify-OtherActions, Mojolicious-Plugin-VHost (and Mojo-OBS-Client through Mojo::UserAgent).\n",
+   "found_by" : "census",
+   "id" : "6635",
+   "status" : "pending",
+   "subject" : "lib/Socket.pm lacks the names Mojolicious's stack imports -- `inet_pton` (Mojo::Util), `sockaddr_family`, `SO_REUSEPORT`, `IPV6_V6ONLY` (core IO::Socket::IP) -- so `use Mojo::Base` / `use Mojolicious::Lite` die at the import: the first cause of 24 files of 8 distributions (every Mojolicious one)",
+   "triage" : "in",
+   "triage_reason" : "valid perl; core IO::Socket::IP and Mojolicious cannot load"
+}

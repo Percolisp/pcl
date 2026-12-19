@@ -1,0 +1,12 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FILED s551f (the CPAN-D census, s552, 2026-12-19; Opus 5.5 agent, worktree agent-afb14bb7312b78be7) from THE ONE RUN of the fourth kind's sample (scratch/s551f/run1 on a1f74087, generation v2-20400; baselines/cpand-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: loud (ordinary)\n\n    use Unicode::Normalize; print NFKC(\"\\x{FB01}\") eq \"fi\" ? \"ok\\n\" : \"not ok\\n\";\n    perl: ok.  PCL: Can't locate Unicode/Normalize.pm in @INC (the module is XS and has no PCL build -- see\n    tools/pcl-xs-install).\nSBCL (2.5.2+): (sb-unicode:normalize-string (string (code-char #xFB01)) :nfkc) => \"fi\"; :nfd of U+00E9 gives two\ncharacters.  A shim needs NFC NFD NFKC NFKD normalize() and the check* functions (perl 5.40.3's Unicode::Normalize\n1.32 exports NFC NFD NFKC NFKD by default; @EXPORT_OK holds the rest, the shim carries perl's $VERSION by the\ns550f ruling), on PCL's character strings; a byte string is upgraded first, as perl does.  It is the language's\ncore-module surface (rule 9a: lib/ shim + a runtime primitive).  Today it is listed only through ns-xs.\n\nFOUND IN: Mojolicious (Mojo::Util's `use Unicode::Normalize ();`): the census's stand-in run AB stopped\nMojo-DOM-Role-Style, Test-Mock-Mango and WebService-AcousticBrainz here once FieldHash and Socket's names were stood\nin; it stands behind #6635 for every Mojolicious program.\n",
+   "found_by" : "census",
+   "id" : "6647",
+   "status" : "pending",
+   "subject" : "core Unicode::Normalize (XS) has no PCL build, and Mojo::Util loads it at compile time -- so no Mojolicious program can load; SBCL's sb-unicode:normalize-string already does NFC / NFD / NFKC / NFKD, so a shim (`lib/Unicode/Normalize.pm` over a runtime primitive) is small",
+   "triage" : "in",
+   "triage_reason" : "valid perl; a core module with no build blocks a major framework at load; the primitive exists in SBCL"
+}

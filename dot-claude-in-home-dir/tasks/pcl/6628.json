@@ -1,0 +1,12 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FILED s551f (the CPAN-D census, s552, 2026-12-19; Opus 5.5 agent, worktree agent-afb14bb7312b78be7) from THE ONE RUN of the fourth kind's sample (scratch/s551f/run1 on a1f74087, generation v2-20400; baselines/cpand-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: loud (rare)\n\n    # lib/Alg/Check.pm\n    package Alg::Check;\n    use strict; use Exporter; our @ISA = ('Exporter');\n    our @EXPORT = qw(Check);\n    sub Check { return 'check' }\n    sub plug { my $class = shift; return \"plug via $class\" }\n    1;\n    # main\n    use strict; use lib 'lib'; use Alg::Check;\n    print Alg::Check->plug, \"\\n\";      # perl: plug via Alg::Check   PCL: Undefined subroutine &Alg::Check called\n    print Check(), \"\\n\";\n\nEmission: `(p-method-call (p-list-ctx (Alg::pl-Check)) \"plug\")`.  With `@EXPORT = ()` PCL is right\n(`p-resolve-invocant \"Alg::Check2\"`); the same with first segment Data:: or a last segment Dumper fails.  Core\nData::Dumper (`use Data::Dumper; Data::Dumper->new(...)`) is RIGHT -- a module from perl's own lib is read another\nway.  Somewhere the imported name `Check` is matched against the invocant's LAST segment without its package.\n\nFOUND IN: Algorithm-CheckDigits plugina.t (PluginLibA: `use Algorithm::CheckDigits;` imports CheckDigits, then\n`Algorithm::CheckDigits->plug_in(...)`).\n",
+   "found_by" : "census",
+   "id" : "6628",
+   "status" : "pending",
+   "subject" : "LOUD: `A::B->m(...)` in a package that IMPORTED a sub named `B` (the module A::B exports its own last segment) compiles as the call `A::B()` -- \"Undefined subroutine &A::B called\"; perl calls the class method (no sub A::B exists)",
+   "triage" : "in",
+   "triage_reason" : "valid perl; a class method call"
+}

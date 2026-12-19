@@ -1,0 +1,12 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-19",
+   "description" : "FILED s551f (the CPAN-D census, s552, 2026-12-19; Opus 5.5 agent, worktree agent-afb14bb7312b78be7) from THE ONE RUN of the fourth kind's sample (scratch/s551f/run1 on a1f74087, generation v2-20400; baselines/cpand-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: loud (ordinary)\n\n    my @values = ('a', 'b');\n    sub lockdown { my ($cb) = @_; $cb->(\\@values); return scalar @values }\n    my $n = lockdown(sub { &Internals::SvREADONLY($_, !!1) for @_; });\n    print \"locked $n\\n\";\n    print \"ro=\", (&Internals::SvREADONLY(\\@values) ? 1 : 0), \"\\n\";\n    print eval { push @values, 'c'; 1 } ? \"pushed\\n\" : \"refused: $@\";\n\nperl: `locked 2` / `ro=1` / `refused: Modification of a read-only value attempted at - line 6.`\nPCL: an \"Unhandled sb-int:compiled-program-error ... Execution of a form compiled with errors\" backtrace.\nThe sibling #4362 (closed) made `&CORE::NAME(...)` of a runtime-macro head work; `Internals::` heads are the same\nfamily (an & call: the prototype is bypassed, the arguments are a plain list -- here a reference and a flag).\n\nFOUND IN: CPAN-Changes-Dependencies-Details (2 files: Type::Tiny.pm line 447, the\nconstructor's lockdown callback, which makes each list element read-only by an & call of Internals::SvREADONLY;\nrun by a Type::Tiny::Enum).  boolean.pm's `truth` has four such calls\n(that sub dies on perl 5.22+ anyway).  Every load of Type/Tiny.pm prints the SBCL compile note, and the module is\nnever cached (no fasl beside its .lisp in the confined module cache).\n",
+   "found_by" : "census",
+   "id" : "6624",
+   "status" : "pending",
+   "subject" : "LOUD (raw SBCL backtrace): an `&` call of `Internals::SvREADONLY` -- `&Internals::SvREADONLY($ref, 1)` -- is a COMPILE error of the enclosing sub (\"p-amp-spread: Internals::pl-SvREADONLY is a runtime macro\"), so the sub dies when run with \"Execution of a form compiled with errors\"; Type::Tiny's Enum / Union / Intersection / Duck / Bitfield lock their lists this way at construction",
+   "triage" : "in",
+   "triage_reason" : "valid perl; Type::Tiny union and enum types cannot be built"
+}
