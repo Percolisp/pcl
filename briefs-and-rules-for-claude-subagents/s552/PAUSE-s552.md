@@ -369,3 +369,24 @@
   shortened out today are back in it); CLAUDE.md is at 39,375 characters.
 * FOLLOW-UP TO FILE (mine): the flag can carry the HINTS after the real import (utf8, features) -- the exact answer
   for s552b's `ns-import-effect-conditions`.
+
+## 08:54  MERGE GATE of -150: green (`s552/review/merge-gate-150.log`, END rc=0 08:53:58, on `d2b5f0da`)
+* Gate **382 files / 13,028 rows `Result: PASS`**; ROSETTA 626 of 650; EVERYDAY 116 of 122 twice.  No history rows
+  (the tree was dirty with s552d's new #6700 at the record step) -- re-taken once on a clean tree, see below.
+* RECORDS: CLAUDE.md Test Status = MAIN-READY-150 `f709a4da`, 13,028, triage 6 ordinary (#6680 joined) + 131 rare,
+  IN FLIGHT s552b / s552c / s552d; the -149 paragraph to HISTORY; STATUS.md: 13,028 and a sharp-edge paragraph on
+  the flag ("PCL reads your program without running any of it").  #6586 filed (the flag could carry perl's hints).
+* **s552d LAUNCHED** 08:43 (Opus; base `d2b5f0da`; v2-20800; ids 6700-6719).  ITS FIRST FINDING VOIDS A NUMBER: the
+  confinement shows only the checkout, the corpus and the closures' `-I` directories, so stand-ins under
+  `~/pcl-agent-scratch/wt-archive/` are INVISIBLE inside it and an `-I` to them is silently dropped.  s552c's "EOS =
+  0 of 12" measured the bare chain -- VOID (MY slip: my launch message pointed it at the archive).  s552d re-takes
+  EOS and ALL with the stand-ins in its own worktree and files the tool's silent drop.  RULE for a launch message:
+  stand-ins and fixtures for a CONFINED run are COPIED into the agent's worktree scratch.
+* s552d member 1: SO_REUSEPORT / IPV6_V6ONLY / SO_PROTOCOL are not among SBCL's grovelled constants and differ by
+  OS -- a per-OS table ACCEPTED, with "a constant that exists must WORK through setsockopt / getsockopt".  **OPEN,
+  being measured: `lib/Socket.pm`'s existing constants are Linux's numbers** -- an internal vocabulary the runtime
+  translates (then macOS works), or passed straight to the OS (then every setsockopt is wrong on macOS today: the
+  owner's portability rule makes that the next batch's first member).
+* s552b: **CPAN-D 38 -> 41 of 94** (files 188 -> 193) on its one run; member 2's cost: an allowlisted-name method
+  call in a range loop +14.2 % an iteration, an interpolated call +8.7 %, a readline +8.8 % (the wide readline
+  refusal STAYS: a readline can call a tied handle's code); member 1 -19.5 % a call.

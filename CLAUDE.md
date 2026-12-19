@@ -407,14 +407,14 @@ from the review rounds".
 
 ## Test Status -- CURRENT NUMBERS
 
-**s552, 2026-12-19: main = MAIN-READY-149 `3ff5d35e` (generation v2-20400; s543 .. s552 merged -99 .. -149; -149 = s551c).**  Gate
-**382 files / 13,003 rows `Result: PASS`**; full
+**s552, 2026-12-19: main = MAIN-READY-150 `f709a4da` (generation v2-20400; s543 .. s552 merged -99 .. -150; -150 = s552a).**  Gate
+**382 files / 13,028 rows `Result: PASS`**; full
 sweep **TOTAL passing 18,842**, GATE clean; corpus-diff population 111
 files; ir-conform 337 / 0; ir-host-leak 31; **EVERYDAY 116 of 122
-(95.1 %)**; **ROSETTA 626 of 650 (96.3 %; held out)**; **PWC-A 457 of 472 (96.8 %)** (confined; `docs/rosetta-plan.md` 7); **PWC-IN 236 of 242 (97.5 %)** (KIND 2: input scripts; section 8); **CPAN-R 105 of 135 distributions (77.8 %; files 360 of 426)** (KIND 3: CPAN distributions` own tests; ceiling about 85 %; section 9); **CPAN-D 38 of 94 distributions (40.4 %; files 188 of 372)** (KIND 4: with the pure-Perl closure; section 10); **5 live IN silent wrongs of ORDINARY code (#6620 #6638 #6641 #6644 #6600) + 128 of rare spellings** (`tools/task-triage.pl`; exit criterion 1 counts the FIRST); **SOAK: criterion 3 MET by the proposed criterion (s551c: the server`s second hour passes all five points; `docs/soak-test.md`)**;
+(95.1 %)**; **ROSETTA 626 of 650 (96.3 %; held out)**; **PWC-A 457 of 472 (96.8 %)** (confined; `docs/rosetta-plan.md` 7); **PWC-IN 236 of 242 (97.5 %)** (KIND 2: input scripts; section 8); **CPAN-R 105 of 135 distributions (77.8 %; files 360 of 426)** (KIND 3: CPAN distributions` own tests; ceiling about 85 %; section 9); **CPAN-D 38 of 94 distributions (40.4 %; files 188 of 372)** (KIND 4: with the pure-Perl closure; section 10); **6 live IN silent wrongs of ORDINARY code (#6620 #6638 #6641 #6644 #6600 #6680: all in s552b / s552c) + 131 of rare spellings** (`tools/task-triage.pl`; exit criterion 1 counts the FIRST); **SOAK: criterion 3 MET by the proposed criterion (s551c: the server`s second hour passes all five points; `docs/soak-test.md`)**;
 CPAN board (round s551r, on -144; loads with RECOVERY, 35 `*ABORT*` files): **733 PASS / 150 PARTIAL / 17 FAIL / 67 SKIP of 967 files, 113,199 ok / 1,181 not ok**; the companion (round s551r, on -144): `--all --quick` 135 OK / 104 XDIFF / 232 DIFF of 528, the full run 136 OK / 104 XDIFF / 235 DIFF; PPI `pcl` =
 `d4630fb3` (163 commits over upstream; the PPI program is CLOSED: `docs/ppi-fix-at-source-s527.md` 11).
-**THE MAIN LOOP since s545 is a sample of a KIND of real program** (`docs/method-review-s545.md`).  **IN FLIGHT (s552): s552a (#2610), s552b (the census`s compiler causes), s552c (the namespace::clean chain); notes: `briefs-and-rules-for-claude-subagents/s552/PAUSE-s552.md`.**  Line tracking costs a median
+**THE MAIN LOOP since s545 is a sample of a KIND of real program** (`docs/method-review-s545.md`).  **IN FLIGHT (s552): s552b (the census`s compiler causes), s552c (the namespace::clean chain), s552d (the Mojolicious chain); notes: `briefs-and-rules-for-claude-subagents/s552/PAUSE-s552.md`.**  Line tracking costs a median
 +0.8 % on the bench (the counting loops +16 %: #5103) and +11 % emitted text
 (`docs/caller-implementation.md` "What it costs").  Known default-build limits
 flagged to the USER: `DESTROY` runs at program exit only; recursion ends about 15,000 calls deep (ns-deep-recursion); a filehandle that
