@@ -455,3 +455,24 @@
   directory there); back at once.  Subshells only.
 * The merge gate script now commits the task store before each recorded run (#6587's workaround) and commits the
   everyday history row.
+
+## 10:54  MERGE GATE of -151: green (`s552/review/merge-gate-151.log`, END rc=0 10:53:55)
+* Gate **382 files / 13,041 rows `Result: PASS`**; ROSETTA 626 of 650 (no row: a task file arrived DURING the
+  three-minute run -- the script's commit before the run is not enough, #6587 stays); EVERYDAY 116 of 122 twice,
+  its row committed.  RECORDS: CLAUDE.md Test Status = MAIN-READY-151 `6fb408ae`, v2-20600, 13,041, CPAN-D 41 of
+  94, 3 ordinary (#6600 #6680 #6695), the #6704 limit named among the default build's limits; the -150 paragraph
+  to HISTORY; STATUS.md 13,041.
+* **s552e LAUNCHED** 10:45 (Opus; base `928daf3d`; v2-20900; ids 6720-6739).  Its census: only `(boundp 'S)` over a
+  constant symbol takes a slot, at LOAD of the code (19 macro sites; Pl/ emits none); a slot-free test exists on
+  2.5.2 and 2.6.0 (the global value against the unbound marker, two instructions).  A real `./pcl` run takes MORE
+  slots than the task's table (Moo: 959 on run 1, 1,186 compiled).  DESIGN ACCEPTED: one helper for all 19 sites;
+  specials keep `boundp`; the really-bound names closed BY NAME if one predicate exists, else the case listed.
+* **s552c member 6 (#6695) ACCEPTED** as the general lowering: one condition in `PExpr::_mark_unplaceable_bareword`
+  (a strict-off value-position bareword takes the image mark, as the lone scalar did); strict units
+  byte-identical; corpus-diff 4 of 111 files (strings that stay strings); my b1 / b3 and s552d's timer face = perl.
+  NOT taken, filed: the import-effects reader does not know `strict->import` (Moo, Mojo::Base); `-Num` under strict.
+* **s552d's walk** (Mojolicious 9.54, confined): Mojo::Base / DOM / URL / Template / Util load and match perl; then
+  **#6706** (a value-position `local` whose right side reads its target: Mojo::JSON), **#6485** (`CLASS->can`
+  auto-requires the class's file: the EV reactor), **#334** (`CLASS->can('SUPER::can')`: no Mojolicious program
+  loads), the timer face of #6695.  RULED ordinary BY REACH, all three; none fixed in s552d: THE NEXT BRIEF's
+  members (to write from its tasks when the walk ends).
