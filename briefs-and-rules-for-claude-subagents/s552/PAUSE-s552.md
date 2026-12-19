@@ -142,3 +142,21 @@
   weakest kind measured so far, by a wide margin -- the census (184 files to classify) picks the next fix briefs.
 * s551c's HOUR starts behind it (queued 01:29:37); s552a's first heavy leg waits the hour out (told); CI green on the
   -148 push (run 50405063157).
+
+## 03:16 - 03:35  s551c's FIRST HOUR: four points pass, the heap FLOOR half of point 3 FAILS; RULED: fix it, a second hour
+* `SOAK: server minutes=60.00 iterations=720003 ... fds_max=7 exit=0 end=deadline iter_per_s=200.0 gc=210 gc_drops=35
+  gc_floor_q2_kb=86229 gc_floor_q4_kb=87862 gc_pause_max_ms=24 ...` (`scratch/s551c/logs/soak-server60.log`, END rc=0
+  03:16:19, on `976f3b09`).  Points 1, 2, 4 (at the bound: 7 = perl's 4 + 3 with the GC log), 5 and the RSS half of 3
+  pass; the floor moved +1,633 kB between quarter 2 and quarter 4 against a 600 kB bound.
+* THE CAUSE (the agent, measured): the sub-name memo gains ONE entry per connection -- every IO::Socket accept goes
+  through Symbol::gensym's stash delete, which asks the memo for `GENn`.  Member 1 bounded the memo (a clear at
+  65,536), so it is a 5.5-minute sawtooth, not a leak: heap after a full collection 29.6 MB at 2,000 connections, 37.7
+  at 60,000, 33.2 at 70,000; quarter 3's floor is above quarter 4's.
+* RULED (a): the fix goes into this batch (the stash delete and the read-only stash element ops build the name
+  without the memo; the hot `&{$name}` path stays memoized), with three conditions -- one named predicate and a
+  census of EVERY runtime table that grows with connections before the hour is spent; the cost of stash element ops
+  measured (a slower `can` / method resolution is not acceptable for a memory fix on the delete path); the guard row.
+  Then the re-takes and THE HOUR once more.  The first hour stays in the record as a FAIL of point 3's floor half.
+* s551f: 173 of 184 differing files keyed, 19 tasks filed (6620-6639), a second range given (6640-6659).  THE HEAD:
+  **#6634 Hash::Util::FieldHash + B::Hooks::EndOfScope (45 files / 16 distributions)**, then #6635 Socket names for
+  Mojolicious (26 / 9).  Asked for: per head cause, how many distributions become IDENTICAL if it alone is fixed.
