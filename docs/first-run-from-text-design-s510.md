@@ -63,6 +63,21 @@ The steps, in `%p-run-script-cached-1` (step 3 of that function today):
    `/dev/null` (standard error is kept under `PCL_FASL_DEBUG`).  A reader on a pipe then
    sees end-of-file when the program is done, not when the build is.
 
+**Amended s552e (task #6704): the build runs in a FORKED WORKER, and the parent waits.**
+Point 4 held for every condition SBCL signals, but not for its FATAL ends: a heap
+exhausted inside a collection ("Heap exhausted, game over.") or thread-local storage
+exhausted ends the process with no condition, and in the program's own process that made
+a finished program exit 1, saying nothing (measured: a 4,000-package program prints
+`done`, then exits 1).  So the parent forks a worker that compiles and leaves with
+`_exit` (no END, no DESTROY, no flush, no exit hook), waits for it (the next run finds the
+fasl as before), and leaves with the program's status whatever the worker died of.  Point
+5 holds for both processes: neither keeps fd 1 or fd 2 (the worker's fd 2 is an error
+file in the cache, read for the cause).  A failure is silent, like a module build's: the
+`.failed` marker records the cause.  SIGINT / SIGTERM / SIGHUP during the wait kill the
+worker and leave at once with the program's status.  This is NOT the forked build DECIDED
+rejected in s509: that fork ran BEFORE the program, so module bodies ran in two processes;
+this one runs after the program has ended and runs nothing of it (#4282).  ir-spec §9.
+
 **Precondition, from the s508a batch:** a die during a text load prints SBCL's "While
 evaluating the form starting at line N" lines (#2492).  s508a's #2764 removes them for a
 module by loading its text from a plain stream; the script's text needs the same loader.

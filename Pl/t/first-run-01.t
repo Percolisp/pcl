@@ -206,6 +206,36 @@ case('an import printing through a dup of STDOUT', "out:[dup-import\nmain\n] err
     my $seen = `cd '$d' && PCL_CACHE_DIR='$d/.cache' '$pcl' p.pl 2>/dev/null </dev/null | perl -e 'my \@l = <STDIN>; my \@f = grep { !/-tmp\\d+\\.fasl\$/ } glob(".cache/scripts/*.fasl"); print scalar(\@l), " line(s), ", (\@f ? "fasl" : "no fasl"), " at EOF\\n"'`;
     is($seen, "1 line(s), no fasl at EOF\n", 'pipe reader: end-of-file before the build');
     is(fasls($d) ? 'built' : 'not built', 'built', 'pipe reader: the fasl is built after');
+
+    # The same for a reader of STDERR and of both (s552e, #6704: the build
+    # runs in a forked worker, and neither process keeps fd 1 or fd 2).  Each
+    # is a first run again: the fasl is removed, the text is kept.
+    for my $c (['2>&1 |', 'stdout and stderr'], ['2>&1 >/dev/null |', 'stderr']) {
+        unlink grep { !/-tmp\d+\.fasl$/ } glob("$d/.cache/scripts/*.fasl");
+        my $seen2 = `cd '$d' && PCL_CACHE_DIR='$d/.cache' '$pcl' p.pl </dev/null $c->[0] perl -e 'my \@l = <STDIN>; my \@f = grep { !/-tmp\\d+\\.fasl\$/ } glob(".cache/scripts/*.fasl"); print scalar(\@l), " line(s), ", (\@f ? "fasl" : "no fasl"), " at EOF\\n"'`;
+        is($seen2, ($c->[1] eq 'stderr' ? 0 : 1) . " line(s), no fasl at EOF\n",
+           "pipe reader of $c->[1]: end-of-file before the build");
+    }
+
+    # A WORKER THAT DIES does not touch the program's status (s552e, #6704).
+    # SBCL ends a process FATALLY when its heap runs out inside a collection
+    # or its thread-local slots do -- nothing a handler sees; the build used to
+    # run in the program's process, so the finished program exited 1, saying
+    # nothing.  Made cheap here by a real limit: a file size of 4 KB (the
+    # fasl is bigger, the text and the output are not) ends the worker by
+    # SIGXFSZ.  The program's output and status are its own, the cache is not
+    # written, the .failed marker names the cause, nothing is left behind.
+    # INVERSE: on MAIN-READY-151 the program exits by SIGXFSZ (153).
+    {
+        open(my $h, '>', "$d/q.pl") or die; print $h qq{print "done\\n";\n}; close $h;
+        my $t = time - 60; utime($t, $t, "$d/q.pl");
+        my $r = `cd '$d' && PCL_CACHE_DIR='$d/.cache' bash -c 'ulimit -c 0; ulimit -f 4; exec "\$0" q.pl' '$pcl' </dev/null 2>&1; echo "rc:\$?"`;
+        is($r, "done\nrc:0\n", 'a worker killed by a file-size limit: the program\'s output and status');
+        my @m = glob("$d/.cache/scripts/*.fasl.failed");
+        is(scalar(@m) == 1 ? slurp($m[0]) : "@m", "killed by signal 25\n", 'the .failed marker names the cause');
+        is(join(' ', map { s{.*/}{}r } grep { /-tmp\d+\./ } glob("$d/.cache/scripts/*")), '',
+           'the dead worker left no temp file');
+    }
 }
 
 # --- member 1: a die during a TEXT run prints no SBCL lines ----------------

@@ -243,6 +243,21 @@ from the cache entry takes 0.037 seconds (measured 2026-09-17).
 - **A script edited in the same second its entry was written is
   re-transpiled once more,** because validity requires the entry to be
   *strictly* newer than the source. That errs towards doing the work again.
+- **The first run builds the script's fasl AFTER the program, in a forked
+  worker** (s552e, #6704; ir-spec §9).  The run loads the program's text, and
+  when the program has ended the process forks: the worker compiles the fasl
+  and leaves with `_exit`, the program's process waits for it (so the second
+  run finds the fasl) and then exits with the PROGRAM's status, whatever the
+  worker died of -- SBCL ends a process with no condition to handle when its
+  heap runs out inside a collection or its thread-local slots run out, and
+  before s552e that turned a finished program's status into 1.  A build that
+  fails is silent, like a module build's; its `<fasl>.failed` marker holds the
+  cause (`exit 1: Heap exhausted, game over.`, `killed by signal 9`,
+  `fork failed: ...`) and refuses the next build for an hour, as for a
+  module.  `PCL_FASL_DEBUG=1` shows the worker's own lines.  Ctrl-C while the
+  worker compiles ends both at once, with the program's status.  Module
+  fasls built DURING a run are still built in the program's process; the
+  modules a nested load deferred (#4963) are built by the worker.
 - `runpcl`, and the runners for perl's test suites, do **not** use the
   script cache: they measure the transpile, and none of them goes through
   `pcl`.

@@ -5455,9 +5455,10 @@ macros test the global value, `%p-cell-bound-p`; ir-spec 7.2), so what takes
 slots is what is REALLY bound: the runtime's own specials (the core uses 565)
 and `$a` / `$b` in every package with a general sort block (two each).  The
 table holds 8,192 slots (`--tls-limit`, tools/lib/PCLSbcl.pm; SBCL's default
-is 4,096), so the death needs about 3,800 packages that each have a general
-sort block.  Measured s552e: hello and 10,000 `our` variables take 565 slots,
-a Moo class 573.
+is 4,096), so the check below stops a program at about 3,550 packages that
+each have a general sort block (the halt itself would come at about 3,800).
+Measured s552e: hello takes 565 slots, 10,000 `our` variables in ten files
+569, a Moo class 573.
 
 The death, when it comes, is one perl-shaped line at the next CODE LOAD -- a
 module's fasl or text (`require` / `use`), the script's text, a string eval --
@@ -5480,6 +5481,19 @@ raises the table for one run: a slot costs 8 bytes a thread (65,536 slots: +1
 MB of RSS, measured s552e; nursery GC time does not move).  A `pl2cl
 --executable` binary keeps the number in force when it was BUILT
 (`:save-runtime-options`): it does not read `PCL_TLS_LIMIT` when it starts.
+
+**Two neighbouring size limits.**  (1) THE HEAP OF THE EXIT BUILD: the
+first run compiles the program's fasl after the program, in a forked worker
+(docs/caching.md 2c); a program so large that the compile runs out of heap
+(measured: 4,000 packages of `local`, a 4.6 MB text, SBCL's 1 GB heap) is
+simply not cached -- the program's output and status are its own, the
+`.failed` marker says `exit 1: Heap exhausted, game over.`, and the next runs
+go from the text.  (2) ONE FILE DEFINING A SUB OF THE SAME NAME IN MORE THAN
+255 PACKAGES dies on its compiled run with a Lisp type-error (#6721): SBCL's
+compiler hashes a function name by its symbol name alone, and its probe
+length overflows at 256.  SBCL 2.5.2 through 2.6.3 have it; SBCL 2.6.4 ends
+it (its NEWS: "the hash set for function names will incur collisions less
+frequently").
 
 **Rationale:** the slot table is SBCL's, fixed when the image starts.  `$a` /
 `$b` are bound by `sort` for real (perl saves and restores them around the

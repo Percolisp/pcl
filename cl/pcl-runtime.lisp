@@ -33530,9 +33530,10 @@ would consume, so it dies naming the stream (rule 12)."
 ;;; failed to build.  A failed build leaves a marker so the next run does not
 ;;; pay for the same failure, the way a failed core build does.
 
-(defun %p-cache-temp-path (path)
+(defun %p-cache-temp-path (path &optional (pid (sb-posix:getpid)))
   "The IN-FLIGHT TEMP a cache writer publishes PATH through: the same file
-   with `-tmp<pid>` appended to its name.
+   with `-tmp<pid>` appended to its name (PID: another process's, for the
+   exit build's parent clearing up after a worker that died).
 
    THE ONE CONSTRUCTION (rule 11).  Both writers call it — the text through
    rename(2) below, the fasl through COMPILE-FILE's :output-file — and
@@ -33542,8 +33543,7 @@ would consume, so it dies naming the stream (rule 12)."
    writer publishes can be mistaken for a temp and nothing a writer is holding
    can be mistaken for an entry."
   (make-pathname :defaults path
-                 :name (format nil "~A-tmp~A" (pathname-name path)
-                               (sb-posix:getpid))))
+                 :name (format nil "~A-tmp~A" (pathname-name path) pid)))
 
 (defun %p-cache-temp-p (path)
   "True when PATH is a writer's in-flight temp — the shape %P-CACHE-TEMP-PATH
@@ -34619,10 +34619,12 @@ would consume, so it dies naming the stream (rule 12)."
    the tail of %P-RUN-END-PHASE, not hooked beside it: a nested sb-ext:exit
    in an exit hook skips every later hook, and the END phase exits that way
    whenever an END block changed $?).  The build can never change the
-   program's outcome: every serious condition is handled (heap exhaustion is
-   a STORAGE-CONDITION, not an ERROR), and an `exit' an import calls during
-   the compile ends the build only -- p-exit inside the END phase throws to
-   %P-END-EXIT, exactly as it does for an END block.
+   program's outcome: it runs in a forked worker (%P-EXIT-BUILD-WORKER), so
+   not even a FATAL death -- heap exhausted inside a collection, thread-local
+   storage exhausted, the out-of-memory killer -- reaches the program's
+   status; in the worker every serious condition is handled, and an `exit'
+   an import calls during the compile ends the build only -- p-exit inside
+   the END phase throws to %P-END-EXIT, exactly as it does for an END block.
 
    NOTHING OF THE PROGRAM RUNS AGAIN (task #4282).  The text being compiled
    has run in this image, so every definition the compile needs -- its
@@ -34638,15 +34640,112 @@ would consume, so it dies naming the stream (rule 12)."
     (setf *p-exit-build* nil)
     (when (%p-exit-build-allowed-p spec)
       (ignore-errors (%p-silence-std-fds))
-      (let ((*p-in-end-phase* t)
-            (*p-build-after-run* t)
-            (*p-end-phase-pid* (sb-posix:getpid))
-            (*p-exit-status* *p-exit-status*))
-        (%p-fasl-note "PCL: fasl at exit ~:[FAILED~;built~]~%"
-                      (handler-case
+      ;; THE BUILD RUNS IN A FORKED WORKER (s552e, #6704): SBCL ends a process
+      ;; that exhausts its heap inside a collection, or its thread-local
+      ;; slots, with no condition to handle -- and in-process that turned the
+      ;; finished program's status into 1.  The parent waits, so the next run
+      ;; finds the fasl exactly as before; the relay thread is stopped (a fork
+      ;; needs one thread) and not restarted: the program is over.
+      (when *p-sig-relay-thread* (%p-sig-relay-stop))
+      (let ((pid (handler-case (sb-posix:fork)
+                   (error (e) (%p-exit-build-lost spec nil (format nil "fork failed: ~A" e))))))
+        (cond ((not (integerp pid)))
+              ((zerop pid) (%p-exit-build-worker spec))
+              (t (%p-exit-build-wait pid spec)))))))
+
+(defun %p-exit-build-errfile (spec pid)
+  "Where worker PID's standard error goes: beside the fasl it builds, named
+   as the worker's in-flight temp of it (so the prune leaves it alone)."
+  (%p-cache-temp-path (make-pathname :type "err" :defaults (third spec)) pid))
+
+(defun %p-exit-build-clear (spec pid)
+  "Remove what worker PID leaves when it does not finish: its error file and
+   its half-written fasl."
+  (ignore-errors (delete-file (%p-exit-build-errfile spec pid)))
+  (ignore-errors (delete-file (%p-cache-temp-path (third spec) pid))))
+
+(defun %p-exit-build-worker (spec)
+  "THE WORKER: compile the fasl, then leave with _exit -- no END block, no
+   DESTROY, no flush of a handle it inherited, no exit hook (the program ran
+   in the parent and is over).  Its stdin is /dev/null and its stderr the
+   error file the parent reads if it dies (kept under PCL_FASL_DEBUG).  On
+   Linux it is killed when the parent dies, and it is the out-of-memory
+   killer's first choice: the program's process must never be taken for it."
+  (let ((err (%p-exit-build-errfile spec (sb-posix:getpid))))
+    (handler-case
+        (let ((null (sb-posix:open "/dev/null" sb-posix:o-rdonly)))
+          #+linux (sb-alien:alien-funcall   ; prctl(PR_SET_PDEATHSIG, SIGKILL)
+                   (sb-alien:extern-alien "prctl" (function sb-alien:int sb-alien:int
+                                                            sb-alien:unsigned-long))
+                   1 sb-posix:sigkill)
+          #+linux (ignore-errors
+                    (with-open-file (o "/proc/self/oom_score_adj" :direction :output
+                                       :if-exists :overwrite :if-does-not-exist nil)
+                      (when o (write-string "1000" o))))
+          (sb-posix:dup2 null 0)
+          (sb-posix:close null)
+          (unless (sb-posix:getenv "PCL_FASL_DEBUG")
+            (let ((fd (sb-posix:open err (logior sb-posix:o-wronly sb-posix:o-creat
+                                                 sb-posix:o-trunc)
+                                     #o600)))
+              (sb-posix:dup2 fd 2)
+              (sb-posix:close fd)))
+          (let ((*p-in-end-phase* t)
+                (*p-build-after-run* t)
+                (*p-end-phase-pid* (sb-posix:getpid))
+                (*p-exit-status* *p-exit-status*))
+            (%p-fasl-note "PCL: fasl at exit ~:[FAILED~;built~]~%"
                           (catch '%p-end-exit
-                            (%p-build-module-fasl (second spec) (third spec)))
-                        (serious-condition () nil)))))))
+                            (%p-build-module-fasl (second spec) (third spec))))))
+      (serious-condition () nil))
+    (ignore-errors (delete-file err))
+    (sb-ext:exit :code 0 :abort t)))
+
+(defun %p-exit-build-wait (pid spec)
+  "THE PARENT: wait for worker PID, with no timeout (the in-process build had
+   none).  The program's status is decided: SIGINT, SIGTERM or SIGHUP now kill
+   and reap the worker and leave with it at once.  Every other signal the
+   program relayed stays blocked, so no perl handler runs (a CHLD reaper
+   cannot take the worker)."
+  (let ((final (logand (%p-status) 255))
+        (signals (list sb-posix:sigint sb-posix:sigterm sb-posix:sighup)))
+    (dolist (sig signals)
+      (sb-sys:enable-interrupt
+       sig (lambda (&rest args)
+             (declare (ignore args))
+             (ignore-errors (sb-posix:kill pid sb-posix:sigkill))
+             (ignore-errors (sb-posix:waitpid pid 0))
+             (%p-exit-build-clear spec pid)
+             (sb-ext:exit :code final :abort t))))
+    (%p-sig-mask :unblock signals)
+    (let ((status (loop (handler-case (return (nth-value 1 (sb-posix:waitpid pid 0)))
+                          (sb-posix:syscall-error (e)
+                            (unless (eql (sb-posix:syscall-errno e) sb-posix:eintr)
+                              (return nil)))))))
+      (cond ((null status) (%p-exit-build-lost spec pid "the wait failed"))
+            ((sb-posix:wifsignaled status)
+             (%p-exit-build-lost spec pid (format nil "killed by signal ~D"
+                                                  (sb-posix:wtermsig status))))
+            ((/= (sb-posix:wexitstatus status) 0)
+             (%p-exit-build-lost spec pid (format nil "exit ~D"
+                                                  (sb-posix:wexitstatus status))))))))
+
+(defun %p-exit-build-lost (spec pid how)
+  "The worker did not end normally (or was never started): the cache is not
+   written, which -- as for a module build -- is silent, leaves the .failed
+   marker and speaks under PCL_FASL_DEBUG.  The marker names the cause: SBCL's
+   own last words from the error file (`Heap exhausted, game over.', `Thread
+   local storage exhausted.') when it printed any, else HOW."
+  (let* ((err (and pid (%p-exit-build-errfile spec pid)))
+         (said (and err (ignore-errors
+                          (with-open-file (in err :external-format :latin-1)
+                            (loop for line = (read-line in nil)
+                                  while line
+                                  when (search "fatal error encountered" line)
+                                  return (read-line in nil)))))))
+    (when pid (%p-exit-build-clear spec pid))
+    (%p-note-fasl-failure (third spec) (if said (format nil "~A: ~A" how said) how))
+    nil))
 
 (defun %p-load-script-text (lisp-path)
   "Load a script's cached CL TEXT — the fallback when there is no fasl, or

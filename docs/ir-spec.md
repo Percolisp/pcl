@@ -8174,7 +8174,34 @@ and fds 1 and 2 point at `/dev/null` (fd 2 is kept under `PCL_FASL_DEBUG`), so
 a reader on a pipe sees end-of-file when the program is done. It can never
 change the outcome: every serious condition is handled, an `exit` an import
 calls during the compile ends the build only, and the process leaves with
-the program's status. Example: `BEGIN { print "b\n" } use M;` where `M`'s
+the program's status.
+
+**The exit build runs in a FORKED WORKER** (normative, s552e, task #6704).
+SBCL ends a process with no condition to handle when its heap runs out
+inside a collection ("Heap exhausted, game over.") or its thread-local slots
+run out; in the program's own process that turned a finished program's
+status into 1, silently. So `%p-run-exit-build` forks (`sb-posix:fork`; the
+signal relay thread is stopped first and not restarted -- the program is
+over) and the PARENT WAITS, so the next run finds the fasl exactly as
+before. The worker (`%p-exit-build-worker`) is a compile and nothing else:
+stdin `/dev/null`, stderr an error file beside the fasl (kept under
+`PCL_FASL_DEBUG`), the build as described above, then `_exit` -- no END
+block, no DESTROY, no flush of an inherited handle, no exit hook. On Linux
+it dies with its parent (`PR_SET_PDEATHSIG`) and is the out-of-memory
+killer's first choice (`oom_score_adj` 1000). The parent
+(`%p-exit-build-wait`) waits for that pid only (never `-1`); SIGINT,
+SIGTERM and SIGHUP while it waits kill and reap the worker and leave AT ONCE
+with the program's status; every other signal the program relayed stays
+blocked, so no perl handler runs. A worker that does not end normally, and a
+fork that fails, change nothing the program can see: the cache is not
+written, which is silent like a module build's failure, and the `.failed`
+marker records the cause (SBCL's last words from the error file, else
+`killed by signal N` / `exit N` / `fork failed: ...`); the error file and the
+worker's half-written fasl are removed. Module builds DURING the run stay in
+the program's process (their failure is an ordinary condition). Example: a
+program that prints `done` and whose compile exhausts the heap prints
+`done` and exits 0 on its first run; its marker reads `exit 1: Heap
+exhausted, game over.` Example: `BEGIN { print "b\n" } use M;` where `M`'s
 body prints `m` prints `b`, `m` on its first run as on every later one.
 
 **A build of a text that has already run evaluates nothing of it at compile
