@@ -34674,10 +34674,14 @@ would consume, so it dies naming the stream (rule 12)."
   (let ((err (%p-exit-build-errfile spec (sb-posix:getpid))))
     (handler-case
         (let ((null (sb-posix:open "/dev/null" sb-posix:o-rdonly)))
-          #+linux (sb-alien:alien-funcall   ; prctl(PR_SET_PDEATHSIG, SIGKILL)
-                   (sb-alien:extern-alien "prctl" (function sb-alien:int sb-alien:int
-                                                            sb-alien:unsigned-long))
-                   1 sb-posix:sigkill)
+          ;; Linux only, and soft: a failure is ignored.  Elsewhere neither is
+          ;; referenced at all; an orphaned worker then finishes and writes a
+          ;; valid fasl, which is harmless.
+          #+linux (ignore-errors        ; prctl(PR_SET_PDEATHSIG, SIGKILL)
+                    (sb-alien:alien-funcall
+                     (sb-alien:extern-alien "prctl" (function sb-alien:int sb-alien:int
+                                                              sb-alien:unsigned-long))
+                     1 sb-posix:sigkill))
           #+linux (ignore-errors
                     (with-open-file (o "/proc/self/oom_score_adj" :direction :output
                                        :if-exists :overwrite :if-does-not-exist nil)

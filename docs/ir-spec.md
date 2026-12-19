@@ -8192,7 +8192,15 @@ killer's first choice (`oom_score_adj` 1000). The parent
 (`%p-exit-build-wait`) waits for that pid only (never `-1`); SIGINT,
 SIGTERM and SIGHUP while it waits kill and reap the worker and leave AT ONCE
 with the program's status; every other signal the program relayed stays
-blocked, so no perl handler runs. A worker that does not end normally, and a
+blocked, so no perl handler runs. PLATFORMS: `PR_SET_PDEATHSIG` and
+`oom_score_adj` are read only under `#+linux` (a reader conditional: on any
+other system the runtime never names `prctl` or `/proc`) and fail soft (a
+failure is ignored); elsewhere an orphaned worker finishes and writes a valid
+fasl, which is harmless. `fork`, `waitpid`, `kill` and the wait-status calls
+are sb-posix's on every system but Windows (read from sb-posix 2.5.2's
+source: `#-win32`; the wait-status calls are C wrappers in the runtime's
+`wrap.c`), and the runtime used `sb-posix:fork` before (`%p-fork-process`).
+CI has no macOS leg, so the Darwin half is unproven (#6701). A worker that does not end normally, and a
 fork that fails, change nothing the program can see: the cache is not
 written, which is silent like a module build's failure, and the `.failed`
 marker records the cause (SBCL's last words from the error file, else
