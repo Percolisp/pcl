@@ -358,7 +358,12 @@ sees the new value, PCL's does not.  **Since s517c (#3221) `print` / `say` /
 PRINTF method** (`for (1..3) { print {$fh} $_; print "<$_>" }` with a PRINT
 that does `$_ = 9`: perl `<9><9><9>`, PCL `<1><2><3>`; guard
 `Pl/t/perf-levers-15.t`).  `PCL_OPT=-raw-topic` turns the optimization off
-and restores perl's answer.
+and restores perl's answer.  **Since s552b (#6641, #6660) no CALL the
+compiler cannot see licenses the raw counter**: a method call (`$o->next`,
+whatever the method's name -- an allowlisted word after `->` is a user's
+method), `&name` / `&$code`, a readline (`<$fh>`, which assigns `$_` in a
+`while`), and the same inside an interpolated string (`"@{[ $o->m ]}"`) keep
+the boxed loop; a body with none of them keeps the raw one.
 
 ---
 
@@ -749,6 +754,21 @@ diverge from Perl in several respects:
 > `length("café")` is `5` in Perl (bytes) and `4` in PCL (still decoded).  Real
 > code puts `use utf8` at the top and treats the whole file as UTF-8, so this
 > never bites in practice.
+>
+> **The same holds for a module that turns utf8 on from its `import`** (since
+> s552b, #6638): `require utf8; utf8->import` (or `'utf8'->import`,
+> `utf8::import()`, Mojo::Base's `$_->import for qw(strict warnings utf8)`)
+> in the module's `sub import`, directly or through a no-argument delegate
+> `Other->import()` (Test2::V0 -> Test2::Plugin::UTF8), decodes the whole
+> caller file, as a `use utf8` at that `use` line would; a literal ABOVE the
+> `use`, a `no utf8` after it and a `{ use M; }` block are whole-file too.
+> Three spellings are NOT read, and the file stays octets: a COMPUTED `$^H`
+> (common::sense's `$^H |= 0x...`), utf8 imported into another package
+> (`'utf8'->import::into($target)`, utf8::all, which also needs the XS
+> PerlIO::utf8_strict) and a delegate called WITH arguments.  A CONDITION
+> around the call is not read either (as for a module's `feature->import`):
+> `use Test2::V0 -no_utf8 => 1`, or a module that turns utf8 on only for one
+> import argument, used without it, decodes the file where perl does not.
 
 - **The per-scalar UTF-8 flag** (`utf8::is_utf8`, task **#1389**): Perl has an
   internal UTF-8 flag per scalar, and `utf8::is_utf8` reports it.  CL strings

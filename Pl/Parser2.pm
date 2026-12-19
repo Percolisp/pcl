@@ -225,7 +225,7 @@ sub _eval_feature_seed {
 # region pseudo-feature through it (#5860; a nested eval lost strict refs and
 # `use integer` before: `use integer; eval q{ eval "7/2" }` was 3.5).
 sub _scan_eval_site_features {
-  my ($doc, $bd, $inherited) = @_;
+  my ($doc, $bd, $inherited, $import_u8) = @_;
   my (%by_stmt, %words_by_stmt, @words);
   my %from_site = map +($_ => 1), @{ $inherited // [] };
   my $whole_doc = sub {    # an explicit region over the whole text
@@ -254,7 +254,16 @@ sub _scan_eval_site_features {
   # every `use v5.16`+ bundle: perl then reads the text as characters and
   # ignores the utf8 hint -- LEX_IGNORE_UTF8_HINTS).  Both start from the
   # unit's own site state, so a nested eval inherits them.
-  my $u8 = $whole_doc->(Pl::Parser::pragma_regions_of($doc, 'utf8'), 'utf8');
+  # #6638: a `use MODULE` whose import turns utf8 on opens a region too (asked
+  # lazily, at the first eval word: $IMPORT_U8 resolves the modules).
+  my $u8_regions;
+  my $u8 = sub {
+    $u8_regions //= do {
+      my $r = $whole_doc->(Pl::Parser::pragma_regions_of($doc, 'utf8'), 'utf8');
+      push @$r, @{ $import_u8->() } if $import_u8;
+      $r;
+    };
+  };
   my $ue = $whole_doc->(Pl::Parser::feature_regions_of($doc, 'unicode_eval'),
                         'unicode_eval');
   for my $w (@{ $doc->find(sub {
@@ -284,7 +293,7 @@ sub _scan_eval_site_features {
     # eval word (#5860; it was the unit's file-wide answer).  `unicode_eval`
     # rides beside it (never PPI's): parse() then reads the text unchanged.
     push @on, 'utf8'
-      if Pl::Parser::pragma_at($u8, $w->location);
+      if Pl::Parser::pragma_at($u8->(), $w->location);
     push @on, 'unicode_eval'
       if Pl::Parser::feature_at($ue, $w->location);
     # #5252 (s543k): `postderef_qq` -- the eval text's `"$r->$*"` and
@@ -1531,30 +1540,13 @@ sub _premerge_include_prototypes {
   # into rc 2 (ENOENT) with byte-identical output and an identical message.
   # Contain it where the noise is made.
   local $!;
-  my $fp = $self->fallback_parser;
   # Modules v1's use-branch short-circuits BEFORE its extraction call —
   # never extract these (v1 order: version pragma / overload / base+parent /
   # the pragma list / lib).  `use feature` in particular reaches PPI shapes
   # the module transpiler warns about ("Handle single node of unknown
   # type") — and pl2cl's stderr must stay clean: test harnesses capture it.
   # ($PRAGMA_INCLUDES, read by _premerge_one_include.)
-  # `use lib "dir"` paths must reach the TRANSPILE-TIME search list before
-  # the extraction loop below, or a module the file itself puts on @INC is
-  # never found and its prototypes (block-form `(&@)` etc.) are silently
-  # lost.  v1 got this for free from statement ORDER (its use-lib branch
-  # unshifts onto inc_paths as it walks); this pre-pass runs before any
-  # statement, so seed it here.  Literal strings and qw() only — an
-  # interpolated path is runtime-computed (the #235 family) and stays out.
-  # A path already on the list is SKIPPED, which is what makes this whole sub
-  # safe to call twice (#484 runs it before the token repairs as well).
-  my $seed = sub {
-    my %have = map { $_ => 1 } @{ $fp->inc_paths };
-    unshift @{ $fp->inc_paths }, grep { !$have{$_} } @_;
-  };
-  for my $inc (@{ $doc->find('PPI::Statement::Include') || [] }) {
-    next unless ($inc->type // '') eq 'use' && ($inc->module // '') eq 'lib';
-    $seed->(@$_) for Pl::Parser::use_lib_literal_dirs($inc);
-  }
+  $self->_seed_use_lib($doc);
   $self->_premerge_one_include($_) for Pl::Parser::use_statements_of($doc);
   # A call that IS a `use` for the parse (#4881) -- read AFTER the loop above,
   # because whether a name carries the import-directive fact is itself an
@@ -1563,10 +1555,35 @@ sub _premerge_include_prototypes {
   # The module's OWN unit reads its facts overlay at its `package` statement
   # (task #2878, Pl::Parser::register_unit_overlay).
   return if !$self->has_filename;
+  my $fp = $self->fallback_parser;
   for my $pkg (@{ $doc->find('PPI::Statement::Package') || [] }) {
     my $name = $pkg->namespace or next;
     $fp->register_unit_overlay($name, $self->filename,
                                Pl::Parser::use_reg_site($pkg));
+  }
+}
+
+sub _seed_use_lib {
+  my ($self, $doc) = @_;
+  local $!;   # a failed probe's errno (see _premerge_include_prototypes)
+  my $fp = $self->fallback_parser;
+  # `use lib "dir"` paths must reach the TRANSPILE-TIME search list before
+  # the extraction loop (_premerge_include_prototypes), or a module the file
+  # itself puts on @INC is never found and its prototypes (block-form `(&@)`
+  # etc.) are silently lost.  v1 got this for free from statement ORDER (its use-lib branch
+  # unshifts onto inc_paths as it walks); this pre-pass runs before any
+  # statement, so seed it here.  Literal strings and qw() only — an
+  # interpolated path is runtime-computed (the #235 family) and stays out.
+  # A path already on the list is SKIPPED, which is what makes this sub safe
+  # to call again (#484 runs the pre-merge before the token repairs as well;
+  # #6638 seeds the list before asking a module whether it turns utf8 on).
+  my $seed = sub {
+    my %have = map { $_ => 1 } @{ $fp->inc_paths };
+    unshift @{ $fp->inc_paths }, grep { !$have{$_} } @_;
+  };
+  for my $inc (@{ $doc->find('PPI::Statement::Include') || [] }) {
+    next unless ($inc->type // '') eq 'use' && ($inc->module // '') eq 'lib';
+    $seed->(@$_) for Pl::Parser::use_lib_literal_dirs($inc);
   }
 }
 
@@ -1783,6 +1800,68 @@ sub _ppi_state_restore {
   }
 }
 
+# The unit's source, read for the parse: decoded from UTF-8 when DECODE says
+# so, perl's line-reader reading of CR LF for a source FILE (an eval STRING
+# keeps its CRs, docs/ppi-upstream-bugs.md §65), the literal pre-pass, the
+# PPI parse.  Returns (the pre-processed source, the document).  parse() reads
+# a unit twice when a module's import turns utf8 on for it (#6638).
+sub _read_unit {
+  my ($self, $decode, $parse_opt) = @_;
+  my $text = Pl::Parser::_maybe_decode_utf8($self->_source, $decode);
+  $text = Pl::Parser::_file_line_endings($text) if !$self->eval_mode;
+  my $src = Pl::Parser::_preprocess_source($text);
+  $self->{_unit_cell_base} = $self->_unit_cell_base($src);   # #2633
+  my $doc = $self->fallback_parser->_ppi_parse($src, @$parse_opt)
+    or die "PCL: cannot parse " . ($self->has_filename ? $self->filename : "(inline code)")
+           . ": PPI failed to tokenize it\n";
+  if ($self->eval_mode) {
+    # An eval text whose here-doc ends its lines with a lone CR: perl's eval
+    # reads that CR as a line end inside the here-doc, PPI's LF lines cannot,
+    # so the text takes the normalised reading it had before §65 (#4902).
+    $doc = $self->fallback_parser->_ppi_parse(Pl::Parser::_normalised_line_endings($src), @$parse_opt) || $doc
+      if Pl::Parser::_lone_cr_heredoc_unterminated($doc, $src);
+    Pl::Parser::_eval_heredoc_line_endings($doc);
+  }
+  return ($src, $doc);
+}
+
+# #6638: a `use MODULE` whose import turns the utf8 pragma on for its caller
+# (module_import_effects: `require utf8; utf8->import`, directly or through a
+# no-argument delegate -- Test2::V0) makes the unit's source UTF-8 as a
+# `use utf8` there does (whole-file: not-supported.md, the caveat "use utf8 is
+# whole-file").  Returns the unit read DECODED when one does, else the empty
+# list.  $DOC is the undecoded read, undef when PPI could not tokenize the
+# octets (a UTF-8 identifier, `my $café`): the question is then asked of the
+# decoded read (a `use` statement is ASCII either way).  The module walks it
+# needs are the ones the include pre-merge does anyway (memoised), after the
+# same `use lib` seeding.
+sub _utf8_import_reread {
+  my ($self, $doc, $parse_opt) = @_;
+  my @dec;
+  if (!$doc) {
+    @dec = eval { $self->_read_unit(1, $parse_opt) } or return;
+    $doc = $dec[1];
+  }
+  $self->_seed_use_lib($doc);
+  my $fp = $self->fallback_parser;
+  my $on = @{ $fp->_feature_import_sites($doc, 'utf8') } ? 1 : 0;
+  # The sites' memo is keyed by the document's ADDRESS: a read thrown away
+  # must not answer for a later document allocated at the same address.
+  my $kept = @dec ? $on : !$on;
+  delete $fp->{_feature_import_sites}{ refaddr $doc } if !$kept;
+  return if !$on;
+  return @dec ? @dec : $self->_read_unit(1, $parse_opt);
+}
+
+# The `use MODULE` statements whose import turns the utf8 pragma on (#6638),
+# as pragma_regions_of regions: each runs to the end of its enclosing block,
+# like a `use utf8` there; a later `no utf8` region decides after it.
+sub _utf8_import_regions {
+  my ($self, $doc) = @_;
+  return [ map { [ [ $_->[0], $_->[1] ], Pl::Parser::_open_region_end($_->[3]), 1, 1 ] }
+           @{ $self->fallback_parser->_feature_import_sites($doc, 'utf8') } ];
+}
+
 sub parse {
   my $self = shift;
   # PCL_OPT names are validated HERE, once every module is loaded (a Kind-B
@@ -1826,12 +1905,6 @@ sub parse {
   # the whole-file v1 fallback to isolate a diverging module, task #80.  Both
   # it and the fallback were removed at E4.1 step 2, #242: with one pipeline
   # there is nothing to bisect against.)
-  # A source FILE gets perl's line-reader reading of CR LF before the parse; an
-  # eval STRING keeps its CRs (docs/ppi-upstream-bugs.md §65).
-  my $text = Pl::Parser::_maybe_decode_utf8($self->_source, $unit_decode);
-  $text = Pl::Parser::_file_line_endings($text) if !$self->eval_mode;
-  my $src = Pl::Parser::_preprocess_source($text);
-  $self->{_unit_cell_base} = $self->_unit_cell_base($src);   # #2633
   # Route through v1's _ppi_parse so the shared PPI-bug workarounds apply (a
   # bare PPI::Document->new skipped them).
   # NAME THE FILE (§5a.4, E4.1 step 2).  Before the flip a PPI failure landed
@@ -1843,17 +1916,19 @@ sub parse {
                    ($self->eval_mode
                      ? (in_eval => { map +($_ => 1), @{ $self->eval_features // [] } })
                      : ()));
-  my $doc = $self->fallback_parser->_ppi_parse($src, @parse_opt)
-    or die "PCL: cannot parse " . ($self->has_filename ? $self->filename : "(inline code)")
-           . ": PPI failed to tokenize it\n";
-  if ($self->eval_mode) {
-    # An eval text whose here-doc ends its lines with a lone CR: perl's eval
-    # reads that CR as a line end inside the here-doc, PPI's LF lines cannot,
-    # so the text takes the normalised reading it had before §65 (#4902).
-    $doc = $self->fallback_parser->_ppi_parse(Pl::Parser::_normalised_line_endings($src), @parse_opt) || $doc
-      if Pl::Parser::_lone_cr_heredoc_unterminated($doc, $src);
-    Pl::Parser::_eval_heredoc_line_endings($doc);
+  my ($src, $doc) = eval { $self->_read_unit($unit_decode, \@parse_opt) };
+  my $read_err = $@;
+  # #6638: a `use MODULE` whose import turns utf8 on (_utf8_import_reread).
+  # Asked only of a source with a high byte: decoding ASCII changes nothing.
+  if (!$unit_utf8 && !$site{unicode_eval} && ($self->_source // '') =~ /[\x80-\xff]/) {
+    my @dec = $self->_utf8_import_reread($doc, \@parse_opt);
+    if (@dec) {
+      ($src, $doc) = @dec;
+      $unit_utf8 = 1;
+      $Pl::InterpScan::UTF8_SOURCE = 1;
+    }
   }
+  die $read_err if !$doc;
 
   # #2870: the prototypes visible at the eval SITE, before anything asks.
   $self->_register_eval_protos if $self->eval_mode;
@@ -2139,7 +2214,8 @@ sub parse {
   # After the binder (s543h): the `our` aliases a site sees are its answer.
   @{$self}{qw(_eval_features_by_stmt _eval_words_by_stmt _eval_words)} =
     _scan_eval_site_features($doc, $self->{_binder},
-                             $self->eval_mode ? $self->eval_features : undef);
+                             $self->eval_mode ? $self->eval_features : undef,
+                             sub { $self->_utf8_import_regions($doc) });
 
   # #3080: the QUALIFIED spellings the SOURCE wrote, read before the two
   # requalify passes below write qualified tokens of their own (those are this

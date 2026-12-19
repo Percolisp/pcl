@@ -2519,6 +2519,26 @@ back the same octets, and `use utf8; { no utf8; length eval "q!\303\251!" }` is 
 The per-statement publication of the site features is `local`, so a block
 lowered inside the statement (`map { ... } eval $t`) cannot overwrite them.
 
+**A module's import can turn `use utf8` on for its caller (normative, s552b,
+task #6638):** a `use MODULE` whose `import` sub calls `utf8->import` (or
+`'utf8'->import`, `utf8::import()`) in a module that loads utf8.pm itself
+(`require utf8` / `use utf8` in its file: without it the call is perl's silent
+no-op), or loops `$_->import for qw(... utf8 ...)` (Mojo::Base), or calls a
+no-argument delegate `Other->import()` whose own import does so (Test2::V0 ->
+Test2::Plugin::UTF8), is read as the import effect `utf8`
+(`Pl::Parser::module_import_effects`, the pseudo-feature of the eval site's
+name).  The unit's source is then UTF-8 exactly as under a `use utf8` at that
+line: decoded WHOLE-FILE (not-supported.md, "use utf8 is whole-file"), its
+names Unicode identifiers.  The decode precedes the parse, so `Parser2::parse`
+reads a source that has a byte >= 0x80 and no `use utf8` of its own, asks its
+`use` statements (`_feature_import_sites`, after the `use lib` seeding), and
+reads it AGAIN decoded when one turns utf8 on (`_utf8_import_reread`; when PPI
+cannot tokenize the octets -- `my $café` -- the decoded read is the one
+asked).  A string eval's site counts the same `use` as a region from the
+statement to the end of its block (`_utf8_import_regions`).  A computed `$^H`,
+an `import::into` of utf8 and a condition around the call are not read.
+Example: `use WithUtf8; my $s = "a — b"; print length $s` is 5 (it was 7).
+
 ### 3.2g2 A CR in the source is a character -- its reading depends on the UNIT (normative, s539c, task #4761)
 
 A literal's text, a here-doc body and the `__DATA__` / `__END__` section are

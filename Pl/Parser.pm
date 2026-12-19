@@ -7220,7 +7220,7 @@ sub _feature_import_sites {
       my $env = eval { $self->_extract_module_prototypes($m) } or next;
       my $fx = $env->import_effects || {};
       next unless grep { $_ eq $feature } @{ $fx->{features} || [] };
-      push @sites, [ $st->line_number // 0, $st->column_number // 0, $st->parent ];
+      push @sites, [ $st->line_number // 0, $st->column_number // 0, $st->parent, $st ];
     }
   }
   $memo->{$feature} = \@sites if !$partial;
@@ -9892,7 +9892,12 @@ sub _walk_module_prototypes {
   }
   $module_env->export_names(\%exported);
   $module_env->import_sets(module_import_sets($doc));
-  $module_env->import_effects(module_import_effects($doc));
+  # A no-argument delegate `Other->import()` in the import sub answers from
+  # Other's own walk, memoised by this module's `use` of it (#6638).
+  $module_env->import_effects(module_import_effects($doc, sub {
+    my $denv = eval { $module_parser->_extract_module_prototypes($_[0]) };
+    return $denv ? $denv->import_effects : undef;
+  }));
 
   return $module_env;
 }
@@ -9901,15 +9906,25 @@ sub _walk_module_prototypes {
 # `import` sub (Environment::import_effects): plain perl a user could write,
 # recognised by its shape -- never by a module name (rule 9a).
 #   feature->import(LIST) / experimental->import(LIST)  => features (#2872)
+#   require utf8; utf8->import / utf8::import()         => features: the
+#     pseudo-feature `utf8` (#6638; a string eval's site carries the same name)
+#   Other::Module->import() with NO arguments           => Other's own effects
+#     (a delegation, #6638: Test2::V0 -> Test2::Plugin::UTF8)
 #   overload::constant KIND => \&NAME, ...             => constant (#2874)
 # The quoted words of the LIST count; anything computed is not a fact.  A
 # constant handler must be a NAMED sub (`\&NAME`, qualified into the package
 # the import sub is in): the transpiler compiles each literal of KIND in the
 # `use`'s scope as a call NAME('TEXT') -- perl calls the handler with the
-# literal's source text first -- so an anonymous handler is not a fact.
+# literal's source text first -- so an anonymous handler is not a fact.  A
+# condition around a call is not read (as for feature->import): a module whose
+# import switches a pragma on only sometimes is read as switching it on
+# (not-supported.md ns-import-effect-conditions).  $RESOLVE (optional) maps a
+# delegate's module name to its import effects.
 sub module_import_effects {
-  my ($doc) = @_;
+  my ($doc, $resolve) = @_;
   my %fx;
+  # perl's utf8::import is in utf8.pm: the module loads it itself
+  my $loads_utf8 = $doc->content =~ /\b(?:require|use)\s+utf8\b/ ? 1 : 0;
   for my $sub (@{ $doc->find('PPI::Statement::Sub') || [] }) {
     next if ($sub->name // '') ne 'import';
     my $pkg = 'main';
@@ -9917,12 +9932,23 @@ sub module_import_effects {
       last if $p->line_number > $sub->line_number;
       $pkg = $p->namespace;
     }
-    my $c = $sub->content;
+    my $c = _import_loops_unrolled($sub->content);
     while ($c =~ /\b(?:feature|experimental)->import\s*\(([^)]*)\)/g) {
       my $args = $1;
       push @{ $fx{features} }, $1 while $args =~ /['"]([\w:.]+)['"]/g;
       while ($args =~ m{qw\s*[(\[{<]([^)\]}>]*)}g) {
         push @{ $fx{features} }, split ' ', $1;
+      }
+    }
+    push @{ $fx{features} }, 'utf8'
+      if $loads_utf8
+      && $c =~ /(?:\butf8|(['"])utf8\1)\s*->\s*import\b(?!::)|\butf8::import\b/;
+    if ($resolve) {
+      while ($c =~ /(?<![\$\@%&\w:'"])([^\W\d]\w*(?:::\w+)*)\s*->\s*import\b(?!::)\s*(?:\(\s*\))?\s*(?=[;}]|\b(?:if|unless)\b)/g) {
+        my $name = $1;
+        next if $name eq $pkg || $name =~ /^(?:utf8|feature|experimental|SUPER|__PACKAGE__)\z/;
+        my $dfx = $resolve->($name) or next;
+        push @{ $fx{features} }, @{ $dfx->{features} || [] };
       }
     }
     while ($c =~ /overload::constant\b([^;]*)/g) {
@@ -9934,6 +9960,23 @@ sub module_import_effects {
     }
   }
   return \%fx;
+}
+
+# An import sub's loop of `$_->import` over a word list, written out as the
+# calls it makes, so module_import_effects reads ONE spelling of a call
+# (#6638): `$_->import for qw(strict warnings utf8);` (Mojo::Base's spelling
+# of `use strict; use warnings; use utf8`) => `strict->import(); ...`.  (The
+# `experimental->import($_) for qw(...)` loop is NOT written out: Mojo::Base
+# runs it only for its `-signatures` flag, and conditions are not read.)
+sub _import_loops_unrolled {
+  my ($c) = @_;
+  # The block spelling `for (qw(...)) { $_->import }` -- also the module
+  # walk's own rewrite of the modifier -- as the modifier first.
+  my $qw = qr/qw\s*[(\[{<][^)\]}>]*[)\]}>]/;
+  $c =~ s/\bfor(?:each)?\s*\(\s*($qw)\s*\)\s*\{\s*(\$_\s*->\s*import\b[^{};]*?)\s*;?\s*\}/$2 for $1;/g;
+  $c =~ s/\$_\s*->\s*import\b(?:\s*\(\s*\))?\s+for(?:each)?\s*\(?\s*qw\s*[(\[{<]([^)\]}>]*)[)\]}>]\s*\)?/
+          join ' ', map "$_->import();", split ' ', $1/ge;
+  return $c;
 }
 
 # What a `use MODULE` imports by NAME (task #2873; widened by #3184):

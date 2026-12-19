@@ -101,7 +101,7 @@ sub run_file_bytes {
     return decode_utf8($out);
 }
 
-plan tests => 61;
+plan tests => 63;
 
 # café = 4 chars under use utf8 (é is one char), 5 bytes without it.
 is(run_bytes(encode_utf8('use utf8; my $s = "café"; print length($s), "\n";')),
@@ -819,4 +819,56 @@ my @s = map { $_ } eval q{ my $n = "x"; no warnings; $$n };
 print length($r[0]), " ", ($@ =~ /strict refs/ ? "strict" : "lax"), "\n";
 P
        '`map { ... } eval $t`: the eval keeps its site features (#5860)');
+}
+
+# #6638 (s552b): a `use MODULE` whose import turns the utf8 pragma on for its
+# caller (`require utf8; utf8->import`, a no-argument delegate's, Mojo::Base's
+# `$_->import for qw(strict warnings utf8)`; Test2::V0 through
+# Test2::Plugin::UTF8) makes the caller's source UTF-8, as a `use utf8` there
+# does.  The oracle is perl on the same file.
+{
+    use File::Temp qw(tempdir);
+    my $dir = tempdir(CLEANUP => 1);
+    my %mod = (
+        U8On    => 'sub import { require utf8; utf8->import; 1 }',
+        U8Quote => q{sub import { require utf8; 'utf8'->import }},
+        U8Fn    => 'require utf8; sub import { utf8::import() }',
+        U8Deleg => 'use U8On (); sub import { U8On->import() }',
+        U8Loop  => 'use utf8; sub import { $_->import for qw(strict warnings utf8) }',
+        U8None  => 'sub import { 1 }',
+        U8Req   => 'sub import { require utf8; 1 }',
+        U8NoLd  => 'sub import { $_->import for qw(strict warnings utf8) }',
+        U8Self  => 'use utf8; sub import { 1 }',
+        U8Out   => 'sub import { require utf8; utf8->import; binmode STDOUT, ":encoding(UTF-8)" }',
+    );
+    for my $m (keys %mod) {
+        open my $w, '>', "$dir/$m.pm" or die "$dir/$m.pm: $!";
+        print $w "package $m;\n$mod{$m}\n1;\n";
+        close $w;
+    }
+    my $perl_of = sub {        # perl's output for the octet program $src
+        my ($fh, $pl) = tempfile(SUFFIX => '.pl');
+        binmode $fh;
+        print $fh $_[0];
+        close $fh;
+        my $out = `$^X "$pl" 2>&1`;
+        unlink $pl;
+        return decode_utf8($out);
+    };
+    # Mechanism: the two-octet literal is ONE character in the emitted code
+    # exactly where perl's length says 1 (an empty import list calls no import).
+    my (@perl, @pcl);
+    for my $use ((sort keys %mod), 'U8On ()') {
+        my $src = "use lib '$dir'; use $use; my \$s = \"\xc3\xa9\"; print length(\$s);";
+        push @perl, "$use=" . $perl_of->($src);
+        my $cl = eval { transpile_bytes($src) } // "DIED: $@";
+        push @pcl, "$use=" . ($cl =~ /"(\x{e9}|\x{c3}\x{a9})"/ ? length($1) : "? $cl");
+    }
+    is("@pcl", "@perl", 'utf8 turned on by a module import decodes the source exactly where perl does (#6638)');
+    # Behaviour: a raw em dash, a UTF-8 identifier (PPI cannot tokenize its
+    # octets: the decoded read answers), a string eval of octets at the site.
+    my $prog = "use lib '$dir'; use U8Out; my \$s = \"a \xe2\x80\x94 b\"; my \$caf\xc3\xa9 = 4;\n"
+             . "my \$t = \"length(q{\\xc3\\xa9})\"; print length(\$s), \" \$s \$caf\xc3\xa9 \", eval(\$t), \"\\n\";\n";
+    is(run_file_bytes($prog), $perl_of->($prog),
+       'utf8 by import: em dash, identifier, string eval at the site (#6638)');
 }
