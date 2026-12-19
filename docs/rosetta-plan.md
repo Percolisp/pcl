@@ -1674,3 +1674,20 @@ and Package::Stash::PP merged; 2026-12-19, `scratch/s552d/m4/walk5.sh`).**
   prototype () (the parse gave that call arguments").  So the stand-in stays, keyed #2610 now, not #6695.
   Whether the opt-in `pcl --ask-perl-about-imports` (s552a) answers it was not measured: its first run recompiles
   every module and timed out at 110 s.  The probe was stopped to keep the box free for the exclusive leg.
+
+**THE WHOLE CPAN-D RUN on the s552d tree (2026-12-19 18:15-19:13, exclusive, confined; 01c26190 = MAIN-READY-152 +
+the batch, v2-20700; `scratch/s552d/excl/cpand.log`): `CPAN-D: 49 of 94 distributions identical to perl (52.1 %)`,
+`files: 230 of 372`** (BEFORE 49 / 227).
+- FIXED 5: Mojo-DOM-Role-Style's four files (the distribution is now identical) and Mojolicious-Plugin-Fondation
+  13-merge.  All five were keyed #6635 (Socket's names).
+- The other 27 rows keyed #6635 now stop at the walk's head, read from each file's first error: #6485 in 20 files
+  (Mojo::Loader's `->can('new')` loads Mojo::Reactor::EV, so the reactor is EV) and #334 in 5.  One stops at #6704
+  (Mojo-OBS-Client) and one at ns-class-syntax (Struct::Dumb's `class`, under Mojo-DB-Results-Role-Struct).  No
+  distribution of the Mojolicious chain beyond Mojo-DOM-Role-Style becomes identical until #6485 and #334 are fixed.
+- NEW 2.  Mooish-Base base.t fails only on the run that first BUILDS Types/Common.pm, and this run was one: a new
+  runtime rebuilds every fasl.  On an empty cache the first run fails and the second is identical, on the tree and
+  on base 22b66e5a alike.  `use Types::Common` alone, on a first run, dies "Coercion Join already exists in this
+  library": its `use Type::Library -extends => [...]` import is not idempotent and runs twice on that run (#6710's
+  family; the test shows only "Attempt to reload Types/Common.pm").  The row is keyed #6710.  App-supertouch
+  00_diag.t was a TIMEOUT and is identical in two one-file runs.  Mooish-Base fell in the run, so the distribution
+  count did not move; on warm runs it is 50 of 94, files 232.

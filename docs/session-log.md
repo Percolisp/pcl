@@ -2,6 +2,88 @@
 
 Append new entries at the top. One section per session.
 
+## Session s552d (Opus agent, 2026-12-19 ~07:xx .. ~20:xx, launched by the reviewing session s552) -- the Mojolicious load chain: Socket's names by measurement and the socket numbers from ONE source (#6635, #6701 unproven on macOS), a real POSIX `dup2` (#6646), Unicode::Normalize over SBCL's normalization (#6647), the walk to the first ruling-sized layer (rosetta-plan 10g); runtime + shims + harness, no emission change, no generation bump
+
+**Member 1 (#6635) and 1b (#6701): Socket.**  Socket's new names were chosen by measurement, from what core
+IO::Socket::IP, IO::Socket and Mojolicious 9.54 import: `sockaddr_family`, `inet_pton` / `inet_ntop`, `sockaddr_in6` /
+`pack_` / `unpack_sockaddr_in6`, `SO_REUSEPORT`, `SO_PROTOCOL`, `IPV6_V6ONLY` and `:crlf`.  That makes 94 of perl's
+310 names.  Every number the OS sees now comes from one runtime table over SBCL's grovel: `builtin::socket_constant`,
+which the shim and the socket builtins both read.  The six names SBCL does not grovel come from a per-OS table in
+the shim.  The `AI_*` / `NI_*` / `EAI_*` numbers stay typed, because no system call sees them.  On Linux every
+constant equals perl's.  On macOS the values are unproven: #6701 stays open, and CI has no macOS leg.  #6702 was
+extended: a family or type PCL cannot make now fails instead of making IPv4, and so do a foreign sockaddr and an
+unknown `shutdown` HOW.  #6703 was found and fixed: Socket's default exports.  #6700 (harness): the confinement now
+refuses an absolute `-I` directory it does not show.
+
+**Member 2 (#6646): `dup2` is real.**  `builtin::dup2` runs over `sb-posix:dup2`, and lib/POSIX.pm's `dup2` adds
+perl's SysRet shape.  A handle PCL holds on the target keeps reading and writing the new file, STDOUT and a child
+process included.  #6705 was found and filed as rare: a handle at EOF re-reads the descriptor, and a dup's `tell`
+differs.
+
+**Member 3 (#6647): Unicode::Normalize.**  lib/Unicode/Normalize.pm ships perl 5.40.3's 1.32 export lists over
+three primitives: `builtin::unicode_normalize` (SBCL's `sb-unicode:normalize-string`), `unicode_combining_class` and
+`unicode_composite`.  SBCL and perl 5.40.3 both carry Unicode 15.0.  Over all 17,029 decomposable code points and
+200 drawn ones, the four forms differ from perl in 0 places.  perl's own dist tests: ten of twelve files are
+identical.  The two that differ (fcdc, func) are perl's MAYBE answers and its `getComposite`; both are listed in
+ns-unicode-normalize, and the MAYBE paragraph carries the reviewing session's sentence.  Each check reads its
+argument once (tie.t).  Three rows left the cause tables: pwc 01768, pwc 01828 and cpanr GoSaveTool text.t.
+
+**#6704 (found by the reviewing session's question): the TLS limit.**  At about 3,530 distinct package variables the
+image halts with "Thread local storage exhausted": each `boundp`-tested cell takes a thread-local slot.
+`--tls-limit` is a run-time option.  Filed, not fixed; s552e is fixing it.
+
+**Member 4: the walk (rosetta-plan 10g).**  Eleven programs of the batch's own, from Mojo::Base to Test::Mojo, ran
+CONFINED.  Each layer was fixed, filed or listed, and stood in so that the walk could go on.  Fixed here:
+- `IO::Handle::blocking` (#2011): `builtin::blocking`, and a non-blocking `sysread` answers EAGAIN.  HTTP::Tiny's
+  loopback GET now answers 200 (the base hangs); what still differs is listed as ns-nonblocking-read.
+- IO::Poll's XS half: `_poll` over poll(2) through sb-alien, and the `POLL*` bits from the grovel plus a
+  per-OS table.
+After the reviewing session's ruling, no further layer was fixed.  New tasks: #6707 (`X::Y->m` compiled as a call),
+#6708 (SILENT: a Test::More function called through a code ref gets its array unflattened, so a failing test
+passes; builtin::, utf8::, CORE:: and Internals share the shape), #6709 (next::method and the anonymous sub's
+frame; the same predicate as s552c's), #6710 (the first run doubles a module's import-made @ISA).  #1718
+(`${^POSTMATCH}` is empty, so Mojolicious misroutes silently) is now ordinary by reach.  #6706, #6485 and #334
+are ordinary by reach.  END: with every layer stood in, all eleven programs have perl's stdout and exit status.
+The #6485 measurement (can / isa / DOES never auto-require) is in the task.
+
+**Bars (on the tree rebased on MAIN-READY-152, 22b66e5a; no generation bump).**
+- The targeted gate passes (13 files, 942 tests).  corpus-diff is identical over 111 files, drops 5.
+- emission-ab against 22b66e5a: 58 SAME.  ir-conform 337 / 0 / 0 stale; ir-host-leak 31; ir-inventory unchanged.
+- The companion, base against tree, is the same on all five files: io/socket.t 41/4, io/socketpair.t 8/0, io/dup.t 29/0,
+  io/fs.t 60/1, op/lc.t 2689/27.
+- CPAN-R, the 72 files of the Socket / POSIX / IO users: 0 moved.  Its one NEW row, List-Gen t/06-load.t, is main's
+  known missing row.
+- EVERYDAY is 116 of 122 on both runs.  ROSETTA is 627 of 650 (main has 626): 1168 is fixed by #6647.  The three
+  others keyed on Unicode::Normalize now stop at charnames::viacode (NS:ns-charnames-runtime).  In PWC, 04751 is
+  fixed and 03284 is re-keyed the same way.
+- The sweep: 18,842 (+0), GATE clean; its UNSTABLE rows are the usual method.t 96 and magic.t 110.
+- The generation: a cache filled by main's runtime is NOT served to the s552d runtime.  The fasl's name carries
+  `*pcl-runtime-identity*`, a content hash of cl/pcl-runtime.lisp, and the measurement shows it.  The batch changes
+  no macro and no inline function, so no bump.
+- Cost (measured before the rebase, against 928daf3d): hello start-up 0.05 s and RSS 27 MB, against the base's
+  0.06 s and 30 MB.  `use Socket`, `use POSIX`, `use IO::Poll`
+  and `use IO::Handle` take the same time to load, best of five.
+- The whole CPAN-D run (exclusive, confined): `CPAN-D: 49 of 94 distributions, files 230 of 372` (BEFORE 49 / 227).
+  Five files are fixed: Mojo-DOM-Role-Style (the whole distribution) and Fondation 13-merge.  The other 27 files
+  keyed #6635 stop at the walk's head: #6485 in 20, #334 in 5, #6704 in 1, ns-class-syntax in 1 (Struct::Dumb's
+  `class`).  Of the run's two NEW rows, App-supertouch 00_diag.t (a TIMEOUT) is identical in two one-file runs.  Mooish-Base
+  base.t fails only on the run that first builds Types/Common.pm, on the base too: `use Types::Common` dies
+  "Coercion Join already exists in this library" there (#6710's family, noted in the task; the row is keyed #6710).
+  Mooish-Base fell in the run, so the distribution count stayed at 49.
+- The soak, 10 minutes of tools/soak/server.pl at 200 requests a second: `end=deadline`, `exit=0`, HUP and TERM
+  handled in 0.1 ms, 120,003 requests with 0 bad, descriptors 7 / 7 / 6 (the s551c PASS row also has 7).  The live
+  heap after a generation-1 collection is 31.0 -> 31.5 MB before the HUP and 35.0 -> 35.0 MB after it, the level of s551c's
+  hour (34.4 MB).
+- The full gate: 382 files, 13,159 tests, `Result: PASS` (main 13,078; the batch adds 81 rows).
+
+**Records.**  baselines/cpand-causes.tsv, baselines/rosetta-causes.tsv and baselines/pwc-causes.tsv were edited
+by hand, row by row (the paragraph "s552d" in the cause table).  DECIDED has the s552d section; rosetta-plan 10g
+has the walk, its re-take on MAIN-READY-152 and the whole CPAN-D run; ir-spec has "Blocking mode and poll";
+not-supported.md has ns-socket-subset, ns-unicode-normalize and ns-nonblocking-read.  Ready to close: #6635, #6646,
+#6647, #6700, #6702 (closes with the merge), #6703 and #2011.  Open: #6701 (fixed by construction, UNPROVEN on
+macOS), #6704 (s552e), #6705 to #6711, and #1718.  #6711 is the IO-Compress board mover: IO-Compress 2.214 asks for
+Compress::Raw::Zlib 2.214 and the shim says 2.212; it is main's, and the fix needs the reason for the 2.212 first.
+
 ## Session s552f (Opus agent, 2026-12-19, launched by the reviewing session s552) -- the first scaling fix batch: four places where the transpiler's own time grows faster than its input, each with byte-identical output (#6741 the capture promotion, #6740 the use-facts merge, the postderef_qq reader, #6742 step one); no generation bump (v2-20700); #6720 held with the code generator
 
 **The rule of the batch: a speed fix is proven by its answers.**  Besides the emission bars, every answer of

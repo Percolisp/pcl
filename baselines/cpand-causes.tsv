@@ -56,6 +56,19 @@
 # distribution's own modules, docs/rosetta-plan.md 10c), #6591 1 (Compress-LZW 30_options: time), #6592 1 (Data-Queue:
 # `use Test::More qw(no_plan)` drops the prototypes; first differing line 1 -> 16).
 #
+# s552d (2026-12-19; THE WHOLE CPAN-D RUN, exclusive, confined, on the s552d tree 01c26190 = 22b66e5a (MAIN-READY-152) +
+# the batch, v2-20700, scratch/s552d/excl/cpand.log in the s552d worktree, `CPAN-D: 49 of 94 distributions, files 230 of
+# 372`; BEFORE 49 / 227): 5 rows LEFT by edit -- #6635 5 (Socket's names: Mojo-DOM-Role-Style 01_use 02_get 03_set
+# 04_other, Mojolicious-Plugin-Fondation 13-merge); the other 27 rows keyed #6635 RE-KEYED to their next cause, each
+# first error read in the run -- #6485 20 (Mojolicious-Plugin-Fondation 14 -- 01-load, 11-cycle-integration and
+# 13-fondation-command seen as "Attempt to reload", 09-resolver MOVED 1 -> 3 --, -Fondation-SessionStore,
+# -Restify-OtherActions, Test-Mock-Mango 3, WebService-AcousticBrainz), #334 5 (Mojolicious-Plugin-Authorization 2,
+# -Fondation 12-context-log, -RequestBase, -VHost), #6704 1 (Mojo-OBS-Client 00-load), NS:ns-class-syntax 1
+# (Mojo-DB-Results-Role-Struct struct.t, read by a one-module load of Struct::Dumb).  The run's NEW 2: Mooish-Base
+# base.t gets a row keyed #6710 (FIRST RUN ONLY, and the same on base 22b66e5a: on an empty cache the first run fails,
+# the second is identical; `use Types::Common` alone on a first run dies "Coercion Join already exists in this library",
+# scratch/s552d/logs/mooish.log); App-supertouch 00_diag.t has no row (a TIMEOUT in the run, SAME in two one-file runs).
+#
 # area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause
 cpand/Algorithm-CheckDigits/t/plugina.t	DIFF	1	LOUD	#6628 -- the plug-in package imported the sub CheckDigits, and Algorithm::CheckDigits->plug_in compiles as that sub's call
 cpand/Algorithm-CheckDigits/t/pluginb.t	DIFF	1	NOT-SUPPORTED	NS:ns-indirect-object-scalar -- the module builds its plug-ins by new with a scalar class name
@@ -123,34 +136,30 @@ cpand/List-DoubleLinked/t/10-basics.t	DIFF	3	LOUD	#6696 -- PCL's Test::More leav
 cpand/MKDoc-Text-Structured/t/019_insert_spaces.t	DIFF	23	LOUD	#6632 -- like with a STRING pattern hands it to CL-PPCRE untranslated: the POSIX class [:space:] never matches
 cpand/Math-InterpolationCompiler/t/01-linear.t	DIFF	3	MODULE-MISSING	NS:ns-mro -- next::method (lib/mro.pm has no next::method)
 cpand/Mojo-DB-Results-Role-Struct/t/00-report-prereqs.t	DIFF	2	LOUD	#6623 -- under strict, core Module::Metadata's version->new calls its own later sub version: every version read dies (the report-prereqs file)
-cpand/Mojo-DB-Results-Role-Struct/t/struct.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
-cpand/Mojo-DOM-Role-Style/t/01_use.t	DIFF	2	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
-cpand/Mojo-DOM-Role-Style/t/02_get.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
-cpand/Mojo-DOM-Role-Style/t/03_set.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
-cpand/Mojo-DOM-Role-Style/t/04_other.t	DIFF	2	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
-cpand/Mojo-OBS-Client/t/00-load.t	DIFF	2	LOUD	#6635 -- Socket lacks sockaddr_family / SO_REUSEPORT / IPV6_V6ONLY, so core IO::Socket::IP (Mojo::UserAgent) dies at its import
-cpand/Mojolicious-Plugin-Authorization/t/01-functional.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
-cpand/Mojolicious-Plugin-Authorization/t/03-no_config.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
-cpand/Mojolicious-Plugin-Fondation-SessionStore/t/01-plugin.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
-cpand/Mojolicious-Plugin-Fondation/t/01-load.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
-cpand/Mojolicious-Plugin-Fondation/t/02-fondation.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
-cpand/Mojolicious-Plugin-Fondation/t/03-actions.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
-cpand/Mojolicious-Plugin-Fondation/t/04-priority.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
-cpand/Mojolicious-Plugin-Fondation/t/06-controllers.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
-cpand/Mojolicious-Plugin-Fondation/t/07-zones.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
-cpand/Mojolicious-Plugin-Fondation/t/08-static.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
-cpand/Mojolicious-Plugin-Fondation/t/09-resolver.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
-cpand/Mojolicious-Plugin-Fondation/t/10-api.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
-cpand/Mojolicious-Plugin-Fondation/t/11-cycle-integration.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
-cpand/Mojolicious-Plugin-Fondation/t/11-denied-condition.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
-cpand/Mojolicious-Plugin-Fondation/t/12-context-log.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
-cpand/Mojolicious-Plugin-Fondation/t/13-fondation-command.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
-cpand/Mojolicious-Plugin-Fondation/t/13-merge.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
-cpand/Mojolicious-Plugin-Fondation/t/14-requires-conditions.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
-cpand/Mojolicious-Plugin-Fondation/t/error-pages.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
-cpand/Mojolicious-Plugin-RequestBase/t/basic.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
-cpand/Mojolicious-Plugin-Restify-OtherActions/t/10-otheractions.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
-cpand/Mojolicious-Plugin-VHost/t/basic.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
+cpand/Mojo-DB-Results-Role-Struct/t/struct.t	DIFF	1	LOUD	NS:ns-class-syntax -- Struct::Dumb 0.16 declares `class Struct::Dumb::Struct` in a string eval when $feature::feature{class} is defined, so Role::Tiny's require of it fails (seen as "Attempt to reload Struct/Dumb.pm"; Socket's names load since s552d, #6635)
+cpand/Mojo-OBS-Client/t/00-load.t	DIFF	2	LOUD	#6704 -- the image halts: thread-local storage exhausted (about 3,500 package variables touched) (Socket's names load since s552d, #6635)
+cpand/Mojolicious-Plugin-Authorization/t/01-functional.t	DIFF	1	MODULE-MISSING	#334 -- Mojo::DynamicMethods' `can('SUPER::can')`, a QUALIFIED method name, returns false (perl resolves it), so `$self->$caller_can(...)` calls an empty name: Can't locate object method "" via package "Mojolicious" (Socket's names load since s552d, #6635)
+cpand/Mojolicious-Plugin-Authorization/t/03-no_config.t	DIFF	1	MODULE-MISSING	#334 -- Mojo::DynamicMethods' `can('SUPER::can')`, a QUALIFIED method name, returns false (perl resolves it), so `$self->$caller_can(...)` calls an empty name: Can't locate object method "" via package "Mojolicious" (Socket's names load since s552d, #6635)
+cpand/Mojolicious-Plugin-Fondation-SessionStore/t/01-plugin.t	DIFF	1	LOUD	#6485 -- Mojo::Loader::load_class's `Mojo::Reactor::EV->can('new')` LOADS the module (perl loads nothing), so Mojo::Reactor's detect picks EV: Undefined subroutine &Mojo::Reactor::EV::new (Socket's names load since s552d, #6635)
+cpand/Mojolicious-Plugin-Fondation/t/01-load.t	DIFF	1	LOUD	#6485 -- Mojo::Loader::load_class's `Mojo::Reactor::EV->can('new')` LOADS the module (perl loads nothing), so Mojo::Reactor's detect picks EV: Undefined subroutine &Mojo::Reactor::EV::new (seen as "Attempt to reload") (Socket's names load since s552d, #6635)
+cpand/Mojolicious-Plugin-Fondation/t/02-fondation.t	DIFF	1	LOUD	#6485 -- Mojo::Loader::load_class's `Mojo::Reactor::EV->can('new')` LOADS the module (perl loads nothing), so Mojo::Reactor's detect picks EV: Undefined subroutine &Mojo::Reactor::EV::new (Socket's names load since s552d, #6635)
+cpand/Mojolicious-Plugin-Fondation/t/03-actions.t	DIFF	1	LOUD	#6485 -- Mojo::Loader::load_class's `Mojo::Reactor::EV->can('new')` LOADS the module (perl loads nothing), so Mojo::Reactor's detect picks EV: Undefined subroutine &Mojo::Reactor::EV::new (Socket's names load since s552d, #6635)
+cpand/Mojolicious-Plugin-Fondation/t/04-priority.t	DIFF	1	LOUD	#6485 -- Mojo::Loader::load_class's `Mojo::Reactor::EV->can('new')` LOADS the module (perl loads nothing), so Mojo::Reactor's detect picks EV: Undefined subroutine &Mojo::Reactor::EV::new (Socket's names load since s552d, #6635)
+cpand/Mojolicious-Plugin-Fondation/t/06-controllers.t	DIFF	1	LOUD	#6485 -- Mojo::Loader::load_class's `Mojo::Reactor::EV->can('new')` LOADS the module (perl loads nothing), so Mojo::Reactor's detect picks EV: Undefined subroutine &Mojo::Reactor::EV::new (Socket's names load since s552d, #6635)
+cpand/Mojolicious-Plugin-Fondation/t/07-zones.t	DIFF	1	LOUD	#6485 -- Mojo::Loader::load_class's `Mojo::Reactor::EV->can('new')` LOADS the module (perl loads nothing), so Mojo::Reactor's detect picks EV: Undefined subroutine &Mojo::Reactor::EV::new (Socket's names load since s552d, #6635)
+cpand/Mojolicious-Plugin-Fondation/t/08-static.t	DIFF	1	LOUD	#6485 -- Mojo::Loader::load_class's `Mojo::Reactor::EV->can('new')` LOADS the module (perl loads nothing), so Mojo::Reactor's detect picks EV: Undefined subroutine &Mojo::Reactor::EV::new (Socket's names load since s552d, #6635)
+cpand/Mojolicious-Plugin-Fondation/t/09-resolver.t	DIFF	3	LOUD	#6485 -- Mojo::Loader::load_class's `Mojo::Reactor::EV->can('new')` LOADS the module (perl loads nothing), so Mojo::Reactor's detect picks EV: Undefined subroutine &Mojo::Reactor::EV::new (the subset run, on a cold cache, stopped at #334 instead: both stand in this file's way) (Socket's names load since s552d, #6635)
+cpand/Mojolicious-Plugin-Fondation/t/10-api.t	DIFF	1	LOUD	#6485 -- Mojo::Loader::load_class's `Mojo::Reactor::EV->can('new')` LOADS the module (perl loads nothing), so Mojo::Reactor's detect picks EV: Undefined subroutine &Mojo::Reactor::EV::new (Socket's names load since s552d, #6635)
+cpand/Mojolicious-Plugin-Fondation/t/11-cycle-integration.t	DIFF	1	LOUD	#6485 -- Mojo::Loader::load_class's `Mojo::Reactor::EV->can('new')` LOADS the module (perl loads nothing), so Mojo::Reactor's detect picks EV: Undefined subroutine &Mojo::Reactor::EV::new (seen as "Attempt to reload") (Socket's names load since s552d, #6635)
+cpand/Mojolicious-Plugin-Fondation/t/11-denied-condition.t	DIFF	1	LOUD	#6485 -- Mojo::Loader::load_class's `Mojo::Reactor::EV->can('new')` LOADS the module (perl loads nothing), so Mojo::Reactor's detect picks EV: Undefined subroutine &Mojo::Reactor::EV::new (Socket's names load since s552d, #6635)
+cpand/Mojolicious-Plugin-Fondation/t/12-context-log.t	DIFF	1	MODULE-MISSING	#334 -- Mojo::DynamicMethods' `can('SUPER::can')`, a QUALIFIED method name, returns false (perl resolves it), so `$self->$caller_can(...)` calls an empty name: Can't locate object method "" via package "Mojolicious" (Socket's names load since s552d, #6635)
+cpand/Mojolicious-Plugin-Fondation/t/13-fondation-command.t	DIFF	1	LOUD	#6485 -- Mojo::Loader::load_class's `Mojo::Reactor::EV->can('new')` LOADS the module (perl loads nothing), so Mojo::Reactor's detect picks EV: Undefined subroutine &Mojo::Reactor::EV::new (seen as "Attempt to reload") (Socket's names load since s552d, #6635)
+cpand/Mojolicious-Plugin-Fondation/t/14-requires-conditions.t	DIFF	1	LOUD	#6485 -- Mojo::Loader::load_class's `Mojo::Reactor::EV->can('new')` LOADS the module (perl loads nothing), so Mojo::Reactor's detect picks EV: Undefined subroutine &Mojo::Reactor::EV::new (Socket's names load since s552d, #6635)
+cpand/Mojolicious-Plugin-Fondation/t/error-pages.t	DIFF	1	LOUD	#6485 -- Mojo::Loader::load_class's `Mojo::Reactor::EV->can('new')` LOADS the module (perl loads nothing), so Mojo::Reactor's detect picks EV: Undefined subroutine &Mojo::Reactor::EV::new (Socket's names load since s552d, #6635)
+cpand/Mojolicious-Plugin-RequestBase/t/basic.t	DIFF	1	MODULE-MISSING	#334 -- Mojo::DynamicMethods' `can('SUPER::can')`, a QUALIFIED method name, returns false (perl resolves it), so `$self->$caller_can(...)` calls an empty name: Can't locate object method "" via package "Mojolicious" (Socket's names load since s552d, #6635)
+cpand/Mojolicious-Plugin-Restify-OtherActions/t/10-otheractions.t	DIFF	1	LOUD	#6485 -- Mojo::Loader::load_class's `Mojo::Reactor::EV->can('new')` LOADS the module (perl loads nothing), so Mojo::Reactor's detect picks EV: Undefined subroutine &Mojo::Reactor::EV::new (Socket's names load since s552d, #6635)
+cpand/Mojolicious-Plugin-VHost/t/basic.t	DIFF	1	MODULE-MISSING	#334 -- Mojo::DynamicMethods' `can('SUPER::can')`, a QUALIFIED method name, returns false (perl resolves it), so `$self->$caller_can(...)` calls an empty name: Can't locate object method "" via package "Mojolicious" (Socket's names load since s552d, #6635)
+cpand/Mooish-Base/t/base.t	DIFF	1	LOUD	#6710 -- FIRST RUN ONLY: on the run that first builds Types/Common.pm, its `use Type::Library -extends => [Types::Standard ...]` import dies "Coercion Join already exists in this library" (hidden: the test shows only "Attempt to reload Types/Common.pm"); a warm run is identical (the whole CPAN-D run of s552d was a first build: a new runtime)
 cpand/Parallel-Subs/t/memory-leak.t	DIFF	2	LOUD	NS:ns-destroy-gc -- the test checks that a weakened reference is undef after its scope ends
 cpand/SVN-ACL/t/00-basic.t	DIFF	2	LOUD	#6621 -- YAML::Mo (Mo::Inline's one-line builder) has a qualified bareword before the use strict at the end of its line; PCL calls it
 cpand/Signer-AWSv4/t/02_s3.t	DIFF	1	MODULE-MISSING	NS:ns-xs -- Time::Piece (core, XS)
@@ -174,14 +183,14 @@ cpand/Test-Auto/t/Test_Auto_Plugin.t	DIFF	1	EXHAUSTED	#6642 -- the first object 
 cpand/Test-Auto/t/Test_Auto_Subtests.t	DIFF	1	EXHAUSTED	#6642 -- the first object construction compiles the Moo constructor (14 type-checked attributes, a string-eval'd named sub) and SBCL exhausts its heap
 cpand/Test-Auto/t/Test_Auto_Types.t	DIFF	1	EXHAUSTED	#6642 -- the first object construction compiles the Moo constructor (14 type-checked attributes, a string-eval'd named sub) and SBCL exhausts its heap
 cpand/Test-CheckDeps/t/10-basics.t	DIFF	2	LOUD	#6623 -- under strict, core Module::Metadata's version->new calls its own later sub version: ExtUtils::MakeMaker's version is read as invalid
-cpand/Test-Mock-Mango/t/collection.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
-cpand/Test-Mock-Mango/t/cursor.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
-cpand/Test-Mock-Mango/t/db.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
+cpand/Test-Mock-Mango/t/collection.t	DIFF	1	LOUD	#6485 -- Mojo::Loader::load_class's `Mojo::Reactor::EV->can('new')` LOADS the module (perl loads nothing), so Mojo::Reactor's detect picks EV: Undefined subroutine &Mojo::Reactor::EV::new (seen as "Attempt to reload") (Socket's names load since s552d, #6635)
+cpand/Test-Mock-Mango/t/cursor.t	DIFF	1	MODULE-MISSING	#6485 -- Mojo::Loader::load_class's `Mojo::Reactor::EV->can('new')` LOADS the module (perl loads nothing), so Mojo::Reactor's detect picks EV: Undefined subroutine &Mojo::Reactor::EV::new (Socket's names load since s552d, #6635)
+cpand/Test-Mock-Mango/t/db.t	DIFF	1	MODULE-MISSING	#6485 -- Mojo::Loader::load_class's `Mojo::Reactor::EV->can('new')` LOADS the module (perl loads nothing), so Mojo::Reactor's detect picks EV: Undefined subroutine &Mojo::Reactor::EV::new (Socket's names load since s552d, #6635)
 cpand/Translate-Fluent/t/00-load.t	DIFF	1	LOUD	NS:ns-regex-recursion -- Regexp::Grammars' named-rule recursion (?&NAME) in the module's grammar
 cpand/Translate-Fluent/t/20-base-methods.t	DIFF	1	LOUD	NS:ns-regex-recursion -- Regexp::Grammars' named-rule recursion (?&NAME) in the module's grammar
 cpand/Translate-Fluent/t/40-parse-file.t	DIFF	1	LOUD	NS:ns-regex-recursion -- Regexp::Grammars' named-rule recursion (?&NAME) in the module's grammar
 cpand/Type-TinyX-Facets/t/facets.t	DIFF	1	LOUD	#5101 -- Test::Lib's import reads (caller)[1] inside a use and gets -, so it finds no t/lib
-cpand/WebService-AcousticBrainz/t/01-methods.t	DIFF	1	LOUD	#6635 -- Socket lacks inet_pton, so Mojo::Util (every Mojolicious module) dies at its import
+cpand/WebService-AcousticBrainz/t/01-methods.t	DIFF	1	LOUD	#6485 -- Mojo::Loader::load_class's `Mojo::Reactor::EV->can('new')` LOADS the module (perl loads nothing), so Mojo::Reactor's detect picks EV: Undefined subroutine &Mojo::Reactor::EV::new (Socket's names load since s552d, #6635)
 cpand/YAML/t/2-scalars.t	DIFF	1	LOUD	#6621 -- YAML::Mo (Mo::Inline's one-line builder) has a qualified bareword before the use strict at the end of its line; PCL calls it
 cpand/YAML/t/basic-tests.t	DIFF	1	DROPPED	NS:ns-source-filters -- Filter::Util::Call (Spiffy's -Base filter, through Test::YAML / Test::Base)
 cpand/YAML/t/bugs-emailed.t	DIFF	1	LOUD	NS:ns-source-filters -- Filter::Util::Call (Spiffy's -Base filter, through Test::YAML / Test::Base)
