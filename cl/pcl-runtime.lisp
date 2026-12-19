@@ -39099,6 +39099,16 @@ would consume, so it dies naming the stream (rule 12)."
     ;; platform's grovel lacks the name; a name outside the table dies.
     (def "SOCKET_CONSTANT"
         (lambda (name) (or (%p-socket-constant (to-string name)) *p-undef*)))
+    ;; dup2(2) on two descriptors (s552d, #6646): lib/POSIX.pm's dup2.  NEW then
+    ;; names OLD's open file, and a handle PCL holds on NEW reads and writes it
+    ;; (the handle's stream is the descriptor's, as perl's PerlIO is).  NEW on
+    ;; success; undef with $! set on failure.
+    (def "DUP2"
+        (lambda (old new)
+          (handler-case (sb-posix:dup2 (truncate (to-number old)) (truncate (to-number new)))
+            (sb-posix:syscall-error (e)
+              (%p-set-errno (sb-posix:syscall-errno e))
+              *p-undef*))))
     ;; Leave the process NOW: no END blocks, no buffer flush.  That is a
     ;; property of the HOST's exit, not of any module, and nothing in Perl can
     ;; say it (`exit` runs the END phase).

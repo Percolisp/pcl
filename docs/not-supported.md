@@ -5931,7 +5931,7 @@ stays the builtin (task #2053).  The `CORE::GLOBAL::` overrides of `require`,
 
 `lib/POSIX.pm` (task #1997, which folds #1613, s492c; widened s543z, #5506) is
 plain Perl with perl 5.40.3's own `@EXPORT` / `@EXPORT_OK` / `%EXPORT_TAGS`
-restricted to what it implements -- **694 of perl's 766 names**: the C99 math
+restricted to what it implements -- **695 of perl's 766 names** (s552d: `dup2`): the C99 math
 functions (libm's own answers through `builtin::libm`), the classification
 macros, every constant (with its x86_64 Linux / glibc value), perl's plain-Perl
 wrappers of core builtins (`getenv`, `abs`, `remove`, ...), perl's C-specific
@@ -5939,9 +5939,9 @@ refusals (`strcpy`, `malloc`, `fopen`, ... die at the import and at the call
 with perl's advice), the names perl's XS refuses at the call (`ARG_MAX`, `stdin`,
 ...), perl's tags (an empty one where every member is left out: `:nan_payload`), `strftime`/`mktime`/`asctime`/`ctime`/`difftime`, `strtod`/`strtol`/`strtoul`
 with perl's two-value return, the signal numbers (read from the runtime's own
-table, never literals), `errno`/`strerror`, `access`, `dup`, `isatty`, `_exit`.
+table, never literals), `errno`/`strerror`, `access`, `dup`, `dup2`, `isatty`, `_exit`.
 
-**Absent, and loud about it: the other 72 names** — Exporter's "not exported"
+**Absent, and loud about it: the other 71 names** — Exporter's "not exported"
 at the `use`, or "Undefined subroutine" at the call, never a stub that answers
 a plausible value:
 
@@ -5956,9 +5956,10 @@ a plausible value:
   `cfgetospeed` `cfsetispeed` `cfsetospeed`, `tcdrain` `tcflow` `tcflush`
   `tcgetattr` `tcsendbreak` `tcsetattr` `tcgetpgrp` `tcsetpgrp` (the `B*`
   `V*` `TC*` constants ARE defined);
-* raw descriptor I/O (8): `open` `creat` `read` `write` `close` `lseek` `pipe`
-  `dup2` — a C file descriptor is not a handle PCL reads through (`dup`, which
-  hands back the number of a handle PCL keeps open, is implemented);
+* raw descriptor I/O (7): `open` `creat` `read` `write` `close` `lseek` `pipe`
+  — a C file descriptor is not a handle PCL reads through (`dup`, which
+  hands back the number of a handle PCL keeps open, is implemented, and so is
+  `dup2`, below);
 * process identity and the session (12): `setuid` `setgid` `setpgid` `setsid`
   `nice` `pause` `times` (the POSIX one) `uname` `ttyname` `mkfifo` `lchown`
   `abort`;
@@ -5968,6 +5969,20 @@ a plausible value:
   `issignaling` (`nan(PAYLOAD)` answers a quiet NaN WITHOUT the payload);
 * `fesetround` (1): PCL never changes the rounding mode (`fegetround` is
   `FE_TONEAREST`).
+
+**`dup2` is REAL (s552d, #6646; decided by measurement):** dup2(2) on the two
+descriptors (`builtin::dup2` over `sb-posix:dup2`), perl's SysRet answer (FD2,
+`"0 but true"` for 0, undef + `$!`).  A handle PCL holds on the target
+descriptor stays correct, because its stream IS the descriptor: probed against
+perl, a read handle reads the new file, a write handle writes it (the text it
+had buffered too), STDOUT redirected by `dup2` carries the program's prints and a
+child's, and core IO::Socket::IP's own use -- `socket` on an object that has a
+descriptor re-makes the socket onto that number -- connects.  One difference,
+rare, and not dup2's own (#6705): a handle that has read to end of file reads
+again from the descriptor, where perl's PerlIO keeps its end-of-file flag until a
+`seek` -- so after a `dup2` onto it PCL reads the new file, perl reads nothing; and
+`tell` of a handle that shares its offset with another (a dup) answers the
+shared offset, perl's PerlIO its own buffer's.
 
 What else differs from perl's POSIX: `defined &POSIX::NAME` is true before the
 first call (perl's functions are AUTOLOADed); `isinf` answers glibc's -1 for

@@ -1483,6 +1483,13 @@ builtin::socket_constant('SOL_SOCKET');   # 1 on Linux, 0xffff on macOS: the pla
 builtin::socket_constant('SO_NOSUCH');    # dies: not a socket constant PCL knows
 ```
 
+**`builtin::dup2(OLD, NEW)` (normative, s552d, #6646)** -> NEW after dup2(2), or
+**undef** with `$!` set (no die): lib/POSIX.pm's `dup2` adds perl's SysRet shape.
+Nothing in the runtime is re-pointed: a handle on NEW keeps its stream, which
+IS the descriptor, so it reads and writes the new open file from then on (its
+buffered output included), as a perl handle does.  A handle at end of file reads
+the descriptor again (perl's PerlIO keeps its EOF flag: #6705).
+
 **The numeric model (normative, s473a).**  A number in the IR is either a
 host **integer of arbitrary precision** or an IEEE **double**;
 `*read-default-float-format*` is double-float, i.e. every float literal in

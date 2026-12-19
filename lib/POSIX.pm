@@ -28,7 +28,7 @@
 # NOT IMPLEMENTED, deliberately (see docs/not-supported.md ns-posix): the OO
 # classes (SigSet, SigAction, Termios, %SIGRT) and the signal-mask calls, the
 # tty/termios functions, sysconf/pathconf/fpathconf and their _SC_*/_PC_*
-# names, the raw-descriptor I/O (open/creat/read/write/close/lseek/pipe/dup2),
+# names, the raw-descriptor I/O (open/creat/read/write/close/lseek/pipe),
 # the process-identity and session calls (setuid/setgid/setsid/setpgid/nice/
 # pause/times/uname/ttyname/mkfifo/lchown/abort), the locale-dependent string
 # and multibyte functions, the NaN payload functions and fesetround.
@@ -764,6 +764,17 @@ sub dup {
     return CORE::fileno($fh);
 }
 
+# dup2(2) (s552d, #6646): descriptor FD2 then names FD1's open file.  A handle
+# PCL holds on FD2 reads and writes the new file from then on, as a perl handle
+# does (its stream is the descriptor's).  perl's SysRet: FD2, "0 but true" for
+# descriptor 0, undef with $! on failure.  core IO::Socket::IP imports it.
+sub dup2 {
+    _usage('dup2(fd1, fd2)') if scalar(@_) != 2;
+    my $r = builtin::dup2($_[0], $_[1]);
+    return undef if !defined $r;
+    return $r == 0 ? '0 but true' : $r;
+}
+
 # ------------------------------------------- core builtins in disguise (s543z)
 
 # perl's POSIX re-implements these over the core builtin of the same name (its
@@ -904,7 +915,7 @@ our @EXPORT = qw(
     _POSIX_PATH_MAX _POSIX_PIPE_BUF _POSIX_SAVED_IDS _POSIX_SSIZE_MAX _POSIX_STREAM_MAX
     _POSIX_TZNAME_MAX _POSIX_VDISABLE _POSIX_VERSION _exit access acos asctime asin assert atan
     atexit atof atoi atol bsearch calloc ceil clearerr clock cosh ctermid ctime cuserid difftime div
-    dup errno execl execle execlp execv execve execvp fabs fclose fdopen feof ferror fflush fgetc
+    dup dup2 errno execl execle execlp execv execve execvp fabs fclose fdopen feof ferror fflush fgetc
     fgetpos fgets floor fmod fopen fprintf fputc fputs fread free freopen frexp fscanf fseek fsetpos
     fstat fsync ftell fwrite getchar getcwd getegid getenv geteuid getgid getgroups getpid gets
     getuid isatty labs ldexp ldiv localeconv log10 longjmp malloc memchr memcmp memcpy memmove
@@ -1079,7 +1090,7 @@ our %EXPORT_TAGS = (
     unistd_h => [qw(
         F_OK NULL R_OK SEEK_CUR SEEK_END SEEK_SET STDERR_FILENO STDIN_FILENO STDOUT_FILENO W_OK X_OK
         _POSIX_CHOWN_RESTRICTED _POSIX_JOB_CONTROL _POSIX_NO_TRUNC _POSIX_SAVED_IDS _POSIX_VDISABLE
-        _POSIX_VERSION _exit access ctermid cuserid dup execl execle execlp execv execve execvp
+        _POSIX_VERSION _exit access ctermid cuserid dup dup2 execl execle execlp execv execve execvp
         fsync getcwd getegid geteuid getgid getgroups getpid getuid isatty
     )],
     utime_h => [],

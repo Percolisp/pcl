@@ -451,6 +451,30 @@ is(run_cl('use Socket qw(:DEFAULT IPPROTO_TCP IPPROTO_IP TCP_NODELAY);
    "differ: \npf=af\ndied naming it\n",
    'Socket\'s constants ARE the runtime\'s socket table; an unknown name dies (#6701, rule 12)');
 
+# --- core IO::Socket::IP loads and works (#6635 + #6646, s552d) -----------------
+# It imports sockaddr_family / IPV6_V6ONLY / SO_REUSEPORT from Socket and dup2
+# from POSIX (main died at the import).  Loopback listen / connect / accept, and
+# its own dup2 path: socket() on an object that has a descriptor re-makes the
+# socket ONTO that number, and the object then connects through it.
+test_sock('core IO::Socket::IP: loopback listen / connect / accept, and its socket() re-made by dup2 (#6635 #6646)',
+    'use IO::Socket::IP; use Socket qw(AF_INET SOCK_STREAM pack_sockaddr_in inet_aton);
+     my $srv = IO::Socket::IP->new(LocalHost => "127.0.0.1", LocalPort => 0, Listen => 5, ReuseAddr => 1) or die "srv: $@";
+     print "listen ", $srv->sockhost, " ", ($srv->sockdomain == AF_INET ? "AF_INET" : "other"), "\n";
+     my $port = $srv->sockport;
+     my $cli = IO::Socket::IP->new(PeerHost => "127.0.0.1", PeerPort => $port, Type => SOCK_STREAM) or die "cli: $@";
+     my $acc = $srv->accept or die "accept: $!";
+     print $cli "hello via IP\n"; $cli->flush; my $l = <$acc>; print "got $l";
+     print $acc "reply\n"; $acc->flush; my $r = <$cli>; print "cli got $r", "peer ", $acc->peerhost, "\n";
+     close $cli; close $acc;
+     my $s = IO::Socket::IP->new(LocalHost => "127.0.0.1", LocalPort => 0, Proto => "tcp") or die "s: $@";
+     my $fd = fileno($s); $s->socket(AF_INET, SOCK_STREAM, 0) or die "re-socket: $!";
+     print "same fd ", (fileno($s) == $fd ? 1 : 0), "\n";
+     $s->connect(pack_sockaddr_in($port, inet_aton("127.0.0.1"))) or die "connect: $!";
+     my $a2 = $srv->accept or die; syswrite($s, "after dup2\n"); my $l2 = <$a2>; print "got $l2";
+     my $dead = IO::Socket::IP->new(LocalHost => "127.0.0.1", LocalPort => 0, Proto => "tcp") or die;
+     my $dport = $dead->sockport; close $dead;
+     print "refused ", (IO::Socket::IP->new(PeerHost => "127.0.0.1", PeerPort => $dport, Proto => "tcp") ? "connected" : "failed"), "\n";');
+
 {
     open my $fh, '<', "$project_root/lib/Socket.pm" or die "lib/Socket.pm: $!";
     my @typed = grep { /^\s*use constant (?:AF|PF|SOCK|SOL|SO|IPPROTO|SHUT|TCP|IP|IPV6)_\w+\s*=>\s*\d/ } <$fh>;

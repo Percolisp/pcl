@@ -37,7 +37,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 24;
+plan tests => 25;
 
 sub write_pl {
     my ($code) = @_;
@@ -199,3 +199,26 @@ both_agree('local $SIG{__WARN__} = sub {}; my $i = eval "use POSIX qw(strcpy); 1
 both_agree('use POSIX; print join(" ", abs(-3), sqrt(16), INT_MAX - 1, EOF + 1, SIGRTMIN + 0, FLT_RADIX + 1, B9600 - 1,'
            . ' ECONNREFUSED + 0, FP_ZERO + 1, M_SQRT1_2 * 2 > 1.41 ? 1 : 0), "|", floor(2.5), ceil(-2.5), "\n";',
            '#5506: a bare `use POSIX;` imports perl\'s @EXPORT -- constants are TERMS, the builtins stay the builtins');
+
+# s552d (#6646): POSIX::dup2 is real -- dup2(2) over builtin::dup2.  A handle
+# PCL holds on the target descriptor reads / writes the new file (its buffered
+# text too), STDOUT redirected by it carries our prints and a child's, and the
+# return is perl's SysRet (FD2, "0 but true" for 0, undef + $!).  Main died at
+# the import ("dup2" is not exported by the POSIX module).
+both_agree('use POSIX qw(dup2); use File::Temp qw(tempdir); my $t = tempdir(CLEANUP => 1);'
+           . ' sub put { open my $w, ">", "$t/$_[0]" or die; print $w $_[1]; close $w }'
+           . ' sub slurp { open my $h, "<", "$t/$_[0]" or die; local $/; my $c = <$h>; $c =~ s/\n/|/g; $c }'
+           . ' put("a", "A1\nA2\n"); put("b", "B1\nB2\nB3\n");'
+           . ' open my $A, "<", "$t/a" or die; open my $B, "<", "$t/b" or die;'
+           . ' my $r = dup2(fileno($B), fileno($A)); my $l = <$A>; print "ret ", ($r == fileno($A) ? "fd2" : $r), " A reads $l";'
+           . ' open my $X, ">", "$t/x" or die; open my $Y, ">", "$t/y" or die; print $X "before\n";'
+           . ' dup2(fileno($Y), fileno($X)) or die; print $X "via-X\n"; close $X; print $Y "via-Y\n"; close $Y;'
+           . ' print "x=[", slurp("x"), "] y=[", slurp("y"), "]\n";'
+           . ' open my $S, ">", "$t/s" or die; open my $saved, ">&", \*STDOUT or die; $| = 1;'
+           . ' dup2(fileno($S), 1) or die; print "into-file\n"; system("echo from-child"); dup2(fileno($saved), 1) or die;'
+           . ' print "s=[", slurp("s"), "]\n";'
+           . ' my $bad = dup2(99, 9); print "bad ", (defined $bad ? $bad : "undef"), " ", ($!{EBADF} ? "EBADF" : 0 + $!), "\n";'
+           . ' print "usage ", (eval { dup2(1); 1 } ? "lived" : ($@ =~ /^Usage: POSIX::dup2\(fd1, fd2\)/ ? "usage" : "other")), "\n";'
+           . ' open my $in0, "<&", \*STDIN or die; open my $D, "<", "$t/a" or die;'
+           . ' my $r0 = dup2(fileno($D), 0); my $l0 = <STDIN>; print "to-0 [$r0] $l0"; dup2(fileno($in0), 0);',
+           '#6646: POSIX::dup2 onto descriptors PCL handles hold: read, write, STDOUT + a child, the SysRet shape');
