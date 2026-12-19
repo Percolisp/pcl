@@ -407,3 +407,23 @@
   perl's would on a box without the family; real IPv6 stays open in the task.
 * s552b: App-supertouch's timeouts are the cold cache (the BASE timed out twice at the run's 60 s clock, the tree
   passed warm); CPAN-D stands at 41 of 94.  Asked: the name of the module whose first compile takes about 60 s.
+
+## 09:20 - 09:50  The whole-chain stand-in counts are REAL now; s552d's member 1b in; #6680 narrowed to arms that can hold a list
+* **EOS = 3 of 12 distributions (files 28 of 46); ALL = 6 of 24 (files 38 of 83)** -- s552d, confined, on the base
+  extraction `d2b5f0da`, the stand-ins proven SEEN (`%INC` rows).  EOS is s552c's BEFORE.  s552d writes both into
+  the "pending" places.  #6700's fix (the confined runner refuses an `-I` directory it does not show) is in s552d.
+* s552d member 1b: one table (about 35 lines) + about 25 changed in the readers; all 35 numbers the OS sees are
+  unchanged on Linux and equal perl's; three more base silent wrongs fixed with it (#6702: `shutdown(7)`, a bind
+  with an AF_INET6 sockaddr on an inet socket, a short sockaddr); #6703 (the shim exported IPPROTO_* / TCP_NODELAY
+  by default).  #6701 stays open: unproven on macOS.
+* **A DIFFERENT KIND of failure, asked to be measured, not fixed**: Mojo-OBS-Client ends in SBCL's "Thread local
+  storage exhausted", a fatal halt of the image -- possibly a size limit of the default build (how many distinct
+  symbols get dynamically bound; the slope per package variable / `local`).
+* s552b: Test2::V0 on an EMPTY confined cache takes 124 s to load here (127 modules transpiled then compiled once):
+  a sample run's 60 s clock kills each file mid-compile until something warms the cache -- #6666 (tooling).  Its
+  re-take on -150: corpus-diff IDENTICAL, lib 54 SAME, inventory unchanged.
+* s552c rebased onto -150 clean; the narrowing's bars re-taken (corpus-diff adds nothing, gate-SET 0 lines, the three
+  shims never asked by the flag).  **#6680**: every site it changed in the corpus / lib / artifacts was an arm with
+  NO array (nested scalar ternaries, two strings) -- SENT BACK; now only arms that can hold a list pay the flatten
+  (`e3052ced`: the stronger existing proof + a ternary of two such arms, inside the helper; `gen_comma_form`'s own
+  predicate untouched: #1141).  `cl/pcl-pack.lisp` is back to its pre-#6680 bytes.
