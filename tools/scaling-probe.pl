@@ -1180,6 +1180,23 @@ print "$c\n";
 P
 
 # --- memory retention: the loop's LIVE data is constant --------------------
+# the runtime's side tables keyed on a VALUE (a box, a hash, an array) and not
+# weak: an entry left behind keeps its key alive (s552s's read of cl/)
+dax('retain-pos-abandoned', 'retention', 20000, 'a fresh `my $s` (1,000 chars) per iteration, matched once with `/b/g` in a condition (its pos() stays set)', <<'P');
+my $c = @ARGV;
+for (1 .. __N__) { my $s = ('a' x 999) . "b$_"; $c++ if $s =~ /b/g }
+print "$c\n";
+P
+dax('retain-each-abandoned', 'retention', 20000, 'a fresh 20-key `my %h` per iteration, one `each` call (the iteration is abandoned)', <<'P');
+my $c = @ARGV;
+for my $i (1 .. __N__) { my %h = map { ("k$_" => $i) } 1 .. 20; my ($k, $v) = each %h; $c += $v }
+print "$c\n";
+P
+dax('retain-array-each-abandoned', 'retention', 20000, 'a fresh 20-element `my @a` per iteration, one `each @a` call', <<'P');
+my $c = @ARGV;
+for my $i (1 .. __N__) { my @a = ($i) x 20; my ($k, $v) = each @a; $c += $v }
+print "$c\n";
+P
 dax('retain-eval-distinct', 'retention', 100, 'N string evals of DIFFERENT text (the eval cache grows by design: its bound?)', <<'P');
 my $c = @ARGV; $c += eval "$_ + 1" for 1 .. __N__;
 print "$c\n";
