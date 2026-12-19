@@ -594,3 +594,22 @@
   (resumed 15:15, told to rebase onto main and write Part 2).  PARKED: s552d, until s552c has merged.
 * Worktree of s552p: NOT archived yet -- s552q reads the map's files in `scratch/s552p/map1{,b}/`; archive it when
   s552q is MERGE-READY.
+
+## 16:45  s552q (the code-generator scaling review) MERGED: main = fab2cc1f; s552d RESUMED in its place
+* Fast-forwarded (docs Part 2 + the tool's `--split` / `--emit`; NO code -> no MAIN-READY number).  The full gate on
+  merged main is queued behind s552e's exclusive bench (`~/pcl-agent-scratch/s552/review/gate-s552q.log`); PUSH after
+  it.  #6589 closed.  REFERENCE + DECIDED "s552q" written.
+* **THE CODE GENERATOR WAS PUT TO THE OWNER (16:30), awaiting their word** -- three questions: (1) lifted chunks C'
+  (#6760; the rule is now MIXED: `keep` cured the corpus and not the accumulator script -- fm600 with a raw counter
+  lifted nothing) as a design brief, or leave the giant form; (2) #6762's six lines over SBCL internals and the
+  `*reoptimize-limit*` setf, version-guarded with canary rows; (3) the upstream SBCL report (outward-facing).  My own
+  view given: C' as its own batch that ONLY adds chunking (retire the old triggers in follow-ups, each measured);
+  the free `*reoptimize-limit*` 1 and stop there for #6593; #6762 first (it is the one that hits real CPAN modules);
+  #213 and #6761 are ordinary byte-identical fixes with no design choice.
+* RUNNING (three): s552c (final full gate waits behind the bench), s552e (the exclusive bench until about 18:05,
+  then the full gate), s552d (resumed 16:45: records and bounded bars now; its exclusive leg and full gate only
+  after "main is now <sha>" for s552c's merge).
+* MY SLIP 16:33: a memory-index commit pushed 22 bytes over the size limit (`prove ... | tail` hid the guard's exit
+  status); corrected and pushed a minute later; the CI run of the first of the two pushes may be red on that guard.
+  RULE FOR ME: a guard's exit status is read from `$?` into a file, never through a pipe.
+* Worktrees of s552p and s552q: archive both with `archive-wt.sh` once the gate above has passed.

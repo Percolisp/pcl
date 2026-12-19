@@ -11,6 +11,16 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s552q (2026-12-19, Opus agent) -- the scaling review, Part 2: the code generator and what SBCL pays for its output (#6589); no code under Pl/ cl/ lib/
+- **THE CODE GENERATOR`S DESIGN IS DECIDED BY THE OWNER TOGETHER WITH THE REVIEWING SESSION (the owner, s552)**: section 5.3 states seven choices with their measured costs and a recommendation each; NO fix batch is written from it before that discussion (s552g = #6593 stays unlaunched) -> docs/scaling-review-s552.md 5.3.
+- **Everything after a file-level `my` is ONE SBCL function, compiled superlinearly (#6760)**: a SCRIPT finding (25 corpus files; 0 of 2,845 module files -- a module's captured file-level `my's are promoted and its subs are their own forms); no SBCL switch helps (`*constraint-propagate*` NIL is an internal SBCL bug on PCL code; the iteration limits are neutral) -> 5.2 F1.
+- **The measured cure is C': runs of up to 25 statements LIFTED to top-level functions of the lexicals they use** (3-8x less compile, 3-14x less memory; chunks in place gain little: local functions stay in one component); the CLOSED-BLOCK rule; the raw-lexical rule is MIXED (a straight-line writer is lifted and returns the value, a loop that writes one stays in the parent while the parent fits) because `keep` cures the corpus and NOT the accumulator script -> 5.2 F1, 5.3 choices 1-3.
+- **A flat emission of nested `my's cures nothing**: SBCL's cost is the one function, not its depth; the quadratic text is only indentation and its cost is the printer's memory (#213) -> 5.4 questions 1-2.
+- **compile-file keeps the compiler IR of every form holding a dynamic-extent value until the FILE ends (#6762)**: 5.6 MB a sub; CPAN::Distribution's first use peaks at 969 MB of the 1 GB heap; the root is the fasl-output eq-table keyed by the stack lvar; plain-SBCL repro exists -> 5.2 F2.
+- **#6593 is SBCL's reoptimize loop; `sb-c::*reoptimize-limit*` 1 is a MITIGATION** (10-15x cheaper, free at run time, the exponent unchanged); every flat column costs the raw counting loops; the 20,000-character inlining cap is itself the cliff (the worst size is just under it) -> 5.2 F5, F6.
+- **The size limits in ONE table** (64,000 / 600,000 / 20,000 collapsed characters, 20,000 source characters, 40 eval blocks, ...), who meets each, and the cliff under each -> 5.2 F6.
+- **Deviation, recorded**: the review transpiled 69 CPAN-D library files with plain `pl2cl` (the transpiler runs no user code without `--ask-perl-about-imports`; nothing of them was loaded or run), not under `tools/pcl-confined`.
+
 ## s552p (2026-12-19, Opus agent) -- the scaling review, Part 1: the parser (#6588, the owner's question: what else grows faster than its input); no code under Pl/ cl/ lib/
 - **The method is ONE axis grown N / 2N / 4N per phase, the exponent k, a stack sample, and a population of real files to rank by seconds** (`tools/scaling-probe.pl`; a fix batch's bar is one cell's exponent before and after) -> docs/scaling-review-s552.md 1-3.
 - **77 source axes: NO WRONG ANSWER; the parser's super-linear cost is a TAIL** (p95 under 0.1 s; 8 of 2,956 files pay over 1 s) -> section 4.1.
