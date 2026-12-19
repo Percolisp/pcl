@@ -560,3 +560,27 @@
   code ref with an array -- a FAILING TEST PASSES** (23 harness defuns with fixed lambda lists; builtin:: / utf8:: /
   CORE:: natives share the bug).  Silent, ordinary by reach: #6708 #1718 #6710.  Fixed in s552d beyond its brief:
   IO::Handle::blocking (#2011), IO::Poll.  It goes to its bars now.
+
+## 15:05  THE USAGE LIMIT stopped agents at about 14:25 (reset 15:00); THREE resumed / running, TWO PARKED
+* Stopped by the limit: s552d, s552q, s552p (each notified "failed: 5-hour limit"; work saved, worktrees clean).
+  s552c (its exclusive whole CPAN-D run holds the box since 14:19) and s552e (member 4) were not stopped.
+* **RUNNING (three, the owner's number): s552c, s552e, s552p** (resumed by SendMessage: only its end-to-end leg is
+  owed, then MERGE-READY).  **PARKED until a place frees, in this order: s552q** (resume by SendMessage to
+  `a1ea5fda38ea41eb4` when s552p has merged: it owes the bench of `*reoptimize-limit*`, the giant-form cells at
+  REOPT = 1, the 2.5.2 cells, the rest of its part), **then s552d** (`aff875c580884d943`, when s552c has merged: it
+  owes the #6485 task text, its bars leg, the exclusive leg, records, the full gate, MERGE-READY).  Then the queue
+  of 13:05 (s552f, the runtime review, the follow-up).
+* FOR THE DISCUSSION WITH THE OWNER (the code generator; nothing launched):
+  - the giant form after a file-level `my` (#6760): no SBCL switch helps (constraint propagation off = an internal
+    SBCL bug on PCL code; the iteration limits do nothing); LIFTED chunks of 25 (C') measured on a real emission:
+    regex 300 3.3 s / 363 MB -> 1.0 s / 53 MB, a 2,000-statement sub 5.1 s -> 0.6 s; over the corpus all 2,007
+    statements of the 25 affected scripts lift, none stays in the parent, no boxing; MODULES never build the form
+    (0 of 2,845 files); a closed `{ my ...; }` block must be liftable whole (local.t, loopctl.t);
+  - #6593: it IS SBCL's re-optimisation loop -- `sb-c::*reoptimize-limit*` 1: 200 literal statements 8.1 s -> 0.64
+    s, the counting loop unchanged; `*max-optimize-iterations*` 1 is faster to compile but +35 % on a counting
+    loop; undocumented internals (one SBCL test binds the second to 1); settable once when the runtime loads;
+  - the user-visible face, measured by s552q on main: 600 x `$s += $_ for @a;` after two file-level `my`s = 316 s
+    of silence, the right answer, EXIT STATUS 1, 1,064 MB, no cache written, every run;
+  - s552p's map cells a - i (the emitter's quadratic text for anything that nests; the cliffs under the 20,000
+    and 64,000 character caps; heap exhaustion at 200 labelled loops / 600 regex statements; nested `for` k = 4;
+    the 64,000-character refusals; compile-file's memory per form).
