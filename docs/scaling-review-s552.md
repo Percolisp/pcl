@@ -418,3 +418,535 @@ transpile (above).
 | Unicode/UCD.pm | perl lib | 0.3 | 5.2-5.4 | #6720 23 % (q); #6741 11 % |
 | CPAN/FirstTime.pm | perl lib | 0.2 | 12.8 CPU (3.9 in perl itself) | the cold facts of its 30 modules (children, linear) |
 | lib/Errno.pm | lib | 0.05 | 2.4-2.6 | #6740 75 % |
+
+## 5. Part 2: the code generator (s552q, #6589)
+
+**Scope**: the statement lowering (`Pl/Parser2.pm` `_lower_block` /
+`_lower_block_1` / `_blk_*`, `_lower_compound`, the size gates),
+`Pl/VarAnnotator.pm`, `Pl/CLForm.pm`, `Pl/ExprToCL.pm`, `Pl/Passes.pm`, the
+`pl2cl` assembly, and **phase C**: what SBCL pays to compile and load what
+they emit.  Owner doc `docs/codegen-review-s526.md`.  Known going in and not
+re-reviewed: #6720 (`_blk_tail`'s recursion, s552f: Part 1 measured it at
+12-23 % of the large real files' T) and #6593 (SBCL on a literal-started raw
+counter, s552g); F5 below adds SBCL facts for #6593.
+
+**The instrument's code-generator views** (added by this part):
+- `--split`: T's CPU and peak-RSS rise charged, exclusive, to the `pl2cl`
+  phase that spent them -- ppi, binder, rename, analyze (VarAnnotator), lower,
+  exprparse, exprcl, passes, print (`CLForm::to_string`), gate, assemble,
+  other -- through a sampler module (`PCLScalingSplit`) that wraps each
+  phase's entry points.
+- `--emit`: the emitted text's bytes, its bytes without indentation, its
+  paren depth, its top-level forms, its largest form, its longest line.
+- Axes: the `-our` twins `stmts-assign-our`, `regex-literals-our`,
+  `labels-our`, `for-modifiers-our` (the same statements with the counter
+  declared `our`: N top-level forms where the `my` version makes ONE), and
+  `fh-lexicals`, `states`, `ours-sub`, `locals-file`.
+
+Throw-away probes outside the tool (`scratch/s552q/` of the review's
+worktree): `formsplit.lisp` (one emitted form compiled whole vs one lambda per
+statement), `chunk.lisp` (F1's options, compiled and run), `lift.lisp` (F1's
+option C' written out for real: chunks as top-level functions, compiled, run,
+output compared; `MODE=count` over the population), `cfroom.lisp` /
+`cfwho.lisp` / `cfreal.lisp` / `cfdrop.lisp` (F2: compile-file probed after
+every form), `dxrepro/` (F2 in plain SBCL), `sprof*.lisp` (sb-sprof of SBCL's
+compile).  All on SBCL 2.6.0 unless marked; 2.5.2 is a core built in the
+install-matrix container.
+
+### 5.1 The map
+
+The cells Part 1 named for this part, re-taken with `--split --emit` (T) or
+read from Part 1's map (C), and the code generator's own axes.
+
+| axis | sizes | what grows | finding |
+|---|---|---|---|
+| `my-decls` | 100/200/400 | print 0.03/0.17/0.91 s, rise 6/43/306 MB (k_m 2.80); 840 KB of text at 400, 96 % of it indentation; CAP at 1000 | F3 #213 |
+| `locals`, `locals-file`, `fh-lexicals` | 100/200/400 | print (fh-lexicals 739 MB at 200, CAP at 400); `locals-file` 200 refused (a 78,316-char form) | F3, F6 |
+| `method-chain` | 100/200/400 | print 0.06/0.29/1.95 s, rise 17/109/790 MB (k_m 2.78); depth 803; 17 KB without indentation (k 0.69) | F3 |
+| `subscript-chain`, `nested-href`, `aref-chain` | 100/200/400 | print k_t 2.4-2.5, k_m 2.8; depth 2N | F3 |
+| `elsif-chain` | 100/200/400 | print 1.29 s / 545 MB at 400 (k_m 2.72); its P is Part 1's #6744 | F3 |
+| `nest-block` | 25/50/100 | print k_m 2.70 (240 MB at 100), lower k 1.9 (0.28 s) | F3 |
+| `ternary-chain`, `map-chain`, `expr-plus-var` | 100-600 | exprparse k 1.8-1.9 (Part 1's #6742), print k_m 2.5-2.7 | #6742 + F3 |
+| `closures-count` | 100/200/300 | print k 2.2; 300 refused (the 64k gate) | F3, F6 |
+| `nest-closure-vars` | 15/30/60 | **analyze 0.28/1.99/17.69 s, k 2.99**; print 699 MB at 60 | F4 #6761 + F3 |
+| `nest-anon-sub` | 15/30/60 | analyze 0.06/0.20/1.63 s, k 2.38 | F4 |
+| `stmts-our` | 250/500/1000 | lower 0.08/0.23/0.60 s k 1.45, rise 35 MB at 1000 | fine (5.5) |
+| `regex-literals` vs `-our` | 150/300/600 | Cf 2.30/4.05/HEAP vs 0.41/0.86/1.49 s | F1 #6760 |
+| `for-modifiers` vs `-our` | 150/300/600 | Ct 1.95/5.93/32.37 s, 969 MB vs 0.32/0.58/1.06 s | F1 |
+| `labels` vs `-our` | 50/100/200 | Cf 0.45/HEAP vs 0.07/0.12/0.23 s | F1 |
+| `stmts-assign` vs `-our` | 250/500/1000 | Ct 0.84 vs 0.87 s at 1000: no difference | F1 (the control) |
+| `tr-ops`, `subst-literals` | 300/600 | Ct HEAP at 600 (Part 1's map) | F1 |
+| `strs-interp` | 400/800/1600 | Ct 0.04/0.11/2.37 s (k 2.96): N `$s .= "v$xI"` after a `my` | F1 |
+| `stmt-modifiers` | 400/800/1600 | Ct 3.86/0.63/1.26 s: the cliff under the 20,000-char inlining cap | F1, F6 |
+| `sub-ifs` | 250/500/1000 | Ct 6.08 s / 745 MB at 250, 1.01 s at 500: the cliff under the 64,000-char policy cap | F1, F6 |
+| `assign-targets` | 300/600/1200 | Ct 2.57/15.50 s (k 2.59): N raw bindings in one `p-let` | F1 (a); rare (5.5) |
+| `nest-for` | 40/80/160 | Ct 0.12/1.65/38.86 s (k 4.2): N nested loops, one function | F1 (a); rare (5.5) |
+| `subs-bodies` | 50/100/200 | Cf 3.04/7.18/HEAP s, 416/760/1043 MB, while the text load stays at 150 MB | **F2 #6762** |
+| `counter-literal` | 100/200/400/478/800 | Ct k 3.0 (Part 1); the compile of the one form 1.43/12.4/98.2/TIMEOUT/0.14 s (478: the last size under the 20,000-char cap) | F5 (#6593) |
+| `gotos` | 200/400 | 400 refused: 15.7k of source emits a 65,435-char form | F1 (second face), F6 |
+| `stmts-loop`, `subs-called`, `proto-subs`, `heredoc-lines` | 2000/1200/1200/6000 | refused by the 64k gate | F6 |
+
+Every C cell that ran gave perl's answer: no WRONG.
+
+### 5.2 The findings, ranked by seconds at the real maximum
+
+**F1 -- #6760: the statements after a file-level `my` are ONE SBCL function,
+and SBCL compiles it superlinearly.**
+
+*The shape.*  `my $x` lowers to `(p-let (($x ...)) REST-OF-THE-BLOCK)`, so at
+file level everything after the first `my` is one top-level form: one SBCL
+function.  The `-our` twins are the same statements as N forms:
+
+| axis | one form | N forms |
+|---|---|---|
+| regex-literals 300 / 600 | Cf 4.05 s / 581 MB; HEAP | 0.86 / 1.49 s, 100 MB |
+| for-modifiers 300 / 600 | Ct 5.93 s / 333 MB; 32.4 s / 969 MB (Cf HEAP) | 0.58 / 1.06 s |
+| labels 50 / 100 | Cf 0.45 s / 242 MB; HEAP | 0.07 / 0.12 s |
+| stmts-assign 1000 | 0.84 s | 0.87 s |
+
+SBCL 2.5.2 the same: regex-literals 300 3.82 s / 350 MB whole vs 0.51 s / 33 MB split.
+
+*What a user sees* (the reviewing session's `fm600.pl`, run through `./pcl`
+as a user runs it: `my @a = (1, 2, 3); my $s = @ARGV;`, 600 x
+`$s += $_ for @a;`, a print): silent for 316 s, then the right `sum 3600`,
+then EXIT STATUS 1 with no message at a peak RSS of 1,064 MB -- the exit build
+(compile-file of the same form, in the heap the text load left) dies
+fatally after its stderr is closed.  Run 2 is identical: no fasl was
+written, so every run pays.  Perl prints at once.  (The status-1 half is
+batch s552e's forked exit build.)
+
+*Real code.*  A first run compiles the one form TWICE (the text load, then
+the exit build; a fasl hit compiles nothing), each 2-4x dearer than the
+same statements split:
+- perl-tests/arith.t (33.7k chars): 1.76 s / 123 MB vs 0.38 s / 9 MB;
+- local.t (16.5k): 1.80 s / 223 MB vs 0.63 / 41; infnan.t (41k): 1.14 s / 228 MB vs 0.48 / 40;
+- 2.5.2: arith.t 1.47 / 116 vs 0.37 / 11; local.t 1.77 / 255 vs 0.57 / 49; infnan.t 1.00 / 278 vs 0.59 / 10;
+- bop.t, sort.t, chop.t, do.t, method.t, signatures.t gain nothing from a split.
+
+*Who meets it* (`lift.lisp MODE=count` over the 211 population files whose
+remainder after the first file-level `my` holds more than 25 statements):
+the 25 corpus files that emit a big one form -- scripts and test files.
+`lib/`, perl's lib and the CPAN-D closures emit NONE: a module's file-level
+`my`s that named subs capture are promoted to cells and its named subs are
+their own forms.  The populations hold no CPAN `t/` file (owed, 5.7).
+
+*Sampled* (sb-sprof of SBCL's compile): three per-function mechanisms.
+- (a) constraint propagation: `sb-c::join-type-constraints` is 45 % of
+  regex-literals 300 and 81 % of for-modifiers 300 (`type-from-constraints`,
+  `%adjoin-eq`, `find-vars`); it grows with the blocks x the lexical
+  variables of the one function.
+- (b) lifetime analysis on non-local exits (`compute-initial-conflicts`,
+  `compute-live-vars`, `setup-environment-tn-conflicts`): labelled loops, the
+  family s550c met (the `$NLX_MAX` note); `labels` 100 is a HEAP at 26k chars.
+- (c) the inlining cliff: under 20,000 collapsed characters the runtime ops
+  are inline and the form compiles dearer than just over it (F6).
+
+*Read.*  `Pl/Parser2.pm` `_oversized_top_decls` promotes a file-level `my`
+only when the SOURCE after it passes `$RUN_NEST_MAX` = 20,000 characters or
+holds more than `$NLX_MAX` = 40 eval blocks.  Nothing counts statements,
+loops, labels or regexes.  *Second face* (loud at transpile time): `gotos`
+400 is 15.7k of source, never promoted, and emits a 65,435-char form that the
+64k gate refuses.
+
+*Option C', measured* (5.3 choice 1) -- each run of up to K = 25
+statements becomes a top-level function of the lexicals it uses, called in
+place (`lift.lisp`, the real emission rewritten; cpu / live rise):
+
+| cell | whole | lifted |
+|---|---|---|
+| regex-literals 300 | 3.34 s / 363 MB | 1.04 s / 53 MB |
+| for-modifiers 300 | 4.99 / 185 | 0.74 / 64 |
+| labels 50 | 0.38 / 136 | 0.14 / 39 |
+| arith.t | 1.59 / 123 | 0.31 / 25 |
+| infnan.t | 1.04 / 228 | 0.27 / 44 |
+| local.t (the closed-block rule) | 1.20 / 223 | 0.64 / 109 |
+| loopctl.t (the closed-block rule) | 0.66 / 257 | 0.31 / 64 |
+| stmts-loop 400 (a loop body) | 2.02 / 193 | 0.27 / 14 |
+| stmts-sub 2000 (a sub body, 72k chars) | 5.14 / 321 | 0.61 / 56 |
+| signatures.t (a 22k form, already over the inlining cap) | 0.03 | 0.05 |
+
+Outputs compared: regex-literals 300, stmts-sub 2000 and arith.t by the
+output's md5 under the probe; local.t, loopctl.t, infnan.t and arith.t the way
+the sweep runs a test (the sweep's own transpile, loaded by
+`p-load-with-recovery` with `cl/pcl-test.lisp` and the skip registry from
+`perl-tests/`, once as emitted and once lifted), TAP row by row: identical,
+319 / 67 / 1,112 / 183 rows (local.t's 9 `not ok` the same in both).  No
+other lifted output was compared.  Over the population C' lifts ALL 2,007
+statements of the corpus's big lists, leaves no parent over K (the largest:
+8), needs no demotion; in named sub bodies over 4,000 chars (perl's lib 6
+subs, CPAN-D 1) it lifts 220 of 225 statements (5 kept: a mid-body `return`).
+Two rules came out of the count: the variable rule (5.3 choice 3) and the
+CLOSED-BLOCK rule -- a scope-headed statement that is not the last of its
+list is a closed `{ my ...; }` block (a declaration's scope runs to the end of
+ITS list) and is lifted whole; without it loopctl.t kept 92 statements in its
+parent and local.t 29.
+
+*What could break*, each probed in place (`chunk.lisp` K=0 vs K=1,
+identical): goto across chunks, `next OUTER`, `local`, `wantarray` and a
+sub's tail value, a string eval writing a lexical, BEGIN / END / `__DATA__`,
+die and caller lines, `return` inside eval.  Still to prove on the real
+emitter: the string-eval capture alist (a chunk sees only its parameters, so
+a string eval inside one must receive every lexical in scope: the eval-cache
+key changes), line tracking's registers, the #6154 retry and the 64k gate,
+`caller` frames (a chunk is a Lisp function, not a perl sub, and must not be
+a frame).  The design sketch, these proofs and the bars are in #6760; the
+choice is the owner's (5.3).
+
+**F2 -- #6762: SBCL's compile-file keeps the compiler IR of every top-level
+form that holds a dynamic-extent value until the FILE ends.**
+- *Measured* (a probe form at compile time after every 10th sub: a full GC,
+  the live heap above the start; `*pcl-fasl-build*` t, as a module's fasl
+  build): `subs-bodies` 50 holds 57 / 113 / 170 / 226 / 282 MB after 10 / 20 /
+  30 / 40 / 50 subs -- 5.6 MB a sub, linear; 100 and 200 exhaust a fresh
+  1 GB image (fatal).  After compile-file returns: 0.4 MB.  The TEXT load of
+  the same file stays at 150 MB (it compiles each form by `eval`, no fasl
+  output).
+- *Real modules* (held at the last form: live / SBCL compiler objects /
+  forms keyed): `lib/Math/BigInt/Calc.pm` (59 subs) 250 / 152 MB / 46;
+  Math::BigInt (170) 109 / 68 / 34; Math::BigFloat (106) 192 / 119 / 29;
+  ExtUtils::ParseXS (44) 209 / 128 / 35; ExtUtils::MM_Unix (106) 248 / 158 /
+  103, 17.7 s; CPAN::Distribution (100) a HEAP in the probe image.  Through
+  the real door (`./pcl -e 'require CPAN::Distribution'`, a cold cache): ok in
+  35 s at a **peak RSS of 969 MB**, 31 MB under the 1 GB dynamic space.  The
+  build is IN the user's process (`%p-build-module-fasl-1`), so past the
+  limit a module's first use dies with "Heap exhausted, game over".
+- *The root* (`sb-ext:search-roots` from a weak pointer to one `sb-c:tn`):
+  compile-file's frame -> the `sb-c::fasl-output` -> its EQ-TABLE -> a key of
+  type `sb-c::lvar` (51 of them after 50 subs) -> its `cdynamic-extent` ->
+  ctran -> cblock ... -> the tn.  *Read* (SBCL 2.6.0; 2.5.2 the same lines):
+  `%dynamic-extent-start`'s ir2-convert calls `(find-constant lvar)` -- the
+  stack lvar of a dynamic-extent allocation becomes a CONSTANT whose value is
+  the lvar; dumping the code's constants runs `emit-make-load-form`, which
+  for a compiler structure dumps an empty list and enters the lvar as an
+  eq-table key (`fasl-note-handle-for-constant`).  The table is strong and
+  lives for the file; the lvar reaches its whole component.
+- *Plain SBCL* (no PCL): 200 defuns, each a dynamic-extent list in a loop and
+  a dynamic-extent `flet`: 400 lvars keyed, 33.6 MB at the last form; the
+  same file without the two declarations: 0 keyed, 2.3 MB.  An upstream
+  report has its repro.
+- *The cure, priced* (a probe): a compile-time form after every sub that
+  removes the lvar keys -- `subs-bodies` 50 / 100 / 200 hold 6.5 / 7.1 /
+  8.3 MB, compile in 2.1 / 4.1 / 8.8 s (linear), and the fasl of 200 loads
+  and prints perl's answer.  The options are 5.3 choice 6.
+
+**F3 -- #213 (extended): `CLForm::to_string` is cubic in MEMORY in the output
+depth; the text is quadratic only in its indentation.**
+- `my-decls` 100 / 200 / 400: print 0.03 / 0.17 / 0.91 s, rise 6 / 43 /
+  306 MB; 500: 3.64 s / 638 MB (1.3 MB of text at depth 503); 1000: CAP
+  (3 GB).  Every chain axis is the same face: method-chain 400 790 MB,
+  subscript-chain 789, nested-href 748, elsif-chain 545, nest-block 100 240
+  (Part 1: 200 = 2.4 MB at depth 805), nest-closure-vars 60 699.
+- Text: `my-decls` 400 is 840 KB, 36.8 KB of it without leading spaces (k 0.93
+  without the indentation).
+- *Read*: the printer builds each level's indented text as a perl string; the
+  enclosing level re-indents and copies it, and perl keeps each level's
+  buffers alive, so the memory is (depth) x (text below).
+- *Real*: output depth max 47 (pack.t); the print phase of every real file
+  measured costs at most 0.24 s and 3 MB.  **Rare by size.**
+- *Fix* (in #213, no owner choice): a `_flat` width budget so a subtree is
+  measured once; ONE output buffer written depth-first instead of strings
+  returned up the recursion.  *Bars*: `my-decls` 1000 under 1 s / 100 MB;
+  emission byte-identical (corpus-diff IDENTICAL, emission-ab).
+
+**F4 -- #6761: VarAnnotator's closure-capture gate re-scans every nested
+anonymous sub's whole text once per captured name.**
+- `nest-closure-vars` 15 / 30 / 60: analyze 0.28 / 1.99 / 17.69 s, k 2.99;
+  `nest-anon-sub` k 2.38; s552p's sampler on nest-closure-vars 60:
+  `_text_gate_tags` 54 %.
+- *Read*: `_tw_region_facts` finds every anonymous sub of a statement at any
+  depth and runs `_text_gate_tags` (13 regexes over the block's whole text)
+  per captured name; `analyze` re-runs for every nested sub body, map / grep /
+  sort / eval block and C-style for.
+- *Real*: block depth p95 6, max 11; at 15 nested closures it costs 0.28 s.
+  Rare by depth.
+- *Fix*: memoize the gate per (name, block) for one unit and take the block's
+  text once (~15 lines, verdicts identical).  *Bars*: the axis' analyze k
+  near 2; corpus-diff IDENTICAL.
+
+**F5 -- for #6593 (s552g): SBCL's iteration limits and two emission-side
+changes, measured.  The limits are a MITIGATION, not a cure.**
+- #6593's counter is the reoptimize loop of `ir1-optimize-phase-1`: each
+  round of constraint propagation narrows the literal-started counter by one
+  step.
+- `counter-literal` (`my $s = 0;` then N x `$s += I;`, one form): the CPU of
+  the big form's compile (min of 3 under 5 s; 120 s cap), SBCL 2.6.0 / 2.5.2
+  (2.5.2 in a one-CPU container: compare within a version).  N = 478 is the
+  largest whose form stays under the 20,000-char inlining cap; 800 is over
+  it.  k over 100 -> 400.  Run cost: the 10 counting rows (r1, r2, intloop_,
+  cfor, arith, useint, collatz, boolsum, boxarith, sigarith), min of 3, each
+  column against its own run's default.
+
+| column | 100 | 200 | 400 | 478 | 800 | k | run cost |
+|---|---|---|---|---|---|---|---|
+| default (`*reoptimize-limit*` 10, `*max-optimize-iterations*` 3) | 1.43 / 0.74 | 12.44 / 7.63 | 98.2 / 90.5 | TIMEOUT / TIMEOUT | 0.14 / 0.09 | 3.05 / 3.47 | - |
+| `*reoptimize-limit*` 1 | 0.14 / 0.09 | 1.00 / 0.54 | 6.52 / 5.46 | 9.59 / 8.70 | 0.15 / 0.09 | 2.77 / 2.96 | none: every row within 8 % (and 16 bench rows, min of 5, earlier) |
+| `*reoptimize-limit*` 2 | 0.23 / 0.14 | 1.59 / 0.86 | 10.25 / 11.88 | 19.62 / 15.66 | 0.14 / 0.09 | 2.74 / 3.20 | none (within 12 %) |
+| `*max-optimize-iterations*` 1 | 0.04 / 0.02 | 0.14 / 0.07 | 0.40 / 0.30 | 0.59 / 0.40 | 0.15 / 0.09 | 1.66 / 1.95 | r1 +7 % / +21 % (+35 % in an earlier min of 5: its loop compare becomes `generic-<`); intloop_, boolsum +12 % on 2.6.0 |
+| both at 1 | 0.03 / 0.02 | 0.11 / 0.06 | 0.39 / 0.29 | 0.56 / 0.38 | 0.15 / 0.09 | 1.85 / 1.93 | r1 +4 % / +16 %; boolsum +21 % on 2.6.0 |
+| EMISSION: the literal start made opaque (a notinline identity at the raw variable's `p-let`) | 0.04 / 0.02 | 0.18 / 0.07 | 0.49 / 0.32 | 0.75 / 0.45 | 0.15 / 0.09 | 1.81 / 2.00 | r1 +15 % / +37 %, cfor +22 % / +19 %, sigarith +24 % / +41 % |
+| EMISSION: the cap's notinline wrap at any size | 0.01 / 0.01 | 0.02 / 0.02 | 0.06 / 0.04 | 0.07 / 0.05 | (the default) | 1.29 / 1.00 | r1 3.7x / 4.9x, collatz 2.9x / 3.3x, cfor 2.4x / 2.9x, boolsum 2.5x / 2.1x, sigarith 2.4x, arith 1.6x, intloop_ 1.3-1.5x; r2, useint, boxarith unchanged |
+
+- **The 800 column is not a knob.**  Over 20,000 collapsed characters
+  `_cap_inlining_if_huge` wraps the form in `(locally (declare (notinline
+  p-+ ...)))`: the counter's adds are full calls and the type derivation has
+  nothing to chew -- the cliff of Part 1's `stmt-modifiers` cell seen from
+  the other side.  Every column is 0.09-0.15 s there.  So the worst case of
+  this shape in ONE form is the size just under the cap (478 statements here,
+  fewer with longer statements): over 120 s at the default.
+- **`*reoptimize-limit*` 1 or 2 is a mitigation**: 10-15x cheaper at every
+  size, no run cost, the exponent unchanged (2.7-3.2); a 5-second wall moves
+  from about 150 statements to about 350, and the cap's edge costs about 9 s.
+  It is NEUTRAL on F1's giant forms (2.6.0 / 2.5.2: regex-literals 300 3.31
+  / 3.34 s, for-modifiers 300 4.94 / 5.02, arith.t 1.57 / 1.31, local.t 1.49
+  / 1.52, labels 50 0.38 / 0.37, infnan.t 1.10 / 0.90, stmts-loop 400 2.19 /
+  2.00, stmts-sub 2000 5.42 / 4.75: within noise of the default; fm600 at
+  it: 299 s).
+- **No column is flat at no run cost.**  The flat one (k 1.0-1.3) is the
+  notinline wrap -- the cap's own remedy applied at every size -- and it
+  costs the counting loops 1.3-4.9x, which is why the cap starts at 20,000
+  characters.  `*max-optimize-iterations*` 1 (alone or with the other) and
+  the opaque start keep the cap's edge under 0.75 s at k 1.7-2.0, for up to
+  +20-40 % on the raw counting rows and nothing measurable on the others.
+- `sb-c::*constraint-propagate*` NIL is not an option: SBCL dies with an
+  internal BUG ("full call to sb-c::%instance-typep") on PCL's box `typep`
+  on both versions (a transform that runs only after constraint propagation
+  never fires); 7 of the 16 bench rows do not compile, and where one does the
+  run is 3-4x slower (arith 0.046 -> 0.187 s, collatz 0.45 -> 1.39 s).
+- *What SBCL says*: both limits are unexported `sb-c::` defparameters.
+  `*max-optimize-iterations*` has a docstring ("type inference may take
+  arbitrarily long to converge") and SBCL's own test `compiler-2.pure.lisp`
+  `:zombie-casts.2` binds it to 1; `*reoptimize-limit*` has no docstring, no
+  test and no contrib use.
+- *Where PCL would bind it*: every compile of generated code goes through
+  `load` of text (the script, extension and no-cache loaders, `pcl`'s own
+  `(load ...)`, `p-load-with-recovery`), `compile-file`
+  (`%p-build-module-fasl-1`: modules and the exit build), string eval's
+  `(eval form)` and `cl/pcl-build-exe.lisp` -- ONE `setf` in the runtime
+  (saved in the core), or a `let` at six to eight doors.  A version guard and
+  a canary row go with either.  5.3 choice 5.
+
+**F6 -- the size limits, their refusals and their cliffs** (question 7).
+
+| limit | where | what happens | met by (real) | met by (generated) |
+|---|---|---|---|---|
+| `$RUN_FORM_MAX` 64,000 collapsed chars | Parser2 `_gate_oversized_run_form` | the unit is REFUSED (loud), after one split retry of a bare block (#6154) | CPAN-D CP932IBM-R2 t/1003, 1022, 1023 (`ns-form-above-64k`) | stmts-loop 2000 (77,820), gotos 400 (65,435 from 15.7k of source), subs-called 1200, proto-subs 1200, heredoc-lines 6000, closures-count 300, locals-file 200 (78,316) |
+| `$SUB_BODY_MAX` 600,000; the cheap policy from 64,000 | Parser2 `_gate_oversized_sub` | refused past 600k; between the two the cheap policy -- a CLIFF: sub-ifs 250 (under 64k) Ct 6.08 s / 745 MB, 500 (over) 1.01 s | Digest-SHA-PurePerl's unrolled rounds (#6154 face 2) | sub-ifs |
+| `$HUGE_FORM_CHARS` 20,000 | Parser.pm `_cap_inlining_if_huge` | a form over it compiles with the runtime ops notinline -- a CLIFF: stmt-modifiers 400 (under) Ct 3.86 s, 800 (over) 0.63 s | 11 of the 25 corpus one forms are over it (arith.t, bop.t, infnan.t, ...); local.t (16.5k) and chop.t (16.8k) are under and pay it | stmt-modifiers |
+| `$RUN_NEST_MAX` 20,000 source chars / `$NLX_MAX` 40 eval blocks | Parser2 `_oversized_top_decls` | the file-level `my` is promoted; the rest becomes N forms | infnan.t has 34 evals (under) | gotos |
+| `$SPLIT_MIN` 2,000 source chars | Parser2 | a bare block is split on the 64k retry | Text-Template-Compact | - |
+| `$CONST_TREE_MIN_CHARS` 16,000 | ExprToCL | a constant literal table becomes quoted data | Parse-IASLog, Net-Domain-TLD tables | - |
+| `ONE_LINE_MAX` 95 | CLForm | layout only | every file | - |
+| SBCL: 1 GB dynamic space, 512 MB control stack | the core | HEAP (fatal) | F1, F2 | - |
+
+The cliffs are F1's mechanism with a partial remedy at a fixed size: the
+cost peaks just under each cap, because the cheap policy (`compilation-speed`
+over `speed`) switches constraint propagation off by SBCL's own policy gate
+and notinline ops give it less to propagate.  C' removes both caps' reason
+to exist (5.3 choice 4).
+
+**What real code pays** (the real maxima measured):
+
+| finding | the real maximum | at p95 | the generated maximum |
+|---|---|---|---|
+| F1 #6760 | twice per first run: arith.t +1.4 s a compile, local.t +1.2 s and 223 MB; 25 corpus files emit a big one form | test scripts: 179 statements after the first `my` | fm600: 316 s silent, then exit status 1 |
+| F2 #6762 | CPAN::Distribution's first use: 969 MB peak RSS (1 GB fatal); MM_Unix / Calc.pm about 250 MB held | every module's first use holds the IR of its dynamic-extent-bearing subs (Math::BigInt: 34 of 170, 109 MB) | subs-bodies 100: HEAP |
+| F3 #213 | print 0.24 s / 3 MB (pack.t, depth 47) | under 0.05 s | my-decls 1000: CAP (3 GB) |
+| F4 #6761 | under 0.28 s (depth max 11) | - | nest-closure-vars 60: 17.7 s |
+| F5 (#6593) | s552g's | - | counter-literal 478 (the cap's edge): over 120 s; 9 s at `*reoptimize-limit*` 1 |
+
+### 5.3 The design choices for the owner
+
+The code generator is decided by the owner and the reviewing session
+together; this part names no fix beyond its recommendation.  Each choice with
+what it measured:
+
+**1. How to cut the one SBCL function (F1).**
+
+| option | compile | run cost | measured on |
+|---|---|---|---|
+| (A) promote the file-level `my` on a statement count | as N forms | a file-level raw counting loop 12x (0.024 -> 0.29 s: the lexical becomes a global cell, the ops generic); a sub-call loop 1.6x; no help inside a long sub or loop body | bench rows r1 r2 |
+| (B) the cheap policy on any form over K statements | regex-literals 300 4.22 -> 0.93 s, local.t 1.73 -> 0.42, arith.t 1.76 -> 0.51; for-modifiers and labels unchanged | 3.3x on everything in the form | chunk.lisp |
+| (C) chunks in place (`flet` + notinline) | regex 1.81 s at K=25, for-modifiers 1.94, labels 0.25; arith.t, local.t, ref.t nothing | 1.75x on a raw loop the chunk closes over | chunk.lisp: local functions stay in ONE SBCL component |
+| (C') chunks LIFTED to top-level functions of the lexicals they use | 3-8x less (5.2 F1's table), live rise 3-14x less | none under the variable rule (choice 3) | lift.lisp, the real emission |
+| (D) SBCL's analysis off (`*constraint-propagate*` NIL) | - | does not compile 7 of 16 bench rows; 3-4x slower where it does | 5.2 F5 |
+| SBCL's iteration limits | neutral on F1's forms | none | 5.2 F5 |
+
+Recommendation: (C').
+
+**2. Where C' applies, and K.**  ONE post-pass over a lowered statement list
+(`_lower_block`), so the file level, sub bodies and loop bodies take the same
+path (rule 11; stmts-sub 2000 5.14 -> 0.61 s, stmts-loop 400 2.02 -> 0.27 s).
+Boundaries: never inside a tagbody or a catch prefix (the goto machinery's
+one statement); a `my`, a `local` or a licensed `open` ends a chunk; a chunk
+holding `next` / `last` / `redo` / `return` to a target outside it stays put.
+K: 25 measured; K = 50 loses 30-60 % of the gain and K = 100 about half (the
+proxy, leaves compiled apart).  Recommendation: K = 25.
+
+**3. What a chunk does with a raw lexical it WRITES** (r1 = a 5e6-step raw
+counting loop, r2 = a 2e6-call loop):
+- keep that statement in the parent (RAW=keep): r1 unchanged (0.021 s); over
+  the population it keeps 0 statements at file level and 5 of 225 in long sub
+  bodies;
+- pass it in and return it (`multiple-value-setq`, RAW=return): r1 0.021 ->
+  0.031-0.034 s (the chunk's parameters are untyped), r2 unchanged;
+- demote it to a box: r1 3.9x, r2 1.5x.
+
+A box, array, hash or code value is passed as the object, and a raw lexical
+only read is passed by value, in every variant.  Recommendation: keep.
+
+**4. What C' retires.**  The promotion triggers (`$RUN_NEST_MAX`,
+`$NLX_MAX`), the #6154 bare-block split retry and the cheap policy over 64k
+exist to keep one function small; with C' they guard nothing the chunks do
+not, and the 64k gate is met only by one huge statement.  Retiring them
+changes emission for the files that meet them today (the cheap policy's
+3.3x run cost goes away with it).  Recommendation: keep the 64k refusal for
+one statement; retire the others in the C' batch, each with its own
+measurement.
+
+**5. #6593's shape: a limit, an emission change, or both** (5.2 F5; at the
+cap's edge, 478 statements of `$s += I` after `my $s = 0`, 2.6.0 / 2.5.2):
+- nothing: over 120 s;
+- `*reoptimize-limit*` 1: 9.6 / 8.7 s, 10-15x cheaper at every size, no run
+  cost, the exponent unchanged -- a mitigation;
+- `*max-optimize-iterations*` 1 (alone or with the first): 0.6 / 0.4 s; the
+  raw counting row r1 +7-35 %;
+- the opaque literal start (emission, at a raw numeric `p-let`): 0.75 / 0.45 s;
+  r1 +15-37 %, sigarith up to +41 %;
+- the notinline wrap at every size (emission): 0.07 / 0.05 s and flat; the
+  counting loops 1.3-4.9x.
+- The limits are unexported internals: a version guard and a canary row; ONE
+  `setf` in the runtime (in the core, every door) or a `let` at six to eight
+  doors.
+Recommendation: `*reoptimize-limit*` 1 by one guarded `setf` (free); the
+choice between `*max-optimize-iterations*` 1 and the opaque start for the
+rest is #6593's (s552g), on the bench on a quiet box.
+
+**6. The fasl build's retention (F2 #6762).**
+- (i) the `p-sub` macro's `*pcl-fasl-build*` branch (already its own
+  expansion) adds a compile-time call that removes the dynamic-extent lvars
+  from the fasl-output's eq-table: about 6 lines over SBCL internals
+  (`sb-c::*compile-object*`, `sb-c::fasl-output-eq-table`) -- priced at 282 MB
+  -> 6.5 MB held and HEAP -> 8.3 MB at 200 subs, linear compile; no emitted
+  text changes; a version guard and a canary row.
+- (ii) an upstream SBCL report with the plain repro (200 defuns: 400 keys,
+  33.6 MB vs 0 / 2.3 MB without dynamic extent); does not help the 2.5.2
+  floor.
+- (iii) build a large module's fasl in pieces (several compile-file calls,
+  the fasls concatenated): the peak bounded by a piece; more code, the
+  reader's package state at each cut.
+- (iv) emit no dynamic-extent declarations: a consing cost per call, not
+  measured.
+Recommendation: (i) and (ii) together.
+
+**7. The printer's indentation (F3).**  The quadratic text is only
+indentation (5.4 question 2); a cap past depth 40 would bound the text where
+the one-buffer printer bounds only the memory, at the cost of
+unreadable-by-indentation code past depth 40 (real depth max 47).
+Recommendation: the one-buffer printer alone (#213); no cap.
+
+### 5.4 The launch questions, answered
+
+**(1) Nesting: which statements nest the rest of their block.**  Read in
+`_lower_block_1` and `%BLOCK_ARM`, checked on emitted text:
+
+| statement | output | nests the rest? |
+|---|---|---|
+| `my $x [= E];` | `(p-let (($x ...)) REST)` | yes, one level |
+| `local ...;` | `p-local-cell` / `p-local-*` (unwind-protect + symbol-macrolet) around REST | yes, one level and one unwind-protect |
+| `open my $fh, ...` (licensed by `fh-scope-close`) | `p-let` + `p-scope-close` (an unwind-protect) | yes, two levels |
+| `local $_` | `(let (($_ ...)) REST)` | yes |
+| `our $x;`, `state $x` | a global, a renamed global cell | no |
+| a label, a loop, a bare block | its own form | no |
+
+How deep real output gets (`--emit`, paren depth): pack.t 47, do.t 45,
+Calc.pm 36, infnan.t 36, signatures.t 30, sort.t 29; in the source
+`block_mys` (section 3) p95 10, max 74 (Perl::Tidy::Formatter).  What a level
+costs SBCL: a raw `p-let` level almost nothing (`my-decls` 500 compiles in
+0.30 s); a `local` level is an unwind-protect (`locals` HEAP at 300).  The
+cost of a nest is the cost of the ONE function it makes (F1), not its depth;
+the 512 MB control stack was never the limit, and past depth 500 the PRINTER
+runs out first (F3).  A FLAT emission (one `let*` per block) would cure
+nothing in SBCL (the one function is the problem) and nothing in the printer
+(the indentation follows the paren depth of the code inside it); the cures
+are C' and F3's printer.
+
+**(2) Indentation.**  The quadratic text is only whitespace: `my-decls` 400
+is 840,275 bytes, 36,801 without leading spaces; `locals` 400 1,032,458 and
+51,862; every chain axis has text k 1.9-2.0 and k 0.6-0.9 without the
+indentation.  Real files are 11-56 % indentation (do.t 95 KB, 42 KB without;
+infnan.t 107 / 54; signatures.t 323 / 286).  The reader and the compiler do
+not care; the cost is the printer's memory (F3) and the cache's disk.
+
+**(3) One form vs N forms, both SBCLs, and the first run.**  F1 (both
+versions).  `%p-run-script-cached-1`: on a miss it loads the TEXT
+(`%p-load-script-text`: SBCL compiles each top-level form as it evaluates
+it); at exit it builds the fasl (`%p-run-exit-build`: compile-file of the
+same text in the same image, unless the heap is past
+`*p-exit-build-heap-fraction*` 1/2); a fasl hit compiles nothing.  So a
+script's one form is compiled twice on its first run and after every edit,
+and a heap exhaustion in the second compile is fatal (fm600).  A module's
+first use builds its fasl in the user's process (`%p-build-module-fasl-1`),
+where F2 holds the IR of every form compiled so far.
+
+**(4) What one statement costs SBCL.**  `macroexpand-all` sizes: `(p-line N)`
+21 chars; `(p-post++ $c)` 315; a regex test `(p-if (p-scalar-ctx (p-=~ $s
+(p-regex ...))) (p-post++ $c))` 539 (a load-time-value site cache plus the
+`%p-regex-op` call).  136 runtime functions are declaimed inline and their
+bodies are invisible to `macroexpand-all`.  The expansion is linear and
+small; what grows is the per-function analysis (F1) and the per-file IR (F2).
+
+**(5) The passes.**  `Pl/Passes.pm` has two kinds: `enabled(NAME)` hash
+probes at their sites, O(1); and one pass, `classic-sort` (`Pl/ClassicSort.pm`
+`_walk` walks each top-level form once, `_all_fresh` is bounded by the sort's
+arguments, the FORM_HOOK observer runs once per form).  All linear;
+`--split` charges `passes` at most 0.05 s on every axis and real file.
+
+**(6) VarAnnotator.**  `_analyze_tree` is ONE region walk (`_tw_region_facts`
+per statement, `_tw_stmts`) and a per-name loop of hash lookups; the fallback
+text gate (`_text_gate_tags` over the unparsed statement texts) is per name x
+fallback text, small in practice; the super-linear one is the closure-capture
+gate (F4).  `--split`'s `analyze` costs at most 0.55 s on the real files
+measured (pack.t; sort.t 0.50, signatures.t 0.46): linear work on large files.
+
+**(7) Every size limit.**  F6.
+
+### 5.5 The FINE axes (one line each)
+
+- `stmts-assign`, `stmts-assign-our`, `regex-literals-our`, `labels-our`, `for-modifiers-our`: C linear (k 0.9-1.0): N top-level forms are linear.
+- `stmts-our`: lower k 1.45, 0.60 s and 35 MB at 1,000 `our` statements; real `file_mys` max 56.
+- `nest-for`: C k 4.2 (F1's mechanism (a) on nested loops), but 0.12 s at 40 nested loops; real depth max 11.
+- `assign-targets`: C k 2.6 at 300+ targets in one `my (...)` list; real lists of targets are a handful.
+- `nest-if`, `paren-depth`, `heredocs`, `str-interp-block`, `string-evals`: C k 1.4-1.6 or under 0.3 s at their largest size; F1's mechanism at small scale.
+- `packages`: Ct k 1.32, 18.7 s at 1,200 packages (real max 20: method.t).
+- `passes` (at most 0.05 s), `gate`, `exprcl` (k under 1.3; nested-href 0.16 s at 400).
+- `print` on every real file: under 0.25 s and 3 MB.
+
+### 5.6 The instrument's limits, as found
+
+- A `MODE=run` of a test file under the throw-away probes prints nothing
+  (perl's `test.pl` is not set up there); the lifted test files were
+  compared through the sweep's own harness instead (`tapcmp.sh`: the sweep's
+  transpile, `lift.lisp MODE=write` prints the lifted program as text under
+  the `:invert` readtable, `p-load-with-recovery` loads both).
+- compile-file of a real module needs the module's own `@INC` preamble and
+  `*pcl-pl2cl-path*` evaluated first (its compile-time `use`s load their
+  dependencies); `cfreal.lisp` does both.  B/Deparse.pm and Unicode::UCD
+  cannot be measured that way (XS dependencies: `B`, `Unicode::Normalize`).
+- `sb-ext:search-roots` finds the probe's own frame first when the probe
+  holds the object in a variable or prints it: the target must be reached
+  only through a weak pointer made in a function that has returned.
+- A shared box (load 5-8): CPU times carry the load; the ratios and the
+  memory numbers are the findings.
+
+### 5.7 What could not be measured
+
+- The C phase of B/Deparse.pm (its compile-time `use B`, XS) and the CPAN-D
+  modules' fasl builds under confinement (Perl::Tidy's transpile under
+  `tools/pcl-confined` failed to start in the review's script: owed).
+- F1's count over the CPAN-R / CPAN-D `t/` files (scripts like the corpus;
+  none of the four populations holds one).
+- C' on the real emitter: the string-eval capture alist, line tracking,
+  `caller` (F1 "still to prove").
+- Perl::Tidy::Formatter (its T times out, Part 1 F1).
+- Timing on a quiet box: every number here is CPU time on a shared box, min
+  of 3 where under 5 s.
