@@ -1539,12 +1539,18 @@
                         (p-frame-bind ((function ,self)) ,@body)))
                (function ,self)))))))
 
+(defvar *p-clone-of* (make-hash-table :test 'eq :weakness :key)
+  "A p-cloned-sub CLONE -> the compiled function it calls (s552h): the clone
+   is the anonymous sub perl sees (its frame, its set_subname name), the
+   function its compiled body and home package.")
+
 (defun %p-anon-sub-package (fn)
   "The package the anonymous sub FN was compiled in (p-anon-sub's name), or NIL.
    The debug name is (LABELS #:|PKG::__ANON__| :IN ...) -- p-anon-sub's
    LABELS (s539d) -- or the plain string PKG::__ANON__ (its NAMED-LAMBDA
-   before that)."
-  (let* ((name (ignore-errors (sb-kernel:%fun-name fn)))
+   before that).  A CLONE (p-cloned-sub) answers for the function it calls."
+  (let* ((fn (or (gethash fn *p-clone-of*) fn))
+         (name (ignore-errors (sb-kernel:%fun-name fn)))
          (name (if (and (consp name) (eq (first name) 'labels) (symbolp (second name)))
                    (symbol-name (second name))
                    name)))
@@ -17419,9 +17425,21 @@ create the key on a read-only call, which perl does not.
    that compile perl at run time, which already pay a transpile.  Every part
    of the calling convention passes through: *wantarray* and
    *pcl-caller-wantarray* are dynamic, @_ aliases the same BOXES (the list is
-   re-consed, the boxes are not), and the caller stack, the :p-return catch
-   and the leave rule all live INSIDE F's own p-sub-frame."
-  (lambda (&rest args) (apply f args)))
+   re-consed, the boxes are not), and the :p-return catch and the leave rule
+   live INSIDE F's own p-sub-frame.
+
+   THE CLONE IS THE CALL FRAME (s552h).  Such a body always reads frames (a
+   string eval may call `caller'), and F is ONE object shared by every clone,
+   so the frame is bound HERE with the clone as its sub: Sub::Util::set_subname
+   names a clone, and caller(0)[3] / next::method inside it read that name
+   (they read PKG::__ANON__ while F was the frame).  *p-clone-of* maps the
+   clone back to F for its home package (%p-anon-sub-package).  The emitter
+   gives F no frame of its own (Pl::Parser2, the p-cloned-sub arm)."
+  (let ((clone nil))
+    (setf clone (lambda (&rest args)
+                  (p-frame-bind (clone) (apply f args))))
+    (setf (gethash clone *p-clone-of*) f)
+    clone))
 
 (defun p-check-arity (funcname got min max flexible &optional hash-start)
   "Perl subroutine-signature arity check.  Throws a Perl-formatted

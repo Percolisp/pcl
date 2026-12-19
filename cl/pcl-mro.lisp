@@ -8,85 +8,99 @@
 (p-defpackage :main)
 (in-package :main)
 (pcl::p-eval-always (pcl::p-detect-table "lib/mro.pm"
- '(("maybe::next" "defined" 180 "builtin")
-   ("maybe::next" "defined" 188 "builtin")
-   ("maybe::next" "goto" 188 "builtin")
-   ("mro" "_c3_linearize" 123 "list-call")
-   ("mro" "_c3_linearize" 162 "list-call")
-   ("mro" "_c3_linearize" 38 "list-call")
-   ("mro" "_c3_linearize" 64 "list-call")
-   ("mro" "_c3_linearize" 88 "list-call")
-   ("mro" "_c3_linearize" 90 "list-call")
-   ("mro" "_nextcan" 176 "list-call")
-   ("mro" "_nextcan" 179 "list-call")
-   ("mro" "_nextcan" 180 "list-call")
-   ("mro" "_nextcan" 187 "list-call")
-   ("mro" "_nextcan" 27 "list-call")
-   ("mro" "caller" 123 "builtin")
-   ("mro" "caller" 148 "builtin")
-   ("mro" "caller" 149 "builtin")
-   ("mro" "defined" 112 "builtin")
-   ("mro" "defined" 123 "builtin")
-   ("mro" "defined" 148 "builtin")
-   ("mro" "defined" 153 "builtin")
-   ("mro" "defined" 167 "builtin")
-   ("mro" "defined" 64 "builtin")
-   ("mro" "die" 112 "builtin")
-   ("mro" "die" 123 "builtin")
-   ("mro" "die" 148 "builtin")
-   ("mro" "die" 150 "builtin")
-   ("mro" "die" 158 "builtin")
-   ("mro" "die" 169 "builtin")
-   ("mro" "die" 64 "builtin")
-   ("mro" "die" 76 "builtin")
-   ("mro" "grep" 64 "builtin")
-   ("mro" "grep" 95 "builtin")
-   ("mro" "if" 123 "builtin")
-   ("mro" "if" 148 "builtin")
-   ("mro" "if" 64 "builtin")
-   ("mro" "last" 105 "builtin")
-   ("mro" "last" 107 "builtin")
-   ("mro" "last" 109 "builtin")
-   ("mro" "last" 155 "builtin")
-   ("mro" "last" 96 "builtin")
-   ("mro" "map" 64 "builtin")
-   ("mro" "map" 90 "builtin")
-   ("mro" "next" 153 "builtin")
-   ("mro" "next" 154 "builtin")
-   ("mro" "push" 115 "builtin")
-   ("mro" "push" 64 "builtin")
-   ("mro" "push" 91 "builtin")
-   ("mro" "ref" 123 "builtin")
-   ("mro" "ref" 146 "builtin")
-   ("mro" "rindex" 123 "builtin")
-   ("mro" "rindex" 157 "builtin")
-   ("mro" "scalar" 64 "builtin")
-   ("mro" "scalar" 95 "builtin")
-   ("mro" "shift" 119 "builtin")
-   ("mro" "shift" 64 "builtin")
-   ("mro" "substr" 123 "builtin")
-   ("mro" "substr" 148 "builtin")
-   ("mro" "substr" 154 "builtin")
-   ("mro" "substr" 160 "builtin")
-   ("mro" "substr" 161 "builtin")
-   ("mro" "undef" 123 "builtin")
-   ("mro" "undef" 147 "builtin")
-   ("mro" "unless" 64 "builtin")
-   ("next" "goto" 180 "builtin"))
+ '(("maybe::next" "defined" 209 "builtin")
+   ("maybe::next" "defined" 217 "builtin")
+   ("maybe::next" "goto" 217 "builtin")
+   ("mro" "_c3_cached" 171 "list-call")
+   ("mro" "_c3_cached" 191 "list-call")
+   ("mro" "_c3_cached" 38 "list-call")
+   ("mro" "_c3_isa_key" 53 "list-call")
+   ("mro" "_c3_isa_key" 58 "list-call")
+   ("mro" "_c3_isa_key" 60 "list-call")
+   ("mro" "_c3_linearize" 111 "list-call")
+   ("mro" "_c3_linearize" 113 "list-call")
+   ("mro" "_c3_linearize" 53 "list-call")
+   ("mro" "_c3_linearize" 59 "list-call")
+   ("mro" "_c3_linearize" 87 "list-call")
+   ("mro" "_croak_at_wrapper" 171 "list-call")
+   ("mro" "_croak_at_wrapper" 177 "list-call")
+   ("mro" "_croak_at_wrapper" 179 "list-call")
+   ("mro" "_croak_at_wrapper" 187 "list-call")
+   ("mro" "_croak_at_wrapper" 198 "list-call")
+   ("mro" "_nextcan" 205 "list-call")
+   ("mro" "_nextcan" 208 "list-call")
+   ("mro" "_nextcan" 209 "list-call")
+   ("mro" "_nextcan" 216 "list-call")
+   ("mro" "_nextcan" 48 "list-call")
+   ("mro" "caller" 146 "builtin")
+   ("mro" "caller" 170 "builtin")
+   ("mro" "caller" 171 "builtin")
+   ("mro" "caller" 177 "builtin")
+   ("mro" "caller" 178 "builtin")
+   ("mro" "defined" 135 "builtin")
+   ("mro" "defined" 171 "builtin")
+   ("mro" "defined" 177 "builtin")
+   ("mro" "defined" 182 "builtin")
+   ("mro" "defined" 196 "builtin")
+   ("mro" "defined" 87 "builtin")
+   ("mro" "die" 135 "builtin")
+   ("mro" "die" 146 "builtin")
+   ("mro" "die" 171 "builtin")
+   ("mro" "die" 87 "builtin")
+   ("mro" "die" 99 "builtin")
+   ("mro" "grep" 118 "builtin")
+   ("mro" "grep" 87 "builtin")
+   ("mro" "if" 171 "builtin")
+   ("mro" "if" 177 "builtin")
+   ("mro" "if" 87 "builtin")
+   ("mro" "join" 38 "builtin")
+   ("mro" "join" 52 "builtin")
+   ("mro" "last" 119 "builtin")
+   ("mro" "last" 128 "builtin")
+   ("mro" "last" 130 "builtin")
+   ("mro" "last" 132 "builtin")
+   ("mro" "last" 184 "builtin")
+   ("mro" "map" 113 "builtin")
+   ("mro" "map" 87 "builtin")
+   ("mro" "next" 182 "builtin")
+   ("mro" "next" 183 "builtin")
+   ("mro" "push" 114 "builtin")
+   ("mro" "push" 138 "builtin")
+   ("mro" "push" 87 "builtin")
+   ("mro" "ref" 171 "builtin")
+   ("mro" "ref" 175 "builtin")
+   ("mro" "rindex" 171 "builtin")
+   ("mro" "rindex" 186 "builtin")
+   ("mro" "scalar" 118 "builtin")
+   ("mro" "scalar" 87 "builtin")
+   ("mro" "shift" 142 "builtin")
+   ("mro" "shift" 87 "builtin")
+   ("mro" "substr" 171 "builtin")
+   ("mro" "substr" 177 "builtin")
+   ("mro" "substr" 183 "builtin")
+   ("mro" "substr" 189 "builtin")
+   ("mro" "substr" 190 "builtin")
+   ("mro" "undef" 171 "builtin")
+   ("mro" "undef" 176 "builtin")
+   ("mro" "unless" 87 "builtin")
+   ("next" "goto" 209 "builtin"))
  '(("mro" "import" nil 30)
    ("mro" "unimport" nil 31)
    ("mro" "get_linear_isa" nil 36)
-   ("mro" "get_mro" nil 44)
-   ("mro" "set_mro" nil 45)
-   ("mro" "get_isarev" nil 50)
-   ("mro" "is_universal" nil 52)
-   ("mro" "invalidate_all_method_caches" nil 63)
-   ("mro" "method_changed_in" nil 64)
-   ("mro" "_c3_linearize" nil 68)
-   ("mro" "_nextcan" nil 144)
-   ("next" "can" nil 176)
-   ("next" "method" nil 178)
-   ("maybe::next" "method" nil 186))))
+   ("mro" "_c3_isa_key" nil 49)
+   ("mro" "_c3_cached" nil 55)
+   ("mro" "get_mro" nil 67)
+   ("mro" "set_mro" nil 68)
+   ("mro" "get_isarev" nil 73)
+   ("mro" "is_universal" nil 75)
+   ("mro" "invalidate_all_method_caches" nil 86)
+   ("mro" "method_changed_in" nil 87)
+   ("mro" "_c3_linearize" nil 91)
+   ("mro" "_croak_at_wrapper" nil 169)
+   ("mro" "_nextcan" nil 173)
+   ("next" "can" nil 205)
+   ("next" "method" nil 207)
+   ("maybe::next" "method" nil 215))))
 
 (pcl:p-defpackage :|maybe::next|)
 (pcl:p-defpackage :mro)
@@ -109,6 +123,8 @@
 (p-declare-sub pl-import :body)
 (p-declare-sub pl-unimport :body)
 (p-declare-sub pl-get_linear_isa :body)
+(p-declare-sub pl-_c3_isa_key :body)
+(p-declare-sub pl-_c3_cached :body)
 (p-declare-sub pl-get_mro :body)
 (p-declare-sub pl-set_mro :body)
 (p-declare-sub pl-get_isarev :body)
@@ -116,6 +132,7 @@
 (p-declare-sub pl-invalidate_all_method_caches :body)
 (p-declare-sub pl-method_changed_in :body)
 (p-declare-sub pl-_c3_linearize :body)
+(p-declare-sub pl-_croak_at_wrapper :body)
 (p-declare-sub pl-_nextcan :body)
 (defvar $a (make-p-box nil))
 (defvar $b (make-p-box nil))
@@ -129,6 +146,9 @@
 (p-defcell $head (make-p-box nil) :lexical t)
 (p-defcell $i (make-p-box nil) :lexical t)
 (p-defcell $in_tail (make-p-box nil) :lexical t)
+(p-defcell $kept (make-p-box nil) :lexical t)
+(p-defcell $key (make-p-box nil) :lexical t)
+(p-defcell $linear (make-p-box nil) :lexical t)
 (p-defcell $name (make-p-box nil) :lexical t)
 (p-defcell $s (make-p-box nil) :lexical t)
 (p-defcell $seen (make-p-box nil) :lexical t)
@@ -140,14 +160,16 @@
 (p-defcell $throw_nomethod (make-p-box nil) :lexical t)
 (p-defcell $type (make-p-box nil) :lexical t)
 (p-defcell $u (make-p-box nil) :lexical t)
+(p-defcell @at (make-array 0 :adjustable t :fill-pointer 0) :lexical t)
 (p-defcell @c (make-array 0 :adjustable t :fill-pointer 0) :lexical t)
-(p-defcell @linear (make-array 0 :adjustable t :fill-pointer 0) :lexical t)
 (p-defcell @parents (make-array 0 :adjustable t :fill-pointer 0) :lexical t)
 (p-defcell @result (make-array 0 :adjustable t :fill-pointer 0) :lexical t)
 (p-defcell @seqs (make-array 0 :adjustable t :fill-pointer 0) :lexical t)
 (p-defcell mro::$VERSION (make-p-box nil))
 
 (p-defcell $VERSION (make-p-box nil))
+(p-defcell %C3_KEPT__file__3536017699316788000 (make-hash-table :test 'equal) :perl "%C3_KEPT" :why :captured)
+(p-my-cell ((%C3_KEPT__file__3536017699316788000 (make-hash-table :test 'equal))))
 
 (p-eval-always (p-note-inc "strict"))
 
@@ -167,17 +189,72 @@
   (&rest %_args)
   (:writes-args nil :needs ())
   (p-raw-params (($class :scalar) ($type :scalar))
-    (block nil (p-file "lib/mro.pm") (p-line 38) (p-tail-value (mro::pl-_c3_linearize $class)))))
+    (block nil
+      (p-file "lib/mro.pm")
+      (p-line 38)
+      (p-tail-value
+        (make-p-box (p-array-init (p-cast-@ (p-scalar-ctx (mro::pl-_c3_cached $class)) :strict)))))))
+
+(p-eval-always (p-note-inc "strict"))
+
+(p-sub pl-_c3_isa_key
+  (&rest %_args)
+  (:wantarray-insensitive t :writes-args nil :needs ())
+  (p-args-body
+    (block nil
+      (p-file "lib/mro.pm")
+      (p-void-ctx (p-line 50)
+        (p-line 51)
+        (p-let (($key :scalar ""))
+          (p-line 52)
+          (p-foreach-raw ($c (p-cast-@ (p-aref-box @_ 0)))
+            :my
+            t
+            (p-line 52)
+            (p-.=-raw $key
+              (p-. (p-join (p-esc "\\u0000") (p-cast-@ (p-string-concat $c "::ISA") :rvalue))
+                (p-esc "\\u0001"))))
+          (p-line 53)
+          (p-caller-ctx (p-tail-value $key)))))))
+
+(p-sub pl-_c3_cached
+  (&rest %_args)
+  (:writes-args nil
+    :captures (%C3_KEPT__file__3536017699316788000)
+    :needs (:nonlocal_exit.return))
+  (p-raw-params (($class :scalar))
+    (block nil
+      (p-file "lib/mro.pm")
+      (p-void-ctx (p-line 57)
+        (p-let (($kept :box (make-p-box nil)))
+          (p-my-= $kept (p-gethash %C3_KEPT__file__3536017699316788000 $class))
+          (p-line 58)
+          (p-if
+            (p-&& $kept
+              (p-str-eq
+                (p-insensitive-call nil
+                  (mro::pl-_c3_isa_key (p-aref-deref $kept 0 :strict-lv)))
+                (p-aref-deref $kept 1 :strict-lv)))
+            (p-return (p-aref-deref $kept 0 :strict-lv)))
+          (p-line 59)
+          (p-let (($linear :box (make-p-box nil)))
+            (p-my-= $linear (p-scalar-ctx (mro::pl-_c3_linearize $class)))
+            (p-line 60)
+            (p-setf (p-gethash %C3_KEPT__file__3536017699316788000 $class)
+              (make-p-box
+                (p-array-init $linear (p-insensitive-call t (mro::pl-_c3_isa_key $linear)))))
+            (p-line 61)
+            (p-caller-ctx (p-tail-value $linear))))))))
 
 (p-sub pl-get_mro
   (&rest %_args)
   (:returns :str :wantarray-insensitive t :writes-args nil :needs ())
-  (p-args-body (block nil (p-file "lib/mro.pm") (p-line 44) (p-tail-value "c3"))))
+  (p-args-body (block nil (p-file "lib/mro.pm") (p-line 67) (p-tail-value "c3"))))
 
 (p-sub pl-set_mro
   (&rest %_args)
   (:writes-args nil :needs ())
-  (p-args-body (block nil (p-file "lib/mro.pm") (p-line 45) (p-return-empty))))
+  (p-args-body (block nil (p-file "lib/mro.pm") (p-line 68) (p-return-empty))))
 
 (p-sub pl-get_isarev
   (&rest %_args)
@@ -185,7 +262,7 @@
   (p-args-body
     (block nil
       (p-file "lib/mro.pm")
-      (p-line 50)
+      (p-line 73)
       (p-tail-value (make-p-box (make-array 0 :adjustable t :fill-pointer 0))))))
 
 (p-eval-always (p-note-inc "strict"))
@@ -196,27 +273,27 @@
   (p-raw-params (($class :scalar))
     (block nil
       (p-file "lib/mro.pm")
-      (p-void-ctx (p-line 54)
+      (p-void-ctx (p-line 77)
         (p-if (p-str-eq $class "UNIVERSAL") (p-return 1))
-        (p-line 55)
-        (p-line 56)
+        (p-line 78)
+        (p-line 79)
         (p-foreach-raw ($u (p-cast-@ "UNIVERSAL::ISA" (p-symref-site)))
           :my
           t
-          (p-line 57)
+          (p-line 80)
           (p-if (p-str-eq $u $class) (p-return 1)))
-        (p-line 59)
+        (p-line 82)
         (p-caller-ctx (p-tail-value 0))))))
 
 (p-sub pl-invalidate_all_method_caches
   (&rest %_args)
   (:writes-args nil :needs ())
-  (p-args-body (block nil (p-file "lib/mro.pm") (p-line 63) (p-return-empty))))
+  (p-args-body (block nil (p-file "lib/mro.pm") (p-line 86) (p-return-empty))))
 
 (p-sub pl-method_changed_in
   (&rest %_args)
   (:writes-args nil :needs ())
-  (p-args-body (block nil (p-file "lib/mro.pm") (p-line 64) (p-return-empty))))
+  (p-args-body (block nil (p-file "lib/mro.pm") (p-line 87) (p-return-empty))))
 
 (p-eval-always (p-note-inc "strict"))
 
@@ -229,24 +306,24 @@
       (p-let (($class :box (make-p-box nil)) ($seen :box (make-p-box nil)))
         (p-scalar-ctx (p-list-= (vector $class $seen) @_))
         (p-file "lib/mro.pm")
-        (p-void-ctx (p-line 70)
-          (p-line 74)
+        (p-void-ctx (p-line 93)
+          (p-line 97)
           (p-my-= $seen
             (make-p-box (p-hash (p-cast-% (p-|| $seen (make-p-box (p-hash))) :rvalue))))
-          (p-line 75)
+          (p-line 98)
           (p-if (p-post++ (p-gethash-deref-box $seen $class))
-            (progn (p-line 76)
+            (progn (p-line 99)
               (p-die :loc
-                "lib/mro.pm line 76"
+                "lib/mro.pm line 99"
                 (p-string-concat "Recursive inheritance detected in package '"
                   $class
                   (p-esc "'\\n")))))
-          (p-line 79)
+          (p-line 102)
           (p-let ((@parents :array (make-array 0 :adjustable t :fill-pointer 0)))
             (p-array-= @parents (p-cast-@ (p-string-concat $class "::ISA") :rvalue))
-            (p-line 82)
+            (p-line 105)
             (p-if (p-! @parents) (p-return (make-p-box (p-array-init $class))))
-            (p-line 88)
+            (p-line 111)
             (p-if (p-== @parents 1)
               (p-return
                 (make-p-box
@@ -254,162 +331,180 @@
                     (p-cast-@
                       (p-scalar-ctx (mro::pl-_c3_linearize (p-aref-argbox @parents 0) $seen))
                       :rvalue)))))
-            (p-line 90)
+            (p-line 113)
             (p-let ((@seqs :array (make-array 0 :adjustable t :fill-pointer 0)))
               (p-array-= @seqs
                 (p-map
                   (lambda ($_)
-                    (p-line 90)
+                    (p-line 113)
                     (make-p-box
                       (p-array-init
                         (p-cast-@ (p-scalar-ctx (mro::pl-_c3_linearize $_ $seen)) :rvalue))))
                   @parents))
-              (p-line 91)
+              (p-line 114)
               (p-push @seqs (make-p-box (p-array-init @parents)))
-              (p-line 93)
+              (p-line 116)
               (p-let ((@result :array (make-array 0 :adjustable t :fill-pointer 0)))
                 (p-array-= @result (vector $class))
-                (p-line 94)
+                (p-line 117)
                 (p-while 1
-                  (p-line 95)
+                  (p-line 118)
                   (p-array-= @seqs
-                    (p-grep (lambda ($_) (p-line 95) (p-scalar (p-cast-@ $_ :rvalue))) @seqs))
-                  (p-line 96)
+                    (p-grep (lambda ($_) (p-line 118) (p-scalar (p-cast-@ $_ :rvalue))) @seqs))
+                  (p-line 119)
                   (p-if (p-! @seqs) (p-last))
-                  (p-line 99)
+                  (p-line 122)
                   (p-let (($cand :box (make-p-box nil)))
-                    (p-line 100)
+                    (p-line 123)
                     (p-foreach ($seq @seqs)
                       :my
                       t
-                      (p-line 101)
+                      (p-line 124)
                       (p-let (($head :box (make-p-box nil)))
                         (p-my-= $head (p-aref-deref $seq 0))
-                        (p-line 102)
+                        (p-line 125)
                         (p-let (($in_tail :scalar 0))
-                          (p-line 103)
+                          (p-line 126)
                           (p-foreach ($s @seqs)
                             :my
                             t
-                            (p-line 104)
+                            (p-line 127)
                             (p-foreach-range-raw ($i 1 (p-array-last-index $s))
                               :my
                               t
-                              (p-line 105)
+                              (p-line 128)
                               (p-if (p-str-eq (p-aref-deref $s $i) $head)
-                                (progn (p-line 105) (setf $in_tail 1) (p-line 105) (p-last))))
-                            (p-line 107)
+                                (progn (p-line 128) (setf $in_tail 1) (p-line 128) (p-last))))
+                            (p-line 130)
                             (p-if $in_tail (p-last)))
-                          (p-line 109)
+                          (p-line 132)
                           (p-if (p-! $in_tail)
-                            (progn (p-line 109) (p-my-= $cand $head) (p-line 109) (p-last))))))
-                    (p-line 112)
+                            (progn (p-line 132) (p-my-= $cand $head) (p-line 132) (p-last))))))
+                    (p-line 135)
                     (p-if (p-! (p-defined $cand))
                       (p-die :loc
-                        "lib/mro.pm line 112"
+                        "lib/mro.pm line 135"
                         (p-string-concat "Inconsistent hierarchy during C3 merge of '"
                           $class
                           (p-esc "'\\n"))))
-                    (p-line 115)
+                    (p-line 138)
                     (p-push @result $cand)
-                    (p-line 118)
+                    (p-line 141)
                     (p-foreach ($seq @seqs)
                       :my
                       t
-                      (p-line 119)
+                      (p-line 142)
                       (p-if
                         (p-&& (p-cast-@ $seq :rvalue) (p-str-eq (p-aref-deref $seq 0) $cand))
                         (p-shift (p-cast-@ $seq))))))
-                (p-line 123)
+                (p-line 146)
                 (p-caller-ctx (p-tail-value (p-backslash @result)))))))))))
+
+(p-sub pl-_croak_at_wrapper
+  (&rest %_args)
+  (:writes-args nil :needs (:nonlocal_exit.die))
+  (p-args-body
+    (block nil
+      (p-file "lib/mro.pm")
+      (p-void-ctx (p-line 170)
+        (p-let ((@at :array (make-array 0 :adjustable t :fill-pointer 0)))
+          (p-array-= @at (p-aref-deref (p-list-ctx (p-caller 1)) (vector 1 2)))
+          (p-line 171)
+          (p-caller-ctx
+            (p-die :loc
+              "lib/mro.pm line 171"
+              (p-string-concat (p-aref @_ 0)
+                " at "
+                (p-aref @at 0)
+                " line "
+                (p-aref @at 1)
+                (p-esc ".\\n")))))))))
 
 (p-eval-always (p-note-inc "strict"))
 
 (p-sub pl-_nextcan
   (&rest %_args)
-  (:writes-args t
-    :needs (:nonlocal_exit.die :nonlocal_exit.loop_control :nonlocal_exit.return))
+  (:writes-args t :needs (:nonlocal_exit.loop_control :nonlocal_exit.return))
   (p-raw-params (($self :scalar) ($throw_nomethod :scalar))
     (block nil
       (p-file "lib/mro.pm")
-      (p-void-ctx (p-line 146)
+      (p-void-ctx (p-line 175)
         (p-let (($class :box (make-p-box nil)))
           (p-my-= $class (p-|| (p-ref $self) $self))
-          (p-line 147)
+          (p-line 176)
           (p-let (($fq :str (%pcl-to-string-strict (p-undef) "$fq")))
-            (p-line 147)
+            (p-line 176)
             (p-let (($found :box (make-p-box nil)))
               (p-my-= $found 0)
-              (p-line 148)
+              (p-line 177)
               (p-let (($i :scalar 1))
                 (p-for ()
                   (t)
                   ((p-incf-raw $i :numeric))
-                  (p-line 149)
+                  (p-line 178)
                   (p-let ((@c :array (make-array 0 :adjustable t :fill-pointer 0)))
                     (p-array-= @c (p-list-ctx (p-caller $i)))
-                    (p-line 150)
+                    (p-line 179)
                     (p-if (p-! @c)
-                      (p-die :loc
-                        "lib/mro.pm line 150"
+                      (mro::pl-_croak_at_wrapper
                         "next::method/next::can/maybe::next::method must be used in method context"))
-                    (p-line 152)
+                    (p-line 181)
                     (p-let (($sub :box (make-p-box nil)))
                       (p-my-= $sub (p-aref @c 3))
-                      (p-line 153)
+                      (p-line 182)
                       (p-if
                         (p-|| (p-|| (p-! (p-defined $sub)) (p-str-eq $sub "(eval)"))
                           (p-str-eq $sub "DB::sub"))
                         (p-next))
-                      (p-line 154)
+                      (p-line 183)
                       (p-if (p-str-eq (p-substr $sub -10) "::__ANON__") (p-next))
-                      (p-line 155)
+                      (p-line 184)
                       (p-if (p-== (p-pre++ $found) 2)
-                        (progn (p-line 155)
+                        (progn (p-line 184)
                           (setf $fq (%pcl-to-string-strict $sub "$fq"))
-                          (p-line 155)
+                          (p-line 184)
                           (p-last)))))))
-              (p-line 157)
+              (p-line 186)
               (p-let (($sep :num (%pcl-to-number-strict (p-rindex $fq "::") "$sep")))
-                (p-line 158)
+                (p-line 187)
                 (p-if (p-< $sep 0)
-                  (p-die :loc
-                    "lib/mro.pm line 158"
+                  (mro::pl-_croak_at_wrapper
                     "next::method/next::can/maybe::next::method cannot find enclosing method"))
-                (p-line 160)
+                (p-line 189)
                 (p-let (($stash :str (%pcl-to-string-strict (p-substr $fq 0 $sep) "$stash")))
-                  (p-line 161)
+                  (p-line 190)
                   (p-let (($name :box (make-p-box nil)))
                     (p-my-= $name (p-substr $fq (p-+ $sep 2)))
-                    (p-line 162)
-                    (p-let ((@linear :array (make-array 0 :adjustable t :fill-pointer 0)))
-                      (p-array-= @linear
-                        (p-cast-@ (p-scalar-ctx (mro::pl-_c3_linearize $class)) :strict))
-                      (p-line 163)
+                    (p-line 191)
+                    (p-let (($linear :box (make-p-box nil)))
+                      (p-my-= $linear (p-scalar-ctx (mro::pl-_c3_cached $class)))
+                      (p-line 192)
                       (p-let (($i :box (make-p-box nil)))
                         (p-my-= $i 0)
-                        (p-line 164)
-                        (p-while (p-&& (p-< $i @linear) (p-str-ne (p-aref @linear $i) $stash))
-                          (p-line 164)
+                        (p-line 193)
+                        (p-while
+                          (p-&& (p-< $i (p-cast-@ $linear :strict))
+                            (p-str-ne (p-aref-deref $linear $i :strict-lv) $stash))
+                          (p-line 193)
                           (p-post++ $i))
-                        (p-line 165)
-                        (p-line 166)
+                        (p-line 194)
+                        (p-line 195)
                         (p-foreach
                           ($c
-                            (p-aslice @linear (p-.. (p-+ $i 1) (p-array-last-index @linear))))
+                            (p-aslice (p-cast-@ $linear)
+                              (p-.. (p-+ $i 1) (p-array-last-index $linear))))
                           :dyn
                           t
                           :my
                           t
-                          (p-line 167)
+                          (p-line 196)
                           (p-if (p-coderef-defined-p (p-string-concat $c "::" $name))
                             (p-return (p-backslash-sub-ref (p-string-concat $c "::" $name)))))
-                        (p-line 169)
+                        (p-line 198)
                         (p-if $throw_nomethod
-                          (p-die :loc
-                            "lib/mro.pm line 169"
+                          (mro::pl-_croak_at_wrapper
                             (p-string-concat "No next::method '" $name "' found for " $class)))
-                        (p-line 170)
+                        (p-line 199)
                         (p-caller-ctx (p-return-empty))))))))))))))
 
 ;;; package next
@@ -431,7 +526,7 @@
   (&rest %_args)
   (:writes-args t :needs ())
   (p-args-body
-    (block nil (p-file "lib/mro.pm") (p-line 176) (mro::pl-_nextcan (p-aref-argbox @_ 0) 0))))
+    (block nil (p-file "lib/mro.pm") (p-line 205) (mro::pl-_nextcan (p-aref-argbox @_ 0) 0))))
 
 (p-sub pl-method
   (&rest %_args)
@@ -439,10 +534,10 @@
   (p-args-body
     (block nil
       (p-file "lib/mro.pm")
-      (p-void-ctx (p-line 179)
+      (p-void-ctx (p-line 208)
         (p-let (($method :box (make-p-box nil)))
           (p-my-= $method (p-scalar-ctx (mro::pl-_nextcan (p-aref-argbox @_ 0) 1)))
-          (p-line 180)
+          (p-line 209)
           (p-goto-sub (p-get-coderef $method)))))))
 
 ;;; package maybe::next
@@ -465,12 +560,12 @@
   (p-args-body
     (block nil
       (p-file "lib/mro.pm")
-      (p-void-ctx (p-line 187)
+      (p-void-ctx (p-line 216)
         (p-let (($method :box (make-p-box nil)))
           (p-my-= $method (p-scalar-ctx (mro::pl-_nextcan (p-aref-argbox @_ 0) 0)))
-          (p-line 188)
+          (p-line 217)
           (p-if (p-defined $method) (p-goto-sub (p-get-coderef $method)))
-          (p-line 189)
+          (p-line 218)
           (p-caller-ctx (p-return-empty)))))))
 
 (pcl::p-eval-always (pcl::p-detect-end "lib/mro.pm"))
@@ -500,7 +595,7 @@
 
 (p-file "lib/mro.pm")
 
-(p-line 192)
+(p-line 221)
 
 (p-unit-value
 1

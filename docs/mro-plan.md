@@ -104,6 +104,16 @@ Tier the API by how much real code needs it.
   natural target but only exists inside a CLOS method body, and PCL's `p-sub`
   methods are plain functions, not `defmethod`s). **Defer**; document as
   not-supported until a real module needs it.
+  **DONE s552h (#6709), the reviewing session having ruled it needed (Mojo::Base's
+  `weak` constructor, Class::C3, MRO::Compat).**  Not by threading a current
+  class through `p-method-call` (the route sketched below): by perl's own layout --
+  `next::method` / `next::can` / `maybe::next::method` are Perl wrappers in
+  `lib/mro.pm` over `mro::_nextcan`, which reads the running method off `caller`
+  (the frames PCL already keeps; an anonymous sub that names one of the three
+  is given a frame by the compiler, `anon_reads_frames`) and walks the
+  invocant's C3 linearization past that method's package.  Cost: ~6.6 us a
+  call (perl 0.5 us): two `caller` reads and the linearization in Perl; a native
+  walk is the lever if a program needs it.  Guard: `Pl/t/universal-01.t` row 24.
 
 ## Implementation
 
@@ -156,7 +166,7 @@ Tier the API by how much real code needs it.
    Target: `Test2::Util::HashBase` loads past line 36.
 2. **P2 — introspection.** `get_mro`/`set_mro`/`get_isarev`/`is_universal` + no-op
    cache hooks; `use mro 'c3'` recorded and honoured by `get_linear_isa` default.
-3. **P3 — (deferred) `next::method` family.** Only when a target module needs it.
+3. **P3 — `next::method` family.** DONE s552h (#6709): see Tier 3.
 
 ## Tests
 

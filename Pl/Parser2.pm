@@ -15055,8 +15055,15 @@ sub _lower_embedded_anon {
                          ['list', '*pcl-caller-wantarray*', '*wantarray*']],
                  ['p-sub-frame', @no_match,
                   ['block', 'nil', @$forms]]]];
-  $lambda = $self->_anon_sub_named($lambda, $block);
-  return _anon_compiles_at_runtime($block) ? ['p-cloned-sub', $lambda] : $lambda;
+  # A sub that compiles perl at run time is CLONED per evaluation, and the
+  # CLONE is its call frame (p-cloned-sub): the inner function is one object
+  # shared by every clone, so a frame naming it could not carry the name
+  # Sub::Util::set_subname gives one clone (s552h: caller(0)[3] and
+  # next::method inside a renamed sub with a string eval read PKG::__ANON__).
+  # Such a body always reads frames (a string eval may call `caller').
+  return ['p-cloned-sub', ['p-anon-sub', '"' . $self->_anon_home_pkg . '"', $lambda]]
+    if _anon_compiles_at_runtime($block);
+  return $self->_anon_sub_named($lambda, $block);
 }
 
 # ── PER-EVALUATION CLONING (task #1083) ──────────────────────────────────────
@@ -15342,22 +15349,42 @@ sub _anon_sub_named {
 # package from the frames (lib/mro.pm _nextcan), and Mojo::Base's `weak => 1'
 # attributes call `shift->next::method(@_)' from an anonymous `new' renamed by
 # Sub::Util::set_subname -- without a frame the walk found the sub that called
-# `CLASS->new'.  These are always written after `->', so for them the arrow
-# test is inverted (for `caller' / `goto' it excludes a method of that name).
-# A name reached through a string (`$s->${\ "next::method"}') finds no frame:
-# the ns-caller-fidelity residue.
+# `CLASS->new'.
+# A name in any spelling the body can show counts (the reviewing session's
+# s552h ruling: a missed frame must not let the walk pick the WRONG method,
+# which it does when the frameless sub was renamed and the frame it finds is
+# a method of the invocant's class): the method call `->next::method', the
+# function call `next::method($self)', `&next::method' / `\&next::method',
+# the name as a STRING (`->can('next::method')', `my $m = "next::method"'),
+# and -- the name is then unknown here -- every DYNAMIC method call `->$m' /
+# `->${ \ ... }'.  27 of Mojolicious' 408 anonymous subs make one (s552h
+# census), none of lib/'s 51; each pays the frame's +3.5 ns a call.  What is
+# left is a code reference to next::method made OUTSIDE the body and called
+# inside it (`$c->($self)'): docs/not-supported.md ns-mro.
 my %FRAME_WORD   = map { $_ => 1 } qw(caller CORE::caller goto CORE::goto);
 my %FRAME_METHOD = map { $_ => 1 } qw(next::method next::can maybe::next::method);
+my $FRAME_METHOD_RE = qr/\b(?:maybe::)?next::(?:method|can)\b/;
 sub anon_reads_frames {
   my ($block) = @_;
   my $calls = $block->find(sub {
     my $e = $_[1];
+    if ($e->isa('PPI::Token::Operator') && $e->content eq '->') {
+      my $n = $e->snext_sibling;
+      return ($n && (($n->isa('PPI::Token::Symbol') && $n->content =~ /\A\$/)
+                     || ($n->isa('PPI::Token::Cast') && $n->content eq '$'))) ? 1 : '';
+    }
+    if ($e->isa('PPI::Token::Symbol')) {
+      return $FRAME_METHOD{$e->content =~ s/\A&//r} ? 1 : '';
+    }
+    if ($e->isa('PPI::Token::Quote')) {
+      return $e->string =~ $FRAME_METHOD_RE ? 1 : '';
+    }
     return '' unless $e->isa('PPI::Token::Word');
     my $c = $e->content;
-    return '' unless $FRAME_WORD{$c} || $FRAME_METHOD{$c};
+    return 1 if $FRAME_METHOD{$c};
+    return '' unless $FRAME_WORD{$c};
     my $p = $e->sprevious_sibling;
-    my $after_arrow = ($p && $p->isa('PPI::Token::Operator') && $p->content eq '->') ? 1 : 0;
-    return $FRAME_METHOD{$c} ? $after_arrow : !$after_arrow;
+    return !($p && $p->isa('PPI::Token::Operator') && $p->content eq '->');
   });
   return 1 if $calls;
   return _anon_compiles_at_runtime($block) ? 1 : 0;

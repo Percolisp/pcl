@@ -251,6 +251,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [A `use constant` whose NAMES are computed: the bareword in five positions (s548d, listed)](#ns-computed-constant-names)
 * [A no-strict bareword that names a sub only at RUN time, or one an import makes invisibly (s550a, listed)](#ns-bareword-run-time-sub)
 * [`version->new` of a v-string LITERAL keeps no original text (s550a, listed)](#ns-version-vstring-literal)
+* [`version`'s methods without `use version`: `%INC` has no `version.pm` (s552h, listed)](#ns-version-core-inc)
 * [The value of an eval text whose LAST statement does nothing at run time (s550e, listed)](#ns-eval-tail-compile-time)
 * [A bareword in a `use` line's OWN import list that the line imports is called there (s552a, listed)](#ns-use-list-barewords)
 * [PerlIO layer stacks and `PerlIO::get_layers`](#perlio-layer-stacks-and-perlioget_layers)
@@ -2222,6 +2223,32 @@ unquoted v-string literal handed to `version`).  Probe: `scratch` of s550a,
 
 ---
 
+<a id="ns-version-core-inc"></a>
+## `version`'s methods without `use version`: `%INC` has no `version.pm` (s552h, listed)
+
+**Perl behaviour:** perl's INTERPRETER defines `version::new`, `parse`, `qv`,
+`declare`, `stringify`, `numify`, `normal`, `vcmp`, `is_alpha`, `is_qv` (and
+`_VERSION`, `boolean`, `noop`) at start-up, in C (universal.c, vxs.inc), so
+`version->new("1.2")` works in a program that never loaded `version.pm`, and
+`$INC{"version.pm"}` stays unset until something does.
+
+**PCL behaviour:** the same methods exist from the start, as self-loading
+stubs (`cl/pcl-runtime.lisp`, "SUBS PERL'S INTERPRETER DEFINES AT START-UP",
+over `%pcl-def-ext-stub`): the FIRST call of one requires the shipped
+`lib/version.pm` and then runs its sub.  So the answers are perl's, and the
+one visible difference is that after that first call `$INC{"version.pm"}` is
+set (perl: unset until a `use version` / `require version`).  `_VERSION`,
+`boolean` and `noop` are absent (the shim does not define them).
+
+**Rationale:** listed by the census rule (rare: a program that calls a
+`version` method without loading `version` AND then reads `%INC` for it).
+The alternative -- the shim's subs compiled into the core -- costs every
+program's start-up for a difference no program on the samples observes.
+Probe: s552h `scratch/s552h/p/vinc.pl`; task #6485, #6840 (the rest of the
+start-up sub table).
+
+---
+
 <a id="ns-perlio-layers"></a>
 ## PerlIO layer stacks and `PerlIO::get_layers`
 
@@ -4062,7 +4089,7 @@ probe battery).
 exposes an introspection/maintenance API: `mro::get_linear_isa($class[,$type])`,
 `mro::get_mro`, `mro::set_mro`, `mro::get_isarev`, `mro::is_universal`,
 `mro::invalidate_all_method_caches`, plus the `next::method` / `next::can` /
-`maybe::next::method` family.
+`maybe::next::method` family (wrappers over `mro::_nextcan`).
 
 **PCL behaviour:** PCL **always uses C3** method resolution (CLOS
 `class-precedence-list`), with no way to switch to DFS. The `mro` pragma's
@@ -4079,11 +4106,22 @@ use we don't care about order."* This is **brute force and ignorance, by design*
 use C3 everywhere and revisit only if a real module is shown to depend on DFS
 order or the wider API.
 
-**What IS / will be provided (minimal, C3-only):** so that `require mro` /
-`use mro` and `\&mro::get_linear_isa` don't crash at load (they currently do —
-`require mro` even mis-parses), PCL ships a minimal C3-only provider. Anything
-beyond `get_linear_isa` (DFS ordering, `set_mro`/`get_mro`, `next::method`, …) is
-out of scope until needed. Full design + tiers: `docs/mro-plan.md`.
+**What IS provided (C3-only):** `lib/mro.pm` (a must-win shim) answers
+`mro::get_linear_isa` in C3 from `@ISA`, accepts `use mro` / `use mro 'c3'` /
+`require mro`, and -- since s552h (#6709; the reviewing session ruled it
+NEEDED: Mojo::Base, Class::C3 and MRO::Compat call it) -- provides the
+next-method family exactly as perl's `mro.pm` lays it out: `next::method`,
+`next::can` and `maybe::next::method` over `mro::_nextcan`, which finds the
+RUNNING method from `caller` (an anonymous frame, `(eval)` and `DB::sub`
+skipped; a `Sub::Util::set_subname`'d anonymous sub is a frame of its own --
+the compiler gives an anonymous sub that names one of the three a call frame,
+`anon_reads_frames`) and answers the next method after its package in the
+invocant's C3 linearization; none found dies `No next::method 'NAME' found for
+CLASS` (`maybe::` answers the empty list).  One difference there: the die names
+`lib/mro.pm`'s line, where perl's (an XS croak) names the caller's.  STILL NOT
+emulated: DFS ordering, `set_mro` / `get_mro` (`get_mro` answers `c3`,
+`set_mro` does nothing), `get_isarev` (answers `[]`).  Full design + tiers:
+`docs/mro-plan.md`.
 
 **Affected tests:** any module that `require mro` / `use mro` (Test2 stack via
 `Test2::Util::HashBase`); a dedicated `perl-tests/mro.t` if present.
@@ -4093,7 +4131,7 @@ out of scope until needed. Full design + tiers: `docs/mro-plan.md`.
 > DFS ordering) is ever shown to actually break a real module's *behaviour* — not
 > merely produce a different-looking order — we will reconsider and implement the
 > needed pieces per `docs/mro-plan.md` (DFS ordering, `set_mro`/`get_mro`,
-> `next::method`, …). The "brute force C3" stance holds only until a concrete case
+> …). The "brute force C3" stance holds only until a concrete case
 > proves it insufficient.
 
 ---

@@ -35,7 +35,30 @@ sub unimport { }
 # still returns C3 — documented divergence).
 sub get_linear_isa {
     my ($class, $type) = @_;
-    return _c3_linearize($class);
+    return [ @{ _c3_cached($class) } ];
+}
+
+# THE LINEARIZATION, KEPT (s552h, #6709): next::method asks for it on every
+# call.  Validated on use, never invalidated (docs/method-lookup-eval-s534.md:
+# an @ISA is written by too many paths for a writer to be trusted to say so):
+# a class's C3 order is a function of the @ISA of exactly the classes in it,
+# so an entry keeps those @ISA lists joined and is good while they read the
+# same.  mro::method_changed_in / invalidate_all_method_caches need not touch
+# it.  The answer is shared -- get_linear_isa hands out a copy.
+my %C3_KEPT;
+sub _c3_isa_key {
+    no strict 'refs';
+    my $key = '';
+    for my $c (@{ $_[0] }) { $key .= join("\x00", @{"${c}::ISA"}) . "\x01" }
+    return $key;
+}
+sub _c3_cached {
+    my ($class) = @_;
+    my $kept = $C3_KEPT{$class};
+    return $kept->[0] if $kept && _c3_isa_key($kept->[0]) eq $kept->[1];
+    my $linear = _c3_linearize($class);
+    $C3_KEPT{$class} = [ $linear, _c3_isa_key($linear) ];
+    return $linear;
 }
 
 # --- Tier 2, C3-only no-crash versions (t/mro files call these bare; an
@@ -140,14 +163,20 @@ sub _c3_linearize {
 # Then the next class after that package in SELF's C3 linearization (always
 # C3, perl's S_mro_get_linear_isa_c3, whatever the class's own mro) whose OWN
 # package defines that name.  None: undef / the empty list, or with THROW
-# perl's die.  Not cached (perl caches per class and name); each call walks.
+# perl's die, located as perl's XS croak is: at the wrapper's line (the
+# statement that called _nextcan, in mro.pm).  The linearization is kept
+# (_c3_cached); the frames are walked on every call.
+sub _croak_at_wrapper {
+    my @at = (caller 1)[1, 2];    # where _nextcan was called: the wrapper's line
+    die "$_[0] at $at[0] line $at[1].\n";
+}
 sub _nextcan {
     my ($self, $throw_nomethod) = @_;
     my $class = ref($self) || $self;
     my ($fq, $found) = (undef, 0);
     for (my $i = 1; ; $i++) {
         my @c = caller($i);
-        die "next::method/next::can/maybe::next::method must be used in method context"
+        _croak_at_wrapper("next::method/next::can/maybe::next::method must be used in method context")
             if !@c;
         my $sub = $c[3];
         next if !defined $sub || $sub eq '(eval)' || $sub eq 'DB::sub';
@@ -155,18 +184,18 @@ sub _nextcan {
         if (++$found == 2) { $fq = $sub; last }
     }
     my $sep = rindex($fq, '::');
-    die "next::method/next::can/maybe::next::method cannot find enclosing method"
+    _croak_at_wrapper("next::method/next::can/maybe::next::method cannot find enclosing method")
         if $sep < 0;
     my $stash = substr($fq, 0, $sep);
     my $name  = substr($fq, $sep + 2);
-    my @linear = @{ _c3_linearize($class) };
+    my $linear = _c3_cached($class);
     my $i = 0;
-    $i++ while $i < @linear && $linear[$i] ne $stash;
+    $i++ while $i < @$linear && $linear->[$i] ne $stash;
     no strict 'refs';
-    for my $c (@linear[$i + 1 .. $#linear]) {
+    for my $c (@$linear[$i + 1 .. $#$linear]) {
         return \&{"${c}::$name"} if defined &{"${c}::$name"};
     }
-    die "No next::method '$name' found for $class" if $throw_nomethod;
+    _croak_at_wrapper("No next::method '$name' found for $class") if $throw_nomethod;
     return;
 }
 
