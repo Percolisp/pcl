@@ -50,7 +50,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 51;
+plan tests => 52;
 
 # ---- 1. the table is perl's -----------------------------------------------
 
@@ -407,6 +407,30 @@ PERL
     close $fh;
     is(run_cl($pl_file), scalar `perl $pl_file 2>&1`,
        'use MODULE VERSION calls MODULE->VERSION(VERSION) after the load, before the import (#1689)');
+}
+# #6644 (s552b): perl's version reading is about what is written AGAINST the
+# number (toke.c S_force_version): white space, `;`, `{`, `}` or the end make
+# it the VERSION, a comma or `=>` written against it make it a list element.
+# `use M 0.001006 -setup => 1` (the Sub::Exporter family) passed the version
+# to import and lost `-setup`.  Both routes: the file's own `use` lines and a
+# string eval's.  Fails on bb622291.
+{
+    my ($fh, $pl_file) = tempfile(SUFFIX => '.pl', UNLINK => 1);
+    print $fh <<'PERL';
+BEGIN { $INC{"VDash.pm"} = 1 }
+BEGIN { package VDash; our $VERSION = '1.5'; sub VERSION { print "VDash::VERSION($_[1])\n"; shift->SUPER::VERSION(@_) }
+        sub import { shift; print "VDash import(@_) n=", scalar(@_), "\n" } }
+use VDash 0.001006 -setup => 1;
+use VDash 1.2 -foo, 'bar';
+use VDash 1.2,'x';
+sub try_it { my $r = eval $_[0]; (my $e = $@) =~ s/ at .*//s;
+             print "$_[0]: ", ($e eq '' ? "r=$r" : $e), "\n" }
+try_it($_) for 'use VDash 1.2 - 3; 1', 'use VDash 1.2=>"x"; 1', 'use VDash 1.2 +3; 1',
+               'use VDash 0.5 -setup => 1; 1', 'use VDash 1.2 (); 1', 'use VDash 9.9 -foo; 1';
+PERL
+    close $fh;
+    is(run_cl($pl_file), scalar `perl $pl_file 2>&1`,
+       'use MODULE VERSION -word: the number is the version unless a comma or => is written against it (#6644)');
 }
 # A class's OWN VERSION that hands its @_ on -- `shift->SUPER::VERSION(@_)`
 # (the shape of a widely used option parser) or `UNIVERSAL::VERSION($c, @_)`:

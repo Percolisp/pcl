@@ -10413,11 +10413,16 @@ sub _use_import_arg_tokens {
 # the require).  PPI's $stmt->version is only filled for PERL-version
 # statements (`use 5.030`), never for `use Module 1.0 LIST`, so the version is
 # recognized positionally: a Number (a v-string is one too) as the FIRST token
-# after the module name, unless an operator follows it (`use Foo 1.0, 'x'`
-# makes it a plain list element -- perl separates VERSION from LIST by the
-# absence of a comma).  ONE reader: the import list skips exactly this token
-# (_use_import_arg_tokens; s327: a `use Foo 1.0 LIST` once sent "1.0 LIST"
-# through the expression parser), and the `use` emission checks it.
+# after the module name, and perl's rule (toke.c S_force_version, #6644) is
+# about what is written AGAINST the number's text: it is the VERSION when white
+# space, `;`, `{`, `}` or the end of the statement follows it directly, else a
+# plain list element -- `use Foo 1.0, 'x'` and `use Foo 1.0=>'x'` pass 1.0 to
+# import, while `use Foo 1.0 -setup => 1` (the Sub::Exporter family) and even
+# `use Foo 1.0 , 'x'` take 1.0 as the version.  ONE reader: the import list
+# skips exactly this token (_use_import_arg_tokens; s327: a `use Foo 1.0 LIST`
+# once sent "1.0 LIST" through the expression parser), and the `use` emission
+# checks it.  (PPI's own Include::module_version guesses by the next
+# SIGNIFICANT token being an operator, the heuristic this replaced.)
 sub use_module_version_token {
   my ($stmt) = @_;
   my $past_module = 0;
@@ -10429,9 +10434,12 @@ sub use_module_version_token {
       next;
     }
     return undef if !$c->isa('PPI::Token::Number');
-    my $next = $c->snext_sibling;
-    return undef if $next && $next->isa('PPI::Token::Operator');
-    return $c;
+    my $against = $c->next_sibling;
+    return $c if !$against
+              || $against->isa('PPI::Token::Whitespace')
+              || ($against->isa('PPI::Token::Structure') && $against->content =~ /^[;{}]\z/)
+              || $against->isa('PPI::Structure::Block');
+    return undef;
   }
   return undef;
 }
