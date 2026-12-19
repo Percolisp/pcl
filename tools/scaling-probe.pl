@@ -1390,7 +1390,7 @@ sub usage {
     my ($rc) = @_;
     print STDERR "usage: tools/scaling-probe.pl [--axis NAME,..] [--group source|data|retention|all]\n"
                . "         [--phase P,T,C,Ct,Cf,R] [--sizes N1,N2,N3 | --scale F] [--eight] [--reps 3]\n"
-               . "         [--sample] [--out DIR] [--keep] [--cap-mb 3072] [--timeout 120]\n"
+               . "         [--sample] [--split] [--emit] [--out DIR] [--keep] [--cap-mb 3072] [--timeout 120]\n"
                . "         [--fence scope|none] [--opt PCL_OPT] [--list] [--gen NAME N]\n"
                . "  (the header of tools/scaling-probe.pl says more)\n";
     exit $rc;
