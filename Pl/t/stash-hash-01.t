@@ -32,16 +32,17 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 19;
+plan tests => 20;
 
 sub run_cl {
-    my ($code) = @_;
+    my ($code, $form) = @_;    # FORM: Lisp run after the program (a mechanism row)
     my ($fh, $pl_file) = tempfile(SUFFIX => '.pl', UNLINK => 1);
     print $fh $code;
     close $fh;
     my $cl_code = `$pl2cl $pl_file 2>/dev/null`;
     my ($cl_fh, $cl_file) = tempfile(SUFFIX => '.lisp', UNLINK => 1);
     print $cl_fh $cl_code;
+    print $cl_fh "\n$form\n" if defined $form;
     close $cl_fh;
     my $output = `sbcl @sbcl_rt --load $cl_file 2>&1`;
     $output =~ s/^;.*\n//gm;
@@ -332,3 +333,25 @@ EOF
        sprintf('#6521 timed: 4,000 gensym + slot within 8x perl + 0.5 s = %.2f s (took %s s, perl %.3f s)',
                $bound, $pcl_t // 'NEVER', $perl_t));
 }
+
+# #6521 (s551c, the server hour): A STASH DELETE LEAVES NO ENTRY IN THE
+# SUB-NAME MEMO.  Every IO::Handle / IO::Socket object is a Symbol::gensym,
+# whose delete of `GENn' asked the memo (*pcl-cl-sub-name-table*) for that
+# one-off name (%p-stash-entry-symbol, %p-resolve-sub-symbol): one entry per
+# connection, emptied only at 65,536 -- a sawtooth of up to ~6 MB, period
+# 5.5 minutes at 200 connections a second, that the first server hour's heap
+# floor measured (Q2 at 11 % of its cycle, Q4 at 37 %: +1.6 MB).  A name
+# being REMOVED from the stash builds its sub name without the memo
+# (%pcl-sub-name-of); a read / exists keeps it.  A MECHANISM row: 3,000
+# handles, then the memo is counted.  The 976f3b09 base counts about 3,000
+# more than the tree.
+is(run_cl(<<'PL', <<'LISP'), "made 3000 gen 0\nmemo bounded\n",
+use IO::Handle;
+my $made = 0;
+for my $i (1 .. 3000) { my $h = IO::Handle->new; $made++ if ref $h eq 'IO::Handle' }
+print "made $made gen ", scalar(grep { /^GEN/ } keys %Symbol::), "\n";
+PL
+(format t "memo ~a~%"
+        (let ((n (hash-table-count pcl::*pcl-cl-sub-name-table*))) (if (< n 1000) "bounded" n)))
+LISP
+    '#6521: 3,000 gensym stash deletes leave no entry in the sub-name memo');

@@ -1014,17 +1014,33 @@
    spells.  Looking up by content is unaffected — only the stored key is copied."
   (if (stringp name) (coerce name 'simple-string) name))
 
+(defun %pcl-sub-name-of (name)
+  "The transform itself, NOT memoized: the CL name of the sub symbol of the
+   perl name NAME.  THE PREDICATE for using it instead of %pcl-cl-sub-name:
+   the name is being REMOVED from the stash -- `delete $Pkg::{name}' and
+   nothing else: %p-stash-delete's lookup (the ONE-OFF of %p-stash-entry /
+   %p-stash-entry-symbol), %p-stash-delete-entry's (the ONE-OFF of
+   %p-resolve-sub-symbol), %p-glob-detach's (%p-sub-sym-name-of).  A removed
+   name is one-off -- Symbol::gensym deletes `GENn' once per IO::Handle /
+   IO::Socket object -- and the memo keeps every name it is asked until its
+   clear at 65,536: a per-connection sawtooth of up to ~6 MB, which the s551c
+   server hour's heap floor measured.  Every other caller keeps the memo: a
+   stash element read / exists (unmemoized: +108 / +138 ns an op, measured
+   s552), the call / method / `can' paths."
+  (%pcl-invert-case (concatenate 'string "pl-" (string name))))
+
 (defun %pcl-cl-sub-name (name)
-  ;; BOUNDED (#6521): a program that asks for a fresh name each time -- every
-  ;; Symbol::gensym's stash delete asks for `GENn' -- grew the memo by one
-  ;; entry per call, for good.  The answer is pure, so a full memo is emptied
-  ;; and refilled with the names in use.
+  ;; BOUNDED (#6521): a program that asks for a fresh name each time grew the
+  ;; memo by one entry per call, for good.  The answer is pure, so a full
+  ;; memo is emptied and refilled with the names in use.  The known one-off
+  ;; askers use %pcl-sub-name-of (its docstring: THE predicate) and never
+  ;; reach it; this clear stays the backstop for any other per-object name.
   (or (gethash name *pcl-cl-sub-name-table*)
       (progn
         (when (>= (hash-table-count *pcl-cl-sub-name-table*) 65536)
           (clrhash *pcl-cl-sub-name-table*))
         (setf (gethash (%pcl-memo-key name) *pcl-cl-sub-name-table*)
-              (%pcl-invert-case (concatenate 'string "pl-" (string name)))))))
+              (%pcl-sub-name-of name)))))
 
 ;;; %pcl-loop-tag: catch/throw tag for a labeled loop or block.  PREFIX is the
 ;;; literal "LAST"/"NEXT"/"REDO" (a string, so readtable-case never touches it);
@@ -18519,7 +18535,7 @@ which is one of #1140's escape spellings (probed)."
   (if (and found (p-box-p v) (p-typeglob-p (p-box-value v)))
       (progn (%p-stash-delete-glob (p-box-value v))
              (p-box-value v))
-      (let ((sym (%p-resolve-sub-symbol (concatenate 'string stash-pkg "::" k))))
+      (let ((sym (%p-resolve-sub-symbol (concatenate 'string stash-pkg "::" k) t)))
         (when (and sym (fboundp sym))
           (setf (gethash sym *p-stash-deleted*) t)
           (clrhash *pcl-own-method-cache*))
@@ -18874,7 +18890,7 @@ which is one of #1140's escape spellings (probed)."
           (find-package (%pcl-invert-case pkg-name))
           (find-package pkg-name))))
 
-(defun %p-stash-entry-symbol (pkg bare)
+(defun %p-stash-entry-symbol (pkg bare &optional one-off)
   "The symbol behind the element BARE (a perl name, no trailing `::') of the
    stash view of the CL package PKG, and its kind: (values SYM :sub) -- the
    sub `pl-BARE' the view lists (%p-stash-sub-p) --, (values SYM :var) -- a
@@ -18883,14 +18899,20 @@ which is one of #1140's escape spellings (probed)."
    (#4301 for `defined *{...}', #6521 for a stash element read / exists /
    delete).  Only symbols PRESENT in PKG count, as the view's `eq
    symbol-package' test; a sub keys before a variable of the same name, as in
-   the view; a name holding a NUL is never an element (%p-glob-hidden-name-p)."
+   the view; a name holding a NUL is never an element (%p-glob-hidden-name-p).
+   ONE-OFF: BARE is being REMOVED from the stash (%p-stash-delete): its sub
+   name is built without the memo (%pcl-sub-name-of).  A read / exists keeps
+   the memo (s552: unmemoized they cost +108 / +138 ns an op)."
   (unless (%p-glob-hidden-name-p bare)
     (flet ((own (cl-name)
              (multiple-value-bind (sym status) (find-symbol cl-name pkg)
                (and (member status '(:internal :external))
                     (eq (symbol-package sym) pkg)
                     sym))))
-      (let ((sub (and (plusp (length bare)) (own (%pcl-cl-sub-name bare)))))
+      (let ((sub (and (plusp (length bare))
+                      (own (if one-off
+                               (%pcl-sub-name-of bare)
+                               (%pcl-cl-sub-name bare))))))
         (if (and sub (%p-stash-sub-p sub))
             (values sub :sub)
             (loop for cl-name in (list (%pcl-invert-case (concatenate 'string "$" bare))
@@ -18913,17 +18935,17 @@ which is one of #1140's escape spellings (probed)."
   (let ((n (length key)))
     (and (>= n 2) (string= "::" key :start2 (- n 2)))))
 
-(defun %p-stash-entry (pkg-name key)
+(defun %p-stash-entry (pkg-name key &optional one-off)
   "(values VALUE FOUND): what `(gethash KEY (p-stash PKG-NAME))' answers --
    the sub's code ref box or the variable's glob box -- asked for the ONE key
    without building the view (#6521: `delete $Symbol::{GENn}', run by every
    Symbol::gensym, built a snapshot of the whole package to delete one key).
    A child namespace key goes to the view, whose walk is the only reading of
-   it."
+   it.  ONE-OFF: the key is being deleted (%p-stash-entry-symbol)."
   (if (%p-stash-child-key-p key)
       (gethash key (p-stash pkg-name))
       (let ((pkg (%p-stash-package pkg-name)))
-        (multiple-value-bind (sym kind) (and pkg (%p-stash-entry-symbol pkg key))
+        (multiple-value-bind (sym kind) (and pkg (%p-stash-entry-symbol pkg key one-off))
           (ecase kind
             (:sub (values (make-p-box (symbol-function sym)) t))
             (:var (values (%p-stash-variable-value pkg key) t))
@@ -18945,7 +18967,7 @@ which is one of #1140's escape spellings (probed)."
    %p-stash-entry answers goes through %p-stash-delete-entry, the one stash
    delete p-delete also takes for a held view."
   (let ((k (to-string key)))
-    (multiple-value-bind (v found) (%p-stash-entry pkg-name k)
+    (multiple-value-bind (v found) (%p-stash-entry pkg-name k t)
       (%p-stash-delete-entry pkg-name k v found))))
 
 (defun %p-stash-ref-name (ref)
@@ -36188,7 +36210,7 @@ would consume, so it dies naming the stream (rule 12)."
   (let ((cl-pkg (find-package (perl-pkg-to-cl-pkg-name perl-pkg))))
     (when cl-pkg (intern (%pcl-cl-sub-name bare-name) cl-pkg))))
 
-(defun %p-resolve-sub-symbol (name)
+(defun %p-resolve-sub-symbol (name &optional one-off)
   "Resolve a Perl sub-name string (\"foo\" or \"Pkg::foo\") to its CL symbol
    PKG::PL-FOO, or NIL if the package/symbol does not exist.  Shared by the
    symbolic-code-ref paths: &{$name}(...), defined/exists &{$name}, and the
@@ -36208,12 +36230,26 @@ would consume, so it dies naming the stream (rule 12)."
    distinction for the same reason — its comment says \"*package* may be MAIN
    here even when the Perl current package is Foo\"; two answers to one
    question is the bug.  A string eval's `package X;` REGION binds both (see
-   p-eval-thunk), so #240's rule still holds."
+   p-eval-thunk), so #240's rule still holds.
+
+   ONE-OFF (s551c, the server hour): true ONLY when the name is being REMOVED
+   from the stash (%p-stash-delete-entry) -- the one predicate that may pass
+   it (%pcl-sub-name-of).  A removed name is not asked again (Symbol::gensym
+   deletes `GENn' once per IO::Handle / IO::Socket object), so its sub name is
+   built without the memo instead of taking one memo entry per object.  Every
+   other caller -- the `&{$name}' / `defined &{$name}' call paths, which ask
+   the same few names in a loop -- stays MEMOIZED: there the memo saves two
+   string builds a call (#73).  The memo's own clear at 65,536 entries stays
+   the backstop for any other per-object name."
   (multiple-value-bind (perl-pkg bare-name)
       (%p-split-symbolic-name (%p-tick-package-seps (to-string name))
                               *pcl-current-package*)
     (let ((cl-pkg (find-package (perl-pkg-to-cl-pkg-name perl-pkg))))
-      (values (when cl-pkg (find-symbol (%pcl-cl-sub-name bare-name) cl-pkg))
+      (values (when cl-pkg
+                (find-symbol (if one-off
+                                 (%pcl-sub-name-of bare-name)
+                                 (%pcl-cl-sub-name bare-name))
+                             cl-pkg))
               perl-pkg
               bare-name))))
 
@@ -40188,9 +40224,9 @@ would consume, so it dies naming the stream (rule 12)."
 
 (defun %p-sub-sym-name-of (uname)
   "The `pl-' sub symbol NAME of the glob name UNAME (symbol case), as
-   %pcl-uname-to-sub answers it but NOT memoized: a detach's names are one-off
-   (one per Symbol::gensym), and the memo keeps every name it is asked."
-  (%pcl-invert-case (concatenate 'string "pl-" (%pcl-invert-case uname))))
+   %pcl-uname-to-sub answers it but NOT memoized (%pcl-sub-name-of): a
+   detach's names are one-off (one per Symbol::gensym)."
+  (%pcl-sub-name-of (%pcl-invert-case uname)))
 
 (defun %p-glob-detach (pkg uname)
   "A stash delete of the name UNAME (symbol case) of the CL package PKG: the
