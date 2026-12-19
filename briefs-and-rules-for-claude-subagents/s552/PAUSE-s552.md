@@ -173,3 +173,18 @@
   the precheck SAME; **the full gate 382 files / 12,996 rows PASS** (`fullgate2.log` END 04:09:06).  Left: the
   bench-exec A/B and THE SECOND HOUR, both exclusive, queued when s551f's stand-in leg and s552a's whole CPAN-R run
   (flag on) are near their end, about 04:30.
+
+## 04:15 - 04:30  The census finds ORDINARY silent wrongs: exit criterion 1 is OPEN again (5); `s552b-prompt.md` written
+* s551f's stand-in runs: fixing #6634 ALONE makes 1 of its 16 distributions identical, #6635 alone 0 of 9, #6623 alone
+  0 of 5 -- the loads stop at CHAINS.  Behind #6634 (namespace::clean users): #6643 (a `my @a` / `my %h` shadow inside
+  a v1-seam block refuses: "Parser2 TODO: my-shadow ... (non-scalar)" -- a one-line program), #6644, #6600, #6622,
+  ns-live-stash-hashes, #6645.  Behind #6635 (Mojolicious): #6646 (POSIX `dup2`), #6647 (Unicode::Normalize).
+* Triage on the live store: **5 ordinary** silent wrongs + 128 rare: #6620 (`local @_ = ($ref)` flattens: Moo's
+  generated checks), #6638 (utf8 turned on by a module's import: Test2::V0), #6641 (the raw-topic licence and a
+  method named `next` / `print` / ...), #6644 (`use M VERSION -setup`), and **#6600, RAISED by me from rare** on the
+  census's evidence (Sub::Exporter::Progressive's `goto \&Exporter::import` from a closure; filed by s552a as rare).
+* **`s552/s552b-prompt.md`**: the four compiler-side ones (#6620 #6641 #6644 #6638), v2-20600, ids 6660-6679.  It
+  needs `baselines/cpand-causes.tsv`, so it launches AFTER s551f's merge, in s551f's slot.
+* TO WRITE when s551f's full table is in: the brief for the two LOAD CHAINS (#6634 + #6645 + #6600 + #6643 + #6622;
+  #6635 + #6646 + #6647) -- ordered by "distributions identical if the whole chain is fixed", which s551f's chain
+  runs measure.
