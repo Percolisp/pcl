@@ -28,3 +28,10 @@ the start of a session; the default when nothing is said stays TWO.  s498 ran th
 subtasks at a time"), it holds FOR THAT SESSION only -- write "for this session" after it in every record,
 and fall back to two in the next session without asking.  (Fable had first read a second message of that day
 as making three the standing default; the USER corrected it.)
+
+**s552 (2026-12-19), a correction by the owner:** the number counts EVERY agent -- a review or measuring agent
+too, not only batches.  I had launched two review agents "beside" three batch slots (five running); the owner's
+word: do not start a new one when an old one finishes until the count is back at the session's number (three in
+s552), then keep it there.  **How to apply:** before any Agent launch, count ALL running agents; "it is only
+read-and-measure work" is not a reason to exceed the number (my interpretation of the why: the usage limit and
+the box are shared by all of them).

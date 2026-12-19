@@ -518,3 +518,16 @@
   `use` importing a variable, first-run only: rare, #6690's family), #6591 (speed: pure-Perl LZW of 6.7 MB),
   #6592 (`use Test::More qw(no_plan)` drops the prototypes).  FACT for the samples: the corpus tool copies each
   file's distribution to its own path, so every CPAN-D / CPAN-R file runs the distribution's modules FIRST-RUN.
+
+## 13:05  THE OWNER: keep THREE running -- no new launch as old ones finish until the count is at three
+* FIVE are running (s552c, s552d, s552e; the reviews s552p, s552q -- s552q launched 12:55 from s552p's instrument
+  commit `f875fa90`, ids 6760-6779).  My "a review runs beside the three slots" was wrong: the number counts every
+  agent.  NO LAUNCH until two have finished; then one in, one out.
+* THE QUEUE, in order, each when the count is below three: **s552f** (needs s552c merged; + s552p's cubic
+  `_promote_captured` finding if its fix is verdict-identical: then the sweep is owed), **s552g** (#6593),
+  **s552s** (the runtime review, #6590), the Mojolicious follow-up (#6706 #6485 #334), #6581 / #6372.
+* s552p, second finding: `file-lexicals-subs` -- N file-level `my`s each read by a later named sub: T = 12.6 s at
+  200, 93 s at 400 (k 2.9); 96 % in `Parser2::_rename_captured_file_lexicals` -> `_promote_captured` (decls x subs
+  x statements x a parent walk).  CORRECTION of an earlier lead: "one sub of 500 statements does not compile" was
+  #6593 through the generator's literal counter; with an opaque counter 400 statements compile in 0.5 s; the
+  loop-body cell (400 statements: 3 s / 390 MB in SBCL) is real beyond it.
