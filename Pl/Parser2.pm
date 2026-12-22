@@ -7421,6 +7421,8 @@ sub _lower_local_terms {
       # statement's operand: one nested deeper (a ternary arm, `&&`) was a
       # silent plain delete on the seam and is refused like any other term
       next if _after_delete($l) && _delete_local_owned($l, $s);
+      # a leading `local … = V or TAIL` the hoist declines keeps its own lowering
+      next if $s->schild(0) == $l && _local_stmt_splits($l) eq 'tail';
       if (_local_value_consumed($l, $s)) {
         $self->{_local_term_refusal}{ refaddr $s } //=     # holds $s: no address reuse
           [$s, "local in this expression position is not supported (#3370)"];
@@ -7565,7 +7567,7 @@ sub _real_statement_of {
 # and element spellings kept 5) -- it is hoisted like any other chain link.
 sub _local_term_reached {
   my ($l, $s) = @_;
-  return 1 if $s->schild(0) == $l;
+  return _local_stmt_splits($l) ? 0 : 1 if $s->schild(0) == $l;
   # `delete local ELEM` is the statement machinery's only as a whole VOID
   # statement (Pl::Stmt::local_delete_shape, an if / unless modifier
   # included); as a TERM of an expression, or as a block's VALUED last
@@ -7577,6 +7579,37 @@ sub _local_term_reached {
     return 1 if $a->isa('PPI::Structure::Signature');
   }
   return 0;
+}
+
+# Is the statement that STARTS with the `local` $l a sequence of two (#6993)?
+#   'op'    `local OPERAND OP= V`: perl localizes, then applies OP to the fresh
+#           value -- `local OPERAND; OPERAND OP= V;` (the lowering stored the
+#           localization alone);
+#   'tail'  `local OPERAND = LIST or TAIL` (and / or / xor): the assignment is
+#           the low operator's LEFT side -- `local OPERAND; OPERAND = LIST or
+#           TAIL;` (the lowering took the tail into the right side: `local
+#           ($k) = f() or die` called f in scalar context).
+# '' = neither.  Both are the term hoist's rewrite (_hoist_local_term).
+sub _local_stmt_splits {
+  my ($l) = @_;
+  my @op = _local_operand($l);
+  my $o = @op ? $op[-1]->snext_sibling : $l->snext_sibling;
+  my $compound = Pl::PExpr::TokenUtils::compound_assign_text_re();
+  # an operand the hoist cannot name twice (`local our $x += 1`, `local
+  # $h{$i++} .= V`): 'op' as well -- the hoist declines and the statement is
+  # refused, never a lost store
+  while (!@op && $o && !($o->isa('PPI::Token::Operator') && $o->content =~ /\A(?:=|$compound)\z/)) {
+    $o = $o->snext_sibling;
+  }
+  return '' unless $o && $o->isa('PPI::Token::Operator');
+  return 'op' if $o->content =~ /\A$compound\z/;
+  return '' if !@op;
+  return '' if $o->content ne '=';
+  for (my $t = $o; $t = $t->snext_sibling; ) {
+    return ''     if Pl::PExpr::Config::is_statement_modifier_word($t);
+    return 'tail' if $t->isa('PPI::Token::Operator') && $t->content =~ /\A(?:and|or|xor)\z/;
+  }
+  return '';
 }
 
 # Does the `local` word $l sit in the INIT statement of the C-style header

@@ -1638,6 +1638,15 @@ Two consequences a consumer must know:
   the glob named `Pkg::` in main / `B::` in A, and a name the lowering cannot
   read is refused, never guessed.  (Localizing a stash glob does not alias the
   stash today: #4444.)
+- **`local TERM OP= V` and `local TERM = LIST or TAIL` are two statements
+  (normative, s553f / #6993).**  perl localizes first and applies OP to the
+  fresh value (undef): `local $x += 1` is 1, `local $x ||= V` is V, and a V that
+  reads `$x` reads the fresh one -- `local $x; $x += 1;`, for every compound
+  assignment operator and a scalar, element or dereference target.  A low
+  `and` / `or` / `xor` has the ASSIGNMENT as its left side, so the right side of
+  the `=` is the list alone, in the context the target gives: `local ($k) = f()
+  or die` is `local ($k); ($k) = f() or die;`.  An operand that cannot be named
+  twice (`local $h{$i++} .= V`, `local our $x += 1`) is refused loudly.
 - **`local` takes ONE term (normative, s543b / #5005).**  `local` binds
   tighter than the comma (perly.y `local term`): `local $a, $b` localizes `$a`
   alone and evaluates `$b`; `local $x = 1, $y = 2` localizes `$x` alone.  The

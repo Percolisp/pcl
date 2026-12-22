@@ -1891,6 +1891,10 @@ with an error), each shown with a small program and both outputs in
 - **three run-time details**, silent: an array element past the end, a hash
   slice inside a `local (...)` list, a bare `local $0;`.
 
+Beside the nine, refused loudly (s553f, #6993): a compound assignment to a
+`local` whose operand cannot be named twice -- `local $h{$i++} .= "x"`, `local
+our $x += 1`.  `local $x OP= V` and `local $h{k} OP= V` are right.
+
 **Rationale:** decided by the USER (2026-12-01) from that list.  None of the
 nine was found in 8,910 CPAN and core-library files (one test helper and
 perl's own tests apart), so they are written down instead of rebuilding `local`

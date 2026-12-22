@@ -53,7 +53,7 @@ sub run_pcl {
   return $output;
 }
 
-plan tests => 5;
+plan tests => 6;
 
 # 1. local($ref->{key}) = EXPR localizes the element and restores it,
 #    WITHOUT clobbering the base hashref.
@@ -128,4 +128,22 @@ print Dumper({ a => 1, b => [2,3] }), "\n";
 CODE
   like($out, qr/\$VAR1 = \{'a' => 1,'b' => \[2,3\]\};/,
        'Data::Dumper runs via pure-Perl fallback');
+}
+
+# 5. `local TERM OP= V` applies OP to the fresh value, and `local TERM = LIST or
+#    TAIL` has the assignment as the low operator's left side (#6993, s553f): the
+#    first lost its store (Exporter's level in a wrapper import), the second ran
+#    LIST in scalar context.  Perl-probed; every line differs on 59b14244.
+{
+  my $code = <<'CODE';
+no warnings; our $z = 3; $X::L = 0; our %h = (k => 'q'); our @a = (1, 2); our ($p, $q) = (1, 2);
+sub s1 { "[$X::L]" } sub f { wantarray ? (5, 6) : 'S' } sub v { local $z += 6 }
+{ local $X::L += 1; print "1 ", s1() } { local $X::L .= "a"; print s1() } { local $z ||= 4; print "<$z>" } { local $z //= 5; print "<$z>" } print s1(), "$z\n";
+{ local $h{k} .= "a"; local $a[0] -= 5; my $r = \%h; local $r->{n} |= 4; print "2 $h{k} @a $h{n}" } print " $h{k} @a ", exists $h{n} ? 1 : 0, "\n";
+{ local $z .= "<$z>"; print "3 $z " } for my $c (0, 1) { local $z x= 2 if $c; local $q -= 1 unless $c; print "$z,$q " } print v(), "$z$q\n";
+{ local ($p) = f() or die; print "4 $p" } { local ($p, $q) = f() or die; print " $p$q" } { local $p = 5 and print " and "; print $p } { local $p = 0 or $z = 4; print " $p$z" } print " $p$q\n";
+BEGIN { our $b = 3; { local $b += 1; print "0 $b" } local ($b) = (7, 8) or die; print " $b\n" }
+CODE
+  is(run_pcl($code), "0 1 7\n1 [1][a]<4><5>[0]3\n2 a -5 2 4 q 1 2 0\n3 <> 3,-1 ,2 632\n4 5 56 and 5 04 12\n",
+     '`local X OP= V` and `local X = LIST or TAIL` (#6993)');
 }
