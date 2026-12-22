@@ -364,3 +364,23 @@
   times out.
 - s553f: the ternary-as-argument line fixed (`697937fb`, guard `proto-alias-01.t` 14); it caught its own `\%`
   slot slowdown in the corpus-diff; three CPAN-R2 distributions' rows have left the causes table.
+
+## 00:27 -- s553x MERGED (no number: tools, baselines, docs): CPAN-X 62 of 100; what is behind the XS wall
+
+- **s553x merged** as `4ef113e6` + records `4a1469b4` (pushed).  Rebase clean; tool tests + the strict guards on
+  main PASS (667 rows of 6 files; `everyday-smoke.t` + `dist-prereq.t` 102 rows).  Worktree archived
+  (`wt-archive/s553x-agent-adb5f6e44e97cfc20`, 29 MB).  s553x: 192,633 tokens, 134 tool calls (last stretch),
+  about 4 hours wall.
+- **THE NUMBER**: CPAN-X 62 of 100 distributions, files 170 of 254 (64 / 172 with the two timeouts that pass alone);
+  **own-code 28 of 59 (47.5 %)**, the rest 34 of 41.  Census: 33 first causes over 38 distributions -- 14 open keys
+  (20 distributions), 12 new (14), 5 listed (4), 2 harness; none wider than 3 distributions; **the plain-Perl twin of
+  an XS module is the first cause in 2 of 38**.  Written into `docs/where-we-are-s553.md` Q2 and CLAUDE.md
+  (39,993 bytes: the next merge must trim before it adds).
+- Duplicate pairs settled by cross notes, closed together: #6973 / #6991 (rows on #6973), #6974 / #6996, #6977 /
+  #6997 (#6977 is ORDINARY now: Sub::Exporter uses `->$$name`).
+- **s553g, TO WRITE, launch after s553e has merged (its road: bareword invocants)**: the ordinary LOUD causes of the
+  two samples -- #6972 (`use lib` before `use parent`), #6974 / #6996 (`@UNIVERSAL::ISA`, Attribute::Handlers),
+  #6984 (`bytes::substr` & co: implement), #6995 (`delete @ENV{...}`), #6977 / #6997 (`->$$name`), #6998
+  (`->@* -1`), #6999 (`not` in a ternary arm), #7000 (`A::B->new` with a `sub B` in the file), #7001 (a handle
+  qualified with two package parts); the `:via` layer LISTED (#6980).  Too many for one batch: two of five.
+  Not launched now: eight agents on five slots, and every further `Pl/` batch deepens the train's rebases.
