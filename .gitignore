@@ -49,3 +49,6 @@ scratch/*/out/
 # lock is machine state.
 /dot-claude-in-home-dir/tasks/pcl/.lock
 /dot-claude-in-home-dir/tasks/pcl/.s470br-note
+
+# tools/closed-set/run-all's results: the generated cells, the batches and each table's verdicts (s553t).
+/.closed-sets/

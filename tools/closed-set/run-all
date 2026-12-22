@@ -1,0 +1,217 @@
+#!/usr/bin/env perl
+# Copyright (c) 2025-2026 the PCL authors
+# This is free software; you can redistribute it and/or modify it under the
+# same terms as the Perl 5 programming language system itself.
+# SPDX-License-Identifier: Artistic-1.0-Perl OR GPL-1.0-or-later
+
+# run-all -- the closed-set tables as ONE standing instrument (batch s553t,
+# docs/method-review-s553.md section 9; docs/closed-set-reads-s543.md).
+#
+#   tools/closed-set/run-all [--jobs N] [--quick] [--record] [--outdir DIR] [TABLE ...]
+#
+# Every table (a *.pl beside this file) crosses a closed set of perl with the
+# shapes that decide its behaviour; a cell is one small program, run under
+# perl and under PCL (ClosedSet.pm: in batches, a cell a batch cannot answer
+# for is run alone).  The differing cells are held against the table's
+# causes-<table>.tsv.  What it prints:
+#
+#   CLOSED-SETS: N of M cells identical to perl -- <sha> gen <generation>
+#   <table>: n of m   NEW k   FIXED k   EMPTY ROWS: ...   EMPTY COLUMNS: ...
+#
+#   identical  stdout and exit status; M = the cells perl accepts
+#   NEW        a differing cell no cause line takes, or more cells than the
+#              line stands for (its 4th column).  Each is run ALONE before it
+#              is reported.  NEW makes the exit status 1.
+#   FIXED      fewer cells than the line stands for: the line leaves (or its
+#              number goes down) BY EDIT, citing the batch.
+#   EMPTY      a row or a column of at least five cells of which at most a
+#              fifth is identical: a MISSING MECHANISM, one finding, and what
+#              this instrument is for.
+#
+#   --quick    a FIXED third (every row and column represented; the same cells
+#              every time): the session-start run.  FIXED is not computed.
+#   --record   append baselines/closed-sets-history.tsv; refused for --quick,
+#              for a subset of the tables and for a dirty tree
+#   --alone    the per-cell mode for every cell (the batched mode's proof)
+#   --outdir   default .closed-sets/ : <table>/ (cells, runs), <table>-final.tsv
+#   --tables DIR, --history FILE   another table directory / history (the tests)
+# The task and NS: keys of the causes files are checked as
+# Pl/t/verdict-register-01.t does: strict on main, advisory in a worktree.
+use strict;
+use warnings;
+use FindBin;
+use lib "$FindBin::Bin", "$FindBin::Bin/../lib";
+use File::Basename qw(basename dirname);
+use File::Path qw(make_path);
+use Getopt::Long qw(GetOptions);
+use ClosedSet;
+
+my %opt = (jobs => 4);
+GetOptions(\%opt, qw(jobs=i quick record alone outdir=s tables=s history=s help|h)) or exit 2;
+if ($opt{help}) {
+  open my $me, '<', $0 or die "$0: $!";
+  while (<$me>) { last if /^use strict/; print s/^# ?//r if !/^#!/ }
+  exit 0;
+}
+my $ROOT    = ClosedSet::pcl_root();
+my $TABLES  = $opt{tables}  // $FindBin::Bin;
+my $HISTORY = $opt{history} // "$ROOT/baselines/closed-sets-history.tsv";
+my $OUT     = $opt{outdir}  // "$ROOT/.closed-sets";
+
+my @all  = sort map { basename($_, '.pl') } glob("$TABLES/*.pl");
+my %have = map { $_ => 1 } @all;
+my @run  = @ARGV ? @ARGV : @all;
+for my $t (@run) { if (!$have{$t}) { print STDERR "run-all: no table `$t' (@all)\n"; exit 2 } }
+
+my ($sha, undef, $gen) = ClosedSet::tree_ids();
+# scratch/ and the task store are never an input to a run (everyday-smoke.pl's rule)
+my @dirty = grep { /\S/ && !m{^\?\? scratch/} && !m{^.. "?dot-claude-in-home-dir/} }
+            split /\n/, qx{git -C "$ROOT" status --porcelain 2>/dev/null};
+if ($opt{record}) {
+  my $why = $opt{quick} ? 'it measures a third of the cells (--quick)'
+          : @run != @all ? 'it measures ' . scalar(@run) . ' of ' . scalar(@all) . ' tables'
+          : @dirty       ? 'the tree is dirty (' . scalar(@dirty) . ' change(s) besides scratch/); the sha would not identify what was measured'
+          :                undef;
+  if (defined $why) { print "--record REFUSED: $why\n"; exit 2 }
+}
+
+my $t0 = time;
+make_path($OUT);
+for my $t (@run) {
+  system($^X, "$TABLES/$t.pl", 'gen', "$OUT/$t");
+  die "run-all: $t.pl gen failed\n" if $?;
+}
+my ($rows, $st) = ClosedSet::run_batched(jobs => $opt{jobs}, tables => [
+  map { { dir => "$OUT/$_", alone => $opt{alone}, pick => $opt{quick} ? \&ClosedSet::quick_third : undef } } @run ]);
+
+my ($N, $M, $NEW, @report, @by, @keys) = (0, 0, 0);
+for my $t (@run) {
+  my $causes = "$TABLES/causes-$t.tsv";
+  my $rules  = ClosedSet::read_causes($causes);
+  for my $r (@$rules) {
+    die "run-all: $causes line $r->{line}: no number of cells (4th column)\n" if ($r->{cells} // '') !~ /^\d+\z/;
+  }
+  push @keys, map { "causes-$t.tsv $_" } ClosedSet::key_problems($rules, $ROOT);
+  my $dir = "$OUT/$t";
+  my %cell = map { my $r = as_cell($_); ($r->{id} => $r) } @{ $rows->{$dir} };
+  # NEW candidates are asked again, alone: the per-cell mode has the last word
+  my ($new, $taken) = compare(\%cell, $rules);
+  my @flip;
+  if (@$new && !$opt{alone}) {
+    my ($again) = ClosedSet::run_batched(jobs => $opt{jobs},
+      tables => [ { dir => $dir, alone => 1, only => { map { $_->{id} => 1 } @$new } } ]);
+    for my $r (map { as_cell($_) } @{ $again->{$dir} }) {
+      push @flip, "$r->{id} ($cell{ $r->{id} }{pclclass} in its batch, $r->{pclclass} alone)"
+        if same($r) != same($cell{ $r->{id} });
+      $cell{ $r->{id} } = $r;
+    }
+    ($new, $taken) = compare(\%cell, $rules);
+  }
+  ClosedSet::write_run("$OUT/$t-run.tsv",
+    [ map { my $c = $cell{ as_cell($_)->{id} }; join("\t", @$c{qw(set name shape perlclass pclclass id)}) . "\n" } @{ $rows->{$dir} } ]);
+  ClosedSet::apply_causes(run => "$OUT/$t-run.tsv", causes => $causes, out => "$OUT/$t-final.tsv");
+
+  my @live  = grep { $_->{pclclass} ne 'PERL-REFUSES' } map { $cell{ as_cell($_)->{id} } } @{ $rows->{$dir} };
+  my $fresh = @$new - over_free($rules, $taken);
+  my $n     = grep { same($_) } @live;
+  my $fixed = 0;
+  my @lines;
+  for my $r (@$rules) {
+    my $k = $taken->{ $r->{line} } // [];
+    if (!$opt{quick} && @$k < $r->{cells}) {
+      $fixed += $r->{cells} - @$k;
+      push @lines, "FIXED $r->{key} $r->{pattern}: $r->{cells} -> " . scalar(@$k);
+    }
+  }
+  push @lines, map { "NEW $_->{id} ($_->{pclclass})" . ($_->{over} ? " -- more cells than `$_->{over}' stands for" : '') } @$new;
+  push @lines, map { "UNSTABLE $_" } @flip;
+  my @er = empties(\@live, 'name', $rules);
+  my @ec = empties(\@live, 'shape', $rules);
+  my $line = "$t: $n of " . @live . "   NEW $fresh" . '   FIXED ' . ($opt{quick} ? '-' : $fixed);
+  $line .= '   EMPTY ROWS: ' . join(', ', map { "$_->[0] ($_->[1] of $_->[2])" } @er) if @er;
+  $line .= '   EMPTY COLUMNS: ' . join(', ', map { "$_->[0] ($_->[1] of $_->[2])" } @ec) if @ec;
+  push @report, $line, map { "    $_" } (map { "EMPTY $_->[0]: $_->[1] of $_->[2] identical -- $_->[3]" } @er, @ec), @lines;
+  push @by, "$t=$n/" . @live;
+  $N += $n; $M += @live; $NEW += $fresh;
+}
+
+print "CLOSED-SETS: $N of $M cells identical to perl", ($opt{quick} ? ' (--quick, a third)' : ''), " -- $sha",
+      (@dirty ? '+dirty' : ''), " gen $gen\n";
+print "$_\n" for @report;
+my $strict = ClosedSet::keys_are_strict($ROOT);
+print "KEY", ($strict ? '' : ' (advisory: a git worktree)'), " $_\n" for @keys;
+printf "%d batches, %d cells alone, %d fallback; %d s at --jobs %d\n", $st->{batches}, $st->{alone},
+       scalar(@{ $st->{fallback} }), time - $t0, $opt{jobs};
+record() if $opt{record};
+exit($NEW || ($strict && @keys) ? 1 : 0);
+
+sub as_cell {
+  my ($row) = @_;
+  chomp $row;
+  my %c;
+  @c{qw(set name shape perlclass pclclass id)} = split /\t/, $row;
+  return \%c;
+}
+
+sub same { return $_[0]{pclclass} =~ /^(?:SAME|STDERR-ONLY)\z/ ? 1 : 0 }
+
+# (\@new, { causes line => [ids] }).  A line that takes more cells than it
+# stands for makes ALL its cells candidates: which one is new is not known.
+sub compare {
+  my ($cell, $rules) = @_;
+  my (@new, %taken);
+  for my $id (sort keys %$cell) {
+    my $c = $cell->{$id};
+    next if same($c) || $c->{pclclass} eq 'PERL-REFUSES';
+    my $r = ClosedSet::cause_of($rules, $c);
+    if ($r) { push @{ $taken{ $r->{line} } }, $id } else { push @new, $c }
+  }
+  for my $r (@$rules) {
+    my $k = $taken{ $r->{line} } // [];
+    push @new, map { { %{ $cell->{$_} }, over => "$r->{key} $r->{pattern}" } } @$k if @$k > $r->{cells};
+  }
+  return (\@new, \%taken);
+}
+
+# Of a line that takes more cells than it stands for, how many it does stand for:
+# those are candidates, not new cells.
+sub over_free {
+  my ($rules, $taken) = @_;
+  my $n = 0;
+  for my $r (@$rules) {
+    $n += $r->{cells} if @{ $taken->{ $r->{line} } // [] } > $r->{cells};
+  }
+  return $n;
+}
+
+# The rows (AXIS name) or columns (shape) at most a fifth identical, five cells
+# at least: [ name, identical, cells, "key xN, ..." ].
+sub empties {
+  my ($live, $axis, $rules) = @_;
+  my (%n, %ok, %why);
+  for my $c (@$live) {
+    my $k = $c->{$axis};
+    $n{$k}++;
+    if (same($c)) { $ok{$k}++; next }
+    my $r = ClosedSet::cause_of($rules, $c);
+    $why{$k}{ $r ? $r->{key} : 'NEW' }++;
+  }
+  return map { my $k = $_; my $w = $why{$k};
+               [ $k, $ok{$k} // 0, $n{$k}, join(', ', map { "$_ x$w->{$_}" } sort { $w->{$b} <=> $w->{$a} || $a cmp $b } keys %$w) ] }
+         grep { $n{$_} >= 5 && ($ok{$_} // 0) <= 0.2 * $n{$_} } sort keys %n;
+}
+
+sub record {
+  my @g = gmtime(time);
+  my $stamp = sprintf('%04d-%02d-%02dT%02d:%02d:%02dZ', $g[5] + 1900, $g[4] + 1, @g[3, 2, 1, 0]);
+  my $new = !-e $HISTORY;
+  make_path(dirname($HISTORY));
+  open my $fh, '>>:raw', $HISTORY or die "run-all: $HISTORY: $!\n";
+  print $fh "# tools/closed-set/run-all --record: one row per run of every table.\n",
+            "# M grows when a table gains a row or a column, so N alone is not the trend -- read N/M.\n",
+            "# date\tsha\tgen\tsame\ttotal\tby-table\n" if $new;
+  print $fh join("\t", $stamp, $sha, $gen, $N, $M, join(' ', @by)), "\n";
+  close $fh or die "run-all: $HISTORY: $!\n";
+  print "--record: appended to $HISTORY\n";
+  return;
+}

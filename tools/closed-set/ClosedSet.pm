@@ -33,12 +33,16 @@ package ClosedSet;
 use strict;
 use warnings;
 use File::Basename qw(dirname);
+use Digest::MD5 qw(md5_hex);
 use File::Path qw(make_path remove_tree);
 use File::Temp qw(tempdir);
 use File::Spec;
 use POSIX ();
+use Cwd qw(abs_path);
 use FindBin;
-use lib "$FindBin::Bin/../lib";
+my $HERE;
+BEGIN { $HERE = dirname(abs_path(__FILE__)) }
+use lib "$HERE/../lib";
 use PCLPaths ();
 
 our $VERSION = "2";
@@ -46,7 +50,7 @@ our $MAX_JOBS = 4;               # the box is shared: a leg takes at most four c
 my $OWNER = $$;                  # the process a transpile server must not outlive
 
 # The PCL tree this script belongs to.
-sub pcl_root { return PCLPaths::root("$FindBin::RealBin/..") }
+sub pcl_root { return PCLPaths::root("$HERE/..") }
 
 # perl's build tree (the directory holding toke.c, regen/opcodes), found by
 # the search PCLPaths uses for perl's own t/; undef when there is none.
@@ -261,6 +265,25 @@ sub row_of {
   return join("\t", $c->{set}, $c->{name}, $c->{shape}, $pk, $qk, $c->{id}) . "\n";
 }
 
+# run-all's --quick: a FIXED third of the cells perl accepts, the same cells
+# in every session.  A cell is in it by a hash of its id; a row or a column
+# the hash leaves empty adds its lowest cell, so every one is represented.
+sub quick_third {
+  my ($cells) = @_;
+  my %h = map { ($_->{id} => md5_hex($_->{id})) } @$cells;
+  my %take = map { ($_->{id} => 1) } grep { hex(substr($h{ $_->{id} }, 0, 7)) % 3 == 0 } @$cells;
+  for my $axis (qw(name shape)) {
+    my (%seen, %low);
+    for my $c (@$cells) {
+      my $k = $c->{$axis};
+      $seen{$k} = 1 if $take{ $c->{id} };
+      $low{$k} = $c->{id} if !defined $low{$k} || $h{ $c->{id} } lt $h{ $low{$k} };
+    }
+    $take{ $low{$_} } = 1 for grep { !$seen{$_} } keys %low;
+  }
+  return \%take;
+}
+
 sub write_run {
   my ($out, $rows) = @_;
   my ($head, $code, $gen) = tree_ids();
@@ -402,7 +425,8 @@ sub _run_check {
 }
 
 # Run the cells of several tables in batches of SIZE.  TABLES = [ { dir, only
-# (a hash of ids), alone (true: every cell in a file of its own) } ].  Returns
+# (a hash of ids), pick (a sub: the cells perl accepts -> a hash of the ids to
+# run), alone (true: every cell in a file of its own) } ].  Returns
 # ( { dir => [rows] }, { batches, alone, fallback => [ids] } ).
 sub run_batched {
   my (%o) = @_;
@@ -434,6 +458,10 @@ sub run_batched {
   @tasks = ();
   for my $t (@{ $o{tables} }) {
     my $dir = $t->{dir};
+    if ($t->{pick}) {
+      my $take = $t->{pick}->([ grep { $ok{$dir}{ $_->{id} } } @{ $cells{$dir} } ]);
+      $cells{$dir} = [ grep { $take->{ $_->{id} } } @{ $cells{$dir} } ];
+    }
     my %by;
     for my $c (grep { $ok{$dir}{ $_->{id} } } @{ $cells{$dir} }) {
       if ($t->{alone} || $c->{flags}{solo} || $c->{key} eq '-') {
@@ -476,25 +504,81 @@ sub run_batched {
 }
 
 # ------------------------------------------------------------------- causes
-# Apply a CAUSES file to a run TSV: each causes line is
-#   KEY <TAB> FIELD=REGEX[;FIELD=REGEX...] <TAB> note
+# A CAUSES file: each line is
+#   KEY <TAB> FIELD=REGEX[;FIELD=REGEX...] <TAB> class <TAB> cells
 # (FIELD one of name shape pclclass id); the FIRST matching line names a
-# differing cell's cause.  Writes the final TSV (set, name, shape,
+# differing cell's cause.  CELLS is how many differing cells the line stands
+# for (s553t): run-all reports a line that takes MORE as NEW and one that
+# takes FEWER as FIXED, so a wide pattern cannot hide a new wrong cell.
+sub read_causes {
+  my ($causes) = @_;
+  return [] if !defined $causes || !-f $causes;
+  my @rules;
+  open my $cf, '<', $causes or die "$causes: $!";
+  while (<$cf>) {
+    chomp;
+    next if /^#(?!\d)/ || !/\S/;          # a comment; a line opening with `#N` is a task key
+    my ($key, $pat, $cls, $n) = split /\t/;
+    my %m;
+    for my $p (split /;/, $pat // '') {
+      my ($f, $r) = split /=/, $p, 2;
+      die "$causes line $.: `$f' is not one of name shape pclclass id\n" if $f !~ /^(?:name|shape|pclclass|id)\z/;
+      $m{$f} = qr/$r/;
+    }
+    die "$causes line $.: a key and a pattern are needed\n" if !length($key // '') || !%m;
+    push @rules, { key => $key, pattern => $pat, match => \%m, class => $cls // '', cells => $n, line => $. };
+  }
+  return \@rules;
+}
+
+# The rule that takes a differing cell, or undef.  V = { name shape pclclass id }.
+sub cause_of {
+  my ($rules, $v) = @_;
+  for my $r (@$rules) {
+    return $r if !grep { ($v->{$_} // '') !~ $r->{match}{$_} } keys %{ $r->{match} };
+  }
+  return undef;
+}
+
+# The KEYS of the causes files, checked as Pl/t/verdict-register-01.t checks
+# the board's: a task is OPEN in the store, an `NS:' id is live in
+# docs/not-supported.md (or named in docs/local-known-differences.md), a
+# `DECIDED:' topic is the only other key.  Returns the problems.
+sub key_problems {
+  my ($rules, $root) = @_;
+  require PCLCauses;
+  require PCLNsIds;
+  my $store = $ENV{PCL_TASK_STORE} // "$root/dot-claude-in-home-dir/tasks/pcl";
+  my $ns    = PCLNsIds::read_ids("$root/docs/not-supported.md")->{ids};
+  my $known = _slurp("$root/docs/local-known-differences.md");
+  my @p;
+  for my $r (@$rules) {
+    my $k = $r->{key};
+    if ($k =~ /^#(\d+)\z/) {
+      my ($state) = PCLCauses::task_state($store, $1);
+      push @p, "$k (line $r->{line}): the task is $state, not open" if $state ne 'open';
+    }
+    elsif ($k =~ /^NS:(\S+)\z/) {
+      my $id = $1;
+      my $live = $ns->{$id} && !$ns->{$id}{retired} || $known =~ /(?<![\w-])\Q$id\E(?![\w-])/;
+      push @p, "$k (line $r->{line}): no such live id" if !$live;
+    }
+    elsif ($k !~ /^DECIDED:[a-z][\w-]*\z/) { push @p, "$k (line $r->{line}): not a key (#N, NS:id, DECIDED:topic)" }
+  }
+  return @p;
+}
+
+# Where those checks are the gate: verdict-register-01.t's own test, a clone
+# or main; in a git worktree (.git is a FILE) the tree's store is a checkout as
+# old as the branch, and they are advisory.  PCL_VERDICT_STRICT=1: anywhere.
+sub keys_are_strict { my ($root) = @_; return $ENV{PCL_VERDICT_STRICT} || !-f "$root/.git" ? 1 : 0 }
+
+# Apply a CAUSES file to a run TSV.  Writes the final TSV (set, name, shape,
 # perl-class, pcl-class, cause) and returns the per-cause counts.
 sub apply_causes {
   my (%o) = @_;
   my ($run, $causes, $out) = @o{qw(run causes out)};
-  my @rules;
-  if (defined $causes && -f $causes) {
-    open my $cf, '<', $causes or die "$causes: $!";
-    while (<$cf>) {
-      chomp;
-      next if /^#(?!\d)/ || !/\S/;          # a comment; a line opening with `#N` is a task key
-      my ($key, $pat, $cls) = split /\t/;
-      my %m = map { my ($f, $r) = split /=/, $_, 2; ($f => qr/$r/) } split /;/, $pat;
-      push @rules, [$key, \%m, $cls // ""];
-    }
-  }
+  my $rules = read_causes($causes);
   open my $in, '<', $run or die "$run: $!";
   my @hdr;
   my @rows;
@@ -506,11 +590,8 @@ sub apply_causes {
     my ($cause, $cclass) = ("", "");
     if ($qk ne 'SAME' && $qk ne 'PERL-REFUSES' && $qk ne 'STDERR-ONLY') {
       my %v = (name => $name, shape => $shape, pclclass => $qk, id => $id);
-      for my $r (@rules) {
-        my $ok = 1;
-        for my $f (keys %{ $r->[1] }) { $ok = 0, last if ($v{$f} // '') !~ $r->[1]{$f} }
-        if ($ok) { ($cause, $cclass) = ($r->[0], $r->[2]); last }
-      }
+      my $r = cause_of($rules, \%v);
+      ($cause, $cclass) = ($r->{key}, $r->{class}) if $r;
       $cause ||= 'UNASSIGNED';
     }
     push @rows, [$set, $name, $shape, $pk, $qk, $cause, $id, $cclass];
