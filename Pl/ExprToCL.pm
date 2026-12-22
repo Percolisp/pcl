@@ -238,6 +238,10 @@ my %WANTARRAY_SENSITIVE = map { $_ => 1 } qw(
   glob readline times
 );
 
+# The list builders whose SCALAR value is their container's key count
+# (p-keys-count: one runtime form for both, perl's Perl_do_kv).
+my %KEYS_COUNT_OF = map { $_ => 1 } qw(p-keys p-values);
+
 # Only exceptions that need different CL names than p-<perl-op>
 # If not listed here, the CL name is p-<perl-name> (runtime) or p-<perl-name> (user)
 my %OP_EXCEPTIONS = (
@@ -2072,7 +2076,7 @@ sub gen_binary_op_form {
   # '=' assignment: dispatch on LHS shape (mirrors gen_binary_op, same order).
   if ($op eq '=') {
     # keys(%h) = N — hash pre-sizing, a no-op in CL: just the RHS value.
-    return $right if $left_flat =~ /^\(p-keys /;
+    return $right if $left_flat =~ /^\(p-keys(?:-count)? /;
     # $#arr = N  →  (p-set-array-length @arr N).  The container comes out of
     # the LHS FORM when there is one (task #78: no raw wrap around an atom);
     # the text capture stays only for a raw LHS (declined subtree).
@@ -3949,6 +3953,18 @@ sub gen_funcall_form {
   # split: p-split always returns a vector; scalar context takes its length.
   if ($func_name eq 'split') {
     return $ctx == 0 ? ['length', $call] : $call;
+  }
+
+  # keys / values in a slot ANNOTATED scalar (scalar(...), a scalar
+  # assignment, a condition, an arithmetic or comparison operand): perl reads
+  # the stored count and never builds the list (#6785).  An explicit
+  # annotation only: get_node_context answers SCALAR for a node nobody
+  # annotated, and a list there would silently become its count.  A slot whose
+  # context is the caller's (INHERIT) keeps the list; its consumer counts it.
+  if (!$user_call && $KEYS_COUNT_OF{ ref $call ? $call->[0] : '' }) {
+    my $raw = $self->expr_o->get_node_context_raw($node_id);
+    $call->[0] = 'p-keys-count' if defined $raw && $raw == SCALAR_CTX;
+    return $call;
   }
 
   # INHERIT_CTX or tail position: let the caller's *wantarray* flow through.

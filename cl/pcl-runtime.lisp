@@ -229,7 +229,7 @@
    ;; the local-push fast path (task #996 A3) — emitted, so exported
    #:%p-push1
    #:p-check-arity #:p-arg-supplied-p #:p-sig-rest-array #:p-sig-rest-hash
-   #:p-keys #:p-values #:p-each #:p-exists #:p-exists-array #:p-delete #:p-delete-array
+   #:p-keys #:p-keys-count #:p-values #:p-each #:p-exists #:p-exists-array #:p-delete #:p-delete-array
    #:p-delete-hash-slice #:p-delete-kv-hash-slice #:p-delete-array-slice #:p-delete-kv-array-slice
    ;; Control flow
    #:p-if #:p-unless #:p-while #:p-until #:p-do-while #:p-do-until #:p-for #:p-foreach #:p-foreach-raw #:p-foreach-range #:p-foreach-range-raw
@@ -18875,6 +18875,23 @@ which is one of #1140's escape spellings (probed)."
        result))
     ;; Neither
     (t (make-array 0 :adjustable t :fill-pointer 0))))
+
+(defun p-keys-count (collection)
+  "`keys` / `values` in SCALAR context (#6785): the number of keys (an
+   array's length) read from the container, no list built -- and, as perl's
+   `keys` does in every context, the each() iterator is reset.  Everything but
+   a plain container is counted by p-keys' own walk, so the two cannot
+   disagree: a TIED hash is iterated (perl calls FIRSTKEY / NEXTKEY here, never
+   SCALAR), %ENV / %INC are their markers."
+  (cond
+    ((%p-tied collection) (length (p-keys collection)))
+    ((and (vectorp collection) (not (stringp collection)))
+     (remhash collection *array-iterators*)
+     (length collection))
+    ((hash-table-p collection)
+     (remhash collection *hash-iterators*)
+     (%p-hash-user-count collection))
+    (t (length (p-keys collection)))))
 
 (defun p-values (collection)
   "Perl values function — returns the container's own value slots as ALIASES
