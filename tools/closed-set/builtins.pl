@@ -563,6 +563,10 @@ my ($BATCH_PRE, $BATCH_SETUP) = ('', '');
 # The names whose answer is a clock, a process id, an inode or a random seed:
 # two runs differ, so the digits are masked (ClosedSet.pm's `digits`).
 my %DIGITS = map { $_ => 1 } qw(gmtime localtime time times getpgrp getppid srand stat lstat);
+# A cell about the PROCESS is not run in a batch's forked child (the fork
+# must not decide its verdict); s12a / s12b declare a sub of the builtin's
+# name in main at compile time, which every cell of a batch would see.
+my %SOLO = map { $_ => 1 } qw(getpgrp getppid times);
 
 sub _cell_src {
   my (%o) = @_;   # name shape expr fix ctx pre
@@ -582,7 +586,7 @@ sub _cell_src {
   (my $batch = "${feat}setup();\n$src${tail}post();\n") =~ s/\brf\b/rf%N%/g;
   $tail .= $POST;
   $tail = _core_spelled($tail, $o{name}) if ($o{pre} // '') =~ /\bsub \Q$o{name}\E\b/;
-  my @flags = grep { length } ($DIGITS{ $o{name} } ? 'digits' : ''), ($o{shape} =~ /^s12/ ? 'solo' : '');
+  my @flags = grep { length } ($DIGITS{ $o{name} } ? 'digits' : ''), ($o{shape} =~ /^s12/ || $SOLO{ $o{name} } ? 'solo' : '');
   return (src   => "# closed-set cell: builtins $o{name} $o{shape}\n$feat$PRELUDE$src$tail",
           flags => join(',', @flags),
           pack  => { key => 'builtins', pre => $BATCH_PRE, body => $batch });

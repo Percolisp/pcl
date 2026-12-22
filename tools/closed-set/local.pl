@@ -125,7 +125,7 @@ my @P = (
   [p06_delete  => '@v = (delete local TGT);', 'E'],
   [p06b_delbin => '@v = ("x" . delete local TGT);', 'E'],
   [p07_tail    => 'sub vt { local TGT = VAL } $vs = vt(); @v = vt();'],
-  [p08_streval => 'eval q{local TGT = VAL; main::show(); 1} or print "EVALFAIL\n";'],
+  [p08_streval => 'eval q{local TGT = VAL; main::show(); 1} or print "EV-FAILED\n";'],
   [p09_do      => '@v = do { local TGT = VAL; (READ) };'],
   [p10_noassign => '@v = (local TGT);'],
   [p11_derefblk => '@v = @{[ local TGT = VAL ]};'],
@@ -153,9 +153,9 @@ sub cell_src {
   my ($pid, $tpl) = @$p;
   my $read = $ALL . ($extra ? ' . " | " . ' . $extra : '');
   my $code = $tpl;
-  $code =~ s/TGT/$tgt/g;
-  $code =~ s/VAL/$val/g;
-  $code =~ s/READ/$read/g;
+  $code =~ s/\bTGT\b/$tgt/g;
+  $code =~ s/\bVAL\b/$val/g;
+  $code =~ s/\bREAD\b/$read/g;
   my $src = "sub show%N% { print \"SUB:\", $read, \"\\n\" }\n";
   $src .= "{\n  $code\n  print \"IN:\", $read, \"\\n\";\n  show%N%();\n}\n";
   $src .= "print \"AFTER:\", $read, \"\\n\";\n";
@@ -164,7 +164,9 @@ sub cell_src {
   $src =~ s/\bmain::show\(/main::show%N%(/g;
   $src =~ s/\bvt\b/vt%N%/g;
   (my $solo = $src) =~ s/%N%//g;
+  # %SIG and $| are state of the PROCESS: never decided in a batch's fork
   return (src  => "# closed-set cell: local $tid $pid\n$PRELUDE$solo",
+          flags => ($tid =~ /^x_(?:sig|sigel|autof)$/ ? 'solo' : ''),
           pack => { key => 'local', pre => $PRELUDE, body => $src });
 }
 
