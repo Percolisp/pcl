@@ -1611,6 +1611,11 @@ is($dsrc, 2, 'cpand build: a walk is continued only by the rule it began with');
     like($xs2, qr/^switched: 1 needs-xs candidates with 1 switches set: admitted=1$/m, 'cpanx switched: the module\'s own plain-Perl switch admits it in the second pass');
     ($xv, $xvrc) = tool('--corpus', 'cpanx', 'verify', '--dir', $XD);
     is($xvrc, 0, 'cpanx switched: nothing written into the corpus') or diag($xv);
+    my $wall = `"$^X" "$RealBin/../cpanx-wall.pl" --dir "$XD" 2>&1`;
+    like($wall, qr/^WALKED 2 of 2; REACH PERL 2$/m, 'cpanx-wall: the candidates walked and those that reach perl') or diag($wall);
+    like($wall, qr/^needs-xs +1 +50\.0 % \S+ \S+ +50\.0 % /m, 'cpanx-wall: a verdict as two shares');
+    like($wall, qr/^needs-xs with the switches: admitted 1$/m, 'cpanx-wall: the second pass');
+    like($wall, qr/^\Q$DS{depxs}{name}\E +1 +1 +1 +0 +1  Dep::Xs$/m, 'cpanx-wall: the culprit row (no shim: Dep::Xs has no file under lib/)');
     my ($ub, $dof) = ({ 'A-B' => 1 }, sub { return { 'A::B' => 'A-B', 'A::B::Sub' => 'A-B', 'C::D' => 'C-D' }->{ $_[0] } });
     for my $c (["Can't locate loadable object for module C::D in \@INC", [1, 'C-D'], 'a loadable object'],
                ["Can't locate A/B/Sub.pm in \@INC (you may need", [1, 'A-B'], 'a module of an unbuilt distribution'],
