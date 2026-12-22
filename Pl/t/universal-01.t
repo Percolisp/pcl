@@ -159,7 +159,7 @@ print "8 $o ", ($o + 1), " ", ($o->can("nope") ? "T" : "F"), "\n";
 print "9 ", ($c->can("hi") ? "inh" : "no"), ($c->can("bye") ? "own" : "no"),
             ($c->can("isa") ? "uni" : "no"), ($c->can("can") ? "can" : "no"), "\n";
 my @has = grep { $c->can($_) } qw(hi bye nope isa);
-use vars '$vq'; print "10 ", scalar(@has), " @has\n";
+print "10 ", scalar(@has), " @has\n";
 my %h = (a => $c->can("nope"), b => $c->can("hi"));
 print "11 ", (exists $h{a} ? "k" : "-"), (defined $h{a} ? "d" : "u"), (defined $h{b} ? "d" : "u"), "\n";
 my ($x, $y) = ($c->can("nope"), 7);
