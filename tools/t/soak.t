@@ -103,6 +103,24 @@ is($s->{gc_pause_max_ms}, '-', 'perl: no GC pauses');
 my $perl_result = $s->{result};
 like($out, qr/^SOAK-RESULT: RESULT keys=50$/m, 'perl: the RESULT line is reported');
 
+# The corpus's server with its feeder, a fixed count: both request shapes are
+# served (every other request is the user route of #6786 / #6791: a /gc lexer, a
+# pattern built from the request, an `each` left at its match) and the RESULT
+# line is the same under perl and PCL.
+sub run_server {
+    my (@side) = @_;
+    my $o = `"$^X" "$soak" "$root/tools/soak/server.pl" @side --minutes 3 --sample 2 --out "$tmp/server.tsv" --feed --rate=200 -- --requests 280 --mode close 2>&1`;
+    my ($r) = $o =~ /^SOAK-RESULT: (RESULT .*)$/m;
+    return ($r // "no RESULT line: $o");
+}
+my $perl_server = run_server('--perl');
+like($perl_server, qr/^RESULT requests=280 bad=0 users=hosts:140,other:20,own:120,sum:700 methods=GET:\d+,POST:\d+ hits=/,
+     'server.pl under perl: the plain and the user requests are both answered');
+SKIP: {
+    skip 'sbcl not found: the PCL server', 1 if !$have_sbcl;
+    is(run_server(), $perl_server, 'server.pl under PCL: the same RESULT line');
+}
+
 SKIP: {
     skip 'sbcl not found: the PCL leg', 19 if !$have_sbcl;
     my ($rc2, $out2, $s2, $hdr2, $rows2) = run_soak("$tmp/pcl.tsv", @common);

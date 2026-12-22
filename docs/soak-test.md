@@ -140,7 +140,7 @@ top-level directory) and is not installed (`tools/install-pcl` copies
 | program | feeder | what it does | the point |
 |---|---|---|---|
 | `logproc.pl` | `logproc-feed.pl` (a web log at `--rate` lines/s, rotated every `--rotate` lines) | follows the log `tail -F` style: reads lines, 2 regexes with captures, 9 hashes of counters, a report file every `--report-every` lines (open, print, close, rename) and a reopen of its input at its position; at a rotation drains, deletes and opens the next file; `--unbounded` also keeps every line (the memory-pressure reading) | bounded state: memory must stay flat |
-| `server.pl` | `server-client.pl` (one request per connection at `--rate`/s) | accept on 127.0.0.1, read a request line, a regex, 4 hash updates, a `sprintf` reply; `--mode close` closes the socket, `--mode scope` lets the lexical leave its block; `--accept builtin` takes the connection with the builtin `accept(NEW, SERVER)` instead of IO::Socket's `->accept` | descriptors |
+| `server.pl` | `server-client.pl` (one request per connection at `--rate`/s) | accept on 127.0.0.1, read a request line, a regex, 4 hash updates, a `sprintf` reply; `--mode close` closes the socket, `--mode scope` lets the lexical leave its block; `--accept builtin` takes the connection with the builtin `accept(NEW, SERVER)` instead of IO::Socket's `->accept`.  Since s553a every OTHER request is the USER route: a query string on a fresh lexical read by a `\G.../gc` lexer, a pattern built from the request (a user nobody was before), an `each` over a fresh hash left at its match | descriptors; what a request leaves behind in the runtime (#6786 #6791, `docs/scaling-review-s552.md` 6.8) |
 | `objchurn.pl` | none | 200 blessed-hash objects an iteration (a two-class hierarchy, `SUPER::`), every 10th opens a file and keeps the handle, a `DESTROY` closes it and counts; the batch is dropped at the block's end; `--mode moo`: the same with Moo (`tools/soak/MooShapes.pm`) | the listed limits (`DESTROY` at exit, an escaping handle closed late), MEASURED |
 
 Each takes its length from the tool (`--lines` / `--requests` /
@@ -509,6 +509,28 @@ criterion is still the PROPOSED one of "What passing means" (the owner's
 word on it is open), and the first hour's failure stays on the record above
 -- its floor reading measured where the memo's sawtooth stood, which member
 6 removed.
+
+## The server with the user route (s553a, 2026-12-22): the leak class the hours could not see
+
+Since s553a every second request of `server-client.pl` is `GET /u<id>/...?a=1&b=2` with an id nobody
+sent before: a `\G.../gc` lexer on a fresh lexical, an `each` left at its match, a pattern built from
+the id (#6786 #6791, `docs/scaling-review-s552.md` 6.8).  Ten minutes each, `--feed --rate=200 --
+--mode close`, HUP at 300 s; the bound of point 3 for ten minutes is 100 kB.  The logs:
+`~/pcl-agent-scratch/s553/s553a/` (`soak-base.log`, `soak-tree.log`, `soak-perl.log`, `soak/`).
+
+| point | perl twin | base `51f0cc23` | tree (s553a, `423df43f`) |
+|---|---|---|---|
+| 1 RESULT (3,000 requests `f57df425`) | the reference | same | same |
+| 2 deadline, HUP / TERM, exit | yes, 0.1 / 0.1 ms, 0 | yes, 0.1 / 0.1 ms, 0 | yes, 0.1 / 0.1 ms, 0 |
+| 3 live-heap floor Q2 -> Q4 | RSS slope 0.0 kB/min | 150.1 -> 266.4 MB: **+116,323 kB, 23 MB a minute: FAIL**, no drop | 116.3 -> 101.9 MB: **-14,405 kB**, 9 drops: PASS |
+| 4 descriptors, max (bound: the twin + 3) | 5 | 7 | 7 |
+| 5 requests/s (fed 200) | 200.0 | 200.0 | 200.0 |
+| longest pause (provisional) | -- | 89 ms (generation 2, the heap still growing) | 98 ms: the scrub's ONE full collection at 25 s, 361 -> 35 MB; 24 ms after it |
+
+The base would have filled a 1 GB heap in about 40 minutes.  The tree's leg compiled the program in its
+own process (warm-up 4.8 s; the base's came from the script cache, 0.4 s), so its first full collection
+had that garbage to free: the two pauses are not like for like, and a warm run from the round's
+exclusive window replaces them.  The full HOUR with the new route has not been run.
 
 ## Running the next soak
 

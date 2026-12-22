@@ -5,7 +5,8 @@
 # SPDX-License-Identifier: Artistic-1.0-Perl OR GPL-1.0-or-later
 
 # server-client.pl -- the feeder of server.pl (the soak corpus, task #2945):
-# waits for $SOAK_DIR/port, then sends request I (a function of I alone) on a
+# waits for $SOAK_DIR/port, then sends request I (a function of I alone; every
+# odd one is the USER route, with a user nobody was before) on a
 # fresh connection, --rate requests a second: connect, one request line, read
 # the one-line reply, close.  A failed request is retried with the same I
 # after 0.1 s, so the server sees the same sequence whatever the timing.
@@ -36,6 +37,8 @@ my ($i, $fail, $t0, $mark) = (0, 0, time, time);
 while (1) {
     my $req = sprintf "%s /%s/%d %s/%d\n", ($i % 9 ? 'GET' : 'POST'), $paths[($i * 5) % 8],
         ($i * 7919) % 100000, $agents[$i % 5], $i % 3 + 1;
+    $req = sprintf "GET /u%d/%s?user=u%d&n=%d&flag&q=%s %s/%d\n", ($i % 7 ? $i : 0), $paths[$i % 8], $i,
+        $i % 10, 'word+' x ($i % 5), $agents[$i % 5], $i % 3 + 1 if $i % 2;
     my $s = IO::Socket::INET->new(PeerAddr => '127.0.0.1', PeerPort => $port, Proto => 'tcp', Timeout => 5);
     my $reply;
     if ($s) {

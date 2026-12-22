@@ -369,6 +369,21 @@ Two notes:
   a wrong answer. `PCL_FASL_DEBUG=1` names the path taken for each
   extension (`FASL HIT`, `fasl-build` or `TEXT`).
 
+## 4a. In memory, for one run: the regex memos
+
+Not a disk cache, but the same question ("does it grow?") is asked of it. A
+running program keeps the patterns it has compiled, by their text, so a
+pattern built at run time (`/$re/`, `split /$sep/`) is compiled once and not
+per match. A pattern built from *data* (`/^\Q$user\E/`) is a new text per value,
+so the memos are bounded: a pattern text and its compiled matcher are kept in two
+generations of at most 4,096 entries each (`*p-regex-memo-cap*` in
+`cl/pcl-runtime.lisp`; both memos full hold 25 MB of short patterns, 32 MB of
+patterns with four groups). A pattern still in use stays; one that falls out is
+compiled again (about 9 microseconds) if it comes back. Literal patterns and
+`qr//` objects hold their own compiled form and are never dropped while the
+program can reach them. The memo of `eval "STRING"` texts has no such bound
+(about 0.85 KB per distinct text for the run).
+
 ## 5. Measured numbers
 
 Moved to the end of the page: [Appendix B](#appendix-b-measured-numbers).

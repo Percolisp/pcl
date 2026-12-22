@@ -8872,8 +8872,7 @@ Mechanism: the rewrite scan spells `\K` as a mark; in cl-ppcre's parse tree it
 is an EMPTY REGISTER the engine restores on backtracking; every numeric
 back-reference and conditional test is renumbered past those registers, and
 the scanner %pcl-create-scanner hands out reports the rightmost keep register
-inside the match as its start and the program's registers only (a fifth value
-is the real start, which the `\G` start test reads).  A pattern without `\K`
+inside the match as its start and the program's registers only.  A pattern without `\K`
 is never parsed for it.  Example: `"foo=bar" =~ /foo=\Kbar/` gives `$&` = `bar`,
 `$-[0]` = 4; `"aaa" =~ s/a\K/-/gr` is `a-a-a-`.
 
@@ -8886,8 +8885,13 @@ REXEC_IGNOREPOS).  The rewrite scan spells it as a mark that the parse tree
 makes a zero-width filter on `*p-gpos*`, which the op binds.  Three kinds,
 by where the `\G`s stand:
 * **anchored** -- every match begins with `\G` (the m// lexer idiom
-  `/\G.../gc`): the m// compile drops that `\G` and the match must start at
-  `pos()` (one start test, the scan from `pos()`; unchanged since #1719);
+  `/\G.../gc`): ONE ATTEMPT, at `pos()`, and no later start is tried (perl's
+  PREGf_ANCH_GPOS; #6787): a miss costs the attempt, never a walk over the
+  rest of the string, so a lexer whose first branches fail is linear.
+  Mechanism: the m// compile makes that `\G` the parse-tree atom
+  `:pcl-scan-start` in front of the pattern, a cl-ppcre start anchor that
+  asserts the scan's own start; every arm of m// (single, scalar `//g`, list
+  `//g`) runs that scanner as it runs any other;
 * **leading** -- each `\G` stands at the match's start but an alternative
   bypasses it (`m{(?:\A|\G/)...}g`, `/\Ga|b/`): perl's gofs is 0, a `//g` step
   scans from `pos()` as usual, `\G` a filter at the step's start;
@@ -8904,6 +8908,41 @@ by where the `\G`s stand:
 A list-context `\G//gc` keeps `pos` at the last match's end, or where it was
 on a miss (#5462, §10-gmatch's `/c` rule).  Example: `$_ = "q00r00";
 /r(?=00)/g and print s/\G00/X/r` prints `q00rX`.
+
+### 10-side. `pos()` and an `each` iterator live as long as their scalar or container (normative, s553a, task #6786)
+
+perl keeps `pos()` ON the scalar and the iterator IN the hash or array: both
+survive everything the variable survives (a call, a closure, a collection)
+and are freed with it.  An entry whose key the program no longer holds is
+never observable, and it must not keep the key alive without bound: a loop
+over fresh lexicals that leaves a `//g` match, a `/gc` lexer or an `each`
+unfinished runs in bounded memory.  Here the state is in three `eq` side
+tables (`*p-match-pos*`, `*hash-iterators*`, `*array-iterators*`), strong,
+because a weak table's mutex is 1.6x - 4.6x on the loops that use them; where
+an entry is CREATED (`%p-side-entry-due`) past a limit of entries or of heap in
+use, `%p-side-scrub` drops the entries of dead keys (weak copies, a collection
+of the young generations, the survivors back; one full collection when more than
+twice the entries the last full one left + 8,192 survive, or when the heap in
+use has passed twice what the last full one left + 200 MB, never past half way
+to the ceiling).  THE TWO LIMITS: a scrub is due when the tables hold more entries
+than survived the last scrub + the larger of that number and 4,096
+(`*p-side-min*`), or when the heap in use passes what it was after the last
+scrub + the larger of half of that and 107 MB (200 MB before the first one).
+The limits are asked at every 16th entry created (one decrement otherwise).
+So counts are BOUNDED, not back to 0 after a full collection.  No scrub starts
+while a `%SIG` handler runs (it may have interrupted a table operation): it
+waits for the next entry made outside one.
+Example: `for (1 .. 1e6) { my $s = <$fh>; $n++ if $s =~ /x/g }`.
+A port whose scalars and containers can carry the state themselves does that.
+
+### 10-memo. The regex memos are bounded (s553a, task #6791)
+
+The two memos of the regex path (pattern text -> match op, translated pattern
+-> scanner) hold at most two generations of `*p-regex-memo-cap*` entries: a new
+entry goes into the young table, a full young table becomes the old one and the
+old one is dropped, an entry found in the old one moves back.  No observable
+effect: a pattern asked for again after its eviction is compiled again.  A
+literal's op is held by its site and a qr object holds its scanner.
 
 ### 10-bound. `\b{wb}` is perl's word boundary; `\b{gcb}` is `\X`'s; `\b{sb}` `\b{lb}` DIE (normative, s543u, task #5561)
 

@@ -14,6 +14,12 @@
 # takes the connection with the builtin `accept(NEW, SERVER)` (perlipc's
 # spelling) instead of the IO::Socket method `$srv->accept`.
 #
+# Every other request is the USER route (s553a, #6786 #6791), whose work leaves
+# something behind on every request unless the runtime lets it go: a query
+# string on a fresh lexical read by a `\G.../gc` lexer (pos() stays set), a
+# pattern built from the request (a new one per user), and an `each` over a
+# fresh hash left at its match.  Its tables do not grow with the users.
+#
 # Its world: $SOAK_DIR (tools/soak.pl makes it): the server binds 127.0.0.1 on
 # a free port and writes the port number to $SOAK_DIR/port, where the feeder
 # (server-client.pl, under real perl) reads it and sends requests at a steady
@@ -47,6 +53,40 @@ print $pf $srv->sockport, "\n";
 close $pf;
 rename "$dir/port.tmp", "$dir/port" or die "server: rename: $!\n";
 
+# The fields of a query string: a tokenizer, as perlop's \G section writes it.
+sub parse_query {
+    my $q = shift;
+    my %f;
+    while (1) {
+        if    ($q =~ /\G&+/gc)            { next }
+        elsif ($q =~ /\G(\w+)=([^&]*)/gc) { $f{$1} = $2 }
+        elsif ($q =~ /\G(\w+)/gc)         { $f{$1} = '' }
+        else                              { last }
+    }
+    return \%f;
+}
+
+# The value of one header, looked for with an `each` that stops at it.
+sub header {
+    my ($hdr, $name) = @_;
+    while (my ($k, $v) = each %$hdr) { return $v if lc $k eq $name }
+    return undef;
+}
+
+my %users = (own => 0, other => 0, sum => 0, hosts => 0);
+# One request of the user route: "GET /u17/cart?user=u17&n=3&flag agent/2".
+sub user_request {
+    my ($path, $query, $agent, $ver) = @_;
+    my $f    = parse_query($query);
+    my $user = $f->{user} // '';
+    my $route = $path =~ m{^/\Q$user\E/} ? 'own' : 'other';
+    $users{$route}++;
+    $users{sum} += $f->{n} // 0;
+    my %hdr = (Host => "h$ver", Agent => $agent, Accept => '*/*', Length => length $query);
+    $users{hosts}++ if defined header(\%hdr, 'host');
+    return sprintf "200 %s fields %d\n", $route, scalar(keys %$f);
+}
+
 my (%hits, %bytes, %agents, %methods);
 my ($bad, $refused, $last) = (0, 0, time);
 while (!$stop) {
@@ -70,6 +110,11 @@ while (!$stop) {
         $agents{"$agent/$ver"}++;
         $reply = sprintf "200 %s hit %d bytes %d\n", $path, $hits{$path}, $bytes{$path};
     }
+    elsif (defined $req && $req =~ m{^(GET|POST) (/\w+/\w+)\?(\S*) (\w+)/(\d+)\r?\n\z}) {
+        my ($method, $path, $query, $agent, $ver) = ($1, $2, $3, $4, $5);
+        $methods{$method}++;
+        $reply = user_request($path, $query, $agent, $ver);
+    }
     else {
         $bad++;
         $reply = "400 bad request\n";
@@ -87,7 +132,8 @@ print STDERR "SOAK $n\n";
 unlink "$dir/port";
 print STDERR "SOAK-INFO tables: paths=", scalar(keys %hits), " agents=", scalar(keys %agents),
     " refused=$refused\n";
-printf "RESULT requests=%d bad=%d methods=%s hits=%s bytes=%s agents=%s\n", $n, $bad,
+printf "RESULT requests=%d bad=%d users=%s methods=%s hits=%s bytes=%s agents=%s\n", $n, $bad,
+    join(',', map { "$_:$users{$_}" } sort keys %users),
     join(',', map { "$_:$methods{$_}" } sort keys %methods),
     join(',', map { "$_:$hits{$_}" } sort keys %hits),
     join(',', map { "$_:$bytes{$_}" } sort keys %bytes),

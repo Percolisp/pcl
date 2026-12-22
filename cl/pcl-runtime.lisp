@@ -5025,6 +5025,111 @@
    which is also why p-pos normalises an out-of-range pos() assignment the
    way perl's magic_setpos does.")
 
+;;; ------------------------------------------------------------
+;;; The three side tables keyed on a VALUE (task #6786, ir-spec §10-side)
+;;;
+;;; perl keeps pos() ON the scalar and an each() iterator IN the container, so
+;;; both die with it.  Here they are entries of eq tables, and an entry the
+;;; program ABANDONS -- a //g match left before it failed, a /gc lexer, an
+;;; `each' loop left early -- kept its key alive, contents and all, until exit.
+;;; :weakness :key would free it, but an SBCL weak table takes a mutex at every
+;;; gethash / remhash (measured: a //g step 2.1x, an each step 1.6x, a scalar
+;;; store while any pos() is set 4.6x).  So the tables stay strong and are
+;;; SCRUBBED: when an entry is CREATED (a loop's first step, never a later one)
+;;; past a limit, the entries move to weak tables, the young generations are
+;;; collected (1-2 ms), and the survivors move back.  Every limit is relative
+;;; to what survived the last scrub, so a scrub's cost is a constant per entry
+;;; created, and what the dead hold is bounded.  %p-side-collect is the ONLY
+;;; walk of these tables (everything else is one gethash / remhash), so no scrub
+;;; can start inside a walk; one that falls due inside a %SIG handler, which may
+;;; have interrupted a table operation, waits (*p-side-hold*).
+
+;; Hash iterator state for each() - maps hash-table to list of remaining keys
+(defvar *hash-iterators* (make-hash-table :test 'eq))
+;; Array iterator state for each() - maps array (by eq) to next index (integer)
+;; No entry = fresh start (index 0). Entry = n (array length) = exhausted sentinel.
+(defvar *array-iterators* (make-hash-table :test 'eq))
+
+(defparameter *p-side-min* 4096
+  "The entries the three side tables gain between two scrubs, at least (as many
+   as survived the last one, when those were more).")
+
+(defvar *p-side-hold* nil
+  "True while a %SIG handler runs (%p-sig-deliver): no scrub starts in one.")
+
+(declaim (type fixnum **p-side-live** **p-side-bytes**
+               **p-side-full-live** **p-side-full-bytes**))
+(sb-ext:defglobal **p-side-live** 0
+  "The entries that survived the last scrub.")
+(sb-ext:defglobal **p-side-bytes** 200000000
+  "A scrub is due when the heap in use passes this (few entries, large keys).")
+(sb-ext:defglobal **p-side-full-live** 0
+  "The entries that survived the last scrub that collected every generation; one
+   that leaves more than twice (these + *p-side-min*) does it again.")
+(sb-ext:defglobal **p-side-full-bytes** 400000000
+  "A scrub that finds more heap in use than this collects every generation.")
+
+(defun %p-side-count ()
+  "The entries the three side tables hold together."
+  (+ (hash-table-count *p-match-pos*) (hash-table-count *hash-iterators*)
+     (hash-table-count *array-iterators*)))
+
+(defun %p-side-collect (gen)
+  "Drop every side-table entry whose key is garbage of generation GEN or
+   younger: the entries wait in weak tables while GEN is collected."
+  (let* ((tables (list *p-match-pos* *hash-iterators* *array-iterators*))
+         (weak (loop for tb in tables
+                     collect (let ((w (make-hash-table :test 'eq :weakness :key)))
+                               (maphash (lambda (k v) (setf (gethash k w) v)) tb)
+                               (clrhash tb)
+                               w))))
+    (sb-ext:gc :gen gen)
+    (loop for tb in tables for w in weak
+          do (maphash (lambda (k v) (setf (gethash k tb) v)) w))))
+
+(defun %p-side-scrub ()
+  "Forget the side-table entries whose key the program no longer holds, and
+   set the limits of the next scrub (see the note above)."
+  (sb-sys:without-interrupts
+    ;; the heap alone calls for the full collection: not a young one first (one
+    ;; pause, not two back to back)
+    (when (or (> (sb-kernel:dynamic-usage) **p-side-full-bytes**)
+              (progn (%p-side-collect 1)
+                     (> (%p-side-count) (* 2 (+ *p-side-min* **p-side-full-live**)))))
+      (%p-side-collect sb-vm:+pseudo-static-generation+)
+      (let ((used (sb-kernel:dynamic-usage)))
+        (setf **p-side-full-live** (%p-side-count)
+              ;; never past half way to the ceiling: a program whose live data
+              ;; fill most of the heap still gets its dead entries back.
+              **p-side-full-bytes** (min (+ 200000000 (* 2 used))
+                                         (ash (+ used (sb-ext:dynamic-space-size)) -1)))))
+    (let ((used (sb-kernel:dynamic-usage)))
+      (setf **p-side-live** (%p-side-count)
+            **p-side-bytes** (+ used (max (ash used -1)
+                                          (* 2 (sb-ext:bytes-consed-between-gcs))))))))
+
+(declaim (type fixnum **p-side-credit**))
+(sb-ext:defglobal **p-side-credit** 0
+  "Entries that may still be created before the limits are asked again.")
+
+(defun %p-side-check ()
+  "Scrub when a limit is passed (asked at every 16th entry created)."
+  (setf **p-side-credit** 15)
+  (when (and (or (> (%p-side-count)
+                    (+ **p-side-live** (max **p-side-live** *p-side-min*)))
+                 (> (sb-kernel:dynamic-usage) **p-side-bytes**))
+             (plusp (%p-side-count)) ; no entry, nothing to free: only the heap
+             (not *p-side-hold*))
+    (%p-side-scrub)))
+
+(declaim (inline %p-side-entry-due))
+(defun %p-side-entry-due ()
+  "Called where a side-table entry is about to be CREATED.  One decrement: a
+   //g loop over short strings creates an entry each (textproc: asking the
+   limits every time cost 7 %)."
+  (when (minusp (decf **p-side-credit**))
+    (%p-side-check)))
+
 (declaim (inline %p-match-pos-state))
 (defun %p-match-pos-state (box)
   "BOX's /g state as (values POS EMPTY-P) — (values NIL NIL) when it has
@@ -9508,6 +9613,7 @@
              (n (cond ((minusp raw) (max 0 (+ len raw)))
                       ((> raw len) len)
                       (t raw))))
+        (%p-side-entry-due)
         (%p-set-match-pos var n nil)
         n)
       (progn (remhash var *p-match-pos*) *p-undef*)))
@@ -18541,12 +18647,6 @@ which is one of #1140's escape spellings (probed)."
    Contract: ctx=insensitive coerce=none magic=none dies=no dynamic=no phase=no host=none"
   (%p-const-tree-build spec))
 
-;; Hash iterator state for each() - maps hash-table to list of remaining keys
-(defvar *hash-iterators* (make-hash-table :test 'eq))
-;; Array iterator state for each() - maps array (by eq) to next index (integer)
-;; No entry = fresh start (index 0). Entry = n (array length) = exhausted sentinel.
-(defvar *array-iterators* (make-hash-table :test 'eq))
-
 (defun p-each (collection)
   "Perl each function - returns next (key, value) pair from hash or (index, value) from array.
    Returns an empty vector when exhausted (list context) or *p-undef* (scalar context).
@@ -18565,6 +18665,7 @@ which is one of #1140's escape spellings (probed)."
              (remhash collection *array-iterators*)
              (if (eq *wantarray* t) (vector) *p-undef*))
            (let ((val (aref collection i)))
+             (when (eql i 0) (%p-side-entry-due))
              ;; Advance: set end-sentinel if this is the last element
              (if (>= (1+ i) n)
                  (setf (gethash collection *array-iterators*) n)
@@ -18582,6 +18683,7 @@ which is one of #1140's escape spellings (probed)."
            (maphash (lambda (k v) (declare (ignore v))
                       (when (%p-real-hash-key-p k) (push k keys))) collection)
            (setf remaining (nreverse keys))
+           (%p-side-entry-due)
            (setf (gethash collection *hash-iterators*) remaining)))
        ;; If remaining is empty, return exhaustion sentinel and reset iterator
        (if (null remaining)
@@ -30499,7 +30601,8 @@ would consume, so it dies naming the stream (rule 12)."
                          value
                          (%p-sig-named-sub (to-string value)))))
              (when fn
-               (funcall fn (make-p-box name))))
+               (let ((*p-side-hold* t))
+                 (funcall fn (make-p-box name)))))
            (when *p-sleep-wakeup*
              (throw *p-sleep-wakeup* nil)))
           (:ignore nil)
@@ -46436,7 +46539,50 @@ would consume, so it dies naming the stream (rule 12)."
                        str :start prefix-len)
       prefix-len))
 
-(defvar *p-regex-op-cache* (make-hash-table :test 'equal)
+;;; THE REGEX CACHES ARE BOUNDED (task #6791; docs/caching.md).  Both caches
+;;; of the regex path -- pattern text -> match op, translated pattern ->
+;;; scanner -- are pure memos, and the texts they are asked for are not bounded
+;;; by the source: a pattern interpolated from DATA (`/^\Q$user\E/') is a new
+;;; one per value, at 2.8 KB each for the life of the program.  A memo is two
+;;; tables: a new entry goes into the YOUNG one; when that holds
+;;; *p-regex-memo-cap* entries it becomes the OLD one, and what the old one
+;;; held is dropped.  An entry found in the old table is put back into the
+;;; young one, so what is in use stays, with no bookkeeping per hit.  One table
+;;; emptied at the cap would recompile EVERY pattern of a program that cycles
+;;; through one more than it holds.  A literal's op lives at its site and a
+;;; qr object holds its own scanner: neither is lost with its entry.
+
+(defparameter *p-regex-memo-cap* 4096
+  "The entries of a regex memo's young table; the memo holds at most twice
+   that.")
+
+(defstruct (%p-memo (:constructor %p-make-memo ()))
+  "A bounded memo table (see above)."
+  (young (make-hash-table :test 'equal) :type hash-table)
+  (old (make-hash-table :test 'equal) :type hash-table))
+
+(defun %p-memo-put (memo key value)
+  "Store VALUE under KEY in MEMO's young table, turning the tables when it is
+   full; returns VALUE."
+  (when (>= (hash-table-count (%p-memo-young memo)) *p-regex-memo-cap*)
+    ;; emptied and used again, never dropped: the first two tables are in the
+    ;; saved core, where the collector frees nothing (12 MB stayed)
+    (rotatef (%p-memo-old memo) (%p-memo-young memo))
+    (clrhash (%p-memo-young memo)))
+  (setf (gethash key (%p-memo-young memo)) value))
+
+(defmacro %p-memo-value (memo key stored-key &body build)
+  "MEMO's value for KEY, else BUILD's value, remembered under STORED-KEY (KEY,
+   or a copy of it no program can mutate; evaluated only then).  A BUILD that
+   dies remembers nothing."
+  (let ((m (gensym "MEMO")) (k (gensym "KEY")))
+    `(let ((,m ,memo) (,k ,key))
+       (or (gethash ,k (%p-memo-young ,m))
+           (%p-memo-put ,m ,stored-key
+                        (or (gethash ,k (%p-memo-old ,m))
+                            (progn ,@build)))))))
+
+(defvar *p-regex-op-cache* (%p-make-memo)
   "Regex source text -> its parsed p-regex-match struct (task #680).  The
    emitted code calls (p-regex \"/pat/mods\") at the match SITE — i.e. once
    per loop ITERATION in `while ($x =~ /./g) {}` — and the parse
@@ -46497,15 +46643,13 @@ would consume, so it dies naming the stream (rule 12)."
           ;; bad $p dies here, trappably, never later at a match outside the
           ;; eval (ir-spec §10-prop).  An m// compiles the same op right
           ;; after, so it pays nothing; a failed compile caches nothing.
-          (or (gethash (list mods raw) *p-regex-op-cache*)
-              (let ((op (make-p-regex-match
-                         :pattern (perl-regex-to-ppcre raw (find #\x mods) (find #\a mods))
-                         :source raw
-                         :modifiers (parse-regex-modifiers mods))))
-                (%p-regex-compile-eagerly op)
-                (setf (gethash (list (%pcl-memo-key mods) (%pcl-memo-key raw))
-                               *p-regex-op-cache*)
-                      op)))))))
+          (%p-memo-value *p-regex-op-cache* (list mods raw)
+              (list (%pcl-memo-key mods) (%pcl-memo-key raw))
+            (%p-regex-compile-eagerly
+             (make-p-regex-match
+              :pattern (perl-regex-to-ppcre raw (find #\x mods) (find #\a mods))
+              :source raw
+              :modifiers (parse-regex-modifiers mods))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; THE REGEX LITERAL, STRUCTURED (task #1210; ir-spec §10 regex row,
@@ -46622,12 +46766,11 @@ would consume, so it dies naming the stream (rule 12)."
    already used, so a literal and an interpolated pattern that come out the
    same share one immutable struct (safe: a match op has no perl-visible
    identity — see the cache's own docstring)."
-  (or (gethash (list flags raw) *p-regex-op-cache*)
-      (setf (gethash (list (%pcl-memo-key flags) (%pcl-memo-key raw))
-                     *p-regex-op-cache*)
-            (make-p-regex-match :pattern (perl-regex-to-ppcre raw (find #\x flags) (find #\a flags))
-                                :source raw
-                                :modifiers (parse-regex-modifiers flags)))))
+  (%p-memo-value *p-regex-op-cache* (list flags raw)
+      (list (%pcl-memo-key flags) (%pcl-memo-key raw))
+    (make-p-regex-match :pattern (perl-regex-to-ppcre raw (find #\x flags) (find #\a flags))
+                        :source raw
+                        :modifiers (parse-regex-modifiers flags))))
 
 (defmacro p-regex (&rest args)
   "A m// literal: (p-regex :pat PATTERN :flags LETTERS :tier TIER).
@@ -47376,8 +47519,27 @@ would consume, so it dies naming the stream (rule 12)."
 ;;; stands, in m// and s/// alike.  One fast path stays for the m// LEXER
 ;;; idiom: when every match of the pattern must begin with \G
 ;;; (%pcl-gpos-lead) the m// compile (only it asks, with :pcl-gpos-anchor)
-;;; drops that \G and scans from pos() with the start test (%p-starts-at-p),
-;;; one search per attempt instead of one filter call per later position.
+;;; drops that \G and puts :pcl-scan-start in front of the pattern: the scanner
+;;; tries its :start position and no other, as perl's regexec does for an
+;;; anchored \G (PREGf_ANCH_GPOS).  A miss costs one attempt, not a walk to
+;;; the end of the string (task #6787: every /gc lexer was quadratic).
+
+(defclass %pcl-scan-start (cl-ppcre::anchor) ()
+  (:default-initargs :startp t)
+  (:documentation "The parse-tree atom :pcl-scan-start: a cl-ppcre start
+   anchor (a scanner that begins with one makes ONE attempt) that asserts the
+   scan's own :start argument, where \\A and ^ assert the subject's real start
+   (*real-start-pos*).  It stands in front of a WHOLE pattern only
+   (%pcl-mark-tree), so making the one attempt already is the assertion."))
+
+(defmethod cl-ppcre::convert-simple-parse-tree ((parse-tree (eql :pcl-scan-start)))
+  (make-instance '%pcl-scan-start))
+
+(defmethod cl-ppcre::copy-regex ((regex %pcl-scan-start))
+  (make-instance '%pcl-scan-start))
+
+(defmethod cl-ppcre::create-matcher-aux ((regex %pcl-scan-start) next-fn)
+  next-fn)
 
 (defvar *p-gpos* 0
   "The position \\G asserts during a scan: bound by the op to the target's
@@ -47762,9 +47924,9 @@ would consume, so it dies naming the stream (rule 12)."
   "TREE with its keep marks made registers, its back-references renumbered
    past them and its \\G marks made anchor filters -- except, when ANCHOR is
    true (the m// compile) and every match must begin with \\G and no other
-   \\G is left, that leading \\G is dropped for the start test.  Returns
+   \\G is left, that leading \\G becomes :pcl-scan-start.  Returns
    (values NEW-TREE MARKERS PROG GPOS-KIND); MARKERS is NIL when TREE holds
-   no keep mark; GPOS-KIND is :anchored (the leading \\G dropped), :leading
+   no keep mark; GPOS-KIND is :anchored (:pcl-scan-start planted), :leading
    (filters planted, each at the match's start: a //g step scans from pos()
    as usual), :floating (filters planted at an offset, and every match passes
    one: a //g step scans from 0, %p-floating-gpos-scan), :partial (a filter
@@ -47775,6 +47937,7 @@ would consume, so it dies naming the stream (rule 12)."
         ;; Another \G is left: the leading one must stay a filter too.
         (multiple-value-setq (new markers prog gpos) (%pcl-mark-walk tree))
         (setf led nil))
+      (when led (setf new (list :sequence :pcl-scan-start new)))
       (values (if (zerop (length markers))
                   new
                   (%pcl-renumber-backrefs new prog (length markers)))
@@ -47790,8 +47953,7 @@ would consume, so it dies naming the stream (rule 12)."
    program sees it: the match START is the keep position -- the rightmost
    keep register set inside the match, which on a successful path is the
    last \\K executed (positions only grow along it; perl refuses \\K in a
-   lookaround) -- and the registers are the program's own, PROG's.  A fifth
-   value is the match's REAL start, which the \\G anchor test reads."
+   lookaround) -- and the registers are the program's own, PROG's."
   (declare (function scanner) (simple-vector markers prog))
   (let ((n (length prog)))
     (lambda (string start end)
@@ -47806,7 +47968,7 @@ would consume, so it dies naming the stream (rule 12)."
               (dotimes (i n)
                 (setf (svref nrs i) (svref rs (svref prog i))
                       (svref nre i) (svref re (svref prog i))))
-              (values keep me nrs nre ms)))))))
+              (values keep me nrs nre)))))))
 
 (defun %pcl-prog-reg-names (reg-names prog)
   "cl-ppcre's register-name list REG-NAMES restricted to the program's
@@ -47882,6 +48044,10 @@ would consume, so it dies naming the stream (rule 12)."
         (%pcl-scanner-tree pat opts (getf options :pcl-gpos-anchor))
       (multiple-value-bind (scanner reg-names)
           (let ((src (or tree pat))
+                ;; A one-attempt scanner must not search the rest of the
+                ;; string for the pattern's constant suffix first (#6787).
+                (cl-ppcre:*look-ahead-for-suffix*
+                  (and cl-ppcre:*look-ahead-for-suffix* (not (eq gkind :anchored))))
                 (copts (if tree
                            (loop for (k v) on opts by #'cddr
                                  unless (eq k :extended-mode) nconc (list k v))
@@ -47890,10 +48056,11 @@ would consume, so it dies naming the stream (rule 12)."
                 (%pcl-build-minend-scanner src copts)
                 (apply #'cl-ppcre:create-scanner src copts)))
         ;; FOURTH (task #2723): an END-ANCHORED pattern of bounded length
-        ;; starts its scan at the tail -- see %pcl-tail-start-scanner.
+        ;; starts its scan at the tail -- see %pcl-tail-start-scanner -- but
+        ;; not one whose only start is the scan's own (#6787).
         ;; FIFTH (task #5560): a \K pattern's scanner reports the keep
         ;; position as its start and the program's registers only.
-        (let* ((reach (%pcl-tail-reach pat opts))
+        (let* ((reach (and (not (eq gkind :anchored)) (%pcl-tail-reach pat opts)))
                (scanner (if reach (%pcl-tail-start-scanner scanner reach) scanner)))
           (if markers
               (values (%pcl-keep-scanner scanner markers prog)
@@ -47932,14 +48099,14 @@ would consume, so it dies naming the stream (rule 12)."
            (loop for (k v) on options by #'cddr
                  unless (eq k :extended-mode) nconc (list k v)))))
 
-(defvar *pcl-scanner-cache* (make-hash-table :test 'equal)
+(defvar *pcl-scanner-cache* (%p-make-memo)
   "Memoizes (pattern + options) -> (scanner . reg-names).  cl-ppcre compiles a
    fresh scanner on every create-scanner call and PCL builds one per match, so
    without this a regex used in a loop recompiles every iteration.  Also
    amortizes the /x normaliser (%pcl-build-scanner) to once per distinct pattern.
    Scanners are stateless closures (match state lives in the registers passed to
-   scan), so sharing one is safe.  The cache is per-process; PCL runs one program
-   per image, so distinct patterns are bounded and there is no staleness.")
+   scan), so sharing one is safe.  Bounded (task #6791): distinct patterns
+   come from the data, not only from the source.")
 
 (defun %pcl-capture-closer-positions (pattern &optional extended-p)
   "Vector mapping capture group N-1 to the position of its closing paren in
@@ -48022,17 +48189,15 @@ would consume, so it dies naming the stream (rule 12)."
    GPOS-KIND the pattern's \\G kind (%pcl-mark-tree).  A pattern that cannot
    compile DIES here, perl-shaped (%pcl-regex-compile-die)."
   (let* ((key (format nil "~A~C~{~A~^ ~}" pattern #\Nul options))
-         (hit (gethash key *pcl-scanner-cache*)))
-    (if hit
-        (values (first hit) (second hit) (third hit) (fourth hit))
-        (multiple-value-bind (scanner reg-names gkind)
-            (handler-case (%pcl-build-scanner pattern options)
-              (cl-ppcre:ppcre-syntax-error (e) (%pcl-regex-compile-die e pattern)))
-          (let ((closers (%pcl-capture-closer-positions
-                          pattern (getf options :extended-mode))))
-            (setf (gethash key *pcl-scanner-cache*)
-                  (list scanner reg-names closers gkind))
-            (values scanner reg-names closers gkind))))))
+         (entry
+           (%p-memo-value *pcl-scanner-cache* key key
+             (multiple-value-bind (scanner reg-names gkind)
+                 (handler-case (%pcl-build-scanner pattern options)
+                   (cl-ppcre:ppcre-syntax-error (e) (%pcl-regex-compile-die e pattern)))
+               (list scanner reg-names
+                     (%pcl-capture-closer-positions pattern (getf options :extended-mode))
+                     gkind)))))
+    (values (first entry) (second entry) (third entry) (fourth entry))))
 
 (defun build-ppcre-options (modifiers)
   "Convert Perl regex modifiers to CL-PPCRE options plist"
@@ -48147,7 +48312,7 @@ would consume, so it dies naming the stream (rule 12)."
    plain scan returns the first match the engine finds at the leftmost
    position that has one, and any such match that is non-empty, or that starts
    past POS, already satisfies minend."
-  (multiple-value-bind (ms me rs re real) (funcall (the function scanner) str pos end)
+  (multiple-value-bind (ms me rs re) (funcall (the function scanner) str pos end)
     ;; ME = POS is the empty-at-POS case: a \K match's reported start can
     ;; lie past its real one (#5560), but neither lies past its end.
     (if (and ms (= me pos))
@@ -48157,7 +48322,7 @@ would consume, so it dies naming the stream (rule 12)."
                                              (list* :pcl-minend-mode t
                                                     (cdr minend-key))))
                    str pos end))
-        (values ms me rs re real))))
+        (values ms me rs re))))
 
 (declaim (inline %p-global-scan))
 (defun %p-global-scan (scanner minend-key str pos end minend)
@@ -48621,14 +48786,6 @@ would consume, so it dies naming the stream (rule 12)."
     (%p-store-match str match-start match-end reg-starts reg-ends n
                     closers reg-names)))
 
-(declaim (inline %p-starts-at-p))
-(defun %p-starts-at-p (ms real pos)
-  "Does a scan's match BEGIN at POS -- the \\G anchor's one test (the single
-   match, the scalar and the list //g)?  MS is the scan's first value; REAL
-   its fifth, the real start of a \\K match, whose reported start is the keep
-   position (%pcl-keep-scanner, #5560); NIL for every other scanner."
-  (eql (or real ms) pos))
-
 (declaim (inline %p-gpos-zero-len-p))
 (defun %p-gpos-zero-len-p (ms me gpos gkind)
   "Was a //g match ZERO-LENGTH for perl's advance rule (MGf_MINMATCH, task
@@ -48644,18 +48801,18 @@ would consume, so it dies naming the stream (rule 12)."
 (defun %p-g-step-gpos (gkind scanner minend-key str pos end empty)
   "%p-g-step for a pattern WITH a \\G kind, out of line so that the plain
    pattern's step stays the inline %p-global-scan it was: a :floating \\G
-   scans from 0 (%p-floating-gpos-scan), a :leading one binds \\G to POS, the
-   :anchored one (whose \\G the compile dropped) is %p-global-scan."
+   scans from 0 (%p-floating-gpos-scan), a :leading one binds \\G to POS."
   (case gkind
     (:floating (%p-floating-gpos-scan minend-key str pos empty))
     (:leading (let ((*p-gpos* pos)) (%p-global-scan scanner minend-key str pos end empty)))
-    (t (%p-global-scan scanner minend-key str pos end empty))))
+    (t (error "PCL internal: %p-g-step-gpos: unknown \\G kind ~S" gkind))))
 
 (declaim (inline %p-g-step))
 (defun %p-g-step (gkind scanner minend-key str pos end empty)
-  "One //g attempt at POS, by the pattern's \\G kind (%pcl-mark-tree, task
-   #5461): a pattern without one -- every program's -- pays one test and is
-   the inline %p-global-scan, as before; the others go to %p-g-step-gpos."
+  "One //g attempt at POS, by the \\G filter the pattern holds (GKIND, slot 7
+   of %p-regex-compiled, task #5461): a pattern without one -- an :anchored
+   one included, whose scanner tries POS only -- pays one test and is the
+   inline %p-global-scan; the others go to %p-g-step-gpos."
   (if gkind
       (%p-g-step-gpos gkind scanner minend-key str pos end empty)
       (%p-global-scan scanner minend-key str pos end empty)))
@@ -48684,48 +48841,15 @@ would consume, so it dies naming the stream (rule 12)."
   (multiple-value-bind (ms me rs re) (%p-floating-gpos-scan minend-key str pos minend)
     (if (and ms (< ms pos)) nil (values ms me rs re))))
 
-(defun %pcl-scan-anchored-list (scanner minend-key str reg-names start
-                                &optional closers)
-  "Emulate /\\G.../g in list context: collect contiguous matches starting at
-   START, stopping at the first position where the pattern does not match exactly
-   there.  Returns an adjustable vector of capture strings (whole matches when the
-   pattern has no captures) and sets $1.., %+, $& from the LAST match.
-   A zero-length match does NOT move the anchor — perl leaves pos where it is
-   and requires the next attempt to end past it (%p-global-scan), so with \\G
-   still demanding a match AT that position the only way on is a longer match
-   there: ('aXbXc' =~ /\\G[a-z]*/g) is ('a', '') in perl, not one match per
-   character (task #1719).  Second and third values: the last match's
-   reported start and end, NIL when nothing matched (/gc keeps pos there,
-   task #5462)."
-  (let ((items nil) (pos start) (slen (length str)) (empty nil)
-        (last-rs nil) (last-re nil) (last-ms nil) (last-me nil) (any nil))
-    (loop
-     (multiple-value-bind (ms me rs re real)
-         (%p-global-scan scanner minend-key str pos slen empty)
-       (unless (and ms (%p-starts-at-p ms real pos)) (return))
-       (setf any t last-rs rs last-re re last-ms ms last-me me)
-       (if (> (length rs) 0)
-           (dotimes (i (length rs))
-             (push (if (and (aref rs i) (aref re i))
-                       (subseq str (aref rs i) (aref re i)) nil)
-                   items))
-           (push (subseq str ms me) items))
-       (setf empty (= me ms) pos me)))
-    (let* ((lst (nreverse items))
-           (result (make-array (length lst) :adjustable t :fill-pointer t)))
-      (loop for it in lst for i from 0 do (setf (aref result i) it))
-      (when any
-        (%p-match-record str last-ms last-me last-rs last-re closers reg-names))
-      (values result last-ms last-me))))
-
 (defun %p-regex-compiled (op)
   "The compiled form of match op OP: the simple-vector
    #(scanner reg-names closers anchored-g global-p cont-p minend-key
    gpos-kind), computed ONCE and cached in the struct's %compiled slot
    (task #680).
-   ANCHORED-G is true when every match must begin with \\G: the compile
-   dropped that \\G (it asks with :pcl-gpos-anchor, %pcl-mark-tree) and the
-   match is required to START at pos() instead (%p-starts-at-p).
+   ANCHORED-G is true when every match must begin with \\G: the compile (it
+   asks with :pcl-gpos-anchor, %pcl-mark-tree) made a scanner that tries the
+   position it is started at and no other, and a match without /g starts it
+   at pos() instead of 0.
    GPOS-KIND is %pcl-mark-tree's for a \\G anywhere else (:leading,
    :floating or :partial): the pattern holds the anchor filter, and the op
    binds *p-gpos* (task #5461); NIL otherwise -- also for the :anchored kind,
@@ -48766,11 +48890,9 @@ would consume, so it dies naming the stream (rule 12)."
         (closers (svref c 2))
         (anchored-g (svref c 3)))
     (let ((start (if anchored-g (or (%p-match-pos-state string) 0) 0)))
-      (multiple-value-bind (match-start match-end reg-starts reg-ends real)
+      (multiple-value-bind (match-start match-end reg-starts reg-ends)
           (%p-with-gpos ((svref c 7) (or (%p-match-pos-state string) 0))
                         (%p-ppcre-scan scanner scan start end))
-        (when (and anchored-g match-start (not (%p-starts-at-p match-start real start)))
-          (setf match-start nil))
         (if match-start
             (progn
               (%p-match-record subject match-start match-end reg-starts reg-ends closers reg-names)
@@ -48847,7 +48969,6 @@ would consume, so it dies naming the stream (rule 12)."
            (scanner    (svref c 0))
            (reg-names  (svref c 1))
            (closers    (svref c 2))
-           (anchored-g (svref c 3))
            (global-p   (svref c 4))
            (cont-p     (svref c 5))
            (minend-key (svref c 6))
@@ -48860,31 +48981,15 @@ would consume, so it dies naming the stream (rule 12)."
       ;; from the last SUCCESSFUL match's record, which gives perl's rule
       ;; for free.
       (cond
-        ;; /\G.../g in list context: contiguous anchored matches from pos
-        ((and global-p (eq *wantarray* t) anchored-g)
-         (multiple-value-bind (result last-ms last-me)
-             (%pcl-scan-anchored-list scanner minend-key str reg-names
-                                      (or (%p-match-pos-state string) 0)
-                                      closers)
-           ;; Perl resets pos() after a list-context /g match exhausts.  This
-           ;; path STARTS from pos, so leaving a stale pos would make a
-           ;; `while (pos < len) { @m = /\G.../g }` loop never terminate;
-           ;; clearing it matches Perl (pos() becomes undef).  /c keeps it at
-           ;; the last match's end, and where it was on a miss -- the arm
-           ;; below's rule (#2001), which this arm lacked (#5462).
-           (if cont-p
-               (when last-me (%p-set-match-pos string last-me (= last-ms last-me)))
-               (remhash string *p-match-pos*))
-           result))
-        ;; /g in list context: every match FROM pos, at once.
+        ;; /g in list context: every match FROM pos, at once -- the
+        ;; contiguous ones for an anchored \G, whose scanner answers NIL as
+        ;; soon as no match starts at the position reached.
         ;; :void is NOT list context — only (eq *wantarray* t) is list context.
         ;; IT STARTS AT pos AND RESETS IT (task #2001, perlop): a preceding
         ;; scalar `//g` or a `pos() =` assignment positions the scan, and on
         ;; completion pos goes back to undef unless /c keeps it.  PCL started
         ;; at 0 and never touched pos, so after `$t =~ /;/g` the list match
         ;; `my %h = $t =~ /(\w+)=(\w+)/g` collected k1 as well as k2 and k3.
-        ;; The anchored \G arm above has always read pos and cleared it; this
-        ;; is the same rule for the ordinary spelling.
         ((and global-p (eq *wantarray* t))
          (let ((all-results nil)
                (last-rs nil) (last-re nil) (last-ms nil) (last-me nil)
@@ -48918,25 +49023,24 @@ would consume, so it dies naming the stream (rule 12)."
              ;; and on a miss alike — unless /c, which leaves it where the
              ;; last match ended (probed 5.40.3).
              (if cont-p
-                 (when items (%p-set-match-pos string last-me (= last-ms last-me)))
+                 (when items
+                   (%p-side-entry-due)
+                   (%p-set-match-pos string last-me (= last-ms last-me)))
                  (remhash string *p-match-pos*))
              result)))
         ;; /g in scalar/void context: iterate from current pos
         ((and global-p (not (eq *wantarray* t)))
          (multiple-value-bind (pos0 empty) (%p-match-pos-state string)
            (let ((start (or pos0 0)))
-             (multiple-value-bind (match-start match-end reg-starts reg-ends real)
+             (multiple-value-bind (match-start match-end reg-starts reg-ends)
                  ;; The iterator's state is pos() PLUS whether the match that
                  ;; set it was zero-length — perl's MGf_MINMATCH (task #1719).
                  ;; Without the second half this loop repeated the same empty
                  ;; match for ever: `while ($s =~ /(\\w*)/g)` never terminated.
                  (%p-g-step gkind scanner minend-key str start (length str) empty)
-               ;; \G: the match must begin exactly at the start position.
-               (when (and anchored-g match-start
-                          (not (%p-starts-at-p match-start real start)))
-                 (setf match-start nil))
                (if match-start
                    (progn
+                     (when (null pos0) (%p-side-entry-due))
                      (%p-set-match-pos string match-end
                                        (%p-gpos-zero-len-p match-start match-end
                                                            start gkind))

@@ -1470,6 +1470,15 @@ lines), measuring the //g hot path before and after; the alternative is a
 pos slot on the box.  *At a real size*: a lexer called once per record keeps
 every record's string: a log of any size read line by line through
 such a sub keeps every line it was given, until the program exits.  *Owner*: the runtime.
+*STATUS 2026-12-22 (s553a): FIXED, by a scrub and not by weak tables.*
+`:weakness :key` measured 2.1x on a `//g` step, 1.6x-2.2x on `each`, 4.6x on a
+scalar store while any pos() is set; the tables stay strong and drop their dead
+entries where an entry is CREATED past a limit (ir-spec 10-side): counts are
+bounded, not 0.  Live heap at 20k/40k/80k/160k: pos 14.4/12.5/8.7/1.2 MB
+(before 78.9/157.8/315.7/dies), hash `each` 7.2/6.3/4.4/0.7 (39.3 .. 314.3),
+array `each` 1.0/0.9/0.7/0.2 (5.1 .. 40.8); peak RSS flat (78-85, 66-75, 38-48
+MB); times linear and as before (k 1.00 / 0.95 / 0.88).  Perl's own shape is
+the decision #6901.
 
 **F8 -- #6787: a `\G` match that FAILS at pos() scans the rest of the
 string.**  The perlop lexer (`if (/\G([a-z]+)/gc) {...} elsif (/\G(\d+)/gc)
@@ -1490,6 +1499,11 @@ start-anchored regex.  *At a real size*: a tokenizer over 100 KB, half a
 minute; over 1 MB, about 45 minutes.  *Real*: `/gc` in CPAN-D 135 files /
 874 sites; Text::Balanced's extract_* functions (about 30 sites).  *Owner*:
 the runtime's regex entry.
+*STATUS 2026-12-22 (s553a): FIXED as proposed* (one start-anchored attempt, no
+suffix search ahead).  `data-re-lexer-alt` 20k/40k/80k/160k tokens
+0.04/0.05/0.09/0.15 s, k 0.78, 1.7x perl at 160k (before 2.5k .. 20k
+0.44/1.78/7.24/30.75, k 2.04); `data-re-lexer-G` as before (0.08 s at 160k,
+1.4x perl).  An `s///` with a leading `\G` that misses still scans: #6902, rare.
 
 **F9 -- #6788: scalar `readdir` costs O(entries) per call** (rare by size).
 `%p-readdir-impl` keeps the names as a LIST and answers `(nth idx entries)`
@@ -1573,6 +1587,15 @@ object's scanner need not enter the table.  The string-eval
 cache has the same shape by design: `retain-eval-distinct` 100 .. 3,200
 distinct texts, 0.2 .. 2.7 MB (0.85 KB a text) -- its bound is none.
 *At a real size*: 100,000 distinct words matched one by one, about 280 MB.
+*STATUS 2026-12-22 (s553a): FIXED: two generations of 4,096 entries*, in the
+scanner cache AND in the op memo in front of it (which kept every pattern too).
+A alone has the storm: 1,000,000 matches over 4,097 patterns 6.02 s with a
+`clrhash` at 4,096, 0.67 s with two generations, 0.51 s with no cap, perl 1.16.
+Live heap at 8k/16k/32k/64k: 22.7/22.3/21.2/19.1 MB (before 22.7 .. 181.6), the
+same for `qr` and `split`; times linear (k 0.97 / 0.96 / 0.89).  A qr object
+still enters the memo (`qr/a$x/` in a loop is not compiled again).  THE
+POPULATION: 59 CPAN-D test files and the 472 PWC-A programs hold at most 84
+patterns each.
 
 ### 6.3 The population: which real files carry each finding's shape
 

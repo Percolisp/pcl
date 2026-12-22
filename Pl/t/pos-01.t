@@ -24,7 +24,7 @@ plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
 sub run_cl {
-    my ($code) = @_;
+    my ($code, $lisp_after) = @_;
     my ($fh, $pl_file) = tempfile(SUFFIX => '.pl', UNLINK => 1);
     print $fh $code;
     close $fh;
@@ -32,7 +32,7 @@ sub run_cl {
     my $cl_code = PCLCore::transpile(qq{$pl2cl $pl_file});
 
     my ($cl_fh, $cl_file) = tempfile(SUFFIX => '.lisp', UNLINK => 1);
-    print $cl_fh $cl_code;
+    print $cl_fh $cl_code, $lisp_after // "";
     close $cl_fh;
 
     my $out = `sbcl @sbcl_rt --load $cl_file 2>&1`;
@@ -45,7 +45,7 @@ sub run_cl {
     return $out;
 }
 
-plan tests => 11;
+plan tests => 16;
 
 # Basic /g pos tracking
 is run_cl(<<'END'), "2\n", '/g match sets pos';
@@ -123,3 +123,100 @@ my $t = "bb"; $t =~ /b/g; my $u = $t; $t = $u; print pos($t) // "undef", "\n";
 package T; sub TIESCALAR { bless {v=>1} } sub FETCH { print "F\n"; $_[0]{v} } sub STORE { print "S\n" }
 package main; tie my $x, "T"; $x = $x; print "ok\n";
 END
+
+# #6786: pos() and an each() iterator are perl's magic ON the scalar and a field
+# OF the container: they die with it.  PCL's three side tables forget the
+# entries whose key the program dropped (%p-side-scrub, ir-spec 10-side): 20,000
+# abandoned //g matches, hash and array `each`es leave at most the 8,192 entries
+# (twice *p-side-min*) the bound allows (they left 60,001), the heap a fraction
+# of the 80 MB they held -- and a position the program still holds survives.
+my $abandon = <<'END';
+my $kept = "abcabc"; $kept =~ /b/g; my %kh = (a => 1, b => 2, c => 3); my ($k1) = each %kh;
+my @ka = (7, 8, 9); my ($i1) = each @ka; my $n = 0;
+for my $i (1 .. 20000) {
+    my $s = ('x' x 999) . $i; $n++ if $s =~ /x/g;
+    my %h = (a => 1, b => $i); my ($k) = each %h; $n++ if defined $k;
+    my @a = ($i, 2); my ($j) = each @a; $n++ if $j == 0;
+}
+my %seen = ($k1 => 1); while (my ($k) = each %kh) { $seen{$k}++ }
+my ($i2) = each @ka; $kept =~ /b/g;
+print "n=$n pos=", pos($kept), " each=", join(',', map { "$_$seen{$_}" } sort keys %seen), " $i1$i2\n";
+END
+like run_cl($abandon, '(progn (format t "~&bounded=~A~%" (<= (+ (hash-table-count pcl::*p-match-pos*)'
+        . ' (hash-table-count pcl::*hash-iterators*) (hash-table-count pcl::*array-iterators*)) 8192))'
+        . ' (sb-ext:gc :full t) (format t "~&small=~A~%" (< (sb-kernel:dynamic-usage) 70000000)))'),
+     qr/^n=60000 pos=5 each=a1,b1,c1 01\nbounded=t\nsmall=t$/m,
+     '#6786: abandoned pos() and each() entries are let go, a live one is kept';
+
+# More live entries than a scrub's limit: every position is kept.
+is run_cl(<<'END'), "9000 9000\n", '#6786: 9,000 live positions and iterators all survive';
+my @s = map { "r$_ x" } 1 .. 9000; my @h = map { { a => $_, b => 1 } } 1 .. 9000;
+/ x/g for @s; my @k = map { (each %$_)[0] } @h;
+my ($p, $e) = (0, 0);
+for (@s) { $p++ if pos($_) == length($_) }
+for my $i (0 .. $#h) { my ($k) = each %{ $h[$i] }; my @end = each %{ $h[$i] }; $e++ if $k ne $k[$i] && !@end }
+print "$p $e\n";
+END
+
+# Live state survives scrubs that REALLY RAN: the program's work runs again with
+# *p-side-min* bound to 4 and every scrub counted.  A //g loop, a /gc lexer, a
+# hash and an array `each' each stay half way while an inner loop abandons
+# entries; a %SIG handler abandons 100 more and starts no scrub.
+like run_cl(<<'END', <<'LISP'), qr/^before 0\ng=246 lex=1,22,x h=a1b2c3 a=0:7,1:8,2:9 pos=2 sig=100\nran=t in-handler=0$/m,
+sub junk { my $n = 0; for (1 .. $_[0]) { my $s = "x$_"; $n++ if $s =~ /x/g; my %h = ($_ => 1); my ($k) = each %h; my @a = (1, 2); my ($i) = each @a } $n }
+sub go {
+    my ($g, $h, $a, $lex, $sig) = ('', '', '', '', 0);
+    my $s = "a1b2c3"; while ($s =~ /\d/g) { $g .= pos($s); junk(9) }
+    my %h = (a => 1, b => 2, c => 3); my %got; while (my ($k, $v) = each %h) { $got{$k} .= $v; junk(9) }
+    my @a = (7, 8, 9); my @got; while (my ($i, $v) = each @a) { push @got, "$i:$v"; junk(9) }
+    my $t = "1 22 x"; my @l; { if ($t =~ /\G(\w+)\s*/gc) { push @l, $1; junk(9); redo } }
+    my $o = "abab"; $o =~ /b/g;
+    local $SIG{USR1} = sub { main::mark(1); $sig = junk(100); main::mark(0) }; kill USR1 => $$; for (1 .. 50) { last if $sig; select undef, undef, undef, 0.02 }
+    junk(9);
+    print "g=$g lex=", join(',', @l), " h=", join('', map { "$_$got{$_}" } sort keys %got), " a=", join(',', @got), " pos=", pos($o), " sig=$sig\n";
+}
+our $mark = 0; sub mark { $mark = $_[0] }
+END
+(defvar cl-user::*ran* 0) (defvar cl-user::*in* 0)
+(sb-int:encapsulate 'pcl::%p-side-scrub 'count
+  (lambda (f) (incf cl-user::*ran*) (when (eql 1 (pcl::unbox main::$mark)) (incf cl-user::*in*)) (funcall f)))
+(format t "~&before ~D~%" cl-user::*ran*)
+(let ((pcl::*p-side-min* 4)) (main::pl-go))
+(format t "~&ran=~A in-handler=~D~%" (> cl-user::*ran* 20) cl-user::*in*)
+LISP
+     '#6786: a live pos, lexer and each survive scrubs that ran; none runs in a signal handler';
+
+# #6791: the regex caches (pattern text -> op -> scanner) are bounded: 20,000
+# distinct patterns from data leave at most two generations of each, and a qr
+# object, an interpolated qr, a literal and a pattern in use still match.
+like run_cl(<<'END', '(flet ((n (m) (+ (hash-table-count (pcl::%p-memo-young m)) (hash-table-count (pcl::%p-memo-old m)))))'
+my $x = 'q'; my $re = qr/a$x(\d)/i; my $use = '^u(.)$'; my ($n, $u) = (0, 0);
+sub lit { $_[0] =~ /lit(\w)/ ? $1 : '-' } my $l = lit("lita");
+for my $i (1 .. 20000) { $n++ if "x${i}y" =~ /x${i}y/; $u++ if "uv" =~ /$use/ }
+print "n=$n u=$u ", ("AQ7" =~ $re ? $1 : '-'), ("aq53" =~ /$re\d/ ? $& : '-'), $l, lit("litb"), "\n";
+END
+        . ' (format t "~&bounded=~A~%" (and (<= (n pcl::*p-regex-op-cache*) (* 2 pcl::*p-regex-memo-cap*))'
+        . ' (<= (n pcl::*pcl-scanner-cache*) (* 2 pcl::*p-regex-memo-cap*)) (< (* 2 pcl::*p-regex-memo-cap*) 20000))))'),
+     qr/^n=20000 u=20000 7aq53ab\nbounded=t$/m, '#6791: the regex caches are bounded, what is in use keeps matching';
+
+# An evicted entry holds nothing the program can see: with a cap of 4, `cycle'
+# turns both memos five times between two uses of one op.  A qr object keeps its
+# identity, class, text and flags; the last match keeps $1 $& @- @+ %+ pos().
+like run_cl(<<'END', <<'LISP'), qr/^iv Regexp \(\?\^i:k\(\\d\+\)\) \(\?\^x:K\(\\d\)\) 11 42 4 7 1,2 Foo 9 1\nv 5 aa 1 aa aa=1; 0,0,3 5,2,4 1\nv2 bb 8 cc333 17 c 0 1\ncached=t$/m,
+my $serial = 0; sub cycle { my $h = 0; for (1 .. 20) { $serial++; $h++ if "u$serial" =~ /^u$serial$/ } $h }
+sub go {
+    my $src = 'k(\d+)'; my $re = qr/$src/i; my $lit = qr/K(\d)/x; my $al = $re; my $addr = $re + 0; cycle();
+    print join(' ', 'iv', ref $re, $re, $lit, ($re == $al ? 1 : 0) . ($re + 0 == $addr ? 1 : 0),
+        "aK42" =~ $re, "aK42" =~ $lit, "zK7z" =~ /z${re}z/, join(',', "k1K2" =~ /$re/g)), ' ';
+    bless $re, 'Foo'; cycle(); my $re2 = qr/$src/i; print ref $re, ' ', ("k9" =~ $re ? $1 : 'no'), ' ', ($re2 == $re ? 0 : 1), "\n";
+    my $s = "aa=1;bb=22;cc=333"; $s =~ /(?<k>\w+)=(?<v>\d+);/g; cycle();
+    print "v ", pos($s), " $+{k} $+{v} $1 $& ", join(',', @-), ' ', join(',', @+), " $+\n";
+    my @l = $s =~ /\G(\w+)=/gc ? ($1, pos $s) : 'no'; cycle(); pos($s) = 11; my $v = 'cc';
+    push @l, $s =~ /\G(?<z>$v)=(\d+)/gc ? do { cycle(); "$+{z}$2" } : 'no'; push @l, pos $s; cycle();
+    { my $x = 'c'; "abcd" =~ /(?<n>$x)/; cycle(); push @l, $+{n}, $-[0] - 2, $+[1] - 2 } print "v2 @l\n";
+}
+END
+(let ((pcl::*p-regex-memo-cap* 4)) (main::pl-go))
+(format t "~&cached=~A~%" (<= (hash-table-count (pcl::%p-memo-young pcl::*p-regex-op-cache*)) 4))
+LISP
+     '#6791: a qr object and the last match outlive their evicted cache entries';

@@ -2,6 +2,39 @@
 
 Append new entries at the top. One section per session.
 
+## Session s553a (Opus agent, 2026-12-22, launched by the reviewing session s553) -- the runtime scaling fix batch, part 1: an anchored `\G` tries pos() only (#6787), the pos() / each() side tables let abandoned entries go (#6786), the regex memos are bounded (#6791), the soak server runs the class; runtime only, no emission change, no generation bump
+
+**Member 1 (#6787): one attempt at pos().**  A pattern every match of which begins with `\G` had its `\G` dropped and was
+scanned UNANCHORED, a match elsewhere rejected afterwards: every failing branch of a `/gc` lexer walked to the end of the
+string.  It is now a start-anchored cl-ppcre scanner (`:pcl-scan-start`, methods on the vendored engine's generics, no
+vendor edit), without the search ahead for the constant suffix that kept a miss linear.  20,000 tokens 30.75 -> 0.04 s;
+160,000 tokens 0.15 s, 1.7x perl.  The list form's own copy of the //g loop went, and with it a silent wrong (#6900: a
+list `\G` match dropped the groups that took no part).
+
+**Member 2 (#6786): a scrub, not weak tables (ruled).**  `:weakness :key` cost 2.1x on a //g step and 4.6x on a store
+while a position is set.  The three tables stay strong; where an entry is CREATED past a limit (entries: the survivors +
+the larger of those and 4,096; heap: the last scrub's + the larger of half and 107 MB) the entries wait in weak tables
+while the young generations are collected (1-2 ms).  A heap-driven scrub past twice the last full one's heap + 200 MB
+makes ONE full collection instead.  First built as young-then-full it stopped a 400 MB program twice in a row; now one
+pause, and none when no entry is held.  A scrub waits while a `%SIG` handler runs.  Proving that found #6903
+(pre-existing): a perl handler runs in the middle of the program's own hash operations.
+
+**Member 3 (#6791): two generations of 4,096 (ruled), in both memos.**  The op memo in front of the scanner cache kept
+every pattern too.  A single table cleared at the cap has the storm (6.02 s against 0.67 for 4,097 patterns in rotation).
+The first tables are in the saved core, where nothing is freed: dropping them kept 12 MB, so they are emptied and used
+again.  Population: at most 84 patterns in any of 59 CPAN-D test files and 472 PWC-A programs.
+
+**Member 4: the soak sees the class.**  Every second request of the server's client is `/u<id>/...?a=1&b=2` with a
+growing id: a `/gc` lexer on a fresh lexical, an `each` left at its match, a pattern built from the id.
+
+**Bars** (on 423df43f): targeted gate 16 files / 681 rows PASS (earlier 209 files / 8,381); corpus-diff identical over 111
+files, drops 5; ir-conform 337 / 0; ir-host-leak 31; inventory unmoved; sweep TOTAL passing 18,842 (+0), GATE clean;
+EVERYDAY 116 -> 116 (second run); ROSETTA 627 -> 627; nine companion one-files at the base's counts; the soak server
+passes the 10-minute bar where the base fails it (`docs/soak-test.md`, provisional).  The limits were first asked at
+every entry created, which cost `textproc` 10 % in the exclusive bench; asked at every 16th, +2.5 % (shared box).
+**Trap**: `runpcl` never uses the module cache (`*pcl-skip-cache*`), so a timing of a `Test2::V0` program with it reads
+minutes of compiling, base and tree alike; the corpus runners start `pcl`.
+
 ## Session s553d (Opus 5.6 agent, 2026-12-22) -- the fresh draw of kind 3 (CPAN-R2): tooling, build, ONE run, census; no compiler or runtime file touched
 
 **Built.**  The corpus descriptor `cpanrb` (kind 3's rule over the same pinned frame, order digits 8-b, the CPAN-D closures'
