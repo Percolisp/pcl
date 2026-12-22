@@ -19,6 +19,20 @@ word), #7071 (a guard on the shims' exports), #7072-#7075 (one design task per s
 
 **A trap.**  "Duplicate" was used too loosely in the first pass: 14 of 74 pairs share a fix, not a bug, and closing one would have
 lost its shape.  And POSIX's export lists are empty until its first import, so a comparison that only loads it reads no names.
+## Session s553k (Opus agent, 2026-12-23, launched by the reviewing session s553) -- THE REVIEW CALENDAR: the standing reviews and measurements as one table with computed triggers, a tool, a guard, the session-start protocol and the instruments batch's template; nothing under `cl/`, `lib/`, `vendor/`, no generation
+
+**Built.**  `baselines/review-calendar.tsv` (39 rows: 33 computed, 6 `event` reminders), found by reading CLAUDE.md, REFERENCE,
+DECIDED, the memory notes, the notes of s550 .. s553 and the three method reviews; `tools/review-calendar.pl` (table, `--due`,
+`--check`, `--done`); `tools/t/review-calendar.t` on a fixture repository; the guard `Pl/t/review-calendar-01.t` (1.3 s);
+`docs/review-calendar.md`; `session-start.md` and `instruments-batch-template.md` in the briefs directory.
+
+**What it says of the tree of MAIN-READY-155**: 11 due of 33.  Eight rows are at twice their threshold or more and carry a
+`grace` to s554: the round's three legs and three worked samples (11 merges against 4) and the fresh draws of the two script
+kinds (9 and 8 sessions against 2).  The parser has changed 25,858 lines since its review (24,000).  Never dated in the
+records: an audit of `docs/not-supported.md`, one bench on a merged tip, a reading of the mechanism clusters.
+
+**Two traps met.**  `## s1262` is a batch named after a task, so a session heading has three digits.  A history row recorded in
+a batch's worktree names a sha the rebase left behind, so it is dated by the commit that brought the row in.
 
 ## Session s553a (Opus agent, 2026-12-22, launched by the reviewing session s553) -- the runtime scaling fix batch, part 1: an anchored `\G` tries pos() only (#6787), the pos() / each() side tables let abandoned entries go (#6786), the regex memos are bounded (#6791), the soak server runs the class; runtime only, no emission change, no generation bump
 

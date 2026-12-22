@@ -17,5 +17,6 @@ TAB-separated and may contain NUL bytes: read with `grep -a` or perl.
 | `perl-suite-run.tsv` | per-file verdict snapshot of perl's own `t/` (the companion suite) | `tools/run-perl-suite.pl` |
 | `perl-suite-expected.tsv`, `perl-suite-expected-rows.tsv` | registered expected divergences / diverging rows of the companion suite | `tools/run-perl-suite.pl` |
 | `perl-suite-fixture.tsv`, `perl-suite-timeouts.tsv` | fixture files and per-file timeout allowances of the companion suite | `tools/run-perl-suite.pl` |
+| `review-calendar.tsv` | the project's standing reviews and measurements, each with its trigger, threshold and last time (`docs/review-calendar.md`) | `tools/review-calendar.pl` |
 | `cpan-scoreboard.tsv`, `cpan-widen-scoreboard.tsv` | the CPAN board verdicts | `tools/cpan-scoreboard.pl` |
 | `cpan-board14-*.tsv`, `cpan-widen-causes-s323.tsv`, `perl-suite-run-s357.tsv`, `perl-suite-run-s365.tsv` | dated snapshots kept for attribution | (history) |

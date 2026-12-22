@@ -20,6 +20,13 @@ not-supported.md → only then probe.*
 - **The triage tools read the LIVE task store by default**, also in a git worktree (`PCLTriage::default_store`; `PCL_TASK_STORE` overrides, a machine without it reads the tree's copy).
 - **`duplicate_of` means the SAME bug**: 60 tasks have a keeper; 14 pairs where one fix may serve both are NOT duplicates and keep both numbers.
 - **`box-set`'s silence on a non-box has no reader that needs it, by reading**: `(undef, $x) = LIST` never reaches it -> #7070 (the run that would settle it is described there).
+## s553k (2026-12-23, Opus agent) -- the review calendar: what the project owes itself is computed, not remembered; tools, a baseline, docs and one guard file, no generation
+
+- **review calendar / what is due / standing reviews**: `baselines/review-calendar.tsv` (one row per standing review or measurement) read by `tools/review-calendar.pl`; the guard `Pl/t/review-calendar-01.t` fails when a row is at TWICE its threshold, strict on main, advisory in a worktree. -> `docs/review-calendar.md`.
+- **A trigger is data in the repository, never the clock**: sessions, merges, lines changed, a history table's newest row, a flagged mechanism cluster; what cannot be computed is an `event` reminder. -> there, "Why a trigger never reads the clock".
+- **"The current session"** = the highest three-digit sNNN of the session log's headings, DECIDED's headings and the `PAUSE-sNNN.md` files; **"a merge"** = a MAIN-READY number read from the commit subjects (complete from 100 to 155; DECIDED, the log and HISTORY have holes).
+- **A threshold is not raised to make the guard pass**: a late row is done or gets a `grace` with its reason from the reviewing session.  The layer thresholds are guesses from what the layers changed between their last two reviews. -> there, "The thresholds".
+- **How a session starts**: `briefs-and-rules-for-claude-subagents/session-start.md`; the per-session instruments batch: `instruments-batch-template.md` beside it.
 
 ## s553a (2026-12-22, Opus agent) -- the regex entry and what the runtime never let go: an anchored `\G` tries pos() only (#6787), the pos() / each() side tables are scrubbed (#6786), the regex memos are bounded (#6791), the soak server runs the class; runtime only, no generation bump
 

@@ -16,6 +16,7 @@ trees, gigabytes of it — and stays outside the repository.
 
 | File | What it is |
 |---|---|
+| `session-start.md`, `instruments-batch-template.md` | **How a session starts**: the steps in order, beginning with `tools/review-calendar.pl` (which standing review is due, `docs/review-calendar.md`), and the brief template of the ONE instruments batch every session launches first. |
 | `s473/COMMON.md` | **The rulebook.**  The rules every agent reads before its own brief: work only in your own worktree, keep a state file so you can be resumed, read `CLAUDE.md` first, never push or merge, how to file a task, every fix needs a test row that fails on the old code, baselines are edited row by row, where your records go, report the everyday number before and after. |
 | `sNNN/SHARED-BOX.md` | **The protocol of one session.**  Which batches are running, the commit they start from and its numbers, the merge order, and how they share one machine: one heavy run (gate, sweep, companion suite) at a time, how to wait for a turn, how a benchmark reserves a quiet box, what a batch re-runs after rebasing across another's merge.  The newest one is the template for the next session. |
 | `sNNN/<label>-prompt.md` | **A brief**: one batch of work — the tasks, the design as ruled, the order of the members, the bars it must pass, the form of the final report. |
