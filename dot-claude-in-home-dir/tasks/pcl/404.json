@@ -5,6 +5,8 @@
    "frequency" : "rare",
    "frequency_reason" : "stacked filetests written with parentheses (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : 404,
+   "mechanism" : "operand-grammar",
+   "mechanism_reason" : "filetest stacking through parentheses",
    "status" : "pending",
    "subject" : "SILENT WRONG: perl STACKS filetests through parentheses (`-e (-f $x)` == `-e -f $x`); PCL nests, so the value is wrong",
    "triage" : "in",

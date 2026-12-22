@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "the value of a glob assignment is seldom read; found by a probe",
    "id" : "7004",
+   "mechanism" : "glob-stash-model",
+   "mechanism_reason" : "glob assignment as a value is false",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): a glob assignment used as a VALUE is false -- `*{\"K::a\"} = sub { 1 } or die` dies (perl: the glob, true)",
    "triage" : "in",

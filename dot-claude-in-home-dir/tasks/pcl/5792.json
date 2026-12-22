@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "needs a -X handler that returns an overloaded object; found only by the closed-set read (shape chain of -X)",
    "id" : "5792",
+   "mechanism" : "overload-dispatch",
+   "mechanism_reason" : "-X result not truth-tested",
    "status" : "completed",
    "subject" : "SILENT WRONG (rare): a `-X` overload handler`s result is not truth-tested -- perl calls SvTRUE on it (S_try_amagic_ftest), so an object answer runs its `bool` handler; PCL returns it untouched",
    "triage" : "in",

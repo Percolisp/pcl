@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "the reviewing session, 2026-11-27: a symbolic dereference of a NUMBER held in a boxed lexical; no program in the board, everyday or Rosetta corpora is known to hold it (s543m closed the raw half, #5353)",
    "id" : 551,
+   "mechanism" : "referent-kind",
+   "mechanism_reason" : "number and reference to number are the same in a container",
    "status" : "pending",
    "subject" : "SILENT WRONG: A NUMERIC symbolic-ref name (`${$n}` with $n == 5 is $5) cannot be told from a hard ref in the box model: %p-hash-unbox-elem hands back the REFERENT box, so `\\42` out of a container is byte for byte `my $n = 42`",
    "triage" : "in",

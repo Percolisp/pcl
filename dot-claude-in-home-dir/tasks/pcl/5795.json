@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "needs a literal PPI could not terminate; seen with a Unicode bracket delimiter (ns-extra-paired-delimiters)",
    "id" : "5795",
+   "mechanism" : "location-caller-warnings",
+   "mechanism_reason" : "refusal shown as a Lisp backtrace",
    "status" : "pending",
    "subject" : "UNTIDY (rare): the refusal of a quote-like literal whose delimiters the compiler cannot read (ns-quote-delimiters) reaches the user as an SBCL `Unhandled simple-error` with a Lisp backtrace when the literal sits at file level -- an ordinary perl die prints one line",
    "triage" : "in",

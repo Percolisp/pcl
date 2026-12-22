@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 0904-Next-highest-int-from-digits; Rosetta: 0110-Bell-numbers, 0466-Fast-Fourier-transform (s543q)",
    "id" : 5468,
+   "mechanism" : "overload-dispatch",
+   "mechanism_reason" : "array operand reaches a handler as its first element",
    "status" : "completed",
    "subject" : "SILENT WRONG: a bare ARRAY operand of an OVERLOADED binary operator reaches the handler as its FIRST ELEMENT, not its count -- `@a - $obj` with @a = (7, 8, 9) hands 7 where perl hands 3, so under `use bigint` `@a - 1` (every literal an object) is $a[0] - 1; an empty array gives a wrong value too (Rosetta 0904)",
    "triage" : "in",

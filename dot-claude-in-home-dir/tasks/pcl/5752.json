@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "`chomp $x, $y` (perl chomps only $x) and `glob PAT || DEFAULT` are unusual spellings; chomp/chop/glob themselves are everyday words, so a fix is cheap insurance",
    "id" : "5752",
+   "mechanism" : "operand-grammar",
+   "mechanism_reason" : "builtin class wrong",
    "status" : "completed",
    "subject" : "SILENT WRONG (rare): four builtins have the wrong CLASS in PCL's table -- chomp / chop are named unaries in perl (toke.c UNI: `chomp $s, 2` is (chomp $s), 2) and PCL takes the comma; glob / getprotobynumber are LIST operators in perl (LOP: `glob \"*.x\" || \"d\"` is glob(\"*.x\" || \"d\")) and PCL stops before `||`; and `chmod` with no list dies \"invalid number of arguments\" (perl: 0)",
    "triage" : "in",

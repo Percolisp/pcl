@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "every first run of every program pays it",
    "id" : "6723",
+   "mechanism" : "decision",
+   "mechanism_reason" : "waiting for the exit build",
    "priority" : "low",
    "status" : "pending",
    "subject" : "DECISION (owner, speed): with the exit build in a forked worker (s552e) the program's process need not WAIT for it -- the prompt could return when the program ends and the fasl appear seconds later; it changes what \"run 2\" means for every instrument",

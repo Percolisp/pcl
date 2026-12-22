@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "`defined &NAME` of an imported sub: ordinary feature detection (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "3101",
+   "mechanism" : "glob-stash-model",
+   "mechanism_reason" : "defined &main::imported false",
    "status" : "completed",
    "subject" : "SILENT WRONG: `defined &main::NAME` is false for an IMPORTED sub (`use File::Spec::Functions; defined &main::canonpath` -- perl true, PCL false) although the call works",
    "triage" : "in",

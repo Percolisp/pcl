@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "needs two PCL processes with EQUAL pids in separate pid namespaces sharing one cache and compiling one entry at once (sandboxes, containers over one cache volume); an ordinary first run does not meet it (unconfined concurrent pair: no collision)",
    "id" : "5880",
+   "mechanism" : "module-loading",
+   "mechanism_reason" : "cache temp file named by pid",
    "status" : "pending",
    "subject" : "LOUD: two PCL processes in separate pid namespaces (bubblewrap sandboxes, containers) sharing one cache root collide on ONE cache temp file -- %p-cache-temp-path names it by pid and every sandbox is pid 2; seen once as an SBCL `failed AVER: (= (CODE-N-ENTRIES CODE) N-SIMPLE-FUNS)` at Digest::SHA's first fasl load (s544c, the confined Rosetta proof, 1212-SHA-1)",
    "triage" : "in",

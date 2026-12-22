@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "the largest cause of the CPAN-R sample: 33 files of 32 distributions differ ONLY by it (22 distributions for no other reason) (the Module::Starter template's `diag( \"Testing Foo $Foo::VERSION, Perl $], $^X\" )` in t/00-load.t)",
    "id" : 6140,
+   "mechanism" : "tap-layer",
+   "mechanism_reason" : "diag on STDOUT",
    "status" : "completed",
    "subject" : "HARNESS (a decision): PCL's Test::More writes `diag` (and every failure diagnostic) to STDOUT; perl's Test::Builder writes them to STDERR -- 32 of the CPAN-R sample's 73 differing distributions show it, 22 of them for no other reason",
    "triage" : "in",

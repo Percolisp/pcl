@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a regex after a paren-less user-sub call whose body holds `;` or `#` (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "2774",
+   "mechanism" : "ppi-lexing",
+   "mechanism_reason" : "slash after a user sub",
    "status" : "pending",
    "subject" : "LOUD residue (the user-sub half of PPI section 11): a regex after a USER sub whose body holds ; or # -- one /a;b # x/ dies Illegal division by zero (perl one(1)), args //, 2 drops; the builtin row (sin / 25 ; # / ; die, the silent one) is fixed at the source, s543f group BE (section 71)",
    "triage" : "in",

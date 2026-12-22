@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "found reducing Rosetta 0071-Arithmetic-evaluation, which reaches it only through #5460 (its \\G//gc is a comma operand that should be void); no program known to write a list-context \\G//gc on purpose",
    "id" : 5462,
+   "mechanism" : "match-state",
+   "mechanism_reason" : "/gc ignored by the anchored list match",
    "status" : "completed",
    "subject" : "SILENT WRONG: a LIST-context `\\G` match with /gc ignores the /c -- `@m = $s =~ /\\Ga/gc` and a FAILED `@m = $s =~ /\\Gq/gc` leave pos($s) undef where perl keeps it (at the last match's end / where it was); #2001 fixed the unanchored arm, the anchored \\G arm still always clears pos",
    "triage" : "in",

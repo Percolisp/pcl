@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "`ref(eval q{$fh})` with no variable in between (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : 5350,
+   "mechanism" : "eval-compile-scope",
+   "mechanism_reason" : "handle returned by an eval loses its kind",
    "status" : "completed",
    "subject" : "SILENT WRONG: `ref(eval q{$fh})` of a lexical filehandle is \"\" (perl GLOB); `my $g = eval q{$fh}; ref $g` is right",
    "triage" : "in",

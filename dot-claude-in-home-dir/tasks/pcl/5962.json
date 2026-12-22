@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "report formats are an old idiom; none of the 1,364 sample programs (Rosetta, pwc, pwcin) fails for it",
    "id" : "5962",
+   "mechanism" : "pack-sprintf-port",
+   "mechanism_reason" : "write with a format prints nothing silently",
    "status" : "pending",
    "subject" : "SILENT (a listed feature, shown silently): `write` with a `format` prints NOTHING, exit status 0, nothing on stderr -- perl prints the formatted line; rule 12 asks for ONE announcement on stderr (`PCL: format / write is not supported ...`) where the effect is dropped",
    "triage" : "in",

@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "needs more than 255 packages with a same-named sub in ONE file (generated code); separate files are fine",
    "id" : "6721",
+   "mechanism" : "size-limits",
+   "mechanism_reason" : "SBCL fun-name hashset overflow",
    "status" : "pending",
    "subject" : "LOUD (rare): one file defining a sub of the SAME name in more than 255 packages dies on its SECOND (compiled) run -- SBCL's compiler fun-name hashset overflows its probe length at 256 (plain SBCL 2.5.2 and 2.6.0 reproduce it with 300 same-named defuns in one compile-file)",
    "triage" : "in",

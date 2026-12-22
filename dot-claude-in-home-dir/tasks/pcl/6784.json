@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "the cost needs thousands of arguments in ONE sprintf / printf call (20,000: 1.1 s); the repeated-template spelling is rare in the corpora (a text scan: CPAN-D 2 files, PWC-A 1, Rosetta 6) and ordinary formatting passes a handful of arguments",
    "id" : 6784,
+   "mechanism" : "speed",
+   "mechanism_reason" : "sprintf nth",
    "priority" : "low",
    "status" : "pending",
    "subject" : "LOUD (time): `sprintf` / `printf` with N arguments is QUADRATIC in N -- p-sprintf keeps its arguments in a LIST and reads conversion i with `(nth i args)` (80,000 items in one sprintf: 15.9 s, perl 0.01 s; the scaling review s552s F5)",

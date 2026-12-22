@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "${^CHILD_ERROR_NATIVE} (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "5421",
+   "mechanism" : "magic-variables",
+   "mechanism_reason" : "${^CHILD_ERROR_NATIVE} never set",
    "status" : "pending",
    "subject" : "SILENT WRONG: `${^CHILD_ERROR_NATIVE}` is never set -- it reads undef after system / backticks / a pipe close / waitpid (perl: the native wait status, 1536 after `system(\"sh\", \"-c\", \"exit 6\")`)",
    "triage" : "in",

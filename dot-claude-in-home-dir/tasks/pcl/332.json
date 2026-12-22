@@ -5,6 +5,8 @@
    "frequency" : "rare",
    "frequency_reason" : "the declared_refs feature is experimental; loud, not silent",
    "id" : 332,
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "declared reference target",
    "status" : "completed",
    "subject" : "DECLARED REFERENCES: `my \\$x = \\$y` / `my \\($a, $b) = ...` are refused at transpile time (LOUD), and `\\my($a, $b) = (\\$p, \\$q)` dies at run time -- perl defines `my \\X` as `\\my X`: desugar it at the declaration (the owner's direction, s545); 193 rows of t/op/decl-refs.t.  Was: the parenthesized-ARRAY spellings `\\(@a) = LIST` (those are FIXED: five probes = perl, s545)",
    "triage" : "in",

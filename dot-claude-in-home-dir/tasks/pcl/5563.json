@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a replacement naming a group the pattern lacks is a program slip; found by s543u probing \\K without a group, no program known to hold it",
    "id" : 5563,
+   "mechanism" : "regex-translation",
+   "mechanism_reason" : "replacement names a missing group",
    "status" : "completed",
    "subject" : "CRASH: a template replacement naming a group past the pattern's (`s/ab/<$1>/`) was a Lisp error from cl-ppcre (\"Reference to non-existent register 1 in replacement string\", a backtrace); perl's $1 is undef there, the empty string -- FIXED in s543u",
    "triage" : "in",

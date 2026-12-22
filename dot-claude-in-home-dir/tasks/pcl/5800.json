@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "needs `local @array = LIST` AND a nested `local $array[N]` of the same array; neither the corpora nor the 8,910-file search of docs/local-known-differences.md shows the pair",
    "id" : "5800",
+   "mechanism" : "local-forms",
+   "mechanism_reason" : "element local under an array local restores nothing",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): `local $a[0]` inside a block of a sub that has itself `local @a = (LIST)` restores NOTHING -- after the inner block the element is empty (`local @ga = (\\$x); { local $ga[0] = \"tmp\"; } ref $ga[0]` is \"\" in PCL, SCALAR in perl; an array reference in the slot the same)",
    "triage" : "in",

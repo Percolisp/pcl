@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "`local $0;` with no value, then READING $0, is unusual; `local $0 = \"name\"` (the ordinary use: a process title) agrees",
    "id" : "5766",
+   "mechanism" : "local-forms",
+   "mechanism_reason" : "local $0 reads undef",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): `local $0;` reads undef inside the scope; perl reads \"\" (defined): setting the process name stringifies the localized value",
    "triage" : "in",

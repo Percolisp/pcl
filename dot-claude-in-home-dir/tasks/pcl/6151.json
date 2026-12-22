@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "a class written as `{ package Foo; ... }` whose method interpolates `$$self{k}` is everyday Perl (perlobj teaches both); the CPAN-R sample holds the shape (List-Gen t/listgen_lazy_haskell.t: `\"@$fac[0 .. 10]\"` in a `{ package ...; }` block)",
    "id" : 6151,
+   "mechanism" : "lexical-cell-identity",
+   "mechanism_reason" : "binder has no record in a package block",
    "status" : "completed",
    "subject" : "LOUD (the whole file, at compile time): inside a BLOCK or SUB BODY that switches package with a `package NAME;` statement, a STRING interpolating `$$ref{k}`, `$$ref[i]` or `@$ref[...]` dies `PCL internal: the binder holds no record of %ref ... the block-package requalifier cannot home it` -- e.g. `{ package Counter; sub label { my $self = shift; \"name=$$self{name}\" } }`",
    "triage" : "in",

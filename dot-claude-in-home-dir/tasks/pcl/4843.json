@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Text::CSV_PP uses %_ (board rows) (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "4843",
+   "mechanism" : "symbol-name-mapping",
+   "mechanism_reason" : "%_ is not forced to main",
    "status" : "completed",
    "subject" : "SILENT WRONG (pre-existing): `%_` in a `package Foo;` section is Foo's own hash; perl's `%_` (like `@_` / `$_`) is ALWAYS main's -- `local %_; $_{a} = 1` in Text::CSV_PP is invisible to the caller's filter sub (Text-CSV 91_csv_cb.t rows 26 + 45)",
    "triage" : "in",

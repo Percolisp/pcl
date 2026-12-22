@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "lock / reset / study / pipe / select / unlink with a following comma, a unary minus or an operator after a bareword handle are unusual spellings (pipe READER, WRITER and select(FH) themselves are ordinary and agree)",
    "id" : "5753",
+   "mechanism" : "operand-grammar",
+   "mechanism_reason" : "builtins without an arity entry",
    "status" : "completed",
    "subject" : "LOUD: six builtins have NO entry in PCL's arity tables (lock reset study unlink pipe select), so they parse as generic calls -- `study \"x\", 2` dies \"invalid number of arguments: 2\" (perl: named unary, (1, 2)), `-lock $s` dies \"Undefined subroutine &main::-lock\", `-reset` is the string \"-reset\", and a bareword handle of pipe / select followed by an operator is an undefined sub or an unbound variable",
    "triage" : "in",

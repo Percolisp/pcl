@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "namespace::clean reads namespace() only on its debugger path (`$^P & 0x01` with DB::sub defined); no write through it in the sample's closures",
    "id" : "6683",
+   "mechanism" : "glob-stash-model",
+   "mechanism_reason" : "namespace is a snapshot (one fix with #4204, not a duplicate)",
    "status" : "pending",
    "subject" : "LISTED (rare): Package::Stash->namespace is the package's stash VIEW -- a fresh copy at each call -- so a write through the hash it returns (`$stash->namespace->{x} = ...`, `delete` aside) is lost; perl returns the live symbol table",
    "triage" : "in",

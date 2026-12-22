@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "the truth value is right (both false); only a program that PRINTS or compares the value as a string sees it -- found by the s543ag class-change probe (k1 row e), no program we hold prints it",
    "id" : "5810",
+   "mechanism" : "builtin-answers",
+   "mechanism_reason" : "failing rmdir's value",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): a failing rmdir answers \"\" where perl answers 0 (`print \"[\", rmdir(\"/nope\"), \"]\"` prints [] , perl [0])",
    "triage" : "in",

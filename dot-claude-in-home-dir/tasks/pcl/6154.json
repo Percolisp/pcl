@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "THREE of the 136 CPAN-R distributions (2.2 %, a random draw) are refused by it -- docs/not-supported.md ns-form-above-64k says \"Revisit if: a real CPAN module produces such a form\"; that condition is met",
    "id" : 6154,
+   "mechanism" : "size-limits",
+   "mechanism_reason" : "64k form cap",
    "status" : "completed",
    "subject" : "LOUD (transpile time) and UNTIDY (an SBCL heap abort): the 64,000-char cap on ONE generated top-level form (ns-form-above-64k) refuses REAL CPAN modules -- 3 of 136 CPAN-R distributions: two ship a data table as ONE `my %h = ( ... )` literal (Parse-IASLog: 105k source chars, the form 77,196; Net-Domain-TLD: a ~1,900-line `my %tld_profile = (...)`, the form 70,433), one a `{ package X::ExprParser; ... }` block of ~500 lines (Text-Template-Compact, the form 69,324).  The listed entry's own REVISIT condition is met; its stated fix (split the run form) does not reach a single statement.  SECOND FACE, the same mechanism where the cap does not reach: ONE large SUB body is not capped, and its compile exhausts SBCL's heap with a raw `Heap exhausted, game over` (Digest-SHA-PurePerl: its eval'd unrolled hash rounds, all 19 files; 3 GB is not enough either).  THIRD FACE: a form UNDER the cap can exhaust the heap too (Time-Normalize t/ymd.t: a 19.7 KB test file whose largest emitted form is 30,480 chars)",
    "triage" : "in",

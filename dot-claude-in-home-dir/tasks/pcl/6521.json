@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "every IO::Socket object (IO::Socket::new stores ${*$sock}{'io_socket_timeout'}; ->accept makes one per connection): the soak corpus's server.pl, everyday/modules/IO-Select-Socket.pl, the Rosetta corpus's Chat-server and Distributed-programming programs",
    "id" : "6521",
+   "mechanism" : "speed",
+   "mechanism_reason" : "stash snapshot rebuilt",
    "status" : "completed",
    "subject" : "SOAK: every Symbol::gensym after a gensym'd glob had a slot used rebuilds package Symbol's whole stash snapshot -- O(n) per IO::Socket / IO::Handle object, O(n^2) over a run: a PCL server's throughput collapses within minutes (the soak's server.pl: 200 -> ~55 req/s at 150 s, 100 % CPU) and its heap grows",
    "triage" : "in",

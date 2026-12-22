@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 0478-Fibonacci-word (letter frequencies of a 24 M-character string: `$c{$_}++ for split //, $str`)",
    "id" : 5518,
+   "mechanism" : "size-limits",
+   "mechanism_reason" : "fixed heap",
    "status" : "pending",
    "subject" : "MEMORY: a program whose data needs more than SBCL's fixed 1 GB dynamic space dies \"Heap exhausted during garbage collection\" + an SBCL fatal-error dump where perl grows to what the machine has -- and a foreach over `split //, $str` costs PCL about 1.2-3x perl's memory, so a 9.2 M-character split already dies (perl 0.8 GB) (Rosetta 0478)",
    "triage" : "in",

@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 0557-Gapful-numbers (`$g .= do { ... last } for $start .. Inf`), 1291-Smallest-square-that-begins-with-n (`do { ... last if ... } for 1..Inf`), both with `use constant Inf => 1e10` / `10e12`",
    "id" : 5517,
+   "mechanism" : "speed",
+   "mechanism_reason" : "range materialised",
    "status" : "completed",
    "subject" : "LOUD / UNTIDY: a foreach over a RANGE is MATERIALIZED as a list in two spellings -- the statement MODIFIER `EXPR for A .. B` (any endpoints) and the block form whose end is a `use constant` (`for my $i (1 .. BIG)`) -- so the `for 1 .. Inf` + `last` idiom dies \"Out of memory during list extend\" with a raw Lisp backtrace; perl's foreach range is a counter (Rosetta 0557 1291)",
    "triage" : "in",

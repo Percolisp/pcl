@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "only a right side that writes its own target shows it (a swap chain, an assignment inside the RHS); no sample program holds it",
    "id" : 6241,
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "element target of OP= read before the right side",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): a compound assignment to an ARRAY ELEMENT or through substr / vec / pos reads its target BEFORE the right side runs -- `$a[0] += ($a[0] = 5)` perl 10 PCL 6; the substr xor-swap chain (perl #23207) perl BA PCL \"\\0A\"",
    "triage" : "in",

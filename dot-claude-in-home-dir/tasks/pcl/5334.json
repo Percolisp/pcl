@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "`local X if COND` as a sub's value (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "5334",
+   "mechanism" : "local-forms",
+   "mechanism_reason" : "conditional local as a tail",
    "status" : "completed",
    "subject" : "SILENT WRONG (rare): `local TARGET if COND` as a VALUED tail -- `sub f { local $g if $c }` returns no element in list context (perl: the localized variable when COND holds, the condition's value when it does not)",
    "triage" : "in",

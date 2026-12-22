@@ -5,6 +5,8 @@
    "description" : "FILED s553 (2026-12-22) by the reviewing session, from docs/method-review-s553.md section 2: the line was ruled in s550 (DECIDED: \"The two script samples are widened cheaply\") and nothing was built, because it lived only in a review.\n\nLABEL: tooling (the corpus recipe: tools/rosetta-corpus, tools/lib/PCLRosetta.pm; no compiler change).\n\nWHAT: (1) the admission of the Weekly Challenge samples refuses a program whose output names `$0` (1,087 refusals) -- start perl and PCL under one script name and admit them; (2) kind 2 (`pwcin`, the input scripts) ran every script with NO input -- feed each the example input its challenge page gives, to both sides.  Each is a NEW draw of its half A by the changed rule (the admitted set changes), so it is taken as a first run with its number written down before any diff is opened, and the old samples stay as they are for their history.\n\nNOT before the fresh draw of kind 3 (s553d) has been read: one sample question at a time.",
    "found_by" : "review (the third method review)",
    "id" : "6881",
+   "mechanism" : "tooling",
+   "mechanism_reason" : "sample widening",
    "status" : "pending",
    "subject" : "METHOD (a promise of the second method review that no task held, so it was lost): widen the two script samples cheaply -- admit the `$0` programs by starting both sides under ONE script name, and feed the input scripts the example inputs their challenges give (docs/method-review-s550.md 7.3; over 2,600 + 1,802 programs refused for those two reasons)",
    "triage" : "tooling"

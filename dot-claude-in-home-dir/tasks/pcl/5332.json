@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "`local %INC` (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "5332",
+   "mechanism" : "marker-hashes",
+   "mechanism_reason" : "local %INC binds a plain table",
    "status" : "completed",
    "subject" : "SILENT WRONG: `local %INC` binds a plain hash table -- a `require` inside the scope records nothing in it (`exists $INC{...}` false) and the module stays recorded after the scope (perl: the reverse)",
    "triage" : "in",

@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "reached only where perl itself dies (opendir on an open filehandle) (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "5122",
+   "mechanism" : "handle-layer",
+   "mechanism_reason" : "open dirhandle re-opened as a file",
    "status" : "completed",
    "subject" : "SILENT WRONG (safe direction): `opendir` on a variable holding an OPEN filehandle (and `open` on an open dirhandle) succeeds -- perl dies \"Cannot open $d as a dirhandle: it is already open as a filehandle\"",
    "triage" : "in",

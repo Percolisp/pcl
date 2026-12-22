@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "needs a call of a ruled-out builtin through a same-named sub; the one shipped instance is IO::Handle's ioctl method",
    "id" : "5809",
+   "mechanism" : "symbol-name-mapping",
+   "mechanism_reason" : "unimplemented builtin resolves to a user sub",
    "status" : "pending",
    "subject" : "UNTIDY CRASH (rare): a call of a RULED-OUT builtin (`ioctl`, `syscall`, the SysV IPC family, `chroot`, `dbmopen`) from a package that defines a sub of the same name -- also written `CORE::ioctl(...)` -- finds that sub: `IO::Handle->ioctl` recurses until the binding stack is exhausted (perl: undef)",
    "triage" : "in",

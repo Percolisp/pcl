@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "not measured yet: until the cause is known it cannot be called rare (COMMON.md ORDINARY OR RARE) -- the file is 100 lines of ordinary expressions",
    "id" : "5799",
+   "mechanism" : "size-limits",
+   "mechanism_reason" : "heap at compile of a long file form",
    "status" : "completed",
    "subject" : "LOUD (not yet sized): a FILE of 88 small top-level statements of the shape `@r = eval { (EXPR) }; print ...` exhausts SBCL`s heap under ./runpcl (`Heap exhausted during garbage collection`, ~950 MB allocated) -- either half of the file (44 statements) runs and prints every row",
    "triage" : "in",

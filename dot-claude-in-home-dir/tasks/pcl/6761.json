@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "rare by depth: real block nesting (s552p's population, 2,956 files) is p95 6, max 11 (Perl::Tidy::Formatter), and anonymous subs nest less than blocks; at 15 nested closures the analysis costs 0.28 s -- docs/scaling-review-s552.md Part 2",
    "id" : "6761",
+   "mechanism" : "speed",
+   "mechanism_reason" : "capture gate rescans",
    "priority" : "low",
    "status" : "pending",
    "subject" : "LOUD (time): VarAnnotator's closure-capture gate re-scans every nested anonymous sub's whole text once per captured name, at every enclosing statement and again in every nested analyze -- T cubic in closure nesting (nest-closure-vars 15 / 30 / 60: analyze 0.28 / 1.99 / 17.7 s, k 2.99)",

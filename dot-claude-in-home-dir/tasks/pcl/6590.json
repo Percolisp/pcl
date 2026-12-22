@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "ordinary by size: any large file, long sub body or large data set meets a super-linear phase",
    "id" : "6590",
+   "mechanism" : "design",
+   "mechanism_reason" : "scaling review",
    "priority" : "high",
    "status" : "completed",
    "subject" : "HIGH PRIORITY (the owner, s552): THE SCALING REVIEW, part 3 -- THE RUNTIME: a full review for memory and speed -- every data-size axis (strings, regexes, arrays, hashes, objects, calls, I/O) BESIDE PERL as the oracle of complexity, the memory-retention axes, sb-sprof on each flagged cell, a targeted read of cl/; label s552s",

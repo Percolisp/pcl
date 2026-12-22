@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "the reviewing session, 2026-11-28: no program of the Rosetta corpus, the everyday battery or the board is known to hold it; listed in docs/not-supported.md ns-regex-escapes' audit",
    "id" : "5562",
+   "mechanism" : "regex-translation",
+   "mechanism_reason" : "relative backreference",
    "status" : "completed",
    "subject" : "SILENT WRONG: a RELATIVE backreference `\\g{-1}` (`\\g{-N}`, `\\g-1`) never matches -- `\"aa\" =~ /(a)\\g{-1}/` is false (perl true); handed to cl-ppcre untranslated",
    "triage" : "in",

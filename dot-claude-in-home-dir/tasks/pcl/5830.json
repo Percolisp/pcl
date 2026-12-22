@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "confirmed by the reviewing session 2026-12-01: copying a scalar reference out of a list-filled array and then clearing / reusing the slot (a work queue, a table of output variables, `my @refs = \\($a, $b)`)",
    "id" : "5830",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "element holding a scalar reference written through",
    "status" : "completed",
    "subject" : "SILENT WRONG: an array element that holds a SCALAR reference put there by a list assignment, `map` or `push` is written THROUGH by a later store -- `my @b = (\\$x); my $b0 = $b[0]; $b[0] = \\$y;` changes $b0 (perl: $$b0 is still 1; PCL: SCALAR(0x1)), and `$b[0] = 7` makes $$b0 7",
    "triage" : "in",

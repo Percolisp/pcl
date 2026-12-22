@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "only fmin / fmax of a negative zero against a positive one; visible only through sprintf or 1/x",
    "id" : "5776",
+   "mechanism" : "shipped-module-surface",
+   "mechanism_reason" : "POSIX::fmin of signed zeros",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): POSIX::fmin / fmax of two zeros of OPPOSITE sign answer the SECOND argument; perl answers the FIRST -- fmin(-0.0, 0) is -0 in perl, 0 in PCL (since s543z: glibc's fmin / fmax called directly)",
    "triage" : "in",

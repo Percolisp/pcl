@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 1178-Reverse-a-string, 1342-Split-a-character-string-based-on-change, 1376-String-length",
    "id" : "2381",
+   "mechanism" : "regex-translation",
+   "mechanism_reason" : "\\X approximation",
    "status" : "completed",
    "subject" : "\\X is the legacy approximation (base + combining marks) since s496a, not UAX #29: a regional-indicator pair, a Hangul L+V syllable and an emoji ZWJ sequence are one cluster in perl and several in PCL",
    "triage" : "in",

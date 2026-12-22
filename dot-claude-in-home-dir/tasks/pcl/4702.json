@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "`*` after a list-operator sub read as a glob (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "4702",
+   "mechanism" : "ppi-lexing",
+   "mechanism_reason" : "* after a list operator is a glob",
    "status" : "pending",
    "subject" : "After a known sub with NO prototype (a list operator), `*` starts a GLOB argument in perl -- `L * 2, 7` is L(*2, 7) -- and PCL multiplies: `(L * 2, 7)` is (\"L(0)\"*2, 7) (silent wrong)",
    "triage" : "in",

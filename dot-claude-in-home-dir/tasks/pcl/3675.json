@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a reference assigned into a blessed scalar (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "3675",
+   "mechanism" : "referent-kind",
+   "mechanism_reason" : "class recorded on the scalar box shows through a later value",
    "status" : "pending",
    "subject" : "SILENT WRONG: after `bless \\$x`, a reference assigned INTO $x reports the referent's class (ref($x) = T, perl ARRAY) -- and a Tie::StdScalar subclass holding a ref reports the tie class (TS, perl HASH)",
    "triage" : "in",

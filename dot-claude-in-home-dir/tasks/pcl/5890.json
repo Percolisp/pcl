@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "fresh sample: pwc/02906 (`for (local $_ = 1; ...)`)",
    "id" : "5890",
+   "mechanism" : "local-forms",
+   "mechanism_reason" : "local in a C-style init",
    "status" : "completed",
    "subject" : "DROP: `for (local $_ = 1; COND; STEP) { ... }` -- a `local` in a C-style for's INIT is refused (\"local in this expression position is not supported (#3370)\"); perl runs it",
    "triage" : "in",

@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "one CPAN-R distribution, three rows of 122; the shape (a template engine evaluating perl text that yields non-ASCII) is not ordinary code",
    "id" : "6401",
+   "mechanism" : "unclear",
+   "mechanism_reason" : "mojibake not reduced",
    "status" : "pending",
    "subject" : "UNREDUCED (CPAN-R): Text-Template-Compact t/01_fromtext.t rows 20, 22, 32 -- a `${%evalperl \"...\" tmp}` template whose result is non-ASCII text prints mojibake (the file compiles since s550c, #6154 face 1b)",
    "triage" : "in",

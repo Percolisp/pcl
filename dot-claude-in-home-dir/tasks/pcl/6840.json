@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "introspection of the interpreter's own stashes, perl-version-dependent answers (UNIVERSAL::import is new in 5.39), and an isa question about a class nobody defined; no program of the walks or the samples meets one",
    "id" : "6840",
+   "mechanism" : "method-resolution",
+   "mechanism_reason" : "isa answers a class's own name before asking whether it exists",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): `Foo->isa('Foo')` on a package that does not exist answers 1 (perl ''); and the rest of perl's START-UP sub table vs PCL's (UNIVERSAL::import, utf8 / re / Internals / strict / Tie::Hash::NamedCapture gaps, ~60 PCL helpers visible in builtin::, subs PCL defines before any load)",
    "triage" : "in",

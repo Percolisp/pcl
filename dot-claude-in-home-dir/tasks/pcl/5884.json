@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "fresh sample: pwc/03615 (a filter written as `COND ? X : ()`, pushed)",
    "id" : "5884",
+   "mechanism" : "context-propagation",
+   "mechanism_reason" : "empty list from a ternary tail",
    "status" : "completed",
    "subject" : "SILENT WRONG: a call to a sub whose last statement is `COND ? X : ()` gives ONE element (undef) instead of the empty list when it stands inside a parenthesized list or as push's operand -- `my @k = (f(0))`, `push @a, f(0)`, `(f(0), \"z\")` (a bare `my @k = f(0)` is right)",
    "triage" : "in",

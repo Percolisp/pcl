@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "caller inside `sub Other::name` written in main: 11 CPAN-board rows (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "4941",
+   "mechanism" : "location-caller-warnings",
+   "mechanism_reason" : "caller package of a qualified sub",
    "status" : "completed",
    "subject" : "SILENT WRONG: caller inside `sub K::m {...}` written in package main reports package \"k\" (the lower-cased package of the NAME) where perl reports the compiling package \"main\"",
    "triage" : "in",

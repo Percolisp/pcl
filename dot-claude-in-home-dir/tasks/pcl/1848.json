@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "%+ with duplicate group names (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : 1848,
+   "mechanism" : "match-state",
+   "mechanism_reason" : "duplicate group name takes the last",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): `%+` with DUPLICATE group names answers the LAST defined group; perl answers the LEFTMOST defined one (`\"ab\" =~ /(?<l>a)(?<l>b)/` -> $+{l} is `b`, perl `a`); `%-` is right",
    "triage" : "in",

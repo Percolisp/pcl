@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "no `undef $fh if` / `$fh = undef if|unless` statement in lib/, cpan-tests/, everyday/ or the Rosetta corpus (grep, 2026-11-27); a tail drop under a modifier and a write through `$_[0]` are unusual spellings, known from probes only",
    "id" : "5412",
+   "mechanism" : "lifetime-without-refcounts",
+   "mechanism_reason" : "drop flush under a modifier",
    "status" : "pending",
    "subject" : "SILENT WRONG: the drop flush's residue after s543m -- `undef $fh if C;` / `$fh = undef unless C;` / `%h = () if C;` (a modifier on the scalar / clear shapes), a sub TAIL drop with a modifier (`sub d { delete $t{fh} if 1 }`), and `$_[0] = undef;` on a caller's variable holding the handle: not flushed (perl writes it out)",
    "triage" : "in",

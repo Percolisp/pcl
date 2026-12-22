@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "2 of 136 CPAN-R distributions, one file each; Module-Locate fails ONLY for this (a listed-only distribution), List-Gen has other causes too.  Walking a stash to ask whether a package or a sub is loaded is what plugin loaders and `is_loaded` helpers do: re-read at the dependency sample",
    "id" : "6311",
+   "mechanism" : "glob-stash-model",
+   "mechanism_reason" : "stash walk",
    "status" : "completed",
    "subject" : "LISTED AS DEFERRED, RE-OPENED on the owner`s word (2026-12-12): two CPAN-R files walk the symbol table and differ (ns-live-stash-hashes) -- Module-Locate t/04isloaded.t (a stash walk through %main::; \"a stash value is a glob\") and List-Gen t/04-load.t (keys %main:: and *{\"main::$_\"}{CODE}); WHAT EXACTLY differs is not measured",
    "triage" : "in",

@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "`if (@_ != 2)`, `if (@ARGV < 1)` and `for (my $i = 0; $i < @a; $i++)` are everyday Perl; the C-style loop pays it once per iteration",
    "id" : "5774",
+   "mechanism" : "speed",
+   "mechanism_reason" : "array operand in a comparison",
    "status" : "pending",
    "subject" : "PERF: an ARRAY as an operand of a numeric comparison (`@_ != 2`, `@a != 2`, `$i < @a`) takes the operator's overload slow path -- ~+27 ns a comparison in a loop, ~+45 ns for `@_ != N` in a sub (`scalar(@a)` takes the inline fast path)",
    "triage" : "in",

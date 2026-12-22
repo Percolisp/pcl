@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a do-FILE'd configuration file ends in data, not in sub definitions; a module ends in `1;` before or after its subs and is read by require (right since s552c #6622)",
    "id" : "6688",
+   "mechanism" : "eval-compile-scope",
+   "mechanism_reason" : "tail value of an eval text with a package region",
    "status" : "pending",
    "subject" : "LISTED (rare): `do FILE` / `eval STRING` of a text with a `package NAME;` statement whose run-time statements are followed by a named sub answers undef in scalar context -- `eval \"package Q1;\\nmy \\$x = 5;\\nsub a { 1 }\\n\"`: perl 5, PCL undef (the named sub in the package region stays in the unit's top forms and is read as the tail)",
    "triage" : "in",

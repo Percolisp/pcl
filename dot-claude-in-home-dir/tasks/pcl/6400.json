@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a space between a sigil cast and its block / scalar is an unusual spelling; one module of the 135-distribution sample",
    "id" : "6400",
+   "mechanism" : "ppi-lexing",
+   "mechanism_reason" : "spaced % cast after a term-expecting word",
    "status" : "pending",
    "subject" : "PPI (rule 13): a SPACED `%` / `@` cast before `{` or `$` is lexed as an OPERATOR after a term-expecting word -- `values % { $h->{a} }`, `keys % $h` (Net-Domain-TLD 01_ini.t: (p-% (p-values) ...), a Lisp backtrace)",
    "triage" : "in",

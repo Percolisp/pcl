@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "sub-second timeouts with Time::HiRes::alarm appear in network / IPC code; most programs use CORE alarm with whole seconds",
    "id" : "5778",
+   "mechanism" : "shipped-module-surface",
+   "mechanism_reason" : "Time::HiRes::alarm",
    "status" : "pending",
    "subject" : "LOUD (rare): Time::HiRes::alarm is absent -- `Time::HiRes::alarm(0.25)` dies \"Undefined subroutine &Time::HiRes::alarm\" (perl: a fractional alarm); docs/not-supported.md ns-hires-timers lists ualarm / setitimer / getitimer but not alarm, and d_alarm answers 1",
    "triage" : "in",

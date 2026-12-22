@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "ordinary by size but small: every file pays it, p95 about 0 s; the largest files 1-3 s together (perl-tests/signatures.t 2.7 s, B/Deparse.pm 1.1 s, lib/POSIX.pm 0.3 s); pdq_steps p95 51,120 corpus / 915 CPAN-D, max 572,718; eval_steps max 284,402 (signatures.t), 1,672 outside perl's tests",
    "id" : "6743",
+   "mechanism" : "speed",
+   "mechanism_reason" : "walk-back readers of the site's state",
    "priority" : "medium",
    "status" : "pending",
    "subject" : "LOUD (memory / time): \"what is in effect at this site\" is answered by SEVEN walk-back readers (4 package walkers, PPI presumed_features at every string eval, _postderef_qq_active_for per string) -- each O(position) per site, quadratic per block; ONE resolver over the regions machinery (Parser.pm *_regions_of) replaces them",

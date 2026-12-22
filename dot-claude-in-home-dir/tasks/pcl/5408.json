@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "measured: no real program clears a container of handle-holding objects (grep census of the 30 board dists + Rosetta + everyday, 2026-11-27: the one hit, HTTP-Tiny t/Util.pm, clears direct handles = #5354)",
    "id" : "5408",
+   "mechanism" : "lifetime-without-refcounts",
+   "mechanism_reason" : "drop flush in a cleared container",
    "status" : "pending",
    "subject" : "SILENT WRONG: a handle ONE level inside an element of a CLEARED container (`%h = (o => { fh => $fh }); %h = ();`, `@objs = ();` of handle-holding objects) is not flushed, although `undef $obj;` reaches one level (perl writes it out at the clear)",
    "triage" : "in",

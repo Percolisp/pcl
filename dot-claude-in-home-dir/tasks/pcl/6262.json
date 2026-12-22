@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "loud; `open3($in, $out, undef, ...)` (STDERR merged into STDOUT) is the documented IPC::Open3 call and core Test::Harness uses it; set by the reviewing session, s550",
    "id" : "6262",
+   "mechanism" : "handle-layer",
+   "mechanism_reason" : "open's form decided at compile time",
    "status" : "completed",
    "subject" : "LOUD (open): `open FH, MODE, LIST` with an EMPTY list at run time is a three-argument open with no path (ENOENT) -- perl takes it as the two-argument form; IPC::Open3's merged STDERR (`open3($in, $out, undef, ...)`) fails in the child with `open3: open(GLOB(0x7), >&STDOUT) failed` and the child's STDERR is not merged",
    "triage" : "in",

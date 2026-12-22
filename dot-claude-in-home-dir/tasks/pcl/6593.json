@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "a counter or accumulator that starts at a literal and is changed by literals a few hundred times in one sub or file (`$n++` x N, `$s += 5` x N): 100 statements cost about 2 s, 200 about 12-25 s, 400 time out",
    "id" : "6593",
+   "mechanism" : "size-limits",
+   "mechanism_reason" : "SBCL compile time on a raw literal chain",
    "priority" : "high",
    "status" : "pending",
    "subject" : "LOUD (memory / time): SBCL`s compile time EXPLODES on a RAW lexical that starts at a LITERAL and is assigned literal-derived values many times -- `my $s = 0;` then 200 x `$s += N;` or 400 x `$s++;` takes 12-26 s, 400 x `$s += N;` in a loop over 120 s; the same in hand-written Lisp (SBCL 2.6.0: 200 x `(setq s (+ s K))` after `(let ((s 0))` = 43 s); fast when the start OR the addend is not a literal, and with PCL_OPT=none",

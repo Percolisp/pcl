@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 0243-Common-sorted-list, 0808-Ludic-numbers, 0887-N-body-problem",
    "id" : 5466,
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "slice under a modifying operator",
    "status" : "completed",
    "subject" : "SILENT WRONG: a SLICE as the operand of a modifying scalar operator does nothing -- `@h{@keys}++`, `@h{LIST} += N` and `undef @h{LIST}` create no key (perl vivifies every key of the slice and acts on the LAST one), `@a[0,2]++` leaves @a alone; the emission is `(p-post++ (p-hslice %h @k))` / `(p-undef (p-hslice ...))`, a modify of the rvalue slice (Rosetta 0243, 0808)",
    "triage" : "in",

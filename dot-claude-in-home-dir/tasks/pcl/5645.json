@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a non-ASCII variable name interpolated inside a string-eval text (non-ASCII identifiers are themselves rare in real code; inside an eval text and interpolated, rarer)",
    "id" : "5645",
+   "mechanism" : "eval-compile-scope",
+   "mechanism_reason" : "name regime of an eval text",
    "status" : "completed",
    "subject" : "SILENT WRONG (rare): a non-ASCII variable name interpolated inside a string-eval TEXT is not read as a name when the site says `use utf8` -- `eval q{ my $ü = 7; \"u=$ü\" }` gives `u=$ü` (perl `u=7`); rows 2 4 5 are a REGRESSION of s543y member 2 (#5470): the eval unit takes its identifier regime from its own text, not from its site",
    "triage" : "in",

@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "an interpolated stash element (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : 3635,
+   "mechanism" : "interpolation-scan",
+   "mechanism_reason" : "interpolated stash element",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): an interpolated stash element \"$Foo::{x}\" reads \"\" (perl: the glob *Foo::x) -- the interpolation scanner does not reach the stash-element lowering the code path uses",
    "triage" : "in",

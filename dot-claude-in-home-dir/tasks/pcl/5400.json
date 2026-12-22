@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a glob-slot builtin given an explicit call `f()` (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "5400",
+   "mechanism" : "bareword-resolution",
+   "mechanism_reason" : "explicit call in a handle slot read as a bareword handle",
    "status" : "pending",
    "subject" : "SILENT WRONG: a glob-slot builtin whose operand is an explicit CALL `NAME()` reads the bareword handle NAME -- `fileno(f())`, `readline(f())`, `tell(f())`, `select(f())` (perl calls f)",
    "triage" : "in",

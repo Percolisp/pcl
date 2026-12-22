@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a symbolic handle name read back with `defined *{NAME}` (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "5081",
+   "mechanism" : "glob-stash-model",
+   "mechanism_reason" : "symbolic open creates no glob",
    "status" : "completed",
    "subject" : "SILENT WRONG: `select NAME` / `open(NAME, ...)` through a SYMBOLIC name do not create the glob that `defined *{NAME}` reads -- op/fh.t rows 3 and 7 (exposed by #4301's glob-exists rule)",
    "triage" : "in",

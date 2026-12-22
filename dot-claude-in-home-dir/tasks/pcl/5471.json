@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 1480-Type-detection",
    "id" : 5471,
+   "mechanism" : "referent-kind",
+   "mechanism_reason" : "reference held by a package scalar",
    "status" : "completed",
    "subject" : "SILENT WRONG: `ref(\\$s)` is SCALAR where perl says REF when the PACKAGE scalar $s holds a reference to a NAMED array or hash (`$s = \\%h; ref(\\$s)`); a `my` scalar, an anonymous `{}` / `[]`, or `\\$x` are right (Rosetta 1480)",
    "triage" : "in",

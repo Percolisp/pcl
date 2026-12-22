@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "needs a class with `fallback => 1`, a `\"\"` handler, NO `neg` and NO `-` handler, and a unary minus applied to its object; with a `-` handler the dispatcher substitutes it (#5761, fixed), with `0+` the number is negated.  One probe row; not seen in the Rosetta corpus or the everyday battery (both ran clean through s543af's exposure measurement)",
    "id" : "5794",
+   "mechanism" : "overload-dispatch",
+   "mechanism_reason" : "negation through a string conversion",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare, pre-existing): `-$o` on an object whose class has `fallback => 1` and a `\"\"` handler but neither `neg` nor `-` answers 0 -- perl negates the STRING (`-F1(3)`: the default operation runs on the stringified object, and unary minus on a non-numeric string prepends `-`)",
    "triage" : "in",

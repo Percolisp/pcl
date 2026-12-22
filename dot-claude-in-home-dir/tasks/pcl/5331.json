@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a localized element returned as a list by the same sub (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "5331",
+   "mechanism" : "local-forms",
+   "mechanism_reason" : "localized element is a raw NIL",
    "status" : "completed",
    "subject" : "SILENT WRONG: a localized ELEMENT's fresh value is a raw NIL, which a sub's list return reads as NO element -- `sub f { local $h{k} }` / `sub g { local $h{k}; $h{k} }` / `local $a[0]; $a[0]` return () in list context (perl one undef)",
    "triage" : "in",

@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "found by s543y member 2 probes only; an unusual spelling (a name followed by `::` and text)",
    "id" : 5640,
+   "mechanism" : "interpolation-scan",
+   "mechanism_reason" : "dangling :: after a name",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): an interpolated name followed by a dangling `::` reads the variable WITHOUT the colons -- `my $x = 5; print \"$x::.|\"` prints `5.|`, perl prints `.|` (it reads the package variable `$x::`)",
    "triage" : "in",

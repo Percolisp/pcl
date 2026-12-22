@@ -6,6 +6,8 @@
    "found_by" : "s553x",
    "frequency" : "n/a",
    "id" : "6990",
+   "mechanism" : "tooling",
+   "mechanism_reason" : "sample staging",
    "status" : "pending",
    "subject" : "corpus tooling: a root-layout pure-Perl distribution is refused `needs-build` though a static staging rule could put it under lib/ (kinds 4 and 5)",
    "triage" : "tooling",

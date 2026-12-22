@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "known only from a probe: deleting a sub from a stash and then redefining the same name by a string eval; the namespace::clean-style deletes in modules we hold are not followed by a redefinition",
    "id" : "6540",
+   "mechanism" : "glob-stash-model",
+   "mechanism_reason" : "call sites bind the symbol, not the deleted glob",
    "status" : "pending",
    "subject" : "SILENT (rare): after `delete $Pkg::{f}`, an `eval q{sub f {...}}` redefinition is reached by calls compiled BEFORE the delete; perl keeps calling the old body (the eval makes a new glob) -- main = s551c tree",
    "triage" : "in",

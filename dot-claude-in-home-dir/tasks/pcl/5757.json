@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "`my @k = (keys %h || ())` / `values %h || ...` / `(sort ...) || ...` in list context: `||` imposes SCALAR context on its left operand (perlop), so perl gives the count; ordinary defensive code writes `keys %h || 0`",
    "id" : "5757",
+   "mechanism" : "context-propagation",
+   "mechanism_reason" : "left operand of ",
    "status" : "completed",
    "subject" : "SILENT WRONG: the LEFT operand of `||` / `//` is evaluated in LIST context when the expression is in list context -- `my @k = (keys %h || 9)` gives the keys (perl: the count, scalar context)",
    "triage" : "in",

@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "only code that lists a whole stash and compares the set; met in Package-Stash's own test, in no sample program",
    "id" : "6694",
+   "mechanism" : "glob-stash-model",
+   "mechanism_reason" : "no BEGIN key in the stash",
    "status" : "pending",
    "subject" : "LISTED (rare): the stash view lists no `BEGIN` key -- perl's `keys %P::` holds BEGIN for a package with a BEGIN block (or a `use` inside it); Package::Stash's list_all_symbols differs; Package-Stash's own t/basic.t row 120",
    "triage" : "in",

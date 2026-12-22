@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a mistake that works in perl by accident (a stemmer writes its vowel set that way)",
    "id" : "6978",
+   "mechanism" : "regex-translation",
+   "mechanism_reason" : "qr interpolated in a class",
    "status" : "pending",
    "subject" : "SILENT WRONG: a qr// object (or its text) interpolated INSIDE a bracketed class -- `my $V = qr/abc/; /[$V]/` -- matches the wrong characters: perl reads the class `[(?^:abc)]` literally",
    "triage" : "in",

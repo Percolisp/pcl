@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "explain is common in tests (a text scan: CPAN-D 2,137 files / 3,489 sites, CPAN-R 31 / 57) but on small structures, and mostly on the failure path (`diag explain`); the cost needs thousands of references in one dump (40,000: 2.5 s)",
    "id" : 6790,
+   "mechanism" : "speed",
+   "mechanism_reason" : "explain alist",
    "priority" : "low",
    "status" : "pending",
    "subject" : "LOUD (time): Test::More's `explain` (cl/pcl-test.lisp's Dumper) keeps the references it has printed in an ALIST and looks each new one up in it -- QUADRATIC in the references of the structure (40,000 hash refs 2.5 s, perl 0.26 s) (the scaling review s552s F12)",

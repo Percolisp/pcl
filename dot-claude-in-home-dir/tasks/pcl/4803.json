@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a tied scalar holding a reference, returned from a sub (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "4803",
+   "mechanism" : "tie-dispatch",
+   "mechanism_reason" : "reference held by a tied scalar lost on return",
    "status" : "pending",
    "subject" : "SILENT WRONG: a TIED scalar holding a REFERENCE, returned from a sub or eval frame, loses its reference-ness: `sub f { $tr } my $x = f(); ref $x` is \"\" (perl ARRAY / the class)",
    "triage" : "in",

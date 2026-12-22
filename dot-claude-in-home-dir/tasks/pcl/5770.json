@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "ref() of a reference TO a tied scalar, with a FETCH whose side effect is visible or a value that is itself a reference; no board dist or everyday program takes \\$tied and asks its ref",
    "id" : "5770",
+   "mechanism" : "tie-dispatch",
+   "mechanism_reason" : "ref of a tied scalar fetches",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): `ref(\\$t)` of a TIED scalar FETCHes (perl never does) and answers SCALAR where perl answers from the tied SV's cached value (REF after an `open($t, ...)` stored a handle); `open($t, ...)` + a read FETCH 3 times (perl 2)",
    "triage" : "in",

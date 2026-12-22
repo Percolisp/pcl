@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "no Rosetta program, no board dist, nothing under lib/ / everyday/ overloads `qr` (the grep hits in ~/.cpan/build are hash keys named qr, not overload keys)",
    "id" : 5542,
+   "mechanism" : "overload-dispatch",
+   "mechanism_reason" : "qr key never dispatched",
    "status" : "pending",
    "subject" : "SILENT WRONG: the `qr` overload key is never dispatched -- `$str =~ $obj` (and an interpolated `/$obj/`) matches against the object's STRING where perl matches the regex the class's `qr` handler returns",
    "triage" : "in",

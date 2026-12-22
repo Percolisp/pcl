@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "a sampled program (CPAN-R Digest-SHA-PurePerl) reaches it; `local *FH = shift` is the classic pre-lexical-handle idiom for a sub taking a handle, and the caller naming its own handle FH is common",
    "id" : "6402",
+   "mechanism" : "local-forms",
+   "mechanism_reason" : "local *FH of itself",
    "status" : "completed",
    "subject" : "SILENT WRONG: `local *FH = shift` (or `= $_[0]`) when the argument IS `*FH` -- the handle is lost: `sub rd { local *FH = shift; <FH> } open(FH, ...); rd(*FH)` reads nothing (perl: the first line); a different glob (`rd(*G)`) works.  Digest::SHA::PurePerl's _istext does exactly this, so its `addfile($f, \"U\")` sees `-T FH` false and skips the universal-newline translation (CPAN-R Digest-SHA-PurePerl t/methods.t row 6)",
    "triage" : "in",

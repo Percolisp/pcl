@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a REF to a REF stored in an array and copied out before the double deref; no instance known",
    "id" : "5844",
+   "mechanism" : "referent-kind",
+   "mechanism_reason" : "copy of a ref-to-ref element",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): a COPY of a ref-to-ref taken out of an array element derefs wrongly -- `my @a = (\\\\$x); my $r = $a[0]; print $$$r` prints a number glued to REF(0x..) (perl: 1); also after `$c[0] = \\\\$x`",
    "triage" : "in",

@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "by the slope: one slot per distinct package variable (or promoted file lexical) the compiled code assigns, about 3,530 available past the core's own 568; a Moo class alone takes 398, a partial Mojo::UserAgent load 1,629, core IO::Socket::INET + HTTP::Tiny + Test::More 502; any large dependency stack (Mojolicious, and the stacks the CPAN-D kind samples) reaches it, small programs never",
    "id" : 6704,
+   "mechanism" : "size-limits",
+   "mechanism_reason" : "thread-local slots",
    "status" : "completed",
    "subject" : "SIZE LIMIT of the default build: a program whose compiled code touches about 3,500 distinct package variables HALTS the Lisp image (\"Thread local storage exhausted\", a 34-line C backtrace, exit 1, no END) -- every package scalar / array / hash cell the emitted code tests with `boundp` takes one of SBCL's 4,096 thread-local slots for good; Mojolicious reaches it",
    "triage" : "in",

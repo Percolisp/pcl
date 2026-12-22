@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "a stash read as Class::Inspector and plugin loaders do it (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : 3695,
+   "mechanism" : "glob-stash-model",
+   "mechanism_reason" : "stash view lists lexicals",
    "status" : "completed",
    "subject" : "SILENT WRONG (stash view, s522b / MAIN-READY-40): `keys %Pkg::` lists the names of LEXICALS (`my ($ok, $reason)` inside a sub => keys `f ok reason`; perl `f`; the -39 tree `f`) -- HTTP-Tiny 001_api.t #2 \"No unexpected subroutines defined\" fails since -40 with `# Found: ok` (there even `*{\"HTTP::Tiny::ok\"}{CODE}` is true)",
    "triage" : "in",

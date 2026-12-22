@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 0190-Centroid-of-a-set-of-N-dimensional-point",
    "id" : 5464,
+   "mechanism" : "context-propagation",
+   "mechanism_reason" : "slice as the right side of an element OP=",
    "status" : "completed",
    "subject" : "SILENT WRONG: `+=` / `-=` on an ELEMENT (`$a[i]`, `$h{k}`) whose right side is a SLICE adds the slice's COUNT -- `$C[0] += @v[1]` adds 1 where perl adds the element (`$s += @v[1]` on a scalar is right); the emission is `(p-incf (p-aref @C 0) (p-aslice @v 1))` without the scalar wrapper (Rosetta 0190)",
    "triage" : "in",

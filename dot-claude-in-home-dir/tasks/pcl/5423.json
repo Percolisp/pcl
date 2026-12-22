@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "reached only where perl itself dies (a reference as a dup-open's source) (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "5423",
+   "mechanism" : "handle-layer",
+   "mechanism_reason" : "reference as a dup-open source",
    "status" : "pending",
    "subject" : "SILENT WRONG (safe direction): a REFERENCE as a dup-open's source -- `open($d, \">&\", [1])` / `open($d, \">&\", \\\"x\")` -- succeeds in PCL (the second with a stray CL `warning: Unsupported in-memory open mode: >&`); perl dies \"Can't use an undefined value as filehandle reference\" / \"Bad filehandle: x\"",
    "triage" : "in",

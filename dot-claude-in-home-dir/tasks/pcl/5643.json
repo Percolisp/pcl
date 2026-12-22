@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "no program of the Rosetta corpus, the everyday battery or the CPAN board's libraries calls them (grepped s543y)",
    "id" : 5643,
+   "mechanism" : "shipped-module-surface",
+   "mechanism_reason" : "charnames run-time functions",
    "status" : "pending",
    "subject" : "LOUD (rare): the run-time charnames functions `charnames::viacode` / `vianame` / `string_vianame` die by name (lib/charnames.pm) -- perl's own module cannot load (unicore/Name.pl is one 1.3M-char top-level form, past the 64k limit); they answered empty / 0 before s543y",
    "triage" : "in",

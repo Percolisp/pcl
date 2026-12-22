@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "an array reference printed by a `%s` of a debug / error message (`die sprintf(\"bad value %s\", $x)`) needs nothing unusual; not counted over the corpora",
    "id" : "6921",
+   "mechanism" : "builtin-answers",
+   "mechanism_reason" : "sprintf spreads an array reference",
    "priority" : "medium",
    "status" : "pending",
    "subject" : "SILENT WRONG: `sprintf(\"%s\", $aref)` SPREADS an unblessed ARRAY REFERENCE -- `sprintf(\"%s %s\", [7, 8], \"x\")` is `7 8` where perl prints `ARRAY(0x...) x` -- and a bare %h argument is NOT spread (`sprintf(\"%s=%s\", %h)` is `HASH(0x1)=`, perl `k=v`); `printf` is right in both",

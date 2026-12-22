@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 0294-Countdown, 0119-Bifid-cipher",
    "id" : 5502,
+   "mechanism" : "sub-value-model",
+   "mechanism_reason" : "builtin::indexed absent",
    "status" : "completed",
    "subject" : "LOUD: `builtin::indexed` (perl 5.36+, stable in 5.40) is not implemented -- `use builtin 'indexed'` imports nothing (a name the runtime lacks is skipped silently) and the first `indexed(LIST)` dies \"Undefined subroutine &main::indexed\" (Rosetta 0294 0119)",
    "triage" : "in",

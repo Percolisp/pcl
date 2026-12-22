@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a unary minus on a bareword constant that only a computed BEGIN glob install defines: no sample program meets it",
    "id" : "6698",
+   "mechanism" : "bareword-resolution",
+   "mechanism_reason" : "-WORD of a sub installed at BEGIN",
    "status" : "pending",
    "subject" : "`-WORD` where WORD names a sub only a BEGIN-time glob install defines (no table sees it) is the string \"-WORD\" even under `use strict`; perl negates the call (`-Num` with `*{\"main::$n\"} = sub () { 40 }` gives -40)",
    "triage" : "in",

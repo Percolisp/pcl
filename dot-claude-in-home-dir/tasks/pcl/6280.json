@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "needs code without `use strict` that names an UNDEFINED bareword equal to the last part of a qualified sub or constant declared in the same file; under strict perl itself dies at compile time (Bareword not allowed)",
    "id" : "6280",
+   "mechanism" : "symbol-name-mapping",
+   "mechanism_reason" : "bare name gets the zero-arg record in every package",
    "status" : "pending",
    "subject" : "LOUD (no strict only): a sub declared by a QUALIFIED name (`sub Foo::BAR () { 5 }`, `use constant Foo::BAR => 5`) gives its BARE name the zero-arg record in EVERY package -- a bareword `BAR` in main is compiled as a call of main::BAR and dies `Undefined subroutine &main::BAR`, where perl (no strict) reads the string \"BAR\"",
    "triage" : "in",

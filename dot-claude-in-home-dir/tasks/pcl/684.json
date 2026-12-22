@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "two sample faces in two kinds (pwcin/00679; cpanr String-Prettify via the RCS-keyword $VERSION idiom at a module`s file scope), both silent",
    "id" : 684,
+   "mechanism" : "match-state",
+   "mechanism_reason" : "match variables not block-scoped",
    "status" : "completed",
    "subject" : "Match variables are BLOCK-scoped in perl -- leaving the enclosing block RESTORES $&/$1/../%+ to the pre-block match; PCL keeps last-successful globally (visible after every while-//g loop)",
    "triage" : "in",

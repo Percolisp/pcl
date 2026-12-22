@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a `my` and an `our` of the same name plus a qualified read in one block (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "5404",
+   "mechanism" : "lexical-cell-identity",
+   "mechanism_reason" : "qualified name reads the shadowing lexical",
    "status" : "pending",
    "subject" : "SILENT WRONG: in a file-level `{ package Q9; our $w9 = 1; my $w9 = 4; ... }` the qualified `$Q9::w9` reads the LEXICAL (perl 1, PCL 4)",
    "triage" : "in",

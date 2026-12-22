@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "an output handle dropped by clearing its container: objects that hold a log handle (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : 5354,
+   "mechanism" : "lifetime-without-refcounts",
+   "mechanism_reason" : "drop flush of cleared containers",
    "status" : "completed",
    "subject" : "SILENT WRONG: a container cleared or shrunk (`%h = ()`, `undef %h`, `$h{fh} = undef`, `$a[0] = undef`, `splice`, `pop`) or a sub-tail `delete $h{fh}` drops an escaped output handle without writing it out -- the drop flush covers `undef $x` / a void `delete` only",
    "triage" : "in",

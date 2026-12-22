@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "ordinary by size: every `my` name (any depth) pays (named subs of the file) x (statements after it in its block); promo_work over 2,956 files: see docs/scaling-review-s552.md section 3; real faces: B/Deparse.pm 9 s of 29 s, Perl::Tidy::Formatter TIMEOUT at 120 s (98 s predicted for this function alone)",
    "id" : "6741",
+   "mechanism" : "speed",
+   "mechanism_reason" : "promotion cubic",
    "priority" : "high",
    "status" : "completed",
    "subject" : "LOUD (memory / time): the file-lexical promotion is CUBIC -- Parser2::_promote_captured tests every named sub against every later statement (_elem_within parent walk, PPI overloaded ==) for EVERY `my` name of the file: B/Deparse.pm 9 s of 29 s, Perl::Tidy::Formatter TIMEOUT at 120 s",

@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a qualified spelling of a package variable that also has a same-named lexical in scope: the braced form inside a shadowing closure, or `our $x; my $x;` in one scope (perl warns there); uncommon",
    "id" : "6663",
+   "mechanism" : "lexical-cell-identity",
+   "mechanism_reason" : "${main::x} reads the renamed lexical (one fix with #5404, not a duplicate)",
    "status" : "pending",
    "subject" : "SILENT WRONG: `${main::x}` beside a renamed same-named lexical, and `$main::x` after `our $x; my $x` in one scope, read the LEXICAL",
    "triage" : "in",

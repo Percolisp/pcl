@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "MEASURED s543n (scratch/s543n/tools/reopen-census.pl): a re-open through a COPY of a lexical handle occurs 0 times in the 30 board dists (1,242 files), everyday/, perl-tests, the Rosetta corpus (652 programs) and perl 5.40.3's 755 core modules; every param-copy open in core is on a GLOB object (IO::File / IO::Handle / IO::Dir / DirHandle), which PCL already re-opens in place",
    "id" : "5121",
+   "mechanism" : "handle-layer",
+   "mechanism_reason" : "re-open through a copy installs a new handle",
    "status" : "pending",
    "subject" : "SILENT WRONG: re-opening a handle through a COPY (`my $c = $fh; close $fh; open $c, ...`) installs a new handle in $c only -- perl re-opens the shared glob ($fh sees it, `$c == $fh`); file and dir handles alike",
    "triage" : "in",

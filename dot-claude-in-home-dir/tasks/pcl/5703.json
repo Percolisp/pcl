@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "the quoted spelling appears in our populations only in core Time::Piece (37: use constant { 'c_sec' => 0, ... }), an XS module PCL cannot load; none in the Rosetta corpus, everyday/, lib/, perl-tests/ or the rest of core lib (grep); first filed ordinary from Time::Piece, corrected the same day",
    "id" : "5703",
+   "mechanism" : "static-import-facts",
+   "mechanism_reason" : "quoted constant name",
    "status" : "completed",
    "subject" : "SILENT WRONG (rare): a QUOTED constant name -- `use constant { 'NAME' => V }` and `use constant 'NAME' => V` -- is no constant: the hash form defines no sub at all (a call dies \"Undefined subroutine\"), the list form is unknown at compile time (`print NAME + 1` prints to a filehandle NAME, nothing); core Time::Piece / Time::Seconds declare every field this way, so `$time->[c_sec]` read element 0 on 9b762281",
    "triage" : "in",

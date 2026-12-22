@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "`use POSIX qw(floor ceil)` in a loop is a common Perl idiom (rounding, bucketing, pagination); every call pays the per-call overhead below",
    "id" : 5664,
+   "mechanism" : "speed",
+   "mechanism_reason" : "POSIX math call",
    "status" : "completed",
    "subject" : "PERF: a POSIX math call through builtin::libm costs about +0.2 us a call -- b6-floor.pl (600k POSIX::floor) 0.145 -> 0.291 s (+100.7 %), s543z's bench A/B against 9b762281",
    "triage" : "in",

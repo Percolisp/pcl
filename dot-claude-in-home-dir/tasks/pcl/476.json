@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "unary minus on a sub installed by a symbolic glob assignment in BEGIN (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "476",
+   "mechanism" : "bareword-resolution",
+   "mechanism_reason" : "-NAME of a sub installed at BEGIN run time",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): `-NAME` where NAME is installed by a SYMBOLIC glob assignment in BEGIN (`*{\"main::baz\"} = sub {6}`) answers the string \"-baz\"; perl negates the call (-6). Declared / imported / glob-assigned subs are fixed",
    "triage" : "in",

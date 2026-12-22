@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "no Rosetta program, board dist, everyday program or lib/ shim holds `(?(<` or `(?('` (grepped s543u)",
    "id" : 5565,
+   "mechanism" : "regex-translation",
+   "mechanism_reason" : "named condition",
    "status" : "pending",
    "subject" : "LOUD: a NAMED condition `(?(<name>)yes|no)` / `(?('name')yes|no)` dies at the compile with cl-ppcre's \"Branch test must be look-ahead, look-behind or number\"; the numeric `(?(1)...)` works",
    "triage" : "in",

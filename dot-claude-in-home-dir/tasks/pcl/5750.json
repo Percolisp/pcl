@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "only the run-time readers of the context are wrong at FILE level (wantarray, a bare reverse, a failing open/binmode/getc tail); the ordinary tails (readline, sort, split, a match, an array) get list context statically and agree (probe a5.pl); inside a sub the context is right",
    "id" : "5750",
+   "mechanism" : "context-propagation",
+   "mechanism_reason" : "eval block at file level passes no context",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): at FILE level an eval BLOCK does not pass its context to what reads it at run time -- `my @r = eval { wantarray }` is void (perl: list), `eval { reverse }` reverses $_, `my @r = eval { open(...) }` is () where perl has (undef)",
    "triage" : "in",

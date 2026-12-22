@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 0523-FizzBuzz",
    "id" : 1594,
+   "mechanism" : "bareword-resolution",
+   "mechanism_reason" : "undeclared bareword in a list is a call",
    "status" : "completed",
    "subject" : "An undeclared BAREWORD inside a parenthesised LIST (`my @l = (Qux);`, `f(Qux)`) is emitted as a CALL and dies \"Undefined subroutine &main::Qux\" where perl (no strict) yields the string \"Qux\" -- the list site of #266`s three-valued rule, beside s473h`s statement site",
    "triage" : "in",

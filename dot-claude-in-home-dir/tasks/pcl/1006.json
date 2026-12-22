@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "the open face needs a plain-scalar class (`bless \\$n`) that overloads a mutator ITSELF, has no `=` handler, and an object held by two variables when it is mutated; the population`s known classes of that shape (lib/overload.t Oscalar) mutate objects held once (the reviewing session, 2026-12-01)",
    "id" : 1006,
+   "mechanism" : "overload-dispatch",
+   "mechanism_reason" : "copy constructor key",
    "status" : "completed",
    "subject" : "the `=` (copy constructor) key is never consulted, and `fallback => 0` should forbid the `.`-from-`\"\"` autogeneration",
    "triage" : "in",

@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "any module with many subs and file-level lexicals pays it -- measured on lib/POSIX.pm (s543z); CPAN modules of a few thousand lines (the board dists) have the same shape",
    "id" : 5661,
+   "mechanism" : "speed",
+   "mechanism_reason" : "promotion scan superlinear",
    "status" : "pending",
    "subject" : "PERF: the transpile of a module is SUPERLINEAR in its named subs -- Pl::Parser2::_promote_captured runs once per top-level-extent `my` candidate and scans every named sub after it (PPI find + _elem_within), so lib/POSIX.pm (s543z: ~130 named subs) takes 4.3 s to transpile where 300 constant subs alone take 1.1 s",
    "triage" : "in",

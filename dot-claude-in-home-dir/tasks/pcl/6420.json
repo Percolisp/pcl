@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "every set_subname call in the board dists and lib/ passes a QUALIFIED name (\"${class}::$name\", Moo, Role::Tiny, Class::Method::Modifiers); the unqualified spelling is met only in Scalar-List-Utils t/subname.t",
    "id" : "6420",
+   "mechanism" : "sub-value-model",
+   "mechanism_reason" : "set_subname qualifies with main",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): `Sub::Util::set_subname(NAME, $code)` with an UNQUALIFIED name qualifies it with `main::` -- perl qualifies it with the CALLER's package (`package Blork; set_subname \"Bar\", $x` names it Blork::Bar; PCL main::Bar), so subname() and caller(0)[3] inside the renamed sub answer the wrong package",
    "triage" : "in",

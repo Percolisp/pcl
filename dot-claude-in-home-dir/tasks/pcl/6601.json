@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "whitespace between the & sigil and a sub name is unusual style (one CPAN-R distribution, List-Gen)",
    "id" : "6601",
+   "mechanism" : "operand-grammar",
+   "mechanism_reason" : "\\& name with a space",
    "status" : "pending",
    "subject" : "LOUD (rare, parse): `\\& name` -- a reference to a named sub with WHITESPACE between `&` and the name -- is a dropped statement (`Handle single node of unknown type`); perl reads it as `\\&name` (List::Gen::Lazy line 377: `(map {\\$_ => \\& curry} qw(< <<))`, so the module does not load)",
    "triage" : "in",

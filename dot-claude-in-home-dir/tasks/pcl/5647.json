@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "needs a string eval after a block in the SAME statement; found by a probe, no corpus program checked",
    "id" : "5647",
+   "mechanism" : "eval-compile-scope",
+   "mechanism_reason" : "site hints lost after a block in the statement",
    "status" : "completed",
    "subject" : "SILENT WRONG (rare): a string eval AFTER a `map { }` / `grep { }` / `sort { }` block or an anonymous sub in the same statement loses every site hint (`use strict` refs, features, `use utf8`, `our` aliases) -- `print join(\",\", map { $_ } 1), eval(q{ my $n = \"x\"; my $v = $$n; 1 })` does not die; the per-statement publication is not `local`",
    "triage" : "in",

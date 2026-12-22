@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a sort whose value is read in scalar context (undefined by perlfunc), or a void sort with a side-effecting comparator -- probe-only",
    "id" : "5706",
+   "mechanism" : "context-propagation",
+   "mechanism_reason" : "sort in scalar or void context",
    "status" : "pending",
    "subject" : "LOW (rare, pre-existing): `sort` in SCALAR or VOID context runs the comparator and answers an array object (`ARRAY(0x1)` from a sub whose tail is a sort, called in scalar context); perl calls no comparator and answers undef",
    "triage" : "in",

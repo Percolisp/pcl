@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "the spelling is moderately rare; one widely used module holds it at load: Mojo::Base's weak attributes call next::method from a set_subname'd anonymous new, so every Mojolicious application meets it (12 of the 94 CPAN-D sample distributions carry Mojolicious)",
    "id" : 6709,
+   "mechanism" : "method-resolution",
+   "mechanism_reason" : "next::method absent",
    "status" : "pending",
    "subject" : "LOUD: `next::method` / `next::can` / `maybe::next::method` do not exist (\"Can't locate object method \"method\" via package \"next\"\") -- listed ns-mro \"until needed\"; Mojolicious needs it: Mojo::Base's `weak => 1` attributes call `shift->next::method(@_)` from a set_subname'd ANONYMOUS `new`, so no Mojolicious application (Mojolicious, Mojolicious::Lite, Test::Mojo) loads.  Two halves: the method family itself, and that anonymous sub being a caller frame",
    "triage" : "in",

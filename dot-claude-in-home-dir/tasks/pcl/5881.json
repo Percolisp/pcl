@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "fresh sample: 32 programs by many authors, e.g. pwc/00046, pwc/00198, pwc/01966",
    "id" : "5881",
+   "mechanism" : "module-loading",
+   "mechanism_reason" : "Test2::V0 does not run",
    "status" : "completed",
    "subject" : "LOUD: Test2::V0 does not run -- a program that says `use Test2::V0` dies before or at its first assertion (`release() should not be called on context that is neither canon nor a child`; `Can't call method \"new_root\" on an undefined value` at Test2/API/Stack.pm; with an import list `qw(is plan)` a raw `The function PCL:PL-PLAN is undefined`; then `Error in END block: Undefined subroutine &main::test2_set_is_end`) -- the largest cause of the fresh sample: 32 of its 472 programs",
    "triage" : "in",

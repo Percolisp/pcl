@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "ORDINARY BY REACH (the reviewing session's ruling, s552): the spelling is rare -- only Mojo::JSON writes it in the samples (2 lines) -- but one widely used module holds it, so every program that decodes a JSON object or array with Mojo::JSON (Mojolicious's own JSON: Test::Mojo json_is, a JSON request body, the config plugin) meets it.  Behind it in the CPAN-D sample: the 12 of 94 distributions whose closure holds Mojolicious (Mojo::JSON comes with it; how many of their tests decode JSON is not measured -- they stop earlier today).",
    "id" : 6706,
+   "mechanism" : "local-forms",
+   "mechanism_reason" : "local as a value whose right side reads its target (one fix with #5842, not a duplicate)",
    "status" : "pending",
    "subject" : "LOUD: a `local` used as a VALUE whose right side READS what it localizes -- `(local $DEPTH = $DEPTH + 1) > MAX`, `my $d = local $D = $D + 1` -- is the #3370 refusal; Mojo::JSON's nesting limit is this shape, so every Mojolicious JSON object / array decode dies",
    "triage" : "in",

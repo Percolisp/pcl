@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 0195-Check-Machin-like-formulas, 0567-Getting-the-number-of-decimal-places, 1473-Tuppers-self-referential-formula",
    "id" : 5465,
+   "mechanism" : "overload-dispatch",
+   "mechanism_reason" : "handler runs in list context",
    "status" : "completed",
    "subject" : "SILENT WRONG: an OVERLOADED binary operator's handler runs in the CALLER's LIST context (perl: always scalar) -- `my @r = ($obj / 2)` gives the handler wantarray TRUE, so Math::BigInt's `/` (bdiv) returns (quotient, remainder): `my @r = (Math::BigInt->new(7) / 2)` is (3, 1) where perl gives (3), and a sub ending in `$x / $y` returns both when called in list context (Rosetta 0195)",
    "triage" : "in",

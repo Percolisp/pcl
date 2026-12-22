@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "needs `wantarray` read INSIDE an eval block whose own context differs from the sub`s; the common idiom `return eval { wantarray ? ... }` has both contexts equal and agrees (probed); careful code captures wantarray before the eval",
    "id" : "5798",
+   "mechanism" : "context-propagation",
+   "mechanism_reason" : "wantarray in an eval block answers the sub's (one fix with #5750, not a duplicate)",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): `wantarray` inside an eval BLOCK inside a sub answers the SUB`s context -- perl answers the eval block`s own context (`my @r = eval { wantarray ? \"list\" : \"scalar\" }` in a sub called in scalar context: perl list, PCL scalar)",
    "triage" : "in",

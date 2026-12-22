@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "fileno of a dirhandle (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "5123",
+   "mechanism" : "handle-layer",
+   "mechanism_reason" : "fileno of a dirhandle",
    "status" : "pending",
    "subject" : "SILENT WRONG: `fileno $dirhandle` is undef (perl: the dirfd) -- PCL closes the opendir(3) stream after reading the listing",
    "triage" : "in",

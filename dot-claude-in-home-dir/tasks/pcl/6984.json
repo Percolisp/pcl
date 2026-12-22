@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "MARC::Record (library software) cannot decode a record; 13 files of the sample",
    "id" : "6984",
+   "mechanism" : "byte-strings",
+   "mechanism_reason" : "bytes:: functions absent",
    "status" : "pending",
    "subject" : "LOUD: `bytes::substr` / `bytes::ord` / `bytes::chr` / `bytes::index` / `bytes::rindex` are undefined subs -- docs/not-supported.md ns-use-bytes lists them as absent because they \"occur nowhere\"; MARC::Record calls bytes::substr on every record it reads",
    "triage" : "in",

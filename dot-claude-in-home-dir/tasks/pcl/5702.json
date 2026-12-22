@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "no `local ((` in the Rosetta corpus, everyday/, lib/, perl-tests/ or cpan-tests/; known only from a probe",
    "id" : "5702",
+   "mechanism" : "local-forms",
+   "mechanism_reason" : "nested paren group in a local list",
    "status" : "pending",
    "subject" : "DROP (rare): a NESTED paren group inside a `local (...)` list assignment -- `local (($x, $y), $z) = LIST` -- is refused (\"Parser2 TODO: unsupported `local`\"), announced and dropped; perl localizes and assigns the three flat",
    "triage" : "in",

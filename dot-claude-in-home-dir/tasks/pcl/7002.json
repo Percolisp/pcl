@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "needs an object blessed into a class named like a basic type; one test does it on purpose",
    "id" : "7002",
+   "mechanism" : "referent-kind",
+   "mechanism_reason" : "reftype of a class named like a type",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): Scalar::Util::reftype of an object blessed into a class NAMED like a basic type -- `reftype(bless {}, \"CODE\")` -- answers the class (perl HASH)",
    "triage" : "in",

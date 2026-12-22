@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "a script that wraps a class in a sub of the same short name; 1 CPAN-X distribution",
    "id" : "7000",
+   "mechanism" : "bareword-resolution",
+   "mechanism_reason" : "qualified class word with a sub of its last part (one fix with #6628, not a duplicate)",
    "status" : "pending",
    "subject" : "LOUD: under `use strict`, `A::B->new` for a class loaded by `use` calls the sub A::B when the file defines a sub named like the class`s LAST part (`sub B`) -- \"Undefined subroutine &A::B\"",
    "triage" : "in",

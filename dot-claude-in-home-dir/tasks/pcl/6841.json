@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "the modules' functions work without the load (overload:: is native, vars/base/parent/lib do nothing without a list); only a program reading %INC for them sees a difference",
    "id" : "6841",
+   "mechanism" : "module-loading",
+   "mechanism_reason" : "module-keyed include arms drop non-use forms",
    "status" : "pending",
    "subject" : "`require vars` / `require overload` / `require base|parent` / `require lib` / `no constant` set no %INC: a module-keyed arm of the include path swallows the non-`use` include (%INC-only; s552h fixed `require constant`)",
    "triage" : "in",

@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Moo with Type::Tiny (or any isa coderef) generates this constructor for every class; 15-20 checked attributes is an ordinary application class; ns-form-above-64k lists the face as rare because it was measured on hand-unrolled bodies",
    "id" : "6642",
+   "mechanism" : "size-limits",
+   "mechanism_reason" : "heap at compile of a generated constructor",
    "status" : "pending",
    "subject" : "LOUD (an SBCL heap abort): a Moo class of some 15-20 type-checked attributes cannot be constructed -- its generated constructor (a string-eval'd NAMED sub holding, per attribute, a `local`, an `eval {}`, a `local @_` and a BEGIN) exhausts SBCL's 1 GB heap while compiling, at the cheap policy too",
    "triage" : "in",

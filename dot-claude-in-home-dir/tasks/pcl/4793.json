@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "a SILENT wrong in the standard way a module GENERATES its constants (`*{\"Pkg::NAME\"} = sub () { $v }` in a BEGIN loop); a real module has it: CPAN Data::Float (`_mk_constant`), whose own t/pow2.t reads `max_finite_exp+1` as a call that swallows `+1` (kind 3`s sample, keyed here by s548d on 2026-12-12).  The same mechanism as ns-computed-constant-names` five positions.  Set ordinary by the reviewing session, s550 -- my judgement from the idiom, one sampled program so far",
    "id" : "4793",
+   "mechanism" : "static-import-facts",
+   "mechanism_reason" : "()-prototype sub installed at BEGIN",
    "status" : "pending",
    "subject" : "A `()`-prototype sub installed by a BEGIN-time glob assignment (`BEGIN { *{\"main::Y\"} = sub () { 7 } }`) is unknown to the parse: `print Y, \" \", Y + 1, \"\\n\"` prints `7 7` with no newline (perl `7 8`), and the #2610 detector does NOT announce it",
    "triage" : "in",

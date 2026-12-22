@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "found in Mojo::Server::Daemon / Prefork / Morbo and a Mojolicious example script (`local $SIG{INT} = local $SIG{TERM} = ...`) and in cpanminus (`local $ENV{PERL5_CPAN_IS_RUNNING} = local $ENV{PERL5_CPANPLUS_IS_RUNNING} = $$`); grep by an Opus agent over 8,910 files",
    "id" : "5796",
+   "mechanism" : "local-forms",
+   "mechanism_reason" : "chain of locals refused",
    "status" : "completed",
    "subject" : "LOUD (ORDINARY: Mojolicious, cpanminus): two `local`s of elements of the SAME hash chained -- `local $SIG{INT} = local $SIG{TERM} = sub {...}` -- are refused `local in this expression position is not supported (#3370)`; perl sets both and restores both",
    "triage" : "in",

@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "copying the environment for a child process is everyday code; found by a probe, no corpus file",
    "id" : "6994",
+   "mechanism" : "marker-hashes",
+   "mechanism_reason" : "{ %ENV } copies nothing",
    "status" : "pending",
    "subject" : "SILENT WRONG: `{ %ENV }` (an anonymous hash copied from the environment) holds nothing of it, and `{ %ENV, A => 1 }` loses A as well",
    "triage" : "in",

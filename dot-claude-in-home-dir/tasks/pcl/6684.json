@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "neither appears in the CPAN-D sample's closures (namespace::clean adds a hash and code/scalar/array values only)",
    "id" : "6684",
+   "mechanism" : "glob-stash-model",
+   "mechanism_reason" : "anonymous stash and valueless IO slot",
    "status" : "pending",
    "subject" : "LOUD (rare): PCL's Package::Stash dies naming the call for (a) an ANONYMOUS stash (`Package::Stash->new(\\%hash)`, the CPAN module's 0.38+ feature) and (b) add_symbol / get_or_add_symbol of an IO slot with no value -- the second because Symbol::geniosym answers undef under PCL (perl: an IO::File object)",
    "triage" : "in",

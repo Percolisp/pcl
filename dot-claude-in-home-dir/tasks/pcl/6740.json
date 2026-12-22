@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "ordinary by size: use_constants p95 11 in lib/, max 134 in lib/Errno.pm, which every `%!` / Errno program loads (4.38 s of transpile); see docs/scaling-review-s552.md section 4 for the corpus / perllib / CPAN-D rows",
    "id" : "6740",
+   "mechanism" : "speed",
+   "mechanism_reason" : "constant facts quadratic",
    "priority" : "high",
    "status" : "completed",
    "subject" : "LOUD (memory / time): N `use constant` lines (any module used N times) transpile in O(N^2) Data::Dumper calls -- Pl::Environment::_sited_record keeps every re-merged stash fact; lib/Errno.pm 4.38 s",

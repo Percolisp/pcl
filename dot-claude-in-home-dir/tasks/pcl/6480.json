@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "a core module (Pod::Simple::XHTML, the pod2html family) loaded for the first time: an ordinary `use` of ordinary code; the gate itself reaches it on every CI run",
    "id" : "6480",
+   "mechanism" : "size-limits",
+   "mechanism_reason" : "cold compile near the heap limit",
    "status" : "completed",
    "subject" : "MEMORY, and a FLAKY GATE ROW on CI: the first (cold-cache) load of Pod::Simple::XHTML compiles at ~90 % of SBCL`s 1 GB heap -- it passes at 1024 MB and dies `Heap exhausted during garbage collection` (in the compiler`s constraint propagation, under COMPILE-FILE of a cached module) at 896 MB; CI run 49017433914 failed Pl/t/use-base-phase-01.t row 2 that way while the run before it passed on the same code",
    "triage" : "in",

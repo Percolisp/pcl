@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "overriding __FILE__ / __LINE__ / __PACKAGE__ / bless / readline / select by `use subs`, or `lock` by a plain sub, is unusual (an import that overrides `lock` is how threads::shared works)",
    "id" : "5756",
+   "mechanism" : "static-import-facts",
+   "mechanism_reason" : "imported override of weak keywords",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): an IMPORTED sub (`use subs`) does not override the weak keywords __FILE__ __LINE__ __PACKAGE__ bless readline select (PCL calls the builtin), and a plain `sub lock {...}` does not override `lock` (perl: \"any sub overrides weak keyword lock\")",
    "triage" : "in",

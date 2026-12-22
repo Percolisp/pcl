@@ -7,6 +7,8 @@
    "frequency" : "ordinary by size",
    "frequency_reason" : "the spelling is among the commonest in Perl (a text scan: CPAN-D 5,461 files, PWC-A 425); the cost needs the count taken repeatedly on a hash of thousands of keys (40,000: 6.8 s)",
    "id" : 6785,
+   "mechanism" : "speed",
+   "mechanism_reason" : "scalar keys builds the list",
    "priority" : "medium",
    "status" : "pending",
    "subject" : "LOUD (time): `keys %h` in a SCALAR position (`scalar(keys %h)`, `my $n = keys %h`, `if (keys %h)`, `keys(%h) > 3`) builds the whole key list to count it -- O(size of the hash) per call where perl reads a stored count -- so a loop that checks a growing hash's size is QUADRATIC (40,000 inserts each followed by `scalar(keys %h)`: 6.8 s, perl 0.01 s; the scaling review s552s F6)",

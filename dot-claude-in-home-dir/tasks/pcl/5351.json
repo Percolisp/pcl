@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a postfix dereference inside a pattern (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : 5351,
+   "mechanism" : "interpolation-scan",
+   "mechanism_reason" : "postfix deref in a pattern",
    "status" : "completed",
    "subject" : "SILENT WRONG: a postfix dereference in a PATTERN under postderef_qq is not interpolated -- `s/$r->$*/X/`, `/$a->@*/` match the literal text (perl interpolates; docs/interp-scan.md records it as a residue)",
    "triage" : "in",

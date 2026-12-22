@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "known only from a probe; perl itself warns (print() on unopened filehandle) for the shape that reaches this",
    "id" : "5701",
+   "mechanism" : "bareword-resolution",
+   "mechanism_reason" : "print (WORD) reads a call",
    "status" : "pending",
    "subject" : "LOUD (rare): `print (WORD);` -- a lone unknown bareword as print's whole PARENTHESISED argument -- is called (\"Undefined subroutine &main::WORD\"), where perl reads WORD as the FILEHANDLE (prints $_ to it)",
    "triage" : "in",

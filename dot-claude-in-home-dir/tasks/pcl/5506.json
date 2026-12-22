@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 0399-Environment-variables (use POSIX 'getenv'), 1049-Posit-numbers-encoding (use POSIX qw(INFINITY))",
    "id" : 5506,
+   "mechanism" : "shipped-module-surface",
+   "mechanism_reason" : "POSIX names",
    "status" : "completed",
    "subject" : "LOUD: lib/POSIX.pm lacks `getenv` and the C99 constants `INFINITY` / `NAN` -- `use POSIX 'getenv'` and `use POSIX qw(INFINITY)` die at import \"\\\"getenv\\\" is not exported by the POSIX module\"; neither is in not-supported.md's list of ruled-out POSIX names (Rosetta 0399 1049)",
    "triage" : "in",

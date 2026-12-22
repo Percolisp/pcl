@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "none of the nine Rosetta programs with `use overload`, no shim under lib/ and no module under cpan-tests/modules overloads ${} <> *{} qr or a string-bitwise assignment (grep, 2026-11-30); the common deref keys %{} @{} &{} agree in the matrix",
    "id" : "5762",
+   "mechanism" : "overload-dispatch",
+   "mechanism_reason" : "seven keys never dispatched",
    "status" : "pending",
    "subject" : "SILENT WRONG / LOUD (rare): seven overload keys are NEVER dispatched by the runtime -- `${}` (`${$o}` dies \"Not a SCALAR reference\"), `<>` (`<$o>` dies \"Not a GLOB reference\"), `*{}` (`*{$o}{NAME}` answers the object's text), `qr` (`$str =~ $o` matches against the `\"\"` text and warns \"Unknown regex operation type\"), and the assignment variants `&.=` `|.=` `^.=` (the handler is not called; the result is the string op on the object's text)",
    "triage" : "in",

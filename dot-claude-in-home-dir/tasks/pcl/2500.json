@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "a qr// piece interpolated into a /x pattern: how larger patterns are composed (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "2500",
+   "mechanism" : "regex-translation",
+   "mechanism_reason" : "caret flags of an interpolated qr",
    "status" : "completed",
    "subject" : "SILENT WRONG (pre-existing): a qr// interpolated into a /x pattern takes the OUTER /x inside its (?^:...) group -- the caret reset is dropped (qr/a b/ in /x|$r/x matches \"ab\")",
    "triage" : "in",

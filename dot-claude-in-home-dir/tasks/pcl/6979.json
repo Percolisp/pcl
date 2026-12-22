@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "user :lvalue accessors are uncommon",
    "id" : "6979",
+   "mechanism" : "sub-value-model",
+   "mechanism_reason" : "assignment to an lvalue method call is lost",
    "status" : "pending",
    "subject" : "SILENT WRONG: an assignment to an `:lvalue` sub called as a METHOD -- `$o->alpha = 5` -- is lost without a word; ns-lvalue-subs promises a run-time die, which only the function spelling `alpha($o) = 5` gives",
    "triage" : "in",

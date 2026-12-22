@@ -7,6 +7,8 @@
    "frequency" : "not applicable",
    "frequency_reason" : "a design alternative, no behaviour differs",
    "id" : "6901",
+   "mechanism" : "design",
+   "mechanism_reason" : "position and iterator on their owner",
    "priority" : "low",
    "status" : "pending",
    "subject" : "DESIGN (not built): the /g position ON the scalar and the each() iterator ON the container, as perl keeps them, in place of the three eq side tables and their scrub (#6786)",

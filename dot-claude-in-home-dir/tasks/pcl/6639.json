@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "needs a list literal inside an `@{[ ]}` block of a regex; met once in the sample (UTF8::R2 builds its UTF-8 character pattern that way, which every mb:: function of INABA Hitoshi's R2 modules uses)",
    "id" : "6639",
+   "mechanism" : "interpolation-scan",
+   "mechanism_reason" : "@{[ ]} in a regex literal compiled in scalar context",
    "status" : "pending",
    "subject" : "SILENT: inside a REGEX literal, an interpolated `@{[ ... ]}` block evaluates a comma list given to a function in SCALAR context -- `qr{@{[ join(',', qw(a x)) ]}}` is `(?^:x)` (perl: `(?^:a,x)`), `join(',', ('a', 'x'))` the same; in a double-quoted string the same block is right",
    "triage" : "in",

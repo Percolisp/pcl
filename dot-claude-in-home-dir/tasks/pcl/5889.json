@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "fresh sample: pwc/00605, pwc/00725",
    "id" : "5889",
+   "mechanism" : "shipped-module-surface",
+   "mechanism_reason" : "diagnostics data path",
    "status" : "completed",
    "subject" : "LOUD: `use diagnostics` dies at load -- perl's diagnostics.pm cannot find perldiag.pod (\"couldn't find diagnostic data in /pods/perldiag.pod ...\" unconfined; \"No diagnostics?\" confined): the path it builds from %Config is empty under PCL",
    "triage" : "in",

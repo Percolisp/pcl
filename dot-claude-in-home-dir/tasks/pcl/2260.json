@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "the alarm-timeout idiom of perlfunc: a die from a signal handler during a blocking read (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "2260",
+   "mechanism" : "signals-processes",
+   "mechanism_reason" : "die in a handler swallowed by a blocking read",
    "status" : "completed",
    "subject" : "SILENT WRONG (pre-existing): a Perl `die` raised by a signal handler while `<FH>` BLOCKS is swallowed -- readline returns undef, the eval completes, $@ is empty; the `alarm` read-timeout idiom never sees its timeout",
    "triage" : "in",

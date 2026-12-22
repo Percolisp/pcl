@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "clearing several environment variables at the head of a test or script; 4 files of 1 CPAN-X distribution",
    "id" : "6995",
+   "mechanism" : "marker-hashes",
+   "mechanism_reason" : "slice delete does not know %ENV",
    "status" : "pending",
    "subject" : "LOUD (raw SBCL backtrace): `delete @ENV{qw(A B)}` dies \"The value pcl::%ENV-MARKER% is not of type hash-table\" -- a hash-slice delete does not know %ENV",
    "triage" : "in",

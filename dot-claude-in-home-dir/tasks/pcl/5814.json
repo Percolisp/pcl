@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a handle-slot bareword combined with an operator is not an idiom (`pipe R, W` and `select(FH)` themselves agree with perl); only the closed-set matrix builds it",
    "id" : "5814",
+   "mechanism" : "bareword-resolution",
+   "mechanism_reason" : "bareword operand in a handle slot",
    "status" : "pending",
    "subject" : "LOUD (rare): a BAREWORD operand of an operator in pipe's / select's handle slot dies -- `pipe PR, PW . \"Z\"` \"Undefined subroutine &main::PW\" (perl: the string \"PWZ\" names the handle, 1), `select STDOUT . \"Z\"` / `select STDOUT || 9` \"The variable STDOUT is unbound\" (perl: \"STDOUTZ\" / STDOUT selected)",
    "triage" : "in",

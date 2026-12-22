@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 1502-Universal-Turing-machine (`run_utm halt => 'qf', state => 'q0', ...`)",
    "id" : 5515,
+   "mechanism" : "operand-grammar",
+   "mechanism_reason" : "declarator keyword before =>",
    "status" : "completed",
    "subject" : "SILENT WRONG: a declarator keyword (`state`, `my`, `our`, `local`) before `=>` in a PAREN-LESS argument list is DROPPED with its fat comma -- `f 1, state => 5` passes (1, 5), `print 1, my => 2` prints 12, and `f state => 7;` (the first argument) loses the whole call with no message; the parenthesised call and a plain list are right (Rosetta 1502)",
    "triage" : "in",

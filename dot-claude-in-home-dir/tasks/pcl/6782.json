@@ -7,6 +7,8 @@
    "frequency" : "ordinary by size",
    "frequency_reason" : "the spelling is ordinary in scripts (`$out = \"$out$c\"`, `$line = \"$line $word\"`); the cost shows from about 50,000 appends (1.2 s) and dominates from 100,000",
    "id" : 6782,
+   "mechanism" : "speed",
+   "mechanism_reason" : "interpolated self-append",
    "priority" : "medium",
    "status" : "pending",
    "subject" : "LOUD (time): `$s = \"${s}ab\"` / `$s = \"$s, $x\"` (an INTERPOLATED self-append) is not lowered as the append it is -- each one builds a new string of the whole length -- so a loop building a string this way is QUADRATIC (200,000 appends: 26.6 s, perl 0.00 s; `$s = $s . \"ab\"` and `$s .= \"ab\"` are linear; the scaling review s552s F3)",

@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "both shapes depend on perl internals: the restore of `local $a[N]` past the end shrinks the array only to the last NON-NULL slot, and a sub call that was passed @a fills the holes with perl's av_nonelem placeholders; `delete local $a[-1]` restores at index -1 of the SHORTENED array (a perl quirk).  Seen only in the matrix",
    "id" : "5765",
+   "mechanism" : "local-forms",
+   "mechanism_reason" : "restore extent of array elements",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): two restore extents of `local` on array elements differ from perl -- after `{ local $a[5] = \"x\"; f(@a) }` on a 3-element array perl's @a has 5 elements (the call left placeholders in the holes, so the restore's shrink stops at index 4), PCL 3; after `{ delete local $b[-1] }` perl's @b is (1, 3) (the save is re-applied at index -1 of the shortened array), PCL (1, 2, 3)",
    "triage" : "in",

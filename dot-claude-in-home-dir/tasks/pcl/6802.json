@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "rare: a runaway recursion (already an error) whose stack happens to run out inside an allocation; seen only in one checkout with one cache state, 0 of 49 elsewhere or with a fresh cache",
    "id" : "6802",
+   "mechanism" : "tooling",
+   "mechanism_reason" : "flaky row",
    "priority" : "low",
    "status" : "pending",
    "subject" : "FLAKY GATE ROW: Pl/t/die-exit-status-01.t 34 (\"a control stack that runs out is one line too\") dies with SBCL's raw \"Control stack exhausted while pseudo-atomic\" + a Lisp backtrace in ONE worktree with its default cache (8 of 15 fresh-core runs); the same code elsewhere or with a fresh PCL_CACHE_DIR 0 of 49",

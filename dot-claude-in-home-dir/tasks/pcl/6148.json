@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "the documented interface of two CPAN-R modules (Class-Constant `use Class::Constant ZERO, ONE, TWO;`, Class-Role `use Class::Role Pronk;`): 2 distributions, 4 files",
    "id" : 6148,
+   "mechanism" : "bareword-resolution",
+   "mechanism_reason" : "bareword import list called",
    "status" : "completed",
    "subject" : "LOUD: a BAREWORD in a `use MODULE LIST` import list (no strict subs) is compiled as a SUB CALL -- `use Cc ZERO, ONE;` dies `Undefined subroutine &main::ZERO`; perl passes the strings 'ZERO', 'ONE' to import",
    "triage" : "in",

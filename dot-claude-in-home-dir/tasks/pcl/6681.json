@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "namespace::clean (the one caller in the CPAN-D sample's closures) never asks it for a scalar: it asks has_symbol for '&f' and '%__NAMESPACE_CLEAN_STORAGE' only, and decides its restores with get_symbol, which is exact",
    "id" : "6681",
+   "mechanism" : "glob-stash-model",
+   "mechanism_reason" : "has_symbol answers by definedness",
    "status" : "pending",
    "subject" : "LISTED (rare): PCL's Package::Stash::PP answers has_symbol('$x') and list_all_symbols('SCALAR') by \"the package scalar holds a DEFINED value\" -- perl answers by \"the glob has a scalar slot\": true for a declared but undef `our $x` and for a name mentioned as `$P::x` anywhere in the compiled source, false for a sub-only name until something reads its scalar",
    "triage" : "in",

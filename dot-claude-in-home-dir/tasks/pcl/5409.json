@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "measured: `return delete` occurs once in the 30 board dists + Rosetta + everyday (Text-CSV t/71_pp.t, a string), never on a handle (grep census 2026-11-27)",
    "id" : "5409",
+   "mechanism" : "lifetime-without-refcounts",
+   "mechanism_reason" : "drop flush through an explicit return",
    "status" : "pending",
    "subject" : "SILENT WRONG: an explicit `return delete $h{fh};` (or `return pop @a;`) as a sub's last statement does not flush the dropped handle in a VOID caller, where the implicit tail `delete $h{fh}` does since s543m (#5405)",
    "triage" : "in",

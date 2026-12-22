@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "every census stand-in run that keeps its stand-ins outside the checkout meets it (s552c did, twice, on 2026-12-19); the census method of docs/rosetta-plan.md 10e asks for exactly such -I stand-ins",
    "id" : 6700,
+   "mechanism" : "tooling",
+   "mechanism_reason" : "confined runner drops a path",
    "status" : "completed",
    "subject" : "HARNESS: the confined runner (tools/everyday-smoke.pl --confine, tools/pcl-confined) took a `--pcl \"pcl -I<dir>\"` whose directory the confinement does not show and ran on WITHOUT it, silently -- a stand-in measurement taken on nothing (s552c run EOS) or a bare exit 2 at the warm-up (run ALL)",
    "triage" : "in",

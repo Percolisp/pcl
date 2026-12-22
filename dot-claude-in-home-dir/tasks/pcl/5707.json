@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "the common spellings are right on main and on s543aa's tree -- `(0) x N`, `('a', 'b') x N`, `(@a) x N`, `(@a, @b) x N`, `(f()) x N`, `(map { } LIST) x N`; wrong only when a MULTI-element paren list holds an element that is itself a list producer (a call, a slice, split, reverse, a //g match, a nested paren group).  No row of baselines/rosetta-causes.tsv or baselines/everyday-baseline.tsv names the repetition operator.  The reviewing session's judgement from fourteen probes, not a corpus count",
    "id" : "5707",
+   "mechanism" : "context-propagation",
+   "mechanism_reason" : "paren list left of x in scalar context",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): `(A, B) x N` in LIST context -- the elements of a multi-element paren list on the left of `x` run in SCALAR context (`(two(), 3) x 2` gives `8 3 8 3`, perl `7 8 3 7 8 3`); since s543aa its non-last elements carry the comma operator's VOID flag",
    "triage" : "in",

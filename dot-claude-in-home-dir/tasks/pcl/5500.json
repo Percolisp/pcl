@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 0033-Ackermann-function, 0715-Knuths-power-tree, 0998-Pells-equation (try => 'GMP'); 0161-Calculating-the-value-of-e (bignum qw(e))",
    "id" : 5500,
+   "mechanism" : "shipped-module-surface",
+   "mechanism_reason" : "bigint import options",
    "status" : "completed",
    "subject" : "LOUD: `use bigint` / `use bignum` die at IMPORT on perl's documented options and on-request exports -- `use bigint try => \"GMP\"` (also `lib =>`, `only =>`) and `use bignum qw(e PI)` die \"\\\"try\\\" is not exported by the bigint module\" / \"\\\"e\\\" is not exported by the bignum module\": lib/bigint.pm's and lib/bignum.pm's import hands every argument to Exporter (Rosetta 0033 0715 0998 0161)",
    "triage" : "in",

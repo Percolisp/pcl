@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "no program or module we hold says `no overload` except one Test-Simple regression test (t/regression/132-bool.t, not on the board); perl's own overload.pm documents it; the run-time overload::unimport form (JSON::PP::Boolean) already works",
    "id" : "5790",
+   "mechanism" : "overload-dispatch",
+   "mechanism_reason" : "no overload compiled to nothing",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): `no overload KEY` is compiled to nothing -- the key stays registered, its handler is still called and overload::Method still finds it (perl deletes the class's (KEY stash entry at compile time)",
    "triage" : "in",

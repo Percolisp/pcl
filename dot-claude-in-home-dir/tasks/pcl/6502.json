@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a BEGIN-installed constant redefined by a later named sub of the same file, called in between; perl warns \"Constant subroutine redefined\"",
    "id" : "6502",
+   "mechanism" : "phase-model",
+   "mechanism_reason" : "constant inlining between BEGIN and a later sub",
    "status" : "pending",
    "subject" : "A call BETWEEN a BEGIN-time `()` glob alias and a later named `sub` of the same name: perl INLINED the constant at that call (6 x), PCL calls the sub, redefined by then (1 x)",
    "triage" : "in",

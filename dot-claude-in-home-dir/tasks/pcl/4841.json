@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a %! slice read after `local $!` is restored (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "4841",
+   "mechanism" : "marker-hashes",
+   "mechanism_reason" : "hash slice of %! read after the local's restore",
    "status" : "pending",
    "subject" : "SILENT WRONG (pre-existing): a hash slice of %! returned out of a block whose `local $!` it read -- `my @e = do { local $! = 2; @!{qw(ENOENT)} }` -- is read AFTER the restore: perl \"set\", PCL \"unset\" (the element form `$!{ENOENT}` and a list `($!{ENOENT})` are right)",
    "triage" : "in",

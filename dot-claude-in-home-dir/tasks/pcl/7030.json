@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-22",
+   "description" : "FILED s553f (a probe beside #6994; the same on the base 59b14244).\n\n    my %h=(K=>1); print \"$_->{K}\\n\" for { %h };             # perl \"1\"      PCL two empty lines\n    print \"$_->{K}\\n\" for { %h }, { Z => 1, %h };           # perl 1 1      PCL four lines\n\nEmission: `(p-foreach ($_ %h) ...)` -- the braces are dropped.  `for { K => 1 }, ...` and `for ({ %h }, ...)` are right.  At a TERM position after the modifier `for` a `{` can only be an anonymous hash.\n",
+   "found_by" : "neighbour probe",
+   "frequency" : "rare",
+   "frequency_reason" : "a modifier foreach over an unparenthesized anonymous hash of a hash; the parenthesized list is right",
+   "id" : "7030",
+   "mechanism" : "statement-lowering",
+   "mechanism_reason" : "for { %h } braces read as a block",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: the statement modifier `... for { %h }` / `for { %h }, { ... }` takes the FIRST braces as a block, so the loop runs over the hash`s pairs instead of one hash reference",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}

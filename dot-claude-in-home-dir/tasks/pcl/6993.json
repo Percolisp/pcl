@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "raising Exporter`s level in a wrapper import is a documented idiom; 1 CPAN-X distribution (5 files)",
    "id" : "6993",
+   "mechanism" : "local-forms",
+   "mechanism_reason" : "local $x OP= V",
    "status" : "pending",
    "subject" : "SILENT WRONG: `local $x OP= V` (`local $Exporter::ExportLevel += 1`) leaves the variable EMPTY -- perl localizes, then applies the operator",
    "triage" : "in",

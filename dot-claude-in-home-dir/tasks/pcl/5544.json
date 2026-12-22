@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "a C-style for loop under `use bigint` pushing its counter (the bigint documentation's own idiom of counting with literals); `my $y = $x; $x++` on any Math::BigInt",
    "id" : 5544,
+   "mechanism" : "overload-dispatch",
+   "mechanism_reason" : "mutator on a shared object",
    "status" : "completed",
    "subject" : "SILENT WRONG: an object's own `++` / `--` overload (a MUTATOR) ran on a SHARED object without the `=` copy constructor -- `use bigint; for (my $i = 0; $i < 5; $i++) { push @a, $i }` gave 5 5 5 5 5 (perl 0 1 2 3 4): Math::BigInt's `++` is binc in place",
    "triage" : "in",

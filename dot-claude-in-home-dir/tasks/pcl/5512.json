@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 1259-Shoelace-formula-for-polygonal-area (`$#_ > 0 ? @p = @_ : (local *p = shift);` -- alias the argument array or copy the list)",
    "id" : 5512,
+   "mechanism" : "local-forms",
+   "mechanism_reason" : "local in a ternary arm",
    "status" : "completed",
    "subject" : "DROP: a `local` in a TERNARY ARM of a void statement is refused -- `C ? (local $g = 2) : 0;` and `$#_ > 0 ? @p = @_ : (local *p = shift);` die \"local in this expression position is not supported (#3370)\" at the statement; #3370 is closed and its rulings split `COND and (LIST)` / `COND or local ...`, not `?:` (Rosetta 1259)",
    "triage" : "in",

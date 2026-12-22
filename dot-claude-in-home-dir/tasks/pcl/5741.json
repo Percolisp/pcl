@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "writing through the loop variable of a foreach over `A || B` is an unusual spelling; no corpus program is known to depend on it",
    "id" : "5741",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "foreach alias of a short-circuit's right operand",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): a foreach over a short-circuit expression whose RIGHT operand is returned does not alias it -- `for ($c || $d) { $_ = 9 }` with $c false leaves $d unchanged (perl writes $d); the left operand is right",
    "triage" : "in",

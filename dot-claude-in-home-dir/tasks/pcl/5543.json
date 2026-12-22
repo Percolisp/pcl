@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "known only from s543t's probe; reading $1 AFTER recursing through the same match is perl's surprising answer (perlre warns to copy captures first) -- a working program copies them",
    "id" : 5543,
+   "mechanism" : "match-state",
+   "mechanism_reason" : "captures after a recursive match of one op",
    "status" : "pending",
    "subject" : "SILENT WRONG: a capture variable read after a RECURSIVE call that matched through the SAME pattern op -- perl reads the inner call's match (the captures belong to the op's regexp; only which op is current is restored at sub exit), PCL since s543t the caller's own match",
    "triage" : "in",

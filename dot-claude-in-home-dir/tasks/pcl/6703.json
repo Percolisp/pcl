@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "it differs only for a program that uses one of the four without importing it (no strict: the bareword string) or defines a sub of that name itself; code under strict that forgets the import dies under perl and so is not in the code we hold",
    "id" : 6703,
+   "mechanism" : "shipped-module-surface",
+   "mechanism_reason" : "Socket default exports",
    "status" : "completed",
    "subject" : "lib/Socket.pm exported IPPROTO_TCP IPPROTO_UDP IPPROTO_IP TCP_NODELAY by DEFAULT (perl: @EXPORT_OK only) -- a no-strict bareword of one of them was the number in PCL and the string in perl; FIXED s552d (moved to @EXPORT_OK, perl's lists)",
    "triage" : "in",

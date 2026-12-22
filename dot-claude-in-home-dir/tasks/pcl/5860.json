@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "a judgement, said so: perldoc Data::Dumper teaches evaling Dumper output to get the structure back, and `use v5.36; use utf8;` is the modern header -- any undecoded input in the dumped data meets it; but no program we hold has the combination (the 652 Rosetta programs: no string eval in a use-utf8 file; ~/.cpan/build: the one use-utf8 + v5.16 + string-eval file, Mojo::Base, evals ASCII accessor code); if the reviewing session reads that as rare, the reason is the missing held program",
    "id" : 5860,
+   "mechanism" : "eval-compile-scope",
+   "mechanism_reason" : "eval text decoded twice",
    "status" : "completed",
    "subject" : "SILENT WRONG (ordinary), a REGRESSION of s543y (MAIN-READY-121, #5645): a string eval's BYTE text is decoded as UTF-8 at a `use utf8` site although `unicode_eval` (on under every `use v5.16`+ bundle) says it is characters, and inside a `no utf8` block -- `use v5.36; use utf8;` + `eval Dumper($octets)` gives a shorter string (perl: the same octets); companion uni/eval.t rows 3-5",
    "triage" : "in",

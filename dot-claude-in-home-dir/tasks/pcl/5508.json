@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 0493-Find-first-missing-positive (`first { not { map { $_ => 1 } @$t }->{$_} } 1 .. @$t + 1`, a set-membership idiom)",
    "id" : 5508,
+   "mechanism" : "ppi-lexing",
+   "mechanism_reason" : "constructor after not lexed as a block",
    "status" : "completed",
    "subject" : "LOUD: an anonymous-hash constructor right after a unary `not` / `!` is lexed by PPI as a BLOCK -- `not { map { $_ => 1 } @l }->{$k}` dies \"Not a HASH reference\" (PCL dereferences the map's LIST); after `=` the same constructor is right (Rosetta 0493)",
    "triage" : "in",

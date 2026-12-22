@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "one CPAN-R distribution (Template-Direct); the cause is not reduced, so its frequency is the face's",
    "id" : 6156,
+   "mechanism" : "overload-dispatch",
+   "mechanism_reason" : "bool answering the object itself",
    "status" : "completed",
    "subject" : "UNREDUCED (TIMEOUT): cpanr/Template-Direct/t/01-templating.t -- `$document->compile(...)` of the test's template runs past the 60 s timeout under PCL (default and PCL_OPT=none), perl 0.1 s; a sub-entry trace stops in SubPage::loadTemplate after its first `exist`",
    "triage" : "in",

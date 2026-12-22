@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 0220-Closures-Value-capture (the Rosetta task's own subject: a list of closures built with map)",
    "id" : 5504,
+   "mechanism" : "operand-grammar",
+   "mechanism_reason" : "map(sub {...}, LIST) read as the block form",
    "status" : "completed",
    "subject" : "SILENT WRONG: the EXPR form `map(sub { ... }, LIST)` / `grep(sub { ... }, LIST)` is lowered as the BLOCK form -- the anonymous sub's BODY runs once per element instead of the expression producing a CODE ref, so `map(sub { $_ * $_ }, 0..9)` is a list of numbers and `grep(sub { 0 }, 1, 2)` is empty (perl: 10 code refs / both elements) (Rosetta 0220)",
    "triage" : "in",

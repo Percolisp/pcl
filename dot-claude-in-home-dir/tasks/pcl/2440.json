@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "\\d \\s \\w on non-ASCII text (first pass from the subject, the reviewing session 2026-11-24); Rosetta: 0641-Idiomatically-determine-all-the-lowercas",
    "id" : 2440,
+   "mechanism" : "regex-translation",
+   "mechanism_reason" : "Unicode classes",
    "status" : "completed",
    "subject" : "SILENT WRONG: `\\d` `\\D` `[[:digit:]]` are ASCII-only, `\\s` misses U+2003, `\\w` misses combining marks on WIDE strings where perl uses its Unicode classes -- silent no-match / wrong split count",
    "triage" : "in",

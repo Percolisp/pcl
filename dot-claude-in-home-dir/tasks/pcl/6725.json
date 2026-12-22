@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "ordinary by reach: every assignment to a package array or hash (and every p-array-= of a p-let array) carries the arm; never loud, never wrong -- a speed and code-size item",
    "id" : 6725,
+   "mechanism" : "speed",
+   "mechanism_reason" : "assignment arm inline size",
    "priority" : "low",
    "status" : "pending",
    "subject" : "SPEED / CODE SIZE (generated-code shape, the owner decides): since #6704 the storage-making arm of every package-aggregate assignment is laid out INLINE (the slot-free cell test inverts the IF's arms; SBCL lays the consequent first) -- 182 bytes a p-array-= site, 6,055 arm-carrying forms in the corpus emission; loops after such a site move +-10-20 % with where they land (listcopy +6 %, feread3 +10 %, feread -16 %); try the arm as ONE out-of-line runtime function (no slot, measured)",

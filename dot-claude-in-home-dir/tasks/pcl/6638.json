@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "every test file that uses core Test2::V0 (and every file under common::sense or utf8::all) has utf8 on by import; any non-ASCII literal in such a file -- a test name, expected data -- is wrong; met in the sample once (Parallel-Subs, an em-dash in a subtest name)",
    "id" : "6638",
+   "mechanism" : "static-import-facts",
+   "mechanism_reason" : "utf8 set by an import",
    "status" : "completed",
    "subject" : "SILENT: a module whose import turns the utf8 pragma on for its CALLER (`require utf8; utf8->import` inside `sub import`) leaves the caller's source read as bytes under PCL -- core Test2::V0 does it (Test2::Plugin::UTF8) and sets STDOUT to UTF-8, so a non-ASCII literal of the test file prints double-encoded and has its byte length",
    "triage" : "in",

@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "probe-only (s543x m1-rt.pl): sorting a list whose first element is a code ref; no program or module in the wide list, the board, everyday or Rosetta holds it",
    "id" : 5620,
+   "mechanism" : "builtin-answers",
+   "mechanism_reason" : "sort decides comparator at run time from the first element",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): `sort LIST` whose FIRST element is a CODE reference takes it as the COMPARATOR -- p-sort (and %p-sort-classic's :default arm) decide comparator-or-list at RUN time by `(functionp (unbox (first args)))`, so `sort $c, 3` / `sort(scalar($c), 3)` with $c a code ref sort (3) by $c (perl: the two-element list)",
    "triage" : "in",

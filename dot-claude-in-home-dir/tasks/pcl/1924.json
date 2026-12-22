@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "CENSUS s551 (2026-12-13): the keys REAL code reads are nearly all in the table -- the CPAN-R sample (136 random distributions, lib + t) reads 13 distinct %Config keys, 9 present, the 4 missing all toolchain (make, randfunc, optimize, sitelib); the board reads 9, 3 missing (ccname, usecperl, gccversion); only perl`s own t/ asks widely (130 keys, 70 missing)",
    "id" : 1924,
+   "mechanism" : "shipped-module-surface",
+   "mechanism_reason" : "%Config subset",
    "status" : "pending",
    "subject" : "PCL %Config is a 108-key hand-written subset where perl has 1,253: a missing key makes a file skip_all ITSELF and produce no rows (7 files in the op/ tail; op/lfs.t is 17)",
    "triage" : "in",

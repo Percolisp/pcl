@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "ordinary by size: any large file, long sub body or large data set meets a super-linear phase",
    "id" : "6589",
+   "mechanism" : "design",
+   "mechanism_reason" : "scaling review",
    "priority" : "high",
    "status" : "completed",
    "subject" : "HIGH PRIORITY (the owner, s552): THE SCALING REVIEW, part 2 -- THE CODE GENERATOR: a full review for memory and speed -- Pl/Parser2.pm`s lowering, VarAnnotator, CLForm, ExprToCL, Passes, pl2cl`s assembly, and what the EMITTED code costs SBCL to compile as it grows; label s552q",

@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "`s/\\G.../` without a loop anchor is seldom written; each miss costs one scan of the rest of the string, so only many misses on a long string are felt",
    "id" : "6902",
+   "mechanism" : "speed",
+   "mechanism_reason" : "s/// \\G miss scans on",
    "priority" : "low",
    "status" : "pending",
    "subject" : "LOUD (time, rare): `s/\\Gq/x/` that misses at pos() still scans the rest of the string (300 misses on 100 KB: 0.27 s, perl 0.00) -- the s/// path is the one #6787 did not reach",

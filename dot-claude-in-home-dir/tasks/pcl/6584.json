@@ -8,6 +8,8 @@
    "frequency" : "rare",
    "frequency_reason" : "known only from a probe: perl`s own IO::Handle::input_line_number and our shim copy `$.` to a `my` first; no held program has `return $.` under `local $.`",
    "id" : "6584",
+   "mechanism" : "magic-variables",
+   "mechanism_reason" : "$. read after the local is undone",
    "status" : "pending",
    "subject" : "SILENT: under `local $.`, `return $.;` (or `$.` as the sub`s last statement) answers the OUTER handle`s count -- the value is read after the local is undone; `my $r = $.; return $r` is right",
    "triage" : "in",

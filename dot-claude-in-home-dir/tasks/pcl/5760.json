@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "utime's return value (the number of files changed) is rarely read; `utime ... or die` on a missing file is the ordinary use and that is what differs",
    "id" : "5760",
+   "mechanism" : "builtin-answers",
+   "mechanism_reason" : "utime's count",
    "status" : "pending",
    "subject" : "SILENT WRONG: utime answers the number of NAMES, not the number of files it changed -- `utime undef, undef, \"/missing\"` is 1 (perl 0), so `utime(...) or die` never dies",
    "triage" : "in",

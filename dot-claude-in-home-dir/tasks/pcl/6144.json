@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "fork in a test with done_testing is ordinary test code; RPi-Const t/55-buildcheck.t of the CPAN-R sample",
    "id" : 6144,
+   "mechanism" : "tap-layer",
+   "mechanism_reason" : "forked child's ending",
    "status" : "completed",
    "subject" : "LOUD (TAP layer): a FORKED CHILD of a done_testing test (no plan yet) runs the TAP layer's ending: it prints `# Tests were run but no plan was declared ...` on the TAP stream (through the child's own redirected STDOUT) and exits 254 instead of the child's own status",
    "triage" : "in",

@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a module version followed by a one-letter file test as the first import argument is an unusual spelling; known only from a review probe (the same list without a version is right)",
    "id" : "6661",
+   "mechanism" : "ppi-lexing",
+   "mechanism_reason" : "file test after a version number",
    "status" : "pending",
    "subject" : "LOUD / SILENT (rare): `use MODULE VERSION -X ...` with a one-letter FILE TEST after the version -- PPI lexes the `-` after the Number as a binary minus (`1.2 -w` = Number, Operator `-`, Word `w`), so the list reads the string \"-w\" (perl: the file test of $_) and `use M 1.2 -f $0` dies \"Undefined subroutine &main::f\"",
    "triage" : "in",

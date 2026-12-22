@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "a bitwise op on two strings; 13 CPAN-board rows are keyed on it (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : 1040,
+   "mechanism" : "numeric-model",
+   "mechanism_reason" : "no used-as-a-number flag",
    "status" : "completed",
    "subject" : "SILENT WRONG (the remaining half of #1028): a numeric-LOOKING string still takes the NUMERIC bitwise op -- `\"12\" & \"10\"` is \"10\" in perl and \"8\" in PCL -- because `looks-like-number` is PCL's stand-in for perl's per-SV \"has been used as a number\" flag.  Closing it REQUIRES `use feature 'bitwise'` first: under that pragma `&` is ALWAYS numeric and perl-tests/bop.t asserts exactly that for `\"22\" & \"66\"`, so removing the heuristic without the pragma breaks 11 rows that pass today.",
    "triage" : "in",

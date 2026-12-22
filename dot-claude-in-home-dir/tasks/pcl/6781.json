@@ -7,6 +7,8 @@
    "frequency" : "ordinary by size",
    "frequency_reason" : "the spelling is ordinary (an output-accumulating method whose last statement is `$self->{out} .= ...`); the cost shows from about 20,000 calls building a 40 KB string (0.7 s) and dominates from 100,000 (tens of seconds)",
    "id" : 6781,
+   "mechanism" : "speed",
+   "mechanism_reason" : "tail append snapshots",
    "priority" : "medium",
    "status" : "pending",
    "subject" : "LOUD (time): a sub whose LAST statement is an append (`sub add { $buf .= $_[0] }`, `sub emit { $_[0]{out} .= $_[1] }`) copies the WHOLE buffer at every call, even called in void context -- its return value is the appended scalar, and leaving the sub snapshots it -- so building a string through such a sub is QUADRATIC (400,000 calls: 66 s, perl 0.02 s; with `return;` added: linear; the scaling review s552s F2)",

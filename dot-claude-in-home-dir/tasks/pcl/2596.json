@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "chomp / chop on an object with overloaded \"\" (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "2596",
+   "mechanism" : "overload-dispatch",
+   "mechanism_reason" : "chomp does not stringify an overloaded object",
    "status" : "pending",
    "subject" : "SILENT WRONG: chomp / chop on a REFERENCE whose class overloads \"\" does not stringify it: `chomp $obj` returns 0 and leaves the object (perl: the string minus newline, ref() becomes \"\")\n",
    "triage" : "in",

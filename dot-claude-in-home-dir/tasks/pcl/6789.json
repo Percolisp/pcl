@@ -7,6 +7,8 @@
    "frequency" : "ordinary by size",
    "frequency_reason" : "the idiom is ordinary in protocol / parser code (a text scan, an upper bound: `index($self->{..}`, `$self->{..} eq \"\"`, `if ($self->{..})` in CPAN-D 1,527 files / 3,608 sites, CPAN-R 35 / 49 -- most of the truth tests are not buffers); the cost needs many small appends to one buffer that is tested between them (1 MB in 100-byte appends: a few seconds; in 4 KB chunks: negligible)",
    "id" : 6789,
+   "mechanism" : "speed",
+   "mechanism_reason" : "buffer copied per read",
    "priority" : "low",
    "status" : "pending",
    "subject" : "LOUD (time): a truth test, `eq` / `ne` or `index` on a growing OBJECT buffer (a hash element appended with `.=`) copies the whole buffer once per append -- `$o{buf} .= ...; index($o{buf}, \"\\n\", $p)` is QUADRATIC (80,000 appends 29 s, perl 0.02 s); the readers #2881 / #3830 left (the scaling review s552s F11)",

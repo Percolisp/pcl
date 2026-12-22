@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-23",
+   "description" : "FILED s553c (2026-12-23, Opus 5.6 agent) as a neighbour of #6785.  `keys %h;` before a `while (each)` is the documented iterator reset: O(size) per reset where perl is O(1).  A tail / `return` keeps `(p-keys %h)` because the caller`s context decides at run time; a form that asks *wantarray* there would count only when the caller is scalar.  p-keys-count is the ready target of both.  Never a wrong answer: time only.  BAR: a reset inside a loop over a large hash, linear.",
+   "found_by" : "probe",
+   "frequency" : "rare",
+   "frequency_reason" : "a reset of a large hash inside a hot loop",
+   "id" : "6951",
+   "mechanism" : "speed",
+   "mechanism_reason" : "keys in void context",
+   "status" : "pending",
+   "subject" : "LOUD (time): `keys %h;` in VOID context (the iterator reset) and `return keys %h` / a tail `keys %h` called in SCALAR context still build the whole key list; the static scalar positions are a count since s553c (#6785)",
+   "triage" : "in",
+   "triage_reason" : "valid perl; correct answer, slow"
+}

@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 0710-Klarner-Rado-sequence (`sub gen ($n) { state @seq = 1; ... sub next2 { state $i = 0; $seq[$i++] * 2 + 1 } ... }`)",
    "id" : 5507,
+   "mechanism" : "lexical-cell-identity",
+   "mechanism_reason" : "state variable of a signature sub",
    "status" : "completed",
    "subject" : "SILENT WRONG: a `state` variable of a SIGNATURE sub is invisible to a NAMED sub nested in it -- the inner sub reads the PACKAGE variable of that name (v1's signature path names the state cell `@state__gen__seq__1`, the inner sub's read resolves to `@seq`); without the signature both see one variable (Rosetta 0710)",
    "triage" : "in",

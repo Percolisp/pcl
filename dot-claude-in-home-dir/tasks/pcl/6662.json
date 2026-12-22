@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "the code-brace spelling `${x}` / `$#{a}` of a plain lexical name, inside an anonymous sub or a map block that re-declares an outer lexical of the same name: uncommon spelling in a rare position",
    "id" : "6662",
+   "mechanism" : "lexical-cell-identity",
+   "mechanism_reason" : "obsolete brace-deref refusal",
    "status" : "pending",
    "subject" : "LOUD (transpile refusal, the whole file): a `${x}` / `$#{a}` CODE brace of a name re-declared in an anonymous sub or a map block is refused \"brace-deref\" -- the refusal is obsolete: the one rename reaches the brace",
    "triage" : "in",

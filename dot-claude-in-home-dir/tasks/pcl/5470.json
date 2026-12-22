@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 1336-Special-pythagorean-triplet",
    "id" : "5470",
+   "mechanism" : "interpolation-scan",
+   "mechanism_reason" : "high byte read as part of a name",
    "status" : "completed",
    "subject" : "SILENT WRONG: WITHOUT `use utf8`, a high byte right after an interpolated variable is read as part of its NAME -- in a UTF-8 source `\"$x²\"` interpolates the undeclared `$xÂ` (byte C2 as a Latin-1 letter) and prints a lone B2 byte where perl prints 5 followed by the two bytes; also `\"$x°C\"`, `\"$xé\"` (Rosetta 1336)",
    "triage" : "in",

@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "next::method is the C3 idiom of Class::C3 / MRO::Compat / DBIx::Class and Mojo::Base weak constructors; the cost reaches every call (a cost, not a wrong answer)",
    "id" : "6844",
+   "mechanism" : "speed",
+   "mechanism_reason" : "next::method cost",
    "priority" : "medium",
    "status" : "pending",
    "subject" : "PERF (cost flag of #6709): `next::method` costs ~5.4 us a call (perl 0.5 us; a direct method call 0.43 us) -- lib/mro.pm's `_nextcan` walks caller() frames and resolves by symbolic references in Perl; the lever is a native `_nextcan` in the runtime (the linearization cache, the cheap half, is done in s552h)",

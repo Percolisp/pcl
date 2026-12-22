@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a BEGIN nested in an anonymous sub in eval text, itself running eval -- Moo's t/lib/ErrorLocation.pm builds test code that way; no ordinary program known",
    "id" : 6304,
+   "mechanism" : "eval-compile-scope",
+   "mechanism_reason" : "eval env unbound in a hoisted BEGIN (one fix with #5401, not a duplicate)",
    "status" : "pending",
    "subject" : "LOUD (rare): a BEGIN block inside an ANONYMOUS sub in string-eval text that runs a string eval dies \"The variable %p-eval-env% is unbound\" -- the BEGIN form is hoisted OUT of the eval body's `(let ((%p-eval-env% ...)))`; the #5401 mechanism, BEGIN face (Moo t/croak-locations.t)",
    "triage" : "in",

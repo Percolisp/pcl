@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "IO::Compress is among the most-used CPAN distributions (Archive::Zip, HTTP clients, every gzip user) and any box that upgrades it past perl 5.40.3's core copy requires Compress::Raw::Zlib 2.214",
    "id" : 6711,
+   "mechanism" : "shipped-module-surface",
+   "mechanism_reason" : "shim's $VERSION",
    "priority" : "high",
    "status" : "pending",
    "subject" : "LOUD, HIGH (a regression on main, CPAN board): IO-Compress 2.214 cannot load -- `use Compress::Raw::Zlib 2.214` dies \"this is only version 2.212\": s550f's 6e23295a (the s551 version ruling) lowered the must-win shim's $VERSION from 2.214 to perl 5.40.3's 2.212; 60 board files / 192 rows since MAIN-READY-145",

@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "a module we hold has the shape (the CPAN-D census, s551f, 2026-12-19): Sub::Exporter::Progressive`s import installs a closure that ends in `goto \\&Exporter::import`, so the export lands in the wrong package; it sits under B::Hooks::EndOfScope, i.e. under every namespace::clean / namespace::autoclean user",
    "id" : "6600",
+   "mechanism" : "location-caller-warnings",
+   "mechanism_reason" : "caller after goto from an anonymous sub",
    "status" : "completed",
    "subject" : "SILENT WRONG (ORDINARY since the CPAN-D census; runtime): after `goto &f` from an ANONYMOUS sub, `caller` inside f answers the anonymous sub's package instead of the original caller -- `*B::anon = sub { goto &A::imp }; B::anon()` from main: A::imp's `caller` is B (perl main); a named sub that does the same goto is right",
    "triage" : "in",

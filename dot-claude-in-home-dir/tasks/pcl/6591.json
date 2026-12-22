@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "the profile names `vec` and `substr` under `use bytes`: ANY loop over a buffer of more than a few KB through them pays O(length) a call -- the classic `vec` bit-vector sieve (N = 200,000: 61 s against perl's 0.06 s), a byte parser or a compressor under `use bytes`",
    "id" : "6591",
+   "mechanism" : "byte-strings",
+   "mechanism_reason" : "wide-character scan at each byte access",
    "status" : "pending",
    "subject" : "LOUD (TIME): CPAN-D's Compress-LZW t/30_options.t passes its first four subtests and is killed by the corpus tool's 60 s clock inside the 24-bit subtest -- `substr` under `use bytes` and `vec` scan the WHOLE string for a character above 255 at every call (perl reads one flag bit) and a `vec` write copies the string, so a loop over a buffer is QUADRATIC (a `vec` sieve of 200,000: 61 s, perl 0.06 s; the 6.7 MB subtest: over 600 s, perl 2.8 s); goes to the runtime part of the scaling review (#6590)",
    "triage" : "in",

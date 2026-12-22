@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a method named like an operator or a quote-like operator, in class syntax: five of perl's own t/class/*.t files (`method x`), no program of the board, everyday or the Rosetta corpus",
    "id" : 5601,
+   "mechanism" : "ppi-lexing",
+   "mechanism_reason" : "method named x",
    "status" : "completed",
    "subject" : "PPI: under the class feature `method x { ... }` lexes the method NAME `x` as the repetition operator and `method y { ... }` as a transliteration -- the statement is not a Statement::Sub (rare; PCL refuses `class` statements)",
    "triage" : "out",

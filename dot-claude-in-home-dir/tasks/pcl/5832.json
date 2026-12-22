@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "known only from perl's own lib/overload.t (a qw() list of method names after other pairs inside use overload (...)); no board dist, Rosetta or everyday program was found with it",
    "id" : "5832",
+   "mechanism" : "overload-dispatch",
+   "mechanism_reason" : "method-name handler through qw",
    "status" : "pending",
    "subject" : "LOUD (rare): a METHOD-NAME handler given through `qw()` after another pair in a `use overload (...)` list -- `use overload ('+' => sub { 1 }, qw(\"\" str))` -- dies at load `use overload: boxed handler is not a function: \"str\"` with an SBCL backtrace (perl: the method is the handler); perl's own lib/overload.t (Oscalar) loses its whole overloading this way under the companion runner",
    "triage" : "in",

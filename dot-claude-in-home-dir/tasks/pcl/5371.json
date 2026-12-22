@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "`local ${v}` in braces inside an eval text behind `package` (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : 5371,
+   "mechanism" : "eval-compile-scope",
+   "mechanism_reason" : "brace-named local behind a package switch in an eval",
    "status" : "completed",
    "subject" : "SILENT WRONG: in an eval text behind `package Bar;`, at a site with `our $v` in scope, `local ${v} = ...` localizes another variable than `${v}` reads (perl: both are the site's `our`)",
    "triage" : "in",

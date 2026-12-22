@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "the PerlIO::via family",
    "id" : "6980",
+   "mechanism" : "handle-layer",
+   "mechanism_reason" : ":via layer",
    "status" : "pending",
    "subject" : "LOUD: `open($fh, '>:via(Package)', $file)` -- a PerlIO layer written in perl -- fails \"No such file or directory\"; no docs/not-supported.md entry names `:via`",
    "triage" : "in",

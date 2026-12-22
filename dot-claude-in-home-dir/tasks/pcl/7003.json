@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a stray quote before a class name in a string; 1 CPAN-X distribution",
    "id" : "7003",
+   "mechanism" : "symbol-name-mapping",
+   "mechanism_reason" : "old-style leading separator in a class string",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): a class name in a STRING with a leading old-style separator -- `$o->isa(\"'Foo\")` -- is not read as main's Foo (perl: the same class)",
    "triage" : "in",

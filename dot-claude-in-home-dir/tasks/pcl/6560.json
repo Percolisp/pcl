@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Memoize is core and memoizing a recursive function is its headline use; a list-context call of a memoized function with an explicit return is everyday code (found by the Rosetta held-out sample: 0293-Count-the-coins); any wantarray-reading wrapper installed over a function by name meets it",
    "id" : "6560",
+   "mechanism" : "context-propagation",
+   "mechanism_reason" : "call-site context proof outlives the sub",
    "status" : "completed",
    "subject" : "SILENT WRONG: a sub REPLACED at run time (Memoize, any `*f = sub {...}` wrapper) sees the WRONG context at the call sites the compiler wrote for the ORIGINAL -- `insensitive-call` dropped their context bind -- so `use Memoize; sub fib { ...; return fib($n-1) + fib($n-2) } memoize 'fib'; my @y = fib(22)` prints 2 (perl 17711); Rosetta 0293-Count-the-coins prints 2 for 242",
    "triage" : "in",

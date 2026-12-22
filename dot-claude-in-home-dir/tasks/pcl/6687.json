@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "field hashes are keyed by `$self` (a sub's argument, never frozen) in the sample; `local` of a tied element by an object key is met in no sample",
    "id" : "6687",
+   "mechanism" : "tie-dispatch",
+   "mechanism_reason" : "key's string passed where perl passes the reference",
    "status" : "pending",
    "subject" : "LISTED (rare): a TIED hash (a field hash included) gets the key's STRING where perl passes the reference in two spellings -- `local $h{$obj}` (EXISTS / STORE get \"HASH(0x..)\"), and a lexical initialised with a reference and used only as a subscript or a string in a file with no `tie %...` text (the B-regime string freeze: `fieldhash my %h; my $k = []; $h{$k} = 1` stores under ARRAY(0x..))",
    "triage" : "in",

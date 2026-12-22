@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 1432-Tarjan",
    "id" : "2644",
+   "mechanism" : "lexical-cell-identity",
+   "mechanism_reason" : "promoted cell keeps its old value on re-entry",
    "status" : "completed",
    "subject" : "SILENT WRONG: a promoted `my $x;` / `my @x;` with NO initialiser keeps its OLD value when its scope is entered again -- a file-level one when the same unit runs twice (`do FILE` twice, the same eval text twice: perl 2/2, PCL 2/4), and a SUB-level one captured by a `my sub` helper on the second call of the enclosing sub (Rosetta 1432); the declaration emits no run-time reset",
    "triage" : "in",

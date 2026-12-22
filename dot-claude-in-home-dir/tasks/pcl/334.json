@@ -5,6 +5,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "ORDINARY BY REACH (the reviewing session's ruling, s552): the spelling (`can('SUPER::m')` / `can('Pkg::m')`) is rare, but one widely used module holds it, so every program that loads Mojolicious (Mojolicious, Mojolicious::Lite, Mojolicious::Controller through Mojo::DynamicMethods) meets it.  Behind it in the CPAN-D sample: 11 of the 12 of 94 distributions whose closure holds Mojolicious (Mojo-DOM-Role-Style loads Mojo::DOM only).",
    "id" : 334,
+   "mechanism" : "method-resolution",
+   "mechanism_reason" : "can() with a qualified name has its own lookup",
    "status" : "pending",
    "subject" : "`->can(\"Pkg::name\")` with a QUALIFIED method name returns false (perl resolves it)",
    "triage" : "in",

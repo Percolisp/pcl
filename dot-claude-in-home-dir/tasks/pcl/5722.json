@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a signature sub with a `state` declaration occurs in ONE program of the Rosetta corpus (0710, which s543ab fixed: its nested subs take no arguments) and in no file of lib/, everyday/ or the board dists (a scan of every `sub NAME (SIG) {...}` body for `state`); the residue needs that AND a default / an @_-reading nested sub / a string eval",
    "id" : "5722",
+   "mechanism" : "lexical-cell-identity",
+   "mechanism_reason" : "state variable of a v1-lowered signature sub",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): a `state` variable of a signature sub that v1 still lowers (a DEFAULT, a placeholder, or a body that observes @_ -- a NESTED sub's own `$_[0]` / `shift` counts, and so does a string eval) is invisible to a nested named sub and to a string eval: `sub w ($n) { state $t = 100; sub add { $t += $_[0] } add($n); $t }` perl `101 103`, PCL `1 3`; `sub e ($n) { state $s = 5; $s += $n; eval '$s' }` perl `6 8`, PCL empty",
    "triage" : "in",

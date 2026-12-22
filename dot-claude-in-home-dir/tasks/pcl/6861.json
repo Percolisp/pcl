@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "two test files of Test-Simple itself in the corpora (disable_ipc_a.t, disable_ipc_d.t); no program",
    "id" : "6861",
+   "mechanism" : "lifetime-without-refcounts",
+   "mechanism_reason" : "DESTROY at exit after the driver's directory is gone; INIT caller",
    "status" : "pending",
    "subject" : "LOUD (rare): perl's Test2::IPC does not run on PCL -- `no Test2::IPC` dies in its INIT block (caller(1) from an INIT body is empty), `use Test2::IPC` ends with an IPC error from a hub DESTROY at exit",
    "triage" : "in",

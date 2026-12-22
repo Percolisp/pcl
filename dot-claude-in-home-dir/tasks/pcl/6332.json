@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "`IO::Socket::INET->new(...) or die \"cannot connect: $!\"` is the ordinary idiom of every client script; retry code tests $! / %!",
    "id" : "6332",
+   "mechanism" : "magic-variables",
+   "mechanism_reason" : "$! lost through a dualvar",
    "status" : "completed",
    "subject" : "SILENT WRONG: `$!` is EMPTY after a failed `IO::Socket::INET->new` (a refused connect) -- perl leaves the connect's errno (\"Connection refused\"); so `IO::Socket::INET->new(...) or die \"...: $!\"` loses its reason and code testing `$!` / `$!{ECONNREFUSED}` goes wrong",
    "triage" : "in",

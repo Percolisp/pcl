@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "a sampled program (CPAN-R Digest-SHA-PurePerl) reaches it; evaluating lines read from a file or DATA, a trailing blank line included, is a common test-table idiom",
    "id" : "6403",
+   "mechanism" : "eval-compile-scope",
+   "mechanism_reason" : "blank eval text",
    "status" : "completed",
    "subject" : "SILENT WRONG: `eval` of a string holding only whitespace (`eval \"\\n\"`, `eval \" \\n \"`) returns a stray value that prints `$b` -- perl: the empty list in list context, undef in scalar.  `eval \"\"` is right.  `my @out = map { eval } <DATA>` over a DATA section with a trailing blank line gets one element too many (CPAN-R Digest-SHA-PurePerl t/base64.t: `1..6` for `1..5`, then `Undefined subroutine &main:: called`)",
    "triage" : "in",

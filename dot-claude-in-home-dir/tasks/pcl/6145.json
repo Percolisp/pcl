@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "`our \\$VERSION = qv(...)` and `version->declare(...)` are the two spellings version.pm's own documentation teaches for a module's VERSION; 2 CPAN-R distributions (Math-PRBS 8 files: every file; Path-Trim 2)",
    "id" : 6145,
+   "mechanism" : "shipped-module-surface",
+   "mechanism_reason" : "version qv / declare",
    "status" : "completed",
    "subject" : "LOUD (lib/version.pm): `qv` is not exported and `version->declare` does not exist -- `use version; our $VERSION = qv('0.0.1')` dies `Undefined subroutine &Pkg::qv`, `version->declare('0.004')` dies `Can't locate object method \"declare\" via package \"version\"`: the module does not load",
    "triage" : "in",

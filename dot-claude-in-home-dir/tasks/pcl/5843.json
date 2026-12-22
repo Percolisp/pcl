@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "printing to a closed handle is an error path; only its return value or the buffer afterwards shows the difference",
    "id" : "5843",
+   "mechanism" : "handle-layer",
+   "mechanism_reason" : "print to a closed in-memory handle",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): print to a CLOSED in-memory handle succeeds and appends -- `open my $g, \">\", \\my $b; close $g; print $g \"y\"` returns 1 and $b becomes \"y\" (perl: print returns false, $b stays empty)",
    "triage" : "in",

@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "isa_ok with a name is everyday Test::More; 4 distributions of the CPAN-R sample (Acme-Github-Test, Geo-Postcodes-NO, Simple-Accessor, Test-Harness: 9 files)",
    "id" : 6141,
+   "mechanism" : "tap-layer",
+   "mechanism_reason" : "isa_ok name",
    "status" : "completed",
    "subject" : "SILENT (TAP layer): `isa_ok($x, CLASS, NAME)` prints the bare NAME as the row's description; perl prints `'NAME' isa 'CLASS'` -- 4 CPAN-R distributions, 9 files",
    "triage" : "in",

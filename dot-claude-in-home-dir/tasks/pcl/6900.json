@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "needs a list-context //g whose pattern STARTS with \\G and holds an alternation with one group per branch; without \\G the answer was always right",
    "id" : "6900",
+   "mechanism" : "match-state",
+   "mechanism_reason" : "second copy of the list //g loop",
    "priority" : "low",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): a LIST-context `\\G` //g match DROPPED the groups that took no part -- `my ($a,$b,$c,$d) = \"aba\" =~ /\\G(?:(a)|(b))/g` gave (a, b, a), perl (a, undef, undef, b) and a count of 6 (FIXED in s553a)",

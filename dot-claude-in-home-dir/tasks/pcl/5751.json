@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "perlop \"Named Unary Operators\" teaches the rule; `close $fh || die`-family spellings and `localtime $t + 86400` occur in ordinary code; 21 names x the additive / concatenation level differ",
    "id" : "5751",
+   "mechanism" : "operand-grammar",
+   "mechanism_reason" : "named unary operand extent",
    "status" : "completed",
    "subject" : "SILENT WRONG: a named-unary builtin that PCL keeps as a \"strictly single\" operand (close fileno eof getc readline tell umask rmdir gmtime localtime getpw* getgr* ... -- 42 names perl lexes UNI) stops at the first TERM, so `close $fh . \"x\"`, `localtime 0 + 86400`, `umask 022 . \"7\"` apply the operator to the RESULT; perl gives the operand everything above the comparison level",
    "triage" : "in",

@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "sprintf `%+vd` (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : 1474,
+   "mechanism" : "pack-sprintf-port",
+   "mechanism_reason" : "plus flag applied per element",
    "status" : "open",
    "subject" : "SILENT WRONG (sprintf): the `+` (and space) flag with `%v` is applied to EVERY vector element instead of once to the whole result -- `sprintf \"%+vd\", \"\\01\\02\\03\"` is `+1.2.3` in perl and `+1.+2.+3` in PCL",
    "triage" : "in",

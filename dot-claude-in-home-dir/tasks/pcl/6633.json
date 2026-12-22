@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "only a program whose parent class fails to load meets it (in the sample: a parent that needs the absent Hash::Util::FieldHash); the death is moved and renamed, not hidden, except when the parent's methods are never called",
    "id" : "6633",
+   "mechanism" : "module-loading",
+   "mechanism_reason" : "use parent swallows a load error",
    "status" : "pending",
    "subject" : "`use parent 'X'` / `use base 'X'` SWALLOW every error of X's load (p-require-parent is a handler-case around p-use): a parent that DIES while loading leaves `use Kid` succeeding, and the program fails later with a misleading \"Undefined subroutine &X::new\" -- perl's `use Kid` dies with X's load error",
    "triage" : "in",

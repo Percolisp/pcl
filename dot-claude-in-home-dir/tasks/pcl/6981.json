@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "punctuation globs of `}`",
    "id" : "6981",
+   "mechanism" : "ppi-lexing",
+   "mechanism_reason" : "glob of a punctuation variable",
    "status" : "pending",
    "subject" : "LOUD: pl2cl dies with an internal error (\"Can't call method \"schildren\" on an undefined value\", Pl/Parser2.pm) on a statement-modifier `for` over the glob of a punctuation variable `}` -- `f($_) for \\(*${}});`",
    "triage" : "in",

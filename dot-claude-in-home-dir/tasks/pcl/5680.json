@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a tied SCALAR whose FETCH returns a filehandle read with <$t> is known only from perl's own t/op/tie_fetch_count.t: the tied scalars of the board dists (Math::BigInt, File::chdir, Type::Tie) and of everyday/ hold no handle",
    "id" : 5680,
+   "mechanism" : "tie-dispatch",
+   "mechanism_reason" : "tied scalar as a handle",
    "status" : "completed",
    "subject" : "REGRESSION (s543n, MAIN-READY-111): `<$t>` where the tied scalar $t FETCHes a filehandle (a lexical handle, \\*DATA) DIES \"Not a GLOB reference\" -- perl reads a line; before s543n PCL read nothing without a FETCH (#1814); companion op/tie_fetch_count.t now aborts at row 58 and loses 83 passing rows",
    "triage" : "in",

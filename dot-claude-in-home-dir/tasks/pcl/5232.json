@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "the punctuation hash %^ in a string (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "5232",
+   "mechanism" : "interpolation-scan",
+   "mechanism_reason" : "punctuation hash element interpolated",
    "status" : "pending",
    "subject" : "SILENT WRONG (exotic): an element of the punctuation hash %^ interpolated in a string stays TEXT -- \"$^{$k}\" prints $^{a} (perl: the value)",
    "triage" : "in",

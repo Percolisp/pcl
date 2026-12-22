@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "perlfunc's chmod examples pass the mode as its own literal (`chmod 0755, @executables`); a mode carried inside the array is unusual -- found by the s543ag probe (k6 row g)",
    "id" : "5812",
+   "mechanism" : "builtin-answers",
+   "mechanism_reason" : "chmod with the mode in the list",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): `chmod @list` where the MODE is the list's first element takes the whole ARRAY as the mode (`@l = (0600, $f); chmod @l` changes nothing and answers 0; perl 1, the file 600)",
    "triage" : "in",

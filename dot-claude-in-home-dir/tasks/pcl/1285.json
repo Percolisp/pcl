@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 0903-Nested-templated-data (moved from rare by s543p, 2026-11-27; it read: a declared prototype-less sub followed by a block (first pass from the subject, the reviewing session 2026-11-24))",
    "id" : 1285,
+   "mechanism" : "prototype-application",
+   "mechanism_reason" : "block after a sub with no prototype",
    "status" : "completed",
    "subject" : "SILENT WRONG (rare): a DECLARED sub with NO prototype followed by a block -- perl builds an anonymous HASH (`blk { 42 }` == blk({42})), PCL passes the BLOCK'S VALUE; in a module (the filed shape) and in one file",
    "triage" : "in",

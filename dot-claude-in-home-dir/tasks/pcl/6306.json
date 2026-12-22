@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "`do FILE` of a file that declares two packages (a test helper, a config with a class) -- Moo's t/accessor-weaken-pre-5_8_3.t; Moo's documented `handles` with currying -- Moo's t/accessor-handles.t",
    "id" : 6306,
+   "mechanism" : "eval-compile-scope",
+   "mechanism_reason" : "multi-package eval text refused",
    "status" : "completed",
    "subject" : "LOUD: the \"multiple package sections\" refusal of an eval text (ns-eval-multi-package, \"a real consumer re-opens it\") has TWO real consumers in Moo -- Sub::Quote's text for a CURRIED delegation (`handles => { n => [m => @args] }`) and `do FILE` of a file with two `package` statements",
    "triage" : "in",

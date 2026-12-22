@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "the save-and-restore of STDOUT through a glob VALUE in a scalar was not found in ~/.cpan/build (`my $x = *STDOUT` once, Clone t/06refcnt.t, not a restore); real code uses local *STDOUT or a dup",
    "id" : "5840",
+   "mechanism" : "glob-stash-model",
+   "mechanism_reason" : "glob value is a name, not a shared glob",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): a glob VALUE of a standard handle saved in a scalar does not restore it -- `my $old = *STDOUT; *STDOUT = $fh; ...; *STDOUT = $old;` leaves STDOUT on $fh (perl: back on the old handle)",
    "triage" : "in",

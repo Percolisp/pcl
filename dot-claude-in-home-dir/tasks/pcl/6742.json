@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "rare by size: expr_ops (operators in one comma-free run) p95 9 in all four populations (2,956 files); max 735 Regexp::Common::zip (4.0 s), next 102 perl-tests/concat.t (0.08 s); 1 file over 1 s -- but that file is a much-used CPAN module",
    "id" : "6742",
+   "mechanism" : "speed",
+   "mechanism_reason" : "PExpr reduction quadratic",
    "priority" : "medium",
    "status" : "pending",
    "subject" : "LOUD (memory / time): PExpr reduces a comma-free operator run in O(N^2) -- every reduction rescans the whole run calling op_info per term; Regexp::Common::zip (735 `.` concatenations in one hash value) spends 4.0 s of its 10.5 s transpile there",

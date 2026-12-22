@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "JSON::PP incr_parse on a text with a wide character: a working program meets it",
    "id" : 5642,
+   "mechanism" : "byte-strings",
+   "mechanism_reason" : "use bytes",
    "status" : "completed",
    "subject" : "`use bytes`: `length` and `substr` count BYTES inside the pragma's scope (DECIDED IN by the project's owner, s545) -- JSON::PP's incremental parser (JSON-PP t/119_incr_parse_utf8.t rows 19-24), Data::Dumper 2 rows, io/utf8.t 2 rows; every other operator under the pragma stays listed (ns-use-bytes)",
    "triage" : "in",

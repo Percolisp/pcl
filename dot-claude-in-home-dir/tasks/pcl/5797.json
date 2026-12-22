@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "assigning a handle to *STDOUT (often under `local`) is a common way to capture or redirect output; IO-Socket-SSL`s test helper writes `local *STDOUT = local *STDERR = $wh`",
    "id" : "5797",
+   "mechanism" : "glob-stash-model",
+   "mechanism_reason" : "*STDOUT = $fh does not redirect",
    "status" : "completed",
    "subject" : "SILENT WRONG (ORDINARY): `*STDOUT = $fh` / `local *STDOUT = $fh` with a LEXICAL handle (a file or an in-memory handle) does not redirect -- `print` still writes to the real stdout and the file / buffer stays empty; perl redirects",
    "triage" : "in",

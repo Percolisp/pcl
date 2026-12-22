@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 0071-Arithmetic-evaluation, 0996-Peaceful-chess-queen-armies; Rosetta (s543q): 1297-Solve-a-Hopido-puzzle",
    "id" : 5461,
+   "mechanism" : "regex-translation",
+   "mechanism_reason" : "\\G in s///",
    "status" : "completed",
    "subject" : "SILENT WRONG: `\\G` in a SUBSTITUTION is a literal `G` -- `s/\\Ga/X/` never anchors at pos() (not even at 0: \"abc\" stays \"abc\"), and on \"Gab\" it replaces \"Ga\"; the match operator strips and honours \\G, s/// hands it to cl-ppcre as is (Rosetta 0071)",
    "triage" : "in",

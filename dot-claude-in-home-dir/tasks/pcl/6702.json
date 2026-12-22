@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a direct socket() with AF_INET6 / SOCK_RAW is rare in the code we hold (IO::Socket::IP reaches AF_INET6 only through getaddrinfo, whose IPv6 already dies in the shim; Net::Ping's SOCK_RAW needs root); found by s552d's IPV6_V6ONLY probe",
    "id" : 6702,
+   "mechanism" : "handle-layer",
+   "mechanism_reason" : "socket domain falls through",
    "status" : "completed",
    "subject" : "socket(SOCK, AF_INET6, ...) made an IPv4 socket and answered true (any domain but AF_UNIX fell through to AF_INET; SOCK_RAW / SOCK_SEQPACKET to a stream) -- rule 12; s552d makes such a socket FAIL with EAFNOSUPPORT / ESOCKTNOSUPPORT; IPv6 sockets themselves stay unsupported (listed ns-socket-subset)",
    "triage" : "in",

@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "a CPAN-R module holds it (Geography-States: an init sub of ~120 `$$data {COUNTRY} {CODE} = [...]` stores); a data table written out as nested stores through one lexical reference is a common way to ship a lookup table",
    "id" : 6153,
+   "mechanism" : "size-limits",
+   "mechanism_reason" : "nested stores compile quadratic",
    "status" : "completed",
    "subject" : "LOUD (compile time, heap exhausted): a run of NESTED autovivifying stores through one `my` scalar in one sub -- `$data->{A}{K001} = 1; $data->{B}{K002} = 1; ...` -- compiles in time and memory QUADRATIC in their count: ~100 of them exhaust SBCL's 1 GB heap (perl: instant).  The cause, measured: each store's root vivification (`%p-viv-root`, the raw-slot arm of #1241) carries a conditional `(setf $data ...)`, and SBCL's constraint propagation over many assignments to one variable in one function is quadratic; the same 80 stores with a non-symbol root compile in 0.01 s / 3.4 MB",
    "triage" : "in",

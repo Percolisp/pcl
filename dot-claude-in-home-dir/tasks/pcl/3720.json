@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a program that depends on rvalue autovivification by keys / values / each (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "3720",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "keys on a missing element does not vivify",
    "status" : "pending",
    "subject" : "SILENT WRONG: keys / values / each %{$h->{missing}} vivify the element in perl, not in PCL (`for (keys %{$o->{x}}) {}` leaves no $o->{x})",
    "triage" : "in",

@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "an import that edits the caller's @ISA is common in OO frameworks (Mojo::Base -base, Mojo::DynamicMethods), and every user meets the first run of every such module (a fresh cache, a new version, a changed dependency); 12 of the 94 CPAN-D sample distributions carry Mojolicious",
    "id" : 6710,
+   "mechanism" : "first-run-build",
+   "mechanism_reason" : "first build runs an @ISA push twice",
    "status" : "pending",
    "subject" : "SILENT (first run only): a module's `use` line whose import PUSHES onto the module's @ISA runs TWICE on the run that first BUILDS the module -- `@Kid::ISA` is (P2 P2 P1 P1) instead of (P2 P1) -- and anything that linearizes it dies \"Inconsistent hierarchy during C3 merge\"; every later run is right.  #6690's family (#2702's listed compile-pass rule); Mojo::Base `-base` + Mojo::DynamicMethods `-dispatch` are this shape",
    "triage" : "in",

@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a bare `close;` (closes the SELECTED handle, normally STDOUT) or a bare `tell` (the last-read handle) is an unusual spelling; perlfunc documents both defaults",
    "id" : "5758",
+   "mechanism" : "builtin-answers",
+   "mechanism_reason" : "close / tell without an argument",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): `close` with no argument does not close the currently SELECTED handle (perl: STDOUT, so later prints vanish) and `tell` with no argument answers 0 where perl reads the LAST-READ handle (-1 when none)",
    "triage" : "in",

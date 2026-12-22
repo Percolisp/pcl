@@ -5,6 +5,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a substr lvalue passed through @_ under `scalar` (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "209",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "substr lvalue as a sub argument is copied",
    "status" : "pending",
    "subject" : "SILENT WRONG: a substr lvalue passed through @_ under `scalar` is not written back -- `sub { $_[0] = \"dea\" }->(scalar substr $str, 3, 2)` leaves $str (perl-tests/substr.t, the skip-registry row); the element / 4-arg / @_ shapes are fixed (#960)",
    "triage" : "in",

@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a qr with a non-ASCII literal that is then PRINTED or string-compared; matching is unaffected",
    "id" : "5777",
+   "mechanism" : "regex-translation",
+   "mechanism_reason" : "u flag missing from a qr's string",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): a qr// whose pattern holds a character above 0x7F under `use utf8` stringifies without the u flag -- qr/\\bÃ©/ prints \"(?^:\\bÃ©)\", perl \"(?^u:\\bÃ©)\"",
    "triage" : "in",

@@ -5,6 +5,8 @@
    "found_by" : "review probe",
    "frequency" : "rare",
    "id" : "6580",
+   "mechanism" : "eval-compile-scope",
+   "mechanism_reason" : "package VERSION before a block form in an eval text",
    "status" : "pending",
    "subject" : "An eval TEXT that holds `package A 1.25;` directly followed by a BLOCK-form `package B 2.5 { ... }` loses A`s $VERSION (A->VERSION is undef; perl 1.25) -- a file with the same two lines is right",
    "triage" : "in"

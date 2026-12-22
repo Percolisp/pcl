@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a symbolic dereference of a NUMBER (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : 5353,
+   "mechanism" : "referent-kind",
+   "mechanism_reason" : "symbolic deref of a number",
    "status" : "completed",
    "subject" : "SILENT WRONG: a symbolic scalar deref of a NUMBER reads the number -- `${ +1 }` / `${ $one }` with $one = 1 (no strict refs) give 1, perl $1 (the value is stringified to the name \"1\")",
    "triage" : "in",

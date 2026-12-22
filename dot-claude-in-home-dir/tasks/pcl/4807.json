@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 0333-Demings-funnel",
    "id" : 4807,
+   "mechanism" : "operand-grammar",
+   "mechanism_reason" : "&$_() dropped",
    "status" : "completed",
    "subject" : "`&$_()` (a code-ref / symbolic call through $_ WITH parens) is DROPPED, \"Fell through\": PExpr reduces `&$var(args)` only for a PPI Symbol, and $_ is a Magic token",
    "triage" : "in",

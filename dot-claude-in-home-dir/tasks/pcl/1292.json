@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 0445-FASTA-format",
    "id" : 1292,
+   "mechanism" : "interpolation-scan",
+   "mechanism_reason" : "n-ary join of glob pieces",
    "status" : "completed",
    "subject" : "A <...> glob with 3+ interpolation pieces emits an N-ARY call to the BINARY p-. â the program dies at LOAD (invalid number of arguments)",
    "triage" : "in",

@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-22",
+   "description" : "FOUND s553e (2026-12-22, claude-opus-5-6): the next cause of the two CPAN-Changes-Dependencies-Details files after #6624 (CPAN::Changes::Release has `has note => (is => 'rw')`).  PRE-EXISTING (620b4bb9 the same).\n\n    use Test::More; package R;\n    print join(\",\", map { \"$_=\" . (defined &{\"R::$_\"} ? 1:0) . (defined *{\"R::$_\"}{CODE} ? 1:0) . (exists &{\"R::$_\"} ? 1:0) } qw(note ok is)), \"\\n\";\n        # perl: note=000,ok=000,is=000     PCL: note=111,ok=111,is=111\n\n`R->can(\"note\")` is right (no).  Cause: the TAP functions are symbols of the `pcl` package that every user package USES, so the name resolves in R to the function R never imported; the probes of a sub's existence by a symbolic name (`defined &{...}`, `exists &{...}`, the CODE slot) do not ask whose symbol it is, as `can` does.  A fix is that one question in %p-live-sub-p's callers (the symbol's home package, or an import record); a DIRECT call `ok(1)` in a package that did not import it is the same leniency and may stay.\n",
+   "found_by" : "census",
+   "frequency" : "ordinary",
+   "frequency_reason" : "`note`, `is`, `like`, `plan`, `diag` are plain attribute / method names, and every test program loads Test::More; 2 files of one CPAN-D distribution",
+   "id" : "7011",
+   "mechanism" : "symbol-name-mapping",
+   "mechanism_reason" : "TAP names inherited through the CL package count as defined in every package",
+   "priority" : "medium",
+   "status" : "pending",
+   "subject" : "LOUD: with Test::More loaded, `defined &{\"PKG::note\"}` (`ok`, `is`, `diag`, `plan`, `like` ...) is TRUE in EVERY package, so a Moo class with an attribute of such a name dies \"You cannot overwrite a locally defined method (note) with an accessor\"",
+   "triage" : "in",
+   "triage_reason" : "core language (defined &NAME by symbolic reference) beside Test::More"
+}

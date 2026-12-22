@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "deleting a package and then asking a surviving code reference its name is met only in Scalar-List-Utils t/subname.t (\"this used to segfault\"); no board dist, lib/ module or corpus program does it",
    "id" : "6421",
+   "mechanism" : "sub-value-model",
+   "mechanism_reason" : "subname of a sub whose stash is gone",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): `Sub::Util::subname($code)` of a sub whose package was removed by `Symbol::delete_package` still answers the old package (`ToDelete::foo`) -- perl answers `__ANON__::foo` (the sub's stash is gone)",
    "triage" : "in",

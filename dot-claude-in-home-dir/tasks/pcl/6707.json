@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "the spelling is rare (a module's constant that repeats the module's last name, called as a class); one widely used module holds it: Mojo::IOLoop::Server::listen runs `Mojo::IOLoop::TLS->can_tls` on every listen, so every program that serves with Mojolicious (Test::Mojo above all) meets it; 6 of the 12 CPAN-D sample distributions with Mojolicious test with Test::Mojo",
    "id" : 6707,
+   "mechanism" : "bareword-resolution",
+   "mechanism_reason" : "module's own constant read as the sub X::Y",
    "status" : "pending",
    "subject" : "LOUD: a class name `X::Y->method` whose module X::Y defines a CONSTANT named `Y` compiles as a call of the sub `&X::Y` (\"Undefined subroutine &X::Y\") -- the module facts record the module's own `Y` as the sub `X::Y`; Mojo::IOLoop::Server's `Mojo::IOLoop::TLS->can_tls` (its `use constant TLS`) is this shape, so no Mojolicious server, Test::Mojo or daemon, can listen",
    "triage" : "in",

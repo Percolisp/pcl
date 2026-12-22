@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "measured: no real program stores a new handle over a live one (grep census of the 30 board dists + Rosetta + everyday, 2026-11-27: 3 hits, all IO-Compress first stores into a fresh object)",
    "id" : "5411",
+   "mechanism" : "lifetime-without-refcounts",
+   "mechanism_reason" : "drop flush at an overwrite",
    "status" : "pending",
    "subject" : "SILENT WRONG: a holder OVERWRITTEN by another value than a literal undef (`$self->{fh} = open_next();`, `$fh = $other;`, `$h{fh} = 0;`) does not flush the old escaped handle (perl closes it at the store)",
    "triage" : "in",

@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a module without `our` or `use vars` on @EXPORT AND a paren-less call with an anonymous hash whose key is quoted",
    "id" : "6983",
+   "mechanism" : "static-import-facts",
+   "mechanism_reason" : "@EXPORT without our not read",
    "status" : "pending",
    "subject" : "LOUD: a module that sets `@EXPORT = qw(f)` WITHOUT `our` does not tell the parse that f is a sub: the paren-less call `f { 'key' => {...} };` flattens the anonymous hash into arguments (a bareword key is right)",
    "triage" : "in",

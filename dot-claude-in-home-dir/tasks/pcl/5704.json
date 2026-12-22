@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a comma OPERATOR as the value of a do/eval/grep/sort block or of a do-FILE / eval-string unit in scalar context AND a non-last operand that tests `defined wantarray` -- known only from the probe table; no such shape seen in the Rosetta corpus or everyday/",
    "id" : "5704",
+   "mechanism" : "context-propagation",
+   "mechanism_reason" : "non-last comma operands of a value block",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): a comma tail whose context perl KNOWS at compile time -- `my $x = do { a(), b() }`, a grep / sort block, a do-FILE / eval-STRING unit in scalar context -- runs its non-last operands in SCALAR (the dynamic context); perl runs them in VOID (the residue of #5460)",
    "triage" : "in",

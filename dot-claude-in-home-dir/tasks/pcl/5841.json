@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "needs select / autoflush INSIDE a glob alias of STDOUT, and perl's own answer is surprising (the default output outlives the local); not found in the board dists",
    "id" : "5841",
+   "mechanism" : "glob-stash-model",
+   "mechanism_reason" : "select answers a name under an alias",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): `select` while STDOUT holds a glob alias answers \"main::STDOUT\" where perl answers a GLOB ref to the aliasing glob -- `select($old)`, SelectSaver and IO::Handle::autoflush then re-select STDOUT instead of the alias, and $| reads the other handle",
    "triage" : "in",

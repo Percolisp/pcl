@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "STDIN re-opened while `<>` is reading it (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "5422",
+   "mechanism" : "handle-layer",
+   "mechanism_reason" : "STDIN re-opened while <> reads it",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): STDIN re-opened while `<>` is reading it -- perl's next `<>` reads the rest of what was already buffered from the old STDIN, PCL answers undef",
    "triage" : "in",

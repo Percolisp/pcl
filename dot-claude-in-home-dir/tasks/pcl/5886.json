@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "fresh sample: pwc/00663 (strftime %V)",
    "id" : "5886",
+   "mechanism" : "shipped-module-surface",
+   "mechanism_reason" : "strftime %V",
    "status" : "completed",
    "subject" : "SILENT WRONG: POSIX::strftime(\"%V\") gives week 52 for the late-December days of a 53-week ISO year (2004-12-28..31, 2009-12-31, 2015-12-31: perl 53); %G, %u, %a, %j and the January days of that week are right",
    "triage" : "in",

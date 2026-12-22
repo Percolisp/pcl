@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "rare by size: 8 % of PPI time over 2,956 real files (76.0 -> 69.7 s), at most 0.65 s on one file (Perl::Tidy::Formatter); elsif_arms max 41 (UTF8::R2)",
    "id" : "6744",
+   "mechanism" : "speed",
+   "mechanism_reason" : "dead line in the PPI lexer",
    "priority" : "low",
    "status" : "pending",
    "subject" : "LOUD (memory / time): PPI Lexer::_continues has a DEAD line that stringifies the statement at every token -- `return 1 if ref $Statement !~ /.../` parses as ref(!($Statement =~ /.../)); if/elsif chains lex in O(arms x text) (P k 2.3); deleting it is md5-identical over 2,956 files",

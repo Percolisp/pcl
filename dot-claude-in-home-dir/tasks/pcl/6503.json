@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a literal eval text defining prototyped subs in a BEGIN body; the CPAN conditional-constant idiom, seen in no sample program so far",
    "id" : "6503",
+   "mechanism" : "static-import-facts",
+   "mechanism_reason" : "prototype defined by an eval at BEGIN",
    "status" : "completed",
    "subject" : "A literal eval text of prototyped `sub NAME (PROTO) {...}` definitions in a BEGIN body does not declare the prototype: `BEGIN { eval \"sub HAS () { 1 }\" }  my $h = HAS + 1;` prints 1 (perl 2); the detector announces it",
    "triage" : "in",

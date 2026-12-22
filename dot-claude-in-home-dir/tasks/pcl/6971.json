@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "an idiom of one iterator module",
    "id" : "6971",
+   "mechanism" : "lexical-cell-identity",
+   "mechanism_reason" : "my in a call's arguments inside a while condition",
    "status" : "pending",
    "subject" : "LOUD: `my $it` declared in a CALL'S ARGUMENT LIST inside a `while` condition and shadowing the outer `$it` of the same statement, nested twice -- `while (my @c = $it->(my $it, 2)) { while (my @d = $it->(my $it)) ...` -- dies \"Undefined subroutine &main::\"",
    "triage" : "in",

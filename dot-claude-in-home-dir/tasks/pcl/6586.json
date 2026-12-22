@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "only a module whose import switches a pragma on conditionally, in a file with non-ASCII source text, and only as an improvement of the opt-in flag",
    "id" : "6586",
+   "mechanism" : "static-import-facts",
+   "mechanism_reason" : "import's hints read statically without conditions",
    "status" : "pending",
    "subject" : "FOLLOW-UP (the opt-in flag, loud today): `pcl --ask-perl-about-imports` could carry the HINTS perl holds after the real import -- the utf8 bit and the feature bundle -- so that `use M ARGS` turning utf8 or a feature on only under a condition is read exactly, where the static import-effects reader assumes it always does (ns-import-effect-conditions)",
    "triage" : "in",

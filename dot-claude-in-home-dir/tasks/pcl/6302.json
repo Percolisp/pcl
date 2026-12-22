@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Moo's Method::Generate::Accessor::_generate_call_code does `$sub = \\&{$sub} if blessed($sub)` for EVERY blessed isa / coerce / default / trigger -- every Type::Tiny constraint is a blessed &{}-overloaded object (`has x => (isa => Int)`); _validate_codulatable's `eval { \\&$value; 1 }`",
    "id" : 6302,
+   "mechanism" : "referent-kind",
+   "mechanism_reason" : "\\&$x of a non-code reference is a name",
    "status" : "completed",
    "subject" : "SILENT WRONG: `\\&$x` / `\\&{$x}` with $x a NON-CODE REFERENCE is taken as a sub NAME -- no `&{}` overload is applied and no \"Not a subroutine reference\" die; the result is a late-bound ref to `&PKG::HASH(0x..)` (Moo's isa / coerce / default with an object: Type::Tiny constraints; 5 + 1 file of Moo's t/)",
    "triage" : "in",

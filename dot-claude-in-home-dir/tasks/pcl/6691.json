@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a design / cost item, no wrong answer: today a skipped shim that declares no prototype loses nothing the walk would give (its exports reach the parser through the facts overlays or the core tables)",
    "id" : "6691",
+   "mechanism" : "speed",
+   "mechanism_reason" : "prototype walk's skip list",
    "status" : "pending",
    "subject" : "PERF/DESIGN: the prototype walk's cost skip (`_extract_module_prototypes`, the Session-49 name list Carp|...|B::|File::|IO::|...) could stop skipping EVERY module PCL ships -- measured s552c: walking the Carp / IO::Handle shims for nearly every file costs +22 % of a WARM transpile of a 20-line program (0.18 -> 0.22 s) and +100 % cold (0.18 -> 0.36 s), because the proto cache's first use per process (fingerprint, JSON) is paid by files that otherwise walk nothing; s552c narrowed it to shims that DECLARE A PROTOTYPE instead; the File::Glob facts overlay is now a duplicate of its walked shim",
    "triage" : "out",

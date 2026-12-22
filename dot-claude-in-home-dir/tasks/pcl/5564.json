@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "no Rosetta program, board dist, everyday program or lib/ shim holds `(?|` (grepped s543u); perlre documents it",
    "id" : 5564,
+   "mechanism" : "regex-translation",
+   "mechanism_reason" : "branch reset",
    "status" : "pending",
    "subject" : "LOUD: a branch-reset group `(?|...)` dies at the compile with cl-ppcre's \"Character '|' may not follow '(?'\" where perl numbers each alternative's groups from the same number",
    "triage" : "in",

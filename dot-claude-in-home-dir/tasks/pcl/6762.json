@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "every module's first use pays it in proportion to its dynamic-extent-bearing subs (Math::BigInt 34 of 170 subs, 109 MB; Math::BigFloat 192 MB; ExtUtils::ParseXS 209 MB; ExtUtils::MM_Unix 248 MB; lib/Math/BigInt/Calc.pm 250 MB); the fatal end is rare by size (CPAN::Distribution 969 MB peak) -- docs/scaling-review-s552.md Part 2",
    "id" : "6762",
+   "mechanism" : "size-limits",
+   "mechanism_reason" : "compile-file retains IR",
    "priority" : "high",
    "status" : "pending",
    "subject" : "LOUD (memory): SBCL's compile-file keeps the compiler IR of every top-level form that holds a dynamic-extent value until the FILE ends -- a module's fasl build holds 100-250 MB for an ordinary large module (Math::BigInt, ExtUtils::MM_Unix, PCL's Math::BigInt::Calc) and reaches the 1 GB heap for the largest (CPAN::Distribution 969 MB peak RSS at its first require; subs-bodies 100 / 200 HEAP, fatal)",

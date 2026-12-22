@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "two real programs hit it: core File::Copy`s error path (the task`s origin) and CPAN Data::Float t/hex.t (kind 3`s sample, re-keyed here by s548d on 2026-12-12); loud (an SBCL backtrace: untidy)",
    "id" : 2013,
+   "mechanism" : "statement-lowering",
+   "mechanism_reason" : "forward goto lowered two ways",
    "status" : "completed",
    "subject" : "A forward `goto LABEL` is lowered TWO ways in one sub -- `(go :LABEL)` with no enclosing tagbody beside the `catch`/`throw` form -- so core File::Copy's error path dies \"attempt to GO to nonexistent tag\"",
    "triage" : "in",

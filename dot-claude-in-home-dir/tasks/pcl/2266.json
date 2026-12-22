@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "s547a CPAN-R census: a real module holds the shape -- Object-ArrayType-New (`print ... unless caller;` at its top level, the modulino idiom: a module that is also a script); both of its test files differ (the module prints its demo text when used)",
    "id" : 2266,
+   "mechanism" : "location-caller-warnings",
+   "mechanism_reason" : "require frame absent from caller",
    "status" : "completed",
    "subject" : "caller with no argument at the top level of a REQUIRED file returns the empty list (perl: the require frame) -- t/lib/common.pl drivers abort, t/lib/croak.t 0 of 225 rows",
    "triage" : "in",

@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 0670-Integer-long-division, 1436-Terminal-control-Display-an-extended-cha (and \\N{NAME} is documented string syntax; 4 CPAN-board rows); Rosetta (s543q): 1495-Unicode-strings",
    "id" : 1494,
+   "mechanism" : "interpolation-scan",
+   "mechanism_reason" : "\\N{NAME}",
    "status" : "completed",
    "subject" : "SILENT WRONG (Unicode): the `\\N{NAME}` named-character escape is not implemented -- `\"\\N{LATIN SMALL LETTER A WITH ACUTE}\"` is U+00E1 in perl and the single character `N` (U+004E) in PCL, in string literals, `s///` replacements, regexes and `tr///` alike",
    "triage" : "in",

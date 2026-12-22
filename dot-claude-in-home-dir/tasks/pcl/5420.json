@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "the order of two buffered handles on one descriptor at exit (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "5420",
+   "mechanism" : "lifetime-without-refcounts",
+   "mechanism_reason" : "flush order at exit",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): at exit PCL writes STDOUT's buffer FIRST and then the other buffered handles in creation order -- perl frees the lexical handles first, newest first, then flushes STDOUT: two handles on one descriptor (a `>&` dup of STDOUT) come out in a different order",
    "triage" : "in",

@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 1253-Set (a set class whose += / -= add and delete members)",
    "id" : 5501,
+   "mechanism" : "overload-dispatch",
+   "mechanism_reason" : "assignment keys never called",
    "status" : "completed",
    "subject" : "SILENT WRONG: an overloaded ASSIGNMENT operator (`+=`, `-=`, `.=`, ...) is never called -- `$obj += 3` runs the `+` handler instead (or numifies when there is none), so the object is replaced by the handler's or the arithmetic's value; perl calls the `+=` handler and keeps what it returns (Rosetta 1253)",
    "triage" : "in",

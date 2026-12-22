@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "join() of a literal scalar reference (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : 1002,
+   "mechanism" : "referent-kind",
+   "mechanism_reason" : "join flattens or dereferences a literal scalar reference",
    "status" : "pending",
    "subject" : "SILENT WRONG: join() of a LITERAL scalar reference -- `join(\",\", \\$x)` gives $x's VALUE (`\\\"lit\"` gives lit, `\\my $y` gives \"\") where perl gives SCALAR(0x..); the hash-ref / array-ref half filed here is fixed",
    "triage" : "in",

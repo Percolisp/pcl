@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a user sub named `say` called inside a string eval (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : 2760,
+   "mechanism" : "eval-compile-scope",
+   "mechanism_reason" : "eval text without the say feature uses the builtin",
    "status" : "pending",
    "subject" : "SILENT WRONG: inside a STRING EVAL with no `say` feature anywhere, a user's own `sub say` is not called -- `sub say {...} eval q{ say(\"x\") }` prints through the builtin; the three file-level feature-off spellings are fixed",
    "triage" : "in",

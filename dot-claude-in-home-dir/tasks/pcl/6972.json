@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "a script or test that adds its own lib directory and then inherits from a module there",
    "id" : "6972",
+   "mechanism" : "phase-model",
+   "mechanism_reason" : "use parent runs before use lib",
    "status" : "pending",
    "subject" : "LOUD: `use lib 'lib'; use parent 'M';` (or `use base`) loads the parent BEFORE the `use lib` has run, so M is not found and the failure is swallowed -- $INC{'M.pm'} is unset and every inherited method is \"Can't locate object method\"",
    "triage" : "in",

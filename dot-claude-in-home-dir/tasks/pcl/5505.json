@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 0306-Cumulative-standard-deviation (`{ my $num, $sum, $sum2; sub stddev { ... } }`)",
    "id" : 5505,
+   "mechanism" : "lexical-cell-identity",
+   "mechanism_reason" : "capture refusal over my VAR, TAIL",
    "status" : "completed",
    "subject" : "LOUD: `my $x, $y;` (a lead `my` with a comma tail) in a block whose NAMED sub uses $x refuses the whole file at transpile -- \"Parser2 TODO: lexical 'x' possibly captured by nested sub NAME\"; `my $x;` alone (the static-variable idiom) compiles (Rosetta 0306)",
    "triage" : "in",

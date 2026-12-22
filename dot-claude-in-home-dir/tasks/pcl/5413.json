@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "no `qr/.../n` in lib/, cpan-tests/, everyday/ or the Rosetta corpus (grep, 2026-11-27); the `/n` flag is a 5.22 addition (the reviewing session: rare)",
    "id" : "5413",
+   "mechanism" : "regex-translation",
+   "mechanism_reason" : "n flag missing from a qr's string",
    "status" : "pending",
    "subject" : "SILENT WRONG: a qr's `n` flag is missing from its string (`qr/x/n` prints `(?^u:x)` under `use v5.22`, perl `(?^un:x)`; `(?^:x)` vs perl `(?^n:x)` without unicode_strings); the flag itself works",
    "triage" : "in",

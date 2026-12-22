@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a second `<>` pass with @ARGV empty again (perl's own io/argv.t) (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "4846",
+   "mechanism" : "handle-layer",
+   "mechanism_reason" : "<> does not fall back to STDIN",
    "status" : "completed",
    "subject" : "SILENT WRONG (pre-existing): once `<>` has exhausted @ARGV, a LATER `<>` / `eof()` with @ARGV empty again never falls back to STDIN -- perl reopens \"-\" (`@ARGV = (); <>` reads STDIN), PCL answers undef / eof() true (t/io/argv.t \"STDIN has something\" + the next is(<>, ...))",
    "triage" : "in",

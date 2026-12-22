@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "a program of the pwcin sample holds it (pwcin/03774: a file-level hash, another sub's own scalar of the same name, an eval STRING); one bare name under two sigils (%opt / $opt) and an eval STRING are both everyday Perl",
    "id" : 6041,
+   "mechanism" : "lexical-cell-identity",
+   "mechanism_reason" : "sigil-blind capture refusal",
    "status" : "completed",
    "subject" : "REFUSAL (sigil-blind, with an eval STRING): a file-level `my %tab` read by one sub plus another sub's own `my ($tab)` (same name, OTHER sigil) refuses the WHOLE file -- `Parser2 TODO: file lexical 'tab' captured by sub total` -- only when the file also holds an `eval STRING`; without the eval, or with the scalar renamed, it runs",
    "triage" : "in",

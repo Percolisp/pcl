@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "the `>:encoding(UTF-8)`, \\$buf idiom is everyday Perl (Text::CSV's own tests write CSV that way); nine board rows of one real module",
    "id" : 6240,
+   "mechanism" : "handle-layer",
+   "mechanism_reason" : "in-memory handle ignores its layer",
    "status" : "completed",
    "subject" : "SILENT WRONG: an IN-MEMORY filehandle (`open $fh, \">:encoding(UTF-8)\", \\$buf`) stores CHARACTERS -- its encoding layer is ignored (perl writes UTF-8 octets) and a raw one neither encodes a wide string nor warns `Wide character in print`",
    "triage" : "in",

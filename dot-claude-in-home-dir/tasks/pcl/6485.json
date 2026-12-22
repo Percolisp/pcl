@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "ORDINARY BY REACH (the reviewing session's ruling, s552): the spelling (`CLASS->can('m')` on a class whose module is not loaded, the load_class idiom) is not frequent, but one widely used module holds it, so every program that runs a Mojo::IOLoop -- every Mojolicious server, Mojo::UserAgent client and Test::Mojo run -- meets it (Mojo::Reactor->detect).  Behind it in the CPAN-D sample: the 12 of 94 distributions whose closure holds Mojolicious (an upper bound: Mojo-DOM-Role-Style loads no IOLoop).",
    "id" : "6485",
+   "mechanism" : "method-resolution",
+   "mechanism_reason" : "method call on a class name loads its module",
    "status" : "pending",
    "subject" : "A method call on a class NAME whose module is not loaded LOADS the module: `Getopt::Long->VERSION` answers 2.57 and sets %INC where perl answers undef and loads nothing",
    "triage" : "in",

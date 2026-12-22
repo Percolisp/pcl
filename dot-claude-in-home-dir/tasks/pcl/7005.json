@@ -5,6 +5,8 @@
    "description" : "FILED s553x (the CPAN-X census, 2026-12-22; docs/rosetta-plan.md section 11) from the one run of the fifth kind`s sample (54fda568, v2-20900).  The reproducer is the census`s own, probed perl 5.40.3 vs PCL.\n\nCPAN-X Finance-PaycheckRecords-Fetcher t/00-all_prereqs.t prints one row per prerequisite, loaded or not.  Its perl (rule: nothing compiled beside the core) records `not ok 18 - loaded LWP::UserAgent`, because the closure`s Clone is unbuilt; under PCL the shipped lib/Clone.pm answers and the row is `ok 18`.  PCL is the better of the two and the file reads as DIFF.  A property of the rule, not a PCL defect.  If kind 5 is ever drawn again: refuse a file whose recorded output holds a failed load of a module PCL ships.\n",
    "found_by" : "census",
    "id" : "7005",
+   "mechanism" : "tooling",
+   "mechanism_reason" : "sample row depends on an unbuilt module",
    "status" : "pending",
    "subject" : "corpus tooling (kind 5): a test whose recorded perl output says that an UNBUILT module fails to load cannot match PCL, which ships a shim for it -- one file of CPAN-X",
    "triage" : "tooling",

@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "few subs declare `+`",
    "id" : "6975",
+   "mechanism" : "prototype-application",
+   "mechanism_reason" : "+ prototype passes no reference",
    "status" : "pending",
    "subject" : "SILENT WRONG: the `+` prototype character does not pass a reference -- `sub f (+%) {...} f(%h)` / `f(@a)` flatten the aggregate (perl passes \\%h / \\@a)",
    "triage" : "in",

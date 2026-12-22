@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "measured: the dereferenced clear is in HTTP::Headers::clear (%$self = ()), IO::Compress::Base::DESTROY (%{ *$self } = () on the glob-object hash that holds its FH), YAML-PP, Test2::API::Stack (grep census of the 30 board dists + Rosetta + everyday, 2026-11-27)",
    "id" : "5407",
+   "mechanism" : "lifetime-without-refcounts",
+   "mechanism_reason" : "drop flush of a dereferenced container",
    "status" : "completed",
    "subject" : "SILENT WRONG: a DEREFERENCED container cleared (`%$hr = ();`, `@$ar = ();`, `@{$self->{l}} = ();`, `%$self = ()` in a close method) does not flush the escaped output handles it held (perl writes them out at the statement)",
    "triage" : "in",

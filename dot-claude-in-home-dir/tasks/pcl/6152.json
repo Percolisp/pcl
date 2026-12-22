@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "a CPAN-R module holds it (Win32-PerlExe-Env: `last if (\\$_filename) = _get_filename(\\$_);`); `STMT if (\\$x) = f()` is the documented way to test a list assignment's count",
    "id" : 6152,
+   "mechanism" : "statement-lowering",
+   "mechanism_reason" : "one-variable list assignment as a modifier's condition",
    "status" : "completed",
    "subject" : "SILENT WRONG: a statement MODIFIER whose condition is a ONE-variable list assignment -- `last if ($k) = f();`, `print ... if ($t) = f();`, `last unless ($r) = f();` -- is compiled as the SCALAR assignment `$k = scalar(f())`: $k gets the last element / the count, and the test reads the value instead of the element count",
    "triage" : "in",

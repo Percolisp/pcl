@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "`our $VERSION = qv(...)` / `version->declare(...)` is what version.pm documents for a module VERSION (Math-PRBS, Path-Trim in CPAN-R), and `use Module MINVERSION` of such a module is the ordinary way to depend on it; not measured in a sample yet",
    "id" : "6330",
+   "mechanism" : "shipped-module-surface",
+   "mechanism_reason" : "VERSION with a version object",
    "status" : "completed",
    "subject" : "LOUD: `Class->VERSION(REQ)` (and so `use Class REQ`) dies \"Invalid version format (non-numeric data)\" when the class's $VERSION is a version OBJECT (version->new / qv / declare) -- UNIVERSAL::VERSION reads the object without its \"\" overload",
    "triage" : "in",

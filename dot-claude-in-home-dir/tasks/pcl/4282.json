@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "fresh sample: 27 of 472 programs print the plan twice on their first run (pwc/00092, pwc/03150, ...)",
    "id" : "4282",
+   "mechanism" : "first-run-build",
+   "mechanism_reason" : "build re-runs the BEGIN import: plan printed twice",
    "status" : "completed",
    "subject" : "The FIRST `pcl prog.t` run of a test script prints the `use Test::More tests => N` plan line TWICE on stdout (the second at the end): the exit-time compiled-file build re-runs the BEGIN-time import, and the TAP layer writes through its own fd dup (#3530)",
    "triage" : "in",

@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "one spelling, met once in the sample -- but in Net::DNS, a module many closures hold (Email::Valid needs it); the wrong @ISA is silent until an inherited method is called",
    "id" : "6625",
+   "mechanism" : "static-import-facts",
+   "mechanism_reason" : "use base CONSTANT reads the word",
    "status" : "pending",
    "subject" : "`use base CONSTANT` / `use parent CONSTANT` -- a `use constant` name as the argument -- puts the constant's NAME in @ISA (perl: its value); Net::DNS::Resolver::Base picks its OS class with `use base (OS_CONF)[0]` and ends with an EMPTY @ISA, so Email::Valid dies at load (\"unknown method \"_init\"\")",
    "triage" : "in",

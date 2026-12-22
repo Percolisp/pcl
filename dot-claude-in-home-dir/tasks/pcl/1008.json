@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "`do { $lexical }` as an lvalue alias (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : 1008,
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "do block value is a copy of a lexical",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): do { $lexical } does not alias -- `for (do { $f }) { $_ = 5 }` and `\\do { $f }` leave a `my` variable alone; perl writes through (a package variable is right)",
    "triage" : "in",

@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "no program is affected: three files of perl's own test suite, through PCL's own harness stub",
    "id" : "6460",
+   "mechanism" : "tooling",
+   "mechanism_reason" : "setup_multiple_progs absent",
    "status" : "pending",
    "subject" : "PCL's stub t/test.pl has no setup_multiple_progs: t/lib/common.pl's users (lib/croak.t, ../lib/strict.t, ../lib/warnings.t) produce no rows",
    "triage" : "tooling",

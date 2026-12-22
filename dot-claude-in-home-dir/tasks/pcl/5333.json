@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "`local %SIG` (the element form `local $SIG{X}` is right) (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "5333",
+   "mechanism" : "marker-hashes",
+   "mechanism_reason" : "local %SIG binds a plain table",
    "status" : "completed",
    "subject" : "SILENT WRONG: `local %SIG` / `local %SIG = (USR1 => sub {...})` binds a plain hash table -- a handler stored inside the scope is never installed (the signal keeps its old disposition: IGNORE, or the default action KILLS the process)",
    "triage" : "in",

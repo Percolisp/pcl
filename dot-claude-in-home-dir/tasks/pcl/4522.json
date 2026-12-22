@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "overloads inherited from two parents of a diamond (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "4522",
+   "mechanism" : "overload-dispatch",
+   "mechanism_reason" : "overload inherited breadth-first, own walk",
    "status" : "pending",
    "subject" : "SILENT WRONG: an INHERITED overload is resolved BREADTH-first where perl resolves it along the class's MRO (DFS by default) -- two parent chains that both overload give the wrong handler",
    "triage" : "in",

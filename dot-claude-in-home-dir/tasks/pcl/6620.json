@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Moo generates `local @_ = ($value)` for every `isa` / `coerce` check of a lazy, builder or coerced attribute; two of the 56 differing CPAN-D distributions die on it (Crypt-XkcdPassword, String-Sections), and a hand-written `local @x = ($ref)` is silent",
    "id" : "6620",
+   "mechanism" : "local-forms",
+   "mechanism_reason" : "local @a flattens a reference",
    "status" : "completed",
    "subject" : "SILENT: `local @a = ($ref)` (and `local (@_) = $ref`, `local @_ = $ref`) FLATTENS the referent -- an array ref assigns its elements, a hash ref its pairs; perl assigns the one reference.  Moo's generated isa / coerce checks run `do { local @_ = ($value); ... }`, so every Moo + Type::Tiny attribute whose value is a reference fails its check",
    "triage" : "in",

@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "a qr// printed or compared as a string under `use v5.12` or later (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "5402",
+   "mechanism" : "regex-translation",
+   "mechanism_reason" : "u flag missing from a qr's string",
    "status" : "completed",
    "subject" : "SILENT WRONG: a qr// under `use v5.24` (unicode_strings) stringifies without the /u flag -- \"(?^:b)\" where perl prints \"(?^u:b)\"",
    "triage" : "in",

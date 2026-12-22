@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a program that PRINTS or compares a descriptor number other than 0 / 1 / 2 is rare (fileno(STDIN) etc. agree)",
    "id" : "5759",
+   "mechanism" : "handle-layer",
+   "mechanism_reason" : "fileno two higher",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare, representation): fileno of a file a program opens is two higher than perl's (perl 4 5, PCL 6 7 for the first two opens): the runtime process holds two more descriptors",
    "triage" : "in",

@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Moo's Method::Generate::Constructor emits `$invoker->CLASS::SUPER::new(...)` for every Moo class that extends a non-Moo class (Moo.pm construction_builder); almost every CPAN class name has `::`",
    "id" : 6305,
+   "mechanism" : "method-resolution",
+   "mechanism_reason" : "qualified SUPER method",
    "status" : "completed",
    "subject" : "LOUD: `$obj->A::B::SUPER::m(...)` (a PKG::SUPER:: method call whose class name has `::`) dies \"Can't locate object method \"m\" via package \"A::B::SUPER\"\" -- so a Moo class named `My::Kid` that extends a NON-Moo class cannot be constructed (Moo's constructor calls `$invoker->My::Kid::SUPER::new(...)`)",
    "triage" : "in",

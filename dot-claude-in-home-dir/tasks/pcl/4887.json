@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "`BEGIN { use_ok('constant', ...) }`: a test-file idiom (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "4887",
+   "mechanism" : "static-import-facts",
+   "mechanism_reason" : "constant imported through use_ok at BEGIN unknown to the parse",
    "status" : "pending",
    "subject" : "SILENT WRONG: BEGIN { use_ok('constant', NAME => V) } does not make NAME a () constant for the parse: `NAME - 1, 7` is read as a call FOO(-1, 7)",
    "triage" : "in",

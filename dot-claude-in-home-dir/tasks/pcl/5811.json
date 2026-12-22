@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "chomping a whole hash is documented (perlfunc chomp: \"If you chomp a list, each element is chomped\") but unusual; the idiom is `chomp @lines` / `chomp $line` -- found by the s543ag probe (k3 row k), no program we hold uses it",
    "id" : "5811",
+   "mechanism" : "builtin-answers",
+   "mechanism_reason" : "chomp of a hash",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): `chomp %h` / `chomp(%h)` chomps nothing -- perl chomps every VALUE of the hash and answers the count removed (`chomp %h` on two \"v\\n\" values: perl 2 and both chomped, PCL 0 and none)",
    "triage" : "in",

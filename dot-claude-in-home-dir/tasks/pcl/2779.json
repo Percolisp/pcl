@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a replaced built-in's argument count (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "2779",
+   "mechanism" : "prototype-application",
+   "mechanism_reason" : "replaced builtin keeps the builtin's argument count",
    "status" : "pending",
    "subject" : "SILENT WRONG (pre-existing, residue of the builtin-override work #1870): a REPLACED built-in receives the BUILT-IN\\x27s argument count -- `BEGIN { *CORE::GLOBAL::rand = sub (;$$) {...} }  rand(undef, 5)` passes ONE argument, the LAST (5); brian d foy\\x27s Stack Overflow program 4093822 differs from perl in every block; plus a DEFAULT-export override is not seen, and a CORE::GLOBAL replacement reads `wantarray` wrongly in a scalar slot",
    "triage" : "in",

@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "punctuation containers (`@,` `%/`) in a string (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : 653,
+   "mechanism" : "ppi-lexing",
+   "mechanism_reason" : "punctuation containers, per-character matrix",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): \"$,[1]\" / \"$|[1]\" / \"$@[1]\" interpolate the scalar + a literal `[1]` where perl reads element 1 of @, / @| / @@ -- plus the LOUD punctuation-container residue (drops for \" ' ` # ( ) [ ] ; $ and %*; `@:` / `%:` a CL read error at load)",
    "triage" : "in",

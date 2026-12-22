@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "a module of the CPAN-R sample holds it at load time: Data::Float (`for(my $addexp = $xexp; $addexp >>= 1; )`), so every one of its 8 test files times out",
    "id" : 6149,
+   "mechanism" : "raw-slot-verdict",
+   "mechanism_reason" : "compound assignment as a C-for condition",
    "status" : "completed",
    "subject" : "SILENT WRONG (an endless loop): a COMPOUND ASSIGNMENT as the CONDITION of a C-style for (`for (; $m -= 2; )`, `for (my $k = 1024; $k >>= 1; )`) stores NOTHING when the variable has a raw verdict -- the loop never ends; `while ($m -= 2)` is right; PCL_OPT=none is right",
    "triage" : "in",

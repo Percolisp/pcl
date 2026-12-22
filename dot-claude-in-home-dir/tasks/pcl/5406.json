@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "no `}[N] = undef` / `}{k} = undef` statement in lib/, cpan-tests/, everyday/ or the Rosetta corpus (grep, 2026-11-27); known from the review's x-05 probe only",
    "id" : "5406",
+   "mechanism" : "lifetime-without-refcounts",
+   "mechanism_reason" : "drop flush two levels down",
    "status" : "pending",
    "subject" : "SILENT WRONG: an element TWO levels down overwritten with undef (`$self->{list}[0] = undef;`, `$o->{a}{fh} = undef;`) does not flush the escaped output handle it held (perl writes it out at the statement)",
    "triage" : "in",

@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 1561-XXXX-redacted",
    "id" : "5561",
+   "mechanism" : "regex-translation",
+   "mechanism_reason" : "\\b{wb}",
    "status" : "completed",
    "subject" : "SILENT WRONG: the boundary variants `\\b{wb}` (also `\\b{gcb}` `\\b{sb}` `\\b{lb}`, `\\B{...}`) NEVER MATCH -- `\"ab cd\" =~ /\\b{wb}(\\w+)/g` returns nothing (perl: ab, cd); handed to cl-ppcre untranslated (Rosetta 1561)",
    "triage" : "in",

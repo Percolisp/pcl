@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "the idiom is ordinary (a text scan: CPAN-D 123 files / 191 sites, PWC-A 8), but the cost needs a directory of tens of thousands of entries (10,000: 0.1 s; 40,000: 2.5 s net) -- a mail spool, a cache, a build tree",
    "id" : 6788,
+   "mechanism" : "speed",
+   "mechanism_reason" : "readdir nth",
    "priority" : "low",
    "status" : "pending",
    "subject" : "LOUD (time): `readdir` in SCALAR context costs O(entries) per call -- `while (defined(my $f = readdir $dh))` over a directory of N entries is QUADRATIC (40,000 entries 2.8 s, perl 0.00 s; 100,000 about 16 s) (the scaling review s552s F9)",

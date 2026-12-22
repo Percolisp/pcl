@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "the `my (\\$class, %args) = \\@_` constructor idiom, called with a `my` that the current path never assigned (Text-MediaWiki-Parser: a tag builder passes `contents => \\$contents` where only another branch assigns it); every such call shifts the key/value pairs",
    "id" : 6155,
+   "mechanism" : "raw-slot-verdict",
+   "mechanism_reason" : "never-assigned lexical vanishes as an argument",
    "status" : "completed",
    "subject" : "SILENT WRONG: a NEVER-ASSIGNED `my` scalar passed in a sub's argument list VANISHES when the callee unpacks `@_` into a HASH by a list assignment -- `sub mk { my ($class, %h) = @_ } sub f { my ($tag, $contents); mk('C', tag => $tag, contents => $contents, z => 1) }`: perl `contents=undef, tag=undef, z=1`, PCL `tag => 'contents', z => 1` (both undefs dropped, every later pair shifted).  `shift; my %h = @_` and `my ($c, @a) = @_` are right; an assigned undef and a literal undef are right; under PCL_OPT=none a FILE-level never-assigned `my` shows it too",
    "triage" : "in",

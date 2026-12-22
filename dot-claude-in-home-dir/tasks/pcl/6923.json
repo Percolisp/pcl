@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a program that keeps its text in a handle's scalar slot (`${*$self}`) and edits it in place; `=`, `.=` and read there are right",
    "id" : "6923",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "in-place write through a glob's scalar slot",
    "priority" : "medium",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): an IN-PLACE write through a glob's scalar slot is lost -- `substr(${*$fh}, 0, 2, '')`, `substr(${*$fh},0,1) = 'X'`, `${*$fh} =~ s/a/b/`, `chop ${*foo}`, `tie ${*$fh}, ...` change nothing",

@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a `local` inside a dereference block (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "5381",
+   "mechanism" : "local-forms",
+   "mechanism_reason" : "local in a deref block hoisted",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): a `local` inside a DEREF block (`@{[ local $g = 8 ]}`, `${ \\ (local $g = 7) }`) is restored at the ENCLOSING block's end -- perl restores it when the deref block is left (the #3370 hoist moves it before the statement)\n",
    "triage" : "in",

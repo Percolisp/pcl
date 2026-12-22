@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "a description holding a newline or a # is ordinary test code (a got value or a path put in the name); 3 CPAN-R distributions (String-Prettify 3 files, Sys-Simple 2, Text-MediaWiki-Parser 1)",
    "id" : 6143,
+   "mechanism" : "tap-layer",
+   "mechanism_reason" : "test name escaping",
    "status" : "completed",
    "subject" : "SILENT (TAP layer): a test NAME is printed raw -- perl escapes `#` as `\\#` and continues each embedded newline as a `# ` line; PCL prints both as they are (a `# ` text becomes a bare line)",
    "triage" : "in",

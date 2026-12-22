@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a `my sub` reference that ESCAPES its scope and is called beside a second one: no program in the Rosetta corpus (two programs use `my sub` at all, 1432 and 1474, neither takes a reference), none in lib/, everyday/ or the board dists (grep `my sub` = 0 files)",
    "id" : "5720",
+   "mechanism" : "lexical-cell-identity",
+   "mechanism_reason" : "my sub captures one global cell",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): two references to a `my sub` taken in two executions of its scope share ONE captured variable -- `sub mk { my $n; my sub inc { ++$n } return \\&inc } my ($g1, $g2) = (mk(), mk())`: perl `1 2 1 3`, PCL `1 2 3 4` (the residue of #2644's fresh cell: the cell is one global per declaration)",
    "triage" : "in",

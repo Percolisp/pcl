@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a program that counts on sysread returning EINTR from a handler that returns is unusual (loops retry on EINTR); known from the review probe only",
    "id" : "5385",
+   "mechanism" : "signals-processes",
+   "mechanism_reason" : "interrupted sysread restarts",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): sysread interrupted by a signal whose handler RETURNS restarts and returns the later data; perl returns undef with $! = EINTR and leaves the data for the next read",
    "triage" : "in",

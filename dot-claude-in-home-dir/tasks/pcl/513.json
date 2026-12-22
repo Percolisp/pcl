@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "the buffering of a `>&=` alias handle (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : 513,
+   "mechanism" : "handle-layer",
+   "mechanism_reason" : "fdopen alias shares the buffer",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): a `>&=` (fdopen) handle on STDOUT shares STDOUT's buffer in PCL -- with $| = 1 its lines come out at once, where perl buffers them in the new handle until exit; every dup spelling itself works (the filed failure is fixed)",
    "triage" : "in",

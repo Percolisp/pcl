@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 0841-Merge-and-aggregate-datasets (`sort $names =~ /^\\d.*/gm`), 1308-Sort-numbers-lexicographically (`sort $_ > 0 ? 1..$_ : $_..1`)",
    "id" : 5510,
+   "mechanism" : "operand-grammar",
+   "mechanism_reason" : "sort's comparator reading",
    "status" : "completed",
    "subject" : "DROP / UNTIDY: `sort $scalar OP ...` takes the scalar as the COMPARATOR (sort SUBREF LIST) although an INFIX operator follows it -- `sort $text =~ /re/g` is a dropped statement, `sort $_ > 0 ? A : B` a \"Handle single node\" drop, `sort $n + 1, 0` / `sort $n > 0 ? (3,1,2) : (9)` die with a raw \"The function COMMON-LISP:NIL is undefined\" backtrace (Rosetta 0841 1308)",
    "triage" : "in",

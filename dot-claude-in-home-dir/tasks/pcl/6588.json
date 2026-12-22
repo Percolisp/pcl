@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "ordinary by size: any large file, long sub body or large data set meets a super-linear phase",
    "id" : "6588",
+   "mechanism" : "design",
+   "mechanism_reason" : "scaling review",
    "priority" : "high",
    "status" : "completed",
    "subject" : "HIGH PRIORITY (the owner, s552): THE SCALING REVIEW, part 1 -- THE PARSER: a full review for memory and speed -- PPI use, Pl/Parser.pm, PExpr, InterpScan, Stmt, Binder, the module-facts readers; builds the instrument (tools/scaling-probe.pl) and the whole source-shape map; label s552p",

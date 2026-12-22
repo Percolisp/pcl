@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "a compound assignment through substr / vec on an element: documented lvalue forms, bit-vector code uses vec on elements (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : 971,
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "compound assignment through a window on an element",
    "status" : "completed",
    "subject" : "SILENT WRONG: a COMPOUND assignment through a magic-lvalue window on an ELEMENT (substr($a[0],0,2) .= / += , vec($d[0],0,8) |=) computes the value and writes it nowhere; the plain-scalar spellings are fixed",
    "triage" : "in",

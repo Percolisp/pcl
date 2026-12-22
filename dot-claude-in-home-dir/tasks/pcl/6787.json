@@ -7,6 +7,8 @@
    "frequency" : "ordinary by size",
    "frequency_reason" : "the idiom is the standard hand-written tokenizer (a text scan: `/gc` in CPAN-D 135 files / 874 sites, CPAN-R 6 / 142 -- Text::Balanced, hand-written parsers and template engines); the cost needs only an input of some kilobytes and a branch that fails before the one that matches, which every multi-branch lexer has",
    "id" : 6787,
+   "mechanism" : "speed",
+   "mechanism_reason" : "failing \\G scans on",
    "priority" : "high",
    "status" : "pending",
    "subject" : "LOUD (time): a `\\G` match that FAILS at pos() scans the whole rest of the string before giving up -- the perlop lexer idiom (`if ($s =~ /\\G([a-z]+)/gc) {...} elsif ($s =~ /\\G(\\d+)/gc) {...}`) is QUADRATIC in the input: 20,000 tokens (108 KB) 28 s, perl 0.01 s; 40,000 tokens past 120 s (the scaling review s552s F8)",

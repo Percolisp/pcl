@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "two files of one distribution in 426; a test printing a pid in its TAP is unusual",
    "id" : "6333",
+   "mechanism" : "tooling",
+   "mechanism_reason" : "pid compared by value",
    "status" : "pending",
    "subject" : "HARNESS (CPAN-R): a program that PRINTS a pid (`$$`, a fork child's pid) is compared by value -- inside the sandbox's pid namespace perl's pids are deterministic (parent 2, child 3), so the drift pass never moves, while PCL's launcher and SBCL threads take pids first (parent 7, child 9..11): Alvis-Pipeline t/1-read.t and t/2-unicode.t differ by that alone at their first differing line",
    "triage" : "tooling",

@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "rare by SPELLING (the reviewing session's class, s552c): a circular `use` that imports a VARIABLE (not a sub) from the module mid-compile, and only the first run after a cold cache differs; in the sample it is CPAN-D's Compress-LZW (two files), which the corpus tool's per-file work path runs first-run every time",
    "id" : "6699",
+   "mechanism" : "first-run-build",
+   "mechanism_reason" : "first build loses an imported alias",
    "status" : "pending",
    "subject" : "SILENT WRONG (first run only; #6690's family): a VARIABLE that a module imports from a module that is still mid-compile (a circular `use`: Cz sets `our $ICS = 9` then `use Cz::Comp`, which does `use Cz qw(:const)`) is not aliased on the run that first BUILDS the modules -- Cz::Comp reads undef; every later run is right",
    "triage" : "in",

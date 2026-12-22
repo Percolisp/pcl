@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "the value a timed-out read leaves in its target: perl gives \"\" (defined), so no program can use it to detect the timeout -- programs test $@ (perlfunc alarm); known only from Pl/t/fileio-02.t row 12 and probes",
    "id" : "5383",
+   "mechanism" : "signals-processes",
+   "mechanism_reason" : "interrupted readline's target",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): a readline interrupted by a dying signal handler leaves its TARGET as it was (`$line = <$fh>` under alarm: PCL 'untouched', perl \"\") -- the residue of #2260 after s543l\n",
    "triage" : "in",

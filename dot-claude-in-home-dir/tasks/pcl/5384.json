@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "IO::Select / 4-arg select loops over a child's pipes: IPC::Cmd::_open3_run (core) loops while (my @ready = $selector->can_read); everyday/modules/IO-Select-Socket.pl selects beside a forked child; perlipc teaches the loop",
    "id" : "5384",
+   "mechanism" : "signals-processes",
+   "mechanism_reason" : "select interrupted by SIGCHLD",
    "status" : "completed",
    "subject" : "SILENT WRONG: 4-arg select WITH descriptor sets returns -1 / EINTR the moment a child of the program exits (SBCL's own SIGCHLD handler interrupts select(2)); perl (no CHLD handler) keeps waiting -- an IO::Select loop over a child's pipes ends early",
    "triage" : "in",

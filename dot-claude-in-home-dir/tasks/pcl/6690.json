@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "namespace::clean is ordinarily the LAST `use` before the subs (imports first, then the clean); an import after it that is then called as a METHOD (or found by `can`) is met in no sample row -- a plain function call still works (the call is compiled before the removal), and `use constant` / Moo's `has` after the clean / `use overload` after the clean / a sub defined later all answer as perl on the first run too (s552c behaviour table, cold column)",
    "id" : "6690",
+   "mechanism" : "first-run-build",
+   "mechanism_reason" : "first build evaluates the use lines twice",
    "status" : "pending",
    "subject" : "SILENT (first run only): on the run that first BUILDS a module, namespace::clean also removes the functions the module imports AFTER its `use namespace::clean` -- the fasl compile pass evaluates the module's `use` lines and leaves their imports in the image, so the load's namespace::clean import already lists them; `Class->late_import` dies \"Can't locate object method\" on that one run and works on every later run",
    "triage" : "in",

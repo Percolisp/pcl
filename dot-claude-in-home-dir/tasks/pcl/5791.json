@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "observable only through conversions with side effects (an overloaded object on both sides of x, or a tied operand); found only by the closed-set read",
    "id" : "5791",
+   "mechanism" : "builtin-answers",
+   "mechanism_reason" : "repetition count taken after the string",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): `$x x $n` stringifies the LEFT operand before numifying the count -- perl takes the count first (pp_repeat), so two side-effecting conversions run in the other order",
    "triage" : "in",

@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "needs a NON-DEFAULT switch (`PCL_OPT=none` / `-sig-classic`) AND a named sub nested inside a signature sub AND a `use` in the nested sub that imports a name PCL`s TAP layer also exports; the default build is perl`s",
    "id" : "5961",
+   "mechanism" : "phase-model",
+   "mechanism_reason" : "use inside a nested sub written too late (PCL_OPT=none)",
    "status" : "pending",
    "subject" : "LOUD and tidy, only with `PCL_OPT=none`: a `use M qw(note)` inside a NAMED sub nested in a signature sub is still written inside the nested sub`s form, so the imported name is resolved too late -- `Undefined subroutine &main::note called` where perl calls M`s `note` (the residue of #6003 after s546a)",
    "triage" : "in",

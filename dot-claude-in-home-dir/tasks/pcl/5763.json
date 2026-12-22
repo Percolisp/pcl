@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "the VALUE of a `local` expression is rarely consumed: in the statement positions (plain, assigned, with a modifier, `&&`, a string eval, a do-block, unless, foreach) the 71 targets differ only by the causes keyed elsewhere (#5251 #5382 #5702 #5764 #5765 #5766) or in stderr; what differs is a sub whose LAST statement is a `local` with its return value read, a `local` inside a list or a concatenation, and `local` of $#a / a postfix slice / %ENV / %INC in an expression -- shapes seen only in the matrix",
    "id" : "5763",
+   "mechanism" : "local-forms",
+   "mechanism_reason" : "value of a local expression",
    "status" : "pending",
    "subject" : "SILENT WRONG / LOUD (rare): a `local` in an EXPRESSION position answers the wrong value or is refused -- as a sub's valued tail `local %h = (n => 9)` is 1 in scalar context (perl 2, the RHS count), `local ${\"g\"} = ...` / `@{\"ga\"}` / `%{\"gh\"}` answer the OLD value, a glob or a special variable ($, $\\ $\" $; $| %SIG) answers \"\"; `\"x\" . (local @a[0,1] = LIST)` is \"xARRAY(..)\" (perl x2); `local *g = REF` inside a list empties the glob's other slots; `$#a`, `$ar->@[...]`, `$hr->@{...}` are refused (\"local in this expression position\"), and `local %ENV` / `local %INC` there crash with a Lisp type error",
    "triage" : "in",

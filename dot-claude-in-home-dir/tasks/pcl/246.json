@@ -5,6 +5,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a lowercase bareword sub call as an array subscript inside eval text (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "246",
+   "mechanism" : "bareword-resolution",
+   "mechanism_reason" : "lowercase bareword subscript stringified in an eval",
    "status" : "completed",
    "subject" : "SILENT WRONG: eval-string: a LOWERCASE bareword array subscript is stringified, not called (`$a[two_idx]` inside eval q{} writes $a[0])",
    "triage" : "in",

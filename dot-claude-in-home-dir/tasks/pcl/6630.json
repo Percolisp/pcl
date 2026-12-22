@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "needs a sub of thousands of statements (a tokenizer or formatter loop, a generated table walker) or a module of tens of thousands of lines; met in two distributions of the sample (Getopt-Euclid through Perl::Tidy, zxcvbn-German through its own 66k-line dictionary module)",
    "id" : "6630",
+   "mechanism" : "speed",
+   "mechanism_reason" : "transpile quadratic in one sub's size",
    "status" : "pending",
    "subject" : "LOUD (TIMEOUT): the TRANSPILE time of one sub is QUADRATIC in its size -- one sub of 1,000 / 2,000 / 4,000 short statements takes 10 / 32 / 119 s, the same statements in 50-statement subs 11 / 23 / 46 s -- so a module with very large subs (Perl::Tidy::Formatter, 48,605 lines: 654 s) cannot load the first time within any test's limit, and the module cache never fills",
    "triage" : "in",

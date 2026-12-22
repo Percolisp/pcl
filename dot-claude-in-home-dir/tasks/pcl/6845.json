@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "needs set_subname on an anonymous sub plus next::method reached only through a named helper that does goto; known only from a probe",
    "id" : "6845",
+   "mechanism" : "location-caller-warnings",
+   "mechanism_reason" : "renamed body pushes no frame",
    "priority" : "low",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): a renamed anonymous sub (Sub::Util::set_subname) that reaches next::method only through a NAMED helper's `goto &next::method` picks the CALLER's method (perl: the renamed sub's) -- the walk cannot see the frameless renamed body",

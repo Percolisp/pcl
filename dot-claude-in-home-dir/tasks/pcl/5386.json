@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a __DIE__ hook that prints or counts while a signal handler dies; known from the review probe only",
    "id" : "5386",
+   "mechanism" : "signals-processes",
+   "mechanism_reason" : "die in a signal handler and __DIE__",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): a die raised inside a signal handler calls $SIG{__DIE__} once; perl calls it twice (at the die, and again when the signal dispatch re-raises it)",
    "triage" : "in",

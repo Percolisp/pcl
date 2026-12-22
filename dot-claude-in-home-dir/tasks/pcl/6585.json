@@ -8,6 +8,8 @@
    "frequency" : "rare",
    "frequency_reason" : "needs a program-defined sub proven wantarray-insensitive whose NAME the test harness (or an XS load) later overwrites with a body that reads its context; known only from the read of the writers",
    "id" : "6585",
+   "mechanism" : "sub-value-model",
+   "mechanism_reason" : "code-slot writers that skip the guard",
    "status" : "pending",
    "subject" : "The insensitive-call guard (#6560) is not asked by THREE code-slot writers outside cl/pcl-runtime.lisp: cl/pcl-test.lisp (two `(setf (fdefinition own) (fdefinition src))` of the harness import) and cl/pcl-xs.lisp:1077",
    "triage" : "in",

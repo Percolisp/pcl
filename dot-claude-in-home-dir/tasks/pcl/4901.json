@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "`x<digits>` after a list-operator word (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : 4901,
+   "mechanism" : "ppi-lexing",
+   "mechanism_reason" : "x<digits> after a user word",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): a paren-less `x<digits>` after a user's list-operator word -- `sub x3 {\"ab\"} (x3 x3)` is ababab (perl ab); after a bareword handle `print STDOUT x3, \"\\n\"` DROPS loudly",
    "triage" : "in",

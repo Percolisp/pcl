@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Test2::V0's can_ok / isa_ok / DOES_ok (ordinary test assertions) are built this way in Test2::Tools::Class; a BEGIN-time generator loop of prototyped subs is a known idiom -- not seen in the fresh sample (0 of its 37 Test2 programs call can_ok / isa_ok)",
    "id" : "6000",
+   "mechanism" : "lexical-cell-identity",
+   "mechanism_reason" : "anonymous sub with a prototype in a BEGIN loop",
    "status" : "completed",
    "subject" : "SILENT WRONG: an anonymous sub WITH a prototype, created in a `for` loop inside a BEGIN block, reads its own `my` variables as undef -- the declaration binds `$ctx` and the reads go to a hoisted `$ctx__lex__1` of the loop (Test2::Tools::Class's can_ok / isa_ok / DOES_ok die \"Can't call method trace on an undefined value\")",
    "triage" : "in",

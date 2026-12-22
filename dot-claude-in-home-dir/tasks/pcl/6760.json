@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "ordinary by size for test scripts: toplet_stmts (statements after the first file-level my) p95 179 in perl-tests, 74 in lib, 48 in perl's lib, 19 in the CPAN-D closures; max 548 (B/Deparse.pm), 353 (lib/POSIX.pm), 342 (sort.t) -- docs/scaling-review-s552.md section 4",
    "id" : "6760",
+   "mechanism" : "size-limits",
+   "mechanism_reason" : "one giant top-level form",
    "priority" : "high",
    "status" : "pending",
    "subject" : "LOUD (memory / time): the run statements after a file-level `my` are ONE SBCL top-level form, and its compile is superlinear (constraint propagation, environment TNs) -- regex-literals 600 / labels 100 / for-modifiers 600 exhaust the heap that N forms compile in ~1 s; real test files pay 1-1.4 s and 100-230 MB twice per first run",

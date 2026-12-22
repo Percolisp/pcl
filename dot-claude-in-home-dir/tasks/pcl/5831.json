@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "needs a plain-scalar object class with its own OP= handler (the population holds two: Oscalar in perl's lib/overload.t, bit) stored in a hash by a list constructor; known only from s544a's probes",
    "id" : "5831",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "hash element built without its class",
    "status" : "completed",
    "subject" : "SILENT WRONG (rare): a hash element filled by a list constructor (`%h = (k => $obj)`, `{ v => $obj }`) holding a PLAIN-SCALAR object (`bless \\$n`) loses the object at `$h{k} += 1` / `$r->{v} .= \"y\"`: the class's own `+=` / `.=` is not called and the element becomes a plain value (perl: the handler runs, the element stays an object)",
    "triage" : "in",

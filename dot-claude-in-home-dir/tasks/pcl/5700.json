@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "no `&$name->(` in the Rosetta corpus, everyday/, lib/, perl-tests/ or cpan-tests/; known only from a probe",
    "id" : "5700",
+   "mechanism" : "operand-grammar",
+   "mechanism_reason" : "&$code->() binding order",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): `&$code->(ARGS)` binds the arrow FIRST -- PCL calls `&{ $code->(ARGS) }` with the current @_, perl calls `(&$code)->(ARGS)`: the ARGS reach the wrong sub",
    "triage" : "in",

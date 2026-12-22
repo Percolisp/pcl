@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "only a module that asks B for a value's flags can see it (YAML::PP's dumper: 13 board rows, 12 of them YAML 1.1 sexagesimal integers); every value prints as in perl -- the reviewing session's estimate 2026-12-06, not a census.  Kept an OPEN BUG on the owner's word, not a listed difference.",
    "id" : "6200",
+   "mechanism" : "numeric-model",
+   "mechanism_reason" : "no IV / NV rule on results",
    "status" : "pending",
    "subject" : "SILENT WRONG (seen through B; 13 YAML-PP board rows): perl's `+` `-` `*` turn an INTEGRAL float operand into an integer and return an IV (`$nv * 1`, `int + 30.0`), PCL keeps the float -- YAML::PP dumps `685230.0` for perl's `685230`; the mirror: `6 / 2` is a float in perl, an integer in PCL; and a string used as a number shows no number flag through B",
    "triage" : "in",

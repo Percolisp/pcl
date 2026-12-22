@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "namespace::clean / namespace::autoclean are used at file level in the ordinary spelling (the hook then runs where perl runs it); `package NAME { ... }` blocks with a clean inside are met in no sample",
    "id" : "6685",
+   "mechanism" : "phase-model",
+   "mechanism_reason" : "scope-end hook runs at the file's end",
    "status" : "pending",
    "subject" : "LISTED (rare): a B::Hooks::EndOfScope hook (namespace::clean, namespace::autoclean) runs when the FILE has compiled, not when its BLOCK has -- `{ BEGIN { on_scope_end {...} } BEGIN { print \"b2\" } } BEGIN { print \"b3\" }`: perl b2, hook, b3; PCL b2, b3, then the hook; a hook queued while a string eval compiles runs at the end of the surrounding unit or not at all",
    "triage" : "in",

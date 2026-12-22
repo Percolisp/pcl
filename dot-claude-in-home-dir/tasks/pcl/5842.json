@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a chained local whose right side reads its own target: none in the 8,910 CPAN / core files of the s544 local search (the chains are Mojolicious and cpanminus, constant right sides); perl's own op/array.t chains with qw()",
    "id" : "5842",
+   "mechanism" : "local-forms",
+   "mechanism_reason" : "chain of locals whose right side reads its target",
    "status" : "pending",
    "subject" : "LOUD (rare): a chain link of `local`s whose own right side READS what it localizes -- `local $x = local $y = $y * 10`, `local $h{a} = local $g{b} = $g{b} + 1`, `local @b = local(@b) = (@b, 1)` -- is the #3370 refusal (perl: the right side reads the old value)",
    "triage" : "in",

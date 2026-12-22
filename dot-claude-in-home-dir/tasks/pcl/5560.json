@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 0107-Base-16-numbers-needing-a-to-f, 0774-Longest-substrings-without-repeating-cha, 0818-Magic-constant, 0838-McNuggets-problem, 0923-Numbers-divisible-by-their-individual-di, 0925-Numbers-in-base-16-representation-that-c, 0927-Numbers-k-whose-divisor-sum-is-equal-to-, 0933-Numbers-with-prime-digits-whose-sum-is-1, 1050-Positive-decimal-integers-with-the-digit, 1298-Solve-a-Numbrix-puzzle, 1306-Sort-an-outline-at-every-level; Rosetta (s543q): 0119-Bifid-cipher, 0266-Consistent-overhead-byte-stuffing, 0649-Inconsummate-numbers-in-base-10, 0710-Klarner-Rado-sequence",
    "id" : "5560",
+   "mechanism" : "regex-translation",
+   "mechanism_reason" : "\\K",
    "status" : "completed",
    "subject" : "SILENT WRONG: `\\K` (keep) in a pattern NEVER MATCHES -- `s/foo=\\Kbar/X/` leaves the string, `/=\\K\\w+/g` returns nothing; the escape is handed to cl-ppcre untranslated (11 Rosetta programs: the largest single cause of the census)",
    "triage" : "in",

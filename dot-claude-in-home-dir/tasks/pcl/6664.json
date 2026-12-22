@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "`\\(@$ar)` is an uncommon spelling (the named-array `\\(@a)` and `map { \\$_ }` are the usual ones and are right)",
    "id" : "6664",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "\\(@$ar) gives one reference",
    "status" : "pending",
    "subject" : "SILENT WRONG: `\\(@$ar)` (a reference to each element of a dereferenced array) gives ONE reference to the array",
    "triage" : "in",

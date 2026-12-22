@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 0129-Bioinformatics-Global-alignment; Rosetta (s543q): 1093-Priority-queue",
    "id" : 5463,
+   "mechanism" : "bareword-resolution",
+   "mechanism_reason" : "builtin name as an array subscript",
    "status" : "completed",
    "subject" : "SILENT WRONG: a lone BUILTIN name as an ARRAY subscript in code is autoquoted to a string (index 0) -- `$a[length]`, `$a[time]`, `$a[abs]` read and write $a[0] where perl calls the builtin (on $_); the same spellings inside a \"string\" are right (Rosetta 0129)",
    "triage" : "in",

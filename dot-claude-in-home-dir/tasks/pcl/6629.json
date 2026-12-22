@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "needs a module whose import calls Name->method while a package that defines a sub Name loads; met once (Exporter::Handy defines `sub strict`); silent when that sub is already defined",
    "id" : "6629",
+   "mechanism" : "bareword-resolution",
+   "mechanism_reason" : "invocant word resolved by the dynamic package",
    "status" : "pending",
    "subject" : "A single-segment bareword invocant resolved at RUN time (p-resolve-invocant) asks the DYNAMIC *package*: `strict->import` inside Setup::import, run while Mine (which defines `sub strict`) is being loaded, calls Mine::strict -- perl decides by the SITE's package at compile time; when the sub is not yet defined PCL dies \"Undefined subroutine &Mine::strict\"",
    "triage" : "in",

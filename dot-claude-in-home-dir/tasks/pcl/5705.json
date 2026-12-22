@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a map COUNTED in scalar context whose block yields a ternary with a comma of list-returning calls -- known only from the probe table",
    "id" : "5705",
+   "mechanism" : "context-propagation",
+   "mechanism_reason" : "scalar map counts wrongly over a comma branch",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare, pre-existing): `map` in SCALAR context undercounts when the block's value is a ternary whose branch is a comma of list-returning calls -- `map { 0 ? 1 : (two(), two()) } 1` counts 2, perl 4",
    "triage" : "in",

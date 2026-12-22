@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "calling these builtins through `&CORE::NAME(...)` is an unusual spelling (CORE.pod lists them as not callable that way); perl itself dies",
    "id" : "5755",
+   "mechanism" : "sub-value-model",
+   "mechanism_reason" : "&CORE:: argument checks",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare, perl dies): `&CORE::NAME(...)` runs where perl dies -- for the builtins perl will not call through `&` (chdir eof lstat read stat sysread truncate unlink: \"&CORE::NAME cannot be called directly\") and where the RUN-TIME argument check fails (lock pos tie tied undef untie: \"Type of arg 1 to &CORE::NAME must be reference to one of [...]\"; scalar: \"Too many arguments\")",
    "triage" : "in",

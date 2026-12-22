@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a `my` and an `our` of the SAME name in one eval text behind `package` (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "5374",
+   "mechanism" : "eval-compile-scope",
+   "mechanism_reason" : "my after our behind a package switch in an eval",
    "status" : "completed",
    "subject" : "SILENT WRONG: in an eval text behind a leading `package T;`, a `my $w` declared AFTER the text's own `our $w` (same scope, a named sub, an anonymous sub, a `for my`) reads the PACKAGE variable -- `eval q{package T; our $w = 1; sub n { my $w = 4; $w + 1 } n()}` gives 2 (perl 5)",
    "triage" : "in",

@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "only code that asks at BEGIN time whether a variable mentioned later in the same file exists; Package-Stash's own test is the one place met (no sample program)",
    "id" : "6692",
+   "mechanism" : "glob-stash-model",
+   "mechanism_reason" : "package variables declared before BEGIN runs",
    "status" : "pending",
    "subject" : "LISTED (rare): a package variable the file names LATER already exists at BEGIN time -- `BEGIN { exists $P::{foo} }` before `%P::foo` is compiled answers 1 (perl 0), and `*{\"P::foo\"}{HASH}` is defined; Package-Stash's own t/get.t rows 1, 5, 9 (\"got nothing yet\")",
    "triage" : "in",

@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "needs a NON-DEFAULT switch (`PCL_OPT=-sig-classic`, so also `PCL_OPT=none`): with the default build the program is perl`s; no sample program can reach it",
    "id" : "5960",
+   "mechanism" : "static-import-facts",
+   "mechanism_reason" : "constant declared inside a v1-lowered signature sub unknown (PCL_OPT=none)",
    "status" : "pending",
    "subject" : "SILENT WRONG, only with `PCL_OPT=-sig-classic` (so also `PCL_OPT=none`): a constant declared by `use constant` INSIDE a signature sub reads as the STRING of its name when an earlier signature sub holds an anonymous signature sub (or a `package NAME { sub new(...) }` block precedes) -- `$q + LIMIT` is 1 where perl gives 8",
    "triage" : "in",

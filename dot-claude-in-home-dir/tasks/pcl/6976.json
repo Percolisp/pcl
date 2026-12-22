@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "an untied `my` read afterwards, with a reference passed in between",
    "id" : "6976",
+   "mechanism" : "tie-dispatch",
+   "mechanism_reason" : "untie leaves the tied value",
    "status" : "pending",
    "subject" : "SILENT WRONG: `untie $x` leaves the TIED value in $x once `\\$x` was passed to a sub, reftype or refaddr -- perl gives back the value from before the tie",
    "triage" : "in",

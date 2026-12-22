@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a BEGIN block writing a SUB-level lexical (not a file-level one) is a shape known only from a probe (s543ab member 1 p10); the Rosetta corpus has two `my sub` programs and neither has a BEGIN in a sub",
    "id" : "5721",
+   "mechanism" : "lexical-cell-identity",
+   "mechanism_reason" : "my written by BEGIN keeps its value",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): a sub's `my $x` written by a BEGIN block keeps the BEGIN value on EVERY call -- perl clears it at the first call's scope exit (`sub f { my $x; BEGIN { $x = 5 } my sub g { $x } print g() // 'u'; $x = 9 } f(); f()`: perl `5 u`, PCL `5 9`)",
    "triage" : "in",

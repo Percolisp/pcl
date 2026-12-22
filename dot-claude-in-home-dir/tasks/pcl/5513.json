@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 1359-Stem-and-leaf-plot (`sort { $a <=> $b } map split, <DATA>`)",
    "id" : 5513,
+   "mechanism" : "builtin-answers",
+   "mechanism_reason" : "bare split arity",
    "status" : "completed",
    "subject" : "UNTIDY / LOUD: `map split, LIST` (a bare `split` as map's EXPR) emits `(p-split $_)` -- a ONE-argument call to the two-argument runtime split -- and the program dies at the call with a raw \"invalid number of arguments: 1\" backtrace; perl: split ' ', $_ per element (`map { split } LIST` is right) (Rosetta 1359)",
    "triage" : "in",

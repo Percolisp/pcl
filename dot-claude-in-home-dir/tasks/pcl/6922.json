@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a string of 20 or more digits used as a NUMBER; perl itself loses the digits there, so a program that means them uses Math::BigInt",
    "id" : "6922",
+   "mechanism" : "numeric-model",
+   "mechanism_reason" : "digit string past the UV range",
    "priority" : "low",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): a STRING of digits past the UV range numifies to an exact BIGNUM where perl gives an NV -- `\"99999999999999999999\" * 1` prints 99999999999999999999, perl 1e+20 (the string twin of #2110)",

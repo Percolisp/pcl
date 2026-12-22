@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "1 of 136 CPAN-R distributions (Alvis-Pipeline t/0-creation.t, 1-read.t, 2-unicode.t); the idiom itself (ignore SIGCHLD so children are reaped) is ordinary in daemon and pipeline code, which no sample draws from yet -- re-read at the dependency / long-running samples",
    "id" : "6310",
+   "mechanism" : "signals-processes",
+   "mechanism_reason" : "SIGCHLD ignore",
    "status" : "completed",
    "subject" : "LISTED, RE-OPENED on the owner`s word (2026-12-12): `$SIG{CHLD} = \"IGNORE\"` does not reap -- a forked child that has exited is still found by `kill 0, $pid` (ns-sig, its second bullet); 1 CPAN-R distribution, 3 files (Alvis-Pipeline)",
    "triage" : "in",

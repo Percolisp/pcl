@@ -5,6 +5,8 @@
    "frequency" : "rare",
    "frequency_reason" : "`print $fh -$n` with no space (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : 405,
+   "mechanism" : "operand-grammar",
+   "mechanism_reason" : "sign glued after a handle",
    "status" : "completed",
    "subject" : "SILENT WRONG: `print $fh -$n` (an adjacent NEGATED VARIABLE) prints $fh - $n to STDOUT; perl reads $fh as the handle. The filed `print $fh -3` is fixed",
    "triage" : "in",

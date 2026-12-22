@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "re-running $^X with the program's own @INC is the standard test-suite idiom for a child perl (Moo's t/; Test::More's own docs show `$^X` children); a program that spawns `$^X` with its @INC meets it",
    "id" : 6308,
+   "mechanism" : "decision",
+   "mechanism_reason" : "real perl child loads PCL shims",
    "status" : "pending",
    "subject" : "LOUD: `system $^X, (map \"-I$_\", @INC), SCRIPT` -- $^X is REAL perl (#1529, deliberate) while PCL's @INC holds PCL's own lib/, so the real-perl child loads PCL's must-win shims (lib/POSIX.pm dies at load: \"Undefined subroutine &builtin::signal_number\") (Moo t/demolish-global_destruction.t)",
    "triage" : "decision",

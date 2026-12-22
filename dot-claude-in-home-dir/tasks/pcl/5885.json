@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "fresh sample: pwc/05212, pwc/09287 (two authors wrote a boolean comparator)",
    "id" : "5885",
+   "mechanism" : "builtin-answers",
+   "mechanism_reason" : "inconsistent comparator",
    "status" : "completed",
    "subject" : "SILENT WRONG: an INCONSISTENT sort comparator -- a boolean `{ $a <= $b }`, `{ $a gt $b }` -- orders differently from perl: perl's answer is what its merge sort (pp_sort.c) does with that comparator, PCL keeps the input order",
    "triage" : "in",

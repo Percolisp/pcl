@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "perldoc overload \"Minimal Set of Overloaded Operations\" / \"Magic Autogeneration\" teaches that neg, abs and ! need not be written; four Rosetta programs define `-` without `neg` (0380 0536 1250 1253), though none was seen to apply unary minus to an object -- ordinary by the perldoc rule, not by a program seen to fail",
    "id" : "5761",
+   "mechanism" : "overload-dispatch",
+   "mechanism_reason" : "autogeneration of unary keys",
    "status" : "completed",
    "subject" : "SILENT WRONG: overload AUTOGENERATION of three unary keys is missing -- `-$o` with only `-` defined answers a number (perl calls `-` as ($o, 0, 1): 0 - $o, swapped), `abs($o)` with only `<` and `neg` answers a number (perl: $o < 0 ? -$o : $o through the two handlers), and `!$o` with only `nomethod` answers \"\" (perl calls nomethod with \"!\")",
    "triage" : "in",

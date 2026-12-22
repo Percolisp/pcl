@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Text-CSV's own tests (31 board rows): a real module's encoding-layer rows (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "3616",
+   "mechanism" : "handle-layer",
+   "mechanism_reason" : "encoding layer rows of Text-CSV",
    "status" : "completed",
    "subject" : "SILENT WRONG: Text-CSV 51_utf8.t (the encoding-layer / binary-field rows) + 50_utf8.t rows 64 / 71 fail where perl passes -- not #1389, not #3611; one visible sub-cause is #1494 (`\\N{EURO SIGN}` printed literally); the file now dies \"INI - SEP too long\" at row ~190",
    "triage" : "in",

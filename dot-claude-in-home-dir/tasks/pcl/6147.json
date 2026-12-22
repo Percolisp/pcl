@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "a computed constant list (`use constant \\%h` filled in BEGIN, `use constant { map ... }`) is how a module builds an enumeration; ZMQ-Constants of the CPAN-R sample (all 5 files)",
    "id" : 6147,
+   "mechanism" : "static-import-facts",
+   "mechanism_reason" : "computed constant list",
    "status" : "completed",
    "subject" : "SILENT DROP: `use constant EXPR` whose list is COMPUTED (`use constant \\%c` of a hash filled in BEGIN, `use constant { map { ($_ => 1) } qw(XX) }`) defines NO constant and says nothing -- later uses die `Undefined subroutine` or read barewords",
    "triage" : "in",

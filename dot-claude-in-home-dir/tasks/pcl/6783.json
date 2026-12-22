@@ -7,6 +7,8 @@
    "frequency" : "ordinary by size",
    "frequency_reason" : "rindex with a position is an ordinary spelling of \"the previous occurrence\"; the cost shows from strings of a few thousand characters walked backwards (5,000: about 0.3 s) and is minutes from 100,000",
    "id" : 6783,
+   "mechanism" : "speed",
+   "mechanism_reason" : "rindex scans from 0",
    "priority" : "low",
    "status" : "pending",
    "subject" : "LOUD (time): `rindex($s, $x, $pos)` costs O($pos) at every call -- SBCL's generic `search` with :from-end and :end2 scans FORWARD from 0 through hairy element reads and keeps the last hit -- so walking a string backwards with rindex is QUADRATIC (100,000 characters: 107 s, perl 0.00 s; the scaling review s552s F4)",

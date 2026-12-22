@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a method call on a tied scalar whose FETCH has a visible side effect; no board dist or everyday program does it",
    "id" : "5773",
+   "mechanism" : "tie-dispatch",
+   "mechanism_reason" : "method call on a tied handle fetches once",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): an IO::File METHOD call on a tied scalar holding the handle (`$t->getline`, `$t->opened`) FETCHes ONCE; perl FETCHes twice",
    "triage" : "in",

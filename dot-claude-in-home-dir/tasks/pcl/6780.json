@@ -7,6 +7,8 @@
    "frequency" : "ordinary by size",
    "frequency_reason" : "the idioms are ordinary (`substr($buf, 0, $n, \"\")`, `substr($s, $i, 1) = ...`, `sysread($fh, $buf, $n, length $buf)`); the cost is visible from about 20,000 characters (0.3 s) and dominant from 100,000 (seconds to minutes)",
    "id" : 6780,
+   "mechanism" : "speed",
+   "mechanism_reason" : "partial write copies the string",
    "priority" : "medium",
    "status" : "pending",
    "subject" : "LOUD (time): a write into PART of a string copies the WHOLE string -- 4-argument `substr`, lvalue `substr`, `read` / `sysread` at an offset (and `vec`, #6591) -- so a loop that consumes, patches or fills a buffer is QUADRATIC (`substr($buf, 0, 4, \"\")` until empty, 160,000 bytes: 29.3 s, perl 0.01 s; the scaling review s552s F1)",

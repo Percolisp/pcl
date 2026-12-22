@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a bareword handle made by pipe() under use autodie: no 'use autodie' in the 30 board dists, everyday/ or the Rosetta corpus (652 programs), and no bareword pipe() there either (s543n grep); found by a probe only",
    "id" : "5424",
+   "mechanism" : "bareword-resolution",
+   "mechanism_reason" : "handle opened by pipe under autodie unknown",
    "status" : "pending",
    "subject" : "LOUD: under `use autodie`, a bareword handle opened by `pipe(R, W)` is not known to the parser -- `print W \"x\"` is compiled as a call of the sub W and dies \"Undefined subroutine &main::W\" (perl prints through the pipe)",
    "triage" : "in",

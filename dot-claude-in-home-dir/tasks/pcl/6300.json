@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "only test suites hide a module this way (Moo's t/lib/InlineModule.pm; the Devel::Hide / Test::Without::Module shape); a program a user runs does not put a dying hook ahead of an XS module",
    "id" : 6300,
+   "mechanism" : "module-loading",
+   "mechanism_reason" : "must-win shim found before the @INC hook",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): a must-win shim (Sub::Util, List::Util, Scalar::Util ...) is found BEFORE @INC, so an @INC CODE hook placed first to HIDE the module is never asked -- `require Sub::Util` loads where perl dies \"Can't locate\" (Moo t/moo-utils-_subname-Sub-Name.t)",
    "triage" : "in",

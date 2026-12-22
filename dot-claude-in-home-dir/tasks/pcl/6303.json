@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "an undocumented Carp internal; only the t/lib/ErrorLocation.pm test helpers of Moo and Sub-Quote call it (grep of ~/.cpan/build)",
    "id" : 6303,
+   "mechanism" : "shipped-module-surface",
+   "mechanism_reason" : "Carp::format_arg",
    "status" : "pending",
    "subject" : "LOUD (rare): lib/Carp.pm (the must-win Carp shim) has no `Carp::format_arg` -- perl's Carp defines it (an internal, called by test helpers that rebuild a backtrace); \"Undefined subroutine &Carp::format_arg called\"",
    "triage" : "in",

@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a *{} overload is rare in CPAN and none of the board dists, shims or everyday programs defines one; one that returns a lexical handle rather than a glob is rarer still",
    "id" : "5771",
+   "mechanism" : "overload-dispatch",
+   "mechanism_reason" : "*{} handler returning a lexical handle",
    "status" : "pending",
    "subject" : "LOUD (rare): `<$obj>` where $obj's class overloads `*{}` and the handler returns a LEXICAL filehandle dies \"Not a GLOB reference\" -- perl reads a line; a handler returning a typeglob works",
    "triage" : "in",

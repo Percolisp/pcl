@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a ternary or a do-block as the whole block of a modifying @{...}; found by s543z's #5511 probe table (m7-deref.pl rows 6 and 17), no corpus program measured",
    "id" : 5663,
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "vivification in a deref block",
    "status" : "pending",
    "subject" : "SILENT WRONG: two rare vivification shapes of a MODIFYING dereference's block -- `pop @{ $h{c} ? $h{a} : $h{b} }` with the FALSE branch taken vivifies $h{b} where perl dies \"Can't use an undefined value as an ARRAY reference\", and `pop @{ +do { $h{k} } }` does not vivify $h{k} where perl does",
    "triage" : "in",

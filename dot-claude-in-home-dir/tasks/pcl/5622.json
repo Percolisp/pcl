@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "probe-only (s543x m1-probe.pl row 29); no sort $$ / sort ${ site in the wide list, the board, everyday or Rosetta",
    "id" : 5622,
+   "mechanism" : "operand-grammar",
+   "mechanism_reason" : "sort with a dereferenced comparator",
    "status" : "pending",
    "subject" : "DROP (rare): `sort $$r LIST` / `sort ${$r} LIST` -- a scalar DEREFERENCE as sort's SUBREF comparator (perly.y `indirob: scalar`, and `$$r` is a scalar) is a dropped statement; `sort $r LIST` works",
    "triage" : "in",

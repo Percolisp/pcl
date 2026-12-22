@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "only the closed-set matrix's s06a shape builds such a string (a handle concatenated with text); a plain unopened name (\"xZ\") already agrees with perl -- no program we hold does it",
    "id" : "5813",
+   "mechanism" : "handle-layer",
+   "mechanism_reason" : "dirhandle builtin given a string",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare, perl dies): a dirhandle builtin (closedir readdir rewinddir telldir) given a STRING that spells a stringified glob plus text (`closedir $dh . \"Z\"` = \"GLOB(0x...)Z\") answers; perl dies \"Bad symbol for dirhandle\" -- and getc of such a string answers \"\" where perl answers undef",
    "triage" : "in",

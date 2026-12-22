@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 1198-Round-robin-tournament-schedule",
    "id" : 5469,
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "slice assignment reads its own target",
    "status" : "completed",
    "subject" : "SILENT WRONG: a slice assignment whose right side is the SAME whole array reads it while writing it -- `@a[0,3,1,2] = @a` on (1,2,3,4) gives 1 3 2 2 where perl gives 1 3 4 2 (perl copies a \"common\" right side first); a slice on the right (`@b[1,2] = @b[0,1]`) is right (Rosetta 1198)",
    "triage" : "in",

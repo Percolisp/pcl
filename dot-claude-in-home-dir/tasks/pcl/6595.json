@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a no-strict unit that installs a sub at RUN time under a name held in DATA and ALSO uses that same name as a bareword STRING in a value position.  Over 14,435 files (perl-tests, lib, perl`s lib, the CPAN-D closure, CPAN-R, Rosetta, PWC, PWC-IN), 102 units assign a computed-name glob at run time, 4 of them also ask the image for an unqualified word, and 0 share a name",
    "id" : "6595",
+   "mechanism" : "bareword-resolution",
+   "mechanism_reason" : "bareword string called when a computed glob names it",
    "status" : "pending",
    "subject" : "SILENT WRONG (introduced by s552c member 6, #6695): under `no strict subs` a bareword STRING whose name the unit installs as a sub at RUN time under a COMPUTED glob name (`my $n = \"rv\"; *{\"main::$n\"} = \\&f; print rv . \"!\"`) is CALLED -- perl and the base print \"rv!\", the tree \"Q!\"; one design with #6594 (a snapshot at the end of the unit`s compile phase)",
    "triage" : "in",

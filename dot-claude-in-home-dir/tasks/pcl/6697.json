@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "after #6695 a correct program's output does not change; only a program that perl kills under strict differs (a missing die); a working CPAN module is strict-clean",
    "id" : "6697",
+   "mechanism" : "static-import-facts",
+   "mechanism_reason" : "strict set by an import not read",
    "status" : "pending",
    "subject" : "An import that turns strict ON (`strict->import` in Moo / Mojo::Base / strictures / a Base2-style `sub import { $_->import for qw(strict warnings) }`) is not read: the unit compiles as no-strict, so strict refs / vars / subs dies are missing where perl dies",
    "triage" : "in",

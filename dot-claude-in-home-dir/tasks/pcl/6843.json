@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "`&name;` on a harness function, a glob alias of one, a wrong argument count through a reference to a builtin, a reference to CORE::push, and a symbolic CORE:: call are each rare spellings; none is on the Mojolicious walk",
    "id" : "6843",
+   "mechanism" : "tap-layer",
+   "mechanism_reason" : "Lisp-defined test functions take raw arrays unless every call route flattens (one fix with #6708, not a duplicate)",
    "priority" : "low",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): a runtime function reached OTHER than through a code ref still gets raw arrays (`&Test::More::ok;`, a glob alias `*myok = \\&Test::More::ok; myok(@a)`: a failing test prints `ok`); and the call-through-a-ref neighbours of #6708 -- a wrong count on the raw path is SBCL's error (a backtrace uncaught), `\\&CORE::push` / `\\&Internals::SvREADONLY` die as macros, `&{\"CORE::lc\"}(@a)` is undefined",

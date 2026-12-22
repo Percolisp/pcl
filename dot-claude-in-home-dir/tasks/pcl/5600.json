@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "an ordinary compound condition (`$a[$i] < 2*$n and $j > 0`); found by a probe, no program of the four populations or the Rosetta corpus holds it (0 fires of the rebuild on such a shape over 2,703 files) -- written ordinary because nothing about the spelling is unusual",
    "id" : 5600,
+   "mechanism" : "ppi-lexing",
+   "mechanism_reason" : "comparison rebuilt as a glob",
    "status" : "completed",
    "subject" : "DROP: a comparison `X < ...*... and Y > ...` after a subscript, a call, a method name, `time` or a declared constant was REBUILT AS A GLOB by PExpr::_fix_ppi_glob_after_block and the statement dropped (FIXED s543w)",
    "triage" : "in",

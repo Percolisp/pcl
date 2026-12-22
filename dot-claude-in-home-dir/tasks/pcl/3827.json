@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "Data::Dumper Purity(1) on a four-deep ref-to-ref chain (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "3827",
+   "mechanism" : "referent-kind",
+   "mechanism_reason" : "reference chains lose a level",
    "status" : "pending",
    "subject" : "SILENT WRONG: Data::Dumper's Purity(1) dump of a ref-to-ref chain (`$a = \\\\\\\\\\'foo'`, and the 3-element array beside it) differs from perl -- Data-Dumper dumper.t 79 81 85 87; the plain `${ EXPR }` shape and the bare `$$$a` chain are fixed",
    "triage" : "in",

@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "needs a glob dereference of a reference that is not a glob ref -- a program perl kills; found only by the widened closed-set read (`*{}` cells without a handler)",
    "id" : "5793",
+   "mechanism" : "glob-stash-model",
+   "mechanism_reason" : "*{$ref} of a non-glob reads a name",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): `*{$ref}` with a NON-glob reference (an array / hash / code / scalar ref, a blessed object without a `*{}` overload) reads the reference's STRING as a glob name -- perl dies \"Not a GLOB reference\"",
    "triage" : "in",

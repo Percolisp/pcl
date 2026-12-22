@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "reached only where perl itself dies (a non-handle reference in a handle slot) (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "4842",
+   "mechanism" : "handle-layer",
+   "mechanism_reason" : "non-handle reference in a use slot",
    "status" : "completed",
    "subject" : "SILENT WRONG (pre-existing): a handle USE slot (print / printf / print {...} / close / readline / eof / binmode / fileno) given a variable holding a NON-HANDLE reference (`\\$code`) runs silently (\"ok\"); perl dies \"Not a GLOB reference\" in every one -- #3618 fixed only the OPENER (install) slot",
    "triage" : "in",

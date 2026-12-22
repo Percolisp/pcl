@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "the spelling is rare in a test file, but widely used test helpers hold it: Test::Mojo makes every assertion as `Test::More->can($name)->(@args)`, so every Test::Mojo file meets it (6 of the 12 CPAN-D sample distributions with Mojolicious test with Test::Mojo); Test::TypeTiny has the shape too",
    "id" : 6708,
+   "mechanism" : "tap-layer",
+   "mechanism_reason" : "Lisp-defined test functions take raw arrays unless every call route flattens",
    "status" : "pending",
    "subject" : "SILENT WRONG: a Test::More function called through a CODE REF with an ARRAY -- `Test::More->can('ok')->(@args)`, `my $f = \\&Test::More::ok; $f->(@args)` -- gets the array unflattened: `ok` tests the array (always true) and loses its name, so a FAILING test prints `ok N`; `is` / `like` die \"invalid number of arguments: 1\" (a Lisp error).  Test::Mojo makes EVERY assertion this way (`_test`)",
    "triage" : "in",

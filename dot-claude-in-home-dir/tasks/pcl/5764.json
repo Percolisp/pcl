@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a hash SLICE inside a mixed `local (...)` list is unusual; `local @h{qw(a b)} = ...` alone (the ordinary spelling, e.g. `local @ENV{qw(A B)}`) agrees in every position of the matrix",
    "id" : "5764",
+   "mechanism" : "local-forms",
+   "mechanism_reason" : "hash slice in a local list",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): a hash SLICE inside a `local (...)` LIST takes one value and localizes one key -- `local ($g, @h{qw(k j)}) = (\"L1\", \"L2\", \"L3\")` leaves $h{k} alone and sets $h{j} = \"L2\" (perl: k = L2, j = L3), and inside a list or a concatenation the slice's key keeps the value after the scope",
    "triage" : "in",

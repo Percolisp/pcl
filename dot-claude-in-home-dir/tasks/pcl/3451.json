@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "utime on a filehandle (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "3451",
+   "mechanism" : "builtin-answers",
+   "mechanism_reason" : "utime on a handle",
    "status" : "completed",
    "subject" : "SILENT WRONG: `utime ATIME, MTIME, $fh` on a FILEHANDLE touches nothing and answers 0 (perl: futimes on the descriptor, 1)",
    "triage" : "in",

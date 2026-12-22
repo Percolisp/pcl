@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "every CPAN-D run on a fresh tree (every batch takes its run on an archive or a new worktree) meets it at its first Test2::V0 file",
    "id" : "6666",
+   "mechanism" : "tooling",
+   "mechanism_reason" : "cold cache timeout",
    "status" : "pending",
    "subject" : "TOOLING (a measurement trap, not a product bug): a CPAN-D `run` on a tree with a COLD confined module cache times out the first file that loads Test2::V0 -- the closure (127 modules) compiles in 90-124 s against the run's 60 s clock, and the run's confine-warmup builds only the core",
    "triage" : "tooling",

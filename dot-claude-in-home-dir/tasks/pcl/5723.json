@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "the only program holding `my VAR, TAIL` (Rosetta 0306) uses it as a plain statement, which s543ab fixed; a VALUED or MODIFIED one is known only from s543ab's probes (member 3 p04, p06)",
    "id" : "5723",
+   "mechanism" : "statement-lowering",
+   "mechanism_reason" : "my VAR, TAIL as a tail or with a modifier",
    "status" : "pending",
    "subject" : "SILENT WRONG + DROP (rare): the two `my VAR, TAIL` shapes #5505's split leaves -- (1) as a sub's LAST statement its list value is VAR alone (`sub f { my $x, $y } my @r = f()`: perl 2 elements, PCL 1); (2) with a statement modifier the statement is DROPPED (`my $x, $y if 1;` -- \"statement dropped ... Fell through. Missing case\")",
    "triage" : "in",

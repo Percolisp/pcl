@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "filling a table in a BEGIN block with my ($x) = MATCH or next; Specio does it, so DateTime 1.68 does not load; 2 CPAN-X distributions",
    "id" : "6992",
+   "mechanism" : "statement-lowering",
+   "mechanism_reason" : "my LIST = E or next in a BEGIN body",
    "status" : "pending",
    "subject" : "SILENT WRONG: `my (LIST) = EXPR or next;` (or die / and ...) inside a BEGIN or END block evaluates EXPR in SCALAR context -- `my ($t) = $s =~ /^is_(.+)/ or next` gives 1, not the capture; DateTime does not load on it (Specio 0.53)",
    "triage" : "in",

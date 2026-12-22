@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a reference to a list slice's element past the end (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "4742",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "reference to a list slice extends the array",
    "status" : "pending",
    "subject" : "SILENT WRONG: `\\((@b)[7])` -- a reference to a list slice's element PAST THE END -- grows @b to 8 (perl leaves @b alone: a list slice reads, it never extends its source)",
    "triage" : "in",

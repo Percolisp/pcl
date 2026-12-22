@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "an anonymous sub or map block that re-declares an array or hash of the enclosing scope (`my ($self, @args) = @_;` in a closure inside a sub that has the same line) is ordinary perl; Sub::Exporter::Progressive has it, and it stands under namespace::clean (B::Hooks::EndOfScope) and Data::OptList users",
    "id" : "6643",
+   "mechanism" : "lexical-cell-identity",
+   "mechanism_reason" : "my shadow refusal in a v1 block",
    "status" : "completed",
    "subject" : "LOUD (transpile refusal, untidy at a module load): a `my @a` / `my %h` inside a block that lowers through the v1 seam -- an anonymous sub, a `map` block -- while an outer `@a` / `%h` is live dies \"Parser2 TODO: my-shadow of live lexical @a inside fallback block (non-scalar)\": `my @a = (1); my @r = map { my @a = ($_, $_); scalar @a } 1 .. 2;` does not compile",
    "triage" : "in",

@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "needs the old string-pattern spelling of like/unlike AND a construct PCL translates (a POSIX class); met in one file of the sample (MKDoc-Text-Structured), whose unlike rows pass vacuously",
    "id" : "6632",
+   "mechanism" : "tap-layer",
+   "mechanism_reason" : "pattern given as a string is handed on untranslated",
    "status" : "pending",
    "subject" : "Test::More's like / unlike given the pattern as a STRING ('/RE/', Test::Builder's maybe_regex) hand RE to CL-PPCRE UNTRANSLATED: a POSIX class `[[:alpha:]]` / `[^<[:space:]]` never matches -- `like` fails, `unlike` passes whatever the text (silent)",
    "triage" : "in",

@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "re-declaring an array in an inner block initialised from an ELEMENT of the outer array of the same name: uncommon",
    "id" : "6665",
+   "mechanism" : "lexical-cell-identity",
+   "mechanism_reason" : "my @x = ($x[0]) reads the new array",
    "status" : "pending",
    "subject" : "SILENT WRONG: `my @x = ($x[0], ...)` in an inner block reads the NEW (empty) `@x`, not the outer one",
    "triage" : "in",

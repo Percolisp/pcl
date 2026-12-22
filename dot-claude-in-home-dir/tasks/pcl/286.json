@@ -5,6 +5,8 @@
    "frequency" : "rare",
    "frequency_reason" : "paren-less `f {...}` read by perl's intuit_curly (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "286",
+   "mechanism" : "operand-grammar",
+   "mechanism_reason" : "block-or-hash guess after a user sub call",
    "status" : "pending",
    "subject" : "SILENT WRONG: `f {$k, $v}` / `f {%h}` after a paren-less user-sub call is read as a BLOCK (2 args) where perl (intuit_curly) reads a hash constructor (1 arg); the foreach-list half is fixed",
    "triage" : "in",

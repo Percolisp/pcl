@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "both need a second reader of one open file or a file that grows under a handle already at EOF; perlfaq5's tail idiom (read to EOF, sleep, seek($fh, 0, 1), read again) still prints every line under PCL, only at another moment",
    "id" : 6705,
+   "mechanism" : "handle-layer",
+   "mechanism_reason" : "handle asks the descriptor for EOF and position",
    "status" : "pending",
    "subject" : "A handle reads the DESCRIPTOR's state where perl's PerlIO keeps its own: after end of file a read reads again (perl stays at EOF until a seek: the file grew, or a dup2 put another file on the descriptor), and tell of a handle sharing its offset with a dup answers the shared offset (perl: its own buffer's position)",
    "triage" : "in",

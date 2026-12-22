@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "namespace::clean restores every non-code slot right after its remove_glob, so the window is never observed through it; a direct remove_glob followed by a symbolic read is met in no sample",
    "id" : "6682",
+   "mechanism" : "glob-stash-model",
+   "mechanism_reason" : "removed glob's variable still found",
    "status" : "pending",
    "subject" : "LISTED (rare): Package::Stash remove_glob / remove_symbol of a name that is BOTH a sub and a package variable removes the sub but leaves the variable reachable by a symbolic `${\"P::n\"}` read -- perl removes the whole glob, so a symbolic read gives undef (code compiled before the remove keeps the old variable in both)",
    "triage" : "in",

@@ -7,6 +7,8 @@
    "frequency" : "ordinary by size",
    "frequency_reason" : "interpolating data into a pattern inside a loop is ordinary (counting each word of a list in a text, filtering by a per-record key); the cost is one cache entry per DISTINCT pattern: 100,000 distinct words, about 280 MB",
    "id" : 6791,
+   "mechanism" : "size-limits",
+   "mechanism_reason" : "scanner cache without bound",
    "priority" : "medium",
    "status" : "pending",
    "subject" : "LOUD (memory): the regex scanner cache (`*pcl-scanner-cache*`) keeps EVERY distinct pattern for the life of the program -- a pattern interpolated from DATA (`/\\Q$word\\E/` per word, `qr/$x/` per record) retains about 2.8 KB per distinct pattern: 64,000 patterns +182 MB live, growing without bound; perl keeps one compiled regex per op and frees a qr// with its object (the scaling review s552s F13)",

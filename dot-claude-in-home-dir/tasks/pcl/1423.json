@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "a handle named by a glob of another package is resolved by its bare name: old-style modules pass *FH globs; the filed face loses all output (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : 1423,
+   "mechanism" : "handle-layer",
+   "mechanism_reason" : "package dropped when a glob resolves to a handle",
    "status" : "completed",
    "subject" : "SILENT WRONG: `open(*Foo::STDOUT, '>', $F)` CLOSES the real STDOUT (the glob's package is dropped when it is resolved as a handle) -- every later print to STDOUT is lost, the file stays empty, exit 0",
    "triage" : "in",

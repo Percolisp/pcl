@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "every server that accepts many connections (builtin accept here; IO::Socket's ->accept is the same plus #6521): tools/soak/server.pl; the Rosetta corpus's Chat-server programs; any daemon run for days at a lower rate meets the same climb, only later",
    "id" : "6523",
+   "mechanism" : "size-limits",
+   "mechanism_reason" : "garbage promoted, not collected",
    "status" : "completed",
    "subject" : "SOAK: a PCL server at 3,000 connections a second dies \"Heap exhausted during garbage collection\" after 1.56 M connections (8.7 min) -- garbage promoted out of the nursery is never collected in time (generation 3: 822 MB, 0 collections); the same server with a FULL collection forced every 20,000 requests keeps a flat 26-34 MB heap",
    "triage" : "in",

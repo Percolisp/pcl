@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "found by a census probe (`ok(exception {...} ? 0 : 1, 'name')`), not in a program we hold; a `(&)` call used directly as a ternary condition is an unusual spelling",
    "id" : 6309,
+   "mechanism" : "operand-grammar",
+   "mechanism_reason" : "block-prototype call followed by ?: swallows the list",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): a `(&)`-prototype call followed by `?:` -- `f(blk { 0 } ? \"yes\" : \"no\", \"name\")` -- keeps only the block call's value: the ternary and every later list element are DROPPED (perl: \"no|name\")",
    "triage" : "in",

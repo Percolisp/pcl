@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "rare by size: only a very large file with hundreds of captured file lexicals pays seconds (Formatter, 48,605 lines); B/Deparse.pm, POSIX.pm and the corpus are no longer bound by it after s552f -- but Perl::Tidy is a much-used CPAN distribution (CPAN-D closure)",
    "id" : "6801",
+   "mechanism" : "speed",
+   "mechanism_reason" : "promotion walks",
    "priority" : "medium",
    "status" : "pending",
    "subject" : "LOUD (time): Perl::Tidy::Formatter transpiles in 448 s after s552f (was TIMEOUT) -- the next wall is _promote_captured's per-captured-declaration walks over every later statement (_rewrite_var_uses, _hard_decl_count, the eval-word find): O(captured decls x file size), 85 % of the run",

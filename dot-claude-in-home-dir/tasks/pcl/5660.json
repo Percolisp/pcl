@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "visible only where a program PRINTS or matches the location part of $@ from a croak inside a glob-installed anonymous sub; found by a probe (lib/POSIX.pm's C-specific stubs, s543z), no corpus program measured to depend on it",
    "id" : 5660,
+   "mechanism" : "location-caller-warnings",
+   "mechanism_reason" : "croak from an anonymous sub installed by glob",
    "status" : "pending",
    "subject" : "SILENT WRONG: `Carp::croak` called from an ANONYMOUS sub that a module installed by glob (`*{\"Pkg::$n\"} = sub { ... }`) reports the MODULE's file and line and appends a backtrace line, where perl reports the caller's line (a named sub is right)",
    "triage" : "in",

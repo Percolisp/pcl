@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "0 uses in the board, CPAN-R, PWC, PWC-IN, Rosetta, perl-tests and perl's t/; only Test-Simple's own suite (22 files)",
    "id" : "6260",
+   "mechanism" : "tap-layer",
+   "mechanism_reason" : "modules that drive the Test2 stack meet PCL's own TAP layer",
    "status" : "pending",
    "subject" : "LOUD (TAP layer): Test::Builder::Tester dies at its first test_out (perl's own copy transpiled: `Undefined subroutine &Test2::API::test2_stack`), and Test::Tester reports wrong rows -- PCL's Test::Builder is its own TAP layer, not the Test2 stack these modules drive",
    "triage" : "in",

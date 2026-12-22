@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a failing cache build needs a huge program, a resource limit or a compiler bug",
    "id" : "6722",
+   "mechanism" : "decision",
+   "mechanism_reason" : "silent failed cache build",
    "priority" : "low",
    "status" : "pending",
    "subject" : "DECISION (owner): a cache build that fails -- a module's or a script's -- is SILENT; the next runs go from text for the marker's hour and then pay the build again at exit.  Should a run say ONCE why it is slow, and where?",

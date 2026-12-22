@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 1118-Quine",
    "id" : 1716,
+   "mechanism" : "handle-layer",
+   "mechanism_reason" : "DATA position",
    "status" : "completed",
    "subject" : "the `DATA` handle holds only the text AFTER `__DATA__`, so `seek DATA,0,0` rewinds to the start of that text where perl rewinds the SOURCE FILE -- the `seek`+rescan-for-`__DATA__` idiom yields ZERO rows (t/re/reg_email.t, 13 rows)",
    "triage" : "in",

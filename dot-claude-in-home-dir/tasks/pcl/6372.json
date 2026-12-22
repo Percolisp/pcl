@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "40 of 430 sampled CPAN test files in 11 of 136 distributions; loud, not a silent wrong",
    "id" : "6372",
+   "mechanism" : "tooling",
+   "mechanism_reason" : "files that do not transpile: census",
    "status" : "pending",
    "subject" : "HIGH PRIORITY (the owner, s550): FILES THAT DO NOT TRANSPILE -- every file, in every population we hold, that PCL cannot turn into runnable code (pl2cl dies, the compile exhausts the heap, or a statement is DROPPED): count them from the tables we have, make the board count them too, and fix the head.  Kind 3 holds 40 such files in 11 distributions; 26 of the 40 are ONE cause, #6154",
    "triage" : "in",

@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 0442-Extreme-floating-point-values",
    "id" : 1475,
+   "mechanism" : "pack-sprintf-port",
+   "mechanism_reason" : "negative zero and # flag",
    "status" : "completed",
    "subject" : "BUG (sprintf, two float edges): negative zero loses its sign in every float conversion (`%g` of -0.0 is `-0` in perl, `0` in PCL) and the `#` alternate-form flag is dropped by `%.0g` (`%#.0g` of 12345.6789 is `1.e+04` in perl, `1e+04` in PCL)",
    "triage" : "in",

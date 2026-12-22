@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 0071-Arithmetic-evaluation",
    "id" : 5460,
+   "mechanism" : "context-propagation",
+   "mechanism_reason" : "non-last comma operands in list context",
    "status" : "completed",
    "subject" : "SILENT WRONG: the NON-LAST operands of a comma expression in VOID or SCALAR context run in LIST context (perl: void) -- `f(), $x = 1;` gives f wantarray TRUE, and `$s =~ /a/g, $x = 1;` runs the match as a list-context //g, so pos($s) is undef where perl has 1 (Rosetta 0071)",
    "triage" : "in",

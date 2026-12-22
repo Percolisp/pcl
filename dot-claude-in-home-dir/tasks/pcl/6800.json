@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "rare by size: the residual is quadratic in the number of `use` registrations of ONE name; at ordinary sizes (p95 11 `use constant` lines in lib/, Errno 134) it is under a second after s552f; only files with hundreds of `use constant` lines pay seconds",
    "id" : "6800",
+   "mechanism" : "speed",
+   "mechanism_reason" : "site chain rebuilt",
    "priority" : "low",
    "status" : "pending",
    "subject" : "LOUD (time): after s552f the use-facts merge still rebuilds a name's whole site chain at every registration -- N `use constant` lines are O(N^2 log N) in Pl::Environment::_site_chain (sort + relink of every fact); 1,200 lines 42.8 s",

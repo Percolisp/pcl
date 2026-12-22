@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "comparing an object with the plain hash it should hold is a common is_deeply use (Test-Harness t/grammar.t: 12 rows compare a parsed token with its expected hash)",
    "id" : 6157,
+   "mechanism" : "tap-layer",
+   "mechanism_reason" : "is_deeply of a blessed hash",
    "status" : "completed",
    "subject" : "PCL's Test::More is_deeply FAILS a BLESSED HASH against an equal plain hash -- `is_deeply(bless({a => 1}, 'X'), {a => 1})`: perl ok (is_deeply ignores blessing), PCL `not ok` (`got: 'X=HASH(0x1)' expected: 'HASH(0x2)'`); also nested (`{p => bless({...})}` vs `{p => {...}}`); a blessed ARRAY is right",
    "triage" : "in",

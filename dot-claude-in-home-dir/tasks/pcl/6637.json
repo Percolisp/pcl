@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "the glob-object idiom keeps its fields in the HASH slot (`${*$self}{key}`, right); a reference in the scalar slot read back through a glob is met once in the sample (DataStore::CAS::VirtualHandle, 2 files)",
    "id" : "6637",
+   "mechanism" : "glob-stash-model",
+   "mechanism_reason" : "scalar slot through a glob value",
    "status" : "pending",
    "subject" : "SILENT: reading the SCALAR slot of a glob through a glob value -- `${*$g}`, `${*{$g}}`, `${*main::x}`, `${*{\"main::x\"}}` -- when it holds a REFERENCE gives the referent's contents: the element count in scalar context, the elements in a list (perl: the reference); `ref(${*$g})` and `${\"main::x\"}` are right",
    "triage" : "in",

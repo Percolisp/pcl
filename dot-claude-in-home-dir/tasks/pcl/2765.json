@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "an index variable modified inside its own compound assignment (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : 2765,
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "index read after the right side in OP=",
    "status" : "pending",
    "subject" : "SILENT WRONG: a compound assignment reads a VARIABLE index / key AFTER its right side -- `$a[$i] += ++$i` stores into a[1] what it read from a[0] (perl: a[0] += 1); the same for `-=` `*=` `x=` `||=` ... and `$h{$key} OP= ($key = ...)`; `$lines[$i] .= $lines[++$i]` is the ordinary spelling",
    "triage" : "in",

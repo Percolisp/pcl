@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "`push @n, @n, @n` (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "4805",
+   "mechanism" : "builtin-answers",
+   "mechanism_reason" : "push reads the array while growing it",
    "status" : "pending",
    "subject" : "SILENT WRONG: `push @n, @n, @n` reads the array it is growing: `my @n = (1); push @n, @n, @n` gives \"1 1 1 1\" (perl \"1 1 1\"); the same through a reference",
    "triage" : "in",

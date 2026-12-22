@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "an iterator method named `next` (or `print`, `values`, `keys`, `delete`, `push`) called from a counted topic loop or a statement-modifier `for 1 .. N`, whose body reads lines with an unlocalised `while (<$fh>)`, is ordinary code; met once in the sample (Log-Procmail, a hang)",
    "id" : "6641",
+   "mechanism" : "raw-slot-verdict",
+   "mechanism_reason" : "raw topic licence and a method call",
    "status" : "completed",
    "subject" : "SILENT: the `raw-topic` licence (#761) lets a topic loop `for (A..B)` bind $_ raw although its body calls a METHOD -- one whose name is on the keyword/builtin allowlist (`$o->next`, `->last`, `->print`, `->values`, `->keys`, `->push`, `->delete` ...) or a computed name (`$o->$m`) -- so the callee's `$_ = ...` / `while (<$fh>)` writes nothing and its reads see the counter",
    "triage" : "in",

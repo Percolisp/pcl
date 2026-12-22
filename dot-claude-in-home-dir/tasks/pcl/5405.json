@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "an output handle dropped by `$self->{fh} = undef` or a sub-tail delete: the ordinary way an object lets go of its handle (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "5405",
+   "mechanism" : "lifetime-without-refcounts",
+   "mechanism_reason" : "drop flush at an element store",
    "status" : "completed",
    "subject" : "SILENT WRONG: an element overwritten with undef (`$h{fh} = undef;`, `$a[0] = undef;`) and a sub-TAIL `delete $h{fh}` drop an escaped output handle without writing it out (the residue of #5354 s543m did not take)",
    "triage" : "in",

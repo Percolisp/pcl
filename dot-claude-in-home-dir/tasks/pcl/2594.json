@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "$? after closing a pipe: the documented way to learn how a child ended (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "2594",
+   "mechanism" : "signals-processes",
+   "mechanism_reason" : "signal status of a pipe close",
    "status" : "completed",
    "subject" : "SILENT WRONG: close() on a piped open (\"|-\" / \"-|\") reports a child KILLED BY A SIGNAL as an exit status ($? = N<<8, $? & 0xFF = 0) -- t/op/magic.t #66\n",
    "triage" : "in",

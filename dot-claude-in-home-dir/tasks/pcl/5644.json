@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "no corpus program uses :alias at all (grepped s543y); a computed alias is rarer still",
    "id" : 5644,
+   "mechanism" : "static-import-facts",
+   "mechanism_reason" : "computed charnames alias invisible to the static resolver",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): a `use charnames ':alias' => { ... }` whose pairs are not two literals (a computed name, a file name `:alias => \"file\"`) is not read by the transpile-time \\N{NAME} resolver -- a name only it defines is \"Unknown charname\" and the statement drops",
    "triage" : "in",

@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "needs both an assignment as weaken's argument (Moo's generated weak_ref setter spells it) AND a reference to a literal constant as the value; seen only in Moo's test",
    "id" : 6307,
+   "mechanism" : "referent-kind",
+   "mechanism_reason" : "weaken of an assignment's place",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): `weaken($h->{k} = $v)` -- weaken of an ASSIGNMENT -- marks nothing when $v holds a reference to a CONSTANT (`\\ 'yay'`): isweak stays false (perl: true); the same with $v = {} works (Moo's weak_ref setter, t/accessor-weaken.t row 18)",
    "triage" : "in",

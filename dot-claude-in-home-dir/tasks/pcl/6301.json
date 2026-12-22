@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Moo's own t/ (57 files) defines classes and roles as `exception { package X; use Moo; ... }` / `is exception {...}`; `use lib DIR` followed by a `use` inside a closure is an everyday script shape",
    "id" : 6301,
+   "mechanism" : "phase-model",
+   "mechanism_reason" : "use inside an anonymous block runs at the section head",
    "status" : "completed",
    "subject" : "SILENT WRONG: a `use` inside an ANONYMOUS block (an anon sub body, a `(&)` block argument such as `exception { package R; use Moo::Role; sub m {} }`) runs at the file's SECTION HEAD -- before every earlier BEGIN / `use lib`, and inside a list-operator call's argument AFTER the block's named subs exist (Moo t/mutual-requires.t)",
    "triage" : "in",

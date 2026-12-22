@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-22",
+   "description" : "FILED s552h (2026-12-22, Opus 5.6 agent) from the CPAN-D row Mojolicious-Plugin-Fondation-SessionStore t/01-plugin.t, once #6485 let it run (\"store_dir is required at .../Mojolicious/Sessions/Store/Backend/File.pm line 14\").  Pre-existing: main 51f0cc23 answers the same.\n\nREPRODUCER (scratch/s552h/p/isa: l4/Y/HM.pm, vm.pl; Mojolicious on the path), perl 5.40.3 vs PCL:\n    package Y::HM; use Mojo::Base -base, -signatures;\n    sub show { join('|', map { ref $_ || $_ } @_) }\n    sub a ($class, %args) { show(%args) }                      # perl k|1      PCL ARRAY\n    sub b ($class, %args) { my @x = %args; ref(\\%args) . \" @x\" } # perl HASH k 1 PCL SCALAR k 1\n    sub d ($class, %args) { $args{k} // 'undef' }              # perl 1        PCL a Lisp type error (\"k\" 1) is not a hash table\n    # called Y::HM->a(k => 1) ...\nWith `use feature 'signatures';` written in the file itself every line is right; so is a module whose import says `feature->import('signatures')` (p/isa/l2/Y/S.pm).\n\nTHE CAUSE (read, then confirmed by the control above): Mojo::Base turns signatures on with\n    elsif ($flag eq '-signatures') { ...; experimental->import($_) for qw(signatures postderef); }\nPl::Parser::_import_loops_unrolled leaves that loop out ON PURPOSE (the call is behind the `-signatures` flag and conditions are not read: not-supported.md ns-import-effect-conditions), so _feature_import_sites has no site, head_is_signature says \"old-style prototype\" and the sub is emitted (p-sub pl-a ($class &rest %args) (:prototype \"$class, %args\") ...): %args is bound to the raw Lisp argument LIST.  A scalar-only signature works by luck (one lambda parameter each); a slurpy hash or array is wrong and SILENT.  Arity checks and defaults are lost as well.\n\nDIRECTIONS, not tried: (a) read the flag: the effect counts when the word that guards it (`-signatures`) is in the `use` line's own argument list; (b) the evidence in the head: a head with NAMED parameters in a file that has no enabling pragma can never be a prototype perl accepts for a loaded module (perl: \"Illegal character in prototype\"), so proto_text_has_named_params alone could decide \"signature\" -- the cheap discriminating measurement for (b) is a corpus count of Token::Prototype heads with a named parameter and no enabling pragma in sight.  (c) whatever is chosen, the raw-list binding must not stay silent (rule 12).\nWORKAROUND: write `use feature 'signatures';` in the file.\n",
+   "found_by" : "sample run (CPAN-D)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "`-signatures` is the documented Mojolicious style; `($self, %args)` is its usual constructor / option shape",
+   "id" : "6848",
+   "mechanism" : "static-import-facts",
+   "mechanism_reason" : "feature set by an import flag not read",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (ordinary): signatures switched on by `use Mojo::Base ..., -signatures` are not seen, so a slurpy `%args` / `@rest` of a named sub is bound to a raw list -- `f(%args)` passes ARRAY, `$args{k}` is a Lisp type error",
+   "triage" : "in",
+   "triage_reason" : "signatures are IN the subset; the reach is every Mojolicious class with a slurpy signature"
+}

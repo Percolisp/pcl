@@ -7,6 +7,8 @@
    "frequency" : "rare",
    "frequency_reason" : "needs a side effect in the subscript of a reference element store whose right side reads the same variable (C- or Java-ported encoders store at a post-incremented index a value computed from that index); met once in the sample (Barcode-DataMatrix)",
    "id" : "6640",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "subscript before the right side through a reference",
    "status" : "pending",
    "subject" : "SILENT: an element store through a REFERENCE -- `$r->[$i++] = f($i)`, `$t->{$n++} = f($n)` -- evaluates the SUBSCRIPT before the right side (perl: the right side first); a plain `$a[$i++] = f($i)` / `$h{$k++} = f($k)` is right",
    "triage" : "in",

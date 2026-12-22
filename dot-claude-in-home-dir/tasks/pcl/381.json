@@ -5,6 +5,8 @@
    "frequency" : "rare",
    "frequency_reason" : "known only from perl's own t/op/lexsub.t: a declared sub named like a method, called as `NAME Package` (indirect object); `new Foo` has its own pre-pass",
    "id" : 381,
+   "mechanism" : "bareword-resolution",
+   "mechanism_reason" : "indirect object: declared sub decides call or class",
    "status" : "pending",
    "subject" : "Indirect-object method call `h F` compiles to `h(F())` — a CRASH (undefined pl-F) where perl calls F->h; 139 of op/lexsub.t's 156 rows sit behind it. perl's own discriminator (is there a declared sub of that name) is #266's classifier",
    "triage" : "in",

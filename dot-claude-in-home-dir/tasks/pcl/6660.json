@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "a counted topic loop whose body reads a handle line by line with `while (<$fh>)` (perlop's idiom inside an outer `for (1 .. N)`) is ordinary code; the same hang as #6641's reader method, without the method",
    "id" : "6660",
+   "mechanism" : "raw-slot-verdict",
+   "mechanism_reason" : "raw topic licence and a readline",
    "status" : "completed",
    "subject" : "SILENT WRONG (a hang): the raw-topic licence (#761) lets `for (A..B) { while (<$fh>) { ... } }` bind $_ raw -- the readline's implicit `$_ =` writes nothing and the inner loop re-reads its raw counter forever",
    "triage" : "in",

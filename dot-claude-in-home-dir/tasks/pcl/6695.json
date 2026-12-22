@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Moo documents that `use Moo` turns strict on, so a Moo class that imports Types::Standard / Type::Tiny constraints and writes no `use strict` of its own is an ordinary spelling; 2 of CPAN-D's 94 distributions (Compress-LZW, Data-Queue: 5 test files) die at load on it",
    "id" : "6695",
+   "mechanism" : "bareword-resolution",
+   "mechanism_reason" : "bareword naming a sub installed at BEGIN",
    "status" : "completed",
    "subject" : "SILENT WRONG: a bareword naming a sub that an import installs at BEGIN is the STRING in a LIST element when `use strict` is off -- `my @x = (isa => Bool)` gives 'Bool' where perl calls Bool (Types::Standard + Moo without an explicit `use strict`: \"Invalid isa 'Bool' ... is not a coderef\"); the scalar position (`my $b = Bool`) already asks the run time (p-bareword-value) and is right",
    "triage" : "in",

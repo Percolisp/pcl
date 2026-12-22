@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 0119-Bifid-cipher, 0316-Damm-algorithm, 0422-Exactly-three-adjacent-3-in-lists, 0473-Fibonacci-n-step-number-sequences, 0649-Inconsummate-numbers-in-base-10, 0710-Klarner-Rado-sequence, 1011-Periodic-table, 1364-Straddling-checkerboard (was rare: a diamond glob pattern holding whitespace (first pass from the subject, the reviewing session 2026-11-24))",
    "id" : 650,
+   "mechanism" : "ppi-lexing",
+   "mechanism_reason" : "diamond glob with whitespace",
    "status" : "completed",
    "subject" : "SILENT WRONG: a diamond glob holding WHITESPACE (`sort < ./g-*.t >`, `<./a ./b>`) -- depending on the `/`s LATER in the file it globs right, DROPS loudly, or becomes `(p-readline)` and swallows the next statements with no drop announced",
    "triage" : "in",

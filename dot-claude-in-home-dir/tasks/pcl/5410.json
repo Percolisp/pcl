@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a handle taken out of its holder and used only inside one statement is an unusual spelling; known from the review's m-10 row 5 / m-11 row 12 only (the reviewing session: rare)",
    "id" : "5410",
+   "mechanism" : "lifetime-without-refcounts",
+   "mechanism_reason" : "drop flush of a temporary",
    "status" : "pending",
    "subject" : "SILENT WRONG: a handle that is only a TEMPORARY of its statement is not flushed when the statement ends (`print { take() } \"x\";`, `my $n = () = take();` with `take` deleting it from its holder; perl frees and writes it there)",
    "triage" : "in",

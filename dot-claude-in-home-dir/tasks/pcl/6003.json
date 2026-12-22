@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "by the rule's evidence: five programs of the fresh sample hold the shape (pwc/01966 03591 04020 05379 05836: `sub MAIN() { use Test2::V0 qw( is plan ); plan N; ... }`), though all five are one author's habit -- a `use` inside a sub body is unusual Perl; face (a) alone (calling an undefined TAP-named sub) is rare",
    "id" : "6003",
+   "mechanism" : "phase-model",
+   "mechanism_reason" : "use inside a sub body resolved too late",
    "status" : "completed",
    "subject" : "LOUD + UNTIDY: `use M qw(is plan)` INSIDE a sub body (M not PCL-provided, e.g. Test2::V0) -- the calls in the same top-level form go to pcl's inherited TAP-layer symbol (pcl:pl-plan, read BEFORE the import shadows main's name) and die of a RAW Lisp condition `The function pcl:pl-plan is undefined` + a backtrace, rc 1; the same raw condition for ANY call of an undefined sub named like one of the 26 TAP names (perl: `Undefined subroutine &main::plan called at F line N.`, rc 255) -- 5 programs of the fresh sample (one author)",
    "triage" : "in",

@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a handle named with a leading `::` in a read slot (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "4844",
+   "mechanism" : "bareword-resolution",
+   "mechanism_reason" : "handle with a leading ::",
    "status" : "completed",
    "subject" : "SILENT WRONG (pre-existing): a handle named with a leading `::` in a READ slot -- `<::H>` is the glob pattern \"::H\" and `readline(::H)` reads nothing (undef); perl reads main::H in both (`open(::H, ...)` and `print ::H` work)",
    "triage" : "in",

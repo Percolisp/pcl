@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "a scalar //g match in a condition (`if` / `unless` ($x =~ /.../g)) is ordinary -- a text scan over the CPAN-D corpus with its closures (155,751 files): 111 files / 245 sites, CPAN-R 4 / 14, PWC-A 7 / 8; a `/gc` match 135 / 874 (CPAN-D), every `/gc` lexer ends with pos set; `each` 2,948 / 5,591 (most run to the end).  Each abandoned scalar or container is one entry kept forever: a loop over records with a fresh `my` per iteration grows without bound and DIES past the heap (the reviewing session ruled HIGH / ordinary, s552, 2026-12-19)",
    "id" : 6786,
+   "mechanism" : "lifetime-without-refcounts",
+   "mechanism_reason" : "side tables keep values alive",
    "priority" : "high",
    "status" : "pending",
    "subject" : "LOUD (memory) -- LOUD: the program dies: the runtime's side tables keyed on a VALUE are not weak -- a scalar whose pos() stays set (a `/gc` lexer, `if ($s =~ /x/g)`, `last` out of a //g loop) and a hash or array whose `each` was not run to the end are KEPT ALIVE FOREVER, with their whole contents (an ordinary loop with a fresh `my $s` and `if ($s =~ /b/g)` ends in \"Heap exhausted, game over\" at 160,000 iterations of 1 KB strings where perl runs in constant memory; 20,000 calls of a 50-word `/gc` lexer sub: +16 MB live, growing without bound; 20,000 abandoned 1,000-character matches: +59 MB; perl: constant; the scaling review s552s F7)",

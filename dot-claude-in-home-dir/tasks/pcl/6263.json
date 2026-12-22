@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "loud, and the die is in perl`s place: only the message TEXT differs (a test that matches the text sees it; exact text is not a goal); set by the reviewing session, s550",
    "id" : "6263",
+   "mechanism" : "referent-kind",
+   "mechanism_reason" : "call of an undefined code value: wrong check",
    "status" : "pending",
    "subject" : "LOUD (message): calling an undefined value as a code reference dies `Undefined subroutine &PKG:: called` -- perl: `Can't use an undefined value as a subroutine reference`; Test-Harness's parse.t matches qr/Can't use/ on it",
    "triage" : "in",

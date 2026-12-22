@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "an instrument of the project, not a program`s behaviour",
    "id" : "6587",
+   "mechanism" : "tooling",
+   "mechanism_reason" : "history record dirty tree (one fix with #6370, not a duplicate)",
    "status" : "completed",
    "subject" : "HARNESS: `tools/rosetta-corpus run --record` and `tools/everyday-smoke.pl --record` write no history row when the tree is dirty -- and a task file an agent has just filed (an untracked or modified file under dot-claude-in-home-dir/tasks/pcl/) counts as dirt, so with three batches in flight a merge loses its history row (MAIN-READY-150 has none: two attempts)",
    "triage" : "in",

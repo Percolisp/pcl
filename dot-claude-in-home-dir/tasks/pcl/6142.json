@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "new_ok is a documented Test::More function; Algorithm-Pair-Best2 t/Algorithm-Pair-Best.t of the CPAN-R sample",
    "id" : 6142,
+   "mechanism" : "tap-layer",
+   "mechanism_reason" : "new_ok absent",
    "status" : "completed",
    "subject" : "LOUD (TAP layer): Test::More's `new_ok` is not defined -- `new_ok('Foo')` dies `Undefined subroutine &main::new_ok`",
    "triage" : "in",

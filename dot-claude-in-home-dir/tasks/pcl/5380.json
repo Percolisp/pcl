@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "$SIG{ALRM} / $SIG{INT} = sub { die ... }: the timeout and interrupt idiom of perlipc (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "5380",
+   "mechanism" : "signals-processes",
+   "mechanism_reason" : "die in a directly run handler lost",
    "status" : "completed",
    "subject" : "SILENT WRONG: a `die` inside a %SIG handler for a signal SBCL runs DIRECTLY (HUP INT TERM ALRM WINCH, self-kill) is LOST -- the program goes on after the kill; perl unwinds to the enclosing eval (USR1, relayed, is right)",
    "triage" : "in",

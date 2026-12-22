@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "the spelling (/p with ${^MATCH} / ${^PREMATCH} / ${^POSTMATCH}) is rare; one widely used module holds it: Mojolicious::Routes::Pattern::match_partial reads ${^POSTMATCH}, so every Mojolicious application with more than one route misroutes silently (12 of the 94 CPAN-D sample distributions carry Mojolicious)",
    "id" : 1718,
+   "mechanism" : "match-state",
+   "mechanism_reason" : "/p variables absent from the match state",
    "status" : "pending",
    "subject" : "the `/p` modifier and `${^MATCH}` / `${^PREMATCH}` / `${^POSTMATCH}` are absent -- t/re/reg_pmod.t, 30 rows",
    "triage" : "in",

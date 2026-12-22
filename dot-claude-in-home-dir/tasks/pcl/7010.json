@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-22",
+   "description" : "FOUND s553e (2026-12-22, claude-opus-5-6), in member 3 (#6624: `&Internals::SvREADONLY`, whose own prototype is such a group); PRE-EXISTING (620b4bb9 the same).\n\n    sub F(\\[$@%];$) { ref($_[0]) . \":\" . scalar(@_) }\n    my @a = (1,2,3); my %h = (a=>1); my $s;\n    print F(@a), \" \", F(%h, 1), \" \", F($s), \"\\n\";   # perl: ARRAY:1 HASH:2 SCALAR:1    PCL: :3 :3 :1\n\nThe prototype reader (Pl::Parser's params builder) has no `\\[...]` entry: the first parameter's proto_type comes out as `\\[`.  Every single-sigil form (`\\@`, `\\%`, `\\$`) works.  A fix is one more shape in that reader (`\\[SET]` = take a reference to the argument, whichever of SET its sigil is) and the one consumer that takes the reference; #6626 (Readonly's `(\\[$@%]@)`, a prototype from a string eval) needs this as well as its facts overlay.\n",
+   "found_by" : "neighbour probe",
+   "frequency" : "rare",
+   "frequency_reason" : "a hand-written `\\[...]` group is a module author's tool (Readonly, a few exporters); no program of the samples reads it today except through Readonly (#6626)",
+   "id" : "7010",
+   "mechanism" : "prototype-application",
+   "mechanism_reason" : "\\[$@%] group not read",
+   "priority" : "medium",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: a user sub's prototype GROUP `\\[$@%]` is not read: `sub F(\\[$@%];$)`, `F(@a)` passes the elements where perl passes one reference",
+   "triage" : "in",
+   "triage_reason" : "core language (perlsub, prototype groups), a wrong argument list with no message"
+}

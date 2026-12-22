@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "found by s543y member 3 probes only (two matches inside one print list); no corpus program found holding it",
    "id" : 5641,
+   "mechanism" : "match-state",
+   "mechanism_reason" : "capture variable passed by value in a list",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): a capture variable passed in a LIST is read when its element is evaluated, not when the list is used -- `print(($s =~ /(a)/ ? $1 : \"\"), ($s =~ /(ab)/ ? $1 : \"\"))` prints `aab` in PCL and `abab` in perl ($1 is an alias, read after the second match)",
    "triage" : "in",

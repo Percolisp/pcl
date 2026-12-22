@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "Rosetta: 0557-Gapful-numbers, 1291-Smallest-square-that-begins-with-n, 0445-FASTA-format, 1359-Stem-and-leaf-plot, 1497-Unicode-variable-names",
    "id" : 1427,
+   "mechanism" : "location-caller-warnings",
+   "mechanism_reason" : "perl-level errors raised as bare CL errors",
    "status" : "pending",
    "subject" : "CENSUS + DECISION: the runtime raises many PERL-LEVEL errors with a bare CL `error`, so they keep SBCL's backtrace and exit 1 where perl exits 255",
    "triage" : "in",

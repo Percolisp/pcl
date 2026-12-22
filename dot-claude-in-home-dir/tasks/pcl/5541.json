@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "no Rosetta program, no board dist and nothing under lib/ / everyday/ overloads `<>` (grep `'<>' *=>`): only Unicode::GCString (XS) in ~/.cpan/build",
    "id" : 5541,
+   "mechanism" : "overload-dispatch",
+   "mechanism_reason" : "<> key never dispatched",
    "status" : "pending",
    "subject" : "LOUD: the `<>` overload key is never dispatched -- `<$obj>` on an object whose class overloads `<>` dies \"Not a GLOB reference\" (perl calls the handler; in LIST context it is the one key perl calls in list context)",
    "triage" : "in",

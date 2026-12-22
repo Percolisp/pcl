@@ -6,6 +6,8 @@
    "frequency" : "rare",
    "frequency_reason" : "a string eval in a sub ABOVE the declaration of the file lexical it names (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : 5352,
+   "mechanism" : "eval-compile-scope",
+   "mechanism_reason" : "eval above the declaration sees an identity-promoted lexical",
    "status" : "pending",
    "subject" : "SILENT WRONG: an IDENTITY-promoted file lexical is seen by a string eval in a sub defined ABOVE its declaration (perl: the package variable) -- `sub early { eval q{$x} } my $x = \"lex\"; sub g { $x }` gives early() \"lex\"",
    "triage" : "in",

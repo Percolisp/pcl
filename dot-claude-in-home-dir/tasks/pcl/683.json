@@ -6,6 +6,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "the last-read handle's line counter after close; `close ARGV if eof` is the perldoc idiom for per-file line numbers (first pass from the subject, the reviewing session 2026-11-24)",
    "id" : "683",
+   "mechanism" : "magic-variables",
+   "mechanism_reason" : "$. not reset by close",
    "status" : "completed",
    "subject" : "SILENT WRONG: `$.` is not reset by `close` -- after `close $fh` perl's `$.` is 0, PCL keeps the last line number (half (b); the shared-box half (a) is fixed)",
    "triage" : "in",
