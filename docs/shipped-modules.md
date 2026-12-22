@@ -93,6 +93,7 @@ in detail why it exists.
 | `Try::Tiny` | the real one runs `finally` blocks from a `DESTROY` method; this one calls them directly at the same points |
 | `Math::BigInt::Calc` | see below |
 | `warnings` | the query and emit functions (`warnings::enabled` and the rest), with every category reported as enabled; `use warnings` itself is a pragma and never loads it |
+| `Test::Builder::Module` | perl's core file calls Test2::API, which PCL's TAP layer does not have (s553e, #6627): the same `import` / `import_extra` / `builder` over PCL's own Test::Builder.  Must-win |
 | `Test::More` | prototypes only: it is never run (the runtime supplies Test::More, step 3 above), but the compiler reads the assertion functions' prototypes from it -- and `use_ok`'s IMPORT-DIRECTIVE fact (`sub use_ok ($;@) :pcl_import_directive;`, see "The import-directive fact" below; #4881) |
 
 ## Where a new replacement belongs

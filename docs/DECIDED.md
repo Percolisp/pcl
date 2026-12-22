@@ -11,6 +11,14 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s553e (2026-12-22, Opus agent) -- the next head of the CPAN-D census: a dying eval in a list, strict subs by position, the `&` twin of a macro sub, Test::Builder::Module, a later sub's CODE slot; generation v2-21400
+
+- **A dying `eval` (BLOCK or STRING) is the EMPTY LIST in list context, undef in scalar** (#6920; `p-return-empty` in every error arm) -> ir-spec, eval block step 4.
+- **`strict subs` is asked at the WORD, by source position** (#6621): regions of the explicit `use strict` / `no strict` (`Parser::strict_subs_regions_of`, `PExpr::_strict_subs_here`); there is no file-level strict flag any more.  `use VERSION` alone keeps the non-strict reading, which asks the image.  An invocant whose sub is declared only below is the class, strict or not (#6623) -> ir-spec "strict subs is read by SOURCE POSITION".
+- **A sub the runtime has as a MACRO gets a function twin for `&NAME(...)` and `\&NAME`** (`p-def-amp-twin`; #6624), never a prototype record: a `\[...]` group is not read (#7010) -> ir-spec, the `&` call.
+- **`Test::Builder::Module` is a shim over PCL's Test::Builder** (#6627): perl's core file stands on Test2::API, which PCL's TAP layer does not have.  A builder METHOD's failing row names the module's caller -> `docs/tap-assertion-audit.md`.
+- **namespace::clean's snapshot is right by order; what deleted a later sub was a CODE slot answered for a pre-declared stub** (#6724): `*NAME{CODE}` and the stash view share `%p-stash-sub-p`; the names of a signature sub with a default are no globs -> ir-spec (#4561's paragraph, the `:lexical` mark).
+
 ## s552h (2026-12-19 / 12-22, Opus agents) -- THE HEAD OF THE MOJOLICIOUS WALK, the runtime half: a method call loads nothing (#6485), `can` with a qualified name (#334), next::method (#6709), a runtime function through a code ref (#6708); generation v2-21250
 - **A METHOD CALL LOADS NOTHING (#6485)**: `p-method-call` no longer requires the file of a class whose package does not exist; what perl's interpreter defines at start-up exists at start-up (`version::` = self-loading stubs over lib/version.pm, `PerlIO::Layer::find` native; lib/PerlIO/Layer.pm is gone), and `require constant` loads constant.pm -> ir-spec 7.3 "A method call LOADS NOTHING", not-supported.md ns-version-core-inc; the rest of perl's start-up sub table is #6840, the `%INC`-only includes #6841, `no MODULE` #6842.
 - **`can` and the method call read a QUALIFIED name with ONE splitter (#334)**: `%p-split-method-name` + `%p-qualified-search-order` (`Pkg::m`, `SUPER::m` = the CALLER's parents, `X::SUPER::m`, `CORE::m`; a missing package searches UNIVERSAL alone and loads nothing) -> ir-spec 7.3.

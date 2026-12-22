@@ -2,6 +2,20 @@
 
 Append new entries at the top. One section per session.
 
+## Session s553e (Opus agent, claude-opus-5-6, 2026-12-22) -- the next head of the CPAN-D census and the newest ordinary silent wrong; generation v2-21400
+
+**#6920** a dying `eval` in list context left an undef where perl leaves nothing: every error arm of the block and
+string forms answers `(p-return-empty)`.  **#6624** the `&` call and the code reference of a sub the runtime has as a
+macro (`Internals::SvREADONLY`) reach a function twin; the array read-only flag is set in place.  **#6627**
+`Test::Builder::Module` is a shim over PCL's own Test::Builder, and a failing row of a builder method names the
+module's caller.  **#6724** MEASURED first: subs are not defined early (perl's order holds); a hidden stub answered
+`*NAME{CODE}`, and the names of a signature sub with a default were globs of the package -- both fixed, each at one
+place.  **#6621 #6623** `strict subs` is read by source position: one region builder with strict refs, one question
+(`PExpr::_strict_subs_here`) for the four readers of the bareword rule, the file-level flag and its three setters
+deleted; an invocant whose sub is declared only below is the class under strict too.
+
+**Filed:** #7010 (a prototype group `\[$@%]` is not read: silent, rare).
+
 ## Session s552h (Opus agents, 2026-12-19 and 2026-12-22, launched by the reviewing sessions s552 / s553) -- the head of the Mojolicious walk, the runtime half: a method call loads nothing (#6485), `can` with a qualified name (#334), the next::method family (#6709), a runtime-defined function called through a code ref (#6708); generation v2-21250
 
 **Member 1 (#6485): a method call loads nothing.**  `p-method-call` required the file of any class whose package did
