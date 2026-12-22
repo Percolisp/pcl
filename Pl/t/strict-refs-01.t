@@ -277,4 +277,18 @@ WANT
 compare_run(run_cl($prog1), $want1, 'use strict file');
 compare_run(run_cl($prog2), $want2, 'no strict file');
 
+# s553e (with #6621): a dereference in a s/// REPLACEMENT or a pattern reads the
+# site's strict refs too -- the interpolation's own parse had no regions, so
+# 620b4bb9 read the symbolic (empty) variable.  Probed 5.40.3.
+is(run_cl(<<'PERL') =~ s/ at \S+ line \d+\.$//gmr, <<'WANT', 'strict refs reaches a s/// replacement and a pattern');
+use strict; my ($t, $s) = ("x", "a");
+print eval { (my $z = $s) =~ s/a/$t->[0]/; $z } // $@, "\n";
+print eval { "ab" =~ /$t->[0]/ ? 1 : 0 } // $@, "\n";
+{ no strict 'refs'; no warnings; print eval { (my $z = $s) =~ s/a/<$t->[0]>/; $z } // $@, "\n" }
+PERL
+Can't use string ("x") as an ARRAY ref while "strict refs" in use
+Can't use string ("x") as an ARRAY ref while "strict refs" in use
+<>
+WANT
+
 done_testing();
