@@ -129,3 +129,41 @@ question, my default, what waits on it -- newest first, a line removed when it i
   every later argument by one directive) on main, and no sample of 1,600 programs could have shown it.  Decided by:
   masking `0x[0-9a-f]+` on both sides at admission and comparison, as one change of the recipe, and a first run of
   what it admits (with #6881).
+
+## 9. Added 2026-12-23: periodic reviews and analysis, run by themselves INSIDE a session
+
+The owner's question the same night: the project needs periodic reviews and analysis of its parts -- so that a
+quadratic cost is caught, and so that the reason behind hundreds of small bugs is fixed instead of the hundreds --
+and how can that happen automatically.  The reviewing session's answer, and the owner's one correction to it.
+
+**What the night's bugs say.**  Nearly every bug the two fresh samples found is an empty cell of a small table:
+kinds of assignable place x ways of assigning (#6973), `local` forms x assignment operators (#6993), special
+hashes x readers of a hash (#6994), prototype kinds x kinds of place (#6982), where a `my` sits x how a variable
+is kept (#6970).  A feature built shape by shape has one bug per shape; a program finds the cells one at a time, a
+generator that walks the table finds a row at once, and an empty ROW names the missing mechanism.  The probe table
+of every fix brief is such a table, written by hand and thrown away.
+
+**The four instruments (to build after the merge train of s553, in this order).**
+1. **Tables kept as generators** (`tools/matrix/`, beside `tools/difftest-ops.pl`): each walks its cells perl
+   against PCL; a baseline per table, edited row by row; a row or column that fails across is ONE finding.
+2. **A `mechanism` field on every task** (a closed vocabulary, about thirty), and `tools/task-triage.pl` printing
+   per mechanism: open, found in the last sessions, found per fixed.  A cluster past its threshold calls for one
+   STRUCTURAL batch in place of many fix batches (the bug-mountain review, #5740, did this once by hand).  One
+   batch classifies the tasks there are; a guard row makes the field mandatory.
+3. **The scaling map as a regression instrument, its axes DERIVED** from what the compiler lists (every builtin x
+   data size, every statement kind x count, every nesting construct x depth), with a baseline of exponents.  The
+   hand-chosen axes missed the declare-as-you-go script (#6760).  After the design study s553p.
+4. **A review calendar that is computed**: one file of standing reviews, each with a trigger that is DATA (lines
+   changed in a layer since its last review; a mechanism cluster past its threshold; two sessions without a fresh
+   draw of a kind; three sessions since the method review), a tool that prints what is due, and a guard row that
+   fails when a review is two cadences overdue.  The steps that slipped this autumn (section 4) had no trigger.
+
+**WHERE IT RUNS -- the owner's ruling: in a session, not beside it.**  The reviewing session had offered a night
+timer on the box, a scheduled workflow or a scheduled cloud agent; the owner found that odd and named the natural
+place: a part of a session, or a whole session.  So:
+- **Every session starts with the instruments.**  The start protocol gains two steps before any fix batch is
+  chosen: (a) the calendar tool's "what is due"; (b) ONE instruments batch (an agent with a place, like the
+  round) that runs the tables, the scaling map and the sample that is due, and reports what MOVED.  The fix
+  batches of the session are chosen from its report and from the mechanism clusters.
+- **When much is due, the session IS a review session**: no fix batch, the reviews that are due as its batches.
+- Nothing runs with no session open; no timer, no scheduled workflow, no cloud agent.
