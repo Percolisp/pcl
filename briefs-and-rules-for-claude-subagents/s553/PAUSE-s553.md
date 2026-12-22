@@ -230,3 +230,34 @@
   -1.5 %; a control core that never calls the new function: -6.3 %; the function is called 0 times in those rows;
   the leave site is 73 instructions both ways).  The 1 % bar reads "no loss that survives a control".  Open from its
   member 3: `ovlbool` -4.8 %, `json-rt` -3.4 %, to a control.
+
+## 21:20 .. 21:40 -- the owner: use the free processor and memory; a fifth slot; s553d's run taken; s553e launched; s553a's soak pair
+
+- **THE BOX WAS UNDERUSED** (21:31: load 3 on 16 cores, 10 GB available, four slots full of light legs).  **A FIFTH
+  BOUNDED SLOT** in `~/pcl-agent-scratch/s513/heavy.sh` (opens at 7 GB `MemAvailable`, `HEAVY_SLOT5_MIN_KB`; an
+  exclusive leg locks all five; the old script is `heavy.sh.four-slot-s553`; tested in a scratch `HEAVY_DIR` with six
+  bounded legs and one exclusive; installed by an atomic `mv` at 21:32).
+- **s553d's run is taken NOW as a BOUNDED leg** (my change to its clause 5: one confined process at a time on 16
+  cores; a timeout is re-run alone and both numbers reported; the box's state written before and after).
+- **s553e launched** (`s553/s553e-prompt.md`, v2-21400, IDs 7010-7029): #6920 (the ordinary silent wrong), #6623 +
+  #6621 (the bareword rule reads position under strict: 10 CPAN-D distributions), #6624, #6627 (shim), #6724
+  (measurement first).  Member 2 last if s552i has not merged.  Seven agents now.
+- **s553a: `WAITING FOR MAIN`** (head `423df43f`, WIP).  THE SOAK PAIR, ten minutes each, the server with the 6.8
+  request shape: **the BASE FAILS point 3 (live heap +116 MB from Q2 to Q4, about 23 MB a minute); the tree passes
+  all five (-14 MB)**; longest pause 89 ms base, 98 ms tree (the scrub's one full collection 25 s in, 361 -> 35 MB,
+  on a leg that had compiled the program itself; 24 ms after it).  So criterion 3 is NOT met on main with a real
+  request shape: the owner-decisions line 5 says so now.  Accepted: one more warm tree leg for a like-for-like pause.
+  Bench: `textproc` +10.5 % from the scrub's limit check, changed to every 16th entry (+2.5 % on a shared box; the
+  exclusive re-run owed); small loops 3-9 % in the exclusive leg, a padded base moves as much (layout; the control
+  decides).  More than 8,192 patterns in rotation recompile at every match (1.0 s against 0.05-0.09 s): a cost
+  flag, rare.  Condition 2 met (`%p-side-collect` holds the only walks; a scrub due inside a `%SIG` handler waits).
+  Condition 8 met for eviction; `/o` (#1723), `m?PAT?` (ns-reset) and the empty pattern (#1916) are wrong on the
+  base too and unchanged.  Cap: the largest program holds 84 patterns; both tables full 25-32 MB.  Lexer cell
+  30.75 s -> 0.04 s.  Tasks: #6900 (the list `\G` wrong, fixed), #6901 (the position on the scalar: decision),
+  #6902 (rare), **#6903: a `%SIG` handler can run in the middle of a hash insert -- the base lost entries silently
+  in one run of three and died with a Lisp error in another.  RULED: ordinary and IN; it counts for criterion 1**
+  (a handler that touches a hash is what a server's `CHLD` / `ALRM` handler does).  It needs a design (perl defers a
+  handler to a safe point): the next batch's, not s553a's.
+  So far 322,159 tokens, 194 tool calls, 134 minutes.
+- Criterion 1 as of now: #1718 #6485 #6592 #6708 #6842 (in s552h / s552i), #6921 (fixed in s553b), #6920 (s553e),
+  #6903 (no batch) = 8 open on main.
