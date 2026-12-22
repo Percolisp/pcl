@@ -4,3 +4,4 @@
 # out), `by-area` is `files=f/F drifted=K/E`.  ROW 1 IS THE ONE RUN: the sample measured once, before anyone had looked at
 # a differing file.
 # date	sha	gen	same	total	by-area
+2026-12-22T20:14:29Z	6fd36bf6	v2-20900	89	127	files=284/364 drifted=19/5
