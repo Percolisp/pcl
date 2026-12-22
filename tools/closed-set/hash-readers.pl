@@ -60,7 +60,7 @@ my @H = (
   [postref => { %AB, set => 'my $r = { a => 1, b => 2 };', h => '$r->%*', e => '$r->', s => '$r->@', v => '$r->%' }],
   [ENV     => { %AB, set => 'delete $ENV{$_} for keys %ENV; $ENV{a} = 1; $ENV{b} = 2;', n => 'ENV' }],
   [INC     => { %AB, set => 'delete $INC{$_} for keys %INC; $INC{a} = 1; $INC{b} = 2;', n => 'INC' }],
-  [SIG     => { k => [qw(USR1 USR2 HUP)], set => '$SIG{USR1} = "IGNORE"; $SIG{USR2} = "DEFAULT";', n => 'SIG', solo => 1 }],
+  [SIG     => { k => [qw(USR1 USR2 HUP)], set => '$SIG{USR1} = "IGNORE"; $SIG{USR2} = "DEFAULT"; $SIG{FPE} = "DEFAULT";', n => 'SIG', solo => 1 }],
   [plus    => { %AB, set => '"12" =~ /(?<a>1)(?<b>2)/;', n => '+' }],
   [minus   => { %AB, set => '"12" =~ /(?<a>1)(?<b>2)/;', n => '-' }],
   [stash   => { %AB, set => '{ no strict "refs"; ${"Stsh::a"} = 1; ${"Stsh::b"} = 2; }', n => 'Stsh::' }],
