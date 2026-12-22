@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-22",
+   "description" : "FILED s553x (the CPAN-X census, 2026-12-22; docs/rosetta-plan.md section 11) from the one run of the fifth kind`s sample (54fda568, v2-20900).  The reproducer is the census`s own, probed perl 5.40.3 vs PCL.\n\n    BEGIN { my ($t) = \"is_Str\" =~ /^is_(.+)/ or die; print \"$t\\n\" }   # perl Str   PCL 1\n    BEGIN { my ($k) = (5, 6) or die; print \"$k\\n\" }                  # perl 5     PCL 6\n    BEGIN { my ($t) = \"is_Str\" =~ /^is_(.+)/; print \"$t\\n\" }          # both Str (no `or`)\n    my ($u) = \"is_Str\" =~ /^is_(.+)/ or die; print \"$u\\n\";            # both Str (not a phase block)\n    END { my ($k) = (5, 6) or die; print \"$k\\n\" }                    # perl 5     PCL 6\n\nONE variable in the list only (`my ($a, $b) = (7, 8) or die` is right); `our ($k)` too.  Specio/OO.pm fills its table of type checks in a BEGIN block this way, so every Specio class rejects its own constructor arguments and DateTime 1.68 dies at load.  CPAN-X: Date-Holidays-KR (4 files), DateTime-Duration-Fuzzy (1).\n\n\nDONE s553f (generation v2-21500; closed by the merge, not before): the phase block`s `my` / `our` store is the whole statement`s expression; the two private initializer paths of Pl/Parser.pm are deleted.  Guard: Pl/t/my-decl-tail-01.t row 17.  Date-Holidays-KR t/00_compile.t (through DateTime and Specio) passes, confined.\n",
+   "found_by" : "census",
+   "frequency" : "ordinary",
+   "frequency_reason" : "filling a table in a BEGIN block with my ($x) = MATCH or next; Specio does it, so DateTime 1.68 does not load; 2 CPAN-X distributions",
+   "id" : "6992",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: `my (LIST) = EXPR or next;` (or die / and ...) inside a BEGIN or END block evaluates EXPR in SCALAR context -- `my ($t) = $s =~ /^is_(.+)/ or next` gives 1, not the capture; DateTime does not load on it (Specio 0.53)",
+   "triage" : "in",
+   "triage_reason" : "an ordinary Perl construct inside the frozen subset"
+}

@@ -45,7 +45,17 @@ part of CPAN: probably, and the first number that would show it is being taken n
   of the 51; Clone alone stops 12, and PCL ships a shim for it.  Read on all 1,833: 387 +- 34 distributions
   (21 %) are admitted with nothing compiled, 228 if only those whose own code runs are counted, which moves the
   part of CPAN that PCL can address from 28 % to between 35 % and 40 % of the distributions with a verdict -- more
-  once the 59 % that could not be judged are.  How PCL fares on them is the sample's one run, not taken yet.
+  once the 59 % that could not be judged are.
+- **How PCL fares there, taken once (`CPAN-X`, s553x, on MAIN-READY-155's code): 62 of the 100 admitted distributions
+  identical to perl, files 170 of 254** (64 with the two timeouts that pass alone).  Split by whether an admitted
+  file loads the distribution's OWN code: **28 of 59 (47.5 %)** where it does, 34 of 41 where it does not.  So of the
+  193 candidates perl could judge, PCL matches perl on 62 (32 %), on 28 (14.5 %) counting own code only.  **What
+  stops PCL there is not the missing compiled half**: the plain-Perl twin of an XS module is the first cause in 2
+  of the 38 differing distributions; the rest are ordinary compiler and runtime bugs in a flat tail (33 first
+  causes, none wider than 3 distributions; 14 of them keys open before, 12 new, 5 listed), three of them silent
+  wrongs of ordinary code (#6973 #6992 #6993, in batch s553f).  So the XS wall is lower than the static count said
+  and the code behind it is ordinary code with this project's ordinary failure rate, first run
+  (`docs/rosetta-plan.md` 11e).
 - Inside the 28 % the ceiling is about 88 to 90 % (every task key fixed, nothing behind it; the rest is listed) (c).
   The distance for CPAN-D is 36 distributions on 38 causes, 30 of which hold ONE distribution: from here a fix moves
   one distribution, if nothing stands behind it.  What stands behind is the open question: per cause that left

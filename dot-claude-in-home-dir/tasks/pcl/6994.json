@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-22",
+   "description" : "FILED s553x (the CPAN-X census, 2026-12-22; docs/rosetta-plan.md section 11) from the one run of the fifth kind`s sample (54fda568, v2-20900).  The reproducer is the census`s own, probed perl 5.40.3 vs PCL.\n\n    my $c = { %ENV };         print exists $c->{PATH} ? 1 : 0, \"\\n\";                       # perl 1    PCL 0\n    my $d = { %ENV, A => 1 }; print exists $d->{PATH} ? 1 : 0, exists $d->{A} ? 1 : 0, \"\\n\"; # perl 11   PCL 00\n    my %e = %ENV; my $f = { %e };  # right\n    { local %ENV = %{ { %ENV, M5 => 8 } }; print `echo \\$M5` }                          # perl 8    PCL (empty)\n\nThe runtime's %ENV is a marker, not a hash; the hash constructor does not ask it for its pairs.  Found by a probe of #6995, no corpus file; ordinary (an environment built for a child process).\n\n\nDONE s553f (generation v2-21500; closed by the merge, not before): `%p-raw-hash-p` + `%p-hash-keyval-list` in every list consumer that asked HASH-TABLE-P alone.  Guard: Pl/t/pcl-runtime-env-01.t row 15.  Listed: ns-env-values-copy.\n",
+   "found_by" : "census",
+   "frequency" : "ordinary",
+   "frequency_reason" : "copying the environment for a child process is everyday code; found by a probe, no corpus file",
+   "id" : "6994",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: `{ %ENV }` (an anonymous hash copied from the environment) holds nothing of it, and `{ %ENV, A => 1 }` loses A as well",
+   "triage" : "in",
+   "triage_reason" : "an ordinary Perl construct inside the frozen subset"
+}

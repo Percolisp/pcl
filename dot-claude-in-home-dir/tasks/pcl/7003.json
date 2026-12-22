@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-22",
+   "description" : "FILED s553x (the CPAN-X census, 2026-12-22; docs/rosetta-plan.md section 11) from the one run of the fifth kind`s sample (54fda568, v2-20900).  The reproducer is the census`s own, probed perl 5.40.3 vs PCL.\n\n    package Foo; sub new { bless {}, shift } package main;\n    print Foo->new->isa(\"'Foo\") ? 1 : 0, UNIVERSAL::isa('Foo', '::Foo') ? 1 : 0, \"\\n\";   # perl 11   PCL 00\n    print \"'Foo\"->can('new') ? 1 : 0, \"\\n\";                                              # perl 1    PCL 0\n\n`main::Foo` is right.  CPAN-X: WebService-Pixela (2 files: a stray quote in a qw list that perl forgives).\n",
+   "found_by" : "census",
+   "frequency" : "rare",
+   "frequency_reason" : "a stray quote before a class name in a string; 1 CPAN-X distribution",
+   "id" : "7003",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a class name in a STRING with a leading old-style separator -- `$o->isa(\"'Foo\")` -- is not read as main's Foo (perl: the same class)",
+   "triage" : "in",
+   "triage_reason" : "a rare spelling; listed as a known divergence"
+}

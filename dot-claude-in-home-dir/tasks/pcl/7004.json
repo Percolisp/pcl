@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-22",
+   "description" : "FILED s553x (the CPAN-X census, 2026-12-22; docs/rosetta-plan.md section 11) from the one run of the fifth kind`s sample (54fda568, v2-20900).  The reproducer is the census`s own, probed perl 5.40.3 vs PCL.\n\n    *{\"K::a\"} = sub { 1 } or print \"false\\n\";                       # perl nothing   PCL false\n    my $r = (*{\"K::b\"} = sub { 2 }); print $r ? \"t\\n\" : \"f\\n\";      # perl t (*K::b)  PCL f\n\nFound while reproducing #6992; no corpus file.\n",
+   "found_by" : "census",
+   "frequency" : "rare",
+   "frequency_reason" : "the value of a glob assignment is seldom read; found by a probe",
+   "id" : "7004",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a glob assignment used as a VALUE is false -- `*{\"K::a\"} = sub { 1 } or die` dies (perl: the glob, true)",
+   "triage" : "in",
+   "triage_reason" : "a rare spelling; listed as a known divergence"
+}

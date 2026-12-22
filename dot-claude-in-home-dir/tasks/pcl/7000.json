@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-22",
+   "description" : "FILED s553x (the CPAN-X census, 2026-12-22; docs/rosetta-plan.md section 11) from the one run of the fifth kind`s sample (54fda568, v2-20900).  The reproducer is the census`s own, probed perl 5.40.3 vs PCL.\n\n    # lib/Pw/Un.pm:  package Pw::Un; use strict; sub new { my $c = shift; bless {}, $c } 1;\n    use strict; use Pw::Un;\n    my $w = Pw::Un->new(); print ref $w, \"\\n\";     # perl Pw::Un   PCL: Undefined subroutine &Pw::Un called\n    sub Un { 5 }\n\nRight when the class`s `package` line is in the same file, and right without the sub.  A neighbour of #6623 (a sub of the class`s WHOLE name declared later; in s553e`s brief): check this reproducer against that fix first.  CPAN-X: Parallel-WorkUnit t/13-Start.t, t/15-Procedural.t.\n",
+   "found_by" : "census",
+   "frequency" : "ordinary",
+   "frequency_reason" : "a script that wraps a class in a sub of the same short name; 1 CPAN-X distribution",
+   "id" : "7000",
+   "status" : "pending",
+   "subject" : "LOUD: under `use strict`, `A::B->new` for a class loaded by `use` calls the sub A::B when the file defines a sub named like the class`s LAST part (`sub B`) -- \"Undefined subroutine &A::B\"",
+   "triage" : "in",
+   "triage_reason" : "an ordinary Perl construct inside the frozen subset"
+}

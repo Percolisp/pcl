@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-22",
+   "description" : "FILED s553x (the CPAN-X census, 2026-12-22; docs/rosetta-plan.md section 11) from the one run of the fifth kind`s sample (54fda568, v2-20900).  The reproducer is the census`s own, probed perl 5.40.3 vs PCL.\n\n    use Scalar::Util qw(reftype); print reftype(bless {}, 'CODE'), \"\\n\";    # perl HASH   PCL CODE\n\nCPAN-X: Net-Proxy (1 file: its test hands over exactly such an object).\n",
+   "found_by" : "census",
+   "frequency" : "rare",
+   "frequency_reason" : "needs an object blessed into a class named like a basic type; one test does it on purpose",
+   "id" : "7002",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): Scalar::Util::reftype of an object blessed into a class NAMED like a basic type -- `reftype(bless {}, \"CODE\")` -- answers the class (perl HASH)",
+   "triage" : "in",
+   "triage_reason" : "a rare spelling; listed as a known divergence"
+}

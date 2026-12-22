@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-22",
+   "description" : "FILED s553x (the CPAN-X census, 2026-12-22; docs/rosetta-plan.md section 11) from the one run of the fifth kind`s sample (54fda568, v2-20900).  The reproducer is the census`s own, probed perl 5.40.3 vs PCL.\n\n    my $p = { a => [1, 2, 3] };\n    print scalar($p->{a}->@* -1), \"\\n\";    # perl 2   PCL: dropped (\"Missing case: ... Token::Number<-1>\")\n    my $n = $p->{a}->@* - 1;               # both 2\n\nThe tokenizer takes `*` for an operator that expects a term, so `-1` is a number (to check on the PPI branch first: rule 13).  CPAN-X: Org-ReadTables (2 files).\n",
+   "found_by" : "census",
+   "frequency" : "ordinary",
+   "frequency_reason" : "a postfix dereference in arithmetic without a space; 1 CPAN-X distribution",
+   "id" : "6998",
+   "status" : "pending",
+   "subject" : "DROP: a postfix dereference followed by a minus and a digit without a space -- `$p->{a}->@* -1` -- is a dropped statement (the -1 is read as a prefixed number)",
+   "triage" : "in",
+   "triage_reason" : "an ordinary Perl construct inside the frozen subset"
+}
