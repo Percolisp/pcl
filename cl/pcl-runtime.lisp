@@ -7243,6 +7243,8 @@
          (%p-when-tied (r val)
                        (return-from %p-true-p-slow (p-true-p (%p-th-scalar r))))
          (> (%p-hash-user-count val) 0))
+        ;; %ENV / %INC: empty after `%ENV = ()' (#6994)
+        ((%p-hash-marker-p val) (plusp (length (p-keys val))))
         (t t))))
 
 (declaim (inline p-true-p))
@@ -10631,6 +10633,14 @@
   "True when H is one of the runtime's marker symbols for a non-table hash."
   (or (eq h '%ENV-MARKER%) (eq h '%INC-MARKER%)))
 
+(declaim (inline %p-raw-hash-p))
+(defun %p-raw-hash-p (x)
+  "True when X is a perl hash as a list operator meets it RAW: a table, or the
+   %ENV / %INC marker.  The one test before %p-hash-keyval-list, which spreads
+   all three (#6994: `{ %ENV }', `push @a, %ENV', `join', `splice' and a
+   foreach asked HASH-TABLE-P alone and took the marker for one scalar)."
+  (or (hash-table-p x) (%p-hash-marker-p x)))
+
 ;;; ------------------------------------------------------------
 ;;; $ENV{_PCL_RUNTIME_} — THE ONE HONEST "AM I RUNNING UNDER PCL?" SIGNAL
 ;;; (USER ask s476, task #1529; docs/ir-spec.md §9, README).
@@ -12579,11 +12589,15 @@ per element."
 (defun %p-hash-keyval-list (h)
   "Flatten a hash-table into a Perl list (k1 v1 k2 v2 ...), matching how %hash
    flattens in list context (same pairing as %p-flatten-list).
-   Used by list consumers that flatten %hash args: join, foreach, push, map/grep.
+   Used by list consumers that flatten %hash args: join, foreach, push, map/grep,
+   splice, the `{ ... }' constructor.  H is any %p-raw-hash-p: the %ENV / %INC
+   marker spreads through its own walk, %p-marker-pairs.
    The KEY half is a fresh box (perl's keys are copies); the VALUE half is the
    hash's own slot, promoted in place if raw — `for (%h) { $_ .= \"x\" }` writes
    through in perl, and a copy consumer unboxes as it does for `values %h`."
   (%p-when-tied (r h) (return-from %p-hash-keyval-list (coerce (%p-tie-view r) 'list)))
+  (when (%p-hash-marker-p h)
+    (return-from %p-hash-keyval-list (coerce (%p-marker-pairs h) 'list)))
   (let ((result nil))
     (maphash (lambda (k v)
                (when (%p-real-hash-key-p k)
@@ -17625,7 +17639,7 @@ create the key on a read-only call, which perl does not.
          (loop for elem across val do
                (%p-array-store-scalar arr elem)))
         ;; Raw hash-table (not a ref): spread to key/value pairs (%hash in list ctx).
-        ((and (hash-table-p val) (not (p-box-p item)))   ; blessed too (#4683)
+        ((and (%p-raw-hash-p val) (not (p-box-p item)))   ; blessed too (#4683)
          (dolist (kv (%p-hash-keyval-list val))
            (%p-array-store-scalar arr kv)))
         ;; Regular value - preserve bless class via %p-array-store-scalar
@@ -17705,7 +17719,7 @@ which is one of #1140's escape spellings (probed)."
            (loop for elem across val do (%p-array-store-scalar flat-arr elem)))
           ;; Raw hash-table (not a ref): its key/value pairs, as push spreads
           ;; them -- `unshift @a, %h' stored ONE element (#4683).
-          ((and (hash-table-p val) (not (p-box-p item)))
+          ((and (%p-raw-hash-p val) (not (p-box-p item)))
            (dolist (kv (%p-hash-keyval-list val))
              (%p-array-store-scalar flat-arr kv)))
           ;; Regular value - preserve bless class
@@ -17778,9 +17792,15 @@ which is one of #1140's escape spellings (probed)."
         ;; a PEEK, never unbox: the store reads a tied or magic item ONCE (#1814)
         (let ((v (if (p-box-p r) (p-box-value r) r)))
           ;; Only spread raw (unboxed) vectors; a p-box holding a vector is an array-ref scalar
-          (if (and (vectorp v) (not (stringp v)) (not (p-box-p r)))
-              (loop for el across v do (%p-array-store-scalar flat-rep el))
-              (%p-array-store-scalar flat-rep r))))
+          (cond
+            ((p-box-p r) (%p-array-store-scalar flat-rep r))
+            ((and (vectorp v) (not (stringp v)))
+             (loop for el across v do (%p-array-store-scalar flat-rep el)))
+            ;; a raw %hash spreads to its pairs, as push spreads it (#6994)
+            ((%p-raw-hash-p v)
+             (dolist (kv (%p-hash-keyval-list v))
+               (%p-array-store-scalar flat-rep kv)))
+            (t (%p-array-store-scalar flat-rep r)))))
       (let* ((nrep (length flat-rep))
              (new-len (+ off nrep (- alen off len)))
              (old-len alen))
@@ -18616,7 +18636,7 @@ which is one of #1140's escape spellings (probed)."
   ;; into a flattened copy first.  -15 % on a 10-key constructor loop.
   (let ((items (%p-tie-views pairs)))         ; tied: its view (#155)
     (if (loop for item in items
-              never (or (hash-table-p item)
+              never (or (%p-raw-hash-p item)
                         (and (vectorp item) (not (stringp item)))))
         (%p-hash-from-pairs items)
         (%p-hash-from-pairs
@@ -18628,6 +18648,8 @@ which is one of #1140's escape spellings (probed)."
                             using (hash-value v)
                             when (%p-real-hash-key-p k)
                             collect k and collect v)  ; keep box so %p-make-hash-entry sees class
+               else if (%p-hash-marker-p item)          ; %ENV / %INC (#6994)
+               append (%p-hash-keyval-list item)
                else
                collect item)))))
 
@@ -20030,7 +20052,7 @@ container.  Do not widen this arm without asking that question again."
     (return-from %p-flatten-for-list (vector raw)))
   (let ((val (%p-tie-view-of raw)))  ; a tied container: its view (#155)
     (cond
-      ((hash-table-p val)
+      ((%p-raw-hash-p val)
        ;; %hash as a foreach list flattens to its key/value pairs (same as %p-flatten-list)
        (coerce (%p-hash-keyval-list val) 'vector))
       ((not (and (vectorp val) (not (stringp val))))
@@ -35874,14 +35896,10 @@ would consume, so it dies naming the stream (rule 12)."
                          ((p-box-p x) x)
                          (t (%p-elem-cell item j)))
                    result)))
-        ;; Raw %hash (not a ref): spread to key/value pairs in list context.
-        ((hash-table-p item)
+        ;; Raw %hash (not a ref), %ENV / %INC too (#5105): spread to key/value
+        ;; pairs in list context.
+        ((%p-raw-hash-p item)
          (dolist (kv (%p-hash-keyval-list item)) (vector-push-extend kv result)))
-        ;; %ENV / %INC: the marker IS the hash and spreads to its pairs
-        ;; through the ONE walk (%p-marker-pairs); without this arm
-        ;; `grep {...} %ENV` walked the marker symbol (#5105).
-        ((%p-hash-marker-p item)
-         (loop for kv across (%p-marker-pairs item) do (vector-push-extend kv result)))
         (t (vector-push-extend item result))))
     result))
 
@@ -36004,6 +36022,10 @@ would consume, so it dies naming the stream (rule 12)."
                  ;; CL nil means "return empty list" (e.g. from (progn) or if-without-else
                  ;; evaluating to false). Perl: map { () } produces 0 elements.
                  ((null r) nil)
+                 ;; `map { %h } LIST', %ENV too: the pairs (#6994)
+                 ((%p-raw-hash-p r)
+                  (dolist (e (%p-hash-keyval-list r))
+                    (vector-push-extend (%p-map-copy-scalar e) result)))
                  (t (vector-push-extend (%p-map-copy-scalar r) result)))))
     result))
 
@@ -36692,9 +36714,13 @@ would consume, so it dies naming the stream (rule 12)."
       ;; Scalar context: join all items into a string and reverse characters
       (let ((str (with-output-to-string (s)
                    (dolist (item (%p-tie-views items))   ; tied: its view (#155)
-                     (if (%p-spread-vector-p item)
-                         (loop for x across item do (write-string (to-string x) s))
-                         (write-string (to-string item) s))))))
+                     (cond
+                       ((%p-spread-vector-p item)
+                        (loop for x across item do (write-string (to-string x) s)))
+                       ((%p-raw-hash-p item)             ; #6994
+                        (dolist (x (%p-hash-keyval-list item))
+                          (write-string (to-string x) s)))
+                       (t (write-string (to-string item) s)))))))
         (nreverse (copy-seq str)))))
 
 (defun %p-join-args (item)
@@ -36709,7 +36735,7 @@ would consume, so it dies naming the stream (rule 12)."
    on the value read out does not FETCH again)."
   (cond
     ((%p-spread-vector-p item) (coerce item 'list))
-    ((hash-table-p item) (%p-hash-keyval-list item))
+    ((%p-raw-hash-p item) (%p-hash-keyval-list item))
     (t
      (let ((val (unbox item)))
        (cond
@@ -36761,6 +36787,8 @@ would consume, so it dies naming the stream (rule 12)."
                            sum (length item)
                            else if (hash-table-p item)
                            sum (* 2 (%p-hash-user-count item))
+                           else if (%p-hash-marker-p item)
+                           sum (* 2 (length (p-keys item)))
                            else if (and (listp item) item)
                            sum (length item)
                            else sum 1))
@@ -37568,7 +37596,7 @@ would consume, so it dies naming the stream (rule 12)."
                (let ((x (aref src j)))
                  (if (or (null x)
                          (p-flatten-marker-p x)
-                         (hash-table-p x)
+                         (%p-raw-hash-p x)
                          (and (vectorp x) (not (stringp x))))
                      (add-ref x)
                      (vector-push-extend (p-backslash (%p-elem-cell src j))
@@ -37587,7 +37615,7 @@ would consume, so it dies naming the stream (rule 12)."
                  ;; same flattener list assignment uses, so the ORDER matches
                  ;; `%h` everywhere else and the VALUE boxes come through
                  ;; unwrapped, which is what makes the value refs write back.
-                 ((hash-table-p item)
+                 ((%p-raw-hash-p item)
                   (loop for elem across (%p-flatten-list item)
                         do (add-ref elem)))
                  ((and (vectorp item) (not (stringp item)))

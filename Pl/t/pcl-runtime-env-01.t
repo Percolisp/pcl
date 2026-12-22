@@ -35,7 +35,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 14;
+plan tests => 15;
 
 sub run_cl {
     my ($code) = @_;
@@ -185,3 +185,26 @@ test_cl('scalar(\\%ENV) is still the REFERENCE, not a count',
        'PCL_GC_LOG unset installs nothing; a switch-like value dies naming what it takes (exit 2)')
         or diag("unset: $off\ntypo (rc $rc): $typo");
 }
+
+# ── %ENV (and any %hash) in the operand of EVERY list operator (#6994, s553f) ──
+# %ENV is a marker at run time; `{ %ENV }', push, splice, join, foreach, sprintf,
+# scalar reverse, `map { %h }' and the truth of an emptied %ENV each tested for
+# a real table only.  The rows are perl's answers.  INVERSE: base differs in 13
+# of the 14 lines.
+test_cl('#6994: %ENV spreads to its pairs for every list consumer',
+    q{no warnings; $ENV{PCLA} = 'a1'; my %h = (K => 'v');
+sub c { scalar grep { $_ eq 'PCLA' || $_ eq 'a1' } @_ }
+print "1 $_->{PCLA}\n" for ({ %ENV }, { Z => 1, %ENV });
+sub ret { return { %ENV } } my $r = \%ENV; print "2 ", ret()->{PCLA}, {%$r}->{PCLA}, (bless {%ENV}, 'O')->{PCLA}, "\n";
+my (@p, @u); push @p, %ENV; unshift @u, %ENV; my @s = (1, 2, 3); splice @s, 1, 1, %ENV; print "3 ", c(@p), c(@u), c(@s), "\n";
+my @t = (1, 2, 3); splice @t, 1, 1, %h; print "4 @t\n";
+print "5 ", join('|', '', %ENV, '') =~ /\|PCLA\|a1\|/ ? 1 : 0, "\n";
+my $n = 0; for (%ENV) { $n++ if $_ eq 'PCLA' || $_ eq 'a1' } print "6 $n\n";
+print "7 ", c(map { %ENV } 1), scalar(my @m = map { %h } 1, 2), scalar(map { %h } 1), "\n";
+print "8 ", sprintf('%s-%s', %h), " ", scalar(reverse %h), "\n";
+print "9 ", scalar(my @q = \(%ENV)) == 2 * keys(%ENV) ? 1 : 0, "\n";
+{ local %ENV = %{ { %ENV, M5 => 8 } }; print "10 ", `echo \$M5\$PCLA` }
+print "11 ", scalar(grep { /strict/ } %{ { %INC, 'strict.pm' => 1 } }), "\n";
+%ENV = (PATH => $ENV{PATH}); print "12 ", join(',', %ENV) eq "PATH,$ENV{PATH}" ? 1 : 0, "\n";
+%ENV = (); print "13 ", (%ENV ? 't' : 'f'), scalar(keys %{ { %ENV } }), "\n";},
+    "1 a1\n1 a1\n2 a1a1a1\n3 222\n4 1 K v 3\n5 1\n6 2\n7 242\n8 K-v vK\n9 1\n10 8a1\n11 1\n12 1\n13 f0\n");

@@ -176,6 +176,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [A C-style `for` whose init declares a hash in a `my` list dies untidily (s545d, listed)](#ns-cfor-init-my-hash)
 * [A `my` in the CONDITION of a C-style `for` is one variable for all rounds (s553f, listed)](#ns-cfor-cond-my)
 * [A ternary with ELEMENT arms as a sub argument or a `foreach` list is a copy (s553f, listed)](#ns-ternary-elem-alias)
+* [The VALUES of `%ENV` in a `foreach` list or `values %ENV` are copies (s553f, listed)](#ns-env-values-copy)
 * [`defer { … }` blocks — DEFERRED](#defer----blocks--deferred--implementable-not-rejected)
 * [An unlabelled `last`/`next`/`redo` through an indirect call, a string eval, or across compilation units](#an-unlabelled-lastnextredo-through-an-indirect-call-a-string-eval-or-across-compilation-units) — INTERIM, owner #1022 half (b)
 
@@ -6976,6 +6977,14 @@ right.  Rare.
 perl; PCL's references all see the last value.  The same loop written as
 `while (my $x = shift @q)` is right (#6970), and the INIT section's `my` is one
 variable in both.  Found by a probe beside #6970; differs on the base too; rare.
+
+<a id="ns-env-values-copy"></a>
+## The VALUES of `%ENV` in a `foreach` list or `values %ENV` are copies (s553f, listed)
+
+`$_ .= "x" for values %ENV;` and `for (%ENV) { $_ = ... }` change the
+environment in perl; in PCL they change a copy.  `$_ .= "x" for @ENV{...}` and
+every element spelling write through.  Found by a probe beside #6994; the same
+on the base; rare.
 
 <a id="ns-ternary-elem-alias"></a>
 ## A ternary with ELEMENT arms as a sub argument or a `foreach` list is a copy (s553f, listed)
