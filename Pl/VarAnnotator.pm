@@ -1253,10 +1253,7 @@ sub _tw_region_facts {
   # anon subs are collected here — the named-sub case is the file-promotion
   # story, p-defcell, and is deliberately out of this scan.)
   my $blocks = $stmt->find(sub {
-    $_[1]->isa('PPI::Structure::Block') && do {
-      my $prev = $_[1]->sprevious_sibling;
-      $prev && $prev->isa('PPI::Token::Word') && $prev->content eq 'sub';
-    };
+    $_[1]->isa('PPI::Structure::Block') && _anon_sub_body($_[1]);
   }) || [];
   # #760 (Kind-A `raw-closure-capture`): CAPTURE is not itself a boxing event.
   # A CL closure over a `let` binding shares that binding natively — mutable,
@@ -1318,10 +1315,7 @@ sub _tw_region_facts {
   # `@{…}` name no array, so they are not matched.
   my $subblocks = $stmt->find(sub {
     return '' unless $_[1]->isa('PPI::Structure::Block');
-    my $up = $_[1]->parent;
-    return 1 if $up && $up->isa('PPI::Statement::Sub');
-    my $prev = $_[1]->sprevious_sibling;
-    return !!($prev && $prev->isa('PPI::Token::Word') && $prev->content eq 'sub');
+    return Pl::Binder::_is_cv_block($_[1]);
   }) || [];
   for my $b (@$subblocks) {
     my $c = $b->content;
@@ -1704,6 +1698,15 @@ sub _tw_stmt_expr {
   _tw_expr_parse($ctx, \@parts, $native_root, $uctx, $cfor_cond);
 }
 
+# An anonymous sub's body: past a prototype, a signature or attributes too
+# (`sub (&) {...}`, `sub :lvalue {...}`; #3368 R9 -- the one reading, Binder's).
+sub _anon_sub_body {
+  my ($b) = @_;
+  my $up = $b->parent;
+  return 0 if $up && $up->isa('PPI::Statement::Sub');
+  return Pl::Binder::_is_cv_block($b);
+}
+
 sub _tw_expr_parse {
   my ($ctx, $parts, $native_root, $uctx, $cfor_cond) = @_;
   my @parts = grep { ref $_ && $_->significant } @$parts;
@@ -1716,8 +1719,7 @@ sub _tw_expr_parse {
   # writes count as write-embedded.  Sub-blocks are closures: the nested-sub
   # region fact owns those.
   for my $b (@{ _tw_top_blocks(\@parts) }) {
-    my $prev = $b->sprevious_sibling;
-    next if $prev && $prev->isa('PPI::Token::Word') && $prev->content eq 'sub';
+    next if _anon_sub_body($b);
     # `print {$fh} …' — the block is the FILEHANDLE, and the tree walk below
     # meets its content in the `filehandle' node (the handle licence's `fh'
     # class, #2006 (b)); walking it here as a statement would record the same
@@ -1899,8 +1901,11 @@ sub _tw_walk {
         _tw_mark_magic_lvalue_args($ctx, $xo, @$kids[1 .. $#$kids]);
       }
       # A REFERENCE prototype slot passes `\ARG` (#6982): the `\` arm's marking.
-      my $proto = $fname && $xo->can('call_prototype')
-                ? $xo->call_prototype($node, $fname) : undef;
+      # The RAW record: this walk runs at no call site of its own, so the
+      # positional lookup (and the detector table it feeds) is not for it; a
+      # prototype not yet in force at the call only over-marks.
+      my $env   = $fname ? $xo->environment : undef;
+      my $proto = $env ? $env->raw_prototype($fname) : undef;
       if ($proto && $proto->{is_proto} && $proto->{params}) {
         for my $i (1 .. $#$kids) {
           my $p = $proto->{params}[$i - 1] or last;
