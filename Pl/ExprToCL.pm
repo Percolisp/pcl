@@ -377,6 +377,11 @@ my %SPECIAL_VARS = (
   # forward-declaration pass uses it so a file never re-declares one.  Since
   # #1804 `|@{^CAPTURE}|` is a SYMBOL MACRO, and proclaiming one special is a
   # load-time abort of the whole file rather than the no-op it used to be.)
+  # ${^MATCH} and its two siblings: $& $` $' of a match compiled with /p
+  # (task #1718); symbol macros of the runtime, like $& itself.
+  '${^MATCH}'        => '|${^MATCH}|',
+  '${^PREMATCH}'     => '|${^PREMATCH}|',
+  '${^POSTMATCH}'    => '|${^POSTMATCH}|',
   # ${^...} caret variables — stub implementations (return undef)
   '${^WARNING_BITS}' => ['p-undef'],   # warning bits bitmask (Perl internal)
   '${^LAST_FH}'      => ['p-undef'],   # last filehandle used (Perl internal)

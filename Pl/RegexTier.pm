@@ -62,7 +62,7 @@ our %TIERS = map { $_ => 1 } @TIERS;
 #
 #   l   locale-dependent case folding and character classes — perl consults
 #       the process locale, which a plain host engine has no notion of
-#   p   /p is a no-op since 5.20 (${^PREMATCH} is always available)
+#   p   sets ${^MATCH} and its siblings (#1718); asks nothing of the engine
 #
 # `xx` is not a letter of its own: it is `x` twice (task #179).
 my %FLAG_TIER = (l => 'pcre');

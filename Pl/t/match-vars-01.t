@@ -45,7 +45,7 @@ sub run_cl {
     return $out;
 }
 
-plan tests => 52;
+plan tests => 54;
 
 # 1. $& whole match
 is run_cl(<<'END'), "world\n", '$& is the whole matched string';
@@ -573,3 +573,63 @@ if ("ab" =~ /(?<first>a)(b)/) { print ret1(), tail2(), " ", f2(), " | $1$2 $+{fi
 my @w; my $str = "x1y2"; while ($str =~ /(\w)(\d)/g) { inner("7"); push @w, "$1$2" } print "@w\n";
 if ("cd" =~ /(c)(d)/) { my $r = sub { "ee" =~ /(e)/; $1 }->(); print "$r $1$2\n" }
 END
+
+# 53-54. /p, ${^MATCH}, ${^PREMATCH}, ${^POSTMATCH} (#1718): what $& $` $' hold
+# when the last successful match was of a /p regex -- the operation's own /p,
+# its qr's, an inline `(?p)' -- and undef after a match without one; the p is
+# part of a qr's text.  Probed 5.40.3.  Mojolicious routes by ${^POSTMATCH}.
+# The base answered undef everywhere and died on `(?p)'.
+is run_cl(<<'END'), <<'EXP', '/p sets ${^MATCH} and its siblings, a match without /p undefines them (#1718)';
+sub s3 { join "|", map { defined $_ ? "<$_>" : "undef" } ${^PREMATCH}, ${^MATCH}, ${^POSTMATCH} }
+my $q=qr/b/p; "abc"=~$q; print "1 ",s3(),"\n"; "abc"=~/$q/; print "2 ",s3(),"\n"; "abc"=~/a$q/; print "3 ",s3(),"\n"; "abc"=~/x|c/; print "4 ",s3(),"\n";
+my $n=qr/b/; "abc"=~/$n/p; print "5 ",s3(),"\n"; "abc"=~/$n/; print "6 ",s3(),"\n"; "abc"=~/(?p)b/; print "7 ",s3(),"\n"; "abc"=~/(?p:b)/; print "8 ",s3(),"\n";
+"abc"=~/(?pi)B/; print "9 ",s3(),"\n"; "a(?pb"=~/\(\?p/; print "10 ",s3(),"\n"; my $x="abc"; $x=~s/$q/Z/; print "11 $x ",s3(),"\n"; $x="abc"; $x=~s/$n/Z/p; print "12 $x ",s3(),"\n";
+"abc"=~/(b)/p; print "13 $^N $+ ",s3(),"\n"; { "xyz"=~/y/; print "14 ",s3(),"\n"; } print "15 ",s3(),"\n"; $x="aXbXc"; my @p; push @p, s3() while $x=~/X/gp; print "16 @p\n";
+print "17 ", join(",", "a1b2"=~/(\d)/gp), " ", s3(), "\n"; my $u="h\x{e9}\x{263a}llo"; $u=~/\x{263a}/p; print "18 ", length(${^PREMATCH}), ord(${^MATCH}), " ${^POSTMATCH}\n";
+my $t="12abc34"; if ($t=~/[a-z]+/p) { my ($a,$b,$c)=(${^PREMATCH},${^MATCH},${^POSTMATCH}); $t="new"; print "19 $a $b $c ", s3(), "\n"; }
+print "20 ", eval q{ "evl"=~/v/p; s3() }, "\n"; my $v="f"; "f(x)"=~/\Q$v\E\(/p; print "21 ",s3(),"\n"; "aab" =~ m{a+}xpms; print "22 ",s3(),"\n"; print "23 ", ("abc" =~ /B/pi ? "${^MATCH}" : ""), length ${^PREMATCH}, "\n";
+"" =~ /^$/p; print "24 ",s3(),"\n"; my %h=(m=>${^MATCH}//'u'); print "25 [$h{m}]\n"; $x="aaa"; my $k=0; $x=~s/a/$k++ ? "${^PREMATCH}" : "b"/gep; print "26 $x\n"; my $y=($x="qrs")=~s/r/-/rp; print "27 $y ",s3(),"\n";
+END
+1 <a>|<b>|<c>
+2 <a>|<b>|<c>
+3 <>|<ab>|<c>
+4 undef|undef|undef
+5 <a>|<b>|<c>
+6 undef|undef|undef
+7 <a>|<b>|<c>
+8 <a>|<b>|<c>
+9 <a>|<b>|<c>
+10 undef|undef|undef
+11 aZc <a>|<b>|<c>
+12 aZc <a>|<b>|<c>
+13 b b <a>|<b>|<c>
+14 undef|undef|undef
+15 <a>|<b>|<c>
+16 <a>|<X>|<bXc> <aXb>|<X>|<c>
+17 1,2 <a1b>|<2>|<>
+18 29786 llo
+19 12 abc 34 <12>|<abc>|<34>
+20 <e>|<v>|<l>
+21 <>|<f(>|<x)>
+22 <>|<aa>|<b>
+23 b1
+24 <>|<>|<>
+25 []
+26 baaa
+27 q-s <q>|<r>|<s>
+EXP
+is run_cl(<<'END'), <<'EXP', 'the /p of a qr is in its text; ${^MATCH} follows the scope, the frame and local (#1718)';
+my $re = qr/^/ps; my $j = "/j"; my @c = $j =~ $re; print "post=[${^POSTMATCH}] $re ", qr/a/p, " ", qr/a/pix, " ", qr/a/i, " ", qr/a/up, "\n";
+"012-345" =~ /345/p; "zz" =~ /y/p; print "kept ${^PREMATCH}${^MATCH}.\n"; "outer" =~ /ut/p; { "in" =~ /n/p; print "in ${^MATCH}\n" } print "out ${^MATCH}\n";
+print "used ", ("xutx" =~ /x${^MATCH}x/ ? "y" : "n"), "\n"; "q1" =~ /\d/p; { local ${^MATCH}; } print "after local ${^MATCH}\n";
+sub inner { "deep" =~ /ee/p; ${^MATCH} } "top" =~ /o/p; print "frames ", inner(), " ${^MATCH}\n"; print "ref ${ \(${^MATCH}) } @{[ ${^PREMATCH} . 'x' ]}\n";
+END
+post=[/j] (?^ps:^) (?^p:a) (?^pix:a) (?^i:a) (?^up:a)
+kept 012-345.
+in n
+out ut
+used y
+after local 1
+frames ee o
+ref o tx
+EXP

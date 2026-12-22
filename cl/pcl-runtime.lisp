@@ -375,7 +375,7 @@
    ;; slots have to exist as variables too or `*Y = *!` copies nothing.
    #:|$!| #:|$^E| #:|%!| #:*p-errno-table*
    ;; Special variables
-   #:$$ #:$? #:|$.| #:$0 #:$@ #:|$^O| #:|$^V| #:|$^X| #:|$^T| #:|$^H| #:|%^H| #:|${^TAINT}| #:|${^GLOBAL_PHASE}| #:|${^UNICODE}| #:|$/| #:|$\\| #:|$"| #:|$\|| #:|$;| #:|$,| #:|$]| #:|$<| #:|$>| #:|$(| #:|$)|
+   #:$$ #:$? #:|$.| #:$0 #:$@ #:|$^O| #:|$^V| #:|$^X| #:|$^T| #:|$^H| #:|%^H| #:|${^TAINT}| #:|${^MATCH}| #:|${^PREMATCH}| #:|${^POSTMATCH}| #:|${^GLOBAL_PHASE}| #:|${^UNICODE}| #:|$/| #:|$\\| #:|$"| #:|$\|| #:|$;| #:|$,| #:|$]| #:|$<| #:|$>| #:|$(| #:|$)|
    #:|$~| #:|$=| #:|$-| #:|$%| #:|$:| #:|$^L| #:|$^A| #:|$^| #:|$^R| #:|$^S| #:|$^P| #:|$^D| #:|$^F| #:|$^I| #:|$^M| #:|$^W| #:|$[| #:|$^C|
    ;; Context — the variable and the four macros that name its bindings (#281)
    #:*wantarray*
@@ -2726,6 +2726,24 @@
 (defun (setf %match-pre)   (val) (setf *match-pre* val))
 (defun (setf %match-post)  (val) (setf *match-post* val))
 
+;;; ${^MATCH}, ${^PREMATCH} and ${^POSTMATCH} (task #1718): what $&, $` and $'
+;;; hold, when the LAST successful match was of a regex compiled with /p (the
+;;; operation's, its qr's, or an inline `(?p)'), and undef otherwise (perlvar;
+;;; probed 5.40.3).  That one bit is a property of the compiled op, so it
+;;; travels with the op's CLOSERS (%p-op-closers: a cons headed :keep), which
+;;; every match already records and every snapshot saves: a match pays nothing
+;;; for it.  Symbol macros for the same reason as $&.
+(declaim (ftype (function () t) %match-kept-p))
+(defun %match-keep-whole () (if (%match-kept-p) (%match-whole) *p-undef*))
+(defun %match-keep-pre ()   (if (%match-kept-p) (%match-pre) *p-undef*))
+(defun %match-keep-post ()  (if (%match-kept-p) (%match-post) *p-undef*))
+(defun (setf %match-keep-whole) (val) (setf *match-whole* val))
+(defun (setf %match-keep-pre)   (val) (setf *match-pre* val))
+(defun (setf %match-keep-post)  (val) (setf *match-post* val))
+(define-symbol-macro |${^MATCH}| (%match-keep-whole))
+(define-symbol-macro |${^PREMATCH}| (%match-keep-pre))
+(define-symbol-macro |${^POSTMATCH}| (%match-keep-post))
+
 (define-symbol-macro |$&| (%match-whole))    ; Regex MATCH
 (define-symbol-macro |$`| (%match-pre))      ; Regex PREMATCH
 (define-symbol-macro |$'| (%match-post))     ; Regex POSTMATCH
@@ -2736,7 +2754,10 @@
    symbol macro and ${\"&\"} must still answer $&.")
 (setf (gethash '|$&| *computed-magic-getters*) #'%match-whole
       (gethash '|$`| *computed-magic-getters*) #'%match-pre
-      (gethash '|$'| *computed-magic-getters*) #'%match-post)
+      (gethash '|$'| *computed-magic-getters*) #'%match-post
+      (gethash '|${^MATCH}| *computed-magic-getters*) #'%match-keep-whole
+      (gethash '|${^PREMATCH}| *computed-magic-getters*) #'%match-keep-pre
+      (gethash '|${^POSTMATCH}| *computed-magic-getters*) #'%match-keep-post)
 
 ;;; ── THE DERIVED MATCH VARIABLES (task #1804) ───────────────────────────────
 ;;; $& / $` / $' above are cut on demand (#477).  These SEVEN are the rest of
@@ -2779,8 +2800,25 @@
 (defvar *match-ngroups* 0
   "How many registers of *match-rs* / *match-re* the last match filled.")
 (defvar *match-closers* nil
-  "The last match's closing-paren position vector (cached with the scanner):
-   $^N's rule, consulted only when $^N is read.")
+  "The last match's CLOSERS, as %p-op-closers built them with the compiled op:
+   the closing-paren position vector ($^N's rule, consulted only when $^N is
+   read), or (:keep . VECTOR) for a /p regex (${^MATCH}'s, #1718).")
+
+(defun %match-kept-p ()
+  "Was the last successful match one of a regex compiled with /p?"
+  (consp *match-closers*))
+
+(defun %p-op-closers (closers preserve source)
+  "The CLOSERS a compiled match / substitution op hands to %p-match-record:
+   the closing-paren vector itself, or (:keep . CLOSERS) when the op keeps
+   ${^MATCH} -- PRESERVE (the op's own /p) or an inline mode group naming p in
+   SOURCE, the perl-side pattern text (`(?p)', `(?p:X)', an interpolated
+   qr//p's `(?^p:X)')."
+  (if (or preserve
+          (and (search "(?" source)
+               (cl-ppcre:scan "(?<!\\\\)\\(\\?\\^?[a-oq-z]*p[a-z]*(?:-[a-z]*)?[:)]" source)))
+      (cons :keep closers)
+      closers))
 (defvar *match-reg-names* nil
   "The last match's capture-name list, for %+ and %-.")
 (defvar *match-derived* nil
@@ -6926,6 +6964,7 @@
             (mod-str (concatenate 'string
                                   (cond ((getf mods :aa) "aa") ((getf mods :a) "a")
                                         ((getf mods :u) "u") ((getf mods :l) "l") (t ""))
+                                  (if (getf mods :p) "p" "")
                                   (if (getf mods :m) "m" "")
                                   (if (getf mods :s) "s" "")
                                   (if (getf mods :i) "i" "")
@@ -32131,7 +32170,7 @@ would consume, so it dies naming the stream (rule 12)."
    derived from it AT CALL TIME, never resolved at load time.")
 (push (lambda () (setf *pcl-cache-dir* (%p-default-cache-dir)))
       sb-ext:*init-hooks*)
-(defparameter *pcl-cache-generation* "v2-20900"
+(defparameter *pcl-cache-generation* "v2-21200"
   "Mixed into cache paths together with the effective pipeline; bump on any
    codegen change that invalidates cached module transpiles (pipeline flips,
    major emission changes).")
@@ -46404,7 +46443,8 @@ would consume, so it dies naming the stream (rule 12)."
   "Drop perl's CHARSET letters (a aa d l u) from inline modifier groups, and
    the USELESS letters c g o (perl warns \"Useless (?c) - use /gc modifier\" and
    ignores them; cl-ppcre rejected the whole pattern, which since #2372 is a
-   DIE — t/re/pat_advanced.t lost 1,220 rows to one `(?c)`, s496a).
+   DIE — t/re/pat_advanced.t lost 1,220 rows to one `(?c)`, s496a), and p,
+   which matches nothing (%p-op-closers reads it from the source, #1718).
    `(?a:X)` -> `(?:X)`, `(?ai:X)` -> `(?i:X)`, `(?a-i:X)` -> `(?-i:X)`, and
    the flag-only `(?a)` -> nothing at all, which is what ignoring it means.
    Only a run made ENTIRELY of perl's modifier letters followed by `:` or `)`
@@ -46419,7 +46459,7 @@ would consume, so it dies naming the stream (rule 12)."
    "(?<!\\\\)\\(\\?([adlupimsnxcgo]*)((?:-[imsnxcgo]+)?)([:)])"
    pat
    (lambda (match flags neg close)
-     (let* ((kept (remove-if (lambda (c) (member c '(#\a #\d #\l #\u #\c #\g #\o))) flags))
+     (let* ((kept (remove-if (lambda (c) (member c '(#\a #\d #\l #\u #\c #\g #\o #\p))) flags))
             (kept-neg (let ((n (remove-if (lambda (c) (member c '(#\c #\g #\o))) neg)))
                         (if (string= n "-") "" n))))
        (cond
@@ -46620,7 +46660,8 @@ would consume, so it dies naming the stream (rule 12)."
           (or (cdr (assoc mods (p-regex-match-%op-variants rx)
                           :test #'string=))
               (let* ((outer (parse-regex-modifiers mods))
-                     (op-flags (loop for k in '(:g :c :e :r)
+                     ;; /p is the operation's too (${^MATCH}, #1718)
+                     (op-flags (loop for k in '(:g :c :e :r :p)
                                      when (getf outer k) nconc (list k t)))
                      (derived (if op-flags
                                   (make-p-regex-match
@@ -46844,7 +46885,11 @@ would consume, so it dies naming the stream (rule 12)."
    it, keeping its %COMPILED cache (immutable, so sharing it is safe -- no
    pattern is compiled twice) and dropping the derived-op alist, which
    belongs to the struct it was built on."
-  (let ((fresh (copy-p-regex-match (%p-regex-parts pattern modifiers))))
+  (let ((fresh (copy-p-regex-match
+                ;; `qr/$re/p' is $re itself: its own flags only (perl)
+                (%p-regex-parts pattern (if (p-regex-match-p (unbox pattern))
+                                            (remove #\p (to-string modifiers))
+                                            modifiers)))))
     (setf (p-regex-match-%op-variants fresh) nil)
     fresh))
 
@@ -48493,7 +48538,8 @@ would consume, so it dies naming the stream (rule 12)."
   (loop for i of-type fixnum from (1- n) downto 0
         do (let ((s (svref rs i)) (e (svref re i)))
              (when (and s e) (setf *p-mv-last-paren* (subseq str s e)) (return))))
-  (let ((best -1) (best-pos -1) (closers *match-closers*))
+  (let ((best -1) (best-pos -1)
+        (closers (if (consp *match-closers*) (cdr *match-closers*) *match-closers*)))
     (declare (type fixnum best best-pos))
     (dotimes (i n)
       (when (and (svref rs i) (svref re i))
@@ -48870,7 +48916,10 @@ would consume, so it dies naming the stream (rule 12)."
           (when (and (eq gkind :partial) (getf modifiers :g))
             (%pcl-gpos-partial-refuse pattern))
           (setf (p-regex-match-%compiled op)
-                (vector scanner reg-names closers (eq gkind :anchored)
+                (vector scanner reg-names
+                        (%p-op-closers closers (getf modifiers :p)
+                                       (or (p-regex-match-source op) pattern))
+                        (eq gkind :anchored)
                         (getf modifiers :g) (getf modifiers :c)
                         (cons pattern options)
                         ;; :anchored is ANCHORED-G's (slot 3); slot 7 names
@@ -49157,7 +49206,9 @@ would consume, so it dies naming the stream (rule 12)."
                           scanner eval-p
                           (and (member :g modifiers) t)
                           (and (member :r modifiers) t)
-                          reg-names closers
+                          reg-names
+                          (%p-op-closers closers (member :p modifiers)
+                                         (p-subst-op-pattern op))
                           ;; MINEND-KEY, m//'s eighth slot for the same reason
                           ;; (task #1719): how %p-global-scan reaches the minend
                           ;; variant of this pattern.
