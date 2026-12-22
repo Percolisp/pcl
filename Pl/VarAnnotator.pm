@@ -124,6 +124,12 @@ my %NUM_OP = map { $_ => 1 } qw(+ - * / % ** < > <= >= == != <=> !);
 # when both operands are strings, so their result is not provably numeric.
 my %NUM_COMPOUND = map { $_ => 1 } qw(+= -= *= /= %= **= <<= >>=);
 
+# The events that write a name's own slot and hand the variable to nobody (the
+# `kept' verdict, #6970).  A reason missing here counts as a hold.
+my %OWN_SLOT_EV = map { $_ => 1 }
+  qw(write-embedded write-cond write-compound write-incdec write-list
+     write-deref-viv regex-target mutating-builtin-arg handle-viv-arg pos-arg);
+
 my %COMPOUND_ASSIGN = map { $_ => 1 }
   Pl::PExpr::TokenUtils::compound_assign_ops();   # #140: the one set
 
@@ -818,6 +824,16 @@ sub _analyze_tree {
   # closure body, therefore conservative in the OVER direction -- which is the
   # safe one for every consumer, and is stated as such in ir-spec.
   $vi{$_}{captured} = 1 for grep { $ctx->{nested_sub}{$_} } keys %vi;
+  # `kept' -- may something outlive a name's own scope with a hold on the
+  # VARIABLE (a reference, a closure, an alias in a callee's @_)?  Read by the
+  # while-condition `my' (#6970).  Default KEPT: only an event that merely
+  # writes the name's own slot is exempt (%OWN_SLOT_EV).
+  for my $name (grep { !$vi{$_}{array} } keys %vi) {
+    $vi{$name}{kept} =
+      ($ctx->{has_eval} || $ctx->{nested_sub}{$name} || $ctx->{arg_passed}{$name}
+       || (grep { !$OWN_SLOT_EV{$_} } keys %{ $ctx->{ev}{$name} // {} })
+       || (grep { /\Q$name\E(?!\w)/ } @{ $ctx->{fallback_texts} })) ? 1 : 0;
+  }
   # THE HANDLE LICENCE (task #2006 (b)): a FACT, computed whatever PCL_OPT
   # says; Parser2's emission asks Pl::Passes::enabled('fh-scope-close').
   # Per DECLARATION: `fh_close_at' holds the refaddr of each licensed
@@ -854,6 +870,22 @@ sub _analyze_tree {
     }
   }
   return \%vi;
+}
+
+# An argument of a call this walk cannot see into (a user sub, a method, a code
+# reference): the callee's @_ aliases it, so `\$_[0]' can keep it.  A fact for
+# `kept' only, never a boxing event.
+sub _arg_passed {
+  my ($ctx, $xo, @ids) = @_;
+  for my $id (@ids) {
+    my $n = $xo->get_a_node($id);
+    my $k = $xo->get_node_children($id) || [];
+    if ($xo->is_internal_node_type($n)) {
+      _arg_passed($ctx, $xo, @$k) if ($n->{type} // '') =~ /^(?:tree_val|progn|ternary)$/;
+    }
+    elsif (ref($n) eq 'PPI::Token::Symbol' && !@$k) { $ctx->{arg_passed}{ $n->content } = 1 }
+    elsif (@$k)                                     { _arg_passed($ctx, $xo, @$k) }
+  }
 }
 
 # THE ARRAY VERDICTS (#1140).  Runs AFTER the scalar loop because the
@@ -1866,6 +1898,8 @@ sub _tw_walk {
              && !ref $ctx->{known_subs}{$fname}) {
         _tw_mark_magic_lvalue_args($ctx, $xo, @$kids[1 .. $#$kids]);
       }
+      _arg_passed($ctx, $xo, @$kids[1 .. $#$kids])
+        if !$fname || !Pl::PExpr::Config::is_core_keyword($fname);
       # A map / grep BLOCK sees `$_` ALIASED to each list element, exactly as
       # a foreach body does, so a bare scalar in the list (and one reached
       # through a paren group, a list slice or `scalar(...)`) needs its box
@@ -2031,6 +2065,7 @@ sub _tw_walk {
     # #3141: a method / code-ref call's @_ aliases a substr/vec argument.
     _tw_mark_magic_lvalue_args($ctx, $xo, @$kids)
       if $t eq 'methodcall' || $t eq 'ref_funcall';
+    _arg_passed($ctx, $xo, @$kids) if !$ARR_TRANSPARENT{$t} && !$ARR_COPYING{$t};
     _tw_walk($ctx, $xo, $_, 0, undef, $kid_aread) for @$kids;
     return;
   }

@@ -4124,8 +4124,8 @@ sub _binder_captures_name {
 }
 
 # THE BLOCK FORM of the capture question: a sub BODY, an anonymous sub's
-# block, a block inside an initializer (`_init_reads_scalar`,
-# `_cond_mys_closure_captured`).  The same binder query as `_sub_captures_name`
+# block, a block inside an initializer (`_init_reads_scalar`).
+# The same binder query as `_sub_captures_name`
 # over the block's range.  (s533d: this replaced `_block_captures_name_0`, a
 # private scope walk with two loops and per-canon TEXT patterns that missed a
 # `my` nested in a call's argument list (#3802) and counted a later `my` as
@@ -13920,17 +13920,18 @@ sub _lower_while_stmt {
   # `until` is its own head, never `(p-while (p-! COND))`: the loop's VALUE
   # (a sub's last statement) is the condition's last value, and perl's until
   # leaves the RAW condition there, not its negation (#4281; ir-spec §6).
-  # #3374: a condition `my` a closure in the loop captures is a FRESH
-  # variable each iteration in perl -- each test starts a new box, and the
-  # body rebinds the name to it, so a closure keeps its own iteration's.
-  my @fresh = $self->_cond_mys_closure_captured(\@cond_mys, \@k);
-  $cond = ['progn', (map { ['setf', cl_sym($_), ['make-p-box', 'nil']] } @fresh), $cond]
+  # #3374 #6970: a condition `my` is a FRESH variable each iteration in perl
+  # -- each test starts a new container, and the body rebinds the name to it,
+  # so whatever keeps the variable (a reference, a closure) keeps its own
+  # iteration's.  One that provably nothing keeps reuses its container.
+  my @fresh = _cond_mys_fresh($cond_s, \@cond_mys, $vi);
+  $cond = ['progn', (map { ['setf', cl_sym($_), _fresh_container($_)] } @fresh), $cond]
     if @fresh;
   my @body = $self->_lower_scope([$block->schildren], $vi);
-  @body = (_decl_let([map { _decl_entry($_, ':box', cl_sym($_), $vi) } @fresh], @body))
+  @body = (_decl_let([map { _decl_entry($_, _sigil_class($_), cl_sym($_), $vi) } @fresh], @body))
     if @fresh;
   my @cont = $self->_continue_keys(\@k, $vi);
-  $cont[1] = _decl_let([map { _decl_entry($_, ':box', cl_sym($_), $vi) } @fresh], $cont[1])
+  $cont[1] = _decl_let([map { _decl_entry($_, _sigil_class($_), cl_sym($_), $vi) } @fresh], $cont[1])
     if @fresh && @cont;
   my $result = [($kw eq 'until' ? 'p-until' : 'p-while'), $cond, _label_keys($label), @dyn,
                 @body,
@@ -17992,32 +17993,42 @@ sub _strip_decl_decorations {
   return;
 }
 
-# The SCALAR condition `my`s of a while/until (#3374) that an anonymous sub in
-# the loop's body or continue block captures -- those need perl's fresh
-# variable per iteration; every other loop keeps one binding (its emission is
-# unchanged).  The capture test is the one the declaration paths use.
-sub _cond_mys_closure_captured {
-  my ($self, $names, $kids) = @_;
-  my @sc = grep { /^\$/ } @$names or return ();
-  my @subs;
-  for my $b (grep { $_->isa('PPI::Structure::Block') } @$kids) {
-    for my $w (@{ $b->find(sub { $_[1]->isa('PPI::Token::Word') && $_[1]->content eq 'sub' }) || [] }) {
-      # past a prototype, a signature or attributes to the body (#3368 R9:
-      # `sub (&) {…}` and `sub :lvalue {…}` were skipped as not-a-sub)
-      my $n = $w->snext_sibling;
-      $n = $n->snext_sibling
-        while $n && ($n->isa('PPI::Token::Prototype') || $n->isa('PPI::Structure::Signature')
-                     || $n->isa('PPI::Token::Attribute')
-                     || ($n->isa('PPI::Token::Operator') && $n->content eq ':'));
-      push @subs, $n if $n && $n->isa('PPI::Structure::Block');
-    }
-  }
-  return () unless @subs;
+# The condition `my`s of a while/until that need perl's fresh variable per
+# iteration (#3374, #6970): ALL of them but the ones proven to need none, since
+# a new container per round costs a tight loop half its time.  Two facts prove
+# it: the condition's FIRST act is to assign the name (else a round could see
+# the last one's value), and the region's verdict says nothing keeps it --
+# VarAnnotator's `kept' for a scalar, `escapes' for an array.  A name with no
+# verdict (a hash, a renamed name) is fresh.
+sub _cond_mys_fresh {
+  my ($cond_s, $names, $vi) = @_;
+  my %set = map { $_ => 1 } _cond_leading_my_assign($cond_s);
   return grep {
-    my $name = $_;
-    (my $bare = $name) =~ s/^\$//;
-    grep { $self->_block_captures_name($_, $bare, { $name => 1 }) } @subs;
-  } @sc;
+    my $v = $vi && $vi->{$_};
+    !($set{$_} && $v && ($v->{array} ? !$v->{escapes} : defined $v->{kept} && !$v->{kept}));
+  } @$names;
+}
+
+# The names a condition assigns before it does anything else:
+# `(my $x = …)`, `(my ($k, @v) = …)`, `(defined(my $l = …))`, `(!(my $x = …))`.
+sub _cond_leading_my_assign {
+  my ($e) = @_;
+  while ($e) {
+    if ($e->isa('PPI::Structure') || $e->isa('PPI::Statement')) { $e = $e->schild(0); next }
+    if (($e->isa('PPI::Token::Word') && $e->content eq 'defined')
+        || ($e->isa('PPI::Token::Operator') && $e->content =~ /^(?:!|not)$/)) {
+      $e = $e->snext_sibling;
+      next;
+    }
+    last;
+  }
+  return () if !($e && $e->isa('PPI::Token::Word') && $e->content eq 'my');
+  my $target = $e->snext_sibling or return ();
+  my $op = $target->snext_sibling;
+  return () if !($op && $op->isa('PPI::Token::Operator') && $op->content eq '=');
+  return $target->content if $target->isa('PPI::Token::Symbol');
+  return () if !$target->isa('PPI::Structure::List');
+  return map { $_->content } @{ $target->find('PPI::Token::Symbol') || [] };
 }
 
 # Scalar names declared by `my` in a condition head (`if (my $x = …)`,

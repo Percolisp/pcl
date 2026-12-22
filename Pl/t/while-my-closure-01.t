@@ -233,4 +233,34 @@ sub e { my $v = 1; { foo(my $v = $v + 1); print "11 ", eval('$v'), "\n"; } print
 sub hh { my %h = (a => 1); { foo(my %h = (b => $h{a} + 1)); print "13 ", join(",", %h), "\n"; } print "14 ", join(",", %h), "\n" } hh();
 PERL
 
+# 11. #6970: the same rule for every sigil and every way of KEEPING the
+#     variable -- a reference, an element's reference, a closure over an array,
+#     an alias in a callee's @_, a foreach / map alias, a string eval -- and a
+#     condition `my` that its round does not assign starts empty.
+test_wm('while-condition my: a kept variable is fresh for every sigil (#6970)', <<'PERL');
+our @o; my @d; my @q;
+sub show { print shift, " ", join('|', map { ref eq 'ARRAY' ? "[@$_]" : ref eq 'HASH' ? join('=', %$_) : ref eq 'CODE' ? $_->() : $$_ // 'u' } @o), "\n"; @o = (); @d = ([1, 5], [2, 6]); @q = (3, 4) }
+show(0);
+while (my @r = @{ shift @d || [] }) { push @o, \@r } show(1);
+while (my $x = shift @q) { push @o, \$x } show(2);
+while (my ($k, @r) = @{ shift @d || [] }) { push @o, \$k, \@r } show(3);
+while (my @r = @{ shift @d || [] }) { push @o, sub { "@r" } } show(4);
+while (my %r = @{ shift @d || [] }) { push @o, \%r } show(5);
+while (my @r = @{ shift @d || [] }) { push @o, \$r[0], \(@r) } show(6);
+while (my @r = @{ shift @d || [] }) { push @o, \$_ for @r } show(7);
+sub keep { push @o, \$_[0] }
+while (my $x = shift @q) { keep($x) } show(8);
+while (my $x = shift @q) { push @o, map { \$_ } $x } show(9);
+while (my $x = shift @q) { eval 'push @o, \$x; 1' or die } show(10);
+my $redo = 0;
+while (my $x = shift @q) { push @o, \$x; $x .= "b"; redo if !$redo++ } continue { $x .= "c"; push @o, \$x } show(11);
+until (!(my $x = shift @q)) { push @o, \$x } show(12);
+while (my @r = @{ shift @d || [] }) { while (my $e = shift @r) { push @o, \$e } } show(13);
+my $txt = "l1\nl2\n"; open my $fh, '<', \$txt;
+while (defined(my $line = <$fh>)) { chomp $line; push @o, \$line } show(14);
+my $i = 0; while ($i++ < 3 and ($i > 9 or 1 and not my $y)) { $y .= "a$i"; print "15 $y\n" }
+for (my $j = 0; $j < 3; $j++) { push @o, \$j } show(16);
+sub f { my @d = ([1, 2], [3, 4]); my @l; while (my @r = @{ shift @d || [] }) { push @l, \@r } join '|', map { "@$_" } @l } print "17 ", f(), "\n";
+PERL
+
 done_testing();

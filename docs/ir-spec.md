@@ -4650,16 +4650,20 @@ The C-for INIT counter is the one exception in *spelling* only — it gets its o
 `let` one level in, because it may also take an unboxed raw slot.  There is no
 "declare it in the enclosing scope" fallback: a head `my` that reached the
 package cell would stay defined after the loop and collide with a same-named
-global (#297).  **A SCALAR `my` in a `while`/`until` condition that an
-anonymous sub in the body or continue block captures is a fresh variable each
-iteration** (normative, s519a #3374, perl's own rule): each test first stores a
-new box into the construct's binding, and the body and the continue block
-rebind the name to that box, so a closure keeps its own iteration's value --
+global (#297).  **A `my` in a `while`/`until` condition is a fresh variable each
+iteration, whatever its sigil** (normative, #3374, widened to every sigil and
+every way of keeping it s553f #6970; perl's own rule): each test first stores a
+new container into the construct's binding, and the body and the continue block
+rebind the name to it, so a reference or a closure keeps its own iteration's --
 `while (my $x = shift @l) { push @c, sub { $x } }` lowers its test as
 `(progn (setf $x (make-p-box nil)) (p-my-= $x (p-shift @l)))` and its body as
-`(p-let (($x :box $x)) …)`.  A loop no closure captures keeps the one binding
-(same observable behaviour, unchanged emission); a C-style `for`'s head `my` is
-ONE variable across iterations in perl too, and stays so.
+`(p-let (($x :box $x)) …)`.  One container is reused only where that
+cannot be observed: the condition's first act assigns the name, and the
+region's verdict says nothing keeps the variable (VarAnnotator `kept` for a
+scalar: no reference, closure, string eval, alias or argument of a call the
+compiler cannot see into; `escapes` for an array); a hash is always fresh.  A
+C-style `for`'s INIT `my` is ONE variable across iterations in perl too, and
+stays so (its CONDITION `my`: ns-cfor-cond-my).
 
 **A C-style `for`'s CONDITION is an expression whose value is read
 (normative, s548d, task #6149).**  PPI builds the three head sections as
