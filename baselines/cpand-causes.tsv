@@ -55,6 +55,8 @@
 # in a circular `use` is unaliased; the corpus tool's per-file work path makes every file a first run of the
 # distribution's own modules, docs/rosetta-plan.md 10c), #6591 1 (Compress-LZW 30_options: time), #6592 1 (Data-Queue:
 # `use Test::More qw(no_plan)` drops the prototypes; first differing line 1 -> 16).
+# s552i (2026-12-23; the one row keyed #6592 re-run one-file confined, limit 400 s, on 51f0cc23 and on the batch, v2-21200,
+# scratch/s552i/legs/t4.log): LEFT 1 -- Data-Queue t/Data-Queue.t, identical to perl (its last cause).  Not a full run.
 #
 # s552d (2026-12-19; THE WHOLE CPAN-D RUN, exclusive, confined, on the s552d tree 01c26190 = 22b66e5a (MAIN-READY-152) +
 # the batch, v2-20700, scratch/s552d/excl/cpand.log in the s552d worktree, `CPAN-D: 49 of 94 distributions, files 230 of
@@ -103,7 +105,6 @@ cpand/Compress-LZW/t/10_large.t	DIFF	2	NOT-SUPPORTED	#6699 -- first run: Compres
 cpand/Compress-LZW/t/30_options.t	TIMEOUT	-	TIMEOUT	#6591 -- subtests 1-4 as perl's, then the 24-bit subtest's pure-Perl LZW compress + decompress of 6,705,000 bytes passes the 60 s clock
 cpand/Cookie-Baker/t/01_bake.t	DIFF	13	LOUD	NS:ns-builtin-override -- Test::Time installs CORE::GLOBAL::time / sleep at run time (#2053)
 cpand/Data-Password-zxcvbn-German/t/basic.t	TIMEOUT	-	TIMEOUT	#6630 -- the first load of its 66,358-line dictionary module (53 s to transpile, then the SBCL compile) passes the test time limit; the module cache never fills
-cpand/Data-Queue/t/Data-Queue.t	DIFF	16	LOUD	#6592 -- `use Test::More qw(no_plan)` is read as an import list, so cmp_ok loses its prototype and `cmp_ok(($stack->add(1))[0], '==', 5)` gets 1 (the slice's list, not its element)
 cpand/DataStore-CAS/t/06-cas-handleobj.t	DIFF	3	MODULE-MISSING	#6637 -- VirtualHandle keeps its store object in its glob's scalar slot; read back through a glob deref it is a number, so _cas is 0 and forwarded calls die
 cpand/DataStore-CAS/t/11-store-simple.t	DIFF	3	MODULE-MISSING	#6637 -- VirtualHandle keeps its store object in its glob's scalar slot; read back through a glob deref it is a number, so _cas is 0 and forwarded calls die
 cpand/Dist-AutomationPolicy/t/00-report-prereqs.t	DIFF	2	LOUD	#6623 -- under strict, core Module::Metadata's version->new calls its own later sub version: every version read dies (the report-prereqs file)
