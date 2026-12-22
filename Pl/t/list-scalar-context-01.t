@@ -32,7 +32,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 37;
+plan tests => 39;
 
 sub run_cl {
     my ($code) = @_;
@@ -279,3 +279,31 @@ test_cl('#790 (&;@) block form: ($ok, $@) from a died eval',
       my ($ok, $err) = tryit { die "boom\n" };
       print((defined $ok ? $ok : "undef"), "|", ($err =~ /boom/ ? "boom" : "?"), "\n");},
     "undef|boom\n");
+
+# ── #6785 (s553c): `keys` / `values` in a slot whose context is SCALAR reads
+#    the stored count (p-keys-count) and builds no list; every LIST slot keeps
+#    the list builder.  The first row is the EMISSION (its inverse: the base
+#    has no p-keys-count), the second the ANSWERS, perl's own (5.40.3): the
+#    scalar positions, the each() iterator reset by the count, a TIED hash
+#    (walked by FIRSTKEY / NEXTKEY, SCALAR never called; an array: FETCHSIZE),
+#    %ENV / %INC / a stash, a sub's caller context, and the list neighbours.
+{
+    my ($fh, $pl_file) = tempfile(SUFFIX => '.pl', UNLINK => 1);
+    print $fh 'my %h = (a => 1); my @a = (1); my $n = keys %h; if (keys %h) { $n += values %h } print 1 if !keys(%h) || keys(@a) > 3; my @l = keys %h; for (sort keys %h) { print } print keys %h; sub k { return keys %h }';
+    close $fh;
+    my $cl = `$pl2cl $pl_file 2>/dev/null`;
+    my @count = $cl =~ /\(p-keys-count [%\@]\w\)/g;
+    my @list  = $cl =~ /\(p-(?:keys|values) %h\)/g;
+    is(scalar(@count) . ' counted, ' . scalar(@list) . ' lists', '5 counted, 4 lists',
+       '#6785: keys / values in the five scalar positions are counts, the four list and caller-context ones are lists');
+}
+test_cl('#6785: the count of keys / values, its iterator reset, tied / special hashes, and the list neighbours',
+    q{package TH; our %C; sub TIEHASH { bless {}, shift } sub FIRSTKEY { $C{FK}++; $_[0]{i} = 2; "a" } sub NEXTKEY { $C{NK}++; $_[0]{i}-- > 0 ? "k$_[0]{i}" : undef } sub FETCH { $C{F}++; 1 } sub SCALAR { $C{SC}++; 77 }
+      package TA; our $FS = 0; sub TIEARRAY { bless [], shift } sub FETCHSIZE { $FS++; 4 } sub FETCH { 1 }
+      package main; my %h = (a => 1, b => 2, c => 3); my @a = (5, 6); my %e; my $r = \%h; my @o;
+      my $n = keys %h; push @o, $n, scalar(keys %$r), scalar(values %h), keys(@a) + 0, (keys %e ? "T" : "F"), (!keys %h ? "T" : "F"), keys(%h) > 2, "x" . keys %h; print "@o\n";
+      my $k1 = each %h; my $k2 = each %h; $n = keys %h; my $k3 = each %h; print $k1 eq $k3 ? "reset" : "not reset", "\n"; keys(%h) = 100; print scalar(keys %h), "\n";
+      tie my %t, "TH"; $n = keys %t; print "$n ", join(",", map { "$_=$TH::C{$_}" } sort keys %TH::C), "\n"; tie my @t, "TA"; $TA::FS = 0; $n = keys @t; print "$n $TA::FS\n";
+      my @x = keys %ENV; $n = keys %ENV; print $n == @x ? "env " : "ENV WRONG "; @x = keys %INC; $n = keys %INC; print $n == @x ? "inc " : "INC WRONG "; @x = keys %main::; $n = keys %main::; print $n == @x ? "stash\n" : "STASH WRONG\n";
+      sub k { keys %h } $n = k(); my @l = k(); print "$n ", join(",", sort @l), "\n"; $n = \keys %h; print ref($n), "\n"; my @d = (1) x keys %h; my %inv = map { $_ => 1 } keys %h; print scalar(@d), scalar(%inv), "\n"; my $w = 0; while (keys %h) { delete $h{(sort keys %h)[0]}; $w++ } print "$w\n";},
+    "3 3 3 2 F F 1 x3\nreset\n3\n3 FK=1,NK=3\n4 1\nenv inc stash\n3 a,b,c\nSCALAR\n33\n3\n");

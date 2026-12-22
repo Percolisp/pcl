@@ -169,10 +169,18 @@ sub raw_compound_macro { $RAW_COMPOUND{ $_[0] } }
 # $obj` calls an overloaded `.` in a different order.  Only the ops above the
 # additive level are accepted; anything else (another `.`, `+`, a comma, `?:`)
 # declines, which is the safe direction.  Returns REST's tokens, or ().
+#
+# THE INTERPOLATED SPELLING `$s = "${s}REST";` (#6782) is the same append: a
+# `"..."` / `qq{...}` whose FIRST part is exactly the scalar `$s` (`$s` or
+# `${s}`; Pl::InterpScan decides, so never `$s[..]`, `$s{..}`, `$s->[..]`,
+# `$s::x`) with something after it -- `"$s"` alone is a stringification.
+# Returns the string token itself; Parser2::_append_form takes the first
+# piece off its lowered form.
 my %APPEND_REST_OK = map { $_ => 1 } qw(x * / % ** -> =~ !~);
 sub append_rest {
   my ($parts) = @_;
   my @p = grep { $_->significant } @$parts;
+  if (my $str = _append_interp(@p)) { return ($str) }
   return () if @p < 5;
   my ($l, $eq, $r, $dot, @rest) = @p;
   return () if !($l->isa('PPI::Token::Symbol') && $l->content =~ /^\$\w+$/
@@ -191,6 +199,24 @@ sub append_rest {
               || Pl::PExpr::Config::is_statement_modifier_word($t);
   }
   return @rest;
+}
+
+# The string token of `$s = "${s}REST"` (append_rest), or undef.
+sub _append_interp {
+  my @p = @_;
+  pop @p if @p && $p[-1]->isa('PPI::Token::Structure') && $p[-1]->content eq ';';
+  return undef if @p != 3;
+  my ($l, $eq, $str) = @p;
+  return undef if !($l->isa('PPI::Token::Symbol') && $l->content =~ /^\$(\w+)$/);
+  my $name = $1;
+  return undef if !($eq->isa('PPI::Token::Operator') && $eq->content eq '='
+    && ($str->isa('PPI::Token::Quote::Double') || $str->isa('PPI::Token::Quote::Interpolate')));
+  my $text = $str->string;
+  my $ev   = Pl::InterpScan::scan_one($text, 0) or return undef;
+  return undef if $ev->{sigil} ne '$' || ($ev->{form} ne 'plain' && $ev->{form} ne 'braced')
+    || $ev->{name} ne $name || @{ $ev->{chain} || [] } || $ev->{postderef}
+    || $ev->{span}[1] >= length $text;
+  return $str;
 }
 
 # The compound ops whose RAW twin HONOURS the `:numeric' marker — i.e. the

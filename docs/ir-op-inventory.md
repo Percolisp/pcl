@@ -13,9 +13,9 @@ family have no textual `defun` anywhere).  The semantics of each op are its
 docstring in `cl/pcl-runtime.lisp`; the family RULES are `docs/ir-spec.md` §10
 and are quoted below per family.
 
-* names exported: **792**
+* names exported: **794**
 * families: **19** with an ir-spec §10 rule, **36** without one
-* with a machine-readable `Contract:` tail: **73** of 792
+* with a machine-readable `Contract:` tail: **73** of 794
 * UNCLASSIFIED (no family rule matches): **19**
 
 The contract columns come from a final `Contract:` paragraph of the op's own
@@ -33,7 +33,7 @@ standing check that they have not drifted apart again.
 
 # Families with an ir-spec §10 rule
 
-## aggregate-builtin (28)
+## aggregate-builtin (29)
 
 ir-spec §10 row **array/hash builtins** — Perl signatures; `p-sort` default is string order, comparator lambda gets `$a`/`$b`; `p-defined` returns `1`/`""`.  `%p-sort-classic` and `%p-push1` are sugar — rewrite them back and nothing is lost
 
@@ -52,6 +52,7 @@ ir-spec §10 row **array/hash builtins** — Perl signatures; `p-sort` default i
 | `p-grep` | function | `(fn &rest items)` | — | — | — | — | — | — | — |
 | `p-hash` | function | `(&rest pairs)` | — | — | — | — | — | — | — |
 | `p-keys` | function | `(collection)` | — | — | — | — | — | — | — |
+| `p-keys-count` | function | `(collection)` | — | — | — | — | — | — | — |
 | `p-list-x` | function | `(list-val count)` | — | — | — | — | — | — | — |
 | `p-map` | function | `(fn &rest items)` | — | — | — | — | — | — | — |
 | `p-pop` | function | `(arr)` | — | — | — | — | — | — | — |
@@ -435,7 +436,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-vec` | function | `(str offset bits)` | — | — | — | — | — | — | — |
 | `p-vec-set` | function | `(str-box offset bits value)` | — | — | — | — | — | — | — |
 
-## box (24)
+## box (25)
 
 *No ir-spec §10 row.*  the box/undef/coercion primitives — ir-spec §2.1, §2.2, §3
 
@@ -444,6 +445,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `%pcl-definedp` | function | `(val)` | — | — | — | — | — | — | — |
 | `%pcl-dualvar-p` | function | `(v)` | — | — | — | — | — | — | — |
 | `%pcl-str-append` | function | `(buf v)` | — | — | — | — | — | — | — |
+| `%pcl-str-append-interp` | function | `(buf &rest pieces)` | — | — | — | — | — | — | — |
 | `%pcl-str-buffer` | function | `(v)` | — | — | — | — | — | — | — |
 | `%pcl-to-number-strict` | function | `(v name)` | — | — | — | — | — | — | — |
 | `%pcl-to-string-strict` | function | `(v name)` | — | — | — | — | — | — | — |

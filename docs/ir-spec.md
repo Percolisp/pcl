@@ -335,7 +335,17 @@ both to the same in-place concatenation): on a licensed slot it emits
 `(%pcl-str-append $s REST)` too, when REST binds tighter than `.` at depth
 0 (`x * / % ** -> =~ !~` only; `$s = $s . $a + 1` is `($s . $a) + 1` and
 is not an append) — ONE predicate, `Pl::VarAnnotator::append_rest`, read by
-the verdict and the emitter (s494p, task #2098; guard `Pl/t/loop-modifier-01.t`).  **Consumer contract: the buffer object never
+the verdict and the emitter (s494p, task #2098; guard `Pl/t/loop-modifier-01.t`).
+The INTERPOLATED spelling `$s = "${s}REST"` is the same append by the same
+predicate (s553c, task #6782) when the string's first part is exactly the
+scalar `$s` / `${s}` (`Pl::InterpScan`: not `$s[..]`, `$s{..}`, `$s->[..]`)
+and something follows it: `(%pcl-str-append $s "ab")` for a literal rest, else
+`(%pcl-str-append-interp $s P1 P2 …)`, the other pieces of the
+`p-string-concat` it replaces.  Every piece is evaluated before anything is
+appended, so a piece that reads `$s` reads the OLD value; a piece whose class
+overloads `.` is called with everything before it, as perl's left fold does.
+`$s = "$s"` stays a store (a stringification).
+**Consumer contract: the buffer object never
 crosses the IR boundary.**  Every escape channel — sub return, call
 argument, store into a box/container, package var, hash key (the table
 retains the key object) — is an opaque/retaining use that disqualifies
@@ -2801,11 +2811,24 @@ never is.
   `((grep {...} LIST) // 0)` the count), and for `&&` / `and` a sub call's
   scalar value, ONE undef when it returns `()` (`(k => (f() && 9), end =>
   1)` keeps its slot).  `ExprToCL::_short_circuit_left_form`, one call in
-  `gen_binary_op_form`: `(p-|| (p-scalar (p-keys %h)) 9)`.  In a SCALAR or
+  `gen_binary_op_form`: `(p-|| (p-scalar (p-keys-count %h)) 9)`.  In a SCALAR or
   VOID context nothing is added (the consumer converts).  The RIGHT operand
   takes the operator's context.  `times` in scalar context is the user time
   (in `%WANTARRAY_SENSITIVE`).  `sort` in scalar context is LISTED, not
   ported (`docs/not-supported.md` ns-sort-scalar-context).
+- **`keys` / `values` in a SCALAR slot is a COUNT: `(p-keys-count C)`
+  (normative, s553c, task #6785).**  Where the annotated context of a `keys`
+  or `values` call is scalar (an assignment to a scalar, an operator's
+  operand, a condition, `scalar(...)`, a scalar argument slot, a subscript)
+  the emission is `(p-keys-count C)`: it resets C's `each` iterator, as perl's
+  `keys` does in every context, and answers the number of pairs (an array: its
+  length) without building the list.  A LIST slot keeps `(p-keys C)` /
+  `(p-values C)`, and so does a sub's tail or `return` (the CALLER's context
+  decides at run time, and the caller counts).  A tied hash is walked by
+  FIRSTKEY / NEXTKEY, a tied array asked FETCHSIZE, and a hash with a walk of
+  its own (`%ENV`, `%INC`, a stash) counts what `p-keys` lists.  A backend may
+  implement it as the length of `p-keys`.  Guard
+  `Pl/t/list-scalar-context-01.t`.
 - **Overload dispatch: ONE function, perl's `Perl_amagic_call` (normative,
   s543af; tasks #960 #1915 #3880 #1001 #5761 #961 #5762).**  Every
   overloadable operator -- arithmetic, string, bitwise, comparison, the

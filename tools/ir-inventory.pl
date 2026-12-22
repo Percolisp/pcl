@@ -179,7 +179,8 @@ my %FAMILY;
   'box' => [qw(p-box make-p-box p-box-p p-box-value unbox ensure-boxed
                p-copy-scalar-arg box-set box-nv box-sv to-string to-number
                %pcl-to-number-strict %pcl-to-string-strict %pcl-dualvar-p
-               %pcl-str-buffer %pcl-str-append p-undef p-defined p-defined-fh
+               %pcl-str-buffer %pcl-str-append %pcl-str-append-interp
+               p-undef p-defined p-defined-fh
                %pcl-definedp p-true-p p-$ p-dualvar)],
   'numeric' => [qw(p-+ p-- p-* p-/ p-% p-** p-int p-abs p-double-inf)],
   'math' => [qw(p-sin p-cos p-atan2 p-exp p-log p-sqrt p-rand p-srand)],
@@ -223,6 +224,7 @@ my %FAMILY;
   'aggregate-builtin' => [qw(p-hash p-array-init p-const-tree p-array-last-index
                              p-set-array-length p-push p-pop p-shift p-unshift
                              p-splice p-flatten p-flatten-args %p-push1 p-keys
+                             p-keys-count
                              p-values p-each p-grep p-map p-sort p-sort-get-fn
                              p-sort-named %p-sort-classic p-split p-copy-array
                              p-copy-hash p-scalar p-wantarray p-list-x)],
@@ -402,7 +404,8 @@ my @SPEC10_CITED = qw(
   p-aref p-gethash p-setf p-exists p-delete p-aslice p-hslice
   p-delete-hash-slice p-delete-array-slice p-delete-kv-hash-slice
   p-delete-kv-array-slice
-  p-push p-pop p-shift p-unshift p-splice p-keys p-values p-each p-sort p-map
+  p-push p-pop p-shift p-unshift p-splice p-keys p-values p-keys-count p-each
+  p-sort p-map
   p-grep p-wantarray p-scalar p-defined %p-sort-classic %p-push1
   p-=~ p-!~ p-regex p-subst p-tr p-split
   pcl::p-qr pcl::p-regex-from-parts pcl::p-qr-from-parts

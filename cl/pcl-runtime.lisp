@@ -163,7 +163,7 @@
    #:box-set #:box-nv #:box-sv  ; lazy caching accessors
    #:to-string #:to-number
    #:%pcl-to-number-strict #:%pcl-to-string-strict #:%pcl-dualvar-p
-   #:%pcl-str-buffer #:%pcl-str-append
+   #:%pcl-str-buffer #:%pcl-str-append #:%pcl-str-append-interp
    #:p-undef #:p-defined #:p-defined-fh #:%pcl-definedp #:p-true-p
    #:p-let #:p-$
    ;; Arithmetic
@@ -8644,6 +8644,20 @@
             (%pcl-str-blit data start s n)
             (replace buf s :start1 start)))
       buf)))
+
+(defun %pcl-str-append-interp (buf &rest pieces)
+  "`$s = \"${s}P1P2...\"` on a str-buffer slot (#6782): PIECES, all evaluated
+   already, go after the buffer's text.  A piece whose class overloads `.` is
+   called as perl's left fold calls it -- with everything before it -- so that
+   one builds the whole value and stores it."
+  (declare (dynamic-extent pieces))
+  (if (some #'%pcl-dot-overloaded-p pieces)
+      (let ((v (to-string (reduce #'p-. pieces :initial-value (copy-seq buf)))))
+        (setf (fill-pointer buf) 0)
+        (%pcl-str-append buf v))
+      (%pcl-str-append buf (if (cdr pieces)
+                               (%p-join-strings "" (mapcar #'to-string pieces))
+                               (car pieces)))))
 
 (defun p-length (val)
   "Perl length function - returns undef for undef input.

@@ -13385,6 +13385,23 @@ sub _lower_break_stmt {
   return _apply_modifier($form, $mod, $cond, $self, $stmt, $tail_ctx);
 }
 
+# `$s = "${s}REST"` on the str-buffer slot NAME (STR = VarAnnotator::
+# append_rest's answer).  The string is lowered whole and its first piece --
+# the variable itself -- taken off: the other pieces are all evaluated before
+# anything is appended, so a REST that reads `$s` reads the old value.  A
+# string whose form is not that shape keeps the plain store.
+sub _append_interp_form {
+  my ($self, $name, $str, $vi, $stmt) = @_;
+  my $sym  = cl_sym($name);
+  my $form = $self->_lower_expr([$str], $stmt, undef, 1);
+  return ['setf', $sym, _wrap_freeze($vi->{$name}, $name, $form)]
+    if !(ref $form eq 'ARRAY' && @$form > 2 && $form->[0] eq 'p-string-concat'
+         && !ref $form->[1] && $form->[1] eq $sym);
+  my @pieces = @$form[2 .. $#$form];
+  my $lit = @pieces == 1 && !ref $pieces[0] && $pieces[0] =~ /\A"/;
+  return [$lit ? '%pcl-str-append' : '%pcl-str-append-interp', $sym, @pieces];
+}
+
 # The expression statement (Pl::Stmt kind expr, and every kind _lower_stmt
 # lowers as an expression); the spans come from Pl::Stmt::expr_shape.
 sub _lower_expr_stmt {
@@ -13443,11 +13460,14 @@ sub _lower_expr_stmt {
   my $as = $x->{assign};
   if ($as && $as->{op} eq '=' && !$self->{_file_lex_renamed}{ $as->{name} }) {
     my $name = $as->{name};
-    # `$s = $s . REST` on a str-buffer slot IS the append — the same
-    # predicate VarAnnotator counted as the slot's `.=` write (s494p, #2098).
+    # `$s = $s . REST` / `$s = "${s}REST"` on a str-buffer slot IS the append
+    # — the same predicate VarAnnotator counted as the slot's `.=` write
+    # (s494p, #2098; #6782).
     if ($vi->{$name} && $vi->{$name}{strbuf}) {
       my @rest = Pl::VarAnnotator::append_rest($expr);
-      return ['%pcl-str-append', cl_sym($name), $self->_lower_expr(\@rest, $stmt)]
+      return refaddr($rest[0]) == refaddr($as->{rhs}[0])
+             ? $self->_append_interp_form($name, $rest[0], $vi, $stmt)
+             : ['%pcl-str-append', cl_sym($name), $self->_lower_expr(\@rest, $stmt)]
         if @rest;
     }
     my $rhs = $as->{rhs};

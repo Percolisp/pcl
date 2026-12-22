@@ -84,6 +84,21 @@ unlike($e4, qr/%pcl-str-append/, '`$s = $s . $i + 1` is ($s . $i) + 1 — NOT an
 my $e5 = emitted(q{sub f { my $s = ""; for my $i (1 .. 2) { $s = $s . "a" . "b" } $s } print f(), "\n";});
 unlike($e5, qr/%pcl-str-append/, 'a second `.` in REST declines (overload call order)');
 
+# #6782 (s553c): the INTERPOLATED spelling is the same append -- the first part
+# is exactly the scalar itself; a literal rest is the plain `.=` form.  Not an
+# append: the string alone (a stringification), an element, another variable
+# first.
+{
+    my $h = 'my $s = ""; my @s = (1); my %s = (k => 1); for my $i (1 .. 3) { ';
+    my %want = ('$s = "${s}ab"' => '(%pcl-str-append $s "ab")', '$s = "$s, $i"' => '(%pcl-str-append-interp $s ", " $i)',
+                '$s = qq{$s<$i>}' => '(%pcl-str-append-interp $s "<" $i ">")', '$s = "$s"' => '', '$s = "$s[0]x"' => '',
+                '$s = "$s{k}x"' => '', '$s = "$i$s"' => '');
+    for my $st (sort keys %want) {
+        my ($got) = emitted("sub f { $h$st } length \$s } print f(), \"\\n\";") =~ /(\(%pcl-str-append.*?\))(?=\)|\n|$)/;
+        is($got // '', $want{$st}, "#6782: `$st` " . ($want{$st} ? 'is the append' : 'is not an append'));
+    }
+}
+
 my $e6 = emitted(q{sub f { my $t = 0; $t += $_ for @_; $t } print f(1, 2), "\n";});
 like($e6, qr/\(p-incf-raw \$t \$_\)/, 'a numeric accumulator under a for MODIFIER takes the raw slot too');
 
@@ -135,6 +150,9 @@ my @cases = (
   ['the append spelling: plain, x, self, call, *, ternary, modifier',
    'sub a1 { my $s = ""; for my $i (1 .. 3) { $s = $s . "ab" } length($s) . " $s" } sub a2 { my $s = ""; for my $i (1 .. 3) { $s = $s . "xy" x 2 } length($s) . " $s" } sub a3 { my $s = "q"; for my $i (1 .. 3) { $s = $s . $s } length($s) . " $s" } sub fx { "F" } sub a4 { my $s = ""; for my $i (1 .. 2) { $s = $s . fx() } length($s) . " $s" } sub a5 { my $s = ""; for my $i (1 .. 3) { $s = $s . $i * 2 } length($s) . " $s" } sub a6 { my $s = ""; for my $i (1 .. 3) { $s = $s . ($i > 1 ? "b" : "a") } length($s) . " $s" } sub a7 { my $s = "z"; $s = $s . "!" for 1 .. 3; length($s) . " $s" } print join("|", a1(), a2(), a3(), a4(), a5(), a6(), a7()), "\n";',
    "6 ababab|12 xyxyxyxyxyxy|8 qqqqqqqq|2 FF|3 246|3 abb|4 z!!!\n"],
+  ['#6782: the interpolated append: itself in the rest, a call and a length of it, escapes, overloads (`.` called with everything before it), undef, wide characters, a tail value',
+   'package Ov; use overload "." => sub { my ($s, $o, $w) = @_; $w ? "<$o|O>" : "<O|$o>" }, q("") => sub { "str" }, fallback => 1; package main; sub ln { "[" . length($_[0]) . "]" } sub c1 { my $s = "ab"; $s = "$s-$s"; $s = "$s@{[ ln(qq($s)) ]}"; $s = "$s${\ length $s}"; "$s" } sub c2 { my $o = bless {}, "Ov"; my $s = "a"; $s = "$s, $o."; "$s" } sub c3 { my $s; $s = "${s}x"; $s = "$s\Uab\E\$d[0]\t|"; "$s" } sub c4 { my $w = "\x{263a}"; my $s = "a"; $s = "$s$w"; $s = "$s\xff"; length($s) . ord(substr($s, 2, 1)) } sub c5 { my $s = "z"; $s = "$s$_[0]" } my $p = c5(1); my $q = c5(2); print join("|", c1(), c2(), c3(), c4(), "$p$q"), "\n";',
+   "ab-ab[5]8|<a, |O>.|xAB\$d[0]\t||3255|z1z2\n"],
   ['the declined append spellings keep their answers',
    'sub b1 { my $s = "1"; for my $i (1 .. 3) { $s = $s . $i + 1 } length($s) . " $s" } sub b2 { my @a = (1, 2); my $s = ""; for my $i (1 .. 2) { $s = $s . join ",", @a } length($s) . " $s" } sub b3 { my $s = ""; my $t = ""; for my $i (1 .. 2) { $s = $s . "s"; $t = $s } "$s $t" } sub b4 { my $s = 5; for my $i (1 .. 2) { $s = $s . 0 } $s + 1 } print join("|", b1(), b2(), b3(), b4()), "\n";',
    "4 1234|6 1,21,2|ss ss|501\n"],
