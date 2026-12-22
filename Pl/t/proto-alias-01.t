@@ -44,7 +44,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 13;
+plan tests => 14;
 
 sub transpile {
     my ($code) = @_;
@@ -213,6 +213,18 @@ print "5 ", (exists $e{zz} ? "E" : "N"), (exists $e{yy} ? "E$e{yy}" : "N"), " ",
 my @l = (1, 2); my $c = \scalar(@l); for (scalar(@l)) { $_ .= "" } print "6 $$c @l\n";
 }), "1 xF uR mX\n2 hH aA y2 xF2 zM\n3 qD nG aAG xF2X wW\n4 1 1\n5 NE5 3 EN\n6 2 1 2\n",
    'scalar(SCALAR) in a foreach list, a map / grep list and under \\ is the scalar itself (#4685)');
+
+# A ternary ARGUMENT whose arms are places is the chosen place (#6973, s553f): an
+# element arm is aliased by @_ lazily, as the plain element is -- a read creates
+# nothing; a computing arm leaves the argument a plain read.  Perl-probed.
+# FAILS on 59b14244 (every write lost).
+is(run_cl(q{no warnings; my (@a, %b); my ($p, $q) = (1, 2);
+sub set { $_[0] = "set" } sub rd { $_[0] // 'u' } sub sc ($) { $_[0] .= "s" } our @g = (7, 8);
+set(1 ? $b{t} : $a[0]); set(0 ? $b{t} : $a[1]); set(0 ? $p : $b{z}); set(1 ? $p : $q); print "1 $b{t} $a[1] $b{z} $p\n";
+print "2 ", rd(1 ? $b{no} : $a[9]), exists $b{no} ? 1 : 0, scalar(@a), rd($b{x} ? $b{x} : 'lit'), "\n";
+sc(1 ? $g[0] : $g[1]); sc((0 ? $g[0] : 1 ? $g[1] : $p)); main->can('set')->(1 ? $b{c} : 0); print "3 @g $b{c}\n";
+set(0 ? $a[0] : rd($b{t})); sub l { scalar @_ } print "4 $b{t} ", l(1 ? @g : $a[0]), l(0 ? $a[0] : ()), "\n";
+}), "1 set set set set\n2 u02lit\n3 7s 8s set\n4 set 20\n", 'a ternary of elements as an argument is aliased (#6973)');
 
 # #6982 (s553f): a `\$` slot passes `\ARG` for EVERY scalar place, not only for
 # a plain `$x` -- an element, `$$r`, `${"name"}`, `my $f`, a ternary -- and a

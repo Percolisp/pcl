@@ -2704,9 +2704,29 @@ sub _core_amp_aggr_kind {
 
 sub _user_arg_lvalue_context {
   my ($self, $kid_id, $else) = @_;
-  return 'argbox' if $self->_is_elem_arg($kid_id);
+  return 'argbox' if $self->_is_elem_arg($kid_id) || $self->_ternary_place_arg($kid_id) > 1;
   return 1 if $self->_elem_assign_target_p($kid_id);
   return $else;
+}
+
+# A ternary ARGUMENT whose chosen arm is a place is that place (#6973's
+# question, asked for @_): `f($c ? $h{k} : $a[0])` aliases the element, lazily,
+# as `f($h{k})` does.  2 = every arm is an element, a `$` variable or a single
+# token, one of them an element; 1 = the same without an element (a variable is
+# its own box already); 0 = an arm computes, and stays a plain read (the
+# argbox context must not reach into a call's own arguments).
+sub _ternary_place_arg {
+  my ($self, $id, $arm) = @_;
+  my $xo   = $self->expr_o;
+  my $tern = $self->_ternary_lvalue_id($id);
+  if (defined $tern) {
+    my $k = $xo->get_node_children($tern);
+    my ($t, $e) = map { $self->_ternary_place_arg($k->[$_], 1) } 1, 2;
+    return $t && $e ? ($t > $e ? $t : $e) : 0;
+  }
+  return 0 if !$arm;
+  return 2 if $self->_is_elem_arg($id);
+  return ref($xo->get_a_node($id)) =~ /^PPI::Token::/ && !@{ $xo->get_node_children($id) || [] } ? 1 : 0;
 }
 
 # A SCALAR assignment used as an argument (`f(my $c = $x)`, `f($n .= "x")`):

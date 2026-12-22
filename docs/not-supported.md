@@ -175,7 +175,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [`given`/`when` / smart match (`~~`)](#givenwhen--smart-match-)
 * [A C-style `for` whose init declares a hash in a `my` list dies untidily (s545d, listed)](#ns-cfor-init-my-hash)
 * [A `my` in the CONDITION of a C-style `for` is one variable for all rounds (s553f, listed)](#ns-cfor-cond-my)
-* [A ternary with ELEMENT arms as a sub argument or a `foreach` list is a copy (s553f, listed)](#ns-ternary-elem-alias)
+* [A ternary with ELEMENT arms as a `foreach` list is a copy (s553f, listed)](#ns-ternary-elem-alias)
 * [The VALUES of `%ENV` in a `foreach` list or `values %ENV` are copies (s553f, listed)](#ns-env-values-copy)
 * [`defer { … }` blocks — DEFERRED](#defer----blocks--deferred--implementable-not-rejected)
 * [An unlabelled `last`/`next`/`redo` through an indirect call, a string eval, or across compilation units](#an-unlabelled-lastnextredo-through-an-indirect-call-a-string-eval-or-across-compilation-units) — INTERIM, owner #1022 half (b)
@@ -6991,10 +6991,11 @@ every element spelling write through.  Found by a probe beside #6994; the same
 on the base; rare.
 
 <a id="ns-ternary-elem-alias"></a>
-## A ternary with ELEMENT arms as a sub argument or a `foreach` list is a copy (s553f, listed)
+## A ternary with ELEMENT arms as a `foreach` list is a copy (s553f, listed)
 
-`inc($c ? $a[0] : $h{k})` with `sub inc { $_[0]++ }`, and `$_ .= "x" for ($c ?
-$a[0] : $h{k})`, write the element in perl; PCL's callee / loop variable writes
-a copy.  With plain scalars as arms both are right, and so is every assignment
-through such a ternary (#6973).  Found by a probe beside #6973; differs on the
-base too; rare.
+`$_ .= "x" for ($c ? $a[0] : $h{k})` writes the element in perl; PCL's loop
+variable writes a copy.  With plain scalars as arms it is right, and so are an
+assignment through such a ternary (#6973) and one passed to a sub (`inc($c ?
+$a[0] : $h{k})`, s553f; an arm reached through a reference, `$r->{k}`, is a copy
+there as the plain argument is: [ns-args-aliasing](#ns-args-aliasing)).  Found by
+a probe beside #6973; differs on the base too; rare.

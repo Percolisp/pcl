@@ -1900,7 +1900,8 @@ sub _tw_walk {
              && !ref $ctx->{known_subs}{$fname}) {
         _tw_mark_magic_lvalue_args($ctx, $xo, @$kids[1 .. $#$kids]);
       }
-      # A REFERENCE prototype slot passes `\ARG` (#6982): the `\` arm's marking.
+      # A REFERENCE prototype slot a SCALAR may fill passes `\ARG` (#6982): the
+      # `\` arm's marking.
       # The RAW record: this walk runs at no call site of its own, so the
       # positional lookup (and the detector table it feeds) is not for it; a
       # prototype not yet in force at the call only over-marks.
@@ -1910,7 +1911,7 @@ sub _tw_walk {
         for my $i (1 .. $#$kids) {
           my $p = $proto->{params}[$i - 1] or last;
           _tw_mark_lvalue($ctx, $xo, $kids->[$i], 'ref-taken')
-            if ($p->{proto_type} // '') =~ m{^\\};
+            if ($p->{proto_type} // '') =~ m{^\\.*\$};
         }
       }
       _arg_passed($ctx, $xo, @$kids[1 .. $#$kids])
