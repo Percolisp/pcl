@@ -2,6 +2,24 @@
 
 Append new entries at the top. One section per session.
 
+## Session s553m (Opus 5.6 agent, 2026-12-23) -- a `mechanism` field on every task, the clusters and their reading; no compiler or runtime file touched
+
+**The classification.**  1,056 open tasks and 377 completed since 2026-11-15 read and given one slug each of a closed vocabulary
+(`docs/task-mechanisms.md`: 40 mechanisms, 8 classes that are not bugs, 11 tasks `unclear`); written into the store as `mechanism`
+and `mechanism_reason`, one file at a time, nothing else in a file changed.  The tasks filed while it ran were classified last.
+
+**The tool.**  `tools/task-triage.pl --mechanisms`: per slug the open tasks by label, what each of the last four sessions filed,
+found and fixed, and the clusters that meet two of three conditions.  Its output without an argument is unchanged.  It read a
+worktree's stale copy of the store (1,050 open for 1,056): the live store is now the default everywhere.
+
+**The reading** (`docs/mechanism-clusters-s553.md`).  The largest clusters are lists of special cases where perl has one rule:
+assignment targets, a word's meaning, special variables, the state of a handle.  Filed: #7070 (`box-set` loses a store without a
+word), #7071 (a guard on the shims' exports), #7072-#7075 (one design task per structural candidate without an umbrella); notes in
+#5802 #5804 #5810 #2370.
+
+**A trap.**  "Duplicate" was used too loosely in the first pass: 14 of 74 pairs share a fix, not a bug, and closing one would have
+lost its shape.  And POSIX's export lists are empty until its first import, so a comparison that only loads it reads no names.
+
 ## Session s553a (Opus agent, 2026-12-22, launched by the reviewing session s553) -- the runtime scaling fix batch, part 1: an anchored `\G` tries pos() only (#6787), the pos() / each() side tables let abandoned entries go (#6786), the regex memos are bounded (#6791), the soak server runs the class; runtime only, no emission change, no generation bump
 
 **Member 1 (#6787): one attempt at pos().**  A pattern every match of which begins with `\G` had its `\G` dropped and was

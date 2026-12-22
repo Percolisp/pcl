@@ -27,7 +27,9 @@
 #   * an `AFTER-ABORT <marker> <key>` cell (s550d, #6371: a row behind an
 #     aborted top-level form that fails only because of it) has its INNER
 #     key checked like any key, and its file has an `*ABORT*` row on the
-#     board (a consequence of an abort the file does not have is a wrong record).
+#     board (a consequence of an abort the file does not have is a wrong record);
+#   * (s553m) every OPEN task filed since the day PCLTriage names carries a
+#     `mechanism`, a slug of docs/task-mechanisms.md.
 #
 # GATE for baselines/cpan-board14-fails.tsv and (s543o) the Rosetta cause table
 # baselines/rosetta-causes.tsv (s544c: and the fresh sample's, pwc-causes.tsv)
@@ -56,6 +58,7 @@ use lib "$RealBin/../../tools/lib";
 use File::Basename qw(basename);
 use PCLCauses qw(parse_cause baseline_causes task_state);
 use PCLNsIds qw(read_ids);
+use PCLTriage qw(mechanism_slugs mechanism_problems);
 use PCLRosetta qw(read_manifest @CLASSES corpus corpora);
 
 my $root   = "$RealBin/../..";
@@ -211,6 +214,13 @@ for my $name (corpora()) {
     }
     is(scalar @bad, 0, "$name: every row has five fields, a verdict, a line, a class of the eight and a name of the manifest")
       or diag(show(\@bad));
+}
+
+# ── GATE: a new task names its mechanism (s553m) ────────────────────────────
+TODO: {
+    local $TODO = $strict ? undef : 'advisory in a git worktree: the task store is a checkout as old as the branch';
+    my @bad = mechanism_problems($store, mechanism_slugs($root));
+    is(scalar @bad, 0, 'every new open task has a mechanism of docs/task-mechanisms.md') or diag(show(\@bad));
 }
 
 # ── REPORT: the three other baselines (ruling 8: they move with #1836) ──────

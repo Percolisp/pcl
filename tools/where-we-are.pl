@@ -50,7 +50,7 @@ use lib "$FindBin::Bin/lib";
 use PCLPaths;
 use PCLCauses qw(parse_cause);
 use PCLNsIds;
-use PCLTriage qw(silent_marked);
+use PCLTriage qw(silent_marked default_store);
 use Time::Local qw(timegm);
 use POSIX qw(strftime);
 
@@ -68,7 +68,7 @@ while (@ARGV) {
 }
 $root //= PCLPaths::root($FindBin::Bin);
 my $REC   = "$root/baselines/where-we-are-s553";
-my $store = $ENV{PCL_TASK_STORE} // "$ENV{HOME}/.claude/tasks/pcl";
+my $store = default_store($root);
 my $STORE_IN_GIT = 'dot-claude-in-home-dir/tasks/pcl';
 
 my %TABLE = (

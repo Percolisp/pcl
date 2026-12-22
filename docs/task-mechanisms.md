@@ -26,7 +26,30 @@ to look at, not a place to leave things.
 "Table" is the closed set the mechanism is a hole in, rows x columns.  `places`, `hash-readers`,
 `decl-sites`, `list-items` and `proto-args` are the five tables of batch s553t; `builtins`,
 `overload` and `local` exist in `tools/closed-set/`.  Other tables are proposals, not yet built.
-Counts are not kept here: they go stale.
+Counts are not kept here: they go stale (`tools/task-triage.pl --mechanisms`; the reading of
+s553 is `docs/mechanism-clusters-s553.md`).
+
+## Keeping it current
+
+A task carries these fields, written by whoever files or fixes it:
+
+- **`mechanism`**: one slug of this file.  `unclear` when none fits, with the reason.
+- **`mechanism_reason`**: one line, what in that piece is missing.
+- **`found_by`**: who found it, the batch FIRST: `s553m (its probe table)`.
+- **`fixed_by`**: the batch that fixed it: `s553f`.  Written by the batch with its DONE note.  It does not
+  close the task: the reviewing session sets `completed`.
+- **`duplicate_of`**: `#N`, the task to keep; that one says `keeper of #M`.
+
+`tools/task-triage.pl --mechanisms` computes the table from them.  Found per fixed counts a finder only
+when some task has it in `fixed_by`: a census finds without fixing, and would only measure its own size.
+Tasks older than `fixed_by` are read from `baselines/where-we-are-s553/found-fixed*.tsv`, which do not grow.
+
+A cluster is printed as `STRUCTURAL-CANDIDATE` when two of three hold: stock, more found than fixed, many
+filed in the last four sessions.  The limits are `%LIMIT` in the tool.  The flag says "read this piece
+next", not "build it".
+
+The gate (`Pl/t/verdict-register-01.t`) fails on an open task created on or after 2026-12-24 whose
+`mechanism` is absent or not a slug.
 
 ## Compiler: the parser side
 

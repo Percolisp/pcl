@@ -12,7 +12,11 @@
 #   tools/task-triage.pl --list CLASS     the tasks of one class
 #                                         (in | out | tooling | decision | untriaged | in-silent
 #                                          | in-silent-ordinary | in-silent-rare
-#                                          | silent: every open task marked silent wrong)
+#                                          | silent: every open task marked silent wrong
+#                                          | mechanism:SLUG | mechanism:none)
+#   tools/task-triage.pl --mechanisms     the open tasks by MECHANISM, the piece of
+#                                         PCL that produced the bug: the closed list
+#                                         of docs/task-mechanisms.md
 #
 # A task file carries two fields, written by the reviewing session:
 #   "triage"         in | out | tooling | decision
@@ -54,29 +58,60 @@
 # says SILENT WRONG above a newer LOUD verdict is not counted.  An open task with no triage field
 # is UNTRIAGED and is listed, never guessed.
 #
-# The store is dot-claude-in-home-dir/tasks/pcl in the tree (PCL_TASK_STORE
-# overrides it, as in Pl/t/verdict-register-01.t).
+# --mechanisms (task field "mechanism", one slug of docs/task-mechanisms.md; a
+# batch writes it when it files a task).  Per slug: the open tasks, split
+# silent-ordinary / silent-rare / loud (the other IN tasks) / other (not IN);
+# the tasks FILED in each of the last four sessions; the closed ones that carry
+# the field; FOUND / FIXED by fix batches, all of them and the last four
+# sessions alone.  Ranked by open silent-ordinary, then by open tasks.
+#
+# FOUND PER FIXED reads the fields first: "fixed_by" names the batch that fixed
+# the task, "found_by" the batch that found it.  Only FIX BATCHES count, as in
+# task #5740: a finder is one when some task was fixed by it (a census or a
+# review of scaling finds without fixing and would only measure its own size).
+# Tasks older than the fields are read from the two hand-kept lists
+# baselines/where-we-are-s553/found-fixed*.tsv.
+#
+# STRUCTURAL-CANDIDATE: two of the three conditions below hold, and each flag
+# prints which.  One alone flags too much (nine clusters have the stock): see
+# %LIMIT.
+#
+# The store is the LIVE one, ~/.claude/tasks/pcl, also in a git worktree, whose
+# own copy is as old as its branch; PCL_TASK_STORE overrides it (the fixture
+# tests set it).  A machine without the live store (CI) reads the tree's copy.
 
 use strict;
 use warnings;
 use FindBin;
 use lib "$FindBin::Bin/lib";
 use PCLPaths;
-use PCLTriage qw(silent_marked);
+use PCLTriage qw(silent_marked default_store task_session mechanism_slugs batch_names);
 use JSON::PP;
 
 my $root  = PCLPaths::root($FindBin::Bin);
-my $store = $ENV{PCL_TASK_STORE} // "$root/dot-claude-in-home-dir/tasks/pcl";
+my $store = default_store($root);
+
+# The conditions of STRUCTURAL-CANDIDATE, set by s553m on the data of s553:
+#   stock  at least this many open tasks
+#   ratio  more found than fixed by the fix batches of the last four sessions,
+#          over at least `few` tasks (three found and one fixed is not a ratio)
+#   filed  at least this many tasks filed in the last four sessions
+my %LIMIT = (stock => 30, few => 8, filed => 6, conditions => 2);
+
 my %CLASS = map { $_ => 1 } qw(in out tooling decision);
 
-my $list;
+my ($list, $mechanisms);
+my $vocab = mechanism_slugs($root);
 while (@ARGV) {
     my $a = shift @ARGV;
     if ($a eq '--list') {
         $list = shift @ARGV;
-        die "task-triage.pl: --list takes in | out | tooling | decision | untriaged | in-silent | in-silent-ordinary | in-silent-rare | silent\n"
-            if !defined $list || !($CLASS{$list} || $list =~ /^(?:untriaged|in-silent|in-silent-ordinary|in-silent-rare|silent)\z/);
+        die "task-triage.pl: --list takes in | out | tooling | decision | untriaged | in-silent | in-silent-ordinary | in-silent-rare | silent | mechanism:SLUG | mechanism:none\n"
+            if !defined $list || !($CLASS{$list} || $list =~ /^mechanism:/ || $list =~ /^(?:untriaged|in-silent|in-silent-ordinary|in-silent-rare|silent)\z/);
+        die "task-triage.pl: '$1' is not a slug of docs/task-mechanisms.md\n"
+            if $list =~ /^mechanism:(.*)\z/s && $1 ne 'none' && !$vocab->{$1};
     }
+    elsif ($a eq '--mechanisms') { $mechanisms = 1 }
     else {
         die "task-triage.pl: unknown argument '$a'\n";
     }
@@ -86,7 +121,7 @@ opendir my $dh, $store or die "task-triage.pl: cannot read $store: $!\n";
 my @files = sort { $a <=> $b } map { /^(\d+)\.json$/ ? $1 : () } readdir $dh;
 closedir $dh;
 
-my (%count, %rows, @bad);
+my (%count, %rows, @bad, %mech, %task);
 for my $n (@files) {
     my $file = "$store/$n.json";
     open my $fh, '<:raw', $file or die "task-triage.pl: $file: $!\n";
@@ -94,7 +129,11 @@ for my $n (@files) {
     close $fh;
     my $t = eval { JSON::PP->new->utf8->decode($raw) };
     if (!$t) { push @bad, $n; next }
-    next if ($t->{status} // '') =~ /^(?:completed|done)$/;
+    my $closed = ($t->{status} // '') =~ /^(?:completed|done)$/;
+    my $mech = $t->{mechanism} // 'none';
+    $task{$n} = { mech => $mech, session => task_session($t), map { ($_ => $t->{$_}) } qw(found_by fixed_by) };
+    $mech{$mech}{$closed ? 'closed' : 'open'}++;
+    next if $closed;
 
     my $subject = $t->{subject} // $t->{title} // '';
     $subject =~ s/\s+/ /g;
@@ -110,6 +149,8 @@ for my $n (@files) {
     my $row = [ $n, $subject, $t->{triage_reason} // '' ];
     push @{ $rows{$class} }, $row;
     push @{ $rows{silent} }, $row if $silent;
+    push @{ $rows{"mechanism:$mech"} }, [ $n, $subject, $t->{mechanism_reason} // '' ];
+    $mech{$mech}{ $class ne 'in' ? 'other' : !$silent ? 'loud' : ($t->{frequency} // 'ordinary') eq 'rare' ? 'rare' : 'ordinary' }++;
     if ($class eq 'in' && $silent) {
         $count{'in-silent'}++;
         push @{ $rows{'in-silent'} }, $row;
@@ -130,8 +171,100 @@ if (defined $list) {
     exit 0;
 }
 
+if ($mechanisms) {
+    print_mechanisms();
+    print "unreadable task files: @bad\n" if @bad;
+    exit 0;
+}
+
 printf "TRIAGE: %d open -- in %d, out %d, tooling %d, decision %d, untriaged %d\n",
     map { $count{$_} // 0 } qw(open in out tooling decision untriaged);
 printf "IN and marked silent wrong, ORDINARY code (exit criterion 1): %d\n", $count{'in-silent-ordinary'} // 0;
 printf "IN and marked silent wrong, rare spelling (known divergences, not counted): %d\n", $count{'in-silent-rare'} // 0;
 print "unreadable task files: @bad\n" if @bad;
+
+# ── --mechanisms ─────────────────────────────────────────────────────────
+
+# { id => { found => session, fixed => session } } over the fix batches.
+sub found_fixed {
+    my %ff;
+    my %fixer;
+    for my $file (glob "$root/baselines/where-we-are-s553/found-fixed*.tsv") {
+        open my $fh, '<', $file or die "task-triage.pl: $file: $!\n";
+        while (<$fh>) {
+            next if /^#/ || !/\S/;
+            chomp;
+            my ($id, $role, $batch) = split /\t/;
+            die "task-triage.pl: $file line $.: role '$role' (legal: found, fixed)\n" if $role !~ /^(?:found|fixed)\z/;
+            # `review` and `round` have no session of their own: the task's.
+            $ff{$id}{$role} = $batch =~ /^s(\d+)/ ? $1 : $task{$id} ? $task{$id}{session} : 0;
+        }
+        close $fh;
+    }
+    for my $id (keys %task) {
+        for my $b (batch_names($task{$id}{fixed_by})) {
+            $fixer{$b} = 1;
+            ($ff{$id}{fixed}) = $b =~ /^s(\d+)/;
+        }
+    }
+    for my $id (keys %task) {
+        for my $b (batch_names($task{$id}{found_by})) {
+            ($ff{$id}{found}) = $b =~ /^s(\d+)/ if $fixer{$b};
+        }
+    }
+    return \%ff;
+}
+
+sub print_mechanisms {
+    my ($now) = sort { $b <=> $a } map { $_->{session} } values %task;
+    $now ||= 0;
+    my @last = grep { $_ > 0 } $now - 3 .. $now;
+    for my $t (values %task) {
+        $mech{ $t->{mech} }{"s$t->{session}"}++;
+        $mech{ $t->{mech} }{filed}++ if $now && $t->{session} >= $now - 3;
+    }
+    my $ff = found_fixed();
+    for my $id (keys %$ff) {
+        next if !$task{$id};
+        for my $role (keys %{ $ff->{$id} }) {
+            $mech{ $task{$id}{mech} }{$role}++;
+            $mech{ $task{$id}{mech} }{"late $role"}++ if $now && $ff->{$id}{$role} >= $now - 3;
+        }
+    }
+    my $z = sub { my ($s, $k) = @_; return $mech{$s}{$k} // 0 };
+    my $rank = sub { sort { $z->($b, 'ordinary') <=> $z->($a, 'ordinary') || $z->($b, 'open') <=> $z->($a, 'open') || $a cmp $b } @_ };
+    my @cols = (qw(open ordinary rare loud other), (map { "s$_" } @last), 'closed');
+    my $fmt = '%-26s' . ('%9s' x 5) . ('%6s' x @last) . '%8s%14s%14s' . "\n";
+    my $line = sub {
+        my ($name, $s) = @_;
+        printf $fmt, $name, (map { $z->($s, $_) } @cols),
+            $z->($s, 'found') . ' / ' . $z->($s, 'fixed'), $z->($s, 'late found') . ' / ' . $z->($s, 'late fixed');
+    };
+    my $head = sub { printf $fmt, $_[0], 'open', 'sil-ord', 'sil-rare', 'loud', 'other', (map { "s$_" } @last), 'closed', 'found/fixed', 'last four' };
+    my @bugs = $rank->(grep { $vocab->{$_} && $vocab->{$_} eq 'mechanism' } keys %mech);
+    $head->('MECHANISM');
+    $line->($_, $_) for @bugs;
+    print "\n";
+    $head->('NOT A MECHANISM');
+    $line->($_, $_) for $rank->(grep { $vocab->{$_} && $vocab->{$_} eq 'class' } keys %mech);
+    $line->('(no mechanism)', 'none');
+    for my $s (sort grep { $_ ne 'none' && !$vocab->{$_} } keys %mech) {
+        $line->("(NOT A SLUG: $s)", $s);
+    }
+
+    print "\nSTRUCTURAL-CANDIDATE: at least $LIMIT{conditions} of -- stock: $LIMIT{stock} open tasks; ratio: more found than fixed in the last four sessions, over $LIMIT{few} tasks or more; filed: $LIMIT{filed} filed in the last four sessions\n";
+    my $flagged = 0;
+    for my $s (@bugs) {
+        my ($fo, $fi) = ($z->($s, 'late found'), $z->($s, 'late fixed'));
+        my @why;
+        push @why, 'stock (' . $z->($s, 'open') . ' open)' if $z->($s, 'open') >= $LIMIT{stock};
+        push @why, "ratio ($fo found, $fi fixed)" if $fo + $fi >= $LIMIT{few} && $fo > $fi;
+        push @why, 'filed (' . $z->($s, 'filed') . ' filed)' if $z->($s, 'filed') >= $LIMIT{filed};
+        next if @why < $LIMIT{conditions};
+        $flagged++;
+        printf "STRUCTURAL-CANDIDATE %s: %s\n", $s, join(', ', @why);
+    }
+    print "STRUCTURAL-CANDIDATE: none\n" if !$flagged;
+    printf "(no mechanism): %d open tasks\n", $z->('none', 'open');
+    return;
+}

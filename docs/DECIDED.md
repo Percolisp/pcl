@@ -11,6 +11,16 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s553m (2026-12-23, Opus agent) -- a `mechanism` on every task: which piece of PCL keeps producing bugs; tools, records and the task store only
+- **THE VOCABULARY IS CLOSED: 40 mechanisms + 8 classes that are not bugs** (accepted by the reviewing session); a task gets ONE slug, the root, never the symptom; a new slug needs three tasks and an entry -> docs/task-mechanisms.md.
+- **THE TABLE IS COMPUTED: `tools/task-triage.pl --mechanisms`** (`--list mechanism:SLUG`, `mechanism:none`); the s553 reading of it, with why each large cluster keeps producing bugs -> docs/mechanism-clusters-s553.md.
+- **STRUCTURAL-CANDIDATE = two of three**: 30 open tasks; more found than fixed over 8 tasks in the last four sessions; 6 filed in the last four sessions.  Flagged when set (more as tasks are filed): place-lowering, lexical-cell-identity, glob-stash-model, shipped-module-surface, bareword-resolution -> `%LIMIT` in the tool.
+- **FOUND PER FIXED comes from fields**: `found_by` (the batch first) and `fixed_by`, written by the batch; only finders that also fix count; older tasks from `baselines/where-we-are-s553/found-fixed*.tsv` -> docs/task-mechanisms.md "Keeping it current".
+- **A NEW TASK WITHOUT A LEGAL `mechanism` FAILS THE GATE** from 2026-12-24 (Pl/t/verdict-register-01.t; advisory in a worktree).
+- **The triage tools read the LIVE task store by default**, also in a git worktree (`PCLTriage::default_store`; `PCL_TASK_STORE` overrides, a machine without it reads the tree's copy).
+- **`duplicate_of` means the SAME bug**: 60 tasks have a keeper; 14 pairs where one fix may serve both are NOT duplicates and keep both numbers.
+- **`box-set`'s silence on a non-box has no reader that needs it, by reading**: `(undef, $x) = LIST` never reaches it -> #7070 (the run that would settle it is described there).
+
 ## s553a (2026-12-22, Opus agent) -- the regex entry and what the runtime never let go: an anchored `\G` tries pos() only (#6787), the pos() / each() side tables are scrubbed (#6786), the regex memos are bounded (#6791), the soak server runs the class; runtime only, no generation bump
 
 - **`\G` at pos / lexer / `/gc` / quadratic / #6787**: a pattern every match of which begins with `\G` is compiled as a START-ANCHORED scanner (`:pcl-scan-start`, one attempt at the scan's `:start`), with no search ahead for its constant suffix; the three m// ways (scalar //gc, list //gc, no /g) share it. `s///` with a leading `\G` still scans on a miss (#6902, rare). → ir-spec 10-gpos.
