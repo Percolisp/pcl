@@ -687,6 +687,7 @@ The measurement behind each line is in `docs/session-log.md` at that batch's mer
 - s552c: a `?:` arm / `&&` `||` right side holding a list, in LIST context, is flattened -- `scalar(f($c ? (@a, @b) : ()))` +20 %, `for ($c ? (@a, @b) : ())` +16 %, `f($c && (@a, 4))` +19 % (the values are perl's now; #6680).
 - s552e (#6704) member 4: the first run's peak memory gains the forked exit-build worker's dirty pages (+38 MB a 400-sub program, +39 MB Moo); wall unchanged within 1 s.
 - s552e (#6704) member 1: a loop placed after a package-aggregate assignment moves +-10-20 % with where it lands -- the slot-free cell test lays the storage-making arm INLINE (bench-exec: feread3 +10 %, listcopy +6 %; feread -16 %, feread2 -12 %; a padded base stays at the base); per iteration the tree executes fewer instructions; the lever is #6725 (the arm out of line), the owner's decision.
+- s553b (#6789), PROVISIONAL until the tip bench of s553 (no control core yet): the live readers of a growing buffer -- `ovlbool` +4.8 %, `json-rt` +3.4 % (one run, best of 4).  #6781 (a sub ending in an append): none measured; `anoncall` moves by up to 10 % between cores that run the same code for it (placement).  The control recipe: `~/pcl-agent-scratch/s553/s553b/STOP.md`.
 
 ## Key Files to Read: the Semantic Deep-Dives
 

@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-23",
+   "description" : "Filed by the reviewing session at the merge of s553b (MAIN-READY-156, 2026-12-23) from its report.\n\ns553b made the readers that keep nothing of the text read a growing `:strbuf` buffer LIVE (the truth test, `eq` / `ne`, `index`: #6789, 40k appends 6.34 s -> 0.03 s).  One spelling is not served: the buffer is an ELEMENT (`$self->{buf}`, `$b[0]`) and the read is an operand of `&&` or `||` -- the operand is materialised (a copy of the whole text) before the test, so a loop that appends and tests is still quadratic.\n\n    my %o = (buf => \"\");\n    for my $i (1 .. $N) { $o{buf} .= \"x\" x 10; $n++ if $o{buf} && $i % 2 }\n\nMeasure with tools/scaling-probe.pl (the #6789 cell with the test moved into an `&&`), base MAIN-READY-156.  The fix belongs where s553b put the live readers (docs/ir-spec.md, the :strbuf section; docs/scaling-review-s552.md 6); the guard is a row in Pl/t/perf-levers-11.t, bound relative to perl (rule 6).  Not measured by the reviewing session: the reproducer above is written from s553b`s description, not run.",
+   "found_by" : "s553b",
+   "frequency" : "rare",
+   "frequency_reason" : "6 sites in the 233 emitted files of the corpus (s553b`s count); the plain truth test, `eq` / `ne` and `index` on such a buffer are linear since MAIN-READY-156",
+   "id" : "6882",
+   "mechanism" : "speed",
+   "mechanism_reason" : "right answer, superlinear time",
+   "status" : "pending",
+   "subject" : "LOUD (time): a growing buffer held in an ELEMENT, read as an operand of `&&` / `||`, is still copied at every evaluation -- the one spelling #6789 (s553b) left quadratic",
+   "triage" : "in",
+   "triage_reason" : "scaling of an ordinary spelling; the right answer, slowly"
+}
