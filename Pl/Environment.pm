@@ -911,6 +911,23 @@ sub _proto_record {
     return $self->prototypes->{$bare};
 }
 
+=head2 prototype_is_by_last_name($name)
+
+True when a QUALIFIED name has a prototype record, but not one of its own
+package's: _proto_record answered from the flat table, by the last component
+alone (an import into that package -- or the sub C<Y> of package C<X::Y> asked
+about as C<X::Y>, task #6707).  Such a record is a hint, not the knowledge that
+a sub of that qualified name exists.
+
+=cut
+
+sub prototype_is_by_last_name {
+    my ($self, $name) = @_;
+    return 0 unless $name =~ /\A(.+)::([^:]+)\z/;
+    return 0 if exists(($self->pkg_prototypes->{$2} // {})->{$1});
+    return $self->has_prototype($name) ? 1 : 0;
+}
+
 =head2 add_pkg_prototype($name, $sig_info, $package)
 
 Register a prototype under its DECLARING package ONLY — the per-package

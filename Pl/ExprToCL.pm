@@ -4445,8 +4445,13 @@ sub gen_methodcall_form {
           my $pkg = ($self->environment && $self->environment->current_package)
                       ? $self->environment->current_package : 'main';
           $obj = '"' . $pkg . '"';
-        } elsif ($self->environment && $self->environment->is_package($name)) {
-          # A QUALIFIED name the unit knows as a package may ALSO name a sub
+        } elsif ($self->environment
+                 && ($self->environment->is_package($name)
+                     || $self->environment->prototype_is_by_last_name($name))) {
+          # A QUALIFIED name the unit knows as a package -- or knows as a sub
+          # only by its LAST component, a record of ANOTHER package's sub:
+          # `X::Y->m` where X::Y itself has `use constant Y` (#6707) -- may
+          # ALSO name a sub
           # installed before this unit loads (Type::Library's
           # `Types::Standard::ArrayRef`, #3397): perl's compile-time rule,
           # taken at the unit's load by p-class-invocant.  A SINGLE-segment

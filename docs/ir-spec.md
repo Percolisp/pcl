@@ -6057,7 +6057,11 @@ var ⇒ plain lexical binding, no localization at all).
   takes the load-time answer (a BEGIN-installed glob, an import) -- the same
   one constant test per call.  `K::->m` and `'K'->m` are always the class.
   Example: `sub K { bless {}, 'Obj' } print K->m` → `(p-method-call
-  (p-scalar-ctx (pl-K)) "m")`.
+  (p-scalar-ctx (pl-K)) "m")`.  A qualified name the unit does not know as a
+  package but has a prototype record for ONLY BY ITS LAST COMPONENT (another
+  package's sub: `X::Y->m` where the used module X::Y has its own `use constant
+  Y`, s552i, task #6707) is asked the same way, never read as a call
+  (`Environment::prototype_is_by_last_name`).
 
   ```lisp
   ;; package Lib::Thing; sub go { Lib::Thing->hi }  -- with sub Lib::Thing

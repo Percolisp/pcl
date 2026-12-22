@@ -487,6 +487,30 @@ PL
 }
 
 {
+    # #6707 (s552i): a USED module X::Y whose own package defines a `()` sub
+    # named like its LAST component (`use constant Y`): `X::Y->m` read the
+    # record of &X::Y::Y as the sub &X::Y ("Undefined subroutine &X::Y";
+    # Mojo::IOLoop::TLS->can_tls).  An import's `A::Mk->hi` stays the call.
+    my $dir = File::Temp::tempdir(CLEANUP => 1);
+    mkdir "$dir/X" or die;
+    my %file = (
+      'X/Y.pm' => 'package X::Y; use constant Y => 0; sub can_t { "can:$_[0]:" . Y } sub inside { X::Y->can_t . "/" . X::Y::->can_t } 1;',
+      'X/Z.pm' => 'package X::Z; sub Z () { "Other" } sub m { "z:$_[0]" } package Other; sub m { "other:$_[0]" } 1;',
+      'Imp.pm' => 'package Imp; require Exporter; our @ISA = "Exporter"; our @EXPORT = ("Mk", "mk"); '
+                . 'sub Mk () { "Obj" } sub mk { "Obj" } package Obj; sub hi { "hi:$_[0]" } 1;');
+    for my $f (sort keys %file) { open my $h, '>', "$dir/$f" or die; print $h "$file{$f}\n"; close $h }
+    my $prog = qq{use lib "$dir";\n} . <<'PL';
+package A; use Imp; package main; use X::Y; use X::Z;
+print join(" ", X::Y->can_t, X::Y::->can_t, X::Y::inside(), X::Z->m, X::Y::Y(), X::Y::Y), "\n";
+sub late { X::Y->can_t ? "t" : "f" }
+my $m = "can_t"; print join(" ", late(), X::Y->$m, eval 'X::Y->can_t'), "\n";
+print join(" ", A::Mk->hi, A::mk->hi, Imp::Mk->hi, A::Mk()->hi), "\n";
+PL
+    is(run_cl($prog), run_perl($prog),
+       '#6707: X::Y->m with a constant Y inside module X::Y is the class; an imported qualified sub stays a call (perl oracle)');
+}
+
+{
     # #3369 (s521d): the SINGLE-segment half -- a sub NAME in the CURRENT
     # package makes `NAME->m` a call, as perl compiled the site: one defined
     # ABOVE it (or BEGIN-installed) wins, one defined only BELOW it does not,
