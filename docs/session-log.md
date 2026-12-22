@@ -2,6 +2,20 @@
 
 Append new entries at the top. One section per session.
 
+## Session s553f (Opus 5.6 agent, 2026-12-22) -- six ordinary silent wrongs of the two fresh samples; generation v2-21500
+
+**Fixed.**  #6970 (a `while`-condition `my` kept by a reference), #6973 = #6991 with #6689 (a ternary as an assignment target),
+#6992 (`my (ONE) = LIST or next` in BEGIN / END), #6993 (`local $x OP= V`; found beside it: `local (ONE) = LIST or die` ran LIST
+in scalar context everywhere), #6994 (`{ %ENV }` and eleven other consumers), #6982 (a `\$` slot given an element).
+
+**What the probes showed.**  Three of the six were a SECOND PATH beside a right one (the phase block's own declaration store,
+the `\$` slot's own node test, each list operator's own "is it a hash" test); each fix deletes or bypasses the copy.  A
+lexical `my $n; inc($n)` under a `\$` prototype was wrong too, not only an element: the raw slot was never boxed.
+`splice`, `sprintf` and scalar `reverse` did not spread an ordinary `%h`.
+
+**Listed, rare:** ns-cfor-cond-my, ns-ternary-elem-alias, ns-env-values-copy, a compound `local` on an operand that cannot be
+named twice (loud).  **Filed:** #7030 (`... for { %h }`).
+
 ## Session s553e (Opus agent, claude-opus-5-6, 2026-12-22) -- the next head of the CPAN-D census and the newest ordinary silent wrong; generation v2-21400
 
 **#6920** a dying `eval` in list context left an undef where perl leaves nothing: every error arm of the block and
