@@ -210,7 +210,7 @@ tools/everyday-smoke.pl            # the steering number: `EVERYDAY: N of M iden
 tools/rosetta-corpus run [--record]  # the HELD-OUT corpus (650 Rosetta programs): `ROSETTA: N of 650`; build / verify / classify
 tools/rosetta-corpus --corpus pwc run   # THE FRESH SAMPLE (472 programs, run CONFINED: `tools/pcl-confined CMD`): `PWC-A: N of 472`
 tools/rosetta-corpus --corpus pwcin run   # KIND 2 (242 input scripts, confined): `PWC-IN: N of 242`; `--corpus NAME reduce` shrinks the failures
-tools/rosetta-corpus --corpus cpanr run   # KIND 3 (136 CPAN distributions, confined): `CPAN-R: N of 136`
+tools/rosetta-corpus --corpus cpanr run   # KIND 3 (136 CPAN distributions, confined): `CPAN-R: N of 136`; `--corpus cpanrb` = its fresh draw (`CPAN-R2:`)
 tools/rosetta-corpus --corpus cpand run   # KIND 4 (94 distributions with their closures, confined): `CPAN-D: N of 94`
 tools/board-timing.pl --run        # the board's RUN phase, perl vs PCL (docs/cpan-runtime-comparison-s541.md)
 tools/run-perl-suite.pl --all --quick --jobs 4   # perl's own t/ (the companion), default form
@@ -408,13 +408,13 @@ from the review rounds".
 ## Test Status -- CURRENT NUMBERS
 
 **s553, 2026-12-22: main = MAIN-READY-155 `51f0cc23` (generation v2-20900; s543 .. s553 merged -99 .. -155; -155 = s552e).**  Gate
-**382 files / 13,180 rows `Result: PASS`**; full
+**382 files / 13,187 rows `Result: PASS`**; full
 sweep **TOTAL passing 18,842**, GATE clean; corpus-diff population 111
 files; ir-conform 337 / 0; ir-host-leak 31; **EVERYDAY 116 of 122
-(95.1 %)**; **ROSETTA 627 of 650 (96.5 %; held out)**; **PWC-A 457 of 472 (96.8 %)** (confined; `docs/rosetta-plan.md` 7); **PWC-IN 236 of 242 (97.5 %)** (KIND 2: input scripts; section 8); **CPAN-R 105 of 135 distributions (77.8 %; files 360 of 426)** (KIND 3: CPAN distributions` own tests; ceiling about 85 %; section 9); **CPAN-D 49 of 94 distributions (52.1 %; files 230 of 372)** (KIND 4: with the pure-Perl closure; section 10); **5 live IN silent wrongs of ORDINARY code (#1718 #6485 #6592 #6708 #6842) + 134 of rare spellings** (`tools/task-triage.pl`; exit criterion 1 counts the FIRST); **SOAK: criterion 3 MET by the proposed criterion (s551c: the server`s second hour passes all five points; `docs/soak-test.md`)**;
+(95.1 %)**; **ROSETTA 627 of 650 (96.5 %; held out)**; **PWC-A 457 of 472 (96.8 %)** (confined; `docs/rosetta-plan.md` 7); **PWC-IN 236 of 242 (97.5 %)** (KIND 2: input scripts; section 8); **CPAN-R 105 of 135 distributions (77.8 %; files 360 of 426)** (KIND 3: CPAN distributions` own tests; ceiling about 85 %; section 9); **CPAN-R2 89 of 127 (70.1 %; files 284 of 364)** (KIND 3`s FRESH DRAW, one first run on -155; 9l); **CPAN-D 49 of 94 distributions (52.1 %; files 230 of 372)** (KIND 4: with the pure-Perl closure; section 10); **14 live IN silent wrongs of ORDINARY code (7 in the batches in flight; #6903 #6970 #6973 #6992 #6993 #6994 in none; #6991 = #6973) + 146 of rare spellings** (`tools/task-triage.pl`; exit criterion 1 counts the FIRST); **SOAK: criterion 3 MET by the proposed criterion (s551c: the server`s second hour passes all five points; `docs/soak-test.md`)**;
 CPAN board (round s551r, on -144; loads with RECOVERY, 35 `*ABORT*` files): **733 PASS / 150 PARTIAL / 17 FAIL / 67 SKIP of 967 files, 113,199 ok / 1,181 not ok**; the companion (round s551r, on -144): `--all --quick` 135 OK / 104 XDIFF / 232 DIFF of 528, the full run 136 OK / 104 XDIFF / 235 DIFF; PPI `pcl` =
 `d4630fb3` (163 commits over upstream; the PPI program is CLOSED: `docs/ppi-fix-at-source-s527.md` 11).
-**THE MAIN LOOP since s545 is a sample of a KIND of real program** (`docs/method-review-s545.md`).  **IN FLIGHT (s553): s552h, s552i, s553a + s553b (the runtime scaling fixes), s553w (#6880); notes `briefs-and-rules-for-claude-subagents/s553/PAUSE-s553.md`.**  Known default-build limits
+**THE MAIN LOOP since s545 is a sample of a KIND of real program** (`docs/method-review-s545.md`).  **IN FLIGHT (s553), merging as a TRAIN (DECIDED s553): s552h, s552i, s553a, s553b, s553e, s553x (kind 5); notes `briefs-and-rules-for-claude-subagents/s553/PAUSE-s553.md`.**  Known default-build limits
 flagged to the USER: `DESTROY` runs at program exit only; thread-local slots are capped at 8,192 (real programs use ~1,200), past it ONE tidy die (ns-tls-slots); recursion ends about 15,000 calls deep (ns-deep-recursion); a filehandle that
 leaves its opening block is written out at the triggers of `docs/not-supported.md` ns-escaping-filehandle (the next child process, a `flock`, an
 explicit `undef` / `delete`, a container cleared) or at exit, never at the block's end (the open half is #5407 #5412); `caller`, `croak` and a runtime die name perl's file and line since

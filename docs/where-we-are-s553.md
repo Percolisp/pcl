@@ -54,7 +54,18 @@ part of CPAN: probably, and the first number that would show it is being taken n
 - **CONVERGES / PLATEAUS / DIVERGES is not decidable from these tables** (e).  The measurement that decides it for
   kind 3 was launched with this review: `CPAN-R2`, the first run of 150 distributions of the reserved half, by the
   same rule, on MAIN-READY-155's code (batch s553d; the thresholds are fixed in its brief before the run: 70 % or
-  more = the fixes carry, 55 % or less = each draw pays again).  Its number is added here when it lands.
+  more = the fixes carry, 55 % or less = each draw pays again).
+- **THE FRESH DRAW LANDED THE SAME EVENING: `CPAN-R2` 89 of 127 distributions (70.1 %), files 284 of 364** -- one
+  run, 132 distributions admitted by the same rule, 5 left out as drifting.  By the threshold it reads "the fixes
+  carry", by ONE distribution (88 would be 69.3 %), and the fair number to hold it against is not half A's 46.3 %:
+  22 of half A's 73 first-run failures were one test-layer cause (#6140), and without it half A's first run was
+  62.5 %.  The 95 % intervals of 62.5 and 70.1 overlap.  **What the draw does show is in the origins of its 38
+  failures**: 18 on LISTED reasons (47 %), 12 on causes never seen (32 %), 6 on keys open before, 1 on a closed
+  task's symptom come back, 1 harness -- half A's proportions again, and NO HEAD: of the unlisted causes only two
+  break two distributions.  So for this kind the reading is **a plateau with a thin tail**: an unread core-only
+  distribution passes 7 times in 10 today; the listed share (14 % of the draw) puts the ceiling near 86 %; and the
+  15 points between are one-distribution causes, which a census-and-fix-the-head loop does not reach.  The draw also
+  found SIX ordinary bugs nobody had (two silent: #6970, #6973), which is its other use (`docs/rosetta-plan.md` 9l).
 
 **Q3. Will it be faster than perl?  For computing loops it is, by 2.4x to 5x.  As a general claim, no.**
 - 31 of 77 bench rows (40 %) are faster than perl and 51 (66 %) within 1.5x, start-up left out.  Numeric and call-heavy
@@ -727,6 +738,8 @@ of units nobody has read.  CPAN-R's half B is reserved for it.  Read against hal
 | near half A's last score | fixes carry over to units they were not made from: converges, at the rate of (a) |
 | between the two, with most failures on listed keys | plateaus, at the listed share of (d) |
 | near half A's first score, with causes not seen before | each draw brings its own causes: diverges for that kind |
+
+**Taken 2026-12-22 (CPAN-R2): 70.1 % -- between the two, 47 % of the failures on listed keys: the middle row, with the caveat of "The answers" (the fair first-run figure of half A is 62.5 %, and the intervals overlap).**
 
 It has been taken once ACROSS kinds: from Rosetta's census 4.3 % of fresh programs were predicted to fail for an unseen
 cause, and 15.5 % did (`docs/method-review-s545.md` section 3).  It has not been taken WITHIN a kind

@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-22",
+   "description" : "FILED s553d (the CPAN-R2 census, s553, 2026-12-22; Opus 5.6 agent, worktree agent-aec3e2c4bbb381f33) from THE ONE RUN of kind 3's fresh draw (6fd36bf6 = the code of MAIN-READY-155, generation v2-20900; baselines/cpanrb-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: loud, misplaced (ordinary)\n\n    # lib/MyB1.pm:  package MyB1; sub lib { 1 } 1;\n    use lib 'lib'; use base 'MyB1';\n    print $INC{'MyB1.pm'} ? \"inc\\n\" : \"noinc\\n\";     # perl: inc    PCL: noinc\n    print main->lib, \"\\n\";                             # perl: 1      PCL: Can't locate object method \"lib\" via package \"main\"\n\nALSO WRONG: `use parent`; `BEGIN { unshift @INC, 'lib' } use base 'MyB1'`; one `package K; use lib 'lib'; use base 'MyB1';` spelling (p/usebase-pkg, usebase-pkg2; p/base3 with a package was right: not separated).  An extra `require MyB1` after it is right.\nREAD: the parent's load (p-require-parent) is emitted in the head of the package section, before the section's `use lib`.  Related, not the same: #6633 (the swallowed error).\nFOUND IN: Fry-Shell (fry_lib.t).\n",
+   "found_by" : "census",
+   "frequency" : "ordinary",
+   "frequency_reason" : "a script or test that adds its own lib directory and then inherits from a module there",
+   "id" : "6972",
+   "status" : "pending",
+   "subject" : "LOUD: `use lib 'lib'; use parent 'M';` (or `use base`) loads the parent BEFORE the `use lib` has run, so M is not found and the failure is swallowed -- $INC{'M.pm'} is unset and every inherited method is \"Can't locate object method\"",
+   "triage" : "in",
+   "triage_reason" : "valid perl; the swallowed error (#6633) hides the cause"
+}

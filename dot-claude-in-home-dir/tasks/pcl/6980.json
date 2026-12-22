@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-22",
+   "description" : "FILED s553d (the CPAN-R2 census, s553, 2026-12-22; Opus 5.6 agent, worktree agent-aec3e2c4bbb381f33) from THE ONE RUN of kind 3's fresh draw (6fd36bf6 = the code of MAIN-READY-155, generation v2-20900; baselines/cpanrb-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: loud (rare)\n\n    package PV; $INC{'PV.pm'} = 1; sub PUSHED { bless {n=>1}, $_[0] }\n    sub WRITE { my ($o,$b,$fh) = @_; print $fh \"$o->{n} $b\"; $o->{n}++; length $b }\n    package main; my $f = \"/tmp/via$$\";\n    open(my $o, '>:via(PV)', $f) or print \"no: $!\\n\";   # perl: opens     PCL: no: No such file or directory\n    print $o \"a\\n\" if $o; close $o if $o; unlink $f;\n\nFOUND IN: PerlIO-via-LineNumber.\n",
+   "found_by" : "census",
+   "frequency" : "rare",
+   "frequency_reason" : "the PerlIO::via family",
+   "id" : "6980",
+   "status" : "pending",
+   "subject" : "LOUD: `open($fh, '>:via(Package)', $file)` -- a PerlIO layer written in perl -- fails \"No such file or directory\"; no docs/not-supported.md entry names `:via`",
+   "triage" : "in",
+   "triage_reason" : "valid perl; support or list it: the owner"
+}

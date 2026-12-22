@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-22",
+   "description" : "FILED s553d (the CPAN-R2 census, s553, 2026-12-22; Opus 5.6 agent, worktree agent-aec3e2c4bbb381f33) from THE ONE RUN of kind 3's fresh draw (6fd36bf6 = the code of MAIN-READY-155, generation v2-20900; baselines/cpanrb-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: loud (rare): the whole file is lost\n\n    sub f { print ref $_[0], \"\\n\" }\n    f($_) for \\(*${}});        # perl: compiles and runs     PCL: pl2cl dies, nothing is emitted\n\nWithout the outer `\\( )` the same source is a counted drop.  At least the crash should become the drop (one tidy shape).  FOUND IN: Tie-Util (test.t, a list of all punctuation globs).\n",
+   "found_by" : "census",
+   "frequency" : "rare",
+   "frequency_reason" : "punctuation globs of `}`",
+   "id" : "6981",
+   "status" : "pending",
+   "subject" : "LOUD: pl2cl dies with an internal error (\"Can't call method \"schildren\" on an undefined value\", Pl/Parser2.pm) on a statement-modifier `for` over the glob of a punctuation variable `}` -- `f($_) for \\(*${}});`",
+   "triage" : "in",
+   "triage_reason" : "valid perl; a crash of the compiler, not a drop"
+}

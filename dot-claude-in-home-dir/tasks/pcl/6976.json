@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-22",
+   "description" : "FILED s553d (the CPAN-R2 census, s553, 2026-12-22; Opus 5.6 agent, worktree agent-aec3e2c4bbb381f33) from THE ONE RUN of kind 3's fresh draw (6fd36bf6 = the code of MAIN-READY-155, generation v2-20900; baselines/cpanrb-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: silent wrong (rare)\n\n    package TS; sub TIESCALAR { bless [$_[1]], $_[0] } sub FETCH { $_[0][0] }\n    package main; sub nop { ref $_[0] }\n    my $a = 'orig'; tie $a, 'TS', 'tied'; nop(\\$a); untie $a; print \"$a\\n\";    # perl: orig    PCL: tied\n\nWithout the call, and with `my $r = \\$a;` in its place, PCL is right.  FOUND IN: Data-Transform-ExplicitMetadata (tied.t).\n",
+   "found_by" : "census",
+   "frequency" : "rare",
+   "frequency_reason" : "an untied `my` read afterwards, with a reference passed in between",
+   "id" : "6976",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: `untie $x` leaves the TIED value in $x once `\\$x` was passed to a sub, reftype or refaddr -- perl gives back the value from before the tie",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}
