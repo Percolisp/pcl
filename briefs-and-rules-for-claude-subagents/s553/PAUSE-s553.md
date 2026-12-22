@@ -282,3 +282,22 @@
   (member 4) owes the companion `--all --quick`: ONE exclusive leg after its LAST rebase, on my word.
   Met on the way, same on main: `main->can("fwd")` after a bare `sub fwd;` is false (perl: true) -- rare, not filed
   by me (no neighbour hunt); `exists &P::after` inside a BEGIN above the sub is true (rule 3's early definition).
+
+## 23:15 -- the owner: is the run optimized for memory and processors?  NO: three batches idled; THE MERGE TRAIN
+
+- **MEASURED 23:04**: load 12.4 on 16 cores (66 % user + 10 % system, 24 % idle), 7.7 GB available of 13.2, four
+  slots held (two whole / keyed CPAN-D runs at one process each, two full gates), nobody queued.  So the SLOTS were
+  used; the waste was elsewhere: (1) **s553a, s553b and s552i idle "WAITING FOR MAIN"** behind s552h's serial legs,
+  with every bar of theirs still to run AFTER a rebase; (2) the exclusive legs still owed (s552h's bench, s553a's
+  four, s553b's, s553e's companion): each stops five batches.
+- **THE FIX (ruled; `docs/DECIDED.md` s553 "THE MERGE TRAIN")**: all three run their bounded bars NOW on their
+  present base (= main's code); merges in the order of `TRAIN-READY` (s552h first, s553e last); after a rebase only
+  what a rebase can break; my merge gate per merge; ONE sweep + ir-conform on the tip (mine); NO per-batch bench --
+  ONE on the tip in the round's window, each batch's control recipe in its STOP.md (s553b's is also in
+  `~/pcl-agent-scratch/s553/s553b/`); s553e's whole CPAN-D run is taken once, after its final rebase, as the tip's;
+  s553e's companion `--all --quick` is the one exclusive leg left before the round, on my word.
+- Not a sixth slot: memory is the limit there (a leg peaks at up to 3 GB under its 4 GB fence; GNOME's oomd killed
+  the session twice at four heavy legs with a browser up).
+- s553b: squashed to `27d02052`; its sweep (18,842, GATE clean, drops 5) and its 17 companion files stand on this
+  code; gate + the instrument leg running.  s553d and s553x: their gates are running (tools only; they merge as they
+  report, without a number).
