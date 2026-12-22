@@ -164,7 +164,6 @@ cpand/Mojolicious-Plugin-Restify-OtherActions/t/10-otheractions.t	DIFF	1	LOUD	#6
 cpand/Mojolicious-Plugin-VHost/t/basic.t	DIFF	1	LOUD	#5101 -- Mojolicious::Lite's import reads `(caller)[1]`, `-` inside a `use` under PCL, for the app's moniker: Configuration file "-.conf" missing (perl: basic.conf)
 cpand/Mooish-Base/t/base.t	DIFF	1	LOUD	#6710 -- FIRST RUN ONLY: on the run that first builds Types/Common.pm, its `use Type::Library -extends => [Types::Standard ...]` import dies "Coercion Join already exists in this library" (hidden: the test shows only "Attempt to reload Types/Common.pm"); a warm run is identical (the whole CPAN-D run of s552d was a first build: a new runtime)
 cpand/Parallel-Subs/t/memory-leak.t	DIFF	2	LOUD	NS:ns-destroy-gc -- the test checks that a weakened reference is undef after its scope ends
-cpand/SVN-ACL/t/00-basic.t	DIFF	2	LOUD	#6621 -- YAML::Mo (Mo::Inline's one-line builder) has a qualified bareword before the use strict at the end of its line; PCL calls it
 cpand/Signer-AWSv4/t/02_s3.t	DIFF	1	MODULE-MISSING	NS:ns-xs -- Time::Piece (core, XS)
 cpand/Signer-AWSv4/t/03_eks.t	DIFF	1	MODULE-MISSING	NS:ns-xs -- Time::Piece (core, XS)
 cpand/Signer-AWSv4/t/04_rds.t	DIFF	1	MODULE-MISSING	NS:ns-xs -- Time::Piece (core, XS)
@@ -190,7 +189,7 @@ cpand/Translate-Fluent/t/20-base-methods.t	DIFF	1	LOUD	NS:ns-regex-recursion -- 
 cpand/Translate-Fluent/t/40-parse-file.t	DIFF	1	LOUD	NS:ns-regex-recursion -- Regexp::Grammars' named-rule recursion (?&NAME) in the module's grammar
 cpand/Type-TinyX-Facets/t/facets.t	DIFF	1	LOUD	#5101 -- Test::Lib's import reads (caller)[1] inside a use and gets -, so it finds no t/lib
 cpand/WebService-AcousticBrainz/t/01-methods.t	DIFF	5	LOUD	#6850 -- `Mojo::IOLoop::TLS->can_tls` (Mojo/IOLoop/Server.pm line 77) calls the constant TLS: the unit also uses Mojo::IOLoop, whose facts record it: Undefined subroutine &Mojo::IOLoop::TLS
-cpand/YAML/t/2-scalars.t	DIFF	1	LOUD	#6621 -- YAML::Mo (Mo::Inline's one-line builder) has a qualified bareword before the use strict at the end of its line; PCL calls it
+cpand/YAML/t/2-scalars.t	TIMEOUT	-	TIMEOUT	#4966 -- YAML::Loader eats a 520 KB quoted string with s/^.../ / in a loop: each s/// pays the whole remaining length (past #6621, s553e; rows 1 .. 9 right)
 cpand/YAML/t/basic-tests.t	DIFF	1	DROPPED	NS:ns-source-filters -- Filter::Util::Call (Spiffy's -Base filter, through Test::YAML / Test::Base)
 cpand/YAML/t/bugs-emailed.t	DIFF	1	LOUD	NS:ns-source-filters -- Filter::Util::Call (Spiffy's -Base filter, through Test::YAML / Test::Base)
 cpand/YAML/t/bugs-rt.t	DIFF	1	LOUD	NS:ns-source-filters -- Filter::Util::Call (Spiffy's -Base filter, through Test::YAML / Test::Base)
@@ -207,6 +206,5 @@ cpand/YAML/t/dump-perl-types-514.t	DIFF	1	DROPPED	NS:ns-source-filters -- Filter
 cpand/YAML/t/dump-perl-types.t	DIFF	1	DROPPED	NS:ns-source-filters -- Filter::Util::Call (Spiffy's -Base filter, through Test::YAML / Test::Base)
 cpand/YAML/t/dump-stringify.t	DIFF	1	LOUD	NS:ns-source-filters -- Filter::Util::Call (Spiffy's -Base filter, through Test::YAML / Test::Base)
 cpand/YAML/t/dump-stringy-numbers.t	DIFF	1	DROPPED	NS:ns-source-filters -- Filter::Util::Call (Spiffy's -Base filter, through Test::YAML / Test::Base)
-cpand/YAML/t/dump-synopsis.t	DIFF	2	LOUD	#6621 -- YAML::Mo (Mo::Inline's one-line builder) has a qualified bareword before the use strict at the end of its line; PCL calls it
 cpand/YAML/t/dump-tests-514.t	DIFF	1	LOUD	NS:ns-source-filters -- Filter::Util::Call (Spiffy's -Base filter, through Test::YAML / Test::Base)
 cpand/YAML/t/dump-tests.t	DIFF	1	LOUD	NS:ns-source-filters -- Filter::Util::Call (Spiffy's -Base filter, through Test::YAML / Test::Base)

@@ -12,9 +12,15 @@ module's caller.  **#6724** MEASURED first: subs are not defined early (perl's o
 `*NAME{CODE}`, and the names of a signature sub with a default were globs of the package -- both fixed, each at one
 place.  **#6621 #6623** `strict subs` is read by source position: one region builder with strict refs, one question
 (`PExpr::_strict_subs_here`) for the four readers of the bareword rule, the file-level flag and its three setters
-deleted; an invocant whose sub is declared only below is the class under strict too.
+deleted; an invocant whose sub is declared only below is the class under strict too.  YAML::Mo's one-line builder
+then stopped at its second `*{$M.import} = sub ...`: the joined bareword names the glob (`_glob_block_tail_name`),
+so YAML loads.
 
-**Filed:** #7010 (a prototype group `\[$@%]` is not read: silent, rare).
+**CPAN-D's keyed rows (20 files, one-file, confined, warmed):** 12 fixed; the other 8 stop at a next cause -- #7011
+(2), #6642 (3: the Moo constructor's compile), #6485 (1), #4886 (1), #4966 (1: a time limit).
+
+**Filed:** #7010 (a prototype group `\[$@%]` is not read: silent, rare); #7011 (with Test::More loaded,
+`defined &{"PKG::note"}` is true in every package: loud, ordinary).
 
 ## Session s552h (Opus agents, 2026-12-19 and 2026-12-22, launched by the reviewing sessions s552 / s553) -- the head of the Mojolicious walk, the runtime half: a method call loads nothing (#6485), `can` with a qualified name (#334), the next::method family (#6709), a runtime-defined function called through a code ref (#6708); generation v2-21250
 

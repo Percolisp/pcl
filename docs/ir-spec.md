@@ -1052,8 +1052,8 @@ resolves the referent, and `is-ref` on the wrapper is its only discriminator:
   (`print "x=", nosuch;`, `@ISA = (Exporter)`); `use strict subs` units keep
   the call reading, byte-identical.  The image answers when the word RUNS and
   perl answered when it was COMPILED, so a name whose glob the unit itself
-  assigns in a statement that provably runs at run time (`*rt = \&real2;`
-  outside every BEGIN block and sub body: `Parser::run_time_glob_names`, one
+  assigns in a statement that provably runs at run time (`*rt = \&real2;`,
+  `*{"${pkg}::rt"} = ...`, `*{$M.rt} = ...`, s553e; outside every BEGIN block and sub body: `Parser::run_time_glob_names`, one
   set per document) stays the string `"rt"` there, as perl gives it
   (`ns-bareword-run-time-sub` lists what this cannot see).  It is not
   right for a qualified one: no compile-time table crosses a `use`
