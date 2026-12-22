@@ -2,6 +2,22 @@
 
 Append new entries at the top. One section per session.
 
+## Session s553d (Opus 5.6 agent, 2026-12-22) -- the fresh draw of kind 3 (CPAN-R2): tooling, build, ONE run, census; no compiler or runtime file touched
+
+**Built.**  The corpus descriptor `cpanrb` (kind 3's rule over the same pinned frame, order digits 8-b, the CPAN-D closures'
+dependencies refused by name): 132 distributions, 383 files.  **The one run**: `CPAN-R2: 89 of 127 distributions identical
+to perl (70.1 %) -- 6fd36bf6 gen v2-20900`, files 284 of 364, 19 files drifted; the 3 timeouts alone: 0 give perl's output.
+
+**The reading.**  CARRY by the brief's thresholds, by one distribution.  The honest comparison is with half A's first run
+WITHOUT the one test-layer cause #6140: 62.5 %, not 46.3 %; the intervals overlap.
+
+**The census** (38 distributions, 80 files): first causes 18 listed, 12 new, 6 open, 1 fixed-key (#6970: the closed #3374's
+symptom on `while (my @r = ...) { push @o, \@r }`), 1 harness.  Fifteen tasks filed, #6970-#6984 (6 ordinary).
+
+**A trap.**  Two causes first written down were wrong until a second pair of probes: a symlink suspected in lib-relative is
+#5101 (a plain `do` fails the same way), and `only`'s flattened hash needs BOTH a quoted key and an `@EXPORT` without `our`.
+A reproducer that differs is not the cause until its nearest right neighbour is probed.
+
 ## Session s552 (the reviewing session, 2026-12-18 23:50 .. 2026-12-19 ~23:15, started from `s551/resume-after-stop.md`; ended on the owner's word with three agents stopped at a clean point) -- eight batches merged (MAIN-READY-148 .. -154 and two scaling reviews without a number); the owner's question "what blows up large files" became the three SCALING REVIEWS; the code generator is decided with the owner; #6880, the review of whether the project is reachable, ordered
 
 **Merged.**  -148 s551d, -149 s551c (the server passes the soak), -150 s552a (`pcl --ask-perl-about-imports`),

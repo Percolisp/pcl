@@ -29,3 +29,163 @@
 # (briefs-and-rules-for-claude-subagents/s553/s553d-prompt.md "The census"): ORIGIN one of open-key | fixed-key | listed | new | harness,
 # as the task store and docs/not-supported.md stood BEFORE the one run.
 #
+cpanrb/Acme-Boom/t/01.boom.t	DIFF	1	LOUD	NS:ns-sig -- [listed; loud] the program installs a SEGV handler; the signal is the Lisp runtime's own
+
+cpanrb/Algorithm-RabinKarp/t/hash.t	DIFF	5	LOUD	#6970 -- [fixed-key; silent] references to the `my` of a `while` condition all point at one emptied variable (the closed #3374's symptom, a spelling its fix did not reach)
+
+cpanrb/Attribute-Cached/t/01_cacheset.t	DIFF	2	LOUD	#6974 -- [new; loud] core Attribute::Handlers: @UNIVERSAL::ISA is ignored by method lookup
+
+cpanrb/B-Tools/t/01_simple.t	DIFF	1	DROPPED	NS:ns-b -- [listed; loud] walks perl's op tree
+
+cpanrb/CORBA-IDLtree/t/00-load.t	DIFF	1	MODULE-MISSING	NS:ns-xs -- [listed; loud] core Encode::Unicode is XS
+
+cpanrb/Crypt-RandPasswd/t/01-word.t	DIFF	1	DROPPED	NS:ns-form-above-64k -- [listed; loud] one generated form of 251,807 characters, over the cap
+
+cpanrb/Crypt-RandPasswd/t/02-letters.t	DIFF	1	DROPPED	NS:ns-form-above-64k -- [listed; loud] one generated form of 251,807 characters, over the cap
+
+cpanrb/Crypt-RandPasswd/t/03-chars.t	DIFF	1	DROPPED	NS:ns-form-above-64k -- [listed; loud] one generated form of 251,807 characters, over the cap
+
+cpanrb/Data-Iterator-Hierarchical/t/basic.t	DIFF	2	LOUD	#6971 -- [new; loud] a `my` in a call's argument list inside a nested `while` condition, shadowing the outer one
+
+cpanrb/Data-Iterator-Hierarchical/t/destroy.t	DIFF	4	LOUD	NS:ns-destroy-gc -- [listed; silent] DESTROY at the last reference
+
+cpanrb/Data-Iterator-Hierarchical/t/slurp.t	DIFF	2	LOUD	#6970 -- [fixed-key; silent] references to the `my` of a `while` condition all point at one emptied variable (the closed #3374's symptom)
+
+cpanrb/Data-Transform-ExplicitMetadata/t/tied.t	DIFF	2	LOUD	#6976 -- [new; silent] untie does not restore the original value once a reference to the variable was passed to a sub
+
+cpanrb/Dir-Flock/t/82-multi.t	DIFF	22	LOUD	HARNESS #5440 -- [harness] two processes race at one second (the test's own comment says so): run alone 4 times under PCL it gave perl's output each time
+
+cpanrb/Doit/t/exception_doit.t	DIFF	1	LOUD	NS:ns-caller-fidelity -- [listed; silent] anonymous subs that do not call `caller` have no frame, so a level count lands elsewhere
+
+cpanrb/Doit/t/open3.t	TIMEOUT	-	TIMEOUT	NS:ns-escaping-filehandle -- [listed; loud] open3 with a literal undef for the child's input: the parent's end of that pipe is never closed at its last reference, the child waits for its input for ever
+
+cpanrb/Fry-Shell/t/fry_error.t	DIFF	6	LOUD	NS:ns-builtin-override -- [listed; loud] a module's import installs CORE::GLOBAL::die and warn
+
+cpanrb/Fry-Shell/t/fry_lib.t	DIFF	3	LOUD	#6972 -- [new; loud] `use base` loads the parent before the `use lib` above it has run
+
+cpanrb/HTML-Tiny/t/040-lazy.t	DIFF	4	NOT-SUPPORTED	#6977 -- [new; loud] a method name read through a scalar reference is a dropped statement
+
+cpanrb/Hash-MultiValue/t/hash.t	DIFF	18	LOUD	NS:ns-args-aliasing -- [listed; silent] a callback changes $_[1] of a dereferenced element
+
+cpanrb/Hash-MultiValue/t/storable.t	DIFF	2	NOT-SUPPORTED	NS:ns-storable -- [listed; tidy] a STORABLE_freeze hook
+
+cpanrb/Hook-Queue/t/queue.t	DIFF	2	MODULE-MISSING	NS:ns-xs -- [listed; loud] core Devel::Peek is XS
+
+cpanrb/IO-Multiplex/t/110_ntest.t	DIFF	5	SILENT	#6973 -- [new; silent] an assignment to a ternary of hash elements stores nothing (behind it ns-args-aliasing: a bit vector set through $_[0])
+
+cpanrb/IO-Multiplex/t/110_test.t	DIFF	5	SILENT	#6973 -- [new; silent] an assignment to a ternary of hash elements stores nothing (behind it ns-args-aliasing: a bit vector set through $_[0])
+
+cpanrb/Lingua-Stem-Ru/t/original-tests.t	DIFF	1	LOUD	#6978 -- [new; silent] a qr object interpolated inside a bracketed class matches the wrong characters
+
+cpanrb/List-Prefixed/t/List-Prefixed_large.t	TIMEOUT	-	TIMEOUT	#6780 -- [open-key; loud] a parser that eats its 900,000-character text from the front with s/^...// copies the rest at every step (quadratic); perl itself takes 12 s for the file; in flight: s553b
+
+cpanrb/MARC-Record/t/10.camel.t	DIFF	8	LOUD	NS:ns-use-bytes -- [listed; loud] bytes::substr is absent (the listing says nothing calls it: #6984)
+
+cpanrb/MARC-Record/t/11.astring.t	DIFF	4	LOUD	NS:ns-use-bytes -- [listed; loud] bytes::substr is absent (the listing says nothing calls it: #6984)
+
+cpanrb/MARC-Record/t/20.clone.t	DIFF	4	LOUD	NS:ns-use-bytes -- [listed; loud] bytes::substr is absent (the listing says nothing calls it: #6984)
+
+cpanrb/MARC-Record/t/50.batch.t	DIFF	4	LOUD	NS:ns-use-bytes -- [listed; loud] bytes::substr is absent (the listing says nothing calls it: #6984)
+
+cpanrb/MARC-Record/t/60.insert.t	DIFF	5	LOUD	NS:ns-use-bytes -- [listed; loud] bytes::substr is absent (the listing says nothing calls it: #6984)
+
+cpanrb/MARC-Record/t/60.update.t	DIFF	4	LOUD	NS:ns-use-bytes -- [listed; loud] bytes::substr is absent (the listing says nothing calls it: #6984)
+
+cpanrb/MARC-Record/t/61.append.t	DIFF	5	LOUD	NS:ns-use-bytes -- [listed; loud] bytes::substr is absent (the listing says nothing calls it: #6984)
+
+cpanrb/MARC-Record/t/61.replace.t	DIFF	5	LOUD	NS:ns-use-bytes -- [listed; loud] bytes::substr is absent (the listing says nothing calls it: #6984)
+
+cpanrb/MARC-Record/t/62.before.t	DIFF	5	LOUD	NS:ns-use-bytes -- [listed; loud] bytes::substr is absent (the listing says nothing calls it: #6984)
+
+cpanrb/MARC-Record/t/63.after.t	DIFF	5	LOUD	NS:ns-use-bytes -- [listed; loud] bytes::substr is absent (the listing says nothing calls it: #6984)
+
+cpanrb/MARC-Record/t/66.grouped.t	DIFF	5	LOUD	NS:ns-use-bytes -- [listed; loud] bytes::substr is absent (the listing says nothing calls it: #6984)
+
+cpanrb/MARC-Record/t/75.warnings.t	DIFF	4	LOUD	NS:ns-use-bytes -- [listed; loud] bytes::substr is absent (the listing says nothing calls it: #6984)
+
+cpanrb/MARC-Record/t/80.alphatag.t	DIFF	26	LOUD	NS:ns-use-bytes -- [listed; loud] bytes::substr is absent (the listing says nothing calls it: #6984)
+
+cpanrb/MRO-Compat/t/10basic.t	DIFF	2	LOUD	NS:ns-mro -- [listed; loud] the depth-first default order and the mro API
+
+cpanrb/MRO-Compat/t/15pkg_gen.t	DIFF	2	LOUD	NS:ns-mro -- [listed; loud] the depth-first default order and the mro API
+
+cpanrb/MRO-Compat/t/20mros.t	DIFF	3	LOUD	NS:ns-mro -- [listed; loud] the depth-first default order and the mro API
+
+cpanrb/Math-EMA/t/001.t	DIFF	5	LOUD	#6979 -- [new; silent] an assignment to an :lvalue sub called as a method is lost without a word
+
+cpanrb/Perl-CodeMap/t/40-ppi.t	DIFF	1	SILENT	NS:ns-xs -- [listed; silent] the installed PPI needs Params::Util (XS), so the file skips itself where perl runs it
+
+cpanrb/Perl6-Export/t/1.t	DIFF	2	LOUD	NS:ns-source-filters -- [listed; loud] Filter::Simple
+
+cpanrb/PerlIO-via-LineNumber/t/LineNumber.t	DIFF	7	LOUD	#6980 -- [new; loud] open with a `:via(Package)` layer
+
+cpanrb/Shell-Command/t/shell_command.t	DIFF	3	LOUD	#3820 -- [open-key; loud] a module's BEGIN-time CORE::GLOBAL::exit does not reach a module compiled after it
+
+cpanrb/Sub-ScopeFinalizer/t/01-basic.t	DIFF	4	LOUD	NS:ns-destroy-gc -- [listed; silent] DESTROY at the end of the scope
+
+cpanrb/Sub-ScopeFinalizer/t/02-args.t	DIFF	4	LOUD	NS:ns-destroy-gc -- [listed; silent] DESTROY at the end of the scope
+
+cpanrb/Sub-ScopeFinalizer/t/03-disable.t	DIFF	4	LOUD	NS:ns-destroy-gc -- [listed; silent] DESTROY at the end of the scope
+
+cpanrb/Sub-SmartMatch/t/basic.t	DIFF	2	NOT-SUPPORTED	NS:ns-given-when -- [listed; tidy] given / when and ~~
+
+cpanrb/Template-Alloy/t/01_coverage.t	DIFF	8	EXHAUSTED	UNREDUCED #6372 -- [open-key; loud] the compile of one big sub of the template parser exhausts the heap
+
+cpanrb/Template-Alloy/t/10_tt_includes.t	DIFF	6	DROPPED	#6706 -- [open-key; loud] `my $c = local $v->{k} = $v->{k} || []` is refused; in flight: s552i
+
+cpanrb/Template-Alloy/t/11_tt_input_output.t	DIFF	5	EXHAUSTED	UNREDUCED #6372 -- [open-key; loud] the compile of one big sub of the template parser exhausts the heap
+
+cpanrb/Template-Alloy/t/30_velocity.t	DIFF	5	DROPPED	#6706 -- [open-key; loud] `my $c = local $v->{k} = $v->{k} || []` is refused; in flight: s552i
+
+cpanrb/Text-Levenshtein/t/24-ignore-diacritics.t	DIFF	2	MODULE-MISSING	NS:ns-xs -- [listed; tidy] core Unicode::Collate is XS
+
+cpanrb/Tie-Hash-Regex/t/cvs-2026-77781.t	DIFF	1	LOUD	#6974 -- [new; loud] core Attribute::Handlers: @UNIVERSAL::ISA is ignored by method lookup
+
+cpanrb/Tie-Hash-Regex/t/test.t	DIFF	1	NOT-SUPPORTED	NS:ns-variable-attributes -- [listed; loud] `my %h : Regex` (behind it #6974)
+
+cpanrb/Tie-Util/t/test.t	DIFF	1	LOUD	#6981 -- [new; loud] the compiler dies on a modifier `for` over the glob of the punctuation variable `}`
+
+cpanrb/Toolkit/t/00.load.t	DIFF	2	LOUD	NS:ns-source-filters -- [listed; loud] a source filter
+
+cpanrb/URI-Query-FromHash/t/00-export.t	DIFF	2	LOUD	#6694 -- [open-key; silent] the stash view lists no BEGIN key
+
+cpanrb/URI-Query-FromHash/t/01-basic.t	DIFF	2	LOUD	#6975 -- [new; silent] the `+` prototype character passes the hash's pairs, not a reference
+
+cpanrb/UTF2/t/000_encoding_UTF2.t	DIFF	1	LOUD	#5564 -- [open-key; loud] a branch-reset group `(?|...)`
+
+cpanrb/UTF2/t/000_use_UTF2.t	DIFF	1	LOUD	#5564 -- [open-key; loud] a branch-reset group `(?|...)`
+
+cpanrb/UTF2/t/015_utf8htm.t	DIFF	1	LOUD	#5564 -- [open-key; loud] a branch-reset group `(?|...)`
+
+cpanrb/UTF2/t/016_utf8htm.t	DIFF	1	LOUD	#5564 -- [open-key; loud] a branch-reset group `(?|...)`
+
+cpanrb/UTF2/t/017_utf8htm.t	DIFF	1	LOUD	#5564 -- [open-key; loud] a branch-reset group `(?|...)`
+
+cpanrb/UTF2/t/018_utf8htm.t	DIFF	1	LOUD	#5564 -- [open-key; loud] a branch-reset group `(?|...)`
+
+cpanrb/UTF2/t/019_utf8htm.t	DIFF	1	LOUD	#5564 -- [open-key; loud] a branch-reset group `(?|...)`
+
+cpanrb/UTF2/t/020_utf8htm.t	TIMEOUT	-	TIMEOUT	#5564 -- [open-key; loud] a branch-reset group `(?|...)`
+
+cpanrb/UTF2/t/021_utf8htm.t	DIFF	1	LOUD	#5564 -- [open-key; loud] a branch-reset group `(?|...)`
+
+cpanrb/UTF2/t/022_utf8htm.t	DIFF	1	LOUD	#5564 -- [open-key; loud] a branch-reset group `(?|...)`
+
+cpanrb/UTF2/t/109_jperlre.t	DIFF	1	LOUD	#5564 -- [open-key; loud] a branch-reset group `(?|...)`
+
+cpanrb/UTF2/t/196_sadahiro.t	DIFF	1	LOUD	#5564 -- [open-key; loud] a branch-reset group `(?|...)`
+
+cpanrb/UTF2/t/318_foldcase.t	DIFF	1	LOUD	#5564 -- [open-key; loud] a branch-reset group `(?|...)`
+
+cpanrb/UTF2/t/402_regexp_xx.t	DIFF	1	LOUD	#5564 -- [open-key; loud] a branch-reset group `(?|...)`
+
+cpanrb/ex-constant-vars/t/import.t	DIFF	1	LOUD	#6982 -- [new; loud] a `\$` prototype given a dereference passes the value, not a reference
+
+cpanrb/fewer/t/fewer.t	DIFF	1	LOUD	NS:ns-compile-hints -- [listed; silent] `less->of` reads the caller's compile hints
+
+cpanrb/lib-relative/t/lib_relative.t	DIFF	7	MODULE-MISSING	#5101 -- [open-key; silent] an import reached by `use` sees no file name in `caller`
+
+cpanrb/only/t/00config.t	RC	-	LOUD	#6983 -- [new; loud] a module's @EXPORT without `our` is not seen by the parse: a paren-less call flattens its anonymous hash
+
+cpanrb/perltugues/t/00-load.t	DIFF	2	LOUD	NS:ns-source-filters -- [listed; loud] a source filter
+

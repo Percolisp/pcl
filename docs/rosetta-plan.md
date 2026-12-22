@@ -1274,6 +1274,72 @@ List::MoreUtils 28, URI::Escape 26.
 11 expectations the manifest's).  The warm-up: 167 modules, each twice, 143 loaded, 24 failed (a record, nothing changed).
 ROSETTA on the same tree just before the run: 627 of 650, buckets 0.
 
+**THE ONE RUN** (2026-12-22 21:34-22:14, a bounded leg on a shared box, load 4.3-8.5, `~/pcl-agent-scratch/s553/cpanrb/run1`),
+exactly as printed:
+
+```
+CPAN-R2: 89 of 127 distributions identical to perl (70.1 %) -- 6fd36bf6 gen v2-20900
+files: 284 of 364
+drifted: 19 files of 9 distributions left F, 5 distributions (every file drifted) left N -- perl's own re-run moved; judged drifted, not run
+```
+
+The compiler and the runtime are those of MAIN-READY-155 (`51f0cc23`).  The three timeouts were run once more alone: **0 of the 3
+give perl's output** (Doit `open3.t` hangs; List-Prefixed `_large.t` is past the clock, perl itself takes 12 s; UTF2 `020`
+finishes and differs), so the number does not move.
+
+**The reading.**  The brief fixed it before the build: 70 % or more = the fixes CARRY to units nobody read, 55 % or less =
+each draw brings its own causes.  70.1 % is on the CARRY side by ONE distribution (88 of 127 is 69.3 %; the 95 % interval
+of 89 of 127 is 61.6-77.4 %).  Beside half A: 46.3 % at its first run, 77.8 % (105 of 135) at its last.
+
+**What the comparison with 46.3 % hides.**  Of half A's 73 failing distributions, 22 failed by ONE cause alone, #6140
+(PCL's Test::More wrote its comments to STDOUT), a property of the test layer that any distribution can meet, one
+fix for all of them.  Without it half A's first run is 85 of 136 (62.5 %).  Against that, 70.1 % is 7.6 points better and the two
+intervals overlap (54.1-70.2 and 61.6-77.4): this draw does not show that the fixes of the OTHER causes moved a fresh draw,
+nor that they did not.
+
+**The census: failing distributions by the origin of their first cause** (the first differing file in name order):
+
+| origin | CPAN-R2 (38) | half A's first census (73) | half A without the #6140 ones (41) |
+|---|---:|---:|---:|
+| open-key: a task open before the run | 6 (15.8 %) | 37 (50.7 %; #6140 32) | 5 (12.2 %) |
+| fixed-key: a closed task's symptom again | 1 (2.6 %) | 0 | 0 |
+| listed: docs/not-supported.md | 18 (47.4 %) | 19 (26.0 %) | 19 (46.3 %) |
+| new | 12 (31.6 %) | 15 (20.5 %) | 15 (36.6 %) |
+| harness | 1 (2.6 %) | 2 (2.7 %) | 2 (4.9 %) |
+
+The failing distributions are 38 of 127 = 29.9 % of the draw; half A's 41 were 30.1 % of its 136.  By FIRST cause the two
+draws look alike once #6140 is out: about half listed, a third new.  (41 counts the first cause only; 51 of half A's 73
+had some cause other than #6140.)
+
+**The causes** (`baselines/cpanrb-causes.tsv`; a distribution with several causes counts under each):
+
+| cause | class | dists | files | key | origin |
+|---|---|---:|---:|---|---|
+| core XS modules without a build (Encode::Unicode, Devel::Peek, Unicode::Collate; Params::Util behind PPI) | loud / silent | 4 | 4 | NS:ns-xs | listed |
+| source filters | loud | 3 | 3 | NS:ns-source-filters | listed |
+| a reference to the `my` of a `while` condition is one variable every round | silent | 2 | 2 | #6970 | fixed-key (#3374) |
+| `@UNIVERSAL::ISA` is ignored: core Attribute::Handlers is unusable | loud | 2 | 2 | #6974 | new; ORDINARY |
+| DESTROY at the last reference | silent | 2 | 4 | NS:ns-destroy-gc | listed |
+| a branch-reset group `(?|...)` | loud | 1 | 14 | #5564 | open-key |
+| `bytes::substr` is absent | loud | 1 | 13 | NS:ns-use-bytes, #6984 | listed, on a premise this refutes; ORDINARY |
+| a generated form over the 64k cap | loud | 1 | 3 | NS:ns-form-above-64k | listed |
+| the depth-first method order, the mro API | loud | 1 | 3 | NS:ns-mro | listed |
+| an assignment to a ternary of elements stores nothing | silent | 1 | 2 | #6973 | new; ORDINARY |
+| the compile of one big sub exhausts the heap | loud | 1 | 2 | UNREDUCED #6372 | open-key |
+| `local` of an element used as a value | loud | 1 | 2 | #6706 | open-key (s552i holds it) |
+| `use base` / `use parent` loads the parent before the `use lib` above it | loud | 1 | 1 | #6972 | new; ORDINARY |
+| a `\$` prototype given an element or a dereference passes the value | loud | 1 | 1 | #6982 | new; ORDINARY |
+| a parser that eats its text from the front is quadratic | loud (time) | 1 | 1 | #6780 | open-key (s553b holds it) |
+| `caller` in an import reached by `use` | silent | 1 | 1 | #5101 | open-key |
+| CORE::GLOBAL::exit and a module compiled later | loud | 1 | 1 | #3820 | open-key |
+| no BEGIN key in the stash view | silent | 1 | 1 | #6694 | open-key |
+| rare, one file each: #6971 (loud), #6975 (silent), #6976 (silent), #6977 (drop), #6978 (silent), #6979 (silent), #6980 (loud), #6981 (the compiler dies), #6983 (loud) | | 9 | 9 | | new; rare |
+| listed, one file each: ns-args-aliasing, ns-b, ns-builtin-override, ns-caller-fidelity, ns-compile-hints, ns-escaping-filehandle, ns-given-when, ns-sig, ns-storable, ns-variable-attributes | | 10 | 10 | | listed |
+| two processes race at one second (Dir-Flock: alone, 4 times of 4, it gives perl's output; the number stays as printed) | loud | 1 | 1 | HARNESS #5440 | harness |
+
+**What it says for the next fix batch**: only two unlisted causes break 2 distributions (#6970, #6974); the other ordinary
+ones (#6972 #6973 #6982 #6984) break one each.  There is no head like #6140 left in this kind.
+
 ## 10. The fourth kind: CPAN distributions whose whole dependency closure is pure Perl (s551f, 2026-12-13)
 
 Kind 3 measured the distributions that need NOTHING but core perl; 874 of its 1,500 walked (58 %) were refused as
