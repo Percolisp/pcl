@@ -18,8 +18,6 @@ symptom on `while (my @r = ...) { push @o, \@r }`), 1 harness.  Fifteen tasks fi
 #5101 (a plain `do` fails the same way), and `only`'s flattened hash needs BOTH a quoted key and an `@EXPORT` without `our`.
 A reproducer that differs is not the cause until its nearest right neighbour is probed.
 
-## Session s553x (Opus agent, 2026-12-22) -- the fifth kind, CPAN-X: kind 4's `xs-dep` candidates with nothing built, perl decides; stage 1 (the walk and the tables; the run not taken)
-
 ## Session s553x (Opus agent, 2026-12-22) -- the fifth kind, CPAN-X: kind 4's `xs-dep` candidates with nothing built, perl decides: 62 of 100, and the census
 
 **Tooling** (no change under `Pl/`, `cl/`, `lib/`, `vendor/`; no generation bump).  `--corpus cpanx` over the CPAN-D

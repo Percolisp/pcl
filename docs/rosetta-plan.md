@@ -1995,7 +1995,8 @@ were NOT put through it, which departs from the brief's "the reducer first".
 **No first cause is a `fixed-key`.**  By origin: `new` 12 causes, 37 files, 14 distributions; `open-key` 14 causes,
 38 files, 20 distributions (four of the causes, 13 files, are in the brief of s553e, in flight); `listed` 5 and 5;
 `harness` 2 causes, 4 files.  Filed without a row: #6994 (`{ %ENV }` holds nothing: silent, ordinary) and #7004
-(rare), both found by a probe.
+(rare), both found by a probe.  Three of the twelve were filed the same evening by s553d from CPAN-R2, found
+independently: #6991 = #6973, #6996 = #6974, #6997 = #6977 (one fix each; the CPAN-X rows keep this census's numbers).
 
 ### 11f. What the fifth kind says
 
@@ -2005,6 +2006,8 @@ were NOT put through it, which departs from the brief's "the reducer first".
   The rest are ordinary compiler and runtime causes, of the same sort as kinds 3 and 4.
 - **The tail is flat.**  No cause breaks more than 3 distributions, and 23 of the 33 keys break one.  Fixing the
   largest open one moves at most 2 distributions by itself.
+- **Two samples drawn by different rules met the same causes**: 3 of the 12 new ones were found the same evening on
+  CPAN-R2 (11e), so #6996 breaks distributions in both.
 - **No differing FILE is silent, but three of the new causes are silent wrongs of ordinary code** (#6991, #6992, #6993):
   here each was made loud by something downstream.  #6992 is the widest: DateTime 1.68 does not load on it.
 - **What it says about the wall** (11b): of the 193 candidates perl could judge, 100 need no compiled code for a test
