@@ -1,4 +1,4 @@
-# Where we are (s553, task #6880): the evidence
+# Where we are (s553, task #6880)
 
 Taken 2026-12-22 on `8b9794fa`; the code is MAIN-READY-154 `250e4569`, generation v2-20700.
 The tables are printed by `tools/where-we-are.pl TABLE --md`; its header lists the sub-commands.  A number
@@ -8,19 +8,137 @@ says how its rows were decided.
 
 ## The answers
 
-(the reviewing session writes this)
+Written by the reviewing session on 2026-12-22 (main = MAIN-READY-155).  Each answer names the table below it rests on;
+"(c)" and the like are the evidence sections of Q1 / Q2.  Nothing here was measured again.
+
+**Q1. Can it be made to work?  For single programs it works today; for "CPAN" as a whole it cannot, as the project
+stands.**
+- A script drawn by a fixed rule gives perl's output byte for byte in **96.5 to 97.5 %** of the draws (Rosetta 627 of
+  650, PWC-A 457 of 472, PWC-IN 236 of 242).  Of the 41 that fail, 36 fail only for a reason that is listed as not
+  supported; fixing every open task would add 0.3 to 1.1 points (c).  The work on scripts is done to within its list.
+- The fixes carried once to scripts they were not made from: PWC-IN was drawn after PWC-A had been worked, and its
+  FIRST run gave 95.0 %, where PWC-A's first run had given 81.8 % (a).
+- The bug flow splits in two.  For ORDINARY code 0.42 bugs are found per bug fixed, and the open count fell from 81
+  to 5 in six weeks (7 today: two were filed this session).  For RARE spellings 5.31 are found per one fixed and the
+  list went from 21 to 134 (b).  So the first converges and the second never will; the second is a list of known
+  differences, not a queue, and the open-task count (761 to 1,008) grows with it and measures nothing else.
+
+**Q2. Will a user be able to EXPECT a CPAN module to work?  Not "a CPAN module".  A module from a stated, tested
+part of CPAN: probably, and the first number that would show it is being taken now.**
+- Today: a distribution that needs only core perl passes all its own tests in 77.8 % of the draws (CPAN-R), one with
+  a pure-Perl dependency closure in 52.1 % (CPAN-D).  Both figures are of the units the fixes were read from.
+- The wall is XS, and it is larger than the bug tail.  Of the 3,249 distributions that got a verdict among 4,000
+  names walked in random order (`docs/rosetta-plan.md` 10b): 14.1 % need only core perl, 13.7 % have a pure-Perl
+  closure, **56.4 % reach an XS distribution through a runtime, build or test requirement, 9.8 % are XS themselves**,
+  5.9 % could not be decided.  The two samples describe the first 28 %.  Read over all of it, a random distribution
+  works today in about **18 %** of the draws (0.141 x 77.8 + 0.137 x 52.1), and in about **25 %** with every open
+  task fixed; a plain-Perl twin for every XS dependency that has one adds at most 6 points (d).  "Reaches XS" is an
+  upper bound on the wall (a test-only requirement counts, and so does a C file beside a working fallback), so 18 %
+  is a lower bound; nothing measured says by how much.
+- Inside the 28 % the ceiling is about 88 to 90 % (every task key fixed, nothing behind it; the rest is listed) (c).
+  The distance for CPAN-D is 36 distributions on 38 causes, 30 of which hold ONE distribution: from here a fix moves
+  one distribution, if nothing stands behind it.  What stands behind is the open question: per cause that left
+  CPAN-D's table 1.43 new ones entered it (on 7 causes), against 0.43 in CPAN-R (on 30).  At 0.43 the 85 % mark is
+  about sixteen fix batches away, four sessions; at 1.43 it is never reached.  Seven causes cannot tell the two apart.
+- **CONVERGES / PLATEAUS / DIVERGES is not decidable from these tables** (e).  The measurement that decides it for
+  kind 3 was launched with this review: `CPAN-R2`, the first run of 150 distributions of the reserved half, by the
+  same rule, on MAIN-READY-155's code (batch s553d; the thresholds are fixed in its brief before the run: 70 % or
+  more = the fixes carry, 55 % or less = each draw pays again).  Its number is added here when it lands.
+
+**Q3. Will it be faster than perl?  For computing loops it is, by 2.4x to 5x.  As a general claim, no.**
+- 31 of 77 bench rows (40 %) are faster than perl and 51 (66 %) within 1.5x, start-up left out.  Numeric and call-heavy
+  loops run at 0.19 to 0.42 of perl's time; text work at 1.35x to 2x; object code at 3.7x to 7.6x; `pack` at 125x.
+- In ABSOLUTE time, which is the target, three things outweigh the ratios.  Start-up: 40 ms against perl's 2 ms, so
+  a small program is at a median of 10x perl with 56 % of its time in start-up.  The first run of a program after
+  an edit: 17 s for 2,000 lines, 19 s for a program that loads Moo, where perl needs under a second.  Compiling at
+  run time: 29 % of the CPAN board's run phase, which stands at 4.2x perl.
+- What is a lever and what is the host: the object-code gap has a measured lever (a method cache for inherited
+  methods: 1.3x to 1.7x, a decision that is open since s534); the regex engine is NOT the lever it was taken for
+  (PCRE2 with its JIT gave 0.88 to 0.97 of today's time); the first run has measured levers for about half of it
+  (#2420: 84.8 to 37.3 s over the everyday programs) and no design for the rest; start-up has 30 of its 40 ms in our
+  own launcher.  Three bounds have never been measured (numeric-range facts, code size, the fasl build's retention).
+- Not measurable today: the share of ordinary programs that run faster than perl on main (the two whole-program
+  measurements are of 2026-09-27), and memory over a population.
+
+**Q4. Another target, such as JavaScript?  No: it would not remove what fails, and it would cost the runtime again.**
+- What fails is not the host's.  The causes in CPAN-D's table are Perl semantics and front-end facts (a method call
+  that loads a class, `can` with a qualified name, `next::method`, a `local` form); the walls are XS, `DESTROY`
+  timing and what a static parse cannot know, and JavaScript has every one of them.  Not one failing unit has been
+  attributed to Common Lisp as a host; that marking was not done (Q4, "not measurable").
+- What carries over is the front end: 38.8 % of three months' closed tasks, 64,800 lines.  What is paid again is
+  the runtime: 35.2 % of the tasks (266 in three months) and 51,600 lines, written again in one module, with the
+  regex engine as "the single largest item" and no answer yet for `eval STRING` in a browser.
+- What JavaScript would give is real but is not compatibility: no 17-second first run, a place to run (a browser,
+  npm), and a second reader of the intermediate code.  Only the last bears on these five questions (Q5).
+
+**Q5. A working compiler from Perl to an intermediate code?  Nearly, and not yet: today it emits Common Lisp with
+good names.**
+- What holds: the data form was printed for all 705 programs of three populations; 337 of 345 conformance cases pass;
+  the vocabulary is 788 exported names in 56 families, and a backend's kernel is specified as 100 host names.
+- What does not: a piece of Lisp CODE as text is still inside the data form of 50.8 % of the everyday programs, 75.6 %
+  of PWC-A and 95.5 % of perl-tests; control structure is the host's (`block`, `let`, `tagbody`, `catch`, `lambda`:
+  55 plain host names in head position, 13,614 occurrences); 17.9 % of the occurrences of a runtime name are
+  defined by their Lisp expansion and 48.5 % have no meaning row of their own; and nothing but PCL's own target has
+  ever consumed it.
+- The definition that can be tested, proposed: (1) no Lisp text in the data form of any sample program; (2) every
+  head-position name is an IR name with a meaning row or one of the 100 kernel names; (3) a second consumer, written
+  without reading the Lisp runtime's source, passes a stated share of `ir-conform`'s cases.  Today (1) holds for
+  38 of 345 cases, (2) is not checked by any tool, (3) is 0.
+- Its cost is known only in part: the text seam is 649 statements (1,058 at s526), 503 of them `use`, `no`, `BEGIN`
+  and `END`; the second consumer's size is not estimated anywhere.
 
 ## The options
 
-(the reviewing session writes this)
+| option | what it costs | what it gives up | what the evidence says |
+|---|---|---|---|
+| **1. Continue as now** (samples by kind, fix the head, "CPAN" as the goal) | nothing new | nothing, on paper | works for scripts (done to within the list); for CPAN it works on 28 % of the distributions and the goal as worded is behind the XS wall for the other two thirds |
+| **2. Narrow the promise**: scripts, and pure-Perl distributions whose closure is pure Perl or shimmed; XS named as out | a rewrite of what `docs/supported-subset.md` and the README promise; the samples already measure exactly this | the sentence "run real CPAN modules" without a qualifier | it is what the numbers support today; inside it "expect" has a ceiling near 90 % and a distance that CPAN-R2 will size |
+| **3. Change what is steered by** | one tool line and a habit | EVERYDAY as the headline: it has not moved for 54 merges and 5 of its 6 failures are listed | the number that says something is the FIRST run of an unread draw of a kind; a worked sample's score describes that sample |
+| **4. Take the XS wall on** | (a) one measurement: the closure walk with the shims and plain-Perl twins counted as "not XS", then a run of what it admits (one batch); (b) after it, either a twin-and-shim programme sized by the culprit table (Clone is done; Params-Util, List-MoreUtils, DateTime, Package-Stash have twins; HTML-Parser, Moose, Net-SSLeay, IO-Tty, XML-Parser do not) or the parked bridge `pclxs` | agent time from the fix batches; (b) is large and unsized | the only option that moves the 56 %; (a) is cheap and says how much of it is real |
+| **5. A second target** (JavaScript) | the runtime again: 51,600 lines, the regex engine, a third of all compatibility work | half the effort for the first target, for years | removes none of today's failures; gives the first-run time and a place to run |
+| **6. The intermediate code as the product** | the text seam (649 statements; `docs/codegen-review-s526.md` C2 to C7 are open), a head-position checker, a second consumer of unknown size | time from compatibility; it fixes no failing program | makes Q4 answerable later and is target B; worth nothing to a user of PCL until a second consumer exists |
+| **7. Stop** | -- | a compiler that runs 97 % of drawn scripts and is faster than perl on compute loops | not supported by Q1; supported only if the goal is "CPAN, whole" and option 4 is refused |
 
 ## Recommendation
 
-(the reviewing session writes this)
+1. **Narrow the promise (option 2) and say the XS wall out loud.**  The project has reached its goal for single
+   programs and for a quarter of CPAN's distributions it is at 52 to 78 %; for the other two thirds the obstacle is
+   not a bug list.  A promise worded for what is measured can be kept; the present wording cannot.
+2. **Steer by first runs of unread draws (option 3).**  Keep EVERYDAY as a regression guard.  One fresh draw per
+   kind per two sessions, thresholds written before the run; CPAN-R2 is the first.
+3. **Take measurement (a) of option 4 next**, as one batch, before any decision about `pclxs`: it turns "77.5 % reach
+   XS" from an upper bound into a number, and it names the ten twins that would open the most distributions.
+4. **Keep fixing CPAN-D's head while its table is concentrated, and stop when it is not.**  Five causes hold 31 % of
+   its failing distributions and are in two batches in flight (s552h, s552i).  After their run the table is read
+   again: if the uncovering rate stays above 1 on twenty or more causes, the kind is paused and the time goes to
+   option 4.
+5. **Speed: claim what is measured, and work on absolute time.**  "Faster than perl on computing loops, within 2x on
+   text, slower on objects and on start-up."  The work with a measured size: the method cache (the open decision of
+   s534), the first run (#2420 and the code generator's scaling fixes already asked about), the launcher (#2422).
+   No regex-engine change.
+6. **No second target now.**  The intermediate code gets ONE bounded step when a slot is free: the head-position
+   checker of Q5's point (2), a tool and no code change, so that "how far from an IR" is a number at every merge.
+   The text seam and a second consumer wait for a decision (D6).
 
 ## The decisions for the owner
 
-(the reviewing session writes this)
+Each can be answered in a line.  My default is the first choice; none blocks the batches in flight.
+
+- **D1. The promise.**  Reword it to "Perl programs, and pure-Perl CPAN distributions whose dependencies are pure
+  Perl or shimmed", with XS stated as outside?  (yes / keep "CPAN" / other wording)
+- **D2. What "expect" means.**  85 % on the FIRST run of an unread draw of pure-Perl distributions with their
+  closure, as the mark at which the README may say "expect it to work"?  (85 / 90 / another number)
+- **D3. The XS wall.**  Take the one measurement (the closure walk with shims and twins admitted) as the next batch
+  after those in flight, and decide twins-or-bridge on its number?  (yes / leave XS out for good / reopen `pclxs` now)
+- **D4. The steering number.**  Replace EVERYDAY as the headline by the first-run rates of fresh draws, EVERYDAY
+  staying a guard?  (yes / keep)
+- **D5. Speed.**  Accept the speed claim of recommendation 5 as the public one, and release the method cache
+  (#4523 to #4525) as a batch?  (yes / claim only / hold)
+- **D6. The intermediate code.**  After the checker: schedule the text seam's removal (several batches, no user-visible
+  gain) now, after exit criterion 1, or not at all?  (after criterion 1 / now / not at all)
+- **D7. A second target.**  Closed as "not now", to be reopened only by D6's second consumer?  (yes / keep it open)
+- **D8. Stopping.**  Nothing measured argues for it under D1.  Under "CPAN, whole" with D3 refused it would be the
+  honest reading.  (continue / stop)
 
 ---
 

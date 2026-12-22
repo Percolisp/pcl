@@ -11,6 +11,16 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s553 (2026-12-22, the reviewing session) -- where we are (#6880); the fresh draw; the queue's wait; what a recorded run calls dirty
+
+- **IS THE PROJECT REACHABLE (#6880): `docs/where-we-are-s553.md`, the answers page first.**  Scripts: done to within the list (96.5 to 97.5 %; 36 of 41 failing draws are listed).  "CPAN" as a whole: no -- 56.4 % of the distributions with a verdict reach XS in their closure and 9.8 % are XS; the two CPAN samples describe 28 %.  Faster than perl: on computing loops only.  A second target: no (it removes no failure and costs the runtime again).  An intermediate code: nearly, three measured gaps.  EIGHT DECISIONS are the owner's (D1 .. D8 there); until they are answered the work goes on as before.
+- **The thresholds of a fresh draw are written in its brief BEFORE its run** (`s553/s553d-prompt.md`: 70 % or more = the fixes carry, 55 % or less = each draw pays again, between = by the origin of the causes).  CPAN-R2 walks B1 (first hex digit 8 .. b) of kind 3's order on kind 3's own frame; B2 (c .. f) stays reserved.  A distribution a CPAN-D closure loaded is refused by name (`seen-as-dep`).
+- **A recorded run does not call the tree dirty for a task or memory file** (`tools/everyday-smoke.pl` `git_state`; #6587 closed): they are records agents write at any moment, never an input.
+- **The queue's exclusive leg waits five minutes for a quiet box, not twenty** (`~/pcl-agent-scratch/s513/heavy.sh`; the old script kept as `heavy.sh.four-slot-s552`).  An agent queues an exclusive leg only when its brief asks for it, back to back near its end; a timing compare is ONE leg that runs both sides.
+- **The execution model is "the current Opus as pinned by the launcher"** (today `claude-opus-5-6`; the owner, 2026-12-22).  A brief that names an older id is read that way.
+- **#6802 (`die-exit-status-01.t` row 34) is NOT random**: it is a function of the core image and of the work directory's path length ("Control stack exhausted while pseudo-atomic"); the s552 log's "15 of 15" described one directory.
+- **Rulings in the scaling fix briefs**: the scanner cache is emptied at a cap taken from the population (#6791; a two-generation table only if a storm at cap + 1 is real); `substr` readers take the box through a compiler macro, no displaced view (#6789 shape (ii)); #6781's lazy snapshot stays only if the call rows hold within 1 %.
+
 ## s552 (2026-12-19, the reviewing session) -- three at a time counts reviews; the code generator is decided with the owner; two reviews, not one; what the soak cannot see
 
 - **three agents at a time / reviews count / no relaunch**: the number the owner names for a session counts EVERY agent, review agents included; a place is filled only to keep that number. → `s552/PAUSE-s552.md`.

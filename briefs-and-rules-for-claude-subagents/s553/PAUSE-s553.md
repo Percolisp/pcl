@@ -77,3 +77,23 @@
     first run 244 vs 225 it/s, warm 166 vs 197 under load 10-19 -- the tree is not slower than its base; the
     quiet-box measurement stays owed (its move-aside step never worked: a glob over 291,770 cache entries).
 * LAUNCHED 19:21: **s553a** and **s553b** (new worktrees, base `51f0cc23`); s552h and s552i told "main is now".
+
+## 19:45 .. 20:30 -- MAIN-READY-155's records, s553w merged, the review written, s553d launched
+
+- **-155 (s552e)**: the merge gate on main `Files=382, Tests=13180`, `Result: PASS`; ROSETTA 627 of 650; EVERYDAY 116 of
+  122 twice.  The Rosetta history row was lost twice to a "dirty" tree (my notes file, then agents' task files) and is in
+  now (`e05fb8b7`), after `tools/everyday-smoke.pl` `git_state` stopped counting `dot-claude-in-home-dir/` (#6587
+  closed; tools tests 586 rows PASS).  Records `6dcd07c7`, pushed.  s552e's worktree archived
+  (`wt-archive/s552e-agent-a9fea2894e0e5c509/`, 408 MB) and removed.
+- **s553w merged without a number** (`f98c7bfc`; tools + docs + baselines only: six guard files 108 rows PASS on main;
+  the full gate comes with -156).  The judgement half of `docs/where-we-are-s553.md` is mine and is written: answers,
+  seven options, a recommendation, EIGHT decisions for the owner (D1 .. D8).  The population split behind "18 % of
+  all distributions" is computed from `docs/rosetta-plan.md` 10b's counts (3,249 with a verdict of 4,000 walked).
+- **s553d launched** (the fresh draw of kind 3, CPAN-R2; `s553/s553d-prompt.md`; task IDs 6970-6989; ONE exclusive leg,
+  its run; on -155's code, no rebase before the run).  Thresholds fixed in the brief.  Five agents on the box now:
+  s552h (at `bars2`), s552i, s553a, s553b, s553d.
+- **The triage count reads 7 ordinary**: s553b filed #6920 (`push @r, eval { die }` leaves an undef) and #6921
+  (`sprintf("%s", $aref)` spreads the array).  Both are to be read at its report: found, or made?
+- **STILL WITH THE OWNER**: the code generator's small fixes as one batch (the draft
+  `s553c`: #6785 #6782 #6720 #6593 #6762 (i)) -- asked, not answered; nothing launched.
+- CLAUDE.md is at 39,801 of 40,000 bytes: -156's "Test Status" edit needs a trim first.

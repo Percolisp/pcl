@@ -529,11 +529,11 @@ of every entry (what it found, what it ruled) is in
 **Product, scope, plans**
 - `supported-subset.md` — THE FROZEN TARGET (USER s543; a draft): what PCL promises, IN / OUT, the exit
   criteria, the triage rule.  A brief names IN tasks only; read it before writing one.
-- `rosetta-plan.md` — THE HELD-OUT SAMPLE (USER s543: the next session's main work): the corpus, the number
-  (547 of 652 on -110), the census -> causes -> fix batches, the fresh sample, kind 2 and the reducer (8), kind 3 (9), kind 4 (10).  Read it before a sample brief.
+- `rosetta-plan.md` — THE SAMPLES BY KIND: the corpus, the census -> causes -> fix batches, kind 2 (8), kind 3 (9), kind 4 (10).  Read it before a sample brief.
 - `method-review-s545.md`, `method-review-s550.md` — HOW WE WORK (USER s545): bugs come by KIND of program; sample, census, fix the head; s550: where it stops.  Read before planning.
 - `not-supported.md` — deliberate non-support (stable `ns-` ids).
 - `local-known-differences.md` — `local`: nine rare differing forms by example; LISTED, not ported (USER s544).
+- `where-we-are-s553.md` — IS THE PROJECT REACHABLE (#6880): five answers with numbers, the XS wall, the options.
 - `production-readiness-review-s513.md` — before quoting a production date.
 - `todo-features.md`, `v2-endgame-plan.md`, `MOO_MOOSE_DESIGN.md`,
   `js-target-plan.md`, `c-target-notes.md`.
