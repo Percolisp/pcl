@@ -6710,21 +6710,6 @@ one family (the s545 ruling on rare findings), not fixed:
   reports its inner rows as real rows.  Only Test-Simple's own suite uses them
   in the corpora (#6260).
 
-<a id="ns-no-module-unimport"></a>
-## `no MODULE` for a module that is not a pragma does nothing (s545b, listed)
-
-perl's `no M LIST;` is `BEGIN { require M; M->unimport(LIST) }`.  PCL drops
-the statement for every module that is not one of its pragmas: `M` is not
-loaded and `M->unimport` is not called.  Probed 5.40.3: a module whose
-`unimport` prints `unimport` prints it under perl, nothing under PCL.  Rare in
-the corpora when it was listed (no `no Moose;` / `no Moo;` / `no MODULE` line in
-the board's dists or the Rosetta corpus); since s548e the board holds Moo's own
-suite, whose `t/no-moo.t` says `no Moo;` / `no Moo::Role;` (5 rows keyed here,
-#5602) -- `no Moose;` is the idiom Moose's manual teaches (Moo's own POD does
-not), so the frequency is the owner's to re-read.  The pragmas (`no strict`, `no warnings`, `no
-feature`, ...) and `no lib` have their own paths and are not this entry
-(`no overload OP` is #1569).
-
 <a id="ns-test2"></a>
 ## Test2::V0 and perl's Test2 stack: what differs (s545b, listed)
 

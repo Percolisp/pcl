@@ -47,7 +47,7 @@ either way.
 |---|---|---|
 | NS:ns-caller-fidelity (#1360, #5101) | croak locations from eval-defined subs and from a BEGIN body: croak-locations.t names the test's own line or its helper's instead of the eval text's `#line` file (15 rows, 14 of them new since s550b let the file run past row 3; isa-interfere.t 1) | 16 |
 | NS:ns-destroy-gc (#2370) | `DEMOLISH` runs at exit, not at scope exit or `undef $obj` | 7 |
-| NS:ns-no-module-unimport (#5602) | `no Moo;` / `no Moo::Role;` / `no Moo::sification;` do nothing (croak-locations.t stops after row 26 on the last) | 7 |
+| ~~NS:ns-no-module-unimport (#5602)~~ FIXED s552i (#6842) | `no Moo;` / `no Moo::Role;` / `no Moo::sification;` run the unimport | 0 |
 | NS:ns-weaken-no-free | `weak_ref` attributes never turn undef (no reference counts) | 6 |
 | ~~#6306 (NS:ns-eval-multi-package)~~ FIXED s551e | curried delegation (`handles => { n => [m => @args] }`) and `do FILE` of a two-package file compile: accessor-handles.t 14 of 14; accessor-weaken-pre-5_8_3.t runs its `do`'d file (accessor-weaken.t's own 7 rows) and then dies on done_testing's undef (NS:ns-tap-layer-rare) | 0 (1 *ABORT*) |
 | NS:ns-strict-refs | the compile-time half of `strict subs`: a broken module's bareword compiles, so loading it does not die | 2 |
