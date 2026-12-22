@@ -4,3 +4,4 @@
 # took out), `by-area` is `files=f/F drifted=K/E M=m/Nm O=o/No` (M: the closure holds Moo, a column of this kind, not a
 # stratum of its draw).  ROW 1 IS THE ONE RUN: the sample measured once, before anyone had looked at a differing file.
 # date	sha	gen	same	total	by-area
+2026-12-22T20:30:27Z	54fda568	v2-20900	62	100	files=170/254 drifted=1/0 M=5/10 O=57/90
