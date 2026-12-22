@@ -1,0 +1,6 @@
+# cpanx-history.tsv -- one row per whole-sample run of the fifth kind, CPAN distributions whose closure reaches XS,
+# nothing built (CPAN-X: `tools/rosetta-corpus --corpus cpanx run --record`; docs/rosetta-plan.md section 11; s553x).
+# The columns are baselines/cpand-history.tsv's: `same` and `total` count distributions (less those the run's DRIFT PASS
+# took out), `by-area` is `files=f/F drifted=K/E M=m/Nm O=o/No` (M: the closure holds Moo, a column of this kind, not a
+# stratum of its draw).  ROW 1 IS THE ONE RUN: the sample measured once, before anyone had looked at a differing file.
+# date	sha	gen	same	total	by-area

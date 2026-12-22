@@ -18,6 +18,19 @@ symptom on `while (my @r = ...) { push @o, \@r }`), 1 harness.  Fifteen tasks fi
 #5101 (a plain `do` fails the same way), and `only`'s flattened hash needs BOTH a quoted key and an `@EXPORT` without `our`.
 A reproducer that differs is not the cause until its nearest right neighbour is probed.
 
+## Session s553x (Opus agent, 2026-12-22) -- the fifth kind, CPAN-X: kind 4's `xs-dep` candidates with nothing built, perl decides; stage 1 (the walk and the tables; the run not taken)
+
+**Tooling** (no change under `Pl/`, `cl/`, `lib/`, `vendor/`; no generation bump).  `--corpus cpanx` over the CPAN-D
+recipe with another refusal list (`@PCLDistPrereq::UNBUILT_REFUSALS`); `--hide-compiled` (PCLConfine, pcl-confined, the
+everyday runner's perl modes); the runner's `--refused-stderr` and `--perl-env`; `rosetta-corpus switched`;
+`tools/cpanx-wall.pl`, the tables.  Rows in `tools/t/rosetta-corpus.t` and `tools/t/dist-prereq.t`.
+
+**The walk**: 474 candidates to 100 admitted (255 files), nothing fetched.  admitted 100, needs-xs 51 (1 admitted with
+the modules' own plain-Perl switches; 12 stopped only by Clone, which PCL ships), skip-all 29, perl-fails-other 12,
+nondeterministic 1; undecided 281, 206 of them `needs-build`.  Two caveats of the rule are measured in
+`docs/rosetta-plan.md` 11b: 41 of the 100 are admitted by files that name none of the distribution's modules, and 27
+of the 51 miss a `.pm` a root-layout distribution keeps outside `lib/`.  Filed: #6990 (tooling).
+
 ## Session s552 (the reviewing session, 2026-12-18 23:50 .. 2026-12-19 ~23:15, started from `s551/resume-after-stop.md`; ended on the owner's word with three agents stopped at a clean point) -- eight batches merged (MAIN-READY-148 .. -154 and two scaling reviews without a number); the owner's question "what blows up large files" became the three SCALING REVIEWS; the code generator is decided with the owner; #6880, the review of whether the project is reachable, ordered
 
 **Merged.**  -148 s551d, -149 s551c (the server passes the soak), -150 s552a (`pcl --ask-perl-about-imports`),

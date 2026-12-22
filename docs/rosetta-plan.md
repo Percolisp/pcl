@@ -1799,3 +1799,113 @@ the batch, v2-20700; `scratch/s552d/excl/cpand.log`): `CPAN-D: 49 of 94 distribu
   family; the test shows only "Attempt to reload Types/Common.pm").  The row is keyed #6710.  App-supertouch
   00_diag.t was a TIMEOUT and is identical in two one-file runs.  Mooish-Base fell in the run, so the distribution
   count did not move; on warm runs it is 50 of 94, files 232.
+
+## 11. The fifth kind: distributions whose closure reaches XS, nothing built (s553x, 2026-12-22)
+
+Kind 4 refused 1,833 of its 2,470 candidates (74 %) as `xs-dep`: a distribution of the closure holds a C file.  That
+says what a closure CONTAINS, not what its code NEEDS: many XS distributions carry a plain-Perl half, and many are
+required and never used.  **The fifth kind (`cpanx`, CPAN-X) asks perl**: the same closures are unpacked, NOTHING IS
+BUILT, and a candidate counts when perl passes its tests without one compiled module beside its own core.
+
+### 11a. The rule (fixed in `briefs-and-rules-for-claude-subagents/s553/s553x-prompt.md` before the walk), as applied
+
+1. **The candidates** are the positions kind 4's journal gives `xs-dep`, in kind 4's order, from its kept tarballs (each
+   sha256 checked).  Half A only; a half-B dependency is marked `seen-as-dep` as in 10a.
+2. **`xs-dep` is not a refusal**: an XS distribution's `lib/` goes on `@INC` by THE ONE @INC RULE, unbuilt, and the
+   manifest's `# closure:` line names it (`xs-unbuilt:`).  Still refused, the first that applies: `unresolved`,
+   `dep-fetch`, `dep-unpack`, `inline` (the closure requires an `Inline` module), `perl-source` (a module the index
+   gives to perl itself), `needs-build`, `no-meta`, `too-large`, `perl-version` (`@PCLDistPrereq::UNBUILT_REFUSALS`).
+   RULED: `needs-build` is not asked of an XS distribution (it puts on `@INC` what it has); a staging of root-layout
+   distributions is not built (#6990).
+3. **perl decides**: kind 4's admission as written (10a 7).  One admitted file admits the candidate.  When every file is
+   refused and the refusal is `perl-fails`, the FIRST failing file's STDERR is read: a loadable object, a loader error or
+   a missing `.pm` of an `xs-unbuilt` distribution is `needs-xs`, anything else `perl-fails-other`.
+4. **The admission's perl sees no compiled module beside its core.**  This box has eight installed (Clone,
+   Params::Util, B::COW, Cpanel::JSON::XS, Template::Stash::XS, Devel::NYTProf, Class::XSAccessor, Test::LeakTrace),
+   all in one directory; `PCLConfine::compiled_inc_dirs` finds every `@INC` directory with a non-core `auto/**.so` and
+   the confinement mounts an empty directory over it (`--hide-compiled`; admission, drift pass, the reducer's perl).
+   The controls: the unpacked Clone alone fails (`Can't locate loadable object for module Clone`); the unpacked
+   Params-Util fails without its switch and prints `ok` with `PERL_PARAMS_UTIL_PP=1`.  PCL's side is not hidden and
+   cannot admit falsely: PCL loads no shared object of perl's (a confined `require Clone` through PCL loads PCL's own
+   `lib/Clone.pm`), and the transpiler's own Clone / Params::Util are the compiler's, not the program's.
+5. **The sample**: the first 100 admitted, at most two per author directory over all, or all admitted among the first 600
+   candidates; at most 20 files a distribution.  M (the closure holds Moo) is a column, not a stratum.
+6. **PCL's side is PCL as it ships**, its `lib/` shims winning where they do today.
+7. **A second, perl-only pass** (`tools/rosetta-corpus --corpus cpanx switched`; ruled): the `needs-xs` candidates once
+   more with 47 environment switches set, each one a variable a module's own code reads to select its plain-Perl half
+   (`baselines/cpanx-switches.tsv`, with file and line, committed before the walk).  Never in the corpus, never in a run.
+
+The tables below are `tools/cpanx-wall.pl`'s, from the walk's journals.
+
+### 11b. THE WALL (perl only, before any PCL run)
+
+The walk ended at the sample size: 100 admitted (255 files, 91 authors, M 10) after **474** of the 1,833 candidates, no
+tarball fetched.  **193** of the 474 reached perl; the share is given of both.  The error is one binomial standard error.
+
+| of the candidates walked | n | of 474 walked | of 193 decided | projected on 1,833 |
+|---|---:|---:|---:|---:|
+| **admitted** (perl passes a test file with nothing compiled) | 100 | 21.1 % +- 1.9 | 51.8 % +- 3.6 | 387 +- 34 |
+| **needs-xs** | 51 | 10.8 % +- 1.4 | 26.4 % +- 3.2 | 197 +- 26 |
+| ... admitted with the switches | 1 | | | |
+| ... still needs-xs with them | 50 | | | |
+| ... every named culprit has a PCL shim (static; no perl oracle, not run) | 12 | | | |
+| skip-all (no file passes, most print a `1..0` plan) | 29 | 6.1 % +- 1.1 | 15.0 % +- 2.6 | 112 +- 20 |
+| perl-fails-other | 12 | 2.5 % +- 0.7 | 6.2 % +- 1.7 | 46 +- 13 |
+| nondeterministic | 1 | 0.2 % | 0.5 % | 4 +- 4 |
+| *undecided:* **needs-build** | 206 | 43.5 % +- 2.3 | | 797 +- 42 |
+| *undecided:* too-large | 53 | 11.2 % +- 1.4 | | 205 +- 27 |
+| *undecided:* no-meta 9, inline 8, author-cap 3, perl-version 2 | 22 | 4.6 % | | |
+
+**The refused part is UNDECIDED, not "not XS"**: 281 of the 474 (59 %) never reach perl, most of them for a
+dependency's layout.
+
+**"Admitted" is an upper reading.**  One passing file admits, and a passing file need not load the distribution: in 41
+of the 100 no admitted file names a module of the distribution (a static scan: POD, boilerplate and version checks), and
+30 of those 41 have another file that fails on compiled code.  By the rule they are admitted.  Counting by what
+stops the code instead -- `needs-xs` 51, those 30, and 23 `skip-all` / `perl-fails-other` candidates with a file
+that fails on compiled code -- **104 candidates stop on compiled code: 21.9 % +- 1.9 of walked, 53.9 % +- 3.6 of
+decided**.  So the honest answer is a range: of the candidates perl can judge, between a third (59 admitted whose passing
+tests name their own modules, 30.6 %) and a half (100, 51.8 %) need no compiled code.
+
+**What the first failing file of the 51 shows**: 21 a missing loadable object; **27 a missing `.pm`**, because the
+unbuilt distribution keeps it at its root (Clone, DBI, Tk, PadWalker, Digest-SHA1: rule 2's price, #6990); 3 a missing
+`.pm` in a child perl the test starts without the closure's `-I` (a property of the harness, kind 4's too).  Of the 12
+`perl-fails-other`, four are `Alien::` distributions with no share directory, and two miss a file an XS
+distribution generates at build time (AnyEvent's constants, Marpa::R2::Version).
+
+### 11c. What stops the most
+
+| XS distribution (needs-xs) | candidates | alone | PCL shim for every module asked | admitted with switches |
+|---|---:|---:|---|---:|
+| Clone | 12 | 12 | yes | 0 |
+| Params-Util | 6 | 5 | no | 1 |
+| DBI | 4 | 3 | no | 0 |
+| Tk | 3 | 3 | no | 0 |
+| Digest-SHA1, Function-Parameters, GD, PadWalker | 2 each | 2 each | no | 0 |
+| HTML-Parser, Moose | 2 each | 1 each | no | 0 |
+| 17 more (XML-LibXML, Object-Pad, Sub-Name, Guard, Time-Moment, ...) | 1 each | | no | 0 |
+
+**Clone is the only culprit PCL already answers**: 12 candidates (24 % of `needs-xs`) have no other.  They have no perl
+oracle under this rule and are not run.  The rest is a long flat tail; no second shim would move this table by more than
+six candidates.  The switches moved one candidate (Oz, by Params::Util's); the other five Params-Util candidates then stop
+at Moose, which has no plain-Perl half.  35 of the 100 admitted closures hold a distribution PCL ships a shim for, Clone in every case.
+
+| needs-build culprit | candidates | alone | reason |
+|---|---:|---:|---|
+| common-sense | 45 | 6 | no `lib/` holding a `.pm` |
+| Test-Warn | 43 | 27 | no `lib/` |
+| Types-Serialiser | 32 | 0 | no `lib/` |
+| IO-String | 25 | 2 | no `lib/` |
+| Pod-Parser | 24 | 7 | its Makefile.PL lists `PL_FILES` |
+| Module-Find | 20 | 7 | no `lib/` |
+| POE | 18 | 13 | its Makefile.PL lists `PL_FILES` |
+| XML-SAX-Expat | 18 | 6 | no `lib/` |
+| Unicode-Regex-Set | 11 | 11 | no `lib/` |
+| 76 more | 1 to 8 | | mostly no `lib/` |
+
+Of the 206, 161 have only root-layout culprits, 78 of those within the 40-distribution limit: a static staging rule
+(#6990, not built) would let perl decide those 78.
+
+### 11d. THE NUMBER
+
+Not taken yet: the run waits for the reviewing session's order.

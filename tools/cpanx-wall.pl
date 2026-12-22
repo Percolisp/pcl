@@ -48,6 +48,21 @@ printf "%-20s %5s  %-16s %-16s %s\n", 'class', 'n', 'of walked', 'of those perl 
 for my $v (@reach, sort grep { !$is{$_} } keys %n) { next if !$n{$v}; printf "%-20s %5d  %-16s %-16s %s\n", $v, $n{$v}, $pc->($n{$v}, $w), ($is{$v} ? $pc->($n{$v}, $d) : ''), $proj->($n{$v}) }
 print "\nneeds-xs with the switches: ", join(', ', map { "$_ $sv{$_}" } sort keys %sv), "\n";
 print "needs-xs, every named culprit has a PCL shim (static): ", $static // 0, " (", $static2 // 0, " of them not admitted with the switches)\n";
+# what the first file that names an object shows on its kept STDERR
+my %ev;
+for my $r (grep { $_->{verdict} eq 'needs-xs' } @j) {
+    my ($ff) = grep { exists $r->{xs_files}{$_} } map { $_->[0] } @{ $r->{files} };
+    open my $f, '<:raw', "$H/stderr/cpanx/$r->{name}/t/$ff.err" or die "cpanx-wall: no kept STDERR of $r->{name} $ff\n";
+    my $what = 'a loader error';
+    while (my $l = <$f>) {
+        if ($l =~ /Can't locate loadable object/) { $what = 'no loadable object'; last }
+        next if $l !~ /Can't locate \S+\.pm in \@INC/;
+        $what = $l =~ m{checked:.*?/deps/} ? 'its .pm is not under lib/ (a root-layout distribution)' : 'its .pm is not found by a child perl the test starts without the closure';
+        last;
+    }
+    $ev{$what}++;
+}
+print "needs-xs, what the first such file shows: ", join('; ', map { "$_: $ev{$_}" } sort { $ev{$b} <=> $ev{$a} } keys %ev), "\n";
 my @sk = grep { $_->{verdict} !~ /^(?:admitted|needs-xs)$/ && %{ $_->{xs_files} || {} } } @j;
 print "not needs-xs by the rule, yet a file fails naming a loadable object: ", join(', ', map { "$_->{name} ($_->{verdict})" } @sk), "\n";
 my @pa = grep { $_->{verdict} eq 'admitted' && %{ $_->{xs_files} || {} } } @j; print "admitted, with some file that needs an object: ", scalar @pa, "\n";

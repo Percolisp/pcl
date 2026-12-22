@@ -1,0 +1,17 @@
+# cpanx-causes.tsv -- THE FIFTH KIND'S CAUSE TABLE, and the baseline of `tools/rosetta-corpus --corpus cpanx run`
+# (s553x; docs/rosetta-plan.md section 11 "The fifth kind: distributions whose closure reaches XS, nothing built").
+#
+# THIS FILE LISTS WHAT IS WRONG, like baselines/cpand-causes.tsv: one row per admitted TEST FILE of the CPAN-X sample
+# (the candidates the CPAN-D walk refused `xs-dep`, in its order; each closure unpacked and NOTHING BUILT; the first 100
+# distributions of which perl, with no compiled module beside its own core, passes at least one test file) whose STDOUT
+# or exit status under PCL is not perl's; a file that matches has NO row.  THE NUMBER counts DISTRIBUTIONS: one row makes
+# its distribution differ.  NAMES ONLY: a distribution's files are their authors' text and, with their expected output,
+# never enter this repository (baselines/cpanx-corpus.tsv holds names and digests).  A note is one line written by hand
+# -- never a pasted stderr line: PCL's complaints quote the program.
+#
+# COLUMNS (TAB-separated), the grammar and the rules for a row (rows change or leave BY EDIT, never by a re-bless) are
+# baselines/cpand-causes.tsv's.
+#
+# NO ROW YET: the one run has not been taken.
+#
+# area/Name/t/file	verdict	first-diff-line	class	cause

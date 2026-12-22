@@ -1858,7 +1858,7 @@ sub finish_closures {
     }
     spew("$dir/WALK.tsv", "# tools/rosetta-corpus --corpus cpand build: every position the walk reached, in the order"
          . " (position in the half, name, frame path, verdict -- kind3:V for a position kind 3 walked that is not a candidate --, detail)\n" . join('', @walk));
-    spew("$dir/CLOSURES.tsv", "# tools/rosetta-corpus --corpus cpand build: every candidate whose closure was taken (name, verdict, stratum,"
+    spew("$dir/CLOSURES.tsv", "# tools/rosetta-corpus --corpus $C->{name} build: every candidate whose closure was taken (name, verdict, stratum,"
          . " distributions reached, of them in the reserved half, the reached distributions in closure order, the culprits, the blamed direct requirements)\n"
          . join('', @clo));
     make_path("$dir/refused");
