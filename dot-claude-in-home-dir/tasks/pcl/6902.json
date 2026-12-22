@@ -1,0 +1,15 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-22",
+   "description" : "FOUND s553a (2026-12-22, claude-opus-5-6) after #6787 (scratch p/sg.pl); PRE-EXISTING on 51f0cc23.  #6787 builds a leading-\\G pattern of an m// as a one-attempt scanner (:pcl-scan-start, %pcl-mark-tree); s/// compiles its record through %p-subst-compiled and never asks for that kind.  THE FIX: the same scanner kind for the first attempt of an s/// whose pattern is :anchored (one place).",
+   "found_by" : "neighbour probe",
+   "frequency" : "rare",
+   "frequency_reason" : "`s/\\G.../` without a loop anchor is seldom written; each miss costs one scan of the rest of the string, so only many misses on a long string are felt",
+   "id" : "6902",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "LOUD (time, rare): `s/\\Gq/x/` that misses at pos() still scans the rest of the string (300 misses on 100 KB: 0.27 s, perl 0.00) -- the s/// path is the one #6787 did not reach",
+   "triage" : "in",
+   "triage_reason" : "the answers are right, the time grows with the string"
+}

@@ -1,0 +1,15 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-22",
+   "description" : "FOUND s553a (2026-12-22, claude-opus-5-6) while proving that a scrub of the pos / each side tables cannot start inside a table operation (#6786, condition 2); PRE-EXISTING on 51f0cc23.\n\nREPRODUCER: ~/pcl-agent-scratch/s553/s553a/sig2.pl -- a USR1 every 2 ms from a forked child, the handler inserts 50 keys into %h while the program inserts 20,000 and reads them back, 60 rounds.  perl 3 of 3 `bad=0`; base: `bad=10394` (silent), one Lisp error `Unsafe concurrent operations on #<HASH-TABLE ...> detected` (exit 1), one clean.  sig.pl is the same with the runtime's own pos table (the base dies 2 of 4 there; the tree of s553a 0 of 4, because its table stays small).\n\nCAUSE (read): a relayed signal reaches the main thread by sb-thread:interrupt-thread and runs the perl handler at the next point where interrupts are enabled (%p-sig-deliver) -- which includes the inside of SBCL's puthash / rehash on an unsynchronized table.  perl's safe signals run a handler between two ops.\n\nFIX SHAPE, not measured: deliver at a SAFE POINT, i.e. %p-sig-deliver only sets a pending flag (*p-sig-pending* exists) and the flag is polled where perl would notice -- a statement marker or a loop back edge costs every program, so measure; blocking operations (sleep, read, waitpid) keep today's direct delivery.  Cheaper and partial: hold signals (the %p-with-signals-held mechanism) around the runtime's own table growth only.\nThe scrub itself is safe either way: it runs without interrupts and waits while a handler runs (*p-side-hold*).",
+   "found_by" : "neighbour probe",
+   "frequency" : "ordinary",
+   "frequency_reason" : "the shape is ordinary (a CHLD reaper that deletes from %children while the main loop inserts), the collision is rare: it needs a signal inside one hash insert or growth; whether it counts for exit criterion 1 is the reviewing session's word",
+   "id" : "6903",
+   "priority" : "high",
+   "status" : "pending",
+   "subject" : "SILENT WRONG / LOUD: a %SIG handler runs in the MIDDLE of a hash operation of the program -- a handler that writes the same hash loses entries (10,394 of 1,200,000 reads undef in one run of three) or the program dies \"Unsafe concurrent operations on #<HASH-TABLE>\"; perl delivers signals between ops",
+   "triage" : "in",
+   "triage_reason" : "%SIG handlers and hashes are core; entries vanish with no message, or the program dies of a Lisp error"
+}

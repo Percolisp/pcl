@@ -145,3 +145,20 @@
 - WHY NO SAMPLE SAW #6921: admission needs three identical perl runs, so a program that prints an address is never
   admitted.  Written into `docs/method-review-s553.md` section 8; the recipe change (mask addresses on both sides)
   rides with #6881.
+
+## 20:15 .. 20:35 -- s552i waits for -156; s553x launched (the XS wall measured)
+
+- **s552i: `WAITING FOR MAIN`** (WIP `58e3fbc7` on `51f0cc23`, v2-21200; all five members written; guard rows fail on
+  the base; corpus-diff identical at `b464d264`; `re/reg_pmod.t` 4 / 24 -> 87 / 1; Moo `no-moo.t` 16 / 0).  Not
+  MERGE-READY.  It needs s552h's merge for #6592 half (b), the walk with no stand-ins and Data-Queue (its one-file
+  run timed out at 60 s on base and tree: a 400 s run is owed).  Its walk's programs 07-11 stop on
+  `Mojo::Reactor::EV->can('new')` being true for a class never loaded -- to check against s552h's tree at its merge.
+  New from it: `no Test2::IPC` and `no autovivification` now DIE where the base ignored the line (#6861; the second
+  is XS).  So far 141,722 tokens, 210 tool calls, 67 minutes.
+- **s553x launched** (`s553/s553x-prompt.md`, task IDs 6990-7009): kind 5, CPAN-X -- kind 4's 1,833 `xs-dep` refusals
+  walked with the closure unpacked and NOTHING built; perl's admission decides what needs compiled code (the wall as
+  a number), then a sample of 100 and ONE run on my order.  Its first clause to settle: the confined perl must see no
+  installed XS module (two controls: Clone must fail, Params::Util must work).  It is decision D3's measurement, taken
+  on my default; no code changes.  It stops at `WAITING FOR THE RUN ORDER`.
+- s553d: the build is done, the warm-up and the Rosetta proof run; its one exclusive run is queued after them.
+- Agents now: s552h (bars2), s552i (waiting), s553a, s553b, s553d, s553x.

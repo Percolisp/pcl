@@ -1,0 +1,15 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-22",
+   "description" : "FILED s553a (2026-12-22, claude-opus-5-6) on the reviewing session's ruling (#6786, condition 5).  DO NOT BUILD without a decision.\n\nPERL'S SHAPE: pos() is magic on the SV, the iterator a field of the HV / AV; both die with their owner, so nothing can leak and no table is asked.\n\nWHAT STANDS IN FOR IT: *p-match-pos*, *hash-iterators*, *array-iterators* are strong eq tables; where an entry is CREATED past a limit %p-side-scrub drops those of dead keys (docs/ir-spec.md 10-side).  Its costs: 1-2 ms per 4,096 entries created (about 0.4 microseconds an entry), and ONE full collection when the heap in use has passed twice what the last one left + 200 MB (0.3-0.4 s at 400 MB of live data).\n\nWHAT THE SHAPE WOULD COST: a p-box has 7 slots and a header = 64 bytes (measured, s553a), allocated in units of two words, so one more slot makes it 80 bytes: 25 % more for EVERY scalar box, where those with a position are a handful.  A CL hash table or vector has no free field: the iterator needs either a wrapper structure around every container (every aref / gethash site) or a reserved key in the hash (the maphash sites already skip marker keys: %p-real-hash-key-p) and nothing for arrays.\nWHAT IT WOULD GAIN: the gethash of a //g step and the remhash of a scalar store while any position is set (10,000,000 stores: 0.33-0.46 s with none set, 0.43-0.57 s with one, shared box).\n\nALSO REJECTED, measured (interleaved, min of 3, shared box): `:weakness :key` on the three tables: //g step 2.1x, each 1.6x-2.2x, a scalar store while a pos is set 4.6x, a /gc lexer 1.2x.",
+   "found_by" : "fix batch",
+   "frequency" : "not applicable",
+   "frequency_reason" : "a design alternative, no behaviour differs",
+   "id" : "6901",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "DESIGN (not built): the /g position ON the scalar and the each() iterator ON the container, as perl keeps them, in place of the three eq side tables and their scrub (#6786)",
+   "triage" : "decision",
+   "triage_reason" : "a representation change (a word on every scalar box, a field beside every container), for the reviewing session and the owner; nothing is wrong without it"
+}

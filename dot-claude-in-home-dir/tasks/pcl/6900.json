@@ -1,0 +1,15 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-22",
+   "description" : "FOUND s553a (2026-12-22, claude-opus-5-6) by the probe table of #6787 (scratch p/m1a.pl rows 18b, 18d); PRE-EXISTING on 51f0cc23.\n\nCAUSE: the anchored list match was a SECOND COPY of the list //g loop (%pcl-scan-anchored-list) that collected only the groups that matched; the ordinary arm puts undef in the place of the others.\n\nFIXED in s553a member 1: the copy is deleted, an anchored pattern runs the one list //g arm.  ROW: Pl/t/regex-gpos-01.t `a \\G list match keeps an unmatched group in its place` (fails on the base).\n\nREADY TO CLOSE with the merge of s553a (the reviewing session closes).",
+   "found_by" : "neighbour probe",
+   "frequency" : "rare",
+   "frequency_reason" : "needs a list-context //g whose pattern STARTS with \\G and holds an alternation with one group per branch; without \\G the answer was always right",
+   "id" : "6900",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a LIST-context `\\G` //g match DROPPED the groups that took no part -- `my ($a,$b,$c,$d) = \"aba\" =~ /\\G(?:(a)|(b))/g` gave (a, b, a), perl (a, undef, undef, b) and a count of 6 (FIXED in s553a)",
+   "triage" : "in",
+   "triage_reason" : "documented m//g list semantics, no message"
+}
