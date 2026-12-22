@@ -123,3 +123,9 @@ question, my default, what waits on it -- newest first, a line removed when it i
 - **Whether layers are a property of dependency code or of the three batches that hold 43 of the 62 found.**  The
   CPAN-D run after s552h and s552i, and a walk of ten failing distributions, decide it.
 - **How much the unrounded eleven merges moved the board and the companion.**  The round decides it.
+- **What the admission rule hides.**  Every sample admits a program only if three perl runs agree byte for byte, so
+  a program that prints a reference's address is never in one.  #6921, found the day this was written by a batch
+  working on `sprintf`'s speed, is the example: `sprintf("%s", $aref)` printed the array's elements (and shifted
+  every later argument by one directive) on main, and no sample of 1,600 programs could have shown it.  Decided by:
+  masking `0x[0-9a-f]+` on both sides at admission and comparison, as one change of the recipe, and a first run of
+  what it admits (with #6881).

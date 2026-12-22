@@ -135,3 +135,13 @@
 - Member 1 is done (#6787: 28 s -> 0.04 s on the 20,000-token lexer) and fixed a silent wrong on its way (a list
   `\G` match dropped unmatched groups): its own task and row.
 - s553a so far: 352,982 tokens, 74 tool calls, 38 minutes.
+
+## 20:30 -- #6920 and #6921 are FOUND, not made (probed on -155's code)
+
+- perl / main: `push @r, eval { die }` -> 0 / 1 elements; `sprintf("%s %s", [7, 8], "x")` -> `ARRAY(0x..) x` / `7 8`;
+  `sprintf("%d-%s", 3, [1])` -> `3-ARRAY(0x..)` / `3-1`.  Both ordinary; criterion 1 reads 7.
+- **s553b fixes #6921 inside its sprintf member** (told; if the spread is in the call's lowering and not in sprintf, it
+  stops on the member and says so).  #6920 goes to the next fix batch.
+- WHY NO SAMPLE SAW #6921: admission needs three identical perl runs, so a program that prints an address is never
+  admitted.  Written into `docs/method-review-s553.md` section 8; the recipe change (mask addresses on both sides)
+  rides with #6881.
