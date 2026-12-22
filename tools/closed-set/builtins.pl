@@ -544,12 +544,31 @@ print "A=", join(",", @a), " U=", (defined $_ ? $_ : "U"), " S=", (defined $s ? 
 for my $f ("o1.txt", "o2.txt") { if (open(my $c, "<", $f)) { local $/; my $t = <$c>; print "$f=", (defined $t ? $t : ""), "\n" } }
 EOP
 
+# The prelude's two halves for a BATCH (ClosedSet.pm): the declarations stand
+# once at the top, the fixture (files, handles, the tie) is made by EACH cell
+# in its own process and directory, from the same lines in the same order.
+my ($BATCH_PRE, $BATCH_SETUP) = ('', '');
+{
+  my $subs = '';                 # after the handles they return
+  for my $l (split /^/, $PRELUDE) {
+    if ($l =~ /^sub\b/)                      { $subs .= $l; next }
+    if ($l =~ /^(?:no warnings|our|my|package)\b/) { $BATCH_PRE .= $l; next }
+    $BATCH_PRE .= "my $_;\n" for $l =~ /\bmy (\$(?:fh|ofh|dh|ts))\b/g;
+    $l =~ s/\bmy (\$(?:fh|ofh|dh|ts))\b/$1/g;
+    $BATCH_SETUP .= $l;
+  }
+  $BATCH_PRE .= "${subs}sub setup {\n$BATCH_SETUP}\nsub post {\n$POST}\n";
+}
+
+# The names whose answer is a clock, a process id, an inode or a random seed:
+# two runs differ, so the digits are masked (ClosedSet.pm's `digits`).
+my %DIGITS = map { $_ => 1 } qw(gmtime localtime time times getpgrp getppid srand stat lstat);
+
 sub _cell_src {
   my (%o) = @_;   # name shape expr fix ctx pre
   my $f = $o{fix};
-  my $src = "# closed-set cell: builtins $o{name} $o{shape}\n";
-  $src .= "use feature '$f->{feat}';\n" if $f->{feat};
-  $src .= $PRELUDE;
+  my $feat = $f->{feat} ? "use feature '$f->{feat}';\n" : '';
+  my $src = '';
   $src .= "$f->{pre}\n" if $f->{pre};
   $src .= "$o{pre}\n" if $o{pre};
   $src .= '$_ = ' . (defined $f->{d} ? $f->{d} : '"in.txt"') . ";\n";
@@ -559,10 +578,14 @@ sub _cell_src {
     $src .= "my \@r = eval { $o{expr} };\n";
   }
   my $tail = 'if ($@) { print "DIED\n"; print STDERR "EVAL-ERR: $@" } else { '
-           . ($f->{show} // '') . ' print "R=", join(",", map { defined($_) ? $_ : "U" } @r), "\n" }' . "\n"
-           . $POST;
+           . ($f->{show} // '') . ' print "R=", join(",", map { defined($_) ? $_ : "U" } @r), "\n" }' . "\n";
+  (my $batch = "${feat}setup();\n$src${tail}post();\n") =~ s/\brf\b/rf%N%/g;
+  $tail .= $POST;
   $tail = _core_spelled($tail, $o{name}) if ($o{pre} // '') =~ /\bsub \Q$o{name}\E\b/;
-  return $src . $tail;
+  my @flags = grep { length } ($DIGITS{ $o{name} } ? 'digits' : ''), ($o{shape} =~ /^s12/ ? 'solo' : '');
+  return (src   => "# closed-set cell: builtins $o{name} $o{shape}\n$feat$PRELUDE$src$tail",
+          flags => join(',', @flags),
+          pack  => { key => 'builtins', pre => $BATCH_PRE, body => $batch });
 }
 
 # A cell that declares a sub of the operator's own NAME (s12a, s12b) must never call that sub where it
@@ -679,9 +702,7 @@ sub cells_for {
 
 sub _slug { my $n = shift; $n =~ s/^-/ft_/; $n =~ s/[^\w]/_/g; return $n }
 
-sub cmd_gen {
-  my ($dir) = @_;
-  die "usage: builtins.pl gen DIR\n" if !defined $dir;
+sub cells {
   my $t = perl_table();
   my @cells;
   for my $name (sort keys %Pod::Functions::Type) {
@@ -695,43 +716,12 @@ sub cmd_gen {
       for my $c (cells_for($n, $f, $r, $t)) {
         push @cells, { id => 'b-' . _slug($n) . "-$c->{shape}", set => 'builtins', name => $n,
                        shape => $c->{shape},
-                       src => _cell_src(name => $n, shape => $c->{shape}, expr => $c->{expr},
+                       _cell_src(name => $n, shape => $c->{shape}, expr => $c->{expr},
                                         fix => $f, ctx => $c->{ctx}, pre => $c->{pre}) };
       }
     }
   }
-  my $n = ClosedSet::write_cells($dir, \@cells);
-  print "wrote $n cells into $dir\n";
+  return \@cells;
 }
 
-sub cmd_run {
-  my ($dir, @rest) = @_;
-  die "usage: builtins.pl run DIR [--jobs N] [--out F] [--only ID,...]\n" if !defined $dir;
-  my %o = (jobs => 1, out => "$HERE/results/builtins-run.tsv");
-  while (@rest) {
-    my $k = shift @rest;
-    if    ($k eq '--jobs') { $o{jobs} = shift @rest }
-    elsif ($k eq '--out')  { $o{out} = shift @rest }
-    elsif ($k eq '--only') { $o{only} = { map { $_ => 1 } split /,/, shift @rest } }
-    else { die "unknown option $k\n" }
-  }
-  my $n = ClosedSet::run_cells(dir => $dir, jobs => $o{jobs}, out => $o{out}, only => $o{only});
-  print "ran $n cells -> $o{out}\n";
-}
-
-sub cmd_report {
-  my ($run, $causes, $out) = @_;
-  die "usage: builtins.pl report RUN CAUSES OUT\n" if !defined $out;
-  my ($n, $rows) = ClosedSet::apply_causes(run => $run, causes => $causes, out => $out);
-  my $cc = ClosedSet::class_counts($rows);
-  print "classes: ", join(' ', map { "$_=$cc->{$_}" } sort keys %$cc), "\n";
-  print "causes: ", join(' ', map { "$_=$n->{$_}" } sort { $n->{$b} <=> $n->{$a} } keys %$n), "\n";
-}
-
-my $cmd = shift @ARGV // '';
-if    ($cmd eq 'extract') { cmd_extract() }
-elsif ($cmd eq 'static')  { cmd_static(@ARGV) }
-elsif ($cmd eq 'gen')     { cmd_gen(@ARGV) }
-elsif ($cmd eq 'run')     { cmd_run(@ARGV) }
-elsif ($cmd eq 'report')  { cmd_report(@ARGV) }
-else { die "usage: builtins.pl extract | static [OUT] | gen DIR | run DIR [--jobs N] | report RUN CAUSES OUT\n" }
+ClosedSet::cli("builtins", \&cells, extract => \&cmd_extract, static => \&cmd_static);

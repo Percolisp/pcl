@@ -218,9 +218,9 @@ sub _cell {
   my (%o) = @_;   # key cat axis keys fb keys2 fb2 side [pkeys pfb ret no extra]
   my $k = $o{key};
   my $hashobj = $k eq '@{}' ? 1 : 0;
-  my $src = "# closed-set cell: overload $k $o{axis}\n";
-  $src .= "use feature 'bitwise';\n" if $k =~ /\.$|\.=$/ || $k eq '~.';
-  $src .= $o{scalar} ? $HEAD_SC : $HEAD;
+  my $feat = $k =~ /\.$|\.=$/ || $k eq '~.' ? "use feature 'bitwise';\n" : '';
+  my $head = $o{scalar} ? $HEAD_SC : $HEAD;
+  my $src = '';
   my %lx;
   if ($o{pkeys}) {        # a PARENT class OP, which OL inherits from
     $src .= _class('OP', $o{pkeys}, $o{pfb}, $hashobj);
@@ -237,7 +237,11 @@ sub _cell {
   my $extra = $o{extra} // '';
   $t =~ s/EXTRA/$extra/;
   $src .= $t;
-  return $src;
+  # In a batch (ClosedSet.pm) the HEAD is shared and the classes carry the
+  # cell's number: a class is made at compile time.
+  (my $body = $src) =~ s/\b(O[LMP])\b/$1%N%/g;
+  return (src  => "# closed-set cell: overload $k $o{axis}\n$feat$head$src",
+          pack => { key => $o{scalar} ? 'scalar' : 'aggregate', pre => $head, body => "$feat$body" });
 }
 
 # The widened axes (s543af): the cells perl's Perl_amagic_call decides and
@@ -371,7 +375,7 @@ sub cells {
       # the operator never asks): `neg` unless the cell is about neg itself
       my @keys = map { $_ eq 'nomethod_unused_marker' ? ($k eq 'neg' ? 'abs' : 'neg') : $_ } @{ $x->{keys} };
       push @c, { id => 'o-' . _slug($k) . "-$a", set => 'overload', name => $k, shape => $a,
-                 src => _cell(key => $k, cat => $ct, axis => $a, keys => \@keys, fb => $x->{fb},
+                 _cell(key => $k, cat => $ct, axis => $a, keys => \@keys, fb => $x->{fb},
                               keys2 => $x->{keys2}, side => $x->{side}) };
     }
     # the widened axes (s543af), after the committed ones: an `--only` /
@@ -380,7 +384,7 @@ sub cells {
     for my $a (sort keys %$w) {
       my $x = $w->{$a};
       push @c, { id => 'o-' . _slug($k) . "-$a", set => 'overload', name => $k, shape => $a,
-                 src => _cell(key => $k, cat => $ct, axis => $a, keys => $x->{keys}, fb => $x->{fb},
+                 _cell(key => $k, cat => $ct, axis => $a, keys => $x->{keys}, fb => $x->{fb},
                               keys2 => $x->{keys2}, fb2 => $x->{fb2}, side => $x->{side},
                               pkeys => $x->{pkeys}, pfb => $x->{pfb}, ret => $x->{ret},
                               no => $x->{no}, extra => $x->{extra}) };
@@ -391,19 +395,12 @@ sub cells {
       for my $a (sort keys %$s) {
         my $x = $s->{$a};
         push @c, { id => 'o-' . _slug($k) . "-$a", set => 'overload', name => $k, shape => $a,
-                   src => _cell(key => $k, cat => $ct, axis => $a, keys => $x->{keys}, fb => $x->{fb},
+                   _cell(key => $k, cat => $ct, axis => $a, keys => $x->{keys}, fb => $x->{fb},
                                 side => 'L', ret => $x->{ret}, scalar => 1, held => $x->{held}) };
       }
     }
   }
   return \@c;
-}
-
-sub cmd_gen {
-  my ($dir) = @_;
-  die "usage: overload.pl gen DIR\n" if !defined $dir;
-  my $n = ClosedSet::write_cells($dir, cells());
-  print "wrote $n cells into $dir\n";
 }
 
 # The static read: a key is DISPATCHED when its literal name is the operator
@@ -444,33 +441,4 @@ sub cmd_static {
   print "wrote $out (never dispatched: $never)\n";
 }
 
-sub cmd_run {
-  my ($dir, @rest) = @_;
-  die "usage: overload.pl run DIR [--jobs N] [--out F] [--only ID,...]\n" if !defined $dir;
-  my %o = (jobs => 1, out => "$HERE/results/overload-run.tsv");
-  while (@rest) {
-    my $k = shift @rest;
-    if    ($k eq '--jobs') { $o{jobs} = shift @rest }
-    elsif ($k eq '--out')  { $o{out} = shift @rest }
-    elsif ($k eq '--only') { $o{only} = { map { $_ => 1 } split /,/, shift @rest } }
-    else { die "unknown option $k\n" }
-  }
-  my $n = ClosedSet::run_cells(dir => $dir, jobs => $o{jobs}, out => $o{out}, only => $o{only});
-  print "ran $n cells -> $o{out}\n";
-}
-
-sub cmd_report {
-  my ($run, $causes, $out) = @_;
-  die "usage: overload.pl report RUN CAUSES OUT\n" if !defined $out;
-  my ($n, $rows) = ClosedSet::apply_causes(run => $run, causes => $causes, out => $out);
-  my $cc = ClosedSet::class_counts($rows);
-  print "classes: ", join(' ', map { "$_=$cc->{$_}" } sort keys %$cc), "\n";
-  print "causes: ", join(' ', map { "$_=$n->{$_}" } sort { $n->{$b} <=> $n->{$a} } keys %$n), "\n";
-}
-
-my $cmd = shift @ARGV // '';
-if    ($cmd eq 'static') { cmd_static(@ARGV) }
-elsif ($cmd eq 'gen')    { cmd_gen(@ARGV) }
-elsif ($cmd eq 'run')    { cmd_run(@ARGV) }
-elsif ($cmd eq 'report') { cmd_report(@ARGV) }
-else { die "usage: overload.pl static [OUT] | gen DIR | run DIR [--jobs N] | report RUN CAUSES OUT\n" }
+ClosedSet::cli("overload", \&cells, static => \&cmd_static);

@@ -156,12 +156,16 @@ sub cell_src {
   $code =~ s/TGT/$tgt/g;
   $code =~ s/VAL/$val/g;
   $code =~ s/READ/$read/g;
-  my $src = "# closed-set cell: local $tid $pid\n$PRELUDE";
-  $src .= "sub show { print \"SUB:\", $read, \"\\n\" }\n";
-  $src .= "{\n  $code\n  print \"IN:\", $read, \"\\n\";\n  show();\n}\n";
+  my $src = "sub show%N% { print \"SUB:\", $read, \"\\n\" }\n";
+  $src .= "{\n  $code\n  print \"IN:\", $read, \"\\n\";\n  show%N%();\n}\n";
   $src .= "print \"AFTER:\", $read, \"\\n\";\n";
   $src .= "print \"V:\", dl(\@v), \" VS:\", d(\$vs), \"\\n\";\n";
-  return $src;
+  # the subs a cell declares carry %N%, their number in a batch (ClosedSet.pm)
+  $src =~ s/\bmain::show\(/main::show%N%(/g;
+  $src =~ s/\bvt\b/vt%N%/g;
+  (my $solo = $src) =~ s/%N%//g;
+  return (src  => "# closed-set cell: local $tid $pid\n$PRELUDE$solo",
+          pack => { key => 'local', pre => $PRELUDE, body => $src });
 }
 
 sub cells {
@@ -170,49 +174,14 @@ sub cells {
     for my $p (@P) {
       next if $p->[2] && $t->[4] ne 'E' && $t->[4] ne 'SL';   # delete local: elements and slices
       push @c, { id => "l-$t->[0]-$p->[0]", set => 'local', name => $t->[0], shape => $p->[0],
-                 src => cell_src($t, $p) };
+                 cell_src($t, $p) };
     }
   }
   # #5330's second shape: two `delete local` of one hash in one list
   push @c, { id => 'l-he_two-p06c_deltwo', set => 'local', name => 'he_two', shape => 'p06c_deltwo',
-             src => cell_src([he_two => '$gh{k}', '"E"', '', 'E'],
+             cell_src([he_two => '$gh{k}', '"E"', '', 'E'],
                              [p06c_deltwo => '@v = (delete local $gh{k}, delete local $gh{j});']) };
   return \@c;
 }
 
-sub cmd_gen {
-  my ($dir) = @_;
-  die "usage: local.pl gen DIR\n" if !defined $dir;
-  my $n = ClosedSet::write_cells($dir, cells());
-  print "wrote $n cells into $dir (", scalar(@T), " targets x ", scalar(@P), " positions)\n";
-}
-
-sub cmd_run {
-  my ($dir, @rest) = @_;
-  die "usage: local.pl run DIR [--jobs N] [--out F] [--only ID,...]\n" if !defined $dir;
-  my %o = (jobs => 1, out => "$HERE/results/local-run.tsv");
-  while (@rest) {
-    my $k = shift @rest;
-    if    ($k eq '--jobs') { $o{jobs} = shift @rest }
-    elsif ($k eq '--out')  { $o{out} = shift @rest }
-    elsif ($k eq '--only') { $o{only} = { map { $_ => 1 } split /,/, shift @rest } }
-    else { die "unknown option $k\n" }
-  }
-  my $n = ClosedSet::run_cells(dir => $dir, jobs => $o{jobs}, out => $o{out}, only => $o{only});
-  print "ran $n cells -> $o{out}\n";
-}
-
-sub cmd_report {
-  my ($run, $causes, $out) = @_;
-  die "usage: local.pl report RUN CAUSES OUT\n" if !defined $out;
-  my ($n, $rows) = ClosedSet::apply_causes(run => $run, causes => $causes, out => $out);
-  my $cc = ClosedSet::class_counts($rows);
-  print "classes: ", join(' ', map { "$_=$cc->{$_}" } sort keys %$cc), "\n";
-  print "causes: ", join(' ', map { "$_=$n->{$_}" } sort { $n->{$b} <=> $n->{$a} } keys %$n), "\n";
-}
-
-my $cmd = shift @ARGV // '';
-if    ($cmd eq 'gen')    { cmd_gen(@ARGV) }
-elsif ($cmd eq 'run')    { cmd_run(@ARGV) }
-elsif ($cmd eq 'report') { cmd_report(@ARGV) }
-else { die "usage: local.pl gen DIR | run DIR [--jobs N] | report RUN CAUSES OUT\n" }
+ClosedSet::cli("local", \&cells);

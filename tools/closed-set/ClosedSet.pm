@@ -34,13 +34,16 @@ use strict;
 use warnings;
 use File::Basename qw(dirname);
 use File::Path qw(make_path remove_tree);
+use File::Temp qw(tempdir);
 use File::Spec;
 use POSIX ();
 use FindBin;
 use lib "$FindBin::Bin/../lib";
 use PCLPaths ();
 
-our $VERSION = '1';
+our $VERSION = "2";
+our $MAX_JOBS = 4;               # the box is shared: a leg takes at most four cores
+my $OWNER = $$;                  # the process a transpile server must not outlive
 
 # The PCL tree this script belongs to.
 sub pcl_root { return PCLPaths::root("$FindBin::RealBin/..") }
@@ -76,20 +79,52 @@ sub tree_ids {
   return ($head || '?', $code || '?', $gen || '?');
 }
 
-# Write CELLS (array of { id, set, name, shape, src }) under DIR/cells/ and
-# an index DIR/cells.tsv (id, set, name, shape).
+# Write CELLS (array of { id, set, name, shape, src [, flags, pack] }) under
+# DIR/cells/ and an index DIR/cells.tsv (id, set, name, shape, flags, pack
+# key).  FLAGS (comma separated): `solo` (the cell needs a file of its own: a
+# phase block, an imported override -- never packed), `digits` (its answer is
+# a clock, a process id or an inode: every run of digits is masked before the
+# two outputs are compared), `rc01` (only zero / nonzero of the exit status is
+# compared: perl's status of an uncaught die is errno noise).
+#
+# PACK (optional) = { key, pre, body }: how the cell is written into a BATCH.
+# Cells of one KEY share one program: PRE stands once at its top, each cell's
+# BODY in a block of its own that runs in a FORKED CHILD (run_batched below).
+# `%N%` in a body becomes `_<number>` (a name -- a sub, a class -- the cell
+# declares at COMPILE time, where the block and the fork do not isolate it).
+# A cell without a pack part is run in a file of its own.
 sub write_cells {
   my ($dir, $cells) = @_;
-  make_path("$dir/cells");
+  remove_tree("$dir/cells", "$dir/pack");
+  make_path("$dir/cells", "$dir/pack");
+  my (%pre, %seen);
   open my $ix, '>', "$dir/cells.tsv" or die "cells.tsv: $!";
   for my $c (@$cells) {
-    open my $fh, '>', "$dir/cells/$c->{id}.pl" or die "$c->{id}: $!";
-    print $fh $c->{src};
-    close $fh;
-    print $ix join("\t", $c->{id}, $c->{set}, $c->{name}, $c->{shape}), "\n";
+    die "closed-set: two cells are called $c->{id}\n" if $seen{ $c->{id} }++;
+    _spew("$dir/cells/$c->{id}.pl", $c->{src});
+    my $p = $c->{pack};
+    if ($p) {
+      _spew("$dir/pack/$c->{id}.body", $p->{body});
+      die "closed-set: the pack key $p->{key} has two preludes\n"
+        if defined $pre{ $p->{key} } && $pre{ $p->{key} } ne $p->{pre};
+      _spew("$dir/pack/$p->{key}.pre", $p->{pre}) if !defined $pre{ $p->{key} };
+      $pre{ $p->{key} } = $p->{pre};
+    }
+    print $ix join("\t", $c->{id}, $c->{set}, $c->{name}, $c->{shape}, $c->{flags} // '', $p ? $p->{key} : '-'), "\n";
   }
   close $ix;
   return scalar @$cells;
+}
+
+# A cell written ONCE for both modes: PRE + the body in a block.  The new
+# tables (s553t) use it; the three of s543ad write the two texts themselves.
+sub cell {
+  my (%o) = @_;    # id set name shape flags key pre body
+  (my $solo = $o{body}) =~ s/%N%//g;
+  return { id => $o{id}, set => $o{set}, name => $o{name}, shape => $o{shape},
+           flags => $o{flags} // '',
+           src  => "# closed-set cell: $o{set} $o{name} $o{shape}\n$o{pre}\{\n$solo\n}\n",
+           pack => { key => $o{key} // $o{set}, pre => $o{pre}, body => $o{body} } };
 }
 
 sub read_index {
@@ -98,12 +133,20 @@ sub read_index {
   my @c;
   while (<$ix>) {
     chomp;
-    my ($id, $set, $name, $shape) = split /\t/;
-    push @c, { id => $id, set => $set, name => $name, shape => $shape };
+    my ($id, $set, $name, $shape, $flags, $key) = split /\t/, $_, -1;
+    push @c, { id => $id, set => $set, name => $name, shape => $shape,
+               flags => { map { $_ => 1 } split /,/, $flags // '' }, key => $key // '-' };
   }
   return \@c;
 }
 
+sub _spew {
+  my ($f, $s) = @_;
+  open my $fh, '>:raw', $f or die "$f: $!";
+  print $fh $s;
+  close $fh or die "$f: $!";
+  return;
+}
 sub _slurp {
   my ($f) = @_;
   open my $fh, '<:raw', $f or return '';
@@ -144,9 +187,12 @@ sub mask {
 
 # Classify one cell from its three runs.
 sub classify {
-  my (%r) = @_;     # check_rc, perl_out, perl_err, perl_rc, pcl_out, pcl_err, pcl_rc
+  my (%r) = @_;     # check_rc, perl_out, perl_err, perl_rc, pcl_out, pcl_err, pcl_rc, flags
   return ('REFUSES', 'PERL-REFUSES') if $r{check_rc} != 0;
-  my $pk = $r{perl_rc} == 0 ? 'RUNS' : "DIES-$r{perl_rc}";
+  my $fl = $r{flags} // {};
+  if ($fl->{rc01})   { $_ = $_ ? 1 : 0 for @r{qw(perl_rc pcl_rc)} }
+  if ($fl->{digits}) { s/\d+/N/g for @r{qw(perl_out pcl_out)} }
+  my $pk = $r{perl_rc} == 0 ? "RUNS" : "DIES-$r{perl_rc}";
   my $same_out = mask($r{perl_out}) eq mask($r{pcl_out}) && $r{perl_rc} == $r{pcl_rc};
   my $e = $r{pcl_err};
   if ($same_out) {
@@ -163,6 +209,7 @@ sub classify {
   return ($pk, 'SILENT');
 }
 
+# ---------------------------------------------------------- the PER-CELL mode
 # Run every cell of DIR (its cells.tsv) with JOBS workers; write one TSV row
 # per cell into OUT: set, name, shape, perl-class, pcl-class, id.  ONLY
 # (optional) = a hash of ids to run.
@@ -170,66 +217,265 @@ sub run_cells {
   my (%o) = @_;
   my ($dir, $jobs, $out, $only) = @o{qw(dir jobs out only)};
   $jobs ||= 1;
-  $jobs = 3 if $jobs > 3;              # the s543 rule: --jobs at most 3 inside a leg
-  my $root   = pcl_root();
-  my $runpcl = "$root/runpcl";
-  my @fence  = fence();
-  my $cells  = read_index($dir);
+  $jobs = $MAX_JOBS if $jobs > $MAX_JOBS;
+  my $cells = read_index($dir);
   @$cells = grep { $only->{$_->{id}} } @$cells if $only;
-  my $rdir = "$dir/run";
-  make_path($rdir);
-  my @kids;
-  for my $w (0 .. $jobs - 1) {
-    my $pid = fork();
-    die "fork: $!" if !defined $pid;
-    if (!$pid) {
-      open my $part, '>', "$rdir/part.$w" or die "part: $!";
-      for my $i (grep { $_ % $jobs == $w } 0 .. $#$cells) {
-        my $c   = $cells->[$i];
-        my $src = File::Spec->rel2abs("$dir/cells/$c->{id}.pl");
-        my $cd  = "$rdir/$c->{id}";
-        remove_tree($cd);
-        my $crc = _run1("$cd/check", 'c', @fence, 'timeout', '-k', '2', '20', $^X, '-c', $src);
-        my ($prc, $qrc) = (0, 0);
-        my %r = (check_rc => $crc, perl_out => '', perl_err => '', perl_rc => 0,
-                 pcl_out => '', pcl_err => '', pcl_rc => 0);
-        if ($crc == 0) {
-          $prc = _run1("$cd/perl", 'p', @fence, 'timeout', '-k', '2', '30', $^X, $src);
-          $qrc = _run1("$cd/pcl",  'q', @fence, 'timeout', '-k', '2', '60', $runpcl, $src);
-          %r = (%r, perl_out => _slurp("$cd/perl/p.out"), perl_err => _slurp("$cd/perl/p.err"),
-                perl_rc => $prc, pcl_out => _slurp("$cd/pcl/q.out"),
-                pcl_err => _slurp("$cd/pcl/q.err"), pcl_rc => $qrc);
-          # runpcl's two wrapper lines on an uncaught die are not the program's
-          $r{pcl_err} =~ s/^While evaluating the form.*\n?//mg;
-        }
-        my ($pk, $qk) = classify(%r);
-        print $part join("\t", $c->{set}, $c->{name}, $c->{shape}, $pk, $qk, $c->{id}), "\n";
-      }
-      close $part;
-      POSIX::_exit(0);
-    }
-    push @kids, $pid;
-  }
-  waitpid($_, 0) for @kids;
-  my @rows;
-  for my $w (0 .. $jobs - 1) {
-    open my $p, '<', "$rdir/part.$w" or next;
-    push @rows, <$p>;
-    close $p;
-    unlink "$rdir/part.$w";
-  }
-  my %ord = map { $cells->[$_]{id} => $_ } 0 .. $#$cells;
-  @rows = sort { $ord{(split /\t/, $a)[5] =~ s/\n//r} <=> $ord{(split /\t/, $b)[5] =~ s/\n//r} } @rows;
-  my ($head, $code, $gen) = tree_ids();
-  open my $fh, '>', $out or die "$out: $!";
-  print $fh "# closed-set run: tree $head, code $code, generation $gen, perl $^V, ",
-            scalar(localtime), ", cells ", scalar(@rows), "\n";
-  print $fh "# set\tname\tshape\tperl-class\tpcl-class\tid\n";
-  print $fh @rows;
-  close $fh;
+  my %row;
+  _pool($jobs, $cells, sub { my ($c) = @_; return _run_alone($dir, $c) },
+        sub { my ($c, $text) = @_; $row{ $c->{id} } = $text; return });
+  my @rows = map { $row{ $_->{id} } // die "closed-set: no row for $_->{id}\n" } @$cells;
+  write_run($out, \@rows);
   return scalar @rows;
 }
 
+# One cell in the old way: `perl -c`, perl, PCL, each a process of its own.
+# CHECKED = the batched mode has already asked `perl -c` and it passed.
+sub _run_alone {
+  my ($dir, $c, $checked) = @_;
+  my @fence  = fence();
+  my $runpcl = pcl_root() . "/runpcl";
+  my $src = File::Spec->rel2abs("$dir/cells/$c->{id}.pl");
+  my $cd  = "$dir/run/$c->{id}";
+  remove_tree($cd);
+  my $crc = $checked ? 0
+          : _run1("$cd/check", 'c', @fence, 'timeout', '-k', '2', '20', $^X, '-c', $src);
+  my %r = (check_rc => $crc);
+  if ($crc == 0) {
+    my $prc = _run1("$cd/perl", 'p', @fence, 'timeout', '-k', '2', '30', $^X, $src);
+    my $qrc = _run1("$cd/pcl",  'q', @fence, 'timeout', '-k', '2', '60', $runpcl, $src);
+    %r = (%r, perl_out => _slurp("$cd/perl/p.out"), perl_err => _slurp("$cd/perl/p.err"),
+          perl_rc => $prc, pcl_out => _slurp("$cd/pcl/q.out"),
+          pcl_err => _slurp("$cd/pcl/q.err"), pcl_rc => $qrc);
+  }
+  return row_of($c, %r);
+}
+
+# The TSV row of a cell from its runs.
+sub row_of {
+  my ($c, %r) = @_;
+  if ($r{check_rc} == 0) {
+    # runpcl's two wrapper lines on an uncaught die are not the program's
+    $r{pcl_err} =~ s/^While evaluating the form.*\n?//mg;
+  }
+  my ($pk, $qk) = classify(%r, flags => $c->{flags});
+  return join("\t", $c->{set}, $c->{name}, $c->{shape}, $pk, $qk, $c->{id}) . "\n";
+}
+
+sub write_run {
+  my ($out, $rows) = @_;
+  my ($head, $code, $gen) = tree_ids();
+  _spew($out, join('', "# closed-set run: tree $head, code $code, generation $gen, perl $^V, "
+                       . scalar(localtime) . ", cells " . scalar(@$rows) . "\n",
+                       "# set\tname\tshape\tperl-class\tpcl-class\tid\n", @$rows));
+  return;
+}
+
+# A pool of JOBS forked workers over a queue: WORK->(task, slot) runs in the
+# child and returns a text; DONE->(task, text) runs here and may return more
+# tasks.  A worker that dies fails the run: a cell is never lost in silence.
+sub _pool {
+  my ($jobs, $tasks, $work, $done) = @_;
+  my @q = @$tasks;
+  my $tmp = tempdir("pcl-closed-set-$$-XXXXX", TMPDIR => 1, CLEANUP => 1);
+  my @free = (0 .. $jobs - 1);
+  my (%kid, $n);
+  while (@q || %kid) {
+    while (@q && @free) {
+      my ($t, $slot, $f) = (shift @q, shift @free, "$tmp/" . $n++);
+      my $pid = fork();
+      die "fork: $!" if !defined $pid;
+      if (!$pid) {
+        my $ok = eval { _spew($f, $work->($t, $slot) // ''); 1 };
+        print STDERR "closed-set worker: $@" if !$ok;
+        POSIX::_exit($ok ? 0 : 1);
+      }
+      $kid{$pid} = [$t, $slot, $f];
+    }
+    my $pid = waitpid(-1, 0);
+    my $k = delete $kid{$pid} or next;
+    die "closed-set: a worker died (status $?)\n" if $?;
+    push @free, $k->[1];
+    my $text = _slurp($k->[2]);
+    unlink $k->[2];
+    push @q, $done->($k->[0], $text);
+  }
+  return;
+}
+
+# ----------------------------------------------------------- the BATCHED mode
+# The top of a batch program.  cs_cell(ID) writes a B marker on both streams,
+# forks, and is true in the CHILD, which runs the cell's block in a directory
+# of its own and exits; the parent waits and writes the E marker with the
+# child's status.  The fork is the isolation: nothing a cell does to a
+# variable, a handle, %ENV, $_ or its working directory reaches the next one.
+# syswrite: the parent never holds buffered output that a child would repeat.
+my $BATCH_TOP = <<'EOP';
+sub cs_cell { my $id = shift; syswrite(STDOUT, "\001B $id\n"); syswrite(STDERR, "\001B $id\n"); my $pid = fork(); if (!defined $pid) { die "closed-set batch: fork" } if (!$pid) { mkdir $id; chdir $id; $! = 0; return 1 } waitpid($pid, 0); my $st = $?; syswrite(STDOUT, "\n\001E $id $st\n"); syswrite(STDERR, "\n\001E $id $st\n"); return 0 }
+EOP
+
+# The text of one batch and its line map: [ [last line, id], ... ].
+sub batch_text {
+  my ($dir, $key, $cells) = @_;
+  my $text = "# closed-set batch: $key\n$BATCH_TOP" . _slurp("$dir/pack/$key.pre");
+  my @map = [ $text =~ tr/\n//, undef ];
+  my $n = 0;
+  for my $c (@$cells) {
+    $n++;
+    (my $body = _slurp("$dir/pack/$c->{id}.body")) =~ s/%N%/_$n/g;
+    $text .= "if (main::cs_cell(\"$c->{id}\")) {\n$body\nexit 0 }\n";
+    push @map, [ $text =~ tr/\n//, $c->{id} ];
+  }
+  return ($text, \@map);
+}
+
+# One stream of a batch run -> { id => [text, status] } for every cell whose B
+# and E markers are both there.  What stands BETWEEN two cells (a compile
+# message for the next form) goes to the next cell.
+sub batch_split {
+  my ($s) = @_;
+  my %r;
+  while ($s =~ /\G(.*?)\001B (\S+)\n(.*?)\n\001E \2 (\d+)\n/gcs) {
+    $r{$2} = [$1 . $3, ($4 & 127) ? 128 + ($4 & 127) : ($4 >> 8)];
+  }
+  return \%r;
+}
+
+# Run one batch under perl and under PCL; returns the rows it could read.  A
+# cell without a row (the program refused whole, a crash, the time limit) is
+# the caller's to run alone.
+sub _run_batch {
+  my ($dir, $b, $slot) = @_;
+  my @fence = fence();
+  my $bd = "$dir/run/batch.$b->{n}";
+  remove_tree($bd);
+  make_path($bd);
+  my ($text, $map) = batch_text($dir, $b->{key}, $b->{cells});
+  my $src = File::Spec->rel2abs("$bd/batch.pl");
+  _spew($src, $text);
+  _run1("$bd/perl", 'p', @fence, 'timeout', '-k', '2', '60', $^X, $src);
+  my $p_out = batch_split(_slurp("$bd/perl/p.out"));
+  my $p_err = batch_split(_slurp("$bd/perl/p.err"));
+  return '' if !%$p_out;               # perl refuses the program: every cell alone
+  _run1("$bd/pcl", 'q', @fence, 'timeout', '-k', '2', '115', pcl_root() . "/runpcl", $src);
+  my $err = _slurp("$bd/pcl/q.err");
+  my $q_out = batch_split(_slurp("$bd/pcl/q.out"));
+  # The compiler's announcements stand before the first marker, each naming its
+  # line: they are the cell's of that line.  One that names no cell's line
+  # speaks of the shared prelude -- then no cell of the batch is trusted.
+  my %said;
+  my ($head) = $err =~ /\A(.*?)(?=\001B |\z)/s;
+  my $at;
+  for my $l (split /^/, $head) {
+    if ($l =~ /^PCL: .*? line (\d+)/) {
+      my $n = $1;
+      ($at) = map { $_->[1] } grep { $n <= $_->[0] } @$map;
+      return '' if !defined $at;
+    }
+    elsif ($l =~ /^PCL: /) { return '' }
+    $said{$at} .= $l if defined $at;
+  }
+  substr($err, 0, length $head) = '';
+  my $q_err = batch_split($err);
+  my $rows = '';
+  for my $c (@{ $b->{cells} }) {
+    my $id = $c->{id};
+    next if grep { !$_->{$id} } $p_out, $p_err, $q_out, $q_err;
+    $rows .= row_of($c, check_rc => 0,
+                    perl_out => $p_out->{$id}[0], perl_err => $p_err->{$id}[0], perl_rc => $p_out->{$id}[1],
+                    pcl_out => $q_out->{$id}[0], pcl_err => ($said{$id} // '') . $q_err->{$id}[0],
+                    pcl_rc => $q_out->{$id}[1]);
+  }
+  return $rows;
+}
+
+# `perl -c` over many cells inside ONE fence; "status<TAB>file" per cell.
+my $CHECKER = 'for my $f (@ARGV) { my $p = fork(); if (!$p) { open STDOUT, ">", "/dev/null"; '
+            . 'open STDERR, ">", "/dev/null"; exec "timeout", "-k", "2", "20", $^X, "-c", $f } '
+            . 'waitpid $p, 0; print "$?\t$f\n" }';
+sub _run_check {
+  my ($dir, $t) = @_;
+  my $cd = "$dir/run/check.$t->{n}";
+  remove_tree($cd);
+  _run1($cd, 'c', fence(), $^X, '-e', $CHECKER,
+        map { File::Spec->rel2abs("$dir/cells/$_->{id}.pl") } @{ $t->{cells} });
+  return _slurp("$cd/c.out");
+}
+
+# Run the cells of several tables in batches of SIZE.  TABLES = [ { dir, only
+# (a hash of ids), alone (true: every cell in a file of its own) } ].  Returns
+# ( { dir => [rows] }, { batches, alone, fallback => [ids] } ).
+sub run_batched {
+  my (%o) = @_;
+  my $jobs = $o{jobs} || 1;
+  $jobs = $MAX_JOBS if $jobs > $MAX_JOBS;
+  my $size = $o{size} || 50;
+  my (@tasks, %row, %cells, %fall);
+  my %st = (batches => 0, alone => 0, fallback => []);
+  my $n = 0;
+  for my $t (@{ $o{tables} }) {
+    my $cells = read_index($t->{dir});
+    @$cells = grep { $t->{only}{ $_->{id} } } @$cells if $t->{only};
+    $cells{ $t->{dir} } = $cells;
+    my @c = @$cells;
+    while (my @p = splice(@c, 0, 100)) { push @tasks, { do => 'check', dir => $t->{dir}, cells => \@p, n => $n++ } }
+  }
+  my %ok;
+  _pool($jobs, \@tasks, sub { _run_check($_[0]{dir}, $_[0]) }, sub {
+    my ($t, $text) = @_;
+    my %rc = map { my ($rc, $f) = split /\t/; $f =~ s{.*/|\.pl$}{}g; ($f => $rc) } split /\n/, $text;
+    for my $c (@{ $t->{cells} }) {
+      my $id = $c->{id};
+      die "closed-set: no perl -c verdict for $id\n" if !defined $rc{$id};
+      if ($rc{$id}) { $row{ $t->{dir} }{$id} = row_of($c, check_rc => 1) }
+      else          { $ok{ $t->{dir} }{$id} = 1 }
+    }
+    return;
+  });
+  @tasks = ();
+  for my $t (@{ $o{tables} }) {
+    my $dir = $t->{dir};
+    my %by;
+    for my $c (grep { $ok{$dir}{ $_->{id} } } @{ $cells{$dir} }) {
+      if ($t->{alone} || $c->{flags}{solo} || $c->{key} eq '-') {
+        push @tasks, { do => 'alone', dir => $dir, cells => [$c] };
+        $st{alone}++;
+      }
+      else { push @{ $by{ $c->{key} } }, $c }
+    }
+    for my $key (sort keys %by) {
+      my @c = @{ $by{$key} };
+      while (my @p = splice(@c, 0, $size)) {
+        push @tasks, { do => 'batch', dir => $dir, key => $key, cells => \@p, n => $n++ };
+        $st{batches}++;
+      }
+    }
+  }
+  # the long tasks first, so that the pool ends together
+  @tasks = sort { @{ $b->{cells} } <=> @{ $a->{cells} } } @tasks;
+  my $xs = tempdir("pcl-closed-set-xs-$$-XXXXX", TMPDIR => 1, CLEANUP => 1);
+  _pool($jobs, \@tasks, sub {
+    my ($t, $slot) = @_;
+    # one loaded transpiler per worker slot (pl2cl's PCL_XSERVER, #1545)
+    if (!$ENV{PCL_NO_SERVER}) { @ENV{qw(PCL_XSERVER PCL_XSERVER_OWNER)} = ("$xs/s$slot", $OWNER) }
+    return $t->{do} eq 'batch' ? _run_batch($t->{dir}, $t, $slot) : _run_alone($t->{dir}, $t->{cells}[0], 1);
+  }, sub {
+    my ($t, $text) = @_;
+    $row{ $t->{dir} }{ (split /\t/, $_)[5] =~ s/\n//r } = $_ for split /^/, $text;
+    return if $t->{do} ne 'batch';
+    my @lost = grep { !$row{ $t->{dir} }{ $_->{id} } } @{ $t->{cells} };
+    push @{ $st{fallback} }, map { $_->{id} } @lost;
+    return map { { do => 'alone', dir => $t->{dir}, cells => [$_] } } @lost;
+  });
+  unlink glob("$xs/*");
+  my %rows;
+  for my $t (@{ $o{tables} }) {
+    $rows{ $t->{dir} } = [ map { $row{ $t->{dir} }{ $_->{id} } // die "closed-set: no row for $_->{id}\n" }
+                           @{ $cells{ $t->{dir} } } ];
+  }
+  return (\%rows, \%st);
+}
+
+# ------------------------------------------------------------------- causes
 # Apply a CAUSES file to a run TSV: each causes line is
 #   KEY <TAB> FIELD=REGEX[;FIELD=REGEX...] <TAB> note
 # (FIELD one of name shape pclclass id); the FIRST matching line names a
@@ -285,6 +531,57 @@ sub class_counts {
   my %n;
   $n{$_->[4]}++ for @$rows;
   return \%n;
+}
+
+# ------------------------------------------------------------ the generators' CLI
+# Every table script ends in ClosedSet::cli(SET, \&cells, %more):
+#   gen DIR | run DIR [--jobs N] [--out F] [--only ID,...] [--batched]
+#   | report RUN CAUSES OUT, plus the script's own commands in %more.
+sub cli {
+  my ($set, $cells, %more) = @_;
+  my $cmd = shift(@ARGV) // '';
+  my $me  = "$set.pl";
+  if ($more{$cmd}) { return $more{$cmd}->(@ARGV) }
+  if ($cmd eq 'gen') {
+    my ($dir) = @ARGV;
+    die "usage: $me gen DIR\n" if !defined $dir;
+    my $n = write_cells($dir, $cells->());
+    print "wrote $n cells into $dir\n";
+    return;
+  }
+  if ($cmd eq 'run') {
+    my ($dir, @rest) = @ARGV;
+    die "usage: $me run DIR [--jobs N] [--out F] [--only ID,...] [--batched]\n" if !defined $dir;
+    my %o = (jobs => 1, out => "$FindBin::Bin/results/$set-run.tsv");
+    while (@rest) {
+      my $k = shift @rest;
+      if    ($k eq '--jobs')    { $o{jobs} = shift @rest }
+      elsif ($k eq '--out')     { $o{out} = shift @rest }
+      elsif ($k eq '--only')    { $o{only} = { map { $_ => 1 } split /,/, shift @rest } }
+      elsif ($k eq '--batched') { $o{batched} = 1 }
+      else { die "unknown option $k\n" }
+    }
+    my $n;
+    if ($o{batched}) {
+      my ($rows, $st) = run_batched(tables => [ { dir => $dir, only => $o{only} } ], jobs => $o{jobs});
+      write_run($o{out}, $rows->{$dir});
+      $n = @{ $rows->{$dir} };
+      print "batches $st->{batches}, alone $st->{alone}, fallback ", scalar(@{ $st->{fallback} }), "\n";
+    }
+    else { $n = run_cells(dir => $dir, jobs => $o{jobs}, out => $o{out}, only => $o{only}) }
+    print "ran $n cells -> $o{out}\n";
+    return;
+  }
+  if ($cmd eq 'report') {
+    my ($run, $causes, $out) = @ARGV;
+    die "usage: $me report RUN CAUSES OUT\n" if !defined $out;
+    my ($n, $rows) = apply_causes(run => $run, causes => $causes, out => $out);
+    my $cc = class_counts($rows);
+    print "classes: ", join(' ', map { "$_=$cc->{$_}" } sort keys %$cc), "\n";
+    print "causes: ", join(' ', map { "$_=$n->{$_}" } sort { $n->{$b} <=> $n->{$a} || $a cmp $b } keys %$n), "\n";
+    return;
+  }
+  die "usage: $me " . join(' | ', (sort keys %more), 'gen DIR', 'run DIR [--jobs N] [--batched]', 'report RUN CAUSES OUT') . "\n";
 }
 
 1;
