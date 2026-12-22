@@ -4817,7 +4817,10 @@ from is §6.3b.
    (`pp_leaveeval`), so the value is a copy, exactly as at a sub's exit;
    see §5.3;
 4. on `p-exception` sets `$@` to the payload (string or object) and
-   yields `nil`; any other host error is stringified into `$@`.
+   yields the EMPTY LIST in list context (`(1, eval { die })` is one element),
+   undef (`nil`) otherwise -- `p-return-empty`, normative s553e, #6920; the
+   string form answers the same, `eval ""` and `eval undef` too; any other host
+   error is stringified into `$@`.
 
 **An `eval { }` that IS a whole void statement copies nothing** (normative,
 s537a, #4325): `(p-void-ctx (p-eval-block BODY))` — the eval the sole form —

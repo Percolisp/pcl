@@ -22138,10 +22138,10 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
     ;; block form, the string form, and from a sub CALLED inside the eval.
     ;; p-try has done this since #340; p-eval-block and this had not.
     (box-set $@ "")
-    ;; eval undef / eval "" -> nil (undef), $@ = ""
+    ;; eval undef / eval "" -> the empty list / undef, $@ = ""
     (when (string= s "")
       (box-set $@ "")
-      (return-from %p-eval-1 nil))
+      (return-from %p-eval-1 (p-return-empty)))
     ;; Use the Perl-level current package (e.g. "Foo" inside `package Foo {}`),
     ;; not (package-name *package*): the eval'd code must transpile __PACKAGE__
     ;; and bareword qualifiers relative to the caller's PERL package, and the
@@ -22232,9 +22232,10 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
                                         finally (return r))))))))
             (box-set $@ "")
             result)
+        ;; a DYING eval leaves nothing (#6920): p-return-empty, as the block form
         (p-exception (e)
           (box-set $@ (p-exception-object e))
-          nil)
+          (p-return-empty))
         (error (e)
           ;; Perl appends " at (eval N) line M." to die/runtime-error messages
           ;; thrown inside string eval when they don't already end in a newline.
@@ -22250,7 +22251,7 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
                                     (or (%p-loc-string)
                                         (format nil "(eval ~D) line 1"
                                                 *p-eval-counter*))))))
-          nil)))))
+          (p-return-empty))))))
 
 (defun parse-number (s)
   "Try to parse string as number, return nil if not a number."
@@ -22283,7 +22284,11 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
   (defun %p-eval-block-expansion (body copy-out)
     "The expansion of `eval { BODY }`, ONE spelling for p-eval-block (COPY-OUT
      t: perl's leave rule on the value it exits with) and
-     p-eval-block-discarded (COPY-OUT nil: the value is never read, #4325)."
+     p-eval-block-discarded (COPY-OUT nil: the value is never read, #4325).
+     A body that DIES yields perl's die_unwind value (#6920): the EMPTY LIST in
+     list context, undef in scalar / void -- p-return-empty, the one reading of
+     that question; the handler runs with the eval SITE's *wantarray* back in
+     force.  A bare nil there was one undef ELEMENT of `(1, eval { die })'."
     (let ((run `(let ((|$^S| 1))
                   (box-set $@ "")
                   (catch :p-return ,@body))))
@@ -22296,15 +22301,16 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
               (box-set $@ ""))
           (error (e)
             (box-set $@ (%p-caught-perl-value e))
-            nil))))))
+            (p-return-empty)))))))
 
 ;;; p-eval-block: Execute code catching errors (Perl's eval { })
 ;;; Sets $@ to error message on failure, empty string on success.
-;;; Returns nil on error, block result on success.
+;;; Returns the block result on success, p-return-empty's value on error.
 (defmacro p-eval-block (&body body)
   "Perl eval { } - execute body catching errors.
    Sets $@ to error/exception on failure, empty string on success.
-   Returns result of body on success, nil on failure."
+   Returns result of body on success; on failure the empty list in list
+   context, undef (nil) otherwise (#6920)."
   ;; `return` inside eval { } exits the eval block (perldoc -f return), not the
   ;; enclosing sub — so catch :p-return here, letting the eval evaluate to the
   ;; returned value rather than unwinding the whole sub.
@@ -22313,8 +22319,8 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
   ;; with, exactly as at a sub's exit (pp_leaveeval / pp_leavesub) — task #987,
   ;; the sibling of #964.  %p-leavesub is the one reading of that rule; the
   ;; copy sits in the PROG1'S VALUE POSITION, not around the whole form, so
-  ;; `box-set $@` still runs after the body and the error path still yields a
-  ;; bare nil.  Without it `for (eval { $x }) { $_ = 5 }` wrote 5 into $x,
+  ;; `box-set $@` still runs after the body and the error path yields
+  ;; p-return-empty's value.  Without it `for (eval { $x }) { $_ = 5 }` wrote 5 into $x,
   ;; and so did `\eval { $x }`, `eval { @l }`, `eval { %h }` and an @_-writing
   ;; callee (8 probe rows).  `do { }` is NOT a frame and must not get this —
   ;; `\do { $x }` IS `\$x` in perl (probed); it has no catch here to hang it on.

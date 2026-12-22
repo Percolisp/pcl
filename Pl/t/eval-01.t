@@ -14,7 +14,7 @@ use warnings;
 
 use lib ".";
 
-use Test::More tests => 71;
+use Test::More tests => 72;
 use File::Temp qw(tempfile);
 use FindBin qw($RealBin);
 use lib $RealBin;
@@ -690,5 +690,29 @@ PL
            . "A5:CAP!/1/P5b:CAP!\nA14:P14::In,7,8,x|\nA17:1.5 2.5\nA19:1:main\n"
            . "A20:Cl D1 D2:\n",
        'a run-time text with several package sections compiles (#6306)');
+}
+{
+    # #6920 (s553e): a DYING eval in list context leaves the EMPTY LIST -- the
+    # block and the string form, `eval ""` / `eval undef` too; it left one undef
+    # ELEMENT.  Scalar slots (also inside a sub called in LIST context) stay
+    # undef, and a succeeding `eval { undef }` is one element.  Live perl 5.40.3.
+    my $out = run_pl(<<'PL');
+sub p { die "bad\n" if $_[0] > 2; $_[0] }
+sub cnt { scalar @_ }
+my @r; push @r, eval { p($_) } for 1..4;
+my @z = (1, eval { p(9) }); my @s = (eval "die 1", 2); my @y = (1, eval "1 +* ;)", 2);
+print scalar(@r), scalar(@z), scalar(@s), scalar(@y), "\n";
+print join(",", (eval { p(5) }, "a")), "\n";
+print "loop\n" for eval { die 1 }; print "loop\n" for eval "die 1";
+print cnt(1, eval { die }, 3), cnt(eval { die }), cnt(1, eval "", 3), cnt(1, eval { undef }, 3), "\n";
+sub tail { eval { die } } sub ret { return eval "die" }
+my @t = (1, tail(), ret(), 2); my @n = (1, eval { eval { die }; }, 2); my @c = (1 ? eval { die } : 5, 1);
+print scalar(@t), scalar(@n), scalar(@c), "\n";
+sub li { my $v = 5; $v = eval { die }; my %h = (a => 1); $h{z} = eval "die"; my $w = tail();
+  return join ",", map({ defined $_ ? 1 : 0 } $v, $h{z}, $w), (eval { die } // "d"), (eval { die; 1 } ? "T" : "F"), scalar(my @o = (scalar(eval { die }), 1)) }
+my @l = li(); my $l = li(); print "$l[0] $l\n";
+PL
+    is($out, "2112\na\n2023\n221\n0,0,0,d,F,2 0,0,0,d,F,2\n",
+       'a dying eval in list context is the empty list (#6920)');
 }
 }
