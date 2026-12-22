@@ -199,4 +199,27 @@ sub TIEHASH { bless {}, shift } sub FETCH { push @log, "F"; $_[0]{$_[1]} } sub S
 PL
 is($pcl, $perl, 'the right operand of a compound assignment is SCALAR context, whatever the target (#5464)');
 
+# #6973 #6991 (s553f): a TERNARY as an assignment target selects the PLACE --
+# element, nested, append, whole-aggregate and `$#a` arms, `=` and every OP=,
+# `=~`, `\`, a list assignment's element, a while condition; the arm not
+# chosen is neither evaluated nor vivified.  Element arms stored nothing.
+($perl, $pcl) = both('ternary-place', <<'PL');
+sub d { my $x = shift; ref $x eq 'HASH' ? '{' . join(',', map { "$_=" . d($x->{$_}) } sort keys %$x) . '}' : ref $x eq 'ARRAY' ? '[' . join(',', map { d($_) } @$x) . ']' : defined $x ? $x : 'u' }
+my ($t, $f) = (1, 0); my $s = {}; my (@a, %b);
+($f ? $s->{a}{x} : $s->{b}) = 5; $f ? $s->{a}{x} : $s->{c} = 6; print "1 ", d($s), "\n";
+($t ? $a[0] : $b{k}) = 9; ($f ? $a[0] : $b{k}) = 8; print "2 ", d(\@a), d(\%b), "\n";
+sub put { my ($c, $k, $v) = @_; (ref $c eq 'ARRAY' ? $c->[@$c] : $c->{$k}) = $v } my ($l, $h) = ([], {});
+put($l, 'x', $_) for 1 .. 3; put($h, 'x', 4); print "3 ", d($l), d($h), "\n";
+$s = { n => 1 }; ($t ? $s->{n} : $s->{m}) += 5; ($f ? $s->{n} : $s->{m}) .= "zz"; ($f ? $s->{n} : $s->{o}{p}) ||= 7;
+($f ? $s->{n} : $s->{q}) //= 8; ($t ? $s->{n} : $s->{q}) x= 2; ($t ? $s->{n} : $s->{q})++; $t ? $s->{n} : $s->{z} -= 5; print "4 ", d($s), "\n";
+my $y; ($t ? $a[1] : $b{b}, $y) = (1, 2); ($t ? ($f ? $a[2] : $b{n}) : $b{b}) = 'nest'; print "5 ", d(\@a), d(\%b), " $y\n";
+my $r = \($t ? $h->{a} : $h->{b}); $$r = 3; ($t ? $h->{a} : $h->{b}) =~ s/3/33/; print "6 ", d($h), "\n";
+my @s; unshift @s, ($f ? $l->[0] : $h->{q}) = []; push @{ $s[0] }, 1; print "7 ", d(\@s), d($h), "\n";
+my $v = (($t ? $a[0] : $b{k}) = 77); (($t ? $a[1] : $b{k}) = 77) =~ s/7/8/; print "8 $v @a\n";
+($t ? @a : @s) = (10, 20); ($f ? @a : %b) = (10, 20); ($t ? @$l : @a) = (1, 2); ($f ? $#a : $#s) = 3; print "9 ", d(\@a), d(\%b), d($l), scalar(@s), "\n";
+my $i = 0; ($t ? $a[$i++] : $a[0]) = 'once'; ($t ? $a[$i++] : $a[0]) .= '+'; print "10 $i ", d(\@a), "\n";
+open my $fh, '<', \ "a\n0"; my $n = 0; while (($n ? $h->{d} : $h->{n}) = <$fh>) { $n++ } print "11 $n\n";
+PL
+is($pcl, $perl, 'a ternary with element arms is an assignment target: the chosen place is stored (#6973)');
+
 done_testing();

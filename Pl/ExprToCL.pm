@@ -1928,7 +1928,8 @@ sub gen_binary_op_form {
     # `($h{a} = "x") .= "y"`): the element's box is the lvalue (#4303).
     $self->lvalue_context(1)
       if ($writes || Pl::PExpr::TokenUtils::is_compound_assign($op))
-         && $self->_elem_assign_target_p($kids->[0]);
+         && ($self->_elem_assign_target_p($kids->[0])
+             || defined $self->_ternary_lvalue_id($kids->[0]));
     # A //g MATCH writes the target's pos() (task #3063): perl keeps it on
     # the element's own SV, so an ELEMENT target is passed as its CELL --
     # the live slot box when it exists, a lazy alias when it does not (a
@@ -2121,15 +2122,17 @@ sub gen_binary_op_form {
       die "PCL: Can't modify non-lvalue subroutine call in assignment\n"
         if $bad_lvalue;
     }
-    # Sole-ternary parenthesized lvalue = SCALAR assignment (see the string
-    # emitter's twin branch above for the full rationale — defins.t t10).
+    # A TERNARY as the target selects the PLACE (#6973): p-setf stores through
+    # the chosen arm's own form.  Its arms decide the assignment's kind, as in
+    # perl: scalar arms make it a scalar assignment, list arms a list one.
     if (defined $node_id) {
-      my $tern_id = $self->_sole_ternary_lvalue_id($kids->[0]);
+      my $tern_id = $self->_ternary_lvalue_id($kids->[0]);
       if (defined $tern_id) {
-        $self->expr_o->set_node_context($kids->[1], SCALAR_CTX);
+        my $list = $self->_ternary_list_target_p($tern_id);
+        $self->expr_o->set_node_context($kids->[1], $list ? LIST_CTX : SCALAR_CTX);
         my $tern = $self->gen_node_form($tern_id);
         my $rhs  = $self->gen_node_form($kids->[1]);
-        return ['box-set', $tern, $rhs];
+        return ['p-setf', $tern, $rhs];
       }
     }
     # A CAPTURE VARIABLE is READ-ONLY in perl, and a write to one is a
@@ -2789,9 +2792,15 @@ sub _is_list_slice_node {
 # purpose: `_is_elem_arg` above answers for the `argbox` path, and there are
 # no `-deref-argbox` heads to answer with, so widening that one would emit a
 # name the runtime does not export.  #960 found and fixed this same omission
-# at `pos()`; this is the `=~` site (#1508).
+# at `pos()`; this is the `=~` site (#1508).  A TERNARY is one when an arm is
+# (#6973): in lvalue context it answers the chosen arm's box.
 sub _is_elem_lvalue_target {
   my ($self, $kid_id) = @_;
+  my $tern = $self->_ternary_lvalue_id($kid_id);
+  if (defined $tern) {
+    my $k = $self->expr_o->get_node_children($tern);
+    return $self->_is_elem_lvalue_target($k->[1]) || $self->_is_elem_lvalue_target($k->[2]);
+  }
   my $an = $self->expr_o->get_a_node($kid_id);
   return 0 unless $self->expr_o->is_internal_node_type($an);
   my $t = $an->{type} // '';
@@ -2863,21 +2872,37 @@ sub _flat_place_vector {
   return ['vector', @out];
 }
 
-# The LHS of `(EXPR) = …` when EXPR is a sole TERNARY: `($c ? $a : $b) = V`
-# is a SCALAR assignment in perl (the ternary is an lvalue, perlop), not a
-# one-element list assignment.  Returns the ternary node's id, or undef when
-# the LHS is anything else.  Shared by the string and CLForm '=' handlers.
-sub _sole_ternary_lvalue_id {
-  my ($self, $lhs_id) = @_;
-  my $lnode = $self->expr_o->get_a_node($lhs_id);
-  return undef unless $self->expr_o->is_internal_node_type($lnode)
-      && ($lnode->{type} eq 'tree_val' || $lnode->{type} eq 'progn');
-  my $ch = $self->expr_o->get_node_children($lhs_id) || [];
-  return undef unless @$ch == 1;
-  my $c = $self->expr_o->get_a_node($ch->[0]);
-  return undef unless $self->expr_o->is_internal_node_type($c)
-      && $c->{type} eq 'ternary';
-  return $ch->[0];
+# The TERNARY an lvalue expression IS, bare or parenthesised (`$c ? $x : $y`,
+# `($c ? $x : $y)`): its node id, or undef for anything else.
+sub _ternary_lvalue_id {
+  my ($self, $id) = @_;
+  my $xo = $self->expr_o;
+  while (1) {
+    my $n = $xo->get_a_node($id);
+    return undef if !$xo->is_internal_node_type($n);
+    return $id if $n->{type} eq 'ternary';
+    return undef if $n->{type} ne 'tree_val' && $n->{type} ne 'progn';
+    my $ch = $xo->get_node_children($id) || [];
+    return undef if @$ch != 1;
+    $id = $ch->[0];
+  }
+}
+
+# Is assigning to the ternary at ID a LIST assignment?  perl asks its arms: an
+# array, a hash, a slice, an aggregate dereference or a parenthesised arm.
+sub _ternary_list_target_p {
+  my ($self, $id) = @_;
+  my $xo  = $self->expr_o;
+  my $arm = ($xo->get_node_children($id) || [])->[1];
+  my $n   = $xo->get_a_node($arm);
+  return ref($n) =~ /^PPI::Token::(?:Symbol|Magic)$/ && $n->content =~ /^[\@%]/ ? 1 : 0
+    if !$xo->is_internal_node_type($n);
+  my $t = $n->{type};
+  return $self->_ternary_list_target_p($arm) if $t eq 'ternary';
+  return 1 if $t eq 'tree_val' || $t eq 'progn' || $t =~ /^slice_/;
+  return 0 if $t ne 'prefix_op';
+  my $op = $xo->get_a_node(($xo->get_node_children($arm) || [])->[0]);
+  return ref($op) && $op->content =~ /^[\@%]$/ ? 1 : 0;
 }
 
 sub _class_name_bareword {

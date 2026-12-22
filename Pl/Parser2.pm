@@ -15549,21 +15549,16 @@ sub _auto_defined_raw {
     return ['progn', $cond, ['p-defined', $a[0]]];
   }
   # (`setf` as well as `p-setf`: ExprToCL's elem-setf rule writes a let-bound
-  # container's element through CL setf directly, s411)
+  # container's element through CL setf directly, s411.  A TERNARY target,
+  # `($c ? $a : $b) = readdir(D)`, is a scalar assignment too: defins.t t10.)
   if (($head eq 'p-setf' || $head eq 'setf') && @a == 2 && ref $a[0] eq 'ARRAY'
-      && !ref $a[0][0] && $a[0][0] =~ /^p-(?:gethash|aref)$/
+      && !ref $a[0][0] && $a[0][0] =~ /^p-(?:(?:gethash|aref)(?:-deref)?|if)$/
       && _auto_defined_call($a[1])) {
     return ['p-defined', $cond];
   }
   if ($head eq 'p-setf' && @a == 2 && !ref $a[0] && $a[0] eq '$_'
       && _auto_defined_call($a[1])) {
     return ['progn', $cond, ['p-defined', '$_']];
-  }
-  if ($head eq 'box-set' && @a == 2 && _auto_defined_call($a[1])) {
-    # Ternary-lvalue scalar assignment (`($c ? $a : $b) = readdir(D)`,
-    # defins.t t10) — box-set returns the TARGET BOX, so defined() reads the
-    # just-assigned value.
-    return ['p-defined', $cond];
   }
   if (_auto_defined_call($cond)) {
     return ['progn', ['p-setf', '$_', $cond], ['p-defined', '$_']];

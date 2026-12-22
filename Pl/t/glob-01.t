@@ -441,7 +441,7 @@ END_CODE
 # must run glob as a SCALAR iterator, one file per loop.  perl reads that LHS as
 # a SCALAR assignment — a ternary is not a list, and `($s ? $d : $n) = @a` stores
 # the COUNT (probed 5.40.3) — so the RHS is scalar context and glob iterates.
-# PCL lowers it through ExprToCL's `_sole_ternary_lvalue_id` arm.  Until #2090
+# PCL lowers it through ExprToCL's `_ternary_lvalue_id` arm.  Until #2090
 # this row passed for a DIFFERENT reason (a `*p-in-list-assign-rhs*` flag that
 # forced scalar mode inside every p-list-= RHS, which also made
 # `my ($h, @rows) = <$fh>` read one line); the flag is gone and this row now

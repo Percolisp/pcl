@@ -4473,6 +4473,16 @@ enclosing sub's frame.
 `(p-if COND THEN [ELSE])`, `(p-unless COND THEN [ELSE])` — plain
 conditionals over `p-true-p` (§3.3). Ternary `?:` is also `p-if`.
 
+**A ternary as an assignment target selects the PLACE (normative, s553f,
+#6973).**  `(p-setf (p-if C A B) V)` evaluates V, then C, then stores through
+the chosen arm's own place form; the other arm is neither evaluated nor
+vivified.  As in perl the ARMS decide the assignment's kind: scalar arms give V
+scalar context, list arms (an array, a hash, a slice, `@$r`, a parenthesised
+list) make it a list assignment.  A compound assignment, `=~` with a
+substitution, `\` and `++` take the arms as element boxes.  Example:
+`(p-setf (p-if $f (p-aref @a 0) (p-gethash %h "k")) 5)` for `($f ? $a[0] :
+$h{k}) = 5`.
+
 **A statement MODIFIER's condition is an ordinary expression (normative,
 s548d, task #6152).**  A paren group that opens it is a list like any other
 (PPI calls it a Structure::Condition; PExpr's paren replacement reads it as
@@ -9510,6 +9520,9 @@ then names the store op, as perl's optree names `sassign` / `aassign` /
 | `(p-gethash (p-gethash\|p-aref …) K)`, `(p-gethash (p-gethash-deref\|p-aref-deref …) K)` | `p-autoviv-set` | vivifying helem store |
 | `(p-aref (p-gethash\|p-gethash-deref\|p-aref-deref\|p-aref …) I)` | `p-autoviv-aref-set` | vivifying aelem store |
 | `(p-aref-deref …)` `(p-gethash-deref …)` `(p-$ …)` `(p-cast-$ …)`, any other `(p-aref …)` / `(p-gethash …)` | the CL `setf` writer | deref store |
+| `(p-if C A B)` | V bound first, then `p-setf` of the chosen arm (#6973) | the arm's own store |
+| `(p-array-last-index A)` | `p-set-array-length` | `$#a` store |
+| `(p-cast-@ …)` / `(p-cast-% …)` | `p-array-deref-=` / `p-hash-deref-=` | aassign through a reference |
 | `(vector …)` | `p-list-=` | aassign |
 | `(p-aslice A I…)` / `(p-hslice H K…)` | the slice loop (constant subscripts unrolled); an array slice whose right side IS the target array reads a copy (§2.5, #5469) | slice store |
 | `(p-errno-string)` | `(setf (p-errno-string) V)` | `$!` store |

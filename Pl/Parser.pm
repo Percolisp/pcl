@@ -6583,18 +6583,13 @@ sub _auto_defined_cond {
   my $waw      = qr/(?:\(let \(\(\*wantarray\* (?:nil|t)\)\) |\(p-(?:list|scalar|void|caller)-ctx )?/;
   if ($cond_cl =~ /^\(p-(?:scalar|my)-=\s+(\$\S+)\s+$waw\((?:$auto_pat)\b/) {
     return "(progn $cond_cl (p-defined $1))";
-  } elsif ($cond_cl =~ /^\((?:p-)?setf\s+\(p-(?:gethash|aref)\b.*\((?:$auto_pat)\b/) {
+  } elsif ($cond_cl =~ /^\((?:p-)?setf\s+\(p-(?:gethash|aref|if)\b.*\((?:$auto_pat)\b/) {
     # (`setf` as well as `p-setf`: ExprToCL's elem-setf rule writes a
-    # let-bound container's element through CL setf directly, s411)
+    # let-bound container's element through CL setf directly, s411; `p-if` is a
+    # ternary target, `($c ? $a : $b) = readdir(D)`, defins.t t10)
     return "(p-defined $cond_cl)";
   } elsif ($cond_cl =~ /^\(p-setf\s+\$_\s+$waw\((?:$auto_pat)\b/) {
     return "(progn $cond_cl (p-defined \$_))";
-  } elsif ($cond_cl =~ /^\(box-set\s+\(p-if\b.*$waw\((?:$auto_pat)\b/) {
-    # `($c ? $a : $b) = readdir(D)` — a scalar assignment through the ternary
-    # lvalue (ExprToCL's _sole_ternary_lvalue_id branch); box-set returns the
-    # TARGET BOX, whose value is the just-assigned value, so defined() applies
-    # to it directly (defins.t t10).
-    return "(p-defined $cond_cl)";
   } elsif ($cond_cl =~ /^$waw\((?:$auto_pat)\b/) {
     return "(progn (p-setf \$_ $cond_cl) (p-defined \$_))";
   }

@@ -175,6 +175,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [`given`/`when` / smart match (`~~`)](#givenwhen--smart-match-)
 * [A C-style `for` whose init declares a hash in a `my` list dies untidily (s545d, listed)](#ns-cfor-init-my-hash)
 * [A `my` in the CONDITION of a C-style `for` is one variable for all rounds (s553f, listed)](#ns-cfor-cond-my)
+* [A ternary with ELEMENT arms as a sub argument or a `foreach` list is a copy (s553f, listed)](#ns-ternary-elem-alias)
 * [`defer { … }` blocks — DEFERRED](#defer----blocks--deferred--implementable-not-rejected)
 * [An unlabelled `last`/`next`/`redo` through an indirect call, a string eval, or across compilation units](#an-unlabelled-lastnextredo-through-an-indirect-call-a-string-eval-or-across-compilation-units) — INTERIM, owner #1022 half (b)
 
@@ -6975,3 +6976,12 @@ right.  Rare.
 perl; PCL's references all see the last value.  The same loop written as
 `while (my $x = shift @q)` is right (#6970), and the INIT section's `my` is one
 variable in both.  Found by a probe beside #6970; differs on the base too; rare.
+
+<a id="ns-ternary-elem-alias"></a>
+## A ternary with ELEMENT arms as a sub argument or a `foreach` list is a copy (s553f, listed)
+
+`inc($c ? $a[0] : $h{k})` with `sub inc { $_[0]++ }`, and `$_ .= "x" for ($c ?
+$a[0] : $h{k})`, write the element in perl; PCL's callee / loop variable writes
+a copy.  With plain scalars as arms both are right, and so is every assignment
+through such a ternary (#6973).  Found by a probe beside #6973; differs on the
+base too; rare.

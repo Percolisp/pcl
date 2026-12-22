@@ -340,7 +340,7 @@ both_agree('my $r = (time < 2 && "ab" =~ /a>b/) ? "y" : "n"; print "$r\n";',
 # there is.  The flag was a patch over a different bug: the shape it was added
 # for, `while (($seen ? $dummy : $name) = <FILE>)`, is a SCALAR assignment in
 # perl (a ternary is not a list: `($s ? $d : $n) = @a` stores the COUNT), and
-# ExprToCL's `_sole_ternary_lvalue_id` arm has lowered it as one since.
+# ExprToCL's `_ternary_lvalue_id` arm has lowered it as one since.
 # Every expectation is the live `perl` answer, including the one that surprises:
 # `while (my ($x) = <FH>)` iterates ONCE, because the first list-context read
 # slurps the handle.

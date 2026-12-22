@@ -13397,6 +13397,21 @@ per element."
     ((and (listp place)
           (member (car place) '(p-aref p-gethash)))
      `(setf ,place ,value))
+    ;; A TERNARY selects the PLACE (#6973): the value first, as perl does, then
+    ;; the chosen arm's own store; the other arm is not evaluated.
+    ((and (listp place) (eq (car place) 'p-if) (= (length place) 4))
+     (destructuring-bind (test then else) (cdr place)
+       (let ((val (gensym "VAL")))
+         `(let ((,val ,value))
+            (p-if ,test (p-setf ,then ,val) (p-setf ,else ,val))))))
+    ;; `$#a = N' as an element of a list assignment or a ternary's arm
+    ((and (listp place) (eq (car place) 'p-array-last-index))
+     `(p-set-array-length ,(cadr place) ,value))
+    ;; `@$r' / `%$r' as a ternary's arm: the whole aggregate, as `@$r = LIST'
+    ((and (listp place) (eq (car place) 'p-cast-@))
+     `(p-array-deref-= ,place ,value))
+    ((and (listp place) (eq (car place) 'p-cast-%))
+     `(p-hash-deref-= ,place ,value))
     ;; List assignment: (vector $a $b $c) = @_ or similar -> p-list-=
     ((and (listp place) (eq (car place) 'vector))
      `(p-list-= ,place ,value))
