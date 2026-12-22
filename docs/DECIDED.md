@@ -12,6 +12,8 @@ authoritative doc first, then the line.*
 not-supported.md → only then probe.*
 
 ## s553x (2026-12-22, Opus agent) -- THE FIFTH KIND, CPAN-X: how much of kind 4's `xs-dep` wall needs no compiled code; perl decides with nothing built; tooling and records only, no generation
+- **THE NUMBER: CPAN-X 62 of 100 distributions, files 170 of 254 (54fda568, v2-20900, a bounded leg)**; 28 of 59 (47.5 %) where an admitted file loads the distribution's own code, 34 of 41 in the others; 2 of the 5 timeouts give perl's output alone -> rosetta-plan 11d.
+- **What breaks them is not the compiled half**: 2 of 38 differing distributions stop in an XS module's plain-Perl twin; 33 causes, none breaking more than 3 distributions, no `fixed-key`; 12 new ones key rows (#6991-#6993, #6995-#7003), three of them silent wrongs of ordinary code -> rosetta-plan 11e, 11f.
 - **The wall, perl only: of 474 candidates walked 100 admitted, 51 needs-xs, 42 other failures, 281 UNDECIDED** (needs-build 206, too-large 53, ...); of the 193 perl could judge 51.8 % +- 3.6 pass a test file with nothing compiled -> rosetta-plan 11b.
 - **"Admitted" is an upper reading**: in 41 of the 100 no admitted file names a module of the distribution; counted by what stops the code, 104 candidates (53.9 % of decided) stop on compiled code -> rosetta-plan 11b.
 - **An XS distribution is not asked `needs-build`** (ruled: it puts on `@INC` what it has); 27 of the 51 needs-xs therefore show a missing root-layout `.pm`, not a missing object; the staging rule is #6990, not built -> rosetta-plan 11a, 11b.

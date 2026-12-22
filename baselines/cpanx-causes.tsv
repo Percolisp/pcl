@@ -12,6 +12,95 @@
 # COLUMNS (TAB-separated), the grammar and the rules for a row (rows change or leave BY EDIT, never by a re-bless) are
 # baselines/cpand-causes.tsv's.
 #
-# NO ROW YET: the one run has not been taken.
+# A cause's note ends in three fields of this kind: `origin` (open-key: a task open before the run; listed: a
+# not-supported.md id; new: filed by this census; harness: a property of the rule or the runner), `in-xs-twin` (yes: the
+# failing code is the plain-Perl half of an unbuilt XS distribution) and `own-code` (yes: an admitted file of the
+# distribution names a module of the distribution itself).
+#
+# THE CENSUS (s553x, 2026-12-22) of the one run, 54fda568, v2-20900: 84 rows, 38 distributions.
 #
 # area/Name/t/file	verdict	first-diff-line	class	cause
+cpanx/Apache-AuthTicket/t/auth.t	RC	-	LOUD	#7001 -- Apache::TestConfigC reads a DATA handle qualified with two parts; origin new; in-xs-twin no; own-code yes
+cpanx/App-GitHooks-Plugin-PerlCompile/t/01-git_version.t	DIFF	3	LOUD	#271 -- System::Command calls pipe with a my-list; origin open-key; in-xs-twin no; own-code yes
+cpanx/App-get_flash_videos/t/json.t	DIFF	4	LOUD	#6991 -- a store through a ternary of an array and a hash element; origin new; in-xs-twin no; own-code yes
+cpanx/Async-Template/t/using.t	DIFF	2	LOUD	NS:ns-form-above-64k -- the generated grammar table is one form; origin listed; in-xs-twin no; own-code yes
+cpanx/Attribute-Params-Validate/t/basic.t	DIFF	1	LOUD	#6996 -- the Validate attribute is declared through Attribute::Handlers; origin new; in-xs-twin no; own-code yes
+cpanx/Banal-Util-Mini/t/00-report-prereqs.t	DIFF	2	LOUD	#6623 -- Module::Metadata: version->new under strict with a later sub version; origin open-key; in-xs-twin no; own-code no
+cpanx/Banal-Util-Mini/t/00-use.t	DIFF	1	LOUD	#6308 -- the test starts perl with PCL`s @INC, so perl loads PCL`s shims; origin open-key; in-xs-twin no; own-code no
+cpanx/Bio-ConnectDots/t/Dot.t	DIFF	1	LOUD	#6999 -- List::MoreUtils::PP does not load: not in a ternary arm; origin new; in-xs-twin yes; own-code yes
+cpanx/Bio-ConnectDots/t/DotQuery.t	DIFF	1	LOUD	#6999 -- List::MoreUtils::PP does not load: not in a ternary arm; origin new; in-xs-twin yes; own-code yes
+cpanx/Bio-ConnectDots/t/Parser.t	DIFF	1	LOUD	#6999 -- List::MoreUtils::PP does not load: not in a ternary arm; origin new; in-xs-twin yes; own-code yes
+cpanx/CGI-Application-Plugin-View-HTML-Template/t/01-simple.t	DIFF	2	LOUD	#6664 -- HTML::Template aliases three globs to references of a dereferenced array`s elements; origin open-key; in-xs-twin no; own-code yes
+cpanx/DJabberd-Plugin-PrivateStorage/t/00-load.t	DIFF	2	MODULE-MISSING	NS:ns-source-filters -- Log::Log4perl :resurrect; origin listed; in-xs-twin no; own-code yes
+cpanx/Data-Couplet/t/000-report-versions-tiny.t	TIMEOUT	-	TIMEOUT	HARNESS #6666 -- a cold module of the closure inside the test`s 60 s; origin harness; in-xs-twin no; own-code no
+cpanx/Data-Validator-Recursive/t/02_validate.t	DIFF	2	LOUD	#6624 -- an ampersand call of Internals::SvREADONLY; origin open-key; in-xs-twin no; own-code yes
+cpanx/Data-Validator-Recursive/t/03_arrayref.t	DIFF	2	LOUD	#6624 -- an ampersand call of Internals::SvREADONLY; origin open-key; in-xs-twin no; own-code yes
+cpanx/Date-Holidays-KR/t/00_compile.t	DIFF	2	LOUD	#6992 -- DateTime does not load: Specio fills its check table by a my-list with or in a BEGIN block; origin new; in-xs-twin no; own-code yes
+cpanx/Date-Holidays-KR/t/01_check.t	DIFF	1	LOUD	#6992 -- DateTime does not load: Specio fills its check table by a my-list with or in a BEGIN block; origin new; in-xs-twin no; own-code yes
+cpanx/Date-Holidays-KR/t/02_korean_new_year.t	DIFF	1	LOUD	#6992 -- DateTime does not load: Specio fills its check table by a my-list with or in a BEGIN block; origin new; in-xs-twin no; own-code yes
+cpanx/Date-Holidays-KR/t/03_holidays.t	DIFF	1	LOUD	#6992 -- DateTime does not load: Specio fills its check table by a my-list with or in a BEGIN block; origin new; in-xs-twin no; own-code yes
+cpanx/DateTime-Duration-Fuzzy/t/01-time_ago.t	DIFF	2	LOUD	#6992 -- DateTime does not load: Specio fills its check table by a my-list with or in a BEGIN block; origin new; in-xs-twin no; own-code yes
+cpanx/Devel-Unplug/t/000-load.t	DIFF	2	LOUD	#6993 -- an import wrapper raises Exporter`s level by a localized +=; origin new; in-xs-twin no; own-code yes
+cpanx/Devel-Unplug/t/nest.t	DIFF	2	LOUD	#6993 -- an import wrapper raises Exporter`s level by a localized +=; origin new; in-xs-twin no; own-code yes
+cpanx/Devel-Unplug/t/oo.t	DIFF	2	LOUD	#6993 -- an import wrapper raises Exporter`s level by a localized +=; origin new; in-xs-twin no; own-code yes
+cpanx/Devel-Unplug/t/unplug.t	DIFF	2	LOUD	#6993 -- an import wrapper raises Exporter`s level by a localized +=; origin new; in-xs-twin no; own-code yes
+cpanx/Devel-Unplug/t/wildcard.t	DIFF	2	LOUD	#6993 -- an import wrapper raises Exporter`s level by a localized +=; origin new; in-xs-twin no; own-code yes
+cpanx/Finance-PaycheckRecords-Fetcher/t/00-all_prereqs.t	DIFF	18	NOTICE	HARNESS #7005 -- perl records a failed load of a module that PCL`s Clone shim makes load; origin harness; in-xs-twin no; own-code no
+cpanx/Git-Repository/t/06-version.t	DIFF	1	LOUD	#271 -- System::Command calls pipe with a my-list; origin open-key; in-xs-twin no; own-code yes
+cpanx/Git-Repository/t/07-version.t	DIFF	1	LOUD	#271 -- System::Command calls pipe with a my-list; origin open-key; in-xs-twin no; own-code yes
+cpanx/Git-Repository/t/10-new_fail.t	DIFF	2	LOUD	#6995 -- a slice delete of the environment at the head of the test; origin new; in-xs-twin no; own-code yes
+cpanx/Git-Repository/t/11-create.t	DIFF	1	LOUD	#271 -- System::Command calls pipe with a my-list; origin open-key; in-xs-twin no; own-code yes
+cpanx/Git-Repository/t/12-create.t	DIFF	1	LOUD	#271 -- System::Command calls pipe with a my-list; origin open-key; in-xs-twin no; own-code yes
+cpanx/Git-Repository/t/13-sudo.t	DIFF	2	LOUD	#271 -- System::Command calls pipe with a my-list; origin open-key; in-xs-twin no; own-code yes
+cpanx/Git-Repository/t/20-simple.t	DIFF	1	LOUD	#271 -- System::Command calls pipe with a my-list; origin open-key; in-xs-twin no; own-code yes
+cpanx/Git-Repository/t/21-submodule.t	DIFF	1	LOUD	#271 -- System::Command calls pipe with a my-list; origin open-key; in-xs-twin no; own-code yes
+cpanx/Git-Repository/t/22-backward.t	DIFF	1	LOUD	#6995 -- a slice delete of the environment at the head of the test; origin new; in-xs-twin no; own-code yes
+cpanx/Git-Repository/t/25-plugins.t	DIFF	1	LOUD	#6995 -- a slice delete of the environment at the head of the test; origin new; in-xs-twin no; own-code yes
+cpanx/Git-Repository/t/30-test_repository.t	DIFF	1	LOUD	#6995 -- a slice delete of the environment at the head of the test; origin new; in-xs-twin no; own-code yes
+cpanx/HTTP-Server-Simple-Recorder/t/01.live.t	TIMEOUT	-	TIMEOUT	#2199 -- POSIX::setsid: the test server cannot go to the background, the test waits for it; origin open-key; in-xs-twin no; own-code yes
+cpanx/Mail-Action/t/action.t	DIFF	1	LOUD	#6996 -- Test::Class declares its Test attribute through Attribute::Handlers; origin new; in-xs-twin no; own-code yes
+cpanx/Mail-Action/t/address.t	DIFF	1	LOUD	#6996 -- Test::Class declares its Test attribute through Attribute::Handlers; origin new; in-xs-twin no; own-code yes
+cpanx/Mail-Action/t/request.t	DIFF	1	LOUD	#6996 -- Test::Class declares its Test attribute through Attribute::Handlers; origin new; in-xs-twin no; own-code yes
+cpanx/Mail-Action/t/storage.t	DIFF	1	LOUD	#6996 -- Test::Class declares its Test attribute through Attribute::Handlers; origin new; in-xs-twin no; own-code yes
+cpanx/Marlin-X-Clone/t/00start.t	TIMEOUT	-	TIMEOUT	HARNESS #6666 -- a cold module of the closure inside the test`s 60 s; origin harness; in-xs-twin no; own-code no
+cpanx/Math-Symbolic-Custom-ToTallString/t/00-load.t	TIMEOUT	-	TIMEOUT	HARNESS #6666 -- a cold module of the closure inside the test`s 60 s; origin harness; in-xs-twin no; own-code yes
+cpanx/Mojo-WebSocket-PubSub/t/10-syntax.t	DIFF	1	LOUD	#6485 -- the reactor probe loads Mojo::Reactor::EV; origin open-key; in-xs-twin no; own-code yes
+cpanx/Mojo-WebSocket-PubSub/t/20-plugin.t	DIFF	1	MODULE-MISSING	#6485 -- the reactor probe loads Mojo::Reactor::EV; origin open-key; in-xs-twin no; own-code yes
+cpanx/Mojo-WebSocket-PubSub/t/30-client.t	DIFF	1	MODULE-MISSING	#6485 -- the reactor probe loads Mojo::Reactor::EV; origin open-key; in-xs-twin no; own-code yes
+cpanx/MojoX-Validate-Util/t/00.versions.t	DIFF	1	LOUD	#6485 -- the reactor probe loads Mojo::Reactor::EV; origin open-key; in-xs-twin no; own-code yes
+cpanx/MooX-Commander/t/00_compile.t	DIFF	1	LOUD	#6308 -- the test starts perl with PCL`s @INC, so perl loads PCL`s shims; origin open-key; in-xs-twin no; own-code no
+cpanx/Net-Proxy/t/10proxy_new.t	DIFF	12	MODULE-MISSING	#7002 -- reftype of a hash blessed into CODE; origin new; in-xs-twin no; own-code yes
+cpanx/Org-ReadTables/t/basic.t	DIFF	1	NOT-SUPPORTED	#6998 -- a postfix dereference minus one, no space; origin new; in-xs-twin no; own-code yes
+cpanx/Org-ReadTables/t/pivot.t	DIFF	1	NOT-SUPPORTED	#6998 -- a postfix dereference minus one, no space; origin new; in-xs-twin no; own-code yes
+cpanx/Parallel-WorkUnit/t/07-Ordered-Basic.t	DIFF	57	LOUD	#984 -- a hole left by a failed child stays a hole in the copied result list; origin open-key; in-xs-twin no; own-code yes
+cpanx/Parallel-WorkUnit/t/10-Destruction.t	DIFF	3	LOUD	NS:ns-destroy-gc -- the test expects the DESTROY warning inside its block; origin listed; in-xs-twin no; own-code yes
+cpanx/Parallel-WorkUnit/t/13-Start.t	DIFF	1	LOUD	#7000 -- the class Parallel::WorkUnit read as a call: the file has a sub WorkUnit; origin new; in-xs-twin no; own-code yes
+cpanx/Parallel-WorkUnit/t/14-Corinna-Class.t	DIFF	1	DROPPED	NS:ns-class-syntax -- the test declares classes with feature class; origin listed; in-xs-twin no; own-code yes
+cpanx/Parallel-WorkUnit/t/15-Procedural.t	DIFF	1	LOUD	#7000 -- the class Parallel::WorkUnit read as a call: the file has a sub WorkUnit; origin new; in-xs-twin no; own-code yes
+cpanx/Profile-Log/t/00-load.t	DIFF	2	LOUD	#6621 -- YAML::Mo does not load: a glob name built with a bareword; origin open-key; in-xs-twin no; own-code yes
+cpanx/Profile-Log/t/01-profile-log.t	DIFF	2	LOUD	#6621 -- YAML::Mo does not load: a glob name built with a bareword; origin open-key; in-xs-twin no; own-code yes
+cpanx/Profile-Log/t/02-profile-config.t	DIFF	2	LOUD	#6621 -- YAML::Mo does not load: a glob name built with a bareword; origin open-key; in-xs-twin no; own-code yes
+cpanx/Profile-Log/t/06-parse-syslog.t	DIFF	1	MODULE-MISSING	NS:ns-xs -- I18N::Langinfo is XS; origin listed; in-xs-twin no; own-code yes
+cpanx/Script-Nohup/t/00_compile.t	DIFF	1	LOUD	#2199 -- POSIX does not export setsid; origin open-key; in-xs-twin no; own-code yes
+cpanx/Script-Nohup/t/01_basic.t	DIFF	1	LOUD	#6627 -- a test module on Test::Builder::Module; origin open-key; in-xs-twin no; own-code yes
+cpanx/Set-Equivalence/t/51coercions.t	DIFF	1	LOUD	#6624 -- an ampersand call of Internals::SvREADONLY; origin open-key; in-xs-twin no; own-code yes
+cpanx/Set-Equivalence/t/80types.t	DIFF	1	LOUD	#6624 -- an ampersand call of Internals::SvREADONLY; origin open-key; in-xs-twin no; own-code yes
+cpanx/Set-Equivalence/t/81coercions.t	DIFF	1	LOUD	#6624 -- an ampersand call of Internals::SvREADONLY; origin open-key; in-xs-twin no; own-code yes
+cpanx/Shebangml/t/hbml_handlers.t	DIFF	2	LOUD	#5121 -- a re-opened handle is not seen through its copy; origin open-key; in-xs-twin no; own-code yes
+cpanx/Template-Plugin-Dumper-Perltidy/t/00-load.t	TIMEOUT	-	TIMEOUT	#6630 -- the first load of Perl::Tidy; origin open-key; in-xs-twin no; own-code yes
+cpanx/Test-Crontab-Format/t/01_format_check_file.t	DIFF	2	MODULE-MISSING	#6260 -- perl`s own Test::Tester over PCL`s Test::Builder; origin open-key; in-xs-twin no; own-code yes
+cpanx/Test-Crontab-Format/t/02_format_check_content.t	DIFF	2	MODULE-MISSING	#6260 -- perl`s own Test::Tester over PCL`s Test::Builder; origin open-key; in-xs-twin no; own-code yes
+cpanx/Text-Quantize/t/001-synopsis.t	DIFF	1	NOT-SUPPORTED	#6997 -- Sub::Exporter calls a generator named by a scalar reference; origin new; in-xs-twin no; own-code yes
+cpanx/Text-Quantize/t/002-bucketize.t	DIFF	1	LOUD	#6997 -- Sub::Exporter calls a generator named by a scalar reference; origin new; in-xs-twin no; own-code yes
+cpanx/Text-Quantize/t/003-endpoints-for.t	DIFF	1	NOT-SUPPORTED	#6997 -- Sub::Exporter calls a generator named by a scalar reference; origin new; in-xs-twin no; own-code yes
+cpanx/Text-Quantize/t/004-options.t	DIFF	1	NOT-SUPPORTED	#6997 -- Sub::Exporter calls a generator named by a scalar reference; origin new; in-xs-twin no; own-code yes
+cpanx/Text-Quantize/t/005-negative.t	DIFF	1	NOT-SUPPORTED	#6997 -- Sub::Exporter calls a generator named by a scalar reference; origin new; in-xs-twin no; own-code yes
+cpanx/Text-Quantize/t/006-missing-buckets.t	DIFF	1	NOT-SUPPORTED	#6997 -- Sub::Exporter calls a generator named by a scalar reference; origin new; in-xs-twin no; own-code yes
+cpanx/Tickit-Widget-Breadcrumb/t/00-check-deps.t	DIFF	1	LOUD	#6623 -- Module::Metadata: version->new under strict with a later sub version; origin open-key; in-xs-twin no; own-code no
+cpanx/Tickit-Widget-Calendars/t/00-check-deps.t	DIFF	1	LOUD	#6623 -- Module::Metadata: version->new under strict with a later sub version; origin open-key; in-xs-twin no; own-code no
+cpanx/Time-Checkpoint/t/01_create.t	DIFF	3	LOUD	#2610 -- validate`s prototype is installed at run time by Module::Implementation; origin open-key; in-xs-twin yes; own-code yes
+cpanx/Time-Checkpoint/t/02_create_with_callbacks.t	DIFF	2	LOUD	#2610 -- validate`s prototype is installed at run time by Module::Implementation; origin open-key; in-xs-twin yes; own-code yes
+cpanx/Time-Checkpoint/t/03_create_multiple_cps.t	DIFF	2	LOUD	#2610 -- validate`s prototype is installed at run time by Module::Implementation; origin open-key; in-xs-twin yes; own-code yes
+cpanx/WebService-Pixela/t/02_user.t	DIFF	6	LOUD	#7003 -- isa with a class name that begins with a quote; origin new; in-xs-twin no; own-code yes
+cpanx/WebService-Pixela/t/03_graph.t	DIFF	6	LOUD	#7003 -- isa with a class name that begins with a quote; origin new; in-xs-twin no; own-code yes
+cpanx/Yote-Spiderpup/t/options.t	DIFF	1	LOUD	#6621 -- YAML::Mo does not load: a glob name built with a bareword; origin open-key; in-xs-twin no; own-code yes

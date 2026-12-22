@@ -20,6 +20,8 @@ A reproducer that differs is not the cause until its nearest right neighbour is 
 
 ## Session s553x (Opus agent, 2026-12-22) -- the fifth kind, CPAN-X: kind 4's `xs-dep` candidates with nothing built, perl decides; stage 1 (the walk and the tables; the run not taken)
 
+## Session s553x (Opus agent, 2026-12-22) -- the fifth kind, CPAN-X: kind 4's `xs-dep` candidates with nothing built, perl decides: 62 of 100, and the census
+
 **Tooling** (no change under `Pl/`, `cl/`, `lib/`, `vendor/`; no generation bump).  `--corpus cpanx` over the CPAN-D
 recipe with another refusal list (`@PCLDistPrereq::UNBUILT_REFUSALS`); `--hide-compiled` (PCLConfine, pcl-confined, the
 everyday runner's perl modes); the runner's `--refused-stderr` and `--perl-env`; `rosetta-corpus switched`;
@@ -30,6 +32,14 @@ the modules' own plain-Perl switches; 12 stopped only by Clone, which PCL ships)
 nondeterministic 1; undecided 281, 206 of them `needs-build`.  Two caveats of the rule are measured in
 `docs/rosetta-plan.md` 11b: 41 of the 100 are admitted by files that name none of the distribution's modules, and 27
 of the 51 miss a `.pm` a root-layout distribution keeps outside `lib/`.  Filed: #6990 (tooling).
+
+**The run** (`54fda568`, v2-20900, one bounded leg on the reviewing session's order): CPAN-X 62 of 100 distributions,
+files 170 of 254; 28 of the 59 whose admitted files load their own code; 2 of the 5 timeouts give perl's output alone.
+
+**The census**: 84 files, 38 distributions, 33 causes, none a closed task's.  The plain-Perl twin of an XS module is
+the first cause in 2 distributions.  Filed #6991-#7005: silent and ordinary #6991 (a store through a ternary of
+elements), #6992 (`BEGIN { my ($x) = LIST or ... }`; DateTime does not load), #6993 (`local $x += 1`), #6994
+(`{ %ENV }`); loud or dropped and ordinary #6995-#7001; rare #7002-#7004; tooling #7005.  No fix, by the brief.
 
 ## Session s552 (the reviewing session, 2026-12-18 23:50 .. 2026-12-19 ~23:15, started from `s551/resume-after-stop.md`; ended on the owner's word with three agents stopped at a clean point) -- eight batches merged (MAIN-READY-148 .. -154 and two scaling reviews without a number); the owner's question "what blows up large files" became the three SCALING REVIEWS; the code generator is decided with the owner; #6880, the review of whether the project is reachable, ordered
 

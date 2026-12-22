@@ -1908,4 +1908,105 @@ Of the 206, 161 have only root-layout culprits, 78 of those within the 40-distri
 
 ### 11d. THE NUMBER
 
-Not taken yet: the run waits for the reviewing session's order.
+THE ONE RUN, 2026-12-22, on `54fda568` (v2-20900), as printed:
+
+```
+CPAN-X: 62 of 100 distributions identical to perl (62.0 %) -- 54fda568 gen v2-20900
+files: 170 of 254
+drifted: 1 file of 1 distribution left F, 0 distributions (every file drifted) left N
+M: 5 of 10
+O: 57 of 90
+```
+
+(M: the closure holds Moo, which is 10 distributions; O: the others.)  Unlike the runs of kinds 3 and 4 it was a BOUNDED leg beside other work,
+on the reviewing session's order: 32 minutes, load 4.8 before and 9.8 after, about 10 GB available throughout.  The
+drifted file is one of Git-Repository's: perl's own second run differed.  **Of the 5 timeouts, 2 give perl's output
+when run once more alone** (Data-Couplet, Marlin-X-Clone); with those the line would read 64 of 100 and 172 of 254.
+The number of record is the printed one.  A third, Math-Symbolic-Custom-ToTallString, timed out in that rerun too and
+gave perl's output in a later one-file run, once its closure's modules were compiled.
+
+**Read three ways** (11b: in 41 of the 100 no admitted file loads a module of the distribution, so such a file
+measures the test tools or a prerequisite list):
+
+| the distributions | identical | files identical |
+|---|---:|---:|
+| all 100 (the number of record) | 62 (62.0 %) | 170 of 254 |
+| the 59 with an admitted file that loads their own code (`own-code`) | 28 (47.5 %) | 129 of 205 |
+| the other 41 | 34 (82.9 %) | 41 of 49 |
+
+`own-code` is a static scan of the admitted files for a module of the distribution.  **The 47.5 % is the reading that
+says how much of such a distribution works**; the 62.0 % holds the same rule as kinds 3 and 4, whose shares were not
+split this way, so neither figure here ranks kind 5 against them.
+
+### 11e. The census: the causes, by distributions broken (`baselines/cpanx-causes.tsv`)
+
+84 files of 38 distributions differ.  The classes: LOUD 63, NOT-SUPPORTED 7, MODULE-MISSING 7, TIMEOUT 5, DROPPED 1,
+NOTICE 1, **SILENT 0**.  A row is keyed on its file's FIRST cause.  `origin`: `open-key` a task open before the run,
+`fixed-key` a task closed before it whose symptom is back, `listed` a `not-supported.md` id, `new` filed by this
+census, `harness` a property of the rule or the runner.  `in-xs-twin`: the failing code is the plain-Perl half of an
+unbuilt XS distribution.  "Only this" counts the distributions whose every differing row is that cause: an upper
+bound of what its fix alone makes identical, READ and not measured with a stand-in (10e's lesson: the true figure
+is much smaller where a load chain is long).
+
+| cause | label | distributions | files | only this | origin | in-xs-twin | own-code |
+|---|---|---:|---:|---:|---|---|---|
+| #6623 | loud; in flight: s553e | 3 | 3 | 2 | open-key | no | no |
+| HARNESS #6666 | not a PCL defect | 3 | 3 | 3 | harness | no | yes 1, no 2 |
+| #271 | loud | 2 | 8 | 1 | open-key | no | yes |
+| #6624 | loud; in flight: s553e | 2 | 5 | 2 | open-key | no | yes |
+| #6992 | silent wrong (ordinary) | 2 | 5 | 2 | new | no | yes |
+| #6996 | loud (ordinary) | 2 | 5 | 2 | new | no | yes |
+| #6485 | silent wrong (ordinary); in flight: s552h | 2 | 4 | 2 | open-key | no | yes |
+| #6621 | loud; in flight: s553e | 2 | 4 | 1 | open-key | no | yes |
+| #2199 | loud | 2 | 2 | 1 | open-key | no | yes |
+| #6308 | loud; the owner`s decision | 2 | 2 | 1 | open-key | no | no |
+| #6997 | drop (ordinary) | 1 | 6 | 1 | new | no | yes |
+| #6993 | silent wrong (ordinary) | 1 | 5 | 1 | new | no | yes |
+| #6995 | loud (ordinary) | 1 | 4 | 0 | new | no | yes |
+| #2610 | silent wrong | 1 | 3 | 1 | open-key | yes | yes |
+| #6999 | drop (ordinary) | 1 | 3 | 1 | new | yes | yes |
+| #6260 | loud (rare) | 1 | 2 | 1 | open-key | no | yes |
+| #6998 | drop (ordinary) | 1 | 2 | 1 | new | no | yes |
+| #7000 | loud (ordinary) | 1 | 2 | 0 | new | no | yes |
+| #7003 | silent wrong (rare) | 1 | 2 | 1 | new | no | yes |
+| #5121 | silent wrong (rare) | 1 | 1 | 1 | open-key | no | yes |
+| #6627 | loud; in flight: s553e | 1 | 1 | 0 | open-key | no | yes |
+| #6630 | loud (rare) | 1 | 1 | 1 | open-key | no | yes |
+| #6664 | silent wrong (rare) | 1 | 1 | 1 | open-key | no | yes |
+| #6991 | silent wrong (ordinary) | 1 | 1 | 1 | new | no | yes |
+| #7001 | loud (ordinary) | 1 | 1 | 1 | new | no | yes |
+| #7002 | silent wrong (rare) | 1 | 1 | 1 | new | no | yes |
+| #984 | silent wrong | 1 | 1 | 0 | open-key | no | yes |
+| HARNESS #7005 | not a PCL defect | 1 | 1 | 1 | harness | no | no |
+| NS:ns-class-syntax | listed | 1 | 1 | 0 | listed | no | yes |
+| NS:ns-destroy-gc | listed | 1 | 1 | 0 | listed | no | yes |
+| NS:ns-form-above-64k | listed | 1 | 1 | 1 | listed | no | yes |
+| NS:ns-source-filters | listed | 1 | 1 | 1 | listed | no | yes |
+| NS:ns-xs | listed | 1 | 1 | 0 | listed | no | yes |
+
+**How it was read.**  By probes of the census's own (perl vs PCL), and by `require` probes down the closure, as in
+10d.  The tool's reducer ran on six files whose cause had been read in the module and not shown by a run: all six converged,
+App-get_flash_videos 18 to 16 lines, Shebangml 64 to 64, CGI-Application-Plugin-View-HTML-Template 24 to 22,
+Parallel-WorkUnit `07` 102 to 14, Time-Checkpoint 6 to 6, Net-Proxy 73 to 58.  Only Parallel-WorkUnit's says more than
+the file did (it keeps the child that dies first: the hole of #984).  A distribution's test is short and its cause sits
+in the module, which the reducer does not cut, so here as in 10d the probes did the work: the other 32 distributions
+were NOT put through it, which departs from the brief's "the reducer first".
+
+**No first cause is a `fixed-key`.**  By origin: `new` 12 causes, 37 files, 14 distributions; `open-key` 14 causes,
+38 files, 20 distributions (four of the causes, 13 files, are in the brief of s553e, in flight); `listed` 5 and 5;
+`harness` 2 causes, 4 files.  Filed without a row: #6994 (`{ %ENV }` holds nothing: silent, ordinary) and #7004
+(rare), both found by a probe.
+
+### 11f. What the fifth kind says
+
+- **The compiled half is not what breaks these.**  The plain-Perl half of an XS distribution is the first cause in 2 of
+  the 38 differing distributions (6 files): List::MoreUtils::PP, and the subs of Params::Validate::PP, whose prototypes a
+  loader module installs at run time, so its compiled half would meet the same.  One more file needs a core XS module.
+  The rest are ordinary compiler and runtime causes, of the same sort as kinds 3 and 4.
+- **The tail is flat.**  No cause breaks more than 3 distributions, and 23 of the 33 keys break one.  Fixing the
+  largest open one moves at most 2 distributions by itself.
+- **No differing FILE is silent, but three of the new causes are silent wrongs of ordinary code** (#6991, #6992, #6993):
+  here each was made loud by something downstream.  #6992 is the widest: DateTime 1.68 does not load on it.
+- **What it says about the wall** (11b): of the 193 candidates perl could judge, 100 need no compiled code for a test
+  file, and the 62 identical ones are 32 % of those 193.  It is an upper reading for the reason above, and it says
+  nothing of the 281 candidates left undecided.
