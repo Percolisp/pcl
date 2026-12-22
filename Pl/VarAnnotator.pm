@@ -1898,6 +1898,16 @@ sub _tw_walk {
              && !ref $ctx->{known_subs}{$fname}) {
         _tw_mark_magic_lvalue_args($ctx, $xo, @$kids[1 .. $#$kids]);
       }
+      # A REFERENCE prototype slot passes `\ARG` (#6982): the `\` arm's marking.
+      my $proto = $fname && $xo->can('call_prototype')
+                ? $xo->call_prototype($node, $fname) : undef;
+      if ($proto && $proto->{is_proto} && $proto->{params}) {
+        for my $i (1 .. $#$kids) {
+          my $p = $proto->{params}[$i - 1] or last;
+          _tw_mark_lvalue($ctx, $xo, $kids->[$i], 'ref-taken')
+            if ($p->{proto_type} // '') =~ m{^\\};
+        }
+      }
       _arg_passed($ctx, $xo, @$kids[1 .. $#$kids])
         if !$fname || !Pl::PExpr::Config::is_core_keyword($fname);
       # A map / grep BLOCK sees `$_` ALIASED to each list element, exactly as

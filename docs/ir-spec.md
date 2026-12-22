@@ -1405,6 +1405,13 @@ shell, and the tie is consulted only in their miss branch.  Example: after
 **A dereference fills a reference prototype slot (normative, s514e).**  Under a
 `\@` / `\%` prototype slot, `f(@$r)` / `f(%{EXPR})` pass the reference
 `\@$r` / `\%{EXPR}`, exactly as a named `@a` / `%h` passes `\@a` / `\%h`.
+**So does every scalar place under a `\$` slot (normative, s553f, #6982):** a
+reference slot (`\$ \@ \% \& \*`, or ONE slot of a set `\[$@%]`) passes `\ARG`,
+lowered by the code `\EXPR` itself uses, whenever ARG's sigil is one the slot
+names; an element, `$$r`, `${"name"}`, `my $x` and a ternary are scalar places.
+The argument counts as `ref-taken` for the slot analysis, so a raw `my` slot is
+boxed.  Example: `sub inc (\$) { ${$_[0]}++ } inc($h{n})` is `(pl-inc
+(p-backslash (p-gethash-box %h "n")))`.
 
 **String <-> octets under a named encoding: Encode's codec primitives
 (normative, s513i, task #2946).**  `builtin::decode_octets(NAME, OCTETS,

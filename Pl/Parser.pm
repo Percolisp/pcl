@@ -12572,8 +12572,9 @@ sub _parse_old_prototype {
       next;
     }
     elsif ($char eq '\\') {
-      # Reference type: \@, \$, \%, \*
-      my $next = substr($proto_str, $i + 1, 1);
+      # Reference type: \@, \$, \%, \*, or a set of them \[$@%]: ONE slot
+      my $next = substr($proto_str, $i + 1) =~ /\A(\[[^\]]*\])/
+               ? $1 : substr($proto_str, $i + 1, 1);
       my $name = '$_proto_arg' . $param_idx++;
       push @params, {
         name => $name,
@@ -12581,7 +12582,7 @@ sub _parse_old_prototype {
         proto_type => "\\$next"  # Preserve original for auto-boxing
       };
       $min_params++ unless $in_optional;
-      $i += 2;
+      $i += 1 + length $next;
     }
     elsif ($char =~ /[\$\@\%\&\*_]/) {
       # Generate unique name with appropriate sigil

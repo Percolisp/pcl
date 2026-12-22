@@ -3720,6 +3720,11 @@ sub gen_funcall_form {
                          && $ref_params[$param_idx] eq '$');
     $self->expr_o->set_node_context($kid, SCALAR_CTX) if $impose_scalar;
 
+    # A REFERENCE slot (`\$ \@ \% \& \* \[$@%]`) passes `\ARG`.
+    my $ref_form = $param_idx < @ref_params
+                 ? $self->_ref_slot_form($ref_params[$param_idx], $kid) : undef;
+    if (defined $ref_form) { push @args, $ref_form; next; }
+
     # open(FH, DUP-MODE, BAREWORD): the THIRD argument of a DUP open is a
     # filehandle DESIGNATOR, not a filename, so a bareword there is a handle
     # NAME and goes out through `_fh_sym` like readline's above (task #594).
@@ -3803,37 +3808,6 @@ sub gen_funcall_form {
       $arg = ['p-scalar', $arg] unless $already_scalar;
     }
 
-    # Reference prototype slot (\@, \%, \$, \&): auto-box a matching bare var.
-    # `\&` is the fourth member and was missing (task #1681): `f(&NAME)` under
-    # a `(\&)` prototype is the SUB SLOT in perl, so it takes the same reading
-    # as `\&NAME` — one helper, never a second `p-backslash` spelling, because
-    # a `\`-wrap around the `&`-prefix CALL is what made t/comp/proto.t's
-    # `a_subx &tmp_sub_2` run the sub and then die on `&{$_[0]}`.
-    if ($param_idx < @ref_params) {
-      my $param_type = $ref_params[$param_idx];
-      if (($param_type // '') eq '\\&') {
-        my $amp_ref = $self->_backslash_amp_ref_form($kid);
-        $arg = $amp_ref if defined $amp_ref;
-      }
-      elsif ($param_type =~ /^\\([@%\$])$/) {
-        my $expected_sigil = $1;
-        my $arg_node = $self->expr_o->get_a_node($kid);
-        if (ref($arg_node) eq 'PPI::Token::Symbol') {
-          my $arg_sigil = substr($arg_node->content(), 0, 1);
-          if ($arg_sigil eq $expected_sigil) {
-            $arg = ['p-backslash', $arg];
-          }
-        }
-        # A DEREFERENCE of the slot's sigil is a matching argument too --
-        # `lock_keys(%$h)` under `(\%)` passes \%$h in perl (task #3163;
-        # it was flattened, so the sub got the hash's first KEY).  Its form
-        # is the one `\%$h` itself is built from.
-        elsif (ref($arg) eq 'ARRAY' && $expected_sigil ne '$'
-               && ($arg->[0] // '') eq "p-cast-$expected_sigil") {
-          $arg = ['p-backslash', $arg];
-        }
-      }
-    }
     push @args, $arg;
   }
 
@@ -6483,6 +6457,48 @@ sub _backslash_lvalue_form {
   return [$MAGIC_LVALUE_BASE{$sh} . '-ref', @$form[1 .. $#$form]]
     if $MAGIC_LVALUE_BASE{$sh};
   return _backslash_of($form);
+}
+
+# The argument of a REFERENCE prototype slot is `\ARG`, built by the code
+# `\EXPR` itself uses, for any argument whose sigil the slot TYPE names (`\$`,
+# `\@`, `\%`, `\&`, `\*`, or a set `\[$@%]`).  A scalar slot takes every scalar
+# PLACE: a variable, an element, `$$r`, `${"name"}`, `my $x`, a ternary of
+# them (#6982; only a plain `$x` was right, the rest passed the VALUE).  A
+# `&`-mention is the SUB SLOT (#1681).  Undef = the slot is no reference slot,
+# or the argument is not of its kind (a compile error in perl): the caller
+# passes the argument as an ordinary one.
+sub _ref_slot_form {
+  my ($self, $type, $kid) = @_;
+  my ($set) = ($type // '') =~ /\A\\(?:\[(.*)\]|.)\z/s or return undef;
+  $set //= substr($type, 1);
+  if (index($set, '&') >= 0) {
+    my $amp_ref = $self->_backslash_amp_ref_form($kid);
+    return $amp_ref if defined $amp_ref;
+  }
+  my $sigil = $self->_place_sigil($kid);
+  return undef if $sigil eq '&' || index($set, $sigil) < 0;
+  return $self->_backslash_lvalue_form($kid);
+}
+
+# The sigil of the place node ID names: a variable's own, a dereference's cast,
+# a declaration's variable; `$` for every other term (an element, a value).
+sub _place_sigil {
+  my ($self, $id) = @_;
+  my $xo   = $self->expr_o;
+  my $n    = $xo->get_a_node($id);
+  my $kids = $xo->get_node_children($id) || [];
+  return $n->content =~ /\A([\$\@%&*])/ ? $1 : '$'
+    if !@$kids && (ref($n) eq 'PPI::Token::Symbol' || ref($n) eq 'PPI::Token::Magic');
+  return '$' unless $xo->is_internal_node_type($n) && @$kids;
+  my $type = $n->{type} // '';
+  return $self->_place_sigil($kids->[0]) if $type eq 'tree_val' && @$kids == 1;
+  my $head = $xo->get_a_node($kids->[0]);
+  return $head->content =~ /\A([\$\@%&*])\z/ ? $1 : '$'
+    if $type eq 'prefix_op' && ref($head) eq 'PPI::Token::Cast';
+  return $self->_place_sigil($kids->[1])
+    if $type eq 'funcall' && @$kids == 2 && ref($head) eq 'PPI::Token::Word'
+       && $head->content =~ /\A(?:my|our|state|local)\z/;
+  return '$';
 }
 
 sub _gen_backslash_multi_term_form {

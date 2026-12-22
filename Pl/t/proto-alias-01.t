@@ -44,7 +44,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 12;
+plan tests => 13;
 
 sub transpile {
     my ($code) = @_;
@@ -213,3 +213,21 @@ print "5 ", (exists $e{zz} ? "E" : "N"), (exists $e{yy} ? "E$e{yy}" : "N"), " ",
 my @l = (1, 2); my $c = \scalar(@l); for (scalar(@l)) { $_ .= "" } print "6 $$c @l\n";
 }), "1 xF uR mX\n2 hH aA y2 xF2 zM\n3 qD nG aAG xF2X wW\n4 1 1\n5 NE5 3 EN\n6 2 1 2\n",
    'scalar(SCALAR) in a foreach list, a map / grep list and under \\ is the scalar itself (#4685)');
+
+# #6982 (s553f): a `\$` slot passes `\ARG` for EVERY scalar place, not only for
+# a plain `$x` -- an element, `$$r`, `${"name"}`, `my $f`, a ternary -- and a
+# set `\[$@%]` is ONE slot; the prototype taking the reference also gives a
+# `my` scalar its box (a raw slot handed over a copy); `::NAME` in a string eval
+# finds main's prototype.  Perl-probed.  FAILS on 59b14244 (dies on line 1).
+is(run_cl(q{sub inc (\$) { ${$_[0]}++; $_[0] } sub apnd (\$$) { my ($r, $v) = @_; $$r .= $v }
+sub t { my @a = (1, 2); my %h = (a => 1); my $x = 5; my $ar = \@a; my $hr = \%h; my $n = 0;
+  for my $i (0 .. 1) { inc($a[$i]); inc $n; apnd $h{s}, $i } print "1 @a $n $h{s}\n";
+  inc($h{a}); inc($hr->{a}); inc($$hr{a}); inc($ar->[0]); my $r = \$x; inc($$r); inc(${$r}); print "2 $h{a} $a[0] $x\n";
+  my @k = map { inc(my $f) } 1 .. 3; print "3 ", join(',', map { $$_ } @k), "\n"; inc($n ? $a[1] : $x); print "4 $a[1]\n";
+  my $o = { l => [1, [2]] }; inc($o->{l}[1][0]); inc($o->{new}{er}[1]); print "5 $o->{l}[1][0] $o->{new}{er}[1]\n" }
+t(); our $g = 1; inc(${"main::g"}); &inc(\$g); print "6 $g\n";
+sub set (\[$@%];$) { my $r = shift; ref($r) eq 'ARRAY' ? push(@$r, 'z') : ref($r) eq 'HASH' ? ($r->{z} = 1) : ($$r = 'z'); ref $r }
+my (@l, %m, $z); print "7 ", join(',', set(@l), set(%m), set($z), set($l[1]), set($m{q}, 1)), " @l $z $m{z} $m{q}\n";
+package Foo; my @e = (5); print "8 ", eval('::inc($e[0]); $e[0]'), "\n"; ::inc($e[0]); print "9 @e\n";
+}), "1 2 3 2 01\n2 4 3 7\n3 1,1,1\n4 4\n5 3 1\n6 3\n7 ARRAY,HASH,SCALAR,SCALAR,SCALAR z z z 1 z\n8 6\n9 7\n",
+   'a `\\$` / `\\[$@%]` slot passes a reference to any scalar place (#6982)');

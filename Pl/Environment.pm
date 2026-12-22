@@ -897,7 +897,9 @@ sub _proto_record {
     my ($self, $name) = @_;
     my $bare = _bare_sub_name($name);
     my $per  = $self->pkg_prototypes->{$bare};
-    my $q    = (defined $name && $name =~ /\A(.+)::[^:]+\z/) ? $1 : undef;
+    my $q    = (defined $name && $name =~ /\A(.*)::[^:]+\z/) ? $1 : undef;
+    # `::NAME` is main's sub, `::Pkg::NAME` is Pkg's (#6982's eval probe)
+    $q = $q eq '' ? 'main' : $q =~ s/\A:://r if defined $q;
     # A QUALIFIED spelling asks its own package FIRST: a module sub reached
     # only by qualified calls (`Test2::API::context_do { … }`) is in no
     # import list, so the flat table has never heard of it — its record
