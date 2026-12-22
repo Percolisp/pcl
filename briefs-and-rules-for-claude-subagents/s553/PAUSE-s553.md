@@ -47,3 +47,33 @@
     I send "main is now" after -155, then every bar on the final tree;
   - **s552i** in a new worktree (the compiler half: #6706 #6707 #6592 #1718 #6842), BEFORE numbers in its launch
     message; #6592 half (b) waits for s552h's merge.
+
+## 19:10  THE MODEL: the `opus` pin now gives `claude-opus-5-6`
+* All agents wrote `claude-opus-5-6` to MODEL.txt; s552i stopped itself on the frame's "requires claude-opus-5-5".
+  The Agent tool has no pin for 5.5.  ACCEPTED on my reading of the s501 ruling (the current Opus, not an older one,
+  not the launcher's model); told to the owner at once; every launch message now carries the sentence.  Memory
+  `feedback_subagents_must_pin_model` updated.
+
+## 19:05 - 19:18  THE BOX SAT IDLE FOR 12 MINUTES (the owner saw it: three agents "waiting for a shell")
+* s552e queued an exclusive comparison I had not asked for (`cold2`: why its first soak leg ran at half pace).  An
+  exclusive leg blocks every bounded leg from starting once queued, then waits up to 20 minutes for a 1-minute
+  load below 2 -- and with five agents the others' light work keeps the load at 2.5.  Nothing ran.
+* DONE: the leg withdrawn by message (s552e to MERGE-READY on what it had); **heavy.sh: a bench leg waits at most
+  5 minutes for a quiet box (was 20)**; the old script is `heavy.sh.four-slot-s552`.  Every launch message now
+  says: exclusive legs back to back near the end, none the brief does not ask for, a timing is A/B inside ONE leg.
+* The owner then allowed FIVE in parallel "if it is faster": the fifth place went to s553w (light, read-only).
+
+## 19:20  MERGED: s552s (no number) and s552e = MAIN-READY-155
+* **s552s** `e4be2649` (rebased onto main, gate 382 / 13,167 PASS on its tree, scaling-probe.t 279): fast-forward;
+  CLAUDE.md's Deep-Dives line and REFERENCE's description gain Part 3; DECIDED's soak line names the merge; #6590
+  closed; worktree archived (646 MB: `wt-archive/s552s-agent-a14550cbc06272b56/`, the tasks' `scratch/s552s/...`).
+* **s552e** `51f0cc23` (MERGE-READY `254dbb87` rebased): the soak PASS WITH A LISTED LIMIT (456,383 iterations,
+  761 it/s; RSS 51.8 / 92.0 / 79.6 MB; live heap 26.4 MB flat; GC pauses 13 / 11 ms).  The merge gate runs.
+  - **#6802 is NOT random** (its finding): the row dies as a function of the core image and the LENGTH of the work
+    directory's path (this core: 13-15 characters fatal; the row's tempdir is 15); the base has the window at 44.
+    The s552 log's "15 of 15 on each side" used long directories and could not see it.
+  - **#6726** (new): the first soak leg, minutes after the reboot, ran at half pace for its ten minutes (22 MB
+    more live heap, cause unknown).  I took its discriminating comparison as a BOUNDED leg (base vs merged tree):
+    first run 244 vs 225 it/s, warm 166 vs 197 under load 10-19 -- the tree is not slower than its base; the
+    quiet-box measurement stays owed (its move-aside step never worked: a glob over 291,770 cache entries).
+* LAUNCHED 19:21: **s553a** and **s553b** (new worktrees, base `51f0cc23`); s552h and s552i told "main is now".

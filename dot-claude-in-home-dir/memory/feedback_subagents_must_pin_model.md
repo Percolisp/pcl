@@ -33,8 +33,7 @@ is not on Opus 5.5.  Where older memory/docs say "Opus 5 agents", read Opus 5.5.
 
 **Update (s553, 2026-12-22): the `opus` pin now resolves to `claude-opus-5-6`** (all four agents of the session
 wrote it to MODEL.txt; one stopped itself on the frame's "requires claude-opus-5-5" line).  The Agent tool offers
-no pin for 5.5.  MY READING, not the owner's word: the s501 ruling meant "the current Opus, not the older one and
-not the launcher's model", so 5.6 is accepted and the launch message says so; FLAGGED to the owner in the
-session's report -- if the owner wants 5.5 specifically, there is no way to get it from this tool and the agents
-stop.  Every launch message from now on carries the sentence "the current Opus as pinned by the launcher is
+no pin for 5.5.  CONFIRMED BY THE OWNER the same evening (2026-12-22): Opus 5.6 is fine.  The rule now reads: execution agents run
+on the current Opus as the `opus` pin gives it (never the launcher`s model); MODEL.txt is still written and read,
+and an agent stops only if it is NOT an Opus model.  Every launch message from now on carries the sentence "the current Opus as pinned by the launcher is
 accepted (today claude-opus-5-6)", because the old frames (`s550/s550e-prompt.md` and earlier) still name 5.5.
