@@ -118,3 +118,20 @@
   exists (read `$?`, no pipe before a commit); I broke it.
 - From this session on a batch's merge note carries its agent's tokens, tool calls and wall time (s552h's resume so
   far: 318,033 tokens, 62 tool calls, 47 minutes at its first green bars).
+
+## 20:20 -- RULED for s553a (its QUESTION: weak tables cost 1.2x .. 4.6x on the loops that touch them)
+
+- **#6786: the SCRUB stays** (strong tables; past a limit on entries or on heap, at an entry's creation, the entries
+  move to weak tables, the young generations are collected, the survivors move back; a full collection if too much
+  survives).  Weak tables are not taken; perl's own shape (a position on the scalar, an iterator field on the
+  container) is filed as a decision task, not built.  The bar reads "bounded by the stated limits", not "about 0".
+  Conditions: no scrub while anything walks a table (every walking site listed); a row that a live position survives
+  a scrub that really ran; the pause (233 -> 448 ms at 400 MB live) is a cost flag and member 4's two soak legs
+  decide whether it comes back to me.
+- **#6791: two generations at a cap of 4,096**, both tables (the scanner table and `*p-regex-op-cache*`): the storm at
+  cap + 1 is real (6.02 s with `clrhash`, 0.67 s with two generations, perl 1.16 s).  THE CONDITION: an evicted entry
+  holds no semantic state -- rows for `/o`, `m?PAT?` + `reset`, the empty pattern, a kept `qr//`, the last match's
+  variables, each cycling more than two generations in between; state found there moves to the op's own cell.
+- Member 1 is done (#6787: 28 s -> 0.04 s on the 20,000-token lexer) and fixed a silent wrong on its way (a list
+  `\G` match dropped unmatched groups): its own task and row.
+- s553a so far: 352,982 tokens, 74 tool calls, 38 minutes.
