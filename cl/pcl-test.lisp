@@ -364,8 +364,9 @@
   (cond
     ((null x) nil)
     ((stringp x) x)
-    ((p-box-p x) (let ((v (p-box-value x)))
-                   (if (eq v *p-undef*) nil (to-string x))))
+    ;; the DEFINED test perl's `defined $name' makes: an unset element handed on
+    ;; (`$tb->ok($ok, $_[1])') is no name, not an empty one
+    ((p-box-p x) (if (%pcl-definedp x) (to-string x) nil))
     ((eq x *p-undef*) nil)
     ;; A RAW host value (a bare function, hash-table, struct, …) reaches here
     ;; whenever an argument arrives unboxed — is_deeply(sub{}, sub{}) is the
@@ -640,11 +641,23 @@
 ;;; statement that called the assertion.  The header and a TODO row's lines are
 ;;; written only on perl's streams: PCL_TAP_DIAG=stdout keeps the runners' stream
 ;;; as it was before #6140 (no header; a failing TODO row with no lines).
+(defvar *tap-builder-method* nil
+  "T while a Test::Builder assertion METHOD runs (%as-builder-method).")
+
+(defmacro %as-builder-method (&body body)
+  "BODY as an assertion METHOD of the builder (`$tb->ok', ->is_eq ..).  perl's
+   Level counts from the sub that CALLS the method -- Test::More's own `ok' is
+   one -- and PCL's Test::More functions have no frame of their own, so only a
+   method called by a Perl sub, a test module's, has that frame to skip
+   (#6627: the header named the module's line, not its caller's)."
+  `(let ((*tap-builder-method* t)) ,@body))
+
 (defun %tap-caller-location ()
   "(values FILE LINE) of the row's caller; LINE NIL when no location was
    recorded (a program built without line tracking)."
   (let* ((lv (%p-symref-scalar-value "Test::Builder::Level"))
-         (level (if (%pcl-definedp lv) (truncate (to-number lv)) 1))
+         (level (+ (if (%pcl-definedp lv) (truncate (to-number lv)) 1)
+                   (if *tap-builder-method* 1 0)))
          (depth (- *pcl-sub-call-depth* (- level 2))))
     (multiple-value-bind (file line)
         (if (or (<= level 1) (< depth 1))
@@ -2300,7 +2313,8 @@
           (setf (fdefinition own) (fdefinition src)))))))
 ;; Test::Builder::Module->builder (#3400): Test::Requires and every module
 ;; written on Test::Builder::Module (`use base 'Test::Builder::Module'`)
-;; ask its CLASS for the builder; it is the same singleton.
+;; ask its CLASS for the builder; it is the same singleton.  Here for a program that
+;; only loads Test::More; lib/Test/Builder/Module.pm (#6627) is the class itself.
 (p-defpackage |Test::Builder::Module|)
 
 (defun |Test::Builder::Module|::pl-builder (&rest args)
@@ -2341,7 +2355,7 @@
 ;; counter, the plan and the failure count stay one.  Each drops the invocant.
 (defun |Test::Builder|::pl-ok (self test &optional name &rest args)
        (declare (ignore self args))
-       (pl-ok test name))
+       (%as-builder-method (pl-ok test name)))
 
 (defun |Test::Builder|::pl-diag (self &rest args)
        (declare (ignore self))
@@ -2362,7 +2376,7 @@
 
 (defun |Test::Builder|::pl-cmp_ok (self got op expected &optional name &rest args)
        (declare (ignore self args))
-       (pl-cmp_ok got op expected name))
+       (%as-builder-method (pl-cmp_ok got op expected name)))
 
 ;; ->exported_to([PACKAGE]) (#4186): Test::Builder's Exported_To, the package
 ;; the TAP functions were exported to -- Test::Builder::Module's import (`use
@@ -2503,11 +2517,11 @@
 ;; explain, subtest.
 (defun |Test::Builder|::pl-is_eq (self got expected &optional name &rest args)
        (declare (ignore self args))
-       (pl-is got expected name))
+       (%as-builder-method (pl-is got expected name)))
 
 (defun |Test::Builder|::pl-isnt_eq (self got expected &optional name &rest args)
        (declare (ignore self args))
-       (pl-isnt got expected name))
+       (%as-builder-method (pl-isnt got expected name)))
 
 ;; ->is_num / ->isnt_num: Test::Builder's numeric pair -- undef matches only
 ;; undef (an undef on either side is that test, with is's diagnostic), else
@@ -2523,19 +2537,19 @@
 
 (defun |Test::Builder|::pl-is_num (self got expected &optional name &rest args)
        (declare (ignore self args))
-       (%test-builder-num got expected name nil))
+       (%as-builder-method (%test-builder-num got expected name nil)))
 
 (defun |Test::Builder|::pl-isnt_num (self got expected &optional name &rest args)
        (declare (ignore self args))
-       (%test-builder-num got expected name t))
+       (%as-builder-method (%test-builder-num got expected name t)))
 
 (defun |Test::Builder|::pl-like (self got regex &optional name &rest args)
        (declare (ignore self args))
-       (%test-like got regex name nil t))
+       (%as-builder-method (%test-like got regex name nil t)))
 
 (defun |Test::Builder|::pl-unlike (self got regex &optional name &rest args)
        (declare (ignore self args))
-       (%test-like got regex name t t))
+       (%as-builder-method (%test-like got regex name t t)))
 
 (defun |Test::Builder|::pl-explain (self &rest args)
        (declare (ignore self))

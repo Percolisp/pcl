@@ -213,6 +213,40 @@ sub streams { my ($r) = @_; "rc:$r->{rc}\n--STDOUT--\n$r->{out}--STDERR--\n$r->{
         is(streams($c5), streams($p5), "st-fail (HARNESS_ACTIVE " . ($harness ? 'set' : 'unset')
            . "): a failing row's header and the ending on STDERR, `note` on STDOUT (#6140)");
     }
+    # A test module written on Test::Builder::Module (#6627, s553e): its import
+    # sets the plan, honours `import => [...]`, records exported_to and keeps
+    # the module's own import_extra; a failing row's header names the line that
+    # CALLED the module's sub ($Test::Builder::Level counts from it); an undef
+    # name is no name.  INVERSE: on 620b4bb9 the `use` dies on
+    # Test2::API::test2_in_preload.
+    mkdir "$workdir/$_" for 'tbm', 'tbm/My';
+    open(my $m, '>', "$workdir/tbm/My/Same.pm") or die;
+    print {$m} <<'PM'; close $m;
+package My::Same; use strict; use warnings;
+use base qw( Test::Builder::Module );
+our @EXPORT = qw( same_ref ); our @EXPORT_OK = qw( big ); our $extra = 0;
+sub import_extra { my ($c, $l) = @_; @$l = grep { $_ ne ':x' or ($extra++, 0) } map { $_ // '' } @$l }
+sub same_ref { my ($x, $y, $name) = @_; my $tb = __PACKAGE__->builder;
+  return $tb->ok($x == $y, $name) || $tb->diag("not the same") }
+sub big { local $Test::Builder::Level = $Test::Builder::Level + 1; return _big(@_) }
+sub _big { __PACKAGE__->builder->ok($_[0] > 10, $_[1]) }
+1;
+PM
+    my ($pm, $cm) = run_both('st-tbm', "use lib '$workdir/tbm';\n" . <<'PL');
+use My::Same ':x', tests => 6, import => [qw(same_ref big)];
+my $r = [];
+same_ref($r, $r, 'same');
+same_ref($r, [], 'other');
+big(11, 'big');
+big(3, 'small');
+same_ref($r, $r);
+package Other;
+My::Same->import(import => ['big']);
+big(12);
+print "# ", Test::Builder::Module->builder->exported_to, " $My::Same::extra ",
+  My::Same->isa('Exporter') ? 1 : 0, defined &Other::same_ref ? 1 : 0, "\n";
+PL
+    is(streams($cm), streams($pm), 'st-tbm: a module on Test::Builder::Module exports, plans and names its caller (#6627)');
 }
 
 # The t/test.pl ending (the TAP layer preloaded, no `use Test::More`): no status

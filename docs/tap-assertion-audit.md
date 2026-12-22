@@ -233,7 +233,9 @@ inside a TODO to `todo_output` (STDOUT).  The layer now does exactly that.
 * **The failed-row header**: `#   Failed test 'NAME'` + `#   at FILE line N.`
   (`Failed (TODO) test` in a TODO; `#   Failed test at FILE line N.` for a row
   without a name), at the caller `$Test::Builder::Level` names
-  (`%tap-caller-location`, `%tap-failure-diag`).  Written in the default mode
+  (`%tap-caller-location`, `%tap-failure-diag`).  An assertion METHOD
+  (`$tb->ok`, `->is_eq`: `%as-builder-method`, #6627) is called by a test
+  module's own sub, which is the frame Level 1 skips.  Written in the default mode
   only: under the switch the runners' text is byte for byte what it was.
 * **Test2::Formatter::TAP's harness line**: under `HARNESS_ACTIVE` a `Failed
   test` header written to the failure side right after a line on another handle
