@@ -1735,11 +1735,12 @@ SV.  These are direct windows into Perl's C-level runtime.
 
 - **`Internals::SvREADONLY(@array, FLAG)` — IMPLEMENTED.**  Perl's read-only
   AV is a *fixed-size* array whose elements stay writable, and PCL gets that
-  by swapping the variable's storage for a simple CL vector (no fill pointer,
-  not adjustable) over the same element boxes.  Every size change then fails
-  by construction and reports perl's `Modification of a read-only value
-  attempted`; in-bounds element writes and foreach-alias writes still work.
-  Clearing the flag restores an adjustable copy.  Guard: `Pl/t/readonly-array-01.t`.
+  by taking the fill pointer off the array IN PLACE (s553e, #6624).  Every
+  size change then fails by construction and reports perl's `Modification of
+  a read-only value attempted`; in-bounds element writes still work.  Clearing
+  the flag gives the fill pointer back.  Through a reference too:
+  `Internals::SvREADONLY(@$ref, 1)`, `&Internals::SvREADONLY($ref, 1)`,
+  `\&Internals::SvREADONLY`.  Guard: `Pl/t/readonly-array-01.t`.
 - **`Internals::SvREADONLY($scalar, FLAG)` and `(%hash, FLAG)` — still not
   implemented**, and now say so: one deduped stderr line per kind
   (`PCL: Internals::SvREADONLY on a SCALAR is not implemented (task #159) —
@@ -1749,19 +1750,9 @@ SV.  These are direct windows into Perl's C-level runtime.
   fixed-size rule.
 - `Internals::SvREFCNT` still returns 1 — a GC runtime has no refcount.
 
-**Three known divergences of the array implementation**, all announced or
-strictly better than the old silent no-op:
-
-1. `$#ro = N` where N would *shrink* the array: perl does not guard this — it
-   truncates.  PCL announces and does nothing, because a simple vector cannot
-   be truncated in place and the runtime does not have the variable's cell at
-   that point.  (Growing correctly dies, as in perl.)
-2. A reference taken **before** the flag was set still points at the old
-   adjustable storage, so `push @$r, 1` through it succeeds where perl dies.
-   CL cannot un-adjust an existing array, so storage identity cannot be
-   preserved across the swap.
-3. `Internals::SvREADONLY(@$ref, 1)` — through a reference rather than a named
-   array — cannot reach the storage cell, so it announces and no-ops.
+**One known divergence of the array implementation**, announced: `$#ro = N`
+where N would *shrink* the array.  perl does not guard this — it truncates;
+PCL announces and does nothing.  (Growing correctly dies, as in perl.)
 
 **Affected tests:** `perl-tests/undef.t` 16–18 (read-only **scalars**, still
 registered).  `push.t`, `unshift.t`, `splice.t` and `sort.t`'s in-place-sort

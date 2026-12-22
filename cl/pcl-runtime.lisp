@@ -4290,50 +4290,49 @@
 
 
 (defun %p-array-set-readonly (a flag)
-  "Return the storage @A must have for perl's SvREADONLY flag FLAG.
-   Read-only: an ADJUSTABLE vector with NO FILL POINTER over the SAME element
-   boxes — adjustable so that every `is this an array` test still says yes,
-   and fill-pointerless so that every size change fails (task #1248(c)).
-   Writable: a fresh adjustable vector with a fill pointer.  A is returned
-   unchanged when it already has the requested storage, and
-   announced-and-returned when it is not an array at all.  The caller (the
-   Internals::SvREADONLY macro) stores the result back into the variable's
-   cell — which is why the macro needs the variable, not its value."
-  (cond
-    ((not (and (vectorp a) (not (stringp a))))
-     (%p-announce-unsupported "Internals::SvREADONLY"
-                              (if (hash-table-p a) "a HASH (perl's restricted hash is a different feature)"
-                                  "a non-array value"))
-     a)
-    ((p-true-p (unbox flag))
-     (if (%p-array-readonly-p a)
-         a
-         (let ((ro (make-array (length a) :adjustable t)))
-           (replace ro a)
-           ro)))
-    (t
-     (if (%p-array-readonly-p a)
-         (let ((rw (make-array (max 8 (length a))
-                               :adjustable t :fill-pointer (length a))))
-           (replace rw a)
-           rw)
-         a))))
+  "Give the array A the storage of perl's SvREADONLY flag FLAG, IN PLACE, and
+   return A.  Read-only is the adjustable vector with NO FILL POINTER (the note
+   at %p-array-readonly-p): the same array OBJECT, trimmed to its length, with
+   the header's fill-pointer flag off -- so a reference taken before, and a
+   call that has only a reference (`&Internals::SvREADONLY(\\@a, 1)', #6624),
+   see the flag.  Writable: the flag back on.  CL has no operator for either
+   direction; SBCL's header flag is the one it tests (array-has-fill-pointer-p),
+   present in 2.5.2 (the floor) and 2.6.0.  A vector that is no array variable's
+   storage (a list temporary: not adjustable) is returned as it is."
+  (when (adjustable-array-p a)
+    (cond
+      ((not (p-true-p (unbox flag)))
+       (sb-kernel:logior-array-flags a sb-vm:+array-fill-pointer-p+))
+      ((array-has-fill-pointer-p a)
+       (let ((n (length a)))
+         (adjust-array a n :fill-pointer n))
+       (sb-kernel:reset-array-flags a sb-vm:+array-fill-pointer-p+))))
+  a)
 
-(defun %p-svreadonly-other (thing &optional (flag nil flag-p))
-  "Internals::SvREADONLY on anything that is not a named array variable: a
-   scalar, a hash (perl's restricted hashes — a different feature), or an
-   aggregate reached through a reference (whose storage cell the call site does
-   not have).  As a GETTER it answers honestly for an array and \"\" otherwise;
-   as a SETTER it announces and does nothing.  Perl returns 1/\"\", not 1/0."
-  (declare (ignore flag))
-  (let ((v (unbox thing)))
-    (when flag-p
-      (%p-announce-unsupported "Internals::SvREADONLY"
-                               (cond ((hash-table-p v) "a HASH (perl's restricted hash is a different feature)")
-                                     ((and (vectorp v) (not (stringp v)))
-                                      "an array reached through a reference")
-                                     (t "a SCALAR"))))
-    (make-p-box (p-bool (%p-array-readonly-p v)))))
+(defun %p-svreadonly (v flag-p flag)
+  "Internals::SvREADONLY's one body: V is the VARIABLE -- an array's storage, a
+   hash table, or anything else (a scalar's box, whatever it holds) a scalar.  With FLAG-P it sets
+   FLAG.  Only an array has the flag (docs\/not-supported.md ns-internals): as a
+   SETTER any other V announces and does nothing, as a GETTER it answers \"\".
+   Perl returns 1\/\"\", not 1\/0."
+  (let ((array-p (and (vectorp v) (not (stringp v)))))
+    (cond ((not flag-p))
+          (array-p (%p-array-set-readonly v flag))
+          (t (%p-announce-unsupported
+              "Internals::SvREADONLY"
+              (if (hash-table-p v)
+                  "a HASH (perl's restricted hash is a different feature)"
+                  "a SCALAR"))))
+    (make-p-box (p-bool (and array-p (%p-array-readonly-p v))))))
+
+(defun %p-svreadonly-ref (&optional ref (flag nil flag-p) &rest more)
+  "`&Internals::SvREADONLY(REF [, FLAG])': the call that bypasses the prototype
+   `\\[$%@];$' (#6624), so REF is a REFERENCE to the variable; perl's XS croaks
+   its usage for anything else, and does nothing with a third argument."
+  (let ((r (unbox ref)))
+    (when (not (or (p-box-p r) (%p-ref-payload-p r)))
+      (p-die "Usage: Internals::SvREADONLY(SCALAR[, ON])"))
+    (if more nil (%p-svreadonly r flag-p flag))))
 
 (defun p-copy-scalar-arg (val)
   "Copy a scalar argument/default into a FRESH p-box for a signature parameter.
@@ -16926,10 +16925,13 @@ create the key on a read-only call, which perl does not.
 
    It also records the depth of the frame the call makes (*p-amp-frames*), the
    one call whose caller() hasargs perl answers '' for (s539d, #233): the cost
-   is on this rare spelling only, never on an ordinary call's frame."
+   is on this rare spelling only, never on an ordinary call's frame.
+   A head with a function twin (p-def-amp-twin) takes the & call's road."
   `(let ((*p-shared-args* @_)
          (*p-amp-frames* (cons (1+ *pcl-sub-call-depth*) *p-amp-frames*)))
-     ,call))
+     ,(if (eq (%p-amp-head (first call)) (first call))
+          call
+          `(p-amp-spread ,call))))
 
 (defun %p-flatten-hash-into (h result)
   "Spread the hash table H onto RESULT as its key/value pairs, the way a list
@@ -17046,6 +17048,20 @@ create the key on a read-only call, which perl does not.
                 (coerce (p-flatten-args args) 'list)
                 args)))
 
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (defun %p-amp-head (sym)
+    "The function a call of the sub SYM that asks no prototype reaches: SYM, or
+     the TWIN of a runtime sub whose plain call is a macro (p-def-amp-twin)."
+    (or (get sym '%p-amp-twin) sym)))
+
+(defmacro p-def-amp-twin (name twin)
+  "NAME is a runtime sub (a pl- symbol) whose PLAIN call is a macro, because its
+   prototype hands it a variable; TWIN is the function its prototype-less calls
+   run: `&NAME(LIST)' (p-amp-spread) and the code ref `\\&NAME'
+   (p-backslash-sub).  The one table both ask (#6624)."
+  `(eval-when (:compile-toplevel :load-toplevel :execute)
+     (setf (get ',name '%p-amp-twin) ',twin)))
+
 (defmacro p-amp-spread (call)
   "Perl `&NAME(LIST)' (task #3859): the & form IGNORES the prototype, so LIST
    is passed as the flat @_ it is -- an array argument or a list-context
@@ -17054,15 +17070,17 @@ create the key on a read-only call, which perl does not.
    natively with a fixed lambda list (the TAP entries: `&is(@pair)',
    `&is(e(...), ...)') cannot.  Spreading keeps every element's own cell, so
    `$_[N]' still aliases (p-flatten-args).
-   A runtime MACRO head cannot be APPLIED: the emitter never spreads one
-   (`&CORE::NAME(LIST)' is the builtin call, #4362), and a head that is one
-   anyway dies HERE naming it (rule 12), never as SBCL's undefined-function
+   A runtime MACRO head cannot be APPLIED: its function twin is, when it has
+   one (p-def-amp-twin, #6624).  The emitter never spreads a builtin
+   (`&CORE::NAME(LIST)' is the builtin call, #4362), and a macro head without
+   a twin dies HERE naming it (rule 12), never as SBCL's undefined-function
    at run time.
    Contract: ctx=insensitive coerce=none magic=none dies=no dynamic=no phase=no host=none"
-  (when (and (symbolp (first call)) (macro-function (first call)))
-    (error "PCL: p-amp-spread: ~S is a runtime macro, not a function -- an & call cannot spread its arguments into it"
-           (first call)))
-  `(%p-amp-apply ',(first call) (list ,@(rest call))))
+  (let ((head (%p-amp-head (first call))))
+    (when (and (symbolp head) (macro-function head))
+      (error "PCL: p-amp-spread: ~S is a runtime macro, not a function -- an & call cannot spread its arguments into it"
+             head))
+    `(%p-amp-apply ',head (list ,@(rest call)))))
 
 ;;; ============================================================
 ;;; THE SUB-FRAME LEAVE RULE — perl's pp_leavesub (task #964).
@@ -37581,6 +37599,7 @@ would consume, so it dies naming the stream (rule 12)."
 
 (defun p-backslash-sub (sym)
   "Perl \\&funcname — return a code ref, dispatching to AUTOLOAD if not defined."
+  (setf sym (%p-amp-head sym))   ; a runtime macro's function twin (#6624)
   (cond
     ;; Real definition exists: return it directly (stable coderef identity).
     ((%p-sub-has-body-p sym)
@@ -50549,28 +50568,16 @@ would consume, so it dies naming the stream (rule 12)."
 (defun pl-stack_refcounted () (make-p-box 0))
 ;; Internals::SvREADONLY(THING [, FLAG]) — perl's read-only flag (task #159).
 ;;
-;; A MACRO, not a function, for one reason: marking an ARRAY read-only swaps its
-;; STORAGE (see %p-array-set-readonly), so it needs the variable's cell, and the
-;; call site is the only place that has it — the codegen already emits the array
-;; variable itself, `(Internals::pl-SvREADONLY @a 1)`.  CLAUDE.md 11: use the
-;; place that already exists rather than teaching Pl/ a special case.  Nothing
-;; calls this through #', so a plain macro (deterministic) beats a
-;; compiler-macro.
-;;
-;; Everything else — a scalar, a hash (perl's restricted hashes are a different
-;; feature), an aggregate reached through a reference — routes to
-;; %p-svreadonly-other, which announces and no-ops.
-(defmacro pl-SvREADONLY (&rest args)
-  (let ((target (first args)))
-    (if (and (symbolp target) target (not (keywordp target))
-             (let ((n (symbol-name target)))
-               (and (> (length n) 1) (char= (char n 0) #\@))))
-        (let ((state `(pcl::make-p-box (if (pcl::%p-array-readonly-p ,target) 1 ""))))
-          (if (rest args)
-              `(progn (setf ,target (pcl::%p-array-set-readonly ,target ,(second args)))
-                      ,state)
-              state))
-        `(pcl::%p-svreadonly-other ,@args))))
+;; A MACRO for the PLAIN call, whose prototype `\[$%@];$' takes the VARIABLE:
+;; the argument as the codegen emits it is an array's storage, a hash, or a
+;; scalar's box -- which may HOLD a reference and still is the scalar
+;; (constant.pm: `Internals::SvREADONLY($list[$_], 1)').  The `&' call, `\&NAME'
+;; and any call through a code ref pass a REFERENCE instead; they reach the
+;; function twin (p-def-amp-twin, #6624).  (Not one function plus a compiler
+;; macro: SBCL's EVAL applies a top-level call without expanding one.)
+(defmacro pl-SvREADONLY (&optional thing (flag nil flag-p))
+  `(pcl::%p-svreadonly ,thing ,flag-p ,flag))
+(pcl::p-def-amp-twin pl-SvREADONLY pcl::%p-svreadonly-ref)
 ;; Internals::SvREFCNT($ref) — reference count; always 1 in a GC runtime.
 (defun pl-SvREFCNT (&rest args)
   (declare (ignore args))

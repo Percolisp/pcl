@@ -3258,6 +3258,16 @@ runtime MACRO head (`p-binmode`, `p-push`, `p-open`) cannot be applied, and
 `(p-binmode ...)`.  NOT modelled: the coreargs arity CHECK itself (#1577):
 `&CORE::exit((1)x2)` exits with 2 where perl dies "Too many arguments".
 
+**A runtime SUB whose plain call is a MACRO has a function TWIN (normative,
+s553e, #6624).**  Its prototype hands it a variable, so the plain call needs
+the variable's place; `&NAME(LIST)`, `&NAME;` and the code ref `\&NAME` ask
+no prototype and reach the twin (`p-def-amp-twin NAME TWIN`), which takes the
+references perl passes there.  Today the one such sub is
+`Internals::SvREADONLY` (prototype `\[$%@];$`):
+
+    Internals::SvREADONLY(@a, 1);       # the macro: the variable @a
+    &Internals::SvREADONLY(\@a, 1);     # the twin: a reference to it
+
 Three sites read that same rule, and each was a silent wrong before it:
 
 * **A LIST SLICE's list and its INDEX list are always LIST context.**

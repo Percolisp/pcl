@@ -53,7 +53,7 @@ sub run_cl {
     return $out;
 }
 
-plan tests => 18;
+plan tests => 19;
 
 # One SBCL launch for the whole family: each line prints one answer.
 my $prog = <<'EOF';
@@ -130,3 +130,27 @@ like $out, qr/^t17:1,2,9$/m, 'clearing the flag restores a mutable array';
 
 like $out, qr/^t18:0,2,3,u,9$/m,
     'INVERSE: an ordinary array still push/unshift/pop/splice/extends normally';
+
+# #6624 (s553e): the calls that ask no prototype -- `&NAME(REF, FLAG)`, `&NAME;`,
+# a code ref -- pass a REFERENCE; the `&` call was a compile error of its sub (a
+# macro head).  The flag is set in place: a reference taken before sees it, and
+# `(@$ref, 1)` sets it.  INVERSE: `($ref, 1)` marks the scalar, not its array.
+# Expected text: live perl 5.40.3.
+$out = run_cl(<<'EOF');
+sub t { my ($n, $c) = @_; print "$n:", (eval { $c->(); 1 } ? "OK" : $@ =~ /^(Modification of a read-only value)/ ? "DIE" : "OTHER($@)"), "\n" }
+my @v = ("a", "b"); my $before = \@v;
+sub lockdown { my ($cb) = @_; $cb->(\@v) }
+lockdown(sub { &Internals::SvREADONLY($_, !!1) for @_; });
+print "ro=", (&Internals::SvREADONLY(\@v) ? 1 : 0), "\n";
+t("a1", sub { push @v, "c" }); t("a2", sub { push @$before, "c" });
+&Internals::SvREADONLY(\@v, 0); t("a3", sub { push @$before, "c" }); print "@v\n";
+my $h = { l => [1, 2] }; Internals::SvREADONLY(@{ $h->{l} }, 1); t("a4", sub { pop @{ $h->{l} } });
+my $c = \&Internals::SvREADONLY; my @d = (1); $c->(\@d, 1); t("a5", sub { push @d, 2 });
+sub thr { &Internals::SvREADONLY } my @f = (1); thr(\@f, 1); t("a6", sub { push @f, 2 });
+my @args = (\my @g, 1); &Internals::SvREADONLY(@args); t("a7", sub { push @g, 2 });
+my $r = [1]; Internals::SvREADONLY($r, 1); t("a8", sub { push @$r, 2 });
+print defined &Internals::SvREADONLY ? "def\n" : "undef\n";
+EOF
+$out =~ s/^PCL: .*\n//gm;
+is $out, "ro=1\na1:DIE\na2:DIE\na3:OK\na b c\na4:DIE\na5:DIE\na6:DIE\na7:DIE\na8:OK\ndef\n",
+    q{the & call, `&NAME;` and a code ref of SvREADONLY take a reference (#6624)};
