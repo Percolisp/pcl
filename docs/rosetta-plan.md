@@ -1973,7 +1973,7 @@ is much smaller where a load chain is long).
 | #6627 | loud; in flight: s553e | 1 | 1 | 0 | open-key | no | yes |
 | #6630 | loud (rare) | 1 | 1 | 1 | open-key | no | yes |
 | #6664 | silent wrong (rare) | 1 | 1 | 1 | open-key | no | yes |
-| #6991 | silent wrong (ordinary) | 1 | 1 | 1 | new | no | yes |
+| #6973 (= #6991) | silent wrong (ordinary) | 1 | 1 | 1 | new | no | yes |
 | #7001 | loud (ordinary) | 1 | 1 | 1 | new | no | yes |
 | #7002 | silent wrong (rare) | 1 | 1 | 1 | new | no | yes |
 | #984 | silent wrong | 1 | 1 | 0 | open-key | no | yes |
@@ -1996,7 +1996,7 @@ were NOT put through it, which departs from the brief's "the reducer first".
 38 files, 20 distributions (four of the causes, 13 files, are in the brief of s553e, in flight); `listed` 5 and 5;
 `harness` 2 causes, 4 files.  Filed without a row: #6994 (`{ %ENV }` holds nothing: silent, ordinary) and #7004
 (rare), both found by a probe.  Three of the twelve were filed the same evening by s553d from CPAN-R2, found
-independently: #6991 = #6973, #6996 = #6974, #6997 = #6977 (one fix each; the CPAN-X rows keep this census's numbers).
+independently: #6991 = #6973, #6996 = #6974, #6997 = #6977 (one fix each; the first keys its row on #6973, the other two keep this census's numbers).
 
 ### 11f. What the fifth kind says
 

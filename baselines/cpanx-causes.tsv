@@ -22,7 +22,7 @@
 # area/Name/t/file	verdict	first-diff-line	class	cause
 cpanx/Apache-AuthTicket/t/auth.t	RC	-	LOUD	#7001 -- Apache::TestConfigC reads a DATA handle qualified with two parts; origin new; in-xs-twin no; own-code yes
 cpanx/App-GitHooks-Plugin-PerlCompile/t/01-git_version.t	DIFF	3	LOUD	#271 -- System::Command calls pipe with a my-list; origin open-key; in-xs-twin no; own-code yes
-cpanx/App-get_flash_videos/t/json.t	DIFF	4	LOUD	#6991 -- a store through a ternary of an array and a hash element; origin new; in-xs-twin no; own-code yes
+cpanx/App-get_flash_videos/t/json.t	DIFF	4	LOUD	#6973 -- a store through a ternary of an array and a hash element; origin new; in-xs-twin no; own-code yes
 cpanx/Async-Template/t/using.t	DIFF	2	LOUD	NS:ns-form-above-64k -- the generated grammar table is one form; origin listed; in-xs-twin no; own-code yes
 cpanx/Attribute-Params-Validate/t/basic.t	DIFF	1	LOUD	#6996 -- the Validate attribute is declared through Attribute::Handlers; origin new; in-xs-twin no; own-code yes
 cpanx/Banal-Util-Mini/t/00-report-prereqs.t	DIFF	2	LOUD	#6623 -- Module::Metadata: version->new under strict with a later sub version; origin open-key; in-xs-twin no; own-code no
