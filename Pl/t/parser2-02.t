@@ -1132,4 +1132,25 @@ EOF
   cmp_ok($calls, '<', 20 * 100, '#6742: the reduction loop reads each term\'s op_info once, not once per reduction');
 }
 
+# #6720 (s553c): the block lowering ITERATES over a block's statements; only an
+# arm that puts a form around the rest of the block (a `my`, a `local`, a
+# label) comes back into _lower_block, with the rest.  Before, every statement
+# did: N levels, each with its own copy of the remaining list (N^2 / 2
+# elements alive at once: 740 MB at 3,000 statements).  200 plain, `our`, loop,
+# `use` and sub statements, then one `my` and two more: the base hands
+# _lower_block 13,446 list elements, the loop about 400.  Mechanism row,
+# no clock.
+{
+  my $elems = 0;
+  my $orig  = \&Pl::Parser2::_lower_block;
+  no warnings qw(redefine recursion);
+  local *Pl::Parser2::_lower_block = sub { $elems += @{ $_[1] }; goto &$orig };
+  my @kinds = ('print "p%d\n";', 'our $o%d = %d;', 'for (1, 2) { $o%d++ }', 'use strict;', 'sub s%d { %d }');
+  my $src = join('', map { my $i = $_; (my $k = $kinds[$i % 5]) =~ s/%d/$i/g; "$k\n" } 1 .. 200)
+          . "my \$last = 7;\nprint \$last;\nprint \"end\\n\";\n";
+  my $out = eval { Pl::Parser2->parse_code($src) } // '';
+  like($out, qr/p195.*\(p-let \(\(\$last .*\(p-print \$last\).*end/s, '#6720: 200 statements of one block, then a `my` that nests the rest, transpile in order');
+  cmp_ok($elems, '<', 5 * 203, '#6720: a block\'s plain statements are lowered by iteration, not by one recursion and one copy of the rest per statement');
+}
+
 done_testing();

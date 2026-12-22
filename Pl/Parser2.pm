@@ -8537,8 +8537,6 @@ sub _literal_list_decl_pairs {
   my $parent = $stmt->parent or return undef;
   return undef unless $parent->isa('PPI::Structure::Block')
                    || $parent->isa('PPI::Document');
-  my @sib = $parent->schildren;
-  return undef if $sib[-1] == $stmt;
   my @k = $stmt->schildren;
   return undef unless @k == 5
     && $k[0]->isa('PPI::Token::Word') && $k[0]->content eq 'my'
@@ -8561,6 +8559,9 @@ sub _literal_list_decl_pairs {
     next if $v->isa('PPI::Token::Word') && $v->content eq 'undef';
     return undef;
   }
+  # Asked LAST: the only test that walks the whole block (#6720).
+  my @sib = $parent->schildren;
+  return undef if $sib[-1] == $stmt;
   return [map { [$names[$_]->content, $vals[$_]->content] } 0 .. $#names];
 }
 
@@ -11529,6 +11530,11 @@ sub _leading_shift_params {
 
 # ---------------------------------------------------------------- blocks
 
+# "The rest of the block goes here, at this depth": the last form of an arm
+# that nests nothing (see _lower_block's loop, which takes it off again).
+# Compared by address, never emitted.
+our $BLK_REST = ['PCL-INTERNAL-REST-OF-BLOCK'];
+
 # Lower a statement list to forms.  A `my` declaration NESTS the remainder of
 # the block inside its `let` — scoping is a property of the tree, never of
 # emitted text (the R3 fix).
@@ -11554,22 +11560,78 @@ sub _leading_shift_params {
 # The form is emitted only when the statement produced code: a `use` that
 # lowers to nothing must not leave a bare (p-line N) behind.
 sub _lower_block {
-  # The two halves recurse through EACH OTHER once per statement (see
-  # _lower_block_1's note), and perl judges its depth-100 "Deep recursion"
-  # warning at the CALL SITE's lexical scope — so each half must carry the
-  # pragma for the call it makes into the other.  Without this one, the call
-  # below fired it on any block of >100 statements (lib/Fcntl.pm, lib/Errno.pm)
-  # during the runtime's own `pl2cl --module` transpile, on a COLD module cache
-  # only — which is every CI run (#1531).  Guard: Pl/t/module-transpile-quiet-01.t.
+  # The arms that nest the rest of the block (a `my`, a `local`, a label) come
+  # back here, one level each, and perl judges its depth-100 "Deep recursion"
+  # warning at the CALL SITE's lexical scope -- so every sub on that cycle
+  # carries the pragma for the call it makes.  Without it the warning fired on
+  # any block of >100 `my`s during the runtime's own `pl2cl --module`
+  # transpile, on a COLD module cache only -- which is every CI run (#1531).
+  # Guard: Pl/t/module-transpile-quiet-01.t.
   no warnings 'recursion';
   my ($self, $stmts, $vi, $tail_ctx) = @_;
-  my @forms = $self->_lower_block_1($stmts, $vi, $tail_ctx);
-  return @forms unless @forms && Pl::Passes::enabled('line-track');
-  my ($first) = grep { ref $_ && !$_->isa('PPI::Statement::Null') } @$stmts;
-  return @forms unless $first;
-  my ($file, $line) = $self->environment->src_location($first);
-  return @forms unless $line;
-  return ($self->_line_directive_file_form($first, $file), ['p-line', $line], @forms);
+  my @s = Pl::Stmt::lowered_statements($stmts);
+  return () unless @s;
+
+  # The labels of this list after its first statement (a standalone `L:` or
+  # one PPI glues onto a loop / bare block).  #2013: until a label's own
+  # tagbody opens (_lower_label_stmt, _blk_compound) a `goto` to it is a
+  # FORWARD goto -- registered here for ExprToCL's goto branch, which lowers
+  # one with no catch around it as the announced fall-through, never as a
+  # `(go)` with no tag in scope (ir-spec 6.4 "decided once").  Registered
+  # BEFORE the #1747 hooks (_lower_block_1): a forward goto in the prefix of a
+  # goto into a nested block names a label of THIS list that the hook's prefix
+  # list does not hold (s550f).
+  my @labels = @s >= 2 ? $self->_goto_labels(\@s) : ();
+  local @{ $self->{_goto_fwd} //= {} }{ map { $_->[1] } @labels } = (1) x @labels;
+  my $blk = { s => \@s, labels => \@labels, last_goto => _last_goto_before(\@s, \@labels) };
+
+  # ONE ITERATION PER STATEMENT (#6720): an arm that puts nothing around the
+  # rest of the block ends its forms with $BLK_REST and the loop goes on; an
+  # arm that nests the rest lowers it itself (_rest_list) and ends the loop.
+  my (@seg, $k);
+  for ($k = 0; $k < @s; $k++) {
+    my @f = $self->_lower_block_1($blk, $k, $vi, $tail_ctx);
+    my $more = @f && ref $f[-1] && refaddr($f[-1]) == refaddr($BLK_REST);
+    pop @f if $more;
+    push @seg, \@f;
+    last if !$more;
+  }
+
+  # The location registers, last statement first: a statement gets its
+  # (p-line N) when IT OR ANYTHING AFTER IT in the block produced code.
+  if (Pl::Passes::enabled('line-track')) {
+    my $code = 0;
+    for my $i (reverse 0 .. $#seg) {
+      $code ||= @{ $seg[$i] } ? 1 : 0;
+      next if !$code;
+      my ($file, $line) = $self->environment->src_location($s[$i]);
+      next if !$line;
+      unshift @{ $seg[$i] }, $self->_line_directive_file_form($s[$i], $file), ['p-line', $line];
+    }
+  }
+  return map { @$_ } @seg;
+}
+
+# The REST of a block as an arm receives it: [LIST, INDEX], the statements of
+# LIST from INDEX on.  _rest_left: how many; _rest_list: a list of its own,
+# for the arm that lowers them inside its form.
+sub _rest_left { my ($rest) = @_; return @{ $rest->[0] } - $rest->[1] }
+sub _rest_list {
+  my ($rest) = @_;
+  my ($s, $i) = @$rest;
+  return [ @$s[$i .. $#$s] ];
+}
+
+# The index of the last statement before the last of LABELS that holds a
+# `goto`, or -1: past it no goto of this block jumps FORWARD, so
+# _lower_goto_wraps has nothing to wrap.
+sub _last_goto_before {
+  my ($s, $labels) = @_;
+  return -1 if !@$labels;
+  for my $i (reverse 0 .. $labels->[-1][0] - 1) {
+    return $i if $s->[$i]->content =~ /\bgoto\b/;
+  }
+  return -1;
 }
 
 # A `# line N "FILE"` directive (s539d, #233 item 4) changes the FILE too, and
@@ -11681,37 +11743,41 @@ sub _goto_dispatch_hook {
   return;
 }
 
-sub _lower_block_1 {
-  # One recursion level PER STATEMENT (each `my` nests the block remainder):
-  # a few hundred top-level statements is normal, not runaway recursion.
-  no warnings 'recursion';
-  my ($self, $stmts, $vi, $tail_ctx) = @_;
-  my @s = Pl::Stmt::lowered_statements($stmts);
-  return () unless @s;
+# May either #1747 hook fire at STMT?  (Both read tables that are empty in a
+# program without a goto into a nested block.)
+sub _goto_hooks_live {
+  my ($self, $stmt) = @_;
+  my $d = $self->{_goto_disp};
+  return 1 if $d && (($d->{skip} && %{ $d->{skip} }) || ($d->{target} && %{ $d->{target} }));
+  my $tab = $self->{_nested_goto} or return 0;
+  my $par = $stmt->parent or return 0;
+  return $tab->{ refaddr $par } ? 1 : 0;
+}
 
-  # The labels of this list after its first statement (a standalone `L:` or
-  # one PPI glues onto a loop / bare block).  #2013: until a label's own
-  # tagbody opens (_lower_label_stmt, _blk_compound) a `goto` to it is a
-  # FORWARD goto -- registered here for ExprToCL's goto branch, which lowers
-  # one with no catch around it as the announced fall-through, never as a
-  # `(go)` with no tag in scope (ir-spec 6.4 "decided once").  Registered
-  # BEFORE the #1747 hooks below: a forward goto in the prefix of a goto
-  # into a nested block names a label of THIS list that the hook's prefix
-  # list does not hold (s550f).
-  my @labels = @s >= 2 ? $self->_goto_labels(\@s) : ();
-  local @{ $self->{_goto_fwd} //= {} }{ map { $_->[1] } @labels } = (1) x @labels;
+# Statement K of the block BLK (_lower_block: its statements `s`, its labels,
+# its last goto).  Returns the statement's forms, ending in $BLK_REST when the
+# block goes on after them at the same depth.
+sub _lower_block_1 {
+  no warnings 'recursion';   # an arm that nests the rest recurses through _lower_block
+  my ($self, $blk, $k, $vi, $tail_ctx) = @_;
+  my $s     = $blk->{s};
+  my $first = $s->[$k];
 
   # -- #1747 goto into a nested block: the common level, then the path.
-  if (my @f = $self->_goto_nested_fire(\@s, $vi, $tail_ctx))  { return @f }
-  if (my @f = $self->_goto_dispatch_hook(\@s, $vi, $tail_ctx)) { return @f }
+  if ($self->_goto_hooks_live($first)) {
+    my @s = @$s[$k .. $#$s];
+    if (my @f = $self->_goto_nested_fire(\@s, $vi, $tail_ctx))   { return @f }
+    if (my @f = $self->_goto_dispatch_hook(\@s, $vi, $tail_ctx)) { return @f }
+  }
 
-  if (@labels) {
-    my @f = $self->_lower_goto_wraps(\@s, $vi, $tail_ctx, \@labels);
+  if ($k <= $blk->{last_goto}) {
+    my @labels = map { [$_->[0] - $k, @$_[1, 2]] } grep { $_->[0] > $k } @{ $blk->{labels} };
+    my @f = $self->_lower_goto_wraps([@$s[$k .. $#$s]], $vi, $tail_ctx, \@labels);
     return @f if @f;
   }
 
-  my ($first, @rest) = @s;
-  my $first_tail = @rest ? undef : $tail_ctx;
+  my $rest       = [$s, $k + 1];
+  my $first_tail = $k < $#$s ? undef : $tail_ctx;
 
   # #364: publish the perl features this statement's string evals inherit, for
   # the (p-eval …) emission in ExprToCL.  HERE rather than in _lower_stmt
@@ -11746,7 +11812,7 @@ sub _lower_block_1 {
   my $rec = Pl::Stmt::classify($first, refusal => $self->_stmt_refusal($first));
   my $arm = $Pl::Parser2::BLOCK_ARM{ $rec->{kind} }
     or die "Parser2: no block arm for statement kind '$rec->{kind}'\n";
-  return $self->$arm($rec, $first, \@rest, $vi, $tail_ctx, $first_tail);
+  return $self->$arm($rec, $first, $rest, $vi, $tail_ctx, $first_tail);
 }
 
 # The block-level forward-goto wraps (a standalone label among these
@@ -11953,9 +12019,8 @@ our %BLOCK_ARM = (
 sub _blk_refused {
   no warnings q{recursion};   # an arm of _lower_block_1: it recurses through _lower_block
   my ($self, $rec, $first, $rest, $vi, $tail_ctx, $first_tail) = @_;
-  my @rest = @$rest;
   return (raw($self->fallback_parser->refused_statement_form($first, $rec->{why})),
-          $self->_lower_block(\@rest, $vi, $tail_ctx));
+          $BLK_REST);
 }
 
 # `local …;` (Pl::Stmt kind local, sub-kind lk from Pl::Stmt::local_shape).
@@ -11966,8 +12031,7 @@ sub _blk_refused {
 sub _blk_local {
   no warnings q{recursion};   # an arm of _lower_block_1: it recurses through _lower_block
   my ($self, $rec, $first, $rest, $vi, $tail_ctx, $first_tail) = @_;
-  my @rest = @$rest;
-  return $self->_lower_local($first, \@rest, $vi, $tail_ctx, $rec);
+  return $self->_lower_local($first, _rest_list($rest), $vi, $tail_ctx, $rec);
 }
 
 # BEGIN / END / … (kind scheduled) and use / no / require (kind use).
@@ -11987,9 +12051,8 @@ sub _blk_local {
 sub _blk_sched {
   no warnings q{recursion};   # an arm of _lower_block_1: it recurses through _lower_block
   my ($self, $rec, $first, $rest, $vi, $tail_ctx, $first_tail) = @_;
-  my @rest = @$rest;
   return ($self->_fallback_stmt($first, sched => 1),
-          $self->_lower_block(\@rest, $vi, $tail_ctx));
+          $BLK_REST);
 }
 
 # __END__ / __DATA__ (kind end).
@@ -11997,8 +12060,7 @@ sub _blk_sched {
 sub _blk_end {
   no warnings q{recursion};   # an arm of _lower_block_1: it recurses through _lower_block
   my ($self, $rec, $first, $rest, $vi, $tail_ctx, $first_tail) = @_;
-  my @rest = @$rest;
-  return ($self->_fallback_stmt($first), $self->_lower_block(\@rest, $vi, $tail_ctx));
+  return ($self->_fallback_stmt($first), $BLK_REST);
 }
 
 # The DECLARATION statement (Pl::Stmt kind decl: my / our / state).
@@ -12045,7 +12107,7 @@ sub _lower_declared_ref {
   my @expr = ($k[1], $k[0], @k[2 .. $#k]);
   my $body = sub {
     ($self->_lower_expr(\@expr, $first, $decl_tail ? 'inherit' : ':void'),
-     $self->_lower_block($rest, $vi, $tail_ctx)) };
+     $self->_lower_block(_rest_list($rest), $vi, $tail_ctx)) };
   return $body->() if $k[0]->content ne 'my';
   my @names = map { $_->[1]->content }
               grep { $_->[0] == $k[0] } _decl_syms_under($first, words => q{my}, plain => 1);
@@ -12058,7 +12120,6 @@ sub _lower_declared_ref {
 sub _lower_decl_stmt_kinds {
   no warnings q{recursion};   # an arm of _lower_block_1: it recurses through _lower_block
   my ($self, $rec, $first, $rest, $vi, $tail_ctx, $first_tail) = @_;
-  my @rest = @$rest;
   # Re-entry is bounded by the STATEMENT: inside its own let the declaration
   # lowers on (_emb_let_open), never by "the name is let-bound" -- an
   # embedded `my` SHADOWING an outer lexical of the same name declares a new
@@ -12069,7 +12130,7 @@ sub _lower_decl_stmt_kinds {
     my @emb = $self->_decl_init_embedded_my_names($first);
     if (@emb) {
       my @f = $self->_embedded_my_let($first, $vi, \@emb, sub {
-                $self->_lower_block([$first, @rest], $vi, $tail_ctx) });
+                $self->_lower_block([$first, @{ _rest_list($rest) }], $vi, $tail_ctx) });
       return @f if @f;
     }
   }
@@ -12081,9 +12142,9 @@ sub _lower_decl_stmt_kinds {
   # the let BINDING (unboxable, self-init) or have no init append the
   # declared variable itself.  File top-level passes tail_ctx=undef, so
   # statement-position bytes are untouched.
-  my $decl_tail = !@rest && defined $tail_ctx;
+  my $decl_tail = !_rest_left($rest) && defined $tail_ctx;
   # -- my \$x = REF;  my \($a, $b) = LIST;  our \@o = REF;  (task #332)
-  return $self->_lower_declared_ref($first, \@rest, $vi, $tail_ctx, $decl_tail)
+  return $self->_lower_declared_ref($first, $rest, $vi, $tail_ctx, $decl_tail)
     if _declared_ref_decl($first);
   # -- state $x [= INIT];  (renamed to $x__state__N by _rename_state_vars)
   #    → hoisted cell defvar (+ raw once-flag defvar) and v1's exact
@@ -12091,7 +12152,7 @@ sub _lower_decl_stmt_kinds {
   #    (`sub { state $n }` returns undef via the nil box).
   my $d = Pl::Stmt::decl_shape($first);
   if ($d->{decl} eq 'state') {
-    return $self->_lower_decl_state($d, $first, \@rest, $vi, $tail_ctx, $decl_tail);
+    return $self->_lower_decl_state($d, $first, $rest, $vi, $tail_ctx, $decl_tail);
   }
   my $our = $d->{decl} eq 'our'
     ? $self->_lower_our_decl($first, $decl_tail ? $tail_ctx : undef) : undef;
@@ -12107,9 +12168,9 @@ sub _lower_decl_stmt_kinds {
     my $od = Pl::Stmt::decl_shape($first);
     push @$our, $self->_lower_expr([@{ $od->{rest} }], $first, 'inherit')
       if $decl_tail && $od->{nsk} == 2;
-    return (@$our, $self->_lower_block(\@rest, $vi, $tail_ctx));
+    return (@$our, $BLK_REST);
   }
-  return $self->_lower_decl_scalar($d, $first, \@rest, $vi, $tail_ctx, $decl_tail)
+  return $self->_lower_decl_scalar($d, $first, $rest, $vi, $tail_ctx, $decl_tail)
     if $d->{decl} eq 'my-scalar';
   # -- my VAR <non-'=' trailing>;  (`my $aa, $bb, $cc;` / `my $a . $foo;` /
   #    `my @raw, @upgraded, @utf8;`)
@@ -12129,7 +12190,7 @@ sub _lower_decl_stmt_kinds {
     my $vi2 = { %$vi, $sname => { unboxable => 0 } };
     return (_decl_let([_decl_fresh($sname, $vi)],
              $self->_lower_expr([@{ $d->{rest} }], $first, ':void'),
-             $self->_lower_block(\@rest, $vi2, $tail_ctx),
+             $self->_lower_block(_rest_list($rest), $vi2, $tail_ctx),
              ($decl_tail ? (cl_sym($sname)) : ())));
   }
 
@@ -12148,8 +12209,7 @@ sub _lower_decl_stmt_kinds {
   # ARRAY ref; both were measured against perl before settling here.  Must
   # precede _multi_decl, which reports an empty name list as "unsupported".
   if ($d->{decl} eq 'my-empty') {
-    return ($self->_lower_block(\@rest, $vi, $tail_ctx),
-            ($decl_tail ? ('(progn)') : ()));
+    return (($decl_tail ? ('(progn)') : ()), $BLK_REST);
   }
   # `my (undef) = RHS` / `my (undef, undef) = RHS` — a declaration list that
   # declares NO NAME.  Legal and idiomatic perl ("consume and ignore"), and
@@ -12163,17 +12223,15 @@ sub _lower_decl_stmt_kinds {
   # this arm `_multi_decl` reports "no names" and the die below took the
   # WHOLE FILE (#610).
   if ($d->{decl} eq 'my-noname') {
-    return ($self->_lower_expr([@{ $d->{sk} }], $first),
-            $self->_lower_block(\@rest, $vi, $tail_ctx));
+    return ($self->_lower_expr([@{ $d->{sk} }], $first), $BLK_REST);
   }
-  return $self->_lower_decl_list($d, $first, \@rest, $vi, $tail_ctx, $decl_tail);
+  return $self->_lower_decl_list($d, $first, $rest, $vi, $tail_ctx, $decl_tail);
 }
 
 # `state NAME [= INIT];` (Pl::Stmt decl_shape: state).
 sub _lower_decl_state {
   no warnings q{recursion};   # an arm of _lower_block_1: it recurses through _lower_block
   my ($self, $d, $first, $rest, $vi, $tail_ctx, $decl_tail) = @_;
-  my @rest = @$rest;
   my $name = $d->{name};
   # The CL spelling of the state cell, once: a non-ASCII name is
   # pipe-quoted (#418) and the DECLARATION, the guarded init and every
@@ -12225,7 +12283,7 @@ sub _lower_decl_state {
                                     ($decl_tail ? () : ':void'));
       if ($tail_op =~ /^(?:or|and|xor)$/) {
         return (['p-' . $tail_op, ['progn', @forms, $cl], $tail],
-                $self->_lower_block(\@rest, $vi, $tail_ctx));
+                $BLK_REST);
       }
       # In TAIL position the comma expression is the sub's return value,
       # and a comma yields BOTH operands in list context — the same shape
@@ -12234,20 +12292,19 @@ sub _lower_decl_state {
         return (['if', '*wantarray*',
                  ['vector', ['progn', @forms, $cl], $tail],
                  ['progn', @forms, $cl, $tail]],
-                $self->_lower_block(\@rest, $vi, $tail_ctx));
+                $BLK_REST);
       }
-      return (@forms, $tail, $self->_lower_block(\@rest, $vi, $tail_ctx));
+      return (@forms, $tail, $BLK_REST);
     }
   }
   push @forms, $cl;
-  return (@forms, $self->_lower_block(\@rest, $vi, $tail_ctx));
+  return (@forms, $BLK_REST);
 }
 
 # `my $x [= INIT | if/unless COND];` (Pl::Stmt decl_shape: my-scalar).
 sub _lower_decl_scalar {
   no warnings q{recursion};   # an arm of _lower_block_1: it recurses through _lower_block
   my ($self, $d, $first, $rest, $vi, $tail_ctx, $decl_tail) = @_;
-  my @rest = @$rest;
   my ($name, $init, $declmod_cond) = @$d{qw(name init declmod)};
   # Decl-level modifier (`my $x if @_;`): evaluate the condition for its
   # side effects, in void, BEFORE the let (the outer $x is what it sees).
@@ -12309,8 +12366,8 @@ sub _lower_decl_scalar {
                 : defined $init
                   ? (['p-scalar-=', cl_sym($name), $self->_lower_expr($init, $first, undef, 1)]) : ()),
               @reg,
-              $self->_lower_block(\@rest, $vi, $tail_ctx),
-              ($decl_tail ? (cl_sym($name)) : ())));
+              ($decl_tail ? (cl_sym($name)) : ()),
+              $self->_rest_in_cells([$name], $rest, $vi, $tail_ctx)));
   }
   if ($name && $self->{_goto_hoisted} && $self->{_goto_hoisted}{$name}) {
     # #126 decl-hoist: the binding was pre-opened by the forward-goto
@@ -12325,7 +12382,7 @@ sub _lower_decl_scalar {
               ? ($self->_lower_expr($lowprec_run, $first, ':void'))
               : defined $init
                 ? (['p-my-=', cl_sym($name), $self->_lower_expr($init, $first, undef, 1)]) : ()),
-            $self->_lower_block(\@rest, $vi2, $tail_ctx));
+            $self->_lower_block(_rest_list($rest), $vi2, $tail_ctx));
   }
   if ($name) {
     # A postfix modifier on the init (`my $c = shift if @_ > 1`): Perl declares
@@ -12338,7 +12395,7 @@ sub _lower_decl_scalar {
       $init = @$iexpr ? $iexpr : undef if defined $imod;
     }
     if ($imod && _modifier_needs_fallback($imod)) {
-      return ($self->_fallback_stmt($first), $self->_lower_block(\@rest, $vi, $tail_ctx));
+      return ($self->_fallback_stmt($first), $BLK_REST);
     }
     # Self-referencing init (`my $i = $i;` / `my $s = "$s-x";`): the RHS must
     # read the OUTER (shadowed) variable.  The boxed emission runs p-my-=
@@ -12386,7 +12443,7 @@ sub _lower_decl_scalar {
               _decl_let([_decl_entry($name, ':box', '(make-p-box nil)', $vi)],
                $self->_lower_expr($lowprec_run, $first,
                                   ($decl_tail ? 'inherit' : ':void')),
-               $self->_lower_block(\@rest, $vi2, $tail_ctx)));
+               $self->_lower_block(_rest_list($rest), $vi2, $tail_ctx)));
     }
     # A conditional init MUST keep $c boxed (the assignment writes through the
     # box; a false cond leaves it undef) — never the unboxable raw-slot path.
@@ -12395,12 +12452,12 @@ sub _lower_decl_scalar {
       $initform = _wrap_freeze($vi->{$name}, $name, $initform);
       return (@declmod_eval,
               _decl_let([_decl_entry($name, _slot_class($vi->{$name}), $initform, $vi)],
-               $self->_lower_block(\@rest, $vi, $tail_ctx),
+               $self->_lower_block(_rest_list($rest), $vi, $tail_ctx),
                ($decl_tail ? (cl_sym($name)) : ())));
     }
     if ($self_init) {
       return (_decl_let([_decl_entry($name, ':box', $self_init, $vi)],
-               $self->_lower_block(\@rest, $vi, $tail_ctx),
+               $self->_lower_block(_rest_list($rest), $vi, $tail_ctx),
                ($decl_tail ? (cl_sym($name)) : ())));
     }
     my @assign;
@@ -12419,7 +12476,7 @@ sub _lower_decl_scalar {
     return (@declmod_eval,
             _decl_let([_decl_entry($name, ':box', '(make-p-box nil)', $vi)],
              @assign,
-             $self->_lower_block(\@rest, $vi, $tail_ctx),
+             $self->_lower_block(_rest_list($rest), $vi, $tail_ctx),
              (($decl_tail && !@assign) ? (cl_sym($name)) : ())));
   }
 }
@@ -12428,7 +12485,6 @@ sub _lower_decl_scalar {
 sub _lower_decl_list {
   no warnings q{recursion};   # an arm of _lower_block_1: it recurses through _lower_block
   my ($self, $d, $first, $rest, $vi, $tail_ctx, $decl_tail) = @_;
-  my @rest = @$rest;
   # `my @a = (1,2) if COND` (#620): a trailing statement MODIFIER is not part
   # of the declaration and not part of the expression, and this branch hands
   # the WHOLE run `@k` both to `_multi_decl` (which then saw `if` where it
@@ -12509,14 +12565,14 @@ sub _lower_decl_list {
     $self->_reg_lex(@$vars);
     my $vi2 = { %$vi, map { $_ => { unboxable => 0 } } @$vars };
     return (($has_init ? ($assign_form->()) : ()),
-            $self->_lower_block(\@rest, $vi2, $tail_ctx));
+            $self->_lower_block(_rest_list($rest), $vi2, $tail_ctx));
   }
   if (@$vars == 1 && $self->{_file_lex_renamed}{$vars->[0]}) {
     $self->_push_promoted_cells($vars, $has_init);
     my @assign = $has_init ? ($assign_form->()) : ();
     return (@kmod_eval,
             $self->_fresh_cell_wrap($vars,
-              @assign, $self->_lower_block(\@rest, $vi, $tail_ctx)));
+              @assign, $self->_rest_in_cells($vars, $rest, $vi, $tail_ctx)));
   }
   if ($has_init) {
     # Self-referential init (`my @a = (@a, 1)` — RHS must see the OUTER
@@ -12591,11 +12647,11 @@ sub _lower_decl_list {
             if $own{$c};
         }
         $self->_reg_lex(@lets);
-        return ($assign_form->(), $self->_lower_block(\@rest, $vi, $tail_ctx))
+        return ($assign_form->(), $BLK_REST)
           unless @lets;
         return (_decl_let([map { _decl_fresh($_, $vi) } @lets],
                  $assign_form->(),
-                 $self->_lower_block(\@rest, $vi, $tail_ctx)));
+                 $self->_lower_block(_rest_list($rest), $vi, $tail_ctx)));
       }
     }
     my $rhs_txt = Pl::Stmt::joined_text(\@rhs);
@@ -12612,7 +12668,7 @@ sub _lower_decl_list {
         $self->_reg_lex($var);
         return (_decl_let([_decl_entry($var, _sigil_class($var),
                                        [$copy, $self->_lower_expr(\@rhs, $first, 1)], $vi)],
-                 $self->_lower_block(\@rest, $vi, $tail_ctx),
+                 $self->_lower_block(_rest_list($rest), $vi, $tail_ctx),
                  ($decl_tail ? (cl_sym($var)) : ())));
       }
       # LIST form (`my (undef,@bee) = @bee`, `my ($x,@a) = ($a[0],@a)`): the
@@ -12636,7 +12692,7 @@ sub _lower_decl_list {
       }
       return (_decl_let(\@binds,
                $assign_form->(),
-               $self->_lower_block(\@rest, $vi, $tail_ctx)));
+               $self->_lower_block(_rest_list($rest), $vi, $tail_ctx)));
     }
   }
   # Promoted (captured) names in a MULTI-decl lower as defvar'd package
@@ -12655,13 +12711,13 @@ sub _lower_decl_list {
     my @assign = $has_init ? ($assign_form->()) : ();
     return (@kmod_eval,
             $self->_fresh_cell_wrap(\@renamed,
-              @assign, @reg, $self->_lower_block(\@rest, $vi, $tail_ctx)))
+              @assign, @reg, $self->_rest_in_cells(\@renamed, $rest, $vi, $tail_ctx)))
       unless @unren;
     return (@kmod_eval,
             _decl_let([map { _decl_fresh($_, $vi) } @unren],
              $self->_fresh_cell_wrap(\@renamed,
                @assign, @reg,
-               $self->_lower_block(\@rest, $vi, $tail_ctx))));
+               $self->_lower_block(_rest_list($rest), $vi, $tail_ctx))));
   }
   $self->_reg_lex(@$vars);
   my @binds = map { _decl_fresh($_, $vi) } @$vars;
@@ -12682,7 +12738,7 @@ sub _lower_decl_list {
   return (@kmod_eval,
           _decl_let(\@binds,
            ($has_init ? ($assign_form->()) : ()),
-           $self->_lower_block(\@rest, $vi, $tail_ctx),
+           $self->_lower_block(_rest_list($rest), $vi, $tail_ctx),
            @tailval));
 }
 
@@ -12694,7 +12750,6 @@ sub _lower_decl_list {
 sub _lower_named_sub_stmt {
   no warnings q{recursion};   # an arm of _lower_block_1: it recurses through _lower_block
   my ($self, $rec, $first, $rest, $vi, $tail_ctx, $first_tail) = @_;
-  my @rest = @$rest;
   # Prototyped/signatured: v1 owns the whole definition, same as the
   # top-level route (s300c) — the native _lower_sub used to swallow these
   # and DROP the signature (params fell through to file globals; defaults
@@ -12729,7 +12784,7 @@ sub _lower_named_sub_stmt {
       local $self->{_let_bound_vars} = {};
       @out = $self->_fallback_stmt($first, def_pos => _def_pos($first));
     }
-    return (@out, $self->_lower_block(\@rest, $vi, $tail_ctx));
+    return (@out, $BLK_REST);
   }
   if ($rec->{block}) {
     $self->_hoist_nested_sub($first);
@@ -12737,7 +12792,7 @@ sub _lower_named_sub_stmt {
     push @{ $self->{_hoisted_decls} },
       Pl::Parser::declare_sub_form($self->_sub_name_for_emission($rec->{name}), 0);
   }
-  return $self->_lower_block(\@rest, $vi, $tail_ctx);
+  return $BLK_REST;
 }
 
 # A `package NAME [VERSION] [BLOCK]` statement below the top level
@@ -12760,7 +12815,6 @@ sub _lower_named_sub_stmt {
 sub _lower_package_stmt {
   no warnings q{recursion};   # an arm of _lower_block_1: it recurses through _lower_block
   my ($self, $rec, $first, $rest, $vi, $tail_ctx, $first_tail) = @_;
-  my @rest = @$rest;
   # Pl::Stmt::package_record: the name, the version (a real version literal
   # only -- PPI's ->version answers the BLOCK text for an unversioned block
   # form) and the block.
@@ -12805,7 +12859,7 @@ sub _lower_package_stmt {
     # behind a prog1 instead of being the last form — the same problem the
     # statement form solves below by skipping the restore, which this arm
     # cannot do (the block's scope really does end here).
-    my $inner_tail = (!@rest && defined $tail_ctx) ? $tail_ctx : undef;
+    my $inner_tail = (!_rest_left($rest) && defined $tail_ctx) ? $tail_ctx : undef;
     my @inner = $self->_lower_scope([grep { $_->significant } $blk->children],
                                     $vi, $inner_tail);
     $env->pop_package;
@@ -12813,7 +12867,7 @@ sub _lower_package_stmt {
             (defined $inner_tail
                ? ['prog1', ['progn', @inner], $restore]
                : (@inner, $restore)),
-            $self->_lower_block(\@rest, $vi, $tail_ctx));
+            $BLK_REST);
   }
   # #226: the eval region's LEADING `package X;` must take effect before the
   # body's hoisted forms, not at its own position in the run stream.  `use`
@@ -12833,12 +12887,12 @@ sub _lower_package_stmt {
     # re-derived at assembly time.
     $self->{_eval_pkg_enter_cl} = $cl_pkg;
     $env->push_package($pkg);
-    my @rest_only = $self->_lower_block(\@rest, $vi, $tail_ctx);
+    my @rest_only = $self->_lower_block(_rest_list($rest), $vi, $tail_ctx);
     $env->pop_package;
     return @rest_only;
   }
   $env->push_package($pkg);
-  my @rest_forms = $self->_lower_block(\@rest, $vi, $tail_ctx);
+  my @rest_forms = $self->_lower_block(_rest_list($rest), $vi, $tail_ctx);
   $env->pop_package;
   # The runtime restore would REPLACE the block's tail value — when the
   # remainder's value is used (sub-body tail), skip it and rely on p-sub's
@@ -12851,7 +12905,6 @@ sub _lower_package_stmt {
 sub _lower_label_stmt {
   no warnings q{recursion};   # an arm of _lower_block_1: it recurses through _lower_block
   my ($self, $rec, $first, $rest, $vi, $tail_ctx, $first_tail) = @_;
-  my @rest = @$rest;
   my $lbl = $rec->{label};
   die "Parser2 TODO: standalone label\n" if $lbl !~ /^\w+$/;
   # Inside the label's tagbody a `goto` to it is BACKWARD: the lexical (go)
@@ -12861,7 +12914,7 @@ sub _lower_label_stmt {
   # whole FILE for a shape that is an effect-only miss, rule 12).
   local $self->{_goto_fwd}{$lbl} = 0;
   return (['tagbody', ':' . $lbl,
-           $self->_lower_block(\@rest, $vi, undef)])
+           $self->_lower_block(_rest_list($rest), $vi, undef)])
     if !defined $tail_ctx;
   # Tail position (sub body / value block): a tagbody yields NIL, so
   # bracket the remainder in (setf RET (progn …)) and read RET after —
@@ -12872,7 +12925,7 @@ sub _lower_label_stmt {
   return (['let', ['list', ['list', $ret, 'nil']],
            ['tagbody', ':' . $lbl,
             ['setf', $ret,
-             ['progn', $self->_lower_block(\@rest, $vi, $tail_ctx)]]],
+             ['progn', $self->_lower_block(_rest_list($rest), $vi, $tail_ctx)]]],
            $ret]);
 }
 
@@ -12881,8 +12934,6 @@ sub _lower_label_stmt {
 sub _blk_compound {
   no warnings q{recursion};   # an arm of _lower_block_1: it recurses through _lower_block
   my ($self, $rec, $first, $rest, $vi, $tail_ctx, $first_tail) = @_;
-  my @rest = @$rest;
-  my @s = ($first, @rest);
   # -- `LBL: while (…) {…}` / `LBL: { … }` targeted by a `goto LBL`: PPI glues
   # a label onto a LOOP or a BARE BLOCK (only those two — `LBL: if (…)` and
   # `LBL: $x++;` leave the label standalone), so the branch above never sees
@@ -12894,6 +12945,7 @@ sub _blk_compound {
   # different namespace, so `last LBL` inside is untouched.
   if (defined $rec->{label}
       && !delete $self->{_goto_tagged}{ refaddr($first) }) {
+    my @s = ($first, @{ _rest_list($rest) });
     my $lbl = $rec->{label};
     if ($lbl =~ /^\w+$/
         && grep { Pl::Stmt::mentions_goto($_, $lbl) } @s) {
@@ -12912,7 +12964,7 @@ sub _blk_compound {
                $ret]);
     }
   }
-  return $self->_blk_tail($rec, $first, \@rest, $vi, $tail_ctx, $first_tail);
+  return $self->_blk_tail($rec, $first, $rest, $vi, $tail_ctx, $first_tail);
 }
 
 # An expression statement (Pl::Stmt kind expr).
@@ -12929,7 +12981,6 @@ sub _blk_compound {
 sub _blk_expr {
   no warnings q{recursion};   # an arm of _lower_block_1: it recurses through _lower_block
   my ($self, $rec, $first, $rest, $vi, $tail_ctx, $first_tail) = @_;
-  my @rest = @$rest;
   if ($rec->{plain}) {
     # A PROMOTED embedded decl (#2534, _promote_captured's $emb_sym; the span
     # pass's extras) binds no `let`: it publishes its package cell exactly as
@@ -12948,12 +12999,12 @@ sub _blk_expr {
     if (@emb) {
       my @f = $self->_embedded_my_let($first, $vi, \@emb, sub {
                 ($self->_lower_stmt($first, $vi, $first_tail),
-                 $self->_lower_block(\@rest, $vi, $tail_ctx)) });
+                 $self->_lower_block(_rest_list($rest), $vi, $tail_ctx)) });
       return (@pre, @f) if @f;
     }
-    return (@pre, $self->_blk_tail($rec, $first, \@rest, $vi, $tail_ctx, $first_tail));
+    return (@pre, $self->_blk_tail($rec, $first, $rest, $vi, $tail_ctx, $first_tail));
   }
-  return $self->_blk_tail($rec, $first, \@rest, $vi, $tail_ctx, $first_tail);
+  return $self->_blk_tail($rec, $first, $rest, $vi, $tail_ctx, $first_tail);
 }
 
 # The package cells of a statement's PROMOTED embedded / chained declarators
@@ -12979,7 +13030,6 @@ sub _emb_promoted_cells {
 sub _blk_tail {
   no warnings q{recursion};   # an arm of _lower_block_1: it recurses through _lower_block
   my ($self, $rec, $first, $rest, $vi, $tail_ctx, $first_tail) = @_;
-  my @rest = @$rest;
   # -- a licensed handle declared in an if/unless/while/until CONDITION
   # (`if (open(my $fh, …)) {…}`) is freed at the exit of the ENCLOSING block,
   # not at the end of the statement (perl, probed: task #2006 (b)).  Its `let`
@@ -12990,14 +13040,14 @@ sub _blk_tail {
     my $stmt_forms = [$self->_lower_stmt($first, $vi, $first_tail)];
     return (['let', ['list', map { ['list', $_->[1], 'nil'] } @late],
              ['p-scope-close', ['list', map { $_->[1] } @late],
-              @$stmt_forms, $self->_lower_block(\@rest, $vi, $tail_ctx)]]);
+              @$stmt_forms, $self->_lower_block(_rest_list($rest), $vi, $tail_ctx)]]);
   }
   # -- `undef $fh;' / `$fh = undef;' on a licensed handle drops its only
   # reference: perl closes it right there (task #2006 (b)).
   if (defined(my $drop = $self->_fh_drop_name($first, $vi))) {
     return (['%p-scope-close', cl_sym($drop)],
             $self->_lower_stmt($first, $vi, $first_tail),
-            $self->_lower_block(\@rest, $vi, $tail_ctx));
+            $BLK_REST);
   }
   # -- the same statement on any other LEXICAL scalar: a handle that ESCAPED
   # its opening block may sit in it, and the program says "done with it" --
@@ -13008,11 +13058,11 @@ sub _blk_tail {
   if (defined(my $flush = $self->_fh_drop_flush_form($first, $vi))) {
     return ($flush,
             $self->_lower_stmt($first, $vi, $first_tail),
-            $self->_lower_block(\@rest, $vi, $tail_ctx));
+            $BLK_REST);
   }
 
   # -- everything else appends a form and continues at the same depth.
-  return ($self->_lower_stmt($first, $vi, $first_tail), $self->_lower_block(\@rest, $vi, $tail_ctx));
+  return ($self->_lower_stmt($first, $vi, $first_tail), $BLK_REST);
 }
 
 # Declarator SYMBOLS of an expression-embedded `my` at the top level of a
@@ -16522,10 +16572,23 @@ sub _promoted_decl_cell {
 # one's variable.  No 'block' cell: BODY unchanged.
 sub _fresh_cell_wrap {
   my ($self, $names, @body) = @_;
-  my @fresh = grep { ($self->{_fresh_cell}{$_} // '') eq 'block' } @$names;
+  my @fresh = $self->_fresh_block_cells($names);
   return @body if !@fresh;
   return (['p-my-cell', ['list', map { ['list', cl_sym($_), _fresh_container($_)] } @fresh],
            @body]);
+}
+sub _fresh_block_cells {
+  my ($self, $names) = @_;
+  return grep { ($self->{_fresh_cell}{$_} // '') eq 'block' } @$names;
+}
+
+# The rest of the block as the LAST of _fresh_cell_wrap's BODY: lowered inside
+# the `p-my-cell`, or -- no 'block' cell, nothing is wrapped -- $BLK_REST.
+sub _rest_in_cells {
+  no warnings q{recursion};   # an arm of _lower_block_1: it recurses through _lower_block
+  my ($self, $names, $rest, $vi, $tail_ctx) = @_;
+  return $BLK_REST if !$self->_fresh_block_cells($names);
+  return $self->_lower_block(_rest_list($rest), $vi, $tail_ctx);
 }
 
 sub _decl_cell {
