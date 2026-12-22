@@ -31,6 +31,12 @@ package Test::More;
 
 our $VERSION = '1.302199';
 
+# Test::More has its OWN import (Test::Builder::Module's): the words of its
+# `use` line are arguments of that import, never names -- `use Test::More
+# qw(no_plan)` / `(skip_all => $why)` still brings every prototype below
+# (#6592; Pl::Parser::_import_list_is_arguments).
+sub import;
+
 sub ok      ($;$);
 sub is      ($$;$);
 sub isnt    ($$;$);

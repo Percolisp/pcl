@@ -10636,14 +10636,33 @@ sub _merge_bare_quote_imports {
 sub bare_quote_import_names {
   my ($self, $stmt, $module_env, $module) = @_;
   return () if !$module_env;
-  my $sets    = $module_env->import_sets  || {};
-  my $exports = $module_env->export_names || {};
-  return grep {
-       (/\A:(\w+)\z/ && exists $sets->{ $1 eq 'DEFAULT' ? '' : ":$1" })
-    || (defined $module && $module_env->get_prototype("${module}::$_"))
-    || $module_env->get_prototype($_)
-    || $exports->{$_}
-  } $self->_parse_use_import_list($stmt, bare_quote => 1);
+  return grep { _module_knows_import_name($module_env, $module, $_) }
+              $self->_parse_use_import_list($stmt, bare_quote => 1);
+}
+
+sub _module_knows_import_name {
+  my ($module_env, $module, $name) = @_;
+  return 1 if $name =~ /\A:(\w+)\z/
+           && exists $module_env->import_sets->{ $1 eq 'DEFAULT' ? '' : ":$1" };
+  return 1 if defined $module && $module_env->get_prototype("${module}::$name");
+  return ($module_env->get_prototype($name) || ($module_env->export_names || {})->{$name}) ? 1 : 0;
+}
+
+# Are the words of a `use MODULE qw(...)` / `use MODULE (...)` list ARGUMENTS
+# of the module's own `import`, not names (#6592, #733's rule for the
+# parenthesised spellings: the reading comes from the MODULE)?  Yes when the
+# module declares its own `import` and knows none of the words: `use Test::More
+# qw(no_plan)` imports what `use Test::More` does.  An Exporter module's
+# unknown word stays a name (perl dies on it).
+sub _import_list_is_arguments {
+  my ($module_env, $module, $imports) = @_;
+  return 0 if !@$imports || !_module_declares_import($module_env, $module);
+  return (grep { _module_knows_import_name($module_env, $module, $_) } @$imports) ? 0 : 1;
+}
+
+sub _module_declares_import {
+  my ($module_env, $module) = @_;
+  return $module_env && ($module_env->pkg_prototypes->{import} || {})->{$module} ? 1 : 0;
 }
 
 # Is the `use` statement STMT's import list the literal empty list -- `use M
@@ -10680,10 +10699,12 @@ sub merge_use_facts {
   my $menv = $self->_extract_module_prototypes($module);
   my @gaps;
   if ($menv) {
-    @gaps = $self->_merge_module_prototypes($menv, \@imports, $module,
-                                            none => use_imports_nothing($inc));
+    my @args;
+    @args = splice(@imports) if _import_list_is_arguments($menv, $module, \@imports);
+    @gaps = (@args, $self->_merge_module_prototypes($menv, \@imports, $module,
+                                                    none => use_imports_nothing($inc)));
     # #733: `use M 'name';` with no parens — see _merge_bare_quote_imports.
-    push @gaps, $self->_merge_bare_quote_imports($inc, $menv, scalar @imports, $module);
+    push @gaps, $self->_merge_bare_quote_imports($inc, $menv, @imports + @args, $module);
   }
   $self->_ask_perl_about_use($inc, $at // $inc, $module, $menv, \@gaps)
     if !$self->collect_prototypes_only && Pl::AskPerl::asks_about($module);
@@ -10733,7 +10754,7 @@ sub use_unresolved_reason {
   }
   return undef if $how->{shim} || $how->{overlay};
   return 'it defines its own import'
-    if $menv && ($menv->pkg_prototypes->{import} || {})->{$module};
+    if _module_declares_import($menv, $module);
   # Every word the module holds nothing for counts -- a name, a `:tag`, and
   # an argument only the module's import reads (`'*'`: List::Gen's "all") --
   # except a VARIABLE (`$x`, `@x`, `%x`, `*x`): no sub, so nothing the parse

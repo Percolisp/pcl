@@ -444,6 +444,28 @@ ok(1, 'a');
    . "# Tests were run but no plan was declared and done_testing() was not seen.\n",
    'no_plan / skip_all / a bare VERSION each reach the TAP layer as perl reads them');
 
+# #6592 (s552i): the words of a PARENTHESISED / qw plan list are arguments of
+# Test::More's import, never names to import: every assertion keeps its
+# prototype.  Read as an import list, `is` / `cmp_ok` lost theirs and a list
+# slice / reverse argument was evaluated in LIST context -- failing rows where
+# perl passes.  Expected text perl 5.40.3's.  INVERSE: ee912918 fails the first two.
+for my $use ('qw(no_plan)', '0.88 ("no_plan")', "'no_plan'") {
+  is(run_cl("use Test::More $use;\n" . <<'PL'), <<'OUT', "#6592: use Test::More $use brings the prototypes");
+package O; sub new { bless {n => 4}, shift }
+sub add { my ($s, @l) = @_; my @r; for (@l) { $s->{n}++; push @r, $s->{n} } @r }
+package main; sub ctx { wantarray ? "list" : "scalar" }
+my $o = O->new;
+cmp_ok(($o->add(1))[0], "==", 5, "slice"); is(($o->add(1))[0], 6, "is slice");
+is(reverse("ab", "cd"), "dcba", "reverse"); is(ctx(), "scalar", "ctx");
+PL
+ok 1 - slice
+ok 2 - is slice
+ok 3 - reverse
+ok 4 - ctx
+1..4
+OUT
+}
+
 # ---------------- 6c. plan()'s argument list FLATTENS, like any perl sub (#317)
 #
 # `plan reverse 9;` is t/op/select.t's first statement.  `plan` is a perl sub
