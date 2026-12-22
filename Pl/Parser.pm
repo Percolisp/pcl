@@ -8906,14 +8906,25 @@ sub _process_include_statement {
         $self->environment->set_pragma('strict_subs', 0);
       }
     }
-    $self->_emit(";; $perl_code (no-op)");
-    # `no strict 'refs'` is `BEGIN { require strict; strict->unimport(...) }`,
-    # so perl populates %INC here exactly as `use strict` does (task #511).
-    # Only for a pragma PCL will never load: recording a module PCL might
-    # still have to load (`no Moose` — perl requires it) would satisfy
-    # p-use's already-loaded guard and the module would never arrive.
-    $self->_emit_inc_note($module, $type) if _never_loaded_pragma($module);
-    $self->_emit("");
+    if (_never_loaded_pragma($module)) {
+      $self->_emit(";; $perl_code (no-op)");
+      # `no strict 'refs'` is `BEGIN { require strict; strict->unimport(...) }`,
+      # so perl populates %INC here exactly as `use strict` does (task #511).
+      $self->_emit_inc_note($module, $type);
+      $self->_emit("");
+      return;
+    }
+    # Every other `no MODULE LIST` IS that BEGIN block: the load and the
+    # unimport, at compile time, where the statement stands (task #6842; it
+    # was a comment, and `no namespace::clean` never ended its region).
+    $self->_with_bucket('definitions', sub {
+      $self->_emit(";; $perl_code");
+      my $form = $self->_include_call_form($stmt, $module, 'no');
+      $self->_emit("(p-eval-always");
+      $self->_emit_detect_at($stmt);
+      $self->_emit("  $form)");
+      $self->_emit("");
+    });
     return;
   }
 
@@ -9148,51 +9159,11 @@ sub _process_include_statement {
       # the ONE merge of a `use` line's facts).
       $self->merge_use_facts($stmt);
 
-      # Perl: `use Module LIST` makes LIST a normal list that is evaluated and
-      # passed to Module->import(LIST).  Transpile the import-arg tokens through
-      # the ordinary list parser (so tests => 5 / qw(a b) / 'no_plan' all work),
-      # and hand the resulting vector to p-use.  Bare `use Module;` (no args)
-      # passes no :import-args -> import called with no args (default exports).
       $self->_emit(";; $perl_code");
-      my @arg_tokens = $self->_use_import_arg_tokens($stmt);
-      my $args_cl = @arg_tokens
-                  ? $self->_parse_expression(\@arg_tokens, $stmt, 1)  # LIST ctx
-                  : undef;
-      # A `package Foo;` inside a do{}/eval{}/anon-sub body is only a RUNTIME
-      # switch (no CL section, so no `in-package`), and this `use` hoists out
-      # of the block to the definitions bucket — where *package* is the
-      # ENCLOSING package.  Perl imports into the package in effect at the use,
-      # so name it explicitly.  _block_depth is bumped exactly for blocks that
-      # carry a package statement, so nothing else changes emission.
-      my $cur_pkg = $self->environment->current_package // 'main';
-      my $into = $self->_reader_pkg_differs
-               ? qq{ :into "$cur_pkg"}
-               : '';
-      # `use Foo VERSION ...`: p-use checks Foo->VERSION(VERSION) between the
-      # load and the import (#1689).  The literal lowers as any number or
-      # v-string does, so the value is the one perl passes (1.10 is 1.1).
-      my $opts = "";
-      if (my $mver = use_module_version_token($stmt)) {
-        my $v_cl = $self->_parse_expression([$mver], $stmt);
-        $v_cl =~ s/^\s+|\s+$//g;
-        $opts = " :version $v_cl";
-      }
+      my $form = $self->_include_call_form($stmt, $module, 'use');
       $self->_emit("(p-eval-always");
       $self->_emit_detect_at($stmt);   # #2610, an instrument (off by default)
-      # `use Foo ()` / `use Foo qw()` — an EXPLICIT empty list means "load it,
-      # do NOT call import", which is the only reason anyone writes it (both
-      # spellings verified against perl).  This must be decided BEFORE the
-      # import-args branch, because an empty list still parses to `(vector)`.
-      # Calling import anyway is how core's IO/Handle.pm — whose `use IO ()`
-      # exists precisely to skip IO.pm's loader — dragged in IO::Socket and
-      # friends behind its back (task #197).
-      if ($self->_use_has_empty_import_list($stmt)) {
-        $self->_emit("  (p-use \"$module\" :do-import nil$opts$into))");
-      } elsif (defined $args_cl && $args_cl ne '') {
-        $self->_emit("  (p-use \"$module\" :import-args $args_cl$opts$into))");
-      } else {
-        $self->_emit("  (p-use \"$module\"$opts$into))");
-      }
+      $self->_emit("  $form)");
     }
     elsif ($type eq 'require') {
       $self->_emit(";; $perl_code");
@@ -9206,6 +9177,57 @@ sub _process_include_statement {
     }
     $self->_emit("");
   });
+}
+
+# The runtime call a general `use MODULE [VERSION] [LIST]` / `no MODULE ...`
+# is: p-use / p-unimport with the evaluated list, the VERSION and the package.
+sub _include_call_form {
+  my ($self, $stmt, $module, $type) = @_;
+  # Perl: `use Module LIST` makes LIST a normal list that is evaluated and
+  # passed to Module->import(LIST) (`no`: ->unimport).  Transpile the
+  # import-arg tokens through the ordinary list parser (so tests => 5 /
+  # qw(a b) / 'no_plan' all work), and hand the resulting vector over.  Bare
+  # `use Module;` (no args) passes no :import-args -> import called with no
+  # args (default exports).
+  my @arg_tokens = $self->_use_import_arg_tokens($stmt);
+  my $args_cl = @arg_tokens
+              ? $self->_parse_expression(\@arg_tokens, $stmt, 1)  # LIST ctx
+              : undef;
+  # A `package Foo;` inside a do{}/eval{}/anon-sub body is only a RUNTIME
+  # switch (no CL section, so no `in-package`), and this `use` hoists out
+  # of the block to the definitions bucket — where *package* is the
+  # ENCLOSING package.  Perl imports into the package in effect at the use,
+  # so name it explicitly.  _block_depth is bumped exactly for blocks that
+  # carry a package statement, so nothing else changes emission.
+  my $cur_pkg = $self->environment->current_package // 'main';
+  my $into = $self->_reader_pkg_differs
+           ? qq{ :into "$cur_pkg"}
+           : '';
+  # `use Foo VERSION ...`: p-use checks Foo->VERSION(VERSION) between the
+  # load and the import (#1689).  The literal lowers as any number or
+  # v-string does, so the value is the one perl passes (1.10 is 1.1).
+  my $opts = "";
+  if (my $mver = use_module_version_token($stmt)) {
+    my $v_cl = $self->_parse_expression([$mver], $stmt);
+    $v_cl =~ s/^\s+|\s+$//g;
+    $opts = " :version $v_cl";
+  }
+  # `use Foo ()` / `use Foo qw()` — an EXPLICIT empty list means "load it,
+  # do NOT call import", which is the only reason anyone writes it (both
+  # spellings verified against perl).  This must be decided BEFORE the
+  # import-args branch, because an empty list still parses to `(vector)`.
+  # Calling import anyway is how core's IO/Handle.pm — whose `use IO ()`
+  # exists precisely to skip IO.pm's loader — dragged in IO::Socket and
+  # friends behind its back (task #197).
+  my $empty = $self->_use_has_empty_import_list($stmt);
+  my $has_args = !$empty && defined $args_cl && $args_cl ne '';
+  if ($type eq 'no') {   # p-unimport takes the list positionally
+    return "(p-unimport \"$module\" " . ($has_args ? $args_cl : '(vector)')
+         . ($empty ? ' :do-import nil' : '') . "$opts$into)";
+  }
+  return "(p-use \"$module\""
+       . ($empty ? ' :do-import nil' : $has_args ? " :import-args $args_cl" : '')
+       . "$opts$into)";
 }
 
 # #2610 (s513d): the detector's POSITION mark -- an INSTRUMENT, emitted only

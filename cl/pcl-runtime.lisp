@@ -35559,18 +35559,23 @@ would consume, so it dies naming the stream (rule 12)."
    like Moo::Role whose import has a guard) is both wrong and can be fatal."
   (p-use module-name :do-import nil))
 
-(defun p-unimport (module-name args)
+(defun p-unimport (module-name args &key (do-import t) into version)
   "Perl `no MODULE LIST` = BEGIN { require MODULE; MODULE->unimport(LIST) }.
-   ARGS is the evaluated LIST (a vector, as p-use's :import-args).  Emitted for
-   `no lib` (task #2464): lib.pm's unimport removes every instance of each
-   named directory from @INC.  A module with no unimport method is a no-op,
-   as in perl (UNIVERSAL has none, and perl skips the call)."
-  (p-use module-name :do-import nil)
-  (when (p-true-p (ignore-errors (p-can module-name "unimport")))
-    (apply #'p-method-call module-name "unimport"
-           (if (and (vectorp args) (not (stringp args)))
-               (coerce args 'list)
-               (list args))))
+   ARGS is the evaluated LIST (a vector, as p-use's :import-args); the keywords
+   are p-use's own: DO-IMPORT nil for an explicit empty list (`no M ()': the
+   load without the call), VERSION for `no M 1.2 ...', INTO the package the
+   statement stands in when it is not the reader's -- caller() inside unimport.
+   A module with no unimport method is a no-op, as in perl: UNIVERSAL has none,
+   perl skips the call, and an AUTOLOAD is not asked (#6842, #2464)."
+  (p-use module-name :do-import nil :version version)
+  (when (and do-import
+             (p-true-p (ignore-errors (p-can module-name "unimport"))))
+    (let ((*pcl-current-package*
+            (pcl-pkg-perl-name (or (and into (%pcl-find-package into)) *package*))))
+      (apply #'p-method-call module-name "unimport"
+             (if (and (vectorp args) (not (stringp args)))
+                 (coerce args 'list)
+                 (list args)))))
   t)
 
 (defun p-require-parent (module-name)
