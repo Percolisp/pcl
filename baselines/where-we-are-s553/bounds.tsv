@@ -1,0 +1,26 @@
+# The known speed and memory BOUNDS: what each is, the lever a document names, the size that document gives, and WHERE.  Copied by hand (s553w); no number here was measured by s553w.
+# status: open (a lever exists, not taken) / parked (the owner parked it) / decision (a representation decision) / limit (the host's fixed limit).
+# columns: bound lever size status source
+the regex engine (cl-ppcre)	PCRE2 in place of cl-ppcre	10-27 % of the profile of json-rt / textproc / podtext; the spike with JIT: 0.915x, 0.880x, 0.972x (subste) and 1.134x (regexg) of today's time	parked	docs/speed-low-hanging-review-s540.md "Not low-hanging"; #71
+a string eval is compiled natively on every execution	the cheap compile policy or an interpreter for run-once evals; a compiled-eval cache	28.1 s of 137.7 s of the CPAN board's run phase; the cheap policy -40 .. -84 % on the files where evals are the run	parked	docs/cpan-runtime-comparison-s541.md 0, 4; #2421 #1410 #2191
+JSON::PP's spread profile (boxes, EQUAL tables, per-character work)	none single	about 44 s of the board's 105.3 s excess; 3.2x perl on the micro benchmark	open	docs/cpan-runtime-comparison-s541.md 4 row 1; #4967
+modules first required at run time	cheaper validation of a cache entry	8.0 s of the board's run phase (perl 2.0 s)	open	docs/cpan-runtime-comparison-s541.md 4 row 3; #5065
+inherited method lookup by name at each call	a method cache for inherited methods	3.9-7.9x perl; the measured fix 1.3-1.7x faster	decision	docs/method-lookup-eval-s534.md; #4523-#4525
+a lexical that holds a reference is a box	a raw slot holding a reference	boxes are 3-17 % of every profile; 32 % of scalar names are raw today	decision	docs/speed-low-hanging-review-s540.md "Not low-hanging"
+reference identity through a weak table	an id slot on the referent	refaddr 145 ns, perl 16 ns	decision	docs/speed-low-hanging-review-s540.md "Not low-hanging"
+Digest::SHA in plain Perl	a host implementation	706 us per KB, perl's C 1.2 us	open	docs/speed-low-hanging-review-s540.md "Not low-hanging"
+the launcher before SBCL starts	remember the core name, no version spawn, lazy loads	about 30 ms of a 43-53 ms start	parked	docs/faster-codegen-suggestions.md 0.2r; #2422
+the first run after an edit	load existing fasls in a script's build; skip `defpackage` recompiles	everyday first runs 84.8 -> 37.3 s with #2420	parked	docs/faster-codegen-suggestions.md 0.2r; #2420 #2423
+pack / unpack in plain Perl	a rewrite	125-132x perl on the two bench rows	open	baselines/where-we-are-s553/bench.tsv; docs/speed-review-s509.md 3
+the 1 GB heap	none designed	a split into 9.2 million one-character elements dies, perl needs 0.8 GB; 1.3 million: 373 MB against 124 MB	limit	#5518
+the binding stack	none in SBCL without a rebuild	recursion ends about 15,000 calls deep	limit	docs/not-supported.md ns-deep-recursion
+thread-local storage	a run-time option of the image	a program assigning about 3,500 distinct package variables halts	open	#6704
+one giant top-level form after a file-level `my`	lifted chunks	superlinear compile; 300 statements 583 MB peak	decision	docs/scaling-review-s552.md 5.2 F1; #6760
+SBCL's constraint propagation on a much-assigned raw lexical	`sb-c::*reoptimize-limit*`	superlinear compile; no population figure	decision	docs/scaling-review-s552.md 5.3; #6593
+a module's compile keeps its forms' IR until the file ends	split the fasl build	a memory peak; no saving is measured	decision	#6762
+the file-lexical promotion pass	done in part (cubic -> per declaration)	Perl::Tidy::Formatter timed out, now 448 s	open	docs/scaling-review-s552.md 4.2 F1; #6741 #6801
+runtime scaling (whole-buffer copies, keys in scalar position, value-keyed tables never freed)	the runtime scaling fix batch	per-axis exponents only; no share of a real program's time is measured	open	tasks #6780-#6791
+a boxed aggregate element	raw by default since s455	done	done	docs/boxed-aggregates-design-s455.md
+two-argument generic arithmetic on unproved numbers	numeric-range facts from the compiler	no measurement exists	open	docs/js-target-plan.md II.1 (the numeric RANGE row)
+code size and the instruction cache	none designed	no measurement exists	open	-
+garbage collection share	nursery sizing	6.8 s of the board's 137.7 s run phase	open	docs/cpan-runtime-comparison-s541.md 0; docs/where-the-time-goes.md 5.14

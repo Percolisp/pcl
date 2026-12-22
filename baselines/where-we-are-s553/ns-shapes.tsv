@@ -1,0 +1,57 @@
+# The TEXT SHAPE of each docs/not-supported.md entry that has one: a perl regex, matched per line against program text with pod, whole-line comments and everything after __END__ / __DATA__ removed.
+# Written by hand (s553w) from the entry's own text.  The regex finds the CONSTRUCT the entry is about, not the listed divergence: most uses of the construct work, so every count made with it is an UPPER BOUND.
+# An entry not here has no shape a line of text can show (error text, number flags, value identity, run-time facts).
+# columns: ns-id regex
+ns-live-stash-hashes	%\{?\s*["']?[\w:$]*\w::["'}\s)]|\bdelete\s+\$\{?["']?[\w:$]+::["']?\}?\{
+ns-caller-fidelity	\bcaller\s*\(?\s*[\d\$]
+ns-use-bytes	\buse\s+bytes\b
+ns-given-when	\b(?:given|when)\s*\(|~~
+ns-use-english	\buse\s+English\b
+ns-regex-code-blocks	\(\?\??\{
+ns-regex-recursion	\(\?(?:R|&\w+|P>\w+|[+-]?\d+)\)
+ns-regex-control-verbs	\(\*(?:SKIP|FAIL|F|PRUNE|COMMIT|THEN|ACCEPT)\b
+ns-format-write	^\s*format\s+\w*\s*=\s*$
+ns-source-filters	\buse\s+Filter::|\bfilter_add\b|\buse\s+Switch\b
+ns-xs	\bXSLoader\b|\bDynaLoader\b
+ns-fork	\bfork\b\s*(?:\(\s*\)|;|\|\||//|\))
+ns-sig	\$SIG\{\s*['"]?(?!__)[A-Z]
+ns-sig-die-warn	\$SIG\{\s*['"]?__(?:DIE|WARN)__
+ns-local-elements-globs	\blocal\s*\(?\s*\*
+ns-computed-goto	\bgoto\s+(?:\$|\()
+ns-goto-nested-block	\bgoto\s+[A-Z_]{2,}\b
+ns-lvalue-subs	:\s*lvalue\b
+ns-pack-pointers	\b(?:un)?pack\s*\(?\s*['"][^'"]*[pP]
+ns-destroy-gc	\bsub\s+DESTROY\b
+ns-weaken-no-free	\bweaken\b
+ns-tie-filehandle	\btie\s*\(?\s*\*
+ns-mro	\bnext::(?:method|can)\b|\bmaybe::next::method\b|\buse\s+mro\b
+ns-class-syntax	\buse\s+(?:experimental|feature)\b.*\bclass\b
+ns-autodie	\buse\s+autodie\b
+ns-bigint	\buse\s+(?:bigint|bignum|bigrat)\b
+ns-variable-attributes	\bmy\s+[\$\@%]\w+\s*:\s*\w
+ns-attributes	\buse\s+attributes\b|\bMODIFY_\w+_ATTRIBUTES\b
+ns-fcntl-struct	\bfcntl\s*\(
+ns-nonblocking-read	\bO_NONBLOCK\b|->blocking\b
+ns-storable	\buse\s+Storable\b
+ns-b	\buse\s+B\b\s*[;(q'"\d]|\bB::svref_2object\b
+ns-use-integer	\buse\s+integer\b
+ns-warnings	\bFATAL\b|\bwarnings::(?:register|enabled|warnif|warn)\b
+ns-perlio-layers	:(?:via|gzip|mmap|unix|stdio|pop)\b
+ns-dollar-zero	(?<!\\)\$0\s*=[^=~]
+ns-env-tz	\$ENV\{\s*['"]?TZ\b
+ns-hires-timers	\b(?:setitimer|ualarm|getitimer)\b
+ns-builtins-ruled-out	\b(?:ioctl|syscall|shmget|shmctl|shmread|shmwrite|semget|semop|semctl|msgget|msgctl|msgsnd|msgrcv|dbmopen|chroot)\s*\(
+ns-operator-named-subs	^\s*sub\s+(?:y|tr|s|m|q|qq|qw|qr|x|eq|ne|lt|gt|le|ge|cmp)\b
+ns-indirect-object-scalar	\bnew\s+\$\w+
+ns-unicode-normalize	\bUnicode::Normalize\b
+ns-hex-float	\b0x[0-9a-fA-F]*\.?[0-9a-fA-F]*p[+-]?\d
+ns-current-sub	\b__SUB__\b
+ns-defer	\bdefer\s*\{
+ns-diagnostics-explanations	\buse\s+diagnostics\b
+ns-posix	\buse\s+POSIX\b
+ns-hash-util	\buse\s+Hash::Util\b
+ns-zlib	\b(?:Compress::(?:Raw::)?Zlib|IO::(?:Unc|C)ompress)\b
+ns-builtin-override	\bCORE::GLOBAL::
+ns-undef-glob-slot	\bundef\s*\(?\s*\*
+ns-typeglob-internals	\*\{?[\w:"\$]+\}?\{(?:IO|GLOB|SCALAR|ARRAY|HASH|CODE|FORMAT)\}
+ns-reset	\breset\s*(?:\(\s*)?['"]

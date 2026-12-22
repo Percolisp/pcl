@@ -1,0 +1,41 @@
+# The two CPAN draws' walks as counts: verdicts of WALK.tsv of tools/rosetta-corpus --corpus cpanr (1,500 names, frame of 2026-12-05) and --corpus cpand (4,000 positions of the same order, built 2026-12-18).
+# Counted by script from the corpus directories (tools/lib/PCLPaths.pm cpanr_dir, cpand_dir); `kind3:V` = a position the first walk had judged.
+# columns: sample verdict count
+cpanr	non-core-dep	874
+cpanr	admitted	137
+cpanr	xs	122
+cpanr	no-lib	116
+cpanr	author-cap	101
+cpanr	no-tests	78
+cpanr	no-meta	54
+cpanr	perl-fails	14
+cpanr	nondeterministic	2
+cpanr	pcl-ships-it	1
+cpanr	unpack	1
+cpand	xs-dep	1833
+cpand	stratum-full	332
+cpand	core-only	306
+cpand	no-lib	208
+cpand	xs	198
+cpand	kind3:admitted	137
+cpand	kind3:xs	122
+cpand	kind3:no-lib	116
+cpand	kind3:author-cap	101
+cpand	no-tests	100
+cpand	no-meta	98
+cpand	unresolved	95
+cpand	admitted	94
+cpand	needs-build	81
+cpand	kind3:no-tests	78
+cpand	kind3:no-meta	54
+cpand	kind3:perl-fails	14
+cpand	author-cap	9
+cpand	perl-fails	6
+cpand	perl-version	5
+cpand	skip-all	3
+cpand	unpack	3
+cpand	kind3:nondeterministic	2
+cpand	nondeterministic	2
+cpand	board	1
+cpand	kind3:pcl-ships-it	1
+cpand	kind3:unpack	1

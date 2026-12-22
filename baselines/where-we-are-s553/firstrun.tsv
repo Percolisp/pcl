@@ -1,0 +1,8 @@
+# First and warm runs as RECORDED: the same leg and tree as bench.tsv, 3 rounds each: wall seconds and peak MB of the whole process.
+# hello = a one-line program, l2000 = a 2,000-line program, moo = a program that loads Moo (first run), moowarm = the same, warm, big300 = 300 statements in one file-level form.
+# columns: program wall1 wall2 wall3 peak1 peak2 peak3
+hello	0.32	0.20	0.20	73	51	51
+l2000	17.14	16.89	17.06	135	134	135
+moo	19.23	18.87	19.06	396	393	394
+moowarm	4.97	4.82	4.85	432	432	432
+big300	2.13	2.09	2.23	583	583	583

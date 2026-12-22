@@ -62,6 +62,7 @@ use warnings;
 use FindBin;
 use lib "$FindBin::Bin/lib";
 use PCLPaths;
+use PCLTriage qw(silent_marked);
 use JSON::PP;
 
 my $root  = PCLPaths::root($FindBin::Bin);
@@ -119,15 +120,6 @@ for my $n (@files) {
         push @{ $rows{"in-silent-$freq"} },
             [ $n, $subject, $t->{frequency_reason} // '(no frequency field: counted as ordinary)' ];
     }
-}
-
-# Is the task marked silent wrong by its CURRENT label?  (See the header.)
-sub silent_marked {
-    my ($subject, $desc) = @_;
-    return 1 if $subject =~ /silent[- ]wrong/i;
-    my @labels = $desc =~ /^LABEL:[ \t]*(.*)$/mg;
-    return $labels[-1] =~ /^silent\b/i ? 1 : 0 if @labels;
-    return $desc =~ /SILENT[- ]WRONG/ ? 1 : 0;
 }
 
 binmode STDOUT, ':encoding(UTF-8)';

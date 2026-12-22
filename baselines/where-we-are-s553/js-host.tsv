@@ -1,0 +1,16 @@
+# What a JavaScript host GIVES and LACKS for PCL's IR, as docs/js-target-plan.md says it (the document's own claims, not measured, no opinion added).
+# columns: need verdict what_the_document_says section
+boxes, closures, fresh loop bindings	gives	a `let` in a for header is fresh per iteration; closures capture by reference; a box is one small class	Part I "What a Perl variable becomes"; II.1
+package variables	gives	plain string keys in a registry: no case folding or escaping of names	Part I
+`local`	lacks	no dynamic binding: an explicit save and restore in try / finally	Part I
+exceptions, loop control, return	gives	native `return`, labelled loops, try / catch	II.3
+strings and `.=`	gives	V8 ropes make `+=` cheap	II.1
+characters above U+FFFF	lacks	strings are UTF-16: an open design item	II.8
+integers above 2^53	lacks	doubles only: BigInt in the corners, and the compiler has no numeric-range fact to choose with	II.1, II.8 item 1
+regular expressions	partly	native RegExp for a common subset, PCRE2 (WASM first) for the rest, loud refusals for code blocks: "the single largest item of work"	Part I; II.8 item 3
+string eval	partly	on Node the Perl transpiler as a subprocess; in a browser no answer yet	Part I "The honest hard parts"
+files, processes, descriptors	partly	solid on Node; absent in a browser	Part I
+start-up and first-run cost	not stated	the document gives no figure for either	-
+typed numeric loops	partly	int32 / typed arrays need range and homogeneity facts PCL does not prove today	II.1
+object identity	gives	identity is the reference itself	II.1
+reuse of the present runtime	lacks	the runtime is written again as one .mjs module; its size is not estimated	II.6

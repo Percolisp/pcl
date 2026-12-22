@@ -1,0 +1,20 @@
+# The Mojolicious chain, layer by layer: what stopped a program of each step, in the order met, the task and the batch.  Condensed by hand (s553w) from docs/rosetta-plan.md 10c, 10e, 10g (s551f's and s552d's walks) and the task files; state on MAIN-READY-154.
+# fixed = merged; stopped = in a batch stopped or running and not merged at -154; open = no batch has merged it.
+# columns: layer cause tasks batch state
+0	IO::Socket::IP / Mojo::Util want names core Socket's shim lacks	#6635	s552d	fixed
+0	IO::Socket::IP imports POSIX's dup2	#6646	s552d	fixed
+0	Mojo::Util loads Unicode::Normalize (XS)	#6647	s552d	fixed
+0	Mojo::DynamicMethods loads Hash::Util::FieldHash (XS)	#6634	s552c	fixed
+2	names installed at run time with monkey_patch are announced	#2610	s552a	listed
+3	a value-position local whose right side reads its target (Mojo::JSON)	#6706	s552h	stopped
+4	a method call on an unloaded class name loads it (Mojo::Reactor::EV)	#6485	s552h	stopped
+5	a bareword naming a run-time installed sub is a string (the loop's clock)	#6695	s552c	fixed
+7	can() with a qualified SUPER name	#334	s552h	stopped
+8	the image halts at about 3,500 package variables	#6704	s552e	stopped
+9	next::method does not exist	#6709	s552h	stopped
+11	IO::Handle::blocking, non-blocking reads	#2011	s552d	fixed
+13	a class name whose module defines a constant of the same last word	#6707	s552i	stopped
+14	IO::Poll's XS half	(no task)	s552d	fixed
+15	a Test::More function called through a code ref with an array	#6708	s552h	stopped
+16	${^POSTMATCH} is empty: every route answers as "/"	#1718	s552i	stopped
+17	a module's use lines run twice on its first build	#6710	-	open

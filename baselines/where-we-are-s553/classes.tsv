@@ -1,0 +1,10 @@
+# Speed by CLASS of program: the ratio pcl / perl a document measured for that class.  Copied by hand (s553w).  Not one of these was taken on 8b9794fa; the date and tree are in the row.
+# columns: class population pcl_over_perl what_the_clock_holds date tree source
+numeric and call-heavy loops	bench rows arith, useint, cfor, fib, collatz, gcdrec	0.19-0.42x	run only, start-up subtracted	2026-12-19	v2-20600	bench.tsv
+text processing	bench rows textproc, json-rt	2.00x, 1.35x	run only	2026-12-19	v2-20600	bench.tsv
+object code	bench rows methinh, methpoly, moo-objs, ovlbool	3.98x, 3.66x, 5.60x, 6.23x	run only	2026-12-19	v2-20600	bench.tsv
+small ordinary programs	101 everyday programs, warm	median 10.1x	the whole process; 56 % of PCL's time is start-up	2026-09-27	v2-2080	docs/faster-codegen-suggestions.md 0.2r
+small algorithm programs	499 Rosetta programs, warm	median 10.2x; 71.7 s against 29.9 s = 2.4x in sum	the whole process	2026-09-27	v2-2080	docs/faster-codegen-suggestions.md 0.2r
+CPAN test files, run phase	659 board files	4.2x in sum; 3.2x without late compiles	transpile, compile and load excluded	2026-11-16	c1fe4930 v2-14900	docs/cpan-runtime-comparison-s541.md 0
+CPAN test files, whole file	the board	33.2x	everything, on a warm cache; a module under -I was compiled from its text at every run then	2026-11-15	381d9063 v2-13750 (MAIN-READY-89)	docs/cpan-speed-comparison-s540.md 0
+long-running services	tools/soak, three programs, an hour each	no ratio in time is recorded; the server's second hour passes the five points	memory and descriptors	2026-12-19	MAIN-READY-148's batch	docs/soak-test.md

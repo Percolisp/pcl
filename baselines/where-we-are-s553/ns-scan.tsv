@@ -1,0 +1,59 @@
+# The count of `tools/where-we-are.pl scan-ns` (2026-12-22): the regexes of ns-shapes.tsv over every .pm / .pl / .t file of the CPAN-D sample and its closures, and over the PWC-A programs.
+# UPPER BOUNDS: a line that holds the construct, not one that meets the divergence.
+# columns: POP name size / ns-id files sample-distributions(own files) pwc-programs
+POP	files	7419
+POP	dists	94
+POP	pwc	472
+ns-live-stash-hashes	37	1	0
+ns-caller-fidelity	125	4	0
+ns-use-bytes	5	2	0
+ns-given-when	32	1	2
+ns-use-english	41	4	7
+ns-regex-code-blocks	39	1	2
+ns-regex-recursion	4	0	1
+ns-regex-control-verbs	4	0	1
+ns-format-write	5	0	0
+ns-source-filters	20	2	0
+ns-xs	16	0	0
+ns-fork	42	1	0
+ns-sig	63	7	0
+ns-sig-die-warn	257	13	0
+ns-local-elements-globs	136	7	1
+ns-computed-goto	14	2	0
+ns-goto-nested-block	8	1	0
+ns-lvalue-subs	9	0	0
+ns-pack-pointers	2	0	0
+ns-destroy-gc	115	12	0
+ns-weaken-no-free	89	8	0
+ns-tie-filehandle	30	1	0
+ns-mro	8	1	0
+ns-class-syntax	2	0	1
+ns-autodie	7	2	5
+ns-bigint	1	1	3
+ns-variable-attributes	3	0	0
+ns-attributes	2	0	0
+ns-fcntl-struct	2	0	0
+ns-nonblocking-read	8	1	0
+ns-storable	13	2	0
+ns-b	54	2	0
+ns-use-integer	126	2	2
+ns-warnings	110	6	6
+ns-perlio-layers	17	0	0
+ns-dollar-zero	5	1	0
+ns-env-tz	4	0	0
+ns-hires-timers	1	0	0
+ns-builtins-ruled-out	1	0	0
+ns-operator-named-subs	8	0	0
+ns-indirect-object-scalar	9	3	0
+ns-unicode-normalize	3	0	3
+ns-hex-float	1	0	0
+ns-current-sub	10	1	0
+ns-defer	0	0	0
+ns-diagnostics-explanations	0	0	2
+ns-posix	42	4	9
+ns-hash-util	5	0	0
+ns-zlib	9	0	0
+ns-builtin-override	38	1	0
+ns-undef-glob-slot	3	0	0
+ns-typeglob-internals	32	2	0
+ns-reset	32	3	0

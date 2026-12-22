@@ -1,0 +1,46 @@
+# The XS distributions that stopped a CPAN-D candidate (verdict xs-dep): of 1833 such candidates, how many reach each, and how many are stopped by it ALONE.
+# Counted by script from CLOSURES.tsv of the CPAN-D build of 2026-12-18.  The class column is a HAND reading (s553w): shim = PCL ships it under lib/; fallback = a plain-Perl implementation exists, seen as a file in the unpacked distribution or known from its using module; none = read, no Perl implementation; - = not read (counts as none).
+# ALL-FALLBACK row: candidates every one of whose XS distributions is a shim or fallback one.  A fallback that exists is not a fallback shown to run under PCL: an UPPER BOUND.
+# columns: distribution candidates alone class how
+TOTAL	1833			
+ALL-FALLBACK	198			
+Clone	967	45	shim	lib/Clone.pm
+HTML-Parser	673	0	-	
+Params-SomeUtil	610	26	-	
+Params-Util	508	8	fallback	Params/Util/PP.pm in the distribution
+Class-Load-XS	396	0	fallback	Class::Load has a PP implementation
+Moose	396	0	-	
+Package-Stash-XS	396	0	fallback	Package::Stash::PP (and lib/Package/Stash/PP.pm)
+Params-Validate	354	9	fallback	Params/Validate/PP.pm in the distribution
+DateTime	289	0	fallback	DateTime/PP.pm in the distribution
+List-MoreUtils-XS	230	21	fallback	List::MoreUtils::PP in the using distribution
+DBI	209	24	fallback	DBI/PurePerl.pm in the distribution (the DBD drivers stay XS)
+Net-SSLeay	197	11	-	
+IO-Tty	173	29	-	
+PerlIO-utf8_strict	162	0	-	
+XML-Parser	151	11	-	
+Template-Toolkit	128	23	fallback	Template::Stash is the plain-Perl twin of Template::Stash::XS
+TermReadKey	102	6	-	
+DBD-SQLite	97	0	-	
+XML-LibXML	94	8	-	
+Sub-Name	89	3	-	
+PadWalker	87	5	-	
+YAML-LibYAML	83	2	-	
+JSON-XS	80	4	fallback	JSON::PP is core and JSON.pm falls back to it; a direct use of JSON::XS does not
+Parse-RecDescent	66	7	-	
+Data-UUID	64	3	-	
+XS-Parse-Keyword	60	0	-	
+Crypt-URandom	56	4	-	
+Mouse	56	6	fallback	Mouse/PurePerl.pm in the distribution
+Class-XSAccessor	53	0	fallback	an optional accelerator for most users (Moo, Class::Accessor::*)
+Sub-Identify	46	3	-	
+Scalar-Util-Numeric	45	0	-	
+JavaScript-QuickJS	43	0	-	
+Syntax-Keyword-Try	42	0	-	
+B-Hooks-OP-Check	41	0	-	
+Alien-Build	40	24	-	
+CryptX	40	4	-	
+Bit-Vector	37	4	-	
+Digest-SHA1	37	3	none	no Perl implementation in the distribution
+Text-CSV_XS	35	4	fallback	Text::CSV_PP in Text-CSV
+Set-Object	34	3	-	
