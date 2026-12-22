@@ -1,0 +1,67 @@
+# review-calendar.tsv -- the project's STANDING reviews and measurements, one row each, with a trigger the
+# repository can answer (batch s553k; docs/review-calendar.md).  Read by tools/review-calendar.pl; the guard
+# Pl/t/review-calendar-01.t fails when a row reaches TWICE its threshold.
+#
+# EDITED BY HAND, except `last`: `tools/review-calendar.pl --done SLUG --session sNNN --commit SHA` writes it.
+# A threshold is never raised to make the guard pass: do the work, or give the row a `grace` with the reason.
+#
+# slug       the row's name, stable
+# what       one line: what is read or run
+# kind       review (an agent reads and writes) | instrument (a tool prints a number) | duty (a step of the
+#            reviewing session)
+# trigger    sessions             sessions since `last`
+#            merges               MAIN-READY numbers since the commit of `last`
+#            lines PATH...        lines added + removed under PATH... (git pathspecs, `:(exclude)PATH` too) from
+#                                 the commit of `last` to HEAD
+#            history FILE         MAIN-READY numbers since the newest row of FILE (DATE <TAB> SHA ...); `last` is `-`
+#            cluster              STRUCTURAL-CANDIDATE clusters of `tools/task-triage.pl --mechanisms` that no
+#                                 open `design` task names
+#            event TEXT           cannot be computed: printed as a reminder, never DUE; threshold and last are `-`
+# threshold  a whole number in the trigger's unit: DUE at it, SOON at 75 % of it, the guard fails at twice it.
+#            WHERE EACH ONE COMES FROM, and which are guesses: docs/review-calendar.md "The thresholds"
+# last       `sNNN SHA`: the session it was last done in and the commit it MEASURED (not the one that recorded it);
+#            `unknown` when the records do not say
+# grace      `-`, or `sNNN REASON`: the guard leaves the row alone up to and including that session
+# where      the document that holds the result; the brief or tool that runs it.  Every path must exist; `?PATH` is
+#            one a batch in flight builds: the row is n/a until it is there
+#
+# slug	what	kind	trigger	threshold	last	grace	where
+round-board	THE ROUND, 1 of 3: the CPAN board, tree half, on merged main; every mover with its cause; the batch status lines of the board review brought up to date	instrument	merges	4	s551 5b51d05b	s554 11 merges unrounded in s553; the round s553r is planned after the merge train; the reviewing session decides	docs/cpan-board-failure-review-s521.md; briefs-and-rules-for-claude-subagents/s547/s547r-prompt.md
+round-companion-quick	THE ROUND, 2 of 3: perl's own t/, --all --quick, on merged main	instrument	merges	4	s551 5b51d05b	s554 11 merges unrounded in s553; the round s553r is planned after the merge train; the reviewing session decides	baselines/perl-suite-run.tsv; tools/run-perl-suite.pl --all --quick --jobs 4; briefs-and-rules-for-claude-subagents/s547/s547r-prompt.md
+round-companion-full	THE ROUND, 3 of 3: perl's own t/ in the full form, the only one that reaches the files --quick leaves out	instrument	merges	4	s551 5b51d05b	s554 11 merges unrounded in s553; the round s553r is planned after the merge train; the reviewing session decides	baselines/perl-suite-notrun-stamps.tsv; tools/run-perl-suite.pl --all --jobs 4 --bless-stamps; briefs-and-rules-for-claude-subagents/s547/s547r-prompt.md
+round-bench	one bench on the merged tip, the common base against the tip (DECIDED s553, the merge train): no per-batch bench any more	instrument	merges	4	unknown	-	tools/bench-exec.pl; docs/DECIDED.md
+sample-pwc	whole run of PWC-A, a worked sample, with the round	instrument	history baselines/pwc-history.tsv	4	-	s554 11 merges unrounded in s553; the round s553r is planned after the merge train; the reviewing session decides	docs/rosetta-plan.md section 7; tools/rosetta-corpus --corpus pwc run --record
+sample-pwcin	whole run of PWC-IN, a worked sample, with the round	instrument	history baselines/pwcin-history.tsv	4	-	s554 11 merges unrounded in s553; the round s553r is planned after the merge train; the reviewing session decides	docs/rosetta-plan.md section 8; tools/rosetta-corpus --corpus pwcin run --record
+sample-cpanr	whole run of CPAN-R, a worked sample, with the round	instrument	history baselines/cpanr-history.tsv	4	-	s554 11 merges unrounded in s553; the round s553r is planned after the merge train; the reviewing session decides	docs/rosetta-plan.md section 9; tools/rosetta-corpus --corpus cpanr run --record
+sample-cpanrb	whole run of CPAN-R2, read since its census	instrument	history baselines/cpanrb-history.tsv	4	-	-	docs/rosetta-plan.md section 9l; tools/rosetta-corpus --corpus cpanrb run --record
+sample-cpand	whole run of CPAN-D, a worked sample	instrument	history baselines/cpand-history.tsv	4	-	-	docs/rosetta-plan.md section 10; tools/rosetta-corpus --corpus cpand run --record
+sample-cpanx	whole run of CPAN-X, read since its census	instrument	history baselines/cpanx-history.tsv	4	-	-	docs/rosetta-plan.md section 11; tools/rosetta-corpus --corpus cpanx run --record
+merge-rosetta	the Rosetta corpus at every merge (the merge gate runs it)	instrument	history baselines/rosetta-history.tsv	1	-	-	docs/rosetta-plan.md; tools/rosetta-corpus run --record
+merge-everyday	the everyday battery at every merge (the merge gate runs it)	instrument	history baselines/everyday-history.tsv	1	-	-	docs/everyday-battery.md; tools/everyday-smoke.pl --record
+fresh-draw-scripts	a FRESH draw of kind 1, scripts that print (the last one was PWC-A, drawn after Rosetta was worked)	instrument	sessions	2	s544 6d6ff8a4	s554 never drawn again since; #6881 (widen the recipe) belongs before the next draw; the reviewing session decides	docs/rosetta-plan.md section 7; briefs-and-rules-for-claude-subagents/s553/s553d-prompt.md (the model)
+fresh-draw-input	a FRESH draw of kind 2, scripts that take input	instrument	sessions	2	s545 80038ff9	s554 never drawn again since; #6881 (widen the recipe) belongs before the next draw; the reviewing session decides	docs/rosetta-plan.md section 8; briefs-and-rules-for-claude-subagents/s553/s553d-prompt.md (the model)
+fresh-draw-cpanr	a FRESH draw of kind 3, CPAN distributions (B2, order digits c-f, is reserved for it)	instrument	sessions	2	s553 f3ae4efb	-	docs/rosetta-plan.md section 9l; briefs-and-rules-for-claude-subagents/s553/s553d-prompt.md
+fresh-draw-cpand	a FRESH draw of kind 4, distributions with a pure-Perl closure	instrument	sessions	2	s552 4dba1024	-	docs/rosetta-plan.md section 10; briefs-and-rules-for-claude-subagents/s551/s551f-prompt.md
+fresh-draw-cpanx	a FRESH draw of kind 5, closures that reach XS	instrument	sessions	2	s553 ea508f84	-	docs/rosetta-plan.md section 11; briefs-and-rules-for-claude-subagents/s553/s553x-prompt.md
+method-review	HOW WE WORK: is this the right way, measured; what the last review promised and what happened	review	sessions	3	s553 c37680f7	-	docs/method-review-s553.md
+parser-review	the parser against perl's front end: size, passes, repairs, scope walks	review	lines Pl/*.pm :(exclude)Pl/t :(exclude)Pl/ExprToCL.pm :(exclude)Pl/CLForm.pm :(exclude)Pl/VarAnnotator.pm :(exclude)Pl/Passes.pm :(exclude)Pl/DataForm.pm :(exclude)Pl/ClassicSort.pm :(exclude)Pl/RegexTier.pm	24000	s525 c3706d71	-	docs/parser-review-s525.md
+codegen-review	the code generation against perl's op tree and the IR spec	review	lines Pl/ExprToCL.pm Pl/CLForm.pm Pl/VarAnnotator.pm Pl/Passes.pm Pl/DataForm.pm Pl/ClassicSort.pm Pl/RegexTier.pm	10000	s526 a8f0166d	-	docs/codegen-review-s526.md
+runtime-review	the runtime against perl's own implementation	review	lines cl/pcl-runtime.lisp	33000	s525 6eb33b12	-	docs/runtime-review-s525.md
+scaling-map	the scaling map: what grows faster than its input, every axis	instrument	sessions	2	s552 a6a4fe53	-	docs/scaling-review-s552.md; tools/scaling-probe.pl
+speed-real-programs	the board's run phase, perl against PCL, and what the time is spent on	instrument	lines Pl/*.pm cl/pcl-runtime.lisp	35000	s541 c1fe4930	-	docs/cpan-runtime-comparison-s541.md; tools/board-timing.pl --run
+soak	the soak test: the server for an hour, the five points	instrument	lines cl/pcl-runtime.lisp lib	4000	s552 3ff5d35e	-	docs/soak-test.md; baselines/soak-baseline.tsv; tools/soak.pl
+closed-sets-quick	the closed-set tables, the fixed third, in every instruments batch	instrument	sessions	1	s544 79a8decf	s554 the driver lands with s553t: mark this row done at its merge	docs/closed-set-reads-s543.md; ?tools/closed-set/run-all --quick
+closed-sets-whole	the closed-set tables whole, with the round	instrument	history baselines/closed-sets-history.tsv	4	-	-	docs/closed-set-reads-s543.md; ?tools/closed-set/run-all --record
+mechanism-read	read the mechanism clusters before the fix batches are chosen	duty	sessions	1	unknown	-	?docs/task-mechanisms.md; tools/task-triage.pl --mechanisms
+mechanism-cluster	a cluster flagged STRUCTURAL-CANDIDATE gets a design task	duty	cluster	1	-	-	?docs/task-mechanisms.md; tools/task-triage.pl --mechanisms
+task-sweep	duplicate and stale tasks: the open tasks marked silent wrong run with their own reproducers, duplicates merged	review	sessions	10	s543 b4d401bd	-	docs/DECIDED.md s543c; briefs-and-rules-for-claude-subagents/s543/s543c-prompt.md
+not-supported-audit	is every entry of the published list still true (each entry's example, perl against PCL)	review	sessions	10	unknown	-	docs/not-supported.md; tools/ns-ids.pl --list
+ppi-upstream	read the upstream PPI pull request #459 at the session's start	duty	sessions	1	s553	-	dot-claude-in-home-dir/memory/project_ppi_pr459_maintainer_review.md
+ci-read	read the CI and install-matrix runs of the last push at the session's start	duty	sessions	1	s553 6dcd07c7	-	dot-claude-in-home-dir/memory/feedback_read_ci_before_next_merge.md
+worktree-cleanup	only running, waiting and unmerged worktrees are left at the session's end	duty	sessions	1	s553	-	dot-claude-in-home-dir/memory/feedback_remove_old_worktrees.md
+ev-merge-push	read the push's CI run before the next merge; CLAUDE.md's numbers and docs/STATUS.md together; remove the batch's worktree	duty	event after a merge is pushed	-	-	-	docs/STATUS.md
+ev-tag	the container test, the install matrix, the README's speed table and docs/STATUS.md re-measured	duty	event before a tag	-	-	-	tools/t/install-container.t; .github/workflows/install-matrix.yml
+ev-platform	the install matrix and a macOS leg (#2196: there is none yet); the SBCL floor test when the floor is touched	duty	event after a change to the installer, a foreign library, a system call or vendor/	-	-	-	tools/t/install-container.t; tools/t/sbcl-floor.t
+ev-ppi-refresh	the canary with the installed PPI; tell the owner first when the dependency list changes	duty	event when vendor/PPI is refreshed	-	-	-	Pl/t/ppi-bugs-registry-01.t; tools/vendor-ppi
+ev-harness	the companion --all --quick in that batch	duty	event after a change to the test harness or a runner	-	-	-	docs/claude-md/REFERENCE.md
+ev-freeze-end	widen the CPAN board (paused s543); the perf batch every second or third session (s515; speed is outside the freeze)	duty	event when the subset freeze ends	-	-	-	docs/supported-subset.md
