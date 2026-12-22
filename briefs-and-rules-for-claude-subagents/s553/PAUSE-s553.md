@@ -301,3 +301,25 @@
 - s553b: squashed to `27d02052`; its sweep (18,842, GATE clean, drops 5) and its 17 companion files stand on this
   code; gate + the instrument leg running.  s553d and s553x: their gates are running (tools only; they merge as they
   report, without a number).
+
+## 23:16 -- s553d MERGED (no number: tools, baselines, docs); s553f launched; what the fresh draws say
+
+- **s553d merged** as `e8887f9b` + records `2437f415` (pushed).  My rebase onto main was clean; on MAIN the guard
+  `Pl/t/verdict-register-01.t` row 26 failed (advisory in a worktree, strict here): the two Template-Alloy rows are
+  keyed `UNREDUCED #6372` and the task did not name the programs -- named them in #6372, guards PASS (632 rows of
+  6 files).  Gate count is 382 / 13,187 (the new corpus's guard rows).  Worktrees of s553d and s553w archived
+  (`wt-archive/s553d-agent-aec3e2c4bbb381f33`, `s553w-agent-a9691828556b42837`) and removed.
+  s553d: 231,400 tokens, 110 tool calls (its last stretch), about 3 h 40 min wall from launch.
+- **THE READING, written into `docs/where-we-are-s553.md` ("The answers" and (e))**: 70.1 % is "carry" by one
+  distribution; the fair first-run figure of half A is 62.5 % (22 of its 73 failures were only #6140) and the
+  intervals overlap; 47 % of the 38 failures are LISTED, 32 % new, no head (two unlisted causes break 2
+  distributions) = a plateau with a thin tail; ceiling near 86 %.
+- **THE FRESH DRAWS' OTHER USE: ordinary bugs nobody had.**  `tools/task-triage.pl` reads **14 ordinary silent
+  wrongs** now: 7 in the train (#1718 #6485 #6592 #6708 #6842, #6920, #6921), #6903 (needs a design), and SIX from
+  tonight's two samples: #6970, #6973 = #6991, #6992, #6993, #6994.  **s553f launched** on those plus #6982
+  (`s553/s553f-prompt.md`, v2-21500, IDs 7030-7049; `local OP=` last, after s552i's #6706).
+- **RULINGS OWED TO s553d, given here**: #6984 `bytes::substr` & co: IMPLEMENT (the listed entry's premise "occurs
+  nowhere" is refuted by MARC::Record; the runtime has the byte-wise substr already) -- in the next batch with the
+  ordinary LOUD ones of the two samples (#6972 `use lib` before `use parent`, #6974 `@UNIVERSAL::ISA`, and what
+  s553x's census adds): **s553g, to write when s553x reports**.  #6980 the `:via` layer: LISTED (rare; one
+  distribution) -- the entry goes into `docs/not-supported.md` with s553g.
