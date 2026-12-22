@@ -52,6 +52,8 @@ my $pcl  = "$root/pcl";
 
 use lib "$RealBin/../../tools/lib";
 use PCLSbcl ();
+use lib $RealBin;
+use PCLCore ();   # sbcl_prefix -- the canary rows at the end
 
 plan skip_all => "pcl not found"  if !-x $pcl;
 plan skip_all => "sbcl not found" if !`which sbcl 2>/dev/null`;
@@ -289,6 +291,65 @@ SKIP: {
         or diag $t;
     unlike($t, qr/^PCL: module (?:ParserRejection|Exception)\.pm -> (?:fasl-build|TEXT)/m,
            '#4987 ... no PPI module is re-transpiled or rebuilt');
+}
+
+# ── s553c: the two knobs of SBCL's own compiler the runtime turns (docs/caching.md
+# "The compiler's own limits").  CANARIES: each compares ours with the stock
+# setting IN ONE PROCESS, so a row fails when PCL no longer turns the knob AND
+# when an SBCL no longer needs it (or renamed it).
+{
+    my $dir = tempdir(CLEANUP => 1);
+    my $lisp = "$dir/canary.lisp";
+    open my $fh, '>', $lisp or die "write $lisp: $!";
+    print $fh <<'LISP';
+(in-package :pcl)
+(defun cn-limit () (find-symbol "*REOPTIMIZE-LIMIT*" "SB-C"))
+(defun cn-cpu (limit)   ; 100 x `$s += N;' after `my $s = 0;', the emitted form
+  (let ((form `(lambda () (p-let (($s :scalar 0))
+                            ,@(loop for i from 1 to 100 collect `(p-incf-raw $s ,i :numeric)) $s)))
+        (best nil))
+    (dotimes (i 2 best)
+      (let ((t0 (get-internal-run-time)))
+        (progv (list (cn-limit)) (list limit)
+          (let ((*error-output* (make-broadcast-stream))) (compile nil form)))
+        (let ((d (- (get-internal-run-time) t0)))
+          (when (or (null best) (< d best)) (setf best d)))))))
+(format t "limit ~a~%" (symbol-value (cn-limit)))
+(format t "cpu ~a ~a~%" (cn-cpu (symbol-value (cn-limit))) (cn-cpu 10))
+(defvar *cn-live* 0)
+(defun cn-held (tag n)  ; live bytes at the last form of a fasl build of N subs
+  (let ((src (format nil "DIR/cn-~a-~a.lisp" tag n)))
+    (with-open-file (o src :direction :output)
+      (format o "(in-package :pcl)~%")
+      (dotimes (i n)
+        (format o "(p-sub pl-cn~a (&rest %_args) () (let ((l (list 1 2 (length %_args)))) (declare (dynamic-extent l)) (loop for x in l sum (if (numberp x) x (p-+ x ~a)))))~%" i i))
+      (format o "(eval-when (:compile-toplevel) (sb-ext:gc :full t) (setf *cn-live* (sb-kernel:dynamic-usage)))~%"))
+    (sb-ext:gc :full t)
+    (let* ((before (sb-kernel:dynamic-usage))
+           (built (%p-build-module-fasl src (concatenate 'string src ".fasl"))))
+      (format t "~a ~a ~a ~a~%" tag n (- *cn-live* before) (if built "built" "failed")))))
+(cn-held "held" 100)
+(cn-held "held" 200)
+(let ((*p-dx-key-symbols* nil)) (cn-held "stock" 100) (cn-held "stock" 200))
+LISP
+    close $fh;
+    open $fh, '<', $lisp or die; my $src = do { local $/; <$fh> }; close $fh;
+    $src =~ s/DIR/$dir/g;
+    open $fh, '>', $lisp or die; print $fh $src; close $fh;
+    my @pre = PCLCore::sbcl_prefix("$root/cl/pcl-runtime.lisp");
+    my $out = `sbcl @pre --load $lisp 2>&1`;
+    like($out, qr/^limit 1$/m, '#6593: the runtime sets SBCL\'s reoptimize limit to 1');
+    my ($ours, $stock) = $out =~ /^cpu (\d+) (\d+)$/m ? ($1, $2) : (1, 0);
+    cmp_ok($ours * 3, '<', $stock,
+           "#6593: ... and 100 literal additions compile over 3x faster than at SBCL's own limit ($ours / $stock us)");
+    my %held;
+    $held{$1}{$2} = $3 while $out =~ /^(held|stock) (\d+) (-?\d+) built$/mg;
+    is(join(' ', map { my $k = $_; map { defined $held{$k}{$_} ? "$k$_" : "no $k$_" } 100, 200 } qw(held stock)),
+       'held100 held200 stock100 stock200', '#6762: the four fasl builds of the canary succeed');
+    my ($h1, $h2, $s1, $s2) = map { $_ || 1 } @{ $held{held} || {} }{100, 200}, @{ $held{stock} || {} }{100, 200};
+    cmp_ok($h2, '<', 0.1 * $s2,
+           "#6762: a fasl build of 200 subs does not hold the compiler's graph of every sub ($h2 bytes, stock $s2)");
+    cmp_ok($s2, '>', 1.6 * $s1, "#6762: ... which SBCL alone does, per sub ($s1 -> $s2 bytes for 100 -> 200)");
 }
 
 done_testing();

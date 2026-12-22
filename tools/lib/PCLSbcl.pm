@@ -377,6 +377,9 @@ sub _build_cached_core {
                    . "(details in $failed; retried after an hour or on `pcl --make-core`)\n";
         return undef;
     }
+    # An SBCL whose compiler lacks a name the runtime tunes: said once, here,
+    # where the core is built (cl/pcl-runtime.lisp %p-sb-c-symbol; s553c).
+    print STDERR "$_\n" for $out =~ /^(PCL: this SBCL \(.*)$/mg;
     unless (rename $tmp, $core) { unlink $tmp; close $lk; return undef }
     unlink $failed;
     _write_core_sidecar($dir, $pathkey, $runtime);

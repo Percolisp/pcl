@@ -786,6 +786,51 @@
    idempotent and the fasl carries every effect exactly once, in order.  See
    the commentary above and docs/module-double-exec-bug.md.")
 
+;;; TWO KNOBS OF SBCL'S OWN COMPILER (s553c; docs/caching.md "The compiler's
+;;; own limits").  Both are unexported SB-C names: each is looked up here by
+;;; name, checked for the shape it had when this was written (2.5.2 .. 2.6.0),
+;;; and ANNOUNCED once and left alone when an SBCL has it no more -- PCL is
+;;; then slower to compile, never wrong.  Pl/t/local-module-fasl-01.t has a canary
+;;; row for each: it fails when the effect is gone.
+(defun %p-sb-c-symbol (name ok what)
+  "The SB-C symbol NAME when it exists and (OK symbol) holds; otherwise NIL,
+   with one line on stderr saying WHAT is lost."
+  (let ((sym (find-symbol name "SB-C")))
+    (cond ((and sym (funcall ok sym)) sym)
+          (t (format *error-output* "PCL: this SBCL (~A) has no usable SB-C::~A: ~A~%"
+                     (lisp-implementation-version) name what)
+             nil))))
+
+(defvar *p-dx-key-symbols*
+  (let ((syms (list (%p-sb-c-symbol "*COMPILE-OBJECT*" #'boundp
+                                    "a module's fasl build holds more memory")
+                    (%p-sb-c-symbol "FASL-OUTPUT-P" #'fboundp
+                                    "a module's fasl build holds more memory")
+                    (%p-sb-c-symbol "FASL-OUTPUT-EQ-TABLE" #'fboundp
+                                    "a module's fasl build holds more memory")
+                    (%p-sb-c-symbol "LVAR" (lambda (s) (find-class s nil))
+                                    "a module's fasl build holds more memory"))))
+    (if (member nil syms) nil syms))
+  "The four SB-C names %p-drop-dx-constant-keys works through, or NIL when
+   this SBCL lacks one.")
+
+(defun %p-drop-dx-constant-keys ()
+  "Called at COMPILE time before each sub of a fasl build (the p-sub macro):
+   let go of the compiler's own graph of the forms before it (task #6762).
+   For a dynamic-extent value SBCL enters the LVAR (a compiler structure) as a
+   constant into the fasl output's EQ-TABLE, and that table lives until the
+   file ends, so every such form's whole IR did too: 5.6 MB a sub, the 1 GB
+   heap at 200.  The key is only ever asked for again by the form that made it,
+   which is finished here; the fasl's bytes do not depend on it."
+  (when *p-dx-key-symbols*
+    (destructuring-bind (object-var output-p eq-table lvar) *p-dx-key-symbols*
+      (let ((object (symbol-value object-var)))
+        (when (funcall output-p object)
+          (let ((table (funcall eq-table object)))
+            (when (hash-table-p table)
+              (loop for key being the hash-keys of table
+                    when (typep key lvar) do (remhash key table)))))))))
+
 (defvar *p-build-after-run* nil
   "True only while a fasl is built from a text that has ALREADY RUN in this
    image -- the exit-time build of a script (%p-run-exit-build, task #4282)
@@ -1703,7 +1748,9 @@
         ;; that precedes it and before any that follows.  That order is the
         ;; whole of the docs/module-double-exec-bug.md fix.
         `(progn
-           (eval-when (:compile-toplevel) (%p-reserve-sub-name ',name))
+           (eval-when (:compile-toplevel)
+             (%p-drop-dx-constant-keys)   ; #6762
+             (%p-reserve-sub-name ',name))
            (eval-when (:load-toplevel :execute) ,install))
         `(eval-when (:compile-toplevel :load-toplevel :execute) ,install))))
 
@@ -51345,6 +51392,20 @@ would consume, so it dies naming the stream (rule 12)."
                  %p-str-eq-truth %p-str-ne-truth %p-str-lt-truth %p-str-gt-truth
                  %p-str-le-truth %p-str-ge-truth))
 (declaim (optimize (speed 2) (safety 1) (debug 0)))
+
+;;; SBCL re-runs its type derivation over a form up to `*reoptimize-limit*' (10)
+;;; more times; for a RAW counter that starts at a literal and is added literals
+;;; many times each round narrows by ONE step, and 478 such statements took over
+;;; two minutes (task #6593).  One round is 10-15x cheaper at every size and the
+;;; code is as fast (docs/scaling-review-s552.md 5.2 F5): a mitigation, the
+;;; exponent stays.  ONE global set, here at the END: it is in the saved core
+;;; and in a source load, so no door that compiles generated code (load,
+;;; compile-file, string eval, the exit build, the executable builder) can miss
+;;; it, and this file's own functions are compiled with SBCL's default.
+(let ((limit (%p-sb-c-symbol "*REOPTIMIZE-LIMIT*"
+                             (lambda (s) (and (boundp s) (integerp (symbol-value s))))
+                             "a long run of literal additions compiles slowly")))
+  (when limit (setf (symbol-value limit) 1)))
 
 ;; Diagnostic banner on *error-output*, not *standard-output*, so it never
 ;; pollutes a script's stdout when run via the `pcl` command. Test harnesses
