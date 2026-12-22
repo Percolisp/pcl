@@ -97,6 +97,9 @@
 #                       runs first; bwrap missing or the test failing is exit 2
 #                       and nothing runs -- there is no unconfined fallback.
 #                       A run first warms CACHE with a program of our own.
+#   --hide-compiled     (s553x; with --confine and a perl mode only) the compiled
+#                       modules installed beside perl's own core are not there
+#                       (PCLConfine::compiled_inc_dirs, an empty mount over each).
 #   --layout dist       (s547a) the corpus holds whole DISTRIBUTIONS: a program
 #                       is a top-level test file <area>/<Name>/t/<file>.t with
 #                       its expectation beside it (t/<file>.t.expect, .rc), run
@@ -156,7 +159,7 @@ use lib "$RealBin/lib";
 use PCLPaths ();   # the ONE root resolver (task #1302)
 use PCLEveryday qw(first_diff_line verdict_for expected_rc_of first_complaint child_env TIMEOUT_RC
                    dist_copy dist_command);
-use PCLConfine qw(prefix confined_env self_test);
+use PCLConfine qw(prefix confined_env self_test compiled_inc_dirs);
 use PCLFaces ();   # the ONE reading of a program that does not transpile (s550c, #6372)
 
 # The file in a program's WORK where pl2cl records a failed transpile
@@ -173,7 +176,7 @@ my $MAX_READ = 64 * 1024 * 1024;
 # ------------------------------------------------------------------ options
 my %opt = (jobs => 2, timeout => 60, layout => 'flat');
 GetOptions(\%opt, qw(jobs=i timeout=i pcl=s corpus=s baseline=s outdir=s
-                     record history=s label=s bless-expect verify-with-perl list confine=s layout=s drifted=s dist-inc=s strata=s help|h))
+                     record history=s label=s bless-expect verify-with-perl list confine=s layout=s drifted=s dist-inc=s strata=s hide-compiled help|h))
     or usage(2);
 usage(0) if $opt{help};
 if ($opt{layout} !~ /^(?:flat|dist)\z/) { print STDERR "everyday-smoke: --layout is flat or dist, not '$opt{layout}'\n"; exit 2 }
@@ -268,6 +271,19 @@ if (defined $opt{confine}) {
         exit 2;
     }
     print STDERR "everyday-smoke: confined (bubblewrap; PCL cache $CONFINE)\n";
+}
+
+# THE HIDDEN DIRECTORIES (--hide-compiled; s553x): empty for every perl run.  A
+# PCL run is refused it: PCL's compiler loads PPI's compiled dependencies there.
+my @HIDE;
+if ($opt{'hide-compiled'}) {
+    if (!defined $CONFINE || !($opt{'bless-expect'} || $opt{'verify-with-perl'})) {
+        print STDERR "everyday-smoke: --hide-compiled goes with --confine and --bless-expect or --verify-with-perl (perl's side only)\n";
+        exit 2;
+    }
+    @HIDE = eval { compiled_inc_dirs() };
+    if ($@) { print STDERR $@; exit 2 }
+    print STDERR "everyday-smoke: hidden from perl (compiled modules beside its core): ", (join(' ', @HIDE) || 'none'), "\n";
 }
 
 exit bless_expect($SELECTED)      if $opt{'bless-expect'};
@@ -474,7 +490,7 @@ sub spawn {
     my @argv = @$cmd;
     if (defined $CONFINE) {
         @argv = (prefix(work => $work, cache => $CONFINE, ro => [$ROOT, $CORPUS, ($DIST_INC && $prog->{group} ? @{ $DIST_INC->{ $prog->{group} } || [] } : ())],
-                        cmd => $cmd), @$cmd);
+                        hide => \@HIDE, cmd => $cmd), @$cmd);
         $env  = confined_env($env, $CONFINE);
     }
     my $pid = fork();

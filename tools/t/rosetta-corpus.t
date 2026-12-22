@@ -35,6 +35,7 @@ use Digest::SHA ();
 use JSON::PP ();
 use PCLPaths ();
 use PCLConfine ();
+use Cwd ();
 use PCLEveryday ();
 use PCLDistPrereq ();
 
@@ -569,6 +570,23 @@ my @HALF_B = grep { !in_half($HALF, order_key($PSHA, $_)) } keys %PWC;
 my %AU_A = map { ((split m{/})[1] => 1) } @HALF_A;
 reset_drift_counter();
 
+# ------------------------------------------- THE COMPILED MODULES BESIDE THE CORE (s553x)
+{
+    my $i = "$TMP/incs";
+    write_file("$i/arch/auto/A/A.so", 'x');
+    write_file("$i/pure/B.pm", "1;\n");
+    write_file("$i/core/auto/C/C.so", 'x');
+    write_file("$i/core/.packlist", "$i/core/auto/C/C.so type=file\n");
+    my @inc = map { "$i/$_" } qw(arch pure core gone arch);
+    is_deeply([PCLConfine::compiled_inc_dirs($^X, inc => \@inc, core => ["$i/core"])], [Cwd::abs_path("$i/arch")],
+              'compiled_inc_dirs: the directory with an object is named once; a pure one, an absent one and perl\'s core are not');
+    write_file("$i/core/auto/D/D.so", 'x');
+    is(eval { PCLConfine::compiled_inc_dirs($^X, inc => \@inc, core => ["$i/core"]); 1 }, undef, 'compiled_inc_dirs: an installed object INSIDE the core directory cannot be hidden: it dies');
+    like($@, qr{not perl's own lie in its core directory and cannot be hidden: \S+/D\.so$}, 'compiled_inc_dirs: and names it');
+    unlink "$i/core/.packlist";
+    is(eval { PCLConfine::compiled_inc_dirs($^X, inc => \@inc, core => ["$i/core"]); 1 }, undef, 'compiled_inc_dirs: a core without a .packlist dies (nothing tells what is perl\'s own)');
+}
+
 # ------------------------------------------- THE CONFINEMENT (s544c)
 # The fresh sample's programs are not vetted: every execution of one runs under
 # bubblewrap (tools/lib/PCLConfine.pm).  These rows need bwrap; a stock CI
@@ -643,6 +661,21 @@ SKIP: {
     make_path("$wd/lib");
     my ($co12) = run_cmd($^X, $CONFINED_TOOL, '--work', $wd, $^X, "-I$wd/lib", '-e', 'print -d $INC[0] ? "seen\n" : "absent\n"');
     is($co12, "seen\n", 'confine: a -I directory under the writable work directory passes too (#6700)');
+    # s553x (CPAN-X, clause 4): a compiled module installed beside perl's own core is not there for a hidden run.
+    # (the -I directory is shown by --show; `hide` empties it, whatever was mounted before)
+    my $SITE = "$TMP/site-arch";
+    write_file("$SITE/Inst/Alled.pm", "package Inst::Alled; 1;\n");
+    write_file("$SITE/auto/Inst/Alled/Alled.so", "not an object\n");
+    for my $c ([[], 'seen'], [[$SITE], 'hidden']) {
+        make_path("$TMP/hide-work");
+        my @argv = PCLConfine::prefix(work => "$TMP/hide-work", cache => "$TMP/confined", ro => [$SITE], hide => $c->[0], cmd => []);
+        my ($o) = run_cmd(@argv, $^X, '-e', 'print -e "$ARGV[0]/auto/Inst/Alled/Alled.so" || -e "$ARGV[0]/Inst/Alled.pm" ? "seen\n" : -d $ARGV[0] ? "hidden\n" : "absent\n"', $SITE);
+        is($o, "$c->[1]\n", "confine: a directory of compiled modules is $c->[1] " . (@{ $c->[0] } ? 'when it is hidden (an empty directory in its place)' : 'by default'));
+    }
+    my ($co13, $c13rc) = smoke('--corpus', "$D/corpus", '--pcl', $FAKE, '--outdir', "$TMP/conf-hide", '--baseline', 'none',
+                               '--confine', "$TMP/confined", '--jobs', 1, '--hide-compiled');
+    is($c13rc, 2, 'confine: --hide-compiled is perl\'s side only: a PCL run is refused it');
+    ok(!-d "$TMP/conf-hide/rosetta", 'confine: and no program ran');
 }
 
 # ------------------------------------------------- THE REDUCER (s545d)

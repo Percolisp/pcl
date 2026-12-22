@@ -41,7 +41,7 @@ use Cwd qw(abs_path);
 use File::Basename qw(dirname);
 use File::Spec;
 use File::Temp qw(tempdir);
-our @EXPORT_OK = qw(bwrap prefix confined_env self_test);
+our @EXPORT_OK = qw(bwrap prefix confined_env self_test compiled_inc_dirs);
 
 # The bwrap binary, or undef.  $PCL_BWRAP names it explicitly (a path that is
 # not an executable = none: how tools/t/rosetta-corpus.t shows that a missing
@@ -77,11 +77,58 @@ sub _prefix_of {
 }
 sub _which { my ($n) = @_; for (split /:/, $ENV{PATH} // '') { return "$_/$n" if length && -x "$_/$n" && !-d "$_/$n" } return undef }
 
-# prefix(work => DIR, cache => DIR, ro => [PATH...], rw => [DIR...], cmd => [ARGV])
+# THE COMPILED MODULES THIS PERL HAS BEYOND ITS OWN CORE (s553x, clause 4 of the
+# CPAN-X corpus): the directories of a confined perl's @INC that hold a
+# loadable object (auto/**.so) and are not perl's core -- what `hide` below
+# empties, so that an unpacked, unbuilt .pm cannot find an object installed on
+# the box.  A core directory cannot be emptied: an object in it that perl's own
+# .packlist does not name (a module installed over the core) is a DEATH naming
+# it (rule 12), and so is a core without a .packlist: nothing tells there what
+# is perl's own.
+#   compiled_inc_dirs(PERL = $^X, inc => [DIR...], core => [ARCHLIB, PRIVLIB]) -> (DIR...)
+# (inc / core: a test's; default what PERL says with no PERL5LIB, as confined.)
+sub compiled_inc_dirs {
+    my ($perl, %a) = @_;
+    $perl //= $^X;
+    if (!$a{inc}) {
+        local @ENV{qw(PERL5LIB PERL5OPT)};
+        delete @ENV{qw(PERL5LIB PERL5OPT)};
+        open my $ph, '-|', $perl, '-MConfig', '-e', 'print join("\n", @Config{qw(archlibexp privlibexp)}, @INC)'
+            or die "PCLConfine: cannot ask $perl for its \@INC: $!\n";
+        chomp(my @l = <$ph>);
+        close $ph or die "PCLConfine: $perl does not say its \@INC (exit " . ($? >> 8) . ")\n";
+        $a{core} = [splice @l, 0, 2];
+        $a{inc}  = \@l;
+    }
+    my @core = map { _canon($_) } @{ $a{core} };
+    require File::Find;
+    my $objects = sub {
+        my ($d) = @_;
+        my @so;
+        File::Find::find({ no_chdir => 1, wanted => sub { push @so, $_ if /\.so\z/ } }, "$d/auto") if -d "$d/auto";
+        return sort @so;
+    };
+    my (%seen, @hide);
+    for my $d (map { _canon($_) } grep { -d } @{ $a{inc} }) {
+        next if $seen{$d}++;
+        my @so = $objects->($d) or next;
+        if (!grep { $d eq $_ } @core) { push @hide, $d; next }
+        open my $fh, '<', "$d/.packlist"
+            or die "PCLConfine: $d/.packlist: $! -- cannot tell perl's own compiled modules from installed ones\n";
+        my %own = map { (_canon((split ' ', $_)[0]) => 1) } grep { /\S/ } <$fh>;
+        close $fh;
+        my @alien = grep { !$own{ _canon($_) } } @so;
+        die "PCLConfine: compiled modules that are not perl's own lie in its core directory and cannot be hidden: @alien\n" if @alien;
+    }
+    return @hide;
+}
+
+# prefix(work => DIR, cache => DIR, ro => [PATH...], rw => [DIR...], hide => [DIR...], cmd => [ARGV])
 #   -> the bwrap argv to put IN FRONT of cmd.
 # work   the program's cwd (writable; created by the caller)
 # cache  the confined PCL cache root (writable; created here 0700)
 # ro     extra paths to show read-only (a file shows its directory)
+# hide   directories shown EMPTY (a tmpfs over each; compiled_inc_dirs)
 # cmd    the command: the directory of every absolute path in it that names an
 #        existing file is shown read-only too (the program, a copy of it, the
 #        command under test)
@@ -118,6 +165,7 @@ sub prefix {
                 '--ro-bind', '/', '/', '--dev', '/dev', '--proc', '/proc',
                 '--tmpfs', '/tmp', '--tmpfs', '/run', '--tmpfs', $home);
     push @argv, '--ro-bind', $_, $_ for @ro;
+    push @argv, '--tmpfs', $_ for map { _canon($_) } grep { -d } @{ $a{hide} || [] };   # (after the binds: a later mount covers an earlier one)
     push @argv, '--bind', $_, $_ for grep { !$seen{"rw $_"}++ } ($work, $cache, map { _canon($_) } @{ $a{rw} || [] });
     push @argv, '--chdir', $work, '--';
     return @argv;

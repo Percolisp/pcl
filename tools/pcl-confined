@@ -10,7 +10,7 @@
 # `tools/pcl-confined ./runpcl FILE`), the same bubblewrap prefix the runner
 # (tools/everyday-smoke.pl --confine) execs every program through.
 #
-#   tools/pcl-confined [--cache DIR] [--work DIR] [--show PATH]... CMD [ARG...]
+#   tools/pcl-confined [--cache DIR] [--work DIR] [--show PATH]... [--hide-compiled] CMD [ARG...]
 #
 #   --cache DIR  the confined PCL cache root (default PCLPaths::confined_dir:
 #                $PCL_CONFINED_DIR, else <cache root>/confined)
@@ -18,6 +18,9 @@
 #   --show PATH  one more path to show read-only (a file shows its directory);
 #                the directory of every absolute file named in CMD is shown
 #                already, and so is the checkout
+#   --hide-compiled  the compiled modules installed beside perl's own core are
+#                not there (PCLConfine::compiled_inc_dirs; s553x) -- perl's side
+#                of the CPAN-X corpus; PCL's compiler itself needs two of them
 #
 # The self-test runs first; a failure, or bwrap missing, is exit 2 and NOTHING
 # runs (no unconfined fallback).  Otherwise the exit status is CMD's.  The probe
@@ -30,10 +33,10 @@ use File::Spec;
 use FindBin qw($RealBin);
 use lib "$RealBin/lib";
 use PCLPaths ();
-use PCLConfine qw(prefix confined_env self_test);
+use PCLConfine qw(prefix confined_env self_test compiled_inc_dirs);
 
 my (%o, @show);
-GetOptions(\%o, 'cache=s', 'work=s', 'show=s' => \@show) or die "usage: pcl-confined [--cache DIR] [--work DIR] [--show PATH]... CMD [ARG...]\n";
+GetOptions(\%o, 'cache=s', 'work=s', 'show=s' => \@show, 'hide-compiled') or die "usage: pcl-confined [--cache DIR] [--work DIR] [--show PATH]... CMD [ARG...]\n";
 die "usage: pcl-confined [--cache DIR] [--work DIR] [--show PATH]... CMD [ARG...]\n" if !@ARGV;
 my $root  = eval { PCLPaths::root($0) };
 if (!defined $root) { print STDERR $@; exit 2 }
@@ -44,6 +47,6 @@ die "pcl-confined: no work directory $work\n" if !-d $work;
 # so its directory is shown and the command finds it from the work directory.
 my @cmd = map { (!m{^/} && -f $_) ? File::Spec->rel2abs($_) : $_ } @ARGV;
 if (my $why = self_test(cache => $cache, root => $root)) { print STDERR "pcl-confined: $why -- nothing run\n"; exit 2 }
-my @argv = prefix(work => $work, cache => $cache, ro => [$root, @show], cmd => \@cmd);
+my @argv = prefix(work => $work, cache => $cache, ro => [$root, @show], hide => [$o{'hide-compiled'} ? compiled_inc_dirs() : ()], cmd => \@cmd);
 %ENV = %{ confined_env(\%ENV, $cache) };
 exec { $argv[0] } @argv, @cmd or die "pcl-confined: exec $argv[0]: $!\n";
