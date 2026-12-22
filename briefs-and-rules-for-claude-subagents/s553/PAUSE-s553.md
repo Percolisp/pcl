@@ -182,3 +182,20 @@
 - CI at 20:21: green on `6dcd07c7` (-155's records), `6cb7b95a` and `0f104316`; RED on `c37680f7` as expected (the
   index-line guard row a pipe hid; fixed by the next commit, which is green).  (The clock times of the last five
   headings were written from memory and were up to 25 minutes late; corrected here from `date`.)
+
+## 20:36 -- s553d's sample is built; THE ORDER OF THE EXCLUSIVE LEGS
+
+- **s553d: `WAITING FOR THE RUN ORDER`** (worktree clean at `6fd36bf6`, the code of -155).  B1 walked 1,500 of 10,696
+  names; refused: `seen-as-dep` 5, author-cap 105, non-core-dep 876, no-lib 131, xs 122, no-tests 58, no-meta 49,
+  unpack 2, pcl-ships-it 1; at admission perl-fails 15, nondeterministic 3, skip-all 1.  **Admitted N = 132
+  distributions, F = 383 files, 120 authors** (half A: 137 / 433).  Half A's FIRST census by origin, for the
+  comparison: 73 failing = open-key 37 (32 of them #6140, PCL's Test::More), listed 19, new 15, harness 2.
+  Its report so far: 307,670 tokens, 55 tool calls, 44 minutes.
+- **THE BOX DOES ONE EXCLUSIVE LEG AT A TIME and five batches have some**: s553b two benches (queued 20:33), s552h
+  the whole CPAN-D run + a bench, s553d its run (40 min), s553a two soaks + a bench, s552i a CPAN-D record + a
+  bench, s553x its run, then the round.  ORDER: s553b's benches (already in), s552h (its merge unblocks s552i and the
+  rebases of s553a / s553b), then s553d's run on my word.  To cut the exclusive time: **a whole sample run that is
+  compared row by row against a known table is a BOUNDED leg** (s552h's CPAN-D run, told; s552i's the same), a
+  timeout in it re-run alone; a FIRST run of a sample (s553d, s553x) stays exclusive; a bench's rounds are ONE leg.
+- s552h is asked for one probe before MERGE-READY: `Never::Loaded->can('new')` with the file on `@INC` (s552i's walk
+  saw it true for Mojo::Reactor::EV with stand-ins).

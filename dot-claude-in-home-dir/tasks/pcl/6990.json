@@ -1,0 +1,13 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-22",
+   "description" : "Found by s553x (the CPAN-X walk, docs/rosetta-plan.md section 11).  The closure walk unpacks a dependency and builds nothing, so a distribution whose modules lie at its root (Foo.pm beside Makefile.PL, or a tree the Makefile.PL's PM / PMLIBDIRS maps) has no lib/ for @INC and is refused `needs-build` (`no lib/ holding a .pm`).  It is not XS: the candidate is UNDECIDED.\n\nCOUNTS, of the 474 candidates kind 5 walked: 206 needs-build (43.5 %), the largest class; 161 of them have ONLY root-layout culprits, 78 of those within the 40-distribution limit (the others would be `too-large` next).  The culprits: common-sense 45 candidates (alone in 6), Test-Warn 43 (27), Types-Serialiser 32 (0), IO-String 25 (2), Module-Find 20 (7), XML-SAX-Expat 18 (6), Unicode-Regex-Set 11 (11), File-MMagic 8, XML-Writer 8; the rest of the class is `PL_FILES` (Pod-Parser 24, POE 18) or a module generated at build time.  Kind 4 lost 81 of its 2,470 candidates to the same reason.\n\nA SECOND FACE, in kind 5 only: an XS distribution is not asked `needs-build` (the reviewing session's reading B), so one with a root layout goes on @INC with nothing under lib/: in 27 of the 51 needs-xs candidates perl's message is a missing .pm (Clone, DBI, Tk, PadWalker, Digest-SHA1), not a missing object -- and a plain-Perl switch such as DBI_PUREPERL is never reached.\n\nTHE IDEA (not built): stage by a static rule -- the module file whose `package` line and path agree with the index's module name, copied to stage/lib/<path> -- in PCLDistPrereq beside cpand_dep_facts, with a tool-test row; no Makefile.PL is ever run.  It would widen kind 4 as well, so it changes both rules and belongs to a fresh draw, never to a corpus already measured.",
+   "found_by" : "s553x",
+   "frequency" : "n/a",
+   "id" : "6990",
+   "status" : "pending",
+   "subject" : "corpus tooling: a root-layout pure-Perl distribution is refused `needs-build` though a static staging rule could put it under lib/ (kinds 4 and 5)",
+   "triage" : "tooling",
+   "triage_reason" : "a corpus tool`s reach, no PCL behaviour"
+}
