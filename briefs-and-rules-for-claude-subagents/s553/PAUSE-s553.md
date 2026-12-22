@@ -98,7 +98,7 @@
   `s553c`: #6785 #6782 #6720 #6593 #6762 (i)) -- asked, not answered; nothing launched.
 - CLAUDE.md is at 39,801 of 40,000 bytes: -156's "Test Status" edit needs a trim first.
 
-## 20:00 .. 20:15 -- the third method review; ONE list of the owner's decisions; the round's place
+## 19:55 .. 20:00 -- the third method review; ONE list of the owner's decisions; the round's place
 
 - **`docs/method-review-s553.md`** written (mine, on s553w's tables): layers in dependency code (found per fixed 1.09
   since s550; ordinary 0.40 against 0.09), the two steps without a merge slipped again, three rules followed to the
@@ -119,7 +119,7 @@
 - From this session on a batch's merge note carries its agent's tokens, tool calls and wall time (s552h's resume so
   far: 318,033 tokens, 62 tool calls, 47 minutes at its first green bars).
 
-## 20:20 -- RULED for s553a (its QUESTION: weak tables cost 1.2x .. 4.6x on the loops that touch them)
+## 20:02 -- RULED for s553a (its QUESTION: weak tables cost 1.2x .. 4.6x on the loops that touch them)
 
 - **#6786: the SCRUB stays** (strong tables; past a limit on entries or on heap, at an entry's creation, the entries
   move to weak tables, the young generations are collected, the survivors move back; a full collection if too much
@@ -136,7 +136,7 @@
   `\G` match dropped unmatched groups): its own task and row.
 - s553a so far: 352,982 tokens, 74 tool calls, 38 minutes.
 
-## 20:30 -- #6920 and #6921 are FOUND, not made (probed on -155's code)
+## 20:06 -- #6920 and #6921 are FOUND, not made (probed on -155's code)
 
 - perl / main: `push @r, eval { die }` -> 0 / 1 elements; `sprintf("%s %s", [7, 8], "x")` -> `ARRAY(0x..) x` / `7 8`;
   `sprintf("%d-%s", 3, [1])` -> `3-ARRAY(0x..)` / `3-1`.  Both ordinary; criterion 1 reads 7.
@@ -146,7 +146,7 @@
   admitted.  Written into `docs/method-review-s553.md` section 8; the recipe change (mask addresses on both sides)
   rides with #6881.
 
-## 20:15 .. 20:35 -- s552i waits for -156; s553x launched (the XS wall measured)
+## 20:10 .. 20:16 -- s552i waits for -156; s553x launched (the XS wall measured)
 
 - **s552i: `WAITING FOR MAIN`** (WIP `58e3fbc7` on `51f0cc23`, v2-21200; all five members written; guard rows fail on
   the base; corpus-diff identical at `b464d264`; `re/reg_pmod.t` 4 / 24 -> 87 / 1; Moo `no-moo.t` 16 / 0).  Not
@@ -163,7 +163,7 @@
 - s553d: the build is done, the warm-up and the Rosetta proof run; its one exclusive run is queued after them.
 - Agents now: s552h (bars2), s552i (waiting), s553a, s553b, s553d, s553x.
 
-## 20:45 -- RULED for s553x (two questions before its walk)
+## 20:20 -- RULED for s553x (two questions before its walk)
 
 - **The confined perl's view**: one `@INC` directory (`site_perl/5.40.3/x86_64-linux`) holds 8 non-core compiled
   modules; an empty mount over it hides them (`PCLConfine::hide`, `--hide-compiled`), for the perl oracle only.  The
@@ -179,3 +179,6 @@
 - Its load test, nothing built: Params::SomeUtil, Package::Stash, Class::Load, Params::Validate, DateTime,
   List::MoreUtils, Template, Mouse, Sub::Identify, Text::CSV and JSON LOAD; Params::Util (so Moose), HTML::Parser,
   Net::SSLeay, Class::XSAccessor and Set::Object do not; DBI, JSON::XS and Clone (so HTTP::Message, LWP) have no `lib/`.
+- CI at 20:21: green on `6dcd07c7` (-155's records), `6cb7b95a` and `0f104316`; RED on `c37680f7` as expected (the
+  index-line guard row a pipe hid; fixed by the next commit, which is green).  (The clock times of the last five
+  headings were written from memory and were up to 25 minutes late; corrected here from `date`.)
