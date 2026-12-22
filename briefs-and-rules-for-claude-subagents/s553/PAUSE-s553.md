@@ -78,7 +78,7 @@
     quiet-box measurement stays owed (its move-aside step never worked: a glob over 291,770 cache entries).
 * LAUNCHED 19:21: **s553a** and **s553b** (new worktrees, base `51f0cc23`); s552h and s552i told "main is now".
 
-## 19:45 .. 20:30 -- MAIN-READY-155's records, s553w merged, the review written, s553d launched
+## 19:45 .. 20:00 -- MAIN-READY-155's records, s553w merged, the review written, s553d launched
 
 - **-155 (s552e)**: the merge gate on main `Files=382, Tests=13180`, `Result: PASS`; ROSETTA 627 of 650; EVERYDAY 116 of
   122 twice.  The Rosetta history row was lost twice to a "dirty" tree (my notes file, then agents' task files) and is in
@@ -97,3 +97,24 @@
 - **STILL WITH THE OWNER**: the code generator's small fixes as one batch (the draft
   `s553c`: #6785 #6782 #6720 #6593 #6762 (i)) -- asked, not answered; nothing launched.
 - CLAUDE.md is at 39,801 of 40,000 bytes: -156's "Test Status" edit needs a trim first.
+
+## 20:00 .. 20:15 -- the third method review; ONE list of the owner's decisions; the round's place
+
+- **`docs/method-review-s553.md`** written (mine, on s553w's tables): layers in dependency code (found per fixed 1.09
+  since s550; ordinary 0.40 against 0.09), the two steps without a merge slipped again, three rules followed to the
+  letter, the decisions spread over five places.  Its rulings are in DECIDED `## s553`.  #6881 filed (the script
+  samples' widening, promised at s550 and lost).
+- **THE ONE LIST of open owner decisions**: `docs/plan-post-s433.md` section 4 (fifteen lines; D1 .. D8 of the #6880
+  review are its line 1; the code generator's small fixes line 2).  The hand-over note quotes it and nothing else.
+- **THE ROUND is a batch with a place from now on** (s553r; brief = `s547/s547r-prompt.md` + a start note as
+  `s551/s551r-start.md`).  It is launched when this session's merges are in and the box has a lull -- it needs
+  exclusive legs for hours and five agents hold the box now.  Unrounded code merges: -145 `cf7a20f2` (s550f), -146
+  `0039940c` (s551a), -147 `3593afd1` (s551e), -148 `95819ac3` (s551d), -149 `3ff5d35e` (s551c), -150 `f709a4da`
+  (s552a), -151 (s552b), -152 (s552c), -153 (s552f), -154 `250e4569` (s552d), -155 `51f0cc23` (s552e); runners and
+  tools: `85bb5186` (s551f), `e4be2649` (s552s), `f98c7bfc` (s553w), `6dcd07c7` (`git_state`).
+- **A MISTAKE OF MINE**: `prove ... | tail -1 && git commit && git push` -- the pipe hid a failing guard row
+  (`claude-md-size-01.t` 9: the Deep-Dives index wants whole file names) and the commit went out; fixed one commit
+  later (`CLAUDE.md` 39,826 bytes).  The CI run of the commit between them will be red on that row.  The rule
+  exists (read `$?`, no pipe before a commit); I broke it.
+- From this session on a batch's merge note carries its agent's tokens, tool calls and wall time (s552h's resume so
+  far: 318,033 tokens, 62 tool calls, 47 minutes at its first green bars).
