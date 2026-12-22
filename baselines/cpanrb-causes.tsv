@@ -34,8 +34,6 @@
 #
 cpanrb/Acme-Boom/t/01.boom.t	DIFF	1	LOUD	NS:ns-sig -- [listed; loud] the program installs a SEGV handler; the signal is the Lisp runtime's own
 
-cpanrb/Algorithm-RabinKarp/t/hash.t	DIFF	5	LOUD	#6970 -- [fixed-key; silent] references to the `my` of a `while` condition all point at one emptied variable (the closed #3374's symptom, a spelling its fix did not reach)
-
 cpanrb/Attribute-Cached/t/01_cacheset.t	DIFF	2	LOUD	#6974 -- [new; loud] core Attribute::Handlers: @UNIVERSAL::ISA is ignored by method lookup
 
 cpanrb/B-Tools/t/01_simple.t	DIFF	1	DROPPED	NS:ns-b -- [listed; loud] walks perl's op tree
@@ -51,8 +49,6 @@ cpanrb/Crypt-RandPasswd/t/03-chars.t	DIFF	1	DROPPED	NS:ns-form-above-64k -- [lis
 cpanrb/Data-Iterator-Hierarchical/t/basic.t	DIFF	2	LOUD	#6971 -- [new; loud] a `my` in a call's argument list inside a nested `while` condition, shadowing the outer one
 
 cpanrb/Data-Iterator-Hierarchical/t/destroy.t	DIFF	4	LOUD	NS:ns-destroy-gc -- [listed; silent] DESTROY at the last reference
-
-cpanrb/Data-Iterator-Hierarchical/t/slurp.t	DIFF	2	LOUD	#6970 -- [fixed-key; silent] references to the `my` of a `while` condition all point at one emptied variable (the closed #3374's symptom)
 
 cpanrb/Data-Transform-ExplicitMetadata/t/tied.t	DIFF	2	LOUD	#6976 -- [new; silent] untie does not restore the original value once a reference to the variable was passed to a sub
 
@@ -74,9 +70,9 @@ cpanrb/Hash-MultiValue/t/storable.t	DIFF	2	NOT-SUPPORTED	NS:ns-storable -- [list
 
 cpanrb/Hook-Queue/t/queue.t	DIFF	2	MODULE-MISSING	NS:ns-xs -- [listed; loud] core Devel::Peek is XS
 
-cpanrb/IO-Multiplex/t/110_ntest.t	DIFF	5	SILENT	#6973 -- [new; silent] an assignment to a ternary of hash elements stores nothing (behind it ns-args-aliasing: a bit vector set through $_[0])
+cpanrb/IO-Multiplex/t/110_ntest.t	TIMEOUT	-	TIMEOUT	NS:ns-args-aliasing -- [listed] a bit vector set through $_[0] (`vec($_[0], ...) = V` in fd_set, handed a hash element) never reaches the caller, so the connection is never polled (#6973, the first cause, is fixed: s553f)
 
-cpanrb/IO-Multiplex/t/110_test.t	DIFF	5	SILENT	#6973 -- [new; silent] an assignment to a ternary of hash elements stores nothing (behind it ns-args-aliasing: a bit vector set through $_[0])
+cpanrb/IO-Multiplex/t/110_test.t	DIFF	7	SILENT	NS:ns-args-aliasing -- [listed] a bit vector set through $_[0] (`vec($_[0], ...) = V` in fd_set, handed a hash element) never reaches the caller, so the connection is never polled (#6973, the first cause, is fixed: s553f)
 
 cpanrb/Lingua-Stem-Ru/t/original-tests.t	DIFF	1	LOUD	#6978 -- [new; silent] a qr object interpolated inside a bracketed class matches the wrong characters
 
@@ -181,8 +177,6 @@ cpanrb/UTF2/t/196_sadahiro.t	DIFF	1	LOUD	#5564 -- [open-key; loud] a branch-rese
 cpanrb/UTF2/t/318_foldcase.t	DIFF	1	LOUD	#5564 -- [open-key; loud] a branch-reset group `(?|...)`
 
 cpanrb/UTF2/t/402_regexp_xx.t	DIFF	1	LOUD	#5564 -- [open-key; loud] a branch-reset group `(?|...)`
-
-cpanrb/ex-constant-vars/t/import.t	DIFF	1	LOUD	#6982 -- [new; loud] a `\$` prototype given a dereference passes the value, not a reference
 
 cpanrb/fewer/t/fewer.t	DIFF	1	LOUD	NS:ns-compile-hints -- [listed; silent] `less->of` reads the caller's compile hints
 
