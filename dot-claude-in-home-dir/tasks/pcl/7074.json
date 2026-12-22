@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-23",
+   "description" : "FILED s553m (2026-12-23, Opus 5.6 agent, worktree agent-a672524ee948c4e7b).  The reading of the cluster `magic-variables` as taken in s553 (docs/mechanism-clusters-s553.md: the code read on main 37a241dd, before s553f; the counts are of that day).\n\nLABEL: loud (a design, no wrong answer of its own)\n\n\n**Why.** Perl gives every special variable a getter and a setter on one SV. PCL has five representations: a plain cell nobody watches (`$^W`, `$/`), a box with a `p-magic-cell` (`$.`, `$?`), a symbol macro with a getter in `*computed-magic-getters*` (`$&`, `@-`), an accessor form in the compiler (`$!` is `(p-errno-string)`), and a constant (`${^LAST_FH}` is `(p-undef)`). Which one a variable has decides what works: `\\$!` copies because the compiler emits a call although the runtime HAS a magic cell for `$!` (#144 #1748); a store to a plain cell is not checked or acted on (#2405 #2668 #601); a constant never changes (#1448).\n\n**Structural fix.** One table, variable -> getter, setter, start value, and always a cell. `$!` first: the cell exists, only `%SPECIAL_VARS` has to name it. **Cost:** small per variable; `$!`, `$1` and `$&` in hot code need the direct accessor kept as an optimization for a plain read. **Proof:** `magic-vars`, variable x (read, store, `local`, `\\`, alias, glob slot), about 50 rows from `%SPECIAL_VARS`.\n\nFirst step: `$!` alone (#144 = #1748), with the read of `$!` in a loop measured before and after.  Related: #674 (English.pm's ties).\n\nWHAT THIS TASK IS: the design note first (which existing copies go, in which order, the bar per step), then batches cut from it.  It fixes nothing by itself; the bugs keep their own tasks and `tools/task-triage.pl --list mechanism:SLUG` lists them.\n",
+   "found_by" : "s553m",
+   "frequency" : "rare",
+   "frequency_reason" : "a design carries no program; the frequency is on each bug",
+   "id" : "7074",
+   "mechanism" : "design",
+   "mechanism_reason" : "the structural fix of magic-variables",
+   "status" : "pending",
+   "subject" : "DESIGN: `magic-variables` -- one table: variable, getter, setter, start value: five representations of a special variable become one table and always a cell; `$!` first, whose cell already exists",
+   "triage" : "tooling",
+   "triage_reason" : "a structural design: it is not itself a bug, the bugs of magic-variables are filed one by one"
+}

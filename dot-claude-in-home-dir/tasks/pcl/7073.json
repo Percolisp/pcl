@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-23",
+   "description" : "FILED s553m (2026-12-23, Opus 5.6 agent, worktree agent-a672524ee948c4e7b).  The reading of the cluster `bareword-resolution` as taken in s553 (docs/mechanism-clusters-s553.md: the code read on main 37a241dd, before s553f; the counts are of that day).\n\nLABEL: loud (a design, no wrong answer of its own)\n\n\n**Why.** Perl asks one question when it meets a word: what is known of this name NOW. PCL asks it in eight places in the compiler, each for its own slot, and in two at run time: `_bareword_callable_here`, `_brace_after_name_is_hash`, `_read_star_slot_bareword`, `_expr_slot_bareword_operand`, `_extract_paren_filehandle`, `print_slot_handle`, `_class_name_bareword`, `_readline_bareword_name_p`, and at run time `p-bareword-value` with `%p-expr-slot-defers-to-sub`. Two things make them disagree:\n- **Shape stands in for knowledge.** `fh_bareword_shape` calls a word a handle because it is in capitals. `_extract_paren_filehandle` (`print(WORD ...)`) asks nothing else, while the paren-less form asks `print_slot_handle`, which also looks at declared terms. Hence #640 #3182 #5701 #6500, one bug with four numbers.\n- **The sub list is not by package.** An unqualified word matches a sub of any package unless the current package records the name itself (the comment in `_bareword_callable_here` says so), and a class word is compared by its last part (#5124 #6628 #7000).\n\n**Structural fix.** One function (word, slot, site) -> call, string, class or handle, with the slot kinds as data beside the builtin table and the known names by package. Capitals decide only when nothing at all is known. **Cost:** medium, parser only; the order of the questions differs per slot, and perl's `*` slot differs between builtins and user subs, so the table comes first. **Proof:** a `barewords` table, what is known of the word x slot. `lib/` emission and the corpus diff show the rest.\n\nFirst step: the `barewords` table, what is known of the word x slot.  Related: #6595 #6594 (the run-time half's cost), #3694 (the parser program).\n\nWHAT THIS TASK IS: the design note first (which existing copies go, in which order, the bar per step), then batches cut from it.  It fixes nothing by itself; the bugs keep their own tasks and `tools/task-triage.pl --list mechanism:SLUG` lists them.\n",
+   "found_by" : "s553m",
+   "frequency" : "rare",
+   "frequency_reason" : "a design carries no program; the frequency is on each bug",
+   "id" : "7073",
+   "mechanism" : "design",
+   "mechanism_reason" : "the structural fix of bareword-resolution",
+   "status" : "pending",
+   "subject" : "DESIGN: `bareword-resolution` -- one function: word x slot x site: eight compile-time and two run-time answers to \"what is this word\" become one function (word, slot, site) with the slots as data",
+   "triage" : "tooling",
+   "triage_reason" : "a structural design: it is not itself a bug, the bugs of bareword-resolution are filed one by one"
+}

@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-23",
+   "description" : "FILED s553m (2026-12-23, Opus 5.6 agent, worktree agent-a672524ee948c4e7b).  The reading of the cluster `tie-dispatch` as taken in s553 (docs/mechanism-clusters-s553.md: the code read on main 37a241dd, before s553f; the counts are of that day).\n\nLABEL: loud (a design, no wrong answer of its own)\n\n(20 open, 5 / 1). FETCH happens inside `unbox`, so its count is the number of times a function happens to look at its operand. `%p-fetch-once` repairs that where someone remembered: `ref`, `reftype`, `refaddr`. The proof is a FETCH-count column per runtime function; the fix is one read at each entry. Three of the five found are a read too many (#5770 #5772 #5773).\n\nREAD FIRST docs/tie-aggregates.md.  WHY / REPLACES / COST / PROOF in the form of the other three: the count is accidental today because the read is inside `unbox`; the fix replaces the hand-placed `%p-fetch-once` calls and the double reads (#963 #3673 #5770 #5772 #5773) by one read into a local at the entry of each function that looks at its operand twice; the cost is a pass over the runtime's functions that take an unevaluated box, with the arithmetic fast paths left as they are (a type test before the read must stay free) and has to be measured by op; the proof is a column `FETCH count` in the `builtins` and `overload` sets, run on a tied operand, perl's number the oracle.\n\nWHAT THIS TASK IS: the design note first (which existing copies go, in which order, the bar per step), then batches cut from it.  It fixes nothing by itself; the bugs keep their own tasks and `tools/task-triage.pl --list mechanism:SLUG` lists them.\n",
+   "found_by" : "s553m",
+   "frequency" : "rare",
+   "frequency_reason" : "a design carries no program; the frequency is on each bug",
+   "id" : "7075",
+   "mechanism" : "design",
+   "mechanism_reason" : "the structural fix of tie-dispatch",
+   "status" : "pending",
+   "subject" : "DESIGN: `tie-dispatch` -- one FETCH at each entry: every runtime function reads a tied operand once, at its entry, and a FETCH-count column proves it",
+   "triage" : "tooling",
+   "triage_reason" : "a structural design: it is not itself a bug, the bugs of tie-dispatch are filed one by one"
+}
