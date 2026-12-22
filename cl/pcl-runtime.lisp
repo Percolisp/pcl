@@ -41098,8 +41098,11 @@ would consume, so it dies naming the stream (rule 12)."
              (let ((nm (if (string= prefix "PL-") (%pcl-uname-to-sub uname) (%p-slot-name prefix uname)))) (or (find-symbol nm pkg) (intern nm pkg)))))
       (cond
         ((string= slot-s "CODE")
+         ;; A sub PCL pre-declared and has not defined yet is no CODE slot --
+         ;; the stash view's one rule (#6724: namespace::clean's snapshot at
+         ;; its import took a sub defined below it, and deleted it).
          (let ((sym (find-sym "PL-")))
-           (when (%p-live-sub-p sym) (make-p-box (fdefinition sym)))))
+           (when (%p-stash-sub-p sym) (make-p-box (fdefinition sym)))))
         ;; A glob's SCALAR slot always EXISTS in perl: `*x{SCALAR}` is a
         ;; reference to the (possibly undef) package scalar, created on
         ;; demand as gv_fetchpv's GV_ADD makes the SV slot -- for a name

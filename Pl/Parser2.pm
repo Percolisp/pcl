@@ -10880,7 +10880,8 @@ sub _forward_global_decls {
     return if $self->{_declared_globals}{$key}++;
     push @decls, _decl_cell($name, $init, undef, @facts);
   };
-  # THE DEAD CELL IS NO GLOB (task #3695).  A name this section let-binds that
+  # THE DEAD CELL IS NO GLOB (task #3695).  A name this section let-binds -- or
+  # the document declares lexical in a sub the v1 seam lowers (#6724) -- that
   # no reference of the document resolves to a package variable of $pkg (the
   # binder's answer, scope-aware -- never this text scan's) is declared all the
   # same (the #291 dead cell above), but `:lexical t` tells the runtime that
@@ -10891,7 +10892,8 @@ sub _forward_global_decls {
   my $lexical_only = sub {
     my ($v) = @_;
     my $bare = $perl_of{$v} // $v;
-    return $bdr && ($seg_lex // {})->{$bare} && !$bdr->names_package_var($pkg, $bare);
+    return $bdr && (($seg_lex // {})->{$bare} || $bdr->declares_lexical(undef, $bare))
+                && !$bdr->names_package_var($pkg, $bare);
   };
   $emit->($_, _fresh_container($_), ($lexical_only->($_) ? (':lexical', 't') : ()))
     for sort keys %seen;

@@ -32,7 +32,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 22;
+plan tests => 23;
 
 sub run_cl {
     my ($code, $form) = @_;    # FORM: Lisp run after the program (a mechanism row)
@@ -390,3 +390,22 @@ PL
         (let ((n (hash-table-count pcl::*pcl-cl-sub-name-table*))) (if (< n 1000) "bounded" n)))
 LISP
     '#6521: 3,000 gensym stash deletes leave no entry in the sub-name memo');
+
+# #6724 (s553e): A SUB DEFINED LATER IS NO CODE SLOT YET.  namespace::clean
+# snapshots, at its import, the stash names whose glob has a CODE slot; the
+# slot of a sub PCL had only pre-declared answered its stub, so a sub whose
+# name was also a VARIABLE of the package (any glob of that name) was taken and
+# deleted at the end of the scope.  And the parameters / lexicals of a signature
+# sub with a DEFAULT are no globs (#3695).  A forward declaration IS a slot.
+# Expected text: live perl 5.40.3.  INVERSE: 620b4bb9 prints `before data`, a
+# dead `->data` and `f data self tmp`.
+is(run_cl(<<'PL'), "snap before fwd\n1 0\nf\nD\n", '#6724: a sub defined later has no CODE slot at BEGIN time; a signature sub\'s names are no globs');
+package Snap; no strict "refs";
+sub import { my $p = caller; my @s = grep { defined *{"${p}::$_"}{CODE} } sort keys %{"${p}::"};
+  print "snap @s\n"; delete ${"${p}::"}{$_} for @s }
+package P; our $data = 1; sub before { 1 } sub fwd;
+BEGIN { Snap->import } sub data { "D" }
+package Q; use feature "signatures"; no warnings; sub f($self, $data = undef) { my $tmp = 1; $data }
+package main; print P->can("data") ? 1 : 0, " ", P->can("before") ? 1 : 0, "\n";
+print join(" ", grep { !/^(?:BEGIN|__ANON__)$/ } sort keys %Q::), "\n", P->data, "\n";
+PL

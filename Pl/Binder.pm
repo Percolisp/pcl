@@ -1064,8 +1064,13 @@ sub names_package_var {
 # promoted cell of another section, `P::$x`): with no package-variable
 # reference (names_package_var) and such a declaration, the cell is that
 # lexical's, no glob (task #3695).
+# Asked with no package: does it declare one anywhere, a signature parameter
+# included (a parameter records no package)?  For a name of a sub the v1 seam
+# lowers whole (a signature with a default), which no section let-binds (#6724).
 sub declares_lexical {
   my ($self, $pkg, $canon) = @_;
+  return (grep { $_->{kind} =~ /\A(?:my|state|param)\z/ } @{ $self->{by_canon}{$canon} || [] }) ? 1 : 0
+    if !defined $pkg;
   my $set = $self->{pkg_lexicals} //= do {
     my %s;
     for my $b (@{ $self->{bindings} }) {
