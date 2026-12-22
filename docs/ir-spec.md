@@ -1412,6 +1412,8 @@ names; an element, `$$r`, `${"name"}`, `my $x` and a ternary are scalar places.
 The argument counts as `ref-taken` for the slot analysis, so a raw `my` slot is
 boxed.  Example: `sub inc (\$) { ${$_[0]}++ } inc($h{n})` is `(pl-inc
 (p-backslash (p-gethash-box %h "n")))`.
+The slots are the CALLEE's: a call that lowers to a core builtin (`CORE::read(...)`,
+or a bare `read(...)` beside a `sub read (*\$$;$)`) obeys the builtin alone.
 
 **String <-> octets under a named encoding: Encode's codec primitives
 (normative, s513i, task #2946).**  `builtin::decode_octets(NAME, OCTETS,
@@ -4498,6 +4500,8 @@ list) make it a list assignment.  A compound assignment, `=~` with a
 substitution, `\` and `++` take the arms as element boxes.  Example:
 `(p-setf (p-if $f (p-aref @a 0) (p-gethash %h "k")) 5)` for `($f ? $a[0] :
 $h{k}) = 5`.
+As the TARGET of `substr` / `vec` / `pos` (an assignment, OP=, `=~`, the
+4-argument call) each element arm is its `-box` accessor.
 
 **A statement MODIFIER's condition is an ordinary expression (normative,
 s548d, task #6152).**  A paren group that opens it is a list like any other

@@ -44,7 +44,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 14;
+plan tests => 15;
 
 sub transpile {
     my ($code) = @_;
@@ -243,3 +243,17 @@ my (@l, %m, $z); print "7 ", join(',', set(@l), set(%m), set($z), set($l[1]), se
 package Foo; my @e = (5); print "8 ", eval('::inc($e[0]); $e[0]'), "\n"; ::inc($e[0]); print "9 @e\n";
 }), "1 2 3 2 01\n2 4 3 7\n3 1,1,1\n4 4\n5 3 1\n6 3\n7 ARRAY,HASH,SCALAR,SCALAR,SCALAR z z z 1 z\n8 6\n9 7\n",
    'a `\\$` / `\\[$@%]` slot passes a reference to any scalar place (#6982)');
+
+# #6982 (s553f): a call that is the core BUILTIN obeys the builtin, not the
+# prototype of a user sub of the same name -- lib/autodie.pm's `read (*\$$;$)`
+# hands CORE::read its buffer.
+is(run_cl(q{package A;
+sub read (*\$$;$) { my $buf = $_[1]; CORE::read($_[0], $$buf, $_[2]) } sub index (\$$) { die } sub lc (\$) { die }
+sub push (\@\@) { die } sub join ($\@) { die } sub chomp (\$) { die }
+sub t { my ($b, %h) = (''); my $text = "one two three"; open my $fh, '<', \$text or die;
+  my $n = CORE::read($fh, $b, 3); print "1 $n [$b]\n"; $n = CORE::read($fh, $h{x}, 4); print "2 $n [$h{x}]\n"; $n = A::read($fh, $h{y}, 2); print "3 $n [$h{y}]\n";
+  my $s = "Hello"; my @a = (1); my @b = (2, 3); print "4 ", index($s, "l"), CORE::lc($s), lc("AB"), "\n"; push(@a, @b); print "5 ", join("-", @a), "\n";
+  my $e = "x\n"; chomp($e); print "6 [$e]\n";
+} t();
+}), "1 3 [one]\n2 4 [ two]\n3 2 [ t]\n4 2helloab\n5 1-2-3\n6 [x]\n",
+   'a sub named as a builtin does not lend the builtin its prototype (#6982)');

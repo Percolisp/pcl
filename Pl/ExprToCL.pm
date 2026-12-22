@@ -2467,6 +2467,14 @@ sub _write_through_form {
   # read-only when EXPR was an element (task #3211).  p-cast-$-box is the
   # same resolver tie/untie/tied use (a symbolic name: the package scalar).
   return ['p-cast-$-box', @rest] if $head eq 'p-cast-$';
+  # A TERNARY is the place its chosen arm is (#6973): `substr($c ? $a[0] :
+  # $h{k}, 0, 1) = "Z"`.  An arm with no such form (a `$` variable is its own
+  # box already) stays as it is; with neither, there is nothing to rewrite.
+  if ($head eq 'p-if' && @rest == 3) {
+    my @arm = map { _write_through_form($_) } @rest[1, 2];
+    return ['p-if', $rest[0], $arm[0] // $rest[1], $arm[1] // $rest[2]]
+      if defined $arm[0] || defined $arm[1];
+  }
   return undef;
 }
 
@@ -3699,7 +3707,11 @@ sub gen_funcall_form {
   # slot context, no reference slot -- and no detector-table entry, since
   # nothing installed later can change how it parses (#3260).  The ONE reading
   # is Pl::PExpr::call_prototype, which the argument CONTEXT asks too (#3859).
-  my $proto = $self->environment
+  # A call that lowers to the core BUILTIN obeys the builtin, never the record
+  # of a user sub of the same name (`sub read (*\$$;$) { CORE::read($_[0],
+  # $$buf, $_[2]) }`, lib/autodie.pm: #6982).
+  my $core_call = !$user_call && Pl::PExpr::Config::is_core_keyword($func_name);
+  my $proto = $self->environment && !$core_call
             ? $self->expr_o->call_prototype($node, $func_name) : undef;
   my @ref_params;
   if ($proto && $proto->{is_proto} && $proto->{params}) {

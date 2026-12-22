@@ -222,4 +222,22 @@ open my $fh, '<', \ "a\n0"; my $n = 0; while (($n ? $h->{d} : $h->{n}) = <$fh>) 
 PL
 is($pcl, $perl, 'a ternary with element arms is an assignment target: the chosen place is stored (#6973)');
 
+# #6973 (s553f): the same ternary as a member of a LIST assignment's left side,
+# and as the TARGET of substr / vec / pos in every write spelling.
+($perl, $pcl) = both('ternary-place-2', <<'PL');
+sub show { print join('|', map { defined $_ ? $_ : 'u' } @_), "\n" }
+for my $c (1, 0) {
+  my (@a, %h); (($c ? $a[0] : $h{k}), my $y) = (5, 6); show("list", $a[0], $h{k}, $y);
+  ($y, ($c ? $a[0] : $h{k})) = (7, 8); show("last", $a[0], $h{k}, $y);
+  @a = ('abc'); %h = (k => 'def'); my $r = { k => 'ghi' };
+  substr(($c ? $a[0] : $h{k}), 0, 1) = "Z"; show("substr=", $a[0], $h{k});
+  show("substr4", substr($c ? $a[0] : $r->{k}, 0, 1, "Y"), $a[0], $r->{k});
+  substr($c ? $a[0] : $h{k}, 1, 1) .= "+"; show("substr.=", $a[0], $h{k});
+  substr($c ? $a[0] : $h{k}, 0, 1) =~ s/./QQ/; show("substr=~", $a[0], $h{k});
+  vec($c ? $a[0] : $h{k}, 0, 8) = 65; show("vec", $a[0], $h{k});
+  pos($c ? $a[0] : $h{k}) = 2; show("pos", pos($a[0]), pos($h{k}));
+}
+PL
+is($pcl, $perl, 'a ternary of elements stores in a list assignment and through substr / vec / pos (#6973)');
+
 done_testing();
