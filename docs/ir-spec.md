@@ -6192,8 +6192,66 @@ var ⇒ plain lexical binding, no localization at all).
   list-taking functions read `%p-builtin-arg-list` / `%test-flat-values`:
   `$self->SUPER::isa(@_)` is `isa($self, 'Foo')`, and fewer than two
   arguments is perl's `Usage: UNIVERSAL::isa(reference, kind)` die.
+  **The call THROUGH A CODE REFERENCE spreads for such a function**
+  (normative, s552h, task #6708): `$f->(LIST)` / `&$f(LIST)` / `&$f;` whose
+  function the RUNTIME defines -- a Lisp lambda list, no p-sub prologue: the
+  TAP layer's `ok` / `is` / `like` ... (`Test::More->can('ok')->(@args)`,
+  Test::Mojo's one spelling), `builtin::`, `utf8::`, a built-in taken as
+  `\&CORE::lc` -- gets perl's flat list: `p-funcall-ref` (`%p-call-code`)
+  spreads an array or hash argument with `p-flatten-args` (each element's own
+  cell; `&$f;` adopts the caller's @_) when the function is no closure (a
+  perl NAMED sub always is) and no perl ANONYMOUS sub (p-anon-sub's name: the
+  string `PKG::__ANON__`, or `(LABELS #:|PKG::__ANON__| ...)`); a reference
+  stays one argument.  A count its lambda list -- for a built-in, perl's
+  prototype -- cannot take dies `Too many arguments for lc` / `Not enough
+  arguments ...`, trappable.  Other spellings that reach such a function
+  without the compiler's spreading (`&Test::More::ok;`, a glob alias) are
+  #6843.
 - PCL always linearizes with C3 (stock Perl defaults to DFS; documented
   divergence — `docs/not-supported.md` §mro).
+- **A method call LOADS NOTHING** (normative, s552h, task #6485).  perl's
+  method call never requires a file: `Getopt::Long->VERSION` with
+  Getopt::Long not loaded is undef, `Cwd->VERSION(3)` dies `Cwd defines
+  neither package nor VERSION--version check failed`, `ModX->can('new')` is
+  false although a ModX.pm is findable, `Foo->bar` dies `Can't locate object
+  method "bar" via package "Foo" (perhaps you forgot to load "Foo"?)`.
+  `p-method-call` used to `require` an unloaded class and retry.  What perl's
+  INTERPRETER defines at start-up exists from the start: `version`'s methods
+  (self-loading stubs over `lib/version.pm`, `%pcl-def-ext-stub` with a
+  `(:require MODULE)` loader; `$INC{"version.pm"}` is then set at the first
+  call: docs/not-supported.md ns-version-core-inc) and `PerlIO::Layer::find`
+  (native: a blessed SCALAR ref for a registered layer, undef otherwise;
+  `find(NAME, 1)` loads `PerlIO/NAME.pm` first; no `PerlIO/Layer.pm` exists,
+  `require PerlIO::Layer` dies as in perl).  The rest of perl's start-up sub
+  table is #6840.
+- **`can` reads a QUALIFIED name the way the method call does** (normative,
+  s552h, task #334): `can("Pkg::name")`, `can("SUPER::name")`,
+  `can("X::SUPER::name")` and `can("CORE::lc")` split with the method call's
+  own reader `%p-split-method-name` and search the SAME order
+  (`%p-qualified-search-order`): `Pkg::name` that class WITH inheritance,
+  `SUPER::` the caller package's parents, `X::SUPER::` X's parents, `CORE::`
+  the built-in (`%p-core-builtin-fn`).  Mojo::DynamicMethods asks
+  `$caller->can('SUPER::can')`.
+- **`next::method` / `next::can` / `maybe::next::method` are perl's mro.pm
+  read in Perl** (normative, s552h, task #6709; `lib/mro.pm` `_nextcan`,
+  generated into `cl/pcl-mro.lisp`): the frames are walked with `caller`,
+  skipping a frame with no sub, `(eval)`, `DB::sub` and any `::__ANON__`
+  name; the SECOND named frame is the running method (the first is the
+  wrapper); its name is looked up in the invocant's C3 linearization AFTER the
+  method's own package.  None found: `next::method` dies `No next::method
+  'NAME' found for CLASS`, `next::can` answers undef, `maybe::next::method`
+  returns the empty list; no frame: `next::method/next::can/maybe::next::method
+  must be used in method context`.  Both dies are located as perl's XS croak
+  is, at the wrapper's statement in mro.pm (perl names ITS mro.pm line 30;
+  PCL lib/mro.pm).  The linearization is KEPT per class (`_c3_cached`) and
+  VALIDATED on use by every class's @ISA list in it (never invalidated: the
+  method cache's rule, docs/method-lookup-eval-s534.md); `mro::get_linear_isa`
+  returns a copy of it.  An anonymous sub that a program renames
+  (`Sub::Util::set_subname`) is the running method only if it is a FRAME
+  (§7.3c); one that reaches `next::method` only through a NAMED sub doing
+  `goto &next::method` finds the enclosing named method instead (#6845,
+  docs/not-supported.md ns-mro).  The cost is a flag: ~5.4 us a call against
+  perl's 0.5 us (task #6844, a native `_nextcan`).
 
 ### 7.3a `->VERSION` compares VERSION OBJECTS, not numbers (normative, s492c, task #1743)
 
@@ -6252,9 +6310,21 @@ line.  Not yet perl's: a call made from a BEGIN / END / CHECK / INIT body or
 an `import` reached by `use` (those bodies write no location: `-` line 0, an
 END body the main program's last line; #5101), and from a sub DEFINED by a
 string eval (the caller's file, #1360).  The compiler marks an anonymous sub
-`:frame` iff its body calls the `caller` builtin or compiles perl at run time
-(`Pl::Parser2::anon_reads_frames`); any other anonymous sub, an `eval`, a
-sort / map / grep block is not a frame.
+`:frame` iff its body calls the `caller` builtin, has a `goto` or compiles
+perl at run time
+(`Pl::Parser2::anon_reads_frames`) -- and, since s552h (#6709), iff it can
+reach `next::method` / `next::can` / `maybe::next::method`, which read the
+running method off the frames: the name in any spelling (a method call, the
+function call, `&` / `\&`, a string naming it) or ANY dynamic method call
+`->$m` / `->${...}`, or ANY call through a code reference (`$c->(...)`,
+`$h{c}(...)`, `&$c`, `&{...}`: the reference may be `\&next::method`, made
+anywhere).  A sub that compiles perl at run time is cloned per
+evaluation (`p-cloned-sub`), and the CLONE is its frame, so
+`Sub::Util::set_subname` names the frame (`*p-clone-of*` gives the clone's
+home package).  Any other anonymous sub, an `eval`, a sort / map / grep
+block is not a frame; what is left for next::method is a renamed anonymous sub
+that reaches it only through a NAMED sub doing `goto &next::method` (#6845,
+docs/not-supported.md ns-mro).
 
 **A loaded file is a FILE frame (normative, s550f, task #2266).**  The load
 behind `require`, `use` (both through `%p-require-run`, @INC hooks included)

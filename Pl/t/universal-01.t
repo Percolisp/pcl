@@ -723,12 +723,13 @@ PL
     # spellings: a dynamic name `->$m` / `->${\ ...}`, `goto &next::method`
     # (perl's own answer is the caller's method there: A::g3(WRONG)), a string
     # eval (the CLONE is the frame: p-cloned-sub), the function call
-    # `next::method($x)`, `->can('next::method')->()`, `&next::method`.
+    # `next::method($x)`, `->can('next::method')->()`, `&next::method`, and a
+    # code reference to next::method made OUTSIDE the body and called in it.
     # Inverse: on the 4e64edf6 base every call dies (no next::method).
     my $prog = <<'PL';
 use mro; use Sub::Util ();
 package A; sub new { bless {}, shift }
-for my $i (1 .. 7) { no strict 'refs'; *{"A::h$i"} = sub { "A::h$i" }; *{"A::g$i"} = sub { "A::g$i(WRONG)" } }
+for my $i (1 .. 9) { no strict 'refs'; *{"A::h$i"} = sub { "A::h$i" }; *{"A::g$i"} = sub { "A::g$i(WRONG)" } }
 package B; our @ISA = ('A');
 my $m = "next::method";
 *B::h1 = Sub::Util::set_subname("B::h1", sub { "B>" . $_[0]->$m });
@@ -738,15 +739,18 @@ my $m = "next::method";
 *B::h5 = Sub::Util::set_subname("B::h5", sub { "B>" . next::method($_[0]) });
 *B::h6 = Sub::Util::set_subname("B::h6", sub { "B>" . $_[0]->can('next::method')->($_[0]) });
 *B::h7 = Sub::Util::set_subname("B::h7", sub { "B>" . &next::method });
-for my $i (1 .. 7) { no strict 'refs'; my $h = "h$i"; *{"B::g$i"} = Sub::Util::set_subname("B::g$i", sub { $_[0]->$h }) }
+my $nm = \&next::method; my $nc = UNIVERSAL::can("next", "method");
+*B::h8 = Sub::Util::set_subname("B::h8", sub { "B>" . $nm->($_[0]) });
+*B::h9 = Sub::Util::set_subname("B::h9", sub { "B>" . &$nc($_[0]) });
+for my $i (1 .. 9) { no strict 'refs'; my $h = "h$i"; *{"B::g$i"} = Sub::Util::set_subname("B::g$i", sub { $_[0]->$h }) }
 package B; sub g1n { $_[0]->h1 }
 package main;
 my $o = B->new;
 sub clean { my $e = shift; $e =~ s/ at \S*?([^\/\s]+) line \d+\.\n\z/ at $1/; $e }
-for my $i (1 .. 7) { my $r = eval { my $g = "g$i"; $o->$g }; print "$i via renamed g: ", (defined $r ? $r : "died[" . clean($@) . "]"), "\n" }
+for my $i (1 .. 9) { my $r = eval { my $g = "g$i"; $o->$g }; print "$i via renamed g: ", (defined $r ? $r : "died[" . clean($@) . "]"), "\n" }
 my $r = eval { $o->g1n }; print "1 via named g1n: ", (defined $r ? $r : "died[" . clean($@) . "]"), "\n";
-for my $i (1 .. 7) { my $h = "h$i"; my $r = eval { $o->$h }; print "$i direct: ", (defined $r ? $r : "died[" . clean($@) . "]"), "\n" }
+for my $i (1 .. 9) { my $h = "h$i"; my $r = eval { $o->$h }; print "$i direct: ", (defined $r ? $r : "died[" . clean($@) . "]"), "\n" }
 PL
     is(run_cl($prog), run_perl($prog),
-       '#6709: a renamed anonymous sub is a frame for every spelling that reaches next::method (->$m, ->${\...}, goto, string eval, a function call, can, &) -- never the caller\'s method (perl oracle)');
+       '#6709: a renamed anonymous sub is a frame for every spelling that reaches next::method (->$m, ->${\...}, goto, string eval, a function call, can, &, a code reference made outside) -- never the caller\'s method (perl oracle)');
 }

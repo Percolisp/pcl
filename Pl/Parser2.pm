@@ -15357,10 +15357,16 @@ sub _anon_sub_named {
 # function call `next::method($self)', `&next::method' / `\&next::method',
 # the name as a STRING (`->can('next::method')', `my $m = "next::method"'),
 # and -- the name is then unknown here -- every DYNAMIC method call `->$m' /
-# `->${ \ ... }'.  27 of Mojolicious' 408 anonymous subs make one (s552h
-# census), none of lib/'s 51; each pays the frame's +3.5 ns a call.  What is
-# left is a code reference to next::method made OUTSIDE the body and called
-# inside it (`$c->($self)'): docs/not-supported.md ns-mro.
+# `->${ \ ... }', and every call through a CODE REFERENCE (`$c->(...)',
+# `$h{c}(...)', `&$c', `&{...}'): a reference to next::method can be made
+# anywhere (`my $nm = \&next::method' at file scope) and called in a renamed
+# body.  The s552h census: 28 of Mojolicious' 408 anonymous subs had a frame,
+# the code-reference rule adds 14; over the 174 CPAN-D distributions 1,004 of
+# 21,718, adding 486 (2.2 %); each pays the frame's +3.5 ns a call.  What is
+# left is a NAMED sub that the renamed body calls and that does
+# `goto &next::method' (the goto replaces the named frame, and the renamed
+# body is not one): docs/not-supported.md ns-mro, the ns-caller-fidelity
+# residue.
 my %FRAME_WORD   = map { $_ => 1 } qw(caller CORE::caller goto CORE::goto);
 my %FRAME_METHOD = map { $_ => 1 } qw(next::method next::can maybe::next::method);
 my $FRAME_METHOD_RE = qr/\b(?:maybe::)?next::(?:method|can)\b/;
@@ -15368,6 +15374,12 @@ sub anon_reads_frames {
   my ($block) = @_;
   my $calls = $block->find(sub {
     my $e = $_[1];
+    if ($e->isa('PPI::Structure::List')) {          # `$c->(...)', `$h{c}(...)'
+      my $p = $e->sprevious_sibling;
+      return ($p && (($p->isa('PPI::Token::Operator') && $p->content eq '->')
+                     || $p->isa('PPI::Structure::Subscript'))) ? 1 : '';
+    }
+    return 1 if $e->isa('PPI::Token::Cast') && $e->content eq '&';   # `&$c', `&{...}'
     if ($e->isa('PPI::Token::Operator') && $e->content eq '->') {
       my $n = $e->snext_sibling;
       return ($n && (($n->isa('PPI::Token::Symbol') && $n->content =~ /\A\$/)

@@ -4114,11 +4114,19 @@ next-method family exactly as perl's `mro.pm` lays it out: `next::method`,
 `next::can` and `maybe::next::method` over `mro::_nextcan`, which finds the
 RUNNING method from `caller` (an anonymous frame, `(eval)` and `DB::sub`
 skipped; a `Sub::Util::set_subname`'d anonymous sub is a frame of its own --
-the compiler gives an anonymous sub that names one of the three a call frame,
-`anon_reads_frames`) and answers the next method after its package in the
-invocant's C3 linearization; none found dies `No next::method 'NAME' found for
-CLASS` (`maybe::` answers the empty list).  One difference there: the die names
-`lib/mro.pm`'s line, where perl's (an XS croak) names the caller's.  STILL NOT
+the compiler gives an anonymous sub a call frame when its body can reach one
+of the three: the name in any spelling, a dynamic method call `->$m`, a call
+through a code reference, `goto`, a string eval; `anon_reads_frames`) and
+answers the next method after its package in the invocant's C3 linearization
+(kept per class, validated by the @ISA lists); none found dies `No
+next::method 'NAME' found for CLASS` (`maybe::` answers the empty list),
+located as perl's is: at the wrapper's statement in mro.pm (perl: its own
+mro.pm, line 30; PCL: lib/mro.pm).  ONE shape is not perl's: a renamed
+anonymous sub that reaches next::method only through a NAMED sub doing
+`goto &next::method` (the goto replaces the named sub's frame and the renamed
+body has none): the walk finds the method that called the renamed sub -- the
+ns-caller-fidelity residue.  Its cost is a flag (about 5.4 us a call against
+perl's 0.5 us; task #6844).  STILL NOT
 emulated: DFS ordering, `set_mro` / `get_mro` (`get_mro` answers `c3`,
 `set_mro` does nothing), `get_isarev` (answers `[]`).  Full design + tiers:
 `docs/mro-plan.md`.
