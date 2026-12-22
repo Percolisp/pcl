@@ -530,7 +530,7 @@ of every entry (what it found, what it ruled) is in
 - `supported-subset.md` — THE FROZEN TARGET (USER s543; a draft): what PCL promises, IN / OUT, the exit
   criteria, the triage rule.  A brief names IN tasks only; read it before writing one.
 - `rosetta-plan.md` — THE SAMPLES BY KIND: the corpus, the census -> causes -> fix batches, kind 2 (8), kind 3 (9), kind 4 (10).  Read it before a sample brief.
-- `method-review-s545.md`, `method-review-s550.md` — HOW WE WORK (USER s545): bugs come by KIND of program; sample, census, fix the head; s550: where it stops.  Read before planning.
+- `method-review-s545.md`, `-s550.md`, `-s553.md` — HOW WE WORK (USER s545): bugs come by KIND of program; sample, census, fix the head; s550: where it stops.  Read before planning.
 - `not-supported.md` — deliberate non-support (stable `ns-` ids).
 - `local-known-differences.md` — `local`: nine rare differing forms by example; LISTED, not ported (USER s544).
 - `where-we-are-s553.md` — IS THE PROJECT REACHABLE (#6880): five answers with numbers, the XS wall, the options.

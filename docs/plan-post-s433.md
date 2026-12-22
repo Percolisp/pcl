@@ -452,6 +452,32 @@ nothing rows-shaped.
 
 ## 4. USER decisions open
 
+**THE ONE LIST (kept from s553 on: `docs/method-review-s553.md` section 6).**  One line each: the question, the
+reviewing session's default (what happens if nothing is said), what waits on it.  Newest first.  A line leaves when it
+is answered; the ruling goes to `docs/DECIDED.md`.  Nothing here blocks the batches in flight.
+
+| # | the question | default | what waits |
+|---|---|---|---|
+| 1 | **Where we are, D1 .. D8** (`docs/where-we-are-s553.md` "The decisions for the owner"): the promise's wording (scripts and pure-Perl distributions with a pure or shimmed closure; XS stated as out); what "expect" means (85 % on the first run of an unread draw); the XS wall (measure the twins route next); the steering number (first runs of fresh draws, EVERYDAY a guard); the speed claim and the method cache (#4523 .. #4525); the intermediate code (the text seam after exit criterion 1); a second target (not now); stopping (continue) | the first choice of each line there | the README's and `docs/supported-subset.md`'s wording; the next kind after CPAN-D; one batch (D3), one batch (D5) |
+| 2 | **The code generator's small scaling fixes as one batch** (s553c: #6785 `keys` counted, #6782 self-append, #6720 block lowering as a loop, #6593 `sb-c::*reoptimize-limit*`, #6762 (i) the fasl build's retention) | NOT launched without a word (the s552 ruling: the code generator is decided with the owner) | the batch; its brief is drafted |
+| 3 | **The one giant top-level form (#6760)**: lifted chunks of 25 statements (`docs/scaling-review-s552.md` 5.3, choice C') | wait | 300 statements at 583 MB; Perl::Tidy-sized files |
+| 4 | **#6725**: the storage-making arm laid out inline since #6704 (code size against a branch) | leave as merged | nothing |
+| 5 | **Exit criterion 3's wording** (`docs/soak-test.md`: the five points on the server's second hour) and that it stays OPEN until #6786 and #6791 merge (s553a), which the soak could not see | accept the five points; open until s553a | criterion 3 |
+| 6 | **A cache build that fails is silent (#6722)**: say once why a run is slow, and where? | say it once on STDERR | a small batch |
+| 7 | **The exit build need not be waited for (#6723)**: return the prompt when the program ends | keep waiting (the second run's meaning is unchanged) | nothing |
+| 8 | **CI has no macOS leg (#2196)**, which the portability rule asks for before a platform-touching change ships | add it with the next such change | #6701's macOS half is unproven |
+| 9 | **PPI upstream**: the maintainer ports our fixes one pull request at a time; a re-vendor after his ports changes the dependency list | no rebase batch until his ports are in; the owner is told before the dependency list changes | #459 |
+| 10 | **The README proposal (#5807)**: `README-proposed.md` (untracked) waits to be read | nothing replaces the README unread | the README; D1's wording belongs in it |
+| 11 | **`$^X` is real perl and PCL's `lib/` is on `@INC` (#6308)**: which gives way | in the task | a child perl that loads PCL's shims dies |
+| 12 | **s550b's cost flag**, and the cost-flag list as a whole (`docs/claude-md/REFERENCE.md` "The cost flags") | kept, by the s536 rule | the real-program benchmark (#4621) |
+| 13 | **`:lvalue` subs (#930)** and **integral floats as integers (#6200)**: IN or OUT | OUT until asked | 13 YAML-PP board rows (#6200) |
+| 14 | **The proposed-OUT families and the model questions** (37 tasks: glob surgery and identity, arylen magic, the dualvar false, `:crlf`, scope-exit `DESTROY`, `caller` residue ...): `tools/task-triage.pl --list decision` | OUT and listed, as proposed in each | nothing in flight |
+| 15 | **From the first method review** (`docs/method-review-s545.md` 9, items 4 .. 7): the companion quick at every code merge, the lighter per-batch bars, the tools, sample B | running on the defaults since s545 | nothing |
+
+The second method review's three decisions (`docs/method-review-s550.md` 8) are folded into line 1 (its D1, D2 and D4).
+
+### 4-old. The state of this section at s433 .. s440 (history)
+
 None new.  Standing: the push week (2026-08-24, USER executes); the tag
 after the first green CI run (DECIDED s425); indirect object MAYBE LATER
 (USER s425).
