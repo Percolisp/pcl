@@ -797,13 +797,17 @@ sub read_baseline {
 
 # The sha of the tree being measured and whether it is dirty.  scratch/ is an
 # agent's notebook, never an input to a run, so an untracked scratch/ does not
-# make a tree dirty; anything else does.  Outside a checkout the answer is
-# ('unknown', 0) — an installed tree has no git, and that is not a defect.
+# make a tree dirty; neither does the task store or the memory notes
+# (dot-claude-in-home-dir/: records that agents write at any moment, never an
+# input to a run -- #6587, s553: with five agents filing tasks a recorded run
+# lost its history row twice in one merge); anything else does.  Outside a
+# checkout the answer is ('unknown', 0) — an installed tree has no git, and
+# that is not a defect.
 sub git_state {
     my $out = qx{git -C "$ROOT" rev-parse --short HEAD 2>/dev/null};
     return ('unknown', 0) if $? != 0 || $out !~ /(\S+)/;
     my $sha = $1;
-    my @dirty = grep { /\S/ && !m{^\?\? scratch/} } split /\n/, qx{git -C "$ROOT" status --porcelain 2>/dev/null};
+    my @dirty = grep { /\S/ && !m{^\?\? scratch/} && !m{^.. "?dot-claude-in-home-dir/} } split /\n/, qx{git -C "$ROOT" status --porcelain 2>/dev/null};
     return ($sha, scalar @dirty);
 }
 

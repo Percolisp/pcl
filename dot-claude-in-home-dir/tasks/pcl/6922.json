@@ -1,0 +1,15 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-22",
+   "description" : "FOUND s553b (2026-12-22, claude-opus-5-6) by member 6's probe table; PRE-EXISTING on 51f0cc23 (base and tree agree).  A numeric LITERAL of that size is right.\n\n    print \"99999999999999999999\" * 1, \"\\n\";                  # perl 1e+20                  PCL 99999999999999999999\n    print 0 + \"18446744073709551616\", \"\\n\";                  # perl 1.84467440737096e+19   PCL 18446744073709551616\n    my $x = \"123456789012345678901234567890\"; print $x + 1, \"\\n\";   # perl 1.23456789012346e+29   PCL 123456789012345678901234567891\n\nWHERE TO LOOK (not measured): parse-perl-number's integer arm (to-number of a string) has no UV bound; perl's grok_number says \"greater than UV max\" and takes the NV.  Take it with #2110.\n",
+   "found_by" : "neighbour probe",
+   "frequency" : "rare",
+   "frequency_reason" : "a string of 20 or more digits used as a NUMBER; perl itself loses the digits there, so a program that means them uses Math::BigInt",
+   "id" : "6922",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a STRING of digits past the UV range numifies to an exact BIGNUM where perl gives an NV -- `\"99999999999999999999\" * 1` prints 99999999999999999999, perl 1e+20 (the string twin of #2110)",
+   "triage" : "in",
+   "triage_reason" : "core numeric semantics, no message"
+}

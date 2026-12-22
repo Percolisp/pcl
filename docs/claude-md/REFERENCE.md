@@ -322,6 +322,7 @@ PCL_TAP_DIAG=stdout <any runner>  # (#6140, s548c) the TAP layer writes `diag`, 
                                   # tools/sweep-perl-tests.pl, tools/run-perl-suite.pl, tools/run-dist-t.pl (the board).
                                   # Not set by ./pcl, everyday-smoke, rosetta-corpus, ir-conform.  A typo dies naming the values.
 PCL_GC_LOG=FILE <any runner>      # (#6520, s551c) the program's runtime appends ONE TSV row per garbage collection to FILE
+PCL_TLS_LIMIT=N <any runner>      # (#6704, s552e) SBCL's `--tls-limit` (default 8192 thread-local slots; a program past it dies with one line, ns-tls-slots)
                                   # (t_s gcs pause_ms cpu_ms gen consed_bytes dynamic_bytes; a block per process headed
                                   # `# pcl-gc-log pid=N`, a `# summary` line at exit: rows, collections, total / max / p99
                                   # pause).  Unset or empty = OFF: no hook installed, nothing paid.  Read at the runtime's load
@@ -684,6 +685,8 @@ The measurement behind each line is in `docs/session-log.md` at that batch's mer
 - s552b: a `for (A..B)` topic loop whose body calls code binds `$_` boxed, not raw -- a method named like an allowlisted builtin +14.2 %, a call inside an interpolation +8.7 %, a readline +8.8 % an iteration (#6641, #6660; a readline can call a tied READLINE, so it stays refused).
 - s552c: a no-strict bareword the compiler cannot place, in a value position, asks the image at every evaluation -- `(..., foo)` +67 %, `$x . foo` +91 % an iteration (one `p-bareword-value` ~220 ns, a string literal ~4.5 ns; #6594, one design with #6595).
 - s552c: a `?:` arm / `&&` `||` right side holding a list, in LIST context, is flattened -- `scalar(f($c ? (@a, @b) : ()))` +20 %, `for ($c ? (@a, @b) : ())` +16 %, `f($c && (@a, 4))` +19 % (the values are perl's now; #6680).
+- s552e (#6704) member 4: the first run's peak memory gains the forked exit-build worker's dirty pages (+38 MB a 400-sub program, +39 MB Moo); wall unchanged within 1 s.
+- s552e (#6704) member 1: a loop placed after a package-aggregate assignment moves +-10-20 % with where it lands -- the slot-free cell test lays the storage-making arm INLINE (bench-exec: feread3 +10 %, listcopy +6 %; feread -16 %, feread2 -12 %; a padded base stays at the base); per iteration the tree executes fewer instructions; the lever is #6725 (the arm out of line), the owner's decision.
 
 ## Key Files to Read: the Semantic Deep-Dives
 

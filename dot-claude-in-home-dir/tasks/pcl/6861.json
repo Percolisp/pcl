@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-22",
+   "description" : "FILED s552i (2026-12-22, Opus agent) while probing #6842's eleven modules.  LOUD.\n  use Test2::IPC; print \"ok\\n\";                      perl: ok     PCL (base 51f0cc23 too): ok, then `IPC Fatal Error: File for hub '...' does not exist` from Test2::Hub::DESTROY at exit\n  no Test2::IPC; use Test::More; ok 1; done_testing; perl: 1 row  PCL s552i: `Could not find context at depth 1 at Test2/API.pm line 425` (the base IGNORED the `no` and ran)\nCAUSE of the second (read, probed): Test2/IPC.pm has `INIT { context()->release() unless test2_in_preload() }`; context() asks caller(1), and a call made from an INIT body has no caller frame under PCL (docs/not-supported.md, the BEGIN / END / CHECK / INIT entry, #5101; p5: `INIT { f() } sub f { print((caller(1))[3]) }` prints main::INIT).\nCAUSE of the first (not reduced): DESTROY runs at exit only (ns-destroy-gc), after the driver removed its directory.\n",
+   "found_by" : "s552i",
+   "frequency" : "rare",
+   "frequency_reason" : "two test files of Test-Simple itself in the corpora (disable_ipc_a.t, disable_ipc_d.t); no program",
+   "id" : "6861",
+   "status" : "pending",
+   "subject" : "LOUD (rare): perl's Test2::IPC does not run on PCL -- `no Test2::IPC` dies in its INIT block (caller(1) from an INIT body is empty), `use Test2::IPC` ends with an IPC error from a hub DESTROY at exit",
+   "triage" : "in",
+   "triage_reason" : "a core module"
+}
