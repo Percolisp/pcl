@@ -384,3 +384,25 @@
   (`->@* -1`), #6999 (`not` in a ternary arm), #7000 (`A::B->new` with a `sub B` in the file), #7001 (a handle
   qualified with two package parts); the `:via` layer LISTED (#6980).  Too many for one batch: two of five.
   Not launched now: eight agents on five slots, and every further `Pl/` batch deepens the train's rebases.
+
+## 00:42 -- the session instruments: the owner's go; s553m and s553t LAUNCHED
+
+- The owner asked for periodic reviews and analysis that happen by themselves (a quadratic cost caught; the reason
+  behind hundreds of small bugs fixed, not the hundreds).  My answer = four instruments
+  (`docs/method-review-s553.md` section 9); the owner's correction: they run INSIDE a session (no timer, no
+  workflow, no cloud agent); then the go.
+- **s553m LAUNCHED** (Opus; agent `a672524ee948c4e7b`; brief `s553/s553m-prompt.md`; IDs 7070-7089): a
+  `mechanism` field on every task.  TWO STAGES: stage 1 writes no task -- the vocabulary
+  (`docs/task-mechanisms.md`), a side classification, the cluster table and its READING -- and stops with
+  `VOCABULARY-READY`; I ACCEPT OR CHANGE THE VOCABULARY, then stage 2 (the field, `task-triage.pl
+  --mechanisms`, the guard, the rule text for COMMON.md and the task-store README, which I put in).
+- **s553t LAUNCHED** (Opus; agent `acb8000bb4be7843a`; brief `s553/s553t-prompt.md`; IDs 7090-7149): the tables
+  kept as generators on `tools/closed-set/` -- five new tables (places, hash-readers, decl-sites, list-items,
+  proto-args), a batched run mode proved equal to the per-cell one, `tools/closed-set/run-all` with the line
+  `CLOSED-SETS: N of M`, a history, EMPTY ROWS as one finding each.  When the train has merged I send it
+  "main is now <sha>, re-take the baselines" (the train fixes cells under it).
+- STILL TO WRITE (after those two report; small): **the review calendar** (one file of standing reviews with
+  data triggers, a tool that prints what is due, a guard) and the session-start protocol's two new steps; then
+  the derived scaling axes after s553p.
+- Ten agents: s552h, s552i, s553a, s553b, s553e, s553f, s553c (the train), s553p (the study, Fable), s553m, s553t.
+  The two new ones need almost no heavy slot (s553m one gate at its end).
