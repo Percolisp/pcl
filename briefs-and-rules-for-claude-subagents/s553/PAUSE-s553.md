@@ -215,3 +215,18 @@
   was judged.  THE RUN ORDER comes after s553d's run; its census is to carry an "own code" column (does an admitted
   file load a module of the distribution), so that the number can be read on the 59 as well as on the 100.
   So far 206,701 tokens, 43 tool calls, 18 minutes (two stops for rulings).
+
+## 21:08 -- exclusive legs chained and starved s552h; stopped by message
+
+- Since 20:33 five exclusive legs of TWO batches ran back to back (s553b bench3, bench6, s553a bench, s553b ctl,
+  s553a soakB), each queued while another ran: a bounded leg cannot start while one is queued, so **s552h's warm-up
+  waited from 20:45** -- the batch whose merge the others wait for.  Told s553a (finish the soak pair, then none) and
+  s553b (none) to queue no exclusive leg until "exclusive legs are open again".
+- THE QUEUE'S RULE TO CHANGE (not tonight, mid-flight): an exclusive leg should not pass a bounded leg that was
+  queued before it.  As it is, "near its end, back to back" in every brief adds up to a chain when three batches end
+  together.  For the next session: either that order rule in `heavy.sh`, or exclusive legs only on the reviewing
+  session's word (as s553d and s553x already have it).
+- **s553b member 6 (#6781) STAYS** (ruled): the bench cannot resolve 1 % on `anoncall` (the same pair: -9.9 % then
+  -1.5 %; a control core that never calls the new function: -6.3 %; the function is called 0 times in those rows;
+  the leave site is 73 instructions both ways).  The 1 % bar reads "no loss that survives a control".  Open from its
+  member 3: `ovlbool` -4.8 %, `json-rt` -3.4 %, to a control.
