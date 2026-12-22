@@ -347,3 +347,20 @@
   a sub ARGUMENT is not aliased through `$_[0]` (plain elements and a ternary of scalars are); the same on main.
   Ruled: fix it in member 2 if the place mechanism serves the argument lowering, else file it rare.
 - Nine agents: s552h, s552i, s553a, s553b, s553e (the train), s553f, s553c (after it), s553x (census), s553p.
+
+## 00:21 -- the queue starved a gate for 60 minutes: heavy.sh takes bounded legs IN ORDER now
+
+- s553x's full gate waited 60 minutes for a slot and gave up (rc 75): nine batches on five slots, and a free slot
+  went to whichever waiter polled first.  **heavy.sh (installed 00:20): each bounded waiter holds a ticket
+  `HEAVY.wait.<epoch ns>.<pid>`; only the oldest live ticket may try for a slot; a dead waiter's ticket is removed;
+  the wait limit is three hours (was one).**  Tested in a scratch `HEAVY_DIR` (five running, one waiter killed,
+  four waiters started in their order; no ticket left).  The earlier script is `heavy.sh.five-slot-unordered-s553`.
+  Waiters of the old script (queued before 00:20) have no ticket and still race until they drain.
+  STILL OPEN for the next session: an exclusive leg passes bounded legs queued before it.
+- s553x: told to drop its second gate (the train rule: the gate passed before the rebase onto s553d's tools merge;
+  I run the tool tests and the strict guards at the merge) and to send its final report.
+- s553b: everything green on `27d02052` except PWC-A 454 of 472 (six new timeouts at load 10-12); it re-runs the
+  six alone, twice, base and tree, before TRAIN-READY.  The price of a full box: a sample run beside four legs
+  times out.
+- s553f: the ternary-as-argument line fixed (`697937fb`, guard `proto-alias-01.t` 14); it caught its own `\%`
+  slot slowdown in the corpus-diff; three CPAN-R2 distributions' rows have left the causes table.
