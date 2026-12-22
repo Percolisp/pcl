@@ -1196,7 +1196,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 
 # UNCLASSIFIED
 
-## UNCLASSIFIED (19)
+## UNCLASSIFIED (20)
 
 *No ir-spec §10 row and no note.*
 
@@ -1216,6 +1216,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-ensure-class` | macro | `(name)` | — | — | — | — | — | — | — |
 | `p-eof-argv` | function | `nil` | — | — | — | — | — | — | — |
 | `p-import-builtins` | function | `(&rest names)` | — | — | — | — | — | — | — |
+| `p-note-lowered-use` | function | `(&rest module-names)` | — | — | — | — | — | — | — |
 | `p-scope-close` | macro | `((&rest handles) &body body)` | — | — | — | — | — | — | — |
 | `p-symref-site` | macro | `nil` | insensitive | none | none | no | no | no | none |
 | `p-unimport-builtins` | function | `(&rest names)` | — | — | — | — | — | — | — |

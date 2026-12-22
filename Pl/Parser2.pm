@@ -3359,7 +3359,28 @@ sub parse {
   # #2610: the detector table, right after the leading (in-package :pcl) --
   # consumers of an emission read that line first.
   if (my $detect = $self->_detect_table_form) { splice @out, 1, 0, $detect }
+  if (my $lowered = _lowered_use_form($doc))  { splice @out, 1, 0, $lowered }
   return join("\n", @out);
+}
+
+# The pragmas whose `use` line the compiler lowers ITSELF, loading no file
+# (Pl::Parser::_process_use_base / _process_use_vars / _process_use_constant).
+# perl loads base.pm there, so `base->import(...)` / `constant->import(X => 1)`
+# later in the program calls a real sub.  A method call loads nothing (#6485),
+# so the unit SAYS which of them it used, and the runtime loads the file at the
+# first method call that names it (p-note-lowered-use; ir-spec 7.3).  One form
+# per unit, only in a unit that has such a line.
+my %LOWERED_USE = map { $_ => 1 } qw(base parent vars constant);
+sub _lowered_use_form {
+  my ($doc) = @_;
+  my %m;
+  for my $u (Pl::Parser::use_statements_of($doc)) {
+    my $st = $u->[0];
+    my $m  = $st->module // next;
+    $m{$m} = 1 if $LOWERED_USE{$m} && ($st->type // '') eq 'use';
+  }
+  return undef if !%m;
+  return '(pcl::p-eval-always (pcl::p-note-lowered-use ' . join(' ', map { qq{"$_"} } sort keys %m) . '))';
 }
 
 # #1688: the [group, entry] index of a module unit's LAST run-time statement
@@ -10514,6 +10535,7 @@ sub _assemble_eval_mode {
     for @{ $doc->find('PPI::Statement::Package') || [] };
   $pre{$_} = 1 for @{ $self->environment->get_undeclared_packages() };
   delete @pre{qw(main pcl)};
+  push @head, grep { defined } _lowered_use_form($doc);
   push @head, map { "(pcl:p-defpackage " . $fb->_cl_pkg_designator($_) . ")" }
               sort keys %pre;
   push @head, @{ $sec->{decls} };

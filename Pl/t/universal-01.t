@@ -159,7 +159,7 @@ print "8 $o ", ($o + 1), " ", ($o->can("nope") ? "T" : "F"), "\n";
 print "9 ", ($c->can("hi") ? "inh" : "no"), ($c->can("bye") ? "own" : "no"),
             ($c->can("isa") ? "uni" : "no"), ($c->can("can") ? "can" : "no"), "\n";
 my @has = grep { $c->can($_) } qw(hi bye nope isa);
-print "10 ", scalar(@has), " @has\n";
+use vars '$vq'; print "10 ", scalar(@has), " @has\n";
 my %h = (a => $c->can("nope"), b => $c->can("hi"));
 print "11 ", (exists $h{a} ? "k" : "-"), (defined $h{a} ? "d" : "u"), (defined $h{b} ? "d" : "u"), "\n";
 my ($x, $y) = ($c->can("nope"), 7);
@@ -642,6 +642,9 @@ PL
     # start-up stays callable without a `use`: version's methods (universal.c),
     # PerlIO::Layer->find (perlio.c).  And `require constant` loads
     # constant.pm (it used to emit nothing, hidden by the auto-require).
+    # Lines 10-11: a module the program DID `use` but whose line the compiler
+    # lowers without loading the file (parent, base, vars) is loaded at the first
+    # method call that names it (p-note-lowered-use).
     # Inverse: on the 4e64edf6 base lines 1, 2, 5 and 8 differ.
     my $prog = <<'PL';
 my $v = Getopt::Long->VERSION;
@@ -657,6 +660,10 @@ print "6 $vo ", ($vo > version->parse("1.2") ? "gt" : "le"), " ", version->decla
 print "7 ", (PerlIO::Layer->find("perlio") ? "yes" : "no"), " ", (defined(PerlIO::Layer->find("nosuch")) ? "def" : "undef"), "\n";
 BEGIN { require constant; print "8 ", ($INC{"constant.pm"} ? "inc" : "noinc"), " ", (defined &constant::import ? "import" : "none"), "\n"; constant->import(TWO => 2) }
 print "9 ", TWO, "\n";
+{ package PA; sub pa { 1 } package PB; sub pb { 1 } package PC; use parent -norequire, 'PA'; BEGIN { parent->import('-norequire', 'PB') } }
+use vars '$vq'; print "10 ", (PC->can('pb') ? "can" : "cannot"), " ", (vars->can('import') ? "vars" : "no"), "\n";
+eval q{package PD; use base 'PA'; base->import('PB'); 1} or print $@;
+print "11 ", (PD->can('pb') ? "can" : "cannot"), " ", (base->can('import') ? "base" : "no"), "\n";
 PL
     is(run_cl($prog), run_perl($prog),
        '#6485: a method call loads nothing -- an unloaded class answers VERSION undef, VERSION(N) dies "defines neither package nor VERSION", can() false, a method dies "perhaps you forgot to load"; version->new / PerlIO::Layer->find exist at start-up; require constant loads constant.pm (perl oracle)');

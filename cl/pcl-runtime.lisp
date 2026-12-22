@@ -409,7 +409,7 @@
    #:p-defpackage #:p-defclass #:p-ensure-class #:p-sub #:p-sub-frame #:p-match-scope #:p-cloned-sub #:p-anon-sub #:p-args-body #:p-raw-params #:p-declare-sub
    ;; eval-when wrappers (named for readability in generated CL)
    #:p-eval-always #:p-BEGIN #:p-CHECK #:p-use-constant #:p-amp-call #:p-amp-spread
-   #:p-detect-table #:p-detect-at #:p-detect-end #:p-detect-declare
+   #:p-detect-table #:p-detect-at #:p-detect-end #:p-detect-declare #:p-note-lowered-use
    ;; Assignment forms (distinct from p-setf for clarity)
    #:p-scalar-= #:p-array-= #:p-hash-= #:p-list-= #:p-array-fill #:p-hash-fill
    ;; Lexical 'my' variable assignment (no auto-declare side-effect)
@@ -44543,6 +44543,20 @@ would consume, so it dies naming the stream (rule 12)."
     (and fn (fboundp fn) (not (macro-function fn)) (not (special-operator-p fn))
          (symbol-function fn))))
 
+(defvar *p-lowered-uses* (make-hash-table :test 'equal)
+  "The modules a unit USED whose `use` the compiler lowered without loading the
+   file (base, parent, vars, constant: Pl::Parser2::_lowered_use_form names
+   them; no name is known here).")
+
+(defun p-note-lowered-use (&rest module-names)
+  "Record that this unit `use`s MODULE-NAMES, whose files the compiler did not
+   load (#6485, s552h).  perl has loaded them, so a later
+   `constant->import(X => 1)` calls a real sub: the first method call on such a
+   name loads the file (p-method-call).  %INC is not touched: a later
+   `require` must still load."
+  (dolist (m module-names nil)
+    (setf (gethash m *p-lowered-uses*) t)))
+
 (defun p-method-call (obj method &rest args)
   "Perl method call - looks up p-METHOD function in object's package and walks MRO for inheritance"
   ;; Method argument lists flatten like any Perl call: $o->m(@a, %h) spreads its
@@ -44647,19 +44661,25 @@ would consume, so it dies naming the stream (rule 12)."
     ;; name string resolved again inside the handle class's method would name
     ;; that package's glob (task #1423's one rule: an unqualified name is the
     ;; package in effect), not the caller's handle.
-    (when (and (null (%pcl-find-package class-name))
-               (%p-resolve-fh class-name))
-      (%p-ensure-handle-class)
-      (setf resolved-obj (p-backslash (p-dynamic-typeglob class-name))
-            class-name +p-handle-class+
-            raw-class  +p-handle-class+
-            own-missed nil))
+    (when (null (%pcl-find-package class-name))
+      (cond ((%p-resolve-fh class-name)
+             (%p-ensure-handle-class)
+             (setf resolved-obj (p-backslash (p-dynamic-typeglob class-name))
+                   class-name +p-handle-class+
+                   raw-class  +p-handle-class+
+                   own-missed nil))
+            ;; A module this program USED, whose file the compiler left
+            ;; unloaded (p-note-lowered-use): perl loaded it at the `use`.
+            ((gethash class-name *p-lowered-uses*)
+             (p-require class-name)
+             (setf own-missed nil))))
     ;; A method call LOADS NOTHING (#6485, ir-spec "Method calls load
     ;; nothing"): perl answers `Getopt::Long->VERSION` undef, `ModX->can('new')`
     ;; false and `Foo->bar` dies "perhaps you forgot to load" for a class no
     ;; one required.  A require used to be attempted here for any class whose
     ;; package did not exist, which made those answers come from a module the
-    ;; program never loaded.  The packages perl's INTERPRETER defines at
+    ;; program never loaded.  (The one load above is a file the program DID
+    ;; `use`.)  The packages perl's INTERPRETER defines at
     ;; start-up (version's methods, PerlIO::Layer::find) exist here from the
     ;; start too: the start-up sub table at %pcl-def-ext-stub.
 

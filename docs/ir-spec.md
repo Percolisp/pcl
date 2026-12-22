@@ -6223,7 +6223,12 @@ var ⇒ plain lexical binding, no localization at all).
   (native: a blessed SCALAR ref for a registered layer, undef otherwise;
   `find(NAME, 1)` loads `PerlIO/NAME.pm` first; no `PerlIO/Layer.pm` exists,
   `require PerlIO::Layer` dies as in perl).  The rest of perl's start-up sub
-  table is #6840.
+  table is #6840.  A module the program DID `use`, whose `use` line the
+  compiler lowers without loading the file (`base`, `parent`, `vars`,
+  `constant`), is loaded at the first method call that names it: the unit
+  emits `(p-note-lowered-use "constant" ...)` once, so `use constant A => 1;
+  constant->import(B => 2)` installs B; without the `use` line the call loads
+  nothing and does nothing, as in perl.
 - **`can` reads a QUALIFIED name the way the method call does** (normative,
   s552h, task #334): `can("Pkg::name")`, `can("SUPER::name")`,
   `can("X::SUPER::name")` and `can("CORE::lc")` split with the method call's
