@@ -122,6 +122,30 @@ new function 0 times, and a control core that never calls it moved the row by -6
 list of `p-sprintf`, for every spelling of printf too.
 
 **Member 7** is a design note in #6780 (the front of a buffer): a displaced header, measured, not built.
+## Session s552i (Opus agent, 2026-12-22, a batch of session s553) -- the compiler half of the ordinary silent wrongs: a value-position `local` that reads its target, a class named like its own constant, `no_plan`, `/p`, and `no MODULE`
+
+Five members, one place each.  **Member 1 (#6706, #5842)**: `f(local $D = $D + 1)` -- the right side goes to a
+lexical before the hoisted `local` (`Parser2::_hoist_local_term`); Mojo::JSON's `if (local $DEPTH = $DEPTH + 1) >
+MAX_DEPTH` is that shape in a modifier's condition.  Two silent wrongs nobody had listed went with it: a right side
+that reads the target through a call or `$_`, and `$x = 3 if local($D) = 4`, which left `$D` undef.  **Member 2
+(#6707)**: `Mojo::IOLoop::TLS->new` called the module's own constant TLS.  **Member 3 (#6592)**: `use Test::More
+qw(no_plan)` read the plan word as an imported name.  **Member 4 (#1718, #2635)**: the three caret match variables
+are undef without /p, so an alias is wrong; the bit travels in a record every match already carries.  perl's
+t/re/reg_pmod.t 4 / 24 -> 87 / 1.  **Member 5 (#6842, #5790, #5602, #1569)**: `no MODULE LIST` was a comment.
+
+**The eleven modules' `unimport` under PCL** (confined, perl / base / tree): Moo, Moo::Role, namespace::clean,
+Moo::sification and Test::Without::Module answer as perl on the tree and not on the base; Modern::Perl, autodie,
+bigint, `no if` agreed before and agree now; indirect, multidimensional and bareword::filehandles are XS modules
+that only check -- empty shims; Regexp::Grammars does not load at all (regex recursion, listed); Test2::IPC dies
+in its INIT block (#6861, filed; `use Test2::IPC` fails on the base too).
+
+**A trap.**  Loading perl's overload.pm for `no overload "-"` replaced PCL's own `overload::unimport`, and the
+operator stayed: the method said "removed", the dispatch table still had it.  Found because the probe called the
+operator as well as `overload::Method`.
+
+**The instrument gap** (the brief's deliverable) was measured with a scratch wrapper around the statement lowering:
+38,666 statements of 822 files, and nothing emits nothing except the compiler's own pragmas and the 8 listed
+`local`s of a stash element.  Proposal: a second column in `tools/drop-census.pl` (see the final report); not built.
 
 ## Session s552 (the reviewing session, 2026-12-18 23:50 .. 2026-12-19 ~23:15, started from `s551/resume-after-stop.md`; ended on the owner's word with three agents stopped at a clean point) -- eight batches merged (MAIN-READY-148 .. -154 and two scaling reviews without a number); the owner's question "what blows up large files" became the three SCALING REVIEWS; the code generator is decided with the owner; #6880, the review of whether the project is reachable, ordered
 
