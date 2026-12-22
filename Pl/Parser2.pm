@@ -7952,6 +7952,8 @@ sub _hoist_local_term {
     next if $compound && $a->isa('PPI::Structure::Condition') && $a->parent == $s
          && $kw =~ /^(?:if|unless|while|until)$/
          && $s->find_first('PPI::Structure::Condition') == $a;
+    # ... and a statement modifier's condition, PPI's Condition too (below)
+    next if !$compound && $a->isa('PPI::Structure::Condition') && $a->parent == $s;
     return 0 if $a->isa('PPI::Structure::Condition') || $a->isa('PPI::Structure::Block');
   }
   my @op = _local_operand($l) or return 0;
@@ -7976,22 +7978,41 @@ sub _hoist_local_term {
   # A CHAIN of locals (#5796, s544b; ir-spec 7.2): `local $SIG{INT} = local
   # $SIG{TERM} = sub {...}`.  perl runs an assignment's RIGHT side first, so
   # (a) the term's OWN right side runs before its localization -- hoisted, it
-  # would run after and read the new undef: a read there of what the term
-  # localizes declines (`local $x = local $y = $y * 10` read 0, perl 20) --
+  # would run after and read the new undef: one that reads what the term
+  # localizes is evaluated into a TEMPORARY before the local, perl's own order
+  # (#6706; `$rhs` below) --
   # and (b) the LEFT side of a plain `=` chain whose right side holds the
   # term runs AFTER the term, as it does once the term is hoisted: those
   # tokens are not asked (the outer `local $SIG{INT}`, `$h{a} =`).
-  return 0 if _local_rhs_reads_operand(\@op, \%names);
+  my @rhs = _local_rhs_region(\@op);
+  my $reads = !@rhs ? '' : _local_rhs_reads_operand(\@op, \%names, \@rhs) ? 'named'
+            : $self->_local_rhs_may_read(\%names, \@rhs) ? 'call' : '';
+  if ($kw =~ /^(?:while|until)$/) {    # evaluated per iteration: no temporary before the loop
+    return 0 if $reads eq 'named';
+    $reads = '';
+  }
   my %after = map { refaddr($_) => 1 }
               map { $_->isa('PPI::Node') ? $_->tokens : ($_) } _local_lhs_after_term($l, $s);
   my ($pre, $mod, $cond) = $compound ? ([$s->schildren], undef, []) : _stmt_modifier_split($s);
   return 0 if defined $mod && $mod !~ /^(?:if|unless)$/;
+  # A term in the statement's own MODIFIER condition (`die "deep\n" if (local
+  # $D = $D + 1) > MAX`, #6706): the condition runs first, so it becomes a
+  # statement of its own -- the next round hoists the term there -- and the
+  # guarded part asks its value; the restore stays the enclosing block's end.
+  if (defined $mod && grep { $_ == $l || ($_->isa('PPI::Node') && $l->descendant_of($_)) } @$cond) {
+    return 0 if $s->find_first('PPI::Token::HereDoc');
+    my ($decl, $guard) = $self->_local_cond_prologue($mod, $cond) or return 0;
+    my $text = _elements_text(@$pre);
+    return 0 if !defined $text;
+    return $self->_replace_statement_by($s, "$decl $text$guard;", 2);
+  }
   # A method invocant that runs calls (`cfg()->m(local …)`, `$o->get->m(…)`)
   # is evaluated ONCE into a temporary BEFORE the local, as perl does (#3363).
   my @inv = $compound ? () : $self->_local_invocant($l, $pre);
   my %inv = map { refaddr($_) => 1 } map { $_->isa('PPI::Node') ? $_->tokens : ($_) } @inv;
   my $owner;      # a comma separates ARGUMENTS only after the call owning them
   my %pass;       # an earlier delete of another literal key of the term's aggregate
+  my $computed;   # an operator / a subscript before the term computes from variables
   # The #5330 widening (value operators, element commas, an other-key delete)
   # only where the restore point is the hoist's: not inside a DEREF block,
   # which is a scope of its own in perl (#5381).
@@ -8012,8 +8033,16 @@ sub _hoist_local_term {
     }
     return 0 if $t->isa('PPI::Token::Operator') && $t->content =~ /^(?:,|=>)$/ && !$owner
              && !_decl_list_comma($t) && !($wide && _nested_element_comma($t));
-    next if $wide && _value_operator($t);
+    $computed = 1 if $t->parent->isa('PPI::Structure::Subscript');
+    if ($wide && _value_operator($t)) { $computed = 1; next }
     return 0 if !_token_inert_before_local($t, \%names);
+  }
+  # The temporary moves the right side above what stands before the term; a
+  # right side with an EFFECT of its own (`$i++`, a call) may not pass a value
+  # already computed there (`$i * 10 + (local $D = $D + $i++)`).
+  if ($reads && $computed && _has_effect(@rhs)) {
+    return 0 if $reads eq 'named';
+    $reads = '';
   }
   my ($decl, $guard) = $self->_local_cond_prologue($mod, $cond) or return 0;
   my $optext = _elements_text(@op);
@@ -8031,6 +8060,20 @@ sub _hoist_local_term {
     my $b = '$__pcl_lbase_' . ++$self->{_local_term_n};
     push @decls, "my $b = " . $op[1]->content . ";";
     $optext = $b . _elements_text(@op[2 .. $#op]);
+  }
+  # The right side that reads its own target, evaluated once BEFORE the local
+  # (#6706; perl: right side, save, assign) in the context the operand gives it.
+  my ($rhstmp, %rhs);
+  if ($reads) {
+    my $rt = _elements_text(@rhs);
+    return 0 if !defined $rt;
+    my $list = $op[0]->isa('PPI::Structure::List') || $optext =~ /^[\@%]/;
+    $rhstmp = ($list ? '@' : '$') . '__pcl_lrhs_' . ++$self->{_local_term_n};
+    push @decls, length $guard ? ("my $rhstmp;", "$rhstmp = $rt$guard;") : ("my $rhstmp = $rt;");
+    for (my $e = $rhs[0]; $e; $e = $e->next_sibling) {
+      $rhs{ refaddr $_ } = 1 for $e->isa('PPI::Node') ? $e->tokens : ($e);
+      last if $e == $rhs[-1];
+    }
   }
   # The statement without the word (and the whitespace after it).  A HEREDOC
   # keeps its `<<TAG` token in the text; its BODY is not token text, so it is
@@ -8050,6 +8093,8 @@ sub _hoist_local_term {
          && $t->parent == $s;
     if ($inv{ refaddr $t }) {
       $body .= $invtmp if !length $body || $body !~ /\Q$invtmp\E\z/;
+    } elsif ($rhs{ refaddr $t }) {
+      $body .= $rhstmp if $body !~ /\Q$rhstmp\E\z/;
     } elsif (!($t == $l || ($ws && $t == $ws))) {
       $hd_line_ends = 1 if @heredocs && $t->content =~ /\n/;
       $body .= $t->content;
@@ -8130,29 +8175,30 @@ sub _local_lhs_after_term {
   return @lhs;
 }
 
-# (#5796) Does the right side of the `local` term's OWN plain assignment
-# (`local OPERAND = RHS`, the operand @$op) read what the term localizes --
-# a variable of %$names, as a whole or as the same element -- outside an
-# anonymous sub's body (a closure is made, not run)?  A constant-key element
-# of the operand's aggregate under ANOTHER key is not the operand (`local
-# $h{b} = local $h{c} = 1`).  An interpolating string naming the variable
-# counts as a read.  Calls are not asked (a hoist never could see into them).
-sub _local_rhs_reads_operand {
-  my ($op, $names) = @_;
+# The elements of the right side of the `local` term's OWN plain assignment
+# (`local OPERAND = RHS`, the operand @$op); () without one.  It ends where a
+# lower-precedence operator does: the next argument (`is(local $h{k} = 19,
+# $h{k})`), a low `and` / `or`, a modifier.
+sub _local_rhs_region {
+  my ($op) = @_;
   my $eq = $op->[-1]->snext_sibling;
-  return 0 unless $eq && $eq->isa('PPI::Token::Operator') && $eq->content eq '=';
-  my $mine = @$op == 2 ? _const_elem_key($op->[0], $op->[1]) : undef;
-  my @base = map { substr($_, 1) } keys %$names;
-  my (@region, %closure);
-  # the right side ends where a lower-precedence operator does: the next
-  # argument (`is(local $h{k} = 19, $h{k})`), a low `and` / `or`, a modifier
+  return () unless $eq && $eq->isa('PPI::Token::Operator') && $eq->content eq '=';
+  my @region;
   for (my $r = $eq->snext_sibling; $r; $r = $r->snext_sibling) {
     last if ($r->isa('PPI::Token::Operator') && $r->content =~ /^(?:,|=>|and|or|xor|not)$/)
          || ($r->isa('PPI::Token::Structure') && $r->content eq ';')
          || Pl::PExpr::Config::is_statement_modifier_word($r);
     push @region, $r;
   }
-  for my $e (@region) {
+  return @region;
+}
+
+# The tokens of those elements that RUN with the right side: all but the body
+# of an anonymous sub (a closure is made, not run).
+sub _local_rhs_running_tokens {
+  my ($region) = @_;
+  my %closure;
+  for my $e (@$region) {
     for my $w ($e->isa('PPI::Node') ? @{ $e->find('PPI::Token::Word') || [] } : ($e)) {
       next unless $w->isa('PPI::Token::Word') && $w->content eq 'sub';
       my $b = $w->snext_sibling;
@@ -8161,16 +8207,96 @@ sub _local_rhs_reads_operand {
       $closure{ refaddr $_ } = 1 for $b && $b->isa('PPI::Structure::Block') ? $b->tokens : ();
     }
   }
-  for my $t (map { $_->isa('PPI::Node') ? $_->tokens : ($_) } @region) {
-    next if $closure{ refaddr $t };
+  return grep { !$closure{ refaddr $_ } } map { $_->isa('PPI::Node') ? $_->tokens : ($_) } @$region;
+}
+
+# Can the right side @$region read what the term localizes (%$names) WITHOUT
+# naming it -- through a call (`local $D = depth()`: a user sub, a method, a
+# code reference, `do FILE`, `eval TEXT`) or through a builtin / match whose
+# default operand it is (`local $_ = lc`, `local $_ = /x(.)/ ? $1 : ''`)?
+# A builtin with operands, a constant and a hash key read nothing else.
+sub _local_rhs_may_read {
+  my ($self, $names, $region) = @_;
+  my $arity = Pl::PExpr::Config->new->known_no_of_params;
+  for my $t (_local_rhs_running_tokens($region)) {
+    my ($p, $n) = ($t->sprevious_sibling, $t->snext_sibling);
+    my $after = $p && $p->isa('PPI::Token::Operator') ? $p->content : '';
     if ($t->isa('PPI::Token::Symbol')) {
-      next unless $names->{ $t->symbol };
+      return 1 if $t->content =~ /^&/ && $after ne '\\';
+    } elsif ($t->isa('PPI::Token::Operator') && $t->content eq '->') {
+      return 1 if $n && ($n->isa('PPI::Structure::List') || $n->isa('PPI::Token::Word')
+                         || $n->isa('PPI::Token::Symbol'));
+    } elsif ($t->isa('PPI::Token::Regexp')) {
+      return 1 if $names->{'$_'} && $after !~ /^[=!]~$/;
+    } elsif ($t->isa('PPI::Token::Word')) {
+      next if $n && $n->isa('PPI::Token::Operator') && $n->content =~ /^(?:=>|->)$/;
+      next if !$p && !$n && $t->parent->parent && $t->parent->parent->isa('PPI::Structure::Subscript');
+      my $w = $t->content;
+      next if $w =~ /^(?:my|our|state|local|sub|return)$/;
+      if ($w =~ /^(?:do|eval)$/) {
+        return 1 if !($n && $n->isa('PPI::Structure::Block'));
+        next;
+      }
+      if (exists $arity->{$w}) {
+        next unless $names->{'$_'} || $names->{'@_'};
+        my $spec = $arity->{$w};
+        my ($default) = grep { $_ == -2 || $_ == -3 } ref $spec ? @$spec : ($spec);
+        next if !defined $default || !$names->{ $default == -2 ? '$_' : '@_' };
+        my $none = !$n || $n->isa('PPI::Token::Structure')
+                || ($n->isa('PPI::Token::Operator') && $n->content !~ /^(?:\\|!|-|\+|~|<)$/)
+                || ($n->isa('PPI::Structure::List') && !$n->schildren);
+        return 1 if $none;
+        next;
+      }
+      next if $self->_word_is_term($w, $t->top);
+      next if Pl::PExpr::Config::is_statement_modifier_word($t);
+      return 1;
+    }
+  }
+  return 0;
+}
+
+# Does running these elements change something -- an assignment, `++` / `--`,
+# a call or any other word that is not a hash key, a substitution?
+sub _has_effect {
+  my (@el) = @_;
+  for my $t (_local_rhs_running_tokens(\@el)) {
+    return 1 if $t->isa('PPI::Token::Operator')
+             && $t->content =~ /^(?:\+\+|--|[-+*\/.x%&|^]?=|\*\*=|\/\/=|\|\|=|&&=|<<=|>>=)$/;
+    return 1 if $t->isa('PPI::Token::Word') || $t->isa('PPI::Token::Regexp::Substitute')
+             || ($t->isa('PPI::Token::Symbol') && $t->content =~ /^&/);
+    return 1 if $t->isa('PPI::Token::Operator') && $t->content eq '->' && $t->snext_sibling
+             && $t->snext_sibling->isa('PPI::Structure::List');
+  }
+  return 0;
+}
+
+# (#5796, #6706) Does the right side @$region of the `local` term's own plain
+# assignment read what the term localizes --
+# a variable of %$names, as a whole or as the same element -- outside an
+# anonymous sub's body (a closure is made, not run)?  A constant-key element
+# of the operand's aggregate under ANOTHER key is not the operand (`local
+# $h{b} = local $h{c} = 1`).  An interpolating string naming the variable
+# counts as a read.  Calls are not asked (a hoist never could see into them).
+sub _local_rhs_reads_operand {
+  my ($op, $names, $region) = @_;
+  my $mine = @$op == 2 ? _const_elem_key($op->[0], $op->[1]) : undef;
+  # by the LAST component: `$P::D` and package P's `$D` are one variable (one of
+  # another package read as the same costs a temporary, never a wrong value)
+  my $last = sub { $_[0] =~ s{^([\$\@%*]).*(?:::|')(?=\w)}{$1}sr };
+  my %mine = map { $last->($_) => 1 } keys %$names;
+  my @base = map { substr($_, 1) } keys %mine;
+  for my $t (_local_rhs_running_tokens($region)) {
+    if ($t->isa('PPI::Token::Symbol')) {
+      next unless $mine{ $last->($t->symbol) };
       my $theirs = $mine && $t->content =~ /^\$/ ? _const_elem_key($t, $t->snext_sibling) : undef;
       return 1 unless $theirs && $theirs->[0] eq $mine->[0] && $theirs->[1] ne $mine->[1];
     } elsif ($t->isa('PPI::Token::Quote::Double') || $t->isa('PPI::Token::Quote::Interpolate')
+             || $t->isa('PPI::Token::QuoteLike::Command') || $t->isa('PPI::Token::QuoteLike::Backtick')
+             || $t->isa('PPI::Token::QuoteLike::Regexp') || $t->isa('PPI::Token::Regexp')
              || $t->isa('PPI::Token::HereDoc')) {
       my $text = $t->isa('PPI::Token::HereDoc') ? join('', $t->heredoc) : $t->content;
-      return 1 if grep { $text =~ /[\$\@]\s*\{?\s*\Q$_\E\b/ } @base;
+      return 1 if grep { $text =~ /[\$\@]\s*\{?\s*(?:\w+::)*\Q$_\E(?:(?<=\W)|\b)/ } @base;
     }
   }
   return 0;

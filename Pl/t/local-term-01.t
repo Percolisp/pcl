@@ -576,11 +576,10 @@ our %k = (k => "b", b => "B");
 print "keyed after: ", join(",", map { "$_=$k{$_}" } sort keys %k), " ", show(), "\n";
 PERL
 
-# #5796: the right side of a chain link runs BEFORE its local in perl, so a
-# link whose right side READS what it localizes cannot be hoisted -- it is the
-# LOUD #3370 refusal (perl "101 / 20"; base ed478822 hoisted it and printed
-# "1 / 0": the right side read the new undef).  A different key of the same
-# hash on the right is not a read of the link (`$h{c} = 1` under `local $h{b}`).
+# #5796 / #5842 / #6706: the right side of a chain link runs BEFORE its local
+# in perl, so a link whose right side READS what it localizes is evaluated
+# into a temporary before the hoisted local (perl "101 / 20"; ed478822 printed
+# "1 / 0": the right side read the new undef; ee912918 refused it).
 {
     my $code = <<'PERL';
 our %g = (b => 100); our ($x, $y) = (1, 2);
@@ -591,10 +590,9 @@ print "b: ", ($@ =~ /PCL: local in this expression position is not supported/ ? 
 print "after: $x $y $g{b}\n";
 PERL
     my $err;
-    is(run_cl($code, \$err), "a: refused\nb: refused\nafter: 1 2 100\n",
-       '#5796: a chain link whose right side reads its own target refuses, never reads the new undef');
-    like($err, qr/^PCL: refused statement at .* line 2: .*local in this expression position/m,
-         '... and the transpile announces the refusal');
+    is(run_cl($code, \$err), "a: 101 101\nb: 20 20\nafter: 1 2 100\n",
+       '#5842: a chain link whose right side reads its own target reads the OLD value');
+    unlike($err // '', qr{refused|not localized}, '... and nothing is refused or announced');
 }
 
 # #5890 (s545c): a `local` in a C-style for's INIT is the first thing the
@@ -620,6 +618,205 @@ PERL
     is(run_cl($code, \$err), "1 n=6 after=4\n2 in [1 K0]\n2 in [2 K0]\n2 after-loop 3\n2 after-block X0\n"
        . "3 [X0 7] after [X0 K0]\n4 in [a 0]\n4 mid 1\n4 in [aa 0]\n4 mid 1\n4 after [aaa K0]\n",
        '#5890: a local in a C-style for init is hoisted; restored at the enclosing block end');
+    unlike($err // '', qr/refused|not localized/, '... and nothing is refused or announced');
+}
+
+# #6706 (s552i): the right side of a value-position local that READS what it
+# localizes runs before the local, in a temporary -- perl's order: right side,
+# save, assign.  Every expected text is perl 5.40.3's.  INVERSE: ee912918 refuses
+# (or, for a read through a call / a default operand, prints the new undef).
+{
+    my $code = <<'PERL';
+our $D = 0; our ($x,$y)=(1,2); our %h=(k=>"K",j=>"J",n=>3); our @a=(1,2,3); our @b=(1); our %g=(b=>100);
+sub limit { die "too deep\n" if (local $D = $D + 1) > 3; return $D < 3 ? limit() : "depth=$D" }
+print "1 ", limit(), " after=$D\n";
+sub deep { die "too deep\n" if (local $D = $D + 1) > 3; return deep() }
+eval { deep() }; print "1b $@", "after=$D\n";
+sub a1 { my $d = local $D = $D + 1; "d=$d D=$D" } print "2 ", a1(), " after=$D\n";
+sub sh { "[@_ | $x $y $h{k} @a @b $D]" }
+print "3 ", (sub { sh(local $h{k} = $h{k} . "x") })->(), sh(), "\n";
+print "4 ", (sub { sh(local $a[1] = $a[1] * 5) })->(), sh(), "\n";
+print "5 ", (sub { sh(local @a = (@a, 9)) })->(), sh(), "\n";
+print "6 ", (sub { scalar(my @l = (local %h = (%h, z => 1))) . exists $h{z} })->(), " ", join(",", sort keys %h), "\n";
+print "7 ", (sub { sh(local ($x, $y) = ($y, $x)) })->(), sh(), "\n";
+print "8 ", (sub { my $n = (local ($x, $y) = ($y, $x, 7)); "n=$n $x $y" })->(), sh(), "\n";
+{ local $_ = "a"; print "9 ", (sub { sh(local $_ = $_ . "x") })->(), " $_\n"; }
+print "10 ", (sub { my $r = local $x = local $y = $y * 10; "$r $x $y" })->(), sh(), "\n";
+print "11 ", (sub { my $r = local $x = local $g{b} = $g{b} + 1; "$r $x $g{b}" })->(), " $g{b}\n";
+{ local @b = local(@b) = (@b, 2); print "12 @b\n"; } print "12 after @b\n";
+print "13 ", (sub { my $r = local $D = $D++; "$r $D" })->(), " D=$D\n"; $D = 0;
+print "14 ", (sub { my $r = local $D = ++$D; "$r $D" })->(), " D=$D\n"; $D = 0;
+sub ifc { if ((local $D = $D + 1) > 1) { return "big $D" } "small $D" }
+{ local $D = 5; print "15 ", ifc(), "\n"; } print "15 ", ifc(), " D=$D\n";
+sub rt { return local $D = $D + 7 } print "16 ", rt(), " D=$D\n";
+sub rtc { return (local $D = $D + 7) > 5 ? "gt$D" : "le$D" } print "17 ", rtc(), " D=$D\n";
+print "18 ", eval('my $q = local $D = $D + 2; "$q $D"'), " D=$D\n";
+print "19 ", eval('sh(local $D = $D + 2)'), " D=$D\n";
+sub md { my $c = shift; my $r = "none"; $r = local $D = $D + 4 if $c; "$r $D" } print "20 ", md(1), " ", md(0), " D=$D\n";
+sub ml { my $c = shift; my @r = (0); @r = local @a = (@a, 5) if $c; "@r / @a" } print "21 ", ml(1), " ", ml(0), " @a\n";
+print "22 ", (sub { my $r = local $h{k} = "<$h{k}>"; "$r $h{k}" })->(), " $h{k}\n";
+print "23 ", (sub { my $k = "k"; my $r = local $h{$k} = $h{$k} . $k; "$r $h{k}" })->(), " $h{k}\n";
+print "24 ", (sub { my $x9 = local $x = local $y = local $D = $x + $y + $D; "$x9 $x $y $D" })->(), sh(), "\n";
+for my $i (1..2) { my $r = local $D = $D + $i; print "25 $i $r $D\n"; } print "25 $D\n";
+for (local $D = $D + 1; $D < 3; $D++) { print "26 $D\n" } 
+PERL
+    my $err;
+    is(run_cl($code, \$err), <<'OUT', '#6706: a value-position local whose right side reads its target (scalar, element, whole array / hash, list, special, chain, side effect, condition, return, eval text, modifier, loop, for-init)');
+1 depth=3 after=0
+1b too deep
+after=0
+2 d=1 D=1 after=0
+3 [Kx | 1 2 Kx 1 2 3 1 0][ | 1 2 K 1 2 3 1 0]
+4 [10 | 1 2 K 1 10 3 1 0][ | 1 2 K 1 2 3 1 0]
+5 [1 2 3 9 | 1 2 K 1 2 3 9 1 0][ | 1 2 K 1 2 3 1 0]
+6 81 j,k,n
+7 [2 1 | 2 1 K 1 2 3 1 0][ | 1 2 K 1 2 3 1 0]
+8 n=3 2 1[ | 1 2 K 1 2 3 1 0]
+9 [ax | 1 2 K 1 2 3 1 0] a
+10 20 20 20[ | 1 2 K 1 2 3 1 0]
+11 101 101 101 100
+12 1 2
+12 after 1
+13 0 0 D=1
+14 1 1 D=1
+15 big 6
+15 small 1 D=0
+16 7 D=0
+17 gt7 D=0
+18 2 2 D=0
+19 [2 | 1 2 K 1 2 3 1 2] D=0
+20 4 4 none 0 D=0
+21 1 2 3 5 / 1 2 3 5 0 / 1 2 3 1 2 3
+22 <K> <K> K
+23 Kk Kk K
+24 3 3 3 3[ | 1 2 K 1 2 3 1 0]
+25 1 1 1
+25 2 2 2
+25 0
+26 1
+26 2
+OUT
+    unlike($err // '', qr/refused|not localized/, '... and nothing is refused or announced');
+}
+
+{
+    my $code = <<'PERL';
+our $D = 1; our $x = 5; our @a = (1,2,3); our %h=(k=>1,j=>2);
+sub dep { defined $D ? $D : "undef" } sub two { "[@_]" }
+print "1 ", (sub { my $r = local $D = dep() . "z"; "$r $D" })->(), " $D\n";
+print "2 ", (sub { two(local $D = dep()) })->(), " $D\n";
+print "3 ", (sub { my $r = local $D = main->can("dep")->(); "$r" })->(), " $D\n";
+print "4 ", (sub { my $r = local $D = do { $x + dep() }; "$r" })->(), " $D\n";
+{ local $_ = "AbC"; print "5 ", (sub { two(local $_ = lc) })->(), " $_\n"; }
+{ local $_ = "AbC"; print "6 ", (sub { two(local $_ = /b(.)/ ? $1 : "no") })->(), " $_\n"; }
+print "7\n";
+{ my $i = 1; print "8 ", (sub { two($i, local $D = $D + $i++) })->(), " $D\n"; }
+{ my $o = { a => [1] }; print "9 ", (sub { my $r = local $o->{a} = [@{ $o->{a} }, 2]; "@$r @{$o->{a}}" })->(), " @{$o->{a}}\n"; }
+{ my $r = \%h; print "10 ", (sub { my $q = local $$r{k} = $$r{k} + 1; my $z = local $r->{j} = $r->{j} + 5; "$q $z $h{k} $h{j}" })->(), " $h{k} $h{j}\n"; }
+print "11 ", (sub { my @r = local @h{qw(k j)} = @h{qw(j k)}; "@r $h{k} $h{j}" })->(), " $h{k} $h{j}\n";
+{ local $, = "-"; print "12 "; (sub { two(local $, = $, . "+"); print 1, 2 })->(); print "\n"; }
+{ local $/ = "a"; print "13 ", (sub { my $r = local $/ = $/ . "b"; "$r $/" })->(), " $/\n"; }
+print "14 ", (sub { my $n = () = local @a = (@a, @a); "$n @a" })->(), " @a\n";
+print "15 ", (sub { my $n = local @a = (@a, @a); "$n" })->(), " @a\n";
+print "16 ", (sub { my $n = 1 +
+   (local $D = $D
+     + 1); "$n line " . __LINE__ })->(), " ", __LINE__, "\n";
+
+sub w { my @o; my $n = 0; while ((local $D = 7) > 5) { push @o, $D; last if ++$n > 1 } "@o" } print "18 ", w(), " $D\n";
+print "19 ", (sub { my $r = local $D = sub { $D }; ref $r })->(), " $D\n";
+package P; our $D = 40; sub f { my $r = local $D = $D + 1; "$r $D $P::D" } print "20 ", f(), " $D\n";
+sub g { my $r = local $P::D = $D + 1; "$r $D" } print "21 ", g(), " $D\n";
+sub t { my $r = local $D = $P::D + 1; "$r $D" } print "22 ", t(), " $D\n";
+PERL
+    my $err;
+    is(run_cl($code, \$err), <<'OUT', '#6706: ... or reads it through a call, a default operand, an interpolation, a reference, the other spelling of a package variable');
+1 1z 1z 1
+2 [1] 1
+3 1 1
+4 6 1
+5 [abc] AbC
+6 [C] AbC
+7
+8 [2 2] 1
+9 1 2 1 2 1
+10 2 7 2 7 1 2
+11 2 1 2 1 1 2
+12 1-+2
+13 ab ab a
+14 6 1 2 3 1 2 3 1 2 3
+15 6 1 2 3
+16 3 line 20 20
+18 7 7 1
+19 CODE 1
+20 41 41 41 40
+21 41 41 40
+22 41 41 40
+OUT
+    unlike($err // '', qr/refused|not localized/, '... and nothing is refused or announced');
+}
+
+{
+    my $code = <<'PERL';
+our $D = 1; our $E = 1; sub cur { defined $D ? $D : "undef" }
+sub f1 { print "in ", cur(), "\n" if (local $D = 4) > 3; "after " . cur() } print "1 ", f1(), " ", cur(), "\n";
+sub f2 { print "in ", cur(), "\n" if (local $D = 2) > 3; "after " . cur() } print "2 ", f2(), " ", cur(), "\n";
+sub f3 { return "big " . cur() if local($D) = 4; "no" } print "3 ", f3(), " ", cur(), "\n";
+sub f4 { print "in ", cur(), "\n" unless (local $D = 2) > 3; "after " . cur() } print "4 ", f4(), " ", cur(), "\n";
+our $D = 1; sub cur { defined $D ? $D : "undef" } our @a = (1,2);
+sub g1 { print "in ", cur(), "\n" if (local $D = $D + 4) > 3; "after " . cur() } print "1 ", g1(), " ", cur(), "\n";
+sub g2 { print "in ", cur(), "\n" if (local $D = $D + 1) > 3; "after " . cur() } print "2 ", g2(), " ", cur(), "\n";
+sub g3 { print "in ", cur(), "\n" unless (local $D = cur() + 1) > 3; "after " . cur() } print "3 ", g3(), " ", cur(), "\n";
+sub g4 { local $D = $D + 9 if (local $D = $D + 1) > 1; "after " . cur() } print "4 ", g4(), " ", cur(), "\n";
+sub g5 { return "n@a" if (local @a = (@a, 3)) > 2; "no" } print "5 ", g5(), " @a\n";
+PERL
+    my $err;
+    is(run_cl($code, \$err), <<'OUT', '#6706: a local in a statement MODIFIER\'s condition: the condition runs first, once; restored at the block\'s end');
+in 4
+1 after 4 1
+2 after 2 1
+3 big 4 1
+in 2
+4 after 2 1
+in 5
+1 after 5 1
+2 after 2 1
+in 2
+3 after 2 1
+4 after 11 1
+5 n1 2 3 1 2
+OUT
+    unlike($err // '', qr/refused|not localized/, '... and nothing is refused or announced');
+}
+
+{
+    my $code = <<'PERL';
+our $D = 1; our $z = 7;
+sub f { my $x; $x = 3 if local($D) = 4; "$x $D" } print f(), " $D\n";
+sub g { my $x = $z . (local $D = $D + $z); "$x $D" } print g(), " $D\n";
+sub h { my %o = (a => (local $D = $D * 3), b => 2); join ",", map { "$_$o{$_}" } sort keys %o } print h(), " $D\n";
+sub k { ${\(local $D = "$D!")} } print k(), " $D\n";
+$_ = "xay"; sub t { my $r = local $_ = tr/a/b/r; "$r $_" } print t(), " $_\n";
+sub u { my $r = local $_ = s/a/c/r; "$r $_" } print u(), " $_\n";
+sub v { my $r = local $_ = uc($_); "$r $_" } print v(), " $_\n";
+sub w { my $r = local $_ = length; "$r $_" } print w(), " $_\n";
+our @l = (1..3); sub y1 { my ($a1, $b1) = local @l = reverse @l; "$a1$b1 @l" } print y1(), " @l\n";
+sub z1 { return (local $D = $D + 1), "t" } print join("|", z1()), " $D\n";
+sub z2 { my @r = map { (local $D = $D + $_) } 1..3; "@r $D" } print z2(), " $D\n";
+PERL
+    my $err;
+    is(run_cl($code, \$err), <<'OUT', '#6706: ... in a concatenation, a constructor, a match / tr default operand, a map block, a returned list');
+3 4 1
+78 8 1
+a3,b2 1
+1! 1
+xby xby xay
+xcy xcy xay
+XAY XAY xay
+3 3 xay
+32 3 2 1 1 2 3
+2|t 1
+2 3 4 1 1
+OUT
     unlike($err // '', qr/refused|not localized/, '... and nothing is refused or announced');
 }
 
