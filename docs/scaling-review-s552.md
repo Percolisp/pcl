@@ -633,6 +633,11 @@ form that holds a dynamic-extent value until the FILE ends.**
   8.3 MB, compile in 2.1 / 4.1 / 8.8 s (linear), and the fasl of 200 loads
   and prints perl's answer.  The options are 5.3 choice 6.
 
+STATUS 2026-12-23 (s553c): choice 6 (i) is IN (`%p-drop-dx-constant-keys`, called
+at compile time by each `p-sub` of a fasl build): 100 / 200 subs of a canary file
+hold 1.2 / 1.5 MB, SBCL alone 76 / 152, the same on 2.5.2 and 2.6.0.  (ii) is a
+draft for the owner; (iii) and (iv) not needed for this.
+
 **F3 -- #213 (extended): `CLForm::to_string` is cubic in MEMORY in the output
 depth; the text is quadratic only in its indentation.**
 - `my-decls` 100 / 200 / 400: print 0.03 / 0.17 / 0.91 s, rise 6 / 43 /
@@ -728,6 +733,11 @@ changes, measured.  The limits are a MITIGATION, not a cure.**
   `(eval form)` and `cl/pcl-build-exe.lisp` -- ONE `setf` in the runtime
   (saved in the core), or a `let` at six to eight doors.  A version guard and
   a canary row go with either.  5.3 choice 5.
+
+STATUS 2026-12-23 (s553c): `*reoptimize-limit*` is 1 (one guarded `setf` at the
+end of the runtime; a canary row): `counter-literal` 200 Ct 11.17 -> 1.51 s, Cf
+9.01 -> 1.06 s.  The exponent stays (k 2.1-2.4 over 50 -> 200): the rest of
+#6593 is open.
 
 **F6 -- the size limits, their refusals and their cliffs** (question 7).
 
@@ -1394,6 +1404,10 @@ keep to the raw-slot verdict), a tied `$s`, `"$s"` alone.  *Bars*: the
 interp cells linear; corpus-diff, emission-ab, gate, sweep, generation bump.
 *Owner*: the code generator (section 5; `docs/codegen-review-s526.md`).
 
+STATUS 2026-12-23 (s553c): FIXED for the raw lexical (`append_rest` takes the
+string; `%pcl-str-append` / `%pcl-str-append-interp`): 200k 26.6 -> 0.01 s and
+118 -> 0.05 s, linear to 400k.  `our`, elements and boxed lexicals: #6950.
+
 **F4 -- #6783: `rindex($s, $x, $pos)` costs O($pos).**
 `data-str-rindex-scan` (a backward walk) 50k/100k: 26.80/107.31 s (k 2.00;
 200k predicted 430 s), perl 0.00; the forward twin `index` is linear (3.2x
@@ -1442,6 +1456,11 @@ answers `%p-hash-user-count`, through the context classification
 `scalar(@a)` already uses.  *Real*: the commonest shape of all here --
 CPAN-D 5,461 files / 13,296 sites, PWC-A 425 / 530 -- though most count
 once.  *Owner*: the code generator + one runtime function.
+
+STATUS 2026-12-23 (s553c): FIXED in every slot whose context is scalar at compile
+time (`p-keys-count`): 80k took 23.48 s; now 20k takes 0.02 s and 2.56M
+1.68 s (k 1.09), 0.5-1.0 of perl's time.  A void `keys %h;` and a tail `keys` called in scalar context
+still build the list: #6951.
 
 **F7 -- #6786: three side tables keyed on a value are not weak** (memory;
 HIGH by the reviewing session's ruling: the program DIES).

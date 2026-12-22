@@ -3832,6 +3832,12 @@ string -- `print "[", scalar(%h), "]"` prints `[]`.
 (`[1]` with a key, as perl).  As a boolean (`if (%h)`) both are false; the
 difference shows only when the count is printed or compared as a string.
 
+The same family (s553c, listed rare): `if (keys %tied)` -- `keys` of a tied
+hash as a BOOLEAN -- asks the class's `SCALAR` method in perl, where PCL walks
+the keys with `FIRSTKEY` / `NEXTKEY` (as both do for the number,
+`my $n = keys %tied`).  The truth differs only for a class whose `SCALAR`
+disagrees with its keys.
+
 **Rationale:** listed by the census rule (rare: printing the scalar value of
 an empty tied hash; one CPAN-R distribution, Hash-Type's `t/04_nested_each.t`,
 which prints it).  A class with `SCALAR` gets its method's answer.

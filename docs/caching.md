@@ -88,6 +88,35 @@ the rule that the directory is never edited here.
   checks that it is the vendored one, with an empty `$HOME` and ASDF's
   inherited configuration ignored.
 
+### 1b. The compiler's own limits
+
+PCL turns two knobs of SBCL's own compiler (s553c). Both are internal names
+of SBCL, so each is looked up by name when the core is built, checked for the
+shape it had in 2.5.2 and 2.6.0, and left alone when it is not there. The core
+build then prints one line, `PCL: this SBCL (VERSION) has no usable
+SB-C::NAME: ...`: compiling costs more, no answer changes.
+`Pl/t/local-module-fasl-01.t` has a canary row for each, comparing PCL's
+setting with SBCL's own in one process.
+
+- **`*reoptimize-limit*` is 1** (SBCL: 10; task #6593). SBCL repeats its type
+  derivation over a form while it still finds something. A counter that
+  starts at a literal and is added literals many times (`my $s = 0;` and then
+  100 lines of `$s += N;`) gives it one small step per round, and the time was
+  cubic: 478 such lines took over two minutes. One round costs a tenth of that
+  and the generated code runs as fast. It is one global setting at the end of
+  `cl/pcl-runtime.lisp`, so every way of compiling generated code (a script's
+  load, a module's `.fasl`, string eval, the exit build, an executable) has
+  it, whether from a saved core or from source; the runtime's own functions
+  are compiled before it, with SBCL's default. It lowers the cost, not the
+  exponent.
+- **A `.fasl` build lets go of finished subs** (task #6762). SBCL enters a
+  compiler structure of every form with a dynamic-extent value into a table
+  that lives until the file ends, and with it the whole internal form of that
+  sub: about 0.7 to 5.6 MB per sub, so a module of 200 subs could exhaust the
+  1 GB heap. In a `.fasl` build each `p-sub` first removes those entries at
+  compile time (`%p-drop-dx-constant-keys`). The finished form is the only one
+  that could ask for its entry again, so the `.fasl` is the same.
+
 ## 2. The module cache
 
 Every module a program `use`s or `require`s is transpiled once and, when it
