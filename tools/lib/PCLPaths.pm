@@ -269,6 +269,17 @@ sub cpanrb_dir {
     return cache_root() . '/cpanrb';
 }
 
+# The fifth KIND of program: CPAN distributions whose closure reaches XS, nothing
+# built (s553x; docs/rosetta-plan.md section 11): `tools/rosetta-corpus --corpus
+# cpanx`.  It reads cpand's journal and both kept tarball stores in place.
+#
+#   $PCL_CPANX_DIR when it is set and non-empty, else <cache_root>/cpanx
+sub cpanx_dir {
+    my $env = $ENV{PCL_CPANX_DIR};
+    return _trim_slashes($env) if defined $env && length $env;
+    return cache_root() . '/cpanx';
+}
+
 # The CONFINED runs' own cache root (s544c; tools/lib/PCLConfine.pm): a program
 # nobody vetted runs under bubblewrap with PCL_CACHE_DIR pointed here, never at
 # the cache an unconfined run loads compiled code from.

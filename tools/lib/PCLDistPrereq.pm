@@ -204,10 +204,20 @@ sub phase_requirements {
 # own part of the closure holds a culprit: the module a user `use`s that
 # makes the closure unfit (the build's road-map table).
 our @CLOSURE_REFUSALS = qw(unresolved dep-fetch dep-unpack xs-dep needs-build no-meta too-large perl-version);
+# THE SAME WITH NOTHING BUILT (s553x, the CPAN-X corpus): closure(refusals =>
+# \@UNBUILT_REFUSALS).  A distribution with C files is no refusal: it is in the
+# closure unpacked and UNBUILT (`unbuilt` in the result names it), so needs-build
+# does not ask about it either (it puts on @INC what it has).  Of what xs-dep
+# covered two reasons stay, in its place: `inline` (the closure requires an
+# Inline module) and `perl-source` (a module the index gives to perl itself,
+# above the core: facts perl_source).
+our @UNBUILT_REFUSALS = map { $_ eq 'xs-dep' ? qw(inline perl-source) : $_ } @CLOSURE_REFUSALS;
 sub closure {
   my (%a) = @_;
   for my $k (qw(requires core perl index name dist max)) { die "closure: no $k\n" if !defined $a{$k} }
-  my (%depth, %names, %edges, %facts, %direct, %seen, @order, @unresolved, @inline, @perl_above);
+  my $refusals = $a{refusals} || \@CLOSURE_REFUSALS;
+  my $unbuilt = !grep { $_ eq 'xs-dep' } @$refusals;
+  my (%depth, %names, %edges, %facts, %direct, %seen, @order, @unresolved, @inline, @perl_above, %asked);
   # The modules of REQ (required by WHO) that are not core, noting perl and Inline.
   my $need = sub {
     my ($req, $who) = @_;
@@ -229,6 +239,7 @@ sub closure {
     $direct{$m} = $p;
     if (!defined $p) { push @unresolved, [$m, 'the candidate']; next }
     next if defined $a{self} && $p eq $a{self};
+    $asked{$p}{$m} = 1;
     push @front, $p if !$seen{$p}++;
   }
   for (my $d = 1; @front; $d++) {
@@ -245,6 +256,7 @@ sub closure {
         my $q = $a{index}->($m);
         if (!defined $q) { push @unresolved, [$m, $names{$p}]; next }
         next if defined $a{self} && $q eq $a{self};
+        $asked{$q}{$m} = 1;
         $e{$q} = 1 if $q ne $p;
         push @front, $q if !$seen{$q}++;
       }
@@ -252,19 +264,25 @@ sub closure {
     }
   }
   my %r = (order => \@order, depth => \%depth, names => \%names, edges => \%edges, facts => \%facts,
-           direct => \%direct, unresolved => \@unresolved, inline => \@inline, perl_above => \@perl_above);
+           direct => \%direct, unresolved => \@unresolved, inline => \@inline, perl_above => \@perl_above,
+           # the modules the closure requires from each distribution, and (nothing built) the ones with C files
+           asked => { map { ($_ => [sort keys %{ $asked{$_} }]) } keys %asked },
+           unbuilt => [$unbuilt ? grep { @{ $facts{$_}{xs} || [] } && !$facts{$_}{perl_source} } @order : ()]);
   # The culprit DISTRIBUTIONS (paths) of each reason, and the culprit texts.
   my @by = (
     [unresolved     => [], [map { "$_->[0] (required by $_->[1])" } @unresolved]],
     ['dep-fetch'    => [grep { ($facts{$_}{fail} // '') eq 'dep-fetch' } @order]],
     ['dep-unpack'   => [grep { ($facts{$_}{fail} // '') eq 'dep-unpack' } @order]],
     ['xs-dep'       => [grep { @{ $facts{$_}{xs} || [] } } @order], [map { "$_->[1] (required by $_->[0])" } @inline]],
-    ['needs-build'  => [grep { !$facts{$_}{fail} && defined $facts{$_}{build} } @order]],
+    ['inline'       => [], [map { "$_->[1] (required by $_->[0])" } @inline]],
+    ['perl-source'  => [grep { $facts{$_}{perl_source} } @order]],
+    ['needs-build'  => [grep { !$facts{$_}{fail} && defined $facts{$_}{build} && !($unbuilt && @{ $facts{$_}{xs} || [] }) } @order]],
     ['no-meta'      => [grep { !$facts{$_}{fail} && $facts{$_}{no_meta} } @order]],
     ['too-large'    => [], @order > $a{max} ? [scalar(@order) . " distributions, more than $a{max}"] : []],
     ['perl-version' => [], [map { "$_->[0] requires perl $_->[1]" } @perl_above]],
   );
-  for my $b (@by) {
+  my %by = map { ($_->[0] => $_) } @by;
+  for my $b (map { $by{$_} || die "closure: '$_' is not a refusal\n" } @$refusals) {
     my ($why, $paths, $texts) = @$b;
     next if !@$paths && !@{ $texts || [] };
     $r{refusal}  = $why;
@@ -290,7 +308,7 @@ sub _blame {
   my %who = map { ($_ => 1) } @$paths;    # culprit distributions
   my %name_of = reverse %{ $r->{names} };
   my @who_names = $why eq 'unresolved' ? map { $_->[1] } @{ $r->{unresolved} }
-                : $why eq 'xs-dep'       ? map { $_->[0] } @{ $r->{inline} }
+                : $why eq 'xs-dep' || $why eq 'inline' ? map { $_->[0] } @{ $r->{inline} }
                 : $why eq 'perl-version' ? map { $_->[0] } @{ $r->{perl_above} }
                 : ();
   $who{ $name_of{$_} } = 1 for grep { defined $name_of{$_} } @who_names;
@@ -302,7 +320,7 @@ sub _blame {
     push @b, $m if grep { $who{$_} } keys %{ $reach->($p) };
   }
   # the candidate's own requirement (an Inline module, a perl above this one) blames nothing beyond itself
-  push @b, map { $_->[1] } grep { $_->[0] eq 'the candidate' } @{ $r->{inline} } if $why eq 'xs-dep';
+  push @b, map { $_->[1] } grep { $_->[0] eq 'the candidate' } @{ $r->{inline} } if $why eq 'xs-dep' || $why eq 'inline';
   push @b, 'perl' if $why eq 'perl-version' && grep { $_->[0] eq 'the candidate' } @{ $r->{perl_above} };
   my %u;
   return [grep { !$u{$_}++ } @b];

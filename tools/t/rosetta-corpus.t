@@ -416,7 +416,7 @@ ok(!-e "$TMP/huge/corpus/h/huge.expect", 'the runner: and no expectation is writ
 # THE SECOND CORPUS (s544c): `--corpus pwc`, a WALKED sample -- the order of
 # SHA-256("<commit>:<path>"), the author cap, the PREFIX chunks, the stop.
 # =========================================================================
-is_deeply([corpora()], [qw(cpand cpanr cpanrb pwc pwcin rosetta)], 'corpora: the six descriptors (s547a: cpanr; s551f: cpand; s553d: cpanrb)');
+is_deeply([corpora()], [qw(cpand cpanr cpanrb cpanx pwc pwcin rosetta)], 'corpora: the seven descriptors (s547a: cpanr; s551f: cpand; s553d: cpanrb; s553x: cpanx)');
 is(corpus('rosetta')->{label}, 'ROSETTA', 'the rosetta descriptor keeps its label');
 is(corpus('pwc')->{label}, 'PWC-A', 'the pwc descriptor: its result line is PWC-A');
 is(corpus('pwcin')->{label}, 'PWC-IN', 'the pwcin descriptor (s545d): its result line is PWC-IN');
@@ -1426,6 +1426,7 @@ $cand->('ok', 'Cd-Ok', 'OKAY', { 'Dep::Pure' => 0 },
         't/01-diff.t' => qq{use Dep::Pure; print "1..2\\nok 1\\nok 2 - ", Dep::Pure::v(), "\\n";\n});
 $cand->('moo', 'Cd-Moo', 'MOOER', { 'Moo' => '2.0' }, 't/00-ok.t' => ok_t('moo', "use Moo; print q(# ), Moo::v(), qq{\\n};\n"));
 $cand->('xs', 'Cd-Xs', 'XSER', { 'Dep::Mid' => 0 });
+$cand->('xsneed', 'Cd-Xsneed', 'NEEDER', { 'Dep::Xs' => 0 }, 't/00-ok.t' => ok_t('need', "use Dep::Xs; print q(# ), Dep::Xs::v(), qq{\\n};\n"));
 $cand->('unres', 'Cd-Unres', 'UNRES', { 'No::Such::Mod' => 0 });
 $cand->('build', 'Cd-Build', 'BUILDER', { 'Dep::Build' => 0 });
 $cand->('nometa', 'Cd-Nometa', 'NOMETAD', { 'Dep::Nometa' => 0 });
@@ -1445,7 +1446,7 @@ $dep->('leaf', 'Dep-Leaf', 0, 'Dep::Leaf', { 'META.json' => dmeta('Dep-Leaf', {}
                                              dpm('Dep::Leaf', 'leaf') });
 $dep->('moodist', 'Moo', 1, 'Moo', { 'META.json' => dmeta('Moo', {}), dpm('Moo', 'moo') });
 $dep->('mid', 'Dep-Mid', 1, 'Dep::Mid', { 'META.json' => dmeta('Dep-Mid', { 'Dep::Xs' => 0 }), dpm('Dep::Mid', 'mid') });
-$dep->('depxs', 'Dep-Xs', 1, 'Dep::Xs', { 'META.json' => dmeta('Dep-Xs', {}), dpm('Dep::Xs', 'x'), 'Xs.xs' => "/* xs */\n" }, 'xs');
+$dep->('depxs', 'Dep-Xs', 1, 'Dep::Xs', { 'META.json' => dmeta('Dep-Xs', {}), 'lib/Dep/Xs.pm' => "package Dep::Xs; our \$VERSION = 1; require XSLoader;\nXSLoader::load('Dep::Xs') if !\$ENV{DEP_XS_PP};\nsub v { 'x' }\n1;\n", 'Xs.xs' => "/* xs */\n" }, 'xs');
 $dep->('depbuild', 'Dep-Build', 1, 'Dep::Build', { 'META.json' => dmeta('Dep-Build', {}), 'Build.pm' => "package Dep::Build; 1;\n" }, 'no-lib');
 $dep->('depnometa', 'Dep-Nometa', 1, 'Dep::Nometa', { dpm('Dep::Nometa', 'n') });
 $dep->('newperl', 'Dep-Newperl', 1, 'Dep::Newperl', { 'META.json' => dmeta('Dep-Newperl', { perl => '9.0' }), dpm('Dep::Newperl', 'np') });
@@ -1494,7 +1495,7 @@ like($dbo, qr/^kind 3's walk: $K positions decided /m, 'cpand build: kind 3\'s w
 my %W = map { my @f = split /\t/; ($f[1] => [@f[0, 3], $f[4] // '']) } grep { !/^#/ } split /\n/, slurp("$DD/WALK.tsv");
 is_deeply([sort { $W{$a}[0] <=> $W{$b}[0] } keys %W], \@ORD2, 'cpand build: WALK.tsv walks half A in kind 3\'s order, past kind 3\'s walk (the half ran out)');
 ok(!grep({ in_half($CPANR->{half}, ckey($_)) ? 0 : $W{$_} } map { $DS{$_}{name} } keys %DS), 'cpand build: no position of half B is walked');
-my %DW = (ok => 'admitted', moo => 'admitted', xs => 'xs-dep', unres => 'unresolved', build => 'needs-build', nometa => 'no-meta',
+my %DW = (ok => 'admitted', moo => 'admitted', xs => 'xs-dep', xsneed => 'xs-dep', unres => 'unresolved', build => 'needs-build', nometa => 'no-meta',
           perl => 'perl-version', fetch => 'dep-fetch', cpanr => 'cpanr', board => 'board', fails => 'perl-fails');
 is($W{ $DS{$_}{name} }[1], $DW{$_}, "cpand build: $_ ($DS{$_}{name}) -> $DW{$_}") for sort keys %DW;
 is_deeply([map { $W{ $DS{$_}{name} }[1] } sort { ckey($DS{$a}{name}) cmp ckey($DS{$b}{name}) } qw(cap1 cap2 cap3)], ['admitted', 'admitted', 'author-cap'],
@@ -1513,9 +1514,9 @@ like(slurp("$DD/corpus/cpand/$DS{ok}{name}/t/00-ok.t.expect"), qr/^# pure leaf$/
      'cpand build: THE ONE @INC RULE -- the test file loaded both closure distributions from their lib/');
 is_deeply([sort map { s{.*/}{}r } glob("$DD/deps/*")], [sort map { "$_-1.0" } $PN, $LN, $MN], 'cpand build: DIR/deps holds the admitted closures\' dependencies only');
 my $REF = slurp("$DD/REFUSALS.tsv");
-like($REF, qr/^reason\txs-dep\t1$/m, 'cpand build: REFUSALS.tsv counts each reason');
+like($REF, qr/^reason\txs-dep\t2$/m, 'cpand build: REFUSALS.tsv counts each reason');
 like($REF, qr/^module\tall\tDep::Mid\t1$/m, 'cpand build: and the modules that refuse the most closures');
-like($REF, qr/^culprit\tall\t\Q$DS{depxs}{name}\E\t1$/m, 'cpand build: and the culprit distributions');
+like($REF, qr/^culprit\tall\t\Q$DS{depxs}{name}\E\t2$/m, 'cpand build: and the culprit distributions');
 my $DI = slurp("$DD/BUILD-INFO");
 like($DI, qr/^strata\tM 1 \(SHORT: 60 asked\), O 3 \(SHORT: 60 asked\)$/m, 'cpand build: the strata, a short stratum said so');
 like($DI, qr/^closures-reaching-the-reserved-half\t\d+ candidates, 4 of them admitted$/m, 'cpand build: closures reaching a dependency of the reserved half, counted');
@@ -1528,7 +1529,7 @@ is($dmrc, 0, 'cpand manifest: exit 0') or diag($dmo);
 write_file($DMAN, $dmo);
 like($dmo, qr/^# closure: \Q$DS{ok}{name}\E\tO\t\Q$PN\E-1\.0 \Q$LN\E-1\.0$/m, 'cpand manifest: a closure line, its stratum, its dependencies in order');
 like($dmo, qr/^# dep: \Q$PN\E-1\.0\t\Q$DS{pure}{path}\E\t[0-9a-f]{64}\t[0-9a-f]{64}$/m, 'cpand manifest: a dep line, its path, tarball and tree digests');
-like($dmo, qr/^# THE REFUSAL TABLE .*\n(?:#.*\n)*#   xs-dep\t1$/m, 'cpand manifest: the refusal table in its header');
+like($dmo, qr/^# THE REFUSAL TABLE .*\n(?:#.*\n)*#   xs-dep\t2$/m, 'cpand manifest: the refusal table in its header');
 # (s552 ruling) a dependency of the reserved half is fetched, loaded and MARKED; Dep-Leaf and Moo lie in half B
 like($dmo, qr/^# dep: \Q$LN\E-1\.0\t\Q$DS{leaf}{path}\E\t[0-9a-f]{64}\t[0-9a-f]{64}\tseen-as-dep$/m,
      'cpand manifest: a dependency of the reserved half is marked seen-as-dep');
@@ -1585,6 +1586,40 @@ is(slurp("$DSL/WALK.tsv"), slurp("$DD/WALK.tsv"), 'cpand build: the sliced walk 
 is(slurp("$DSL/CLOSURES.tsv"), slurp("$DD/CLOSURES.tsv"), 'cpand build: closure for closure');
 ($dso, $dsrc) = tool(@DB, '--dir', $DSL, '--stratum-size', 3);
 is($dsrc, 2, 'cpand build: a walk is continued only by the rule it began with');
+# THE FIFTH KIND (s553x, --corpus cpanx): the candidates that walk refused xs-dep, nothing built, perl decides.
+{
+    local $ENV{PCL_CPAND_DIR} = $DD;
+    my $XD = "$TMP/cpanx-dir";
+    my @XB = ('--corpus', 'cpanx', 'build', '--mirror', "file://$M2", '--file-cap', 2, '--admit-timeout', 5, '--dir', $XD);
+    write_file("$ROOT/baselines/cpanx-switches.tsv", "# test\nDEP_XS_PP\t1\tDep-Xs\tlib/Dep/Xs.pm:2\t2\n");
+    my ($xb, $xrc2) = tool(@XB);
+    is($xrc2, 0, 'cpanx build: exit 0') or diag($xb);
+    like($xb, qr/^candidates: the 2 positions the cpand walk gave the verdict xs-dep /m, 'cpanx build: the candidates are the cpand walk\'s xs-dep');
+    like($xb, qr/^everyday-smoke: hidden from perl \(compiled modules beside its core\): /m, 'cpanx build: the admission\'s perl sees no compiled module beside its core');
+    my %XW = map { my @f = split /\t/; ($f[1] => $f[3]) } grep { !/^#/ } split /\n/, slurp("$XD/WALK.tsv");
+    is_deeply(\%XW, { $DS{xs}{name} => 'admitted', $DS{xsneed}{name} => 'needs-xs' }, 'cpanx build: perl decides -- one passes with the XS distribution unbuilt, one needs it');
+    my ($need) = grep { $_->{name} eq $DS{xsneed}{name} } map { JSON::PP->new->utf8->decode($_) } split /\n/, slurp("$XD/work/journal.jsonl");
+    is_deeply([@$need{qw(unbuilt xs_files asked)}], [[$DS{depxs}{name}], { '00-ok.t' => $DS{depxs}{name} }, { $DS{depxs}{name} => ['Dep::Xs'] }],
+              'cpanx build: the unbuilt distribution, the culprit the failure names, and the modules asked of it');
+    my ($xm, $xmrc) = tool('--corpus', 'cpanx', 'manifest', '--dir', $XD);
+    write_file("$ROOT/baselines/cpanx-corpus.tsv", $xm);
+    like($xm, qr/^# closure: \Q$DS{xs}{name}\E\tO\t\S+-1\.0 \Q$DS{depxs}{name}\E-1\.0\txs-unbuilt: \Q$DS{depxs}{name}\E-1\.0$/m, 'cpanx manifest: the closure line names its unbuilt distributions');
+    my ($xv, $xvrc) = tool('--corpus', 'cpanx', 'verify', '--dir', $XD);
+    is($xvrc, 0, 'cpanx verify: the build matches its manifest') or diag($xv);
+    my ($xs2, $xs2rc) = tool('--corpus', 'cpanx', 'switched', '--dir', $XD);
+    is($xs2rc, 0, 'cpanx switched: exit 0') or diag($xs2);
+    like($xs2, qr/^switched: 1 needs-xs candidates with 1 switches set: admitted=1$/m, 'cpanx switched: the module\'s own plain-Perl switch admits it in the second pass');
+    ($xv, $xvrc) = tool('--corpus', 'cpanx', 'verify', '--dir', $XD);
+    is($xvrc, 0, 'cpanx switched: nothing written into the corpus') or diag($xv);
+    my ($ub, $dof) = ({ 'A-B' => 1 }, sub { return { 'A::B' => 'A-B', 'A::B::Sub' => 'A-B', 'C::D' => 'C-D' }->{ $_[0] } });
+    for my $c (["Can't locate loadable object for module C::D in \@INC", [1, 'C-D'], 'a loadable object'],
+               ["Can't locate A/B/Sub.pm in \@INC (you may need", [1, 'A-B'], 'a module of an unbuilt distribution'],
+               ["Can't locate C/D.pm in \@INC (you may need", [0], 'a module of another distribution is something else'],
+               ["C::D object version 2 does not match bootstrap parameter 1 at", [1, 'C-D'], 'an object of another version'],
+               ["not ok 3 - a sum\n", [0], 'a failing row']) {
+        is_deeply([PCLRosetta::unbuilt_failure($c->[0], $dof, $ub)], $c->[1], "unbuilt_failure: $c->[2]");
+    }
+}
 write_file($K3MAN, slurp($K3MAN) =~ s/$FSHA2/'f' x 64/er);
 ($dso, $dsrc) = tool(@DB, '--dir', "$TMP/cpand-pin");
 like($dso, qr/pins f{64} -- not THE frame/, 'cpand build: a frame that is not the one kind 3\'s manifest pins is refused');

@@ -28,6 +28,7 @@ use strict;
 use warnings;
 use Exporter 'import';
 use Digest::SHA ();
+use PCLDistPrereq ();   # @UNBUILT_REFUSALS (s553x)
 use PCLFaces ();   # the abort text of the EXHAUSTED class (s550c, #6372)
 our @EXPORT_OK = qw(static_refusal static_words input_kind_refusal @INPUT_WORDS
                     task_of program_id class_of read_manifest
@@ -761,6 +762,58 @@ $CORPUS{cpanrb} = {
     history  => 'baselines/cpanrb-history.tsv', outdir => '.cpanrb',
     title    => 'the MANIFEST of the FRESH DRAW of the third kind of program, a random sample of pure-Perl CPAN distributions\' own tests from a part of the order no corpus had read (tools/rosetta-corpus --corpus cpanrb; docs/rosetta-plan.md section 9)',
 };
+# THE FIFTH KIND (s553x; the rule in briefs-and-rules-for-claude-subagents/s553/
+# s553x-prompt.md with the reviewing session's rulings; docs/rosetta-plan.md
+# section 11): the candidates kind 4 refused `xs-dep`, their closures unpacked
+# and NOTHING BUILT; perl decides which of them need compiled code.  Made from
+# the cpand descriptor; what differs:
+#   candidates_from   [CORPUS, VERDICT]: the candidates are the positions that
+#                     corpus's journal gives that verdict, from its kept tarballs;
+#                     walk_max then counts CANDIDATES
+#   refusals          PCLDistPrereq::closure's (an XS distribution is no refusal);
+#                     a candidate every file of which perl fails is `needs-xs` or
+#                     `perl-fails-other` (unbuilt_failure)
+#   sample            the first N admitted over ALL strata, cap per author over all:
+#                     the stratum is then a column, not a size
+#   hide_compiled     perl's side sees no compiled module beside its own core
+#                     (PCLConfine::compiled_inc_dirs)
+#   switches          the modules' own plain-Perl switches, for the second
+#                     perl-only pass (`switched`): never set in the walk or a run
+$CORPUS{cpanx} = {
+    %{ $CORPUS{cpand} },
+    name => 'cpanx', label => 'CPAN-X', area => 'cpanx', dir_fn => 'cpanx_dir', walk_max => 600, sample => 100,
+    candidates_from => ['cpand', 'xs-dep'], refusals => \@PCLDistPrereq::UNBUILT_REFUSALS, hide_compiled => 1,
+    switches => 'baselines/cpanx-switches.tsv',
+    kind => 'the test files of CPAN distributions whose dependency closure holds a distribution with C files (kind 4\'s xs-dep'
+          . ' refusals), the closure unpacked and NOTHING BUILT: admitted when perl passes them with no compiled code beyond its own core;'
+          . ' each test file run from its distribution\'s root with the taint switch of its first line (as `make test`),'
+          . ' -I t/lib -I lib, then the lib/ of every closure distribution in closure order, no arguments, an empty STDIN',
+    manifest => 'baselines/cpanx-corpus.tsv', causes => 'baselines/cpanx-causes.tsv',
+    history  => 'baselines/cpanx-history.tsv', outdir => '.cpanx',
+    title    => 'the MANIFEST of the fifth kind of program, CPAN distributions whose closure reaches XS, nothing built (tools/rosetta-corpus --corpus cpanx; docs/rosetta-plan.md section 11)',
+};
+
+# unbuilt_failure(STDERR, CODE(MODULE) -> the distribution's name | undef,
+#   { xs-unbuilt distribution => 1 }) -> (1, DISTRIBUTION | MODULE | '') when a
+# failing file's STDERR names a loadable object (clause 3 of the fifth kind) --
+# the FIRST such line decides and names the culprit --, else (0).
+sub unbuilt_failure {
+    my ($err, $dist_of, $unbuilt) = @_;
+    my $who = sub { my ($m) = @_; return $dist_of->($m) // $m };
+    for my $l (split /\n/, $err // '') {
+        return (1, $who->($1)) if $l =~ /Can't locate loadable object for module (\S+)/;
+        if ($l =~ m{Can't locate (\S+)\.pm in \@INC}) {
+            (my $m = $1) =~ s{/}{::}g;
+            my $d = $dist_of->($m);
+            return (1, $d) if defined $d && $unbuilt->{$d};
+            next;
+        }
+        return (1, $who->($1)) if $l =~ /^(\w+(?:::\w+)*) object version \S+ does not match bootstrap parameter/;
+        return (1, '') if $l =~ /XSLoader|DynaLoader|bootstrap/;
+    }
+    return (0);
+}
+
 sub corpus { my ($name) = @_; return defined $name ? $CORPUS{$name} : undef }
 sub corpora { return sort keys %CORPUS }
 
@@ -805,9 +858,9 @@ sub read_manifest {
         return (undef, undef, "$path line $.: a `# dep:` line needs its directory, path, tarball sha256 and tree digest,"
                               . " TAB-separated (then `seen-as-dep` for a distribution of the reserved half)")
             if $l =~ /^#\s*dep:/;
-        if ($l =~ /^#\s*closure:\s*(\S+)\t(\S+)\t(.*?)\s*$/) {
+        if ($l =~ /^#\s*closure:\s*(\S+)\t(\S+)\t([^\t]*?)(?:\txs-unbuilt: ([^\t]*?))?\s*$/) {
             return (undef, undef, "$path line $.: the closure of $1 is listed twice") if $head{closure}{$1};
-            $head{closure}{$1} = { stratum => $2, deps => [split ' ', $3] };
+            $head{closure}{$1} = { stratum => $2, deps => [split ' ', $3], xs_unbuilt => [split ' ', $4 // ''] };
             next;
         }
         return (undef, undef, "$path line $.: a `# closure:` line needs Name, stratum and its dependencies (space-separated), TAB-separated")

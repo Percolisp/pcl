@@ -41,6 +41,8 @@ scratch/*/out/
 # tools/rosetta-corpus --corpus cpanrb run's results and its reductions (the fresh draw of the third kind, s553d);
 # the sample lives in PCLPaths::cpanrb_dir, never in a checkout.
 /.cpanrb/
+# tools/rosetta-corpus --corpus cpanx run's results and its reductions (the fifth kind, s553x).
+/.cpanx/
 
 # Claude Code's lock file inside the task store, which lives in the repo
 # (dot-claude-in-home-dir/README.md).  The tasks and notes are tracked; the

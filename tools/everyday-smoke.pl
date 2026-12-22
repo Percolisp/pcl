@@ -100,6 +100,10 @@
 #   --hide-compiled     (s553x; with --confine and a perl mode only) the compiled
 #                       modules installed beside perl's own core are not there
 #                       (PCLConfine::compiled_inc_dirs, an empty mount over each).
+#   --refused-stderr D  (s553x; --bless-expect only) the STDERR of a program
+#                       refused because perl exited non-zero, as D/<key>.err
+#   --perl-env K=V      (s553x; a perl mode only; repeatable) one more variable
+#                       in perl's world (a module's own plain-Perl switch)
 #   --layout dist       (s547a) the corpus holds whole DISTRIBUTIONS: a program
 #                       is a top-level test file <area>/<Name>/t/<file>.t with
 #                       its expectation beside it (t/<file>.t.expect, .rc), run
@@ -176,7 +180,7 @@ my $MAX_READ = 64 * 1024 * 1024;
 # ------------------------------------------------------------------ options
 my %opt = (jobs => 2, timeout => 60, layout => 'flat');
 GetOptions(\%opt, qw(jobs=i timeout=i pcl=s corpus=s baseline=s outdir=s
-                     record history=s label=s bless-expect verify-with-perl list confine=s layout=s drifted=s dist-inc=s strata=s hide-compiled help|h))
+                     record history=s label=s bless-expect verify-with-perl list confine=s layout=s drifted=s dist-inc=s strata=s hide-compiled refused-stderr=s perl-env=s@ help|h))
     or usage(2);
 usage(0) if $opt{help};
 if ($opt{layout} !~ /^(?:flat|dist)\z/) { print STDERR "everyday-smoke: --layout is flat or dist, not '$opt{layout}'\n"; exit 2 }
@@ -273,6 +277,14 @@ if (defined $opt{confine}) {
     print STDERR "everyday-smoke: confined (bubblewrap; PCL cache $CONFINE)\n";
 }
 
+my %PERL_ENV;
+for my $kv (@{ $opt{'perl-env'} || [] }) {
+    if ($kv !~ /^(\w+)=(.*)\z/s || !($opt{'bless-expect'} || $opt{'verify-with-perl'})) {
+        print STDERR "everyday-smoke: --perl-env K=V goes with --bless-expect or --verify-with-perl (perl's side only)\n";
+        exit 2;
+    }
+    $PERL_ENV{$1} = $2;
+}
 # THE HIDDEN DIRECTORIES (--hide-compiled; s553x): empty for every perl run.  A
 # PCL run is refused it: PCL's compiler loads PPI's compiled dependencies there.
 my @HIDE;
@@ -493,6 +505,7 @@ sub spawn {
                         hide => \@HIDE, cmd => $cmd), @$cmd);
         $env  = confined_env($env, $CONFINE);
     }
+    $env = { %$env, %PERL_ENV } if %PERL_ENV;
     my $pid = fork();
     die "everyday-smoke: fork: $!\n" if !defined $pid;
     if ($pid == 0) {
@@ -917,7 +930,12 @@ sub perl_run {
 sub admit {
     my ($p) = @_;
     my $tmp = tempdir(CLEANUP => 1);
-    my ($o1, $rc1, $to1) = perl_run($p, $tmp, 'a');
+    my ($o1, $rc1, $to1, $err1) = perl_run($p, $tmp, 'a');
+    if (defined $opt{'refused-stderr'} && !$to1 && $rc1 != 0) {
+        my $keep = "$opt{'refused-stderr'}/$p->{key}.err";
+        make_path(dirname($keep));
+        copy($err1, $keep) or die "everyday-smoke: cannot keep $keep: $!\n";
+    }
     return (undef, undef, "perl timed out") if $to1;
     return (undef, undef, "huge output: perl printed more than $MAX_READ bytes") if huge($o1);
     if ($rc1 != 0 && !defined $p->{expect_rc}) {

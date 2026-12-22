@@ -79,10 +79,10 @@ is(join(',', map { "$_->{module}=$_->{built}" } @$a3), 'Fake::Xs=2.1', 'META.yml
 require CPAN::Meta::Requirements;
 sub req { my %r = @_; my $q = CPAN::Meta::Requirements->new; $q->add_string_requirement($_, $r{$_}) for keys %r; return $q }
 my %CORE = ('Carp' => '1.54', 'Test::More' => '1.302199', 'strict' => '1.13');
-my %INDEX = ('Carp' => 'X/XX/XAUTH/Carp-99.tar.gz', 'Aa::Mod' => 'A/AA/AAUTH/Aa-1.0.tar.gz', 'Bb::Mod' => 'B/BB/BAUTH/Bb-1.0.tar.gz',
+our %INDEX = ('Carp' => 'X/XX/XAUTH/Carp-99.tar.gz', 'Aa::Mod' => 'A/AA/AAUTH/Aa-1.0.tar.gz', 'Bb::Mod' => 'B/BB/BAUTH/Bb-1.0.tar.gz',
              'Cc::Mod' => 'C/CC/CAUTH/Cc-1.0.tar.gz', 'Dd::Mod' => 'D/DD/DAUTH/Dd-1.0.tar.gz', 'Xs::Mod' => 'X/XS/XSAUTH/Xs-1.0.tar.gz',
              'Self::Mod' => 'S/SE/SAUTH/Self-1.0.tar.gz', 'Ee::Mod' => 'E/EE/EAUTH/Ee-1.0.tar.gz');
-my %FACTS = (
+our %FACTS = (
   'Carp-99' => { requires => req() },
   'Aa'      => { requires => req('Bb::Mod' => 0) },             # Aa -> Bb -> Aa: a cycle
   'Bb'      => { requires => req('Aa::Mod' => 0, 'Carp' => 0) },
@@ -134,6 +134,28 @@ $INDEX{'Inline::C'} = 'I/IN/INAUTH/Inline-C-1.0.tar.gz';
 $FACTS{'Inline-C'} = { requires => req() };
 $c = clos('perl' => '5.042', 'Inline::C' => 0);
 is_deeply([$c->{refusal}, $c->{blame}], ['xs-dep', ['Inline::C']], 'closure: an Inline requirement is `xs-dep`');
+# NOTHING BUILT (s553x): the refusal list without xs-dep.
+sub clos_u {
+  my ($max, %req) = @_;
+  return PCLDistPrereq::closure(requires => req(%req), self => 'S/SE/SAUTH/Self-1.0.tar.gz', core => \%CORE, perl => '5.040003',
+    index => sub { $INDEX{ $_[0] } }, name => \&dname, max => $max, refusals => \@PCLDistPrereq::UNBUILT_REFUSALS,
+    dist => sub { return { xs => [], %{ $FACTS{ dname($_[0]) } } } });
+}
+{
+  local %FACTS = (%FACTS, Xs => { requires => req('Bb::Mod' => 0), xs => ['Xs.xs'], build => 'no lib/ holding a .pm' },
+                  Perl => { requires => req(), xs => ['perl'], perl_source => 1 }, Root => { requires => req(), build => 'no lib/ holding a .pm' });
+  local %INDEX = (%INDEX, 'New::Core' => 'P/PE/PAUTH/Perl-9.tar.gz', 'Root::Mod' => 'R/RO/RAUTH/Root-1.0.tar.gz');
+  my $u = clos_u(9, 'Cc::Mod' => 0);
+  is_deeply([$u->{refusal}, [map { $u->{names}{$_} } @{ $u->{order} }], [map { $u->{names}{$_} } @{ $u->{unbuilt} }]], [undef, [qw(Cc Xs Bb Aa)], ['Xs']],
+            'closure, nothing built: an XS distribution without a lib/ is no refusal, its requirements are followed, `unbuilt` names it');
+  is_deeply($u->{asked}{ $INDEX{'Xs::Mod'} }, ['Xs::Mod'], 'closure: `asked` holds the modules the closure requires from it');
+  $u = clos_u(9, 'Cc::Mod' => 0, 'Root::Mod' => 0);
+  is_deeply([$u->{refusal}, $u->{culprits}], ['needs-build', ['Root']], 'closure, nothing built: needs-build still refuses a distribution without C files, and names it alone');
+  $u = clos_u(9, 'Cc::Mod' => 0, 'New::Core' => 0);
+  is_deeply([$u->{refusal}, $u->{unbuilt} && scalar @{ $u->{unbuilt} }], ['perl-source', 1], 'closure, nothing built: a module of perl itself above the core is `perl-source`');
+  $u = clos_u(9, 'Inline::C' => 0, 'New::Core' => 0);
+  is_deeply([$u->{refusal}, $u->{blame}], ['inline', ['Inline::C']], 'closure, nothing built: an Inline requirement is `inline`');
+}
 $c = clos('perl' => '5.042');
 is_deeply([$c->{refusal}, $c->{blame}], ['perl-version', ['perl']], 'closure: a perl above the build\'s is `perl-version`');
 $c = clos('perl' => '5.008');

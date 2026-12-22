@@ -116,7 +116,7 @@ sub run_text {
     my $env = child_env();
     if (defined $R->{confine}) {
         @cmd = (prefix(work => $cwd, cache => $R->{confine}, ro => [$R->{root}, @{ $R->{show} || [] }],
-                       rw => [$meta], cmd => [$file, @{ $R->{pcl} }]), @cmd);
+                       rw => [$meta], hide => ($a{side} eq 'perl' ? $R->{perl_hide} : undef), cmd => [$file, @{ $R->{pcl} }]), @cmd);
         $env = confined_env($env, $R->{confine});
     }
     my $t0  = time;
