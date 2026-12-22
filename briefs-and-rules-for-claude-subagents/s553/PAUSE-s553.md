@@ -199,3 +199,19 @@
   timeout in it re-run alone; a FIRST run of a sample (s553d, s553x) stays exclusive; a bench's rounds are ONE leg.
 - s552h is asked for one probe before MERGE-READY: `Never::Loaded->can('new')` with the file on `@INC` (s552i's walk
   saw it true for Mojo::Reactor::EV with stand-ins).
+
+## 20:50 -- s553x stage 1: THE XS WALL, perl only (`WAITING FOR THE RUN ORDER`, head `54fda568` on `33c22580`)
+
+- Walked 474 of the 1,833 (stopped at 100 admitted, 255 files; nothing fetched).  281 (59 %) UNDECIDED: needs-build
+  206 (common-sense 45, Test-Warn 43, Types-Serialiser 32, IO-String 25, Pod-Parser 24 ... -- a static staging rule
+  would decide 78: #6990), too-large 53, others 22.  Of the 193 perl judged: **admitted 100 (51.8 %), needs-xs 51
+  (26.4 %)**, skip-all 29, perl-fails-other 12, nondeterministic 1.
+- CAVEATS (the agent's, both right): in 41 of the 100 no admitted file loads the distribution's own code (POD and
+  boilerplate tests), so "works with nothing compiled" is 31 % .. 52 % of the judged; 27 of the 51 needs-xs miss a
+  root-layout `.pm` (Clone, DBI, Tk), not an object -- reading B's consequence.
+- The switches (47, `baselines/cpanx-switches.tsv`) rescue ONE of the 51.  Culprits: Clone 12 (alone in all 12; PCL
+  ships a shim), Params-Util 6, DBI 4, Tk 3.  35 of the 100 admitted closures hold Clone.
+- Written into `docs/where-we-are-s553.md` Q2: the addressable part of CPAN moves from 28 % to 35 .. 40 % on what
+  was judged.  THE RUN ORDER comes after s553d's run; its census is to carry an "own code" column (does an admitted
+  file load a module of the distribution), so that the number can be read on the 59 as well as on the 100.
+  So far 206,701 tokens, 43 tool calls, 18 minutes (two stops for rulings).

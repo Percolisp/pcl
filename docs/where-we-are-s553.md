@@ -35,6 +35,17 @@ part of CPAN: probably, and the first number that would show it is being taken n
   task fixed; a plain-Perl twin for every XS dependency that has one adds at most 6 points (d).  "Reaches XS" is an
   upper bound on the wall (a test-only requirement counts, and so does a C file beside a working fallback), so 18 %
   is a lower bound; nothing measured says by how much.
+- **The wall measured the same evening (s553x, perl only, nothing built; `docs/rosetta-plan.md` section 11 at its merge).**
+  474 of the 1,833 were walked with their closures unpacked and no compiled code visible.  281 (59 %) could not be
+  judged, 206 of them because a pure-Perl dependency keeps its modules outside `lib/` (a layout our no-build rule
+  refuses; a static staging rule would decide 78 of those: #6990).  Of the 193 perl could judge, **100 (52 %) pass at
+  least one test file with nothing compiled, 51 (26 %) need compiled code**, 29 skip everything, 12 fail otherwise.
+  In 41 of the 100 the passing files never load the distribution's own code, so the share that works without
+  compiled code is between 31 % and 52 % of the judged.  The modules' own plain-Perl switches (47 found) rescue 1
+  of the 51; Clone alone stops 12, and PCL ships a shim for it.  Read on all 1,833: 387 +- 34 distributions
+  (21 %) are admitted with nothing compiled, 228 if only those whose own code runs are counted, which moves the
+  part of CPAN that PCL can address from 28 % to between 35 % and 40 % of the distributions with a verdict -- more
+  once the 59 % that could not be judged are.  How PCL fares on them is the sample's one run, not taken yet.
 - Inside the 28 % the ceiling is about 88 to 90 % (every task key fixed, nothing behind it; the rest is listed) (c).
   The distance for CPAN-D is 36 distributions on 38 causes, 30 of which hold ONE distribution: from here a fix moves
   one distribution, if nothing stands behind it.  What stands behind is the open question: per cause that left
