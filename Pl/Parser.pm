@@ -3341,25 +3341,23 @@ sub _process_our_declaration {
       }
       else {
         # Scalar: declare with nil box at compile time, set value at runtime
-        my $init_cl = $self->_parse_expression(\@rhs_parts, $stmt) // 'nil';
         $self->_with_bucket('declarations', sub {
           $self->_emit("(p-eval-always");
           $self->_emit("  " . global_decl_form("$cl_var", "(make-p-box nil)") . ")");
         });
-        $self->_emit("(setf (p-box-value $cl_var) $init_cl)");
+        my $cl_code = $self->_parse_expression($parts, $stmt);
+        $self->_emit($cl_code) if defined $cl_code;
       }
     }
     else {
       # Multiple variables: our ($x, $y) = (1, 2)
       # First declare all at compile time, then assign at runtime
       $self->_emit_our_declarations(\@vars, $pkg);
-      # Now do the assignment at runtime.
-      # our (...) = (...) is a list assignment, so the RHS is LIST context
-      # (so '1..3' generates a range, not a flip-flop).
-      my $init_cl = $self->_parse_expression(\@rhs_parts, $stmt, 1) // 'nil';  # 1 = LIST_CTX
-      my $vars_vector = "(vector " .
-        join(" ", map { $self->_our_var_cl_name($pkg, $_) } @vars) . ")";
-      $self->_emit("(p-list-= $vars_vector $init_cl)");
+      # Now do the assignment at runtime: the whole statement as one expression
+      # (the target makes the RHS LIST context; a low-precedence tail, `or
+      # next`, stays outside the assignment -- #6992).
+      my $cl_code = $self->_parse_expression($parts, $stmt);
+      $self->_emit($cl_code) if defined $cl_code;
     }
   }
   else {
@@ -3511,17 +3509,6 @@ sub _process_my_toplevel_declaration {
   # Find variable(s) and optional initializer
   my @vars;
   my $init_idx = -1;
-  # Whether the LHS was parenthesized: my ($x) is a LIST assignment (so a single
-  # scalar gets the FIRST RHS element), whereas my $x is a SCALAR assignment (the
-  # comma operator / array-in-scalar count).  Without this, my ($x) = @a wrongly
-  # compiled to (box-set $x @a) → element count, and my ($x) = (a,b) → last elem.
-  my $lhs_is_list = 0;
-  # An `undef` placeholder in the LHS list — my (undef, $x) = … — occupies a
-  # position but is not a declared symbol, so @vars under-counts it.  The
-  # single-var `(vector $x)` shortcut below would then misalign ($x would take
-  # the FIRST RHS element); detect placeholders so that case routes through the
-  # general list-assignment path, which emits (vector (p-undef) $x) in position.
-  my $lhs_has_placeholder = 0;
 
   for my $i (0 .. $#$parts) {
     my $p = $parts->[$i];
@@ -3532,9 +3519,7 @@ sub _process_my_toplevel_declaration {
     }
     elsif ($ref eq 'PPI::Structure::List') {
       # List declaration: my ($x, $y) — or a parenthesized single var my ($x)
-      $lhs_is_list = 1;
       push @vars, $self->_find_symbols_in_list($p);
-      $lhs_has_placeholder = 1 if $self->_list_has_undef_placeholder($p);
     }
     elsif ($ref eq 'PPI::Token::Operator' && $p->content eq '=') {
       $init_idx = $i;
@@ -3658,35 +3643,15 @@ sub _process_my_toplevel_declaration {
         }
       }
 
-      if (@vars == 1 && !$lhs_has_placeholder) {
-        my $var = $vars[0];
-        my $sigil = substr($var, 0, 1);
-
-        if ($sigil eq '$' && $lhs_is_list) {
-          # my ($x) = LIST — parenthesized single scalar is a LIST assignment:
-          # $x gets the FIRST element (RHS parsed in list context).
-          my $rhs_cl = $self->_parse_expression(\@rhs_parts, $stmt, 1) // 'nil';
-          $self->_emit("(p-list-= (vector $var) $rhs_cl)");
-        } elsif ($sigil eq '$') {
-          # my $x = EXPR — scalar assignment; box-set unboxes the source properly
-          my $init_cl = $self->_parse_expression(\@rhs_parts, $stmt) // 'nil';
-          $self->_emit("(box-set $var $init_cl)");
-        } else {
-          # Array/hash: check if init was moved to the let binding (self-referential init)
-          if (($self->{_my_binding_init_vars} // {})->{$var}) {
-            $self->_emit(";; $perl_code (init in let binding)");
-          } else {
-            # Parse full statement through expression parser for proper list context
-            # This generates (p-array-= @arr (vector ...)) or (p-hash-= %h (p-hash ...))
-            my $cl_code = $self->_parse_expression($parts, $stmt);
-            $self->_emit($cl_code) if defined $cl_code;
-          }
-        }
+      # An array / hash whose init moved to the let binding (self-referential
+      # init) is assigned already; everything else is the WHOLE statement as one
+      # expression, which reads the target's shape -- `my ($x)` is a list
+      # assignment, an `undef` placeholder keeps its position -- and leaves a
+      # low-precedence tail (`my ($t) = f() or next`) outside the assignment
+      # (#6992: the tail used to be part of the initializer).
+      if (@vars == 1 && $vars[0] !~ /^\$/ && ($self->{_my_binding_init_vars} // {})->{ $vars[0] }) {
+        $self->_emit(";; $perl_code (init in let binding)");
       } else {
-        # Multiple variables, OR a single var with an `undef` placeholder
-        # (my (undef, $x) = …): parse the full statement through the expression
-        # parser, which builds the LHS vector with placeholders in position
-        # ((vector (p-undef) $x)) so the RHS elements line up.
         my $cl_code = $self->_parse_expression($parts, $stmt);
         $self->_emit($cl_code) if defined $cl_code;
       }
@@ -5868,26 +5833,6 @@ sub _find_symbols_in_list {
   }
 
   return @vars;
-}
-
-# True if the declaration list contains an `undef` placeholder — my (undef, $x).
-# Such a placeholder occupies a position in the list assignment but is not a
-# declared symbol, so it must be preserved positionally (the single-var
-# (vector $x) shortcut drops it).  Walks nested structures like _find_symbols.
-sub _list_has_undef_placeholder {
-  my $self = shift;
-  my $list = shift;
-
-  for my $child ($list->children) {
-    my $ref = ref($child);
-    if ($ref eq 'PPI::Token::Word' && $child->content eq 'undef') {
-      return 1;
-    }
-    elsif ($ref && $child->can('children')) {
-      return 1 if $self->_list_has_undef_placeholder($child);
-    }
-  }
-  return 0;
 }
 
 # Like _find_symbols_in_list but also includes undef placeholders.

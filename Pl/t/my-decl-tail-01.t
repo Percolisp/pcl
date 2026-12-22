@@ -46,7 +46,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 16;
+plan tests => 17;
 
 sub run_cl {
     my ($code) = @_;
@@ -188,6 +188,24 @@ sub insub { my $c, $p2; my sub inc { ++$c } inc(); inc() } print insub(), insub(
 { my @raw, @up; sub addr { push @raw, @_; scalar @raw } } print addr(1), addr(2), "\n";
 sub st8 { state $s8, $t8; ++$s8 } print st8(), st8(), "\n";},
     "12\n2 [u]\n22\n1:1 2:2\n12 3\n12\n12\n");
+
+# ── A PHASE BLOCK's declaration with a low-precedence tail (#6992, s553f) ───
+# `my ($t) = "is_Str" =~ /^is_(.+)/ or next;` in a BEGIN / END / INIT / CHECK
+# block took the tail INTO the initializer: the right side ran in scalar context
+# (1 for the capture) and `my $z = 0 or $y = 4` stored the tail's value.  One
+# scalar or an `our` list; the statement is one expression now, as outside a
+# phase block.  Perl-probed.
+test_cl('#6992: `my (LIST) = EXPR or TAIL` in a phase block: list context, the tail outside the assignment',
+    q{BEGIN { for my $s (qw(is_A x is_B)) { my ($t) = $s =~ /^is_(.+)/ or next; print "$t " } print "\n" }
+BEGIN { my ($k) = (5, 6) or die; our ($o) = (7, 8) or die; our ($p, $q) = (3, 4) or die; print "$k $o $p $q\n" }
+BEGIN { my $z = 0 or my $y = 4; our $w = 0 or $y = 5; my ($n) = (5, 6) and print "and "; my ($d) = (5, 6) || 9; print "$z $y $w $n $d\n" }
+BEGIN { my (undef, $x) = (1, 2) or die; my ($r) = [1, 2]; my $c = my @l = (4, 5); print "$x @$r $c @l\n" }
+{ package Foo; BEGIN { our ($v) = (3, 4) or die; our $w = 5; print "$v $Foo::v $Foo::w\n" } }
+CHECK { my ($k) = (5, 6) or die; print "C$k\n" } INIT { my ($k) = (5, 6) or die; print "I$k\n" }
+use constant X => do { my ($t) = "ab" =~ /(a)/ or die; $t }; print X, "\n";
+eval 'BEGIN { my ($t) = "ab" =~ /(b)/ or die; print "$t\n" } 1' or print $@;
+END { my ($k) = (5, 6) or die; print "E$k\n" }},
+    "A B \n5 7 3 4\nand 0 5 0 5 6\n2 1 2 2 4 5\n3 3 5\nC5\nI5\na\nb\nE5\n");
 
 # ── INVERSE guard: the ordinary declarations must not have moved ────────────
 test_cl('plain `my @a = (…)` and bare `my @a;` are untouched',
