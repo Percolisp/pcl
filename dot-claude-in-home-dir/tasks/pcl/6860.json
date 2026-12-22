@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-22",
+   "description" : "FILED s552i (2026-12-22, Opus 5.6) from member 3 (#6592), the probe of every plan spelling.\n\n    use Test::More qw(tests 1); ok(1, \"x\");      # perl: 1..1 / ok 1 - x, exit 0\n  PCL (ee912918 and the s552i tree): `1..1` / `ok 1 - x`, then \"Error in END block: The value \"6\" is not of type NUMBER\".\nWHERE: cl/pcl-test.lisp pl-plan, the `tests => N` arm: (setf *test-planned* tests-value) stores the value as it came; the END block compares it with <.  `plan(N)`'s arm asks (numberp ...) and has the sibling gap (`plan(\"6\")` = \"unrecognized plan form\").  FIX SHAPE: %test-count-value = to-number of the unboxed value, once, in both arms.\nNOT DONE in s552i: a change of cl/pcl-test.lisp costs the companion `--all --quick` per batch (CLAUDE.md \"WHAT TO RUN WHEN\", the harness row), and the batch had no other reason to touch the file.  Seen beside it, same file, loud: `BEGIN { require Test::More; Test::More->import(\"no_plan\") }` publishes no plan (perl: 1..N).\n",
+   "found_by" : "neighbour probe",
+   "frequency" : "ordinary",
+   "frequency_reason" : "XML-Generator 1.13 (in the CPAN-D closure) spells it in t/Issue-70986.t and t/Issue-80273.t; an old, common spelling of the plan",
+   "id" : "6860",
+   "status" : "pending",
+   "subject" : "LOUD: `use Test::More qw(tests 6)` -- the plan count arrives as the STRING \"6\", and the TAP layer's END block dies of a Lisp type error (\"The value \"6\" is not of type NUMBER\"); the rows themselves print right",
+   "triage" : "in",
+   "triage_reason" : "loud: a Lisp error at exit where perl exits 0"
+}
