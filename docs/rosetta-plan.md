@@ -1232,6 +1232,48 @@ above were run again one-file, confined, on the tree `3f60bc79` (log `~/pcl-agen
 tuned run becomes **105 of 135 distributions, about 360 of 426 files** (not measured whole; 135 - 30 distributions with a row, 426 - 66 rows); the
 table 66 rows of 30 distributions.
 
+### 9l. The fresh draw (CPAN-R2, s553d, 2026-12-22)
+
+The one measurement that tells "the fixes carry over" from "each draw brings its own causes" is the first run, by the
+same rule, of units nobody has read (`docs/where-we-are-s553.md` (e)).  `tools/rosetta-corpus --corpus cpanrb`.
+
+**The rule as applied** (`briefs-and-rules-for-claude-subagents/s553/s553d-prompt.md`): 9a word for word, with
+Amendment 1, the drift pass and the accepted readings, except:
+
+* the frame is READ from kind 3's directory (sha256 `a507d9df...c9c341c` checked against `baselines/cpanr-corpus.tsv`),
+  never fetched; the order is the same; **the part walked is B1 = first hex digit 8-b** (10,696 names).  **B2 = c-f
+  (10,687 names) stays RESERVED** for the next fresh draw;
+* a third refusal by name, **`seen-as-dep`**: a distribution `baselines/cpand-corpus.tsv` lists as a dependency (174, 51
+  of them in B1) has run under PCL and is not an unread unit.
+
+The descriptor `cpanrb` is `cpanr`'s with its names, digits, borrowed frame and that refusal; what the recipe gained is two
+functions (`borrowed_frame`, shared with the CPAN-D walk, and `deps_seen`).
+
+**The build** (2026-12-22 19:53-20:12, perl only, confined), beside half A's (9b):
+
+| count | B1 | half A |
+|---|---:|---:|
+| walked (the walk's bound ended both) | 1,500 | 1,500 |
+| refused by name: board, perl-core / seen-as-dep | 0 / 5 | 0 / - |
+| author-cap | 105 | 101 |
+| non-core-dep | 876 | 874 |
+| xs | 122 | 122 |
+| no-lib / no-tests / no-meta / pcl-ships-it / unpack / fetch | 131 / 58 / 49 / 1 / 2 / 0 | 116 / 78 / 54 / 1 / 1 / 0 |
+| refused at admission: perl-fails / nondeterministic / skip-all | 15 / 3 / 1 | 14 / 2 / 0 |
+| files refused: nondeterministic / perl-fails / skip-all; past the file cap | 322 / 64 / 93; 32 | 218 / 54 / 138; 31 |
+| **admitted N** (authors) | **132** (120) | **137** (126) |
+| **admitted files F** | **383** | **433** |
+| tarballs fetched | 1,390 (154.4 MB) | 1,399 (123.4 MB) |
+
+**The twenty modules that refuse the most distributions** (`non-core-dep`): Moose 96, Moo 90, Test::Exception 76,
+LWP::UserAgent 62, JSON 60, URI 53, Module::Build 48, Try::Tiny 45, namespace::autoclean 43, DBI 42, DateTime 37,
+Path::Tiny 36, namespace::clean 35, Test::Deep 33, Mojolicious 31, File::Slurp 29, Test::Fatal 29, Test::Pod 29,
+List::MoreUtils 28, URI::Escape 26.
+
+`verify` rc 0; two distributions rebuilt by hand (Text-Levenshtein, Algorithm-RabinKarp: tarball sha, tree digest and all
+11 expectations the manifest's).  The warm-up: 167 modules, each twice, 143 loaded, 24 failed (a record, nothing changed).
+ROSETTA on the same tree just before the run: 627 of 650, buckets 0.
+
 ## 10. The fourth kind: CPAN distributions whose whole dependency closure is pure Perl (s551f, 2026-12-13)
 
 Kind 3 measured the distributions that need NOTHING but core perl; 874 of its 1,500 walked (58 %) were refused as
