@@ -261,3 +261,24 @@
   So far 322,159 tokens, 194 tool calls, 134 minutes.
 - Criterion 1 as of now: #1718 #6485 #6592 #6708 #6842 (in s552h / s552i), #6921 (fixed in s553b), #6920 (s553e),
   #6903 (no batch) = 8 open on main.
+
+## 22:45 -- THE TWO FIRST RUNS ARE IN (both on the code of -155, both as bounded legs beside each other)
+
+- **CPAN-R2 (the fresh draw, B1): 89 of 127 distributions (70.1 %), files 284 of 364** (s553d; 5 distributions left
+  N and 19 files left F as drifted).  By the thresholds fixed before the run: >= 70 % = THE FIXES CARRY -- by ONE
+  distribution (88 would read 69.3 %).  Half A was 46.3 % at its first run and is 77.8 % now.  The timeouts are being
+  re-run alone; the census (origin column) decides how the gap to 77.8 % reads.
+- **CPAN-X (kind 5, the XS closures, nothing built): 62 of 100 distributions (62.0 %), files 170 of 254** (s553x; 1
+  file drifted).  The three-way split (own-code / not) and the timeouts alone are owed with its census.
+- **s553e REVIEWED WHILE ITS BARS RUN** (all five members committed 35 minutes after launch; head `5ba1bcfb`).
+  My probes, perl -> main -> tree, lines differing from perl: member 1 (24 list positions of a dying `eval`) 16 -> 0;
+  member 2 `Name->m` with the sub declared later (`version`, `Carp`, `constant`) 7 -> 0; a `use strict` further
+  down (the task's two programs + four bareword positions) 9 -> 0; strict regions that must STAY right (`no strict
+  'subs'` in a block, in a sub, in an eval text, a known sub in four positions) 0 -> 0.  NOTE FOR A PROBE WRITER: a
+  file that holds any `no strict` was lenient as a whole on the base, so such a probe never reaches #6621.  Member 3:
+  the task's program right; a SCALAR and a HASH target are announced and ignored as on main (not this batch).  The
+  diff: `_premerge_strict_pragma` and the three setters of the file-level pragma are DELETED, one reader
+  (`_strict_subs_here` over `lexical_region_at_token`, shared with strict refs).  Its `cl/pcl-test.lisp` change
+  (member 4) owes the companion `--all --quick`: ONE exclusive leg after its LAST rebase, on my word.
+  Met on the way, same on main: `main->can("fwd")` after a bare `sub fwd;` is false (perl: true) -- rare, not filed
+  by me (no neighbour hunt); `exists &P::after` inside a BEGIN above the sub is true (rule 3's early definition).
