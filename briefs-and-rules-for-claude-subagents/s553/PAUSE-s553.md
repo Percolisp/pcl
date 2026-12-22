@@ -323,3 +323,27 @@
   ordinary LOUD ones of the two samples (#6972 `use lib` before `use parent`, #6974 `@UNIVERSAL::ISA`, and what
   s553x's census adds): **s553g, to write when s553x reports**.  #6980 the `:via` layer: LISTED (rare; one
   distribution) -- the entry goes into `docs/not-supported.md` with s553g.
+
+## 00:04 (2026-12-23) -- the owner on the code generator: s553c RELEASED; #6760 measured twice; the design study s553p
+
+- **s553c launched** (released by the owner: the hold was only the standing rule; `s553/s553c-prompt.md` with a
+  merge-train addendum; v2-21300, IDs 6950-6969).
+- **#6760, my two measurements (both in the task; files in `~/pcl-agent-scratch/s553/review/s6760/`)**:
+  (1) declare-as-you-go scripts stay one function under the sketch's "a `my` ends a run" -- and A CORRECTION made
+  the same hour: the 643 / 529 MB peaks I first reported are the TRANSPILER printing a nest 300 deep (#213), not
+  SBCL; SBCL's share is 3.6 s / 266 MB against 1.0 s / 91 MB for the split twin on one shape and nothing on the
+  other.  (2) THE MACRO FORM (the owner's question: can the chunks stay readable): `(p-chunk (VARS) STMT ...)` ->
+  `(funcall (load-time-value (lambda (VARS) STMT ...) t) VARS)` compiles fm600 in 3.5 s / 117 MB (text load) and
+  2.9 s / 111 MB (compile-file + load), right answer; a notinline `flet` 22 s / 566 MB; `progn` no output in 150 s.
+- **s553p launched: A DESIGN STUDY on Fable** (the owner: comprehensive, well researched, may take time; run it on
+  Fable if that is the better model for it -- design is this project's Fable work).  Brief `s553/s553p-prompt.md`;
+  deliverable `docs/one-form-design-s553.md`; no code change; IDs 7050-7069.  The owner decides on its result;
+  no fix batch for #6760 before that.
+- **The owner asked for the new Opus on the agents**: they are on it (`claude-opus-5-6` in every MODEL.txt of
+  this session).
+- **s553f reviewed while its bars run** (six members committed 45 minutes after launch).  My probes, lines differing
+  from perl, main -> tree: member 1 18 -> 0 (14 shapes), member 2 28 -> 2 (18), member 3 17 -> 0 (16), member 4
+  22 -> 0 (22), member 5 8 -> 0 (26 consumers), member 6 13 -> 0 (10).  The one line left: a ternary of ELEMENTS as
+  a sub ARGUMENT is not aliased through `$_[0]` (plain elements and a ternary of scalars are); the same on main.
+  Ruled: fix it in member 2 if the place mechanism serves the argument lowering, else file it rare.
+- Nine agents: s552h, s552i, s553a, s553b, s553e (the train), s553f, s553c (after it), s553x (census), s553p.
