@@ -45,7 +45,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 67;
+plan tests => 70;
 
 sub run_cl {
     my ($code) = @_;
@@ -621,4 +621,43 @@ sub init { *ss = \&real2 }
 BEGIN { init() }
 *{"main::zz"} = \&real2; my $pkg = "main"; *{"${pkg}::yy"} = \&real2;
 print ss . "s ", zz . "z ", yy . "y\n";
+PROG
+# Rows 68-70 (s553e, #6621 #6623): THE BAREWORD RULE READS SOURCE POSITION
+# UNDER `use strict` TOO.  strict is LEXICAL: a word above the statement (or
+# outside its block) is read without it -- a `use strict` further down made
+# `@ISA = (Exporter);` a call -- and a sub declared only BELOW an invocant is no
+# sub there (Module::Metadata's `version->new`): the class.  Probed 5.40.3;
+# INVERSE: 620b4bb9 fails all three (68 and 69 "Undefined subroutine", 70 dies
+# in the sub).
+test_cl('a `use strict` further down the file leaves the barewords above it strings (#6621)',
+    <<'PROG', "Exporter\nThing 1 Some::Name\n");
+package Foo;
+require Exporter;
+@ISA = (Exporter);
+package main;
+my $M = 'Foo::';
+*{$M.Object::new} = sub { my $c = shift; return bless {@_}, $c };
+my $o = Foo::Object::new('Thing', a => 1);
+print "@Foo::ISA\n", ref($o), " ", $o->{a}, " ", Some::Name, "\n";
+use strict;
+PROG
+test_cl('strict subs is on only inside its block, and `use strict "refs"` / "vars" is not it (#6621)',
+    <<'PROG', "Bare! t2!x Barex\nEps Zeta! eta 1\nKap\n");
+print Bare . "! ";
+{ use strict; use constant TWO => "t2"; print TWO . "!x " }
+print Bare . "x", "\n";
+use strict 'refs';
+{ use strict qw(vars); sub f { return Eps } sub g { my @l = (eta, 1); "@l" } print f(), " ", Zeta . "!", " ", g(), "\n" }
+use strict;
+{ no strict 'subs'; my %h = (a => Kap); print "$h{a}\n" }
+PROG
+test_cl('under strict an invocant whose sub is declared only below is the class; above, the call (#6623)',
+    <<'PROG', "1.54 o:Obj 1.5\n");
+use strict; use version;
+package Obj; sub new { bless {}, shift } sub who { "o:" . ref $_[0] }
+package main;
+sub parse { return "" . version->new("1.54") }
+print parse(), " ";
+sub version { return Obj->new }
+print version->who, " ", version::->new("1.5"), "\n";
 PROG

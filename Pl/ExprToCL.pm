@@ -1479,10 +1479,12 @@ sub _compile_ref_text_form {
     my @parts = map { $_->clone() }
                 grep { ref($_) ne 'PPI::Token::Whitespace' } $stmts[0]->children;
     return undef if !@parts;
+    my $outer = $self->expr_o;
     my $expr_o = Pl::PExpr->new(
       e        => \@parts,
       full_PPI => $doc,
       ($self->environment ? (environment => $self->environment) : ()),
+      (($outer && $outer->has_parser) ? (parser => $outer->parser) : ()),
     );
     my $id = $expr_o->parse_expr_to_tree(\@parts);
     return undef if !defined $id;
@@ -4483,7 +4485,11 @@ sub gen_methodcall_form {
                     ($sub eq $name ? () : '"' . $sub . '"')];
           }
         } elsif ($self->environment && $self->environment->has_prototype($name)) {
-          $obj = $self->gen_node_form($kids->[0]);
+          # ... and a sub the file declares only BELOW the site is unknown to
+          # perl there, strict or not: the class (#6623, Module::Metadata's
+          # `version->new` above its own `sub version`).
+          $obj = $self->expr_o->_bareword_callable_here($name, $class_node) eq 'not-yet'
+               ? '"' . $name . '"' : $self->gen_node_form($kids->[0]);
         } elsif (exists $self->expr_o->known_no_of_params->{$name}) {
           # A CORE BUILTIN before `->` is a CALL, as in perl (a keyword wins
           # over a class name): `caller->isa(...)` is Type::Utils::extends's
@@ -5059,27 +5065,14 @@ sub _use_bytes_here {
   return $self->_lexical_region_here($tok, '_use_bytes');
 }
 
-# ONE reading of a lexical-region pragma at a site, for the published region
-# sets (KEY `_strict_refs` / `_unicode_strings` / `_use_integer`: lex_home carries
-# KEY_regions and KEY_stmt).  A token of THIS document (the one whose
-# refaddr is `_strict_refs_doc`) is placed by its own location; any other
-# (a fragment re-parse, a synthesized Word) takes the statement's answer.
+# ONE reading of a lexical-region pragma at a site
+# (Pl::Parser::lexical_region_at_token).
 sub _lexical_region_here {
   my ($self, $tok, $key) = @_;
   my $parser = ($self->expr_o && $self->expr_o->can('has_parser')
                 && $self->expr_o->has_parser) ? $self->expr_o->parser : undef;
   return 0 unless $parser;
-  my $lh = $parser->lex_home;
-  my $regions = $lh->{"${key}_regions"};
-  return 0 unless $regions && @$regions;
-  if (Scalar::Util::blessed($tok) && $tok->can('top') && $tok->can('location')) {
-    my $top = $tok->top;
-    if ($top && Scalar::Util::refaddr($top) == ($lh->{_strict_refs_doc} // -1)) {
-      my $loc = $tok->location;
-      return Pl::Parser::strict_refs_at($regions, $loc) if $loc;
-    }
-  }
-  return $lh->{"${key}_stmt"} ? 1 : 0;
+  return Pl::Parser::lexical_region_at_token($parser->lex_home, $tok, $key);
 }
 
 sub _gated_keyword_here {
@@ -7123,9 +7116,11 @@ sub _gen_interp_replacement {
     require PPI::Token::Quote::Double;
     require Pl::PExpr;
     my $fake = PPI::Token::Quote::Double->new(qq{"$q"});
+    my $outer = $self->expr_o;
     my $expr_o = Pl::PExpr->new(
       e => [$fake],
       ($self->environment ? (environment => $self->environment) : ()),
+      (($outer && $outer->has_parser) ? (parser => $outer->parser) : ()),
     );
     my $id = $expr_o->str_interpol->parse_interpolated_string($expr_o, $fake, $fake,
                                                               $site);

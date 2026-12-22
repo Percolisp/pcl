@@ -675,7 +675,7 @@ for my $p (@postfix) {
 
 # --- Axis 19: pragma visibility (use strict on/off x bareword shapes) -------
 # PExpr's bareword-after-binary-op disambiguation is strict_subs-gated;
-# s304's _premerge_strict_pragma made the pragma visible to v2's
+# s304 made the pragma visible (since s553e as regions, _strict_subs_here) to v2's
 # ahead-of-stream lowering.  Same shape with and without strict must both
 # match perl (which resolves barewords against subs LIVE in the stash, so
 # some no-strict rows are expected known divergences — they cluster).

@@ -8560,8 +8560,18 @@ sub open_layers_at {
 # not touch refs (`use strict 'subs'`, `no strict 'vars'`) make no region.
 #
 # Returns an ARRAY of [START, END, VALUE, EXPLICIT]; START/END are [line, col].
-sub strict_refs_regions_of {
-  my ($doc) = @_;
+sub strict_refs_regions_of { return _strict_regions_of($_[0], 'refs') }
+
+# The same regions for `strict 'subs'` (#6621, s553e): the reading of a
+# bareword nothing here can place, asked per SITE by PExpr::_strict_subs_here.
+# Only the EXPLICIT ones: `use VERSION` keeps the bareword reading it has had
+# (the image is asked, which calls the sub of a program perl compiles).
+sub strict_subs_regions_of {
+  return [ grep { $_->[3] } @{ _strict_regions_of($_[0], 'subs') } ];
+}
+
+sub _strict_regions_of {
+  my ($doc, $category) = @_;
   my @regions;
   for my $stmt (@{ $doc->find('PPI::Statement::Include') || [] }) {
     my $loc = $stmt->location or next;
@@ -8574,7 +8584,7 @@ sub strict_refs_regions_of {
                         || $_->isa('PPI::Token::QuoteLike::Words') }
                  $stmt->children;
       @args = map { split ' ', (ref $_ ? join(' ', @$_) : $_) } @args;
-      next if @args && !grep { $_ eq 'refs' } @args;
+      next if @args && !grep { $_ eq $category } @args;
       ($val, $explicit) = ($type eq 'no' ? 0 : 1, 1);
     }
     elsif ($type eq 'use' && _use_version_implies_strict($stmt)) {
@@ -8614,6 +8624,25 @@ sub strict_refs_at {
     else         { $im = $r if !$im || _loc_lt($im->[0], $r->[0]) }
   }
   return $ex ? $ex->[2] : $im ? $im->[2] : 0;
+}
+
+# ONE reading of a published region set at a token (KEY `_strict_refs` /
+# `_strict_subs` / `_unicode_strings` / `_use_integer` / `_use_bytes`: LEX_HOME
+# carries KEY_regions and KEY_stmt).  A token of THIS document (the one whose
+# refaddr is `_strict_refs_doc`) is placed by its own location; any other (a
+# fragment re-parse, a synthesized Word) takes the statement's answer.
+sub lexical_region_at_token {
+  my ($lh, $tok, $key) = @_;
+  my $regions = $lh->{"${key}_regions"};
+  return 0 if !$regions || !@$regions;
+  if (Scalar::Util::blessed($tok) && $tok->can('top') && $tok->can('location')) {
+    my $top = $tok->top;
+    if ($top && Scalar::Util::refaddr($top) == ($lh->{_strict_refs_doc} // -1)) {
+      my $loc = $tok->location;
+      return strict_refs_at($regions, $loc) if $loc;
+    }
+  }
+  return $lh->{"${key}_stmt"} ? 1 : 0;
 }
 
 # Every `unicode_strings` REGION in a document (task #2092; docs/ir-spec.md
@@ -8903,13 +8932,7 @@ sub _process_include_statement {
     }
     # `no integer` is a REGION (Pl::Parser::integer_regions_of, task #3781),
     # read at each site -- never the scope stack.
-    # 'no strict' / 'no strict "subs"' - disable strict-subs mode
-    if ($module eq 'strict') {
-      my @args = map { $_->string } grep { $_->isa('PPI::Token::Quote') } $stmt->children;
-      if (!@args || grep { /\bsubs\b/ } @args) {
-        $self->environment->set_pragma('strict_subs', 0);
-      }
-    }
+    # `no strict` is one too (strict_refs_regions_of, strict_subs_regions_of).
     if (_never_loaded_pragma($module)) {
       $self->_emit(";; $perl_code (no-op)");
       # `no strict 'refs'` is `BEGIN { require strict; strict->unimport(...) }`,
@@ -9067,13 +9090,7 @@ sub _process_include_statement {
   if (_never_loaded_pragma($module)) {
     # `use integer` is a REGION (Pl::Parser::integer_regions_of, task #3781),
     # read at each site -- never the scope stack.
-    # 'use strict' / 'use strict "subs"' - enable strict-subs mode for bareword disambiguation
-    if ($module eq 'strict') {
-      my @args = map { $_->string } grep { $_->isa('PPI::Token::Quote') } $stmt->children;
-      if (!@args || grep { /\bsubs\b/ } @args) {
-        $self->environment->set_pragma('strict_subs', 1);
-      }
-    }
+    # `use strict` is one too (strict_refs_regions_of, strict_subs_regions_of).
     # `use open` decides whether a later `open` DECODES (task #1115), and it is
     # LEXICAL (task #1222) — so the layers are recorded as a PRAGMA on the
     # Environment's scope stack, exactly as `use integer` above is, and the

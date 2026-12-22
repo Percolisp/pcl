@@ -1083,6 +1083,16 @@ resolves the referent, and `is-ref` on the wrapper is its only discriminator:
   callee -- any perl keyword, `length(abc)` as much as `pipe(R, W)`, whose
   bareword operands are handles -- and a name only a run-time glob assignment creates
   keep the call reading.  Under `use strict` nothing changes.
+- **`strict subs` is read by SOURCE POSITION (normative, s553e, #6621
+  #6623).**  Every rule of this list that asks "is `strict subs` in force"
+  asks it at the WORD: from an explicit `use strict` / `no strict` (bare, or
+  naming `subs`) to the end of its enclosing block, the latest-starting region
+  winning (`Parser::strict_subs_regions_of`, one builder with strict refs;
+  `PExpr::_strict_subs_here`).  `@ISA = (Exporter); ... use strict;` is the
+  string.  `use VERSION` keeps the non-strict reading, which asks the image.
+  An INVOCANT whose sub the file declares only below the site is the class
+  under strict as without it: `version->new(1)` above `sub version` is
+  `(p-method-call "version" "new" 1)`.
 - **Under `use strict` (strict subs) a bareword after a unary `+ ! ~ \ not`
   that the compiler cannot place is the fourth `(p-bareword-value "NAME")`
   site** (normative, s545b, #5881).  perl refuses such a bareword unless a sub

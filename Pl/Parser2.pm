@@ -359,6 +359,8 @@ sub _publish_strict_refs {
   my $loc = (ref $stmt && $stmt->can('location')) ? $stmt->location : undef;
   $lh->{_strict_refs_stmt} =
     Pl::Parser::strict_refs_at($lh->{_strict_refs_regions}, $loc);
+  $lh->{_strict_subs_stmt} =
+    Pl::Parser::strict_refs_at($lh->{_strict_subs_regions}, $loc);
   # #2092: the case-mapping regime, the same way and for the same reason.
   $lh->{_unicode_strings_stmt} =
     Pl::Parser::unicode_strings_at($lh->{_unicode_strings_regions}, $loc);
@@ -1211,29 +1213,6 @@ sub _seg_is_pkg_switch {
   return $seg->{pkg_stmt} && !$seg->{blockform} ? 1 : 0;
 }
 
-# Pre-seed the strict_subs pragma from the document's use/no strict includes
-# (see the parse() call site).  Mirrors v1's per-statement rule — bare
-# `use strict` or an arg list mentioning 'subs' counts; `no strict 'refs'`
-# does not.  v1 flips the flag linearly as statements process; up front we
-# can only pick ONE state, so: strict iff a qualifying `use strict` exists
-# and no qualifying `no strict` does (a file that mixes both keeps today's
-# lenient default, exactly what its no-strict regions require).  The
-# in-stream statement fallbacks still re-set the flag at their positions.
-# `strict 'refs'` is deliberately NOT pre-seeded here: a file-level reading
-# would make every `{ no strict 'refs'; *{"..."} = ... }` block die — it is
-# read per SITE from Pl::Parser::strict_refs_regions_of instead (#2103).
-sub _premerge_strict_pragma {
-  my ($self, $doc) = @_;
-  my ($use_strict, $no_strict);
-  for my $inc (@{ $doc->find('PPI::Statement::Include') || [] }) {
-    next if ($inc->module // '') ne 'strict';
-    my @args = map { $_->string }
-               grep { $_->isa('PPI::Token::Quote') } $inc->children;
-    next if @args && !grep { /\bsubs\b/ } @args;
-    if (($inc->type // '') eq 'no') { $no_strict = 1 } else { $use_strict = 1 }
-  }
-  $self->environment->set_pragma('strict_subs', 1) if $use_strict && !$no_strict;
-}
 
 # Register `*NAME = sub () { ... }` glob-installed constant subs as zero-arg
 # prototypes (see the parse() call site).  Only the EXPLICIT empty prototype
@@ -2106,8 +2085,12 @@ sub parse {
   # class name (task #80).  The annotator parse also STAMPS
   # _bareword_string on the shared PPI token, so the mis-decision would
   # survive into the real parse even after the statement fallback sets the
-  # pragma (the s276 stale-stamp family).
-  $self->_premerge_strict_pragma($doc);
+  # pragma (the s276 stale-stamp family).  Published as source-location REGIONS
+  # and read at each word (PExpr::_strict_subs_here, #6621), the strict-refs
+  # shape below; the document key is that one's.
+  $self->fallback_parser->lex_home->{_strict_subs_regions} =
+    Pl::Parser::strict_subs_regions_of($doc);
+  $self->fallback_parser->lex_home->{_strict_refs_doc} = refaddr($doc);
 
   # The constant-sub idiom `*NAME = sub () { ... }` (BEGIN-glob-installed,
   # Moo::_Utils's _module_name_rx/_CAN_SUBNAME family) gives NAME an empty
@@ -2153,7 +2136,6 @@ sub parse {
   unshift @{ $self->fallback_parser->lex_home->{_strict_refs_regions} },
     [[0, 0], [1e9, 1e9], 1, 1]
     if grep { $_ eq 'strict_refs' } @{ $self->eval_features // [] };
-  $self->fallback_parser->lex_home->{_strict_refs_doc} = refaddr($doc);
   # `unicode_strings` (task #2092), same clock, same seam, same document
   # key: ExprToCL asks it at each case-mapping site.  A string eval compiled
   # at a unicode_strings site inherits it (perl), as strict refs does above.

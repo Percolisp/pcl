@@ -4394,7 +4394,7 @@ sub handle_subcalls {
       # (`foo(STDERR)` is "STDERR"), where the plain Word emitted the handle's
       # CL symbol and the load died "unbound variable" (task #2664).
       # (A fresh token carries the mark: the verdict is this parse's own.)
-      if (!$self->environment->has_pragma('strict_subs')
+      if (!$self->_strict_subs_here($now)
           && $self->_is_paren_list_term($now, 1)) {
         my $w = PPI::Token::Word->new($now->content);
         $w->{_bareword_string} = 1;
@@ -4503,8 +4503,7 @@ sub handle_subcalls {
           # `->` (class-name invocant).  This is the same strict_subs gate the
           # end-of-expression branch below already applies.
           my $strict_call_bop = $next_op ne '=>' && $next_op ne '->'
-              && $self->has_environment
-              && $self->environment->has_pragma('strict_subs');
+              && $self->_strict_subs_here($now);
           if (!($is_known_bop || $is_all_caps_bop || $strict_call_bop)) {
             $self->_mark_unplaceable_bareword($now, $sub_name, $verdict_bop,
                                               $next_op);
@@ -4814,8 +4813,7 @@ sub handle_subcalls {
         # `curdir` into strings.  'not-yet' is different: the file declares the
         # name BELOW, so perl provably does not know it here either, and the
         # string reading holds with no previous token at all.
-        my $strict_subs = $self->has_environment
-                          && $self->environment->has_pragma('strict_subs');
+        my $strict_subs = $self->_strict_subs_here($now);
         # "Already decided" means EITHER marking — the token may carry
         # `_bareword_runtime` from the binary-only-operator branch above, and
         # reading only `_bareword_string` here let the same word be marked
@@ -6515,6 +6513,17 @@ sub _is_paren_list_term {
 # as the handle it reads a call form as (`_bareword_slot_word`'s third shape
 # here; `%p-fh-arg`'s image arm in the runtime).  Under `use strict subs` an
 # undeclared bareword does not compile in perl, so the call stays (rule 9).
+# Is `strict 'subs'` in force at this word?  THE ONE strict question of the
+# bareword rule, read by SOURCE POSITION (#6621: a `use strict` further down
+# the file, or in another block, says nothing about a word above it).  A parse
+# with no parser behind it (a unit test, a tool) has no regions: no.
+sub _strict_subs_here {
+  my ($self, $tok) = @_;
+  return 0 if !$self->has_parser;
+  return Pl::Parser::lexical_region_at_token($self->parser->lex_home, $tok,
+                                             '_strict_subs');
+}
+
 sub _image_answers_bareword {
   my ($self, $tok) = @_;
   # No environment, no program: a PExpr parsing a bare token list (a unit
@@ -6522,7 +6531,7 @@ sub _image_answers_bareword {
   # word keeps the call reading it had before #6148 (expr-01.t's zero-argument
   # paren-less call).  Every compile path hands its environment on.
   return 0 if !$self->has_environment;
-  return 0 if $self->environment->has_pragma('strict_subs');
+  return 0 if $self->_strict_subs_here($tok);
   # Only a NAME can name a sub: PPI's one-token `-bareword` (perl's string at
   # any strictness) is decided by the emitter's own `-WORD` rule.
   return 0 if !ref($tok)
