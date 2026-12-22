@@ -162,3 +162,20 @@
   on my default; no code changes.  It stops at `WAITING FOR THE RUN ORDER`.
 - s553d: the build is done, the warm-up and the Rosetta proof run; its one exclusive run is queued after them.
 - Agents now: s552h (bars2), s552i (waiting), s553a, s553b, s553d, s553x.
+
+## 20:45 -- RULED for s553x (two questions before its walk)
+
+- **The confined perl's view**: one `@INC` directory (`site_perl/5.40.3/x86_64-linux`) holds 8 non-core compiled
+  modules; an empty mount over it hides them (`PCLConfine::hide`, `--hide-compiled`), for the perl oracle only.  The
+  Clone control fails as it must.  Params-Util 1.102 ALWAYS loads its XS half unless `PERL_PARAMS_UTIL_PP` is set, so
+  the second control reads "fails without the switch, `ok` with it".
+- **Q1: no switch in the walk and the sample** (perl decides with nothing helped), **plus ONE second perl-only pass**
+  over the walk's `needs-xs` candidates with a fixed list of the modules' own environment switches (a variable or
+  nothing: no patch, no stub).  Two bounds: nothing done; the authors' own twins switched on.
+- **Q2: reading B**: `needs-build` is not applied to an unbuilt XS distribution (Clone 0.51 keeps `Clone.pm` at its
+  root: as written the layout would refuse 1,392 of the 1,833 before perl decided anything).  Under B about 872
+  reach perl, 723 stay refused for a pure-Perl dependency's layout (undecided, not "not XS": a culprit table and a
+  tooling task for a static staging rule), 205 are too large.  Reading C (stage root-layout modules) is not built.
+- Its load test, nothing built: Params::SomeUtil, Package::Stash, Class::Load, Params::Validate, DateTime,
+  List::MoreUtils, Template, Mouse, Sub::Identify, Text::CSV and JSON LOAD; Params::Util (so Moose), HTML::Parser,
+  Net::SSLeay, Class::XSAccessor and Set::Object do not; DBI, JSON::XS and Clone (so HTTP::Message, LWP) have no `lib/`.
