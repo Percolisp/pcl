@@ -26,7 +26,7 @@ our @EXPORT_OK = qw(config_vars config_re myconfig);
 # io/socket.t), so an empty list skipped files PCL can run.
 # Pl/t/config-extensions-01.t keeps this line equal to the marker and prints
 # the line to paste when a shim is added or removed.
-my $PCL_SHIM_EXTENSIONS = 'B B/Deparse B/Hooks/EndOfScope Carp Clone Compress/Raw/Zlib Cwd Digest/MD5 Digest/SHA Encode Fcntl File/Glob Hash/Util Hash/Util/FieldHash IO List/Util MIME/Base64 Math/BigInt/Calc POSIX Package/Stash/PP PerlIO/encoding Scalar/Util Socket Storable Sub/Util Test/More Time/HiRes Unicode/Normalize attributes bareword/filehandles indirect mro multidimensional version';
+my $PCL_SHIM_EXTENSIONS = 'B B/Deparse B/Hooks/EndOfScope Carp Clone Compress/Raw/Zlib Cwd Digest/MD5 Digest/SHA Encode Fcntl File/Glob Hash/Util Hash/Util/FieldHash IO List/Util MIME/Base64 Math/BigInt/Calc POSIX Package/Stash/PP PerlIO/encoding Scalar/Util Socket Storable Sub/Util Test/Builder/Module Test/More Time/HiRes Unicode/Normalize attributes bareword/filehandles indirect mro multidimensional version';
 
 our %Config = (
     # Type sizes (standard 64-bit C ABI, used by pack/unpack tests)
