@@ -1903,7 +1903,7 @@ to the enclosing block).  Two forms real code DOES write were found on the way
 and were bugs, not listed here: #5796 (`local $SIG{INT} = local
 $SIG{TERM} = ...`) and #5797 (`*STDOUT = $fh` did not redirect), both FIXED
 by s544b.  A chain link whose own right side reads what it localizes (`local
-$x = local $y = $y * 10`) stays the loud #3370 refusal, rare (#5842).
+$x = local $y = $y * 10`) is perl's since s552i (#5842, with #6706).
 
 Tasks (rare, open): #5381 #5763 #5382 #5702 #5251 #5765 #5764 #5766.
 

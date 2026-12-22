@@ -1126,6 +1126,30 @@ PL
 use lib "/z2464"; no lib "/z2464";
 BEGIN { print "no-lib:", scalar(grep { $_ eq "/z2464" } @INC), "\n" }
 PL
+  # #6842 (s552i): every `no MODULE LIST` is BEGIN { require MODULE;
+  # MODULE->unimport(LIST) } -- the load, the VERSION check, the call at
+  # compile time with the caller's package, none for an explicit `()`, and a
+  # module without the method (an AUTOLOAD is not asked) is a no-op.  It
+  # compiled to a comment: the base prints `run`, `inc 0,0` and `ev`'s value.
+  open my $m1, '>', "$dir/NoM1.pm" or die; print $m1 <<'PM'; close $m1;
+package NoM1; our $VERSION = '1.5'; print "load\n";
+sub unimport { my $c = shift; print "unimport $c(", scalar(@_), ":@_) for ", scalar(caller), "\n" } 1;
+PM
+  open my $m2, '>', "$dir/NoM2.pm" or die; print $m2 'package NoM2; our $AUTOLOAD; sub AUTOLOAD { print "auto\n" } 1;'; close $m2;
+  $run_both->('#6842 no MODULE LIST loads the module and calls its unimport', <<'PL');
+use lib '.'; print "run\n"; no NoM1; no NoM1 (); no NoM1 qw(a b); no NoM1 'x', 3 => 4; no NoM1 1.2; no NoM1 1.2 qw(z); no NoM1 1.2 (); no NoM2;
+{ package Q; no NoM1 'inq'; } sub f { no NoM1 'insub'; 1 } if (0) { no NoM1 'dead'; }
+print "inc ", join(",", map { $INC{"$_.pm"} ? 1 : 0 } qw(NoM1 NoM2)), "\n"; print eval q{ no NoM1 'ev'; 5 }, "\n";
+BEGIN { our @g = (7, 8) } no NoM1 @g; print eval "no NoM1 9; 1" ? "y" : "err " . substr($@, 0, 32), "\n";
+PL
+  $run_both->('#5790 no overload LIST removes the operators from the class', <<'PL');
+package Q; use overload "-" => sub { 8 }, "*" => sub { 3 }, '""' => sub { "S" }; no overload "-";
+package main; my $o = bless [], "Q"; print defined(overload::Method($o, "-")) ? "M" : "U", " ", $o * 2, " $o\n"; print eval { my $r = $o - 1; "ran $r" } // "died", "\n";
+PL
+  $run_both->('#6842 no MODULE for a module that is not there dies as perl', <<'PL');
+eval q{no Nope::Nope6842; 1} or print "trapped: ", substr($@, 0, 38), "\n"; print "go\n";
+BEGIN { print "begin\n" } no Nope::Gone6842; print "never\n";
+PL
 }
 
 # Test: a REQUIRED file's top level runs in SCALAR context (task #3524, s529a).

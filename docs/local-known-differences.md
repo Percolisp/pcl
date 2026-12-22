@@ -190,9 +190,9 @@ Only a chain of two elements of the same hash fails. These chains agree with per
 - **FIXED by s544b (2026-12-01).**  A chain is now hoisted link by link: `local $SIG{INT} = local
   $SIG{TERM} = sub {...}` runs as `local $SIG{TERM}; local $SIG{INT} = $SIG{TERM} = sub {...};`, both
   restored at the block's end; three links, the same key twice, two elements of one array and a slice
-  agree with perl too.  The four chains above keep their code byte for byte.  What stays LOUD (now on
-  purpose): a link whose own right side READS what it localizes, `local $x = local $y = $y * 10` -- the
-  hoisted form would read the new undef (before s544b two of these were lowered and silently wrong).
+  agree with perl too.  The four chains above keep their code byte for byte.  A link whose own right
+  side READS what it localizes, `local $x = local $y = $y * 10`, agrees since s552i (#5842: the right
+  side is computed before the localization, as perl does).
   The chained GLOBS of A2 redirect a handle now (`local *STDOUT = local *STDERR = $fh`, via #5797);
   their VALUE face (`a2c-glob-chain.pl`, `out=` empty) is unchanged and stays listed in A2.
 

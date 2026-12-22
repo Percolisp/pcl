@@ -35566,8 +35566,13 @@ would consume, so it dies naming the stream (rule 12)."
    load without the call), VERSION for `no M 1.2 ...', INTO the package the
    statement stands in when it is not the reader's -- caller() inside unimport.
    A module with no unimport method is a no-op, as in perl: UNIVERSAL has none,
-   perl skips the call, and an AUTOLOAD is not asked (#6842, #2464)."
-  (p-use module-name :do-import nil :version version)
+   perl skips the call, and an AUTOLOAD is not asked (#6842, #2464).
+   `no overload LIST' is the runtime's own %p-overload-unimport: the table is
+   PCL's, as `use overload' writes it, and loading perl's overload.pm would
+   replace that unimport by one which only edits the stash (#5790)."
+  (if (string= module-name "overload")
+      (p-note-inc module-name)
+      (p-use module-name :do-import nil :version version))
   (when (and do-import
              (p-true-p (ignore-errors (p-can module-name "unimport"))))
     (let ((*pcl-current-package*

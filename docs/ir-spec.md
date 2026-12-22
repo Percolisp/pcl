@@ -5724,11 +5724,7 @@ side of a plain `=` chain whose right side holds the term (`local $SIG{INT} =`
 before `local $SIG{TERM} = sub {...}`, `$h{a} =`, `my $v =`) runs AFTER the
 term in perl, as it does once the term is hoisted, so it is not asked -- the
 same aggregate on both sides included; the term's OWN right side runs BEFORE
-its localization in perl and after it once hoisted, so a read there of what
-the term localizes (the variable, or the same constant-key element; another
-constant key of the aggregate is not it, an anonymous sub's body does not
-run) declines the hoist and keeps the refusal (`local $x = local $y = $y *
-10`: perl 20, the hoist would read the new undef); an inner `local` of the
+its localization in perl and after it once hoisted (next paragraph); an inner `local` of the
 SAME operand as the leading one is a link like any other (`local $x = local
 $x = 5` restores the old value).  Example: `local $SIG{INT} = local
 $SIG{TERM} = sub {...};` is `local $SIG{TERM}; local $SIG{INT} = $SIG{TERM}
@@ -5744,7 +5740,21 @@ condition's local is restored when the LOOP ends, so the loop is wrapped in a
 bare block (`{ local $_; while ($_ = shift @a) {…} }`), unless the condition
 reads the variable again (#3368) -- and the term's value is the localized
 variable's new value in both (`f(local $x = 1)` passes 1; in `(local $x = 2)
-+ g()` g reads 2).  A rewrite keeps the statement's number of lines, so every
++ g()` g reads 2).  **THE RIGHT SIDE OF A VALUE-POSITION `local` RUNS FIRST**
+(normative, s552i, task #6706, with #5842): perl evaluates `RHS`, then
+localizes, then assigns.  So when RHS can read what the term localizes -- it
+NAMES it (the variable, or the same element; another constant key is not it,
+an anonymous sub's body does not run), or it runs something that may (a call,
+a builtin or a match on the default `$_`) -- RHS goes to a fresh lexical
+BEFORE the hoisted `local`: `f(local $D = $D + 1)` is `my $t = $D + 1; local
+$D; f($D = $t);` (a list operand takes an array, a statement modifier guards
+both).  A `local` inside the CONDITION of an `if` / `unless` modifier is the
+same rewrite after `my $c = !!(COND); STMT if $c;`.  Still refused, loudly: a
+term one arm of `?:` / `&&` / `||` / `//` decides on, one after another effect
+of the same statement, and a `while` / `until` condition whose right side
+names the operand (it runs every iteration).  Example: `our $D = 1; sub f {
+"@_$D" } print f(local $D = $D + 1), $D` prints `222`.
+A rewrite keeps the statement's number of lines, so every
 later `at FILE line N` is perl's (#3364).  A HERE-DOC in the statement keeps its
 `<<TAG` in the rewritten text and its body follows it (#3512, s521c: perl's
 t/io/open.t `ok(open(local $f, '-|', <<EOC), …)`); a here-doc whose body
@@ -7273,6 +7283,18 @@ expression at compile time; the import unshifts it in one step (source order
 kept), puts an existing `$dir/$archname` etc. in front, and removes later
 DUPLICATES (a directory already on `@INC` moves to the front).  `no lib
 LIST` is `lib->unimport(LIST)` (`p-unimport`): every instance leaves `@INC`.
+
+**`no MODULE [VERSION] [LIST];` is `BEGIN { require MODULE;
+MODULE->VERSION(VERSION); MODULE->unimport(LIST) }`** (normative, s552i, task
+#6842): `(p-eval-always (p-unimport "MODULE" LIST …))` where a `use` line's
+`p-use` stands, for every module but the pragmas the compiler owns (strict,
+warnings, feature, utf8, … -- those are compile-time regions plus their %INC
+entry).  An explicit empty list loads without the call; a module without an
+`unimport` is a no-op (an AUTOLOAD is not asked); `caller` inside it is the
+package of the statement; a module that is not in `@INC` dies there, as in
+perl.  Example: `use namespace::clean; sub keep {5} no namespace::clean;`
+ends the cleaning region, so a later `use namespace::clean` leaves `keep`.
+
 A `require`/`do` of a FILE path is used as
 given when it is absolute or starts with `./` or `../`
 (`%p-explicit-path-p`, perl's `path_is_searchable`); any other name is
@@ -8806,6 +8828,16 @@ reference, the package scalar's box for a symbolic name -- never `p-cast-$`'s
 value, whatever EXPR is (`${$_[0]}`, `${$a[0]}`, `${$h{k}}`).  The pos rule
 above applies to that box.  Example -- `my $t = "abc"; sub { ${$_[0]} =~
 s/a/b/ }->(\$t); print $t` prints `bbc`.
+
+**`${^MATCH}`, `${^PREMATCH}`, `${^POSTMATCH}`** (normative, s552i, task
+#1718) are `$&`, `` $` `` and `$'` when the LAST successful match was of a
+regex compiled with `/p`, and undef when it was not -- not aliases.  The `p` is
+the operation's (`m//p`, `s///p`), the qr's it applies, or an inline group's
+(`(?p)`, `(?p:X)`, an interpolated qr's `(?^p:X)`); it is part of a qr's text,
+after the charset letters (`qr/a/pi` is `(?^pi:a)`).  Scope, frames and a
+failed match are `$&`'s.  Example: `"012-345-6789" =~ /345/p; print
+"${^PREMATCH}|${^MATCH}|${^POSTMATCH}"` prints `012-|345|-6789`; after
+`"abc" =~ /b/` the three are undef.
 
 ### 10-esc2. `\N` and `\X` are the same family, and an UNTRANSLATED escape must not silently never match (normative, s492c, task #2050)
 

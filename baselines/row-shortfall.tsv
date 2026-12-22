@@ -293,7 +293,6 @@ t/re/reg_fold.t	6891	#1036 (Unicode case-fold/property class, OUT OF SCOPE by US
 t/re/reg_mesg.t	3348	#1590 -- the missing perl-tests/t/test.pl helper `display_rx` (adding it tips re/pat_advanced.t over SBCL's 1 GB heap)
 t/re/reg_nc_tie.t	5	#1717 -- Tie::Hash::NamedCapture
 t/re/reg_nocapture.t	14	NS:Regex `/n` modifier -- non-capturing groups -- the inline `(?n:...)` dies at the eager qr since s496a (#2372) and its form aborts.  s504 #2389: 0 -> 14
-t/re/reg_pmod.t	60	#2635 -- an inline `(?p)` flag is rejected by the regex compiler (perl accepts it; /p is a no-op since 5.20); since s496a (#2372) the compile error dies and the form aborts.  s504 #2389: 0 -> 60
 t/re/regex_sets.t	96	XDIFF: not-supported.md §Regex extended character classes — cl-ppcre has no (?[ … ]); per...
 t/re/regex_sets_compat.t	140	NS:Code points above U+10FFFF -- the driver stops at t/re/re_tests line 2030 (`\x{400000}`), #1711 moved it there from line 1859
 t/re/regexp.t	1264	#1714

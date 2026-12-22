@@ -7927,6 +7927,8 @@ sub _unwrap_paren_term {
 # wrapped in a bare block, #3368), and (3) the term's VALUE is the localized
 # variable's new value in both.  Guards: Pl/t/local-term-01.t rows 6 and 12
 # (`f(local $x = 1)` passes 1; in `(local $x = 2) + g()` g reads 2), 17-21, 26.
+# The term's own RIGHT side runs before the localization in perl: one that can
+# read the operand is computed into a lexical first (#6706, _local_rhs_*).
 sub _hoist_local_term {
   my ($self, $l, $s) = @_;
   return 0 if $s->isa('PPI::Statement::Sub')
