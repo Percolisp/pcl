@@ -82,6 +82,15 @@
 #        began with (work/params.json).  --mirror (default
 #        https://cpan.metacpan.org) is where the frame and the tarballs come from.
 #
+#   THE SIXTH CORPUS, THE FRESH DRAW OF THE THIRD KIND (s553d, `--corpus
+#        cpanrb`, label CPAN-R2; docs/rosetta-plan.md section 9): the CPAN-R
+#        rule word for word, on the part of the same order whose key begins 8-b
+#        (cpanr walked 0-7; c-f stays reserved).  What differs, and nothing
+#        else does: the frame is READ from the CPAN-R corpus's home (its sha256
+#        checked against baselines/cpanr-corpus.tsv) and never fetched, and a
+#        third refusal by name, `seen-as-dep`: a distribution the CPAN-D
+#        manifest lists as a dependency.
+#
 #   tools/rosetta-corpus --corpus cpand  build    [--dir DIR] [--mirror URL] [--slice SECONDS]
 #                                                 [--walk-max N] [--file-cap N] [--admit-timeout S] [--stratum-size N]
 #
@@ -140,7 +149,8 @@
 #        PCLPaths::rosetta_dir); for pwc $PCL_PWC_DIR, else <cache root>/pwc
 #        (PCLPaths::pwc_dir); for pwcin $PCL_PWCIN_DIR, else <cache root>/pwcin;
 #        for cpanr $PCL_CPANR_DIR, else <cache root>/cpanr; for cpand
-#        $PCL_CPAND_DIR, else <cache root>/cpand.
+#        $PCL_CPAND_DIR, else <cache root>/cpand; for cpanrb $PCL_CPANRB_DIR,
+#        else <cache root>/cpanrb.
 #        It holds corpus/<area>/ (the programs), refused/ (what the admission
 #        refused, with REASONS.tsv), work/<clone> (the clone), BUILD-INFO,
 #        build.log; a walked corpus also WALK.tsv.  pwcin keeps no clone of its
@@ -391,7 +401,7 @@ sub source_of {
 # it.  Nothing is selected, read or run.
 sub cmd_fetch {
     my @argv = @_;
-    if ($C->{select} eq 'closure') {   # the CPAN-D corpus reads the CPAN-R corpus's frame (s551f)
+    if (defined $C->{frame_from}) {    # the CPAN-D corpus (s551f) and the fresh draw (s553d) read the CPAN-R corpus's frame
         print STDERR "rosetta-corpus: the $C->{name} corpus reads the $C->{frame_from} corpus's pinned frame and fetches none of its own"
                    . " (tools/rosetta-corpus --corpus $C->{frame_from} fetch)\n";
         return 2;
@@ -1017,8 +1027,39 @@ sub fetch_frame {
     return ($f, 'fetched');
 }
 
+# ANOTHER CORPUS'S PINNED FRAME (the descriptor's frame_from: s551f, s553d):
+# read in that corpus's home, by the sha256 its manifest pins, never fetched
+# here.  -> (its descriptor, its home, its manifest's header, the frame's file,
+# what read_frame says of it...)
+sub borrowed_frame {
+    my $F = corpus($C->{frame_from}) or die "rosetta-corpus: no corpus $C->{frame_from} to read the frame of\n";
+    my $fdir = abs_dir(PCLPaths->can($F->{dir_fn})->());
+    my $frame = frame_file($fdir);
+    die "rosetta-corpus: no frame at $frame: the $F->{name} corpus's frame is read, never fetched here"
+      . " (tools/rosetta-corpus --corpus $F->{name} fetch)\n" if !-f $frame;
+    my (undef, $fhead, $ferr) = read_manifest("$ROOT/$F->{manifest}");
+    die "rosetta-corpus: $ferr\n" if $ferr;
+    my ($pin) = ($fhead->{frame} // '') =~ /^([0-9a-f]{64})\b/ or die "rosetta-corpus: $ROOT/$F->{manifest} names no frame sha256\n";
+    my @read = read_frame($frame);
+    die "rosetta-corpus: the frame $frame has sha256 $read[3]; $F->{manifest} pins $pin -- not THE frame\n" if $read[3] ne $pin;
+    return ($F, $fdir, $fhead, $frame, @read);
+}
+
+# THE THIRD REFUSAL BY NAME of a fresh draw (the descriptor's refuse_deps_of;
+# s553d): the NAMES of the distributions that corpus's manifest lists as
+# dependencies (`# dep:`) -- their code has run under PCL.  -> { name => 1 }, or undef.
+sub deps_seen {
+    return undef if !defined $C->{refuse_deps_of};
+    my $S = corpus($C->{refuse_deps_of}) or die "rosetta-corpus: no corpus $C->{refuse_deps_of} to read the dependencies of\n";
+    my (undef, $head, $err) = read_manifest("$ROOT/$S->{manifest}");
+    die "rosetta-corpus: $err\n" if $err;
+    die "rosetta-corpus: $S->{manifest} lists no dependency: nothing to refuse by\n" if !%{ $head->{dep} || {} };
+    return { map { (PCLRosetta::cpan_dist_name($_->{path}) => 1) } values %{ $head->{dep} } };
+}
+sub half_word { return $C->{half}{word} // 'half' }
+
 # The frame read: -> (\%names, \%header, package lines, sha256, the candidates of
-# the half IN THE ORDER [{ name path author packages key pos }], other-half count,
+# the half IN THE ORDER [{ name path author packages key pos }], the RESERVED part's count,
 # { package => its index path } (s551f))
 sub read_frame {
     my ($f) = @_;
@@ -1032,7 +1073,8 @@ sub read_frame {
               map { +{ %{ $names->{$_} }, key => Digest::SHA::sha256_hex("$C->{salt}:$_") } } keys %$names;
     my @half = grep { in_half($C->{half}, $_->{key}) } @all;
     $half[$_]{pos} = $_ + 1 for 0 .. $#half;
-    return ($names, $head, $lines, sha256_of($f), \@half, @all - @half, $pkg);
+    my $reserved = grep { index($C->{half}{other_first}, substr($_->{key}, 0, 1)) >= 0 } @all;
+    return ($names, $head, $lines, sha256_of($f), \@half, $reserved, $pkg);
 }
 
 # The journal: { name => decided record }, in the order it was written.
@@ -1090,16 +1132,24 @@ sub build_dists {
     my $say = sub { my ($t) = @_; print $t; print $log $t };
     my $mirror = mirror_of($o);
     $say->("\n== build " . utc_stamp() . ($o->{slice} ? " (a slice of $o->{slice} s)" : '') . "\n");
-    my ($frame, $how) = fetch_frame($dir, $mirror, $say);
-    my ($names, $head, $lines, $fsha, $c, $n_other) = read_frame($frame);
+    my ($frame, $how, $names, $head, $lines, $fsha, $c, $n_other);
+    if (defined $C->{frame_from}) {
+        (my $F, undef, undef, $frame, $names, $head, $lines, $fsha, $c, $n_other) = borrowed_frame();
+        $how = "the $F->{name} corpus's, pinned by $F->{manifest}, read in place";
+    } else {
+        ($frame, $how) = fetch_frame($dir, $mirror, $say);
+        ($names, $head, $lines, $fsha, $c, $n_other) = read_frame($frame);
+    }
+    my $seen = deps_seen();
     my %ha = map { ($_->{author} => 1) } @$c;
     $say->(sprintf("frame: %s (%s), sha256 %s, Last-Updated %s: %d package lines, %d names; the order: sha256 of \"%s:<name>\"\n",
                    $frame, $how, $fsha, $head->{'Last-Updated'}, $lines, scalar keys %$names, $C->{salt}));
-    $say->(sprintf("half %s (order key %s...): %d candidates of %d authors; half %s (%d candidates) is RESERVED: never fetched, read or run\n",
-                   $C->{half}{name}, _digits($C->{half}{first}), scalar @$c, scalar keys %ha, $C->{half}{other}, $n_other));
+    $say->(sprintf("%s %s (order key %s...): %d candidates of %d authors; %s %s (%d candidates) is RESERVED: never fetched, read or run\n",
+                   half_word(), $C->{half}{name}, _digits($C->{half}{first}), scalar @$c, scalar keys %ha, half_word(), $C->{half}{other}, $n_other));
     $say->("confine: every perl run of a fetched file under bubblewrap, PCL cache " . PCLPaths::confined_dir() . "\n");
     $say->("walk: sample $sample, at most $walk_max walked, at most $cap admitted per author, $file_cap files a distribution,"
            . " admission at --timeout $timeout\n");
+    $say->(sprintf("seen-as-dep: %d distributions the %s corpus loaded as dependencies are refused by name\n", scalar keys %$seen, $C->{refuse_deps_of})) if $seen;
     my $board = PCLRosetta::board_dist_names("$ROOT/baselines/cpan-board-dists.tsv");
     my $pcl_lib = pcl_lib_files();
     my $jfile = "$dir/work/journal.jsonl";
@@ -1107,7 +1157,8 @@ sub build_dists {
     # with others would decide its candidates by another rule.
     my $params = JSON::PP->new->canonical->encode({ frame => $fsha, sample => $sample, walk_max => $walk_max,
                                                     file_cap => $file_cap, timeout => $timeout, cap => $cap, salt => $C->{salt},
-                                                    amendment => $C->{amendment} // 0 });
+                                                    amendment => $C->{amendment} // 0,
+                                                    ($seen ? (seen_as_dep => Digest::SHA::sha256_hex(join("\n", sort keys %$seen))) : ()) });
     if (defined(my $was = slurp("$dir/work/params.json"))) {
         chomp $was;
         die "rosetta-corpus: this walk was begun with $was, not $params -- remove $dir/work/journal.jsonl,"
@@ -1137,13 +1188,13 @@ sub build_dists {
         if (!$r) {
             # (a slice decides at least one candidate: every slice moves the walk on)
             if ($o->{slice} && $decided_here && time - $t0 >= $o->{slice}) {
-                $say->(sprintf("build: SLICE ENDED after %d s at position %d of the half (%d admitted so far): run the same command again to go on\n",
-                               time - $t0, $k->{pos}, scalar @admitted));
+                $say->(sprintf("build: SLICE ENDED after %d s at position %d of the %s (%d admitted so far): run the same command again to go on\n",
+                               time - $t0, $k->{pos}, half_word(), scalar @admitted));
                 close $log;
                 return 3;
             }
             $r = decide_dist($dir, $k, \%by_author, $board, $pcl_lib, $mirror, $say,
-                             { cap => $cap, file_cap => $file_cap, timeout => $timeout });
+                             { cap => $cap, file_cap => $file_cap, timeout => $timeout, seen => $seen });
             append_journal($jfile, $r);
             $j->{ $k->{name} } = $r;
             $decided_here++;
@@ -1158,7 +1209,7 @@ sub build_dists {
     }
     $why_end //= @admitted >= $sample   ? "the sample size: $sample admitted"
              : $walked >= $walk_max ? "the walk's bound: $walk_max candidates walked"
-             :                        q(the half RAN OUT: everything it admits);
+             :                        'the ' . half_word() . ' RAN OUT: everything it admits';
     finish_dists($dir, $say, $c, $j, $walked, \@admitted, $why_end, $frame, $fsha, $head, $lines, $names, $n_other, $mirror,
                  { sample => $sample, walk_max => $walk_max, file_cap => $file_cap, timeout => $timeout, cap => $cap });
     close $log;
@@ -1173,6 +1224,7 @@ sub decide_dist {
     my %r = (pos => $k->{pos}, name => $k->{name}, path => $k->{path}, author => $k->{author});
     return { %r, verdict => 'board' }      if $board->{ $k->{name} };
     return { %r, verdict => 'perl-core' }  if $k->{name} eq 'perl';
+    return { %r, verdict => 'seen-as-dep' } if $rule->{seen} && $rule->{seen}{ $k->{name} };
     return { %r, verdict => 'author-cap' } if ($by_author->{ $k->{author} } // 0) >= $rule->{cap};
     my ($done, $root, $u) = fetch_and_kind($dir, $k, \%r, $pcl_lib, $mirror, ["$dir/work/tarballs"]);
     return $done if $done;
@@ -1291,10 +1343,10 @@ sub finish_dists {
         $files_adm += $r->{n_admitted} // 0;
         push @walk, join("\t", $r->{pos}, $r->{name}, $r->{path}, $r->{verdict}, $r->{detail} // join(' ', @{ $r->{modules} || [] })) . "\n";
     }
-    spew("$dir/WALK.tsv", "# tools/rosetta-corpus --corpus cpanr build: every candidate the walk reached, in the order"
-         . " (position in the half, name, frame path, verdict, detail)\n" . join('', @walk));
+    spew("$dir/WALK.tsv", "# tools/rosetta-corpus --corpus $C->{name} build: every candidate the walk reached, in the order"
+         . " (position in the " . half_word() . ", name, frame path, verdict, detail)\n" . join('', @walk));
     make_path("$dir/refused");
-    spew("$dir/refused/REASONS.tsv", "# tools/rosetta-corpus --corpus cpanr build: every file the admission judged (distribution, file, verdict, detail)\n"
+    spew("$dir/refused/REASONS.tsv", "# tools/rosetta-corpus --corpus $C->{name} build: every file the admission judged (distribution, file, verdict, detail)\n"
          . join('', map { my $r = $j->{ $_->{name} }; map { join("\t", $r->{name}, @$_) . "\n" } @{ $r->{files} || [] } } @$c[0 .. $walked - 1]));
     my @mt = sort { $mods{$b} <=> $mods{$a} || $a cmp $b } keys %mods;
     spew("$dir/MODULES.tsv", "# clause 5's non-core-dep: each module and the number of walked distributions it refuses\n"
@@ -1304,11 +1356,12 @@ sub finish_dists {
     my $multi = grep { $_->{paths} > 1 } values %$names;
     my $verdicts = join(', ', map { "$_=$n{$_}" } sort keys %n);
     my $freasons = join(', ', map { "$_=$fr{$_}" } sort keys %fr);
-    my $sample_line = sprintf("%s -- the half of the order whose key begins %s: the first %d distributions admitted, or all admitted among"
+    my $sample_line = sprintf("%s -- the %s of the order whose key begins %s: the first %d distributions admitted, or all admitted among"
                               . " the first %d walked (at most %d per author directory, the first %d admitted files a distribution); %d admitted,"
-                              . " the walk ended at position %d of the half's %d (%s); half %s (keys %s...) is reserved, unseen",
-                              $C->{half}{name}, _digits($C->{half}{first}), $rule->{sample}, $rule->{walk_max}, $rule->{cap}, $rule->{file_cap},
-                              scalar @$admitted, $stop, scalar @$c, $why_end, $C->{half}{other}, _digits($C->{half}{other_first}));
+                              . " the walk ended at position %d of the %s's %d (%s); %s %s (keys %s...) is reserved, unseen",
+                              $C->{half}{name}, half_word(), _digits($C->{half}{first}), $rule->{sample}, $rule->{walk_max}, $rule->{cap}, $rule->{file_cap},
+                              scalar @$admitted, $stop, half_word(), scalar @$c, $why_end, half_word(), $C->{half}{other},
+                              _digits($C->{half}{other_first}));
     spew("$dir/BUILD-INFO", join('', map { "$_->[0]\t$_->[1]\n" }
         [source => $mirror], [frame => "$fsha $C->{frame}"], ['frame-updated' => $head->{'Last-Updated'}],
         ['frame-lines' => $lines], [names => scalar keys %$names], ['names-under-several-paths' => $multi],
@@ -1324,8 +1377,8 @@ sub finish_dists {
         [admission => "--timeout $rule->{timeout}, three runs, exit 0, not a 1..0 skip-all"
                       . ($C->{amendment} ? "; amendment $C->{amendment}: the taint switch of a test file's first line is passed,"
                                            . ' as `make test` does' : q())]));
-    $say->(sprintf("\nbuild: %d names in the frame, %d in half %s; walked %d (stop position %d: %s)\n", scalar keys %$names,
-                   scalar @$c, $C->{half}{name}, $walked, $stop, $why_end));
+    $say->(sprintf("\nbuild: %d names in the frame, %d in %s %s; walked %d (stop position %d: %s)\n", scalar keys %$names,
+                   scalar @$c, half_word(), $C->{half}{name}, $walked, $stop, $why_end));
     $say->("build: verdicts: $verdicts\n");
     $say->("build: files refused: " . ($freasons || 'none') . "; file-cap " . ($file_cap // 0) . "\n");
     $say->(sprintf("build: ADMITTED %d distributions, %d files, %d authors; %d tarballs fetched, %.1f MB (%d of them by this walk)\n",
@@ -1369,8 +1422,6 @@ sub build_closures {
                 cap => $C->{cap}, max_closure => $C->{max_closure});
     die "rosetta-corpus: --walk-max, --file-cap, --admit-timeout and --stratum-size must be at least 1\n"
         if grep { $_ < 1 } @rule{qw(walk_max file_cap timeout stratum_size)};
-    my $F = corpus($C->{frame_from}) or die "rosetta-corpus: no corpus $C->{frame_from} to read the frame of\n";
-    my $fdir = abs_dir(PCLPaths->can($F->{dir_fn})->());
     make_path("$dir/work", "$dir/corpus/$AREA", "$dir/deps");
     open my $log, '>>:raw', "$dir/build.log" or die "rosetta-corpus: $dir/build.log: $!\n";
     $log->autoflush(1);
@@ -1378,14 +1429,7 @@ sub build_closures {
     my $mirror = mirror_of($o);
     $say->("\n== build " . utc_stamp() . ($o->{slice} ? " (a slice of $o->{slice} s)" : '') . "\n");
     # THE FRAME (clause 1): the CPAN-R corpus's, by the sha256 its manifest pins; never fetched here.
-    my $frame = frame_file($fdir);
-    die "rosetta-corpus: no frame at $frame: the $F->{name} corpus's frame is read, never fetched here"
-      . " (tools/rosetta-corpus --corpus $F->{name} fetch)\n" if !-f $frame;
-    my (undef, $fhead, $ferr) = read_manifest("$ROOT/$F->{manifest}");
-    die "rosetta-corpus: $ferr\n" if $ferr;
-    my ($pin) = ($fhead->{frame} // '') =~ /^([0-9a-f]{64})\b/ or die "rosetta-corpus: $ROOT/$F->{manifest} names no frame sha256\n";
-    my ($names, $head, $lines, $fsha, $c, $n_other, $pkg) = read_frame($frame);
-    die "rosetta-corpus: the frame $frame has sha256 $fsha; $F->{manifest} pins $pin -- not THE frame\n" if $fsha ne $pin;
+    my ($F, $fdir, $fhead, $frame, $names, $head, $lines, $fsha, $c, $n_other, $pkg) = borrowed_frame();
     $say->(sprintf("frame: %s (the %s corpus's, pinned by %s), sha256 %s, Last-Updated %s: %d package lines, %d names;"
                    . " the order: sha256 of \"%s:<name>\"\n", $frame, $F->{name}, $F->{manifest}, $fsha, $head->{'Last-Updated'},
                    $lines, scalar keys %$names, $C->{salt}));

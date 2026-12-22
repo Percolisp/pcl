@@ -1,0 +1,31 @@
+# cpanrb-causes.tsv -- THE FRESH DRAW'S CAUSE TABLE, and the baseline of `tools/rosetta-corpus --corpus cpanrb run`
+# (s553d; docs/rosetta-plan.md section 9, "The fresh draw").
+#
+# THIS FILE LISTS WHAT IS WRONG, like baselines/cpanr-causes.tsv: one row per admitted TEST FILE of the CPAN-R2 sample
+# (kind 3's rule over the same pinned frame and the same order, on the part whose key begins 8-b, which no corpus had
+# read; board distributions, perl and the CPAN-D closures' dependencies refused by name) whose STDOUT or exit status
+# under PCL is not perl's; a file that matches has NO row.  THE NUMBER counts DISTRIBUTIONS: one row makes its
+# distribution differ.  NAMES ONLY: a distribution's files are their authors' text and, with their expected output,
+# never enter this repository (baselines/cpanrb-corpus.tsv holds names and digests).  A note is one line written by
+# hand -- never a pasted stderr line: PCL's complaints quote the program.
+#
+# COLUMNS (TAB-separated): the Rosetta cause table's five.
+#   area/Name/t/file  cpanrb/<Name>/t/<file>.t, the name in baselines/cpanrb-corpus.tsv
+#   verdict           DIFF | RC | TIMEOUT, as tools/everyday-smoke.pl decides it
+#   first-diff-line   the first differing STDOUT line; `-` for RC and TIMEOUT
+#   class             the FIRST-COMPLAINT class (`tools/rosetta-corpus --corpus cpanrb classify`;
+#                     docs/rosetta-plan.md section 3), one of: SILENT LOUD NOT-SUPPORTED DROPPED
+#                     MODULE-MISSING NOTICE TIMEOUT EXHAUSTED -- where the narrowing starts, not a cause
+#   cause             the board's grammar (docs/failure-cause-classes.md "The grammar"): `#N ...` an
+#                     OPEN task, `NS:<id> ...` a docs/not-supported.md id, `UNREDUCED #N ...` not
+#                     reduced yet -- task N names the file.  Pl/t/verdict-register-01.t checks every
+#                     KEY, the five fields, the class and the name: a typo fails the gate.
+#
+# ROWS CHANGE OR LEAVE BY EDIT, never by a re-bless (there is no --bless-baseline): the runner's
+# buckets, as for the Rosetta table (NEW exits 1; FIXED: edit the row out, citing the batch; MOVED:
+# re-attribute; UNEXPLAINED and STALE exit 1).
+#
+# THE NOTE of a row (after the key) begins with `[ORIGIN]` or `[ORIGIN; CLASS]` -- the census's two columns the review reads
+# (briefs-and-rules-for-claude-subagents/s553/s553d-prompt.md "The census"): ORIGIN one of open-key | fixed-key | listed | new | harness,
+# as the task store and docs/not-supported.md stood BEFORE the one run.
+#

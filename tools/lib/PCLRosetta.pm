@@ -9,7 +9,7 @@ package PCLRosetta;
 # fourth, a third kind -- CPAN distributions' own tests -- s547a;
 # docs/rosetta-plan.md sections 2, 7, 8 and 9).
 # tools/rosetta-corpus is the ONE recipe that applies them (`--corpus
-# rosetta|pwc|pwcin|cpanr`, default rosetta); Pl/t/verdict-register-01.t reads the
+# rosetta|pwc|pwcin|cpanr|cpand|cpanrb`, default rosetta); Pl/t/verdict-register-01.t reads the
 # class list, the corpora and their manifests from here; tools/t/rosetta-corpus.t
 # drives them on synthetic trees.
 #
@@ -709,6 +709,18 @@ my %CORPUS = (
         title    => 'the MANIFEST of the third kind of program, a random sample of pure-Perl CPAN distributions\' own tests (tools/rosetta-corpus --corpus cpanr; docs/rosetta-plan.md section 9)',
         licence  => "CPAN distributions are their authors' text under their own licences",
     },
+    # THE FRESH DRAW OF THE THIRD KIND (s553d;
+    # briefs-and-rules-for-claude-subagents/s553/s553d-prompt.md): THE SAME RULE
+    # over the SAME frame and order, on a part nobody had read -- B1, first hex
+    # digit 8-b (cpanr walked 0-7); B2 (c-f) stays reserved for the next fresh
+    # draw.  Made from the cpanr descriptor below the table (rule 11), so only
+    # what differs is written there:
+    #   frame_from      as cpand's: the frame is READ from cpanr's home, by the
+    #                   sha256 cpanr's manifest pins, never fetched
+    #   refuse_deps_of  the third refusal by name (`seen-as-dep`): a distribution
+    #                   the named corpus's manifest lists as a dependency (`# dep:`)
+    #                   has run under PCL and is not an unread unit
+    #   half{word}      what the messages call the piece of the order (default `half`)
     # THE FOURTH KIND (s551f): CPAN distributions whose WHOLE dependency closure
     # is pure Perl, their own tests run with the closure on @INC.  select
     # 'closure': the walk of clauses 1-7 above (cpand_dep_facts) over kind 3's
@@ -741,6 +753,14 @@ my %CORPUS = (
         licence  => "CPAN distributions are their authors' text under their own licences",
     },
 );
+$CORPUS{cpanrb} = {
+    %{ $CORPUS{cpanr} },
+    name => 'cpanrb', label => 'CPAN-R2', area => 'cpanrb', frame_from => 'cpanr', refuse_deps_of => 'cpand',
+    half => { name => 'B1', word => 'part', first => '89ab', other => 'B2', other_first => 'cdef' }, dir_fn => 'cpanrb_dir',
+    manifest => 'baselines/cpanrb-corpus.tsv', causes => 'baselines/cpanrb-causes.tsv',
+    history  => 'baselines/cpanrb-history.tsv', outdir => '.cpanrb',
+    title    => 'the MANIFEST of the FRESH DRAW of the third kind of program, a random sample of pure-Perl CPAN distributions\' own tests from a part of the order no corpus had read (tools/rosetta-corpus --corpus cpanrb; docs/rosetta-plan.md section 9)',
+};
 sub corpus { my ($name) = @_; return defined $name ? $CORPUS{$name} : undef }
 sub corpora { return sort keys %CORPUS }
 

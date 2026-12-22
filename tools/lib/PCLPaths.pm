@@ -40,13 +40,16 @@ package PCLPaths;
 #
 #   cpand_dir — the fifth, CPAN distributions whose whole dependency closure is
 #   pure Perl ($PCL_CPAND_DIR, else beside it; s551f).
+#
+#   cpanrb_dir — the sixth, the FRESH DRAW of the fourth: the next part of the
+#   same order ($PCL_CPANRB_DIR, else beside it; s553d).
 use strict;
 use warnings;
 use Config;
 use Cwd ();
 use File::Basename qw(dirname);
 use Exporter 'import';
-our @EXPORT_OK = qw(perl_suite_t cache_root root root_of program_inc perl_builtin_inc_dirs rosetta_dir pwc_dir pwcin_dir cpanr_dir cpand_dir);
+our @EXPORT_OK = qw(perl_suite_t cache_root root root_of program_inc perl_builtin_inc_dirs rosetta_dir pwc_dir pwcin_dir cpanr_dir cpand_dir cpanrb_dir);
 
 # The t/ directory of the perl BUILD tree matching the running perl.
 #   1. $PCL_PERL_SUITE_T                      — explicit, always wins
@@ -251,6 +254,19 @@ sub cpand_dir {
     my $env = $ENV{PCL_CPAND_DIR};
     return _trim_slashes($env) if defined $env && length $env;
     return cache_root() . '/cpand';
+}
+
+# The sixth, the FRESH DRAW of the third kind: CPAN distributions of the part of
+# the fourth's order no corpus had read (s553d; docs/rosetta-plan.md section 9):
+# `tools/rosetta-corpus --corpus cpanrb`.  It reads the fourth's pinned frame in
+# place (cpanr_dir); the tarballs it fetches, its journal and its admitted
+# distributions live here.
+#
+#   $PCL_CPANRB_DIR when it is set and non-empty, else <cache_root>/cpanrb
+sub cpanrb_dir {
+    my $env = $ENV{PCL_CPANRB_DIR};
+    return _trim_slashes($env) if defined $env && length $env;
+    return cache_root() . '/cpanrb';
 }
 
 # The CONFINED runs' own cache root (s544c; tools/lib/PCLConfine.pm): a program
