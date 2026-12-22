@@ -35,3 +35,15 @@
   ns-mro (`pending/ns2.pl`).
 * THE ORDER OF THE FOUR PLACES: s552e (finishing) + s552s (rebase + gate) + s552h + s552i now; s553a and s553w take
   the places s552e and s552s free; s553b the next.  The round (-145 .. -155) and the meta review are mine, after.
+
+## 19:05  THE SOAK HAS RUN; three more agents launched (four at a time)
+* s552e's first soak leg (18:31) ran on a COLD cache (the box had just rebooted); the agent repeated it warm:
+  **18:42 - 18:52, objchurn 10 minutes: 456,383 iterations, 760.6 it/s, RSS 53.1 / 94.2 / 81.5 MB, fds 33 / 1,024,
+  exit 0** (s551c's row: 437,130, 729 it/s) -- the judgement and the cold comparison (a third exclusive leg,
+  19:00) are in its report.
+* LAUNCHED at 19:04, each told the box is held by `s552e-cold` until about 19:10:
+  - **s552s** resumed in place (rebase onto `39159312`, the full gate, a smoke cell of the probe for s553a / s553b);
+  - **s552h** resumed in place with the ruling (p3 + r25 applied, ns2 listed, the ir-spec drafts); it rebases when
+    I send "main is now" after -155, then every bar on the final tree;
+  - **s552i** in a new worktree (the compiler half: #6706 #6707 #6592 #1718 #6842), BEFORE numbers in its launch
+    message; #6592 half (b) waits for s552h's merge.
