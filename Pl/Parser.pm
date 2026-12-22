@@ -1806,7 +1806,9 @@ sub run_time_glob_names {
 
 # The bare NAME a braced glob block ends in when its one statement's LAST
 # token is a string literal whose text ends in `::NAME` with NAME literal --
-# `{"${pkg}::rt"}`, `{$pkg . '::rt'}` -- else undef (`{"main::$n"}`, `{$ref}`).
+# `{"${pkg}::rt"}`, `{$pkg . '::rt'}` -- or a BAREWORD joined on by `.`, which
+# is its own text there (`{$M.import}`, Mo::Inline's line in YAML::Mo, s553e)
+# -- else undef (`{"main::$n"}`, `{$ref}`).
 sub _glob_block_tail_name {
   my ($blk) = @_;
   return undef if !$blk || !$blk->isa('PPI::Structure::Block');
@@ -1814,6 +1816,9 @@ sub _glob_block_tail_name {
   return undef if @st != 1 || !$st[0]->isa('PPI::Statement');
   my @t = $st[0]->schildren;
   my $q = $t[-1];
+  return $1 if $q && $q->isa('PPI::Token::Word') && @t >= 3
+            && $t[-2]->isa('PPI::Token::Operator') && $t[-2]->content eq '.'
+            && $q->content =~ /\A(?:\w+::)*([A-Za-z_]\w*)\z/;
   return undef if !$q || !$q->isa('PPI::Token::Quote');
   return $q->string =~ /::([A-Za-z_]\w*)\z/ ? $1 : undef;
 }

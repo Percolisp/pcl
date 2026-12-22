@@ -45,7 +45,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 70;
+plan tests => 71;
 
 sub run_cl {
     my ($code) = @_;
@@ -660,4 +660,17 @@ sub parse { return "" . version->new("1.54") }
 print parse(), " ";
 sub version { return Obj->new }
 print version->who, " ", version::->new("1.5"), "\n";
+PROG
+# Row 71 (s553e, the next line of #6621's YAML::Mo): a glob named by a bareword
+# joined on with `.` -- `*{$M.import} = sub ...` -- assigns `import` at run
+# time, so the SECOND such statement's word is still its text, not a call of
+# the sub the first one made (Parser::_glob_block_tail_name).  Probed 5.40.3;
+# INVERSE: 620b4bb9 calls the first sub there ("one" printed, `two` never set).
+test_cl('*{$M.NAME} = sub: the joined bareword names a glob assigned at run time and stays a string (#6621)',
+    <<'PROG', "two a | one a\n");
+package YM; my $M = __PACKAGE__ . '::';
+*{$M.greet} = sub { print "one @_\n" };
+my $i = \&greet;
+{ no warnings; *{$M.greet} = sub { print "two @_ | "; goto &$i } }
+package main; YM::greet("a");
 PROG
