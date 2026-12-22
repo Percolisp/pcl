@@ -287,4 +287,245 @@ END_SRC
 16 304
 END_EXP
 
+# ─────────────────────────────────────────────────────────────────────────────
+# s553b: the runtime's scaling fixes, strings and small list walks
+# (docs/scaling-review-s552.md section 6).
+#   #6780 (c) read / sysread at OFFSET = the buffer's length is an append
+#   #6783     index / rindex stop at the first hit in their direction
+#   #6789     the truth test, eq / lt / cmp, index / rindex read a growing
+#             buffer live; the peeks reach `$r->{k}`, `$r->[i]` and `$h{$k}`
+#   #6788 #6784  readdir's names and sprintf's arguments are simple-vectors
+#   #6781     a sub whose last statement is an append leaves a LAZY copy
+# MECHANISM: the buffer object survives each step and no step takes its
+# snapshot (T); the peek spellings.
+like(lisp_out(<<'END_LISP'),
+(let* ((*print-pretty* nil) (*package* (find-package :pcl)) (b (make-p-box "")) (v nil) (all '()))
+  (%p-append-box b (make-string 300 :initial-element #\x))
+  (let ((sb (%p-strbuf-of (p-box-value b))))
+    (flet ((live () (and (eq sb (%p-strbuf-of (p-box-value b))) (null (p-strbuf-snap sb))))
+           (note (&rest x) (push x all)))
+      (%p-read-store b (%p-live-text b) 300 "yz")
+      (note :read (live) (p-length b))
+      (setf v (list (p-true-p b) (p-str-eq b "x") (p-str-lt b "y") (p-str-cmp b "a") (p-index b "yz") (p-rindex b "x" 7)))
+      (note :readers (live) v)
+      (setf v (%p-leavesub b))
+      (note :leave (live) (null (p-strbuf-snap (%p-strbuf-of (p-box-value v)))))
+      (%p-append-box b "!")
+      (note :kept (length (to-string v)) (p-length b))
+      (dolist (f '((p-true-p (p-gethash h "u")) (p-true-p (p-gethash-deref r "u" :strict-lv)) (p-str-eq "x" (p-aref-deref r i))
+                   (%p-str-ne-truth (p-aref a i) "") (p-index (p-gethash h "u") "y" p) (p-! (p-gethash h k))))
+        (push (funcall (compiler-macro-function (car f)) f nil) all))))
+  (format t "~&~S~%" (reverse all)))
+END_LISP
+     qr/^\Q((:read t 302) (:readers t (t "" "1" 1 300 7)) (:leave t t) (:kept 302 303) (p-true-p (%p-peek-helem h "u")) (p-true-p (%p-peek-helem-deref r "u" :strict-lv)) (p-str-eq "x" (%p-peek-aelem-deref r i)) (%p-str-ne-truth (%p-peek-aelem a i) "") (p-index (%p-peek-helem h "u") "y" p) (p-! (%p-peek-helem h k)))\E\s*$/m,
+     '#6780 #6789 #6781 mechanism: read-append, the live readers and the frame exit leave the buffer in place and take no snapshot; the peek spellings');
+
+# ANSWERS (perl's own, probed on 5.40.3).
+answers(<<'END_SRC', <<'END_EXP', '#6780 (c) answers: read / sysread at every offset, an element, `$r->{k}`, an alias, a copy taken between two reads, pos, a tied element');
+use strict; no warnings; use File::Temp qw(tempfile);
+sub r { print join("|", map { !defined $_ ? "U" : length($_) > 30 ? length($_) . ":" . substr($_, -5) : $_ } @_), "\n" }
+my ($o, $f) = tempfile(UNLINK => 1); print $o join(",", 1 .. 400); close $o;
+sub op { open my $h, "<", $f or die; $h }
+{ my $h = op(); my $b; my $c = 0; while (my $n = read($h, $b, 100, length $b)) { $c += $n } my $k = $b; my $z = read($h, $b, 9, length $b); r("read", $c, $b, $z, $b eq join(",", 1 .. 400) ? 1 : 0, $k eq $b ? 1 : 0) }
+for my $off (0, 5, 250, 251, 254, -1, -250, -251) { my $h = op(); my $b = "z" x 249; $b .= "y"; my $n = eval { sysread($h, $b, 4, $off) }; r("off $off", $n, $b, $@ =~ /^(Offset outside string)/ ? $1 : "") }
+{ my $h = op(); my %h = (b => ""); my $s = { b => "" }; my @a = (""); our $g = ""; my $i = 0; my $k = "b"; my $x = "";
+  for (1 .. 60) { read($h, $h{$k}, 5, length $h{$k}); read($h, $s->{b}, 6, length $s->{b}); read($h, $a[$i], 7, length $a[$i]); read($h, $g, 4, length $g); for my $al ($x) { read($h, $al, 3, length $al) } }
+  my $c = $h{b}; my $rf = \$h{b}; read($h, $h{b}, 5, length $h{b}); r("elems", $h{b}, $s->{b}, $a[0], $g, $x); r("copy", $c, $$rf, scalar(keys %h), scalar(@a)); $h{b} =~ /4/g; read($h, $h{b}, 1, length $h{b}); r("pos", pos($h{b})) }
+{ package T; my $n = ""; sub TIEHASH { bless {} } sub FETCH { $n .= "F"; $_[0]{$_[1]} } sub STORE { $n .= "S"; $_[0]{$_[1]} = $_[2] } package main; tie my %t, "T"; $t{a} = "y" x 250; $n = ""; my $h = op(); read($h, $t{a}, 5, 250); my $m = $n; r("tied", $m, $t{a}) }
+END_SRC
+read|1491|1491:9,400|0|1|1
+off 0|4|1,2,|
+off 5|4|zzzzz1,2,|
+off 250|4|254:y1,2,|
+off 251|4|255: 1,2,|
+off 254|4|258: 1,2,|
+off -1|4|253:z1,2,|
+off -250|4|1,2,|
+off -251|U|250:zzzzy|Offset outside string
+elems|300:,397,|360:98,39|418:9,400|236:9395,|177:39396
+copy|300:,397,|300:,397,|1|1
+pos|U
+tied|FS|255:1,2,3
+END_EXP
+
+answers(<<'END_SRC', <<'END_EXP', '#6780 / #6789 answers: `$$r` of a growing buffer is the variable -- a copy keeps its value, a write through $_[0] reaches it');
+use strict; my $b='x' x 300; $b.='y'; my %h=(b=>$b); $h{b}.='z'; sub r{print join('|',map{length($_)>30?length($_).':'.substr($_,-4):$_}@_),"\n"} for my $p (\$b,\$h{b}) { r($$p,length $$p,ref $p,ref \$$p); my $c=$$p; $$p.='1'; r($c,$$p); my @l=($$p,"$$p"); $$p.='2'; r(@l,$$p); sub m1{$_[0].='M'} m1($$p); r($$p); my %k=($$p=>1); r(keys %k); push @l,$$p; $$p.='3'; r(@l); my $q=[$$p]; $$p.='4'; r(@$q); r($$p=~/(\d+)$/, substr($$p,-2), index($$p,'z'), $$p eq $b?1:0); for my $e ($$p){$e.='E'} r($$p); my $t=$$p||'d'; $$p.='5'; r($t,${$p}.'c',"[${$p}]"); chop $$p; r($$p); $$p=~s/x+/X/; r($$p); $$p='short'; r($$p) }
+sub g{ my $r=shift; return $$r } $b='q' x 250; $b.='w'; my $v=g(\$b); $b.='e'; r($v,$b); sub g2{ ${$_[0]} } $v=g2(\$b); $b.='r'; r($v,$b); my ($i,$j)=(${\$b},${\$b}); $b.='t'; r($i,$j,$b); my @s=map{$$_}(\$b,\$b); $b.='u'; r(@s); my $o={r=>\$b}; $v=${$o->{r}}; $b.='o'; r($v,${$o->{r}}); r(join ',',map{length $$_}\$b); local $_=${\$b}; $b.='p'; r($_); my $w=$b?${\$b}:0; $b.='a'; r($w); our $G='g' x 250; $G.='h'; my $gr=\$G; { local $$gr if 0; } r(${"main::G"}) if 0; my $rr=\\$b; $v=$$$rr; $b.='s'; r($v,$$$rr);
+{ no strict 'refs'; our $gg = 'q' x 300; $gg .= 'w'; my $gl = *gg; my $c2 = $$gl; $gg .= 'e'; r("glob", $c2, ${*gg}, length ${*gg}); }
+END_SRC
+301:xxxy|301|SCALAR|SCALAR
+301:xxxy|302:xxy1
+302:xxy1|302:xxy1|303:xy12
+304:y12M
+304:y12M
+302:xxy1|302:xxy1|304:y12M
+305:12M3
+34|34|-1|1
+307:M34E
+307:M34E|309:4E5c|310:4E5]
+307:M34E
+Xy12M34E
+short
+302:xxyz|302|SCALAR|SCALAR
+302:xxyz|303:xyz1
+303:xyz1|303:xyz1|304:yz12
+305:z12M
+305:z12M
+303:xyz1|303:xyz1|305:z12M
+306:12M3
+34|34|301|0
+308:M34E
+308:M34E|310:4E5c|311:4E5]
+308:M34E
+Xyz12M34E
+short
+251:qqqw|252:qqwe
+252:qqwe|253:qwer
+253:qwer|253:qwer|254:wert
+254:wert|254:wert
+255:ertu|256:rtuo
+256
+256:rtuo
+257:tuop
+258:uopa|259:opas
+glob|301:qqqw|302:qqwe|302
+END_EXP
+
+answers(<<'END_SRC', <<'END_EXP', '#6783 / #6789 answers: rindex / index at every position, the truth values, comparisons of growing buffers, overload and tie counts');
+use strict; no warnings;
+sub r { print join("|", map { !defined $_ ? "U" : length($_) > 30 ? length($_) . ":" . substr($_, -5) : $_ } @_), "\n" }
+my $s = "ab" x 6; my ($p, @p) = length $s; while ($p > 0 && ($p = rindex($s, "b", $p - 1)) >= 0) { push @p, $p } r("walk", @p);
+for my $x ("ab", "bca", "", "abcabcabcd") { r("[$x]", rindex("abcabcabc", $x), map { rindex("abcabcabc", $x, $_) . "/" . index("abcabcabc", $x, $_) } -2, 0, 1, 3, 5, 6, 7, 9, 99) }
+r("wide", rindex("\x{263a}ab\x{263a}\x{e9}", "\x{263a}", 2), rindex("ab", "\x{263a}"), index("a\x{e9}b", "\x{e9}b"), rindex(12321, 2), rindex(undef, "a"));
+for my $c (undef, "", "0", "00", "0.0", "0" x 300, "") { my %h = (b => $c); my $q = { b => $c }; my @a = ($c); my $i = 0; our $g = $c; my $v = $c; my $y = \$v; if (defined $c && $c ne "") { my $e = ""; $_ .= $e for $h{b}, $q->{b}, $a[0], $g, $v }
+  r("truth", map { $_ ? 1 : 0 } ($h{b} ? 1 : 0), ($q->{b} ? 1 : 0), ($a[$i] ? 1 : 0), ($g ? 1 : 0), ($$y ? 1 : 0), !$h{b}, (not $q->{b})) }
+{ my %h; my $q = {}; for my $l ("xyz" x 100, "abc") { $h{b} .= $l; $q->{b} .= $l; my $w = $h{b}; r("eq", $h{b} eq $w, $w eq $q->{b}, $h{b} ne $q->{b}, $h{b} eq "x", $q->{b} lt "y", $h{b} cmp "$w!", index($q->{b}, "zx", 5), rindex($h{b}, "xy"), rindex($h{b}, $q->{b}), $h{b} ? 1 : 0) } }
+{ package O; my $c = ""; use overload fallback => 1, q("") => sub { $c .= "s"; "hello" }, bool => sub { $c .= "b"; 0 }, eq => sub { $c .= "e"; "EQ" }; package main; my $o = bless {}, "O"; my %h = (o => $o); my $q = [$o]; my @v = ($h{o} ? 1 : 0, $h{o} eq "z", index($q->[0], "l"), !$q->[0] ? 1 : 0); r("overload", @v, $c) }
+{ package T; my $c = ""; sub TIEHASH { bless {} } sub FETCH { $c .= "F"; "v" x 300 } package main; tie my %t, "T"; my @v = ($t{a} ? 1 : 0, $t{a} eq "z" ? 1 : 0, index($t{a}, "v", 9), !$t{a}); r("tied", @v, $c) }
+{ my $u; r("viv", $u->{a} ? 1 : 0, ref $u); my $e = eval { use strict; my $n = "str"; $n->{a} ? 1 : 0 }; r("strict", $@ =~ /^(Can't use string)/) }
+END_SRC
+walk|11|9|7|5|3|1
+[ab]|6|-1/0|0/0|0/3|3/3|3/6|6/6|6/-1|6/-1|6/-1
+[bca]|4|-1/1|-1/1|1/1|1/4|4/-1|4/-1|4/-1|4/-1|4/-1
+[]|9|0/0|0/0|1/1|3/3|5/5|6/6|7/7|9/9|9/9
+[abcabcabcd]|-1|-1/-1|-1/-1|-1/-1|-1/-1|-1/-1|-1/-1|-1/-1|-1/-1|-1/-1
+wide|0|-1|1|3|-1
+truth|0|0|0|0|0|1|1
+truth|0|0|0|0|0|1|1
+truth|0|0|0|0|0|1|1
+truth|1|1|1|1|1|0|0
+truth|1|1|1|1|1|0|0
+truth|1|1|1|1|1|0|0
+truth|0|0|0|0|0|1|1
+eq|1|1|||1|-1|5|297|0|1
+eq|1|1|||1|-1|5|297|0|1
+overload|0|EQ|2|1|besb
+tied|1|0|9||FFFF
+viv|0|HASH
+strict|Can't use string
+END_EXP
+
+answers(<<'END_SRC', <<'END_EXP', '#6781 answers: the value of a sub ending in an append, consumed every way, does not see a later append');
+use strict; no warnings;
+sub r { print join("|", map { !defined $_ ? "U" : length($_) > 30 ? length($_) . ":" . substr($_, -5) : $_ } @_), "\n" }
+my $buf = "z" x 300; sub add { $buf .= $_[0] } sub two { return add($_[0]) }
+my $x = add("x"); add("1"); r("kept", $x, $buf); my @l = (add("a"), add("b")); add("q"); r("list", @l); my ($p, $q) = (add("p"), two("q")); add("r"); r("my list", $p, $q);
+r("use", add("x") . "y", length add("x"), add("x") =~ /x$/ ? 1 : 0, add("w") ? 1 : 0, add("k") eq $buf ? 1 : 0, index(add("I"), "I"), (sort { $a cmp $b } add("s"))[0]);
+my %h = (add("K") => 1); add("k"); r("key", keys %h); my $f = sub { my ($a) = @_; add("F"); $_[0] .= "G"; r("arg", $a, $_[0]) }; $f->(add("x")); r("buf", $buf);
+{ my $r = \add("x"); $$r = 10; r("ref", $$r, ref $r, $buf); my $t = \add("t"); $$t .= "MORE"; add("n"); r("ref .=", $$t, $buf) } sub mod { $_[0] = 12 } mod(add("m")); r("mod", $buf);
+{ package O; sub emit { $_[0]{out} .= $_[1] } } my $o = bless { out => "o" x 250 }, "O"; my $e = $o->emit("1"); $o->emit("2"); r("method", $e, $o->{out}); my $c = sub { $buf .= $_[0] }; my $y = $c->("C"); $c->("D"); r("closure", $y, $buf);
+my $v = eval { add("E") }; add("e"); r("eval", $v); for my $i (add("i")) { $i .= "W"; r("for", $i, $buf) } push my @a, add("P"); add("u"); $a[0] .= "!"; r("push", @a, $buf);
+our $g = "g" x 250; sub gl { local $g = "l" x 250; $g .= $_[0] } my $w = gl("1"); r("local", $w, $g); { my $n = "1" x 250; my $fn = sub { $n .= 0 }; r("num", $fn->() > 1 ? 1 : 0) } my @w = map { add($_) } "a", "b"; r("map", @w); my $z = add("cp"); my $z2 = $z; $z2 .= "2"; $z .= "1"; r("copies", $z, $z2); undef $z; r("undef", $z);
+END_SRC
+kept|301:zzzzx|302:zzzx1
+list|303:zzx1a|304:zx1ab
+my list|306:1abqp|307:abqpq
+use|310:pqrxy|310|1|1|1|313|315:xwkIs
+key|316:wkIsK
+arg|318:IsKkx|319:sKkxG
+buf|319:sKkxF
+ref|10|SCALAR|320:KkxFx
+ref .=|325:tMORE|322:xFxtn
+mod|323:Fxtnm
+method|251:oooo1|252:ooo12
+closure|324:xtnmC|325:tnmCD
+eval|326:nmCDE
+for|329:DEeiW|328:CDEei
+push|330:EeiP!|330:EeiPu
+local|251:llll1|250:ggggg
+num|1
+map|331:eiPua|332:iPuab
+copies|335:abcp1|335:abcp2
+undef|U
+END_EXP
+
+answers(<<'END_SRC', <<'END_EXP', '#6788 / #6784 answers: readdir / telldir / seekdir; sprintf\'s * and explicit-index arguments');
+use strict; no warnings; use File::Temp qw(tempdir); my $d = tempdir(CLEANUP => 1); for (1 .. 12) { open my $f, ">", "$d/f$_" }
+opendir(my $h, $d) or die; my @s; while (defined(my $e = readdir $h)) { push @s, $e } print scalar(@s), "\n"; rewinddir $h; my $a = readdir $h; my @r = readdir $h; print "$a @r" eq "@s" ? 1 : 0, scalar(my @n = readdir $h), "\n";
+rewinddir $h; readdir $h for 1 .. 5; my $t = telldir $h; my $n = readdir $h; readdir $h; seekdir $h, $t; print $n eq readdir($h) ? 1 : 0, "\n"; closedir $h; print defined(readdir $h) ? 1 : 0, "\n";
+my @a = (3, "x", 7); print join("|", sprintf("%*d", 5, 42), sprintf("%-*s", 6, "ab"), sprintf("%.*f", 2, 3.14159), sprintf("%*vd", ":", "1.2"), sprintf("%v02x", "abc"), sprintf("%2\$s %1\$s", "a", "b"), sprintf("%s-%s-%s", @a), sprintf("%*3\$d", 5, 6, 7), sprintf("%.*2\$f", 3.14159, 3)), "\n"; printf "%s,%s\n", @a[0, 1];
+END_SRC
+14
+10
+1
+0
+   42|ab    |3.14|49:46:50|61.62.63|b a|3-x-7|      5|3.142
+3,x
+END_EXP
+
+answers(<<'END_SRC', <<'END_EXP', '#6921 answers: a reference is ONE argument of sprintf and every printf spelling (each kind, blessed, overloaded, %d, an alias); an array, a hash, a tied one spread');
+use strict; no warnings; { package B; sub new{bless [5,6],shift} package OV; use overload '""'=>sub{"ov<$_[0][0]>"},'0+'=>sub{42},fallback=>1; package OH; use overload '""'=>sub{'oh'}; }
+sub mm { my $s=join'~',@_; $s=~s/0x[0-9a-f]+/0xA/g; print "$s\n" } my @a=(1,2); my %h=(k=>'v'); my $r=[7,8]; my $e=[]; my $x=5; my $b=B->new; my $o=bless[9,10],'OV'; my $oh=bless{q=>1},'OH';
+mm(sprintf("%s",$r),sprintf("%s",[1,2]),sprintf("%s",{a=>1}),sprintf("%s",\%h),sprintf("%s",sub{1}),sprintf("%s",\$x),sprintf("%s",\"lit"),sprintf("%s",\$r),sprintf("%s",$b),sprintf("%s",$o),sprintf("%s",$oh),sprintf("%s",$e),sprintf("%s",\@a));
+mm(sprintf("%s|%s",[1,2],"x"),sprintf("%s|%s","x",[1,2]),sprintf("%s|%s|%s",$r,$e,"z"),sprintf('%2$s|%1$s',$r,"x"),sprintf("%s %s",$b,"x"),sprintf("%s %s",$o,"x"),sprintf("%-20s|%s",$oh,"x"),sprintf("%d-%s",3,[1]),sprintf("%*d|%s",4,7,$r));
+for my $q ($r,\%h,sub{2},\$x,$b,[1]) { print sprintf("%d",$q)==0+$q?1:0, sprintf("%x",$q) eq sprintf("%x",0+$q)?1:0, sprintf("%s",$q) eq "$q"?1:0 } print sprintf("%d",$o),"\n";
+mm(sprintf("%s-%s",@a),sprintf("%s-%s-%s",@a,3),sprintf("%s-%s",%h),sprintf("%s-%s-%s",0,%h),sprintf("%s-%s",@$r),sprintf("%s=%s",%{{c=>3}}),sprintf("%s-%s",map{$_*2}@a),sprintf("%s-%s",@h{'k','k'}),sprintf("%s-%s",@{[1,[2]]}),sprintf("%s%s",(3,4)),sprintf("%s-%s",sub{@a}->()),sprintf("%s-%s",@a[1,0]),sprintf("%s-%s",(grep{1}@a)),sprintf("%s",scalar(@a)),sprintf("%s",splice(@{[1,2]},0,1)));
+my @n=($r,"t"); mm(sprintf("%s|%s",@n)); my %hh=(r=>$r); mm(sprintf("%s|%s",$hh{r},"u"),sprintf("%s|%s",$n[0],"u"),sprintf("%s",$hh{r}[1])); my ($p,$q)=@n; for my $al (@n){ mm(sprintf("%s|%s",$al,"w")) } sub f{ return $r } mm(sprintf("%s|%s",f(),"w")); sub g{ sprintf shift, @_ } mm(g("%s|%s",$r,"y")); sub av{ sprintf("%s|%s",$_[0],"y") } mm(av($r)); my @un; $un[2]='c'; mm(sprintf("%s|%s|%s",@un));
+our @tie; { package T; require Tie::Array; our @ISA='Tie::StdArray'; package TH; require Tie::Hash; our @ISA='Tie::StdHash' } tie @tie,'T'; @tie=('p','q'); tie my %th,'TH'; %th=(z=>1); mm(sprintf("%s-%s",@tie),sprintf("%s-%s",%th),sprintf("%s|%s",\@tie,"x"));
+{ my $cap=''; open my $fh,'>',\$cap; printf $fh "%s|%s;",$r,"x"; printf {$fh} "%s|%s;",[1],"x"; printf $fh "%s-%s;",@a; printf $fh "%s-%s;",%h; printf $fh ("%s|%s;",$b,$o); my @l=("%s|%s;",$r,"L"); printf $fh @l; $fh->printf("%s|%s;",$r,"M") if $fh->can('printf'); close $fh; mm($cap); my $old=select; printf STDOUT "%s\n", ref($r)||'n'; printf("%s\n",(sprintf("%s",$r) eq "$r")?1:0); } use IO::Handle; { open my $fh,'>',\my $c; $fh->printf("%s|%s",$r,"io"); $fh->close; mm($c) }
+END_SRC
+ARRAY(0xA)~ARRAY(0xA)~HASH(0xA)~HASH(0xA)~CODE(0xA)~SCALAR(0xA)~SCALAR(0xA)~REF(0xA)~B=ARRAY(0xA)~ov<9>~oh~ARRAY(0xA)~ARRAY(0xA)
+ARRAY(0xA)|x~x|ARRAY(0xA)~ARRAY(0xA)|ARRAY(0xA)|z~x|ARRAY(0xA)~B=ARRAY(0xA) x~ov<9> x~oh                  |x~3-ARRAY(0xA)~   7|ARRAY(0xA)
+11111111111111111142
+1-2~1-2-3~k-v~0-k-v~7-8~c=3~2-4~v-v~1-ARRAY(0xA)~34~1-2~2-1~1-2~2~1
+ARRAY(0xA)|t
+ARRAY(0xA)|u~ARRAY(0xA)|u~8
+ARRAY(0xA)|w
+t|w
+ARRAY(0xA)|w
+ARRAY(0xA)|y
+ARRAY(0xA)|y
+||c
+p-q~z-1~ARRAY(0xA)|x
+ARRAY(0xA)|x;ARRAY(0xA)|x;1-2;k-v;B=ARRAY(0xA)|ov<9>;ARRAY(0xA)|L;ARRAY(0xA)|M;
+ARRAY
+1
+ARRAY(0xA)|io
+END_EXP
+
+
+# TIMED: each part's CPU beside perl's in the same run (on the base: read 47 s,
+# rindex 1.5 s, the live readers 0.7 s, sprintf 0.5 s, the last-statement append 2.2 s).
+{
+    my $src = <<'END_SRC';
+use strict; no warnings; use File::Temp qw(tempfile); my ($o, $f) = tempfile(UNLINK => 1); print $o "x" x 99, "\n" for 1 .. 60000; close $o; my $c = 0;
+sub t { my ($n, $code) = @_; my $t0 = (times)[0]; $code->(); printf "%s %.2f\n", $n, (times)[0] - $t0 }
+t("read", sub { my $b = ""; my %h = (b => ""); for my $p (\$b, \$h{b}) { open my $h, "<", $f; 1 while read($h, $$p, 4096, length $$p) } open my $h, "<", $f; my $q = { b => "" }; 1 while sysread($h, $q->{b}, 4096, length $q->{b}); $c += length($b) + length($q->{b}) });
+t("rindex", sub { my $s = "ab" x 12000; my $p = length $s; while ($p > 0 && ($p = rindex($s, "b", $p - 1)) >= 0) { $c++ } });
+t("live", sub { my %h = (b => ""); my $q = { b => "" }; my $p = 0; for (1 .. 12000) { $h{b} .= "line $_\n"; $q->{b} .= "line $_\n"; $c++ if $h{b}; $c++ if $q->{b} eq "x"; while ((my $n = index($q->{b}, "\n", $p)) >= 0) { $p = $n + 1; $c++ } } });
+t("sprintf", sub { my $s = sprintf("%s," x 30000, 1 .. 30000); $c += length $s });
+my $buf = ""; sub add { $buf .= $_[0] } t("leave", sub { add("abcd") for 1 .. 50000; $c += length $buf });
+print "answer $c\n";
+END_SRC
+    my $file = src_file($src);
+    my %perl = `$^X $file` =~ /^(\w+) ([\d.]+)$/mg;
+    my $out  = run_pl($src);
+    my %pcl  = $out =~ /^(\w+) ([\d.]+)$/mg;
+    is($pcl{answer}, $perl{answer}, 's553b timed: the answer is perl\'s');
+    for my $part (qw(read rindex live sprintf leave)) {
+        my $bound = 8 * $perl{$part} + 0.5;
+        cmp_ok($pcl{$part} // 1e9, '<', $bound, sprintf('s553b timed: %s in %.2f s (perl %.2f s)', $part, $pcl{$part} // -1, $perl{$part}));
+    }
+}
+
 done_testing();

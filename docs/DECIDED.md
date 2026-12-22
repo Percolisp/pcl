@@ -44,6 +44,25 @@ not-supported.md → only then probe.*
 - **origins of a fresh draw's failures**: first causes 18 listed, 12 new, 6 open before, 1 a closed task's symptom (#6970, #3374's), 1 harness -- half A's proportions once #6140 is out; no head left (only #6970 and #6974 break 2 distributions among the unlisted). → `baselines/cpanrb-causes.tsv`.
 - **B2 (order digits c-f, 10,687 names) stays RESERVED**, unread, for the next fresh draw of this kind; half A and B1 are read units now.
 - **`bytes::substr` "occurs nowhere"** (ns-use-bytes) is refuted: MARC::Record calls it on every record (#6984). → `docs/not-supported.md` ns-use-bytes, unchanged until a fix or a ruling.
+## s553b (2026-12-22, Opus agent) -- the runtime's scaling fixes, strings and small list walks (#6780 (c), #6783, #6789, #6788, #6784, #6781) and one silent wrong in sprintf (#6921); runtime only, no generation bump
+- **`read` / `sysread` at OFFSET = the length of the text is an APPEND to the growing buffer (#6780 (c))**, for a variable, an element (`$h{$k}`, `$r->{k}`, `$a[$i]`, `$r->[$i]`) and `$$r`; any other offset builds a new string.  200k lines: 12.70 -> 0.12 s.  #6780 stays open for the front and the middle -> ir-spec (the `:strbuf` paragraph), cl/pcl-runtime.lisp `%p-read-store`, `%p-with-buffer-place`.
+- **The front of a buffer (`substr($buf, 0, K, '')`): the buffer HEADER becomes a displaced array whose offset moves, NOT a start field that every reader must honour** (a design note with measured costs, not built): 78 ns a cut, no slower reads -> #6780.
+- **A reader that keeps nothing of the text reads a growing buffer LIVE: the truth test, `!` / `not`, eq ne lt gt le ge cmp, index, rindex join substr, m//, length and defined (#6789, shape (ii))**; the getter still answers a snapshot (shape (i), a displaced view for everybody, not taken).  Not seen: an element as an operand of `&&` / `||`.
+- **`$$r` and `${*GLOB}` of a growing buffer answer its BOX, as a variable read does**; `${*GLOB}` answered the raw cell struct (`length` 544 for 302: silent, on the base too).
+- **index / rindex scan with ONE typed loop per direction and stop at the first hit (#6783)**: SBCL's `search` with `:end2` scans forward from 0 whatever `:from-end` says.
+- **A frame that leaves with a growing buffer hands out a LAZY copy (#6781, shape (A))**, a fresh box over a view of the text as it stands at the leave; only the whole-frame leave, never a list element or a raw slot's copy-back.  Shape (B), exact void calls, is not needed.
+- **THE 1 % BAR OF A CALL ROW IS READ "no loss that survives a control" (RULED s553, the reviewing session)**: the bench cannot resolve 1 % there.  B/A, minus = slower:
+
+  | comparison (best of 5) | anoncall | gcdret | subret | fibret | methret |
+  |---|---|---|---|---|---|
+  | member 6 vs without it | -9.9 % | -2.1 % | -1.5 % | -0.2 % | 0.0 % |
+  | the same pair again | -1.5 % | -0.5 % | +0.2 % | +0.8 % | +2.8 % |
+  | control (all of its definitions, the old leave rule) vs without it | -6.3 % | +0.4 % | +0.1 % | +0.8 % | -0.4 % |
+
+  The new function is called 0 times in 10,000 iterations of anoncall, gcdret and subret (counted), and the leave site is 73 instructions both ways.
+- **A REFERENCE is ONE argument of sprintf / printf; an array and a hash spread (#6921)**: p-sprintf opened the box before asking whether it held an array.  One place; every spelling ends there.
+- **Found and filed**: #6920 (an `eval` that dies as one item of a list leaves an undef: ordinary, the next fix batch), #6922 (a digit string past the UV range stays exact: rare), #6923 (an in-place write through `${*$fh}` is lost: rare).
+- **The whole `--group data` map on this tree (129 cells)**: none of the fine cells of 6.5 got steeper at the size it was measured at before.  Cells whose exponent reads more than 0.15 higher go to 2-4x larger sizes than the old map (equal sizes agree), and `data-call-string-eval` is equal beside the base (6.7 / 6.5 s at 3,200).  Still quadratic and open: the front and the middle of #6780, `-str-elem-self-concat` (#6782), `-re-lexer-alt` (#6787), `-obj-isa-depth` (#4523).  read-append ends at the 1 GB heap at 67 MB of text, where `.=` ends too, on the base as well (a doubling buffer).
 
 ## s552 (2026-12-19, the reviewing session) -- three at a time counts reviews; the code generator is decided with the owner; two reviews, not one; what the soak cannot see
 

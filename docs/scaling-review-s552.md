@@ -1327,6 +1327,14 @@ runtime (`docs/runtime-review-s525.md`, `docs/where-the-time-goes.md`'s
 str-buffer).  *Not a finding*: `s/^(....)//` until empty is quadratic in
 PERL too (k 1.85: the capture keeps a copy of the subject), ratio 35-53x.
 
+**STATUS 2026-12-22 (s553b): (c) BUILT.**  `read` / `sysread` at `length $buf`
+pushes into the growing buffer, for a lexical, an element and `$$r`:
+`data-io-read-append` 50k/100k/200k 0.60/2.50/12.70 -> 0.04/0.07/0.12 s (k 2.22
+-> 0.89; perl 0.02 at 200k), `-sysread-append` 0.45/2.27/10.94 -> 0.04/0.07/0.12 s
+(k 2.32 -> 0.92).  (a) the front is a design note with measured costs in #6780 (the
+buffer's header becomes a displaced array whose offset moves: 78 ns a cut, no
+slower reads); (a) and (b) stay open.
+
 **F2 -- #6781: a sub whose LAST statement is an append copies the buffer at
 every call.**  `sub add { $buf .= $_[0] }` returns the appended scalar; the
 leave rule (`%p-leavesub-scalar`, applied in every context, :void included
@@ -1357,6 +1365,11 @@ call sets a discard flag the callee's frame reads and clears at entry.
 *Bars*: the cell and `data-str-sub-last-append` / `-method-last-append`
 linear, `-sub-return-append` unchanged; gate, sweep, the bench's call rows
 (the leave rule is inline on every return).  *Owner*: the runtime.
+
+**STATUS 2026-12-22 (s553b): FIXED, shape (A).**  A frame leaves with a lazy copy
+(`%p-strbuf-copy`): 20k/40k/80k `-append-closure` 0.34/1.04/3.79 -> 0.01/0.02/0.04 s
+(k 1.77 -> 1.00), `-sub-last-append` 0.33/0.96/3.82 -> 0.02/0.02/0.04 s,
+`-method-last-append` 0.37/1.00/3.98 -> 0.02/0.03/0.06 s; `-sub-return-append` flat.
 
 **F3 -- #6782: `$s = "${s}ab"` is not lowered as the append it is.**  The
 token spelling `$s = $s . 'ab'` is (VarAnnotator's `append_rest`: the
@@ -1397,6 +1410,11 @@ index's 3x.  *Bars*: the cell linear; gate, sweep, companion op/index.t.
 *Owner*: the runtime.  (The generic `search` is also #4966's mechanism, in
 cl-ppcre's constant-prefix scan.)
 
+**STATUS 2026-12-22 (s553b): FIXED.**  One typed loop per direction
+(`%p-string-search`) that stops at the first hit: `data-str-rindex-scan`
+5k/10k/20k 0.58/2.26/9.28 -> 0.01/0.01/0.01 s (k 2.02 -> flat);
+`data-str-index-scan` at 400k 0.15 -> 0.06 s (3.5x -> 2.6x perl).
+
 **F5 -- #6784: `sprintf` with N conversions is quadratic in N** (rare).
 `data-str-sprintf-items` (`sprintf('%s,' x N, 1 .. N)`, 5 times)
 20k/40k/80k: 1.09/4.06/15.89 s (k 1.94), perl 0.00 .. 0.01.  *Sampled*:
@@ -1405,6 +1423,10 @@ and `sprintf-one` (and the `*` width / precision / vector-flag arms) read
 `(nth i args)`.  *Proposed*: coerce to a simple-vector once, `svref`.
 *Real*: the repeated-template spelling is rare (CPAN-D 2 files, PWC-A 1,
 Rosetta 6); a short template with a long list is not affected.
+
+**STATUS 2026-12-22 (s553b): FIXED.**  The arguments are a simple-vector:
+20k/40k/80k 1.86/7.75/30.52 -> 0.03/0.06/0.10 s (k 2.02 -> 0.96).  In the same
+place #6921: a reference is one argument, it used to spread.
 
 **F6 -- #6785: `keys %h` in a scalar position builds the key list to count
 it.**  `$c += keys %h` lowers to `(p-incf $c (p-keys %h))`, `scalar(keys
@@ -1477,6 +1499,9 @@ simple-vector (`svref`), a few lines.  *Real*: 123 CPAN-D files; the cost
 needs a directory of tens of thousands of entries.  File::Find reads in list
 context (not affected).
 
+**STATUS 2026-12-22 (s553b): FIXED.**  The names are a simple-vector: 10k/20k/40k
+entries 0.19/0.78/3.31 -> 0.00/0.00/0.00 s.
+
 **F10 -- #4523 (extended): an inherited method call costs depth^2 per
 call.**  `data-obj-isa-depth` (a chain of N classes, the method at the root,
 20,000 calls): N 50/100/200/400 0.48/1.51/4.88/20.00 s (k 1.87), perl
@@ -1516,6 +1541,12 @@ pins its data vector (the snapshot it replaces: 1.1 ms a megacharacter);
 `length` and `defined` already have (`%p-peek-form`, `cl/pcl-runtime.lisp`
 15850-15870) and read `%p-live-text`: no emission change, no slower reads;
 the cost is one compiler macro and one live arm per reader.
+
+**STATUS 2026-12-22 (s553b): FIXED, shape (ii)**, and the peek reaches a variable
+subscript and `$r->{k}` / `$r->[i]`: `data-buf-index-append` 10k/20k/40k
+0.37/1.34/6.34 -> 0.01/0.02/0.03 s, `data-buf-eq-append` 0.15/0.37/1.04 ->
+0.01/0.02/0.03 s.  Not seen: an element as an operand of `&&` / `||` (5 sites in
+233 emitted corpus files; #6789).
 
 **F12 -- #6790: `explain` is quadratic in the references it prints** (rare).
 `cl/pcl-test.lisp`'s Dumper keeps the references printed so far in an ALIST

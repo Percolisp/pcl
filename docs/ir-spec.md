@@ -2113,7 +2113,18 @@ is answer without a snapshot too (normative, s532d, task #3830): `defined` is
 true (a compiler macro on `p-defined` peeks an element), a reference to it is
 SCALAR and never REF, and `scalar()` -- every `($)` prototype slot -- answers
 the box itself, which aliases it as perl's `scalar` does (`sub f { $_[0] .=
-"Z" } f(scalar $$r)` appends to `$$r`).  Every other reader takes the snapshot.  A
+"Z" } f(scalar $$r)` appends to `$$r`).  The readers that answer a number or a
+truth value do so as well (normative, s553b, task #6789): the truth test, `!` /
+`not`, `eq ne lt gt le ge cmp`, `index` and `rindex` read the buffer in place, of
+a scalar and of an element (`$h{$k}`, `$a[$i]`, `$r->{k}`, `$r->[$i]`); an
+overloaded or tied operand keeps its own path.  `$$r` of such a scalar answers its
+BOX, as a variable read does.  `read` / `sysread` with OFFSET equal to the length
+of the text is an APPEND to the buffer (task #6780); every other offset builds a
+new string.  A whole FRAME that leaves with such a scalar (`sub add { $buf .= $_[0]
+}`) answers a LAZY copy (task #6781): a fresh box whose own `:strbuf` cell is a view
+of the text as it stands at the leave, so a later append does not show in it, a
+write to it does not reach the buffer, and a value nobody reads copies nothing.  An
+element of a returned list is copied at once.  Every other reader takes the snapshot.  A
 shorter result is the plain concatenation.  perl's order holds: the place's
 index / key operand is read FIRST (once — a variable as a value snapshot when the
 right side could change it: `$a[$i] .= ++$i` appends to `$a[0]`), then the right

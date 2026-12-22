@@ -38,6 +38,25 @@ files 170 of 254; 28 of the 59 whose admitted files load their own code; 2 of th
 the first cause in 2 distributions.  Filed #6991-#7005: silent and ordinary #6991 (a store through a ternary of
 elements), #6992 (`BEGIN { my ($x) = LIST or ... }`; DateTime does not load), #6993 (`local $x += 1`), #6994
 (`{ %ENV }`); loud or dropped and ordinary #6995-#7001; rare #7002-#7004; tooling #7005.  No fix, by the brief.
+## Session s553b (Opus agent, 2026-12-22, launched by the reviewing session s553) -- the runtime's scaling fixes, strings and small list walks: read-append (#6780 (c)), rindex / index (#6783), the live readers (#6789), readdir (#6788), sprintf (#6784), the lazy leave copy (#6781), and sprintf's array reference (#6921); runtime only, no generation bump
+
+Built from `docs/scaling-review-s552.md` section 6; the numbers are under each finding there.  At the largest size
+measured on the base, base -> tree: `read` append 12.70 -> 0.12 s, `sysread` append 10.94 -> 0.12, `rindex` 9.28 ->
+0.01, `index` on a growing buffer 6.34 -> 0.03, `sprintf` with 80,000 conversions 30.52 -> 0.10, a sub ending in an
+append 3.82 -> 0.04, `readdir` over 40,000 entries 3.31 -> 0.00.
+
+**The shape.**  All of them were one habit: a reader or a writer of a `:strbuf` buffer took a snapshot of the whole
+text.  `read` at the end now appends through the `.=` path; the readers that keep nothing take the box; a frame
+leaves with a view that copies only when it is read.  Two silent faults of the same family went with it: `${*GLOB}` of
+a growing buffer answered the cell struct, and `$$r` lost the live path.
+
+**Member 6 was decided by a control, not by the bar.**  The first run showed `anoncall` -9.9 %; the program calls the
+new function 0 times, and a control core that never calls it moved the row by -6.3 %.  DECIDED has the table.
+
+**#6921** (the reviewing session's order): `sprintf("%s|%s", [7, 8], "x")` spread the reference; one place, the argument
+list of `p-sprintf`, for every spelling of printf too.
+
+**Member 7** is a design note in #6780 (the front of a buffer): a displaced header, measured, not built.
 
 ## Session s552 (the reviewing session, 2026-12-18 23:50 .. 2026-12-19 ~23:15, started from `s551/resume-after-stop.md`; ended on the owner's word with three agents stopped at a clean point) -- eight batches merged (MAIN-READY-148 .. -154 and two scaling reviews without a number); the owner's question "what blows up large files" became the three SCALING REVIEWS; the code generator is decided with the owner; #6880, the review of whether the project is reachable, ordered
 

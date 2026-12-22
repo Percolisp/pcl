@@ -7046,7 +7046,13 @@
                (not (and (not (%pcl-nan-p inner)) (zerop inner)))))
             ((stringp inner)
              (return-from %p-true-p-slow
-               (not (or (string= inner "") (string= inner "0"))))))))
+               (not (or (string= inner "") (string= inner "0")))))
+            ;; a growing buffer: its live text, no snapshot (#6789)
+            ((p-magic-cell-p inner)
+             (let ((live (%p-live-text val)))
+               (when live
+                 (return-from %p-true-p-slow
+                   (not (or (string= live "") (string= live "0"))))))))))
   (unless (%p-no-overload-possible-p val)
     (multiple-value-bind (v hit) (%p-conversion-value val "bool")
       (when hit
@@ -7116,7 +7122,8 @@
                    (gethash (car val) *%p-cmp-truth*))))
     (if (and twin (= (length val) 3))
         `(,twin ,@(cdr val))
-        form)))
+        (let ((peek (%p-peek-form val)))        ; `if ($h{buf})', #6789
+          (if peek `(p-true-p ,peek) form)))))
 
 ;;; ============================================================
 ;;; Arithmetic Operators
@@ -7965,6 +7972,14 @@
   (if (or (stringp v) (p-box-p v) (numberp v))
       v
       (%pcl-scalar-collapse v)))
+
+(declaim (ftype (function (t) t) %p-live-text))
+(defun %p-read-text (v)
+  "The text of the operand V for a reader that KEEPS NONE of it (index, eq /
+   lt / cmp ...): a :strbuf buffer LIVE (%p-live-text, #6789), else V as a
+   string consumer reads it.  The answer may be a non-simple string."
+  (or (and (p-box-p v) (%p-live-text v))
+      (to-string (%p-str-operand v))))       ; an @array is its count (#1039)
 
 (defun %p-.-slow (a b)
   "Perl string concatenation slow path with use overload '.' dispatch."
@@ -8966,14 +8981,50 @@
     (dolist (var vars last-removed)
       (setf last-removed (p-chop-one var)))))
 
+(defun %p-string-search (sub s from backward)
+  "index's and rindex's scan (#6783): the first position >= FROM -- BACKWARD:
+   the last one <= FROM -- where the non-empty string SUB stands in S, or NIL.
+   It stops at the first hit in its direction, reading the simple data vector
+   of S (%p-str-data: a growing buffer is not copied).  SBCL's `search' with
+   an :end2 scans forward from 0 whatever :from-end says, through generic
+   element reads: O(FROM) a call."
+  (declare (type string sub s) (type fixnum from))
+  (let* ((n (length sub))
+         (last (- (length s) n))
+         (pat (or (%p-str-data sub) (coerce sub '(simple-array character (*)))))
+         (data (or (%p-str-data s)
+                   (if (typep s 'simple-base-string)
+                       s
+                       (coerce s '(simple-array character (*))))))
+         (c (char pat 0)))
+    (declare (type fixnum n last) (type (simple-array character (*)) pat))
+    (macrolet
+        ((scan (type)
+           `(let ((d data))
+              (declare (type ,type d))
+              (flet ((hit (i)
+                       (declare (type (integer 0 ,(1- array-dimension-limit)) i))
+                       (and (char= (schar d i) c)
+                            (loop for j of-type fixnum from 1 below n
+                                  always (char= (schar d (+ i j)) (schar pat j))))))
+                (declare (inline hit))
+                (if backward
+                    (loop for i of-type fixnum downfrom (min from last) to 0
+                          when (hit i) return i)
+                    (loop for i of-type fixnum from (max from 0) to last
+                          when (hit i) return i))))))
+      (etypecase data
+        ((simple-array character (*)) (scan (simple-array character (*))))
+        (simple-base-string (scan simple-base-string))))))
+
 (defun p-index (str substr &optional start)
   "Perl index - find substring.
    Negative start position is treated as 0.
    For empty substring, start is clamped to string length.
    For non-empty substring, start beyond string length returns -1.
    Contract: ctx=insensitive coerce=str,num magic=none dies=no dynamic=no phase=no host=none"
-  (let* ((s (to-string (%p-str-operand str)))      ; an @array is its count (#1039)
-         (sub (to-string (%p-str-operand substr)))
+  (let* ((s (%p-read-text str))
+         (sub (%p-read-text substr))
          (slen (length s))
          (start-pos (if start (max 0 (truncate (to-number start))) 0)))
     (cond
@@ -8983,8 +9034,7 @@
       ;; Start beyond string length: not found
       ((> start-pos slen) -1)
       (t
-       (let ((pos (search sub s :start2 start-pos)))
-         (or pos -1))))))
+       (or (%p-string-search sub s start-pos nil) -1)))))
 
 (defun p-rindex (str substr &optional start)
   "Perl rindex - find substring from end.
@@ -8992,8 +9042,8 @@
    For empty substr, negative position is clamped to 0 (Perl returns 0).
    Position beyond string length is clamped to string length.
    Contract: ctx=insensitive coerce=str,num magic=none dies=no dynamic=no phase=no host=none"
-  (let* ((s (to-string (%p-str-operand str)))      ; an @array is its count (#1039)
-         (sub (to-string (%p-str-operand substr)))
+  (let* ((s (%p-read-text str))
+         (sub (%p-read-text substr))
          (slen (length s))
          (start-num (if start (truncate (to-number start)) nil)))
     (cond
@@ -9005,11 +9055,8 @@
       ;; Negative position returns -1 (for non-empty substrings)
       ((and start-num (< start-num 0)) -1)
       ;; Normal case: search from end
-      (t (let* ((end-pos (if start-num
-                             (min (+ start-num (length sub)) slen)
-                             nil))
-                (pos (search sub s :from-end t :end2 end-pos)))
-           (or pos -1))))))
+      (t (or (%p-string-search sub s (if start-num (min start-num slen) slen) t)
+             -1)))))
 
 (defun p-version-string (&rest code-points)
   "Build a Perl v-string (v1.20.300) from integer code points.
@@ -9651,8 +9698,14 @@
         raw
         (concatenate 'string (subseq raw 0 mant-end) "." (subseq raw mant-end)))))
 
+(defun %sprintf-arg (args idx)
+  "Argument IDX of the simple-vector ARGS, NIL past its end (a missing one)."
+  (declare (type simple-vector args))
+  (and (typep idx 'fixnum) (< -1 idx (length args)) (svref args idx)))
+
 (defun sprintf-one (type-char flags width precision args arg-idx)
-  "Format one value for a sprintf specifier.
+  "Format one value for a sprintf specifier: argument ARG-IDX of the
+   simple-vector ARGS (a list read with NTH made N conversions N^2, #6784).
    Returns (values result-string new-arg-idx)."
   ;; FLAGS is almost always EMPTY (`%.0f', `%s'): five generic FIND calls on
   ;; it were 7 % of a sprintf-bound loop (task #3220), so an empty string is
@@ -9668,7 +9721,7 @@
     (case type-lower
       ;; String
       ((#\s)
-       (let* ((val (nth arg-idx args))
+       (let* ((val (%sprintf-arg args arg-idx))
               (s (to-string val))
               (s (if precision (subseq s 0 (min precision (length s))) s))
               (sign ""))
@@ -9677,7 +9730,7 @@
 
       ;; Character from code point
       ((#\c)
-       (let* ((val (nth arg-idx args))
+       (let* ((val (%sprintf-arg args arg-idx))
               (num (to-number val))
               (special (sprintf-inf-nan-p (if (floatp num) num 0.0d0))))
          (when (or special
@@ -9695,7 +9748,7 @@
 
       ;; Integer types: d/i, u, o, x/X, b/B
       ((#\d #\i #\u #\o #\x #\b)
-       (let* ((val (nth arg-idx args))
+       (let* ((val (%sprintf-arg args arg-idx))
               (num (to-number val))
               (special (sprintf-inf-nan-p (if (floatp num) num 0.0d0))))
          (if special
@@ -9763,7 +9816,7 @@
 
       ;; Float types: f/F, e/E, g/G
       ((#\f #\e #\g)
-       (let* ((val (nth arg-idx args))
+       (let* ((val (%sprintf-arg args arg-idx))
               (raw-num (to-number val))
               (num (if (floatp raw-num) raw-num (coerce raw-num 'double-float)))
               (special (sprintf-inf-nan-p num)))
@@ -9803,7 +9856,7 @@
 
       ;; Pointer address — output as lowercase hex (like Perl's %p)
       ((#\p)
-       (let* ((val (nth arg-idx args))
+       (let* ((val (%sprintf-arg args arg-idx))
               (obj (if val (unbox val) nil))
               (addr #+sbcl (sb-kernel:get-lisp-obj-address obj)
                     #-sbcl (sxhash obj))
@@ -9817,7 +9870,7 @@
       ;; Normal: leading hex digit = 1, exp = biased_exp - 1023
       ;; Subnormal/zero: leading hex digit = 0, exp = -1022
       ((#\a)
-       (let* ((val (nth arg-idx args))
+       (let* ((val (%sprintf-arg args arg-idx))
               (raw-num (to-number val))
               (dbl (coerce (if (complexp raw-num) (realpart raw-num) raw-num)
                            'double-float))
@@ -9979,7 +10032,7 @@
                 for first = t then nil
                 do (unless first (write-string sep out))
                 (write-string (sprintf-one type-char flags width precision
-                                           (list (char-code ch)) 0)
+                                           (vector (char-code ch)) 0)
                               out))))))
 
 (defun %sprintf-star-positional (fmt-str j len)
@@ -10002,16 +10055,12 @@
    Width and precision: literal or * (from args)
    Positional: %N$type selects argument N (1-based)
    Contract: ctx=insensitive coerce=str,num magic=none dies=no dynamic=no phase=no host=none"
-  ;; Flatten any vector args: splice/map/grep in list context returns a vector
-  ;; which Perl flattens into argument lists.
-  ;; Blessed arrays (p-box with class) must NOT be flattened — they are
-  ;; overloadable scalar values (e.g. objects that stringify via "").
-  (let ((args (loop for arg in (%p-tie-views args)   ; a tied container: its view
-                    nconcing (let ((v (unbox arg)))
-                               (if (and (vectorp v) (not (stringp v))
-                                        (not (and (p-box-p arg) (p-box-class arg))))
-                                   (coerce v 'list)
-                                   (list arg))))))
+  ;; perl's argument list: a raw vector (an @array, a list-context result) and
+  ;; a raw hash SPREAD; a BOX is one argument, a reference too (#6921: the box
+  ;; was opened first, so `sprintf("%s|%s", [7, 8], "x")' gave "7|8").  Both
+  ;; printf spellings call this with a flat list.  A simple-vector: the
+  ;; directives index it (#6784).
+  (let ((args (coerce (%p-builtin-arg-list args) 'simple-vector)))
     (let ((fmt-str (to-string fmt)))
       (with-output-to-string (out)
         (let ((i 0)
@@ -10068,7 +10117,7 @@
                                    (incf j))
                                   ((and (< j len) (char= (char fmt-str j) #\*)
                                         (< (1+ j) len) (char= (char fmt-str (1+ j)) #\v))
-                                   (setf vector-sep (to-string (nth arg-idx args)))
+                                   (setf vector-sep (to-string (%sprintf-arg args arg-idx)))
                                    (incf arg-idx)
                                    (incf j 2)))  ; consume '*' and 'v'
                                 ;; Flags may also follow the vector flag (e.g. %v02x,
@@ -10087,7 +10136,7 @@
                                      (setf j new-j)
                                      (when pos-idx (setf has-positional t))
                                      (let ((src (or pos-idx arg-idx)))
-                                       (setf width (truncate (to-number (nth src args))))
+                                       (setf width (truncate (to-number (%sprintf-arg args src))))
                                        (unless pos-idx (incf arg-idx)))
                                      ;; Width from * must fit in a C int; otherwise
                                      ;; Perl dies "Integer overflow" (abs covers the
@@ -10123,7 +10172,7 @@
                                        (setf j new-j)
                                        (when pos-idx (setf has-positional t))
                                        (let* ((src (or pos-idx arg-idx))
-                                              (pv (truncate (to-number (nth src args)))))
+                                              (pv (truncate (to-number (%sprintf-arg args src)))))
                                          ;; Precision from * must fit in a C int; a
                                          ;; huge magnitude (even negative) overflows
                                          ;; before the "negative means omitted" rule.
@@ -10190,7 +10239,7 @@
                                                       (progn
                                                         (write-string
                                                          (sprintf-vector type-char flags width precision
-                                                                         vector-sep (nth call-idx args))
+                                                                         vector-sep (%sprintf-arg args call-idx))
                                                          out)
                                                         (setf arg-idx (if positional-idx arg-idx (1+ call-idx)))
                                                         (setf i j))
@@ -10983,10 +11032,12 @@ per element."
 ;;; %ENV/%INC marker spreads its pairs).
 (defun %p-builtin-arg-list (args)
   "The flattened argument LIST of a CL function that stands for a perl sub
-   (UNIVERSAL::isa/can/DOES, the SUPER:: built-in arms): an array argument
+   (UNIVERSAL::isa/can/DOES, the SUPER:: built-in arms) or of sprintf: an array argument
    arrives as the raw vector and must spread like @_ (#3280).  Values, no
    element-cell promotion: these callees only read their arguments."
-  (if (some (lambda (a) (or (and (vectorp a) (not (stringp a))) (hash-table-p a))) args)
+  (if (some (lambda (a) (or (and (vectorp a) (not (stringp a))) (hash-table-p a)
+                            (%p-hash-marker-p a)))
+            args)
       (coerce (%p-flatten-arg-values args) 'list)
       args))
 
@@ -14464,20 +14515,42 @@ per element."
                           :adjustable t :fill-pointer n))
          (sb (%make-p-strbuf buf)))
     (replace buf text)
-    (setf (p-box-value box)
-          (make-p-magic-cell
-           :kind :strbuf
-           :data sb
-           :getter (lambda ()
-                     (or (p-strbuf-snap sb)
-                         (setf (p-strbuf-snap sb)
-                               (subseq (the string (p-strbuf-buf sb)) 0))))
-           :setter (lambda (v)
-                     (setf (p-box-value box) *p-undef*)
-                     (box-set box v)))
-          (p-box-sv-ok box) nil
-          (p-box-nv-ok box) nil)
-    sb))
+    (%p-strbuf-put box sb)))
+
+(defun %p-strbuf-put (box sb)
+  "Make BOX hold the :strbuf cell of SB; answers SB."
+  (setf (p-box-value box)
+        (make-p-magic-cell
+         :kind :strbuf
+         :data sb
+         :getter (lambda ()
+                   (or (p-strbuf-snap sb)
+                       (setf (p-strbuf-snap sb)
+                             (subseq (the string (p-strbuf-buf sb)) 0))))
+         :setter (lambda (v)
+                   (setf (p-box-value box) *p-undef*)
+                   (box-set box v)))
+        (p-box-sv-ok box) nil
+        (p-box-nv-ok box) nil)
+  sb)
+
+(defun %p-strbuf-copy (sb)
+  "perl's copy of the scalar behind SB, taken LAZILY (#6781): the snapshot
+   when one exists, else a FRESH box whose :strbuf cell reads a view of the
+   text as it stands NOW.  Correct by the LIVE READ invariant below: the
+   characters [0, fill-pointer) of a data vector never change once written,
+   so a later append to SB does not show.  A copy nobody reads costs no text;
+   the first ordinary read materializes it, and a write of it (its own `.=')
+   gets a data vector of its own, the view having no room (adjust-array)."
+  (or (p-strbuf-snap sb)
+      (let* ((buf (p-strbuf-buf sb))
+             (n (length buf))
+             (data (or (%p-str-data buf) (array-displacement buf)))
+             (box (%make-p-box)))
+        (%p-strbuf-put box (%make-p-strbuf
+                            (make-array n :element-type 'character :displaced-to data
+                                          :adjustable t :fill-pointer n)))
+        box)))
 
 (declaim (inline %p-strbuf-of))
 (defun %p-strbuf-of (v)
@@ -15205,7 +15278,7 @@ per element."
          (setf a (%p-str-operand a) b (%p-str-operand b))
          (%with-binary-overload (,op-str a b)
                                 ;; No overload: direct string comparison
-                                (p-bool (,str-test (to-string a) (to-string b)))))
+                                (p-bool (,str-test (%p-read-text a) (%p-read-text b)))))
        (declaim (inline ,name))
        (defun ,name (a b)
          ;; `Contract:' tail — see the note in %def-overloaded-arith.
@@ -15223,7 +15296,12 @@ per element."
              (p-true-p (,slow a b))))
        (declaim (notinline ,truth))
        (eval-when (:compile-toplevel :load-toplevel :execute)
-         (setf (gethash ',name *%p-cmp-truth*) ',truth)))))
+         (setf (gethash ',name *%p-cmp-truth*) ',truth))
+       ;; an element operand holding a growing buffer: read live (#6789)
+       (define-compiler-macro ,name (&whole form a b)
+         (or (%p-peek-operands ',name a b) form))
+       (define-compiler-macro ,truth (&whole form a b)
+         (or (%p-peek-operands ',truth a b) form)))))
 
 (%def-overloaded-str-cmp p-str-eq "eq" string=)
 (%def-overloaded-str-cmp p-str-ne "ne" string/=)
@@ -15237,7 +15315,7 @@ per element."
    An @array operand is its count (%p-str-operand, #1039)."
   (setf a (%p-str-operand a) b (%p-str-operand b))
   (%with-binary-overload ("cmp" a b)
-                         (let ((sa (to-string a)) (sb (to-string b)))
+                         (let ((sa (%p-read-text a)) (sb (%p-read-text b)))
                            (cond ((string< sa sb) -1) ((string> sa sb) 1) (t 0)))))
 
 (declaim (inline p-str-cmp))
@@ -15905,9 +15983,10 @@ per element."
 (defun %p-peek-helem (hash key)
   "p-gethash HASH KEY -- but the slot BOX itself when it holds a private-buffer
    cell, for a consumer that reads it live and keeps none of it."
-  (if (and (hash-table-p hash) (stringp key))
-      (multiple-value-bind (val found) (gethash key hash)
-        (cond ((not found) (%p-hash-miss hash key))
+  (if (hash-table-p hash)
+      (multiple-value-bind (val found)
+          (gethash (if (stringp key) key (to-string key)) hash)
+        (cond ((not found) (%p-hash-miss hash (%p-tie-key key)))
               ((%p-slot-live-length val) val)
               (t (%p-hash-unbox-elem val))))
       (p-gethash hash key)))
@@ -15915,23 +15994,56 @@ per element."
 (defun %p-peek-aelem (arr idx)
   "p-aref ARR IDX -- but the slot BOX itself when it holds a private-buffer
    cell, for a consumer that reads it live and keeps none of it."
-  (if (and (typep idx 'fixnum) (>= (the fixnum idx) 0)
-           (vectorp arr) (not (stringp arr))
-           (< (the fixnum idx) (length arr)))
-      (let* ((d (%p-vec-data arr))
-             (e (if d (svref d idx) (aref arr idx))))
-        (if (%p-slot-live-length e) e (p-aref-unbox-elem e)))
-      (p-aref arr idx)))
+  (let ((i (if (p-box-p idx) (p-box-value idx) idx)))   ; `$a[$i]': a boxed $i
+    (if (and (typep i 'fixnum) (>= (the fixnum i) 0)
+             (vectorp arr) (not (stringp arr))
+             (< (the fixnum i) (length arr)))
+        (let* ((d (%p-vec-data arr))
+               (e (if d (svref d i) (aref arr i))))
+          (if (%p-slot-live-length e) e (p-aref-unbox-elem e)))
+        (p-aref arr idx))))
+
+;; The DEREF spellings (`$self->{buf}', `$r->[0]'; #6789): an ordinary hash /
+;; array reference goes to the peek above, every other operand -- undef, a
+;; symbolic name, a wrong referent, a slice -- to the ordinary read, whose
+;; checks and SITE stay its own.  A box's payload is read raw: a tied $r is
+;; FETCHed by the ordinary read alone.
+(defun %p-peek-helem-deref (ref key &optional site)
+  "p-gethash-deref REF KEY through %p-peek-helem."
+  (let* ((r (%p-deref-overload ref "%{}"))
+         (h (if (p-box-p r) (p-box-value r) r)))
+    (if (hash-table-p h)
+        (%p-peek-helem h key)
+        (p-gethash-deref r key site))))
+
+(defun %p-peek-aelem-deref (ref idx &optional site)
+  "p-aref-deref REF IDX through %p-peek-aelem."
+  (let* ((r (%p-deref-overload ref "@{}"))
+         (a (and (p-box-p r) (p-box-value r))))
+    (if (and (vectorp a) (not (stringp a)) (not (vectorp idx)))
+        (%p-peek-aelem a idx)
+        (p-aref-deref r idx site))))
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (defun %p-peek-form (val)
     "The peek spelling of an element-read FORM (p-gethash / p-aref with two
-     arguments), or NIL when VAL is not one."
-    (and (consp val) (= (length val) 3)
-         (case (car val)
-           (p-gethash `(%p-peek-helem ,@(cdr val)))
-           (p-aref `(%p-peek-aelem ,@(cdr val)))
-           (t nil)))))
+     arguments, their -deref twins with an optional strict SITE), or NIL when
+     VAL is not one."
+    (and (consp val)
+         (let ((n (length val)))
+           (case (car val)
+             (p-gethash (and (= n 3) (not (%p-stash-view-form-p (cadr val)))
+                             `(%p-peek-helem ,@(cdr val))))
+             (p-aref (and (= n 3) `(%p-peek-aelem ,@(cdr val))))
+             (p-gethash-deref (and (<= 3 n 4) `(%p-peek-helem-deref ,@(cdr val))))
+             (p-aref-deref (and (<= 3 n 4) `(%p-peek-aelem-deref ,@(cdr val))))
+             (t nil)))))
+
+  (defun %p-peek-operands (op a b)
+    "`(OP A B)' with each element-read operand in its peek spelling, or NIL
+     when neither is one."
+    (let ((pa (%p-peek-form a)) (pb (%p-peek-form b)))
+      (and (or pa pb) `(,op ,(or pa a) ,(or pb b))))))
 
 (define-compiler-macro p-length (&whole form val)
   (let ((peek (%p-peek-form val)))
@@ -15942,6 +16054,28 @@ per element."
 (define-compiler-macro p-defined (&whole form val)
   (let ((peek (%p-peek-form val)))
     (if peek `(p-defined ,peek) form)))
+
+;; index / rindex, both operands (#6789); the string comparisons take the same
+;; %p-peek-operands in %def-overloaded-str-cmp, the truth test in p-true-p's
+;; compiler macro.
+(define-compiler-macro p-index (&whole form str sub &rest start)
+  (let ((peek (%p-peek-operands 'p-index str sub)))
+    (if peek (append peek start) form)))
+
+(define-compiler-macro p-rindex (&whole form str sub &rest start)
+  (let ((peek (%p-peek-operands 'p-rindex str sub)))
+    (if peek (append peek start) form)))
+
+(define-compiler-macro p-str-cmp (&whole form a b)
+  (or (%p-peek-operands 'p-str-cmp a b) form))
+
+(define-compiler-macro p-! (&whole form a)
+  (let ((peek (%p-peek-form a)))
+    (if peek `(p-! ,peek) form)))
+
+(define-compiler-macro p-not (&whole form a)
+  (let ((peek (%p-peek-form a)))
+    (if peek `(p-not ,peek) form)))
 
 ;; substr's EXTRACTION only (2 or 3 arguments): the 4-argument form writes.
 (define-compiler-macro p-substr (&whole form str &rest args)
@@ -16947,6 +17081,19 @@ create the key on a read-only call, which perl does not.
        out))
     (t v)))
 
+(defun %p-leavesub-box (v)
+  "%p-leavesub-scalar for the BOX a whole frame leaves with -- except that a
+   growing buffer (`sub add { $buf .= $_[0] }' leaves with $buf) leaves as a
+   LAZY copy (%p-strbuf-copy, #6781): the calls of such a sub in void context
+   copied the whole buffer each.  Only here: an ELEMENT of a returned list and
+   a raw slot's copy-back need the plain value."
+  (let ((cell (p-box-value v)))
+    (if (and (p-magic-cell-p cell)
+             (eq (p-magic-cell-kind cell) :strbuf)
+             (null (p-box-class v)))
+        (%p-strbuf-copy (p-magic-cell-data cell))
+        (%p-leavesub-scalar v))))
+
 (declaim (inline %p-leavesub))
 (defun %p-leavesub (v)
   "Apply perl's pp_leavesub rule to the value V a sub frame is exiting with, in
@@ -16972,7 +17119,7 @@ create the key on a read-only call, which perl does not.
    helpers stay out of line: %p-leavesub-scalar is called per ELEMENT by
    %p-leavesub-vector, so inlining it would multiply, not save."
   (if (p-box-p v)
-      (%p-leavesub-scalar v)
+      (%p-leavesub-box v)
       (if (eq *wantarray* t) (%p-leavesub-aggregate v) v)))
 
 ;;; THE CAPTURE VARIABLES ARE SCOPED TO THE SUB FRAME (task #932's sub half,
@@ -26596,6 +26743,27 @@ would consume, so it dies naming the stream (rule 12)."
           (when os (%p-set-errno os)))))
   nil)
 
+(defun %p-read-store (buf old off data)
+  "Store what a read returned: DATA at offset OFF (NIL = none given, DATA is
+   the whole new text) of the box BUF whose text was OLD.  At OFF = OLD's
+   length the write IS `$buf .= DATA' and takes that path (%p-append-box: the
+   :strbuf buffer grows in place), so `1 while read($fh, $buf, N, length
+   $buf)' is linear (#6780 (c)).  Any other offset builds the new text: OLD's
+   first OFF characters, NUL-padded to OFF, then DATA."
+  (declare (type string old data))
+  (cond
+    ((null off) (box-set buf data))
+    ((and (= off (length old))
+          (null (p-box-class buf))
+          (or (%p-live-text buf) (simple-string-p (p-box-value buf))))
+     (%p-append-box buf data))
+    ((<= off (length old))
+     (box-set buf (concatenate 'string (subseq old 0 off) data)))
+    (t (box-set buf (concatenate 'string old
+                                 (make-string (- off (length old))
+                                              :initial-element #\Nul)
+                                 data)))))
+
 (defun %p-read-impl (fh buf len &optional offset (reader #'read-sequence))
   "Perl read(FH, BUF, LEN [, OFFSET]) — read up to LEN chars from FH into the
    lvalue BUF, returning the number of chars actually read (0 at EOF, undef on
@@ -26616,7 +26784,11 @@ would consume, so it dies naming the stream (rule 12)."
       (return-from %p-read-impl *p-undef*)))
   (let ((n (truncate (to-number len)))
         (off (and offset (truncate (to-number offset))))
-        (old (if (p-box-p buf) (to-string (unbox buf)) "")))
+        ;; the old text: a :strbuf buffer LIVE (%p-live-text) -- only its
+        ;; length and a copied head are used, never a snapshot of the whole
+        (old (cond ((%p-live-text buf))
+                   ((p-box-p buf) (to-string (unbox buf)))
+                   (t ""))))
     (when (< n 0) (p-die "Negative length"))
     ;; read and sysread CLEAR $! before they read (pp_sysread's SETERRNO(0,0),
     ;; task #4284; probed 5.40.3: a read with data and one at EOF both leave
@@ -26631,14 +26803,7 @@ would consume, so it dies naming the stream (rule 12)."
                (got (%p-with-input-decoding (funcall reader tmp stream)))
                (data (subseq tmp 0 got)))
           (when (p-box-p buf)
-            (if off
-                (let ((head (if (<= off (length old))
-                                (subseq old 0 off)
-                                (concatenate 'string old
-                                             (make-string (- off (length old))
-                                                          :initial-element #\Nul)))))
-                  (box-set buf (concatenate 'string head data)))
-                (box-set buf data)))
+            (%p-read-store buf old off data))
           got)
       ((or p-exception p-die-error) (e) (error e))  ; a perl die (#2062 #5380)
       (error (c) (%p-read-fail (p-get-stream fh) c) *p-undef*))))
@@ -26660,7 +26825,61 @@ would consume, so it dies naming the stream (rule 12)."
       ((%p-accessor-place-p place) (%p-once-args-form place fn))
       (t (funcall fn place)))))
 
-(defmacro %p-with-buffer-place ((var place) call)
+(defun %p-text-slot-cell (slot promote)
+  "The live box of an element SLOT that holds a LONG text -- a :strbuf cell,
+   or a plain string past +p-strbuf-min+, whose raw spelling PROMOTE turns
+   into the slot's box -- else NIL."
+  (let ((v (if (p-box-p slot) (p-box-value slot) slot)))
+    (and (or (%p-strbuf-of v)
+             (and (simple-string-p v) (>= (length v) +p-strbuf-min+)))
+         (if (p-box-p slot)
+             (and (null (p-box-class slot)) slot)
+             (funcall promote)))))
+
+(declaim (inline %p-deref-overloaded-p))
+(defun %p-deref-overloaded-p (ref op)
+  "Does REF's class overload the dereference OP -- asked WITHOUT calling it?"
+  (and (not (zerop (the fixnum **p-deref-overloads**)))
+       (p-find-overload ref op)))
+
+(defun %p-hash-text-cell (cont key)
+  "The live box of `$h{KEY}' / `$r->{KEY}' when a read at an OFFSET can append
+   to it in place (%p-text-slot-cell); NIL for every other shape, whose read
+   goes through a temporary box and the place's own store.  `.='s twin
+   (%p-hash-append) decides the same shapes."
+  (let ((h (and (not (%p-deref-overloaded-p cont "%{}")) (unbox cont))))
+    (when (and (hash-table-p h) (not (%p-tied h))
+               (%p-no-overload-possible-p key))    ; its `""' runs once
+      (let ((k (to-string key)))
+        (%p-text-slot-cell (gethash k h) (lambda () (%p-hash-elem-cell h k)))))))
+
+(defun %p-array-text-cell (cont idx)
+  "%p-hash-text-cell's array twin: an in-range non-negative integer index."
+  (let ((a (and (not (%p-deref-overloaded-p cont "@{}")) (unbox cont)))
+        (i (if (p-box-p idx) (p-box-value idx) idx)))
+    (when (and (vectorp a) (not (stringp a)) (not (%p-tied a))
+               (typep i 'fixnum) (< -1 i (length a)))
+      (%p-text-slot-cell (aref a i) (lambda () (%p-elem-cell a i))))))
+
+(defun %p-deref-text-cell (ref)
+  "%p-hash-text-cell's `$$REF' twin: the referent box of a HARD scalar
+   reference, found as %p-deref-append finds it."
+  (let ((inner (and (not (%p-deref-overloaded-p ref "${}")) (unbox ref))))
+    (when (and (p-box-p inner) (not (%p-non-scalar-referent-p ref)))
+      (let ((target (p-box-value inner)))
+        (%p-text-slot-cell (if (p-box-p target) target inner) nil)))))
+
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (defun %p-text-cell-form (place)
+    "The form answering an element or `$$r' PLACE's long-text box or NIL
+     (%p-hash-text-cell and its twins); NIL when PLACE is neither."
+    (case (car place)
+      ((p-gethash p-gethash-deref) `(%p-hash-text-cell ,(second place) ,(third place)))
+      ((p-aref p-aref-deref) `(%p-array-text-cell ,(second place) ,(third place)))
+      (p-cast-$ `(%p-deref-text-cell ,(second place)))
+      (t nil))))
+
+(defmacro %p-with-buffer-place ((var place &optional append) call)
   "The BUFFER of read / sysread / recv (task #2921): CALL writes its result
    into VAR, which must be a BOX.  A plain scalar is one already; an ELEMENT or
    a DEREFERENCE place (`$h{k}`, `$a[i]`, `$r->{k}`, `${$_[1]}`) is lowered
@@ -26669,26 +26888,31 @@ would consume, so it dies naming the stream (rule 12)."
    current value (an OFFSET read keeps the head) and written back through the
    place's SETF when the call answered a count.  A place that evaluates to a
    box (a hard ref's referent through p-cast-$) is used directly.  The place's
-   subforms are evaluated ONCE for the read and the write (task #2943)."
+   subforms are evaluated ONCE for the read and the write (task #2943).
+   APPEND (an OFFSET was given): such a place that holds a long text is read
+   through its own live box, so a read at its end appends in place instead of
+   copying the text out and back (%p-text-cell-form, #6780 (c))."
   (if (%p-accessor-place-p place)
       (let ((cur (gensym "CUR")) (n (gensym "N")))
         (%p-once-place-form
          place
          (lambda (p)
-           `(let ((,cur ,p))
+           `(let ((,cur ,(let ((cell (and append (%p-text-cell-form p))))
+                           (if cell `(or ,cell ,p) p))))
               (if (p-box-p ,cur)
                   (let ((,var ,cur)) ,call)
                   (let* ((,var (make-p-box ,cur))
                          (,n ,call))
                     (unless (or (null ,n) (eq ,n *p-undef*))
-                      (p-setf ,p (p-box-value ,var)))
+                      (p-setf ,p (unbox ,var)))   ; a :strbuf cell's text
                     ,n))))))
       `(let ((,var ,place)) ,call)))
 
 (defmacro p-read (fh buf &rest args)
   "Perl read — bareword filehandle is auto-quoted; the buffer is a place."
   (let ((b (gensym "BUF")))
-    `(%p-with-buffer-place (,b ,buf) (%p-read-impl (%p-fh-arg ,fh) ,b ,@args))))
+    `(%p-with-buffer-place (,b ,buf ,(and (cdr args) t))
+       (%p-read-impl (%p-fh-arg ,fh) ,b ,@args))))
 
 (defun %p-regular-file-stream-p (stream)
   "True when STREAM reads a regular file (fstat S_ISREG), which is always
@@ -26753,7 +26977,8 @@ would consume, so it dies naming the stream (rule 12)."
 (defmacro p-sysread (fh buf &rest args)
   "Perl sysread — bareword filehandle is auto-quoted; the buffer is a place."
   (let ((b (gensym "BUF")))
-    `(%p-with-buffer-place (,b ,buf) (%p-sysread-impl (%p-fh-arg ,fh) ,b ,@args))))
+    `(%p-with-buffer-place (,b ,buf ,(and (cdr args) t))
+       (%p-sysread-impl (%p-fh-arg ,fh) ,b ,@args))))
 
 (defun %p-syswrite-impl (fh data &optional len offset)
   "Perl syswrite FH, SCALAR [, LEN [, OFFSET]] - write data to filehandle.
@@ -29133,7 +29358,7 @@ would consume, so it dies naming the stream (rule 12)."
    dirfd, so the ONE stat operand resolver answers with this PATH instead
    (task #1048), and its absence is what makes a closed dirhandle EBADF."
   (pos 0 :type fixnum)
-  (names nil :type list)
+  (names #() :type simple-vector)    ; svref by POS: a scalar readdir is O(1), #6788
   (path nil))
 
 (defun %p-dirent-name (path)
@@ -29186,7 +29411,7 @@ would consume, so it dies naming the stream (rule 12)."
       ;; The DIRECTORY rides on the handle: `-d DIR` / `stat DIR` fstat the
       ;; dirfd in perl, and the one stat operand resolver answers from this
       ;; path instead (task #1048).
-      (let ((handle (%make-p-dirhandle names dir-str)))
+      (let ((handle (%make-p-dirhandle (coerce names 'simple-vector) dir-str)))
         (let ((key (%p-dh-key dh)))
           (if key
               (setf (gethash key *p-dirhandles*) handle)
@@ -29243,14 +29468,14 @@ would consume, so it dies naming the stream (rule 12)."
       (let ((idx (%dh-pos handle))
             (entries (%dh-names handle)))
         (if (eq *wantarray* t)
-            (let ((rest (nthcdr idx entries)))
+            (let ((rest (subseq entries idx)))
               (setf (%dh-pos handle) (length entries))
               (make-array (length rest) :initial-contents rest
-                          :adjustable t :fill-pointer t))
+                                        :adjustable t :fill-pointer t))
             (if (< idx (length entries))
                 (progn
                   (setf (%dh-pos handle) (1+ idx))
-                  (nth idx entries))
+                  (svref entries idx))
                 nil))))))
 
 (defmacro p-readdir (dh)
@@ -29274,7 +29499,7 @@ would consume, so it dies naming the stream (rule 12)."
          (open-p (and handle (%dh-path handle) t)))
     (when handle
       (setf (%dh-path handle) nil
-            (%dh-names handle) nil
+            (%dh-names handle) #()
             (%dh-pos handle) 0))
     (let ((key (%p-dh-key dh))) (when key (remhash key *p-dirhandles*)))
     (if open-p
@@ -37792,8 +38017,12 @@ would consume, so it dies naming the stream (rule 12)."
        ;; (`print ${\$x}` printed 78, #3827), a scalar store took a hash's
        ;; KEY COUNT, and `is(Mojo::DOM58->new, '')` passed the object's raw
        ;; hash as an invocant whose `my $s = shift` read 0 (task #3551).
+       ;; A growing buffer (:strbuf) is a plain variable's representation, not
+       ;; magic: its BOX too, as through a variable, so `length $$p' and
+       ;; `read($fh, $$p, N, length $$p)' reach it live (#6780, #6789).
        (let ((v (p-box-value inner)))
-         (cond ((p-magic-cell-p v) (funcall (p-magic-cell-getter v)))
+         (cond ((%p-strbuf-of v) inner)
+               ((p-magic-cell-p v) (funcall (p-magic-cell-getter v)))
                ((or (hash-table-p v) (functionp v)
                     (and (vectorp v) (not (stringp v))))
                 inner)
@@ -37832,7 +38061,13 @@ would consume, so it dies naming the stream (rule 12)."
       ;; REFERENCE to a glob (`$gr = \*foo`, is-ref set) dereferences to the
       ;; glob itself, the `t` arm: `$$gr` is *main::foo (#2688).
       ((%p-glob-value-operand-p val inner)
-       (p-box-value (%p-glob-scalar-box inner)))
+       ;; A cell in the slot is read as the arm above reads one: `${*$self}
+       ;; .= ...' past 200 characters answered the raw cell STRUCT (s553b).
+       (let* ((slot (%p-glob-scalar-box inner))
+              (v (p-box-value slot)))
+         (cond ((%p-strbuf-of v) slot)
+               ((p-magic-cell-p v) (funcall (p-magic-cell-getter v)))
+               (t v))))
       ;; `$$fh` on a LEXICAL handle: perl's $fh is a ref to the vivified glob,
       ;; so `$$fh` IS that glob, `*main::$fh` (task #3517) -- not the handle
       ;; object, which stringified as a (blessed) GLOB(0x...) reference.  A
