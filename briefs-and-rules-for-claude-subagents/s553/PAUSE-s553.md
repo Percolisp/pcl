@@ -283,7 +283,7 @@
   Met on the way, same on main: `main->can("fwd")` after a bare `sub fwd;` is false (perl: true) -- rare, not filed
   by me (no neighbour hunt); `exists &P::after` inside a BEGIN above the sub is true (rule 3's early definition).
 
-## 23:15 -- the owner: is the run optimized for memory and processors?  NO: three batches idled; THE MERGE TRAIN
+## 23:08 -- the owner: is the run optimized for memory and processors?  NO: three batches idled; THE MERGE TRAIN
 
 - **MEASURED 23:04**: load 12.4 on 16 cores (66 % user + 10 % system, 24 % idle), 7.7 GB available of 13.2, four
   slots held (two whole / keyed CPAN-D runs at one process each, two full gates), nobody queued.  So the SLOTS were
