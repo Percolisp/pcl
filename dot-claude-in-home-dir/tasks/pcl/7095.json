@@ -8,7 +8,7 @@
    "frequency_reason" : "these operators on part of a string; the ordinary writers (`=`, OP=, ++, s///, tr, 4-argument substr, foreach, `\\`) work",
    "id" : "7095",
    "mechanism" : "place-lowering",
-   "mechanism_reason" : "these consumers want a cell and get the substring's value",
+   "mechanism_reason" : "substr / vec as the operand of chop, undef, open",
    "priority" : "low",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): a `substr` or `vec` lvalue as the operand of chop, undef, open / opendir / sysopen or `open(..., \\substr(...))` is not written -- `chop(substr($x, 0, 2))` changes nothing",

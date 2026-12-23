@@ -8,7 +8,7 @@
    "frequency_reason" : "these writers through a ternary of elements; the assignments through one are #6973 (ordinary, fixed by s553f)",
    "id" : "7100",
    "mechanism" : "place-lowering",
-   "mechanism_reason" : "the residue of #6973: these consumers do not ask for the place per arm",
+   "mechanism_reason" : "ternary of elements as a target the builtins write",
    "priority" : "low",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): a ternary whose arms are ELEMENTS, as the argument a BUILTIN writes (read, sysread, tie, open, opendir, pipe, sysopen), under `local`, or vivified (`($c ? $a[0] : $h{k})->{x} = 1`), changes nothing",

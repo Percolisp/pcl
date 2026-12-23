@@ -8,7 +8,7 @@
    "frequency_reason" : "`local` on a part of a string does nothing useful in perl (nothing is restored)",
    "id" : "7096",
    "mechanism" : "local-forms",
-   "mechanism_reason" : "no lowering for a magic lvalue as the target",
+   "mechanism_reason" : "local substr / vec",
    "priority" : "low",
    "status" : "pending",
    "subject" : "LOUD (rare): `local substr(...) = V` and `local vec(...) = V` are dropped statements (\"unsupported `local` target\"); perl runs them as the plain assignment",

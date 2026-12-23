@@ -8,7 +8,7 @@
    "frequency_reason" : "a one-argument `(+)` prototype called as a unary operator; no program we hold does it",
    "id" : "7093",
    "mechanism" : "prototype-application",
-   "mechanism_reason" : "`(+)` alone is not read as a named unary operator's prototype, as `($)` and `(_)` are",
+   "mechanism_reason" : "the operand's extent under a (+) prototype",
    "priority" : "low",
    "status" : "pending",
    "subject" : "LOUD (rare): a call without parentheses of a sub with the prototype `(+)`, followed by a comma -- `my @r = (p $x, 9);` -- is a dropped statement",

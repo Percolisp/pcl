@@ -7,6 +7,8 @@
    "frequency" : "ordinary",
    "frequency_reason" : "every Mojolicious server or client program runs a timer on this reactor",
    "id" : "6849",
+   "mechanism" : "static-import-facts",
+   "mechanism_reason" : "empty prototype installed at run time not known to the parse",
    "status" : "pending",
    "subject" : "WRONG VALUE, announced by the #2610 detector: Mojo::Reactor::Poll's `steady_time + $after` -- a sub installed at run time with prototype () is parsed as taking `+ $after`, so every timer is due at once and Test::Mojo dies \"Connect timeout\" (`--ask-perl-about-imports` gets it right)",
    "triage" : "in",

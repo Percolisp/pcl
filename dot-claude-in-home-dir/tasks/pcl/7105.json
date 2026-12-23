@@ -8,7 +8,7 @@
    "frequency_reason" : "each over a stash; `keys %Pkg::` and `for (sort keys %Pkg::)`, the usual spellings, are right",
    "id" : "7105",
    "mechanism" : "glob-stash-model",
-   "mechanism_reason" : "a stash is a fresh snapshot at each read, so the iterator has nothing to stand on",
+   "mechanism_reason" : "each over a stash snapshot restarts",
    "priority" : "low",
    "status" : "pending",
    "subject" : "LOUD (rare): `while (my ($k, $v) = each %Pkg::)` never ends -- each over a symbol table starts again at every call",

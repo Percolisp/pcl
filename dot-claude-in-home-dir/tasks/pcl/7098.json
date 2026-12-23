@@ -8,7 +8,7 @@
    "frequency_reason" : "seen only when the program tests definedness after chopping or transliterating an undefined value (perl warns there)",
    "id" : "7098",
    "mechanism" : "builtin-answers",
-   "mechanism_reason" : "both store the result although nothing changed",
+   "mechanism_reason" : "chop and tr of undef leave the empty string",
    "priority" : "low",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): `chop $u` and `$u =~ tr/a/b/` on an UNDEFINED variable leave \"\" in it; perl leaves it undefined",

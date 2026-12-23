@@ -8,7 +8,7 @@
    "frequency_reason" : "6 sites in the 233 emitted files of the corpus (s553b`s count); the plain truth test, `eq` / `ne` and `index` on such a buffer are linear since MAIN-READY-156",
    "id" : "6882",
    "mechanism" : "speed",
-   "mechanism_reason" : "right answer, superlinear time",
+   "mechanism_reason" : "element buffer copied as an operand of && and OR",
    "status" : "pending",
    "subject" : "LOUD (time): a growing buffer held in an ELEMENT, read as an operand of `&&` / `||`, is still copied at every evaluation -- the one spelling #6789 (s553b) left quadratic",
    "triage" : "in",

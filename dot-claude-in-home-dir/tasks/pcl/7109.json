@@ -8,7 +8,7 @@
    "frequency_reason" : "a compound assignment to a variable declared in the same statement, in a phase block; `my $v = EXPR` there is right",
    "id" : "7109",
    "mechanism" : "phase-model",
-   "mechanism_reason" : "the phase block's declaration path stores for `=` only",
+   "mechanism_reason" : "my with a compound assignment inside a phase block, the old text path",
    "priority" : "low",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): `my $v .= EXPR;` inside a BEGIN, INIT or END block leaves $v undefined",

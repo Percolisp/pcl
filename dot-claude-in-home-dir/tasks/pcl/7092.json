@@ -8,7 +8,7 @@
    "frequency_reason" : "a user sub with one of these prototypes given an array, a hash, a slice or a list-returning call; `($)` is right",
    "id" : "7092",
    "mechanism" : "prototype-application",
-   "mechanism_reason" : "only `$` imposes scalar context; `_ * +` pass the argument as an unprototyped call does",
+   "mechanism_reason" : "_ * + prototype characters give no scalar context",
    "priority" : "low",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): the prototype characters `_`, `*` and `+` do not give their argument SCALAR context -- `sub u (_) {...} u(@a)` passes the elements (perl: the count), `u(two())` calls two() in list context",

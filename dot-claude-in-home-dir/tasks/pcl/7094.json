@@ -8,7 +8,7 @@
    "frequency_reason" : "a `(*)` sub that asks ref() of a literal `*NAME` argument; reading or writing through the argument works",
    "id" : "7094",
    "mechanism" : "prototype-application",
-   "mechanism_reason" : "the `*` slot passes the operand through instead of taking the glob's reference",
+   "mechanism_reason" : "a glob for a (*) prototype not passed as a reference",
    "priority" : "low",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): a glob given to a `(*)` prototype arrives as the glob, not as a reference to it -- `sub g (*) { ref $_[0] } g(*FH)` is \"\" (perl GLOB)",

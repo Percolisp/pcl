@@ -8,7 +8,7 @@
    "frequency_reason" : "the documented idioms `chomp(my $x = <F>)`, `chomp($h{k} = ...)` and `chomp(my @l = <F>)` are right; a slice as the target is not among them",
    "id" : "7097",
    "mechanism" : "place-lowering",
-   "mechanism_reason" : "chomp of an assignment knows a fixed list of target shapes",
+   "mechanism_reason" : "chomp of an assignment to a slice or a substr",
    "priority" : "low",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): `chomp(TARGET = VALUE)` chomps nothing when TARGET is a slice, a substr or a parenthesised assignment -- `chomp(@h{qw(a b)} = (\"p\\n\", \"q\\n\"))`",

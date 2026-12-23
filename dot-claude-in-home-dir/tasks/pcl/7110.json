@@ -8,7 +8,7 @@
    "frequency_reason" : "prototype on the topic variable; prototype EXPR is right",
    "id" : "7110",
    "mechanism" : "builtin-answers",
-   "mechanism_reason" : "prototype is missing from the builtins that default to $_",
+   "mechanism_reason" : "prototype without an argument does not take $_",
    "priority" : "low",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): `prototype` with no argument answers undef -- perl takes `$_` (`$_ = \"CORE::push\"; print prototype`)",

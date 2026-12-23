@@ -8,7 +8,7 @@
    "frequency_reason" : "an out-parameter filled by a helper (`push @{ $_[0] }, ...`, `$_[0]{k} = ...`) is plain perl, the twin of `$_[0] = ...`, which works",
    "id" : "7090",
    "mechanism" : "place-lowering",
-   "mechanism_reason" : "the writes-args scan and the copy-back count only a direct store into $_[N], not a store that vivifies $_[N]",
+   "mechanism_reason" : "vivification through $_[N] writes a copy",
    "priority" : "high",
    "status" : "pending",
    "subject" : "SILENT WRONG: autovivification THROUGH `$_[N]` does not reach the caller -- `sub add { push @{ $_[0] }, 7 } my $v; add($v)`, `sub init { $_[0]{x} = 7 } init($h{a})` leave the caller's undefined variable or element undefined",

@@ -8,7 +8,7 @@
    "frequency_reason" : "arithmetic on %INC, a slice of it as an argument, and either hash returned in scalar context; no program we hold does it",
    "id" : "7102",
    "mechanism" : "marker-hashes",
-   "mechanism_reason" : "four more readers and writers without an arm for the marker (#6994, #6995 are two others)",
+   "mechanism_reason" : "%INC and %ENV markers unknown to some hash operations",
    "priority" : "low",
    "status" : "pending",
    "subject" : "SILENT WRONG (rare): hash operations that do not know %INC's marker (and one %ENV's): `$INC{a}++` stores nothing, `f(@INC{qw(a b)})` passes undef, `$_ .= \"x\" for values %INC` writes a copy, `sub r { return %ENV } my $n = r()` is HASH(0x1)",

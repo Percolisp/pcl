@@ -8,7 +8,7 @@
    "frequency_reason" : "a compound assignment to a variable declared in the same statement, with a modifier",
    "id" : "7108",
    "mechanism" : "statement-lowering",
-   "mechanism_reason" : "the modifier's lowering knows `my X = V` only",
+   "mechanism_reason" : "compound assignment to a new variable under a modifier",
    "priority" : "low",
    "status" : "pending",
    "subject" : "LOUD (rare): `my $v .= EXPR if COND;` -- a compound assignment to a new variable under a modifier -- is a dropped statement",
