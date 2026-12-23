@@ -17,4 +17,3 @@ NS:ns-env-values-copy	name=^ENV$;shape=^h-values_w$	MARKER	1
 #2103	name=^(plus_a|minus_a)$;shape=^a-local$	REFUSAL	2
 #672	name=^minus$	RUNTIME	5
 #7103	name=^(ref|postref)$;shape=^h-assign_n$	CONTEXT	2
-#7091	name=^tied_a$;shape=^a-l_push$	TIE	1
