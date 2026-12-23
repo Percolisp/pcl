@@ -19,7 +19,7 @@ DECIDED:ref-address	name=^tied$;shape=^(s06b|s08a)$	NOTFINDING	2
 #5814	name=^(pipe|select)$;shape=^(s06a|s06b|s06c)$	HANDLE	2
 #5813	name=^(closedir|readdir|rewinddir|telldir|getc)$;shape=^s06a$	RUNTIME	5
 #5810	name=^rmdir$;shape=^s06a$	RUNTIME	1
-#5400	shape=^s13d$	HANDLE	16
+#5400	shape=^s13d$	HANDLE	2
 #5754	shape=^s13e$	HANDLE	17
 #1577	shape=^s11$;name=^(bless|readpipe)$	RUNTIME	2
 #5755	shape=^s11$;name=^(?!fileno|getpw)	RUNTIME	15
