@@ -13,9 +13,9 @@ family have no textual `defun` anywhere).  The semantics of each op are its
 docstring in `cl/pcl-runtime.lisp`; the family RULES are `docs/ir-spec.md` §10
 and are quoted below per family.
 
-* names exported: **791**
+* names exported: **792**
 * families: **19** with an ir-spec §10 rule, **36** without one
-* with a machine-readable `Contract:` tail: **73** of 791
+* with a machine-readable `Contract:` tail: **73** of 792
 * UNCLASSIFIED (no family rule matches): **19**
 
 The contract columns come from a final `Contract:` paragraph of the op's own
@@ -844,7 +844,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-reset` | function | `(&optional pattern)` | — | — | — | — | — | — | — |
 | `p-study` | function | `(&optional str)` | — | — | — | — | — | — | — |
 
-## module-system (12)
+## module-system (13)
 
 *No ir-spec §10 row.*  use/require and the @INC bookkeeping — ir-spec §9
 
@@ -852,6 +852,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 |---|---|---|---|---|---|---|---|---|---|
 | `p-no-version` | function | `(ver)` | — | — | — | — | — | — | — |
 | `p-note-inc` | function | `(module-name)` | — | — | — | — | — | — | — |
+| `p-note-lowered-use` | function | `(&rest module-names)` | — | — | — | — | — | — | — |
 | `p-require` | function | `(module-name)` | — | — | — | — | — | — | — |
 | `p-require-file` | function | `(path)` | — | — | — | — | — | — | — |
 | `p-require-parent` | function | `(module-name)` | — | — | — | — | — | — | — |
@@ -1196,7 +1197,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 
 # UNCLASSIFIED
 
-## UNCLASSIFIED (20)
+## UNCLASSIFIED (19)
 
 *No ir-spec §10 row and no note.*
 
@@ -1216,7 +1217,6 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-ensure-class` | macro | `(name)` | — | — | — | — | — | — | — |
 | `p-eof-argv` | function | `nil` | — | — | — | — | — | — | — |
 | `p-import-builtins` | function | `(&rest names)` | — | — | — | — | — | — | — |
-| `p-note-lowered-use` | function | `(&rest module-names)` | — | — | — | — | — | — | — |
 | `p-scope-close` | macro | `((&rest handles) &body body)` | — | — | — | — | — | — | — |
 | `p-symref-site` | macro | `nil` | insensitive | none | none | no | no | no | none |
 | `p-unimport-builtins` | function | `(&rest names)` | — | — | — | — | — | — | — |
