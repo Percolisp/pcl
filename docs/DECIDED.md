@@ -11,6 +11,15 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s553i (2026-12-23, Opus agent) -- the runtime half of the samples' ordinary loud causes: @UNIVERSAL::ISA (#6974 #6996), the `bytes::` functions (#6984), the writers of %ENV / %INC (#6995), the plan count (#6860), a facts overlay beside its unit (#6884); generation v2-21800
+
+- **UNIVERSAL and ITS OWN `@ISA` end every class's lookup, for `can` / `isa` / `DOES` / AUTOLOAD as for a method call** (#6974 #6996; `%pcl-isa-ancestry`); `next::method` and `mro::get_linear_isa` do not include them, as in perl -> ir-spec 7.3.  Core Attribute::Handlers works.
+- **`bytes::substr` / `ord` / `chr` / `index` / `rindex` are `lib/bytes.pm`** (#6984), loaded by the first call; `use bytes` itself stays the `ns-use-bytes` pragma -> ir-spec 3.2h2.
+- **Every writer of `%ENV` / `%INC` asks the marker**: one slice delete (`%p-delete-slice`), one element cell (`%p-marker-cell-box`) (#6995) -> ir-spec 8, the `%ENV` row.
+- **A plan count enters the TAP layer at `%test-plan-count` and is an integer from there** (#6860); what is no count, and a second plan, die as Test::Builder's -> `docs/tap-assertion-audit.md` F9.
+- **A facts overlay found BESIDE its unit is a `file` dependency, not a `mod` one** (#6884): no name walk found it, so there is nothing to re-resolve; its hash is still checked -> `docs/caching.md`.
+
+
 ## s554 (2026-12-24, Fable) -- a REVIEW SESSION by the calendar: the stopped batches resumed, the round first; rulings
 
 - **PCL DID NOT LOAD ON THE NEWEST SBCL RELEASE (2.6.11): #7305**, found by s554c -- `sb-ext:make-weak-vector` was unexported there.  Fix ruled: one load-time lookup (SB-EXT, else SB-INT, else a tidy error), member 4 of s554v, verified under 2.6.11 and master from the builds on disk.  Nothing tested the NEWEST SBCL (the matrix pins 2.5.2 and 2.6.0): #7306 (a newest-release leg that may fail without turning the matrix red, and a static list of the host names `cl/` reads).

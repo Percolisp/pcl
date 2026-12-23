@@ -157,7 +157,8 @@ same. Two ways this happens: you create `d1/B.pm` on an `-I` directory that
 was already on the list, shadowing the `d2/B.pm` the transpile read; or you
 change the `-I` list itself, which a script's key notices (§2c) and a
 module's key cannot. Both re-transpile. The manifest records how each
-dependency was found (the directories the compiler searched before the hit,
+dependency was found (a facts overlay beside the module itself was not searched
+for and is a plain `file` dependency; else the directories the compiler searched before the hit,
 and whether the hit was in a `use lib` directory or PCL's `lib/` rather
 than on perl's own search path), and the next run re-checks exactly those
 facts. A module you have not touched, whose dependencies have not moved,

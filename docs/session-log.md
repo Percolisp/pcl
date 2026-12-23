@@ -2,6 +2,24 @@
 
 Append new entries at the top. One section per session.
 
+## Session s553i (Opus 5.6 agent, 2026-12-23) -- the runtime half of the samples' ordinary loud causes: @UNIVERSAL::ISA (#6974 = #6996), the `bytes::` functions (#6984), the writers of %ENV / %INC (#6995), the plan count (#6860), File::Glob's cache entry (#6884); generation v2-21800
+
+**Built.**
+
+- **#6974 #6996**: `%pcl-isa-ancestry` ends with UNIVERSAL and its own @ISA, so `can` (three spellings), `isa`, `UNIVERSAL::isa`, `DOES`,
+  the attribute protocol and AUTOLOAD (method, SUPER::, DESTROY) see what a method call already saw.
+- **#6984**: `lib/bytes.pm`, loaded by the first call of `bytes::substr` / `ord` / `chr` / `index` / `rindex`.
+- **#6995**: the slice deletes of a hash are one function; an element of %INC as an lvalue is a write-through cell like %ENV's;
+  chomp / chop send a boxed element through the box's own arm; `chomp(%h)` edits the values (it did nothing).
+- **#6860**: `%test-plan-count`; a second plan and a non-count die with Test::Builder's texts; `Test::More->import(LIST)` as a call plans.
+- **#6884**: the overlay beside a module was a `mod` dependency without a `resolve` line, which the runtime reads as stale.
+
+**Findings on the way.**  (1) A guard with its two arguments reversed passed on nothing; the inverse run on the base showed it.
+(2) A scan whose every program failed reported "0 of 50 transpile again": count the runs that WORKED beside the finding.
+(3) A heavy-leg script must not `exec` the companion runner: the nested `systemd-run` names its scope after the pid and finds it taken.
+
+**Bars.**  BARS-HERE
+
 ## Session s554d (Opus 5.6 agent, 2026-12-24) -- the two overdue fresh draws of the script samples (#6881): PWC-Z and PWC-FED; tooling and records only, code = MAIN-READY-162 (v2-21550)
 
 **Built** (`tools/rosetta-corpus`, `tools/lib/PCLRosetta.pm`, `tools/everyday-smoke.pl`, `tools/lib/PCLReduce.pm`): the corpus
