@@ -233,7 +233,7 @@
             (p-&& $kept
               (p-str-eq
                 (p-insensitive-call nil
-                  (mro::pl-_c3_isa_key (p-aref-deref $kept 0 :strict-lv)))
+                  (mro::pl-_c3_isa_key (p-aref-deref-argbox $kept 0 :strict-lv)))
                 (p-aref-deref $kept 1 :strict-lv)))
             (p-return (p-aref-deref $kept 0 :strict-lv)))
           (p-line 59)

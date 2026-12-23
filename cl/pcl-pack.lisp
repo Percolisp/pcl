@@ -2534,7 +2534,7 @@
                                                                         (p-my-= $v
                                                                           (p-scalar-ctx
                                                                             (builtin::pl-numify
-                                                                              (p-aref-deref
+                                                                              (p-aref-deref-argbox
                                                                                 $args_ref
                                                                                 (p-post++
                                                                                   (p-cast-$
