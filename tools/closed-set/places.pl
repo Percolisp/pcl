@@ -149,6 +149,9 @@ sub cells {
       my $body = 'my $R; ' . ($setup ? "$setup " : '') . "$ps\n$op\n"
                . "print 'R=', d(\$R), ' P=', $reader, \"\\n\";\n";
       $body =~ s/\bINIT\b/$init/g;
+      # in a SUB of its own: PCL keeps a `my` scalar of a sub in a raw slot, one of a
+      # batch's block in a box, and the writers that miss the raw slot are findings
+      $body = "sub cell%N% {\n${body}return }\ncell%N%();\n";
       push @c, ClosedSet::cell(id => "p-$pid-$wid", set => 'places', name => $pid, shape => $wid,
                                flags => 'rc01', pre => $PRE, body => $body);
     }

@@ -83,7 +83,7 @@ my @HC = (
   [keys_s   => 'out(scalar(keys H));'],
   [values_l => 'out(l(sort { d($a) cmp d($b) } values H));'],
   [values_w => '$_ .= "z" for values H; out(ph(H));'],
-  [each_w   => 'my @x; while (my ($k, $v) = each H) { push @x, $k, $v } out(p(@x));'],
+  [each_w   => 'my @x; while (my ($k, $v) = each H) { push @x, $k, $v; last if @x > 400 } out(p(@x));'],
   [scalar   => 'out(scalar(H));'],
   [bool     => 'out(H ? "T" : "F");'],
   [if       => 'if (H) { out("T") } else { out("F") }'],
