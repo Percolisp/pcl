@@ -20,7 +20,9 @@ so YAML loads.
 (2), #6642 (3: the Moo constructor's compile), #6485 (1), #4886 (1), #4966 (1: a time limit).
 
 **Filed:** #7010 (a prototype group `\[$@%]` is not read: silent, rare); #7011 (with Test::More loaded,
-`defined &{"PKG::note"}` is true in every package: loud, ordinary).
+`defined &{"PKG::note"}` is true in every package: loud, ordinary);
+#7012 (inside one BEGIN block a second `*{$M.NAME} = sub` calls the first one's sub: silent, rare); #7013
+(`BEGIN { *g = *later }` above the sub leaves g() undefined: loud, rare).
 
 ## Session s552h (Opus agents, 2026-12-19 and 2026-12-22, launched by the reviewing sessions s552 / s553) -- the head of the Mojolicious walk, the runtime half: a method call loads nothing (#6485), `can` with a qualified name (#334), the next::method family (#6709), a runtime-defined function called through a code ref (#6708); generation v2-21250
 
