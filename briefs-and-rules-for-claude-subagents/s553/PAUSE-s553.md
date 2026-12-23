@@ -406,3 +406,38 @@
   the derived scaling axes after s553p.
 - Ten agents: s552h, s552i, s553a, s553b, s553e, s553f, s553c (the train), s553p (the study, Fable), s553m, s553t.
   The two new ones need almost no heavy slot (s553m one gate at its end).
+
+## 02:32 -- MAIN-READY-156 (s553b) and -157 (s553a) merged; s553m and s553k merged (no number); the train's state
+
+- **MAIN-READY-156 = s553b** (`37a241dd`; records `75ec6ab9`): merge gate 382 / 13,207 PASS, Rosetta 627, everyday
+  116.  CI green.  #6781 #6783 #6784 #6788 #6789 #6921 closed; #6882 filed (an element buffer as an operand of
+  `&&` / `||`); cost flag provisional.  s553b: 333,251 tokens (last stretch), about 6 hours wall.
+- **MAIN-READY-157 = s553a** (`8e9f334b`; records `7f6cc555`): merge gate 382 / 13,215 PASS, Rosetta 627,
+  everyday 116.  #6786 #6787 #6791 #6900 closed; #6901 (decision) #6902 (rare) #6903 (ordinary, needs a design)
+  open.  Criterion 3: main passes the five points WITH a per-request route (ten minutes); the full hour with the
+  route is owed in the round's window.  s553a: 240,824 tokens, 133 tool calls (last stretch).
+- **s553m merged** (the mechanism field; `docs/task-mechanisms.md`, `docs/mechanism-clusters-s553.md`,
+  `tools/task-triage.pl --mechanisms`, the guard in `verdict-register-01.t` from tasks created 2026-12-24).
+  1,456 task files carry the field.  THE READING: place-lowering first (design task #7072), a glob object + a
+  handle record as ONE design (#5802), then bareword-resolution (#7073); #7070 = `box-set` is silent on a
+  non-box (118 calls; about a dozen sites take an unchecked place); #7071 the shim-exports guard; #7074 magic
+  variables, #7075 tie dispatch.  **The place-lowering design goes to the OWNER before any batch** (code
+  generator).  OWED BY ME: the 60 duplicate pairs (its report lists keepers; rows to re-key first; grep the
+  baselines before each close) -- a task-sweep batch, the calendar says it is due; the 11 `unclear` tasks.
+- **s553k merged** (the review calendar: `baselines/review-calendar.tsv`, `tools/review-calendar.pl`,
+  `Pl/t/review-calendar-01.t`, `briefs-and-rules-for-claude-subagents/session-start.md`,
+  `instruments-batch-template.md`).  Today: 12 due of 33.  The round rows have `grace s554`: THE ROUND MUST
+  RUN THIS SESSION or the gate goes red at s554's start.  My rulings: the script kinds' fresh draw at SIX
+  sessions (still due: #6881 first).  **`sample-cpand` reaches twice its threshold at MAIN-READY-159**: s552h
+  or s553e brings a CPAN-D history row with its merge -- check the calendar BEFORE the merge gate of -159.
+  At s553t's merge: `tools/review-calendar.pl --done closed-sets-quick --session s553`.
+  `mechanism-cluster` shows three flagged clusters with no design task (static-import-facts,
+  lexical-cell-identity, shipped-module-surface): to file or to rule.
+- CLAUDE.md: 39,981 bytes after folding the four sample lines into one and shortening the limits sentence.
+- **heavy.sh**: my front-ticket edit at 00:53 swallowed the ticket's creation (a comment before `; : > "$tk"`):
+  the merge gate waited 22 minutes with no ticket; repaired 01:16, tested.  `HEAVY_FRONT=1` = the merge gate only.
+- **THE TRAIN NOW**: s553e (TRAIN-READY; companion `--all --quick` at `--jobs 1` BOUNDED, then the whole
+  CPAN-D run, then one rebase); s552i (bars running); s552h (a CPAN-D file dies of heap in the CONFINED run
+  only; unconfined base peaks 618-659 MB, tree 545 MB, the constructor's Lisp identical: the confined
+  comparison is running; about an hour of mro companion files left); s553f (bars queued on `cf3adcae`;
+  rebases on my word); s553c (leg `m1` since 00:07); s553t (resumed after an early stop); s553p (the study).
