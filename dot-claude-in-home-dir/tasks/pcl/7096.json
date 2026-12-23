@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-23",
+   "description" : "FILED s553t (2026-12-23, claude-opus-5-6), found by tools/closed-set/; probed perl 5.40.3 vs PCL generation v2-20900 (tree 37a241dd), and vs the unmerged s553e / s553f trees: the same there.\n\n    my $x = \"abcd\"; { local substr($x, 0, 2) = 7; print \"$x|\"; } print \"$x\\n\";     # perl 7cd|7cd   PCL dropped\n\nCells: places p-substr-local, p-vec-local.\n",
+   "found_by" : "s553t (closed-set tables)",
+   "frequency" : "rare",
+   "frequency_reason" : "`local` on a part of a string does nothing useful in perl (nothing is restored)",
+   "id" : "7096",
+   "mechanism" : "local-forms",
+   "mechanism_reason" : "no lowering for a magic lvalue as the target",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "LOUD (rare): `local substr(...) = V` and `local vec(...) = V` are dropped statements (\"unsupported `local` target\"); perl runs them as the plain assignment",
+   "triage" : "in",
+   "triage_reason" : "core language, a refusal where perl runs"
+}

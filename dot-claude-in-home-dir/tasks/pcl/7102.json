@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-23",
+   "description" : "FILED s553t (2026-12-23, claude-opus-5-6), found by tools/closed-set/; probed perl 5.40.3 vs PCL generation v2-20900 (tree 37a241dd), and vs the unmerged s553e / s553f trees: the same there.\n\n    $INC{a} = 1; $INC{a}++; print $INC{a}, \"\\n\";                        # perl 2   PCL 1\n    sub r { return %ENV } my $n = r(); print $n, \"\\n\";                  # perl the number of keys   PCL HASH(0x1)\n\n`$INC{n} += 5` is right.  Cells: hash-readers rows INC, ENV; columns incr slice values_w return_s.\n",
+   "found_by" : "s553t (closed-set tables)",
+   "frequency" : "rare",
+   "frequency_reason" : "arithmetic on %INC, a slice of it as an argument, and either hash returned in scalar context; no program we hold does it",
+   "id" : "7102",
+   "mechanism" : "marker-hashes",
+   "mechanism_reason" : "four more readers and writers without an arm for the marker (#6994, #6995 are two others)",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): hash operations that do not know %INC's marker (and one %ENV's): `$INC{a}++` stores nothing, `f(@INC{qw(a b)})` passes undef, `$_ .= \"x\" for values %INC` writes a copy, `sub r { return %ENV } my $n = r()` is HASH(0x1)",
+   "triage" : "in",
+   "triage_reason" : "core language (perlvar), silent"
+}

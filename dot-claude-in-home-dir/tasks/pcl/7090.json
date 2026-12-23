@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-23",
+   "description" : "FILED s553t (2026-12-23, claude-opus-5-6), found by tools/closed-set/; probed perl 5.40.3 vs PCL generation v2-20900 (tree 37a241dd), and vs the unmerged s553e / s553f trees: the same there.\n\n    sub i { push @{ $_[0] }, 7 }  sub j { $_[0]{x} = 7 }\n    my $v; i($v); print ref $v, \"|\";            # perl ARRAY   PCL (empty)\n    my %h; i($h{a}); print ref $h{a}, \"|\";      # perl ARRAY   PCL (empty)\n    my @a; j($a[1]); print ref $a[1], \"|\";      # perl HASH    PCL (empty)\n    my $x; my $c = sub { $_[0]{k} = 1 }; $c->($x); print ref $x, \"\\n\";   # perl HASH   PCL (empty)\n\nRIGHT in PCL: `$_[0] = 7`, `$_[0] ||= {}` before the store, and any program in which the callee ALSO writes `$_[N]` directly.  Where to look: Parser2::_sub_writes_args takes `@{ $_[N] }` / `$_[N]{..}` for a read through a reference; it vivifies an undefined argument, so it is a write.  The same fact is missing for the lazy element cell of `i($h{a})` and for the copy-back of a code ref call.\nCell: tools/closed-set/places.pl p-arg-viv_elem.\n",
+   "found_by" : "s553t (closed-set tables)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "an out-parameter filled by a helper (`push @{ $_[0] }, ...`, `$_[0]{k} = ...`) is plain perl, the twin of `$_[0] = ...`, which works",
+   "id" : "7090",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "the writes-args scan and the copy-back count only a direct store into $_[N], not a store that vivifies $_[N]",
+   "priority" : "high",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: autovivification THROUGH `$_[N]` does not reach the caller -- `sub add { push @{ $_[0] }, 7 } my $v; add($v)`, `sub init { $_[0]{x} = 7 } init($h{a})` leave the caller's undefined variable or element undefined",
+   "triage" : "in",
+   "triage_reason" : "core language (perlsub, @_ aliases), the data is lost with no message"
+}

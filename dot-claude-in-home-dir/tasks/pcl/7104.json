@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-23",
+   "description" : "FILED s553t (2026-12-23, claude-opus-5-6), found by tools/closed-set/; probed perl 5.40.3 vs PCL generation v2-20900 (tree 37a241dd), and vs the unmerged s553e / s553f trees: the same there.\n\n    my @f = (1 .. 5); my %n; my @a = @f[1, %n]; print \"@a\\n\";      # perl 2     PCL 2 1\n    %n = (1, 2); @a = @f[%n]; print \"@a\\n\";                        # perl 2 3   PCL 2\n\nAn array or a grep there is right.  Cell: list-items i-hash-subscr.\n",
+   "found_by" : "s553t (closed-set tables)",
+   "frequency" : "rare",
+   "frequency_reason" : "a hash as a list of array indices",
+   "id" : "7104",
+   "mechanism" : "context-propagation",
+   "mechanism_reason" : "the subscript list reads a hash in scalar context",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a HASH among the subscripts of an array slice is not flattened -- `@f[1, %n]` with an empty %n adds element 0, `@f[%n]` takes one element",
+   "triage" : "in",
+   "triage_reason" : "core language, silent"
+}

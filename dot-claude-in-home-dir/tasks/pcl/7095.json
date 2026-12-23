@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-23",
+   "description" : "FILED s553t (2026-12-23, claude-opus-5-6), found by tools/closed-set/; probed perl 5.40.3 vs PCL generation v2-20900 (tree 37a241dd), and vs the unmerged s553e / s553f trees: the same there.\n\n    my $x = \"abcd\"; my $r = chop(substr($x, 0, 2)); print \"$r $x\\n\";     # perl b acd   PCL \" abcd\"\n    $x = \"abcd\"; undef substr($x, 0, 2);            print \"$x\\n\";        # perl cd      PCL abcd\n    $x = \"abcd\"; open(my $o, \">\", \\substr($x, 0, 2)); print $o \"hi\"; close $o; print \"$x\\n\";   # perl hicd   PCL abcd\n\nCells: places rows substr, vec; columns chop undef memhandle open opendir sysopen.\n",
+   "found_by" : "s553t (closed-set tables)",
+   "frequency" : "rare",
+   "frequency_reason" : "these operators on part of a string; the ordinary writers (`=`, OP=, ++, s///, tr, 4-argument substr, foreach, `\\`) work",
+   "id" : "7095",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "these consumers want a cell and get the substring's value",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a `substr` or `vec` lvalue as the operand of chop, undef, open / opendir / sysopen or `open(..., \\substr(...))` is not written -- `chop(substr($x, 0, 2))` changes nothing",
+   "triage" : "in",
+   "triage_reason" : "core language (perlfunc substr: an lvalue), silent"
+}

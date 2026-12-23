@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-23",
+   "description" : "FILED s553t (2026-12-23, claude-opus-5-6), found by tools/closed-set/; probed perl 5.40.3 vs PCL generation v2-20900 (tree 37a241dd), and vs the unmerged s553e / s553f trees: the same there.\n\n    my @a = (1, undef); my %h = (k => 3); my $t = 1;\n    ($t ? $a[1] : $h{k})->{x} = 7; print ref $a[1], \"\\n\";                 # perl HASH   PCL (empty)\n    open my $f, \"<\", $0; read($f, ($t ? $a[0] : $h{k}), 2); print \"$a[0]\\n\";   # perl the two characters   PCL 1\n\nMEASURED on s553f's tree (cf3adcae): #6973's 47 differing cells are 13 there; these are ten of them, the other three (foreach, map, grep) s553f lists as ns-ternary-elem-alias.  Cells: places row ternelem.\n",
+   "found_by" : "s553t (closed-set tables)",
+   "frequency" : "rare",
+   "frequency_reason" : "these writers through a ternary of elements; the assignments through one are #6973 (ordinary, fixed by s553f)",
+   "id" : "7100",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "the residue of #6973: these consumers do not ask for the place per arm",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a ternary whose arms are ELEMENTS, as the argument a BUILTIN writes (read, sysread, tie, open, opendir, pipe, sysopen), under `local`, or vivified (`($c ? $a[0] : $h{k})->{x} = 1`), changes nothing",
+   "triage" : "in",
+   "triage_reason" : "core language, silent"
+}

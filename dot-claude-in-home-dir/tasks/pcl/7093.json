@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-23",
+   "description" : "FILED s553t (2026-12-23, claude-opus-5-6), found by tools/closed-set/; probed perl 5.40.3 vs PCL generation v2-20900 (tree 37a241dd), and vs the unmerged s553e / s553f trees: the same there.\n\n    sub p (+) { ref($_[0]) || $_[0] } my $x = \"X\";\n    my @r = (p $x, 9); print \"@r\\n\";      # perl X 9     PCL statement dropped (\"Bug. Fell through.\")\n\n`p($x)` is right.  Cells: proto-args row (+), columns bare-*.\n",
+   "found_by" : "s553t (closed-set tables)",
+   "frequency" : "rare",
+   "frequency_reason" : "a one-argument `(+)` prototype called as a unary operator; no program we hold does it",
+   "id" : "7093",
+   "mechanism" : "prototype-application",
+   "mechanism_reason" : "`(+)` alone is not read as a named unary operator's prototype, as `($)` and `(_)` are",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "LOUD (rare): a call without parentheses of a sub with the prototype `(+)`, followed by a comma -- `my @r = (p $x, 9);` -- is a dropped statement",
+   "triage" : "in",
+   "triage_reason" : "core language (perlsub: a sub with a single `$`, `_`, `*`, `+` or `\\X` prototype parses as a named unary operator)"
+}

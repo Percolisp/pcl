@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-23",
+   "description" : "FILED s553t (2026-12-23, claude-opus-5-6), found by tools/closed-set/; probed perl 5.40.3 vs PCL generation v2-20900 (tree 37a241dd), and vs the unmerged s553e / s553f trees: the same there.\n\n    sub g (*) { ref $_[0] } open FH, \"<\", $0; print g(*FH), \"\\n\";     # perl GLOB   PCL (empty)\n\nCell: proto-args a-f4-paren-glob.\n",
+   "found_by" : "s553t (closed-set tables)",
+   "frequency" : "rare",
+   "frequency_reason" : "a `(*)` sub that asks ref() of a literal `*NAME` argument; reading or writing through the argument works",
+   "id" : "7094",
+   "mechanism" : "prototype-application",
+   "mechanism_reason" : "the `*` slot passes the operand through instead of taking the glob's reference",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a glob given to a `(*)` prototype arrives as the glob, not as a reference to it -- `sub g (*) { ref $_[0] } g(*FH)` is \"\" (perl GLOB)",
+   "triage" : "in",
+   "triage_reason" : "core language (perlsub, `*` prototype)"
+}

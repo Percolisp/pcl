@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-23",
+   "description" : "FILED s553t (2026-12-23, claude-opus-5-6), found by tools/closed-set/; probed perl 5.40.3 vs PCL generation v2-20900 (tree 37a241dd), and vs the unmerged s553e / s553f trees: the same there.\n\n    BEGIN { my $v = \"yes\" if $] > 5; print \"$v\\n\"; }                         # perl yes   PCL dropped (\"Bug. Fell through.\")\n\nCells: decl-sites rows t_begin, t_end; columns if_mod-*.\n",
+   "found_by" : "s553t (closed-set tables)",
+   "frequency" : "rare",
+   "frequency_reason" : "`my ... if` is a form perl's documentation warns against, here in a phase block only; everywhere else it runs",
+   "id" : "7107",
+   "mechanism" : "phase-model",
+   "mechanism_reason" : "a phase block's body is lowered by the older path, which has no arm for a declaration under a modifier",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "LOUD (rare): `my $v = EXPR if COND;` inside a BEGIN, INIT or END block is a dropped statement (scalar, array and list alike)",
+   "triage" : "in",
+   "triage_reason" : "core language, a refusal where perl runs"
+}

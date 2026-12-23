@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-23",
+   "description" : "FILED s553t (2026-12-23, claude-opus-5-6), found by tools/closed-set/; probed perl 5.40.3 vs PCL generation v2-20900 (tree 37a241dd), and vs the unmerged s553e / s553f trees: the same there.\n\n    $Foo::a = 1; my $n = 0;\n    while (my ($k, $v) = each %Foo::) { print \"$k\\n\"; last if ++$n > 3 }     # perl a   PCL a a a a\n\nns-live-stash-hashes lists the snapshot; it does not say that each hangs.  Cell: hash-readers h-stash-each_w.\n",
+   "found_by" : "s553t (closed-set tables)",
+   "frequency" : "rare",
+   "frequency_reason" : "each over a stash; `keys %Pkg::` and `for (sort keys %Pkg::)`, the usual spellings, are right",
+   "id" : "7105",
+   "mechanism" : "glob-stash-model",
+   "mechanism_reason" : "a stash is a fresh snapshot at each read, so the iterator has nothing to stand on",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "LOUD (rare): `while (my ($k, $v) = each %Pkg::)` never ends -- each over a symbol table starts again at every call",
+   "triage" : "in",
+   "triage_reason" : "core language, the program hangs"
+}

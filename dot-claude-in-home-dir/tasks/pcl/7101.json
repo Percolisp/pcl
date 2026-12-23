@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-23",
+   "description" : "FILED s553t (2026-12-23, claude-opus-5-6), found by tools/closed-set/; probed perl 5.40.3 vs PCL generation v2-20900 (tree 37a241dd), and vs the unmerged s553e / s553f trees: the same there.\n\n    $SIG{USR1} = \"IGNORE\"; delete $SIG{USR1}; print exists $SIG{USR1} ? \"still\" : \"gone\", \"\\n\";   # perl gone   PCL still\n\nCells: hash-readers h-SIG-delete, h-SIG-delete_l.\n",
+   "found_by" : "s553t (closed-set tables)",
+   "frequency" : "rare",
+   "frequency_reason" : "a program that asks exists / keys of %SIG after a delete; the handler itself is removed",
+   "id" : "7101",
+   "mechanism" : "marker-hashes",
+   "mechanism_reason" : "the delete resets the magic slot instead of removing it",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `delete $SIG{USR1}` keeps the key -- `exists $SIG{USR1}` stays true, also under `delete local`",
+   "triage" : "in",
+   "triage_reason" : "core language (perlvar %SIG), silent"
+}

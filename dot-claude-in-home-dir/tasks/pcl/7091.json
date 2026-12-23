@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-23",
+   "description" : "FILED s553t (2026-12-23, claude-opus-5-6), found by tools/closed-set/; probed perl 5.40.3 vs PCL generation v2-20900 (tree 37a241dd), and vs the unmerged s553e / s553f trees: the same there.\n\n    require Tie::Array; tie my @a, \"Tie::StdArray\"; @a = (1, 2);\n    my @x = (0); push @x, @a; print \"@x\\n\";     # perl 0 1 2   PCL 0\n    my @y = (0, @a);          print \"@y\\n\";     # perl 0 1 2   PCL 0\n\nRIGHT: `my @y = @a`, `f(0, @a)`, `[0, @a]`, `for (0, @a)`, `map { $_ } 0, @a`, `join(\",\", 0, @a)`, and a tied HASH in every list.\nCell: tools/closed-set/hash-readers.pl a-tied_a-l_push.\n",
+   "found_by" : "s553t (closed-set tables)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "copying a Tie::File (or any tied) array into a list is what such a program does; nothing in the spelling is unusual",
+   "id" : "7091",
+   "mechanism" : "tie-dispatch",
+   "mechanism_reason" : "the array builders flatten a vector and take the tied array's empty shell for its elements",
+   "priority" : "high",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: a TIED ARRAY beside other items of a list is dropped when the list fills an array -- `my @y = (0, @tied)`, `push @x, @tied`, `unshift @x, @tied`, `splice(@x, 1, 0, @tied)` add nothing",
+   "triage" : "in",
+   "triage_reason" : "core language (perltie), the elements are lost with no message"
+}
