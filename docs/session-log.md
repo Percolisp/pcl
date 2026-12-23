@@ -21,7 +21,15 @@ sibling" by walking them all, per statement; the test moved to the end of its co
 wrong element on the base (a list as a subscript): the count fixes it.  `\(keys %h)` in scalar context is a SCALAR reference
 now, as in perl.  (3) The first form of the retention repro kept nothing: a dynamic-extent list outside a loop makes no key.
 
-**Bars.**  @@B@@
+**Bars.**  Rebased on `cb3bdd9c` (s553f).  Member 1 alone against that code: 1,773 files, 1,767 byte-identical in emission,
+diagnostics and the lowering's answers, 6 refused on both sides with the same message.  (The first form of this proof passed
+157 files it had not compared: its dumper died on a wide character on both sides, and empty equals empty.  READ THE EXIT
+COLUMN OF AN IDENTITY PROOF.)  The whole batch: corpus-diff 9 of 111 files + 3 of 61 lib files, in the corpus exactly 57 `p-keys` /
+`p-values` -> `p-keys-count`; silent drops 5; ir-conform 337 / 0; ir-host-leak 31; EVERYDAY 116 of 122; the full gate 383
+files / 13,280 rows PASS (its first run failed: a lost executable bit and a canary row that did not name the shared sbcl prefix).
+Before the rebase only: the sweep 18,842 (+0), GATE clean; gate-set scan 638 files, 12 movers, all perl's "Deep recursion"
+warning gone; ROSETTA 626, PWC-A 456, PWC-IN 236 of 242, CPAN-R 110 of 135 (files 362 of 426): the missing programs are
+cold-build timeouts that pass alone.  List::Gen, cold, medians of 3: transpile 20.5 -> 20.0 s CPU, whole first use 41.5 -> 39.9.
 
 **Filed.**  #6950 (the append spellings of an `our`, an element, a boxed lexical), #6951 (a void or tail `keys`).
 
