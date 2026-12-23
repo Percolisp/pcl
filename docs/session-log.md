@@ -2,6 +2,51 @@
 
 Append new entries at the top. One section per session.
 
+## Session s552h (Opus agents, 2026-12-19 and 2026-12-22, launched by the reviewing sessions s552 / s553) -- the head of the Mojolicious walk, the runtime half: a method call loads nothing (#6485), `can` with a qualified name (#334), the next::method family (#6709), a runtime-defined function called through a code ref (#6708); generation v2-21100
+
+**Member 1 (#6485): a method call loads nothing.**  `p-method-call` required the file of any class whose package did
+not exist, so a class the program never loaded answered from a module.  The step is gone, for every method name.
+What perl's interpreter defines at start-up is there from the start: `version`'s methods are self-loading stubs over
+lib/version.pm, `PerlIO::Layer::find` is native and lib/PerlIO/Layer.pm is deleted.  The removal exposed one hidden
+bug, fixed here: `require constant` emitted nothing.  Filed: #6840, #6841, #6842.
+
+**Member 2 (#334): `can` with a qualified name** uses the method call's own splitter, `%p-split-method-name`, and one
+search order, `%p-qualified-search-order`.
+
+**Member 3 (#6709): next::method, next::can, maybe::next::method** are perl's mro.pm in Perl (lib/mro.pm `_nextcan`),
+walking `caller`.  A `Sub::Util::set_subname`d anonymous sub is the running method only if it is a call frame, and a
+miss picks the WRONG method silently.  So the compiler gives a frame to every anonymous sub whose body can reach
+next::method in a spelling it can see.  The last rule added is the reviewing session's rule-12 ruling: any call
+through a code reference.  A sub that compiles perl at run time is cloned, and the clone is now the frame.
+One shape is left and listed: #6845.  Finding: perl's own "No next::method" die names ITS mro.pm, not the caller.
+
+**Member 4 (#6708): a function the runtime defines, called through a code ref,** gets perl's spread argument list.  The
+fix is at the call (`%p-call-code` in `p-funcall-ref`), not in the 23 lambda lists.  The population was logged over the
+gate, everyday and the walk: 14 distinct functions took the new path, all the runtime's, none misjudged.
+
+
+**What the bars caught.**  With no load at a method call, `use base ...; base->import(...)` did nothing, silently: the
+compiler lowers a `base` / `parent` / `vars` / `constant` line without loading the file, so the call had no sub to reach
+(perl's op/universal.t row 95).  The unit now records those modules (`p-note-lowered-use`), and the first method call that
+names one loads it.
+
+**Bars** (generation v2-20900 -> v2-21100): sweep 18,842 -> 18,842, GATE clean, 5 drops; corpus-diff 17 of 111 files and 7
+of 63 shims differ, every difference one of three (the lowered-use line, a clone that carries the frame, a sub that gains
+one); ir-conform 337 / 0; ir-host-leak 31; EVERYDAY 116 -> 116 of 122; ROSETTA 627 -> 627 of 650; the walk's programs
+01-10 = perl with stand-ins left only for #6706 and #6707; **CPAN-D 49 -> 50 of 94 distributions, files 230 -> 242 of
+372** (14 rows left, 13 re-keyed: #6707 9, #6710, #6848, #5101, ns-source-filters).  A frame for every sub that calls
+through a code reference reaches 1,490 of the closure's 21,718 anonymous subs (was 1,004).  No bench: the tip bench of
+s553 takes it.  Filed: #6840 .. #6849.
+The companion, one file at a time against the base: 16 `mro/*.t` files gain rows by #6709 and ten of them now match perl
+whole (complex_c3, next_goto, next_inanon, next_ineval, next_skip and their utf8 twins); op/method, op/universal, op/sub,
+op/caller, op/ver identical.
+
+**One file tipped over the heap limit, not a regression.**  String-Sections `t/01_parse_lines.t` died "Heap exhausted" while SBCL
+compiled, at run time, the constructor Moo generates for eight typed attributes: one form of 756,414 characters.  Its emission is
+identical on base and tree and the live peaks are 618-659 MB (base) and 545 MB (tree) of 1,024; a first run passes on the base and
+fails on the tree 3 times of 4, and with one BEGIN line in front of the test the base dies 3 times of 5 and the tree never.  The
+collector's phase decides.  Keyed #6760, with a cheaper lever than lifted chunks: each attribute's check is emitted four times.
+
 ## Session s553t (Opus 5.6 agent, 2026-12-23) -- the closed-set tables as a standing instrument; no compiler or runtime file touched
 
 **Built.**  Five new tables (places, hash-readers, list-items, decl-sites, proto-args) beside builtins, overload and local; a batched mode in
