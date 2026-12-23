@@ -124,11 +124,11 @@ P
 
 # #6974 = #6996 (s553i): core Attribute::Handlers installs its MODIFY_*_
 # ATTRIBUTES by pushing itself onto @UNIVERSAL::ISA, which `can` (what the
-# attribute protocol asks) did not search: on the base a73a4de95 both programs
-# die "Invalid CODE attribute: ATTR(CODE)".
-compare_lines('#6974 Attribute::Handlers: ATTR(CODE), its data and phases, an inherited handler', <<'P');
+# attribute protocol asks) did not search: on the base a73a4de95 the program
+# dies "Invalid CODE attribute: ATTR(CODE)".
+compare_lines(<<'P', "#6974 Attribute::Handlers");
 package Tc; use Attribute::Handlers;
-sub Tst : ATTR(CODE) { my ($pkg, $sym, $ref, $attr, $data, $phase) = @_; main::row($attr, $pkg, *{$sym}{NAME}, ref $ref, ref $data ? "@$data" : $data \/\/ 'undef', $phase) }
+sub Tst : ATTR(CODE) { my ($pkg, $sym, $ref, $attr, $data, $phase) = @_; main::row("Tst " . *{$sym}{NAME}, $pkg, ref $ref, ref $data ? "@$data" : $data // 'undef', $phase) }
 sub Beg : ATTR(CODE,BEGIN) { main::row($_[3], $_[0], $_[5]) }
 sub Ini : ATTR(CODE,INIT) { main::row($_[3], $_[0], $_[5]) }
 sub Any : ATTR { main::row($_[3], $_[0], ref $_[2]) }
@@ -138,7 +138,7 @@ sub f : Tst(3, 4) { 1 } sub t : Tst(some text) { 7 }
 sub g : Beg { 2 } sub h : Ini { 3 } sub j : Any { 5 }
 package main;
 row('run', Kid::t(), Kid::j());
-row('unknown', eval 'package Kid; sub k : Nope { 1 } 1' ? 'lived' : $@ =~ \/Invalid CODE attribute: Nope\/ ? 'dies-right' : "other: $@");
+row('unknown', eval 'package Kid; sub k : Nope { 1 } 1' ? 'lived' : $@ =~ /Invalid CODE attribute: Nope/ ? 'dies-right' : "other: $@");
 P
 
 done_testing;

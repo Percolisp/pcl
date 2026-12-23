@@ -963,15 +963,15 @@ single byte `\xFF` under the pragma, where PCL keeps the un-pragma'd
 `\x{FFFD}`; `chr(300)` is `chr(44)` there); Text::CSV_PP's `quote_binary`
 regex under `use bytes` (Text-CSV `50_utf8.t` 71, `70_rt.t` 450).
 
-**`bytes::length` — the pragma's CALLABLE half — DOES work** (task #1698, s473t5d).
+**The pragma's CALLABLE half — `bytes::length`, `substr`, `ord`, `chr`, `index`,
+`rindex` — DOES work** (tasks #1698, #6984): the last five are `lib/bytes.pm`,
+loaded by the first call, over the same octets rule.
 `bytes::length($s)` is `utf8::is_utf8($s) ? <utf8 octet count> : length($s)` in
 perl, and PCL's stand-in — "a character above 255 has no octet form, so measure
 as UTF-8; otherwise the string IS its octets" — agrees with perl on every
 naturally-occurring string (thirteen shapes probed, plus a number and undef).
 The one divergence is the same missing flag this section is about: a string
 ARTIFICIALLY upgraded with `utf8::upgrade` (`"\xa3\xff"` → perl 4, PCL 2).
-`bytes::substr`/`chr`/`ord`/`index`/`rindex` are absent and occur nowhere in
-perl's `t/`, `perl-tests/`, `lib/` or `cpan-tests/`.
 
 <a id="ns-above-10ffff"></a>
 ### Code points above U+10FFFF (perl's extended UTF-8)

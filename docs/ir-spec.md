@@ -2766,7 +2766,11 @@ malformed string).  A write through a substr WINDOW (a foreach alias, a sub
 argument, `\substr`) of a wide string under the pragma DIES (rule 12: the
 window re-anchors by characters).
 Every other operator under the pragma keeps its character meaning
-(not-supported.md ns-use-bytes).  Outside the region the emission is the
+(not-supported.md ns-use-bytes).  The CALLABLE functions `bytes::substr` /
+`ord` / `chr` / `index` / `rindex` (s553i, #6984) are `lib/bytes.pm` over the
+same rule: the `use bytes` line loads nothing, a self-loading stub requires the
+file on the first call (`%pcl-def-ext-stub`, whatever %INC notes); `chr` takes
+its number modulo 256 (`bytes::chr(300)` is `","`).  Outside the region the emission is the
 unchanged `p-length` / `p-substr`.  Example: `{ use bytes; length("a\x{2022}b") }`
 is 5 and `substr("a\x{2022}b", 1, 2)` is `"\xE2\x80"`; `length undef` stays undef.
 
