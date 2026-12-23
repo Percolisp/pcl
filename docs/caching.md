@@ -558,3 +558,21 @@ uses `eval`, to 0.41 seconds.
 | Text-CSV's `t/16_import.t`, warm (the module cache filled by a first run) | 5.69 s | **0.81 s** | 2026-11-15 | the dist's modules compiled once (#4986): module compile 4.86 -> 0.00 s; the cold run 15.7 -> 16.6 s |
 | Text-CSV's whole test suite, warm (23 files, CPU) | 115.6 s | **25.1 s** | 2026-11-15 | the same; before = `tools/board-timing.pl`'s 2026-11-13 run (95.8 s of it compiling the dist's modules), after = a quiet run (0.0 s of module compile; perl takes 2.3 s) |
 | a program that uses PCL's bundled PPI as a library (`use lib` of `vendor/PPI/lib`, 112 modules), second and third run | 112.4 s, 107.2 s | **0.94 s, 0.91 s** | 2026-11-15 | the program's own `-I` of that directory is kept for the modules' transpiles (#4987), so nothing is rebuilt; the first run 121.7 -> 106.6 s |
+
+## A package under the fasl loader (#7050, s553g)
+
+Text and fasl do not meet a package in the same order.  From the TEXT the
+preamble's `p-defpackage` makes the package, using `:cl` and `:pcl`, and
+`p-declare-sub` then shadows the name of each sub the file defines before
+anything reads it.  From the FASL SBCL reads the symbols of a whole top-level
+component before the component runs; those of a package that does not exist yet
+it keeps in a deferred package object, which `make-package` / `defpackage` then
+hands over as the new package.  So `main::pl-ok` of a script's own `sub ok { }`
+is already there when the package begins to use `:pcl`, which exports `pl-ok`
+for the test shim: a name conflict, on every run from the second on.
+
+`%p-make-package` is the one maker of a Perl package, in both doors and at run
+time: it makes the package using nothing, shadows what it already holds, then
+uses `:cl` and `:pcl`.  What it holds is the program's own by construction: an
+inherited symbol is dumped under its home package.  Example: `sub ok { 1 }
+print ok(), "\n"` prints `1` on every run.  Guard: `Pl/t/script-cache-01.t`.

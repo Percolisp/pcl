@@ -113,6 +113,16 @@ slurpies over a tied @_ -- they moved out of the "not a site" row),
 view arms as `p-flatten-args`), `%p-defelem-box` (a deferred element of an
 array tied later FETCHes), the `p-cast-@` / `p-cast-%` vivify arms, and the
 `local` of a dereferenced tied element (refused, rule 12).
+**A tied ARRAY among the items of a list** (s553g, #7091) was its empty shell in
+every consumer that measures and copies vectors itself.  They now ask the view:
+`p-flatten` (the marker carries the view: `(0, @t)` filling an array), `p-push-impl`,
+`p-unshift`, `p-splice-impl`, `%p-ta-push` (a tied target: PUSH gets the spread
+items, never the marker), `flatten-list-elements` (`(LIST) x N`),
+`%p-snapshot-array-rhs`, `p-aref-deref` (a list slice), `%p-flatten-slice-args`
+and the slice stores of `p-setf` (a tied array as the INDEX list).  Already
+right: `p-flatten-args`, `%p-flatten-arg-values`, the anonymous constructors,
+`p-foreach`, `p-map`, `p-join`, `p-print`.  A new consumer that walks a list's
+vectors calls `%p-tie-views` on it first.
 An entry that only ONE container kind has (an element store, `exists`, `delete`,
 an element box or autovivification through `$r->{k}`, and their `$r->[i]`
 twins) asks `%p-when-tied-kind`: the tie of the OTHER kind is never consulted,

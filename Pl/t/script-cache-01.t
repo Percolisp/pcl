@@ -52,7 +52,7 @@ plan skip_all => "sbcl not found" if !`which sbcl 2>/dev/null`;
 my $core = PCLSbcl::cached_core("$root/cl/pcl-runtime.lisp");
 plan skip_all => "no cached core" if !($core && -f $core);
 
-plan tests => 64;
+plan tests => 68;
 
 my $dir   = tempdir(CLEANUP => 1);   # fixtures
 my $cache = tempdir(CLEANUP => 1);   # the cache these rows write
@@ -473,6 +473,31 @@ EOP
     my $second = run_pcl("'$p3'", cache => $rcache, cd => $d3);
     is($first, $want, 'a required file runs at RUN time on the cache-building run (#2686)');
     is($second, $want, '... and the cached run prints the same');
+}
+
+# ─────────────────────────────────────────────────────────────────────────
+# A SCRIPT'S OWN `sub ok` (a name the runtime exports for the test shim) runs
+# from its fasl as from its text (#7050, s553g): SBCL's fasl loader interns
+# main::pl-ok before the package is made, and the package's use of :pcl died
+# of the name conflict on every run from the fasl.  INVERSE: 8d388332 fails
+# both second-run rows.
+{
+    my $d7 = tempdir(CLEANUP => 1);
+    my $c7 = tempdir(CLEANUP => 1);
+    my @prog = (
+        write_file("$d7/ok.pl", <<'EOP', 1),
+my $n = 0; sub ok { my ($r, $m) = @_; print $r ? "" : "not ", "ok ", ++$n, " - $m\n" }
+sub skip { "s" } sub is { "i" }
+ok(1, "a"); ok(0, "b"); print skip(), is(), "\n";
+EOP
+        write_file("$d7/two.pl", "sub ok { 1 } package Foo; sub ok { 2 } sub fail { 3 }"
+                                 . " package main; print ok(), Foo::ok(), Foo::fail(), \"\\n\";\n", 1));
+    for my $p (@prog) {
+        my $want = `cd '$d7' && perl '$p' 2>&1`;
+        my @got = map { scalar run_pcl("'$p'", cache => $c7, cd => $d7) } 1, 2;
+        is($got[0], $want, 'a script with its own sub ok / is / fail: the run that builds the cache');
+        is($got[1], $want, '... and the run from its fasl (#7050)');
+    }
 }
 
 # ─────────────────────────────────────────────────────────────────────────

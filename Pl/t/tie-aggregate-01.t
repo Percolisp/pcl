@@ -330,6 +330,16 @@ sub _walk { my ($d) = @_; my $t = Scalar::Util::reftype($d) or return "s";
 op("a:blessed-elem-copy", sub { require Scalar::Util; require Tie::Array; my @x; tie @x, 'Tie::StdArray';
   my $o = B3852->new(1); @x = ($o, [2], \"s", $o); my @c = @x;
   join ",", _rt($x[0]), _cp1($x[0]), _cp2($x[0]), _rt($c[0]), (map { _cp1($_) } @x), _walk(\@x) });
+# s553g (#7091): a tied array BESIDE OTHER ITEMS of a list that fills an array
+# (or is pushed, spliced, repeated, or used as an index list) is its elements;
+# it was dropped -- its shell is an empty vector.  Every row fails on 8d388332.
+op("a:list-items", sub { my @x; tie @x, 'LA'; @x = (1, 2); my @y = (0, @x, 9); "@y" });
+op("a:push-src", sub { my @x; tie @x, 'LA'; @x = (1, 2); my @y = (0); push @y, @x, 5; push @y, @x; "@y" });
+op("a:unshift-src", sub { my @x; tie @x, 'LA'; @x = (1, 2); my @y = (0); unshift @y, @x; "@y" });
+op("a:splice-src", sub { my @x; tie @x, 'LA'; @x = (1, 2); my @y = (0, 3); splice(@y, 1, 0, @x); "@y" });
+op("a:repeat-src", sub { my @x; tie @x, 'LA'; @x = (1, 2); my @y = (@x, 0) x 2; "@y" });
+op("a:index-list", sub { my @x; tie @x, 'LA'; @x = (1, 2); my @p = (5, 6, 7); my %h = (1 => "a", 2 => "b"); my @g = @p[@x]; my @k = @h{@x}; @p[@x] = (8, 9); "@g @k @p" });
+op("a:push-tied-tied", sub { my (@x, @z); tie @x, 'LA'; tie @z, 'LA'; @x = (1, 2); my @p = (3, 4); my $n = push @z, @p, @x; "$n @z" });
 PERL
 
 compare_program('hash', $hash_prog);

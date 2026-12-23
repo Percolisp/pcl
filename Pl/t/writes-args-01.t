@@ -49,7 +49,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 15;
+plan tests => 19;
 
 sub transpile {
     my ($code) = @_;
@@ -225,3 +225,35 @@ my @a = ("x");
 w($a[0]);
 print "$a[0]\n";
 }), "W\n", 'an ELEMENT handed to a writing sub is aliased too (defelem, task #131)');
+
+# ------------------------------------- 5. a VIVIFYING dereference is a write
+#
+# #7090 (s553g): `push @{ $_[0] }, 7`, `$_[0]{x} = 7`, a rvalue `$_[0]{k}` even,
+# create the container IN the caller's undefined variable or element.  The scan
+# took a dereference of $_[N] for a read, so the caller's variable stayed undef.
+# Expected text probed under perl 5.40.3.  Rows 1-3 FAIL on 8d388332.
+is(run_cl(q{sub i { push @{ $_[0] }, 7 } sub j { $_[0]{x} = 7 } sub k { $_[0][1] = 8 }
+sub r { my $t = $_[0]{q} } sub l { $_ ->{m} = 1 for @_ } sub n { $_[0]{a}[1]{b}++ } sub h { @{ $_[0] }{qw(a b)} = (1, 2) }
+my ($a, $b, $c, $d, $e, $f, $g); i($a); j($b); k($c); r($d); l($e, $f); n($g); my $z; h($z);
+print join(",", map { ref } $a, $b, $c, $d, $e, $f, $g, $z), " @$a $b->{x} $c->[1] $f->{m} $g->{a}[1]{b} $z->{b}\n";
+}), "ARRAY,HASH,ARRAY,HASH,HASH,HASH,HASH,HASH 7 7 8 1 1 2\n",
+   '#7090 a vivifying dereference of $_[N] vivifies the caller\'s variable');
+
+is(run_cl(q{sub i { push @{ $_[0] }, 7 } sub j { $_[0]{x} = 7 } sub nop { my $v = $_[0]; 1 }
+my (%h, @a, %n); i($h{a}); i($h{a}); j($a[1]); nop($h{zz}); nop($n{q}); our $g; i($g); our %k; j($k{y});
+print "@{$h{a}} $a[1]{x} ", scalar(@a), " ", join("+", sort keys %h), " ", scalar(keys %n), " @$g $k{y}{x}\n";
+sub s1 { $_[0] = [1, 2] } my %m; s1($m{r}); print ref($m{r}), " $m{r}[1]\n";
+}), "7 7 7 2 a 0 7 7\nARRAY 2\n",
+   '#7090 ... and the caller\'s ELEMENT (a sub that only reads creates none); a reference stored through one stays a reference');
+
+is(run_cl(q{sub j { $_[0]{k} = 1 } sub amp { &j } sub gox { goto &j } sub hand { j(@_) } sub O::m { $_[1]{k} = 1 }
+my ($a, $b, $c, $d, $e, $f, $g); my $c1 = sub { $_[0]{k} = 1 }; my $o = bless [], "O"; my %h;
+$c1->($a); &$c1($b); amp($c); gox($d); hand($e); $o->m($f); &j($g); $c1->($h{x}); amp($h{y}); $o->m($h{z});
+print join(",", map { ref } $a, $b, $c, $d, $e, $f, $g, @h{qw(x y z)}), "\n";
+}), join(",", ("HASH") x 10) . "\n",
+   '#7090 ... through every call form: coderef, &$c, &name;, goto &sub, @_ handed on, method');
+
+# The inverse: a dereference that cannot create the CALLER's container (a copy
+# first, a method call, a call of the code) boxes nothing.
+unlike(transpile('sub g { my ($h) = @_; $h->{x} = 1; } sub c { $_[0]->m; $_[0]->(1) } my $v = 1; my $w = $v + 1; g($v); c($w); print $v, $w;'),
+       qr/make-p-box \d|\(p-my \$v/, '#7090 inverse: a copied argument, a method call and a code call stay raw');

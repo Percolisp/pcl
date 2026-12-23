@@ -3920,6 +3920,19 @@ method dispatch, cross-file sub — the runtime's "Cannot modify non-boxed
 value" warning is the backstop there) and deref-element args
 (`f($ref->{k})`).  See `docs/not-supported.md` §`@_` argument aliasing.
 
+**A VIVIFYING dereference of `$_[N]` is a write (normative, s553g, task #7090):**
+in perl `push @{ $_[0] }, 7`, `$_[0]{x} = 7` and even a read `$_[0]{a}{b}` or
+`$_[0]{k}` create the container in the argument itself when it is undefined.  So
+`_sub_writes_args` (through `_deref_vivifies`, one predicate for `$_[N]` and for
+a foreach / map alias of `@_`) counts such a dereference, and the caller's
+variable is boxed; `$_[0]->m`, `$_[0]->(...)` and a copy (`my ($h) = @_`) do not
+count.  The four autovivification primitives (`p-autoviv-gethash`, `-aref-for-hash`
+and their array twins) store the new container THROUGH a live slot box that
+holds undef (a defelem, an argbox), and a reference stored through a magic cell
+stays that reference (`%p-magic-store-value`; `$_[0] = [1,2]` on an absent
+element stored the count 2).  Example: `sub i { push @{ $_[0] }, 7 } my %h;
+i($h{a})` leaves `$h{a}` = `[7]`.  Residue: #7170, #3720.
+
 **An ASSIGNMENT to an element in an argument slot passes the ELEMENT (normative,
 s536d, task #4622):** perl's assignment returns its left side as an lvalue, so
 `f($h{k} = V)` / `f($a[i] .= V)` / `f($r->{k} = V)` -- any assignment operator,

@@ -16,6 +16,15 @@ Append new entries at the top. One section per session.
 
 **Ended on the owner`s word with five batches stopped clean** (s553g = -163 with the tip sweep owed, s553e`s CPAN-D rows, s553r THE ROUND on -162, s553i, s553h) and s553q (the tip bench + the one-hour soak) written, not launched: `briefs-and-rules-for-claude-subagents/s553/resume-after-stop.md`.  NOT DONE: no sweep, no bench and no round on the tip; every cost-flag line of this session is provisional.
 
+## Session s553g (Opus 5.6 agent, 2026-12-23) -- ordinary silent wrongs in no batch: vivification through `$_[N]`, a tied array among list items; a script's own `sub ok` from its fasl; generation v2-21600
+
+**#7090.**  `sub i { push @{ $_[0] }, 7 } my $v; i($v)` left `$v` undefined: the scan that decides whether a callee writes its arguments took a
+dereference of `$_[N]` for a read.  It creates the container in the argument, so it is a write.  Two runtime causes beside it: autovivification
+replaced a live slot box instead of storing through it, and a reference stored through a lazy element cell was unwrapped to a count.
+
+**#7091.**  A tied array is an empty shell with its tie in a side table; ten list consumers measured the shell.
+
+**#7050.**  SBCL's fasl loader puts the program's symbols into the package before the package uses `:pcl`; one maker of packages shadows them.
 ## Session s553c (Opus 5.6 agent, 2026-12-22 .. 23) -- the code generator's small scaling fixes: the block loop (#6720), `keys` counted (#6785), the interpolated append (#6782), SBCL's reoptimize limit (#6593, the free half) and the fasl build's retention (#6762 (i)); generation v2-21550
 
 **Built.**  Five members, in the brief's order.
