@@ -303,3 +303,66 @@ and one dispatcher shaped like `Perl_amagic_call` would carry 311 of the 332 fin
 family is finite and listed -- nine causes, 334 cells, of which the ternary refusal alone is 118
 (ordinary) and the rest rare; port perl's "any target, any position" or list them, with these
 counts.
+
+## s553t: the tables as a standing instrument (2026-12-23)
+
+**Run it:** `tools/closed-set/run-all [--jobs N] [--quick] [--record] [TABLE ...]`.  Eight tables, 9,567 cells perl
+accepts.  It prints the steering line, one line per table (NEW, FIXED, EMPTY ROWS, EMPTY COLUMNS), and exits 1 when a
+cell differs that no line of `causes-<table>.tsv` stands for.  Measured at `--jobs 4` on the shared box: the whole run 9 minutes, `--quick` (a fixed third, 3,192 cells) under 3.  A table that shows 30 differing cells of ONE row is one
+finding, a missing mechanism: that is what the EMPTY line is for.
+
+    CLOSED-SETS: 8,472 of 9,567 cells identical to perl -- the code of MAIN-READY-158, gen v2-21200
+
+| table | the set, x the shapes | cells | identical | EMPTY (at most a fifth identical) |
+|---|---|---|---|---|
+| builtins (A) | every named operator x its operand spellings | 2,829 | 2,667 | row `fileno`, column `{$fh}` as a handle |
+| overload (B) | every overload key x how the class provides it | 1,561 | 1,344 | row `qr`; two copy-constructor columns |
+| local (C) | 71 targets x 18 positions | 1,087 | 801 | eight rows, two columns (below) |
+| places (D) | 21 kinds of scalar place x 59 ways of writing one | 1,228 | 1,070 | row `lvsub`, column `protoref` |
+| hash-readers (E) | 25 hashes and arrays (`%ENV %INC %SIG %+ %-`, a stash, tied, locked) x every operation | 900 | 823 | none |
+| list-items (F) | 27 things that give none, one or many items x 23 places a list stands in | 621 | 566 | none |
+| decl-sites (G) | a `my` in 41 kinds of place x how it is used (read, `\`, closure, element) | 765 | 696 | none |
+| proto-args (H) | 18 prototypes x 52 arguments | 576 | 505 | none |
+
+Set B grew from 777 to 1,561 cells after s543 (s543af, s544a); the figures in the first table of this document are s543's.
+The denominator leaves out what `perl -c` refuses: 16 cells in C, 162 in A, 11 in D, 11 in E, 360 in H (a prototype refuses most
+wrong arguments).
+
+**What the empty and nearly empty rows say.**
+- `lvsub` (0 of 59): a user `:lvalue` sub has no place at all (deferred, `ns-lvalue-subs`).
+- `ternelem`, a ternary of elements (12 of 59): #6973.  On s553f's unmerged tree the same row is 46 of 59; the rest is #7100 and a listed difference.
+  This is the use the instrument is meant for: one number for a fix's reach.
+- column `protoref`, a `\$` prototype (3 of 21), with proto-args' rows `(\$)` and `(\[$@%])`: #6982, #7010.
+- proto-args `(+)`, `(*)`, `(_)`: these characters give no scalar context (#7092).
+- list-items `eval` that dies or is empty (every column but two, four rows): #6920.
+- decl-sites `while` / `until` / `for (;COND;)` conditions: one variable for all rounds (#6970).
+- the stash row (16 of its cells): the snapshot model, `ns-live-stash-hashes`.
+- in C, the spellings `${h{k}}` and `${a[1]}` (#5382), a nested or symbolic item in a `local` list (#5702, #5251, #5764), an element past the end
+  (#5765), and the two positions a used `?:` and a deref block (#5763, #5381).
+- in A, `fileno`'s numbers (#5759, a representation); in B, `qr` is never dispatched (#5762).  Its column `no overload` (0 of 71) was #5790: when s552i merged, the run printed `FIXED #5790 ... 71 -> 2`, and the two were other causes (#5793, #5762).
+
+**New ordinary silent wrongs the tables found:** #7090 (a store that VIVIFIES `$_[0]`, `push @{ $_[0] }, 7`, never reaches the caller's
+undefined variable or element) and #7091 (a tied array beside other items is dropped when the list fills an array).  Twenty rare
+causes: #7092 - #7111.
+
+**The batched mode.**  A cell alone costs a perl start, a `perl -c`, a transpile and a PCL start; almost all of it is the transpile of the shared
+prelude.  So about 50 cells go into one program, with the prelude once; each cell runs in a FORKED child of its own, in its own directory,
+between markers on both streams.  What a pack cannot answer for (a missing marker, a compile that fails, a message that names no cell) is asked
+again in packs of seven and then alone.  Cells about the process itself (`%SIG`, a pid, END, a child process) are `solo` and never packed.
+A clock, a pid and an inode are masked (`digits`).
+
+**The proof.**  Every cell of all eight tables was run both ways and the verdicts compared: 10,127 cells, 25 differed, each explained and
+its cause removed (`local` 0 of 1,103; list-items, decl-sites, proto-args 0 of 2,322).  14 in A: the pack put a package block before the shared
+subs, which changed one emission fact and brought #5400's lost handle back; the pack keeps the standalone order now.  7 in D: a `my` in a batch's
+block sits in a box, the same `my` at file level or in a sub in a raw slot; the cell's body is a sub of its own now, and the difference itself was a bug (#7111).
+3 are values no two runs share (a clock; an address modulo 3; a sine whose digits the s543 mask had eaten): masked, or the mask corrected.  1 in E: an endless
+`each` over a stash (#7105) that met a different fence; it is bounded now.  Table D was then run both ways again, as its cells had changed.
+
+**The generator accident of s543.**  55 of set C's 71 "perl refuses" cells were our own broken program: in the string-`eval` template the
+substitution of the value also hit the marker word `EVALFAIL`.  Fixed; the position is measured: 61 of its 70 cells agree, nine are
+known causes (#5382 #5702 #5251 #5764 #5765 and one refusal perl makes and PCL does not).  The 16 cells still refused are `local %h{"k"}`.  The
+other two generators were read for the same accident: none.  Every other standalone cell of the three old tables is byte-identical
+to s543's: `diff -rq` of the `cells/` directories written by the old and the new generator names only `*p08_streval*` files.
+
+**Keys.**  Every `#N` in a causes file must be an OPEN task and every `NS:` id must be in `docs/not-supported.md`; `run-all` and
+`tools/t/closed-set.t` check it, strictly on main and as advice in a worktree (whose task store is as old as its branch).

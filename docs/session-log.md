@@ -2,6 +2,22 @@
 
 Append new entries at the top. One section per session.
 
+## Session s553t (Opus 5.6 agent, 2026-12-23) -- the closed-set tables as a standing instrument; no compiler or runtime file touched
+
+**Built.**  Five new tables (places, hash-readers, list-items, decl-sites, proto-args) beside builtins, overload and local; a batched mode in
+`tools/closed-set/ClosedSet.pm`; the driver `tools/closed-set/run-all` with `--quick` and `--record`; `tools/t/closed-set.t`; a causes file per table whose
+lines carry the number of cells they stand for.
+
+**The first run**: `CLOSED-SETS: 8,472 of 9,567 cells identical to perl -- the code of MAIN-READY-158 gen v2-21200`.
+
+**What the tables say.**  Of the 1,095 differing cells most sit in a few rows: a user `:lvalue` sub (59 cells), a ternary of elements (47), a `\$` or
+`\[$@%]` prototype slot (58), an eval that gives no item (52), a `my` in a loop condition (44).  Run against s553f's unmerged tree, the ternary row fell from 47 to 13:
+the table measures a fix's reach before the merge.  Two new silent wrongs of ordinary code (#7090, #7091), twenty rare causes (#7092 - #7111).
+
+**The instrument's own faults, found by proving the two modes equal.**  A template that broke 55 of set C's programs (s543); an address mask that
+hid the digits of a fraction (s543); a prelude order that changed one emission fact and with it 14 answers of the handle slot (this batch, fixed; it also
+showed how #5400 can come back in a working program); a `my` in a batch that lived in a box where a sub keeps it raw (which hid #7111).
+
 ## Session s553m (Opus 5.6 agent, 2026-12-23) -- a `mechanism` field on every task, the clusters and their reading; no compiler or runtime file touched
 
 **The classification.**  1,056 open tasks and 377 completed since 2026-11-15 read and given one slug each of a closed vocabulary

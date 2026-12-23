@@ -11,6 +11,15 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s553t (2026-12-23, Opus agent) -- the closed-set tables are a STANDING INSTRUMENT: `tools/closed-set/run-all`, eight tables, 9,567 cells, NEW / FIXED / EMPTY; tools and records only, no generation
+- **THE NUMBER: `CLOSED-SETS: 8,472 of 9,567 cells identical to perl` (the code of MAIN-READY-158, v2-21200)**; the whole run is the round's (9 min at `--jobs 4` on the shared box), `--quick` (a fixed third, every row and column in it, under 3 min) is for the start of a session -> closed-set-reads-s543.md "s553t".
+- **An EMPTY ROW or COLUMN (at most a fifth identical) is ONE finding, a missing mechanism**, never as many as its cells -> the same.
+- **A cause line carries the number of cells it stands for** (4th column): more is NEW and fails the run, fewer is FIXED and leaves by edit citing the batch.
+- **The batched mode gives the per-cell verdict** (all eight tables compared cell by cell): a forked child per cell, a cell about the process itself is `solo`, a lost cell is asked again in packs of seven, then alone -> the same, "The batched mode".
+- **55 of set C's 71 "perl refuses" cells were the generator's own broken program** (s543's string-`eval` template); fixed, 61 of the position's 70 cells agree -> the same.
+- **The s543 address mask also ate the digits of a FRACTION** (12 digits or more), so two different results of sin or cos compared equal; fixed, two cells moved, both the ruled address difference.
+- **New ordinary silent wrongs**: #7090 (a store that vivifies `$_[N]` never reaches the caller), #7091 (a tied array beside other items is lost when a list fills an array); twenty rare causes #7092 - #7111.
+
 ## s553m (2026-12-23, Opus agent) -- a `mechanism` on every task: which piece of PCL keeps producing bugs; tools, records and the task store only
 - **THE VOCABULARY IS CLOSED: 40 mechanisms + 8 classes that are not bugs** (accepted by the reviewing session); a task gets ONE slug, the root, never the symptom; a new slug needs three tasks and an entry -> docs/task-mechanisms.md.
 - **THE TABLE IS COMPUTED: `tools/task-triage.pl --mechanisms`** (`--list mechanism:SLUG`, `mechanism:none`); the s553 reading of it, with why each large cluster keeps producing bugs -> docs/mechanism-clusters-s553.md.
