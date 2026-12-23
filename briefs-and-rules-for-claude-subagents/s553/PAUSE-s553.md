@@ -441,3 +441,12 @@
   only; unconfined base peaks 618-659 MB, tree 545 MB, the constructor's Lisp identical: the confined
   comparison is running; about an hour of mro companion files left); s553f (bars queued on `cf3adcae`;
   rebases on my word); s553c (leg `m1` since 00:07); s553t (resumed after an early stop); s553p (the study).
+
+## 04:52, 2026-12-23 -- -158, the tables, the study, a fifth batch
+
+- **MAIN-READY-158 = s552i** (`b671757e`, v2-21200; records `cf304361`): merge gate 383 files / 13,238 rows PASS, Rosetta 627, everyday 116; CI green.  Its worktree is archived.
+- **s553t MERGED** (no number; tools, baselines, docs): `tools/closed-set/run-all`, eight tables, `CLOSED-SETS: 8,472 of 9,567`; calendar rows `closed-sets-quick` / `closed-sets-whole` are live; tasks #7090-#7111 (two ORDINARY silent: #7090 #7091).  It caught a doc of s553f that claimed more than its tree did (#7111): s553f FIXED it on its tree (`ef5fc00c`) and re-runs its bars.
+- **s553p MERGED** (the #6760 design study, `docs/one-form-design-s553.md`): `p-chain`; batch 0 = the one-copy comma (#6883; cures the CPAN-D constructors, #6642's rows); EIGHT decisions for the owner (its section 9), reported to the owner, NOT ANSWERED -- no code-generator batch starts before the owner's word.  My recommendation given: yes to decision 5 (the comma first).  #7050 (ordinary, loud) #7051 (rare) filed by it.
+- **s553g LAUNCHED** (`a99a442ea451026ec`, brief `s553/s553g-prompt.md`, v2-21600, tasks 7170-7189): #7090, #7091, #6848 (NOT before s552h is on main: I message it the sha), #7050.  LAST in the train.
+- **THE TRAIN at 04:52**: s552h (`38348814`, v2-21250, rebased over -158; leg A running, then the nine CPAN-D rows, then its full gate) -> -159; s553e (rebased; post-rebase leg running, then CPAN-D on the rebased tree + one full gate); s553f (`ef5fc00c`, un-rebased, bars re-running after the #7111 fix); s553c (`92b7b6d2`, legs running).  Main has moved by docs / tools only since -158 (`8d388332`): a member's rebase over it is trivial.
+- **OWED BY ME, unchanged**: after the train ONE full sweep + ir-conform on the tip; THE ROUND (the calendar's grace ends at s554); the exclusive window (tip bench base `51f0cc23`, s553a's full-hour soak with the route); the task sweep (95 open tasks carry `duplicate_of`; 62 of them key baseline rows -- re-key AFTER the train, the unkeyed ones can close any time); a batch for the ordinary LOUD causes (#6972 #6974/#6996 #6984 #6995 #6977/#6997 #6998 #6999 #7000 #7001 #6860) when a slot frees.
