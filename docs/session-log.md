@@ -2,6 +2,29 @@
 
 Append new entries at the top. One section per session.
 
+## Session s553c (Opus 5.6 agent, 2026-12-22 .. 23) -- the code generator's small scaling fixes: the block loop (#6720), `keys` counted (#6785), the interpolated append (#6782), SBCL's reoptimize limit (#6593, the free half) and the fasl build's retention (#6762 (i)); generation v2-21550
+
+**Built.**  Five members, in the brief's order.
+
+- **#6720**: `_lower_block` is a loop.  1,000 / 2,000 / 4,000 / 8,000 statements: `stmts-our` 2.41 / 4.41 / 9.13 / 20.00 s (k 1.03),
+  71 / 90 / 128 / 202 MB (k 1.03); assign, sub, print, hash and loop the same (k <= 1.06 in both).  Before: k 1.8 in memory, 740 MB
+  at 3,000.  Recursion depth: state.t 148 -> 30 (the deepest of the corpus and lib), infnan.t 199 -> 24, pack.t 227 -> 23.
+- **#6785**: `p-keys-count`.  A count after each insert: 80,000 took 23.5 s; now 800,000 take 0.23 s (perl 0.58).
+- **#6782**: `append_rest` takes the string.  200,000 appends: 26.6 s -> 0.01 s; `"$s, $_"` 118 s -> 0.04 s.
+- **#6593, the free half**: `*reoptimize-limit*` 1.  `counter-literal` 200: 11.2 -> 0.7-1.5 s, k still about 2.2.
+- **#6762 (i)**: `subs-bodies` 200 compiles in 9.8 s at 174 MB (before: the 1 GB heap exhausted).  Peak RSS of a first use:
+  ExtUtils::MM_Unix 738 -> 301 MB, Math::BigFloat 528 -> 238, Math::BigInt 280 -> 178.  First run of a Moo script 44.1 -> 35.7 s
+  wall, of 400 subs 36.9 -> 32.8 s (medians of 3, a loaded box: a direction, not a rate).
+
+**Findings on the way.**  (1) After the loop, `stmts-our` was still k 1.42: `_literal_list_decl_pairs` asked for "the last
+sibling" by walking them all, per statement; the test moved to the end of its conditions.  (2) `[10..20]->[keys %h]` read the
+wrong element on the base (a list as a subscript): the count fixes it.  `\(keys %h)` in scalar context is a SCALAR reference
+now, as in perl.  (3) The first form of the retention repro kept nothing: a dynamic-extent list outside a loop makes no key.
+
+**Bars.**  @@B@@
+
+**Filed.**  #6950 (the append spellings of an `our`, an element, a boxed lexical), #6951 (a void or tail `keys`).
+
 ## Session s553f (Opus 5.6 agent, 2026-12-22) -- six ordinary silent wrongs of the two fresh samples; generation v2-21500
 
 **Fixed.**  #6970 (a `while`-condition `my` kept by a reference), #6973 = #6991 with #6689 (a ternary as an assignment target),
