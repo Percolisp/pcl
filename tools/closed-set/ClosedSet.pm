@@ -87,7 +87,7 @@ sub tree_ids {
 # DIR/cells/ and an index DIR/cells.tsv (id, set, name, shape, flags, pack
 # key).  FLAGS (comma separated): `solo` (the cell needs a file of its own: a
 # phase block, an imported override -- never packed), `digits` (its answer is
-# a clock, a process id or an inode: every run of digits is masked before the
+# a clock, a process id or an inode: every number is masked before the
 # two outputs are compared), `rc01` (only zero / nonzero of the exit status is
 # compared: perl's status of an uncaught die is errno noise).
 #
@@ -195,7 +195,7 @@ sub classify {
   return ('REFUSES', 'PERL-REFUSES') if $r{check_rc} != 0;
   my $fl = $r{flags} // {};
   if ($fl->{rc01})   { $_ = $_ ? 1 : 0 for @r{qw(perl_rc pcl_rc)} }
-  if ($fl->{digits}) { s/\d+/N/g for @r{qw(perl_out pcl_out)} }
+  if ($fl->{digits}) { s/\d+(?:\.\d+)*/N/g for @r{qw(perl_out pcl_out)} }
   my $pk = $r{perl_rc} == 0 ? "RUNS" : "DIES-$r{perl_rc}";
   my $same_out = mask($r{perl_out}) eq mask($r{pcl_out}) && $r{perl_rc} == $r{pcl_rc};
   my $e = $r{pcl_err};
@@ -356,6 +356,7 @@ sub batch_text {
 # message for the next form) goes to the next cell.
 sub batch_split {
   my ($s) = @_;
+  $s = "" if !defined $s;
   my %r;
   while ($s =~ /\G(.*?)\001B (\S+)\n(.*?)\n\001E \2 (\d+)\n/gcs) {
     $r{$2} = [$1 . $3, ($4 & 127) ? 128 + ($4 & 127) : ($4 >> 8)];
@@ -491,6 +492,13 @@ sub run_batched {
     $row{ $t->{dir} }{ (split /\t/, $_)[5] =~ s/\n//r } = $_ for split /^/, $text;
     return if $t->{do} ne 'batch';
     my @lost = grep { !$row{ $t->{dir} }{ $_->{id} } } @{ $t->{cells} };
+    # the cells of a lost batch are asked again in SMALL batches; what a small
+    # one loses is run alone
+    if (@lost > 7 && @{ $t->{cells} } > 7) {
+      my @again;
+      while (my @p = splice(@lost, 0, 7)) { push @again, { %$t, cells => \@p, n => $n++ }; $st{batches}++ }
+      return @again;
+    }
     push @{ $st{fallback} }, map { $_->{id} } @lost;
     return map { { do => 'alone', dir => $t->{dir}, cells => [$_] } } @lost;
   });

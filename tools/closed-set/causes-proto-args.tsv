@@ -1,0 +1,10 @@
+# causes-proto-args.tsv -- the cause of each differing cell of tools/closed-set/proto-args.pl (batch s553t, tree 37a241dd).
+# KEY <TAB> FIELD=REGEX[;FIELD=REGEX] <TAB> class <TAB> CELLS ; the FIRST matching line wins; CELLS = how many
+# differing cells the line stands for (more = NEW, fewer = FIXED in run-all).  Keys: an open task (#N), NS:<id>
+# (docs/not-supported.md), DECIDED:<topic>.  Edited by hand, row by row, citing the batch.
+#7010	name=^\(\\\[	PROTO	20
+#6982	name=^\(\\\$\)$	PROTO	9
+#7093	name=^\(\+\)$;pclclass=^DROP$	PROTO	11
+#6975	name=^\(\+\)$;shape=^paren-(array|arrref|hash|hashref|myarray)$	PROTO	5
+#7094	name=^\(\*\)$;shape=^paren-glob$	PROTO	1
+#7092	name=^\([_*+]\)$	PROTO	25

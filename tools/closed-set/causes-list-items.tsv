@@ -1,0 +1,7 @@
+# causes-list-items.tsv -- the cause of each differing cell of tools/closed-set/list-items.pl (batch s553t, tree 37a241dd).
+# KEY <TAB> FIELD=REGEX[;FIELD=REGEX] <TAB> class <TAB> CELLS ; the FIRST matching line wins; CELLS = how many
+# differing cells the line stands for (more = NEW, fewer = FIXED in run-all).  Keys: an open task (#N), NS:<id>
+# (docs/not-supported.md), DECIDED:<topic>.  Edited by hand, row by row, citing the batch.
+#6920	name=^evals?_(die|die_i|empty)$	EVAL	52
+#5706	name=^sort$;shape=^(scalar|dor)$	CONTEXT	2
+#7104	name=^hash$;shape=^subscr$	CONTEXT	1

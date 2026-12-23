@@ -1,37 +1,26 @@
 # causes-overload.tsv -- the cause of each differing cell of set B (overload.pl report RUN THIS OUT).
-# KEY <TAB> FIELD=REGEX[;FIELD=REGEX] <TAB> class ; the FIRST matching line wins.
+# KEY <TAB> FIELD=REGEX[;FIELD=REGEX] <TAB> class <TAB> CELLS (how many differing cells the line stands for, s553t) ; the FIRST matching line wins.
 # Reduced by s543ad on tree 25acbf98 (= MAIN-READY-122, code 12128893).  perl's rule for every row is ONE
 # function, gv.c Perl_amagic_call (the method lookup, its autogeneration switches, the not_found croak and
 # the copy-constructor step); the class names the part of it the cell exercises.
-DECIDED:ref-address	shape=^none-1$	NOTFINDING
+DECIDED:ref-address	shape=^none-1$	NOTFINDING	37
 # s543af: `no overload KEY' is compiled to nothing (#5790) whatever the key; a `*{}' cell whose class has NO `*{}'
 # handler is a glob dereference of a non-glob reference, which perl refuses (#5793).
-#5790	shape=^noov$	NOOV
-#5793	name=^\*\{\}$;shape=^(conv-[01U]|nm|inh-fb0|inh-fb1|inh-nm|inh-ovr0|inh-ovr1|none-U|src-[01U])$	GLOBREF
-#5762	name=^(qr|<>|\$\{\}|\*\{\})$	NODISPATCH
-#5762	name=^(&\.=|\|\.=|\^\.=)$;shape=^copy$	NODISPATCH
+#5790	shape=^noov$	NOOV	71
+#5793	name=^\*\{\}$;shape=^(conv-[01U]|nm|inh-fb0|inh-fb1|inh-nm|inh-ovr0|inh-ovr1|none-U|src-[01U])$	GLOBREF	9
+#5762	name=^(qr|<>|\$\{\}|\*\{\})$	NODISPATCH	19
 # s543af: ++ / -- with fallback 1 and nothing to autogenerate now work on the reference ADDRESS and drop the
 # class (perl sv_inc on a reference, #961 fixed); the cells differ only in the address value (PCL counter ids).
-DECIDED:ref-address	name=^(\+\+|--)$;shape=^(conv-1|inh-fb1|inh-ovr1)$	NOTFINDING
-#961	shape=^conv-1$	NATIVE
-#5761	name=^(neg|abs)$;shape=^src-[U1]$	AUTOGEN
-#5761	name=^!$;shape=^nm$	AUTOGEN
-NS:ns-overload-copy-constructor	name=^(\+\+|--)$;shape=^(copy|pre|own-L|nocopy|nm)$	COPY
-NS:ns-overload-copy-constructor	name=^(\+=|-=|\*=|/=|%=|\*\*=|<<=|>>=|x=|\.=|&=|\|=|\^=|&\.=|\|\.=|\^\.=)$;shape=^(own-L|nm)$	COPY
-#1001	name=^(\+=|-=|\*=|/=|%=|\*\*=|<<=|>>=|x=|\.=|&=|\|=|\^=|&\.=|\|\.=|\^\.=|\+\+|--)$;shape=^src-[U1]$	ASSIGN
-#960	name=^(\+=|-=|\*=|/=|%=|\*\*=|<<=|>>=|x=|\.=|&=|\|=|\^=|&\.=|\|\.=|\^\.=)$;shape=^own-RR$	REFUSAL
-#960	shape=^(none-U|conv-U|conv-0|src-0)$	REFUSAL
+DECIDED:ref-address	name=^(\+\+|--)$;shape=^(conv-1|inh-fb1|inh-ovr1)$	NOTFINDING	6
+NS:ns-overload-copy-constructor	name=^(\+\+|--)$;shape=^(copy|pre|own-L|nocopy|nm)$	COPY	10
+NS:ns-overload-copy-constructor	name=^(\+=|-=|\*=|/=|%=|\*\*=|<<=|>>=|x=|\.=|&=|\|=|\^=|&\.=|\|\.=|\^\.=)$;shape=^(own-L|nm)$	COPY	30
 # s543af: the WIDENED axes (inheritance, two fallbacks, a chain, `no overload'), measured on the base 8c6e3f0e.
-#961	name=^(\+\+|--|~\.)$;shape=^(inh-fb1|inh-ovr1)$	NATIVE
-NS:ns-overload-copy-constructor	name=^(\+=|-=|\*=|/=|%=|\*\*=|<<=|>>=|x=|\.=|&=|\|=|\^=|&\.=|\|\.=|\^\.=|\+\+|--)$;shape=^(inh-own|inh-nm|chain)$	COPY
-#5761	name=^!$;shape=^inh-nm$	AUTOGEN
-#5791	name=^(x|x=)$;shape=^fb-(LR|RL)$	ORDER
-#5792	name=^-X$;shape=^chain$	FTEST
-#960	shape=^(inh-fb0|inh-ovr0|fb-LR|fb-RL)$	REFUSAL
+NS:ns-overload-copy-constructor	name=^(\+=|-=|\*=|/=|%=|\*\*=|<<=|>>=|x=|\.=|&=|\|=|\^=|&\.=|\|\.=|\^\.=|\+\+|--)$;shape=^(inh-own|inh-nm|chain)$	COPY	52
+#5791	name=^(x|x=)$;shape=^fb-(LR|RL)$	ORDER	4
 # s544a (2026-12-01): #1006 CLOSED -- its cells are the LISTED difference (docs/not-supported.md ns-overload-copy-constructor,
 # the USER 2026-12-01), keyed above by the not-supported id.  The PLAIN-SCALAR object kind (sc-*): perl copies it ITSELF
 # before a mutator and so does PCL now; what still differs is listed -- an object held ONCE copied (sc-copy1: one extra
 # `=` call), `fallback => 0` (sc-fb0: perl dies `Operation "="`, PCL mutates in place), and a statement-level `++` /
 # `--` handler called in scalar context where perl gives void (the other ++ / -- sc cells, the `+=` of sc-via).
-NS:ns-overload-copy-constructor	shape=^sc-(copy1|fb0)$	COPY
-NS:ns-overload-copy-constructor	name=^(\+\+|--)$;shape=^sc-(own1|own2|copy2|fb1|via)$	CONTEXT
+NS:ns-overload-copy-constructor	shape=^sc-(copy1|fb0)$	COPY	36
+NS:ns-overload-copy-constructor	name=^(\+\+|--)$;shape=^sc-(own1|own2|copy2|fb1|via)$	CONTEXT	10

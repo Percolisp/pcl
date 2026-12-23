@@ -1,0 +1,11 @@
+# causes-decl-sites.tsv -- the cause of each differing cell of tools/closed-set/decl-sites.pl (batch s553t, tree 37a241dd).
+# KEY <TAB> FIELD=REGEX[;FIELD=REGEX] <TAB> class <TAB> CELLS ; the FIRST matching line wins; CELLS = how many
+# differing cells the line stands for (more = NEW, fewer = FIXED in run-all).  Keys: an open task (#N), NS:<id>
+# (docs/not-supported.md), DECIDED:<topic>.  Edited by hand, row by row, citing the batch.
+NS:ns-cfor-init-my-hash	name=^cinit$;shape=^m-	DECL	4
+#7107	name=^t_(begin|end)$;shape=^if_mod-	PHASE	6
+#6992	name=^t_(begin|end)$	PHASE	4
+#7109	name=^(begin|end|init)$;shape=^op-	PHASE	6
+#6992	name=^(begin|end|init)$;shape=^l-clos$	PHASE	3
+#7108	name=^modif$;shape=^op-	DECL	2
+#6970	name=^(while|until|whileand|whiledef|ccond)$	FRESH	44

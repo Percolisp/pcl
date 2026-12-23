@@ -1,0 +1,22 @@
+# causes-places.tsv -- the cause of each differing cell of tools/closed-set/places.pl (batch s553t, tree 37a241dd).
+# KEY <TAB> FIELD=REGEX[;FIELD=REGEX] <TAB> class <TAB> CELLS ; the FIRST matching line wins; CELLS = how many
+# differing cells the line stands for (more = NEW, fewer = FIXED in run-all).  Keys: an open task (#N), NS:<id>
+# (docs/not-supported.md), DECIDED:<topic>.  Edited by hand, row by row, citing the batch.
+# a user :lvalue sub is deferred (docs/not-supported.md): the whole row
+NS:ns-lvalue-subs	name=^lvsub$	PLACE	59
+#6982	shape=^protoref$	PROTO	15
+# what s553f leaves of a ternary of elements, then the rest of the row
+#7100	name=^ternelem$;shape=^(local|viv_elem|read|sysread|tie|open|opendir|pipe|sysopen)$	PLACE	9
+#6973	name=^ternelem$	PLACE	37
+NS:ns-args-aliasing	name=^(refelem|refhelem)$;shape=^(argwrite|methwrite)$	ALIAS	4
+#7090	name=^arg$;shape=^viv_elem$	ALIAS	1
+#1206	name=^slice$;shape=^chain$	CONTEXT	1
+#7097	shape=^chomp_as$	PLACE	3
+#7096	name=^(substr|vec)$;shape=^local$	LOCAL	2
+#7095	name=^(substr|vec)$	PLACE	11
+#7098	name=^(nested|mysite)$;shape=^(chop|trans)$	RUNTIME	4
+#7099	name=^slice$;shape=^tie$	TIE	1
+# perl dies, PCL goes on
+#5813	name=^(mysite|myinit)$;shape=^opendir$	REFUSAL	2
+#2103	name=^slice$;shape=^viv_push$	REFUSAL	1
+#2103	name=^myinit$;shape=^viv_elem$	REFUSAL	1
