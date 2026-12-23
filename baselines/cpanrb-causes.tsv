@@ -9,6 +9,9 @@
 # never enter this repository (baselines/cpanrb-corpus.tsv holds names and digests).  A note is one line written by
 # hand -- never a pasted stderr line: PCL's complaints quote the program.
 #
+# s552i (2026-12-23; the two rows keyed #6706 re-run one-file confined, base 7f6cc555 vs the batch, v2-21200): the refusal is
+# gone, both files reach their next cause: MOVED 2 to UNREDUCED #6372 (Template-Alloy 10_tt_includes, 30_velocity).
+#
 # COLUMNS (TAB-separated): the Rosetta cause table's five.
 #   area/Name/t/file  cpanrb/<Name>/t/<file>.t, the name in baselines/cpanrb-corpus.tsv
 #   verdict           DIFF | RC | TIMEOUT, as tools/everyday-smoke.pl decides it
@@ -131,11 +134,11 @@ cpanrb/Sub-SmartMatch/t/basic.t	DIFF	2	NOT-SUPPORTED	NS:ns-given-when -- [listed
 
 cpanrb/Template-Alloy/t/01_coverage.t	DIFF	8	EXHAUSTED	UNREDUCED #6372 -- [open-key; loud] the compile of one big sub of the template parser exhausts the heap
 
-cpanrb/Template-Alloy/t/10_tt_includes.t	DIFF	6	DROPPED	#6706 -- [open-key; loud] `my $c = local $v->{k} = $v->{k} || []` is refused; in flight: s552i
+cpanrb/Template-Alloy/t/10_tt_includes.t	DIFF	6	EXHAUSTED	UNREDUCED #6372 -- [open-key; loud] the compile of one big sub of the template parser exhausts the heap (it was behind #6706, fixed s552i; the base exhausts it too on `require Template::Alloy::Velocity`)
 
 cpanrb/Template-Alloy/t/11_tt_input_output.t	DIFF	5	EXHAUSTED	UNREDUCED #6372 -- [open-key; loud] the compile of one big sub of the template parser exhausts the heap
 
-cpanrb/Template-Alloy/t/30_velocity.t	DIFF	5	DROPPED	#6706 -- [open-key; loud] `my $c = local $v->{k} = $v->{k} || []` is refused; in flight: s552i
+cpanrb/Template-Alloy/t/30_velocity.t	DIFF	5	EXHAUSTED	UNREDUCED #6372 -- [open-key; loud] the compile of one big sub of the template parser exhausts the heap (it was behind #6706, fixed s552i; the base exhausts it too on `require Template::Alloy::Velocity`)
 
 cpanrb/Text-Levenshtein/t/24-ignore-diacritics.t	DIFF	2	MODULE-MISSING	NS:ns-xs -- [listed; tidy] core Unicode::Collate is XS
 
