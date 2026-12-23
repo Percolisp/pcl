@@ -19,6 +19,8 @@ hooks are in the tracked [`.claude/`](../.claude/) directory, as usual.)
 
 ## Reading it without Claude Code
 
+A new task carries `mechanism`, a slug of `docs/task-mechanisms.md`; when none fits, `unclear` with the reason, never a new slug without the reviewing session (`tools/task-triage.pl --mechanisms` prints the clusters).
+
 A task is plain JSON with `id`, `subject`, `description`, `status`:
 
 ```sh

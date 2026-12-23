@@ -58,7 +58,8 @@ ends with that session.  The threshold is not raised: how long the project may g
 |---|---|---|
 | `round-*`, `sample-*` | 4 merges | the round's rule, "after every 3-4 merges" (DECIDED s519, s523); that the worked samples go with it is the practice of s550 and s551r |
 | `merge-*` | 1 merge | the merge gate records both (s550) |
-| `fresh-draw-*` | 2 sessions | DECIDED s553: one fresh draw per worked kind per two sessions |
+| `fresh-draw-cpanr` `-cpand` `-cpanx` | 2 sessions | DECIDED s553: one fresh draw per worked kind per two sessions |
+| `fresh-draw-scripts` `-input` | 6 sessions | the reviewing session, s553 (2026-12-23), settling the batch's question: the two script kinds stand at 96-97 % with a thin tail (`docs/method-review-s550.md`: where a kind stops), and five kinds at two sessions each would ask for two or three draws a session while the instruments batch takes ONE sample; a wider recipe (#6881) comes before their next draw |
 | `method-review` | 3 sessions | the owner, s545: every two or three |
 | `closed-sets-*`, `mechanism-read` | 1 session, 4 merges | the owner's ruling and the briefs of s553 |
 | `ppi-upstream`, `ci-read`, `worktree-cleanup` | 1 session | the memory notes the rows name |
