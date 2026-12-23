@@ -92,6 +92,16 @@
 # All nine have the SAME first error, which -158 has too: RE-KEYED to #6850 (the parent package's facts hold the constant).  WebService-AcousticBrainz timed
 # out in that cold run; run again warm (13 s) it is the DIFF at row 5 it was.
 #
+# s553e (2026-12-23, closed s554 2026-12-24; THE WHOLE CPAN-D RUN, bounded, confined, --jobs 1, on a warmed cache, on 1e5cc943
+# (MAIN-READY-160), v2-21400, scratch/s553e/cpandall.log in the s553e worktree, `CPAN-D: 56 of 94 distributions, files 257 of
+# 372`; BEFORE 50 / 242; NEW 3, FIXED 3, MOVED 0).  Beside the rows -160 itself took out or re-keyed, by edit: 2 LEFT -- #6485 1
+# (Future-Mojo promisify: identical in the run and twice alone), #6630 1 (Fondation 04-priority, a TIME row: identical in the
+# run, 40 s, and twice alone); 1 BACK -- #4886 (Test-CheckDeps 10-basics, DIFF 15 in the run and twice alone; its row was lost
+# in -160's rebase, not a regression).  Mooish-Base base.t was identical in the run and alone and KEEPS its row: #6710 is a
+# first-run difference and its own reproducer still dies on the first run (s554).  The run's two other NEW rows were TIMEOUTs
+# at the 60 s limit while the files' modules were built for the first time, each identical to perl twice alone (Fondation
+# 01-load 41 and 46 s, String-Sections 000-report-versions-tiny 18 and 10 s): no row.
+#
 # area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause
 cpand/Algorithm-CheckDigits/t/plugina.t	DIFF	1	LOUD	#6628 -- the plug-in package imported the sub CheckDigits, and Algorithm::CheckDigits->plug_in compiles as that sub's call
 cpand/Algorithm-CheckDigits/t/pluginb.t	DIFF	1	NOT-SUPPORTED	NS:ns-indirect-object-scalar -- the module builds its plug-ins by new with a scalar class name
@@ -125,7 +135,6 @@ cpand/Exporter-Handy/t/02-export.t	DIFF	1	LOUD	#6629 -- Exporter::Extensible cal
 cpand/File-ChangeNotify/t/all.t	DIFF	2	EXHAUSTED	#6642 -- the first watcher object compiles the Moo constructor (9 type-checked attributes, union types) and SBCL exhausts its heap in COMPILE (past #6624, s553e)
 cpand/File-ChangeNotify/t/excluded-dirs.t	DIFF	1	EXHAUSTED	#6642 -- the first watcher object compiles the Moo constructor (9 type-checked attributes, union types) and SBCL exhausts its heap in COMPILE (past #6624, s553e)
 cpand/File-ChangeNotify/t/instantiate-twice.t	DIFF	1	EXHAUSTED	#6642 -- the first watcher object compiles the Moo constructor (9 type-checked attributes, union types) and SBCL exhausts its heap in COMPILE (past #6624, s553e)
-cpand/Future-Mojo/t/promisify.t	DIFF	1	LOUD	#6485 -- `Mojo::Reactor::EV->can("new")` loads the module, Mojo::IOLoop picks the EV reactor and the load ends in a reload refusal (past #6627, s553e)
 cpand/Getopt-Euclid/t/00.load.t	TIMEOUT	-	TIMEOUT	#6630 -- the first load of Perl::Tidy::Formatter (48,605 lines) takes 654 s to transpile, past the test's time limit; the module cache never fills
 cpand/Getopt-Euclid/t/any_array.t	TIMEOUT	-	TIMEOUT	#6630 -- the first load of Perl::Tidy::Formatter (48,605 lines) takes 654 s to transpile, past the test's time limit; the module cache never fills
 cpand/Getopt-Euclid/t/bundle.t	TIMEOUT	-	TIMEOUT	#6630 -- the first load of Perl::Tidy::Formatter (48,605 lines) takes 654 s to transpile, past the test's time limit; the module cache never fills
@@ -152,7 +161,6 @@ cpand/Mojo-DB-Results-Role-Struct/t/struct.t	DIFF	1	LOUD	NS:ns-class-syntax -- S
 cpand/Mojo-OBS-Client/t/00-load.t	DIFF	2	LOUD	NS:ns-source-filters -- Net::Protocol::OBSRemote says `use Filter::signatures`, a source filter over Filter::Util::Call (XS)
 cpand/Mojolicious-Plugin-Authorization/t/01-functional.t	DIFF	2	LOUD	#6850 -- `Mojo::IOLoop::TLS->can_tls` (Mojo/IOLoop/Server.pm line 77) calls the constant TLS: the unit also uses Mojo::IOLoop, whose facts record it: Undefined subroutine &Mojo::IOLoop::TLS
 cpand/Mojolicious-Plugin-Fondation-SessionStore/t/01-plugin.t	DIFF	1	LOUD	#6848 -- `use Mojo::Base ..., -signatures` is not seen as enabling signatures, so `sub new ($class, %args)` binds %args to a raw list and SUPER::new(%args) gets one ARRAY: "store_dir is required"
-cpand/Mojolicious-Plugin-Fondation/t/04-priority.t	TIMEOUT	-	TIMEOUT	#6630 -- identical to perl alone on the warmed cache; past the 60 s limit in the whole run and alone on a loaded box: the distribution`s own modules are first-run compiles for every test file (10c)
 cpand/Mojolicious-Plugin-Fondation/t/06-controllers.t	DIFF	13	LOUD	#6850 -- `Mojo::IOLoop::TLS->can_tls` (Mojo/IOLoop/Server.pm line 77) calls the constant TLS: the unit also uses Mojo::IOLoop, whose facts record it: Undefined subroutine &Mojo::IOLoop::TLS
 cpand/Mojolicious-Plugin-Fondation/t/08-static.t	DIFF	16	LOUD	#6850 -- `Mojo::IOLoop::TLS->can_tls` (Mojo/IOLoop/Server.pm line 77) calls the constant TLS: the unit also uses Mojo::IOLoop, whose facts record it: Undefined subroutine &Mojo::IOLoop::TLS
 cpand/Mojolicious-Plugin-Fondation/t/11-denied-condition.t	DIFF	1	LOUD	#6850 -- `Mojo::IOLoop::TLS->can_tls` (Mojo/IOLoop/Server.pm line 77) calls the constant TLS: the unit also uses Mojo::IOLoop, whose facts record it: Undefined subroutine &Mojo::IOLoop::TLS
@@ -184,6 +192,7 @@ cpand/Test-Auto/t/Test_Auto_Parser.t	DIFF	1	EXHAUSTED	#6642 -- the first object 
 cpand/Test-Auto/t/Test_Auto_Plugin.t	DIFF	1	EXHAUSTED	#6642 -- the first object construction compiles the Moo constructor (14 type-checked attributes, a string-eval'd named sub) and SBCL exhausts its heap
 cpand/Test-Auto/t/Test_Auto_Subtests.t	DIFF	1	EXHAUSTED	#6642 -- the first object construction compiles the Moo constructor (14 type-checked attributes, a string-eval'd named sub) and SBCL exhausts its heap
 cpand/Test-Auto/t/Test_Auto_Types.t	DIFF	1	EXHAUSTED	#6642 -- the first object construction compiles the Moo constructor (14 type-checked attributes, a string-eval'd named sub) and SBCL exhausts its heap
+cpand/Test-CheckDeps/t/10-basics.t	DIFF	15	LOUD	#4886 -- PCL's Test::Builder has no todo_start (past #6623, s553e)
 cpand/Translate-Fluent/t/00-load.t	DIFF	1	LOUD	NS:ns-regex-recursion -- Regexp::Grammars' named-rule recursion (?&NAME) in the module's grammar
 cpand/Translate-Fluent/t/20-base-methods.t	DIFF	1	LOUD	NS:ns-regex-recursion -- Regexp::Grammars' named-rule recursion (?&NAME) in the module's grammar
 cpand/Translate-Fluent/t/40-parse-file.t	DIFF	1	LOUD	NS:ns-regex-recursion -- Regexp::Grammars' named-rule recursion (?&NAME) in the module's grammar
