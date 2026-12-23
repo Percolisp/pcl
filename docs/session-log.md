@@ -16,6 +16,11 @@ lexical `my $n; inc($n)` under a `\$` prototype was wrong too, not only an eleme
 **Listed, rare:** ns-cfor-cond-my, ns-ternary-elem-alias, ns-env-values-copy, a compound `local` on an operand that cannot be
 named twice (loud).  **Filed:** #7030 (`... for { %h }`).
 
+**After the rebase onto s553e.**  The closed-set tables: places 1,125 of 1,228, proto-args 534 of 576, decl-sites 734 of 765, no NEW cell; the
+rows of #6970 #6973 #6982 #6992 #6994 #7010 #7111 left the causes files.  `hash-readers` showed 32 cells it had counted as identical by
+accident: its own reader `sub pa (\@)` died on `@-` / `%+` (#6982), where perl dies on the WRITE; PCL lets the write through, before and
+after (#2103).  CPAN-X: 7 of the 11 files keyed here pass; 3 wait for #2054, 1 for #860, which DateTime`s own day arithmetic needs.
+
 ## Session s553e (Opus agent, claude-opus-5-6, 2026-12-22) -- the next head of the CPAN-D census and the newest ordinary silent wrong; generation v2-21400
 
 **#6920** a dying `eval` in list context left an undef where perl leaves nothing: every error arm of the block and

@@ -6978,7 +6978,8 @@ right.  Rare.
 ## A `my` in the CONDITION of a C-style `for` is one variable for all rounds (s553f, listed)
 
 `for (; my $x = shift @q; ) { push @o, \$x }` keeps a fresh `$x` per round in
-perl; PCL's references all see the last value.  The same loop written as
+perl; PCL's references all see the last value, and `for (; my $v .= nx(); )` adds to
+the value of the round before (so it may never end).  The same loop written as
 `while (my $x = shift @q)` is right (#6970), and the INIT section's `my` is one
 variable in both.  Found by a probe beside #6970; differs on the base too; rare.
 

@@ -4,13 +4,12 @@
 # (docs/not-supported.md), DECIDED:<topic>.  Edited by hand, row by row, citing the batch.
 # a user :lvalue sub is deferred (docs/not-supported.md): the whole row
 NS:ns-lvalue-subs	name=^lvsub$	PLACE	59
-#6982	shape=^protoref$	PROTO	17
 # what s553f leaves of a ternary of elements, then the rest of the row
 #7100	name=^ternelem$;shape=^(local|viv_elem|read|sysread|tie|open|opendir|pipe|sysopen)$	PLACE	9
-#6973	name=^ternelem$	PLACE	37
+# (#6973 fixed by s553f; the four aliasing lists are the listed rest)
+NS:ns-ternary-elem-alias	name=^ternelem$;shape=^(foreach|foreach_s|map|grep)$	PLACE	4
 NS:ns-args-aliasing	name=^(refelem|refhelem)$;shape=^(argwrite|methwrite)$	ALIAS	4
 #7090	name=^arg$;shape=^viv_elem$	ALIAS	1
-#7111	name=^ternary$;shape=^(foreach|foreach_s|map|grep|methwrite)$	ALIAS	5
 #1206	name=^slice$;shape=^chain$	CONTEXT	1
 #7097	shape=^chomp_as$	PLACE	3
 #7096	name=^(substr|vec)$;shape=^local$	LOCAL	2

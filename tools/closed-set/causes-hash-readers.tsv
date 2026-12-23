@@ -10,12 +10,11 @@ NS:ns-live-stash-hashes	name=^stash$	STASH	14
 #6995	name=^(ENV|INC)$;shape=^h-delete_[sv]$	MARKER	4
 #7102	name=^(ENV|INC)$;shape=^h-return_s$	MARKER	2
 #7102	name=^INC$;shape=^h-(incr|slice|values_w)$	MARKER	3
-#6994	name=^(ENV|INC)$	MARKER	11
+NS:ns-env-values-copy	name=^ENV$;shape=^h-values_w$	MARKER	1
 # a write to %+ %- @+ @- or to a locked hash: perl dies, PCL goes on
-#2103	name=^(plus|minus|plus_a|minus_a|locked)$;shape=^[ah]-(delete_[sv]|clear|undef)$	REFUSAL	11
-# the row's own reader is a sub with a \% (\@) prototype given a magic container
-#6982	name=^(plus|minus)$;shape=^h-(local|local_m|proto)$	PROTO	6
-#6982	name=^args$	PROTO	8
-#672	name=^minus$	RUNTIME	3
+# the write cells of @- @+ %- %+ and `local @-`: hidden until s553f, whose #6982 repaired the cells' own reader (`sub pa (\@)`)
+#2103	name=^(plus|minus|plus_a|minus_a|locked)$;shape=^[ah]-(assign|assign_n|clear|delete|delete_l|delete_[sv]|incr|local_e|merge|push|shift|slice_as|splice|store|undef|unshift|values_w)$	REFUSAL	41
+#2103	name=^(plus_a|minus_a)$;shape=^a-local$	REFUSAL	2
+#672	name=^minus$	RUNTIME	5
 #7103	name=^(ref|postref)$;shape=^h-assign_n$	CONTEXT	2
 #7091	name=^tied_a$;shape=^a-l_push$	TIE	1
