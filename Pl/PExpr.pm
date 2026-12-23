@@ -317,6 +317,23 @@ sub _cast_run_start {
   return $s;
 }
 
+# THE METHOD-NAME OPERAND at index $k, right after an arrow, when it is a
+# SCALAR: perly.y's `scalar` rule, `$` applied to a name, to another such
+# scalar or to a block -- `$name`, `$$name`, `$$$name`, `${ EXPR }`.  Returns
+# the index of its last element, or undef when no such operand starts there
+# (a word, a subscript, `$*`, `@[...]`).  The chain walker and the arrow
+# reduction both ask it (#6977).
+sub _dynamic_method_end {
+  my ($self, $e, $k) = @_;
+  my $s = $k;
+  $k++ while ref($e->[$k]) eq 'PPI::Token::Cast' && $e->[$k]->content eq '$';
+  my $r = ref($e->[$k]);
+  return $k if ($r eq 'PPI::Token::Symbol' || $r eq 'PPI::Token::Magic')
+            && $e->[$k]->content =~ /^\$/;
+  return $k if $r eq 'PPI::Structure::Block' && $k > $s;
+  return undef;
+}
+
 # True when every cast in @$e[$from .. $to] is a scalar deref '$'.  An inner
 # non-'$' cast is not a deref level (there is no slice-of-a-slice), so a run
 # that fails this keeps the pre-#305 single-cast handling rather than being
@@ -1431,49 +1448,25 @@ sub parse {
         splice @$e, $cast_s, $i - $cast_s + 1;
         $i = $cast_s;  # recheck from the node for a following subscript
         next;
-      } elsif (!$self->is_internal_node_type($nxt)
-               && $nxt->content() =~ /^\$/
-               && $nxt_2 && $self->is_internal_node_type($nxt_2)
-               && $nxt_2->{type} eq 'tree_val') {
-        # Case 1B: X->$foo(...)
+      } elsif (defined(my $name_end = $self->_dynamic_method_end($e, $i + 1))) {
+        # Case 1B: X->$name(...), X->$$name(...), X->${ EXPR }(...) -- a method
+        # whose name (or code reference) is the value of a scalar, with an
+        # optional argument list (already a tree_val node).  e.g. Moo::Object's
+        # $self->${\(...)}(@_), Sub::Exporter's $class->$$generator(...).
         my ($pre_id, $cast_s) = $self->_arrow_invocant($e, $i);   # #1620
-        my $meth_id= $self->parse([$nxt]); # Variable name with method
-        my $pars_id= $nxt_2->{id};
-        my $params = $self->get_node_children($pars_id);
-
-        # Create a node 'methodcall', add X, variable ref and params
-        my($node, $id) = $self->make_node_insert('methodcall');
-        $self->add_child_to_node($id, $pre_id);  # Object
-        $self->add_child_to_node($id, $meth_id); # Method (name in $variable)
-        for my $kid_id (@$params) {
-          $self->add_child_to_node($id, $kid_id);
-        }
-
-        _reduce_pre($e, \$i, $node, 3, $cast_s);
-
-        next;
-      } elsif (ref($nxt) eq 'PPI::Token::Cast'
-               && $nxt->content() eq '$'
-               && ref($nxt_2) eq 'PPI::Structure::Block') {
-        # Case 1E: X->${ EXPR }(...) — method whose name (or coderef) is the
-        # scalar deref of EXPR.  e.g. Moo::Object's $self->${\(...)}(@_).
-        # Build the ${ EXPR } deref node as a (computed/dynamic) method, with
-        # optional trailing argument list (already a tree_val node).
-        my ($pre_id, $cast_s) = $self->_arrow_invocant($e, $i);   # #1620
-        my $meth_id = $self->parse([$nxt, $nxt_2]);  # ${ EXPR } scalar deref
+        my $meth_id = $self->parse([ @$e[$i + 1 .. $name_end] ]);
         my ($node, $id) = $self->make_node_insert('methodcall');
         $self->add_child_to_node($id, $pre_id);   # Object
         $self->add_child_to_node($id, $meth_id);  # Method (computed)
-        my $count  = 3;  # remove ->, Cast, Block
-        my $params = $e->[$i+3];
+        my $last   = $name_end;
+        my $params = $e->[$last + 1];
         if ($params && $self->is_internal_node_type($params)
             && $params->{type} eq 'tree_val') {
-          for my $kid_id (@{ $self->get_node_children($params->{id}) }) {
-            $self->add_child_to_node($id, $kid_id);
-          }
-          $count++;  # also consume the params node
+          $self->add_child_to_node($id, $_)
+            for @{ $self->get_node_children($params->{id}) };
+          $last++;  # also consume the params node
         }
-        _reduce_pre($e, \$i, $node, $count, $cast_s);
+        _reduce_pre($e, \$i, $node, $last - $i + 1, $cast_s);
         next;
       } elsif ($self->is_word($nxt)) {
         # Case 1C: X->method (no parentheses)
@@ -1533,21 +1526,6 @@ sub parse {
         $self->add_child_flattening($id, $ix_id, 'progn');
         # Remove ->, Cast(@/%), and the subscript
         _reduce_pre($e, \$i, $node, 3, $cast_s);
-        next;
-      } elsif (!$self->is_internal_node_type($nxt)
-               && $nxt->content() =~ /^\$/) {
-        # Case 1D: X->$foo (variable method name, no parentheses)
-        # Method call with method name in a variable, no arguments
-        # e.g., $obj->$method or $_[0]->$probe
-        my ($pre_id, $cast_s) = $self->_arrow_invocant($e, $i);   # #1620
-        my $meth_id = $self->parse([$nxt]);  # Variable containing method name
-
-        my($node, $id) = $self->make_node_insert('methodcall');
-        $self->add_child_to_node($id, $pre_id);  # Object
-        $self->add_child_to_node($id, $meth_id); # Method (name in $variable)
-
-        _reduce_pre($e, \$i, $node, 2, $cast_s);  # Remove -> and $variable
-
         next;
       } else {
         my $fn = eval { $self->parser->filename } // '(unknown)';
@@ -1874,8 +1852,16 @@ sub parse {
     # its own right operand is already a single reduced term by now — so it grabs
     # exactly one term, matching Perl ('$x = not 5' => '$x = (not 5)', while
     # 'not $a == $b' still parses as 'not ($a == $b)' since '==' reduced earlier).
-    if ($hi_ix + 1 < scalar(@$e)) {
-      my $rn      = $e->[$hi_ix + 1];
+    # A ternary's ELSE arm starts a term the same way (#6999: `C ? A : not B`
+    # -- the `:` is a marker, so the slot after it belongs to the `?`).
+    my $not_ix = $hi_ix + 1;
+    if ($op_info->{no} == 3
+        && ($self->is_token_operator($e->[$not_ix]) // '') ne 'not') {
+      my $colon = $self->find_matching_colon($e, $hi_ix + 1);
+      $not_ix = $colon + 1 if defined $colon;
+    }
+    if ($not_ix < scalar(@$e)) {
+      my $rn      = $e->[$not_ix];
       my $rn_str  = $self->is_token_operator($rn) // '';
       my $rn_info = $self->op_info($rn);
       if ($rn_str eq 'not' && defined $rn_info && $rn_info->{prec} < $hi_prio) {
@@ -1887,7 +1873,7 @@ sub parse {
         # `not`'s operand is everything up to the next operator at least as
         # loose as `not` itself (and/or/xor); collapse that run into ONE term
         # first, so `not` reduces over it.
-        my $s   = $hi_ix + 2;
+        my $s   = $not_ix + 1;
         my $end = $s;
         # A ternary's `:` ends the operand too, unless a `?` opened inside
         # it: `$c ? not 0 : 5` is `$c ? (not 0) : 5` (#3850, YAML::PP's
@@ -1909,7 +1895,7 @@ sub parse {
           my $id_operand = $self->parse([ @$e[$s .. $end] ]);
           splice @$e, $s, $end - $s + 1, $self->make_subtree_item($id_operand);
         }
-        $hi_ix++;
+        $hi_ix    = $not_ix;
         $op       = $rn;
         $op_info  = $rn_info;
         $op_name  = $rn_str;
@@ -2348,6 +2334,8 @@ sub _extend_postfix_chain {
              || ref($after) eq 'PPI::Token::Symbol'
              || ref($after) eq 'PPI::Token::Magic') {
       $end += 2;                                    # -> method (name)
+    } elsif (defined(my $name_end = $self->_dynamic_method_end($e, $end + 2))) {
+      $end = $name_end;                             # -> $$name / ${ EXPR } (W7)
     } elsif ($self->is_internal_node_type($after)
              && ($after->{type} // '') eq 'funcall') {
       $end += 2;                                    # -> <funcall> (method + args, W1)
@@ -2355,11 +2343,6 @@ sub _extend_postfix_chain {
              || ($self->is_internal_node_type($after)
                  && ($after->{type} // '') eq 'tree_val')) {
       $end += 2;                                    # -> ( args )  coderef call (W2)
-    } elsif (ref($after) eq 'PPI::Token::Cast'
-             && $after->content() eq '$'
-             && $end + 3 < $n
-             && ref($e->[$end + 3]) eq 'PPI::Structure::Block') {
-      $end += 3;                                    # -> ${ EXPR }  computed method (W7)
     } elsif (ref($after) eq 'PPI::Token::Cast'
              && $after->content() eq '$#*') {
       $end += 2;                                    # -> $#*  (W3)
@@ -2490,12 +2473,9 @@ sub _term_extent {
         && (ref($args) eq 'PPI::Structure::List'
             || ($self->is_internal_node_type($args)
                 && ($args->{type} // '') eq 'tree_val'))
-        && ($self->is_arrow_op($e->[$next - 1])
-            # -> ${ EXPR } ( args ): the name step is Cast+Block (W7)
-            || ($next >= 2
-                && ref($e->[$next]) eq 'PPI::Structure::Block'
-                && ref($e->[$next - 1]) eq 'PPI::Token::Cast'
-                && $self->is_arrow_op($e->[$next - 2])))) {
+        # The name step starts at the arrow: a plain name, or the cast run of
+        # -> $$name / -> ${ EXPR } (W7).
+        && $self->is_arrow_op($e->[$self->_cast_run_start($e, $next) - 1])) {
       $end = $next + 1;                # -> method ( args )
       next;
     }
