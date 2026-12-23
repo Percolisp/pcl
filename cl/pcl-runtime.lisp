@@ -5264,6 +5264,18 @@
         (if (p-box-is-ref value) value inner)
         inner)))
 
+(defun %p-magic-store-value (value)
+  "VALUE as a STORE method or a magic cell's setter receives it: a plain atom
+   as itself, a REFERENCE as a fresh scalar copy of its box.  Unboxed, a
+   reference is the bare aggregate, which the setter's own scalar store then
+   counts: `$_[0] = [1,2]' on an absent element stored 2 (#7090)."
+  (let ((raw (if (p-box-p value) (unbox value) value)))
+    (if (and (p-box-p value)
+             (not (or (null raw) (numberp raw) (stringp raw)
+                      (eq raw *p-undef*))))
+        (let ((c (make-p-box nil))) (box-set c value) c)
+        raw)))
+
 (defun box-set (box value)
   "Set box value, invalidating caches. Pre-caches if already typed.
    If value is a box containing a primitive, unbox it (Perl copy semantics).
@@ -5320,13 +5332,8 @@
       ;; Unboxing a reference handed STORE the bare referent, so
       ;; `$tied = [1]` stored a non-reference and every later FETCH read
       ;; ref() = '' (#3672, s523b; Scalar-List-Utils getmagic-once.t).
-      (let* ((raw (if (p-box-p value) (unbox value) value))
-             (plain (if (and (p-box-p value)
-                             (not (or (null raw) (numberp raw) (stringp raw)
-                                      (eq raw *p-undef*))))
-                        (let ((c (make-p-box nil))) (box-set c value) c)
-                        raw)))
-        (return-from box-set (%p-tie-store box current value plain))))
+      (return-from box-set
+        (%p-tie-store box current value (%p-magic-store-value value))))
     (when (p-magic-cell-p current)
       ;; `$x = $x` is perl's sv_setsv(sv, sv): a no-op before any magic or the
       ;; read-only check — `for my $x (7) { $x = $x }` lives (probed; closure.t
@@ -5343,9 +5350,9 @@
                      ;; keep a BLESSED box intact so the setter's stringification
                      ;; sees its "" overload (substr.t: assigning an overloaded
                      ;; object to a substr lvalue must call the overload)
-                     (if (and (p-box-p value) (not (p-box-class value)))
-                         (unbox value)
-                         value))))))
+                     (if (and (p-box-p value) (p-box-class value))
+                         value
+                         (%p-magic-store-value value)))))))
   (let ((old-val (p-box-value box))  ; pre-assignment value, for the class-clear rule below
         (v (if (p-box-p value)
                (let ((inner (p-box-value value)))
@@ -8396,28 +8403,20 @@
 
 (defun flatten-list-elements (val)
   "Flatten a value into a list of elements for list repeat.
-   Nested arrays/vectors are flattened one level deep."
-  (cond
-    ;; Adjustable vector (Perl @array) - flatten its contents
-    ((and (vectorp val) (not (stringp val)) (adjustable-array-p val))
-     (loop for elem across (%p-tie-view-of val)
-           append (if (and (vectorp elem) (not (stringp elem)))
-                      (coerce elem 'list)
-                      (list elem))))
-    ;; Regular vector (created by (vector ...)) - flatten its contents
-    ((and (vectorp val) (not (stringp val)))
-     (loop for elem across val
-           append (if (and (vectorp elem) (not (stringp elem)))
-                      (coerce elem 'list)
-                      (list elem))))
-    ;; List - flatten nested vectors
-    ((listp val)
-     (loop for elem in val
-           append (if (and (vectorp elem) (not (stringp elem)))
-                      (coerce elem 'list)
-                      (list elem))))
-    ;; Single value - wrap in list
-    (t (list val))))
+   Nested arrays/vectors are flattened one level deep; a tied array is its
+   view at either level (#7091)."
+  (flet ((spread (elem)
+           (if (and (vectorp elem) (not (stringp elem)))
+               (coerce (%p-tie-view-of elem) 'list)
+               (list elem))))
+    (cond
+      ;; A Perl @array or a (vector ...) list
+      ((and (vectorp val) (not (stringp val)))
+       (loop for elem across (%p-tie-view-of val) append (spread elem)))
+      ((listp val)
+       (loop for elem in val append (spread elem)))
+      ;; Single value - wrap in list
+      (t (list val)))))
 
 (defun p-list-x (list-val count)
   "Perl list repetition operator (x) for parenthesized expressions.
@@ -11472,7 +11471,9 @@ per element."
    Unlike %p-flatten-list this preserves nil (deleted-element markers)
    and does NOT unbox scalars — the existing add-items loop in p-array-=
    handles those steps.  Nested adjustable vectors are also snapshotted
-   recursively so that e.g. @a = (1, @a, 2) works correctly."
+   recursively so that e.g. @a = (1, @a, 2) works correctly.  A tied array
+   nested in SRC is its view, never its empty shell (#7091)."
+  (setf src (%p-tie-view-of src))
   (cond
     ;; Adjustable vector: copy element-by-element, recursing into nested ones.
     ;; The length is known, so the fill pointer starts AT it and each slot is
@@ -13510,7 +13511,7 @@ per element."
                        `(;; Flatten indices (handle range operator returning
                          ;; vector or list)
                          (let ((,indices (let ((idx-list nil))
-                                           (dolist (idx (list ,@indices-exprs)
+                                           (dolist (idx (%p-tie-views (list ,@indices-exprs)) ; #7091
                                                     (nreverse idx-list))
                                              (cond
                                                ((listp idx)
@@ -13551,7 +13552,7 @@ per element."
                        ;; CONSTANT keys — `@h{qw(a b)} = …`, the idiom (#1203)
                        (%p-unrolled-slice-stores 'p-gethash hash consts src-vec)
                        `((let ((,keys (let ((key-list nil))
-                                        (dolist (k (list ,@keys-exprs)
+                                        (dolist (k (%p-tie-views (list ,@keys-exprs)) ; #7091
                                                  (nreverse key-list))
                                           (cond
                                             ((listp k)
@@ -16557,7 +16558,8 @@ per element."
       ;; a built-in's empty list (a failed `lstat` answers NIL in list context).
       ((and (vectorp idx) (not (stringp idx)))
        (if (or (null arr)
-               (and (vectorp arr) (not (stringp arr)) (zerop (length arr))))
+               (and (vectorp arr) (not (stringp arr)) (zerop (length arr))
+                    (not (%p-tied arr))))        ; a tied one is a shell (#7091)
            (make-array 0 :adjustable t :fill-pointer 0)
            (p-aslice arr idx)))
       ;; $scalarref->[0] on the READ path: perl's fatal, and the same arm the
@@ -17636,8 +17638,9 @@ create the key on a read-only call, which perl does not.
 
 (defun p-flatten (arr)
   "Mark an array for flattening in push/unshift.
-   Called at code-gen time for @array arguments."
-  (make-p-flatten-marker :array (unbox arr)))
+   Called at code-gen time for @array arguments.  A tied array: its view
+   (#7091: the marker carried the empty shell)."
+  (make-p-flatten-marker :array (%p-tie-view-of (unbox arr))))
 
 (defun %p-push-stores-anything-p (items)
   "True when pushing ITEMS would actually store at least one element.
@@ -17683,7 +17686,7 @@ create the key on a read-only call, which perl does not.
   (unless (and (vectorp arr) (not (stringp arr)) (array-has-fill-pointer-p arr))
     (return-from p-push-impl (%p-push-cold arr items)))
   (%p-when-tied (r arr) (return-from p-push-impl (%p-ta-push r items)))
-  (dolist (item items)
+  (dolist (item (%p-tie-views items))         ; tied: its view (#7091)
     ;; a PEEK, never unbox: the store reads a tied or magic item ONCE (#4664,
     ;; p-unshift's #1814 rule) -- an unbox here FETCHed it a second time.
     (let ((val (if (p-box-p item) (p-box-value item) item)))
@@ -17767,7 +17770,7 @@ which is one of #1140's escape spellings (probed)."
   (%p-check-array-writable arr)
   ;; Expand into a flat array of properly-boxed elements (preserving bless class)
   (let ((flat-arr (make-array 8 :adjustable t :fill-pointer 0)))
-    (dolist (item items)
+    (dolist (item (%p-tie-views items))       ; tied: its view (#7091)
       ;; a PEEK, never unbox: the store reads a tied or magic item ONCE (#1814)
       (let ((val (if (p-box-p item) (p-box-value item) item)))
         (cond
@@ -17849,7 +17852,7 @@ which is one of #1140's escape spellings (probed)."
       (return-from p-splice-impl (%p-splice-result removed)))
     ;; Flatten replacement items (arrays get flattened in Perl)
     (let ((flat-rep (make-array 8 :adjustable t :fill-pointer 0)))
-      (dolist (r replacements)
+      (dolist (r (%p-tie-views replacements)) ; tied: its view (#7091)
         ;; a PEEK, never unbox: the store reads a tied or magic item ONCE (#1814)
         (let ((v (if (p-box-p r) (p-box-value r) r)))
           ;; Only spread raw (unboxed) vectors; a p-box holding a vector is an array-ref scalar
@@ -18211,6 +18214,10 @@ which is one of #1140's escape spellings (probed)."
       (let ((val (unbox (%p-deref-overload stored "%{}"))))   ; #4305
         (cond
           ((hash-table-p val) val)
+          ;; an undef slot BOX may be someone's live alias (@_, a foreach
+          ;; variable): the new reference is stored THROUGH it (#7090)
+          ((and (p-box-p stored) (or (null val) (eq val *p-undef*)))
+           (p-ensure-hashref stored))
           ((or (not found) (null val) (eq val *p-undef*))
            ;; Autovivify: create new hash, store it as a hash REFERENCE
            ;; (make-p-box) — a hash element that holds a nested hash holds a
@@ -18233,6 +18240,10 @@ which is one of #1140's escape spellings (probed)."
       (let ((val (unbox (%p-deref-overload stored "@{}"))))   ; #4305
         (cond
           ((and (vectorp val) (not (stringp val))) val)
+          ;; an undef slot BOX may be someone's live alias (@_, a foreach
+          ;; variable): the new reference is stored THROUGH it (#7090)
+          ((and (p-box-p stored) (or (null val) (eq val *p-undef*)))
+           (p-ensure-arrayref stored))
           ((or (not found) (null val) (eq val *p-undef*))
            ;; Autovivify: create new array, store it as an array REFERENCE.
            (let ((new-arr (make-array 0 :adjustable t :fill-pointer 0)))
@@ -18268,6 +18279,9 @@ which is one of #1140's escape spellings (probed)."
            (val (unbox stored)))
       (cond
         ((hash-table-p val) val)
+        ;; through a live slot box, as p-autoviv-gethash does (#7090)
+        ((and (p-box-p stored) (or (null val) (eq val *p-undef*)))
+         (p-ensure-hashref stored))
         ((or (null val) (eq val *p-undef*))
          ;; Autovivify: create new hash, store it as a hash REFERENCE.
          (let ((new-hash (make-hash-table :test 'equal)))
@@ -18299,6 +18313,9 @@ which is one of #1140's escape spellings (probed)."
            (val (unbox stored)))
       (cond
         ((and (vectorp val) (not (stringp val))) val)
+        ;; through a live slot box, as p-autoviv-gethash does (#7090)
+        ((and (p-box-p stored) (or (null val) (eq val *p-undef*)))
+         (p-ensure-arrayref stored))
         ((or (null val) (eq val *p-undef*))
          ;; Autovivify: create new array, store it as an array REFERENCE.
          (let ((new-arr (make-array 0 :adjustable t :fill-pointer 0)))
@@ -18482,7 +18499,8 @@ which is one of #1140's escape spellings (probed)."
 ;;;     because perl evaluates the index list onto the stack before deleting.
 (declaim (inline %p-flatten-slice-args))
 (defun %p-flatten-slice-args (args)
-  (let ((one (and (null (cdr args)) (car args))))
+  (let* ((args (%p-tie-views args))           ; a tied index list (#7091)
+         (one (and (null (cdr args)) (car args))))
     (if (and (vectorp one) (not (stringp one)))
         (let ((d (%p-vec-data one)))
           (if d
@@ -43087,7 +43105,11 @@ would consume, so it dies naming the stream (rule 12)."
    statement's, e.g. `is(push(@t, 4), 3)` runs under void) -- so one extra
    FETCHSIZE in void context is a known, named difference
    (docs/tie-aggregates.md)."
-  (let ((flat (%p-tie-copy-values (%p-flatten-list items))))
+  (let ((flat (%p-tie-copy-values
+               (%p-flatten-list
+                (mapcar (lambda (i)           ; `push @tied, @a' (p-flatten)
+                          (if (p-flatten-marker-p i) (p-flatten-marker-array i) i))
+                        items)))))
     (apply #'%p-tie-call rec (if front "UNSHIFT" "PUSH") flat)
     (%p-ta-size rec)))
 

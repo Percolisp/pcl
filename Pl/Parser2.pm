@@ -15741,9 +15741,57 @@ sub _arg_owner_word {
 
 my $ASSIGN_OP_RE = qr/^(?:=|\*\*=|\|\|=|&&=|\/\/=|x=|<<=|>>=|[-+.*\/%|&^]=)$/;
 
+# Builtins that VIVIFY the undefined reference they dereference:
+# `push @{ $_[0] }, 7`, `keys %{ $_[0] }`, `exists ${ $_[0] }{k}`.
+my %DEREF_VIVIFY_FN = map { $_ => 1 } qw(
+  push unshift shift pop splice keys values each exists delete map grep);
+
+# Does the code around a scalar DEREFERENCE it so that perl vivifies it when it
+# is undefined?  The scalar runs from FIRST to LAST (`$x` alone, or `$_` with
+# its `[N]`).  A vivifying dereference STORES a reference in the scalar, so for
+# an alias of a caller's variable it is a write (#7090).  perl vivifies the
+# container of every subscript, on a read too (`my $n = $_[0]{k}`, ir-spec
+# §3.2c); a whole `@{ … }` / `%{ … }` / `${ … }` unless its value is only read
+# (strict refs dies there).
+sub _deref_vivifies {
+  my ($first, $last) = @_;
+  my $next = $last->snext_sibling;
+  return 1 if $next && $next->isa('PPI::Structure::Subscript');
+  if ($next && $next->isa('PPI::Token::Operator') && $next->content eq '->') {
+    my $t = $next->snext_sibling;                # ->[ ->{ ->@* ->%* ->$#*
+    return 1 if $t && ($t->isa('PPI::Structure::Subscript')
+                       || $t->content =~ /\A[\@%\$]/ && !$t->isa('PPI::Token::Symbol'));
+  }
+  # The Cast over it: `@$x`, or `@{ $x }` with nothing else in the block.
+  my ($cast, $end) = ($first->sprevious_sibling, $last);
+  if (!$cast && (!$next || $next->isa('PPI::Token::Structure'))) {
+    my $st = $first->parent;
+    $end  = $st && $st->isa('PPI::Statement') ? $st->parent : undef;
+    $cast = $end && $end->isa('PPI::Structure::Block') ? $end->sprevious_sibling : undef;
+  }
+  return 0 if !$cast || !$cast->isa('PPI::Token::Cast');
+  return 0 if $cast->content !~ /\A(?:\$#?|[\@%])\z/;
+  return 1 if $cast->content eq '$#';
+  my $after = $end->snext_sibling;
+  return 1 if $after && ($after->isa('PPI::Structure::Subscript')
+                         || $after->isa('PPI::Token::Operator')
+                         && $after->content =~ /\A(?:$ASSIGN_OP_RE|\+\+|--|=~|->)\z/);
+  my $before = $cast->sprevious_sibling;
+  return 1 if $before && ($before->isa('PPI::Token::Cast')
+                          || $before->isa('PPI::Token::Operator')
+                          && $before->content =~ /\A(?:\+\+|--)\z/);
+  my $st = $cast->parent;
+  my $li = $st && $st->isa('PPI::Statement') ? $st->parent : undef;
+  return 1 if $li && $li->isa('PPI::Structure::List') && $li->parent
+           && $li->parent->isa('PPI::Statement::Compound');   # a foreach list
+  my $w = _arg_owner_word($cast) or return 0;
+  return $DEREF_VIVIFY_FN{ $w->content } || !$ARG_VALUE_FN{ $w->content } ? 1 : 0;
+}
+
 # `$_[N]` (SYM is the '$_' Symbol, SUB its '[…]' subscript): written?
 sub _args_elem_written {
   my ($sym, $subscript) = @_;
+  return 1 if _deref_vivifies($sym, $subscript);
   my $next = $subscript->snext_sibling;
   if ($next && $next->isa('PPI::Token::Operator')) {
     my $c = $next->content;
@@ -15867,6 +15915,7 @@ sub _nodes_write_var {
              :                                    ();
     for my $sym (@syms) {
       next unless $sym->content eq $var;
+      return 1 if _deref_vivifies($sym, $sym);
       my $next = $sym->snext_sibling;
       if ($next && $next->isa('PPI::Token::Operator')) {
         my $c = $next->content;
