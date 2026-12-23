@@ -16910,6 +16910,11 @@ create the key on a read-only call, which perl does not.
               (t (make-p-box (p-gethash hash key))))
         (%p-hash-argbox h k key))))
 
+(defun %p-detached-cell (v)
+  "An element read answered V and has no slot to alias: V itself when it is a box
+   already (a reference to a glob, an object), else V in a fresh one."
+  (if (p-box-p v) v (make-p-box v)))
+
 (defun %p-lazy-elem-container-p (ref v kind site)
   "The reference REF of a deref element asked for its CELL reads as V, no
    container of KIND (\"HASH\" / \"ARRAY\").  T when REF can still name one, which
@@ -16918,6 +16923,7 @@ create the key on a read-only call, which perl does not.
    number is a symbolic reference (at a strict site perl's fatal; a stash name
    is no plain hash)."
   (cond ((or (null v) (eq v *p-undef*)) (p-box-p ref))
+        ((p-typeglob-p v) t)                 ; its own slot: `*$obj->{FH}'
         ((%p-symref-name v)
          (%p-deref-strict-string kind v site)
          (not (or (find #\Nul (%p-symref-name v)) (%p-stash-ref-name v))))))
@@ -16936,7 +16942,7 @@ create the key on a read-only call, which perl does not.
           ((eq h '%ENV-MARKER%) (p-gethash-argbox h key))
           ((%p-lazy-elem-container-p ref h "HASH" site)
            (p-gethash-argbox (p-ensure-hashref ref) key))
-          (t (make-p-box (p-gethash-deref ref key site))))))
+          (t (%p-detached-cell (p-gethash-deref ref key site))))))
 
 (defun p-aref-deref-argbox (ref idx &optional site)
   "$ref->[IDX] as a user sub's argument and as the TARGET of a //g match: see
@@ -16946,7 +16952,7 @@ create the key on a read-only call, which perl does not.
     (cond ((and (vectorp a) (not (stringp a))) (%p-array-argbox a idx))
           ((%p-lazy-elem-container-p ref a "ARRAY" site)
            (p-aref-argbox (p-ensure-arrayref ref) idx))
-          (t (make-p-box (p-aref-deref ref idx site))))))
+          (t (%p-detached-cell (p-aref-deref ref idx site))))))
 
 
 ;; MEASURED AND REJECTED (s460ao, task #883): pre-sizing RESULT from the

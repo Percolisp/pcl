@@ -35,7 +35,7 @@
 
 use strict;
 use warnings;
-use Test::More tests => 29;
+use Test::More tests => 30;
 use File::Temp qw(tempfile);
 use FindBin qw($RealBin);
 use lib $RealBin;
@@ -199,6 +199,9 @@ $c15->($v15->{new});  app15($v15->{a}{b});  $o15->app($w15->[1]);
 sub mk15 { $_[0] = {} if !ref $_[0]; $_[0]{in} = 1 }  mk15($v15->{h});
 print "e15d=$v15->{new} $v15->{a}{b} ", scalar(@$w15), "$w15->[1] ", ref($v15->{h}), "$v15->{h}{in}\n";
 sub E15::vec1 { vec($_[1], 3, 1) = 1 }  my $s15 = { r => '' };  $o15->vec1($s15->{r});
+# ... and through a GLOB, whose element holds a glob reference (IO::Compress).
+my $g15 = \do { local *G15 };  *$g15->{t} = "g";  *$g15->{FH} = \*STDOUT;  $c15->(*$g15->{t});
+print "e15f=${*$g15}{t} ", sub { ref($_[0]) . (defined fileno($_[0]) ? 1 : 0) }->(*$g15->{FH}), "\n";
 my $two = sub { $_[0] .= 1; $_[1] .= 2; $_[0] };  my $t15 = { k => '' };
 print "e15e=", unpack("b*", $s15->{r}), " ", $two->($t15->{k}, $t15->{k}), " $t15->{k}\n";
 
@@ -274,3 +277,4 @@ is($pcl{e15d}, $perl{e15d}, 'E15 the first write through $_[N] creates the missi
 is($pcl{e15e}, $perl{e15e}, 'E15 vec() on $_[1], and one element passed twice is one place');
 is(join("\n", grep { /^e15/ } split /\n/, $boxed_out), join("\n", grep { /^e15/ } split /\n/, $perl_out),
    'E15 the same with every element boxed (PCL_RAW_ELEMS=0)');
+is($pcl{e15f}, $perl{e15f}, 'E15 an element of a glob\'s hash (`*$g->{t}`) aliases too, and a handle in one arrives whole');
