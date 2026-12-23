@@ -5037,7 +5037,11 @@
    %p-sig-set (defined with the delivery machinery)."
   (make-p-box (make-p-magic-cell
                :getter (lambda () (gethash name *p-sig-stored* *p-undef*))
-               :setter (lambda (v) (%p-sig-set name v))
+               ;; a blessed code reference arrives in its box: the cell
+               ;; stores the function the delivery calls
+               :setter (lambda (v)
+                         (let ((raw (unbox v)))
+                           (%p-sig-set name (if (functionp raw) raw v))))
                :kind :signal)))
 
 (defun %p-signal-cell-box-p (v)
@@ -5288,13 +5292,14 @@
 
 (defun %p-magic-store-value (value)
   "VALUE as a STORE method or a magic cell's setter receives it: a plain atom
-   as itself, a REFERENCE as a fresh scalar copy of its box.  Unboxed, a
+   (or an unblessed code reference, a function) as itself, any other REFERENCE as a fresh scalar copy of its box.  Unboxed, a
    reference is the bare aggregate, which the setter's own scalar store then
    counts: `$_[0] = [1,2]' on an absent element stored 2 (#7090)."
   (let ((raw (if (p-box-p value) (unbox value) value)))
     (if (and (p-box-p value)
              (not (or (null raw) (numberp raw) (stringp raw)
-                      (eq raw *p-undef*))))
+                      (eq raw *p-undef*)
+                      (and (functionp raw) (null (p-box-class value))))))
         (let ((c (make-p-box nil))) (box-set c value) c)
         raw)))
 
