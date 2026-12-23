@@ -52,7 +52,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 54;
+plan tests => 57;
 
 sub run_cl {
     my ($code) = @_;
@@ -460,7 +460,7 @@ like($skip_ext, qr/^ok 2 - an AVAILABLE module is not skipped/m,
 like(run_cl(q{use Test::More;
 plan('bogus');
 ok(1, 'never judged');
-}), qr/unrecognized plan form/,
+}), qr/plan\(\) doesn't understand bogus/,   # perl 5.40.3's text (s553i)
    'an unrecognized plan form names itself instead of leaving the file unjudgeable');
 
 # ------------------- 6b. the plan can also be spelled as an import list (#275)
@@ -504,6 +504,45 @@ ok 4 - ctx
 1..4
 OUT
 }
+
+# #6860 (s553i): the plan count is a NUMBER whatever spelling brought it.  A
+# `qw(tests 2)` list, `"2"` and `done_testing("2")` left the STRING in the
+# layer and the END block died of a Lisp type error after the rows had passed.
+# What is no count dies where perl does; `Test::More->import(LIST)` written as
+# a call plans too.  Expected text perl 5.40.3's.  INVERSE: on the base
+# a73a4de95 all three rows fail.
+is(join('', map { run_cl("$_\nok(1, 'a'); ok(1, 'b');\n") } 'use Test::More qw(tests 2);',
+        'use Test::More tests => "2";', 'use Test::More; my @l = (tests => "2"); plan @l;',
+        'use Test::More; Test::More->builder->plan(tests => "2");', 'use Test::Simple qw(tests 2);',
+        'BEGIN { require Test::More; Test::More->import(tests => 2) }'),
+   "1..2\nok 1 - a\nok 2 - b\n" x 6, '#6860: a plan count that arrives as a string is a number at the end');
+is(run_cl(q{BEGIN { require Test::More; Test::More->import("no_plan") } ok(1, 'a');})
+   . run_cl(q{use Test::More tests => "1"; subtest s => sub { plan qw(tests 1); ok(1, 'x') }; done_testing("1");})
+   . run_cl(q{BEGIN { require Test::More; Test::More->import(skip_all => "why") } die;}),
+   "ok 1 - a\n1..1\n1..1\n# Subtest: s\n    1..1\n    ok 1 - x\nok 1 - s\n1..0 # SKIP why\n",
+   '#6860: ->import("no_plan" / skip_all) as a call, a string count in a subtest and in done_testing');
+is(run_cl(<<'PL'), <<'OUT', '#6860: what is no plan count dies with the text of Test::Builder');
+use Test::More;
+for my $n ("abc", "2.0", " 2", "", 0, "0", undef, -1) {
+  eval { plan(tests => $n); 1 } or print $@ =~ s/ at \S+ line.*//sr, "\n";
+}
+eval { plan(foo => 3) }; print $@ =~ s/ at \S+ line.*//sr, "\n";
+plan(tests => "1"); eval { plan(tests => 1) }; print $@ =~ s/ at \S+ line.*//sr, "\n";
+ok(1, 'a');
+PL
+Number of tests must be a positive integer.  You gave it 'abc'
+Number of tests must be a positive integer.  You gave it '2.0'
+Number of tests must be a positive integer.  You gave it ' 2'
+You said to run 0 tests
+You said to run 0 tests
+You said to run 0 tests
+Got an undefined number of tests
+Number of tests must be a positive integer.  You gave it '-1'
+plan() doesn't understand foo 3
+1..1
+You tried to plan twice
+ok 1 - a
+OUT
 
 # ---------------- 6c. plan()'s argument list FLATTENS, like any perl sub (#317)
 #

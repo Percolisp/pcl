@@ -124,7 +124,12 @@ printed `#<function (lambda (&rest %_args) :in "/tmp/…") {B800D1356B}>`.
 
 **F9 — `plan()` fell through unrecognized forms in silence**, printing no
 `1..N` line at all, so the file's count claim could not be checked by anyone.
-Now dies naming the form.  (Corpus check: every call in `perl-tests/` is
+Now dies naming the form, with perl's text.  **The count itself enters at ONE
+place** (`%test-plan-count`, #6860, s553i): `qw(tests 6)` hands the string "6",
+which the END checks compared with `<`; it is an integer from there on, and in
+the Test::Builder personality what is no count (`"abc"`, `"2.0"`, 0, undef) and
+a second plan die as perl's do.  `Test::More->import(LIST)` written as a call
+goes through the same `%test-import`.  (Corpus check: every call in `perl-tests/` is
 `plan N`, `plan tests => N`, `plan 'no_plan'` or `plan skip_all => …`.)
 
 **F10 (runtime, found by the audit's own probes) — `scalar()` dereferenced.**

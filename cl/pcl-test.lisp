@@ -412,8 +412,34 @@
 (defun %test-flat-values (args)
   (mapcar #'unbox (coerce (p-flatten-args args) 'list)))
 
+;;; THE PLAN COUNT enters the layer HERE and nowhere else (#6860): the perl value
+;;; -- `qw(tests 6)` hands the STRING "6" -- becomes an integer, so the END
+;;; checks can compare it.  Test::Builder refuses what is no count
+;;; (_plan_tests / expected_tests, its texts); perl's t/test.pl checks nothing.
+(defun %test-plan-count (v)
+  "The integer of the plan count V, dying as Test::Builder does in its
+   personality (*p-test-builder-used*)."
+  (when *p-test-builder-used*
+    (when (not (%pcl-definedp v))
+      (p-die "Got an undefined number of tests"))
+    (let ((s (to-string v)))
+      (when (not (p-true-p s))
+        (p-die "You said to run 0 tests"))
+      (unless (ppcre:scan "\\A\\+?\\d+\\n?\\z" s)
+        (p-die (format nil "Number of tests must be a positive integer.  You gave it '~A'"
+                       s)))))
+  (values (truncate (to-number v))))
+
+(defun %test-plan-unknown (args)
+  "A plan() form nothing knows dies with Test::Builder's text."
+  (p-die (format nil "plan() doesn't understand ~{~A~^ ~}"
+                 (loop for a in args repeat 2
+                       when (%pcl-definedp a) collect (to-string a)))))
+
 ;;; plan(N) or plan(tests => N) or plan(skip_all => REASON) or plan('no_plan')
 (defun pl-plan (&rest args)
+  (when (and *p-test-builder-used* (or *test-planned* *test-no-plan*))
+    (p-die "You tried to plan twice"))
   (setf *test-plan-pid* (sb-posix:getpid))
   ;; FLATTEN first, then unbox.  `plan` is a perl SUB in t/test.pl, so its
   ;; argument list flattens like any other: `plan reverse 9` hands perl ONE
@@ -425,9 +451,11 @@
   ;; build @_, so there is no second flattening rule here (rule 11).
   (let ((args (%test-flat-values args)))
     (cond
-      ;; plan(N)
-      ((and (= (length args) 1) (numberp (first args)))
-       (setf *test-planned* (first args))
+      ;; plan(N) -- N a number, or its text (`plan $n` with "6" read from a file)
+      ((and (= (length args) 1)
+            (or (numberp (first args))
+                (ppcre:scan "\\A\\d+\\z" (to-string (first args)))))
+       (setf *test-planned* (%test-plan-count (first args)))
        (%tap-out "1..~A~%" *test-planned*))
       ;; plan('no_plan')
       ((and (= (length args) 1) (equal (first args) "no_plan"))
@@ -449,14 +477,14 @@
                do (cond ((equal key "tests")    (setf tests-value val))
                         ((equal key "skip_all") (setf skip-reason val))))
          (when skip-reason (pl-skip_all skip-reason))   ; exits
-         (unless (or tests-value skip-reason)
-           (error "plan(): no `tests` or `skip_all` key in ~S" args))
-         (setf *test-planned* tests-value)
+         (unless tests-value
+           (%test-plan-unknown args))
+         (setf *test-planned* (%test-plan-count tests-value))
          (%tap-out "1..~A~%" *test-planned*)))
       ;; No recognized form.  The plan is the count the whole file is judged
       ;; against, so a silent fall-through here means the run publishes TAP
       ;; nobody can check — exactly the shape task #202 exists to remove.
-      (t (error "plan(): unrecognized plan form ~S" args)))))
+      (t (%test-plan-unknown args)))))
 
 ;;; done_testing() or done_testing(N).  Two personalities, told apart as the
 ;;; ending is (*p-test-builder-used*): perl's t/test.pl prints `1..N' (the
@@ -485,7 +513,7 @@
 (defun pl-done_testing (&optional n)
   (if *p-test-builder-used*
       (%test-builder-done-testing n)
-      (let ((count (or n *test-count*)))
+      (let ((count (if n (%test-plan-count (unbox n)) *test-count*)))
         (%tap-out "1..~A~%" count)
         (setf *test-planned* count))))
 
@@ -2170,6 +2198,7 @@
 ;;; would silently corrupt a file's counts (CLAUDE.md rule 12).
 (p-defpackage |Test::Builder|)
 (p-defpackage |Test::More|)
+(p-defpackage |Test::Simple|)
 ;; The skip / skip_all METHODS share their names with the TAP layer's own
 ;; pl-skip / pl-skip_all, which Test::Builder inherits from :pcl -- shadow them
 ;; so the method defuns below define Test::Builder's symbols, never the
@@ -2199,6 +2228,18 @@
 (defun |Test::Builder|::pl-new (&rest args)
        (declare (ignore args))
        (%test-builder))
+
+;; `Test::More->import(LIST)` written as a call (`BEGIN { require Test::More;
+;; Test::More->import(tests => 2) }`): what p-use does with the list (#6860).
+(defun %test-import-method (self args)
+  (%test-module-imported (to-string (unbox self))
+                         (or (%pcl-find-package *pcl-current-package*) *package*))
+  (%test-import (p-flatten-args args))
+  (p-undef))
+(defun |Test::More|::pl-import (self &rest args)
+  (%test-import-method self args))
+(defun |Test::Simple|::pl-import (self &rest args)
+  (%test-import-method self args))
 
 (defun |Test::More|::pl-builder (&rest args)
        (declare (ignore args))
