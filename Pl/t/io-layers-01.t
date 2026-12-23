@@ -450,6 +450,24 @@ utf8::upgrade($up);
 print "upgraded=", bytes::length($up), "\n";
 PL
 
+# ── #6984 (s553i) — bytes.pm's other five functions: lib/bytes.pm, loaded by
+# the first call (a `use bytes` line loads nothing).  MARC::Record cuts every
+# record with bytes::substr.  Every value is perl 5.40.3's; on the base
+# a73a4de95 the row dies `Undefined subroutine &bytes::substr`.
+is(run_cl(<<'PL'), "226 152.186 195.169.226 98 226 233 104|4 7 -1 2 7 7 2|65 44 255 0 70|zz.226.152.186 104 XYxy 4|114 113 3|1 97 5 b\n", q{#6984 bytes::substr / ord / chr / index / rindex: octets of a wide string, a Latin-1 string is its own, the 4-argument write, the \$_ default});
+use bytes ();
+sub sh { join " ", map { defined $_ ? join(".", map { ord } split //, $_) : "u" } @_ }
+my ($w, $l) = ("h\x{e9}\x{263a}b", "h\xe9b"); my @r;
+push @r, sh(bytes::substr($w,3,1), bytes::substr($w,4,2), bytes::substr($w,1,-3), bytes::substr($w,-1), bytes::substr("\x{263a}",0,1), bytes::substr($l,1,1), bytes::substr($l,0,1));
+push @r, join " ", bytes::index($w,"\x98"), bytes::index($w,"b")+1, bytes::index($w,"\x{263b}"), bytes::index($l,"b"), bytes::rindex($w,"b")+1, 1+bytes::rindex($w,"b",99), bytes::index("abcb","c",-5);
+push @r, join " ", map { ord bytes::chr($_) } 65, 300, -1, 256, 70;
+my $t = "h\x{263a}"; my $old = bytes::substr($t,0,1,"zz"); my %h = (k => "abxy"); bytes::substr($h{k},0,2,"XY");
+push @r, "zz." . sh(bytes::substr($t,2)) . " " . sh($old) . " $h{k} " . CORE::length($h{k});
+$_ = "rqs"; push @r, join " ", bytes::ord(), bytes::ord("q"), bytes::length();
+my $f = \&bytes::substr; { use bytes; push @r, join " ", (defined &bytes::ord ? 1 : 0), bytes::ord("a\x{100}"), bytes::length("a\x{100}\xe9"), $f->("abc",1,1); }
+print join("|", @r), "\n";
+PL
+
 # ── #5642 (s545a) — `length` and `substr` inside `use bytes` count OCTETS
 # (the pragma's LEXICAL region: a block, `no bytes`, a sub defined inside it,
 # an eval text at the site; `use bytes ()` loads bytes::length WITHOUT the

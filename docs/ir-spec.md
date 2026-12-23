@@ -6273,6 +6273,15 @@ var ⇒ plain lexical binding, no localization at all).
   stored, so an inherited call re-walks `@ISA` every time and a method
   defined later cannot be masked. Guards:
   `Pl/t/method-dispatch-01.t`, `Pl/t/method-cache-01.t`.
+- **Every class lookup ends with UNIVERSAL AND UNIVERSAL's own `@ISA`**
+  (normative, s553i, task #6974; perl's `gv_fetchmeth`): the method call, `can`,
+  `isa`, `DOES`, `Kid->can("X::m")`, the attribute protocol
+  (`MODIFY_*_ATTRIBUTES` / `FETCH_*_ATTRIBUTES`, asked through
+  `UNIVERSAL::can`), `SUPER::` and AUTOLOAD.  `%pcl-isa-ancestry` is the
+  linearization they read; `next::method` and `mro::get_linear_isa` stop at the
+  class's own chain, as perl's do.  After `push @UNIVERSAL::ISA, 'AAA'` a class
+  no one declared answers too: `Zork->hi` runs `AAA::hi`, `Zork->isa('AAA')` is
+  1.  Core `Attribute::Handlers` installs itself this way.
 - `AUTOLOAD` is honored (walks `@ISA`, skips `DESTROY`). `can`/`isa` work.
   `DESTROY` is **never called by GC** (documented divergence).
 - **`p-isa` is BOOLEAN-VALUED: `1` or `""`, never NIL** (#1737).  perl's `isa`

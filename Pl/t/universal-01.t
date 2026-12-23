@@ -784,3 +784,31 @@ PL
     is(run_cl($prog), run_perl($prog),
        '#6709: a renamed anonymous sub is a frame for every spelling that reaches next::method (->$m, ->${\...}, goto, string eval, a function call, can, &, a code reference made outside) -- never the caller\'s method (perl oracle)');
 }
+
+# ── #6974 (s553i): every class lookup ends with UNIVERSAL AND its own @ISA ──
+{
+    # The method call searched it, `can` / `isa` / `DOES` and AUTOLOAD did not,
+    # and a call on a class nobody declared died before UNIVERSAL was asked.
+    my $prog = <<'PL';
+sub AAA::hi { "hi $_[0]" } @AAA::ISA = ('GP'); sub GP::gp { 'gp' }
+@Has::ISA = ('Par'); sub Par::p { 1 } sub Has::up { $_[0]->SUPER::can('hi') ? 1 : 0 }
+sub t { my $c = shift; my @r = (
+  eval { $c->hi } // 'die', $c->can('hi') ? 1 : 0, UNIVERSAL::can($c, 'gp') ? 1 : 0, $c->isa('AAA') || 0,
+  UNIVERSAL::isa($c, 'GP') || 0, $c->DOES('AAA') || 0, (bless [], $c)->isa('AAA') || 0, UNIVERSAL::isa((bless {}, $c), 'AAA') || 0,
+  $c->can("Has::hi") ? 1 : 0, $c->isa('UNIVERSAL')); "@r" }
+print "before: ", t($_), "\n" for qw(Par Has Zork);
+push @UNIVERSAL::ISA, 'AAA';
+print "undeclared: ", Zz->hi, " ", Zy->isa('GP'), "\n";
+print "after: ", t($_), "\n" for qw(Par Has Zork UNIVERSAL);
+print "SUPER: ", Has->up, "\n";
+{ local @UNIVERSAL::ISA = (); print "local: ", t('Has'), "\n" }
+eval { Zq->nope }; print $@ =~ /^(Can't locate object method "nope" via package "Zq" \(perhaps you forgot to load "Zq"\?\))/ ? "$1\n" : "other: $@";
+sub AAA::AUTOLOAD { my $n = $AAA::AUTOLOAD; return if $n =~ /DESTROY/; "auto $n" }
+sub Has::su { $_[0]->Has::SUPER::zip } print Has->zip, " ", Zr->zap, " ", Has->su, "\n";
+pop @UNIVERSAL::ISA;
+print "popped: ", t($_), "\n" for qw(Par Has Zork);
+{ package Ov; sub isa { "own" } } print "DOES override: ", Ov->DOES('x'), " ", Ov->isa('x'), "\n";
+PL
+    is(run_cl($prog), run_perl($prog),
+       '#6974: can / isa / DOES / SUPER:: / AUTOLOAD search @UNIVERSAL::ISA as a method call does, pushed, localised and popped (perl oracle)');
+}

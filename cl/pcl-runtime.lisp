@@ -35588,13 +35588,14 @@ would consume, so it dies naming the stream (rule 12)."
   the test infrastructure, and a .t file is self-contained.")
 
 (defparameter *p-pragma-modules*
-  '("strict" "warnings" "feature" "utf8" "open" "bytes"
+  '("strict" "warnings" "feature" "utf8" "open"
     "locale" "integer" "re" "overloading" "warnings::register")
   "Lexical pragmas: they manipulate compile-time hint bitmasks ($^H,
   ${^WARNING_BITS}) that PCL does not model.  Bareword `use strict` is already a
   parser no-op, but a STRING require — the `if` pragma does `require \"strict.pm\"`
   — or an explicit `require strict` reaches p-use, where loading the real .pm
-  would hit `STRICT::$^H unbound`.  So skip the load entirely (the import/unimport
+  would hit `STRICT::$^H unbound`.  (`bytes` is not here: its callable functions
+  are a file, lib/bytes.pm, #6984.)  So skip the load entirely (the import/unimport
   methods are separately stubbed as no-ops below).")
 
 (defvar *pcl-test-lib-loaded* nil
@@ -44151,8 +44152,7 @@ would consume, so it dies naming the stream (rule 12)."
                  (%pcl-find-method-in-chain "UNIVERSAL" sub))))
     (if fn
         (and (not (gethash fn *p-empty-destroy-subs*)) fn)
-        (let ((al (or (%pcl-find-autoload-in-isa class)
-                      (%pcl-find-autoload-in-isa "UNIVERSAL"))))
+        (let ((al (%pcl-find-autoload-in-isa class)))
           (and al
                (not (gethash (symbol-function (cdr al)) *p-empty-destroy-subs*))
                al)))))
@@ -45108,9 +45108,10 @@ would consume, so it dies naming the stream (rule 12)."
                        (string-equal method-name "isa")
                        (string-equal method-name "DOES")
                        (string-equal method-name "VERSION")))
-                  ;; Package unknown (never blessed into, never declared): add "perhaps" hint
-                  (t (p-die (format nil "Can't locate object method \"~A\" via package \"~A\" (perhaps you forgot to load \"~A\"?) at - line 1.~%"
-                                    method-name class-name class-name))))))
+                  ;; Package unknown (never blessed into, never declared): the
+                  ;; lookup still ends with UNIVERSAL, its @ISA and their
+                  ;; AUTOLOAD (#6974); the die below adds the "perhaps" hint.
+                  )))
             ;; The class's OWN package was already asked for this method by the
             ;; fast path (own-missed), and this branch has already read its
             ;; @ISA — so start the walk at the PARENTS rather than paying for
@@ -45138,14 +45139,17 @@ would consume, so it dies naming the stream (rule 12)."
                (%pcl-no-op-import-result))
               (t (multiple-value-bind (result found)
                      (%pcl-dispatch-autoload class-name method-name resolved-obj args)
-                   (if found result
-                       (p-die (format nil "Can't locate object method \"~A\" via package \"~A\" at - line 1.~%"
-                                      method-name class-name)))))))))))
+                   (if found
+                       result
+                       (p-die (format nil "Can't locate object method \"~A\" via package \"~A\"~@[ (perhaps you forgot to load \"~A\"?)~] at - line 1.~%"
+                                      method-name class-name
+                                      (and (null (%pcl-find-package class-name)) class-name))))))))))))
 
 ;;; AUTOLOAD helpers for p-method-call
 
 (defun %pcl-find-autoload-in-isa (class-name)
-  "Walk @ISA chain from CLASS-NAME looking for PL-AUTOLOAD.
+  "Walk the @ISA chain from CLASS-NAME, then UNIVERSAL's (perl's gv_autoload
+   searches like any method lookup, #6974), looking for PL-AUTOLOAD.
    Returns (cons pkg-name-str fn) or NIL."
   (labels ((walk (cls visited)
              (when (member cls visited :test #'equal) (return-from walk nil))
@@ -45160,7 +45164,8 @@ would consume, so it dies naming the stream (rule 12)."
                        (loop for parent across isa-val
                              for result = (walk (to-string parent) (cons cls visited))
                              when result return result)))))))
-    (walk class-name nil)))
+    (or (walk class-name nil)
+        (walk "UNIVERSAL" nil))))
 
 (defun %p-autoload-var-package (fn)
   "The package whose $AUTOLOAD perl sets before running the AUTOLOAD sub FN:
@@ -45272,11 +45277,12 @@ would consume, so it dies naming the stream (rule 12)."
 
 (defun %pcl-super-autoload (obj method-name current-class parents args)
   "AUTOLOAD for a SUPER:: call, searched from the PARENTS only — SUPER:: skips
-   the current class, its own AUTOLOAD included.  $AUTOLOAD is set to the name
+   the current class, its own AUTOLOAD included; with no parents that leaves
+   UNIVERSAL.  $AUTOLOAD is set to the name
    perl sets, `Current::SUPER::method` (probed, perl 5.40).  Returns
    (values result t) on a hit so the caller can tell a NIL result from a miss."
   (unless (string-equal method-name "DESTROY")
-    (loop for parent across (or parents #())
+    (loop for parent in (or (coerce parents 'list) '("UNIVERSAL"))
           for info = (%pcl-find-autoload-in-isa (to-string parent))
           when info
           do (progn
@@ -45408,7 +45414,9 @@ would consume, so it dies naming the stream (rule 12)."
 (defun %pcl-isa-ancestry (class-name)
   "Linearized class ancestry for CLASS-NAME: the class itself, then its @ISA
    chain (depth-first, cycle- and diamond-guarded), then the implicit UNIVERSAL
-   parent.  Walks @ISA rather than the CLOS class-precedence-list because PCL
+   parent WITH ITS OWN @ISA chain (#6974: Attribute::Handlers pushes its class
+   onto @UNIVERSAL::ISA and `can', `isa' and the attribute protocol must find
+   it, as a method call does).  Walks @ISA rather than the CLOS class-precedence-list because PCL
    records ALL inheritance in @ISA (CLOS classes are emitted with empty
    superclasses) and @ISA reflects runtime/`local` mutation — and because
    reading the CPL of a never-instantiated class touches an unfinalized class
@@ -45427,8 +45435,7 @@ would consume, so it dies naming the stream (rule 12)."
                      (loop for parent across isa-val
                            do (walk (to-string parent) (cons cls visited))))))))
       (walk class-name nil)
-      (unless (member "UNIVERSAL" out :test #'equal)
-        (setf out (nconc out (list "UNIVERSAL")))))
+      (walk "UNIVERSAL" nil))
     out))
 
 ;;; can() and isa() methods - available on all objects (UNIVERSAL package)
@@ -45527,7 +45534,8 @@ would consume, so it dies naming the stream (rule 12)."
     ;; }`, #2083).
     (let ((custom-isa (%p-isa-override obj-class)))
       (if custom-isa
-          (funcall custom-isa invocant (to-string class-name))
+          ;; perl's infix isa / DOES answer SvTRUE of the override's value.
+          (p-bool (p-true-p (funcall custom-isa invocant (to-string class-name))))
           (%p-isa-mro invocant class-name)))))
 
 (defun %p-isa-override (obj-class)
@@ -50190,6 +50198,14 @@ would consume, so it dies naming the stream (rule 12)."
 ;;; That also serves a reference to the stub taken BEFORE the load and called
 ;;; after it (`my $f = \&mro::get_linear_isa;` then two calls): the second
 ;;; call used to find p-load-extension answering NIL and die "not found".
+;;; A stub that is still in place says its shim's file was never loaded,
+;;; whatever %INC says: a `use bytes` line is the compiler's and only NOTES the
+;;; entry (p-note-inc), and a require would then skip the load (#6984).
+(defun %p-require-shim (module)
+  "Load the lib/ module MODULE an ext stub stands for."
+  (remhash (p-module-to-path module) *p-inc-table*)
+  (p-require module))
+
 (defmacro %pcl-def-ext-stub (name ext)
   (multiple-value-bind (load fail)
       (if (stringp ext)
@@ -50199,12 +50215,13 @@ would consume, so it dies naming the stream (rule 12)."
           (destructuring-bind (kind module) ext
             (unless (eq kind :require)
               (error "%pcl-def-ext-stub: unknown loader ~S for ~S" ext name))
-            (values `(p-require ,module)
+            (values `(%p-require-shim ,module)
                     `(p-die (format nil "Undefined subroutine &~A called"
                                     (%p-sub-perl-name ',name))))))
     `(progn
        (defun ,name (&rest args)
-         ,load
+         (when (eq (symbol-function ',name) (get ',name '%pcl-ext-stub))
+           ,load)
          (let ((fn (symbol-function ',name)))
            (if (eq fn (get ',name '%pcl-ext-stub))
                ,fail
@@ -50502,7 +50519,7 @@ would consume, so it dies naming the stream (rule 12)."
 (defpackage :bytes (:use :cl :pcl))
 (in-package :bytes)
 
-(defun pl-length (&optional str)
+(defun pl-length (&optional (str $_))
   "perl's bytes::length: the length of the string's INTERNAL buffer.
 
    perl's rule, probed 5.40.3 over thirteen shapes, is exactly
@@ -50532,6 +50549,15 @@ would consume, so it dies naming the stream (rule 12)."
         (pcl::%p-byte-length (pcl::to-string (pcl::%p-read-operand val v))))))
 
 (in-package :pcl)
+
+;;; bytes.pm's other five functions (task #6984) ARE plain Perl over the
+;;; pragma's rule and live in the shim, lib/bytes.pm.  A `use bytes` line is
+;;; the compiler's and loads nothing, so the first call loads the file.
+(%pcl-def-ext-stub bytes::pl-substr (:require "bytes"))
+(%pcl-def-ext-stub bytes::pl-ord (:require "bytes"))
+(%pcl-def-ext-stub bytes::pl-chr (:require "bytes"))
+(%pcl-def-ext-stub bytes::pl-index (:require "bytes"))
+(%pcl-def-ext-stub bytes::pl-rindex (:require "bytes"))
 
 ;; warnings module stub - needed because modules like Carp.pm check $warnings::VERSION
 (defpackage :warnings (:use :cl :pcl))
@@ -51189,7 +51215,7 @@ would consume, so it dies naming the stream (rule 12)."
                       (let* ((cls (pcl::%pcl-invocant-class obj))
                              (fn  (and cls (pcl::%p-isa-override cls))))
                         (if fn
-                            (funcall fn obj (pcl::to-string class))
+                            (pcl::p-bool (p-true-p (funcall fn obj (pcl::to-string class))))
                             (%universal-isa obj class)))))
 
 ;;; UNIVERSAL::VERSION — the method every class inherits (tasks #1743/#1818).
