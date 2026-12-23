@@ -55,7 +55,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" if !-x $pl2cl;
 plan skip_all => "sbcl not found"  if !`which sbcl 2>/dev/null`;
 
-plan tests => 26;
+plan tests => 27;
 
 sub write_pl {
     my ($code) = @_;
@@ -508,6 +508,27 @@ print join(" ", A::Mk->hi, A::mk->hi, Imp::Mk->hi, A::Mk()->hi), "\n";
 PL
     is(run_cl($prog), run_perl($prog),
        '#6707: X::Y->m with a constant Y inside module X::Y is the class; an imported qualified sub stays a call (perl oracle)');
+}
+
+{
+    # #6850 (s553g): the same class name when ANOTHER module that uses X::Y is
+    # loaded too: merging that module's facts recorded X::Y's own constant `Y`
+    # under package X, so `X::Y->m` called a sub &X::Y.  A real import by the
+    # using package (Math::Trig re-exports pi) keeps its qualified call.  FAILS
+    # on f894abd3.
+    my $dir = File::Temp::tempdir(CLEANUP => 1);
+    mkdir "$dir/X" or die;
+    my %file = (
+      'X.pm'   => 'package X; use X::Y; sub p { X::Y->can_t } 1;',
+      'X/Y.pm' => 'package X::Y; use constant { Y => 5, U => 6 }; sub can_t { "c" . (Y + U) } 1;');
+    for my $f (sort keys %file) { open my $h, '>', "$dir/$f" or die; print $h "$file{$f}\n"; close $h }
+    my $prog = qq{use lib "$dir";\n} . <<'PL';
+use X; use X::Y; use Math::Trig;
+print join(" ", X::Y->can_t, X::p(), X::Y::Y, X::Y::Y() + 1, eval { X::Y(); 1 } ? "lived" : "died"), "\n";
+printf "%.2f %.2f %.2f\n", 2 * pi + 1, Math::Trig::pi, Math::Trig::pi() + 1;
+PL
+    is(run_cl($prog), run_perl($prog),
+       '#6850: X::Y->m is the class although X itself uses X::Y, whose constant is named Y (perl oracle)');
 }
 
 {

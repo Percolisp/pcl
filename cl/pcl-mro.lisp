@@ -199,7 +199,7 @@
 
 (p-sub pl-_c3_isa_key
   (&rest %_args)
-  (:wantarray-insensitive t :writes-args nil :needs ())
+  (:wantarray-insensitive t :writes-args t :needs ())
   (p-args-body
     (block nil
       (p-file "lib/mro.pm")

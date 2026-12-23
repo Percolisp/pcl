@@ -10265,7 +10265,8 @@ sub _imported_record {
   my %r = (%$proto, from_module => 1);
   # ... and without a literal constant's FOLD (task #4982): an imported
   # constant's value is not in this unit's text, so a use of it stays a call.
-  delete @r{qw(at const_cl const_pkg)};
+  # The OVER-IMPORT mark is the importing merge's to set (#6850).
+  delete @r{qw(at const_cl const_pkg over_import)};
   return \%r;
 }
 
@@ -10294,13 +10295,15 @@ sub _merge_module_prototypes {
   # wrong; Pl/t/prototype-01.t rows 80-82).  Re-merging the same module is
   # still idempotent (from_module entries overwrite each other freely).
   my $add = sub {
-    my ($name, $proto) = @_;
+    my ($name, $proto, $over) = @_;
     my $existing = $self->environment->raw_prototype($name);
     # A builtin's seed row is no local declaration: `use autodie` imports a
     # sub named `open` with its own prototype (task #2873).
     return if $existing && !$existing->{from_module}
               && !$self->environment->is_builtin_seed_record($name, $existing);
-    $self->environment->add_prototype($name, _imported_record($proto));
+    my $rec = _imported_record($proto);
+    $rec->{over_import} = 1 if $over;
+    $self->environment->add_prototype($name, $rec);
   };
 
   # A module's subs are in its STASH whatever the import list says, so perl
@@ -10339,13 +10342,14 @@ sub _merge_module_prototypes {
     for my $name (keys %{ $module_env->prototypes }) {
       next if exists $builtins->{$name};
       my $proto = $own->($name) or next;
+      next if $proto->{over_import} && !$module_env->export_names->{$name};
       $self->environment->add_pkg_prototype($name, _imported_record($proto),
                                             $module);
     }
     for my $bare (keys %{ $module_env->pkg_prototypes }) {
       my $per = $module_env->pkg_prototypes->{$bare};
       for my $pkg (keys %$per) {
-        next if $pkg eq 'main' || !$per->{$pkg};
+        next if $pkg eq 'main' || !$per->{$pkg} || $per->{$pkg}{over_import};
         $self->environment->add_pkg_prototype($bare, _imported_record($per->{$pkg}),
                                               $pkg);
       }
@@ -10445,8 +10449,13 @@ sub _merge_module_prototypes {
     # and measured over the four populations it moves nothing (s438c).
     $needs_import = 1 if $module_env->proto_is_zero_arg($proto);
 
+    # A name the export scan does not know is OVER-IMPORTED: a parse fact for
+    # this unit's barewords, never a sub of the importing package.  The mark
+    # keeps it out of that package's stash facts when THIS unit is merged into
+    # another (`use X; X::Y->m` with a `use constant Y` in X::Y called the
+    # sub &X::Y, #6850).
     if ($needs_import) {
-      $add->($name, $proto);
+      $add->($name, $proto, !$module_env->export_names->{$name});
     }
   }
   # ... and with no list, an @EXPORT name the facts hold no record of.
