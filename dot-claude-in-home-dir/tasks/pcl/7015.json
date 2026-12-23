@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-23",
+   "description" : "FOUND s553e (2026-12-23, claude-opus-5-6) by the companion mover re/reg_eval_scope.t; the STRING form is PRE-EXISTING (d2cdea92 the same).\n\n    print \"x${\\do { package baz; __PACKAGE__ }}\\n\";                    # perl: xbaz\n    print \"yes\\n\" if \"ba\" =~ /b${\\do { package baz; q(a) }}/;     # perl: yes\n\nOutside an interpolation the same `do { package baz; ... }` works.  The unit emits `(defvar baz::$a ...)` before any `p-defpackage :baz` at top level (the package form is nested in the expression), so SBCL refuses to read it.  Until s553e the PATTERN form was refused earlier, at transpile (\"cannot compile interpolated regex reference\"): the interpolation got a parser handle in s553e (the strict-refs regions), which made the block compile and reach this error.  FIX SHAPE: collect the packages of interpolated blocks where the unit collects its others.\n\nHOLDS: re/reg_eval_scope.t (0 of 48 rows, before and after).\n",
+   "found_by" : "s553e (companion mover)",
+   "frequency" : "rare",
+   "frequency_reason" : "needs a package statement inside a do block inside an interpolation",
+   "id" : "7015",
+   "mechanism" : "interpolation-scan",
+   "mechanism_reason" : "a package named only inside an interpolated block is not collected with the packages of the unit, so its symbols are read before the CL package exists",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "LOUD: a `package` statement inside an interpolated block (`\"x${\\do { package baz; __PACKAGE__ }}\"`, the same in a pattern) stops the program at load: Package BAZ does not exist",
+   "triage" : "in",
+   "triage_reason" : "core language, a loud and untidy load error"
+}

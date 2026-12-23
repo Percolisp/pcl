@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-23",
+   "description" : "FILED s553g (2026-12-23, claude-opus-5-6), the residue of #6848; probed perl 5.40.3 vs PCL v2-21600; f894abd3 is the same.\n\n    use Mojo::Base -base, -signatures;      # or any module enabling the feature behind an argument\n    sub h () { \"h\" }\n    print eval { h(1); 1 } ? \"lived\" : \"died\";          # perl died, PCL lived\n    print defined prototype(\\&h) ? \"proto\" : \"none\";   # perl none, PCL proto\n    sub g ($) { ... } g(@two)                          # perl dies, PCL passes the count\n\nA head with NAMES is right since s553g (Pl::Parser::head_is_signature).  NOT DONE, and why: `the unit has a named head, so every head is a signature` is wrong for a head above the `use`; the site to know is the `use` line whose import enabled it, which is direction (a) of #6848 (read the flag that guards the call) or perl`s own answer (--ask-perl-about-imports, once it carries hints).\n",
+   "found_by" : "s553g (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "needs a call with a wrong number of arguments, or an aggregate given to a one-slot head, in a file whose feature comes from an unread import",
+   "id" : "7171",
+   "mechanism" : "static-import-facts",
+   "mechanism_reason" : "what a use line's import does to the caller's compile is read off its source, without conditions",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): where signatures come from an import PCL cannot read (`use Mojo::Base -base, -signatures`), a sub head WITHOUT names -- `sub h () {...}`, `sub g ($) {...}` -- stays a prototype: its arity check is lost, prototype(\\&h) is defined",
+   "triage" : "in",
+   "triage_reason" : "core language, silent"
+}
