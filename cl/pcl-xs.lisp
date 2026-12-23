@@ -1094,7 +1094,7 @@
    perl-pkg-to-cl-pkg-name, because PCL reads with :invert and a
    hand-rolled upcase would create a package nobody else can find."
   (or (%pcl-find-package pkg-str)
-      (make-package (perl-pkg-to-cl-pkg-name pkg-str) :use '(:cl :pcl))))
+      (%p-make-package (perl-pkg-to-cl-pkg-name pkg-str))))
 
 ;;; ============================================================
 ;;; Calling back into Perl (the other direction)

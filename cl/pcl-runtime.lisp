@@ -894,12 +894,32 @@
 ;;; in handler-bind to suppress SBCL's "package at variance" warnings that fire
 ;;; when p-sub's compile-time shadow calls have already added symbols to the
 ;;; shadow list before defpackage re-evaluates at load time.
+(defun %p-make-package (name)
+  "Make the Perl package NAME, using :cl and :pcl: the ONE maker, for the
+   emitted preamble (p-defpackage) and for a name met at run time.
+
+   A symbol the new package holds ALREADY is shadowed before the package uses
+   :pcl (#7050).  The text door has none: p-declare-sub shadows a sub's name
+   later, before the name is read.  Loading a FASL, SBCL reads the symbols of a
+   whole top-level component before the component runs, and keeps those of a
+   package that does not exist yet in a deferred one, which MAKE-PACKAGE then
+   hands over -- so main::pl-ok of `sub ok { }' is there from the start, and
+   using :pcl, which exports pl-ok, died of the name conflict on every run
+   from the fasl.  Such a symbol is the program's own by construction: an
+   inherited one is dumped under its home package."
+  (let ((p (make-package name :use '()))
+        (own '()))
+    (do-symbols (s p) (push s own))
+    (when own (shadow own p))
+    (use-package '(:cl :pcl) p)
+    p))
+
 (defun %p-package-ready-p (name)
   "True when the package NAME already exists AND already uses both CL and PCL
    — i.e. when the bare `(p-defpackage :NAME)` form would change nothing.
 
-   NOT just `find-package` (task #1189, s473r).  Every runtime `make-package`
-   site passes `(:use :cl :pcl)`, so a package PCL made is always ready; but a
+   NOT just `find-package` (task #1189, s473r).  Every runtime site makes one through
+   %p-make-package, so a package PCL made is always ready; but a
    perl `package` statement can name something that exists for another reason
    (`package CL;`, `package SB-EXT;`), and skipping the defpackage for one of
    those would leave generated code in it unable to see a single `p-…` symbol.
@@ -949,8 +969,10 @@
           `(handler-bind ((warning #'muffle-warning))
              (defpackage ,name ,@options))
           `(unless (%p-package-ready-p ,(string name))
-             (handler-bind ((warning #'muffle-warning))
-               (defpackage ,name (:use :cl :pcl)))))
+             (if (find-package ,(string name))
+                 (handler-bind ((warning #'muffle-warning))
+                   (defpackage ,name (:use :cl :pcl)))
+                 (%p-make-package ,(string name)))))
      (let* ((pkg (find-package ,(string name)))
             (isa-sym (when pkg (intern "@isa" pkg))))
        (when (and isa-sym (not (boundp isa-sym)))
@@ -1041,7 +1063,7 @@
    package when the program has not named it yet (perl's @ISA may name a
    package that is compiled later, or never)."
   (let ((pkg (or (%pcl-find-package name)
-                 (make-package (perl-pkg-to-cl-pkg-name name) :use '(:cl :pcl)))))
+                 (%p-make-package (perl-pkg-to-cl-pkg-name name)))))
     (intern (%pcl-invert-case (perl-pkg-to-clos-class name)) pkg)))
 
 (defun %p-defclass-1 (name supers)
@@ -6433,7 +6455,7 @@
 
 (eval-when (:load-toplevel :execute)
   (unless (find-package "OVERLOAD")
-    (make-package "OVERLOAD" :use '(:cl :pcl)))
+    (%p-make-package "OVERLOAD"))
   (let ((sym (intern "PL-NIL" "OVERLOAD")))
     (setf (symbol-function sym) #'%p-overload-nil
           (gethash sym *p-declared-subs*) :defined)))
@@ -6451,7 +6473,7 @@
   "perl's overload::OVERLOAD, the STASH half, for one OP => HANDLER pair of a
    `use overload` in package PKG-STR (a perl name).  See the note above."
   (let ((pkg (or (%pcl-find-package pkg-str)
-                 (make-package (perl-pkg-to-cl-pkg-name pkg-str) :use '(:cl :pcl))))
+                 (%p-make-package (perl-pkg-to-cl-pkg-name pkg-str))))
         (nil-fn #'%p-overload-nil)
         (v (if (p-box-p handler) (unbox handler) handler)))
     (%p-glob-install-code pkg "((" nil-fn)
@@ -6517,7 +6539,7 @@
 ;;; OVERLOAD::PL-UNIMPORT calls resolve.
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (unless (find-package "OVERLOAD")
-    (make-package "OVERLOAD" :use '(:cl :pcl))))
+    (%p-make-package "OVERLOAD")))
 
 (defun %p-overload-import (&rest args)
   "overload::import(class, op1 => h1, op2 => h2, ...): register handlers for the
@@ -22208,7 +22230,7 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
    DESIGNATOR is the emitter's _cl_pkg_designator spelling, so this never
    re-derives the perl-name → CL-name rule."
   (or (find-package designator)
-      (make-package designator :use '(:cl :pcl))))
+      (%p-make-package designator)))
 
 (defun p-eval-thunk (free-names fn &optional region-pkg)
   "Apply FN (the lambda wrapping a string-eval body) to the containers for its
@@ -24292,7 +24314,7 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
   (multiple-value-bind (pstr bare) (%p-glob-dynamic-name name)
     (let ((pkg (or (%pcl-find-package pstr)
                    (and create
-                        (make-package (perl-pkg-to-cl-pkg-name pstr) :use '(:cl :pcl))))))
+                        (%p-make-package (perl-pkg-to-cl-pkg-name pstr))))))
       (and pkg (%p-handle-key pkg (%pcl-invert-case bare) create)))))
 
 (defvar *p-name-key-memo* (vector nil nil nil nil)
@@ -24337,8 +24359,7 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
                 ((search "::" name)
                  (multiple-value-bind (pstr bare) (%p-split-symbolic-name name "main")
                    (%p-handle-key (or (%pcl-find-package pstr)
-                                      (make-package (perl-pkg-to-cl-pkg-name pstr)
-                                                    :use '(:cl :pcl)))
+                                      (%p-make-package (perl-pkg-to-cl-pkg-name pstr)))
                                   (%pcl-invert-case bare) t)))
                 ((%p-forced-main-bare-p (%pcl-invert-case name)) (intern name main))
                 (t sym))))
@@ -38138,7 +38159,7 @@ would consume, so it dies naming the stream (rule 12)."
          (var-str (if pos (subseq name-str (+ pos 2)) name-str))
          (foreign (%p-symref-foreign-p pos pkg-str))
          (pkg (or (find-package pkg-str)
-                  (and create (make-package pkg-str :use '(:cl :pcl))))))
+                  (and create (%p-make-package pkg-str)))))
     (when pkg
       ;; %p-slot-name: a symbolic name that is one control character is a CARET
       ;; variable — `${"\cR"}` IS `$^R` in perl (probed) — so it must reach
@@ -39966,7 +39987,7 @@ would consume, so it dies naming the stream (rule 12)."
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (unless (find-package "BUILTIN")
-    (make-package "BUILTIN" :use '(:cl :pcl))))
+    (%p-make-package "BUILTIN")))
 
 (eval-when (:load-toplevel :execute)
   (flet ((def (name fn)
@@ -40472,7 +40493,7 @@ would consume, so it dies naming the stream (rule 12)."
   "Create a typeglob object for *Pkg::Name."
   (let ((pkg (or (%pcl-find-package pkg-str)
                  ;; Package may not exist yet; create it lazily
-                 (make-package (perl-pkg-to-cl-pkg-name pkg-str) :use '(:cl :pcl)))))
+                 (%p-make-package (perl-pkg-to-cl-pkg-name pkg-str)))))
     (let ((g (make-p-typeglob pkg (%pcl-invert-case name-str))))
       (when *p-local-glob-frames* (%p-local-glob-note g))
       (%p-glob-ring-note g))))
@@ -40682,7 +40703,7 @@ would consume, so it dies naming the stream (rule 12)."
 (defun p-glob-assign (pkg-str name-str rhs)
   "Assign RHS to the appropriate slot of typeglob *pkg::name (by name strings)."
   (let ((pkg   (or (%pcl-find-package pkg-str)
-                   (make-package (perl-pkg-to-cl-pkg-name pkg-str) :use '(:cl :pcl))))
+                   (%p-make-package (perl-pkg-to-cl-pkg-name pkg-str))))
         (uname (%pcl-invert-case name-str)))
     (%p-glob-assign-slots pkg uname rhs)))
 
@@ -40734,7 +40755,7 @@ would consume, so it dies naming the stream (rule 12)."
         (values (p-typeglob-package inner) (p-typeglob-name inner))
         (multiple-value-bind (pkg-str bare-str) (%p-glob-dynamic-name name-box)
           (values (or (%pcl-find-package pkg-str)
-                      (make-package (perl-pkg-to-cl-pkg-name pkg-str) :use '(:cl :pcl)))
+                      (%p-make-package (perl-pkg-to-cl-pkg-name pkg-str)))
                   (%pcl-invert-case bare-str))))))
 
 (defun p-glob-assign-dynamic (name-box rhs)
@@ -40765,7 +40786,7 @@ would consume, so it dies naming the stream (rule 12)."
    comes here — only a `*` dereference does."
   (or (gethash stream *p-stream-globs*)
       (let* ((pkg (or (find-package "PCL-ANONIO")
-                      (make-package "PCL-ANONIO" :use '(:cl :pcl))))
+                      (%p-make-package "PCL-ANONIO")))
              (name (format nil "__ANONIO__~D" (incf *p-stream-glob-seq*)))
              (glob (make-p-typeglob pkg name))
              (shown (gethash stream *p-handle-names*)))
@@ -40821,7 +40842,7 @@ would consume, so it dies naming the stream (rule 12)."
        ;; reading every dynamic-glob path shares.
        (multiple-value-bind (pkg-str bare-str) (%p-glob-dynamic-name name-box)
          (let ((pkg (or (%pcl-find-package pkg-str)
-                        (make-package (perl-pkg-to-cl-pkg-name pkg-str) :use '(:cl :pcl)))))
+                        (%p-make-package (perl-pkg-to-cl-pkg-name pkg-str)))))
            (%p-glob-ring-note (make-p-typeglob pkg (%pcl-invert-case bare-str)))))))))
 
 (defparameter *p-magical-glob-words*
@@ -41306,7 +41327,7 @@ would consume, so it dies naming the stream (rule 12)."
   "Resolve the four slot symbols of typeglob *PKG::NAME (creating the package if
    needed).  Returns (values code-sym scalar-sym array-sym hash-sym)."
   (%p-glob-syms-in (or (%pcl-find-package pkg-str)
-                       (make-package (perl-pkg-to-cl-pkg-name pkg-str) :use '(:cl :pcl)))
+                       (%p-make-package (perl-pkg-to-cl-pkg-name pkg-str)))
                    (%pcl-invert-case name-str)))
 
 (defun %p-local-glob-frame-of (g)
@@ -44198,7 +44219,7 @@ would consume, so it dies naming the stream (rule 12)."
     ;; Lets p-method-call distinguish "blessed into" from "never mentioned" packages,
     ;; so it can add the "(perhaps you forgot to load...)" hint only for truly unknown classes.
     (unless (%pcl-find-package class-name)
-      (ignore-errors (make-package (perl-pkg-to-cl-pkg-name class-name) :use '(:cl :pcl))))
+      (ignore-errors (%p-make-package (perl-pkg-to-cl-pkg-name class-name))))
     ;; DESTROY at program exit (#2371): one global read while the program
     ;; has no non-empty DESTROY / AUTOLOAD anywhere.
     (when *p-destroy-live* (%p-destroy-note-bless ref inner))
@@ -44474,8 +44495,7 @@ would consume, so it dies naming the stream (rule 12)."
       (target
        (let* ((canon (%p-stash-canonical-name target))
               (pkg (or (%pcl-find-package canon)
-                       (make-package (perl-pkg-to-cl-pkg-name canon)
-                                     :use '(:cl :pcl)))))
+                       (%p-make-package (perl-pkg-to-cl-pkg-name canon)))))
          (unless (string= canon name)
            (setf (gethash (%pcl-memo-key name) *p-stash-aliases*) canon
                  (gethash (%pcl-memo-key name) *pcl-stash-table*) pkg))
@@ -51293,7 +51313,7 @@ would consume, so it dies naming the stream (rule 12)."
 (eval-when (:load-toplevel :execute)
   (dolist (pragma *p-pragma-modules*)
     (let* ((p (string-upcase pragma))
-           (pkg (or (find-package p) (make-package p :use '(:cl :pcl)))))
+           (pkg (or (find-package p) (%p-make-package p))))
       (dolist (m '("PL-IMPORT" "PL-UNIMPORT"))
         (let ((sym (intern m pkg)))
           (setf (fdefinition sym) (lambda (&rest a) (declare (ignore a)) nil))
