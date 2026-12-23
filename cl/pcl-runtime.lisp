@@ -9100,6 +9100,11 @@
   (let ((v (p-box-value box)))
     (if (stringp v) v (to-string box))))
 
+(defun %p-hash-value-boxes (h)
+  "The value CELLS of the raw hash H (a table or the %ENV / %INC marker), for
+   an operator that edits a hash's values in place (`chomp(%h)`, perldoc)."
+  (map 'list (lambda (k) (p-gethash-box h k)) (p-keys h)))
+
 (defun p-chomp-one (var)
   "Chomp a single variable (helper for p-chomp)."
   (%p-when-tied (r var)                 ; chomp @tied: each element's box (#155)
@@ -9128,29 +9133,24 @@
     ((and (vectorp var) (not (stringp var)))
      (let ((total-removed 0))
        (dotimes (i (length var))
-         (let* ((elem (aref var i))
-                (s (if (p-box-p elem)
-                       (to-string (p-box-value elem))
-                       (to-string elem)))
-                (result (p-chomp-single s)))
-           (when (> (cdr result) 0)
-             (if (p-box-p elem)
-                 (setf (p-box-value elem) (car result)
-                       (p-box-sv-ok elem) nil)
-                 (setf (aref var i) (car result)))
-             (incf total-removed (cdr result)))))
+         (let ((elem (aref var i)))
+           ;; a boxed element through the box's own arm (#6995: an %ENV slice's
+           ;; cells are magic, a store into their payload was lost)
+           (if (p-box-p elem)
+               (incf total-removed (p-chomp-one elem))
+               (let ((result (p-chomp-single (to-string elem))))
+                 (when (> (cdr result) 0)
+                   (setf (aref var i) (car result))
+                   (incf total-removed (cdr result)))))))
        total-removed))
+    ((%p-raw-hash-p var)
+     (loop for b in (%p-hash-value-boxes var) sum (p-chomp-one b)))
     ;; List: chomp each element (must be boxes)
     ((listp var)
      (let ((total-removed 0))
        (dolist (elem var)
          (when (p-box-p elem)
-           (let* ((s (to-string (p-box-value elem)))
-                  (result (p-chomp-single s)))
-             (when (> (cdr result) 0)
-               (setf (p-box-value elem) (car result)
-                     (p-box-sv-ok elem) nil)
-               (incf total-removed (cdr result))))))
+           (incf total-removed (p-chomp-one elem))))
        total-removed))
     ;; Non-modifiable: return 0
     (t 0)))
@@ -9190,28 +9190,24 @@
     ((and (vectorp var) (not (stringp var)))
      (let ((last-removed ""))
        (dotimes (i (length var))
-         (let* ((elem (aref var i))
-                (s (if (p-box-p elem)
-                       (to-string (p-box-value elem))
-                       (to-string elem)))
-                (result (p-chop-single s)))
-           (if (p-box-p elem)
-               (progn
-                 (setf (p-box-value elem) (car result)
-                       (p-box-sv-ok elem) nil))
-               (setf (aref var i) (car result)))
-           (setf last-removed (cdr result))))
+         (let ((elem (aref var i)))
+           (setf last-removed
+                 (if (p-box-p elem)     ; its own arm, as in p-chomp-one
+                     (p-chop-one elem)
+                     (let ((result (p-chop-single (to-string elem))))
+                       (setf (aref var i) (car result))
+                       (cdr result))))))
        last-removed))
+    ((%p-raw-hash-p var)
+     (let ((last-removed ""))
+       (dolist (b (%p-hash-value-boxes var) last-removed)
+         (setf last-removed (p-chop-one b)))))
     ;; List: chop each element (must be boxes)
     ((listp var)
      (let ((last-removed ""))
        (dolist (elem var)
          (when (p-box-p elem)
-           (let* ((s (to-string (p-box-value elem)))
-                  (result (p-chop-single s)))
-             (setf (p-box-value elem) (car result)
-                   (p-box-sv-ok elem) nil
-                   last-removed (cdr result)))))
+           (setf last-removed (p-chop-one elem))))
        last-removed))
     ;; Non-modifiable: return empty string
     (t "")))
@@ -10916,6 +10912,19 @@
                :getter (lambda () (%p-env-read k))
                :setter (lambda (v) (%p-env-store k v))
                :kind :env)))
+
+(defun %p-marker-cell-box (h k)
+  "The ELEMENT box of the marker hash H (%ENV / %INC) at K: a cell that writes
+   through to the store behind it.  Every place that takes an element of a
+   marker as an lvalue asks here (#6995: %INC's was a detached box, and
+   `s///', `++', `undef $INC{K}' and an alias of it changed nothing)."
+  (ecase h
+    (%ENV-MARKER% (%p-env-cell-box k))
+    (%INC-MARKER%
+     (make-p-box (make-p-magic-cell
+                  :getter (lambda () (unbox (gethash k *p-inc-table* *p-undef*)))
+                  :setter (lambda (v) (setf (gethash k *p-inc-table*) v))
+                  :kind :env)))))
 
 ;;; ------------------------------------------------------------
 ;;; THE ELEMENT-STORAGE VECTOR (s458ak).
@@ -16869,8 +16878,9 @@ costs TWO hash lookups, not four — a hash slice pays this per element."
            (let ((k (to-string key)))
              (or (%p-when-tied-hash (r h) (%p-tie-elem-box r (%p-tie-key key)))
                  (%p-hash-elem-cell h k) (%p-hash-defelem-box h k))))
-          ;; %ENV: the element cell, so `for (@ENV{...}) { s/// }` writes (#1030)
-          ((eq h '%ENV-MARKER%) (%p-env-cell-box (to-string key)))
+          ;; %ENV, %INC: the element cell, so `for (@ENV{...}) { s/// }` writes
+          ;; (#1030)
+          ((%p-hash-marker-p h) (%p-marker-cell-box h (to-string key)))
           (t (p-gethash hash key)))))
 
 (declaim (inline %p-hash-argbox))
@@ -16904,9 +16914,9 @@ create the key on a read-only call, which perl does not.
         ;; keep plain value semantics, no aliasing.  A BLESSED hash is NOT in
         ;; this set — see the note on %p-alias-helem above (task #841).
         (cond ((and (p-box-p h) (%p-tielem-box-p hash)) (p-gethash-argbox h key))
-              ;; %ENV: the element cell -- lazy, a write through $_[N]
+              ;; %ENV, %INC: the element cell -- lazy, a write through $_[N]
               ;; exports the key (#1030)
-              ((eq h '%ENV-MARKER%) (%p-env-cell-box k))
+              ((%p-hash-marker-p h) (%p-marker-cell-box h k))
               (t (make-p-box (p-gethash hash key))))
         (%p-hash-argbox h k key))))
 
@@ -18119,11 +18129,9 @@ which is one of #1140's escape spellings (probed)."
           (return-from p-gethash-box (make-p-box *p-undef*))))
     ;; %ENV: the element CELL of the value layer (#1030), so an lvalue use --
     ;; `undef $ENV{K}`, `=~ s///`, `chop`, `++`, `\$ENV{K}`, `substr(...) =` --
-    ;; writes the environment.  %INC keeps a detached box (no write-through).
-    (when (eq h '%ENV-MARKER%)
-      (return-from p-gethash-box (%p-env-cell-box k)))
+    ;; writes the environment; %INC's cell writes its table.
     (when (%p-hash-marker-p h)
-      (return-from p-gethash-box (make-p-box *p-undef*)))
+      (return-from p-gethash-box (%p-marker-cell-box h k)))
     (%p-when-tied-hash (r h) (return-from p-gethash-box (%p-tie-elem-box r (%p-tie-key key))))
     ;; The slot's CELL — %p-hash-elem-cell is the one promotion (design §4.2),
     ;; and this accessor is the EAGER one, so an ABSENT key is CREATED with an
@@ -19345,61 +19353,31 @@ which is one of #1140's escape spellings (probed)."
           (not (%p-defelem-p (aref a actual-idx)))
           t))))
 
-(defun p-delete-hash-slice (hash &rest keys)
-  "Perl delete for hash slices: delete @hash{k1, k2, ...}
-   Handles hash references (unboxes) and vector/list key arguments.
-   Empty slice returns nil (undef) per [perl #29127]."
-  (let ((h (unbox hash)))
-    (multiple-value-bind (flat n) (%p-flatten-slice-args keys)
-      (when (zerop n) (return-from p-delete-hash-slice nil))
-      (%p-when-tied-hash (r h)                ; DELETE per key, in order (#155)
-                         (return-from p-delete-hash-slice
-                           (let ((result (make-array n :adjustable t :fill-pointer 0)))
-                             (dotimes (i n result)
-                               (vector-push-extend
-                                (%p-tie-value (%p-tie-call r "DELETE" (%p-tie-key (svref flat i))))
-                                result)))))
-      ;; Wrong kind of referent (delete @{$aryref}{…}): perl's fatal.  The loop
-      ;; below calls GETHASH directly rather than going through p-gethash, so it
-      ;; needs its own guard (task #154; t/op/avhv.t t30).
-      (when (%p-wrong-referent-p "HASH" h) (%p-not-a-ref "HASH"))
-      ;; A STASH slice (`delete @{"Pkg::"}{LIST}`, namespace::clean's idiom):
-      ;; every key goes through p-delete, the ONE path that writes a stash
-      ;; delete through to the package (task #3511).
-      (when (gethash h *p-stash-pkg-table*)
-        (return-from p-delete-hash-slice
-          (let ((result (make-array n :adjustable t :fill-pointer 0)))
-            (dotimes (i n result)
-              (vector-push-extend (p-delete h (svref flat i)) result)))))
-      (let ((result (make-array n :adjustable t :fill-pointer 0)))
+(defun %p-delete-slice (hash keys kv)
+  "THE hash-slice delete: `delete @h{LIST}`, and with KV `delete %h{LIST}`
+   (each key before its value).  Every key goes through p-delete in order, so
+   what p-delete knows -- a tied hash, a stash, a %SIG signal slot, the %ENV /
+   %INC marker, a wrong referent -- a slice knows too (#6995: `delete
+   @ENV{qw(A B)}` handed the marker to GETHASH).  An empty slice returns nil
+   (undef) per [perl #29127]."
+  (multiple-value-bind (flat n) (%p-flatten-slice-args keys)
+    (when (plusp n)
+      (let* ((result (make-array (if kv (* 2 n) n) :adjustable t :fill-pointer 0))
+             (h (%p-designator-hash hash))
+             (tied (block nil (%p-when-tied-hash (r h) (return (and r t))))))
         (dotimes (i n result)
-          (let ((k (to-string (svref flat i))))
-            (vector-push-extend (gethash k h *p-undef*) result)
-            (remhash k h)))))))
+          (let ((k (svref flat i)))
+            (when kv
+              (vector-push-extend (if tied (%p-tie-key k) (to-string k)) result))
+            (vector-push-extend (p-delete h k) result)))))))
+
+(defun p-delete-hash-slice (hash &rest keys)
+  "Perl delete for hash slices: delete @hash{k1, k2, ...} (%p-delete-slice)."
+  (%p-delete-slice hash keys nil))
 
 (defun p-delete-kv-hash-slice (hash &rest keys)
-  "Perl delete for KV hash slices: delete %hash{k1, k2, ...}
-   Handles hash references (unboxes) and vector/list key arguments.
-   Empty slice returns nil (undef) per [perl #29127], as the three siblings do."
-  (let ((h (unbox hash)))
-    (multiple-value-bind (flat n) (%p-flatten-slice-args keys)
-      (when (zerop n) (return-from p-delete-kv-hash-slice nil))
-      (%p-when-tied-hash (r h)                ; DELETE per key, in order (#155)
-                         (return-from p-delete-kv-hash-slice
-                           (let ((result (make-array (* 2 n) :adjustable t :fill-pointer 0)))
-                             (dotimes (i n result)
-                               (let ((k (%p-tie-key (svref flat i))))
-                                 (vector-push-extend k result)
-                                 (vector-push-extend (%p-tie-value (%p-tie-call r "DELETE" k)) result))))))
-      ;; Wrong kind of referent: perl's fatal (task #154) — this loop calls
-      ;; GETHASH directly rather than through p-gethash.
-      (when (%p-wrong-referent-p "HASH" h) (%p-not-a-ref "HASH"))
-      (let ((result (make-array (* 2 n) :adjustable t :fill-pointer 0)))
-        (dotimes (i n result)
-          (let ((k (to-string (svref flat i))))
-            (vector-push-extend k result)
-            (vector-push-extend (gethash k h *p-undef*) result)
-            (remhash k h)))))))
+  "Perl delete for KV hash slices: delete %hash{k1, k2, ...} (%p-delete-slice)."
+  (%p-delete-slice hash keys t))
 
 (defun p-delete-array-slice (arr &rest indices)
   "Perl delete for array slices: delete @arr[i1, i2, ...]

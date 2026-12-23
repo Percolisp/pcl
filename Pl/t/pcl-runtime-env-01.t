@@ -35,7 +35,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 15;
+plan tests => 16;
 
 sub run_cl {
     my ($code) = @_;
@@ -208,3 +208,37 @@ print "11 ", scalar(grep { /strict/ } %{ { %INC, 'strict.pm' => 1 } }), "\n";
 %ENV = (PATH => $ENV{PATH}); print "12 ", join(',', %ENV) eq "PATH,$ENV{PATH}" ? 1 : 0, "\n";
 %ENV = (); print "13 ", (%ENV ? 't' : 'f'), scalar(keys %{ { %ENV } }), "\n";},
     "1 a1\n1 a1\n2 a1a1a1\n3 222\n4 1 K v 3\n5 1\n6 2\n7 242\n8 K-v vK\n9 1\n10 8a1\n11 1\n12 1\n13 f0\n");
+
+# ── the WRITERS of %ENV / %INC / %SIG (#6995, s553i) ──
+# A slice delete handed the marker to GETHASH (a raw Lisp type error), an
+# element of %INC as an lvalue was a detached box, chomp / chop of an %ENV slice
+# edited copies and `chomp(%h)` did nothing.  Every line asks a CHILD process.
+# The rows are perl's answers.  INVERSE: on the base a73a4de95 lines 1-4 die
+# and the program stops at line 7.
+test_cl('#6995: every writer of %ENV reaches the environment, %INC and %SIG likewise',
+    <<'PL', <<'OUT');
+no warnings; sub ch { `/bin/sh -c 'echo "\${PA-n}\${PB-n}\${PC-n}"'` =~ s/\n//r }
+sub t { my ($n, $c) = @_; @ENV{qw(PA PB)} = qw(a b); delete $ENV{PC}; my $r = eval { $c->() }; print "$n ", $@ ? "DIED " . ($@ =~ s/\s+/ /gr) : defined $r ? $r : 'undef', ' ', ch(), "\n" }
+t(1, sub { join ',', map { $_ // 'u' } delete @ENV{qw(PA PC)} });
+t(2, sub { join ',', delete %ENV{'PA'} });
+t(3, sub { my $e = \%ENV; delete @$e{qw(PB)}; delete $e->@{'PA'} });
+t(4, sub { my @o = delete local @ENV{qw(PA PB)}; "@o" . ch() });
+t(5, sub { $ENV{PA} = "x\n"; my $n = chomp(@ENV{qw(PA PB)}); $n . chop(@ENV{'PB'}) });
+t(6, sub { local @ENV{qw(PA PC)} = (1, 2); ch() });
+$INC{PA} = "a\n"; $INC{PB} = 'b'; my $r = \$INC{PB}; $$r .= 'c'; chomp $INC{PA}; $INC{PC}++; s/^/q/ for @INC{qw(PA)}; sub al { $_[0] = 'al' } al($INC{PD}); undef $INC{PE};
+print "7 @INC{qw(PA PB PC PD)} ", exists $INC{PE} ? 1 : 0, defined $INC{PE} ? 1 : 0, " ", join(',', delete @INC{qw(PA PB PC PD PE)}) eq 'qa,bc,1,al,' ? 1 : 0, exists $INC{PA} ? 1 : 0, "\n";
+$SIG{USR1} = sub { }; my @s = delete @SIG{qw(USR1)}; print "8 ", ref $s[0], defined $SIG{USR1} ? 1 : 0, "\n";
+my %h = (a => "x\n", b => "yy\n"); my $c = chomp(%h); chop(%h); print "9 $c $h{a}|$h{b}\n";
+{ package Td; require Tie::Hash; our @ISA = 'Tie::StdHash'; sub DELETE { "D$_[1]" } } tie my %t, 'Td'; print "10 ", join(',', delete @t{qw(p q)}), " ", join(',', delete %t{p}), "\n";
+PL
+1 a,u nbn
+2 PA,a nbn
+3 a nnn
+4 a bnnn abn
+5 1b xn
+6 1b2 abn
+7 qa bc 1 al 10 10
+8 CODE0
+9 2 |y
+10 Dp,Dq p,Dp
+OUT
