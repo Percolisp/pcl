@@ -88,7 +88,7 @@ my @P = (
   [args     => 'out(l(8, X, 9));'],
   [method   => 'out(main->m1(X, 9));'],
   [aref     => 'my $r = [X, 9]; out(l(@$r));'],
-  [href     => 'my $r = { X, 8, 9 }; out(l(sort %$r));'],
+  [href     => 'my $r = { X, 8, 9 }; out(l(sort { ($a // "~") cmp ($b // "~") } %$r));'],   # undef and "" are not one item
   [foreach  => 'my $n = 0; for my $e (X) { $n++ } out($n);'],
   [join     => 'out(join("-", 8, X, 9));'],
   [return_1 => 'my $f = sub { return X }; my @a = (7, $f->()); out(l(@a));'],
