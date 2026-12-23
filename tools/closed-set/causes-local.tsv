@@ -10,7 +10,7 @@
 #5251	name=^(l_symarr|l_symh)$	LIST	30
 #5764	name=^l_slice$	LIST	15
 #5765	name=^(ae_far|ae_neg)$	RESTORE	18
-NS:ns-local-rare-forms	shape=^p04v_ternary$	POSITION	56
+#5763	shape=^p04v_ternary$	POSITION	56
 # perl refuses `local %gh{"k"}`; PCL runs it
 NS:ns-invalid-perl	name=^hs_kv$	REFUSAL	1
 #5381	shape=^p11_derefblk$;pclclass=^SILENT$	POSITION	50

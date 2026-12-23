@@ -549,15 +549,18 @@ EOP
 # in its own process and directory, from the same lines in the same order.
 my ($BATCH_PRE, $BATCH_SETUP) = ('', '');
 {
-  my $subs = '';                 # after the handles they return
+  my ($subs, $pkgs) = ('', '');   # after the handles they return
   for my $l (split /^/, $PRELUDE) {
     if ($l =~ /^sub\b/)                      { $subs .= $l; next }
-    if ($l =~ /^(?:no warnings|our|my|package)\b/) { $BATCH_PRE .= $l; next }
+    if ($l =~ /^(?:no warnings|our|my)\b/) { $BATCH_PRE .= $l; next }
+    # behind the subs, as in the standalone cell: before them it costs hf() the
+    # compiler's "never reads its context" fact, and #5400 answers differently
+    if ($l =~ /^package\b/) { $pkgs .= $l; next }
     $BATCH_PRE .= "my $_;\n" for $l =~ /\bmy (\$(?:fh|ofh|dh|ts))\b/g;
     $l =~ s/\bmy (\$(?:fh|ofh|dh|ts))\b/$1/g;
     $BATCH_SETUP .= $l;
   }
-  $BATCH_PRE .= "${subs}sub setup {\n$BATCH_SETUP}\nsub post {\n$POST}\n";
+  $BATCH_PRE .= "${subs}${pkgs}sub setup {\n$BATCH_SETUP}\nsub post {\n$POST}\n";
 }
 
 # The names whose answer is a clock, a process id, an inode or a random seed:

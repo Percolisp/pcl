@@ -1387,7 +1387,8 @@ print "$i\n";
 - PCL: an untidy Lisp `type-error` (a scalar box where a hash table is bound), rc 1
 
 LOUD, and listed as RARE (the s545 ruling on rare findings): a hash declared
-inside a C-style `for`'s init list is an unusual spelling.  The same list
+inside a C-style `for`'s init list is an unusual spelling.  An ARRAY in the list
+(`for (my ($v, @w) = f(); ...)`) dies the same way (s553t).  The same list
 with scalars only (`my ($first, $x) = ()`) runs.  Found by the census of the
 pwcin sample's one run (pwcin/09117, s545d, CODE MAIN-READY-133); not fixed.
 
