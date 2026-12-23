@@ -746,9 +746,10 @@ sub _proto_shape_key {
     # import_directive (#4881) is a fact ABOUT the sub, not its prototype: an
     # overlay may add it to a prototype the source declares.  const_cl /
     # const_pkg (#4982) are the literal constant's FOLD, not its prototype.
+    # over_import (#6850) says how the record got here.
     # before / facts are a stored record's source-order chain (_sited_record).
     delete @r{qw(at from_module from_attr attr_text from_overlay overlay_unit
-                 import_directive const_cl const_pkg before facts)};
+                 import_directive const_cl const_pkg over_import before facts)};
     local $Data::Dumper::Sortkeys = 1;
     local $Data::Dumper::Indent   = 0;
     local $Data::Dumper::Terse    = 1;

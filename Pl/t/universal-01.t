@@ -514,18 +514,20 @@ PL
     # #6850 (s553g): the same class name when ANOTHER module that uses X::Y is
     # loaded too: merging that module's facts recorded X::Y's own constant `Y`
     # under package X, so `X::Y->m` called a sub &X::Y.  A real import by the
-    # using package (Math::Trig re-exports pi) keeps its qualified call.  FAILS
+    # using package (T re-exports C's constant) keeps its qualified call.  FAILS
     # on f894abd3.
     my $dir = File::Temp::tempdir(CLEANUP => 1);
     mkdir "$dir/X" or die;
     my %file = (
+      'C.pm'   => 'package C; use Exporter "import"; my @l = qw(cc); our @EXPORT = (@l); sub cc () { 3 } 1;',
+      'T.pm'   => 'package T; use C; use Exporter "import"; our @EXPORT = qw(cc tt); sub tt { cc + 1 } 1;',
       'X.pm'   => 'package X; use X::Y; sub p { X::Y->can_t } 1;',
       'X/Y.pm' => 'package X::Y; use constant { Y => 5, U => 6 }; sub can_t { "c" . (Y + U) } 1;');
     for my $f (sort keys %file) { open my $h, '>', "$dir/$f" or die; print $h "$file{$f}\n"; close $h }
     my $prog = qq{use lib "$dir";\n} . <<'PL';
-use X; use X::Y; use Math::Trig;
+use X; use X::Y; use T;
 print join(" ", X::Y->can_t, X::p(), X::Y::Y, X::Y::Y() + 1, eval { X::Y(); 1 } ? "lived" : "died"), "\n";
-printf "%.2f %.2f %.2f\n", 2 * pi + 1, Math::Trig::pi, Math::Trig::pi() + 1;
+print join(" ", 2 * cc + 1, T::cc, T::cc() + 1, tt), "\n";
 PL
     is(run_cl($prog), run_perl($prog),
        '#6850: X::Y->m is the class although X itself uses X::Y, whose constant is named Y (perl oracle)');
