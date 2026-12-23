@@ -1,3 +1,4 @@
+# s553e (2026-12-23, Opus 5.6, EDITED BY HAND -- one-file runs --jobs 1, base = the d2cdea92 extraction vs the s553e tree cb66523d, scratch/s553e/movers.log) -- ONE row OUT (not a --bless-rows): run/fresh_perl.t "package FOO;sub new {bless {FOO => BAR}};" = #6621 (a bareword before the file's `use strict` is its text).
 # perl-suite-expected-rows.tsv — the ROW baseline behind XDIFF (task #185).
 # GENERATED: `tools/run-perl-suite.pl --bless-rows` rewrites the files that run
 # measured.  Do not hand-edit; edit baselines/perl-suite-expected.tsv (the reasons)
@@ -2327,7 +2328,6 @@ run/fresh_perl.t	\# [ID 20001202.002 (\#4821)] and change \#8066 added...
 run/fresh_perl.t	for ("ABCDE") {
 run/fresh_perl.t	if (@ARGV) { print "" }
 run/fresh_perl.t	my $foo = Bar->new();
-run/fresh_perl.t	package FOO;sub new {bless {FOO => BAR}};
 run/fresh_perl.t	package X;
 run/fresh_perl.t	package X;
 run/fresh_perl.t	sub testme { my $a = "test"; { local $a = "new tes...

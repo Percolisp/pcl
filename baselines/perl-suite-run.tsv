@@ -1,4 +1,5 @@
 # file	P_ok	P_notok	C_ok	C_notok	status	sig	[P=PERL, C=PCL]
+# s553e (2026-12-23, Opus 5.6, EDITED BY HAND -- one-file runs --jobs 1, base = the d2cdea92 extraction vs the s553e tree cb66523d, scratch/s553e/movers.log): SET run/fresh_perl.t (#6621) and re/reg_eval_scope.t (the pattern with a `package` in its interpolated block compiles now and stops at load, #7015; 0 of 48 rows both ways).
 # s551d (2026-12-13, Opus 5.5, EDITED BY HAND -- one-file runs --jobs 1, base = the 143bb968 extraction vs the s551d tree, ~/pcl-agent-scratch/s551/s551d/comp.log; the brief's 7 files op/recurse.t op/sub.t op/closure.t op/die.t op/eval.t op/sort.t op/local.t, every count identical base = tree): op/recurse.t keeps 26/2 and loses its `crash:` signature -- the 64K-deep child now dies in SBCL's note + one PCL line (#2556); the rows stay #1929's.
 # s551e (2026-12-13, Opus 5.5, EDITED BY HAND -- one-file runs --jobs 1, base = the 143bb968 extraction vs the s551e tree, ~/pcl-agent-scratch/s551/s551e/comp.log, comp-tree.tsv): comp/package_block.t 0/7 -> 4/3 (#6306 = #1691), op/inccode-tie.t 0/0 + the refusal -> 1/0 + the tied-@INC abort (#6306 = #1642; NS:ns-tied-inc).  The other 7 files of the leg identical.
 # s550f (2026-12-13, Opus 5.5, EDITED BY HAND -- one-file runs --jobs 1, base = the 5b51d05b extraction vs the s550f tree, scratch/s550f/legs/comp.log + finalC.log (comp3-tree.tsv) in the s550f worktree; 13 files): comp/use.t 49/38 -> 82/5 (#1689), io/socket.t 40/5 -> 41/4 (#6146, row 45), op/goto.t TRANSPILE -> DIFF 7/3 (#2013: it transpiles; the line-45 goto into a while loop dies and the run stops at row 10 on the announced `goto moretests`), lib/croak.t re-keyed #2266 -> HARNESS #6460; the other nine files the same counts on both sides.
@@ -2147,7 +2148,7 @@ re/reg_60508.t	1	0	1	0	OK	s470bv: #1221 (b25afbc; 0/1 at a3d6d8e)	0
 re/reg_email.t	13	0	0	13	DIFF		0
 re/reg_email_thr.t	0	0	0	0	NOTAP	aborted-forms:1: This Perl not built to support threads 	0
 re/reg_eval.t	8	0	2	6	XDIFF	s535: 1/7 DIFF -> 2/6 XDIFF = s531e (MAIN-READY-64, PPI §42: the RT #129199 row passes, the file is fully registered) | not-supported.md §regex-code-blocks — all 8 cases drive (?{...})/(??{...}) through fresh_perl_is; same family as pat_re_eval.t	0
-re/reg_eval_scope.t	48	1	0	0	TRANSPILE	TRANSPILE-FAIL	-1
+re/reg_eval_scope.t	48	1	0	0	DIFF	unreadable-form: Package BAZ does not exist.	0
 re/reg_fold.t	6786	105	0	0	DIFF	aborted-forms:2: Can't locate loadable object for module Storable in @INC PCL: Internals::SvREADONLY: a SCA	0
 re/reg_mesg.t	3348	0	0	0	DIFF	aborted-forms:1: The function main::pl-display_rx is undefined.	0
 re/reg_namedcapture.t	2	0	2	0	OK	s531d round attribution: 1/1 -> 2/0 = s527e (MAIN-READY-56 9aa02173, PPI group AI §49): `*X{HASH}{X}` -- a `{` after a glob is a subscript	0
@@ -2192,7 +2193,7 @@ re/user_prop_race_thr.t	0	0	0	3	NOTAP	aborted-forms:1: This Perl not built to su
 run/cloexec.t	22	0	14	8	DIFF	s504 #2389: 16/6 -> 14/8 at 8d41b6b6 (s492c): PCL's descriptors now carry perl's numbers, so the rows PAIR (no `*extra*`): 8 honest failures, #1707	0
 run/dtrace.t	0	0	0	0	NOTAP		0
 run/exit.t	17	0	12	5	DIFF	s494g #2107: the snapshot's 14/3 was STALE (40da28bd and dc20a721 both read 10/7: the ${^CHILD_ERROR_NATIVE} rows, #1710); s494g 10/7 -> 12/5 -- 'Term by signal' / 'Term by signal $?' pass (the `kill 15, $$` child dies BY the signal)	0
-run/fresh_perl.t	91	0	72	19	XDIFF	s543ac round (THE ROUND on MAIN-READY-120 e7ba7cf6 = code 89ff243e, v2-17350; serial = parallel): XDIFF 71/20 -> STALE 72/19 = s543u (MAIN-READY-117; one-file MR-116 71/20 -> MR-117 72/19): the program `"x" =~ /(\G?x)?/` (# core dump in 20000716.007) passes -- \G wherever it stands; its registered row out by hand, XDIFF again	0
+run/fresh_perl.t	91	0	73	18	XDIFF	s553e: 72/19 -> 73/18 = #6621 (the program `package FOO;sub new {bless {FOO => BAR}};` passes), its registered row out by hand	0
 run/locale.t	44	0	0	0	DIFF		0
 run/noswitch.t	3	0	3	0	OK	s507c PART TWO #2666 (BEGIN *ARGV = *DATA): 2/1 -> 3/0	0
 run/runenv.t	106	0	0	0	TRANSPILE	TRANSPILE-FAIL	-1

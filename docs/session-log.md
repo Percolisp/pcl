@@ -22,7 +22,13 @@ so YAML loads.
 **Filed:** #7010 (a prototype group `\[$@%]` is not read: silent, rare); #7011 (with Test::More loaded,
 `defined &{"PKG::note"}` is true in every package: loud, ordinary);
 #7012 (inside one BEGIN block a second `*{$M.NAME} = sub` calls the first one's sub: silent, rare); #7013
-(`BEGIN { *g = *later }` above the sub leaves g() undefined: loud, rare); #7014 (`X::Late->m` above a qualified `sub X::Late` calls the sub: silent, rare).
+(`BEGIN { *g = *later }` above the sub leaves g() undefined: loud, rare); #7014 (`X::Late->m` above a qualified `sub X::Late` calls the sub: silent, rare);
+#7015 (`package` inside an interpolated block stops the program at load: loud, rare).
+
+**The companion** (`--all --quick --jobs 1` on the tree rebased on -157; every mover re-run alone on d2cdea92 and the tree):
+two movers are this batch's -- run/fresh_perl.t 72 -> 73 (#6621), re/reg_eval_scope.t from a transpile refusal to a load error
+(#7015, 0 of 48 rows both ways); uni/lower.t title.t upper.t, re/subst_wamp.t, op/current_sub.t, op/gmagic.t, re/subst.t, io/fs.t,
+io/pipe.t and comp/hints.t moved before it (base = tree) and wait for the round.
 
 ## Session s552h (Opus agents, 2026-12-19 and 2026-12-22, launched by the reviewing sessions s552 / s553) -- the head of the Mojolicious walk, the runtime half: a method call loads nothing (#6485), `can` with a qualified name (#334), the next::method family (#6709), a runtime-defined function called through a code ref (#6708); generation v2-21250
 
