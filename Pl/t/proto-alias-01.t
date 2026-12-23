@@ -44,7 +44,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 15;
+plan tests => 16;
 
 sub transpile {
     my ($code) = @_;
@@ -257,3 +257,17 @@ sub t { my ($b, %h) = (''); my $text = "one two three"; open my $fh, '<', \$text
 } t();
 }), "1 3 [one]\n2 4 [ two]\n3 2 [ t]\n4 2helloab\n5 1-2-3\n6 [x]\n",
    'a sub named as a builtin does not lend the builtin its prototype (#6982)');
+
+# #7111 and the `$`-slot half of #2876 (s553f): a ternary of plain `my` SCALARS
+# of a sub is aliased in a foreach / map / grep list and as a method, code-ref or
+# `$`-prototype argument: each arm needs its box.  An AGGREGATE arm under a `$`
+# prototype is still its count.  Perl-probed.  FAILS on 59b14244.
+is(run_cl(q{sub wr ($) { $_[0] .= "w" } sub cnt ($) { $_[0] } sub me { $_[1] = "M" }
+sub t { my ($x, $y, $c) = (1, 2, 1); my @a = (7, 8, 9); my %h = (k => 1);
+  s/^/f/ for ($c ? $x : $y); for my $e (!$c ? $x : ($y)) { $e .= "e" } print "1 $x $y\n";
+  my @r = map { $_ .= "m" } ($c ? $x : $y); @r = grep { $_ .= "g" } ($c ? $x : $y), $y; print "2 $x $y\n";
+  main->me($c ? $x : $y); (sub { $_[0] = "C" })->($c ? $y : $x); print "3 $x $y\n";
+  wr($c ? $x : $y); wr(!$c ? $x : $c ? $h{k} : $y); print "4 $x $h{k} ", cnt(!$c ? $h{k} : @a), cnt($c ? @a : $x), "\n";
+} t();
+}), "1 f1 2e\n2 f1mg 2eg\n3 M C\n4 Mw 1w 33\n",
+   'a ternary of plain scalars is aliased wherever a plain scalar is (#7111)');

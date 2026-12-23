@@ -1592,6 +1592,19 @@ sub _ev_foreach_magic_slot {
     if $arg && $arg->content =~ /^\$/;
 }
 
+# A TERNARY slot `$c ? $x : $y` IS its chosen arm (#7111), so each arm is an
+# aliasing slot.  Every piece after the first `?` is taken, a nested ternary's
+# condition included: a superset, the safe direction for a veto.
+sub _ev_foreach_ternary_slot {
+  my ($ctx, $slot) = @_;
+  my (@arm, $in);
+  for my $e (@$slot) {
+    if ($e->isa('PPI::Token::Operator') && $e->content =~ /^[?:]$/) { $in = 1; push @arm, [] }
+    elsif ($in)                                                    { push @{ $arm[-1] }, $e }
+  }
+  _ev_foreach_alias_list($ctx, $_) for grep { @$_ == 1 } @arm;
+}
+
 sub _ev_foreach_alias_list {
   my ($ctx, $parts) = @_;
   # The list arrives wrapped differently per spelling: the block form hands
@@ -1609,6 +1622,7 @@ sub _ev_foreach_alias_list {
         if @slot == 1 && $slot[0]->isa('PPI::Token::Symbol')
         && $slot[0]->content =~ /^\$\w+$/;
       _ev_foreach_magic_slot($ctx, \@slot) if @slot >= 2;
+      _ev_foreach_ternary_slot($ctx, \@slot) if @slot >= 5;
       # A LIST SLICE `(LIST)[I]` aliases the list's own elements (#4682), and
       # so does a nested paren group (a list is flat), so their slots are
       # aliasing slots too -- the same veto, one level in.
@@ -2081,6 +2095,10 @@ sub _tw_walk {
     # #3141: a method / code-ref call's @_ aliases a substr/vec argument.
     _tw_mark_magic_lvalue_args($ctx, $xo, @$kids)
       if $t eq 'methodcall' || $t eq 'ref_funcall';
+    # So does it alias a TERNARY argument's chosen arm (#7111).
+    if ($t eq 'methodcall' || $t eq 'ref_funcall') {
+      _tw_alias_list_operands($ctx, $xo, grep { _is_ternary($xo, $_) } @$kids);
+    }
     _arg_passed($ctx, $xo, @$kids) if !$ARR_TRANSPARENT{$t} && !$ARR_COPYING{$t};
     _tw_walk($ctx, $xo, $_, 0, undef, $kid_aread) for @$kids;
     return;
@@ -2462,6 +2480,16 @@ sub _tw_mark_magic_lvalue_args {
 # (#4682) and the operand of `scalar(...)` (#4685); a magic-lvalue call's
 # target is boxed by the magic-arg rule (#4684).  An element or a deref is
 # already a live box; anything else is an expression whose value is fresh.
+sub _is_ternary {
+  my ($xo, $id) = @_;
+  my $n = $xo->get_a_node($id);
+  return 0 if !$xo->is_internal_node_type($n);
+  my $t = $n->{type} // '';
+  return 1 if $t eq 'ternary';
+  my $k = $xo->get_node_children($id) || [];
+  return $t eq 'tree_val' && @$k == 1 ? _is_ternary($xo, $k->[0]) : 0;
+}
+
 sub _tw_alias_list_operands {
   my ($ctx, $xo, @ids) = @_;
   for my $id (@ids) {
@@ -2475,6 +2503,9 @@ sub _tw_alias_list_operands {
     my $t = $n->{type} // '';
     if ($t eq 'tree_val' || $t eq 'progn') {
       _tw_alias_list_operands($ctx, $xo, @$k);
+    }
+    elsif ($t eq 'ternary') {               # it IS the chosen arm (#7111)
+      _tw_alias_list_operands($ctx, $xo, @$k[1, 2]);
     }
     elsif ($t eq 'a_ref_acc' && @$k) {
       my $b = $xo->get_a_node($k->[0]);

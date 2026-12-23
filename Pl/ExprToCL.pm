@@ -2687,6 +2687,15 @@ sub _scalar_lvalue_node_p {
   return 1
     if (ref($on) eq 'PPI::Token::Symbol' || ref($on) eq 'PPI::Token::Magic')
        && $on->content =~ /^\$/ && !@{ $xo->get_node_children($id) || [] };
+  # A ternary is its chosen arm (#6973, #7111): one when EVERY arm is, a
+  # literal arm being a scalar as it stands.  An aggregate arm needs its count.
+  if (defined(my $tern = $self->_ternary_lvalue_id($id))) {
+    for my $arm (@{ $xo->get_node_children($tern) }[1, 2]) {
+      next if ref($xo->get_a_node($arm)) =~ /^PPI::Token::(?:Number|Quote)\b/;
+      return 0 if !$self->_scalar_lvalue_node_p($arm);
+    }
+    return 1;
+  }
   return 1 if $self->_is_elem_lvalue_target($id);
   return 0 unless $xo->is_internal_node_type($on) && ($on->{type} // '') eq 'prefix_op';
   my $c = $xo->get_a_node(($xo->get_node_children($id) || [])->[0]);
@@ -3707,12 +3716,13 @@ sub gen_funcall_form {
   # slot context, no reference slot -- and no detector-table entry, since
   # nothing installed later can change how it parses (#3260).  The ONE reading
   # is Pl::PExpr::call_prototype, which the argument CONTEXT asks too (#3859).
+  my $proto = $self->environment
+            ? $self->expr_o->call_prototype($node, $func_name) : undef;
   # A call that lowers to the core BUILTIN obeys the builtin, never the record
   # of a user sub of the same name (`sub read (*\$$;$) { CORE::read($_[0],
-  # $$buf, $_[2]) }`, lib/autodie.pm: #6982).
-  my $core_call = !$user_call && Pl::PExpr::Config::is_core_keyword($func_name);
-  my $proto = $self->environment && !$core_call
-            ? $self->expr_o->call_prototype($node, $func_name) : undef;
+  # $$buf, $_[2]) }`, lib/autodie.pm: #6982).  The lookup itself stays: it is
+  # what notes "read as the builtin here" for the #2610 detector.
+  $proto = undef if !$user_call && Pl::PExpr::Config::is_core_keyword($func_name);
   my @ref_params;
   if ($proto && $proto->{is_proto} && $proto->{params}) {
     @ref_params = map { $_->{proto_type} // $_->{name} } @{$proto->{params}};
@@ -3827,7 +3837,7 @@ sub gen_funcall_form {
       # extract_* shape; ir-spec §5).  The argument then lowers exactly as it
       # does for an unprototyped call.
       my $already_scalar =
-           $elem_argbox
+           $elem_argbox && !defined $self->_ternary_lvalue_id($kid)
         || (index($cl_func, 'pl-') >= 0 && $self->_is_scalar_assign_arg($kid))
         || $r eq 'PPI::Token::Number'
         || $r =~ /^PPI::Token::Quote\b/
