@@ -9906,7 +9906,16 @@ sub register_unit_overlay {
   return if !$overlay;
   # A fact this transpile used (found only -- _note_overlay_dep says why): the
   # module cache's sidecar re-checks it, so an edited overlay re-transpiles.
-  Pl::ProtoCache::note_dep('mod', "PCL::Facts::$package", $overlay);
+  # One found BESIDE the unit is a `file` dependency: no name walk found it, so
+  # a `mod` record has no `resolve` line and the runtime reads the entry as
+  # stale on EVERY run (lib/File/Glob.pm, #6884).
+  if ($overlay eq $beside) {
+    my $abs = Cwd::abs_path($overlay) // $overlay;
+    Pl::ProtoCache::note_dep('file', $abs, $abs);
+  }
+  else {
+    Pl::ProtoCache::note_dep('mod', "PCL::Facts::$package", $overlay);
+  }
   my $oenv = $self->_facts_overlay_env($package, $overlay);
   my $env  = $self->environment;
   for my $name (sort keys %{ $oenv->prototypes }) {

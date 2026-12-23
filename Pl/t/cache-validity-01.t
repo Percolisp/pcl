@@ -62,7 +62,7 @@ plan skip_all => "sbcl not found" if !`which sbcl 2>/dev/null`;
 my $core = PCLSbcl::cached_core("$root/cl/pcl-runtime.lisp");
 plan skip_all => "no cached core" if !($core && -f $core);
 
-plan tests => 26;
+plan tests => 30;
 
 # BACKDATED, every fixture.  Validity wants the entry STRICTLY newer than its
 # source, and a fixture written in the same second as the entry it produces is
@@ -277,4 +277,33 @@ sub rewritten {
          '... and one found in PCL\'s shim lib/ is recorded `head`');
     like($text, qr{^tried\tmod\tMDep\t\Q$d\E/d1$}m,
          '... with one `tried` line per directory probed before the hit');
+}
+
+# ─────────────────────────────────────────────────────────────────────────
+# A MODULE WITH A FACTS OVERLAY IS A HIT TOO (#6884, s553i).  Its own overlay
+# is looked up BESIDE the module file, not on the search path; recorded as a
+# `mod` dependency it had no `resolve` line, and the entry was stale on every
+# run (lib/File/Glob.pm: one transpile per program, 0.4 s).  It is a `file`
+# dependency: still hashed, so an edit re-transpiles.  INVERSE: a73a4de95
+# rewrites the File::Glob entries on every run (rows 2 and 3 fail).
+{
+    my $d = tempdir(CLEANUP => 1);
+    make_path("$d/lib/PCL/Facts");
+    put("$d/glob.pl", "use File::Glob ':bsd_glob'; print scalar(() = bsd_glob('{a,b}')), \"\\n\";\n");
+    put("$d/lib/Ov.pm", "package Ov;\nsub go { return 41 + 1 }\n1;\n");
+    put("$d/lib/PCL/Facts/Ov.pm", "package Ov;\nsub _IS_X ();\n1;\n");
+    put("$d/ov.pl", "use Ov; print Ov::go(), \"\\n\";\n");
+    my $spec = "-I '$d/lib'";
+    my $want = run_perl("'$d/glob.pl'");
+    run_pcl("$d/cache", "$spec '$d/$_.pl'") for qw(glob ov);
+    my $before = inodes("$d/cache");
+    is(run_pcl("$d/cache", "$spec '$d/glob.pl'"), $want, 'File::Glob from the cache answers as perl');
+    is(run_pcl("$d/cache", "$spec '$d/ov.pl'") . rewritten($before, inodes("$d/cache")), '420',
+       '... and neither it nor a module with an overlay beside it is transpiled again');
+    my $deps = join '', map { open my $fh, '<', $_ or die "$_: $!"; <$fh> } glob("$d/cache/modules/*.deps");
+    like($deps, qr{^dep\tfile\t\S*/lib/PCL/Facts/File/Glob\.pm\t}m,
+         '... its manifest names the overlay as a file read beside it');
+    put("$d/lib/PCL/Facts/Ov.pm", "package Ov;\nsub _IS_X ();\nsub _IS_Y ();\n1;\n");
+    run_pcl("$d/cache", "$spec '$d/ov.pl'");
+    cmp_ok(rewritten($before, inodes("$d/cache")), '>', 0, '... and an edited overlay re-transpiles the module');
 }
