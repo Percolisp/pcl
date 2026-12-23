@@ -61,6 +61,8 @@ my @KEYS = (
   'pd_qr', 'pd_split', 'pd_case', 'pd_off',
   # a qr's /u charset default under unicode_strings (#5402)
   'qr_u_bundle', 'qr_u_nested', 'qr_u_explicit', 'qr_u_feature', 'qr_u_off',
+  # ... and the group after an escaped backslash keeps no charset letter (#7240)
+  'qr_u_bslash',
 );
 plan tests => scalar(@KEYS) + 6;
 
@@ -167,6 +169,10 @@ t('dq', "a$x[0]-$h{k}-@arr-$#x");
   t('qr_u_explicit', join ' ', qr/b/a, qr/b/l, qr/b/d); }
 { use feature 'unicode_strings'; t('qr_u_feature', "" . qr/b/x); }
 { use v5.12; no feature 'unicode_strings'; t('qr_u_off', "" . qr/b/); }
+# #7240 (s553i): a qr behind an escaped backslash died at the compile
+# ("Character 'u' may not follow '(?'"); Email::Address builds its grammar so.
+{ use v5.12; my $t = qr/[^\n]/; my $q = qr/\\$t/;
+  t('qr_u_bslash', join ',', "$q", map { $_ ? 1 : 0 } 'a\b' =~ $q, "a(u:b" =~ /a\(?u:b/, "a\\" =~ $q); }
 PERL
 
 sub outputs_of {

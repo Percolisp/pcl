@@ -16,6 +16,7 @@ not-supported.md → only then probe.*
 - **UNIVERSAL and ITS OWN `@ISA` end every class's lookup, for `can` / `isa` / `DOES` / AUTOLOAD as for a method call** (#6974 #6996; `%pcl-isa-ancestry`); `next::method` and `mro::get_linear_isa` do not include them, as in perl -> ir-spec 7.3.  Core Attribute::Handlers works.
 - **`bytes::substr` / `ord` / `chr` / `index` / `rindex` are `lib/bytes.pm`** (#6984), loaded by the first call; `use bytes` itself stays the `ns-use-bytes` pragma -> ir-spec 3.2h2.
 - **Every writer of `%ENV` / `%INC` asks the marker**: one slice delete (`%p-delete-slice`), one element cell (`%p-marker-cell-box`) (#6995) -> ir-spec 8, the `%ENV` row.
+- **`delete $SIG{NAME}` removes the key, and the next store makes the magic cell again** (#7101; the `local %SIG` path, switched on by the delete) -> ir-spec 8, "%SIG contract".
 - **A plan count enters the TAP layer at `%test-plan-count` and is an integer from there** (#6860); what is no count, and a second plan, die as Test::Builder's -> `docs/tap-assertion-audit.md` F9.
 - **A facts overlay found BESIDE its unit is a `file` dependency, not a `mod` one** (#6884): no name walk found it, so there is nothing to re-resolve; its hash is still checked -> `docs/caching.md`.
 

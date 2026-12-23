@@ -5075,7 +5075,8 @@
 ;;; __DIE__ hooks).  A store to an absent signal key of the scope's view makes
 ;;; that key's signal cell first (%p-sig-view-cell), so it installs as a store
 ;;; to the caller's %SIG does.  Outside every `local %SIG` the list is NIL and
-;;; nothing here runs.
+;;; nothing here runs, until a `delete $SIG{NAME}` there puts an empty view on
+;;; it (p-delete, #7101).
 (defvar *p-sig-outer-views* nil
   "The %SIG views the active `local %SIG` scopes replaced, innermost first.")
 
@@ -19284,15 +19285,19 @@ which is one of #1140's escape spellings (probed)."
          (cond
            ;; A %SIG signal slot (#2107): perl's delete is its clear-magic —
            ;; the old value comes back and the signal returns to its default
-           ;; disposition.  The magic slot itself stays, so a later store is
-           ;; still installed; `exists' therefore stays true where perl's
-           ;; turns false (docs/not-supported.md, "%SIG") -- except in a
-           ;; `local %SIG` view, where a later store makes the cell again
-           ;; (%p-sig-view-cell) and the key leaves as in perl (#5333).
+           ;; disposition, and the key leaves.  A later store makes the cell
+           ;; again (%p-sig-view-cell, as inside `local %SIG`, #5333), which
+           ;; the store paths ask for only while *p-sig-outer-views* is
+           ;; non-NIL: a delete outside every scope puts an EMPTY view there,
+           ;; which answers for no signal (#7101).
            ((%p-signal-cell-box-p v)
             (prog1 (%p-hash-unbox-elem v)
               (box-set v *p-undef*)
-              (when (and *p-sig-outer-views* (eq h %SIG)) (remhash k h))))
+              (when (eq h %SIG)
+                (unless *p-sig-outer-views*
+                  (setf *p-sig-outer-views*
+                        (list (make-hash-table :test 'equal))))
+                (remhash k h))))
            (t
             (remhash k h)
             (if found
@@ -46928,20 +46933,20 @@ would consume, so it dies naming the stream (rule 12)."
    the flag-only `(?a)` -> nothing at all, which is what ignoring it means.
    Only a run made ENTIRELY of perl's modifier letters followed by `:` or `)`
    is touched, so `(?:` `(?=` `(?!` `(?>` `(?#` `(?<name>` `(?&name` `(?(1)`
-   and `(?{` are all left exactly as they are.  The `(?<!\\\\)` guard keeps an
-   ESCAPED paren out of it: `/\\(?u:/` is an optional literal `(` followed by
-   `u:`, not a modifier group, and rewriting it would silently drop the `u`.
-   A doubled backslash before a real group therefore DECLINES — cl-ppcre then
-   rejects the pattern in its own words, exactly as it does today, which is
-   the loud answer rather than a wrong one."
+   and `(?{` are all left exactly as they are.  An ESCAPE is consumed as the
+   pair it is, which keeps an escaped paren out: `/\\(?u:/` is an optional
+   literal `(` followed by `u:`, not a modifier group.  A group after a DOUBLED
+   backslash is a group: a qr whose text ends in one with another qr after it,
+   which carries its `u` under `use v5.12` (Email::Address, #7240)."
   (cl-ppcre:regex-replace-all
-   "(?<!\\\\)\\(\\?([adlupimsnxcgo]*)((?:-[imsnxcgo]+)?)([:)])"
+   "\\\\[\\s\\S]|\\(\\?([adlupimsnxcgo]*)((?:-[imsnxcgo]+)?)([:)])"
    pat
    (lambda (match flags neg close)
      (let* ((kept (remove-if (lambda (c) (member c '(#\a #\d #\l #\u #\c #\g #\o #\p))) flags))
             (kept-neg (let ((n (remove-if (lambda (c) (member c '(#\c #\g #\o))) neg)))
                         (if (string= n "-") "" n))))
        (cond
+         ((null close) match)           ; an escape pair, as it stands
          ;; nothing was dropped: leave the group byte-identical, so a pattern
          ;; without such a letter is untouched by this pass.
          ((and (= (length kept) (length flags)) (= (length kept-neg) (length neg))) match)

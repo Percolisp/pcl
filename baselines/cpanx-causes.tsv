@@ -20,10 +20,11 @@
 # THE CENSUS (s553x, 2026-12-22) of the one run, 54fda568, v2-20900: 84 rows, 38 distributions.
 #
 # area/Name/t/file	verdict	first-diff-line	class	cause
+# s553i (2026-12-23; the files keyed #6974 / #6984 / #6995 / #6996 re-run one-file confined, base a73a4de95 vs the batch, v2-21800):
+# Attribute-Params-Validate, Mail-Action and Git-Repository: 5 rows of #6996 left (2 after #7240), 4 rows of #6995 re-keyed to #271.
 cpanx/Apache-AuthTicket/t/auth.t	RC	-	LOUD	#7001 -- Apache::TestConfigC reads a DATA handle qualified with two parts; origin new; in-xs-twin no; own-code yes
 cpanx/App-GitHooks-Plugin-PerlCompile/t/01-git_version.t	DIFF	3	LOUD	#271 -- System::Command calls pipe with a my-list; origin open-key; in-xs-twin no; own-code yes
 cpanx/Async-Template/t/using.t	DIFF	2	LOUD	NS:ns-form-above-64k -- the generated grammar table is one form; origin listed; in-xs-twin no; own-code yes
-cpanx/Attribute-Params-Validate/t/basic.t	DIFF	1	LOUD	#6996 -- the Validate attribute is declared through Attribute::Handlers; origin new; in-xs-twin no; own-code yes
 cpanx/Banal-Util-Mini/t/00-report-prereqs.t	DIFF	2	LOUD	#6623 -- Module::Metadata: version->new under strict with a later sub version; origin open-key; in-xs-twin no; own-code no
 cpanx/Banal-Util-Mini/t/00-use.t	DIFF	1	LOUD	#6308 -- the test starts perl with PCL`s @INC, so perl loads PCL`s shims; origin open-key; in-xs-twin no; own-code no
 cpanx/Bio-ConnectDots/t/Dot.t	DIFF	1	LOUD	#6999 -- List::MoreUtils::PP does not load: not in a ternary arm; origin new; in-xs-twin yes; own-code yes
@@ -40,20 +41,18 @@ cpanx/Devel-Unplug/t/wildcard.t	DIFF	2	SILENT	#2054 -- Devel::TraceLoad::Hook re
 cpanx/Finance-PaycheckRecords-Fetcher/t/00-all_prereqs.t	DIFF	18	NOTICE	HARNESS #7005 -- perl records a failed load of a module that PCL`s Clone shim makes load; origin harness; in-xs-twin no; own-code no
 cpanx/Git-Repository/t/06-version.t	DIFF	1	LOUD	#271 -- System::Command calls pipe with a my-list; origin open-key; in-xs-twin no; own-code yes
 cpanx/Git-Repository/t/07-version.t	DIFF	1	LOUD	#271 -- System::Command calls pipe with a my-list; origin open-key; in-xs-twin no; own-code yes
-cpanx/Git-Repository/t/10-new_fail.t	DIFF	2	LOUD	#6995 -- a slice delete of the environment at the head of the test; origin new; in-xs-twin no; own-code yes
+cpanx/Git-Repository/t/10-new_fail.t	DIFF	2	LOUD	#271 -- System::Command calls pipe with a my-list (s553i: #6995 before it fixed); origin open-key; in-xs-twin no; own-code yes
 cpanx/Git-Repository/t/11-create.t	DIFF	1	LOUD	#271 -- System::Command calls pipe with a my-list; origin open-key; in-xs-twin no; own-code yes
 cpanx/Git-Repository/t/12-create.t	DIFF	1	LOUD	#271 -- System::Command calls pipe with a my-list; origin open-key; in-xs-twin no; own-code yes
 cpanx/Git-Repository/t/13-sudo.t	DIFF	2	LOUD	#271 -- System::Command calls pipe with a my-list; origin open-key; in-xs-twin no; own-code yes
 cpanx/Git-Repository/t/20-simple.t	DIFF	1	LOUD	#271 -- System::Command calls pipe with a my-list; origin open-key; in-xs-twin no; own-code yes
 cpanx/Git-Repository/t/21-submodule.t	DIFF	1	LOUD	#271 -- System::Command calls pipe with a my-list; origin open-key; in-xs-twin no; own-code yes
-cpanx/Git-Repository/t/22-backward.t	DIFF	1	LOUD	#6995 -- a slice delete of the environment at the head of the test; origin new; in-xs-twin no; own-code yes
-cpanx/Git-Repository/t/25-plugins.t	DIFF	1	LOUD	#6995 -- a slice delete of the environment at the head of the test; origin new; in-xs-twin no; own-code yes
-cpanx/Git-Repository/t/30-test_repository.t	DIFF	1	LOUD	#6995 -- a slice delete of the environment at the head of the test; origin new; in-xs-twin no; own-code yes
+cpanx/Git-Repository/t/22-backward.t	DIFF	1	LOUD	#271 -- System::Command calls pipe with a my-list (s553i: #6995 before it fixed); origin open-key; in-xs-twin no; own-code yes
+cpanx/Git-Repository/t/25-plugins.t	DIFF	1	LOUD	#271 -- System::Command calls pipe with a my-list (s553i: #6995 before it fixed); origin open-key; in-xs-twin no; own-code yes
+cpanx/Git-Repository/t/30-test_repository.t	DIFF	1	LOUD	#271 -- System::Command calls pipe with a my-list (s553i: #6995 before it fixed); origin open-key; in-xs-twin no; own-code yes
 cpanx/HTTP-Server-Simple-Recorder/t/01.live.t	TIMEOUT	-	TIMEOUT	#2199 -- POSIX::setsid: the test server cannot go to the background, the test waits for it; origin open-key; in-xs-twin no; own-code yes
 cpanx/Mail-Action/t/action.t	DIFF	1	LOUD	#6996 -- Test::Class declares its Test attribute through Attribute::Handlers; origin new; in-xs-twin no; own-code yes
-cpanx/Mail-Action/t/address.t	DIFF	1	LOUD	#6996 -- Test::Class declares its Test attribute through Attribute::Handlers; origin new; in-xs-twin no; own-code yes
 cpanx/Mail-Action/t/request.t	DIFF	1	LOUD	#6996 -- Test::Class declares its Test attribute through Attribute::Handlers; origin new; in-xs-twin no; own-code yes
-cpanx/Mail-Action/t/storage.t	DIFF	1	LOUD	#6996 -- Test::Class declares its Test attribute through Attribute::Handlers; origin new; in-xs-twin no; own-code yes
 cpanx/Marlin-X-Clone/t/00start.t	TIMEOUT	-	TIMEOUT	HARNESS #6666 -- a cold module of the closure inside the test`s 60 s; origin harness; in-xs-twin no; own-code no
 cpanx/Math-Symbolic-Custom-ToTallString/t/00-load.t	TIMEOUT	-	TIMEOUT	HARNESS #6666 -- a cold module of the closure inside the test`s 60 s; origin harness; in-xs-twin no; own-code yes
 cpanx/Mojo-WebSocket-PubSub/t/10-syntax.t	DIFF	1	LOUD	#6485 -- the reactor probe loads Mojo::Reactor::EV; origin open-key; in-xs-twin no; own-code yes

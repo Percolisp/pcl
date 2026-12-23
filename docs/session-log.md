@@ -14,6 +14,10 @@ Append new entries at the top. One section per session.
 - **#6860**: `%test-plan-count`; a second plan and a non-count die with Test::Builder's texts; `Test::More->import(LIST)` as a call plans.
 - **#6884**: the overlay beside a module was a `mod` dependency without a `resolve` line, which the runtime reads as stale.
 
+- **#7101**, a regression of #6995 the closed-set table caught: one slice delete through `p-delete` kept a signal key; the base's had dropped
+  its cell, so the next handler was never installed.  A delete removes the key and the next store makes the cell again.
+- **#7240**: a qr behind an escaped backslash under `use v5.12` (Email::Address loads).
+
 **Findings on the way.**  (1) A guard with its two arguments reversed passed on nothing; the inverse run on the base showed it.
 (2) A scan whose every program failed reported "0 of 50 transpile again": count the runs that WORKED beside the finding.
 (3) A heavy-leg script must not `exec` the companion runner: the nested `systemd-run` names its scope after the pid and finds it taken.

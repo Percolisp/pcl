@@ -2638,9 +2638,6 @@ process BY the signal (the normative contract is `docs/ir-spec.md` §8, "The
   Under PCL SBCL's handler reaps a run-program child before any Perl handler
   runs, so `$?` keeps the real status (better than perl, but different).
   `system` agrees with perl (both keep it).
-- **`exists $SIG{NAME}` stays true after `delete $SIG{NAME}`** (perl: false).
-  The value is undef and the disposition is back to the default — the magic
-  slot is kept so a later store is still installed.
 - **A wholesale `%SIG = (...)` holds PLAIN slots** for its extent: a handler
   stored through them is not installed (task #2264), except ALRM, which `alarm`
   installs from whatever `$SIG{ALRM}` holds.  `local %SIG` keeps the magic
@@ -6985,10 +6982,9 @@ variable in both.  Found by a probe beside #6970; differs on the base too; rare.
 `$_ .= "x" for values %ENV;` and `for (%ENV) { $_ = ... }` change the
 environment in perl; in PCL they change a copy.  `$_ .= "x" for @ENV{...}` and
 every element spelling write through.  Found by a probe beside #6994; the same
-on the base; rare.  Also listed (s553i, probes beside #6995): a bare
+on the base; rare.  Also listed (s553i, a probe beside #6995): a bare
 `local @ENV{NEW}` exports `NEW=""` to a child until the scope ends, where perl
-exports a localized NEW element only once it is assigned; and after
-`delete local @SIG{...}` leaves its scope PCL has the handler back, perl has not.
+exports a localized NEW element only once it is assigned.
 
 <a id="ns-ternary-elem-alias"></a>
 ## A ternary with ELEMENT arms as a `foreach`, `map` or `grep` list is a copy (s553f, listed)

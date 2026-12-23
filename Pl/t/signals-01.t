@@ -37,7 +37,7 @@ my @sbcl_rt      = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 28;
+plan tests => 29;
 
 my $workdir = tempdir(CLEANUP => 1);
 
@@ -448,4 +448,18 @@ nap(0.5); print "default: kill0=", kill(0, $pid), " reaped=", (waitpid($pid, 0) 
 $pid = fork // die; exit 2 if !$pid;
 nap(0.5); $SIG{CHLD} = 'IGNORE';
 print "zombie: kill0=", kill(0, $pid), " wait=", (wait == $pid ? "pid" : "other"), " status=$?\n";
+PERL
+
+# #7101 / #6995 (s553i): a deleted signal key LEAVES %SIG, and the next store
+# makes its cell again.  INVERSE: on a73a4de95 `delete @SIG{...}` dropped the
+# cell for good, so the handler stored next was not installed and the signal
+# killed the program (nothing printed); `delete $SIG{X}` left the key.
+same_as_perl('sig-delete-key', <<'PERL', 'delete $SIG{X} / delete @SIG{...}: the key goes, a later handler is installed (#7101 #6995)');
+$| = 1; sub nap { select(undef, undef, undef, 0.2) }
+delete @SIG{qw(USR1 HUP)}; $SIG{USR1} = sub { print "h1\n" }; kill USR1 => $$; nap();
+print exists $SIG{HUP} ? 1 : 0, exists $SIG{USR1} ? 1 : 0, scalar(grep { /^(HUP|USR1)$/ } keys %SIG), "\n";
+print ref(delete $SIG{USR1}), exists $SIG{USR1} ? 1 : 0, "\n";
+$SIG{TERM} = 'IGNORE'; my %d = delete %SIG{TERM}; print $d{TERM}, exists $SIG{TERM} ? 1 : 0, "\n";
+$SIG{TERM} = sub { print "t1\n" }; kill TERM => $$; nap();
+{ local $SIG{HUP} = sub { print "loc\n" }; kill HUP => $$; nap(); } print exists $SIG{HUP} ? 1 : 0, "\n";
 PERL

@@ -7269,7 +7269,8 @@ backtrace, and EXITS 0 on SIGTERM — a supervisor then reads success.
 - **A store into a signal key installs the disposition at once.**  A code ref
   or a sub NAME installs one dispatcher; `"IGNORE"` ignores; `undef`, `""`,
   `"DEFAULT"`, `delete $SIG{NAME}` and the end of `local $SIG{NAME}` restore
-  the DEFAULT.  An unqualified name is stored as `main::NAME` (always `main`,
+  the DEFAULT.  A delete (a slice delete too) also removes the KEY,
+  and the next store to it installs again (#7101).  An unqualified name is stored as `main::NAME` (always `main`,
   whatever the current package); `IGNORE`, `DEFAULT`, `""` and a name holding
   `::` or `'` are stored as given.  The dispatcher reads the handler AT
   DELIVERY, so reassigning needs no re-install, and calls it with the signal
