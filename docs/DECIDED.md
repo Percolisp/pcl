@@ -12,7 +12,7 @@ authoritative doc first, then the line.*
 not-supported.md → only then probe.*
 
 ## s553t (2026-12-23, Opus agent) -- the closed-set tables are a STANDING INSTRUMENT: `tools/closed-set/run-all`, eight tables, 9,567 cells, NEW / FIXED / EMPTY; tools and records only, no generation
-- **THE NUMBER: `CLOSED-SETS: 8,472 of 9,567 cells identical to perl` (the code of MAIN-READY-158, v2-21200)**; the whole run is the round's (9 min at `--jobs 4` on the shared box), `--quick` (a fixed third, every row and column in it, under 3 min) is for the start of a session -> closed-set-reads-s543.md "s553t".
+- **THE NUMBER: `CLOSED-SETS: 8,472 of 9,567 cells identical to perl` (the code of MAIN-READY-158, v2-21200)**; the whole run is the round's (9 to 13 min at `--jobs 4` on the shared box), `--quick` (a fixed third, every row and column in it, under 3 min) is for the start of a session -> closed-set-reads-s543.md "s553t".
 - **An EMPTY ROW or COLUMN (at most a fifth identical) is ONE finding, a missing mechanism**, never as many as its cells -> the same.
 - **A cause line carries the number of cells it stands for** (4th column): more is NEW and fails the run, fewer is FIXED and leaves by edit citing the batch.
 - **The batched mode gives the per-cell verdict** (all eight tables compared cell by cell): a forked child per cell, a cell about the process itself is `solo`, a lost cell is asked again in packs of seven, then alone -> the same, "The batched mode".

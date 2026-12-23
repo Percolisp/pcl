@@ -308,7 +308,7 @@ counts.
 
 **Run it:** `tools/closed-set/run-all [--jobs N] [--quick] [--record] [TABLE ...]`.  Eight tables, 9,567 cells perl
 accepts.  It prints the steering line, one line per table (NEW, FIXED, EMPTY ROWS, EMPTY COLUMNS), and exits 1 when a
-cell differs that no line of `causes-<table>.tsv` stands for.  Measured at `--jobs 4` on the shared box: the whole run 9 minutes, `--quick` (a fixed third, 3,192 cells) under 3.  A table that shows 30 differing cells of ONE row is one
+cell differs that no line of `causes-<table>.tsv` stands for.  Measured at `--jobs 4` on the shared box: the whole run 9 to 13 minutes with the load (525, 551, 633 and 768 s), `--quick` (a fixed third, 3,192 cells) 163 s.  A table that shows 30 differing cells of ONE row is one
 finding, a missing mechanism: that is what the EMPTY line is for.
 
     CLOSED-SETS: 8,472 of 9,567 cells identical to perl -- the code of MAIN-READY-158, gen v2-21200
@@ -356,7 +356,7 @@ its cause removed (`local` 0 of 1,103; list-items, decl-sites, proto-args 0 of 2
 subs, which changed one emission fact and brought #5400's lost handle back; the pack keeps the standalone order now.  7 in D: a `my` in a batch's
 block sits in a box, the same `my` at file level or in a sub in a raw slot; the cell's body is a sub of its own now, and the difference itself was a bug (#7111).
 3 are values no two runs share (a clock; an address modulo 3; a sine whose digits the s543 mask had eaten): masked, or the mask corrected.  1 in E: an endless
-`each` over a stash (#7105) that met a different fence; it is bounded now.  Table D was then run both ways again, as its cells had changed.
+`each` over a stash (#7105) that met a different fence; it is bounded now.  Table D, whose cells had changed, was run both ways again on the final tree: 1,239 cells, 0 differ.  Two whole runs of the final tree agree on all 10,127.
 
 **The generator accident of s543.**  55 of set C's 71 "perl refuses" cells were our own broken program: in the string-`eval` template the
 substitution of the value also hit the marker word `EVALFAIL`.  Fixed; the position is measured: 61 of its 70 cells agree, nine are

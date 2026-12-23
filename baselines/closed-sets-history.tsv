@@ -1,0 +1,4 @@
+# tools/closed-set/run-all --record: one row per run of every table.
+# M grows when a table gains a row or a column, so N alone is not the trend -- read N/M.
+# date	sha	gen	same	total	by-table
+2026-12-23T02:15:33Z	f43891a6	v2-21200	8472	9567	builtins=2667/2829 decl-sites=696/765 hash-readers=823/900 list-items=566/621 local=801/1087 overload=1344/1561 places=1070/1228 proto-args=505/576
