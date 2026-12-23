@@ -6985,7 +6985,10 @@ variable in both.  Found by a probe beside #6970; differs on the base too; rare.
 `$_ .= "x" for values %ENV;` and `for (%ENV) { $_ = ... }` change the
 environment in perl; in PCL they change a copy.  `$_ .= "x" for @ENV{...}` and
 every element spelling write through.  Found by a probe beside #6994; the same
-on the base; rare.
+on the base; rare.  Also listed (s553i, probes beside #6995): a bare
+`local @ENV{NEW}` exports `NEW=""` to a child until the scope ends, where perl
+exports a localized NEW element only once it is assigned; and after
+`delete local @SIG{...}` leaves its scope PCL has the handler back, perl has not.
 
 <a id="ns-ternary-elem-alias"></a>
 ## A ternary with ELEMENT arms as a `foreach`, `map` or `grep` list is a copy (s553f, listed)
