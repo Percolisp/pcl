@@ -3,7 +3,7 @@
 # Reduced by s543ad on tree 25acbf98 (= MAIN-READY-122, code 12128893).  perl's rule for every row is ONE
 # function, gv.c Perl_amagic_call (the method lookup, its autogeneration switches, the not_found croak and
 # the copy-constructor step); the class names the part of it the cell exercises.
-DECIDED:ref-address	shape=^none-1$	NOTFINDING	37
+DECIDED:ref-address	shape=^none-1$	NOTFINDING	39
 # s543af: `no overload KEY' is compiled to nothing (#5790) whatever the key; a `*{}' cell whose class has NO `*{}'
 # handler is a glob dereference of a non-glob reference, which perl refuses (#5793).
 #5790	shape=^noov$	NOOV	71

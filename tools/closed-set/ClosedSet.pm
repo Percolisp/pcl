@@ -185,7 +185,7 @@ sub _run1 {
 sub mask {
   my ($s) = @_;
   $s =~ s/0x[0-9a-f]+/0xADDR/g;
-  $s =~ s/-?\b\d{12,}\b/NUMADDR/g;     # an address used as a number (`-$ref`, `$ref + 0`)
+  $s =~ s{(?<![\d.])-?\b\d{12,}\b(?!\.\d)}{NUMADDR}g;   # an address used as a number (`-$ref`, `$ref + 0`); never the digits of a fraction
   return $s;
 }
 

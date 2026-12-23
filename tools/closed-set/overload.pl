@@ -241,6 +241,8 @@ sub _cell {
   # cell's number: a class is made at compile time.
   (my $body = $src) =~ s/\b(O[LMP])\b/$1%N%/g;
   return (src  => "# closed-set cell: overload $k $o{axis}\n$feat$head$src",
+          # address modulo N: another value at every run under perl
+          flags => ($o{axis} eq "none-1" && $k =~ /^%=?\z/ ? "digits" : ""),
           pack => { key => $o{scalar} ? 'scalar' : 'aggregate', pre => $head, body => "$feat$body" });
 }
 
