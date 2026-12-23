@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "description" : "s553c`s final report (MAIN-READY-162): \"The whole source map was stopped partway to free the slot.  `stmts-loop` at 2,000 statements fails (rc 255) there, and I did not look into why; 500-1,500 is linear.\"\n\nNOT KNOWN: whether the base fails the same cell (the scaling review docs/scaling-review-s552.md lists the review`s own numbers for `stmts-loop`: read them first), and what the message is (a refusal ns-form-above-64k, a heap exhaustion, or a new error of the rewritten block lowering).\nTHE CHEAP DISCRIMINATING MEASUREMENT: `tools/scaling-probe.pl` on the one axis at 2,000, base 51f0cc23 vs main, and read stderr.  If the base refuses it tidily and the tree dies differently, it is a regression of s553c and jumps the queue; if both die the same way it belongs to #6760.\nLABEL: loud, rare, IN.\n\nMEASURED the same hour (the reviewing session, 2026-12-23): `tools/scaling-probe.pl --gen stmts-loop 2000` (2,004 lines) run on the base before s553c (b671757e) and on main with s553c: BOTH answer the tidy, listed refusal `PCL: unsupported: a single generated top-level form of 77820 chars exceeds the 64000-char limit` (ns-form-above-64k); perl prints 2001000.  So it is NOT a regression of s553c and not a new failure: it is the size gate that #6760`s design (docs/one-form-design-s553.md, batch C2: the refusal narrows to ONE statement over the limit) removes.  CLOSED into #6760.",
+   "duplicate_of" : "6760",
+   "fixed_by" : "not a bug of its own (measured s553, the reviewing session)",
+   "found_by" : "s553c (bar: tools/scaling-probe.pl, the source map stopped partway to free a slot), filed by the reviewing session 2026-12-23",
+   "frequency" : "rare",
+   "frequency_reason" : "a loop body of 2,000 statements; the samples hold no loop body of that size (docs/one-form-design-s553.md 5.8)",
+   "id" : "6885",
+   "mechanism" : "size-limits",
+   "mechanism_reason" : "one loop body of 2,000 statements is one function for SBCL; very likely the cliff of #6760 or one of the size refusals, but the message was not read",
+   "status" : "completed",
+   "subject" : "LOUD (rc 255, cause NOT READ): the scaling cell `stmts-loop` at 2,000 statements fails on the tree of s553c; 500-1,500 statements are linear",
+   "triage" : "in"
+}
