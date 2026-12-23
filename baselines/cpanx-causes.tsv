@@ -34,7 +34,6 @@ cpanx/DJabberd-Plugin-PrivateStorage/t/00-load.t	DIFF	2	MODULE-MISSING	NS:ns-sou
 cpanx/Data-Couplet/t/000-report-versions-tiny.t	TIMEOUT	-	TIMEOUT	HARNESS #6666 -- a cold module of the closure inside the test`s 60 s; origin harness; in-xs-twin no; own-code no
 cpanx/Data-Validator-Recursive/t/02_validate.t	DIFF	2	LOUD	#6624 -- an ampersand call of Internals::SvREADONLY; origin open-key; in-xs-twin no; own-code yes
 cpanx/Data-Validator-Recursive/t/03_arrayref.t	DIFF	2	LOUD	#6624 -- an ampersand call of Internals::SvREADONLY; origin open-key; in-xs-twin no; own-code yes
-cpanx/Date-Holidays-KR/t/02_korean_new_year.t	DIFF	2	LOUD	#860 -- DateTime`s _normalize_tai_seconds($self->{utc_rd_days}, $self->{utc_rd_secs}) writes through $_[N]: an element reached through a reference is a copy, so an hour stays -9 (behind #6992, fixed s553f); origin new; in-xs-twin no; own-code yes
 cpanx/Devel-Unplug/t/oo.t	DIFF	2	SILENT	#2054 -- Devel::TraceLoad::Hook replaces *CORE::GLOBAL::require; `use` / `require` do not ask it (behind #6993, fixed s553f); origin new; in-xs-twin no; own-code yes
 cpanx/Devel-Unplug/t/unplug.t	DIFF	2	SILENT	#2054 -- Devel::TraceLoad::Hook replaces *CORE::GLOBAL::require; `use` / `require` do not ask it (behind #6993, fixed s553f); origin new; in-xs-twin no; own-code yes
 cpanx/Devel-Unplug/t/wildcard.t	DIFF	2	SILENT	#2054 -- Devel::TraceLoad::Hook replaces *CORE::GLOBAL::require; `use` / `require` do not ask it (behind #6993, fixed s553f); origin new; in-xs-twin no; own-code yes

@@ -64,15 +64,14 @@ cpanrb/Fry-Shell/t/fry_lib.t	DIFF	3	LOUD	#6972 -- [new; loud] `use base` loads t
 
 cpanrb/HTML-Tiny/t/040-lazy.t	DIFF	4	NOT-SUPPORTED	#6977 -- [new; loud] a method name read through a scalar reference is a dropped statement
 
-cpanrb/Hash-MultiValue/t/hash.t	DIFF	18	LOUD	NS:ns-args-aliasing -- [listed; silent] a callback changes $_[1] of a dereferenced element
 
 cpanrb/Hash-MultiValue/t/storable.t	DIFF	2	NOT-SUPPORTED	NS:ns-storable -- [listed; tidy] a STORABLE_freeze hook
 
 cpanrb/Hook-Queue/t/queue.t	DIFF	2	MODULE-MISSING	NS:ns-xs -- [listed; loud] core Devel::Peek is XS
 
-cpanrb/IO-Multiplex/t/110_ntest.t	TIMEOUT	-	TIMEOUT	NS:ns-args-aliasing -- [listed] a bit vector set through $_[0] (`vec($_[0], ...) = V` in fd_set, handed a hash element) never reaches the caller, so the connection is never polled (#6973, the first cause, is fixed: s553f)
+cpanrb/IO-Multiplex/t/110_ntest.t	DIFF	8	LOUD	NS:ns-posix -- [listed; tidy] raw descriptor I/O: 'Undefined subroutine &POSIX::read' in IO/Multiplex.pm (behind #6973, fixed s553f, and #860, fixed s553g: 7 of 8 assertions pass)
 
-cpanrb/IO-Multiplex/t/110_test.t	DIFF	7	SILENT	NS:ns-args-aliasing -- [listed] a bit vector set through $_[0] (`vec($_[0], ...) = V` in fd_set, handed a hash element) never reaches the caller, so the connection is never polled (#6973, the first cause, is fixed: s553f)
+cpanrb/IO-Multiplex/t/110_test.t	DIFF	8	LOUD	NS:ns-posix -- [listed; tidy] raw descriptor I/O: 'Undefined subroutine &POSIX::read' in IO/Multiplex.pm (behind #6973, fixed s553f, and #860, fixed s553g: 7 of 8 assertions pass)
 
 cpanrb/Lingua-Stem-Ru/t/original-tests.t	DIFF	1	LOUD	#6978 -- [new; silent] a qr object interpolated inside a bracketed class matches the wrong characters
 

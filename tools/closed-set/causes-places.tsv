@@ -8,7 +8,6 @@ NS:ns-lvalue-subs	name=^lvsub$	PLACE	59
 #7100	name=^ternelem$;shape=^(local|viv_elem|read|sysread|tie|open|opendir|pipe|sysopen)$	PLACE	9
 # (#6973 fixed by s553f; the four aliasing lists are the listed rest)
 NS:ns-ternary-elem-alias	name=^ternelem$;shape=^(foreach|foreach_s|map|grep)$	PLACE	4
-NS:ns-args-aliasing	name=^(refelem|refhelem)$;shape=^(argwrite|methwrite)$	ALIAS	4
 #1206	name=^slice$;shape=^chain$	CONTEXT	1
 #7097	shape=^chomp_as$	PLACE	3
 #7096	name=^(substr|vec)$;shape=^local$	LOCAL	2
