@@ -1786,7 +1786,9 @@ and Package::Stash::PP merged; 2026-12-19, `scratch/s552d/m4/walk5.sh`).**
 **THE WALK RE-TAKEN on the s552h tree (2026-12-22/23, v2-21100; `scratch/s552h/walk`).**  With stand-ins for #6706 and #6707 only,
 programs 01-10 have perl's stdout and exit status: #6485, #334, #6709 and #6708 are gone from the list.  Program 11 (Test::Mojo) stops at
 the Poll.pm layer above ("Connect timeout", now #6849); with `pcl --ask-perl-about-imports` it answers 5 of its 6 assertions
-(first run 823 s on a loaded box, second 19 s), the sixth being #1718.  THE HEAD IS NOW #6706 and #6707, then #6849, then #1718.
+(first run 823 s on a loaded box, second 19 s), the sixth being #1718.  On MAIN-READY-158 + the batch
+(v2-21250) programs 07-10 are perl's with NO stand-in; 11 stops at Server.pm line 77 again (#6850: the unit also uses the PARENT
+package Mojo::IOLoop, whose facts hold the constant).  THE HEAD IS NOW #6850, then #6849.
 
 **THE WHOLE CPAN-D RUN on the s552d tree (2026-12-19 18:15-19:13, exclusive, confined; 01c26190 = MAIN-READY-152 +
 the batch, v2-20700; `scratch/s552d/excl/cpand.log`): `CPAN-D: 49 of 94 distributions identical to perl (52.1 %)`,

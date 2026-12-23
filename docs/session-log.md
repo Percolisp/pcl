@@ -2,7 +2,7 @@
 
 Append new entries at the top. One section per session.
 
-## Session s552h (Opus agents, 2026-12-19 and 2026-12-22, launched by the reviewing sessions s552 / s553) -- the head of the Mojolicious walk, the runtime half: a method call loads nothing (#6485), `can` with a qualified name (#334), the next::method family (#6709), a runtime-defined function called through a code ref (#6708); generation v2-21100
+## Session s552h (Opus agents, 2026-12-19 and 2026-12-22, launched by the reviewing sessions s552 / s553) -- the head of the Mojolicious walk, the runtime half: a method call loads nothing (#6485), `can` with a qualified name (#334), the next::method family (#6709), a runtime-defined function called through a code ref (#6708); generation v2-21250
 
 **Member 1 (#6485): a method call loads nothing.**  `p-method-call` required the file of any class whose package did
 not exist, so a class the program never loaded answered from a module.  The step is gone, for every method name.
@@ -34,12 +34,16 @@ names one loads it.
 of 63 shims differ, every difference one of three (the lowered-use line, a clone that carries the frame, a sub that gains
 one); ir-conform 337 / 0; ir-host-leak 31; EVERYDAY 116 -> 116 of 122; ROSETTA 627 -> 627 of 650; the walk's programs
 01-10 = perl with stand-ins left only for #6706 and #6707; **CPAN-D 49 -> 50 of 94 distributions, files 230 -> 242 of
-372** (14 rows left, 13 re-keyed: #6707 9, #6710, #6848, #5101, ns-source-filters).  A frame for every sub that calls
+372** (13 rows left, 14 re-keyed: #6707 9 -- since -158 #6850, #6710, #6848, #5101, ns-source-filters).  A frame for every sub that calls
 through a code reference reaches 1,490 of the closure's 21,718 anonymous subs (was 1,004).  No bench: the tip bench of
-s553 takes it.  Filed: #6840 .. #6849.
+s553 takes it.  Filed: #6840 .. #6850.
 The companion, one file at a time against the base: 16 `mro/*.t` files gain rows by #6709 and ten of them now match perl
 whole (complex_c3, next_goto, next_inanon, next_ineval, next_skip and their utf8 twins); op/method, op/universal, op/sub,
 op/caller, op/ver identical.
+**Rebased on MAIN-READY-158 (generation v2-21250)**: corpus-diff against b671757e differs in the same 17 files and 7 shims,
+the same three groups; the walk's programs 07-10 = perl with NO stand-in at all; program 11 stops at Mojo/IOLoop/Server.pm
+line 77, `Mojo::IOLoop::TLS->can_tls`: #6707's fix does not cover a unit that also uses the parent package -> #6850, and the
+nine CPAN-D rows are keyed there.  The full gate found `p-note-lowered-use` without a family in tools/ir-inventory.pl.
 
 **One file tipped over the heap limit, not a regression.**  String-Sections `t/01_parse_lines.t` died "Heap exhausted" while SBCL
 compiled, at run time, the constructor Moo generates for eight typed attributes: one form of 756,414 characters.  Its emission is
