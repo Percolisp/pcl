@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-23",
+   "description" : "FOUND by s552h on the tree rebased on MAIN-READY-158 (v2-21250); MAIN-READY-158 itself (b671757e) fails the same way, so it is not the rebase.  LOUD: `Undefined subroutine &P2::N called`.\nREPRO (three files; perl prints 8):\n  P2.pm     package P2; use P2::N; sub p { 1 } 1;\n  P2/N.pm   package P2::N; use constant N => 0; sub can_t { 8 } 1;\n  p.pl      use lib \".\"; use P2; use P2::N; print P2::N->can_t, \"\\n\";      (and without the second `use`: the same)\n`use P2::N` alone is right (that is #6707's guard row in Pl/t/universal-01.t).\nCAUSE (measured, a dump of pkg_prototypes->{TLS} in the unit Mojo/IOLoop/Server.pm): the keys are [Mojo::IOLoop] [Mojo::IOLoop::Client] [Mojo::IOLoop::Server] [Mojo::IOLoop::TLS]; only the LAST is true.  Merging the facts of a used module records every constant that module's own `use` lines pulled in (exported or not) under the USING module's package.  So Environment::prototype_is_by_last_name(\"Mojo::IOLoop::TLS\") finds a record of package Mojo::IOLoop, answers \"a real sub of that name\", and ExprToCL::gen_methodcall_form emits (|Mojo::IOLoop|::pl-TLS).\nTHE FIX IS PROBABLY in the record, not in the reader: Pl/Parser.pm _merge_module_prototypes / _extract_module_prototypes must not attribute a nested module's non-imported constant to the using package.  Relatives: #6707 (closed; its fix covers only a unit that does not also use the parent package).\nWHAT IT HOLDS: walk programs 11 (Test::Mojo, scratch walk) and the CPAN-D rows keyed on this task (Mojo/IOLoop/Server.pm line 77, `Mojo::IOLoop::TLS->can_tls`): every Test::Mojo program stops here without a stand-in.\n",
+   "found_by" : "the Mojolicious walk",
+   "frequency" : "ordinary",
+   "frequency_reason" : "every Test::Mojo program and every Mojo::IOLoop server loads Mojo/IOLoop/Server.pm; any distribution whose parent module uses a child with a constant of its own last name",
+   "id" : "6850",
+   "mechanism" : "static-import-facts",
+   "mechanism_reason" : "a used module's facts are recorded under the wrong package, so the parse believes in a sub that running the use lines would not install",
+   "status" : "pending",
+   "subject" : "Loud: `use P2; use P2::N; P2::N->m` where P2::N has `use constant N` still calls the constant -- the module facts record the nested module's constant under the PARENT package too (#6707's Mojolicious shape, NOT fixed by -158)",
+   "triage" : "in",
+   "triage_reason" : "ordinary module code; loud; holds 8 or 9 CPAN-D rows"
+}

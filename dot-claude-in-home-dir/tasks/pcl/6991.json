@@ -4,6 +4,7 @@
    "created" : "2026-12-22",
    "description" : "FILED s553x (the CPAN-X census, 2026-12-22; docs/rosetta-plan.md section 11) from the one run of the fifth kind`s sample (54fda568, v2-20900).  The reproducer is the census`s own, probed perl 5.40.3 vs PCL.\n\n    my $x = []; my $h = {};\n    (1 ? $x->[0] : $h->{k}) = 9;   print \"[@$x]\\n\";      # perl [9]   PCL []\n    (0 ? $x->[0] : $h->{k}) = 5;   print \"[$h->{k}]\\n\";   # perl [5]   PCL []\n    my (@a, %b); (1 ? $a[0] : $b{k}) = 9; print \"[@a]\\n\"; # perl [9]   PCL []\n    my ($p, $q); (1 ? $p : $q) = 9; print \"[$p]\\n\";       # both [9]\n\nNo complaint, exit 0.  `unshift @s, (C ? $x->[0] : $c->{q}) = []` loses the store too.  Not #6689 (arrays as arms, a list assignment).  CPAN-X: App-get_flash_videos t/json.t (a JSON reader that stores through such a ternary).\n\nTHE SAME CAUSE AS #6973, filed the same evening by s553d (CPAN-R2): one fix, both closed together; the CPAN-X row is keyed on #6973.\n\n\nDONE s553f (generation v2-21500; closed by the merge, not before): the same cause as #6973, fixed with it.\n",
    "duplicate_of" : "#6973",
+   "fixed_by" : "s553f",
    "found_by" : "census",
    "frequency" : "ordinary",
    "frequency_reason" : "storing through a ternary that picks an array or a hash slot (a JSON reader, accessors); found on two samples the same evening (#6973)",

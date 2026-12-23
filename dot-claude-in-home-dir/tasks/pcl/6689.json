@@ -3,6 +3,7 @@
    "blocks" : [],
    "created" : "2026-12-19",
    "description" : "FILED s552c (2026-12-19, Opus 5.5 agent, worktree agent-a34328e7e553e1082).  Reproducer of OUR OWN (perl 5.40.3 vs PCL; base\nc23e4115 the same, s552c's #6680 fix leaves it unchanged):\n\n    our @a = (1, 2); our @b = (3); my $c = 1;\n    ($c ? @a : @b) = (10, 20); print \"[@a] [@b]\\n\";     # perl: [10 20] [3]   PCL: [1 2] [3]\n\nEmission: `(box-set (p-if $c @a @b) (progn 10 20))`.  CAUSE: ExprToCL's sole-ternary parenthesised lvalue rule\n(_sole_ternary_lvalue_id, #5511 family) makes `($c ? $x : $y) = V` a SCALAR assignment, which is perl's rule\nfor SCALAR arms only; with array (or hash) arms perl's assignment is a list assignment.\n\n\nDONE s553f (generation v2-21500; closed by the merge, not before): fell out of #6973`s fix (probed on the tree: m2 tables).\n",
+   "fixed_by" : "s553f",
    "found_by" : "s552c member 5b (#6680's break-probe table, row 10)",
    "frequency" : "rare",
    "frequency_reason" : "a ternary of arrays as an assignment target is met in no sample (the ordinary spelling is `@{ $c ? \\@a : \\@b } = LIST`, which is right)",

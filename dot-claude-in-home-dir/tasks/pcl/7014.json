@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-23",
+   "description" : "FOUND s553e (2026-12-23, claude-opus-5-6) beside the invocant arm of #6623 after the rebase onto d2cdea92; PRE-EXISTING there (base and tree agree).\n\n    print X::Late->name, \"\\n\";   # perl: XLate-name; PCL: Foo-name\n    sub X::Late { \"Foo\" }\n    package X::Late; sub name { \"XLate-name\" }\n    package Foo; sub name { \"Foo-name\" }\n\nThe unqualified spelling is right (`Late->name` above `sub Late`). CAUSE, read: `Pl/ExprToCL.pm`, the `is_package` arm of the method-call invocant asks `declared_sub_at_site` only for a SINGLE-segment name (`$name =~ /::/ ? undef : ...`), so a qualified name goes to `p-class-invocant`, whose load-time snapshot already holds the hoisted sub. FIX SHAPE: ask the site question with the qualified name split into package and sub. Repro: probe table of s553e, m7/a.pl line 5.",
+   "found_by" : "s553e (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "needs a qualified sub whose full name is also a package of the same file, called as a class above the sub",
+   "id" : "7014",
+   "mechanism" : "bareword-resolution",
+   "mechanism_reason" : "the qualified invocant asks the load-time image where the unqualified one asks the source position",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: `X::Late->name` ABOVE a QUALIFIED `sub X::Late {...}` where X::Late is also a package of the file calls the sub; perl compiled the class name",
+   "triage" : "in",
+   "triage_reason" : "core language, a wrong call with no message"
+}

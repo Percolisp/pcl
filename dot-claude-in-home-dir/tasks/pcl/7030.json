@@ -3,7 +3,7 @@
    "blocks" : [],
    "created" : "2026-12-22",
    "description" : "FILED s553f (a probe beside #6994; the same on the base 59b14244).\n\n    my %h=(K=>1); print \"$_->{K}\\n\" for { %h };             # perl \"1\"      PCL two empty lines\n    print \"$_->{K}\\n\" for { %h }, { Z => 1, %h };           # perl 1 1      PCL four lines\n\nEmission: `(p-foreach ($_ %h) ...)` -- the braces are dropped.  `for { K => 1 }, ...` and `for ({ %h }, ...)` are right.  At a TERM position after the modifier `for` a `{` can only be an anonymous hash.\n",
-   "found_by" : "neighbour probe",
+   "found_by" : "s553f (neighbour probe beside #6994)",
    "frequency" : "rare",
    "frequency_reason" : "a modifier foreach over an unparenthesized anonymous hash of a hash; the parenthesized list is right",
    "id" : "7030",

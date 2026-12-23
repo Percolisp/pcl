@@ -3,6 +3,7 @@
    "blocks" : [],
    "created" : "2026-12-22",
    "description" : "FILED s553d (the CPAN-R2 census, s553, 2026-12-22; Opus 5.6 agent, worktree agent-aec3e2c4bbb381f33) from THE ONE RUN of kind 3's fresh draw (6fd36bf6 = the code of MAIN-READY-155, generation v2-20900; baselines/cpanrb-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: wrong value, usually then loud (ordinary)\n\n    sub SC (\\$) { ref($_[0]) || \"plain[$_[0]]\" }\n    my @a=(1); my %h=(a=>1); my $x=5; my $r=\\$x; my $ar=\\@a;\n    print join('|', SC($x), SC($a[0]), SC($h{a}), SC($ar->[0]), SC($$ar[0]), SC($$r), SC(${$r})), \"\\n\";\n    # perl: SCALAR seven times     PCL: SCALAR|plain[1]|plain[1]|plain[1]|plain[1]|plain[5]|plain[5]\n\nA symbolic `${\"main::x\"}` the same.  `\\@` / `\\%` given `@$r`, `@{\"name\"}` are right.  FOUND IN: ex-constant-vars (import.t: the symbolic spelling).\n\n\nDONE s553f (generation v2-21500; closed by the merge, not before): `ExprToCL::_ref_slot_form`: a reference prototype slot passes `\\ARG` for every scalar place; `\\[$@%]` is one slot; the argument is ref-taken for the slot analysis.  Guard: Pl/t/proto-alias-01.t row 13.  Row out: cpanrb ex-constant-vars import.t.\n",
+   "fixed_by" : "s553f",
    "found_by" : "census",
    "frequency" : "ordinary",
    "frequency_reason" : "the reason to write a `\\$` prototype is to modify the argument, and elements are ordinary arguments",
