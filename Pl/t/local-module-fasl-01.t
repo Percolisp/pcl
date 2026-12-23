@@ -336,8 +336,8 @@ LISP
     open $fh, '<', $lisp or die; my $src = do { local $/; <$fh> }; close $fh;
     $src =~ s/DIR/$dir/g;
     open $fh, '>', $lisp or die; print $fh $src; close $fh;
-    my @pre = PCLCore::sbcl_prefix("$root/cl/pcl-runtime.lisp");
-    my $out = `sbcl @pre --load $lisp 2>&1`;
+    my @sbcl_rt = PCLCore::sbcl_prefix("$root/cl/pcl-runtime.lisp");
+    my $out = `sbcl @sbcl_rt --load $lisp 2>&1`;
     like($out, qr/^limit 1$/m, '#6593: the runtime sets SBCL\'s reoptimize limit to 1');
     my ($ours, $stock) = $out =~ /^cpu (\d+) (\d+)$/m ? ($1, $2) : (1, 0);
     cmp_ok($ours * 3, '<', $stock,
