@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-23",
+   "description" : "Filed by the reviewing session (s553, 2026-12-23) from s552h`s finding; the measured detail and the reproducers are in the dated note s552h appended to #6760 (read it first).\n\nWHERE: `gen_progn_form` in Pl/ExprToCL.pm.  A comma list in a position whose context is decided at run time (the last statement of a sub; a `do` block`s last statement) is emitted as `(if <list context> LIST-ARM SCALAR-ARM)`, and BOTH arms contain F1 .. Fn-1 whole; only the LAST operand differs by design (it inherits the context).  Nested one inside another, the text doubles per level: 2 x 2 = 4 copies of each attribute check in Moo`s constructor.\n\nMEASURED (s552h): the constructor Moo generates for a class with 8 typed attributes -- 9,376 characters of Perl -> one `p-sub` form of 756,414 characters; its compile peaks at 545-659 MB of the 1,024 MB heap and the file dies on a first run (on main too, with 0 / 8 / 32 MB of garbage in front).  One level: `my $r = do { (do { local $C::A = 1; chk(\"MARK\"); }), $v };` emits MARK twice (scratch/s552h/p/heap/d4.pl in the s552h worktree, archived with it; ctor.pl = the constructor whole).\n\nA FIX TO WEIGH (not tried; s552h`s words in #6760): evaluate F1 .. Fn-1 ONCE, in order, and choose on the context for the last operand only.  The list arm needs F1 .. Fn-1 as VALUES (arrays spread), so the shared form keeps a list there and drops it in the scalar arm; the everyday small tail (`(1, 2)`) keeps today`s shape.  Guard: a mechanism row that counts the copies of a marker in the emission at nesting depth 1, 2, 3 (linear, not 2^n), and a timed row relative to perl (rule 6).\n\nBARS when it is fixed: it changes emission (a generation bump; corpus-diff read per file; the sweep).  It is a code-generator change: the design study of #6760 (s553p, docs/one-form-design-s553.md) was told of it and says whether it goes before or after the cut; no batch before the study is in.\n\nNOT VERIFIED by the reviewing session: the numbers are s552h`s; the fix is not prototyped.",
+   "found_by" : "s552h (the whole CPAN-D run: cpand/String-Sections/t/01_parse_lines.t)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "Moo`s generated constructor has the shape (`do { my $value = ...; (do { CHECK }), $value }` inside a tail list); 34 of the 94 CPAN-D distributions hold Moo in their closure",
+   "id" : "6883",
+   "mechanism" : "context-propagation",
+   "mechanism_reason" : "a comma list whose context is not known at compile time is lowered as two whole copies, one per context, instead of sharing the operands that do not depend on it",
+   "status" : "pending",
+   "subject" : "LOUD (memory / time / code size): a tail comma list is emitted TWICE (both arms of its `*wantarray*` test hold F1 .. Fn-1), so the emitted text DOUBLES at each nesting level -- Moo`s run-time constructor for 8 typed attributes is 9,376 characters of Perl and ONE 756,414-character form (each check four times); a CPAN-D file dies of heap on its first run",
+   "triage" : "in",
+   "triage_reason" : "ordinary generated code (every Moo class with typed or defaulted attributes) compiles a form exponentially larger than its source; the first run pays in seconds and memory, one sample file dies"
+}
