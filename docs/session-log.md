@@ -45,7 +45,8 @@ op/caller, op/ver identical.
 compiled, at run time, the constructor Moo generates for eight typed attributes: one form of 756,414 characters.  Its emission is
 identical on base and tree and the live peaks are 618-659 MB (base) and 545 MB (tree) of 1,024; a first run passes on the base and
 fails on the tree 3 times of 4, and with one BEGIN line in front of the test the base dies 3 times of 5 and the tree never.  The
-collector's phase decides.  Keyed #6760, with a cheaper lever than lifted chunks: each attribute's check is emitted four times.
+collector's phase decides.  Keyed #6760, with a cheaper lever than lifted chunks: each attribute's check is emitted four
+times, because `gen_progn_form` writes a valued tail comma list into both arms of its `*wantarray*` test (2 to the depth).
 
 ## Session s553t (Opus 5.6 agent, 2026-12-23) -- the closed-set tables as a standing instrument; no compiler or runtime file touched
 
