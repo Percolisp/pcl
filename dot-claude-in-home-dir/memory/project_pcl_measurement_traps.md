@@ -122,3 +122,15 @@ See also [[project_v2_gate_set_measurement_rules]], [[feedback_check_total_not_j
 - **A board leg stays ~20-30 min**: a dist that would triple it (Type-Tiny, 375 files at ~45 s) does not join until the per-file cost is measured and reduced.
 
 - **s526 (2026-10-24): A PROBE FILE CAN CHANGE THE REPRESENTATION IT PROBES.**  s525u's `m1.pl` declared `my $x` in twenty sibling blocks; that spelling makes the compiler emit `p-my-=` on a BOX for every one of them, so a fix keyed on a box flag (the #1040 nv-ok arm) passed its discriminating row there -- while the same statement ALONE in a file is a raw `:scalar` slot and prints the old answer.  Rule: a representation-dependent fix (box vs raw slot, captured vs not, `our` vs `my`) is probed with each shape in ISOLATION as well as in a set, and the emission (`./pl2cl`) is read for the shape under test.  Closure capture does NOT box a lexical either (CL closures share the binding).  Recorded DECIDED ## s526; the widened residue is #3780.
+
+## `./runpcl` NEVER uses the module cache (s553, 2026-12-23)
+
+`runpcl` transpiles with `pl2cl --no-cache` and starts SBCL with `pcl::*pcl-skip-cache*` set: every
+run compiles every module from text.  A "third run" through `runpcl` is a COLD run.  I timed
+`use Mojolicious; print "ok"` three times with it (303 / 456 / 782 s at load 18), saw module
+transpiles on the third run and reported "the warm cache is not used" -- wrong; the cached door is
+`pcl` (and the sample runner).  **How to apply:** time a warm run with `pcl FILE` or the confined
+runner, never with `runpcl`; a `strace -f -e trace=execve` of one run shows in a minute which door
+it is.  What IS real: a cold load of the Mojolicious closure takes minutes on a loaded box, so a
+confined sample file that loads it hits the 60 s limit until the cache is warmed with a longer
+limit (the whole-sample run's warm-up pass does that; a one-file re-run does not).
