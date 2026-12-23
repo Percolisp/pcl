@@ -31,6 +31,10 @@ The record is marked at the merge now.
 head names its parameters has a signature; a named head above the unit's own pragma is perl's illegal prototype and binds nothing (#486, one sweep row).
 
 **#7050.**  SBCL's fasl loader puts the program's symbols into the package before the package uses `:pcl`; one maker of packages shadows them.
+
+**#860.**  `f($r->{k})` passed the element's value.  The accessors existed for the `//g` target; the argument position now asks them too, except for a callee
+this file shows to be a reader.
+
 ## Session s553c (Opus 5.6 agent, 2026-12-22 .. 23) -- the code generator's small scaling fixes: the block loop (#6720), `keys` counted (#6785), the interpolated append (#6782), SBCL's reoptimize limit (#6593, the free half) and the fasl build's retention (#6762 (i)); generation v2-21550
 
 **Built.**  Five members, in the brief's order.

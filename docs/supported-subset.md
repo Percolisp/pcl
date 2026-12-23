@@ -93,7 +93,7 @@ changes, and each fails or differs as that file describes.
 | `format` / `write`, source filters, `given` / `when`, 5.38 `class`, Unicode bracket pairs as quote delimiters (`extra_paired_delimiters`) | refused with a message |
 | regex code blocks, recursion, control verbs | removed or refused with a message |
 | Unicode case folding beyond the simple mappings | wrong for `uc("straße")`-class input |
-| `@_` aliasing through a reference or a second pass of one variable | a copy |
+| `@_` aliasing of a second pass of one variable | a copy (an element through a reference, `f($r->{k})`, is IN since s553, #860) |
 | taint mode, threads, the debugger | not supported |
 | platforms other than Linux x86-64 with SBCL 2.5.2+ | not tested |
 

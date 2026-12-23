@@ -26,6 +26,7 @@
 #   E12 @a[0,1] / @h{...}              -- slice aliases (task #818)
 #   E13 @$obj{k} / @$obj[0] on a BLESSED container -- aliases exactly like a
 #       plain one, and the class survives it (task #841)
+#   E15 f($r->{k}) / f($$r[0])         -- E1 through a REFERENCE (#860)
 #   plus the NEGATIVES: every COPY position must BREAK aliasing.
 # E9 (tie/magic containers) is out of scope by design -- those keep today's
 # fully-boxed representation, and their own guards cover them.
@@ -34,7 +35,7 @@
 
 use strict;
 use warnings;
-use Test::More tests => 23;
+use Test::More tests => 29;
 use File::Temp qw(tempfile);
 use FindBin qw($RealBin);
 use lib $RealBin;
@@ -181,6 +182,26 @@ my %h14 = (k => E14->new(5)); $h14{k} += 1; my @a14 = (E14->new(5)); $a14[0] += 
 my @n14 = (E14n->new(7)); my $n14 = $n14[0]; $n14[0]++;
 print "e14c=", ref($h14{k}), " $h14{k} ", ref($a14[0]), " $a14[0] $n14 $n14[0]\n";
 
+# --- E15: one element reached through a REFERENCE (#860) -------------------
+sub app15 { $_[0] .= "!" }  sub rd15 { my $x = $_[0]; 1 }
+sub E15::app { $_[1] .= "!" }  sub E15::rd { my $x = $_[1]; 1 }
+my ($c15, $d15, $o15) = (\&app15, \&rd15, bless { k => "o" }, 'E15');
+my $r15 = { k => "v", l => [1, [2]], n => { q => "d" } };
+app15($r15->{k});  app15($r15->{l}[0]);  app15($r15->{l}[1][0]);  app15($r15->{n}{q});
+print "e15a=$r15->{k} $r15->{l}[0] $r15->{l}[1][0] $r15->{n}{q}\n";
+$c15->($r15->{k});  &$c15($$r15{k});  $o15->app(${$r15}{k});  $o15->app($o15->{k});  $c15->(${$r15->{l}}[0]);
+print "e15b=$r15->{k} $o15->{k} $r15->{l}[0]\n";
+my $u15;  my $v15 = {};  my $w15;
+rd15($v15->{z});  $d15->($v15->{y});  $o15->rd($v15->{x});  $d15->($v15->{a}{b});  $o15->rd($v15->{c}[2]);
+$d15->($u15->{k});  $o15->rd($w15->[3]);
+print "e15c=", join(",", sort keys %$v15), "|", scalar(keys %{$v15->{a}}), scalar(@{$v15->{c}}), ref($u15), ref($w15), "\n";
+$c15->($v15->{new});  app15($v15->{a}{b});  $o15->app($w15->[1]);
+sub mk15 { $_[0] = {} if !ref $_[0]; $_[0]{in} = 1 }  mk15($v15->{h});
+print "e15d=$v15->{new} $v15->{a}{b} ", scalar(@$w15), "$w15->[1] ", ref($v15->{h}), "$v15->{h}{in}\n";
+sub E15::vec1 { vec($_[1], 3, 1) = 1 }  my $s15 = { r => '' };  $o15->vec1($s15->{r});
+my $two = sub { $_[0] .= 1; $_[1] .= 2; $_[0] };  my $t15 = { k => '' };
+print "e15e=", unpack("b*", $s15->{r}), " ", $two->($t15->{k}, $t15->{k}), " $t15->{k}\n";
+
 print "done\n";
 PROG
 
@@ -200,6 +221,8 @@ my $pcl_out = `sbcl @sbcl_rt --load $cl_file 2>&1`;
 $pcl_out =~ s/^;.*\n//gm;
 $pcl_out =~ s/PCL Runtime loaded\n?//g;
 $pcl_out =~ s/STYLE-WARNING.*\n//g;
+# The all-boxed world (PCL_RAW_ELEMS=0) answers the same.
+my $boxed_out = do { local $ENV{PCL_RAW_ELEMS} = 0; `sbcl @sbcl_rt --load $cl_file 2>&1` };
 unlink $pl_file, $cl_file;
 
 # BOTH sides must have run to completion, or a keyed compare could pass
@@ -242,3 +265,12 @@ is("$pcl{e14a}|$pcl{e14b}", "$perl{e14a}|$perl{e14b}",
    'E14 a list-filled scalar REF is the element value: a copy keeps it, the slot still aliases (#5830)');
 is($pcl{e14c}, $perl{e14c},
    'E14 a list-filled plain-scalar object keeps its class through += and a shared ++ (#5831)');
+
+# E15: an element through a REFERENCE as an argument (#860).
+is($pcl{e15a}, $perl{e15a}, 'E15 a named sub writes $r->{k}, $r->{l}[0] and deeper chains through $_[0]');
+is($pcl{e15b}, $perl{e15b}, 'E15 a coderef, an & call and a method do too, in every spelling');
+is($pcl{e15c}, $perl{e15c}, 'E15 a reader creates the container perl creates and never the element');
+is($pcl{e15d}, $perl{e15d}, 'E15 the first write through $_[N] creates the missing element');
+is($pcl{e15e}, $perl{e15e}, 'E15 vec() on $_[1], and one element passed twice is one place');
+is(join("\n", grep { /^e15/ } split /\n/, $boxed_out), join("\n", grep { /^e15/ } split /\n/, $perl_out),
+   'E15 the same with every element boxed (PCL_RAW_ELEMS=0)');

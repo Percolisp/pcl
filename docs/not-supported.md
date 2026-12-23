@@ -1415,6 +1415,9 @@ alias — the box already in play is passed through:
   read-only callee never vivifies; the first write through `$_[N]`
   creates the key / extends the array).  Named subs, coderef calls
   (`$c->(...)`, `&$c(...)`), and method calls.
+- elements reached through a REFERENCE (`f($r->{k})`, `f($$r[0])`, chains, a
+  blessed `$obj->{k}`), the same way (s553g, #860); also under a `$` prototype
+  (s513a, #2860; guards `Pl/t/elem-alias-01.t` E15, `Pl/t/proto-alias-01.t`).
 - an ASSIGNMENT to an element (`f($h{k} = V)`, `f($a[i] .= "x")`,
   `f($r->{k} = V)`, any assignment operator, parenthesised or not): the
   element's box after the store -- perl's assignment returns its left side as
@@ -1473,17 +1476,6 @@ What still COPIES (beyond the copy-back's reach):
   `STORE` appends the record separator through `$self->_fixrecs($rec)` — under
   PCL `$lines[1] = "x"` writes the record WITHOUT its separator (the file on
   disk is corrupted, silently).
-- deref elements (`f($ref->{k})`).  (The prototype-`$`-imposed element
-  args that stood here ALIAS since s513a, task #2860 -- Text::Balanced was
-  the real code that needed them; guard `Pl/t/proto-alias-01.t`.)
-  **Probed and quantified s458ak (task #860)**: `sub w { $_[0] .= "!" }
-  my $h = {k=>"v"}; w($h->{k})` prints `v` where perl prints `v!`, and the
-  array twin `w($a->[0])` likewise — on plain AND blessed refs alike, so it is
-  NOT the (now-fixed) blessed-container question of #841.  The named spellings
-  `w($n{k})` / `w($na[0])` and the slice-through-a-ref `w(@$h{"k"})` are all
-  correct.  The cause is visible in the emission: the argument lowers to
-  `(p-gethash-deref …)` / `(p-aref-deref …)`, which return VALUES, so the
-  argbox/cell family is never reached.
 - a substr lvalue passed through `@_` under `scalar`:
   `sub { $_[0] = "dea" }->(scalar substr $str, 3, 2)` leaves `$str`
   unchanged (task #209, narrowed s543c).  `substr($_[0],…)` as an lvalue,
@@ -7003,8 +6995,6 @@ variable writes a copy, whichever arm is chosen being an ELEMENT; `map` and
 `grep` over such a ternary likewise.  Right are: plain scalars as arms (`for`,
 `map`, `grep`, a sub's, a method's or a code reference's argument, #7111), an
 assignment through the ternary (#6973), `substr` / `vec` / `pos` over it, and an
-element arm passed to a sub (`inc($c ? $a[0] : $h{k})`, s553f; an arm reached
-through a reference, `$r->{k}`, is a copy there as the plain argument is:
-[ns-args-aliasing](#ns-args-aliasing)).  A ternary of elements as the argument a
+element arm passed to a sub (`inc($c ? $a[0] : $r->{k})`, s553f, s553g).  A ternary of elements as the argument a
 BUILTIN writes (`read`, `sysread`, `open`, `tie`) is #7100.  Found by
 a probe beside #6973; differs on the base too; rare.

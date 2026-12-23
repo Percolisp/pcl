@@ -16767,6 +16767,20 @@ the state that still counts as an array hole for exists()."
          (and (p-magic-cell-p v)
               (eq (p-magic-cell-kind v) :defelem)))))
 
+(declaim (inline %p-array-argbox))
+(defun %p-array-argbox (a idx)
+  "The argument cell of element IDX of the vector A: the live slot box, or the
+   lazy alias of a missing element."
+  (let* ((len (length a))
+         (actual-idx (%p-array-index a idx)))
+    (cond
+      ;; A tied array's shell is empty: only a missing element asks for the tie.
+      ((and (<= 0 actual-idx) (< actual-idx len) (aref a actual-idx))
+       (%p-elem-cell a actual-idx))
+      ((%p-tied a) (%p-ta-elem-box (%p-tied a) idx))
+      ((< actual-idx 0) (make-p-box *p-undef*))
+      (t (%p-defelem-box a actual-idx)))))
+
 (defun p-aref-argbox (arr idx)
   "Array element in USER-SUB ARGUMENT position (perl's @_ aliasing): the
 LIVE slot box when the element exists — a write to $_[N] in the callee
@@ -16786,14 +16800,7 @@ position), so it asks the dereference overload first (#4305)."
         (if (and (p-box-p a) (%p-tielem-box-p arr))
             (p-aref-argbox a idx)
             (make-p-box *p-undef*))
-        (let* ((len (length a))
-               (actual-idx (%p-array-index a idx)))
-          (cond
-            ((%p-tied a) (%p-ta-elem-box (%p-tied a) idx))
-            ((< actual-idx 0) (make-p-box *p-undef*))
-            ((and (< actual-idx len) (aref a actual-idx))
-             (%p-elem-cell a actual-idx))
-            (t (%p-defelem-box a actual-idx)))))))
+        (%p-array-argbox a idx))))
 
 (defun %p-alias-aelem (arr idx)
   "One element of an array SLICE or of `values @a`, as an ALIAS.  Perl's
@@ -16866,6 +16873,15 @@ costs TWO hash lookups, not four — a hash slice pays this per element."
           ((eq h '%ENV-MARKER%) (%p-env-cell-box (to-string key)))
           (t (p-gethash hash key)))))
 
+(declaim (inline %p-hash-argbox))
+(defun %p-hash-argbox (h k key)
+  "The argument cell of element K (KEY as a string) of the hash table H: the
+   live slot box, or the lazy alias of an absent key.  A tied hash's shell is
+   empty, so only a missing key asks for the tie."
+  (or (%p-hash-elem-cell h k)
+      (%p-when-tied-hash (r h) (%p-tie-elem-box r (%p-tie-key key)))
+      (%p-hash-defelem-box h k)))
+
 (defun p-gethash-argbox (hash key)
   "Hash element in USER-SUB ARGUMENT position (perl's @_ aliasing): the
 LIVE slot box when the key exists, else a lazy defelem alias — reads look
@@ -16892,28 +16908,45 @@ create the key on a read-only call, which perl does not.
               ;; exports the key (#1030)
               ((eq h '%ENV-MARKER%) (%p-env-cell-box k))
               (t (make-p-box (p-gethash hash key))))
-        (or (%p-when-tied-hash (r h) (%p-tie-elem-box r (%p-tie-key key)))
-            (%p-hash-elem-cell h k) (%p-hash-defelem-box h k)))))
+        (%p-hash-argbox h k key))))
+
+(defun %p-lazy-elem-container-p (ref v kind site)
+  "The reference REF of a deref element asked for its CELL reads as V, no
+   container of KIND (\"HASH\" / \"ARRAY\").  T when REF can still name one, which
+   p-ensure-hashref / -arrayref then answers: a scalar holding undef vivifies,
+   as on a read (perl vivifies the CONTAINER at the call, #860), and a string or
+   number is a symbolic reference (at a strict site perl's fatal; a stash name
+   is no plain hash)."
+  (cond ((or (null v) (eq v *p-undef*)) (p-box-p ref))
+        ((%p-symref-name v)
+         (%p-deref-strict-string kind v site)
+         (not (or (find #\Nul (%p-symref-name v)) (%p-stash-ref-name v))))))
 
 (defun p-gethash-deref-argbox (ref key &optional site)
-  "$ref->{KEY} as the TARGET of a //g match (task #3063): the element's CELL,
-   so pos() lands on the element as perl keeps it on the element's SV -- the
-   live slot box when the key exists, a lazy alias when it does not (a failed
-   match never vivifies the key, probed 5.40.3).  A ref that is not a hash
-   yet reads as p-gethash-deref does, in a detached box."
+  "$ref->{KEY} as an argument of a user sub (#860) and as the TARGET of a //g
+   match (task #3063: pos() lands on the element as perl keeps it on the
+   element's SV): the element's CELL -- the live slot box when the key exists, a
+   lazy alias when it does not (neither a call nor a failed match vivifies the
+   key, probed 5.40.3).  Any other REF reads as p-gethash-deref does, in a
+   detached box."
   (let* ((ref (%p-deref-overload ref "%{}"))           ; #4305
          (h (unbox ref)))
-    (if (hash-table-p h)
-        (p-gethash-argbox h key)
-        (make-p-box (p-gethash-deref ref key site)))))
+    (cond ((hash-table-p h)
+           (%p-hash-argbox h (if (stringp key) key (to-string key)) key))
+          ((eq h '%ENV-MARKER%) (p-gethash-argbox h key))
+          ((%p-lazy-elem-container-p ref h "HASH" site)
+           (p-gethash-argbox (p-ensure-hashref ref) key))
+          (t (make-p-box (p-gethash-deref ref key site))))))
 
 (defun p-aref-deref-argbox (ref idx &optional site)
-  "$ref->[IDX] as the TARGET of a //g match: see p-gethash-deref-argbox."
+  "$ref->[IDX] as a user sub's argument and as the TARGET of a //g match: see
+   p-gethash-deref-argbox."
   (let* ((ref (%p-deref-overload ref "@{}"))           ; #4305
          (a (unbox ref)))
-    (if (and (vectorp a) (not (stringp a)))
-        (p-aref-argbox a idx)
-        (make-p-box (p-aref-deref ref idx site)))))
+    (cond ((and (vectorp a) (not (stringp a))) (%p-array-argbox a idx))
+          ((%p-lazy-elem-container-p ref a "ARRAY" site)
+           (p-aref-argbox (p-ensure-arrayref ref) idx))
+          (t (make-p-box (p-aref-deref ref idx site))))))
 
 
 ;; MEASURED AND REJECTED (s460ao, task #883): pre-sizing RESULT from the

@@ -2373,8 +2373,8 @@ sub gen_array_str_interp {
 # named-container element sites pick the -argbox accessor — the live slot
 # box when the element exists, a lazy defelem cell when it does not, so a
 # read-only callee never vivifies.  Reuses lvalue_context's existing
-# set/clear discipline instead of a new flag (the deref element sites
-# treat 'argbox' as plain lvalue: aliasing with eager vivify).
+# set/clear discipline instead of a new flag.  The deref element sites
+# (`f($r->{k})`) answer it the same way: the `-deref-argbox` pair (#860).
 # True when the RHS of a `=~` / `!~` MODIFIES the bound target.  Node-type
 # test, not a grep of the generated text (the same rule the *wantarray*
 # wrapper below already uses).  perl's own boundary, probed:
@@ -2519,15 +2519,15 @@ sub _elem_accessor {
   return "$base-box";
 }
 
-# The DEREF pair's head (`$r->[i]` / `$r->{k}`).  Under 'argbox' a deref
-# element stays the EAGER `-box` (user-sub argument aliasing vivifies, see
-# above); under 'matchcell' -- the target of a //g match (task #3063) -- it is
-# the element's CELL without vivifying: `-deref-argbox`.
+# The DEREF pair's head (`$r->[i]` / `$r->{k}`).  Under 'argbox' -- a user
+# sub's argument (#860) -- and under 'matchcell' -- the target of a //g match
+# (task #3063) -- it is the element's CELL without vivifying the element:
+# `-deref-argbox`.  Any other lvalue context takes the eager `-box`.
 sub _deref_elem_accessor {
   my ($self, $base) = @_;
   my $lv = $self->lvalue_context;
   return $base if !$lv;
-  return "$base-argbox" if $lv eq 'matchcell';
+  return "$base-argbox" if $lv eq 'argbox' || $lv eq 'matchcell';
   return "$base-box";
 }
 
@@ -2636,6 +2636,18 @@ sub _is_elem_arg {
       && ($an->{type} eq 'a_acc' || $an->{type} eq 'h_acc');
 }
 
+# The same through a REFERENCE: `f($r->{k})`, `f($$r[0])` (#860) -- perl's @_
+# aliases that element as lazily as a named one's.  A list slice `(LIST)[I]`
+# shares the node type and is _alias_slice_arg's.
+sub _is_deref_elem_arg {
+  my ($self, $kid_id) = @_;
+  my $an = $self->expr_o->get_a_node($kid_id);
+  return 0 if !$self->expr_o->is_internal_node_type($an);
+  my $t = $an->{type} // '';
+  return $t eq 'h_ref_acc' || $t eq 'a_ref_acc' && !$self->_is_list_slice_node($kid_id)
+    ? 1 : 0;
+}
+
 # THE lvalue context an argument of a USER SUB is generated in -- the named
 # call, the method call and the coderef call ask this one question: an
 # ELEMENT is passed as its lazy argbox (perl's defelem, #131), an ASSIGNMENT
@@ -2723,9 +2735,18 @@ sub _core_amp_aggr_kind {
   return undef;
 }
 
+# An element through a REFERENCE takes its cell only where the callee may write
+# it: one this file's `writes_args` fact (#189, Parser2::_sub_writes_args --
+# the resolver that also boxes a caller's variable) proves a reader gets the
+# value, which costs no cell in the container.  CALLEE is undef for a method or
+# a coderef: unseen, so it may write.
 sub _user_arg_lvalue_context {
-  my ($self, $kid_id, $else) = @_;
+  my ($self, $kid_id, $else, $callee) = @_;
   return 'argbox' if $self->_is_elem_arg($kid_id) || $self->_ternary_place_arg($kid_id) > 1;
+  if ($self->_is_deref_elem_arg($kid_id)) {
+    my $info = defined $callee ? $self->sub_info->{$callee} : undef;
+    return $info && !$info->{writes_args} ? $else : 'argbox';
+  }
   return 1 if $self->_elem_assign_target_p($kid_id);
   return $else;
 }
@@ -2746,7 +2767,7 @@ sub _ternary_place_arg {
     return $t && $e ? ($t > $e ? $t : $e) : 0;
   }
   return 0 if !$arm;
-  return 2 if $self->_is_elem_arg($id);
+  return 2 if $self->_is_elem_arg($id) || $self->_is_deref_elem_arg($id);
   return ref($xo->get_a_node($id)) =~ /^PPI::Token::/ && !@{ $xo->get_node_children($id) || [] } ? 1 : 0;
 }
 
@@ -2767,7 +2788,7 @@ sub _is_scalar_assign_arg {
   my $lhs = $xo->get_a_node($lhs_id);
   return 1 if ref($lhs) eq 'PPI::Token::Symbol' && $lhs->content =~ /^\$/
            && !@{ $xo->get_node_children($lhs_id) || [] };
-  return $self->_is_elem_arg($lhs_id) ? 1 : 0;
+  return $self->_is_elem_arg($lhs_id) || $self->_is_deref_elem_arg($lhs_id) ? 1 : 0;
 }
 
 # A SLICE argument of a USER SUB is in perl's LVALUE context: its elements are
@@ -2830,9 +2851,8 @@ sub _is_list_slice_node {
 # ALL FOUR element kinds count — the DEREF pair included, because
 # `p-gethash-deref` / `p-aref-deref` have `-box` forms under lvalue_context
 # exactly as the named-container pair does.  It is a SECOND predicate on
-# purpose: `_is_elem_arg` above answers for the `argbox` path, and there are
-# no `-deref-argbox` heads to answer with, so widening that one would emit a
-# name the runtime does not export.  #960 found and fixed this same omission
+# purpose: `_is_elem_arg` above answers for the `argbox` path, whose deref
+# half asks the callee first (_user_arg_lvalue_context).  #960 found and fixed this same omission
 # at `pos()`; this is the `=~` site (#1508).  A TERNARY is one when an arm is
 # (#6973): in lvalue context it answers the chosen arm's box.
 sub _is_elem_lvalue_target {
@@ -3792,11 +3812,11 @@ sub gen_funcall_form {
     # (#4622).  Decided ONCE: the imposed-scalar wrap below asks the same
     # answer (#2860).
     my $arg_lv = (!$needs_lvalue && index($cl_func, 'pl-') >= 0)
-               ? $self->_user_arg_lvalue_context($kid, undef) : undef;
+               ? $self->_user_arg_lvalue_context($kid, undef, $func_name) : undef;
     # `utf8::decode($r->{k})` / `utf8::encode($r->[0])` -- perl's in-place
     # converters write their argument, and an element reached through a
     # REFERENCE is handed over as its BOX (perl vivifies it too); the lazy
-    # argbox above serves the named element only (#860 is the user-sub half).
+    # argbox above is the user sub's.
     # JSON::PP's incremental parser decodes `$self->{incr_text}` (#5642).
     $arg_lv = 1
       if !defined $arg_lv && $func_name =~ /\Autf8::(?:en|de)code\z/

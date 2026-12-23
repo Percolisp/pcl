@@ -3917,8 +3917,20 @@ the fact rides `sub_info` as `writes_args`, and the VarAnnotator's
 while a read-only callee's arguments stay raw slots.  What still COPIES:
 a lexical handed to a callee the scan cannot identify (coderef call,
 method dispatch, cross-file sub — the runtime's "Cannot modify non-boxed
-value" warning is the backstop there) and deref-element args
-(`f($ref->{k})`).  See `docs/not-supported.md` §`@_` argument aliasing.
+value" warning is the backstop there).  See `docs/not-supported.md`
+§`@_` argument aliasing.
+
+**An element reached through a REFERENCE aliases the same way (normative,
+s553g, #860):** `f($r->{k})`, `f($$r[0])`, `f($r->{a}[1]{b})` emit
+`p-gethash-deref-argbox` / `p-aref-deref-argbox` (the `//g` target's
+accessors, §10-pos-elem) in every user-call shape: the live slot box, or the
+lazy cell of a missing element.  The call itself vivifies what perl vivifies,
+the CONTAINER (`f($u->{k})` makes an undef `$u` a hash, `f($r->{a}{b})` creates
+`$r->{a}`), never the element.  A named callee this file DEFINES and whose
+`writes_args` fact says it only reads gets the element's VALUE (the plain
+accessor): no cell enters the container for it.  Example:
+`sub up { $_[0]++ }  up($r->{n})` emits `(pl-up (p-gethash-deref-argbox $r "n"))`
+and `$r->{n}` is incremented.
 
 **A VIVIFYING dereference of `$_[N]` is a write (normative, s553g, task #7090):**
 in perl `push @{ $_[0] }, 7`, `$_[0]{x} = 7` and even a read `$_[0]{a}{b}` or
