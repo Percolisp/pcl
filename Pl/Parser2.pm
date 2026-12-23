@@ -4031,8 +4031,9 @@ sub _is_pure_prototype {
   return 0 unless defined $p;
   # Where the sub's position makes the head a signature (#2872), `($)` is
   # an unnamed parameter with an arity check, never a pure prototype.
-  return !$self->fallback_parser->head_is_signature($p, $sub)
-    && !Pl::Parser::proto_text_has_named_params($p);
+  # A NAMED parameter in a head that is no signature is an (illegal) prototype
+  # too: perl binds nothing, the body's names are globals (#6848).
+  return !$self->fallback_parser->head_is_signature($p, $sub);
 }
 
 # (The s280 `_check_interp_postderef` gate was removed in s299: postderef_qq

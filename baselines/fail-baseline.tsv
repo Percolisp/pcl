@@ -412,7 +412,6 @@ scalar.t	63	tied actions - write	':O:P:SK:P'	':F:S():O:F:S(ABC):P:SK:F:S(DEF):P'
 scalar.t	111	write to an non-downgradable SV			#1447 (print to a non-downgradable target must fail)
 scalar.t	114	write to an non-downgradable SV (and warn)			#1447 (print to a non-downgradable target must fail)
 signatures.t	867		''	anything else	partly #752 (empty-bodied signature sub returns the unpack value)
-signatures.t	1	($a) not signature when not enabled	'456'	'123'	NS:Signature syntax is read as a signature even with the feature off + #486
 signatures.t	944	RT #130661	'Error while parsing arguments to defmacro p-sub:   too few elements in     ()   to satisfy lambda list     (name params &body body):   at least 2 expected, but got 0 at (eval 166) line 1. '	A signature parameter must start with	partly #752 (empty-bodied signature sub returns the unpack value)
 signatures.t	945	RT #132141	''	'Xbc'	partly #752 (empty-bodied signature sub returns the unpack value)
 signatures.t	947	RT 132760 err 0	undef	^Subroutine attributes must come before the signature at	NS:Error compatibility for invalid Perl input (principle 9)

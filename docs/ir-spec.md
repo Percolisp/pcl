@@ -4041,8 +4041,10 @@ OWN line and a module whose `import` calls `feature->import('signatures')`
 (read off its source as an import effect, `Pl::Parser::module_import_effects`,
 lexical from the `use` to the end of its enclosing block).  ONE predicate,
 `Pl::Parser::head_is_signature`, answers for every classifier.  Elsewhere a
-`Token::Prototype` head keeps the #455 rule (named parameters + an enabling
-pragma = signature).  Example: `use feature 'signatures'; sub f ($) { 42 }
+`Token::Prototype` head with NAMED parameters is a signature after an enabling
+pragma (#455), and in a unit that holds no enabling site at all (s553g, #6848:
+an import PCL cannot read turned the feature on); any other is a prototype and
+binds nothing.  Example: `use feature 'signatures'; sub f ($) { 42 }
 f(1, 2)` dies "Too many arguments for subroutine 'main::f' (got 2; expected
 1)".
 

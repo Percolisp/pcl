@@ -7294,8 +7294,17 @@ sub head_is_signature {
   my ($self, $text, $at) = @_;
   return 0 unless ref $at;
   return 1 if $self->_signatures_unseen_at($at);
-  return proto_text_has_named_params($text) && $self->_signatures_enabled_at($at)
-    ? 1 : 0;
+  return 0 if !proto_text_has_named_params($text);
+  return 1 if $self->_signatures_enabled_at($at);
+  # NAMED parameters in a unit where nothing visible ever turns the feature on:
+  # an import PCL cannot read did (`use Base -signatures`, the call behind a
+  # condition), and the head itself says so -- as a prototype this text is
+  # illegal in perl (#6848; measured over the seven samples and their
+  # dependencies, no such head is a prototype).  Where the unit has an
+  # enabling site, its position decides, as above.
+  my $doc = eval { $at->top } or return 0;
+  return @{ $self->{_sig_feature_sites}{ refaddr $doc } || [] }
+      || @{ $self->_feature_import_sites($doc, 'signatures') } ? 0 : 1;
 }
 
 # A named parameter is a sigil followed by a word character -- but a LONE `_`

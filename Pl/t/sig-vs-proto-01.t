@@ -37,7 +37,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 10;
+plan tests => 13;
 
 # A module whose import turns the feature on in its caller's scope.
 my $libdir = tempdir(CLEANUP => 1);
@@ -48,6 +48,15 @@ package T2872::Sig;
 use feature ();
 use warnings ();
 sub import { feature->import('signatures'); warnings->unimport('experimental::signatures') }
+1;
+PM
+close $mfh;
+# ... and one whose import turns it on behind a flag, a call PCL does not read
+# (not-supported.md ns-import-effect-conditions).
+open($mfh, '>', "$libdir/T2872/Flag.pm") or die "fixture: $!";
+print $mfh <<'PM';
+package T2872::Flag;
+sub import { shift; for my $f (@_) { if ($f eq '-signatures') { require experimental; experimental->import($_) for qw(signatures) } } }
 1;
 PM
 close $mfh;
@@ -127,3 +136,29 @@ print f(@a), "\n"; print g(@a), "\n"; print prototype(\&f), "\n";},
 
 both_agree(q{use feature 'signatures'; no warnings; sub p :prototype($) { "p:@_" } print p(@a), "\n"; print prototype(\&p), "\n";},
            '`:prototype($)` under the feature is a prototype');
+
+# ---- #6848 (s553g): NAMED parameters decide where nothing visible does ---
+#
+# The import that enabled the feature is one PCL cannot read: a slurpy of such
+# a head was bound to the raw argument LIST (`f(%args)` passed one ARRAY,
+# `$args{k}` was a Lisp type error).  Both rows fail on f894abd3.
+
+both_agree(q{use T2872::Flag -signatures;
+sub show { join '|', map { ref $_ || $_ } @_ }
+sub a1 ($class, %args) { show(%args) }
+sub b1 ($class, %args) { my @x = %args; ref(\%args) . " @x $args{k}" }
+sub c1 ($class, @r) { scalar(@r) . "@r" . show(@r) }
+sub e1 ($class, $x, $y = $x + 1) { "$x$y" }
+my $an = sub ($p, %q) { $p . join ',', %q };
+print join('/', main->a1(k => 1), main->b1(k => 1), main->c1(5, 6), main->e1(4), $an->(1, 2, 3)), "\n"; print try_ { main->e1 };},
+           '#6848 a flag import: named parameters are a signature, slurpies and defaults and arity');
+
+both_agree(q{use T2872::Flag; sub f ($) { "f:@_" } sub g ($;$) { "g:@_" } print f(@a), g(@a), prototype(\&g), "\n";},
+           '#6848 inverse: under the same import a head without names stays a prototype');
+
+both_agree(q{our $v = 123; our %args = (z => 1);
+sub t0 ($v) { $v || "z" } sub t1 ($c, %args) { join ",", %args }
+use feature 'signatures';
+sub t2 ($v) { $v }
+print &t0(456), &t1(1, 2, 3), t2(5), "\n";},
+           '#486 a named head ABOVE the pragma is a prototype: it binds nothing, the names are the globals');

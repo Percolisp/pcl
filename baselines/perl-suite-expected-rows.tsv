@@ -832,7 +832,6 @@ op/numify.t	numifying '0b101' trigger a warning
 op/numify.t	numifying '0x123' trigger a warning
 op/numify.t	numifying '1x123' trigger a warning
 op/numify.t	numifying 'abc' trigger a warning
-op/signatures.t	($a) not signature when not enabled
 op/signatures.t	ADJUST does not swallow trailing comma
 op/signatures.t	AUTOLOAD does not swallow trailing comma
 op/signatures.t	BEGIN does not swallow trailing comma
