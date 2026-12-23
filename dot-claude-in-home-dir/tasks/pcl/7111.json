@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-23",
+   "description" : "FILED s553t (2026-12-23, claude-opus-5-6), found by tools/closed-set/; probed perl 5.40.3 vs PCL generation v2-20900 (tree 37a241dd), and vs the unmerged s553e / s553f trees: the same there.\n\n    sub e { my $x = \" a \"; my $z = \" b \"; my $t = 1; s/^ +// for ($t ? $x : $z); print \"$x|\\n\" } e();     # perl \"a |\"   PCL \" a |\"\n    sub b { my $x = 12; my $t = 1; our $os; my @j = map { $_ = 7 } ($t ? $x : $os); print \"$x\\n\" } b();   # perl 7       PCL 12\n\nThe same on s553f's tree (cf3adcae), whose new entry ns-ternary-elem-alias says a ternary with plain scalars as arms is right: it is, in a bare block only.  The twin for a `$`-prototyped argument is #2876.\nCells: places row ternary, columns foreach foreach_s map grep methwrite.\n",
+   "found_by" : "s553t (closed-set tables)",
+   "frequency" : "rare",
+   "frequency_reason" : "aliasing through a ternary; the same statement in a bare block of the file, or with `our` variables, is right",
+   "id" : "7111",
+   "mechanism" : "raw-slot-verdict",
+   "mechanism_reason" : "the arms of a ternary in an aliasing position are not counted as a use that needs a box, so the variable keeps its raw slot",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a ternary of plain `my` SCALARS as an aliasing list -- `s/^ +// for ($c ? $x : $y);`, `map { $_ = 7 } ($c ? $x : $y)`, `$o->m($c ? $x : $y)` writing `$_[1]` -- writes a copy when the variables are declared in a sub or at file level",
+   "triage" : "in",
+   "triage_reason" : "core language (perlsyn foreach aliases), silent"
+}
