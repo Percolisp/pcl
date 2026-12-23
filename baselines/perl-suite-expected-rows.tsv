@@ -230,8 +230,6 @@ mro/basic_utf8.t	[at t/mro/basic_utf8.t line 53]
 mro/basic_utf8.t	[at t/mro/basic_utf8.t line 62]
 mro/basic_utf8.t	[at t/mro/basic_utf8.t line 99]
 mro/basic_utf8.t	undef %package:: updates subclasses
-mro/complex_c3.t	next::method working ok
-mro/complex_c3_utf8.t	next::method working ok
 mro/complex_dfs.t	... got the right DFS merge order for Test::I
 mro/complex_dfs.t	... got the right DFS merge order for Test::K
 mro/complex_dfs_utf8.t	... got the right DFS merge order for 텟Ṱ::ᶦ
@@ -350,54 +348,18 @@ mro/method_caching_utf8.t	[at t/mro/method_caching_utf8.t line 51]
 mro/method_caching_utf8.t	[at t/mro/method_caching_utf8.t line 53]
 mro/method_caching_utf8.t	[at t/mro/method_caching_utf8.t line 55]
 mro/method_caching_utf8.t	[at t/mro/method_caching_utf8.t line 59]
-mro/next_NEXT.t	*summary*
-mro/next_NEXT.t	... got the right value from Bar->foo
-mro/next_NEXT.t	... got the right value from Fuz->foo
 mro/next_NEXT.t	... got the right value using NEXT in a subclass of a C3 class
-mro/next_NEXT_utf8.t	*summary*
-mro/next_NEXT_utf8.t	... got the right value from Bᛆ->fಓ
-mro/next_NEXT_utf8.t	... got the right value from Fᶽ->fಓ
 mro/next_NEXT_utf8.t	... got the right value using NEXT in a subclass of a C3 class
-mro/next_edgecases.t	->next::can on non-existing package name
 mro/next_edgecases.t	The object isa Foo
 mro/next_edgecases.t	The object isa Foo
-mro/next_edgecases_utf8.t	->next::can on non-existing package name
 mro/next_edgecases_utf8.t	The object isa ᕘ
 mro/next_edgecases_utf8.t	The object isa ᕘ
-mro/next_goto.t	*summary*
-mro/next_goto_utf8.t	*summary*
-mro/next_inanon.t	*summary*
-mro/next_inanon_utf8.t	*summary*
-mro/next_ineval.t	method resolved inside eval{}
-mro/next_ineval_utf8.t	*summary*
 mro/next_method.t	... can(method) resolved itself as expected
 mro/next_method.t	... can(method) resolved itself as expected
-mro/next_method.t	... method foo resolved itself as expected
 mro/next_method.t	... method resolved itself as expected
 mro/next_method_utf8.t	... can(method) resolved itself as expected
 mro/next_method_utf8.t	... can(method) resolved itself as expected
-mro/next_method_utf8.t	... method fಓ resolved itself as expected
 mro/next_method_utf8.t	... method resolved itself as expected
-mro/next_skip.t	*summary*
-mro/next_skip.t	... called B method, skipped C and went to A correctly
-mro/next_skip.t	... called D method dispatched to , different method correctly
-mro/next_skip.t	... can re-dispatch figured out correctly
-mro/next_skip.t	... cannot re-dispatch figured out correctly
-mro/next_skip.t	... cannot re-dispatch to a method which is not there
-mro/next_skip.t	... quietly failed redispatch from D
-mro/next_skip.t	... redispatched D to C when it exists
-mro/next_skip.t	... skipped B & C and went to A correctly
-mro/next_skip.t	... skipped B and went to C correctly
-mro/next_skip_utf8.t	*summary*
-mro/next_skip_utf8.t	... called B method, skipped C and went to A correctly
-mro/next_skip_utf8.t	... called D method dispatched to , different method correctly
-mro/next_skip_utf8.t	... can re-dispatch figured out correctly
-mro/next_skip_utf8.t	... cannot re-dispatch figured out correctly
-mro/next_skip_utf8.t	... cannot re-dispatch to a method which is not there
-mro/next_skip_utf8.t	... quietly failed redispatch from D
-mro/next_skip_utf8.t	... redispatched D to C when it exists
-mro/next_skip_utf8.t	... skipped B & C and went to A correctly
-mro/next_skip_utf8.t	... skipped B and went to C correctly
 mro/package_aliases.t	*extra* '
 mro/package_aliases.t	*extra* '
 mro/package_aliases.t	*extra* '
