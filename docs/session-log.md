@@ -25,7 +25,7 @@ so YAML loads.
 (`BEGIN { *g = *later }` above the sub leaves g() undefined: loud, rare); #7014 (`X::Late->m` above a qualified `sub X::Late` calls the sub: silent, rare);
 #7015 (`package` inside an interpolated block stops the program at load: loud, rare).
 
-**The companion** (`--all --quick --jobs 1` on the tree rebased on -157; every mover re-run alone on d2cdea92 and the tree):
+**The companion** (`--all --quick --jobs 1` on the tree rebased on -156; every mover re-run alone on d2cdea92 and the tree):
 two movers are this batch's -- run/fresh_perl.t 72 -> 73 (#6621), re/reg_eval_scope.t from a transpile refusal to a load error
 (#7015, 0 of 48 rows both ways); uni/lower.t title.t upper.t, re/subst_wamp.t, op/current_sub.t, op/gmagic.t, re/subst.t, io/fs.t,
 io/pipe.t and comp/hints.t moved before it (base = tree) and wait for the round.
