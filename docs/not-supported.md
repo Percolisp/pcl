@@ -3097,8 +3097,9 @@ body's `$a` is the outer `$a`.
 sigil immediately followed by a word character: `($a)`, `($x, $y = 1)`) in a
 file or string eval where NOTHING visible ever turns the feature on is compiled
 as a signature.  Where the unit does hold an enabling `use`, its position
-decides, as in perl: a named head above it, or outside its block, is an illegal
-prototype that binds nothing.  Real prototypes -- `()`, `($$)`, `(&@)`,
+decides: the head of a named sub ABOVE it is an illegal prototype that binds
+nothing, as in perl.  (Not followed: the end of the block that holds the `use`,
+and the head of an ANONYMOUS sub -- both are read as signatures.)  Real prototypes -- `()`, `($$)`, `(&@)`,
 `(\@\@)`, `($;$)` -- contain no named parameter and keep their prototype meaning.
 
 **Rationale:** the feature can come from where PCL does not see it: a string

@@ -4043,8 +4043,8 @@ lexical from the `use` to the end of its enclosing block).  ONE predicate,
 `Pl::Parser::head_is_signature`, answers for every classifier.  Elsewhere a
 `Token::Prototype` head with NAMED parameters is a signature after an enabling
 pragma (#455), and in a unit that holds no enabling site at all (s553g, #6848:
-an import PCL cannot read turned the feature on); any other is a prototype and
-binds nothing.  Example: `use feature 'signatures'; sub f ($) { 42 }
+an import PCL cannot read turned the feature on); a named sub's head above the
+unit's first enabling site is a prototype and binds nothing.  Example: `use feature 'signatures'; sub f ($) { 42 }
 f(1, 2)` dies "Too many arguments for subroutine 'main::f' (got 2; expected
 1)".
 
