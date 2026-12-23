@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-23",
+   "description" : "FILED s553i (2026-12-23, claude-opus-5-6), found by the one-file acceptance runs of the sample rows; probed perl 5.40.3 vs a73a4de95 and vs s553i: the same on both unless said.\n\n    sub P9::key { \"9\" } my $r = eval q{package P9; \\&key}; print $r ? $r->() : \"undef $@\", \"\\n\";   # perl 9\n\n`\\&foo`, `\\&keys` and `\\&P9::key` are right: the name interned with its `&` is the lambda-list keyword CL exports (&key &rest &optional &body &aux &whole &environment &allow-other-keys).",
+   "found_by" : "s553i (bar: the sample rows of #6974 / #6996)",
+   "frequency" : "rare",
+   "frequency_reason" : "needs a sub of one of eight names, by reference, in a string eval with a package statement",
+   "id" : "7242",
+   "mechanism" : "symbol-name-mapping",
+   "mechanism_reason" : "a perl name meets a symbol CL exports",
+   "status" : "pending",
+   "subject" : "LOUD (rare): `\\&key` (also rest, optional, body, aux ...) in a string eval that starts with `package P;` dies \"Lock on package COMMON-LISP violated ... &key\"",
+   "triage" : "in",
+   "triage_reason" : "core language, a string eval dies"
+}

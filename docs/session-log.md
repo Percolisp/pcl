@@ -2,6 +2,20 @@
 
 Append new entries at the top. One section per session.
 
+## Session s553 (2026-12-22 / 23) -- the reviewing session: the merge train, four instruments, the #6760 design study
+
+**Merged, each with a green merge gate (Rosetta 627 of 650, everyday 116 of 122 at every merge):** MAIN-READY-155 .. -162 = s552e, s553b, s553a, s552i, s552h, s553e, s553f, s553c (gate 382 / 13,167 -> 383 / 13,280; generation v2-20700 -> v2-21550).  Without a number (tools, baselines, docs): s553x (CPAN-X, the fifth kind: 62 of 100), s553d (CPAN-R2, the fresh draw: 89 of 127), s553m (a `mechanism` on every task; `docs/mechanism-clusters-s553.md`), s553k (the review calendar), s553t (the closed-set tables as a standing instrument: 8,472 of 9,567 cells), s553p (the design study of #6760: `docs/one-form-design-s553.md`).
+
+**How it was run.**  THE MERGE TRAIN (DECIDED s553): batches merge in the order they report, each brings its own full gate, the reviewing session runs one merge gate per merge at the front of the queue; from -160 on the train was STACKED (a member rebases on the announced tip of the one before it and runs its bars in parallel).  `heavy.sh` got five slots taken in queue order.  PERIODIC REVIEWS RUN INSIDE A SESSION (the owner): the calendar is computed (`tools/review-calendar.pl`), a session starts with it and ONE instruments batch.
+
+**What moved.**  Ordinary silent wrongs 13 -> 6 (four more are fixed on s553g`s unmerged branch); CPAN-D 49 -> 50 of 94 on main`s tables, 56 of 94 (files 257 of 372) in s553e`s whole run on -160 whose rows are not landed; the runtime scaling fixes (s553a, s553b) and the transpile`s (s553c: time and memory linear in a block`s statements, emission byte-identical on 1,767 of 1,773 files); the soak passes with a per-request route (ten minutes; the full hour is owed).
+
+**Found by the instruments.**  The tables filed 22 tasks (#7090-#7111, two ordinary silent) and caught a not-supported entry that claimed more than its tree did (#7111, fixed in s553f).  The mechanism reading: 1,056 open tasks, 40 mechanisms; the order place-lowering, glob + handle, bareword resolution.  The study: `p-chain` (sibling parts, each its own SBCL component, the emitter`s promise checked at compile time), and FIRST the comma lowering that writes every operand twice per nesting level (#6883) -- eight decisions are the owner`s, none answered.
+
+**Errors of the reviewing session, each told to the owner:** a `heavy.sh` edit that swallowed the ticket`s creation (a merge gate waited 22 minutes); "the warm cache is not used" -- measured through `./runpcl`, which never uses the module cache (the real findings: a cold Mojolicious closure compiles for minutes, and #6884, one shim rebuilt every run); a file staged during a merge gate`s recorded run.
+
+**Ended on the owner`s word with five batches stopped clean** (s553g = -163 with the tip sweep owed, s553e`s CPAN-D rows, s553r THE ROUND on -162, s553i, s553h) and s553q (the tip bench + the one-hour soak) written, not launched: `briefs-and-rules-for-claude-subagents/s553/resume-after-stop.md`.  NOT DONE: no sweep, no bench and no round on the tip; every cost-flag line of this session is provisional.
+
 ## Session s553c (Opus 5.6 agent, 2026-12-22 .. 23) -- the code generator's small scaling fixes: the block loop (#6720), `keys` counted (#6785), the interpolated append (#6782), SBCL's reoptimize limit (#6593, the free half) and the fasl build's retention (#6762 (i)); generation v2-21550
 
 **Built.**  Five members, in the brief's order.
