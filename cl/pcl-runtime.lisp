@@ -16846,6 +16846,10 @@ accessor) would."
                            (p-box-nv-ok box) nil
                            (p-box-sv-ok box) nil)
                      (multiple-value-bind (v f) (gethash k h)
+                       (when (and *p-sig-outer-views* (not f))
+                         ;; a deleted signal key: its cell first (#7101)
+                         (setf v (%p-sig-view-cell h k)
+                               f v))
                        (if (and f (p-box-p v))
                            ;; created independently since: write the live slot;
                            ;; this alias detaches (the array sibling agrees)

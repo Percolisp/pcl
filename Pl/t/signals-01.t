@@ -461,5 +461,6 @@ print exists $SIG{HUP} ? 1 : 0, exists $SIG{USR1} ? 1 : 0, scalar(grep { /^(HUP|
 print ref(delete $SIG{USR1}), exists $SIG{USR1} ? 1 : 0, "\n";
 $SIG{TERM} = 'IGNORE'; my %d = delete %SIG{TERM}; print $d{TERM}, exists $SIG{TERM} ? 1 : 0, "\n";
 $SIG{TERM} = sub { print "t1\n" }; kill TERM => $$; nap();
+sub arg { $_[0] = sub { print "arg\n" } } delete $SIG{TERM}; arg($SIG{TERM}); kill TERM => $$; nap();
 { local $SIG{HUP} = sub { print "loc\n" }; kill HUP => $$; nap(); } print exists $SIG{HUP} ? 1 : 0, "\n";
 PERL
