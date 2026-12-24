@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "FILED s554 (2026-12-24, the reviewing session) because the calendar row `mechanism-cluster` flags `shipped-module-surface` (34 open, 12 filed in the last four sessions; found 4 / fixed 9 in the last four) with no design task.  The reading of s553 (docs/mechanism-clusters-s553.md section 5) RULED that this cluster needs a guard, not a design; this task records that ruling where the calendar looks, and holds what is left to decide.\n\nLABEL: loud (a design note, no wrong answer of its own)\n\n**Why it keeps producing bugs.**  lib/ holds 58 hand-written modules (about 14,000 lines) that stand for XS or core modules; each was made to pass what one program needed, and nothing compares it with the real module afterwards.  Names are mostly present now (17 modules compared: only `B` 398 of 439 and `Socket` 134 of 223 lack many); what is left is values, prototypes, `$VERSION` and behaviour.\n\n**The structural answer.**  #7071: a generated guard under tools/closed-set/ (`shim-exports`) -- names by export list, prototypes, `()` constant values and `$VERSION` of each shim against the installed module on THIS machine, with an accepted-holes list per module.  Plus: the second errno list goes (#2065); platform constants come from the runtime's own headers as the poll bits do (#6701).  No change in the compiler or the runtime.\n\n**The two questions left.**  (1) The shim's side is read by LOADING it through PCL (a load per shim: seconds each) -- so the guard is a closed-set table run at session start and per round, not a Pl/t file in the gate; confirm with a timing when #7071 is built.  (2) BEHAVIOUR is not covered by any guard: it stays with the CPAN samples, and a shim that a sample shows wrong twice is a candidate to be replaced by the real pure-perl module when one exists (docs/shipped-modules.md) -- decide per module, in the batch that meets it.\n\n**This task closes** when #7071 has landed and the cluster's filed count has been read again one round later.  #7071 is a tools + lib data batch: it needs no word of the owner and can be a member of any fix batch.",
+   "found_by" : "s554 (the calendar row mechanism-cluster)",
+   "frequency" : "rare",
+   "frequency_reason" : "a design carries no program; the frequency is on each bug",
+   "id" : "7301",
+   "mechanism" : "design",
+   "mechanism_reason" : "the structural reading of shipped-module-surface (a guard, not a design)",
+   "status" : "pending",
+   "subject" : "DESIGN: `shipped-module-surface` -- NOT a design: the structural answer is the generated guard `shim-exports` (#7071) + two data moves (errno numbers written twice #2065, platform constants from the runtime's headers #6701); this task holds the two questions the guard leaves",
+   "triage" : "tooling",
+   "triage_reason" : "a structural design: it is not itself a bug, the bugs of the cluster are filed one by one"
+}

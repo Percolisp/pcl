@@ -52,3 +52,20 @@ Started 2026-12-24 from `session-start.md` and `s553/resume-after-stop.md`.  Mai
   LVAR keyed in the fasl output's EQ table) has no report I could find in one search.  RECOMMENDED: send that one,
   after a re-run of the repro on the newest SBCL and one more tracker search; it goes out under the owner's name.
   NOT ANSWERED YET by the owner.
+
+## The calendar's `mechanism-cluster` row served; the fresh draws of the script kinds briefed
+
+- **Three design tasks filed** (IDs 7300-7319 are the reviewing session's this session): **#7300**
+  `static-import-facts` (one import record per `use` line, an explicit "not known"; first step = a closed-set
+  table `import-facts`; asking perl stays opt-in, the owner's s552a ruling), **#7301** `shipped-module-surface`
+  (NOT a design: the guard #7071 + two data moves; holds the two questions left; #7071 needs no word of the
+  owner), **#7302** `lexical-cell-identity` (the storage decision in the Binder's record, no renames; to the
+  owner before any batch, after place-lowering #7072; the fresh-cell half may go alone).  The calendar row
+  reads `0 of 1 ... (6 flagged, each has one)`: 19 due.
+- **`s554/s554d-prompt.md`** = #6881 as the two overdue fresh draws (IDs 7320-7339): `PWC-Z` (half A's scripts
+  whose only filter word is `$0`, both sides started as `prog.pl` from its own directory; the start is PROVED on
+  a program of our own before the build, a difference stops the batch with a QUESTION) and `PWC-FED` (kind 2
+  fed).  **RULED: the input is the first of FIVE fixed vectors under which perl admits the program and its
+  output differs from the no-input run** -- nobody picks an input per program; "the challenge's own example"
+  (s550's wording) is not automatable without reading each program.  Thresholds fixed in the brief: 93 % or more
+  = the fixes carry, 86 % or less = each draw pays again.  Half B stays reserved for the exit.
