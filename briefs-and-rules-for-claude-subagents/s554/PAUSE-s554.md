@@ -337,3 +337,19 @@ Started 2026-12-24 from `session-start.md` and `s553/resume-after-stop.md`.  Mai
   **Count: 4 ordinary (#6485 rows open, #6903, #2955 + #7320 fixed in s554v) + 162 rare.**
 - No cost flag (#7265: none measurable).  The cause tables say CPAN-R2 +1, CPAN-X +2, CPAN-D +4 distributions:
   NOT in "Test Status" until a recorded run (s554i's CPAN-D run is on -163; the round's are on -162).
+
+## MAIN-READY-166 = s554v MERGED (code `91ea2e504`, v2-21900 unchanged) -- THE TRAIN IS THROUGH
+
+- CI of the -164 push (`73a148854`): SUCCESS (read before pushing -165 and -166, which go out in one push).
+- s554v rebased `--onto main 2cb29ccf8`: clean, code identical to `62fe02d1d` (the tip-bars sha).  **THE MERGE
+  GATE** (`merge-gate-166.log`, END rc=0 08:22:50): **383 files / 13,376 rows PASS; ROSETTA 627, buckets 0;
+  EVERYDAY 116 (both runs), buckets 0.**
+- CLOSED: **#6711 #7320 #2955 #7305** (no keyed row ON MAIN; the round's branch holds 192 IO-Compress rows keyed
+  #6711 from its -162 run: told to take them out before ROUND-READY, see below).  Open from it: #7370 (rare; the
+  Dumper residue), #7306 (the newest-SBCL test leg).
+- **Count: 2 ordinary (#6485 fixed, four CPAN-X rows wait for the round's run; #6903 designed, s554f not
+  launched) + 162 rare.**
+- Cost flag in REFERENCE: Dumper about 5 % slower.  The sample numbers s554v read (PWC-FED 290, PWC-IN 237,
+  PWC-A 460) are NOT in "Test Status": no recorded run of the merged tree yet.
+- **ROUND-GO CREATED** after the push: the box is the round's (companion quick, full companion, the samples).
+- Worktrees of s553h and s554v archived and removed; the SBCL builds and `sbclcells` cores deleted.
