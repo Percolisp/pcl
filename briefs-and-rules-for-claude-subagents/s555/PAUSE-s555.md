@@ -94,3 +94,21 @@ second half: at ROUND-READY.
   and measures the server case before its `COST:` report; THE DECISION IS MINE then.
 - Row 26 of `signals-01.t` (#7355): base alone 4 of 56 under load, its tree 0 of 56.  #7356 filed (rare: readline on
   a socket with SO_RCVTIMEO never times out).
+
+## s554f `COST:` -> RULED: GO WITH LS AND A COST FLAG (23:0x)
+
+- Its report (tip `c80e84502`, two WIP commits): 28 rows over the bounds; over 2 se: feread3 +9.8, collatz +7.7,
+  listcopy +6.3, splitcomma +5.2, splitstrre +4.5, boolif +4.5, sortstr +3.9, anoncall +3.2; empty +8.1, while +5.5.
+  Geomean over the rows longer than 0.3 s: L +1.4 %, LS +0.9 %.  One loop-edge poll = 0.2-0.8 ns, sub entry about
+  1.2 ns a poll (an anonymous call passes two).  listcopy / split / sortstr read as code displacement, NOT separated.
+- **RULED: GO.**  The owner's standing rule (s536): correctness over a fix's speed cost, keep the fix, flag the cost;
+  four ordinary silent wrongs close; perl has the same check per round; sub entry alone leaves a busy loop `alarm`
+  cannot end.  The bounds were my tripwire.  THE COST FLAG GOES TO THE OWNER in this session's summary and into
+  REFERENCE at the merge; s553q's tip bench measures the merged tip again.
+- My review notes A-E are DONE by it (A grew: about 60 call sites; flushes under `ignore-errors` outside any region
+  now go through one helper `%p-flush-held`; C per descriptor by asking the kernel; D no closure, server case with a
+  TERM handler: print -0.4 / regex -1.9 % LS, a bounded leg at load 4-5).
+- **BEFORE ANY BAR: row 26 of `signals-01.t`** failed in both prove runs of its tree (base not run there; the program
+  alone: base 4 of 56, tree 0 of 56).  Ordered: the row's program under PERL 56 times at load (is the expectation a
+  race?), prove 20 times base and tree interleaved; a racy row is rewritten to a deterministic form.
+- It chained its four exclusive legs without looking for waiting tickets (two builds waited 25 minutes): told.
