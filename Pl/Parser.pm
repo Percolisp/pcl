@@ -10345,8 +10345,9 @@ sub _imported_record {
   my %r = (%$proto, from_module => 1);
   # ... and without a literal constant's FOLD (task #4982): an imported
   # constant's value is not in this unit's text, so a use of it stays a call.
-  # The OVER-IMPORT mark is the importing merge's to set (#6850).
-  delete @r{qw(at const_cl const_pkg over_import)};
+  # An OVER-IMPORT mark (#6850) crosses with the record: a merge into the
+  # importer's own scope settles it anew ($add), the stash pass keeps it.
+  delete @r{qw(at const_cl const_pkg)};
   return \%r;
 }
 
@@ -10382,6 +10383,7 @@ sub _merge_module_prototypes {
     return if $existing && !$existing->{from_module}
               && !$self->environment->is_builtin_seed_record($name, $existing);
     my $rec = _imported_record($proto);
+    delete $rec->{over_import};
     $rec->{over_import} = 1 if $over;
     $self->environment->add_prototype($name, $rec);
   };
@@ -10404,6 +10406,12 @@ sub _merge_module_prototypes {
   #       qualified spelling resolves here as it does in perl ('main'-owned
   #       rows are the facts walk's package-blind self-registrations, which
   #       (1) already covers under the module's real name).
+  # A name the module OVER-IMPORTED (the mark set below) crosses with its MARK:
+  # the prototype is the parse fact of last resort for the qualified call of a
+  # sub the module installs at run time from another package (`*$_ =
+  # Twin->can($_)` in a loop: `List::MoreUtils::part { ... } @l`, #7191), and
+  # no knowledge that the module's package has such a sub (#6850,
+  # Environment::prototype_is_by_last_name reads the mark).
   # A name the module EXPORTS is the sub its OWN package declares (task
   # #3143): the flat table holds whichever same-named sub the walk met LAST
   # -- Encode's prototype-less `sub decode` in an encoding-object package
@@ -10422,14 +10430,14 @@ sub _merge_module_prototypes {
     for my $name (keys %{ $module_env->prototypes }) {
       next if exists $builtins->{$name};
       my $proto = $own->($name) or next;
-      next if $proto->{over_import} && !$module_env->export_names->{$name};
-      $self->environment->add_pkg_prototype($name, _imported_record($proto),
-                                            $module);
+      my $rec = _imported_record($proto);
+      delete $rec->{over_import} if $module_env->export_names->{$name};
+      $self->environment->add_pkg_prototype($name, $rec, $module);
     }
     for my $bare (keys %{ $module_env->pkg_prototypes }) {
       my $per = $module_env->pkg_prototypes->{$bare};
       for my $pkg (keys %$per) {
-        next if $pkg eq 'main' || !$per->{$pkg} || $per->{$pkg}{over_import};
+        next if $pkg eq 'main' || !$per->{$pkg};
         $self->environment->add_pkg_prototype($bare, _imported_record($per->{$pkg}),
                                               $pkg);
       }
@@ -10531,9 +10539,9 @@ sub _merge_module_prototypes {
 
     # A name the export scan does not know is OVER-IMPORTED: a parse fact for
     # this unit's barewords, never a sub of the importing package.  The mark
-    # keeps it out of that package's stash facts when THIS unit is merged into
-    # another (`use X; X::Y->m` with a `use constant Y` in X::Y called the
-    # sub &X::Y, #6850).
+    # goes with it when THIS unit is merged into another, where the record is a
+    # hint how a qualified CALL parses and not a sub that exists (`use X;
+    # X::Y->m` with a `use constant Y` in X::Y called the sub &X::Y, #6850).
     if ($needs_import) {
       $add->($name, $proto, !$module_env->export_names->{$name});
     }

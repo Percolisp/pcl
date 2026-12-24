@@ -55,7 +55,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" if !-x $pl2cl;
 plan skip_all => "sbcl not found"  if !`which sbcl 2>/dev/null`;
 
-plan tests => 31;
+plan tests => 32;
 
 sub write_pl {
     my ($code) = @_;
@@ -531,6 +531,35 @@ print join(" ", 2 * cc + 1, T::cc, T::cc() + 1, tt), "\n";
 PL
     is(run_cl($prog), run_perl($prog),
        '#6850: X::Y->m is the class although X itself uses X::Y, whose constant is named Y (perl oracle)');
+}
+
+{
+    # #7191 (s555j): the other side of #6850's mark.  MU installs its functions
+    # by a RUN-TIME glob loop from a twin package, so the only parse fact of
+    # `MU::part { ... } @l` -- the block form, a `(\@@)` slot -- is the
+    # prototype MU over-imported from the twin (List::MoreUtils does this).  The
+    # record crosses as a hint, also through a third module; it still is no sub
+    # &X::Z for `X::Z->m` / `new X::Z(4)`.  FAILS on -166.
+    my $dir = File::Temp::tempdir(CLEANUP => 1);
+    mkdir "$dir/$_" or die for qw(MU X);
+    my %file = (
+      'MU/PP.pm' => 'package MU::PP; sub part (&@) { my ($c, @l) = @_; my @p; push @{ $p[$c->($_)] }, $_ for @l; @p } '
+                  . 'sub any (&@) { my $c = shift; $c->() && return 1 for @_; 0 } sub pushto (\@@) { my $r = shift; push @$r, @_ } 1;',
+      'MU.pm'    => 'package MU; use strict; BEGIN { use MU::PP qw(); } my @n = qw(any part pushto); no strict "refs"; '
+                  . 'MU->can($_) or *$_ = MU::PP->can($_) for @n; use Exporter (); our @ISA = "Exporter"; our @EXPORT_OK = (@n, ()); 1;',
+      'User.pm'  => 'package User; use MU qw(any); sub m { my ($x, $y) = MU::part { $_ > 2 } @_; "@$x/@$y" } 1;',
+      'X.pm'     => 'package X; use X::Z; sub p { X::Z->can_t } 1;',
+      'X/Z.pm'   => 'package X::Z; sub Z ($) { "Z$_[0]" } sub new { bless { v => $_[1] }, $_[0] } sub can_t { "z" . Z(3) } 1;');
+    for my $f (sort keys %file) { open my $h, '>', "$dir/$f" or die; print $h "$file{$f}\n"; close $h }
+    my $prog = qq{use lib "$dir";\n} . <<'PL';
+use User; use MU qw(any); use X; use X::Z;
+my ($e, $o) = MU::part { $_ % 2 } 1 .. 5;
+my @a = (1); MU::pushto @a, 2, 3;
+print "@$e|@$o @a ", User::m(1 .. 4), " ", (MU::any { $_ == 3 } 1, 3), (any { $_ > 4 } 1, 2), "\n";
+my $z = new X::Z(4); print ref $z, $z->{v}, " ", X::Z->can_t, " ", X::p(), "\n";
+PL
+    is(run_cl($prog), run_perl($prog),
+       '#7191: a qualified block-form call of a sub the module installs from a twin package at run time (perl oracle)');
 }
 
 {

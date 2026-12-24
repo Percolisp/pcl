@@ -970,6 +970,9 @@ sub add_pkg_prototype {
     my $bare = _bare_sub_name($name);
     my $existing = $self->pkg_prototypes->{$bare}{$package};
     return if $existing && !$existing->{from_module};
+    # An OVER-IMPORTED record (a hint) never displaces a sub's own (#7191).
+    return if $existing && ref($sig_info) eq 'HASH' && $sig_info->{over_import}
+              && !$existing->{over_import};
     $self->pkg_prototypes->{$bare}{$package} =
       $self->_sited_record($sig_info, $existing, $at);
 }
