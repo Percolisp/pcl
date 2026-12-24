@@ -689,6 +689,47 @@ failing, tidily; its history row was replaced by the final run's (one row per ba
 
 Sample A stays a TUNED corpus; sample B stays unread.
 
+### 7i. The fresh draw of kind 1 (PWC-Z, s554d, 2026-12-24) -- ONE program: the draw cannot be read
+
+The scripts the first sample refused for naming `$0`, both sides started under one script name (#6881;
+`briefs-and-rules-for-claude-subagents/s554/s554d-prompt.md`).  `tools/rosetta-corpus --corpus pwcz`.
+
+**The rule as applied**: 7a word for word (the pin, half A, the order, five per author, 500 or all, the admission, the
+drift pass, the confinement), except: the kind is a text whose ONLY word of the static filter's list is `$0`
+(`PCLRosetta::name_kind_refusal`); every execution on both sides starts the program as `prog.pl` from a directory of its
+own, with no path (the runner's `--as prog.pl`: the admission, the drift pass, the run, the reducer); a candidate an
+earlier sample's manifest names is refused as `seen`, asked after the kind test (0).  **The start was proved first** on a
+program of our own: `$0`, `__FILE__`, FindBin's Script, `caller`, a `die` text and a `warn` text are the same bytes on both sides.
+
+**The build** (2026-12-24 03:09, a bounded leg):
+
+| count | programs |
+|---|---:|
+| half A, walked whole (it RAN OUT) | 9,668 |
+| static: unrefused (the first sample's kind) | 4,778 |
+| static: refused by another word, counted by the first such word (`ARGV` 3,114, `STDIN` 244, `time` 244, `times` 170, `$$` 169, `<>` 168, `open` 148, `rand` 129, ...) or unreadable (1) | 4,872 |
+| author cap / seen | 0 / 0 |
+| **of this kind** (10 authors) | **18** |
+| refused: perl fails (a usage death with no arguments) 16, nondeterministic 1 | 17 |
+| **admitted N** | **1** |
+
+**Why so few.**  The counts the draw was planned from (301 refusals by `$0` in 7b, 786 in 8c) are of the FIRST word that
+refused a text, not of its only one.  In half A 1,062 texts name `$0`: 881 of them also name input and nothing else
+(17 authors: at most 53 programs under the cap, before any admission), 163 another word, 18 nothing else.
+
+**THE ONE RUN** (2026-12-24 03:26, exclusive, confined, a fresh `--outdir`), exactly as printed:
+
+```
+PWC-Z: 1 of 1 identical to perl (100.0 %) -- a03b857b4 gen v2-21550
+```
+
+The compiler and the runtime are those of MAIN-READY-162 (`8499c9ba1`).  Warm-up: 61 modules, each twice, 60 loaded (B::Deparse not).
+
+**The reading.**  The brief's thresholds (93 % / 86 %) were written for N near 200.  One program falls in the first row by
+arithmetic and says nothing: **this draw does not answer whether the fixes carry to unread scripts of kind 1**.  The census is
+empty (no differing program).  What it does show: starting both sides under one name works, and `$0` itself is right.
+A draw that could answer needs a kind that holds more programs; that rule is the reviewing session's.
+
 ## 8. The second kind: scripts that refer to input (s545d, 2026-12-02 .. 12-05)
 
 The method review (`docs/method-review-s545.md`) found that bugs come by KIND of program, and the project's owner made
