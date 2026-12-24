@@ -2169,6 +2169,23 @@ sub parse {
 
 
 # Makes a list of nodes of the children of an expr:
+# THE ARGUMENT RUN of the call word NOW, parsed to node ids: both spellings of a
+# call, `NAME(RUN)` and `NAME RUN`, come here (#271).  A `my (LIST)` that is the
+# WHOLE run of a builtin list operator is its argument LIST -- `pipe my ($r,
+# $w)` is pipe($r, $w), as in perl (the parenthesised list is the listop's own;
+# beside another argument it is ONE operand, and `socketpair my ($a, $b), D, T,
+# P` is perl's "Not enough arguments").  A named unary takes one operand, and a
+# declared sub's prototype counts the list as one.
+sub _argument_run_ids {
+  my ($self, $now, $run) = @_;
+  return [] if !@$run;
+  my $name = $self->is_word($now) ? $now->content : '';
+  local $self->{_whole_my_list_is_run} = 1
+    if defined Pl::PExpr::Config::keyword_class($name)
+       && $self->word_class($name, $now) eq 'LSTOP';
+  return $self->parse_list($run);
+}
+
 sub make_nodes_from_list {
   my $self      = shift;
   my $list      = shift;
@@ -2188,6 +2205,7 @@ sub parse_list {
   my $e_list    = shift;        # Won't be changed.
   my $from      = shift;
   my $to        = shift;
+  my $my_list_is_run = delete local $self->{_whole_my_list_is_run};
 
   # Copy data structure, since it will be modified in some places.
   if ($from || $to) {
@@ -2205,6 +2223,11 @@ sub parse_list {
   # Strip declarators (my/our/state/local) - they may have been unwrapped above
   my @stripped  = $self->extract_declarations($e_list);
   $e_list       = \@stripped;
+  if ($my_list_is_run) {                 # _argument_run_ids
+    my @sig = grep { ref($_) !~ /::Whitespace$/ } @$e_list;
+    return $self->make_nodes_from_list($sig[0])
+      if @sig == 1 && ref($sig[0]) eq 'PPI::Structure::List' && $sig[0]->{_pcl_decl_list};
+  }
   $self->handle_subcalls($e_list, 1); # If a funcall w/o () in the list.
 
   # Perl precedence: ',' binds TIGHTER than the low-precedence logical
@@ -4208,7 +4231,7 @@ sub handle_subcalls {
     # Replace the two items in expr with a subtree:
     my($top_node, $top_id) = $self->make_node_insert('funcall');
 
-    my $c_ids   = $self->make_nodes_from_list($next);
+    my $c_ids   = $self->_argument_run_ids($now, [$next->children]);
     # Args are built (make_nodes_from_list copies before mutating): re-attach the
     # pruned filehandle token so the shared PPI tree is pristine for any re-parse.
     if ($fh_heal) {
@@ -4853,7 +4876,7 @@ sub handle_subcalls {
     $self->environment->detect_note_args($sub_name)
       if $end_pars >= $i + 1 && $self->has_environment;
     my($top_node, $top_id) = $self->make_node_insert('funcall');
-    my $c_ids   = $self->parse_list($e, $i+1, $end_pars);
+    my $c_ids   = $self->_argument_run_ids($now, [@$e[$i + 1 .. $end_pars]]);
     # A Word THIS parse builds into a call is no unplaceable bareword: a mark
     # an EARLIER parse of the same statement left on the shared token (its
     # verdict `no`, this one's `yes` -- a BEGIN-time `*Foo::hello = sub {...}`

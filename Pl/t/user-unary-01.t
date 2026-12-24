@@ -51,7 +51,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 34;
+plan tests => 36;
 
 sub write_pl {
     my ($code) = @_;
@@ -385,3 +385,22 @@ my $z = unlink @e;                       print "c:$z ", (-e "$d/f2" ? "kept" : "
 unlink for "$d/f2", "$d/f3";             print "d:", (-e "$d/f2" || -e "$d/f3" ? "kept" : "gone"), "\n";
 rmdir $d;                                print "e:", (-d $d ? "kept" : "gone"), "\n";
 PL
+
+# #271 (s555j): a `my (LIST)` that is the WHOLE argument run of a builtin list
+# operator is its argument LIST -- `pipe my ($r, $w)` was handed ONE argument and
+# the form did not compile (System::Command).  Fails on -166.
+both_agree(<<'P', '#271: pipe / rename / atan2 / index with my (LIST) as the whole argument run, with parentheses and without');
+{ pipe my ($r, $w) or die; print {$w} "a\n"; close $w; print scalar <$r>; }
+{ pipe(my ($r, $w)) or die; print {$w} "b\n"; close $w; print scalar <$r>; }
+{ if (pipe my ($r, $w)) { print {$w} "c\n"; close $w; print scalar <$r>; } }
+{ pipe our ($r, $w); print {$w} "d\n"; close $w; print scalar <$r>; }
+{ pipe my ($r), my ($w); print {$w} "e\n"; close $w; print scalar <$r>; }
+print rename(my ($p, $q)) ? "renamed" : "no", " ", (atan2 my ($y, $x)), " ", index(my ($s, $t)), "\n";
+P
+both_agree(<<'P', '#271: ... and where the list is ONE operand among others, or a user sub\'s, it stays what it was');
+sub f { $_[0] = "A"; $_[1] = "B" if @_ > 1; scalar @_ } sub g ($) { scalar @_ } sub h (&@) { scalar @_ }
+print f(my ($a1, $b1)), $a1, $b1, " ", f(my ($c1, $d1), 5), $c1, $d1, " ", g(my ($e1, $f1)), h { 1 } my ($i1, $j1); print "\n";
+my @a = (1); push @a, my ($k, $l); unshift @a, my ($m, $n) = (7, 8); print scalar(@a), "$a[0]$a[1]$m$n\n";
+chomp(my ($o, $z) = ("x\n", "y\n")); splice @a, my ($u, $v) = (0, 1); print "$o$z", scalar(@a), "\n";
+print join("-", map { defined $_ ? $_ : "u" } my ($aa, $bb)), "\n";
+P
