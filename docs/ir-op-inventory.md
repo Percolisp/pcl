@@ -13,9 +13,9 @@ family have no textual `defun` anywhere).  The semantics of each op are its
 docstring in `cl/pcl-runtime.lisp`; the family RULES are `docs/ir-spec.md` §10
 and are quoted below per family.
 
-* names exported: **796**
+* names exported: **797**
 * families: **19** with an ir-spec §10 rule, **36** without one
-* with a machine-readable `Contract:` tail: **74** of 796
+* with a machine-readable `Contract:` tail: **74** of 797
 * UNCLASSIFIED (no family rule matches): **17**
 
 The contract columns come from a final `Contract:` paragraph of the op's own
@@ -468,13 +468,14 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `to-string` | function | `(val)` | — | — | — | — | — | — | — |
 | `unbox` | function | `(val)` | — | — | — | — | — | — | — |
 
-## call (2)
+## call (3)
 
 *No ir-spec §10 row.*  the code-ref call form
 
 | name | kind | lambda list | ctx | coerce | magic | dies | dynamic | phase | host |
 |---|---|---|---|---|---|---|---|---|---|
 | `p-amp-spread` | macro | `(call)` | insensitive | none | none | no | no | no | none |
+| `p-call-target` | function | `(kind target &optional method)` | — | — | — | — | — | — | — |
 | `p-funcall-ref` | function | `(ref &rest args)` | — | — | — | — | — | — | — |
 
 ## capture-io (3)
