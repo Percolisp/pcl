@@ -29,6 +29,11 @@ Checked in this order (`p-use` in `cl/pcl-runtime.lisp`):
    copies were measured failing under PCL: `croak` undefined, and a hang).
    So a `PERL5LIB` holding perl's real `List/Util.pm`, which a local::lib
    often does, cannot break a program.
+   A version requirement the shim's `$VERSION` does not meet is held against
+   the copy the shim displaced on `@INC`, whose literal version line is read,
+   never run; when it meets the requirement the shim takes that version
+   (#6711, ir-spec 9.0d), so a distribution that needs a newer dual-life
+   module than perl's core copy loads where that copy is installed.
 5. **Everything else** is looked up on `@INC`, which has perl's order: the
    `-I` directories, then `PERL5LIB`, then PCL's `lib/`, then perl's own
    library directories. A replacement in `lib/` therefore wins over the

@@ -6804,7 +6804,15 @@ review ruling; the table is `Pl/t/core-deps-01.t` section 4), so a
 requirement perl's copy meets is met; what such a shim lacks of that
 version's interface fails at the missing function, loudly.  The text perl
 adds after a failed `use`, `BEGIN failed--compilation aborted at ...`, is not
-printed (the requirement's own message is).
+printed (the requirement's own message is).  A fourth (s554v, #6711): a
+MUST-WIN shim whose version fails a requirement takes the version of the
+copy it displaced on `@INC` (ir-spec 9.0d); what that newer copy ADDED the
+shim may lack, and the program then fails at the missing function, loudly.
+The displaced copy's version is read statically: a computed version line
+(`sprintf`, `do {...}`, another module's `$VERSION`, `our ($VERSION) =
+(...)`) gives no answer and the requirement dies where perl, which runs the
+file, passes; a literal the file normalises later (`$VERSION = eval
+$VERSION`) is taken as it was written (`9.10`, where perl then prints `9.1`).
 
 <a id="ns-socket-subset"></a>
 ## lib/Socket.pm says perl 5.40's version (2.038) and exports a subset of its names (s550f, listed)

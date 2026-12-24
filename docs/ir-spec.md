@@ -7775,6 +7775,24 @@ version 1.63`; `eval "use 7; 1"` is false with `$@` = `Perl v7.0.0
 required--this is only v5.40.3, stopped …`; `no 5.006;` dies and `no 7;`
 passes.
 
+**A must-win shim answers for the copy it displaces (normative, s554v, task
+#6711).**  A must-win shim (section 9) is loaded in place of whatever copy
+`@INC` holds, and a dual-life module is routinely installed newer than perl's
+core copy.  So when a requirement FAILS against the `$VERSION` of a class
+whose `%INC` entry is its must-win shim, by any door (`use M V [LIST]`,
+`M->VERSION(V)`, `UNIVERSAL::VERSION`), the check looks for the first file of
+that module name on `@INC`, in perl's order, that is not the shim (an `@INC`
+hook is skipped, never called) and reads its version STATICALLY: the first
+statement that gives the module a version -- `$VERSION = LIT;`, with `our`,
+as `$M::VERSION`, inside `BEGIN {`, or `package M LIT` -- when `LIT` is a
+quoted string, a decimal or a v-string.  Nothing of the file is run; any
+other version statement (computed, a list assignment, `my`, under an `if`)
+gives no answer.  When that version meets the requirement, `$M::VERSION`
+becomes it and the check passes; else the die stands.  A check that passes
+asks none of this.  Example, probed: with a built Compress::Raw::Zlib 2.214
+on `-I`, `use Compress::Raw::Zlib 2.214;` passes and `$VERSION` is 2.214;
+without it the line dies `... required--this is only version 2.212`.
+
 `UNIVERSAL::VERSION` (`pl-VERSION`) takes its arguments as a LIST and
 flattens it, like `isa` / `can` / `DOES` (#3280): a class's own `VERSION`
 that ends in `shift->SUPER::VERSION(@_)` or `UNIVERSAL::VERSION($c, @_)`
