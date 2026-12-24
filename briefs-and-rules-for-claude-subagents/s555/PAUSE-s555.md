@@ -68,10 +68,10 @@ the start: records tip `f922cae28`, code MAIN-READY-166 `91ea2e504`, generation 
 | s555c CPAN-R3 | removed | 7400-7419 | MERGED `9a9b694f0` (94 of 128) |
 | s555d CPAN-D2 | new | 7420-7439 | launched |
 | s555x CPAN-X2 | removed | 7440-7459 | MERGED `b4a957582` (76 of 100; the wall 22 %) |
-| s555f runtime + shim fixes (#7400 #7404 #7407 #7446 #7440) | `agent-a68e2f848251ed073` | 7520-7539 | launched 00:58, STACKED on s554f (`TIP-s554f`); v2-22100 reserved |
-| s555g compiler fixes (#7401 #7403 #7444 #7412) | `agent-a22d923e9baf18768` | 7540-7559 | launched 00:58; v2-22200 |
-| s555h test layer (#7441 #7445) | `agent-ae9d33b45dfaf3f4a` | 7560-7569 | launched 00:58; v2-22300 reserved |
-| s555n audit of `docs/not-supported.md` | `agent-a0d87a5adcaaec146` | 7570-7599 | launched 00:58 (records only) |
+| s555f runtime + shim fixes (#7400 #7404 #7407 #7446 #7440) | `agent-a68e2f848251ed073` | 7520-7539 | launched 00:46, STACKED on s554f (`TIP-s554f`); v2-22100 reserved |
+| s555g compiler fixes (#7401 #7403 #7444 #7412) | `agent-a22d923e9baf18768` | 7540-7559 | launched 00:46; v2-22200 |
+| s555h test layer (#7441 #7445) | `agent-ae9d33b45dfaf3f4a` | 7560-7569 | launched 00:46; v2-22300 reserved |
+| s555n audit of `docs/not-supported.md` | `agent-a0d87a5adcaaec146` | 7570-7599 | launched 00:46 (records only) |
 
 The reviewing session's own IDs: 7460-7479.  NOT LAUNCHED: **s553q** (tip bench + one-hour soak; IDs 7480-7489):
 after the round's samples and, if s554f reaches MERGE-READY in time, on the tip that holds it.  The task sweep's
@@ -165,10 +165,10 @@ second half: at ROUND-READY.
 - CI: green on the s555i push and on the s555x push (`51674568040`).  I pushed the s555c merge BEFORE reading the
   s555x run (it was green; the rule is to read first).
 
-## 00:45-00:58: THE OWNER ASKED WHETHER THE BOX IS FULL -- it was not (load 3.6, 11 GB available, three agents)
+## 00:42-00:46: THE OWNER ASKED WHETHER THE BOX IS FULL -- it was not (load 3.6, 11 GB available, three agents)
 
 - I had held back fix batches by my own line "a review session launches none".  The owner's instruction for this
-  session (as many subtasks as fit) overrides it: FOUR MORE AGENTS launched 00:58, briefs committed `0e9ad3048`.
+  session (as many subtasks as fit) overrides it: FOUR MORE AGENTS launched 00:46, briefs committed `0e9ad3048`.
 - THE TRAIN: -167 s554f (tip now `dd2f40fa8`, its second full gate and second sweep running), then s555f (stacked
   on it; announces `~/pcl-agent-scratch/s555/TIP-s555f`), s555g, s555h.  s555n is records only.
 - NOT launched as an agent: the calendar's `mechanism-cluster` row (signals-processes flagged by s554f's own
