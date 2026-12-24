@@ -898,6 +898,79 @@ every bucket 0).
 Left of the kind after both batches: six programs -- ns-given-when 2, ns-xs 1, ns-use-english 1, ns-cfor-init-my-hash 1,
 all listed, and #684 1, the one silent program (an IN task, pre-existing).  The classes now: DROPPED 2, LOUD 2, MODULE-MISSING 1, SILENT 1.
 
+### 8j. The fresh draw of kind 2 (PWC-FED, s554d, 2026-12-24) -- the kind's scripts, each GIVEN input
+
+`pwcin` ran every script with no arguments and an empty STDIN, so most took their built-in example or died of a usage
+line.  This draw feeds them (#6881; `briefs-and-rules-for-claude-subagents/s554/s554d-prompt.md`).
+`tools/rosetta-corpus --corpus pwcfed`.
+
+**The rule as applied**: 8a word for word (pin, half A, order, kind, five per author, 500 or all, admission, drift pass,
+confinement), except: each program is tried with five fixed inputs in order (arguments AND a STDIN file, the same bytes on
+both sides), and the FIRST under which perl admits it AND its output is not its no-input output is its input, recorded as the
+manifest's fifth column.  The vectors (`PCLRosetta::@INPUT_VECTORS`) were fixed before anything was run.  Readings the brief
+left open: the empty STDIN of V5 is an empty file; the author cap counts the programs `pwcin` holds too; a no-input run that
+perl refuses or that is not deterministic counts as different; an admitted output equal to the no-input output under every
+vector is refused as `input-unread`.  The programs `pwcin` holds too are admitted and counted APART: **the reading is on the
+others.**
+
+**The build** (2026-12-24 03:35-03:46, a bounded leg, all executions confined):
+
+| count | programs |
+|---|---:|
+| half A, walked whole (it RAN OUT) | 9,668 |
+| over the author cap (asked first) | 3,769 |
+| static: not of the kind (unrefused 3,467, `$0` 745, `time` 153, `times` 125, `rand` 121, `open` 103, `$$` 101, ...) | 5,172 |
+| **of this kind** | **727** |
+| refused: perl fails 395, input unread 21, no output 9, timeout 2, huge output 1, nondeterministic 1 | 429 |
+| **admitted N** (103 authors, 158 challenges) | **298** |
+| by vector: V1 / V2 / V3 / V4 / V5 | 243 / 23 / 9 / 17 / 6 |
+| also in `pwcin` / **not in it** | 173 / **125** |
+
+Of the 395 perl failures 336 are a module this box lacks (Modern::Perl 211), 29 a script asking for other input, 30 the rest
+(perl alone, the first stderr line of each under V1).  Drift 0 of 298; the first and the last program were rebuilt by hand
+from the commit and agree with the manifest.  Warm-up: 73 modules, each twice, 71 loaded (Params::Util, B::Deparse not).
+
+**THE ONE RUN** (2026-12-24 04:30-04:32, exclusive, confined, a fresh `--outdir`), exactly as printed:
+
+```
+PWC-FED: 285 of 298 identical to perl (95.6 %) -- 7938d7657 gen v2-21550
+also-in-pwcin: 166 of 173
+not-in-pwcin: 119 of 125
+```
+
+The compiler and the runtime are those of MAIN-READY-162 (`8499c9ba1`).
+
+**The reading, by the row fixed before the draw**: 119 of 125 = 95.2 %, at or above 93 % -- **the fixes carry; a script that
+takes input behaves as one that takes none.**
+
+**The census** (every differing program read, `baselines/pwcfed-causes.tsv`; SILENT 5, DROPPED 4, LOUD 2, MODULE-MISSING 1,
+EXHAUSTED 1; no timeout; the reducer: 12 of 13 CONVERGED, lines median 33 -> 9 (437 -> 174), PCL runs median 18, 21 runaway candidates in 4 programs, 0 killed; the heap program is not a candidate and was read whole):
+
+| cause | class | programs | not in `pwcin` | key | origin |
+|---|---|---:|---:|---|---|
+| Data::Dumper prints a string of digits bare; perl's XS half quotes it | SILENT | 5 | 2 | #2955 | open key |
+| smart match / given-when | DROPPED | 4 | 2 | NS:ns-given-when | listed |
+| `(?&name)` | LOUD | 1 | 1 | NS:ns-regex-recursion | listed |
+| Params::Util is XS-only on the box | MODULE-MISSING | 1 | 0 | NS:ns-xs | listed |
+| a hash in a C-style `for`'s init `my` list | LOUD | 1 | 0 | NS:ns-cfor-init-my-hash | listed |
+| `@a = (0 .. @a)`: the array is emptied before the bound is read (here an endless loop, then the heap) | EXHAUSTED | 1 | 1 | **#7320** | **new; ORDINARY; silent in itself** |
+
+Origins beside the parents' first censuses (programs):
+
+| origin | PWC-IN (8e, first run) | PWC-FED | of them not in `pwcin` | PWC-Z (7i) |
+|---|---:|---:|---:|---:|
+| known before the run: an open key | 5 | 5 | 2 | 0 |
+| known before the run: listed | 4 | 7 | 3 | 0 |
+| a key already fixed (a regression) | 0 | 0 | 0 | 0 |
+| new | 3 | 1 | 1 | 0 |
+| harness | 0 | 0 | 0 | 0 |
+| **differing** | **12** | **13** | **6** | **0** |
+
+**What it says.**  The one thing feeding did change is WHICH known cause is at the head: #2955 was one program of `pwcin` and
+filed as rare; an input script gets its numbers as TEXT (arguments, STDIN, `split`), prints them with Data::Dumper, and
+differs -- five programs, all silent, nothing else wrong in any of them.  It is counted ordinary now.  One new cause in 298
+programs; no fixed cause came back.  With #2955 and #7320 fixed what is left of the draw is listed or a module the box lacks.
+
 ## 9. The third kind: a random sample of pure-Perl CPAN distributions' own tests (s547a, 2026-12-05 .. 12-06)
 
 The method review's table (`docs/method-review-s545.md` 8A) names a RANDOM draw of CPAN distributions' own tests as

@@ -2,6 +2,23 @@
 
 Append new entries at the top. One section per session.
 
+## Session s554d (Opus 5.6 agent, 2026-12-24) -- the two overdue fresh draws of the script samples (#6881): PWC-Z and PWC-FED; tooling and records only, code = MAIN-READY-162 (v2-21550)
+
+**Built** (`tools/rosetta-corpus`, `tools/lib/PCLRosetta.pm`, `tools/everyday-smoke.pl`, `tools/lib/PCLReduce.pm`): the corpus
+`pwcz` (scripts whose only filter word is `$0`; the runner's `--as NAME.pl` starts both sides under one script name) and the
+corpus `pwcfed` (input scripts, each given the first of five fixed vectors that changes its output: a `NAME.args` file beside
+`NAME.stdin`, a fifth manifest column; `--strata` in the flat layout counts the programs an older sample holds apart).
+
+**Measured, each ONCE, exclusive, before any differing program was opened:**
+`PWC-Z: 1 of 1` -- half A holds 18 such scripts and perl admits one, so the draw CANNOT be read (the count it was planned
+from was of the first refusing word); `PWC-FED: 285 of 298 (95.6 %)`, 119 of 125 (95.2 %) without the programs `pwcin` holds
+too -- the row fixed beforehand: the fixes carry, input is not its own source of causes.
+
+**The census of PWC-FED, 13 programs:** #2955 5 (Data::Dumper prints a string of digits bare: silent; now counted ordinary),
+listed 7 (given / when and smart match 4, `(?&name)`, Params::Util, a hash in a C-style `for`'s init), new 1: **#7320**
+(`@a = (0 .. @a)` empties the array before it reads the bound: silent, ordinary).  No fixed cause came back.  Records:
+`docs/rosetta-plan.md` 7i and 8j, `baselines/pwcz-*.tsv`, `baselines/pwcfed-*.tsv`.  Nothing was fixed (the batch's rule).
+
 ## Session s553 (2026-12-22 / 23) -- the reviewing session: the merge train, four instruments, the #6760 design study
 
 **Merged, each with a green merge gate (Rosetta 627 of 650, everyday 116 of 122 at every merge):** MAIN-READY-155 .. -162 = s552e, s553b, s553a, s552i, s552h, s553e, s553f, s553c (gate 382 / 13,167 -> 383 / 13,280; generation v2-20700 -> v2-21550).  Without a number (tools, baselines, docs): s553x (CPAN-X, the fifth kind: 62 of 100), s553d (CPAN-R2, the fresh draw: 89 of 127), s553m (a `mechanism` on every task; `docs/mechanism-clusters-s553.md`), s553k (the review calendar), s553t (the closed-set tables as a standing instrument: 8,472 of 9,567 cells), s553p (the design study of #6760: `docs/one-form-design-s553.md`).

@@ -11,6 +11,14 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s554d (2026-12-24, Opus agent) -- the two overdue fresh draws of the script samples (#6881): PWC-Z (`$0` scripts) and PWC-FED (input scripts given input); tooling and records only, no generation
+
+- **Kind 2 is answered: the fixes CARRY.**  `PWC-FED: 285 of 298` on MAIN-READY-162; on the 125 programs `pwcin` does not hold 119 = 95.2 % (the row fixed before the draw: >= 93 %).  A script that takes input behaves as one that takes none -> `docs/rosetta-plan.md` 8j.
+- **Kind 1 is NOT answered: PWC-Z admitted ONE program (1 of 1).**  Half A holds 18 scripts whose only filter word is `$0`; the 1,087 refusals #6881 counted were of the FIRST refusing word, and 881 of the 1,062 texts that name `$0` name input too.  A refusal count by first word never sizes a draw -> 7i.
+- **How input is given to a sample program:** the first of five fixed vectors under which perl admits it and its output is not its no-input output (`PCLRosetta::@INPUT_VECTORS`, the manifest's fifth column); the vectors do not change after a build -> 8j.
+- **`$0` programs are compared by starting BOTH sides as `prog.pl`** (the runner's `--as NAME.pl`) -> 7i.
+- **#2955 (Data::Dumper prints a string of digits bare) is ORDINARY**: five of PWC-FED's 13 differing programs, nothing else wrong in them -> 8j.
+
 ## s553e (2026-12-22, Opus agent) -- the next head of the CPAN-D census: a dying eval in a list, strict subs by position, the `&` twin of a macro sub, Test::Builder::Module, a later sub's CODE slot; generation v2-21400
 
 - **A dying `eval` (BLOCK or STRING) is the EMPTY LIST in list context, undef in scalar** (#6920; `p-return-empty` in every error arm) -> ir-spec, eval block step 4.
