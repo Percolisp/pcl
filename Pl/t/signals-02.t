@@ -125,6 +125,22 @@ for my $k (sort keys %w) { pipe(my $r, my $w); my $ok = eval { local $SIG{ALRM} 
   print "$k ok=", $ok ? 1 : 0, " err=", $@ || "none\n"; close $r; close $w }
 PERL
 
+same_as_perl('dieflush', 'a handler\'s die leaves a blocked flush: $| = 1, system, close (#7352)', <<'PERL');
+$SIG{PIPE} = 'IGNORE'; my $big = "x" x 5000;
+sub timed { my ($c) = @_; my $r = eval { local $SIG{ALRM} = sub { die "timeout\n" }; alarm 1; $c->(); alarm 0; 1 }; return $r ? "ended" : "left by $@" }
+my %w = (autoflush => sub { my $o = select $_[0]; my $r = eval { $| = 1; 1 }; my $e = $@; select $o; die $e if !$r }, system => sub { system "true" }, close => sub { close $_[0] });
+for my $k (sort keys %w) { my $f = "$0.$$.$k"; system("mkfifo", $f) and die; open my $r, "+<", $f or die; open my $w, ">", $f or die; timed(sub { syswrite $w, "x" x 65536 for 1 .. 40 }); print $w $big;
+  my $t = time; my $e = timed(sub { $w{$k}->($w) }); chomp $e; print "$k $e", (time - $t > 4 ? " LATE" : ""), "\n"; close $r; close $w }
+PERL
+
+same_as_perl('timeo', 'a socket with a timeout keeps it; the other descriptors are still left with EINTR', <<'PERL');
+use Socket; my $h = 0; $SIG{ALRM} = sub { $h++ };
+socketpair(my $p, my $q, AF_UNIX, SOCK_STREAM, PF_UNSPEC) or die; setsockopt($p, SOL_SOCKET, SO_RCVTIMEO, pack("l!l!", 1, 0)) or die "opt $!";
+my $n = sysread $p, my $b, 1; print defined $n ? "n=$n" : "undef " . ($!{EAGAIN} ? "EAGAIN" : $! + 0), " h=$h\n";
+pipe(my $r, my $w); my $k = fork; if (!$k) { select undef, undef, undef, 4; syswrite $w, "x"; kill KILL => $$ }
+alarm 1; $n = sysread $r, $b, 1; print defined $n ? "n=$n" : "undef " . ($!{EINTR} ? "EINTR" : $! + 0), " h=$h\n"; kill KILL => $k; waitpid $k, 0;
+PERL
+
 same_as_perl('before-store', 'a signal that came before a %SIG store or the end of `local\' runs the handler it found', $long . <<'PERL');
 my $k = bg("USR1"); $SIG{USR1} = sub { print "outer\n" }; { local $SIG{USR1} = sub { print "inner\n" }; @o = sort @big; } waitpid $k, 0;
 $SIG{HUP} = sub { print "handler\n" }; $k = bg("HUP"); @o = sort @big; $SIG{HUP} = "IGNORE"; print "end\n"; waitpid $k, 0;
@@ -170,7 +186,7 @@ pipe(my $r, my $w); my $b;
 w(readline => sub { my $l = <$r> }); w(read => sub { read $r, $b, 5 }); w(sysread => sub { sysread $r, $b, 5 }); w(getc => sub { getc $r }); w(eof => sub { eof $r });
 w(waitpid => sub { waitpid $_[0], 0 }); w(wait => sub { wait }); w(select => sub { select undef, undef, undef, 4 }); w(sleep => sub { sleep 4 });
 t(system => sub { system "sleep 4" }); t(qx => sub { my $o = `sleep 4` });
-t(fifo => sub { my $f = "$0.$$.fifo"; POSIX::mkfifo($f, 0600) or die "mkfifo\n"; open my $h, "<", $f });
+t(fifo => sub { my $f = "$0.$$.fifo"; system("mkfifo", $f) and die "mkfifo\n"; open my $h, "<", $f });
 PERL
 
 same_as_perl('restart', 'waitpid and readline go on after a handler that returns; sleep and select end', <<'PERL');

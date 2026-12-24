@@ -7388,9 +7388,14 @@ result; its flag is off while a handler runs.
 - `:eintr`, the call is left and its safe point runs the handler: `sleep`,
   `select`, `poll`, `connect`, a waiting `flock`, the open of a FIFO, and the wait
   for readiness before `accept` / `recv` / `sysread` / `send` / `syswrite`
-  (`%p-wait-fd`: apart from the call, so nothing the kernel handed over is lost);
+  (`%p-wait-fd`: apart from the call, so nothing the kernel handed over is lost;
+  a socket's own SO_RCVTIMEO / SO_SNDTIMEO -- the kernel is asked, per
+  descriptor -- ends the wait with EAGAIN).
+  Only a due HANDLER leaves the call: a slot that went to IGNORE or DEFAULT
+  after the signal came is acted on in place;
 - a STREAM: one operation on that stream's buffer (`print` / `printf` / `say` /
-  `syswrite`, a flush, `close`): the signal waits for its end -- unless the write
+  `syswrite`, `close`, and every flush: `$| = 1`, before a child starts, a
+  re-open, `binmode`, at exit): the signal waits for its end -- unless the write
   is BLOCKED (the descriptor takes no byte), where the handler runs at once, so
   `alarm` + `die` leaves a print into a stalled pipe.  (Without the hold a
   handler that printed wrote the interrupted line twice, #2375.)

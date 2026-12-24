@@ -436,14 +436,14 @@ test_sock('Socket: every constant the OS sees has perl\'s value on this host (#6
     'use Socket ();
      for my $n (qw(PF_INET PF_INET6 PF_UNIX PF_UNSPEC AF_INET AF_INET6 AF_UNIX AF_UNSPEC SOCK_STREAM SOCK_DGRAM SOCK_RAW
                    SOL_SOCKET SO_REUSEADDR SO_KEEPALIVE SO_BROADCAST SO_ERROR SO_RCVBUF SO_SNDBUF SO_TYPE SO_LINGER
-                   SHUT_RD SHUT_WR SHUT_RDWR IPPROTO_IP IPPROTO_TCP IPPROTO_UDP IPPROTO_ICMP IPPROTO_IPV6 TCP_NODELAY
+                   SO_RCVTIMEO SO_SNDTIMEO SHUT_RD SHUT_WR SHUT_RDWR IPPROTO_IP IPPROTO_TCP IPPROTO_UDP IPPROTO_ICMP IPPROTO_IPV6 TCP_NODELAY
                    IP_TOS IP_TTL SO_REUSEPORT IPV6_V6ONLY)) {
        no strict "refs"; my $v = eval { &{"Socket::$n"}() }; print "$n ", defined $v ? $v : "dies", "\n" }');
 
 is(run_cl('use Socket qw(:DEFAULT IPPROTO_TCP IPPROTO_IP TCP_NODELAY);
            my @bad = grep { builtin::socket_constant($_) != eval "Socket::$_()" }
              qw(AF_INET AF_INET6 AF_UNIX AF_UNSPEC SOCK_STREAM SOCK_DGRAM SOCK_RAW SOL_SOCKET SO_REUSEADDR SO_TYPE
-                SO_ERROR SO_BROADCAST SO_SNDBUF SO_RCVBUF SO_KEEPALIVE SO_LINGER TCP_NODELAY IPPROTO_IP IPPROTO_TCP
+                SO_ERROR SO_BROADCAST SO_SNDBUF SO_RCVBUF SO_KEEPALIVE SO_LINGER SO_RCVTIMEO SO_SNDTIMEO TCP_NODELAY IPPROTO_IP IPPROTO_TCP
                 IPPROTO_UDP SHUT_RD SHUT_WR SHUT_RDWR);
            print "differ: @bad\n";
            print PF_INET == AF_INET && PF_UNIX == AF_UNIX ? "pf=af\n" : "pf!=af\n";

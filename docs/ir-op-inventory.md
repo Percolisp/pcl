@@ -13,9 +13,9 @@ family have no textual `defun` anywhere).  The semantics of each op are its
 docstring in `cl/pcl-runtime.lisp`; the family RULES are `docs/ir-spec.md` §10
 and are quoted below per family.
 
-* names exported: **794**
+* names exported: **795**
 * families: **19** with an ir-spec §10 rule, **36** without one
-* with a machine-readable `Contract:` tail: **73** of 794
+* with a machine-readable `Contract:` tail: **74** of 795
 * UNCLASSIFIED (no family rule matches): **19**
 
 The contract columns come from a final `Contract:` paragraph of the op's own
@@ -487,7 +487,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-capture-write` | function | `(value)` | — | — | — | — | — | — | — |
 | `p-high-capture` | function | `(n)` | — | — | — | — | — | — | — |
 
-## control-flow (28)
+## control-flow (29)
 
 *No ir-spec §10 row.*  conditionals, loops, loop control, sub return — ir-spec §6
 
@@ -517,6 +517,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-redo` | macro | `(&optional label)` | — | — | — | — | — | — | — |
 | `p-return` | macro | `(&rest values)` | — | — | — | — | — | — | — |
 | `p-return-empty` | macro | `(&optional (ctx (quote *wantarray*)))` | — | — | — | — | — | — | — |
+| `p-signal-point` | macro | `nil` | insensitive | none | none | yes | no | no | none |
 | `p-tail-value` | macro | `(form)` | — | — | — | — | — | — | — |
 | `p-unless` | macro | `(condition then-form &optional else-form)` | — | — | — | — | — | — | — |
 | `p-until` | macro | `(condition &rest body-and-keys)` | — | — | — | — | — | — | — |

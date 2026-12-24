@@ -3576,7 +3576,7 @@
    %p-guarded-write reads it, right after the failed write.  A STDOUT the
    program closed is not flushed (perl's `*stdo' test)."
   (handler-case (when (open-stream-p (%p-stream-target *standard-output*))
-                  (finish-output *standard-output*))
+                  (%p-finish-held *standard-output*))
     (stream-error ()
       (let ((errno (sb-alien:get-errno)))
         (when (plusp errno)
@@ -4250,9 +4250,16 @@
    Inside :eintr the call is not even started (perl's own window there loses
    the wakeup: the call then waits its full time)."
   (when (and **p-sig-poll** (%p-sig-ready-p))
-    (if (eq *p-sig-region* :eintr)
-        (throw '%p-sig-eintr :eintr)
-        (loop while (and **p-sig-poll** (%p-sig-release))))))
+    (%p-sig-in-region)))
+
+(defun %p-sig-in-region ()
+  "A signal is due and the region *p-sig-region* lets it in: an :eintr call is
+   left when a HANDLER is due (the safe point behind it runs that); anything
+   else happens here -- a handler, or a slot that went to IGNORE or DEFAULT
+   after the signal came, which interrupts no call."
+  (if (and (eq *p-sig-region* :eintr) (%p-sig-ready-p :handler))
+      (throw '%p-sig-eintr :eintr)
+      (loop while (and **p-sig-poll** (%p-sig-release)))))
 
 (defun %p-blocking-call (kind fn)
   "%p-blocking's slow half: FN in a region of KIND, then a safe point."
@@ -4908,8 +4915,17 @@
   ;; first, bench-exec's fhprint read 3-6 % slower than the base).
   (when (and (plusp (hash-table-count *p-autoflush-handles*))
              (%p-autoflush-p stream))
-    (%p-with-signals-held (stream)
-                          (%p-child-host-error nil (finish-output stream)))))
+    (%p-flush-held stream)))
+
+(defun %p-finish-held (stream)
+  "Write STREAM's buffer out as a stream region: `alarm' + `die' leaves a flush
+   into a stalled pipe."
+  (%p-with-signals-held (stream) (finish-output stream)))
+
+(defun %p-flush-held (stream)
+  "%p-finish-held for a flush whose failure the program does not see; a
+   handler's die is the program's all the same (#7352)."
+  (%p-child-host-error nil (%p-finish-held stream)))
 
 (defmacro %p-guarded-write (site &body body)
   "Run BODY — a write to a filehandle — and answer the way PERL answers a write
@@ -4977,7 +4993,7 @@
                           (let ((s (%p-default-out)))
                             (cond ((p-true-p new)
                                    (%p-autoflush-mark s t)
-                                   (ignore-errors (finish-output s)))
+                                   (%p-flush-held s))
                                   (t (%p-autoflush-mark s nil)))))))
   "Output autoflush flag (magic — per selected handle, writes clamp to 0/1)")
 
@@ -23418,10 +23434,9 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
 (defun %p-flush-open-streams ()
   "finish-output every still-open registered handle.  Called from the exit hook
    (after the END blocks, which may still print) and before fork/exec."
-  (maphash (lambda (s v)
-             (declare (ignore v))
-             (ignore-errors (when (open-stream-p s) (finish-output s))))
-           *p-open-output-streams*))
+  ;; a list first: a handler that runs at a flush may open or close a handle
+  (dolist (s (loop for s being the hash-keys of *p-open-output-streams* collect s))
+    (when (open-stream-p s) (%p-flush-held s))))
 
 (defun %p-register-open-stream (stream)
   "Record STREAM for the exit/fork flush if it can be written to."
@@ -23444,10 +23459,10 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
    themselves too: while a glob alias holds STDOUT's / STDERR's IO
    (`*STDOUT = $fh', #5797) *standard-output* is the alias, and what the
    program printed to descriptor 1 before it is still in sb-sys:*stdout*."
-  (ignore-errors (finish-output *standard-output*))
-  (ignore-errors (finish-output *error-output*))
-  (ignore-errors (finish-output sb-sys:*stdout*))
-  (ignore-errors (finish-output sb-sys:*stderr*))
+  (%p-flush-held *standard-output*)
+  (%p-flush-held *error-output*)
+  (%p-flush-held sb-sys:*stdout*)
+  (%p-flush-held sb-sys:*stderr*)
   (%p-flush-open-streams)
   (%p-stdin-give-back)
   ;; A dropped handle the collector has already found writes its bytes NOW
@@ -23595,7 +23610,7 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
    undef)."
   (let ((s (%p-stream-target v)))
     (when (sb-sys:fd-stream-p s)
-      (when (output-stream-p s) (ignore-errors (finish-output s)))
+      (when (output-stream-p s) (%p-flush-held s))
       (ignore-errors
         (let ((pos (file-position s)))
           (when pos (file-position s pos))))))
@@ -24297,8 +24312,8 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
   (setf (svref *p-std-efs* 0) *p-default-in-ef*
         (svref *p-std-efs* 1) *p-default-out-ef*
         (svref *p-std-efs* 2) *p-default-out-ef*)
-  (ignore-errors (finish-output *standard-output*))
-  (ignore-errors (finish-output *error-output*))
+  (%p-flush-held *standard-output*)
+  (%p-flush-held *error-output*)
   (%p-std-rebuild 0)
   (%p-std-rebuild 1)
   (%p-std-rebuild 2)
@@ -24344,8 +24359,8 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
       (when in  (setf (svref *p-std-efs* 0) in))
       (when out (setf (svref *p-std-efs* 1) out
                       (svref *p-std-efs* 2) out))
-      (ignore-errors (finish-output *standard-output*))
-      (ignore-errors (finish-output *error-output*))
+      (%p-flush-held *standard-output*)
+      (%p-flush-held *error-output*)
       (%p-std-rebuild 0)
       (%p-std-rebuild 1)
       (%p-std-rebuild 2)))
@@ -24388,8 +24403,8 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
           ;; may already be closed (close(STDOUT) then reopen), hence ignore.
           (ecase slot
             (0)
-            (1 (ignore-errors (finish-output *standard-output*)))
-            (2 (ignore-errors (finish-output *error-output*))))
+            (1 (%p-flush-held *standard-output*))
+            (2 (%p-flush-held *error-output*)))
           ;; The opened STREAM is replaced by the rebuilt one either way.
           ;; On another descriptor it is dup2'd onto SLOT and CLOSED.  When the
           ;; open already landed ON slot (the standard handle was closed, so
@@ -24807,7 +24822,7 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
    line-buffers onto the pipe.  Probed 5.40.3 with a child that prints, sleeps
    3 s and prints again: on a pty the parent's first read returns at once, on a
    pipe it waits for the child to exit."
-  (handler-case
+  (%p-child-host-error (progn (%pcl-save-errno) *p-undef*)
       (multiple-value-bind (read-fd write-fd)
           (%p-call-with-fd-retry #'sb-posix:pipe)
         ;; PERL_FLUSHALL_FOR_CHILD: every handle, not just the standard ones,
@@ -24830,8 +24845,7 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
                  (%p-exec-status-report st-w *p-stored-errno*)
                  (%p-flush-all-output)    ; :abort t skips the exit hooks
                  (sb-ext:exit :code 127 :abort t))
-               0)))))
-    (error () (%pcl-save-errno) *p-undef*)))
+               0)))))))
 
 (defun %p-open-fork-parent (fh mode-str pid read-fd write-fd st-r)
   "%p-open-fork-pipe's parent: keep this process's end of the pipe as FH's
@@ -24898,7 +24912,7 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
     ;; buffer alone.
     (when (%p-fdopen-alias-p v)
       (unless (eq (%p-fdopen-alias-p v) :std)
-        (ignore-errors (finish-output v)))
+        (%p-flush-held v))
       (close v)
       (return-from %p-close-maybe-pipe t))
     ;; The stream's end-of-file state goes with it (*p-eof-seen*, task #4284).
@@ -24913,7 +24927,7 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
         flushed
         (progn
           (remhash v *p-pipe-pids*)
-          (handler-case
+          (%p-child-host-error (progn (%pcl-save-errno) nil)
               ;; NOT held back from a Perl $SIG{CHLD} handler: perl's pipe
               ;; close does not block SIGCHLD either, and a handler that reaps
               ;; with waitpid(-1, …) takes this child's status — close then
@@ -24922,9 +24936,7 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
                   (%p-blocking (:restart) (sb-posix:waitpid pid 0))
                 (declare (ignore rpid))
                 (%p-set-status status)
-                (if (and flushed (zerop status)) t nil))
-            ((or p-exception p-die-error) (e) (error e))  ; a perl die (#2062 #5380)
-            (error () (%pcl-save-errno) nil))))))
+                (if (and flushed (zerop status)) t nil)))))))
 
 (defvar *p-reopen-carry* nil
   "(DESIGNATOR COUNT LAST-READ-P) of the stream an opener's implicit close just
@@ -24965,7 +24977,7 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
       ((let ((slot (%p-std-slot fh)))
          (and slot (streamp v) (open-stream-p (%p-stream-target v))
               (eql (%p-fd-of-stream v) slot)))
-       (unless (input-stream-p v) (ignore-errors (finish-output v))))
+       (unless (input-stream-p v) (%p-flush-held v)))
       ((and (streamp v) (open-stream-p (%p-stream-target v)))
        ;; A REOPEN keeps the handle's line count (task #683, perl's io_close
        ;; with not_implicit false leaves IoLINES): `open(FH, $a); <FH>;
@@ -25963,7 +25975,7 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
     ;; disagree in both directions until it does — see %p-sync-fd-position.
     (when (streamp src) (%p-sync-fd-position src))
     (let ((std (%p-std-slot fh)))
-      (handler-case
+      (%p-child-host-error (progn (%pcl-save-errno) nil)
           (if std
               ;; The standard handles ARE descriptors 0/1/2: dup ONTO the
               ;; descriptor so in-process prints AND exec'd children both see
@@ -25973,8 +25985,8 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
               (progn
                 (ecase std
                   (0)
-                  (1 (ignore-errors (finish-output *standard-output*)))
-                  (2 (ignore-errors (finish-output *error-output*))))
+                  (1 (%p-flush-held *standard-output*))
+                  (2 (%p-flush-held *error-output*)))
                 (sb-posix:dup2 src-fd std)
                 (%p-std-rebuild std)
                 t)
@@ -25997,8 +26009,7 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
                                       (lambda () (sb-posix:dup src-fd)))))
                          (stream (%p-dup-make-stream new-fd mode-str)))
                     (%p-install-fh fh stream (not eq-form))
-                    t)))
-        (error () (%pcl-save-errno) nil)))))
+                    t)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The ANONYMOUS TEMPORARY FILE (task #1178)
@@ -26403,7 +26414,9 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
    else socket-close the object directly.  Drop it from the stream cache."
   (let ((stream (gethash sock *p-socket-streams*)))
     (if stream
-        (progn (ignore-errors (close stream)) (remhash sock *p-socket-streams*))
+        (progn (%p-flush-held stream)      ; the wait: a region
+               (ignore-errors (close stream))
+               (remhash sock *p-socket-streams*))
         (ignore-errors (sb-bsd-sockets:socket-close sock))))
   t)
 
@@ -27040,7 +27053,7 @@ would consume, so it dies naming the stream (rule 12)."
          (canon (funcall (svref routines 2) ef entry))
          (dual (not (funcall (svref routines 3) stream)))
          (pos (and in (ignore-errors (file-position stream)))))
-    (when out (ignore-errors (finish-output stream)))
+    (when out (%p-flush-held stream))
     (funcall (svref routines 0) stream 'character canon entry in out nil dual)
     (when pos (ignore-errors (file-position stream pos)))
     stream))
@@ -27107,7 +27120,7 @@ would consume, so it dies naming the stream (rule 12)."
          (pid (gethash stream *p-pipe-pids*))
          (lines (gethash stream *p-fh-lines*))
          (dup (sb-posix:dup fd)))
-    (when out (ignore-errors (finish-output stream)))
+    (when out (%p-flush-held stream))
     (ignore-errors (close stream))
     (let ((new (sb-sys:make-fd-stream dup :input in :output out
                                       :buffering (if out
@@ -27188,7 +27201,7 @@ would consume, so it dies naming the stream (rule 12)."
                         ((equal (stream-external-format target) ef) t)
                         (t (let ((std (%p-std-descriptor target)))
                              (cond
-                               (std (ignore-errors (finish-output target))
+                               (std (%p-flush-held target)
                                     (setf (svref *p-std-efs* std) ef)
                                     (%p-std-rebuild std))
                                (t (%p-rebuild-fd-stream fh target ef))))
@@ -27440,32 +27453,65 @@ would consume, so it dies naming the stream (rule 12)."
          (let ((st (ignore-errors (sb-posix:fstat fd))))
            (and st (sb-posix:s-isreg (sb-posix:stat-mode st)))))))
 
-(defvar *p-fd-timeouts* nil
-  "True once the program gave a socket a timeout (a `struct timeval' option,
-   SO_RCVTIMEO / SO_SNDTIMEO): %p-wait-fd then leaves the waiting to the call,
-   which the kernel ends at the timeout.")
+(sb-alien:define-alien-routine ("getsockopt" %c-getsockopt) sb-alien:int
+  (fd sb-alien:int) (level sb-alien:int) (optname sb-alien:int)
+  (optval sb-sys:system-area-pointer) (optlen (* (sb-alien:unsigned 32))))
 
 (defun %p-fd-nonblocking-p (fd)
   "True when descriptor FD has O_NONBLOCK."
   (let ((fl (ignore-errors (sb-posix:fcntl fd sb-posix:f-getfl))))
     (and fl (logtest fl sb-posix:o-nonblock))))
 
+(sb-ext:defglobal **p-fd-timeouts** nil
+  "True once the program set SO_RCVTIMEO or SO_SNDTIMEO on any socket: only
+   then does %p-wait-fd ask a descriptor for its own.")
+
+(defun %p-fd-timeout-ms (fd events)
+  "FD's own timeout for EVENTS in milliseconds -- SO_RCVTIMEO for a read,
+   SO_SNDTIMEO for a write -- or -1, none.  The KERNEL is asked, so a dup'ed or
+   reused descriptor answers for itself; what is no socket has none.  struct
+   timeval: 64 bits of seconds, then the microseconds (32 bits hold them)."
+  (let ((level (%p-socket-constant "SOL_SOCKET"))
+        (opt (%p-socket-constant (if (eql events 1) "SO_RCVTIMEO" "SO_SNDTIMEO")))
+        (buf (make-array 16 :element-type '(unsigned-byte 8) :initial-element 0)))
+    (if (and **p-fd-timeouts** level opt)
+        (sb-alien:with-alien ((len (sb-alien:unsigned 32) 16))
+          (sb-sys:with-pinned-objects (buf)
+            (let* ((sap (sb-sys:vector-sap buf))
+                   (rc (%c-getsockopt fd level opt sap (sb-alien:addr len)))
+                   (ms (+ (* 1000 (sb-sys:sap-ref-64 sap 0))
+                          (ceiling (sb-sys:sap-ref-32 sap 8) 1000))))
+              (if (and (zerop rc) (plusp ms)) (min ms (1- (expt 2 31))) -1))))
+        -1)))
+
+(defun %p-note-fd-timeout (level optname)
+  "A setsockopt of OPTNAME at LEVEL succeeded: the gate of %p-fd-timeout-ms."
+  (when (and (eql level (%p-socket-constant "SOL_SOCKET"))
+             (or (eql optname (%p-socket-constant "SO_RCVTIMEO"))
+                 (eql optname (%p-socket-constant "SO_SNDTIMEO"))))
+    (setf **p-fd-timeouts** t)))
+
 (defun %p-wait-fd (fd events)
   "The part of accept / recv / sysread / send / syswrite that can WAIT, as an
-   :eintr region of its own: until FD is ready for EVENTS (%p-fd-ready).
-   :EINTR with $! set when a Perl handler ended the wait -- the call then
-   answers perl's false -- else NIL and the caller makes the call.  The wait
-   is apart from the call because leaving an :eintr region throws: thrown out
-   of accept(2) itself, a connection the kernel had just handed over would be
-   lost.  Nothing to do without a handler, on a non-blocking descriptor, or
-   when the socket has a timeout of its own."
-  (when (and **p-sig-any-handler** fd (not *p-fd-timeouts*)
-             (not (%p-fd-nonblocking-p fd))
-             (eq :eintr (%p-blocking (:eintr)
-                          (loop while (and (minusp (%p-fd-ready fd events -1))
-                                           (eql (sb-alien:get-errno) sb-unix:eintr))))))
-    (%p-set-errno sb-unix:eintr)
-    :eintr))
+   :eintr region of its own: until FD is ready for EVENTS (%p-fd-ready).  True,
+   with $! set, when the wait was LEFT -- a Perl handler ended it (EINTR) or
+   the socket's own timeout did (EAGAIN): the call then answers perl's false;
+   else NIL and the caller makes the call.  The wait is apart from the call
+   because leaving an :eintr region throws: thrown out of accept(2) itself, a
+   connection the kernel had just handed over would be lost.  A poll(2) that
+   fails is made again whatever errno says: one descriptor gives it no error
+   but an interruption, and another signal's handler may have changed errno.
+   Nothing to do on a non-blocking descriptor, or without a handler and a
+   timeout."
+  (when (and fd (or **p-sig-any-handler** **p-fd-timeouts**)
+             (not (%p-fd-nonblocking-p fd)))
+    (let* ((ms (%p-fd-timeout-ms fd events))
+           (r (%p-blocking (:eintr)
+                (loop for r = (%p-fd-ready fd events ms)
+                      while (minusp r)
+                      finally (return r)))))
+      (cond ((eq r :eintr) (%p-set-errno sb-unix:eintr) t)
+            ((eql r 0) (%p-set-errno sb-posix:eagain) t)))))
 
 (defun %p-fail-if-nonblocking (stream)
   "sysread's would-block exit (#2011, s552d): STREAM has no character ready.
@@ -27501,7 +27547,7 @@ would consume, so it dies naming the stream (rule 12)."
         (let ((c (or (read-char-no-hang stream nil :eof)
                      (progn (%p-fail-if-nonblocking stream)
                             (when (%p-wait-fd (%p-fd-of-stream stream) 1)
-                              (%p-read-errno-error stream sb-unix:eintr))
+                              (%p-read-errno-error stream *p-stored-errno*))
                             (read-char stream nil :eof)))))
           (if (eq c :eof)
               0
@@ -27569,7 +27615,7 @@ would consume, so it dies naming the stream (rule 12)."
         (return-from %p-syswrite-impl (%p-io-errno-fail 9)))
       (when (and stream (%p-byte-stream-p stream) (%p-wide-char-p str))
         (p-die "Wide character in syswrite")))
-    (handler-case
+    (%p-child-host-error nil
         (let ((stream (%p-live-stream fh)))
           (if (null stream)
               ;; A handle that is not open is EBADF, as it is for read/print
@@ -27579,14 +27625,12 @@ would consume, so it dies naming the stream (rule 12)."
               (let ((out (if n
                              (subseq str off (min (+ off n) (length str)))
                              str)))
-                ;; a handler ended the wait for room: false, $! = EINTR (#7352)
+                ;; the wait for room was left: false, $! says why (#7352)
                 (unless (%p-wait-fd (%p-fd-of-stream stream) 4)
                   (%p-with-signals-held (stream)
                     (write-string out stream)
                     (finish-output stream))
-                  (length out)))))
-      ((or p-exception p-die-error) (e) (error e))  ; a perl die (#2062 #5380)
-      (error () nil))))
+                  (length out))))))))
 
 (defmacro p-syswrite (fh &rest args)
   "Perl syswrite — bareword filehandle is auto-quoted."
@@ -27662,6 +27706,7 @@ would consume, so it dies naming the stream (rule 12)."
     ("SOL_SOCKET" . "SOL-SOCKET") ("SO_REUSEADDR" . "SO-REUSEADDR") ("SO_TYPE" . "SO-TYPE")
     ("SO_ERROR" . "SO-ERROR") ("SO_BROADCAST" . "SO-BROADCAST") ("SO_SNDBUF" . "SO-SNDBUF")
     ("SO_RCVBUF" . "SO-RCVBUF") ("SO_KEEPALIVE" . "SO-KEEPALIVE") ("SO_LINGER" . "SO-LINGER")
+    ("SO_RCVTIMEO" . "SO-RCVTIMEO") ("SO_SNDTIMEO" . "SO-SNDTIMEO")
     ("TCP_NODELAY" . "TCP-NODELAY")
     ("IPPROTO_IP" . "IPPROTO_IP") ("IPPROTO_TCP" . "IPPROTO_TCP") ("IPPROTO_UDP" . "IPPROTO_UDP")
     ("IPPROTO_ICMP" . "IPPROTO_ICMP") ("IPPROTO_IPV6" . "IPPROTO_IPV6")
@@ -27749,7 +27794,7 @@ would consume, so it dies naming the stream (rule 12)."
       (%p-set-errno (%p-socket-constant "ESOCKTNOSUPPORT"))
       (return-from %p-socket-impl ""))
     (%p-with-fd-retry ((lambda (v) (equal v "")))
-                      (handler-case
+                      (%p-child-host-error (progn (%pcl-save-errno) "")
                           (let* ((dgram (= typ (%p-socket-constant "SOCK_DGRAM")))
                                  (stype (if dgram :datagram :stream))
                                  (sock (if (= dom (%p-socket-constant "AF_UNIX"))
@@ -27760,8 +27805,7 @@ would consume, so it dies naming the stream (rule 12)."
                                                                           (dgram :udp)
                                                                           (t :tcp))))))
                             (%p-install-fh fh sock)
-                            1)
-                        (error () (%pcl-save-errno) "")))))
+                            1)))))
 
 (defmacro p-socket (fh domain type protocol)
   "Perl socket — bareword filehandle is auto-quoted."
@@ -28370,10 +28414,6 @@ would consume, so it dies naming the stream (rule 12)."
   (fd sb-alien:int) (level sb-alien:int) (optname sb-alien:int)
   (optval sb-sys:system-area-pointer) (optlen (sb-alien:unsigned 32)))
 
-(sb-alien:define-alien-routine ("getsockopt" %c-getsockopt) sb-alien:int
-  (fd sb-alien:int) (level sb-alien:int) (optname sb-alien:int)
-  (optval sb-sys:system-area-pointer) (optlen (* (sb-alien:unsigned 32))))
-
 (defun %p-sockopt-octets (optval)
   "OPTVAL as perl's setsockopt hands it to the system call (pp_ssockopt's
    `SvPOK(sv) && !SvIsBOOL(sv)`): a STRING's bytes as they are (pack(\"i\", 7),
@@ -28409,7 +28449,8 @@ would consume, so it dies naming the stream (rule 12)."
                                   (truncate (to-number level))
                                   (truncate (to-number optname))
                                   (sb-sys:vector-sap buf) (length buf))))
-          (progn (when (= (length buf) 16) (setf *p-fd-timeouts* t))   ; a timeval
+          (progn (%p-note-fd-timeout (truncate (to-number level))
+                                     (truncate (to-number optname)))
                  1)
           (progn (%pcl-save-errno) *p-undef*)))))
 
@@ -28449,7 +28490,7 @@ would consume, so it dies naming the stream (rule 12)."
    half-made pair holds no descriptor (s552 review of #6522)."
   (let ((srv nil) (a nil) (b nil) (ok nil))
     (unwind-protect
-         (handler-case
+         (%p-child-host-error (progn (%pcl-save-errno) "")
              (progn
                (setf srv (make-instance 'sb-bsd-sockets:inet-socket
                                         :type :stream :protocol :tcp))
@@ -28464,8 +28505,7 @@ would consume, so it dies naming the stream (rule 12)."
                (%p-install-fh fh1 a)
                (%p-install-fh fh2 b)
                (setf ok t)
-               1)
-           (error () (%pcl-save-errno) ""))
+               1))
       (when srv (ignore-errors (sb-bsd-sockets:socket-close srv)))
       (unless ok
         (when a (ignore-errors (sb-bsd-sockets:socket-close a)))
@@ -31047,9 +31087,14 @@ would consume, so it dies naming the stream (rule 12)."
   (or (member signo *p-sig-running*)
       (and *p-chld-deferred* (eql signo sb-unix:sigchld))))
 
-(defun %p-sig-ready-p ()
-  "True when a waiting signal's handler may run now."
-  (and (find-if-not #'%p-sig-held-p **p-sig-pending**) t))
+(defun %p-sig-ready-p (&optional kind)
+  "True when a waiting signal may be handled now -- with KIND, one whose %SIG
+   slot is of that kind (%p-sig-kind)."
+  (loop for s in **p-sig-pending**
+        thereis (and (not (%p-sig-held-p s))
+                     (or (null kind)
+                         (let ((name (%p-signal-name s)))
+                           (and name (eq kind (%p-sig-kind (%p-sig-current-value name)))))))))
 
 (defun %p-sig-take (above)
   "Take the lowest waiting signal number over ABOVE that is not held, or NIL.
@@ -31134,11 +31179,8 @@ would consume, so it dies naming the stream (rule 12)."
     (when (and region (%p-sig-ready-p)
                (or (member region '(:restart :eintr))
                    (%p-sig-write-blocked-p region)))
-      (if (eq region :eintr)
-          (throw '%p-sig-eintr :eintr)
-          ;; interrupts on: another signal nests in the handler, as in perl
-          (sb-sys:with-interrupts
-            (loop while (and **p-sig-poll** (%p-sig-release)))))))
+      ;; interrupts on: another signal nests in the handler, as in perl
+      (sb-sys:with-interrupts (%p-sig-in-region))))
   nil)
 
 (defun %p-sig-direct-handler (signo info context)
@@ -31862,7 +31904,7 @@ would consume, so it dies naming the stream (rule 12)."
   ;; flag is what lets IPC::Open3's parent see EOF on its exec-status pipe —
   ;; and it attaches the stream to a GLOB target (a gensym) instead of
   ;; overwriting the box that holds the glob.
-  (handler-case
+  (%p-child-host-error (progn (%pcl-save-errno) nil)
       (multiple-value-bind (read-fd write-fd)
           (%p-call-with-fd-retry #'sb-posix:pipe)
         (let ((read-stream (sb-sys:make-fd-stream read-fd
@@ -31875,8 +31917,7 @@ would consume, so it dies naming the stream (rule 12)."
                                                    :external-format *p-default-out-ef*)))
           (%p-install-fh read-fh read-stream)
           (%p-install-fh write-fh write-stream)
-          t))
-    (error () (%pcl-save-errno) nil)))
+          t))))
 
 (defmacro p-pipe (read-fh write-fh)
   "Perl pipe - bareword filehandles are auto-quoted; lexical $fh passed as box."
@@ -32399,15 +32440,13 @@ would consume, so it dies naming the stream (rule 12)."
             ;; A signal to THIS process has arrived when the call returns
             ;; (pthread_kill to this thread; a RELAYED one is marked here
             ;; instead of going round the relay thread, #2107).  Its handler
-            ;; runs at the safe point this function ends with -- outside the
-            ;; guard, so a handler that DIES is the program's die, never
-            ;; kill's failure (#5380).
-            (handler-case
-                (progn (if (and (member sig *p-sig-relayed*) (eql p (sb-posix:getpid)))
-                           (%p-sig-arrive sig)
-                           (%p-kill-one p sig))
-                       (incf n))
-              (error () (%pcl-save-errno)))))
+            ;; runs at the safe point this function ends with; a handler
+            ;; that DIES is the program's die, never kill's failure (#5380).
+            (%p-child-host-error (%pcl-save-errno)
+              (if (and (member sig *p-sig-relayed*) (eql p (sb-posix:getpid)))
+                  (%p-sig-arrive sig)
+                  (%p-kill-one p sig))
+              (incf n))))
     (%p-sig-poll)
     n))
 
@@ -48981,13 +49020,10 @@ would consume, so it dies naming the stream (rule 12)."
    signals while it backtracks (regexec.c), so `alarm' + `die' ends a match
    that runs away.  EVERY scanner is built by %pcl-build-scanner, so this is
    the engine's one entry; the code a match's caller runs between two scans
-   (an `s///e' replacement) is outside it.  Without a handler: one test and a
-   tail call."
+   (an `s///e' replacement) is outside it.  Without a handler: one test."
   (declare (function scanner))
   (lambda (string start end)
-    (if **p-sig-any-handler**
-        (%p-blocking-call :restart (lambda () (funcall scanner string start end)))
-        (funcall scanner string start end))))
+    (%p-blocking (:restart) (funcall scanner string start end))))
 
 (defvar *p-match-end-floor* -1
   "The position a MINEND scan attempt must END PAST (see %p-global-scan).
