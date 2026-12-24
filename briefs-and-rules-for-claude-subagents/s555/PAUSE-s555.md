@@ -67,7 +67,7 @@ the start: records tip `f922cae28`, code MAIN-READY-166 `91ea2e504`, generation 
 | s555i instruments | removed | 7380-7399 | MERGED `888f5b36f` (records; nothing moved) |
 | s555c CPAN-R3 | new | 7400-7419 | launched |
 | s555d CPAN-D2 | new | 7420-7439 | launched |
-| s555x CPAN-X2 | new | 7440-7459 | launched |
+| s555x CPAN-X2 | removed | 7440-7459 | MERGED `b4a957582` (76 of 100; the wall 22 %) |
 
 The reviewing session's own IDs: 7460-7479.  NOT LAUNCHED: **s553q** (tip bench + one-hour soak; IDs 7480-7489):
 after the round's samples and, if s554f reaches MERGE-READY in time, on the tip that holds it.  The task sweep's
@@ -112,3 +112,27 @@ second half: at ROUND-READY.
   alone: base 4 of 56, tree 0 of 56).  Ordered: the row's program under PERL 56 times at load (is the expectation a
   race?), prove 20 times base and tree interleaved; a racy row is rewritten to a deterministic form.
 - It chained its four exclusive legs without looking for waiting tickets (two builds waited 25 minutes): told.
+
+## s555x MERGED (00:1x on 2026-12-25; fast-forward to `b4a957582`; tooling, baselines, records -- no code, no number)
+
+- **THE WALL STANDS**: 100 of 429 walked admitted with nothing compiled = 23.3 %, inside the first walk's 17.7-25.0
+  (fixed before the walk); both walks 200 of 903 = 22.1 % +- 1.4 -> 406 +- 25 of the 1,833.
+- **`CPAN-X2: 76 of 100` on -166** (files 172 of 246; M 13 of 16, O 63 of 84; own code 37 of 59 against 28 of 59).
+  By the brief's table (67 % or more): the fixes of the other kinds CARRY into this one.  No `fixed-key` row.
+- Census: 24 differing distributions; new 7 causes / 9 distributions, open-key 6 / 9, listed 6 / 8.  Filed ordinary
+  LOUD #7440 (a glob called as code; a glob assignment's value) #7441 (Test::More loaded late beside an imported
+  `subtest`) #7444 (`try` turned on by a module's `feature->import`) #7446 (`$fh->sync`); rare #7442 #7443 #7445.
+  ITS HEAD FOR A FIX BRIEF: #2610 (a prototype set at run time: 3 + 1 distributions), #7440 + #271, #7441.
+  It proposes re-rating #5778 (Time::HiRes::alarm absent; Plack's HTTP::Server::PSGI meets it): NOT DONE -- one
+  distribution is not "ordinary" by itself; decide with the next fix brief.
+- Its bars: tool tests + guards + four `verify` rc 0 (23:49:23); full gate 383 files / 13,383 rows PASS (23:59:35).
+  At the merge: `--done fresh-draw-cpanx --session s555 --commit 94c8f33dd`; calendar row `sample-cpanxb` added;
+  `verdict-register-01.t` strict PASS on main; pushed.  Worktree archived and removed.
+- OWED AT THE NEXT STATUS BUMP (CLAUDE.md is at its size limit: one edit for all three draws and the round):
+  "Test Status" `CPAN-X2 76 of 100 (37 of the 59 whose tests load their own code; files 172 of 246) (its FRESH
+  DRAW; 11g)`; Quick Reference `cpanxb` beside `cpanx (5)`; `docs/STATUS.md`; `docs/where-we-are-s553.md` Q2.
+
+## The other two draws, numbers written down before any differing file was opened (not merged yet)
+
+- **s555c `CPAN-R3: 94 of 128` (73.4 %)**, files 319 of 414, on -166: BETWEEN by the brief's table (74 % is 95 of
+  128): about 70 % for an unread distribution of kind 3, twice measured (CPAN-R2's first run 70.1 %).
