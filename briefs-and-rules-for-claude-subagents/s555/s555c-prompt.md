@@ -1,0 +1,37 @@
+# s555c -- THE SECOND FRESH DRAW OF KIND 3 (`CPAN-R3`): the first run, by the same rule, of CPAN distributions nobody has read, after the fix batches that were made from the first fresh draw's census (calendar row `fresh-draw-cpanr`, due; DECIDED s553: one fresh draw per worked kind per two sessions).  TOOLING, a build, ONE run and a census: no file under `Pl/*.pm`, `cl/`, `lib/` or `vendor/` changes; NO FIX.  Task IDs **7400-7419**.  No generation.
+
+You are an EXECUTION agent (the current Opus as pinned by the launcher, today `claude-opus-5-6`; stop only if you are NOT an Opus model) on the PCL project (Perl -> Common Lisp transpiler; the main checkout is `/home/bernt/pcl`, never edited by you).  **FIRST ACTION:** your exact model id into `$W/scratch/s555c/MODEL.txt`.  `$W` = the NEW isolated worktree the launcher gave you (`git rev-parse --show-toplevel` there; do not trust the directory a later command starts in: `cd "$W" && ...` or `git -C "$W"` every time).  FIRST `git -C "$W" rebase main` (alone in its command, no pipe; check the exit status); write the sha and the generation into `scratch/s555c/STOP.md` before you edit anything and keep that file current after EVERY step (an agent cut off is resumed from it by another agent).  You NEVER set a task `completed`, never push, never edit `CLAUDE.md`, `docs/claude-md/*` or the memory notes.  Perl for every script (no `unless`).
+
+**THE FRAME OF THIS BATCH IS `briefs-and-rules-for-claude-subagents/s553/s553d-prompt.md`, WORD FOR WORD** (the first fresh draw's brief: read it WHOLE, and everything it tells you to read first, with `s553/PAUSE-s553.md` replaced by `s555/resume-launches.md`'s frame paragraph on THE BOX), with `s553d` read as `s555c`, `cpanrb` as **`cpanrc`**, `CPAN-R2` as **`CPAN-R3`**, and the clauses below in place of its clauses of the same number.  Then read `docs/rosetta-plan.md` section 9l WHOLE: it is what the first fresh draw built, found and how it was written down; your section is the next free letter of section 9, in the same form.
+
+## What changes against s553d's brief
+
+2. **The part walked is B2a = first hex digit c, d.**  **B2b = e, f stays RESERVED**: never fetched, read, run, counted by name or listed.  Half A and B1 are not walked again.  (The walk's bound is 1,500 candidates: half of B2 is far more than one walk needs, and the other half is the next draw's.)
+3. **Refused by name before any fetch, counted by reason**: `board`, `perl-core`, and `seen-as-dep` = a distribution that a CPAN-D or a CPAN-X closure loaded as a dependency, by the tables AS THEY ARE ON YOUR BASE (`baselines/cpand-corpus.tsv`, `baselines/cpanx-corpus.tsv`; two other fresh draws, s555d and s555x, build new closures while you walk -- their tables are not yours to read).
+4. The descriptor `cpanrc` differs from `cpanrb`'s in its name, its label, its digits and the second table of refusal 3.  **s555d (`cpandb`) and s555x (`cpanxb`) add a descriptor each to the same two tool files (`tools/lib/PCLRosetta.pm`, `tools/rosetta-corpus`) right now**: keep your edits small and in one place each; at a rebase a conflict there is resolved keeping EVERY descriptor, and named in the report.
+5. **WHEN the one run is taken: as soon as the build, `verify` and the warm-up are done**, on YOUR worktree's base as rebased at your start (code MAIN-READY-166 `91ea2e504`, generation v2-21900, unless the rebase shows a later code merge: then say which).  You do not rebase onto a later main before the run.  The drift pass just before it.  **ONE run**, confined, a fresh `--outdir`, `--record` from a clean tree, as a **BOUNDED leg** (`heavy.sh s555c-run leg LOG CMD`; the runner takes one file at a time; CPAN-R2's own run was a bounded leg at load 4-8).  Say the load beside it.  **A file that is TIMEOUT in the run is run once more ALONE and both results are reported; the number stays as printed.**  A run that is cut is reported, never repeated on your own.
+6. `CPAN-R3: n of N distributions identical to perl` and its `files:` line go into STOP.md BEFORE any differing file is opened, with the reading by the table below.
+
+## The reading, FIXED HERE before the run (the reviewing session, 2026-12-24)
+
+What is known: half A, first run **46.3 %** (62.5 % without the one test-layer cause #6140), last run **77.8 %** (tuned); CPAN-R2 (B1), first run **70.1 %** (89 of 127, on MAIN-READY-155; interval 61.6-77.4), and the fix batches made from its census since (s553g, s553h, s553i, s554v: MAIN-READY-163 .. -166) moved CPAN-R2 ITSELF by about one distribution according to its cause table.  With N about 130 one standard deviation is about 4 points.
+
+| CPAN-R3's first run | reading |
+|---|---|
+| **74 % or more** | better than the first fresh draw by a standard deviation: the fixes of the last eleven merges carry to unread distributions, the kind still converges |
+| **62 % or less** | two standard deviations under CPAN-R2: CPAN-R2's 70 % was a lucky draw, or something regressed -- the census says which (a `fixed-key` row is named in the report's first lines) |
+| between | **the level of an unread distribution of this kind is about 70 %, twice measured**; what keeps it from half A's 78 % is read off the origin table (listed reasons = the ceiling of the published list; open keys = work that exists; new ORDINARY keys = the tail still pays per draw) |
+
+You do not move these thresholds and you do not argue the number: you report it and the origin table.
+
+## The census, the records, the bars, the report
+
+As s553d's brief has them, with: the ORIGIN column's `open-key` batches in flight today = s554f only (#6903 #7350 #7351 #7352 #7353: signals); the summary table beside CPAN-R2's FIRST census (`git show f3ae4efb:baselines/cpanrb-causes.tsv`, or the table of section 9l) AND half A's; `docs/rosetta-plan.md` the next free letter of section 9 "The second fresh draw (CPAN-R3, s555c)"; `docs/DECIDED.md` `## s555c`; `docs/session-log.md` `## Session s555c`; the lines for CLAUDE.md "Test Status" / Quick Reference and `docs/STATUS.md` IN YOUR REPORT; the calendar line `tools/review-calendar.pl --done fresh-draw-cpanr --session s555 --commit <the sha measured>` ready to run; the new corpus as a calendar row PROPOSED in the report (you do not edit `baselines/review-calendar.tsv`).  Bars: s553d's, the full gate once at the end through `heavy.sh s555c-gate leg`.
+
+## The box
+
+Read the frame's paragraph on THE BOX in `briefs-and-rules-for-claude-subagents/s555/resume-launches.md`: seven agents, every leg through `~/pcl-agent-scratch/s513/heavy.sh`, ONE of yours running or queued at a time, NO exclusive leg in this batch.  The fetch is one request at a time (two other walks fetch from the same mirror today: say so in the report); the admission (perl only, confined) is one bounded leg, or slices of one.  Confined PCL processes one at a time, your own cache root (#5880).  A fetched file's text never enters the repository or your report: a distribution is named by its name.
+
+## Final report (SHORT; it is read by the reviewing session)
+
+`MERGE-READY: <sha>` first (or `NOT MERGE-READY` + the reason); model id; any `fixed-key` rows by name; **`CPAN-R3: n of N` and its files line exactly as the tool printed them, the code they are of, and the reading by the table above**; the origin table beside CPAN-R2's and half A's first censuses; the build's counts; tasks filed (numbers, frequency; a new ORDINARY SILENT wrong in the first lines); every bar with its log's END line; what you did not run or could not verify, plainly.
