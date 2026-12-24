@@ -40,7 +40,7 @@
 # by s550b member 5 (the letters' lists now match perl); it still differs at line 3 by the next cause behind it.
 #
 # area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause
-pwcin/00679-c184-kjetillll-ch-2	DIFF	3	SILENT	#2955 -- Data::Dumper prints a captured digit string bare (`1`, perl `'1'`): PCL runs Dumper's pure-Perl path, which quotes by the text, perl's XS path quotes by the value's string flag, which PCL does not carry (perl with $Data::Dumper::Useperl = 1 prints `1` too); the match-variable half (#684) fixed s550b
+# s554v (2026-12-24, Opus 5.6, EDITED BY HAND on `--corpus pwcin run`): OUT 00679 (#2955: Data::Dumper quotes a digit string).
 pwcin/01078-c080-pete-houston-ch-1	DIFF	1	MODULE-MISSING	NS:ns-xs -- Params::Util is XS-only here (its pure-Perl half only under PERL_PARAMS_UTIL_PP)
 pwcin/03744-c131-mattneleigh-ch-2	DIFF	5	LOUD	NS:ns-use-english -- @ARG inside a sub is empty (#502): an element of it interpolated into a character class leaves it empty
 pwcin/03783-c201-zapwai-ch-2	DIFF	2	DROPPED	NS:ns-given-when -- smart match ~~ refused

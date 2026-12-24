@@ -970,6 +970,8 @@ Origins beside the parents' first censuses (programs):
 filed as rare; an input script gets its numbers as TEXT (arguments, STDIN, `split`), prints them with Data::Dumper, and
 differs -- five programs, all silent, nothing else wrong in any of them.  It is counted ordinary now.  One new cause in 298
 programs; no fixed cause came back.  With #2955 and #7320 fixed what is left of the draw is listed or a module the box lacks.
+Both are fixed by s554v (290 of 298: 287 in its cold run, whose three TIMEOUTs match warm): 03731 entered, keyed on
+#7370 (a digit string that WAS used as a number, which perl prints bare).
 
 ## 9. The third kind: a random sample of pure-Perl CPAN distributions' own tests (s547a, 2026-12-05 .. 12-06)
 

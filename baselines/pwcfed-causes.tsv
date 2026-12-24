@@ -13,14 +13,12 @@
 # fixed-key, listed, new or harness.  ROWS CHANGE OR LEAVE BY EDIT, never by a re-bless.
 #
 # area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause
-pwcfed/00290-c127-duane-powell-ch-2	DIFF	4	SILENT	#2955 -- Data::Dumper prints a string of digits (@ARGV elements) bare, perl's XS half quotes it: PCL runs the pure-Perl half, no string flag on a value [open-key]
-pwcfed/00453-c184-dave-cross-ch-2	DIFF	3	SILENT	#2955 -- Data::Dumper prints a string of digits (split of @ARGV elements) bare, perl's XS half quotes it: PCL runs the pure-Perl half, no string flag on a value [open-key]
-pwcfed/00475-c185-tyler-wardhaugh-ch-2	DIFF	2	SILENT	#2955 -- Data::Dumper prints a string of digits (the s///r of an @ARGV element) bare, perl's XS half quotes it: PCL runs the pure-Perl half, no string flag on a value [open-key]
+# s554v (2026-12-24, Opus 5.6, EDITED BY HAND on `--corpus pwcfed run`, scratch/s554v/pwcfed.txt): OUT 00290 00453 00475 00679 03606
+#   (#2955: Data::Dumper's XS half in Perl, a string is quoted) and 01859 (#7320: a range's bounds are read before the target is
+#   emptied); IN 03731 #7370 (identical before only because the old regex rule happened to print the number bare).
 pwcfed/00550-c082-ddobbelaere-ch-1	DIFF	1	DROPPED	NS:ns-given-when -- smart match ~~ refused [listed]
-pwcfed/00679-c184-kjetillll-ch-2	DIFF	3	SILENT	#2955 -- Data::Dumper prints a string of digits (captures) bare, perl's XS half quotes it: PCL runs the pure-Perl half, no string flag on a value [open-key]
 pwcfed/01078-c080-pete-houston-ch-1	DIFF	1	MODULE-MISSING	NS:ns-xs -- Params::Util is XS-only here (its pure-Perl half only under PERL_PARAMS_UTIL_PP) [listed]
-pwcfed/01859-c083-daniel-mita-ch-2	DIFF	1	EXHAUSTED	#7320 -- `@a = (0 .. @a)` empties @a before the bound is read: the index list never grows, the loop never ends [new]
-pwcfed/03606-c083-vinod-k-ch-1	DIFF	3	SILENT	#2955 -- Data::Dumper prints a string of digits (split of an argument) bare, perl's XS half quotes it: PCL runs the pure-Perl half, no string flag on a value [open-key]
+pwcfed/03731-c087-juliodcs-ch-1	DIFF	2	SILENT	#7370 -- Data::Dumper quotes a digit string that was used as a number (@ARGV elements compared with `==` and sorted by `<=>`): perl's XS half sees the integer flag, PCL keeps no flag on a raw element [new]
 pwcfed/03783-c201-zapwai-ch-2	DIFF	2	DROPPED	NS:ns-given-when -- smart match ~~ refused [listed]
 pwcfed/04114-c053-ruben-westerberg-ch-2	DIFF	1	DROPPED	NS:ns-given-when -- given / when refused [listed]
 pwcfed/05017-c330-ysth-ch-1	DIFF	1	LOUD	NS:ns-regex-recursion -- (?&name) [listed]
