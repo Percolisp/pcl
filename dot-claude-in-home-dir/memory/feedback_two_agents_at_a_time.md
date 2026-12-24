@@ -35,3 +35,12 @@ word: do not start a new one when an old one finishes until the count is back at
 s552), then keep it there.  **How to apply:** before any Agent launch, count ALL running agents; "it is only
 read-and-measure work" is not a reason to exceed the number (my interpretation of the why: the usage limit and
 the box are shared by all of them).
+
+**s555 (2026-12-25), the other direction:** the owner gave the box for the session ("as many subtasks as fit",
+as in s554) and three hours later asked whether I really ran as many as possible: the load was 3.6 of 16 cores
+with 11 GB available and three agents running.  I had capped the session myself with "a review session launches
+no fix batch" and by waiting for merges before briefing the next work.  **How to apply (my reading):** when the
+session's number is "as many as fit", the cap is the BOX, not the session's type: after each merge or report read
+`uptime` and `free -m`, and while cores and memory are free, brief and launch the next work at once (fix batches
+for causes the samples just found, the calendar's due reviews); a rule of my own about what a review session
+does is not a reason to leave the box idle.  The limit that remains is what I can review and merge soundly.
