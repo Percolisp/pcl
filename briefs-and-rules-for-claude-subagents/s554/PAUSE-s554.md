@@ -325,3 +325,15 @@ Started 2026-12-24 from `session-start.md` and `s553/resume-after-stop.md`.  Mai
 - ROUND-GO NOT YET CREATED: the round's exclusive legs wait until the train is through (-166 pushed).
 - The companion movers s553i names for the round: 27 files moved against the -144 snapshot; five edited by it,
   ten the same on s553g's tree (`current_sub lexsub hints signatures gmagic subval use leaky-magic fs subst`).
+
+## MAIN-READY-165 = s553h MERGED LOCALLY (code `5ec79cc4e`, v2-21900) -- PUSH AFTER -164's CI IS READ
+
+- Restacked `2cb29ccf8` -> rebased onto main `5ec79cc4e`, code identical.  **THE TRAIN'S TIP BARS (s554v on top of
+  it, `62fe02d1d`, END rc=0 08:01:11): gate 383 / 13,376 PASS; sweep TOTAL 18,847 (+5), 0 new, 2 unstable, drops
+  5, GATE clean.**  s553h's own bars (on the older s553i tip) are in its section above.
+- **THE MERGE GATE** (`merge-gate-165.log`, END rc=0 08:11:27): **383 files / 13,359 rows PASS; ROSETTA 627,
+  buckets 0; EVERYDAY 116 (both runs), buckets 0.**
+- CLOSED (no keyed row): **#6972 #6977 #6997 #6999 #7260 #7001 #7243 #6849 #7014 #7000 #7265**.
+  **Count: 4 ordinary (#6485 rows open, #6903, #2955 + #7320 fixed in s554v) + 162 rare.**
+- No cost flag (#7265: none measurable).  The cause tables say CPAN-R2 +1, CPAN-X +2, CPAN-D +4 distributions:
+  NOT in "Test Status" until a recorded run (s554i's CPAN-D run is on -163; the round's are on -162).
