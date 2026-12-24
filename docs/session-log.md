@@ -2,6 +2,16 @@
 
 Append new entries at the top. One section per session.
 
+## Session s554f (Opus 5.6 agents, 2026-12-24) -- #6903 a %SIG handler runs at a safe point, never inside a runtime operation; #7350 #7351 #7352 #7353 (generation v2-22000)
+
+**The bug.**  SBCL runs a handler wherever the signal lands: a handler that wrote a hash while the program was inside a hash operation corrupted it.  Now the arrival only marks the signal; the handler runs at a safe point (loop round, sub entry, redo / goto, map / grep / sort / s///g rounds, the end of eval, before fork / exec / exit / system and a %SIG store) or at once in a region (a call that waits, a regex match, a blocked write).  The two sets are closed: ir-spec 8.
+
+**With it.**  `$!` and `$@` kept around a handler that returns (#7350); accept, recv, sysread, flock and their kin end with EINTR (#7351); a handler's die leaves a blocked write, flush or close (#7352); `sleep` counts as pp_sleep does (#7353).
+
+**Cost.**  Outside the bounds written before the run, ruled GO with a cost flag: DECIDED, s554f.
+
+**Found.**  #7354 (a signal during END, rare), #7355 (row 26 of signals-01.t: a collection closes a socket that is still in scope), #7356 (readline on a socket with a receive timeout).
+
 ## Session s555d (Opus 5.6 agent, 2026-12-24 / 25) -- CPAN-D2, the fresh draw of kind 4: tooling, a build, one run, a census; no fix
 
 - **The number**: 55 of 93 distributions (59.1 %), files 233 of 364, M 20 of 33, O 35 of 60, on 707b3f7e8 (the code of MAIN-READY-166, v2-21900).  Reading: the fixes carry (`docs/rosetta-plan.md` 10h).

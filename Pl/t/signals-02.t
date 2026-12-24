@@ -10,9 +10,10 @@
 # is run both ways, stdout and wait status compared.  signals-01.t holds the
 # dispositions; this file the delivery.
 #
-# Rows 1-7 fail on the base 3db75f939.  The others passed there (a handler ran
-# anywhere): they guard the closed set of safe points, whose missing member is
-# a program that never sees its alarm.
+# Rows 1-9 fail on the base 3db75f939 (row 1 by luck of timing: about 19 runs in
+# 20; row 9 for want of the two Socket constants, before it reaches a wait).
+# Rows 10-18 passed there (a handler ran anywhere): they guard the closed set of
+# safe points, whose missing member is a program that never sees its alarm.
 
 use v5.30;
 use strict;
@@ -70,7 +71,7 @@ PERL
 same_as_perl('table', 'a handler that writes a hash never runs inside a hash operation (#6903)', <<'PERL');
 my %h; my $hits = 0; $SIG{USR1} = sub { $hits++; $h{"s$hits.$_"} = 1 for 1 .. 50 };
 my $pp = $$; my $kid = fork; if (!$kid) { while (1) { select undef, undef, undef, 0.002; exit 0 if getppid() != $pp; kill USR1 => $pp } }
-my $bad = 0; for my $r (1 .. 100) { %h = (); for my $i (1 .. 20000) { $h{"m$i"} = $i } for my $i (1 .. 20000) { $bad++ if !defined $h{"m$i"} } }
+my $bad = 0; for my $r (1 .. 300) { %h = (); for my $i (1 .. 20000) { $h{"m$i"} = $i } for my $i (1 .. 20000) { $bad++ if !defined $h{"m$i"} } }
 kill TERM => $kid; waitpid $kid, 0; print "bad=$bad ", ($hits > 10 ? "ran" : "no"), "\n";
 PERL
 

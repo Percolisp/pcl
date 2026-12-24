@@ -11,6 +11,17 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s554f (2026-12-24, Opus agent) -- a %SIG handler runs at a SAFE POINT, never inside a runtime operation (#6903); generation v2-22000
+- **An arriving signal is only marked; its handler runs at the next safe point, or at once in a region that waits** (#6903).  Both sets are CLOSED: ir-spec §8 "Safe points and regions".  Ruled: loops + sub entry, NOT every statement (`ns-signal-safe-points`); a new runtime loop over Perl code or a new waiting call joins the list.
+- **A regex match is a region, entered at the scanner `%pcl-build-scanner` returns** (perl polls in regexec.c), so alarm + die leaves a match that runs away.
+- **The same signal never nests, another one does; signals that wait together run in number order; behind a handler that dies they stay marked until the NEXT signal arrives** -- `Perl_despatch_signals`, probed 5.40.3; not a bug to fix.
+- **EINTR class** (sleep, select, accept, connect, recv, send, sysread, syswrite, waiting flock, FIFO open): false with `$!` = EINTR after a handler that returned (#7351); the readline / waitpid class goes on.  accept / recv / sysread wait in poll(2) FIRST, apart from the call (`%p-wait-fd`): an :eintr region is left by a throw, and a throw out of accept(2) could lose a connection.
+- **`$!` and `$@` are saved around a handler that returns** (#7350); a primitive's failure handler re-raises a handler's die (#7352).
+- **The cost is ACCEPTED with a flag, the owner's s536 rule (correctness over a fix's speed cost)**: the batch closes four ordinary silent wrongs; one load, compare and branch at each loop round and sub entry, where perl has PERL_ASYNC_CHECK (0.2 to 0.8 ns a round; an anonymous call +2.3 ns).  Tight loops with a near-empty body +5 to +8 %, geomean of the bench +0.9 %, json-rt +0.5, moo-objs 0.0.  Sub entry ALONE would leave a busy loop that `alarm` cannot end.
+- **A primitive's guard re-raises a handler's die through ONE helper, `%p-child-host-error`**; an `ignore-errors` round a write, an open or a wait is the bug (#7352).  Every flush that can block is a held write (`%p-flush-held`).
+- **A socket's own timeout (SO_RCVTIMEO / SO_SNDTIMEO) is kept by the wait in front of the call**: `%p-wait-fd` reads it back per descriptor and ends with EAGAIN; `readline` does not have it yet (#7356).
+- **Row 26 of signals-01.t is flaky by the COLLECTOR, not by signals**: a socket in scope but never named again is closed by a collection (#7355; sockets do not follow s541's "NEVER close at the collection", files do).
+
 ## s555d (2026-12-25, Opus 5.6 agent) -- CPAN-D2, the fresh draw of kind 4: 55 of 93 distributions (59.1 %), files 233 of 364, on the code of MAIN-READY-166
 - **Kind 4's fixes CARRY**: 59.1 % on a first run against the worked sample's 59.6 % (its first run: 40.4 %); M 20 of 33, O 35 of 60; no fixed-key -> `docs/rosetta-plan.md` 10h.
 - **What is left of kind 4 is flat**: 38 failing = 18 listed, 15 new (15 causes), 5 open -> 10h; `baselines/cpandb-causes.tsv`.
