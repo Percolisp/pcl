@@ -93,3 +93,27 @@ Started 2026-12-24 from `session-start.md` and `s553/resume-after-stop.md`.  Mai
   the train is three deep; launch it when s553g and s553i are on main, or first thing in s555.
 - **The eleven `unclear` tasks stay `unclear`** (pools and unreduced residues); owed item closed.
 - s553g: its repeat gate PASSED (383 files / 13,306 rows; the cut-off log's failures were the kill); sweep running.
+
+## The review of s553g BEFORE its MERGE-READY (my probes: perl -> base `8499c9ba1` -> its tree)
+
+- Set 1 (24 shapes of an element reached through a reference as an argument: read, write, `++`, `//=`, nested,
+  array elements, a code reference, a method, two aliases of one element, an element deleted by the callee, a
+  `foreach` alias, `map`, a slice swap, `local $_[0]`, `\$_[0]`): **tree 24 of 24 = perl; base wrong in 11**
+  (the probe reaches the bug).  No element is vivified by a reading callee.
+- Set 2 (29 callees whose write is hard to see: `goto &`, `&callee;`, `wr(@_)`, `for @_`, `\$_[0]`, `s///`,
+  `chomp(@_)`, `open($_[0], ...)`, a shifted invocant, `map` over `@_`, `\@_`, a sub defined after the call,
+  AUTOLOAD, `read`, autovivification through `$_[0]`, `@_ = (...)`, `shift` then write): **tree 26 of 29**.
+  The three that differ are wrong ON THE BASE TOO with a plain `my $v` argument (set 3, 20 rows: base = tree):
+  `$_[N]` inside a parenthesised list-assignment target, a string eval in the callee, a sub replaced at run time
+  by a glob assignment.  Holes of the EXISTING `writes_args` resolver (#189), not of s553g.  **Filed #7303, RARE**
+  (0 files in lib/, the board dists and Rosetta hold the list-assignment shape; perl's own library 1).  The train
+  is not held for it.  Probe files: `~/pcl-agent-scratch/s554/review-probe-{elem,writes}-args.pl`.
+- **The triage count reads 7 ordinary** (CLAUDE.md says 6): the seventh is **#7243**, filed by s553i (`package
+  main;` in a string eval run from another package is ignored; blocks core Attribute::Handlers).  GIVEN TO s553h
+  as its MEMBER 7 (a message; after its members 3-6).
+- `fresh-draw-cpand` (2 of 2 sessions; the guard fails at 4 = s556): NOT this session -- kind 4's worked half
+  still moves (56 of 94 on -160; #6849's ten rows are in s553h; the constructors wait on the owner's decision 5,
+  #6883); a fresh draw is read against a half that has stopped moving.  Take it in s555.
+- A TRAP I WALKED INTO AGAIN: one command started `cd <agent's worktree> && grep ...` at its top level and moved
+  this session into s553g's worktree; noticed from the environment note, `cd /home/bernt/pcl` at once, nothing
+  was written there.  Only `git -C`, absolute paths or a subshell.
