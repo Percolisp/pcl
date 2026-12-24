@@ -11,14 +11,16 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
-## s553h (2026-12-24, Opus agents) -- the ordinary loud causes of the samples, the compiler half; generation v2-21700
+## s553h (2026-12-24, Opus agents) -- the ordinary loud causes of the samples, the compiler half; generation v2-21900
 - **The method-name operand after `->` is perly.y's `scalar`**: `$m`, `$$m`, `$$$m`, `${ EXPR }`, with or without an argument list; ONE reader (`PExpr::_dynamic_method_end`) and one test "stands after an arrow" (`_follows_arrow`) for the chain walker, the extent and the folds (#6977 = #6997) -> ir-spec "The method-name operand".
 - **`not` opens a term at the start of a ternary's ELSE arm too, and its operand ends with the arm** (#6999; `_not_operand_end`, the one extent); **`not(LIST)` is a CALL, a term: `not(0) + 5` is 6** (#7260) -> ir-spec, same place.
 - **`use parent` / `use base` load the parent at the statement's own place**, not in the section preamble: a `use lib` or BEGIN above has run (#6972) -> ir-spec "use base / use parent".
 - **A name of `main` is spelled `main::` wherever main is not the READER's package** (`Environment::must_spell_package`, the one predicate for call, definition, `our` alias): `package main;` in an eval text run from another package, in a sub body or block of another package, in a `do FILE` (#7243) -> ir-spec "`package main;` lowered in place".
 - **A bareword handle with several package parts is split at its LAST `::`** (`ExprToCL::_fh_qualified_sym`), as every other name (#7001).
 - **A sub installed by a module's own helper call is a FACTS OVERLAY, never a parser shape** (Mojo::Util's `steady_time ()`, #6849) -> shipped-modules.md.
+- **An array element that holds a never-assigned scalar reads as undef, one list item** (#7265, an ordinary silent wrong found by the CPAN-X rows: `my %h = map { $_->[0] => $_->[1] } ...` lost it; `p-aref-unbox-elem` answers `*p-undef*` for a box that holds nil, as `p-return-value` does) -> ir-spec 5.3.
 - **A class invocant asks "declared above here?" with the name split into package and sub, however it is spelled** (#7014; #7000 was right since #6707).
+
 ## s553i (2026-12-23, Opus agent) -- the runtime half of the samples' ordinary loud causes: @UNIVERSAL::ISA (#6974 #6996), the `bytes::` functions (#6984), the writers of %ENV / %INC (#6995), the plan count (#6860), a facts overlay beside its unit (#6884); generation v2-21800
 
 - **UNIVERSAL and ITS OWN `@ISA` end every class's lookup, for `can` / `isa` / `DOES` / AUTOLOAD as for a method call** (#6974 #6996; `%pcl-isa-ancestry`); `next::method` and `mro::get_linear_isa` do not include them, as in perl -> ir-spec 7.3.  Core Attribute::Handlers works.

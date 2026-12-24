@@ -2,9 +2,10 @@
 
 Append new entries at the top. One section per session.
 
-## Session s553h (2026-12-23 / 24, Opus agents) -- the ordinary loud causes of the samples, the COMPILER half (generation v2-21700)
+## Session s553h (2026-12-23 / 24, Opus agents) -- the ordinary loud causes of the samples, the COMPILER half (generation v2-21900)
 
-Fixed: `$o->$$name(ARGS)` (#6977 = #6997), `not` at the start of a ternary arm (#6999) and beside it `not(X) OP Y`, a silent wrong (#7260), a parent loaded before the `use lib` above it (#6972), a bareword handle with several package parts (#7001), `package main;` lowered inside another package's section (#7243: the task said "in a string eval"; the same bug sat in a file's sub bodies and blocks), a run-time installed `()` sub of Mojo::Util (#6849, a facts overlay), and the qualified twin of the class-or-call question (#7014).  #7000 was fixed by an earlier batch: pinned.  Filed: #7261 #7262 #7263 (rare).
+Fixed: `$o->$$name(ARGS)` (#6977 = #6997), `not` at the start of a ternary arm (#6999) and beside it `not(X) OP Y`, a silent wrong (#7260), a parent loaded before the `use lib` above it (#6972), a bareword handle with several package parts (#7001), `package main;` lowered inside another package's section (#7243: the task said "in a string eval"; the same bug sat in a file's sub bodies and blocks), a run-time installed `()` sub of Mojo::Util (#6849, a facts overlay), and the qualified twin of the class-or-call question (#7014).  #7000 was fixed by an earlier batch: pinned.  Found by the rows' acceptance runs and fixed: #7265, an ordinary silent wrong (a never-assigned scalar stored in an array element vanished from a list).  Filed: #7261 #7262 #7263 #7264 (rare).
+
 ## Session s553i (Opus 5.6 agent, 2026-12-23) -- the runtime half of the samples' ordinary loud causes: @UNIVERSAL::ISA (#6974 = #6996), the `bytes::` functions (#6984), the writers of %ENV / %INC (#6995), the plan count (#6860), File::Glob's cache entry (#6884); generation v2-21800
 
 **Built.**

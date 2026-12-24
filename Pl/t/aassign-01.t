@@ -25,7 +25,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 52;
+plan tests => 53;
 
 sub run_cl {
     my ($code) = @_;
@@ -680,3 +680,21 @@ test_cl('#6155: a never-assigned scalar is one undef element of a list assignmen
      my $nv; print mk(\'C\', a => $nv, b => 2), "|", mk(\'C\', @empty, (), none(), a => 1), "|", mk(\'C\', a => 1, $nv), "\n";
      my ($p, %q) = (1, a => $nv, b => 2); w($nv); print hd(\%q), "|$nv\n";',
     "contents=u,tag=u,z=1 n=3|a=u,b=2 n=2|a=1,b=u n=2|2e\na=u,b=2 n=2|a=1 n=1|=u,a=1 n=2\na=u,b=2 n=2|5\n");
+# #7265 (s553h): the same scalar once it is STORED in an array.  The element is
+# a box that holds nil; reading it answered raw nil, the empty list, so it
+# vanished from the list and the rest shifted left (Data::OptList's
+# `map { $_->[0] => $_->[1] }`: every Sub::Exporter export list without
+# arguments).  Expected = perl 5.40.3; the base has
+# the undef missing and the later items shifted left.
+test_cl('#7265: a never-assigned scalar stored in an array element is one undef element of a list',
+    'sub hd { my ($h) = @_; join(",", map { "$_=" . ($h->{$_} // "u") } sort keys %$h) }
+     sub mk { my @r; for my $n ("a", "b") { my $v; if (@_ > 5) { $v = $_[0][1] } push @r, [ $n => $v ] } \@r }
+     sub ret { return $_[0][0] }
+     sub t { my $v; if (@_ > 5) { $v = $_[0][1] }
+       my %h = map { $_->[0] => $_->[1] } @{ mk() }; print hd(\%h), "\n";
+       my $r = [$v]; my $o = { l => [$v] }; my @e; $e[1] = $v;
+       %h = (1, $r->[0], 2, 3); print hd(\%h); %h = (1, $o->{l}[0], 2, 3); print "|", hd(\%h);
+       %h = (1, $e[1], 2, 3); print "|", hd(\%h); %h = (1, ret($r), 2, 3); print "|", hd(\%h), "\n";
+       my ($p, $q, $s) = (1, $r->[0], 3); print defined $q ? 1 : 0, $s, "|", scalar(my @l = (ret($r), 5)), "|", exists $e[0] ? 1 : 0, exists $e[1] ? 1 : 0, "\n" }
+     t();',
+    "a=u,b=u\n1=u,2=3|1=u,2=3|1=u,2=3|1=u,2=3\n03|2|01\n");

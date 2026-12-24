@@ -4187,7 +4187,8 @@ matching Perl.  On the way out `p-return-value` adjusts the value:
   list, while raw `nil` is the runtime's *empty-list* marker that
   `%p-flatten-list` drops by design.  Without the normalisation the scalar
   vanished from the caller's list and every later element shifted left
-  (#790: `my $ok = eval { die }; return ($ok, "w")` assigned `"w"` to the
+  (an array ELEMENT read answers the same way, `p-aref-unbox-elem`: a box
+  that holds nil is `*p-undef*`, s553h, #7265; #790: `my $ok = eval { die }; return ($ok, "w")` assigned `"w"` to the
   caller's FIRST target).  The two producers of a `nil`-holding scalar are
   `eval { }` after a die and a bare `return` read in scalar context;
 - a box holding a hash-table, a function, or a NON-STRING vector is a

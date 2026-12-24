@@ -16154,7 +16154,10 @@ per element."
                 ;; (#4001).  The hash twin keeps every classed box.
                 (and (p-regex-match-p v) (p-box-p elem) (p-box-class elem)))
             elem   ; reference or dualvar: return the box so both halves survive
-            v))))  ; scalar: return unboxed value
+            ;; scalar: the unboxed value; a BOX that holds nil is a present
+            ;; element whose value is undef (a never-assigned `my $v;` stored by
+            ;; `[1, $v]` / push) -- raw nil is the EMPTY LIST to a list walk (#7265)
+            (or v *p-undef*)))))
 
 (defun %p-hash-unbox-elem (elem)
   "Unbox a hash slot value for reading.
@@ -16204,7 +16207,8 @@ per element."
                 ;; reason.
                 (%p-handle-payload-p v))
             elem   ; keep box: box-set would convert these to count/length
-            v))))
+            ;; a BOX that holds nil: undef, as in the array twin (#7265)
+            (or v *p-undef*)))))
 
 (defun p-aref (arr idx)
   "Perl array access (supports negative indices, works on vectors and lists).
