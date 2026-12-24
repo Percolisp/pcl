@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "FOUND s553h (2026-12-24) in the probe table of #7001 (p/m6b.pl, p/fmt.pl); pre-existing, also with ONE package part and with main::.\n\n    pipe(Q::R, Q::W) or die; print Q::W \"x\\n\"; close Q::W; print <Q::R>;   # perl x; PCL: nothing\n    format Q::F =\n    x\n    .\n\nEvery other handle slot takes the qualified name since #7001 (ExprToCL `_fh_sym`).\n",
+   "found_by" : "s553h (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "programs qualify a handle for print / read, not where they create a pipe or a format",
+   "id" : "7262",
+   "mechanism" : "symbol-name-mapping",
+   "mechanism_reason" : "a slot that does not ask _fh_sym for a qualified name",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: a QUALIFIED handle name in `pipe` / `socket` / `accept` / `socketpair`, and a qualified `format` / `write`, name nothing",
+   "triage" : "in",
+   "triage_reason" : "core language, output lost"
+}

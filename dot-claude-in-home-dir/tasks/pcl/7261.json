@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "FOUND s553h (2026-12-24) in the probe table of #6977 (p/m4c.pl, m4d.pl); pre-existing on 8499c9ba1.\n\n    my $c = 'n'; my $x = ${\\\\$c}; print ref($x), \"\\n\";   # perl SCALAR; PCL: empty\n\nOnly the block with TWO backslashes; `${\\$c}` is right.  Not reduced further.\n",
+   "found_by" : "s553h (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "a double reference built only to be dereferenced on the spot",
+   "id" : "7261",
+   "mechanism" : "referent-kind",
+   "mechanism_reason" : "the emission is right, (p-cast-$ (p-backslash (p-backslash )) :rvalue); the runtime cast of a reference to a temporary reference loses the inner one",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: `${\\\\\"str\"}` / `${\\\\$c}` (a reference to a reference, dereferenced once) reads the empty string",
+   "triage" : "in",
+   "triage_reason" : "core language, a wrong value with no message"
+}

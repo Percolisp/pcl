@@ -1,0 +1,18 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "FOUND s553h (2026-12-24, claude-opus-5-6): the next cause of the six Text-Quantize rows of CPAN-X behind #6997 (Data::OptList::mkopt_hash turned [quantize, bucketize] into quantize => 'bucketize', so Sub::Exporter died).  Pre-existing on 8499c9ba1.\n\n    sub f { my $v; if (@_ > 5) { $v = $_[0][1] } my $r = [$v]; my %h = (1, $r->[0], 2, 3); print join(',', sort keys %h), \"\\n\" } f();\n    # perl 1,2   PCL 1,3\n\nThe element is a box that holds nil (the scalar was never assigned and its slot is boxed); `p-aref-unbox-elem` answered raw nil, which a list walk reads as the empty list.  The twin of #6155 (the scalar itself in the list) and #790 (a returned scalar).\n\n=== DONE (s553h, 2026-12-24, claude-opus-5-6) ===\n`p-aref-unbox-elem` and `%p-hash-unbox-elem` answer *p-undef* for a box that holds nil (their last, cold arm).  Guard: aassign-01.t, the #7265 row.\n",
+   "fixed_by" : "s553h",
+   "found_by" : "s553h (CPAN-X acceptance run)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "every Sub::Exporter / Data::OptList user, and any `[name => $value]` pair list with an unset value",
+   "id" : "7265",
+   "mechanism" : "raw-slot-verdict",
+   "mechanism_reason" : "a never-assigned boxed lexical holds nil, which a list reads as nothing (the twin of #6155)",
+   "priority" : "high",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: a never-assigned scalar STORED in an array element vanishes from a list -- `my %h = map { $_->[0] => $_->[1] } @pairs` shifts the later items left",
+   "triage" : "in",
+   "triage_reason" : "core language, a wrong value with no message"
+}

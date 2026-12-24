@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "FOUND s553h (2026-12-24) in the probe table of #7001 (p/dup.pl); pre-existing.\n\n    close FH; my $r = open(my $d, '<&', FH); print $r ? 1 : 0, ' ', $!+0, \"\\n\";   # perl 0 9; PCL dies\n",
+   "found_by" : "s553h (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "duplicating a handle that is not open is an error path",
+   "id" : "7263",
+   "mechanism" : "handle-layer",
+   "mechanism_reason" : "the dup door dies where perl's open returns false",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "LOUD: `open(my $d, \"<&\", FH)` / `\">&FH\"` of a CLOSED or never opened handle dies \"Bad filehandle\"; perl returns false with $! set",
+   "triage" : "in",
+   "triage_reason" : "core language; the program can test the result"
+}

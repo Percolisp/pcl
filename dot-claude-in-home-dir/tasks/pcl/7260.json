@@ -1,0 +1,18 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "FOUND s553h (2026-12-24, claude-opus-5-6) beside #6999; probed perl 5.40.3 vs PCL.\n\n    print not(0) + 5, \"\\n\";    # perl 6: `not(` LIST `)` is a term (perly.y's NOTOP on a parenthesised list written as a call)\n    my $r = not(1) || 7;       # perl 7\n\nPCL gave `not` its loose precedence whatever followed it.\n\n=== DONE (s553h, 2026-12-24, claude-opus-5-6) ===\n`not` followed by a parenthesised list is a term (Pl/PExpr.pm `_is_not_call`, precedence 95 in the operator scan).  Guards: misc-fixes-01.t, the two #7260 rows.\n",
+   "fixed_by" : "s553h",
+   "found_by" : "s553h (neighbour probe)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "`not(X)` beside a tighter operator is an everyday spelling",
+   "id" : "7260",
+   "mechanism" : "operand-grammar",
+   "mechanism_reason" : "the extent of a prefix operator's operand",
+   "priority" : "high",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: `not(X) OP Y` is `(not X) OP Y` in perl (a call); PCL read `not (X OP Y)`",
+   "triage" : "in",
+   "triage_reason" : "core language, a wrong value with no message"
+}

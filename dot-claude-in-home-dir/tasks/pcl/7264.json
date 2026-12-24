@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "FOUND s553h (2026-12-24, claude-opus-5-6): the next cause of the three Bio-ConnectDots rows of CPAN-X once #6999 lets List::MoreUtils::PP load (Hash::AutoHash::Args line 59: `autohash_tie Hash::AutoHash::Args::tie, @args`).  Pre-existing on 8499c9ba1.\n\n    use strict; sub tg (*@) { \"@_\" }\n    print tg(Foo::zork, 5), \"\\n\";   # perl: Foo::zork 5   PCL: Undefined subroutine &Foo::zork called\n    print tg(Zork, 5), \"\\n\";        # right: the unqualified word lowers to (p-bareword-value \"Zork\")\n\nThe same with and without the parentheses, imported or declared in the file.\n",
+   "found_by" : "s553h (CPAN-X acceptance run)",
+   "frequency" : "rare",
+   "frequency_reason" : "needs a user sub with a `*` prototype given a qualified word",
+   "id" : "7264",
+   "mechanism" : "prototype-application",
+   "mechanism_reason" : "the `*` slot takes a bareword as a name only in its unqualified spelling",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "LOUD: a QUALIFIED bareword in the `*` slot of a user sub (`sub tg (*@)`, `tg Foo::zork, 5`) is called: \"Undefined subroutine &Foo::zork\"; perl passes the name",
+   "triage" : "in",
+   "triage_reason" : "core language, stops the program"
+}
