@@ -39,7 +39,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 10;
+plan tests => 11;
 
 sub run_cl {
     my ($code) = @_;
@@ -215,3 +215,19 @@ for my $m (sort keys %a) {
 }
 delete $ENV{PATH}; print "no PATH: ", scalar(my @p = $c->path), "\n";
 PERL
+
+# rel2abs answers canonpath of the joined path (#7404, s555f): it used to join
+# only, and to give an absolute path back as it came.  Method and function; a
+# base that is '' (the cwd), relative, or unclean; abs2rel and catdir beside it.
+{
+    my $code = <<'PERL';
+use File::Spec; use File::Spec::Functions qw(rel2abs); chdir "/";
+print join(" ", map { "[" . File::Spec->rel2abs($_, "/base") . "]" . (rel2abs($_, "/base") eq File::Spec->rel2abs($_, "/base") ? "" : "!") }
+  "./x", "a/", "/a/", "/a//b", "/a/./b", ".", "", "..", "../x", "a//b", "/", "//", "./"), "\n";
+print join(" ", map { "[" . File::Spec->rel2abs("x", $_) . "]" } "/base/", "", "rel", "./rel/", "/", "/b//c", undef), "\n";
+print join(" ", map { "[" . File::Spec->rel2abs($_) . "]" } "x", "./x", ".", "/tmp/", "/a/../b"), "\n";
+print join(" ", map { "[" . File::Spec->abs2rel(@$_) . "]" } ["/a/b/", "/a"], ["/a//b", "/a/./"], ["x/", "."], ["./x"]), " [", File::Spec->catdir("a", ".", "b/"), "]\n";
+PERL
+    my ($fh, $file) = tempfile(SUFFIX => '.pl', UNLINK => 1); print $fh $code; close $fh;
+    is(run_cl($code), scalar(`$^X $file 2>&1`), 'rel2abs cleans the path as perl does (#7404)');
+}
