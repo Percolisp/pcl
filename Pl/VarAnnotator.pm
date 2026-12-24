@@ -1474,7 +1474,7 @@ sub _tw_stmt {
         # — except a while / until loop that ENDS its block, whose condition
         # is also the loop's value (_loop_cond_uctx).
         my $cu = ($kw && $kw->content =~ /^(?:while|until)$/)
-               ? _loop_cond_uctx($s) : q{bool};
+               ? _loop_cond_uctx($s) : _if_cond_uctx($s, $k);
         _tw_stmts($ctx, [$k->schildren], $cu, 1);   # same scope: the construct
       }
       elsif ($k->isa('PPI::Structure::For')
@@ -1578,6 +1578,34 @@ sub _loop_cond_uctx {
     return 'bool';
   }
   return undef;   # opaque: the loop's value may be read
+}
+
+# THE USE CLASS OF AN if / unless CONDITION (#7421; the sibling of the loop
+# rule above).  When no branch runs, the statement's value IS the condition's:
+# `sub f { ...; return "bad: $e" if $e }` answers $e itself, undef included,
+# and `do { 1 unless $ref }` the reference.  So the LAST condition of a chain
+# without an `else` is a VALUE read where the statement's value can reach a
+# reader: it ends its block, and so does every if / unless / bare block around
+# it, out to a sub, do, eval or map body or the file.  A loop's body has no
+# reader.  $COND is a compound's condition structure (absent: a modifier).
+sub _if_cond_uctx {
+  my ($st, $cond) = @_;
+  return 'bool' if !$st;
+  if ($cond) {
+    for (my $n = $cond->snext_sibling; $n; $n = $n->snext_sibling) {
+      return 'bool' if $n->isa('PPI::Token::Word');       # elsif / else
+    }
+  }
+  while ($st) {
+    return 'bool' if defined _loop_cond_uctx($st);         # not its block's last
+    my $b = $st->parent;
+    return undef if !$b || !$b->isa('PPI::Structure::Block');
+    my $up = $b->parent;
+    return undef if !$up || !$up->isa('PPI::Statement::Compound');
+    return 'bool' if ($up->type // '') =~ /^(?:for|foreach|while|until)$/;
+    $st = $up;
+  }
+  return undef;
 }
 
 # `for ($x, $y) { $_ = … }` and its statement-modifier spelling
@@ -1713,6 +1741,7 @@ sub _tw_stmt_expr {
   if ($mod) {
     _tw_stmt_expr($ctx, $cond, 0,
                   $mod =~ /^(?:while|until)$/ ? _loop_cond_uctx($parts[0]->parent)
+                : $mod =~ /^(?:if|unless)$/   ? _if_cond_uctx($parts[0]->parent)
                                               : 'bool');
     if ($mod =~ /^for(?:each)?$/) {
       _ev_foreach_alias_list($ctx, $cond);
@@ -2237,12 +2266,17 @@ sub _tw_walk {
       return;
     }
     # Generic operator: classify operands from the whitelist tables.
-    # `x` splits (string/list LHS, numeric repeat count RHS); &&/||/and/or
+    # `x` splits (LHS, numeric repeat count RHS).  A PARENTHESISED left side is
+    # perl's list repetition: its operands are copied AS THEY ARE (#7421), so
+    # it is a string use only where the consumer stringifies each value.
+    # &&/||/and/or
     # pass 'bool' through ONLY in bool context (outside it their operand
     # value escapes to the consumer).  Everything else — `..` endpoints,
     # `& | ^`, `//` (a defined-test), `,` — stays opaque.
     if ($op eq 'x' && @$kids == 2) {
-      _tw_walk($ctx, $xo, $kids->[0], 0, 'str', 1);
+      my $list = $ARR_TRANSPARENT{ $xo->is_internal_node_type($xo->get_a_node($kids->[0])) // q{} };
+      _tw_walk($ctx, $xo, $kids->[0], 0,
+               (!$list || ($uctx // '') eq 'str') ? 'str' : undef, 1);
       _tw_walk($ctx, $xo, $kids->[1], 0, 'num', 1);
       return;
     }

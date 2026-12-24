@@ -4635,6 +4635,16 @@ left by `last` answers undef (perl: the empty list in list context — #4801).
 Example: `sub f { my $s = ""; until ($s) { $s .= "ab" } }` returns `"ab"`;
 `sub g { my $i = 3; while ($i) { $i-- } }` returns `0`.
 
+**THE VALUE OF AN `if` WITHOUT A TAKEN BRANCH (normative, s555k, task #7421).**
+An `if` / `unless` (block or modifier) that runs no branch has the value of its
+last condition, as it is: undef, `0`, or for `unless` the reference tested.  So
+where the statement ends its block and the block's value can be read (a sub, a
+do / eval / map body, a file; not a loop's body), the condition is a VALUE read
+for the raw-string verdict, never only a truth test.  Example: `sub f { my $e =
+g(); return "bad: $e" if $e }` answers undef when `$e` is undef.  By the same
+rule the left side of a LIST repetition `(LIST) x N` is copied as it is: `my @a
+= ($h) x 2` holds the reference `$h` twice.
+
 **A foreach over `$\` or `$/` (normative, s523d, task #3612).**  The loop
 variable aliases each element as for any package variable, but `print`,
 `readline` and `chomp` keep using the separator value from BEFORE the loop

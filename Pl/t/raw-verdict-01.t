@@ -38,7 +38,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 86;
+plan tests => 90;
 
 sub run_cl {
     my ($code, $env) = @_;
@@ -773,3 +773,37 @@ $cl = Pl::Parser2->parse_code(
   q{my %h=(k=>{a=>7}); my $r = $h{k}; my $v = $$r{a}; my $w = ${$r}{a}; print "$v $w $r->{a}\n";});
 unlike($cl, qr/\(\$r :str /,
        '#6041: a cast or arrow base ($$r{a}, ${$r}{a}, $r->{a}) is still a use of the scalar $r');
+
+# #7421 (s555k): two uses that hand the operand on AS IT IS and were classified
+# as string / truth uses.  (a) LIST repetition `($h) x N` copies a reference or
+# an undef; (b) the condition of an if / unless that ends its block is the
+# block's value when no branch runs.  Rows 1-2 FAIL on 0365bb714; rows 3-4 are
+# the side that must NOT change.
+test_cl('#7421: a value passed through (LIST) x N keeps its type',
+        <<'PL', "HASH HASH|CODE CODE|U U|HASH HASH|HASHHASH|3 3 3\n");
+sub id { $_[0] } sub t { join " ", map { defined $_ ? ref($_) || $_ : "U" } @_ }
+sub a1 { my $h = {a => 1}; my @a = (($h) x 2); t(@a) }
+sub a2 { my $z = sub { 1 }; my @a = ($z) x 2; t(@a) }
+sub a3 { my $u = undef; my @a = ($u) x 2; t(@a) }
+sub a4 { my $h = {}; return ($h) x 2 }
+sub a5 { my $h = {}; my $s = $h x 2; $s =~ s/\(0x[0-9a-f]+\)//g; $s }
+sub a6 { my $n = id(3); my @a = ($n) x $n; t(@a) }
+print join("|", a1(), a2(), a3(), t(a4()), a5(), a6()), "\n";
+PL
+test_cl('#7421: the condition that ends a block is its value',
+        <<'PL', "U U HASH HASH U|5\n");
+sub id { $_[0] } sub t { defined $_[0] ? ref($_[0]) || $_[0] : "U" }
+sub b1 { my $e = id(undef); return "bad: $e" if $e }
+sub b2 { my $e = id(undef); if ($e) { "bad: $e" } }
+sub b3 { my $h = id({}); unless ($h) { 1 } }
+sub b4 { my $h = id({}); my $r = do { 1 unless $h }; $r }
+sub b5 { my $e = id(undef); if (1) { if ($e) { "$e" } } }
+sub b6 { my $e = id(""); if ($e) { 1 } else { 5 } }
+print join(" ", map { t(scalar $_->()) } \&b1, \&b2, \&b3, \&b4, \&b5), "|", b6(), "\n";
+PL
+$cl = Pl::Parser2->parse_code(
+  q{my %h=(k=>"x"); my $m = $h{k}; print "a", $m x 3, "-" . ($m) x 2, "\n"; my $q = 1;});
+like($cl, qr/\(\$m :str /, '#7421: scalar repetition is still a string use');
+$cl = Pl::Parser2->parse_code(
+  q{my %h=(k=>"x"); sub f { for my $i (1, 2) { my $m = $h{k}; print "got $m\n"; if ($m) { print "y" } } } f();});
+like($cl, qr/\(\$m :str /, '#7421: a condition that ends a LOOP body is still a truth test');
