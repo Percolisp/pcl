@@ -2,6 +2,18 @@
 
 Append new entries at the top. One section per session.
 
+## Session s555f (Opus 5.6 agent, 2026-12-25) -- the runtime and shim half of the fresh draws' ordinary causes: #7400 #7404 #7407 #7446 #7440, with #7004 (no generation: no emitted text moved)
+
+**A socket is a byte handle (#7400).**  The task blamed `recv`; the receiver was right.  The socket's stream had SBCL's default UTF-8 and `send` encoded the same way, so an octet above 0x7F left as two, and PCL on both ends hid it.  The guard's peer is real perl.
+
+**The shims.**  `File::Spec->rel2abs` answers canonpath of the joined path (#7404).  A handle's class is `IO::File`, perl's own, so `$fh->seek` / `tell` / `getpos` / `setpos` / `open` are found through its @ISA (#7407).  `$fh->sync` is fsync(2) after the handle's buffer is written (#7446; ns-sync-flushes).
+
+**A typeglob value as code (#7440, #7004).**  It is called through its CODE slot, and a glob assignment answers the glob.  The glob redesign was not needed.  `*{EXPR}->(...)` is left to the compiler (#7520).
+
+**Cost.**  A handle METHOD call is inherited now, not found in the handle's own class: 300,000 `$f->fileno` 0.18 -> 0.35 s, about 0.5 us a call.
+
+**Found.**  #7520 (ordinary, silent), #7522 (ordinary, loud: accept on an AF_UNIX listener), #7521 #7523 #7524 #7525 #7526 (rare); the cause of #7427 (`sockaddr_un` decides by count, perl by context).
+
 ## Session s555j (Opus 5.6 agent, 2026-12-25) -- the regression #7191, the lvalue-method silence #6979, `pipe my (LIST)` #271; #6710 measured (generation v2-22400)
 - #7191: 0eb3f98ed stripped / dropped the over-import mark's record where a twin package installs the subs; the mark now travels with it.
 - #6979: `p-call-target` in the place position of every assigning form; found beside it: `local $o->m = V` set `$o` itself to V.
