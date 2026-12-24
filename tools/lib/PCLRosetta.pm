@@ -9,7 +9,7 @@ package PCLRosetta;
 # fourth, a third kind -- CPAN distributions' own tests -- s547a;
 # docs/rosetta-plan.md sections 2, 7, 8 and 9).
 # tools/rosetta-corpus is the ONE recipe that applies them (`--corpus
-# rosetta|pwc|pwcin|pwcz|pwcfed|cpanr|cpand|cpanrb|cpanx`, default rosetta); Pl/t/verdict-register-01.t reads the
+# rosetta|pwc|pwcin|pwcz|pwcfed|cpanr|cpand|cpanrb|cpanx|cpanxb`, default rosetta); Pl/t/verdict-register-01.t reads the
 # class list, the corpora and their manifests from here; tools/t/rosetta-corpus.t
 # drives them on synthetic trees.
 #
@@ -819,6 +819,23 @@ $CORPUS{cpanx} = {
     manifest => 'baselines/cpanx-corpus.tsv', causes => 'baselines/cpanx-causes.tsv',
     history  => 'baselines/cpanx-history.tsv', outdir => '.cpanx',
     title    => 'the MANIFEST of the fifth kind of program, CPAN distributions whose closure reaches XS, nothing built (tools/rosetta-corpus --corpus cpanx; docs/rosetta-plan.md section 11)',
+};
+
+# THE FRESH DRAW OF THE FIFTH KIND (s555x; the rule in
+# briefs-and-rules-for-claude-subagents/s555/s555x-prompt.md, fixed before
+# anything was fetched; docs/rosetta-plan.md section 11g): THE SAME RULE over the
+# SAME candidate list, from the first position cpanx's walk did not judge.  Made
+# from the cpanx descriptor; what differs:
+#   after           the corpus whose journal's positions are taken out of the candidates
+#   refuse_deps_of  (a list here) a distribution one of these corpora's manifests lists as
+#                   a dependency is refused by name, `seen-as-dep`, before its closure is built
+$CORPUS{cpanxb} = {
+    %{ $CORPUS{cpanx} },
+    name => 'cpanxb', label => 'CPAN-X2', area => 'cpanxb', dir_fn => 'cpanxb_dir',
+    after => 'cpanx', refuse_deps_of => ['cpand', 'cpanx'],
+    manifest => 'baselines/cpanxb-corpus.tsv', causes => 'baselines/cpanxb-causes.tsv',
+    history  => 'baselines/cpanxb-history.tsv', outdir => '.cpanxb',
+    title    => 'the MANIFEST of the FRESH DRAW of the fifth kind of program, CPAN distributions whose closure reaches XS, nothing built (tools/rosetta-corpus --corpus cpanxb; docs/rosetta-plan.md section 11g)',
 };
 
 # THE FRESH DRAW OF THE FIRST KIND (s554d, #6881; the rule in

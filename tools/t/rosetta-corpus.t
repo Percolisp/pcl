@@ -416,7 +416,7 @@ ok(!-e "$TMP/huge/corpus/h/huge.expect", 'the runner: and no expectation is writ
 # THE SECOND CORPUS (s544c): `--corpus pwc`, a WALKED sample -- the order of
 # SHA-256("<commit>:<path>"), the author cap, the PREFIX chunks, the stop.
 # =========================================================================
-is_deeply([corpora()], [qw(cpand cpanr cpanrb cpanx pwc pwcfed pwcin pwcz rosetta)], 'corpora: the nine descriptors (s547a: cpanr; s551f: cpand; s553d: cpanrb; s553x: cpanx; s554d: pwcz, pwcfed)');
+is_deeply([corpora()], [qw(cpand cpanr cpanrb cpanx cpanxb pwc pwcfed pwcin pwcz rosetta)], 'corpora: the ten descriptors (s547a: cpanr; s551f: cpand; s553d: cpanrb; s553x: cpanx; s554d: pwcz, pwcfed; s555x: cpanxb)');
 is(corpus('rosetta')->{label}, 'ROSETTA', 'the rosetta descriptor keeps its label');
 is(corpus('pwc')->{label}, 'PWC-A', 'the pwc descriptor: its result line is PWC-A');
 is(corpus('pwcin')->{label}, 'PWC-IN', 'the pwcin descriptor (s545d): its result line is PWC-IN');
@@ -1799,6 +1799,32 @@ is($dsrc, 2, 'cpand build: a walk is continued only by the rule it began with');
     like($wall, qr/^needs-xs +1 +50\.0 % \S+ \S+ +50\.0 % /m, 'cpanx-wall: a verdict as two shares');
     like($wall, qr/^needs-xs with the switches: admitted 1$/m, 'cpanx-wall: the second pass');
     like($wall, qr/^\Q$DS{depxs}{name}\E +1 +1 +1 +0 +1  Dep::Xs$/m, 'cpanx-wall: the culprit row (no shim: Dep::Xs has no file under lib/)');
+    # THE FRESH DRAW OF THE FIFTH KIND (s555x, --corpus cpanxb): the same list after the positions cpanx's walk judged.
+    {
+        my ($X, $XB) = map { corpus($_) } qw(cpanx cpanxb);
+        my %own = map { ($_ => 1) } qw(name label area dir_fn after refuse_deps_of manifest causes history outdir title);
+        is_deeply({ map { ($_ => $XB->{$_}) } grep { !$own{$_} } keys %$XB }, { map { ($_ => $X->{$_}) } grep { !$own{$_} } keys %$X },
+                  'cpanxb: every number and rule of the descriptor is cpanx\'s (its names, its start and the refusal by name differ)');
+        is_deeply([@$XB{qw(label after refuse_deps_of)}], ['CPAN-X2', 'cpanx', ['cpand', 'cpanx']], 'cpanxb: after cpanx, the dependencies of both closure corpora refused');
+        local $ENV{PCL_CPANXB_DIR} = '';
+        { local $ENV{PCL_CACHE_DIR} = "$TMP/cache"; is(PCLPaths::cpanxb_dir(), "$TMP/cache/cpanxb", 'cpanxb_dir: beside the module cache'); }
+        local $ENV{PCL_CPANX_DIR} = "$TMP/cpanx-first";     # a first walk that judged one of the two candidates
+        my ($first, $second) = sort { ckey($a) cmp ckey($b) } map { $DS{$_}{name} } qw(xs xsneed);
+        write_file("$TMP/cpanx-first/work/journal.jsonl", join '', grep { /"name":"\Q$first\E"/ } map { "$_\n" } split /\n/, slurp("$XD/work/journal.jsonl"));
+        my @B2 = ('--corpus', 'cpanxb', 'build', '--mirror', "file://$M2", '--file-cap', 2, '--admit-timeout', 5);
+        my ($bo, $brc) = tool(@B2, '--dir', "$TMP/cpanxb-dir");
+        is($brc, 0, 'cpanxb build: exit 0') or diag($bo);
+        like($bo, qr/^after: the cpanx walk judged 1 of them \(\S+\); 1 are left, the first at position \d+$/m, 'cpanxb build: goes on after the positions the first walk judged');
+        my %v = map { my @f = split /\t/; ($f[1] => $f[3]) } grep { !/^#/ } split /\n/, slurp("$TMP/cpanxb-dir/WALK.tsv");
+        is_deeply(\%v, { $second => $XW{$second} }, 'cpanxb build: only the candidate not judged is walked, by the same rule');
+        my $XMAN = slurp("$ROOT/baselines/cpanx-corpus.tsv");
+        my ($sd) = grep { $DS{$_}{name} eq $second } qw(xs xsneed);
+        write_file("$ROOT/baselines/cpanx-corpus.tsv", $XMAN . "# dep: $second-1.0\t$DS{$sd}{path}\t" . ('0' x 64) . "\t" . ('0' x 64) . "\n");
+        ($bo, $brc) = tool(@B2, '--dir', "$TMP/cpanxb-seen");
+        like(slurp("$TMP/cpanxb-seen/WALK.tsv"), qr/^\d+\t\Q$second\E\t\S+\tseen-as-dep\t/m, 'cpanxb build: a distribution an earlier closure loaded is refused by name');
+        like(slurp("$TMP/cpanxb-seen/BUILD-INFO"), qr/^closure-refusals\tboard=0, cpanr=0, seen-as-dep=1, /m, 'cpanxb build: and counted by that reason');
+        write_file("$ROOT/baselines/cpanx-corpus.tsv", $XMAN);
+    }
     my ($ub, $dof) = ({ 'A-B' => 1 }, sub { return { 'A::B' => 'A-B', 'A::B::Sub' => 'A-B', 'C::D' => 'C-D' }->{ $_[0] } });
     for my $c (["Can't locate loadable object for module C::D in \@INC", [1, 'C-D'], 'a loadable object'],
                ["Can't locate A/B/Sub.pm in \@INC (you may need", [1, 'A-B'], 'a module of an unbuilt distribution'],

@@ -1,0 +1,15 @@
+# cpanxb-causes.tsv -- THE CAUSE TABLE OF THE FRESH DRAW OF THE FIFTH KIND, and the baseline of `tools/rosetta-corpus
+# --corpus cpanxb run` (CPAN-X2; s555x; docs/rosetta-plan.md section 11g).
+#
+# THIS FILE LISTS WHAT IS WRONG, like baselines/cpanx-causes.tsv: one row per admitted TEST FILE of the CPAN-X2 sample
+# (cpanx's rule on the next positions of its own candidate list; each closure unpacked and NOTHING BUILT) whose STDOUT or
+# exit status under PCL is not perl's; a file that matches has NO row.  THE NUMBER counts DISTRIBUTIONS: one row makes its
+# distribution differ.  NAMES ONLY: a distribution's files are their authors' text and, with their expected output, never
+# enter this repository (baselines/cpanxb-corpus.tsv holds names and digests).  A note is one line written by hand --
+# never a pasted stderr line: PCL's complaints quote the program.
+#
+# COLUMNS (TAB-separated), the grammar and the rules for a row (rows change or leave BY EDIT, never by a re-bless) are
+# baselines/cpand-causes.tsv's; the three fields that end a note (`origin`, `in-xs-twin`, `own-code`) are
+# baselines/cpanx-causes.tsv's.
+#
+# area/Name/t/file	verdict	first-diff-line	class	cause

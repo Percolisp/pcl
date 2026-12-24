@@ -152,6 +152,11 @@
 #        modules' own plain-Perl switches set (the descriptor's `switches`
 #        table); its verdicts go to DIR/switched/journal.jsonl, never into the corpus.
 #
+#   THE FRESH DRAW OF THE FIFTH KIND (s555x, `--corpus cpanxb`, label CPAN-X2;
+#        docs/rosetta-plan.md section 11g): the CPAN-X rule on the next positions of
+#        the same candidate list (the descriptor's `after`), with `seen-as-dep`: a
+#        distribution the CPAN-D or CPAN-X manifest lists as a dependency is refused by name.
+#
 #   NAME (s544c) is `rosetta` (the default), `pwc`, the second held-out
 #        corpus: the fresh sample of the Perl Weekly Challenge's Perl solutions
 #        (docs/rosetta-plan.md section 7), or `pwcin` (s545d), the second KIND
@@ -1187,12 +1192,17 @@ sub borrowed_frame {
 # dependencies (`# dep:`) -- their code has run under PCL.  -> { name => 1 }, or undef.
 sub deps_seen {
     return undef if !defined $C->{refuse_deps_of};
-    my $S = corpus($C->{refuse_deps_of}) or die "rosetta-corpus: no corpus $C->{refuse_deps_of} to read the dependencies of\n";
-    my (undef, $head, $err) = read_manifest("$ROOT/$S->{manifest}");
-    die "rosetta-corpus: $err\n" if $err;
-    die "rosetta-corpus: $S->{manifest} lists no dependency: nothing to refuse by\n" if !%{ $head->{dep} || {} };
-    return { map { (PCLRosetta::cpan_dist_name($_->{path}) => 1) } values %{ $head->{dep} } };
+    my %seen;
+    for my $name (dep_corpora()) {
+        my $S = corpus($name) or die "rosetta-corpus: no corpus $name to read the dependencies of\n";
+        my (undef, $head, $err) = read_manifest("$ROOT/$S->{manifest}");
+        die "rosetta-corpus: $err\n" if $err;
+        die "rosetta-corpus: $S->{manifest} lists no dependency: nothing to refuse by\n" if !%{ $head->{dep} || {} };
+        $seen{ PCLRosetta::cpan_dist_name($_->{path}) } = 1 for values %{ $head->{dep} };
+    }
+    return \%seen;
 }
+sub dep_corpora { my $r = $C->{refuse_deps_of}; return ref $r ? @$r : $r }
 sub half_word { return $C->{half}{word} // 'half' }
 
 # The frame read: -> (\%names, \%header, package lines, sha256, the candidates of
@@ -1591,10 +1601,13 @@ sub build_closures {
     my $pcl_lib = pcl_lib_files();
     require Module::CoreList;
     my $core = $Module::CoreList::version{ CORE_PERL() } or die "rosetta-corpus: Module::CoreList has no perl " . CORE_PERL . "\n";
+    my $seen = deps_seen();   # (s555x: a fresh draw's third refusal by name)
+    $say->(sprintf("seen-as-dep: %d distributions the corpora %s loaded as dependencies are refused by name\n", scalar keys %$seen, join(' and ', dep_corpora()))) if $seen;
     my $jfile = "$dir/work/journal.jsonl";
     my $params = JSON::PP->new->canonical->encode({ frame => $fsha, salt => $C->{salt}, amendment => $C->{amendment} // 0,
                                                     aspace => $ASPACE, core_perl => CORE_PERL, kind3_walked => $k3_walked,
-                                                    strata => $C->{strata}, ($from ? (from => $C->{candidates_from}, refusals => [refusals()]) : ()), %rule });
+                                                    strata => $C->{strata}, ($from ? (from => $C->{candidates_from}, refusals => [refusals()]) : ()),
+                                                    ($C->{after} ? (after => $C->{after}) : ()), ($seen ? (seen_as_dep => scalar keys %$seen) : ()), %rule });
     if (defined(my $was = slurp("$dir/work/params.json"))) {
         chomp $was;
         die "rosetta-corpus: this walk was begun with $was, not $params -- remove $dir/work/journal.jsonl,"
@@ -1614,7 +1627,7 @@ sub build_closures {
     closedir $cdh;
     my $D = deps_state($dir, $mirror, [tarball_stores($dir, $fdir)], $say);
     my $ctx = { dir => $dir, fdir => $fdir, mirror => $mirror, say => $say, rule => \%rule, board => $board, cpanr => \%cpanr,
-                pcl_lib => $pcl_lib, core => $core, pkg => $pkg, D => $D, from => $from };
+                pcl_lib => $pcl_lib, core => $core, pkg => $pkg, D => $D, from => $from, seen => $seen };
     my (%by, %n_in, $walked, $why_end, $decided_here);
     ($walked, $decided_here) = (0, 0);
     my $full = sub { return sum(values %n_in) >= $rule{sample} if $rule{sample}; !grep { ($n_in{ $_->[0] } // 0) < $rule{stratum_size} } @{ $C->{strata} } };
@@ -1679,6 +1692,7 @@ sub decide_closure {
     }
     return { %r, verdict => 'board' } if $x->{board}{ $k->{name} };
     return { %r, verdict => 'cpanr' } if $x->{cpanr}{ $k->{name} };
+    return { %r, verdict => 'seen-as-dep' } if $x->{seen} && $x->{seen}{ $k->{name} };
     if ($x->{from}) {
         my $was = $x->{from}{ $k->{name} };
         die "rosetta-corpus: $C->{candidates_from}[0]'s journal has $k->{name} by $was->{path}, the frame by $k->{path}\n" if $was->{path} ne $k->{path};
@@ -1757,6 +1771,15 @@ sub earlier_candidates {
     my @w = grep { my $r = $j->{ $_->{name} }; $r && $r->{verdict} eq $verdict } @$c;
     die "rosetta-corpus: $file gives no candidate the verdict $verdict\n" if !@w;
     $say->(sprintf("candidates: the %d positions the %s walk gave the verdict %s (%s)\n", scalar @w, $name, $verdict, $file));
+    if ($C->{after}) {    # (s555x) a fresh draw of the same list: the positions an earlier draw judged are out
+        my $af = abs_dir(PCLPaths->can(corpus($C->{after})->{dir_fn})->()) . '/work/journal.jsonl';
+        my $judged = read_journal($af);
+        die "rosetta-corpus: $af is empty: no draw to go on from\n" if !%$judged;
+        my $n = @w;
+        @w = grep { !$judged->{ $_->{name} } } @w;
+        die "rosetta-corpus: the $C->{after} walk judged every candidate\n" if !@w;
+        $say->(sprintf("after: the %s walk judged %d of them (%s); %d are left, the first at position %d\n", $C->{after}, $n - @w, $af, scalar @w, $w[0]{pos}));
+    }
     return (\@w, $j);
 }
 
@@ -1943,7 +1966,7 @@ sub finish_closures {
         if (defined $r->{kind3}) { $k3{ $r->{kind3} }++; push @walk, join("\t", $r->{pos}, $r->{name}, $r->{path}, "kind3:$r->{kind3}", '') . "\n"; next }
         $n{ $r->{verdict} }++;
         push @walk, join("\t", $r->{pos}, $r->{name}, $r->{path}, $r->{verdict}, closure_said($r) =~ s/^ \(|\)$//gr) . "\n";
-        if ($r->{verdict} eq 'board' || $r->{verdict} eq 'cpanr') { push @cands, $r; $reason_name{ $r->{verdict} }++; next }
+        if ($r->{verdict} =~ /^(?:board|cpanr|seen-as-dep)\z/) { push @cands, $r; $reason_name{ $r->{verdict} }++; next }
         next if !$r->{reached};
         push @cands, $r;
         $fr{$_} += $r->{file_reasons}{$_} for keys %{ $r->{file_reasons} || {} };
@@ -2001,7 +2024,7 @@ sub finish_closures {
     my $verdicts = join(', ', map { "$_=$n{$_}" } sort keys %n);
     my $k3v = join(', ', map { "$_=$k3{$_}" } sort keys %k3);
     my $reasons = join(', ', map { "$_=" . ($reason{$_} // 0) } refusals());
-    $reasons = join(', ', (map { "$_=" . ($reason_name{$_} // 0) } qw(board cpanr)), $reasons);
+    $reasons = join(', ', (map { "$_=" . ($reason_name{$_} // 0) } qw(board cpanr), ($x->{seen} ? 'seen-as-dep' : ())), $reasons);
     my $freasons = join(', ', map { "$_=$fr{$_}" } sort keys %fr);
     my $strata = join(', ', map { my $s = $_->[0]; my $a = $adm_s{$s} // 0;
                                "$s $a" . (!$rule->{sample} && $a < $rule->{stratum_size} ? " (SHORT: $rule->{stratum_size} asked)" : '') } @{ $C->{strata} });
@@ -2014,7 +2037,7 @@ sub finish_closures {
                               join(' ', map { $_->[0] . (defined $_->[1] ? " (closure holds $_->[1])" : ' (the rest)') } @{ $C->{strata} }),
                               $rule->{stratum_size}, $rule->{cap}, $rule->{file_cap}, $strata, $stop, $why_end,
                               $C->{half}{other}, _digits($C->{half}{other_first}));
-    $sample_line = sprintf("%s -- the %d candidates the %s walk of half %s refused %s, in the order of sha256: the first %d admitted, or all"
+    $sample_line = sprintf("%s -- the %d candidates the %s walk of half %s refused %s" . ($C->{after} ? " and the $C->{after} walk did not judge" : '') . ", in the order of sha256: the first %d admitted, or all"
                            . " admitted among the first %d (at most %d per author directory, the first %d admitted files a distribution); admitted %s;"
                            . " the walk ended at position %d (%s)", $C->{half}{name}, scalar @$c, $C->{candidates_from}[0], $C->{half}{name},
                            $C->{candidates_from}[1], $rule->{sample}, $rule->{walk_max}, $rule->{cap}, $rule->{file_cap}, $strata, $stop, $why_end)

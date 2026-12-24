@@ -55,7 +55,7 @@ use Config;
 use Cwd ();
 use File::Basename qw(dirname);
 use Exporter 'import';
-our @EXPORT_OK = qw(perl_suite_t cache_root root root_of program_inc perl_builtin_inc_dirs rosetta_dir pwc_dir pwcin_dir pwcz_dir pwcfed_dir cpanr_dir cpand_dir cpanrb_dir);
+our @EXPORT_OK = qw(perl_suite_t cache_root root root_of program_inc perl_builtin_inc_dirs rosetta_dir pwc_dir pwcin_dir pwcz_dir pwcfed_dir cpanr_dir cpand_dir cpanrb_dir cpanx_dir cpanxb_dir);
 
 # The t/ directory of the perl BUILD tree matching the running perl.
 #   1. $PCL_PERL_SUITE_T                      — explicit, always wins
@@ -305,6 +305,17 @@ sub cpanx_dir {
     my $env = $ENV{PCL_CPANX_DIR};
     return _trim_slashes($env) if defined $env && length $env;
     return cache_root() . '/cpanx';
+}
+
+# The FRESH DRAW of the fifth kind (s555x; docs/rosetta-plan.md section 11g):
+# `tools/rosetta-corpus --corpus cpanxb`, the next positions of cpanx's own
+# candidate list.
+#
+#   $PCL_CPANXB_DIR when it is set and non-empty, else <cache_root>/cpanxb
+sub cpanxb_dir {
+    my $env = $ENV{PCL_CPANXB_DIR};
+    return _trim_slashes($env) if defined $env && length $env;
+    return cache_root() . '/cpanxb';
 }
 
 # The CONFINED runs' own cache root (s544c; tools/lib/PCLConfine.pm): a program

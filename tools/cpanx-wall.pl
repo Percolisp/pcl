@@ -4,7 +4,7 @@
 # same terms as the Perl 5 programming language system itself.
 # SPDX-License-Identifier: Artistic-1.0-Perl OR GPL-1.0-or-later
 
-# cpanx-wall.pl [--dir DIR] -- THE WALL TABLES of the CPAN-X walk (s553x; docs/rosetta-plan.md
+# cpanx-wall.pl [--corpus cpanx|cpanxb] [--dir DIR] -- THE WALL TABLES of the CPAN-X walk (s553x; docs/rosetta-plan.md
 # section 11): perl only, from the journals of `tools/rosetta-corpus --corpus cpanx build` and
 # `switched`; nothing is run or fetched.  (a) each verdict as a share of the candidates walked and of
 # those whose tests reached perl, projected on all candidates (one binomial standard error); (b) the
@@ -18,8 +18,9 @@ use File::Find ();
 use JSON::PP ();
 use Getopt::Long ();
 use PCLPaths ();
-my $H = PCLPaths::cpanx_dir();
-Getopt::Long::GetOptions("dir=s" => \$H) && !@ARGV or die "usage: cpanx-wall.pl [--dir DIR]\n";
+my ($A, $H) = ('cpanx');
+Getopt::Long::GetOptions("dir=s" => \$H, "corpus=s" => \$A) && !@ARGV && $A =~ /^cpanxb?\z/ or die "usage: cpanx-wall.pl [--corpus cpanx|cpanxb] [--dir DIR]\n";
+$H //= PCLPaths->can("${A}_dir")->();
 my $ROOT = PCLPaths::root($FindBin::RealBin);
 sub jr { my %r; my @o; open my $f, '<:raw', $_[0] or return []; while (<$f>) { my $r = JSON::PP->new->utf8->decode($_); push @o, $r->{name} if !$r{ $r->{name} }; $r{ $r->{name} } = $r } return [map { $r{$_} } @o] }
 my @j = @{ jr("$H/work/journal.jsonl") }; my %sw = map { ($_->{name} => $_) } @{ jr("$H/switched/journal.jsonl") };
@@ -52,7 +53,7 @@ print "needs-xs, every named culprit has a PCL shim (static): ", $static // 0, "
 my %ev;
 for my $r (grep { $_->{verdict} eq 'needs-xs' } @j) {
     my ($ff) = grep { exists $r->{xs_files}{$_} } map { $_->[0] } @{ $r->{files} };
-    open my $f, '<:raw', "$H/stderr/cpanx/$r->{name}/t/$ff.err" or die "cpanx-wall: no kept STDERR of $r->{name} $ff\n";
+    open my $f, '<:raw', "$H/stderr/$A/$r->{name}/t/$ff.err" or die "cpanx-wall: no kept STDERR of $r->{name} $ff\n";
     my $what = 'a loader error';
     while (my $l = <$f>) {
         if ($l =~ /Can't locate loadable object/) { $what = 'no loadable object'; last }
@@ -79,7 +80,7 @@ printf "\nADMITTED %d (%d files): M %d; closures holding an xs-unbuilt distribut
 # passes where the load test fails): STATIC, by the module names its lib/ holds
 my @idle = grep {
     my $r = $_;
-    my $root = "$H/corpus/cpanx/$r->{name}";
+    my $root = "$H/corpus/$A/$r->{name}";
     my @mods;
     File::Find::find({ no_chdir => 1, wanted => sub { push @mods, $1 =~ s{/}{::}gr if m{^\Q$root\E/lib/(.+)\.pm\z} } }, "$root/lib") if -d "$root/lib";
     my $re = join '|', map { quotemeta } @mods;

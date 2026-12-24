@@ -1,0 +1,4 @@
+# cpanxb-history.tsv -- one row per whole-sample run of the fresh draw of the fifth kind (CPAN-X2: `tools/rosetta-corpus
+# --corpus cpanxb run --record`; docs/rosetta-plan.md section 11g; s555x).  The columns are baselines/cpanx-history.tsv's.
+# ROW 1 IS THE ONE RUN: the sample measured once, before anyone had looked at a differing file.
+# date	sha	gen	same	total	by-area
