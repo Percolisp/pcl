@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "FOUND s554f (2026-12-24, claude-opus-5-6), base = main MAIN-READY-166, PRE-EXISTING.\n\nREPRODUCER: $SIG{USR1} = sub { print \"handler\\n\" }; END { kill USR1 => $$; print \"END last\\n\" }\n  perl 5.40.3: killed by the signal (wait status 10), nothing printed, although $SIG{USR1} still reads as code inside END.  PCL: handler, END last, exit 0.\nWith the store INSIDE the END block both run the handler.\n\nNOT READ: which line of perl does it (perl_destruct / the phase change).  Listed in docs/not-supported.md ns-signal-safe-points; matching it would kill a program in its cleanup.",
+   "found_by" : "s554f (stage 1 probe p10b)",
+   "frequency" : "rare",
+   "frequency_reason" : "a signal must arrive during the END phase",
+   "id" : "7354",
+   "mechanism" : "signals-processes",
+   "mechanism_reason" : "the delivery of a signal in the END phase",
+   "status" : "pending",
+   "subject" : "DIFFERENCE (rare): a signal that arrives while an END block runs calls the handler; perl dies of the signal when the handler was stored before the END phase",
+   "triage" : "in",
+   "triage_reason" : "%SIG is core"
+}

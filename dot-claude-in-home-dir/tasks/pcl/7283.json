@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "FOUND s554i (2026-12-24) by the scaling map; both sides measured in one leg (load 1.5-2).  LABEL: LOUD (time, memory).\nCELLS at 60, Ct / Cf in s: `nest-closure-vars` -157 0.18/0.16, -160 0.46/0.45, -163 0.47/0.45; `nest-anon-sub` -157 0.11/0.10 (91 MB), -160 0.32/0.27 (174 MB), -163 0.32/0.27 (173 MB).  c97b0000 = -157.\nREPRODUCER: tools/scaling-probe.pl --axis nest-closure-vars,nest-anon-sub --phase C --sizes 15,30,60\nATTRIBUTION: between -157 and -160.  The emitted text of the two sides differs (beside generation and paths) in one thing: `:frame` on each anonymous sub, which s552h (-159, #6709: every spelling that reaches next::method gives an anonymous sub its frame) made it carry.  Not traced further: the runtime of the three merges changed too, and the text with `:frame` stripped was not timed on -163 (that would confirm it).\nThe frame is right (next::method and caller read it).  What to look at: whether the frame's code can be a function call instead of inlined code in each sub, and why a sub that no spelling of next::method can reach carries it.\n",
+   "found_by" : "s554i (bar: tools/scaling-probe.pl)",
+   "frequency" : "rare",
+   "frequency_reason" : "measured on 30-60 anonymous subs nested in each other; at 15 deep the difference is 10-20 ms",
+   "id" : "7283",
+   "mechanism" : "speed",
+   "mechanism_reason" : "compile cost of the anonymous sub's frame",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "LOUD (time): nested anonymous subs compile about 2.6 times slower since MAIN-READY-159 -- 60 nested closures 0.18 -> 0.48 s, memory 92 -> 173 MB in the fasl build; every anonymous sub's form carries :frame",
+   "triage" : "in",
+   "triage_reason" : "valid perl is slow to build (a LOUD cost, never a wrong answer)"
+}

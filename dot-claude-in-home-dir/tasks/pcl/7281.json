@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "FOUND s554i (2026-12-24) by the scaling map on 03a166c05 (MAIN-READY-163, v2-21600).  LABEL: LOUD (time).\nMEASURED (T = pl2cl CPU s): `states` 300/600/1200 = 1.59/5.60/20.58, k 1.91 (load 1.4; s552q had 1.32 s at 200, k 1.51, never in the doc's table); `labels-our` 200/400/800 = 2.29/6.54/20.44, k 1.65, and `labels` 2.88/7.61/25.44, k 1.63 (s552p: 1.88/5.34/19.05, k 1.75: the time did not move with #6720's fix, only the memory did).\nREPRODUCER: tools/scaling-probe.pl --axis states,labels-our --phase T --sizes 200,400,800\nWHERE, states (SAMPLED at 1,200): 92 % inside Parser2::_rename_state_vars, 91 % in _shadow_rename_blocker: _count_decls_of -> _decl_syms_under 58 %, _has_code_brace_deref -> _brace_name_refs 33 %, each a PPI find over the scope PER NAME.\nWHERE, labels (BY READING, not sampled): Parser2::_goto_labels asks Pl::Stmt::mentions_goto(parent, LABEL) once per label, a scan of the parent each time; docs/scaling-review-s552.md 4.1 gave this axis to #6720, whose fix did not touch it.  The discriminating look: the same command with --axis labels-our --sample.\nDIRECTION: one walk per scope that answers for every name (standing rule of docs/parser-review-s525.md: no NEW walk; this removes walks).  Neighbour with another reader: #6743.\n",
+   "found_by" : "s554i (bar: tools/scaling-probe.pl)",
+   "frequency" : "rare",
+   "frequency_reason" : "rare by size: a file with hundreds of `state` variables or labels; no file of the held populations was looked for",
+   "id" : "7281",
+   "mechanism" : "speed",
+   "mechanism_reason" : "one scan of the scope per name, where one scan could collect every name",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "LOUD (time): the transpile is quadratic in the number of DECLARED NAMES of one scope for `state` variables (1,200 in one file 20.6 s) and loop LABELS (800 20.4 s) -- each name's question scans the whole scope again",
+   "triage" : "in",
+   "triage_reason" : "valid perl is slow to build (a LOUD cost, never a wrong answer)"
+}

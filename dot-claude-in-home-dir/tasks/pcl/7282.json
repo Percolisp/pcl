@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "FOUND s554i (2026-12-24) by the scaling map; both sides measured in one leg (load 1.5-2).  LABEL: LOUD (time).\nCELL `stmts-our` phase Cf (compile-file of the emitted text), 500/1000/2000: c97b0000 (before the s552 merges) 0.12/0.26/0.47 k 1.01; -157 0.40/0.97/2.60; -160 0.38/0.98/2.47; -161 0.39/1.00/2.87; -162 0.42/1.01/2.71; -163 0.39/0.89/2.38 k 1.32.  Ct (the text load) did not move.\nREPRODUCER: tools/scaling-probe.pl --axis stmts-our --phase C\nATTRIBUTION: the emitted text is the same on c97b0000 and -157 apart from the generation and the paths, so the cost is in the runtime; the one macro the axis uses that changed between them is p-defcell: `(boundp ',sym)` became `(%p-cell-bound-p ,sym)` in c7cae15d0 = s552e member 1 (#6704, \"a cell takes no thread-local slot\"), MAIN-READY-155.  NOT timed on that commit's two sides: that is the measurement that would confirm it.\nThe guard itself is right (#6704: no thread-local slot per cell).  What to look at: what (%p-cell-bound-p SYM) expands to at top level, and whether a function call with the quoted name says the same for less compiling.\n",
+   "found_by" : "s554i (bar: tools/scaling-probe.pl)",
+   "frequency" : "rare",
+   "frequency_reason" : "rare by size: 1-2 ms per declared package variable, in the build of the fasl only (once per module); ordinary files have tens",
+   "id" : "7282",
+   "mechanism" : "speed",
+   "mechanism_reason" : "compile cost of the declaration macro",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "LOUD (time): the fasl build of a file with many `our` variables costs five times what it did -- 2,000 `our $x = N;` compile-file 0.47 s before MAIN-READY-155, 2.4-2.9 s since (k 1.0 -> 1.35); p-defcell's guard %p-cell-bound-p (#6704)",
+   "triage" : "in",
+   "triage_reason" : "valid perl is slow to build (a LOUD cost, never a wrong answer)"
+}

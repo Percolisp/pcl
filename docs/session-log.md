@@ -2,6 +2,15 @@
 
 Append new entries at the top. One section per session.
 
+## Session s554 (Fable, the reviewing session, 2026-12-24) -- MAIN-READY-163 .. -166 merged; the round and #6903 in flight
+
+- **Merged**: -163 s553g, -164 s553i, -165 s553h, -166 s554v (#6711 #7320 #2955 #7305), and the fresh draws s554d (PWC-FED 285 of 298: kind 2 carries).  Gate 383 / 13,376 PASS, sweep 18,847, Rosetta 627, everyday 116; generation v2-21900.
+- **SBCL**: the code-size blow-up is already reported and fixed upstream (Launchpad 2190994; in no release): nothing sent.  s554c: PCL did not load on SBCL 2.6.11 (#7305, fixed); a newer SBCL alone does not cure the compile cliffs (`docs/one-form-design-s553.md` 9).
+- **#6903 (s554f)**: stage 1 measured; the safe-point set RULED as loop edges + sub entry (DECIDED s554); its probes found #7350 #7351 #7352 on main (ordinary; members): 5 ordinary silent wrongs.  Stage 2 written, not committed to main, waits for the cost table.
+- **The round s553r** (on -162): board 701 PASS (the fall = IO-Compress #6711, fixed in -166), closed sets 8,636 of 9,567, companion quick 145 OK (was 135); the samples are owed.  **s554i**: CPAN-D 56 of 94 (files 259), the scaling map (#7281 #7282 #7283).
+- **My misses**: a merge gate started under `nohup` (killed within a minute); CI red on the -166 push (the calendar guard after the status bump; graced, the bump script now runs the guards).
+- Hand-over: `briefs-and-rules-for-claude-subagents/s554/resume-after-stop.md`.
+
 ## Session s554v (Opus 5.6 agent, 2026-12-24) -- #6711 a must-win shim takes the version of the copy it displaced; #7320 `@a = (0 .. @a)`; #2955 Data::Dumper quotes digit strings; no generation bump
 
 **#6711.**  IO-Compress 2.214 could not load: `use Compress::Raw::Zlib 2.214` against the shim's 2.212.  The FAILING arm of `UNIVERSAL::VERSION`'s check finds the displaced copy (`%p-displaced-copy`: the first file on `@INC` that is not the shim, only when `%INC` holds the shim) and reads its version statically (`%p-static-version`).  Every door goes through that one check; the passing check gained one NIL test in its caller.  A module the TAP layer provides now has its `%INC` entry before the check, as perl.  **Found on the way: the task's claim that PCL's `@INC` has the board's built prerequisites was wrong** -- `tools/run-dist-t.pl` gave them to the oracle and the run, not to the transpile that bakes `@INC`; with the runtime fix alone the board file still died.  Fixed in the runner; IO-Compress is the only board dist with built prerequisites.

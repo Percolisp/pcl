@@ -380,3 +380,9 @@ Started 2026-12-24 from `session-start.md` and `s553/resume-after-stop.md`.  Mai
 - `Pl/t/review-calendar-01.t` row 4 failed on CI for `3db75f939` and the two pushes after it: `closed-sets-whole` reached 8 of 4 merges (twice its threshold) when the status paragraph was bumped to -166.  My pre-merge guard run was BEFORE the bump, and the merge gate runs before the records commit.  Nothing else failed in that CI run.
 - Fixed by a grace for s554 on `closed-sets-whole` (the round ran it on -162, recorded on its branch) and on `sample-cpand` (s554i ran it on -163; it would have reached twice at the next merge).
 - **THE RULE FOR THE MERGE STEP: run `prove Pl/t/review-calendar-01.t Pl/t/claude-md-size-01.t Pl/t/verdict-register-01.t` AFTER the status bump, before the records commit** (the merge count the calendar reads is the paragraph`s MAIN-READY number).
+
+## SESSION END 2026-12-24 about 11:05 (the owner's word, ten minutes' notice)
+
+The three running agents (s553r, s554f, s554i) were told to stop clean: queue nothing, commit finished records on
+their branch (s554f: stage 2 as ONE WIP commit, unreviewed), write their STOP file.  The hand-over is
+`s554/resume-after-stop.md`.  Nothing was merged after -166; CI is green on `523e6b71c`.
