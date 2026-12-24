@@ -187,3 +187,11 @@ second half: at ROUND-READY.
   (`Test/Builder.pm` missing from `%INC`).  **s555f widened**: #7004 = the second half of #7440.
 - NINE AGENTS RUN: the round, s554f, s555d, s555f, s555g, s555h, s555j, s555n.  (Eight; the ninth slot is mine: the
   merge gate.)  Not briefed, by choice: the speed tasks (#5774 #6950: a bench needs the box alone), #2610 (a design).
+
+## 00:50: the round's exclusive PWC leg had company; CPAN-D2's number
+
+- s555d reported itself: census probes outside `heavy.sh` beside the round's exclusive PWC leg (00:44:46 .. about
+  00:50); my five launches fell into the same minutes.  The round is told: every TIMEOUT and every NEW differing
+  row of that run is re-run alone before the number is recorded.
+- **`CPAN-D2: 55 of 93` (59.1 %)** on -166 (s555d, the number taken before the census): by the brief's table 55 %
+  or more = the fixes CARRY into a fresh draw of kind 4 (CPAN-D reads 56 of 94 = 59.6 %).
