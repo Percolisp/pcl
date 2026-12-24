@@ -108,9 +108,9 @@ cpanr/Code-Dumper/t/Code-Dumper.t	DIFF	1	LOUD	NS:ns-source-filters -- Filter::Si
 cpanr/Convert-EastAsianWidth/t/2-big5.t	DIFF	3	LOUD	NS:ns-encode-codecs -- big5
 cpanr/Data-Float/t/const.t	DIFF	11	LOUD	NS:ns-integers-unbounded -- the test's own `$a += $a` doubled 1023 times stays an exact integer (row 10); behind it row 16: `significand_bits+1` of a glob-installed `sub ()` reads as a call with argument +1 (#4793; announced since s551a) [re-keyed s548d from #6149]
 cpanr/Data-Float/t/pow2.t	DIFF	9	LOUD	#4793 -- `max_finite_exp+1` of a glob-installed `sub ()` (the module's _mk_constant, run at the BEGIN-time use) reads as a call with argument +1, so pow2 does not croak; announced since s551a (a computed glob name in a helper: the detector table's unknown-args kind) [re-keyed s548d from #6149]
-cpanr/Data-LNPath/t/01-path.t	DIFF	10	LOUD	NS:ns-glob-value-ops -- *{"main::$m"}->(ARGS): a glob called as code
+cpanr/Data-LNPath/t/01-path.t	DIFF	10	LOUD	#7520 -- *{"main::$m"}->(ARGS): a glob called as code
 cpanr/Data-LNPath/t/02-escape.t	DIFF	5	LOUD	#1436 -- a bareword package name before ->{ (a symbolic hash) is called as a sub
-cpanr/Data-LNPath/t/03-alias.t	DIFF	9	LOUD	NS:ns-glob-value-ops -- *{"main::$m"}->(ARGS): a glob called as code
+cpanr/Data-LNPath/t/03-alias.t	DIFF	9	LOUD	#7520 -- *{"main::$m"}->(ARGS): a glob called as code
 cpanr/ExtUtils-CFeatureTest/t/01-basic-features.t	DIFF	1	LOUD	#1924 -- %Config has no obj_ext, so ExtUtils::CBuilder names the object file like the source and the compile fails
 cpanr/File-Tempdir/t/tests.t	DIFF	6	LOUD	NS:ns-destroy-gc -- a guard object removes its directory at scope exit
 cpanr/Filter-Object-Simple/t/Filter-Object-Simple.t	DIFF	2	LOUD	NS:ns-source-filters -- Filter::Simple (the unfiltered text then crashes)
@@ -128,7 +128,6 @@ cpanr/Lexical-Hints/t/global_hints.t	DIFF	3	LOUD	NS:ns-compile-hints -- %^H lexi
 cpanr/Lexical-Hints/t/rename.t	DIFF	4	LOUD	NS:ns-compile-hints -- %^H lexical hints
 cpanr/Lexical-Hints/t/run_time_set_hints.t	DIFF	3	LOUD	NS:ns-compile-hints -- %^H lexical hints
 cpanr/Lexical-Hints/t/scope_nesting.t	DIFF	3	LOUD	NS:ns-compile-hints -- %^H lexical hints
-cpanr/List-Gen/t/04-load.t	DIFF	2	LOUD	NS:ns-glob-value-ops -- `use List::Gen 0` now calls List::Gen->VERSION(0) (#1689), whose `goto &{ ... ? *import : *UNIVERSAL::VERSION }` calls a typeglob value as code: PCL dies [re-keyed s550f from #1689]
 cpanr/List-Gen/t/06-load.t	DIFF	2	LOUD	NS:ns-glob-value-ops -- as 04-load.t: `use List::Gen 0.1` reaches List::Gen->VERSION(0.1), whose `goto &{ ... : *UNIVERSAL::VERSION }` calls a typeglob value as code; the die is a Lisp backtrace (listed there) [row owed since s552, given by s553r]
 cpanr/List-Gen/t/listgen.t	DIFF	2	DROPPED	NS:ns-operator-named-subs -- &\(1 .. 3), the sub List::Gen names \
 cpanr/List-Gen/t/listgen_builtins.t	DIFF	2	LOUD	#2610 -- List::Gen::Lazy does not load: its glob-tag re-export of the block-form gen is unknown to the static parse

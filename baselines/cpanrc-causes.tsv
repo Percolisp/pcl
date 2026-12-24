@@ -129,27 +129,23 @@ cpanrc/Devel-Confess/t/end-debugging.t	DIFF	2	LOUD	#6308 -- [open-key; loud] $^X
 
 cpanrc/Devel-Confess/t/evalsource.t	DIFF	2	LOUD	#6308 -- [open-key; loud] $^X is the real perl and the test hands it PCL's @INC: the child dies in PCL's own Cwd
 
-cpanrc/Devel-Confess/t/find_sig.t	DIFF	2	LOUD	#7004 -- [open-key; loud] `*longmess = ... or die $@`: the value of a glob assignment is false, so the module dies at its load
+cpanrc/Devel-Confess/t/find_sig.t	DIFF	3	LOUD	#1029 -- [open-key; loud] a %SIG{__DIE__} handler given as a bare name is not qualified, "0" the first (second cause; #7004 fixed s555f)
 
-cpanrc/Devel-Confess/t/global-destruct.t	DIFF	1	LOUD	#7004 -- [open-key; loud] `*longmess = ... or die $@`: the value of a glob assignment is false, so the module dies at its load
 
-cpanrc/Devel-Confess/t/leak.t	DIFF	2	LOUD	#7004 -- [open-key; loud] `*longmess = ... or die $@`: the value of a glob assignment is false, so the module dies at its load
+cpanrc/Devel-Confess/t/leak.t	DIFF	3	LOUD	NS:ns-destroy-gc -- [listed; loud] DESTROY when $@ is cleared (second cause; #7004 fixed s555f)
 
-cpanrc/Devel-Confess/t/names.t	DIFF	1	LOUD	#7004 -- [open-key; loud] `*longmess = ... or die $@`: the value of a glob assignment is false, so the module dies at its load
+cpanrc/Devel-Confess/t/names.t	DIFF	2	LOUD	NS:ns-caller-fidelity -- [listed; loud] no frame for an anonymous sub and none for eval in the backtrace (second cause; #7004 fixed s555f)
 
-cpanrc/Devel-Confess/t/options.t	DIFF	2	LOUD	#7004 -- [open-key; loud] `*longmess = ... or die $@`: the value of a glob assignment is false, so the module dies at its load
 
-cpanrc/Devel-Confess/t/rethrow.t	DIFF	2	LOUD	#7004 -- [open-key; loud] `*longmess = ... or die $@`: the value of a glob assignment is false, so the module dies at its load
 
 cpanrc/Devel-Confess/t/safe.t	DIFF	2	MODULE-MISSING	NS:ns-xs -- [listed; module missing] Safe needs Opcode, which is XS
 
 cpanrc/Devel-Confess/t/sig.t	DIFF	2	LOUD	#6308 -- [open-key; loud] $^X is the real perl and the test hands it PCL's @INC: the child dies in PCL's own Scalar::Util
 
-cpanrc/Devel-Confess/t/source.t	DIFF	2	LOUD	#7004 -- [open-key; loud] `*longmess = ... or die $@`: the value of a glob assignment is false, so the module dies at its load
 
 cpanrc/Devel-Constants/t/constants.t	DIFF	3	EXHAUSTED	#7413 -- [new; loud] the module replaces constant::import; `use constant` never asks it
 
-cpanrc/Dir-Self/t/Dir-Self.t	DIFF	3	MODULE-MISSING	#7404 -- [new; loud] File::Spec->rel2abs leaves the trailing slash; the die behind it uses the same path
+cpanrc/Dir-Self/t/Dir-Self.t	DIFF	4	MODULE-MISSING	#5101 -- [open-key; loud] `use lib __DIR__`: (caller)[1] is `-` inside a use (second cause; #7404 fixed s555f)
 
 
 cpanrc/Function-Override/t/core.t	DIFF	2	DROPPED	#7402 -- [new; dropped] "$ {else}if": white space between sigil and brace is not interpolated, and the generated sub does not compile
@@ -180,7 +176,6 @@ cpanrc/Math-BigInt-Lite/t/lite.t	TIMEOUT	-	TIMEOUT	NS:ns-integers-unbounded -- [
 
 cpanrc/Math-BigInt-Lite/t/mbi_ali.t	TIMEOUT	-	TIMEOUT	NS:ns-integers-unbounded -- [listed; timeout] a loop at load looks for the size at which a double loses digits: exact integers never do, and it does not end (also alone, and in 300 s)
 
-cpanrc/Net-SRCDS-Queries/t/02.network.t	DIFF	2	LOUD	#7400 -- [new; loud] recv gives each octet above 0x7F as two, so every binary answer is read wrongly
 
 cpanrc/Number-Base-DWIM/t/01basic.t	DIFF	3	LOUD	NS:ns-bigint -- [listed; loud] an overload::constant handler that is an anonymous sub is not run
 
@@ -206,13 +201,13 @@ cpanrc/Surveyor-Benchmark-SchwartzianTransform-SortFilesBySize/t/glob.t	DIFF	10	
 cpanrc/Test-Fork/t/failed_fork.t	DIFF	3	LOUD	#6260 -- [open-key; loud] Test::Builder::Tester needs Test2::API's stack
 
 
-cpanrc/WWW-Twilio-TwiML/t/WWW-Twilio-TwiML.t	DIFF	3	LOUD	#7004 -- [open-key; loud] `return *{$name} = $code`: the value of the glob assignment is empty, and the caller has no sub to go to
+cpanrc/WWW-Twilio-TwiML/t/WWW-Twilio-TwiML.t	DIFF	3	LOUD	#7527 -- [new; loud] `new blessed $me`: the indirect-object reading of a call of the package's own sub new (second cause; the first, #7004, fixed s555f)
 
-cpanrc/WWW-Twilio-TwiML/t/documentation.t	DIFF	4	LOUD	#7004 -- [open-key; loud] `return *{$name} = $code`: the value of the glob assignment is empty, and the caller has no sub to go to
+cpanrc/WWW-Twilio-TwiML/t/documentation.t	DIFF	4	LOUD	#7527 -- [new; loud] `new blessed $me`: the indirect-object reading of a call of the package's own sub new (second cause; the first, #7004, fixed s555f)
 
-cpanrc/WWW-Twilio-TwiML/t/traps.t	DIFF	2	LOUD	#7004 -- [open-key; loud] `return *{$name} = $code`: the value of the glob assignment is empty, and the caller has no sub to go to
+cpanrc/WWW-Twilio-TwiML/t/traps.t	DIFF	2	LOUD	#7527 -- [new; loud] `new blessed $me`: the indirect-object reading of a call of the package's own sub new (second cause; the first, #7004, fixed s555f)
 
-cpanrc/WWW-Twilio-TwiML/t/twilio.t	DIFF	2	LOUD	#7004 -- [open-key; loud] `return *{$name} = $code`: the value of the glob assignment is empty, and the caller has no sub to go to
+cpanrc/WWW-Twilio-TwiML/t/twilio.t	DIFF	2	LOUD	#7527 -- [new; loud] `new blessed $me`: the indirect-object reading of a call of the package's own sub new (second cause; the first, #7004, fixed s555f)
 
 cpanrc/as/t/01basic.t	DIFF	12	MODULE-MISSING	NS:ns-stash-alias-symbolic -- [listed; loud] *{"Foo::"} = *{"Bar::"} by symbolic names: the alias package stays empty
 

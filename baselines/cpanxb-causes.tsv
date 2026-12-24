@@ -48,7 +48,6 @@ cpanxb/Games-Tournament-Swiss/t/met.t	DIFF	1	DROPPED	NS:ns-source-filters -- Tes
 cpanxb/Games-Tournament-Swiss/t/orderPairings.t	DIFF	1	DROPPED	NS:ns-source-filters -- Test::Base is written on Spiffy, a source filter; origin listed; in-xs-twin no; own-code yes
 cpanxb/IO-Event/t/callbacks2.t	DIFF	2	NOT-SUPPORTED	#2610 -- any`s block prototype is installed at run time by Module::Implementation (List::SomeUtils); origin open-key; in-xs-twin yes; own-code yes
 cpanxb/IO-Event/t/getline2.t	DIFF	2	NOT-SUPPORTED	#2610 -- any`s block prototype is installed at run time by Module::Implementation (List::SomeUtils); origin open-key; in-xs-twin yes; own-code yes
-cpanxb/Net-AMQP-PP/t/basic.t	DIFF	1	LOUD	#7440 -- Class::Data::Inheritable calls the glob its accessor maker returns; origin new; in-xs-twin no; own-code yes
 cpanxb/Net-Amazon-Signature-V4/t/00-load.t	DIFF	2	MODULE-MISSING	NS:ns-xs -- Time::Piece (core, XS); origin listed; in-xs-twin no; own-code yes
 cpanxb/Number-Phone-JP/t/00_compile.t	DIFF	4	LOUD	#6636 -- the default import calls import on a class in the indirect-object form; origin open-key; in-xs-twin no; own-code yes
 cpanxb/Number-Phone-JP/t/class1.t	DIFF	3	LOUD	NS:ns-lvalue-subs -- the number is stored through an lvalue method; the store dies there since s555j (#6979; until then it was lost); origin listed; in-xs-twin no; own-code yes
@@ -69,8 +68,6 @@ cpanxb/Number-Phone-JP/t/phs.t	DIFF	3	LOUD	NS:ns-lvalue-subs -- the number is st
 cpanxb/Number-Phone-JP/t/q2.t	DIFF	3	LOUD	NS:ns-lvalue-subs -- the number is stored through an lvalue method; the store dies there since s555j (#6979; until then it was lost); origin listed; in-xs-twin no; own-code yes
 cpanxb/Number-Phone-JP/t/united.t	DIFF	3	LOUD	NS:ns-lvalue-subs -- the number is stored through an lvalue method; the store dies there since s555j (#6979; until then it was lost); origin listed; in-xs-twin no; own-code yes
 cpanxb/Number-Phone-JP/t/use-pager-and-m2m.t	DIFF	3	LOUD	NS:ns-lvalue-subs -- the number is stored through an lvalue method; the store dies there since s555j (#6979; until then it was lost); origin listed; in-xs-twin no; own-code yes
-cpanxb/Object-Boolean/t/02-test-yesno.t	DIFF	2	LOUD	#7440 -- Class::Data::Inheritable calls the glob its accessor maker returns; origin new; in-xs-twin no; own-code yes
-cpanxb/Object-Boolean/t/03-other.t	DIFF	2	LOUD	#7440 -- Class::Data::Inheritable calls the glob its accessor maker returns; origin new; in-xs-twin no; own-code yes
 cpanxb/PHP-Include/t/000.load.t	DIFF	2	LOUD	NS:ns-source-filters -- Filter::Simple; origin listed; in-xs-twin no; own-code yes
 cpanxb/PHP-Include/t/005.doublequotes.t	DIFF	2	LOUD	NS:ns-source-filters -- Filter::Simple; origin listed; in-xs-twin no; own-code yes
 cpanxb/PHP-Include/t/006.singlequotes.t	DIFF	2	LOUD	NS:ns-source-filters -- Filter::Simple; origin listed; in-xs-twin no; own-code yes
@@ -83,7 +80,6 @@ cpanxb/PHP-Include/t/015.deepstructure.t	DIFF	2	LOUD	NS:ns-source-filters -- Fil
 cpanxb/Rope/t/44-each.t	DIFF	2	LOUD	#7443 -- goto &each in a class with its own each; origin new; in-xs-twin no; own-code yes
 cpanxb/Rope/t/61-handles-hash-extended.t	DIFF	3	LOUD	#7443 -- goto &each in a class with its own each; origin new; in-xs-twin no; own-code yes
 cpanxb/Template-Extract/t/1-basic.t	DIFF	4	LOUD	NS:ns-regex-code-blocks -- the extraction is a pattern of code blocks built at run time (stripped without a word); origin listed; in-xs-twin no; own-code yes
-cpanxb/Tie-ConfigFile/t/Tie-ConfigFile.t	DIFF	11	LOUD	#7446 -- File::AtomicWrite calls sync on its handle; origin new; in-xs-twin no; own-code yes
 cpanxb/WWW-PGXN/t/search.t	DIFF	5	LOUD	NS:ns-unicode-semantics -- utf8::is_utf8 answers 1 for a byte string, so URI encodes its query twice (#1389); origin listed; in-xs-twin no; own-code yes
 cpanxb/WebService-Async-CustomerIO/t/rate_limiter.t	DIFF	1	MODULE-MISSING	NS:ns-xs -- core Devel::Peek is XS; origin listed; in-xs-twin no; own-code yes
 cpanxb/WebService-Slack-IncomingWebHook/t/post.t	DIFF	1	LOUD	#5778 -- HTTP::Server::PSGI (Plack) imports alarm from Time::HiRes; origin open-key; in-xs-twin no; own-code yes
