@@ -69,3 +69,18 @@ Started 2026-12-24 from `session-start.md` and `s553/resume-after-stop.md`.  Mai
   output differs from the no-input run** -- nobody picks an input per program; "the challenge's own example"
   (s550's wording) is not automatable without reading each program.  Thresholds fixed in the brief: 93 % or more
   = the fixes carry, 86 % or less = each draw pays again.  Half B stays reserved for the exit.
+
+## s553e's CPAN-D rows LANDED (`694a631bb`, fast-forward; its worktree archived)
+
+- **CPAN-D 56 of 94 distributions, files 257 of 372** (was 50 / 242): the whole run on -160 (`1e5cc943`,
+  v2-21400); the history row is in, the calendar's `sample-cpand` row dates itself from it.  CLAUDE.md "Test
+  Status" carries the number (docs/STATUS.md has no CPAN-D line).  NOT measured on -161 / -162.
+- Rows: Future-Mojo `promisify.t` out (#6485), Fondation `04-priority.t` out (#6630: identical three times),
+  Test-CheckDeps `10-basics.t` back in (#4886; lost in -160's rebase), Mooish-Base `base.t` stays #6710 (its own
+  reproducer still dies on a first run, runs 2 and 3 equal perl).  Two files ran into the 60 s limit in the whole
+  run only (Fondation `01-load.t`, String-Sections `000-report-versions-tiny.t`: modules built for the first time
+  inside that minute); no cause row.
+- **#6724 CLOSED** (no row keyed on it).  **NOT closed, CLOSE-WITH-ROWS:** #6624 (5 rows) #6623 (3) #6621 (4)
+  #6627 (1) #6485 (4) still key rows of `baselines/cpanx-causes.tsv`: they wait for the round's CPAN-X run.
+- ALSO LAUNCHED: **s554d** (the two fresh draws of the script kinds, a new worktree) and **s554p** (the parser
+  review's measuring half, read-only, no slot; report in `~/pcl-agent-scratch/s554/parser-inv/REPORT.md`).
