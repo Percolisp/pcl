@@ -72,7 +72,7 @@ the start: records tip `f922cae28`, code MAIN-READY-166 `91ea2e504`, generation 
 | s555g compiler fixes (#7401 #7403 #7444 #7412) | `agent-a22d923e9baf18768` | 7540-7559 | launched 00:46; v2-22200 |
 | s555h test layer (#7441 #7445) | `agent-ae9d33b45dfaf3f4a` | 7560-7569 | launched 00:46; v2-22300 reserved |
 | s555n audit of `docs/not-supported.md` | `agent-a0d87a5adcaaec146` | 7570-7599 | launched 00:46 (records only) |
-| s555j the regression #7191; #6979 #271 #6710 | `agent-acdb1d3a4c1d093ad` | 7600-7619 | launched 00:58; v2-22400 |
+| s555j the regression #7191; #6979 #271 #6710 | `agent-acdb1d3a4c1d093ad` | 7600-7619 | launched 00:48; v2-22400 |
 
 The reviewing session's own IDs: 7460-7479.  NOT LAUNCHED: **s553q** (tip bench + one-hour soak; IDs 7480-7489):
 after the round's samples and, if s554f reaches MERGE-READY in time, on the tip that holds it.  The task sweep's
@@ -177,9 +177,9 @@ second half: at ROUND-READY.
   its own children).  `task-sweep`'s second half waits for the round's baselines.  s553q after -167.
 - ID ranges taken: 7460-7479 mine, 7480-7489 s553q, 7520-7599 the four above.
 
-## 00:58: a fifth launch and two widenings
+## 00:48: a fifth launch and two widenings
 
-- **s555j** (brief `82f...` = the commit "the brief s555j"): #7191 (ordinary loud, a REGRESSION since -163 found by the
+- **s555j** (its brief is the commit "the brief s555j"): #7191 (ordinary loud, a REGRESSION since -163 found by the
   round: `List::MoreUtils::part {...} @list` dropped), #6979 (silent, 3 distributions: `$o->lvalue_method = 5` lost;
   member = the listed die + a MEASUREMENT of assigning through), #271 (`pipe my ($r, $w)`, 2 + 2 distributions; a
   `QUESTION:` if still behind #153), #6710 (silent on the build run: an import runs twice).
