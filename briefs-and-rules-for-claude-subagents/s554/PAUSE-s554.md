@@ -216,3 +216,25 @@ Started 2026-12-24 from `session-start.md` and `s553/resume-after-stop.md`.  Mai
   `causes-list-items.tsv` is s553r's to take out (both told).
 - s553h: #7260 and #7265 are MEMBERS (fixed, with rows); told to rebase onto s553i's `67666158c` before its gate /
   sweep / samples; asked for #7265's read-path cost + why not the writer, and #7260's breaking-case probes.
+
+## s554d MERGED (the fresh draws; `01999d308`, a MERGE commit: its history rows cite its own shas)
+
+- **PWC-FED 285 of 298 (95.6 %)** on -162's code; **119 of 125 (95.2 %)** on the programs `pwcin` does not hold:
+  over the 93 % written before the run -- KIND 2 CARRIES.  13 differing: #2955 5, `ns-given-when` 4, one each
+  `ns-regex-recursion`, `ns-xs`, `ns-cfor-init-my-hash`, #7320.  No fixed key came back.
+- **PWC-Z 1 of 1: NOT READABLE** (18 scripts of the kind in half A, perl admits one).  RULED (DECIDED s554): the
+  calendar row is closed all the same, no calendar row for PWC-Z, the next kind-1 fresh draw needs a new source
+  -> THE NEXT METHOD REVIEW (~s556).
+- **Two new ORDINARY silent wrongs, both probed by me perl vs main:** #7320 (`@a = (0 .. @a)` answers `0`; only a
+  bare array as the bound of a range assigned to itself -- `$#a`, `scalar(@a)`, `(1, @a)`, another target are
+  right) and #2955 (Dumper: `"123"`, split fields, `"-3"` print bare; perl's XS Dumper quotes strings).  BOTH
+  SENT TO s554v AS MEMBERS 2 AND 3 (separable commits; #2955's bar = everyday + Rosetta before -> after, the
+  breaking case = every expectation of a bare number from Dumper).  **Count: 7 ordinary + 159 rare.**
+- My merge checks: `tools/t/rosetta-corpus.t`, `tools/t/everyday-smoke.t`, verdict-register, calendar,
+  no-hardcoded-paths, license-tag, size guard: PASS.  The branch's own full gate: 383 / 13,294 PASS on -162
+  (+14 rows over 13,280): **main's gate should read 13,320 at the next merge gate** (not measured on merged main).
+- **THE RUNNER CHANGED** (`tools/everyday-smoke.pl`: `--as`, `NAME.args`, strata in the flat layout): one control
+  run on merged main, everyday + Rosetta, not recorded -> `~/pcl-agent-scratch/s554/review/runner-check.log`
+  (expected: 116 / 627, buckets 0).  READ IT BEFORE -164.
+- Calendar: `fresh-draw-input`, `fresh-draw-scripts` done; `sample-pwcfed` added (with the round).  17 due.
+  #6881 closed.  CLAUDE.md: PWC-FED in "Test Status", `pwcfed` in the Quick Reference line.
