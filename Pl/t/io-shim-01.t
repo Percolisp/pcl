@@ -30,7 +30,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 29;
+plan tests => 30;
 
 sub run_cl {
     my ($code) = @_;
@@ -380,5 +380,19 @@ t mem => sub { open my $m, '<', \"abc\ndef\n" or die; <$m>; ($m->tell, $m->seek(
 t closed => sub { open my $c, '<', $f0; close $c; ($c->tell, $c->seek(0, 0) ? 1 : 0) };
 { package TH; sub TIEHANDLE { bless {}, shift } sub TELL { "T-tell" } sub SEEK { "T-seek @_[1,2]" } }
 t tied => sub { tie *TFH, 'TH'; ((\*TFH)->tell, (\*TFH)->seek(4, 1), TFH->tell) };
+unlink $f0;
+PL
+
+# IO::Handle::sync is fsync(2) (#7446, s555f): it croaked "no fsync", so
+# File::AtomicWrite wrote no file.  The errno where it fails is perl's.
+perl_vs_cl('#7446 $fh->sync: a file, File::Temp, a read handle, a directory; EINVAL for /dev/null, a pipe, a closed handle; EBADF in memory', <<'PL');
+use strict; no warnings; use IO::Handle; use File::Temp; my $f0 = "/tmp/pcl-io-shim-sync-$$";
+sub t { my ($n, $c) = @_; my $r = eval { $c->() }; my $en = defined $r ? "" : " errno=" . (0 + $!); print "$n: ", ($@ ? "DIED" : $r // 'undef'), $@ ? "" : $en, "\n" }
+open my $f, '>', $f0 or die; print $f "xyz"; t file => sub { $f->sync }; close $f; print "size ", -s $f0, "\n";
+t temp => sub { my $t = File::Temp->new; print $t "x"; $t->sync };
+t read => sub { open my $r, '<', $f0 or die; $r->sync }; t dir => sub { open my $d, '<', '/tmp' or die; $d->sync };
+t null => sub { open my $n, '>', '/dev/null' or die; $n->sync }; t pipe => sub { pipe(my $r, my $w) or die; $w->sync };
+t closed => sub { open my $c, '<', $f0 or die; close $c; $c->sync }; t mem => sub { open my $m, '>', \my $b or die; $m->sync };
+t bare => sub { open FH, '>', $f0 or die; FH->sync }; t usage => sub { $f->sync(1) };
 unlink $f0;
 PL

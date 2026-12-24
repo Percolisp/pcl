@@ -29472,6 +29472,28 @@ would consume, so it dies naming the stream (rule 12)."
   "Perl fcntl — bareword filehandle is auto-quoted, like fileno's."
   `(%p-fcntl-impl (%p-fh-arg ,fh) ,func ,arg))
 
+(defun %p-builtin-fsync (fh)
+  "builtin::fsync, the primitive of IO::Handle::sync (IO.xs's io_sync, #7446):
+   what the handle FH still holds is written, then fsync(2) on its descriptor.
+   \"0 but true\", or undef with $!: EINVAL for a handle that is not open (IO.xs
+   sets it), EBADF for one with no descriptor, else fsync's own (EINVAL for a
+   pipe, a socket or /dev/null)."
+  (let* ((stream (%p-live-stream fh))
+         (fd (and stream (%p-fd-of-stream stream))))
+    (flet ((fail (errno) (%p-set-errno errno) *p-undef*))
+      (cond
+        ((null stream) (fail sb-posix:einval))
+        ((null fd) (fail sb-posix:ebadf))
+        (t
+         (handler-case
+             (progn
+               (when (output-stream-p stream) (%p-finish-held stream))
+               (%p-blocking (:restart) (sb-posix:fsync fd))
+               "0 but true")
+           (sb-posix:syscall-error (e) (fail (sb-posix:syscall-errno e)))
+           ;; the flush was refused (a full disk): perl's flush says so by $!
+           (stream-error (c) (fail (or (%p-condition-errno c) sb-posix:eio)))))))))
+
 (defun %p-poll (timeout &rest args)
   "builtin::poll, IO::Poll's _poll (IO.xs; s552d): poll(2) over ARGS =
    (FD EVENTS FD EVENTS ...), waiting TIMEOUT milliseconds (negative: no
@@ -40646,6 +40668,8 @@ would consume, so it dies naming the stream (rule 12)."
                   (sb-posix:syscall-error (e)
                     (%p-set-errno (sb-posix:syscall-errno e))
                     *p-undef*))))))
+    ;; IO::Handle::sync's primitive (#7446): fsync(2) on FH's descriptor.
+    (def "FSYNC" #'%p-builtin-fsync)
     ;; IO::Poll's XS half (IO.xs; s552d): poll(2) itself and the event bits
     ;; SBCL grovels.  lib/IO.pm owns the rest.
     (def "POLL" #'%p-poll)

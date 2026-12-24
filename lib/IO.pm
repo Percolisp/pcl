@@ -24,8 +24,7 @@ package IO;
 # (the C-level subs), not a reimplementation of the module.
 #
 # Anything that cannot be expressed without the C layer croaks by name rather
-# than returning a plausible value (CLAUDE.md rule 12) — a handle that reports
-# "synced" without syncing is worse than one that says it cannot sync.
+# than returning a plausible value (CLAUDE.md rule 12).
 
 use strict;
 use warnings;
@@ -148,15 +147,17 @@ sub blocking {
 # nothing to untaint: 0 is perl's success value.
 sub untaint { 0 }
 
+# IO.xs's io_sync: fsync(2) on the handle's descriptor (#7446).  "0 but true",
+# or undef with $!.  What the handle still holds is written first; perl leaves
+# it in its buffer (docs/not-supported.md ns-sync-flushes).
+sub sync {
+    @_ == 1 or Carp::croak('usage: $io->sync()');
+    return builtin::fsync($_[0]);
+}
+
 #--------------------------------------------------------------------------#
 # Not expressible without the C layer — these croak rather than lie
 #--------------------------------------------------------------------------#
-
-sub sync {
-    # fsync(2).  PCL has no fsync, and a handle that claims durability it did
-    # not provide is the worst possible answer.
-    Carp::croak('IO::Handle::sync is not implemented under PCL (no fsync)');
-}
 
 sub ungetc {
     Carp::croak('IO::Handle::ungetc is not implemented under PCL');
