@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "FOUND s553h (2026-12-24, claude-opus-5-6): the next cause of cpand Mojolicious-Plugin-Fondation t/06-controllers.t and t/error-pages.t behind #6849 (Mojo's own debug.html.ep says `app->mode`; the template is an eval'd closure in package Mojo::Template::Sandbox::..., called from Mojo::Template).  Pre-existing on 3dc2941c0.\n\n    package Expo; sub new { bless {} } sub mode { \"mode\" }\n    sub import { my $c = caller; no strict 'refs'; *{\"${c}::app\"} = sub { Expo->new } }\n    package UseIt; use Expo; sub m1 { app->mode }          # in their own files\n    package main; print UseIt::m1();                       # perl: mode    PCL: Can't locate object method \"mode\" via package \"app\"\n\nThe same for `my $f = eval 'package Sc; sub { app->mode }'; $f->()` called from main.  Called from INSIDE package Sc it is right, and `app()->mode` is right everywhere.\n\nLABEL: loud (ordinary)\nCAUSE (read, and confirmed by the caller's-package probe): gen_methodcall_form's last arm emits `(p-resolve-invocant \"app\")`, and p-resolve-invocant looks the sub up in the run-time *package*, which is the package of whoever is running, not of the site.\nDESIGN: perl decides when it COMPILES the site, which is what `p-class-invocant NAME SUB` (#3397, #3369) already does for a name the unit knows as a package: once per site, at its load, against the site's own package.  So the last arm can take that form (the string of a class nobody defined costs one constant test instead of a FIND-SYMBOL per call, so it should be faster as well).  Check first: the boundary snapshot (`class_invocants`) grows by every such name; the filehandle arm below it (`Count::DATA->getline`) keeps p-resolve-invocant; clform-01, parser2-01 and perf-levers-16 pin the present text; EVERY emission with an unknown class name moves, so it needs the whole table of bars.\nProbe files: scratch s553h p/ap3.pl (7 lines; PCL wrong on 5).\n",
+   "found_by" : "s553h (CPAN-D acceptance run)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "a module that imports a helper and says `app->mode` in a sub called from another package; two programs of CPAN-D",
+   "id" : "7267",
+   "mechanism" : "method-resolution",
+   "mechanism_reason" : "class or call for a bareword before ->",
+   "priority" : "medium",
+   "status" : "pending",
+   "subject" : "LOUD: `app->mode` where `app` is a sub installed or imported at run time is a CLASS when the enclosing sub is called from another package: \"Can't locate object method \"mode\" via package \"app\"\"",
+   "triage" : "in",
+   "triage_reason" : "core language, stops the program"
+}

@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "FOUND s553h (2026-12-24, claude-opus-5-6): the next cause of cpanrb Attribute-Cached/t/01_cacheset.t once #7243, #6974 and #7101 are in (Attribute::Cached names its wrapper so, and the test reads the name back through caller(2)).  Pre-existing on 8499c9ba1.\n\n    sub who { (caller(1))[3] }\n    my $s = sub { local *__ANON__ = \"Cached(n)\"; who() };         # perl: main::Cached(n)\n    my $t = sub { local *__ANON__ = \"named\"; (caller(0))[3] };    # perl: main::named     PCL: main::__ANON__\n\nLABEL: silent wrong.  Seen in ONE program of the samples (rare until a second); the idiom is the usual way to name a closure for Carp without Sub::Name / Sub::Util.\nMECHANISM: perl's caller reads the NAME of the sub's glob, and an anonymous sub's glob is the package's *__ANON__; PCL's name comes from the lambda (`p-anon-sub`).\n",
+   "found_by" : "s553h (CPAN-R2 acceptance run)",
+   "frequency" : "rare",
+   "frequency_reason" : "one program of the samples names a closure so",
+   "id" : "7266",
+   "mechanism" : "location-caller-warnings",
+   "mechanism_reason" : "the name caller gives an anonymous sub",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "SILENT: `local *__ANON__ = \"name\"` inside an anonymous sub does not name it for `caller`: (caller N)[3] stays \"main::__ANON__\" (perl: \"main::name\")",
+   "triage" : "in",
+   "triage_reason" : "core language, a wrong value from caller"
+}

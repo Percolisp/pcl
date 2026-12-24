@@ -254,3 +254,30 @@ Started 2026-12-24 from `session-start.md` and `s553/resume-after-stop.md`.  Mai
   floor line is unchanged.
 - s554v so far: members 1-3 committed with rows; `Pl/t` Dumper files 30 of 30 pass with no expectation edited;
   IO-Compress `000prereq.t` 18 failing rows -> 5, `cz-14gzopen.t` runs whole; board leg running.
+
+## s553h TRAIN-READY `a2ff4a410` (v2-21900, on TIP-s553i `90788ae2e`) -- waits for s553i (-164), then -165
+
+- Bars (tested sha `cf2931551` over `67666158c`; code identical to the tip): gate 383 / 13,345 PASS; **sweep TOTAL
+  18,847, 0 new**, failing rows = s553i's own sweep; everyday 116, Rosetta 627, PWC-IN 236, PWC-A 456 + 4 first-run
+  timeouts (warm: all four equal perl -- MY MERGE GATE MAY SEE THEM on a cold cache: run the sample warm before
+  reading it); corpus-diff 2 of 111 (the parent load moved), emission-ab 62 of 62 same, ir-conform 337 / 0,
+  gate-set 638 files nothing moved, drop census base = tree, companion nine one-files base = tree (at the queue's
+  front on my word; s553r withdrew its exclusive waiter and re-queues by a look-first script).
+- Sample rows: 17 left (cpanrb 2, cpanx 8, cpand 7), 8 re-keyed (#7266, #7264 x3, #984, #7267 x2, #7268).  By the
+  cause tables: CPAN-R2 +1, CPAN-X +2, CPAN-D +4 distributions -- NO whole run taken (the numbers move at the
+  next recorded run, not at the merge).
+- Cost flag #7265: none measurable (the two readers' last, cold arm).
+- **MY REVIEW PROBES (perl -> main -> tree; `scratchpad/h/h1..h5.pl`):** #7265 with a boxed slot (base `1,3` /
+  `9=U,k=z`, tree = perl), #7260 eight shapes (base wrong on five, tree = perl), #6977 four method-name operands
+  (base DROPS the statement, tree = perl), #6972's phase order (tree = perl).  My #7243 / #7014 probes did not
+  reach the bug (base = perl): the agent's own tables are the evidence there.
+- **FOUND BY THE PROBE, PRE-EXISTING: #7307** -- `use base 'Par'` / `use parent 'Par'` call `Par->import()`; perl
+  never does.  Rare (needs a parent whose import acts on no arguments); filed, in no batch.
+- Its new tasks: **#7267 ORDINARY, LOUD** (`app->mode` with an imported `app` read as a class when the sub is called
+  from another package: Mojolicious::Lite; design in the task; NOT in a batch -- it moves the emission of every
+  unknown class name), #7266 #7268 #7261-#7264 rare.  Four companion baseline rows read FIXED on base and tree
+  (op/method.t x3, comp/use.t #59): the round's.
+- s553i: its companion `--all --quick` (the harness changed: #6860) is running since 05:17; sweep and gate done on
+  `67666158c`; transplanted to `90788ae2e`.  Not yet TRAIN-READY.
+- THE QUEUE: an exclusive waiter stops EVERY bounded leg from starting (not only "passes" them).  The round now
+  looks first (no s553h / s553i leg, no waiting ticket, 25 minutes at most) before each exclusive leg.

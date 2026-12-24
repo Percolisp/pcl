@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "FILED s554 (2026-12-24, the reviewing session), a review probe of s553h; PRE-EXISTING: main MAIN-READY-163 and s553h`s tree a2ff4a410 answer the same.\n\n  # m/Par.pm:  package Par; sub new { bless {}, shift } sub import { push @main::log, \"Par::import\" } 1;\n  use lib q(m); our @log; package K; use base q(Par); package main; print scalar(@log), \"\\n\";\n\n  perl 0      PCL 1          (`use parent q(Par)`: perl 0, PCL 1; `use parent -norequire, q(Par)`: 0 / 0)\n\nPerl`s base.pm and parent.pm `require` the file and push the name on @ISA; neither calls `->import` on the parent.  PCL loads the parent as a `use` would (the call to import follows the load).  s553h`s #6972 moved WHERE the parent is loaded (to the statement`s own place); the import call was there before and after.\n\nWHAT OBSERVES IT: a parent whose `import` does something when called with no arguments (Test::Builder::Module records the caller and exports; a class that installs subs into its caller on a bare `use`).  Exporter::import with no arguments called on the parent itself exports nothing, which is why the common `use base q(Exporter)` shows no difference.\n\nNOT RUN: a corpus count of parents with an `import` (the cheap measurement: grep the board`s and the samples` distributions for `use (base|parent)` lines whose named class defines `sub import`).  The fix is at the one place the parent load is emitted for base / parent (rule 11: s553h`s use-base-phase rows in Pl/t/use-base-phase-01.t name it).",
+   "found_by" : "s554 review probe (the reviewing session, on s553h)",
+   "frequency" : "rare",
+   "frequency_reason" : "needs a parent class whose import has an effect when called with no arguments; not counted in a corpus yet",
+   "id" : "7307",
+   "mechanism" : "static-import-facts",
+   "mechanism_reason" : "what a use line does at its place: the import call PCL adds",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: `use base q(Par)` and `use parent q(Par)` CALL `Par->import()`; perl never calls the parent`s import (base.pm / parent.pm only require it and push @ISA)",
+   "triage" : "in",
+   "triage_reason" : "core pragmas base / parent, plain Perl"
+}
