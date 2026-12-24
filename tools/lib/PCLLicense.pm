@@ -61,6 +61,7 @@ our %EXCLUDE_TREES = (
 # Named exclusions => reason.  Every one must EXIST (the gate checks) so an
 # exclusion cannot outlive the file it excuses.
 our %EXCLUDE = (
+  'lib/Data/Dumper.pm'      => 'perl core Data/Dumper.pm with its XS half added in Perl (see its header); perl\'s notice, same terms',
   'lib/IO/Handle.pm'        => 'perl core IO/Handle.pm with two subs changed (see its header); perl\'s notice, same terms',
   'lib/Math/BigInt/Calc.pm' => 'CPAN Math::BigInt::Calc 2.003002 carried verbatim; its authors\' notice, same terms',
 );

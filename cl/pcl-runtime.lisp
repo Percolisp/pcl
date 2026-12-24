@@ -40200,6 +40200,13 @@ would consume, so it dies naming the stream (rule 12)."
     ;; whether it is held as an INTEGER (perl's IOK) rather than a float (NOK)
     ;; -- the representation fact lib/B.pm's FLAGS reads (#3281).
     (def "CREATED_AS_INTEGER" (lambda (x) (p-bool (integerp (unbox x)))))
+    ;; PCL's own: a STRING this box has been read as a NUMBER from since its
+    ;; last store (the `nv-ok' cache, perl's pIOK / pNOK; #2955, the XS half
+    ;; of lib/Data/Dumper.pm).  A dualvar is not one.  False says NOT KNOWN: a
+    ;; raw string -- an element, an unboxed `my' -- records no such use.
+    (def "USED_AS_NUMBER" (lambda (x)
+                            (p-bool (and (p-box-p x) (stringp (p-box-value x))
+                                         (eq (p-box-nv-ok x) t)))))
     (def "CREATED_AS_STRING" (lambda (x) (let ((v (unbox x)))
                                            (p-bool (and (stringp v)
                                                         (not (eq v +p-yes+))

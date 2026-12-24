@@ -197,4 +197,30 @@ P
     like($out, qr/^after: still running/m, 'every die was trappable');
 }
 
+# Data::Dumper's XS half in lib/Data/Dumper.pm (#2955, s554v): Dumper.xs asks
+# whether a value IS a string, where the pure-Perl half PCL used to run decided
+# by a regex, so a digit string (split, captures, @ARGV, a hash key) printed
+# bare and an integer of ten characters printed quoted.  A string PCL KNOWS was
+# used as a number since prints bare, as in perl.  A raw string used as a number
+# (an element that no loop aliased) is a known wrong answer, #7370: no row
+# here pins it.  Useperl = 1 keeps the pure-Perl rule.
+compare_lines(<<'P', 'Data::Dumper');
+use Data::Dumper; $Data::Dumper::Indent = 0; $Data::Dumper::Terse = 1; $Data::Dumper::Sortkeys = 1;
+our $used = "42"; my $t = $used + 1; our $plain = "42"; $t = "$plain" . length $plain;
+my @f = split /,/, "10,20"; my %h = (a => "7", b => 7, 5 => "-3", -3 => -3);
+row('string literal', Dumper("123"), Dumper(["0", "-3", "07", "1.5", "x", "9999999999", "12345678901"]));
+row('split fields', Dumper(\@f), Dumper(@f));
+row('capture', Dumper(["a5b6" =~ /(\d)/g]), Dumper([sort keys %h]));
+row('number', Dumper(123), Dumper([0, -3, 1.5, 999999999, 1000000000, 9999999999, -999999999, -9999999999, 12345678901]));
+row('hash values, keys as before', Dumper(\%h), Dumper({ 1234567890 => 1 }));
+row('references', Dumper(\"3"), Dumper(\3), Dumper(\\"3"), Dumper(bless { n => "3", l => ["1", 1] }, 'O'));
+row('used as a number', Dumper($used), Dumper(\$used), Dumper($plain));
+{ my @n = @f; my $sum = 0; $sum += $_ for @n; row('summed by foreach', Dumper(\@n), Dumper($sum)); }
+row('names', Data::Dumper->new(["3", [3, "3"]], ['x', '*y'])->Terse(0)->Dump);
+{ local $Data::Dumper::Useqq = 1; row('Useqq', Dumper(["10", 10, "1234567890", 1234567890, 12345678901, "a\n"])); }
+{ local $Data::Dumper::Quotekeys = 0; row('Quotekeys 0', Dumper(\%h)); }
+{ local $Data::Dumper::Useperl = 1; row('Useperl', Dumper(["10", 10, "1234567890", 1234567890]), Dumper(\%h)); }
+row('Useperl method', Data::Dumper->new(["3"])->Useperl(1)->Dump, Data::Dumper->new(["3"])->Dump, $Data::Dumper::Useperl);
+P
+
 done_testing;
