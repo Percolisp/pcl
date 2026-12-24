@@ -281,3 +281,24 @@ Started 2026-12-24 from `session-start.md` and `s553/resume-after-stop.md`.  Mai
   `67666158c`; transplanted to `90788ae2e`.  Not yet TRAIN-READY.
 - THE QUEUE: an exclusive waiter stops EVERY bounded leg from starting (not only "passes" them).  The round now
   looks first (no s553h / s553i leg, no waiting ticket, 25 minutes at most) before each exclusive leg.
+
+## s554v TRAIN-READY `fee5bf763` (four members; on TIP-s553h `419ceb21a`; NO generation bump: the tree carries v2-21900)
+
+- Tip bars (END rc=0 07:31:38): **gate 383 / 13,376 PASS; sweep TOTAL 18,847 (+5), 0 new, 2 unstable (magic.t,
+  method.t), drops +0, GATE clean**; ir-conform 337 / 0 / 0; host-leak 31.
+- #6711: probes perl / base / tree in its report; the 93 IO-Compress board files 47 PASS / 30 PARTIAL / 2 FAIL /
+  14 SKIP, all 162 failing rows already in the board baseline (**the round's 192 NEW rows leave at this merge**;
+  five baseline rows did not appear -- `105oneshot-{deflate,gzip,rawdeflate,zip}.t` `*PLAN*`, `112utf8-zip.t` --
+  noted as heap / clock dependent: NOT edited, mine to judge at the merge).  A computed `$VERSION` in the
+  displaced copy: the die stays (listed).  **RUNNER CHANGE** (`tools/run-dist-t.pl`: the transpile gets the built
+  prerequisites on PERL5LIB as the oracle has them): `RUNNER-CHECK` -- of the board's 31 distributions ONLY
+  IO-Compress has a built prerequisite, the new line is a no-op for the other 30; the runner's own tests 57 PASS.
+- #7320: 22 probe lines = perl (base wrong on 11).
+- #2955: `lib/Data/Dumper.pm` = perl's own 2.189 file with the XS half in Perl (45 changed lines; not must-win);
+  `builtin::used_as_number` beside the existing `builtin::created_as_integer` (the B shim's precedent).  EVERYDAY
+  116 -> 116, ROSETTA 627 -> 627, **PWC-FED 285 -> 290, PWC-IN 236 -> 237, PWC-A 457 -> 460** (five first-run
+  TIMEOUTs re-run warm, counted as same).  **COST FLAG: Dumper about 5 % slower.**  Residue = #7370 (rare, open).
+- #7305: core + 6 files / 678 tests PASS under 2.6.11 and master; floor test 10 of 10.  No full gate there.
+- Rows edited by it: pwcfed-causes loses six, gains 03731 (#7370); pwcin-causes loses 00679 (a join with s553r).
+- AT ITS MERGE (-166): rebase `--onto` the merged main; close #6711 #7320 #2955 #7305 after the row check; the
+  cost flag; "Test Status" (ordinary count, the sample numbers only from a RECORDED run); delete the SBCL builds.
