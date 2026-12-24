@@ -1,3 +1,4 @@
+# s553r (2026-12-24, Opus 5.6, THE ROUND s553r on a73a4de95 = MAIN-READY-162 (code 8499c9ba1, v2-21550); EDITED BY HAND -- ~/pcl-agent-scratch/s553/round9/: the companion --all --quick and the full run (comp-quick*.log, comp-full*.log; the runner's serial re-run = parallel for every file below) and one-file runs on MR-148 -152 -155 -159 -161 (onefile/c1.log); 'merge not isolated' = between the two merges named, or -145..-162 when none is): comp/hints.t "tied hint hash is copied to inner scope" OUT (it passes); op/current_sub.t "__SUB__ is a bareword outside of use feature" IN (ns-current-sub: the refusal; s552c member 6, -152).  Not a --bless-rows.
 # s553e (2026-12-23, Opus 5.6, EDITED BY HAND -- one-file runs --jobs 1, base = the d2cdea92 extraction vs the s553e tree cb66523d, scratch/s553e/movers.log) -- ONE row OUT (not a --bless-rows): run/fresh_perl.t "package FOO;sub new {bless {FOO => BAR}};" = #6621 (a bareword before the file's `use strict` is its text).
 # perl-suite-expected-rows.tsv — the ROW baseline behind XDIFF (task #185).
 # GENERATED: `tools/run-perl-suite.pl --bless-rows` rewrites the files that run
@@ -111,7 +112,6 @@ comp/hints.t	$^H{foo} restored to 'a'
 comp/hints.t	%^H does not leak when autovivified in destructor
 comp/hints.t	setting ${^WARNING_BITS} to its own value has no effect
 comp/hints.t	tied empty hint hash is copied to inner scope
-comp/hints.t	tied hint hash is copied to inner scope
 io/defout.t	$-
 io/msg.t	*summary*
 io/sem.t	*summary*
@@ -770,6 +770,7 @@ op/crypt.t	crypt turns off utf8 on its target
 op/current_sub.t	& in grep block in sub with forw decl
 op/current_sub.t	& in sort block in sub with forw decl
 op/current_sub.t	*summary*
+op/current_sub.t	__SUB__ is a bareword outside of use feature
 op/current_sub.t	anonymous sub(){__SUB__} returns self ref
 op/current_sub.t	anonymous sub(){eval ""; __SUB__} returns self ref
 op/current_sub.t	in BEGIN block
