@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "FILED s553i (2026-12-24).  Same on s553g's 71f80d490 and on s553i.\n\n    eval 'sub g { UNIVERSAL::isa($_[0], \"K\") ? 1 : 0 } 1' or die;\n    { package TS; sub TIESCALAR { bless [$_[1]] } sub FETCH { $_[0][0] } }\n    my $o = bless {}, 'K'; tie my $t, 'TS', $o; print g($t), \"\\n\";      # perl 1   PCL 0\n    use Test::More; is($t, $o, 'tied');                              # perl ok  PCL not ok: got 'HASH(0x1)', expected 'K=HASH(0x1)'\n\n`ref`, `==`, `eq` and a method call on the same `$_[0]` are right.  The TAP half: test-to-scalar (cl/pcl-test.lisp) returns (unbox x) for a magic cell or a tie proxy; a raw hash table prints without its class, where box-set into a fresh box would find it.\n",
+   "found_by" : "s553i (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "a tied scalar that yields objects, handed to a function; known only from this probe",
+   "id" : "7244",
+   "mechanism" : "tie-dispatch",
+   "mechanism_reason" : "unbox of a tie proxy answers the raw referent and the blessed box around it is lost",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a TIED scalar whose FETCH returns an object -- `UNIVERSAL::isa($t, 'K')` is false on `$_[0]`, and Test::More's `is($t, $obj)` compares HASH(0x..) with K=HASH(0x..)",
+   "triage" : "in",
+   "triage_reason" : "tie is IN; the value of a read through a tied scalar is wrong"
+}
