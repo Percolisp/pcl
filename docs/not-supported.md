@@ -3111,8 +3111,25 @@ supported, both as direct assignment targets and as live references:
 
 Only user-defined `: lvalue` subs remain unsupported.
 
-The METHOD spelling (`$o->n = 5`, `$o->n += 1`) does not die as described below: the
-value is lost without a word (#6979, audit s555n).
+**What happens instead (since s555j, #6979): the store DIES, in every spelling
+and every door.**  A target that is a call -- `f() = V`, `$o->m = V`,
+`$o->$m = V`, `Class->m = V`, `$r->(...) = V` -- under `=`, `op=`, `++` / `--`,
+as an element of a list assignment, as an arm of a ternary target, or as the
+string of a `substr` / `pos` / `vec` window, ends the statement with
+
+    Can't modify non-lvalue subroutine call of &Pkg::m (PCL: a user :lvalue sub is not supported)
+
+when it is REACHED: the right side of `=` has run, the sub has not.  For a sub
+that is not `:lvalue` that is perl's own order and message.  (`f() = V` by name
+is refused at compile time, as before, and `local $o->m = V` is a dropped
+statement; both die at the same place.)  Until then the METHOD spelling lost the
+store without a word.  **Still silent (rare, task #7600):** `chop` / `chomp` /
+`undef` / `read` on a method call, and the loop variable of `foreach ($o->m)`.
+
+**How common (s555j, a count of bodies):** the modules of the six CPAN samples
+and of their dependency closures hold 37 distinct `:lvalue` bodies.  In 19 the
+last statement is a plain element or a plain variable (`$_[0]{rbuf}`,
+`$self->{$method}[0]`, `shift->{_prefix}`), in 3 a lexical TIED in the body.
 
 **What happens to the assignment (ruled s401, `docs/fable-answers-s400.md`
 §6.3; re-ruled `docs/fable-answers-s433.md` §A.1 and FLIPPED s435).**  perl
@@ -6781,6 +6798,12 @@ things stay different from perl:
   namespace::clean (s552c) on that one run also removes a function the module
   imports AFTER its `use namespace::clean`: a call to it as a METHOD (or a `can`)
   finds nothing on the first run and works on every later run (task #6690).
+  And an import that PUSHES to its caller's `@ISA` leaves the parent there twice
+  for that one run (s555j, #6710; Mojolicious-Plugin-Fondation, Mooish-Base):
+  method lookup is not changed by it, but `mro::get_linear_isa` under `use mro
+  'c3'` dies "Inconsistent hierarchy".  The cure -- run the module from its text
+  and build its fasl after the program, as the script itself does -- is measured
+  in #6710.
   Owner: #2702.
 * **A program that never ends in an ordinary way is never cached.**  The build
   runs only at an ordinary exit: the end of the program, `exit N`, or an

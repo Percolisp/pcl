@@ -2,6 +2,14 @@
 
 Append new entries at the top. One section per session.
 
+## Session s555j (Opus 5.6 agent, 2026-12-25) -- the regression #7191, the lvalue-method silence #6979, `pipe my (LIST)` #271; #6710 measured (generation v2-22400)
+- #7191: 0eb3f98ed stripped / dropped the over-import mark's record where a twin package installs the subs; the mark now travels with it.
+- #6979: `p-call-target` in the place position of every assigning form; found beside it: `local $o->m = V` set `$o` itself to V.
+- #271: `PExpr::_argument_run_ids`, both spellings of a call; `socketpair my (...)` turned out to be a perl compile error.
+- #6710: a second import is the listed compile-pass rule; text first / fasl after prototyped and costed, the ruling is the reviewing session's.
+- Measured for #930: 37 `:lvalue` bodies of the samples; the assign-through design is in the task.  Filed: #7600 #7601.
+
+
 ## Session s555h (Opus 5.6 agent, 2026-12-25) -- the test layer: a late Test::More, which package has its functions, Test/Builder.pm in %INC, undef in note / diag
 
 **#7441.**  Thirteen names the layer exports at LOAD were not in the runtime's eager export list (`subtest`, `eq_set`, `eq_hash`,

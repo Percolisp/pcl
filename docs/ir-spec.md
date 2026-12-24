@@ -6228,7 +6228,12 @@ var ⇒ plain lexical binding, no localization at all).
   package but has a prototype record for ONLY BY ITS LAST COMPONENT (another
   package's sub: `X::Y->m` where the used module X::Y has its own `use constant
   Y`, s552i, task #6707) is asked the same way, never read as a call
-  (`Environment::prototype_is_by_last_name`).
+  (`Environment::prototype_is_by_last_name`).  A sub that a module only
+  OVER-IMPORTS keeps that mark (`over_import`) through every merge of prototype
+  records, and a marked record never displaces an unmarked one (s555j, #7191):
+  it still parses a qualified block-form call (`List::MoreUtils::part { … } @l`,
+  whose subs a twin package installs at run time) and it is still no sub of the
+  package that a class-name test may read (#6850).
 
   ```lisp
   ;; package Lib::Thing; sub go { Lib::Thing->hi }  -- with sub Lib::Thing
@@ -8974,6 +8979,27 @@ The prototype does not give the class (`glob` `(_;)` is a list operator,
 Example: `my @t = (gmtime 0 + 86400)` assigns `(p-gmtime (p-+ 0 86400))` --
 nine elements, as in perl -- and `my @c = (chomp $s, 2)` assigns `(vector
 (p-chomp $s) 2)`.
+
+**A `my (LIST)` that is the WHOLE run of a builtin list operator is its argument
+list** (s555j, task #271; `my` `our` `state` `local`): `pipe my ($r, $w)` is
+`(p-pipe $r $w)`, with parentheses or without, as `pipe(($r, $w))` is in perl.
+Beside another argument it is ONE operand (`push @a, my ($x, $y)` keeps its
+`(vector $x $y)`), an assignment to it is one operand, and a named unary or a
+declared sub never spreads it.  One place: `Pl::PExpr::_argument_run_ids`, where
+both spellings of a call hand in their run.
+
+### 10-callee. An assignment whose TARGET IS A CALL (normative, s555j, task #6979)
+
+PCL has no user `:lvalue` subs (`docs/not-supported.md` ns-lvalue-subs), so a call
+is never a place.  A target the compiler can refuse by name (`f() = V`, `$r->() =
+V`) is refused at compile time.  Every other one lowers to `(p-call-target KIND
+TARGET [METHOD])` in the PLACE position of the assigning form -- `=`, `op=`,
+`++` / `--`, a list assignment's element, a ternary target's arm, the string of a
+`substr` / `pos` / `vec` window -- and evaluating it dies "Can't modify
+non-lvalue subroutine call of &Pkg::name" without calling the sub.  `p-setf`
+evaluates the VALUE first and the place second, which is perl's order.  One
+resolver says whether a target is a call (`Pl::ExprToCL::_call_target_kind`).
+Example: `$o->m = f()` runs f, then dies; m does not run.
 
 ### 10-listop. A list operator's FIRST OPERAND: the indirect-object slot, map's EXPR, split's defaults, the fat comma (normative, s543x, tasks #5510 #5504 #5513 #5515)
 

@@ -11,6 +11,17 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s555j (2026-12-25, Opus agent) -- the regression #7191 and two loud / silent causes of the samples (#6979 #271); #6710 measured; generation v2-22400
+
+- **The `over_import` mark travels WITH the prototype through every merge** (#7191, a regression of #6850): the record still parses a qualified block-form call, and is still no sub of the package; a marked record never displaces an unmarked one -> ir-spec, beside `prototype_is_by_last_name`.
+- **An assignment whose TARGET IS A CALL dies when it is reached, in every door** (#6979; `p-call-target`, one resolver `ExprToCL::_call_target_kind`): the right side has run, the sub has not, as perl does for a sub that is not `:lvalue` -> ir-spec 10-callee, ns-lvalue-subs.  Left silent: #7600.
+- **`local $o->m = V` never localizes `$o`**: it is a dropped statement that dies (#6979) -> the same.
+- **A `my (LIST)` that is the WHOLE run of a builtin list operator is its argument list** (#271: `pipe my ($r, $w)`); beside another argument it is one operand -> ir-spec 10-class.
+- **#6710 (a module's import twice on its building run) IS #2702's compile-pass rule**; the cure (text first, fasl after) is prototyped and costed in the task, NOT in the tree -> ns-first-run.
+- **Ruled (the reviewing session, s555): #6710`s candidate is NOT built in a fix batch.**  It changes when every module`s fasl is made (first-run cost +0 to +37 % measured); its own batch, `first-run-from-text-design-s510.md` and `caching.md` read first, the owner sees the cost before it starts -> #6710.
+- **Assign-through for `:lvalue` subs is designed, not built**: a place twin per sub, asked by `p-call-target` -> #930.
+
+
 ## s555h (2026-12-25, Opus agent) -- the test layer: #7441 #7445 #7011 #6696; no emission change, no generation
 
 - **The TAP layer leaves :pcl through ONE door, `%tap-export`** (never a bare `export` in cl/pcl-test.lisp): a package that already owns a symbol of the name keeps it (shadowed), and only an import INTO the package re-points it; the names are deliberately NOT all exported from the start (#7441) -> docs/test-infrastructure.md "Which package has a TAP function".
