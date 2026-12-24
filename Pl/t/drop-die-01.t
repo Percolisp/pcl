@@ -60,7 +60,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 14;
+plan tests => 15;
 
 sub write_pl {
     my ($code) = @_;
@@ -135,6 +135,16 @@ ok(defined $ann_site && length $ann_site, 'the transpile-time announcement still
     or diag("stderr was: $err");
 is($die_site, $ann_site,
    'the announcement and the emitted die name the SAME statement (one _drop_site builder)');
+
+# 5b ── #6979 (s555j): `local $o->m = V` -- a call -- localized $o ITSELF, to V,
+# for the rest of the block, without a word.  It is refused like `local f() = V`.
+my ($cl_local) = transpile_dropping(<<'PL');
+package A; sub m { $_[0]{a} } package main;
+our $o = bless { a => 1 }, "A";
+{ my $ok = eval { local $o->m = 5; print "ran\n"; 1 }; print $ok ? "lived" : "died", " ", ref $o, "\n"; }
+{ local $o->{a} = 7; print $o->m, "\n"; } print $o->m, "\n";
+PL
+is(run_cl($cl_local), "died A\n7\n1\n", '#6979: `local` of a method call dies and leaves its object alone; of an element it works');
 
 # 6 ── the inverse: no drop, no die, no PARSE ERROR anywhere in the emission.
 my ($cl_clean, $err_clean) = transpile_dropping(<<'PL');

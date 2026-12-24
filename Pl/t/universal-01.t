@@ -55,7 +55,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" if !-x $pl2cl;
 plan skip_all => "sbcl not found"  if !`which sbcl 2>/dev/null`;
 
-plan tests => 32;
+plan tests => 34;
 
 sub write_pl {
     my ($code) = @_;
@@ -560,6 +560,44 @@ my $z = new X::Z(4); print ref $z, $z->{v}, " ", X::Z->can_t, " ", X::p(), "\n";
 PL
     is(run_cl($prog), run_perl($prog),
        '#7191: a qualified block-form call of a sub the module installs from a twin package at run time (perl oracle)');
+}
+
+{
+    # #6979 (s555j): an assignment whose TARGET IS A CALL.  The value came
+    # back as the place and the store was lost without a word, in every door
+    # but `f() = V` / `$r->() = V`.  It dies when it is REACHED, as perl does for
+    # a sub that is not `:lvalue`: the right side of `=` ran, the sub did not.
+    # `local $o->m = V` localized $o itself.  FAILS on -166.
+    my $prog = <<'PL';
+package Base; sub nolv { print "[ran]"; $_[0]{a} } sub AUTOLOAD { print "[auto]"; 1 } sub DESTROY {}
+package Acc; our @ISA = "Base"; sub new { bless { a => 1 }, shift } sub up { my $s = shift; $s->SUPER::nolv = 2 }
+package main; my $o = Acc->new; my $m = "nolv"; my $cr = \&Base::nolv; my $x = 1;
+sub rhs { print "[rhs]"; 5 } sub f { print "[ran]"; 1 }
+sub t { my ($n, $c) = @_; print "$n: "; my $r = eval { ref $c ? $c->() : eval($c) // die $@; 1 }; print $r ? "ok" : "died: " . ($@ =~ /^(.*?(?:&[\w:]+|value))/)[0], " a=$o->{a} x=$x\n" }
+t('=',       sub { $o->nolv = rhs() });       t('()=',  sub { $o->nolv(1) = rhs() });
+t('dynamic', sub { $o->$m = rhs() });         t('code', sub { $o->$cr = rhs() });
+t('class',   sub { Acc->nolv = rhs() });      t('SUPER', sub { $o->up });
+t('+=',      sub { $o->nolv += rhs() });      t('.=',   sub { $o->nolv .= rhs() });
+t('||=',     sub { $o->nolv ||= rhs() });     t('//=',  sub { $o->nolv //= rhs() });
+t('post++',  sub { $o->nolv++ });             t('pre--', sub { --$o->nolv });
+t('list',    sub { ($o->nolv, $x) = (rhs(), 4) }); t('(one)', sub { ($o->nolv) = rhs() });
+t('ternary', sub { ($x ? $o->nolv : $x) = 12 });   t('AUTOLOAD', sub { $o->zork = rhs() });
+t('undef',   sub { my $u; $u->zork = rhs() });
+t('coderef', sub { $cr->($o) += 4 });         t('f()++', 'f()++; 1');  t('f() +=', 'f() += 1; 1');
+t('(f(),)',  '(f(), $x) = (3, 4); 1');
+t('not reached', sub { $o->nolv = 5 if $o->{none} });
+t('elements', sub { sub self { $_[0] } self($o)->{q} = 1; main->can('self')->($o)->{q}++; ($o->{r}, undef) = (7, 8); print "$o->{q}$o->{r} " });
+PL
+    my $strip = sub { my $s = shift; $s =~ s/ \(PCL: [^)]*\)//g; $s };
+    is($strip->(run_cl($prog)), run_perl($prog),
+       '#6979: assigning to a call dies where perl does, in every door: = op= ++ list ternary (perl oracle)');
+    is(run_cl(<<'PL'), "died a=1 | died x=10 | died 1 A\n", '#6979: a :lvalue method (ns-lvalue-subs): the store dies in `=`, `++` and a substr window');
+package A; my $x = 10; sub alpha :lvalue { $_[0]{a} } sub lx :lvalue { $x }
+package main; my $o = bless { a => 1 }, "A"; my $re = qr/^Can't modify non-lvalue subroutine call of &A::/;
+print eval { $o->alpha = 5; 1 } ? "ok" : $@ =~ $re ? "died" : $@, " a=$o->{a} | ";
+print eval { A->lx++; 1 } ? "ok" : $@ =~ $re ? "died" : $@, " x=", A->lx, " | ";
+print eval { substr($o->alpha, 0, 1) = "Q"; 1 } ? "ok" : $@ =~ $re ? "died" : $@, " $o->{a} ", ref $o, "\n";
+PL
 }
 
 {

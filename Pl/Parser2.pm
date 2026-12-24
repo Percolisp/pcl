@@ -17649,6 +17649,11 @@ sub _local_plan_items {
       } elsif ($r eq 'PPI::Token::Operator' && $t->content eq '=') {
         $init_idx = $i;
         last;
+      } elsif ($r eq 'PPI::Token::Operator' && $t->content eq '->'
+               && !grep { ref($_) eq 'PPI::Token::Operator' } @$parts[0 .. $i - 1]) {
+        # `local $o->m = V`: a call (an element chain is the `elem` plan's).
+        # Reading on localized $o ITSELF, to V (#6979).
+        die "PCL: Can't modify non-lvalue subroutine call in local\n";
       }
     }
     1;

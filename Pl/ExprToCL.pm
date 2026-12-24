@@ -714,6 +714,9 @@ sub gen_node_form {
   my $node_id = shift;
 
   my $node = $self->expr_o->get_a_node($node_id);
+  # The target of an assignment that is a CALL (_with_call_targets, #6979)
+  return $self->_call_target_form($node_id)
+    if $self->{_call_targets} && $self->{_call_targets}{$node_id};
   if ($self->expr_o->is_internal_node_type($node)) {
     my $type = $node->{type};
     my $kids = $self->expr_o->get_node_children($node_id);
@@ -1836,6 +1839,15 @@ sub gen_binary_op_form {
   my ($self, $op, $kids, $node_id) = @_;
 
   my $cl_op = $self->cl_op_name($op);
+  return $self->_with_call_targets($kids->[0], sub { $self->_gen_binary_op_form_1($op, $kids, $node_id) })
+    if Pl::PExpr::TokenUtils::is_assign_op($op);
+  return $self->_gen_binary_op_form_1($op, $kids, $node_id);
+}
+
+sub _gen_binary_op_form_1 {
+  my ($self, $op, $kids, $node_id) = @_;
+
+  my $cl_op = $self->cl_op_name($op);
 
   # '..'/'...' — range in list context, flip-flop in scalar context.
   if (($op eq '..' || $op eq '...') && defined $node_id) {
@@ -2102,28 +2114,12 @@ sub gen_binary_op_form {
     # Assigning to a sub/code-ref CALL is a compile error (no lvalue subs); the
     # built-in magic lvalues substr/pos/vec ARE allowed.  AST-level, verbatim
     # from gen_binary_op so eval-string probes see the same failure.
+    # A METHOD call is refused when the assignment is REACHED instead: its
+    # place form dies (_call_target_form, #6979).
     if (defined $node_id) {
-      my $lnode = $self->expr_o->get_a_node($kids->[0]);
-      my $bad_lvalue = 0;
-      if ($self->expr_o->is_internal_node_type($lnode)
-          && ($lnode->{type} eq 'funcall' || $lnode->{type} eq 'ref_funcall')) {
-        # foo() = x  /  $cref->() = x
-        $bad_lvalue = 1;
-        if ($lnode->{type} eq 'funcall') {
-          my $fkids = $self->expr_o->get_node_children($kids->[0]);
-          if ($fkids && @$fkids) {
-            my $fn = $self->expr_o->get_a_node($fkids->[0]);
-            my $nm = (ref($fn) && $fn->can('content')) ? $fn->content : '';
-            $bad_lvalue = 0 if $nm =~ /^(?:CORE::)?(?:substr|pos|vec)$/;
-          }
-        }
-      } elsif (ref($lnode) && $lnode->can('content')
-               && $lnode->content =~ /^&/) {
-        # &sub = x  (ampersand call as an lvalue; a leaf Symbol token).
-        $bad_lvalue = 1;
-      }
+      my $kind = $self->_call_target_kind($kids->[0]) // '';
       die "PCL: Can't modify non-lvalue subroutine call in assignment\n"
-        if $bad_lvalue;
+        if $kind eq 'sub' || $kind eq 'code';
     }
     # A TERNARY as the target selects the PLACE (#6973): p-setf stores through
     # the chosen arm's own form.  Its arms decide the assignment's kind, as in
@@ -2250,6 +2246,93 @@ sub gen_binary_op_form {
   }
 
   return [$cl_op, $left, $right];
+}
+
+# IS THE TARGET OF AN ASSIGNMENT A CALL?  The one answer every door asks
+# (#6979): `method` ($o->m, $o->$m, Class->m), `code` ($r->(...)), `sub`
+# (f(...), &f), or undef -- the magic lvalues substr / pos / vec included.
+sub _call_target_kind {
+  my ($self, $id) = @_;
+  my $n = $self->expr_o->get_a_node($id);
+  return ref($n) && $n->can('content') && $n->content =~ /^&/ ? 'sub' : undef
+    if !$self->expr_o->is_internal_node_type($n);
+  return 'method' if $n->{type} eq 'methodcall';
+  return 'code'   if $n->{type} eq 'ref_funcall';
+  return undef    if $n->{type} ne 'funcall';
+  my $k  = $self->expr_o->get_node_children($id) || [];
+  my $fn = @$k ? $self->expr_o->get_a_node($k->[0]) : undef;
+  my $nm = (ref($fn) && $fn->can('content')) ? $fn->content : '';
+  return $nm =~ /^(?:CORE::)?(?:substr|pos|vec)$/ ? undef : 'sub';
+}
+
+# THE DOORS (#6979): `=`, `OP=`, `++` / `--`, an element of a list assignment
+# and a ternary's arm.  GEN runs with every CALL that TARGET-ID is made of
+# marked; a marked node is emitted as the place that DIES when the assignment
+# is reached (_call_target_form; ns-lvalue-subs), where its VALUE used to be
+# the place and the store was lost without a word.  (`local` refuses in
+# _local_plan_items; `f() = V` / `$r->() = V` keep their compile-time refusal
+# in the `=` arm below.)
+sub _with_call_targets {
+  my ($self, $target_id, $gen) = @_;
+  my %mark;
+  $self->_collect_call_targets($target_id, \%mark);
+  return $gen->() if !%mark;
+  local $self->{_call_targets} = { %{ $self->{_call_targets} || {} }, %mark };
+  return $gen->();
+}
+
+sub _collect_call_targets {
+  my ($self, $id, $mark) = @_;
+  my $kind = $self->_call_target_kind($id);
+  if (defined $kind) {
+    return if $kind eq 'sub' && !$self->_user_call_target_name($id);
+    $mark->{$id} = $kind;
+    return;
+  }
+  my $n = $self->expr_o->get_a_node($id);
+  return if !$self->expr_o->is_internal_node_type($n);
+  my $k = $self->expr_o->get_node_children($id) || [];
+  my @in = $n->{type} eq 'ternary' ? @$k[1 .. $#$k]
+         : $n->{type} eq 'tree_val' || $n->{type} eq 'progn' ? @$k
+         : $n->{type} eq 'funcall' ? $k->[1] // ()   # the window of substr / pos / vec
+         : ();
+  $self->_collect_call_targets($_, $mark) for @in;
+}
+
+# The qualified name of the USER sub the call at ID names, or undef: a builtin
+# word of a target list (`(undef, $x) = ...`) is not a user's sub.
+sub _user_call_target_name {
+  my ($self, $id) = @_;
+  my $n = $self->expr_o->get_a_node($id);
+  $n = $self->expr_o->get_a_node(($self->expr_o->get_node_children($id) || [])->[0])
+    if $self->expr_o->is_internal_node_type($n);
+  my $nm = (ref($n) && $n->can('content')) ? $n->content : '';
+  my $amp = $nm =~ s/^&//;
+  return undef if $nm !~ /\A(?:::)?[^\W\d]\w*(?:(?:::|')\w+)*\z/ || $nm =~ /^(?:CORE::|__pcl_)/
+               || (!$amp && exists $self->expr_o->known_no_of_params->{$nm});
+  $nm =~ s/'/::/g;
+  return "main$nm" if $nm =~ /^::/;
+  return $nm if $nm =~ /::/;
+  return (($self->environment && $self->environment->current_package) // 'main') . "::$nm";
+}
+
+sub _is_call_target {
+  my ($self, $id) = @_;
+  return defined $self->{_call_target_id} && $self->{_call_target_id} == $id;
+}
+
+sub _call_target_form {
+  my ($self, $id) = @_;
+  my $kind = $self->{_call_targets}{$id};
+  local $self->{_call_targets} = { %{ $self->{_call_targets} } };
+  delete $self->{_call_targets}{$id};        # its own parts are ordinary reads
+  return ['p-call-target', ':sub', '"' . $self->_user_call_target_name($id) . '"']
+    if $kind eq 'sub';
+  my $kids = $self->expr_o->get_node_children($id);
+  my $node = $self->expr_o->get_a_node($id);
+  local $self->{_call_target_id} = $id;     # the emitter answers the place form
+  return $kind eq 'method' ? $self->gen_methodcall_form($node, $id, $kids)
+                           : $self->gen_ref_funcall_form($node, $id, $kids);
 }
 
 # Generate CL name for an OPERATOR
@@ -4617,6 +4700,9 @@ sub gen_methodcall_form {
     $method_text = $self->gen_node($kids->[1]);
   }
 
+  return ['p-call-target', ':method', $obj, $method_form // "\"$method_text\""]
+    if $self->_is_call_target($node_id);
+
   # --- arguments ---
   # Method args alias through @_ like any user-sub call (defelem, #131; an
   # element assignment, #4622): _user_arg_lvalue_context.
@@ -4670,6 +4756,7 @@ sub gen_ref_funcall_form {
   my $ref = $self->_is_paren_scalar_base($kids->[0])
             ? $self->_gen_scalar_deref_base_form($kids->[0])
             : $self->gen_node_form($kids->[0]);
+  return ['p-call-target', ':code', $ref] if $self->_is_call_target($node_id);
   # A coderef call is always user code — element args alias through @_
   # (defelem, #131; an element assignment, #4622), same as the named-user-sub
   # tail in gen_funcall_form: _user_arg_lvalue_context.
@@ -4872,7 +4959,7 @@ sub gen_prefix_op_form {
     # emitter exactly.
     my $saved_lvalue = $self->lvalue_context;
     $self->lvalue_context(1);
-    my $operand = $self->gen_node_form($kids->[1]);
+    my $operand = $self->_with_call_targets($kids->[1], sub { $self->gen_node_form($kids->[1]) });
     $self->lvalue_context($saved_lvalue);
     my $head = (ref($operand) eq 'ARRAY' && !ref($operand->[0]))
              ? $operand->[0] : '';
@@ -5014,7 +5101,8 @@ sub gen_postfix_op_form {
   my $needs_lvalue = ($op eq '++' || $op eq '--');
   my $saved_lvalue = $self->lvalue_context;
   $self->lvalue_context(1) if $needs_lvalue;
-  my $operand = $self->gen_node_form($kids->[0]);
+  my $gen     = sub { $self->gen_node_form($kids->[0]) };
+  my $operand = $needs_lvalue ? $self->_with_call_targets($kids->[0], $gen) : $gen->();
   $self->lvalue_context($saved_lvalue);
 
   # $#array++ / $#array-- : setter shape returning the OLD length — the

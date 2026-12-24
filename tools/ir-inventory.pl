@@ -306,7 +306,7 @@ my %FAMILY;
   'pack' => [qw(p-pack p-unpack)],
   'extension' => [qw(p-load-extension)],
   'capture-io' => [qw(p-high-capture p-capture-write p-capture-fh)],
-  'call' => [qw(p-funcall-ref p-amp-spread)],
+  'call' => [qw(p-funcall-ref p-amp-spread p-call-target)],
   'oo' => [qw(p-get-class p-method-call p-resolve-invocant p-class-invocant
               p-class-invocant-snapshot p-super-call
               perl-pkg-to-clos-class %pcl-super-indirect)],

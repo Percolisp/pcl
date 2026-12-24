@@ -318,7 +318,7 @@
    #:p-local-deref-scalar #:p-local-deref-array #:p-local-deref-hash
    #:p-copy-array #:p-copy-hash
    #:p-pack #:p-unpack #:p-load-extension #:p-high-capture
-   #:p-capture-write #:p-capture-fh
+   #:p-capture-write #:p-capture-fh #:p-call-target
    #:p-grep #:p-map #:p-sort #:p-sort-get-fn #:p-sort-named #:p-reverse
    ;; the classic-sort fast path (task #996 A5) — emitted, so exported
    #:%p-sort-classic
@@ -13638,6 +13638,10 @@ per element."
        (let ((val (gensym "VAL")))
          `(let ((,val ,value))
             (p-if ,test (p-setf ,then ,val) (p-setf ,else ,val))))))
+    ;; a CALL as the target (#6979): the value first, as perl does, then the
+    ;; place form, which dies
+    ((and (listp place) (eq (car place) 'p-call-target))
+     `(progn ,value ,place))
     ;; `$#a = N' as an element of a list assignment or a ternary's arm
     ((and (listp place) (eq (car place) 'p-array-last-index))
      `(p-set-array-length ,(cadr place) ,value))
@@ -49621,6 +49625,40 @@ would consume, so it dies naming the stream (rule 12)."
         (let ((v (aref caps i)))
           (if (p-box-p v) (p-box-value v) v))
         *p-undef*)))
+
+(defun p-call-target (kind target &optional method)
+  "The PLACE form of an assignment whose target is a CALL -- `$o->m = V',
+   `f() += 1', `$r->()++', `($o->m, $x) = LIST' (#6979).  Perl stores through
+   an `:lvalue' sub and dies for any other; PCL has no user `:lvalue' subs
+   (ns-lvalue-subs), so the store would be lost: it DIES when the assignment is
+   reached, naming the sub as perl's message does and without calling it, as
+   perl does not call a non-lvalue sub.  KIND is :method (TARGET the invocant,
+   METHOD its name or a code reference), :code (TARGET a code reference) or
+   :sub (TARGET the qualified name)."
+  (flet ((code-name (fn)
+           (or (gethash fn %pcl-sub-names)
+               (let ((home (%p-anon-sub-package fn)))
+                 (and home (concatenate 'string home "::__ANON__")))
+               "main::__ANON__")))
+    (let ((name
+            (ecase kind
+              (:sub target)
+              (:code (let ((fn (unbox target)))
+                       (if (functionp fn) (code-name fn) "main::__ANON__")))
+              (:method
+               (let ((m (unbox method)))
+                 (when (p-box-p m) (setf m (p-box-value m)))
+                 (if (functionp m)
+                     (code-name m)
+                     (let* ((class (%pcl-invocant-class target))
+                            (fn (and class (or (p-can target m)
+                                               (p-can target "AUTOLOAD")))))
+                       ;; no such method, or no object: the call's own error
+                       (unless fn (p-method-call target method))
+                       (or (gethash fn %pcl-sub-names)
+                           (format nil "~A::~A" class (to-string m))))))))))
+      (p-die (format nil "Can't modify non-lvalue subroutine call of &~A (PCL: a user :lvalue sub is not supported)"
+                     name)))))
 
 (defun p-capture-write (value)
   "perl makes every CAPTURE VARIABLE read-only, so a WRITE to one is a
