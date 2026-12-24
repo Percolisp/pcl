@@ -7957,6 +7957,15 @@ sub f { 1 } package B; sub g { 2 } A::f() + B::g() }` is 3, and a `do FILE`
 of `{ package D1; sub f {} package D2; sub g {} }` defines `D1::f` and
 `D2::g`.
 
+**The method-name operand, and `not` (normative, s553h, #6977 #6999 #7260).**
+After `->` a method name is a word or a SCALAR operand: `$m`, `$$m` (any
+number of `$`), `${ EXPR }`; all lower to `(p-method-call OBJ NAME-FORM
+ARGS...)`, a trailing `(LIST)` being the arguments.  `not` is loose, but it
+opens a term wherever a term may start, a ternary's ELSE arm included, and
+its operand ends with that arm: `C ? A : not B` is `(p-if C A (p-not B))`.
+`not` directly followed by a parenthesised list is a CALL, so a term:
+`not(0) + 5` is `(p-+ (p-not 0) 5)`.
+
 **`package main;` lowered in place is a package like any other (normative,
 s553h, #7243).**  A unit starts in ITS package -- a file and a `do FILE` in
 main, a string eval in its CALLER's -- and is read there; after a
