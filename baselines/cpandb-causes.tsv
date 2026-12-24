@@ -6,4 +6,136 @@
 # NO row.  THE NUMBER counts distributions: one differing file makes its distribution differ.
 #
 # No text of a distribution enters this file: names, verdicts, line numbers and causes in our own words.
+# Taken from THE ONE RUN (s555d, 2026-12-24, 707b3f7e8 = the code of MAIN-READY-166, v2-21900): 131 files differ, 130 rows here.
+# No row: Text-Nunjucks 10-nodes, a TIMEOUT in the run and identical to perl alone.  The tag [origin; class] opens each note: open-key / fixed-key / listed / new / harness.
 # area/Name/t/file	verdict	first-diff-line	class	cause (docs/failure-cause-classes.md "The grammar")
+cpandb/Archive-Any-Lite/t/40_symlinks.t	DIFF	4	LOUD	NS:ns-begin-installed-parse -- [listed; loud] constants imported through a tag that BEGIN code builds are read as calls (the detector announces it); an unbound Lisp variable, untidy
+cpandb/Beam-Emitter/t/leak.t	DIFF	1	NOTICE	NS:ns-xs -- [listed; silent] Test::LeakTrace is XS, so the file skips itself where perl runs it
+cpandb/Beam-Emitter/t/listeners.t	DIFF	1	LOUD	#5101 -- [open-key; loud] an import reached by `use` sees file `-` in `caller`, so Test::Lib does not find t/lib
+cpandb/CPAN-Changes-Group-Dependencies-Stats/t/attach.t	DIFF	1	LOUD	#7011 -- [open-key; loud] with Test::More loaded a Moo class cannot have an attribute named note
+cpandb/CPAN-Changes-Group-Dependencies-Stats/t/basic.t	DIFF	2	LOUD	#7011 -- [open-key; loud] with Test::More loaded a Moo class cannot have an attribute named note
+cpandb/CPAN-Changes-Group-Dependencies-Stats/t/complex.t	DIFF	2	LOUD	#7011 -- [open-key; loud] with Test::More loaded a Moo class cannot have an attribute named note
+cpandb/Cn-Util/t/00-load.t	DIFF	1	LOUD	#7440 -- [new; loud] `*name = eval "sub {...}" or die`: the value of a glob assignment is an empty string, so Devel::Confess dies at load
+cpandb/Cn-Util/t/dir.t	DIFF	1	LOUD	#7440 -- [new; loud] `*name = eval "sub {...}" or die`: the value of a glob assignment is an empty string, so Devel::Confess dies at load
+cpandb/Cn-Util/t/execute.t	DIFF	1	LOUD	#7440 -- [new; loud] `*name = eval "sub {...}" or die`: the value of a glob assignment is an empty string, so Devel::Confess dies at load
+cpandb/Cn-Util/t/file2string.t	DIFF	1	LOUD	#7440 -- [new; loud] `*name = eval "sub {...}" or die`: the value of a glob assignment is an empty string, so Devel::Confess dies at load
+cpandb/Cn-Util/t/format_commas.t	DIFF	1	LOUD	#7440 -- [new; loud] `*name = eval "sub {...}" or die`: the value of a glob assignment is an empty string, so Devel::Confess dies at load
+cpandb/Cn-Util/t/json.t	DIFF	1	LOUD	#7440 -- [new; loud] `*name = eval "sub {...}" or die`: the value of a glob assignment is an empty string, so Devel::Confess dies at load
+cpandb/Cn-Util/t/structure.t	DIFF	1	LOUD	#7440 -- [new; loud] `*name = eval "sub {...}" or die`: the value of a glob assignment is an empty string, so Devel::Confess dies at load
+cpandb/Config-Registry/t/inheritance.t	DIFF	1	LOUD	#7423 -- [new; loud] a module's `warnings->import` calls the sub `warnings` that Test2::V0 exported into main
+cpandb/Config-Registry/t/merge.t	DIFF	1	LOUD	#7423 -- [new; loud] a module's `warnings->import` calls the sub `warnings` that Test2::V0 exported into main
+cpandb/Crypt-Passphrase-PBKDF2/t/basic.t	DIFF	1	LOUD	#7429 -- [new; loud] Crypt::SysRandom is refused: a handle opened in an `elsif` condition and used by a named sub of the arm
+cpandb/Data-ObjectStore/t/cache.t	DIFF	10	LOUD	NS:ns-dirhandle-snapshot -- [listed; loud] rewinddir does not show a file made after opendir, so the store miscounts its records
+cpandb/Data-Pack/t/01_misc.t	DIFF	2	LOUD	#6696 -- [open-key; loud] Test::Differences does not find Test/Builder.pm in %INC and writes no row
+cpandb/Data-Pack/t/02_hash_overlay.t	DIFF	2	LOUD	#6696 -- [open-key; loud] Test::Differences does not find Test/Builder.pm in %INC and writes no row
+cpandb/Data-Password-Filter/t/01-new.t	DIFF	2	NOT-SUPPORTED	NS:ns-b -- [listed; tidy] B::Deparse
+cpandb/Data-Resolver/t/10-resolver-asset.t	DIFF	15	LOUD	NS:ns-escaping-filehandle -- [listed; loud] a file written through a dropped handle is read back empty (read in the source, not probed)
+cpandb/Data-Resolver/t/30-resolver-fromdir-class.t	DIFF	9	LOUD	#7422 -- [new; loud] is_deeply without parentheses and a brace group that starts with map: the hash is flattened
+cpandb/Data-Scan/t/printer.t	DIFF	2	MODULE-MISSING	NS:ns-b -- [listed; loud] B::Deparse
+cpandb/Directory-Scratch/t/00-load.t	DIFF	2	LOUD	#7425 -- [new; loud] the module is refused: a parenthesised file lexical, a named sub that reads it, and a string eval
+cpandb/Distribution-Cooker/t/run.t	DIFF	2	MODULE-MISSING	#7442 -- [new; loud] `use parent ( $class )` with a variable leaves @ISA empty
+cpandb/File-ContentStore/t/fail.t	DIFF	1	LOUD	#7431 -- [new; loud] `use Type::Library 0.008 -base` under strict calls base as a sub, so Types::Path::Tiny does not load
+cpandb/File-Set-Writer/t/03_print.t	DIFF	1	LOUD	NS:ns-destroy-gc -- [listed; silent] the writer flushes its queue in DESTROY, at undef in perl
+cpandb/Games-Dice/t/basic.t	DIFF	2	LOUD	NS:ns-begin-installed-parse -- [listed; silent] a module's import installs rand and srand over the built-ins (the detector announces it)
+cpandb/Games-Maze-SVG/t/00-load.t	DIFF	2	EXHAUSTED	#6642 -- [open-key; loud] the generated Moo constructor of 13 type-checked attributes exhausts the heap in the compile, at the module's `around new`
+cpandb/Games-Maze-SVG/t/01ctor-default.t	DIFF	2	EXHAUSTED	#6642 -- [open-key; loud] the generated Moo constructor of 13 type-checked attributes exhausts the heap in the compile, at the module's `around new`
+cpandb/Games-Maze-SVG/t/02ctor-bad.t	DIFF	2	EXHAUSTED	#6642 -- [open-key; loud] the generated Moo constructor of 13 type-checked attributes exhausts the heap in the compile, at the module's `around new`
+cpandb/Games-Maze-SVG/t/03ctor-rect.t	DIFF	2	EXHAUSTED	#6642 -- [open-key; loud] the generated Moo constructor of 13 type-checked attributes exhausts the heap in the compile, at the module's `around new`
+cpandb/Games-Maze-SVG/t/04ctor-hex.t	DIFF	2	EXHAUSTED	#6642 -- [open-key; loud] the generated Moo constructor of 13 type-checked attributes exhausts the heap in the compile, at the module's `around new`
+cpandb/Games-Maze-SVG/t/05ctor-recthex.t	DIFF	2	EXHAUSTED	#6642 -- [open-key; loud] the generated Moo constructor of 13 type-checked attributes exhausts the heap in the compile, at the module's `around new`
+cpandb/Games-Maze-SVG/t/06rect-wallform.t	DIFF	2	EXHAUSTED	#6642 -- [open-key; loud] the generated Moo constructor of 13 type-checked attributes exhausts the heap in the compile, at the module's `around new`
+cpandb/Games-Maze-SVG/t/08interactive.t	DIFF	2	EXHAUSTED	#6642 -- [open-key; loud] the generated Moo constructor of 13 type-checked attributes exhausts the heap in the compile, at the module's `around new`
+cpandb/Games-Maze-SVG/t/09xform_rect.t	DIFF	2	EXHAUSTED	#6642 -- [open-key; loud] the generated Moo constructor of 13 type-checked attributes exhausts the heap in the compile, at the module's `around new`
+cpandb/Games-Maze-SVG/t/10xform_recthex.t	DIFF	2	EXHAUSTED	#6642 -- [open-key; loud] the generated Moo constructor of 13 type-checked attributes exhausts the heap in the compile, at the module's `around new`
+cpandb/Games-Maze-SVG/t/11xform_hexagon.t	DIFF	2	EXHAUSTED	#6642 -- [open-key; loud] the generated Moo constructor of 13 type-checked attributes exhausts the heap in the compile, at the module's `around new`
+cpandb/Games-Maze-SVG/t/12make_board.t	DIFF	2	EXHAUSTED	#6642 -- [open-key; loud] the generated Moo constructor of 13 type-checked attributes exhausts the heap in the compile, at the module's `around new`
+cpandb/Games-Maze-SVG/t/13rect_convert.t	DIFF	2	EXHAUSTED	#6642 -- [open-key; loud] the generated Moo constructor of 13 type-checked attributes exhausts the heap in the compile, at the module's `around new`
+cpandb/Games-Maze-SVG/t/14recthex_convert.t	DIFF	2	EXHAUSTED	#6642 -- [open-key; loud] the generated Moo constructor of 13 type-checked attributes exhausts the heap in the compile, at the module's `around new`
+cpandb/Games-Maze-SVG/t/15hex_convert.t	DIFF	2	EXHAUSTED	#6642 -- [open-key; loud] the generated Moo constructor of 13 type-checked attributes exhausts the heap in the compile, at the module's `around new`
+cpandb/Games-Maze-SVG/t/22dimensions.t	DIFF	2	EXHAUSTED	#6642 -- [open-key; loud] the generated Moo constructor of 13 type-checked attributes exhausts the heap in the compile, at the module's `around new`
+cpandb/Games-Maze-SVG/t/23recthex-wallform.t	DIFF	2	EXHAUSTED	#6642 -- [open-key; loud] the generated Moo constructor of 13 type-checked attributes exhausts the heap in the compile, at the module's `around new`
+cpandb/Games-Maze-SVG/t/24hex-wallform.t	DIFF	2	EXHAUSTED	#6642 -- [open-key; loud] the generated Moo constructor of 13 type-checked attributes exhausts the heap in the compile, at the module's `around new`
+cpandb/Games-Maze-SVG/t/25build_script_rect.t	DIFF	2	EXHAUSTED	#6642 -- [open-key; loud] the generated Moo constructor of 13 type-checked attributes exhausts the heap in the compile, at the module's `around new`
+cpandb/Games-Maze-SVG/t/26build_script_recthex.t	DIFF	2	EXHAUSTED	#6642 -- [open-key; loud] the generated Moo constructor of 13 type-checked attributes exhausts the heap in the compile, at the module's `around new`
+cpandb/HTTP-Headers-Fancy/t/decode.t	DIFF	3	LOUD	#7422 -- [new; loud] is_deeply without parentheses and a brace group that starts with a call: the hash is flattened
+cpandb/HTTP-Headers-Fancy/t/decode_hash.t	DIFF	2	LOUD	#7422 -- [new; loud] is_deeply without parentheses and a brace group that starts with a call: the hash is flattened
+cpandb/HTTP-Headers-Fancy/t/encode.t	DIFF	3	LOUD	#7422 -- [new; loud] is_deeply without parentheses and a brace group that starts with a call: the hash is flattened
+cpandb/HTTP-Headers-Fancy/t/encode_hash.t	DIFF	2	LOUD	#7422 -- [new; loud] is_deeply without parentheses and a brace group that starts with a call: the hash is flattened
+cpandb/HTTP-Headers-Fancy/t/split.t	DIFF	5	LOUD	#7422 -- [new; loud] is_deeply without parentheses and a brace group that starts with a call: the hash is flattened
+cpandb/HTTP-Headers-Fancy/t/split_field_hash.t	DIFF	2	LOUD	#7422 -- [new; loud] is_deeply without parentheses and a brace group that starts with a call: the hash is flattened
+cpandb/IO-Socket-Timeout/t/io_unix.t	DIFF	2	LOUD	#7427 -- [new; loud] IO::Socket::UNIX->new returns undef
+cpandb/IO-Socket-Timeout/t/timeout.t	DIFF	9	LOUD	NS:ns-perlio-layers -- [listed; silent] a :via layer
+cpandb/IO-Socket-Timeout/t/timeout_setsockopt.t	DIFF	2	LOUD	#7434 -- [new; loud] core Socket has no SO_RCVTIMEO
+cpandb/JSON-Streaming-Reader/t/00-use.t	DIFF	2	LOUD	#7428 -- [new; loud] IO::Scalar does not load: `PRELOAD IO::WrapTie::Master qw(...)` calls the class name as a sub
+cpandb/JSON-Streaming-Reader/t/01-basics.t	DIFF	2	LOUD	#7428 -- [new; loud] IO::Scalar does not load: `PRELOAD IO::WrapTie::Master qw(...)` calls the class name as a sub
+cpandb/JSON-Streaming-Reader/t/02-errors.t	DIFF	2	LOUD	#7428 -- [new; loud] IO::Scalar does not load: `PRELOAD IO::WrapTie::Master qw(...)` calls the class name as a sub
+cpandb/JSON-Streaming-Reader/t/03-callbackapi.t	DIFF	2	LOUD	#7428 -- [new; loud] IO::Scalar does not load: `PRELOAD IO::WrapTie::Master qw(...)` calls the class name as a sub
+cpandb/JSON-Streaming-Reader/t/04-eventapi.t	DIFF	2	LOUD	#7428 -- [new; loud] IO::Scalar does not load: `PRELOAD IO::WrapTie::Master qw(...)` calls the class name as a sub
+cpandb/JSON-Streaming-Reader/t/05-slurp.t	DIFF	1	LOUD	#7428 -- [new; loud] IO::Scalar does not load: `PRELOAD IO::WrapTie::Master qw(...)` calls the class name as a sub
+cpandb/JSON-Streaming-Reader/t/06-underrun.t	DIFF	2	LOUD	#7428 -- [new; loud] IO::Scalar does not load: `PRELOAD IO::WrapTie::Master qw(...)` calls the class name as a sub
+cpandb/Lingua-Abbreviate-Hierarchy/t/basic.t	DIFF	4	LOUD	#6696 -- [open-key; loud] Test::Differences does not find Test/Builder.pm in %INC and writes no row
+cpandb/Lingua-Abbreviate-Hierarchy/t/expand.t	DIFF	2	LOUD	#6696 -- [open-key; loud] Test::Differences does not find Test/Builder.pm in %INC and writes no row
+cpandb/Lock-Socket/t/Lock-Socket-Functions.t	DIFF	14	LOUD	NS:ns-destroy-gc -- [listed; silent] the lock is a socket closed at the object's last reference
+cpandb/Lock-Socket/t/Lock-Socket.t	DIFF	16	LOUD	NS:ns-destroy-gc -- [listed; silent] the lock is a socket closed at the object's last reference
+cpandb/Mojolicious-Plugin-CSRFDefender/t/01-default.t	TIMEOUT	-	TIMEOUT	#7421 -- [new; loud] String::Random repeats a reference with x and gets its text; the request handler dies and the client waits for ever (TIMEOUT alone too)
+cpandb/Mojolicious-Plugin-CSRFDefender/t/02-multiple-forms.t	TIMEOUT	-	TIMEOUT	#7421 -- [new; loud] String::Random repeats a reference with x and gets its text; the request handler dies and the client waits for ever (TIMEOUT alone too)
+cpandb/Mojolicious-Plugin-CSRFDefender/t/03-custom.t	TIMEOUT	-	TIMEOUT	#7421 -- [new; loud] String::Random repeats a reference with x and gets its text; the request handler dies and the client waits for ever (TIMEOUT alone too)
+cpandb/Mojolicious-Plugin-CSRFDefender/t/04-custom-template.t	TIMEOUT	-	TIMEOUT	#7421 -- [new; loud] String::Random repeats a reference with x and gets its text; the request handler dies and the client waits for ever (TIMEOUT alone too)
+cpandb/Mojolicious-Plugin-CSRFDefender/t/05-onetime.t	TIMEOUT	-	TIMEOUT	#7421 -- [new; loud] String::Random repeats a reference with x and gets its text; the request handler dies and the client waits for ever (TIMEOUT alone too)
+cpandb/Mojolicious-Plugin-Toto/t/02-custom-urls.t	DIFF	1	LOUD	#7430 -- [new; loud] the module is refused: a my whose initialiser reads the outer variable, with an `or do {...}` tail
+cpandb/MooX-PluginRoles/t/10-moo-constructor-wrapping.t	DIFF	1	LOUD	NS:ns-builtin-override -- [listed; silent] Hook::LexWrap installs CORE::GLOBAL::caller to hide its wrapper's frame (without the wrap the file's program is right)
+cpandb/Net-ACME/t/Net-ACME-Authorization-Pending.t	DIFF	6	LOUD	#7426 -- [new; loud] Test::Deep's one-argument isa runs the runtime's own isa
+cpandb/Net-ACME/t/Net-ACME-Challenge-Pending-http_01-Handler.t	DIFF	4	NOT-SUPPORTED	NS:ns-computed-goto -- [listed; loud] the key parser jumps by `goto` to a computed label
+cpandb/Net-ACME/t/Net-ACME-Challenge-Pending-http_01.t	DIFF	4	NOT-SUPPORTED	NS:ns-computed-goto -- [listed; loud] the key parser jumps by `goto` to a computed label
+cpandb/Net-ACME/t/Net-ACME-Challenge-Pending.t	DIFF	4	NOT-SUPPORTED	NS:ns-computed-goto -- [listed; loud] the key parser jumps by `goto` to a computed label
+cpandb/Net-ACME/t/Net-ACME-Crypt.t	TIMEOUT	-	TIMEOUT	NS:ns-live-stash-hashes -- [listed; loud] a TIMEOUT in the run; alone it ends: a table of `use constant` names is walked through the stash and no value is a constant
+cpandb/Net-ACME/t/Net-ACME-HTTP.t	DIFF	2	NOT-SUPPORTED	NS:ns-computed-goto -- [listed; loud] the key parser jumps by `goto` to a computed label
+cpandb/Net-ACME/t/Net-ACME.t	DIFF	2	NOT-SUPPORTED	NS:ns-computed-goto -- [listed; loud] the key parser jumps by `goto` to a computed label
+cpandb/Net-ACME/t/t-lib-Test-Crypt.t	DIFF	2	NOT-SUPPORTED	NS:ns-computed-goto -- [listed; loud] the key parser jumps by `goto` to a computed label
+cpandb/Nginx-FastCGI-Cache/t/Cache.t	DIFF	3	NOT-SUPPORTED	NS:ns-given-when -- [listed; tidy] given / when
+cpandb/PHP-Session/t/01_deserialize.t	DIFF	2	LOUD	NS:ns-escaping-filehandle -- [listed; loud] a session file written through a dropped FileHandle object is read back empty
+cpandb/PHP-Session/t/03_methods.t	DIFF	2	LOUD	NS:ns-escaping-filehandle -- [listed; loud] a session file written through a dropped FileHandle object is read back empty
+cpandb/PHP-Session/t/04_save.t	DIFF	2	LOUD	NS:ns-escaping-filehandle -- [listed; loud] a session file written through a dropped FileHandle object is read back empty
+cpandb/PHP-Session/t/08_auto_save.t	DIFF	2	LOUD	NS:ns-destroy-gc -- [listed; silent] the session warns and saves in DESTROY
+cpandb/Petal-Mail/t/002_Sendmail.t	DIFF	2	LOUD	NS:ns-encode-codecs -- [listed; tidy] the MIME-Header encoding
+cpandb/Query-Tags/t/bareword.t	DIFF	2	LOUD	#7432 -- [new; silent] Pegex reads its captures by `map $$_, 1..$#+` and gets the numbers
+cpandb/Query-Tags/t/default_key.t	DIFF	1	NOT-SUPPORTED	NS:ns-begin-installed-parse -- [listed; tidy] `all {...}` of List::SomeUtils, whose prototype a run-time loader installs
+cpandb/Query-Tags/t/junction.t	DIFF	1	LOUD	#7432 -- [new; silent] Pegex reads its captures by `map $$_, 1..$#+` and gets the numbers
+cpandb/Query-Tags/t/pair.t	DIFF	1	LOUD	#7432 -- [new; silent] Pegex reads its captures by `map $$_, 1..$#+` and gets the numbers
+cpandb/Smart-Comments-Log4perl/t/00-load.t	DIFF	1	LOUD	NS:ns-source-filters -- [listed; loud] a source filter
+cpandb/Smart-Comments-Log4perl/t/01-default-logging.t	DIFF	1	MODULE-MISSING	NS:ns-source-filters -- [listed; loud] a source filter
+cpandb/Smart-Comments-Log4perl/t/02-custom-logging.t	DIFF	1	MODULE-MISSING	NS:ns-source-filters -- [listed; loud] a source filter
+cpandb/Smart-Comments-Log4perl/t/03-logging-levels.t	DIFF	1	MODULE-MISSING	NS:ns-source-filters -- [listed; loud] a source filter
+cpandb/Smart-Comments-Log4perl/t/04-category-logging.t	DIFF	1	MODULE-MISSING	NS:ns-source-filters -- [listed; loud] a source filter
+cpandb/Smart-Comments-Log4perl/t/05-variable-interpolation.t	DIFF	1	MODULE-MISSING	NS:ns-source-filters -- [listed; loud] a source filter
+cpandb/Smart-Comments-Log4perl/t/06-env-variable-config.t	DIFF	1	MODULE-MISSING	NS:ns-source-filters -- [listed; loud] a source filter
+cpandb/Sub-Override/t/override.t	DIFF	20	LOUD	NS:ns-destroy-gc -- [listed; silent] the override ends when its object is dropped
+cpandb/Syccess/t/call.t	DIFF	3	MODULE-MISSING	#7424 -- [new; loud] core Module::Load::Conditional calls File::Spec::Unix->catfile, and PCL's File::Spec has no such parent class
+cpandb/Syccess/t/code.t	DIFF	3	MODULE-MISSING	#7424 -- [new; loud] core Module::Load::Conditional calls File::Spec::Unix->catfile, and PCL's File::Spec has no such parent class
+cpandb/Syccess/t/in.t	DIFF	3	MODULE-MISSING	#7424 -- [new; loud] core Module::Load::Conditional calls File::Spec::Unix->catfile, and PCL's File::Spec has no such parent class
+cpandb/Syccess/t/is_number.t	DIFF	3	MODULE-MISSING	#7424 -- [new; loud] core Module::Load::Conditional calls File::Spec::Unix->catfile, and PCL's File::Spec has no such parent class
+cpandb/Syccess/t/length.t	DIFF	3	MODULE-MISSING	#7424 -- [new; loud] core Module::Load::Conditional calls File::Spec::Unix->catfile, and PCL's File::Spec has no such parent class
+cpandb/Syccess/t/regex.t	DIFF	3	MODULE-MISSING	#7424 -- [new; loud] core Module::Load::Conditional calls File::Spec::Unix->catfile, and PCL's File::Spec has no such parent class
+cpandb/Syccess/t/required.t	DIFF	3	MODULE-MISSING	#7424 -- [new; loud] core Module::Load::Conditional calls File::Spec::Unix->catfile, and PCL's File::Spec has no such parent class
+cpandb/Syccess/t/traits.t	DIFF	7	MODULE-MISSING	#7424 -- [new; loud] core Module::Load::Conditional calls File::Spec::Unix->catfile, and PCL's File::Spec has no such parent class
+cpandb/Test-Deep-Type/t/01-basic.t	DIFF	7	MODULE-MISSING	#6260 -- [open-key; loud] Test::Tester does not work on PCL's Test::Builder
+cpandb/Test-Deep-Type/t/02-verify-example.t	DIFF	1	MODULE-MISSING	#6260 -- [open-key; loud] Test::Tester does not work on PCL's Test::Builder
+cpandb/Test-MethodFixtures/t/auto.t	DIFF	11	LOUD	NS:ns-destroy-gc -- [listed; silent] Hook::LexWrap learns that its return slot was replaced from a DESTROY
+cpandb/Test-MethodFixtures/t/basic.t	DIFF	6	LOUD	NS:ns-destroy-gc -- [listed; silent] Hook::LexWrap learns that its return slot was replaced from a DESTROY
+cpandb/Test-MethodFixtures/t/passthrough.t	DIFF	8	LOUD	NS:ns-destroy-gc -- [listed; silent] Hook::LexWrap learns that its return slot was replaced from a DESTROY
+cpandb/Test-MethodFixtures/t/scope.t	DIFF	7	LOUD	NS:ns-destroy-gc -- [listed; silent] Hook::LexWrap learns that its return slot was replaced from a DESTROY
+cpandb/Test-MethodFixtures/t/wantarray.t	DIFF	18	LOUD	NS:ns-destroy-gc -- [listed; silent] Hook::LexWrap learns that its return slot was replaced from a DESTROY
+cpandb/Test-SharedObject/t/01_synopsys.t	DIFF	3	LOUD	NS:ns-destroy-gc -- [listed; loud] the lock object closes and flushes the shared file in DESTROY (03_concurenct.t: a TIMEOUT, alone too)
+cpandb/Test-SharedObject/t/02_deep.t	DIFF	3	LOUD	NS:ns-destroy-gc -- [listed; loud] the lock object closes and flushes the shared file in DESTROY (03_concurenct.t: a TIMEOUT, alone too)
+cpandb/Test-SharedObject/t/03_concurenct.t	TIMEOUT	-	TIMEOUT	NS:ns-destroy-gc -- [listed; loud] the lock object closes and flushes the shared file in DESTROY (03_concurenct.t: a TIMEOUT, alone too)
+cpandb/Text-MicroTemplate-Extended/t/error.t	DIFF	1	LOUD	NS:ns-strict-refs -- [listed; silent] an undeclared variable in a string eval under strict vars is no compile error
+cpandb/Text-Nunjucks/t/10-compiler.t	TIMEOUT	-	TIMEOUT	#7433 -- [new; loud] the first run transpiles and compiles some 18,000 lines and passes the 60 s limit; behind it #7420, every template renders empty
+cpandb/Text-Nunjucks/t/10-deep-recursion.t	TIMEOUT	-	TIMEOUT	#7433 -- [new; loud] the first run transpiles and compiles some 18,000 lines and passes the 60 s limit; behind it #7420, every template renders empty
+cpandb/Text-Nunjucks/t/10-environment.t	TIMEOUT	-	TIMEOUT	#7433 -- [new; loud] the first run transpiles and compiles some 18,000 lines and passes the 60 s limit; behind it #7420, every template renders empty
+cpandb/Text-Nunjucks/t/10-lexer.t	TIMEOUT	-	TIMEOUT	#7433 -- [new; loud] the first run transpiles and compiles some 18,000 lines and passes the 60 s limit; behind it #7420, every template renders empty
+cpandb/Text-Nunjucks/t/10-lib.t	TIMEOUT	-	TIMEOUT	#7433 -- [new; loud] the first run transpiles and compiles some 18,000 lines and passes the 60 s limit; behind it #7420, every template renders empty
+cpandb/Text-Nunjucks/t/10-loader.t	TIMEOUT	-	TIMEOUT	#7433 -- [new; loud] the first run transpiles and compiles some 18,000 lines and passes the 60 s limit; behind it #7420, every template renders empty
+cpandb/Text-Nunjucks/t/10-macro-lifetime.t	TIMEOUT	-	TIMEOUT	#7433 -- [new; loud] the first run transpiles and compiles some 18,000 lines and passes the 60 s limit; behind it #7420, every template renders empty
+cpandb/Text-Nunjucks/t/10-parser.t	TIMEOUT	-	TIMEOUT	#7433 -- [new; loud] the first run transpiles and compiles some 18,000 lines and passes the 60 s limit; behind it #7420, every template renders empty
+cpandb/Text-Nunjucks/t/10-runtime.t	TIMEOUT	-	TIMEOUT	#7433 -- [new; loud] the first run transpiles and compiles some 18,000 lines and passes the 60 s limit; behind it #7420, every template renders empty
+cpandb/Text-Nunjucks/t/10-transformer.t	TIMEOUT	-	TIMEOUT	#7433 -- [new; loud] the first run transpiles and compiles some 18,000 lines and passes the 60 s limit; behind it #7420, every template renders empty

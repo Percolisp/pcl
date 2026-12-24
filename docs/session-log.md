@@ -2,6 +2,14 @@
 
 Append new entries at the top. One section per session.
 
+## Session s555d (Opus 5.6 agent, 2026-12-24 / 25) -- CPAN-D2, the fresh draw of kind 4: tooling, a build, one run, a census; no fix
+
+- **The number**: 55 of 93 distributions (59.1 %), files 233 of 364, M 20 of 33, O 35 of 60, on 707b3f7e8 (the code of MAIN-READY-166, v2-21900).  Reading: the fixes carry (`docs/rosetta-plan.md` 10h).
+- **The build**: B1 walked to 4,000 positions, 2,479 candidates, M short at 33.
+- **The census**: 38 failing = 18 listed, 15 new, 5 open, 0 fixed-key.  Tasks #7420 - #7434; ordinary silent wrongs #7420 #7421 #7422 (#7423 by what the sub does).
+- **Two slips of box discipline**: a tool bar outside `heavy.sh` at 21:41 beside an s554f cost leg, and census probes beside the s553r bench leg from 00:44:46 to about 00:50.  Both were reported; those legs' timings are suspect.
+- The brief's sha for the first census holds no rows; the table is at `85bb51868`.
+
 ## Session s555c (Opus 5.6 agent, 2026-12-24) -- the second fresh draw of kind 3 (CPAN-R3): tooling, build, ONE run, census; no compiler or runtime file touched
 
 **Built.**  The descriptor `cpanrc` (`cpanrb`'s rule, order digits c-d, the CPAN-D and CPAN-X dependencies refused by name):

@@ -11,6 +11,12 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s555d (2026-12-25, Opus 5.6 agent) -- CPAN-D2, the fresh draw of kind 4: 55 of 93 distributions (59.1 %), files 233 of 364, on the code of MAIN-READY-166
+- **Kind 4's fixes CARRY**: 59.1 % on a first run against the worked sample's 59.6 % (its first run: 40.4 %); M 20 of 33, O 35 of 60; no fixed-key -> `docs/rosetta-plan.md` 10h.
+- **What is left of kind 4 is flat**: 38 failing = 18 listed, 15 new (15 causes), 5 open -> 10h; `baselines/cpandb-causes.tsv`.
+- **The descriptor `cpandb`**: B1's first 1,500 positions come from the CPAN-R2 journal, B1 is walked to 4,000; B2 (c-f) untouched; a dependency of CPAN-D or CPAN-X is refused as `seen-as-dep` -> 10h.
+- **The scalar-freeze passes lose two ordinary things**: a by-reference write in `eval { }` or a closure (#7420), a reference under `($r) x N` (#7421); `PCL_OPT=-raw-slot` gives perl's answer in both -> the tasks.
+
 ## s555x (2026-12-24, Opus agent) -- the fresh draw of kind 5, CPAN-X2: the wall measured twice, 76 of 100; tooling and records only, no generation
 
 - **The size of the XS wall STANDS**: the next 429 positions of the same list admit 23.3 % (first walk 21.1 %, its 95 % interval 17.7 to 25.0, fixed before the walk); both walks 200 of 903 = 22.1 % +- 1.4 -> `docs/rosetta-plan.md` 11g.

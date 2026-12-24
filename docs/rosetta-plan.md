@@ -2017,6 +2017,94 @@ the batch, v2-20700; `scratch/s552d/excl/cpand.log`): `CPAN-D: 49 of 94 distribu
   00_diag.t was a TIMEOUT and is identical in two one-file runs.  Mooish-Base fell in the run, so the distribution
   count did not move; on warm runs it is 50 of 94, files 232.
 
+### 10h. The fresh draw (CPAN-D2, s555d, 2026-12-24 / 25)
+
+Kind 4's first sample went from 40.4 % to 59.6 % under fix batches made from its own census.  This is the first run, by the
+same rule, of distributions nobody has read.  `tools/rosetta-corpus --corpus cpandb`.
+
+**The rule as applied** (`briefs-and-rules-for-claude-subagents/s555/s555d-prompt.md`): 10a with its two ruled readings, except:
+
+* the order's part is **B1 (first hex digit 8-b)**, whose first 1,500 positions the CPAN-R2 walk (9l) had read: its journal
+  gives their candidates (`non-core-dep`), and its frame is the frame.  Half A is not walked again; B2 (c-f) is not touched;
+* refused by name besides 10a's: every CPAN-R and CPAN-R2 member, and `seen-as-dep`: every distribution the CPAN-D or
+  CPAN-X manifest lists as a dependency (483 names).
+
+The descriptor `cpandb` is `cpand`'s with its walk, its refusals and its tarball stores; no part of the recipe is copied.
+
+**The build** (perl only, confined; 1,375 dependency tarballs fetched one request at a time.  The s555c and s555x draws fetched
+from the same mirror the same day):
+
+| step | count |
+|---|---:|
+| positions walked (the bound ended it) | 4,000 of 10,696 |
+| candidates (`non-core-dep`) | 2,479 |
+| refused by name: board / CPAN-R member / seen-as-dep | 6 / 0 / 29 |
+| refused by the closure: xs-dep / needs-build / unresolved / no-meta / perl-version | 1,833 / 85 / 74 / 11 / 2 |
+| clean closures holding Moo: admitted / author-cap / perl-fails | **33** / 1 / 1 |
+| other clean closures: admitted / perl-fails / skip-all / author-cap, nondeterministic, timeout | **60** / 4 / 2 / 1 each |
+| N / test files / authors | **93 / 364 / 84** |
+
+**M is 33, short of 60** (the first sample: 34): one candidate in 71 has a clean closure with Moo.  O filled at position 717.
+147 dependency distributions, 74 of them also in the first sample's closures.  **43 of the 93 closures hold no distribution the
+first sample's closures did not**, 32 hold some, 18 share none: a fresh draw of distributions, half a fresh draw of code.
+
+**The road map**: the modules whose absence as pure Perl refuses the most closures: Moose 255, LWP::UserAgent 171, DateTime 108,
+DBI 100, List::MoreUtils 69, HTTP::Request 59, Template 57, HTTP::Request::Common 56, DBD::SQLite 50, LWP::Protocol::https 47.
+The XS distributions met first on the way: Clone 1,003, HTML-Parser 674, Params-SomeUtil 587, Params-Util 475, Package-Stash-XS
+381, Class-Load-XS 380, Moose 380, Params-Validate 358, DateTime 292, List-MoreUtils-XS 241, DBI 233, Net-SSLeay 215.
+
+**THE NUMBER** (one confined run, `--jobs 2`, 2026-12-24 23:18 - 00:22, on 707b3f7e8 = the code of MAIN-READY-166, v2-21900):
+
+    CPAN-D2: 55 of 93 distributions identical to perl (59.1 %) -- 707b3f7e8 gen v2-21900
+    files: 233 of 364
+    drifted: 0 files of 0 distributions left F, 0 distributions (every file drifted) left N
+    M: 20 of 33
+    O: 35 of 60
+
+**The reading, by the table fixed before the run** (55 % or more: the fixes carry): **the fixes CARRY to closures they were not
+made from, and the first sample's 59.6 % is a fair description of a distribution of this kind nobody has read.**  Per stratum,
+M 60.6 % and O 58.3 %: both over the line.  95 % intervals (Wilson): all 49 - 69 %, M 44 - 75 %, O 46 - 70 %, so the lower
+half of every interval lies below the line.  The first sample's own first run was 40.4 %.
+
+**The 18 timeouts, once more alone** (the number stays as printed): 10-nodes.t of Text-Nunjucks identical to perl; its
+10-runtime.t and Net-ACME's Net-ACME-Crypt.t end and differ; 15 time out again.
+
+**The census** (`baselines/cpandb-causes.tsv`: 131 differing files, 130 rows).  Each failing distribution by the origin of the
+first cause of its first differing file, beside the same split of the first sample's first census (`85bb51868`):
+
+| origin | CPAN-D2, 38 failing | | CPAN-D's first census, 56 failing | |
+|---|---:|---:|---:|---:|
+| open-key | 5 | 13 % | 2 | 4 % |
+| fixed-key | 0 | 0 % | 0 | 0 % |
+| listed | 18 | 47 % | 8 | 14 % |
+| new | 15 | 39 % | 46 | 82 % |
+| harness | 0 | 0 % | 0 | 0 % |
+
+**No closed task's symptom came back.**  15 distributions fail by 15 different new causes; the first sample's 46 fell to 19
+causes, three of which held 26.  The head is gone and a flat tail is left: a fix batch over it gains about one distribution
+per cause.  47 % fail by what PCL has decided not to do, `ns-destroy-gc` first (5).
+
+**The causes** (distributions whose first cause it is; `+` also met behind another cause or in a later file):
+
+| key | distributions | what |
+|---|---:|---|
+| ns-destroy-gc | 5 + 1 | File-Set-Writer, Lock-Socket, Sub-Override, Test-MethodFixtures, Test-SharedObject |
+| ns-escaping-filehandle | 2 | Data-Resolver, PHP-Session |
+| ns-b, ns-begin-installed-parse | 2 each | B::Deparse; imports that code builds at BEGIN time |
+| #6696 | 2 | Test::Differences does not find Test::Builder in `%INC` |
+| **#7422** | 1 + 1 | `is_deeply { f() }, {...}` without parentheses flattens the hash (silent) |
+| **#7424** | 1 + 1 | no File::Spec::Unix behind PCL's File::Spec; core Module::Load::Conditional dies |
+| **#7421** | 1 | `($ref) x N` turns the reference into text (silent) |
+| **#7420** | 0 + 1 | a write through `$_[N]` is lost when the call stands in `eval { }` or a closure (silent) |
+| #7423 #7425 #7426 #7427 #7428 #7431 | 1 each | ordinary: a class name taken for main's sub; a module refused; one-argument `isa`; IO::Socket::UNIX; an indirect-object call; `use M VERSION -word` |
+| #7429 #7430 #7432 #7433 | 1 each | rare |
+| #7440 #7442 | 1 each | filed the same day by the CPAN-X2 census |
+| other listed ids, #6260 #6642 #7011 | 1 each | see the table |
+
+Method: the tool's reducer was not run; every failing distribution was reduced by hand to a program of our own, as in 10d.  Read in the
+source and not probed: Data-Resolver's handle, Text-MicroTemplate-Extended's undeclared variable, Smart-Comments, Petal-Mail and
+the other causes that a listed module names itself.
+
 ## 11. The fifth kind: distributions whose closure reaches XS, nothing built (s553x, 2026-12-22)
 
 Kind 4 refused 1,833 of its 2,470 candidates (74 %) as `xs-dep`: a distribution of the closure holds a C file.  That
