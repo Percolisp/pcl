@@ -15043,8 +15043,23 @@ sub _package_switches {
          @{ $node->find('PPI::Statement::Package') || [] };
 }
 
+# THE RAW-SLOT FACT (#7420): VarAnnotator's verdict entry of the live scalar
+# NAME when its slot is RAW, else undef.  Every embedded block (eval / do / map /
+# grep / sort, an anonymous sub) is annotated as a region of its OWN, whose
+# verdicts name only what IT declares; the enclosing regions' verdicts are kept
+# in `_outer_vi' (lower_embedded_block), so an outer raw slot is still known to
+# be one inside the block.  The innermost region that has the name answers.
+sub raw_slot_fact {
+  my ($self, $name) = @_;
+  return undef if !($self->{_let_bound_vars} && $self->{_let_bound_vars}{$name});
+  my $vf = ($self->{_cur_vi} // {})->{$name} // ($self->{_outer_vi} // {})->{$name};
+  return $vf && $vf->{unboxable} ? $vf : undef;
+}
+
 sub lower_embedded_block {
   my ($self, $block, $kind) = @_;
+  local $self->{_outer_vi} = { %{ $self->{_outer_vi} // {} }, %{ $self->{_cur_vi} // {} } };
+  local $self->{_cur_vi}   = {};
   my $forms = $kind eq 'sub' ? $self->_lower_embedded_anon($block)
                              : $self->_lower_embedded_body($block, $kind);
   if ($forms) {

@@ -4038,10 +4038,12 @@ sub gen_funcall_form {
 
   # #2636: a user sub this file has no record of (qualified, imported, not
   # yet seen) is an UNSEEN callee -- copy-in / copy-out its raw-slot scalars.
-  # A sub WITH a record is the #189 writes_args fact's, at VarAnnotator.
+  # A sub WITH a record is the #189 writes_args fact's, at VarAnnotator --
+  # which walks no anonymous sub's body, so a raw slot still met at the call of
+  # a known WRITER is one it could not see: the same copy-back (#7420).
   my $cb = [];
   if ($user_call
-      && !$self->sub_info->{$func_name}
+      && (!$self->sub_info->{$func_name} || $self->sub_info->{$func_name}{writes_args})
       && !_core_namespace_callee($func_name)
       && ref $call eq 'ARRAY' && ($call->[0] // '') eq $cl_func) {
     my $first = (($call->[1] // '') eq ':loc') ? 3 : 1;
@@ -4543,6 +4545,19 @@ sub _core_namespace_callee {
   return Pl::VarAnnotator::arg_writing_builtin($name) ? 0 : 1;
 }
 
+# THE RAW-SLOT FACT of a scalar NAME at this point of the compile, or undef: the
+# compiler's one answer (Pl::Parser2::raw_slot_fact), asked of its live state
+# and not of this generator's own `var_facts', because an expression inside an
+# embedded block, a string or the v1 statement layer is lowered by a generator
+# that carries no facts of the enclosing region (#7420).
+sub _raw_slot_fact {
+  my ($self, $name) = @_;
+  my $x = $self->expr_o;
+  my $p = ($x && $x->can('has_parser') && $x->has_parser) ? $x->parser : undef;
+  my $home = $p ? $p->lex_home : undef;
+  return $home && $home->can('raw_slot_fact') ? $home->raw_slot_fact($name) : undef;
+}
+
 sub _copy_back_args {
   my ($self, $call, $first, $kid_ids, $shape) = @_;
   my @bind;
@@ -4554,8 +4569,7 @@ sub _copy_back_args {
     next unless ref($an) eq 'PPI::Token::Symbol';
     my $name = $an->content;
     next unless $name =~ /\A\$\w+\z/;
-    my $vf = $self->var_facts->{$name};
-    next unless $vf && $vf->{unboxable} && $self->lexicals->{$name};
+    my $vf = $self->_raw_slot_fact($name) or next;
     my $form = $call->[$pos];
     next if ref $form;
     die "PCL: copy-back of $name: the variable carries a "

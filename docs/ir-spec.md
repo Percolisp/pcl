@@ -4188,7 +4188,12 @@ caller stores that box's value back when the call returns, so a write
 through `$_[N]` reaches the variable as perl's aliasing does.  The variable
 itself stays raw (#189: no boxing of call arguments).  A callee WITH a
 same-file record is #189's `writes_args` fact (the variable is boxed at
-VarAnnotator), never this.  The boxes are compiler temporaries named
+VarAnnotator), never this -- except inside an ANONYMOUS SUB, whose body that
+walk does not enter: a raw slot met at the call of a known writer there is
+copied back too.  WHERE the call stands does not matter (normative, s555k,
+#7420): inside an `eval`, `do`, `map`, `grep`, `sort` block or an anonymous sub
+the variable's own region answers, however far out it is
+(`Pl::Parser2::raw_slot_fact`, the one resolver).  The boxes are compiler temporaries named
 `--pcl-cb--N` (never a sigiled name), held by name, not by vector index:
 
     my $out; $z->deflate($in, $out);
@@ -4201,7 +4206,8 @@ value -- goes as itself, as before the copy-back, and the slot keeps it) and rea
 with `%p-copy-back-value` (perl's one-scalar copy: a plain value, or a fresh
 box for a ref / blessed value); FORM's values pass through.  Licensed by
 construction: a call argument is an OPAQUE use, so the variable can carry
-neither a B-regime `coerce` verdict nor a str-buffer -- a value written back
+neither a B-regime `coerce` verdict nor a str-buffer (a name an anonymous sub
+captures gets neither: its uses there are not classified) -- a value written back
 lands in an untyped slot; either fact present at a copy-back site is a
 compile-time die.  `PCL_OPT=none` has no raw slots and emits no copy-back.
 A callee in perl's runtime-owned core namespaces -- `builtin::`, `utf8::`,

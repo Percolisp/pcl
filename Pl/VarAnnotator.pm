@@ -716,6 +716,10 @@ sub _analyze_tree {
     # walk never classified → no freeze.
     # (a grep inside a && chain would slurp the rest of the chain into its
     # LIST argument — hoist each grep into its own boolean)
+    # A str-buffer slot has the same premise (#7420): every use is in the
+    # table, and a captured one is not seen.  Boxed, its `.=' stays linear.
+    push @reasons, 'strbuf-captured'
+      if !@reasons && $ctx->{nested_sub}{$name} && _strbuf_licensed($ctx, $name);
     my $only_liftable
       = !grep { $_ ne 'write-shape' && $_ ne 'write-incdec-root' } @reasons;
     my $in_fallback = grep { /\Q$name\E(?!\w)/ } @{ $ctx->{fallback_texts} };
@@ -987,12 +991,17 @@ my %STRBUF_USE = map { $_ => 1 } qw(str bool strlen undef-decl);
 
 sub _mark_strbuf {
   my ($ctx, $vi, $name) = @_;
-  return unless Pl::Passes::enabled('str-buffer');   # Kind-A gate (PCL_OPT)
-  return unless $ctx->{write_ops}{$name}{'.='};
-  return if grep { $_ ne '.=' } keys %{ $ctx->{write_ops}{$name} };
-  return if $ctx->{foreach_var}{$name};
+  $vi->{$name}{strbuf} = 1 if _strbuf_licensed($ctx, $name);
+}
+
+sub _strbuf_licensed {
+  my ($ctx, $name) = @_;
+  return 0 unless Pl::Passes::enabled('str-buffer');   # Kind-A gate (PCL_OPT)
+  return 0 unless $ctx->{write_ops}{$name}{'.='};
+  return 0 if grep { $_ ne '.=' } keys %{ $ctx->{write_ops}{$name} };
+  return 0 if $ctx->{foreach_var}{$name};
   my $uc = $ctx->{use_class}{$name};
-  return unless $uc && %$uc;
+  return 0 unless $uc && %$uc;
   # `strlen` (a `length` read, task #1847) IS accepted here and is NOT
   # accepted by the B-str freeze above, and the difference is the whole reason
   # it has a class of its own: the freeze loses an undef INITIALISER, while a
@@ -1003,9 +1012,9 @@ sub _mark_strbuf {
   my @why = grep { !$STRBUF_USE{$_} } keys %$uc;
   if (@why) {
     $ctx->{strbuf_why}{$name} = [sort @why] if $ENV{PCL_B_DEBUG};
-    return;
+    return 0;
   }
-  $vi->{$name}{strbuf} = 1;
+  return 1;
 }
 
 # Is $root (the parse root of a statement) a bare `my $x` declaration -- the

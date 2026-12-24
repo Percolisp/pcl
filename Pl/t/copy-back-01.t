@@ -92,4 +92,42 @@ PERL
     is(run_cl($code), run_perl($code), 'utf8:: writers still write, readers still read');
 }
 
+# 5. #7420: the call inside an EMBEDDED BLOCK (eval / do / map / grep / sort, an
+#    anonymous sub): the block is annotated as its own region, and the enclosing
+#    region's raw slot is still copied back.  Every variable is declared once
+#    per sub: a name declared twice in a region is boxed and hides the bug.
+{
+    my $code = <<'PERL';
+package R; sub ap { $_[1] .= $_[2]; 1 } package main; my $r = bless {}, 'R'; sub fa { $_[0] .= "w"; 1 }
+sub e1 { my $o = ""; eval { $r->ap($o, 'x'); 1 }; $o }
+sub e2 { my $o = ""; my $m = 'ap'; eval { $r->$m($o, 'x'); 1 }; $o }
+sub e3 { my $o = ""; my $c = \&fa; eval { $c->($o); &$c($o); main::fa($o); 1 }; $o }
+sub e4 { my ($v) = @_; eval { $r->ap($v, 'x'); 1 }; $v }
+sub s1 { my $o = ""; my $f = sub { $r->ap($o, 'x') }; $f->(); $f->(); $o }
+sub s2 { my $o = ""; my $f = sub { fa($o) }; $f->(); $o }
+sub s3 { my $o = ""; my $f = sub { my $g = sub { $r->ap($o, 'x') }; $g->() }; $f->(); $o }
+sub s4 { my $o = ""; my $f = sub { my $o = "in"; $r->ap($o, 'x'); $o }; $f->() . "|$o" }
+sub d1 { my $o = ""; do { $r->ap($o, 'x') }; $o }
+sub m1 { my $o = ""; my @x = map { $r->ap($o, $_) } 1 .. 3; $o }
+sub g1 { my $o = ""; my @x = grep { $r->ap($o, $_) } 1 .. 3; $o }
+sub c1 { my $o = ""; my @x = sort { $r->ap($o, 's'); $a <=> $b } 2, 1; $o }
+sub x1 { my $o = ""; (my $t = "a") =~ s/a/$r->ap($o, 'x')/e; "$t$o" }
+sub b1 { my $o = ""; $o .= "abc"; my $f = sub { $r->ap($o, 'x') }; $f->(); $o .= "d"; $o }
+print join(",", e1(), e2(), e3(), e4("p"), s1(), s2(), s3(), s4(), d1(), m1(), g1(), c1(), x1(), b1()), "\n";
+PERL
+    is(run_cl($code), run_perl($code), 'a write through $_[N] from inside an embedded block reaches the variable (#7420)');
+}
+
+# 6. #7420: a captured string buffer -- the closure's reads are classified by
+#    nobody, so the slot is no str-buffer: `defined` saw a defined "", and a
+#    returned buffer changed under its reader.
+{
+    my $code = <<'PERL';
+sub u { my $s; my $f = sub { defined $s ? "def" : "undef" }; my $a = $f->(); $s .= "x"; $a . $f->() . $s }
+sub v { my $s = ""; $s .= "a"; my $f = sub { return $s }; my $x = $f->(); $s .= "b"; $x }
+print u(), " ", v(), "\n";
+PERL
+    is(run_cl($code), run_perl($code), 'a captured accumulator reads as perl reads it (#7420)');
+}
+
 done_testing();
