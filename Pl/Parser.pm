@@ -1899,7 +1899,7 @@ sub _in_block_sub_name {
   my ($self, $name) = @_;
   return $name if !$name || $name =~ /::/ || $self->_block_depth <= 0;
   my $pkg = $self->environment->current_package();
-  return $pkg ne 'main' ? "$pkg\::$name" : $name;
+  return $self->environment->must_spell_package($pkg) ? "$pkg\::$name" : $name;
 }
 
 # Transform Perl qualified sub name to CL format

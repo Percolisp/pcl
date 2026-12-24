@@ -55,7 +55,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 213;
+plan tests => 214;
 
 my $workdir = tempdir(CLEANUP => 1);
 
@@ -470,5 +470,23 @@ print "write-survived\n";
 PERL
     like($out, qr/write-survived/,
          'write(BAREWORD) does not abort the program (#1032)');
+}
+# ---- #7001 (s553h): a handle qualified with TWO or more package parts --------
+# `open(Zz::Yy::FH, ...)` was emitted `'Zz::Yy::FH`, which the reader refuses
+# ("too many colons") -- the WHOLE FILE died at load.  Every slot that takes a
+# bareword handle, for one, two and three parts, `main::` and `::`; the
+# expectation is the program's output under perl 5.40.3.
+{
+    $ENV{PCL_GUARD_FILE} = "$workdir\/quali.txt";
+    my $prog = "no strict; no warnings; my \$f = \$ENV{PCL_GUARD_FILE}; my (\$b, \$l, \@d);\n";
+    for my $q ('Xx::', 'Zz::Yy::', 'A::B::C::', 'main::', '::') {
+        $prog .= <<'PERL' =~ s{Q_}{$q}gr;
+open(Q_OUT, '>', $f) or die; print Q_OUT "one\n"; printf Q_OUT "%s\n", "two"; print {Q_OUT} "three\n"; $l = select(Q_OUT); print "four\n"; select($l); close Q_OUT;
+open(Q_FH, '<', $f) or die; $l = <Q_FH>; chomp $l; read Q_FH, $b, 3; print "$l $b ", tell(Q_FH), eof(Q_FH) ? 1 : 0, " "; seek(Q_FH, 0, 0); binmode Q_FH; print getc(Q_FH), -f Q_FH ? "f" : "-", (stat Q_FH)[7], defined fileno(Q_FH) ? 1 : 0; @d = <Q_FH>; print scalar(@d); close Q_FH; print defined fileno(Q_FH) ? 1 : 0;
+open Q_FH, $f; $l = 0; while (<Q_FH>) { $l++ } print $l; seek Q_FH, 0, 0; my $g = \*Q_FH; $l = <$g>; chomp $l; print " $l "; close(Q_FH); opendir(Q_DH, "\/") or die; @d = readdir(Q_DH); closedir Q_DH; print @d > 2 ? 1 : 0, "\n";
+PERL
+    }
+    is(run_pcl($prog), "one two 70 of191404 one 1\n" x 5,
+       'a handle qualified with one, two, three package parts, main:: and :: in every slot (#7001)');
 }
 delete $ENV{PCL_GUARD_FILE};

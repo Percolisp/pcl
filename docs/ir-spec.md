@@ -6203,14 +6203,17 @@ var ⇒ plain lexical binding, no localization at all).
   ```perl
   { package Bar; use base 'Implement'; local $\ = ""; Bar->hi }   # Implement::hi; @main::ISA stays empty
   ```
-- **`use base` / `use parent` set `@ISA` at BEGIN time, at the statement's
-  own source position (normative, s529b, task #3860).**  The pushes are one
+- **`use base` / `use parent` load each parent (unless `-norequire`) and set
+  `@ISA` at BEGIN time, at the statement's own source position (normative,
+  s529b, task #3860).**  The pushes are one
   `(p-BEGIN (p-push @ISA "P") ...)` in the definitions stream -- exactly the
   form a user-written `BEGIN { push @ISA, "P" }` in its place gets -- so code
   that runs before the package section, and a BEGIN after the `use`, see the
   parents; a cached program sees them because its fasl is built under
   `*pcl-fasl-build*`, where `p-BEGIN` fires at the fasl's load (§9).  The
-  parent `require`, `p-defpackage` and `p-defclass` stay in the preamble.  Inside
+  parent's `p-require-parent` stands right before that form (s553h, #6972:
+  `use lib "lib"; use parent "M"` finds M through the `use lib` above it);
+  `p-defpackage` and `p-defclass` stay in the preamble.  Inside
   `BEGIN { package X; ... }` the push names X's `@ISA` qualified (the BEGIN form
   is read in the enclosing section's package).
 
@@ -7953,6 +7956,18 @@ Every `package NAME VERSION` statement of the text sets its
 sub f { 1 } package B; sub g { 2 } A::f() + B::g() }` is 3, and a `do FILE`
 of `{ package D1; sub f {} package D2; sub g {} }` defines `D1::f` and
 `D2::g`.
+
+**`package main;` lowered in place is a package like any other (normative,
+s553h, #7243).**  A unit starts in ITS package -- a file and a `do FILE` in
+main, a string eval in its CALLER's -- and is read there; after a
+`package main;` in the text, or in a sub body / `if` block / `do` block of
+another package in a file, a name of main is spelled `main::pl-f`,
+`main::$x` whenever the reader's package is not main
+(`Pl::Environment::must_spell_package`, the one predicate for the call, the
+sub and constant definition and the `our` alias; it was "main is always
+bare").  Example: `sub mm { "m" } package AH; eval q{package main; \&mm}` is
+`\&main::mm` (was `\&AH::mm`).  A bare name where main IS the reader is
+unchanged.
 
 Because the containers
 are bound as ordinary lexical parameters, everything inside the body —

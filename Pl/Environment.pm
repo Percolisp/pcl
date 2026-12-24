@@ -417,6 +417,23 @@ has reader_package => (
     is => 'rw',
 );
 
+=head2 must_spell_package($pkg)
+
+Must a name of the CURRENT package $pkg be spelled with its package?  A name
+of main is spelled bare where main IS the reader's package, and
+C<main::pl-f> after a C<package main;> lowered in place under another
+section: in an eval text run from package AH, whose unit is read in AH
+(#7243), in a sub body or an C<if> block of AH in a file.  Any other package
+is always spelled.  ONE predicate for the call, the definition and the C<our>
+alias of a name.
+
+=cut
+
+sub must_spell_package {
+    my ($self, $pkg) = @_;
+    return $pkg ne 'main' || ($self->reader_package // 'main') ne 'main' ? 1 : 0;
+}
+
 =head2 known_packages
 
 Hash reference of all declared package/class names.

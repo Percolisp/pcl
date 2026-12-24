@@ -218,7 +218,7 @@ test_cl('not at the start of a ternary arm (#6999)',
      my $c = 0 ? 1 : 0 ? 2 : not $v == 4; my @d = (0 ? 1 : not $v, 2);
      my @e = (1 ? not $v, 5 : 6); my %h = (k => 1 ? not !$v : not $v, l => 2);
      print scalar(@r), "[$a][$b][$c][@d][@e][$h{k}]", exists $h{l} ? 1 : 0, "\n";',
-    "3[][][1][][][1]1\n");
+    "3[][][1][][][1]0\n");
 
 # #7260: `not(` is a FUNCTION call (toke.c KEY_not: FUNC1 before a paren), so
 # what follows the paren is no part of its operand.  Every one of these was

@@ -513,7 +513,7 @@ sub cl_name {
   # would misread as a package marker — pipe-quote the whole symbol so a bad
   # shape fails as ONE undefined-function, never a whole-file read error.
   my $fn = $perl_name =~ /:/ ? "|pl-$perl_name|" : cl_sym("pl-$perl_name");
-  if ($cur_pkg && $cur_pkg ne 'main') {
+  if ($self->environment && $self->environment->must_spell_package($cur_pkg)) {
     my $cl_pkg = cl_pkg($cur_pkg);
     return "${cl_pkg}::${fn}";
   }
@@ -1608,7 +1608,7 @@ sub gen_symbol_form {
   if ($self->environment && $content =~ /^([\$\@\%])(\w+)$/) {
     my ($sigil, $name) = ($1, $2);
     my $pkg = $self->environment->current_package // 'main';
-    if ($pkg ne 'main' && $self->environment->is_our_variable($pkg, $content)
+    if ($self->environment->must_spell_package($pkg) && $self->environment->is_our_variable($pkg, $content)
         && $self->_our_alias_spelled_here($node, $content, $pkg)) {
       return cl_pkg($pkg) . '::' . cl_sym("${sigil}${name}");
     }
@@ -6239,11 +6239,7 @@ sub _fh_sym {
                           || ($pkg eq 'main' && Pl::Environment::fh_forced_main_name($short));
     return Pl::CLForm::cl_whole_sym("${pkg}::${short}")
       if Pl::Environment::fh_forced_main_name($short);
-    # The CL spelling, package and name each through the one rule: a
-    # MULTI-segment package (`Template::Perl`) is `|Template::Perl|::PERLOUT`,
-    # never a bare `Template::Perl::PERLOUT` (a reader error: too many colons).
-    $env->add_referenced_package($pkg) if $pkg ne 'main';
-    return cl_pkg($pkg) . '::' . cl_sym($short);
+    return $self->_fh_qualified_sym($pkg, $short);
   }
   else {
     # `main::FH` written in ANOTHER package is main's FH (task #4844), not the
@@ -6255,17 +6251,29 @@ sub _fh_sym {
               && !Pl::Environment::fh_forced_main_name($1);
     $perl = $env->canon_filehandle_name($perl) if $env && !$main_q;
   }
-  if ($perl =~ /\A(.+)::([^:]+)\z/ && $1 ne 'main') {
+  if ($perl =~ /\A(.+)::([^:]+)\z/) {
+    my ($pkg, $short) = ($1, $2);
     # `Foo::STDOUT` is NOT `STDOUT` (perl: it writes nothing and returns undef,
     # probed).  A CL symbol `|Foo|::|stdout|` would be, because %p-resolve-fh
     # falls back to find-symbol on the SHORT name in :pcl — which is where
     # exactly these eight handles live.  Spelling the whole perl name as ONE
     # pipe-quoted symbol keeps it out of that fallback and needs no package.
     return Pl::CLForm::cl_whole_sym($perl)
-      if Pl::Environment::fh_forced_main_name($2);
-    $self->environment->add_referenced_package($1) if $self->environment;
+      if $pkg ne 'main' && Pl::Environment::fh_forced_main_name($short);
+    return $self->_fh_qualified_sym($pkg, $short);
   }
   return cl_sym($perl);
+}
+
+# The CL spelling of handle $short of package $pkg, each half through its own
+# rule: a MULTI-segment package (`Template::Perl`) is
+# `|Template::Perl|::PERLOUT`, never a bare `Template::Perl::PERLOUT` (a
+# reader error, "too many colons", that kills the whole file: #7001).
+sub _fh_qualified_sym {
+  my ($self, $pkg, $short) = @_;
+  my $env = $self->environment;
+  $env->add_referenced_package($pkg) if $env && $pkg ne 'main';
+  return cl_pkg($pkg) . '::' . cl_sym($short);
 }
 
 # The designator for a slot the RUNTIME quotes itself (`%p-fh-arg`: open,

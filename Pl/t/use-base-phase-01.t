@@ -38,7 +38,7 @@ my $pcl_bin      = "$project_root/pcl";
 plan skip_all => "pcl not found"  unless -x $pcl_bin;
 plan skip_all => "sbcl not found" unless `which sbcl 2>/dev/null`;
 
-plan tests => 15;
+plan tests => 17;
 
 my $dir = tempdir(CLEANUP => 1);
 my $n = 0;
@@ -169,6 +169,37 @@ sub mk { return do { package Q::Kid8; use parent -norequire, "Q::Base"; "k8" } }
 my $s = sub { package Q::Anon; use parent -norequire, "Q::Base"; "anon" }; print "5 ", $s->(), " ", Q::Anon->m, "\n";
 my @l = map { do { package Q::Kid9; use base "Q::Base"; $_ * 2 } } 1, 2; print "6 @l ", Q::Kid9->new->m, "\n";
 print "7 [@Q::Kid4::ISA] [@Q::Kid6::ISA]\n";
+PL
+
+# ---- #6972 (s553h): the parent is LOADED at the `use` line's own position ----
+# perl runs the `use` lines of a file in source order; PCL loaded the parent in
+# the head of the package section, ahead of the `use lib` that finds it, and the
+# failure was swallowed.  Row 1: `use lib`, then `use base` / `use parent`, in
+# main and after a `package`; row 2: the other writers of @INC.
+{
+    make_path("$dir\/l6972\/lib", "$dir\/l6972\/lib2");
+    my %file = (
+        "lib\/MyB1.pm"   => 'package MyB1; print "load MyB1\\n"; sub one { 1 } sub new { bless {}, shift } 1;',
+        "lib\/MyB2.pm"   => 'package MyB2; use base "MyB1"; sub two { 2 } 1;',
+        "lib\/AddInc.pm" => "package AddInc; sub import { unshift \@INC, '$dir\/l6972\/lib2' } 1;",
+        "lib2\/MyC.pm"   => 'package MyC; print "load MyC\\n"; sub c { "c" } 1;',
+    );
+    for my $p (sort keys %file) {
+        open(my $fh, '>', "$dir\/l6972\/$p") or die "$p: $!";
+        print $fh $file{$p};
+        close $fh;
+    }
+}
+both_agree(<<"PL", '#6972 `use lib` above `use base` / `use parent` is in force when the parent loads');
+use lib "$dir\/l6972\/lib"; use base "MyB1"; BEGIN { print "after \@main::ISA\\n" }
+print \$INC{"MyB1.pm"} ? "inc\\n" : "noinc\\n"; print main->one, "\\n";
+package K; use lib "$dir\/l6972\/lib"; use parent "MyB1"; BEGIN { print K->can("one") ? "can\\n" : "cannot\\n" }
+package main; print K->new->one, " ", ref(K->new), "\\n";
+PL
+both_agree(<<"PL", '#6972 a BEGIN unshift \@INC and an import that changes \@INC come first too');
+BEGIN { unshift \@INC, "$dir\/l6972\/lib" } use AddInc; use parent qw(MyB1 MyC); BEGIN { print "after \@main::ISA\\n" }
+package D; BEGIN { \$INC{"D.pm"} = 1 } use base "MyC"; sub d { \$_[0]->c x 2 }
+package main; print main->one, main->c, D->d, "\\n";
 PL
 
 # ---- #6480 (s550c): row 2's program loads from a COLD module cache in a 640 MB heap ----

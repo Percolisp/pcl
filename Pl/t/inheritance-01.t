@@ -943,20 +943,24 @@ diag "";
 diag '-------- use parent / use base:';
 
 # use parent does the implicit require of the parent (Perl: require $_ unless
-# -norequire), emitted BEFORE the defclass so the Parent:: package exists and
-# the (defclass child (Parent::class)) form is even readable.
+# -norequire) at the `use` line's own position in the compile phase: after the
+# `use lib` above it, before its own @ISA push (#6972).  The defclass stands
+# earlier, in the section's head, so what makes it readable is the p-defpackage
+# of the parent in front of it.
 {
   my $cl = transpile(<<'END_PERL');
 package Child;
+use lib 'zlib';
 use parent 'Parent';
 END_PERL
   like($cl, qr/\(p-eval-always \(p-require-parent "Parent"\)\)/,
        'use parent emits the implicit require of the parent');
   like($cl, qr/defclass plc-child \("Parent"\)/,
        'use parent still sets up the CLOS parent class');
-  # require must come before the defclass (package must exist at read time)
-  like($cl, qr/p-require-parent "Parent".*defclass plc-child/s,
-       'require-parent precedes the defclass');
+  like($cl, qr/p-defpackage :Parent\).*defclass plc-child/s,
+       'the parent package is declared before the defclass (read time)');
+  like($cl, qr/zlib.*p-require-parent "Parent"\)\)\s*\(p-BEGIN\s*\(p-push \@ISA "Parent"\)/s,
+       'the require runs after the `use lib` above it, right before the @ISA push (#6972)');
 }
 
 # -norequire suppresses the implicit require (parent defined elsewhere / inline)

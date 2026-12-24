@@ -68,7 +68,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 20;
+plan tests => 23;
 
 sub write_pl {
     my ($code) = @_;
@@ -447,3 +447,42 @@ my $r = eval { ${ +1 } = 5; 1 } ? "wrote" : "died: " . ($@ =~ /read-only/ ? "rea
 print "g $r\n";
 { use strict 'refs'; my $s = eval { my $x = ${ +1 }; 1 } ? "ok" : ($@ =~ /Can't use string \("1"\) as a SCALAR ref/ ? "strict-die" : "other: $@"); print "h $s\n"; }
 PL
+
+# ---- #7243 (s553h): `package main;` lowered IN PLACE under another section ----
+# A name of main was always spelled bare, as if main were the reader's package:
+# in an eval text run from package AH (its unit is read in AH), in the sub
+# body, `if` block or do block of AH in a file, `mm()` / `\&mm` / an `our` /
+# a sub definition / a `use constant` were AH's.  Every other package was
+# right.  Pl::Environment::must_spell_package is the one predicate.  The loop
+# runs one text twice (the eval cache) and one text from two packages.
+both_agree('#7243 `package main;` in an eval text run from another package', <<'PL');
+no warnings; sub mm { "m" } our $g = "mg"; sub AH::mm { "ahm" } $AH::g = "ahg";
+package AH; my $n = 0; sub sh { print ++$n, " @_\n" }
+sh(eval q{package main; __PACKAGE__ . mm() . $g . "$g"}); sh((eval q{package main; \&mm})->());
+sh((eval q{package main; sub { __PACKAGE__ . mm() }})->()); eval q{package main; our $nv = 7; sub newm { "n" . __PACKAGE__ } 1};
+sh($main::nv, defined $AH::nv ? 1 : 0, main->can("newm") ? main::newm() : "-", AH->can("newm") ? 1 : 0);
+sh(eval q{package P5; my $x = __PACKAGE__; package main; $x . __PACKAGE__ . mm() . $g}); sh(eval q{package main { our $bv = mm() } __PACKAGE__ . mm()}, $main::bv);
+sh(eval q{package main; eval q{__PACKAGE__ . mm()} . eval q{package AH; __PACKAGE__ . mm()}}); sh(eval q{package P6; eval q{package main; __PACKAGE__ . mm()}});
+eval q{package main; use constant KM => 3; use constant { KA => 1 }; 1}; sh(defined &main::KM ? 1 : 0, defined &AH::KM ? 1 : 0, defined &main::KA ? 1 : 0);
+sub R::go { my $r = eval $_[0]; $r } for my $k (1, 2) { sh(eval q{package main; mm() . $k}, R::go(q{package main; mm()})) }
+package main; AH::sh(eval q{package main; mm()}, R::go(q{package main; mm()}), R::go(q{__PACKAGE__}));
+PL
+both_agree('#7243 `package main;` in a sub body / if block / do block of another package in a file', <<'PL');
+no warnings; sub mm { "m" } our $g = "mg"; our @l = (1);
+package AH; sub mm { "ahm" } our $g = "ahg"; our @l = (1, 2);
+sub t { package main; my $x = mm() . __PACKAGE__ . $g . scalar(@l) . "$g"; our $nn = 5; my $r = \&mm; use constant KZ => 9; $x . $r->() . KZ }
+print t(), " ", defined $main::nn ? 1 : 0, defined $AH::nn ? 1 : 0, defined &main::KZ ? 1 : 0, defined &AH::KZ ? 1 : 0, "\n";
+if (1) { package main; sub inm { 1 } our $q = 6; print mm(), $g, $q, "\n" }
+print defined &main::inm ? 1 : 0, defined &AH::inm ? 1 : 0, "$main::q|$AH::q ", mm(), $g, "\n";
+my $c = do { package main; [mm(), $g, &mm, sort byn 2, 1] }; sub main::byn { $b <=> $a } print "@$c\n";
+PL
+{
+    my ($fh, $do) = tempfile(SUFFIX => '.pl', UNLINK => 1);
+    print $fh 'package main; our $dv = mm() . $g . __PACKAGE__; sub da { __PACKAGE__ } $dv';
+    close $fh;
+    both_agree('#7243 a `do FILE` of a file that starts `package main;`, called from another package', <<"PL");
+no warnings; sub mm { "m" } our \$g = "mg"; package AH; sub mm { "ahm" } our \$g = "ahg";
+print do "$do"; print "\\n", defined &main::da ? 1 : 0, defined &AH::da ? 1 : 0, "\$main::dv|\$AH::dv\\n";
+print eval q{package P; do "$do"}, "\\n";
+PL
+}
