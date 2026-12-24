@@ -3,3 +3,4 @@
 # --record`; docs/rosetta-plan.md section 10; s555d).  The columns are baselines/cpand-history.tsv's.  ROW 1 IS THE ONE
 # RUN: the sample measured once, before anyone had looked at a differing file.
 # date	sha	gen	same	total	by-area
+2026-12-24T22:21:47Z	707b3f7e8	v2-21900	55	93	files=233/364 drifted=0/0 M=20/33 O=35/60
