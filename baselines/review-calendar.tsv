@@ -56,8 +56,8 @@ mechanism-read	read the mechanism clusters before the fix batches are chosen	dut
 mechanism-cluster	a cluster flagged STRUCTURAL-CANDIDATE gets a design task	duty	cluster	1	-	-	docs/task-mechanisms.md; tools/task-triage.pl --mechanisms
 task-sweep	duplicate and stale tasks: the open tasks marked silent wrong run with their own reproducers, duplicates merged	review	sessions	10	s543 b4d401bd	-	docs/DECIDED.md s543c; briefs-and-rules-for-claude-subagents/s543/s543c-prompt.md
 not-supported-audit	is every entry of the published list still true (each entry's example, perl against PCL)	review	sessions	10	unknown	-	docs/not-supported.md; tools/ns-ids.pl --list
-ppi-upstream	read the upstream PPI pull request #459 at the session's start	duty	sessions	1	s553	-	dot-claude-in-home-dir/memory/project_ppi_pr459_maintainer_review.md
-ci-read	read the CI and install-matrix runs of the last push at the session's start	duty	sessions	1	s553 6dcd07c7	-	dot-claude-in-home-dir/memory/feedback_read_ci_before_next_merge.md
+ppi-upstream	read the upstream PPI pull request #459 at the session's start	duty	sessions	1	s554 cc63bb24	-	dot-claude-in-home-dir/memory/project_ppi_pr459_maintainer_review.md
+ci-read	read the CI and install-matrix runs of the last push at the session's start	duty	sessions	1	s554 cc63bb24	-	dot-claude-in-home-dir/memory/feedback_read_ci_before_next_merge.md
 worktree-cleanup	only running, waiting and unmerged worktrees are left at the session's end	duty	sessions	1	s553	-	dot-claude-in-home-dir/memory/feedback_remove_old_worktrees.md
 ev-merge-push	read the push's CI run before the next merge; CLAUDE.md's numbers and docs/STATUS.md together; remove the batch's worktree	duty	event after a merge is pushed	-	-	-	docs/STATUS.md
 ev-tag	the container test, the install matrix, the README's speed table and docs/STATUS.md re-measured	duty	event before a tag	-	-	-	tools/t/install-container.t; .github/workflows/install-matrix.yml
