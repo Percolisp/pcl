@@ -376,25 +376,45 @@ sub sockaddr_in {
 }
 
 # --- sockaddr_un (AF_UNIX) --------------------------------------------------
-# struct sockaddr_un: family (native short, S) . path (NUL-padded, up to ~108).
+# struct sockaddr_un: family (native short, S) . path (NUL-padded to 108).  A
+# path that BEGINS with a NUL is a Linux abstract name: exactly its own length,
+# and it may hold NULs.  The rules and the messages are Socket.xs's.
 
 sub pack_sockaddr_un {
     my ($path) = @_;
-    $path = '' unless defined $path;
+    Carp::croak('Undefined path for Socket::pack_sockaddr_un') if !defined $path;
+    _bytes_arg('pack_sockaddr_un', $path);
+    my $len = length $path;
+    if ($len > 108) {
+        Carp::carp("Path length ($len) is longer than maximum supported length (108) and will be truncated");
+        $path = substr($path, 0, 108);
+    }
+    return pack 'S a*', AF_UNIX, $path if $len > 1 && substr($path, 0, 1) eq "\0";
     return pack 'S a108', AF_UNIX, $path;
 }
 
 sub unpack_sockaddr_un {
     my ($sockaddr) = @_;
-    my ($family, $path) = unpack 'S Z108', $sockaddr;
+    Carp::croak('Undefined address for Socket::unpack_sockaddr_un') if !defined $sockaddr;
+    my $family = length $sockaddr < 2 ? ord $sockaddr : unpack 'S', $sockaddr;
+    Carp::croak("Bad address family for Socket::unpack_sockaddr_un, got $family, should be " . AF_UNIX)
+        if $family != AF_UNIX;
+    my $path = length $sockaddr > 2 ? substr($sockaddr, 2) : '';
+    $path =~ s/\0.*//s if substr($path, 0, 1) ne "\0";
     return $path;
 }
 
+# By CONTEXT, as perl's own (#7427): a list unpacks, a scalar packs.  Both take
+# ONE argument, so a count cannot tell them apart -- `my $a = sockaddr_un($path)`
+# and `bind($s, sockaddr_un($path))` (a builtin's address argument is scalar)
+# unpacked the path, and IO::Socket::UNIX could not make a socket.
 sub sockaddr_un {
-    if (@_ == 1) {
-        return unpack_sockaddr_un($_[0]);
+    if (wantarray) {
+        Carp::croak('usage:   (filename) = sockaddr_un(sun_sv)') if @_ != 1;
+        return unpack_sockaddr_un(@_);
     }
-    return pack_sockaddr_un($_[0]);
+    Carp::croak('usage:   sun_sv = sockaddr_un(filename)') if @_ != 1;
+    return pack_sockaddr_un(@_);
 }
 
 # --- sockaddr_family (#6635: core IO::Socket::IP imports it, IO::Socket calls it)

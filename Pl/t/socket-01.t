@@ -481,4 +481,37 @@ test_sock('core IO::Socket::IP: loopback listen / connect / accept, and its sock
     is(join('', @typed), '', 'lib/Socket.pm types no socket number the OS sees: they come from builtin::socket_constant or the per-OS table (#6701)');
 }
 
+# --- AF_UNIX addresses (s555l, #7427, #7522) --------------------------------
+# sockaddr_un decided by its argument COUNT (one either way), so a scalar
+# sockaddr_un($path) unpacked and IO::Socket::UNIX->new answered undef; and
+# accept / recv / getsockname / getpeername packed every address as IPv4, so
+# they failed on a local socket.
+test_sock('sockaddr_un packs in scalar and unpacks in list context; the builtins answer a local address',
+    'use Socket; my $f = "/tmp/pcl-un1.$$";
+     my $a = sockaddr_un($f); my ($p) = sockaddr_un($a);
+     print length($a), " ", ($p eq $f ? "same" : "differs"), " ", sockaddr_family($a) == AF_UNIX ? "unix" : "other", "\n";
+     for my $c (sub { my $x = sockaddr_un() }, sub { my @x = sockaddr_un(1, 2) }, sub { my @x = sockaddr_un("/tmp/x") }) {
+       eval { $c->() }; print $@ =~ s/ at .*//sr, "\n";
+     }
+     socket(my $s, AF_UNIX, SOCK_STREAM, 0) or die; print bind($s, sockaddr_un($f)) ? "bound" : "no $!", "\n"; listen($s, 1);
+     socket(my $c, AF_UNIX, SOCK_STREAM, 0) or die; print connect($c, sockaddr_un($f)) ? "conn" : "no $!", "\n";
+     my $from = accept(my $n, $s); print $from ? length $from : "accept: $!", "\n";
+     print((sockaddr_un(getsockname $s))[0] eq $f ? "name\n" : "no name\n"); print((sockaddr_un(getpeername $c))[0] eq $f ? "peer\n" : "no peer\n");
+     print length(getsockname $s) - length($f), " ", length(getsockname $c), " ", length(getpeername $n), "\n"; unlink $f;');
+
+test_sock('IO::Socket::UNIX: listener, client, accept, hostpath / peerpath, datagrams, refusals, the Domain form',
+    'use IO::Socket; my $d = "/tmp/pcl-un2.$$"; mkdir $d; my $p = "$d/s";
+     sub r { print join(" ", map { defined $_ ? $_ =~ s/\Q$d\E/D/gr : "undef" } @_), "\n" }
+     my $l = IO::Socket::UNIX->new(Local => $p, Listen => 1); r($l ? ref $l : "undef $!"); r($l->hostpath, $l->sockdomain == AF_UNIX);
+     r(IO::Socket::UNIX->new(Local => $p, Listen => 1) ? "obj" : "undef $!");
+     my $c = IO::Socket::UNIX->new(Peer => $p); r($c ? ref $c : "undef $!"); my $a = $l->accept; r($a ? ref $a : "undef $!");
+     r("[" . $c->peerpath . "][" . $c->hostpath . "][" . $a->peerpath . "][" . $a->hostpath . "]");
+     print $c "hello\n"; print "got ", scalar <$a>; print $a "back\n"; print "got ", scalar <$c>; close $a; r(defined(scalar <$c>) ? "more" : "eof");
+     close $l; r(-e $p ? "still" : "gone"); unlink $p; r(IO::Socket::UNIX->new($p) ? "obj" : "undef $!");
+     my $g = IO::Socket->new(Domain => AF_UNIX, Local => $p, Listen => 1); r($g ? ref $g : "undef $!");
+     my $u = IO::Socket::UNIX->new(Type => SOCK_DGRAM, Local => "$d/u"); my $v = IO::Socket::UNIX->new(Type => SOCK_DGRAM, Local => "$d/v", Peer => "$d/u");
+     $v->send("dg"); my $b = ""; my $f = $u->recv($b, 100); r($b, (sockaddr_un($f))[0]);
+     r(IO::Socket::UNIX->new(Listen => 1) ? "obj" : "undef $!"); r(IO::Socket::UNIX->new(Local => "$d/no/s", Listen => 1) ? "obj" : "undef $!");
+     unlink glob "$d/*"; rmdir $d;');
+
 done_testing();

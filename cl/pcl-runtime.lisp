@@ -27744,6 +27744,27 @@ would consume, so it dies naming the stream (rule 12)."
           (char s 7) (code-char (logand (aref addr 3) #xff)))
     s))
 
+(defun %p-pack-sockaddr-un (path)
+  "PATH (a string, or NIL for a socket without a name) as the struct sockaddr_un
+   byte string the kernel answers: the family alone for an unnamed socket, else
+   family, path and one NUL."
+  (let ((af (%p-socket-constant "AF_UNIX")))
+    (concatenate 'string
+                 (string (code-char (ldb (byte 8 0) af)))
+                 (string (code-char (ldb (byte 8 8) af)))
+                 (if (plusp (length path))
+                     (concatenate 'string path (string #\Nul))
+                     ""))))
+
+(defun %p-pack-sockaddr (sock addr port)
+  "ADDR and PORT, as sb-bsd-sockets answers an address of SOCK, packed for
+   SOCK's own family.  The one packer of accept, recv, getsockname and
+   getpeername: a local socket's address is its path, and it used to reach the
+   IPv4 packer, whose type error became a failed call (#7427)."
+  (etypecase sock
+    (sb-bsd-sockets:local-socket (%p-pack-sockaddr-un addr))
+    (sb-bsd-sockets:inet-socket (%p-pack-sockaddr-in addr port))))
+
 (define-condition p-socket-errno (error)
   ((number :initarg :number :reader p-socket-errno-number))
   (:documentation "A socket call refused before the system call, with the errno
@@ -27875,7 +27896,7 @@ would consume, so it dies naming the stream (rule 12)."
                                            (sb-bsd-sockets:socket-accept server))))
                                 (%p-install-fh newfh new)
                                 (multiple-value-bind (addr port) (sb-bsd-sockets:socket-peername new)
-                                  (%p-pack-sockaddr-in addr port))))
+                                  (%p-pack-sockaddr new addr port))))
                         ((or p-exception p-die-error) (e) (error e))  ; a perl die (#2062 #5380)
                         (error () (%pcl-save-errno) "")))))
 
@@ -27952,8 +27973,8 @@ would consume, so it dies naming the stream (rule 12)."
             (when (and (integerp nbytes) (<= 0 nbytes (length s)))
               (setf s (subseq s 0 nbytes)))
             (when (p-box-p buf) (box-set buf s)))
-          (if (and addr (not (every #'zerop addr)))
-              (%p-pack-sockaddr-in addr port)
+          (if (and addr (not (every (lambda (x) (eql x 0)) addr))) ; a string: a local path
+              (%p-pack-sockaddr sock addr port)
               ""))
       ((or p-exception p-die-error) (e) (error e))  ; a perl die (#2062 #5380)
       (error () (%pcl-save-errno) ""))))
@@ -27969,7 +27990,7 @@ would consume, so it dies naming the stream (rule 12)."
     (unless sock (return-from %p-getsockname-impl ""))
     (handler-case
         (multiple-value-bind (addr port) (sb-bsd-sockets:socket-name sock)
-          (%p-pack-sockaddr-in addr port))
+          (%p-pack-sockaddr sock addr port))
       (error () (%pcl-save-errno) ""))))
 
 (defmacro p-getsockname (fh)
@@ -27982,7 +28003,7 @@ would consume, so it dies naming the stream (rule 12)."
     (unless sock (return-from %p-getpeername-impl ""))
     (handler-case
         (multiple-value-bind (addr port) (sb-bsd-sockets:socket-peername sock)
-          (%p-pack-sockaddr-in addr port))
+          (%p-pack-sockaddr sock addr port))
       (error () (%pcl-save-errno) ""))))
 
 (defmacro p-getpeername (fh)

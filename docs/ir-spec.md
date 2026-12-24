@@ -1502,9 +1502,13 @@ Linux's `SOCK_NONBLOCK` / `SOCK_CLOEXEC`, are ignored) and otherwise FAILS with
 `AF_INET` only (another family fails with `EAFNOSUPPORT`, one shorter than its
 family field with `EINVAL`); `shutdown`'s HOW is one of the three `SHUT_*`
 (another fails with `EINVAL`); the sockaddr PCL writes (`getsockname`,
-`getpeername`, `accept`, `recv`'s) carries the table's `AF_INET` as a native
-little-endian 16-bit family -- lib/Socket.pm's one layout (#6701: BSD's
-`sin_len` byte is not written).  `setsockopt` / `getsockopt` pass LEVEL and
+`getpeername`, `accept`, `recv`'s) is packed for the SOCKET'S family, by one
+function (`%p-pack-sockaddr`, s555l #7427 #7522): the table's `AF_INET` as a
+native little-endian 16-bit family, port and address -- lib/Socket.pm's one
+layout (#6701: BSD's `sin_len` byte is not written) -- or, for a local socket,
+`AF_UNIX`, the path and one NUL, and the family ALONE (two bytes) for a socket
+without a name, as the kernel answers; `recv` from a sender without a name
+answers `''`.  `setsockopt` / `getsockopt` pass LEVEL and
 OPTNAME to the system call as they are, so the shim's numbers ARE the OS's.
 
 ```perl
