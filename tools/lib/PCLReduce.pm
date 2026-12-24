@@ -103,6 +103,11 @@ sub run_text {
         $file = "$cwd/$g->{rel}";
         _spew($file, $a{text});
         @cmd = dist_command($side, $cwd, $g->{rel}, $g->{root}, $g->{inc});
+    } elsif (defined $R->{as}) {
+        # (s554d) the runner's --as: the candidate is NAME.pl in its cwd, named without a path
+        $file = "$cwd/$R->{as}";
+        _spew($file, $a{text});
+        @cmd = (@$side, $R->{as});
     } else {
         $file = "$dir/$R->{name}.pl";
         _spew($file, $a{text});
@@ -409,6 +414,7 @@ sub ddmin {
 #   pcl       the command under test, an array ref;  perl  the perl ($^X)
 #   confine   the confined cache root, or undef;  root  the checkout;  show  more read-only paths
 #   max_pcl / max_secs   the budget (PCL runs, wall seconds);  phase2  1 = phase 2 too
+#   as        (s554d) the ONE script name every candidate is started under (the runner's --as)
 #   group     (s547a) { root => a distribution's root, rel => 't/<file>.t' }: PROG is that
 #             distribution's test file, and every candidate runs in a copy of the distribution
 #             (s551f: inc => [DIR...], the closure's lib/ directories after its own -- the

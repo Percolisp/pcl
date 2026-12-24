@@ -1,0 +1,5 @@
+# pwcz-history.tsv -- one row per whole-sample run of the fresh draw of kind 1, scripts that name `$0` (Perl Weekly
+# Challenge half A; `tools/rosetta-corpus --corpus pwcz run --record`; docs/rosetta-plan.md section 7; s554d, #6881).
+# The columns are baselines/everyday-history.tsv's.  M is the sample's size (baselines/pwcz-corpus.tsv).  ROW 1 IS THE
+# ONE RUN: the sample measured once, before anyone had looked at a differing program.
+# date	sha	gen	same	total	by-area

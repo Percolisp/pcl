@@ -162,6 +162,13 @@
 #        DESCRIPTOR in tools/lib/PCLRosetta.pm (its source and pin, candidate
 #        rule, order, static selection, selection, home, manifest / cause table /
 #        history, result label).  `--corpus NAME` may also follow the command word.
+#   THE FRESH DRAW OF THE FIRST KIND (s554d, #6881, `--corpus pwcz`, label
+#        PWC-Z; docs/rosetta-plan.md section 7): the scripts of the same half
+#        whose ONLY word of the filter's list is `$0`.  pwcin's descriptor with
+#        that kind, and every execution -- the admission, the drift pass, both
+#        sides of the run, the reducer -- starts the program under ONE script
+#        name (`as`, the runner's --as).  A candidate an earlier sample's
+#        manifest names is refused as `seen`.
 #   DIR  defaults to the corpus's home: for rosetta $PCL_ROSETTA_DIR, else
 #        <cache root>/rosetta (normally ~/.pcl-cache/rosetta:
 #        PCLPaths::rosetta_dir); for pwc $PCL_PWC_DIR, else <cache root>/pwc
@@ -326,6 +333,8 @@ sub confine_args { return $CONFINE ? ('--confine', PCLPaths::confined_dir()) : (
 # distribution's test file, named <area>/<Name>/t/<file>.t, its group the distribution.
 my $DIST = ($C->{layout} // 'flat') eq 'dist';
 sub layout_args { return $DIST ? ('--layout', 'dist') : () }
+# THE ONE SCRIPT NAME (s554d, pwcz): the descriptor's `as`, on both sides of every step.
+sub start_args { return defined $C->{as} ? ('--as', $C->{as}) : () }
 # (s553x) perl's side only: the admission and the drift pass
 sub hide_args { return $C->{hide_compiled} ? ('--hide-compiled') : () }
 sub refusals { return @{ $C->{refusals} || \@PCLDistPrereq::CLOSURE_REFUSALS } }
@@ -645,7 +654,7 @@ sub manifest_names {
 sub admit {
     my ($corpus, $say, $timeout, $extra, @files) = @_;
     my @cmd = ('/bin/sh', '-c', 'ulimit -v "$1" && ulimit -f "$2" && shift 2 && exec "$@"', 'sh', $ASPACE, $FILE_BLOCKS,
-               $^X, $RUNNER, '--corpus', $corpus, '--outdir', $OUTDIR, '--bless-expect', '--timeout', $timeout, confine_args(), hide_args(), layout_args(),
+               $^X, $RUNNER, '--corpus', $corpus, '--outdir', $OUTDIR, '--bless-expect', '--timeout', $timeout, confine_args(), hide_args(), layout_args(), start_args(),
                @{ $extra || [] }, @files);
     $say->("admit: @cmd[6 .. 12] FILE...  (ulimit -v $ASPACE, -f $FILE_BLOCKS)\n");
     open my $ph, '-|', @cmd or die "rosetta-corpus: cannot run the admission: $!\n";
@@ -692,7 +701,7 @@ sub drift_pass {
     $outdir //= $OUTDIR;
     return ($admitted, []) if !@$admitted;
     my @cmd = ('/bin/sh', '-c', 'ulimit -v "$1" && ulimit -f "$2" && shift 2 && exec "$@"', 'sh', $ASPACE, $FILE_BLOCKS,
-               $^X, $RUNNER, '--corpus', $corpus, '--outdir', $outdir, '--verify-with-perl', '--timeout', $REBUILD_TIMEOUT, confine_args(), hide_args(), layout_args(),
+               $^X, $RUNNER, '--corpus', $corpus, '--outdir', $outdir, '--verify-with-perl', '--timeout', $REBUILD_TIMEOUT, confine_args(), hide_args(), layout_args(), start_args(),
                @{ $extra || [] },
                map { program_file("$corpus/$AREA", $_->{id}) } @$admitted);
     $say->(sprintf("drift: %d admitted programs re-run once: @cmd[6 .. 12] FILE...\n", scalar @$admitted));
@@ -794,6 +803,20 @@ sub admit_candidates {
     return \%v;
 }
 
+# The names an EARLIER sample of the same order holds (s554d, the descriptor's
+# `seen_in`): a candidate of the kind that one of their manifests names has run
+# under PCL and is not an unread program.  A name is its position in the whole
+# order, so it is one name in every corpus of the order.
+sub seen_names {
+    my %seen;
+    for my $n (@{ $C->{seen_in} || [] }) {
+        my ($rows, undef, $err) = read_manifest("$ROOT/" . corpus($n)->{manifest});
+        die "rosetta-corpus: $err (its programs are refused as \`seen\`)\n" if $err;
+        $seen{ s{^[^/]+/}{}r } = $n for keys %$rows;
+    }
+    return \%seen;
+}
+
 # ONE pass of the walk over the order, in PREFIX chunks (plan_chunk), reusing
 # every verdict already known (%$adm: the admission's, the drift's); only a
 # pending candidate with no verdict yet is run.  -> (\@admitted indexes,
@@ -852,12 +875,13 @@ sub build_walk {
     # THE STATIC SELECTION (the descriptor's: the word filter, or the kind it
     # picks out), read lazily: plan_chunk asks only for a candidate the
     # sequential walk reaches (before the stop, its author under the cap).
-    my %static;
+    my ($seen, %static) = (seen_names());
     my $static = sub {
         my ($k) = @_;
         return $static{ $k->{pos} } if exists $static{ $k->{pos} };
         my $code = slurp("$work/$k->{rel}");
-        return $static{ $k->{pos} } = defined $code ? $C->{static}->($code) : 'unreadable';
+        my $why = defined $code ? $C->{static}->($code) : 'unreadable';
+        return $static{ $k->{pos} } = $why // ($seen->{ $k->{id} } ? 'seen' : undef);
     };
     my $run_out_ok = ($C->{run_out} // '') eq 'all';
     $say->(sprintf("walk: sample %d, at most %s admitted per author, admission at --timeout %d%s\n",
@@ -942,7 +966,7 @@ sub build_walk {
                ['half-candidates' => scalar @$c], ['other-half-candidates' => $n_other]) : ()),
         [sample => $sample_line], [walked => $end], ['stop-position' => $stop], ['ran-out' => $ran_out ? 'yes' : 'no'],
         ['author-cap' => $n{'author-cap'} // 0], ['filtered-static' => $n{static} // 0],
-        ['static-by-word' => $words], ['refused' => $n{refused} // 0], ['refused-by-kind' => $kinds],
+        ['static-by-word' => $words], ($C->{seen_in} ? ([seen => ($word{seen} // 0) . " (candidates of the kind an earlier sample names: @{ $C->{seen_in} })"]) : ()), ['refused' => $n{refused} // 0], ['refused-by-kind' => $kinds],
         [admitted => scalar @$admitted], ['sample-authors' => scalar keys %sa],
         ['sample-challenges' => scalar keys %sc],
         [manifest => 'none for this commit (a definition)']));
@@ -952,6 +976,7 @@ sub build_walk {
                    $ran_out ? '; the half RAN OUT' : '', $n{'author-cap'} // 0, $n{static} // 0, $n{refused} // 0, $kinds,
                    scalar @$admitted, scalar keys %sa, scalar keys %sc));
     $say->("static: $words\n");
+    $say->("seen: " . ($word{seen} // 0) . " candidates of the kind are programs of @{ $C->{seen_in} }\n") if $C->{seen_in};
     $say->("perl: $^X (" . sprintf('v%vd', $^V) . ")\n");
     return;
 }
@@ -2267,7 +2292,7 @@ sub cmd_run {
     Getopt::Long::Configure(qw(no_pass_through auto_abbrev));
     my $dir = abs_dir(defined $o{dir} ? $o{dir} : default_dir());
     my $outdir = defined $o{outdir} ? abs_dir($o{outdir}) : $OUTDIR;
-    if (my ($bad) = grep { /^--?(?:corpus|label|bless-expect|verify-with-perl|confine|drifted|dist-inc|strata)(?:=|$)/ } @argv) {
+    if (my ($bad) = grep { /^--?(?:corpus|label|bless-expect|verify-with-perl|confine|drifted|dist-inc|strata|as)(?:=|$)/ } @argv) {
         print STDERR "rosetta-corpus: run measures THE corpus under its own name; $bad is not a run option here\n";
         return 2;
     }
@@ -2284,7 +2309,7 @@ sub cmd_run {
     my @drift = $DIST ? ('--drifted', run_drift_pass($dir, $outdir, [@closure[0, 1]])) : ();
     my @cmd = ($^X, $RUNNER, '--corpus', "$dir/corpus", '--label', $C->{label},
                '--baseline', $TABLE, '--history', $HISTORY,
-               '--jobs', ($CONFINE ? 1 : 2), '--timeout', 60, '--outdir', $outdir, confine_args(), layout_args(), @drift, @closure, @argv);
+               '--jobs', ($CONFINE ? 1 : 2), '--timeout', 60, '--outdir', $outdir, confine_args(), layout_args(), start_args(), @drift, @closure, @argv);
     # (confined: ONE program at a time -- every sandbox sees itself as pid 2, and PCL's cache
     # writers name their temp files by pid, so two sandboxes compiling one entry collide: #5880)
     print STDERR "rosetta-corpus: @cmd\n";
@@ -2475,7 +2500,7 @@ sub cmd_reduce {
                 my $res = eval {
                     # (the dist layout: every candidate runs in a copy of its distribution)
                     my ($g, $rel) = $DIST ? $n =~ m{^([^/]+)/(t/[^/]+)\z} : ();
-                    PCLReduce::reduce_program(prog => program_file($c, $n), name => $n, class => $r->{class}, want_rc => $r->{want_rc}, perl_hide => $hide,
+                    PCLReduce::reduce_program(prog => program_file($c, $n), name => $n, class => $r->{class}, want_rc => $r->{want_rc}, perl_hide => $hide, as => $C->{as},
                         out => "$red/$n", pcl => \@pcl, confine => $cache, root => $ROOT, show => [$c, (-d "$dir/deps" ? "$dir/deps" : ())],
                         max_pcl => $o{'max-pcl'}, max_secs => $o{'max-secs'},
                         ($DIST ? (group => { root => "$c/$g", rel => $rel, inc => $closure->{$g} }) : ()));

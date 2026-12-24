@@ -97,6 +97,14 @@
 #                       runs first; bwrap missing or the test failing is exit 2
 #                       and nothing runs -- there is no unconfined fallback.
 #                       A run first warms CACHE with a program of our own.
+#   --as NAME.pl        (s554d, #6881; the flat layout only) every program is started
+#                       under ONE script name: copied as NAME.pl into its own work
+#                       directory, which is its cwd, and named NAME.pl with no path
+#                       -- by perl (the admission's three runs, --verify-with-perl)
+#                       and by the command under test alike, so a program that
+#                       prints `$0` prints the same on both sides.  The admission's
+#                       COPY is then another DIRECTORY with the same name, started
+#                       the same way: runs 1 and 2 share one directory.
 #   --hide-compiled     (s553x; with --confine and a perl mode only) the compiled
 #                       modules installed beside perl's own core are not there
 #                       (PCLConfine::compiled_inc_dirs, an empty mount over each).
@@ -180,12 +188,17 @@ my $MAX_READ = 64 * 1024 * 1024;
 # ------------------------------------------------------------------ options
 my %opt = (jobs => 2, timeout => 60, layout => 'flat');
 GetOptions(\%opt, qw(jobs=i timeout=i pcl=s corpus=s baseline=s outdir=s
-                     record history=s label=s bless-expect verify-with-perl list confine=s layout=s drifted=s dist-inc=s strata=s hide-compiled refused-stderr=s perl-env=s@ help|h))
+                     record history=s label=s bless-expect verify-with-perl list confine=s layout=s drifted=s dist-inc=s strata=s as=s hide-compiled refused-stderr=s perl-env=s@ help|h))
     or usage(2);
 usage(0) if $opt{help};
 if ($opt{layout} !~ /^(?:flat|dist)\z/) { print STDERR "everyday-smoke: --layout is flat or dist, not '$opt{layout}'\n"; exit 2 }
 # THE DIST LAYOUT (s547a): programs are distributions' test files, run from a copy of their distribution.
 my $DIST = $opt{layout} eq 'dist';
+# THE ONE SCRIPT NAME (s554d): spawn copies the program to WORK/$AS, program_argv names it.
+my $AS = $opt{as};
+if (defined $AS && ($DIST || $AS !~ /^\w[\w-]*\.pl\z/)) {
+    print STDERR "everyday-smoke: --as takes a script name (letters, digits, - or _, then .pl), the flat layout only; got '$AS'\n"; exit 2;
+}
 
 my $ROOT = eval { PCLPaths::root($0) };
 if (!defined $ROOT) { print STDERR $@; exit 2 }
@@ -373,7 +386,7 @@ sub dist_record {
 sub program_argv {
     my ($cmd, $p, $work, $file) = @_;
     return dist_command($cmd, $work, $p->{rel}, $p->{root}, $DIST_INC ? $DIST_INC->{ $p->{group} } : undef) if $p->{root};
-    return (@$cmd, $file // $p->{path}, @{ $p->{args} });
+    return (@$cmd, $AS // $file // $p->{path}, @{ $p->{args} });
 }
 
 # The header comments the runner reads.  They are ordinary Perl comments, so a
@@ -493,6 +506,9 @@ sub spawn {
     # distribution, made here at WORK; any other program from a fresh empty WORK.
     if ($prog->{root}) { dist_copy($prog->{root}, $work) }
     else { remove_tree($work) if -d $work; make_path($work) }
+    if (defined $AS && defined $prog->{path}) {    # (a program of the corpus; the runner's own probes have no path)
+        copy($prog->{path}, "$work/$AS") or die "everyday-smoke: cannot copy $prog->{path} to $work/$AS: $!\n";
+    }
     my $env = child_env();
     # THE TRANSPILE-FAIL SIDE CHANNEL (s550c, #6372; pl2cl _note_transpile_fail):
     # in WORK, which is writable in the confinement too; finish() reads it.
@@ -916,7 +932,7 @@ sub run_fs_tempdir {
 sub perl_run {
     my ($p, $tmp, $tag, $path) = @_;
     my $work = $p->{root} ? (defined $path ? "$tmp/alt/x/" : "$tmp/dist/") . (split m{/}, $p->{group})[-1]
-                          : "$tmp/work-$tag";
+             : "$tmp/work-" . (defined $AS && !defined $path ? 'place' : $tag);   # (--as: runs a and b in ONE place)
     my $out  = "$tmp/$tag.out";
     my $err  = "$tmp/$tag.err";
     my ($rc, $to) = run_serial([ program_argv([$^X], $p, $work, $path) ], $p, $work, $out, $err,
@@ -964,7 +980,7 @@ sub admit {
     my $tmp3 = run_fs_tempdir();
     my $alt = "$tmp3/alt";
     make_path($alt);
-    if (!$p->{root}) { copy($p->{path}, "$alt/$p->{name}.pl") or return (undef, undef, "cannot copy the program: $!") }
+    if (!$p->{root} && !defined $AS) { copy($p->{path}, "$alt/$p->{name}.pl") or return (undef, undef, "cannot copy the program: $!") }
     my ($o3, $rc3, $to3) = perl_run($p, $tmp3, 'c', $p->{root} ? 'alt' : "$alt/$p->{name}.pl");
     return (undef, undef, "perl timed out in the COPY's run") if $to3;
     return (undef, undef, "huge output: the COPY printed more than $MAX_READ bytes") if huge($o3);

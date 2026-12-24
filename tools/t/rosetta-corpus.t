@@ -27,7 +27,7 @@ use FindBin qw($RealBin);
 use File::Temp qw(tempdir);
 use File::Path qw(make_path remove_tree);
 use lib "$RealBin/../lib";
-use PCLRosetta qw(static_refusal static_words input_kind_refusal @INPUT_WORDS task_of program_id class_of @CLASSES
+use PCLRosetta qw(static_refusal static_words input_kind_refusal name_kind_refusal @INPUT_WORDS task_of program_id class_of @CLASSES
                   corpus corpora pwc_candidate pwc_program_id order_key in_half plan_chunk
                   cpan_dist_name cpan_author cpanr_frame board_dist_names cpanr_unpack cpanr_kind cpanr_dist_reason
                   tree_digest read_manifest);
@@ -416,7 +416,7 @@ ok(!-e "$TMP/huge/corpus/h/huge.expect", 'the runner: and no expectation is writ
 # THE SECOND CORPUS (s544c): `--corpus pwc`, a WALKED sample -- the order of
 # SHA-256("<commit>:<path>"), the author cap, the PREFIX chunks, the stop.
 # =========================================================================
-is_deeply([corpora()], [qw(cpand cpanr cpanrb cpanx pwc pwcin rosetta)], 'corpora: the seven descriptors (s547a: cpanr; s551f: cpand; s553d: cpanrb; s553x: cpanx)');
+is_deeply([corpora()], [qw(cpand cpanr cpanrb cpanx pwc pwcin pwcz rosetta)], 'corpora: the eight descriptors (s547a: cpanr; s551f: cpand; s553d: cpanrb; s553x: cpanx; s554d: pwcz)');
 is(corpus('rosetta')->{label}, 'ROSETTA', 'the rosetta descriptor keeps its label');
 is(corpus('pwc')->{label}, 'PWC-A', 'the pwc descriptor: its result line is PWC-A');
 is(corpus('pwcin')->{label}, 'PWC-IN', 'the pwcin descriptor (s545d): its result line is PWC-IN');
@@ -959,6 +959,99 @@ write_file("$ROOT/baselines/pwcin-history.tsv", "# pwcin-history.tsv (test)\n# d
 like($ro, qr/^PWC-IN: $IS1 of $IS1 identical to perl \(100\.0 %\) -- \S+ gen v2-TEST$/m, 'pwcin run: the PWC-IN line, no arguments and an empty STDIN on both sides');
 is($rrc, 0, 'pwcin run: exit 0');
 }   # SKIP: the pwcin build / run rows
+
+# =========================================================================
+# THE FRESH DRAW OF THE FIRST KIND (s554d, #6881): `--corpus pwcz` -- the
+# scripts whose only word of the filter's list is `$0`, both sides started
+# under ONE script name (the runner's --as).
+# =========================================================================
+for my $t ([undef, q{print "usage: $0 N\n";}], [undef, q{(my $n = $0) =~ s/x//; print $0;}], ['time', q{print $0, time;}],
+           ['ARGV', q{@ARGV or die "usage: $0 N\n";}], ['unrefused', q{print "x";}], ['$$', q{print $$, $0;}]) {
+    is(name_kind_refusal($t->[1]), $t->[0], 'the $0 kind: ' . ($t->[0] // 'IN') . " -- $t->[1]");
+}
+{
+    my ($z, $in) = (corpus('pwcz'), corpus('pwcin'));
+    is_deeply([sort grep { ref $z->{$_} ? $z->{$_} != ($in->{$_} // 0) : $z->{$_} ne ($in->{$_} // '') } keys %$z],
+              [sort qw(name label area dir_fn half static as seen_in kind manifest causes history outdir title)],
+              'pwcz: pwcin\'s descriptor but for its names, its kind and the one script name');
+    is_deeply($z->{half}, $in->{half}, 'pwcz: the same half A (a copy)');
+    local $ENV{PCL_PWCZ_DIR} = "$TMP/pwcz-elsewhere/";
+    is(PCLPaths::pwcz_dir(), "$TMP/pwcz-elsewhere", 'pwcz_dir: $PCL_PWCZ_DIR wins');
+    local $ENV{PCL_PWCZ_DIR} = '';
+    local $ENV{PCL_CACHE_DIR} = "$TMP/cache";
+    is(PCLPaths::pwcz_dir(), "$TMP/cache/pwcz", 'pwcz_dir: else beside the module cache');
+}
+# The runner's --as by itself, unconfined: `$0` and __FILE__ are the one name, perl's side and the command's.
+write_file("$TMP/as/corpus/a/names-itself.pl", qq{print "\$0 ", __FILE__, "\\n";\n});
+($ro, $rrc) = smoke('--corpus', "$TMP/as/corpus", '--bless-expect');
+like($ro, qr/^REFUSED a\/names-itself/m, 'the runner without --as: a program that prints $0 is refused');
+($ro, $rrc) = smoke('--corpus', "$TMP/as/corpus", '--bless-expect', '--as', 'prog.pl');
+is(slurp("$TMP/as/corpus/a/names-itself.expect"), "prog.pl prog.pl\n", 'the runner: --as starts it as prog.pl, with no path') or diag($ro);
+($ro, $rrc) = smoke('--corpus', "$TMP/as/corpus", '--verify-with-perl', '--as', 'prog.pl', '--outdir', "$TMP/as/out");
+is($rrc, 0, 'the runner: --as holds in --verify-with-perl') or diag($ro);
+($ro, $rrc) = smoke('--corpus', "$TMP/as/corpus", '--as', 'prog.pl', '--pcl', $FAKE, '--baseline', 'none', '--outdir', "$TMP/as/out");
+like($ro, qr/: 1 of 1 identical to perl/, 'the runner: --as starts the command under test the same way') or diag($ro);
+for my $bad (['--as', '../x.pl'], ['--as', 'prog.pl', '--layout', 'dist']) {
+    ($ro, $rrc) = smoke('--corpus', "$TMP/as/corpus", @$bad);
+    is($rrc, 2, "the runner: @$bad is refused");
+}
+my $ZSRC = "$TMP/pwcz-src/perlweeklychallenge-club";
+my %PZ = (
+    'challenge-001/ann/perl/ch-1.pl' => [admitted => qq{print "usage: \$0 N\\n";\n}],
+    'challenge-002/ann/perl/ch-1.pl' => [seen     => qq{print "seen \$0\\n";\n}],
+    'challenge-001/ben/perl/ch-1.pl' => [where    => qq{use Cwd; print "\$0 ", getcwd(), "\\n";\n}],
+    'challenge-001/cy/perl/ch-1.pl'  => [static   => qq{print \$0, time, "\\n";\n}],
+);
+write_file("$ZSRC/$_", $PZ{$_}[1]) for keys %PZ;
+git_in($ZSRC, 'init', '-q', $ZSRC);
+git_in($ZSRC, 'config', 'uploadpack.allowAnySHA1InWant', 'true');
+git_in($ZSRC, 'config', 'uploadpack.allowFilter', 'true');
+my $ZSHA;
+for my $try (1 .. 400) {
+    write_file("$ZSRC/README.md", "attempt $try\n");
+    git_in($ZSRC, 'add', '-A');
+    git_in($ZSRC, 'commit', '-q', '-m', "synthetic $try");
+    (my $sha = git_in($ZSRC, 'rev-parse', 'HEAD')) =~ s/\s+//g;
+    next if grep { !in_half($HALF, order_key($sha, $_)) } keys %PZ;
+    $ZSHA = $sha;
+    last;
+}
+ok($ZSHA, 'pwcz: a synthetic commit with every candidate in half A') or BAIL_OUT('no such order in 400 commits');
+my %ZID = do { my $n = 0; map { ($PZ{$_}[0] => pwc_program_id(++$n, pwc_candidate($_))) } sort { order_key($ZSHA, $a) cmp order_key($ZSHA, $b) } keys %PZ };
+SKIP: {
+skip 'bubblewrap is not available: the pwcz build / run rows are skipped (the descriptor confines)', 1 if !$CAN_CONFINE;
+local $ENV{PCL_PWC_DIR} = "$TMP/pwcz-src-home";
+my $ZD = "$TMP/pwcz-dir";
+my $z64 = '0' x 64;
+write_file("$ROOT/baselines/pwcin-corpus.tsv", "# commit: $ZSHA\npwcin/$ZID{seen}\t$z64\t$z64\t0\n");   # an earlier sample that names one
+($bo, $brc) = tool('--corpus', 'pwcz', 'build', '--dir', $ZD, '--repo', "file://$ZSRC", '--commit', $ZSHA);
+is($brc, 0, 'pwcz build: exit 0') or diag($bo);
+is_deeply([map { m{/([^/]+)\.pl$} } glob("$ZD/corpus/pwcz/*.pl")], [$ZID{admitted}], 'pwcz build: the program that only names $0 is admitted');
+is(slurp("$ZD/corpus/pwcz/$ZID{admitted}.expect"), "usage: prog.pl N\n", 'pwcz build: its expectation holds the one script name');
+my %zw = map { my @f = split /\t/; ($f[1] => [@f[2, 3]]) } grep { !/^#/ } split /\n/, slurp("$ZD/WALK.tsv");
+is_deeply($zw{ $ZID{seen} }, ['static', 'seen'], 'pwcz build: a candidate an earlier sample names is refused as seen');
+is_deeply($zw{ $ZID{static} }, ['static', 'time'], 'pwcz build: another word of the list refuses, counted by it');
+is($zw{ $ZID{where} }[0], 'refused', 'pwcz build: a program that prints its directory is refused');
+my $zinfo = slurp("$ZD/BUILD-INFO");
+like($zinfo, qr/^seen\t1 \(/m, 'pwcz build: BUILD-INFO counts the seen ones');
+like($zinfo, qr/^refused-by-kind\tpath-dependent=1$/m, 'pwcz build: ... as path-dependent, by the copy in another directory');
+($mo, $mrc) = tool('--corpus', 'pwcz', 'manifest', '--dir', $ZD);
+write_file("$ROOT/baselines/pwcz-corpus.tsv", $mo);
+($vo, $vrc) = tool('--corpus', 'pwcz', 'verify', '--dir', $ZD);
+is($vrc, 0, 'pwcz verify: the build matches its manifest') or diag($vo);
+write_file("$ROOT/baselines/pwcz-causes.tsv", $HEAD);
+write_file("$ROOT/baselines/pwcz-history.tsv", "# date\tsha\tgen\tsame\ttotal\tby-area\n");
+($ro, $rrc) = tool('--corpus', 'pwcz', 'run', '--dir', $ZD, '--pcl', $FAKE, '--timeout', 10, '--outdir', "$TMP/pwcz-out");
+like($ro, qr/^PWC-Z: 1 of 1 identical to perl \(100\.0 %\) -- \S+ gen v2-TEST$/m, 'pwcz run: the PWC-Z line, both sides started under the one name') or diag($ro);
+# A stand-in that starts the program by its path answers another $0: the number sees it, and so does the reducer's oracle.
+my $ZPATH = "$TMP/fake-path-pcl";
+write_file($ZPATH, qq{#!/usr/bin/env perl\nuse Cwd; my (\$p, \@a) = \@ARGV; \$p = getcwd() . "/\$p" if \$p !~ m[^/]; exec \$^X, \$p, \@a;\n});
+chmod 0755, $ZPATH;
+($ro, $rrc) = tool('--corpus', 'pwcz', 'run', '--dir', $ZD, '--pcl', $ZPATH, '--timeout', 10, '--outdir', "$TMP/pwcz-out2");
+like($ro, qr/^PWC-Z: 0 of 1 identical/m, 'pwcz run: another $0 is a difference');
+($ro, $rrc) = tool('--corpus', 'pwcz', 'reduce', '--dir', $ZD, '--pcl', $ZPATH, '--outdir', "$TMP/pwcz-out2");
+like($ro, qr/^\Q$ZID{admitted}\E CONVERGED SILENT: /m, 'pwcz reduce: a candidate starts under the one name too') or diag($ro);
+}   # SKIP: the pwcz build / run rows
 
 # =========================================================================
 # THE THIRD KIND (s547a): `--corpus cpanr` -- a random sample of pure-Perl

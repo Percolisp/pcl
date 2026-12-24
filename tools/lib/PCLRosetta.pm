@@ -9,7 +9,7 @@ package PCLRosetta;
 # fourth, a third kind -- CPAN distributions' own tests -- s547a;
 # docs/rosetta-plan.md sections 2, 7, 8 and 9).
 # tools/rosetta-corpus is the ONE recipe that applies them (`--corpus
-# rosetta|pwc|pwcin|cpanr|cpand|cpanrb`, default rosetta); Pl/t/verdict-register-01.t reads the
+# rosetta|pwc|pwcin|pwcz|cpanr|cpand|cpanrb|cpanx`, default rosetta); Pl/t/verdict-register-01.t reads the
 # class list, the corpora and their manifests from here; tools/t/rosetta-corpus.t
 # drives them on synthetic trees.
 #
@@ -30,7 +30,7 @@ use Exporter 'import';
 use Digest::SHA ();
 use PCLDistPrereq ();   # @UNBUILT_REFUSALS (s553x)
 use PCLFaces ();   # the abort text of the EXHAUSTED class (s550c, #6372)
-our @EXPORT_OK = qw(static_refusal static_words input_kind_refusal @INPUT_WORDS
+our @EXPORT_OK = qw(static_refusal static_words input_kind_refusal name_kind_refusal @INPUT_WORDS
                     task_of program_id class_of read_manifest
                     @CLASSES $UPSTREAM $PINNED $AREA $SPARSE
                     $PERL_TIMEOUT $REBUILD_TIMEOUT $MAX_OUTPUT $ADDRESS_SPACE_KB $FILE_BLOCKS
@@ -93,11 +93,18 @@ my %INPUT_WORD = map { ($_ => 1) } @INPUT_WORDS;
 # process, the network, the clock, chance, `$0` -- refused as before, counted
 # by that word), or 'unrefused' (the filter keeps it: the first sample's kind,
 # not this one).
-sub input_kind_refusal {
-    my ($code) = @_;
+sub input_kind_refusal { my ($code) = @_; return _kind_refusal($code, \%INPUT_WORD) }
+
+# name_kind_refusal($code) (s554d, the fresh draw of the first kind): the same
+# question with the ONE word `$0` -- the text names its own script and nothing
+# else the filter lists.
+sub name_kind_refusal { my ($code) = @_; return _kind_refusal($code, { '$0' => 1 }) }
+
+sub _kind_refusal {
+    my ($code, $words) = @_;
     my @w = static_words($code);
     return 'unrefused' if !@w;
-    my ($other) = grep { !$INPUT_WORD{$_} } @w;
+    my ($other) = grep { !$words->{$_} } @w;
     return $other;
 }
 
@@ -636,6 +643,10 @@ sub cpanr_dist_reason {
 #             ANOTHER corpus whose clone this one shares (pwcin reads pwc's:
 #             the same repository at the same pin -- one fetch serves both);
 #             absent = the clone lives under the corpus's own home
+#   as        (optional, s554d) the ONE script name every execution of a program
+#             starts it under (the runner's --as), so that `$0` is one text on both sides
+#   seen_in   (optional, s554d; walk) corpora of the same order whose programs
+#             are not unread: a candidate one of their manifests names is `seen`
 my %PWC_HALF_A = (name => 'A', first => '01234567', other => 'B', other_first => '89abcdef');
 my %CORPUS = (
     rosetta => {
@@ -791,6 +802,22 @@ $CORPUS{cpanx} = {
     manifest => 'baselines/cpanx-corpus.tsv', causes => 'baselines/cpanx-causes.tsv',
     history  => 'baselines/cpanx-history.tsv', outdir => '.cpanx',
     title    => 'the MANIFEST of the fifth kind of program, CPAN distributions whose closure reaches XS, nothing built (tools/rosetta-corpus --corpus cpanx; docs/rosetta-plan.md section 11)',
+};
+
+# THE FRESH DRAW OF THE FIRST KIND (s554d, #6881; the rule in
+# briefs-and-rules-for-claude-subagents/s554/s554d-prompt.md, fixed before
+# anything was read or run; docs/rosetta-plan.md section 7): the scripts of half
+# A the filter refuses for `$0` ALONE, the widened clause being that both sides
+# start them under one script name.  Made from the pwcin descriptor.
+$CORPUS{pwcz} = {
+    %{ $CORPUS{pwcin} },
+    name => 'pwcz', label => 'PWC-Z', area => 'pwcz', dir_fn => 'pwcz_dir', half => { %PWC_HALF_A },
+    static => \&name_kind_refusal, as => 'prog.pl', seen_in => ['pwc', 'pwcin'],
+    kind => 'scripts that name $0: the static filter refuses the text and the only word of its list the text matches is $0;'
+          . ' every execution starts the program as prog.pl, from its own directory, on both sides; no arguments, an empty STDIN',
+    manifest => 'baselines/pwcz-corpus.tsv', causes => 'baselines/pwcz-causes.tsv',
+    history  => 'baselines/pwcz-history.tsv', outdir => '.pwcz',
+    title    => 'the MANIFEST of the FRESH DRAW of the first kind of program, scripts that name $0: Perl Weekly Challenge half A (tools/rosetta-corpus --corpus pwcz; docs/rosetta-plan.md section 7)',
 };
 
 # unbuilt_failure(STDERR, CODE(MODULE) -> the distribution's name | undef,
