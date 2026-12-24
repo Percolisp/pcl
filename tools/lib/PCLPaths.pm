@@ -38,6 +38,9 @@ package PCLPaths;
 #   pwcz_dir — the fresh draw of the second's kind, scripts of the same
 #   repository that name $0 ($PCL_PWCZ_DIR, else beside it; s554d).
 #
+#   pwcfed_dir — the fresh draw of the third's kind, FED an input
+#   ($PCL_PWCFED_DIR, else beside it; s554d).
+#
 #   cpanr_dir — the fourth, a random sample of pure-Perl CPAN distributions'
 #   own tests ($PCL_CPANR_DIR, else beside it; s547a).
 #
@@ -52,7 +55,7 @@ use Config;
 use Cwd ();
 use File::Basename qw(dirname);
 use Exporter 'import';
-our @EXPORT_OK = qw(perl_suite_t cache_root root root_of program_inc perl_builtin_inc_dirs rosetta_dir pwc_dir pwcin_dir pwcz_dir cpanr_dir cpand_dir cpanrb_dir);
+our @EXPORT_OK = qw(perl_suite_t cache_root root root_of program_inc perl_builtin_inc_dirs rosetta_dir pwc_dir pwcin_dir pwcz_dir pwcfed_dir cpanr_dir cpand_dir cpanrb_dir);
 
 # The t/ directory of the perl BUILD tree matching the running perl.
 #   1. $PCL_PERL_SUITE_T                      — explicit, always wins
@@ -242,6 +245,16 @@ sub pwcz_dir {
     my $env = $ENV{PCL_PWCZ_DIR};
     return _trim_slashes($env) if defined $env && length $env;
     return cache_root() . '/pwcz';
+}
+
+# The fresh draw of the scripts that refer to input, fed (s554d;
+# docs/rosetta-plan.md section 8): `tools/rosetta-corpus --corpus pwcfed`.
+#
+#   $PCL_PWCFED_DIR when it is set and non-empty, else <cache_root>/pwcfed
+sub pwcfed_dir {
+    my $env = $ENV{PCL_PWCFED_DIR};
+    return _trim_slashes($env) if defined $env && length $env;
+    return cache_root() . '/pwcfed';
 }
 
 # The fourth, a third KIND of program: a random sample of pure-Perl CPAN

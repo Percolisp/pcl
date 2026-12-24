@@ -27,7 +27,7 @@ use FindBin qw($RealBin);
 use File::Temp qw(tempdir);
 use File::Path qw(make_path remove_tree);
 use lib "$RealBin/../lib";
-use PCLRosetta qw(static_refusal static_words input_kind_refusal name_kind_refusal @INPUT_WORDS task_of program_id class_of @CLASSES
+use PCLRosetta qw(static_refusal static_words input_kind_refusal name_kind_refusal @INPUT_WORDS @INPUT_VECTORS task_of program_id class_of @CLASSES
                   corpus corpora pwc_candidate pwc_program_id order_key in_half plan_chunk
                   cpan_dist_name cpan_author cpanr_frame board_dist_names cpanr_unpack cpanr_kind cpanr_dist_reason
                   tree_digest read_manifest);
@@ -416,7 +416,7 @@ ok(!-e "$TMP/huge/corpus/h/huge.expect", 'the runner: and no expectation is writ
 # THE SECOND CORPUS (s544c): `--corpus pwc`, a WALKED sample -- the order of
 # SHA-256("<commit>:<path>"), the author cap, the PREFIX chunks, the stop.
 # =========================================================================
-is_deeply([corpora()], [qw(cpand cpanr cpanrb cpanx pwc pwcin pwcz rosetta)], 'corpora: the eight descriptors (s547a: cpanr; s551f: cpand; s553d: cpanrb; s553x: cpanx; s554d: pwcz)');
+is_deeply([corpora()], [qw(cpand cpanr cpanrb cpanx pwc pwcfed pwcin pwcz rosetta)], 'corpora: the nine descriptors (s547a: cpanr; s551f: cpand; s553d: cpanrb; s553x: cpanx; s554d: pwcz, pwcfed)');
 is(corpus('rosetta')->{label}, 'ROSETTA', 'the rosetta descriptor keeps its label');
 is(corpus('pwc')->{label}, 'PWC-A', 'the pwc descriptor: its result line is PWC-A');
 is(corpus('pwcin')->{label}, 'PWC-IN', 'the pwcin descriptor (s545d): its result line is PWC-IN');
@@ -1052,6 +1052,96 @@ like($ro, qr/^PWC-Z: 0 of 1 identical/m, 'pwcz run: another $0 is a difference')
 ($ro, $rrc) = tool('--corpus', 'pwcz', 'reduce', '--dir', $ZD, '--pcl', $ZPATH, '--outdir', "$TMP/pwcz-out2");
 like($ro, qr/^\Q$ZID{admitted}\E CONVERGED SILENT: /m, 'pwcz reduce: a candidate starts under the one name too') or diag($ro);
 }   # SKIP: the pwcz build / run rows
+
+# =========================================================================
+# THE FED DRAW OF THE SECOND KIND (s554d, #6881): `--corpus pwcfed` -- pwcin's
+# kind, each program given the first of five fixed input vectors it reads.
+# =========================================================================
+is_deeply([map { [scalar @{ $_->{args} }, "@{ $_->{args} }", $_->{stdin}] } @INPUT_VECTORS],
+          [[8, '3 1 4 1 5 9 2 6', "3 1 4 1 5 9 2 6\n"], [1, '5', "5\n"], [3, 'perl weekly challenge', "perl weekly challenge\n"],
+           [0, '', "3 1 4 1 5 9 2 6\nperl weekly challenge\n5\n"], [1, '10 20 30', '']], 'pwcfed: the five vectors as ruled');
+{
+    my ($z, $in) = (corpus('pwcfed'), corpus('pwcin'));
+    is_deeply([sort grep { ref $z->{$_} ? $z->{$_} != ($in->{$_} // 0) : $z->{$_} ne ($in->{$_} // '') } keys %$z],
+              [sort qw(name label area dir_fn half vectors seen_in apart kind manifest causes history outdir title)],
+              'pwcfed: pwcin\'s descriptor but for its names and the input vectors');
+    local $ENV{PCL_PWCFED_DIR} = "$TMP/pwcfed-elsewhere/";
+    is(PCLPaths::pwcfed_dir(), "$TMP/pwcfed-elsewhere", 'pwcfed_dir: $PCL_PWCFED_DIR wins');
+    local $ENV{PCL_PWCFED_DIR} = '';
+    local $ENV{PCL_CACHE_DIR} = "$TMP/cache";
+    is(PCLPaths::pwcfed_dir(), "$TMP/cache/pwcfed", 'pwcfed_dir: else beside the module cache');
+}
+my $FSRC = "$TMP/pwcfed-src/perlweeklychallenge-club";
+my $NEEDS = q{@ARGV or die "input, please\n"; };
+my %PF = (    # role => the vector or the reason, program
+    'challenge-001/ann/perl/ch-1.pl' => [V1  => $NEEDS . q{print scalar(@ARGV), " args\n";}],
+    'challenge-002/ann/perl/ch-1.pl' => [V2  => $NEEDS . q{@ARGV == 1 or die "one\n"; print "$ARGV[0]:", scalar(<STDIN>);}],
+    'challenge-003/ann/perl/ch-1.pl' => [V3  => $NEEDS . q{$ARGV[0] =~ /^[a-z]/ or die "a word\n"; print "word $ARGV[0]\n";}],
+    'challenge-001/ben/perl/ch-1.pl' => [V4  => q{my @l = <STDIN>; print @l > 1 ? scalar(@l) . " lines\n" : "default\n";}],
+    'challenge-002/ben/perl/ch-1.pl' => [V5  => $NEEDS . q{$ARGV[0] =~ / / or die "a list\n"; print "list $ARGV[0]\n";}],
+    'challenge-001/cy/perl/ch-1.pl'  => ['input-unread'  => q{print "always the same\n"; my $n = @ARGV;}],
+    'challenge-002/cy/perl/ch-1.pl'  => ['perl-fails'    => $NEEDS . q{die "never\n";}],
+    'challenge-001/dee/perl/ch-1.pl' => ['v1-as-no-input' => q{die "short\n" if @ARGV == 1; print "same\n";}],
+    'challenge-002/dee/perl/ch-1.pl' => [static => q{print scalar(@ARGV), time, "\n";}],
+);
+write_file("$FSRC/$_", "$PF{$_}[1]\n") for keys %PF;
+git_in($FSRC, 'init', '-q', $FSRC);
+git_in($FSRC, 'config', 'uploadpack.allowAnySHA1InWant', 'true');
+git_in($FSRC, 'config', 'uploadpack.allowFilter', 'true');
+my $FSHA;
+for my $try (1 .. 8000) {
+    write_file("$FSRC/README.md", "attempt $try\n");
+    git_in($FSRC, 'add', '-A');
+    git_in($FSRC, 'commit', '-q', '-m', "synthetic $try");
+    (my $sha = git_in($FSRC, 'rev-parse', 'HEAD')) =~ s/\s+//g;
+    next if grep { !in_half($HALF, order_key($sha, $_)) } keys %PF;
+    $FSHA = $sha;
+    last;
+}
+ok($FSHA, 'pwcfed: a synthetic commit with every candidate in half A') or BAIL_OUT('no such order in 8000 commits');
+my %FID = do { my $n = 0; map { ($PF{$_}[0] => pwc_program_id(++$n, pwc_candidate($_))) } sort { order_key($FSHA, $a) cmp order_key($FSHA, $b) } keys %PF };
+SKIP: {
+skip 'bubblewrap is not available: the pwcfed build / run rows are skipped (the descriptor confines)', 1 if !$CAN_CONFINE;
+local $ENV{PCL_PWC_DIR} = "$TMP/pwcfed-src-home";
+my $FD = "$TMP/pwcfed-dir";
+my $z64 = '0' x 64;
+write_file("$ROOT/baselines/pwcin-corpus.tsv", "# commit: $FSHA\npwcin/$FID{V4}\t$z64\t$z64\t0\n");   # pwcin ran this one with no input
+($bo, $brc) = tool('--corpus', 'pwcfed', 'build', '--dir', $FD, '--repo', "file://$FSRC", '--commit', $FSHA);
+is($brc, 0, 'pwcfed build: exit 0') or diag($bo);
+my @fwalk = map { [split /\t/] } grep { !/^#/ } split /\n/, slurp("$FD/WALK.tsv");
+my %fw = map { ($_->[1] => $_) } @fwalk;
+is(join(' ', @{ $fw{ $FID{$_} } }[2, 3]), "admitted $_", "pwcfed build: the first vector the program reads is $_") for map { "V$_" } 1 .. 5;
+my $finfo = slurp("$FD/BUILD-INFO");
+like($finfo, qr/^refused-by-kind\tinput-unread=1, perl-fails=1, v1-as-no-input=1$/m, 'pwcfed build: a refusal is V1\'s reason, or input-unread when every vector gave the no-input output');
+like($finfo, qr/^admitted-by-vector\tV1=1, V2=1, V3=1, V4=1, V5=1$/m, 'pwcfed build: BUILD-INFO counts the vectors');
+like($finfo, qr/^also-in-pwcin\t1$/m, 'pwcfed build: ... and the programs pwcin holds too, which are NOT refused');
+is(slurp("$FD/corpus/pwcfed/$FID{V2}.expect"), "5:5\n", 'pwcfed build: the expectation is perl\'s under the arguments and the STDIN file of the vector');
+is_deeply([grep { /\.(?:args|stdin)$/ } glob("$FD/refused/*")], [], 'pwcfed build: a refused program keeps no input files');
+($mo, $mrc) = tool('--corpus', 'pwcfed', 'manifest', '--dir', $FD);
+like($mo, qr/^pwcfed\/\Q$FID{V3}\E\t[0-9a-f]{64}\t[0-9a-f]{64}\t0\tV3$/m, 'pwcfed manifest: the vector is the fifth column');
+write_file("$ROOT/baselines/pwcfed-corpus.tsv", $mo);
+($vo, $vrc) = tool('--corpus', 'pwcfed', 'verify', '--dir', $FD);
+is($vrc, 0, 'pwcfed verify: the build matches its manifest') or diag($vo);
+write_file("$FD/corpus/pwcfed/$FID{V3}.args", "5\n");
+($vo, $vrc) = tool('--corpus', 'pwcfed', 'verify', '--dir', $FD);
+like($vo, qr/^CHANGED pwcfed\/\Q$FID{V3}\E input \(no vector of the rule, the manifest says V3\)$/m, 'pwcfed verify: a changed input is named');
+write_file("$FD/corpus/pwcfed/$FID{V3}.args", "perl\nweekly\nchallenge\n");
+($bo, $brc) = tool('--corpus', 'pwcfed', 'build', '--dir', "$FD-2", '--repo', "file://$FSRC", '--commit', $FSHA);
+is($brc, 0, 'pwcfed build: a rebuild gives each program the manifest\'s vector and verifies') or diag($bo);
+write_file("$ROOT/baselines/pwcfed-causes.tsv", $HEAD);
+write_file("$ROOT/baselines/pwcfed-history.tsv", "# date\tsha\tgen\tsame\ttotal\tby-area\n");
+($ro, $rrc) = tool('--corpus', 'pwcfed', 'run', '--dir', $FD, '--pcl', $FAKE, '--timeout', 10, '--outdir', "$TMP/pwcfed-out");
+like($ro, qr/^PWC-FED: 5 of 5 identical to perl \(100\.0 %\) -- \S+ gen v2-TEST\nalso-in-pwcin: 1 of 1\nnot-in-pwcin: 4 of 4$/m,
+     'pwcfed run: both sides get the vector; the programs pwcin holds too are counted apart') or diag($ro);
+# A stand-in that drops the last argument: the programs whose answer needs it differ, and the reducer sees the input too.
+my $FDROP = "$TMP/fake-drop-pcl";
+write_file($FDROP, qq{#!/usr/bin/env perl\nmy (\$p, \@a) = \@ARGV; pop \@a if \@a > 3; exec \$^X, \$p, \@a;\n});
+chmod 0755, $FDROP;
+($ro, $rrc) = tool('--corpus', 'pwcfed', 'run', '--dir', $FD, '--pcl', $FDROP, '--timeout', 10, '--outdir', "$TMP/pwcfed-out2");
+like($ro, qr/^PWC-FED: 4 of 5 identical/m, 'pwcfed run: an argument lost is a difference');
+($ro, $rrc) = tool('--corpus', 'pwcfed', 'reduce', '--dir', $FD, '--pcl', $FDROP, '--outdir', "$TMP/pwcfed-out2");
+like($ro, qr/^\Q$FID{V1}\E CONVERGED SILENT: /m, 'pwcfed reduce: a candidate runs with the program\'s vector') or diag($ro);
+}   # SKIP: the pwcfed build / run rows
 
 # =========================================================================
 # THE THIRD KIND (s547a): `--corpus cpanr` -- a random sample of pure-Perl

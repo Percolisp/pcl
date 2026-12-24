@@ -1,0 +1,15 @@
+# pwcfed-causes.tsv -- THE CAUSE TABLE OF THE FRESH DRAW OF KIND 2, FED (PWC-FED), and the baseline of `tools/rosetta-corpus
+# --corpus pwcfed run` (s554d, #6881; docs/rosetta-plan.md section 8 "The fresh draw of kind 2").
+#
+# THIS FILE LISTS WHAT IS WRONG, like baselines/pwc-causes.tsv: one row per program of the sample (the Perl Weekly
+# Challenge solutions of half A the static filter refuses only for input words, each GIVEN the input vector of its manifest row)
+# that does NOT match perl; a program that matches has NO row.  NAMES ONLY: the programs and their expected output are
+# their authors' text and never enter this repository (baselines/pwcfed-corpus.tsv holds names and digests); a note is
+# one line written by hand, never a pasted stderr line.
+#
+# COLUMNS (TAB-separated), as baselines/pwcin-causes.tsv's header describes them: area/name, verdict, first-diff-line,
+# class (`tools/rosetta-corpus --corpus pwcfed classify`), cause (docs/failure-cause-classes.md "The grammar";
+# Pl/t/verdict-register-01.t checks every key).  A cause ends with its ORIGIN at the one run, in brackets: open-key,
+# fixed-key, listed, new or harness.  ROWS CHANGE OR LEAVE BY EDIT, never by a re-bless.
+#
+# area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause

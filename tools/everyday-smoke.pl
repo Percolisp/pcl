@@ -105,6 +105,9 @@
 #                       prints `$0` prints the same on both sides.  The admission's
 #                       COPY is then another DIRECTORY with the same name, started
 #                       the same way: runs 1 and 2 share one directory.
+#                       (A program's INPUT is its own files beside it, on both
+#                       sides: NAME.args, one argument per line -- s554d; it wins
+#                       over the `# args:` header -- and NAME.stdin, else /dev/null.)
 #   --hide-compiled     (s553x; with --confine and a perl mode only) the compiled
 #                       modules installed beside perl's own core are not there
 #                       (PCLConfine::compiled_inc_dirs, an empty mount over each).
@@ -143,9 +146,9 @@
 #                       closure).  Each DIR is shown read-only to a confined
 #                       run.  A selected program whose distribution has no line
 #                       is an error, never a run without its dependencies.
-#   --strata FILE       (s551f; the dist layout only) a line `<area>/<Name> TAB
-#                       STRATUM` per distribution: the number is printed per
-#                       stratum too, `STRATUM: n of N`, under the files line.
+#   --strata FILE       (s551f) a line `<area>/<Name> TAB STRATUM` per distribution
+#                       (s554d: in the flat layout, per program): the number is
+#                       printed per stratum too, `STRATUM: n of N`, under it.
 #
 # A NAMED CORPUS (s543o, task #2104) is a non-default --corpus with its own
 # --label, --baseline and --history: tools/rosetta-corpus run passes all three
@@ -358,6 +361,7 @@ sub program_record {
         args => [], needs => [], timeout => undef, expect_rc => undef,
     };
     read_headers($p);
+    if (defined(my $t = slurp("$p->{base}.args"))) { $p->{args} = [split /\n/, $t] }   # (s554d)
     $p->{stdin} = -f "$p->{base}.stdin" ? "$p->{base}.stdin" : '/dev/null';
     return $p;
 }
@@ -441,9 +445,10 @@ sub read_drifted {
 # [FIELD...] }, a line `<area>/<Name> TAB FIELD ...` each (`#` lines are
 # comments).  Every selected program's distribution must have a line: one
 # without would run without its dependencies, or uncounted in its stratum.
+# In the flat layout (--strata only, s554d) a program is its own group.
 sub read_group_table {
     my ($file, $what, $selected) = @_;
-    if (!$DIST) { print STDERR "everyday-smoke: $what is the dist layout's (--layout dist)\n"; exit 2 }
+    if (!$DIST && $what ne '--strata') { print STDERR "everyday-smoke: $what is the dist layout's (--layout dist)\n"; exit 2 }
     open my $fh, '<:raw', $file or do { print STDERR "everyday-smoke: $what $file: $!\n"; exit 2 };
     my %t;
     while (defined(my $l = <$fh>)) {
@@ -454,8 +459,8 @@ sub read_group_table {
         $t{$g} = [grep { length } @f];
     }
     close $fh;
-    if (my ($p) = grep { !$t{ $_->{group} } } @$selected) {
-        print STDERR "everyday-smoke: $what $file has no line for $p->{group} (its program $p->{key})\n"; exit 2;
+    if (my ($p) = grep { !$t{ $_->{group} // $_->{key} } } @$selected) {
+        print STDERR "everyday-smoke: $what $file has no line for ", $p->{group} // $p->{key}, " (its program $p->{key})\n"; exit 2;
     }
     return \%t;
 }
@@ -733,14 +738,7 @@ sub report {
         printf("drifted: %s of %s left F, %s (every file drifted) left N -- perl's own re-run moved; judged drifted, not run\n",
                $pl->($DRIFT->{files}, 'file'), $pl->($DRIFT->{groups}, 'distribution'), $pl->($DRIFT->{groups_out}, 'distribution'))
             if $DRIFT;
-        # THE STRATA (s551f, the CPAN-D corpus): the same count per stratum, under it.
-        my $strata = '';
-        if ($STRATA) {
-            my (%sn, %ss);
-            for my $g (@g) { my $s = $STRATA->{$g}[0]; $sn{$s}++; $ss{$s}++ if ($gsame{$g} // 0) == $gn{$g} }
-            printf("%s: %d of %d\n", $_, $ss{$_} // 0, $sn{$_}) for sort keys %sn;
-            $strata = join('', map { " $_=" . ($ss{$_} // 0) . "/$sn{$_}" } sort keys %sn);
-        }
+        my $strata = strata_lines({ map { ($_ => ($gsame{$_} // 0) == $gn{$_} ? 1 : 0) } @g });
         record_history($gs, scalar @g, { files => $n }, { files => $m }, $is_subset, $sha, $dirty,
                        ($DRIFT ? " drifted=$DRIFT->{files}/$DRIFT->{groups_out}" : '') . $strata) if $opt{record};
         return $exit;
@@ -748,8 +746,21 @@ sub report {
     printf("\n%s: %d of %d identical to perl (%.1f %%) -- %s%s gen %s\n",
            $head, $n, $m, $m ? 100 * $n / $m : 0, $sha, $dirty ? '+dirty' : '', generation());
 
-    record_history($n, $m, \%same, \%tot, $is_subset, $sha, $dirty) if $opt{record};
+    my $strata = strata_lines({ map { ($_->{key} => $res->{ $_->{key} }{verdict} eq 'same' ? 1 : 0) } @$progs });
+    record_history($n, $m, \%same, \%tot, $is_subset, $sha, $dirty, $strata) if $opt{record};
     return $exit;
+}
+
+# THE STRATA (s551f, the CPAN-D corpus; s554d, a flat one): the same count per
+# stratum, printed under the number.  SAME = { group => 1 | 0 }; -> the words
+# for the history row's by-area column ('' without --strata).
+sub strata_lines {
+    my ($same) = @_;
+    return '' if !$STRATA;
+    my (%sn, %ss);
+    for my $g (keys %$same) { my $s = $STRATA->{$g}[0]; $sn{$s}++; $ss{$s} += $same->{$g} }
+    printf("%s: %d of %d\n", $_, $ss{$_}, $sn{$_}) for sort keys %sn;
+    return join('', map { " $_=$ss{$_}/$sn{$_}" } sort keys %sn);
 }
 
 # NEW / FIXED / MOVED / UNEXPLAINED / STALE.  NEW, UNEXPLAINED and STALE fail

@@ -9,7 +9,7 @@ package PCLRosetta;
 # fourth, a third kind -- CPAN distributions' own tests -- s547a;
 # docs/rosetta-plan.md sections 2, 7, 8 and 9).
 # tools/rosetta-corpus is the ONE recipe that applies them (`--corpus
-# rosetta|pwc|pwcin|pwcz|cpanr|cpand|cpanrb|cpanx`, default rosetta); Pl/t/verdict-register-01.t reads the
+# rosetta|pwc|pwcin|pwcz|pwcfed|cpanr|cpand|cpanrb|cpanx`, default rosetta); Pl/t/verdict-register-01.t reads the
 # class list, the corpora and their manifests from here; tools/t/rosetta-corpus.t
 # drives them on synthetic trees.
 #
@@ -30,7 +30,7 @@ use Exporter 'import';
 use Digest::SHA ();
 use PCLDistPrereq ();   # @UNBUILT_REFUSALS (s553x)
 use PCLFaces ();   # the abort text of the EXHAUSTED class (s550c, #6372)
-our @EXPORT_OK = qw(static_refusal static_words input_kind_refusal name_kind_refusal @INPUT_WORDS
+our @EXPORT_OK = qw(static_refusal static_words input_kind_refusal name_kind_refusal @INPUT_WORDS @INPUT_VECTORS
                     task_of program_id class_of read_manifest
                     @CLASSES $UPSTREAM $PINNED $AREA $SPARSE
                     $PERL_TIMEOUT $REBUILD_TIMEOUT $MAX_OUTPUT $ADDRESS_SPACE_KB $FILE_BLOCKS
@@ -107,6 +107,19 @@ sub _kind_refusal {
     my ($other) = grep { !$words->{$_} } @w;
     return $other;
 }
+
+# THE INPUT VECTORS of the fed draw of the second kind (s554d, #6881; RULED in
+# briefs-and-rules-for-claude-subagents/s554/s554d-prompt.md so that nobody
+# chooses an input per program): V1..V5, tried in this order.  A program's
+# input is the FIRST under which perl admits it with an output that is not its
+# output with no input.  They are part of the corpus's identity, like the filter.
+our @INPUT_VECTORS = (
+    { args => [qw(3 1 4 1 5 9 2 6)],       stdin => "3 1 4 1 5 9 2 6\n" },
+    { args => ['5'],                       stdin => "5\n" },
+    { args => [qw(perl weekly challenge)], stdin => "perl weekly challenge\n" },
+    { args => [],                          stdin => "3 1 4 1 5 9 2 6\nperl weekly challenge\n5\n" },
+    { args => ['10 20 30'],                stdin => '' },
+);
 
 # The task of a candidate path RELATIVE to the clone ("Task/<task>/Perl/...pl"),
 # or undef for a path of any other shape (the sparse checkout holds no other).
@@ -647,6 +660,10 @@ sub cpanr_dist_reason {
 #             starts it under (the runner's --as), so that `$0` is one text on both sides
 #   seen_in   (optional, s554d; walk) corpora of the same order whose programs
 #             are not unread: a candidate one of their manifests names is `seen`
+#   vectors   (optional, s554d; walk) the input vectors a program is admitted
+#             under, the first that it READS; its number is the manifest's fifth column
+#   apart     (optional, s554d) a corpus of the same order whose programs are
+#             counted apart in the run (the runner's --strata): `not-in-NAME` / `also-in-NAME`
 my %PWC_HALF_A = (name => 'A', first => '01234567', other => 'B', other_first => '89abcdef');
 my %CORPUS = (
     rosetta => {
@@ -820,6 +837,22 @@ $CORPUS{pwcz} = {
     title    => 'the MANIFEST of the FRESH DRAW of the first kind of program, scripts that name $0: Perl Weekly Challenge half A (tools/rosetta-corpus --corpus pwcz; docs/rosetta-plan.md section 7)',
 };
 
+# THE FRESH DRAW OF THE SECOND KIND, FED (s554d, #6881; the same brief;
+# docs/rosetta-plan.md section 8): the pwcin descriptor -- the same kind test --
+# with the widened clause that a program is given the first input vector it
+# reads.  A program of pwcin may be here too (another run of it): counted apart.
+$CORPUS{pwcfed} = {
+    %{ $CORPUS{pwcin} },
+    name => 'pwcfed', label => 'PWC-FED', area => 'pwcfed', dir_fn => 'pwcfed_dir', half => { %PWC_HALF_A },
+    vectors => \@INPUT_VECTORS, seen_in => ['pwc'], apart => 'pwcin',
+    kind => 'scripts that refer to input, FED: the static filter refuses the text and every word of its list the text'
+          . ' matches is an input word (' . join(' ', @INPUT_WORDS) . '); run with the first of the ' . @INPUT_VECTORS
+          . ' input vectors (arguments, a STDIN file) under which perl admits it and its output is not its output with no input',
+    manifest => 'baselines/pwcfed-corpus.tsv', causes => 'baselines/pwcfed-causes.tsv',
+    history  => 'baselines/pwcfed-history.tsv', outdir => '.pwcfed',
+    title    => 'the MANIFEST of the FRESH DRAW of the second kind of program, scripts that refer to input, FED: Perl Weekly Challenge half A (tools/rosetta-corpus --corpus pwcfed; docs/rosetta-plan.md section 8)',
+};
+
 # unbuilt_failure(STDERR, CODE(MODULE) -> the distribution's name | undef,
 #   { xs-unbuilt distribution => 1 }) -> (1, DISTRIBUTION | MODULE | '') when a
 # failing file's STDERR names a loadable object (clause 3 of the fifth kind) --
@@ -846,6 +879,7 @@ sub corpora { return sort keys %CORPUS }
 
 # ── THE MANIFEST (baselines/rosetta-corpus.tsv, baselines/pwc-corpus.tsv) ───
 #   area/name <TAB> sha256 of the .pl <TAB> sha256 of the .expect <TAB> exit status
+# (s554d: a corpus with input vectors has a fifth column, `V<n>`, the program's vector -> {vector} = n)
 # read_manifest($path) -> ({ key => { pl, expect, rc } }, \%header, undef)
 #                      or (undef, undef, "why")
 # The header facts are `# key: value` comment lines (source, commit, perl,
@@ -895,10 +929,12 @@ sub read_manifest {
         if ($l =~ /^#\s*(source|commit|perl|programs|kind|sample|frame|frame-updated|distributions|dependencies|seen-as-dep):\s*(.*?)\s*$/) { $head{$1} = $2; next }
         next if $l =~ /^\s*#/ || $l !~ /\S/;
         my @f = split /\t/, $l, -1;
+        my $vector = @f == 5 && $f[4] =~ /^V([1-9]\d*)\z/ ? $1 : undef;
+        pop @f if defined $vector;
         return (undef, undef, "$path line $.: expected 4 tab-separated fields, got " . scalar(@f))
             if @f != 4 || $f[1] !~ /^[0-9a-f]{64}$/ || $f[2] !~ /^[0-9a-f]{64}$/ || $f[3] !~ /^\d+$/;
         return (undef, undef, "$path line $.: $f[0] is listed twice") if $rows{ $f[0] };
-        $rows{ $f[0] } = { pl => $f[1], expect => $f[2], rc => $f[3] };
+        $rows{ $f[0] } = { pl => $f[1], expect => $f[2], rc => $f[3], (defined $vector ? (vector => $vector) : ()) };
     }
     close $fh;
     return (\%rows, \%head, undef);

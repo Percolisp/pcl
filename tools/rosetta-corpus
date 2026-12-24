@@ -169,6 +169,14 @@
 #        sides of the run, the reducer -- starts the program under ONE script
 #        name (`as`, the runner's --as).  A candidate an earlier sample's
 #        manifest names is refused as `seen`.
+#   THE FED DRAW OF THE SECOND KIND (s554d, `--corpus pwcfed`, label PWC-FED;
+#        docs/rosetta-plan.md section 8): pwcin's kind, each program given the
+#        FIRST of the five input vectors (PCLRosetta::INPUT_VECTORS) under which
+#        perl admits it AND its output is not its output with no input.  The
+#        vector is NAME.args + NAME.stdin beside the program (the runner reads
+#        them on both sides) and the manifest's fifth column.  Refused by V1's
+#        reason, or as `input-unread` when every vector gave the no-input
+#        output.  A run counts the programs pwcin holds too apart.
 #   DIR  defaults to the corpus's home: for rosetta $PCL_ROSETTA_DIR, else
 #        <cache root>/rosetta (normally ~/.pcl-cache/rosetta:
 #        PCLPaths::rosetta_dir); for pwc $PCL_PWC_DIR, else <cache root>/pwc
@@ -740,6 +748,8 @@ sub reason_kind {
          : $why =~ /^no output/          ? 'no-output'
          : $why =~ /^huge output/        ? 'huge-output'
          : $why =~ /^needs:/             ? 'needs'
+         : $why =~ /^input unread:/      ? 'input-unread'
+         : $why =~ /^as no input:/       ? 'v1-as-no-input'
          :                                 'other';
 }
 
@@ -785,6 +795,71 @@ sub walk_candidates {
     return ($n_paths, \@c);
 }
 
+# A PROGRAM'S INPUT VECTOR (s554d) as the files the runner reads: BASE.args and
+# BASE.stdin.  put_input(BASE, N) writes vector N's, put_input(BASE) removes
+# both (no input); input_vector(BASE) -> the N whose files these are, 0 when
+# there is neither, undef when they are no vector's.
+sub put_input {
+    my ($base, $n) = @_;
+    if (!$n) { unlink "$base.args", "$base.stdin"; return }
+    my $v = $C->{vectors}[$n - 1] or die "rosetta-corpus: $C->{name} has no input vector V$n\n";
+    spew("$base.args", join('', map { "$_\n" } @{ $v->{args} }));
+    spew("$base.stdin", $v->{stdin});
+    return;
+}
+sub input_vector {
+    my ($base) = @_;
+    my ($args, $s) = (slurp("$base.args"), slurp("$base.stdin"));
+    return 0 if !defined $args && !defined $s;
+    for my $n (1 .. @{ $C->{vectors} || [] }) {
+        my $v = $C->{vectors}[$n - 1];
+        return $n if defined $args && defined $s && $s eq $v->{stdin} && $args eq join('', map { "$_\n" } @{ $v->{args} });
+    }
+    return undef;
+}
+
+# THE ADMISSION OF A FED CORPUS (s554d): perl's output with no input first, then
+# the vectors in order, each only for the candidates no earlier one took.  A
+# vector takes a candidate when the admission admits it (three agreeing runs,
+# the output rules of sort_out) and its output is not the no-input one; a
+# candidate whose no-input run the admission refuses (perl fails, times out, or
+# does not repeat itself) has no such output, so every admitted one differs.
+# -> { index => ['admitted', 'V<n>'] | ['refused', why] }; a refused one keeps no input files.
+sub admit_fed {
+    my ($corpus, $say, $timeout, $c, @idx) = @_;
+    my %at   = map { ($c->[$_]{id} => $_) } @idx;
+    my $base = sub { return "$corpus/$AREA/$_[0]" };
+    my $gone = sub { unlink map { $base->($_[0]) . ".$_" } qw(expect rc) };
+    my $round = sub { my ($n, @ids) = @_; put_input($base->($_), $n) for @ids; return admit($corpus, $say, $timeout, [], map { $base->($_) . '.pl' } @ids) };
+    my @left = map { $c->[$_]{id} } @idx;
+    $say->(sprintf("feed: %d candidates with no input\n", scalar @left));
+    my $said = $round->(0, @left);
+    my (%none, %why, %v);
+    for my $id (@left) {
+        $none{$id} = slurp($base->($id) . '.expect') if $said->{"$AREA/$id"}{what} eq 'blessed';
+        $gone->($id);
+    }
+    for my $n (1 .. @{ $C->{vectors} }) {
+        last if !@left;
+        $say->(sprintf("feed: %d candidates with V%d\n", scalar @left, $n));
+        my ($in, $out) = sort_out($corpus, [map { $c->[ $at{$_} ] } @left], $round->($n, @left));
+        push @{ $why{ $_->{id} } }, $_->{why} for @$out;
+        for my $k (@$in) {
+            if (defined $none{ $k->{id} } && slurp($base->($k->{id}) . '.expect') eq $none{ $k->{id} }) { push @{ $why{ $k->{id} } }, undef }
+            else { $v{ $at{ $k->{id} } } = ['admitted', "V$n"] }
+        }
+        @left = grep { !$v{ $at{$_} } } @left;
+        $gone->($_) for @left;
+    }
+    for my $id (@left) {
+        put_input($base->($id), 0);
+        my @w = @{ $why{$id} };
+        $v{ $at{$id} } = ['refused', !(grep { defined } @w) ? 'input unread: every vector gave the output of no input'
+                                   : $w[0] // 'as no input: V1 gave the output of no input, and no later vector admits it'];
+    }
+    return \%v;
+}
+
 # Copy candidates into the corpus (bytes as the commit holds them) and admit
 # them; -> { index => ['admitted'] | ['refused', why] }.
 sub admit_candidates {
@@ -794,6 +869,8 @@ sub admit_candidates {
         die "rosetta-corpus: $c->[$i]{rel} cannot be read after it passed the static filter\n" if !defined $code;
         spew("$corpus/$AREA/$c->[$i]{id}.pl", $code);
     }
+    # (a rebuild of a fed corpus put the manifest's vectors beside the programs: nothing is searched then)
+    return admit_fed($corpus, $say, $timeout, $c, @idx) if $C->{vectors} && !grep { -e "$corpus/$AREA/$c->[$_]{id}.args" } @idx;
     my $said = admit($corpus, $say, $timeout, [], map { "$corpus/$AREA/$c->[$_]{id}.pl" } @idx);
     my ($in, $out) = sort_out($corpus, [map { $c->[$_] } @idx], $said);
     my %at = map { ($c->[$_]{id} => $_) } @idx;
@@ -815,6 +892,16 @@ sub seen_names {
         $seen{ s{^[^/]+/}{}r } = $n for keys %$rows;
     }
     return \%seen;
+}
+
+# THE PROGRAMS COUNTED APART (s554d, the descriptor's `apart`): name ->
+# `also-in-<corpus>` when that corpus's manifest names it, else `not-in-<corpus>`.
+sub apart_strata {
+    my @names = @_;
+    my ($rows, undef, $err) = read_manifest("$ROOT/" . corpus($C->{apart})->{manifest});
+    die "rosetta-corpus: $err (its programs are counted apart)\n" if $err;
+    my %also = map { (s{^[^/]+/}{}r => 1) } keys %$rows;
+    return { map { ($_ => ($also{$_} ? 'also-in-' : 'not-in-') . $C->{apart}) } @names };
 }
 
 # ONE pass of the walk over the order, in PREFIX chunks (plan_chunk), reusing
@@ -924,7 +1011,7 @@ sub build_walk {
     my %why = map { ($_->{id} => $_->{why}) } @refused;
     make_path("$dir/refused");
     for my $f (sort glob("$corpus/$AREA/*")) {
-        my ($id) = $f =~ m{/([^/]+)\.(?:pl|expect|rc)\z} or die "rosetta-corpus: an unexpected file $f\n";
+        my ($id) = $f =~ m{/([^/]+)\.(?:pl|expect|rc|args|stdin)\z} or die "rosetta-corpus: an unexpected file $f\n";
         next if $keep{$id};
         die "rosetta-corpus: $id is in the corpus with no verdict\n" if !defined $why{$id};
         move($f, "$dir/refused/" . substr($f, length("$corpus/$AREA/"))) or die "rosetta-corpus: move $f: $!\n";
@@ -936,11 +1023,12 @@ sub build_walk {
          "# tools/rosetta-corpus build: every candidate the walk reached, in the order (position, name, verdict, detail)\n"
          . join('', map { join("\t", $c->[$_]{pos}, $c->[$_]{id}, @{ $verdict->{$_} }) . "\n" } 0 .. $end - 1));
 
-    my (%n, %word, %kind);
+    my (%n, %word, %kind, %vec);
     for my $i (0 .. $end - 1) {
         my ($k, $d) = @{ $verdict->{$i} or die "rosetta-corpus: position $c->[$i]{pos} was walked without a verdict\n" };
         $n{$k}++;
         $word{$d}++ if $k eq 'static';
+        $vec{$d}++ if $k eq 'admitted' && $C->{vectors};
         $kind{ reason_kind($d) }++ if $k eq 'refused';
     }
     my %sa = map { ($c->[$_]{author} => 1) } @$admitted;
@@ -967,6 +1055,8 @@ sub build_walk {
         [sample => $sample_line], [walked => $end], ['stop-position' => $stop], ['ran-out' => $ran_out ? 'yes' : 'no'],
         ['author-cap' => $n{'author-cap'} // 0], ['filtered-static' => $n{static} // 0],
         ['static-by-word' => $words], ($C->{seen_in} ? ([seen => ($word{seen} // 0) . " (candidates of the kind an earlier sample names: @{ $C->{seen_in} })"]) : ()), ['refused' => $n{refused} // 0], ['refused-by-kind' => $kinds],
+        ($C->{vectors} ? (['admitted-by-vector' => join(', ', map { "$_=$vec{$_}" } sort keys %vec)]) : ()),
+        ($C->{apart} ? (["also-in-$C->{apart}" => scalar grep { $_ eq "also-in-$C->{apart}" } values %{ apart_strata(map { $c->[$_]{id} } @$admitted) }]) : ()),
         [admitted => scalar @$admitted], ['sample-authors' => scalar keys %sa],
         ['sample-challenges' => scalar keys %sc],
         [manifest => 'none for this commit (a definition)']));
@@ -996,6 +1086,7 @@ sub rebuild_named {
     die sprintf("rosetta-corpus: the manifest names %d programs, %d of them are candidates at this commit\n",
                 scalar keys %$named, scalar @idx) if @idx != keys %$named;
     $say->(sprintf("admit: the %d programs the manifest names, at --timeout %d (a rebuild: no walk)\n", scalar @idx, $REBUILD_TIMEOUT));
+    if ($C->{vectors}) { put_input("$corpus/$AREA/$c->[$_]{id}", $named->{"$AREA/$c->[$_]{id}"}{vector} // die "rosetta-corpus: the manifest names no vector for $c->[$_]{id}\n") for @idx }
     my $v = admit_candidates($work, $corpus, $say, $REBUILD_TIMEOUT, $c, @idx);
     my @in  = map { $c->[$_] } grep { $v->{$_}[0] eq 'admitted' } @idx;
     my @out = map { +{ id => $c->[$_]{id}, why => $v->{$_}[1] } } grep { $v->{$_}[0] ne 'admitted' } @idx;
@@ -1004,7 +1095,7 @@ sub rebuild_named {
     @out = sort { $a->{id} cmp $b->{id} } @out;
     make_path("$dir/refused");
     for my $r (@out) {
-        for my $ext (qw(pl expect rc)) {
+        for my $ext (qw(pl expect rc args stdin)) {
             my $f = "$corpus/$AREA/$r->{id}.$ext";
             move($f, "$dir/refused/$r->{id}.$ext") or die "rosetta-corpus: move $f: $!\n" if -e $f;
         }
@@ -1982,7 +2073,7 @@ sub differences {
     opendir(my $dh, $c) or return ("cannot read $c: $!");
     my %on_disk;
     for my $f (sort grep { !/^\.\.?$/ } readdir $dh) {
-        if ($f =~ /^(.*)\.(?:pl|expect|rc)\z/s) { $on_disk{"$AREA/$1"} = 1 }
+        if ($f =~ /^(.*)\.(?:pl|expect|rc)\z/s || ($C->{vectors} && $f =~ /^(.*)\.(?:args|stdin)\z/s)) { $on_disk{"$AREA/$1"} = 1 }
         else { push @d, "EXTRA   $AREA/$f (a file the runner would read: only .pl, .expect, .rc belong here)" }
     }
     closedir $dh;
@@ -1999,6 +2090,11 @@ sub differences {
         }
         my $rc = expected_rc_of($base);
         push @d, "CHANGED $k.rc (exit status $rc, the manifest says $r->{rc})" if $rc != $r->{rc};
+        if ($C->{vectors}) {
+            my ($is, $want) = (input_vector($base), $r->{vector} // 0);
+            push @d, "CHANGED $k input (" . (!defined $is ? 'no vector of the rule' : $is ? "V$is" : 'none') . ", the manifest says " . ($want ? "V$want" : 'none') . ")"
+                if !$want || ($is // -1) != $want;
+        }
     }
     push @d, map { "EXTRA   $_ (not in the manifest)" } grep { !$rows->{$_} } sort keys %on_disk;
     return @d;
@@ -2169,11 +2265,12 @@ sub cmd_manifest {
           (defined $info->{kind} ? "# kind: $info->{kind}\n" : ()),
           (defined $info->{sample} ? "# sample: $info->{sample}\n" : ()),
           "#\n",
-          "# area/name\tsha256 of the .pl\tsha256 of the .expect\texpected exit status\n";
+          "# area/name\tsha256 of the .pl\tsha256 of the .expect\texpected exit status", ($C->{vectors} ? "\tinput vector" : ''), "\n";
     for my $n (@names) {
         my $base = "$c/$n";
         die "rosetta-corpus: $AREA/$n has no .expect\n" if !-f "$base.expect";
-        print join("\t", "$AREA/$n", sha256_of("$base.pl"), sha256_of("$base.expect"), expected_rc_of($base)), "\n";
+        print join("\t", "$AREA/$n", sha256_of("$base.pl"), sha256_of("$base.expect"), expected_rc_of($base),
+                         ($C->{vectors} ? 'V' . (input_vector($base) || die "rosetta-corpus: $AREA/$n has no input vector of the rule\n") : ())), "\n";
     }
     return 0;
 }
@@ -2305,6 +2402,13 @@ sub cmd_run {
     $CONFINE = 1 if $o{confine};
     # THE CLOSURES (s551f, the CPAN-D corpus): each distribution's -I directories and stratum, from the manifest.
     my @closure = closure_args($dir, $outdir, $manifest);
+    # THE PROGRAMS COUNTED APART (s554d): the runner's --strata, a line per program.
+    if ($C->{apart}) {
+        my $s = apart_strata(corpus_names("$dir/corpus/$AREA"));
+        make_path($outdir);
+        spew("$outdir/STRATA.tsv", join('', map { "$AREA/$_\t$s->{$_}\n" } sort keys %$s));
+        push @closure, '--strata', "$outdir/STRATA.tsv";
+    }
     # THE DRIFT PASS OF A RUN (the dist layout; s547a stage 2, the run order of s548), perl only, BEFORE any PCL run.
     my @drift = $DIST ? ('--drifted', run_drift_pass($dir, $outdir, [@closure[0, 1]])) : ();
     my @cmd = ($^X, $RUNNER, '--corpus', "$dir/corpus", '--label', $C->{label},
@@ -2501,6 +2605,7 @@ sub cmd_reduce {
                     # (the dist layout: every candidate runs in a copy of its distribution)
                     my ($g, $rel) = $DIST ? $n =~ m{^([^/]+)/(t/[^/]+)\z} : ();
                     PCLReduce::reduce_program(prog => program_file($c, $n), name => $n, class => $r->{class}, want_rc => $r->{want_rc}, perl_hide => $hide, as => $C->{as},
+                        ($C->{vectors} ? (args => $C->{vectors}[input_vector("$c/$n") - 1]{args}, stdin => "$c/$n.stdin") : ()),
                         out => "$red/$n", pcl => \@pcl, confine => $cache, root => $ROOT, show => [$c, (-d "$dir/deps" ? "$dir/deps" : ())],
                         max_pcl => $o{'max-pcl'}, max_secs => $o{'max-secs'},
                         ($DIST ? (group => { root => "$c/$g", rel => $rel, inc => $closure->{$g} }) : ()));
