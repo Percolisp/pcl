@@ -231,3 +231,14 @@ second half: at ROUND-READY.
   not reproduced on cold caches (16 of 16 both).  Row 26's edit accepted; #7355 (a socket in scope closed by a
   collection) is a DESIGN QUESTION FOR THE OWNER (with the files' rule, a connection dropped without `close` would
   stay open to its peer).  OWED AT -167: the cost flag's line names the round trip; close #7434 with it.
+
+## 01:36-about 02:0x: an ACCIDENTAL EXCLUSIVE LEG (s555j-bars1) held the queue
+
+- heavy.sh reads a leg's script: one that names `run-perl-suite.pl` (s555j put its companion one-files into its bars
+  script) takes ALL FIVE slots unless queued with `HEAVY_BOUNDED=1`.  Its ticket (01:36:32) stopped every bounded leg
+  from starting; it ran from 01:46:26 with the box to itself (load 3.5), seven legs behind it, s554f's soak among them.
+  Left to finish.  THE RULE sent to s555f g h j k (and written into s555m's brief): companion one-files in a leg of
+  their own with `HEAVY_BOUNDED=1`; read the queue's last line after queueing.  s555h's ONE `--all --quick` run is
+  rightly exclusive: alone in its own leg.
+- MY MISS: my five briefs said "`heavy.sh LABEL leg LOG CMD`" and named the companion one-files in the same sentence;
+  the s554 briefs carried the rule in SHARED-BOX.md, which the new briefs did not cite.  NEXT BRIEFS cite it.
