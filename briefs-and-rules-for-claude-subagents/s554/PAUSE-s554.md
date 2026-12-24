@@ -353,3 +353,24 @@ Started 2026-12-24 from `session-start.md` and `s553/resume-after-stop.md`.  Mai
   PWC-A 460) are NOT in "Test Status": no recorded run of the merged tree yet.
 - **ROUND-GO CREATED** after the push: the box is the round's (companion quick, full companion, the samples).
 - Worktrees of s553h and s554v archived and removed; the SBCL builds and `sbclcells` cores deleted.
+
+## s554f (#6903) STAGE 1 `MEASURED:` -- my rulings sent; stage 2 starts BY ITSELF if the cost leg meets the bounds
+
+- Loop forms: all loops end in `%p-loop-driver` / `%p-do-loop`; NOT covered by loop edges: `p-redo`, dynamic redo,
+  `p-goto-region`'s loop (all `cl/`), and a raw `(go :LABEL)` (`ExprToCL.pm` ~3437; 15 labels in the corpora).
+- Probes perl / base: `sig2.pl` base `bad=1,2,3` (the bug); the base PASSES alarm + die in recursion / redo / goto
+  / regex -- loop edges alone would BREAK those.  Differences found on main: the same signal NESTS (perl: no),
+  another signal WAITS (perl: nests), arrival order (perl: signal number), a second pending handler runs after the
+  first died (perl: not), `$!` / `$@` leak from a handler (#7350), accept / recv / flock restart (#7351), a die
+  swallowed by syswrite / send / pipe close (#7352), `sleep`'s value one short (#7353, rare).
+- **RULED (DECIDED s554): the set = loop edges + SUB ENTRY** (+ the cl-only forms, block-builtin elements, s///e
+  rounds, before a `%SIG` store, before fork / exec / exit / system, region / held-write / eval ends, after kill);
+  `goto LABEL` polls at its one emission site (the one `Pl/` change, allowed); **a regex match stays a
+  direct-delivery region**; delivery as perl; #7350 #7351 #7352 are members; the poll = one `defglobal` read.
+  NOT the statement marker (the agent's recommendation): it polls where nothing can run long, +4-9 % code size.
+- Preliminary cost (not exclusive; layout moves a tight loop by ~6 %): no verdict.  THE COST LEG IS OWED
+  (exclusive, between the round's legs): base / L / LS on its micro rows AND `tools/bench-exec.pl`, 8 layouts.
+  **GO if every bench row <= +2 %, micro rows with a body <= +2 %, empty loop and call rows <= +3 %; else it
+  STOPS with `COST:` and I decide.**  Generation v2-22000.
+- **The count is 5 ordinary until stage 2 lands** (#6485 rows open, #6903, #7350 #7351 #7352 all in s554f);
+  CLAUDE.md "Test Status" says 2: corrected at the next records commit.

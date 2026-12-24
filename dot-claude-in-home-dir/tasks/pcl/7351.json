@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "FOUND s554f stage 1 (2026-12-24, claude-opus-5-6), base = main MAIN-READY-166, PRE-EXISTING.  sysread's row is #5385 (rare); this is the same mechanism in the operations where a program notices.\n\nREPRODUCER (~/pcl-agent-scratch/s554/s554f/probes/p21-eintr.pl: alarm 1 with a handler that returns, the other side acts after 3 s):\n    accept   perl: undef, errno 4      PCL: connected (after 3 s)\n    recv     perl: undef, errno 4      PCL: got the later data\n    flock    perl: false, errno 4      PCL: locked (after 3 s)\n    sysread  perl: undef, errno 4      PCL: n=1 (#5385)\nIn all four the handler ran once on both sides.  readline / read / waitpid restart in perl too (they are right in PCL: ~/pcl-agent-scratch/s554/s554f/probes/p18-waitret.pl).\n\nFIX SHAPE: what sleep and 4-arg select do (*p-sleep-wakeup*: the delivery throws to a tag after a handler returned; %pcl-select-restarting answers -1 / EINTR).  #6903's %p-blocking-region can carry it as an argument (restart, or answer EINTR) for accept / recv / send / connect / flock / sysread / syswrite; #5385 goes with it.",
+   "found_by" : "s554f (neighbour probe)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "an accept loop with a TERM handler that sets a flag is the server shape of tools/soak/server.pl, and perlipc's TCP server tests $!{EINTR} after accept; an IDLE server does not stop until somebody connects",
+   "id" : "7351",
+   "mechanism" : "signals-processes",
+   "mechanism_reason" : "a returning handler ends sleep and select only; every other blocking call is restarted by the runtime",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: accept (and recv, flock) interrupted by a signal whose handler RETURNS restarts -- perl returns undef with $! = EINTR, so `while (!$stop) { $srv->accept or next }` sees a TERM at once; PCL waits for the next connection",
+   "triage" : "in",
+   "triage_reason" : "sockets and %SIG are core; no message, the stop request is acted on late"
+}
