@@ -11,6 +11,15 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s555f (2026-12-25, Opus agent) -- the runtime and shim half of the fresh draws' ordinary causes (#7400 #7404 #7407 #7446 #7440, #7004); no generation
+
+- **#7400 was not `recv`: a socket's stream had SBCL's default UTF-8**, so print / syswrite / send put two octets on the wire for each above 0x7F and the reads DECODED what came; PCL on both ends hid it.  A socket is a byte handle (`+p-byte-external-format+`) -> ir-spec 7.7.  Rule for a socket probe: the peer is REAL perl.
+- **`File::Spec->rel2abs` = canonpath of the joined path**, the base made absolute the same way (#7404); abs2rel and catdir were right.
+- **A handle's class is perl's own, `IO::File`** (#7407; `+p-handle-class+`), so IO::Seekable's methods are found through @ISA; COST FLAG: a handle METHOD is now inherited, not own-class, about 0.5 us more a call -> session log.
+- **`$fh->sync` = fsync(2) after writing the handle's buffer** (#7446, `builtin::fsync`); perl leaves the buffer -> not-supported ns-sync-flushes.  perl has no `datasync`.
+- **A typeglob value is callable and a glob assignment answers the glob** (#7440 #7004) without the glob redesign (#5802): the one sub resolver takes the glob -> ir-spec 7.2.  Left: `*{EXPR}->(...)`, the compiler's (#7520) -> ns-glob-value-ops.
+- Filed: #7520 (ordinary, silent), #7522 (ordinary, loud: accept on AF_UNIX), #7521 #7523 #7524 #7525 #7526 (rare); #7427's cause found (sockaddr_un decides by count, perl by context).
+
 ## s555j (2026-12-25, Opus agent) -- the regression #7191 and two loud / silent causes of the samples (#6979 #271); #6710 measured; generation v2-22400
 
 - **The `over_import` mark travels WITH the prototype through every merge** (#7191, a regression of #6850): the record still parses a qualified block-form call, and is still no sub of the package; a marked record never displaces an unmarked one -> ir-spec, beside `prototype_is_by_last_name`.

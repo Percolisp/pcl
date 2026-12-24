@@ -207,7 +207,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [An `our` alias whose requalified region contains a nested `package`](#an-our-alias-whose-requalified-region-contains-a-nested-package-statement-or-an-inner-scope-re-declaration)
 * [A SYMBOLIC spelling of a package variable does not demote an identity-promoted lexical](#a-symbolic-spelling-of-a-package-variable-does-not-demote-an-identity-promoted-lexical-470)
 * [`undef *GLOB` leaves an EMPTY aggregate slot where perl REMOVES it](#undef-glob-leaves-an-empty-aggregate-slot-where-perl-removes-it--a-read-does-not-re-vivify-it-and-a-write-is-noticed-at-the-next-read-1117)
-* [A typeglob VALUE called as code, and the value of a glob assignment (s547a, listed)](#ns-glob-value-ops)
+* [A typeglob VALUE called as code: the one spelling left, `*{EXPR}->(...)` (s547a, narrowed s555f)](#ns-glob-value-ops)
 * [`\&$x` of an UNDEF `$x` makes no `&main::` stub (s550b, listed)](#ns-undef-code-stub)
 * [A required file with no `package` statement is compiled in `main`, not in the caller's package (s551e, listed)](#ns-require-caller-package)
 * [`Package::Stash`: PCL's own pure-Perl backend, and the answers it cannot make exact (s552c, listed)](#ns-package-stash-pp)
@@ -268,6 +268,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [`%SIG`](#sig)
 * [`fcntl` with a packed-structure argument (`F_GETLK`, `F_SETLK`, …)](#fcntl-with-a-packed-structure-argument-f_getlk-f_setlk-)
 * [Time::HiRes: the signal-driven timers (`ualarm`, `setitimer`, `getitimer`)](#timehires-the-signal-driven-timers-ualarm-setitimer-getitimer)
+* [`$fh->sync` writes the handle's buffer out first (s555f)](#ns-sync-flushes)
 * [POSIX: the classes and the syscalls that need a real libc](#posix-the-classes-and-the-syscalls-that-need-a-real-libc)
 * [Builtin override: only the COMPILE-TIME spellings perl can be shown](#builtin-override-only-the-compile-time-spellings-perl-can-be-shown)
 * [Builtins ruled out: SysV IPC, `syscall`, `ioctl`, `chroot`, `dbmopen`, `dump`](#builtins-ruled-out-sysv-ipc-syscall-ioctl-chroot-dbmopen-dump)
@@ -1902,34 +1903,21 @@ in #5802's read of globs and filehandles, not listed here unread.
 Example: ``BEGIN { $::{oonk} = "pie" } no strict; print prototype(\&oonk) // 'undef', "\n";`` -- first differing line: perl `pie`, PCL `undef`.
 
 <a id="ns-glob-value-ops"></a>
-## A typeglob VALUE called as code, and the value of a glob assignment (s547a, listed rare)
+## A typeglob VALUE called as code: the one spelling left (s547a, narrowed s555f)
 
-**Perl behaviour:** a glob used where a code reference is wanted calls the
-glob's CODE slot, and a glob assignment's value is the glob (true):
+A glob used where a code reference is wanted calls its CODE slot, and a glob
+assignment's value is the glob: both are perl's since s555f (#7440, #7004;
+`docs/ir-spec.md` 7.2 "A typeglob value as code").  What still differs:
 
     sub thing { $_[0] || 100 }
-    *{"main::$name"}->(7)                # 7    -- the glob's sub, called
-    *thing->()                           # 100
-    my $r = (*x = \&thing);              # "*main::x", true
-    *{"main::$_"} = \&$_ and next ...    # the `and next` is taken
+    *{"main::$name"}->(7)                # perl 7, PCL "*main::7" (silent, #7520)
+    my $q = (*a = *b);  print $q         # perl *main::b, PCL *main::a
+    &{"*main::thing"}(7)                 # perl 7, PCL dies (#7525)
 
-**PCL behaviour:** `*{"main::$name"}->(7)` answers a string like `*main::7`
-(silent), `*thing->()` dies "Undefined subroutine &*main::thing", and a glob
-assignment's value is empty -- so `... = \&f and next` falls through to the
-statement after it.  Calling the sub by name (`&{"main::$name"}(7)`,
-`"main::$name"->(7)`, `\&{"main::$name"}`) and `\*thing` as a handle work.
-`&{*g}(5)` and `&$glob` die "Undefined subroutine &*main::g" too;
-`goto &{*g}` and `goto &{ COND ? *a : *b }` die "The function
-common-lisp:nil is undefined" (trappable; at a `use`, a Lisp backtrace).
-
-**Rationale:** listed by the census rule (rare: an unusual spelling, met in
-two CPAN-R distributions' tests and one module, Data-LNPath and
-Module-Locate -- where the stray statement only warns -- and a third since
-s550f checks `use Module VERSION` (#1689), List-Gen: its `sub VERSION { goto &{
-@_ > 1 && $_[1] == 0 ? *import : *UNIVERSAL::VERSION } }` is reached by
-`use List::Gen 0`).  The lines above are the probe (perl 5.40.3 against
-MAIN-READY-136; the `&{*g}` / `goto` lines against s550f's tree, the same on
-its base).
+The first is the compiler's (the call arrow binds before the `*`):
+`&{*{"main::$name"}}(7)`, `"main::$name"->(7)`, `*thing->(7)` and `$glob->(7)`
+work.  The second is the NAME an aliased glob shows; the value is the right
+glob all the same.  Met in Data-LNPath's tests (CPAN-R); perl 5.40.3.
 
 Example: ``no strict 'refs'; sub thing { $_[0] } my $n = "thing"; print *{"main::$n"}->(7), "\n";`` -- first differing line: perl `7`, PCL `*main::7`.
 
@@ -6023,6 +6011,24 @@ result straight back in is not mistaken for a struct.
 
 `ioctl` is not implemented at all, for the same reason plus the absence of any
 constant table.
+
+---
+
+<a id="ns-sync-flushes"></a>
+## `$fh->sync` writes the handle's buffer out first (s555f, #7446)
+
+`IO::Handle::sync` is fsync(2) on the handle's descriptor, with perl's answers
+("0 but true"; undef and `$!`: EINVAL for a closed handle, a pipe, a socket or
+`/dev/null`, EBADF for an in-memory handle).  perl does not touch the PerlIO
+buffer -- its documentation tells the program to call `flush` before `sync` --
+while PCL writes the buffer first:
+
+    print $fh "x"; $fh->sync; print -s $file;     # perl 0, PCL 1
+
+A program that calls `flush` first, as documented, cannot see a difference, and
+one that forgot has its data on the disk.  On macOS fsync(2) hands the data to
+the drive without asking the drive to write it out, for perl as for PCL.  perl
+has no `datasync` method, and PCL has none either.
 
 ---
 

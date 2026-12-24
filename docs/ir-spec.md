@@ -5944,6 +5944,19 @@ open(STDOUT, ">&=1") if $c;`.  An unqualified standard handle (`STDIN`,
 `STDOUT`, `STDERR`, `ARGV`, …) in `local *NAME` is `main::`'s from every
 package (#3411).
 
+**A typeglob value as code, and the value of a glob assignment (normative,
+s555f, #7440 #7004).**  Where a code reference is wanted, a typeglob VALUE
+(`my $g = *f`, `*f`, `*{"P::f"}`, `$$globref`) stands for its CODE slot, looked
+up at the call: `$g->(1)`, `&$g(1)`, `&{*f}(1)`, `goto &$g`, `defined &$g`,
+`exists &$g`, `\&$g`; with an empty slot the call goes to the package's
+AUTOLOAD or dies `Undefined subroutine &P::f called`.  A glob REFERENCE
+(`\*f`) is no code: `Not a CODE reference`.  `*f = RHS` and `*{EXPR} = RHS`
+answer the glob, whatever RHS is (an undef RHS too), so `*f = sub {...} or die`
+lives and a sub that ends in a glob assignment returns something callable.  The
+one resolver of symbolic subs (`%p-resolve-sub-symbol`) takes the glob itself,
+never its text.  Example: `sub mk { *{"main::y"} = sub { "y(@_)" } }  mk()->(1)`
+is `y(1)`.
+
 **An aggregate slot cleared by `undef *G`, by `*A = *B`, or by `local *G`
 reads as ABSENT from `*G{ARRAY}` / `*G{HASH}` until a write makes it
 non-empty; reads do not re-vivify it** (normative, s484b task #1117, extended
@@ -6891,11 +6904,15 @@ as in perl (Capture::Tiny's tied-STDIN captures).
 
 **A filehandle is an object of the handle class with no `use`.**
 `STDOUT->autoflush(1)`, `$fh->print(…)`, `$fh->getline`, `$fh->close` all work
-in a bare script; perl's class there is `IO::File` (which ISA `IO::Handle`),
-PCL's is `IO::Handle`.  The rule is about the INVOCANT, not the method list: a
+in a bare script.  The class is `IO::File`, as in perl (#7407): it ISA
+`IO::Handle` AND `IO::Seekable`, so `$fh->seek(0, 0)`, `$fh->tell`,
+`$fh->getpos` and `$fh->open(...)` are found the same way; `IO/File.pm` is
+loaded at the first method call on a handle.  The rule is about the INVOCANT,
+not the method list: a
 handle designator with no class of its own dispatches against the handle class,
 and a blessed object with a method of its own keeps it.  The methods themselves
-are ordinary Perl (`lib/IO/Handle.pm`), so a translator supplies the *class*,
+are ordinary Perl (core's `IO/File.pm` and `IO/Seekable.pm`, PCL's
+`lib/IO/Handle.pm`), so a translator supplies the *class*,
 not the *implementations* — but note that core's IO::Handle dereferences
 (`$$fh`) wherever it wants the glob out of its blessed glob ref, which names
 nothing in a model like this one.  Two rules come with it:
@@ -7180,6 +7197,17 @@ are read LEFT TO RIGHT and the last one that names a discipline wins
 (`<:raw:encoding(UTF-8)` decodes, `<:encoding(UTF-8):raw` does not).  The three
 standard handles follow the same rule, and `use open qw(:std …)` is what moves
 them.
+
+**A SOCKET is a byte handle too (normative, s555f, #7400).**  Until a `binmode`
+names a layer, `print`, `syswrite`, `send`, `<$sock>`, `read`, `sysread` and
+`recv` carry octets, one character 0-255 each: `print $sock "A\xf8"` puts
+`41 f8` on the wire, and the peer's `41 f8` reads back as two characters.
+`print` of a wide character writes the string's UTF-8 and warns, as on a file;
+`send` and `syswrite` die `Wide character in send` / `in syswrite`.  `send` and
+`recv` go past the handle's stream: `send` encodes nothing, `recv` decodes
+nothing.  A translator must name the byte format when it makes the socket's
+stream; the host's default (UTF-8 here) wrote `c3 b8`, and two programs of the
+same host hid it from each other.
 
 **A `binmode` changes the discipline of the ONE handle, never which object the
 handle is (normative, s510b, task #2777).**  perl's handle is one IO object
