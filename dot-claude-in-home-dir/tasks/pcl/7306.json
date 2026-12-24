@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "FILED s554 (2026-12-24, the reviewing session).  The install matrix (.github/workflows/install-matrix.yml, tools/install-matrix/*) builds SBCL per image at a PINNED version (2.5.2, 2.6.0); tools/t/sbcl-floor.t tests the floor.  A new SBCL release can unexport or rename what cl/*.lisp reads (2.6.11: make-weak-vector, #7305) and no run says so.\n\nWHAT IS ASKED: one leg that builds the NEWEST released SBCL (the version resolved at run time from sbcl.org / the GitHub tags, not pinned) and runs the installer test on it, allowed to FAIL WITHOUT turning the matrix red (a newest-SBCL break is news, not a regression of ours) but READ at each CI read; plus the cheap static half: a gate row that lists every package-qualified `sb-*:` name read in cl/*.lisp and asserts each is EXTERNAL in the running SBCL (it cannot see the future, it does make the list of host names PCL depends on explicit -- s554c`s symcheck.lisp is the model).\n\nA platform-touching change: it ships with the install matrix green (memory: feedback_portability_os_matrix).  Not in a batch.",
+   "found_by" : "s554c (bar)",
+   "frequency" : "rare",
+   "frequency_reason" : "a gap in the test matrix, no program observes it",
+   "id" : "7306",
+   "mechanism" : "tooling",
+   "mechanism_reason" : "the install matrix",
+   "status" : "pending",
+   "subject" : "TOOLING: nothing tests PCL on the NEWEST SBCL release -- the install matrix pins 2.5.2 and 2.6.0, the floor test the oldest; #7305 (2.6.11 unexported a name the runtime reads) went unseen for a release",
+   "triage" : "tooling",
+   "triage_reason" : "a test leg"
+}

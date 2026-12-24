@@ -239,3 +239,18 @@ Started 2026-12-24 from `session-start.md` and `s553/resume-after-stop.md`.  Mai
 - Calendar: `fresh-draw-input`, `fresh-draw-scripts` done; `sample-pwcfed` added (with the round).  17 due.
   #6881 closed.  CLAUDE.md: PWC-FED in "Test Status", `pwcfed` in the Quick Reference line.
 - **The runner control READ** (`runner-check.log`, END rc=0 05:11:10, on merged main): **EVERYDAY 116 of 122, ROSETTA 627 of 650, buckets 0 in both** -- the changed runner gives the same verdicts as the -163 merge gate.
+
+## s554c DONE (the cliff cells on newer SBCLs) -- and PCL DID NOT LOAD ON SBCL 2.6.11
+
+- `CELLS-READY`; report `~/pcl-agent-scratch/s554/sbclcells/REPORT.md` (not in the repo; the table is copied into
+  `docs/one-form-design-s553.md` section 9).  **A newer SBCL alone does not cure the cliffs.**
+- **#7305 FILED (mine): `sb-ext:make-weak-vector` unexported in 2.6.11 -> no core, no program.**  Verified on the
+  two builds.  MEMBER 4 OF s554v (one load-time lookup; bars under 2.6.11 and master from a `git archive`
+  extraction).  **#7306 FILED: nothing tests the newest SBCL** (not in a batch; a platform-touching change).
+- #2955 RULED for s554v (DECIDED): quote every string; the numeric-use residue is an open rare task.
+- THE BUILDS under `~/pcl-agent-scratch/s554/sbcl/build/` (1.2 GB) STAY until s554v is merged (its member 4 uses
+  them); `sbclcells/` holds two 36 MB cores + caches: delete both at session end.
+- At the s554v merge CLAUDE.md "Dependencies" needs nothing new unless the owner wants a CEILING stated; the
+  floor line is unchanged.
+- s554v so far: members 1-3 committed with rows; `Pl/t` Dumper files 30 of 30 pass with no expectation edited;
+  IO-Compress `000prereq.t` 18 failing rows -> 5, `cz-14gzopen.t` runs whole; board leg running.

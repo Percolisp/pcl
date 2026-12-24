@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "FILED s554 (2026-12-24, the reviewing session) from s554c`s measurement (~/pcl-agent-scratch/s554/sbclcells/REPORT.md section 0); verified by me with the two builds on disk:\n\n  2.6.0.debian   sb-ext MAKE-WEAK-VECTOR :EXTERNAL, absent from sb-int\n  2.6.11         absent from sb-ext; sb-int:MAKE-WEAK-VECTOR :EXTERNAL\n  master 604c63799  the same as 2.6.11\n\nSBCL 2.6.11`s NEWS: \"MAKE-WEAK-VECTOR and WEAK-VECTOR-P have been unexported\".  The two sites: the DESTROY registry (`*p-destroy-reg*` and its growth; grep make-weak-vector in cl/pcl-runtime.lisp).  The READER dies (\"Symbol MAKE-WEAK-VECTOR not found in the SB-EXT package\"), so the failure is at the core build: every program, on the newest SBCL release.  s554c`s scan of the other sb-* names written in cl/*.lisp found no second missing name (its symcheck.lisp).\n\nWHY NO TEST SAW IT: the install matrix pins 2.5.2 and 2.6.0 (.github/workflows/install-matrix.yml); the floor test tests the OLDEST SBCL; nothing tests the NEWEST (#7306).\n\nTHE FIX (ruled): ONE helper that finds the function at load time -- the symbol external in SB-EXT, else in SB-INT, else a tidy error naming both (rule 12) -- with NO reader-time `sb-ext:` / `sb-int:` spelling of the name; both sites call it.  Bar: a core built and a hello + the targeted Pl/t files run under 2.6.11 and master from a `git archive` extraction with its own cache (CLAUDE.md Dependencies: a core build for one SBCL deletes the other`s core of the same tree, #5006), the builds are at ~/pcl-agent-scratch/s554/sbcl/build/{r2611,sbcl} (run-sbcl.sh; not installed); and the floor (2.5.2) unchanged: tools/t/sbcl-floor.t.\n\nBATCH: member 4 of s554v.",
+   "found_by" : "s554c (bar)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "every program, for every user on the newest SBCL release",
+   "id" : "7305",
+   "mechanism" : "tooling",
+   "mechanism_reason" : "the host Lisp`s exported names, not a piece of Perl semantics",
+   "status" : "pending",
+   "subject" : "LOUD, HIGH (portability): PCL does not load on SBCL 2.6.11 or newer -- cl/pcl-runtime.lisp reads `sb-ext:make-weak-vector`, which 2.6.11 UNEXPORTED (it is `sb-int:make-weak-vector` there); no core is built, no program runs",
+   "triage" : "in",
+   "triage_reason" : "PCL on a supported SBCL (the floor is a minimum, 2.5.2+)"
+}

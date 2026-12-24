@@ -1621,6 +1621,30 @@ two list-membership spots of section 2.2, `nconc-new` is gone since SBCL 2.6.9 a
 predecessor since 2.6.4.  Decision 8 becomes "measure the cells on the newest SBCL first": batch s554c re-runs the
 section 1 table on 2.6.0, 2.6.11 and master; its table is read before decisions 1 and 8.
 
+**s554c`s table (2026-12-24; `~/pcl-agent-scratch/s554/sbclcells/REPORT.md`): A NEWER SBCL ALONE DOES NOT CURE THE CLIFFS.**  Main`s code
+(MAIN-READY-162), cpu s / largest live heap MB, text door then exit build; the control reproduces this study (its own tree re-run:
+HEAP on 600 `for` modifiers, 651 MB against 654 on the sub`s build):
+
+| cell | 2.6.0 | 2.6.11 | master `604c63799` |
+|---|---|---|---|
+| 600 regex literals | HEAP | HEAP | HEAP |
+| 100 labelled loops | 3.0 / 492, build HEAP | 5.0 / 493, build HEAP | 4.3 / 496, build HEAP |
+| 600 statement-modifier `for` | 36.9 / 553, build HEAP | 37.0 / 303, 36.9 / 302 | 34.9 / 226, 34.3 / 278 |
+| 600 x `$t += $_ for @a;` | none in 150 s | 37.7 / 176, 37.9 / 223 | 26.4 / 208, 22.1 / 156 |
+| a sub of 2,000 statements | 5.0 / 357, 5.9 / 491 | 13.5 / 306, 14.2 / 514 | 8.2 / 248, 8.4 / 481 |
+| a raw counter assigned 478 times | 11.3 / 127, 9.7 / 148 | 38.8 / 94, 36.8 / 132 | 37.4 / 87, 32.9 / 112 |
+| 300 regex literals | 4.0 / 319, 4.0 / 320 | 5.4 / 295, 6.0 / 398 | 3.8 / 218, 3.1 / 343 |
+| a loop body of 400 statements | 2.1 / 158, 2.3 / 169 | 2.2 / 171, 2.3 / 173 | 1.9 / 154, 1.8 / 154 |
+| 300 declarations, one use each | 1.9 / 150, 2.0 / 228 | 1.9 / 117, 2.1 / 123 | 1.5 / 142, 1.6 / 153 |
+
+Two cells stop dying and stay slow (35 s for 600 lines), two still die, two get SLOWER to compile (the sub 1.6x to 2.7x, the counter
+3.3x; which release did it was not traced).  The counter finishes on 2.6.0 only because main sets `*reoptimize-limit*` to 1 since
+#6593.  **So decision 1 is not answered by waiting for SBCL: the cut in PCL`s own emission stays the question.**  Decision 8: of its two
+spots `nconc-new` is gone; the `pushnew` on a list in `join-type-constraints` is still about half of the `$t += $_ for @a;` compile on
+master, and the same kind of list membership in the optimistic-type code (`ir1opt.lisp`) weighs as much in the regex and counter cells
+-- a report has a subject; nothing is written or sent without the owner.  **And a finding outside the table: PCL did not load on 2.6.11
+at all (#7305, `sb-ext:make-weak-vector` unexported; the cells were measured with the name re-exported in a scratch core).**
+
 Decision 2 is the one where this study reverses a recommendation of the
 review (MIXED / return) and of its own first prototype; H5 of section 4 is
 the reason.  Decision 5 is new: it was not in the brief and comes from the

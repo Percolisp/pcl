@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "FILED s554v (2026-12-24, Opus 5.6), the residue the reviewing session ruled a task when #2955 was fixed (lib/Data/Dumper.pm).\nREPRODUCER (perl 5.40.3 vs ./runpcl):\n    use Data::Dumper; $Data::Dumper::Indent = 0; $Data::Dumper::Terse = 1;\n    my @s = split /,/, \"10,20\"; my @t = sort { $a <=> $b } @s; print Dumper(\\@t);    perl [10,20]    PCL [\"10\",\"20\"] (single quotes)\n    my %h = (a => \"7\"); if ($h{a} == 7) { print Dumper(\\%h) }                        perl {\"a\" => 7} (bare 7)   PCL quoted\n    my $x = \"42\"; my $j = sprintf(\"%d\", $x); print Dumper([$x]);                     perl [42]       PCL quoted\nWHY: perl marks the scalar itself (IOK) when it is read as a number, and Dumper.xs prints such a string bare.  PCL records the use on a BOX only (nv-ok, asked through builtin::used_as_number).  KNOWN, hence right: a scalar variable PCL holds in a box, given to Dumper directly or as \\$x, and an element read as a number through a foreach alias (`$sum += $_ for @s`).  NOT KNOWN: a raw string (an element read by index / key, by sort, map or grep; an unboxed `my`), a boxed one after a COPY into an array or hash, and a use by `|` or unary minus.\nMEASURED under real perl with a patched Dumper: of the 62 programs of rosetta / pwc / pwcin / pwcfed that name Dumper, the old rule (a regex) differs from perl on 6, \"quote every string\" on 1.\nA FULL FIX needs the numeric use recorded on a raw string: a representation change (elements are raw by default, docs/boxed-aggregates-design-s455.md); every numeric read of an element would write.\nALSO (listed here, not a second task): an INTEGRAL FLOAT is left as before #2955, bare: perl prints 1.0, 10/2, 2**3, sqrt(16), 1e3 quoted (an NV) and 3*1.0 bare (an IV); PCL holds one float for both, and 10/2 as an integer.\nCLOSE-WITH-ROWS: baselines/pwcfed-causes.tsv pwcfed/03731 (when the run shows it).\n",
+   "found_by" : "s554v (neighbour probe; the measurement of #2955)",
+   "frequency" : "rare",
+   "frequency_reason" : "1 of the 62 sample programs that name Dumper (pwcfed/03731: `sort { $a - $b } @ARGV`, then Dumper)",
+   "id" : "7370",
+   "mechanism" : "numeric-model",
+   "mechanism_reason" : "no IV flag for Data::Dumper",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (output text): Data::Dumper quotes a digit string that was USED AS A NUMBER where perl prints it bare, when PCL holds it raw (an array / hash element no loop aliased, an unboxed `my`) -- the residue of #2955",
+   "triage" : "in",
+   "triage_reason" : "output text differs from perl silently; the value evals back to the same"
+}
