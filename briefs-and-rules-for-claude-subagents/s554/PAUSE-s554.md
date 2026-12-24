@@ -133,3 +133,22 @@ Started 2026-12-24 from `session-start.md` and `s553/resume-after-stop.md`.  Mai
   shrunk, the final text + a cover note.  When it reports: I read it, copy it to `/home/bernt/mds/`, tell the owner.
 - s553g: tip `71f80d490` announced (gate + sweep green); conformance and sample legs running.
 - The calendar: 17 due, 2 soon.
+
+## The SBCL report: ALREADY REPORTED AND FIXED UPSTREAM -- nothing is sent (s554s)
+
+- **Launchpad 2190994** ("compile-file retains every component's IR for the whole file (heap exhaustion)"), filed
+  by someone else on 2026-12-07, Fix Committed; the fix `f4c541c3f` ("Don't attempt to make load-forms for
+  compiler structures") is on master and in NO release (I checked the commit in the agent's clone: no tag
+  contains it; the newest release tag is 2.6.11).  Measured with the draft's repro, 400 functions: 2.6.0 40.5 MB
+  held / 400 LVAR keys; 2.6.11 39.3 / 400; the fix's parent 37.2 / 400; master 0.72 / 0.
+- Our draft's title was wrong: no loop is needed (a dynamic-extent `let` that is not the last form).
+- `%p-drop-dx-constant-keys` (#6762) STAYS: needed on every release so far.
+- NOT searched: the `sbcl-bugs` / `sbcl-devel` archives (SourceForge refuses automated reading).
+- The cover note: `~/pcl-agent-scratch/s554/sbcl/COVER-NOTE.md`.  `/home/bernt/mds/` (where the owner's reports
+  were copied in s553) DOES NOT EXIST today: not re-created; the owner is told the path.
+- The builds (1.2 GB) under `~/pcl-agent-scratch/s554/sbcl/build/` are KEPT for s554c; delete at its end.
+- **A second finding: the study's decision 8 is stale** (`nconc-new` gone since 2.6.9; `find-vars` changed in
+  2.6.4).  **s554c LAUNCHED** (Opus; brief `s554/s554c-prompt.md`; measurement only, writes under
+  `~/pcl-agent-scratch/s554/sbclcells/`): the study's nine cliff cells on 2.6.0 (control) / 2.6.11 / master, PCL
+  from a `git archive` extraction.  Its table is read before the owner's decisions 1 and 8; the note is in
+  `docs/one-form-design-s553.md` section 9.

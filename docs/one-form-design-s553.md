@@ -1612,6 +1612,15 @@ Each with this study's recommendation and what the recommendation costs.
 | 7 | Lazy parts on the text door (3.9), the interpreter for run-once code (3.10) | neither now; both stay possible on top of the chain | the time to FIRST output stays "after the whole file is compiled" (seconds, where it was minutes or never) |
 | 8 | Report the two list-membership spots of section 2.2 to SBCL with a plain repro | yes, by the reviewing session | an hour; it helps no SBCL at or near the floor |
 
+**Added s554 (2026-12-24), after the pre-send check of an SBCL report** (`~/pcl-agent-scratch/s554/sbcl/COVER-NOTE.md`):
+(a) the `compile-file` RETENTION s553c found (an LVAR keyed in the fasl output`s EQ table; PCL`s workaround
+`%p-drop-dx-constant-keys`, #6762) is upstream Launchpad 2190994, reported by someone else on 2026-12-07 and fixed
+on master the same day (`f4c541c3f`, "Don`t attempt to make load-forms for compiler structures"); no release
+through 2.6.11 has the fix, so the workaround stays; nothing is sent.  (b) **Decision 8`s premise is stale**: of the
+two list-membership spots of section 2.2, `nconc-new` is gone since SBCL 2.6.9 and `find-vars` reads one
+predecessor since 2.6.4.  Decision 8 becomes "measure the cells on the newest SBCL first": batch s554c re-runs the
+section 1 table on 2.6.0, 2.6.11 and master; its table is read before decisions 1 and 8.
+
 Decision 2 is the one where this study reverses a recommendation of the
 review (MIXED / return) and of its own first prototype; H5 of section 4 is
 the reason.  Decision 5 is new: it was not in the brief and comes from the
