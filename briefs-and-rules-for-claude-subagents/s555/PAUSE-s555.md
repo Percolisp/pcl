@@ -153,3 +153,10 @@ second half: at ROUND-READY.
   `fresh-draw-cpanr` row now says B2b (digits e, f) is what is reserved; verdict-register strict PASS (86 rows).
 - OWED AT THE STATUS BUMP: `CPAN-R3 94 of 128 (73.4 %; files 319 of 414) (its SECOND FRESH DRAW; 9m)`, `cpanrc`
   in the Quick Reference and REFERENCE, STATUS.md.
+
+## 00:3x: the shell is back on main; s554i's worktree archived and removed
+
+- The harness reset the shell to `/home/bernt/pcl` after a command that began `cd /tmp`.  `agent-adfe63b1d822a99ae`
+  (s554i, merged at the start) is archived and removed with its branch.  Worktrees left: the round's, s554f's, s555d's.
+- CI: green on the s555i push and on the s555x push (`51674568040`).  I pushed the s555c merge BEFORE reading the
+  s555x run (it was green; the rule is to read first).
