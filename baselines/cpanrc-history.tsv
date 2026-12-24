@@ -1,0 +1,6 @@
+# cpanrc-history.tsv -- one row per whole-sample run of the SECOND FRESH DRAW of the third kind, CPAN distributions' own tests (CPAN-R3:
+# `tools/rosetta-corpus --corpus cpanrc run --record`; docs/rosetta-plan.md section 9; s555c).  The columns are
+# baselines/cpanr-history.tsv's: `same` and `total` count DISTRIBUTIONS (the sample's N less what the run's drift pass took
+# out), `by-area` is `files=f/F drifted=K/E`.  ROW 1 IS THE ONE RUN: the sample measured once, before anyone had looked at
+# a differing file.
+# date	sha	gen	same	total	by-area

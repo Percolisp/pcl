@@ -416,7 +416,7 @@ ok(!-e "$TMP/huge/corpus/h/huge.expect", 'the runner: and no expectation is writ
 # THE SECOND CORPUS (s544c): `--corpus pwc`, a WALKED sample -- the order of
 # SHA-256("<commit>:<path>"), the author cap, the PREFIX chunks, the stop.
 # =========================================================================
-is_deeply([corpora()], [qw(cpand cpanr cpanrb cpanx cpanxb pwc pwcfed pwcin pwcz rosetta)], 'corpora: the ten descriptors (s547a: cpanr; s551f: cpand; s553d: cpanrb; s553x: cpanx; s554d: pwcz, pwcfed; s555x: cpanxb)');
+is_deeply([corpora()], [qw(cpand cpanr cpanrb cpanrc cpanx cpanxb pwc pwcfed pwcin pwcz rosetta)], 'corpora: the eleven descriptors (s547a: cpanr; s551f: cpand; s553d: cpanrb; s553x: cpanx; s554d: pwcz, pwcfed; s555x: cpanxb; s555c: cpanrc)');
 is(corpus('rosetta')->{label}, 'ROSETTA', 'the rosetta descriptor keeps its label');
 is(corpus('pwc')->{label}, 'PWC-A', 'the pwc descriptor: its result line is PWC-A');
 is(corpus('pwcin')->{label}, 'PWC-IN', 'the pwcin descriptor (s545d): its result line is PWC-IN');
@@ -1927,5 +1927,56 @@ write_file("$ROOT/baselines/cpanr-corpus.tsv", '# frame: ' . ('f' x 64) . " modu
 ($rbo, $rbrc) = tool(@RB, '--dir', "$TMP/cpanrb-pin");
 like($rbo, qr/pins f{64} -- not THE frame/, 'cpanrb build: a frame that is not the one cpanr\'s manifest pins is refused');
 }   # SKIP: the cpanrb build / run rows
+
+# =========================================================================
+# THE SECOND FRESH DRAW (s555c): `--corpus cpanrc` -- cpanrb's descriptor on the
+# part c-d (e-f stays reserved), refusing by TWO corpora's dependency lists.
+# =========================================================================
+my $CPANRC = corpus('cpanrc');
+{
+    my %own = map { ($_ => 1) } qw(name label area half refuse_deps_of dir_fn manifest causes history outdir title);
+    is_deeply({ map { ($_ => $CPANRC->{$_}) } grep { !$own{$_} } keys %$CPANRC }, { map { ($_ => $CPANRB->{$_}) } grep { !$own{$_} } keys %$CPANRB },
+              'cpanrc: every number and rule of the descriptor is cpanrb\'s (its names, its part of the order and the list it refuses by differ)');
+    is_deeply([@$CPANRC{qw(name label area refuse_deps_of dir_fn outdir)}],
+              ['cpanrc', 'CPAN-R3', 'cpanrc', ['cpand', 'cpanx'], 'cpanrc_dir', '.cpanrc'], 'cpanrc: its own names and home');
+    my $digits = sub { my ($h) = @_; return join '', grep { in_half($h, $_) } 0 .. 9, 'a' .. 'f' };
+    is_deeply([$digits->($CPANRC->{half}), $CPANRC->{half}{other_first}], ['cd', 'ef'], 'cpanrc: B2a = c-d; the reserved B2b = e-f is outside it');
+    local $ENV{PCL_CPANRC_DIR} = "$TMP/cpanrc-elsewhere/";
+    is(PCLPaths::cpanrc_dir(), "$TMP/cpanrc-elsewhere", 'cpanrc_dir: $PCL_CPANRC_DIR wins');
+    local $ENV{PCL_CPANRC_DIR} = '';
+    local $ENV{PCL_CACHE_DIR} = "$TMP/cache";
+    is(PCLPaths::cpanrc_dir(), "$TMP/cache/cpanrc", 'cpanrc_dir: else beside the module cache');
+}
+SKIP: {
+skip 'bubblewrap is not available: the cpanrc build rows are skipped (the descriptor confines)', 1 if !$CAN_CONFINE;
+my $R4 = "$TMP/cpanrc-frame-home";
+local $ENV{PCL_CPANR_DIR} = $R4;
+my $name_in = sub {
+    my ($base, $digits) = @_;
+    for my $s ('', 'A' .. 'Z', map { "Z$_" } 'A' .. 'Z') { my $n = "$base$s"; return $n if index($digits, substr(ckey($n), 0, 1)) >= 0 }
+    die "no name for $base in $digits";
+};
+# No tarball exists: a name refused before the fetch keeps its reason, any other reads `fetch`.
+my %N4 = (free => $name_in->('Rc-Free', 'cd'), ddep => $name_in->('Rc-Ddep', 'cd'), xdep => $name_in->('Rc-Xdep', 'cd'),
+          b1 => $name_in->('Rc-Walked', '89ab'), b2b => $name_in->('Rc-Reserved', 'ef'));
+my %P4 = map { ($_ => "R/RC/RC\U$_\E/$N4{$_}-1.0.tar.gz") } keys %N4;
+my $FT4 = "File:         02packages.details.txt\nLine-Count:   5\nLast-Updated: Sat, 05 Dec 2026 18:29:03 GMT\n\n"
+        . join('', sort map { sprintf("%-40s %s %s\n", $N4{$_} =~ s/-/::/gr, '1.0', $P4{$_}) } keys %N4);
+make_path("$R4/frame", "$TMP/cpanrc-mirror/modules");
+# (the mirror answers for its index, so a missing tarball is that candidate's `fetch`, not an outage)
+write_file("$TMP/cpanrc-mirror/modules/02packages.details.txt.gz", "x");
+IO::Compress::Gzip::gzip(\$FT4 => "$R4/frame/02packages.details.txt.gz") or die;
+write_file("$ROOT/baselines/cpanr-corpus.tsv", '# frame: ' . Digest::SHA->new(256)->addfile("$R4/frame/02packages.details.txt.gz", 'b')->hexdigest
+                                               . " modules/02packages.details.txt.gz\n");
+write_file("$ROOT/baselines/cpand-corpus.tsv", join("\t", "# dep: $N4{ddep}-1.0", $P4{ddep}, 'a' x 64, 'b' x 64, 'seen-as-dep') . "\n");
+write_file("$ROOT/baselines/cpanx-corpus.tsv", join("\t", "# dep: $N4{xdep}-1.0", $P4{xdep}, 'a' x 64, 'b' x 64, 'seen-as-dep') . "\n");
+my $D4 = "$TMP/cpanrc-dir";
+my ($o4) = tool('--corpus', 'cpanrc', 'build', '--mirror', "file://$TMP/cpanrc-mirror", '--admit-timeout', 10, '--dir', $D4);
+my %V4 = map { my @f = split /\t/; ($f[1] => $f[3]) } grep { !/^#/ } split /\n/, slurp("$D4/WALK.tsv");
+is_deeply(\%V4, { $N4{free} => 'fetch', $N4{ddep} => 'seen-as-dep', $N4{xdep} => 'seen-as-dep' },
+          'cpanrc build: walks c-d alone; a dependency of the cpand OR the cpanx manifest is refused by name, before any fetch') or diag($o4);
+my $all4 = join('', $o4, map { slurp($_) } "$D4/WALK.tsv", "$D4/BUILD-INFO", "$D4/build.log", "$D4/work/journal.jsonl");
+is_deeply([grep { $all4 =~ /\Q$_\E/ } @N4{qw(b1 b2b)}], [], 'cpanrc build: no distribution of B1 or of the reserved B2b is named');
+}   # SKIP: the cpanrc build rows
 
 done_testing();

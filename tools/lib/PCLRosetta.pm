@@ -9,7 +9,7 @@ package PCLRosetta;
 # fourth, a third kind -- CPAN distributions' own tests -- s547a;
 # docs/rosetta-plan.md sections 2, 7, 8 and 9).
 # tools/rosetta-corpus is the ONE recipe that applies them (`--corpus
-# rosetta|pwc|pwcin|pwcz|pwcfed|cpanr|cpand|cpanrb|cpanx|cpanxb`, default rosetta); Pl/t/verdict-register-01.t reads the
+# rosetta|pwc|pwcin|pwcz|pwcfed|cpanr|cpand|cpanrb|cpanrc|cpanx|cpanxb`, default rosetta); Pl/t/verdict-register-01.t reads the
 # class list, the corpora and their manifests from here; tools/t/rosetta-corpus.t
 # drives them on synthetic trees.
 #
@@ -747,7 +747,7 @@ my %CORPUS = (
     #   frame_from      as cpand's: the frame is READ from cpanr's home, by the
     #                   sha256 cpanr's manifest pins, never fetched
     #   refuse_deps_of  the third refusal by name (`seen-as-dep`): a distribution
-    #                   the named corpus's manifest lists as a dependency (`# dep:`)
+    #                   the named corpus's manifest (each of a list's: s555c) lists as a dependency (`# dep:`)
     #                   has run under PCL and is not an unread unit
     #   half{word}      what the messages call the piece of the order (default `half`)
     # THE FOURTH KIND (s551f): CPAN distributions whose WHOLE dependency closure
@@ -789,6 +789,18 @@ $CORPUS{cpanrb} = {
     manifest => 'baselines/cpanrb-corpus.tsv', causes => 'baselines/cpanrb-causes.tsv',
     history  => 'baselines/cpanrb-history.tsv', outdir => '.cpanrb',
     title    => 'the MANIFEST of the FRESH DRAW of the third kind of program, a random sample of pure-Perl CPAN distributions\' own tests from a part of the order no corpus had read (tools/rosetta-corpus --corpus cpanrb; docs/rosetta-plan.md section 9)',
+};
+# THE SECOND FRESH DRAW OF THE THIRD KIND (s555c;
+# briefs-and-rules-for-claude-subagents/s555/s555c-prompt.md): cpanrb's rule on
+# the next part, B2a = first hex digit c, d; B2b (e, f) stays reserved.  The third
+# refusal reads the CPAN-X closures' dependencies as well.
+$CORPUS{cpanrc} = {
+    %{ $CORPUS{cpanrb} },
+    name => 'cpanrc', label => 'CPAN-R3', area => 'cpanrc', refuse_deps_of => ['cpand', 'cpanx'],
+    half => { name => 'B2a', word => 'part', first => 'cd', other => 'B2b', other_first => 'ef' }, dir_fn => 'cpanrc_dir',
+    manifest => 'baselines/cpanrc-corpus.tsv', causes => 'baselines/cpanrc-causes.tsv',
+    history  => 'baselines/cpanrc-history.tsv', outdir => '.cpanrc',
+    title    => 'the MANIFEST of the SECOND FRESH DRAW of the third kind of program, a random sample of pure-Perl CPAN distributions\' own tests from a part of the order no corpus had read (tools/rosetta-corpus --corpus cpanrc; docs/rosetta-plan.md section 9)',
 };
 # THE FIFTH KIND (s553x; the rule in briefs-and-rules-for-claude-subagents/s553/
 # s553x-prompt.md with the reviewing session's rulings; docs/rosetta-plan.md

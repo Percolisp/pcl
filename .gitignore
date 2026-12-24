@@ -48,6 +48,8 @@ scratch/*/out/
 # tools/rosetta-corpus --corpus cpanrb run's results and its reductions (the fresh draw of the third kind, s553d);
 # the sample lives in PCLPaths::cpanrb_dir, never in a checkout.
 /.cpanrb/
+# and of --corpus cpanrc (the second fresh draw, s555c)
+/.cpanrc/
 # tools/rosetta-corpus --corpus cpanx run's results and its reductions (the fifth kind, s553x).
 /.cpanx/
 # tools/rosetta-corpus --corpus cpanxb run's results and its reductions (the fresh draw of the fifth kind, s555x).

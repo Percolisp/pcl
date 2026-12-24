@@ -90,6 +90,9 @@
 #        checked against baselines/cpanr-corpus.tsv) and never fetched, and a
 #        third refusal by name, `seen-as-dep`: a distribution the CPAN-D
 #        manifest lists as a dependency.
+#        THE SECOND FRESH DRAW (s555c, `--corpus cpanrc`, label CPAN-R3): the same
+#        on the keys c-d (e-f stays reserved), the CPAN-X manifest's
+#        dependencies refused as well.
 #
 #   tools/rosetta-corpus --corpus cpand  build    [--dir DIR] [--mirror URL] [--slice SECONDS]
 #                                                 [--walk-max N] [--file-cap N] [--admit-timeout S] [--stratum-size N]
@@ -188,7 +191,8 @@
 #        (PCLPaths::pwc_dir); for pwcin $PCL_PWCIN_DIR, else <cache root>/pwcin;
 #        for cpanr $PCL_CPANR_DIR, else <cache root>/cpanr; for cpand
 #        $PCL_CPAND_DIR, else <cache root>/cpand; for cpanrb $PCL_CPANRB_DIR,
-#        else <cache root>/cpanrb.
+#        else <cache root>/cpanrb; for cpanrc $PCL_CPANRC_DIR, else <cache
+#        root>/cpanrc.
 #        It holds corpus/<area>/ (the programs), refused/ (what the admission
 #        refused, with REASONS.tsv), work/<clone> (the clone), BUILD-INFO,
 #        build.log; a walked corpus also WALK.tsv.  pwcin keeps no clone of its
@@ -1188,8 +1192,9 @@ sub borrowed_frame {
 }
 
 # THE THIRD REFUSAL BY NAME of a fresh draw (the descriptor's refuse_deps_of;
-# s553d): the NAMES of the distributions that corpus's manifest lists as
-# dependencies (`# dep:`) -- their code has run under PCL.  -> { name => 1 }, or undef.
+# s553d; a list of corpora: s555c): the NAMES of the distributions those corpora's
+# manifests list as dependencies (`# dep:`) -- their code has run under PCL.
+# -> { name => 1 }, or undef.
 sub deps_seen {
     return undef if !defined $C->{refuse_deps_of};
     my %seen;
@@ -1296,7 +1301,7 @@ sub build_dists {
     $say->("confine: every perl run of a fetched file under bubblewrap, PCL cache " . PCLPaths::confined_dir() . "\n");
     $say->("walk: sample $sample, at most $walk_max walked, at most $cap admitted per author, $file_cap files a distribution,"
            . " admission at --timeout $timeout\n");
-    $say->(sprintf("seen-as-dep: %d distributions the %s corpus loaded as dependencies are refused by name\n", scalar keys %$seen, $C->{refuse_deps_of})) if $seen;
+    $say->(sprintf("seen-as-dep: %d distributions the %s corpus loaded as dependencies are refused by name\n", scalar keys %$seen, join(' and ', dep_corpora()))) if $seen;
     my $board = PCLRosetta::board_dist_names("$ROOT/baselines/cpan-board-dists.tsv");
     my $pcl_lib = pcl_lib_files();
     my $jfile = "$dir/work/journal.jsonl";

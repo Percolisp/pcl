@@ -49,13 +49,14 @@ package PCLPaths;
 #
 #   cpanrb_dir — the sixth, the FRESH DRAW of the fourth: the next part of the
 #   same order ($PCL_CPANRB_DIR, else beside it; s553d).
+#   cpanrc_dir — the part after that ($PCL_CPANRC_DIR, else beside it; s555c).
 use strict;
 use warnings;
 use Config;
 use Cwd ();
 use File::Basename qw(dirname);
 use Exporter 'import';
-our @EXPORT_OK = qw(perl_suite_t cache_root root root_of program_inc perl_builtin_inc_dirs rosetta_dir pwc_dir pwcin_dir pwcz_dir pwcfed_dir cpanr_dir cpand_dir cpanrb_dir cpanx_dir cpanxb_dir);
+our @EXPORT_OK = qw(perl_suite_t cache_root root root_of program_inc perl_builtin_inc_dirs rosetta_dir pwc_dir pwcin_dir pwcz_dir pwcfed_dir cpanr_dir cpand_dir cpanrb_dir cpanrc_dir cpanx_dir cpanxb_dir);
 
 # The t/ directory of the perl BUILD tree matching the running perl.
 #   1. $PCL_PERL_SUITE_T                      — explicit, always wins
@@ -294,6 +295,16 @@ sub cpanrb_dir {
     my $env = $ENV{PCL_CPANRB_DIR};
     return _trim_slashes($env) if defined $env && length $env;
     return cache_root() . '/cpanrb';
+}
+
+# The SECOND FRESH DRAW of the third kind, on the next part of the same order
+# (s555c; docs/rosetta-plan.md section 9): `tools/rosetta-corpus --corpus cpanrc`.
+#
+#   $PCL_CPANRC_DIR when it is set and non-empty, else <cache_root>/cpanrc
+sub cpanrc_dir {
+    my $env = $ENV{PCL_CPANRC_DIR};
+    return _trim_slashes($env) if defined $env && length $env;
+    return cache_root() . '/cpanrc';
 }
 
 # The fifth KIND of program: CPAN distributions whose closure reaches XS, nothing
