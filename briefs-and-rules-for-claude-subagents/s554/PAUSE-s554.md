@@ -152,3 +152,32 @@ Started 2026-12-24 from `session-start.md` and `s553/resume-after-stop.md`.  Mai
   `~/pcl-agent-scratch/s554/sbclcells/`): the study's nine cliff cells on 2.6.0 (control) / 2.6.11 / master, PCL
   from a `git archive` extraction.  Its table is read before the owner's decisions 1 and 8; the note is in
   `docs/one-form-design-s553.md` section 9.
+
+## MAIN-READY-163 = s553g MERGED (code `55b70d38d`, v2-21600)
+
+- s553g reported `MERGE-READY: 71f80d490` (bars on that tip: gate 383 / 13,306 PASS; **THE TRAIN'S TIP SWEEP: TOTAL
+  passing 18,843 (+1), 0 new, 0 fixed, 2 unstable (`magic.t`, `method.t`), drops 5 (+0), GATE clean**; ir-conform
+  337 / 0 / 8 known / 0 stale; host-leak 31; closed sets NEW 0; everyday 116; Rosetta 627).  The six PWC-A
+  programs alone, base / tree: all twelve runs equal perl; four pass 60 s on the base too (eval-heavy), two take
+  seconds (their TIMEOUTs were load).
+- My rebase onto main's records: TWO conflicts, both records, resolved by hand -- `docs/DECIDED.md` (both
+  sections kept) and `baselines/cpand-causes.tsv` (s553g's ten rows re-keyed #6849 kept; the Fondation
+  `04-priority.t` row s553e's commit removed stays removed).  `Pl/ cl/ lib/ tools/ vendor/` byte-identical to the
+  tested tip (`git diff --stat 71f80d490 HEAD` empty).  THE REBASED TIP IS `55b70d38d`, not `71f80d490`: the
+  stacked batches transplant with `git rebase --onto main 71f80d490`.
+- **The calendar before the gate:** `sample-cpanrb` and `sample-cpanx` would have reached TWICE their threshold
+  at -163 (8 of 4 merges) and failed the guard: both got a grace for s554 with the reason (the round runs both).
+- **A slip:** I started the merge gate under `nohup` (memory: never; `%SIG{HUP}` then reads defined in the perl
+  oracle); killed inside a minute (process group, the stale holder line removed, the log kept as
+  `merge-gate-163.nohup-killed.log`), restarted with the harness's background run.
+- **THE MERGE GATE** (`~/pcl-agent-scratch/s554/review/merge-gate-163.log`, END rc=0 04:22:24): **383 files /
+  13,306 rows `Result: PASS`; ROSETTA 627 of 650, buckets 0; EVERYDAY 116 of 122 (both runs), buckets 0**; the two
+  history rows committed by the gate.
+- **CLOSED** (no baseline row keyed on any; the ten CPAN-D Mojolicious rows are keyed #6849 and only MENTION
+  #6850 / #6848): **#7090 #7091 #7050 #6850 #6848 #860 #486**.  Open from it: #7170 #7171 #7172 (rare), #6849.
+- **The triage count: 5 ordinary + 159 rare.**  #6485 (fixed, four CPAN-X rows wait for the round), #6903
+  (designed, s554f not launched), #7243 (s553h member 7), and TWO NEW ONES FILED BY s553h: **#7260** (`not(X) OP
+  Y` is read `not (X OP Y)`) and **#7265** (a never-assigned scalar stored in an array element VANISHES from a
+  list: `my %h = map { $_->[0] => $_->[1] } @pairs` shifts the later items; Sub::Exporter / Data::OptList).
+- Records: CLAUDE.md "Test Status" (39,835 characters), HISTORY, STATUS.md's row count, the cost flag in
+  REFERENCE (#860: +0.11 us once per element; 00046's 251 -> 309 s NOT settled, for s553q).

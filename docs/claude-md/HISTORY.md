@@ -27,6 +27,16 @@ dives, dependencies) is NOT here: it is `docs/claude-md/REFERENCE.md`.
 
 ## Test Status
 
+- **s553, 2026-12-23: main = MAIN-READY-162 `8499c9ba1` (generation v2-21550; s543 .. s553 merged -99 .. -162; -162 = s553c).**  Gate
+  **383 files / 13,280 rows `Result: PASS`**; full
+  sweep **TOTAL passing 18,842**, GATE clean; corpus-diff population 111
+  files; ir-conform 337 / 0; ir-host-leak 31; **EVERYDAY 116 of 122
+  (95.1 %)**; **ROSETTA 627 of 650 (96.5 %; held out)**; **PWC-A 457 of 472 (96.8 %)** (`docs/rosetta-plan.md` 7); **PWC-IN 236 of 242 (97.5 %)** (KIND 2; 8); **CPAN-R 105 of 135 distributions (77.8 %; files 360 of 426)** (KIND 3; 9); **CPAN-R2 89 of 127 (70.1 %; files 284 of 364)** (its FRESH DRAW; 9l); **CPAN-D 56 of 94 distributions (59.6 %; files 257 of 372)** (KIND 4; 10); **CPAN-X 62 of 100 (28 of the 59 whose tests load their own code)** (KIND 5; 11); **6 live IN silent wrongs of ORDINARY code (#860 #6848 #7090 #7091 in s553g, #6485 fixed with rows open, #6903 in no batch) + 156 rare** (`tools/task-triage.pl`; exit criterion 1 counts the FIRST); **SOAK: criterion 3 MET by the proposed criterion (s551c: the server`s second hour passes all five points; a per-request route too since -157; `docs/soak-test.md`)**;
+  CPAN board (round s551r, on -144; loads with RECOVERY, 35 `*ABORT*` files): **733 PASS / 150 PARTIAL / 17 FAIL / 67 SKIP of 967 files, 113,199 ok / 1,181 not ok**; the companion (round s551r, on -144): `--all --quick` 135 OK / 104 XDIFF / 232 DIFF of 528, the full run 136 OK / 104 XDIFF / 235 DIFF; PPI `pcl` =
+  `d4630fb3` (163 commits over upstream; the PPI program is CLOSED: `docs/ppi-fix-at-source-s527.md` 11).
+  **THE MAIN LOOP since s545 is a sample of a KIND of real program** (`docs/method-review-s545.md`).  **IN FLIGHT (s553), merging as a TRAIN (DECIDED s553): s553g; notes `briefs-and-rules-for-claude-subagents/s553/PAUSE-s553.md`.**  Known default-build limits
+  flagged to the USER (each in `docs/not-supported.md`): `DESTROY` runs at program exit only; 8,192 thread-local slots, then ONE tidy die (ns-tls-slots); recursion ends about 15,000 calls deep (ns-deep-recursion); a filehandle that leaves its opening block is written out at the triggers of ns-escaping-filehandle or at exit, never at the block's end (#5407 #5412); `caller`, `croak` and a runtime die name perl's file and line, except from a BEGIN / END / `use` body (#5101).  **Cost flags** (the s536 rule: correctness over a fix's speed cost; each flagged to the USER): THE LIST is `docs/claude-md/REFERENCE.md` "Standing rules from the review rounds" -> "The cost flags"; a merge adds its line THERE.
+
 - **s553, 2026-12-23: main = MAIN-READY-161 `c0e437f5` (generation v2-21500; s543 .. s553 merged -99 .. -161; -161 = s553f).**  Gate
   **383 files / 13,263 rows `Result: PASS`**; full
   sweep **TOTAL passing 18,842**, GATE clean; corpus-diff population 111
