@@ -18,6 +18,11 @@ not-supported.md → only then probe.*
 - **No first cause of the 24 differing distributions is a `fixed-key`; the only `in-xs-twin` cause is #2610** (a prototype installed at run time by Module::Implementation: 3 distributions, the widest), which the compiled half would meet too -> 11g, `baselines/cpanxb-causes.tsv`.
 - **A fresh draw of a corpus = its descriptor plus `after => 'NAME'`** (the first position NAME's walk did not judge) and `refuse_deps_of => [...]` (a candidate that is a dependency in those closures is refused `seen-as-dep`) -> `tools/lib/PCLRosetta.pm` `cpanxb`.
 - Filed: #7440 #7441 #7444 #7446 (ordinary, loud), #7442 #7443 #7445 (rare).
+## s555c (2026-12-24, Opus agent) -- the second fresh draw of kind 3: CPAN-R3 94 of 128 (73.4 %): the level of an unread distribution is about 70 %, twice measured
+
+- **CPAN-R3 / second fresh draw / the level of kind 3**: `tools/rosetta-corpus --corpus cpanrc`, order digits c-d; ONE run on the code of MAIN-READY-166, files 319 of 414.  Between 62 and 74 by the brief's fixed reading; with CPAN-R2 183 of 255, 71.8 %, interval 65.9-76.9 -> `docs/rosetta-plan.md` 9m.
+- **origins of its 34 failures**: 13 new, 11 listed, 10 open before, 0 of a closed task, 0 harness; no new cause breaks 2 distributions; #6979 (3) and #7004 (2) are the head and are marked rare -> `baselines/cpanrc-causes.tsv`.
+- **The order's digits e, f (5,400 names) stay RESERVED**, unread; half A, B1 and B2a are read units now.
 
 ## s553h (2026-12-24, Opus agents) -- the ordinary loud causes of the samples, the compiler half; generation v2-21900
 - **The method-name operand after `->` is perly.y's `scalar`**: `$m`, `$$m`, `$$$m`, `${ EXPR }`, with or without an argument list; ONE reader (`PExpr::_dynamic_method_end`) and one test "stands after an arrow" (`_follows_arrow`) for the chain walker, the extent and the folds (#6977 = #6997) -> ir-spec "The method-name operand".

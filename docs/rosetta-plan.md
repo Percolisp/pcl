@@ -1456,6 +1456,100 @@ had some cause other than #6140.)
 **What it says for the next fix batch**: only two unlisted causes break 2 distributions (#6970, #6974); the other ordinary
 ones (#6972 #6973 #6982 #6984) break one each.  There is no head like #6140 left in this kind.
 
+### 9m. The second fresh draw (CPAN-R3, s555c, 2026-12-24)
+
+The question 9l left open: is 70 % the level of an unread distribution of this kind, or did one distribution decide it?
+`tools/rosetta-corpus --corpus cpanrc`.
+
+**The rule as applied** (`briefs-and-rules-for-claude-subagents/s555/s555c-prompt.md`): 9l's word for word, except: **the
+part walked is B2a = first hex digit c, d** (5,287 names); **e, f (5,400 names) stay RESERVED**, unread; and `seen-as-dep`
+refuses the dependencies of the CPAN-X closures too, beside CPAN-D's.  The descriptor is `cpanrb`'s with its names, digits
+and that second list (`refuse_deps_of` is now a list).
+
+**The build** (2026-12-24, perl only, confined), beside the two earlier parts:
+
+| count | B2a | B1 (9l) | half A (9b) |
+|---|---:|---:|---:|
+| walked (the walk's bound ended all three) | 1,500 | 1,500 | 1,500 |
+| refused by name: board, perl-core / seen-as-dep | 0 / 10 | 0 / 5 | 0 / - |
+| author-cap | 96 | 105 | 101 |
+| non-core-dep | 869 | 876 | 874 |
+| xs | 113 | 122 | 122 |
+| no-lib / no-tests / no-meta / pcl-ships-it / unpack / fetch | 133 / 74 / 48 / 2 / 2 / 0 | 131 / 58 / 49 / 1 / 2 / 0 | 116 / 78 / 54 / 1 / 1 / 0 |
+| refused at admission: perl-fails / nondeterministic / skip-all | 15 / 4 / 0 | 15 / 3 / 1 | 14 / 2 / 0 |
+| files refused: nondeterministic / perl-fails / skip-all; past the file cap | 19 / 61 / 154; 13 | 322 / 64 / 93; 32 | 218 / 54 / 138; 31 |
+| **admitted N** (authors) | **134** (124) | **132** (120) | **137** (126) |
+| **admitted files F** | **431** | **383** | **433** |
+| tarballs fetched | 1,394 (333.3 MB) | 1,390 (154.4 MB) | 1,399 (123.4 MB) |
+
+**The twenty modules that refuse the most distributions** (`non-core-dep`): Moose 89, Moo 85, Test::Exception 80,
+LWP::UserAgent 54, Module::Build 53, JSON 49, DateTime 46, Try::Tiny 43, URI 43, namespace::autoclean 43, Mojolicious 34,
+Test::Pod 34, namespace::clean 30, Test::Deep 29, DBI 28, Path::Tiny 28, Test::Fatal 27, Test::Most 26, Log::Any 25,
+HTTP::Request 24.
+
+`verify` rc 0; two distributions rebuilt by hand (Mail-POP3Client, User-AccountChecker: tarball, tree digest and the 5
+expectations the manifest's).  The warm-up: 184 modules, each twice, 167 loaded, 17 failed.  ROSETTA on the same tree just
+before the run: 626 of 650 with one NEW row, `Ackermann-function`, a TIMEOUT at load 5.5; alone it gives perl's output in 1 s
+(twice), so 627.  It was started by hand after that reading.
+
+**THE ONE RUN** (2026-12-24 23:00-23:40, a bounded leg beside two others, load 5.0-5.1, `~/pcl-agent-scratch/s555/cpanrc/run1`),
+exactly as printed:
+
+```
+CPAN-R3: 94 of 128 distributions identical to perl (73.4 %) -- 60d2956e8 gen v2-21900
+files: 319 of 414
+drifted: 17 files of 7 distributions left F, 6 distributions (every file drifted) left N -- perl's own re-run moved; judged drifted, not run
+```
+
+The compiler and the runtime are those of MAIN-READY-166 (`91ea2e504`).  The seven timeouts were run once more alone: **0 of
+the 7 give perl's output** (Acme-Magic-Pony finishes in 56 s and differs; the six of Math-BigInt-Lite never end).
+
+**The reading**, fixed in the brief before the build: between 62 and 74 % = "the level of an unread distribution of this kind is
+about 70 %, twice measured".  95 % intervals: 65.2-80.3 for this draw, 61.6-77.4 for 9l's, 65.9-76.9 for the two together
+(183 of 255, 71.8 %).  The two draws ran on different code (MAIN-READY-155 and -166), so the 3.3 points between them say
+nothing about the fixes in between.
+
+**The census: failing distributions by the origin of their first cause** (the first differing file in name order):
+
+| origin | CPAN-R3 (34) | CPAN-R2 (38) | half A's first census (73) | half A without the #6140 ones (41) |
+|---|---:|---:|---:|---:|
+| open-key: a task open before the run | 10 (29.4 %) | 6 (15.8 %) | 37 (50.7 %) | 5 (12.2 %) |
+| fixed-key: a closed task's symptom again | 0 | 1 (2.6 %) | 0 | 0 |
+| listed: docs/not-supported.md | 11 (32.4 %) | 18 (47.4 %) | 19 (26.0 %) | 19 (46.3 %) |
+| new | 13 (38.2 %) | 12 (31.6 %) | 15 (20.5 %) | 15 (36.6 %) |
+| harness | 0 | 1 (2.6 %) | 2 (2.7 %) | 2 (4.9 %) |
+
+**The causes** (`baselines/cpanrc-causes.tsv`; a distribution with several causes counts under each):
+
+| cause | class | dists | files | key | origin |
+|---|---|---:|---:|---|---|
+| an assignment to an `:lvalue` sub called as a METHOD is lost (no word of it) | loud in the tests | 3 | 7 | #6979 | open-key |
+| XS without a build (Opcode twice, IPC::SysV) | loud | 3 | 8 | NS:ns-xs | listed |
+| a glob assignment used as a value is empty (`*f = sub {...} or die`, `return *{$n} = $code`) | loud | 2 | 11 | #7004 | open-key |
+| a sub with a prototype from the module's own import (block calls dropped) | dropped | 2 | 12 | NS:ns-begin-installed-parse | listed |
+| overload::constant: the `q` kind, an anonymous handler | loud | 2 | 2 | NS:ns-bigint | listed |
+| recursion in a pattern, `(?&NAME)` | loud | 1 | 6 | NS:ns-regex-recursion | listed |
+| `$^X` (the real perl) is handed PCL's own @INC | loud | 1 | 6 | #6308 | open-key |
+| a loop that waits for a double to lose digits never ends | timeout | 1 | 6 | NS:ns-integers-unbounded | listed |
+| a NUL ends a value stored in %ENV | loud | 1 | 5 | #7405 | new; rare |
+| STDERR re-opened from a dup on descriptor 2 shares it | loud | 1 | 4 | #7414 | new; rare |
+| `${ $h->{k} } = ...` on an undefined element dies | loud | 1 | 3 | #7170 | open-key (until now known from a probe alone) |
+| a branch-reset group `(?|...)` | loud | 1 | 2 | #5564 | open-key |
+| `recv` doubles every octet above 0x7F | silent | 1 | 1 | #7400 | new; ORDINARY |
+| `+(LIST) x N` repeats a string | silent | 1 | 1 | #7401 | new; ORDINARY |
+| a `my sub` under a signature with a default sees its parameters as undef | silent | 1 | 1 | #7403 | new; ORDINARY |
+| File::Spec->rel2abs does not clean the path | silent | 1 | 1 | #7404 | new; ORDINARY |
+| `$fh->tell` / `->seek` / `->getpos` on a plain handle | loud | 1 | 1 | #7407 | new; ORDINARY |
+| `use re qw(regexp_pattern)` imports nothing | loud | 1 | 1 | #7412 | new; ORDINARY |
+| rare, one file each: #7402 (silent), #7406 (silent), #7408 (the test layer), #7409 (silent), #7410 (loud), #7411 (silent), #7413 (silent), #7415 (loud) | | 8 | 8 | | new; rare |
+| open, one file each: #1685 #4582 #6260 #6303 | loud / silent | 4 | 4 | | open-key |
+| listed, one file each: ns-b, ns-given-when, ns-posix, ns-source-filters, ns-stash-alias-symbolic | | 5 | 5 | | listed |
+
+**What it says for the next fix batch**: no unlisted NEW cause breaks 2 distributions; of the open ones #6979 breaks 3 (and
+CPAN-R2 one) and #7004 breaks 2 (and the CPAN-X census filed it): both are marked rare in the store, and this draw is evidence
+about that mark.  The four ordinary silent wrongs (#7400 #7401 #7404, and #7403 behind another cause) break
+one distribution each.
+
 ## 10. The fourth kind: CPAN distributions whose whole dependency closure is pure Perl (s551f, 2026-12-13)
 
 Kind 3 measured the distributions that need NOTHING but core perl; 874 of its 1,500 walked (58 %) were refused as

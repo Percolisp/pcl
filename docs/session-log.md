@@ -2,6 +2,19 @@
 
 Append new entries at the top. One section per session.
 
+## Session s555c (Opus 5.6 agent, 2026-12-24) -- the second fresh draw of kind 3 (CPAN-R3): tooling, build, ONE run, census; no compiler or runtime file touched
+
+**Built.**  The descriptor `cpanrc` (`cpanrb`'s rule, order digits c-d, the CPAN-D and CPAN-X dependencies refused by name):
+134 distributions, 431 files.  **The one run**: `CPAN-R3: 94 of 128 distributions identical to perl (73.4 %) -- 60d2956e8 gen
+v2-21900`, files 319 of 414, 17 drifted; the 7 timeouts alone: 0 give perl's output.  **The reading**: about 70 %, twice measured.
+
+**The census** (34 distributions, 95 files): first causes 13 new, 11 listed, 10 open.  Sixteen tasks, #7400-#7415: 6 ordinary, 4 of
+them silent (#7400 recv, #7401 `+(LIST) x N`, #7403 a lexical sub under a signature default, #7404 rel2abs).
+
+**Traps.**  `Attempt to reload X aborted` hid the cause in three distributions: the module's first load had died earlier.  The
+six timeouts of Math-BigInt-Lite are no slowness: a loop that ends when a double loses digits.  A timeout in the Rosetta proof
+before the run was load (alone 1 s): read it, then run.
+
 ## Session s555i (Opus 5.6 agent, 2026-12-24) -- the instruments batch on MAIN-READY-166 (2a83b1f64, code 91ea2e504, v2-21900): measurement only
 
 - **Calendar**: 19 due, 1 soon of 34, no BROKEN row.  **Mechanism clusters**: the same five flagged as in s554i, none new, each with a design task; `bareword-resolution` is now flagged by ratio and filings only (29 open, the limit is 30).
