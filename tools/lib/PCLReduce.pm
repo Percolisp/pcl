@@ -103,10 +103,15 @@ sub run_text {
         $file = "$cwd/$g->{rel}";
         _spew($file, $a{text});
         @cmd = dist_command($side, $cwd, $g->{rel}, $g->{root}, $g->{inc});
+    } elsif (defined $R->{as}) {
+        # (s554d) the runner's --as: the candidate is NAME.pl in its cwd, named without a path
+        $file = "$cwd/$R->{as}";
+        _spew($file, $a{text});
+        @cmd = (@$side, $R->{as}, @{ $R->{args} || [] });
     } else {
         $file = "$dir/$R->{name}.pl";
         _spew($file, $a{text});
-        @cmd = (@$side, $file);
+        @cmd = (@$side, $file, @{ $R->{args} || [] });
     }
     @cmd = ($TIME, '-f', '%M', '-o', "$meta/peak", @cmd) if $a{peak} && -x $TIME;
     my %extra = %{ $a{env} || {} };
@@ -126,7 +131,7 @@ sub run_text {
         POSIX::setsid();
         %ENV = %$env;
         chdir $cwd                          or POSIX::_exit(126);
-        open STDIN,  '<', '/dev/null'       or POSIX::_exit(126);
+        open STDIN,  '<', $R->{stdin} // '/dev/null' or POSIX::_exit(126);
         open STDOUT, '>', "$meta/out"       or POSIX::_exit(126);
         open STDERR, '>', "$meta/err"       or POSIX::_exit(126);
         exec { $cmd[0] } @cmd or POSIX::_exit(127);
@@ -409,6 +414,8 @@ sub ddmin {
 #   pcl       the command under test, an array ref;  perl  the perl ($^X)
 #   confine   the confined cache root, or undef;  root  the checkout;  show  more read-only paths
 #   max_pcl / max_secs   the budget (PCL runs, wall seconds);  phase2  1 = phase 2 too
+#   as        (s554d) the ONE script name every candidate is started under (the runner's --as)
+#   args / stdin  (s554d) the program's input: [ARG...] and a file; default none and /dev/null
 #   group     (s547a) { root => a distribution's root, rel => 't/<file>.t' }: PROG is that
 #             distribution's test file, and every candidate runs in a copy of the distribution
 #             (s551f: inc => [DIR...], the closure's lib/ directories after its own -- the

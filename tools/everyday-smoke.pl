@@ -97,6 +97,17 @@
 #                       runs first; bwrap missing or the test failing is exit 2
 #                       and nothing runs -- there is no unconfined fallback.
 #                       A run first warms CACHE with a program of our own.
+#   --as NAME.pl        (s554d, #6881; the flat layout only) every program is started
+#                       under ONE script name: copied as NAME.pl into its own work
+#                       directory, which is its cwd, and named NAME.pl with no path
+#                       -- by perl (the admission's three runs, --verify-with-perl)
+#                       and by the command under test alike, so a program that
+#                       prints `$0` prints the same on both sides.  The admission's
+#                       COPY is then another DIRECTORY with the same name, started
+#                       the same way: runs 1 and 2 share one directory.
+#                       (A program's INPUT is its own files beside it, on both
+#                       sides: NAME.args, one argument per line -- s554d; it wins
+#                       over the `# args:` header -- and NAME.stdin, else /dev/null.)
 #   --hide-compiled     (s553x; with --confine and a perl mode only) the compiled
 #                       modules installed beside perl's own core are not there
 #                       (PCLConfine::compiled_inc_dirs, an empty mount over each).
@@ -135,9 +146,9 @@
 #                       closure).  Each DIR is shown read-only to a confined
 #                       run.  A selected program whose distribution has no line
 #                       is an error, never a run without its dependencies.
-#   --strata FILE       (s551f; the dist layout only) a line `<area>/<Name> TAB
-#                       STRATUM` per distribution: the number is printed per
-#                       stratum too, `STRATUM: n of N`, under the files line.
+#   --strata FILE       (s551f) a line `<area>/<Name> TAB STRATUM` per distribution
+#                       (s554d: in the flat layout, per program): the number is
+#                       printed per stratum too, `STRATUM: n of N`, under it.
 #
 # A NAMED CORPUS (s543o, task #2104) is a non-default --corpus with its own
 # --label, --baseline and --history: tools/rosetta-corpus run passes all three
@@ -180,12 +191,17 @@ my $MAX_READ = 64 * 1024 * 1024;
 # ------------------------------------------------------------------ options
 my %opt = (jobs => 2, timeout => 60, layout => 'flat');
 GetOptions(\%opt, qw(jobs=i timeout=i pcl=s corpus=s baseline=s outdir=s
-                     record history=s label=s bless-expect verify-with-perl list confine=s layout=s drifted=s dist-inc=s strata=s hide-compiled refused-stderr=s perl-env=s@ help|h))
+                     record history=s label=s bless-expect verify-with-perl list confine=s layout=s drifted=s dist-inc=s strata=s as=s hide-compiled refused-stderr=s perl-env=s@ help|h))
     or usage(2);
 usage(0) if $opt{help};
 if ($opt{layout} !~ /^(?:flat|dist)\z/) { print STDERR "everyday-smoke: --layout is flat or dist, not '$opt{layout}'\n"; exit 2 }
 # THE DIST LAYOUT (s547a): programs are distributions' test files, run from a copy of their distribution.
 my $DIST = $opt{layout} eq 'dist';
+# THE ONE SCRIPT NAME (s554d): spawn copies the program to WORK/$AS, program_argv names it.
+my $AS = $opt{as};
+if (defined $AS && ($DIST || $AS !~ /^\w[\w-]*\.pl\z/)) {
+    print STDERR "everyday-smoke: --as takes a script name (letters, digits, - or _, then .pl), the flat layout only; got '$AS'\n"; exit 2;
+}
 
 my $ROOT = eval { PCLPaths::root($0) };
 if (!defined $ROOT) { print STDERR $@; exit 2 }
@@ -345,6 +361,7 @@ sub program_record {
         args => [], needs => [], timeout => undef, expect_rc => undef,
     };
     read_headers($p);
+    if (defined(my $t = slurp("$p->{base}.args"))) { $p->{args} = [split /\n/, $t] }   # (s554d)
     $p->{stdin} = -f "$p->{base}.stdin" ? "$p->{base}.stdin" : '/dev/null';
     return $p;
 }
@@ -373,7 +390,7 @@ sub dist_record {
 sub program_argv {
     my ($cmd, $p, $work, $file) = @_;
     return dist_command($cmd, $work, $p->{rel}, $p->{root}, $DIST_INC ? $DIST_INC->{ $p->{group} } : undef) if $p->{root};
-    return (@$cmd, $file // $p->{path}, @{ $p->{args} });
+    return (@$cmd, $AS // $file // $p->{path}, @{ $p->{args} });
 }
 
 # The header comments the runner reads.  They are ordinary Perl comments, so a
@@ -428,9 +445,10 @@ sub read_drifted {
 # [FIELD...] }, a line `<area>/<Name> TAB FIELD ...` each (`#` lines are
 # comments).  Every selected program's distribution must have a line: one
 # without would run without its dependencies, or uncounted in its stratum.
+# In the flat layout (--strata only, s554d) a program is its own group.
 sub read_group_table {
     my ($file, $what, $selected) = @_;
-    if (!$DIST) { print STDERR "everyday-smoke: $what is the dist layout's (--layout dist)\n"; exit 2 }
+    if (!$DIST && $what ne '--strata') { print STDERR "everyday-smoke: $what is the dist layout's (--layout dist)\n"; exit 2 }
     open my $fh, '<:raw', $file or do { print STDERR "everyday-smoke: $what $file: $!\n"; exit 2 };
     my %t;
     while (defined(my $l = <$fh>)) {
@@ -441,8 +459,8 @@ sub read_group_table {
         $t{$g} = [grep { length } @f];
     }
     close $fh;
-    if (my ($p) = grep { !$t{ $_->{group} } } @$selected) {
-        print STDERR "everyday-smoke: $what $file has no line for $p->{group} (its program $p->{key})\n"; exit 2;
+    if (my ($p) = grep { !$t{ $_->{group} // $_->{key} } } @$selected) {
+        print STDERR "everyday-smoke: $what $file has no line for ", $p->{group} // $p->{key}, " (its program $p->{key})\n"; exit 2;
     }
     return \%t;
 }
@@ -493,6 +511,9 @@ sub spawn {
     # distribution, made here at WORK; any other program from a fresh empty WORK.
     if ($prog->{root}) { dist_copy($prog->{root}, $work) }
     else { remove_tree($work) if -d $work; make_path($work) }
+    if (defined $AS && defined $prog->{path}) {    # (a program of the corpus; the runner's own probes have no path)
+        copy($prog->{path}, "$work/$AS") or die "everyday-smoke: cannot copy $prog->{path} to $work/$AS: $!\n";
+    }
     my $env = child_env();
     # THE TRANSPILE-FAIL SIDE CHANNEL (s550c, #6372; pl2cl _note_transpile_fail):
     # in WORK, which is writable in the confinement too; finish() reads it.
@@ -717,14 +738,7 @@ sub report {
         printf("drifted: %s of %s left F, %s (every file drifted) left N -- perl's own re-run moved; judged drifted, not run\n",
                $pl->($DRIFT->{files}, 'file'), $pl->($DRIFT->{groups}, 'distribution'), $pl->($DRIFT->{groups_out}, 'distribution'))
             if $DRIFT;
-        # THE STRATA (s551f, the CPAN-D corpus): the same count per stratum, under it.
-        my $strata = '';
-        if ($STRATA) {
-            my (%sn, %ss);
-            for my $g (@g) { my $s = $STRATA->{$g}[0]; $sn{$s}++; $ss{$s}++ if ($gsame{$g} // 0) == $gn{$g} }
-            printf("%s: %d of %d\n", $_, $ss{$_} // 0, $sn{$_}) for sort keys %sn;
-            $strata = join('', map { " $_=" . ($ss{$_} // 0) . "/$sn{$_}" } sort keys %sn);
-        }
+        my $strata = strata_lines({ map { ($_ => ($gsame{$_} // 0) == $gn{$_} ? 1 : 0) } @g });
         record_history($gs, scalar @g, { files => $n }, { files => $m }, $is_subset, $sha, $dirty,
                        ($DRIFT ? " drifted=$DRIFT->{files}/$DRIFT->{groups_out}" : '') . $strata) if $opt{record};
         return $exit;
@@ -732,8 +746,21 @@ sub report {
     printf("\n%s: %d of %d identical to perl (%.1f %%) -- %s%s gen %s\n",
            $head, $n, $m, $m ? 100 * $n / $m : 0, $sha, $dirty ? '+dirty' : '', generation());
 
-    record_history($n, $m, \%same, \%tot, $is_subset, $sha, $dirty) if $opt{record};
+    my $strata = strata_lines({ map { ($_->{key} => $res->{ $_->{key} }{verdict} eq 'same' ? 1 : 0) } @$progs });
+    record_history($n, $m, \%same, \%tot, $is_subset, $sha, $dirty, $strata) if $opt{record};
     return $exit;
+}
+
+# THE STRATA (s551f, the CPAN-D corpus; s554d, a flat one): the same count per
+# stratum, printed under the number.  SAME = { group => 1 | 0 }; -> the words
+# for the history row's by-area column ('' without --strata).
+sub strata_lines {
+    my ($same) = @_;
+    return '' if !$STRATA;
+    my (%sn, %ss);
+    for my $g (keys %$same) { my $s = $STRATA->{$g}[0]; $sn{$s}++; $ss{$s} += $same->{$g} }
+    printf("%s: %d of %d\n", $_, $ss{$_}, $sn{$_}) for sort keys %sn;
+    return join('', map { " $_=$ss{$_}/$sn{$_}" } sort keys %sn);
 }
 
 # NEW / FIXED / MOVED / UNEXPLAINED / STALE.  NEW, UNEXPLAINED and STALE fail
@@ -916,7 +943,7 @@ sub run_fs_tempdir {
 sub perl_run {
     my ($p, $tmp, $tag, $path) = @_;
     my $work = $p->{root} ? (defined $path ? "$tmp/alt/x/" : "$tmp/dist/") . (split m{/}, $p->{group})[-1]
-                          : "$tmp/work-$tag";
+             : "$tmp/work-" . (defined $AS && !defined $path ? 'place' : $tag);   # (--as: runs a and b in ONE place)
     my $out  = "$tmp/$tag.out";
     my $err  = "$tmp/$tag.err";
     my ($rc, $to) = run_serial([ program_argv([$^X], $p, $work, $path) ], $p, $work, $out, $err,
@@ -964,7 +991,7 @@ sub admit {
     my $tmp3 = run_fs_tempdir();
     my $alt = "$tmp3/alt";
     make_path($alt);
-    if (!$p->{root}) { copy($p->{path}, "$alt/$p->{name}.pl") or return (undef, undef, "cannot copy the program: $!") }
+    if (!$p->{root} && !defined $AS) { copy($p->{path}, "$alt/$p->{name}.pl") or return (undef, undef, "cannot copy the program: $!") }
     my ($o3, $rc3, $to3) = perl_run($p, $tmp3, 'c', $p->{root} ? 'alt' : "$alt/$p->{name}.pl");
     return (undef, undef, "perl timed out in the COPY's run") if $to3;
     return (undef, undef, "huge output: the COPY printed more than $MAX_READ bytes") if huge($o3);

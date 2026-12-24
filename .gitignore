@@ -34,6 +34,13 @@ scratch/*/out/
 # the sample lives in PCLPaths::pwcin_dir, never in a checkout.
 /.pwcin/
 
+# tools/rosetta-corpus --corpus pwcz run's results and its reductions (the fresh draw of the first kind, s554d);
+# the sample lives in PCLPaths::pwcz_dir, never in a checkout.
+/.pwcz/
+
+# tools/rosetta-corpus --corpus pwcfed run's results and its reductions (the fed draw of the second kind, s554d).
+/.pwcfed/
+
 # tools/rosetta-corpus --corpus cpanr run's results and its reductions (the third kind, CPAN distributions'
 # own tests, s547a); the sample lives in PCLPaths::cpanr_dir, never in a checkout.
 /.cpanr/

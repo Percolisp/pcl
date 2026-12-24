@@ -1,0 +1,15 @@
+# pwcz-corpus.tsv -- the MANIFEST of the FRESH DRAW of the first kind of program, scripts that name $0: Perl Weekly Challenge half A (tools/rosetta-corpus --corpus pwcz; docs/rosetta-plan.md section 7).
+#
+# NAMES AND DIGESTS ONLY.  The Perl Weekly Challenge solutions are their authors' text: no program and no expected output is
+# ever checked in.  `tools/rosetta-corpus --corpus pwcz build` rebuilds the corpus from the commit below and
+# `verify` compares it with this file; a row changes only with a new commit or a new rule, by edit.
+#
+# source: https://github.com/manwar/perlweeklychallenge-club
+# commit: a0c5b7336f19f646f5f6a5dd45ea704d2c1db21b
+# perl: v5.40.3
+# programs: 1
+# kind: scripts that name $0: the static filter refuses the text and the only word of its list the text matches is $0; every execution starts the program as prog.pl, from its own directory, on both sides; no arguments, an empty STDIN
+# sample: A -- the half of the order whose key begins 0-7: the first 500 admitted (at most 5 per author), or all it admits if it runs out; 1 admitted, the walk RAN OUT; its last admitted is at position 5438 of the order (9668 of the half's 9668 candidates walked); sample B (keys 8-f..., 9647 candidates, its own cap) is reserved, unseen
+#
+# area/name	sha256 of the .pl	sha256 of the .expect	expected exit status
+pwcz/05438-c100-alexander-karelas-ch-1	c88d950ebe4e9c1fa56c4d75e77fc36801f4e78defedd2e6f5185fc6e2128555	63d0be3f43ee36464b3890643d5b480f194e7c063a2ae05e24283177c07d28e6	0

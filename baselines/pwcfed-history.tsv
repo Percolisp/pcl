@@ -1,0 +1,6 @@
+# pwcfed-history.tsv -- one row per whole-sample run of the fresh draw of kind 2, input scripts FED a vector (Perl Weekly
+# Challenge half A; `tools/rosetta-corpus --corpus pwcfed run --record`; docs/rosetta-plan.md section 8; s554d, #6881).
+# The columns are baselines/everyday-history.tsv's.  M is the sample's size (baselines/pwcfed-corpus.tsv).  ROW 1 IS THE
+# ONE RUN: the sample measured once, before anyone had looked at a differing program.
+# date	sha	gen	same	total	by-area
+2026-12-24T02:32:13Z	7938d7657	v2-21550	285	298	pwcfed=285/298 also-in-pwcin=166/173 not-in-pwcin=119/125
