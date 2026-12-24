@@ -2,6 +2,15 @@
 
 Append new entries at the top. One section per session.
 
+## Session s555i (Opus 5.6 agent, 2026-12-24) -- the instruments batch on MAIN-READY-166 (2a83b1f64, code 91ea2e504, v2-21900): measurement only
+
+- **Calendar**: 19 due, 1 soon of 34, no BROKEN row.  **Mechanism clusters**: the same five flagged as in s554i, none new, each with a design task; `bareword-resolution` is now flagged by ratio and filings only (29 open, the limit is 30).
+- **Everyday**: 116 of 122 on the recorded second run: nothing moved.  The first, cold run read 115: Math-BigInt-BigFloat timed out at 60 s and equalled perl in the second run and again as a one-program run.
+- **Rosetta**: 627 of 650, all buckets 0: nothing moved.
+- **Closed sets `--quick`**: 2,890 of 3,192, NEW 0; no row or column newly empty.  Against s554i +3, all `hash-readers`: `%INC` incr and slice (#7102) and a signal key's delete (#7101), fixed by s553i (-164), the cause lines edited there.  Against the round's whole run on -162, the same three and `places` refelem / methwrite: SILENT there, identical in s554i's run on -163, whose s553g made an element reached through a reference an @_ alias (#860).
+- **The two measurements s554i left owed**, each side twice, both CONFIRMED and written into the tasks: **#7282** the fasl build of 2,000 `our` variables goes from 0.57 s to 3.1-4.2 s at c7cae15d0 itself (which part of the commit costs is by reading); **#7283** with `:frame` stripped, 60 nested anonymous subs compile in about a third of the time (0.60 -> 0.22 s, 0.42 -> 0.14 s), near the -157 values.
+- No task filed, no baseline or cause row edited; the two history rows are appended.  Not run: the scaling map (not due).
+
 ## Session s554 (Fable, the reviewing session, 2026-12-24) -- MAIN-READY-163 .. -166 merged; the round and #6903 in flight
 
 - **Merged**: -163 s553g, -164 s553i, -165 s553h, -166 s554v (#6711 #7320 #2955 #7305), and the fresh draws s554d (PWC-FED 285 of 298: kind 2 carries).  Gate 383 / 13,376 PASS, sweep 18,847, Rosetta 627, everyday 116; generation v2-21900.
