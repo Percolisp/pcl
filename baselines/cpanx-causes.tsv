@@ -22,14 +22,15 @@
 # area/Name/t/file	verdict	first-diff-line	class	cause
 # s553i (2026-12-23; the files keyed #6974 / #6984 / #6995 / #6996 re-run one-file confined, base a73a4de95 vs the batch, v2-21800):
 # Attribute-Params-Validate, Mail-Action and Git-Repository: 5 rows of #6996 left (Mail-Action's action.t and request.t with #7240, re-run s554), 4 rows of #6995 re-keyed to #271.
-cpanx/Apache-AuthTicket/t/auth.t	RC	-	LOUD	#7001 -- Apache::TestConfigC reads a DATA handle qualified with two parts; origin new; in-xs-twin no; own-code yes
+# s553h (2026-12-24, v2-21900; the files keyed #6997 / #6999 / #7000 / #7001 re-run one-file confined): Apache-AuthTicket, 13-Start and Text-Quantize
+# equal perl, 8 rows left; Bio-ConnectDots (3) re-keyed to #7264, 15-Procedural to #984.
 cpanx/App-GitHooks-Plugin-PerlCompile/t/01-git_version.t	DIFF	3	LOUD	#271 -- System::Command calls pipe with a my-list; origin open-key; in-xs-twin no; own-code yes
 cpanx/Async-Template/t/using.t	DIFF	2	LOUD	NS:ns-form-above-64k -- the generated grammar table is one form; origin listed; in-xs-twin no; own-code yes
 cpanx/Banal-Util-Mini/t/00-report-prereqs.t	DIFF	2	LOUD	#6623 -- Module::Metadata: version->new under strict with a later sub version; origin open-key; in-xs-twin no; own-code no
 cpanx/Banal-Util-Mini/t/00-use.t	DIFF	1	LOUD	#6308 -- the test starts perl with PCL`s @INC, so perl loads PCL`s shims; origin open-key; in-xs-twin no; own-code no
-cpanx/Bio-ConnectDots/t/Dot.t	DIFF	1	LOUD	#6999 -- List::MoreUtils::PP does not load: not in a ternary arm; origin new; in-xs-twin yes; own-code yes
-cpanx/Bio-ConnectDots/t/DotQuery.t	DIFF	1	LOUD	#6999 -- List::MoreUtils::PP does not load: not in a ternary arm; origin new; in-xs-twin yes; own-code yes
-cpanx/Bio-ConnectDots/t/Parser.t	DIFF	1	LOUD	#6999 -- List::MoreUtils::PP does not load: not in a ternary arm; origin new; in-xs-twin yes; own-code yes
+cpanx/Bio-ConnectDots/t/Dot.t	DIFF	1	LOUD	#7264 -- a qualified bareword in the `*` slot of a user sub is called (Hash::AutoHash::Args line 59; s553h: #6999 fixed); origin new; in-xs-twin yes; own-code yes
+cpanx/Bio-ConnectDots/t/DotQuery.t	DIFF	1	LOUD	#7264 -- a qualified bareword in the `*` slot of a user sub is called (Hash::AutoHash::Args line 59; s553h: #6999 fixed); origin new; in-xs-twin yes; own-code yes
+cpanx/Bio-ConnectDots/t/Parser.t	DIFF	1	LOUD	#7264 -- a qualified bareword in the `*` slot of a user sub is called (Hash::AutoHash::Args line 59; s553h: #6999 fixed); origin new; in-xs-twin yes; own-code yes
 cpanx/CGI-Application-Plugin-View-HTML-Template/t/01-simple.t	DIFF	2	LOUD	#6664 -- HTML::Template aliases three globs to references of a dereferenced array`s elements; origin open-key; in-xs-twin no; own-code yes
 cpanx/DJabberd-Plugin-PrivateStorage/t/00-load.t	DIFF	2	MODULE-MISSING	NS:ns-source-filters -- Log::Log4perl :resurrect; origin listed; in-xs-twin no; own-code yes
 cpanx/Data-Couplet/t/000-report-versions-tiny.t	TIMEOUT	-	TIMEOUT	HARNESS #6666 -- a cold module of the closure inside the test`s 60 s; origin harness; in-xs-twin no; own-code no
@@ -63,9 +64,8 @@ cpanx/Org-ReadTables/t/basic.t	DIFF	1	NOT-SUPPORTED	#6998 -- a postfix dereferen
 cpanx/Org-ReadTables/t/pivot.t	DIFF	1	NOT-SUPPORTED	#6998 -- a postfix dereference minus one, no space; origin new; in-xs-twin no; own-code yes
 cpanx/Parallel-WorkUnit/t/07-Ordered-Basic.t	DIFF	57	LOUD	#984 -- a hole left by a failed child stays a hole in the copied result list; origin open-key; in-xs-twin no; own-code yes
 cpanx/Parallel-WorkUnit/t/10-Destruction.t	DIFF	3	LOUD	NS:ns-destroy-gc -- the test expects the DESTROY warning inside its block; origin listed; in-xs-twin no; own-code yes
-cpanx/Parallel-WorkUnit/t/13-Start.t	DIFF	1	LOUD	#7000 -- the class Parallel::WorkUnit read as a call: the file has a sub WorkUnit; origin new; in-xs-twin no; own-code yes
 cpanx/Parallel-WorkUnit/t/14-Corinna-Class.t	DIFF	1	DROPPED	NS:ns-class-syntax -- the test declares classes with feature class; origin listed; in-xs-twin no; own-code yes
-cpanx/Parallel-WorkUnit/t/15-Procedural.t	DIFF	1	LOUD	#7000 -- the class Parallel::WorkUnit read as a call: the file has a sub WorkUnit; origin new; in-xs-twin no; own-code yes
+cpanx/Parallel-WorkUnit/t/15-Procedural.t	DIFF	59	SILENT	#984 -- a gap copied out of an array stays a hole: `exists $results[0]` is false (s553h: #7000 fixed); origin open-key; in-xs-twin no; own-code yes
 cpanx/Profile-Log/t/00-load.t	DIFF	2	LOUD	#6621 -- YAML::Mo does not load: a glob name built with a bareword; origin open-key; in-xs-twin no; own-code yes
 cpanx/Profile-Log/t/01-profile-log.t	DIFF	2	LOUD	#6621 -- YAML::Mo does not load: a glob name built with a bareword; origin open-key; in-xs-twin no; own-code yes
 cpanx/Profile-Log/t/02-profile-config.t	DIFF	2	LOUD	#6621 -- YAML::Mo does not load: a glob name built with a bareword; origin open-key; in-xs-twin no; own-code yes
@@ -79,12 +79,6 @@ cpanx/Shebangml/t/hbml_handlers.t	DIFF	2	LOUD	#5121 -- a re-opened handle is not
 cpanx/Template-Plugin-Dumper-Perltidy/t/00-load.t	TIMEOUT	-	TIMEOUT	#6630 -- the first load of Perl::Tidy; origin open-key; in-xs-twin no; own-code yes
 cpanx/Test-Crontab-Format/t/01_format_check_file.t	DIFF	2	MODULE-MISSING	#6260 -- perl`s own Test::Tester over PCL`s Test::Builder; origin open-key; in-xs-twin no; own-code yes
 cpanx/Test-Crontab-Format/t/02_format_check_content.t	DIFF	2	MODULE-MISSING	#6260 -- perl`s own Test::Tester over PCL`s Test::Builder; origin open-key; in-xs-twin no; own-code yes
-cpanx/Text-Quantize/t/001-synopsis.t	DIFF	1	NOT-SUPPORTED	#6997 -- Sub::Exporter calls a generator named by a scalar reference; origin new; in-xs-twin no; own-code yes
-cpanx/Text-Quantize/t/002-bucketize.t	DIFF	1	LOUD	#6997 -- Sub::Exporter calls a generator named by a scalar reference; origin new; in-xs-twin no; own-code yes
-cpanx/Text-Quantize/t/003-endpoints-for.t	DIFF	1	NOT-SUPPORTED	#6997 -- Sub::Exporter calls a generator named by a scalar reference; origin new; in-xs-twin no; own-code yes
-cpanx/Text-Quantize/t/004-options.t	DIFF	1	NOT-SUPPORTED	#6997 -- Sub::Exporter calls a generator named by a scalar reference; origin new; in-xs-twin no; own-code yes
-cpanx/Text-Quantize/t/005-negative.t	DIFF	1	NOT-SUPPORTED	#6997 -- Sub::Exporter calls a generator named by a scalar reference; origin new; in-xs-twin no; own-code yes
-cpanx/Text-Quantize/t/006-missing-buckets.t	DIFF	1	NOT-SUPPORTED	#6997 -- Sub::Exporter calls a generator named by a scalar reference; origin new; in-xs-twin no; own-code yes
 cpanx/Tickit-Widget-Breadcrumb/t/00-check-deps.t	DIFF	1	LOUD	#6623 -- Module::Metadata: version->new under strict with a later sub version; origin open-key; in-xs-twin no; own-code no
 cpanx/Tickit-Widget-Calendars/t/00-check-deps.t	DIFF	1	LOUD	#6623 -- Module::Metadata: version->new under strict with a later sub version; origin open-key; in-xs-twin no; own-code no
 cpanx/Time-Checkpoint/t/01_create.t	DIFF	3	LOUD	#2610 -- validate`s prototype is installed at run time by Module::Implementation; origin open-key; in-xs-twin yes; own-code yes

@@ -34,9 +34,11 @@
 #
 # s553i (2026-12-23; the files keyed #6974 / #6984 / #6995 / #6996 re-run one-file confined, base a73a4de95 vs the batch, v2-21800):
 # Attribute-Cached, Tie-Hash-Regex and MARC-Record: 13 MARC-Record rows left (#6984), 2 rows of #6974 re-keyed to their next cause.
+# s553h (2026-12-24, v2-21900; the files keyed #6972 / #6977 / #7243 re-run one-file confined): Fry-Shell and HTML-Tiny equal perl, 2 rows left;
+# Attribute-Cached re-keyed to its next cause, #7266.
 cpanrb/Acme-Boom/t/01.boom.t	DIFF	1	LOUD	NS:ns-sig -- [listed; loud] the program installs a SEGV handler; the signal is the Lisp runtime's own
 
-cpanrb/Attribute-Cached/t/01_cacheset.t	DIFF	2	LOUD	#7243 -- [new; loud] Attribute::Handlers evals the data in "package main;" and the switch is lost: the key sub is looked up in its own package (s553i: #6974 fixed)
+cpanrb/Attribute-Cached/t/01_cacheset.t	DIFF	3	SILENT	#7266 -- [new; silent] `local *__ANON__ = "Cached(name)"` does not name the closure for caller, so the test`s getCache finds no name (s553h: #7243 fixed)
 
 cpanrb/B-Tools/t/01_simple.t	DIFF	1	DROPPED	NS:ns-b -- [listed; loud] walks perl's op tree
 
@@ -62,9 +64,7 @@ cpanrb/Doit/t/open3.t	TIMEOUT	-	TIMEOUT	NS:ns-escaping-filehandle -- [listed; lo
 
 cpanrb/Fry-Shell/t/fry_error.t	DIFF	6	LOUD	NS:ns-builtin-override -- [listed; loud] a module's import installs CORE::GLOBAL::die and warn
 
-cpanrb/Fry-Shell/t/fry_lib.t	DIFF	3	LOUD	#6972 -- [new; loud] `use base` loads the parent before the `use lib` above it has run
 
-cpanrb/HTML-Tiny/t/040-lazy.t	DIFF	4	NOT-SUPPORTED	#6977 -- [new; loud] a method name read through a scalar reference is a dropped statement
 
 
 cpanrb/Hash-MultiValue/t/storable.t	DIFF	2	NOT-SUPPORTED	NS:ns-storable -- [listed; tidy] a STORABLE_freeze hook
