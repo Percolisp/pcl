@@ -71,6 +71,12 @@ the baseline is not edited here, no mover is this batch's.  Filed: #7560 to #756
 **One-file check of the edited companion movers on -166** (14 files, `legs/verify-comp.log`): every edited row as registered, and op/gmagic.t 63 / 1 -> **73 / 5** with no shortfall (14 before): s553g (-163, #7090 #7091), the block of autovivification through a tied scalar runs to its end; the five are FETCH counts (#2595).
 
 **Bars**: the strict verdict register on the live task store, the review calendar guard and the full gate on the rebased branch (the counts are in the merge note).
+## Session s555l (Opus 5.6 agent, 2026-12-25) -- File::Spec::Unix (#7424) and IO::Socket::UNIX (#7427, with #7522); no generation
+
+- **#7424**: the methods moved to `lib/File/Spec/Unix.pm`, `File::Spec` inherits them.  Carried with the move: s555f's `rel2abs` (#7404).  Taken from perl's rules on the way: `splitpath`'s final `.` / `..`, `path`'s empty entry, `tmpdir`'s directory test and cache, `_collapse`, `canonpath(undef)` in a list.  #4582 falls with it.
+- **#7427 was two faults**: `sockaddr_un` unpacked a scalar call (the filed message), and behind it the runtime packed every address as IPv4, so `accept`, `getsockname`, `getpeername` and `recv` failed on a local socket (#7522, filed by s555f the same night).
+- **Found, filed**: #7640 (ordinary, silent: a method's write to `$_[1]` lost when the call ends an `eval` / `do` block), #7641 (ordinary, silent: a module's file lexical before `[\\/]` in a pattern), #7642 #7643 #7644 (rare).
+- **Not built**: the brief's refusal of the other platform classes; perl's own files load and answer.
 
 ## Session s555d (Opus 5.6 agent, 2026-12-24 / 25) -- CPAN-D2, the fresh draw of kind 4: tooling, a build, one run, a census; no fix
 

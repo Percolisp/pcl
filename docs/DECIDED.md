@@ -59,6 +59,11 @@ not-supported.md → only then probe.*
 - **The over-import mark of #6850 may not take a PROTOTYPE with it**: `List::MoreUtils::part { ... } LIST` (qualified, installed by a glob loop from the PP twin) is dropped since -163 -> #7191.
 - **op/current_sub.t row 3 is a row LOST on purpose** (s552c member 6, #6695): `__SUB__` without the feature and outside a sub meets the refusal of `ns-current-sub`.
 - **op/gmagic.t runs to its end since -163**; what is left of #2595 is the number of FETCHes.
+## s555l (2026-12-25, Opus 5.6 agent) -- the shipped modules' two loud causes of CPAN-D2: File::Spec::Unix (#7424), IO::Socket::UNIX (#7427, #7522); no generation
+- **File::Spec has perl's shape**: a thin class over `File::Spec::Unix` (`lib/File/Spec/Unix.pm`), whose methods call each other through the invocant (#7424, #4582) -> `docs/shipped-modules.md`.
+- **The other platforms' File::Spec classes are perl's own files and LOAD** (Win32, Cygwin, OS2, Mac, Epoc, AmigaOS; VMS fails as under perl): no refusal is built, no not-supported entry -> `docs/shipped-modules.md`.
+- **`sockaddr_un` decides by CONTEXT, never by count** (one argument either way) (#7427) -> `lib/Socket.pm`.
+- **A socket address is packed for the SOCKET'S family by one function**, `%p-pack-sockaddr`; an unnamed local socket is the family alone (#7427 #7522) -> ir-spec "The socket numbers".
 
 ## s555d (2026-12-25, Opus 5.6 agent) -- CPAN-D2, the fresh draw of kind 4: 55 of 93 distributions (59.1 %), files 233 of 364, on the code of MAIN-READY-166
 - **Kind 4's fixes CARRY**: 59.1 % on a first run against the worked sample's 59.6 % (its first run: 40.4 %); M 20 of 33, O 35 of 60; no fixed-key -> `docs/rosetta-plan.md` 10h.
