@@ -2777,8 +2777,8 @@ process BY the signal (the normative contract is `docs/ir-spec.md` §8, "The
 
 Since s554f (#6903) a handler runs only between operations, as in perl
 (`docs/ir-spec.md` §8, "Safe points and regions").  perl looks at the signals
-at more places than PCL does (many ops do it), so two things differ, in WHEN
-the handler runs, never in whether it runs:
+at more places than PCL does (many ops do it), so the first two points
+below differ in WHEN the handler runs, never in whether it runs:
 
 - **A straight run of statements is not interrupted.**  Statements with no
   loop, no call of a Perl sub, no `eval` and no waiting call between them run
@@ -2790,6 +2790,10 @@ the handler runs, never in whether it runs:
   `join` of a huge list or a string repetition runs to its end first (perl's
   too); a regex match and every call that waits can be left at once in both.
   A `require` or a string `eval` waits for the transpiler as one operation.
+- **A socket's own timeout can come late.**  With SO_RCVTIMEO or SO_SNDTIMEO set
+  the wait in front of `accept`, `recv`, `sysread`, `send` and `syswrite` starts
+  the whole timeout again after an interruption no handler of the program
+  caused (a child's exit, a collection): late by the time already waited.
 
 - **A signal that arrives while an END block runs** calls the handler; perl
   5.40.3 dies of the signal when the handler was stored before the END phase

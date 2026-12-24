@@ -27467,21 +27467,23 @@ would consume, so it dies naming the stream (rule 12)."
 
 (defun %p-fd-timeout-ms (fd events)
   "FD's own timeout for EVENTS in milliseconds -- SO_RCVTIMEO for a read,
-   SO_SNDTIMEO for a write -- or -1, none.  The KERNEL is asked, so a dup'ed or
-   reused descriptor answers for itself; what is no socket has none.  struct
-   timeval: 64 bits of seconds, then the microseconds (32 bits hold them)."
-  (let ((level (%p-socket-constant "SOL_SOCKET"))
-        (opt (%p-socket-constant (if (eql events 1) "SO_RCVTIMEO" "SO_SNDTIMEO")))
-        (buf (make-array 16 :element-type '(unsigned-byte 8) :initial-element 0)))
-    (if (and **p-fd-timeouts** level opt)
+   SO_SNDTIMEO for a write -- or -1, none.  The gate comes first: a program that
+   set no such option pays one test per wait.  The KERNEL is asked, so a dup'ed
+   or reused descriptor answers for itself; what is no socket has none.  struct
+   timeval is read as a LITTLE-ENDIAN 64-BIT Linux or macOS lays it out: 64 bits
+   of seconds, then the microseconds, whose low 32 bits hold them."
+  (if (not **p-fd-timeouts**)
+      -1
+      (let ((level (%p-socket-constant "SOL_SOCKET"))
+            (opt (%p-socket-constant (if (eql events 1) "SO_RCVTIMEO" "SO_SNDTIMEO")))
+            (buf (make-array 16 :element-type '(unsigned-byte 8) :initial-element 0)))
         (sb-alien:with-alien ((len (sb-alien:unsigned 32) 16))
           (sb-sys:with-pinned-objects (buf)
             (let* ((sap (sb-sys:vector-sap buf))
                    (rc (%c-getsockopt fd level opt sap (sb-alien:addr len)))
                    (ms (+ (* 1000 (sb-sys:sap-ref-64 sap 0))
                           (ceiling (sb-sys:sap-ref-32 sap 8) 1000))))
-              (if (and (zerop rc) (plusp ms)) (min ms (1- (expt 2 31))) -1))))
-        -1)))
+              (if (and (zerop rc) (plusp ms)) (min ms (1- (expt 2 31))) -1)))))))
 
 (defun %p-note-fd-timeout (level optname)
   "A setsockopt of OPTNAME at LEVEL succeeded: the gate of %p-fd-timeout-ms."
