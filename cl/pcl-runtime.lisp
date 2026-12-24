@@ -37784,7 +37784,18 @@ would consume, so it dies naming the stream (rule 12)."
    other caller -- the `&{$name}' / `defined &{$name}' call paths, which ask
    the same few names in a loop -- stays MEMOIZED: there the memo saves two
    string builds a call (#73).  The memo's own clear at 65,536 entries stays
-   the backstop for any other per-object name."
+   the backstop for any other per-object name.
+
+   NAME may be a TYPEGLOB value too (`my $g = *f; $g->(1)`, #7440): perl's
+   rv2cv takes the glob's own CODE slot, so the answer is that glob's sub
+   symbol, never a name read back from the glob's text."
+  (when (p-typeglob-p name)
+    (let ((pkg (p-typeglob-package name))
+          (uname (p-typeglob-name name)))
+      (return-from %p-resolve-sub-symbol
+        (values (find-symbol (%pcl-uname-to-sub uname) pkg)
+                (pcl-pkg-perl-name pkg)
+                (%pcl-invert-case uname)))))
   (multiple-value-bind (perl-pkg bare-name)
       (%p-split-symbolic-name (%p-tick-package-seps (to-string name))
                               *pcl-current-package*)
@@ -37995,8 +38006,12 @@ would consume, so it dies naming the stream (rule 12)."
           (let ((target (%p-code-overload-target ref)))
             (when target
               (return-from p-funcall-ref (apply #'p-funcall-ref target args))))
-          (when (%p-wrong-referent-p "CODE" fn) (%p-not-a-ref "CODE"))
-          ;; Otherwise: treat as symbolic sub name (string/number).
+          (when (or (%p-wrong-referent-p "CODE" fn)
+                    ;; a glob VALUE is its CODE slot (the resolver below), a
+                    ;; glob REFERENCE is no code (#7440)
+                    (and (p-typeglob-p fn) (string= (p-ref ref) "GLOB")))
+            (%p-not-a-ref "CODE"))
+          ;; Otherwise: a typeglob value or a symbolic sub name (string/number).
           ;; Resolution is %p-resolve-sub-symbol's job — the ONE resolver all
           ;; symbolic-code-ref paths share (it had the multi-segment package
           ;; rule this function's inline copy lacked: |aa::bb| keeps case,
@@ -38383,7 +38398,7 @@ would consume, so it dies naming the stream (rule 12)."
   (let ((v (unbox name-val)))
     (if (functionp v)
         v
-        (let ((sym (%p-resolve-sub-symbol (stringify-value v))))
+        (let ((sym (%p-resolve-sub-symbol (if (p-typeglob-p v) v (stringify-value v)))))
           (and sym (%p-live-sub-p sym) (symbol-function sym))))))
 
 (defun %p-glob-slot-place (glob sigil init)
@@ -41045,14 +41060,19 @@ would consume, so it dies naming the stream (rule 12)."
           **p-glob-ring-pos** (if (= i (1- +p-glob-ring-size+)) 0 (1+ i))))
   g)
 
+(defun %p-glob-value (pkg uname)
+  "A new glob VALUE of *PKG::UNAME (a package object, a name in symbol case),
+   known to an open `local *NAME' scope and to the ring."
+  (let ((g (make-p-typeglob pkg uname)))
+    (when *p-local-glob-frames* (%p-local-glob-note g))
+    (%p-glob-ring-note g)))
+
 (defun p-make-typeglob (pkg-str name-str)
   "Create a typeglob object for *Pkg::Name."
   (let ((pkg (or (%pcl-find-package pkg-str)
                  ;; Package may not exist yet; create it lazily
                  (%p-make-package (perl-pkg-to-cl-pkg-name pkg-str)))))
-    (let ((g (make-p-typeglob pkg (%pcl-invert-case name-str))))
-      (when *p-local-glob-frames* (%p-local-glob-note g))
-      (%p-glob-ring-note g))))
+    (%p-glob-value pkg (%pcl-invert-case name-str))))
 
 (defun %p-glob-rhs-inner (rhs)
   "What a glob-assignment RHS refers to: the unboxed RHS, with two readings
@@ -41257,11 +41277,14 @@ would consume, so it dies naming the stream (rule 12)."
     (and sym (fboundp sym) (eq (fdefinition sym) #'%p-overload-nil))))
 
 (defun p-glob-assign (pkg-str name-str rhs)
-  "Assign RHS to the appropriate slot of typeglob *pkg::name (by name strings)."
+  "Assign RHS to the appropriate slot of typeglob *pkg::name (by name strings).
+   The value is the glob, as perl's is (#7440, #7004): `*f = sub {...} or die',
+   and a sub whose last statement installs a sub returns a callable glob."
   (let ((pkg   (or (%pcl-find-package pkg-str)
                    (%p-make-package (perl-pkg-to-cl-pkg-name pkg-str))))
         (uname (%pcl-invert-case name-str)))
-    (%p-glob-assign-slots pkg uname rhs)))
+    (%p-glob-assign-slots pkg uname rhs)
+    (%p-glob-value pkg uname)))
 
 (defun %p-check-symbol-reference (name-box)
   "perl: `*{EXPR}` with an UNDEF EXPR is a fatal error, on both sides of an
@@ -41304,11 +41327,11 @@ would consume, so it dies naming the stream (rule 12)."
    _install_coderef uses (_getglob returns \\*{$name}, then *{$glob} = $code).
    A glob ref unboxes to a p-typeglob, whose name is ALREADY case-inverted, so
    it must not go through %pcl-invert-case again (that function is its own
-   inverse, not idempotent)."
+   inverse, not idempotent).  Such a glob is itself the third value."
   (%p-check-symbol-reference name-box)
   (let ((inner (if (p-box-p name-box) (unbox name-box) name-box)))
     (if (p-typeglob-p inner)
-        (values (p-typeglob-package inner) (p-typeglob-name inner))
+        (values (p-typeglob-package inner) (p-typeglob-name inner) inner)
         (multiple-value-bind (pkg-str bare-str) (%p-glob-dynamic-name name-box)
           (values (or (%pcl-find-package pkg-str)
                       (%p-make-package (perl-pkg-to-cl-pkg-name pkg-str)))
@@ -41319,9 +41342,10 @@ would consume, so it dies naming the stream (rule 12)."
    or a glob REFERENCE; %p-glob-dynamic-target owns that distinction, and
    assigning straight into the referenced glob's slots is what keeps
    `*{$glob} = $code` from stringifying it (which would yield GLOB(0x..) and
-   install nothing)."
-  (multiple-value-bind (pkg uname) (%p-glob-dynamic-target name-box)
-    (%p-glob-assign-slots pkg uname rhs)))
+   install nothing).  The value is the glob (p-glob-assign)."
+  (multiple-value-bind (pkg uname glob) (%p-glob-dynamic-target name-box)
+    (%p-glob-assign-slots pkg uname rhs)
+    (or glob (%p-glob-value pkg uname))))
 
 (defvar *p-stream-globs* (make-hash-table :test 'eq :weakness :key)
   "STREAM -> the anonymous glob `*$fh` names for a LEXICAL handle (#2056).")
@@ -43238,6 +43262,11 @@ would consume, so it dies naming the stream (rule 12)."
       (%p-insensitive-guard sym)))
   *p-undef*)
 
+(defun %p-glob-operand-p (operand v)
+  "True when V, what the `&{}' OPERAND holds, is a typeglob VALUE (`&{*f}`),
+   whose CODE slot is meant; a glob REFERENCE is no code (%p-sub-operand)."
+  (and (p-typeglob-p v) (string= (p-ref operand) "")))
+
 (defun p-coderef-exists-p (coderef)
   "Perl exists &{$coderef} — 1 if coderef points to a declared or defined sub,
    else the DEFINED empty string (it was undef; see p-exists, #1173).
@@ -43255,8 +43284,9 @@ would consume, so it dies naming the stream (rule 12)."
            (not (and lazy
                      (not (gethash lazy *p-declared-subs*))
                      (not (fboundp lazy))))))
-        ;; Symbolic name: exists iff it resolves to a known sub (stub or defined).
-        ((or (stringp v) (numberp v))
+        ;; Symbolic name, or a glob value (#7440): exists iff it resolves to a
+        ;; known sub (stub or defined).
+        ((or (stringp v) (numberp v) (%p-glob-operand-p coderef v))
          (let ((sym (%p-reflect-named-sub v)))
            (and sym
                 (or (%p-live-sub-p sym)
@@ -43301,7 +43331,7 @@ would consume, so it dies naming the stream (rule 12)."
                (if (eq status :stub)
                    (make-p-box nil)
                    (make-p-box 1))))))
-      ((or (stringp v) (numberp v))
+      ((or (stringp v) (numberp v) (%p-glob-operand-p coderef v))
        ;; The literal spelling's question, asked at run time: a stash delete
        ;; (p-delete) MARKS the symbol, which a run-time lookup must see
        ;; (#3511, #3831), so the answer is never pinned (#3101).

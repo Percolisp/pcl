@@ -334,4 +334,32 @@ PL
     is($pcl, $perl, '#3101: defined &NAME of an imported sub is true, literal and symbolic alike; stubs, undef &f and BEGIN-before stay false');
 }
 
+# A GLOB AS CODE, and the VALUE of a glob assignment (#7440 + #7004, s555f): a
+# typeglob value called through a reference call runs its CODE slot, and
+# `*x = RHS` answers the glob (true, callable).  On the base every call dies
+# "Undefined subroutine &*main::z" and every assignment's value is empty.
+{
+    ($perl, $pcl) = both('globcode', <<'PL');
+no strict; no warnings;
+sub t { my ($n, $c) = @_; my @r = eval { $c->() }; my $e = $@; $e =~ s/ at .*//s; print "$n: ", ($e ne '' ? "DIED $e" : join('|', map { $_ // 'undef' } @r)), "\n" }
+sub z { "z(@_)" } my $r = *z; my $g = \*z;
+t arrow => sub { $r->(2) }; t amp => sub { (&$r(2), &{*z}(3), *z->(4), $$g->(5)) }; t cur => sub { sub { &$r }->(8, 9) };
+t gref => sub { $g->(7) }; t gref2 => sub { &$g(7) }; t defined => sub { map { $_ ? 1 : 0 } defined &$r, exists &$r, \&$r == \&z };
+t goto => sub { (sub { goto &$r }->(4), sub { goto &{ $_[0] ? *z : *t } }->(5)) };
+t none => sub { my $n = *nosub; defined &$n ? "def" : $n->(1) }; { package A; sub AUTOLOAD { "auto $AUTOLOAD(@_)" } } t auto => sub { my $n = *A::zz; $n->(1) };
+t elem => sub { my %h = (g => *z); my @a = (*z); ($h{g}->(1), $a[0]->(2)) };
+{ use strict; my $s = *z; t strict => sub { ($s->(1), &$s(2)) } }
+sub f { *{"main::y"} = sub { "y(@_)" } } t last => sub { f()->(1) }; sub ra { return *{"main::w8"} = [1, 2] } t aref => sub { my @l = ra(); (scalar(@l), "$l[0]", scalar @w8) };
+t val => sub { my $q = (*w2 = sub { 1 }); my $s = (*{"P::q"} = \"s"); my $h = \*w9; my $x = (*$h = sub { 2 }); (ref(\$q), "$q", "$s", "$x") };
+t false => sub { *{"K::a"} = sub { 1 } or die "false\n"; my $r = (*{"K::b"} = sub { 2 }); ($r ? "true $r" : "false") };
+t and => sub { my $n = 0; for my $i (1 .. 3) { *{"main::k$i"} = \&z and next; $n++ } $n };
+t local => sub { my $o = *z; local *z = sub { "loc(@_)" }; (*z->(1), $o->(1)) };
+{ package CDI; sub mk { my ($c, $a, $d) = @_; my $w = ref $c || $c;
+    my $acc = sub { my $wc = ref $_[0] || $_[0]; return $wc->mk($a)->(@_) if @_ > 1 && $wc ne $w; $d = $_[1] if @_ > 1; $d };
+    *{$w . "::_${a}_accessor"} = $acc; *{$w . "::$a"} = $acc } }
+{ package KID; our @ISA = 'CDI' } t cdi => sub { CDI->mk(foo => 1); (CDI->foo, KID->foo, KID->foo(5), CDI->foo, KID->foo) };
+PL
+    is($pcl, $perl, '#7440 #7004: a typeglob value is called through its CODE slot; a glob assignment answers the glob');
+}
+
 done_testing();
