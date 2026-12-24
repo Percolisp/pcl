@@ -2,13 +2,13 @@
    "blockedBy" : [],
    "blocks" : [],
    "description" : "MEASURED by s553e (2026-12-23, claude-opus-5-6) on its tree = MAIN-READY-160, CONFINED, on a warmed cache: `use Mojolicious; print \"ok\\n\"` takes 109.5 s on the first pass, 9.6 s on the second, 13.7 s and 14.2 s on two more -- and each of the two extra passes REBUILT EXACTLY ONE MODULE, `lib/File/Glob.pm` (the shipped shim); no other module was rebuilt.\n\nNOT KNOWN: why.  Candidates, none measured: (1) its compile fails and the module stays text (a `*.fasl.failed` marker is the trace to look for in the confined cache); (2) its content manifest never matches (the shim is found through two paths, or a fact it depends on differs per run); (3) the shim is excluded from the compile policy on purpose.\nTHE CHEAP DISCRIMINATING MEASUREMENT: `PCL_SHOW_SBCL=1` + a `strace -f -e trace=execve` of two consecutive `pcl -e \"use File::Glob; print 1\"` runs on a private cache: is `pl2cl --module .../File/Glob.pm` spawned on the second, and what does the cache directory hold for it after the first.\n\nWHY IT MATTERS: every program that loads File::Glob (Mojolicious, anything using `glob` through the module) pays one module transpile + compile per run -- seconds on a warm run that otherwise takes under ten.\n\nA TRAP MET ON THE WAY (the reviewing session): `./runpcl` never uses the module cache at all (`--no-cache`, `*pcl-skip-cache*`); do not measure this with it.\nLABEL: cost, loud to nobody, IN (ordinary: a module the samples load).\n\n=== DONE (s553i) === cause: the facts overlay beside lib/File/Glob.pm was recorded as a `mod` dependency although no name search found it, so its manifest had no `resolve` line and the runtime read the entry as stale on every run.  It is a `file` dependency now (Pl/Parser.pm register_unit_overlay).  Guard: Pl/t/cache-validity-01.t rows 28-29; fail on a73a4de95.",
-   "fixed_by" : "s553i",
+   "fixed_by" : "s553i, MAIN-READY-164 efdc27469 (2026-12-24)",
    "found_by" : "s553e, measured for the reviewing session (2026-12-23)",
    "frequency" : "ordinary",
    "id" : "6884",
    "mechanism" : "first-run-build",
    "mechanism_reason" : "the module cache does not keep (or does not accept) the compiled file of one shipped shim, so every run pays its transpile + compile again",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "COST (not a wrong): the shim lib/File/Glob.pm is transpiled again on EVERY run of a program that loads it -- the one module of the Mojolicious closure that is never taken from the module cache",
    "triage" : "in"
 }

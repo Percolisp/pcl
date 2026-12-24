@@ -302,3 +302,26 @@ Started 2026-12-24 from `session-start.md` and `s553/resume-after-stop.md`.  Mai
 - Rows edited by it: pwcfed-causes loses six, gains 03731 (#7370); pwcin-causes loses 00679 (a join with s553r).
 - AT ITS MERGE (-166): rebase `--onto` the merged main; close #6711 #7320 #2955 #7305 after the row check; the
   cost flag; "Test Status" (ordinary count, the sample numbers only from a RECORDED run); delete the SBCL builds.
+
+## MAIN-READY-164 = s553i MERGED (code `efdc27469`, v2-21800)
+
+- s553i `TRAIN-READY: ca6e94378`; its tip had moved once more (its whole companion `--all --quick` found two
+  regressions of its member 3 the sweep cannot see -- `op/inccode.t` rows 31 35, `op/require_gh20577.t`: an
+  object in `%INC` passed to a sub lost its class; fixed in `%p-marker-elem-box`, which I read).  Bars: gate
+  383 / 13,340 PASS on the final tip; **sweep TOTAL 18,847 (+5), 0 new, 2 unstable, drops 5, GATE clean** on its
+  parent (same code); hash-readers 823 of 900 NEW 0; ir-conform 337 / 0 / 0; everyday 116; Rosetta 627 (on
+  `67666158c`); corpus-diff IDENTICAL, emission-ab 88 SAME (on `3dc2941c0`).  Companion one-files: attrhand
+  0/0 -> 4/0 OK, universal 132/12 -> 134/10, method 108/18 -> 111/15, ref 216/29 -> 217/28, inccode 79/10 -> 80/9.
+- NOT VERIFIED by it: `signals-01.t` row 26 failed ONCE in a gate under load (then 0 of 60 under load on each
+  tree, and my merge gate is green); Rosetta / whole companion / corpus-diff not re-run after the `%INC` fix.
+- My rebase onto main: clean (records joined by git), code identical to `ca6e94378`.  **THE MERGE GATE**
+  (`merge-gate-164.log`, END rc=0 07:57:11): **383 files / 13,340 rows PASS; ROSETTA 627 of 650, buckets 0;
+  EVERYDAY 116 of 122 (both runs), buckets 0.**
+- CLOSED (no row keyed on any; the rows that name #6974 / #6995 are notes): **#6974 #6996 #6984 #6995 #6860 #6884
+  #7101 #7240 #1485 #2061**.  Open from it: #7102, #1819, #2407, #7244 (rare).  Count: 7 ordinary + 163 rare.
+- THE TRAIN AFTER IT: s553h RESTACKED `2cb29ccf8` (targeted rows 7 files / 341 PASS; code = its tested tip +
+  s553i's hunk); s554v restacked `62fe02d1d` and TAKES THE TRAIN'S TIP GATE + SWEEP ONCE (for both).  -165 = s553h
+  is merged on its restack + my merge gate; -166 = s554v on its tip bars.
+- ROUND-GO NOT YET CREATED: the round's exclusive legs wait until the train is through (-166 pushed).
+- The companion movers s553i names for the round: 27 files moved against the -144 snapshot; five edited by it,
+  ten the same on s553g's tree (`current_sub lexsub hints signatures gmagic subval use leaky-magic fs subst`).
