@@ -51,9 +51,9 @@ runtime-review	the runtime against perl's own implementation	review	lines cl/pcl
 scaling-map	the scaling map: what grows faster than its input, every axis	instrument	sessions	2	s554 03a166c0	-	docs/scaling-review-s552.md; tools/scaling-probe.pl
 speed-real-programs	the board's run phase, perl against PCL, and what the time is spent on	instrument	lines Pl/*.pm cl/pcl-runtime.lisp	35000	s541 c1fe4930	-	docs/cpan-runtime-comparison-s541.md; tools/board-timing.pl --run
 soak	the soak test: the server for an hour, the five points	instrument	lines cl/pcl-runtime.lisp lib	4000	s552 3ff5d35e	-	docs/soak-test.md; baselines/soak-baseline.tsv; tools/soak.pl
-closed-sets-quick	the closed-set tables, the fixed third, in every instruments batch	instrument	sessions	1	s554 03a166c0	-	docs/closed-set-reads-s543.md; tools/closed-set/run-all --quick
+closed-sets-quick	the closed-set tables, the fixed third, in every instruments batch	instrument	sessions	1	s555 2a83b1f6	-	docs/closed-set-reads-s543.md; tools/closed-set/run-all --quick
 closed-sets-whole	the closed-set tables whole, with the round	instrument	history baselines/closed-sets-history.tsv	4	-	s555 the round s553r was stopped at the end of s554 and is resumed in s555: this row was MEASURED on MAIN-READY-162 in s554 and waits on the round`s branch; ROUND-READY re-dates it	docs/closed-set-reads-s543.md; tools/closed-set/run-all --record
-mechanism-read	read the mechanism clusters before the fix batches are chosen	duty	sessions	1	s554 03a166c0	-	docs/task-mechanisms.md; tools/task-triage.pl --mechanisms
+mechanism-read	read the mechanism clusters before the fix batches are chosen	duty	sessions	1	s555 2a83b1f6	-	docs/task-mechanisms.md; tools/task-triage.pl --mechanisms
 mechanism-cluster	a cluster flagged STRUCTURAL-CANDIDATE gets a design task	duty	cluster	1	-	-	docs/task-mechanisms.md; tools/task-triage.pl --mechanisms
 task-sweep	duplicate and stale tasks: the open tasks marked silent wrong run with their own reproducers, duplicates merged	review	sessions	10	s543 b4d401bd	-	docs/DECIDED.md s543c; briefs-and-rules-for-claude-subagents/s543/s543c-prompt.md
 not-supported-audit	is every entry of the published list still true (each entry's example, perl against PCL)	review	sessions	10	unknown	-	docs/not-supported.md; tools/ns-ids.pl --list

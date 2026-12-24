@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "FILED s553r (2026-12-24, the round on MAIN-READY-162 a73a4de95).  In the FULL companion re/overload.t is DIFF 45/40, parallel = serial, 2 rows never produced (#5542); the snapshot had TIMEOUT 3/0.  The skip table entry (%QUICK_SKIP, tools/run-perl-suite.pl) and its comment (\"10x the default budget buys nothing\") are of s404.  TO DO: measure its wall time alone, take the entry out if it ends well inside the 90 s default, one --quick run (a runner change).  Its 42 failing rows are keyed in baselines/perl-suite-fails.tsv: overload::constant with an anonymous handler (ns-bigint), regex code blocks (ns-regex-code-blocks), #5542.  re/speed.t in the same comment was re-measured too: still a TIMEOUT (25/30).",
+   "found_by" : "s553r (bar: the full companion of the round)",
+   "frequency" : "rare",
+   "frequency_reason" : "a test runner's skip table; no user program meets it",
+   "id" : "7190",
+   "mechanism" : "tooling",
+   "mechanism_reason" : "a stale entry of an instrument, no piece of PCL",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "TOOLING: re/overload.t no longer hangs -- tools/run-perl-suite.pl's QUICK-SKIP still calls it \"HANG measured s404\", so every --quick run leaves out a file that ends (DIFF 45/40 of 87)",
+   "triage" : "tooling",
+   "triage_reason" : "the runner's own table, not PCL's behaviour"
+}

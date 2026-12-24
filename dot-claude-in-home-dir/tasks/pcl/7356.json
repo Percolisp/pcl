@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "PRE-EXISTING (base MAIN-READY-166 hangs in sysread too; s554f's tree fixes sysread / recv / accept / send / syswrite in %p-wait-fd, not readline / read / getc / eof).\n\nuse Socket; $|=1; socketpair(my $p, my $q, AF_UNIX, SOCK_STREAM, PF_UNSPEC) or die; setsockopt($p, SOL_SOCKET, SO_RCVTIMEO, pack('l!l!', 1, 0)) or die; my $n = <$p>; print defined $n ? 'n' : \"undef $!\", \"\\n\";\n\nperl 5.40.3: undef Resource temporarily unavailable, after one second. PCL: waits for ever (SBCL's fd-stream waits in poll again after read(2) answered EAGAIN).\n(On the base the name SO_RCVTIMEO is not in lib/Socket.pm: use 20 on Linux.)",
+   "found_by" : "s554f (neighbour probe of review point C)",
+   "frequency" : "rare",
+   "frequency_reason" : "no program we hold sets SO_RCVTIMEO and reads with readline (grep not run over the CPAN samples)",
+   "id" : "7356",
+   "mechanism" : "signals-processes",
+   "mechanism_reason" : "a wait in the kernel that ends for a reason SBCL does not pass on",
+   "status" : "pending",
+   "subject" : "HANG (rare): readline on a socket with SO_RCVTIMEO never times out",
+   "triage" : "in",
+   "triage_reason" : "setsockopt and readline are core"
+}

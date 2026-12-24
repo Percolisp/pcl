@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "PRE-EXISTING. Program: scratch s554f/r26.pl = the source of row 26 of Pl/t/signals-01.t.\n\nMEASURED s555 (2026-12-24, 14 copies at once, 4 rounds, box load about 5):\n  base (code MAIN-READY-166): 4 of 56 print `handler: n=1 eintr=0'\n  s554f's tree (safe points, #6903): 0 of 56; but the ROW failed in one prove run of that tree the same evening with the same text\n  alone: 0 of 38 (s554)\nperl: `handler: n=-1 eintr=1' always.\n\nn=1 means select(2) found the socket READABLE although the program had read its two bytes, so the suspect is the byte (a write done twice by the exiting child, or a sysread that took none), not the delivery; NOT measured. Discriminating step: on a failure sysread the socket after the last select and print what came.\n\nThe paired 40-round leg over m163 / m166 / tree (row26.sh) was NOT run: s554f stopped on its cost table.",
+   "found_by" : "s554f (bar: signals-01.t failed in 3 prove runs of its tree; s553i saw it once at 1baa234c9)",
+   "frequency" : "rare",
+   "frequency_reason" : "seen only with many copies at once; the program alone 0 of 38",
+   "id" : "7355",
+   "mechanism" : "signals-processes",
+   "mechanism_reason" : "select and SIGCHLD delivery",
+   "status" : "pending",
+   "subject" : "FLAKY ROW: signals-01.t row 26 (select across a child's exit): under load the last select answers 1 where a CHLD handler should end it with -1 / EINTR",
+   "triage" : "in",
+   "triage_reason" : "4-arg select and %SIG are core"
+}
