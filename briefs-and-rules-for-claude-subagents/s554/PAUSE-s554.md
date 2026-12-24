@@ -84,3 +84,12 @@ Started 2026-12-24 from `session-start.md` and `s553/resume-after-stop.md`.  Mai
   #6627 (1) #6485 (4) still key rows of `baselines/cpanx-causes.tsv`: they wait for the round's CPAN-X run.
 - ALSO LAUNCHED: **s554d** (the two fresh draws of the script kinds, a new worktree) and **s554p** (the parser
   review's measuring half, read-only, no slot; report in `~/pcl-agent-scratch/s554/parser-inv/REPORT.md`).
+
+## #6903's design RULED and briefed; the `unclear` tasks ruled; DECIDED `## s554` opened
+
+- **#6903** (the one ordinary silent wrong in no batch): a handler runs at a SAFE POINT (perl's rule, from
+  `PERL_ASYNC_CHECK`'s sites in 5.40.3).  Brief `s554/s554f-prompt.md` (v2-22000, IDs 7350-7369, TWO stages:
+  measure the loop forms, the poll's cost and the probes first).  **NOT LAUNCHED**: this is a review session and
+  the train is three deep; launch it when s553g and s553i are on main, or first thing in s555.
+- **The eleven `unclear` tasks stay `unclear`** (pools and unreduced residues); owed item closed.
+- s553g: its repeat gate PASSED (383 files / 13,306 rows; the cut-off log's failures were the kill); sweep running.
