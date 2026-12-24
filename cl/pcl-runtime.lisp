@@ -10918,14 +10918,23 @@
   "The ELEMENT box of the marker hash H (%ENV / %INC) at K: a cell that writes
    through to the store behind it.  Every place that takes an element of a
    marker as an lvalue asks here (#6995: %INC's was a detached box, and
-   `s///', `++', `undef $INC{K}' and an alias of it changed nothing)."
+   `s///', `++', `undef $INC{K}' and an alias of it changed nothing).  An %INC
+   element that holds a REFERENCE (an @INC hook's entry) is handed out as a
+   plain box of its value: a magic cell carries strings, numbers and undef, and
+   `$_[0]->m' of one died.  A store through such an alias stays in the alias
+   (#7102)."
   (ecase h
     (%ENV-MARKER% (%p-env-cell-box k))
     (%INC-MARKER%
-     (make-p-box (make-p-magic-cell
-                  :getter (lambda () (unbox (gethash k *p-inc-table* *p-undef*)))
-                  :setter (lambda (v) (setf (gethash k *p-inc-table*) v))
-                  :kind :env)))))
+     (let ((elem (gethash k *p-inc-table* *p-undef*)))
+       (if (%p-inc-hook-p elem)
+           (let ((b (make-p-box nil)))
+             (box-set b elem)
+             b)
+           (make-p-box (make-p-magic-cell
+                        :getter (lambda () (unbox (gethash k *p-inc-table* *p-undef*)))
+                        :setter (lambda (v) (setf (gethash k *p-inc-table*) v))
+                        :kind :env)))))))
 
 ;;; ------------------------------------------------------------
 ;;; THE ELEMENT-STORAGE VECTOR (s458ak).

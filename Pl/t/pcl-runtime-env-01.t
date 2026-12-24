@@ -229,6 +229,7 @@ $INC{PA} = "a\n"; $INC{PB} = 'b'; my $r = \$INC{PB}; $$r .= 'c'; chomp $INC{PA};
 print "7 @INC{qw(PA PB PC PD PF)} ", exists $INC{PE} ? 1 : 0, defined $INC{PE} ? 1 : 0, " ", join(',', delete @INC{qw(PA PB PC PD PE)}) eq 'qa,bc,1,al,' ? 1 : 0, exists $INC{PA} ? 1 : 0, "\n";
 $SIG{USR1} = sub { }; my @s = delete @SIG{qw(USR1)}; print "8 ", ref $s[0], defined $SIG{USR1} ? 1 : 0, "\n";
 my %h = (a => "x\n", b => "yy\n"); my $c = chomp(%h); chop(%h); print "9 $c $h{a}|$h{b}\n";
+eval q[sub ob { print "7b ", ref($_[0]), " ", (eval { $_[0]->m } // "die"), ($_[0] == $_[1] ? 1 : 0), "\n" } 1] or die; sub Ob::m { "m" } my $ob = bless [], "Ob"; $INC{PO} = $ob; ob($INC{PO}, $ob); delete $INC{PO};
 { package Td; require Tie::Hash; our @ISA = 'Tie::StdHash'; sub DELETE { "D$_[1]" } } tie my %t, 'Td'; print "10 ", join(',', delete @t{qw(p q)}), " ", join(',', delete %t{p}), "\n";
 PL
 1 a,u nbn
@@ -240,5 +241,6 @@ PL
 7 qa bc 1 al al 10 10
 8 CODE0
 9 2 |y
+7b Ob m1
 10 Dp,Dq p,Dp
 OUT

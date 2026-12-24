@@ -22,7 +22,14 @@ Append new entries at the top. One section per session.
 (2) A scan whose every program failed reported "0 of 50 transpile again": count the runs that WORKED beside the finding.
 (3) A heavy-leg script must not `exec` the companion runner: the nested `systemd-run` names its scope after the pid and finds it taken.
 
-**Bars.**  BARS-HERE
+**Bars** (s554, tested sha 67666158c on s553g's 71f80d490; then transplanted onto main, `Pl cl lib vendor` identical).  Gate PASS 383 files /
+13,326 rows; sweep GATE clean, TOTAL 18,847 (s553g 18,843: method.t 63-65 and ref.t 130, `UNIVERSAL::AUTOLOAD`, #1485 #2061), drops 5;
+corpus-diff and emission-ab against s553g IDENTICAL (111 + 88 files); ir-conform 337 / 0 / 0 stale; host-leak 31; everyday 116; Rosetta 627;
+closed sets builtins, hash-readers, places NEW 0.  Companion one-file: op/attrhand.t 0/0 -> 4/0 OK, op/universal.t 132 -> 134,
+op/method.t 108 -> 111, op/ref.t 216 -> 217.  COMPQ-HERE
+
+**The bars found four things of mine:** `f((\%INC)->{K})` (s553g's new argument cell knew only %ENV); a deleted signal key written through
+`$_[0]`; `delete local $SIG{X}` lost the caller's handler; the bytes shim was in neither %Config's extension list nor the version table.
 
 ## Session s554d (Opus 5.6 agent, 2026-12-24) -- the two overdue fresh draws of the script samples (#6881): PWC-Z and PWC-FED; tooling and records only, code = MAIN-READY-162 (v2-21550)
 
