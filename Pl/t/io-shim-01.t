@@ -30,7 +30,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 28;
+plan tests => 29;
 
 sub run_cl {
     my ($code) = @_;
@@ -361,3 +361,24 @@ perl_vs_cl('IO::Poll (IO.xs half): the POLL* bits, _poll in place, HUP, NVAL, th
   . qq{pipe(my \$r2, my \$w2) or die; syswrite \$w2, "yy";\n}
   . qq{my \$poll = IO::Poll->new; \$poll->mask(\$r2 => POLLIN); \$poll->mask(\$w2 => POLLOUT);\n}
   . qq{my \$c = \$poll->poll(0.5); print "obj n=\$c in=", scalar(\$poll->handles(POLLIN)), " out=", scalar(\$poll->handles(POLLOUT)), " ev=", \$poll->events(\$r2), "\\n";\n});
+
+# A handle from `open` is an IO::File, whose @ISA reaches IO::Seekable (#7407,
+# s555f): seek / tell / getpos / setpos / sysseek / open died "Can't locate
+# object method" (the class was IO::Handle).
+perl_vs_cl('#7407 $fh->seek / tell / getpos / setpos on a plain handle: lexical, bareword, glob, in-memory, closed, tied, STDIN', <<'PL');
+use strict; no warnings; my $f0 = "/tmp/pcl-io-shim-seek-$$"; open my $o, '>', $f0 or die; print $o "line1\nline2\nline3\n"; close $o;
+sub t { my ($n, $c) = @_; my @r = eval { $c->() }; my $e = $@; $e =~ s/ at .*//s; $e =~ s/ \(perhaps.*//s; print "$n: ", ($e ne '' ? "DIED $e" : join('|', @r)), "\n" }
+open my $f, '<', $f0 or die; <$f>;
+t tell => sub { ($f->tell, $f->seek(0, 0), scalar <$f>) =~ s/\n//r };
+t pos => sub { my $p = $f->getpos; <$f>; my $r = $f->setpos($p); my $l = <$f>; chomp $l; ($r, $l) };
+t sysseek => sub { $f->sysseek(3, 0) };
+t can => sub { map { $f->can($_) ? "can" : "no" } qw(seek tell getpos setpos print open nosuch) };
+t nosuch => sub { $f->nosuch }; t usage => sub { $f->seek(1) };
+open FH, '<', $f0 or die; <FH>; t bare => sub { (FH->tell, FH->seek(0, 0), FH->tell, *FH->tell, (\*FH)->tell) };
+t stdin => sub { STDIN->can('seek') ? 1 : 0 };
+t mem => sub { open my $m, '<', \"abc\ndef\n" or die; <$m>; ($m->tell, $m->seek(1, 0), $m->getline) =~ s/\n//r };
+t closed => sub { open my $c, '<', $f0; close $c; ($c->tell, $c->seek(0, 0) ? 1 : 0) };
+{ package TH; sub TIEHANDLE { bless {}, shift } sub TELL { "T-tell" } sub SEEK { "T-seek @_[1,2]" } }
+t tied => sub { tie *TFH, 'TH'; ((\*TFH)->tell, (\*TFH)->seek(4, 1), TFH->tell) };
+unlink $f0;
+PL

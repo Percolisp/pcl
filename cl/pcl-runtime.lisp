@@ -44880,15 +44880,14 @@ would consume, so it dies naming the stream (rule 12)."
     ((%p-first-bless-class obj))
     (t nil)))
 
-(defparameter +p-handle-class+ "IO::Handle"
+(defparameter +p-handle-class+ "IO::File"
   "THE CLASS A FILEHANDLE INVOCANT DISPATCHES AGAINST (task #1074).  perl makes
    every handle an object of its handle class with no `use' at all —
    `STDOUT->autoflush(1)', `$fh->print(…)', `$fh->getline', `$fh->close' all
-   work in a bare script (probed 5.40.3).  perl names that class IO::File (and
-   IO::File ISA IO::Handle); PCL ships lib/IO/Handle.pm with lib/IO.pm's XS
-   half under it, so the METHOD SET is the same and only a `Can't locate object
-   method' message names a different class — error text is not a fidelity goal
-   (docs/not-supported.md).
+   work in a bare script (probed 5.40.3).  The class is perl's, IO::File: its
+   @ISA reaches IO::Handle AND IO::Seekable, so `$fh->seek', `->tell' and
+   `->getpos' are found like the rest (#7407; it was IO::Handle).  The file is
+   core's own IO/File.pm over PCL's lib/IO/Handle.pm and lib/IO.pm (the XS half).
 
    THE METHODS THEMSELVES ARE PERL, in lib/ (CLAUDE.md 9a): the runtime's job
    is only to say that a handle HAS a class, which is the generic mechanism.")

@@ -185,7 +185,7 @@ sub getpos {
 sub setpos {
     my ($fh, $pos) = @_;
     return undef if !defined $pos;
-    return CORE::seek($fh, $pos, 0);
+    return CORE::seek($fh, $pos, 0) ? "0 but true" : undef;   # IO.xs: a SysRet
 }
 
 #--------------------------------------------------------------------------#
