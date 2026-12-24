@@ -73,6 +73,9 @@ the start: records tip `f922cae28`, code MAIN-READY-166 `91ea2e504`, generation 
 | s555h test layer (#7441 #7445) | `agent-ae9d33b45dfaf3f4a` | 7560-7569 | launched 00:46; v2-22300 reserved |
 | s555n audit of `docs/not-supported.md` | `agent-a0d87a5adcaaec146` | 7570-7599 | launched 00:46 (records only) |
 | s555j the regression #7191; #6979 #271 #6710 | `agent-acdb1d3a4c1d093ad` | 7600-7619 | launched 00:48; v2-22400 |
+| s555k the kind-4 silent wrongs (#7420 #7421 #7422 #7423) | `agent-a5edf39b2eb46fab2` | 7620-7639 | launched 01:34; v2-22500 |
+| s555l shipped modules (#7424 #7427) | `agent-af7bc1593247a4a49` | 7640-7649 | launched 01:34; v2-22600 reserved |
+| s555m compiler loud (#7425 #7426 #7428 #7431) | NOT LAUNCHED | 7650-7669 | brief committed; launch AFTER -167 (load 12 at 01:33); v2-22700 |
 
 The reviewing session's own IDs: 7460-7479.  NOT LAUNCHED: **s553q** (tip bench + one-hour soak; IDs 7480-7489):
 after the round's samples and, if s554f reaches MERGE-READY in time, on the tip that holds it.  The task sweep's
@@ -215,3 +218,16 @@ second half: at ROUND-READY.
 - THREE FRESH DRAWS, ONE READING: kind 3 about 70 % twice (73.4), kind 4 carries (59.1 against 59.6), kind 5 carries
   (76 against 62).  Every draw finds NEW ordinary silent wrongs (4 + 4 + 0): the level holds, the tail is not empty.
 - Filed by me: #7460 (SPEED: a syswrite + sysread round trip is 11.5 microseconds, perl 2.4; s554f's timing leg).
+
+## 01:34: two more launches (load 12 of 16); s555m held
+
+- s555k and s555l launched from the kind-4 draw's causes; **s555m's brief is committed and NOT launched**: launch it
+  when s554f has merged (-167) or the load falls under 8, whichever is first.
+- RUNNING: the round, s554f, s555f, s555g, s555h, s555j, s555n, s555k, s555l = nine.
+- The round's last sample (PWC-FED) is ruled a BOUNDED leg (an exclusive ticket held the queue for twenty minutes
+  for a 125 s run); TIMEOUT and new rows re-run alone.
+- s554f: my review of `ad9448267..dd2f40fa8` done -- ONE change asked and made (`%p-fd-timeout-ms` tests its gate
+  first; tip `6a0f44d41`); round trip with a handler +9.3 % (12.9 against 11.8 microseconds), none without; #4904
+  not reproduced on cold caches (16 of 16 both).  Row 26's edit accepted; #7355 (a socket in scope closed by a
+  collection) is a DESIGN QUESTION FOR THE OWNER (with the files' rule, a connection dropped without `close` would
+  stay open to its peer).  OWED AT -167: the cost flag's line names the round trip; close #7434 with it.
