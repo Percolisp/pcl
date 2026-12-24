@@ -465,8 +465,10 @@ like($mc, qr/\(p-method-call \$o \$m\)/,
      'dynamic method $obj->$m → variable, not quoted');
 like($mc, qr/\(p-method-call "main" "g"\)/,
      '__PACKAGE__ invocant → current package string');
-like($mc, qr/\(p-method-call \(p-resolve-invocant "Unknownpkg"\) "h"\)/,
-     'unknown bareword invocant → (p-resolve-invocant "name")');
+# s555k (#7423): an unknown name asks for the sub of the SITE's package too,
+# never the loading file's *package* (perl-probed in universal-01.t's #7423 row).
+like($mc, qr/\(p-method-call \(p-class-invocant "Unknownpkg" "main::Unknownpkg"\) "h"\)/,
+     'unknown bareword invocant → the class unless a sub main::Unknownpkg exists at load');
 like($mc, qr/\(p-method-call \(p-\/\/ \$r 0\) "foo" 7\)/,
      'paren-scalar base → scalar-context deref invocant + args');
 like($mc, qr/\(p-super-call \$self "g" "B" 1 2\)/,

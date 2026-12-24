@@ -55,7 +55,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" if !-x $pl2cl;
 plan skip_all => "sbcl not found"  if !`which sbcl 2>/dev/null`;
 
-plan tests => 34;
+plan tests => 35;
 
 sub write_pl {
     my ($code) = @_;
@@ -955,4 +955,38 @@ print "popped: ", t($_), "\n" for qw(Par Has Zork);
 PL
     is(run_cl($prog), run_perl($prog),
        '#6974: can / isa / DOES / SUPER:: / AUTOLOAD search @UNIVERSAL::ISA as a method call does, pushed, localised and popped (perl oracle)');
+}
+
+{
+    # #7423 (s555k): the sub a NAME->m site may call is the CURRENT package's,
+    # at the site's compile time.  A module that imports no sub `Wn7' reads
+    # the CLASS although main imported one -- the reading asked any package's
+    # subs, and at run time the loading file's *package*.  The four
+    # combinations (sub here or not, a package of that name or not), the
+    # importer itself, a glob import, NAME:: and "NAME".  INVERSE: 0365bb714.
+    require File::Temp;
+    my $dir = File::Temp::tempdir(CLEANUP => 1);
+    my %pm = (
+        Wn7   => q{sub import { print "Wn7::import @_[1..$#_]\n" if @_ > 1 } sub m { "Wn7::m $_[1]\n" }},
+        Zo7   => q{sub m { "Zo7::m $_[1]\n" }},
+        Ex7   => q{require Exporter; our @ISA = 'Exporter'; our @EXPORT = qw(Wn7 Only7); sub Wn7 { 'Zo7' } sub Only7 { 'Zo7' }},
+        Gl7   => q{sub import { my $to = caller; *{"${to}::Only7"} = sub { 'Zo7' } }},
+        Us7   => q{require Wn7; sub go { Wn7->import('x'); print Wn7->m(1), Wn7::->m(2), "Wn7"->m(3);
+                   print eval { Only7->m(4) } // ($@ =~ /(via package "Only7")/ ? "$1\n" : "other $@") }},
+        Im7   => q{use Ex7; use Zo7; sub go { print Wn7->m(5), Wn7::->m(6), Only7->m(7) }},
+        Ig7   => q{use Gl7; use Zo7; sub go { print Only7->m(8) }},
+    );
+    for my $m (sort keys %pm) {
+        open my $fh, '>', "$dir/$m.pm" or die "$m: $!";
+        print $fh "package $m; $pm{$m}\n1;\n";
+        close $fh;
+    }
+    my $prog = "use lib '$dir';\n" . <<'PL';
+use Ex7; use Zo7; use Us7; use Im7; use Ig7;
+Us7::go(); Im7::go(); Ig7::go();
+print Wn7->m(9), Only7->m(10);
+{ package P7; sub go { print Wn7->m(11) } } P7::go();
+PL
+    is(run_cl($prog), run_perl($prog),
+       '#7423: NAME->m calls the sub NAME of the CURRENT package only, never one another package imported (perl oracle)');
 }

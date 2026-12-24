@@ -4596,6 +4596,39 @@ sub _copy_back_wrap {
   return ['p-copy-back', ['list', map { ['list', @$_] } @$bind], $form];
 }
 
+# Does the CURRENT package have a sub NAME, by the static record (its own
+# declaration or an import)?  `has_prototype' asks any package's.
+sub _package_records_sub {
+  my ($self, $name) = @_;
+  my $env = $self->environment;
+  my $rec = ($env->pkg_prototypes->{$name} // {})->{ $env->current_package // 'main' };
+  return $rec && !(ref($rec) eq 'HASH' && $rec->{over_import}) ? 1 : 0;
+}
+
+# The invocant NAME of `NAME->m' (its parse node $kid): the class, or the call
+# of the sub of that name perl knew where it compiled the site.
+sub _class_invocant_form {
+  my ($self, $name, $kid) = @_;
+  my $env = $self->environment;
+  my $pkg = $env->current_package // 'main';
+  my $sub = $name =~ /::/ ? $name : "${pkg}::$name";
+  my ($in, $last) = $sub =~ /\A(.+)::([^:]+)\z/;
+  my $static = defined $last ? $env->declared_sub_at_site($last, $in) : undef;
+  if (defined $static && $static eq 'before') {
+    my $f = $self->gen_node_form($kid);
+    $f = $f->[1] while ref($f) eq 'ARRAY' && @$f == 2 && $CTX_WRAP{$f->[0]};
+    return Pl::CLForm::ctx_bind('nil', $f);
+  } elsif (defined $static) {
+    return '"' . $name . '"';
+  } else {
+    # the unit's boundary snapshot names it (Parser2)
+    push @{ $env->{class_invocants} }, $sub
+      if !$env->{class_invocant_seen}{$sub}++;
+    return ['p-class-invocant', '"' . $name . '"',
+            ($sub eq $name ? () : '"' . $sub . '"')];
+  }
+}
+
 # E2 form variant of gen_methodcall.  Same invocant disambiguation, dynamic /
 # SUPER:: detection (all AST-level — is_package/has_prototype lookups and node
 # ref-type checks, no generated-text inspection except the SUPER:: prefix on a
@@ -4650,25 +4683,9 @@ sub gen_methodcall_form {
           # decides by position (above the site: a call; only below it: the
           # class, as perl compiled it); with none, the load-time snapshot (a BEGIN-installed glob, an
           # import).  `NAME::->m` and `'NAME'->m` never reach here.
-          my $env = $self->environment;
-          my $pkg = $env->current_package // 'main';
-          my $sub = $name =~ /::/ ? $name : "${pkg}::$name";
-          my ($in, $last) = $sub =~ /\A(.+)::([^:]+)\z/;
-          my $static = defined $last ? $env->declared_sub_at_site($last, $in) : undef;
-          if (defined $static && $static eq 'before') {
-            my $f = $self->gen_node_form($kids->[0]);
-            $f = $f->[1] while ref($f) eq 'ARRAY' && @$f == 2 && $CTX_WRAP{$f->[0]};
-            $obj = Pl::CLForm::ctx_bind('nil', $f);
-          } elsif (defined $static) {
-            $obj = '"' . $name . '"';
-          } else {
-            # the unit's boundary snapshot names it (Parser2)
-            push @{ $env->{class_invocants} }, $sub
-              if !$env->{class_invocant_seen}{$sub}++;
-            $obj = ['p-class-invocant', '"' . $name . '"',
-                    ($sub eq $name ? () : '"' . $sub . '"')];
-          }
-        } elsif ($self->environment && $self->environment->has_prototype($name)) {
+          $obj = $self->_class_invocant_form($name, $kids->[0]);
+        } elsif ($self->environment && $self->environment->has_prototype($name)
+                 && ($name =~ /::/ || $self->_package_records_sub($name))) {
           # ... and a sub the file declares only BELOW the site is unknown to
           # perl there, strict or not: the class (#6623, Module::Metadata's
           # `version->new` above its own `sub version`).
@@ -4681,7 +4698,13 @@ sub gen_methodcall_form {
           # invocant, so it is taken in SCALAR context (caller -> package).
           $obj = ['p-scalar-ctx', [$self->cl_name($name, 1)]];
         } else {
-          $obj = ['p-resolve-invocant', '"' . $name . '"'];
+          # A single-segment name asks the CURRENT package's subs, the ones perl
+          # compiles the call against (#7423): the flat prototype table holds
+          # other packages' subs too, and the run-time *package* is the loading
+          # file's, so main's imports leaked into every module.
+          $obj = $self->environment && $name !~ /::/
+               ? $self->_class_invocant_form($name, $kids->[0])
+               : ['p-resolve-invocant', '"' . $name . '"'];
         }
       } else {
         $obj = $self->gen_node_form($kids->[0]);

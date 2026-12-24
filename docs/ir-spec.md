@@ -6251,7 +6251,11 @@ var ⇒ plain lexical binding, no localization at all).
   site: a direct call `(p-scalar-ctx (pl-K))`; only below it: the class
   string), and with none the two-argument `(p-class-invocant "K" "CUR::K")`
   takes the load-time answer (a BEGIN-installed glob, an import) -- the same
-  one constant test per call.  `K::->m` and `'K'->m` are always the class.
+  one constant test per call.  A name the unit knows as no package is asked
+  the same way (s555k, task #7423): the sub that counts is the one of the
+  package the SITE is compiled in, by the per-package record or the load-time
+  answer -- never another package's import, and never the run-time
+  `*package*`, which is the loading file's.  `K::->m` and `'K'->m` are always the class.
   Example: `sub K { bless {}, 'Obj' } print K->m` → `(p-method-call
   (p-scalar-ctx (pl-K)) "m")`.  A qualified name the unit does not know as a
   package but has a prototype record for ONLY BY ITS LAST COMPONENT (another
