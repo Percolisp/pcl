@@ -374,3 +374,9 @@ Started 2026-12-24 from `session-start.md` and `s553/resume-after-stop.md`.  Mai
   STOPS with `COST:` and I decide.**  Generation v2-22000.
 - **The count is 5 ordinary until stage 2 lands** (#6485 rows open, #6903, #7350 #7351 #7352 all in s554f);
   CLAUDE.md "Test Status" says 2: corrected at the next records commit.
+
+## CI RED on the -166 push: the calendar guard (my miss), fixed
+
+- `Pl/t/review-calendar-01.t` row 4 failed on CI for `3db75f939` and the two pushes after it: `closed-sets-whole` reached 8 of 4 merges (twice its threshold) when the status paragraph was bumped to -166.  My pre-merge guard run was BEFORE the bump, and the merge gate runs before the records commit.  Nothing else failed in that CI run.
+- Fixed by a grace for s554 on `closed-sets-whole` (the round ran it on -162, recorded on its branch) and on `sample-cpand` (s554i ran it on -163; it would have reached twice at the next merge).
+- **THE RULE FOR THE MERGE STEP: run `prove Pl/t/review-calendar-01.t Pl/t/claude-md-size-01.t Pl/t/verdict-register-01.t` AFTER the status bump, before the records commit** (the merge count the calendar reads is the paragraph`s MAIN-READY number).
