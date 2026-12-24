@@ -38,7 +38,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 7;
+plan tests => 8;
 
 sub run_perl {
     my ($code) = @_;
@@ -188,4 +188,18 @@ my $w = P->$m(1)->new(4); print "7 ", ref($w), " ", $w->{v}, "\n";
 sub show { join("|", @_) }
 print "8 ", show($o->$m(1)->new(7)->{v}, 2), " ", $o->$m (1)->new(5)->x, "\n";
 my @l = ($o->$m(1)->new(3)->x, 4); my @k = ($o->$m, (1)); print "9 @l | @k | ", $o->$n(2) + 3, "\n";
+PL
+
+# ── #6977 = #6997 (s553h): the method name is perly.y's `scalar` -- `$name`,
+# `$$name`, `$$$name`, `${ EXPR }` -- and its `( args )` and the chain after it
+# belong to the call.  `-> $$name` was "Handle single node of unknown type":
+# the statement was DROPPED (Sub::Exporter's generators, HTML::Tiny). ─────
+test_transpile('#6977 $o->$$name(ARGS): as an operand, in a chain, in a list, on a class', <<'PL');
+package P; sub new { my $c=shift; bless {v=>[@_], h=>{a=>5}}, ref $c||$c } sub br { my $s=shift; "br(@_)" } sub self { $_[0] } sub l { my $s=shift; wantarray ? (3,@_,1) : "s" } sub u {undef} sub cnt { scalar @_ }
+package main; my $o=P->new(9); my $no=\"nope"; my $n='br'; my $m=\$n; my $nn='new'; my $mn=\$nn; my $l='l'; my $ml=\$l; my $u='u'; my $mu=\$u; my @a=(\$l); my %h=(m=>\$n); my $i=0; our $g=\'br'; my $cl = sub { "cl(@_[1..$#_])" }; my $rcl=\$cl;
+print "1 ", defined $o->$$mu ? 1:0, "\n"; print "2 ", defined $o->$$m(1) ? 1:0, "\n"; print "3 ", length $o->$$m(1), "\n"; print "4 ", ref $o->$$mn(1), "\n"; print "5 ", uc $o->$$m(1) . "x", "\n";
+print "6 ", join(",", $o->$$ml(7,8)), "\n"; print "7 ", join(",", sort $o->$$ml(7,8)), "\n"; my @r = reverse $o->$$ml; print "8 @r\n"; print "9 ", $o->$$mn(1)->$$m(2), "\n"; print "10 ", $o->$$mn(4,5)->{v}[1], "\n"; print "11 ", $o->$$mn(4,5)->{h}{a}, "\n"; print "12 ", $o->$$mn->new(7)->{v}->[0], "\n";
+my ($x,$y) = $o->$$ml(2); print "13 $x $y\n"; my $s=$o->$$ml(2); print "14 $s\n"; push @r, $o->$$ml; print "15 @r\n"; print "16 ", scalar($o->$$ml), "\n"; print "17 ", $o->$$m(1) eq 'br(1)' ? 'y':'n', "\n"; print "18 ", !$o->$$mu ? 'y':'n', "\n";
+print "19 ", $o->$$rcl(4), "\n"; print "20 ", $o->${$h{m}}(1), $o->${$a[0]}(1), "\n"; print "21 ", $o->$$g(3), "\n"; print "22 $$m\n"; print "23 @{[ $o->$$m(5) ]}\n"; print "24 ", exists $o->$$mn(1)->{v} ? 1 : 0, "\n"; return 1 if $o->$$mu; print "25 ", (map { $o->$$m($_) } 1,2), "\n"; my $str = join '|', map $o->$$m($_), 1,2; print "26 $str\n";
+print "27 ", $o->$$m (1), "\n"; print "28 ", $o -> $$m( 1 ) , "\n"; print "29 ", $o->self->$$mn(1)->self->$$m(2), "\n"; my @z=($o->$$m, $o->$$m(1), $o->$$m); print "30 @z\n"; print "31 ", $o->$$m x 2, "\n"; print "32 ", $o->$$m . $o->$n . $o->br, "\n"; $h{k} = $o->$$m(2) if $o->$$m; print "33 $h{k}\n"; for my $e ($o->$$ml(1)) { print "34 $e\n" } print "35 ", $o->cnt($o->$$ml), "\n"; print "36 ", eval { $o->$$no; 1 } ? "" : $@ =~ /Can't locate object method "nope" via package "P"/ ? "die":"$@", "\n"; my $c='P'; print "37 ", (ref $c->$$mn), (ref P->$$mn), (ref 'P'->$$mn), "\n"; print "38 ", $o->$$m(1)=~/(\d)/ ? $1 : '-', "\n"; print "39 ", $o->${\"P::br"}(1), $o->${\ sub { "anon" }}, "\n"; my @oo=($o); print "40 ", $oo[0]->$$m(1), $oo[$i]->$$m, "\n"; delete $o->$$mn(1)->{v}; print STDOUT $o->$$m(3), "\n"; print {*STDOUT} $o->$$m(4), "\n"; local $_ = $o->$$m; print "$_\n";
 PL

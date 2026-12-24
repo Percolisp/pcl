@@ -334,6 +334,14 @@ sub _dynamic_method_end {
   return undef;
 }
 
+# Does the element at $k, with the cast run in front of it, stand right after
+# an arrow -- a method name `-> m`, `-> $m`, `-> $$m`, `-> ${ EXPR }`?
+sub _follows_arrow {
+  my ($self, $e, $k) = @_;
+  my $s = $self->_cast_run_start($e, $k);
+  return $s >= 1 && $self->is_arrow_op($e->[$s - 1]);
+}
+
 # True when every cast in @$e[$from .. $to] is a scalar deref '$'.  An inner
 # non-'$' cast is not a deref level (there is no slice-of-a-slice), so a run
 # that fails this keeps the pre-#305 single-cast handling rather than being
@@ -1820,6 +1828,8 @@ sub parse {
         if ($is_unary) {
           $info = { assoc => 'r', no => 1, prec => 90 };  # Unary precedence
         }
+      } elsif ($op_str eq 'not' && $self->_is_not_call($e, $i)) {
+        $info = { assoc => 'r', no => 1, prec => 95 };  # a call: a term
       }
 
       if ($info->{prec} >= $hi_prio) {
@@ -1874,23 +1884,7 @@ sub parse {
         # loose as `not` itself (and/or/xor); collapse that run into ONE term
         # first, so `not` reduces over it.
         my $s   = $not_ix + 1;
-        my $end = $s;
-        # A ternary's `:` ends the operand too, unless a `?` opened inside
-        # it: `$c ? not 0 : 5` is `$c ? (not 0) : 5` (#3850, YAML::PP's
-        # t/lib Test.pm) -- `:` is a marker with no operator number, so the
-        # loose-operator test below never stops at it.
-        my $q_nest = 0;
-        while ($end + 1 < scalar(@$e)) {
-          my $nx_str = $self->is_token_operator($e->[$end + 1]) // '';
-          $q_nest++ if $nx_str eq '?';
-          if ($nx_str eq ':') {
-            last if $q_nest == 0;
-            $q_nest--;
-          }
-          my $nx_info = $self->op_info($e->[$end + 1]);
-          last if defined $nx_info && $nx_info->{no} && $nx_info->{prec} <= $rn_info->{prec};
-          $end++;
-        }
+        my $end = $self->_not_operand_end($e, $s);
         if ($end > $s) {
           my $id_operand = $self->parse([ @$e[$s .. $end] ]);
           splice @$e, $s, $end - $s + 1, $self->make_subtree_item($id_operand);
@@ -2225,7 +2219,7 @@ sub parse_list {
   # is a func-call-style not((0)) followed by 5.
   {
     my %LOGICAL_PREC = (or => 1, xor => 1, and => 2);
-    my ($lo_ix, $lo_prec, $not_ix);
+    my ($lo_ix, $lo_prec, @not_ix);
     for (my $i = 0; $i < scalar(@$e_list); $i++) {
       my $tok = $e_list->[$i];
       next if ref($tok) ne 'PPI::Token::Operator';
@@ -2238,8 +2232,8 @@ sub parse_list {
         if (!defined $lo_prec || $LOGICAL_PREC{$op} <= $lo_prec) {
           ($lo_ix, $lo_prec) = ($i, $LOGICAL_PREC{$op});
         }
-      } elsif ($op eq 'not' && !defined $not_ix && !$self->is_list($next)) {
-        $not_ix = $i;
+      } elsif ($op eq 'not' && !$self->is_list($next)) {
+        unshift @not_ix, $i;
       }
     }
     if (defined $lo_ix) {
@@ -2252,14 +2246,18 @@ sub parse_list {
       $self->add_child_to_node($n_id, $id_r);
       return [$n_id];
     }
-    if (defined $not_ix
-        && grep { ref($_) eq 'PPI::Token::Operator' && $_->content() eq ',' }
-                @$e_list[$not_ix + 1 .. $#$e_list]) {
-      my @operand = @$e_list[$not_ix + 1 .. $#$e_list];
+    # The rightmost `not` first: it may stand inside the operand of another.
+    # In a ternary's arm the operand ends with the ARM (#6999: `$c ? not $x
+    # : not $y, 5` is `$c ? (not $x) : (not($y, 5))`).
+    for my $not_ix (@not_ix) {
+      my $end     = $self->_not_operand_end($e_list, $not_ix + 1);
+      my @operand = @$e_list[$not_ix + 1 .. $end];
+      next if !grep { ref($_) eq 'PPI::Token::Operator' && $_->content() eq ',' }
+                    @operand;
       my $id_term = $self->parse(\@operand);
-      my $node    = $self->_prefix_op_node($e_list->[$not_ix], $id_term);
-      splice @$e_list, $not_ix, scalar(@$e_list) - $not_ix, $node;
-      # fall through to the ordinary comma split with the reduced tail
+      splice @$e_list, $not_ix, $end - $not_ix + 1,
+             $self->_prefix_op_node($e_list->[$not_ix], $id_term);
+      # fall through to the ordinary comma split with the reduced operand
     }
   }
 
@@ -2473,9 +2471,7 @@ sub _term_extent {
         && (ref($args) eq 'PPI::Structure::List'
             || ($self->is_internal_node_type($args)
                 && ($args->{type} // '') eq 'tree_val'))
-        # The name step starts at the arrow: a plain name, or the cast run of
-        # -> $$name / -> ${ EXPR } (W7).
-        && $self->is_arrow_op($e->[$self->_cast_run_start($e, $next) - 1])) {
+        && $self->_follows_arrow($e, $next)) {
       $end = $next + 1;                # -> method ( args )
       next;
     }
@@ -2743,11 +2739,8 @@ sub _fold_terms {
       # arguments beside a second methodcall, and the statement DROPPED (#4481).
       if ($r eq 'PPI::Structure::List'
           || ($self->is_internal_node_type($t) && ($t->{type} // '') eq 'tree_val')) {
-        next if $i >= 2 && $self->is_arrow_op($e->[$i - 2])            # -> NAME ( args )
-             && ref($prev) =~ /^PPI::Token::(?:Symbol|Magic|Word)\z/;
-        next if $i >= 3 && ref($prev) eq 'PPI::Structure::Block'        # -> ${ EXPR } ( args )
-             && ref($e->[$i - 2]) eq 'PPI::Token::Cast' && $e->[$i - 2]->content eq '$'
-             && $self->is_arrow_op($e->[$i - 3]);
+        next if ref($prev) =~ /^PPI::(?:Token::(?:Symbol|Magic|Word)|Structure::Block)\z/
+             && $self->_follows_arrow($e, $i - 1);
       }
       # A Constructor is a genuine anon-array primary only where nothing
       # before it could own it as a POSTFIX group.  PPI classifies `[...]`
@@ -7063,6 +7056,39 @@ sub _take_rest_as_args {
     splice @$e, $i, 2, $top_node;
   }
   return;
+}
+
+# The last index of the operand of the loose prefix `not` whose operand starts
+# at $s: everything up to the next operator at least as loose as `not` itself
+# (and/or/xor).  A ternary's `:` ends it too, unless a `?` opened inside it:
+# `$c ? not 0 : 5` is `$c ? (not 0) : 5` (#3850, YAML::PP's t/lib Test.pm) --
+# `:` is a marker with no operator number, so the loose-operator test never
+# stops at it.  A comma does not end it: `not $a, $b` is not($a, $b).
+sub _not_operand_end {
+  my ($self, $e, $s) = @_;
+  my $q_nest = 0;
+  my $end    = $s;
+  for (; $end < $#$e; $end++) {
+    my $nx = $e->[$end + 1];
+    my $op = $self->is_token_operator($nx) // '';
+    $q_nest++ if $op eq '?';
+    last if $op eq ':' && $q_nest-- == 0;
+    next if ($self->is_token_operator($e->[$end + 2] // '') // '') eq '=>';  # a key
+    my $info = $self->op_info($nx);
+    last if $info && $info->{no} && $info->{prec} <= $self->precedences->{not}{prec};
+  }
+  return $end;
+}
+
+# Is the `not` at index $i of a run whose paren groups are already tree_val
+# nodes a CALL?  toke.c's KEY_not answers FUNC1 when a `(` follows and the
+# loose NOTOP otherwise: `not($x) || 1` is `(not $x) || 1`, whatever comes
+# after the group.
+sub _is_not_call {
+  my ($self, $e, $i) = @_;
+  my $next = $e->[$i + 1];
+  return ref($next) && $self->is_internal_node_type($next)
+      && ($next->{type} // '') eq 'tree_val';
 }
 
 # Is this token an operator that can ONLY be binary — one that cannot begin a

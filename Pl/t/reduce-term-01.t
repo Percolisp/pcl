@@ -213,6 +213,9 @@ extent_is('$o->${\ "m"};',           0, 3, 'W7: computed method');
 extent_is('$o->${\ "m"}(1);',        0, 4, 'W7: computed method with args');
 extent_is('$o->${\ "m"}(1)->[0];',   0, 6, 'W7: computed method args then chain');
 extent_is('Foo->${\ "m"} + 1;',      0, 3, 'W7: on a class word, stops before op');
+extent_is('$o->$$m;',                0, 3, 'W7: the name is a scalar deref (#6977)');
+extent_is('$o->$$m(1)->n(2) + 1;',   0, 7, 'W7: ... with args, then the chain');
+extent_is('$o->$$$m(1), 2;',         0, 5, 'W7: ... two derefs deep');
 # W8: PPI labels the leading `(…)` of a postfix-if condition a Condition;
 # it is a paren primary — chain and list-slice rules apply.
 {

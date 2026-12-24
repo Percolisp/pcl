@@ -23,7 +23,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 148;
+plan tests => 151;
 
 # Run transpiled code capturing stdout and stderr SEPARATELY (the normal
 # run_cl merges them with 2>&1).  Returns ($stdout, $stderr) with SBCL/PCL
@@ -208,6 +208,29 @@ test_cl('not in a ternary middle operand (#3850)',
      my @r = grep { $v ? not -f "/etc/passwd$_" : 1 } ("", "x");
      print "[$x][$y][$z][$w][", scalar(@r), "]\n";',
     "[1][5][][][1]\n");
+
+# #6999: ... and `not` starts the ELSE arm (it was left between two reduced
+# terms and the statement dropped) -- List::MoreUtils::PP `uniq`.  A comma does
+# not end its operand, the arm does.  Outputs probed under perl 5.40.3.
+test_cl('not at the start of a ternary arm (#6999)',
+    'my (%s, $u, $k); my @r = grep { defined $_ ? not $s{$k = $_}++ : not $u++ } (1, 1, undef, 2, undef);
+     my $v = 3; my $a = 0 ? 7 : not $v; my $b = 1 ? $v ? not $v : not 5 : not 0;
+     my $c = 0 ? 1 : 0 ? 2 : not $v == 4; my @d = (0 ? 1 : not $v, 2);
+     my @e = (1 ? not $v, 5 : 6); my %h = (k => 1 ? not !$v : not $v, l => 2);
+     print scalar(@r), "[$a][$b][$c][@d][@e][$h{k}]", exists $h{l} ? 1 : 0, "\n";',
+    "3[][][1][][][1]1\n");
+
+# #7260: `not(` is a FUNCTION call (toke.c KEY_not: FUNC1 before a paren), so
+# what follows the paren is no part of its operand.  Every one of these was
+# not(... whole rest ...): silently wrong.  Outputs probed under perl 5.40.3.
+test_cl('not(...) is a call: tighter than what follows it (#7260)',
+    'for my $v (0, 3) { my $x = not($v) || 5; my $y = not($v) ? "a" : "b"; my $z = not ($v) . "x";
+       my $w = $v || not($v) || 9; print "[$x][$y][$z][$w]", (not($v) && $v) ? "T" : "F", "\n"; }',
+    "[1][a][1x][1]F\n[5][b][x][3]F\n");
+test_cl('not without a paren takes the whole looser rest (#7260, inverse)',
+    'my $v = 0; my $x = not $v || 5; my @a = (not $v, 5); my $y = not [$v]->[0] == 1;
+     print "[$x][@a][$y]\n";',
+    "[][][1]\n");
 
 # #3858: under strict refs an element read through a plain VARIABLE whose
 # value is undef (`my $t = shift; $t->{k}`, no argument passed) reads undef --

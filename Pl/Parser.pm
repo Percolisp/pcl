@@ -3833,22 +3833,10 @@ sub _process_use_base {
   $self->environment->set_isa($pkg, \@parents);
   $self->_with_bucket('preamble', sub {
     $self->_emit(";; $perl_code");
-    # Perl's `use parent`/`use base` does an implicit `require` of each parent
-    # (unless -norequire).  Emit it BEFORE the defclass: loading the parent both
-    # brings in its methods AND creates the Parent:: package, without which the
-    # `(defclass child (Parent::class) ...)` form below cannot even be READ.
-    # p-require-parent is non-fatal (inline same-file parents have no .pm).
-    unless ($norequire) {
-      for my $parent (@parents) {
-        $self->_emit("(p-eval-always (p-require-parent \"$parent\"))");
-      }
-    }
-    # Pre-declare each parent's PACKAGE regardless: the require can fail
-    # legitimately (a parent defined inside another module's file, e.g.
-    # Tie::StdScalar in Tie/Scalar.pm, whose `use Tie::Scalar` now runs at
-    # its source position in the compile stream, possibly AFTER this form) —
-    # the defclass below must still READ.  p-defpackage is idempotent, and
-    # CL allows a forward-referenced superclass at evaluation time.
+    # Pre-declare each parent's PACKAGE: the parent is LOADED at the `use`
+    # line's own source position, after this form (#6972, below), and the
+    # defclass must READ now.  p-defpackage is idempotent, and CL allows a
+    # forward-referenced superclass at evaluation time.
     for my $parent (@parents) {
       $self->_emit("(p-eval-always (p-defpackage "
                    . $self->_cl_pkg_designator($parent) . "))");
@@ -3884,8 +3872,17 @@ sub _process_use_base {
   # parents this list already accepted, so the one test is base.pm's two.
   # parent.pm has no such test: `use parent -norequire, "A", "A"` pushes A
   # twice (probed 5.40.3).
+  #
+  # The implicit `require` of each parent (unless -norequire) runs right
+  # before it, at the same position (#6972): `use lib 'lib'; use parent 'M';`
+  # finds M through the `use lib` ABOVE it.  It stood in the preamble, ahead
+  # of every `use` of the section.  p-require-parent is non-fatal (inline
+  # same-file parents have no .pm).
   my $pkg_q = $pkg; $pkg_q =~ s/(["\\])/\\$1/g;
   $self->_with_bucket('definitions', sub {
+    if (!$norequire) {
+      $self->_emit("(p-eval-always (p-require-parent \"$_\"))") for @parents;
+    }
     $self->_emit("(p-BEGIN");
     for my $p (@parents) {
       # base.pm's own warning for a class naming itself (the isa test then
