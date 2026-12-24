@@ -45,7 +45,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 10;
+plan tests => 12;
 
 my $libdir = tempdir(CLEANUP => 1);
 
@@ -158,4 +158,42 @@ my $k = 'x';
 print join("|", show { 'a' => 1, 'b' => 2 }), "|", show { $k => 1 }, "|", show {}, "\n";
 print show { 'a', 1 }, 2; print "|"; sub one ($) { ref($_[0]) || 'plain' } print one { 'a' => 1 }; print "\n";
 my @l = map { $_ * 2 } 1, 2; print "@l ", (sort { $b <=> $a } 3, 1, 2), " ", do { 5 }, "\n";
+PL
+
+# #7422 (s555k): the same brace after an import the static reading knew nothing
+# of.  Row 1: the export list spelled without qw() (`our @EXPORT = 'one'`,
+# `('two', 'three')`).  Row 2: a sub no scan can see (a glob installed by a
+# computed name, exported by a hand-written import) -- the comma after the
+# brace settles it: an indirect-object block takes none.  A `(&@)` import and
+# a print handle block stay blocks.  INVERSE: both rows fail on 0365bb714.
+{
+    for my $m (['Str', q{our @EXPORT = 'one'; our @EXPORT_OK = ('blk'); push @EXPORT, 'blk';}, 'one'],
+               ['List', q{our @EXPORT = ('two', 'three', 'blk');}, 'two']) {
+        open my $fh, '>', "$libdir/My/Ex$m->[0].pm" or die $!;
+        print $fh "package My::Ex$m->[0]; require Exporter; our \@ISA = 'Exporter'; $m->[1]\n"
+          . "sub $m->[2] { ref(\$_[0]) . ':' . scalar(\@_) } sub blk (&\@) { my \$c = shift; join '+', \$c->(), \@_ } 1;\n";
+        close $fh;
+    }
+    open my $fh, '>', "$libdir/My/ExGlob.pm" or die $!;
+    print $fh <<'PM';
+package My::ExGlob;
+sub import { my $to = caller; for my $n (map { "g$_" } 1, 2) { *{"${to}::$n"} = sub { ref($_[0]) . ':' . scalar(@_) } } }
+1;
+PM
+    close $fh;
+}
+both_agree(<<"PL", '#7422: a brace after an import whose export list is no qw()');
+use lib '$libdir';
+use My::ExStr; use My::ExList;
+sub f { \@_ } my \%h = (a => 1);
+print one { f(1, 2) }; print " ", one({ f(1, 2) }), " ";
+print two { map { \$_ => 1 } 1 .. 2 }, 'x'; print " "; print two { \%h }; print " "; print two {}; print " ";
+print blk { f(1, 2) } 5; print "\\n";
+PL
+both_agree(<<"PL", '#7422: a comma after the brace of an unknown name');
+use lib '$libdir';
+use My::ExGlob;
+sub f { \@_ } my \$fh = \\*STDOUT;
+print g1 { f(1, 2) } => {}; print " "; print g2 { f(a => 1) }, 1, 2; print " ";
+print { \$fh } "h", "\\n";
 PL

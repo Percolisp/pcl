@@ -3942,7 +3942,8 @@ sub handle_subcalls {
       # so every parse undoes it first (above the Block branch) and decides
       # afresh.
       if (!$has_block_proto
-          && $self->_brace_after_name_is_hash($now, $i > 0 ? $e->[$i - 1] : undef)) {
+          && $self->_brace_after_name_is_hash($now, $i > 0 ? $e->[$i - 1] : undef,
+                                              $e->[$i + 2])) {
         bless $next, 'PPI::Structure::Constructor';
         $next->{_pcl_hash_brace} = 1;
       }
@@ -6385,8 +6386,12 @@ sub _bareword_callable_here {
 # as it is; so are the builtins and keywords (map grep sort do eval print …:
 # their own rules) and a method name after `->`.  #266's classifier answers
 # "known here"; the prototype record answers the rest.
+#   AFTER is the element behind the brace group.  A COMMA there settles a name
+# the classifier does not know (#7422): the indirect-object call takes its LIST
+# without one (`NAME {BLOCK} , ...` is a syntax error), so in a program perl
+# compiles NAME is a sub perl knew -- an import this static reading missed.
 sub _brace_after_name_is_hash {
-  my ($self, $tok, $prev) = @_;
+  my ($self, $tok, $prev, $after) = @_;
   my $name = $tok->content // '';
   return 0 if $prev && $prev->isa('PPI::Token::Operator') && $prev->content eq '->';
   # `${NAME{KEY}}` / `@{NAME{KEY}}`: a braced deref that holds exactly a word
@@ -6404,7 +6409,9 @@ sub _brace_after_name_is_hash {
   return 0 if $self->control_flow_ops->{$core};
   return 0 if Pl::PExpr::Config::is_core_keyword($core);
   return 0 unless $self->has_environment;
-  return 0 if ($self->_bareword_callable_here($name, $tok) // '') ne 'yes';
+  my $comma = $after && ref($after) eq 'PPI::Token::Operator'
+              && $after->content =~ /\A(?:,|=>)\z/;
+  return 0 if !$comma && ($self->_bareword_callable_here($name, $tok) // '') ne 'yes';
   my $proto = $self->environment->get_prototype($name);
   return 0 if ref($proto) eq 'HASH'
            && ($proto->{has_block_arg}

@@ -10031,7 +10031,7 @@ sub _walk_module_prototypes {
 
   # Record @EXPORT/@EXPORT_OK names: _merge_module_prototypes imports exported
   # plain subs for their EXISTENCE (a bareword before a comma is a call only
-  # for a known sub — `catfile(updir, ...)`).  qw() lists only: that is the
+  # for a known sub — `catfile(updir, ...)`).  The scan reads qw() lists: the
   # shape every shim (and nearly every real module) uses.
   my %exported;
   for my $st (@{ $doc->find('PPI::Statement::Variable') || [] }) {
@@ -10041,8 +10041,12 @@ sub _walk_module_prototypes {
       $exported{$_} = 1 for split ' ', $1;
     }
   }
+  # ... and the @EXPORT the import sets resolve in every other literal
+  # spelling (`our @EXPORT = 'f'`, `('f', 'g')`, `(@a, @b)`: #7422).
+  my $sets = module_import_sets($doc);
+  $exported{$_} = 1 for @{ $sets->{''} || [] };
   $module_env->export_names(\%exported);
-  $module_env->import_sets(module_import_sets($doc));
+  $module_env->import_sets($sets);
   # A no-argument delegate `Other->import()` in the import sub answers from
   # Other's own walk, memoised by this module's `use` of it (#6638).
   $module_env->import_effects(module_import_effects($doc, sub {
