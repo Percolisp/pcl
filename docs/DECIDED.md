@@ -11,6 +11,14 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s555x (2026-12-24, Opus agent) -- the fresh draw of kind 5, CPAN-X2: the wall measured twice, 76 of 100; tooling and records only, no generation
+
+- **The size of the XS wall STANDS**: the next 429 positions of the same list admit 23.3 % (first walk 21.1 %, its 95 % interval 17.7 to 25.0, fixed before the walk); both walks 200 of 903 = 22.1 % +- 1.4 -> `docs/rosetta-plan.md` 11g.
+- **Kind 5 is answered: the fixes of the other kinds CARRY.**  `CPAN-X2: 76 of 100` on MAIN-READY-166 (the row fixed before the walk: 67 % or more); files 172 of 246; of the 59 whose tests load their own code 37 (62.7 %; first sample 28 of 59) -> 11g.
+- **No first cause of the 24 differing distributions is a `fixed-key`; the only `in-xs-twin` cause is #2610** (a prototype installed at run time by Module::Implementation: 3 distributions, the widest), which the compiled half would meet too -> 11g, `baselines/cpanxb-causes.tsv`.
+- **A fresh draw of a corpus = its descriptor plus `after => 'NAME'`** (the first position NAME's walk did not judge) and `refuse_deps_of => [...]` (a candidate that is a dependency in those closures is refused `seen-as-dep`) -> `tools/lib/PCLRosetta.pm` `cpanxb`.
+- Filed: #7440 #7441 #7444 #7446 (ordinary, loud), #7442 #7443 #7445 (rare).
+
 ## s553h (2026-12-24, Opus agents) -- the ordinary loud causes of the samples, the compiler half; generation v2-21900
 - **The method-name operand after `->` is perly.y's `scalar`**: `$m`, `$$m`, `$$$m`, `${ EXPR }`, with or without an argument list; ONE reader (`PExpr::_dynamic_method_end`) and one test "stands after an arrow" (`_follows_arrow`) for the chain walker, the extent and the folds (#6977 = #6997) -> ir-spec "The method-name operand".
 - **`not` opens a term at the start of a ternary's ELSE arm too, and its operand ends with the arm** (#6999; `_not_operand_end`, the one extent); **`not(LIST)` is a CALL, a term: `not(0) + 5` is 6** (#7260) -> ir-spec, same place.

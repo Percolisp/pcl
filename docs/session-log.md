@@ -11,6 +11,14 @@ Append new entries at the top. One section per session.
 - **The two measurements s554i left owed**, each side twice, both CONFIRMED and written into the tasks: **#7282** the fasl build of 2,000 `our` variables goes from 0.57 s to 3.1-4.2 s at c7cae15d0 itself (which part of the commit costs is by reading); **#7283** with `:frame` stripped, 60 nested anonymous subs compile in about a third of the time (0.60 -> 0.22 s, 0.42 -> 0.14 s), near the -157 values.
 - No task filed, no baseline or cause row edited; the two history rows are appended.  Not run: the scaling map (not due).
 
+## Session s555x (Opus 5.6 agent, 2026-12-24) -- the fresh draw of kind 5 (CPAN-X2): the wall, one run, a census; no fix
+
+- **The wall**: 429 candidates from position 1058, 100 admitted (23.3 %; first walk 21.1 %): inside the interval, the size stands.  Nothing was fetched: every tarball was kept from kind 4.
+- **The one run** on 88b6cd6b1 (the code of MAIN-READY-166, v2-21900): **CPAN-X2 76 of 100, files 172 of 246**; own code 37 of 59, the others 39 of 41.  Over the 67 % fixed before: the other kinds' fixes carry.
+- **The census**: 24 distributions, 74 files; no `fixed-key`; seven new causes (#7440 .. #7446), the widest cause the open #2610 (3 distributions).  Test::More loaded late beside an imported `subtest` (#7441) makes an optional POD test skip itself: the sample's two SILENT rows.
+- **My miss**: the tool tests ran outside `heavy.sh` for one minute beside another batch's timing leg; that leg was run again.
+- `docs/rosetta-plan.md` 11g.
+
 ## Session s554 (Fable, the reviewing session, 2026-12-24) -- MAIN-READY-163 .. -166 merged; the round and #6903 in flight
 
 - **Merged**: -163 s553g, -164 s553i, -165 s553h, -166 s554v (#6711 #7320 #2955 #7305), and the fresh draws s554d (PWC-FED 285 of 298: kind 2 carries).  Gate 383 / 13,376 PASS, sweep 18,847, Rosetta 627, everyday 116; generation v2-21900.

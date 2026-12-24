@@ -2136,3 +2136,99 @@ independently: #6991 = #6973, #6996 = #6974, #6997 = #6977 (one fix each; the fi
 - **What it says about the wall** (11b): of the 193 candidates perl could judge, 100 need no compiled code for a test
   file, and the 62 identical ones are 32 % of those 193.  It is an upper reading for the reason above, and it says
   nothing of the 281 candidates left undecided.
+
+### 11g. The fresh draw (CPAN-X2, s555x)
+
+**The rule as applied.**  Kind 5's own (11a), on the next positions of the same candidate list: `cpanxb` in
+`tools/lib/PCLRosetta.pm` is made from `cpanx` and differs in its name, its label, its start (`after => 'cpanx'`: the
+first position the first walk did not judge, 1058) and one refusal (`seen-as-dep`: a candidate that is a dependency
+in `cpand`'s or `cpanx`'s closures).  Both controls were shown again: an unpacked, unbuilt Clone does not load, and
+Params-Util loads only with its switch.  The readings were fixed by the reviewing session before the walk.
+
+**The wall, measured twice.**  429 candidates walked (1058 to 2056), 211 reached perl, no tarball fetched.
+
+| of the candidates | CPAN-X2: n | of 429 walked | of 211 decided | CPAN-X: of 474 walked | of 193 decided |
+|---|---:|---:|---:|---:|---:|
+| **admitted** | 100 | **23.3 % +- 2.0** | 47.4 % +- 3.4 | 21.1 % +- 1.9 | 51.8 % +- 3.6 |
+| **needs-xs** | 62 | 14.5 % | 29.4 % | 10.8 % | 26.4 % |
+| skip-all | 27 | 6.3 % | 12.8 % | 6.1 % | 15.0 % |
+| perl-fails-other | 19 | 4.4 % | 9.0 % | 2.5 % | 6.2 % |
+| nondeterministic | 3 | 0.7 % | 1.4 % | 0.2 % | 0.5 % |
+| *undecided:* needs-build | 159 | 37.1 % | | 43.5 % | |
+| *undecided:* too-large | 50 | 11.7 % | | 11.2 % | |
+| *undecided:* the rest (author-cap 3, no-meta 2, seen-as-dep 2, inline 1, perl-version 1) | 9 | 2.1 % | | 4.6 % | |
+
+**Reading: 23.3 % is inside the first walk's 95 % interval (17.7 to 25.0), so the wall's size is measured twice and
+stands.**  Both walks together: 200 of 903 = 22.1 % +- 1.4, projected 406 +- 25 of the 1,833.  Again 41 of the 100 are
+admitted by files that name none of their modules; 110 candidates stop on compiled code (25.6 % of walked, 52.1 % of
+decided; first 21.9 and 53.9).  Clone is again the first culprit (16, all alone), then Params-Util 11, DBI 5; the
+switches again rescue one candidate.  The largest `needs-build` culprits are the first walk's: Test-Warn 33,
+common-sense 30, Types-Serialiser 23, Pod-Parser 18, Module-Find 17, IO-String 16, POE 11.  The two samples share dependencies: 239 of the
+419 in these closures are in `cpanx`'s too, so the draw is fresh in its distributions, not in all of the code it runs.
+
+**The number**, the one run, on 88b6cd6b1 (the code of MAIN-READY-166, v2-21900):
+
+    CPAN-X2: 76 of 100 distributions identical to perl (76.0 %) -- 88b6cd6b1 gen v2-21900
+    files: 172 of 246
+    M: 13 of 16
+    O: 63 of 84
+
+| the distributions | CPAN-X2 identical | files | CPAN-X, first run (MAIN-READY-155) | files |
+|---|---:|---:|---:|---:|
+| all 100 (the number of record) | **76 (76.0 %)** | 172 of 246 | 62 (62.0 %) | 170 of 254 |
+| the 59 with an admitted file that loads their own code | **37 (62.7 %)** | 130 of 202 | 28 (47.5 %) | 129 of 205 |
+| the other 41 | 39 (95.1 %) | 42 of 44 | 34 (82.9 %) | 41 of 49 |
+
+(One file, MooseX-Collect `01-use.t`, drifted under perl itself and was not run.)
+
+**Reading: 76 % is over the 67 % written before the walk: a standard deviation above the first draw, the fixes of the
+other kinds carry into this one.**  Read by the same thresholds the sub-count of own code, 62.7 %, is "between"; against
+its own first value (47.5 %, one standard deviation about 6.5 points) it is 15 points up.
+
+**The census** (`baselines/cpanxb-causes.tsv`): 74 files of 24 distributions differ.  Classes: LOUD 48, MODULE-MISSING 12,
+NOT-SUPPORTED 6, DROPPED 4, SILENT 2, NOTICE 1, TIMEOUT 1.
+
+| origin | CPAN-X2: causes | files | distributions | CPAN-X: causes | files | distributions |
+|---|---:|---:|---:|---:|---:|---:|
+| `open-key` | 6 | 21 | 9 | 14 | 38 | 20 |
+| `listed` | 6 | 33 | 8 | 5 | 5 | 4 |
+| `new` | 7 | 20 | 9 | 12 | 37 | 14 |
+| `fixed-key` | 0 | 0 | 0 | 0 | 0 | 0 |
+| `harness` | 0 | 0 | 0 | 2 | 4 | 4 |
+| of all, `in-xs-twin` yes | 1 | 9 | 3 | 2 | 6 | 2 |
+
+(A distribution with two causes counts under both origins.)
+
+| cause | label | distributions | files | origin | in-xs-twin | own-code |
+|---|---|---:|---:|---|---|---|
+| #2610 a prototype installed at run time by a loader module | silent wrong | 3 | 9 | open-key | yes | yes |
+| #271 `pipe my (...)` in System::Command | loud | 2 | 2 | open-key | no | yes |
+| #7440 a glob is not callable (Class::Data::Inheritable) | loud (ordinary) | 2 | 3 | new | no | yes |
+| #7441 Test::More loaded late beside an imported `subtest` | loud in `$@` (ordinary) | 2 | 2 | new | no | no |
+| NS:ns-source-filters | listed | 2 | 14 | listed | no | yes |
+| NS:ns-xs (Time::Piece, Devel::Peek) | listed | 2 | 2 | listed | no | yes |
+| NS:ns-lvalue-subs | listed | 1 | 13 | listed | no | yes |
+| #7442 `use base $VAR` | silent wrong (rare) | 1 | 9 | new | no | yes |
+| #6636 `import CLASS` | loud | 1 | 6 | open-key | no | yes |
+| #6664 `\(@$ref)` (HTML::Template) | silent wrong (rare) | 1 | 2 | open-key | no | yes |
+| #7443 `goto &each`, the package's own | loud (rare) | 1 | 2 | new | no | yes |
+| #7444 `try` through Feature::Compat::Try | loud (ordinary) | 1 | 2 | new | no | yes |
+| NS:ns-defer | listed | 1 | 2 | listed | no | yes |
+| #5778 Time::HiRes::alarm (Plack's server) | loud (rare) | 1 | 1 | open-key | no | yes |
+| #6260 Test::Tester | loud (rare) | 1 | 1 | open-key | no | yes |
+| #7445 `note(undef)` | silent wrong (rare) | 1 | 1 | new | no | yes |
+| #7446 `$fh->sync` | loud (ordinary) | 1 | 1 | new | no | yes |
+| NS:ns-regex-code-blocks | listed | 1 | 1 | listed | no | yes |
+| NS:ns-unicode-semantics (`utf8::is_utf8`; #1389) | listed | 1 | 1 | listed | no | yes |
+
+The one TIMEOUT, Number-Phone-JP `home.t` (42,692 test lines, one statement each), was run alone: past 60 s again; at
+400 s it ends and differs as its siblings do, so it is keyed with them.  Straight-line code costs about 3 ms a line,
+linear (4,000 lines 11.7 s, 8,000 lines 25.4 s), so that file stays over the limit when its cause is fixed.
+
+**What it says.**  No first cause is a `fixed-key`.  The compiled half is again not what breaks these: the only
+`in-xs-twin` cause is #2610, where the prototype comes from the LOADER (Module::Implementation), so the compiled half
+would meet it too.  It is the widest cause here (3 distributions) and was in the first sample (1).  #271, #6260, #6664
+and the two source-filter / core-XS entries are in both samples; #271 breaks two in each.  The two SILENT rows are one cause, #7441: an
+optional POD test skips itself because its module dies under PCL.  **How it was read:** by probes of the census's own
+(perl vs PCL); the reducer was not used, since in each file the first cause was named by its own output and shown by a
+probe of a few lines.  No stand-in was run, so a row that a fix clears may have a second cause behind it.
