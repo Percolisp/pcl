@@ -640,6 +640,7 @@ call returns a box-wrapped struct instead of the value/REF). Clusters below stil
 - **`SUPER` inside moved package** (tests 77–78): `$obj->Bminor::SUPER::test(...)` fails.
 - **DESTROY/AUTOLOAD interaction** (tests 100, 103, 114–115): documented (GC doesn't call DESTROY).
 - **`UNIVERSAL::AUTOLOAD`** (tests 97–99): `$AUTOLOAD` scoping across packages.
+  FIXED by s553i (#6974, 2026-12-24: the AUTOLOAD search ends with UNIVERSAL).
   -> task **#1485** (s473t3: the handler is never reached at all, so scoping never arises).  method.t 103 is task **#1486** (`*Pkg::AUTOLOAD = sub` written from another package installs nothing); 104/115/116 are `docs/not-supported.md` "`DESTROY` called by garbage collector".
 - **Error message format** (tests 116–118): `"new{}"` in error message.
 - **Method call on typeglob** (tests 128–131): `*glob->method`.

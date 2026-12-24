@@ -42156,7 +42156,9 @@ would consume, so it dies naming the stream (rule 12)."
                ;; DEFAULT until the scope ends (probed 5.40.3)
                (if (aref saved 3)
                    (progn (box-set old-bx *p-undef*) (remhash kv hv))
-                   (box-set old-bx old-ex)))
+                   ;; the cell goes back into its slot: a delete in the scope
+                   ;; (`delete local $SIG{X}') took the key out (#7101)
+                   (progn (setf (gethash kv hv) old-bx) (box-set old-bx old-ex))))
               (old-ex (setf (gethash kv hv) old-bx))
               (t (remhash kv hv))))))
 
