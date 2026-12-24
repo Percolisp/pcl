@@ -334,12 +334,16 @@ wrong arguments).
   This is the use the instrument is meant for: one number for a fix's reach.
 - column `protoref`, a `\$` prototype (3 of 21), with proto-args' rows `(\$)` and `(\[$@%])`: #6982, #7010.
 - proto-args `(+)`, `(*)`, `(_)`: these characters give no scalar context (#7092).
-- list-items `eval` that dies or is empty (every column but two, four rows): #6920.
+- list-items `eval` that dies or is empty (every column but two, four rows): #6920 (fixed by s553e; 52 -> 0 cells in the round s553r).
 - decl-sites `while` / `until` / `for (;COND;)` conditions: one variable for all rounds (#6970).
 - the stash row (16 of its cells): the snapshot model, `ns-live-stash-hashes`.
 - in C, the spellings `${h{k}}` and `${a[1]}` (#5382), a nested or symbolic item in a `local` list (#5702, #5251, #5764), an element past the end
   (#5765), and the two positions a used `?:` and a deref block (#5763, #5381).
 - in A, `fileno`'s numbers (#5759, a representation); in B, `qr` is never dispatched (#5762).  Its column `no overload` (0 of 71) was #5790: when s552i merged, the run printed `FIXED #5790 ... 71 -> 2`, and the two were other causes (#5793, #5762).
+
+**The whole run of the round s553r (2026-12-24, MAIN-READY-162, 9 min at `--jobs 4`): 8,636 of 9,567 (8,472 on -158), NEW 0, FIXED 52.**  By table:
+places 1,070 -> 1,125, list-items 566 -> 618, decl-sites 696 -> 734, proto-args 505 -> 534, hash-readers 823 -> 813 (s553f repaired
+cells that had counted as identical by accident), builtins, overload and local unchanged.
 
 **New ordinary silent wrongs the tables found:** #7090 (a store that VIVIFIES `$_[0]`, `push @{ $_[0] }, 7`, never reaches the caller's
 undefined variable or element) and #7091 (a tied array beside other items is dropped when the list fills an array).  Twenty rare
