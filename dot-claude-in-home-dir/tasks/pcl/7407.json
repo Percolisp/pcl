@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "FILED s555c (the CPAN-R3 census, 2026-12-24; Opus 5.6 agent, worktree agent-a563f481ce5202507) from THE ONE RUN of kind 3's second fresh draw (60d2956e8 = the code of MAIN-READY-166, generation v2-21900; baselines/cpanrc-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\n    use IO::File; open my $f, '<', $0 or die; <$f>;\n    print $f->tell > 0 ? \"ok\\n\" : \"no\\n\";             # perl: ok     PCL: Can't locate object method \"tell\" via package \"IO::Handle\"\n    print $f->seek(0, 0) ? \"ok\\n\" : \"no\\n\";           # perl: ok     PCL: the same die for \"seek\"\n    print $f->can('seek') ? \"can\\n\" : \"no\\n\";         # perl: can    PCL: no\n\nWith or without `use IO::File` / `use IO::Handle`.  Right: binmode, eof, fileno, getline, stat, truncate on the same handle, and IO::File->new(...)->tell.  Related: #1453 #2611 (what *$fh{IO} is).\nFOUND IN: CodeGen-Cpppp (40-package-template.t).\n",
+   "found_by" : "s555c (census)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "method calls on a lexical handle are everyday modern perl; met in CodeGen-Cpppp",
+   "id" : "7407",
+   "mechanism" : "handle-layer",
+   "mechanism_reason" : "the methods of a plain handle resolve in IO::Handle only, not in IO::File and IO::Seekable",
+   "status" : "pending",
+   "subject" : "LOUD: `$fh->seek(0,0)`, `$fh->tell`, `$fh->getpos` on a handle from `open my $fh` die \"Can't locate object method \"tell\" via package \"IO::Handle\"\"; perl's handle is an IO::File",
+   "triage" : "in",
+   "triage_reason" : "valid perl; loud"
+}

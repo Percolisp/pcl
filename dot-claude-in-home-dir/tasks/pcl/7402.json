@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "FILED s555c (the CPAN-R3 census, 2026-12-24; Opus 5.6 agent, worktree agent-a563f481ce5202507) from THE ONE RUN of kind 3's second fresh draw (60d2956e8 = the code of MAIN-READY-166, generation v2-21900; baselines/cpanrc-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\n    my $s = \"ab\";  print \"$ {s}|${ s }\\n\";                   # perl: ab|ab     PCL: $ {s}|ab\n    my $r = \\$s;   print \"$ {$r}|$ $r\\n\";                    # perl: ab|ab     PCL: $ {SCALAR(0x1)}|$ SCALAR(0x1)\n    print \"m\\n\" if \"xab\" =~ /x$ {s}/;                        # perl: m         PCL: nothing\n\n`\"@ {a}\"` stays text in perl too.  FOUND IN: Function-Override (core.t: the generated text then holds `$ {else}if`, a dropped statement).\n",
+   "found_by" : "s555c (census)",
+   "frequency" : "rare",
+   "frequency_reason" : "an old spelling; met in one module that generates code (Function-Override)",
+   "id" : "7402",
+   "mechanism" : "interpolation-scan",
+   "mechanism_reason" : "white space between the sigil and the brace of an interpolated variable is not skipped",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `\"$ {name}\"` -- white space between the `$` and the `{` in a double-quoted string or a pattern -- is left as text; perl interpolates $name",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}

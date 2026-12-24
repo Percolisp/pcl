@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "FILED s555x (the CPAN-X2 census, 2026-12-24; Opus 5.6 agent, worktree agent-a05f234957902b942) from THE ONE RUN of kind 5's fresh draw (88b6cd6b1 = the code of MAIN-READY-166, generation v2-21900; baselines/cpanxb-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: silent wrong (rare); the program dies later at the first inherited method.\n\n    BEGIN { $INC{'Impl.pm'} = 1; $main::p = 'Impl' } package Impl; sub hi { \"hi\" }\n    package W2; use base $main::p;    print \"@W2::ISA|\\n\";      # perl: Impl|    PCL: |\n    package W3; use base \"$main::p\";  print \"@W3::ISA|\\n\";      # perl: Impl|    PCL: $main::p|\n    package W4; use base ($main::p);  print \"@W4::ISA|\\n\";      # perl: Impl|    PCL: |\n    package W5; use base @main::l;                              # the same with an array\n    package W6; use parent -norequire, $main::p;                # the same\n\nSIBLING: #6625 (a CONSTANT as the argument: its NAME goes into @ISA).  One fix: evaluate the argument list at the statement's place, as any `use Module LIST` does.\n\nFOUND IN: Games-Tournament-Swiss, 9 of its 14 differing files.\n",
+   "found_by" : "s555x (census of CPAN-X2)",
+   "frequency" : "rare",
+   "frequency_reason" : "a parent class chosen by a variable that a BEGIN block above has set; most `use base` / `use parent` lines hold literals",
+   "id" : "7442",
+   "mechanism" : "static-import-facts",
+   "mechanism_reason" : "the argument list of `use base` / `use parent` is read as text, never evaluated as the expression perl runs at BEGIN",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `use base $Cfg::class` / `use parent -norequire, $p` -- a VARIABLE as the argument -- leaves @ISA EMPTY without a word, and `use base \"$p\"` puts the text `$p` there; the first inherited method then dies",
+   "triage" : "in",
+   "triage_reason" : "core language, an empty @ISA"
+}

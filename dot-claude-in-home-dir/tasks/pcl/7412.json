@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "FILED s555c (the CPAN-R3 census, 2026-12-24; Opus 5.6 agent, worktree agent-a563f481ce5202507) from THE ONE RUN of kind 3's second fresh draw (60d2956e8 = the code of MAIN-READY-166, generation v2-21900; baselines/cpanrc-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\n    use re qw(regexp_pattern);\n    my ($p, $m) = regexp_pattern(qr/a.b/xi);  print \"$p $m\\n\";   # perl: a.b ix    PCL: Undefined subroutine\n\nRight: `re::regexp_pattern(qr/a.b/xi)`.  The other names re exports (is_regexp, regname, regnames, regnames_count, regmust) were not probed.\nFOUND IN: Regexp-Stringify (01-basics.t).\n",
+   "found_by" : "s555c (census)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "the import perl's own documentation of re shows; met in Regexp-Stringify",
+   "id" : "7412",
+   "mechanism" : "static-import-facts",
+   "mechanism_reason" : "the import list of `use re` is read as flags only and exports no function",
+   "status" : "pending",
+   "subject" : "LOUD: `use re qw(regexp_pattern);` imports nothing -- the call dies \"Undefined subroutine &main::regexp_pattern\"; re::regexp_pattern(...) works",
+   "triage" : "in",
+   "triage_reason" : "valid perl; loud"
+}

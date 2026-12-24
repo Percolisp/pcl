@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "FILED s555c (the CPAN-R3 census, 2026-12-24; Opus 5.6 agent, worktree agent-a563f481ce5202507) from THE ONE RUN of kind 3's second fresh draw (60d2956e8 = the code of MAIN-READY-166, generation v2-21900; baselines/cpanrc-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\n    $ENV{A} = \"a\\0b\";  print length $ENV{A}, \"\\n\";              # perl: 3    PCL: 1\n    { local $ENV{B} = \"x\\0\";  print length $ENV{B}, \"\\n\" }      # perl: 2    PCL: 1\n\nperl keeps the value in the hash and cuts only the copy it hands to setenv.  FOUND IN: CGI-Minimal (five files: a form boundary with chr(0) in $ENV{CONTENT_TYPE}).\n",
+   "found_by" : "s555c (census)",
+   "frequency" : "rare",
+   "frequency_reason" : "an environment value cannot carry a NUL to another process; only a program that reads its own store back sees it (one test suite)",
+   "id" : "7405",
+   "mechanism" : "marker-hashes",
+   "mechanism_reason" : "%ENV stores go through a C string, which ends at the first NUL",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a value with a NUL stored in %ENV is cut at the NUL -- `$ENV{A} = \"a\\0b\"; length $ENV{A}` is 1, perl 3 (also `local $ENV{B}`)",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}

@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "FILED s555c (the CPAN-R3 census, 2026-12-24; Opus 5.6 agent, worktree agent-a563f481ce5202507) from THE ONE RUN of kind 3's second fresh draw (60d2956e8 = the code of MAIN-READY-166, generation v2-21900; baselines/cpanrc-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\n    # lib/Qq/pass.pm:   package Qq::pass; sub moo { \"moo $_[0]\" } 1;\n    use lib \"lib\"; use Test::More;\n    { package Qq; sub zz { 1 } }\n    BEGIN { my $f = \"Qq/pass.pm\"; require $f }\n    print Qq::pass->moo, \"\\n\";        # perl: moo Qq::pass     PCL: ok 1 / Can't locate object method \"moo\" via package \"main\"\n\nRight: without the `package Qq` block, with `package Qq::pass` in the file itself, and with a last segment that is a sub of main (`nope`).  Related: #6628 (the sub is one the package imported).\nFOUND IN: provide (its only file).\n",
+   "found_by" : "s555c (census)",
+   "frequency" : "rare",
+   "frequency_reason" : "a class whose last segment is a Test::More function, below a package of the same file; one test file",
+   "id" : "7415",
+   "mechanism" : "symbol-name-mapping",
+   "mechanism_reason" : "a qualified bareword invocant Pkg::NAME resolves to the TAP layer's inherited sub when the program has a package Pkg",
+   "status" : "pending",
+   "subject" : "LOUD (rare): `Foo::pass->method`, with a `package Foo` in the program, a class Foo::pass from a file and Test::More loaded, CALLS Test::More's pass -- an extra `ok N` row, then \"Can't locate object method via package main\"",
+   "triage" : "in",
+   "triage_reason" : "valid perl; loud, with a wrong TAP row"
+}

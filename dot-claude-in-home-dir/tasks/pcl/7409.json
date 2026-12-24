@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "FILED s555c (the CPAN-R3 census, 2026-12-24; Opus 5.6 agent, worktree agent-a563f481ce5202507) from THE ONE RUN of kind 3's second fresh draw (60d2956e8 = the code of MAIN-READY-166, generation v2-21900; baselines/cpanrc-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\n    my @r = ([1, 2]);\n    print $r[-1] > 1 ? \"gt\\n\" : \"le\\n\";                          # perl: gt    PCL: le\n    print $r[-1] + 0 > 1000 ? \"big\\n\" : \"small\\n\";               # perl: big   PCL: small\n\nIts second reference passes `> 1`.  `==` between references is right.  The counter itself is on purpose (%p-ref-address never reuses a number); only its START shows here.  FOUND IN: Surveyor-Benchmark-SchwartzianTransform-SortFilesBySize (glob.t).\n",
+   "found_by" : "s555c (census)",
+   "frequency" : "rare",
+   "frequency_reason" : "comparing a reference with a small number is a mistake in the program that perl happens to answer true (one test file)",
+   "id" : "7409",
+   "mechanism" : "numeric-model",
+   "mechanism_reason" : "a reference numifies to its counter, which starts at 1",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a reference used as a NUMBER is a small counter value -- the first one a program numifies is 1, so `$ref > 1` is false; perl's is an address, always large",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}

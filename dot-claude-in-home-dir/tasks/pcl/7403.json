@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "FILED s555c (the CPAN-R3 census, 2026-12-24; Opus 5.6 agent, worktree agent-a563f481ce5202507) from THE ONE RUN of kind 3's second fresh draw (60d2956e8 = the code of MAIN-READY-166, generation v2-21900; baselines/cpanrc-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\n    use v5.26; use feature 'signatures'; no warnings;\n    sub c1($s, $d=3) { my sub t { \"w$s$d\" } t() }        print c1(7), \"\\n\";   # perl: w73   PCL: w\n    sub c2($s, $d=3) { my $t = sub { \"x$s$d\" }; $t->() } print c2(7), \"\\n\";   # x73 in both\n    sub b3($s, $d)   { my sub t { \"v$s$d\" } t() }        print b3(7,8), \"\\n\"; # v78 in both\n\nThe same in a string eval.  A NEIGHBOUR seen beside it, not chased: two string evals that each define a sub with `my ($s) = @_; my sub t { \"t$s\" }` share the captured cell (b1(4), b2(5), b1(6) gives t4 t5 t5; perl t4 t5 t6); the same two subs in the file itself are right.\nFOUND IN: CodeGen-Cpppp (31-call-template.t; its other files have other causes).\n",
+   "found_by" : "s555c (census)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "signatures with defaults and lexical subs are ordinary modern perl; met in CodeGen-Cpppp",
+   "id" : "7403",
+   "mechanism" : "lexical-cell-identity",
+   "mechanism_reason" : "the capture of a parameter by a lexical sub is not made when the signature has a default",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: in a sub whose SIGNATURE has a DEFAULT, a `my sub` sees every parameter as undef -- `sub f($s, $d=3) { my sub t { \"w$s$d\" } t() }` gives \"w\", perl \"w73\"",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}

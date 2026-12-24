@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "FILED s555x (the CPAN-X2 census, 2026-12-24; Opus 5.6 agent, worktree agent-a05f234957902b942) from THE ONE RUN of kind 5's fresh draw (88b6cd6b1 = the code of MAIN-READY-166, generation v2-21900; baselines/cpanxb-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: loud, trappable (ordinary).  The two rows are SILENT rows: the test reads $@ and prints a SKIP plan with exit 0.\n\n    # lib/Owns.pm: package Owns; our @EXPORT = (\"subtest\"); use Exporter \"import\"; sub subtest { \"mine\" } 1;\n    # lib/Late.pm: package Late; use Test::More; 1;\n    use lib 'lib'; use Owns; my $m = \"Late\";\n    print eval \"use $m; 1\" ? \"ok\\n\" : \"E $@\"; print subtest(), \"\\n\";\n    # perl: ok / mine     PCL: E export pcl::pl-subtest causes name-conflicts in #<package \"MAIN\"> ...\n\n    use Test2::V0; print eval \"use Test::Builder; 1\" ? \"ok\\n\" : \"E $@\"; done_testing;    # the same, in package Test2::V0\n\nRIGHT ALREADY: a script's or a module's OWN `sub subtest` with a late Test::More (probed: three shapes).  So it is the name that arrives by an import (in main, or in Test2::V0 itself) before the TAP layer's export.  The text of $@ is also Lisp's, not perl's shape.\nSIBLING: #7050 (closed): the same conflict through `use-package` when a cached script loads; that fix does not cover the export door.\n\nFOUND IN: Font-PCF and Device-Chip-BME280, t/99pod.t of each.\n",
+   "found_by" : "s555x (census of CPAN-X2)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "the author-test idiom `use Test2::V0; eval \"use Test::Pod 1.00\"; plan skip_all => ... if $@;` -- any optional Test::More-based tester in a Test2::V0 file",
+   "id" : "7441",
+   "mechanism" : "tap-layer",
+   "mechanism_reason" : "the TAP layer exports its names into :pcl when it is loaded, and a package that already holds an own symbol of that name conflicts",
+   "priority" : "medium",
+   "status" : "pending",
+   "subject" : "LOUD (ordinary; the program sees it in $@): Test::More / Test::Builder loaded LATE (a string eval, a run-time require) into a program whose package IMPORTED a sub named `subtest` dies \"export pcl::pl-subtest causes name-conflicts\" -- with Test2::V0 every `eval \"use Test::Pod\"` fails and the test is skipped",
+   "triage" : "in",
+   "triage_reason" : "ordinary test files; the test is silently skipped"
+}

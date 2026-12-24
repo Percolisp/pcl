@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "FILED s555c (the CPAN-R3 census, 2026-12-24; Opus 5.6 agent, worktree agent-a563f481ce5202507) from THE ONE RUN of kind 3's second fresh draw (60d2956e8 = the code of MAIN-READY-166, generation v2-21900; baselines/cpanrc-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\n    use Test::More;\n    print eq_hash({ a => [1] }, { a => [1] }) ? 1 : 0, \"\\n\";     # perl: 1    PCL: 0\n    print eq_hash({ a => [] },  { a => [] })  ? 1 : 0, \"\\n\";     # perl: 1    PCL: 0\n\nRight: a flat hash whose value is the same code reference; eq_array([$f], [$f]).  FOUND IN: MPGA (02-flow.t).\n",
+   "found_by" : "s555c (census)",
+   "frequency" : "rare",
+   "frequency_reason" : "perl documents eq_hash as discouraged beside is_deeply; one test file",
+   "id" : "7408",
+   "mechanism" : "tap-layer",
+   "mechanism_reason" : "eq_hash / eq_array compare an element that is a reference by address, without the deep comparison",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): Test::More's eq_hash is not deep -- `eq_hash({ a => [1] }, { a => [1] })` is false, perl true",
+   "triage" : "in",
+   "triage_reason" : "valid perl; a false failure in a test"
+}

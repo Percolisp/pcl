@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "FILED s555x (the CPAN-X2 census, 2026-12-24; Opus 5.6 agent, worktree agent-a05f234957902b942) from THE ONE RUN of kind 5's fresh draw (88b6cd6b1 = the code of MAIN-READY-166, generation v2-21900; baselines/cpanxb-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: loud (rare), and not tidy: an unhandled Lisp error with a backtrace.\n\n    package H; sub each { \"mine @_\" } sub f { goto &each } package main; print H::f(1, 2), \"\\n\";   # perl: mine 1 2   PCL: invalid number of arguments: 2\n    # the same with keys, push and delete (delete: an unhandled type-error)\n    # RIGHT ALREADY in the same package: &each(@_), \\&each, H::each(1,2), H->each(1)\n\nFOUND IN: Rope (t/44-each.t, t/61-handles-hash-extended.t).\n",
+   "found_by" : "s555x (census of CPAN-X2)",
+   "frequency" : "rare",
+   "frequency_reason" : "a method named like a Perl builtin AND reached by `goto &NAME`; the class is Rope's hash handle",
+   "id" : "7443",
+   "mechanism" : "bareword-resolution",
+   "mechanism_reason" : "`goto &NAME` resolves a builtin's name to the runtime's function where `&NAME(...)`, `\\&NAME` and the method call find the user's sub",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "LOUD (rare; a raw Lisp backtrace): `goto &each` / `goto &keys` / `goto &push` in a package that defines its OWN sub of that name jumps to the runtime's builtin: \"invalid number of arguments\"",
+   "triage" : "in",
+   "triage_reason" : "core language, an untidy Lisp backtrace"
+}

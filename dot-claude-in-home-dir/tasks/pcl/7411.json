@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "FILED s555c (the CPAN-R3 census, 2026-12-24; Opus 5.6 agent, worktree agent-a563f481ce5202507) from THE ONE RUN of kind 3's second fresh draw (60d2956e8 = the code of MAIN-READY-166, generation v2-21900; baselines/cpanrc-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\n    BEGIN { require utf8; utf8->import }\n    print length(\"D\"), \"\\n\";      # with a Greek capital delta, U+0394, typed for the D:  perl: 1    PCL: 2\n\nA here-document the same.  `use utf8;` is right.  FOUND IN: Config-INI-Tiny (utf8.t).\n",
+   "found_by" : "s555c (census)",
+   "frequency" : "rare",
+   "frequency_reason" : "a program that also runs on a perl without the utf8 pragma; one test file",
+   "id" : "7411",
+   "mechanism" : "phase-model",
+   "mechanism_reason" : "only `use utf8` decodes the file; utf8->import run by a BEGIN block of the file itself is not read",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `BEGIN { require utf8; utf8->import }` in the file itself does not turn utf8 on -- a non-ASCII character typed in the file has length 2; the same call inside a MODULE's import is read (#6638)",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}
