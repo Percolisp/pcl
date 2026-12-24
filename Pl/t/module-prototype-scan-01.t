@@ -163,8 +163,8 @@ PL
 # #7422 (s555k): the same brace after an import the static reading knew nothing
 # of.  Row 1: the export list spelled without qw() (`our @EXPORT = 'one'`,
 # `('two', 'three')`).  Row 2: a sub no scan can see (a glob installed by a
-# computed name, exported by a hand-written import) -- the comma after the
-# brace settles it: an indirect-object block takes none.  A `(&@)` import and
+# computed name, exported by a hand-written import) -- with a comma after the
+# brace it is read as a sub with no prototype.  A `(&@)` import and
 # a print handle block stay blocks.  INVERSE: both rows fail on 0365bb714.
 {
     for my $m (['Str', q{our @EXPORT = 'one'; our @EXPORT_OK = ('blk'); push @EXPORT, 'blk';}, 'one'],

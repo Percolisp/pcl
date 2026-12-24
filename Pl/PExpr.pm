@@ -6386,10 +6386,12 @@ sub _bareword_callable_here {
 # as it is; so are the builtins and keywords (map grep sort do eval print …:
 # their own rules) and a method name after `->`.  #266's classifier answers
 # "known here"; the prototype record answers the rest.
-#   AFTER is the element behind the brace group.  A COMMA there settles a name
-# the classifier does not know (#7422): the indirect-object call takes its LIST
-# without one (`NAME {BLOCK} , ...` is a syntax error), so in a program perl
-# compiles NAME is a sub perl knew -- an import this static reading missed.
+#   AFTER is the element behind the brace group.  A COMMA there makes a name the
+# classifier does not know (#7422) an import this static reading missed: the
+# indirect-object call takes its LIST without a comma.  That sub is read as one
+# with no prototype, so the brace is a hash.  It is a DEFAULT, not a proof: an
+# import with an unseen `&' prototype and no list (`ok lives { ... }, 'n'`) looks
+# the same; it was misread before too, and the #2610 detector announces it.
 sub _brace_after_name_is_hash {
   my ($self, $tok, $prev, $after) = @_;
   my $name = $tok->content // '';

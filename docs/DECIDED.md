@@ -84,6 +84,11 @@ not-supported.md → only then probe.*
 - **The other platforms' File::Spec classes are perl's own files and LOAD** (Win32, Cygwin, OS2, Mac, Epoc, AmigaOS; VMS fails as under perl): no refusal is built, no not-supported entry -> `docs/shipped-modules.md`.
 - **`sockaddr_un` decides by CONTEXT, never by count** (one argument either way) (#7427) -> `lib/Socket.pm`.
 - **A socket address is packed for the SOCKET'S family by one function**, `%p-pack-sockaddr`; an unnamed local socket is the family alone (#7427 #7522) -> ir-spec "The socket numbers".
+## s555k (2026-12-25, Opus 5.6 agent) -- the four ordinary silent wrongs of the CPAN-D2 census (#7420 #7421 #7422 #7423), v2-22500
+- **"Is this variable a raw slot here?" has ONE resolver, `Parser2::raw_slot_fact`** (#7420): an embedded block (eval / do / map / grep / sort / anon sub) is analysed as its own region, so the question goes on to the ENCLOSING region's verdicts; a call that may write `$_[N]` is copied back from there too, and a captured accumulator is no `str-buffer` -> `docs/ir-spec.md`.
+- **An operator that hands its operand on unchanged is no string / number / bool use** (#7421): the left side of a LIST `x`, and the condition of an else-less `if` / `unless` that ends its block (its value is the block's value); a scalar `x` stays a string use -> `docs/ir-spec.md`.
+- **`NAME { ... }` after a known sub is the anonymous hash, and the decision stays in `_brace_after_name_is_hash`** (#7422): the import merge reads every literal spelling of `@EXPORT`, and an unknown name with a COMMA behind the brace is read as a sub without a prototype (a default: an unseen `&` prototype is misread as before, and the #2610 detector announces it); a known `&` prototype keeps the block.
+- **`NAME->m` calls the sub NAME of the package the SITE is compiled in, never another's import and never the run-time `*package*`** (#7423): the per-package record, else the load-time `p-class-invocant` answer -> `docs/ir-spec.md`.
 
 ## s555d (2026-12-25, Opus 5.6 agent) -- CPAN-D2, the fresh draw of kind 4: 55 of 93 distributions (59.1 %), files 233 of 364, on the code of MAIN-READY-166
 - **Kind 4's fixes CARRY**: 59.1 % on a first run against the worked sample's 59.6 % (its first run: 40.4 %); M 20 of 33, O 35 of 60; no fixed-key -> `docs/rosetta-plan.md` 10h.
