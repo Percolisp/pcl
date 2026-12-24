@@ -44181,7 +44181,23 @@ would consume, so it dies naming the stream (rule 12)."
 ;;; Measured (s538b, SBCL 2.6.0): one weak POINTER per object costs +115 ns a
 ;;; registration (GC +65); a slot in one weak VECTOR +28 ns.  A weak vector is
 ;;; a SIMPLE-VECTOR (svref) whose dead entries read NIL; SBCL >= 1.4.10.
-(sb-ext:defglobal *p-destroy-reg* (sb-ext:make-weak-vector 256))
+;; SBCL 2.6.11 moved MAKE-WEAK-VECTOR from SB-EXT to SB-INT (task #7305), so the
+;; name is never READ with a package prefix: it is looked up when called.  The
+;; registry is made once and grows by doubling, so the lookup costs nothing.
+;; EVAL-WHEN: DEFGLOBAL evaluates its value at compile time too.
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (defun %p-make-weak-vector (size)
+    "A weak simple-vector of SIZE slots, from whichever SBCL package exports
+   MAKE-WEAK-VECTOR: SB-EXT (to 2.6.10), else SB-INT (2.6.11 on)."
+    (dolist (package '("SB-EXT" "SB-INT")
+             (error "PCL: this SBCL (~A) exports MAKE-WEAK-VECTOR from neither SB-EXT nor SB-INT"
+                    (lisp-implementation-version)))
+      (multiple-value-bind (symbol status)
+          (find-symbol "MAKE-WEAK-VECTOR" package)
+        (when (and (eq status :external) (fboundp symbol))
+          (return (funcall symbol size)))))))
+
+(sb-ext:defglobal *p-destroy-reg* (%p-make-weak-vector 256))
 (sb-ext:defglobal *p-destroy-fill* 0)
 (declaim (type simple-vector *p-destroy-reg*) (type fixnum *p-destroy-fill*))
 
@@ -44206,7 +44222,7 @@ would consume, so it dies naming the stream (rule 12)."
     (fill reg nil :start j :end *p-destroy-fill*)
     (setf *p-destroy-fill* j)
     (when (> (* 2 j) (length reg))
-      (let ((new (sb-ext:make-weak-vector (* 2 (length reg)))))
+      (let ((new (%p-make-weak-vector (* 2 (length reg)))))
         (replace new reg :end2 j)
         (setf *p-destroy-reg* new)))))
 
