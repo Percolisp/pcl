@@ -65,7 +65,7 @@ the start: records tip `f922cae28`, code MAIN-READY-166 `91ea2e504`, generation 
 | s553r the round | `agent-ad9edf8c9ea52fc1a` (R = `~/pcl-agent-scratch/s553/round9`) | 7190-7229 | resumed 21:34 |
 | s554f #6903 | `agent-abc8f2c6095c2cdcf` | 7355-7369 | resumed 21:34; cost legs running since 21:35 |
 | s555i instruments | removed | 7380-7399 | MERGED `888f5b36f` (records; nothing moved) |
-| s555c CPAN-R3 | new | 7400-7419 | launched |
+| s555c CPAN-R3 | removed | 7400-7419 | MERGED `9a9b694f0` (94 of 128) |
 | s555d CPAN-D2 | new | 7420-7439 | launched |
 | s555x CPAN-X2 | removed | 7440-7459 | MERGED `b4a957582` (76 of 100; the wall 22 %) |
 
@@ -136,3 +136,20 @@ second half: at ROUND-READY.
 
 - **s555c `CPAN-R3: 94 of 128` (73.4 %)**, files 319 of 414, on -166: BETWEEN by the brief's table (74 % is 95 of
   128): about 70 % for an unread distribution of kind 3, twice measured (CPAN-R2's first run 70.1 %).
+
+## s555c MERGED (00:4x; fast-forward to `9a9b694f0`; tooling, baselines, records -- no code, no number)
+
+- **`CPAN-R3: 94 of 128` (73.4 %)**, files 319 of 414, on -166 (load 5): BETWEEN (62 .. 74): "about 70 %, twice
+  measured"; with CPAN-R2 183 of 255 = 71.8 %.  No `fixed-key`.  The 7 TIMEOUT files alone: 0 give perl's output.
+- By first cause (34 distributions): open 10, listed 11, new 13, harness 0.  No NEW cause breaks 2 distributions.
+- **FOUR NEW ORDINARY SILENT WRONGS, one distribution each: #7400** (`recv` doubles every octet above 0x7F),
+  **#7401** (`+(LIST) x N` repeats a string), **#7403** (a `my sub` in a sub whose signature has a default sees the
+  parameters undef), **#7404** (`File::Spec->rel2abs` does not clean the path).  Ordinary loud: #7407 #7412; ten rare.
+  **THE COUNT: 9 ordinary silent wrongs** (#6485 rows open; #6903 #7350 #7351 #7352 = s554f; these four) until
+  s554f and the round land.  THEY ARE THE FIRST FIX BATCH OF s556 (a review session launches none).
+- Its bars: final gate 383 files / 13,390 rows PASS (00:29:44) with the tool tests and two `verify`; its FIRST gate
+  failed on `signals-01.t` row 26 alone (#7355, the base's load race).
+- At the merge: `--done fresh-draw-cpanr --session s555 --commit 6a741a306`; calendar row `sample-cpanrc` added, the
+  `fresh-draw-cpanr` row now says B2b (digits e, f) is what is reserved; verdict-register strict PASS (86 rows).
+- OWED AT THE STATUS BUMP: `CPAN-R3 94 of 128 (73.4 %; files 319 of 414) (its SECOND FRESH DRAW; 9m)`, `cpanrc`
+  in the Quick Reference and REFERENCE, STATUS.md.
