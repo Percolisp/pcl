@@ -4540,14 +4540,15 @@ sub gen_methodcall_form {
           # `Types::Standard::ArrayRef`, #3397): perl's compile-time rule,
           # taken at the unit's load by p-class-invocant.  A SINGLE-segment
           # name asks the same of a sub of that name in the CURRENT package
-          # (#3369): this file's own `sub NAME` decides by position (above
-          # the site: a call; only below it: the class, as perl compiled it);
-          # with none, the load-time snapshot (a BEGIN-installed glob, an
+          # (#3369).  This file's own `sub NAME`, spelled either way (#7014),
+          # decides by position (above the site: a call; only below it: the
+          # class, as perl compiled it); with none, the load-time snapshot (a BEGIN-installed glob, an
           # import).  `NAME::->m` and `'NAME'->m` never reach here.
           my $env = $self->environment;
           my $pkg = $env->current_package // 'main';
           my $sub = $name =~ /::/ ? $name : "${pkg}::$name";
-          my $static = $name =~ /::/ ? undef : $env->declared_sub_at_site($name, $pkg);
+          my ($in, $last) = $sub =~ /\A(.+)::([^:]+)\z/;
+          my $static = defined $last ? $env->declared_sub_at_site($last, $in) : undef;
           if (defined $static && $static eq 'before') {
             my $f = $self->gen_node_form($kids->[0]);
             $f = $f->[1] while ref($f) eq 'ARRAY' && @$f == 2 && $CTX_WRAP{$f->[0]};

@@ -45,7 +45,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 71;
+plan tests => 73;
 
 sub run_cl {
     my ($code) = @_;
@@ -673,4 +673,27 @@ package YM; my $M = __PACKAGE__ . '::';
 my $i = \&greet;
 { no warnings; *{$M.greet} = sub { print "two @_ | "; goto &$i } }
 package main; YM::greet("a");
+PROG
+# Rows 72-73 (s553h): the invocant's class-or-call question is asked with the
+# QUALIFIED name split into package and sub, by position, as the single-segment
+# spelling always was (#7014; before it a qualified name went to the load-time
+# snapshot, which already holds the hoisted sub: "Foo-n").  #7000 (a sub named
+# like the class's LAST part) was right already since #6707: pinned.
+# Probed 5.40.3.
+test_cl('X::Late->m above a qualified sub X::Late is the class; below it, the call (#7014)',
+    <<'PROG', "XLate-n Foo-n XLate-n\n");
+use strict;
+print X::Late->n, " ";
+sub X::Late { "Foo" }
+print X::Late->n, " ", X::Late::->n, "\n";
+{ package X::Late; sub n { "XLate-n" } }
+{ package Foo; sub n { "Foo-n" } }
+PROG
+test_cl('A::B->m with a sub named like the last part of the class is the class (#7000)',
+    <<'PROG', "Pw::Un cls:Pw::Un 5\n");
+use strict;
+{ package Pw::Un; sub new { bless {}, shift } sub nm { "cls:$_[0]" } }
+print ref(Pw::Un->new), " ";
+sub Un { 5 }
+print Pw::Un->nm, " ", Un, "\n";
 PROG

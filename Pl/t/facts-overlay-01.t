@@ -37,7 +37,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 18;
+plan tests => 19;
 
 sub write_pl {
     my ($code) = @_;
@@ -257,3 +257,31 @@ BEGIN { use_ok('DirectiveConsts') }
 my @l = (TWO - 1, 7);
 is("@l", "1 7", 'TWO is a term');
 PL
+
+# 19. The SHIPPED overlay of Mojo::Util (#6849): `steady_time` is installed by
+# a call at load time, so only the overlay says it takes no argument.  The
+# module here is a stand-in that installs it the same way (Mojolicious is not
+# a dependency); without the overlay `steady_time + $after` is
+# `steady_time(+$after)`, the clock alone (100).
+{
+    my $dir = tempdir(CLEANUP => 1);
+    mkdir "$dir/Mojo" or die "mkdir: $!";
+    open my $m, '>', "$dir/Mojo/Util.pm" or die "Util.pm: $!";
+    print $m <<'PM';
+package Mojo::Util;
+use strict; use warnings;
+use Exporter 'import';
+our @EXPORT_OK = qw(steady_time b64_encode);
+sub install { my ($class, %patch) = @_; no strict 'refs'; *{"${class}::$_"} = $patch{$_} for keys %patch }
+install(__PACKAGE__, 'steady_time', $] > 5 ? sub () { 100 } : sub () { 200 });
+install(__PACKAGE__, 'b64_encode', sub ($;$) { "<" . join("|", @_) . ">" });
+1;
+PM
+    close $m;
+    both_agree("use lib '$dir';\n" . <<'PL', 'the shipped Mojo::Util overlay: steady_time takes no argument (#6849)');
+use Mojo::Util qw(steady_time b64_encode);
+my $after = 6; my %t = (time => steady_time + $after, left => 107 - steady_time);
+my @l = (steady_time, 1, b64_encode "ab", "");
+print "$t{time} $t{left} @l\n";
+PL
+}
