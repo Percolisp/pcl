@@ -104,6 +104,12 @@
 # s553h (2026-12-24, v2-21900; the ten files keyed #6849 re-run one-file confined): seven equal perl and left;
 # Fondation 06-controllers and error-pages re-keyed to #7267, Authorization to #7268.
 #
+# s554i (2026-12-24; THE WHOLE CPAN-D RUN, bounded, confined, --jobs 1, on a warmed cache, on 03a166c05 (MAIN-READY-163),
+# v2-21600, `CPAN-D: 56 of 94 distributions, files 259 of 372`; BEFORE 56 / 257; NEW 1, FIXED 2, MOVED 0).  NO ROW EDITED.
+# HealthCheck-Parallel: a TIMEOUT in the run, identical to perl alone twice: no row.  Mooish-Base base.t identical in the run
+# and alone twice, KEEPS its row (#6710, first run only).  String-Sections 01_parse_lines identical in the run and seven times
+# alone; KEEPS its row until the merge that moved it is known (-161 and -162: 4 of 4 warm; -160 not run again).
+#
 # area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause
 cpand/Algorithm-CheckDigits/t/plugina.t	DIFF	1	LOUD	#6628 -- the plug-in package imported the sub CheckDigits, and Algorithm::CheckDigits->plug_in compiles as that sub's call
 cpand/Algorithm-CheckDigits/t/pluginb.t	DIFF	1	NOT-SUPPORTED	NS:ns-indirect-object-scalar -- the module builds its plug-ins by new with a scalar class name
