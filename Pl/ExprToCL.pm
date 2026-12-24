@@ -3434,7 +3434,7 @@ sub gen_funcall_form {
           # 12's effect-only boundary; ir-spec 6.4).
           return ['p-goto-unlowered', cl_string_literal($label)]
             if $home && $home->{_goto_fwd} && $home->{_goto_fwd}{$label};
-          return ['go', ':' . cl_sym($label)];
+          return ['progn', ['p-signal-point'], ['go', ':' . cl_sym($label)]];
         }
       }
     }

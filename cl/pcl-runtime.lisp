@@ -4197,40 +4197,120 @@
                (or (eq ef :latin-1) (and (consp ef) (eq (car ef) :latin-1))))
              t))))
 
-;;; ── Signals HELD across a stream write (task #2375) ─────────────────────
-;;; A Perl %SIG handler runs from a Lisp signal handler or from the relay
-;;; thread's interrupt-thread — wherever SBCL allows interrupts, which includes
-;;; the middle of a write into an SBCL stream's buffer.  SBCL's flush is not
-;;; re-entrant: between write(2) returning and the buffer being reset, a
-;;; handler that prints to the same stream — or exits, which flushes it —
-;;; writes the flushed bytes AGAIN (measured s498c: `print "ready\n"`, then
-;;; TERM, printed "ready\nready\ncaught TERM\n" under load).  perl never runs a
-;;; handler inside an op.  So the stream operations of the print family HOLD a
-;;; signal that arrives meanwhile and deliver it the moment the operation is
-;;; over (docs/ir-spec.md §8 "The %SIG contract").  ONE exception keeps the
-;;; timeout idiom (`alarm` + `die` around a print into a stalled pipe) alive:
-;;; a write whose descriptor cannot take a byte is BLOCKED in the kernel, and
-;;; there the handler runs at once, as perl's does (%p-sig-write-blocked-p).
-(defvar *p-sig-hold-write* nil
-  "The stream the program's thread is writing into right now, or NIL.")
-
-(defvar *p-sig-pending* nil
-  "Signal numbers that arrived while HELD — by a write, or CHLD while PCL
-   waits for a child — newest first.  %p-sig-release delivers them.")
-
-(defvar *p-sig-any-handler* nil
+;;; ── SAFE POINTS and BLOCKING REGIONS: when a %SIG handler runs (#6903) ──
+;;; perl never runs a handler inside an op: the C handler marks the signal and
+;;; PERL_ASYNC_CHECK runs the Perl one between ops.  PCL does the same.  A
+;;; signal that arrives is put on **p-sig-pending** and **p-sig-poll** is set
+;;; (%p-sig-arrive); the handler runs at the next SAFE POINT -- the macro
+;;; %p-sig-poll, at the CLOSED set of places docs/ir-spec.md §8 "Safe points"
+;;; lists -- or at once inside a REGION, where the thread may wait for a long
+;;; time and no table or stream of PCL's is half changed:
+;;;   :restart  a wait perl RESTARTS after the handler (readline, waitpid,
+;;;             system, qx, a pipe close) and a regex match: the handler runs
+;;;             right there and the operation goes on;
+;;;   :eintr    a call perl lets fail with EINTR (sleep, select, accept,
+;;;             flock, ...): the call is LEFT, %p-blocking answers :eintr, and
+;;;             the handler runs at the safe point the region ends with;
+;;;   a STREAM  one operation on that stream's buffer (#2375): the signal
+;;;             waits, because SBCL's flush is not re-entrant -- unless the
+;;;             descriptor cannot take a byte: then the write is blocked in the
+;;;             kernel and the handler runs at once, which keeps the timeout
+;;;             idiom (`alarm' + `die' around a print into a stalled pipe).
+(declaim (type list **p-sig-pending**))
+(sb-ext:defglobal **p-sig-poll** nil
+  "True when a safe point has something to do: a signal is waiting whose
+   handler may run now.  Written by the program's thread only.")
+(sb-ext:defglobal **p-sig-pending** '()
+  "Signal numbers that arrived and whose handler has not run yet.")
+(sb-ext:defglobal **p-sig-any-handler** nil
   "True once any signal has had a Perl handler installed in this process;
-   until then no write pays for the hold.")
+   until then no region costs more than reading this.")
+
+(defvar *p-sig-region* nil
+  "The region the program's thread is in (see the header), or NIL.")
+
+(declaim (ftype function %p-sig-release %p-sig-ready-p)
+         (notinline %p-sig-release))
+
+(defmacro %p-sig-poll ()
+  "A SAFE POINT: run the handlers of the signals that wait.  One load, one
+   compare and one branch when none does."
+  '(when **p-sig-poll** (%p-sig-release)))
+
+(defmacro p-signal-point ()
+  "The safe point the COMPILER emits (before a `goto LABEL', whose `(go)' no
+   runtime macro sees): %p-sig-poll by its public name, docs/ir-spec.md §8
+   \"Safe points\".
+   Contract: ctx=insensitive coerce=none magic=none dies=handler dynamic=no phase=no host=none"
+  '(%p-sig-poll))
+
+(defun %p-sig-region-enter ()
+  "A region was entered (*p-sig-region* is bound): a signal that arrived
+   between the last safe point and here must not wait for the blocking call.
+   Inside :eintr the call is not even started (perl's own window there loses
+   the wakeup: the call then waits its full time)."
+  (when (and **p-sig-poll** (%p-sig-ready-p))
+    (if (eq *p-sig-region* :eintr)
+        (throw '%p-sig-eintr :eintr)
+        (loop while (and **p-sig-poll** (%p-sig-release))))))
+
+(defun %p-blocking-call (kind fn)
+  "%p-blocking's slow half: FN in a region of KIND, then a safe point."
+  (declare (function fn))
+  (multiple-value-prog1
+      (ecase kind
+        (:restart (let ((*p-sig-region* :restart))
+                    (%p-sig-region-enter)
+                    (funcall fn)))
+        (:eintr (catch '%p-sig-eintr
+                  (let ((*p-sig-region* :eintr))
+                    (%p-sig-region-enter)
+                    (funcall fn)))))
+    (%p-sig-poll)))
+
+(defmacro %p-blocking ((kind) &body body)
+  "BODY, a call that can wait for a long time, as a region of KIND (:restart
+   or :eintr, see the header).  BODY's values, or :EINTR when a Perl handler
+   ended an :eintr region: the caller then sets $! and answers perl's false.
+   BODY holds the wait and nothing that runs Perl code or stores a result."
+  (let ((fn (gensym "BODY")))
+    `(flet ((,fn () ,@body))
+       (declare (dynamic-extent #',fn))
+       (if **p-sig-any-handler**
+           (%p-blocking-call ,kind #',fn)
+           (,fn)))))
 
 (defmacro %p-with-signals-held ((stream) &body body)
-  "Run BODY — one operation on STREAM's buffer — with Perl signal handlers
-   held until it is over (see the header above)."
+  "Run BODY — one operation on STREAM's buffer — as a stream region (see the
+   header): a signal that arrives meanwhile waits for the safe point at its
+   end.  Inside another stream region this is BODY alone."
   (let ((s (gensym "STREAM")))
     `(let ((,s ,stream))
-       (if (or (not *p-sig-any-handler*) *p-sig-hold-write*)
+       (if (or (not **p-sig-any-handler**)
+               (typep *p-sig-region* '(and (not null) (not (member :restart :eintr)))))
            (progn ,@body)
-           (unwind-protect (let ((*p-sig-hold-write* ,s)) ,@body)
-             (when *p-sig-pending* (%p-sig-release)))))))
+           (multiple-value-prog1
+               (let ((*p-sig-region* ,s))
+                 (%p-sig-region-enter)
+                 ,@body)
+             (%p-sig-poll))))))
+
+(defmacro %p-child-host-error (failure &body body)
+  "Run BODY around a CHILD PROCESS or another host call.  A HOST error — the
+   child could not be started, the wait had no child to reap, a write failed —
+   evaluates FAILURE instead of dying (#1920: perl's system / qx / wait answer
+   -1 and set $!, never die).
+
+   A PERL DEATH RAISED WHILE THE CALL WAITS IS NOT A HOST FAILURE (#2062).
+   `local $SIG{ALRM} = sub { die }; alarm 3; system(...)` is the everyday
+   timeout idiom, and perl's die unwinds the caller's eval; a blanket
+   `(error () -1)` around the WAIT swallowed it, and the program read an
+   empty `$@` and carried on.  The one reading of `is this a perl die`
+   (%p-perl-die-p) decides, and the death is re-signalled."
+  (let ((c (gensym "COND")))
+    `(handler-case (progn ,@body)
+       (error (,c)
+         (if (%p-perl-die-p ,c) (error ,c) ,failure)))))
 
 (defun %p-out-string (s stream site)
   "Write string S to STREAM under perl's rule for characters a BYTE handle
@@ -4829,7 +4909,7 @@
   (when (and (plusp (hash-table-count *p-autoflush-handles*))
              (%p-autoflush-p stream))
     (%p-with-signals-held (stream)
-                          (ignore-errors (finish-output stream)))))
+                          (%p-child-host-error nil (finish-output stream)))))
 
 (defmacro %p-guarded-write (site &body body)
   "Run BODY — a write to a filehandle — and answer the way PERL answers a write
@@ -5109,13 +5189,13 @@
 (defmacro %p-with-chld-deferred (&body body)
   "Run BODY — PCL waiting for a child — with a Perl $SIG{CHLD} handler held
    back; a SIGCHLD that arrived meanwhile is delivered once BODY returns.
-   The held signal waits in *p-sig-pending*, the one list a held WRITE uses
-   too (%p-with-signals-held)."
+   Every other signal is delivered as anywhere else."
   (let ((outer (gensym "OUTER")))
     `(let ((,outer *p-chld-deferred*))
-       (multiple-value-prog1 (let ((*p-chld-deferred* t)) ,@body)
-         (when (and (not ,outer) *p-sig-pending*)
-           (%p-sig-release))))))
+       (multiple-value-prog1
+           (unwind-protect (let ((*p-chld-deferred* t)) ,@body)
+             (when (and (not ,outer) **p-sig-pending**) (setf **p-sig-poll** t)))
+         (%p-sig-poll)))))
 
 (defun get-input-record-separator ()
   "Get the current value of $/ (unboxed).
@@ -17615,10 +17695,13 @@ create the key on a read-only call, which perl does not.
    scope costs every call a special binding, and most subs never match.  The
    DEFAULT is the scope: a frame spelled without the flag -- the v1 seam, a
    hand-written form -- keeps it (rule 12 turned around: an unproven body
-   pays the cost, never the silent wrong)."
+   pays the cost, never the silent wrong).
+
+   SUB ENTRY IS A SAFE POINT (#6903): @_ is bound, the first statement has not
+   run -- the one place every named, anonymous and method call passes."
   (if (eq (first body) :no-match)
-      `(p-loc-save (%p-leavesub (catch :p-return ,@(rest body))))
-      `(p-loc-save (%p-match-scope (%p-leavesub (catch :p-return ,@body))))))
+      `(p-loc-save (%p-leavesub (catch :p-return (%p-sig-poll) ,@(rest body))))
+      `(p-loc-save (%p-match-scope (%p-leavesub (catch :p-return (%p-sig-poll) ,@body))))))
 
 (defun p-cloned-sub (f)
   "Return a code ref that CALLS F but is a DISTINCT OBJECT from every other
@@ -19828,6 +19911,7 @@ text — trappable by `eval`, like every other PCL die.
    Contract: ctx=insensitive coerce=none magic=none dies=yes dynamic=yes phase=no host=none"
   (unless (member kind '(:last :next :redo))
     (error "PCL: %p-dyn-loop-exit: unknown loop-control kind ~S" kind))
+  (when (eq kind :redo) (%p-sig-poll))
   (when (plusp *p-dyn-loop-frames*)
     (throw 'p-loop-dyn kind))
   (p-die (format nil "Can't \"~(~A~)\" outside a loop block" (symbol-name kind))))
@@ -19868,6 +19952,7 @@ the Kind-A `dyn-loop-exit` gate's OFF arm and the general form."
               ,@(let ((tf (funcall test-fn exit-block))) (when tf (list tf)))
               ,body-form
               ,@post-forms
+              (%p-sig-poll)
               (go :next)))
         (let ((resume (gensym "RESUME"))
               (val (gensym "VAL"))
@@ -19907,6 +19992,7 @@ the Kind-A `dyn-loop-exit` gate's OFF arm and the general form."
                                   ,body-form
                                   ,post-tag
                                   ,@post-forms
+                                  (%p-sig-poll)
                                   (go :next)))
                              nil)          ; a lexical `last` fell out of block nil
                            :%p-normal)))
@@ -20118,6 +20204,7 @@ last value, UNTIL-P keeping the raw (true) one (#4281)."
           ,g
           (progn ,@body)
           (setf ,c ,condition)
+          (%p-sig-poll)
           (,(if until-p 'unless 'when) (p-true-p ,c) (go ,g)))
        (%p-loop-value ,c))))
 
@@ -20871,7 +20958,8 @@ what changes is that the element is the raw counter rather than a fresh box."
   (let ((blk (gensym "GOTO-REGION")))
     `(block ,blk
        (loop
-        (setf ,flag (catch ,tag (return-from ,blk (progn ,@body))))))))
+        (setf ,flag (catch ,tag (return-from ,blk (progn ,@body))))
+        (%p-sig-poll)))))
 
 (defmacro p-goto-computed (expr)
   "Perl `goto EXPR` — the shape codegen emits when the operand is neither
@@ -20963,10 +21051,12 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
       `(go :next)))
 
 (defmacro p-redo (&optional label)
-  "Perl redo - optionally with label to redo specific loop"
-  (if label
-      `(throw ',(%pcl-loop-tag "REDO" label) nil)
-      `(go :redo)))
+  "Perl redo - optionally with label to redo specific loop.  A safe point: a
+`redo' never reaches the loop driver's."
+  `(progn (%p-sig-poll)
+          ,(if label
+               `(throw ',(%pcl-loop-tag "REDO" label) nil)
+               `(go :redo))))
 
 (defun p-continue ()
   "Perl continue (given/when) - fall through to next when clause"
@@ -22463,6 +22553,7 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
                                         until (eq form eof)
                                         do (setf r (eval form))
                                         finally (return r))))))))
+            (%p-sig-poll)
             (box-set $@ "")
             result)
         ;; a DYING eval leaves nothing (#6920): p-return-empty, as the block form
@@ -22531,6 +22622,7 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
       `(p-loc-save
         (handler-case
             (prog1 (%p-match-scope ,(if copy-out `(%p-leavesub ,run) run))
+              (%p-sig-poll)            ; pp_leavetry's PERL_ASYNC_CHECK
               (box-set $@ ""))
           (error (e)
             (box-set $@ (%p-caught-perl-value e))
@@ -30809,7 +30901,10 @@ would consume, so it dies naming the stream (rule 12)."
 
 (defun %p-sig-set (name value)
   "The STORE half of a %SIG signal slot: qualify a handler name, remember it,
-   and make the OS disposition match (task #2107, #1029)."
+   and make the OS disposition match (task #2107, #1029).  A safe point first
+   (perl's Perl_magic_setsig): a signal that came before the store runs the
+   handler that was in force."
+  (%p-sig-poll)
   (let ((v (%p-sig-qualify value)))
     (setf (gethash name *p-sig-stored*) v)
     (%p-sig-apply name)
@@ -30835,48 +30930,107 @@ would consume, so it dies naming the stream (rule 12)."
   "True when STREAM's descriptor cannot take a byte right now, i.e. a write
    into it is (or is about to be) BLOCKED in the kernel.  There a Perl handler
    must run at once, as perl's does: `alarm' + `die' is how a program leaves a
-   print into a stalled pipe or socket.  poll(2) with a zero timeout; the
-   struct is {int fd; short events; short revents} and POLLOUT is 4 on Linux,
-   macOS and the BSDs.  A stream with no descriptor never blocks."
+   print into a stalled pipe or socket.  A stream with no descriptor never
+   blocks."
   (let ((fd (%p-fd-of-stream stream)))
-    (and fd
-         (sb-alien:with-alien ((pfd (array (sb-alien:unsigned 32) 2)))
-           (let ((sap (sb-alien:alien-sap pfd)))
-             (setf (sb-sys:signed-sap-ref-32 sap 0) fd
-                   (sb-sys:sap-ref-16 sap 4) 4
-                   (sb-sys:sap-ref-16 sap 6) 0)
-             (zerop (sb-alien:alien-funcall
-                     (sb-alien:extern-alien "poll"
-                                            (function sb-alien:int
-                                                      sb-alien:system-area-pointer
-                                                      sb-alien:unsigned-long
-                                                      sb-alien:int))
-                     sap 1 0)))))))
+    (and fd (zerop (%p-fd-ready fd 4 0)))))
+
+(defun %p-fd-ready (fd events ms)
+  "poll(2) FD for EVENTS (POLLIN 1, POLLOUT 4 on Linux, macOS and the BSDs)
+   for MS milliseconds, -1 for no limit: poll's own answer (0 not ready, 1
+   ready or in error, -1 failed).  struct pollfd is {int fd; short events;
+   short revents}."
+  (sb-alien:with-alien ((pfd (array (sb-alien:unsigned 32) 2)))
+    (let ((sap (sb-alien:alien-sap pfd)))
+      (setf (sb-sys:signed-sap-ref-32 sap 0) fd
+            (sb-sys:sap-ref-16 sap 4) events
+            (sb-sys:sap-ref-16 sap 6) 0)
+      (sb-alien:alien-funcall
+       (sb-alien:extern-alien "poll"
+                              (function sb-alien:int
+                                        sb-alien:system-area-pointer
+                                        sb-alien:unsigned-long
+                                        sb-alien:int))
+       sap 1 ms))))
+
+(defvar *p-sig-running* '()
+  "The signal numbers whose Perl handler is on this stack: the same signal
+   waits until its handler is over, as under perl's sigprocmask (another one
+   nests, at the handler's own safe points).")
 
 (defun %p-sig-held-p (signo)
-  "True when SIGNO's Perl handler must wait: CHLD while PCL waits for its own
-   child (%p-with-chld-deferred), any signal while the program's thread is
-   inside a stream write that is not blocked (%p-with-signals-held)."
-  (or (and *p-chld-deferred* (eql signo sb-unix:sigchld))
-      (and *p-sig-hold-write*
-           (not (%p-sig-write-blocked-p *p-sig-hold-write*)))))
+  "True when SIGNO's Perl handler must wait although a safe point was reached:
+   its own handler is running, or it is CHLD while PCL waits for its own child
+   (%p-with-chld-deferred)."
+  (or (member signo *p-sig-running*)
+      (and *p-chld-deferred* (eql signo sb-unix:sigchld))))
+
+(defun %p-sig-ready-p ()
+  "True when a waiting signal's handler may run now."
+  (and (find-if-not #'%p-sig-held-p **p-sig-pending**) t))
+
+(defun %p-sig-take (above)
+  "Take the lowest waiting signal number over ABOVE that is not held, or NIL.
+   Interrupts are off: a signal arriving meanwhile lands on the list left."
+  (sb-sys:without-interrupts
+    (let ((best nil))
+      (dolist (s **p-sig-pending**)
+        (when (and (> s above) (or (null best) (< s best)) (not (%p-sig-held-p s)))
+          (setf best s)))
+      (when best
+        (setf **p-sig-pending** (remove best **p-sig-pending**)))
+      best)))
 
 (defun %p-sig-release ()
-  "Deliver the signals held so far, oldest first.  Each goes through
-   %p-sig-deliver again, so one that is STILL held (CHLD inside system while a
-   write ends) waits on.  The list is taken with interrupts off: a signal
-   arriving during the swap lands on the fresh list, not in a lost one."
-  (let ((held (sb-sys:without-interrupts
-                  (shiftf *p-sig-pending* nil))))
-    (dolist (s (reverse held))
-      (%p-sig-deliver s))))
+  "Run the handlers of the signals that wait, in SIGNAL-NUMBER order, each once
+   -- perl's Perl_despatch_signals: the poll flag is cleared FIRST, so a
+   handler that dies leaves the signals after it marked but not due; they run
+   when the next signal arrives (perl's own behaviour, probed 5.40.3).  T when
+   any handler ran."
+  (setf **p-sig-poll** nil)
+  (loop with ran = nil
+        for signo = (%p-sig-take 0) then (%p-sig-take signo)
+        while signo
+        do (when (%p-sig-run signo) (setf ran t))
+        finally (return ran)))
 
-(defun %p-sig-deliver (signo)
+(defun %p-sig-run (signo)
   "Run the Perl side of SIGNO: the handler $SIG{NAME} holds NOW, called with
-   the signal NAME as $_[0].  A handler that returns ends a running sleep
-   early (task #2002); one that dies unwinds from wherever the program was,
-   which is how the `alarm' timeout idiom leaves a blocking read.  A HELD
-   signal (%p-sig-held-p) waits in *p-sig-pending* for %p-sig-release.
+   the signal NAME as $_[0].  T when a handler ran.  One that dies unwinds from
+   the safe point or region it runs at, which is how the `alarm' timeout idiom
+   leaves a blocking read.  Around a handler that returns, $! and $@ are the
+   program's (perl's despatch saves errno, its sighandler ERRSV; #7350); no
+   region is open in it, so the signals of ITS body are its safe points'."
+  (let* ((name (%p-signal-name signo))
+         (value (if name (%p-sig-current-value name) *p-undef*)))
+    (ecase (%p-sig-kind value)
+      (:handler
+       (let ((fn (if (functionp value)
+                     value
+                     (%p-sig-named-sub (to-string value))))
+             (errno *p-stored-errno*)
+             (c-errno (sb-alien:get-errno))
+             (err (make-p-box "")))
+         (box-set err $@)
+         (when fn
+           (unwind-protect
+                (let ((*p-side-hold* (or *p-side-hold* (and *p-sig-region* t)))
+                      (*p-sig-region* nil)
+                      (*p-sig-running* (cons signo *p-sig-running*))
+                      ($@ err))
+                  (funcall fn (make-p-box name)))
+             ;; the same signal came again meanwhile: due now that it is over
+             (when (member signo **p-sig-pending**) (setf **p-sig-poll** t)))
+           (setf *p-stored-errno* errno
+                 (sb-alien:extern-alien "errno" sb-alien:int) c-errno)))
+       t)
+      (:ignore nil)
+      (:default (%p-sig-die-by-default signo)))))
+
+(defun %p-sig-arrive (signo)
+  "SIGNO has come (from the kernel, the relay thread, or `kill' to ourselves):
+   mark it, and run its handler at once only inside a region (the header at
+   *p-sig-region*).  Everywhere else the next safe point does.
 
    Perl handlers run in the PROGRAM's thread.  The kernel may hand a
    process-directed signal to any thread that does not block it — SBCL's
@@ -30889,29 +31043,26 @@ would consume, so it dies naming the stream (rule 12)."
     (when (and main
                (not (eq main sb-thread:*current-thread*))
                (sb-thread:thread-alive-p main))
-      (sb-thread:interrupt-thread main (lambda () (%p-sig-deliver signo)))
-      (return-from %p-sig-deliver nil)))
-  (if (%p-sig-held-p signo)
-      (pushnew signo *p-sig-pending*)
-      (let* ((name (%p-signal-name signo))
-             (value (if name (%p-sig-current-value name) *p-undef*)))
-        (ecase (%p-sig-kind value)
-          (:handler
-           (let ((fn (if (functionp value)
-                         value
-                         (%p-sig-named-sub (to-string value)))))
-             (when fn
-               (let ((*p-side-hold* t))
-                 (funcall fn (make-p-box name)))))
-           (when *p-sleep-wakeup*
-             (throw *p-sleep-wakeup* nil)))
-          (:ignore nil)
-          (:default (%p-sig-die-by-default signo))))))
+      (sb-thread:interrupt-thread main (lambda () (%p-sig-arrive signo)))
+      (return-from %p-sig-arrive nil)))
+  (sb-sys:without-interrupts
+    (pushnew signo **p-sig-pending**)
+    (setf **p-sig-poll** t))
+  (let ((region *p-sig-region*))
+    (when (and region (%p-sig-ready-p)
+               (or (member region '(:restart :eintr))
+                   (%p-sig-write-blocked-p region)))
+      (if (eq region :eintr)
+          (throw '%p-sig-eintr :eintr)
+          ;; interrupts on: another signal nests in the handler, as in perl
+          (sb-sys:with-interrupts
+            (loop while (and **p-sig-poll** (%p-sig-release)))))))
+  nil)
 
 (defun %p-sig-direct-handler (signo info context)
   "The Lisp handler installed for a signal SBCL defers (see the header)."
   (declare (ignore info context))
-  (%p-sig-deliver signo))
+  (%p-sig-arrive signo))
 
 ;;; ── $SIG{CHLD} = 'IGNORE': the program's fork children are reaped (#6310) ──
 ;;; perl gets SIG_IGN from the kernel: a child that exits is gone at once (no
@@ -31002,7 +31153,7 @@ would consume, so it dies naming the stream (rule 12)."
    the Perl handler — which therefore never steals a status PCL is waiting
    for."
   (sb-unix::sigchld-handler signo info context)
-  (%p-sig-deliver signo))
+  (%p-sig-arrive signo))
 
 ;;; ── Signal masks and the relay thread ───────────────────────────────────
 (defparameter *p-sig-mask-how*
@@ -31080,7 +31231,7 @@ would consume, so it dies naming the stream (rule 12)."
          (when (zerop rc)
            (let ((s sig))
              (ignore-errors
-               (sb-thread:interrupt-thread main (lambda () (%p-sig-deliver s)))))))))))
+               (sb-thread:interrupt-thread main (lambda () (%p-sig-arrive s)))))))))))
 
 (defun %p-sig-relay-stop ()
   "Stop the relay thread (a fork needs a single-threaded process).  It is
@@ -31151,7 +31302,7 @@ would consume, so it dies naming the stream (rule 12)."
   "Give an ordinary (not runtime-owned, not CHLD) signal the disposition KIND."
   (ecase kind
     (:handler
-     (setf *p-sig-any-handler* t)
+     (setf **p-sig-any-handler** t)
      (if (%p-sig-deferred-by-sbcl-p signo)
          (sb-sys:enable-interrupt signo #'%p-sig-direct-handler)
          (%p-sig-relay signo name)))
@@ -31178,7 +31329,7 @@ would consume, so it dies naming the stream (rule 12)."
          (sb-sys:enable-interrupt
           sb-unix:sigchld
           (ecase kind
-            (:handler (setf *p-sig-any-handler* t) #'%p-sig-chld-handler)
+            (:handler (setf **p-sig-any-handler** t) #'%p-sig-chld-handler)
             (:ignore #'%p-sig-chld-reaper)
             (:default #'sb-unix::sigchld-handler))))))
 
@@ -31294,8 +31445,10 @@ would consume, so it dies naming the stream (rule 12)."
         *p-sig-relayed* nil
         *p-sig-relay-thread* nil
         *p-sig-relay-stop* nil
-        *p-sig-pending* nil
-        *p-sig-any-handler* nil)
+        **p-sig-pending** '()
+        **p-sig-poll** nil
+        *p-sig-running* '()
+        **p-sig-any-handler** nil)
   (clrhash *p-sig-stored*)
   (setf *p-sig-runtime-owned* (%p-sig-boot-scan))
   (dolist (name '("INT" "TERM" "ALRM" "PIPE"))
@@ -31873,6 +32026,7 @@ would consume, so it dies naming the stream (rule 12)."
    the remaining UNITCHECK/CHECK blocks before the exit hooks run the ENDs
    — perl's phase semantics; INIT and main are skipped.  Once per program,
    so the flag check costs nothing."
+  (%p-sig-poll)
   (unless *p-compile-phase-done* (%p-drain-compile-blocks))
   (let ((n (if code (truncate (to-number code)) 0)))
     ;; Inside an END block this ends the BLOCK, not the process (task #738):
@@ -31893,22 +32047,6 @@ would consume, so it dies naming the stream (rule 12)."
   (setf *p-exit-status* n)
   (%p-set-status n)
   (sb-ext:exit :code n))
-
-(defmacro %p-child-host-error (failure &body body)
-  "Run BODY around a CHILD PROCESS.  A HOST error — the child could not be
-   started, or the wait had no child to reap — evaluates FAILURE instead of
-   dying (#1920: perl's system / qx / wait answer -1 and set $!, never die).
-
-   A PERL DEATH RAISED WHILE THE CHILD RUNS IS NOT A HOST FAILURE (#2062).
-   `local $SIG{ALRM} = sub { die }; alarm 3; system(...)` is the everyday
-   timeout idiom, and perl's die unwinds the caller's eval; a blanket
-   `(error () -1)` around the WAIT swallowed it, and the program read an
-   empty `$@` and carried on.  The one reading of `is this a perl die`
-   (%p-perl-die-p) decides, and the death is re-signalled."
-  (let ((c (gensym "COND")))
-    `(handler-case (progn ,@body)
-       (error (,c)
-         (if (%p-perl-die-p ,c) (error ,c) ,failure)))))
 
 (defun %p-shell-command-p (cmd)
   "Does perl hand the ONE-STRING command CMD to /bin/sh?  doio.c's do_exec3
@@ -32019,6 +32157,7 @@ would consume, so it dies naming the stream (rule 12)."
    aborted the whole top-level form (t/op/exec.t lost 16 rows to one
    `system { \"lskdfj\" } \"lskdfj\"`).  p-exec already had this handler;
    this is the same rule for its sibling."
+  (%p-sig-poll)
   (%p-flush-all-output)
   (multiple-value-bind (prog argv shell-cmd) (%p-command-words args)
     (if (not (or prog shell-cmd))
@@ -32039,6 +32178,7 @@ would consume, so it dies naming the stream (rule 12)."
    child.  (Caveat: PCL cannot fork+continue a program that has spawned CL
    threads — only the forking thread survives in the child — but ordinary
    single-threaded Perl fork/exec and fork/exit works.)"
+  (%p-sig-poll)                          ; a waiting signal is the PARENT's, once
   (%p-flush-all-output)                  ; perl flushes EVERY handle, not just the std three
   (handler-case
       (let ((pid (%p-fork-process)))     ; 0 in child, >0 in parent
@@ -32174,22 +32314,19 @@ would consume, so it dies naming the stream (rule 12)."
          (n 0))
     (loop for pt across targets do
           (let ((p (truncate (to-number (if (p-box-p pt) (unbox pt) pt)))))
-            (if (and (member sig *p-sig-relayed*) (eql p (sb-posix:getpid)))
-                ;; A RELAYED signal sent to this process itself (#2107): perl
-                ;; runs the handler before `kill' returns — as the kernel does
-                ;; for a directly handled one — so it is delivered here and now
-                ;; rather than round the relay thread, which would let the
-                ;; statements after the kill run first.
-                (progn (%p-sig-deliver sig) (incf n))
-                ;; A signal to THIS process runs its Perl handler before
-                ;; pthread_kill returns, i.e. INSIDE this form: a handler that
-                ;; DIES is the program's die, never kill's failure (#5380, s543l:
-                ;; `local $SIG{HUP} = sub { die }; kill HUP => $$` went on as if
-                ;; the handler had returned) -- the #2062 rule, re-signalled.
-                (handler-case (progn (%p-kill-one p sig) (incf n))
-                  (error (c)
-                    (when (%p-perl-die-p c) (error c))
-                    (%pcl-save-errno))))))
+            ;; A signal to THIS process has arrived when the call returns
+            ;; (pthread_kill to this thread; a RELAYED one is marked here
+            ;; instead of going round the relay thread, #2107).  Its handler
+            ;; runs at the safe point this function ends with -- outside the
+            ;; guard, so a handler that DIES is the program's die, never
+            ;; kill's failure (#5380).
+            (handler-case
+                (progn (if (and (member sig *p-sig-relayed*) (eql p (sb-posix:getpid)))
+                           (%p-sig-arrive sig)
+                           (%p-kill-one p sig))
+                       (incf n))
+              (error () (%pcl-save-errno)))))
+    (%p-sig-poll)
     n))
 
 (defun %p-kill-one (pid sig)
@@ -32232,6 +32369,7 @@ would consume, so it dies naming the stream (rule 12)."
    PERL_FLUSHALL_FOR_CHILD first, and BEFORE the child runs: the exec'd program
    writes to the same descriptors, so anything still in PCL's buffers would
    come out after its output instead of before it."
+  (%p-sig-poll)
   (multiple-value-bind (prog argv shell-cmd) (%p-command-words args)
     (when (not (or prog shell-cmd))
       (setf *p-stored-errno* 2) (return-from p-exec *p-undef*))  ; ENOENT
@@ -32297,6 +32435,7 @@ would consume, so it dies naming the stream (rule 12)."
    Uses latin-1 so binary output won't crash.
    PERL_FLUSHALL_FOR_CHILD first — my_popen runs it, and the child inherits
    STDERR, so a block-buffered handle must not hold text across the fork."
+  (%p-sig-poll)
   (%p-flush-all-output)
   ;; ONLY THE START is guarded (#2062): a perl death raised while the child
   ;; runs — a $SIG{ALRM} handler that dies during the read — must unwind the
@@ -36252,6 +36391,7 @@ would consume, so it dies naming the stream (rule 12)."
                  `(dotimes (i (length arr))
                     (let* ((item (,ref arr i))
                            (slot (if (p-box-p item) item (make-p-box item))))
+                      (%p-sig-poll)
                       (when (p-true-p (let ((*wantarray* nil)) (funcall fn slot)))
                         (vector-push slot result))))))
       (if (simple-vector-p arr) (walk svref) (walk aref)))
@@ -36276,7 +36416,8 @@ would consume, so it dies naming the stream (rule 12)."
          (result (make-array 0 :adjustable t :fill-pointer 0)))
     (loop for item across arr
           for slot = (if (p-box-p item) item (make-p-box item))  ; stable $_ box, [perl #78194]
-          do (let ((r (let ((*wantarray* t)) (funcall fn slot))))
+          do (%p-sig-poll)
+             (let ((r (let ((*wantarray* t)) (funcall fn slot))))
                (cond
                  ;; ONE COLLECTOR: every value the block returns is copied, on
                  ;; EVERY result arity (task #2005).  The multi-element arm used
@@ -36312,7 +36453,8 @@ would consume, so it dies naming the stream (rule 12)."
                              :adjustable t :fill-pointer 0)))
     (loop for item across arr
           for slot = (if (p-box-p item) item (make-p-box item))  ; stable $_ box, [perl #78194]
-          do (dolist (v (let ((*wantarray* t)) (funcall fn slot)))
+          do (%p-sig-poll)
+             (dolist (v (let ((*wantarray* t)) (funcall fn slot)))
                (if (or (and (vectorp v) (not (stringp v)))
                        (hash-table-p v) (%p-hash-marker-p v))
                    (let ((start (fill-pointer result)))
@@ -36677,6 +36819,7 @@ would consume, so it dies naming the stream (rule 12)."
                 ;; perl's merge sort, perl's comparisons (#5885).
                 (%p-sort-perl-order result
                                     (lambda (a b)
+                                      (%p-sig-poll)
                                       (%p-sort-cmp-sign
                                        (funcall fn
                                                 (if (p-box-p a) a (make-p-box a))
@@ -42417,7 +42560,8 @@ would consume, so it dies naming the stream (rule 12)."
 (defun %p-sig-local-restore (saved)
   "The caller's %SIG view and outer views back, then every signal whose
    stored value the scope changed stored back and its OS disposition
-   re-applied."
+   re-applied.  A safe point first, as in %p-sig-set."
+  (%p-sig-poll)
   (destructuring-bind (view stored outer) saved
     (setf %SIG view
           *p-sig-outer-views* outer)
@@ -49906,6 +50050,7 @@ would consume, so it dies naming the stream (rule 12)."
                      (%p-global-scan scanner minend-key str pos n minend)))
                (%p-global-scan scanner minend-key str pos n minend)))
        (when (null ms) (return))
+       (%p-sig-poll)
        (let ((r (if (stringp rep) rep (funcall rep str 0 n ms me rs re))))
          (when (< copied ms)
            (push (cons copied ms) pieces)
