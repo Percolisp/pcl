@@ -198,3 +198,21 @@ Started 2026-12-24 from `session-start.md` and `s553/resume-after-stop.md`.  Mai
 - NOT LAUNCHED: s554f (#6903; after s553i is on main: both are runtime batches), s553q (the tip bench + the hour's
   soak: needs the box's exclusive slot, after the round).
 - CI of the -163 push (`44c2bada4`): in progress when this was written -- READ IT BEFORE -164.
+
+## The round's board (interim) and #6711 RULED + s554v launched
+
+- CI GREEN on the -163 push (`44c2bada4`) and on the notes push (`34ac9e662`): -164 is not blocked by CI.
+- s553r's board, all seven chunks done, on -162 (rows not yet edited): **693 PASS / 182 PARTIAL / 30 FAIL / 62
+  SKIP; 94,304 ok / 1,181 not ok** (s551r on -144: 733 / 150 / 17 / 67; 113,199 / 1,181).  202 NEW rows: 192 =
+  IO-Compress (#6711, as predicted), nine timeouts and one heap exhaustion (being re-run alone); 41 FIXED
+  (Log4perl 25, Data-Dumper 10, Moo 6).  THE WHOLE LOSS OF PASSING ROWS IS #6711.
+- **#6711 RULED** (DECIDED s554, the task's note): the s551 ruling stays the default; a must-win shim whose
+  `$VERSION` fails a requirement takes the displaced `@INC` copy's version (read statically, failing arm only).
+  This is a fix batch started in a review session: my call, because it is a regression on main that costs 60 board
+  files, and the ruling was mine to correct.  **s554v LAUNCHED** (own worktree, IDs 7370-7379, v2-22100 reserved;
+  targeted bars on main, tip bars once after s553h's tip is announced -> the train's fourth member, -166).
+- s554i (instruments): 1-4 done, NOTHING MOVED (everyday 116 by the alone re-runs; closed-sets quick 2887 of
+  3192, NEW 0; no cluster newly flagged; `static-import-facts` at 29 of 30).  The stale `#6920` line of
+  `causes-list-items.tsv` is s553r's to take out (both told).
+- s553h: #7260 and #7265 are MEMBERS (fixed, with rows); told to rebase onto s553i's `67666158c` before its gate /
+  sweep / samples; asked for #7265's read-path cost + why not the writer, and #7260's breaking-case probes.
