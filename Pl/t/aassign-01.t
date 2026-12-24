@@ -25,7 +25,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 53;
+plan tests => 54;
 
 sub run_cl {
     my ($code) = @_;
@@ -698,3 +698,13 @@ test_cl('#7265: a never-assigned scalar stored in an array element is one undef 
        my ($p, $q, $s) = (1, $r->[0], 3); print defined $q ? 1 : 0, $s, "|", scalar(my @l = (ret($r), 5)), "|", exists $e[0] ? 1 : 0, exists $e[1] ? 1 : 0, "\n" }
      t();',
     "a=u,b=u\n1=u,2=3|1=u,2=3|1=u,2=3|1=u,2=3\n03|2|01\n");
+# The PRODUCERS of such an element, why the READ answers for them: a store by
+# list assignment, push, `$a[0] = $v`, splice, an alias; and a cell made by
+# `\$a[1]` alone, which no store ever wrote.  Expected = perl 5.40.3.
+test_cl('#7265: every way an element comes to hold no value reads as one undef element',
+    'sub b { my $v; if (@_ > 5) { $v = $_[0][1] } my %m; my $sh = sub { print join(",", map { "$_=" . ($m{$_} // "u") } sort keys %m), "\n" };
+       my @a = ($v); %m = (1, $a[0], 2, 3); $sh->(); my @p; push @p, $v; %m = (1, $p[0], 2, 3); $sh->();
+       my @e; $e[0] = $v; %m = (1, $e[0], 2, 3); $sh->(); my @s = (1); splice(@s, 0, 1, $v); %m = (1, $s[0], 2, 3); $sh->();
+       my @w = (8); $_ = $v for @w; %m = (1, $w[0], 2, 3); $sh->(); my @c; my $r = \$c[1]; %m = (1, $c[1], 2, 3); $sh->();
+       my %h = (k => 1); my $q = \$h{k}; $$q = $v; %m = (1, $h{k}, 2, 3); $sh->() } b();',
+    "1=u,2=3\n" x 7);
