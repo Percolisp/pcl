@@ -64,7 +64,7 @@ the start: records tip `f922cae28`, code MAIN-READY-166 `91ea2e504`, generation 
 |---|---|---|---|
 | s553r the round | `agent-ad9edf8c9ea52fc1a` (R = `~/pcl-agent-scratch/s553/round9`) | 7190-7229 | resumed 21:34 |
 | s554f #6903 | `agent-abc8f2c6095c2cdcf` | 7355-7369 | resumed 21:34; cost legs running since 21:35 |
-| s555i instruments | new | 7380-7399 | launched |
+| s555i instruments | removed | 7380-7399 | MERGED `888f5b36f` (records; nothing moved) |
 | s555c CPAN-R3 | new | 7400-7419 | launched |
 | s555d CPAN-D2 | new | 7420-7439 | launched |
 | s555x CPAN-X2 | new | 7440-7459 | launched |
@@ -72,3 +72,25 @@ the start: records tip `f922cae28`, code MAIN-READY-166 `91ea2e504`, generation 
 The reviewing session's own IDs: 7460-7479.  NOT LAUNCHED: **s553q** (tip bench + one-hour soak; IDs 7480-7489):
 after the round's samples and, if s554f reaches MERGE-READY in time, on the tip that holds it.  The task sweep's
 second half: at ROUND-READY.
+
+## s555i MERGED (records only, `888f5b36f`; 22:35) -- nothing moved
+
+- On -166: EVERYDAY 116 of 122 and ROSETTA 627 of 650, both RECORDED, buckets 0; closed sets `--quick` 2,890 of
+  3,192, NEW 0 (+3 against s554i = s553i's #7101 #7102, cause lines already edited); five clusters flagged, none new.
+- #7282 and #7283 confirmed by measurement (notes in the tasks): the fasl build of 2,000 `our` variables 0.57 s ->
+  3.1-4.2 s at `c7cae15d0`; 60 nested anonymous subs compile in a third of the time with `:frame` stripped.
+- `--done closed-sets-quick`, `mechanism-read` run (`--session s555 --commit 2a83b1f64`); calendar 16 due.
+- CI green on `37b951749` (the session-start push), read before this push.
+
+## s554f: MY REVIEW of the WIP commit `ad9448267` (sent 21:5x; six notes A-F) and THE COST TABLE (22:09)
+
+- Notes: A the #7352 class audited over all 32 region call sites; B `p-kill` keeps the perl-die re-signal; C
+  `*p-fd-timeouts*` per descriptor and keyed on the option; D `%pcl-region-scanner` without a heap closure + two
+  server-case rows with a handler installed; E the `:eintr` throw only for a `:handler` slot; F two sentences.
+- **The cost verdict is OUTSIDE the written bounds** (five legs: 2 4 6 of 21:42-22:02 and leg 0 re-run 22:02 after
+  s555x ran a tool-test bar beside the first one).  LS, eight layouts: empty loop +8.1, `while` +5.5, listcopy +6.3,
+  collatz +7.7, feread3 +9.8, splitcomma +5.2, boolif +4.5, sortstr +3.9, anoncall +3.2 (se 0.2-3).  The table's
+  `BAD-OUTPUT` marks are a false alarm of the bench script (stderr folded in).  The agent attributes the cost per poll
+  and measures the server case before its `COST:` report; THE DECISION IS MINE then.
+- Row 26 of `signals-01.t` (#7355): base alone 4 of 56 under load, its tree 0 of 56.  #7356 filed (rare: readline on
+  a socket with SO_RCVTIMEO never times out).
