@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-24",
+   "description" : "FOUND s554 (2026-12-24) by the parser review`s measuring agent (s554p; ~/pcl-agent-scratch/s554/parser-inv/REPORT.md section 3).\n\nLABEL: tooling (no behaviour).\n\nFIX: correct the two rows (the handler that does the work today, or `fixed_in` if the fix is on the PPI branch and the pass is deleted), and add ONE row to Pl/t/ppi-bugs-registry-01.t: every `fix.handler` of the registry names a sub that exists under Pl/ (grep the sub name).  A member for any batch that touches Pl/.",
+   "found_by" : "s554p (bar)",
+   "frequency" : "rare",
+   "frequency_reason" : "a registry row, no program observes it",
+   "id" : "7304",
+   "mechanism" : "tooling",
+   "mechanism_reason" : "the registry and its guard",
+   "status" : "pending",
+   "subject" : "TOOLING: two rows of the PPI-bug registry name a handler that no longer exists -- Pl/PPIBugs.pm row 48 (`_retag_list_slice_subscripts`, gone since s532e, now `_mark_list_slice_runs`) and row 59 (`_deref_inner_brace`, gone since s531e); the registry guard does not check that a `fix.handler` is a sub of the tree",
+   "triage" : "tooling",
+   "triage_reason" : "records only"
+}

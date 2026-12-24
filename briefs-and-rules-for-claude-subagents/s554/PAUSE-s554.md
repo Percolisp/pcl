@@ -117,3 +117,19 @@ Started 2026-12-24 from `session-start.md` and `s553/resume-after-stop.md`.  Mai
 - A TRAP I WALKED INTO AGAIN: one command started `cd <agent's worktree> && grep ...` at its top level and moved
   this session into s553g's worktree; noticed from the environment note, `cd /home/bernt/pcl` at once, nothing
   was written there.  Only `git -C`, absolute paths or a subshell.
+
+## The parser review's second look DONE (calendar `parser-review` dated s554 / `8499c9ba1`); the SBCL checks launched
+
+- s554p (read-only) reported `INVENTORY-READY`: `~/pcl-agent-scratch/s554/parser-inv/REPORT.md`.  My reading =
+  `docs/parser-review-s525.md` section 10 + DECIDED: what the program touched got better (scope walks 18 -> 12,
+  re-parsing passes 18 -> 11, repair subs 20 -> 9); the size did not notice (+15,700 lines a quarter, passes
+  69 -> 67, none of section 5's bars reached); NO new program -- its unfinished half is the design tasks #7073
+  #7300 #7302 after #7072; a declaration-dependent re-lex belongs in the class / extent function; `PPI::Node::find`
+  is 47 % of a transpile (the next speed round).  #7304 filed (two stale registry handlers).
+  REFERENCE.md's line for the doc is unchanged (a section was added, the description holds).
+- **The owner: go ahead with the SBCL report's checks, send nothing, a model trained for writing.**  **s554s
+  LAUNCHED** (Opus; brief `s554/s554s-prompt.md`; writes only under `~/pcl-agent-scratch/s554/sbcl/`): known
+  upstream?  the newest SBCL (built in scratch, never installed), every claim of the draft verified, the repro
+  shrunk, the final text + a cover note.  When it reports: I read it, copy it to `/home/bernt/mds/`, tell the owner.
+- s553g: tip `71f80d490` announced (gate + sweep green); conformance and sample legs running.
+- The calendar: 17 due, 2 soon.

@@ -689,3 +689,65 @@ binder), `docs/pexpr-term-parsing-review.md` (the operand grammar),
 review re-weighs), perl's `perly.y` lines 123-155 and 1095-1400, `toke.c`
 `yyl_leftcurly` / `yyl_slash` / `S_lop` / `S_intuit_more`, `pad.c`'s header
 comment and `pad_findlex`.
+
+## 10. The second look (s554, 2026-12-24): what 63 days did to the numbers
+
+The review calendar's row `parser-review` came due (26,690 changed lines against a threshold of 24,000).  The
+measuring half was a read-only agent (brief `briefs-and-rules-for-claude-subagents/s554/s554p-prompt.md`; its full
+report with every list, the counting scripts and the profile tables:
+`~/pcl-agent-scratch/s554/parser-inv/REPORT.md`); the reading below is the reviewing session's.  "Then" is
+`c3706d71`, "now" is MAIN-READY-162 `8499c9ba1`.  A number marked R was reproduced on the old tree by the
+counting rule used on the new one.
+
+| measure | then | now | section 5's bar |
+|---|---|---|---|
+| lines of `Pl/` without `Pl/t` (R) | 54,155 | 65,162: +15,724 per 90 days | -- |
+| `Parser2.pm` / `PExpr.pm` / `ExprToCL.pm` (R) | 15,728 / 7,790 / 6,704 | 18,506 / 8,332 / 7,995 | -- |
+| passes, source to lowering (R) | 69 | 67 (16 deleted, 14 added) | 30 or fewer |
+| passes that may re-serialize and re-parse (R) | 18 | 11 (two still up to 20 rounds) | 0 |
+| subs named `_repair_*` / `_fix_*` / `_merge_*` (R) | 20 / 8 / 6 | 9 / 5 / 3 | 1 repair pass |
+| PPI registry rows | 38 | 80: 78 fixed on the branch, 1 in 1.291, 1 open | -- |
+| scope-walk implementations (R) | 18 | 12 | 1 |
+| term-vs-operator predicates | 34 | not reproducible; one name list gives 37 -> 57 | -- |
+| `handle_subcalls` (R) | 1,811 lines | 1,700 | under 600 |
+| rename suffix families | 7 | 7, the same | -- |
+| v1 text-seam statements, `Math/BigInt/Calc.pm` (R) | 39 | 39 | 0 |
+| `PPI::Node::find`, share of that file's transpile | 45 % | 47 % (11,040 calls) | -- |
+| the rename passes' share | 28 % | 11 % | -- |
+
+**The reading.**
+
+1. **What the program touched got better.**  The scope question lost a third of its implementations and the
+   heaviest rename pass fell from a quarter of the transpile to under a tenth; seven re-parsing passes and eleven
+   repair subs are gone because PPI is fixed at its source; the statement classifier and the one class table
+   exist.  Step 0, 1a, 1b's table, 1c's ports 1-4 and 1d / C1 are DONE.
+2. **The size did not notice.**  The compiler grows by the same fifteen thousand lines a quarter as before the
+   program; every pass the program deleted was matched by a new one (16 out, 14 in -- line endings, `integer` /
+   `bytes` / strict-subs regions, three requalifiers, two renames); the word predicates grew although the class
+   table was built (the ENVIRONMENT kind -- "what is known of this name here" -- from 9 to 15); `handle_subcalls`
+   stands at 1,700 lines; the text seam is where it was.  None of section 5's bars is reached.
+3. **The standing rule held where it has a name and leaked where it has none.**  No new suffix family, no new
+   repair pass by name.  Found: two re-lexers of a PPI token inside PExpr's cleanup (`_split_negated_call_words`,
+   s536g; the cast arm of `_fix_ppi_negative_number_bug`, s543w), one scope walk in the checker
+   (`PPIExpect::_lexsub_in_scope`, emits no code), one index that replaced a walk per pair (`_post_decl_index`,
+   s552f).  RULED: the last two are not breaches.  The two re-lexers are a kind the rule did not name: a token PPI
+   reads correctly WITHOUT knowing a declaration and perl reads differently WITH it.  They are legitimate (PPI
+   cannot know) and they are exactly what the class / extent function exists for: **from now on a
+   declaration-dependent re-lex is written as a question to that function, not as a pass over the token list;
+   the two that exist move there in the batch that next touches them.**
+4. **The unfinished half of section 5 and the mechanism clusters are the same list** (`docs/task-mechanisms.md`,
+   the open tasks per piece): 1b's "`handle_subcalls` under 600" is `bareword-resolution` (31 open tasks; its
+   most-named functions are `_bareword_callable_here` and `handle_subcalls`; design task #7073) with
+   `operand-grammar` (27); 1c's rest and "names chosen at emission" is `lexical-cell-identity` (31; #7302);
+   1d / C3 "facts keyed by binding" is the record `static-import-facts` asks for (31; #7300).  So NO NEW PROGRAM
+   is written: the three design tasks are the program's remaining steps, each with a table as its proof, in the
+   order ruled in s553 -- place-lowering (#7072, the code generator's side) first, then #7073, #7300, #7302.
+   Each goes to the owner as a design before a batch.
+5. **Half of the transpile is still one function.**  `PPI::Node::find` took 45 % then and 47 % now; the rename
+   work that used to hide behind it is gone, so it is now the plain cost of asking the document the same
+   question eleven thousand times.  That is a speed batch, not a correctness one (one index per document,
+   rebuilt at a re-parse; #5661 and #6801 are faces of it), and it is the only route to section 5's time bar.
+   Not scheduled inside the subset freeze; named here so the next speed round starts from it.
+6. Housekeeping filed: rows 48 and 59 of `Pl/PPIBugs.pm` name handlers that no longer exist (#7304).
+
+**The bars stay as section 5 set them.**  The next look is due by the calendar's own count from `8499c9ba1`.
