@@ -21,7 +21,7 @@ package PCLNsIds;
 use strict;
 use warnings;
 use Exporter 'import';
-our @EXPORT_OK = qw(read_ids check_ids);
+our @EXPORT_OK = qw(read_ids check_ids read_examples);
 
 use PCLCauses ();   # $NS_ID_RX: the id's spelling is the grammar's
 
@@ -72,6 +72,42 @@ sub read_ids {
         push @problems, "$id: RETIRED -> $s, and $s is not an id" if defined $s && !$ids{$s};
     }
     return { ids => \%ids, order => \@order, problems => \@problems };
+}
+
+# read_examples($path) -> [ [ id, code ], ... ] in the file's order: the program
+# that shows an entry's difference, for a script to run (s555n, the audit of the
+# list).  A section's example is its `Example:` line -- one line, the code in
+# DOUBLE backquotes -- else its first ```perl block; a section with neither is
+# not in the answer.  An `Example:` line without the double backquotes dies: a
+# reader that skipped it would make the entry look as if it had no example.
+sub read_examples {
+    my ($path) = @_;
+    open my $fh, '<:raw', $path or die "cannot read $path: $!\n";
+    my ($id, $fence, @order, %line, %block) = (undef, undef);
+    while (my $l = <$fh>) {
+        if (defined $fence) {
+            if ($l =~ /^```/) { undef $fence }
+            elsif ($fence eq 'take') { $block{$id} .= $l }
+            next;
+        }
+        if ($l =~ /^```(\S*)/) {
+            $fence = $1 eq 'perl' && defined $id && !exists $block{$id} ? 'take' : 'skip';
+            $block{$id} = '' if $fence eq 'take';
+            next;
+        }
+        if ($l =~ /^<a id="([^"]*)"><\/a>/) { $id = $1; push @order, $id; next }
+        next if $l !~ /^Example: / || !defined $id;
+        $l =~ /^Example: `` ?(.+?) ?``(?!`)/
+            or die "$path line $.: an Example: line without its code in double backquotes\n";
+        $line{$id} //= "$1\n";
+    }
+    close $fh;
+    my @out;
+    for my $i (@order) {
+        my $code = $line{$i} // $block{$i};
+        push @out, [ $i, $code ] if defined $code;
+    }
+    return \@out;
 }
 
 # check_ids($path) -> list of problems (empty = clean).

@@ -17,6 +17,14 @@ not-supported.md → only then probe.*
 - **The descriptor `cpandb`**: B1's first 1,500 positions come from the CPAN-R2 journal, B1 is walked to 4,000; B2 (c-f) untouched; a dependency of CPAN-D or CPAN-X is refused as `seen-as-dep` -> 10h.
 - **The scalar-freeze passes lose two ordinary things**: a by-reference write in `eval { }` or a closure (#7420), a reference under `($r) x N` (#7421); `PCL_OPT=-raw-slot` gives perl's answer in both -> the tasks.
 
+## s555n (2026-12-25, Opus agent) -- the audit of the published list `not-supported.md`: 139 of 186 entries TRUE; docs, tasks and one tool only, no generation
+
+- **not-supported.md audited entry by entry, perl beside PCL**: TRUE 139, GONE 11, NARROWER 7, WIDER 13, not a program 16 -> `docs/not-supported-audit-s555.md` (the table; the proposed edits are NOT applied).
+- **An entry carries an `Example:` line** (one line, the code in DOUBLE backquotes, the first differing output line after it): 124 added, each run; `tools/ns-ids.pl --examples` prints them for the next audit -> the same doc, "How to run it again".
+- **`"$$$r"` inside a string prints the PID** (#7570, silent, ordinary); #305 fixed the code half only.
+- **The nine rare forms of `local` still differ as listed** -> the same doc.
+- Filed: #7570-#7580.
+
 ## s555x (2026-12-24, Opus agent) -- the fresh draw of kind 5, CPAN-X2: the wall measured twice, 76 of 100; tooling and records only, no generation
 
 - **The size of the XS wall STANDS**: the next 429 positions of the same list admit 23.3 % (first walk 21.1 %, its 95 % interval 17.7 to 25.0, fixed before the walk); both walks 200 of 903 = 22.1 % +- 1.4 -> `docs/rosetta-plan.md` 11g.

@@ -10,6 +10,13 @@ Append new entries at the top. One section per session.
 - **Two slips of box discipline**: a tool bar outside `heavy.sh` at 21:41 beside an s554f cost leg, and census probes beside the s553r bench leg from 00:44:46 to about 00:50.  Both were reported; those legs' timings are suspect.
 - The brief's sha for the first census holds no rows; the table is at `85bb51868`.
 
+## Session s555n (Opus 5.6 agent, 2026-12-25) -- the audit of docs/not-supported.md: every entry's example under perl and PCL; no compiler, runtime or shim file touched
+
+- **The count** (186 entries, main 0e9ad3048 = the code of MAIN-READY-166): TRUE 139, GONE 11 (five already said so), NARROWER 7, WIDER 13, UNCLEAR 0, not a program 16.  The table, the proposed texts and the 23 entries nothing cites: `docs/not-supported-audit-s555.md`.
+- **Eleven tasks**, #7570-#7580: one ordinary silent wrong (#7570, `"$$$r"` in a string reads `$$` as the PID; JE 0.066 writes it twice), four rare silent ones, six loud.  Four WIDER entries belong to open tasks (#381 #6979 #2374 #2109).
+- **In the tree**: `tools/ns-ids.pl --examples` with `tools/t/ns-ids.t`, and an `Example:` line under 124 entries.
+- **Traps.**  `tools/ns-ids.pl --list` gives the line of the ANCHOR, not of the heading: the first insertion put every example one entry too early, and only the count of `--examples` (131 for 141) showed it.  An example that writes a file in a BEGIN block must `close` it: PCL flushes an escaped handle late (ns-escaping-filehandle), and the program then fails for another reason than the one listed.  `use Test2::V0` cannot be probed cold in 120 s.
+
 ## Session s555c (Opus 5.6 agent, 2026-12-24) -- the second fresh draw of kind 3 (CPAN-R3): tooling, build, ONE run, census; no compiler or runtime file touched
 
 **Built.**  The descriptor `cpanrc` (`cpanrb`'s rule, order digits c-d, the CPAN-D and CPAN-X dependencies refused by name):

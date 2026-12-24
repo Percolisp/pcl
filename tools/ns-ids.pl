@@ -9,6 +9,8 @@
 #
 #   tools/ns-ids.pl --list    # id <TAB> level <TAB> line <TAB> status <TAB> heading
 #   tools/ns-ids.pl --check   # exit 1 and name every problem; silent + exit 0 when clean
+#   tools/ns-ids.pl --examples   # id <TAB> the entry's example program, for a script to run:
+#                             # one line each, a newline written \n and a backslash \\
 #   tools/ns-ids.pl --file F  # another copy of the document (a fixture, a worktree)
 #
 # A cause cites a section as `NS:<id>` (docs/failure-cause-classes.md, "The
@@ -19,13 +21,13 @@ use warnings;
 use FindBin;
 use lib "$FindBin::RealBin/lib";
 use PCLPaths ();
-use PCLNsIds qw(read_ids);
+use PCLNsIds qw(read_ids read_examples);
 use Getopt::Long;
 
-my ($LIST, $CHECK, $FILE);
-GetOptions('list' => \$LIST, 'check' => \$CHECK, 'file=s' => \$FILE)
-    && ($LIST || $CHECK)
-    or die "usage: $0 --list | --check [--file docs/not-supported.md]\n";
+my ($LIST, $CHECK, $EXAMPLES, $FILE);
+GetOptions('list' => \$LIST, 'check' => \$CHECK, 'examples' => \$EXAMPLES, 'file=s' => \$FILE)
+    && ($LIST || $CHECK || $EXAMPLES)
+    or die "usage: $0 --list | --check | --examples [--file docs/not-supported.md]\n";
 $FILE //= PCLPaths::root($FindBin::RealBin) . '/docs/not-supported.md';
 
 my $r = read_ids($FILE);
@@ -35,6 +37,14 @@ if ($LIST) {
         my $status = $s->{retired}
             ? 'RETIRED' . (defined $s->{successor} ? " -> $s->{successor}" : '') : 'live';
         print join("\t", $id, $s->{level}, $s->{line}, $status, $s->{heading}), "\n";
+    }
+}
+if ($EXAMPLES) {
+    for my $e (@{ read_examples($FILE) }) {
+        my ($id, $code) = @$e;
+        $code =~ s/\\/\\\\/g;
+        $code =~ s/\n/\\n/g;
+        print "$id\t$code\n";
     }
 }
 if ($CHECK) {

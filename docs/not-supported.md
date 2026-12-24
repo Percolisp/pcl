@@ -86,6 +86,8 @@ above 64k characters](#a-single-generated-top-level-form-above-64k-characters)
 [eval](#string-eval-ending-in-an-unconvertible-declaration) refusals (the unit
 is the eval, which is what perl's compile error covers too).
 
+Example: ``print "before\n"; { no warnings; eval { print 1 ~~ [1, 2], "\n"; 1 } or print "trapped: $@" } print "after\n";`` -- first differing line: perl `1`, PCL `trapped: PCL: smart match (~~) is not supported -- removed in perl 5.42, at x...`.
+
 <a id="ns-short-list"></a>
 ## The short list
 
@@ -324,6 +326,8 @@ of the .t file** until s337 (#150 part 2); the file is now byte-identical to
 read-only **scalar** has nowhere to carry the flag, and interning would need a
 global constant table besides.
 
+Example: ``print "same ref: ", (\!0 == \!0 ? "yes" : "no"), "\n"; print eval { for (!0) { $_ = 43 } 1 } ? "written\n" : "died: read-only\n"; print builtin::is_bool(!0) ? "bool\n" : "not bool\n";`` -- first differing line: perl `same ref: yes`, PCL `same ref: no`.
+
 ---
 
 <a id="ns-literal-writable-in-foreach"></a>
@@ -350,6 +354,8 @@ a literal argument of a user-sub call passed as a read-only box (a
 also perl's `sub { $_[0] .= "!" }->("a")` die — a call-convention change for
 every call with a literal argument, sized in #1391, not a Scalar::Util fix.
 
+Example: ``print eval { for my $x (sort "b", "a") { $x .= "!" } 1 } ? "written\n" : "died: $@";`` -- first differing line: perl `died: Modification of a read-only value attempted at x.pl line 1.`, PCL `written`.
+
 ---
 
 <a id="ns-raw-topic-for-range"></a>
@@ -374,6 +380,8 @@ method), `&name` / `&$code`, a readline (`<$fh>`, which assigns `$_` in a
 `while`), and the same inside an interpolated string (`"@{[ $o->m ]}"`) keep
 the boxed loop; a body with none of them keeps the raw one.
 
+Example: ``package O; use overload '""' => sub { $_ = 9; "o" }; package main; my $o = bless [], 'O'; for (1..3) { my $s = "$o"; print "<$_>" } print "\n"; print "[$_]" . "$o" . "($_)" for 1..2; print "\n";`` -- first differing line: perl `<9><9><9>`, PCL `<1><2><3>`.
+
 ---
 
 <a id="ns-weaken-no-free"></a>
@@ -392,6 +400,8 @@ refcount, so a weakened reference never turns undef — the GC frees the object
 when nothing at all reaches it.  A variable the compiler kept UNBOXED cannot
 carry the mark (weaken sees only the reference value, marks nothing, and
 isweak stays false).  Same family as *`DESTROY` called by garbage collector*.
+
+Example: ``use Scalar::Util 'weaken'; my $s = { a => 1 }; my $w = $s; weaken($w); undef $s; print defined $w ? "still there\n" : "freed\n";`` -- first differing line: perl `freed`, PCL `still there`.
 
 ---
 
@@ -421,6 +431,8 @@ zero real occurrences of.  `$1 =~ s///` and `$1 =~ tr///` are an OPEN BUG with
 an owner, not non-support: perl decides them at RUN time (a no-match `s///`,
 any `/r`, and a `tr` that cannot change its target are all fine) and PCL warns
 where it should croak — **task #911**.
+
+Example: ``"abc" =~ /(b)/; print eval { undef $1; 1 } ? "lived\n" : "died: $@";`` -- first differing line: perl `died: Modification of a read-only value attempted at x.pl line 1.`, PCL `lived`.
 
 ---
 
@@ -583,6 +595,8 @@ typeglob slots are the fiddly remainder.
 **Affected tests:** `perl-tests/caller.t` (needs `%::`), `perl-tests/undef.t`
 (stash-slot tricks), and any stash-walking module code.
 
+Example: ``package Foo; sub a1 { 1 } package main; print ref(\$Foo::{a1}), "\n";`` -- first differing line: perl `GLOB`, PCL `REF`.
+
 ---
 
 <a id="ns-caller-fidelity"></a>
@@ -657,6 +671,8 @@ baseline); t/op/caller.t and neighbours in the companion; the CPAN board's
 `Sub-Uplevel` files (frame hiding) and the Log-Log4perl layout rows (#5106:
 the anonymous-sub frames and the bitmask; the location itself is recorded).
 
+Example: ``sub up2 { (caller(2))[3] // 'none' } sub n2 { up2() } my $f = sub { my $r = n2(); $r }; print $f->(), "\n";`` -- first differing line: perl `main::__ANON__`, PCL `none`.
+
 ---
 
 <a id="ns-error-text"></a>
@@ -706,6 +722,8 @@ nothing else:
   `PCL_BACKTRACE=1`.
 - `pcl --check` (task #2194) follows the same split: it compares STDOUT and
   the exit status by class, and never the text on stderr.
+
+Example: ``eval "1 +* 2 )"; print $@;`` -- first differing line: perl `syntax error at (eval 1) line 1, near "* 2 )`, PCL `PCL: statement dropped at (eval) line 1: 1 +* 2 -- Handle single node of unkn...`.
 
 ---
 
@@ -915,6 +933,8 @@ diverge from Perl in several respects:
 `@chars` loop generating `start=N end=N` tests, the `pack('U',0)` utf8-NUL
 tests) are commented out.
 
+Example: ``print utf8::is_utf8("abc") ? 1 : 0, "\n";`` -- first differing line: perl `0`, PCL `1`.
+
 <a id="ns-use-bytes"></a>
 ### `use bytes` — byte view of upgraded strings
 
@@ -972,6 +992,8 @@ as UTF-8; otherwise the string IS its octets" — agrees with perl on every
 naturally-occurring string (thirteen shapes probed, plus a number and undef).
 The one divergence is the same missing flag this section is about: a string
 ARTIFICIALLY upgraded with `utf8::upgrade` (`"\xa3\xff"` → perl 4, PCL 2).
+
+Example: ``my $w = "\x{263a}x"; { use bytes; print ord($w), "\n" }`` -- first differing line: perl `226`, PCL `9786`.
 
 <a id="ns-above-10ffff"></a>
 ### Code points above U+10FFFF (perl's extended UTF-8)
@@ -1037,6 +1059,8 @@ populations (measured s422 over perl-tests/, perl's `t/`, `lib/**` and
 cpan-tests/modules — 1205 files): `t/re/pat.t` (8) and `t/uni/variables.t`
 (1, `"\x{11_1111}"`); `perl-tests/`, `lib/` and the CPAN dists have none.
 
+Example: ``no warnings; my $s = chr(0x110000); print ord(substr($s, 0, 1)), "\n";`` -- first differing line: perl `1114112`, PCL `65533`.
+
 <a id="ns-quote-delimiters"></a>
 ### A quote-like literal whose delimiters the compiler cannot read
 
@@ -1070,6 +1094,8 @@ Perl ≥ 5.35 as a `use VERSION` target enables warnings by default in that
 lexical scope (`op/ver.t` test 54).  PCL treats `use v5.x` purely as a
 version check.
 
+Example: ``use v5.36; local $SIG{__WARN__} = sub { print "W: $_[0]" }; my $u; my $s = "a" . $u; my $n = "3abc" + 4; print "$n\n";`` -- first differing line: perl `W: Use of uninitialized value $u in concatenation (.) or string at x.pl line 2.`, PCL `7`.
+
 <a id="ns-control-char-globs"></a>
 ### Control-character glob names ("Mordor" v-strings)
 
@@ -1077,6 +1103,8 @@ version check.
 name and reading through a v-string handle designator (`op/ver.t` test 52)
 exercises symbolic-glob machinery PCL does not model for non-identifier
 names.
+
+Example: ``BEGIN { open my $f, '>', 'cc.txt'; print $f "line one\n"; close $f } open FH, '<', 'cc.txt'; no strict 'refs'; *{"\3"} = *FH; my $l = readline(v3); print $l // "undef\n";`` -- first differing line: perl `line one`, PCL `undef`.
 
 ---
 
@@ -1118,6 +1146,8 @@ leaves the class and becomes an ordinary fix target.
 statuses DIFF-with-0-rows / XDIFF); the sweep's `lc.t` shortfall (85 of
 2,662 planned rows produced since s496a restored its three `\p{IsWord}` rows) is in this class too.  See task #1036 and
 `docs/plan-test-audit-s464.md` §2d.
+
+Example: ``print length(uc("\x{FB01}")), "\n";`` -- first differing line: perl `2`, PCL `1`.
 
 <a id="ns-unicode-properties"></a>
 ## Unicode properties PCL does not generate (s496a, task #2060)
@@ -1223,6 +1253,8 @@ list that names them loads, and each dies when called:
 `Unicode::Normalize::NAME is not supported by PCL`.  Code points above
 U+10FFFF cannot be represented (the host's `char-code-limit`).
 
+Example: ``use Unicode::Normalize 'checkNFC'; my $r = checkNFC("e\x{301}"); print defined $r ? "[$r]\n" : "MAYBE\n";`` -- first differing line: perl `MAYBE`, PCL `[]`.
+
 <a id="ns-sig-die-warn"></a>
 ## `$SIG{__DIE__}` and `$SIG{__WARN__}` handler invocation
 
@@ -1238,6 +1270,8 @@ expected", op/die.t 21-25) — task #2409.  Other rows that cite this section
 have their own causes and are to be re-cited: op/die_keeperr.t is `DESTROY`
 ("`(in cleanup)`" warnings), op/warn.t 24/26 is a TIED `$@`, op/die.t 7/8/10/12
 are the stub test.pl's unnumbered `isa_ok` (#1953).
+
+Example: ``$SIG{__DIE__} = sub { print "D: called\n" }; $SIG{__WARN__} = sub { print "W: $_[0]" }; eval { die "x\n" }; warn "w\n"; eval '1+;'; print "err\n" if $@; eval 'use strict; $undeclared = 1;'; print "err2\n" if $@;`` -- first differing line: perl `D: called`, PCL `err`.
 
 ---
 
@@ -1265,6 +1299,8 @@ the program's first statement (the family of #5891, a very large eval'd
 text).  Before the shim the pragma died at the `use` ("couldn't find
 diagnostic data": PCL's `%Config` has no `privlibexp`), so every program that
 said it stopped.
+
+Example: ``use diagnostics; my $u; my $x = "a$u"; print "$^W done\n"; warn "mine\n"; die "end\n";`` -- only STDERR differs.
 
 ---
 
@@ -1376,6 +1412,8 @@ enclosing top-level form, `docs/ir-spec.md` §9.3).
 `t/op/tie_fetch_count.t` register as expected divergences.  The `~~`
 operator is also excluded from `perl-tests/cmpchain.t` (the few tests that
 used it are commented out).
+
+Example: ``use feature 'switch'; no warnings; eval { given (2) { when (2) { print "two\n" } } 1 } or print "died: $@";`` -- first differing line: perl `two`, PCL `died: PCL: given/when (feature 'switch') is not supported -- removed in perl ...`.
 
 ---
 
@@ -1492,6 +1530,8 @@ called as `_strip_trailing_sep($dirname)` — so `dirname("/a/b/c")` answered
 around it.  **That shim is deleted**: core's File::Basename now runs correctly,
 guarded by `Pl/t/writes-args-01.t`.
 
+Example: ``my $c = sub { $_[0] .= "a"; $_[1] .= "b" }; my $t = ""; $c->($t, $t); print "$t\n";`` -- first differing line: perl `ab`, PCL `b`.
+
 ---
 
 <a id="ns-use-english"></a>
@@ -1537,6 +1577,8 @@ errno ACCESSOR (task #571); since task #561 it is a canonical magic box and a
 the value is perl's on POSIX, probed identical.  `$COMPILING` is an ordinary `\$^C` alias (also #571).
 `$PROGRAM_NAME` is `$0`, which PCL answers as `sbcl` rather than the script
 path; that is `$0`'s own bug, not English's.
+
+Example: ``use English; sub f { scalar @ARG } print f("A", "B"), "\n";`` -- first differing line: perl `2`, PCL `0`.
 
 ---
 
@@ -1593,6 +1635,8 @@ loops became honest failures when #872 stopped dropping the statement.
 The regex CONTROL VERBS `(*SKIP)` / `(*FAIL)` / `(*MARK:name)` are a DIFFERENT
 gap, with the opposite answer — see the next section.
 
+Example: ``our $foo; "abc" =~ /b(?{ $foo = "set" })c/ and print $foo // 'undef', "\n";`` -- first differing line: perl `set`, PCL `undef`.
+
 ---
 
 <a id="ns-regex-recursion"></a>
@@ -1608,6 +1652,8 @@ Measured: t/re/pat_advanced.t's top-level `(?1)` at line 1122 aborts the file,
 C_ok 1262 → 698 (the rows past it ran on the old no-match).  Owner #2382, which
 has the fix options (a bounded expansion that dies at its bound, a
 `:filter` sub-matcher, or the PCRE2 spike).
+
+Example: ``print eval { "((x))" =~ /^(\((?:x|(?1))\))$/ ? "m\n" : "no\n" } // "died: $@";`` -- first differing line: perl `m`, PCL `died: Character '1' may not follow '(?' in regex; marked by <-- HERE in m/^(\...`.
 
 ---
 
@@ -1652,6 +1698,8 @@ under `pl2cl --module`.
 
 **Affected tests:** `t/re/pat_advanced.t` lines 1235/1255/1267/1285 — census
 DROPS until #872, honest failures since.
+
+Example: ``print eval { "aaab" =~ /a+(*SKIP)b/ ? "m\n" : "no\n" } // "died: $@";`` -- first differing line: perl `m`, PCL `died: Quantifier '*' not allowed in regex; marked by <-- HERE in m/a+( <-- HE...`.
 
 ---
 
@@ -1717,6 +1765,8 @@ one fail is `$-`, which only changes once a real `write()` has run).
 `t/comp/parser.t`, `t/op/gv.t`, `t/uni/gv.t`, `t/op/closure.t`, `t/op/write.t`
 and `t/uni/write.t` carry the unstripped spellings and now refuse.
 
+Example: ``our ($n, $v) = ("ab", 3); eval "format STDOUT =\n@<<<< @>>>>\n\$n, \$v\n.\n1" or print "died: $@"; print eval { write; 1 } ? "written\n" : "died: $@";`` -- first differing line: perl `ab        3`, PCL `written`.
+
 ---
 
 <a id="ns-internals"></a>
@@ -1753,6 +1803,8 @@ PCL announces and does nothing.  (Growing correctly dies, as in perl.)
 registered).  `push.t`, `unshift.t`, `splice.t` and `sort.t`'s in-place-sort
 row now pass and are no longer in the skip registry.
 
+Example: ``my $x = 1; Internals::SvREADONLY($x, 1); print eval { $x = 2; 1 } ? "written\n" : "died\n";`` -- first differing line: perl `died`, PCL `written`.
+
 ---
 
 <a id="ns-local-elements-globs"></a>
@@ -1787,6 +1839,8 @@ row now pass and are no longer in the skip registry.
   target's LAST subscript (ir-spec §7.2 "A `local` element target is its LAST
   subscript").  The RT #130727 corner above is unchanged.
 
+Example: ``our @x; print eval { @{local $x[0][0]} = 1; 1 } ? "lived\n" : "died: $@";`` -- first differing line: perl `died: Can't use an undefined value as an ARRAY reference at x.pl line 1.`, PCL `lived`.
+
 ---
 
 <a id="ns-stash-alias-symbolic"></a>
@@ -1808,6 +1862,8 @@ together with the entry alias.  PCL announces `PCL: stash assignment: ... is
 not implemented -- ignored` at the assignment.  Rows: Scalar-List-Utils
 `t/exotic_names.t`, 388 (the sub names that are not legal identifiers; the 33
 legal ones pass).  Was task #3670.
+
+Example: ``no strict 'refs'; *pal:: = *{"aliased::PKG::"}; eval 'sub pal::sub { (caller(0))[3] }'; print eval { &{"pal::sub"}() } // "died: $@", "\n";`` -- first differing line: perl `aliased::PKG::sub`, PCL `pal::sub`.
 
 <a id="ns-typeglob-internals"></a>
 ## A symbol-table entry written by hand: a string as a prototype, a scalar reference as a constant sub, the "fake" glob
@@ -1833,6 +1889,8 @@ which stop in their proxy-constant block.  Was the larger part of task #1664;
 the rows of ELEVEN OTHER files that carry that number (88: a glob value in a
 slot met in passing, `constant::_CAN_PCS`, `my Dog $spot`) are read by cause
 in #5802's read of globs and filehandles, not listed here unread.
+
+Example: ``BEGIN { $::{oonk} = "pie" } no strict; print prototype(\&oonk) // 'undef', "\n";`` -- first differing line: perl `pie`, PCL `undef`.
 
 <a id="ns-glob-value-ops"></a>
 ## A typeglob VALUE called as code, and the value of a glob assignment (s547a, listed rare)
@@ -1863,6 +1921,8 @@ s550f checks `use Module VERSION` (#1689), List-Gen: its `sub VERSION { goto &{
 `use List::Gen 0`).  The lines above are the probe (perl 5.40.3 against
 MAIN-READY-136; the `&{*g}` / `goto` lines against s550f's tree, the same on
 its base).
+
+Example: ``no strict 'refs'; sub thing { $_[0] } my $n = "thing"; print *{"main::$n"}->(7), "\n";`` -- first differing line: perl `7`, PCL `*main::7`.
 
 <a id="ns-local-rare-forms"></a>
 ## `local`: the rare forms that differ, listed by example
@@ -1899,6 +1959,8 @@ $x = local $y = $y * 10`) is perl's since s552i (#5842, with #6706).
 
 Tasks (rare, open): #5381 #5763 #5382 #5702 #5251 #5765 #5764 #5766.
 
+Example: ``our $level = "outer"; { my @p = @{[ local $level = "inner" ]}; print "$level\n" }`` -- first differing line: perl `outer`, PCL `inner`.
+
 ---
 
 <a id="ns-sort-scalar-context"></a>
@@ -1916,6 +1978,8 @@ context (`(sort(keys %h) || 9)` is the sorted keys).
 not ask a `sort` for a scalar (`scalar(@sorted)` or `scalar(@list)` is how the
 count is spelled).  Met while closing #5757 (the left operand of `||` is ONE
 scalar -- for every other list builtin it now is); rare, listed (s546a).
+
+Example: ``my @a = (3,1,2); my $n = sort @a; print defined $n ? (ref $n || $n) : 'undef', "\n"; my %h=(b=>1,a=>1); my @r = (sort(keys %h) || 9); print "@r\n";`` -- first differing line: perl `undef`, PCL `ARRAY`.
 
 ---
 
@@ -1941,6 +2005,8 @@ have a value yet.  Hoisting such a form out of the sub's `let` would leave the
 name unbound (a load-time Lisp condition), so it keeps the old placement.
 Met while closing #6003 (s546a, the v1 seam); rare, listed.
 
+Example: ``use feature 'signatures'; no warnings; sub f ($x = 5) { my $lex = 3; use constant K => $lex; K } print f() // 'undef', "\n"; sub g ($x = 5) { my $lex = $x; BEGIN { print "begin [", $lex // 'undef', "]\n" } 1 } g(); g(6);`` -- first differing line: perl `begin [undef]`, PCL `3`.
+
 ---
 
 <a id="ns-empty-list-default-arg"></a>
@@ -1958,6 +2024,8 @@ spelling only arises from a generated or golfed program.  The builtin family
 and the `_` prototype slot share the one defaulting mechanism
 (`PExpr::add_implicit_default_param`), so they answer alike.  Met while
 closing #260 (s546a); rare, listed.
+
+Example: ``$_ = "abcd"; my $l = length(()); print $l // 'undef', "\n"; sub f(_) { defined $_[0] ? "[$_[0]]" : "undef" } print f(()), "\n"; print "[", uc(()), "]\n";`` -- first differing line: perl `undef`, PCL `4`.
 
 ---
 
@@ -1983,6 +2051,8 @@ comparison was one unchanged value against itself; making the write real made
 it an honest failure, in exchange for tests 104/105/110 (`compare $0 to
 UTF8-flagged` and friends), which now pass.  Net magic.t 150/39 → 152/37.
 
+Example: ``$0 = "renamed"; print "$0\n"; open my $f, '<', "/proc/$$/cmdline"; my $c = <$f>; print $c =~ /^renamed/ ? "os renamed\n" : "os not renamed\n";`` -- first differing line: perl `os renamed`, PCL `os not renamed`.
+
 ---
 
 <a id="ns-exec-argv0"></a>
@@ -2007,6 +2077,8 @@ would need a small C spawn helper; a program that depends on either is rare
 
 **Affected tests:** none known in the gate or the sweep; review probe
 `r501b-exec` rows for argv[0] (two rows).
+
+Example: ``$| = 1; print "$$ " ? "x\n" : ""; my $p = $$; open my $f, '>', 'pid'; print $f $p; close $f; exec { "sh" } "myname", "-c", 'echo $0; test "$(cat pid)" = "$$" && echo samepid || echo otherpid';`` -- first differing line: perl `myname`, PCL `sh`.
 
 ---
 
@@ -2035,6 +2107,8 @@ installed, where perl would answer -1.
 at all (perl refuses the open), so no perl program depends on either answer.
 Capturing STDOUT portably is done with a dup and a temp file, which PCL matches
 exactly — that is what `Pl/t/std-handle-open-01.t` rows 1 and 5 assert.
+
+Example: ``open(my $s, '>&', \*STDOUT); my $buf = ''; my $ok = open(STDOUT, '>', \$buf); print $s $ok ? "opened\n" : "failed: $!\n";`` -- first differing line: perl `failed: Bad file descriptor`, PCL `opened`.
 
 ---
 
@@ -2068,6 +2142,8 @@ where the pragma sits, as perl applies it.
 still decodes, and `no open ':utf8'` is a fatal *Attempt to call undefined
 unimport method* (probed 5.40.3).
 
+Example: ``our $l; BEGIN { $l = ':utf8'; open my $o, '>:raw', 'u.txt'; print $o "\xC3\xA9\n"; close $o } use open IN => $l; open my $f, '<', 'u.txt'; my $x = <$f>; chomp $x; print length($x), "\n";`` -- first differing line: perl `1`, PCL `2`.
+
 ---
 
 <a id="ns-use-list-barewords"></a>
@@ -2096,6 +2172,8 @@ compiles without `use strict`; found beside s552a's fix of the same order
 for the flag's answers).  Moving the static imports below the line is ONE
 switch (`use_reg_site` to `use_reg_site_below` at the `use` handlers) but
 changes the default emission (a generation bump), which s552a was not to do.
+
+Example: ``use POSIX floor, ceil; print floor(2.5), " ", ceil(2.5), "\n";`` -- first differing line: perl `2 3`, PCL nothing more (exit 255).
 
 <a id="ns-computed-constant-names"></a>
 ## A `use constant` whose NAMES are computed: the bareword in five positions (s548d, listed)
@@ -2144,6 +2222,8 @@ by the census rule (rare: the five positions beside a name built in `BEGIN`;
 the CPAN-R sample's one computed list, ZMQ-Constants, is the module that
 defines its constants, and its tests import them by name).  Probe: 21
 positions of `use constant \%c` (perl 5.40.3 against s548d): 16 agree.
+
+Example: ``my %c; BEGIN { %c = (KA => 6) } use constant \%c; print KA -1; print "\n";`` -- first differing line: perl `5`, PCL nothing more.
 
 <a id="ns-bareword-run-time-sub"></a>
 ## A no-strict bareword that names a sub only at RUN time, or one an import makes invisibly (s550a, listed)
@@ -2195,6 +2275,8 @@ Probes: `scratch` of s550a, `m2/k01.pl` and `m2/d02.pl`; s552c's
 unit's own run-time assignment keeps the string) and `p/m6/gate/r91b.pl`,
 `t1.pl` .. `t4.pl` (perl 5.40.3).
 
+Example: ``BEGIN { open my $f, '>', 'h.pl'; print $f "sub is_mini { 0 } 1;"; close $f } require "./h.pl"; print is_mini ? "true\n" : "false\n";`` -- first differing line: perl `true`, PCL `false`.
+
 <a id="ns-version-vstring-literal"></a>
 ## `version->new` of a v-string LITERAL keeps no original text (s550a, listed)
 
@@ -2210,6 +2292,8 @@ agree.
 **Rationale:** listed by the census rule (rare: a leading zero inside an
 unquoted v-string literal handed to `version`).  Probe: `scratch` of s550a,
 `m1/q1.pl`.
+
+Example: ``use version; print version->new(v1.02.3), " ", version->new(v1.02.3)->normal, " ", version->new("v1.02.3"), "\n";`` -- first differing line: perl `v1.02.3 v1.2.3 v1.02.3`, PCL `v1.2.3 v1.2.3 v1.02.3`.
 
 ---
 
@@ -2236,6 +2320,8 @@ The alternative -- the shim's subs compiled into the core -- costs every
 program's start-up for a difference no program on the samples observes.
 Probe: s552h `scratch/s552h/p/vinc.pl`; task #6485, #6840 (the rest of the
 start-up sub table).
+
+Example: ``print version->new("1.2") > version->new("1.1") ? "gt\n" : "le\n"; print exists $INC{"version.pm"} ? "inc set\n" : "inc unset\n"; for (qw(_VERSION boolean noop vcmp is_qv)) { print "$_ ", version->can($_) ? "can" : "cannot", "\n" }`` -- first differing line: perl `inc unset`, PCL `inc set`.
 
 ---
 
@@ -2286,6 +2372,8 @@ spelling that decides bytes-vs-characters (`:raw`, `:bytes`, `:utf8`,
   `perl-tests/`, `lib/` and the CPAN board, the only such name is `cp1047`
   (EBCDIC), in a file that skips on an ASCII platform.
 
+Example: ``open my $f, '>', 'c.txt'; binmode $f, ':crlf'; print $f "x\n"; close $f; print -s 'c.txt', "\n";`` -- first differing line: perl `3`, PCL `2`.
+
 ---
 
 <a id="ns-defer"></a>
@@ -2319,6 +2407,8 @@ code targets it yet.
 
 **Affected tests:** `t/op/defer.t` (13 statements) — registered as an expected
 divergence.
+
+Example: ``use feature 'defer'; no warnings; print "a\n"; eval { { defer { print "deferred\n" } print "body\n"; } 1 } or print "died: $@"; print "end\n";`` -- first differing line: perl `body`, PCL `died: PCL: defer blocks are not supported, at x.pl line 1`.
 
 ---
 
@@ -2362,6 +2452,8 @@ implemented (`p-crypt` → system `crypt(3)` in `libcrypt.so.1`), so it is no
 longer in this not-supported bucket.
 
 **Affected tests:** `perl-tests/chdir.t` (uses POSIX).
+
+Example: ``print eval { require Compress::Raw::Bzip2; 1 } ? "loaded\n" : "died: $@";`` -- first differing line: perl `loaded`, PCL `died: Can't locate Compress/Raw/Bzip2.pm in @INC (the module is XS and has no...`.
 
 ---
 
@@ -2506,6 +2598,8 @@ perl does)`, in every mode.
 guard (`Pl/t/detect-01.t`); an announcement is a stderr line, so no
 stdout-compared row moves.
 
+Example: ``BEGIN { no strict 'refs'; my $n = "do_it"; *{"main::$n"} = sub ($) { "one(@_)" } } my @r = (do_it 'a', 'b'); print "@r\n";`` -- first differing line: perl `one(a) b`, PCL `one(a b)`.
+
 <a id="ns-source-filters"></a>
 ## Source filters (`Filter::Util::Call`, `Filter::Simple`, `use Switch`, …)
 
@@ -2564,6 +2658,8 @@ already on file — revisit then, not before.
 (a perl-internals pad-name regression test that builds a filter inside
 `fresh_perl_is`; it is skipped territory anyway since `fresh_perl_*` spawns
 a separate perl binary).  No other test or in-scope module uses a filter.
+
+Example: ``print eval { require Filter::Util::Call; 1 } ? "loaded\n" : "died: $@";`` -- first differing line: perl `loaded`, PCL `died: Can't locate Filter/Util/Call.pm in @INC (the module is XS and has no P...`.
 
 ---
 
@@ -2703,6 +2799,8 @@ which is not worth the complexity.
 **Affected tests:** Various regex tests that use `/a` for strict ASCII
 matching.
 
+Example: ``print "\xE9" =~ /\w/ ? 1 : 0, "\n";`` -- first differing line: perl `0`, PCL `1`.
+
 ---
 
 <a id="ns-regex-n-modifier"></a>
@@ -2736,6 +2834,8 @@ the machinery.  Revisit if a real module is shown to depend on it.
 **Affected tests:** `t/re/reg_nocapture.t` (the `/n`, `(?n:)`, `(?-n:)` rows),
 parts of `t/re/rxcode.t`.
 
+Example: ``print "hello" =~ /(hi|hello)/n ? defined $1 ? "[$1]\n" : "undef\n" : "no\n";`` -- first differing line: perl `undef`, PCL `[hello]`.
+
 ---
 
 <a id="ns-reset"></a>
@@ -2756,6 +2856,8 @@ modern CPAN code.
 
 **Affected tests:** `perl-tests/reset.t` (most tests pass via other means;
 the `reset` / `?pat?` tests fail).
+
+Example: ``our $xa = 1; reset 'x'; print defined $xa ? "still set\n" : "cleared\n";`` -- first differing line: perl `cleared`, PCL `still set`.
 
 ---
 
@@ -2793,6 +2895,8 @@ the feature is on; perl reads it as a bareword there when it is off.  No real
 code relies on that.
 
 **Affected tests:** none known.
+
+Example: ``sub f { no strict; __SUB__ } my $r = eval { f() }; print ref $r || $r // "undef: $@", "\n";`` -- first differing line: perl `__SUB__`, PCL `CODE`.
 
 ---
 
@@ -2873,6 +2977,8 @@ whole-file refusal).  perl 5.40 itself
 deprecates the whole construct ("will become fatal in Perl 5.42"); PCL does
 not print that warning.  Owner of the residue: task #3320.
 
+Example: ``no warnings; my $n = 0; eval { goto W; while ($n < 1) { print "top\n"; W: print "in\n"; $n++ } 1 } or print "died: $@";`` -- first differing line: perl `in`, PCL `died: PCL: unsupported goto into a while loop at x.pl line 1.`.
+
 <a id="ns-goto-forward-unlowered"></a>
 ### A goto PCL cannot lower: announced, falls through (#2013, s550f)
 
@@ -2917,6 +3023,8 @@ seen so far is a bounded chain (usually depth 1: `unshift @_, …; goto \&impl`)
 which is fully supported; a true trampoline loop is not.
 
 **Affected tests:** `perl-tests/state.t` "computed goto" rows (70–73).
+
+Example: ``print "a\n"; goto M; { local $_ = 1; } our $o = 5; local $x = 3; print "skipped\n"; M: print "m\n"; my $c = 0; goto M2; B: print "b\n"; M2: print "m2\n"; goto B if !$c++; print "end\n";`` -- first differing line: perl `m`, PCL `skipped`.
 
 ---
 
@@ -3064,6 +3172,8 @@ name that is not a keyword.  `prototype("CORE::")` — the empty name — is
 **Affected tests:** none known (the commented-out `perl-tests/signatures.t:19`
 row, `is prototype(\&t000), "\$a"`, would now pass).
 
+Example: ``use Scalar::Util 'set_prototype'; sub sp { scalar @_ } BEGIN { set_prototype(\&sp, '$$') } my @l = (1, 2, 3); print sp(@l, 5), "\n";`` -- first differing line: perl `2`, PCL `4`.
+
 ---
 
 <a id="ns-signature-feature-off"></a>
@@ -3102,6 +3212,8 @@ an unread import, a head WITHOUT names (`()`, `($)`, `(@)`) stays a prototype,
 so its arity check is lost.
 
 Guards: `Pl\/t\/sig-vs-proto-01.t`, `Pl\/t\/transpile-test-07.t`.
+
+Example: ``no warnings; our $a = "outer"; sub f ($a) { $a } print &f("arg"), "\n"; print prototype(\&f) // 'undef', "\n";`` -- first differing line: perl `outer`, PCL `arg`.
 
 ---
 
@@ -3144,6 +3256,8 @@ benefit for running CPAN modules (which are valid Perl by definition).
 `perl-tests/signatures.t` tests for syntax errors when `use feature 'signatures'`
 is not in effect (commented out).
 
+Example: ``print eval('my $x = sub; 1') ? "accepted\n" : "rejected\n"; print eval('1 = 2; 1') ? "accepted\n" : "rejected\n"; print eval('local my $x; 1') ? "accepted\n" : "rejected\n";`` -- first differing line: perl `rejected`, PCL `accepted`.
+
 ---
 
 <a id="ns-pack-pointers"></a>
@@ -3173,6 +3287,8 @@ These errors match `qr/^Invalid type '\w'/`, so the `is_valid_error()` helper in
 
 **Affected tests:** `perl-tests/pack.t` — the `p`/`P` and `D` format tests are
 handled via `is_valid_error()` skip, so they count as passes once the error is thrown.
+
+Example: ``my $s = "abc"; print eval { length pack("p", $s) } // "died: $@", "\n";`` -- first differing line: perl `8`, PCL `died: Invalid type 'p' in pack`.
 
 ---
 
@@ -3242,6 +3358,8 @@ this entry's too (7 rows).
 runs at exit can produce its row after the plan's other rows, or after the harness has
 counted; a row asserted inside a `DESTROY` fired by a last-reference overwrite (ref.t lines
 310/313, postfixderef.t's four `*::DESTROY` subs) still runs at the wrong moment.
+
+Example: ``package O; sub new { bless {n=>$_[1]} } sub DESTROY { print "D$_[0]{n}\n" } package main; { my $x = O->new(1); } print "after block\n"; my $y = O->new(2); undef $y; print "after undef\n"; my $z = O->new(3); END { print "END\n" }`` -- first differing line: perl `D1`, PCL `after block`.
 
 ---
 
@@ -3394,6 +3512,8 @@ stays different from perl, measured s540c / s541:
 **Owner:** #2006 (the moment: refcount semantics are #2370's, parked);
 #5003 (read-write buffers); #5004 (fork after a dropped lock).
 
+Example: ``sub op { open my $h, '>', $_[0] or die; $h } { my $h = op("e.txt"); print $h "data\n" } print -s "e.txt", "\n";`` -- first differing line: perl `5`, PCL `0`.
+
 ---
 
 <a id="ns-dirhandle-snapshot"></a>
@@ -3420,6 +3540,8 @@ dropped STREAMS only.  The record gaining an fd is not enough, so it is left.
 
 **Owner:** #5123.
 
+Example: ``opendir my $d, '.'; print defined fileno $d ? "fd\n" : "undef\n";`` -- first differing line: perl `fd`, PCL `undef`.
+
 ---
 
 <a id="ns-utime-handle-path"></a>
@@ -3442,6 +3564,8 @@ fix is a foreign call (`futimens(fd, times)` on Linux and macOS 10.13+; the
 that ships only with the install matrix and a macOS leg.
 
 **Owner:** #3451.
+
+Example: ``open my $f, '>', 'ut1'; rename 'ut1', 'ut2'; print utime(1000, 1000, $f), "\n"; print +(stat 'ut2')[9] == 1000 ? "set\n" : "not set\n"; open my $g, '>', 'ut3'; print utime(1000, 1000, $g), " ", (stat 'ut3')[9], "\n";`` -- first differing line: perl `1`, PCL `0`.
 
 ---
 
@@ -3466,6 +3590,8 @@ object).  Making the lexical handle a shared glob is a REPRESENTATION change
 (every print would resolve through it) and is left for a ruling.
 
 **Owner:** #5121.
+
+Example: ``open my $fh, '<', '/dev/null'; my $c = $fh; close $fh; open $c, '<', '/dev/null'; print $c == $fh ? "same\n" : "new\n";`` -- first differing line: perl `same`, PCL `new`.
 
 ---
 
@@ -3534,6 +3660,8 @@ the fix requires a fundamentally different argument-passing model.
 - `perl-tests/aassign.t` — blocks at lines 124–175 and 284 use refaliasing
 - `perl-tests/each.t` — block at lines 319–320 uses refaliasing
 
+Example: ``no feature 'refaliasing'; my $y = 1; print eval('\my $w = \$y; 1') ? "accepted\n" : "rejected\n";`` -- first differing line: perl `rejected`, PCL `accepted`.
+
 <a id="ns-declared-refs"></a>
 ### Declared references (`use feature 'declared_refs'`) — IN since s545a (#332)
 
@@ -3559,6 +3687,8 @@ see the declared variable as they see any `my`.  LISTED, rare:
 - what perl refuses at compile time (`\(%h) = ...`, `\local(@a) = ...`): PCL
   refuses the first at transpile time and RUNS the second (it aliases the
   elements of `@a` itself, never a temporary).
+
+Example: ``use feature qw(refaliasing declared_refs state); no warnings; my $y = 5; eval { state \$s = \$y; print "$s\n"; 1 } or print "died: $@";`` -- first differing line: perl `5`, PCL `died: PCL: a declared reference after 'state' is not supported (write '\state...`.
 
 
 ---
@@ -3587,6 +3717,8 @@ is a member, so `grep -c 'Readouts of perl.s own internals'
 baselines/perl-suite-expected.tsv` IS the population (ruled s397,
 `docs/fable-answers-s396.md` §4).
 
+Example: ``use B; print eval { B::svref_2object(sub { 1 })->ROOT->name } // "died: $@", "\n";`` -- first differing line: perl `leavesub`, PCL `died: B::OP::name is not supported by PCL (PCL has no op tree; see docs/not-s...`.
+
 <a id="ns-re-optimization"></a>
 ### `re::optimization` — the regex engine's internal optimizer report
 
@@ -3603,6 +3735,8 @@ while implementing refaliasing: the file's ONLY blocker had been the
 `our \$TODO = \$::TODO` on line 46, and task #325 sized its 639 rows as
 reachable on that basis — with the declaration lowering fixed, the file
 transpiles and runs, and this is what it hits instead.
+
+Example: ``use re; print eval { my $o = re::optimization(qr/abc/); $o->{minlen} } // "died $@", "\n";`` -- first differing line: perl `3`, PCL `died Undefined subroutine &re::optimization called at x.pl line 1.`.
 
 <a id="ns-constant-folding-readout"></a>
 ### Constant-folding / inlinability and the `:method` attribute readout
@@ -3644,6 +3778,8 @@ Of the **62** diverging rows at the s399 reading:
 
 All-or-nothing (the `baselines/perl-suite-expected.tsv` header rule): those four
 kept the file UNEXPLAINED, because a registration would have silenced them.
+
+Example: ``use warnings; local $SIG{__WARN__} = sub { print "W: $_[0]" }; sub c1 () { 5 } eval 'no strict; *{"c1"} = sub () { 6 }; 1'; print "end\n";`` -- first differing line: perl `W: Constant subroutine main::c1 redefined at (eval 1) line 1.`, PCL `end`.
 
 ---
 
@@ -3829,6 +3965,8 @@ disagrees with its keys.
 an empty tied hash; one CPAN-R distribution, Hash-Type's `t/04_nested_each.t`,
 which prints it).  A class with `SCALAR` gets its method's answer.
 
+Example: ``package S; require Tie::Hash; our @ISA = 'Tie::StdHash'; sub SCALAR { 0 } package main; tie my %s, 'S'; $s{a} = 1; print %s ? "true\n" : "false\n"; print scalar(keys %s) ? "keys\n" : "none\n"; if (keys %s) { print "T\n" } else { print "F\n" }`` -- first differing line: perl `none`, PCL `keys`.
+
 <a id="ns-tied-inc"></a>
 ## A tied `@INC` (s551e, listed rare)
 
@@ -3844,6 +3982,8 @@ require TiMod;` searches the tied array's elements (FETCHSIZE / FETCH):
 **Rationale:** listed by the census rule (rare: nobody ties `@INC` outside
 perl's own t/op/inccode-tie.t, which reaches its first `require` only since
 s551e's #6306 and stops there after 1 of 89 rows).
+
+Example: ``use Tie::Array; BEGIN { mkdir 'ti'; open my $f, '>', 'ti/TiMod.pm'; print $f "package TiMod; 1;"; close $f } tie @INC, 'Tie::StdArray'; @INC = ('./ti'); print eval { require TiMod; "loaded" } // "died: $@", "\n";`` -- first differing line: perl `loaded`, PCL `died: Can't locate TiMod.pm in @INC (@INC contains: ) at x.pl line 1.`.
 
 <a id="ns-tie-filehandle"></a>
 ## `tie` on a filehandle  [IMPLEMENTED s514d (task #2590); what is left]
@@ -3886,6 +4026,8 @@ PCL: tie: an operand of type <type> (class T) — it is left untied
 been silent); s473h measured that `t/op/tiearray.t`'s 20 missing rows were
 this entry (#1429's `$NEGATIVE_INDICES`); s501 designed the aggregate half and
 s501t built it (tiearray.t 26/29 -> see the session log).
+
+Example: ``package T; sub TIEHANDLE { bless [] } sub DESTROY { print STDOUT "destroyed\n" } package main; tie *FH, 'T'; untie *FH; print "end\n";`` -- first differing line: perl `destroyed`, PCL `end`.
 
 <a id="ns-sparse-arrays"></a>
 ## Sparse arrays (holes), element aliasing, and SV identity
@@ -3952,6 +4094,8 @@ container's own element cells (tasks #817/#818 and
 IDENTITY half — `\$_[0] == \undef` (the shared read-only `&PL_sv_undef`) and
 hole-vs-real `exists` after a whole-array copy.
 
+Example: ``my @a; $a[3] = 1; my @b = @a; print exists $b[1] ? "vivified\n" : "hole\n";`` -- first differing line: perl `vivified`, PCL `hole`.
+
 ---
 
 <a id="ns-sort-ab-writes"></a>
@@ -3982,6 +4126,8 @@ this shape.  It was invisible when this entry was written because the row had
 been replaced by an inline `ok(1, "SKIP…")`; restored s464ay (task #965) and
 registered here as a skip.  No OTHER file in the five populations writes
 through a comparator operand.
+
+Example: ``my @l = (3,1,2); my @s = sort { $a += 10 if $a < 10; $b += 10 if $b < 10; $a <=> $b } @l; print "@s | @l\n"; my @z; $#z = -1; () = [sort { $a = 10; $b = 10; 0 } $#z, $#z]; print $#z, "\n";`` -- first differing line: perl `10`, PCL `-1`.
 
 ---
 
@@ -4020,6 +4166,8 @@ single-switch collapse takes (`my $q = 8; package Bar;`) answers the empty
 list instead ([ns-eval-tail-compile-time](#ns-eval-tail-compile-time)).
 Probe: s551e `p/m3b.pl`.
 
+Example: ``my $t = do { 42; package XT; }; print "$t\n";`` -- first differing line: perl `42`, PCL `XT`.
+
 ---
 
 <a id="ns-require-caller-package"></a>
@@ -4043,6 +4191,8 @@ its `package` statement; a package-less library file is required from
 `main` in the idiom).  Making it right means the caller's package in module
 mode's preamble AND in the module cache's key.  Found by s551e's probe of
 the `do FILE` route (#6306).
+
+Example: ``BEGIN { open my $f, '>', 'libx.pl'; print $f 'print __PACKAGE__, "\n"; sub libf { 1 } 1;'; close $f } package Foo; require "./libx.pl"; print defined &Foo::libf ? "in Foo\n" : "not in Foo\n"; do "./libx.pl";`` -- first differing line: perl `Foo`, PCL `main`.
 
 ---
 
@@ -4132,6 +4282,8 @@ emulated: DFS ordering, `set_mro` / `get_mro` (`get_mro` answers `c3`,
 > needed pieces per `docs/mro-plan.md` (DFS ordering, `set_mro`/`get_mro`,
 > …). The "brute force C3" stance holds only until a concrete case
 > proves it insufficient.
+
+Example: ``{ package A; package B; our @ISA = 'A'; package C; our @ISA = 'A'; package D; our @ISA = ('B', 'C') } require mro; print "@{mro::get_linear_isa('D')}\n";`` -- first differing line: perl `D B A C`, PCL `D B C A`.
 
 ---
 
@@ -4402,6 +4554,8 @@ bug, task #6200.
 constant string).  Were tasks #1040 (the literal face) and #3780 (the
 raw-value face).
 
+Example: ``printf "%vd\n", "12" & "10";`` -- first differing line: perl `49.48`, PCL `56`.
+
 ---
 
 <a id="ns-use-integer"></a>
@@ -4411,6 +4565,8 @@ raw-value face).
 boundary](#integers-are-unbounded-pcl-has-no-64-bit-boundary--by-design--user-2026-09-07-revisit-pointer-task-1513)** — this heading
 is kept so older citations resolve; `use integer` not wrapping is one face of
 that one mechanism, and the large-shift corners are the same C-ABI detail.
+
+Example: ``use integer; my $big = 9223372036854775807; print $big + 1, "\n";`` -- first differing line: perl `-9223372036854775808`, PCL `9223372036854775808`.
 
 ---
 
@@ -4423,6 +4579,8 @@ sub { 42 }; ... use integer; S->new + 1` is 42.  PCL's integer arithmetic
 numifies the operand instead and dies `Operation "0+": no method found,
 argument in overloaded package S` -- loudly, at the operation (the same
 before s550f).  Rare: found by a review probe, not by a program.
+
+Example: ``package S; use overload "+" => sub { 42 }; package main; my $o = bless {}, 'S'; { use integer; print eval { $o + 1 } // "died: $@", "\n" }`` -- first differing line: perl `42`, PCL `died: Operation "0+": no method found, argument in overloaded package S at x....`.
 
 ---
 
@@ -4528,6 +4686,8 @@ divergences in `baselines/perl-suite-expected.tsv`.  Revisit as a feature projec
 (parser desugaring + a `docs/class-feature-plan.md`) once the v2 endgame
 lands.
 
+Example: ``use v5.38; use feature 'class'; no warnings; print "start\n"; eval { class Foo { field $x :param = 5; method m { return $x } } 1 } or print "died: $@"; print eval { Foo->new(x => 3)->m } // "died: $@", "\n"; print "end\n";`` -- first differing line: perl `3`, PCL `died: PCL: feature 'class' is not supported, at x.pl line 1`.
+
 <a id="ns-nul-identifiers"></a>
 ## NUL bytes (and other control characters) in identifiers
 
@@ -4549,6 +4709,8 @@ nothing real ever uses.
 
 **Affected tests:** `perl-tests/lex.t` — the five `<sigil> <null> ident`
 rows (registered in `cl/skip-registry.lisp`).
+
+Example: ``no strict 'refs'; ${"a\0b"} = 3; print ${"a\0b"} // 'undef', "\n";`` -- first differing line: perl `3`, PCL `undef`.
 
 ---
 
@@ -4664,6 +4826,8 @@ whose handler is an ANONYMOUS sub (or computed) cannot be honoured: the
 handler is code that would have to run while PCL parses — the static-parse
 family of #2610 — and its literals stay plain numbers, silently.
 
+Example: ``use bigint; print ref(eval 'my $q = 5; $q') || 'plain', "\n";`` -- first differing line: perl `Math::BigInt`, PCL `plain`.
+
 <a id="ns-compile-hints"></a>
 ## Lexical compile-time hints (`$^H` / `%^H` scoping)
 
@@ -4705,6 +4869,8 @@ point scope-tracked hint snapshots in the transpiler (a per-scope constant
 alist captured at transpile time, restored via unwind-protect at runtime
 scope exit) is the design sketch.
 
+Example: ``{ BEGIN { $^H{myp} = 1 } } BEGIN { print $^H{myp} // 'undef', "\n" }`` -- first differing line: perl `undef`, PCL `1`.
+
 <a id="ns-scope-end-is-unit-end"></a>
 ## A scope-end hook runs when the FILE has compiled, not when its block has (`B::Hooks::EndOfScope`)
 
@@ -4740,6 +4906,8 @@ at the end of the eval's compile -- the eval's UNITCHECK blocks do not run
 either, #174).  `B::Hooks::EndOfScope::PP` / `::XS` are not provided (no
 code but their own tests names them).  Task #6685.
 
+Example: ``use B::Hooks::EndOfScope; { BEGIN { on_scope_end { print "inner block hook\n" } } BEGIN { print "b2\n" } } BEGIN { print "b3\n" } print "run\n";`` -- first differing line: perl `inner block hook`, PCL `b3`.
+
 <a id="ns-fieldhash-no-gc"></a>
 ## Field hashes keep their entries after the key object is gone (`Hash::Util::FieldHash`)
 
@@ -4771,6 +4939,8 @@ raw-numeric B-regime freeze, docs/raw-numeric-verdict.md) -- a hash tied by
 a called sub (`fieldhash my %h; my $k = []; $h{$k} = 1`) then stores under
 `ARRAY(0x..)`.  A key that is a sub's argument, or is used any other way
 (returned, a method called on it), is the reference.  Task #6687.
+
+Example: ``use Hash::Util::FieldHash qw(fieldhash id); fieldhash my %h; { my $o = {}; $h{$o} = 1 } print scalar(keys %h), "\n"; my $k = []; $h{$k} = 2; print exists $h{id($k)} ? "by id\n" : "no\n";`` -- first differing line: perl `0`, PCL `1`.
 
 <a id="ns-package-stash-pp"></a>
 ## `Package::Stash`: PCL's own pure-Perl backend, and the answers it cannot make exact (s552c, listed)
@@ -4830,6 +5000,8 @@ row, #6693, #6694, #6681); `get.t` 7 rows, then the IO-slot die (#6692 3,
 anonymous-stash die (#6681, #6684); `extension.t` 3 rows (#6683);
 `scalar-values.t` (B's SV classes, listed "B"); `stash-deletion.t` 1 row
 (deleting a child namespace, ns-live-stash-hashes).
+
+Example: ``BEGIN { $ENV{PACKAGE_STASH_IMPLEMENTATION} = 'PP' } use Package::Stash; our $zz; print Package::Stash->new('main')->has_symbol('$zz') ? "has\n" : "has not\n";`` -- first differing line: perl `has`, PCL `has not`.
 
 <a id="ns-ternary-array-lvalue"></a>
 ## A ternary of two ARRAYS as a list-assignment target is assigned as a scalar (s552c, listed)
@@ -4933,6 +5105,8 @@ checks a module's TRUE value, which the ordinary `1;` before the
 declarations already gives -- met in no sample).  Probes: s550e
 `m2/p06-mixed.pl` (perl 5.40.3).
 
+Example: ``my @l = eval "7; sub zz { 1 }"; print scalar(@l), "\n"; @l = eval "1; use strict;"; print scalar(@l), "\n";`` -- first differing line: perl `0`, PCL `1`.
+
 <a id="ns-form-above-64k"></a>
 ## A generated form too large to compile: a top-level form above 64k characters that cannot be split, a sub body above 600k
 
@@ -5002,6 +5176,8 @@ counting `local` / loops in the promotion criterion with a corpus that keeps
 its emission.
 
 **Owner:** tasks #230 / #242; #6154 (the s550c work and its measurements).
+
+Example: ``my $t = 'for my $f (' . join(',', map "sub { my \$x = shift; \$x = \$x * $_ + 1; \$x .= 'abc'; substr(\$x, 0, 3) . join(',', map { \$_ + $_ } 1..3) }", 1..300) . ') { $n++ } $n'; our $n = 0; print eval($t) // substr($@, 0, 90), "\n";`` -- first differing line: perl `300`, PCL `PCL: unsupported: a single generated top-level form of 134859 chars exceeds t...`.
 
 <a id="ns-our-alias-region"></a>
 ## An `our` alias whose requalified region contains a nested package statement or an inner-scope re-declaration
@@ -5144,6 +5320,8 @@ row counts above as its bar.  Nothing about the box model blocks it.
 
 **Owner:** task #322 (attribute protocol); the strip itself is #314 family F-A2.
 
+Example: ``sub MODIFY_SCALAR_ATTRIBUTES { print "MOD @_[2..$#_]\n"; () } my $x : Foo = 5; print "$x\n";`` -- first differing line: perl `MOD Foo`, PCL `5`.
+
 ---
 
 <a id="ns-regex-script-run"></a>
@@ -5172,6 +5350,8 @@ the CURRENT engine, not of PCL.
 
 **Owner:** tasks #71 / #196; registration mechanics, task #320.
 
+Example: ``print eval { "abc" =~ /(*sr:\w+)/ ? "m\n" : "no\n" } // "died: $@"; print eval { "a\x{430}b" =~ /^(*script_run:\w+)$/ ? "m\n" : "no\n" } // "died: $@"; print eval { "abc" =~ /(*asr:\w+)/ ? "m\n" : "no\n" } // "died: $@"; print "end\n";`` -- first differing line: perl `m`, PCL `died: Quantifier '*' not allowed in regex; marked by <-- HERE in m/( <-- HERE...`.
+
 ---
 
 <a id="ns-regex-extended-class"></a>
@@ -5198,6 +5378,8 @@ PCRE2 does NOT implement it, so task #71 does NOT retire this registration
 over character classes in the pattern translator.
 
 **Owner:** task #320 (registration); no implementation task filed.
+
+Example: ``print eval { "b" =~ /(?[ [a-z] - [aeiou] ])/ ? "m\n" : "no\n" } // "died: $@";`` -- first differing line: perl `m`, PCL `died: Character '[' may not follow '(?' in regex; marked by <-- HERE in m/(? ...`.
 
 ---
 
@@ -5420,6 +5602,8 @@ DSL; PPI does not round-trip several of its files).  The block-form
 `gen {...} LIST` that List::Gen::Lazy re-exports by a glob tag is a separate,
 ordinary cause (#2610).
 
+Example: ``no strict; *{"main::+"} = sub { $_[0] + $_[1] }; print eval { my $r = \&+; $r->(2, 3) } // "died: $@", "\n";`` -- first differing line: perl `5`, PCL `died: PCL: statement not supported at x.pl line 1: my $r = \&+; -- Got op '+'...`.
+
 <a id="ns-deep-recursion"></a>
 ## Deep recursion: about 15,000 nested calls (SBCL's binding stack; s551d, #1929 #2113 #2556)
 
@@ -5475,6 +5659,8 @@ walk, a recursive descent parser: tens to hundreds); Rosetta's
 companion); perl-tests `recurse.t` rows 27 28 (the same program in a child:
 its output and its status 1).  A file whose own recursion runs out is a CRASH
 in the sweep, as before (exit 1 with the TAP layer's "exited with 1").
+
+Example: ``no warnings; sub d { my $n = shift; return 0 if !$n; my $r = d($n - 1); $r + 1 } print d(14000), "\n"; END { print "END $?\n" } print eval { d(20000) } // "trapped", "\n"; print "after\n";`` -- first differing line: perl `20000`, PCL `END 1`.
 
 <a id="ns-tls-slots"></a>
 ## Too many package variables: SBCL's thread-local slots (s552e, #6704)
@@ -5568,6 +5754,8 @@ the same name itself and calls it at BEGIN time in between -- perl's own
 redefinition warning case.  `PCL_OPT=-insensitive-call` binds every site.
 
 **Affected tests:** none known.
+
+Example: ``BEGIN { package Foo; sub f { print defined wantarray ? "scalar\n" : "void\n"; 1 } $INC{'Foo.pm'} = 1; require Exporter; our @ISA = 'Exporter'; our @EXPORT_OK = 'f' } use Foo 'f'; no warnings; sub g { my $x = f(); return } BEGIN { g() } sub f { my $z = 1; return $z + 1 }`` -- first differing line: perl `scalar`, PCL `void`.
 
 <a id="ns-lexical-sub-indirect"></a>
 ## A lexical sub (`my sub NAME`) reached from a place that is not the token stream
@@ -5665,6 +5853,8 @@ visible row (op/glob.t 18, edited 14/4 → 13/5 in `baselines/perl-suite-run.tsv
 s438i) carries this entry as its cause.  It surfaced only when #450 made
 metacharacter-free patterns return themselves — the row had been passing on
 two undefs (runbook §4b).
+
+Example: ``for (1, 2) { open my $f, '>', "gg_$_.t" } my $c = <gg_1.*>; my $d = <gg_1.*>; print "$c $d\n";`` -- first differing line: perl `gg_1.t gg_1.t`, PCL `gg_1.t`.
 
 <a id="ns-symbolic-demote"></a>
 ## A SYMBOLIC spelling of a package variable does not demote an identity-promoted lexical (#470)
@@ -5773,6 +5963,8 @@ O_NONBLOCK)` sets the same flag.  What PCL does on such a descriptor:
 The probes (perl 5.40.3 vs PCL, s552d): `scratch/s552d/m5/b2.pl` (sysread:
 identical); `b3.pl` (readline), `b4.pl` (read) and `b5.pl` (a 200,000-byte
 syswrite to a non-blocking pipe) answer at once under perl and wait under PCL.
+
+Example: ``use IO::Handle; pipe(my $r, my $w); $r->blocking(0); if (!fork) { sleep 1; syswrite $w, "late\n"; exit 0 } my $l = <$r>; print defined $l ? "waited\n" : "at once\n"; wait;`` -- first differing line: perl `at once`, PCL `waited`.
 
 <a id="ns-loop-control-indirect"></a>
 ## An unlabelled `last`/`next`/`redo` through an indirect call, a string eval, or across compilation units
@@ -5910,6 +6102,8 @@ perl's own `t/lib/strict/refs` cases: 26 of 33 agree died/lived (13 before).
   missing hints model as the warnings (#221); comp/use.t's four remaining
   "ver decl enables vars/subs" rows are these.
 
+Example: ``use strict; my $s = "xx"; print eval { $s->{k} = 1; 1 } ? "lived\n" : "died: $@";`` -- first differing line: perl `died: Can't use string ("xx") as a HASH ref while "strict refs" in use at x.p...`, PCL `lived`.
+
 
 <a id="ns-undef-glob-slot"></a>
 ## `undef *GLOB` leaves an EMPTY aggregate slot where perl REMOVES it — a READ does not re-vivify it, and a write is noticed at the next read (#1117)
@@ -5980,6 +6174,8 @@ above. Nothing in the shipped shape blocks it: the table becomes dead code.
 `docs/ir-spec.md` §7.2 carries the normative statement; the guard rows are
 `Pl/t/glob-undef-01.t` 6–9 and 11 (`local`).
 
+Example: ``our @a = (9); undef *a; my @x = @a; print defined *a{ARRAY} ? "ref\n" : "undef\n";`` -- first differing line: perl `ref`, PCL `undef`.
+
 <a id="ns-digest-corners"></a>
 ## Digest::MD5 / Digest::SHA: the partial-byte and state-dump corners
 
@@ -6043,6 +6239,8 @@ restricted (locked) hash perl wrote is read as an ordinary hash.  A stream with 
 major version dies as perl does; a truncated stream thaws to `undef`, as perl
 does.
 
+Example: ``use Storable 'nfreeze'; my $u = "caf\xE9"; utf8::upgrade($u); print unpack("H*", nfreeze([$u])), "\n";`` -- first differing line: perl `050b02000000011705636166c3a9`, PCL `050b02000000010a04636166e9`.
+
 <a id="ns-hires-timers"></a>
 ## Time::HiRes: the signal-driven timers (`ualarm`, `setitimer`, `getitimer`)
 
@@ -6072,6 +6270,8 @@ are core's, so `utime 1000000000.5, 1000000000.25, $f; (stat $f)[9]` is
 `$Config{d_hires_stat}`-style fractional fields are not read).  File::Copy
 imports both; a copy that preserves times keeps the whole second.
 
+Example: ``use Time::HiRes; local $SIG{ALRM} = sub { print "alrm\n" }; eval { Time::HiRes::ualarm(1000); select undef, undef, undef, 0.1; 1 } or print "died: $@";`` -- first differing line: perl `alrm`, PCL `died: Undefined subroutine &Time::HiRes::ualarm called at x.pl line 1.`.
+
 <a id="ns-data-handle-no-file"></a>
 ## `DATA` where there is no source file: `-e`, a piped program, `do FILE`, an eval text (s543z)
 
@@ -6090,6 +6290,8 @@ memory: it is readable, and `tell` / `seek` count within the section.
 **Rationale:** the four are spellings no working program reads DATA through;
 the in-memory text is the safe answer for each.
 
+Example: ``eval "my \$l = <DATA>; print defined \$l ? \"got \$l\" : \"none\\n\";\n__END__\nsection\n";`` -- first differing line: perl `none`, PCL `got section`.
+
 <a id="ns-builtin-override"></a>
 ## Builtin override: only the COMPILE-TIME spellings perl can be shown
 
@@ -6105,6 +6307,8 @@ statement's own import list, which that spelling does not have, so the call
 stays the builtin (task #2053).  The `CORE::GLOBAL::` overrides of `require`,
 `do` and `readline` are separate emission sites and are not routed yet
 (task #2054).
+
+Example: ``BEGIN { *CORE::GLOBAL::sleep = sub { print "overridden\n"; 0 } } sleep(0); print eval('sleep(0); 1') ? "end\n" : "died: $@";`` -- first differing line: perl `overridden`, PCL `end`.
 
 <a id="ns-posix"></a>
 ## POSIX: the classes and the syscalls that need a real libc
@@ -6180,6 +6384,8 @@ Still implemented as before:
 `lib/POSIX.pm`'s errno, `O_*` and `F_*` numbers are Linux's, like
 `lib/Fcntl.pm`'s and `lib/Errno.pm`'s; that portability gap is unchanged here.
 
+Example: ``use POSIX (); print eval { ref POSIX::SigSet->new } // "died: $@", "\n";`` -- first differing line: perl `POSIX::SigSet`, PCL `died: Can't locate object method "new" via package "POSIX::SigSet" (perhaps y...`.
+
 <a id="ns-match-scope-residue"></a>
 ## The match variables' block scope: the residue (s550b, listed)
 
@@ -6222,6 +6428,8 @@ each time a matching block is entered, +1 % to +10 % on a loop that does little
 but match (a C-for body +5.5 %, a capturing if block in a read loop +4.1 %, a
 map element +10.2 %) -- the numbers are in the session log `## Session s550b`.
 
+Example: ``"ab" =~ /(b)/; { package P; "xy" =~ /(x)/ } print "$1\n";`` -- first differing line: perl `b`, PCL `x`.
+
 <a id="ns-undef-code-stub"></a>
 ## `\&$x` of an UNDEF `$x` makes no `&main::` stub (s550b, listed)
 
@@ -6232,6 +6440,8 @@ true (an interpreter artifact; `defined &$x` stays false).
 **PCL behaviour:** the reference is answered (s550b, #6302) but no stub is
 made, so the later `exists &$x` is false.  Rare: no program reads it on
 purpose.
+
+Example: ``my $x; my $r = \&$x; print ref $r, "\n"; print exists &$x ? "exists\n" : "no\n"; print defined &$x ? "def\n" : "undef\n";`` -- first differing line: perl `exists`, PCL `no`.
 
 <a id="ns-regex-escapes"></a>
 ## Regex escapes and constructs: what is passed through, translated, or refused (the audit table)
@@ -6345,6 +6555,8 @@ and the statement drops, announced ("Unknown charname"), trappable.  A literal
 `\N{}` of the file itself takes the file's options.  Seen in one CPAN-R
 distribution (Unicode-Char's AUTOLOAD builds the name and evals it).
 
+Example: ``use charnames (); print eval { charnames::viacode(0x263a) } // "died: $@", "\n";`` -- first differing line: perl `WHITE SMILING FACE`, PCL `died: PCL: charnames::viacode is not supported (the run-time charnames API; \...`.
+
 ---
 
 <a id="ns-builtins-ruled-out"></a>
@@ -6408,6 +6620,8 @@ compile time could write into; the package alias gives every program that
 uses the name where it imported it perl's answer.  The difference shows only
 in a program that calls the name OUTSIDE the importing block and expects the
 call to fail.
+
+Example: ``print eval('{ use builtin "true"; } my $r = true(); 1') ? "seen outside\n" : "died: $@";`` -- first differing line: perl `died: Undefined subroutine &main::true called at (eval 1) line 1.`, PCL `seen outside`.
 
 <a id="ns-command-line-switches"></a>
 ## Perl's command-line switches: what `pcl` does not do (s506f)
@@ -6524,6 +6738,8 @@ carries an attribute; for any other, `get` asks the CALLER's
 Attributes on a variable declaration are the older entry above
 ("Attributes on a variable declaration").  Owner: #3162.
 
+Example: ``use attributes; our $g = 1; sub lv : lvalue { $g } print eval('lv() = 5; 1') ? "assigned $g\n" : "died: $@";`` -- first differing line: perl `assigned 5`, PCL `died: PCL: Can't modify non-lvalue subroutine call in assignment at (eval 1) ...`.
+
 <a id="ns-hash-util"></a>
 ## Hash::Util: perl's hash internals (task #3163)
 
@@ -6537,6 +6753,8 @@ bucket rows measure exactly this and stay red (XDIFF class).  A restricted
 hash is a hidden tie (docs/shipped-modules.md), so a program that `tie`s or
 `untie`s a hash it also restricted sees the shim's class underneath.
 Owner: #3163.
+
+Example: ``use Hash::Util 'hash_value'; print hash_value("a") ? "a value\n" : "0\n";`` -- first differing line: perl `a value`, PCL `0`.
 
 <a id="ns-zlib"></a>
 ## Compress::Raw::Zlib (zlib) -- libz via sb-alien, TEMPORARY (task #3161)
@@ -6567,6 +6785,8 @@ What is NOT covered:
   a stream ABANDONED mid-way -- an inflate that never reaches the end of its
   data, a deflate never flushed with Z_FINISH -- keeps its z_stream until the
   process exits.
+
+Example: ``use Compress::Raw::Zlib; print eval { my ($s, $e) = Compress::Raw::Zlib::InflateScan->new; ref $s } // "died: $@", "\n";`` -- first differing line: perl `Compress::Raw::Zlib::inflateScanStream`, PCL `died: Compress::Raw::Zlib::InflateScan is not implemented in PCL (task #3161)...`.
 
 <a id="ns-b"></a>
 ## B: perl's interpreter internals (task #3281)
@@ -6601,6 +6821,8 @@ perl's op tree, which PCL does not have, and no source is kept per sub.
 Callers that try it inside an eval take their fallback; Type::Tiny's
 `validate_explain` (the "is defined as" line of a failed assertion's
 explanation) calls it unguarded and dies there.  Owner: #3281.
+
+Example: ``use B; print eval { ref B::main_cv() } // "died: $@", "\n";`` -- first differing line: perl `B::CV`, PCL `died: B::main_cv is not supported by PCL (PCL has no perl interpreter interna...`.
 
 <a id="ns-extra-paired-delimiters"></a>
 ## `use feature 'extra_paired_delimiters'`: Unicode bracket pairs as quote delimiters (task #1876)
@@ -6748,6 +6970,8 @@ one family (the s545 ruling on rare findings), not fixed:
   reports its inner rows as real rows.  Only Test-Simple's own suite uses them
   in the corpora (#6260).
 
+Example: ``use Test::More tests => 1; my $r = ok(0, "no"); print "[$r]\n";`` -- first differing line: perl `[0]`, PCL `[]`.
+
 <a id="ns-test2"></a>
 ## Test2::V0 and perl's Test2 stack: what differs (s545b, listed)
 
@@ -6778,6 +7002,8 @@ probed against perl 5.40.3:
   are perl's.
 * **The first run of a program after Test2's modules changed compiles them**:
   about 90 s for `Test2::V0` on this box, once (`docs/caching.md`).
+
+Example: ``use Test2::V0; ok(1, "a"); my $t = todo 'why' => sub { ok(0, "in todo") }; ok(1, "after"); is([1,2], array { item 1; item 2; end }, "arr"); done_testing;`` -- first differing line: perl `ok 3 - after`, PCL `ok 3 - after # TODO why`.
 
 <a id="ns-version-check-gaps"></a>
 ## A version requirement that is NOT checked: a pragma's, an XS-only module's, `use_ok`'s (s550f, listed)
@@ -6813,6 +7039,8 @@ The displaced copy's version is read statically: a computed version line
 (...)`) gives no answer and the requirement dies where perl, which runs the
 file, passes; a literal the file normalises later (`$VERSION = eval
 $VERSION`) is taken as it was written (`9.10`, where perl then prints `9.1`).
+
+Example: ``print eval('use strict 99; 1') ? "accepted\n" : "died: $@";`` -- first differing line: perl `died: strict version 99 required--this is only version 1.13 at (eval 1) line 1.`, PCL `accepted`.
 
 <a id="ns-socket-subset"></a>
 ## lib/Socket.pm says perl 5.40's version (2.038) and exports a subset of its names (s550f, listed)
@@ -6884,6 +7112,8 @@ $CRLF`).  The other 216 still die at the IMPORT.
   PROTOCOL are ignored -- it always makes a connected stream pair over
   loopback.
 
+Example: ``use Socket (); print scalar(@Socket::EXPORT, @Socket::EXPORT_OK), "\n";`` -- first differing line: perl `140`, PCL `94`.
+
 ---
 
 <a id="ns-import-effect-conditions"></a>
@@ -6916,6 +7146,8 @@ The exact answer is perl's own: the hint bits after the real import.  The
 place for it is the `--ask-perl-about-imports` flag (s552a), once it carries
 hints; extending the text reading spelling by spelling is not the way.
 
+Example: ``BEGIN { open my $f, '>', 'CUF.pm'; print $f 'package CUF; sub import { if (@_ > 1) { require utf8; utf8->import } } 1;'; close $f } use lib '.'; use CUF; print length("é"), "\n";`` -- first differing line: perl `2`, PCL `1`.
+
 <a id="ns-seam-shadow-brace"></a>
 ## A `${x}` / `$#{a}` CODE brace of a name re-declared in an anonymous sub or a map block drops the statement (s552b, listed)
 
@@ -6937,6 +7169,8 @@ of the two blockers the shapes probed (`${x}`, `$#{a}`, `${a}[1]`, `@{a}[0,2]`,
 `%{h}`, `${h}{b}`) all answer as perl; taking it out is a change to the state,
 exception and re-read renames too, not made here (#6662).
 
+Example: ``print "s\n"; my @a = (1); my $c = eval { my $k = sub { my @a = (1, 2); return $#{a} }; $k }; print $c ? $c->() : "none $@", "\n";`` -- first differing line: perl `1`, PCL nothing more (exit 255).
+
 <a id="ns-qualified-beside-lexical"></a>
 ## `${main::x}` beside a same-named lexical, and `$main::x` after `our $x; my $x` in one scope, read the lexical (s552b, listed)
 
@@ -6947,6 +7181,8 @@ renamed); `our $x = "g"; my $x = 2; print $main::x` (the `my` re-declaring an
 sub, and the same with the `my` in an inner block, are right.  Found by a
 probe beside #6643; rare spellings (#6663).
 
+Example: ``our $x = "g"; my $c = sub { my $x = 2; $x . ${main::x} }; print $c->(), "\n"; our $y = "g"; my $y = 2; print $main::y, "\n";`` -- first differing line: perl `2g`, PCL `22`.
+
 <a id="ns-my-init-reads-inner"></a>
 ## `my @x = ($x[0])` in an inner block reads the NEW `@x` (s552b, listed)
 
@@ -6956,6 +7192,8 @@ initialiser reads the new, empty `@x` (`< 1>`).  The scalar spelling (`my $x = $
 a re-read of the whole array (`my @a = (@a, 1)`) are right (#2631, #4642).
 Found by a probe beside #6620 (s552b); differs on the base too; rare (#6665).
 
+Example: ``my @x = (5); { my @x = ($x[0], 1); no warnings; print "<@x>\n" } my %h = (a=>3); { my %h = (b => $h{a}); print $h{b} // 'undef', "\n" }`` -- first differing line: perl `<5 1>`, PCL `< 1>`.
+
 <a id="ns-list-refgen-deref"></a>
 ## `\(@$ar)` -- a reference to each element of a dereferenced array -- is one reference to the array (s552b, listed)
 
@@ -6964,6 +7202,8 @@ gives two SCALAR references); PCL gives ONE reference to the array, as `\@$ar`
 would (the same under `local @a = \(@$ar)`).  `\(@a)` of a named array and
 `map { \$_ } @$ar` are right.  Found by a probe beside #6620 (s552b); differs
 on the base too; rare (#6664).
+
+Example: ``my $ar = [1,2]; my @g = \(@$ar); print scalar(@g), " ", ref $g[0], "\n";`` -- first differing line: perl `2 SCALAR`, PCL `1 ARRAY`.
 
 <a id="ns-use-version-filetest"></a>
 ## `use MODULE VERSION -X`: a one-letter file test after the version is a string (s552b, listed; #6661)
@@ -6975,6 +7215,8 @@ PPI branch lexes `-w` after a Number as a minus and a word
 every `-word` of two or more letters (`use M 1.2 -setup => 1`, #6644), are
 right.  Rare.
 
+Example: ``BEGIN { package M; $INC{'M.pm'} = 1; our $VERSION = 2; sub import { shift; print "[", join("|", map { $_ // 'undef' } @_), "]\n" } } $_ = $0; use M 1.2 -w; print "end\n";`` -- first differing line: perl `[undef]`, PCL `[-w]`.
+
 <a id="ns-cfor-cond-my"></a>
 ## A `my` in the CONDITION of a C-style `for` is one variable for all rounds (s553f, listed)
 
@@ -6983,6 +7225,8 @@ perl; PCL's references all see the last value, and `for (; my $v .= nx(); )` add
 the value of the round before (so it may never end).  The same loop written as
 `while (my $x = shift @q)` is right (#6970), and the INIT section's `my` is one
 variable in both.  Found by a probe beside #6970; differs on the base too; rare.
+
+Example: ``my @q = (1, 2, 3); my @o; for (; my $x = shift @q; ) { push @o, \$x } print join(",", map { $$_ // 'undef' } @o), "\n";`` -- first differing line: perl `1,2,3`, PCL `undef,undef,undef`.
 
 <a id="ns-env-values-copy"></a>
 ## The VALUES of `%ENV` in a `foreach` list or `values %ENV` are copies (s553f, listed)
@@ -6993,6 +7237,8 @@ every element spelling write through.  Found by a probe beside #6994; the same
 on the base; rare.  Also listed (s553i, a probe beside #6995): a bare
 `local @ENV{NEW}` exports `NEW=""` to a child until the scope ends, where perl
 exports a localized NEW element only once it is assigned.
+
+Example: ``$ENV{A1} = 'q'; $_ .= "x" for values %ENV; print $ENV{A1}, "\n";`` -- first differing line: perl `qx`, PCL `q`.
 
 <a id="ns-ternary-elem-alias"></a>
 ## A ternary with ELEMENT arms as a `foreach`, `map` or `grep` list is a copy (s553f, listed)
@@ -7005,3 +7251,5 @@ assignment through the ternary (#6973), `substr` / `vec` / `pos` over it, and an
 element arm passed to a sub (`inc($c ? $a[0] : $r->{k})`, s553f, s553g).  A ternary of elements as the argument a
 BUILTIN writes (`read`, `sysread`, `open`, `tie`) is #7100.  Found by
 a probe beside #6973; differs on the base too; rare.
+
+Example: ``my @a = ("a"); my %h = (k=>"h"); my $c = 1; $_ .= "x" for ($c ? $a[0] : $h{k}); print "$a[0]\n"; map { $_ .= "y" } ($c ? $a[0] : $h{k}); print "$a[0]\n"; my ($p,$q)=("p","q"); $_ .= "x" for ($c ? $p : $q); print "$p\n";`` -- first differing line: perl `ax`, PCL `a`.
