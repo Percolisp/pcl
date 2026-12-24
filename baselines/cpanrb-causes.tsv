@@ -126,9 +126,9 @@ cpanrb/Template-Alloy/t/30_velocity.t	DIFF	5	EXHAUSTED	UNREDUCED #6372 -- [open-
 
 cpanrb/Text-Levenshtein/t/24-ignore-diacritics.t	DIFF	2	MODULE-MISSING	NS:ns-xs -- [listed; tidy] core Unicode::Collate is XS
 
-cpanrb/Tie-Hash-Regex/t/cvs-2026-77781.t	DIFF	1	LOUD	#7241 -- [new; loud] a pattern that is one backslash compiles (s553i: #6974 fixed)
+cpanrb/Tie-Hash-Regex/t/cvs-2026-77781.t	DIFF	60	LOUD	#7241 -- [new; loud] a pattern that is one backslash compiles (s553i: #6974 fixed)
 
-cpanrb/Tie-Hash-Regex/t/test.t	DIFF	1	NOT-SUPPORTED	NS:ns-variable-attributes -- [listed; loud] `my %h : Regex`
+cpanrb/Tie-Hash-Regex/t/test.t	DIFF	3	NOT-SUPPORTED	NS:ns-variable-attributes -- [listed; loud] `my %h : Regex`
 
 cpanrb/Tie-Util/t/test.t	DIFF	1	LOUD	#6981 -- [new; loud] the compiler dies on a modifier `for` over the glob of the punctuation variable `}`
 
