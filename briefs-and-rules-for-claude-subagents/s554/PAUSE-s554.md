@@ -238,3 +238,4 @@ Started 2026-12-24 from `session-start.md` and `s553/resume-after-stop.md`.  Mai
   (expected: 116 / 627, buckets 0).  READ IT BEFORE -164.
 - Calendar: `fresh-draw-input`, `fresh-draw-scripts` done; `sample-pwcfed` added (with the round).  17 due.
   #6881 closed.  CLAUDE.md: PWC-FED in "Test Status", `pwcfed` in the Quick Reference line.
+- **The runner control READ** (`runner-check.log`, END rc=0 05:11:10, on merged main): **EVERYDAY 116 of 122, ROSETTA 627 of 650, buckets 0 in both** -- the changed runner gives the same verdicts as the -163 merge gate.
