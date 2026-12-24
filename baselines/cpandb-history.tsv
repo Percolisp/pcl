@@ -1,0 +1,5 @@
+# cpandb-history.tsv -- one row per whole-sample run of the fresh draw of the fourth kind, CPAN distributions with a
+# pure-Perl dependency closure from the part 8-b of the order (CPAN-D2: `tools/rosetta-corpus --corpus cpandb run
+# --record`; docs/rosetta-plan.md section 10; s555d).  The columns are baselines/cpand-history.tsv's.  ROW 1 IS THE ONE
+# RUN: the sample measured once, before anyone had looked at a differing file.
+# date	sha	gen	same	total	by-area

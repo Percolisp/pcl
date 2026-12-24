@@ -1,0 +1,9 @@
+# cpandb-causes.tsv -- THE CAUSE TABLE OF THE FRESH DRAW OF THE FOURTH KIND, and the baseline of
+# `tools/rosetta-corpus --corpus cpandb run` (s555d; docs/rosetta-plan.md section 10 "The fresh draw").
+#
+# THIS FILE LISTS WHAT IS WRONG, like baselines/cpand-causes.tsv (whose rule this sample is, on the part 8-b of the
+# order): one row per admitted TEST FILE whose STDOUT or exit status under PCL is not perl's; a file that matches has
+# NO row.  THE NUMBER counts distributions: one differing file makes its distribution differ.
+#
+# No text of a distribution enters this file: names, verdicts, line numbers and causes in our own words.
+# area/Name/t/file	verdict	first-diff-line	class	cause (docs/failure-cause-classes.md "The grammar")

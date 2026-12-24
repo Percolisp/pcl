@@ -9,7 +9,7 @@ package PCLRosetta;
 # fourth, a third kind -- CPAN distributions' own tests -- s547a;
 # docs/rosetta-plan.md sections 2, 7, 8 and 9).
 # tools/rosetta-corpus is the ONE recipe that applies them (`--corpus
-# rosetta|pwc|pwcin|pwcz|pwcfed|cpanr|cpand|cpanrb|cpanrc|cpanx|cpanxb`, default rosetta); Pl/t/verdict-register-01.t reads the
+# rosetta|pwc|pwcin|pwcz|pwcfed|cpanr|cpand|cpanrb|cpanrc|cpandb|cpanx|cpanxb`, default rosetta); Pl/t/verdict-register-01.t reads the
 # class list, the corpora and their manifests from here; tools/t/rosetta-corpus.t
 # drives them on synthetic trees.
 #
@@ -802,6 +802,25 @@ $CORPUS{cpanrc} = {
     history  => 'baselines/cpanrc-history.tsv', outdir => '.cpanrc',
     title    => 'the MANIFEST of the SECOND FRESH DRAW of the third kind of program, a random sample of pure-Perl CPAN distributions\' own tests from a part of the order no corpus had read (tools/rosetta-corpus --corpus cpanrc; docs/rosetta-plan.md section 9)',
 };
+# THE FRESH DRAW OF THE FOURTH KIND (s555d; the rule in
+# briefs-and-rules-for-claude-subagents/s555/s555d-prompt.md; docs/rosetta-plan.md
+# section 10): THE SAME RULE over the same frame and order, on the part B1 cpanrb
+# walked.  Made from the cpand descriptor; what differs:
+#   walk_from         the corpus whose journal says which positions are candidates
+#                     (its non-core-dep) and whose kept tarballs hold them; absent = frame_from
+#   refuse_dists_of   the corpora whose admitted distributions are refused by name
+#                     (`cpanr`); absent = frame_from
+#   refuse_deps_of    as cpanrb's, a list: the corpora whose dependencies are `seen-as-dep`
+#   kept_from         more kept tarball stores a dependency is looked up in before it is fetched
+$CORPUS{cpandb} = {
+    %{ $CORPUS{cpand} },
+    name => 'cpandb', label => 'CPAN-D2', area => 'cpandb', dir_fn => 'cpandb_dir', half => { %{ $CORPUS{cpanrb}{half} } },
+    walk_from => 'cpanrb', refuse_dists_of => ['cpanr', 'cpanrb'], refuse_deps_of => ['cpand', 'cpanx'], kept_from => ['cpanr', 'cpand'],
+    manifest => 'baselines/cpandb-corpus.tsv', causes => 'baselines/cpandb-causes.tsv',
+    history  => 'baselines/cpandb-history.tsv', outdir => '.cpandb',
+    title    => 'the MANIFEST of the FRESH DRAW of the fourth kind of program, CPAN distributions whose whole dependency closure is pure Perl, from a part of the order no closure walk had read (tools/rosetta-corpus --corpus cpandb; docs/rosetta-plan.md section 10)',
+};
+
 # THE FIFTH KIND (s553x; the rule in briefs-and-rules-for-claude-subagents/s553/
 # s553x-prompt.md with the reviewing session's rulings; docs/rosetta-plan.md
 # section 11): the candidates kind 4 refused `xs-dep`, their closures unpacked

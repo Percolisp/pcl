@@ -137,6 +137,14 @@
 #                M: n of N
 #                O: n of N
 #
+#   THE FRESH DRAW OF THE FOURTH KIND (s555d, `--corpus cpandb`, label CPAN-D2;
+#        docs/rosetta-plan.md section 10): the CPAN-D rule word for word on the
+#        part 8-b of the order: its candidates are the positions the CPAN-R2 walk
+#        classified non-core-dep (that corpus's journal and kept tarballs), then
+#        the walk goes on in the same part; c-f stays reserved.  Refused by name
+#        besides: a distribution of either CPAN-R corpus (`cpanr`) and one a
+#        CPAN-D or CPAN-X closure loaded (`seen-as-dep`).
+#
 #   tools/rosetta-corpus --corpus cpanx  build    [--dir DIR] [--slice SECONDS] [--sample N] [--walk-max N] ...
 #   tools/rosetta-corpus --corpus cpanx  switched [--dir DIR] [--slice SECONDS]
 #
@@ -192,7 +200,7 @@
 #        for cpanr $PCL_CPANR_DIR, else <cache root>/cpanr; for cpand
 #        $PCL_CPAND_DIR, else <cache root>/cpand; for cpanrb $PCL_CPANRB_DIR,
 #        else <cache root>/cpanrb; for cpanrc $PCL_CPANRC_DIR, else <cache
-#        root>/cpanrc.
+#        root>/cpanrc; for cpandb $PCL_CPANDB_DIR, else <cache root>/cpandb.
 #        It holds corpus/<area>/ (the programs), refused/ (what the admission
 #        refused, with REASONS.tsv), work/<clone> (the clone), BUILD-INFO,
 #        build.log; a walked corpus also WALK.tsv.  pwcin keeps no clone of its
@@ -1207,7 +1215,23 @@ sub deps_seen {
     }
     return \%seen;
 }
-sub dep_corpora { my $r = $C->{refuse_deps_of}; return ref $r ? @$r : $r }
+sub list_of { return map { ref $_ ? @$_ : $_ } grep { defined } @_ }    # a descriptor's NAME or [NAME, ...]
+# The names of the distributions the CPAN-R corpora admitted (clause 1's refusal `cpanr`; s555d: more than one corpus).
+sub dists_seen {
+    my %n;
+    for my $c (list_of($C->{refuse_dists_of} // $C->{frame_from})) {
+        my (undef, $head, $err) = read_manifest("$ROOT/" . corpus($c)->{manifest});
+        die "rosetta-corpus: $err\n" if $err;
+        $n{$_} = 1 for keys %{ $head->{dist} || {} };
+    }
+    return \%n;
+}
+# Is the distribution NAME in the RESERVED part of the order (the digits of the descriptor's other_first)?
+sub in_reserved {
+    my ($name) = @_;
+    return index($C->{half}{other_first}, substr(Digest::SHA::sha256_hex("$C->{salt}:$name"), 0, 1)) >= 0 ? 1 : 0;
+}
+sub dep_corpora { return list_of($C->{refuse_deps_of}) }
 sub half_word { return $C->{half}{word} // 'half' }
 
 # The frame read: -> (\%names, \%header, package lines, sha256, the candidates of
@@ -1581,18 +1605,20 @@ sub build_closures {
     my $mirror = mirror_of($o);
     $say->("\n== build " . utc_stamp() . ($o->{slice} ? " (a slice of $o->{slice} s)" : '') . "\n");
     # THE FRAME (clause 1): the CPAN-R corpus's, by the sha256 its manifest pins; never fetched here.
-    my ($F, $fdir, $fhead, $frame, $names, $head, $lines, $fsha, $c, $n_other, $pkg) = borrowed_frame();
+    my ($F, $fdir, undef, $frame, $names, $head, $lines, $fsha, $c, $n_other, $pkg) = borrowed_frame();
     $say->(sprintf("frame: %s (the %s corpus's, pinned by %s), sha256 %s, Last-Updated %s: %d package lines, %d names;"
                    . " the order: sha256 of \"%s:<name>\"\n", $frame, $F->{name}, $F->{manifest}, $fsha, $head->{'Last-Updated'},
                    $lines, scalar keys %$names, $C->{salt}));
-    $say->(sprintf("half %s (order key %s...): %d positions; half %s (%d) is RESERVED: never walked\n",
-                   $C->{half}{name}, _digits($C->{half}{first}), scalar @$c, $C->{half}{other}, $n_other));
+    $say->(sprintf("%s %s (order key %s...): %d positions; %s %s (%d) is RESERVED: never walked\n",
+                   half_word(), $C->{half}{name}, _digits($C->{half}{first}), scalar @$c, half_word(), $C->{half}{other}, $n_other));
     # KIND 3'S WALK (clause 1): its verdicts, read-only; a candidate is one it classified non-core-dep.
-    my $k3 = read_journal("$fdir/work/journal.jsonl");
+    # (s555d: WALK is the corpus whose walk it is, the frame's own unless the descriptor's walk_from names another)
+    my $wdir = defined $C->{walk_from} ? abs_dir(PCLPaths->can(corpus($C->{walk_from})->{dir_fn})->()) : $fdir;
+    my $k3 = read_journal("$wdir/work/journal.jsonl");
     my $k3_walked = 0;
     $k3_walked = $_->{pos} > $k3_walked ? $_->{pos} : $k3_walked for values %$k3;
     $say->(sprintf("kind 3's walk: %d positions decided (%s); its non-core-dep are the candidates, its kept tarballs read in place\n",
-                   $k3_walked, "$fdir/work/journal.jsonl"));
+                   $k3_walked, "$wdir/work/journal.jsonl"));
     my $from;
     ($c, $from) = earlier_candidates($c, $say) if $C->{candidates_from};
     $say->("confine: every perl run of a fetched file under bubblewrap, PCL cache " . PCLPaths::confined_dir() . "\n");
@@ -1602,7 +1628,7 @@ sub build_closures {
                    $rule{walk_max}, join(' ', map { $_->[0] . (defined $_->[1] ? " (closure holds $_->[1])" : ' (the rest)') } @{ $C->{strata} }),
                    $rule{stratum_size}, $rule{cap}, $rule{max_closure}, $rule{file_cap}, $rule{timeout}, $ASPACE));
     my $board = PCLRosetta::board_dist_names("$ROOT/baselines/cpan-board-dists.tsv");
-    my %cpanr = %{ $fhead->{dist} || {} };
+    my $cpanr = dists_seen();
     my $pcl_lib = pcl_lib_files();
     require Module::CoreList;
     my $core = $Module::CoreList::version{ CORE_PERL() } or die "rosetta-corpus: Module::CoreList has no perl " . CORE_PERL . "\n";
@@ -1612,7 +1638,7 @@ sub build_closures {
     my $params = JSON::PP->new->canonical->encode({ frame => $fsha, salt => $C->{salt}, amendment => $C->{amendment} // 0,
                                                     aspace => $ASPACE, core_perl => CORE_PERL, kind3_walked => $k3_walked,
                                                     strata => $C->{strata}, ($from ? (from => $C->{candidates_from}, refusals => [refusals()]) : ()),
-                                                    ($C->{after} ? (after => $C->{after}) : ()), ($seen ? (seen_as_dep => scalar keys %$seen) : ()), %rule });
+                                                    ($C->{after} ? (after => $C->{after}) : ()), (!$seen ? () : $C->{walk_from} ? (seen_as_dep => Digest::SHA::sha256_hex(join("\n", sort keys %$seen)), walk_from => $C->{walk_from}) : (seen_as_dep => scalar keys %$seen)), %rule });
     if (defined(my $was = slurp("$dir/work/params.json"))) {
         chomp $was;
         die "rosetta-corpus: this walk was begun with $was, not $params -- remove $dir/work/journal.jsonl,"
@@ -1630,9 +1656,9 @@ sub build_closures {
         File::Path::remove_tree("$dir/corpus/$AREA/$n");
     }
     closedir $cdh;
-    my $D = deps_state($dir, $mirror, [tarball_stores($dir, $fdir)], $say);
-    my $ctx = { dir => $dir, fdir => $fdir, mirror => $mirror, say => $say, rule => \%rule, board => $board, cpanr => \%cpanr,
-                pcl_lib => $pcl_lib, core => $core, pkg => $pkg, D => $D, from => $from, seen => $seen };
+    my $D = deps_state($dir, $mirror, [tarball_stores($dir, $wdir)], $say);
+    my $ctx = { dir => $dir, fdir => $wdir, mirror => $mirror, say => $say, rule => \%rule, board => $board, cpanr => $cpanr, seen => $seen,
+                pcl_lib => $pcl_lib, core => $core, pkg => $pkg, D => $D, from => $from };
     my (%by, %n_in, $walked, $why_end, $decided_here);
     ($walked, $decided_here) = (0, 0);
     my $full = sub { return sum(values %n_in) >= $rule{sample} if $rule{sample}; !grep { ($n_in{ $_->[0] } // 0) < $rule{stratum_size} } @{ $C->{strata} } };
@@ -1642,8 +1668,8 @@ sub build_closures {
         my $r = $j->{ $k->{name} };
         if (!$r) {
             if ($o->{slice} && $decided_here && time - $t0 >= $o->{slice}) {
-                $say->(sprintf("build: SLICE ENDED after %d s at position %d of the half (admitted so far: %s): run the same command again to go on\n",
-                               time - $t0, $k->{pos}, join(', ', map { "$_->[0] " . ($n_in{ $_->[0] } // 0) } @{ $C->{strata} })));
+                $say->(sprintf("build: SLICE ENDED after %d s at position %d of the %s (admitted so far: %s): run the same command again to go on\n",
+                               time - $t0, $k->{pos}, half_word(), join(', ', map { "$_->[0] " . ($n_in{ $_->[0] } // 0) } @{ $C->{strata} })));
                 close $log;
                 return 3;
             }
@@ -1661,7 +1687,7 @@ sub build_closures {
     $why_end //= $full->() && $rule{sample} ? "the sample size: $rule{sample} admitted"
                : $full->()                    ? "the strata are full: $rule{stratum_size} admitted in each"
                : $walked >= $rule{walk_max} ? "the walk's bound: $rule{walk_max} positions walked"
-               :                              q(the half RAN OUT);
+               :                              'the ' . half_word() . ' RAN OUT';
     finish_closures($ctx, $c, $j, $walked, $why_end, $frame, $fsha, $head, $lines, $names, $n_other, $k3_walked);
     close $log;
     if (!-f $MANIFEST) { print "\nno manifest at $MANIFEST: nothing to verify against (`manifest` prints one)\n"; return 0 }
@@ -1725,7 +1751,7 @@ sub decide_closure {
     my $cl = candidate_closure($x, $root, $k->{path});
     $r{$_} = $cl->{$_} for qw(culprits blame);
     $r{reached} = [map { $cl->{names}{$_} } @{ $cl->{order} }];
-    $r{half_b}  = scalar grep { !in_half($C->{half}, Digest::SHA::sha256_hex("$C->{salt}:$cl->{names}{$_}")) } @{ $cl->{order} };
+    $r{half_b}  = scalar grep { in_reserved($cl->{names}{$_}) } @{ $cl->{order} };
     if ($x->{from}) {   # nothing built (s553x): the closure's xs-unbuilt distributions, and what it requires from each
         my $n = $cl->{names};
         $r{unbuilt} = [map { $n->{$_} } @{ $cl->{unbuilt} || [] }];
@@ -1763,6 +1789,7 @@ sub tarball_stores {
     my ($dir, $fdir) = @_;
     my @s = ("$fdir/work/tarballs");
     push @s, abs_dir(PCLPaths->can(corpus($C->{candidates_from}[0])->{dir_fn})->()) . '/work/tarballs' if $C->{candidates_from};
+    push @s, map { abs_dir(PCLPaths->can(corpus($_)->{dir_fn})->()) . '/work/tarballs' } list_of($C->{kept_from});
     return (@s, "$dir/work/tarballs");
 }
 
@@ -1918,7 +1945,7 @@ sub dep_dir_of {
 # later fresh draw from half B can flag a distribution this corpus already ran).
 sub dep_in_reserved_half {
     my ($path) = @_;
-    return in_half($C->{half}, Digest::SHA::sha256_hex("$C->{salt}:" . PCLRosetta::cpan_dist_name($path))) ? 0 : 1;
+    return in_reserved(PCLRosetta::cpan_dist_name($path));
 }
 
 # ONE DEPENDENCY's facts (PCLDistPrereq::closure's FACTS), fetched and
@@ -2000,19 +2027,19 @@ sub finish_closures {
         for my $d (sort grep { !/^\.\.?\z/ } readdir $dh) { next if $used{$d}; File::Path::remove_tree("$dir/deps/$d"); }
         closedir $dh;
     }
-    spew("$dir/WALK.tsv", "# tools/rosetta-corpus --corpus cpand build: every position the walk reached, in the order"
+    spew("$dir/WALK.tsv", "# tools/rosetta-corpus --corpus $C->{name} build: every position the walk reached, in the order"
          . " (position in the half, name, frame path, verdict -- kind3:V for a position kind 3 walked that is not a candidate --, detail)\n" . join('', @walk));
     spew("$dir/CLOSURES.tsv", "# tools/rosetta-corpus --corpus $C->{name} build: every candidate whose closure was taken (name, verdict, stratum,"
          . " distributions reached, of them in the reserved half, the reached distributions in closure order, the culprits, the blamed direct requirements)\n"
          . join('', @clo));
     make_path("$dir/refused");
-    spew("$dir/refused/REASONS.tsv", "# tools/rosetta-corpus --corpus cpand build: every file the admission judged (distribution, file, verdict, detail)\n"
+    spew("$dir/refused/REASONS.tsv", "# tools/rosetta-corpus --corpus $C->{name} build: every file the admission judged (distribution, file, verdict, detail)\n"
          . join('', map { my $r = $_; map { join("\t", $r->{name}, @$_) . "\n" } @{ $r->{files} || [] } } @cands));
     my $top = sub { my ($h, $max) = @_; my @k = sort { $h->{$b} <=> $h->{$a} || $a cmp $b } keys %$h; return @k[0 .. ($#k < $max - 1 ? $#k : $max - 1)] };
     my (%blame_all, %culprit_all);
     for my $why (keys %blame) { $blame_all{$_} += $blame{$why}{$_} for keys %{ $blame{$why} } }
     for my $why (qw(xs-dep needs-build no-meta dep-fetch dep-unpack)) { $culprit_all{$_} += $culprit{$why}{$_} for keys %{ $culprit{$why} || {} } }
-    my @ref = ("# tools/rosetta-corpus --corpus cpand build: THE REFUSAL TABLE (clause 3) -- each reason, the candidates it refuses;\n",
+    my @ref = ("# tools/rosetta-corpus --corpus $C->{name} build: THE REFUSAL TABLE (clause 3) -- each reason, the candidates it refuses;\n",
                "# then, per reason and over all, the DIRECT requirements that refuse the most closures (a module whose own part of the\n",
                "# closure holds a culprit) and the culprit distributions\n");
     push @ref, "reason\t$_\t" . ($reason{$_} // 0) . "\n" for refusals();
@@ -2034,14 +2061,14 @@ sub finish_closures {
     my $strata = join(', ', map { my $s = $_->[0]; my $a = $adm_s{$s} // 0;
                                "$s $a" . (!$rule->{sample} && $a < $rule->{stratum_size} ? " (SHORT: $rule->{stratum_size} asked)" : '') } @{ $C->{strata} });
     my $per_s = join('; ', map { my $s = $_->[0]; "$s: " . join(', ', map { "$_=$reason_s{$s}{$_}" } sort keys %{ $reason_s{$s} || {} }) } @{ $C->{strata} });
-    my $sample_line = sprintf("%s -- the half of the order whose key begins %s: kind 3's non-core-dep candidates in its order, then the walk"
+    my $sample_line = sprintf("%s -- the %s of the order whose key begins %s: kind 3's non-core-dep candidates in its order, then the walk"
                               . " going on to at most %d walked; strata %s, the first %d admitted of each (at most %d per author directory within"
                               . " a stratum, the first %d admitted files a distribution); admitted %s; the walk ended at position %d (%s);"
-                              . " half %s (keys %s...) is reserved, unseen",
-                              $C->{half}{name}, _digits($C->{half}{first}), $rule->{walk_max},
+                              . " %s %s (keys %s...) is reserved, unseen",
+                              $C->{half}{name}, half_word(), _digits($C->{half}{first}), $rule->{walk_max},
                               join(' ', map { $_->[0] . (defined $_->[1] ? " (closure holds $_->[1])" : ' (the rest)') } @{ $C->{strata} }),
                               $rule->{stratum_size}, $rule->{cap}, $rule->{file_cap}, $strata, $stop, $why_end,
-                              $C->{half}{other}, _digits($C->{half}{other_first}));
+                              half_word(), $C->{half}{other}, _digits($C->{half}{other_first}));
     $sample_line = sprintf("%s -- the %d candidates the %s walk of half %s refused %s" . ($C->{after} ? " and the $C->{after} walk did not judge" : '') . ", in the order of sha256: the first %d admitted, or all"
                            . " admitted among the first %d (at most %d per author directory, the first %d admitted files a distribution); admitted %s;"
                            . " the walk ended at position %d (%s)", $C->{half}{name}, scalar @$c, $C->{candidates_from}[0], $C->{half}{name},
@@ -2067,8 +2094,8 @@ sub finish_closures {
                                            . ' as `make test` does' : q())],
         ['inc-rule' => '-I t/lib -I lib of the distribution, then the lib/ of every closure distribution in closure order'
                        . ' (breadth-first from the candidate, a level by name), perl and PCL alike; dependencies unpacked, nothing built']));
-    $say->(sprintf("\nbuild: %d names in the frame, %d positions in half %s; walked %d (stop position %d: %s)\n", scalar keys %$names,
-                   scalar @$c, $C->{half}{name}, $walked, $stop, $why_end));
+    $say->(sprintf("\nbuild: %d names in the frame, %d positions in %s %s; walked %d (stop position %d: %s)\n", scalar keys %$names,
+                   scalar @$c, half_word(), $C->{half}{name}, $walked, $stop, $why_end));
     $say->("build: kind 3's verdicts of the positions it walked, not candidates: $k3v\n");
     $say->("build: verdicts: $verdicts\n");
     $say->(sprintf("build: CANDIDATES %d; refused by clause 3: %s\n", scalar @cands, $reasons));
@@ -2356,7 +2383,7 @@ sub manifest_dists {
           "# perl: $info->{'perl-version'}\n",
           "# distributions: " . scalar(keys %g) . "\n",
           (@dep ? "# dependencies: " . scalar(@dep) . "\n" : ()),
-          (@dep ? "# seen-as-dep: " . ($n_seen // 0) . " of them in the reserved half $C->{half}{other} (marked on their dep: lines:"
+          (@dep ? "# seen-as-dep: " . ($n_seen // 0) . " of them in the reserved " . half_word() . " $C->{half}{other} (marked on their dep: lines:"
                   . " fetched and loaded as dependencies, never candidates)\n" : ()),
           "# programs: " . scalar(@names) . "\n",
           "# kind: $info->{kind}\n",

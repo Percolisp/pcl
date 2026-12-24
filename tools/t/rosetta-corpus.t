@@ -416,7 +416,7 @@ ok(!-e "$TMP/huge/corpus/h/huge.expect", 'the runner: and no expectation is writ
 # THE SECOND CORPUS (s544c): `--corpus pwc`, a WALKED sample -- the order of
 # SHA-256("<commit>:<path>"), the author cap, the PREFIX chunks, the stop.
 # =========================================================================
-is_deeply([corpora()], [qw(cpand cpanr cpanrb cpanrc cpanx cpanxb pwc pwcfed pwcin pwcz rosetta)], 'corpora: the eleven descriptors (s547a: cpanr; s551f: cpand; s553d: cpanrb; s553x: cpanx; s554d: pwcz, pwcfed; s555x: cpanxb; s555c: cpanrc)');
+is_deeply([corpora()], [qw(cpand cpandb cpanr cpanrb cpanrc cpanx cpanxb pwc pwcfed pwcin pwcz rosetta)], 'corpora: the twelve descriptors (s547a: cpanr; s551f: cpand; s553d: cpanrb; s553x: cpanx; s554d: pwcz, pwcfed; s555x: cpanxb; s555c: cpanrc; s555d: cpandb)');
 is(corpus('rosetta')->{label}, 'ROSETTA', 'the rosetta descriptor keeps its label');
 is(corpus('pwc')->{label}, 'PWC-A', 'the pwc descriptor: its result line is PWC-A');
 is(corpus('pwcin')->{label}, 'PWC-IN', 'the pwcin descriptor (s545d): its result line is PWC-IN');
@@ -1978,5 +1978,107 @@ is_deeply(\%V4, { $N4{free} => 'fetch', $N4{ddep} => 'seen-as-dep', $N4{xdep} =>
 my $all4 = join('', $o4, map { slurp($_) } "$D4/WALK.tsv", "$D4/BUILD-INFO", "$D4/build.log", "$D4/work/journal.jsonl");
 is_deeply([grep { $all4 =~ /\Q$_\E/ } @N4{qw(b1 b2b)}], [], 'cpanrc build: no distribution of B1 or of the reserved B2b is named');
 }   # SKIP: the cpanrc build rows
+
+# =========================================================================
+# THE FRESH DRAW OF THE FOURTH KIND (s555d): `--corpus cpandb` -- the cpand
+# descriptor on the part 8-b: its candidates are the non-core-dep of the cpanrb
+# walk (a synthetic journal and tarball store in cpanrb's home), then the walk
+# goes on in the same part.  NO NETWORK: a fourth synthetic mirror.
+# =========================================================================
+my $CPANDB = corpus('cpandb');
+{
+    my %own = map { ($_ => 1) } qw(name label area half walk_from refuse_dists_of refuse_deps_of kept_from dir_fn manifest causes history outdir title);
+    is_deeply({ map { ($_ => $CPANDB->{$_}) } grep { !$own{$_} } keys %$CPANDB }, { map { ($_ => $CPAND->{$_}) } grep { !$own{$_} } keys %$CPAND },
+              'cpandb: every number and rule of the descriptor is cpand\'s (only its names, its part of the order, the walk its candidates come from, the name refusals and the kept stores differ)');
+    is_deeply([@$CPANDB{qw(name label area walk_from refuse_dists_of refuse_deps_of dir_fn outdir)}, $CPANDB->{half}],
+              ['cpandb', 'CPAN-D2', 'cpandb', 'cpanrb', ['cpanr', 'cpanrb'], ['cpand', 'cpanx'], 'cpandb_dir', '.cpandb', $CPANRB->{half}],
+              'cpandb: its own names and home, cpanrb\'s part of the order');
+    local $ENV{PCL_CPANDB_DIR} = "$TMP/cpandb-elsewhere/";
+    is(PCLPaths::cpandb_dir(), "$TMP/cpandb-elsewhere", 'cpandb_dir: $PCL_CPANDB_DIR wins');
+    local $ENV{PCL_CPANDB_DIR} = '';
+    local $ENV{PCL_CACHE_DIR} = "$TMP/cache";
+    is(PCLPaths::cpandb_dir(), "$TMP/cache/cpandb", 'cpandb_dir: else beside the module cache');
+}
+SKIP: {
+skip 'bubblewrap is not available: the cpandb build / run rows are skipped (the descriptor confines)', 1 if !$CAN_CONFINE;
+my ($M4, $F4, $W4, $K4) = map { "$TMP/cpandb-$_" } qw(mirror frame-home walk-home kept-home);
+local $ENV{PCL_CPANR_DIR}  = $F4;
+local $ENV{PCL_CPANRB_DIR} = $W4;
+local $ENV{PCL_CPAND_DIR}  = $K4;
+my $in_part = sub {
+    my ($base, $digits, $n) = @_;
+    my @n = grep { index($digits, substr(ckey($_), 0, 1)) >= 0 } map { "$base$_" } '', 'A' .. 'Z', map { "Z$_" } 'A' .. 'Z';
+    die "no $n names for $base in $digits" if @n < $n;
+    return (sort { ckey($a) cmp ckey($b) } @n[0 .. $n - 1]);
+};
+# The roles IN THE ORDER of the part: the cpanrb walk decided the first four, this walk goes on with the rest.
+my @ROLE4 = qw(kept admitted cpanr seen | past pastseen);
+my @cn = $in_part->('Db-Cand', '89ab', 6);
+my (%D4, @PKG4, $walked4);
+for my $role (@ROLE4) {
+    if ($role eq '|') { $walked4 = keys %D4; next }
+    $D4{$role} = { name => shift(@cn), author => 'DB' . uc $role, req => { 'Db::Near' => 0 } };
+}
+$D4{near} = { name => ($in_part->('Db-Near', '01234567', 1))[0], author => 'DBNEAR', mod => 'Db::Near', req => { 'Db::Far' => 0 } };
+$D4{far}  = { name => ($in_part->('Db-Far', 'cdef', 1))[0],      author => 'DBFAR',  mod => 'Db::Far',  req => {} };
+$D4{halfa} = { name => ($in_part->('Db-Walked', '01234567', 1))[0], author => 'DBHA', req => { 'Db::Near' => 0 } };
+$D4{b2}    = { name => ($in_part->('Db-Reserved', 'cdef', 1))[0],   author => 'DBBT', req => { 'Db::Near' => 0 } };
+# where a tarball lies: the walk's store, an earlier walk's store (the half A dependency), or the mirror alone
+my %AT4 = (near => "$K4/work/tarballs", far => "$M4/authors/id", past => "$M4/authors/id", map { ($_ => "$W4/work/tarballs") } qw(kept admitted cpanr seen));
+for my $role (sort keys %D4) {
+    my $d = $D4{$role};
+    $d->{mod} //= $d->{name} =~ s/-/::/gr;
+    $d->{path} = sprintf('%s/%s/%s/%s-1.0.tar.gz', substr($d->{author}, 0, 1), substr($d->{author}, 0, 2), $d->{author}, $d->{name});
+    push @PKG4, [$d->{mod}, $d->{path}];
+    synth_tar("$AT4{$role}/$d->{path}", "$d->{name}-1.0", { 'META.json' => dmeta($d->{name}, $d->{req}), dpm($d->{mod}, $role),
+        't/00-ok.t' => ok_t($role, "use Db::Near; use Db::Far; print q(# ), Db::Near::v(), q( ), Db::Far::v(), qq{\\n};\n") }) if $AT4{$role};
+}
+my $FT4 = "File:         02packages.details.txt\nLine-Count:   " . scalar(@PKG4) . "\nLast-Updated: Sat, 05 Dec 2026 18:29:03 GMT\n\n"
+        . join('', map { sprintf("%-40s %s %s\n", $_->[0], '1.0', $_->[1]) } sort { $a->[0] cmp $b->[0] } @PKG4);
+make_path("$F4/frame", "$M4/modules");
+IO::Compress::Gzip::gzip(\$FT4 => $_) or die for "$F4/frame/02packages.details.txt.gz", "$M4/modules/02packages.details.txt.gz";
+my $FSHA4 = Digest::SHA->new(256)->addfile("$F4/frame/02packages.details.txt.gz", 'b')->hexdigest;
+my $jl4 = '';
+for my $p (1 .. $walked4) {
+    my $role = $ROLE4[$p - 1];
+    my $d = $D4{$role};
+    $jl4 .= JSON::PP->new->canonical->encode({ pos => $p, name => $d->{name}, path => $d->{path}, author => $d->{author},
+        verdict => $role eq 'admitted' ? 'admitted' : 'non-core-dep',
+        tarball => Digest::SHA->new(256)->addfile("$W4/work/tarballs/$d->{path}", 'b')->hexdigest }) . "\n";
+}
+write_file("$W4/work/journal.jsonl", $jl4);
+my $Z4 = '0' x 64;
+write_file("$ROOT/baselines/cpan-board-dists.tsv", "Not-A-Candidate-1.0\tx\n");
+write_file("$ROOT/baselines/cpanr-corpus.tsv", "# frame: $FSHA4 modules/02packages.details.txt.gz\n");
+write_file("$ROOT/baselines/cpanrb-corpus.tsv", "# dist: $D4{cpanr}{name}\t$D4{cpanr}{path}\t$Z4\t$Z4\n");
+write_file("$ROOT/baselines/cpand-corpus.tsv", "# dep: $D4{seen}{name}-1.0\t$D4{seen}{path}\t$Z4\t$Z4\tseen-as-dep\n");
+write_file("$ROOT/baselines/cpanx-corpus.tsv", "# dep: $D4{pastseen}{name}-1.0\t$D4{pastseen}{path}\t$Z4\t$Z4\n");
+my $BD = "$TMP/cpandb-dir";
+my @BB = ('--corpus', 'cpandb', 'build', '--mirror', "file://$M4", '--admit-timeout', 10);
+my ($bbo, $bbrc) = tool(@BB, '--dir', $BD);
+is($bbrc, 0, 'cpandb build: exit 0') or diag($bbo);
+my %V4 = map { my @f = split /\t/; ($f[1] => $f[3]) } grep { !/^#/ } split /\n/, slurp("$BD/WALK.tsv");
+is_deeply(\%V4, { $D4{kept}{name} => 'admitted', $D4{admitted}{name} => 'kind3:admitted', $D4{cpanr}{name} => 'cpanr', $D4{seen}{name} => 'seen-as-dep',
+                  $D4{past}{name} => 'admitted', $D4{pastseen}{name} => 'seen-as-dep' },
+          'cpandb build: the cpanrb walk\'s non-core-dep are the candidates, the walk goes on past it; a CPAN-R2 member and a CPAN-D or CPAN-X dependency are refused by name');
+like(slurp("$BD/BUILD-INFO"), qr/^closure-refusals\tboard=0, cpanr=1, seen-as-dep=2, /m, 'cpandb build: the name refusals counted by reason');
+like(slurp("$BD/work/deps.jsonl"), qr/"fetched":0,"path":"\Q$D4{near}{path}\E"/, 'cpandb build: a dependency an earlier walk kept is read from its store, never fetched again');
+my $all4 = join('', $bbo, map { slurp("$BD/$_") } qw(WALK.tsv CLOSURES.tsv BUILD-INFO work/journal.jsonl));
+is_deeply([grep { $all4 =~ /\Q$_\E/ } map { $D4{$_}{name} } qw(halfa b2)], [], 'cpandb build: no candidate of half A or of B2 is named');
+my ($bmo) = tool('--corpus', 'cpandb', 'manifest', '--dir', $BD);
+write_file("$ROOT/baselines/cpandb-corpus.tsv", $bmo);
+like($bmo, qr/^# dep: \Q$D4{far}{name}\E-1\.0\t.*\tseen-as-dep$/m, 'cpandb manifest: a dependency of the reserved part c-f is marked');
+like($bmo, qr/^# dep: \Q$D4{near}{name}\E-1\.0\t\S+\t[0-9a-f]{64}\t[0-9a-f]{64}$/m, 'cpandb manifest: one of half A (walked long ago, not reserved) is not');
+($bbo, $bbrc) = tool('--corpus', 'cpandb', 'verify', '--dir', $BD);
+is($bbrc, 0, 'cpandb verify: the build matches its manifest') or diag($bbo);
+write_file("$ROOT/baselines/cpandb-causes.tsv", $HEAD);
+write_file("$ROOT/baselines/cpandb-history.tsv", "# cpandb-history.tsv (test)\n# date\tsha\tgen\tsame\ttotal\tby-area\n");
+($bbo, $bbrc) = tool('--corpus', 'cpandb', 'run', '--dir', $BD, '--pcl', $CFAKE, '--timeout', 10, '--outdir', "$TMP/cpandb-out");
+like($bbo, qr/^CPAN-D2: 2 of 2 distributions identical to perl \(100\.0 %\) -- \S+ gen v2-TEST\nfiles: 2 of 2\n(?:drifted: .*\n)?O: 2 of 2$/m,
+     'cpandb run: THE NUMBER under its own label, per stratum') or diag($bbo);
+write_file("$ROOT/baselines/cpanx-corpus.tsv", "# dep: Other-1.0\tO/OT/OTHER/Other-1.0.tar.gz\t$Z4\t$Z4\n");
+($bbo, $bbrc) = tool(@BB, '--dir', $BD);
+is($bbrc, 2, 'cpandb build: a walk is continued only with the dependency lists it began with');
+}   # SKIP: the cpandb build / run rows
 
 done_testing();
