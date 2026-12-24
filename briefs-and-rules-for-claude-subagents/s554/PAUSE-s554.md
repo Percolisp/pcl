@@ -181,3 +181,20 @@ Started 2026-12-24 from `session-start.md` and `s553/resume-after-stop.md`.  Mai
   list: `my %h = map { $_->[0] => $_->[1] } @pairs` shifts the later items; Sub::Exporter / Data::OptList).
 - Records: CLAUDE.md "Test Status" (39,835 characters), HISTORY, STATUS.md's row count, the cost flag in
   REFERENCE (#860: +0.11 us once per element; 00046's 251 -> 309 s NOT settled, for s553q).
+
+## After -163: what is running
+
+- s553g's worktree archived (`wt-archive/s553g-agent-a99a442ea451026ec`, 287 MB) and removed with its branch.
+- s553i and s553h TOLD (messages queued): main's code tip `55b70d38d` = `71f80d490` rebased, code byte-identical;
+  no bar repeats; s553i transplants with `git rebase --onto main 71f80d490` and reports both shas.  s553i's tip
+  moves to `67666158c` (one runtime regression it found: `delete local $SIG{X}`), its gate + sweep running.
+  s553h was ASKED whether #7260 and #7265 are members of its batch or only filed.
+- **s554i LAUNCHED** (the instruments batch, own worktree, on -163; IDs 7280-7299; its sample = CPAN-D, due at 4
+  of 4 merges).  ITS BRIEF HAD BEEN COMMITTED AS ITS LAST PARAGRAPH ONLY (398 bytes): rebuilt from the template
+  before the launch (`03a166c05`).
+- **s554c** (the cliff cells on newer SBCLs): both controls done (main's tree and the study's own tree on 2.6.0),
+  the 2.6.11 leg queued.  No REPORT.md yet.
+- s553r (the round): its board lane still running.  s554d (fresh draws): the PWC-FED run.
+- NOT LAUNCHED: s554f (#6903; after s553i is on main: both are runtime batches), s553q (the tip bench + the hour's
+  soak: needs the box's exclusive slot, after the round).
+- CI of the -163 push (`44c2bada4`): in progress when this was written -- READ IT BEFORE -164.
