@@ -22872,6 +22872,10 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
 (defun %p-socket-stream (sock)
   "Lazily make (and cache) a bidirectional character stream over socket SOCK.
    :buffering :none so writes hit the wire immediately (line protocols).
+   A BYTE handle like every other (#7400): perl's socket carries octets until a
+   binmode names a layer.  Without a format the stream took SBCL's default,
+   UTF-8: `print $sock "\xf8"' put c3 b8 on the wire, and only a PCL peer's
+   sysread, decoding the same way, hid it.
    :auto-close t (#6522): making the stream CANCELS the socket object's own
    finalizer (sb-bsd-sockets), so without it a socket dropped unclosed after
    its first read or write kept its descriptor for good; with it the stream's
@@ -22881,6 +22885,7 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
       (setf (gethash sock *p-socket-streams*)
             (sb-bsd-sockets:socket-make-stream
              sock :input t :output t :buffering :none :element-type 'character
+             :external-format +p-byte-external-format+
              :auto-close t))))
 
 (defun %p-as-stream (v)
@@ -27933,12 +27938,16 @@ would consume, so it dies naming the stream (rule 12)."
 
 (defun %p-send-impl (fh msg flags &optional to)
   "Perl send(SOCK, MSG, FLAGS [, TO]): send MSG; with TO (packed sockaddr) for a
-   datagram socket.  Returns the number of bytes sent, or '' + $! on failure."
+   datagram socket.  Returns the number of bytes sent, or '' + $! on failure.
+   MSG is a string of octets, one a character (#7400); a wide character dies, as
+   in syswrite."
   (declare (ignore flags))
-  (let ((sock (%p-get-socket fh)))
+  (let ((sock (%p-get-socket fh))
+        (text (to-string msg)))
     (unless sock (return-from %p-send-impl ""))
+    (when (%p-wide-char-p text) (p-die "Wide character in send"))
     (handler-case
-        (let ((data (to-string msg)))
+        (let ((data (sb-ext:string-to-octets text :external-format :latin-1)))
           (when (%p-wait-fd (sb-bsd-sockets:socket-file-descriptor sock) 4)
             (return-from %p-send-impl ""))
           (if to

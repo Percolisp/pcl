@@ -475,6 +475,38 @@ test_sock('core IO::Socket::IP: loopback listen / connect / accept, and its sock
      my $dport = $dead->sockport; close $dead;
      print "refused ", (IO::Socket::IP->new(PeerHost => "127.0.0.1", PeerPort => $dport, Proto => "tcp") ? "connected" : "failed"), "\n";');
 
+# --- a socket is a BYTE handle: the octets ON THE WIRE (#7400, s555f) ----------
+# The peer is real perl in a child, because PCL on both ends hid it: the stream
+# had SBCL's default UTF-8, so print / syswrite / send put c3 b8 on the wire for
+# \xf8 and a PCL sysread decoded the same way.  On the base "peer got" and recv
+# show two octets for one, and the reads give U+263A as one character.
+test_sock('a socket carries octets: send / syswrite / print / recv / sysread / readline against a perl peer, datagrams, a :utf8 layer (#7400)',
+    'use strict; use Socket; $| = 1; my $perl = ' . "'$^X'" . ';' . <<'PL');
+my $con = 'socket(my $c,AF_INET,SOCK_STREAM,0); connect($c, pack_sockaddr_in($ARGV[0], INADDR_LOOPBACK)) or die;';
+sub srv { my ($code) = @_; socket(my $s, AF_INET, SOCK_STREAM, 0) or die; bind($s, pack_sockaddr_in(0, INADDR_LOOPBACK)) or die; listen($s, 1) or die;
+  my ($port) = unpack_sockaddr_in(getsockname($s)); my $pid = fork; if (!$pid) { exec $perl, "-MSocket", "-e", $con . $code, $port; exit 1 }
+  accept(my $a, $s) or die; return ($a, $pid) }
+my $m = "A\xf8\x84"; my @warn; local $SIG{__WARN__} = sub { push @warn, $_[0] =~ /^(Wide character in \w+)/ };
+for my $how (qw(send syswrite print wide layer)) {
+  my ($a, $pid) = srv('my $b = ""; 1 while sysread($c, $b, 100, length $b); print "peer got ", unpack("H*", $b), "\n"');
+  if ($how eq "send") { print "n=", send($a, $m, 0), "\n" } elsif ($how eq "syswrite") { print "n=", syswrite($a, $m), "\n" }
+  elsif ($how eq "print") { print $a $m } elsif ($how eq "wide") { print $a "\x{263a}\xe9" } else { binmode $a, ":utf8"; print $a "\x{263a}\xe9" }
+  close $a; waitpid $pid, 0; print "$how done\n";
+}
+print "warned: @warn\n";
+for my $how (qw(recv sysread readline layer)) {
+  my ($a, $pid) = srv('syswrite $c, "A\xf8\xe2\x98\xba\n";'); my $r; waitpid $pid, 0;
+  if ($how eq "recv") { recv($a, $r, 100, 0) } elsif ($how eq "sysread") { sysread($a, $r, 100) } elsif ($how eq "readline") { $r = <$a> }
+  else { close $a; ($a, $pid) = srv('syswrite $c, "\xe2\x98\xba\xc3\xa9\n";'); waitpid $pid, 0; binmode $a, ":encoding(UTF-8)"; $r = <$a> }
+  print "$how ", join(",", map { sprintf "%x", ord } split //, $r), "\n";
+}
+socket(my $u, AF_INET, SOCK_DGRAM, 0) or die; bind($u, pack_sockaddr_in(0, INADDR_LOOPBACK)) or die; my $to = getsockname($u);
+socket(my $v, AF_INET, SOCK_DGRAM, 0) or die; bind($v, pack_sockaddr_in(0, INADDR_LOOPBACK)) or die;
+for my $d ($m, "", join("", map chr, 0 .. 255)) { my $r = "old"; my $n = send($v, $d, 0, $to); my $f = recv($u, $r, 1000, 0);
+  print "dgram $n ", length($r), " ", ($r eq $d ? "same" : "differ"), " ", ($f eq getsockname($v) ? "from ok" : "from no"), "\n" }
+print defined(eval { send($v, "\x{263a}", 0, $to) }) ? "sent\n" : $@ =~ /^(Wide character in send)/ ? "$1\n" : "died $@";
+PL
+
 {
     open my $fh, '<', "$project_root/lib/Socket.pm" or die "lib/Socket.pm: $!";
     my @typed = grep { /^\s*use constant (?:AF|PF|SOCK|SOL|SO|IPPROTO|SHUT|TCP|IP|IPV6)_\w+\s*=>\s*\d/ } <$fh>;
