@@ -62,8 +62,8 @@ the start: records tip `f922cae28`, code MAIN-READY-166 `91ea2e504`, generation 
 
 | batch | worktree | IDs | state |
 |---|---|---|---|
-| s553r the round | `agent-ad9edf8c9ea52fc1a` (R = `~/pcl-agent-scratch/s553/round9`) | 7190-7229 | resumed 21:5x |
-| s554f #6903 | `agent-abc8f2c6095c2cdcf` | 7355-7369 | resumed 21:5x; cost legs running since 21:35 |
+| s553r the round | `agent-ad9edf8c9ea52fc1a` (R = `~/pcl-agent-scratch/s553/round9`) | 7190-7229 | resumed 21:34 |
+| s554f #6903 | `agent-abc8f2c6095c2cdcf` | 7355-7369 | resumed 21:34; cost legs running since 21:35 |
 | s555i instruments | new | 7380-7399 | launched |
 | s555c CPAN-R3 | new | 7400-7419 | launched |
 | s555d CPAN-D2 | new | 7420-7439 | launched |
