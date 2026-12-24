@@ -225,8 +225,8 @@ t(3, sub { my $e = \%ENV; delete @$e{qw(PB)}; delete $e->@{'PA'} });
 t(4, sub { my @o = delete local @ENV{qw(PA PB)}; "@o" . ch() });
 t(5, sub { $ENV{PA} = "x\n"; my $n = chomp(@ENV{qw(PA PB)}); $n . chop(@ENV{'PB'}) });
 t(6, sub { local @ENV{qw(PA PC)} = (1, 2); ch() });
-$INC{PA} = "a\n"; $INC{PB} = 'b'; my $r = \$INC{PB}; $$r .= 'c'; chomp $INC{PA}; $INC{PC}++; s/^/q/ for @INC{qw(PA)}; sub al { $_[0] = 'al' } al($INC{PD}); undef $INC{PE};
-print "7 @INC{qw(PA PB PC PD)} ", exists $INC{PE} ? 1 : 0, defined $INC{PE} ? 1 : 0, " ", join(',', delete @INC{qw(PA PB PC PD PE)}) eq 'qa,bc,1,al,' ? 1 : 0, exists $INC{PA} ? 1 : 0, "\n";
+$INC{PA} = "a\n"; $INC{PB} = 'b'; my $r = \$INC{PB}; $$r .= 'c'; chomp $INC{PA}; $INC{PC}++; s/^/q/ for @INC{qw(PA)}; sub al { $_[0] = 'al' } al($INC{PD}); al((\%INC)->{PF}); undef $INC{PE};
+print "7 @INC{qw(PA PB PC PD PF)} ", exists $INC{PE} ? 1 : 0, defined $INC{PE} ? 1 : 0, " ", join(',', delete @INC{qw(PA PB PC PD PE)}) eq 'qa,bc,1,al,' ? 1 : 0, exists $INC{PA} ? 1 : 0, "\n";
 $SIG{USR1} = sub { }; my @s = delete @SIG{qw(USR1)}; print "8 ", ref $s[0], defined $SIG{USR1} ? 1 : 0, "\n";
 my %h = (a => "x\n", b => "yy\n"); my $c = chomp(%h); chop(%h); print "9 $c $h{a}|$h{b}\n";
 { package Td; require Tie::Hash; our @ISA = 'Tie::StdHash'; sub DELETE { "D$_[1]" } } tie my %t, 'Td'; print "10 ", join(',', delete @t{qw(p q)}), " ", join(',', delete %t{p}), "\n";
@@ -237,7 +237,7 @@ PL
 4 a bnnn abn
 5 1b xn
 6 1b2 abn
-7 qa bc 1 al 10 10
+7 qa bc 1 al al 10 10
 8 CODE0
 9 2 |y
 10 Dp,Dq p,Dp

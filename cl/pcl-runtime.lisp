@@ -16950,7 +16950,7 @@ create the key on a read-only call, which perl does not.
          (h (unbox ref)))
     (cond ((hash-table-p h)
            (%p-hash-argbox h (if (stringp key) key (to-string key)) key))
-          ((eq h '%ENV-MARKER%) (p-gethash-argbox h key))
+          ((%p-hash-marker-p h) (p-gethash-argbox h key))
           ((%p-lazy-elem-container-p ref h "HASH" site)
            (p-gethash-argbox (p-ensure-hashref ref) key))
           (t (%p-detached-cell (p-gethash-deref ref key site))))))
