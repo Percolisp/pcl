@@ -7294,29 +7294,34 @@ backtrace, and EXITS 0 on SIGTERM — a supervisor then reads success.
   handle keeps an error flag, so its `close` answers false;
   when the final flush of STDOUT at exit fails, `Unable to flush stdout:
   <strerror>` goes to STDERR and an exit status of 0 becomes 1.
-- **Delivery.**  A handler runs as soon as the program is at a safe point; a
-  signal a process sends ITSELF (`kill USR1 => $$`) is handled before `kill`
-  returns.  A handler that RETURNS ends a running `sleep` early (it returns the
-  seconds slept) and a running 4-arg `select` with -1 and `$!` = EINTR, as
-  perl's; a signal the PROGRAM has no handler for never interrupts either:
-  `select` restarts with the time left when the host's own signal machinery
-  (SBCL's SIGCHLD bookkeeping when a child exits, the collector, a thread
-  interruption) breaks it with EINTR (s543ae, #5384 -- it returned -1 the
-  moment any child exited); one that DIES unwinds to the nearest `eval` from wherever the
-  program was -- also out of the primitive the signal interrupted (a blocking
-  `readline` / `read` / `sysread` / `getc` / `eof` / `accept` / `recv`, the
-  `kill` that sent it): a primitive's own failure handler never takes the
-  handler's die for its failure (s543l, #5380 #2260, the #2062 rule; the
-  target of a `$x = <FH>` the die interrupted keeps its value, where perl's
-  is "": #5383).  A signal arriving inside a handler waits until it returns.
-  Handlers run in the PROGRAM's thread, never inside a write into a stream's
-  buffer: a signal arriving during `print` / `printf` / `say` is held and
-  handled when that write is over — unless the write is BLOCKED (the
-  descriptor takes no byte), where the handler runs at once, so `alarm` +
-  `die` still leaves a print into a stalled pipe.  (Without the hold a handler
-  that printed wrote the interrupted line twice: `print "ready\n"` then TERM
-  gave `ready\nready\ncaught TERM\n`.)  `kill SIG => $$` reaches the calling thread, so
-  self-signals are handled in the order they are sent.
+- **Delivery (s554f, #6903).**  An arriving signal is only MARKED; its handler
+  runs at the next SAFE POINT, or at once inside a REGION ("Safe points and
+  regions" below) -- never inside a runtime operation, as perl never runs one
+  inside an op.  Handlers run in the PROGRAM's thread.
+  - A signal a process sends ITSELF (`kill USR1 => $$`) is handled before
+    `kill` returns.
+  - Signals that wait together run in SIGNAL-NUMBER order, each once however
+    often it came.
+  - While a handler runs, the SAME signal waits until it is over; ANOTHER one
+    nests, at the handler's own safe points.
+  - A handler that DIES unwinds from the safe point or region it runs at to the
+    nearest `eval`: also out of the primitive the signal interrupted (every
+    wait below, and `kill` itself).  A primitive's own failure handler never
+    takes the handler's die for its failure (s543l, #5380 #2260, the #2062
+    rule; the target of a `$x = <FH>` the die interrupted keeps its value,
+    where perl's is "": #5383).  The signals that waited behind a dying handler
+    stay marked and run when the NEXT signal arrives, not before (perl's
+    `PL_sig_pending` is cleared first; probed 5.40.3).
+  - `$!` and `$@` are the program's again after a handler that RETURNS (#7350).
+  - A handler that returns ends the calls perl lets fail with EINTR: `sleep`
+    (it answers the seconds slept), 4-arg `select` (-1), `accept`, `connect`,
+    `recv`, `send`, `sysread`, `syswrite`, a waiting `flock`, the open of a
+    FIFO -- false, `$!` = EINTR (#7351).  The others go ON after it: `readline`, `read`,
+    `getc`, `eof`, `print`, `wait` / `waitpid`, `system`, qx, a pipe's `close`.
+    A signal the PROGRAM has no handler for interrupts neither: `select`
+    restarts with the time left when the host's own signal machinery (SBCL's
+    SIGCHLD bookkeeping when a child exits, the collector, a thread
+    interruption) breaks it with EINTR (s543ae, #5384).
   Handlers survive `fork` in both processes; a program started by `system`,
   qx or `exec` starts with default dispositions.
 - **CHLD** is also the host's own (child bookkeeping): the Perl handler runs
@@ -7345,6 +7350,50 @@ $SIG{TERM} = sub { unlink $lock; exit 0 };   # (p-setf (p-gethash %SIG "TERM") (
 $SIG{HUP}  = "reload";                        # reads back "main::reload"
 { local $SIG{ALRM} = sub { die "timeout\n" }; alarm 5; ...; alarm 0 }
 ```
+
+**Safe points and regions** (normative, s554f, #6903).  Two CLOSED sets; a new
+runtime loop over Perl code, or a new call that can wait, joins one of them.
+
+SAFE POINTS (`%p-sig-poll`: read one global flag, compare, branch; the handlers
+run out of line):
+
+1. the end of each round of a loop: the two drivers every loop form expands
+   through (`%p-loop-driver`, `%p-do-loop`);
+2. the entry of a sub, after `@_` is bound and before the first statement:
+   `p-sub-frame`, the one frame of a named, anonymous and method call;
+3. `redo` (`p-redo`, lexical or labelled; the dynamic one in
+   `%p-dyn-loop-exit`) and each round of `p-goto-region`;
+4. `goto LABEL`: the compiler emits `(progn (p-signal-point) (go :LABEL))`, in
+   every direction;
+5. each element of a `map` / `grep` block, each comparison of a `sort` block or
+   sub, each round of an `s///g` (`first`, `any`, ... are Perl loops);
+6. BEFORE a store into a signal's %SIG slot and before `local $SIG{X}` /
+   `local %SIG` is undone: a signal that came earlier runs the handler that was
+   in force;
+7. BEFORE `fork`, `exec`, `exit`, `system` and qx start;
+8. the end of a region, of a held write, of an `eval` (inside it: that eval
+   catches the handler's die), and of `kill`.
+
+A straight run of statements with no loop and no call has none
+(docs/not-supported.md `ns-signal-safe-points`).
+
+REGIONS (`%p-blocking`, `%p-with-signals-held`; without a handler installed: one
+test).  A region holds the WAIT and nothing that runs Perl code or stores a
+result; its flag is off while a handler runs.
+
+- `:restart`, the handler runs there and the operation goes on: the record read
+  of `readline`, the read of `read`, `getc` and `eof`, `wait`, `waitpid`, the child of
+  `system` / qx / the emulated `exec`, a pipe close's wait, and every REGEX MATCH
+  (at the scanner, the engine's one entry; the code of an `s///e` is outside);
+- `:eintr`, the call is left and its safe point runs the handler: `sleep`,
+  `select`, `poll`, `connect`, a waiting `flock`, the open of a FIFO, and the wait
+  for readiness before `accept` / `recv` / `sysread` / `send` / `syswrite`
+  (`%p-wait-fd`: apart from the call, so nothing the kernel handed over is lost);
+- a STREAM: one operation on that stream's buffer (`print` / `printf` / `say` /
+  `syswrite`, a flush, `close`): the signal waits for its end -- unless the write
+  is BLOCKED (the descriptor takes no byte), where the handler runs at once, so
+  `alarm` + `die` leaves a print into a stalled pipe.  (Without the hold a
+  handler that printed wrote the interrupted line twice, #2375.)
 
 Regex match state is *global-with-dynamic-save*, exactly Perl: a failed
 match leaves `$1` from the previous successful match intact.

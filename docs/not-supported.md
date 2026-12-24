@@ -2772,6 +2772,29 @@ process BY the signal (the normative contract is `docs/ir-spec.md` §8, "The
   list; the NUMBERS come from SBCL's constants by name, so `kill USR1` sends
   the right signal on macOS, but a macOS-only name (`INFO`, `EMT`) is not a key.
 
+<a id="ns-signal-safe-points"></a>
+### When a handler runs: what the safe points leave out
+
+Since s554f (#6903) a handler runs only between operations, as in perl
+(`docs/ir-spec.md` §8, "Safe points and regions").  perl looks at the signals
+at more places than PCL does (many ops do it), so two things differ, in WHEN
+the handler runs, never in whether it runs:
+
+- **A straight run of statements is not interrupted.**  Statements with no
+  loop, no call of a Perl sub, no `eval` and no waiting call between them run
+  to the next safe point first; perl may run the handler between two of them.
+  `kill SIG => $$` is itself a safe point, so a program that signals itself
+  sees no difference.
+- **One runtime operation is not interrupted**, in perl as in PCL, but the
+  operations are not all the same: a `sort` without a comparator, a `pack`, a
+  `join` of a huge list or a string repetition runs to its end first (perl's
+  too); a regex match and every call that waits can be left at once in both.
+  A `require` or a string `eval` waits for the transpiler as one operation.
+
+- **A signal that arrives while an END block runs** calls the handler; perl
+  5.40.3 dies of the signal when the handler was stored before the END phase
+  (#7354).
+
 ---
 
 <a id="ns-regex-charset-modifiers"></a>
