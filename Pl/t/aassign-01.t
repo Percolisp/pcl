@@ -25,7 +25,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 54;
+plan tests => 55;
 
 sub run_cl {
     my ($code) = @_;
@@ -708,3 +708,19 @@ test_cl('#7265: every way an element comes to hold no value reads as one undef e
        my @w = (8); $_ = $v for @w; %m = (1, $w[0], 2, 3); $sh->(); my @c; my $r = \$c[1]; %m = (1, $c[1], 2, 3); $sh->();
        my %h = (k => 1); my $q = \$h{k}; $$q = $v; %m = (1, $h{k}, 2, 3); $sh->() } b();',
     "1=u,2=3\n" x 7);
+
+# #7320 (s554v): a bare ARRAY as a bound of a range that is assigned to that
+# same array.  The segment fill of `@a = (LO .. HI)` (#1204) evaluated the bound
+# before it emptied @a, but a bare `@a` evaluates to the array ITSELF, so its
+# count was read from the emptied (or half-filled) array.  Expected = perl
+# 5.40.3 (scratch/s554v/m2.pl); the base printed `0|0 1 .. 9|0 99|0 0|1 1 2 3 5`
+# and a string range before `0 .. @a` counted its own elements.
+test_cl('#7320: a bare array as a range bound is its count BEFORE the assignment empties it',
+    'my @a = (5,6,7); @a = (0 .. @a); print "@a|"; @a = (5,6,7); @a = (@a .. 9); print "@a|";
+     @a = (5,6,7); @a = (0 .. @a, 99); print "@a|"; our @g = (1,2,3); @g = (0 .. @g); print "@g|";
+     @a = (5,6,7); @a = (1, @a .. 5, @a); print "@a\n"; @a = ("a","b"); @a = ("a" .. "c", 0 .. @a); print "@a|";
+     my @b = (1,2); @a = (5,6,7); @a = (@b ... @a); print "@a|"; { local @g = (0 .. @g); print "@g\n"; }
+     @a = (5,6,7); push @a, 0 .. @a; print "@a|"; my $x; @a = (5,6,7); ($x, @a) = (0 .. @a); print "$x,@a|";
+     @a = (5,6,7); @a = (0 .. @a) x 2; print "@a|"; my %h = (a => 1, b => 1); %h = map { $_ => 1 } 0 .. keys %h; print join(",", sort keys %h), "\n";',
+    "0 1 2 3|3 4 5 6 7 8 9|0 1 2 3 99|0 1 2 3|1 3 4 5 5 6 7\na b c 0 1 2|2 3|0 1 2 3 4\n"
+    . "5 6 7 0 1 2 3|0,1 2 3|0 1 2 3 0 1 2 3|0,1,2\n");

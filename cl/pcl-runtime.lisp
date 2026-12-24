@@ -12159,6 +12159,21 @@ per element."
            (= (length v) 2)
            (eq (second v) place)))))
 
+(declaim (inline %p-range-bound-value))
+(defun %p-range-bound-value (v)
+  "A range bound's VALUE for the segment fill (task #7320): a bare array
+   (`@a = (0 .. @a)') is its COUNT, read before the destination is cleared --
+   the number %p-range-classify would read from it after; any other bound is
+   itself."
+  (if (and (vectorp v) (not (stringp v))) (to-number v) v))
+
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (defun %p-range-bound-form (form)
+    "The form that evaluates the range bound FORM for the segment fill."
+    (if (constantp form)
+        form
+        `(%p-range-bound-value (let ((*wantarray* t)) ,form)))))
+
 (defmacro p-array-= (place value)
   "Assign to an array variable (@arr). Clears and refills from value.
    Flattens nested vectors (but not strings), wraps elements in boxes.
@@ -12187,13 +12202,14 @@ per element."
         ;; SEGMENT FILL.  Every piece is evaluated (and every non-range piece
         ;; SNAPSHOTTED) before the destination is cleared, because perl
         ;; evaluates the whole RHS first: `@a = (1..2, @a)` must read the old
-        ;; @a.  The bounds of a range are pieces too (`@a = (1..scalar(@a))`).
+        ;; @a.  The bounds of a range are pieces too (`@a = (1..scalar(@a))`):
+        ;; a bare array bound is its COUNT, taken here (%p-range-bound-value).
         (let ((binds '()) (fills '()))
           (dolist (s segs)
             (ecase (first s)
               (:range (let ((a (gensym "LO")) (b (gensym "HI")))
-                        (push `(,a (let ((*wantarray* t)) ,(second s))) binds)
-                        (push `(,b (let ((*wantarray* t)) ,(third s))) binds)
+                        (push `(,a ,(%p-range-bound-form (second s))) binds)
+                        (push `(,b ,(%p-range-bound-form (third s))) binds)
                         (push `(%p-array-fill-range ,place ,a ,b) fills)))
               (:item (let ((v (gensym "SEG")))
                        (push `(,v (%p-snapshot-array-rhs
