@@ -5273,8 +5273,7 @@
    as survived the last one, when those were more).")
 
 (defvar *p-side-hold* nil
-  "True while a %SIG handler runs inside a region (%p-sig-run): no scrub starts
-   in one that may have interrupted a table operation.")
+  "True while a %SIG handler runs (%p-sig-run): no scrub starts in one.")
 
 (declaim (type fixnum **p-side-live** **p-side-bytes**
                **p-side-full-live** **p-side-full-bytes**))
@@ -31141,7 +31140,7 @@ would consume, so it dies naming the stream (rule 12)."
          (box-set err $@)
          (when fn
            (unwind-protect
-                (let ((*p-side-hold* (or *p-side-hold* (and *p-sig-region* t)))
+                (let ((*p-side-hold* t)
                       (*p-sig-region* nil)
                       (*p-sig-running* (cons signo *p-sig-running*))
                       ($@ err))

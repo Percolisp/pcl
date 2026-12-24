@@ -389,7 +389,9 @@ same_as_perl('inh-pipe-default', '$SIG{PIPE} = "DEFAULT"; print "line $_\n" for 
 # is never interrupted.  The program's CHLD is set to DEFAULT first (no
 # inherited disposition reaches the row).  An EINTR no Perl handler caused is
 # restarted with the time left; a handler that returns still ends the call
-# with -1 / EINTR.  Every line failed but the last on the base 019fd9e6.
+# with -1 / EINTR.  Every line failed but the last two on the base 019fd9e6.
+# The last line also keeps $s2 in use: a socket never named again is closed by
+# a collection although it is in scope, and $s1 then reads end of file (#7355).
 same_as_perl('select-chld', <<'PERL', '4-arg select / IO::Select keep waiting across a child\'s exit; a CHLD handler interrupts (#5384)');
 $| = 1; $SIG{CHLD} = 'DEFAULT';
 use Socket; use IO::Select;
@@ -409,6 +411,7 @@ sysread($s1, $b, 1);
 { local $SIG{CHLD} = sub { print "chld handler\n" }; @k = (kid(0.1)); $! = 0;
   $n = select($r = $rin, undef, undef, 3); $e = $!{EINTR} ? 1 : 0; waitpid($_, 0) for @k;
   print "handler: n=$n eintr=$e\n"; }
+syswrite $s2, "z"; sysread($s1, $b, 1); print "the pair still works: $b\n";
 PERL
 
 # 27-28: #6310 (s550a) -- $SIG{CHLD} = 'IGNORE' REAPS the program's fork
