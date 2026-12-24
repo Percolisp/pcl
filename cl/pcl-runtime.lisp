@@ -32794,6 +32794,99 @@ would consume, so it dies naming the stream (rule 12)."
             thereis (and (not (%p-inc-hook-p dir))
                          (%p-inc-dir-file dir rel-path)))))
 
+;;; ── THE COPY A MUST-WIN SHIM DISPLACES (task #6711; ir-spec 9.0d) ─────────
+;;; A must-win shim carries perl 5.40.3's $VERSION, and it is loaded in place
+;;; of whatever copy @INC holds -- of a dual-life module often a NEWER one.
+;;; When the shim's version fails a requirement, UNIVERSAL::VERSION asks here
+;;; for the displaced copy's version.  That copy is READ, never run: only a
+;;; literal version answers, anything else is NIL and the check dies.
+
+(defun %p-displaced-copy (rel-path)
+  "The file REL-PATH names on @INC when a must-win shim was loaded in its
+   place, else NIL: the first one, in perl's order, that is not the shim.
+   An @INC hook is skipped, never called (as in P-FIND-MODULE-IN-INC)."
+  (let ((shim (%p-must-win-shim rel-path)))
+    (when (and shim (equal shim (unbox (gethash rel-path *p-inc-table*))))
+      (loop for dir in (%p-inc-search-dirs)
+            for file = (and (not (%p-inc-hook-p dir))
+                            (%p-inc-dir-file dir rel-path))
+            when (and file (string/= file shim))
+            return file))))
+
+(defun %p-static-version-number (text)
+  "The value of the unquoted version literal TEXT (`1.23', `1.2.3', `v1.2'),
+   or NIL when it is not one perl reads as decimal (`010' is octal)."
+  (let ((s (remove #\_ text)))
+    (cond ((cl-ppcre:scan "^(?:v\\d+(?:\\.\\d+)*|\\d+(?:\\.\\d+){2,})$" s)
+           (apply #'p-version-string
+                  (mapcar #'parse-integer
+                          (cl-ppcre:split "\\." (string-left-trim "v" s)))))
+          ((cl-ppcre:scan "^(?:0|[1-9]\\d*)(?:\\.\\d+)?$" s) (to-number s))
+          (t nil))))
+
+(defun %p-static-version-literal (line start end)
+  "The value a version assignment in LINE gives: its target spans START to
+   the `=' that ends at END.  NIL when the statement is not a plain package
+   assignment (`my', `local', `if (...) {') or its right side no literal."
+  (when (cl-ppcre:scan
+         "^[^#]*?(?:^|;|\\bBEGIN\\s*\\{|\\bpackage\\s+[\\w:]+\\s*\\{|(?:^|;)\\s*\\{)\\s*(?:our\\s+)?$"
+         (subseq line 0 start))
+    (multiple-value-bind (hit regs)
+        (cl-ppcre:scan-to-strings
+         "^\\s*(?:'([^'\\\\]*)'|\"([^\"\\\\$@]*)\"|(v?\\d[\\d._]*))\\s*[;}]"
+         (subseq line end))
+      (when hit
+        (or (aref regs 0) (aref regs 1)
+            (%p-static-version-number (aref regs 2)))))))
+
+(defun %p-static-version-line (line module pkg)
+  "One code line of a module file, PKG being the package it starts in:
+   (values PKG-AFTER FOUND VALUE).  FOUND is true at the first statement that
+   gives MODULE a version; VALUE is NIL when that is not a literal."
+  (let ((pos 0))
+    (loop
+     (multiple-value-bind (s e rs re)
+         (cl-ppcre:scan
+          "(?:^|[;{}])\\s*package\\s+([\\w:]+)(?:\\s+(v?\\d[\\d._]*))?\\s*[;{]|\\$((?:\\w+::)*)VERSION\\s*([^\\w\\s=;,)<>!]{0,2})=(?![=~>])|\\$((?:\\w+::)*)VERSION\\b[^;=]*\\)\\s*=(?![=~>])"
+          line :start pos)
+       (when (null s) (return (values pkg nil nil)))
+       (flet ((reg (i) (and (aref rs i) (subseq line (aref rs i) (aref re i)))))
+         (let ((qual (or (reg 2) (reg 4))))
+           (cond
+             ((reg 0)
+              (setf pkg (reg 0))
+              ;; perl keeps a package statement's version as it is WRITTEN.
+              (when (and (reg 1) (string= pkg module))
+                (return (values pkg t (and (%p-static-version-number (reg 1))
+                                           (reg 1))))))
+             ((if (string= qual "")
+                  (equal pkg module)
+                  (string= qual (concatenate 'string module "::")))
+              (return (values pkg t (and (equal (reg 3) "")
+                                         (%p-static-version-literal line s e)))))))
+         ;; The `;' or `{' that ends a package statement may begin the next.
+         (setf pos (if (reg 0) (1- e) e)))))))
+
+(defun %p-static-version (path module)
+  "The $VERSION the file PATH gives MODULE by its FIRST version statement,
+   read without running anything: a string, a number or a v-string, NIL when
+   there is none or it is not a literal.  Comments and POD are skipped."
+  (with-open-file (in (%p-literal-path path) :external-format :latin-1
+                      :if-does-not-exist nil)
+    (loop with pkg = nil and pod = nil
+          for line = (and in (read-line in nil nil))
+          while (and line (not (cl-ppcre:scan "^__(?:END|DATA)__\\b" line)))
+          do (cond
+               (pod (when (cl-ppcre:scan "^=cut\\b" line) (setf pod nil)))
+               ((cl-ppcre:scan "^=[A-Za-z]" line) (setf pod t))
+               ((cl-ppcre:scan "^\\s*#" line))
+               ;; `package # hide from PAUSE': the name is on a later line.
+               ((cl-ppcre:scan "^\\s*package\\s*(?:#.*)?$" line) (setf pkg nil))
+               (t (multiple-value-bind (after found value)
+                      (%p-static-version-line line module pkg)
+                    (when found (return value))
+                    (setf pkg after)))))))
+
 ;;; ── @INC HOOKS (task #1815; perlfunc require, ir-spec §9) ─────────────────
 ;;; An @INC element that is a REFERENCE is a hook, not a directory.  REQUIRE
 ;;; (and `do FILE`) call it with the file name and read its answer: an
@@ -35720,6 +35813,8 @@ would consume, so it dies naming the stream (rule 12)."
     (let ((name (concatenate 'string module-name "::VERSION")))
       (when (member (%p-symref-scalar-value name) (list nil *p-undef*))
         (%p-symref-scalar-set name (cdr provided))))
+    ;; %INC first, as perl's require sets it: the check may ask it (#6711).
+    (p-note-inc module-name)
     (%p-use-version-check module-name version)
     ;; Which package imported WHICH TAP flavour: the TAP layer decides what a
     ;; module's import changes for its caller (#3436: Test::More's like reads
@@ -35734,7 +35829,6 @@ would consume, so it dies naming the stream (rule 12)."
     ;; and it is only loadable once p-ensure-test-lib has run.
     (when (and do-import (not (eq import-args :default)))
       (funcall (intern "%TEST-IMPORT" :pcl) import-args))
-    (p-note-inc module-name)
     t))
 
 (defun %p-use-load (module-name import-args do-import caller-pkg version)
@@ -51337,7 +51431,11 @@ would consume, so it dies naming the stream (rule 12)."
                                                     class class)
                                             (format nil "~A defines neither package nor VERSION--version check failed"
                                                     class))))
-                          (%p-version-check class (%p-version-text raw) (%p-version-text req)))
+                          ;; A must-win shim that took the displaced copy's
+                          ;; version (#6711) answers that one.
+                          (let ((taken (%p-version-check class (%p-version-text raw)
+                                                         (%p-version-text req))))
+                            (when taken (setf have taken))))
                         (cond ((null have) pcl::*p-undef*)
                               ((%p-version-object-p have) (pcl::make-p-box (%p-version-text have)))
                               (t (pcl::make-p-box have))))))
@@ -51353,11 +51451,24 @@ would consume, so it dies naming the stream (rule 12)."
   (format nil "v~{~D~^.~}"
           (append parts (make-list (max 0 (- 3 (length parts))) :initial-element 0))))
 
+(defun %p-version-take-displaced (class rv)
+  "The FAILING arm's last question (task #6711, ir-spec 9.0d): when CLASS was
+   loaded from a must-win shim and the copy that shim displaced has a literal
+   version that meets the requirement RV (parts), $CLASS::VERSION becomes that
+   version, which is returned; else NIL, and the check dies."
+  (let* ((file  (pcl::%p-displaced-copy (pcl::p-module-to-path class)))
+         (value (and file (pcl::%p-static-version file class)))
+         (parts (and value (%p-version-parts (%p-version-text value)))))
+    (when (and parts (not (%p-version-less-p parts rv)))
+      (pcl::%p-symref-scalar-set (concatenate 'string class "::VERSION") value)
+      value)))
+
 (defun %p-version-check (class have req)
   "perl's `use`/->VERSION comparison, with its own two diagnostics.  HAVE and
    REQ are version TEXTS (%p-version-text).  The message prints both
    NORMALISED when REQ is dotted-decimal (`v2.4.0 ... only version v2.3.0'),
-   else both as written -- universal_version's VNORMAL / VSTRINGIFY choice."
+   else both as written -- universal_version's VNORMAL / VSTRINGIFY choice.
+   NIL when HAVE meets REQ, else the displaced copy's version if CLASS took it."
   (let ((hv (%p-version-parts have))
         (rv (%p-version-parts req)))
     ;; A version TEXT that is not one: perl's own text, exactly (the perl
@@ -51365,11 +51476,12 @@ would consume, so it dies naming the stream (rule 12)."
     (when (or (null hv) (null rv))
       (pcl::p-die "Invalid version format (non-numeric data)"))
     (when (%p-version-less-p hv rv)
-      (let ((dotted (%p-version-dotted-p req)))
-        (pcl::p-die (format nil "~A version ~A required--this is only version ~A"
-                            class
-                            (if dotted (%p-version-normal rv) req)
-                            (if dotted (%p-version-normal hv) have)))))))
+      (or (%p-version-take-displaced class rv)
+          (let ((dotted (%p-version-dotted-p req)))
+            (pcl::p-die (format nil "~A version ~A required--this is only version ~A"
+                                class
+                                (if dotted (%p-version-normal rv) req)
+                                (if dotted (%p-version-normal hv) have))))))))
 
 (in-package :pcl)
 

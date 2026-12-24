@@ -55,7 +55,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" if !-x $pl2cl;
 plan skip_all => "sbcl not found"  if !`which sbcl 2>/dev/null`;
 
-plan tests => 28;
+plan tests => 31;
 
 sub write_pl {
     my ($code) = @_;
@@ -593,6 +593,81 @@ print "9 ", chk("U", "1.01"), " ", chk("U", "1.03"), " ", chk("Foo", "1.2_1"), "
 PL
     is(run_cl($prog), run_perl($prog),
        '#6330: ->VERSION reads a version OBJECT ($VERSION or the requirement) as it is, answers its text, normalises a dotted message, drops an alpha _ (perl oracle)');
+}
+
+{
+    # #6711 (s554v): a MUST-WIN shim answers for the copy it displaces.  When
+    # the shim's own $VERSION fails a requirement, the first copy of the module
+    # on @INC that is not the shim is READ (never run) and a literal version
+    # that meets the requirement becomes $M::VERSION.  Doors: `use M V`,
+    # `use M V LIST`, M->VERSION(V), UNIVERSAL::VERSION.  The fixtures are
+    # plain .pm files shadowing three modules PCL ships as must-win (Hash::Util::FieldHash,
+    # Unicode::Normalize, MIME::Base64); under perl they are what loads, so perl is the oracle.
+    my $dir = File::Temp::tempdir(CLEANUP => 1);
+    mkdir "$dir/$_" or die for qw(Hash Hash/Util Unicode MIME);
+    my $put = sub { my ($rel, $text) = @_; open my $o, '>', "$dir/$rel" or die; print $o $text; close $o };
+    $put->('Hash/Util/FieldHash.pm', <<'PM');
+=head1 NAME
+
+ package Hash::Util::FieldHash; $VERSION = '1';
+
+=cut
+
+{ package Hash::Util::FieldHash::Helper; our $VERSION = q(2); }
+package Hash::Util::FieldHash;
+# $VERSION = '3';
+use vars qw($VERSION);
+$VERSION = '907.25'; $VERSION = eval $VERSION;
+sub import {}
+1;
+PM
+    $put->('Unicode/Normalize.pm', "package Unicode::Normalize v908.1.2;\nsub import {}\n1;\n");
+    $put->('MIME/Base64.pm', "package MIME::Base64;\nBEGIN { our \$VERSION = 909.5 }\nsub import {}\n1;\n");
+    my $prog = <<"PL" . <<'PL';
+use lib '$dir';
+PL
+use Hash::Util::FieldHash 907.2;
+use Unicode::Normalize v908.1 ();
+use MIME::Base64;
+print "1 $Hash::Util::FieldHash::VERSION ", Hash::Util::FieldHash->VERSION, "\n";
+print "2 ", Unicode::Normalize->VERSION, " ", (eval { Unicode::Normalize->VERSION("v908.1.3"); 1 } ? "ok" : "died"), "\n";
+print "3 ", (eval { MIME::Base64->VERSION(909.6); 1 } ? "ok" : "died"), "\n";
+print "4 ", (eval { MIME::Base64->VERSION(909.4) } || "died: $@"), " $MIME::Base64::VERSION\n";
+print "5 ", (eval { UNIVERSAL::VERSION('MIME::Base64', 909.5); 1 } ? "ok" : "died"), "\n";
+print "6 ", (eval "use MIME::Base64 910; 1" ? "ok" : "died"), " ", (eval "use MIME::Base64 909; 1" ? "ok" : "died"), "\n";
+PL
+    is(run_cl($prog), run_perl($prog),
+       '#6711: a must-win shim whose version fails a requirement takes the literal version of the copy it displaced on @INC, by every door (perl oracle)');
+
+    # Without a newer copy the check still dies: perl's one tidy line, the
+    # statement trappable and the shim's $VERSION untouched.
+    my $still = run_cl(<<'PL');
+use Hash::Util::FieldHash;
+my $before = $Hash::Util::FieldHash::VERSION;
+print "1 ", (eval { Hash::Util::FieldHash->VERSION(907); 1 } ? "ok" : $@);
+print "2 ", (eval "use Hash::Util::FieldHash 907; 1" ? "ok" : "died"), " ", ($Hash::Util::FieldHash::VERSION eq $before ? "same" : "moved"), "\n";
+PL
+    like($still, qr/\A1 Hash::Util::FieldHash version 907 required--this is only version [\d._]+ at \S+ line \d+\.\n2 died same\n\z/,
+       '#6711: with no newer copy on @INC the requirement still dies, $VERSION unmoved');
+
+    # A version that is not a literal gives no answer, and nothing of the file
+    # is run to find it (perl, which loads the copy, is no oracle here).
+    my %computed = (
+        sprintf  => q{our $VERSION = sprintf '%d.%d', 907, 1;},
+        concat   => q{our $VERSION = '907' . '.1';},
+        other    => q{our $VERSION = $Carp::VERSION + 907;},
+        branch   => q{if ($] > 5) { $VERSION = '907.1' }},
+        lexical  => q{my $VERSION = '907.1';},
+        later    => q{our $VERSION = do { '907.1' }; $VERSION = '907.2';},
+    );
+    my $code = '';
+    for my $k (sort keys %computed) {
+        mkdir "$dir/$k$_" or die for "", qw(/Hash /Hash/Util);
+        $put->("$k/Hash/Util/FieldHash.pm", "package Hash::Util::FieldHash;\nBEGIN { print qq{RAN\\n} }\n$computed{$k}\n1;\n");
+        $code .= qq({ local \@INC = ('$dir/$k', \@INC); print "$k ", (eval { Hash::Util::FieldHash->VERSION(907); 1 } ? "ok" : "died"), "\\n"; }\n);
+    }
+    is(run_cl("use Hash::Util::FieldHash;\n$code"), join('', map { "$_ died\n" } sort keys %computed),
+       '#6711: a computed version line of the displaced copy gives no answer, the check dies and the file is never run');
 }
 
 {
