@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "MEASURED by s554f on its tree 6a0f44d41 and on its base (main MAIN-READY-166 code), a bounded leg, means of 5 runs of 200,000 round trips (`syswrite $a, \"x\"; sysread $b, my $buf, 1` over socketpair AF_UNIX SOCK_STREAM):\n\n    no handler:        base 11,579 ns   tree 11,450 ns   perl about 2,400 ns\n    $SIG{TERM} = sub {}: base 11,808 ns   tree 12,902 ns  (+9.3 %; medians +10.5 %)\n\nSo the path is 4.8x perl BEFORE the signal batch; two system calls cost about 1 microsecond together, the other 9 are PCL`s.  NOT PROFILED.  Suspects, from reading %p-syswrite-impl and the sysread path (cl/pcl-runtime.lisp): the write goes through the stream (write-string + finish-output per call), the read through read-char-no-hang / read-char with %p-fail-if-nonblocking (an fcntl F_GETFL per call), a subseq of the string per syswrite, the handle lookup (%p-live-stream), and the encoding step of a character stream on what is an octet operation.  THE CHEAP DISCRIMINATING MEASUREMENT (not taken): sb-sprof or a call count over the 200,000 round trips on the base; or strace -c of the loop (how many system calls per round trip: 2 = the time is in Lisp, more = extra calls).\n\nWHO MEETS IT: every server and client that speaks through sysread / syswrite (HTTP::Tiny, IO::Socket loops, the soak test`s server); the board`s RUN phase reads 4.2x perl overall (docs/cpan-runtime-comparison-s541.md), this is one named piece of it.\n\nThe handler row is s554f`s cost flag (docs/claude-md/REFERENCE.md \"The cost flags\"): %p-wait-fd asks the descriptor for O_NONBLOCK and polls before the call; it could be halved by caching the non-blocking flag per stream -- only worth doing with the profile above.",
+   "found_by" : "s555 (the reviewing session), from s554f`s timing leg pod.log (END rc=0 2026-12-25 01:22:33)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "sysread / syswrite on sockets and pipes is how network and IPC code moves bytes",
+   "id" : "7460",
+   "mechanism" : "speed",
+   "mechanism_reason" : "a time cost, no semantic difference",
+   "status" : "pending",
+   "subject" : "SPEED: a one-byte syswrite + sysread round trip through a socketpair takes about 11.5 microseconds where perl takes about 2.4 (4.8x) -- the unbuffered I/O path, measured with no %SIG handler; with one installed s554f adds about 1.1 microseconds (the readiness wait in front of each call)",
+   "triage" : "in",
+   "triage_reason" : "speed of an IN feature; not a wrong result"
+}

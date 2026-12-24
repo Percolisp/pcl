@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555d (the CPAN-D2 census, 2026-12-25; Opus 5.6 agent, worktree agent-a9b2d56187a98bb52) from THE ONE RUN of kind 4's fresh draw (707b3f7e8 = the code of MAIN-READY-166, generation v2-21900; baselines/cpandb-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: loud (rare)\n\n    my $t = { a => [1,2] };\n    for my $k (qw(b a)) { my $t = $t->{$k} or do { print \"none $k\\n\"; next; }; print \"@$t\\n\" }\n    # perl: none b / 1 2      PCL: Transpile failed: Parser2 TODO: self-referential my-init with a below-assignment tail\n\nFOUND IN: Mojolicious-Plugin-Toto.\n",
+   "found_by" : "s555d (census)",
+   "frequency" : "rare",
+   "frequency_reason" : "the shadowing declaration with a control-flow tail",
+   "id" : "7430",
+   "mechanism" : "statement-lowering",
+   "mechanism_reason" : "a `my $x` whose initialiser reads the outer $x has no lowering when a low-precedence `or` follows",
+   "status" : "pending",
+   "subject" : "LOUD (rare): `my $t = $t->{$k} or do { next };` -- the initialiser reads the OUTER $t and an `or` follows the assignment -- refuses the whole file: \"self-referential my-init with a below-assignment tail\"",
+   "triage" : "in",
+   "triage_reason" : "valid perl; a whole file does not transpile"
+}

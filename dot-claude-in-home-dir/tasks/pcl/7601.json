@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555j beside #7191.  `use X; no strict; my $c = X::Y; print \"$c\\n\"; print X::Z . \"\\n\";` where X over-imports a sub Y / Z from another module: perl prints X::Y and X::Z.  PCL dies \"Undefined subroutine &X::Y\" on the first and drops the second (\"Bug. Fell through. Missing case: []\").  The same on 7319252ec (before #6850), on MAIN-READY-166 and on s555j's tree.\nREAD, not traced: a qualified bareword is taken for a call through the prototype record found by its LAST component.  See `Environment::prototype_is_by_last_name`, which only the `->` invocant asks.",
+   "found_by" : "neighbour probe (s555j)",
+   "frequency" : "rare",
+   "frequency_reason" : "needs no strict subs and an over-imported last component",
+   "id" : "7601",
+   "mechanism" : "static-import-facts",
+   "mechanism_reason" : "a by-last-name prototype record read as a sub of the qualified name",
+   "status" : "pending",
+   "subject" : "LOUD (rare): `no strict; my $c = X::Y;` / `print X::Z . \"\\n\"` with X::Y a package name and `use X` in force: the call of an unknown sub, and a dropped statement, where perl gives the name as a string",
+   "triage" : "in",
+   "triage_reason" : "valid perl refused"
+}

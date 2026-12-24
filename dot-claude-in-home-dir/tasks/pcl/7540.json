@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555g (a probe beside #7403; Opus 5.6 agent, worktree agent-a22d923e9baf18768), probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh; the same on the base (0e9ad3048) and the tree.\n\n    use v5.26; use feature 'signatures';\n    sub j ($list, $sep = ', ') { join $sep, @$list }  print j([1,2]), \"\\n\";   # perl: 1, 2\n    # PCL: \"PCL: quote-like literal: ' is not implemented\", with a Lisp backtrace\n    my $f = sub ($list, $sep = ',') { join $sep, @$list };                    # the same, an anonymous sub\n\nRight already: a default of \")\" ALONE, a default without a comma or bracket.\nCAUSE: the signature text is split into its parts character by character, blind to quotes: Pl::Parser2::_signature_parts and Pl::Parser::_split_signature_params count brackets and cut at every comma of depth 0.  The two splitters are one question written twice: one reader over PPI's tokens (the signature is a node, or a fragment of its text) answers both.\n",
+   "found_by" : "s555g (probe)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "a separator or a path list as the default of a parameter is ordinary modern perl",
+   "id" : "7540",
+   "mechanism" : "operand-grammar",
+   "mechanism_reason" : "the parts of a signature are read by a character scan that does not know quotes",
+   "status" : "pending",
+   "subject" : "LOUD (ordinary): a signature DEFAULT that is a quoted string holding a comma or a bracket -- `sub j ($list, $sep = ', ') { join $sep, @$list }` -- dies when the sub runs: \"quote-like literal: ' is not implemented\"",
+   "triage" : "in",
+   "triage_reason" : "valid perl; loud at run time"
+}

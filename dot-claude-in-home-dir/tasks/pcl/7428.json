@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555d (the CPAN-D2 census, 2026-12-25; Opus 5.6 agent, worktree agent-a9b2d56187a98bb52) from THE ONE RUN of kind 4's fresh draw (707b3f7e8 = the code of MAIN-READY-166, generation v2-21900; baselines/cpandb-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: loud (ordinary)\n\n    package IW::M; sub Pre { my $c = shift; print \"$c(@_)\\n\" }\n    Pre IW::M 'a';           # perl: IW::M(a)      PCL: Undefined subroutine &IW::M called\n    Pre IW::M ('b');         # perl: IW::M(b)      the same\n    Pre IW::M qw(c d);       # perl: IW::M(c d)    the same\n\nA class without `::` and an all-caps method name fail too.  RIGHT ALREADY: with no argument list (`Pre IW::M;`).  #1479 is the lowercase class.\nFOUND IN: JSON-Streaming-Reader (7 files; IO::Scalar uses IO::WrapTie).\n",
+   "found_by" : "s555d (census)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "IO::Stringy (IO::Scalar) cannot be loaded because of it",
+   "id" : "7428",
+   "mechanism" : "bareword-resolution",
+   "mechanism_reason" : "`METHOD CLASS LIST` is read as a call METHOD(CLASS(LIST)) when METHOD is a sub of the file",
+   "status" : "pending",
+   "subject" : "LOUD: an indirect-object call of a sub of the SAME FILE with arguments -- `PRELOAD IO::WrapTie::Master qw(open close);` -- calls the class name as a sub: \"Undefined subroutine &IW::M called\"; IO::Scalar does not load",
+   "triage" : "in",
+   "triage_reason" : "valid perl; loud"
+}

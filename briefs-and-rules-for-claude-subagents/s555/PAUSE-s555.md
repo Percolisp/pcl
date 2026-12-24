@@ -66,7 +66,7 @@ the start: records tip `f922cae28`, code MAIN-READY-166 `91ea2e504`, generation 
 | s554f #6903 | `agent-abc8f2c6095c2cdcf` | 7355-7369 | resumed 21:34; cost legs running since 21:35 |
 | s555i instruments | removed | 7380-7399 | MERGED `888f5b36f` (records; nothing moved) |
 | s555c CPAN-R3 | removed | 7400-7419 | MERGED `9a9b694f0` (94 of 128) |
-| s555d CPAN-D2 | new | 7420-7439 | launched |
+| s555d CPAN-D2 | removed | 7420-7439 | MERGED `9ada301e1` (55 of 93) |
 | s555x CPAN-X2 | removed | 7440-7459 | MERGED `b4a957582` (76 of 100; the wall 22 %) |
 | s555f runtime + shim fixes (#7400 #7404 #7407 #7446 #7440) | `agent-a68e2f848251ed073` | 7520-7539 | launched 00:46, STACKED on s554f (`TIP-s554f`); v2-22100 reserved |
 | s555g compiler fixes (#7401 #7403 #7444 #7412) | `agent-a22d923e9baf18768` | 7540-7559 | launched 00:46; v2-22200 |
@@ -195,3 +195,23 @@ second half: at ROUND-READY.
   row of that run is re-run alone before the number is recorded.
 - **`CPAN-D2: 55 of 93` (59.1 %)** on -166 (s555d, the number taken before the census): by the brief's table 55 %
   or more = the fixes CARRY into a fresh draw of kind 4 (CPAN-D reads 56 of 94 = 59.6 %).
+
+## s555d MERGED (01:35; fast-forward to `9ada301e1`; tooling, baselines, records -- no code, no number)
+
+- **`CPAN-D2: 55 of 93` (59.1 %)**, files 233 of 364 (M 20 of 33, O 35 of 60), on -166, a bounded leg at load 4-10;
+  the 18 TIMEOUT files alone: 1 identical, 2 differ, 15 time out again (the number stays).  By the brief's table
+  (55 % or more): the fixes CARRY; each 95 % interval reaches below 55 %.  No `fixed-key`.
+- By first cause (38 failing): open 5, listed 18 (`ns-destroy-gc` 5 distributions), new 15 (15 different causes:
+  a flat tail).  M is short: 33 of 60 admitted in 4,000 positions.
+- **FOUR NEW ORDINARY SILENT WRONGS: #7420** (a write through `$_[N]` lost when the call stands in `eval {}` / a
+  closure), **#7421** (`($ref) x N` makes the reference text), **#7422** (`is_deeply { f() }, {...}` without
+  parentheses flattens the hash; 2 distributions), **#7423** (`Class->method` calls a SUB named like the class that
+  main imported).  **THE COUNT: 13** until s554f (4) and the round (1) land.  Ordinary loud: #7424-#7428 #7431.
+  #7434 (SO_RCVTIMEO / SO_SNDTIMEO missing) is fixed by s554f: close it at -167.
+- Its bars: gate 383 files / 13,397 rows PASS with tool tests (750) and five `verify` (01:28:47); cpanr verify by hand.
+- At the merge: `--done fresh-draw-cpand --session s555 --commit 4288a7ff6`; calendar row `sample-cpandb`; guards PASS.
+- OWED AT THE STATUS BUMP: `CPAN-D2 55 of 93 distributions (59.1 %; files 233 of 364) (kind 4's FRESH DRAW; 10h)`,
+  `cpandb` in the Quick Reference.
+- THREE FRESH DRAWS, ONE READING: kind 3 about 70 % twice (73.4), kind 4 carries (59.1 against 59.6), kind 5 carries
+  (76 against 62).  Every draw finds NEW ordinary silent wrongs (4 + 4 + 0): the level holds, the tail is not empty.
+- Filed by me: #7460 (SPEED: a syswrite + sysread round trip is 11.5 microseconds, perl 2.4; s554f's timing leg).

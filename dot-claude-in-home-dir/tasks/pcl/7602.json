@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FOUND s555j: Git-Repository/t/25-plugins.t (CPAN-X), behind #271.  Reproducer:\n    BEGIN { package Q; $INC{'Q.pm'}=1; sub import { my ($c,@a)=@_; print scalar(@a), \"\\n\" } }\n    use Test::More; use_ok('Q', [ H => 'a','b' ]); done_testing;\nperl 1, PCL 3.  READ, not traced: `pl-use_ok` in cl/pcl-test.lisp builds the import list from &rest args and flattens a reference as if it were an array.  Cause row: cpanx/Git-Repository/t/25-plugins.t.",
+   "found_by" : "census (s555j, behind #271)",
+   "frequency" : "rare",
+   "frequency_reason" : "one test file of the samples passes a reference through use_ok",
+   "id" : "7602",
+   "mechanism" : "tap-layer",
+   "mechanism_reason" : "the native Test::More twin",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: `use_ok('M', [ H => 'a', 'b' ])` flattens an ARRAY REF of the import list: M->import gets H, a, b instead of one reference",
+   "triage" : "in",
+   "triage_reason" : "an argument that arrives changed, without a word"
+}

@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555n (the audit of docs/not-supported.md, 2026-12-25; Opus 5.6 agent, worktree agent-a0d87a5adcaaec146), probed perl 5.40.3 vs PCL on 0e9ad3048 (the code of MAIN-READY-166, v2-21900) through ~/pcl-agent-scratch/s513/probe.sh; the whole table is docs/not-supported-audit-s555.md.\n\nLABEL: silent wrong (rare)\n\n    ${^MAX_NESTED_EVAL_BEGIN_BLOCKS} = 0; eval 'BEGIN { print \"in begin\\n\" } 1' or print \"err: $@\";\n    # perl: err: Too many nested BEGIN blocks, maximum of 0 allowed at (eval 1) line 1.    PCL: in begin\n\nThe variable reads undef before the store in both (perl: undef; it takes 1000 as the limit).  Cheapest answer: announce the store (rule 12) and correct the entry.\n",
+   "found_by" : "s555n (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "a perl 5.38 safety valve; met in no program",
+   "id" : "7573",
+   "mechanism" : "magic-variables",
+   "mechanism_reason" : "a store to this variable has no effect and says nothing",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare, ns-max-nested-eval-begin): `${^MAX_NESTED_EVAL_BEGIN_BLOCKS} = 0` is an ordinary variable -- the BEGIN block of a string eval runs where perl refuses it; the entry promises a transpile error",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}

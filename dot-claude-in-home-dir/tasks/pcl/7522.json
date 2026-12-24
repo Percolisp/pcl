@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555f (2026-12-25; Opus 5.6 agent) beside its members; probed perl 5.40.3 vs PCL (dd2f40fa8 and the s555f tree, the same on both).\n\n    use Socket; my $f = \"/tmp/u$$\"; socket(my $s, AF_UNIX, SOCK_STREAM, 0) or die; bind($s, pack_sockaddr_un($f)) or die; listen($s, 1) or die;\n    socket(my $c, AF_UNIX, SOCK_STREAM, 0) or die; connect($c, pack_sockaddr_un($f)) or die;\n    print accept(my $a, $s) ? \"ok\\n\" : \"fail $!\\n\";      # perl: ok   PCL: fail\n\nSUSPECT, by reading: %p-accept-impl hands the peer's name to %p-pack-sockaddr-in, which wants an IPv4 address vector; a Unix peer\nhas a path or none, so the packing fails after the connection was accepted and installed.  Discriminating measurement not taken: $! printed is\nstale (ENOENT), so call accept and then read from $a.  getsockname / getpeername / recv pack the same way.\n",
+   "found_by" : "s555f (neighbour probe)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "perlipc teaches the Unix-domain server with exactly these calls",
+   "id" : "7522",
+   "mechanism" : "handle-layer",
+   "mechanism_reason" : "the packed address of a socket is written for AF_INET only",
+   "status" : "pending",
+   "subject" : "LOUD: accept() on an AF_UNIX listener fails (\"No such file or directory\"): every Unix-domain server that calls accept itself",
+   "triage" : "in",
+   "triage_reason" : "valid perl; loud"
+}

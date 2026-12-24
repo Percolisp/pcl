@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555d (the CPAN-D2 census, 2026-12-25; Opus 5.6 agent, worktree agent-a9b2d56187a98bb52) from THE ONE RUN of kind 4's fresh draw (707b3f7e8 = the code of MAIN-READY-166, generation v2-21900; baselines/cpandb-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: loud (rare)\n\n    if (eval { die }) { } elsif (open my $fh, '<:raw', '/dev/zero') { sub rb { my $r = ''; my $n = sysread $fh, $r, 4; return \"$n:\" . length $r } } else { die \"none\" }\n    print rb(), \"\\n\";       # perl: 4:4     PCL: Transpile failed: Parser2 TODO: lexical 'fh' possibly captured by nested sub rb\n\nFOUND IN: Crypt-Passphrase-PBKDF2 (Crypt::SysRandom, which Crypt::Passphrase loads).\n",
+   "found_by" : "s555d (census)",
+   "frequency" : "rare",
+   "frequency_reason" : "a named sub inside an elsif arm that opens a handle in its condition",
+   "id" : "7429",
+   "mechanism" : "lexical-cell-identity",
+   "mechanism_reason" : "a `my` declared in an elsif condition and captured by a named sub of the arm has no promotion",
+   "status" : "pending",
+   "subject" : "LOUD (rare): a handle declared in an `elsif` CONDITION and used by a NAMED sub in that arm -- `elsif (open my $fh, '<:raw', '/dev/urandom') { sub rb { sysread $fh, ... } }` -- refuses the whole file: \"lexical 'fh' possibly captured by nested sub\"",
+   "triage" : "in",
+   "triage_reason" : "valid perl; a whole file does not transpile"
+}

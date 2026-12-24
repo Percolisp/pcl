@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555h (2026-12-25, claude-opus-5-6).  PRE-EXISTING: base 0e9ad3048 gives the same.\n\nPROGRAM:\nuse Test::More; { no warnings; local *diag = sub { print \"loc @_\\n\" }; print defined &diag ?1:0, \"\\n\"; eval { diag(\"x\"); 1 } or print \"E $@\"; } diag(\"real\"); ok 1; done_testing;\nperl 5.40.3:\n1\nloc x\n# real\nok 1\n1..1\nPCL:\n1\nE Undefined subroutine &main::diag called at 37-local.pl line 1.\nloc real\nok 1\n1..1\nNOT DIAGNOSED.  Seen, not proven: the compiled calls name pcl:pl-diag, the install shadows it with main's own symbol (%p-own-code-symbol).\n",
+   "found_by" : "s555h (neighbour probe: own probe beside the fix)",
+   "frequency" : "rare",
+   "frequency_reason" : "grep of cpan-tests, lib, everyday and the Rosetta corpus for `local *ok|diag|note|is|plan|like|pass|fail`: no hit",
+   "id" : "7561",
+   "mechanism" : "tap-layer",
+   "mechanism_reason" : "local on a glob whose CODE slot is the shared :pcl symbol: save / clear / restore and the install do not name one symbol",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `local *diag = sub {...}` over an imported Test::More function: a call inside the block dies \"Undefined subroutine &main::diag\", and after the block the call still runs the localized sub",
+   "triage" : "in",
+   "triage_reason" : "a wrong answer without a message once the die is trapped"
+}

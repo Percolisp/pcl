@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555f (2026-12-25; Opus 5.6 agent) beside its members; probed perl 5.40.3 vs PCL (dd2f40fa8 and the s555f tree, the same on both).\n\n    sub z { \"z(@_)\" } my $c = \\&z; my $r = \\$c; print &$$r(1), \"\\n\";   # perl: z(1)   PCL: PCL: statement dropped ... (die at the site)\n\nRIGHT ALREADY: `$$r->(1)`, `&{$$h{cb}}(2)`, `&{$h->{cb}}(3)`.\n",
+   "found_by" : "s555f (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "no module we hold was found with it; `$$r->()` and `&{...}()` are the usual spellings",
+   "id" : "7521",
+   "mechanism" : "operand-grammar",
+   "mechanism_reason" : "the `&` cast in front of a cast run plus an argument list has no arm",
+   "status" : "pending",
+   "subject" : "LOUD: `&$$r(1)` and `&$$self(...)` -- the ampersand call through a doubled `$` -- is a dropped statement (\"Bug. Fell through. Missing case\"); `&{$$r}(1)` works",
+   "triage" : "in",
+   "triage_reason" : "valid perl; loud"
+}

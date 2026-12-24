@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555f (2026-12-25; Opus 5.6 agent) beside its members; probed perl 5.40.3 vs PCL (dd2f40fa8 and the s555f tree, the same on both).\n\n    use Socket; socketpair(my $p, my $q, AF_UNIX, SOCK_STREAM, 0) or die; print defined tell($p) ? tell($p) : 'undef', \"\\n\";   # perl: 0   PCL: undef\n\n`tell` on a pipe is the same shape (perl's PerlIO counts what went through the buffer).\n",
+   "found_by" : "s555f (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "the position of a socket means nothing to a program",
+   "id" : "7526",
+   "mechanism" : "handle-layer",
+   "mechanism_reason" : "the position is asked of the descriptor, perl keeps a count of its own",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `tell` on a socket that was not read yet is undef-like, perl 0; after a read of 4 octets perl says 4",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}

@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555f (2026-12-25; Opus 5.6 agent) beside its members; probed perl 5.40.3 vs PCL (dd2f40fa8 and the s555f tree, the same on both).\n\n    use Socket; socketpair(my $x, my $y, AF_UNIX, SOCK_STREAM, 0) or die; binmode $y, ':utf8'; print $x \"ab\";\n    print defined(eval { recv($y, my $r, 2, 0); 1 }) ? \"lived\\n\" : \"$@\";     # perl: recv() isn't allowed on :utf8 handles   PCL: lived\n\nThe same for sysread (PCL: characters), syswrite and send.  perl since 5.30.\n",
+   "found_by" : "s555f (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "perl itself dies there, so no working program does it",
+   "id" : "7523",
+   "mechanism" : "handle-layer",
+   "mechanism_reason" : "the four calls do not ask the handle for its layer",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): recv / send / sysread / syswrite on a handle with a :utf8 layer answer; perl dies \"recv() isn't allowed on :utf8 handles\"",
+   "triage" : "in",
+   "triage_reason" : "a program error perl reports"
+}

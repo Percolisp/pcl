@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555n (the audit of docs/not-supported.md, 2026-12-25; Opus 5.6 agent, worktree agent-a0d87a5adcaaec146), probed perl 5.40.3 vs PCL on 0e9ad3048 (the code of MAIN-READY-166, v2-21900) through ~/pcl-agent-scratch/s513/probe.sh; the whole table is docs/not-supported-audit-s555.md.\n\nLABEL: silent wrong (rare)\n\n    my $y = 5; my $q = \\\\$y; $$$q++; print \"$y\\n\";                       # perl: 6   PCL: 5\n    my $y = \"a\\n\"; my $q = \\\\$y; chomp $$$q;                            # perl: a   PCL: a + newline\n    my $y = \"a\"; my $q = \\\\$y; for ($$$q) { $_ .= \"b\" } print $y;      # perl: ab  PCL: a\n\nThe braced spelling `${$$q}` fails the same way.  Right are `$$$q = V`, `+=`, `.=`, `=~ tr`, `=~ s///` (one probe each), prefix `++$$$q`, and every form through ONE reference (`$$q++`).  After a failed `$$$q++` a later `.=` through the same reference is lost too (scratch/s555n/ex/tdw2.pl).\n",
+   "found_by" : "s555n (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "no `$$$x++` / chomp / chop through a double reference in everyday, lib, cpan-tests or the CPAN sample caches (grep)",
+   "id" : "7571",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "the operand of a modifying operator that is a double dereference is not lowered to a place",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare, ns-triple-deref): a MODIFYING operator through a reference to a reference writes a copy -- `$$$q++`, `chomp $$$q`, `chop ${$$q}`, `for ($$$q) { $_ .= ... }`, `f($$$q)` with a callee that writes $_[0]",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}

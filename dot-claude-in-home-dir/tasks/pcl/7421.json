@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555d (the CPAN-D2 census, 2026-12-25; Opus 5.6 agent, worktree agent-a9b2d56187a98bb52) from THE ONE RUN of kind 4's fresh draw (707b3f7e8 = the code of MAIN-READY-166, generation v2-21900; baselines/cpandb-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: silent wrong (ordinary)\n\n    my $h = {a => 1}; my @a = (($h) x 2);  print ref($a[0]) || 'str', \"\\n\";     # perl: HASH     PCL: str\n    my $z = sub { 1 };   @a = (($z) x 2);  print ref($a[0]) || 'str', \"\\n\";     # perl: CODE     PCL: str\n\nREAD in the emission: `(p-let (($h :str (%pcl-to-string-strict (make-p-box (p-hash \"a\" 1)) \"$h\"))) ...`.  PCL_OPT=-raw-numeric and -raw-slot give perl's answer.  The number of elements is right; a variable with another use beside the `x`, an element (`($e->[0]) x 2`) and a sub parameter are right.\nFOUND IN: Mojolicious-Plugin-CSRFDefender, all 5 files: String::Random repeats a character class by `($prev_ch) x ($n - 1)`, dies \"Can't use string as an ARRAY ref\", and the request never ends (a TIMEOUT).\n",
+   "found_by" : "s555d (census)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "repeating a reference to pre-fill a list is ordinary; one distribution of the sample, through String::Random",
+   "id" : "7421",
+   "mechanism" : "raw-slot-verdict",
+   "mechanism_reason" : "the left side of `x` counts as a string use even when it is a parenthesised list, so the freeze coerces the variable at its declaration",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: a scalar holding a REFERENCE whose only use is `($ref) x N` becomes a STRING -- `my $h = {a=>1}; my @a = (($h) x 2);` fills @a with \"HASH(0x...)\" texts",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}

@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555d (the CPAN-D2 census, 2026-12-25; Opus 5.6 agent, worktree agent-a9b2d56187a98bb52) from THE ONE RUN of kind 4's fresh draw (707b3f7e8 = the code of MAIN-READY-166, generation v2-21900; baselines/cpandb-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: silent wrong (ordinary)\n\n    package R; sub ap { $_[1] .= $_[2]; return 1 }  package main; my $r = bless {}, 'R';  sub fa { $_[0] = \"w\" }\n    sub b1 { my $o = \"\"; eval { $r->ap($o, 'x'); 1 }; return $o }            print b1(), \"\\n\";   # perl: x     PCL: (empty)\n    sub b5 { my $o = \"\"; my $f = sub { $r->ap($o, 'x') }; $f->(); return $o }  print b5(), \"\\n\";   # perl: x     PCL: (empty)\n    sub b7 { my $o = \"\"; my $m = 'ap'; do { $r->$m($o, 'x') }; return $o }   print b7(), \"\\n\";   # perl: x     PCL: (empty)\n    sub b8 { my $o = \"\"; my $c = \\&fa; eval { $c->($o); 1 }; return $o }     print b8(), \"\\n\";   # perl: w     PCL: (empty)\n\nb7 is a `do` block with the method NAME in a variable; which of the two matters was not separated.\nRIGHT ALREADY: the same method call outside the block, in an `if` block, and a call of a NAMED sub of the file in the eval (`eval { fa($o); 1 }`).\nMEASURED: PCL_OPT=none and PCL_OPT=-raw-slot give perl's answer in every row.  -raw-block-eval alone repairs b1 and b8 but not b5 and b7; -raw-closure-capture alone repairs only b5.  Neither pass treats the by-reference argument as a boxing event.  Compare #3060 (a sub of ANOTHER FILE, no block needed) and #2636 (closed: the plain method call).\nFOUND IN: Text-Nunjucks -- the compiled template appends to its output through a runtime method inside eval { }, so every template renders empty.  It stands BEHIND the time limit (#7433), seen once the module cache was full.\n",
+   "found_by" : "s555d (census)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "an output buffer passed to a method inside eval { } is everyday code",
+   "id" : "7420",
+   "mechanism" : "raw-slot-verdict",
+   "mechanism_reason" : "a call in an eval BLOCK or a closure that passes a raw `my` to a sub writing $_[N] is not a boxing event",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: a sub that writes its caller's `my` variable through `$_[N]` loses the write when the call stands inside an `eval { }` block or an anonymous sub -- `my $o = \"\"; eval { $r->append($o, \"x\") }; return $o` returns the empty string",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}

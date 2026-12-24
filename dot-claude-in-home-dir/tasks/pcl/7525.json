@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555f (2026-12-25; Opus 5.6 agent) beside its members; probed perl 5.40.3 vs PCL (dd2f40fa8 and the s555f tree, the same on both).\n\n    no strict 'refs'; sub z { \"z(@_)\" } print &{\"*main::z\"}(3), \"\\n\";   # perl: z(3)   PCL: Undefined subroutine &*main::z called\n    my $m = *z; print main->$m(1), \"\\n\";                                # perl: z(main 1)   PCL: Can't locate object method \"z\" via package \"*main\"\n\nperl: gv_fetchpvn_flags skips a leading `*` before an identifier (\"accidental stringify on a GV\").  The one reader here is %p-split-symbolic-name.\nA glob VALUE called as code is right since s555f (#7440).\n",
+   "found_by" : "s555f (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "known from a probe only",
+   "id" : "7525",
+   "mechanism" : "glob-stash-model",
+   "mechanism_reason" : "the symbolic-name reader does not drop the star of a stringified glob",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a glob's TEXT read back as a name -- `&{\"*main::z\"}(3)` and `main->$glob(1)` look for a package \"*main\"; perl drops the star",
+   "triage" : "in",
+   "triage_reason" : "valid perl; loud in both shapes probed"
+}

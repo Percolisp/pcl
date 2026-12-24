@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555d (the CPAN-D2 census, 2026-12-25; Opus 5.6 agent, worktree agent-a9b2d56187a98bb52) from THE ONE RUN of kind 4's fresh draw (707b3f7e8 = the code of MAIN-READY-166, generation v2-21900; baselines/cpandb-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: silent wrong (rare)\n\n    \"abc\" =~ /(\\w+)/;\n    my @r = map { $$_ } 1..1;  print \"@r\\n\";          # perl: abc     PCL: 1\n    for (1) { print $$_, \"\\n\" }                       # perl: abc     PCL: 1\n    print map({ my $q = $_; $$q } 1), \"\\n\";           # perl: abc     PCL: 1\n\nRIGHT ALREADY: `my $n = 1; $$n`, `for my $i (1) { $$i }`, `${\"$_\"}`, a string '1', a word.\nFOUND IN: Query-Tags (bareword.t, pair.t, junction.t: Pegex's parser returns its captures by `map $$_, 1..$#+`).\n",
+   "found_by" : "s555d (census)",
+   "frequency" : "rare",
+   "frequency_reason" : "a symbolic reference to a capture group by its number",
+   "id" : "7432",
+   "mechanism" : "referent-kind",
+   "mechanism_reason" : "a dereference of a raw integer answers the integer instead of the symbolic scalar of that name",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `$$_` where $_ is a NUMBER from a loop or map -- `\"abc\" =~ /(\\w+)/; map $$_, 1..$#+` -- gives the number (1), not the capture group $1",
+   "triage" : "in",
+   "triage_reason" : "valid perl under no strict refs; silent"
+}

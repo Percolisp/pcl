@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555g (a probe beside #7403; Opus 5.6 agent, worktree agent-a22d923e9baf18768), probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh; the same on the base (0e9ad3048) and the tree.\n\n    for my $i (1,2) { my sub u { \"[$i]\" } print u() }      # perl: [1][2]\n    # PCL: Transpile failed: Parser2 TODO: lexical 'i' possibly captured by nested sub u__lexsub__1\n\n`while (my $w = shift @q) { my sub u { $w } ... }` is the same.  SIBLING: #7429 (the condition of an `elsif`).  The variable of a compound statement's HEAD has no promoted cell.\nA SIGNATURE sub with a default or a placeholder that holds such a loop compiles and is right, because it is lowered by the older path, which emits the lexical sub in place as a closure; #7403's rewrite declines exactly those subs (Parser2::_nested_subs_read_params) and that condition can go when this is fixed.\n",
+   "found_by" : "s555g (probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "a lexical sub declared inside a loop body; an anonymous sub is the usual spelling there",
+   "id" : "7541",
+   "mechanism" : "lexical-cell-identity",
+   "mechanism_reason" : "a variable declared in the head of a compound statement and captured by a named sub of its body has no promotion",
+   "status" : "pending",
+   "subject" : "LOUD (rare): a `my sub` in a loop body that reads the loop variable -- `for my $i (1,2) { my sub u { \"[$i]\" } print u() }` -- refuses the whole file: \"lexical 'i' possibly captured by nested sub\"",
+   "triage" : "in",
+   "triage_reason" : "valid perl; a whole file does not transpile"
+}

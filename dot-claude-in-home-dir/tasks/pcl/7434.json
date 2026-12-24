@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555d (the CPAN-D2 census, 2026-12-25; Opus 5.6 agent, worktree agent-a9b2d56187a98bb52) from THE ONE RUN of kind 4's fresh draw (707b3f7e8 = the code of MAIN-READY-166, generation v2-21900; baselines/cpandb-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: loud (rare)\n\n    use Socket; print SO_RCVTIMEO(), \" \", SO_SNDTIMEO(), \"\\n\";      # perl (Linux): 20 21     PCL: Undefined subroutine &main::SO_RCVTIMEO called\n\nThe same through `use IO::Socket`.  Related: #7356 (a readline under SO_RCVTIMEO never times out), #7071 (the guard over shipped names).\nFOUND IN: IO-Socket-Timeout (timeout_setsockopt.t).\n",
+   "found_by" : "s555d (census)",
+   "frequency" : "rare",
+   "frequency_reason" : "socket timeouts are usually set by select or alarm; one distribution of the sample",
+   "id" : "7434",
+   "mechanism" : "shipped-module-surface",
+   "mechanism_reason" : "two constants missing from the shipped Socket",
+   "status" : "pending",
+   "subject" : "LOUD (rare): core Socket's `SO_RCVTIMEO` and `SO_SNDTIMEO` do not exist -- \"Undefined subroutine &main::SO_RCVTIMEO called\"",
+   "triage" : "in",
+   "triage_reason" : "valid perl; core Socket"
+}

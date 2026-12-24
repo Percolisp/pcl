@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555d (the CPAN-D2 census, 2026-12-25; Opus 5.6 agent, worktree agent-a9b2d56187a98bb52) from THE ONE RUN of kind 4's fresh draw (707b3f7e8 = the code of MAIN-READY-166, generation v2-21900; baselines/cpandb-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: loud (ordinary)\n\n    use IO::Socket; my $p = \"/tmp/ru$$\";\n    my $l = IO::Socket::UNIX->new(Local => $p, Listen => 1); print $l ? \"obj\\n\" : \"undef $!\\n\"; unlink $p;      # perl: obj    PCL: undef Address family not supported by protocol\n    print IO::Socket->new(Domain => AF_UNIX, Local => $p, Listen => 1) ? \"ok\\n\" : \"undef $!\\n\"; unlink $p;     # perl: ok     PCL: the same undef\n\n`Type => SOCK_STREAM` changes nothing; `use IO::Socket::UNIX` alone fails too.  RIGHT ALREADY: socket(my $s, AF_UNIX, SOCK_STREAM, 0), bind with pack_sockaddr_un, listen.  The message is the one #6702 introduced for a family PCL cannot make; whether that change broke it was not measured.\nFOUND IN: IO-Socket-Timeout (io_unix.t).\n\n\n=== CAUSE FOUND BESIDE #7400 (s555f, 2026-12-25), not fixed ===\nlib/Socket.pm `sockaddr_un` decides by COUNT: with one argument it always UNPACKS.  perl decides by CONTEXT (`if (wantarray)` unpack, else pack; Socket.pm), so `my $a = sockaddr_un($path)` and `bind($s, sockaddr_un($path))` pack.  sockaddr_in6 in the same file is by context already.  Then check that bind / connect give their address argument scalar context (perl's prototype `*$`): `bind($s, sockaddr_un($f))` and `bind($s, scalar sockaddr_un($f))` both failed here, and the first needs both halves.\n",
+   "found_by" : "s555d (census)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "the constructor every local-socket server uses",
+   "id" : "7427",
+   "mechanism" : "shipped-module-surface",
+   "mechanism_reason" : "IO::Socket::UNIX->new does not hand AF_UNIX to the socket call that supports it",
+   "status" : "pending",
+   "subject" : "LOUD: `IO::Socket::UNIX->new(Local => $path, Listen => 1)` returns undef, \"Address family not supported by protocol\" -- socket(AF_UNIX) with bind and listen works",
+   "triage" : "in",
+   "triage_reason" : "valid perl; a core class is unusable"
+}

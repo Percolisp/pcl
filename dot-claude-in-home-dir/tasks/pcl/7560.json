@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555h (2026-12-25, claude-opus-5-6), beside #7441 / #7011.  The base (0e9ad3048) has the same code path; the PCL output below is s555h's tree.\nPROGRAM:\nBEGIN { package Mine; $INC{\"Mine.pm\"} = 1; use Exporter \"import\"; our @EXPORT = (\"ok\"); sub ok { print \"mine\\n\" } }\nuse Mine; use Test::More import => [\"is\"]; print defined &note ? 1 : 0, \"\\n\"; ok(1); is(1, 1); done_testing();\nperl 5.40.3:\n0\nmine\nok 1\nUndefined subroutine &main::done_testing called at 38-implist.pl line 2.\n# Tests were run but no plan was declared and done_testing() was not seen.\n# Looks like your test exited with 255 just after 1.\nPCL:\n1\nok 1\nok 2\n1..2\ncl/pcl-test.lisp %test-import pops the `import' list unread, and p-use's hook %test-module-imported is not handed it, so %test-more-rewin-exports takes every name of @Test::More::EXPORT.  FIX: hand the list to the hook (Test::Builder::Module::_strip_imports' rule) and install those names only.\n",
+   "found_by" : "s555h (neighbour probe: own probe beside the fix)",
+   "frequency" : "rare",
+   "frequency_reason" : "the import list of Test::More itself is a rare spelling, and it matters only when the package then asks for, or already holds, a name the list leaves out",
+   "id" : "7560",
+   "mechanism" : "tap-layer",
+   "mechanism_reason" : "%test-module-imported / %test-more-rewin-exports get no import list; %test-import drops it",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `use Test::More import => [qw(is)]` imports the WHOLE Test::More interface into the package (the list is read past): a name left out of the list is defined, and it replaces an earlier import of that name",
+   "triage" : "in",
+   "triage_reason" : "a wrong answer without a message, in a test file"
+}

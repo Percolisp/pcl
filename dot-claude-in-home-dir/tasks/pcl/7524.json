@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555f (2026-12-25; Opus 5.6 agent) beside its members; probed perl 5.40.3 vs PCL (dd2f40fa8 and the s555f tree, the same on both).\n\n    open my $f, '<', $0; print $f->isa('IO::Handle') ? 1 : 0, $f->isa('IO::File') ? 1 : 0, $f->isa('GLOB') ? 1 : 0, \"\\n\";   # perl: 001   PCL: 111\n\nperl's isa looks at the reference's own blessing; a plain glob reference has none (only a method CALL on it goes to IO::File).\n`*STDOUT{IO}->isa('IO::Handle')` IS 1 in perl (the IO object is blessed), and PCL's `*x{IO}` is a glob ref, so a fix must keep that.\nBefore s555f PCL answered 101 (its handle class was IO::Handle, #7407).\n",
+   "found_by" : "s555f (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "a test for a handle usually asks `ref`, `fileno`, `blessed && isa` or `can(\"print\")`; no module we hold was found to depend on the false answer",
+   "id" : "7524",
+   "mechanism" : "method-resolution",
+   "mechanism_reason" : "isa asks the class a handle dispatches against, not the class it is blessed into",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `$fh->isa(\"IO::Handle\")` (and IO::File, IO::Seekable) on an unblessed handle is 1; perl: false, although the methods are found",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}

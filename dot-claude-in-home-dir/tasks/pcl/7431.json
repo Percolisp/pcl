@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555d (the CPAN-D2 census, 2026-12-25; Opus 5.6 agent, worktree agent-a9b2d56187a98bb52) from THE ONE RUN of kind 4's fresh draw (707b3f7e8 = the code of MAIN-READY-166, generation v2-21900; baselines/cpandb-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: loud (ordinary)\n\n    package TL; sub import { print join(\"|\", @_), \"\\n\" } BEGIN { $INC{'TL.pm'} = 1; our $VERSION = 2 }\n    package main; use strict;\n    use TL 0.008 -base;                         # perl: TL|-base               PCL: Undefined subroutine &main::base called\n    use TL 0.008 -base, -declare => qw(A B);    # perl: TL|-base|-declare|A|B  the same\n\nRIGHT ALREADY: without the version (`use Type::Library -base, ...`), and without `use strict`.  The same family as #6698 (a unary minus on a word).\nFOUND IN: File-ContentStore (fail.t, through Types::Path::Tiny).\n",
+   "found_by" : "s555d (census)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "`use Type::Library VERSION -base` is the documented form; Types::Path::Tiny cannot be loaded because of it",
+   "id" : "7431",
+   "mechanism" : "bareword-resolution",
+   "mechanism_reason" : "the `-WORD` string rule is not applied to the first word after a version in a use line",
+   "status" : "pending",
+   "subject" : "LOUD: `use MODULE VERSION -word, LIST;` under `use strict` calls `word` as a sub -- `use Type::Library 0.008 -base, -declare => qw(Path);` dies \"Undefined subroutine &main::base called\"",
+   "triage" : "in",
+   "triage_reason" : "valid perl; loud"
+}

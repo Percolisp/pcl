@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555n (the audit of docs/not-supported.md, 2026-12-25; Opus 5.6 agent, worktree agent-a0d87a5adcaaec146), probed perl 5.40.3 vs PCL on 0e9ad3048 (the code of MAIN-READY-166, v2-21900) through ~/pcl-agent-scratch/s513/probe.sh; the whole table is docs/not-supported-audit-s555.md.\n\nLABEL: loud (rare)\n\n    package T; sub go { main::note(\"x\") }\n    package main; sub note { print \"note @_\\n\" } T::go();        # perl: note x   PCL: died: Undefined subroutine &pcl::note called\n\nNo Test::More in the program.  With the sub defined above the call, or the call inside package main, it is right.  Not a not-supported entry: met while probing ns-tie-filehandle.  The string-eval sibling is #3430.\n",
+   "found_by" : "s555n (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "a helper of main named as a Test::More function, called qualified from a package above it: known from a probe",
+   "id" : "7578",
+   "mechanism" : "symbol-name-mapping",
+   "mechanism_reason" : "a qualified main:: name that is also a symbol of package pcl resolves to that symbol before the sub is defined",
+   "status" : "pending",
+   "subject" : "LOUD (rare): a call `main::note(...)` from another package, written ABOVE `sub note`, reaches PCL's own `pcl::note` -- \"Undefined subroutine &pcl::note called\"; so does `main::plan`; a sub of any other name works",
+   "triage" : "in",
+   "triage_reason" : "valid perl; loud"
+}

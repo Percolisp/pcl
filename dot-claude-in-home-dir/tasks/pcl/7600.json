@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555j beside #6979 (the assignment doors die now).  `sub m :lvalue { $_[0]{a} }  chop($o->m); undef $o->m; $_ = 7 for $o->m;`: perl changes $o->{a} each time; PCL changes nothing and says nothing.  `s///` and `tr` on the call die already (\"Modification of a read-only value\").\nFIX SHAPE: these builtins' operand is a PLACE; hand it through the same resolver (`Pl::ExprToCL::_call_target_kind` / `_with_call_targets`).  CAUTION: for a sub that is NOT :lvalue perl refuses these at COMPILE time only for `f()`, never for `$o->m` (it modifies the returned temporary, silently), so a die here must know that the sub is :lvalue; otherwise valid perl is refused.  With #930's assign-through the question disappears.\nPROBE: scratch p/res.pl of s555j, quoted above.",
+   "found_by" : "neighbour probe (s555j)",
+   "frequency" : "rare",
+   "frequency_reason" : "found by a probe; no program of the samples does it",
+   "id" : "7600",
+   "mechanism" : "sub-value-model",
+   "mechanism_reason" : "the value of a sub call is a copy, never its place",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): chop / chomp / undef / read on an `:lvalue` METHOD call, and the loop variable of `foreach ($o->m)`, still lose the store",
+   "triage" : "in",
+   "triage_reason" : "a store that is lost without a word"
+}

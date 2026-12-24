@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555d (the CPAN-D2 census, 2026-12-25; Opus 5.6 agent, worktree agent-a9b2d56187a98bb52) from THE ONE RUN of kind 4's fresh draw (707b3f7e8 = the code of MAIN-READY-166, generation v2-21900; baselines/cpandb-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: loud (rare)\n\n    pl2cl --module, one module at a time (seconds, a loaded box; an exclusive bench of another batch ran beside, so read them as a scale only):\n    Lib 10.0 (3,049 lines), Environment 8.3 (809), Compiler/Compiler 6.7 (1,588), Template 6.2 (486), Parser/Parser 5.4 (1,460), Nodes 5.0 (210 + 60 small modules), Runtime 4.9 (1,498), Filters 4.0 (998), Lexer/Tokenizer 3.1 (614)\n\nNo single large sub (#6630 is that cause) and no heap exhaustion.  Once the cache is full the same loads take about 4 s.  Not reduced further.\nFOUND IN: Text-Nunjucks, 11 files: TIMEOUT in the run; alone 9 still TIMEOUT, 10-nodes.t identical, 10-runtime.t runs and differs.  Behind it #7420.\n",
+   "found_by" : "s555d (census)",
+   "frequency" : "rare",
+   "frequency_reason" : "only a program of many thousand lines meets a time limit on its first run",
+   "id" : "7433",
+   "mechanism" : "size-limits",
+   "mechanism_reason" : "transpile time per line, over sixty modules loaded in one first run",
+   "status" : "pending",
+   "subject" : "LOUD (time, rare): the FIRST run of a program of some 18,000 lines of its own modules (Text::Nunjucks) passes 60 s because every module is transpiled and compiled on that run -- nine of its modules take 3-10 s each to transpile",
+   "triage" : "in",
+   "triage_reason" : "valid perl; only slow"
+}

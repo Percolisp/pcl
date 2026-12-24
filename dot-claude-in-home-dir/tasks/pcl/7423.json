@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555d (the CPAN-D2 census, 2026-12-25; Opus 5.6 agent, worktree agent-a9b2d56187a98bb52) from THE ONE RUN of kind 4's fresh draw (707b3f7e8 = the code of MAIN-READY-166, generation v2-21900; baselines/cpandb-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: silent wrong or loud, by what the sub does (ordinary)\n\n    # lib/Wn.pm: package Wn; sub import { print \"Wn::import @_[1..$#_]\\n\" } 1;\n    # lib/Us.pm: package Us; require Wn; sub go { Wn->import('x') } 1;\n    # lib/Ex.pm: package Ex; use base 'Exporter'; our @EXPORT = 'Wn'; sub Wn(&) { my $c = shift; print defined $c ? \"code\\n\" : \"called with undef\\n\"; return 'Zork' } 1;\n    use lib 'lib'; use Ex; use Us;  Us::go();        # perl: Wn::import x     PCL: called with undef\n\n    # lib/ExL.pm: exports `sub warnings(&) { my $c = shift; $c->(); 'Z' }`;  lib/Wp.pm: package Wp; sub import { warnings->import; strict->import } 1;\n    use ExL; use Wp; print \"ok\\n\";                   # perl: ok     PCL: Undefined subroutine &ExL:: called\n\nPackage Us has no sub Wn.  Compare #6628 (the class's last segment, in the package that did import the sub).  The death's text is #6263.\nFOUND IN: Config-Registry (both files: Test2::V0 + strictures).\n",
+   "found_by" : "s555d (census)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "Test2::V0 exports a sub named `warnings`, and many modules call `warnings->import`",
+   "id" : "7423",
+   "mechanism" : "bareword-resolution",
+   "mechanism_reason" : "the class name before `->` is looked up as a sub of main, not only of the package the call is compiled in",
+   "status" : "pending",
+   "subject" : "SILENT WRONG / LOUD: `Class->method` in package P calls the SUB `Class` that MAIN imported, instead of the class method -- with `use Test2::V0` (it exports `warnings`) a module's `warnings->import` dies \"Undefined subroutine &Test2::Tools::Warnings::\"",
+   "triage" : "in",
+   "triage_reason" : "valid perl; the class method is not called"
+}

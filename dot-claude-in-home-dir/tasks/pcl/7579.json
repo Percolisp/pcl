@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555n (the audit of docs/not-supported.md, 2026-12-25; Opus 5.6 agent, worktree agent-a0d87a5adcaaec146), probed perl 5.40.3 vs PCL on 0e9ad3048 (the code of MAIN-READY-166, v2-21900) through ~/pcl-agent-scratch/s513/probe.sh; the whole table is docs/not-supported-audit-s555.md.\n\nLABEL: loud (stderr; STDOUT is right)\n\n    my $q = substr(\"abc\", 5);        # PCL: substr outside of string\n    my $s = sprintf(\"%d %d\", 1);      # PCL: Missing argument in sprintf at unknown line 0.\n    my $z = sprintf(\"%z\");            # PCL: Invalid conversion in sprintf: \"%\" at unknown line 0.\n\nperl prints nothing for any of them.  The other two of the family are filed: `join` over undef #2940, `Redundant argument` #5211.  30 more operators were asked in one table (scratch/s555n/ex/nosm1.pl): none of them warns.  A handler that dies on a warning (`$SIG{__WARN__} = sub { die @_ }`) turns the noise into a death.\n",
+   "found_by" : "s555n (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "an out-of-range substr or a short sprintf in a program without warnings: the program is wrong already, only stderr differs",
+   "id" : "7579",
+   "mechanism" : "location-caller-warnings",
+   "mechanism_reason" : "three warnings are printed unconditionally",
+   "status" : "pending",
+   "subject" : "LOUD (stderr noise, ns-warnings): default-off warnings printed with no `use warnings` -- `substr(\"abc\", 5)`, `sprintf(\"%d %d\", 1)`, `sprintf(\"%z\")`; also under `no warnings`, and they call $SIG{__WARN__}; the entry says such a diagnostic stays absent",
+   "triage" : "in",
+   "triage_reason" : "stderr only; the #221 family"
+}

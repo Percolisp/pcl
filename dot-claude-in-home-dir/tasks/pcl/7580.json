@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555n (the audit of docs/not-supported.md, 2026-12-25; Opus 5.6 agent, worktree agent-a0d87a5adcaaec146), probed perl 5.40.3 vs PCL on 0e9ad3048 (the code of MAIN-READY-166, v2-21900) through ~/pcl-agent-scratch/s513/probe.sh; the whole table is docs/not-supported-audit-s555.md.\n\nLABEL: silent wrong (rare)\n\n    use utf8; use feature 'extra_paired_delimiters'; no warnings;\n    print \"s\\n\"; my @w = qw⟨a b c⟩; print \"@w\\n\"; print \"end\\n\";\n    # perl: s, a b c, end      PCL: s, exit 0, nothing on STDERR\n\nWithout a second such character the literal runs to the end of the file and is a legal unterminated word list to the lexer.  The same loss when a `q«text»` stands inside an eval BLOCK (the die is trapped with the rest of the file inside it).  An uncaught one is loud but untidy: a Lisp backtrace of 29 STDERR lines, exit 1 (scratch/s555n/ex/epd1.pl, epd3.pl); `m«pat»` is refused at transpile, as the entry says.  The FEATURE stays ruled out (#1876); what is asked is that `use feature 'extra_paired_delimiters'` be refused by name.\n",
+   "found_by" : "s555n (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "experimental feature in no bundle; met in no program (the entry's own census)",
+   "id" : "7580",
+   "mechanism" : "ppi-lexing",
+   "mechanism_reason" : "the lexer reads the opener as a delimiter that closes at itself and runs to the end of the file",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare, ns-extra-paired-delimiters): under `use feature 'extra_paired_delimiters'` one paired literal drops the REST OF THE FILE without a word -- `my @w = qw⟨a b c⟩;` and every statement after it; exit status 0; the entry says loud both times",
+   "triage" : "in",
+   "triage_reason" : "valid perl; a truncated program that exits 0"
+}

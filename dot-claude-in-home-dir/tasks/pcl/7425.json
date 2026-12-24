@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555d (the CPAN-D2 census, 2026-12-25; Opus 5.6 agent, worktree agent-a9b2d56187a98bb52) from THE ONE RUN of kind 4's fresh draw (707b3f7e8 = the code of MAIN-READY-166, generation v2-21900; baselines/cpandb-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: loud (ordinary)\n\n    # lib/Bx.pm\n    package Bx; my ($P) = \"a::b\" =~ /(\\w)$/; sub f { eval \"1\"; } sub g { return $P } 1;\n    # main\n    use lib 'lib'; use Bx; print Bx::g(), \"\\n\";       # perl: b     PCL: Failed to transpile lib/Bx.pm\n\nRIGHT ALREADY: `my $P = 3`, `my ($P) = (3)`, `my ($P, $Q) = (3, 4)`, `eval { }`; `my ($P) = (3)` in a program file.  The same message as #4824 (a lexical of a BEGIN / END body): one registration, another way in.\nFOUND IN: Directory-Scratch.\n",
+   "found_by" : "s555d (census)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "a module-level `my ($x) = ... =~ /(...)/` beside a string eval is ordinary code",
+   "id" : "7425",
+   "mechanism" : "lexical-cell-identity",
+   "mechanism_reason" : "a file lexical promoted for a named sub is not registered for the eval alias when it is declared in parentheses without a literal list",
+   "status" : "pending",
+   "subject" : "LOUD: a MODULE with a parenthesised file lexical, `my ($P);` or `my ($P) = $s =~ /(\\w)/;`, that a named sub reads, in a file with a string eval, is refused whole -- \"Parser2 TODO: promoted cell $P__file__N never registered for eval capture\"",
+   "triage" : "in",
+   "triage_reason" : "valid perl; a whole module does not transpile"
+}

@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555n (the audit of docs/not-supported.md, 2026-12-25; Opus 5.6 agent, worktree agent-a0d87a5adcaaec146), probed perl 5.40.3 vs PCL on 0e9ad3048 (the code of MAIN-READY-166, v2-21900) through ~/pcl-agent-scratch/s513/probe.sh; the whole table is docs/not-supported-audit-s555.md.\n\nLABEL: loud (time)\n\n    my $n = 1000; my $s = ''; $s .= \"\\$x == $_ ? $_ : (\" for 1..$n; $s .= \"0\" . \")\" x $n; my $x = 999; print eval $s;\n\nperl 0.002 s.  Measured on a shared box, one run each (scratch/s555n/ex/dep300.pl, dep500.pl, ns-nesting-depth.d.pl).  The entry's figures (36 s at 20,000 levels, \"at depth 2,500 loads and runs correctly\") are of 2026-07-23.  Not measured: which stage grew (parse, emission or SBCL's compile).\n",
+   "found_by" : "s555n (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "no program nests hundreds of ternaries; a generated table might",
+   "id" : "7572",
+   "mechanism" : "size-limits",
+   "mechanism_reason" : "a nested ternary costs far more than its length",
+   "status" : "pending",
+   "subject" : "LOUD (time, ns-nesting-depth): a right-nested parenthesised ternary 1,000 levels deep does not finish in 110 s -- 300 levels 4.5 s, 500 levels 11.4 s; the entry says 2,500 levels load and run",
+   "triage" : "in",
+   "triage_reason" : "valid perl; time"
+}
