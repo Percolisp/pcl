@@ -730,6 +730,8 @@ arithmetic and says nothing: **this draw does not answer whether the fixes carry
 empty (no differing program).  What it does show: starting both sides under one name works, and `$0` itself is right.
 A draw that could answer needs a kind that holds more programs; that rule is the reviewing session's.
 
+**Measured again** (the round s553r, 2026-12-25, `747c1a652` = the code of MAIN-READY-166, v2-21900): **PWC-A 460 of 472 (97.5 %)**, no mover; the one TIMEOUT is 01688 (#5891), alone too.
+
 ## 8. The second kind: scripts that refer to input (s545d, 2026-12-02 .. 12-05)
 
 The method review (`docs/method-review-s545.md`) found that bugs come by KIND of program, and the project's owner made
@@ -898,6 +900,8 @@ every bucket 0).
 Left of the kind after both batches: six programs -- ns-given-when 2, ns-xs 1, ns-use-english 1, ns-cfor-init-my-hash 1,
 all listed, and #684 1, the one silent program (an IN task, pre-existing).  The classes now: DROPPED 2, LOUD 2, MODULE-MISSING 1, SILENT 1.
 
+**Measured again** (the round s553r, 2026-12-25, `747c1a652` = the code of MAIN-READY-166, v2-21900): **PWC-IN 237 of 242 (97.9 %)**, no mover: four listed rows of `ns-` ids and one XS module are left.
+
 ### 8j. The fresh draw of kind 2 (PWC-FED, s554d, 2026-12-24) -- the kind's scripts, each GIVEN input
 
 `pwcin` ran every script with no arguments and an empty STDIN, so most took their built-in example or died of a usage
@@ -972,6 +976,8 @@ differs -- five programs, all silent, nothing else wrong in any of them.  It is 
 programs; no fixed cause came back.  With #2955 and #7320 fixed what is left of the draw is listed or a module the box lacks.
 Both are fixed by s554v (290 of 298: 287 in its cold run, whose three TIMEOUTs match warm): 03731 entered, keyed on
 #7370 (a digit string that WAS used as a number, which perl prints bare).
+
+**Measured again** (the round s553r, 2026-12-25, `747c1a652` = the code of MAIN-READY-166, v2-21900; a bounded leg): **PWC-FED 290 of 298**.
 
 ## 9. The third kind: a random sample of pure-Perl CPAN distributions' own tests (s547a, 2026-12-05 .. 12-06)
 
@@ -1348,6 +1354,8 @@ above were run again one-file, confined, on the tree `3f60bc79` (log `~/pcl-agen
 tuned run becomes **105 of 135 distributions, about 360 of 426 files** (not measured whole; 135 - 30 distributions with a row, 426 - 66 rows); the
 table 66 rows of 30 distributions.
 
+**Measured whole again** (the round s553r, 2026-12-25, `747c1a652` = the code of MAIN-READY-166, v2-21900; a bounded leg): **CPAN-R 110 of 135 (81.5 %), files 368 of 426**.
+
 ### 9l. The fresh draw (CPAN-R2, s553d, 2026-12-22)
 
 The one measurement that tells "the fixes carry over" from "each draw brings its own causes" is the first run, by the
@@ -1549,6 +1557,8 @@ nothing about the fixes in between.
 CPAN-R2 one) and #7004 breaks 2 (and the CPAN-X census filed it): both are marked rare in the store, and this draw is evidence
 about that mark.  The four ordinary silent wrongs (#7400 #7401 #7404, and #7403 behind another cause) break
 one distribution each.
+
+**Measured again** (the round s553r, 2026-12-25, `747c1a652` = the code of MAIN-READY-166, v2-21900; a bounded leg): **CPAN-R2 93 of 127 (73.2 %), files 304 of 364**.
 
 ## 10. The fourth kind: CPAN distributions whose whole dependency closure is pure Perl (s551f, 2026-12-13)
 
@@ -2242,6 +2252,8 @@ measures the test tools or a prerequisite list):
 `own-code` is a static scan of the admitted files for a module of the distribution.  **The 47.5 % is the reading that
 says how much of such a distribution works**; the 62.0 % holds the same rule as kinds 3 and 4, whose shares were not
 split this way, so neither figure here ranks kind 5 against them.
+
+**Measured again** (the round s553r, 2026-12-25, `747c1a652` = the code of MAIN-READY-166, v2-21900; a bounded leg): **CPAN-X 73 of 100, files 201 of 253**; the 59 with their own code 36 (61.0 %; files 156 of 204), the other 41: 37 (45 of 49).  Three files of Set-Equivalence are a regression of MAIN-READY-163 (#7191).
 
 ### 11e. The census: the causes, by distributions broken (`baselines/cpanx-causes.tsv`)
 

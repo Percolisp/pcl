@@ -26,6 +26,13 @@ not-supported.md → only then probe.*
 - **A primitive's guard re-raises a handler's die through ONE helper, `%p-child-host-error`**; an `ignore-errors` round a write, an open or a wait is the bug (#7352).  Every flush that can block is a held write (`%p-flush-held`).
 - **A socket's own timeout (SO_RCVTIMEO / SO_SNDTIMEO) is kept by the wait in front of the call**: `%p-wait-fd` reads it back per descriptor and ends with EAGAIN; `readline` does not have it yet (#7356).
 - **Row 26 of signals-01.t was flaky by the COLLECTOR, not by signals**: a socket in scope but never named again is closed by a collection (#7355, open: files follow s541's "NEVER close at the collection", sockets do not; a design question).  The row now uses the pair once more after the select.
+## s553r (2026-12-25, Opus agents) -- the round: board / closed sets / companion of MAIN-READY-162, six samples of MAIN-READY-166
+
+- **A sample run as a BOUNDED leg is valid when every TIMEOUT and every NEW row is run again alone, and both results are reported; the recorded number is the run's** (the reviewing session, s555) -> `docs/rosetta-plan.md` 9l, 11d.
+- **A row left out by the run that is a race or a time limit of the harness (`HARNESS #N`) stays in the table** (Dir-Flock 82-multi.t, the #6666 rows): one identical run does not end it.
+- **The over-import mark of #6850 may not take a PROTOTYPE with it**: `List::MoreUtils::part { ... } LIST` (qualified, installed by a glob loop from the PP twin) is dropped since -163 -> #7191.
+- **op/current_sub.t row 3 is a row LOST on purpose** (s552c member 6, #6695): `__SUB__` without the feature and outside a sub meets the refusal of `ns-current-sub`.
+- **op/gmagic.t runs to its end since -163**; what is left of #2595 is the number of FETCHes.
 
 ## s555d (2026-12-25, Opus 5.6 agent) -- CPAN-D2, the fresh draw of kind 4: 55 of 93 distributions (59.1 %), files 233 of 364, on the code of MAIN-READY-166
 - **Kind 4's fixes CARRY**: 59.1 % on a first run against the worked sample's 59.6 % (its first run: 40.4 %); M 20 of 33, O 35 of 60; no fixed-key -> `docs/rosetta-plan.md` 10h.
