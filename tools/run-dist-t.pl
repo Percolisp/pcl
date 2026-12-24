@@ -121,9 +121,10 @@ my $out  = "/tmp/run-dist-t_$$.out";
 
 # The environment `make test` has under the CPAN shell (task #3520): a
 # requirement the box perl does not satisfy, satisfied by a BUILT copy under
-# ~/.cpan/build, goes on PERL5LIB -- for the RUN only (the transpile below
-# bakes PERL5LIB into the program's @INC; this is for the `$^X` children a
-# test spawns, which run the box perl, and for the perl ORACLE).  The header
+# ~/.cpan/build, goes on PERL5LIB: for the `$^X` children a test spawns (they run
+# the box perl), for the perl ORACLE, and since s554v (#6711) for the TRANSPILE,
+# which bakes PERL5LIB into the program's @INC -- PCL's side used to lack
+# the directories its oracle had, so a copy PCL's shim displaces was not there.  The header
 # says what was added, and what is built nowhere (never fetched or built here).
 my ($prereq, $prereq_notes) = PCLDistPrereq::built_prereq_blibs(dist => $dist);
 my @prereq_dirs = PCLDistPrereq::perl5lib_dirs($prereq);
@@ -212,6 +213,8 @@ if ($oracle) {
 # Both children run in their OWN session (PCLProc::run_isolated): a hung SBCL
 # ignores TERM, and before #3064 a `timeout N run-dist-t.pl` killed only this
 # script and left the SBCL spinning, orphaned, for hours.
+# The dist's built prerequisites are on PERL5LIB from here on, transpile and run.
+local $ENV{PERL5LIB} = $run_perl5lib if @prereq_dirs;
 my ($rc) = PCLProc::run_isolated(
   "perl -I$root $iflags $root/pl2cl --no-cache --lenient-ppi $tfile >$lisp 2>$err");
 # The transpile's STDERR is kept: its drop announcements are counted below.
@@ -251,8 +254,6 @@ my $sbcl_cmd = PCLSbcl::sbcl_prefix_str(runtime => "$root/cl/pcl-runtime.lisp", 
   . " --eval \"(setf pcl::*pcl-skip-cache* t)\" --eval \"$testlib_eval\""
   . " --eval \"(pcl::p-load-with-recovery \\\"$lisp\\\")\"";
 print STDERR "SBCL[run-dist-t]: $sbcl_cmd\n" if $ENV{PCL_SHOW_SBCL};
-# The run's PERL5LIB (the dist's built prerequisites, computed above).
-local $ENV{PERL5LIB} = $run_perl5lib if @prereq_dirs;
 my ($sbcl_status) = PCLProc::run_isolated("$sbcl_cmd >$out 2>$err");
 # TAP is read from STDOUT ALONE, as `prove` reads it (#3241).  The two streams
 # used to share one file, and a stderr line written without its newline (the
