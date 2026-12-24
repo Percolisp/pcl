@@ -96,6 +96,8 @@
 #   +5).  Neither row is a regression: nothing that used to pass fails.
 # s518e (2026-10-18, #3281 FIXED, window s518e): anonsub.t row 9 "undef &anon giving it a freed GV" LEFT BY EDIT --
 #   the record's `require B` now loads (the core B shim) and B::svref_2object($_)->GV->NAME prints __ANON__ (sweep scratch/s518e/sweep.log).
+# s553i (2026-12-24, #6974 FIXED): method.t "check if UNIVERSAL::AUTOLOAD works" (three rows, 63-65) and ref.t
+#   "UNIVERSAL::AUTOLOAD called when freeing qr//" LEFT BY EDIT -- the AUTOLOAD search ends with UNIVERSAL (sweep: TOTAL 18843 -> 18847).
 aassign.t	180	RT #130132 scalar derefffed 1	'3'	'2'	#1452 (a) (LHS lvalues must be resolved before the assignment)
 aassign.t	181	RT #130132 scalar derefffed 2	'1'	'3'	#1452 (a) (LHS lvalues must be resolved before the assignment)
 aassign.t	182	RT #130132 scalar undef 1	undef	'2'	#1452 (a) (LHS lvalues must be resolved before the assignment)
@@ -288,7 +290,6 @@ method.t	117	Err msg from new{} when stack contains a number	'The function main:
 method.t	118	Err msg from new{} when stack contains a word	'The function main::pl-new is undefined. at (eval 0) line 0. '	^Can't call method "new" without a package or object reference	NS:Error message text and format + NS:NUL bytes in identifiers
 method.t	119	Err msg from new{} when stack contains undef	'The function main::pl-new is undefined. at (eval 0) line 0. '	^Can't call method "new" without a package or object reference	NS:Error message text and format + NS:NUL bytes in identifiers
 method.t	155	RT #123619	''	Modification of a read-only value attempted	NS:A LITERAL in a foreach list is writable, not read-only (a constant class name is not read-only)
-method.t	99	check if UNIVERSAL::AUTOLOAD works	'No SUPER::Bar found from Xyz'	'Foo Xyz::SUPER::Bar'	#1485 CATALOG method.t "AUTOLOAD via @ISA" + NS:DESTROY called by garbage collector
 method.t	128	method call on \*typeglob	'Can't call method squeak on unblessed reference at (eval 0) line 0. '	^Can't call method "squeak" on unblessed reference	NS:Error message text and format + NS:NUL bytes in identifiers
 method.t	126	method call on empty string	''	^Can't call method "flomp" without a package or object reference	NS:Error message text and format + NS:NUL bytes in identifiers
 method.t	127	method call on typeglob ignores package	'Can't call method squeak on unblessed reference at (eval 0) line 0. '	^Can't call method "squeak" without a package or object reference	NS:Error message text and format + NS:NUL bytes in identifiers
@@ -391,7 +392,6 @@ ref.t	219	[perl #109746] referential identity of \literal under threads+mad	'123
 ref.t	180	deref of undef from list slice fails	''	Can't use an undefined value as a HASH reference	NS:Error compatibility for invalid Perl input
 ref.t	130	freeing self-referential typeglob	'The value                                      "Symbol::"                                    is not of type                                      hash-table'	''	#1459 item 6 (freeing a self-referential typeglob type-errors; not reproduced in the 0d783d24 run)
 ref.t	67	stringify for ref to vstring	'SCALAR(0xf)'	^VSTRING\(0x[0-9a-f]+\)$	#1495 CATALOG ref.t "vstring refs"
-ref.t	130	UNIVERSAL::AUTOLOAD called when freeing qr//	'65280'	'0'	#2101 made $? real (s492c): the runperl child dies "Can't locate object method p via package a" (a package UNIVERSAL::AUTOLOAD is not consulted on a method miss, #2061) and exits 255; the row passed on a stale 0 before.
 scalar.t	40		undef	'43'	NS:A LITERAL in a foreach list is writable, not read-only (consequence of 36: the accepted '>' open truncated \43)
 scalar.t	36				NS:A LITERAL in a foreach list is writable, not read-only (no read-only scalars: open '>' on \43 must fail EACCES).  s473f: the DESCRIPTION is $! itself, so it changed with #1307's EBADF for the same reason as row 34.
 scalar.t	34	[perl #40267] - 			NS:A LITERAL in a foreach list is writable, not read-only (no read-only scalars: open '>' on \undef must fail).  s473f: the DESCRIPTION now carries "Bad file descriptor" because the test interpolates $! and #1307 made a close with no open handle set EBADF as perl does -- perl's own run never sees it, because there the open FAILS and overwrites $!.
