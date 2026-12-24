@@ -26,9 +26,13 @@ Append new entries at the top. One section per session.
 13,326 rows; sweep GATE clean, TOTAL 18,847 (s553g 18,843: method.t 63-65 and ref.t 130, `UNIVERSAL::AUTOLOAD`, #1485 #2061), drops 5;
 corpus-diff and emission-ab against s553g IDENTICAL (111 + 88 files); ir-conform 337 / 0 / 0 stale; host-leak 31; everyday 116; Rosetta 627;
 closed sets builtins, hash-readers, places NEW 0.  Companion one-file: op/attrhand.t 0/0 -> 4/0 OK, op/universal.t 132 -> 134,
-op/method.t 108 -> 111, op/ref.t 216 -> 217.  COMPQ-HERE
+op/method.t 108 -> 111, op/ref.t 216 -> 217.  The companion `--all --quick` (serial) found two
+regressions of #6995 the sweep cannot see (op/inccode.t rows 31 35, op/require_gh20577.t): an object in %INC handed to a sub came out as its
+bare referent.  An %INC element that holds a reference is now aliased by a plain box; op/inccode.t 79 -> 80.  Its other 13 mover files give the
+same counts on s553g's tree (merges since the -144 snapshot).  The sweep was repeated on the fix (18,847); signals-01.t row 26 failed once in
+the gate there, 0 of 60 under load on either tree.
 
-**The bars found four things of mine:** `f((\%INC)->{K})` (s553g's new argument cell knew only %ENV); a deleted signal key written through
+**The bars found five things of mine:** the %INC object above; `f((\%INC)->{K})` (s553g's new argument cell knew only %ENV); a deleted signal key written through
 `$_[0]`; `delete local $SIG{X}` lost the caller's handler; the bytes shim was in neither %Config's extension list nor the version table.
 
 ## Session s554d (Opus 5.6 agent, 2026-12-24) -- the two overdue fresh draws of the script samples (#6881): PWC-Z and PWC-FED; tooling and records only, code = MAIN-READY-162 (v2-21550)
