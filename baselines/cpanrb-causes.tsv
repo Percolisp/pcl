@@ -36,6 +36,8 @@
 # Attribute-Cached, Tie-Hash-Regex and MARC-Record: 13 MARC-Record rows left (#6984), 2 rows of #6974 re-keyed to their next cause.
 # s553h (2026-12-24, v2-21900; the files keyed #6972 / #6977 / #7243 re-run one-file confined): Fry-Shell and HTML-Tiny equal perl, 2 rows left;
 # Attribute-Cached re-keyed to its next cause, #7266.
+# s553r (2026-12-25, the round on MAIN-READY-166 747c1a652, by edit): 1 LEFT -- Doit t/exception_doit.t (ns-caller-fidelity) = s552h, MAIN-READY-159 (#6709: an anonymous sub that calls through a code reference is a frame; one-file confined -158 3 ok / 9 not ok, -159 and -166 12 / 0).
+#   KEPT though the run read it identical: Dir-Flock t/82-multi.t (a race at one second, HARNESS #5440).  AI-Anthropic t/01-basic.t TIMEOUT under load 14, identical alone: no row.
 cpanrb/Acme-Boom/t/01.boom.t	DIFF	1	LOUD	NS:ns-sig -- [listed; loud] the program installs a SEGV handler; the signal is the Lisp runtime's own
 
 cpanrb/Attribute-Cached/t/01_cacheset.t	DIFF	3	SILENT	#7266 -- [new; silent] `local *__ANON__ = "Cached(name)"` does not name the closure for caller, so the test`s getCache finds no name (s553h: #7243 fixed)
@@ -58,7 +60,6 @@ cpanrb/Data-Transform-ExplicitMetadata/t/tied.t	DIFF	2	LOUD	#6976 -- [new; silen
 
 cpanrb/Dir-Flock/t/82-multi.t	DIFF	22	LOUD	HARNESS #5440 -- [harness] two processes race at one second (the test's own comment says so): run alone 4 times under PCL it gave perl's output each time
 
-cpanrb/Doit/t/exception_doit.t	DIFF	1	LOUD	NS:ns-caller-fidelity -- [listed; silent] anonymous subs that do not call `caller` have no frame, so a level count lands elsewhere
 
 cpanrb/Doit/t/open3.t	TIMEOUT	-	TIMEOUT	NS:ns-escaping-filehandle -- [listed; loud] open3 with a literal undef for the child's input: the parent's end of that pipe is never closed at its last reference, the child waits for its input for ever
 

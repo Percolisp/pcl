@@ -4,3 +4,4 @@
 # ONE RUN: the sample measured once, before anyone had looked at a differing program.
 # date	sha	gen	same	total	by-area
 2026-12-24T02:32:13Z	7938d7657	v2-21550	285	298	pwcfed=285/298 also-in-pwcin=166/173 not-in-pwcin=119/125
+2026-12-24T23:27:41Z	747c1a652	v2-21900	290	298	pwcfed=290/298 also-in-pwcin=168/173 not-in-pwcin=122/125
