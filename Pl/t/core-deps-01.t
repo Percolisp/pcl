@@ -197,7 +197,7 @@ is_deeply(\%flag, {}, "no test file imports an installed-but-non-core module wit
         'Compress::Raw::Zlib' => '2.212', 'Config' => '5.040003', 'Cwd' => '3.91', 'Data::Dumper' => '2.189',
         'Digest::MD5' => '2.58_01', 'Digest::SHA' => '6.04', 'Encode' => '3.21',
         'English' => '1.11', 'Errno' => '1.38', 'Fcntl' => '1.18', 'File::Glob' => '1.42',
-        'File::Spec' => '3.91', 'File::Spec::Functions' => '3.91', 'Hash::Util' => '0.32', 'Hash::Util::FieldHash' => '1.27',
+        'File::Spec' => '3.91', 'File::Spec::Functions' => '3.91', 'File::Spec::Unix' => '3.91', 'Hash::Util' => '0.32', 'Hash::Util::FieldHash' => '1.27',
         'IO' => '1.55', 'IO::Handle' => '1.55', 'List::Util' => '1.63',
         'MIME::Base64' => '3.16_01', 'Math::BigInt::Calc' => '2.003002', 'POSIX' => '2.20',
         'PerlIO::encoding' => '0.31', 'Scalar::Util' => '1.63', 'Socket' => '2.038',

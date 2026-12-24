@@ -39,7 +39,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 8;
+plan tests => 10;
 
 sub run_cl {
     my ($code) = @_;
@@ -169,3 +169,49 @@ PERL
 [t/data] [a] [a] [/] [..] [t/data/x.json] [./a] [a/b/] [/usr/lib]
 OUT
    'canonpath fast path: the answers either side of the guard are perl\'s (#4985)');
+
+# ── s555l, #7424: File::Spec IS-A File::Spec::Unix, as perl's is ────────────
+# The shim answered for File::Spec only: @ISA was empty, File::Spec::Unix did
+# not exist (core Module::Load::Conditional died in check_install), and a
+# subclass got its own name as catfile's first part (#4582).  Both rows run the
+# same program under perl.
+sub same_as_perl {
+    my ($code, $name) = @_;
+    my ($fh, $file) = tempfile(SUFFIX => '.pl', UNLINK => 1); print $fh $code; close $fh;
+    is(run_cl($code), scalar(`$^X $file 2>&1`), $name);
+}
+same_as_perl(<<'PERL', 'File::Spec inherits File::Spec::Unix; subclasses and callers of the Unix class (#7424, #4582)');
+use File::Spec;
+print "[@File::Spec::ISA] ", (File::Spec->isa('File::Spec::Unix') ? "isa" : "not"), " ", (exists $INC{'File/Spec/Unix.pm'} ? "inc" : "no"), "\n";
+my ($os) = $File::Spec::ISA[0] =~ /::(\w+)$/; print "$os ", File::Spec::Unix->catfile('a', 'b'), "\n";
+{ package Sub; our @ISA = ('File::Spec'); }
+print join(' ', Sub->catfile('a', 'b'), Sub->catdir('x', 'y'), Sub->join('q', 'r')), "\n";
+{ package Over; our @ISA = ('File::Spec::Unix'); sub canonpath { my $s = shift; "<" . $s->SUPER::canonpath(@_) . ">" } }
+print Over->catfile('a', 'b'), " ", Over->catdir('a', 'b'), "\n";
+require File::Spec::Win32; print File::Spec::Win32->catfile('a', 'b', 'c.txt'), "\n";
+use Module::Load::Conditional qw(check_install);
+print check_install(module => 'File::Basename') ? "found" : "none", " ", check_install(module => 'No::Such::Module') ? "found" : "none", "\n";
+PERL
+same_as_perl(<<'PERL', 'every File::Spec::Unix method answers as perl\'s does (#7424)');
+use File::Spec::Unix; use File::Spec::Functions qw(:ALL);
+my $c = 'File::Spec::Unix';
+$ENV{PATH} = '/bin::/usr/bin:'; $ENV{TMPDIR} = '/no/such/dir'; chdir '/usr';
+sub s { join ',', map { defined $_ ? "<$_>" : 'undef' } @_ }
+my %a = (
+  abs2rel => [['/a/b/c', '/a'], ['x/y', 'z'], ['/a', '/a/b/../c'], ['/a/b', '/'], ['/', '/'], ['a']],
+  canonpath => [['a//b/'], ['/../../x'], ['./'], [undef], ['///a']],
+  case_tolerant => [[]], curdir => [[]], updir => [[]], rootdir => [[]], devnull => [[]], tmpdir => [[]], path => [[]],
+  catdir => [['a', '..', 'b'], ['', 'x'], []], catfile => [['a', 'b', 'c.t'], ['f'], [], ['a/', '/b']],
+  catpath => [['v', 'a', 'b'], ['', 'a/', 'b'], ['', '', 'b'], ['', 'a', ''], ['', 'a', '/b']],
+  file_name_is_absolute => [['/a'], ['a'], [''], ["\n/a"]], no_upwards => [['.', '..', 'a', '.b'], [], ["..\n", '...']],
+  rel2abs => [['a'], ['./x', '/base'], ['/a//b/'], ['..', 'rel'], ['x', '']], splitdir => [['a/b//c/'], ['/a'], [''], ['a']],
+  splitpath => [['/a/b'], ['a/..'], ['a/b/.'], ['a/b', 1], ['f'], [''], ['..'], ["x\n/y/z"]],
+  _collapse => [['a/../b'], ['/a/b/../../c/f'], ['../a/x']],
+);
+for my $m (sort keys %a) {
+  for my $x (@{ $a{$m} }) {
+    print "$m(", &s(@$x), ") = ", &s($c->$m(@$x)), ' ; ', &s(scalar $c->$m(@$x)), $m =~ /^_/ ? '' : ' ; ' . &s(&{"main::$m"}(@$x)), "\n";
+  }
+}
+delete $ENV{PATH}; print "no PATH: ", scalar(my @p = $c->path), "\n";
+PERL
