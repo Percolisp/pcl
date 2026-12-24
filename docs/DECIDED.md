@@ -29,6 +29,7 @@ not-supported.md → only then probe.*
 - **A `()` / `$`-slot sub a module only OVER-IMPORTS** (its name is not in the used module's export scan) **is a parse fact for that unit's barewords, never a sub of its package**: the record carries `over_import` and stays out of the stash facts a later merge passes on -> `Parser::_merge_module_prototypes` (#6850).
 - **`%p-make-package` is the ONE maker of a Perl package**, for the emitted preamble and at run time: SBCL's fasl loader hands MAKE-PACKAGE a package that already holds the program's symbols, and they are shadowed before `:pcl` is used -> docs/caching.md "A package under the fasl loader" (#7050).
 - **An element through a REFERENCE is an `@_` alias** (`f($r->{k})` -> `p-gethash-deref-argbox`, lazy; the container vivifies, the element never); a callee this file defines and that only reads (`writes_args`) gets the value -> docs/ir-spec.md §5 (#860; IN by the reviewing session's ruling, s553).
+
 ## s553e (2026-12-22, Opus agent) -- the next head of the CPAN-D census: a dying eval in a list, strict subs by position, the `&` twin of a macro sub, Test::Builder::Module, a later sub's CODE slot; generation v2-21400
 
 - **A dying `eval` (BLOCK or STRING) is the EMPTY LIST in list context, undef in scalar** (#6920; `p-return-empty` in every error arm) -> ir-spec, eval block step 4.
