@@ -1,0 +1,14 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FOUND s555ab (2026-12-25).  tools/closed-set/places.pl: every place is a variable, a literal subscript or a variable reference; `lvsub` is the only call and is unsupported.  THREE LINES in @P add the family (each reader prints the COUNT of evaluations, `$N`, which the setup declares):\n\n  [callelem => 'my %h = (k => INIT); my $N = 0; my $F = sub { $N++; \\%h };', '$F->()->{k}', 'd($h{k}) . \"#$N\"'],\n  [callref  => 'my $v = INIT; my $N = 0; my $F = sub { $N++; \\$v };', '${ $F->() }', 'd($v) . \"#$N\"'],\n  [sidekey  => 'my @a = (1, INIT, 3); my $N = 1;', '$a[$N++]', 'd($a[1]) . \"#$N\"'],\n\n59 columns each = 177 cells.  On MAIN-READY-180 the assign, ++ and -- columns of the first two differ; after s555ab the known rest is #8200 #8201 #8204.\n",
+   "found_by" : "s555ab (neighbour probe: member 2's group question)",
+   "id" : "8209",
+   "mechanism" : "tooling",
+   "mechanism_reason" : "the closed-set generator",
+   "status" : "pending",
+   "subject" : "INSTRUMENT: the closed-set table `places` has no place whose EXPR has a SIDE EFFECT, so a place evaluated twice is invisible to it (#7740 passed all 21 rows)",
+   "triage" : "tooling",
+   "triage_reason" : "a row of an instrument"
+}

@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555aa.  use Carp; eval \"die 'x'\"; print $@;\n\nperl 5.40.3: x at (eval 5) line 1.   PCL: x at (eval 1) line 1.\nA program that loads no such module agrees (guards: Pl/t/die-location-01.t).  perl's number changes with the version of Carp, so a program cannot depend on it; a test that prints it can.  NOT to be fixed by adding a constant.",
+   "found_by" : "s555aa (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "visible only in a program that prints the number",
+   "id" : "8171",
+   "mechanism" : "location-caller-warnings",
+   "mechanism_reason" : "the eval counter",
+   "status" : "pending",
+   "subject" : "DIFFERENCE (rare): the N of `(eval N)` -- perl counts the string evals its own core modules run at load (Carp: four), PCL counts the program's only",
+   "triage" : "in",
+   "triage_reason" : "valid perl"
+}

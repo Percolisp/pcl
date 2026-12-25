@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FOUND s555ab (2026-12-25), generation v2-24300.\n\n    my $o = { q => 5 }; map { $_ .= 6 } $o->{q}; print $o->{q};     # perl 56, PCL 5\n`map { $_++ } $h{a}` is right.  Beside #1353 (the same operand does not vivify).\n",
+   "found_by" : "s555ab (neighbour probe: its table of place evaluations)",
+   "frequency" : "rare",
+   "frequency_reason" : "a map over one element written for its effect; `for` is the usual spelling (0 hits in our corpora)",
+   "id" : "8201",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "the single deref element operand of map / grep is lowered as a value",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `map { s/a/b/ } $r->{k}` / `grep { $_ .= 9 } $r->{k}` -- a map / grep block that WRITES $_ over a single DEREF element changes a copy; `$h{k}` is right",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

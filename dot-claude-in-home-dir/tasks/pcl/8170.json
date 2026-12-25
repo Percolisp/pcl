@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555aa.  END { print \"second\\n\" } END { die \"in end\\n\" } print \"run\\n\";\n\nperl 5.40.3: in end / END failed--call queue aborted. ; exit status nonzero (errno rule, 22 or 255); the remaining END blocks still run.\nPCL: the remaining END blocks run too; stderr says `Error in END block: in end`, exit status unchanged.\nWhere: %p-run-end-phase (cl/pcl-runtime.lisp): its handler prints and goes on; the status rule is p-die's (die-exit-status-01.t).",
+   "found_by" : "s555aa (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "a die in an END block; seen only in a probe",
+   "id" : "8170",
+   "mechanism" : "phase-model",
+   "mechanism_reason" : "the END runner's handler",
+   "status" : "pending",
+   "subject" : "LOUD (rare): a die in an END block -- perl exits with its status and prints `END failed--call queue aborted.`; PCL prints `Error in END block: ...` and exits 0",
+   "triage" : "in",
+   "triage_reason" : "valid perl, wrong exit status"
+}

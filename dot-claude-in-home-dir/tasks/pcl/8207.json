@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FOUND s555ab (2026-12-25), generation v2-24300.\n\n    tie my $r, \"TS\", {}; $r->{k} ||= 4;     # perl FETCH 1, PCL 2;   bless(sub { $store }, \"OD\")->{k} ||= 5: handler 1 / 2\nFIX: bind the resolved aggregate in %p-elem-place-form when the reference is tied or overloaded (%p-deref-overload has already answered for the read).\n",
+   "found_by" : "s555ab (neighbour probe: its table of place evaluations)",
+   "frequency" : "rare",
+   "frequency_reason" : "a tied reference or a dereference overload with a side effect; the stored value is right",
+   "id" : "8207",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "the reference is evaluated once but dereferenced for the read and again for the store",
+   "status" : "pending",
+   "subject" : "RARE (counts only): the container of a deref place is RESOLVED twice by an assigning operator -- a TIED scalar holding the reference is asked FETCH twice, an overloaded `%{}` / `@{}` handler runs twice (perl once)",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

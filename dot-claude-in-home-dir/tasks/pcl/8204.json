@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FOUND s555ab (2026-12-25), generation v2-24300.\n\n    my $s = \"a\\n\"; my $r = \\$s; sub f { $r } chomp(${ f() }); print length $s;     # perl 1, PCL 2\n",
+   "found_by" : "s555ab (neighbour probe: its table of place evaluations)",
+   "frequency" : "rare",
+   "frequency_reason" : "probe only; the spelling needs a sub returning a scalar reference",
+   "id" : "8204",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "chomp / chop of a scalar cast over a call receives the value",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `chomp(${ f() })` / `chop(${ f() })` over a CALL change nothing; `chomp($$r)`, `chomp(${ $r->{k} })` and `chomp(f()->{k})` are right",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

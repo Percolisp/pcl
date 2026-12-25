@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "After s555m Perl::Tidy::Formatter transpiles in 129 s (sampled, a shared box; was 590 s), about 2.7 ms a line, then SBCL compiles it.  The sample runner's limit is 60 s, so a cold confined run of Getopt-Euclid/t/00.load.t is still a TIMEOUT; with a long limit the cache fills and later files get past it.\n\nPROFILE (2,558 samples, scratch s555m tidy1): PPI's own code 51 % (find / tokenizer, asked by many passes), the largest single PCL function Parser::_ppi_new 8.5 %, the capture question Parser2::_captured_in_subs 2.5 % (P captured names x S subs), _effective_pkg 0.9 % (#6743).  On generated files with 400 captured names the last two are about 25 % and 15 %: still superlinear there.\n\nCandidates, none tried: fewer re-parses through _ppi_new; keeping what a killed transpile finished.  No sample row is keyed here: Getopt-Euclid's next cause is NS:ns-encode-codecs (Encode::Guess), zxcvbn-German's is #2610.",
+   "found_by" : "s555m (the residual of #6630 / #6801)",
+   "frequency" : "rare",
+   "frequency_reason" : "only a module of tens of thousands of lines, and only its first load",
+   "id" : "8020",
+   "mechanism" : "speed",
+   "mechanism_reason" : "transpile time of a very large file",
+   "status" : "pending",
+   "subject" : "LOUD (time): the cold FIRST load of a very large module still passes a test's time limit although the transpile no longer grows faster than the file -- Perl::Tidy::Formatter (48,605 lines) 129 s, and a killed run never fills the module cache",
+   "triage" : "in",
+   "triage_reason" : "valid perl loads slowly once: a LOUD cost, never a wrong answer"
+}

@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FOUND s555ab (2026-12-25), generation v2-24300.\n\n    my ($r, $k) = ({}, \"a\"); $r->{$k} ||= do { $k = \"b\"; 1 };   # perl {a=1}, PCL {b=1};  `+=` the same; %h too\n    my ($r, $i) = ([], 0); $r->[$i] ||= ++$i;                   # perl [1], PCL [undef, 1]\n    my $r = {}; my $old = $r; $r->{k} ||= do { $r = {}; 1 };    # perl stores into $old\n`.=` is right: it asks %p-.=-operand-form for the key.  FIX: the same guard in %p-elem-place-form, which needs the value form to stay free of charge for a constant or side-effect-free right side.  Unchanged by s555ab (the same on MAIN-READY-177).\n",
+   "found_by" : "s555ab (neighbour probe: its table of place evaluations)",
+   "frequency" : "rare",
+   "frequency_reason" : "a program that changes the subscript variable inside the same assignment; probe only",
+   "id" : "8203",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "the place holds the variable's box, not the key's value, when the right side runs",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a logical or compound assign whose RIGHT side changes the KEY variable or the CONTAINER variable stores under the new one -- `$r->{$k} ||= do { $k = \"b\"; 1 }`, `$a[$i] ||= ++$i`",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

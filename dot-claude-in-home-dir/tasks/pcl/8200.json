@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FOUND s555ab (2026-12-25), generation v2-24300.\n\n    for ($o->m->{a}) { s/^\\s+// }     # perl trims the element; PCL changes nothing\n    $_ .= 2 for $o->m->{a};           # the same;  for (shift->{q}) { $_ = 5 }, for (${ f() }{a}) too\nRIGHT: `for ($o->{k})`, `for ($o->{a}{k})`, `for ($h{a})`.  EMISSION: `(p-foreach ($_ (p-gethash-deref (p-method-call ...) \"k\")) ...)` where the right forms emit `(vector (p-gethash-deref-box ...))`: Pl::Parser::_foreach_alias_rewrite is guarded on the container.\nTHE SAME: a logical assign as the list, `for (f()->{q} ||= 1) { $_ = \"loop\" }` (rare).\nEVALUATED: the container runs once, as in perl.  PROBES: scratch s555ab a6.pl, t7.pl, t5.pl line 7.\n",
+   "found_by" : "s555ab (neighbour probe: its table of place evaluations)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "the trim idiom `for ($self->x->{k}) { s/^\\s+//; s/\\s+$// }` over an accessor; 0 hits in our corpora (grep), but the lazy accessor of #7740 had 3, so the absence proves nothing",
+   "id" : "8200",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "the element of a call container is lowered as a value, not as its box",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: `for (OBJ->m->{k}) { $_ = ... }` -- a foreach over an ELEMENT whose container is a CALL (`$o->m->{k}`, `f()->[0]`, `shift->{k}`, `${ f() }{k}`) aliases a COPY: the write is lost",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

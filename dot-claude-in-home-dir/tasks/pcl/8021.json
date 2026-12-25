@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "WHAT HAPPENS.  `require Encode::Guess` dies: Can't locate Encode/Unicode.pm (the module is XS and has no PCL build).  lib/Encode.pm defines `package Encode::Unicode` (decode / encode with the BOM) but no file and no %INC entry answers the `use`.  Listed as \"does not load\" in docs/not-supported.md, ns-encode-codecs.\n\nBEHIND IT.  Perl::Tidy does `use Encode::Guess`; so Getopt-Euclid's 20 test files (baselines/cpand-causes.tsv) and, by reading, Template-Plugin-Dumper-Perltidy/t/00-load.t (cpanx-causes.tsv), all keyed NS:ns-encode-codecs.  Those rows show TIMEOUT on a cold cache (the first load of Perl::Tidy::Formatter, #8020), so a fix here is seen only with the cache filled.\n\nLOADING IT IS NOT ENOUGH (probed).  With $INC{'Encode/Unicode.pm'} set in a BEGIN, Encode::Guess loads, and guess_encoding answers `utf8` for every probe, a SILENT WRONG in place of a loud error:\n  string            perl                                PCL\n  fe ff 00 61 00 62 UTF-16                              utf8\n  61 62 63          ascii                               utf8\n  e9 74 e9, latin1  iso-8859-1                          utf8\n  00 61 00 62       UTF-16BE                            utf8\n  e9 74 e9          No appropriate encodings found!     utf8\nCause: guess() starts with \"cheat 0\", `if (Encode::is_utf8($octet)) { return find_encoding('utf8') unless $NoUTFAutoGuess; ... }`, and PCL's is_utf8 always answers 1 (#1389, a ruled divergence).\nWith $NoUTFAutoGuess = 1 it gets past that and answers \"Encodings too ambiguous: utf8 or iso-8859-1\" for e9 74 e9 with latin1 (perl: iso-8859-1): cause not reduced.\n\nWHAT A FIX NEEDS.  (1) an answer for `use Encode::Unicode` in the shim layer; (2) a guess that does not depend on is_utf8, e.g. a lib/Encode/Guess.pm shim that asks whether the string has a character above 255; (3) the suspects test for a string that is not valid utf8.  Do (1) only together with (2).\n\nCORRECTION: an earlier note of s555m to the reviewing session said that setting %INC did not help; that probe had not set it (it looked at @ARGV in a BEGIN).\n",
+   "found_by" : "s555m (the sample rows behind #6630, on a filled confined cache)",
+   "frequency" : "rare",
+   "frequency_reason" : "a program that guesses encodings; but Perl::Tidy loads it, and with it every program that uses Perl::Tidy",
+   "id" : "8021",
+   "mechanism" : "shipped-module-surface",
+   "mechanism_reason" : "lib/Encode.pm and a missing sub-module",
+   "status" : "pending",
+   "subject" : "LOUD: core Encode::Guess does not load -- its `use Encode::Unicode` finds no file although lib/Encode.pm defines that package -- and once loaded it answers `utf8` for EVERY string, because it asks Encode::is_utf8 first",
+   "triage" : "in",
+   "triage_reason" : "a core pure-Perl module that does not load; a silent wrong would follow if only the load were fixed"
+}

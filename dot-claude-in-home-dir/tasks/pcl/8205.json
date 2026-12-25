@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FOUND s555ab (2026-12-25), generation v2-24300.\n\n    $o = { k => 1 }; { delete local f()->{k} } print $o->{k} // \"u\";    # f returns $o: perl 1, PCL u\n",
+   "found_by" : "s555ab (neighbour probe: its table of place evaluations)",
+   "frequency" : "rare",
+   "frequency_reason" : "probe only",
+   "id" : "8205",
+   "mechanism" : "local-forms",
+   "mechanism_reason" : "delete local has no arm for a call container and falls to a plain delete",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `delete local f()->{k}` (a CALL container) deletes the element for good; `delete local $r->{k}` restores it",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

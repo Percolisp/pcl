@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FOUND s555ab (2026-12-25), generation v2-24300.\n\n    my @a = (1); my $r = \\@a; $#{ $r }++; $#$r++; print scalar @a;     # perl 3, PCL 1\nEMISSION: `(p-array-last-index (p-post++ ...))`.  The sibling `$$$r++` is #7571 (ns-triple-deref): the same wrong nesting `(p-cast-$ (p-post++ (p-cast-$ $r)))`; prefix `++$$$r` nests rightly.\n",
+   "found_by" : "s555ab (neighbour probe: its table of place evaluations)",
+   "frequency" : "rare",
+   "frequency_reason" : "0 hits of `$#$r++` / `$#{...}--` in perl-tests, lib, everyday, Rosetta, PWC and the CPAN-R / -R2 / -D / -X corpora (grep)",
+   "id" : "8202",
+   "mechanism" : "operand-grammar",
+   "mechanism_reason" : "the postfix ++ / -- is applied inside the prefix cast `$#`",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: `$#{ EXPR }++`, `$#$r++`, `$#$r--` do nothing (the postfix operator binds to the reference inside the cast); over a call it dies \"Can't modify non-lvalue subroutine call\"; `$#a++` and `$#{ $r } -= 1` are right",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

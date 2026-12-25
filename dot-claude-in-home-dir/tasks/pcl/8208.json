@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FOUND s555ab (2026-12-25), generation v2-24300.\n\n    sub f { my $u; $u++ } print \"[\", f(), \"]\";        # perl [0], PCL []\n",
+   "found_by" : "s555ab (neighbour probe: its table of place evaluations)",
+   "frequency" : "rare",
+   "frequency_reason" : "a counter that is fresh in every call; probe only",
+   "id" : "8208",
+   "mechanism" : "raw-slot-verdict",
+   "mechanism_reason" : "the raw-slot form `(prog1 $u (p-incf-raw $u))` hands back the undef slot",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `sub f { my $u; $u++ }` -- a postfix ++ on an UNDEFINED lexical as the LAST statement of a sub answers \"\" instead of 0; `return $u++` is right",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

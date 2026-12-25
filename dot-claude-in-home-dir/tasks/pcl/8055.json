@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555o (2026-12-25, Opus 5.6 agent) from the confined re-run of the rows keyed on #7442.\n\nLABEL: loud (rare; a TIMEOUT)\n\nMEASURED (confined, PCL_CONFINED_DIR=~/.pcl-cache/confined-s555o, v2-23700, --jobs 1, a loaded box, perl 5.40.3 as the oracle): 60 s = TIMEOUT; then --timeout 300 = identical to perl, after about two minutes; 90 minutes later at 60 s again = TIMEOUT, nothing printed.\nNOT REDUCED: whether the last run found the cache of the 300 s run.  THE CHEAP CHECK: two runs in a row with --timeout 300, both timed; if the second is fast this is #7433 (the first run`s compile), if not, a module is compiled again on every run (docs/caching.md).\nThe wrong output the file had before (#7442, `use parent ( $class )`) is fixed in s555o.\nFOUND IN: cpandb/Distribution-Cooker/t/run.t (run.t).\n",
+   "found_by" : "s555o (sample re-run)",
+   "frequency" : "rare",
+   "frequency_reason" : "one file of the sample; time only",
+   "id" : "8055",
+   "mechanism" : "size-limits",
+   "mechanism_reason" : "as #7433: the time to transpile and compile a program`s modules",
+   "status" : "pending",
+   "subject" : "LOUD (time, rare): Distribution-Cooker t/run.t (CPAN-D2; loads Mojolicious) passes the 60 s limit, and did again after a 300 s run had written its cache; with 300 s its output is perl`s",
+   "triage" : "in",
+   "triage_reason" : "valid perl; only slow"
+}
