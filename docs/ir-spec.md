@@ -362,6 +362,12 @@ The admitted reads are ONE table, `%STRBUF_USE` in `Pl::VarAnnotator`
 difference from perl is the uninitialized-value warning PCL does not emit
 (#221).  Example: `my $s; $s .= "a" for 1..3; print length($s)` lowers to
 `(p-let (($s :str-buffer (%pcl-str-buffer (p-undef)))) …)`.
+A scalar whose verdict is withheld by its uses and which is appended to inside
+a LOOP its declaration is outside of is a BOX, not a raw slot (normative,
+s555j, task #8110; `_strbuf_wants_box`): the box's `.=` appends in place, and a
+use that keeps the value (`return $s`, `push @o, $s`, `my $t = $s`, a hash key,
+an argument, `vec`) reads a snapshot.  A raw slot would copy the string per
+append.  Without a loop (`my $s = "a"; $s .= "b"; return $s`) it stays raw.
 
 **A store needs a box** (normative, s555w, task #7070).  `box-set` on a target
 that is not one dies, never returns: on a bare scalar -- a constant, `$1`, `$&`,

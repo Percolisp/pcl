@@ -237,4 +237,69 @@ PERL
     ok($gc == $pc && $gt < $bound, sprintf('#6950 timed: three self-append loops within 8x perl + 0.5 s = %.2f s (took %s s)', $bound, $gt));
 }
 
+# #8110 (s555j): a string built in a LOOP that then leaves by value (return, a
+# copy, push, a hash key, an argument, vec) is a box, whose `.=' appends in
+# place; without the loop, and with only transient reads, it stays raw.
+{
+    my %want = ('my $s = ""; $s .= "ab" for 1 .. 3; return $s' => 1, 'my $s = ""; $s .= "ab" for 1 .. 3; push @o, $s' => 1,
+                'my $s = ""; L: while ($k++ < 3) { $s = "${s}ab" } $h{$s} = 1' => 1, 'for my $i (1 .. 3) { my $s = "a"; for my $j (1 .. 2) { $s .= $j } push @o, $s }' => 1,
+                'my $s = ""; for my $i (1 .. 3) { $s .= "ab"; $k += vec($s, $i, 8) }' => 1,
+                'my $s = "a"; $s .= "b"; return $s' => 0, 'for my $i (1 .. 3) { my $s = "a"; $s .= $i; push @o, $s }' => 0,
+                'my $s = ""; $s .= "ab" for 1 .. 3; print length $s' => 0);
+    my @st = sort keys %want;
+    my %got = map { my $cl = emitted("our (\@o, %h, \$k); sub f { $_ } f();"); ($_ => $cl =~ /\(p-self-append\s|\(p-\.= \$s / ? 1 : 0) } @st;
+    is_deeply(\%got, \%want, '#8110: which string builders are boxed');
+}
+# perl is asked: what left stays as it was when the builder is written again.
+{
+    my $src = <<'PERL';
+no warnings; our @log; my $i = 0; sub out { print ++$i, ' ', join(' ', map { my $x = $_ // 'undef'; length $x > 40 ? length($x) . ':' . substr($x, 0, 3) . '..' . substr($x, -6) : $x } @_), "\n" }
+package OV; use overload '.' => sub { push @main::log, 'cat' . ($_[2] ? 'R' : ''); ($_[2] ? $_[1] : "<$_[0]{v}") . ($_[2] ? "<$_[0]{v}>" : ">$_[1]") }, '""' => sub { push @main::log, 'str'; $_[0]{v} }; sub new { bless { v => $_[1] } }
+package OA; use overload '.=' => sub { push @main::log, 'cateq'; $_[0]{v} .= $_[1]; $_[0] }, '""' => sub { $_[0]{v} }; sub new { bless { v => $_[1] } }
+package TS; sub TIESCALAR { my $v = $_[1]; bless \$v } sub FETCH { push @main::log, 'F'; ${$_[0]} } sub STORE { ${$_[0]} = $_[1] }
+package main; my (@o, %h); sub mod { $_[0] .= 'M'; length $_[0] } sub ro { my ($x) = @_; $x .= 'R'; $x } sub ctx { wantarray ? 'L' : defined wantarray ? 'S' : 'V' }
+for my $n (2, 150) { for my $piece ('ab', 7) {
+  my $r1 = sub { my $s = ''; $s .= $piece for 1 .. $n; return $s }; my $v = $r1->(); my $v2 = $v; $v .= 'x'; out($v, $v2); my @l = ($r1->(), $r1->()); $l[0] .= 'y'; out(@l); 
+  { my $s = ''; for my $k (1 .. $n) { $s .= $piece; push @o, $s if $k % 50 == 0 || $n < 5 } $s .= 'x'; out(@o); $o[0] .= 'z'; out($s, @o); @o = () }
+  { my $s = ''; $s .= $piece for 1 .. $n; my $t = $s; $s .= 'x'; $t .= 't'; my $u = $s; $s .= 'y'; out($s, $t, $u) }
+  { my $s = ''; $s .= $piece for 1 .. $n; $h{$s} = 1; $s .= 'x'; $h{$s} = 2; out(map { $_, $h{$_} } sort { length $a <=> length $b } keys %h); out(exists $h{$s} ? 'has' : 'no'); %h = () }
+  { my $s = ''; $s .= $piece for 1 .. $n; $h{v} = $s; $s .= 'x'; out($h{v}); $h{v} .= 'q'; out($s, $h{v}); %h = (a => $s, b => [$s]); $s .= 'w'; out($h{a}, $h{b}[0]); %h = () }
+  { my $s = ''; $s .= $piece for 1 .. $n; out(mod($s), $s); out(ro($s), $s); $s .= 'x'; out($s) }
+  { my $s = ''; $s .= $piece for 1 .. $n; my $r = \$s; $s .= 'x'; $$r .= 'r'; out($s, $$r) }
+  { my $s = ''; $s .= $piece for 1 .. $n; for my $e ($s) { $e .= 'e' } $_ .= 't' for $s; my @m = map { $_ .= 'm'; $_ } $s; $s .= 'x'; out($s, @m); my @g = grep { $_ .= 'g' } $s; $s .= 'y'; out($s, @g) }
+  { my $s = ''; my $c = sub { $s .= 'c'; $s }; $s .= $piece for 1 .. $n; my $k = $c->(); $s .= 'x'; out($s, $k, $c->()) }
+  { my $s = ''; $s .= $piece for 1 .. $n; chomp $s; my $c = chop $s; substr($s, 0, 1, 'ZZ'); substr($s, 1, 1) = 'k'; my $t = $s; $s =~ tr/a/A/; $s =~ s/b/BB/; $s .= 'x'; pos($s) = 1; out($s, $t, $c, pos $s); vec($s, 0, 8) = 65; out($s, vec($s, 1, 8)) }
+  { my $s; $s .= $piece for 1 .. $n; out(defined $s ? 1 : 0, $s // 'none'); my $u; $u .= $piece for (); out(defined $u ? 1 : 0, $u // 'none', length $u); my $e = ''; $e .= '' for 1 .. $n; out(defined $e ? 1 : 0, "[$e]", $e ? 't' : 'f'); my $z; $z .= '' for 1; out(defined $z ? 1 : 0) }
+  { my $s = ''; $s .= OV->new('o') for 1 .. 2; $s .= $piece for 1 .. $n; my $t = $s; out($t, scalar @log); my $w = 'q'; for (1 .. 2) { $w .= OA->new('p') } my $x = $w; out($x, ref \$x, splice @log); my $ob = OA->new('b'); for (1 .. 2) { $ob .= $piece } my $o2 = $ob; out(ref $o2, "$o2", splice @log); my $oo = OV->new('b'); for (1 .. 2) { $oo .= $piece } my $o3 = $oo; out(ref($o3) || 'plain', "$o3", splice @log) }
+  { tie my $t, 'TS', $piece; my $s = ''; $s .= $t for 1 .. $n; my $c = $s; out($c, scalar(splice @log)); untie $t }
+  sub inl { my ($n, $p) = @_; my $s = ''; for my $k (1 .. $n) { $s .= $p; return $s if $k == 3 } $s } my ($a1) = inl($n, $piece); my $a2 = inl($n, $piece); inl($n, $piece); $a1 .= '1'; out($a1, $a2, inl(1, $piece)); my %hh = (k => inl($n, $piece)); out(%hh);
+  sub ctxr { my ($n) = @_; my $s = ''; $s .= ctx() for 1 .. $n; wantarray ? ($s, $s) : $s } my @c = ctxr($n); $c[0] .= 'x'; out(@c, scalar ctxr($n));
+  { my $s = 'i'; for my $k (1 .. $n) { my $in = ''; for my $j (1 .. 3) { $in .= $j } $s .= $in; push @o, \$in if $k < 3; } out($s, map { $$_ } @o); @o = () }
+  { my $s = 5; $s .= $piece for 1 .. 2; my $m = $s + 1; my @x = ($s) x 2; $s .= 'e'; out($s, $m, @x); my $u = 1; $u .= 0 for 1 .. 3; my @y = ($u); $u += 1; out($u, @y); my $q = 'a'; for (1 .. $n) { $q .= $piece } $q x= 2; my $qq = $q; out($qq) }
+  { my $s = ''; for (1 .. $n) { $s .= $piece } my ($p, $q) = ($s, $s); local $_ = $s; $s .= 'x'; out($p, $q, $_); my $j = join '-', $s, $s; my @sp = split /x/, $s; my $str = sprintf '%s', $s; $s .= 'y'; out($j, @sp, $str, lc $s, ucfirst $s, $s eq $p ? 1 : 0, $s x 2); my $ev = eval { die $s }; $s .= 'z'; out($@ =~ /^(.*) at/ ? $1 : '?') }
+  { my $s = ''; my $k = 0; until ($k++ >= $n) { $s .= $piece } my $t = [$s, { a => $s }]; $s .= 'x'; out($t->[0], $t->[1]{a}); L: for my $i (1 .. $n) { $s .= 'l'; next L if $i % 2; last L if $i > 5 } my @z = $s; $s = 'new'; $s .= 'er'; out(@z, $s) }
+  { my $s = ''; for (1 .. $n) { $s .= "\x{263a}" } my $t = $s; $s .= "\xe9"; out(length $t, length $s, ord substr $s, -1); { use bytes; out(length $s) } utf8::encode($s); out(length $s, length $t) }
+  { my $s = ''; $s .= "$_," for 1 .. $n; $s = eval '$s . "E"'; my $t = $s; $s .= 'x'; out($t, $s); open my $fh, '<', \$s; my $line = <$fh>; out($line); local $/ = undef; my $w = ''; open my $o, '>', \$w; print $o $s; close $o; $w .= 'k' for 1 .. $n; my $ww = $w; out($ww) }
+} }
+PERL
+    my $f = write_pl($src);
+    is(run_pl($src), scalar(`$^X $f`), '#8110 answers: every way a built string leaves, and a write on either side after it');
+}
+{
+    my $src = <<'PERL';
+my @t0 = times; my $c = 0; my (@o, %h); my $n = 40000;
+sub ret { my ($n) = @_; my $s = ''; $s .= 'ab' for 1 .. $n; return $s } sub len { length $_[0] }
+sub tail { my ($n) = @_; my $s = q(); $s = $s . q(ab) for 1 .. $n; $s }
+$c += length ret($n); $c += length tail($n);
+sub m1 { my $s = ''; $s .= 'ab' for 1 .. $n; push @o, $s; my $t = $s; $h{$s} = 1; $c += len($s) + length $t } m1();
+sub m2 { my $s = ''; for my $i (0 .. $n - 1) { $s .= 'ab'; $c += vec($s, $i, 8) } } m2();
+my @t1 = times; print "$c\n"; print 'T ', $t1[0] + $t1[1] - $t0[0] - $t0[1], "\n";
+PERL
+    my $f = write_pl($src);
+    my ($pc, $pt) = `$^X $f` =~ /^(\d+)\nT (\S+)$/;
+    my ($gc, $gt) = run_pl($src) =~ /^(\d+)\nT (\S+)$/;
+    my $bound = 8 * $pt + 0.5;
+    ok($gc == $pc && $gt < $bound, sprintf('#8110 timed: strings built in a loop and handed on within 8x perl + 0.5 s = %.2f s (took %s s)', $bound, $gt));
+}
+
 done_testing();

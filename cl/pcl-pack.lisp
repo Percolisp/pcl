@@ -1536,7 +1536,8 @@
         (p-void-ctx (p-line 267)
           (p-my-= $val (p-int (p-scalar-ctx (builtin::pl-numify $val))))
           (p-line 268)
-          (p-let (($result :scalar ""))
+          (p-let (($result :box (make-p-box nil)))
+            (p-my-= $result "")
             (p-line 269)
             (p-if $be
               (progn (p-line 270)
@@ -1545,14 +1546,14 @@
                     ((p->= $k 0))
                     ((p-decf-raw $k))
                     (p-line 271)
-                    (p-.=-raw $result (p-chr (p-bit-and (p->> $val (p-* 8 $k)) #xFF))))))
+                    (p-.= $result (p-chr (p-bit-and (p->> $val (p-* 8 $k)) #xFF))))))
               (progn (p-line 274)
                 (p-let (($k :scalar 0))
                   (p-for ()
                     ((p-< $k $nbytes))
                     ((p-incf-raw $k :numeric))
                     (p-line 275)
-                    (p-.=-raw $result (p-chr (p-bit-and (p->> $val (p-* 8 $k)) #xFF)))))))
+                    (p-.= $result (p-chr (p-bit-and (p->> $val (p-* 8 $k)) #xFF)))))))
             (p-line 278)
             (p-caller-ctx (p-tail-value $result))))))))
 
@@ -4691,7 +4692,8 @@
                 (p-line 1193)
                 (p-if $utf8_mode
                   (progn (p-line 1194)
-                    (p-let (($bytes :scalar ""))
+                    (p-let (($bytes :box (make-p-box nil)))
+                      (p-my-= $bytes "")
                       (p-line 1195)
                       (p-foreach-raw ($c (p-split (p-regex :pat "" :flags "" :tier :native) $s))
                         :my
@@ -4701,21 +4703,21 @@
                           (p-my-= $code (p-ord $c))
                           (p-line 1197)
                           (p-if (p-< $code #x80)
-                            (progn (p-line 1197) (p-.=-raw $bytes (p-chr $code)))
+                            (progn (p-line 1197) (p-.= $bytes (p-chr $code)))
                             (p-if (p-< $code #x800)
                               (progn (p-line 1198)
-                                (p-.=-raw $bytes
+                                (p-.= $bytes
                                   (p-. (p-chr (p-bit-or #xC0 (p->> $code 6)))
                                     (p-chr (p-bit-or #x80 (p-bit-and $code #x3F))))))
                               (p-if (p-< $code #x10000)
                                 (progn (p-line 1199)
-                                  (p-.=-raw $bytes
+                                  (p-.= $bytes
                                     (p-.
                                       (p-. (p-chr (p-bit-or #xE0 (p->> $code 12)))
                                         (p-chr (p-bit-or #x80 (p-bit-and (p->> $code 6) #x3F))))
                                       (p-chr (p-bit-or #x80 (p-bit-and $code #x3F))))))
                                 (progn (p-line 1200)
-                                  (p-.=-raw $bytes
+                                  (p-.= $bytes
                                     (p-.
                                       (p-.
                                         (p-. (p-chr (p-bit-or #xF0 (p->> $code 18)))

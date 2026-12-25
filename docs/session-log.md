@@ -2,8 +2,9 @@
 
 Append new entries at the top. One section per session.
 
-## Session s555j member 3 (Opus 5.6 agent, 2026-12-25) -- `$s = "${s}ab"` on an `our` scalar or an element appends in place (#6950); generation v2-23900
+## Session s555j members 3 + 4 (Opus 5.6 agent, 2026-12-25) -- a string built in a loop and returned (#8110 #7961); `$s = "${s}ab"` on an `our` scalar or an element (#6950); generation v2-23900
 
+* **One rule in the annotator, no new runtime**: the str-buffer verdict refused any string that leaves, and the raw slot it fell back to copies per append.  A box was already right and linear for all of these, so the rule picks the box.
 * The statement keeps its ordinary store and gets a wrapper; the runtime decides per call whether anybody could tell.  So overloads, ties and read order stay the ordinary store's, and turning the pass off is the old code.
 * The guard asks perl for every answer, at 2 and at 300 characters.
 

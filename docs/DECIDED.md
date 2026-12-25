@@ -11,8 +11,10 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
-## s555j member 3 (2026-12-25, Opus agent) -- the self-append of a box (#6950); generation v2-23900
+## s555j members 3 + 4 (2026-12-25, Opus agent) -- a string built in a loop and handed on (#8110 #7961), the self-append of a box (#6950); generation v2-23900
 
+- **`my $s = ''; $s .= X for LIST; return $s` boxes `$s`** (#8110; also push, a copy, an argument, a hash key or value, `defined`, `reverse`, `vec` #7961): the box's `:strbuf` appends in place and gives every keeper a snapshot.  No second snapshot mechanism on the raw slot was written: the box has it, and an alias (`\$s`, `for ($s)`, a writing callee, a closure) boxed the name already -> ir-spec 3.
+- **Only when the append is in a loop the declaration is OUTSIDE of**; a straight-line builder is faster raw.  Cost: a builder of a few short pieces in a loop, about 1.3x.
 - **`our $s; $s = "${s}ab"`, `$o{k} = $o{k} . X`, `$a[-1] = "$a[-1]X"` append in place**: the compiler wraps the ORDINARY store, `(p-self-append STORE)`; the runtime appends only when target and pieces are plain, else runs STORE -> ir-spec 10, compound assignment.
 - **It is asked of the LOWERED statement** (`ExprToCL::self_append_form`), not of tokens: precedence and interpolation are decided by then.  `VarAnnotator::append_rest` stays for a raw lexical, whose slot must be chosen before anything is lowered.
 - **Left ordinary, still quadratic**: an element with a computed container or subscript (`$h{f()}`, `$r->{a}{b}`, `$$r`; perl evaluates the subscript twice), an element with a call in the rest, a store whose value is used.
