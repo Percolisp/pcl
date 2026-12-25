@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555r (beside #7564; Opus 5.6 agent), probed perl 5.40.3 vs PCL aecd10e12 (base).\n\n    END { my @c = caller(0); print \"end: \", scalar(@c), \" $c[3]\\n\" } BEGIN { my @c = caller(0); print \"begin: \", scalar(@c), \"\\n\" }\n    # perl: begin: 11 / end: 11 main::END      PCL: begin: 0 / end: 0\n\nA phase block is a sub, so perl pushes a frame named PKG::BEGIN; PCL's p-BEGIN and the END / INIT thunks bind none (docs/caller-implementation.md). #5101 (their file and line) and #233 are beside it.",
+   "found_by" : "s555r (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "known only from this probe; no program that calls `caller` directly in a phase block was looked for in the samples or found on the way",
+   "id" : "7700",
+   "mechanism" : "phase-model",
+   "mechanism_reason" : "a phase block binds no call frame",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `caller` inside a BEGIN / INIT / END block sees no frame of the block -- caller(0) is empty, perl answers 11 fields with `main::BEGIN`",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}
