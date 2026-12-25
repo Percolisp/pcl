@@ -89,7 +89,10 @@ sub tree_ids {
 # phase block, an imported override -- never packed), `digits` (its answer is
 # a clock, a process id or an inode: every number is masked before the
 # two outputs are compared), `rc01` (only zero / nonzero of the exit status is
-# compared: perl's status of an uncaught die is errno noise).
+# compared: perl's status of an uncaught die is errno noise), `err` (STDERR is
+# part of the answer: the TAP table's diagnostics), `cached` (with `solo`: PCL
+# runs the cell through the driver `pcl', which keeps what it compiled, and not
+# through `runpcl' -- a cell that loads a module stack too large for the limit).
 #
 # PACK (optional) = { key, pre, body }: how the cell is written into a BATCH.
 # Cells of one KEY share one program: PRE stands once at its top, each cell's
@@ -198,6 +201,8 @@ sub classify {
   if ($fl->{digits}) { s/\d+(?:\.\d+)*/N/g for @r{qw(perl_out pcl_out)} }
   my $pk = $r{perl_rc} == 0 ? "RUNS" : "DIES-$r{perl_rc}";
   my $same_out = mask($r{perl_out}) eq mask($r{pcl_out}) && $r{perl_rc} == $r{pcl_rc};
+  # `err`: the cell's answer is on STDERR too (a TAP diagnostic)
+  $same_out &&= mask($r{perl_err}) eq mask($r{pcl_err}) if $fl->{err};
   my $e = $r{pcl_err};
   if ($same_out) {
     return ($pk, ($r{perl_err} eq $e) ? 'SAME' : 'STDERR-ONLY');
@@ -237,7 +242,7 @@ sub run_cells {
 sub _run_alone {
   my ($dir, $c, $checked) = @_;
   my @fence  = fence();
-  my $runpcl = pcl_root() . "/runpcl";
+  my $runpcl = pcl_root() . ($c->{flags}{cached} ? '/pcl' : '/runpcl');
   my $src = File::Spec->rel2abs("$dir/cells/$c->{id}.pl");
   my $cd  = "$dir/run/$c->{id}";
   remove_tree($cd);
