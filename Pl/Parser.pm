@@ -1443,6 +1443,25 @@ sub _anon_signature_prologue {
                . qq{ if \@_ > $hash_start && (\@_ - $hash_start) % 2;};
   }
 
+  push @stmts, _signature_binding_stmts($specs);
+
+  return undef if !@stmts;
+  my $sep = (grep { /#/ } @stmts) ? "\n" : ' ';
+  return join($sep, @stmts) . $sep;
+}
+
+# The Perl statements that BIND a signature's parameters (the specs of
+# _signature_param_specs): the copy of @_, then the defaults in order.  The one
+# copy of that spelling: the anonymous sub's prologue above and the named sub
+# whose parameters a nested named sub captures (Parser2::_signature_capture_plan).
+sub _signature_binding_stmts {
+  my ($specs) = @_;
+  my @names = map { $_->{name} } @$specs;
+  my @stmts;
+  # perl binds in order, so a slurpy parameter is assigned AFTER the defaults
+  # ran: what a default did to it is gone (op/signatures.t t152).
+  my $slurpy = @names > 1 && $names[-1] =~ /^[\@\%]/ && (grep { defined $_->{default_expr} } @$specs)
+    ? pop @names : undef;
   push @stmts, 'my (' . join(', ', @names) . ') = @_;' if @names;
 
   # Defaults.  `=` applies only when the argument is ABSENT (index test);
@@ -1460,10 +1479,8 @@ sub _anon_signature_prologue {
     }
     $idx++;
   }
-
-  return undef if !@stmts;
-  my $sep = (grep { /#/ } @stmts) ? "\n" : ' ';
-  return join($sep, @stmts) . $sep;
+  push @stmts, "my $slurpy = \@_[" . scalar(@names) . ' .. $#_];' if defined $slurpy;
+  return @stmts;
 }
 
 sub _build_ppi_doc {

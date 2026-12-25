@@ -7127,19 +7127,28 @@ sub _brace_of_map_or_grep {
 # rewrite is not an optimisation (_sig_classic_plan).
 sub _normalize_signature_subs {
   my ($self, $doc) = @_;
-  for my $sub (@{ $doc->find('PPI::Statement::Sub') || [] }) {
-    my $plan = $self->_sig_classic_plan($sub) or next;
-    my ($sig, $block, $params, $arity) = @$plan;
-    my $frag = Pl::Parser::fragment_doc('my (' . join(', ', @$params) . ') = @_;')
-      or next;
+  # Every plan is made before any tree is changed: the capture plan asks a
+  # binder of the document as written.
+  my @plans = map { my $plan = $self->_sig_classic_plan($_); $plan ? [$_, $plan] : () }
+              @{ $doc->find('PPI::Statement::Sub') || [] };
+  delete $self->{_sig_plan_binder};
+  for my $p (@plans) {
+    my ($sub, $plan) = @$p;
+    my ($sig, $block, $binding, $arity) = @$plan;
+    my $frag = Pl::Parser::fragment_doc($binding) or next;
     my $decl = $frag->schild(0);
     next unless $decl && $decl->isa('PPI::Statement::Variable');
-    $decl->remove;
+    my @new = $frag->children;
+    $_->remove for @new;
     my $first = $block->schild(0);
-    my $ok = $first ? $first->insert_before($decl) : $block->add_element($decl);
-    next unless $ok;
+    my $bad = grep { !($first ? $first->insert_before($_) : $block->add_element($_)) } @new;
+    die "PCL internal: cannot place the binding of the signature of " . $sub->name . "\n" if $bad;
     $self->{_sig_normalized}{ refaddr $sub } = $sig->content;
+    # The lines a longer signature spanned are in the binding now: the tokens
+    # after it are counted from the text, not from a number they already had.
+    my $after = $binding =~ /\n/ ? $sig->last_token->next_token : undef;
     $sig->delete;
+    $after->_flush_locations if $after;
     $self->{_sig_arity}{ refaddr $sub } = $arity;
   }
   return;
@@ -7154,15 +7163,104 @@ sub _normalize_signature_subs {
 # cell for the sub's own statements only, so a named sub nested in it read the
 # PACKAGE variable -- the classic spelling's state rename (_rename_state_vars /
 # the prepass, through the binder) is the one resolver both see.
+#
+# A sub with a parameter that a NAMED sub of its body reads (`my sub`, `state
+# sub`, `sub`) is rewritten under every PCL_OPT too, for the same reason, and
+# with its DEFAULTS and placeholders (_signature_capture_plan, #7403).
 sub _sig_classic_plan {
   my ($self, $sub) = @_;
-  my $plan = $self->_signature_normal_plan($sub) or return undef;
-  return $plan if Pl::Passes::enabled('sig-classic');
-  return $plan if $plan->[1]->content =~ /\bstate\b/;
-  return undef;
+  my $plan = $self->_signature_normal_plan($sub);
+  return $plan if $plan && (Pl::Passes::enabled('sig-classic')
+                            || $plan->[1]->content =~ /\bstate\b/);
+  return $self->_signature_capture_plan($sub);
 }
 
-# The rewrite plan for one Statement::Sub: [SIGNATURE, BLOCK, [PARAMS],
+# The plan for a signature sub with a parameter that a nested NAMED sub reads
+# (#7403).  A nested named sub is compiled outside the body, so the parameter
+# must be a promoted cell, and the promoter -- like every scope pass --
+# resolves DECLARATIONS: v1's signature lowering has none, so the nested sub
+# read the package variable (`sub f($s, $d=3) { my sub t { "$s$d" } t() }` gave
+# "").  The whole signature is written out as perl statements, by the generator
+# the anonymous subs use: `my ($s, $d) = @_; $d = (3) if @_ <= 1;`.  undef where
+# that is not the signature's meaning: a default that declares or localizes a
+# variable (v1 peels those), or one that observes @_ (`shift`) with a default
+# after it, whose count test would see the change.
+sub _signature_capture_plan {
+  my ($self, $sub) = @_;
+  return undef if $sub->isa('PPI::Statement::Scheduled') || !$sub->name;
+  my ($sig)   = grep { _is_signature_node($_) } $sub->schildren;
+  my ($block) = grep { $_->isa('PPI::Structure::Block') } $sub->schildren;
+  return undef if !$sig || !$block;
+  my $nested = $block->find(sub {
+    $_[1]->isa('PPI::Statement::Sub') && !$_[1]->isa('PPI::Statement::Scheduled')
+      && defined $_[1]->name && length $_[1]->name && $_[1]->block }) or return undef;
+  my $fp   = $self->fallback_parser;
+  my $text = $sig->content;
+  return undef if $sig->isa('PPI::Token::Prototype')
+    && !$fp->head_is_signature($text, $sub);
+  return undef if !$self->_nested_subs_read_params($sub, $nested);
+  my $bare = $sig->isa('PPI::Node')
+    ? join '', map { $_->content } grep { !$_->isa('PPI::Token::Comment') } $sig->tokens
+    : $text;
+  (my $inner = $bare) =~ s/\A\s*\(\s*|\s*\)\s*\z//g;
+  my $specs = $fp->_signature_param_specs($inner);
+  return undef if !@$specs || @$specs < grep { /\S/ } _signature_parts($bare);
+  my @defaults = grep { defined } map { $_->{default_expr} } @$specs;
+  for my $i (0 .. $#defaults) {
+    my $frag = Pl::Parser::fragment_doc($defaults[$i]) or return undef;
+    # An anonymous sub's body has its own @_, any block its own variables.
+    my $drop_blocks = sub {
+      my ($which) = @_;
+      while (my $b = $frag->find_first(sub { $_[1]->isa('PPI::Structure::Block') && $which->($_[1]) })) {
+        $b->delete;
+      }
+    };
+    $drop_blocks->(sub { my $w = $_[0]->sprevious_sibling; $w && $w->content eq 'sub' });
+    return undef if $i < $#defaults && _body_observes_args([$frag]);
+    $drop_blocks->(sub { 1 });
+    return undef if $frag->content =~ /\b(?:my|our|local|state)\b/;
+  }
+  my $slurpy = $specs->[-1]{name} =~ /\A([\@\%])/ ? $1 : '';
+  my $n      = $slurpy ? @$specs - 1 : scalar @$specs;     # the scalar slots
+  my $min    = grep { $_->{name} =~ /\A\$/ && !defined $_->{default_expr} } @$specs;
+  my @stmts  = Pl::Parser::_signature_binding_stmts($specs);
+  # A body of sub definitions alone has no value: the binding is not it.
+  push @stmts, '();'
+    if !grep { !$_->isa('PPI::Statement::Null') && !$_->isa('PPI::Statement::Sub') }
+             $block->schildren;
+  # The lines the signature spanned stay in front of the body's.
+  my $binding = join ' ', @stmts;
+  my $lines   = ($text =~ tr/\n//) - ($binding =~ tr/\n//);
+  return [$sig, $block, $binding . ($lines > 0 ? "\n" x $lines : ''),
+          [$min, ($slurpy ? 'nil' : $n), ($slurpy || $min < $n ? 't' : 'nil'),
+           ($slurpy eq '%' ? $n : 'nil')]];
+}
+
+# Does a sub of $nested read a parameter of $sub -- and none of them a variable
+# declared in the HEAD of a compound statement (`for my $i`, `while (my $l =
+# ...)`)?  The promoter has no cell for the latter (the file is refused,
+# "possibly captured by nested sub"), where v1 emits that nested sub in place,
+# a closure: such a sub stays v1's.
+sub _nested_subs_read_params {
+  my ($self, $sub, $nested) = @_;
+  my $doc  = $sub->top;
+  my $memo = $self->{_sig_plan_binder};
+  if (!$memo || refaddr($memo->{doc}) != refaddr($doc)) {
+    require Pl::Binder;
+    $memo = $self->{_sig_plan_binder}
+          = { doc => $doc, binder => Pl::Binder::build_for($self, $doc) };
+  }
+  my $bd = $memo->{binder} or return 0;
+  my %param;
+  for my $b (map { $_->{binding} } map { $bd->captures($_) } @$nested) {
+    my $scope = $b->{scope_node} or next;
+    return 0 if $scope->isa('PPI::Statement::Compound') && _has_ancestor($scope, $sub);
+    $param{ $b->{canon} } = 1 if $b->{kind} eq 'param' && refaddr($scope) == refaddr($sub);
+  }
+  return %param ? 1 : 0;
+}
+
+# The rewrite plan for one Statement::Sub: [SIGNATURE, BLOCK, BINDING text,
 # [MIN MAX FLEX HASH-START]] (the p-check-arity arguments v1 computes), or
 # undef when the sub is not one of _normalize_signature_subs' shapes.
 sub _signature_normal_plan {
@@ -7200,7 +7298,7 @@ sub _signature_normal_plan {
   return undef unless @params;
   return undef if _body_observes_args([$block->schildren]);
   my $min = $slurpy ? @params - 1 : scalar @params;
-  return [$sig, $block, \@params,
+  return [$sig, $block, 'my (' . join(', ', @params) . ') = @_;',
           [$min, ($slurpy ? 'nil' : $min), ($slurpy ? 't' : 'nil'),
            (($slurpy // '') eq '%' ? $min : 'nil')]];
 }

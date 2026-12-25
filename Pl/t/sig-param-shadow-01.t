@@ -47,7 +47,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 37;
+plan tests => 40;
 
 sub write_pl {
     my ($code) = @_;
@@ -440,4 +440,52 @@ my $g = $);
 print(($g =~ /^\d+/) ? "ok\n" : "bad\n");
 __END__
 $) is not code here
+PL
+
+# ── #7403: a NAMED sub inside the body reads the parameters ─────────────────
+# A signature with a DEFAULT kept the lowering that declares no variable the
+# capture passes can see, so a `my sub` in the body read the PACKAGE variables:
+# every parameter undef.  The signature is now written out as perl's own
+# binding statements when a nested named sub reads a parameter.
+both_agree(<<'PL', 'a `my sub` reads the parameters of a signature with a default (#7403)');
+use v5.26; use feature qw(signatures state); no warnings;
+sub first ($a = 1, $b = 2)       { my sub t { "$a$b" } t() }
+sub last_ ($s, $d = 3)           { my sub t { "$s$d" } t() }
+sub every ($a = 1, $b = $a + 1)  { my sub t { "$a$b" } t() }
+sub slurp ($s, $d = 3, @r)       { my sub t { "$s$d@r" } t() }
+sub hash_ ($s, $d = 3, %h)       { my sub t { "$s$d$h{k}" } t() }
+sub place ($s, $=, $d = 4)       { my sub t { "$s$d" } t() }
+sub st    ($s, $d = 3)           { state sub t { "u" } my sub v { "$s$d" . t() } v() }
+sub write_($s, $d = 3)           { my sub t { $d++ } t(); t(); "$s$d" }
+sub anon  ($s, $d = 3)           { my sub t { "$s$d" } my $c = sub { "a$s" . t() }; $c->() }
+sub code  ($s, $f = sub { $_[0] * 2 }) { my sub t { $f->($s) } t() }
+sub rec   ($n, $d = 0)           { my sub t { "[$n,$d]" } my $x = t(); my $y = $n ? rec($n - 1, $d + 1) : ''; $x . $y . t() }
+sub args  ($s, $d = 3)           { my sub t { "$s$d" } scalar(@_) . t() }
+sub late  ($a = latex(), @r)     { sub latex { @r = (8, 9); 1 } "$a@r" }
+print join("\n", first(), first(7), last_(7), last_(7, 8), every(), every(5), slurp(1), slurp(1, 2, 3, 4),
+           hash_(1, 2, k => 9), place(1, 2), place(1, 2, 3), st(1), write_(1), anon(1), code(4), rec(2), args(1), args(1, 2), late(), late(1, 2)), "\n";
+eval { last_() };        print $@ =~ s/ at .*//sr, "\n";
+eval { last_(1, 2, 3) }; print $@ =~ s/ at .*//sr, "\n";
+PL
+# The lines of a signature that spans several stay the program's lines.
+both_agree(<<'PL', '... with the signature over several lines, and the lines after it kept');
+use v5.26; use feature qw(signatures); no warnings;
+sub f (
+  $s,        # first
+  $d = 3,    # second
+) {
+  my sub t { "$s$d" }
+  die t() . "\n" if $s == 1;
+  __LINE__ . t()
+}
+print f(7), " ", __LINE__, "\n";
+eval { f(1) }; print $@;
+PL
+# What the rewrite must NOT take: a nested sub that reads a variable of a
+# compound statement's head has no cell the promoter can give it; the file was
+# compiled before and must stay so.
+both_agree(<<'PL', '... and a nested sub that reads a loop variable is left as it was');
+use v5.26; use feature qw(signatures); no warnings;
+sub f ($s, $d = 3) { my $r = ''; for my $i (1, 2) { my sub t { "$s$d$i" } $r .= t() . ',' } $r }
+print f(7), "\n";
 PL
