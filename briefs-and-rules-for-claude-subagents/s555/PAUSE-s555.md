@@ -773,3 +773,18 @@ second half: at ROUND-READY.
   guard.  #7303's third way: a glob-replaceable name counts as writing; a computed glob name voids the fact for
   the file -- both built, the count of moved subs over 956 files decides.  Members 3 (ruling a) and 4 (#7651)
   done up to their bars.
+
+## 12:25: s553q BENCH-READY (bench part; soak pending) -- MERGED (docs), the cost flags carry its numbers
+
+- TIP -173 against BASE -155, three exclusive rounds, 79 rows: **24 SLOWER, 5 FASTER, 50 SAME; geomean +2.5 to
+  +3.3 %.**  Attributed: the signal poll #6903 (intloop+= +10.5, collatz +7.8, feread +10), s554f's region round
+  every regex scan (regexg +8.5, #7483), s553b's live readers (ovlbool).  LAYOUT, no batch's cost: endanch,
+  arrhash, localvar, sigarith, subste (#7482).  NOT SEPARATED: feread / feread2 since -158..-166 (#7480),
+  json-rt fprint since -156 (#7481), eight rows of 1-9 % (#7484).  The regex memo falls off at 8,192 patterns
+  (#7485).  Tasks #7480-#7485.
+- REFERENCE "The cost flags": nine lines gained "MEASURED by the tip bench" (the mechanism text kept), one new
+  line for the trains as a whole.  `docs/speed-low-hanging-review-s540.md` has its section.
+- NOT MEASURED: the soak (held for the tip with s555w); merges -158..-165 and -168..-172 one by one; neighbours
+  before 10:59 unrecorded; `perf` blocked.  ITS WORKTREE AND ITS base / tip TREES STAY until the soak.
+- AT THE SOAK'S END: `tools/review-calendar.pl --done soak --session s555`, the bench's `--done` line if the
+  calendar has one (check the slug).
