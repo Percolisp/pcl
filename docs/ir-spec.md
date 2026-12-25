@@ -6443,7 +6443,8 @@ var ⇒ plain lexical binding, no localization at all).
   that many paths write, so each step holds the parent names it read, and a
   walk compares them with the `@ISA` as it passes the step (a C3 list: all
   steps first).  The first difference reads the list again.  A method of the
-  class ITSELF is answered before any `@ISA` is looked at.  Not kept: a list
+  class ITSELF is answered before any `@ISA` is looked at.  A cycle in `@ISA` dies
+  `Recursive inheritance detected in package 'NAME'` when a list is read.  Not kept: a list
   with a class that has no package yet.  `p-stash-assign` drops all lists.
 - **Every class lookup ends with UNIVERSAL AND UNIVERSAL's own `@ISA`**
   (normative, s553i, task #6974; perl's `gv_fetchmeth`): the method call, `can`,

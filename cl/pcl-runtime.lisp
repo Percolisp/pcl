@@ -5969,14 +5969,15 @@
   (count 0 :type fixnum)
   (own 0 :type fixnum)
   (used nil)                            ; T: a second lookup came by
-  (methods nil)                         ; name -> symbols, one per step up to the hit
-  (overloads nil))                      ; op -> (generation steps-passed . handler)
+  (methods nil :type (or null hash-table)) ; name -> the class's own symbol, or the symbols of the steps up to the hit
+  (overloads nil :type (or null hash-table))) ; op -> (generation steps-passed . handler)
 
 (defvar *p-class-mro* (make-hash-table :test 'equal)
   "class name -> T for a class whose resolution order is C3 (`use mro \"c3\"',
    mro::set_mro).  No entry: depth-first, perl's default.")
 (declaim (type fixnum *p-overload-gen*))
 (defvar *p-overload-gen* 0 "Bumped by each writer of *p-overload-table*.")
+(declaim (type hash-table *p-lins* *p-lins-c3*))
 (defvar *p-lins* (make-hash-table :test 'equal)
   "class name -> its kept %p-lin, in the class's OWN order.")
 (defvar *p-lins-c3* (make-hash-table :test 'equal)
@@ -6026,14 +6027,24 @@
                (unless (%p-same-name-p (aref (the vector v) i) (svref names i))
                  (return nil)))))))
 
-(defun %p-read-isa-step (class &optional (pkg (%pcl-find-package class)))
-  "CLASS's step as its @ISA reads now."
-  (let* ((sym (and pkg (intern "@isa" pkg)))
-         (v (%p-isa-now sym)))
-    (%make-p-isa-step (%pcl-memo-key class) pkg sym
-                      (if v
-                          (map 'simple-vector (lambda (p) (%pcl-memo-key (to-string p))) v)
-                          #()))))
+(defun %p-read-isa-step (class pkg &optional old)
+  "The step of CLASS, whose package is PKG, as its @ISA reads now.  OLD: a step
+   of the same class and package, read earlier; it is brought up to date."
+  (let* ((sym (if old (%p-isa-step-isa-sym old) (and pkg (intern "@isa" pkg))))
+         (v (%p-isa-now sym))
+         (n (if v (length (the vector v)) 0))
+         (known (if old (%p-isa-step-parents old) #()))
+         (names (if (zerop n) #() (make-array n))))
+    (declare (type simple-vector known names))
+    (dotimes (i n)
+      (let ((p (aref (the vector v) i)))
+        (setf (svref names i)
+              (if (and (< i (length known)) (%p-same-name-p p (svref known i)))
+                  (svref known i)
+                  (%pcl-memo-key (to-string p))))))
+    (if old
+        (progn (setf (%p-isa-step-parents old) names) old)
+        (%make-p-isa-step (%pcl-memo-key class) pkg sym names))))
 
 (defun %p-lin-add (lin step)
   (declare (type %p-lin lin))
@@ -6045,11 +6056,28 @@
           (%p-lin-count lin) (1+ n))
     step))
 
-(defun %p-lin-seen-p (lin name)
-  "Is the class NAME a step already?  It is not taken twice, which also ends an
-   @ISA cycle."
+(defun %p-lin-find (lin name)
+  "The step of the class NAME, if LIN has one."
   (loop for i below (%p-lin-count lin)
-        thereis (string= name (%p-isa-step-name (svref (%p-lin-steps lin) i)))))
+        for step = (svref (%p-lin-steps lin) i)
+        when (string= name (%p-isa-step-name step)) return step))
+
+(defun %p-recursive-isa (class)
+  (p-die (format nil "Recursive inheritance detected in package '~A'" class)))
+
+(defun %p-lin-check-cycle (lin name)
+  "The class NAME came by a second time: a diamond, or an @ISA cycle -- NAME is
+   its own ancestor by the steps read so far -- which perl dies of."
+  (let ((visited '()))
+    (labels ((walk (from)
+               (let ((step (%p-lin-find lin from)))
+                 (when step
+                   (loop for p across (%p-isa-step-parents step)
+                         do (when (string= p name) (%p-recursive-isa name))
+                            (unless (member p visited :test #'string=)
+                              (push p visited)
+                              (walk p)))))))
+      (walk name))))
 
 (defun %p-lin-step (lin i pkg)
   "Step I of LIN, read from the @ISA arrays when the list does not reach it
@@ -6061,19 +6089,24 @@
    (when (null (%p-lin-pending lin)) (return nil))
    (let ((name (pop (%p-lin-pending lin))))
      (cond ((null name) (setf (%p-lin-own lin) (%p-lin-count lin)))
-           ((not (%p-lin-seen-p lin name))
+           ((%p-lin-find lin name)
+            (push name (%p-lin-pending lin)) ; still to visit, should this die
+            (%p-lin-check-cycle lin name)
+            (pop (%p-lin-pending lin)))
+           (t
             (let* ((n (%p-lin-count lin))
                    ;; a restarted list has its former step here (%p-lin-restart)
                    (old (and (< n (length (%p-lin-steps lin))) (svref (%p-lin-steps lin) n)))
-                   (step (if (and old (%p-isa-step-pkg old)
-                                  (string= name (%p-isa-step-name old))
-                                  (%p-step-current-p old))
-                             old
-                             (%p-read-isa-step name (or pkg (%pcl-find-package name))))))
+                   (step (cond ((not (and old (%p-isa-step-pkg old)
+                                          (%p-same-name-p name (%p-isa-step-name old))))
+                                (%p-read-isa-step name (or (and (zerop n) pkg)
+                                                           (%pcl-find-package name))))
+                               ((%p-step-current-p old) old)
+                               (t (%p-read-isa-step name (%p-isa-step-pkg old) old)))))
               (%p-lin-add lin step)
-              (setf pkg nil)
-              (loop for p across (reverse (%p-isa-step-parents step))
-                    do (push p (%p-lin-pending lin)))))))))
+              (let ((parents (%p-isa-step-parents step)))
+                (loop for k from (1- (length parents)) downto 0
+                      do (push (svref parents k) (%p-lin-pending lin))))))))))
 
 (defun %p-c3-merge (class seqs)
   "C3's merge of the parents' linearizations SEQS: again and again the first
@@ -6098,7 +6131,7 @@
 (defun %p-c3-names (class path pkg)
   "CLASS's C3 linearization, as names.  PATH: the classes being linearized."
   (when (member class path :test #'string=)
-    (p-die (format nil "Recursive inheritance detected in package '~A'" class)))
+    (%p-recursive-isa class))
   (let ((parents (coerce (%p-isa-step-parents (%p-read-isa-step class pkg)) 'list)))
     (cons class
           (%p-c3-merge class
@@ -6228,18 +6261,29 @@
         (unless (or c3 (%p-step-current-p (svref steps i)))
           (return nil))))))
 
+(declaim (inline %p-kept-own))
+(defun %p-kept-own (kept)
+  "The class's OWN live sub in KEPT, an entry of a list's METHODS, or NIL."
+  (let ((own (if (symbolp kept) kept (svref (the simple-vector kept) 0))))
+    (and own (%p-live-sub-p own) own)))
+
+(declaim (inline %p-kept-entry))
+(defun %p-kept-entry (class name)
+  "What CLASS's kept list has for the method NAME."
+  (let* ((lin (gethash class *p-lins*))
+         (table (and lin (%p-lin-methods (the %p-lin lin)))))
+    (values (and table (gethash name table)) lin)))
+
 (defun %p-kept-method (class name &optional skip-own)
   "What %p-find-method found last time for the method NAME from CLASS, when the
    steps up to there still say so; NIL: ask %p-find-method.  A method of the
    class ITSELF is answered before any @ISA is looked at."
-  (let* ((lin (gethash class *p-lins*))
-         (table (and lin (%p-lin-methods lin)))
-         (syms (and table (gethash name table))))
-    (when syms
-      (let ((own (svref syms 0)))
-        (if (and (not skip-own) (%p-live-sub-p own))
-            (values own class)
-            (%p-kept-inherited lin syms skip-own))))))
+  (multiple-value-bind (kept lin) (%p-kept-entry class name)
+    (when kept
+      (let ((own (and (not skip-own) (%p-kept-own kept))))
+        (cond (own (values own class))
+              ((symbolp kept) nil)
+              (t (%p-kept-inherited lin kept skip-own)))))))
 
 (defun %p-keep-method (lin class name sub-name place)
   "Keep, in the list LIN of CLASS, that the method NAME was found at PLACE.
@@ -6253,7 +6297,8 @@
       (when (every (lambda (sym step) (eq (symbol-package sym) (%p-isa-step-pkg step)))
                    syms (%p-lin-steps lin))
         (when (>= (hash-table-count table) 4096) (clrhash table))
-        (setf (gethash (%pcl-memo-key name) table) (coerce syms 'simple-vector))))))
+        (setf (gethash (%pcl-memo-key name) table)
+              (if (zerop place) (svref (coerce syms 'simple-vector) 0) (coerce syms 'simple-vector)))))))
 
 (defun %p-find-method (class name &optional skip-own pkg)
   "The symbol of the sub the (unqualified) method NAME resolves to from CLASS,
@@ -45831,7 +45876,9 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
     ;; spelling the normalisation changes keeps nothing).  A qualified name is
     ;; never kept.
     (when raw-class
-      (let ((sym (%p-kept-method raw-class method-name)))
+      (let* ((kept (%p-kept-entry raw-class method-name))
+             (sym (and kept (or (%p-kept-own kept)
+                                (%p-kept-method raw-class method-name)))))
         (when sym
           (return-from p-method-call (apply (symbol-function sym) resolved-obj args)))))
     (setf class-name (%pcl-normalize-class-name (or raw-class ""))

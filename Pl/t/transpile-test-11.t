@@ -30,7 +30,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 31;
+plan tests => 34;
 
 my $DIR = tempdir(CLEANUP => 1);
 
@@ -668,7 +668,7 @@ my $o = Dia->new; my @r; sub ask { push @r, $o->who }
 ask(); ask(); { local @UB::ISA = ('Q'); ask(); ask() } ask();
 mro::set_mro('Dia', 'c3'); ask(); mro::set_mro('Dia', 'dfs'); ask();
 push @Dia::ISA, 'Q'; ask(); @Dia::ISA = ('Q'); ask(); $Dia::ISA[0] = 'UC'; ask(); @Dia::ISA = ('UB', 'UC'); ask();
-{ no warnings; eval 'sub UB::who { "UB" } 1' or die; ask(); undef &UB::who; delete $UB::{who}; ask(); *UB::who = sub { "glob" }; ask(); eval 'sub Dia::who { "own" }'; ask(); }
+{ no warnings; eval 'sub UB::who { "UB" } 1' or die; ask(); undef &UB::who; delete $UB::{who}; ask(); eval '*UB::who = sub { "glob" }'; ask(); eval 'sub Dia::who { "own" }'; ask(); }
 print "@r\n";
 my $v = bless [], 'X1'; @X1::ISA = ('V', 'W'); my @s = ("$v", "$v"); @X1::ISA = ('W', 'V'); push @s, "$v"; print "@s\n";
 print eval { Q->Import(1); 1 } ? "lived" : $@ =~ /^Can't locate object method "Import" via package "Q"/ ? "dies" : $@, "\n";
@@ -692,4 +692,48 @@ no warnings; our (@a, %h, $x, $y, $z); sub show { print join('|', map { defined 
 (($x, $y) = (1, 2)) = (3, 4); show($x, $y); ($z, (@a = (1, 2)), $y) = (5, 6, 7, 8); show($z, @a, $y);
 (%h = (a => 1)) = ('q', 9); show(%h); my $q = {}; (%$q = (a => 1)) = ('z', 3); show(%$q);
 my @l = ((@a = (1, 2)) = (5, 6, 7)); show(@l); show(scalar((@a = (1, 2, 3)) = (7, 8))); $_ *= 2 for (@a = (1, 2)) = (4, 5); show(@a);
+PL
+both_agree(<<'PL', '#7810 SUPER:: in a program with a stash alias: only the class itself is taken by its own package, its parents by name');
+BEGIN { package Other; sub x { 1 } } BEGIN { *Alias:: = *Other::; }
+package G1; sub hi { "G1:$_[1]" } package P1; our @ISA = 'G1';
+package K1; our @ISA = 'P1'; sub hi { my $s = shift; "K1>" . $s->SUPER::hi(@_) }
+package main; my $o = bless [], 'K1'; print $o->hi(7), ' ', $o->hi(8), "\n";
+PL
+# every asker of the ancestor list (call, can, SUPER::, a qualified name, AUTOLOAD, "", +, x, isa, get_linear_isa,
+# next::method) against every way the list changes under it: local, a glob, set_mro, eval, a delete, a stash alias
+both_agree(<<'PL', '#7810 every asker of the ancestors x every way they change');
+no warnings; require mro;
+BEGIN { package Far; sub x { 1 } } BEGIN { *Near:: = *Far::; }
+our @d;
+for my $l (qw(L R)) {
+  eval qq{ package $l; sub new { bless [], \$_[1] } sub who { "$l" } sub only$l { "only$l" } sub nx { "$l-nx" }
+    sub AUTOLOAD { our \$AUTOLOAD; return if \$AUTOLOAD =~ /DESTROY/; "$l-auto(\$AUTOLOAD)" }
+    sub DESTROY { push \@main::d, "$l" }
+    use overload '""' => sub { "$l-str" }, '+' => sub { "$l-plus" }, fallback => } . ($l eq 'L' ? 1 : 0) . '; 1' or die $@;
+}
+sub mk { my ($k, $isa) = @_; eval qq{ package $k; \@${k}::ISA = qw($isa); sub sup { my \$s = shift; \$s->SUPER::who(\@_) } sub supauto { my \$s = shift; \$s->SUPER::zork } sub nx { my \$s = shift; "$k>" . \$s->next::method } 1 } or die $@ }
+sub ask {
+  my ($tag, $k) = @_; my $o = bless [], $k; my $cls = $k; my $f = $o->can('who');
+  my @r = (eval { $o->who } // 'die', eval { $k->who } // 'die', $f ? $f->($o) : 'no', eval { $o->sup } // 'die', eval { $o->supauto } // 'die',
+    eval { my $m = "${k}::who"; $o->$m } // 'die', eval { my $m = "${k}::SUPER::who"; $o->$m } // 'die', eval { $o->zap } // 'die', (eval { "$o" } // 'die') =~ s/\(0x.*//r, (eval { $o + 1 } // 'die') =~ s/^\d+$/num/r,
+    (eval { $o x 2 } // 'die') =~ s/\(0x[^)]*\)//gr, join('', map { $o->isa($_) ? 1 : 0 } qw(L R UNIVERSAL), $k), join('', map { UNIVERSAL::can($o, $_) ? 1 : 0 } qw(onlyL onlyR sup nope)), "@{mro::get_linear_isa($k)}", eval { $o->nx } // 'die');
+  @d = (); undef $o; print "$tag: ", join(' | ', @r), "\n";
+}
+mk('K0', 'L R'); ask('plain', 'K0') for 1 .. 3;
+{ local @K0::ISA = ('R'); ask('local @ISA', 'K0') for 1 .. 2 } ask('after local', 'K0');
+{ my @x = ('R', 'L'); *K0::ISA = \@x; ask('glob-assigned', 'K0') for 1 .. 2; @x = ('L'); ask('its array changed', 'K0') for 1 .. 2; push @x, 'R'; ask('its array pushed', 'K0') }
+mk('B1', 'L'); mk('B2', 'L'); eval 'package B2; sub who { "B2" } use overload q("") => sub { "B2-str" }; 1' or die; mk('Dm', 'B1 B2');
+ask('diamond', 'Dm') for 1 .. 3; mro::set_mro('Dm', 'c3'); ask('set_mro c3', 'Dm') for 1 .. 2; { local @B1::ISA = ('R'); ask('c3, a parent local', 'B1') } ask('c3 again', 'Dm'); mro::set_mro('Dm', 'dfs'); ask('set_mro dfs', 'Dm') for 1 .. 2;
+print eval { NewC->who } // 'none yet', "\n"; mk('NewC', 'Mid'); print eval { NewC->who } // 'no parent yet', "\n"; mk('Mid', 'R'); ask('class made at run time', 'NewC') for 1 .. 2;
+@Mid::ISA = 'L'; ask('grandparent changed', 'NewC') for 1 .. 2; eval 'sub Mid::who { "Mid-who" } 1'; ask('a nearer method', 'NewC') for 1 .. 2; undef &Mid::who; delete $Mid::{who}; ask('and removed', 'NewC') for 1 .. 2;
+$Mid::ISA[0] = 'R'; ask('one element set', 'NewC'); @Mid::ISA = (); ask('emptied', 'NewC') for 1 .. 2; delete $NewC::{ISA}; ask('ISA glob deleted', 'NewC');
+{ package Far; our @ISA = 'L'; sub sup { my $s = shift; $s->SUPER::who } sub supauto { my $s = shift; $s->SUPER::zork } sub nx { my $s = shift; 'Far>' . $s->next::method } } ask('alias target', 'Far') for 1 .. 2;
+@main::ISA = 'L'; sub sup { my $s = shift; $s->SUPER::who } ask('main', 'main'); @UNIVERSAL::ISA = 'R'; mk('Lone', ''); ask('UNIVERSAL with a parent', 'Lone') for 1 .. 2;
+PL
+both_agree(<<'PL', '#7810 an @ISA cycle dies at the lookup, and the class works again when it is gone');
+no warnings; require mro; { package E1; sub new { bless [], shift } sub m { "E1::m" } sub DESTROY { print "destroy\n" } } @D1::ISA = ('E1'); @A1::ISA = ('D1'); @B1::ISA = ('D1'); @K1::ISA = ('A1', 'B1');
+my $o = K1->new; print $o->m, " @{mro::get_linear_isa('K1')}\n";
+print eval { @E1::ISA = ('B1'); $o->nope; 1 } ? 'lived' : $@ =~ /^Recursive inheritance detected/ ? 'recursive' : $@, "\n";
+print eval { mro::get_linear_isa('K1'); 1 } ? 'lived' : $@ =~ /^Recursive inheritance detected/ ? 'recursive' : $@, "\n";
+@E1::ISA = (); print $o->m, "\n"; print eval { @S1::ISA = 'S1'; S1->x; 1 } ? 'lived' : $@ =~ /^Recursive/ ? 'recursive' : $@, "\n"; print "end\n";
 PL

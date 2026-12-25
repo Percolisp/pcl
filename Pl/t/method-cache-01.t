@@ -171,8 +171,8 @@ is(run_cl($isa), "1 P1\n2 P1\n3 P2\n4 own\n5 own\n",
     local $/;
     my $src = <$fh>;
     close $fh;
-    my $ok = $src =~ /\Q(let ((sym (%p-kept-method raw-class method-name)))\E/
+    my $ok = $src =~ /\Q(kept (%p-kept-entry raw-class method-name))\E/
           && $src =~ /\Q(%p-keep-method lin class name sub-name place)\E/
-          && $src =~ /\Q(%p-kept-inherited lin syms skip-own)\E/;
+          && $src =~ /\Q(%p-kept-inherited lin kept skip-own)\E/;
     ok($ok, 'p-method-call asks the kept answer first, and the walk keeps what it finds');
 }

@@ -17,6 +17,7 @@ not-supported.md → only then probe.*
 - **The number in a string has ONE reader** (#7816 #7819), its white space, its warning and looks_like_number / strtod included -> ir-spec "numeric strings".
 - **The index a subscript means for a WRITE has ONE answerer**, `%p-writable-array-index` (#7817 #1306): below the start dies as perl's.
 - **The ancestors of a class are ONE list**, `%p-ancestor-search` (#4522 #3631 #581): depth-first by default, C3 when asked; kept per class, compared with the @ISA arrays as it is walked, never invalidated by a writer; an own method is answered before any @ISA -> ir-spec 7.3.  A reserved method name (`import`, `can`, ...) counts in its own letter case only (#7822).
+- Filed: #7850 .. #7854 (rare).
 - Filed: #7850 .. #7853 (rare).
 ## s555b (2026-12-25, Opus 5.6 agent) -- what a builtin answers when it fails (#7900 #7901 #7902 #5810 #7903-#7911 #5812 #2941); runtime only, no generation
 
