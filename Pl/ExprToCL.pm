@@ -2290,13 +2290,23 @@ sub _collect_call_targets {
     return;
   }
   my $n = $self->expr_o->get_a_node($id);
-  return if !$self->expr_o->is_internal_node_type($n);
   my $k = $self->expr_o->get_node_children($id) || [];
+  return $self->_collect_call_targets($k->[0], $mark) if $self->_is_list_repeat($n, $k);
+  return if !$self->expr_o->is_internal_node_type($n);
   my @in = $n->{type} eq 'ternary' ? @$k[1 .. $#$k]
          : $n->{type} eq 'tree_val' || $n->{type} eq 'progn' ? @$k
          : $n->{type} eq 'funcall' ? $k->[1] // ()   # the window of substr / pos / vec
+         : $n->{type} eq 'prefix_op' ? $self->expr_o->unary_plus_operand($id) // ()
          : ();
   $self->_collect_call_targets($_, $mark) for @in;
+}
+
+# Is the node N (children K) a LIST repetition, `(LIST) x N` -- as a target,
+# `((undef) x 2, $x) = LIST`?  (A binary operator is its own token, with children.)
+sub _is_list_repeat {
+  my ($self, $n, $k) = @_;
+  return @$k == 2 && ref($n) && $n->can('content') && $n->content eq 'x'
+      && defined $self->expr_o->paren_list_node($k->[0]);
 }
 
 # The qualified name of the USER sub the call at ID names, or undef: a builtin

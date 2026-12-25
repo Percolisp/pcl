@@ -582,6 +582,8 @@ t('||=',     sub { $o->nolv ||= rhs() });     t('//=',  sub { $o->nolv //= rhs()
 t('post++',  sub { $o->nolv++ });             t('pre--', sub { --$o->nolv });
 t('list',    sub { ($o->nolv, $x) = (rhs(), 4) }); t('(one)', sub { ($o->nolv) = rhs() });
 t('ternary', sub { ($x ? $o->nolv : $x) = 12 });   t('AUTOLOAD', sub { $o->zork = rhs() });
+t('+(m) =',  sub { +($o->nolv) = rhs() });    t('(+m) =', sub { (+$o->nolv) = rhs() });  t('+(m) +=', sub { +($o->nolv) += rhs() });
+t('(+(m) x 2) =', '(+($o->nolv) x 2) = (1, 2); 1'); t('(undef) x 2', sub { (+(undef) x 2, my $z) = (1, 2, 3); print "$z " });
 t('undef',   sub { my $u; $u->zork = rhs() });
 t('coderef', sub { $cr->($o) += 4 });         t('f()++', 'f()++; 1');  t('f() +=', 'f() += 1; 1');
 t('(f(),)',  '(f(), $x) = (3, 4); 1');

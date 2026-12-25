@@ -18,7 +18,7 @@ not-supported.md → only then probe.*
 - **`local $o->m = V` never localizes `$o`**: it is a dropped statement that dies (#6979) -> the same.
 - **A `my (LIST)` that is the WHOLE run of a builtin list operator is its argument list** (#271: `pipe my ($r, $w)`); beside another argument it is one operand -> ir-spec 10-class.
 - **#6710 (a module's import twice on its building run) IS #2702's compile-pass rule**; the cure (text first, fasl after) is prototyped and costed in the task, NOT in the tree -> ns-first-run.
-- **Ruled (the reviewing session, s555): #6710`s candidate is NOT built in a fix batch.**  It changes when every module`s fasl is made (first-run cost +0 to +37 % measured); its own batch, `first-run-from-text-design-s510.md` and `caching.md` read first, the owner sees the cost before it starts -> #6710.
+- **Ruled (the reviewing session, s555): #6710`s candidate is NOT built in a fix batch.**  It changes when every module`s fasl is made (first-run cost up to +37 % measured on one module); its own batch, `first-run-from-text-design-s510.md` and `caching.md` read first, the owner sees the cost before it starts -> #6710.
 - **Assign-through for `:lvalue` subs is designed, not built**: a place twin per sub, asked by `p-call-target` -> #930.
 
 
