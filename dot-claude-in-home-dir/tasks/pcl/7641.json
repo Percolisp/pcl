@@ -1,6 +1,7 @@
 {
    "blockedBy" : [],
    "blocks" : [],
+   "closed" : "2026-12-25 s555: s555r, MAIN-READY-174 (52011fbab, v2-22800)",
    "created" : "2026-12-25",
    "description" : "FILED s555l (2026-12-25; Opus 5.6 agent); probed perl 5.40.3 vs PCL 0365bb714 (the code of MAIN-READY-166) and the s555l tree, the same on both.\n\nLABEL: silent wrong (ordinary)\n\n    # Wx.pm\n    package Wx; my $D = '[a-zA-Z]:';\n    sub a2 { my ($s, $f) = @_; return $f =~ m{^$D[\\\\/]} ? 2 : 0 }\n    1;\n    # main\n    require Wx; print Wx->a2('C:\\\\q'), \"\\n\";          # perl: 2   PCL: 0\n\n    require File::Spec::Win32; print File::Spec::Win32->rel2abs('a', 'C:\\\\q');    # perl: C:\\q\\a   PCL: \\<cwd>\\q\\a\n\nEMISSION (pl2cl --module): the sub's :captures names $D__file__N, the pattern reads `(p-string-concat \"^\" $D \"[\\\\\\\\/]\")` -- the un-renamed name.  RIGHT ALREADY: the same sub in the main program, or in a `package` block of it.  #4462 fixed this family for other classes (s536 / s533d); this class still escapes.\nBESIDE IT (loud, rare): with `our @D` in the same package, `/$D[xy]/` in a sub is refused: \"PCL internal: the binder holds no record of @D\".\n\n\n=== DONE (s555r) ===\nThe rename fixer (Parser2::_interp_fixer) read `$x[` by its spelling; it asks InterpScan now (_name_reads). Script with a second `my $D`, package section, eval text, quantifier `$D{2}`, s///e and @{[ ]} code: all equal perl. The refusal beside it (`our @D` + /$D[xy]/) is gone too. Guard Pl/t/capture-binder-01.t rows 7-8 (fail on d77a1f3d6). No cause row was keyed on it.\n",
    "fixed_by" : "s555r",
@@ -10,7 +11,7 @@
    "id" : "7641",
    "mechanism" : "lexical-cell-identity",
    "mechanism_reason" : "the rename of a captured file lexical ($D__file__N) does not reach the name inside the pattern",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: in a MODULE, a file lexical followed by a character class with a backslash or slash in a pattern -- `m{^$D[\\\\/]}` -- interpolates EMPTY (core File::Spec::Win32 file_name_is_absolute, so its rel2abs answers a wrong path)",
    "triage" : "in",
    "triage_reason" : "valid perl; silent; a core module"
