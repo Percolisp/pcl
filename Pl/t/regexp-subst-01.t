@@ -962,10 +962,15 @@ print "1 ", ("b" =~ /(?|(?<x>a)|(?<y>b))/ ? join(" ", (map { "$_=$+{$_}" } sort 
 print "2 ", ("b" =~ /(?|(?<x>a)|(?<x>b))/ ? "$+{x} " . f(@{$-{x}}) : "no"), " ", join("", map { $_ =~ /^(?|(?<x>a)|(b))\k<x>$/ ? 1 : 0 } "aa", "bb"), "\n";
 print "3 ", ("bz" =~ /(?|((a))|(b)(z))/ ? $^N : "no"), " ", ("a" =~ /(?|((a))|(b)(z))/ ? $^N : "no"), "\n";
 print "4 ", ("abc" =~ /^(?|(a)(b)|(c))+$/ ? f($1, $2) : "no"), " ", ("abcb" =~ /^(?:(?|(?=(abc))a|(b)|(c)))+/ ? f($1, @-) : "no"), "\n";
+sub m2 { my $re = shift; join("", map { $_ =~ /$re/ ? 1 : 0 } @_) }
+print "5 ", join(" ", m2('^(?|(a)|(b))(z)\2$', "azz", "bzz"), m2('^(?|(a)|(b))(y)(z)\2$', "ayzy", "ayzz"), m2('^(x)(?|(a)\g{-1}|(b)\g{-1})$', "xaa", "xbb"),
+  m2('^(?|(a)|(b))(z)(?(2)q|r)$', "azq", "bzq", "azr"), m2('^(a)(b)\g{-1}$', "abb")), "\n";
+print "6 ", f(split /(?|(,)|(;))/, "a,b;c"), "\n";
 PL
     close $fh;
     my $got = `$RealBin/../../runpcl $file 2>&1`;
-    is($got, "1 y=b x:- y:b\n2 b -,b 10\n3 z a\n4 c,- b,0,3\n", '#5564: %+ %- $^N \k<n> name the parenthesis; a repeated branch reset clears its groups');
+    is($got, "1 y=b x:- y:b\n2 b -,b 10\n3 z a\n4 c,- b,0,3\n5 00 01 10 011 1\n6 a,,,-,b,-,;,c\n",
+      '#5564: %+ %- $^N \k<n> (?(N)) and split name the parenthesis; a repeated branch reset clears its groups; back-references as perl 5.40.3 numbers them');
 }
 # #1494 (s543y): `\N{NAME}` is the named character in every place perl accepts
 # it -- a string, a here-doc, a pattern (in a class, under /x), an s///

@@ -9645,17 +9645,24 @@ is never parsed for it.  Example: `"foo=bar" =~ /foo=\Kbar/` gives `$&` = `bar`,
 
 The groups of each alternative count from the number the branch reset opened
 at; the groups after it count on from the alternative with the MOST.  What
-answers by NUMBER -- `$1`, `\1`, `\g{-1}`, `(?(1)…)`, `@-`, `@+`, `$+`,
-`@{^CAPTURE}`, a list match, `split` -- sees one group per number, undef when
-the alternative that matched has no such group.  What names a PARENTHESIS --
-`%+`, `%-`, `\k<n>`, `$^N` -- keeps the alternatives apart, as perl 5.40.3 does (perlre says otherwise):
+answers by NUMBER -- `$1`, `@-`, `@+`, `$+`, `@{^CAPTURE}`, a list match --
+sees one group per number, undef when the alternative that matched has no such
+group.  What names a PARENTHESIS -- `%+`, `%-`, `\k<n>`, `$^N`, the test
+`(?(N)…)` (the N-th parenthesis), the fields `split` adds (one per
+parenthesis) -- keeps the alternatives apart, as perl 5.40.3 does (perlre says otherwise):
 after `"b" =~ /(?|(?<x>a)|(?<y>b))/` only `$+{y}` is set.  A branch reset inside
 a repetition unsets its groups each time it is entered.  Of several groups
 with one NAME, `%+` holds the leftmost that is set (#1848).
+A numeric back-reference is perl 5.40.3's (regcomp.c / regexec.c), which reads a
+parenthesis's index as a number: `\N` is the group whose number is the index
+of the FIRST parenthesis numbered N, `\g{-N}` the group whose number is the
+index of the N-th parenthesis back; no such number = it never matches.  So
+`\1` works in `/^(?|(a)|(b))\1$/`, and `\2` for the group after that reset
+(the third parenthesis) never matches.
 Mechanism: the rewrite scan spells `(?|` as a plain group that opens with a
 mark; the engine keeps one register per parenthesis; %pcl-mark-walk maps each
 number to the registers that carry it, a numeric back-reference tries each of
-them, and the scanner reports the one that is set.  Example:
+its group's (%pcl-renumber-backrefs), and the scanner reports the one that is set.  Example:
 `"cz" =~ /(?|(a)(b)|(c))(z)/` gives `$1` = `c`, `$2` undef, `$3` = `z`.
 
 ### 10-gpos. `\G` is the TARGET's `pos()`, wherever it stands, in m// and s/// alike (normative, s543u, tasks #5461 #5462)

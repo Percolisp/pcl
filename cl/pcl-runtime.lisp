@@ -38799,6 +38799,10 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   (let* ((raw-pat (p-regex-match-pattern op))
          (modifiers (p-regex-match-modifiers op))
          (ppcre-options (build-ppcre-options modifiers))
+         ;; perl's split returns a field per PARENTHESIS (pp_split, #5564)
+         (ppcre-options (if (search +p-reset-mark+ raw-pat)
+                            (list* :pcl-by-paren t ppcre-options)
+                            ppcre-options))
          (pat (if (and (string= raw-pat "^") (not (getf modifiers :m)))
                   "(?m)^"
                   raw-pat))
@@ -47699,10 +47703,8 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   ;; A / ASTACK: the /a charset state and what each open group restores
   ;; (task #2092), kept exactly like X / XSTACK.  NCAP: the capturing groups
   ;; opened so far, which a relative \g{-N} counts back from (task #5562).
-  ;; RESETS: beside each open group, (FIRST . MOST) when it is a branch reset
-  ;; -- NCAP where it opened and the most any alternative reached (#5564).
   pat n out (i 0) (in-class nil) (atom nil) (groups nil) (x nil) (xstack nil)
-  (a nil) (astack nil) (ncap 0) (resets nil))
+  (a nil) (astack nil) (ncap 0))
 
 (defun %rxs-emit (s x)
   "Append the character or string X to the scan's output."
@@ -47723,29 +47725,18 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
     (replace out out :start1 (+ pos k) :start2 pos :end2 old)
     (replace out text :start1 pos)))
 
-(defun %rxs-push-group (s &optional reset)
-  "Open a group at the scan's output position; RESET true for a branch reset."
+(defun %rxs-push-group (s)
+  "Open a group at the scan's output position."
   (push (fill-pointer (rxs-out s)) (rxs-groups s))
   (push (rxs-x s) (rxs-xstack s))
   (push (rxs-a s) (rxs-astack s))
-  (push (and reset (cons (rxs-ncap s) (rxs-ncap s))) (rxs-resets s))
   (setf (rxs-atom s) nil))
 
-(defun %rxs-next-alternative (s)
-  "A `|': in a branch reset the next alternative counts its groups from the
-   same number as the first."
-  (let ((r (car (rxs-resets s))))
-    (when r
-      (setf (cdr r) (max (cdr r) (rxs-ncap s))
-            (rxs-ncap s) (car r)))))
-
 (defun %rxs-pop-group (s)
-  "A `)': restore the /x and /a state, count on from a branch reset's longest
-   alternative, and return the group's start in the output (the new atom)."
+  "A `)': restore the /x and /a state and return the group's start in the
+   output (the new atom)."
   (when (rxs-xstack s) (setf (rxs-x s) (pop (rxs-xstack s))))
   (when (rxs-astack s) (setf (rxs-a s) (pop (rxs-astack s))))
-  (let ((r (pop (rxs-resets s))))
-    (when r (setf (rxs-ncap s) (max (cdr r) (rxs-ncap s)))))
   (pop (rxs-groups s)))
 
 (defun %pcl-rx-at (pat i ch)
@@ -47908,7 +47899,8 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    has no \\g and read the letter g (task #5562).  A number is `(?:\\N)' --
    the group so that no digit after it joins the number; a NEGATIVE one is
    the N-th group opened before this point, counted back from NCAP, the
-   capturing groups the scan has passed; a name is `\\k<NAME>', spelled as
+   capturing groups the scan has passed (in a branch-reset pattern a mark,
+   because perl reads that count its own way, %pcl-renumber-backrefs); a name is `\\k<NAME>', spelled as
    the named-group pass spells names.  A reference to group 0 or before the
    first group dies with perl's words."
   (let* ((braced (%pcl-rx-at pat (+ i 2) #\{))
@@ -47919,6 +47911,8 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
     (cond ((and num (zerop num)) (%p-die-error nil "Reference to invalid group 0 in regex"))
           ((and num (minusp num) (< (+ ncap num) 0))
            (%p-die-error nil "Reference to nonexistent or unclosed group in regex"))
+          ((and num (minusp num) (search "(?|" pat))
+           (values (format nil "\\k<0P~D>" (+ ncap num 1)) end))
           (num (values (format nil "(?:\\~D)" (if (minusp num) (+ ncap num 1) num)) end))
           ((and braced (plusp (length body)))
            (values (concatenate 'string "\\k<" (substitute #\- #\_ body) ">") end))
@@ -48062,7 +48056,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                          (%rxs-emit s opener))
               ;; `(?|' (#5564): a plain group, marked for %pcl-mark-tree
               ((and (%pcl-rx-at pat (1+ i) #\?) (%pcl-rx-at pat (+ i 2) #\|))
-               (%rxs-push-group s t)
+               (%rxs-push-group s)
                (setf (rxs-i s) (+ i 3))
                (%rxs-emit s +p-reset-mark+))
               ((and flag-p (char= term #\)))
@@ -48187,8 +48181,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
             (t (setf (rxs-atom s)
                      (cond ((char= c #\))
                             (%rxs-pop-group s))
-                           ((char= c #\|) (%rxs-next-alternative s) nil)
-                           ((find c "^$") nil)
+                           ((find c "|^$") nil)
                            (t (fill-pointer (rxs-out s)))))
                (%rxs-copy s (1+ i)))))))
 
@@ -49833,42 +49826,64 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                 gpos
                 reg)))))
 
+(defun %pcl-prog-parens (prog)
+  "The engine register of each capturing PARENTHESIS, in source order: PROG
+   (%pcl-mark-walk) with the parentheses that share a number apart again."
+  (sort (coerce (loop for p across prog append (if (consp p) (copy-list p) (list p)))
+                'simple-vector)
+        #'<))
+
 (defun %pcl-renumber-backrefs (tree prog nregs)
   "TREE with every NUMERIC back-reference and conditional test renamed from
    the program's group number to the register PROG says that group is (the
-   keep registers in between shifted it); to whichever is set of the several a
-   branch reset gave the number.  A number past the program's groups stays
-   past the NREGS registers, so cl-ppcre refuses it as before."
-  (labels ((num (n)
-             (let ((p (if (<= 1 n (length prog))
-                          (svref prog (1- n))
-                          (+ (1- n) (- nregs (length prog))))))
-               (if (consp p) (mapcar #'1+ p) (1+ p))))
-           (backref (p)
-             (if (consp p)
-                 (cons :alternation (mapcar (lambda (r) (list :back-reference r)) p))
-                 (list :back-reference p)))
-           ;; `(?(2)...)' is true when one of the registers is set
-           (test (p)
-             (if (consp p)
-                 (list :positive-lookahead
-                       (cons :alternation
-                             (loop for r in p
-                                   collect (list :branch r
-                                                 (list :alternation :void
-                                                       (list :negative-lookahead :void))))))
-                 p))
-           (walk (node)
-             (cond ((atom node) node)
-                   ((eq (car node) :back-reference)
-                    (if (integerp (second node)) (backref (num (second node))) node))
-                   ((and (eq (car node) :branch) (integerp (second node)))
-                    (list* :branch (test (num (second node))) (mapcar #'walk (cddr node))))
-                   ((member (car node) '(:char-class :inverted-char-class :property
-                                         :inverted-property :filter :pcl-reset-clear))
-                    node)
-                   (t (cons (car node) (mapcar #'walk (cdr node)))))))
-    (walk tree)))
+   keep registers in between shifted it).  A number past the program's groups
+   stays past the NREGS registers, so cl-ppcre refuses it as before.
+   When a branch reset made parentheses share numbers this is perl 5.40.3's
+   reading (regcomp.c, regexec.c): `\\N' is compiled to the INDEX of the first
+   parenthesis numbered N, `\\g{-N}' (the mark 0P) to the index of the N-th
+   parenthesis back, and the engine looks that index up as a group NUMBER
+   again -- whichever parenthesis of that number is set; none, no match --
+   while `(?(N)...)' tests the N-th parenthesis."
+  (let ((merged (some #'consp prog)) (parens (%pcl-prog-parens prog))
+        (fail '(:negative-lookahead :void)))
+    (labels ((past (n) (+ n (- nregs (length parens))))
+             (by-number (n)
+               ;; the back-reference perl's engine makes of the group number N
+               (let ((p (if (<= 1 n (length prog)) (svref prog (1- n)) nil)))
+                 (cond ((consp p)
+                        (cons :alternation
+                              (loop for r in p collect (list :back-reference (1+ r)))))
+                       (p (list :back-reference (1+ p)))
+                       (merged fail)
+                       (t (list :back-reference (past n))))))
+             (backref (n)
+               (cond ((not merged) (by-number n))
+                     ((<= 1 n (length prog))
+                      (let ((p (svref prog (1- n))))
+                        (by-number (1+ (position (if (consp p) (car p) p) parens)))))
+                     (t (list :back-reference (1+ nregs)))))
+             (test (n)
+               (cond ((<= 1 n (length parens)) (1+ (svref parens (1- n))))
+                     (merged fail)
+                     (t (past n))))
+             (relative (node)
+               ;; the N of a `\\g{-N}' mark, or NIL
+               (let ((name (second node)))
+                 (and (stringp name) (> (length name) 2) (string= "0P" name :end2 2)
+                      (parse-integer name :start 2))))
+             (walk (node)
+               (cond ((atom node) node)
+                     ((eq (car node) :back-reference)
+                      (cond ((integerp (second node)) (backref (second node)))
+                            ((relative node) (by-number (relative node)))
+                            (t node)))
+                     ((and (eq (car node) :branch) (integerp (second node)))
+                      (list* :branch (test (second node)) (mapcar #'walk (cddr node))))
+                     ((member (car node) '(:char-class :inverted-char-class :property
+                                           :inverted-property :filter :pcl-reset-clear))
+                      node)
+                     (t (cons (car node) (mapcar #'walk (cdr node)))))))
+      (walk tree))))
 
 (defun %pcl-mark-tree (tree anchor)
   "TREE with its keep marks made registers, its back-references renumbered
@@ -49889,9 +49904,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
         (multiple-value-setq (new markers prog gpos nregs) (%pcl-mark-walk tree))
         (setf led nil))
       (when led (setf new (list :sequence :pcl-scan-start new)))
-      (values (if (= nregs (length prog))
-                  new
-                  (%pcl-renumber-backrefs new prog nregs))
+      (values (%pcl-renumber-backrefs new prog nregs)
               (and (plusp (length markers)) markers)
               prog
               (cond ((and gpos (%pcl-gpos-at-start-p tree)) :leading)
@@ -49937,10 +49950,8 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   (flet ((names (regs)
            (and reg-names (loop for r in regs collect (nth r reg-names)))))
     (if (some #'consp prog)
-        (let ((regs (sort (loop for p across prog
-                                append (if (consp p) (copy-list p) (list p)))
-                          #'<)))
-          (make-%p-reset-groups :phys (coerce regs 'simple-vector) :names (names regs)))
+        (let ((regs (%pcl-prog-parens prog)))
+          (make-%p-reset-groups :phys regs :names (names (coerce regs 'list))))
         (names (coerce prog 'list)))))
 
 (defun %pcl-scanner-tree (pattern options &optional anchor)
@@ -49994,7 +50005,9 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    THIRD PCL-private option (task #1719): :pcl-minend-mode asks for the
    MINEND variant of the same pattern — see %pcl-build-minend-scanner.
    FOURTH (task #5461): :pcl-gpos-anchor asks for the m// fast path of a
-   leading \\G (%pcl-mark-tree); the third value is the \\G kind."
+   leading \\G (%pcl-mark-tree); the third value is the \\G kind.
+   FIFTH (task #5564): :pcl-by-paren asks for one register per PARENTHESIS
+   of a branch-reset pattern instead of one per number (split's fields)."
   (let* ((xx (getf options :pcl-xx-mode))
          (minend (getf options :pcl-minend-mode))
          ;; Self-normalise /x (see above): the pattern text changes and
@@ -50004,7 +50017,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                   (%pcl-normalize-extended pattern (getf options :extended-mode) xx)
                   pattern))
          (opts (loop for (k v) on options by #'cddr
-                     unless (or (member k '(:pcl-xx-mode :pcl-minend-mode :pcl-gpos-anchor))
+                     unless (or (member k '(:pcl-xx-mode :pcl-minend-mode :pcl-gpos-anchor :pcl-by-paren))
                                 (and self-x (eq k :extended-mode)))
                      nconc (list k v))))
     (multiple-value-bind (tree markers prog gkind)
@@ -50029,7 +50042,8 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
         ;; position as its start and the program's registers only; a
         ;; branch reset's reports one register per group NUMBER (#5564).
         (let* ((reach (and (not (eq gkind :anchored)) (%pcl-tail-reach pat opts)))
-               (scanner (if reach (%pcl-tail-start-scanner scanner reach) scanner)))
+               (scanner (if reach (%pcl-tail-start-scanner scanner reach) scanner))
+               (prog (if (getf options :pcl-by-paren) (%pcl-prog-parens prog) prog)))
           (if (or markers (some #'consp prog))
               (values (%pcl-region-scanner (%pcl-keep-scanner scanner markers prog))
                       (%pcl-prog-reg-names reg-names prog)

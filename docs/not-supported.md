@@ -6576,7 +6576,7 @@ emptied it: since s543y NO cell of the table silently never matches.
 | `(*pla:` `(*plb:` `(*nla:` `(*nlb:` `(*positive_lookahead:` … `(*atomic:` | perl's | translated (s543u: they died) |
 | `(*sr:` `(*script_run:` `(*asr:` | refused | ns-regex-script-run |
 | `(?[ … ])` | refused | ns-regex-extended-class |
-| `(?\|…)` branch reset | perl's, by perlre's numbering (three places where perl 5.40.3 departs from it are below) | translated (s555p, #5564; ir-spec §10-reset) |
+| `(?\|…)` branch reset | perl's | translated (s555p, #5564; ir-spec §10-reset) |
 | `(?(1)…)`, `(?(?=…)…)` | perl's | passed |
 | `(?(<n>)…)` `(?('n')…)` named condition | refused (cl-ppcre's syntax error) | #5565 (rare) |
 | `(?R) (?1) (?+1) (?-1) (?&n) (?P>n) (?(DEFINE)…)` | refused | ns-regex-recursion |
@@ -6584,18 +6584,6 @@ emptied it: since s543y NO cell of the table silently never matches.
 | `(*PRUNE) (*SKIP) (*MARK:…) (*THEN) (*COMMIT) (*ACCEPT)` | refused | ns-regex-control-verbs |
 | `(?{…}) (??{…})` | stripped, announced | ns-regex-code-blocks |
 | `[[.a.]] [[=a=]]` | no match (perl DIES: invalid Perl, rule 9) | — |
-
-**The branch reset follows perlre where perl 5.40.3 itself does not** (measured
-s555p, scratch probes perl vs PCL; rare).  perlre: "any groups following this
-construct will be numbered as though the construct contained only one branch,
-that being the one with the most capture groups in it".  In 5.40.3 (1) a
-NUMERIC back-reference to a group AFTER a branch reset never matches
-(`"azz" =~ /^(?|(a)|(b))(z)\2$/`: perl no, PCL yes) and the condition `(?(2)…)`
-on such a group reads another group; (2) a relative `\g{-1}` after or inside a
-branch reset counts every parenthesis, so it mostly never matches
-(`"aa" =~ /^(?|(a)|(b))\g{-1}$/`: perl no, PCL yes); (3) `split` returns a field
-for every PARENTHESIS, undef for those of the other alternatives
-(`split /(?|(,)|(;))/, "a,b;c"`: perl 7 fields, PCL 5, one per number).
 
 Known divergences inside the translated rows (rare, listed): perl's own
 `/\b{wb}/g` on a ONE-character string reports only the start (its optimizer;
