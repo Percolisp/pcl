@@ -52,7 +52,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 5;
+plan tests => 10;
 
 sub write_pl {
     my ($code) = @_;
@@ -141,4 +141,47 @@ find({ wanted => sub { push @d, $File::Find::name if -f $File::Find::name },
 print "1 all=", scalar(@a), " [@{[sort @a]}]\n2 files=", scalar(@b),
       "\n3 no_chdir=", scalar(@d), "\n";
 unlink "$root/1.txt", "$root/d/2.txt"; rmdir "$root/d"; rmdir $root;
+P
+
+# A GLOB ALIAS SHARES THE GLOB'S BODY (#7993): a slot REPLACED through either
+# name is seen through both.  On the base (eb0cd5693) all four rows fail; the
+# fifth is the control that must not move -- one slot assigned is no alias.
+both_agree(<<'P', '#7993: a reference assigned through a glob alias reaches the other name');
+our ($y, @y, %y, $z); sub show { ($y // "U") . " @y " . ($y{k} // "U") . " " . (defined &y ? &{"y"}() : "none") }
+*A = *y; my $v = "one"; *A = \$v; *A = [1, 2]; *A = { k => 3 }; *A = sub { "sub" };
+print "1 ", show(), "\n"; *y = \"back"; our $A; print "2 $A\n";
+*B = *A; *B = \"chain"; print "3 $y $A\n";
+*A = *z; *A = \"left"; print "4 $y $z\n";
+{ my $g = \*y; *$g = \"ref"; our $B; print "5 $y $B\n"; }
+*N = *never; our (@N, @never); @N = (4, 5); print "6 @never\n";
+undef *B; *B = \"own"; print "7 $y\n";
+P
+
+both_agree(<<'P', '#7993: `local *SYM = *{"PKG::name"}; *SYM = REF` installs into PKG (a template module\'s way)');
+sub install { my ($dest, %h) = @_;
+  for my $name (sort keys %h) { my $val = $h{$name};
+    local *SYM = *{"${dest}::$name"};
+    if (ref $val) { *SYM = $val } else { *SYM = \$val } } }
+install("T1", name => "Bob", list => [1, 2], hash => { k => "v" }, code => sub { "c@_" });
+print "1 ", eval('package T1; "$name @list $hash{k} " . code(7)'), "\n";
+install("T1", name => "Eve"); print "2 ", eval('package T1; $name'), "\n";
+our ($SYM, @SYM); print "3 ", $SYM // "U", " [@SYM]\n";
+P
+
+both_agree(<<'P', '#7993: the end of a `local` puts the alias back, with what the other name holds then');
+our ($A, $y) = ("a", "y"); { local *A = *y; *A = \"in"; print "1 $A $y\n"; } print "2 $A $y\n";
+*A = *y; { local *A = \"slot"; print "3 $A $y\n"; } print "4 $A $y\n";
+{ local *A; *y = \"new"; print "5 ", $A // "U", " $y\n"; } print "6 $A $y\n";
+*A = \"after"; print "7 $y\n";
+P
+
+both_agree(<<'P', '#7993: a handle opened through a glob alias is the other name\'s too');
+sub openit { local *F = shift; open(F, "<", \"line1\nline2\n") or die }
+openit(*IN); print "1 ", scalar(<IN>); print "2 ", scalar(<IN>); close IN;
+P
+
+both_agree(<<'P', '#7993 control: one slot assigned is an import, no alias; a stash delete ends one');
+{ package Ex; our $x = "ex"; sub f { "f1" } } *f = \&Ex::f; *x = \$Ex::x;
+*f = sub { "f2" }; *x = \"mine"; our $x; print "1 ", f(), Ex::f(), " $x $Ex::x\n";
+our $y = "old"; *A = *y; delete $main::{y}; *{"main::y"} = \"fresh"; our $A; print "2 $A ${'main::y'}\n";
 P

@@ -20346,7 +20346,7 @@ which is one of #1140's escape spellings (probed)."
          +p-stash-unsupported-tail+)))
     nil))
 
-(declaim (ftype function %p-glob-detach))
+(declaim (ftype function %p-glob-detach %p-glob-body-leave %p-glob-body-key))
 (defun %p-stash-delete-entry (stash-pkg k v found)
   "THE stash delete of the key K of the perl package STASH-PKG, whose view
    element is V (FOUND when the view holds K) -- from a held view (p-delete)
@@ -20361,7 +20361,10 @@ which is one of #1140's escape spellings (probed)."
    *p-declared-subs* entry STAYS, so a COMPILED `defined &Pkg::name' keeps
    seeing the sub (#3511)."
   (let ((pkg (%p-stash-package stash-pkg)))
-    (when pkg (%p-glob-detach pkg (%pcl-invert-case k))))
+    (when pkg
+      (%p-glob-detach pkg (%pcl-invert-case k))
+      ;; A later glob of this name is a NEW one: it shares no body (#7993).
+      (%p-glob-body-leave (%p-glob-body-key pkg (%pcl-invert-case k)))))
   (if (and found (p-box-p v) (p-typeglob-p (p-box-value v)))
       (progn (%p-stash-delete-glob (p-box-value v))
              (p-box-value v))
@@ -23791,6 +23794,24 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
    when the file loads) is the idiom.  Consulted only on a resolver MISS, so a
    handle DST opens itself, or a later glob assignment, wins.")
 
+;;; THE BODY OF AN ALIASED GLOB (#7993; docs/ir-spec.md 7.2).  perl's `*A = *y'
+;;; makes both names share ONE glob body (GP), so a slot REPLACED through either
+;;; name (`*A = \$v') is seen through both.  A PCL glob is a NAME whose slots
+;;; are four symbols, so sharing the containers -- what a glob copy does -- is
+;;; enough for a write INTO a slot and not for a slot replaced.  The names of
+;;; one body are therefore kept here, and the glob-assignment stores put a
+;;; replaced slot under every name of the body (%p-glob-share).  A name with a
+;;; body of its own has no entry: with no alias alive the table is EMPTY, and an
+;;; ordinary `*name = \&code' pays one count test.
+(defstruct (p-glob-body (:constructor %make-p-glob-body ())
+                        (:conc-name %p-gb-))
+  (members '())   ; one (SCALAR-SLOT-SYMBOL PACKAGE . UNAME) per name
+  (held 0 :type fixnum))   ; open `local *NAME' scopes that will rejoin it
+
+(defvar *p-glob-bodies* (make-hash-table :test 'eq)
+  "SCALAR slot symbol of a glob -> the p-glob-body it shares with other names.
+   Only bodies with two names (or a `local' that comes back) are here.")
+
 (defun p-install-data-handle (handle text &optional path end-p)
   "Register a file's `__DATA__` / `__END__` section as its DATA filehandle,
    TEXT being the section verbatim.  The emitter used to write the pieces of
@@ -25653,6 +25674,8 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
    (%p-local-glob-leave closes it when the scope ends, #3868).  Returns STREAM."
   (setf (gethash key *p-filehandles*) stream)
   (when *p-local-glob-frames* (%p-local-glob-opened key stream))
+  (when (and (plusp (hash-table-count *p-glob-bodies*)) (symbolp key) (symbol-package key))
+    (%p-glob-share-slot :io (symbol-package key) (symbol-name key)))
   stream)
 
 ;;; THE LEXICAL IS AUTOVIVIFIED BEFORE THE OPEN IS ATTEMPTED (task #1271).
@@ -42186,6 +42209,8 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                                (:conc-name %p-lgf-))
   ss              ; the SCALAR slot symbol: names the glob (its package, $UNAME)
   (full nil)      ; T once %p-glob-clear emptied the WHOLE glob (kind :all)
+  (kind :none)    ; WHICH slots the scope localized: %p-glob-clear's KIND
+  (body nil)      ; the p-glob-body a whole-glob `local' took NAME out of (#7993)
   (values '())    ; the glob values made from the name while the scope was open
   (opened nil))   ; the stream an `open` in the scope gave the glob (%p-fh-register)
 
@@ -42356,6 +42381,13 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    re-add a name's other slots exactly so (s552c)."
   (%p-stash-live-sym (intern (%p-slot-name sigil uname) pkg) t))
 
+(declaim (inline %p-glob-share))
+(defun %p-glob-share (kind pkg uname)
+  "*PKG::UNAME's KIND slot was just REPLACED: put it under every other name of
+   the glob's body (#7993).  Free while no glob is aliased."
+  (when (plusp (hash-table-count *p-glob-bodies*))
+    (%p-glob-share-slot kind pkg uname)))
+
 (defun %p-glob-assign-slots (pkg uname rhs)
   "Assign RHS to the appropriate slot of typeglob (PKG package-object, UNAME
    already-upcased name string).  Dispatch is by type of the unwrapped RHS —
@@ -42375,20 +42407,24 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
       ;; fbound too).  Task #83 (import-into-caller glob installs).
       ((functionp inner)
        (%p-glob-install-code pkg uname inner)
-       (%p-glob-overload-entry pkg uname inner))
+       (%p-glob-overload-entry pkg uname inner)
+       (%p-glob-share :code pkg uname))
 
       ;; *foo = \$scalar — SCALAR slot (inner is the p-box = the variable itself)
       ((p-box-p inner)
        (%p-glob-overload-entry pkg uname inner)
-       (setf (symbol-value (%p-glob-var-slot-symbol pkg "$" uname)) inner))
+       (setf (symbol-value (%p-glob-var-slot-symbol pkg "$" uname)) inner)
+       (%p-glob-share :scalar pkg uname))
 
       ;; *foo = \@array — ARRAY slot (inner is the adjustable vector)
       ((and (vectorp inner) (adjustable-array-p inner))
-       (setf (symbol-value (%p-glob-var-slot-symbol pkg "@" uname)) inner))
+       (setf (symbol-value (%p-glob-var-slot-symbol pkg "@" uname)) inner)
+       (%p-glob-share :array pkg uname))
 
       ;; *foo = \%hash — HASH slot (inner is the hash-table)
       ((hash-table-p inner)
-       (setf (symbol-value (%p-glob-var-slot-symbol pkg "%" uname)) inner))
+       (setf (symbol-value (%p-glob-var-slot-symbol pkg "%" uname)) inner)
+       (%p-glob-share :hash pkg uname))
 
       ;; *foo = $fh (a lexical handle: PCL's spelling of perl's glob REF,
       ;; %p-handle-payload-p) -- the handle becomes foo's IO slot, so `local
@@ -42399,6 +42435,8 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
        (setf (gethash (intern uname pkg) *p-dirhandles*) inner))
       ((%p-handle-payload-p inner)
        (let ((key (%p-handle-key pkg uname t)))
+         ;; perl's $fh is a glob REF: *foo takes ITS body and leaves its own.
+         (%p-glob-body-leave (%p-glob-body-key pkg uname))
          (%p-glob-io-store key t inner)
          ;; An ALIAS, as `*ARGV = *DATA` is: <> reads it and then stops.
          (setf (gethash key *p-fh-glob-aliases*) inner)))
@@ -42412,7 +42450,9 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
       ((or (null inner) (eq inner *p-undef*)) nil)
 
       ;; Fallback: try as CODE if rhs is directly a function
-      ((functionp rhs) (%p-glob-install-code pkg uname rhs)))))
+      ((functionp rhs)
+       (%p-glob-install-code pkg uname rhs)
+       (%p-glob-share :code pkg uname)))))
 
 (defun %p-glob-install-code (pkg uname fn)
   "Install FN as the CODE slot of *PKG::UNAME (UNAME already inverted).  A
@@ -42857,7 +42897,10 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    *x = *neverdefined` leaves $x undef, and `*a2 = *b2` with only an array on
    b2 empties $a2 and %a2).  Copying bound slots only left the destination's
    old value in place: task #602, and the reason t/re/pat.t:1715's
-   `*^R = *caretRglobwithnoscalar` did not make $^R undef."
+   `*^R = *caretRglobwithnoscalar` did not make $^R undef.  Such a slot is
+   nevertheless ONE slot of the shared body (#7993): both names get the SAME
+   empty container, registered as absent (*p-removed-agg-slots*), so an
+   `@A = (1, 2)' after `*A = *b2' is @b2's value too."
   (let* ((src-sym (intern (%p-slot-name prefix sn) sp))
          ;; A COMPUTED magic slot holds no value in its symbol, so `boundp`
          ;; answers NIL and the clear below would fire — `*X = *-` then EMPTIED
@@ -42879,7 +42922,11 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
       ((boundp src-sym)
        (setf (symbol-value (intern (%p-slot-name prefix dst-uname) dst-pkg))
              (symbol-value src-sym)))
-      (t (%p-glob-clear-var-slot prefix dst-pkg dst-uname)))))
+      (t (let ((empty (%p-glob-empty-slot prefix)))
+           (setf (symbol-value src-sym) empty
+                 (symbol-value (intern (%p-slot-name prefix dst-uname) dst-pkg)) empty)
+           (when (or (string= prefix "@") (string= prefix "%"))
+             (setf (gethash empty *p-removed-agg-slots*) t)))))))
 
 (defun %p-glob-copy-code-slot (sp sn dst-pkg dst-uname)
   "The CODE slot of a glob-to-glob assignment.  The alias inherits the
@@ -42913,10 +42960,97 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
       ;; <> knows an aliased ARGV from an opened one.
       (setf (gethash dst *p-fh-glob-aliases*) src-sym))))
 
+(defun %p-glob-body-key (pkg uname)
+  "The *p-glob-bodies* key of *PKG::UNAME -- its SCALAR slot symbol -- or NIL
+   when no such symbol exists (then no body lists the name)."
+  (values (find-symbol (%p-slot-name "$" uname) pkg)))
+
+(defun %p-glob-body-trim (body)
+  "Drop BODY from the table once one name or none is left in it and no open
+   `local' will come back to it: a body of one name is an ordinary glob."
+  (when (and (zerop (%p-gb-held body)) (null (cdr (%p-gb-members body))))
+    (dolist (m (%p-gb-members body)) (remhash (car m) *p-glob-bodies*))
+    (setf (%p-gb-members body) '())))
+
+(defun %p-glob-body-leave (ss &optional hold)
+  "The glob whose scalar slot symbol is SS gets a body of its own (`*A = *z',
+   `undef *A', `local *A', a stash delete).  Answers the body it left, or NIL;
+   HOLD keeps that body for a `local' scope's restore (%p-glob-body-rejoin)."
+  (let ((body (and ss (gethash ss *p-glob-bodies*))))
+    (when body
+      (remhash ss *p-glob-bodies*)
+      (setf (%p-gb-members body) (delete ss (%p-gb-members body) :key #'car :test #'eq))
+      (if hold (incf (%p-gb-held body)) (%p-glob-body-trim body))
+      body)))
+
+(defun %p-glob-body-join (body ss pkg uname)
+  "Make *PKG::UNAME (scalar slot symbol SS) one more name of BODY."
+  (push (list* ss pkg uname) (%p-gb-members body))
+  (setf (gethash ss *p-glob-bodies*) body))
+
+(defun %p-glob-body-alias (dst-pkg dst-uname src-pkg src-uname)
+  "`*DST = *SRC': DST leaves its body and becomes a name of SRC's."
+  (let* ((dst (intern (%p-slot-name "$" dst-uname) dst-pkg))
+         (src (intern (%p-slot-name "$" src-uname) src-pkg))
+         (body (gethash src *p-glob-bodies*)))
+    (unless (or (eq dst src) (and body (eq body (gethash dst *p-glob-bodies*))))
+      (%p-glob-body-leave dst)
+      (unless body
+        (setf body (%make-p-glob-body))
+        (%p-glob-body-join body src src-pkg src-uname))
+      (%p-glob-body-join body dst dst-pkg dst-uname))))
+
+(defun %p-glob-copy-slot (kind sp sn dst-pkg dst-uname)
+  "Give *DST-PKG::DST-UNAME the KIND slot of the glob SN of SP."
+  (ecase kind
+    (:code (%p-glob-copy-code-slot sp sn dst-pkg dst-uname))
+    (:scalar (%p-glob-copy-var-slot "$" sp sn dst-pkg dst-uname))
+    (:array (%p-glob-copy-var-slot "@" sp sn dst-pkg dst-uname))
+    (:hash (%p-glob-copy-var-slot "%" sp sn dst-pkg dst-uname))
+    (:io (multiple-value-bind (stream present)
+             (gethash (%p-handle-key sp sn t) *p-filehandles*)
+           (%p-glob-io-store (%p-handle-key dst-pkg dst-uname t) present stream))))
+  (when (member kind '(:code :scalar))
+    (%p-glob-copy-overload-entry dst-pkg dst-uname)))
+
+(defun %p-glob-share-slot (kind pkg uname)
+  "%p-glob-share's work: *PKG::UNAME's KIND slot (:code :scalar :array :hash,
+   or :io for a handle just opened) under every other name of its body."
+  (let* ((ss (%p-glob-body-key pkg uname))
+         (body (and ss (gethash ss *p-glob-bodies*))))
+    (when body
+      (loop for (key mpkg . muname) in (%p-gb-members body)
+            unless (eq key ss)
+              do (%p-glob-copy-slot kind pkg uname mpkg muname)))))
+
+(defun %p-glob-body-rejoin (body ss)
+  "The end of a `local *NAME' that took NAME out of BODY: NAME is a name of it
+   again, with the slots the other names have NOW (one may have been replaced
+   while the scope was open)."
+  (let ((pkg (symbol-package ss))
+        (uname (subseq (symbol-name ss) 1))
+        (other (car (%p-gb-members body))))
+    (decf (%p-gb-held body))
+    (when other
+      (dolist (kind '(:code :scalar :array :hash))
+        (%p-glob-copy-slot kind (cadr other) (cddr other) pkg uname)))
+    (%p-glob-body-join body ss pkg uname)
+    (%p-glob-body-trim body)))
+
+(defun %p-glob-body-hand-over (ss pkg fresh)
+  "The glob of scalar slot symbol SS moves to the name FRESH of PKG
+   (%p-glob-hand-over): so does its place in its body."
+  (let ((body (and ss (gethash ss *p-glob-bodies*))))
+    (when body
+      (%p-glob-body-leave ss t)
+      (decf (%p-gb-held body))
+      (%p-glob-body-join body (intern (%p-slot-name "$" fresh) pkg) pkg fresh))))
+
 (defun p-glob-copy (dst-pkg dst-uname src-glob)
   "`*DST = *SRC` — REPLACE dst's glob with src's, slot for slot (task #602).
    Every slot is copied when the source has it and emptied when it does not;
-   the per-slot helpers carry the rules.  This is the glob-to-glob arm only:
+   the per-slot helpers carry the rules; then the two are names of ONE body
+   (%p-glob-body-alias, #7993).  This is the glob-to-glob arm only:
    `*foo = \\&sub` and the other reference forms go through
    %p-glob-assign-slots' typed arms and touch exactly one slot, as perl does."
   (let ((sp (p-typeglob-package src-glob))
@@ -42925,7 +43059,8 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
     (dolist (prefix '("$" "@" "%"))
       (%p-glob-copy-var-slot prefix sp sn dst-pkg dst-uname))
     (%p-glob-copy-io-slot sp sn dst-pkg dst-uname)
-    (%p-glob-copy-overload-entry dst-pkg dst-uname)))
+    (%p-glob-copy-overload-entry dst-pkg dst-uname)
+    (%p-glob-body-alias dst-pkg dst-uname sp sn)))
 
 (defun %p-glob-copy-overload-entry (pkg uname)
   "After `*P::(OP = *SRC` the copied CODE and SCALAR slots ARE P's overload
@@ -42961,6 +43096,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
 
    perl's aggregate slots go AWAY, where this leaves a fresh empty one, so the
    INTROSPECTION spelling (`*a{ARRAY}`) still diverges — task #1117."
+  (%p-glob-body-leave (%p-glob-body-key pkg uname))   ; perl: a new, empty GP
   (%p-glob-clear-code-slot pkg uname)
   (dolist (prefix '("$" "@" "%"))
     (%p-glob-clear-var-slot prefix pkg uname))
@@ -43191,6 +43327,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
       (when present (setf (gethash (intern fresh pkg) *p-filehandles*) s)))
     (multiple-value-bind (a present) (gethash io-sym *p-fh-glob-aliases*)
       (when present (setf (gethash (intern fresh pkg) *p-fh-glob-aliases*) a))))
+  (%p-glob-body-hand-over scalar-sym pkg fresh)
   (dolist (g globs)
     (let ((shown (cons (%p-glob-perl-package g) (%p-glob-perl-name g))))
       (setf (p-typeglob-name g) fresh
@@ -43272,6 +43409,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    sub tables and the package.  An IO still open is left to the collector,
    as a dropped lexical handle's is (%p-own-stream: written out and closed
    once found unreachable; not-supported ns-escaping-filehandle)."
+  (%p-glob-body-leave (%p-glob-body-key pkg fresh))
   (dolist (name (list (%p-slot-name "$" fresh) (%p-slot-name "@" fresh)
                       (%p-slot-name "%" fresh) fresh (%p-sub-sym-name-of fresh)))
     (multiple-value-bind (sym status) (find-symbol name pkg)
@@ -43413,9 +43551,27 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
     (let ((hsh (%p-glob-empty-slot "%")))
       (setf (symbol-value hash-sym) hsh
             (gethash hsh *p-removed-agg-slots*) t)))
+  (let ((f (car *p-local-glob-frames*)))
+    (when (and f (eq (%p-lgf-ss f) scalar-sym))
+      (setf (%p-lgf-kind f) kind)
+      (when (eq kind :all)
+        (setf (%p-lgf-body f) (%p-glob-body-leave scalar-sym t)))))
   (when (eq kind :all)
     (%p-local-glob-clear-io scalar-sym))
   (values))
+
+(defun %p-glob-restore-body (frame ss)
+  "The body half of a `local *NAME' restore (#7993), after the slots are back.
+   A whole-glob scope: the scope's glob leaves the body it joined (`local *SYM =
+   *{\"P::x\"}') and NAME rejoins the one it was taken out of.  A scope of ONE
+   slot (`local *A = \\$v') localized that slot of the body: every name of it
+   gets the old one back."
+  (let ((kind (%p-lgf-kind frame)) (body (%p-lgf-body frame)))
+    (cond ((eq kind :all)
+           (%p-glob-body-leave ss)
+           (when body (%p-glob-body-rejoin body ss)))
+          ((eq kind :none) nil)
+          (t (%p-glob-share kind (symbol-package ss) (subseq (symbol-name ss) 1))))))
 
 (defun %p-glob-restore (saved code-sym scalar-sym array-sym hash-sym)
   "Restore the four glob slots from a %p-glob-save snapshot -- and, for a
@@ -43430,6 +43586,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   (if (aref saved 2) (setf (symbol-value scalar-sym) (aref saved 3)) (makunbound scalar-sym))
   (if (aref saved 4) (setf (symbol-value array-sym)  (aref saved 5)) (makunbound array-sym))
   (if (aref saved 6) (setf (symbol-value hash-sym)   (aref saved 7)) (makunbound hash-sym))
+  (%p-glob-restore-body (aref saved 11) scalar-sym)
   (when (> (length saved) 9)
     (%p-glob-restore-tied-io scalar-sym (aref saved 9))))
 
