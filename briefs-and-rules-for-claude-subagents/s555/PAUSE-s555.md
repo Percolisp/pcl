@@ -456,3 +456,14 @@ second half: at ROUND-READY.
   first after the rebase (both changed how a `$x[` in a pattern is read).
 - s553q's bench round 1 of 3 (decides nothing alone): 38 of 79 rows slower than their noise floor, 11 faster;
   largest `feread` +33 %, `endanch` +25 %, `boolsum` +16 %, `feread2` / `regexg` +13 %.
+
+## The round: companion `--all --quick` on -173 = 151 OK / 95 XDIFF / 227 DIFF of 528 (last round 145 / 93 / 234)
+
+- 3 TIMEOUT, 6 TRANSPILE, 14 NOT-RUN.  Rows: 8 NEW, 10 FIXED (`op/filehandle.t` now OK, `io/iofile.t`,
+  `io/errnosig.t`, ...).
+- **NEW rows TO READ WHEN ATTRIBUTED** (the round runs the merge trees -166 .. -172): `op/dor.t` 25, `op/method.t`
+  line 199, `op/tiearray.t`, `op/aassign.t` -- the round's first reading is s555j's #6979 (an assignment to a call
+  dies).  `dor.t` 25 was passing on a lost store (the sweep's finding).  **If `tiearray.t` / `aassign.t` are
+  assignments perl PERFORMS (an lvalue sub, a tied element), #6979's refusal is too wide and is a regression to
+  fix, not a row to splice.**  `op/lexsub.t` two rows = #7565.
+- s555m: rebased on -174 at v2-22900, `_name_reads` beside its cast runs checked (469 rows), final leg queued.
