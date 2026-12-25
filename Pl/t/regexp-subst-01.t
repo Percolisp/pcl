@@ -985,6 +985,17 @@ print "4 ", ("ab" =~ /a # [ not a class (?^:q
   (?^:b)/x ? $& : "no"), "\n";
 for my $k ("\\", "a\\", "\\\\", "x\\\\\\") { print "5 ", (eval { qr/$k/ } ? "ok" : "died"), " ", (eval { my $x = "a\\"; $x =~ s/$k/-/; $x } // "died"), "\n" }
 PL
+# #8080 (s555p): in a replacement `\1`..`\9` is a group only when NO digit
+# follows; `\134` (Net::DNS: `s/\134\134/\134/g`) and `\12` are octal escapes, on
+# the literal path and on the interpolating one.  FAILS on 2291c6ac0, where the
+# first digit was a group and the text after it vanished.
+subst_agrees(<<'PL', "#8080: \\NNN in a replacement is octal, \\N a group");
+sub o { join " ", map { ord } split //, $_[0] }
+my $s = 'a\\\\b'; $s =~ s/\134\134/\134/g; my $t = 'a\\[b'; $t =~ s/\\\[/\255/g; print "1 $s ", o($t), "\n";
+print "2 ", join("|", map { o($_) } "78" =~ s/(\d)/<\1>/r, "78" =~ s/(\d)(\d)/\2\1/r, "78" =~ s/(\d)/\1x/r, "7" =~ s/(\d)/<\12>/r, "7" =~ s/(\d)/\1000/r, "7" =~ s/(\d)/\18/r, "7" =~ s/(\d)/\80/r, "7" =~ s/(\d)/\\1/r), "\n";
+my $v = "v"; print "3 ", o("7" =~ s/(\d)/$v\1\12$1/r), "|", o("ab" =~ s/(\w)/\U\1x\E\12/r), "|", o("7" =~ s'(\d)'\1\12'r), "\n";
+PL
+
 # #1494 (s543y): `\N{NAME}` is the named character in every place perl accepts
 # it -- a string, a here-doc, a pattern (in a class, under /x), an s///
 # replacement, tr/// -- resolved by perl's own charnames when the literal is

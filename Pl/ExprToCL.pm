@@ -7390,6 +7390,15 @@ sub _unescape_sq {
   return $out;
 }
 
+# The digit of the `\N` back-reference that starts at the backslash at position
+# I of an s/// replacement, or ''.  perl's lexer (toke.c scan_const): `\1`..`\9`
+# is `$N` only when NO digit follows; `\12`, `\134` and `\1000` are the octal
+# escapes of any dq string (Net::DNS writes `s/\134\134/\134/g`).
+sub _subst_backref_digit {
+  my ($str, $i) = @_;
+  return substr($str, $i) =~ /^\\([1-9])(?![0-9])/ ? $1 : '';
+}
+
 # Escape-process a NON-interpolated s/// replacement (dq semantics).  \1-\9
 # become $1-$9 so the runtime's $N → ppcre-\N rewrite picks them up; every
 # literal backslash the escapes produce is doubled so cl-ppcre's replacement
@@ -7401,9 +7410,9 @@ sub _unescape_subst_replacement {
   while ($i < length($str)) {
     my $c = substr($str, $i, 1);
     if ($c eq '\\') {
-      my $next = $i + 1 < length($str) ? substr($str, $i + 1, 1) : '';
-      if ($next =~ /[1-9]/) {
-        $out .= "\$$next";
+      my $ref = _subst_backref_digit($str, $i);
+      if ($ref ne '') {
+        $out .= "\$$ref";
         $i += 2;
       } else {
         my ($chars, $len) = _take_dq_escape($str, $i);
@@ -7495,8 +7504,8 @@ sub _subst_backrefs_to_dollars {
   while ($i < length($str)) {
     my $c = substr($str, $i, 1);
     if ($c eq '\\' && $i + 1 < length($str)) {
-      my $n = substr($str, $i + 1, 1);
-      $out .= ($n =~ /[1-9]/) ? "\$$n" : "$c$n";
+      my $ref = _subst_backref_digit($str, $i);
+      $out .= $ref ne '' ? "\$$ref" : $c . substr($str, $i + 1, 1);
       $i += 2;
     } else {
       $out .= $c;
