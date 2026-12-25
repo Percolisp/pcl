@@ -592,3 +592,19 @@ second half: at ROUND-READY.
 - The 11 TIMEOUTs go into its `round10/timeouts.tsv` with perl's own time (the scaling-suspect list).
 - NEXT in the round: a short leg for `cmd/subval.t` + `op/lexsub.t` (-163 .. -165), then THE BOARD in chunks
   (about three hours), closed sets, the ten samples.  The box is free of the companion's exclusive legs now.
+
+## 10:36: s555w -- the COUNT of #7070, members 1 and 2 committed, member 3's rough numbers
+
+- **#7070: only 13 arrivals of a non-box at `box-set`** over the sweep, everyday and Rosetta (Rosetta 0), ONE silent
+  return in the runtime (not three).  Perl STORES for five callers: `$^H = N` / `$^H |= N` (5; Moo's quoted subs),
+  `${^WARNING_BITS} = ...` (3), `$^O = X` (1), `(@a = split ...) = LIST` (3; PCL keeps the old @a), and by probe
+  `$^X`.  -> boxed specials, the macro stores; a kv-slice assignment dies as in perl; the read-only specials die
+  perl's "Modification of a read-only value attempted".  No caller where perl ignores the store.  No QUESTION.
+- Member 2 (the writable array index; #7817 #1306) and member 1 (the number in a string; #7816 #7819) committed;
+  v2-23100; guard rows `transpile-test-11.t` 24-26 fail on the base.
+- Member 3 (class ancestors, one list): works; #4522 #3631 #581 #7822 agree with perl; ROUGH times beside load,
+  not to quote: inherited call 930 -> 180 ns, `can` 2600 -> 470, inherited `""` 610 -> 190; own-class call 76 -> 83,
+  `@ISA` churn 750 -> 860.  TOLD: queue the quiet timing leg now (FIFO); the own-class call must not pay for the
+  list (validity check behind the own-method cache's miss); then the cost-flag lines for File::Spec / filehandles.
+- s555s: emission bars clean (4 corpus files, 19 lib files, all from the token answer of #7820); TOLD: drop the
+  exclusive timing leg and Rosetta; LIST the seven lib files whose subs are now "does not write" (I read them).
