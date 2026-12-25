@@ -56,7 +56,7 @@ sub run_pl {
     return $output;
 }
 
-plan tests => 19;
+plan tests => 20;
 
 # 1. RHS reads @_, which *_ localization would otherwise clear first.
 is(run_pl(<<'PL'), "foobar\n", 'local *_ = \join("",@_) sees old @_');
@@ -287,6 +287,20 @@ my $g = *FH; { local *FH = $g; my $l = <FH>; chomp $l; print "2 $l\n"; }
 print "4 ", chk(*FH), " ", slots(*FH), " | @FH $FH\n";
 my $n = <FH>; chomp $n; print "5 $n ", tell(FH), "\n";
 close FH;
+PL
+
+# #7528 (s555s): a FALSE condition localizes NOTHING -- an assignment to the
+# glob inside the scope survives it, and neither the name nor the value is
+# evaluated (Cn-Util's lazy loader).  Expected lines: perl 5.40.3.
+is(run_file(<<'PL'), "1 1 0\n2 1 0\n3 1 0\n4 x0 0 x2 2\n5 out in\n6 new new\n7 0 11\n8 k z\n", 'local *g if FALSE restores nothing (#7528)');
+sub f { local *g if $_[0]; *g = sub { "g" } }  f(1); my $t = defined &g ? 1 : 0; f(0); print "1 ", (defined &g ? 1 : 0), " $t\n";
+sub h { local *{"main::k"} if $_[0]; *{"main::k"} = sub { "k" } }  h(1); $t = defined &k ? 1 : 0; h(0); print "2 ", (defined &k ? 1 : 0), " $t\n";
+sub u { local *v unless $_[0]; *v = sub { "v" } }  u(0); $t = defined &v ? 1 : 0; u(1); print "3 ", (defined &v ? 1 : 0), " $t\n";
+our @l = ("x0"); for my $i (0 .. 3) { local *l if $i % 2; @l = ("x$i") if $i == 1; push @l, $i, "x2" if $i == 0; push @l, $i if $i == 2 } print "4 @l\n";
+our $d = "out"; sub dd { local *d if $_[0]; $d = "in"; die "x\n" } eval { dd(1) }; print "5 $d "; eval { dd(0) }; print "$d\n";
+sub m { "orig" } sub w { local *m = sub { "mock" } if $_[0]; *m = sub { "new" }; &m() } print "6 ", w(0), " ", &m(), "\n";
+my $n = 0; sub nm { $n++; "main::zz" } sub vl { $n += 10; \"v" } sub e { local *{nm()} = vl() if $_[0]; 1 } e(0); print "7 $n "; e(1); print "$n\n";
+@ARGV = ("k"); sub av { local *ARGV if $_[0]; @ARGV = ("z") } av(1); print "8 @ARGV "; av(0); print "@ARGV\n";
 PL
 
 system('rm', '-rf', $lg_dir);

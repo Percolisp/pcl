@@ -5882,7 +5882,11 @@ lexical one would not be. The condition is evaluated FIRST and exactly once
 and a list assignment's RHS, run only in the true arm — perl evaluates
 neither when the condition fails. *Porter mapping:* any host can spell this
 as "if COND then (save; install; unwind-protect BODY (restore)) else BODY",
-with BODY emitted once.
+with BODY emitted once.  A GLOB is no exception (normative, s555s, #7528):
+`p-local-glob-if` and a conditional `p-local-glob-dynamic` ARE `p-local-maybe`
+over the unconditional localizer, so a false condition saves nothing and
+evaluates neither the glob's name nor its value.  Example: `sub f { local *g if
+$_[0]; *g = sub { "g" } }  f(0)` leaves `&g` defined.
 
 **A `local` TERM that is not the first term of its statement** (normative,
 s519a task #3370) is lowered by a source-level rewrite before every other
@@ -5987,7 +5991,9 @@ answer the glob, whatever RHS is (an undef RHS too), so `*f = sub {...} or die`
 lives and a sub that ends in a glob assignment returns something callable.  The
 one resolver of symbolic subs (`%p-resolve-sub-symbol`) takes the glob itself,
 never its text.  Example: `sub mk { *{"main::y"} = sub { "y(@_)" } }  mk()->(1)`
-is `y(1)`.
+is `y(1)`.  Before `->(LIST)` a `*` cast is a level of the TARGET, as before a
+subscript (normative, s555s, #7520): `*{"n"}->(1)` and `*$g->(1)` lower to
+`(p-funcall-ref (p-dynamic-typeglob …) 1)`, never to a glob named by the answer.
 
 **An aggregate slot cleared by `undef *G`, by `*A = *B`, or by `local *G`
 reads as ABSENT from `*G{ARRAY}` / `*G{HASH}` until a write makes it

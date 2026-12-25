@@ -42545,36 +42545,15 @@ would consume, so it dies naming the stream (rule 12)."
 
 (defmacro p-local-glob-if (cond-form pkg-str name-str rhs-form &body body)
   "The deprecated conditional-local idiom `local *foo = RHS if COND`
-   (e.g. Text::ParseWords::old_shellwords: `local *_ = \\join('',@_) if @_`).
-   Perl does NOT localize at all when COND is false (the rest of the scope sees
-   the outer slots); when COND is true it localizes+assigns for the rest of the
-   scope.  We always save+restore (a no-op when COND is false, since the slots
-   are untouched), but only clear+assign when COND is true.  RHS-FORM is
-   evaluated while the slots are still intact — so an RHS that reads @_ (which
-   *foo's localization would otherwise clear) sees the pre-local @_.  COND-FORM
-   is already a CL boolean (the codegen wraps it in p-true-p / its negation).
-
-   RHS-FORM :none is the ASSIGNMENT-LESS spelling `local *foo if COND` (task
-   #508): there is no value, so the true branch only CLEARS.  A keyword marker
-   rather than a second macro — the save/restore and the conditional clear are
-   the same mechanism, and only the value half differs."
-  (let ((cs (gensym "CS")) (ss (gensym "SS")) (as (gensym "AS")) (hs (gensym "HS"))
-        (sv (gensym "SAVED")) (rv (gensym "RHS")) (st (gensym "STD"))
-        (kd (gensym "KIND")))
-    `(multiple-value-bind (,cs ,ss ,as ,hs) (%p-glob-syms ,pkg-str ,name-str)
-       (let ((,sv (%p-glob-save ,cs ,ss ,as ,hs))
-             (,st nil))
-         (when ,cond-form
-           ,(if (eq rhs-form :none)
-                `(progn (%p-glob-clear ,cs ,ss ,as ,hs :all)
-                        (setf ,st (%p-std-local-enter ,pkg-str ,name-str)))
-                `(let* ((,rv ,rhs-form)
-                        (,kd (%p-local-glob-rhs-kind ,rv ,ss)))
-                   (%p-glob-clear ,cs ,ss ,as ,hs ,kd)
-                   (unless (eq ,kd :none) (p-glob-assign ,pkg-str ,name-str ,rv)))))
-         (unwind-protect (progn ,@body)
-           (%p-std-local-leave ,st)
-           (%p-glob-restore ,sv ,cs ,ss ,as ,hs))))))
+   (e.g. Text::ParseWords::old_shellwords: `local *_ = \\join('',@_) if @_`)
+   and its assignment-less spelling `local *foo if COND` (RHS-FORM :none, task
+   #508).  Perl does NOT localize at all when COND is false: nothing is saved,
+   RHS is not evaluated, and an assignment to the glob inside the scope
+   SURVIVES it (task #7528).  That question has one answer for every target,
+   p-local-maybe; the localization itself is p-local-glob's.  COND-FORM is
+   already a CL boolean (the codegen wraps it in p-true-p / its negation)."
+  `(p-local-maybe ,cond-form (p-local-glob ,pkg-str ,name-str ,rhs-form)
+     ,@body))
 
 (defmacro p-local-glob-dynamic (name-form cond-form rhs-form &body body)
   "`local *{EXPR}` and `local *{EXPR} = RHS` — the typeglob is NAMED AT RUN TIME
@@ -42582,28 +42561,29 @@ would consume, so it dies naming the stream (rule 12)."
    the only difference is where the four slot symbols come from, so the
    save/clear/assign/restore is theirs; the two markers are theirs too:
    RHS-FORM :none is the assignment-less spelling, and COND-FORM `t` is the
-   unconditional one (the conditional idiom `local *foo = RHS if COND` does not
-   localize at all when COND is false — we always save and restore, which is a
-   no-op on untouched slots, and clear+assign only when it holds).
+   unconditional one.  Any other COND-FORM is the conditional idiom and goes
+   through p-local-maybe, as p-local-glob-if does: when it is false nothing is
+   localized and neither NAME-FORM nor RHS-FORM is evaluated (task #7528).
 
    NAME-FORM is evaluated exactly ONCE, and BEFORE anything is saved: the
    localization and the assignment have to name the same glob, and perl
    evaluates the designator once too (probed).  RHS-FORM is evaluated before
-   the slots are cleared, for the reason p-local-glob's codegen binds it in a
-   wrapping let: localizing *_ clears the @_ slot, so an RHS that reads @_ must
-   see the old one."
-  (let ((pk (gensym "PKG")) (un (gensym "UNAME"))
-        (cs (gensym "CS")) (ss (gensym "SS")) (as (gensym "AS")) (hs (gensym "HS"))
-        (sv (gensym "SAVED")) (rv (gensym "RHS")) (st (gensym "STD"))
-        (kd (gensym "KIND")))
-    `(multiple-value-bind (,pk ,un) (%p-glob-dynamic-target ,name-form)
-       (let ((,rv ,(if (eq rhs-form :none) nil rhs-form)))
-         (declare (ignorable ,rv))
-         (multiple-value-bind (,cs ,ss ,as ,hs) (%p-glob-syms-in ,pk ,un)
-           (let ((,sv (%p-glob-save ,cs ,ss ,as ,hs))
-                 (,st nil))
-             (when ,cond-form
-               (let ((,kd ,(if (eq rhs-form :none)
+   the slots are cleared, for the reason p-local-glob does it: localizing *_
+   clears the @_ slot, so an RHS that reads @_ must see the old one."
+  (if (not (eq cond-form t))
+      `(p-local-maybe ,cond-form (p-local-glob-dynamic ,name-form t ,rhs-form)
+         ,@body)
+      (let ((pk (gensym "PKG")) (un (gensym "UNAME"))
+            (cs (gensym "CS")) (ss (gensym "SS")) (as (gensym "AS")) (hs (gensym "HS"))
+            (sv (gensym "SAVED")) (rv (gensym "RHS")) (st (gensym "STD"))
+            (kd (gensym "KIND")))
+        `(multiple-value-bind (,pk ,un) (%p-glob-dynamic-target ,name-form)
+           (let ((,rv ,(if (eq rhs-form :none) nil rhs-form)))
+             (declare (ignorable ,rv))
+             (multiple-value-bind (,cs ,ss ,as ,hs) (%p-glob-syms-in ,pk ,un)
+               (let ((,sv (%p-glob-save ,cs ,ss ,as ,hs))
+                     (,st nil)
+                     (,kd ,(if (eq rhs-form :none)
                                :all
                                `(%p-local-glob-rhs-kind ,rv ,ss))))
                  (%p-glob-clear ,cs ,ss ,as ,hs ,kd)
@@ -42612,10 +42592,10 @@ would consume, so it dies naming the stream (rule 12)."
                                     (%pcl-cl-pkg-to-perl-name ,pk)
                                     (%pcl-invert-case ,un))))
                        `((unless (eq ,kd :none)
-                           (%p-glob-assign-slots ,pk ,un ,rv))))))
-             (unwind-protect (progn ,@body)
-               (%p-std-local-leave ,st)
-               (%p-glob-restore ,sv ,cs ,ss ,as ,hs))))))))
+                           (%p-glob-assign-slots ,pk ,un ,rv))))
+                 (unwind-protect (progn ,@body)
+                   (%p-std-local-leave ,st)
+                   (%p-glob-restore ,sv ,cs ,ss ,as ,hs)))))))))
 
 ;;; Helper functions for p-local-hash-elem macros.
 ;;; Delegating to functions keeps macro expansions compact, preventing heap
