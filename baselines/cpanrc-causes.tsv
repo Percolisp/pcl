@@ -95,7 +95,7 @@ cpanrc/CodeGen-Cpppp/t/24-detect-indent-context.t	DIFF	1	LOUD	NS:ns-regex-recurs
 
 cpanrc/CodeGen-Cpppp/t/30-render.t	DIFF	1	LOUD	NS:ns-regex-recursion -- [listed; loud] a pattern of (?(DEFINE)...) and (?&NAME)
 
-cpanrc/CodeGen-Cpppp/t/31-call-template.t	DIFF	1	LOUD	#7403 -- [new; loud] a lexical sub in a sub whose signature has a default sees $self as undef
+cpanrc/CodeGen-Cpppp/t/31-call-template.t	DIFF	1	LOUD	NS:ns-regex-recursion -- [listed; loud] a pattern of (?(DEFINE)...) and (?&NAME); its first cause #7403 fixed by s555g
 
 cpanrc/CodeGen-Cpppp/t/40-package-template.t	DIFF	2	MODULE-MISSING	#7407 -- [new; loud] $fh->tell on a plain handle: no such method in IO::Handle
 
@@ -199,13 +199,11 @@ cpanrc/Proc-Swarm/t/time.t	DIFF	1	LOUD	NS:ns-xs -- [listed; loud] IPC::Msg needs
 
 cpanrc/Proc-Topus/t/pass.t	DIFF	3	LOUD	NS:ns-posix -- [listed; loud] POSIX::setsid is one of the names the shim lacks (also #2199)
 
-cpanrc/Regexp-Stringify/t/01-basics.t	DIFF	1	LOUD	#7412 -- [new; loud] `use re qw(regexp_pattern)` imports nothing
 
 cpanrc/Surveyor-Benchmark-SchwartzianTransform-SortFilesBySize/t/glob.t	DIFF	10	LOUD	#7409 -- [new; loud] the test asks `$ref > 1`; the first reference a program numifies is 1
 
 cpanrc/Test-Fork/t/failed_fork.t	DIFF	3	LOUD	#6260 -- [open-key; loud] Test::Builder::Tester needs Test2::API's stack
 
-cpanrc/Text-ASCIITable/t/11_overloading.t	DIFF	4	SILENT	#7401 -- [new; silent] `push @$t, +($a) x 2` repeats a string, not the list
 
 cpanrc/WWW-Twilio-TwiML/t/WWW-Twilio-TwiML.t	DIFF	3	LOUD	#7004 -- [open-key; loud] `return *{$name} = $code`: the value of the glob assignment is empty, and the caller has no sub to go to
 

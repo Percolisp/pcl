@@ -11,6 +11,12 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s555g (2026-12-25, Opus agent) -- the compiler half of the fresh draws' ordinary causes; generation v2-22200
+
+- **A unary `+` before parentheses is transparent to `x`**: `+(LIST) x N` repeats the list; ONE reader, `PExpr::paren_list_node` (#7401) -> ir-spec "`x` repeats the LIST".
+- **A signature whose parameter a nested NAMED sub reads is written out as its binding statements**, so lexical sub and body resolve it by the one binding table (#7403); the binder decides which subs; a sub whose nested sub reads a loop variable stays as it was (#7541) -> ir-spec "written out as its binding statements".
+- **A feature a MODULE's import turns on is read for every bundle feature**, and one that changes the tokens (`try`, `defer`, `class`) has the unit read a second time with that fact (#7444); keyed on `feature->import(NAME)` in the module's source, never on its name -> ir-spec "A sub head under the `signatures` feature".
+- **`use re qw(NAMES)` imports re's functions; the five not implemented die at the CALL, never at the import** (#7412) -> `ns-re-functions`.
 ## s555t (2026-12-25, Opus 5.6 agent) -- the task sweep: 151 older open silent wrongs and 12 more tasks run with their OWN reproducers on the code of MAIN-READY-167 (`aa698badb`)
 
 - **Of the 151 (all `rare`): 131 LIVE as filed, 7 narrowed, 8 GONE, 2 duplicates, 3 skipped (a running batch has them: #1029 #4582 #5121).**  Ordinary: none was on the list.  So an old rare task is nearly always still true: 5 % had been fixed unseen.  The 12 named by s555p and the brief: 7 GONE, 2 narrowed, 3 live.  Per task: `docs/task-sweep-s555.tsv`, and each task's `VERIFIED s555t` note.

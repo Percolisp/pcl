@@ -2221,6 +2221,15 @@ both and prints both as `1e+15`; its pure-integer arithmetic stays exact, so
 `1000000*1000000000` still prints its digits.  Task #1369,
 `not-supported.md` §"Integers are unbounded".
 
+**`x` repeats the LIST where its left operand is parenthesised, through any
+unary `+` (normative, s555g, #7401).**  perl's unary `+` is no operator, so
+`+(1, 2) x 2` and `+ +(1, 2) x 2` are `(1, 2) x 2`: `p-list-x` in list
+context, `p-str-x` in scalar context, `qw(...)` like the parentheses.  One
+reader, `PExpr::paren_list_node`, says whether the operand is that list; any
+other operator before the parentheses (`-(1) x 2`) leaves a string.
+
+    print join ",", +(1, 2) x 2;    # 1,2,1,2 -- (p-join "," (p-list-x (vector 1 2) 2))
+
 **A STRING OPERATOR's @array / %hash operand is its COUNT (normative, s543e, task #1039).**  String context is scalar context: a raw ARRAY value (an array variable, `@$r`, a sub's tail `@a`, keys / grep / map) reaching `.`, `eq`/`ne`/`lt`/`gt`/`le`/`ge`/`cmp`, `x` (its left operand), `.=`, lc/uc/fc/lcfirst/ucfirst, length, ord, quotemeta, index/rindex or substr stands for its element count, a raw hash for its key count -- the collapse a scalar assignment and every numeric operator already apply.  The operator reads its operand AS RECEIVED (`%p-str-operand`): a reference is a BOX there and keeps printing `ARRAY(0x...)`; `to-string` itself is not changed, because the runtime also stringifies unboxed referents.  Example: `my @a = (7,8,9); print "count: " . @a, " ", length(@a), " ", (@a eq "3" ? "EQ" : "NE")` prints `count: 3 1 EQ`, and `"$r"` / `$r . ""` for `$r = \@a` still print `ARRAY(0x...)`.
 
 **A filename operand is stringified AS IT ARRIVED (normative, s520a, task #3413).**  The filename builtins (`stat` / `lstat`, `open`'s path, `unlink`, `chmod`, `chown`, `utime`, `rename`, `link`, `symlink`, `readlink`, `mkdir`, `rmdir`, `truncate`) take their path through ONE coercion, `%p-path-string` = `to-string` of the operand WITHOUT unboxing it first, so a `""` overload and a tie's FETCH run, exactly as the filetests do (#1031); a blessed SCALAR reference is a path to open, never an in-memory target.  Example: with `$p` a Path::Tiny object, `1 while unlink $p` removes the file `"$p"` names.
@@ -3871,7 +3880,24 @@ the one decision the normaliser and the state prepass's router read): the
 classic state rename then names the variable for the sub's own statements
 AND for a named sub nested in it, as perl's one pad entry — v1's signature
 path named its cell for the sub's statements only, and the nested sub read
-the package variable.  Every other signature (defaults, placeholders, the
+the package variable.
+
+**A signature with a parameter that a nested NAMED sub reads is written out
+as its binding statements (normative, s555g, #7403;
+`Parser2::_signature_capture_plan`, under every `PCL_OPT`).**  Defaults and
+placeholders included: `sub f ($s, $d = 3) { my sub t { "$s$d" } t() }` is
+lowered as `{ my ($s, $d) = @_; $d = (3) if @_ <= 1; my sub t {...} t() }`
+plus the arity check, by the generator an anonymous sub's signature uses; a
+slurpy parameter after a default is bound after it (`my @r = @_[2 .. $#_];`).  The
+parameter is then a DECLARATION like any other, and the lexical sub and the
+body resolve it by the same table (the binder) to one cell; v1's binding is
+no declaration, and the nested sub read the package variable.  Not taken,
+and lowered as before: a default that declares a variable outside a block of
+its own; one that observes `@_` before another default; a sub with a nested
+named sub that reads a variable of a compound statement's HEAD (`for my $i`,
+#7541: the promoter has no cell for it).
+
+Every other signature (defaults, placeholders, the
 empty `()`, a body using `@_`) keeps the v1 binding: `p-args-body` +
 `p-check-arity` + a `let*` of `p-copy-scalar-arg` / `p-sig-rest-array` /
 `p-sig-rest-hash`.
@@ -4055,7 +4081,13 @@ for every line after a `use feature` / `use vN` / `use experimental` pragma
 (a `Structure::Signature`); the two positions it cannot see are the pragma's
 OWN line and a module whose `import` calls `feature->import('signatures')`
 (read off its source as an import effect, `Pl::Parser::module_import_effects`,
-lexical from the `use` to the end of its enclosing block).  ONE predicate,
+lexical from the `use` to the end of its enclosing block; the same reading
+serves every feature of `%FEATURE_SINCE`, which holds every name of perl's
+feature bundles and dies on another.  A feature that changes how the text is
+TOKENIZED -- `try`, `defer`, `class` -- makes the unit be read a second time
+with that `use` line known to turn it on, s555g, #7444:
+`Parser2::_lexer_features_reread`; the module is found on the search list the
+compiler has, so not behind a `use lib` it cannot evaluate, #3201).  ONE predicate,
 `Pl::Parser::head_is_signature`, answers for every classifier.  Elsewhere a
 `Token::Prototype` head with NAMED parameters is a signature after an enabling
 pragma (#455), and in a unit that holds no enabling site at all (s553g, #6848:
@@ -9358,6 +9390,12 @@ flags, so a pragma `/x` comment is not interpolated either.  The flags are
 never a run-time state: a sub DEFINED outside the scope keeps its own.
 
     { use re '/i'; print "Q" =~ /q/ ? "ok" : "no" }   # ok -- (p-regex :pat "q" :flags "i" ...)
+
+The other words of the list are IMPORTS (s555g, #7412): a name of re.pm's
+`@EXPORT_OK` is aliased into the package at compile time,
+`(p-import-re-functions "regexp_pattern" ...)`, with re's prototype for the
+calls below it.  `is_regexp` and `regexp_pattern` are implemented; the others
+die when CALLED (not-supported's `ns-re-functions`).
 
 **The `unicode_strings` feature is a qr's default charset `u` (normative,
 s543m, #5402):** where no charset letter is written or defaulted by `use re`,

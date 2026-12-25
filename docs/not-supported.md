@@ -179,6 +179,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [A `my` in the CONDITION of a C-style `for` is one variable for all rounds (s553f, listed)](#ns-cfor-cond-my)
 * [A ternary with ELEMENT arms as a `foreach`, `map` or `grep` list is a copy (s553f, listed)](#ns-ternary-elem-alias)
 * [The VALUES of `%ENV` in a `foreach` list or `values %ENV` are copies (s553f, listed)](#ns-env-values-copy)
+* [`re::regname`, `regnames`, `regnames_count`, `regmust`, `optimization` die when called (s555g, listed)](#ns-re-functions)
 * [`defer { … }` blocks — DEFERRED](#defer----blocks--deferred--implementable-not-rejected)
 * [An unlabelled `last`/`next`/`redo` through an indirect call, a string eval, or across compilation units](#an-unlabelled-lastnextredo-through-an-indirect-call-a-string-eval-or-across-compilation-units) — INTERIM, owner #1022 half (b)
 
@@ -7334,3 +7335,15 @@ BUILTIN writes (`read`, `sysread`, `open`, `tie`) is #7100.  Found by
 a probe beside #6973; differs on the base too; rare.
 
 Example: ``my @a = ("a"); my %h = (k=>"h"); my $c = 1; $_ .= "x" for ($c ? $a[0] : $h{k}); print "$a[0]\n"; map { $_ .= "y" } ($c ? $a[0] : $h{k}); print "$a[0]\n"; my ($p,$q)=("p","q"); $_ .= "x" for ($c ? $p : $q); print "$p\n";`` -- first differing line: perl `ax`, PCL `a`.
+
+<a id="ns-re-functions"></a>
+## `re::regname`, `regnames`, `regnames_count`, `regmust`, `optimization` die when called (s555g, listed)
+
+`use re qw(NAMES)` imports every function re.pm exports (#7412).  `is_regexp`
+and `regexp_pattern` answer as perl's do.  The other five die when CALLED, in
+one line that names the function: `PCL: re::regnames is not implemented at F line N.`
+`%+` and `%-` give the named groups `regname` / `regnames` /
+`regnames_count` read; `regmust` and `optimization` report what perl's own
+regex optimizer found, which PCL's engine does not have.
+
+Example: ``use re "regname"; "ab" =~ /(?<x>a)/; print regname("x"), "\n";`` -- first differing line: perl `a`, PCL `PCL: re::regname is not implemented at x.pl line 1.`.

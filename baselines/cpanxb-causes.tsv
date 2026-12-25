@@ -47,8 +47,6 @@ cpanxb/Games-Tournament-Swiss/t/met.t	DIFF	1	DROPPED	NS:ns-source-filters -- Tes
 cpanxb/Games-Tournament-Swiss/t/orderPairings.t	DIFF	1	DROPPED	NS:ns-source-filters -- Test::Base is written on Spiffy, a source filter; origin listed; in-xs-twin no; own-code yes
 cpanxb/IO-Event/t/callbacks2.t	DIFF	2	NOT-SUPPORTED	#2610 -- any`s block prototype is installed at run time by Module::Implementation (List::SomeUtils); origin open-key; in-xs-twin yes; own-code yes
 cpanxb/IO-Event/t/getline2.t	DIFF	2	NOT-SUPPORTED	#2610 -- any`s block prototype is installed at run time by Module::Implementation (List::SomeUtils); origin open-key; in-xs-twin yes; own-code yes
-cpanxb/Logic-Expr/t/10-parser.t	DIFF	3	NOT-SUPPORTED	#7444 -- Parser::MGC turns try on through Feature::Compat::Try; origin new; in-xs-twin no; own-code yes
-cpanxb/Logic-Expr/t/20-logic.t	DIFF	3	NOT-SUPPORTED	#7444 -- Parser::MGC turns try on through Feature::Compat::Try; origin new; in-xs-twin no; own-code yes
 cpanxb/Net-AMQP-PP/t/basic.t	DIFF	1	LOUD	#7440 -- Class::Data::Inheritable calls the glob its accessor maker returns; origin new; in-xs-twin no; own-code yes
 cpanxb/Net-Amazon-Signature-V4/t/00-load.t	DIFF	2	MODULE-MISSING	NS:ns-xs -- Time::Piece (core, XS); origin listed; in-xs-twin no; own-code yes
 cpanxb/Number-Phone-JP/t/00_compile.t	DIFF	4	LOUD	#6636 -- the default import calls import on a class in the indirect-object form; origin open-key; in-xs-twin no; own-code yes

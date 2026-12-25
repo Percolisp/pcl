@@ -2,6 +2,14 @@
 
 Append new entries at the top. One section per session.
 
+## Session s555g (Opus 5.6 agent, 2026-12-25) -- the compiler half of the fresh draws' ordinary causes: #7401 #7403 #7444 #7412, generation v2-22200
+
+- **#7401** `+(LIST) x N`; **#7403** a lexical sub under a signature with a default; **#7444** `try` turned on by a module's import; **#7412** `use re qw(regexp_pattern)`.  Each with guard rows that fail on the base (repeat-01, sig-param-shadow-01, feature-pragma-01, re-pragma-flags-01).
+- **Trap, a rewrite that was too wide**: the first form of #7403 rewrote every signature sub holding a named sub, and a file with a lexical sub in a loop, right before, no longer compiled (the promoter has no cell for a loop variable).  The binder now says which subs qualify.
+- **Trap, line numbers**: PPI re-counts the tokens after an inserted one from the last number already known, so padding a removed multi-line signature counted its lines twice where the document had been indexed, and once where not.  The rewrite clears the numbers behind it.
+- **A cold cache is a TIMEOUT**: the distributions that use Test2::V0 passed 60 s twice in a new confined cache, because a killed run leaves nothing cached; one run without a limit fills it.
+- **Three passing rows of op/signatures.t were false** (`try` / `defer` / `class` "does not swallow trailing comma"): perl refuses the text, PCL accepts it for every keyword, and these three died only of the table entry #7444 adds.  Snapshot row edited (912 -> 909; 911 was blessed).
+- Filed: #7540 (ordinary, loud: a quoted comma in a signature default), #7541 (rare, loud: a lexical sub that reads a loop variable).
 ## Session s555t (Opus 5.6 agent, 2026-12-25) -- the task sweep: 163 open tasks run with their own reproducers on MAIN-READY-167; no compiler, runtime or shim change
 
 - **Done**: for each task its filed shapes under perl 5.40.3 and PCL (stdout, stderr, exit status); a dated `VERIFIED s555t` note in each task; `docs/task-sweep-s555.tsv`.  The GONE candidates of the 151 also ran under `PCL_OPT=none` and the `pcl` driver.
