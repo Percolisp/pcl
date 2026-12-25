@@ -15805,6 +15805,23 @@ per element."
        (let ((sb (%p-strbuf-of (p-box-value val))))
          (and sb (p-strbuf-buf sb)))))
 
+(defun %p-append-short (box cur add)
+  "`.=' whose result stays a plain string: BOX, not blessed, holds the simple
+   string CUR; store CUR . ADD.  box-set's plain arm with its tests answered.
+   The typed copy is the faster one up to some 60 characters, `concatenate'
+   from there on (measured: 10 / 29 ns at 0 + 2, 143 / 96 ns at 200 + 2).
+   Speed 1: this file's speed 3 open-codes `concatenate', 150 ns at 200 + 2."
+  (declare (type simple-string cur add) (optimize (speed 1)))
+  (let ((new (if (< (length cur) 64)
+                 (%p-concat-2 cur add)
+                 (concatenate 'string cur add))))
+    (setf (p-box-value box) new
+          (p-box-sv box) new
+          (p-box-sv-ok box) t
+          (p-box-nv-ok box) nil)
+    (%p-clear-match-pos box)
+    box))
+
 (defun %p-concat-assign-value (box value)
   "The NEW value `BOX .= VALUE` stores on the ordinary path: perl's `.`
    overload when an operand is blessed, else the two strings concatenated."
@@ -16070,13 +16087,13 @@ per element."
                                  (simple-string-p (p-box-value ,v)))
                             (p-box-value ,v)))))
             ;; THE SHORT APPEND, inline: two plain strings whose result stays
-            ;; below the buffer threshold are the old concatenate + box-set.
+            ;; below the buffer threshold are one typed concatenation.
             ;; A tied element's cell (a magic cell, never a plain string)
             ;; takes %p-append-box, whose box-set answers the setter's copy:
             ;; the value is the box, the lvalue (#4644, see p-setf).
             (if (and ,s (simple-string-p ,c) (null (p-box-class ,b))
                      (< (+ (length ,c) (length ,s)) +p-strbuf-min+))
-                (box-set ,b (concatenate 'string ,c ,s))
+                (%p-append-short ,b ,c ,s)
                 (let ((,c (%p-append-box ,b ,v)))
                   (if (p-box-p ,b) ,b ,c)))))))))
 
