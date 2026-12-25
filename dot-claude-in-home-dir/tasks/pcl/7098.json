@@ -2,7 +2,7 @@
    "blockedBy" : [],
    "blocks" : [],
    "created" : "2026-12-23",
-   "description" : "FILED s553t (2026-12-23, claude-opus-5-6), found by tools/closed-set/; probed perl 5.40.3 vs PCL generation v2-20900 (tree 37a241dd), and vs the unmerged s553e / s553f trees: the same there.\n\n    my $u; chop $u; my $t; $t =~ tr/a/b/; print defined $u ? 1 : 0, defined $t ? 1 : 0, \"\\n\";   # perl 00   PCL 11\n\n`chomp` and `s///` are right.  Cells: places columns chop, trans; rows nested, mysite.\n",
+   "description" : "FILED s553t (2026-12-23, claude-opus-5-6), found by tools/closed-set/; probed perl 5.40.3 vs PCL generation v2-20900 (tree 37a241dd), and vs the unmerged s553e / s553f trees: the same there.\n\n    my $u; chop $u; my $t; $t =~ tr/a/b/; print defined $u ? 1 : 0, defined $t ? 1 : 0, \"\\n\";   # perl 00   PCL 11\n\n`chomp` and `s///` are right.  Cells: places columns chop, trans; rows nested, mysite.\n\nVERIFIED s555t (2026-12-25, code aa698badb): LIVE as filed\nREPRODUCER: scratch/s555t/t7098/ (perl 5.40.3 vs PCL). FIRST DIFFERENCE: t7098/a.pl line 1: perl `00`, PCL `11`\n",
    "found_by" : "s553t (closed-set tables)",
    "frequency" : "rare",
    "frequency_reason" : "seen only when the program tests definedness after chopping or transliterating an undefined value (perl warns there)",

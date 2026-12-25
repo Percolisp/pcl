@@ -2,7 +2,7 @@
    "blockedBy" : [],
    "blocks" : [],
    "created" : "2026-12-23",
-   "description" : "FILED s553t (2026-12-23, claude-opus-5-6), found by tools/closed-set/; probed perl 5.40.3 vs PCL generation v2-20900 (tree 37a241dd), and vs the unmerged s553e / s553f trees: the same there.\n\n    my %h; chomp(@h{qw(a b)} = (\"p\\n\", \"q\\n\")); print map({ s/\\n/N/r } @h{qw(a b)}), \"\\n\";   # perl pq   PCL pNqN\n    my $m; chomp((my $k = \"k\") = \"r\\n\"); print $k =~ s/\\n/N/r, \"\\n\";                          # perl r    PCL rN\n\nCells: places column chomp_as, rows slice, myinit, substr.\n",
+   "description" : "FILED s553t (2026-12-23, claude-opus-5-6), found by tools/closed-set/; probed perl 5.40.3 vs PCL generation v2-20900 (tree 37a241dd), and vs the unmerged s553e / s553f trees: the same there.\n\n    my %h; chomp(@h{qw(a b)} = (\"p\\n\", \"q\\n\")); print map({ s/\\n/N/r } @h{qw(a b)}), \"\\n\";   # perl pq   PCL pNqN\n    my $m; chomp((my $k = \"k\") = \"r\\n\"); print $k =~ s/\\n/N/r, \"\\n\";                          # perl r    PCL rN\n\nCells: places column chomp_as, rows slice, myinit, substr.\n\nVERIFIED s555t (2026-12-25, code aa698badb): LIVE as filed\nREPRODUCER: scratch/s555t/t7097/ (perl 5.40.3 vs PCL). FIRST DIFFERENCE: t7097/a.pl line 1: perl `pq`, PCL `pNqN`\n",
    "found_by" : "s553t (closed-set tables)",
    "frequency" : "rare",
    "frequency_reason" : "the documented idioms `chomp(my $x = <F>)`, `chomp($h{k} = ...)` and `chomp(my @l = <F>)` are right; a slice as the target is not among them",

@@ -2,7 +2,7 @@
    "blockedBy" : [],
    "blocks" : [],
    "created" : "2026-12-22",
-   "description" : "FILED s553d (the CPAN-R2 census, s553, 2026-12-22; Opus 5.6 agent, worktree agent-aec3e2c4bbb381f33) from THE ONE RUN of kind 3's fresh draw (6fd36bf6 = the code of MAIN-READY-155, generation v2-20900; baselines/cpanrb-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: silent wrong (rare)\n\n    sub q1 (+%) { ref($_[0]) || 'plain' }\n    my %a = (a=>'b'); my @l = (1);\n    print q1(%a), \" \", q1(@l), \" \", q1({x=>1}), \"\\n\";     # perl: HASH ARRAY HASH    PCL: plain plain HASH\n\n`(+)` and `(+@)` the same (p/protoplus2).  FOUND IN: URI-Query-FromHash (01-basic.t).\n",
+   "description" : "FILED s553d (the CPAN-R2 census, s553, 2026-12-22; Opus 5.6 agent, worktree agent-aec3e2c4bbb381f33) from THE ONE RUN of kind 3's fresh draw (6fd36bf6 = the code of MAIN-READY-155, generation v2-20900; baselines/cpanrb-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: silent wrong (rare)\n\n    sub q1 (+%) { ref($_[0]) || 'plain' }\n    my %a = (a=>'b'); my @l = (1);\n    print q1(%a), \" \", q1(@l), \" \", q1({x=>1}), \"\\n\";     # perl: HASH ARRAY HASH    PCL: plain plain HASH\n\n`(+)` and `(+@)` the same (p/protoplus2).  FOUND IN: URI-Query-FromHash (01-basic.t).\n\nVERIFIED s555t (2026-12-25, code aa698badb): LIVE as filed\nREPRODUCER: scratch/s555t/t6975/ (perl 5.40.3 vs PCL). FIRST DIFFERENCE: t6975/a.pl line 1: perl `HASH ARRAY HASH`, PCL `plain plain HASH`\n",
    "found_by" : "census",
    "frequency" : "rare",
    "frequency_reason" : "few subs declare `+`",

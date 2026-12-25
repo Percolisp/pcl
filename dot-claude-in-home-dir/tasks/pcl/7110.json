@@ -2,7 +2,7 @@
    "blockedBy" : [],
    "blocks" : [],
    "created" : "2026-12-23",
-   "description" : "FILED s553t (2026-12-23, claude-opus-5-6), found by tools/closed-set/; probed perl 5.40.3 vs PCL generation v2-20900 (tree 37a241dd), and vs the unmerged s553e / s553f trees: the same there.\n\n    $_ = \"CORE::push\"; my $p = prototype; print defined $p ? $p : \"U\", \"\\n\";      # perl \\@@   PCL U\n\nThe cells were keyed on #260, which is closed (it was about the `_` prototype of a USER sub).  Cells: builtins b-prototype-s01, b-prototype-s02.\n",
+   "description" : "FILED s553t (2026-12-23, claude-opus-5-6), found by tools/closed-set/; probed perl 5.40.3 vs PCL generation v2-20900 (tree 37a241dd), and vs the unmerged s553e / s553f trees: the same there.\n\n    $_ = \"CORE::push\"; my $p = prototype; print defined $p ? $p : \"U\", \"\\n\";      # perl \\@@   PCL U\n\nThe cells were keyed on #260, which is closed (it was about the `_` prototype of a USER sub).  Cells: builtins b-prototype-s01, b-prototype-s02.\n\nVERIFIED s555t (2026-12-25, code aa698badb): LIVE as filed\nREPRODUCER: scratch/s555t/t7110/ (perl 5.40.3 vs PCL). FIRST DIFFERENCE: t7110/a.pl line 1: perl `\\@@`, PCL `U`\n",
    "found_by" : "s553t (closed-set tables)",
    "frequency" : "rare",
    "frequency_reason" : "prototype on the topic variable; prototype EXPR is right",

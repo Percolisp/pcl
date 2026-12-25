@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "Reproducer (perl 5.40.3 vs base 0365bb714 and the s555k tree, both PCL sides alike):\n    package A; sub None { return A::None->inst } package A::None; sub inst { \"inst of $_[0]\" }\n    package main; print A->None, \"\\n\";\nperl: inst of A::None      PCL: recursion too deep (the binding stack is exhausted)\nThe single-segment form is the same: `package B; sub Nn { Nn->x }` with a package Nn -> perl calls Nn::x.\nA forward declaration (`sub None;`) before the body makes the name known, so perl calls the sub there.\nFix place: Environment::declared_sub_at_site ('before' for the declaration that ENCLOSES the site must not count); one resolver, both spellings.\nSEEN IN: Text-Nunjucks 10-compiler, 10-lib, 10-runtime (behind the time limit #7433, visible since #7420 is fixed).\n",
+   "found_by" : "s555k (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "a resolver sub that names the class of the same qualified name; one distribution of the CPAN-D2 draw (Text-Nunjucks, lib/Text/Nunjucks/Runtime.pm)",
+   "id" : "7624",
+   "mechanism" : "bareword-resolution",
+   "mechanism_reason" : "Environment::declared_sub_at_site answers 'before' for a site INSIDE the sub's own body",
+   "status" : "pending",
+   "subject" : "LOUD: `sub None { return A::None->instance }` in package A calls ITSELF for ever -- a sub is not known yet inside its own body, so perl reads the class A::None",
+   "triage" : "in",
+   "triage_reason" : "core method-call resolution; perl decides class-vs-call when it compiles the site"
+}

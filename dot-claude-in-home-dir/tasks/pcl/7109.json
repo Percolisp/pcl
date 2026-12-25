@@ -2,7 +2,7 @@
    "blockedBy" : [],
    "blocks" : [],
    "created" : "2026-12-23",
-   "description" : "FILED s553t (2026-12-23, claude-opus-5-6), found by tools/closed-set/; probed perl 5.40.3 vs PCL generation v2-20900 (tree 37a241dd), and vs the unmerged s553e / s553f trees: the same there.\n\n    BEGIN { my $v .= \"a\"; print $v // \"U\", \"\\n\"; }                           # perl a   PCL U\n\nCells: decl-sites rows begin, init, end; columns op-read, op-ref.\n",
+   "description" : "FILED s553t (2026-12-23, claude-opus-5-6), found by tools/closed-set/; probed perl 5.40.3 vs PCL generation v2-20900 (tree 37a241dd), and vs the unmerged s553e / s553f trees: the same there.\n\n    BEGIN { my $v .= \"a\"; print $v // \"U\", \"\\n\"; }                           # perl a   PCL U\n\nCells: decl-sites rows begin, init, end; columns op-read, op-ref.\n\nVERIFIED s555t (2026-12-25, code aa698badb): LIVE as filed\nBEGIN, INIT and END alike.\nREPRODUCER: scratch/s555t/t7109/ (perl 5.40.3 vs PCL). FIRST DIFFERENCE: t7109/a.pl line 1: perl `a`, PCL `U`\n",
    "found_by" : "s553t (closed-set tables)",
    "frequency" : "rare",
    "frequency_reason" : "a compound assignment to a variable declared in the same statement, in a phase block; `my $v = EXPR` there is right",

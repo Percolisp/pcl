@@ -2,7 +2,7 @@
    "blockedBy" : [],
    "blocks" : [],
    "created" : "2026-12-23",
-   "description" : "FILED s553g (2026-12-23, claude-opus-5-6), beside #860; probed perl 5.40.3 vs PCL; f894abd3 is the same for a named element.\n\n    sub ch { chomp $_[0] } my %h; ch($h{zz}); print exists $h{zz} ? \"made\" : \"none\";     # perl none, PCL made\n\nBeside it, not vivifying but silent: `$c->($a->[-4])` / `$c->($a[-4])` on a one-element array with a writing callee: perl dies `Modification of non-creatable array value attempted, subscript -4`, PCL writes nowhere (#1306 is the listed half for a named one).\n",
+   "description" : "FILED s553g (2026-12-23, claude-opus-5-6), beside #860; probed perl 5.40.3 vs PCL; f894abd3 is the same for a named element.\n\n    sub ch { chomp $_[0] } my %h; ch($h{zz}); print exists $h{zz} ? \"made\" : \"none\";     # perl none, PCL made\n\nBeside it, not vivifying but silent: `$c->($a->[-4])` / `$c->($a[-4])` on a one-element array with a writing callee: perl dies `Modification of non-creatable array value attempted, subscript -4`, PCL writes nowhere (#1306 is the listed half for a named one).\n\nVERIFIED s555t (2026-12-25, code aa698badb): LIVE as filed\nREPRODUCER: scratch/s555t/t7172/ (perl 5.40.3 vs PCL). FIRST DIFFERENCE: t7172/a.pl line 1: perl `none`, PCL `made`\n",
    "found_by" : "s553g (neighbour probe)",
    "frequency" : "rare",
    "frequency_reason" : "chomp of an element that does not exist, through @_",

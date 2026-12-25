@@ -2,7 +2,7 @@
    "blockedBy" : [],
    "blocks" : [],
    "created" : "2026-12-22",
-   "description" : "FILED s553f (a probe beside #6994; the same on the base 59b14244).\n\n    my %h=(K=>1); print \"$_->{K}\\n\" for { %h };             # perl \"1\"      PCL two empty lines\n    print \"$_->{K}\\n\" for { %h }, { Z => 1, %h };           # perl 1 1      PCL four lines\n\nEmission: `(p-foreach ($_ %h) ...)` -- the braces are dropped.  `for { K => 1 }, ...` and `for ({ %h }, ...)` are right.  At a TERM position after the modifier `for` a `{` can only be an anonymous hash.\n",
+   "description" : "FILED s553f (a probe beside #6994; the same on the base 59b14244).\n\n    my %h=(K=>1); print \"$_->{K}\\n\" for { %h };             # perl \"1\"      PCL two empty lines\n    print \"$_->{K}\\n\" for { %h }, { Z => 1, %h };           # perl 1 1      PCL four lines\n\nEmission: `(p-foreach ($_ %h) ...)` -- the braces are dropped.  `for { K => 1 }, ...` and `for ({ %h }, ...)` are right.  At a TERM position after the modifier `for` a `{` can only be an anonymous hash.\n\nVERIFIED s555t (2026-12-25, code aa698badb): LIVE as filed\nREPRODUCER: scratch/s555t/t7030/ (perl 5.40.3 vs PCL). FIRST DIFFERENCE: t7030/a.pl line 1: perl `1`, PCL ``\n",
    "found_by" : "s553f (neighbour probe beside #6994)",
    "frequency" : "rare",
    "frequency_reason" : "a modifier foreach over an unparenthesized anonymous hash of a hash; the parenthesized list is right",
