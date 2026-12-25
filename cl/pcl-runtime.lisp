@@ -7851,10 +7851,12 @@
 ;;; evaluated one by one, so `map { s/^ // } $h{k};' or `undef @h{LIST};' at
 ;;; file level took the unrewritten call when the program ran from text and the
 ;;; rewritten one when it ran from its fasl -- `pcl' answered differently on
-;;; the first run and the second.  A MACRO is expanded by both, so a name whose
+;;; the first run and the second, and a string eval, `do FILE' and `pcl -e'
+;;; were wrong on every run.  A MACRO is expanded by both, so a name whose
 ;;; rewrite changes the ANSWER is one: it asks its compiler macro and calls the
 ;;; function.  Four names: p-undef p-grep p-map p-refgen-list.  A compiler
-;;; macro that only saves time (p-length, p-join, ...) needs none.
+;;; macro that only saves time (p-length, p-join, ...) needs none; the list, one
+;;; reason each, is Pl/t/compiler-macro-class-01.t, which fails on a new name.
 (defmacro %p-define-rewritten-call (name args function doc)
   "Make NAME, called with ARGS, a macro that calls FUNCTION with the form
    NAME's compiler macro answers (another head: that form itself).  NAME has no
