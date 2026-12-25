@@ -1333,3 +1333,23 @@ second half: at ROUND-READY.
   `%p-grep-items`, and its names must pass s555ac's compiler-macro guard.
 - s555z on -179 / -181: CPAN-R 110 (the #7740 row out again on -181), CPAN-R2 95 of 127, CPAN-R3 98 of 128 (last
   94; 2 NEW re-run alone); CPAN-D2 and CPAN-X running, CPAN-X2 last.
+
+## 21:16: MAIN-READY-182 = s555o's first four commits, code `585025a30` (v2-24310): gate 384 / 13,564 PASS, Rosetta 627 NEW 0, everyday 116 twice
+
+- Closed (no rows keyed; the three cause files carry only the comment lines of the edit): #7442 #6625 #6636 #7870
+  #7871.  Triage: 8 ordinary silent wrongs (six fixed in waiting trees, see the memory line) + 206 rare.
+- **s555o's FIFTH commit (#8056, `6ddd5802d` on its branch): NOT merged** -- a name-resolution change no sweep had
+  seen; its sweep + gate-set scan (base `585025a30`) are running; then `FIFTH READY`, a small follow-up merge.
+  Its worktree `agent-a38f0e693f5c57120` stays until then.
+- **s555ab member 2 is TRAIN-READY: `da40980ac`** (branch `s555ab-m2`, v2-24330; #8212 a slice assignment
+  evaluates its container once, `$$r++` old value, #1542): NEXT, gate 183.  Its worktree STAYS after the merge
+  (the timing table for the quiet window: `heavy.sh s555ab-bench bench $S/out/bench.log $S/bench.pl`,
+  $S = its `scratch/s555ab`; ~4 min; times three trees inside the worktree).
+- An exclusive ticket (s555ab's timing) blocked the queue 20:44-21:08; it withdrew it itself.  QUIET-WINDOW LIST
+  for the session end: the soak (s553q), s555y's `version` timing (`~/pcl-agent-scratch/s555/version-timing/
+  benchrun4.pl`), s555ab's table.
+- s555m: all bars green, emission identical, one short leg on the tree over s555o (`ca243ee33`), then TRAIN-READY
+  (no generation).  s555j 3-4: bars green on `d1d914d30`, rebased over s555o, a short check queued.
+- s555aa: lib::relative + Dir::Self equal perl (2 rows out), 9 of the 14 UTF2 files equal perl on the scratch merge
+  with s555p (015 017 018 019 021 022 _utf8htm, 109_jperlre, 196_sadahiro, 318_foldcase); 9 TIMEOUTs to re-run at
+  900 s; WHOEVER MERGES SECOND of s555p / s555aa removes those nine rows.
