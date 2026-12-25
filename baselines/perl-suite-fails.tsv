@@ -4152,9 +4152,6 @@ op/infnan.t	255	ok	not ok	pack P -Inf	NS:`pack`/`unpack` -- pointer types (`p`/`
 op/infnan.t	252	ok	not ok	pack p +Inf	NS:`pack`/`unpack` -- pointer types (`p`/`P`) and 80-bit long double (`D`)
 op/infnan.t	463	ok	not ok	pack p +NaN	NS:`pack`/`unpack` -- pointer types (`p`/`P`) and 80-bit long double (`D`)
 op/infnan.t	254	ok	not ok	pack p -Inf	NS:`pack`/`unpack` -- pointer types (`p`/`P`) and 80-bit long double (`D`)
-op/kill0.t	5	ok	not ok	dies killing alphabetic pid	NS:Error compatibility for invalid Perl input -- `kill 0, undef` / `kill 0, ""` / `kill 0, "abc"` are fatal in perl ("Argument isn't numeric in kill" promoted to a die); PCL kills nothing and returns
-op/kill0.t	4	ok	not ok	dies killing empty string pid	NS:Error compatibility for invalid Perl input -- `kill 0, undef` / `kill 0, ""` / `kill 0, "abc"` are fatal in perl ("Argument isn't numeric in kill" promoted to a die); PCL kills nothing and returns
-op/kill0.t	3	ok	not ok	dies killing undef pid	NS:Error compatibility for invalid Perl input -- `kill 0, undef` / `kill 0, ""` / `kill 0, "abc"` are fatal in perl ("Argument isn't numeric in kill" promoted to a die); PCL kills nothing and returns
 op/kvaslice.t	10	ok	not ok	[at t/op/kvaslice.t line 50]	NS:Warnings-gated diagnostics are absent (#221) -- "%a[...] in scalar context better written as $a[...]"
 op/kvaslice.t	12	ok	not ok	[at t/op/kvaslice.t line 55]	NS:Warnings-gated diagnostics are absent (#221) -- "%a[...] in scalar context better written as $a[...]"
 op/kvaslice.t	13	ok	not ok	[at t/op/kvaslice.t line 56]	NS:Warnings-gated diagnostics are absent (#221) -- "%a[...] in scalar context better written as $a[...]"
@@ -4881,8 +4878,7 @@ op/sprintf2.t	1524	ok	not ok	subnormal 3e-324 %.4a 0x1.0000p-1074 got 0x1.0000p-
 op/sprintf2.t	1514	ok	not ok	subnormal 3e-324 %a 0x1p-1074 got 0x1p-1074	#1963 -- measured s473t6d: a subnormal literal reads as ZERO (`0x0p+0`); the row is a perl-side TODO but PCL still diverges
 op/sprintf2.t	1516	ok	not ok	subnormal 7e-321 %a 0x1.624p-1064 got 0x1.624p-1064	#1963 -- measured s473t6d: `%a` of a SUBNORMAL truncates the mantissa
 op/sprintf2.t	1517	ok	not ok	subnormal 7e-322 %a 0x1.1cp-1067 got 0x1.1cp-1067	#1963 -- measured s473t6d: `%a` of a SUBNORMAL truncates the mantissa
-op/srand.t	10	ok	not ok	got a warning	NS:Warnings-gated diagnostics are absent (#221) -- `srand(0)` warns "Setting srand() seed to 0"; the other row wants srand's return
-op/srand.t	6	ok	not ok	true return value for srand(0)	NS:Warnings-gated diagnostics are absent (#221) -- `srand(0)` warns "Setting srand() seed to 0"; the other row wants srand's return
+op/srand.t	10	ok	not ok	got a warning	NS:Warnings-gated diagnostics are absent (#221) -- `srand(0)` warns "Setting srand() seed to 0"
 op/sselect.t	10	ok	not ok	select "a"    $blank $blank 0	#1934 -- 4-argument `select` with a non-bit-vector string argument ("a") must still be accepted and treated as bits
 op/sselect.t	11	ok	not ok	select $blank "a"    $blank 0	#1934 -- 4-argument `select` with a non-bit-vector string argument ("a") must still be accepted and treated as bits
 op/sselect.t	12	ok	not ok	select $blank $blank "a"    0	#1934 -- 4-argument `select` with a non-bit-vector string argument ("a") must still be accepted and treated as bits
