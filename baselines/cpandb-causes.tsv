@@ -8,7 +8,7 @@
 # No text of a distribution enters this file: names, verdicts, line numbers and causes in our own words.
 # Taken from THE ONE RUN (s555d, 2026-12-24, 707b3f7e8 = the code of MAIN-READY-166, v2-21900): 131 files differ, 130 rows here.
 # No row: Text-Nunjucks 10-nodes, a TIMEOUT in the run and identical to perl alone.  The tag [origin; class] opens each note: open-key / fixed-key / listed / new / harness.
-# s555l (2026-12-25), one-file runs, confined, cold and warm: Syccess equals perl (File::Spec::Unix, #7424), 8 rows LEFT by edit; IO-Socket-Timeout io_unix.t passes IO::Socket::UNIX->new (#7427) and stops at #7434, re-keyed.
+# s555l (2026-12-25), one-file runs, confined, on MAIN-READY-167: Syccess equals perl (File::Spec::Unix, #7424), 8 rows LEFT by edit; IO-Socket-Timeout io_unix.t (#7427, then #7434) and timeout_setsockopt.t (#7434, the names s554f added) equal perl, 2 rows LEFT.
 # area/Name/t/file	verdict	first-diff-line	class	cause (docs/failure-cause-classes.md "The grammar")
 cpandb/Archive-Any-Lite/t/40_symlinks.t	DIFF	4	LOUD	NS:ns-begin-installed-parse -- [listed; loud] constants imported through a tag that BEGIN code builds are read as calls (the detector announces it); an unbound Lisp variable, untidy
 cpandb/Beam-Emitter/t/leak.t	DIFF	1	NOTICE	NS:ns-xs -- [listed; silent] Test::LeakTrace is XS, so the file skips itself where perl runs it
@@ -64,9 +64,7 @@ cpandb/HTTP-Headers-Fancy/t/encode.t	DIFF	3	LOUD	#7422 -- [new; loud] is_deeply 
 cpandb/HTTP-Headers-Fancy/t/encode_hash.t	DIFF	2	LOUD	#7422 -- [new; loud] is_deeply without parentheses and a brace group that starts with a call: the hash is flattened
 cpandb/HTTP-Headers-Fancy/t/split.t	DIFF	5	LOUD	#7422 -- [new; loud] is_deeply without parentheses and a brace group that starts with a call: the hash is flattened
 cpandb/HTTP-Headers-Fancy/t/split_field_hash.t	DIFF	2	LOUD	#7422 -- [new; loud] is_deeply without parentheses and a brace group that starts with a call: the hash is flattened
-cpandb/IO-Socket-Timeout/t/io_unix.t	DIFF	2	LOUD	#7434 -- [new; loud] core Socket has no SO_RCVTIMEO (behind #7427, fixed s555l)
 cpandb/IO-Socket-Timeout/t/timeout.t	DIFF	9	LOUD	NS:ns-perlio-layers -- [listed; silent] a :via layer
-cpandb/IO-Socket-Timeout/t/timeout_setsockopt.t	DIFF	2	LOUD	#7434 -- [new; loud] core Socket has no SO_RCVTIMEO
 cpandb/JSON-Streaming-Reader/t/00-use.t	DIFF	2	LOUD	#7428 -- [new; loud] IO::Scalar does not load: `PRELOAD IO::WrapTie::Master qw(...)` calls the class name as a sub
 cpandb/JSON-Streaming-Reader/t/01-basics.t	DIFF	2	LOUD	#7428 -- [new; loud] IO::Scalar does not load: `PRELOAD IO::WrapTie::Master qw(...)` calls the class name as a sub
 cpandb/JSON-Streaming-Reader/t/02-errors.t	DIFF	2	LOUD	#7428 -- [new; loud] IO::Scalar does not load: `PRELOAD IO::WrapTie::Master qw(...)` calls the class name as a sub
