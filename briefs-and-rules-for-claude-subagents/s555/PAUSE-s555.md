@@ -756,3 +756,20 @@ second half: at ROUND-READY.
 - s555b: all members committed (`5a2f4fb84`, seven commits), NOTHING verified by a leg yet; #7930-#7933 filed.
   `kill 0, undef` read undef as pid 0 on the base (the caller's own group).
 - CI green on the -176 push.
+
+## 12:22: s553q's bench part is DONE; THE SOAK WAITS FOR MY WORD (after s555w's merge); s555y's 13 cells
+
+- s555s's cost rows, quiet (perl / -175 / -176, median): the foreach + method loop 10.4 / 25.2 / 31.8 ms = 1.26x
+  (+65 ns an element); the closure alias 1.4 / 0.5 / 0.6 ms (1.0x - 1.4x; the 1.8x not reproduced).  REFERENCE's
+  cost flag rewritten with them.
+- regexg's -167 step = s554f's region round every regex scan (about 6 ns a match; wrapper removed: 8.5 % faster);
+  arrhash (+39 %) and localvar (+13 %) = code placement, no batch's cost.  Member 4: `$fh->fileno` 135 -> 521 ns,
+  `$fh->print` 252 -> 694 ns (2.8x; = s555f's cost, largely taken back by s555w's ancestor list: 530 -> 168);
+  catfile 2.3 -> 3.6 us; THE REGEX MEMO FALLS OFF AT 8,192 patterns (0.10 -> 1.02 s): task asked for.
+- **THE SOAK (about 70 minutes exclusive) IS HELD:** it runs on the tip that holds s555w, at my word, when the
+  queue is empty.  s553q sends its bench part as a first final message now.
+- s555y member 1: 12 of the 13 still-wrong cells are LOST STORES (6 in the verdict: fixes written through
+  `written_by`; 6 in the lowering after a right verdict: open; 1 a die, also on base).  All 13 stay in the
+  guard.  #7303's third way: a glob-replaceable name counts as writing; a computed glob name voids the fact for
+  the file -- both built, the count of moved subs over 956 files decides.  Members 3 (ruling a) and 4 (#7651)
+  done up to their bars.
