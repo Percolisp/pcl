@@ -406,3 +406,17 @@ second half: at ROUND-READY.
 - AT ROUND-READY: numbers to CLAUDE.md / STATUS, its `--done` lines, CLEAR the five s555 graces in
   `baselines/review-calendar.tsv` (they end with s555 anyway).  NOT in the round's tree: s555r, s555m.
 - STILL RUNNING: s555r (final instruments), s555m (second launch, 06:10; on its first member).
+
+## 06:36: s555m HUNG AGAIN -- THE REAL CAUSE; resumed in place 06:38
+
+- The relaunch's transcript stopped at 06:10:49, forty seconds into its first probe.  Its last record (and the
+  first agent's last record at 02:09:56) is a Bash tool call that NEVER RAN: no result record, the directory its
+  first word creates does not exist, no process in the worktree.  Both commands were long shell heredocs of Perl
+  text full of the batch's own subject (three-dollar dereferences, `$#` of one, the braced form).
+- So the 06:09 diagnosis above (the 445 KB read) WAS WRONG.  The harness progress line ("Writing ... test cases")
+  is the agent's last intention, not a sign of life.
+- Done: `TaskStop`, then a message to the same agent -- it RESUMED from its transcript (its reading kept).  Rule
+  given to it: such Perl text never goes into a Bash command; probe programs and edit scripts by the Write tool,
+  Bash only runs files by path.  Worktree `agent-a85f2fff080f15a11`, on -172, to rebase onto -173.
+- The memory note `feedback_check_silent_agent_liveness` is rewritten with the real cause and the check.
+- CHECK IT AGAIN at 06:50 and then with every other agent at each report.
