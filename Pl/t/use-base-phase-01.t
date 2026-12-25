@@ -38,7 +38,7 @@ my $pcl_bin      = "$project_root/pcl";
 plan skip_all => "pcl not found"  unless -x $pcl_bin;
 plan skip_all => "sbcl not found" unless `which sbcl 2>/dev/null`;
 
-plan tests => 18;
+plan tests => 19;
 
 my $dir = tempdir(CLEANUP => 1);
 my $n = 0;
@@ -262,4 +262,41 @@ PL
     }
     $code .= 'BEGIN { eval "sub tw (\$\$) { join q(-), \@_ }" } my @a = (1, 2, 3); print tw(@a, 5), "\n";' . "\n";
     both_agree($code, '#7818 a literal name in six spellings x its readers');
+}
+
+# #7442 #6625: an argument list that is not all literals is EVALUATED at the
+# `use`, by the general `use MODULE LIST' road: a variable a BEGIN set, a
+# constant, a slice, a call, an interpolated name.  @ISA stayed empty, or held
+# the constant's NAME.  The parent is a FILE here, so its load is seen too.
+{
+    make_path("$dir/ub/Ub");
+    for my $m (qw(ParA ParB)) {
+        open(my $h, '>', "$dir/ub/Ub/$m.pm") or die $!;
+        print $h "package Ub::$m; sub hi { \"$m(\$_[0])\" } 1;\n";
+        close $h;
+    }
+    my %arg = (
+        var => '$main::p', dq => '"$main::p"', paren => '($main::p)', arr => '@main::l', lex => '$lex',
+        part => '"Ub::${main::n}"', elem => '$main::h{k}', call => 'main::pick()', mixed => 'qw(Ub::ParB), $main::p',
+        const => 'main::CONE', clist => 'main::CLIST', slice => '(main::CLIST)[0]', lslice => '(qw(Ub::ParA Ub::ParB))[1]',
+        nest => '(("Ub::ParA"), (("Ub::ParB")))', map => '(map { "Ub::$_" } qw(ParA ParB))', cat => '"Ub::" . "ParB"',
+    );
+    my $code = "use lib '$dir/ub';\n" . <<'PL';
+BEGIN { $main::p = 'Ub::ParA'; $main::n = 'ParB'; @main::l = ('Ub::ParA', 'Ub::ParB'); %main::h = (k => 'Ub::ParB') }
+my $lex; BEGIN { $lex = 'Ub::ParB' }
+sub pick { 'Ub::ParA' }
+use constant CONE => 'Ub::ParA'; use constant CLIST => ('Ub::ParB', 'Ub::ParA');
+sub show { my ($p) = @_; no strict 'refs'; print "$p [@{\"${p}::ISA\"}] ", eval { $p->hi } // "DIED", "\n" }
+PL
+    for my $k (sort keys %arg) {
+        $code .= "{ package B$k; use base $arg{$k}; main::show('B$k') }\n"
+               . "{ package P$k; use parent $arg{$k}; main::show('P$k') }\n"
+               . "{ package N$k; BEGIN { require Ub::ParA; require Ub::ParB } use parent -norequire, $arg{$k}; main::show('N$k') }\n";
+    }
+    $code .= <<'PL';
+{ package Own; use constant PARENT => 'Ub::ParB'; use base PARENT; main::show('Own') }
+eval q{ package Ev; use constant PARENT => 'Ub::ParA'; use base PARENT; main::show('Ev'); 1 } or print "Ev $@";
+print eval q{ package No; BEGIN { $main::q = 'No::Such' } use parent $main::q; 1 } ? "ok\n" : "no parent: " . ($@ =~ /^(Can't locate \S+)/)[0] . "\n";
+PL
+    both_agree($code, '#7442 #6625 `use base` / `use parent` with a computed argument list');
 }

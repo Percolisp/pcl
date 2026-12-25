@@ -3803,6 +3803,10 @@ sub _classify_isa_parents {
 
 # Process 'use base' / 'use parent' - equivalent to push @ISA, ...
 # Also sets up CLOS inheritance for MRO.
+# Returns 0 when the argument list is COMPUTED (#7442, #6625): the parents are
+# then not known here, and the caller's general `use MODULE LIST` road is what
+# perl does -- the module's own import, in BEGIN, on the EVALUATED list
+# (ir-spec 7.3).
 sub _process_use_base {
   my ($self, $stmt, $perl_code, $module) = @_;
 
@@ -3812,7 +3816,8 @@ sub _process_use_base {
   # spellings agree (#1179): the qw() spelling used to reach @parents with the
   # flag still in it (`@ISA = (-norequire, Foo)`, and `->isa("-norequire")`
   # true), because only the two comma spellings had a flag test.
-  my @parents = $self->_flatten_use_base_args($stmt, $module);
+  my $literal = _literal_import_list($self->_use_import_arg_tokens($stmt)) // return 0;
+  my @parents = @$literal;
 
   # parent.pm's own rule, verbatim:
   #     if ( @_ and $_[0] eq '-norequire' ) { shift @_ }
@@ -3826,7 +3831,7 @@ sub _process_use_base {
   }
 
   @parents = grep { /\S/ } @parents;
-  return unless @parents;
+  return 1 unless @parents;
 
   my $pkg = $self->environment->current_package;
 
@@ -3909,44 +3914,45 @@ sub _process_use_base {
     $self->_emit(")");
     $self->_emit("");
   });
+  return 1;
 }
 
-# The import list of `use base`/`use parent`, FLATTENED in source order — the
-# list perl builds and hands to the module's `import`.  One reading for every
-# spelling (#1179): a leading `-norequire` arrives here as an ordinary element
-# whether it was written as a bareword (`use parent -norequire, 'Foo'`, which
-# PPI tokenizes as a single Word), as `- norequire` (Operator + Word), or
-# inside the qw() list (`use parent qw( -norequire Foo )`).  The FLAG rule then
-# lives in exactly one place, in _process_use_base, where parent.pm has it.
-sub _flatten_use_base_args {
-  my ($self, $stmt, $module) = @_;
-
-  my @args = grep { ref($_) ne 'PPI::Token::Structure' } $stmt->schildren;
-  # drop the leading `use`/`no` keyword and the module name
-  shift @args if @args && ref($args[0]) eq 'PPI::Token::Word'
-                       && $args[0]->content =~ /^(?:use|no)$/;
-  shift @args if @args && ref($args[0]) eq 'PPI::Token::Word'
-                       && $args[0]->content eq $module;
-
-  my @names;
-  my $minus = 0;
-  for my $arg (@args) {
-    my $ref = ref($arg);
-    if ($ref eq 'PPI::Token::Operator') {
-      # `use parent - norequire, ...`: PPI splits the flag when a space follows
-      # the minus.  perl reads `-bareword` as the string "-bareword".
-      $minus = ($arg->content eq '-') ? 1 : 0;
-      next;
+# The import list of a `use` line when every argument is a LITERAL, flattened
+# in source order -- the list perl builds and hands to the module's `import` --
+# or undef when one argument is computed (a variable, a call, a constant, a
+# slice, an operator).  An element is a text the compiler can read
+# (TokenUtils::literal_value), a `-word`, or a parenthesised list of these.
+# One reading for every spelling (#1179): a leading `-norequire` is an
+# ordinary element whether PPI made it one Word, Operator + Word (`- norequire`)
+# or a word of a qw().  A bareword WITHOUT the minus is computed: it is a call
+# when it names a sub or a constant (`use base PARENT`, #6625), and only the
+# expression compiler answers that.
+sub _literal_import_list {
+  my (@run) = @_;
+  my @out;
+  for my $slot (Pl::PExpr::TokenUtils::operand_slots(@run)) {
+    my @t = @$slot;
+    my $minus = @t == 2 && $t[0]->isa('PPI::Token::Operator') && $t[0]->content eq '-';
+    shift @t if $minus;
+    return undef if @t != 1;
+    my $t = $t[0];
+    if ($t->isa('PPI::Token::Word')) {
+      my $w = ($minus ? '-' : '') . $t->content;
+      return undef if $w !~ /\A-[^\W\d]\w*\z/;
+      push @out, $w;
     }
-    if ($ref eq 'PPI::Token::Word') {
-      push @names, ($minus ? '-' : '') . $arg->content;
-      $minus = 0;
-      next;
+    elsif ($minus) { return undef }
+    elsif ($t->isa('PPI::Structure::List')) {
+      my @in = map { $_->isa('PPI::Statement') ? $_->schildren : $_ } $t->schildren;
+      my $l = _literal_import_list(@in) // return undef;
+      push @out, @$l;
     }
-    $minus = 0;
-    push @names, $self->_extract_parent_classes([$arg]);
+    elsif (Pl::PExpr::TokenUtils::is_literal_text($t)) {
+      push @out, Pl::PExpr::TokenUtils::literal_value($t);
+    }
+    else { return undef }
   }
-  return @names;
+  return \@out;
 }
 
 # Extract parent class names from an @ISA initializer expression
@@ -9059,10 +9065,10 @@ sub _process_include_statement {
     return;
   }
 
-  # Handle 'use base' / 'use parent' - set up @ISA inheritance
+  # Handle 'use base' / 'use parent' - set up @ISA inheritance.  A COMPUTED
+  # list goes on to the general `use` below, as a computed `use constant` does.
   if ($module eq 'base' || $module eq 'parent') {
-    $self->_process_use_base($stmt, $perl_code, $module);
-    return;
+    return if $self->_process_use_base($stmt, $perl_code, $module);
   }
 
   # Handle pragmas - emit as comment (no CL equivalent)

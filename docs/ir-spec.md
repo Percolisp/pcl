@@ -6454,6 +6454,18 @@ var ⇒ plain lexical binding, no localization at all).
   ```perl
   my $p = Blurb->new;  package Blurb; use base 'Pod::Simple::Methody';   # Blurb->new resolves through @ISA
   ```
+
+  That lowering needs every argument to be a LITERAL (a readable string, a
+  `qw`, `-word`, a paren list of these).  **A COMPUTED list** (normative,
+  s555o, #7442 #6625) -- a variable, a constant, a call, a slice, a bareword --
+  takes the general `use MODULE LIST` road, as a computed `use constant` does:
+  `(p-eval-always (p-use "base" :import-args LIST))` runs perl's own
+  `base.pm` / `parent.pm` import on the list evaluated at the `use`, with its
+  failures (a parent that cannot be loaded dies there).
+
+  ```perl
+  use constant OS => grep { eval "require $_" } @classes;  use base (OS)[0];   # @ISA = the first that loads
+  ```
 - `SUPER::name` dispatches starting *after* the current sub's home
   package in the linearization, and **finishes the lookup exactly like an
   ordinary method call** (s446m, #533): UNIVERSAL and UNIVERSAL's own
