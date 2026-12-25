@@ -3902,26 +3902,15 @@ sub _signature_param_canons {
   return @canon;
 }
 
-# THE top-level split of a signature's TEXT into its comma-separated PARTS,
-# in order — the one copy every textual signature reader here shares.  Only
-# depth-0 commas separate: a default may carry commas of its own
-# (`sub f ($x = g(1,2), $y)` is TWO parts).  The `(…)` wrapper is stripped.
+# The parts of a signature's TEXT, its `(…)` wrapper stripped: the one split is
+# Pl::Parser::signature_parts (a default may carry commas of its own, in a call
+# or in a quote: `sub f ($x = g(1,2), $y = ', ')` is TWO parts).
 sub _signature_parts {
   my ($text) = @_;
   return () unless defined $text;
   (my $inner = $text) =~ s/^\s*\(\s*//;
   $inner =~ s/\s*\)\s*$//;
-  my @parts;
-  my $cur   = q{};
-  my $depth = 0;
-  for my $ch (split //, $inner) {
-    if    ($ch =~ /[\(\[\{]/) { $depth++ }
-    elsif ($ch =~ /[\)\]\}]/) { $depth-- }
-    if ($ch eq ',' && $depth == 0) { push @parts, $cur; $cur = ''; next }
-    $cur .= $ch;
-  }
-  push @parts, $cur;
-  return @parts;
+  return Pl::Parser::signature_parts($inner);
 }
 
 # Each part as [ parameter canon | undef, DEFAULT expression text | undef ].

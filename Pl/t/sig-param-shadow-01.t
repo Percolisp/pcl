@@ -47,7 +47,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 40;
+plan tests => 42;
 
 sub write_pl {
     my ($code) = @_;
@@ -488,4 +488,42 @@ both_agree(<<'PL', '... and a nested sub that reads a loop variable is left as i
 use v5.26; use feature qw(signatures); no warnings;
 sub f ($s, $d = 3) { my $r = ''; for my $i (1, 2) { my sub t { "$s$d$i" } $r .= t() . ',' } $r }
 print f(7), "\n";
+PL
+
+# ── WHERE A DEFAULT ENDS (#7540): the comma that ends it is a comma OPERATOR,
+# never one inside a quote, a `q(...)` or a pattern, and a bracket inside a
+# quote opens nothing (Pl::Parser::signature_parts, the one split).  On the
+# base d77a1f3d6 both programs die when the first sub runs ("quote-like
+# literal: ' is not implemented").
+both_agree(<<'PL', '#7540: a default that quotes a comma or a bracket ends where perl ends it');
+use v5.36; no warnings;
+sub j    ($list, $sep = ', ')         { join $sep, @$list }
+sub open_($s, $o = '(', $c = ")", $t = 9) { "$o$s$c$t" }
+sub esc  ($s, $q = 'a\',b', $t = 9)  { "$q$t" }
+sub qs   ($s, $q = q(a,b), $r = qq{$s,"b"}, $t = 9) { "$q$r$t" }
+sub re   ($s, $r = qr/a,b/, $t = 9)   { ('a,b' =~ $r ? 'm' : 'n') . $t }
+sub dor  ($x, $y = $x // ',', $z //= ',;') { "$y$z" }
+sub tern ($x, $y = $x ? ',' : ')', @r) { "$y@r" }
+sub nest ($s, $h = { a => ',', b => [1, 2] }, $f = sub { ",$_[0]", 2 }) { "$h->{a}@{$h->{b}}" . join '|', $f->(5) }
+sub cap  ($s, $d = "$s, ", $e = $d)   { my sub t { "$s$d$e" } t() }
+sub Kl::m ($self, $s = '),(', %o)     { "$s$o{k}" }
+my $an = sub ($l, $sep = ',', $t = 9) { join($sep, @$l) . $t };
+my sub ls ($x, $sep = ', ')           { "$x$sep$x" }
+say for j([1, 2]), j([1, 2], '-'), open_(1), esc(1), qs(1), re(1), dor(undef), tern(0, 1), nest(1),
+        cap(1), Kl->m, Kl->m('a,', k => 3), $an->([1, 2]), ls(4);
+say eval q{use feature 'signatures'; my $f = sub ($x, $s = ', ') { "$x$s$x" }; $f->(1)};
+PL
+both_agree(<<'PL', '... over several lines, beside comments and placeholders, behind a list operator');
+use v5.36; no warnings;
+sub ml ($x,        # one, two
+        $sep = ', ',   # a ) comma, too
+        $y = [1,
+              2],
+        $z = 'p,
+q') { my sub t { "$x$sep@$y$z" } t() }
+sub ph ($x, $ , $sep = '  ,  ', $=, @) { "$x$sep$x" }
+sub g0 { "g(@_)" }
+sub lo ($s, $d = g0 1, ',')            { $d }
+{ my $o = 'k'; sub out ($x, $sep = "$o, ", $p = '$o,', $o = $sep) { "$x$sep$p$o" } }
+say for ml(1), ph(1, 2), lo(1), out(1);
 PL

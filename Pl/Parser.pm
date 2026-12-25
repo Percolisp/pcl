@@ -12740,9 +12740,9 @@ sub _normalize_signature_text {
   my $out = '';
   for my $tok ($doc->tokens) {
     next if $tok->isa('PPI::Token::Comment');
-    $out .= $tok->isa('PPI::Token::Whitespace') ? ' ' : $tok->content;
+    if (!$tok->isa('PPI::Token::Whitespace')) { $out .= $tok->content }
+    elsif ($out !~ / \z/)                     { $out .= ' ' }
   }
-  $out =~ s/ {2,}/ /g;
   $out =~ s/(^|,)\s*([\$\@\%])\s+(?=\w)/$1$2/g;
   return $out;
 }
@@ -12793,7 +12793,8 @@ sub _signature_param_specs {
   my @specs;
   my $anon_counter = 0;
 
-  my @segs = $self->_split_signature_params($sig_str);
+  my @segs = signature_parts($sig_str);
+  pop @segs if @segs && $segs[-1] eq '';
   # Merge trailing segments into a default that ends in a parenless
   # list-op call (see _sig_default_swallows).
   for my $i (0 .. $#segs - 1) {
@@ -12812,7 +12813,7 @@ sub _signature_param_specs {
     my ($name, $default_expr);
     my $default_op = '=';   # '=' | '//=' | '||=' — when the default applies
 
-    if ($param_str =~ m{^([\$\@\%]\w+)\s*(//=|\|\|=|=)\s*(.+)$}) {
+    if ($param_str =~ m{^([\$\@\%]\w+)\s*(//=|\|\|=|=)\s*(.+)$}s) {
       # Parameter with default: $x = 10, $x //= 10 (apply on absent/undef),
       # $x ||= 10 (apply on absent/false).  Perl 5.38+ allows //= and ||=.
       ($name, $default_op, $default_expr) = ($1, $2, $3);
@@ -12821,7 +12822,7 @@ sub _signature_param_specs {
       # Simple parameter: $x
       $name = $1;
     }
-    elsif ($param_str =~ /^([\$\@\%])\s*=\s*(.*)$/) {
+    elsif ($param_str =~ /^([\$\@\%])\s*=\s*(.*)$/s) {
       # Anonymous placeholder with default: ($ = undef), ($ =)
       # Still counts toward arity; bound to a throwaway name.
       $name = $1 . '_sig_anon' . (++$anon_counter);
@@ -13033,29 +13034,60 @@ sub _parse_signature {
 }
 
 
-# Split signature string on commas, respecting nested parens
-sub _split_signature_params {
-  my $self = shift;
-  my $str  = shift;
+# THE top-level split of a signature's text (without its parentheses) into its
+# comma-separated PARTS, in order: the one reader every textual signature
+# question asks (_signature_param_specs here, Parser2::_signature_parts for the
+# scope passes and the binder).  A DEFAULT is an expression, so where it ends is
+# the tokenizer's answer: the rest of the text is read as the right side of an
+# assignment (fragment_doc) and the first comma OPERATOR outside every bracket
+# ends it -- a comma or a bracket inside a quote, a `q(...)` or a pattern is
+# inside ONE token (#7540).  The head (sigil, name, default operator) is matched
+# as text: PPI reads the placeholder `$,` or `$=` as a punctuation variable.
+my %SIG_PARTS;
+sub signature_parts {
+  my ($text) = @_;
+  return @{ $SIG_PARTS{$text} //= [_signature_parts_read($text)] };
+}
 
-  my @result;
-  my $current = '';
-  my $depth = 0;
-
-  for my $char (split //, $str) {
-    if ($char eq ',' && $depth == 0) {
-      push @result, $current;
-      $current = '';
-    }
-    else {
-      $depth++ if $char eq '(' || $char eq '[' || $char eq '{';
-      $depth-- if $char eq ')' || $char eq ']' || $char eq '}';
-      $current .= $char;
-    }
+sub _signature_parts_read {
+  my ($text) = @_;
+  my @parts;
+  my $from = 0;
+  my $sp   = qr/(?:\s|#[^\n]*(?:\n|\z))*/;                 # blanks, comments
+  while (1) {
+    pos($text) = $from;
+    my $at = $from;
+    if ($text =~ m{\G$sp[\$\@\%]$sp\w*$sp(//=|\|\|=|=|(?=,|\z))}gc) { $at = pos($text) }
+    my $end = $at + _signature_default_length(substr($text, $at));
+    push @parts, substr($text, $from, $end - $from);
+    return @parts if $end >= length $text;
+    $from = $end + 1;
   }
-  push @result, $current if $current ne '';
+}
 
-  return @result;
+# How many characters of $rest (the text behind a default operator; an argument
+# of the default's list operator, `$p = f 1, ','`) belong to this part: up to
+# the first comma operator at bracket depth 0, or all.
+sub _signature_default_length {
+  my ($rest) = @_;
+  my $c = index($rest, ',');
+  return length $rest if $c < 0;
+  # No quote, bracket or pattern can open before the first comma.
+  return $c if substr($rest, 0, $c) =~ /\A\s*(?:-?[0-9.]+|\$\w+|undef)?\s*\z/;
+  my $lead = 'my $pcl_sig =';
+  my $doc  = fragment_doc($lead . $rest)
+    or die "PCL internal: cannot tokenize the signature default `$rest`\n";
+  my ($depth, $len) = (0, 0);
+  for my $t ($doc->tokens) {
+    my $s = $t->content;
+    if ($t->isa('PPI::Token::Structure')) {
+      $depth++ if $s =~ /\A[\(\[\{]\z/;
+      $depth-- if $s =~ /\A[\)\]\}]\z/;
+    }
+    last if $depth == 0 && $s eq ',' && $t->isa('PPI::Token::Operator');
+    $len += length $s;
+  }
+  return $len - length $lead;
 }
 
 

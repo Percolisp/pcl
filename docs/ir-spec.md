@@ -3908,6 +3908,13 @@ its own; one that observes `@_` before another default; a sub with a nested
 named sub that reads a variable of a compound statement's HEAD (`for my $i`,
 #7541: the promoter has no cell for it).
 
+**Where a default ends (normative, s555r, #7540;
+`Pl::Parser::signature_parts`, the one split).**  The comma that ends a
+parameter's default is a comma OPERATOR outside every bracket, as the
+tokenizer reads it: a comma or a bracket inside a quote, a `q(...)`, a pattern
+or a comment is not one.  `sub j ($l, $sep = ', ', $o = '(') {...}` has three
+parameters.
+
 Every other signature (defaults, placeholders, the
 empty `()`, a body using `@_`) keeps the v1 binding: `p-args-body` +
 `p-check-arity` + a `let*` of `p-copy-scalar-arg` / `p-sig-rest-array` /
