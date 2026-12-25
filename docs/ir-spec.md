@@ -2109,11 +2109,24 @@ Every op coerces its operands itself. The three canonical functions:
 | hash | key count |
 | anything else | 0 |
 
-String parse (`parse-perl-number`): trim leading whitespace; accept
-optional sign, then the longest prefix that reads as integer / float /
-scientific-notation / `Inf`/`Infinity`/`NaN` (case-insensitive); ignore
-everything after it (`"3rd"` → 3, `"3.14foo"` → 3.14); no numeric prefix
-→ 0. (Real Perl warns on trailing garbage; PCL does not.)
+**The number in a string has ONE reader, `%p-scan-number`** (normative,
+s555w, tasks #7816 #7819).  It skips perl's isSPACE characters -- space, `\t`
+`\n` `\v` `\f` `\r` (`+p-isspace-chars+`), never a Unicode space -- then takes
+an optional sign and the longest prefix that reads as integer / float /
+scientific notation (an `e` without digits is not part of it) / an Inf or NaN
+spelling, any letter case.  It answers what kind of number, where it starts
+and ends, and WHOLE: only isSPACE follows.  Digits are ASCII's.  Everything
+that asks a string for its number asks it: `parse-perl-number` (`"3rd"` → 3,
+no number → 0; perl warns on trailing garbage, PCL does not),
+`looks-like-number` (WHOLE, or `"0 but true"`), a subscript, `++`, a range
+bound, the operand kind of a bitwise operator, `Scalar::Util`'s and `POSIX`'s
+shims through `builtin::looks_like_number` / `builtin::read_number` (PCL's
+own names).  `hex` and `oct` read digits of their own radix: `oct` skips
+isSPACE first, `hex` does not, neither takes a sign, one `_` may stand between
+digits.  Unary minus of a string follows perl's order: a word gives `-word`,
+`+x` gives `-x`, `-x` that is no number gives `+x`, all else is arithmetic.
+A range of strings is numeric when both look like numbers and the START has
+nothing behind a leading `0`.
 
 ### 3.2 `to-string` (stringification)
 

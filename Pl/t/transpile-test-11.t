@@ -606,3 +606,32 @@ t('arg counted', sub { print count(1, $a[-9], 2), "\n" });
 t('read', sub { my @s = @a[-4, -1]; print scalar(@s), "\n" });
 t('exists', sub { print exists $a[-4] ? 1 : 0, defined $a[-4] ? 1 : 0, "\n" });
 PL
+
+# ---- s555w: THE NUMBER IN A STRING has one reader (%p-scan-number: #7816,
+#      #7819): isSPACE before and behind, no Unicode space or digit ----------
+both_agree(<<'PL', '#7816 #7819 26 strings x five askers of "the number in it": + 0, ==, ++, looks_like_number, an array subscript');
+use Scalar::Util qw(looks_like_number);
+my @a = (0 .. 9);
+sub show { my $s = shift; $s =~ s/([^ -~])/sprintf '\\x%02x', ord $1/ge; $s }
+for my $s ("5", "\r5", "\f5", "\x0b5", "\t\n 5", "5\r\n", "5\f", "5\x0b", "\xa05", "5\xa0", "\x{2003}5", "\x{665}",
+           "+5", "-3", "- 3", "--3", "5.", ".5e1", "5e", "5abc", "0x5", "0 but true", "1_0", "", " ", "5\0") {
+  my ($n, $e, $i, $l, $x) = ($s) x 5;
+  $n = $n + 0; $e = $e == 5 ? 1 : 0; $i++; $l = looks_like_number($l) ? 1 : 0; $x = $a[$x];
+  print '<', show($s), "> +0=$n ==5:$e ++=", show($i), " lln=$l el=$x\n";
+}
+PL
+both_agree(<<'PL', '#7816 #7819 the other askers: hex, oct, unary minus, a range bound, POSIX::strtod, looks_like_number of an object');
+use POSIX (); use Scalar::Util qw(looks_like_number);
+sub show { my $s = shift; $s =~ s/([^ -~])/sprintf '\\x%02x', ord $1/ge; "<$s>" }
+print "hex ", show($_), " ", hex($_), "\n" for "ff", " ff", "-1", "0xff", "xff", "f_f", "f__f", "ffg", "";
+print "oct ", show($_), " ", oct($_), "\n" for "755", " 755", "\r\f\x0b755", "0x1f", " 0b101", "o17", "789", "-7", "+7", "0x 1", "";
+print "neg ", show($_), " ", -$_, "\n" for "inf", "-inf", "+5.0", "+foo", "-foo", "-5.50", "foo", " foo", "", "12foo", "-12foo", "\r5", "10";
+sub r { my ($x, $y) = @_; my @l; for my $i ($x .. $y) { push @l, $i; last if @l > 12 } print show($x), "..", show($y), " @l\n" }
+r("1", "3"); r("01", "03"); r("1", "03"); r("0", "03"); r("\r1", "3"); r("1\r", " 3\n"); r(".5", "3"); r("0.5", "3");
+r("5.", "7"); r("a", "e"); r("1", "c"); r("0 but true", "2"); r("0", "-1");
+print "strtod ", show($_), " @{[POSIX::strtod($_)]}\n" for "\x0b5", " 7 \t", "5e", "3.5abc", "\xa05", "", "nanq", "5\0x";
+{ package O; use overload '0+' => sub { 42 }, '""' => sub { "str" }, fallback => 1 }
+{ package S; use overload '""' => sub { $_[0][0] }, fallback => 1 }
+print "lln ", join('|', map { my $r = looks_like_number($_); defined $r ? "<$r>" : 'undef' }
+  bless({}, 'O'), bless(["12"], 'S'), bless(["x"], 'S'), [], undef, 1.5, !!1, "0 but true", "0 but false"), "\n";
+PL

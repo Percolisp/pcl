@@ -5607,7 +5607,7 @@
    Perl converts without an 'isn't numeric' warning."
   (or (member s '("nan" "nanq" "nans" "qnan" "snan"
                   "1.#nanq" "1.#qnan" "1.#ind" "1.#ind00"
-                  "1#nan" "1#snan" "1#ind")
+                  "1#nan" "1#snan" "1#qnan" "1#ind")
               :test #'string=)
       ;; nan/nanq/nans with decimal or hex payload in properly-closed parens
       (and (>= (length s) 3) (string= (subseq s 0 3) "nan")
@@ -5688,126 +5688,171 @@
                          (return-from %p-plain-integer-string nil)))
             (if neg (- acc) acc)))))))
 
+;;; WHITE SPACE, AS PERL'S C CODE COUNTS IT (isSPACE): the six ASCII blanks --
+;;; tab, newline, VERTICAL TAB, form feed, return, space.  `\s' and `split ' ''
+;;; ask the wider Unicode question, %perl-space-char-p.  THE ONE SET for every
+;;; reader that skips what perl skips with isSPACE: the number in a string
+;;; (%p-scan-number), oct, a 2-arg open's mode, a prototype's blanks.
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (declaim (inline %p-isspace-p))
+  (defun %p-isspace-p (c)
+    "C is white space to perl's isSPACE."
+    (let ((n (char-code c)))
+      (or (= n 32) (<= 9 n 13))))
+
+  (defparameter +p-isspace-chars+
+    (loop for i below 128 when (%p-isspace-p (code-char i)) collect (code-char i))
+    "%p-isspace-p's set as a list, for string-trim."))
+
+;;; THE NUMBER IN A STRING (s555w, #7816; docs/ir-spec.md 3.2, "The number in
+;;; a string").  ONE scanner, perl's grok_number + grok_infnan: where the
+;;; number starts, where it ends, and whether anything but white space
+;;; follows.  %p-read-number turns the extent into a value; every other
+;;; question about a string's number -- looks_like_number, a range's bounds,
+;;; the bitwise operators' stand-in, POSIX::strtod -- is asked of these two.
+;;; There were seven readers with four sets of white space.
+(defun %p-infnan-form (s pos)
+  "The Inf / NaN spelling that starts at POS of S (after white space and sign),
+   as (values KIND END CANONICAL), or NIL.  KIND is :inf or :nan; CANONICAL is
+   true when S holds nothing after it but white space.  The forms are
+   grok_infnan's: inf, infinity, nan, nanq, nans, qnan, snan, a nan with a
+   payload in parentheses, and MSVC's 1.#INF / 1#INF / 1.#QNAN / 1.#IND
+   families."
+  (let* ((lower (string-downcase (subseq s pos)))
+         (stripped (string-right-trim +p-isspace-chars+ lower)))
+    (flet ((head (&rest prefixes)
+             (some (lambda (p) (and (>= (length lower) (length p))
+                                    (string= p lower :end2 (length p))))
+                   prefixes))
+           (found (kind canonical short)
+             (values kind (+ pos (if canonical (length stripped) short)) canonical)))
+      (cond
+        ((head "inf" "1#inf" "1.#inf")
+         (found :inf (and (member stripped '("inf" "infinity" "1.#inf" "1.#inf00"
+                                             "1#inf" "1#inf00")
+                                  :test #'string=)
+                          t)
+                (cond ((head "infinity") 8) ((head "inf") 3) ((head "1#") 5) (t 6))))
+        ((or (head "nan" "1.#nan" "1.#qnan" "1.#ind" "1#nan" "1#snan" "1#qnan" "1#ind")
+             (member stripped '("qnan" "snan" "nanq") :test #'string=))
+         (found :nan (and (%pcl-nan-canonical-p stripped) t)
+                (if (head "nan") 3 (length stripped))))
+        (t nil)))))
+
+(declaim (inline %p-infnan-possible-p))
+(defun %p-infnan-possible-p (s pos len)
+  "True when POS of S can start an Inf / NaN spelling: one character test for
+   an ordinary number, so that only a word pays for %p-infnan-form."
+  (and (< pos len)
+       (case (char s pos)
+         ((#\i #\I #\n #\N #\q #\Q #\s #\S) t)
+         (#\1 (let ((p (if (and (< (1+ pos) len) (char= (char s (1+ pos)) #\.))
+                           (+ pos 2)
+                           (1+ pos))))
+                (and (< p len) (char= (char s p) #\#))))
+         (t nil))))
+
+(defun %p-scan-decimal (s pos len)
+  "The END of the decimal number at POS of S (after its sign) -- digits, a
+   point, an exponent that HAS digits (`5e' ends before the e) -- or NIL when
+   there is no digit."
+  (let ((digit nil))
+    (flet ((digits ()
+             (loop while (and (< pos len) (%p-ascii-digit-p (char s pos)))
+                   do (setf digit t) (incf pos))))
+      (digits)
+      (when (and (< pos len) (char= (char s pos) #\.))
+        (incf pos)
+        (digits))
+      (when digit
+        (when (and (< pos len) (char-equal (char s pos) #\e))
+          (let ((p (1+ pos)))
+            (when (and (< p len) (member (char s p) '(#\+ #\-)))
+              (incf p))
+            (when (and (< p len) (%p-ascii-digit-p (char s p)))
+              (setf pos p)
+              (digits))))
+        pos))))
+
+(declaim (inline %p-skip-space))
+(defun %p-skip-space (s pos len)
+  "The first index of S from POS that holds no isSPACE character, or LEN."
+  (loop while (and (< pos len) (%p-isspace-p (char s pos))) do (incf pos))
+  pos)
+
+(defun %p-scan-number (s)
+  "The number perl reads at the front of the string S, unconverted:
+   (values KIND START END WHOLE).  KIND is :decimal, :inf, :nan or NIL (none);
+   START is its sign or first character, behind the white space perl skips;
+   END is just past it; WHOLE is true when only white space follows -- perl's
+   looks_like_number."
+  (declare (type string s))
+  (let* ((len (length s))
+         (start (%p-skip-space s 0 len))
+         (pos (if (and (< start len) (member (char s start) '(#\+ #\-)))
+                  (1+ start)
+                  start)))
+    (when (%p-infnan-possible-p s pos len)
+      (multiple-value-bind (kind end canonical) (%p-infnan-form s pos)
+        (when kind
+          (return-from %p-scan-number (values kind start end canonical)))))
+    (let ((end (%p-scan-decimal s pos len)))
+      (if end
+          (values :decimal start end (= (%p-skip-space s end len) len))
+          (values nil 0 0 nil)))))
+
+(defun %p-decimal-value (num-str)
+  "The number the decimal text NUM-STR (a %p-scan-number extent) spells: an
+   INTEGER without a fraction or exponent, else a double.
+   The exponent is checked first so that `1e9999' does not silently answer 0:
+   read-from-string wraps an fp-overflow in reader-impossible-number-error."
+  (let* ((e-pos (position #\e num-str :test #'char-equal))
+         (exp-val (when e-pos (parse-integer num-str :start (1+ e-pos)))))
+    (cond
+      ((and exp-val (> exp-val 400))
+       (if (char= (char num-str 0) #\-)
+           sb-ext:double-float-negative-infinity
+           sb-ext:double-float-positive-infinity))
+      ((and exp-val (< exp-val -400)) 0.0d0)
+      (t (let ((n (let ((*read-eval* nil))
+                    (ignore-errors (values (read-from-string num-str))))))
+           (if (numberp n) n 0))))))
+
+(defun %p-read-number (str)
+  "THE NUMBER IN THE STRING STR, perl's: (values NUMBER WHOLE END).  NUMBER is
+   its leading number ('3rd' is 3, '3.14foo' 3.14, no number 0); WHOLE is true
+   when it is all of STR but for white space; END is where it stops (0: no
+   number was read).  The last value is %p-scan-number's KIND."
+  (multiple-value-bind (kind start end whole) (%p-scan-number str)
+    (values (ecase kind
+              ((nil) 0)
+              (:decimal (%p-decimal-value (subseq str start end)))
+              (:inf (if (char= (char str start) #\-)
+                        sb-ext:double-float-negative-infinity
+                        sb-ext:double-float-positive-infinity))
+              (:nan (sb-kernel:make-double-float #x7FF80000 0)))
+            whole
+            end
+            kind)))
+
 (defun parse-perl-number (str)
-  "Parse a string to number using Perl semantics.
-   Extracts leading numeric portion: '3rd' -> 3, '3.14foo' -> 3.14.
-   Handles integers, floats, scientific notation, Inf/NaN.
-   Returns 0 for non-numeric strings."
-  (when (stringp str)
-    (let ((plain (%p-plain-integer-string str)))
-      (when plain (return-from parse-perl-number plain)))
-    (let ((trimmed (string-left-trim '(#\Space #\Tab #\Newline) str)))
-      (when (> (length trimmed) 0)
-        ;; Check for Inf/Infinity/NaN (case-insensitive)
-        (let ((sign 1)
-              (check trimmed))
-          (when (and (> (length check) 0)
-                     (member (char check 0) '(#\+ #\-)))
-            (when (char= (char check 0) #\-)
-              (setf sign -1))
-            (setf check (subseq check 1)))
-          (let* ((lower (string-downcase check))
-                 (lower-stripped (string-right-trim '(#\Space #\Tab #\Newline) lower)))
-            ;; Inf: "inf", "infinity", and MSVC "1.#inf*" / "1#inf*"
-            (when (or (and (>= (length lower) 3)
-                           (string= (subseq lower 0 3) "inf"))
-                      (and (>= (length lower) 5)
-                           (string= (subseq lower 0 5) "1#inf"))
-                      (and (>= (length lower) 6)
-                           (string= (subseq lower 0 6) "1.#inf")))
-              ;; Warn when the form has garbage after the canonical Inf prefix
-              (unless (member lower-stripped
-                              '("inf" "infinity" "1.#inf" "1.#inf00" "1#inf" "1#inf00")
-                              :test #'string=)
-                (p-warn (format nil "Argument ~S isn't numeric~%" str)))
-              (return-from parse-perl-number
-                (if (minusp sign)
-                    sb-ext:double-float-negative-infinity
-                    sb-ext:double-float-positive-infinity)))
-            ;; NaN: "nan*", "qnan", "snan", "nanq",
-            ;; "1.#NAN", "1.#QNAN", "1.#NANQ", "1.#IND*",
-            ;; "1#NAN", "1#SNAN", "1#IND" (MSVC-style without dot)
-            (when (or (and (>= (length lower) 3)
-                           (string= (subseq lower 0 3) "nan"))
-                      (member lower-stripped '("qnan" "snan" "nanq") :test #'string=)
-                      (and (>= (length lower) 6)
-                           (string= (subseq lower 0 6) "1.#nan"))
-                      (and (>= (length lower) 7)
-                           (string= (subseq lower 0 7) "1.#qnan"))
-                      (and (>= (length lower) 7)
-                           (string= (subseq lower 0 7) "1.#nanq"))
-                      (and (>= (length lower) 6)
-                           (string= (subseq lower 0 6) "1.#ind"))
-                      (and (>= (length lower) 5)
-                           (string= (subseq lower 0 5) "1#nan"))
-                      (and (>= (length lower) 6)
-                           (string= (subseq lower 0 6) "1#snan"))
-                      (and (>= (length lower) 5)
-                           (string= (subseq lower 0 5) "1#ind")))
-              ;; Warn when the form has garbage after the canonical NaN pattern
-              (unless (%pcl-nan-canonical-p lower-stripped)
-                (p-warn (format nil "Argument ~S isn't numeric~%" str)))
-              (return-from parse-perl-number
-                #+sbcl (sb-kernel:make-double-float #x7FF80000 0)
-                #-sbcl (/ 0d0 0d0)))))
-        ;; Extract leading numeric portion manually
-        (let ((end 0)
-              (len (length trimmed))
-              (has-digit nil))
-          ;; Optional sign
-          (when (and (< end len)
-                     (member (char trimmed end) '(#\+ #\-)))
-            (incf end))
-          ;; Integer part
-          (loop while (and (< end len)
-                           (%p-ascii-digit-p (char trimmed end)))
-                do (setf has-digit t) (incf end))
-          ;; Optional decimal part
-          (when (and (< end len) (char= (char trimmed end) #\.))
-            (incf end)
-            (loop while (and (< end len)
-                             (%p-ascii-digit-p (char trimmed end)))
-                  do (setf has-digit t) (incf end)))
-          ;; Optional exponent
-          (when (and (< end len)
-                     (member (char trimmed end) '(#\e #\E))
-                     has-digit)
-            (let ((exp-start end))
-              (incf end)
-              (when (and (< end len)
-                         (member (char trimmed end) '(#\+ #\-)))
-                (incf end))
-              (if (and (< end len) (%p-ascii-digit-p (char trimmed end)))
-                  (loop while (and (< end len)
-                                   (%p-ascii-digit-p (char trimmed end)))
-                        do (incf end))
-                  ;; No valid exponent, backtrack
-                  (setf end exp-start))))
-          ;; Parse the extracted portion
-          (when (and has-digit (> end 0))
-            (let* ((num-str (subseq trimmed 0 end))
-                   ;; Pre-check exponent so that "1e9999" doesn't silently return 0.
-                   ;; read-from-string wraps fp-overflow in reader-impossible-number-error,
-                   ;; so we detect extreme exponents before calling it.
-                   (e-pos (or (position #\e num-str) (position #\E num-str)))
-                   (exp-val (when e-pos
-                              (ignore-errors
-                                (parse-integer (subseq num-str (1+ e-pos))
-                                               :junk-allowed t)))))
-              (when (and exp-val (> exp-val 400))
-                (return-from parse-perl-number
-                  (if (char= (char num-str 0) #\-)
-                      sb-ext:double-float-negative-infinity
-                      sb-ext:double-float-positive-infinity)))
-              (when (and exp-val (< exp-val -400))
-                (return-from parse-perl-number 0.0d0))
-              (multiple-value-bind (n pos)
-                  (let ((*read-eval* nil))
-                    (ignore-errors (read-from-string num-str)))
-                (declare (ignore pos))
-                (when (numberp n)
-                  (return-from parse-perl-number n)))))))))
-  0)
+  "The NUMBER the string STR numifies to (%p-read-number's first value): 0 for
+   a string without one and for anything that is no string.  Warns, as perl
+   does, for an Inf / NaN with text behind it."
+  (cond ((not (stringp str)) 0)
+        ((%p-plain-integer-string str))
+        (t (multiple-value-bind (n whole end kind) (%p-read-number str)
+             (declare (ignore end))
+             (when (and (not whole) (member kind '(:inf :nan)))
+               (p-warn (format nil "Argument ~S isn't numeric~%" str)))
+             n))))
+
+(defun %p-whole-number-kind (str)
+  "What kind of number ALL of the string STR is -- :decimal, :inf or :nan -- or
+   NIL when it is none or has text behind it.  Nothing is converted."
+  (multiple-value-bind (kind start end whole) (%p-scan-number str)
+    (declare (ignore start end))
+    (and whole kind)))
 
 ;;; Stable object identity.  SBCL's get-lisp-obj-address returns the raw
 ;;; pointer, which is NOT a usable Perl ref identity: the compacting GC
@@ -7495,42 +7540,14 @@
       'sb-ext:double-float-positive-infinity))
 
 (defun looks-like-number (str)
-  "Check if the ENTIRE string is a valid number (Perl's looks_like_number).
-   Returns T only if the whole string (minus whitespace) is numeric.
-   A DIGIT here is an ASCII digit, through the same %p-ascii-digit-p
-   parse-perl-number's extent scan asks (task #1918): this is grok_number's
-   question and grok_number reads ASCII only, so `\"\\x{0661}\\x{0662}\"` is
-   not a number.  (`Scalar::Util::looks_like_number` is a lib/ shim with its
-   own `[0-9]` regex and already agreed; this is the RUNTIME's copy, which
-   %p-sv-kind and the dualvar decisions read.)"
+  "Perl's looks_like_number of the STRING STR (NIL for anything else): all of
+   it is one number, white space around it allowed, or it is the literal
+   \"0 but true\".  Asks %p-scan-number, the one scanner arithmetic reads
+   through, so the two cannot disagree about a string."
   (and (stringp str)
-       (> (length str) 0)
-       (let* ((s (string-trim '(#\Space #\Tab #\Newline #\Return) str))
-              (len (length s))
-              (pos 0)
-              (has-digit nil))
-         (when (= len 0) (return-from looks-like-number nil))
-         ;; Optional sign
-         (when (and (< pos len) (member (char s pos) '(#\+ #\-)))
-           (incf pos))
-         ;; Digits before dot
-         (loop while (and (< pos len) (%p-ascii-digit-p (char s pos)))
-               do (setf has-digit t) (incf pos))
-         ;; Optional dot + digits
-         (when (and (< pos len) (char= (char s pos) #\.))
-           (incf pos)
-           (loop while (and (< pos len) (%p-ascii-digit-p (char s pos)))
-                 do (setf has-digit t) (incf pos)))
-         ;; Optional exponent
-         (when (and (< pos len) has-digit
-                    (member (char s pos) '(#\e #\E)))
-           (incf pos)
-           (when (and (< pos len) (member (char s pos) '(#\+ #\-)))
-             (incf pos))
-           (loop while (and (< pos len) (%p-ascii-digit-p (char s pos)))
-                 do (incf pos)))
-         ;; Must have consumed entire string AND have at least one digit
-         (and has-digit (= pos len)))))
+       (or (%p-whole-number-kind str)
+           (string= str "0 but true"))
+       t))
 
 ;;; use overload — helper macro for binary arithmetic operators.
 ;;; Each op compiles to an INLINE wrapper whose fast path handles two raw CL
@@ -7632,22 +7649,22 @@
    `~'/`~.' had none because there was nothing to copy."
   (%with-unary-overload ("neg" a)
                         ;; No overload: apply Perl string-negation rules
-                        (let ((val (unbox a)))
-                          (if (and (stringp val) (> (length val) 0) (not (looks-like-number val)))
-                              ;; Not a pure number — string operations
-                              (let ((ch (char val 0)))
-                                (cond
-                                  ((char= ch #\-) (concatenate 'string "+" (subseq val 1)))
-                                  ((char= ch #\+) (concatenate 'string "-" (subseq val 1)))
-                                  ;; ASCII alpha/underscore: prepend '-'
-                                  ((or (and (alpha-char-p ch) (< (char-code ch) 128)) (char= ch #\_))
-                                   (concatenate 'string "-" val))
-                                  ;; Starts with digit but not pure number (e.g. "12foo"): numeric
-                                  (t (- (to-number (%p-read-operand a val))))))
-                              ;; Numeric negation.  The operand is the value
-                              ;; `unbox` already produced — a tied scalar's
-                              ;; FETCH fires once (#1813).
-                              (- (to-number (%p-read-operand a val)))))))
+                        (let* ((val (unbox a))
+                               (ch (and (stringp val) (plusp (length val)) (char val 0))))
+                          (cond
+                            ;; ASCII alpha/underscore: prepend '-' (`-"inf"' too)
+                            ((and ch (or (char= ch #\_)
+                                         (and (alpha-char-p ch) (< (char-code ch) 128))))
+                             (concatenate 'string "-" val))
+                            ;; a leading `+' becomes `-'
+                            ((eql ch #\+) (concatenate 'string "-" (subseq val 1)))
+                            ;; ... and `-' a `+', unless the string is a number
+                            ((and (eql ch #\-) (not (looks-like-number val)))
+                             (concatenate 'string "+" (subseq val 1)))
+                            ;; Numeric negation.  The operand is the value
+                            ;; `unbox` already produced — a tied scalar's
+                            ;; FETCH fires once (#1813).
+                            (t (- (to-number (%p-read-operand a val))))))))
 
 (defun %p---plain (a b)
   "Perl binary subtraction's ORDINARY operation (no overload question)."
@@ -9497,9 +9514,21 @@
               (char-code (char s 0))
               0)))))
 
-(defun %strip-underscores (s)
-  "Remove underscores from a numeric string (Perl allows _ as visual separator)"
-  (remove #\_ s))
+(defun %p-radix-value (s start radix)
+  "The integer the RADIX digits of S from START spell, stopping at the first
+   other character (0 when there is none): perl's grok_bin_oct_hex.  An
+   underscore is passed over when a digit follows it.  No white space and no
+   sign: `hex(\" ff\")' and `hex(\"-1\")' are 0."
+  (let ((n 0) (len (length s)))
+    (flet ((digit (i)
+             (and (< i len) (< (char-code (char s i)) 128)
+                  (digit-char-p (char s i) radix))))
+      (loop for i from start below len
+            for d = (digit i)
+            do (cond (d (setf n (+ (* n radix) d)))
+                     ((and (char= (char s i) #\_) (digit (1+ i))))
+                     (t (return)))))
+    n))
 
 (defun %check-wide-chars (s fname)
   "Signal error if string contains wide characters (code point > 255)."
@@ -9507,57 +9536,33 @@
         when (> (char-code c) 255)
         do (%p-die-error nil "Wide character in ~A" fname)))
 
+(defun %p-radix-letter-p (s i letter)
+  "True when S has LETTER, in either case, at I."
+  (and (< i (length s)) (char-equal (char s i) letter)))
+
 (defun p-hex (str)
   "Perl hex - convert hex string to number.
-   Accepts: '0xCAFE', '0XCAFE', 'xCAFE', 'XCAFE', 'CAFE', 'ca_fe'"
-  (let* ((s (string-trim '(#\Space #\Tab) (to-string str))))
+   Accepts: '0xCAFE', '0XCAFE', 'xCAFE', 'XCAFE', 'CAFE', 'ca_fe'.  Leading
+   white space is not skipped: perl's pp_oct skips it for oct alone."
+  (let ((s (to-string str)))
     (%check-wide-chars s "hex")
-    (let ((s (cond
-               ;; Strip 0x/0X prefix
-               ((and (>= (length s) 2)
-                     (char= (char s 0) #\0)
-                     (member (char s 1) '(#\x #\X)))
-                (subseq s 2))
-               ;; Strip bare x/X prefix
-               ((and (>= (length s) 1)
-                     (member (char s 0) '(#\x #\X)))
-                (subseq s 1))
-               (t s))))
-      (or (parse-integer (%strip-underscores s) :radix 16 :junk-allowed t) 0))))
+    (%p-radix-value s
+                    (cond ((%p-radix-letter-p s 0 #\x) 1)
+                          ((and (%p-radix-letter-p s 0 #\0) (%p-radix-letter-p s 1 #\x)) 2)
+                          (t 0))
+                    16)))
 
 (defun p-oct (str)
   "Perl oct - convert octal/hex/binary string to number.
-   Recognizes prefixes: 0x/0X (hex), 0b/0B (binary), 0o/0O (octal), 0 (octal).
-   Also handles bare x/X, b/B, o/O prefixes."
-  (let ((s (string-trim '(#\Space #\Tab) (to-string str))))
+   Leading white space (isSPACE), then an optional 0, then x (hex), b (binary)
+   or o (octal, 5.34+) in either case, else octal digits: pp_oct's order."
+  (let ((s (string-left-trim +p-isspace-chars+ (to-string str))))
     (%check-wide-chars s "oct")
-    (cond
-      ;; 0x / 0X -> hex
-      ((and (>= (length s) 2) (char= (char s 0) #\0)
-            (member (char s 1) '(#\x #\X)))
-       (or (parse-integer (%strip-underscores (subseq s 2)) :radix 16 :junk-allowed t) 0))
-      ;; 0b / 0B -> binary
-      ((and (>= (length s) 2) (char= (char s 0) #\0)
-            (member (char s 1) '(#\b #\B)))
-       (or (parse-integer (%strip-underscores (subseq s 2)) :radix 2 :junk-allowed t) 0))
-      ;; 0o / 0O -> octal (Perl 5.34+)
-      ((and (>= (length s) 2) (char= (char s 0) #\0)
-            (member (char s 1) '(#\o #\O)))
-       (or (parse-integer (%strip-underscores (subseq s 2)) :radix 8 :junk-allowed t) 0))
-      ;; 0... -> octal
-      ((and (>= (length s) 1) (char= (char s 0) #\0))
-       (or (parse-integer (%strip-underscores s) :radix 8 :junk-allowed t) 0))
-      ;; bare x/X -> hex (Perl extension)
-      ((and (>= (length s) 1) (member (char s 0) '(#\x #\X)))
-       (or (parse-integer (%strip-underscores (subseq s 1)) :radix 16 :junk-allowed t) 0))
-      ;; bare b/B -> binary (Perl extension)
-      ((and (>= (length s) 1) (member (char s 0) '(#\b #\B)))
-       (or (parse-integer (%strip-underscores (subseq s 1)) :radix 2 :junk-allowed t) 0))
-      ;; bare o/O -> octal (Perl extension)
-      ((and (>= (length s) 1) (member (char s 0) '(#\o #\O)))
-       (or (parse-integer (%strip-underscores (subseq s 1)) :radix 8 :junk-allowed t) 0))
-      ;; default -> octal
-      (t (or (parse-integer (%strip-underscores s) :radix 8 :junk-allowed t) 0)))))
+    (let ((i (if (%p-radix-letter-p s 0 #\0) 1 0)))
+      (cond ((%p-radix-letter-p s i #\x) (%p-radix-value s (1+ i) 16))
+            ((%p-radix-letter-p s i #\b) (%p-radix-value s (1+ i) 2))
+            ((%p-radix-letter-p s i #\o) (%p-radix-value s (1+ i) 8))
+            (t (%p-radix-value s 0 8))))))
 
 (defun p-lcfirst (str &optional regime)
   "Perl lcfirst — lowercase the first character, by REGIME (see p-lc).
@@ -15460,13 +15465,12 @@ per element."
 ;;; Range Operator
 ;;; ============================================================
 
-(defun %p-range-numeric-string-p (str)
-  "Is STR a numeric-like range operand? (non-zero-padded numeric string;
-   surrounding whitespace allowed: Perl numifies \"-4\\n\" as -4)."
-  (let ((ts (string-trim '(#\Space #\Tab #\Newline #\Return) str)))
-    (and (not (and (> (length ts) 1) (char= (char ts 0) #\0)))
-         (ppcre:scan "^[+-]?\\d+(\\.\\d+)?([Ee][+-]?\\d+)?$" ts)
-         t)))
+(defun %p-range-numeric-string-p (str start-p)
+  "Does the string STR make a numeric range?  It looks like a number -- and,
+   for the START (START-P), has nothing behind a leading 0: '01' .. '03' is a
+   string range, '1' .. '03' is 1, 2, 3.  Perl's RANGE_IS_NUMERIC."
+  (and (looks-like-number str)
+       (not (and start-p (> (length str) 1) (char= (char str 0) #\0)))))
 
 (defun %p-range-classify (start end)
   "Shared range-operator classifier for p-.. and p-foreach-range — the ONE
@@ -15478,8 +15482,8 @@ per element."
          ;; Treat *p-undef* as undef (nil) for range logic
          (s-undef (or (null s) (eq s *p-undef*)))
          (e-undef (or (null e) (eq e *p-undef*)))
-         (s-num-p (or (numberp s) (and (stringp s) (%p-range-numeric-string-p s))))
-         (e-num-p (or (numberp e) (and (stringp e) (%p-range-numeric-string-p e))))
+         (s-num-p (or (numberp s) (and (stringp s) (%p-range-numeric-string-p s t))))
+         (e-num-p (or (numberp e) (and (stringp e) (%p-range-numeric-string-p e nil))))
          ;; String range when at least one side is a genuine non-numeric string,
          ;; or both are undef (undef..undef). Excludes undef+numeric (→ numeric).
          (use-string-range
@@ -15552,8 +15556,9 @@ per element."
              (unless (stringp current) (return))
              (when (> (length current) max-len) (return)))
             result))
-      ;; Non-magical or empty start: return (a) if a <= b, else empty
-      (if (string<= a b)
+      ;; Non-magical or empty start: its ++ is a number, which ends perl's loop
+      ;; (pp_flop: while the string is no longer than the end).
+      (if (<= (length a) (length b))
           (vector a)
           (make-array 0))))
 
@@ -15971,7 +15976,7 @@ per element."
      ;; because under `use feature "bitwise"' (default from `use v5.28') `|'
      ;; is ALWAYS numeric and the compiler does not yet tell the runtime the
      ;; pragma is in force -- the exact rule needs that emission (#1040).
-     ((stringp val) (if (looks-like-number val) :number :string))
+     ((stringp val) (if (eq (%p-whole-number-kind val) :decimal) :number :string))
      ((p-vstring-p val) :string)        ; a vstring is PV-only
      ((p-superchar-p val) :string)
      ;; A BARE glob has a string body ("*main::g"); a glob REF is a reference.
@@ -23154,11 +23159,6 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
                             (string= m (subseq s 0 (length m)))))
            +p-open-dup-modes+))
 
-(defparameter +p-open-2arg-blanks+
-  (list #\Space #\Tab #\Newline #\Return #\Page (code-char 11))
-  "perl's isSPACE: the white space a 2-arg open string drops around its mode
-   and its file name (%p-open-parse-2arg, task #4164).")
-
 (defun %p-open-parse-2arg (expr)
   "Parse a 2-arg open expression into (mode . filename).
    E.g. '>file.txt' -> ('>' . 'file.txt'), 'file.txt' -> ('<' . 'file.txt').
@@ -23171,42 +23171,42 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
    `\"     |\"`, task #4502): perl's open fails with EPIPE there before it
    forks (doio.c's \"Missing command in piped open\").  The bare fork-opens
    `\"|-\"` / `\"-|\"` are not that -- their command is perl's `-`."
-  (let* ((s   (string-trim +p-open-2arg-blanks+ (to-string expr)))
+  (let* ((s   (string-trim +p-isspace-chars+ (to-string expr)))
          (dup (%p-open-dup-mode-prefix s)))
     (cond
       ;; Dup-opens FIRST: ">&FH" / "<&FH" / "+<&FH" duplicate FH's file
       ;; descriptor, and the "=" forms (">&=FH", "+<&=N") are fdopen-style —
       ;; same fd, no dup (#70, #543).  This must precede the "+<"/"+>" arms:
       ;; they are prefixes of the read-write dup spellings and used to win.
-      (dup (cons dup (string-left-trim +p-open-2arg-blanks+ (subseq s (length dup)))))
+      (dup (cons dup (string-left-trim +p-isspace-chars+ (subseq s (length dup)))))
       ((and (>= (length s) 2) (string= (subseq s 0 2) ">>"))
-       (cons ">>" (string-left-trim +p-open-2arg-blanks+ (subseq s 2))))
+       (cons ">>" (string-left-trim +p-isspace-chars+ (subseq s 2))))
       ;; "+>>" BEFORE "+>", longest first: the shorter arm used to win and
       ;; leave the second ">" on the FILENAME, so `open($fh,"+>>$path")`
       ;; created (and read-failed on) a file literally named ">/tmp/…".
       ((and (>= (length s) 3) (string= (subseq s 0 3) "+>>"))
-       (cons "+>>" (string-left-trim +p-open-2arg-blanks+ (subseq s 3))))
+       (cons "+>>" (string-left-trim +p-isspace-chars+ (subseq s 3))))
       ((and (>= (length s) 2) (string= (subseq s 0 2) "+<"))
-       (cons "+<" (string-left-trim +p-open-2arg-blanks+ (subseq s 2))))
+       (cons "+<" (string-left-trim +p-isspace-chars+ (subseq s 2))))
       ((and (>= (length s) 2) (string= (subseq s 0 2) "+>"))
-       (cons "+>" (string-left-trim +p-open-2arg-blanks+ (subseq s 2))))
+       (cons "+>" (string-left-trim +p-isspace-chars+ (subseq s 2))))
       ((and (>= (length s) 2) (string= (subseq s 0 2) "|-"))
-       (cons "|-" (string-left-trim +p-open-2arg-blanks+ (subseq s 2))))
+       (cons "|-" (string-left-trim +p-isspace-chars+ (subseq s 2))))
       ((and (>= (length s) 2) (string= (subseq s 0 2) "-|"))
-       (cons "-|" (string-left-trim +p-open-2arg-blanks+ (subseq s 2))))
+       (cons "-|" (string-left-trim +p-isspace-chars+ (subseq s 2))))
       ;; Classic 2-arg command pipes: "| cmd" writes to cmd's stdin,
       ;; "cmd |" reads cmd's stdout (#70).
       ((and (>= (length s) 1) (char= (char s 0) #\|))
-       (let ((cmd (string-left-trim +p-open-2arg-blanks+ (subseq s 1))))
+       (let ((cmd (string-left-trim +p-isspace-chars+ (subseq s 1))))
          (values (cons "|-" cmd) (zerop (length cmd)))))
       ((and (>= (length s) 1)
             (char= (char s (1- (length s))) #\|))
-       (let ((cmd (string-right-trim +p-open-2arg-blanks+ (subseq s 0 (1- (length s))))))
+       (let ((cmd (string-right-trim +p-isspace-chars+ (subseq s 0 (1- (length s))))))
          (values (cons "-|" cmd) (zerop (length cmd)))))
       ((and (>= (length s) 1) (char= (char s 0) #\>))
-       (cons ">" (string-left-trim +p-open-2arg-blanks+ (subseq s 1))))
+       (cons ">" (string-left-trim +p-isspace-chars+ (subseq s 1))))
       ((and (>= (length s) 1) (char= (char s 0) #\<))
-       (cons "<" (string-left-trim +p-open-2arg-blanks+ (subseq s 1))))
+       (cons "<" (string-left-trim +p-isspace-chars+ (subseq s 1))))
       (t
        (cons "<" s)))))
 
@@ -29540,7 +29540,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    \"0 but true\", which is what a successful fcntl RETURNS, so a program that
    feeds a result straight back in must not be read as passing a struct."
   (or (null v) (eq v *p-undef*) (numberp v)
-      (and (stringp v) (or (looks-like-number v) (string= v "0 but true")))))
+      (and (stringp v) (looks-like-number v))))
 
 (defun %p-fcntl-impl (fh func arg)
   "Perl `fcntl FILEHANDLE, FUNCTION, SCALAR` (task #592).
@@ -40184,6 +40184,31 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
         *p-undef*
         r)))
 
+(defun %p-builtin-looks-like-number (x)
+  "builtin::looks_like_number -- PCL's own name for perl's C function of that
+   name as ListUtil.xs calls it: an object is asked through its number
+   conversion first (`0+', or the one perl derives it from; #7819), a string
+   by looks-like-number, a number is one, undef and any other reference are
+   not.  A dualvar is judged by its string, as perl's is."
+  (setf x (%p-fetch-once x))
+  (let ((v (if (%p-no-overload-possible-p x)
+               (unbox x)
+               (multiple-value-bind (answer hit) (%p-conversion-value x "0+")
+                 (if hit (unbox answer) (unbox x))))))
+    (p-bool (cond ((stringp v) (looks-like-number v))
+                  ((p-vstring-p v) (looks-like-number (p-vstring-s v)))
+                  (t (numberp v))))))
+
+(defun %p-builtin-read-number (x)
+  "builtin::read_number(STRING) -> (NUMBER, UNREAD): the number at the front of
+   STRING and how many characters are left behind it, all of them when no
+   number was read -- the one reader of a string's number (%p-read-number),
+   for POSIX::strtod."
+  (let ((s (to-string x)))
+    (multiple-value-bind (n whole end) (%p-read-number s)
+      (declare (ignore whole))
+      (vector n (- (length s) end)))))
+
 (defun %p-builtin-refaddr (x)
   "builtin::refaddr — the referent's address, else undef: the number `0+$ref'
    answers (box-nv's address arms, the same address the string form prints)
@@ -40765,6 +40790,10 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
     ;; for a class with only `0+' (s543af).  What an XS function's SvNV / SvIV
     ;; reads -- pack's arguments, List::Util's uniqnum -- in Perl source.
     (def "NUMIFY" (lambda (x) (to-number x)))
+    ;; PCL's own: perl's C function looks_like_number on a value, for the XS
+    ;; functions that are it (ListUtil.xs), and what C's strtod answers.
+    (def "LOOKS_LIKE_NUMBER" #'%p-builtin-looks-like-number)
+    (def "READ_NUMBER" #'%p-builtin-read-number)
     ;; Sub-second CLOCKS.  Plain Perl can express every one of Time::HiRes's
     ;; functions over these four (`lib/Time/HiRes.pm` does), so the shim owns
     ;; the module and the runtime owns only what no Perl can say: a clock with
@@ -44602,16 +44631,11 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    prototype, as of *P-SUB-TABLE-EPOCH* = EPOCH.  BY-PACKAGE maps a CL package
    to its (BARE . PROTO) pairs, BY-QUALIFIED-NAME a perl `Pkg::name` to PROTO.")
 
-(declaim (inline %p-wire-space-p))
-(defun %p-wire-space-p (c)
-  "C is a character perl's `split ' '` breaks a request line on."
-  (member c '(#\Space #\Tab #\Newline #\Return #\Page #\Vt)))
-
 (defun %p-proto-text (proto)
   "PROTO as it rides the request: whitespace removed, which is what perl's
    own `prototype` reports for `sub f ($ $)`.  Every character perl's `split ' '`
    breaks on goes: the pairs ride one space-separated request line."
-  (remove-if #'%p-wire-space-p proto))
+  (remove-if #'%p-isspace-p proto))
 
 (defun %p-build-proto-index ()
   "Walk *p-declared-subs* once: the prototyped subs, by package and by name."
@@ -44626,7 +44650,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                    (when (and (stringp proto) bare (symbol-package sym)
                               (not (find-if (lambda (c)
                                               (or (char= c #\=)
-                                                  (%p-wire-space-p c)))
+                                                  (%p-isspace-p c)))
                                             bare)))
                      (let ((text (%p-proto-text proto)))
                        (push (cons bare text)

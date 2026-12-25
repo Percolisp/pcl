@@ -449,15 +449,15 @@ sub fegetround { _usage('fegetround()') if scalar(@_) != 0; FE_TONEAREST() }
 # were left UNPARSED (the stub always said 0, which is why nothing could use
 # it to validate input).
 sub strtod ($) {
-    my $s = shift;
-    $s = '' if !defined $s;
-    $s =~ s/\A\s+//;
-    my $num = 0;
-    my $rest = $s;
-    if ($s =~ /\A([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/) { $num = $1 + 0; $rest = substr($s, length $1) }
-    elsif ($s =~ /\A([+-]?(?:inf(?:inity)?|nan))/i)            { $num = $1 + 0; $rest = substr($s, length $1) }
-    else                                                       { return wantarray ? (0, length $s) : 0 }
-    return wantarray ? ($num, length $rest) : $num;
+    # C's strtod where it is not perl's reader: the string ends at a NUL, a
+    # NaN is `nan' or `nan(...)', there is no `1.#INF'; UNPARSED counts bytes.
+    my ($s) = ($_[0] // '') =~ /\A([^\0]*)/;
+    my $c = $s =~ /\A(\s*[-+]?(?:nan(?:\(\w*\))?|[0-9]+\.?(?=#)))/ai ? $1 : $s;
+    my ($num, $unread) = builtin::read_number($c);
+    return $num if !wantarray;
+    my $rest = substr($s, length($c) - $unread);
+    utf8::encode($rest) if $rest =~ /[^\0-\xff]/;
+    return ($num, length $rest);
 }
 
 sub strtol ($;$) {
