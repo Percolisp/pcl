@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555h (2026-12-25, claude-opus-5-6), from the companion: op/lexsub.t rows `my sub with UTF8 proto maintains the UTF8ness` and `check the prototypes actually match` are NEW against the baseline of round s553r (measured on MAIN-READY-162).  NOT s555h's: main 60e998f47 (MAIN-READY-167) gives the same two rows in a one-file run.\n\nPROGRAM:\nuse utf8; my $c = eval \"my sub foo (\\$\\x{30cd}) {1}; \\\\&foo\"; my $p = prototype $c; print defined $p ? 1 : 0, \"\\n\";\nperl 5.40.3: 1\nPCL (main -167 and the s555h tree, three runs each): 0\nThe same program with the prototype (\\$\\$) is right.\n\nNOT DIAGNOSED: the merge between -162 and -167 that moved the rows was not bisected.  The two rows are not in baselines/perl-suite-fails.tsv; the next round splices them with this cause.\n",
+   "found_by" : "s555h (the companion bar)",
+   "frequency" : "rare",
+   "frequency_reason" : "a prototype holding a character that is no prototype character, on a lexical sub, in a string eval: a core test's shape; no corpus was searched",
+   "id" : "7565",
+   "mechanism" : "unclear",
+   "mechanism_reason" : "not diagnosed",
+   "priority" : "low",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `prototype` of a `my sub` with a non-ASCII prototype character made by a string eval is undef (perl: the prototype text)",
+   "triage" : "in",
+   "triage_reason" : "a wrong answer without a message"
+}
