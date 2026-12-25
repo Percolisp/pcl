@@ -17,6 +17,7 @@
 # area/Name/t/file	verdict	first-diff-line	class	cause (docs/failure-cause-classes.md "The grammar")
 # s555s (2026-12-25; one-file, confined, twice, on MAIN-READY-174 + s555s, v2-23000): Cn-Util 00-load.t re-keyed #7528 -> NS:ns-begin-installed-parse
 # (`local *{...} if FALSE` keeps the import now; the call's prototype is the next cause); no row is keyed on #7528 now.
+# s555o (2026-12-25, v2-23700): Distribution-Cooker run.t re-keyed #7442 -> #8055 (perl`s output with --timeout 300, a TIMEOUT at 60 s); no row is keyed on #7442 now.
 cpandb/Archive-Any-Lite/t/40_symlinks.t	DIFF	4	LOUD	NS:ns-begin-installed-parse -- [listed; loud] constants imported through a tag that BEGIN code builds are read as calls (the detector announces it); an unbound Lisp variable, untidy
 cpandb/Beam-Emitter/t/leak.t	DIFF	1	NOTICE	NS:ns-xs -- [listed; silent] Test::LeakTrace is XS, so the file skips itself where perl runs it
 cpandb/Beam-Emitter/t/listeners.t	DIFF	1	LOUD	#5101 -- [open-key; loud] an import reached by `use` sees file `-` in `caller`, so Test::Lib does not find t/lib
@@ -29,7 +30,7 @@ cpandb/Data-ObjectStore/t/cache.t	DIFF	10	LOUD	NS:ns-dirhandle-snapshot -- [list
 cpandb/Data-Password-Filter/t/01-new.t	DIFF	2	NOT-SUPPORTED	NS:ns-b -- [listed; tidy] B::Deparse
 cpandb/Data-Resolver/t/10-resolver-asset.t	DIFF	15	LOUD	NS:ns-escaping-filehandle -- [listed; loud] a file written through a dropped handle is read back empty (read in the source, not probed)
 cpandb/Data-Scan/t/printer.t	DIFF	2	MODULE-MISSING	NS:ns-b -- [listed; loud] B::Deparse
-cpandb/Distribution-Cooker/t/run.t	DIFF	2	MODULE-MISSING	#7442 -- [new; loud] `use parent ( $class )` with a variable leaves @ISA empty
+cpandb/Distribution-Cooker/t/run.t	TIMEOUT	-	TIMEOUT	UNREDUCED #8055 -- [new; loud] loads Mojolicious and passes the 60 s limit; identical to perl with 300 s
 cpandb/File-Set-Writer/t/03_print.t	DIFF	1	LOUD	NS:ns-destroy-gc -- [listed; silent] the writer flushes its queue in DESTROY, at undef in perl
 cpandb/Games-Dice/t/basic.t	DIFF	2	LOUD	NS:ns-begin-installed-parse -- [listed; silent] a module's import installs rand and srand over the built-ins (the detector announces it)
 cpandb/Games-Maze-SVG/t/00-load.t	DIFF	2	EXHAUSTED	#6642 -- [open-key; loud] the generated Moo constructor of 13 type-checked attributes exhausts the heap in the compile, at the module's `around new`

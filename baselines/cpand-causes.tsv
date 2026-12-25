@@ -119,6 +119,7 @@
 # 27 s and 44 s for the whole step under load; a FIRST run, which also builds the cache, still passes the 60 s clock).
 #
 # area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause
+# s555o (2026-12-25, v2-23700): 5 rows left, fixed: CPAN-Maker 01-filter (#6636), String-Validator-Email 00 10 11 21 (#6625); 23-string re-keyed #6625 -> #6400, the cause behind it.
 cpand/Algorithm-CheckDigits/t/plugina.t	DIFF	1	LOUD	#6628 -- the plug-in package imported the sub CheckDigits, and Algorithm::CheckDigits->plug_in compiles as that sub's call
 cpand/Algorithm-CheckDigits/t/pluginb.t	DIFF	1	NOT-SUPPORTED	NS:ns-indirect-object-scalar -- the module builds its plug-ins by new with a scalar class name
 cpand/Algorithm-CheckDigits/t/sedol.t	DIFF	3	NOT-SUPPORTED	NS:ns-indirect-object-scalar -- the module builds its plug-ins by new with a scalar class name
@@ -133,7 +134,6 @@ cpand/CP932IBM-R2/t/1008_ioputf.t	DIFF	2	LOUD	#495 -- a bareword filehandle hand
 cpand/CP932IBM-R2/t/1022_mb1.t	DIFF	1	DROPPED	NS:ns-form-above-64k -- one generated top-level form of the test passes 64k characters
 cpand/CP932IBM-R2/t/1023_mb2.t	DIFF	1	DROPPED	NS:ns-form-above-64k -- one generated top-level form of the test passes 64k characters
 cpand/CPAN-Maker/t/00-cpan-maker.t	DIFF	1	LOUD	#6626 -- Readonly gets its prototype from a string eval at load, so Readonly our $X => 1 passes the value and dies
-cpand/CPAN-Maker/t/01-filter.t	DIFF	2	LOUD	#6636 -- IO::WrapTie calls PRELOAD in the indirect-object form on a qualified class name; PCL calls the class name, so IO::Scalar cannot load
 cpand/Cache-Scalar-WithExpiry/t/01_basic.t	DIFF	8	LOUD	NS:ns-builtin-override -- Test::Time installs CORE::GLOBAL::time / sleep at run time (#2053)
 cpand/Cache-Scalar-WithExpiry/t/02_cache_with_expiry.t	DIFF	2	NOTICE	NS:ns-builtin-override -- Test::Time installs CORE::GLOBAL::time / sleep at run time (#2053)
 cpand/Compress-LZW/t/01_basic.t	DIFF	2	NOT-SUPPORTED	#6699 -- first run: Compress::LZW::Compressor imports $INIT_CODE_SIZE (`use Compress::LZW qw(:const)`) while Compress::LZW is mid-compile and the alias is lost on the run that builds the modules, so max_code_size's Type::Tiny check fails and its explanation needs B::Deparse
@@ -186,11 +186,7 @@ cpand/Signer-AWSv4/t/04_rds_with_session_token.t	DIFF	1	MODULE-MISSING	NS:ns-xs 
 cpand/Signer-AWSv4/t/05_ses.t	DIFF	1	MODULE-MISSING	NS:ns-xs -- Time::Piece (core, XS)
 cpand/Software-Policy-CodeOfConduct/t/01-basic.t	DIFF	2	EXHAUSTED	#5518 -- SBCL's fixed 1 GB heap: exhausted after 13.5 s at maxRSS 1.08 GB (at 8192 MB it runs to its end at maxRSS 1.94 GB; perl 0.17 s, 33 MB)
 cpand/String-Sections/t/01_parse_lines.t	DIFF	2	EXHAUSTED	#6760 -- the 1 GB heap: SBCL compiles the constructor Moo generates (eight typed attributes, 9,376 characters of Perl) at run time as one p-sub form of 756,414 characters; first run, fresh work path: base 4 of 4, s552h 1 of 4; with one BEGIN line of 0, 8 or 32 MB in front the base dies too; live peaks 618-659 MB (base), 545 MB (s552h) of 1,024; the form is identical on both
-cpand/String-Validator-Email/t/00-load.t	DIFF	2	LOUD	#6625 -- Net::DNS::Resolver::Base picks its parent by use base of a constant; PCL puts the name in @ISA, so Email::Valid dies at load
-cpand/String-Validator-Email/t/10-matches.t	DIFF	2	LOUD	#6625 -- Net::DNS::Resolver::Base picks its parent by use base of a constant; PCL puts the name in @ISA, so Email::Valid dies at load
-cpand/String-Validator-Email/t/11-length.t	DIFF	2	LOUD	#6625 -- Net::DNS::Resolver::Base picks its parent by use base of a constant; PCL puts the name in @ISA, so Email::Valid dies at load
-cpand/String-Validator-Email/t/21-options.t	DIFF	2	LOUD	#6625 -- Net::DNS::Resolver::Base picks its parent by use base of a constant; PCL puts the name in @ISA, so Email::Valid dies at load
-cpand/String-Validator-Email/t/23-string.t	DIFF	1	LOUD	#6625 -- Net::DNS::Resolver::Base picks its parent by use base of a constant; PCL puts the name in @ISA, so Email::Valid dies at load
+cpand/String-Validator-Email/t/23-string.t	DIFF	3	LOUD	#6400 -- Net::Domain::TLD (behind Email::Valid) writes a spaced hash cast `values % { ... }`; it dies at load, and tld() says "not available"
 cpand/Sub-Replace/t/02-basic.t	DIFF	1	LOUD	NS:ns-live-stash-hashes -- a sub deleted from its stash and installed again: perl's already-compiled calls keep the old body, PCL's see the new one
 cpand/Sub-Replace/t/03-synopsis.t	DIFF	1	LOUD	NS:ns-live-stash-hashes -- a sub deleted from its stash and installed again: perl's already-compiled calls keep the old body, PCL's see the new one
 cpand/Test-Auto/t/Test_Auto.t	DIFF	1	EXHAUSTED	#6642 -- the first object construction compiles the Moo constructor (14 type-checked attributes, a string-eval'd named sub) and SBCL exhausts its heap
