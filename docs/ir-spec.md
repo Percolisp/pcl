@@ -3815,6 +3815,11 @@ so the whole form is wrapped: `(p-outline-exits FORM)`, the macro p-sub itself
 writes round a marked body (it keeps FORM a top-level form).  The threshold
 counts the whole form, so many small anonymous subs in one form are lifted too.
 The 64,000-character cap on a run form stays, and is asked of FORM.
+**The switch: Kind-A `outline-exits`** -- a workaround for SBCL's compile cost on
+many exits in one function; `PCL_OPT=-outline-exits` turns the mechanism off whole
+(no fact, no wrapper: the text is what a form under the threshold gets), to
+measure a newer SBCL.  `PCL_OPT=none` keeps it (`%NOT_OFF_BY_NONE`): without it a
+program the default runs can exhaust the heap while it compiles.
 
 **What bounds a file scope's compile is its non-local exits, not its text
 (normative, s550c, task #6154 face 3).**  A file-level `my` nests the rest of

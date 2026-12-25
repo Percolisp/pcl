@@ -91,6 +91,10 @@ our %KIND_A = (
   'list-decl-split' => "Parser2 _split_literal_list_decls (task #2114): a statement `my (\$a, \$b) = (L1, L2);` of plain distinct scalars and the same count of LITERALS (number, non-interpolating string, undef), not its block's last statement, is lowered as `my \$a = L1; my \$b = L2;` -- the same declarations -- so each name gets its own raw verdict instead of the list-assignment's boxes (reason write-list; the str-buffer `.=` licence)",
   'args-copy'      => "Parser2 _lower_sub_inner (task #2515 (i)): a sub whose body reads \@_ ONLY by copying it -- a leading `my (LIST) = \@_;' (a normalised signature's included) and nothing after it that observes \@_ (\@_, \$_[, shift, pop, goto, `&name;', a string eval) -- is emitted `(p-args-body :copy …)', which builds \@_ from the argument VALUES (%p-flatten-arg-values) instead of promoting every raw element slot of an array passed whole to a box",
   'const-fold'     => "Pl::Parser::constant_fold_cl + ExprToCL gen_funcall_form (task #4982): a bare `NAME` / `NAME()` naming a `use constant` of THIS unit whose value is a LITERAL scalar (a number, `-` number, or a non-interpolating string), in the declaring package, below the declaration (the #2871 parse clock), is that literal -- perl inlines such a constant at every use it compiles after the declaration -- instead of a call through the constant sub's frame and a context bind (-70 % on a constant-check loop).  `&NAME`, `->NAME`, a list or non-literal constant and an imported one stay calls",
+  # A WORKAROUND FOR SBCL, not an optimisation and not perl's semantics: kept by
+  # `PCL_OPT=none' (%NOT_OFF_BY_NONE below); `PCL_OPT=-outline-exits' removes the
+  # mechanism whole -- the switch to measure a newer SBCL with.
+  'outline-exits'  => "Parser2 _many_exits (task #6642): a sub, or a top-level run form, that holds more than \$Pl::Parser2::OUTLINE_EXITS_MIN (16) `eval { }' / `local' scopes is marked (the p-sub fact `:outline-exits t'; `(p-outline-exits FORM)' round a run form), and p-eval-block / p-local-cell in it compile their bodies as local functions one runtime frame calls -- SBCL's compile cost grows by the square of the non-local exits in ONE function, so a generated constructor of 30 checked attributes exhausted the heap",
   'foreach-raw'    =>'VarAnnotator foreach_ro + Parser2 foreach: a `for my $v (LIST)` whose only region event is the foreach alias itself AND which has no native-write fact either (a root `$v = …` / `$v *= 2` / `$v++` leaves no event) — i.e. every use is a pure read — lowers to p-foreach-raw, which binds the slot AS IT STANDS instead of promoting each element to a box (boxed-aggregates design SS4.4, the proven arm)',
 );
 
@@ -167,7 +171,7 @@ our %DEFAULT_OFF = ();
 # Names `none` does NOT switch off.  `PCL_OPT=none` means "the general-form
 # compiler" — the emission a reader should be able to predict from the source —
 # and a CORRECTNESS mechanism is part of that form, not an optimization of it.
-# Keep this set at one or two entries: a growing exemption list would make
+# Keep this set at two or three entries: a growing exemption list would make
 # `none` mean nothing.
 #
 # `fh-scope-close' (task #2006 (b)) is the first: closing a non-escaping
@@ -179,7 +183,15 @@ our %DEFAULT_OFF = ();
 # PL_curcop -- the location a runtime-raised die, `caller' and Carp report --
 # is the language's, so `none' writes it too.  `PCL_OPT=-line-track' remains
 # the A/B switch (the default build of every PCL before s543a).
-our %NOT_OFF_BY_NONE = ('fh-scope-close' => 1, 'line-track' => 1);
+#
+# `outline-exits' (task #6642, s555k) is the third, and the one that is not
+# perl's semantics but a workaround for SBCL's compile cost on many exits in one
+# function.  `none' must RUN every program the default runs, and without this
+# mechanism a sub of 20 to 30 `eval { }' + `local' pairs exhausts the heap while
+# it compiles.  `PCL_OPT=-outline-exits' is the switch: use it to measure a newer
+# SBCL, and delete the entry with the mechanism when it is no longer needed.
+our %NOT_OFF_BY_NONE = ('fh-scope-close' => 1, 'line-track' => 1, 'outline-exits' => 1);
+
 
 sub enabled {
   my ($name) = @_;

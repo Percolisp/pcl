@@ -12,6 +12,8 @@ Append new entries at the top. One section per session.
 
 **The samples.**  30 cause rows left: Games-Maze-SVG 20, Test-Auto 6, File-ChangeNotify 3 (#6642), String-Sections (#6760).  Software-Policy-CodeOfConduct runs to its end inside the default heap and shows the cause behind: #7993, a reference assigned through a glob alias.  Template-Alloy (#6372) does not move.
 
+**The switch** (a ruling of the owner: a workaround for SBCL is easy to turn off): the named entry `outline-exits`; `PCL_OPT=-outline-exits` emits neither the fact nor the wrapper, `PCL_OPT=none` keeps it.  Filed besides: #7994 (rare, the base has it).
+
 **Bars** (on MAIN-READY-181 + the batch): sweep TOTAL passing 18,851 (= main), 0 new, GATE clean, drops 5; the same sweep with EVERY eval / local body lifted: 18,851, clean; corpus-diff 11 of 111 files (8 by the comma, 3 by the lift); lib 6 of 65 files; ir-conform 337 / 0; ir-host-leak 31; EVERYDAY 116 of 122.
 
 ## Session s555ab (Opus 5.6 agent, 2026-12-25) -- the lazy accessor `shift->{k} ||= V` (#7740, a regression that was loud since MAIN-READY-178) and the key run twice (#1351); generation v2-24300

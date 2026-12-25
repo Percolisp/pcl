@@ -5824,7 +5824,7 @@ our $OUTLINE_EXITS_MIN = 16;
 sub _many_exits {
   my ($text) = @_;
   my $n = () = $text =~ /\(p-(?:eval-block|local-cell)\s/g;
-  return $n > $OUTLINE_EXITS_MIN;
+  return $n > $OUTLINE_EXITS_MIN && Pl::Passes::enabled('outline-exits');
 }
 # A RUN form has no facts to carry the word -- an anonymous sub is a lambda
 # somewhere inside one, a file's top level under a `my` is one -- so the form

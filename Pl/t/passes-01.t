@@ -33,7 +33,7 @@ my $runtime = "$project_root/cl/pcl-runtime.lisp";
 my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found" unless `which sbcl 2>/dev/null`;
-plan tests => 37;
+plan tests => 42;
 
 # One program that exercises the Kind-A transforms: a raw let slot with a
 # counting loop (raw-slot + foreach-range), an append-only string
@@ -238,6 +238,30 @@ my $out_def  = run_with();
 my $out_none = run_with(PCL_OPT => 'none');
 is($out_def, "55\nxxx\n11\n15\n", 'default setting runs to the expected output');
 is($out_none, $out_def, 'PCL_OPT=none runs to the SAME output (general forms are correct)');
+
+# --- 2b. `outline-exits' (#6642): the switch removes the mechanism whole --
+{
+    my $evals = join '', map { "  eval { \$t += \$h->{v} * $_; die \"odd $_\\n\" if $_ % 7 == 3; 1 } or \$t .= length \$\@;\n" } 1 .. 20;
+    my ($h, $f) = tempfile(SUFFIX => '.pl', UNLINK => 1);
+    print $h "use strict; sub many { my (\$h) = \@_; my \$t = 0;\n$evals  return \$t }\nprint many({ v => 2 }), \"\\n\";\n"
+        . "my \$h = { v => 3 }; my \$t = 1;\n${evals}print \"\$t\\n\";\n";
+    close $h;
+    my %cl;
+    for my $opt ('', 'none', '-outline-exits') {
+        local $ENV{PCL_OPT} = $opt;
+        $cl{$opt} = PCLCore::transpile(qq{$pl2cl $f});
+    }
+    is(scalar(() = $cl{''} =~ /outline-exits/g), 2, 'outline-exits: a sub and a run form of 20 evals each are marked');
+    is(scalar(() = $cl{none} =~ /outline-exits/g), 2, 'outline-exits: PCL_OPT=none keeps it (without it a program can exhaust the heap)');
+    unlike($cl{'-outline-exits'}, qr/outline-exits/, 'outline-exits: PCL_OPT=-outline-exits emits neither the fact nor the wrapper');
+    my $perl = `$^X $f`;
+    for my $opt ('', '-outline-exits') {
+        my ($cfh, $cl_file) = tempfile(SUFFIX => '.lisp', UNLINK => 1);
+        print $cfh $cl{$opt};
+        close $cfh;
+        is(`sbcl @sbcl_rt --load $cl_file 2>/dev/null`, $perl, "outline-exits: PCL_OPT='$opt' runs as perl");
+    }
+}
 
 # --- 3. the registry itself: typo dies; Kind-B passes -------------------
 {
