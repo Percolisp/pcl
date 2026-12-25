@@ -410,4 +410,29 @@ END_CODE
   like($output, qr/26/, 'BEGIN with complex nested function calls');
 }
 
+# #7564: a phase block IS A SUB (perlmod): `return` leaves the block, whatever
+# stands around it, and the program goes on.  On the base d77a1f3d6 the first
+# such block ended the program ("attempt to THROW to a tag that does not
+# exist: :p-return").  perl 5.40.3's output.
+{
+  my $output = run_pcl(<<'END_CODE');
+my $x; BEGIN { $x = 1; print "b1\n"; return if $x; print "NO\n" }
+BEGIN { for my $i (1 .. 5) { print "i$i\n"; return if $i == 2 } print "NO\n" }
+BEGIN { my $r = eval { return 5 }; my $f = sub { return "sub@_"; 9 }; print "$r ", $f->(1), "\n"; $x or return; print "on\n" }
+BEGIN { package Oth; our $v = 7; return } print __PACKAGE__, " $Oth::v ", main::late(), "\n"; sub late { "late" }
+BEGIN { local $_ = "loc"; print "$_\n"; return if $_ }
+END { print "end1 $?\n"; $? = 4; return; print "NO\n" }
+END { print "end2\n"; return 1 if $x || 1; print "NO\n" }
+INIT { print "init1\n"; return; print "NO\n" } INIT { print "init2\n"; if (1) { return 4 } print "NO\n" }
+CHECK { print "check\n"; return (1, 2); print "NO\n" } UNITCHECK { print "uc\n"; return; print "NO\n" }
+print eval q{ BEGIN { print "eb\n"; return; print "NO\n" } END { print "ee\n"; return; print "NO\n" } "ev\n" };
+print "main\n"; exit 2;
+END_CODE
+
+  my $want = join "\n", 'b1', 'i1', 'i2', '5 sub1', 'on', 'loc', 'uc', 'check', 'init1', 'init2',
+                        'main 7 late', 'eb', 'ev', 'main', 'ee', 'end2', 'end1 2';
+  $output =~ s/\n\z//;
+  is($output, $want, '#7564: `return` leaves a BEGIN / UNITCHECK / CHECK / INIT / END block');
+}
+
 done_testing();

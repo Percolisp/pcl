@@ -7789,6 +7789,16 @@ for every serious condition, but only on the form-tracking stream LOAD opens
 for a pathname.)  A fasl load prints none either; neither path changes which
 modules load compiled.
 
+**A phase block is a sub: `return` leaves the BLOCK (normative, s555r,
+#7564).**  A BEGIN / UNITCHECK / CHECK / INIT / END body that holds a `return`
+of its own (none that a sub nested in it takes) is lowered inside
+`p-sub-frame`, the frame every sub body has; the value goes nowhere, and what
+the block switched (`package X;`, a `local`) comes back on that exit too.  A
+block without one keeps its statements bare, so that in a `p-BEGIN` each stays
+a top-level form.  Example: `END { print "a\n" } END { return if $ok; ... }`
+runs both blocks.  A translator that emits only the phase wrapper has no frame
+for the `return` to leave.
+
 ### 9.0a A required file is a UNIT, not a program (normative, s507c, task #2690)
 
 Every generated file, a module's included, ends its compile phase with

@@ -9326,18 +9326,34 @@ sub _process_scheduled_block {
     # top-level form, so the module died at load with "too many elements in
     # (push …)" — and with it every consumer (Capture::Tiny, task #199).
     my $start_depth = $self->{_local_let_depth} // 0;
+    # A phase block IS A SUB (perlmod), so a `return` leaves the BLOCK: such a
+    # body gets the frame every sub body has (p-sub-frame, #7564).  A block
+    # without one keeps its statements bare: in a p-BEGIN they are then
+    # top-level forms, each compiled after the one before it ran.
+    my $framed = _block_has_own_return($block);
+    if ($framed) {
+      $self->_emit("(p-sub-frame");
+      $self->indent_level($self->indent_level + 1);
+    }
     $self->_process_children($block, subs_first => ($type eq 'BEGIN'));
-    if ($self->environment->current_package() ne $prev_pkg) {
+    my $restore_pkg = sub {
+      return if $self->environment->current_package() eq $prev_pkg;
       my $cl_prev = $self->_cl_pkg_designator($prev_pkg);
       $self->_emit("(in-package $cl_prev)");
       $self->_emit("(p-set-current-package $cl_prev \"$prev_pkg\")");
-    }
+    };
+    $restore_pkg->() if !$framed;
     my $end_depth = $self->{_local_let_depth} // 0;
     while ($end_depth > $start_depth) {
       $self->indent_level($self->indent_level - 1);
       $self->_emit(")  ;; end local");
       $self->{_local_let_depth}--;
       $end_depth--;
+    }
+    if ($framed) {                 # (the package comes back on a `return` too)
+      $self->indent_level($self->indent_level - 1);
+      $self->_emit(")  ;; end frame");
+      $restore_pkg->();
     }
     $self->_block_depth($self->_block_depth - 1);
     $self->environment->package_stack($saved_pkg_stack);
@@ -9401,6 +9417,19 @@ sub _process_scheduled_block {
   else {
     $self->_emit(";; $type { } (unrecognized scheduled block)");
   }
+}
+
+
+# Does $block hold a `return` of its OWN -- one that no sub nested in the block
+# (named or anonymous) takes?
+sub _block_has_own_return {
+  my ($block) = @_;
+  for my $w (@{ $block->find('PPI::Token::Word') || [] }) {
+    next if $w->content ne 'return' || _token_autoquoted($w);
+    my $sub = Pl::Parser2::_enclosing_sub_body($w);
+    return 1 if !$sub || !Pl::Parser2::_elem_within($sub, $block);
+  }
+  return 0;
 }
 
 
