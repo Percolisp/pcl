@@ -585,3 +585,10 @@ second half: at ROUND-READY.
   Its worktree `agent-a0a5493dcc24db5e7` is still LOCKED by the agent's process: remove it at the session end.
 - MY CORRECTION 09:53: three agents idled on "no run while an exclusive leg holds or waits" (my launch text).  The
   rule is: only a `bench` leg that HOLDS forbids light runs (`grep -q ' bench since ' HEAVY.holder`).
+
+## 10:08: the round's FULL companion on -173 = 152 OK / 95 XDIFF / 230 DIFF of 528 (last 146 / 93 / 238)
+
+- 11 TIMEOUT, 2 NOT-RUN; the same row diff as the quick run (8 NEW, 10 FIXED), no mover the quick run missed.
+- The 11 TIMEOUTs go into its `round10/timeouts.tsv` with perl's own time (the scaling-suspect list).
+- NEXT in the round: a short leg for `cmd/subval.t` + `op/lexsub.t` (-163 .. -165), then THE BOARD in chunks
+  (about three hours), closed sets, the ten samples.  The box is free of the companion's exclusive legs now.
