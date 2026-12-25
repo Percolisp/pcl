@@ -5212,7 +5212,10 @@ policy) compile in 570 MB and 1,000 (171k) in 797 MB, both identical to perl;
 policy.  The 600k ceiling was measured on one generator; what bounds a body is
 most likely the assignments to one variable (the mechanism of #6153).  Listed,
 not filed: a generated, fully unrolled body is rare, and the real one of the
-sample (Digest::SHA::PurePerl) compiles.
+sample (Digest::SHA::PurePerl) compiles.  These figures are for SBCL's 1 GB
+heap, which every instrument still has; a program run by `pcl` has a heap sized
+from the machine since s555af (docs/caching.md 1c), so such a form costs it
+memory and time before it is an error.
 
 **Why the cap stays:** SBCL's register allocator grows superlinearly in form
 size; a 162k-char form OOMed a 1 GB heap outright.  The limit is never raised
@@ -5768,7 +5771,8 @@ MB of RSS, measured s552e; nursery GC time does not move).  A `pl2cl
 **Two neighbouring size limits.**  (1) THE HEAP OF THE EXIT BUILD: the
 first run compiles the program's fasl after the program, in a forked worker
 (docs/caching.md 2c); a program so large that the compile runs out of heap
-(measured: 4,000 packages of `local`, a 4.6 MB text, SBCL's 1 GB heap) is
+(measured: 4,000 packages of `local`, a 4.6 MB text, SBCL's 1 GB heap; a
+program run by `pcl` has a larger one since s555af, docs/caching.md 1c) is
 simply not cached -- the program's output and status are its own, the
 `.failed` marker says `exit 1: Heap exhausted, game over.`, and the next runs
 go from the text.  (2) ONE FILE DEFINING A SUB OF THE SAME NAME IN MORE THAN

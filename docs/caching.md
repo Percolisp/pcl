@@ -44,8 +44,9 @@ runtime already compiled in, which takes about 0.1 seconds.
   race, and written to a temporary file that is then renamed into place. A
   failed build leaves `<core>.failed` for one hour and falls back to loading
   from source, with a message.
-- **One core per runtime that still exists.** Editing the runtime replaces
-  that runtime's core. Each core also names its runtime in a
+- **One core per runtime that still exists**, and a second one for the driver
+  when the machine has more than 1 GB (§1c). Editing the runtime replaces that
+  runtime's cores. Each core also names its runtime in a
   `pcl-<path-hash>.path` file beside it, and the next core *build* removes
   any core whose runtime path no longer exists (a deleted checkout). A core
   without that file is stamped the first time it is used, and removed only
@@ -116,6 +117,129 @@ setting with SBCL's own in one process.
   1 GB heap. In a `.fasl` build each `p-sub` first removes those entries at
   compile time (`%p-drop-dx-constant-keys`). The finished form is the only one
   that could ask for its entry again, so the `.fasl` is the same.
+
+### 1c. How SBCL is started: the heap
+
+**The problem** (task #5518). SBCL fixes the size of its heap (the "dynamic
+space") when it starts. Until s555af no runner passed a size, so every program
+got SBCL's default, 1,024 MB on the usual builds, and one that needed more died
+"Heap exhausted" where perl grows to what the machine has. The size is a
+ceiling, not a reservation: memory is taken from the machine as the program
+uses it. But it is not free either, and most of this section is about what it
+costs.
+
+**The rules**
+
+1. **Only the driver `pcl` sizes the heap from the machine** (a checkout's and
+   an installed one; the sample runners run the driver, so they measure what a
+   user gets). Every instrument (the gate, the sweep, the companion suite,
+   `run-dist-t`, `runpcl`) starts SBCL exactly as before: a verdict must not
+   depend on the machine, and a runaway test must still end at 1 GB.
+2. **The heap is the machine's physical memory, at most 16,384 MB**
+   (`$HEAP_CAP_MB`). There is no flag at all, so SBCL's own default, where the
+   memory cannot be read, under strict overcommit (`vm.overcommit_memory` 2),
+   and on a machine of 1 GB or less. Under `ulimit -v` it is the limit minus
+   2,048 MB, or no flag if that leaves 1 GB or less.
+3. **The driver's core is saved under the heap it is started with.** It is a
+   second file beside the instruments' core, `...-h16384.core` (the size
+   rounded up to a power of two), 70 MB on disk and about 8 seconds to build.
+   If it cannot be built the driver runs on the instruments' core with SBCL's
+   default heap.
+4. **`PCL_DYNAMIC_SPACE_MB` is the user's knob** and wins over the machine. A
+   value that is not a positive integer dies naming the variable. A per-file
+   allowance of an instrument (`baselines/perl-suite-heap.tsv`) wins over both.
+5. **A larger heap keeps the garbage collector of a 1 GB heap.** Whenever the
+   driver's command line carries a heap above 1,024 MB, from whatever source,
+   its first `--eval` sets the nursery and the per-generation triggers to the
+   1,024 MB figures (`nursery_form`). A heap below 1,024 MB is left alone:
+   SBCL's own nursery is smaller there.
+
+`tools/lib/PCLSbcl.pm` holds all of it: `resolve_heap` (who wins),
+`machine_heap` (the policy, a pure function with a guard row per arm),
+`machine_facts` (what it reads), `nursery_form`. `pcl --cache-info` prints the
+heap and where the number came from.
+
+**What a larger heap costs at a start, and why the cap is 16 GB.** The program
+`print "hi\n"` through `./pcl`, SBCL 2.6.0, median of 15 interleaved runs,
+against 48.0 ms of CPU and 26.5 MB of RSS at 1,024 MB:
+
+| started at | core saved at 1 GB | core saved at its own size |
+|---|---|---|
+| 2,048 MB | +17.7 ms, +49.0 MB | +1.4 ms, +4.3 MB |
+| 4,096 MB | +18.5 ms, +51.0 MB | +3.6 ms, +6.8 MB |
+| 8,192 MB | +21.5 ms, +55.0 MB | +5.2 ms, +10.6 MB |
+| 13,224 MB (the machine) | +25.4 ms, +63.0 MB | +9.1 ms, +20.2 MB |
+| **16,384 MB** | +25.5 ms, +63.0 MB | **+8.1 ms, +19.2 MB** |
+| 32,768 MB | +34.2 ms, +79.0 MB | +19.1 ms, +35.4 MB |
+| 65,536 MB | +53.6 ms, +111.0 MB | +35.0 ms, +76.2 MB |
+
+The bound was written before the measurement: the largest power of two within
++10 ms and +20 MB. **16,384 meets it on the line, not with room.** Its RSS reads
++19.2 MB in the table that set it, +19.8 and +20.2 MB in two later runs with both
+core files dropped from the page cache first, and **+26.7 MB in a run without
+that, right after the core was written**. What goes over is not memory the
+program takes: RSS also counts pages of the core file mapped from the page
+cache, and more of them are mapped when the file is hot there. The private part
+is one thing, the card table below. `/proc/self/smaps_rollup` of the two started
+images (`Private_Dirty`, all of it anonymous): 2.4 MB at 1,024 MB and 17.4 MB at
+13,224 MB, so +15.0 MB; everything else was clean file pages.
+
+The same comparison for programs that allocate (base at 1,024 MB against the
+tree at the machine's size, median of 5, interleaved; the bound was 5 % of CPU
+and 20 MB):
+
+| program | core files dropped from the page cache | not dropped |
+|---|---|---|
+| makes garbage, keeps nothing | +0.3 %, +15.9 MB | -0.2 %, +21.3 MB |
+| keeps what it makes | +3.0 %, +19.1 MB | +3.6 %, +23.4 MB |
+
+**What SBCL derives from the size at every start** (read in the 2.5.2 and 2.6.0
+sources; the same functions in both):
+
+| quantity | where | what PCL does |
+|---|---|---|
+| nursery, `bytes_consed_between_gcs` = size / 20 | `gc_allocate_ptes`, `src/runtime/coreparse.c` | set back (rule 5) |
+| each generation's `bytes_consed_between_gc` = nursery / 5 | the same | set back (rule 5) |
+| width of the GC card table: a power of two that covers the heap in 1 KB cards, one byte each, **written whole at start** | `compute_card_table_size` and `gc_allocate_ptes`, the same file | cannot be set from Lisp; about 1 MB per GB. This is what the cap bounds |
+| page table and pin table, one entry per 32 KB page | `gc_allocate_ptes` | zeroed pages, untouched until used: no cost measured |
+| "a large allocation is close to the ceiling", and the next trigger when it would pass the ceiling | `src/runtime/gencgc.c` | act only near the ceiling, where a larger one is the point |
+
+PCL's own runtime reads the size in two places, both as a fraction of what is
+left: `%p-side-scrub` and `*p-exit-build-heap-fraction*`.
+
+*Why rule 3.* Compiled code holds the card-table width as a constant. A core
+started with a heap that needs a wider table than it was saved with has **every
+code object patched at start** (`gengcbarrier_patch_code_range`), which copies
+those pages: the step of +18 ms and +49 MB between 1 and 2 GB. It is not a
+relocation of the heap. A core saved wide and started small keeps its width.
+
+*Why rule 5.* At 13 GB SBCL's nursery would be 661 MB. A program that makes a
+million short-lived strings then used 751 MB instead of 86 and ran 1.6 times
+slower, because it walked fresh memory instead of reusing the cache. `(setf
+bytes-consed-between-gcs)` also lowers the first trigger (`src/code/gc.lisp`),
+so the form holds from the first collection: `PCL_GC_LOG` shows the same
+collections at 1,024 MB and at 13,224 MB (garbage: 16, all of generation 0;
+keeping: 7, generations 0 0 0 0 0 0 1, the same live size after each). The gate
+row counts them; without the form it reads 0 against 3.
+
+**When memory does run out**
+
+- One allocation larger than what is left reaches Lisp as a condition. The
+  program dies with one line after the report SBCL's C runtime prints itself:
+  `PCL: the heap of 512 MB is full (PCL_DYNAMIC_SPACE_MB sets its size) at FILE
+  line N.`, exit status 1, END blocks run. `eval` does not trap it, as perl's
+  `Out of memory!` is not trapped.
+- When the heap fills **inside a collection**, SBCL's C runtime ends the process
+  itself (`gc_heap_exhausted_error_or_lose`, `src/runtime/alloc.c`: "Heap
+  exhausted, game over." and a backtrace, exit 1). No Lisp code runs there, so
+  this one stays untidy. A heap already about 80 % full can turn the first kind
+  into this one, because the line is printed after a collection.
+- A **container or cgroup limit below the machine's memory** is not read: the
+  kernel kills the program at the limit, silently, as it kills perl.
+  `PCL_DYNAMIC_SPACE_MB` can name a smaller heap.
+- **PCL needs more memory per kept value than perl** (about twice per line kept
+  in a hash). That is the size of the data, not of the heap; #8340 has the
+  numbers of a `foreach` over a `split` list.
 
 ## 2. The module cache
 
@@ -434,6 +558,7 @@ Moved to the end of the page: [Appendix B](#appendix-b-measured-numbers).
 | `PCL_ASK_PERL_LOG=FILE` | append one line per asked `use` line (asked / cached / failed, the line, the module, seconds, names, names perl and the static reading disagree on, why it was asked): the measurement side channel | unset |
 | `PCL_NO_CORE=1` | never build or use a saved core; always load the runtime from source | off |
 | `PCL_CORE=path` | use this specific saved core | |
+| `PCL_DYNAMIC_SPACE_MB=N` | the heap of a run in MB (§1c): a ceiling, not a reservation. A value that is not a positive integer dies | `pcl`: the machine's memory, at most 16384. Every other runner: SBCL's own default |
 | `PCL_FASL_DEBUG=1` | trace each module and extension load: `FASL HIT`, `fasl-build` or `TEXT`, and why | off |
 | `PCL_SHOW_SBCL=1` | print the exact `sbcl` command line a run starts (which core, which flags) | off |
 
@@ -446,7 +571,7 @@ Moved to the end of the page: [Appendix B](#appendix-b-measured-numbers).
 | `pcl --no-cache` | this run only: skip the module, script and eval caches entirely. Not the core (§1) or the compiled extensions (§4): `PCL_NO_CORE` and `PCL_NO_FASL_CACHE` are those |
 | `pcl --ask-perl-about-imports[=LIST]` | ask perl what each unresolved `use` line imports (§3a); sets `PCL_ASK_PERL_ABOUT_IMPORTS` for every process of the run. A misspelled `--ask-perl-about-...` dies naming the questions there are |
 | `pcl --version` | PCL version, cache generation, SBCL version, PPI version |
-| `pcl --make-core` | build the cached core now, then exit |
+| `pcl --make-core` | build the core `pcl` starts now (§1c), then exit |
 
 `pcl --help` has the live, authoritative text.
 
