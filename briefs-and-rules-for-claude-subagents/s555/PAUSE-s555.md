@@ -1009,3 +1009,14 @@ second half: at ROUND-READY.
 - s555y rebased (`0809e68ce`, v2-23200), its final bars run (sweep since 15:15); it also fixed #7857 and made
   the loop licence ask `nodes_call_code`.  AT ITS MERGE: gate 179; close #7303 #7878 #7876 #7651 #7527 #7812
   #3720 #7857 #7810 as its report confirms; ONE cost-flag line; THEN THE SOAK, then `--done soak`.
+
+## 15:23: LAUNCHED s555j (agent `a59ad444447b91394`, Opus): the quadratic string writes #6780 #6591 #6950
+
+- Brief `s555/s555j-prompt.md` (generator `scratchpad/briefs/mk-s555j.pl`), IDs 7960-7989, generation v2-23400,
+  base MAIN-READY-178.  Members 1-2 are runtime (substr / read at an offset; `use bytes` substr and `vec`);
+  member 3 (#6950, the self-append of a box) is COMPILER and WAITS for my word that s555y is merged.  Bars: the
+  exponent k of the scaling-probe rows, a correctness table per shape, a COST table of the common string
+  operations with main against itself, the sweep.  This is the batch the owner approved in principle ("one
+  runtime string-copy batch"); #2191 is NOT in it (out of scope until the owner says in).
+- NEXT FREE: IDs from 7990, generation v2-23500.
+- RUNNING NOW: s555y (final bars), s555j, the round s555z (samples; cpand since 14:54); s553q holds the soak.
