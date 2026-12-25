@@ -76,6 +76,7 @@ the start: records tip `f922cae28`, code MAIN-READY-166 `91ea2e504`, generation 
 | s555k the kind-4 silent wrongs (#7420 #7421 #7422 #7423) | `agent-a5edf39b2eb46fab2` | 7620-7639 | launched 01:34; v2-22500 |
 | s555l shipped modules (#7424 #7427) | `agent-af7bc1593247a4a49` | 7640-7649 | launched 01:34; v2-22600 reserved |
 | s555m compiler (#7570 silent; #7425 #7426 #7428 #7431) | `agent-af07d5a92fe66c091` | 7650-7669 | launched 02:08 (the box idle behind the exclusive leg); v2-22700 |
+| s555p three cluster DESIGN tasks (study) | `agent-ab9a5437f5ba1c87d` | 7670-7679 | launched 03:28 (no heavy leg) |
 
 The reviewing session's own IDs: 7460-7479.  NOT LAUNCHED: **s553q** (tip bench + one-hour soak; IDs 7480-7489):
 after the round's samples and, if s554f reaches MERGE-READY in time, on the tip that holds it.  The task sweep's
