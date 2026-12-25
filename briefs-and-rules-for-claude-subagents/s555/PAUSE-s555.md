@@ -467,3 +467,12 @@ second half: at ROUND-READY.
   assignments perl PERFORMS (an lvalue sub, a tied element), #6979's refusal is too wide and is a regression to
   fix, not a row to splice.**  `op/lexsub.t` two rows = #7565.
 - s555m: rebased on -174 at v2-22900, `_name_reads` beside its cast runs checked (469 rows), final leg queued.
+
+## 08:07: s555s LAUNCHED -- the four unassigned ordinary silent wrongs (#7528 #7520 #7620 #7621)
+
+- Brief `s555/s555s-prompt.md` (built from s555r's frame; the generator is not kept).  v2-23000, IDs 7780-7799,
+  worktree `agent-a22c930c227834cfb`.  Order: #7528 (a runtime macro), #7520 (the call arm asks the helper the
+  subscript arm asks), #7620 and #7621 (the raw-slot verdict; COST MEASURED FIRST, a `QUESTION:` if a hot shape
+  loses its raw slot).
+- It reads and designs during the bench's exclusive legs and probes in the gaps.  s555m merges before it.
+- With it, EVERY open ordinary silent wrong is in a batch except #7562 #7563 (the test layer, design #7671).
