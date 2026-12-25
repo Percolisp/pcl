@@ -38,7 +38,7 @@ my $inst = "$root/tools/install-pcl";
 
 plan skip_all => "install-pcl not executable" unless -x $inst;
 plan skip_all => "sbcl not found" unless `which sbcl 2>/dev/null`;
-plan tests => 65;
+plan tests => 67;
 
 my $prefix = tempdir(CLEANUP => 1);
 
@@ -126,7 +126,8 @@ ok(!-e "$prefix/lib/pcl/tools/runt" && !-e "$prefix/lib/pcl/tools/clt"
 # ===========================================================================
 
 my $full = tempdir(CLEANUP => 1);
-my $full_out = `$inst --prefix $full 2>&1`;
+my $warm = tempdir(CLEANUP => 1);     # the installing user's cache
+my $full_out = `PCL_CACHE_DIR=$warm $inst --prefix $full 2>&1`;
 is($?, 0, 'the install WITH the core exits 0') or diag($full_out);
 
 # --- 1. the core is there, and a runner picks it up -------------------------
@@ -145,6 +146,13 @@ is(`$full/bin/pcl $src 2>&1`, $perl_out, 'the installed pcl runs a script');
 is(`$full/bin/pcl -e 'print 1+2, "\\n"' 2>&1`, "3\n", 'and inline code');
 is(`printf 'a b\\nc d\\n' | $full/bin/pcl -lane 'print \$F[1]' 2>&1`, "b\nd\n",
    'and a one-liner with perl\'s switches (-lane): PCLSwitches reached the installation (s506f)');
+
+# The installer ran one Test::More program (s555ae): the installing user's first
+# test loads every file of the test layer compiled.
+my $first = `PCL_FASL_DEBUG=1 PCL_CACHE_DIR=$warm $full/bin/pcl -e 'use Test::More tests => 1; is(1, 1, "first")' 2>&1`;
+like($first, qr/^ok 1 - first$/m, "the first Test::More program after an install runs");
+is(join(' ', grep { !/^script/ } $first =~ /^PCL: ((?:module|extension) \S+ -> (?!FASL HIT).*?)(?: \(|$)/mg), '',
+   '... and every module it loads comes compiled from the cache the installer warmed') or diag($first);
 
 # --- 3. from another cwd, and through a SYMLINKED bin directory -------------
 # Both are ways of reaching the wrapper by a path that is not the install's:

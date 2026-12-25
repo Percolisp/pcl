@@ -100,7 +100,8 @@ Caches.  The SBCL core is compiled HERE, at install time, into
 <prefix>/lib/pcl/pcl.core -- the same model perl uses for its own library,
 and the reason no user's first program pays for it.  The per-module cache is
 per USER and is built on first use, under \$PCL_CACHE_DIR (default
-~/.pcl-cache, created with mode 0700); nothing under the install prefix is
+~/.pcl-cache, created with mode 0700); the installer puts one thing into the
+installing user's, the compiled Test::More.  Nothing under the install prefix is
 written at run time.  `pcl --cache-info` says where a given user's cache is
 and what is in it, and `pcl --clear-cache` empties it.
 
@@ -389,6 +390,18 @@ sub smoke {
     }
 }
 
+# The first program that loads a module compiles it into the USER's cache, and
+# Test::More with the files under it is about ten seconds of that (s555ae).  The
+# installing user's first test does not wait: it is done here, by running one.
+# Another user of the same prefix has a cache of their own and pays it once.
+sub warm_test_layer {
+    my $out = qx{$bindir/pcl -e 'use Test::More tests => 2; ok(1); subtest s => sub { ok(1); done_testing }' 2>&1};
+    if ($? != 0 || $out !~ /^ok 2 - s$/m) {
+        die "install-pcl: SMOKE TEST FAILED — a two-row Test::More program "
+          . "printed:\n$out\n";
+    }
+}
+
 # ------------------------------------------------------------------ the PATH
 #
 # Printed ONLY when $bindir is not already on $PATH, and it is the exact line
@@ -502,6 +515,8 @@ else {
 unless ($opt{'dry-run'}) {
     say_step("smoke test");
     smoke();
+    say_step("compiling Test::More into this user's cache");
+    warm_test_layer();
 }
 
 say_step("done");
