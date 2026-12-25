@@ -1023,3 +1023,16 @@ row(seek => sub { seek $c, 0, 0 }); row(seek2 => sub { seek $in, -5, 0 }); row(t
 row(syswrite => sub { syswrite $c, "x" }); row(flock => sub { flock $c, 2 }); row(exec => sub { exec "/no/such" });
 unlink "f"; chdir "/"; print rmdir($d), "\n";
 PERL
+
+# #7904 #7906 (s555b): what cannot be done on a handle says why in $!.
+test_io('#7904 #7906: an I/O call on a handle that cannot do it sets $! (EBADF, EINVAL, ESPIPE, the errno of write(2))', <<'PERL');
+my $f = "/tmp/pcl_fail_errno_$$"; open my $out, ">", $f or die; open my $in, "<", $f or die; open my $c, "<", $f; close $c;
+opendir my $cd, "/" or die; closedir $cd; my $b; $SIG{PIPE} = "IGNORE"; $SIG{__WARN__} = sub { };
+sub row { my ($l, $c) = @_; $! = 0; my $r = $c->(); print "$l ", defined $r ? "[$r]" : "undef", " ", $! + 0, "\n" }
+row(syswrite => sub { syswrite $in, "x" }); row(sysread => sub { sysread $out, $b, 2 }); row(read => sub { read $out, $b, 2 });
+row(readline => sub { scalar <$out> }); row(tell => sub { tell $c }); row(getc => sub { getc $c }); row(sysseek => sub { sysseek $c, 0, 0 });
+row(sysseek2 => sub { sysseek $in, -5, 0 }); row(readdir => sub { scalar readdir $cd }); row(rewinddir => sub { rewinddir $cd });
+row("whence $_" => do { my $n = $_; sub { seek $in, 0, $n } }), row("syswhence $_" => do { my $n = $_; sub { sysseek $in, 0, $n } }) for 9, -1, "2", undef; # 9 -1: #2941
+pipe my $r, my $w; row(seek => sub { seek $r, 0, 0 }); row(seekcur => sub { seek $r, 1, 1 }); row(sysseek3 => sub { sysseek $r, 0, 0 });
+close $r; row(epipe => sub { syswrite $w, "x" }); unlink $f;
+PERL

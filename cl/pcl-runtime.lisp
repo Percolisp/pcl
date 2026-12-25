@@ -23084,9 +23084,9 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
 
 (defun %p-get-socket (fh)
   "Resolve a Perl filehandle to its underlying sb-bsd-sockets socket object (for
-   bind/connect/listen/accept/…), or nil if it is not a socket handle."
+   bind/connect/listen/accept/…), or nil if it is not an OPEN socket handle."
   (let ((v (%p-resolve-fh fh)))
-    (and (%p-socket-p v) v)))
+    (and (%p-socket-p v) (sb-bsd-sockets:socket-open-p v) v)))
 
 (defparameter +p-open-dup-modes+
   '("+<&=" "+>&=" ">&=" "<&=" "+<&" "+>&" ">&" "<&")
@@ -26440,8 +26440,10 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
     (if stream
         (progn (%p-flush-held stream)      ; the wait: a region
                (ignore-errors (close stream))
-               (remhash sock *p-socket-streams*))
-        (ignore-errors (sb-bsd-sockets:socket-close sock))))
+               (remhash sock *p-socket-streams*)))
+    ;; Also after the stream closed the descriptor: this is what makes the
+    ;; OBJECT know it (its number may be another file's by now, #7904).
+    (ignore-errors (sb-bsd-sockets:socket-close sock)))
   t)
 
 (defun %p-forget-fh (fh)
@@ -26918,11 +26920,25 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
   (let ((stream (if fh (%p-live-stream fh) *standard-input*)))
     ;; tell FH makes FH the current handle for $. (Perl sets PL_last_in_gv).
     (when (and fh stream) (setf *p-last-read-handle* stream))
-    (if stream (file-position stream) -1)))
+    ;; -1 is tell's failure: no open handle, or one without a position (a pipe,
+    ;; where perl counts the bytes itself).
+    (or (and stream (file-position stream))
+        (progn (%p-set-errno (if stream sb-posix:espipe sb-posix:ebadf)) -1))))
 
 (defmacro p-tell (&rest args)
   "Perl tell — bareword filehandle is auto-quoted."
   (if args `(%p-tell-impl (%p-fh-arg ,(car args))) `(%p-tell-impl)))
+
+(defun %p-seek-target (stream position w)
+  "The absolute position `seek' / `sysseek' STREAM, POSITION, W names, or NIL
+   when STREAM has no position (a pipe: perl's ESPIPE).  An illegal W answers
+   -1: EINVAL, as a target before the start is (#2941)."
+  (cond
+    ((= w 0) position)                                          ; SEEK_SET
+    ((= w 1) (let ((now (file-position stream)))                ; SEEK_CUR
+               (and now (+ now position))))
+    ((= w 2) (+ (%p-stream-length stream) position))            ; SEEK_END
+    (t -1)))
 
 (defun %p-seek-impl (fh pos whence)
   "Perl seek - seek to position. Whence: 0=start, 1=current, 2=end.
@@ -26937,21 +26953,16 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
     (when stream (setf *p-last-read-handle* stream))
     ;; A handle that is not open: false with $! = EBADF, as perl (#2922).
     (unless stream (return-from %p-seek-impl (%p-fail :no 9)))
-    (let ((new-pos
-           (cond
-             ((= w 0) position)                              ; SEEK_SET
-             ((= w 1) (+ (file-position stream) position))   ; SEEK_CUR
-             ((= w 2) (+ (%p-stream-length stream) position)); SEEK_END
-             (t position))))
+    (let ((new-pos (%p-seek-target stream position w)))
       ;; A negative resulting offset is an error in Perl: seek() returns
       ;; false and leaves the position unchanged (rather than faulting),
       ;; with $! = EINVAL (#2922).
       (cond ((and (integerp new-pos) (minusp new-pos)) (%p-fail :no 22))
-            ((file-position stream new-pos)
+            ((and new-pos (file-position stream new-pos))
              (when (plusp (hash-table-count *p-eof-seen*))
                (remhash (%p-stream-target stream) *p-eof-seen*))
              1)
-            (t (%p-fail :no))))))
+            (t (%p-fail :no sb-posix:espipe))))))
 
 (defun %p-stream-length (stream)
   "Total length of STREAM for SEEK_END.  In-memory output streams expose their
@@ -26981,23 +26992,21 @@ would consume, so it dies naming the stream (rule 12)."
 (defun %p-sysseek-impl (fh pos whence)
   "Perl sysseek FH, POS, WHENCE — position the handle, bypassing buffering.
    Returns the NEW position; a new position of 0 returns \"0 but true\"
-   (true in boolean, 0 in numeric context); a negative target returns undef."
+   (true in boolean, 0 in numeric context); a negative target returns undef
+   (EINVAL), as does a handle that is not open (EBADF, #7904)."
   (let ((stream (%p-live-stream fh))
         (position (to-number pos))
         (w (to-number whence)))
     (when stream (setf *p-last-read-handle* stream))
     (if (not stream)
-        *p-undef*
-        (let ((new-pos
-               (cond
-                 ((= w 0) position)                              ; SEEK_SET
-                 ((= w 1) (+ (file-position stream) position))   ; SEEK_CUR
-                 ((= w 2) (+ (%p-stream-length stream) position)); SEEK_END
-                 (t position))))
-          (if (or (not (integerp new-pos)) (minusp new-pos)
-                  (not (file-position stream new-pos)))
-              *p-undef*
-              (if (zerop new-pos) "0 but true" new-pos))))))
+        (%p-fail :undef sb-posix:ebadf)
+        (let ((new-pos (%p-seek-target stream position w)))
+          (cond ((and (integerp new-pos) (minusp new-pos))
+                 (%p-fail :undef sb-posix:einval))
+                ((not (and (integerp new-pos) (file-position stream new-pos)))
+                 (%p-fail :undef sb-posix:espipe))
+                ((zerop new-pos) "0 but true")
+                (t new-pos))))))
 
 (defmacro p-sysseek (fh &rest args)
   "Perl sysseek — bareword filehandle is auto-quoted."
@@ -27287,13 +27296,18 @@ would consume, so it dies naming the stream (rule 12)."
    with `$!` cleared AFTER the open, since perl's own open leaves ENOTTY/EBADF
    behind from its isatty probe and a sloppy probe reads that instead.
 
+   A handle open for WRITING only is EBADF (#7904), which SBCL reports without
+   an errno.
+
    Always returns NIL, so a caller can end with `(%p-read-fail s)`."
   (let* ((fd (and stream (%p-fd-of-stream stream)))
          (st (and fd (ignore-errors (sb-posix:fstat fd)))))
-    (if (and st (sb-posix:s-isdir (sb-posix:stat-mode st)))
-        (%p-io-errno-fail sb-posix:eisdir)
-        (let ((os (and condition (%p-condition-errno condition))))
-          (when os (%p-set-errno os)))))
+    (cond ((and st (sb-posix:s-isdir (sb-posix:stat-mode st)))
+           (%p-set-errno sb-posix:eisdir))
+          ((and stream (not (input-stream-p stream)))
+           (%p-set-errno sb-posix:ebadf))
+          (t (let ((os (and condition (%p-condition-errno condition))))
+               (when os (%p-set-errno os))))))
   nil)
 
 (defun %p-read-store (buf old off data)
@@ -27640,12 +27654,12 @@ would consume, so it dies naming the stream (rule 12)."
         (return-from %p-syswrite-impl (%p-fail :undef 9)))
       (when (and stream (%p-byte-stream-p stream) (%p-wide-char-p str))
         (p-die "Wide character in syswrite")))
-    (%p-child-host-error (%p-fail :undef)
+    (handler-case
         (let ((stream (%p-live-stream fh)))
-          (if (null stream)
+          (if (not (and stream (output-stream-p stream)))
               ;; A handle that is not open is EBADF, as it is for read/print
-              ;; (#1033's family; probed 5.40.3 — errno 9).  It answered undef
-              ;; with $! untouched.
+              ;; (#1033's family; probed 5.40.3 — errno 9), and so is one
+              ;; open for reading only (#7904).
               (%p-fail :undef 9)
               (let ((out (if n
                              (subseq str off (min (+ off n) (length str)))
@@ -27656,7 +27670,10 @@ would consume, so it dies naming the stream (rule 12)."
                   (t (%p-with-signals-held (stream)
                        (write-string out stream)
                        (finish-output stream))
-                     (length out)))))))))
+                     (length out))))))
+      ((or p-exception p-die-error) (e) (error e))  ; a perl die (#2062)
+      ;; write(2)'s own errno (EPIPE, ENOSPC): $! was left 0 (#7904)
+      (error (c) (%p-fail :undef (%p-condition-errno c))))))
 
 (defmacro p-syswrite (fh &rest args)
   "Perl syswrite — bareword filehandle is auto-quoted."
@@ -27822,9 +27839,15 @@ would consume, so it dies naming the stream (rule 12)."
          (values :inet addr port))))))
 
 (defun %p-no-socket (fh)
-  "The answer of a socket builtin whose handle FH holds no socket: undef with
-   $! = EBADF when nothing is open there, ENOTSOCK for a file (#7903 #7904)."
-  (%p-fail :undef (if (%p-live-stream fh) sb-posix:enotsock sb-posix:ebadf)))
+  "The answer of a socket builtin whose handle FH holds no open socket: undef
+   with $! = EBADF when nothing is open there, ENOTSOCK for a file (#7903
+   #7904)."
+  (%p-fail :undef (if (%p-open-file-handle-p fh) sb-posix:enotsock sb-posix:ebadf)))
+
+(defun %p-open-file-handle-p (fh)
+  "The open STREAM a handle that is no socket holds, or NIL."
+  (let ((v (%p-resolve-fh fh)))
+    (and (streamp v) (open-stream-p v) v)))
 
 (defun %p-socket-impl (fh domain type protocol)
   "Perl socket(SOCK, DOMAIN, TYPE, PROTOCOL): create an unconnected socket object
@@ -27942,7 +27965,9 @@ would consume, so it dies naming the stream (rule 12)."
   (let ((sock (%p-get-socket fh)))
     (unless sock
       (return-from %p-shutdown-impl
-        (if (%p-live-stream fh) (%p-fail :zero sb-posix:enotsock) (%p-no-socket fh))))
+        (if (%p-open-file-handle-p fh)
+            (%p-fail :zero sb-posix:enotsock)
+            (%p-no-socket fh))))
     (handler-case
         (let* ((h (truncate (to-number how)))
                (dir (cond ((eql h (%p-socket-constant "SHUT_RD")) :input)
@@ -27968,7 +27993,12 @@ would consume, so it dies naming the stream (rule 12)."
   (declare (ignore flags))
   (let ((sock (%p-get-socket fh))
         (text (to-string msg)))
-    (unless sock (return-from %p-send-impl (%p-no-socket fh)))
+    (unless sock
+      (return-from %p-send-impl
+        (let ((s (%p-open-file-handle-p fh)))   ; read-only: EBADF (pp_syswrite)
+          (if (and s (not (output-stream-p s)))
+              (%p-fail :undef sb-posix:ebadf)
+              (%p-no-socket fh)))))
     (when (%p-wide-char-p text) (p-die "Wide character in send"))
     (handler-case
         (let ((data (sb-ext:string-to-octets text :external-format :latin-1)))
@@ -30168,7 +30198,8 @@ would consume, so it dies naming the stream (rule 12)."
    remaining entries, leaving the handle exhausted.  Call sites bind
    *wantarray* explicitly (readdir is in ExprToCL's %WANTARRAY_SENSITIVE),
    so an ambient list binding cannot leak in."
-  (let ((handle (%p-resolve-dh dh)))
+  (let ((handle (%p-open-dh dh)))
+    (unless handle (%p-set-errno sb-posix:ebadf))      ; closed or never opened (#7904)
     (when handle
       (let ((idx (%dh-pos handle))
             (entries (%dh-names handle)))
@@ -30216,11 +30247,11 @@ would consume, so it dies naming the stream (rule 12)."
   `(%p-closedir-impl (%p-fh-arg ,dh)))
 
 (defun %p-rewinddir-impl (dh)
-  "Perl rewinddir - reset directory to beginning"
-  (let ((handle (%p-resolve-dh dh)))
-    (when handle
-      (setf (%dh-pos handle) 0))
-    t))
+  "Perl rewinddir - reset directory to beginning.  1, or undef with $! = EBADF
+   on a handle that is not open (#7906)."
+  (let ((handle (%p-open-dh dh)))
+    (cond (handle (setf (%dh-pos handle) 0) 1)
+          (t (%p-fail :undef sb-posix:ebadf)))))
 
 (defmacro p-rewinddir (dh)
   "Perl rewinddir — bareword dirhandle is auto-quoted."
