@@ -3,7 +3,7 @@
 # differing cells the line stands for (more = NEW, fewer = FIXED in run-all).  Keys: an open task (#N), NS:<id>
 # (docs/not-supported.md), DECIDED:<topic>.  Edited by hand, row by row, citing the batch.
 #7105	name=^stash$;shape=^h-each_w$	STASH	1
-#7106	name=^stash$;shape=^h-interp$	STASH	1
+#3635	name=^stash$;shape=^h-interp$	STASH	1
 NS:ns-live-stash-hashes	name=^stash$	STASH	13
 #1873	name=^SIG$	MARKER	8
 #7102	name=^(ENV|INC)$;shape=^h-return_s$	MARKER	2

@@ -3,3 +3,4 @@
 # date	sha	gen	same	total	by-table
 2026-12-23T02:15:33Z	f43891a6	v2-21200	8472	9567	builtins=2667/2829 decl-sites=696/765 hash-readers=823/900 list-items=566/621 local=801/1087 overload=1344/1561 places=1070/1228 proto-args=505/576
 2026-12-24T03:49:11Z	a73a4de9	v2-21550	8636	9567	builtins=2667/2829 decl-sites=734/765 hash-readers=813/900 list-items=618/621 local=801/1087 overload=1344/1561 places=1125/1228 proto-args=534/576
+2026-12-25T12:33:05Z	0862bb6c	v2-22500	8651	9567	builtins=2667/2829 decl-sites=734/765 hash-readers=823/900 list-items=618/621 local=801/1087 overload=1344/1561 places=1130/1228 proto-args=534/576
