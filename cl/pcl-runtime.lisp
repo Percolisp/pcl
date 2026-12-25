@@ -8114,13 +8114,18 @@
   (%with-unary-overload ("exp" val)
                         (exp (coerce (to-number val) 'double-float))))
 
+(defun %p-domain-die (name n)
+  "log's and sqrt's death on an N outside their domain (pp_sin; `%g')."
+  (%p-die-error nil "Can't take ~A of ~A" name (to-string (p-sprintf "%g" n))))
+
 (defun p-log (val)
-  "Perl log - natural logarithm"
+  "Perl log - natural logarithm; dies for every N <= 0 (#7907: a negative one
+   answered a Lisp complex number)."
   (%with-unary-overload ("log" val)
                         (let ((n (to-number val)))
                           (cond
                             ((%pcl-nan-p n) n)
-                            ((zerop n) (%p-die-error nil "Can't take log of 0"))
+                            ((<= n 0) (%p-domain-die "log" n))
                             (t (log (coerce n 'double-float)))))))
 
 (defun p-sqrt (val)
@@ -8129,7 +8134,7 @@
                         (let ((n (to-number val)))
                           (cond
                             ((%pcl-nan-p n) n)
-                            ((minusp n) (%p-die-error nil "Can't take sqrt of ~A" n))
+                            ((minusp n) (%p-domain-die "sqrt" n))
                             (t (sqrt (coerce n 'double-float)))))))
 
 ;;; Perl's OWN drand48 (perl 5.20+, [perl #115928]): since that change perl
@@ -8199,9 +8204,23 @@
    Previously a no-op that DISCARDED the seed, so `srand($n); rand` was not
    reproducible at all (op/rand.t t262/t263).  With no argument perl picks an
    entropy seed and RETURNS it, which is what makes the seed reproducible on
-   demand — the wall clock alone was not enough (task #1236)."
-  (%p-drand48-set-seed
-   (if seed (%pcl-to-integer (to-number seed)) (%p-drand48-entropy-seed))))
+   demand — the wall clock alone was not enough (task #1236).
+   A seed of 0 answers \"0 but true\": srand's value is always true (#7908)."
+  (let ((n (%p-drand48-set-seed
+            (if seed (%p-srand-seed seed) (%p-drand48-entropy-seed)))))
+    (if (eql n 0) "0 but true" n)))
+
+(defun %p-srand-seed (seed)
+  "The unsigned integer SEED's text spells, sign and fraction dropped; UV_MAX
+   for a text that spells none -- undef, \"\", a word, an exponent, a number
+   too large (pp_srand's grok_number without IS_NUMBER_IN_UV)."
+  (let ((max #xFFFFFFFFFFFFFFFF)
+        (s (string-trim '(#\Space #\Tab #\Newline #\Return) (to-string seed))))
+    (if (and (looks-like-number s)
+             (every (lambda (c) (or (%p-ascii-digit-p c) (find c "+-."))) s))
+        ;; `.5' has no integer digits: 0
+        (min max (or (parse-integer (string-left-trim "+-" s) :junk-allowed t) 0))
+        max)))
 
 (defun %to-number-raw (val)
   "Convert a raw non-number, non-box value to number (Perl semantics)."
@@ -9286,10 +9305,11 @@
         (cons "" ""))))
 
 (defun p-chop-one (var)
-  "Chop a single variable (helper for p-chop)."
+  "Chop a single variable (helper for p-chop): the last character removed, ''
+   for an empty string, undef for an aggregate with no element."
   (%p-when-tied (r var)                 ; chop @tied: each element's box (#155)
                 (return-from p-chop-one
-                  (let ((last ""))
+                  (let ((last *p-undef*))
                     (loop for b across (%p-tie-view r) do (setf last (p-chop-one b)))
                     last)))
   (cond
@@ -9303,7 +9323,7 @@
        (cdr result)))
     ;; Vector (array): chop each element in place
     ((and (vectorp var) (not (stringp var)))
-     (let ((last-removed ""))
+     (let ((last-removed *p-undef*))
        (dotimes (i (length var))
          (let ((elem (aref var i)))
            (setf last-removed
@@ -9314,7 +9334,7 @@
                        (cdr result))))))
        last-removed))
     ((%p-raw-hash-p var)
-     (let ((last-removed ""))
+     (let ((last-removed *p-undef*))
        (dolist (b (%p-hash-value-boxes var) last-removed)
          (setf last-removed (p-chop-one b)))))
     ;; List: chop each element (must be boxes)
@@ -9330,10 +9350,12 @@
 (defun p-chop (&rest vars)
   "Perl chop - remove last character, modifies variable(s) in place.
    Returns the removed character from the last processed value.
-   Handles multiple arguments: chop($x, @arr) chops all."
-  (let ((last-removed ""))
+   Handles multiple arguments: chop($x, @arr) chops all.  With nothing to chop
+   (`chop(@empty)') it is undef (#7908)."
+  (let ((last-removed *p-undef*))
     (dolist (var vars last-removed)
-      (setf last-removed (p-chop-one var)))))
+      (let ((c (p-chop-one var)))
+        (unless (eq c *p-undef*) (setf last-removed c))))))
 
 (defun %p-string-search (sub s from backward)
   "index's and rindex's scan (#6783): the first position >= FROM -- BACKWARD:
@@ -29050,7 +29072,11 @@ would consume, so it dies naming the stream (rule 12)."
         (let ((v (and (%p-stat-buf kind val lstatp)
                       (multiple-value-bind (path err) (%p--path kind val)
                         (if path
-                            (%p-stat-try (progn (sb-posix:access path mode) (p-bool t)))
+                            ;; a "no" from a file that is there leaves $! alone,
+                            ;; as reading its mode bits does (#7911)
+                            (let ((errno *p-stored-errno*))
+                              (or (%p-stat-try (progn (sb-posix:access path mode) (p-bool t)))
+                                  (progn (%p-set-errno errno) nil)))
                             (%p-stat-fail err))))))
           ;; The stat ran first, so %p--false separates "the file is there and
           ;; the permission is not" (perl: DEFINED "") from "no such file"
@@ -30761,19 +30787,22 @@ would consume, so it dies naming the stream (rule 12)."
     (sb-posix:syscall-error (e) (%p-fail :zero (sb-posix:syscall-errno e)))
     (error () (%p-fail :zero :os))))
 
-(defun p-chmod (&optional (mode nil mode-p) &rest files)
-  "Perl chmod LIST — change permissions; the MODE is the LIST's first element.
+(defun p-chmod (&rest args)
+  "Perl chmod LIST — change permissions; the MODE is the LIST's first element,
+   an array's when the LIST begins with one (`chmod @l`, #5812).
    Returns count changed.  An EMPTY list is legal and changes nothing: `chmod`,
    `chmod()` answer 0 (perl's prototype is (@), #5752).
    A filehandle in the LIST is fchmod'd by descriptor; everything else is a path.
    (Only an actual open stream is treated as a handle — a plain string is always
    a filename, so chmod 0644, 'a' is never mistaken for a handle named 'a'.)
    The LIST is flattened like p-kill's (`chmod 0644, @files`, #2923)."
-  (unless mode-p
-    (return-from p-chmod 0))
-  (let ((m (truncate (to-number mode)))
-        (count 0))
-    (loop for f across (p-flatten-args files) do
+  (let* ((list (p-flatten-args args))
+         (m (if (plusp (length list))
+                (truncate (to-number (aref list 0)))
+                (return-from p-chmod 0)))
+         (count 0))
+    (loop for i from 1 below (length list)
+          for f = (aref list i) do
           (let ((v (if (p-box-p f) (p-box-value f) f)))
             (handler-case
                 (progn
@@ -30817,16 +30846,20 @@ would consume, so it dies naming the stream (rule 12)."
   (let ((n (%pcl-to-integer (to-number x))))
     (if (minusp n) (logand n #xFFFFFFFF) n)))
 
-(defun p-chown (&optional (uid nil uid-p) (gid nil gid-p) &rest files)
+(defun p-chown (&rest args)
   "Perl chown UID, GID, LIST — change owner/group. Returns count changed.
+   The argument is ONE list, whose first two elements are the ids (#5812).
    A UID or GID of -1 leaves that attribute unchanged.  A filehandle in the LIST
    is fchown'd by descriptor.  An empty argument list (chown +()) is 0 files.
    The LIST is flattened like p-kill's (`chown $u, $g, @files`, #2923)."
-  (unless (and uid-p gid-p) (return-from p-chown 0))
-  (let ((u (%pcl-chown-id uid))
-        (g (%pcl-chown-id gid))
-        (count 0))
-    (loop for f across (p-flatten-args files) do
+  (let* ((list (p-flatten-args args))
+         (u (if (> (length list) 2)
+                (%pcl-chown-id (aref list 0))
+                (return-from p-chown 0)))
+         (g (%pcl-chown-id (aref list 1)))
+         (count 0))
+    (loop for i from 2 below (length list)
+          for f = (aref list i) do
           (let ((v (if (p-box-p f) (p-box-value f) f)))
             (handler-case
                 (progn
@@ -30999,10 +31032,13 @@ would consume, so it dies naming the stream (rule 12)."
    perl TRUNCATES the argument (`sleep 0.25` sleeps 0); the fractional sleep is
    Time::HiRes's, reached through builtin::hires_sleep.  The answer is
    pp_sleep's: time(2) after minus time(2) before, so a sleep a signal ended
-   after a second is 1, not 0 (#7353)."
-  (let ((before (floor (%p-epoch-seconds))))
-    (%p-sleep-seconds (truncate (to-number secs)))
-    (- (floor (%p-epoch-seconds)) before)))
+   after a second is 1, not 0 (#7353).  A negative argument is refused: 0 with
+   $! = EINVAL (#7906)."
+  (let ((before (floor (%p-epoch-seconds)))
+        (n (truncate (to-number secs))))
+    (cond ((minusp n) (%p-fail :zero sb-posix:einval))
+          (t (%p-sleep-seconds n)
+             (- (floor (%p-epoch-seconds)) before)))))
 
 ;;; ── SIGNALS: %SIG, perl's default dispositions, and delivery (task #2107) ──
 ;;; The normative contract is docs/ir-spec.md §8 "%SIG".  In short:
@@ -31693,9 +31729,13 @@ would consume, so it dies naming the stream (rule 12)."
    SIGALRM, as perl's does.  Returns the seconds that were remaining on any
    previously-scheduled alarm.  The disposition is re-derived from the value
    $SIG{ALRM} holds NOW, so a handler reached through a wholesale `%SIG = (…)'
-   — which replaces the magic slot with a plain one — is installed too."
-  (%p-sig-apply "ALRM")
-  (sb-posix:alarm (if secs (truncate (to-number secs)) 0)))
+   — which replaces the magic slot with a plain one — is installed too.
+   A negative SECS is refused: undef with $! = EINVAL, and a pending alarm
+   stays (#7906)."
+  (let ((n (if secs (truncate (to-number secs)) 0)))
+    (when (minusp n) (return-from p-alarm (%p-fail :undef sb-posix:einval)))
+    (%p-sig-apply "ALRM")
+    (sb-posix:alarm n)))
 
 (defun p-evalbytes (s &optional lex-alist features)
   "Perl evalbytes - eval STRING with a BYTE-string operand (#5271, s543k).
@@ -31713,9 +31753,11 @@ would consume, so it dies naming the stream (rule 12)."
     (p-eval str lex-alist features)))
 
 (defun p-study (&optional str)
-  "Perl study - deprecated no-op in modern Perl. Returns 1."
-  (declare (ignore str))
-  1)
+  "Perl study - a no-op in modern Perl.  Its value is pp_study's: true for a
+   non-empty byte STRING, false for undef, \"\", a number, a reference and a
+   text with a character above 0xFF (#7908)."
+  (let ((v (unbox str)))
+    (p-bool (and (stringp v) (plusp (length v)) (not (%p-wide-char-p v))))))
 
 (defun p-reset (&optional pattern)
   "Perl reset - reset ?? searches. No-op in PCL, returns 1."
@@ -31929,6 +31971,11 @@ would consume, so it dies naming the stream (rule 12)."
               (sb-alien:slot tm 'wday) (sb-alien:slot tm 'yday)
               (if (plusp (sb-alien:slot tm 'isdst)) 1 0)))))
 
+(defun %p-time-fail ()
+  "gmtime's / localtime's answer for a time they cannot convert: undef, and in
+   LIST context perl's empty list (pp_gmtime; #7905)."
+  (if (eq *wantarray* t) (%p-empty-list) (%p-fail :undef)))
+
 (defun p-localtime (&optional time)
   "Perl localtime - convert time to local time components.
    In list context returns (sec min hour mday mon year wday yday isdst).
@@ -31936,15 +31983,15 @@ would consume, so it dies naming the stream (rule 12)."
    Warns and returns undef for out-of-range timestamps."
   (let* ((unix-time (if time
                         (handler-case (truncate (to-number time))
-                          (arithmetic-error () (return-from p-localtime *p-undef*)))
+                          (arithmetic-error () (return-from p-localtime (%p-time-fail))))
                         (p-time))))
     (cond
       ((> unix-time +gmtime-max+)
        (p-warn (make-p-box (format nil "localtime(~A) too large~%localtime(~A) failed" unix-time unix-time)))
-       *p-undef*)
+       (%p-time-fail))
       ((< unix-time +gmtime-min+)
        (p-warn (make-p-box (format nil "localtime(~A) too small~%localtime(~A) failed" unix-time unix-time)))
-       *p-undef*)
+       (%p-time-fail))
       ;; Post-1900: libc, so $ENV{TZ} is honoured at the call (see
       ;; %p-libc-localtime).  wday/yday/isdst come from libc rather than being
       ;; recomputed, which is also how the DST flag becomes correct.
@@ -31974,15 +32021,15 @@ would consume, so it dies naming the stream (rule 12)."
    Warns and returns undef for out-of-range timestamps."
   (let* ((unix-time (if time
                         (handler-case (truncate (to-number time))
-                          (arithmetic-error () (return-from p-gmtime *p-undef*)))
+                          (arithmetic-error () (return-from p-gmtime (%p-time-fail))))
                         (p-time))))
     (cond
       ((> unix-time +gmtime-max+)
        (p-warn (make-p-box (format nil "gmtime(~A) too large~%gmtime(~A) failed" unix-time unix-time)))
-       *p-undef*)
+       (%p-time-fail))
       ((< unix-time +gmtime-min+)
        (p-warn (make-p-box (format nil "gmtime(~A) too small~%gmtime(~A) failed" unix-time unix-time)))
-       *p-undef*)
+       (%p-time-fail))
       (t
        (multiple-value-bind (sec min hour day perl-mon perl-year wday yday)
            (%pcl-unix-to-utc unix-time)
@@ -32697,19 +32744,27 @@ would consume, so it dies naming the stream (rule 12)."
   ;; the program's input and a command's error text reaches descriptor 2 --
   ;; a file when STDERR was re-opened (%p-rebind-std dup2s it there), nowhere
   ;; when it was closed.  It used to get /dev/null for both.
+  ;; A command without shell metacharacters is run itself, not by /bin/sh
+  ;; (do_exec3, the rule system and exec share: %p-command-words), so one that
+  ;; does not exist is a failure of the call (#7909).
   (let ((proc (%p-child-host-error nil
-                                   (sb-ext:run-program "/bin/sh" (list "-c" (to-string cmd))
-                                                       :input t
-                                                       :output :stream
-                                                       :external-format :latin-1
-                                                       :error t
-                                                       :wait nil))))
+                                   (multiple-value-bind (prog argv) (%p-command-words (list cmd))
+                                     (sb-ext:run-program (or prog "/bin/sh")
+                                                         (if prog argv (list "-c" (to-string cmd)))
+                                                         :search t
+                                                         :input t
+                                                         :output :stream
+                                                         :external-format :latin-1
+                                                         :error t
+                                                         :wait nil)))))
     (if (null proc)
-        ;; The shell could not be started: perl's `-1` with $! set (#1920's rule).
+        ;; Nothing could be started: undef -- the empty list in LIST context --
+        ;; `$? = -1` and $! set (pp_backtick; #1920's rule).
         (progn
-          (%pcl-save-errno)
           (%p-set-status -1)
-          (if (eq *wantarray* t) (make-array 0 :adjustable t :fill-pointer 0) ""))
+          (if (eq *wantarray* t)
+              (progn (%pcl-save-errno) (%p-empty-list))
+              (%p-fail :undef :os)))
         (let ((output (%p-with-chld-deferred
                        (%p-blocking (:restart)
                          (prog1 (with-output-to-string (s)
@@ -44854,7 +44909,11 @@ would consume, so it dies naming the stream (rule 12)."
 (defun p-bless (ref class)
   "Perl bless - attach class to a reference (hash, array, or scalar ref).
    For hashes: stores class in :__class__ key (survives unboxing).
-   For arrays/code/other: stores class on the box's class slot."
+   For arrays/code/other: stores class on the box's class slot.
+   The class operand is a SCALAR: an array or a hash there is its count
+   (#7910); a reference arrives in a box."
+  (when (or (and (vectorp class) (not (stringp class))) (hash-table-p class))
+    (setf class (p-scalar class)))
   ;; Perl throws "Attempt to bless into a reference" when class is a non-overloaded ref.
   (let ((ref-type-of-class (p-ref class)))
     (when (and (string/= ref-type-of-class "")

@@ -30,7 +30,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 23;
+plan tests => 25;
 
 my $DIR = tempdir(CLEANUP => 1);
 
@@ -546,4 +546,29 @@ sub mk_ref { \ 'yay' }
 my $s = {}; my $r = {};
 weaken($s->{a} = $r); weaken($s->{b} = mk_ref()); my $v = mk_ref(); weaken($s->{c} = $v);
 print join(",", map { isweak($s->{$_}) ? 1 : 0 } qw(a b c)), "\n";
+PL
+
+# s555b: what a builtin answers when it fails or is given nothing (the table
+# tools/closed-set/builtins-returns.tsv).
+both_agree(<<'PL', 'a refused or empty operand: log <= 0 dies (#7907), srand / study / chop (#7908), gmtime out of range is () (#7905), bless REF, @list (#7910)');
+$SIG{__WARN__} = sub { };
+sub t { my ($l, $c) = @_; my $v = eval { $c->() }; my $x = $@; $x =~ s/ at .*//s; my @r = eval { $c->() }; print "$l ", $x || (defined $v ? "[$v]" : "undef"), " ", scalar(@r), "\n" }
+for my $n (0, -1, -1.5, "-inf", 1) { t("log $n", sub { log $n }); t("sqrt $n", sub { sqrt $n }) }
+for my $n (0, undef, "", "abc", 5, -1, 1.5, "1e3", 1e3, 1e30, ".5") { t("srand " . ($_ // "U"), sub { srand $n }) }
+srand 1; print int(rand 1000), "\n"; my (@e, %e, $u); my ($s, $num, $w) = ("abc", 5, "a\x{100}");
+print join("|", map { "[$_]" } scalar(study $s), scalar(study $num), scalar(study $w), scalar(study $u), scalar(study "")), "\n";
+t("chop e", sub { chop(@e) }); t("chop h", sub { chop(%e) }); t("chop u", sub { my $z; chop $z }); t("chop x,e", sub { my $z = "xy"; chop($z, @e) }); t("chop l", sub { my @l = ("ab", "cd"); chop @l });
+for my $n ("nan", 1e30, -1e30) { t("gmtime $n", sub { gmtime $n }); t("localtime $n", sub { localtime $n }) }
+print +(my @t = gmtime "nan") ? "true\n" : "false\n";
+my @f = ("Foo", "HASH"); my %q = (1, 2); t("bless a", sub { ref bless [], @f }); t("bless h", sub { ref bless [], %q }); t("bless r", sub { bless [], ["Foo"] }); t("bless s", sub { ref bless [], $f[0] });
+PL
+
+both_agree(<<'PL', 'chmod @list / chown @list: the LIST begins with the mode / the ids (#5812); a false -x leaves $! (#7911); a refused sleep / alarm (#7906); `nosuch` is undef with $? = -1 (#7909)');
+$SIG{__WARN__} = sub { }; for my $n ("t11a", "t11b") { open my $o, ">", $n or die } my (@e, @f) = (); @f = ("t11a", "t11b");
+sub m { sprintf " %o", (stat $_[0])[2] & 07777 }
+my @l = (0600, "t11a"); print chmod(@l), main::m("t11a"), "\n"; @l = (0640); print chmod(@l, @f), main::m("t11b"), chmod(@l), chmod(@e), chmod(0644, @f), chmod(0600, "t11a", "no"), "\n";
+@l = (-1, -1, "t11a"); print chown(@l), chown(@l[0, 1], @f), chown(-1, -1), chown(@e), "\n";
+$! = 0; print -x "t11a" ? "x" : "no", $! + 0, -x "no" ? "x" : "no", $! + 0, "\n"; unlink @f;
+$! = 0; print sleep(-1), " ", $! + 0, "\n"; alarm 100; $! = 0; my $r = alarm -1; print defined $r ? "[$r]" : "undef", " ", $! + 0, alarm(0) > 90 ? " still" : " gone", "\n";
+$! = 0; my $v = `/no/such/cmd`; print defined $v ? "[$v]" : "undef", " $? ", $! + 0; my @v = `/no/such/cmd`; print " ", scalar(@v), "\n"; $v = `echo a  b`; print "$v$?\n"; $v = `echo "a  b"; exit 3`; print "$v$?\n";
 PL
