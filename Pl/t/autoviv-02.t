@@ -44,7 +44,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 21;
+plan tests => 23;
 
 sub run_cl {
     my ($code) = @_;
@@ -600,4 +600,26 @@ package main; our ($S, $n) = (0, 0); tie my %t, 'T'; sub f { $n++; \%t }
 f()->{a} ||= 1; print "$t{a} $n $S\n"; $S = $n = 0;
 f()->{a} ||= 2; print "$t{a} $n $S\n"; $S = $n = 0;
 f()->{a} &&= 2; print "$t{a} $n $S\n";
+PL
+
+# ── 15. (s555ab member 2) the same family.  A slice assignment through a FORM
+# evaluated its container once per ELEMENT: `@{ shift() }{qw(a b)} = (1, 2)`
+# lost the second.  Postfix ++ / -- of `$$r` read the referent's raw slot: the
+# old value of an undef was undef for `++` and 0 for `--`, a string's was
+# numified, and a TIED referent handed out -- and lost -- its cell.
+is(run_cl(<<'PL'), "a1 b2\n1 8 9 2\n1 k1 k2\n2 2 1\n", 'a slice assignment evaluates its container ONCE');
+my ($n, $h, $r) = (0, {}, []); sub f { $n++; $h } sub g { $n++; $r }
+sub set { @{ shift() }{qw(a b)} = (1, 2) } set($h); print "a$h->{a} b$h->{b}\n"; %$h = ();
+@{ g() }[0, 1] = (8, 9); print "$n @$r ", scalar(@$r), "\n"; $n = 0;
+@{ f() }{map { "k$_" } 1, 2} = (1, 2); print "$n @{[sort keys %$h]}\n"; $n = 0;
+@{ g() }[0, 1] = @{ g() }[1, 0]; @$r = map { $_ - 7 } @$r; print "$n @$r\n";
+PL
+is(run_cl(<<'PL'), "0 1\nu -1\n1.50 0.5\n3 1 1 4\n4 1 1 3\n1\n", 'postfix ++ / -- of $$r answers the old value; a tied referent is read once');
+my $u; my $r = \$u; my $v = $$r++; print defined $v ? $v : "u", " $u\n";
+my $w; $r = \$w; $v = $$r--; print defined $v ? $v : "u", " $w\n";
+my $s = "1.50"; $r = \$s; $v = $$r--; print "$v $s\n";
+package T; sub TIESCALAR { my $x = $_[1]; bless \$x } sub FETCH { $main::F++; ${ $_[0] } } sub STORE { $main::S++; ${ $_[0] } = $_[1] }
+package main; our ($F, $S) = (0, 0); tie my $t, 'T', 3; $r = \$t;
+$v = $$r++; print "$v $F $S $t\n"; $F = $S = 0; $v = $$r--; print "$v $F $S $t\n";
+sub z { my $q; $q-- } my @l = z(); print scalar(@l), "\n";
 PL

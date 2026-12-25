@@ -14046,11 +14046,16 @@ per element."
            (loop for i from (second f) to (third f) do (push i out)))
           (t (return-from %p-const-subscript-values nil))))))
 
-  (defun %p-slice-src-bindings (src src-vec value &optional container)
+  (defun %p-slice-src-bindings (src src-vec value cont form &optional container)
     "The LET* bindings both slice-assignment arms open with: VALUE evaluated
      once into SRC, coerced to a vector, and SNAPSHOTTED before any store.
      ONE spelling (rule 11) — the array arm and the hash arm had it twice, and
      the constant-subscript arms make four.
+
+     CONT is the name the arm's stores use for the target container and FORM
+     its form in the place: a FORM that is not a symbol (`@{ f() }{LIST} =
+     ...') is bound to CONT here, once and after VALUE, as perl evaluates it --
+     every store used to evaluate it again (#7740's family).
 
      CONTAINER is the ARRAY arm's target form, and with it the snapshot asks
      perl's COMMON-assignment question (OPpASSIGN_COMMON; #910's test in
@@ -14071,6 +14076,7 @@ per element."
      context (a simple vector does not: task #1206)."
     (let ((sv (gensym "SV")))
       `((,src ,value)
+        ,@(if (eq cont form) nil `((,cont ,form)))
         (,src-vec ,(if (and container
                             (not (and (consp value) (eq (car value) 'vector))))
                        `(let ((,sv (%p-slice-src-vector ,src)))
@@ -14239,7 +14245,8 @@ per element."
     ;; Array slice assignment: (p-setf (p-aslice arr indices...) values)
     ;; Assigns each value from RHS to the corresponding index in LHS
     ((and (listp place) (eq (car place) 'p-aslice))
-     (let* ((arr (cadr place))
+     (let* ((arr-form (cadr place))
+            (arr (if (symbolp arr-form) arr-form (gensym "CONT")))
             (indices-exprs (cddr place))
             (src (gensym "SRC"))
             (src-vec (gensym "SRC-VEC"))
@@ -14248,7 +14255,7 @@ per element."
        ;; The assignment proper; a simple-symbol array is auto-declared first
        ;; (#387 family 46, s413: the body was spelled once per case).
        (let ((body
-              `(let* ,(%p-slice-src-bindings src src-vec value arr)
+              `(let* ,(%p-slice-src-bindings src src-vec value arr arr-form arr)
                  ,@(if consts
                        ;; CONSTANT indices: the N stores, no run-time index
                        ;; walk (task #1203; see %p-const-subscript-values).
@@ -14273,17 +14280,18 @@ per element."
                                               *p-undef*))))))
                  ;; Return the values that were assigned
                  ,src-vec)))
-         (if (symbolp arr)
+         (if (eq arr arr-form)
              `(progn
                 (unless (%p-cell-bound-p ,arr)
                   (%p-ensure-storage (quote ,arr))
                   (setf (symbol-value ',arr) (make-array 0 :adjustable t :fill-pointer 0)))
                 ,body)
-             ;; Non-symbol array expression - just use it directly
+             ;; an array EXPRESSION: BODY binds it once
              body))))
     ;; Hash slice assignment: (p-setf (p-hslice hash keys...) values)
     ((and (listp place) (eq (car place) 'p-hslice))
-     (let* ((hash (cadr place))
+     (let* ((hash-form (cadr place))
+            (hash (if (symbolp hash-form) hash-form (gensym "CONT")))
             (keys-exprs (cddr place))
             (src (gensym "SRC"))
             (src-vec (gensym "SRC-VEC"))
@@ -14292,7 +14300,7 @@ per element."
        ;; The assignment proper; a simple-symbol hash is auto-declared first
        ;; (#387 family 46, s413: the body was spelled once per case).
        (let ((body
-              `(let* ,(%p-slice-src-bindings src src-vec value)
+              `(let* ,(%p-slice-src-bindings src src-vec value hash hash-form)
                  ,@(if consts
                        ;; CONSTANT keys — `@h{qw(a b)} = …`, the idiom (#1203)
                        (%p-unrolled-slice-stores 'p-gethash hash consts src-vec)
@@ -14312,13 +14320,13 @@ per element."
                                               (aref ,src-vec i)
                                               *p-undef*))))))
                  ,src-vec)))
-         (if (symbolp hash)
+         (if (eq hash hash-form)
              `(progn
                 (unless (%p-cell-bound-p ,hash)
                   (%p-ensure-storage (quote ,hash))
                   (setf (symbol-value ',hash) (make-hash-table :test 'equal)))
                 ,body)
-             ;; Non-symbol hash expression
+             ;; a hash EXPRESSION: BODY binds it once
              body))))
     ;; $! as lvalue: (p-setf (p-errno-string) val) -> set C errno
     ((and (listp place) (eq (car place) 'p-errno-string))
@@ -15206,12 +15214,13 @@ per element."
    postfix on an overloaded object without a `=` copy constructor gives back
    the same referent (`my $r = $p++` is `P(5)` and stays a Plus), and unboxing
    it here handed the caller the bare hash: `ref` said '' and interpolation
-   said 1, with no `\"\"` handler to ask (task #900)."
+   said 1, with no `\"\"` handler to ask (task #900).  An unset scalar's old
+   value is undef, ONE element of a list, never raw NIL, the empty list."
   (if (and (p-box-p place) (p-box-class place))
       (let ((copy (make-p-box (p-box-value place))))
         (setf (p-box-class copy) (p-box-class place))
         copy)
-      (unbox place)))
+      (or (unbox place) *p-undef*)))
 
 (defun perl-decrement (val)
   "Perl -- semantics.  ALWAYS numeric — perl has no magical string decrement
@@ -15341,10 +15350,12 @@ per element."
           ;; Capture the VALUE before mutation so post-increment returns the old value,
           ;; not the box that was later mutated.  e.g. ${$_[0]}++ where $o = bless \$x, ...
           ((and (listp real-place) (eq (car real-place) 'p-cast-$))
-           `(let* ((,box ,real-place)
-                   (,old (if (p-box-p ,box) (p-box-value ,box) ,box)))
-              (setf ,real-place (perl-increment ,box))
-              ,old))
+           (let ((val (gensym "VAL")))
+             `(let* ((,box ,real-place)
+                     (,val (%p-incdec-old ,box))
+                     (,old (if (or (null ,val) (eq ,val *p-undef*)) 0 ,val)))
+                (setf ,real-place (perl-increment (%p-read-operand ,box ,val)))
+                ,old)))
           ;; Traditional setf-able places (p-aref, p-gethash, etc)
           ((and (listp real-place)
                 (%p-accessor-place-p real-place))
@@ -15416,8 +15427,8 @@ per element."
           ;; p-cast-$ (scalar deref): may return a mutable box — capture VALUE before mutation
           ((and (listp real-place) (eq (car real-place) 'p-cast-$))
            `(let* ((,box ,real-place)
-                   (,old (to-number (if (p-box-p ,box) (p-box-value ,box) ,box))))
-              (setf ,real-place (perl-decrement ,box))
+                   (,old (%p-incdec-old ,box)))
+              (setf ,real-place (perl-decrement (%p-read-operand ,box ,old)))
               ,old))
           ;; Traditional setf-able places (p-aref, p-gethash, etc)
           ((and (listp real-place)

@@ -3511,6 +3511,12 @@ Three sites read that same rule, and each was a silent wrong before it:
   (p-gethash-deref (p-shift @_) "name") "x")`, which reads as `(let* ((R
   (p-shift @_))) (let ((CUR (p-gethash-deref R "name"))) (if (p-true-p CUR)
   CUR (p-setf (p-gethash-deref R "name") "x"))))`.
+* **A SLICE ASSIGNMENT evaluates its container ONCE, after the right side**
+  (normative, s555ab): `@{ EXPR }{LIST} = V` / `@{ EXPR }[LIST] = V` run EXPR
+  one time however many elements are stored.  **The value of postfix `$$r++` /
+  `$$r--` is the referent's OLD value** by the same rule as a plain scalar's:
+  undef is 0 for `++` and undef for `--`, a string is handed back unchanged,
+  a tied referent is asked one FETCH and one STORE.
 
 ## 5. Calling convention
 
