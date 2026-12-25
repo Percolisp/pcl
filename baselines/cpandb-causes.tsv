@@ -15,10 +15,12 @@
 # s555m (2026-12-25), one-file runs, confined, cold then warm: 10 rows LEFT by edit, each file equals perl -- #7425 (Directory-Scratch 00-load.t), #7426 (Net-ACME Authorization-Pending.t), #7428 (JSON-Streaming-Reader, 7), #7431 (File-ContentStore fail.t).
 # (`return` leaves a phase block: CPAN-Changes-Group-Dependencies-Stats/t/attach.t); no row is keyed on #7564 now.
 # area/Name/t/file	verdict	first-diff-line	class	cause (docs/failure-cause-classes.md "The grammar")
+# s555s (2026-12-25; one-file, confined, twice, on MAIN-READY-174 + s555s, v2-23000): Cn-Util 00-load.t re-keyed #7528 -> NS:ns-begin-installed-parse
+# (`local *{...} if FALSE` keeps the import now; the call's prototype is the next cause); no row is keyed on #7528 now.
 cpandb/Archive-Any-Lite/t/40_symlinks.t	DIFF	4	LOUD	NS:ns-begin-installed-parse -- [listed; loud] constants imported through a tag that BEGIN code builds are read as calls (the detector announces it); an unbound Lisp variable, untidy
 cpandb/Beam-Emitter/t/leak.t	DIFF	1	NOTICE	NS:ns-xs -- [listed; silent] Test::LeakTrace is XS, so the file skips itself where perl runs it
 cpandb/Beam-Emitter/t/listeners.t	DIFF	1	LOUD	#5101 -- [open-key; loud] an import reached by `use` sees file `-` in `caller`, so Test::Lib does not find t/lib
-cpandb/Cn-Util/t/00-load.t	DIFF	18	LOUD	#7528 -- [new; loud] `local *{...} if COND` with a false condition undoes the import made inside the scope (second cause; #7440 fixed s555f)
+cpandb/Cn-Util/t/00-load.t	DIFF	18	LOUD	NS:ns-begin-installed-parse -- [listed; loud] `main::p(@data)`: the import installs `p` with the prototype (\[@$%&];%) through a computed glob name, so the call passes the list (third cause; #7528 fixed s555s)
 cpandb/Cn-Util/t/dir.t	DIFF	29	SILENT	NS:ns-begin-installed-parse -- [listed; silent] autodie comes in through another module's import, so opendir was parsed as the built-in and the probe of a locked directory lives (second cause; #7440 fixed s555f)
 cpandb/Cn-Util/t/execute.t	DIFF	1	LOUD	NS:ns-posix -- [listed; loud] POSIX::close is one of the absent descriptor calls (second cause; #7440 fixed s555f)
 cpandb/Cn-Util/t/json.t	DIFF	7	LOUD	NS:ns-regex-control-verbs -- [listed; loud] a pattern with (*SKIP) (second cause; #7440 fixed s555f)

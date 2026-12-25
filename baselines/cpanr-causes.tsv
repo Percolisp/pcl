@@ -101,6 +101,8 @@
 # #6647), identical to perl; GoSaveTool had no other row (expected CPAN-R +1 distribution; not measured by a full run).
 #
 # area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause
+# s555s (2026-12-25; one-file, confined, on MAIN-READY-174 + s555s, v2-23000): 2 rows LEFT by edit -- #7520 (`*{EXPR}->(ARGS)`
+# calls the glob: Data-LNPath 01-path.t, 03-alias.t); no row is keyed on #7520 now.
 cpanr/Acme-MyPeek/t/0010_test.t	DIFF	3	LOUD	NS:ns-integers-unbounded -- the largest unsigned integer plus one does not wrap to 0
 cpanr/Alvis-Pipeline/t/1-read.t	DIFF	3	SILENT	HARNESS #6333 -- the line prints the forked child's pid: perl's is deterministic in the sandbox's pid namespace, PCL's launcher and threads take pids first [re-keyed s550a from the ns-sig key: the first difference was always the pid]
 cpanr/Alvis-Pipeline/t/2-unicode.t	DIFF	3	SILENT	HARNESS #6333 -- the line prints the forked child's pid: perl's is deterministic in the sandbox's pid namespace, PCL's launcher and threads take pids first [re-keyed s550a from the ns-sig key; a character difference follows at line 5, not reduced]
@@ -108,9 +110,7 @@ cpanr/Code-Dumper/t/Code-Dumper.t	DIFF	1	LOUD	NS:ns-source-filters -- Filter::Si
 cpanr/Convert-EastAsianWidth/t/2-big5.t	DIFF	3	LOUD	NS:ns-encode-codecs -- big5
 cpanr/Data-Float/t/const.t	DIFF	11	LOUD	NS:ns-integers-unbounded -- the test's own `$a += $a` doubled 1023 times stays an exact integer (row 10); behind it row 16: `significand_bits+1` of a glob-installed `sub ()` reads as a call with argument +1 (#4793; announced since s551a) [re-keyed s548d from #6149]
 cpanr/Data-Float/t/pow2.t	DIFF	9	LOUD	#4793 -- `max_finite_exp+1` of a glob-installed `sub ()` (the module's _mk_constant, run at the BEGIN-time use) reads as a call with argument +1, so pow2 does not croak; announced since s551a (a computed glob name in a helper: the detector table's unknown-args kind) [re-keyed s548d from #6149]
-cpanr/Data-LNPath/t/01-path.t	DIFF	10	LOUD	#7520 -- *{"main::$m"}->(ARGS): a glob called as code
 cpanr/Data-LNPath/t/02-escape.t	DIFF	5	LOUD	#1436 -- a bareword package name before ->{ (a symbolic hash) is called as a sub
-cpanr/Data-LNPath/t/03-alias.t	DIFF	9	LOUD	#7520 -- *{"main::$m"}->(ARGS): a glob called as code
 cpanr/ExtUtils-CFeatureTest/t/01-basic-features.t	DIFF	1	LOUD	#1924 -- %Config has no obj_ext, so ExtUtils::CBuilder names the object file like the source and the compile fails
 cpanr/File-Tempdir/t/tests.t	DIFF	6	LOUD	NS:ns-destroy-gc -- a guard object removes its directory at scope exit
 cpanr/Filter-Object-Simple/t/Filter-Object-Simple.t	DIFF	2	LOUD	NS:ns-source-filters -- Filter::Simple (the unfiltered text then crashes)
