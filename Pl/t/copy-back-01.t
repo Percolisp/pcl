@@ -130,4 +130,20 @@ PERL
     is(run_cl($code), run_perl($code), 'a captured accumulator reads as perl reads it (#7420)');
 }
 
+# 7. #7640: the call as the TAIL of an eval / do block, whose value the block
+#    returns (row 5's calls are followed by `; 1` or assigned).  Each variable
+#    is declared once and read once: another use boxes it and hides the bug.
+{
+    my $code = <<'PERL';
+sub M::set { $_[1] = $_[2] } my $o = bless {}, 'M'; my $q = '';
+my $f = eval { $o->set($q, "one") }; print "[$q]\n";
+my $q2 = ''; eval { $o->set($q2, "two") }; print "[$q2]\n";
+my $q3 = ''; my $g = do { $o->set($q3, "three") }; print "[$q3]\n";
+sub w1 { my $b1 = ''; my $r = eval { $_[0]->set($b1, 's1') }; $b1 } print w1($o), "\n";
+sub w2 { my $b2 = ''; eval { return $_[0]->set($b2, 's2') }; $b2 } print w2($o), "\n";
+sub w3 { my $b3 = ''; my $r = do { $_[0]->set($b3, 's3') }; $b3 } print w3($o), "\n";
+PERL
+    is(run_cl($code), run_perl($code), 'a write through $_[1] by the call that ends an eval / do block (#7640)');
+}
+
 done_testing();
