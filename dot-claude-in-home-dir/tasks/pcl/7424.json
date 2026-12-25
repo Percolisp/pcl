@@ -1,6 +1,7 @@
 {
    "blockedBy" : [],
    "blocks" : [],
+   "closed" : "2026-12-25 s555: s555l, MAIN-READY-170",
    "created" : "2026-12-25",
    "description" : "FILED s555d (the CPAN-D2 census, 2026-12-25; Opus 5.6 agent, worktree agent-a9b2d56187a98bb52) from THE ONE RUN of kind 4's fresh draw (707b3f7e8 = the code of MAIN-READY-166, generation v2-21900; baselines/cpandb-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: loud (ordinary)\n\n    use File::Spec;\n    print \"[@File::Spec::ISA]\\n\";                                         # perl: [File::Spec::Unix]    PCL: []\n    print File::Spec->isa('File::Spec::Unix') ? \"isa\\n\" : \"not\\n\";        # perl: isa                   PCL: not\n    print File::Spec::Unix->catfile('a', 'b'), \"\\n\";                      # perl: a/b                   PCL: Can't locate object method \"catfile\" via package \"File::Spec::Unix\"\n\nThe empty @ISA is silent (`my ($os) = $File::Spec::ISA[0] =~ /::(\\w+)$/` is a published idiom).  Related: #2057, #4582.\nFOUND IN: Syccess (8 files, through Module::Load::Conditional); Directory-Scratch reads $File::Spec::ISA[0] (behind #7425).\n\n\n=== DONE (s555l, 2026-12-25) ===\nFixed: lib/File/Spec/Unix.pm holds every method, lib/File/Spec.pm is a thin class with @ISA = File::Spec::Unix.  Guards Pl/t/file-spec-01.t 9, 10 (both fail on 0365bb714).\n",
    "fixed_by" : "s555l",
@@ -10,7 +11,7 @@
    "id" : "7424",
    "mechanism" : "shipped-module-surface",
    "mechanism_reason" : "lib/File/Spec.pm answers for File::Spec only: @ISA is empty and the parent class does not exist",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD: `use File::Spec` gives no File::Spec::Unix -- `File::Spec::Unix->catfile(...)` dies \"Can't locate object method\", @File::Spec::ISA is empty -- so core Module::Load::Conditional's check_install dies",
    "triage" : "in",
    "triage_reason" : "valid perl; core modules"

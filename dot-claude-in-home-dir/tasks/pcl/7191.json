@@ -1,6 +1,7 @@
 {
    "blockedBy" : [],
    "blocks" : [],
+   "closed" : "2026-12-25 s555: s555j, MAIN-READY-171",
    "created" : "2026-12-25",
    "description" : "FOUND by the round s553r (2026-12-25): CPAN-X's whole run on MAIN-READY-166 has three NEW files of Set-Equivalence (t/05mutators.t, 07arithmetic.t, 60overload.t; identical to perl in s553x's run on -155): lib/Set/Equivalence.pm line 225 `my ($hasnt, $has) = List::MoreUtils::part { $self->contains($_) } @_;` after `use List::MoreUtils qw( any )`.\n\nREPRODUCER (List::MoreUtils 0.430 + Exporter::Tiny on @INC; ~/pcl-agent-scratch/s553/round9/probes/part/a.pl, try.sh runs it confined):\n    use List::MoreUtils qw( any );\n    my ($e, $o) = List::MoreUtils::part { $_ % 2 } 1 .. 5;\n    print \"@$e|@$o\\\n\";        # perl: 2 4|1 3 5\nPCL on -155 and -162: perl's output.  On -163, -164 and -166: `PCL: statement dropped ... Bug. Fell through. Missing case: ['Structure::Block<{ $_ % 2 }>', ...`, and the detector says that the sub installed at line 1 has the prototype (&@).\n\nTHE COMMIT, by transpiling the reproducer on it and on its parent: 0eb3f98ed (s553g, #6850 \"a constant a module only over-imports is no sub of that module's package\"); parent 7319252ec emits the call |List::MoreUtils|::pl-part.\n\nWHY (read from the source, not traced): List/MoreUtils.pm says `use List::MoreUtils::PP qw();` and then installs `*$_ = $x if ($x = List::MoreUtils::PP->can($_))` in a loop over names.  The static parse knew `List::MoreUtils::part` only through the over-import of PP's prototypes, and #6850's mark now denies it.  The mark is right for a constant (#6850); a PROTOTYPE reached that way is the only source of the block form here, so a possible shape is: the mark takes the name out as a constant / a sub, and the prototype stays as a fact of last resort for a qualified call.  Guard both: #6850's own rows and this reproducer with a small module of our own (a PP twin whose subs are installed by a glob loop).\n\n=== DONE (s555j) === `over_import` survives every merge of prototype records and a marked record never displaces an unmarked one (Pl/Parser.pm `_merge_module_prototypes`, Pl/Environment.pm `add_pkg_prototype`): the qualified block-form call parses again, #6850's class-name rows stay.  Guard: Pl/t/universal-01.t row 22 (fails on -166).  ir-spec, beside `prototype_is_by_last_name`.",
    "fixed_by" : "s555j",
@@ -11,7 +12,7 @@
    "mechanism" : "static-import-facts",
    "mechanism_reason" : "the parse facts of what a module's import and run-time globs install",
    "priority" : "high",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD, a REGRESSION since MAIN-READY-163 (s553g, 0eb3f98ed, #6850): `List::MoreUtils::part { ... } @list` -- the QUALIFIED block-form call of a function the module installs by a run-time glob from its PP twin -- is a dropped statement; -162 ran it",
    "triage" : "in",
    "triage_reason" : "valid perl that ran on MAIN-READY-162 is refused"

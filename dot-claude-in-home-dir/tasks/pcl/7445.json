@@ -1,6 +1,7 @@
 {
    "blockedBy" : [],
    "blocks" : [],
+   "closed" : "2026-12-25 s555: s555h, MAIN-READY-169",
    "created" : "2026-12-24",
    "description" : "FILED s555x (the CPAN-X2 census, 2026-12-24; Opus 5.6 agent, worktree agent-a05f234957902b942) from THE ONE RUN of kind 5's fresh draw (88b6cd6b1 = the code of MAIN-READY-166, generation v2-21900; baselines/cpanxb-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: silent wrong (rare; the text of a comment line).\n\n    use Test::More tests => 1; note(undef); note(\"a\", undef); diag(undef); ok 1;\n    # perl: `# undef`, `# aundef`, `# undef`      PCL: `# `, `# a`, `# `\n\nFOUND IN: Test-Kantan t/02_expect.t (the only difference of the file).\n\n\n=== DONE (s555h) === (2026-12-25, claude-opus-5-6; merge pending, the reviewing session closes it)\nFIX: %tap-comment writes the word `undef' for an undefined argument, nothing for an empty list, and answers 0; explain(undef) answers undef.\nGuard: Pl/t/method-name-clash-01.t 16 (fails on 0e9ad3048).  ROW: cpanxb Test-Kantan t/02_expect.t equals perl and left by edit.\n",
    "fixed_by" : "s555h",
@@ -11,7 +12,7 @@
    "mechanism" : "tap-layer",
    "mechanism_reason" : "note / diag join their arguments without perl's `undef` for an undefined one",
    "priority" : "low",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (rare): `note(undef)` / `diag(undef)` print an empty comment; perl (Test::Builder) prints the word `undef` for an undefined argument, also in a list",
    "triage" : "in",
    "triage_reason" : "wrong text, no message"
