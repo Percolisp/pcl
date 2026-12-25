@@ -75,7 +75,7 @@ the start: records tip `f922cae28`, code MAIN-READY-166 `91ea2e504`, generation 
 | s555j the regression #7191; #6979 #271 #6710 | removed | 7600-7619 | MERGED as MAIN-READY-171 `e1dbd5f35` (v2-22400), pushed 05:44 |
 | s555k the kind-4 silent wrongs (#7420 #7421 #7422 #7423) | removed | 7620-7639 | MERGED as MAIN-READY-173 `98c53e8ae` (v2-22500), pushed 06:34 |
 | s555l shipped modules (#7424 #7427) | removed | 7640-7649 | MERGED as MAIN-READY-170 (no generation) |
-| s555m compiler (#7570 silent; #7425 #7426 #7428 #7431) | `agent-a85f2fff080f15a11` (SECOND launch) | 7650-7669 | the first agent died at 02:09 with nothing on disk, found 06:09, stopped; relaunched 06:10 on -172; v2-22700 |
+| s555m compiler (#7570 silent; #7425 #7426 #7428 #7431) | removed | 7650-7669 | MERGED as MAIN-READY-175 `929b0a31d` (v2-22900), pushed 09:29 |
 | s555p three cluster DESIGN tasks (study) | removed | 7670-7679 | MERGED 03:36 (`b480b467a`) |
 | s555t the task sweep (own reproducers; probes only) | removed (reproducers: `~/pcl-agent-scratch/wt-archive/s555t-agent-ab5aa17e019c69ad5/`) | 7680-7699 (unused) | MERGED 04:46 |
 | s555r compiler, round two (#7641 silent; #7540 #7564) | removed | 7700-7719 | MERGED as MAIN-READY-174 `52011fbab` (v2-22800), pushed 07:30 |
@@ -546,3 +546,27 @@ second half: at ROUND-READY.
 - **s553q's control leg `ctlb`: the rows timed 09:04:12-09:06:51 are SPOILED** (s555u ran a scan and four
   transpiles beside it and reported itself); s553q is told to mark and re-run them.  LESSON for briefs: "check
   the holder BEFORE the run, in the same command".
+
+## 09:31: MAIN-READY-175 = s555m (pushed 09:29; `929b0a31d`, v2-22900); s555v MERGED; s555w LAUNCHED
+
+- My merge gate for -175: 384 files / 13,502 rows PASS, Rosetta 627 NEW 0, everyday 116 / 116 twice.  Ten tasks
+  closed (#7570 #5844 #7425 #7426 #7428 #381 #1479 #7431 #7410 #7640); `ns-triple-deref` rewritten; sweep 18,846.
+- **THE FIX TRAIN OF THE NIGHT IS IN: -167 .. -175, nine merges.**  Open ordinary silent wrongs: 9 = six fixed in
+  s555s (#7520 #7528 #7620 #7621 #7811 #7820, unmerged), #7303 (RE-RATED ordinary by me: a swap through `@_`;
+  Net::Ping and IPC::Msg hold the shape; it goes with the cheap five's item 1), #7562 #7563 (the test layer).
+- **s555v merged** (`docs/duplicate-implementations-s555.md`, tasks #7810-#7822, pointer lines in CLAUDE.md and
+  REFERENCE).  MY SLIP: its rebase failed on DECIDED / session-log and I fast-forwarded main in the same command
+  (main got its first two commits); resolved both sides by hand, continued, fast-forwarded the rest.  No code.
+  RULE: a rebase and the merge after it are TWO commands; the second only after reading the first's status.
+- **s555w LAUNCHED 09:31** (`s555/s555w-prompt.md`; v2-23100 only if an expansion changes; IDs 7850-7869; worktree
+  `agent-ab41c00e09d3bebfc`): ONE ANSWERER IN THE RUNTIME -- #7070 (`box-set` dies; COUNT the arrivals first),
+  the number in a string, the writable array index, the ancestors of a class (speed measured first; a QUESTION
+  gate).  After s555s.
+- STILL OWED BY ME: the COMPILER half of the cheap five (item 1 "is this occurrence written" with #7303, item 4
+  the literal token's value; the indirect-object function for the other five places) AFTER s555s merges (same
+  files); the runtime scaling batch (#6780 #6591 #6950; #2191 if the owner says in); the input-multiplying
+  scaling measurement; the two builtins columns (#5804).
+- s555u: members 1 and 4 done (verdict leaning B: 0.41 s against the layer's 0.06 s warm, 89 s cold; a cached
+  string eval costs 1 ms = #2191), the last grep waits for the box.  s553q: three rounds done, control legs
+  running, the spoiled block to re-run, then the per-merge leg and the one-hour soak (Firefox is open on the box
+  since 08:22; told the owner).
