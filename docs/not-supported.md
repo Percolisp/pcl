@@ -1348,12 +1348,8 @@ ways vs perl 5.40.3, task #381).
   next `main::is` runs and fails); method.t's sits inside the `p-let` that
   binds the file-level `my $obj` at line 66, which spans source lines 66–199,
   so ONE drop takes 35 assertions with it** — the file's whole 124-of-163
-  stop.  Task #1433.  Its twin mis-read is **#381**: `WORD BAREWORD`
-  where WORD is a declared sub and BAREWORD is not (`print h F;` with
-  `sub F::h` and `our sub h`) — perl resolves `F->h`, PCL calls
-  `h("F")` -- silently, when `h` is defined in the calling package (audit
-  s555n; a mis-compile, not a refusal; `t/op/lexsub.t`'s ~139 unmeasured rows sit
-  behind it).
+  stop.  Task #1433.  (`WORD CLASS LIST` where WORD is a declared sub, #381, is
+  the method call since s555m, #7428.)
 
 **Why "maybe later" and not "refused" (USER, 2026-08-22, s425):** refusing
 the spelling would turn 2 loud drops into the loss of the two files that
@@ -1369,7 +1365,7 @@ invocant spelling (the s425 count found none); (b) B3 lands — then the
 extent question is one walker rule and #381's discriminator (#266's
 callable classifier, "is there a sub of that name in scope") is already in
 the tree; (c) the two drops start blocking the announce→DIE flip's bar.
-Tasks: #399 (closed with this decision), #381 (open, the mis-compile).
+Tasks: #399 (closed with this decision), #381 (the mis-compile, fixed s555m).
 
 ---
 

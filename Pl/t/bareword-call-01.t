@@ -45,7 +45,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 73;
+plan tests => 76;
 
 sub run_cl {
     my ($code) = @_;
@@ -696,4 +696,33 @@ use strict;
 print ref(Pw::Un->new), " ";
 sub Un { 5 }
 print Pw::Un->nm, " ", Un, "\n";
+PROG
+
+# #7428 (with #381 #1479): `NAME CLASS LIST` where NAME is a sub HERE and CLASS
+# a package perl knows here that is no sub is CLASS->NAME(LIST) (toke.c
+# S_intuit_method).  The class name was called as a sub, or (no list) handed to
+# NAME as a string.
+test_cl('METHOD CLASS LIST is the method call though the file has a sub METHOD (#7428)',
+    <<'PROG', "IW::M(a) IW::M(b) IW::M(c d) IW::M(1 2) IW::M()\nK(open close) K(z)t\nK(4 5) K(1) K(2)\n");
+use strict;
+package IW::M; sub Pre { my $c = shift; "$c(@_)" }
+print join(" ", (Pre IW::M 'a'), (Pre IW::M ('b')), (Pre IW::M qw(c d)), (Pre IW::M 1, 2), (Pre IW::M)), "\n";
+package K; sub PRELOAD { my $c = shift; "$c(@_)" }
+my $r = PRELOAD K qw(open close); print "$r "; $r = PRELOAD K ('z') . "t"; print "$r\n";
+sub t { return PRELOAD K 4, 5 } print t(), " ", join(" ", map { PRELOAD K $_ } 1, 2), "\n";
+PROG
+test_cl('METHOD CLASS from another package, a lower-case class, a class made by sub F::h (#381 #1479)',
+    <<'PROG', "kn(Kn 1) kn(Kn) 7\nlc(peen 1)\nF::h(F)\n");
+{ package Kn; sub show { "kn(@_)" } } { package peen; sub pling { "lc(@_)" } }
+sub show { "main(@_)" } sub F::h { "F::h(@_)" } sub h { "main::h(@_)" }
+print join(" ", (show Kn 1), show Kn, 7), "\n";
+print pling peen 1; print "\n"; print h F; print "\n";
+PROG
+test_cl('... and what stays the call: an unknown name, a sub, `=>`, a string, a `*` prototype, parentheses',
+    <<'PROG', "main(Unk) main(KSUB()) main(KSUB(2)) main(Kn 1)\nmain(Kn 2) star(Kn) is(1 Q) x\n");
+{ package Kn; sub show { "kn(@_)" } sub star { "no" } sub m1 { 1 } }
+{ package Ks; sub show { "ks(@_)" } } sub Ks { "KSUB(@_)" }
+sub show { "main(@_)" } sub star (*) { "star(@_)" } sub is { "is(@_)" }
+print join(" ", show(Unk), show(Ks), (show Ks (2)), (show Kn => 1)), "\n";
+print join(" ", show('Kn', 2), (star Kn), is(Kn->m1, 'Q')), " x\n";
 PROG

@@ -3284,13 +3284,20 @@ sub handle_subcalls {
       # `( … )` or `[ … ]` (only the nested form reaches this pre-pass), so
       # `[ divide $stdtext => 4 ]` died with "Can't locate object method
       # "divide" via package "<the string value>"" — Text-Balanced 05_extmul.t.
-      next if $self->_is_known_callable($method_name, 1);
+      # EXCEPT before the name of a package perl knows here: `PRELOAD
+      # IO::WrapTie::Master LIST` is the method call though the file declares
+      # `sub PRELOAD` (#7428, toke.c S_intuit_method).
+      my $class_known = $self->_is_known_class_word($e, $i + 1);
+      my $callable    = $self->_is_known_callable($method_name, 1);
+      next if $callable
+           && !($class_known && $self->_sub_yields_to_class($method_name, $e, $i + 1));
 
       # Skip all-uppercase words: they are filehandles (STDIN/STDOUT/STDERR)
       # or constants, never method names in indirect-object syntax.  The shape
       # is the Unicode one (#820) — skipping one more word is conservative
       # here, and indirect object is the reading PCL guesses LAST.
-      next if Pl::Environment::all_caps_shape($method_name);
+      # (A declared sub's name is no handle: it passed the class test above.)
+      next if !$callable && Pl::Environment::all_caps_shape($method_name);
 
       # Skip if preceded by -> (this is a method name, not an invocant position)
       if ($i > 0 && $self->is_arrow_op($e->[$i-1])) {
@@ -3316,13 +3323,13 @@ sub handle_subcalls {
           && !$self->_is_known_callable($invocant->content, 1);
       if (ref($invocant) eq 'PPI::Token::Word'
           && !$self->is_token_operator($invocant)
-          && ($import_invocant
+          && ($import_invocant || $class_known
               || Pl::Environment::class_bareword_shape($invocant->content))) {
         # A qualified name (Foo::bar) immediately followed by parens is a
         # function call — `is UNIVERSAL::isa($x,$y)` is `is(UNIVERSAL::isa(...))`,
         # NOT the indirect-object `UNIVERSAL::isa->is(...)`.  (The `new Foo::Bar(...)`
         # indirect-with-parens form is handled by the dedicated `new` pre-pass.)
-        if ($invocant->content =~ /::/
+        if ($invocant->content =~ /::/ && !$class_known
             && $i + 2 <= scalar(@$e) - 1
             && ref($e->[$i+2]) eq 'PPI::Structure::List') {
           next;
@@ -3332,7 +3339,7 @@ sub handle_subcalls {
         # special blocks (BEGIN/END), or constants — not class names.
         # Exception: if the name is a known package, allow it as indirect invocant.
         if (Pl::Environment::all_caps_shape($invocant->content)) {
-          my $is_known_pkg = $self->has_environment
+          my $is_known_pkg = $class_known || $self->has_environment
               && $self->environment->is_package($invocant->content);
           next unless $is_known_pkg;
         }
@@ -3389,16 +3396,14 @@ sub handle_subcalls {
       next if !$invocant_is_class && !$var_invocant_ok;
 
       my $end_pars = $i + 1;  # default: just invocant, no args
-      unless ($has_no_args) {
+      if ($args_explicit_parens) {
+        $end_pars = $i + 2;   # perly.y: METHCALL0 indirob '(' optexpr ')'
+      } elsif (!$has_no_args) {
         $end_pars = scalar(@$e) - 1;
         for my $j ($i + 2 .. scalar(@$e) - 1) {
           my $op = $self->is_token_operator($e->[$j]);
           if (defined $op) {
             if ($op eq 'and' || $op eq 'or' || $op eq 'xor') {
-              $end_pars = $j - 1;
-              last;
-            }
-            if ($args_explicit_parens && $op eq ',') {
               $end_pars = $j - 1;
               last;
             }
@@ -6262,6 +6267,42 @@ sub _is_known_callable {
       && !$env->is_builtin_seed_record($name, $rec);
   }
   return 0;
+}
+
+# Is $e->[$k] the NAME OF A PACKAGE perl knows where it stands, and no sub
+# (toke.c S_intuit_method's test of the word after a method word: not a
+# keyword, not a sub, a stash that exists)?  A `package` statement above, a
+# loaded module's package, or a qualified `sub PKG::name` above makes the
+# stash.  A package the compiler does not see answers 0, the call's reading.
+sub _is_known_class_word {
+  my ($self, $e, $k) = @_;
+  my $tok = $e->[$k];
+  return 0 if ref($tok) ne 'PPI::Token::Word' || !$self->has_environment;
+  my $name = $tok->content;
+  return 0 if $self->is_token_operator($tok)
+           || Pl::PExpr::Config::is_core_keyword($name)
+           || exists $self->known_no_of_params->{$name};
+  my $env = $self->environment;
+  if (!$env->is_package($name)) {
+    my $site = Pl::PExpr::TokenUtils::decl_site($tok);
+    return 0 if !grep { ($_->{package} // '') eq $name
+                        && (Pl::PExpr::TokenUtils::site_precedes($_, $site) // 1) }
+                     @{ $env->get_declared_subs || [] };
+  }
+  return $self->_bareword_callable_here($name, $tok) eq 'yes' ? 0 : 1;
+}
+
+# Does a call word that IS a sub here (NAME) give way to the known class name
+# at $e->[$k] -- `NAME CLASS LIST` is CLASS->NAME(LIST)?  S_intuit_method: yes,
+# unless NAME's prototype takes a handle first (`*`), or a `=>` quotes the
+# class.  `NAME CLASS->m` stays the call it was: perl reads CLASS->NAME->m
+# there, which no working program means.
+sub _sub_yields_to_class {
+  my ($self, $name, $e, $k) = @_;
+  my $after = $k < $#$e ? $e->[$k + 1] : undef;
+  return 0 if ref($after) eq 'PPI::Token::Operator' && $after->content =~ /\A(?:=>|->)\z/;
+  my $rec = $self->environment->get_prototype($name);
+  return (ref($rec) eq 'HASH' && ($rec->{proto_string} // '') =~ /\A\s*;?\s*\*/) ? 0 : 1;
 }
 
 # --- The bareword-vs-string question, asked in ONE place (task #266) --------

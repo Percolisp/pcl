@@ -9156,6 +9156,18 @@ two).  Anywhere else it is the bareword string `"-NAME"`, and a fat comma
 after it always quotes it.  Example: with `sub U ($) {...}`, `(-U 3, 2)` is the
 two elements `(p-- (p-scalar-ctx (pl-U 3)))` and `2`; `-K` above `sub K` is `"-K"`.
 
+**`NAME CLASS LIST` is `CLASS->NAME(LIST)` (normative, s555m, tasks #7428 #381
+#1479)** when CLASS is a bareword that names a package perl knows at the site
+(a `package` statement above, a loaded module's package, a `sub CLASS::name`
+above), is no sub there and no keyword -- whether or not NAME is a sub of the
+file; toke.c S_intuit_method.  It stays the call of NAME when CLASS is a sub or
+unknown, when `=>` follows CLASS, or when NAME's prototype starts with `*`.
+With parentheses the arguments are exactly theirs: `f K ("z") . "t"` is
+`K->f("z") . "t"`.  Readers: `PExpr::_is_known_class_word`,
+`_sub_yields_to_class`.  Example: `package K; sub P { "@_" } print P K 1;`
+prints `K 1`, `(p-method-call "K" "P" 1)`.  (`f K->m`, which perl reads as
+`K->f->m`, stays `f(K->m)`.)
+
 ### 10-db. The system-database builtins answer in perl's two SHAPES (normative, s495f, task #2093)
 
 `p-gethostby{name,addr}` / `p-gethostent`, `p-getservby{name,port}` /
