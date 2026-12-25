@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555o (2026-12-25, Opus 5.6 agent) from the table of member 2; perl 5.40.3 vs PCL, the same on the base (v2-23200) and on the s555o tree.\n\nLABEL: loud (rare; `$@` is set)\n\n    package Foo; sub METH { \"m(@_)\" } package main; print eval q{ METH Foo 1 }, \"\\n\";\n    # perl: m(Foo 1)    PCL: the eval dies, Undefined subroutine &main::Foo called\n\nRIGHT ALREADY: `METH Foo:: 1` in an eval, a lower-case method word, the same statement outside an eval (s555o).\n",
+   "found_by" : "s555o (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "an all-caps indirect-object call inside eval STRING; probed only",
+   "id" : "8054",
+   "mechanism" : "operand-grammar",
+   "mechanism_reason" : "the eval text is parsed without the packages the running program has",
+   "status" : "pending",
+   "subject" : "LOUD (rare): in a string eval, `METH Foo 1` -- an ALL-CAPS method word before a class declared OUTSIDE the eval text -- calls a sub `Foo`; perl: Foo->METH(1)",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

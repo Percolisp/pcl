@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "sub f { $h{k} .= 'C'; 'r' } $h{k} = 'ab'; $h{k} = $h{k} . f();   perl: abCr   PCL: abr.  The same for \"$h{k}@{[ f() ]}\" (perl abCr, PCL abr).  (With a sub that DELETES the element perl reads a freed scalar: no answer to match.)  A SCALAR variable is right (`$s = $s . f()`): the box is passed and read by the concat.\n\nWHY: p-. and p-string-concat are functions and (p-gethash %h \"k\") answers the VALUE at argument evaluation; perl's concat reads its left operand after the right one has run.  `.=` has its own rule for it (p-.= evaluates VALUE first).\n\nDIRECTION: when a later operand can run code, hand the element's box (the peek forms %p-peek-helem / %p-peek-aelem exist for long texts only).  #6950's p-self-append leaves this shape on the ordinary store.",
+   "found_by" : "s555j (its probe table t_self)",
+   "frequency" : "rare",
+   "frequency_reason" : "a sub called in the concatenation must write the very element being read",
+   "id" : "7962",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "an element operand is read as a value too early",
+   "status" : "pending",
+   "subject" : "SILENT WRONG, rare: `$h{k} = $h{k} . f()` reads the element BEFORE f runs, so what f appends to that element is lost",
+   "triage" : "in",
+   "triage_reason" : "core expression semantics"
+}

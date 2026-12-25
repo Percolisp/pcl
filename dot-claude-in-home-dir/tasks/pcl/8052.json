@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555o (2026-12-25, Opus 5.6 agent) from the table of member 1; perl 5.40.3 vs PCL, the same on the base (v2-23200).\n\nLABEL: silent wrong (rare)\n\n    BEGIN { @main::vv = ('$vx', '@vy') } use vars @main::vv; print defined *{\"main::vx\"} ? 1 : 0, \"\\n\";\n    # perl: 1      PCL: 0\n\nThe model for the fix is s555o's: a list that is not all literals goes on to the general `use MODULE LIST` road.\n",
+   "found_by" : "s555o (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "use vars holds a qw in every module of the samples; probed only, and an undeclared package variable still works in PCL (the difference shows in `defined *{\"main::x\"}`)",
+   "id" : "8052",
+   "mechanism" : "static-import-facts",
+   "mechanism_reason" : "Parser::_process_use_vars reads only literal texts (_include_string_args) and is silent about the rest",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `use vars @names` / `use vars map {...}` -- a computed name list -- declares nothing; perl declares each name",
+   "triage" : "in",
+   "triage_reason" : "core pragma, valid perl"
+}

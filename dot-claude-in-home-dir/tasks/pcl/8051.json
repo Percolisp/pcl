@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555o (2026-12-25, Opus 5.6 agent) from the table of member 1; perl 5.40.3 vs PCL, the same on the base (v2-23200).\n\nLABEL: loud (rare)\n\n    eval q{ my $z = 5; use constant ZZ => $z; print defined ZZ ? 1 : 0, \"\\n\"; 1 } or print \"E $@\";\n    # perl: 0      PCL: E The variable $z is unbound. at (eval 1) line 1.\n\nThe same at file level is right (0), and so is a variable CAPTURED by the eval.  Any module (`use List::Util $z`,\n`use parent -norequire, $z`).\n",
+   "found_by" : "s555o (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "perl gives the module undef there, so no working program means it; seen in no sample, probed only",
+   "id" : "8051",
+   "mechanism" : "unclear",
+   "mechanism_reason" : "the use form is evaluated ahead of the let that binds the eval's own my; not examined further",
+   "status" : "pending",
+   "subject" : "LOUD (rare): inside a string eval, `my $z = ...; use M $z` -- the eval's OWN `my` read by a `use` line -- dies \"The variable $z is unbound\"; perl passes undef",
+   "triage" : "in",
+   "triage_reason" : "valid perl"
+}

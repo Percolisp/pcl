@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555o (2026-12-25, Opus 5.6 agent) from the table of member 2; perl 5.40.3 vs PCL, the same on the base (v2-23200) and on the s555o tree.\n\nLABEL: loud, one silent wrong (rare)\n\n    package Foo; sub new { \"new(@_)\" } sub meth { \"m(@_)\" } package main;\n    my $r = 1 ? new Foo : 0;            # perl: new(Foo)    PCL: statement dropped\n    my $r = 1 ? new Foo 1 : 0;          # perl: new(Foo 1)  PCL: statement dropped\n    my $r = new Foo || 'z';             # perl: new(Foo)    PCL: statement dropped\n    my $r = meth Foo . 'z';             # perl: m(Foo)z     PCL: statement dropped\n    my $r = meth Foo eq 'z' ? 1 : 2;    # perl: 2           PCL: m(Foo)    <- SILENT\n\nRIGHT ALREADY: `1 ? new Foo(1) : 0`, `0 ? 5 : new Foo 1, 2`.\nWHERE: Pl/PExpr.pm handle_subcalls, the two loops that set $end_pars.  An operator that cannot start a term right after the class means NO arguments; a `:` of an outer ?: ends them.  `-` `+` `<` `&` `*` `%` start a term there (toke.c: XTERM).\n",
+   "found_by" : "s555o (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "no unparenthesised occurrence in the sample corpora (cpand cpandb cpanr cpanrb cpanrc cpanx cpanxb pwc* rosetta, .pm .pl .t, grepped); the parenthesised spelling works",
+   "id" : "8053",
+   "mechanism" : "operand-grammar",
+   "mechanism_reason" : "the end-of-arguments scan of both indirect-object pre-passes stops at a comma and at and / or / xor only",
+   "status" : "pending",
+   "subject" : "LOUD / SILENT WRONG (rare): the arguments of an indirect-object call run past an operator -- `$c ? new Foo : 0`, `new Foo || 5`, `meth Foo . \"z\"` are dropped statements, `meth Foo eq \"z\" ? 1 : 2` answers the call's value",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

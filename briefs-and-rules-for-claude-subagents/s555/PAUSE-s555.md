@@ -1088,3 +1088,21 @@ second half: at ROUND-READY.
 - s555j: a leak found by my memory question and fixed (1,000 kept rests held 400 MB, now 5 MB; perl 95 MB);
   100 MB cut to 10 bytes peaks at 861 MB (perl 170 MB; 4 bytes a character); members 1+2 come as their own
   TRAIN-READY.  s555a: step 1 (the scaling rules, chosen blind to PCL) runs.
+
+## 16:55: the five new batches' first notes
+
+- **s555m**: the generator's quadratic of #6630 is ALREADY GONE on main (1,000 / 2,000 / 4,000 statements in one
+  sub: 10.1 / 17.9 / 36.8 CPU s, the 50-statement twin 9.8 / 19.2 / 42.1; every pass k about 1.0; read as #6741
+  #6742 #6720, not bisected).  Left: the 4,000-statement sub ends in the oversize refusal; Perl::Tidy's real
+  modules under a sampler (queued); the 22 sample rows may be stale -> re-keyed by its member 3.
+- **s555p** `b18b6dec4` + a second commit: branch reset #5564 (70-line table: base 68 differ, tree 2 = error
+  wording), #1848 fixed in the same function, #2385 is the same bug.  OVERRULED once: it had followed perlre's
+  text against 5.40.3's behaviour on five lines (back-references after a reset, `\g{-1}`, split's field count)
+  and listed that in not-supported.md -- now it matches the binary (rule read from regcomp.c; 413 generated
+  shapes, 0 differ; 5.40.1 agrees), the listing is gone, ir-spec "10-reset".  Sample leg runs; member 2 next.
+- **s555o** `77d065440` member 1 (a computed `use base` / `use parent` list takes the general `use MODULE LIST`
+  road; ~75 lines = perl but two rare, #8051 #8052; #8050 `use overload %map` = a Lisp backtrace) and
+  `a61a03bbd` member 2 (the indirect-object decision in `_head_word_calls_sub`; 77 more programs in
+  runtime-name-hygiene-01.t row 24, 36 output lines wrong on the base; a `require X` above makes X known to the
+  parse; #8053 #8054 rare).  Bars owed: 22 sample files, Pl/t, corpus / emission / gate-set, the sweep.
+- **s555a**: 364 of 540 rows scalable (300 programs, 512 pairs); 163 not scalable, 13 already differ; step 2 queued.

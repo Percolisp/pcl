@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555o (2026-12-25, Opus 5.6 agent) from the table of member 1; perl 5.40.3 vs PCL, the same on the base (v2-23200).\n\nLABEL: loud (rare); the death is untidy\n\n    package Ov; BEGIN { %main::ov = ('+' => sub { 'plus' }) } use overload %main::ov;\n    package main; print bless([], 'Ov') + 1, \"\\n\";\n    # perl: plus      PCL: Unhandled type-error ... #<hash-table> is not of type sequence (a Lisp backtrace, exit 1)\n\nRIGHT ALREADY: `use constant OP => '-'; use overload OP, sub {...}` (the key a constant).\nWHERE: Pl/Parser.pm _process_use_overload.  The model: _process_use_base / _process_use_constant answer 0 for a list\nthat is not all literals and the caller goes on to the general `use MODULE LIST` road (s555o).\n",
+   "found_by" : "s555o (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "the table is nearly always written out; a hash variable was seen in no sample, probed only",
+   "id" : "8050",
+   "mechanism" : "static-import-facts",
+   "mechanism_reason" : "Parser::_process_use_overload reads the argument list as written pairs; a computed list has no general road, as use base / use constant have",
+   "status" : "pending",
+   "subject" : "LOUD: `use overload %map` -- the operator table given as a hash (or another computed list) -- is a raw Lisp type-error at load; perl: the operators are installed",
+   "triage" : "in",
+   "triage_reason" : "core pragma, valid perl; the death is a Lisp backtrace, not a perl message"
+}
