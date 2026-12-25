@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "LABEL: loud (rare)\n\n    sub Z::g; @Z::ISA = 'BB'; sub BB::AUTOLOAD { our $AUTOLOAD; $AUTOLOAD =~ /DESTROY/ ? 0 : \"auto $AUTOLOAD\" }\n    print Z->g(), \"\\n\";      # perl: auto Z::g   PCL: Undefined subroutine &Z::g called\n\nRIGHT ALREADY: a stub whose OWN package has the AUTOLOAD, by method and by function call.\nWHERE: perl's gv_fetchmethod: a stub found (a CV with no body) is autoloaded through the class's ancestors for a METHOD call.  cl/pcl-runtime.lisp: `p-method-call` applies the stub's function, whose own tail looks for AUTOLOAD in its package only.\nFIX: in the method call, a symbol that is `:stub` in *p-declared-subs* goes on to %pcl-find-autoload-in-isa (one question in the kept-answer path: ask it only when the stub's die is about to be raised, not per call).\nSHOWN BY: perl's t/op/method.t line 179 (row 57 of perl-suite-fails.tsv, keyed on #1433 today).\n\nFILED s555w (2026-12-25, Opus 5.6 agent); the same on main ee02e626f and on -173 (the reviewing session's extract).\n",
+   "found_by" : "s555w (op/method.t)",
+   "frequency" : "rare",
+   "frequency_reason" : "a declared and never defined sub beside an inherited AUTOLOAD: known from perl's own test",
+   "id" : "7854",
+   "mechanism" : "method-resolution",
+   "mechanism_reason" : "a found stub ends the lookup instead of going on to the inherited AUTOLOAD",
+   "status" : "pending",
+   "subject" : "LOUD (rare): a method call that finds a forward-declared, never defined sub (`sub Z::g;`) dies \"Undefined subroutine &Z::g called\" when the AUTOLOAD is INHERITED; perl calls it",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}
