@@ -2,6 +2,12 @@
 
 Append new entries at the top. One section per session.
 
+## Session s555p (Opus 5.6 agent, 2026-12-25) -- a study: three design tasks for the clusters the calendar flagged (#7670 #7671 #7672); no code, no tool, no measurement
+
+- **Read**: PExpr's `parse`, the walker and `handle_subcalls`, the TAP layer, the file builtins, beside perl's toke.c, perly.y and pp_sys.c; every open task of the three clusters (83), each sorted under a cause or said to have none.
+- **Found**: `tap-layer` is structural (10 of 17 only because the module is Lisp symbols), `operand-grammar` in its small half (19 of 31 under four duplications), `builtin-answers` mostly a pile (9 of 35).  The paragraphs: `docs/mechanism-clusters-s553.md` "The reading of s555".
+- **Close or re-probe** (their text or a guard says done; not probed): #3522 #3323 #4563 #6627 (TAP), #488 #830 (glob), #147 #389 #1454 (operand); #1440 duplicates #1011.
+
 ## Session s554f (Opus 5.6 agents, 2026-12-24) -- #6903 a %SIG handler runs at a safe point, never inside a runtime operation; #7350 #7351 #7352 #7353 (generation v2-22000)
 
 **The bug.**  SBCL runs a handler wherever the signal lands: a handler that wrote a hash while the program was inside a hash operation corrupted it.  Now the arrival only marks the signal; the handler runs at a safe point (loop round, sub entry, redo / goto, map / grep / sort / s///g rounds, the end of eval, before fork / exec / exit / system and a %SIG store) or at once in a region (a call that waits, a regex match, a blocked write).  The two sets are closed: ir-spec 8.

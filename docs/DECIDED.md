@@ -11,6 +11,11 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s555p (2026-12-25, Opus agent) -- three design tasks for the flagged clusters: `operand-grammar` #7670, `tap-layer` #7671, `builtin-answers` #7672; docs and tasks only, no generation; NOTHING APPROVED
+- **Where a keyword's operand ends is settled (s543ag: `%KEYWORD_TOKE`, `word_class`, `_operand_extent`) and Option B has no phase left; the open part of `operand-grammar` is the postfix chain, the cast run, the block in term position and the indirect object** -> #7670, `docs/mechanism-clusters-s553.md` "The reading of s555".
+- **"The builtin class table" of the structural order WAS built (s543ag); it holds the parse class, not the answers.**  The return conventions are #5804 plus two columns of the `builtins` closed-set table -> #7672.
+- **"Test::Builder never the Test2 stack" (#3346) dates from before that stack ran (s545b, #5881); whether to use perl's own Test::More hangs on one warm-load measurement, not taken** -> #7671.
+
 ## s554f (2026-12-24, Opus agent) -- a %SIG handler runs at a SAFE POINT, never inside a runtime operation (#6903); generation v2-22000
 - **An arriving signal is only marked; its handler runs at the next safe point, or at once in a region that waits** (#6903).  Both sets are CLOSED: ir-spec §8 "Safe points and regions".  Ruled: loops + sub entry, NOT every statement (`ns-signal-safe-points`); a new runtime loop over Perl code or a new waiting call joins the list.
 - **A regex match is a region, entered at the scanner `%pcl-build-scanner` returns** (perl polls in regexec.c), so alarm + die leaves a match that runs away.
