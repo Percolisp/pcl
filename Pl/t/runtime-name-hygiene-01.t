@@ -55,7 +55,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 24;
+plan tests => 25;
 
 # ---- the names, derived from the TABLE THAT DECIDES ------------------------
 # `%RUNTIME_NAMES` in Pl/ExprToCL.pm is what routes a plain call to `p-NAME`,
@@ -492,4 +492,16 @@ no strict; no warnings;
   package K46; sub new { "own(@_)" } my $x = new lc 'ABC'; print "$x\n"; my $y = new ref []; print "$y\n"; }
 { package M47; print '47 ';   # own_new_imported
   package K47; use Scalar::Util qw(blessed reftype); sub new { "own(" . join(',', map { $_ // 'u' } @_) . ")" } my $x = new blessed(bless [], 'Z'); print "$x\n"; my $y = new reftype [], 2; print "$y\n"; }
+P
+
+# #7651: the infix `isa' behind print's first operand and before a parenthesis.
+both_agree(<<'P', '#7651 infix isa: say $o isa Q, $o isa ("Q"); a declared sub isa stays the call');
+use v5.36; no warnings;
+my $o = bless [], 'Q'; my $c = 'Q';
+say $o isa Q ? 1 : 0; print $o isa Q, "\n"; print STDOUT $o isa Q, "\n";
+my $x = $o isa ("Q") ? 1 : 0; my $y = $o isa ($c . '') ? 1 : 0; print "$x$y\n";
+print "and\n" if $o isa ("Q") && 1;
+if ($o isa Q) { my @r = ($o isa Q, 5); print "@r\n" }
+my $fh = \*STDOUT; print $fh "x\n"; print $fh lc "ABC\n";
+{ package Own; no feature 'isa'; sub isa { "own(@_)" } my $r = isa 1, 2; print "$r ", isa('Q'), "\n" }
 P

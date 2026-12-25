@@ -3591,6 +3591,9 @@ sub handle_subcalls {
     next
         if !$self->is_word($now); # Only want function calls.
 
+    # `$o isa ("Q")': the infix operator, not a call of a sub `isa' (#7651).
+    next if $i > 0 && $self->is_token_operator($now) && $self->_ends_operand($e, $i - 1);
+
     # #2193: after print / printf / say, a bareword HANDLE before a
     # parenthesised list is the handle, not a call (`print STDERR ("x")`) --
     # the print branch of the scan below takes it.
@@ -5445,6 +5448,9 @@ sub _is_print_term_start {
     return 0;  # All others: , . + - * / == && || etc.
   }
 
+  # The infix `isa' is a Word to PPI: `say $o isa Q' prints a test (#7651).
+  return 0 if $ref eq 'PPI::Token::Word' && $self->is_token_operator($token);
+
   # Subscript {key}/[idx] means it's $var{key} or $var[idx], NOT a filehandle
   return 0 if $ref eq 'PPI::Structure::Subscript';
 
@@ -5454,6 +5460,15 @@ sub _is_print_term_start {
   #   QuoteLike (qw()), Structure::List ((expr)), Constructor ([]),
   #   and already-parsed internal nodes
   return 1;
+}
+
+# Does $e->[$k] end an operand, so that an infix operator may follow?  A bare
+# word is taken for a call word unless it is a method's name.
+sub _ends_operand {
+  my ($self, $e, $k) = @_;
+  my $t = $e->[$k];
+  return $k > 0 && $self->is_arrow_op($e->[$k - 1]) ? 1 : 0 if ref($t) eq 'PPI::Token::Word';
+  return defined $self->is_token_operator($t) || ref($t) eq 'PPI::Structure::Block' ? 0 : 1;
 }
 
 # The adjacency half of _is_print_term_start's sign rule: TOK (a source
