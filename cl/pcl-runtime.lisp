@@ -233,7 +233,7 @@
    #:p-delete-hash-slice #:p-delete-kv-hash-slice #:p-delete-array-slice #:p-delete-kv-array-slice
    ;; Control flow
    #:p-if #:p-unless #:p-while #:p-until #:p-do-while #:p-do-until #:p-for #:p-foreach #:p-foreach-raw #:p-foreach-range #:p-foreach-range-raw
-   #:p-return #:p-return-empty #:p-tail-value #:p-comma #:p-goto-sub #:p-goto-region #:p-goto-computed #:p-goto-unlowered #:p-signal-point #:p-last #:p-last-dynamic #:p-next #:p-redo
+   #:p-return #:p-return-empty #:p-tail-value #:p-comma #:p-outline-exits #:p-goto-sub #:p-goto-region #:p-goto-computed #:p-goto-unlowered #:p-signal-point #:p-last #:p-last-dynamic #:p-next #:p-redo
    ;; the DYNAMIC loop exit (task #1022 half (b)) — both names are emitted
    #:p-dyn-once #:%p-dyn-loop-exit
    #:p-continue #:p-break
@@ -1441,10 +1441,19 @@
       :needs :attributes :package :outline-exits))
 
   (defun %p-outline-exits-p (env)
-    "Is the form being expanded in ENV inside a p-sub body marked
-     :outline-exits (#6642)?  p-sub binds the marker as a symbol macro round
-     such a body, so the question is lexical and costs an unmarked body nothing."
+    "Is the form being expanded in ENV inside a p-outline-exits
+     (#6642)?  That macro binds the marker as a symbol macro round
+     its body, so the question is lexical and costs an unmarked body nothing."
     (nth-value 1 (macroexpand-1 '%p-outline-exits env)))
+
+  (defmacro p-outline-exits (&body body)
+    "BODY, whose `eval { }' / `local' scopes compile their bodies out of line
+     (#6642; ir-spec 5.1 \"A body of many exits\").  The compiler writes it
+     round a top-level form that holds many of them -- a generated anonymous
+     sub, a file's top level under one `my'; p-sub writes it round a body
+     whose facts say :outline-exits.  A symbol-macrolet keeps the forms in it
+     at top level, so a definition inside is still one."
+    `(symbol-macrolet ((%p-outline-exits t)) ,@body))
 
   (defun %p-check-facts (what name facts keys)
     "Validate a FACTS plist against its closed KEYS set.  Returns NIL.  ONE
@@ -1765,7 +1774,7 @@
                                       ,@(when (%p-sub-facts-no-match-p facts)
                                           '(:no-match))
                                       ,@(if (getf facts :outline-exits)
-                                            `((symbol-macrolet ((%p-outline-exits t)) ,@body))
+                                            `((p-outline-exits ,@body))
                                             body))))))
              (%p-record-sub-name (symbol-function local-sym) %%perl-name)
              ,@register

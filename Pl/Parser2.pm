@@ -3113,7 +3113,7 @@ sub parse {
         my $gate_size = $size > $Pl::Parser2::RUN_FORM_MAX
           ? $size - Pl::CLForm::string_weight($tree) : $size;
         $self->_gate_oversized_run_form(
-          Pl::Parser::_cap_inlining_if_huge($text, $size), $gate_size);
+          _outline_exits_run(Pl::Parser::_cap_inlining_if_huge($text, $size)), $gate_size);
       } @runtime],
       # These two buckets are v1 TEXT, never trees (see the note above), so
       # the #1171 manifest cannot walk them — it regex-scans them instead and
@@ -5821,10 +5821,21 @@ our @CHEAP_POLICY = (['speed', '0'], ['debug', '0'], ['safety', '1'],
 # 5 ns, an `eval` nothing over the noise).  The
 # count is of the printed text, which holds the v1 seam's chunks too.
 our $OUTLINE_EXITS_MIN = 16;
+sub _many_exits {
+  my ($text) = @_;
+  my $n = () = $text =~ /\(p-(?:eval-block|local-cell)\s/g;
+  return $n > $OUTLINE_EXITS_MIN;
+}
+# A RUN form has no facts to carry the word -- an anonymous sub is a lambda
+# somewhere inside one, a file's top level under a `my` is one -- so the form
+# is wrapped (p-outline-exits, the macro p-sub itself uses).
+sub _outline_exits_run {
+  my ($text) = @_;
+  return _many_exits($text) ? "(p-outline-exits\n$text)" : $text;
+}
 sub _outline_exits {
   my ($text, $tree) = @_;
-  my $n = () = $text =~ /\(p-(?:eval-block|local-cell)\s/g;
-  return ($text, $tree) if $n <= $OUTLINE_EXITS_MIN
+  return ($text, $tree) if !_many_exits($text)
     || ref $tree ne 'ARRAY' || ($tree->[0] // '') ne 'p-sub'
     || @$tree < 5 || ref $tree->[3] ne 'ARRAY' || ($tree->[3][0] // '') ne 'list';
   my ($head, $name, $params, $facts, @body) = @$tree;

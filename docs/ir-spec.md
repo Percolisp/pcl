@@ -3809,7 +3809,12 @@ compiler does not mind the exits ignores the fact.  A sub at or under the
 threshold is emitted and expanded as it always was.  Example: `sub new {
 (exists $a->{x1} and ... eval {...}), ... }` over 20 attributes prints `(p-sub
 pl-new (&rest %_args) (:wantarray-insensitive t … :outline-exits t) …)`.
-Anonymous subs carry no facts and are not marked.
+A RUN form past the same threshold -- an anonymous sub is a lambda inside one,
+and a file's top level under a `my` is one -- has no facts to carry the word,
+so the whole form is wrapped: `(p-outline-exits FORM)`, the macro p-sub itself
+writes round a marked body (it keeps FORM a top-level form).  The threshold
+counts the whole form, so many small anonymous subs in one form are lifted too.
+The 64,000-character cap on a run form stays, and is asked of FORM.
 
 **What bounds a file scope's compile is its non-local exits, not its text
 (normative, s550c, task #6154 face 3).**  A file-level `my` nests the rest of

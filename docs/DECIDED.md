@@ -14,10 +14,10 @@ not-supported.md → only then probe.*
 ## s555k (2026-12-25, Opus 5.6 agent) -- a large generated constructor compiles (#6642), a comma tail is emitted once (#6883); generation v2-23500
 
 - **A comma list as a valued tail is `(p-comma :scalars|:flatten A B ... Z)`, each operand ONCE** (#6883) -> ir-spec 5.2; never write the two `*wantarray*` arms out again round the same operands.  This is batch 0 of docs/one-form-design-s553.md only; its other decisions stay open.
-- **What kills the compile of a generated constructor is its EXITS, not its text** (#6642: only `eval {}` 884 MB at 20 attributes, only `local` 152, only `local @_` 62): past 16 `eval {}` / `local` scopes a named sub carries `:outline-exits t` and their bodies are local functions one runtime frame calls -> ir-spec 5.1 "A body of many exits".
+- **What kills the compile of a generated constructor is its EXITS, not its text** (#6642: only `eval {}` 884 MB at 20 attributes, only `local` 152, only `local @_` 62): past 16 `eval {}` / `local` scopes a named sub carries `:outline-exits t`, a run form (an anonymous sub, a file's top level) is wrapped in `(p-outline-exits FORM)`, and their bodies are local functions one runtime frame calls -> ir-spec 5.1 "A body of many exits".
 - **The lift is applied past a size although it is nearly free** (an eval nothing, a bare `local` +13 %): a small sub keeps its emission and its expansion.
-- **A macro asks "am I in a marked body" through a symbol macro (`%p-outline-exits`) that p-sub binds**, read with `macroexpand-1` and `&environment`: lexical, no cost to an unmarked body.  `(define-symbol-macro pcl::%p-outline-exits t)` before a load lifts everything: the way to run a program through the lifted form.
-- Open: anonymous subs are not marked (no facts slot).
+- **A macro asks "am I in a marked body" through a symbol macro (`%p-outline-exits`) that `p-outline-exits` binds**, read with `macroexpand-1` and `&environment`: lexical, no cost to an unmarked body.  `(define-symbol-macro pcl::%p-outline-exits t)` before a load lifts everything: the way to run a program through the lifted form.
+- Open: the 64,000-character cap on a RUN form also refuses forms the lift now makes cheap to compile (#7992: the numbers).
 
 ## s555ab (2026-12-25, Opus agent) -- the place of an assigning operator is evaluated once (#7740 #1351); generation v2-24300
 

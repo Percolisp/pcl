@@ -1069,4 +1069,18 @@ sub paren_balance {
   like($cl, qr/\(p-comma :scalars 1 2\)/, '#6883: ... and :scalars where every operand is one scalar');
 }
 
+# #6642 (s555k): past 16 `eval {}` / `local` scopes the form that holds them is
+# marked -- a named sub by a fact, an anonymous sub's (or the file's) run form
+# by a wrapper; at 16 nothing changes.
+{
+  my $body = sub { join ' ', map { "eval { chk($_) };" } 1 .. $_[0] };
+  for my $k ([ 16, 0 ], [ 17, 1 ]) {
+    my ($n, $want) = @$k;
+    my $named = Pl::Parser2->parse_code("sub t { " . $body->($n) . " 1 }\n");
+    my $anon  = Pl::Parser2->parse_code("our \$t = sub { " . $body->($n) . " 1 };\n");
+    is(scalar(() = $named =~ /:outline-exits t\b/g), $want, "#6642: a named sub of $n evals: marked $want");
+    is(scalar(() = $anon =~ /^\(p-outline-exits$/mg), $want, "#6642: an anonymous sub of $n evals: wrapped $want");
+  }
+}
+
 done_testing();

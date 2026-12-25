@@ -8,7 +8,7 @@ Append new entries at the top. One section per session.
 
 **#6883**: `p-comma` holds each operand once; both emitters use it.  Hot tails run at 0.96 to 1.00 of the base.
 
-**#6642**: past 16 such scopes a named sub is marked `:outline-exits`, and p-eval-block / p-local-cell pass their bodies as local functions to one runtime frame.  N = 45 (heap before): 8.1 s for the whole first run, 207 MB; N = 100: 14.4 s, 108 MB.  Real Moo classes of 20 and 40 attributes equal perl.  28 hazard programs with every body lifted equal the base.  Filed: #7990 (`goto &sub` out of a `local`), #7991 (a comma tail ending in `()` in scalar context), both rare and older than the batch.
+**#6642**: past 16 such scopes a named sub is marked `:outline-exits` and a run form (an anonymous sub, a file's top level) is wrapped in `p-outline-exits`, and p-eval-block / p-local-cell pass their bodies as local functions to one runtime frame.  N = 45 (heap before): 8.1 s for the whole first run, 207 MB; N = 100: 14.4 s, 108 MB.  Real Moo classes of 20 and 40 attributes equal perl.  28 hazard programs with every body lifted equal the base.  The anonymous twin: N = 45 compiles (62 MB; the base refused it from N = 30).  A test file's 50 `eval {}` blocks in a row: 230 -> 35 MB.  Filed: #7992 (the run-form cap refuses what the lift makes cheap), #7990 (`goto &sub` out of a `local`), #7991 (a comma tail ending in `()` in scalar context), both rare and older than the batch.
 
 ## Session s555ab (Opus 5.6 agent, 2026-12-25) -- the lazy accessor `shift->{k} ||= V` (#7740, a regression that was loud since MAIN-READY-178) and the key run twice (#1351); generation v2-24300
 

@@ -30,7 +30,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 38;
+plan tests => 40;
 
 my $DIR = tempdir(CLEANUP => 1);
 
@@ -460,7 +460,21 @@ ATTR
     . "my \$o = Gen->new(map { (\"a\$_\" => \$_ * 2) } 1 .. $n); print scalar(keys %\$o), \" \$o->{a1} \$o->{a$n}\\n\";\n"
     . "print eval { Gen->new(a$n => []); 1 } ? 'lived' : \$\@, \"\$Gen::Cur\\n\";\n",
     "#6642: a string-eval'd constructor of $n checked attributes compiles and runs");
+  # the ANONYMOUS twin (what a sub generator hands out): refused by the
+  # run-form cap while the comma tails stood twice
+  both_agree("use strict;\nour \$Cur = 'none'; my \$new = eval <<'EOT' or die \$\@;\npackage Gen; our \$Cur = 'none';\n"
+    . "sub { my \$class = shift; my \$args = {\@_}; my \$new = bless {}, \$class;\n$ctor;\n  return \$new }\nEOT\n"
+    . "my \$o = \$new->('Gen', map { (\"a\$_\" => \$_ * 2) } 1 .. $n); print ref \$o, ' ', scalar(keys %\$o), \" \$o->{a1} \$o->{a$n}\\n\";\n"
+    . "print eval { \$new->('Gen', a$n => []); 1 } ? 'lived' : \$\@, \"\$Gen::Cur\\n\";\n",
+    "#6642: ... and as an anonymous sub");
 }
+
+# ---- #6642: a file's top level of 20 eval blocks under one `my`, a loop exit,
+#      a closure and a `local` among them: the lifted RUN form --------------------
+both_agree("use strict; our \$G = 'g'; my \$n = 0; my \@c;\n"
+  . join('', map { "for my \$i ($_ .. $_ + 2) { local \$G = \"l\$i\"; eval { \$n += \$i; next if \$i % 3 == 0; push \@c, sub { \$n . \$G . \$i }; die \"odd \$i\\n\" if \$i % 2; 1 } or print \"\$G: \$\@\"; }\n" } 1 .. 20)
+  . "print \"\$n \$G \", scalar(\@c), ' ', \$c[3]->(), \"\\n\";\n",
+  '#6642: 40 eval / local scopes at file level under one `my`, out of line, as perl');
 
 # ---- #6642 / #6883: what the two rewrites must keep -- every operand of a
 #      comma tail once, in order, in each context; every exit of an eval or
