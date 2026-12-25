@@ -1,4 +1,4 @@
-# s555 -- RESUME AFTER A STOP (the reviewing session; written 2026-12-25 06:50, kept current until the session ends)
+# s555 -- RESUME AFTER A STOP (the reviewing session; written 2026-12-25 06:46, kept current until the session ends)
 
 Read `session-start.md` (one directory up) first, then this file, then the LAST sections of `PAUSE-s555.md` (the
 running notes: every merge of the night, every ruling, every slip).  This file is the short form: what is merged, what
@@ -15,7 +15,7 @@ runs, what to do with each piece.  If this file and the notes differ, the newer 
 - **9 ordinary silent wrongs open**: #7520 #7528 #7620 #7621 (unassigned -- THE NEXT FIX BATCH), #7570 (s555m),
   #7641 (s555r), #7640 (fixed by -173, its guard row owed by s555m), #7562 #7563 (the test layer; design #7671).
 
-## What was running at 06:50 (four agents; each keeps `scratch/<label>/STOP.md` in its worktree)
+## What was running at 06:46 (four agents; each keeps `scratch/<label>/STOP.md` in its worktree)
 
 | batch | worktree under `.claude/worktrees/` | what | state | at its report |
 |---|---|---|---|---|
