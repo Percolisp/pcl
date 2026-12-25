@@ -114,6 +114,9 @@
 # given: CPAN-Changes-Dependencies-Details bangs.t); re-keyed: its basic.t to #7564, List-DoubleLinked (#6696) to #7562.
 # s555r (2026-12-25; one-file, confined, cold then warm, on MAIN-READY-173 + s555r, v2-22800): 1 row LEFT by edit -- #7564
 # (`return` leaves a phase block: CPAN-Changes-Dependencies-Details/t/basic.t); no row is keyed on #7564 now.
+# s555j (2026-12-25; one-file, confined, on e6a2f9ecd, v2-23400): 1 row LEFT by edit -- #6591 (`vec` and `substr` under
+# `use bytes` write and read a long string in place: Compress-LZW t/30_options.t, identical to perl on a warmed cache twice,
+# 27 s and 44 s for the whole step under load; a FIRST run, which also builds the cache, still passes the 60 s clock).
 #
 # area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause
 cpand/Algorithm-CheckDigits/t/plugina.t	DIFF	1	LOUD	#6628 -- the plug-in package imported the sub CheckDigits, and Algorithm::CheckDigits->plug_in compiles as that sub's call
@@ -135,7 +138,6 @@ cpand/Cache-Scalar-WithExpiry/t/01_basic.t	DIFF	8	LOUD	NS:ns-builtin-override --
 cpand/Cache-Scalar-WithExpiry/t/02_cache_with_expiry.t	DIFF	2	NOTICE	NS:ns-builtin-override -- Test::Time installs CORE::GLOBAL::time / sleep at run time (#2053)
 cpand/Compress-LZW/t/01_basic.t	DIFF	2	NOT-SUPPORTED	#6699 -- first run: Compress::LZW::Compressor imports $INIT_CODE_SIZE (`use Compress::LZW qw(:const)`) while Compress::LZW is mid-compile and the alias is lost on the run that builds the modules, so max_code_size's Type::Tiny check fails and its explanation needs B::Deparse
 cpand/Compress-LZW/t/10_large.t	DIFF	2	NOT-SUPPORTED	#6699 -- first run: Compress::LZW::Compressor imports $INIT_CODE_SIZE (`use Compress::LZW qw(:const)`) while Compress::LZW is mid-compile and the alias is lost on the run that builds the modules, so max_code_size's Type::Tiny check fails and its explanation needs B::Deparse
-cpand/Compress-LZW/t/30_options.t	TIMEOUT	-	TIMEOUT	#6591 -- subtests 1-4 as perl's, then the 24-bit subtest's pure-Perl LZW compress + decompress of 6,705,000 bytes passes the 60 s clock
 cpand/Cookie-Baker/t/01_bake.t	DIFF	13	LOUD	NS:ns-builtin-override -- Test::Time installs CORE::GLOBAL::time / sleep at run time (#2053)
 cpand/Data-Password-zxcvbn-German/t/basic.t	TIMEOUT	-	TIMEOUT	#6630 -- the first load of its 66,358-line dictionary module (53 s to transpile, then the SBCL compile) passes the test time limit; the module cache never fills
 cpand/DataStore-CAS/t/06-cas-handleobj.t	DIFF	3	MODULE-MISSING	#6637 -- VirtualHandle keeps its store object in its glob's scalar slot; read back through a glob deref it is a number, so _cas is 0 and forwarded calls die
