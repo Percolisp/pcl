@@ -936,3 +936,22 @@ second half: at ROUND-READY.
   `_has_effect` (no `&$c` test; eight probes = perl), `anon_reads_frames`, `_is_user_call_list`.  OWED:
   version's timing, the Twilio cause rows, then the rebase onto s555w and `_topic_raw_tokens_ok` asking
   `nodes_call_code`, then all bars.
+
+## 14:21: s555b MERGED locally (`da0d924ab`, no generation bump), my gate 177 running since 14:20; the BOARD's raw numbers
+
+- **s555b**: sweep 18,846 = main, 0 new / 0 fixed / 0 LOST, drops 5.  CLOSE at the bump (0 cells left): #7900 #7901
+  #7902 #5810 #7903 #7904 #2941 #7905 #7906 #7907 #7908 #7909 #7910 #7911 #5812; STAY OPEN: #5750 (17 cells),
+  #5813 (4).  Filed rare: #7930-#7934.  NOT measured: speed cost.  My probe `scratchpad/p177/a.pl` (16 answers):
+  tree = perl but for missing warnings (#221) and ONE OLD host crash: `close(STDIN); seek(STDIN, 0, 0)` ends
+  the program with a Lisp backtrace on main and tree (the standard handles are synonym streams) -- the agent is
+  RESUMED for a follow-up (a table of every positional / reading builtin on each closed standard handle, ONE
+  "usable handle" helper, a guard row); report `FOLLOW-UP-READY`.
+- **AFTER THE GATE IS READ GREEN**: bump -177, close with rows, push, CI; TELL s555w AND s555y to rebase.
+- **s555z, the BOARD on -173** (raw, seven chunks): 732 PASS / 133 PARTIAL / 35 FAIL / 67 SKIP of 967, 107,838 ok /
+  1,080 not ok (last raw 693 / 182 / 30 / 62).  18 files hit the 120 s limit under load (16 IO-Compress, two
+  00-report-prereqs.t): re-run alone; "IO-Compress back at 47 PASS" NOT confirmed until then.  One other NEW
+  group: Class-Method-Modifiers 140-lvalue.t (#6979's die, 2/7 -> 0/9).  Then closed sets (running 14:19), the
+  board re-run, the samples (cpand first).
+- s555u's worktree REMOVED (the agent was never stopped; `TaskStop` then archive).  An exclusive ticket of
+  s555y (`cost3`, waiting since 13:57) blocked s555b's sweep and the board for 12 min: withdrawn at my word.
+  RULE FOR BRIEFS: a confirmation timing is queued exclusive ONLY when nobody waits and no train leg runs.
