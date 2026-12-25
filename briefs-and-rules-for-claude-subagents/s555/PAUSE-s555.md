@@ -725,3 +725,16 @@ second half: at ROUND-READY.
   NEW 0) is queued; then READ-DONE.
 - RUNNING NOW (six): s555w (runtime, v2-23100), s555y (compiler, v2-23200), s555b (builtins, v2-23300), s555e
   (the read), s555z (the round: the board in chunks), s553q (bench: one combined leg, then the soak).
+
+## 11:49: MY RULING on s555w member 3: KEEP (the second quiet leg, 11:46-11:48; perl / base / now, ns)
+
+- own-class call 44 / 54.5 / 55.2 (noise); inherited three deep 44 / 696 / 150; `can` 69 / 1971 / 373; inherited
+  `""` 97 / 454 / 138; push + call + pop on `@ISA` 1212 / 550 / 526.  ONE slower row: one `@ISA` grown to 1,500
+  parents, a call after each push: 0.81 -> 10.8 ms the whole program (perl 131 ms) -- no program has the shape.
+- COST FLAG to rewrite at its merge (replacing s555l / s555f's numbers): canonpath 84 / 2336 / 1978, catfile
+  411 / 3453 / 2274, `$fh->fileno` 88 / 530 / 168.  #4523's ancestors half is done.
+- TWO regressions of its own found by perl's tests, both fixed in `81e29a6ca` with guard rows: SUPER:: beside
+  a stash alias (op/method.t), an `@ISA` cycle that no longer died (mro/recursion_dfs.t 8 -> 0).  BLOCKING BAR:
+  the acceptance leg, merged main beside the tree, equal or better in every file.
+- NOTE: it will edit companion baselines row by row; THE ROUND s555z edits the same files on its branch -- at the
+  second merge of the two, expect a conflict in `baselines/perl-suite-fails.tsv` and resolve it row by row.
