@@ -12,6 +12,9 @@
 # s552i (2026-12-23; the two rows keyed #6706 re-run one-file confined, base 7f6cc555 vs the batch, v2-21200): the refusal is
 # gone, both files reach their next cause: MOVED 2 to UNREDUCED #6372 (Template-Alloy 10_tt_includes, 30_velocity).
 #
+# s555p (2026-12-25; the 16 rows keyed #5564 #6978 #7241 re-run one-file confined, v2-23800): FIXED 1 (Tie-Hash-Regex cvs-2026-77781,
+# #7241: its row left); the other 15 reach their next cause: the 14 UTF2 files #5101, Lingua-Stem-Ru original-tests #2092.
+#
 # COLUMNS (TAB-separated): the Rosetta cause table's five.
 #   area/Name/t/file  cpanrb/<Name>/t/<file>.t, the name in baselines/cpanrb-corpus.tsv
 #   verdict           DIFF | RC | TIMEOUT, as tools/everyday-smoke.pl decides it
@@ -77,7 +80,7 @@ cpanrb/IO-Multiplex/t/110_ntest.t	DIFF	8	LOUD	NS:ns-posix -- [listed; tidy] raw 
 
 cpanrb/IO-Multiplex/t/110_test.t	DIFF	8	LOUD	NS:ns-posix -- [listed; tidy] raw descriptor I/O: 'Undefined subroutine &POSIX::read' in IO/Multiplex.pm (behind #6973, fixed s553f, and #860, fixed s553g: 7 of 8 assertions pass)
 
-cpanrb/Lingua-Stem-Ru/t/original-tests.t	DIFF	1	LOUD	#6978 -- [new; silent] a qr object interpolated inside a bracketed class matches the wrong characters
+cpanrb/Lingua-Stem-Ru/t/original-tests.t	DIFF	1	SILENT	#2092 -- [open-key; silent] `lc` folds the KOI8-R bytes above 0x7F as Latin-1 letters (behind #6978, fixed s555p)
 
 cpanrb/List-Prefixed/t/List-Prefixed_large.t	TIMEOUT	-	TIMEOUT	#7960 -- [open-key; loud] a parser that eats its 900,000-character text from the front with s/^...// copies the rest at every step (quadratic); perl itself takes 12 s for the file; in flight: s553b
 
@@ -127,8 +130,6 @@ cpanrb/Template-Alloy/t/30_velocity.t	DIFF	5	EXHAUSTED	UNREDUCED #6372 -- [open-
 
 cpanrb/Text-Levenshtein/t/24-ignore-diacritics.t	DIFF	2	MODULE-MISSING	NS:ns-xs -- [listed; tidy] core Unicode::Collate is XS
 
-cpanrb/Tie-Hash-Regex/t/cvs-2026-77781.t	DIFF	60	LOUD	#7241 -- [new; loud] a pattern that is one backslash compiles (s553i: #6974 fixed)
-
 cpanrb/Tie-Hash-Regex/t/test.t	DIFF	3	NOT-SUPPORTED	NS:ns-variable-attributes -- [listed; loud] `my %h : Regex`
 
 cpanrb/Tie-Util/t/test.t	DIFF	1	LOUD	#6981 -- [new; loud] the compiler dies on a modifier `for` over the glob of the punctuation variable `}`
@@ -139,33 +140,33 @@ cpanrb/URI-Query-FromHash/t/00-export.t	DIFF	2	LOUD	#6694 -- [open-key; silent] 
 
 cpanrb/URI-Query-FromHash/t/01-basic.t	DIFF	2	LOUD	#6975 -- [new; silent] the `+` prototype character passes the hash's pairs, not a reference
 
-cpanrb/UTF2/t/000_encoding_UTF2.t	DIFF	1	LOUD	#5564 -- [open-key; loud] a branch-reset group `(?|...)`
+cpanrb/UTF2/t/000_encoding_UTF2.t	DIFF	1	LOUD	#5101 -- [open-key; loud] `use UTF2` reads its script's name with `caller`, which is `-` inside a `use` (behind #5564, fixed s555p)
 
-cpanrb/UTF2/t/000_use_UTF2.t	DIFF	1	LOUD	#5564 -- [open-key; loud] a branch-reset group `(?|...)`
+cpanrb/UTF2/t/000_use_UTF2.t	DIFF	1	LOUD	#5101 -- [open-key; loud] `use UTF2` reads its script's name with `caller`, which is `-` inside a `use` (behind #5564, fixed s555p)
 
-cpanrb/UTF2/t/015_utf8htm.t	DIFF	1	LOUD	#5564 -- [open-key; loud] a branch-reset group `(?|...)`
+cpanrb/UTF2/t/015_utf8htm.t	DIFF	1	LOUD	#5101 -- [open-key; loud] `use UTF2` reads its script's name with `caller`, which is `-` inside a `use` (behind #5564, fixed s555p)
 
-cpanrb/UTF2/t/016_utf8htm.t	DIFF	1	LOUD	#5564 -- [open-key; loud] a branch-reset group `(?|...)`
+cpanrb/UTF2/t/016_utf8htm.t	DIFF	1	LOUD	#5101 -- [open-key; loud] `use UTF2` reads its script's name with `caller`, which is `-` inside a `use` (behind #5564, fixed s555p)
 
-cpanrb/UTF2/t/017_utf8htm.t	DIFF	1	LOUD	#5564 -- [open-key; loud] a branch-reset group `(?|...)`
+cpanrb/UTF2/t/017_utf8htm.t	DIFF	1	LOUD	#5101 -- [open-key; loud] `use UTF2` reads its script's name with `caller`, which is `-` inside a `use` (behind #5564, fixed s555p)
 
-cpanrb/UTF2/t/018_utf8htm.t	DIFF	1	LOUD	#5564 -- [open-key; loud] a branch-reset group `(?|...)`
+cpanrb/UTF2/t/018_utf8htm.t	DIFF	1	LOUD	#5101 -- [open-key; loud] `use UTF2` reads its script's name with `caller`, which is `-` inside a `use` (behind #5564, fixed s555p)
 
-cpanrb/UTF2/t/019_utf8htm.t	DIFF	1	LOUD	#5564 -- [open-key; loud] a branch-reset group `(?|...)`
+cpanrb/UTF2/t/019_utf8htm.t	DIFF	1	LOUD	#5101 -- [open-key; loud] `use UTF2` reads its script's name with `caller`, which is `-` inside a `use` (behind #5564, fixed s555p)
 
-cpanrb/UTF2/t/020_utf8htm.t	TIMEOUT	-	TIMEOUT	#5564 -- [open-key; loud] a branch-reset group `(?|...)`
+cpanrb/UTF2/t/020_utf8htm.t	DIFF	1	LOUD	#5101 -- [open-key; loud] `use UTF2` reads its script's name with `caller`, which is `-` inside a `use` (behind #5564, fixed s555p)
 
-cpanrb/UTF2/t/021_utf8htm.t	DIFF	1	LOUD	#5564 -- [open-key; loud] a branch-reset group `(?|...)`
+cpanrb/UTF2/t/021_utf8htm.t	DIFF	1	LOUD	#5101 -- [open-key; loud] `use UTF2` reads its script's name with `caller`, which is `-` inside a `use` (behind #5564, fixed s555p)
 
-cpanrb/UTF2/t/022_utf8htm.t	DIFF	1	LOUD	#5564 -- [open-key; loud] a branch-reset group `(?|...)`
+cpanrb/UTF2/t/022_utf8htm.t	DIFF	1	LOUD	#5101 -- [open-key; loud] `use UTF2` reads its script's name with `caller`, which is `-` inside a `use` (behind #5564, fixed s555p)
 
-cpanrb/UTF2/t/109_jperlre.t	DIFF	1	LOUD	#5564 -- [open-key; loud] a branch-reset group `(?|...)`
+cpanrb/UTF2/t/109_jperlre.t	DIFF	1	LOUD	#5101 -- [open-key; loud] `use UTF2` reads its script's name with `caller`, which is `-` inside a `use` (behind #5564, fixed s555p)
 
-cpanrb/UTF2/t/196_sadahiro.t	DIFF	1	LOUD	#5564 -- [open-key; loud] a branch-reset group `(?|...)`
+cpanrb/UTF2/t/196_sadahiro.t	DIFF	1	LOUD	#5101 -- [open-key; loud] `use UTF2` reads its script's name with `caller`, which is `-` inside a `use` (behind #5564, fixed s555p)
 
-cpanrb/UTF2/t/318_foldcase.t	DIFF	1	LOUD	#5564 -- [open-key; loud] a branch-reset group `(?|...)`
+cpanrb/UTF2/t/318_foldcase.t	DIFF	1	LOUD	#5101 -- [open-key; loud] `use UTF2` reads its script's name with `caller`, which is `-` inside a `use` (behind #5564, fixed s555p)
 
-cpanrb/UTF2/t/402_regexp_xx.t	DIFF	1	LOUD	#5564 -- [open-key; loud] a branch-reset group `(?|...)`
+cpanrb/UTF2/t/402_regexp_xx.t	DIFF	1	LOUD	#5101 -- [open-key; loud] `use UTF2` reads its script's name with `caller`, which is `-` inside a `use` (behind #5564, fixed s555p)
 
 cpanrb/fewer/t/fewer.t	DIFF	1	LOUD	NS:ns-compile-hints -- [listed; silent] `less->of` reads the caller's compile hints
 

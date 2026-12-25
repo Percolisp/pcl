@@ -33,6 +33,14 @@ Append new entries at the top. One section per session.
 
 **Why nothing caught it.**  `ELEM = NAME(... ELEM ...)` with a callee that closes over its parameter stands 0 times in the gate's 415 files, the sweep's 174, `lib/`'s 65, the everyday battery's 122 and Rosetta's 652 (a textual scan, callee in the same file).  One CPAN test file of a sample found it.  #8260 asks for the closed-set line.
 
+## Session s555p (Opus 5.6 agent, 2026-12-25) -- regex translation: branch reset `(?|...)`, a group opener inside a class, a trailing backslash, `\NNN` in a replacement (#5564 #2385 #1848 #6978 #7241 #8080); generation v2-23800
+
+**Branch reset.**  The engine keeps one register per parenthesis and the parse-tree pass maps each number to the registers that carry it.  perl itself is not consistent here: its numeric back-references read a parenthesis's index as a group number, against perlre's text; the first version followed the text, the reviewing session ruled for what perl does, and 413 generated reference and split shapes now agree.
+
+**The manual's examples.**  265 lines from perlretut and perlre, run in both.  They found one silent wrong with real users: `s/\134\134/\134/g` (Net::DNS) read `\1` as a group and lost the rest.  The rule stood in two places, both without the look at the next digit.
+
+**An editing slip worth knowing**: an edit script with an unbalanced `q{}` never compiled, and the probes after it measured the unedited tree; the unchanged count (16 of 29) showed it.  An edit script is chained with `&&` to what measures it.
+
 ## Session s555o (Opus 5.6 agent, 2026-12-25) -- `use base` / `use parent` with a computed argument list (#7442 #6625), the indirect-object call with an ALL-CAPS word, a `Class::` or a class only `require`d (#6636 #7870 #7871); generation v2-24310
 
 **The computed parent.**  The compiler reads a `use base` line and lowers it itself; an argument it could not read was dropped or taken as text.  Of 45 programs, 41 were wrong on the base, some with written lists too (`(("A"), (("B")))`, `('A', 'B')[1]`).  The lowering now needs a list of literals, and any other list goes the way a computed `use constant` already went: the module's own import on the evaluated list.  Nothing static is lost: no reader used the recorded parents.

@@ -9,6 +9,8 @@
 # never enter this repository (baselines/cpanrc-corpus.tsv holds names and digests).  A note is one line written by
 # hand -- never a pasted stderr line: PCL's complaints quote the program.
 #
+# s555p (2026-12-25; the 2 rows keyed #5564 re-run one-file confined, v2-23800): both reach their next cause, NS:ns-regex-code-blocks.
+#
 # COLUMNS (TAB-separated): the Rosetta cause table's five.
 #   area/Name/t/file  cpanrc/<Name>/t/<file>.t, the name in baselines/cpanrc-corpus.tsv
 #   verdict           DIFF | RC | TIMEOUT, as tools/everyday-smoke.pl decides it
@@ -83,9 +85,9 @@ cpanrc/Class-AutoGenerate/t/05-jifty-classloader.t	DIFF	3	DROPPED	NS:ns-begin-in
 
 cpanrc/Class-Variable/t/Class-Variable.t	DIFF	5	LOUD	NS:ns-lvalue-subs -- [open-key; loud] an :lvalue sub called as a METHOD is assigned to; the store dies there since s555j (#6979; until then it was lost)
 
-cpanrc/CodeGen-Cpppp/t/07-c-parser.t	DIFF	1	LOUD	#5564 -- [open-key; loud] a branch-reset group (?|...)
+cpanrc/CodeGen-Cpppp/t/07-c-parser.t	DIFF	1	LOUD	NS:ns-regex-code-blocks -- [listed; loud] the C tokenizer's pattern sets its token type in `(?{ ... })` blocks (behind #5564, fixed s555p)
 
-cpanrc/CodeGen-Cpppp/t/08-enum.t	DIFF	9	LOUD	#5564 -- [open-key; loud] a branch-reset group (?|...)
+cpanrc/CodeGen-Cpppp/t/08-enum.t	DIFF	9	LOUD	NS:ns-regex-code-blocks -- [listed; loud] the C tokenizer's pattern sets its token type in `(?{ ... })` blocks (behind #5564, fixed s555p)
 
 cpanrc/CodeGen-Cpppp/t/10-parse-code-block.t	DIFF	1	LOUD	NS:ns-regex-recursion -- [listed; loud] a pattern of (?(DEFINE)...) and (?&NAME)
 

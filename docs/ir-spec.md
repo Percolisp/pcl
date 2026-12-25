@@ -4339,6 +4339,11 @@ compile-time decision:
   separately for the two halves: `s{A}'[$x]'` has a dq-like pattern and a
   literal replacement.
 
+In all but the single-quoted form a back-reference may be written `\1`…`\9`,
+and it is one only when NO digit follows: `\12`, `\134` and `\1000` are the
+octal escapes of any double-quoted string (toke.c; #8080, s555p), so
+`s/\134\134/\134/g` writes one backslash and `s/(\d)/\1000/` writes `@0`.
+
 **`&`-sigil calls without an argument list** re-use the caller's `@_` --
 the SAME array, so the callee's `shift` / `push @_` / `@_ = ()` change the
 caller's (Perl's `&foo;` rule; normative, s508a / #2632).  Named form: `&foo;`
