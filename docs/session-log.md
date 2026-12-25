@@ -7,7 +7,9 @@ Append new entries at the top. One section per session.
 * **One mechanism for both tasks**: the `:strbuf` buffer that `.=` already used became a window with two marks, how far it is frozen (someone else reads it) and how far it is known to be bytes.  The scaling probe's nine rows go from k about 2 to about 1 (the two read-append rows were already linear).
 * **The first version was slower on a common shape** (copy a line, change it once, read it): 1.5 - 1.9x from 250 characters up.  The first partial write now stays a plain string and only marks it.
 * **6,000 random edits against perl** found a silent wrong the base has too: `vec($s, f(), 8) = g()` ran `f` before `g`.
+* **The memory rows the reviewing session asked for found a leak**: the box's cached string kept the whole old text alive under the buffer, 400 MB for 1,000 kept rests of 300 characters; and `length $k[-1]` took a copy per call.  Both are fixed.  Shape tables had shown neither.
 * Measured and not fixed: front-eating by `s/^...//` and match + cut loops (#7960), `.=` beside `vec` on a `my` scalar (#7961).
+
 ## Session s555y (Opus 5.6 agent, 2026-12-25) -- one answerer each for "is this occurrence written" and "the string of a literal token"; the indirect-object slot; infix `isa`: #7810 (items 1 and 4), #7303 #7812 #7818 #7527 #7651 #3720; generation v2-23200
 
 **Written.**  Six private scans over tokens or text became `TokenUtils::written_by`.  The guard is a table: 130 write forms for a `my`, a captured `my`, `$_[0]` of a variable and of an element; the base lost the store in 49 of the first 390 cells.  Reading every verdict that moved from written to not written found an error of the new function that the table had missed: `++X > 2` was asked its `>` before its `++`.  The last cells were right in the verdict and lost in the lowering (`f($h{k} || 0)`, `for (reverse $a[0])`).

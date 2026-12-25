@@ -17,7 +17,9 @@ not-supported.md → only then probe.*
 - **The FIRST partial write of a plain string still makes a new plain string**; the second one in a row installs the buffer.  Installing at the first write cost 1.2 - 1.9x on "copy, edit once, read" (measured), a common shape.
 - **"Is this text bytes?" is remembered, not scanned per call** (#6591): the buffer carries how far it was found to be bytes; the last eight long plain strings are remembered by identity (`%p-as-octets`).
 - **`vec(S, OFFSET, BITS) = EXPR` runs EXPR first**, as perl does and as `substr` already did (found by the random-edit probe; the base ran OFFSET first).
+- **A kept rest pins at most four times its text**: a window under a quarter of its vector moves to one of its own size, and the box lets go of the old string.  A text of 100,000,000 characters cut to 10 stays within the 1 GB heap (the base died at the second cut).
 - NOT covered, still quadratic as before: eating a text from the front with `s/^...//`, a match on a text whose front was cut (#7960), `.=` on a `my` scalar that `vec` reads (#7961).
+
 ## s555y (2026-12-25, Opus agent) -- one answerer for "is this written", one reader of a literal, the indirect-object slot (#7810 items 1 and 4, #7303 #7812 #7818 #7527 #7651 #3720); generation v2-23200
 
 - **"Is this occurrence written" is `TokenUtils::written_by`, for every reader** (the `writes_args` fact, a captured slot, a closure body, the raw topic); a new write form is added there; unsure = written -> ir-spec 5.
