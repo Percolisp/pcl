@@ -247,14 +247,15 @@ my %WANTARRAY_SENSITIVE = map { $_ => 1 } qw(
 # form for both, perl's Perl_do_kv), map / grep count what their block hands
 # on.  `void`: the value is DISCARDED, so no list is built (#8114):
 # map / grep run their block for its effects, sort evaluates its list and
-# calls no comparator, keys / values reset the iterator.  A `return` / valued
-# tail (INHERIT), whose context only the RUN knows, keeps its list.
+# calls no comparator, keys / values reset the iterator.  `inherit`: a
+# `return` / valued tail, whose context only the RUN knows -- the -tail twin
+# asks *wantarray* once, before the first element.
 my %LIST_BUILDER_IN = (
-  'p-map'    => { scalar => 'p-map-count',  void => 'p-map-void' },
-  'p-grep'   => { scalar => 'p-grep-count', void => 'p-grep-void' },
+  'p-map'    => { scalar => 'p-map-count',  void => 'p-map-void',   inherit => 'p-map-tail' },
+  'p-grep'   => { scalar => 'p-grep-count', void => 'p-grep-void',  inherit => 'p-grep-tail' },
   'p-sort'   => { scalar => 'p-sort-void',  void => 'p-sort-void' },
-  'p-keys'   => { scalar => 'p-keys-count', void => 'p-keys-count' },
-  'p-values' => { scalar => 'p-keys-count', void => 'p-keys-count' },
+  'p-keys'   => { scalar => 'p-keys-count', void => 'p-keys-count', inherit => 'p-keys-tail' },
+  'p-values' => { scalar => 'p-keys-count', void => 'p-keys-count', inherit => 'p-values-tail' },
 );
 
 # Only exceptions that need different CL names than p-<perl-op>
@@ -4183,7 +4184,8 @@ sub _list_builder_in_ctx {
   my $raw = $self->expr_o->get_node_context_raw($node_id) // return $call;
   my $name = $raw == SCALAR_CTX  ? 'scalar'
            : $raw == VOID_CTX    ? 'void'
-           : $raw == LIST_CTX || $raw == INHERIT_CTX ? 'list'
+           : $raw == INHERIT_CTX ? 'inherit'
+           : $raw == LIST_CTX    ? 'list'
            : die "PCL internal: unknown context $raw for $call->[0]\n";
   my $head = $LIST_BUILDER_IN{ $call->[0] }{$name} // return $call;
   return [$head, @{$call}[1 .. $#$call]];

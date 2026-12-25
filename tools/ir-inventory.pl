@@ -227,9 +227,9 @@ my %FAMILY;
                              p-splice p-flatten p-flatten-args %p-push1 p-keys
                              p-keys-count
                              p-values p-each p-grep p-map p-sort p-sort-get-fn
-                             p-map-void p-map-count
-                             p-grep-void p-grep-count
-                             p-sort-void
+                             p-map-void p-map-count p-map-tail
+                             p-grep-void p-grep-count p-grep-tail
+                             p-sort-void p-keys-tail p-values-tail
                              p-sort-named %p-sort-classic p-split p-copy-array
                              p-copy-hash p-scalar p-wantarray p-list-x)],
   'signature' => [qw(p-check-arity p-arg-supplied-p p-sig-rest-array

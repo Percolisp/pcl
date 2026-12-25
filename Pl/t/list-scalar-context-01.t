@@ -32,7 +32,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 47;
+plan tests => 48;
 
 sub run_cl {
     my ($code) = @_;
@@ -294,8 +294,9 @@ test_cl('#790 (&;@) block form: ($ok, $@) from a died eval',
     my $cl = `$pl2cl $pl_file 2>/dev/null`;
     my @count = $cl =~ /\(p-keys-count [%\@]\w\)/g;
     my @list  = $cl =~ /\(p-(?:keys|values) %h\)/g;
-    is(scalar(@count) . ' counted, ' . scalar(@list) . ' lists', '5 counted, 4 lists',
-       '#6785: keys / values in the five scalar positions are counts, the four list and caller-context ones are lists');
+    my @tail  = $cl =~ /\(p-keys-tail %h\)/g;   # #6951: asks the caller's context
+    is(scalar(@count) . ' counted, ' . scalar(@list) . ' lists, ' . scalar(@tail) . ' tail', '5 counted, 3 lists, 1 tail',
+       '#6785: keys / values in the five scalar positions are counts, the three list ones are lists, the sub\'s value asks its caller');
 }
 test_cl('#6785: the count of keys / values, its iterator reset, tied / special hashes, and the list neighbours',
     q{package TH; our %C; sub TIEHASH { bless {}, shift } sub FIRSTKEY { $C{FK}++; $_[0]{i} = 2; "a" } sub NEXTKEY { $C{NK}++; $_[0]{i}-- > 0 ? "k$_[0]{i}" : undef } sub FETCH { $C{F}++; 1 } sub SCALAR { $C{SC}++; 77 }
@@ -310,8 +311,9 @@ test_cl('#6785: the count of keys / values, its iterator reset, tied / special h
 
 # ── #8114 (s555v): A LIST NOBODY READS IS NOT BUILT.  `map { $s .= $_ } @l;'
 #    kept a copy of $s per element (20,000 elements: the heap ran out).  The
-#    node's context names the form: VOID -> -void, one scalar -> -count, 
-#    every LIST slot and a sub's value -> the builder.
+#    node's context names the form: VOID -> -void, one scalar -> -count, a
+#    sub's value -> -tail (the CALLER's context, asked once at run time), every
+#    LIST slot -> the builder.
 #    The first row is the EMISSION (the base has none of the heads), the second
 #    the ANSWERS: effects in order, $_ aliased, the block's own context, the
 #    sub's value in each context, and the void statements whose list IS read
@@ -328,8 +330,8 @@ test_cl('#6785: the count of keys / values, its iterator reset, tied / special h
     $n{$1}++ while $cl =~ /\((p-(?:map|grep|sort|keys|values)(?:-\w+)?)(?= )/g;
     delete $n{'p-sort-cmp'};
     is(join(' ', map { "$_=$n{$_}" } sort keys %n),
-       'p-grep=2 p-grep-count=1 p-grep-void=2 p-keys=1 p-keys-count=1 p-map=6 p-map-count=1 p-map-void=7 p-sort-void=1 p-values=1',
-       '#8114: a discarded map / grep / sort / keys builds no list, every list slot and a sub\'s value keep the builder');
+       'p-grep=1 p-grep-count=1 p-grep-tail=1 p-grep-void=2 p-keys-count=1 p-keys-tail=1 p-map=5 p-map-count=1 p-map-tail=1 p-map-void=7 p-sort-void=1 p-values-tail=1',
+       '#8114: a discarded map / grep / sort / keys builds no list, a sub\'s value asks its caller, every list slot keeps the builder');
 }
 test_cl('#8114: the effects, the order, the block\'s context and the sub\'s value of a map / grep whose list is not built',
     q{my @l = (1, 2, 3); my ($s, @o, %h) = (""); sub w { push @o, wantarray ? "L" : defined(wantarray) ? "S" : "V"; 1 }
@@ -376,10 +378,15 @@ test_cl('unary + hands its own context on: map +(f($_), 1), LIST and return +(f(
       print "@r|", scalar(keys %m), "|@l|$s $n|@t\n"; my $k = map +(c(), 1), 1, 2; print join("-", +(@l, 1)), " $k ", scalar(@{[+(@l, 2)]}), "\n";},
     "7 8 1 7 8 1|2|7 8 7 8|9 10|L L L L L V S S\n7-8-7-8-1 6 5\n");
 
+test_cl('#8114: the value of a sub that ends in a map / grep is a count wherever the call is scalar: a FETCH, an s///e, a hash key',
+    q{my @l = (1, 2, 3); sub m1 { map { ($_, 1) } @l } sub g1 { return grep { $_ > 1 } @l } package TS; sub TIESCALAR { bless [] } sub FETCH { map { $_ } @l } package main;
+      tie my $ts, "TS"; my $v = $ts; print "$v $ts"; (my $t = "abc") =~ s/b/g1()/e; my %h; $h{m1()}++; my $r = \(scalar m1()); print " $t @{[keys %h]} $$r\n";},
+    "3 3 a2c 6 6\n");
+
 # TIMED and the memory: 40,000 elements end the program on the base (heap).
 {
     my $gen = 'use Time::HiRes qw(time); my @l = ("x") x 40000; my $s = ""; my $t0 = time; '
-            . 'map { $s .= $_ } @l; grep { $s .= $_ } @l; '
+            . 'map { $s .= $_ } @l; sub t { map { $s .= $_ } @l } t(); grep { $s .= $_ } @l; '
             . 'printf "%d %.3f\n", length $s, time - $t0;';
     my ($fh, $pl_file) = tempfile(SUFFIX => '.pl', UNLINK => 1);
     print $fh $gen;

@@ -319,9 +319,9 @@
    #:p-copy-array #:p-copy-hash
    #:p-pack #:p-unpack #:p-load-extension #:p-high-capture
    #:p-capture-write #:p-capture-fh #:p-call-target
-   #:p-grep #:p-map #:p-map-void #:p-map-count
-   #:p-grep-void #:p-grep-count
-   #:p-sort-void
+   #:p-grep #:p-map #:p-map-void #:p-map-count #:p-map-tail
+   #:p-grep-void #:p-grep-count #:p-grep-tail
+   #:p-sort-void #:p-keys-tail #:p-values-tail
    #:p-sort #:p-sort-get-fn #:p-sort-named #:p-reverse
    ;; the classic-sort fast path (task #996 A5) — emitted, so exported
    #:%p-sort-classic
@@ -3824,6 +3824,7 @@
         (p (gensym "PROXY")))
     `(let* ((,b ,box)
             (,p ,proxy)
+            (*wantarray* nil)           ; mg.c calls every tie method in SCALAR
             (*p-tie-magic-off* (cons (cons ,b ,p) *p-tie-magic-off*)))
        (setf (p-box-value ,b) (p-tie-proxy-saved-value ,p)
              (p-box-nv-ok ,b) nil
@@ -37961,8 +37962,10 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
 ;;; .= $_ } @l;' is a loop, `my $n = map {...}' a count.  p-map kept a copy of
 ;;; $s per element, which is quadratic memory.  The compiler names the form by
 ;;; the node's context: -void where the value is discarded, -count where it is
-;;; one scalar.  The block runs in the SAME context as when the list is kept
-;;; (list for map, scalar for grep).
+;;; one scalar, -tail where the CALLER's context decides (a sub's value).  The
+;;; -tail forms read *wantarray* ONCE, on entry: it is the sub's own context
+;;; there, while the block binds another.  The block runs in the SAME context
+;;; as when the list is kept (list for map, scalar for grep).
 (defun %p-map-value-count (r)
   "How many elements p-map would keep of R, the value its block returned; a
    CONS is the item list of a p-map-flat block."
@@ -38017,6 +38020,19 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   "`map' in SCALAR context: how many values FN hands on over ITEMS."
   (%p-run-map fn items t))
 
+(defun %p-map-tail (fn &rest items)
+  "`map' as a sub's value: the list when the sub was called in list context,
+   the count in scalar context, nothing in void."
+  (if (eq *wantarray* t)
+      (apply #'%p-map-items fn items)
+      (%p-run-map fn items (null *wantarray*))))
+
+(defun %p-map-flat-tail (fn &rest items)
+  "%p-map-tail for a block that returns its value list as a CL list."
+  (if (eq *wantarray* t)
+      (apply #'p-map-flat fn items)
+      (%p-run-map fn items (null *wantarray*))))
+
 (defun %p-grep-void (fn &rest items)
   "`grep' in VOID context: FN run over ITEMS, nothing kept."
   (%p-run-grep fn items nil))
@@ -38025,11 +38041,26 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   "`grep' in SCALAR context: how many of ITEMS FN answers true for."
   (%p-run-grep fn items t))
 
+(defun %p-grep-tail (fn &rest items)
+  "`grep' as a sub's value: %p-map-tail's rule."
+  (if (eq *wantarray* t)
+      (apply #'%p-grep-items fn items)
+      (%p-run-grep fn items (null *wantarray*))))
+
 (defun p-sort-void (&rest items)
   "`sort' in VOID or SCALAR context: its list has been evaluated, no comparator
    runs, the value is undef (pp_sort's gimme != G_LIST, #5706)."
   (declare (ignore items))
   nil)
+
+(defun p-keys-tail (collection)
+  "`keys' as a sub's value: the list only when the sub was called in list
+   context, else the count (p-keys-count; both reset the each() iterator)."
+  (if (eq *wantarray* t) (p-keys collection) (p-keys-count collection)))
+
+(defun p-values-tail (collection)
+  "`values' as a sub's value: p-keys-tail's rule."
+  (if (eq *wantarray* t) (p-values collection) (p-keys-count collection)))
 
 ;;; The heads the compiler emits are MACROS over those functions, not functions
 ;;; with a compiler macro: what is rewritten is the MEANING of a call (which
@@ -38065,6 +38096,10 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   "`grep' whose value is discarded (%p-grep-void).")
 (%p-define-list-builder-head p-grep-count p-grep %p-grep-count
   "`grep' in scalar context (%p-grep-count).")
+(%p-define-list-builder-head p-map-tail p-map %p-map-tail
+  "`map' as a sub's value (%p-map-tail)." %p-map-flat-tail)
+(%p-define-list-builder-head p-grep-tail p-grep %p-grep-tail
+  "`grep' as a sub's value (%p-grep-tail).")
 
 (defun %p-glob-code (glob)
   "The CODE slot of typeglob GLOB, unboxed, or NIL."

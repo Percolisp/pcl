@@ -2924,8 +2924,9 @@ never is.
   `keys` does in every context, and answers the number of pairs (an array: its
   length) without building the list.  A VOID statement `keys %h;` (the
   iterator's reset) is the same form.  A LIST slot keeps `(p-keys C)` /
-  `(p-values C)`, and so does a sub's tail or `return` (the CALLER's context
-  decides at run time, and the caller counts).  A tied hash is walked by
+  `(p-values C)`; a sub's tail or `return` is `(p-keys-tail C)` /
+  `(p-values-tail C)`: the list when the sub was called in LIST context, else
+  the count (s555v, #6951).  A tied hash is walked by
   FIRSTKEY / NEXTKEY, a tied array asked FETCHSIZE, and a hash with a walk of
   its own (`%ENV`, `%INC`, a stash) counts what `p-keys` lists.  A backend may
   implement it as the length of `p-keys`.  Guard
@@ -2939,14 +2940,15 @@ never is.
   | LIST | `p-map` | `p-grep` | `p-sort` |
   | SCALAR (`my $n = grep {...} @l;`, a condition, `scalar(...)`) | `p-map-count` | `p-grep-count` | `p-sort-void` (undef, #5706) |
   | VOID (`map {...} @l;`, a modifier's or a void `and` / `?:` arm, a loop body) | `p-map-void` | `p-grep-void` | `p-sort-void` |
-  | the CALLER's (a sub's value, `return`, the value of a `do` / `eval` block) | `p-map` | `p-grep` | `p-sort` |
+  | the CALLER's (a sub's value, `return`, the value of a `do` / `eval` block) | `p-map-tail` | `p-grep-tail` | `p-sort` |
 
   The -void and -count forms run the block once per element, in order, `$_` aliased to a
   snapshot of the elements exactly as the builder does, and in the SAME
   context (LIST for map, SCALAR for grep, whose value's truth is still
   asked: an overloaded `bool` runs); they keep nothing; -void answers
   the empty list, -count the NUMBER of elements the builder would hold.  `p-sort-void` evaluates its list and calls no comparator (perl's
-  pp_sort).  A backend may implement a -void
+  pp_sort).  The -tail forms read `*wantarray*` ONCE, on entry: `t` is the
+  builder, NIL the count, `:void` nothing.  A backend may implement a -void
   form as the builder and a -count form as the builder's length (only time and
   memory differ), except that a void `sort` runs no comparator.  What makes the annotation safe: the list
   arguments of map / grep / sort, `map EXPR`'s EXPR and the SUBSCRIPT LIST of
