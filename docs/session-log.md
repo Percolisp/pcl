@@ -10,6 +10,10 @@ Append new entries at the top. One section per session.
 
 **#6642**: past 16 such scopes a named sub is marked `:outline-exits` and a run form (an anonymous sub, a file's top level) is wrapped in `p-outline-exits`, and p-eval-block / p-local-cell pass their bodies as local functions to one runtime frame.  N = 45 (heap before): 8.1 s for the whole first run, 207 MB; N = 100: 14.4 s, 108 MB.  Real Moo classes of 20 and 40 attributes equal perl.  28 hazard programs with every body lifted equal the base.  The anonymous twin: N = 45 compiles (62 MB; the base refused it from N = 30).  A test file's 50 `eval {}` blocks in a row: 230 -> 35 MB.  Filed: #7992 (the run-form cap refuses what the lift makes cheap), #7990 (`goto &sub` out of a `local`), #7991 (a comma tail ending in `()` in scalar context), both rare and older than the batch.
 
+**The samples.**  29 cause rows left: Games-Maze-SVG 20, Test-Auto 6, File-ChangeNotify 2 (#6642), String-Sections (#6760).  Software-Policy-CodeOfConduct runs to its end inside the default heap and shows the cause behind: #7993, a reference assigned through a glob alias.  Template-Alloy (#6372) does not move.
+
+**Bars** (on MAIN-READY-181 + the batch): sweep TOTAL passing 18,851 (= main), 0 new, GATE clean, drops 5; the same sweep with EVERY eval / local body lifted: 18,851, clean; corpus-diff 11 of 111 files (8 by the comma, 3 by the lift); lib 6 of 65 files; ir-conform 337 / 0; ir-host-leak 31; EVERYDAY 116 of 122.
+
 ## Session s555ab (Opus 5.6 agent, 2026-12-25) -- the lazy accessor `shift->{k} ||= V` (#7740, a regression that was loud since MAIN-READY-178) and the key run twice (#1351); generation v2-24300
 
 ## Session s555j members 3 + 4 (Opus 5.6 agent, 2026-12-25) -- a string built in a loop and returned (#8110 #7961); `$s = "${s}ab"` on an `our` scalar or an element (#6950); generation v2-24350
