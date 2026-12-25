@@ -33,7 +33,7 @@ Append new entries at the top. One section per session.
 
 **Why nothing caught it.**  `ELEM = NAME(... ELEM ...)` with a callee that closes over its parameter stands 0 times in the gate's 415 files, the sweep's 174, `lib/`'s 65, the everyday battery's 122 and Rosetta's 652 (a textual scan, callee in the same file).  One CPAN test file of a sample found it.  #8260 asks for the closed-set line.
 
-## Session s555p (Opus 5.6 agent, 2026-12-25) -- regex translation: branch reset `(?|...)`, a group opener inside a class, a trailing backslash, `\NNN` in a replacement (#5564 #2385 #1848 #6978 #7241 #8080); generation v2-23800
+## Session s555p (Opus 5.6 agent, 2026-12-25) -- regex translation: branch reset `(?|...)`, a group opener inside a class, a trailing backslash, `\NNN` in a replacement (#5564 #2385 #1848 #6978 #7241 #8080); generation v2-24500
 
 **Branch reset.**  The engine keeps one register per parenthesis and the parse-tree pass maps each number to the registers that carry it.  perl itself is not consistent here: its numeric back-references read a parenthesis's index as a group number, against perlre's text; the first version followed the text, the reviewing session ruled for what perl does, and 413 generated reference and split shapes now agree.
 
