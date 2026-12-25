@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-26",
+   "description" : "SPLIT OFF #5518 by s555af (2026-12-26, base 8815bc1b3): the fixed 1 GB heap was the first cause and is gone for a program run by `pcl` (the heap comes from the machine, docs/caching.md 1c); this is what is left, and it decides only how much memory a program takes, no longer whether it ends.\n\nMEASURED, 3,000,000 characters (\"ab\" x 1_500_000), max RSS of the whole process (wait4), SBCL 2.6.0, the tree's `pcl`:\n    shape                                    perl      PCL\n    none (the string alone)                  8 MB      80 MB\n    my @l = split //, $s;                    261       330      -> 84 / 83 bytes an element\n    $c{$_}++ for split //, $s;               261       444      -> 84 / 121\n    $c{x} = () = split //, $s;               11        330      -> perl: `()` gives split a limit of 1, no list is built\n\n#5518's own series after the batch (max RSS, perl / PCL): 1.3 M characters 121 / 264 MB, 3.5 M 308 / 734, 9.2 M 798 / 1,291, 24 M 2,080 / 3,144.  Same output in every row.\ntools/soak/logproc.pl --unbounded: a line kept in a hash costs about 2x perl's (#5518, the soak test).\n\nNOT TAKEN: which part of the 121 bytes is what.  A substring object of one character is 32 bytes and a box 16 or 32; the difference between the two PCL rows, 38 bytes an element, is most likely the list foreach walks beside the elements.  `(room)` after each shape would say.\n",
+   "found_by" : "s555af",
+   "frequency" : "ordinary",
+   "frequency_reason" : "Rosetta 0478-Fibonacci-word: `$c{$_}++ for split //, $str`; the letters of a string counted this way are ordinary code, the sizes that hurt (millions of elements) are not",
+   "id" : "8340",
+   "mechanism" : "size-limits",
+   "mechanism_reason" : "memory per datum, the second cause that was behind #5518",
+   "status" : "pending",
+   "subject" : "MEMORY: a `foreach` over a `split` list holds about 120 bytes per one-character element where perl holds 84 and an array of the same list 83 -- and `() = split` in scalar context builds the whole list where perl builds none",
+   "triage" : "in",
+   "triage_reason" : "split, foreach and hashes are core; memory itself is outside the correctness claim (docs/supported-subset.md section 2): sized here, not chased"
+}
