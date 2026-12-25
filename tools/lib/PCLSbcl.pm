@@ -38,7 +38,7 @@ use Digest::SHA qw(sha1_hex);
 use File::Basename qw(dirname);
 use Fcntl      qw(:flock);
 use File::Path qw(make_path);
-our @EXPORT_OK = qw(sbcl_prefix sbcl_prefix_str cached_core core_cache_dir clear_cached_cores exit_like
+our @EXPORT_OK = qw(sbcl_prefix sbcl_prefix_str cached_core core_cache_dir clear_cached_cores exit_like core_build_command
                     resolve_heap machine_heap machine_facts nursery_form);
 
 # Control stack, MB.  PCL recurses deeply in both the compiler and the runtime;
@@ -173,8 +173,16 @@ sub sbcl_prefix {
         $core = $c if $c && $c ne '1' && -f $c && _fresh($c, $o{runtime});
     }
     $core = _installed_core($o{runtime}) unless defined $core && length $core;
-    $core = cached_core($o{runtime})
-        unless $ENV{PCL_NO_CORE} || (defined $core && length $core);
+    if (!$ENV{PCL_NO_CORE} && !(defined $core && length $core)) {
+        my $size = $machine ? $machine->{core_mb} : undef;
+        $core = cached_core($o{runtime}, heap_mb => $size) if defined $size;
+        if (!defined $core || !length $core) {
+            # The driver's core could not be built at the machine's size, so an
+            # SBCL of that size does not start here: run as the instruments do.
+            undef $heap if defined $size && $heap_from eq 'machine';
+            $core = cached_core($o{runtime});
+        }
+    }
     my $pin  = $o{driver} ? nursery_form($heap) : undef;
     my @base = ('--control-stack-size', $o{stack_mb} // $STACK_MB,
                 '--tls-limit', $tls,
@@ -382,6 +390,34 @@ sub sbcl_prefix_str {
 # ~20 s rebuild for somebody else, which is exactly what this is here to avoid.
 our $LEGACY_CORE_MAX_AGE = 7 * 24 * 3600;
 
+# TWO CORES PER RUNTIME, AT MOST (task #5518).  SBCL's compiled code holds the
+# WIDTH of the GC card table, a power of two that covers the heap.  Started with
+# a heap that needs more bits than the core was saved with, SBCL patches every
+# code object in the image (coreparse.c, compute_card_table_size and
+# gengcbarrier_patch_code_range): +49 MB of RSS and 18 ms at each start.  So the
+# core `pcl` starts is SAVED under the size it is started with.  Its name is the
+# instruments' core's plus `-h<MB>`, the size rounded up to a power of two: every
+# heap in that range needs the same width, and a kernel that reports a few MB
+# more after an update must not rebuild it.  The instruments' core keeps the
+# name and the build command it always had.
+sub _heap_tag {
+    my ($mb) = @_;
+    return '' if !defined $mb;
+    my $p = 1;
+    $p *= 2 while $p < $mb;
+    return "-h$p";
+}
+
+# The command that saves a core of RUNTIME into TMP, for the cache below and for
+# tools/install-pcl.
+sub core_build_command {
+    my ($runtime, $tmp, $heap_mb) = @_;
+    return join ' ', 'sbcl', (defined $heap_mb ? ('--dynamic-space-size', $heap_mb) : ()),
+                     '--noinform', '--non-interactive',
+                     '--load', quotemeta($runtime),
+                     '--eval', quotemeta(qq{(sb-ext:save-lisp-and-die "$tmp" :executable nil)});
+}
+
 our $CORE_KEY_VERSION = 2;    # bump when the key's ingredients change
 
 # <cache>/core, where <cache> is PCLPaths::cache_root() — the ONE Perl-side
@@ -392,9 +428,11 @@ sub core_cache_dir {
     return PCLPaths::cache_root() . "/core";
 }
 
-my %CORE_FOR;          # abs runtime path -> core path (or '' = none), per process
+my %CORE_FOR;          # abs runtime path + heap tag -> core path (or '' = none), per process
 my $SBCL_IDENTITY;     # `sbcl --version`, per process
 
+# Options: force => 1 rebuilds; heap_mb => N asks for the DRIVER's core, saved
+# under an N MB heap (undef: the instruments' core).
 sub cached_core {
     my ($runtime, %opt) = @_;
     return undef unless defined $runtime && -f $runtime;
@@ -406,25 +444,27 @@ sub cached_core {
     require PCLPaths;
     PCLPaths::ensure_cache_root();
     my $abs = abs_path($runtime) // return undef;
-    return $CORE_FOR{$abs} || undef if exists $CORE_FOR{$abs} && !$opt{force};
+    my $tag  = _heap_tag($opt{heap_mb});
+    my $memo = "$abs$tag";
+    return $CORE_FOR{$memo} || undef if exists $CORE_FOR{$memo} && !$opt{force};
     my $ident = _sbcl_identity();
-    return $CORE_FOR{$abs} = '' unless defined $ident;     # no sbcl: nothing to build with
+    return $CORE_FOR{$memo} = '' unless defined $ident;    # no sbcl: nothing to build with
     my $content = do { local $/; open my $fh, '<:raw', $abs or return undef; <$fh> };
     my $pathkey = substr(sha1_hex($abs), 0, 8);
     my $ckey    = substr(sha1_hex(join "\0", $content, $ident, _sbclrc_stamp(),
                                               _vendor_stamp($abs),
                                               $ENV{SBCL_HOME} // '', $CORE_KEY_VERSION), 0, 12);
     my $dir  = core_cache_dir();
-    my $core = "$dir/pcl-$pathkey-$ckey.core";
+    my $core = "$dir/pcl-$pathkey-$ckey$tag.core";
     if (-f $core && !$opt{force}) {
         # A core built before task #1863 has no sidecar; stamp it on first use,
         # so a LIVE tree is never mistaken for the leftovers of a deleted one.
         _write_core_sidecar($dir, $pathkey, $abs)
             if !-e _core_sidecar($dir, $pathkey);
-        return $CORE_FOR{$abs} = $core;
+        return $CORE_FOR{$memo} = $core;
     }
-    my $built = _build_cached_core($abs, $dir, $pathkey, $core, $opt{force});
-    $CORE_FOR{$abs} = $built // '';
+    my $built = _build_cached_core($abs, $dir, $pathkey, $core, %opt);
+    $CORE_FOR{$memo} = $built // '';
     return $built;
 }
 
@@ -479,7 +519,8 @@ sub _sbclrc_stamp {
 }
 
 sub _build_cached_core {
-    my ($runtime, $dir, $pathkey, $core, $force) = @_;
+    my ($runtime, $dir, $pathkey, $core, %opt) = @_;
+    my $force = $opt{force};
     eval { make_path($dir, { mode => 0700 }) unless -d $dir; 1 } or return undef;
     my $failed = "$core.failed";
     if (!$force && -f $failed && (time - (stat $failed)[9]) < 3600) { return undef }
@@ -493,15 +534,15 @@ sub _build_cached_core {
     # FAILURE below is unconditional.
     print STDERR "PCL: compiling the runtime into a cached core (once per runtime change): $core\n"
         if -t STDERR || $ENV{PCL_SHOW_SBCL};
-    my $cmd = join ' ', 'sbcl', '--noinform', '--non-interactive',
-                        '--load', quotemeta($runtime),
-                        '--eval', quotemeta(qq{(sb-ext:save-lisp-and-die "$tmp" :executable nil)});
+    my $cmd = core_build_command($runtime, $tmp, $opt{heap_mb});
     my $out = qx{$cmd 2>&1};
     if ($? != 0 || !-f $tmp) {
         unlink $tmp;
         if (open my $mf, '>', $failed) { print $mf $out; close $mf }
         close $lk;
-        print STDERR "PCL: cached core build FAILED — running the runtime from source "
+        print STDERR defined $opt{heap_mb}
+                   ? "PCL: a core for a $opt{heap_mb} MB heap could not be built; the heap stays SBCL's default "
+                   : "PCL: cached core build FAILED — running the runtime from source "
                    . "(details in $failed; retried after an hour or on `pcl --make-core`)\n";
         return undef;
     }
@@ -511,8 +552,13 @@ sub _build_cached_core {
     unless (rename $tmp, $core) { unlink $tmp; close $lk; return undef }
     unlink $failed;
     _write_core_sidecar($dir, $pathkey, $runtime);
-    for my $old (glob("\Q$dir\E/pcl-$pathkey-*.core")) {   # this runtime's older cores
-        unlink $old unless $old eq $core;
+    # This runtime's older cores: another content, or -- beside a driver's core
+    # -- another heap size.  The other KIND of core with this content stays.
+    my ($content, $kind) = $core =~ /\A(.*?)(-h[0-9]+)?\.core\z/s;
+    for my $old (glob("\Q$dir\E/pcl-$pathkey-*.core")) {
+        next if $old eq $core;
+        my ($oc, $ok) = $old =~ /\A(.*?)(-h[0-9]+)?\.core\z/s;
+        unlink $old, "$old.failed" if $oc ne $content || (defined $ok && defined $kind);
     }
     _prune_orphan_cores($dir, $core, $pathkey);
     close $lk;
@@ -551,7 +597,7 @@ sub _prune_orphan_cores {
     my $gone = 0;
     for my $old (glob("\Q$dir\E/pcl-*-*.core")) {
         next if $old eq $keep;
-        my ($pk) = $old =~ m{/pcl-([0-9a-f]{8})-[0-9a-f]{12}\.core$} or next;
+        my ($pk) = $old =~ m{/pcl-([0-9a-f]{8})-[0-9a-f]{12}(?:-h[0-9]+)?\.core$} or next;
         next if $pk eq $keep_pathkey;      # this runtime's own: handled above
         my $side = _core_sidecar($dir, $pk);
         my $stale;

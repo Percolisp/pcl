@@ -39,7 +39,7 @@ use PCLSbcl ();   # sbcl_prefix — the %p-mtime contract row asks the runtime i
 plan skip_all => "pcl not found"  unless -x $pcl;
 plan skip_all => "sbcl not found" unless `which sbcl 2>/dev/null`;
 
-plan tests => 86;
+plan tests => 89;
 
 my $dir = tempdir(CLEANUP => 1);       # where the fixture modules live
 
@@ -481,7 +481,31 @@ write_mod('Racy', "package Racy;\nsub v { 42 }\n1;\n");
     like(scalar(`$pcl --cache-info 2>/dev/null`), qr/^Heap for this run: \d+ MB\n  \(\S/m,
          '--cache-info says how large the heap is and where the number came from');
 
-    # THE MECHANISM of the nursery form: about 150 MB of garbage, nothing kept.
+    # THE CORE the driver starts is saved under the heap it is started with; the
+    # instruments' core keeps its name.
+    SKIP: {
+        skip 'no cached cores in this run (PCL_NO_CORE / PCL_CORE)', 2 if $ENV{PCL_NO_CORE} || $ENV{PCL_CORE};
+        my $core_of = sub { $_[0] =~ /--core (\S+)/ ? $1 : 'none' };
+        my $theirs  = $core_of->(join ' ', PCLSbcl::sbcl_prefix(runtime => $rt));
+        like($theirs, qr{/pcl-[0-9a-f]{8}-[0-9a-f]{12}\.core\z}, 'DID NOT MOVE: the instruments\' core');
+        my $want = $theirs;
+        my $size = $here->{core_mb};
+        if (defined $size && $size =~ /\A[0-9]+\z/) {
+            my $p = 1024;
+            $p *= 2 while $p < $size;
+            $want =~ s/\.core\z/-h$p.core/;
+        }
+        elsif (!exists $here->{core_mb}) { $want = 'the core for the machine\'s heap' }
+        is($core_of->($line), $want, 'the driver\'s core is the one saved under its own heap size');
+    }
+    SKIP: {
+        skip 'ulimit -v is a Linux row', 1 if $^O ne 'linux';
+        is(scalar(`(ulimit -v 4000000; $pcl -e 'print 6*7') 2>&1`), '42',
+           'DID NOT MOVE: a program starts under ulimit -v 4000000');
+    }
+
+    # THE MECHANISM of the nursery form
+    # -- about 150 MB of garbage, nothing kept.
     # At 5 % of a 13 GB heap there is no collection at all.
     my $garbage = "$dir/garbage.pl";
     open my $gh, '>', $garbage or die "write $garbage: $!";

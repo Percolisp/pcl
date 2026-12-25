@@ -381,10 +381,11 @@ sub exec_sbcl {
   exec { $cmd[0] } @cmd or die "pcl: cannot exec sbcl: $!\n";
 }
 
-# Build (or rebuild) the cached runtime core now.  The same core every run
+# Build (or rebuild) the cached runtime core now.  The same core every `pcl` run
 # picks up by itself on first use; this only does it early and says where.
 sub make_core {
-  my $c = PCLSbcl::cached_core($RUNTIME, force => 1)
+  my $m = PCLSbcl::machine_heap(PCLSbcl::machine_facts());
+  my $c = PCLSbcl::cached_core($RUNTIME, force => 1, heap_mb => $m->{core_mb})
     or die "pcl: core build failed (see the .failed marker in " . PCLSbcl::core_cache_dir() . ")\n";
   say "pcl: cached runtime core is $c";
 }

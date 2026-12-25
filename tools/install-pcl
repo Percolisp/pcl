@@ -59,6 +59,7 @@ use Cwd qw(abs_path);
 use Getopt::Long;
 use lib dirname(abs_path($0)) . '/lib';
 use PCLPaths ();   # the ONE root resolver (task #1302)
+use PCLSbcl ();    # core_build_command and the heap policy (#5518)
 use PCLVendor ();  # ppi_deps(): the ONE list of the vendored PPI's dependencies (#3924)
 
 # The tree this installer is PART OF is what it installs, so the derivation is
@@ -299,10 +300,11 @@ sub build_core {
     my $core    = "$libdir/pcl.core";
     return if $opt{'dry-run'};
     my $tmp = "$core.new.$$";
-    my $cmd = sprintf('sbcl --noinform --non-interactive --load %s --eval %s',
-                      quotemeta($runtime),
-                      quotemeta(qq{(sb-ext:save-lisp-and-die "$tmp" :executable nil)}));
-    my $out = qx{$cmd 2>&1};
+    # Saved under the heap the installed `pcl` will start it with, the size of
+    # THIS machine (docs/caching.md 1c).
+    my $heap = PCLSbcl::machine_heap(PCLSbcl::machine_facts())->{core_mb};
+    my $cmd  = PCLSbcl::core_build_command($runtime, $tmp, $heap);
+    my $out  = qx{$cmd 2>&1};
     unless ($? == 0 && -f $tmp) {
         unlink $tmp;
         die "install-pcl: building the saved core FAILED — the install is not "

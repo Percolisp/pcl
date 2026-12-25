@@ -11,7 +11,7 @@
 # the harness.  Run it directly:  prove tools/t/sbcl-prefix.t
 use strict;
 use warnings;
-use Test::More tests => 59;
+use Test::More tests => 66;
 use File::Temp qw(tempdir);
 use FindBin qw($RealBin);
 use lib "$RealBin/../lib";
@@ -267,7 +267,7 @@ SKIP: {
 # their sidecars, and building four real 49 MB cores to test a naming rule
 # would add a minute to this file for nothing.
 SKIP: {
-    skip 'sbcl not on PATH', 9 if `sbcl --version 2>/dev/null` !~ /SBCL/;
+    skip 'sbcl not on PATH', 16 if `sbcl --version 2>/dev/null` !~ /SBCL/;
     delete local $ENV{PCL_NO_CORE};
     local $ENV{PCL_CACHE_DIR} = tempdir(CLEANUP => 1);
     my $cdir = core_cache_dir();
@@ -313,6 +313,27 @@ SKIP: {
     ok(!-e $aged,  'a sidecar-less core older than it is removed (a legacy orphan)');
     ok( -e $mine,  'THE CORE THIS RUN WOULD USE is never removed');
     ok( -e "$cdir/pcl.core", '... and an installed-shaped pcl.core is not touched');
+
+    # TWO KINDS of core, one runtime (task #5518): the instruments' and the
+    # driver's, saved under the heap it is started with (the name carries the
+    # size, rounded up to a power of two).  A build of one keeps the other.
+    my $drv = cached_core($rrt, heap_mb => 1500);
+    (my $drv_want = $mine) =~ s/\.core\z/-h2048.core/;
+    is($drv, $drv_want, 'heap_mb names a second core: -h<MB rounded up to a power of two>');
+    ok(-e $mine && -e $drv, '... and both exist');
+    is(cached_core($rrt, heap_mb => 2000), $drv, 'a size with the same card-table width is the same core');
+    cached_core($rrt, force => 1);
+    ok(-e $drv, 'a rebuild of the instruments\' core keeps the driver\'s');
+    my $drv4 = cached_core($rrt, heap_mb => 4000);
+    ok(-e $drv4 && -e $mine && !-e $drv, 'a driver\'s core of another size replaces the first: two cores at most');
+    my $gone = $plant->('eeeeeeee', "$rdir/gone/pcl-runtime.lisp");
+    rename $gone, (my $gone_h = $gone =~ s/\.core\z/-h8192.core/r) or die $!;
+    cached_core($rrt, force => 1);
+    ok(!-e $gone_h, 'the orphan prune knows the driver\'s names too');
+    is(PCLSbcl::core_build_command('/a/rt.lisp', '/a/t'),
+       'sbcl --noinform --non-interactive --load ' . quotemeta('/a/rt.lisp') . ' --eval '
+       . quotemeta('(sb-ext:save-lisp-and-die "/a/t" :executable nil)'),
+       'the instruments\' build command is the one it always was');
 
     # A core built before this task has no sidecar.  Its first USE writes one,
     # so a live tree is never mistaken for a deleted one.  In a child process:
