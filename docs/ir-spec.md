@@ -3872,7 +3872,8 @@ the argument array under any spelling (`@_`, `$_[N]`, `$#_`, `@{_}`, `$#{_}`,
 `*_`; also inside an interpolation or a pattern), a `shift` or `pop` without
 its array (both default to `@_` in a sub; `pop @$x` names its own), `goto`,
 `&name` / `&$code` without a list, wherever it stands (passes the current
-`@_`; `\&name` and `defined &name` do not), or a string `eval` (`s///ee` is
+`@_`; `\&name` and `defined &name` do not, `defined &$code->()` and
+`defined(&name || 0)` do: they call), or a string `eval` (`s///ee` is
 one).  A sub INSIDE the body, named or anonymous, has its own `@_` and does
 not count.
 

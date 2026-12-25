@@ -11394,18 +11394,17 @@ sub _passes_args_on {
   if ($t->isa('PPI::Token::Symbol') && $t->raw_type eq '&') { $last = $t }
   elsif ($t->isa('PPI::Token::Cast') && $t->content eq '&') { $last = $t->snext_sibling }
   return 0 if !$last;
-  my $prev = $t->sprevious_sibling;
-  if (!$prev && $t->parent && $t->parent->parent
-      && $t->parent->parent->isa('PPI::Structure::List')) {   # `defined(&name)'
-    $prev = $t->parent->parent->sprevious_sibling;
-    return 0 if $prev && $prev->isa('PPI::Token::Word')
-             && $prev->content =~ /^(?:defined|exists)\z/;
-  }
-  return 0 if $prev && ($prev->isa('PPI::Token::Cast') && $prev->content eq '\\'
-                        || $prev->isa('PPI::Token::Word')
-                        && $prev->content =~ /^(?:defined|exists)\z/);
   my $next = $last->snext_sibling;
-  return $next && $next->isa('PPI::Structure::List') ? 0 : 1;
+  return 0 if $next && $next->isa('PPI::Structure::List');
+  # `&$c->(...)' calls &$c with the live @_, whatever stands in front of it.
+  return 1 if $next && ($next->isa('PPI::Structure::Subscript') || $next->content eq '->');
+  my $prev = $t->sprevious_sibling;
+  my $up   = $t->parent && $t->parent->parent;
+  $prev = $up->sprevious_sibling                    # `defined(&name)', nothing else in it
+    if !$prev && !$next && $up && $up->isa('PPI::Structure::List');
+  return 1 if !$prev;
+  return 0 if $prev->isa('PPI::Token::Word') && $prev->content =~ /^(?:defined|exists)\z/;
+  return $prev->isa('PPI::Token::Cast') && $prev->content eq '\\' ? 0 : 1;
 }
 
 sub _args_copy_mark {

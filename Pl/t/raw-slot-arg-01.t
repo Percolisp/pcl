@@ -138,8 +138,9 @@ sub b1 { my ($x) = @_; my $r = "s:@{[ &show ]}:@{[ shift ]}"; $r }
 sub b2 { my ($x) = @_; my $s = "q"; my $t = '$#_'; $s =~ s/q/$t/ee; $s }
 sub b3 { my ($x) = @_; "a2b" =~ /^a$_[1]b/ ? "m" : "n" }
 sub b4 { my ($x) = @_; my $f = sub { my $y = shift; "$y$#_@_$x" }; $f->(7, 8) }
+sub w { $_[0] = "W"; 0 } sub b5 { defined(&w || 0) ? 1 : 0 } sub b6 { my $v = "v"; b5($v); $v }   # it CALLS w
 print join(" ", a1(1,2,3), a2(1,2,3), a3(1,2), a4(1,2), a5(1,2), a6(1,2), a7(1,2), a8(1,2), a9(1,2,3),
-  b1(1,2), b2(1,2), b3(1,2), b4(1,2)), "\n";
+  b1(1,2), b2(1,2), b3(1,2), b4(1,2), b6()), "\n";
 PL
     both_ways('#7820 $#_, a trailing &name and the other spellings of @_ after the prologue', $code);
     # The other direction: a nested sub's @_, `shift @$x', `\&name' and `defined &name'
