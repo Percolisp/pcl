@@ -252,6 +252,17 @@ row counts them; without the form it reads 0 against 3.
   in a hash). That is the size of the data, not of the heap; #8340 has the
   numbers of a `foreach` over a `split` list.
 
+### 1d. What the runtime does before it is saved (s555ae)
+
+`%p-warm-image` is on SBCL's own `sb-ext:*save-hooks*`, so it runs in every
+process that saves an image of the runtime, whichever tool builds it, and never
+in a program (source mode, `PCL_NO_CORE=1`, has the same behaviour and pays the
+cost at first use).  It compiles one regex of each common kind and uses the
+matcher, because PCLOS and CL-PPCRE otherwise compile five small functions in
+the first process that uses a regex.  The hook binds every variable it could
+change, so the saved image holds no trace a program can read: `$1`, `pos`, the
+regex memos, `%INC`, the symbol tables and the random state are as without it.
+
 ## 2. The module cache
 
 Every module a program `use`s or `require`s is transpiled once and, when it

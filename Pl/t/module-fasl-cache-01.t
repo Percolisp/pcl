@@ -41,7 +41,7 @@ use PCLSbcl ();    # cached_core — the saved core the #1303 rows run through
 plan skip_all => "pcl not found"  unless -x $pcl;
 plan skip_all => "sbcl not found" unless `which sbcl 2>/dev/null`;
 
-plan tests => 70;
+plan tests => 71;
 
 my $dir = tempdir(CLEANUP => 1);
 
@@ -674,4 +674,32 @@ sub _write_at {
     my $k4 = $key->(path => "$pdir:$ENV{PATH}");
     isnt($k3, $k4, 'a different `perl` first on PATH changes the key (#1843)');
     is($k3, $key->(), '... and the ambient PATH still answers what it did');
+}
+
+# ─────────────────────────────────────────────────────────────────────────
+# THE SAVED CORE HOLDS CL-PPCRE'S FIRST USE (s555ae).  Its node classes are
+# CLOS: SBCL compiles a constructor or a dispatch function at the first call,
+# so the first regex of every program cost 15-25 ms of native compile.  The
+# runtime puts %p-warm-image on SBCL's save hooks.  Asked by MECHANISM: no
+# native compile happens in three ordinary regex ops of a cached core.
+# INVERSE: without the warm call the count is 5.
+SKIP: {
+    my $core = PCLSbcl::cached_core("$root/cl/pcl-runtime.lisp");
+    skip 'no cached core here', 1 if !$core;
+    my $probe = _write_at("$dir/warm.lisp", <<'EOL');
+(in-package :pcl)
+(defvar *n* 0)
+(defvar $w (make-p-box "ab, cd12"))
+(defun warm-1 () (p-=~ $w (p-regex :pat "^\\w+(,)\\s*[a-d]+?" :flags "" :tier :native)))
+(defun warm-2 () (p-=~ $w (p-regex :pat "(?i)X|D(\\d+)$" :flags "" :tier :native)))
+(compile 'warm-1) (compile 'warm-2)
+(sb-ext:without-package-locks
+  (sb-int:encapsulate 'sb-c:compile-in-lexenv 'count
+                      (lambda (f &rest args) (incf *n*) (apply f args))))
+(defun warm-all () (warm-1) (warm-2) *n*)
+(let ((a *n*)) (declare (ignorable a)) (setf *n* 0) (format t "~&compiles: ~D~%" (warm-all)))
+EOL
+    my @prefix = PCLSbcl::sbcl_prefix(runtime => "$root/cl/pcl-runtime.lisp");
+    my $o = `sbcl @prefix --load '$dir/warm.lisp' 2>&1`;
+    like($o, qr/^compiles: 0$/m, 'the first regex ops of a saved core compile nothing');
 }

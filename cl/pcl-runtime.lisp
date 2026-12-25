@@ -51037,6 +51037,40 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                      gkind)))))
     (values (first entry) (second entry) (third entry) (fourth entry))))
 
+(defun %p-warm-image ()
+  "CL-PPCRE's first-use work, done in the image a core is saved from.  SBCL
+   compiles a CLOS constructor, a dispatch function and a slot accessor at their
+   FIRST use; CL-PPCRE's node classes are all CLOS, so the first regex of every
+   program paid 15-25 ms of native compile (s555ae: `use Test::More' did, by
+   Exporter's one regex).  The patterns use each node class once and the scanners
+   are thrown away: they are BUILT, never asked of the scanner memo, matched by
+   CL-PPCRE and not by p-=~, and what the compiler counts is bound here, so no
+   state a program or a cache key could see is left (Pl/t/module-fasl-cache-01.t)."
+  (let ((*gensym-counter* *gensym-counter*) (*package* *package*)
+        (*pcl-unicode-class-tests* (make-hash-table :test 'equal))
+        (*pcl-bmh-matchers-built* *pcl-bmh-matchers-built*)
+        (*error-output* (make-broadcast-stream)))
+    (dolist (re '("^&" "\\W" "^\\w+$" "(a)(b)|c*?d" "[a-z_]+?x*" "[^,;]{2,3}" "(?i)ab(?:c|d)*"
+                  "(?=a)a(?!c)" "(?<=a)b|(?<!x)c" "(a)\\1" "\\bab\\b|\\B." "(?s).+\\z" "(?m)^a$"
+                  "(?<n>a)\\k<n>" "(?>a+)b" "\\s*(\\d+)\\s*" "a{2,}?b" "(a|b)*c" "\\Aab\\Z"
+                  "(x)?(?(1)y|z)" "[\\d\\s-]+" "é" "\\.pm$"))
+      (ignore-errors (perl-regex-to-ppcre re))
+      (dolist (options '(() (:case-insensitive-mode t)))
+        (let ((scanner (ignore-errors (%pcl-build-scanner re options))))
+          (when scanner
+            (dolist (text '("" "ab" "aab, cd 12 " "xyz.pm"))
+              (cl-ppcre:scan scanner text)
+              (cl-ppcre:regex-replace-all scanner text "-\\&-")
+              (cl-ppcre:regex-replace scanner text
+                                      (lambda (&rest args) (declare (ignore args)) ""))
+              (cl-ppcre:split scanner text)))))))
+  nil)
+
+;;; Run by SAVE-LISP-AND-DIE itself, so every builder of a core has it (the
+;;; cached core, the installer's, the sweep's, the companion's, prove-core's,
+;;; bench-exec's) and a run from source never pays it.
+(pushnew '%p-warm-image sb-ext:*save-hooks*)
+
 (defun build-ppcre-options (modifiers)
   "Convert Perl regex modifiers to CL-PPCRE options plist"
   (let ((options nil))
