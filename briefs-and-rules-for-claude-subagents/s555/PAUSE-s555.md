@@ -1199,3 +1199,16 @@ second half: at ROUND-READY.
 - s555m: members 1-4 on main's tip, emission IDENTICAL (corpus 111, lib 71, + 281 modules and 716 scripts SAME);
   Formatter 590 -> 129 CPU s; modules -18 % CPU.  Its own bug (four files emitted nothing: a flattened package
   block not in the new index) was caught by corpus-diff: PROBE flattened / nested package blocks before merging.
+
+## 18:33: s555aa LAUNCHED (#5101, compile-phase code writes no location)
+
+- **s555aa** (agent `a5b8bb781e43c861e`, brief `s555/s555aa-prompt.md`, generator `scratchpad/briefs/mk-s555aa.pl`;
+  v2-24200, IDs 8170-8199).  Why now: s555p's 18 re-run sample files -- 14 (the UTF2 files) reach #5101 behind the
+  regex fixes, with the 8 rows on main it is ~22 rows, and two of them are MODULE-MISSING (an import that
+  computes a directory from `(caller)[1]`: lib::relative, Dir::Self).  AT ITS MERGE: the CLAUDE.md known-limits
+  sentence on `caller` (#5101) changes; the 14 files' list is in s555p's branch until s555p merges.
+  NEXT FREE: IDs 8200, generation v2-24300.
+- s555p: rebased on -180 (`b9b45e0a8`), v2-23800; samples: 1 file identical (its row left), 17 reach a recorded
+  second cause (#5101 x14, #2092 x1, ns-regex-code-blocks x2); no row keyed on #5564 #6978 #7241 any more; bars on
+  the rebased tree running (everyday + prove, companion, sweep).
+- TEN agents now: s555j s555k(afternoon) s555m s555o s555p s555a s555v s555aa, the round s555z, s553q (holds the soak).
