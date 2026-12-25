@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555l (2026-12-25; Opus 5.6 agent); probed perl 5.40.3 vs PCL 0365bb714 (the code of MAIN-READY-166) and the s555l tree, the same on both.\n\nLABEL: silent wrong (rare)\n\n    use Socket; socket(my $s, AF_UNIX, SOCK_STREAM, 0); bind($s, pack_sockaddr_un(\"\\0pclname\")) or die;\n    my ($p) = sockaddr_un(getsockname $s); print $p eq \"\\0pclname\" ? \"same\" : \"differs\", \"\\n\";      # perl: same   PCL: differs\n\nlib/Socket.pm packs and unpacks an abstract name as perl does since s555l; bind / connect / send cut it to '' (SBCL's local-socket takes a C string).  A tidy refusal (EINVAL) would do.\n",
+   "found_by" : "s555l (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "a Linux-only extension; no program or module we hold uses it",
+   "id" : "7642",
+   "mechanism" : "handle-layer",
+   "mechanism_reason" : "%p-parse-sockaddr reads a local path up to the first NUL and sb-bsd-sockets takes no abstract name",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `bind($s, sockaddr_un(\"\\0name\"))` -- a Linux abstract socket name -- binds some other name: the runtime cuts the path at its first NUL",
+   "triage" : "in",
+   "triage_reason" : "valid perl on Linux"
+}

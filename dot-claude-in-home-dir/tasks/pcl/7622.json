@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "LABEL: silent wrong (rare)\n\n    sub f { return $_[0] }  my @a = (5,6,7); my $i = f(\"01\"); my %x = %a[$i]; print join(\",\", %x), \"\\n\";    # perl: 01,6   PCL: 1,6\n\nMEASURED (base 0365bb714): the runtime's slice coerces the subscript; VarAnnotator's `num` class for the bracket (%ACCESS_NODE, kv_slice_a_acc) freezes the variable too, so both sides have to change.  An opaque class alone changed nothing (tried, s555k).\n",
+   "found_by" : "s555k (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "a key/value ARRAY slice with a subscript that is a numeric string not in canonical form; known from a probe only",
+   "id" : "7622",
+   "mechanism" : "builtin-answers",
+   "mechanism_reason" : "the kv array slice builds its keys from the coerced index, not from the subscript value",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: the key/value array slice `%a[LIST]` returns its subscripts numified -- `my $i = \"01\"; my %x = %a[$i]` has the key 1 where perl has 01",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}

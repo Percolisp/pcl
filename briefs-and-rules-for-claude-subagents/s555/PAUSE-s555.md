@@ -71,7 +71,7 @@ the start: records tip `f922cae28`, code MAIN-READY-166 `91ea2e504`, generation 
 | s555f runtime + shim fixes (#7400 #7404 #7407 #7446 #7440) | `agent-a68e2f848251ed073` | 7520-7539 | launched 00:46, STACKED on s554f (`TIP-s554f`); v2-22100 reserved |
 | s555g compiler fixes (#7401 #7403 #7444 #7412) | `agent-a22d923e9baf18768` | 7540-7559 | launched 00:46; v2-22200 |
 | s555h test layer (#7441 #7445) | `agent-ae9d33b45dfaf3f4a` | 7560-7569 | launched 00:46; v2-22300 reserved |
-| s555n audit of `docs/not-supported.md` | `agent-a0d87a5adcaaec146` | 7570-7599 | launched 00:46 (records only) |
+| s555n audit of `docs/not-supported.md` | removed | 7570-7599 | MERGED `559d6706d` (139 TRUE, 11 GONE, 7 NARROWER, 13 WIDER) |
 | s555j the regression #7191; #6979 #271 #6710 | `agent-acdb1d3a4c1d093ad` | 7600-7619 | launched 00:48; v2-22400 |
 | s555k the kind-4 silent wrongs (#7420 #7421 #7422 #7423) | `agent-a5edf39b2eb46fab2` | 7620-7639 | launched 01:34; v2-22500 |
 | s555l shipped modules (#7424 #7427) | `agent-af7bc1593247a4a49` | 7640-7649 | launched 01:34; v2-22600 reserved |
@@ -251,3 +251,17 @@ second half: at ROUND-READY.
   **THE COUNT: 14** (5 before the session + 4 + 4 + 1), every one in a running batch or closing with the round.
   Rare silent from the audit: #7571 #7573 #7577 #7580.  Its PROPOSED EDITS of the list are mine to apply at its merge.
 - TEN AGENTS RUN: the round, s554f, s555f g h j k l m n.
+
+## s555n MERGED (02:25; fast-forward to `559d6706d`; docs, one tool, tasks -- no code, no number)
+
+- The audit `docs/not-supported-audit-s555.md`; its edits of the list APPROVED BY ME and applied by the agent
+  (`a910ab21f`: six GONE notes, seven NARROWER, thirteen WIDER additions, three stale sentences; no entry deleted,
+  no id changed).  `tools/ns-ids.pl --examples` makes the audit repeatable (141 entries carry an example).
+- Its gate: 383 files / 13,397 rows PASS (02:17:57) on `b480707a7`; only documents differ after it; the list's guards
+  re-run on the final text.  At the merge: `--done not-supported-audit --session s555 --commit 559d6706d`; guards PASS.
+- OPEN, MINE: `ns-triple-deref` still carries its RETIRED marker though #7570 / #7571 are live: decide with s555m's
+  proposed text at its merge (#7571 stays a listed rare difference).  #5844 is probably #7570 (s555m confirms).
+  #381's subject still says CRASH (it is a silent wrong now), #2374 and #2109 have no `frequency`: the task sweep.
+  23 entries nothing cites: read at the next audit.
+- OWED AT THE STATUS BUMP (CLAUDE.md is at its limit): the Deep-Dives line and the REFERENCE description of the
+  audit document, both in the agent's report (kept in `scratch` archive: wt-archive/s555n).

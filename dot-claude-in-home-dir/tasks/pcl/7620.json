@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "LABEL: silent wrong (ordinary)\n\n    package R; sub ap { $_[1] .= $_[2]; 1 } package main; my $r = bless {}, \"R\";  sub fa { $_[0] .= \"w\" }\n    sub t1 { my @l = ('a','b'); for my $v (@l) { $r->ap($v,'x') } print \"@l\\n\" } t1();                 # perl: ax bx   PCL: a b\n    sub t2 { my @l = ('a','b'); my $c = \\&fa; for my $v (@l) { $c->($v) } print \"@l\\n\" } t2();         # perl: aw bw   PCL: a b\n\nRIGHT ALREADY: a named sub of the same file (`fa($v)`, #189's writes_args); `for (@l) { $r->ap($_,'x') }`.  WRONG TOO: the same loops with the call inside an eval block or an anonymous sub, there also for the named sub.\nMEASURED (base 0365bb714 and the s555k tree): PCL_OPT=-foreach-raw gives perl's answer in every row.\nFIX SHAPE: `arg_passed` (VarAnnotator, #6970) is already the fact \"handed to a callee this walk cannot see\"; `$ro_ok` can ask it (for a KNOWN non-writer the licence may stay).  COST TO MEASURE FIRST: every `for my $x (@l) { $obj->m($x) }` then promotes its elements to boxes.  Not taken in s555k: another emission than #7420's (the probe rule).\n",
+   "found_by" : "s555k (neighbour probe)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "a loop that hands each element to a method or an imported in-place sub (`trim($_v)`) is everyday code; no block, no closure needed. No program we hold was searched for it.",
+   "id" : "7620",
+   "mechanism" : "raw-slot-verdict",
+   "mechanism_reason" : "foreach_ro (VarAnnotator) is granted although the loop variable is an argument of a callee the compiler cannot see, and the copy-back of #2636 covers `my` slots only",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: `for my $v (@list) { $obj->m($v) }` / `$code->($v)` where the callee writes `$_[N]` loses the write to the list's ELEMENT -- the read-only foreach verdict does not count an unseen callee",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}

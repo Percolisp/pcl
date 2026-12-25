@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "LABEL: silent wrong (ordinary)\n\n    sub a { my $o = \"\"; my $f = sub { for ($o) { $_ .= \"x\" } 1 };         $f->(); print \"$o\\n\" } a();   # perl: x   PCL: (empty)\n    sub b { my $o = \"\"; my $f = sub { $_ .= \"x\" for $o; 1 };              $f->(); print \"$o\\n\" } b();   # perl: x   PCL: (empty)\n    sub c { my $o = \"\"; my $f = sub { my @a = map { $_ .= \"x\" } $o; 1 };  $f->(); print \"$o\\n\" } c();   # perl: x   PCL: (empty)\n    sub w { $_[0] .= \"w\" }\n    sub d { my $o = \"abc\"; my $f = sub { w(substr($o,1,1)); 1 };          $f->(); print \"$o\\n\" } d();   # perl: abwc PCL: dies \"Modification of a read-only value attempted\"\n\nRIGHT ALREADY: the same statements outside the closure, and in an eval / do / map block (those are walked).\nMEASURED (base 0365bb714 and the s555k tree).  #7420 (s555k) fixed the CALL half of this hole at the call site.\nFIX SHAPE: _ev_foreach_alias_list / _ev_foreach_magic_slot (VarAnnotator) read TOKENS, not a parse: _tw_region_facts can run them over the closure body's foreach lists (both spellings) and map / grep lists for the captured names, instead of widening the text gate (which would box every `for my $i (0..$n)` capture).\n",
+   "found_by" : "s555k (neighbour probe)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "`s/^\\s+// for $x` on a captured variable is the perlfaq trim idiom; needs a closure around it. No program we hold was searched for it.",
+   "id" : "7621",
+   "mechanism" : "raw-slot-verdict",
+   "mechanism_reason" : "a closure body is asked for boxing events by TEXT gates (_text_gate_tags), which know `for $x` but not the alias-list events the tree walk records",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: an ALIASING list inside an anonymous sub loses the write to a captured raw `my` -- `my $o = \"\"; my $f = sub { s/x/y/ for $o }` (also `for ($o) {...}`, `map { $_ .= \"x\" } $o`, `fa(substr($o,1,1))`)",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent (the substr argument dies loudly: Modification of a read-only value)"
+}

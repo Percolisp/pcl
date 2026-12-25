@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555l (2026-12-25; Opus 5.6 agent); probed perl 5.40.3 vs PCL 0365bb714 (the code of MAIN-READY-166) and the s555l tree, the same on both.\n\nLABEL: perl dies, PCL answers (rare)\n\n    use Socket; my $q = pack_sockaddr_in(80, INADDR_ANY);\n    eval { my @l = sockaddr_in(80, INADDR_ANY) }; print $@;     # perl: usage:   (port,iaddr) = sockaddr_in(sin_sv) at ...   PCL: nothing\n    eval { my $l = sockaddr_in($q) }; print $@;                 # perl: usage:   sin_sv = sockaddr_in(port,iaddr)) at ...    PCL: nothing\n\nFix: the body of sockaddr_un beside it (s555l).\n",
+   "found_by" : "s555l (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "perl dies on both spellings, so a working program has neither",
+   "id" : "7644",
+   "mechanism" : "shipped-module-surface",
+   "mechanism_reason" : "sockaddr_un and sockaddr_in6 are by context, sockaddr_in is not",
+   "status" : "pending",
+   "subject" : "LOUD in perl, accepted by PCL (rare): lib/Socket.pm `sockaddr_in` decides by its argument COUNT where perl decides by context -- `my $x = sockaddr_in($packed)` and `my @x = sockaddr_in($port, $addr)` croak \"usage: ...\" in perl",
+   "triage" : "in",
+   "triage_reason" : "a perl error PCL does not raise"
+}

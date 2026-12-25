@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555h (2026-12-25, claude-opus-5-6).  PRE-EXISTING: base 0e9ad3048 and s555h's tree give the same.\n\n    package It; use overload '==' => sub { $_[0][0] == $_[1][0] }, '!=' => sub { $_[0][0] != $_[1][0] };\n    package main; use Test::More; my $n = {}; my $a = bless [$n], 'It'; my $b = bless [$n], 'It';\n    print $a == $b ? \"eq\\n\" : \"ne\\n\"; cmp_ok $a, '==', $b, 'same node'; done_testing;\n    # perl 5.40.3: eq / ok 1 - same node / 1..1\n    # PCL:         eq / dies: Operation \"0+\": no method found, argument in overloaded package It\nWith `fallback => 1` in the class (List::DoubleLinked::Iterator) PCL writes `not ok` instead of dying.\n\nCAUSE (read in the code): cl/pcl-test.lisp %test-cmp-ok applies = / < / string< to to-number / to-string of the operands.  Test::More evals `$got OP $expect`.  FIX, not tried: each arm calls the runtime's own operator (p-==, p-lt, p-eq ...) and takes p-true-p of it -- the second copy goes away (rule 11), the NaN rules with it.  A harness change: the full sweep + the companion --quick.\n\nROW keyed on it: baselines/cpand-causes.tsv List-DoubleLinked t/10-basics.t (row 15 of the file; row 20, `weaken $ref; undef $list; !defined $ref`, is reference counting, listed: NS:ns-weaken-no-free).\n",
+   "found_by" : "s555h (census row: the next cause of cpand List-DoubleLinked t/10-basics.t behind #6696)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "cmp_ok on two objects whose class overloads ==: List-DoubleLinked t/10-basics.t row 15 (an iterator class) in the CPAN-D sample",
+   "id" : 7562,
+   "mechanism" : "tap-layer",
+   "mechanism_reason" : "the TAP layer has a copy of the comparison operators (%test-cmp-ok, %test-num-compare) beside the runtime's own, and the copy knows no overloading",
+   "priority" : "medium",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (ordinary): cmp_ok compares the numifications / stringifications of its operands and never asks an overloaded operator: `cmp_ok $a, \"==\", $b` on objects with an overloaded `==` writes `not ok` (or dies `Operation \"0+\": no method found`) where perl passes",
+   "triage" : "in",
+   "triage_reason" : "core of Test::More: a wrong verdict in an ordinary test file"
+}

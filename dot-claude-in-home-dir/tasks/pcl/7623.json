@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "our @k = (1,2); our %h = (a=>5); print \"[@::k] [@::h{'a'}] [@main::k]\\n\";\nperl 5.40.3: [1 2] [5] [1 2]      PCL (base 0365bb714 and tree): [@::k] [@::h{'a'}] [1 2]\nFix place: the scanner's `@` sigil arm beside the `$::name` one.\n",
+   "found_by" : "s555k (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "the spelling `@::x` inside a string; no sample program shows it, a probe of s555k did; `\"$::k[1]\"`, `\"$::h{a}\"` and `\"@main::k\"` are right",
+   "id" : "7623",
+   "mechanism" : "interpolation-scan",
+   "mechanism_reason" : "Pl/InterpScan.pm has the `$::name` arm (line ~466) and no `@::name` twin",
+   "status" : "pending",
+   "subject" : "SILENT: `\"@::name\"` / `\"@::h{...}\"` (the main:: array spelled with a bare ::) is printed literally in a double-quoted string; perl interpolates it",
+   "triage" : "in",
+   "triage_reason" : "silent wrong text in core interpolation; no module involved"
+}

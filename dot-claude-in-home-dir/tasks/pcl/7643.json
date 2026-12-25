@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555l (2026-12-25; Opus 5.6 agent); probed perl 5.40.3 vs PCL 0365bb714 (the code of MAIN-READY-166) and the s555l tree, the same on both.\n\nLABEL: silent wrong (rare)\n\n    print unpack(\"H40\", \"abc\"), \"|\", unpack(\"B40\", \"abc\"), \"|\", join(\",\", unpack(\"H4 H4\", \"abc\")), \"\\n\";\n    # perl: 616263|011000010110001001100011|6162,63\n    # PCL:  6162630000000000000000000000000000000000|0110000101100010011000110000000000000000|6162,6300\n\n`h` and `b` the same.  Related: #7406 (H without a count).\n",
+   "found_by" : "s555l (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "known from a probe only; programs give the exact count or `*`",
+   "id" : "7643",
+   "mechanism" : "builtin-answers",
+   "mechanism_reason" : "the unpack arm for bit and hex strings does not clamp its count to the data",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `unpack \"H40\", \"abc\"` -- H, h, B or b with a count past the end of the data -- pads the answer with zeros (perl: the digits there are, 616263)",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}

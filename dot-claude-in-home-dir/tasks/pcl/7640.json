@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555l (2026-12-25; Opus 5.6 agent); probed perl 5.40.3 vs PCL 0365bb714 (the code of MAIN-READY-166) and the s555l tree, the same on both.\n\nLABEL: silent wrong (ordinary)\n\n    sub M::set { $_[1] = $_[2] } my $o = bless {}, 'M'; my $q = '';\n    my $f = eval { $o->set($q, \"one\") }; print \"[$q]\\n\";      # perl: [one]   PCL: []\n    sub w { my $b = ''; my $r = eval { $_[0]->set($b, 's') }; $b } print w($o), \"\\n\";                          # perl: s   PCL: (empty)\n    sub w2 { my $b = ''; eval { return $_[0]->set($b, 's') }; $b } print w2($o), \"\\n\";                         # perl: s   PCL: (empty)\n\nWRONG TOO: a void `eval { $o->set($q, 1) };` and `my $f = do { $o->set($q, 1) }`.  RIGHT ALREADY: the same call as a statement of its own or as `my $f = $o->set($q, 1)` (emitted with the copy-back, `--pcl-cb--0`), and a program whose $q is boxed for another reason (so a reproducer with more uses of $q can pass: use exactly this one).\nEMISSION: `(p-eval-block (p-method-call $o \"set\" $q \"one\"))` hands the raw $q; the statement form hands `--pcl-cb--0`.\nRelated: #2636 (the copy-back), #7420 (s555k's: a by-reference write in eval / a closure; CHECK FIRST whether its fix covers these three lines), #7620.\nFOUND beside #7427: `my $f = eval { $dg->recv($buf, 100) }` on a datagram socket gives an empty $buf.\n",
+   "found_by" : "s555l (neighbour probe)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "`eval { $sock->recv($buf, 100) }` with core IO::Socket is a published idiom and loses its data",
+   "id" : "7640",
+   "mechanism" : "raw-slot-verdict",
+   "mechanism_reason" : "the copy-back of a raw `my` (#2636) is emitted for a call statement, not for a call in the value position of an eval / do block",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: `my $r = eval { $obj->m($buf) }` / `do { ... }` -- the method's write to `$_[1]` is lost when the call is the block's LAST statement (IO::Socket recv, sysread wrappers)",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}
