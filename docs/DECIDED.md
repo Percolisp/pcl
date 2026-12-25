@@ -20,6 +20,10 @@ not-supported.md → only then probe.*
 - **`- NAME` is the string "-NAME" under strict** wherever the lone word stands (#7431; `use M 1.0 -base, ...` was one case); an unplaceable name is asked of the image.  Rest: #7652 (rare).
 - Filed: #7650 #7652 (rare, silent), #7651 (ordinary, loud).
 
+## s555v (2026-12-25, Opus agent) -- the sweep for second implementations (a study)
+
+- **Which questions have several answerers, which have drifted, what to unify first** -> `docs/duplicate-implementations-s555.md` (its table; the cheap five = #7810); the scalar COPY functions agree on every kind and path: leave them.
+
 ## s555r (2026-12-25, Opus agent) -- three ordinary compiler bugs the fix train filed (#7641 #7540 #7564); generation v2-22800
 
 - **What a name before a `[` or `{` reads in an interpolating text is InterpScan's canon, in EVERY arm of the rename fixer** (#7641): in a pattern `$D[\\/]` / `$D{2}` is the scalar with a class / a quantifier; `Parser2::_name_reads` replaces `_deref_name_starts` -> docs/interp-scan.md, wiring plan 2.
