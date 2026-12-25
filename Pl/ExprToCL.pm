@@ -6249,11 +6249,9 @@ sub gen_progn_form {
     # #5125: an INHERIT comma list is a VALUED tail (a sub, `do`, `eval`
     # block's last statement): its value is the LAST element in the context
     # the value is read in, so the last kid INHERITS *wantarray* -- the
-    # `*wantarray*` dispatch below then reads it in list context in the list
-    # arm and in scalar context in the scalar arm (`my $r = do { 1, <$h> }`
-    # read the whole file: annotate_contexts gives every comma kid LIST, and
-    # both arms carried the same `(p-list-ctx …)` form).  One generation, no
-    # leading element evaluated twice.  A ONE-kid layer passes the context on
+    # `p-comma` below then evaluates it in the context it is read in
+    # (`my $r = do { 1, <$h> }` read the whole file: annotate_contexts gives
+    # every comma kid LIST).  A ONE-kid layer passes the context on
     # as well (the transparent layer of #611): `sub t { $_[0] and 3, 4 }` is
     # progn(and($_[0], (3, 4))), and the `and` kept the layer's LIST, so its
     # right operand was a vector in scalar context too (ARRAY(0x1)).
@@ -6293,10 +6291,9 @@ sub gen_progn_form {
     # the progn arm, with no vector built (#5460; the arm used to take :void
     # for a list, every operand LIST).  A VOID comma (a statement) has no
     # value at all and is the progn below.
-    return ['if', ['eq', '*wantarray*', 't'],
-            $all_scalar ? ['vector', @forms]
-                        : ['p-flatten-args', ['list', 'list', @forms]],
-            ['progn', @forms]];
+    # Each operand is emitted ONCE (#6883): the two arms written out held
+    # every operand twice, 2^depth copies of a nested one.
+    return ['p-comma', ($all_scalar ? ':scalars' : ':flatten'), @forms];
   }
   return ['progn', @forms];
 }
@@ -6926,10 +6923,7 @@ sub gen_tree_val_form {
     return ['vector', @forms];
   }
   if (@forms > 1 && $ctx == INHERIT_CTX) {
-    # headless-list idiom ['list','list',…] → (list …); progn head is literal.
-    return ['if', ['eq', '*wantarray*', 't'],
-                  ['p-flatten-args', ['list', 'list', @forms]],
-                  ['progn', @forms]];
+    return ['p-comma', ':flatten', @forms];   # one copy of each operand (#6883)
   }
   return ['progn', @forms];
 }

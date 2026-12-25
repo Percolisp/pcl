@@ -233,7 +233,7 @@
    #:p-delete-hash-slice #:p-delete-kv-hash-slice #:p-delete-array-slice #:p-delete-kv-array-slice
    ;; Control flow
    #:p-if #:p-unless #:p-while #:p-until #:p-do-while #:p-do-until #:p-for #:p-foreach #:p-foreach-raw #:p-foreach-range #:p-foreach-range-raw
-   #:p-return #:p-return-empty #:p-tail-value #:p-goto-sub #:p-goto-region #:p-goto-computed #:p-goto-unlowered #:p-signal-point #:p-last #:p-last-dynamic #:p-next #:p-redo
+   #:p-return #:p-return-empty #:p-tail-value #:p-comma #:p-goto-sub #:p-goto-region #:p-goto-computed #:p-goto-unlowered #:p-signal-point #:p-last #:p-last-dynamic #:p-next #:p-redo
    ;; the DYNAMIC loop exit (task #1022 half (b)) — both names are emitted
    #:p-dyn-once #:%p-dyn-loop-exit
    #:p-continue #:p-break
@@ -21973,6 +21973,25 @@ what changes is that the element is the raw counter rather than a fresh box."
    has always thrown, and %p-leavesub hands it on as one undef scalar."
   `(if (eq ,ctx t) (%p-empty-list) nil))
 
+(defmacro p-comma (kind &rest forms)
+  "The comma operator as a VALUED TAIL (`A, B, C' whose context is the dynamic
+   *wantarray*; ir-spec 5.2): every operand is evaluated ONCE, in order; the
+   value is the list of them in list context and the LAST one otherwise.
+   KIND says how the list is built: :scalars (each operand is provably one
+   scalar: a vector of them) or :flatten (an aggregate, a call: spread by
+   p-flatten-args).  ONE copy of each operand is the point (#6883): written out
+   as `(if (eq *wantarray* t) LIST (progn A B C))' a nest of such tails doubles
+   per level, and a generated constructor exhausted the compiler's heap."
+  (let ((list-p (gensym "LIST-P"))
+        (vars (loop for nil in forms collect (gensym "C"))))
+    `(let* ((,list-p (eq *wantarray* t))
+            ,@(mapcar #'list vars forms))
+       (if ,list-p
+           ,(ecase kind
+              (:scalars `(vector ,@vars))
+              (:flatten `(p-flatten-args (list ,@vars))))
+           ,(car (last vars))))))
+
 (defmacro p-return (&rest values)
   "Perl return - returns single value or list depending on args.
    Evaluates argument(s) with *wantarray* restored to *pcl-caller-wantarray*
@@ -33803,7 +33822,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    derived from it AT CALL TIME, never resolved at load time.")
 (push (lambda () (setf *pcl-cache-dir* (%p-default-cache-dir)))
       sb-ext:*init-hooks*)
-(defparameter *pcl-cache-generation* "v2-24350"
+(defparameter *pcl-cache-generation* "v2-24400"
   "Mixed into cache paths together with the effective pipeline; bump on any
    codegen change that invalidates cached module transpiles (pipeline flips,
    major emission changes).")

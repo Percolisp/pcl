@@ -1056,4 +1056,17 @@ sub paren_balance {
   unlike($out, qr/DIED/, '#6154 1b: a long string literal does not count toward the run-form cap');
 }
 
+# #6883 (s555k): a comma list as a valued tail is emitted ONCE per operand --
+# (p-comma KIND A B ...) -- where the two arms of a written-out *wantarray*
+# test held every operand twice, 2^depth copies of the innermost.
+{
+  my $nest = 'chk("MARK")';
+  $nest = "do { local \$C::A = 1; $nest, \$_[0] }" for 1 .. 4;
+  my $cl = Pl::Parser2->parse_code("sub chk { 1 } sub t { my \$r = $nest; \$r } sub u { 1, 2 }\n");
+  my $n = () = $cl =~ /"MARK"/g;
+  is($n, 1, '#6883: the operand of a comma tail four `do` blocks deep is emitted once');
+  like($cl, qr/\(p-comma :flatten\s/, '#6883: ... through p-comma, spread');
+  like($cl, qr/\(p-comma :scalars 1 2\)/, '#6883: ... and :scalars where every operand is one scalar');
+}
+
 done_testing();
