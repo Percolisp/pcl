@@ -1072,3 +1072,19 @@ second half: at ROUND-READY.
   s555z.  s553q HOLDS THE SOAK for the session's END (its row is graced); s555y's `version` timing rides in
   that window (`~/pcl-agent-scratch/s555/version-timing/benchrun4.pl`; s555y's worktree KEPT until then).
 - STILL FOR THE OWNER: the Test::More shape B (#7671) -- it holds the LAST TWO ordinary silent wrongs.
+
+## 16:46: s555k found TWO causes of #6642 and took in #6883 (the study's decision 5); MY RULING, TO FLAG TO THE OWNER
+
+- (1) #6883: a valued comma tail was emitted twice per nesting level; its fix `p-comma` (one copy).  With it alone
+  N = 30 still dies.  (2) every `eval {}` / `local` put its non-local exits INSIDE the big sub; their bodies are
+  now local functions called from one runtime frame function.  With both: N = 20 343 -> 63 MB live, N = 45
+  compiles and prints perl's output (base dies of heap from N = 30).
+- RULED: #6883 KEPT as its OWN commit under the sign-off rule (simpler, not slower) -- it is decision 5 of
+  `docs/one-form-design-s553.md` section 9, which the owner had NOT approved: FLAG IT AT THE MERGE; nothing else
+  of the study is built.  The lift (2): its first rough cost (10-20 % on an empty eval / local) is over the
+  bar -> measured properly, and applied only PAST A SIZE if it is slower; the study's hazards (section 4, 5.3)
+  and my list (return / last / goto / wantarray / @_ / caller inside an eval, a `my` assigned inside = the
+  study's decision 2: measured, not decided) run against it first.
+- s555j: a leak found by my memory question and fixed (1,000 kept rests held 400 MB, now 5 MB; perl 95 MB);
+  100 MB cut to 10 bytes peaks at 861 MB (perl 170 MB; 4 bytes a character); members 1+2 come as their own
+  TRAIN-READY.  s555a: step 1 (the scaling rules, chosen blind to PCL) runs.
