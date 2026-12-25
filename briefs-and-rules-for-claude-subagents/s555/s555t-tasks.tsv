@@ -1,0 +1,153 @@
+# s555t: the open tasks IN the subset and marked silent wrong, filed before this session (id < 7190), less the ones a running batch of s555 owns.  class = frequency.  Generated 2026-12-25 from tools/task-triage.pl on main.
+id	class	subject
+209	rare	SILENT WRONG: a substr lvalue passed through @_ under `scalar` is not written back -- `sub { $_[0] = "dea" }->(scalar substr $str, 3, 2)` le
+286	rare	SILENT WRONG: `f {$k, $v}` / `f {%h}` after a paren-less user-sub call is read as a BLOCK (2 args) where perl (intuit_curly) reads a hash co
+381	rare	Indirect-object method call `h F` compiles to `h(F())` — a CRASH (undefined pl-F) where perl calls F->h; 139 of op/lexsub.t's 156 rows sit b
+396	rare	SILENT WRONG: pos() set on an ELEMENT is not seen by a match through an @_ ALIAS of it -- `sub { pos $h{n} = 1; $_[0] =~ /\Ge/ }->($h{n})` f
+404	rare	SILENT WRONG: perl STACKS filetests through parentheses (`-e (-f $x)` == `-e -f $x`); PCL nests, so the value is wrong
+476	rare	SILENT WRONG (rare): `-NAME` where NAME is installed by a SYMBOLIC glob assignment in BEGIN (`*{"main::baz"} = sub {6}`) answers the string 
+513	rare	SILENT WRONG (rare): a `>&=` (fdopen) handle on STDOUT shares STDOUT's buffer in PCL -- with $| = 1 its lines come out at once, where perl b
+551	rare	SILENT WRONG: A NUMERIC symbolic-ref name (`${$n}` with $n == 5 is $5) cannot be told from a hard ref in the box model: %p-hash-unbox-elem h
+653	rare	SILENT WRONG (rare): "$,[1]" / "$|[1]" / "$@[1]" interpolate the scalar + a literal `[1]` where perl reads element 1 of @, / @| / @@ -- plus
+1002	rare	SILENT WRONG: join() of a LITERAL scalar reference -- `join(",", \$x)` gives $x's VALUE (`\"lit"` gives lit, `\my $y` gives "") where perl g
+1008	rare	SILENT WRONG (rare): do { $lexical } does not alias -- `for (do { $f }) { $_ = 5 }` and `\do { $f }` leave a `my` variable alone; perl write
+1029	rare	SILENT WRONG: `$SIG{__WARN__} = "h"` / `$SIG{__DIE__} = "h"` store the bare NAME -- perl reads back `main::h` (magic.t 'Can assign / delete 
+1440	rare	SILENT WRONG (rare): a kv-ARRAY slice reports the NORMALIZED integer as its key half; perl echoes the index EXPRESSION (`%a[-1]` keys -1, `%
+1474	rare	SILENT WRONG (sprintf): the `+` (and space) flag with `%v` is applied to EVERY vector element instead of once to the whole result -- `sprint
+1848	rare	SILENT WRONG (rare): `%+` with DUPLICATE group names answers the LAST defined group; perl answers the LEFTMOST defined one (`"ab" =~ /(?<l>a
+2760	rare	SILENT WRONG: inside a STRING EVAL with no `say` feature anywhere, a user's own `sub say` is not called -- `sub say {...} eval q{ say("x") }
+2765	rare	SILENT WRONG: a compound assignment reads a VARIABLE index / key AFTER its right side -- `$a[$i] += ++$i` stores into a[1] what it read from
+2774	rare	LOUD residue (the user-sub half of PPI section 11): a regex after a USER sub whose body holds ; or # -- one /a;b # x/ dies Illegal division 
+2779	rare	SILENT WRONG (pre-existing, residue of the builtin-override work #1870): a REPLACED built-in receives the BUILT-IN\x27s argument count -- `B
+3635	rare	SILENT WRONG (rare): an interpolated stash element "$Foo::{x}" reads "" (perl: the glob *Foo::x) -- the interpolation scanner does not reach
+3675	rare	SILENT WRONG: after `bless \$x`, a reference assigned INTO $x reports the referent's class (ref($x) = T, perl ARRAY) -- and a Tie::StdScalar
+3720	rare	SILENT WRONG: keys / values / each %{$h->{missing}} vivify the element in perl, not in PCL (`for (keys %{$o->{x}}) {}` leaves no $o->{x})
+3827	rare	SILENT WRONG: Data::Dumper's Purity(1) dump of a ref-to-ref chain (`$a = \\\\\'foo'`, and the 3-element array beside it) differs from perl -
+4522	rare	SILENT WRONG: an INHERITED overload is resolved BREADTH-first where perl resolves it along the class's MRO (DFS by default) -- two parent ch
+4582	rare	SILENT WRONG: lib/File/Spec.pm shim: a SUBCLASS invocant is not shifted in catfile / catdir -- `Q::FS->catfile("a", "b")` answers "Q::FS/a/b
+4702	rare	After a known sub with NO prototype (a list operator), `*` starts a GLOB argument in perl -- `L * 2, 7` is L(*2, 7) -- and PCL multiplies: `
+4742	rare	SILENT WRONG: `\((@b)[7])` -- a reference to a list slice's element PAST THE END -- grows @b to 8 (perl leaves @b alone: a list slice reads,
+4803	rare	SILENT WRONG: a TIED scalar holding a REFERENCE, returned from a sub or eval frame, loses its reference-ness: `sub f { $tr } my $x = f(); re
+4805	rare	SILENT WRONG: `push @n, @n, @n` reads the array it is growing: `my @n = (1); push @n, @n, @n` gives "1 1 1 1" (perl "1 1 1"); the same throu
+4841	rare	SILENT WRONG (pre-existing): a hash slice of %! returned out of a block whose `local $!` it read -- `my @e = do { local $! = 2; @!{qw(ENOENT
+4887	rare	SILENT WRONG: BEGIN { use_ok('constant', NAME => V) } does not make NAME a () constant for the parse: `NAME - 1, 7` is read as a call FOO(-1
+4901	rare	SILENT WRONG (rare): a paren-less `x<digits>` after a user's list-operator word -- `sub x3 {"ab"} (x3 x3)` is ababab (perl ab); after a bare
+5121	rare	SILENT WRONG: re-opening a handle through a COPY (`my $c = $fh; close $fh; open $c, ...`) installs a new handle in $c only -- perl re-opens 
+5123	rare	SILENT WRONG: `fileno $dirhandle` is undef (perl: the dirfd) -- PCL closes the opendir(3) stream after reading the listing
+5232	rare	SILENT WRONG (exotic): an element of the punctuation hash %^ interpolated in a string stays TEXT -- "$^{$k}" prints $^{a} (perl: the value)
+5352	rare	SILENT WRONG: an IDENTITY-promoted file lexical is seen by a string eval in a sub defined ABOVE its declaration (perl: the package variable)
+5381	rare	SILENT WRONG (rare): a `local` inside a DEREF block (`@{[ local $g = 8 ]}`, `${ \ (local $g = 7) }`) is restored at the ENCLOSING block's en
+5383	rare	SILENT WRONG (rare): a readline interrupted by a dying signal handler leaves its TARGET as it was (`$line = <$fh>` under alarm: PCL 'untouch
+5385	rare	SILENT WRONG (rare): sysread interrupted by a signal whose handler RETURNS restarts and returns the later data; perl returns undef with $! =
+5386	rare	SILENT WRONG (rare): a die raised inside a signal handler calls $SIG{__DIE__} once; perl calls it twice (at the die, and again when the sign
+5400	rare	SILENT WRONG: a glob-slot builtin whose operand is an explicit CALL `NAME()` reads the bareword handle NAME -- `fileno(f())`, `readline(f())
+5404	rare	SILENT WRONG: in a file-level `{ package Q9; our $w9 = 1; my $w9 = 4; ... }` the qualified `$Q9::w9` reads the LEXICAL (perl 1, PCL 4)
+5406	rare	SILENT WRONG: an element TWO levels down overwritten with undef (`$self->{list}[0] = undef;`, `$o->{a}{fh} = undef;`) does not flush the esc
+5408	rare	SILENT WRONG: a handle ONE level inside an element of a CLEARED container (`%h = (o => { fh => $fh }); %h = ();`, `@objs = ();` of handle-ho
+5409	rare	SILENT WRONG: an explicit `return delete $h{fh};` (or `return pop @a;`) as a sub's last statement does not flush the dropped handle in a VOI
+5410	rare	SILENT WRONG: a handle that is only a TEMPORARY of its statement is not flushed when the statement ends (`print { take() } "x";`, `my $n = (
+5411	rare	SILENT WRONG: a holder OVERWRITTEN by another value than a literal undef (`$self->{fh} = open_next();`, `$fh = $other;`, `$h{fh} = 0;`) does
+5412	rare	SILENT WRONG: the drop flush's residue after s543m -- `undef $fh if C;` / `$fh = undef unless C;` / `%h = () if C;` (a modifier on the scala
+5413	rare	SILENT WRONG: a qr's `n` flag is missing from its string (`qr/x/n` prints `(?^u:x)` under `use v5.22`, perl `(?^un:x)`; `(?^:x)` vs perl `(?
+5420	rare	SILENT WRONG (rare): at exit PCL writes STDOUT's buffer FIRST and then the other buffered handles in creation order -- perl frees the lexica
+5421	rare	SILENT WRONG: `${^CHILD_ERROR_NATIVE}` is never set -- it reads undef after system / backticks / a pipe close / waitpid (perl: the native wa
+5422	rare	SILENT WRONG (rare): STDIN re-opened while `<>` is reading it -- perl's next `<>` reads the rest of what was already buffered from the old S
+5423	rare	SILENT WRONG (safe direction): a REFERENCE as a dup-open's source -- `open($d, ">&", [1])` / `open($d, ">&", \"x")` -- succeeds in PCL (the 
+5542	rare	SILENT WRONG: the `qr` overload key is never dispatched -- `$str =~ $obj` (and an interpolated `/$obj/`) matches against the object's STRING
+5543	rare	SILENT WRONG: a capture variable read after a RECURSIVE call that matched through the SAME pattern op -- perl reads the inner call's match (
+5580	rare	SILENT WRONG: `"@::name"` (the main-package array written with the empty package) is not interpolated in a string -- `our @x = (1,2); print 
+5620	rare	SILENT WRONG (rare): `sort LIST` whose FIRST element is a CODE reference takes it as the COMPARATOR -- p-sort (and %p-sort-classic's :defaul
+5640	rare	SILENT WRONG (rare): an interpolated name followed by a dangling `::` reads the variable WITHOUT the colons -- `my $x = 5; print "$x::.|"` p
+5641	rare	SILENT WRONG (rare): a capture variable passed in a LIST is read when its element is evaluated, not when the list is used -- `print(($s =~ /
+5644	rare	SILENT WRONG (rare): a `use charnames ':alias' => { ... }` whose pairs are not two literals (a computed name, a file name `:alias => "file"`
+5660	rare	SILENT WRONG: `Carp::croak` called from an ANONYMOUS sub that a module installed by glob (`*{"Pkg::$n"} = sub { ... }`) reports the MODULE's
+5663	rare	SILENT WRONG: two rare vivification shapes of a MODIFYING dereference's block -- `pop @{ $h{c} ? $h{a} : $h{b} }` with the FALSE branch take
+5700	rare	SILENT WRONG (rare): `&$code->(ARGS)` binds the arrow FIRST -- PCL calls `&{ $code->(ARGS) }` with the current @_, perl calls `(&$code)->(AR
+5704	rare	SILENT WRONG (rare): a comma tail whose context perl KNOWS at compile time -- `my $x = do { a(), b() }`, a grep / sort block, a do-FILE / ev
+5705	rare	SILENT WRONG (rare, pre-existing): `map` in SCALAR context undercounts when the block's value is a ternary whose branch is a comma of list-r
+5707	rare	SILENT WRONG (rare): `(A, B) x N` in LIST context -- the elements of a multi-element paren list on the left of `x` run in SCALAR context (`(
+5720	rare	SILENT WRONG (rare): two references to a `my sub` taken in two executions of its scope share ONE captured variable -- `sub mk { my $n; my su
+5721	rare	SILENT WRONG (rare): a sub's `my $x` written by a BEGIN block keeps the BEGIN value on EVERY call -- perl clears it at the first call's scop
+5722	rare	SILENT WRONG (rare): a `state` variable of a signature sub that v1 still lowers (a DEFAULT, a placeholder, or a body that observes @_ -- a N
+5723	rare	SILENT WRONG + DROP (rare): the two `my VAR, TAIL` shapes #5505's split leaves -- (1) as a sub's LAST statement its list value is VAR alone 
+5741	rare	SILENT WRONG (rare): a foreach over a short-circuit expression whose RIGHT operand is returned does not alias it -- `for ($c || $d) { $_ = 9
+5750	rare	SILENT WRONG (rare): at FILE level an eval BLOCK does not pass its context to what reads it at run time -- `my @r = eval { wantarray }` is v
+5754	rare	SILENT WRONG (rare, perl dies): `close {$fh}`, `eof {$fh}`, `tell {$fh}`, `binmode {$fh}`, `read {$fh}, ...` (17 builtins) use $fh as the ha
+5755	rare	SILENT WRONG (rare, perl dies): `&CORE::NAME(...)` runs where perl dies -- for the builtins perl will not call through `&` (chdir eof lstat 
+5756	rare	SILENT WRONG (rare): an IMPORTED sub (`use subs`) does not override the weak keywords __FILE__ __LINE__ __PACKAGE__ bless readline select (P
+5758	rare	SILENT WRONG (rare): `close` with no argument does not close the currently SELECTED handle (perl: STDOUT, so later prints vanish) and `tell`
+5759	rare	SILENT WRONG (rare, representation): fileno of a file a program opens is two higher than perl's (perl 4 5, PCL 6 7 for the first two opens):
+5760	rare	SILENT WRONG: utime answers the number of NAMES, not the number of files it changed -- `utime undef, undef, "/missing"` is 1 (perl 0), so `u
+5762	rare	SILENT WRONG / LOUD (rare): seven overload keys are NEVER dispatched by the runtime -- `${}` (`${$o}` dies "Not a SCALAR reference"), `<>` (
+5763	rare	SILENT WRONG / LOUD (rare): a `local` in an EXPRESSION position answers the wrong value or is refused -- as a sub's valued tail `local %h = 
+5764	rare	SILENT WRONG (rare): a hash SLICE inside a `local (...)` LIST takes one value and localizes one key -- `local ($g, @h{qw(k j)}) = ("L1", "L2
+5765	rare	SILENT WRONG (rare): two restore extents of `local` on array elements differ from perl -- after `{ local $a[5] = "x"; f(@a) }` on a 3-elemen
+5766	rare	SILENT WRONG (rare): `local $0;` reads undef inside the scope; perl reads "" (defined): setting the process name stringifies the localized v
+5770	rare	SILENT WRONG (rare): `ref(\$t)` of a TIED scalar FETCHes (perl never does) and answers SCALAR where perl answers from the tied SV's cached v
+5773	rare	SILENT WRONG (rare): an IO::File METHOD call on a tied scalar holding the handle (`$t->getline`, `$t->opened`) FETCHes ONCE; perl FETCHes tw
+5776	rare	SILENT WRONG (rare): POSIX::fmin / fmax of two zeros of OPPOSITE sign answer the SECOND argument; perl answers the FIRST -- fmin(-0.0, 0) is
+5777	rare	SILENT WRONG (rare): a qr// whose pattern holds a character above 0x7F under `use utf8` stringifies without the u flag -- qr/\bÃ©/ prints "(
+5791	rare	SILENT WRONG (rare): `$x x $n` stringifies the LEFT operand before numifying the count -- perl takes the count first (pp_repeat), so two sid
+5793	rare	SILENT WRONG (rare): `*{$ref}` with a NON-glob reference (an array / hash / code / scalar ref, a blessed object without a `*{}` overload) re
+5794	rare	SILENT WRONG (rare, pre-existing): `-$o` on an object whose class has `fallback => 1` and a `""` handler but neither `neg` nor `-` answers 0
+5798	rare	SILENT WRONG (rare): `wantarray` inside an eval BLOCK inside a sub answers the SUB`s context -- perl answers the eval block`s own context (`
+5800	rare	SILENT WRONG (rare): `local $a[0]` inside a block of a sub that has itself `local @a = (LIST)` restores NOTHING -- after the inner block the
+5810	rare	SILENT WRONG (rare): a failing rmdir answers "" where perl answers 0 (`print "[", rmdir("/nope"), "]"` prints [] , perl [0])
+5811	rare	SILENT WRONG (rare): `chomp %h` / `chomp(%h)` chomps nothing -- perl chomps every VALUE of the hash and answers the count removed (`chomp %h
+5812	rare	SILENT WRONG (rare): `chmod @list` where the MODE is the list's first element takes the whole ARRAY as the mode (`@l = (0600, $f); chmod @l`
+5813	rare	SILENT WRONG (rare, perl dies): a dirhandle builtin (closedir readdir rewinddir telldir) given a STRING that spells a stringified glob plus 
+5840	rare	SILENT WRONG (rare): a glob VALUE of a standard handle saved in a scalar does not restore it -- `my $old = *STDOUT; *STDOUT = $fh; ...; *STD
+5841	rare	SILENT WRONG (rare): `select` while STDOUT holds a glob alias answers "main::STDOUT" where perl answers a GLOB ref to the aliasing glob -- `
+5843	rare	SILENT WRONG (rare): print to a CLOSED in-memory handle succeeds and appends -- `open my $g, ">", \my $b; close $g; print $g "y"` returns 1 
+5844	rare	SILENT WRONG (rare): a COPY of a ref-to-ref taken out of an array element derefs wrongly -- `my @a = (\\$x); my $r = $a[0]; print $$$r` prin
+5960	rare	SILENT WRONG, only with `PCL_OPT=-sig-classic` (so also `PCL_OPT=none`): a constant declared by `use constant` INSIDE a signature sub reads 
+6200	rare	SILENT WRONG (seen through B; 13 YAML-PP board rows): perl's `+` `-` `*` turn an INTEGRAL float operand into an integer and return an IV (`$
+6241	rare	SILENT WRONG (rare): a compound assignment to an ARRAY ELEMENT or through substr / vec / pos reads its target BEFORE the right side runs -- 
+6300	rare	SILENT WRONG (rare): a must-win shim (Sub::Util, List::Util, Scalar::Util ...) is found BEFORE @INC, so an @INC CODE hook placed first to HI
+6307	rare	SILENT WRONG (rare): `weaken($h->{k} = $v)` -- weaken of an ASSIGNMENT -- marks nothing when $v holds a reference to a CONSTANT (`\ 'yay'`):
+6309	rare	SILENT WRONG (rare): a `(&)`-prototype call followed by `?:` -- `f(blk { 0 } ? "yes" : "no", "name")` -- keeps only the block call's value: 
+6420	rare	SILENT WRONG (rare): `Sub::Util::set_subname(NAME, $code)` with an UNQUALIFIED name qualifies it with `main::` -- perl qualifies it with the
+6421	rare	SILENT WRONG (rare): `Sub::Util::subname($code)` of a sub whose package was removed by `Symbol::delete_package` still answers the old packag
+6500	rare	An ALL-CAPS word given arguments in print's HANDLE slot is read as a filehandle and prints nothing, also when the compiler KNOWS the sub: `s
+6502	rare	A call BETWEEN a BEGIN-time `()` glob alias and a later named `sub` of the same name: perl INLINED the constant at that call (6 x), PCL call
+6580	rare	An eval TEXT that holds `package A 1.25;` directly followed by a BLOCK-form `package B 2.5 { ... }` loses A`s $VERSION (A->VERSION is undef;
+6584	rare	SILENT: under `local $.`, `return $.;` (or `$.` as the sub`s last statement) answers the OUTER handle`s count -- the value is read after the
+6585	rare	The insensitive-call guard (#6560) is not asked by THREE code-slot writers outside cl/pcl-runtime.lisp: cl/pcl-test.lisp (two `(setf (fdefin
+6595	rare	SILENT WRONG (introduced by s552c member 6, #6695): under `no strict subs` a bareword STRING whose name the unit installs as a sub at RUN ti
+6625	rare	`use base CONSTANT` / `use parent CONSTANT` -- a `use constant` name as the argument -- puts the constant's NAME in @ISA (perl: its value); 
+6632	rare	Test::More's like / unlike given the pattern as a STRING ('/RE/', Test::Builder's maybe_regex) hand RE to CL-PPCRE UNTRANSLATED: a POSIX cla
+6637	rare	SILENT: reading the SCALAR slot of a glob through a glob value -- `${*$g}`, `${*{$g}}`, `${*main::x}`, `${*{"main::x"}}` -- when it holds a 
+6639	rare	SILENT: inside a REGEX literal, an interpolated `@{[ ... ]}` block evaluates a comma list given to a function in SCALAR context -- `qr{@{[ j
+6640	rare	SILENT: an element store through a REFERENCE -- `$r->[$i++] = f($i)`, `$t->{$n++} = f($n)` -- evaluates the SUBSCRIPT before the right side 
+6663	rare	SILENT WRONG: `${main::x}` beside a renamed same-named lexical, and `$main::x` after `our $x; my $x` in one scope, read the LEXICAL
+6664	rare	SILENT WRONG: `\(@$ar)` (a reference to each element of a dereferenced array) gives ONE reference to the array
+6665	rare	SILENT WRONG: `my @x = ($x[0], ...)` in an inner block reads the NEW (empty) `@x`, not the outer one
+6699	rare	SILENT WRONG (first run only; #6690's family): a VARIABLE that a module imports from a module that is still mid-compile (a circular `use`: C
+6840	rare	SILENT WRONG (rare): `Foo->isa('Foo')` on a package that does not exist answers 1 (perl ''); and the rest of perl's START-UP sub table vs PC
+6843	rare	SILENT WRONG (rare): a runtime function reached OTHER than through a code ref still gets raw arrays (`&Test::More::ok;`, a glob alias `*myok
+6845	rare	SILENT WRONG (rare): a renamed anonymous sub (Sub::Util::set_subname) that reaches next::method only through a NAMED helper's `goto &next::m
+6847	rare	SILENT WRONG (rare, perl >= 5.39.1 only): `Anything->can('import')` is true in perl 5.40 (UNIVERSAL::import / unimport exist), false in PCL 
+6922	rare	SILENT WRONG (rare): a STRING of digits past the UV range numifies to an exact BIGNUM where perl gives an NV -- `"99999999999999999999" * 1`
+6923	rare	SILENT WRONG (rare): an IN-PLACE write through a glob's scalar slot is lost -- `substr(${*$fh}, 0, 2, '')`, `substr(${*$fh},0,1) = 'X'`, `${
+6975	rare	SILENT WRONG: the `+` prototype character does not pass a reference -- `sub f (+%) {...} f(%h)` / `f(@a)` flatten the aggregate (perl passes
+6976	rare	SILENT WRONG: `untie $x` leaves the TIED value in $x once `\$x` was passed to a sub, reftype or refaddr -- perl gives back the value from be
+6978	rare	SILENT WRONG: a qr// object (or its text) interpolated INSIDE a bracketed class -- `my $V = qr/abc/; /[$V]/` -- matches the wrong characters
+7002	rare	SILENT WRONG (rare): Scalar::Util::reftype of an object blessed into a class NAMED like a basic type -- `reftype(bless {}, "CODE")` -- answe
+7003	rare	SILENT WRONG (rare): a class name in a STRING with a leading old-style separator -- `$o->isa("'Foo")` -- is not read as main's Foo (perl: th
+7012	rare	SILENT WRONG: inside a BEGIN block, a second `*{$M.NAME} = sub ...` reads the bareword NAME as a CALL of the sub the first one made (perl: i
+7030	rare	SILENT WRONG: the statement modifier `... for { %h }` / `for { %h }, { ... }` takes the FIRST braces as a block, so the loop runs over the h
+7092	rare	SILENT WRONG (rare): the prototype characters `_`, `*` and `+` do not give their argument SCALAR context -- `sub u (_) {...} u(@a)` passes t
+7094	rare	SILENT WRONG (rare): a glob given to a `(*)` prototype arrives as the glob, not as a reference to it -- `sub g (*) { ref $_[0] } g(*FH)` is 
+7095	rare	SILENT WRONG (rare): a `substr` or `vec` lvalue as the operand of chop, undef, open / opendir / sysopen or `open(..., \substr(...))` is not 
+7097	rare	SILENT WRONG (rare): `chomp(TARGET = VALUE)` chomps nothing when TARGET is a slice, a substr or a parenthesised assignment -- `chomp(@h{qw(a
+7098	rare	SILENT WRONG (rare): `chop $u` and `$u =~ tr/a/b/` on an UNDEFINED variable leave "" in it; perl leaves it undefined
+7100	rare	SILENT WRONG (rare): a ternary whose arms are ELEMENTS, as the argument a BUILTIN writes (read, sysread, tie, open, opendir, pipe, sysopen),
+7102	rare	SILENT WRONG (rare): hash operations that do not know %INC's marker (and one %ENV's): `$INC{a}++` stores nothing, `f(@INC{qw(a b)})` passes 
+7103	rare	SILENT WRONG (rare): a hash assignment THROUGH A REFERENCE in scalar context counts pairs, not items -- `my $n = (%$r = (a => 1, b => 2))` i
+7104	rare	SILENT WRONG (rare): a HASH among the subscripts of an array slice is not flattened -- `@f[1, %n]` with an empty %n adds element 0, `@f[%n]`
+7106	rare	SILENT WRONG (rare): a symbol-table element inside a STRING is empty -- `"$Foo::{a}"` is "" (perl *Foo::a); outside the string it is right
+7109	rare	SILENT WRONG (rare): `my $v .= EXPR;` inside a BEGIN, INIT or END block leaves $v undefined
+7110	rare	SILENT WRONG (rare): `prototype` with no argument answers undef -- perl takes `$_` (`$_ = "CORE::push"; print prototype`)
+7170	rare	SILENT WRONG (rare): `exists ${E}{k}`, `delete ${E}{k}` and `$#{E}` of an UNDEFINED element E do not vivify it as perl does; `${E} = 7` / `.
+7171	rare	SILENT WRONG (rare): where signatures come from an import PCL cannot read (`use Mojo::Base -base, -signatures`), a sub head WITHOUT names --
+7172	rare	SILENT WRONG (rare): `chomp $_[0]` where $_[0] is a MISSING element creates the element with an empty string
