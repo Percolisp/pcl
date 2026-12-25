@@ -9296,7 +9296,10 @@ Example: `$o->m = f()` runs f, then dies; m does not run.
   is `IO::WrapTie::Master->PRELOAD('x')`.  An all-caps WORD1 that is no sub
   also takes a QUALIFIED WORD2 nothing is known of (`PRELOAD My::Base 1`, the
   class loaded by a computed name, #8056) when its last part starts with a
-  capital and no paren follows; perl asks only that WORD2 is no sub.
+  capital and no paren follows; perl asks only that WORD2 is no sub.  PCL
+  asks more because it can miss both a handle opened out of its sight and a
+  sub defined out of its sight: `print EXT Helper "x"` prints to EXT, and
+  perl, which sees both, reads it so.
 * **The indirect-object slot.**  After `print` / `printf` / `say` / `sort`, a
   simple scalar is the filehandle (the comparator, for `sort`: §5.4) only
   when what follows it STARTS A TERM; an infix operator, a comma, `->`, a
