@@ -11,6 +11,10 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s555u (2026-12-25, Opus agent) -- the measurement of design #7671: perl's own Test::More under PCL; no code
+
+- **perl's own Test::More runs CORRECTLY under PCL as it is (ten rows byte for byte, 9 of the 10 open `tap-layer` tasks gone) but starts in 0.41 s warm against the layer's 0.06 s, and an `is` costs 1.4 ms against 1.5 us (a string eval per row, #2191): by the brief's start-time bar the verdict is shape B; the owner decides** -> tap-assertion-audit.md "The measurement of s555u".
+
 ## s555m (2026-12-25, Opus agent) -- `$$$r` in strings and four loud compiler causes of CPAN-D2 (#7570 #7425 #7426 #7428 #7431; with #5844 #381 #1479 #7410); generation v2-22900
 
 - **A run of casts in interpolating text is a dereference** (#7570 #5844): `$$` before a name, `$`, `{` or `::` is no pid, in strings, here-docs and patterns as in code; ONE reader, `InterpScan::_deref_event` -> ir-spec 3.2b, interp-scan.md 9.  Rest: #7650 (rare).

@@ -420,3 +420,83 @@ joined their arguments as strings, so `note(undef)` was an empty comment where
 Test::Builder writes `# undef`.  Each undefined argument is the word `undef`
 now, an empty list writes no line, and both answer 0; `explain(undef)` answers
 undef, so `note explain $x` prints the word too.
+
+## The measurement of s555u (2026-12-25): perl's own Test::More under PCL (design #7671)
+
+**The route.**  A copy of the tree (`git archive a424a2f23`) without the two must-win shims `lib/Test/More.pm` and
+`lib/Test/Builder/Module.pm`, run on a saved core whose `*p-pcl-provided-modules*` is empty.  No file of `cl/`, `Pl/` or
+`lib/` was edited; perl's 45 installed Test:: / Test2:: files load, the same number as under perl.  "Layer" is today's
+PCL on a core built the same way.  Each side had a private cache.
+
+**The ten rows** (`ok is isnt like is_deeply cmp_ok can_ok isa_ok subtest`, one failing `is`, `done_testing`): STDOUT,
+STDERR and exit status equal perl byte for byte, on the first run and on both warm runs.  The layer differs on two
+STDERR lines (the indent of got / expected).  Nothing had to be fixed for the modules to load.
+
+Warm, minimum of 5, seconds; load average 2.6 to 6.3, one bounded leg on the box, no exclusive leg:
+
+| | perl | layer | real modules |
+|---|---|---|---|
+| start: one `ok`, wall | 0.02 | 0.04 | 0.27 |
+| the ten rows, wall | 0.03 | 0.06 | 0.41 |
+| the ten rows, peak RSS (MB) | 13 | 49 | 110 |
+| 10,000 `ok(1)`, the loop alone | 0.184 | 0.018 | 0.509 |
+| 10,000 `is($i, $i)`, the loop alone | 0.314 | 0.015 | 14.1 |
+| 200 `is` on 200 lines, the rows alone | 0.007 | 0.0003 | 0.31 |
+| 200 `ok` on 200 lines, the rows alone | 0.003 | 0.0003 | 0.007 |
+
+First runs, ONE run each: the ten rows with an empty cache 1.3 s (layer), 89 s (real modules, once per cache); then,
+with the modules cached, a new file of 200 `is` lines 0.7 s (layer), 3.9 s (real modules).
+
+**Why `is` costs 28 times an `ok`.**  `Test::Builder::is_eq` calls `cmp_ok`, which evaluates a STRING for every row; the
+string holds the caller's line, so each source line is a new text.  A repeated string eval costs about 1 ms in PCL
+whatever the text (perl: 0.002 to 0.004 ms), with or without the `BEGIN` and `#line` that `cmp_ok` writes: that is
+#2191, and it is most of the 1.4 ms.  A text seen for the first time costs about 14 ms.
+
+**Who asks Test::Builder for more** than `new` / `ok` / `diag` / `level`.  Static: each test file and the modules it
+names, followed through the distribution, the samples' dependencies and perl's @INC; written, not proven reached.
+
+| corpus | test files | ask the builder anything | ask for more | ask for a method the layer lacks |
+|---|---|---|---|---|
+| CPAN board | 967 | 170 | 134 | 0 |
+| CPAN-R, -R2, -R3 | 1,247 | 118 | 118 | 1 |
+| CPAN-D, -D2 | 746 | 134 | 102 | 2 |
+| CPAN-X, -X2 | 502 | 124 | 113 | 5 |
+| PWC-A, -IN, -FED, Rosetta | 1,662 | 6 | 0 | 0 |
+| all | 5,124 | 552 | 467 | 8 |
+
+Most asked: `plan` 340, `skip_all` 330, `exported_to` 233, `current_test` 156, `note` 104, `skip` 59, `has_plan` 50,
+`maybe_regex` 48, `summary` 36, `failure_output` 30, `done_testing` 28.  Asked and absent: `todo_start` / `todo_end` 5
+(Test::CheckDeps), `no_ending` + `use_numbers` 1 (Test::Fork), `reset` 1 (Apache::Test), `carp` + `croak` 1
+(Test::JSON::More).
+
+**Emitted names.**  No emission names a TAP function through `pcl:` or `pcl::`, in 324 transpiled files (perl-tests/ 111, lib/, everyday/, this batch's programs).  129 files name them unqualified.  18 files, all of perl-tests/, also hold `main::pl-is` and the like (117 uses): the compiler writes the package after an in-place `package` switch, and a few sources write `main::ok` themselves.  Another package appears only where the source names it or owns the sub (`&Test::More::ok`, an imported `Mine::ok`).  So a move to real packages has no spelling to re-emit; it needs t/test.pl's names to be main's own symbols.
+
+**The open `tap-layer` tasks**, each one's own reproducer, STDOUT, STDERR and status against perl:
+
+| task | layer | real modules |
+|---|---|---|
+| #7562 `cmp_ok` and an overloaded `==` (both forms) | wrong | same (an address in a diagnostic differs, as it must) |
+| #7563 Test::Builder beside Test2::V0 | wrong | same |
+| #7560 the import list | wrong | same |
+| #7561 `local *diag` | wrong | same |
+| #6843 `&Test::More::ok;`, a glob alias (its item 1) | wrong | same |
+| #7602 `use_ok` with an array reference | wrong | same |
+| #7408 `eq_hash` | wrong | same |
+| #6632 a POSIX class in a string pattern | wrong | same |
+| #4886 the 18 absent methods (`can` for all, 9 of them called) | wrong | same |
+| #6260 Test::Builder::Tester | wrong | same |
+| #6260 Test::Tester | wrong | STILL WRONG in one row, `checking depth` |
+
+Test::Tester counts `caller` frames, and PCL has none for an `eval` block or for the anonymous sub inside it
+(ns-caller-fidelity; the same on both sides).  Its first run also printed a warning perl does not (`You should load
+Test::Tester before Test::Builder`); the second did not.  Items 2 to 4 of #6843 are not about Test::More and stay.
+Of the closed tasks #7441 #7011 #7445 #6627 #4563 equal perl on both sides; #6696's `%INC` list is perl's only with the
+real modules.
+
+**Verdict: B, on the start-time bar.**  Perl's own modules are correct today (the ten rows byte for byte; 9 of the 10
+open tasks gone, the tenth but for one row), but the warm start is 0.41 s against 0.06 s, about seven times and not
+about twice, and an `is` costs 1.4 ms against 1.5 us.  So by the bar of the brief the layer stays, behind a package
+boundary (shape B).  What A would cost: 0.05 ms per `ok` and 1.4 ms per `is` / `isnt` / `cmp_ok` in a loop, about 14 ms
+for each such line on the first run of a changed file, 89 s once per cache, 60 MB more memory.  Two of these are not
+Test::More's own: the cost of `is` is #2191's and would fall with it, the 89 s would go if an install compiled the
+modules.  The 0.23 s of loading 45 files stays, and it alone misses the bar.

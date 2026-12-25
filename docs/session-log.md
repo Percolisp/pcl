@@ -2,6 +2,16 @@
 
 Append new entries at the top. One section per session.
 
+## Session s555u (Opus 5.6 agent, 2026-12-25) -- the measurement of design #7671: perl's own Test::More runs under PCL as it is and is about seven times too slow to start; no code change
+
+**What was run.**  A copy of the tree without the two Test:: shims, on a core with an empty list of provided modules; perl's 45 files load.  The ten-row program equals perl in both streams and the status, on the first run too.  Warm start 0.41 s against 0.06 s for the layer; 10,000 `ok` 0.51 s against 0.018 s; 10,000 `is` 14.1 s against 0.015 s; 110 MB against 49 MB; the first run with an empty cache 89 s.
+
+**Why.**  0.23 s is the load of the files.  The price of `is` is the string eval in `cmp_ok`: about 1 ms for any repeated eval (#2191).
+
+**The rest.**  All ten open `tap-layer` tasks are wrong on the layer; nine equal perl on the real modules, Test::Tester (#6260) keeps one wrong row (`caller` has no `eval` frame, listed).  8 of 5,124 test files name a builder method the layer lacks.  Verdict B by the bar; nothing started, no task filed.
+
+**A mistake of the batch.**  A scan and four transpile jobs ran beside the exclusive leg s553q-ctlb from 09:04:12 to 09:06:51; reported at once, and every later run waited for the box through a gate script.
+
 ## Session s555m (Opus 5.6 agent, 2026-12-25) -- `"$$$r"` read as the process id, and four loud compiler causes of CPAN-D2: #7570 #7425 #7426 #7428 #7431 (generation v2-22900)
 
 * **#7570 (silent)**: the string scanner knew one cast; the run of casts has one reader now, used by the scalar, the array-index and the array scan.  #5844 was the same bug.
