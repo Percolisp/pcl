@@ -112,6 +112,8 @@
 #
 # s555h (2026-12-25; one-file, confined, warmed): 1 row LEFT by edit -- #7011 (a package has only the TAP functions it was
 # given: CPAN-Changes-Dependencies-Details bangs.t); re-keyed: its basic.t to #7564, List-DoubleLinked (#6696) to #7562.
+# s555r (2026-12-25; one-file, confined, cold then warm, on MAIN-READY-173 + s555r, v2-22800): 1 row LEFT by edit -- #7564
+# (`return` leaves a phase block: CPAN-Changes-Dependencies-Details/t/basic.t); no row is keyed on #7564 now.
 #
 # area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause
 cpand/Algorithm-CheckDigits/t/plugina.t	DIFF	1	LOUD	#6628 -- the plug-in package imported the sub CheckDigits, and Algorithm::CheckDigits->plug_in compiles as that sub's call
@@ -127,7 +129,6 @@ cpand/CP932IBM-R2/t/1007_ioput.t	DIFF	2	LOUD	#495 -- a bareword filehandle hande
 cpand/CP932IBM-R2/t/1008_ioputf.t	DIFF	2	LOUD	#495 -- a bareword filehandle handed to a sub the module's import installs under a computed name: an unbound symbol, a Lisp backtrace
 cpand/CP932IBM-R2/t/1022_mb1.t	DIFF	1	DROPPED	NS:ns-form-above-64k -- one generated top-level form of the test passes 64k characters
 cpand/CP932IBM-R2/t/1023_mb2.t	DIFF	1	DROPPED	NS:ns-form-above-64k -- one generated top-level form of the test passes 64k characters
-cpand/CPAN-Changes-Dependencies-Details/t/basic.t	DIFF	1	LOUD	#7564 -- `return` inside a BEGIN block has no frame to leave: a Lisp error ends the file (past #7011, s555h)
 cpand/CPAN-Maker/t/00-cpan-maker.t	DIFF	1	LOUD	#6626 -- Readonly gets its prototype from a string eval at load, so Readonly our $X => 1 passes the value and dies
 cpand/CPAN-Maker/t/01-filter.t	DIFF	2	LOUD	#6636 -- IO::WrapTie calls PRELOAD in the indirect-object form on a qualified class name; PCL calls the class name, so IO::Scalar cannot load
 cpand/Cache-Scalar-WithExpiry/t/01_basic.t	DIFF	8	LOUD	NS:ns-builtin-override -- Test::Time installs CORE::GLOBAL::time / sleep at run time (#2053)

@@ -11,11 +11,12 @@
 # s555l (2026-12-25), one-file runs, confined, on MAIN-READY-167: Syccess equals perl (File::Spec::Unix, #7424), 8 rows LEFT by edit; IO-Socket-Timeout io_unix.t (#7427, then #7434) and timeout_setsockopt.t (#7434, the names s554f added) equal perl, 2 rows LEFT.
 # s555h (2026-12-25), one-file runs, confined, cold then warm, on MAIN-READY-171: 6 rows LEFT by edit -- #7011 (CPAN-Changes-Group-Dependencies-Stats basic.t complex.t) and
 # #6696 (Data-Pack 2, Lingua-Abbreviate-Hierarchy 2); attach.t re-keyed #7011 -> #7564.
+# s555r (2026-12-25; one-file, confined, cold then warm, on MAIN-READY-173 + s555r, v2-22800): 1 row LEFT by edit -- #7564
+# (`return` leaves a phase block: CPAN-Changes-Group-Dependencies-Stats/t/attach.t); no row is keyed on #7564 now.
 # area/Name/t/file	verdict	first-diff-line	class	cause (docs/failure-cause-classes.md "The grammar")
 cpandb/Archive-Any-Lite/t/40_symlinks.t	DIFF	4	LOUD	NS:ns-begin-installed-parse -- [listed; loud] constants imported through a tag that BEGIN code builds are read as calls (the detector announces it); an unbound Lisp variable, untidy
 cpandb/Beam-Emitter/t/leak.t	DIFF	1	NOTICE	NS:ns-xs -- [listed; silent] Test::LeakTrace is XS, so the file skips itself where perl runs it
 cpandb/Beam-Emitter/t/listeners.t	DIFF	1	LOUD	#5101 -- [open-key; loud] an import reached by `use` sees file `-` in `caller`, so Test::Lib does not find t/lib
-cpandb/CPAN-Changes-Group-Dependencies-Stats/t/attach.t	DIFF	1	LOUD	#7564 -- [open-key; loud] `return` inside a BEGIN block has no frame to leave: a Lisp error ends the file (past #7011, s555h)
 cpandb/Cn-Util/t/00-load.t	DIFF	18	LOUD	#7528 -- [new; loud] `local *{...} if COND` with a false condition undoes the import made inside the scope (second cause; #7440 fixed s555f)
 cpandb/Cn-Util/t/dir.t	DIFF	29	SILENT	NS:ns-begin-installed-parse -- [listed; silent] autodie comes in through another module's import, so opendir was parsed as the built-in and the probe of a locked directory lives (second cause; #7440 fixed s555f)
 cpandb/Cn-Util/t/execute.t	DIFF	1	LOUD	NS:ns-posix -- [listed; loud] POSIX::close is one of the absent descriptor calls (second cause; #7440 fixed s555f)
