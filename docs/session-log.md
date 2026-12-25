@@ -2,6 +2,12 @@
 
 Append new entries at the top. One section per session.
 
+## Session s555ac (Opus 5.6 agent, 2026-12-25) -- a reference assigned through a glob alias (#7993); foreach over an element of a call (#8200); generation v2-24450
+
+**Member 1.** A PCL glob is a name whose slots are four symbols, and `*A = *y` copied the containers: a write into a slot reached both names, a slot REPLACED by a reference reached one.  Now the names of an aliased glob are recorded as one body, and the glob-assignment stores put a replaced slot under each.  The bookkeeping is in the places where perl changes a GP: the copy, `undef *A`, `local *A` and its restore, a stash delete, the hand-over of a glob value.  Of the 112 probe lines (`scratch/s555ac/g1.pl`, `g2.pl`) three still differ from perl: `local $A` on an alias and a `sub` defined at run time under an alias (filed), and the kind of a stash value (as before).  A handle opened through an alias (`sub openit { local *F = shift; open(F, ...) }`) came with it.
+
+**Member 2.** The brief named the compiler's `_foreach_alias_rewrite`.  The measurement showed the runtime's rewrite of element forms already serving the mixed foreach list, `map` and `grep`, with a guard that refused a container that is an expression, so the guard was widened there and the compiler is unchanged.  The same guard counted the form's items and so refused every element read under `use strict`, which carries a marker: `map { s/^ // } $r->{k}` lost its write in strict code, a wider bug than the task's.  The first version lost a strict-refs death (the box accessors ignored the marker); they check it now.
+
 ## Session s555z (Opus 5.6 agent, 2026-12-25) -- THE ROUND: sweep, companion, board, closed sets and CPAN-D of MAIN-READY-173 (`0862bb6c9`, code `98c53e8ae`, v2-22500), the nine other samples of MAIN-READY-179 (`95230470d`, code `15e635fc4`, v2-23200)
 
 **The sweep** (`~/pcl-agent-scratch/s555/round10/legs/sweep.log`): GATE clean, `TOTAL passing` **18,845**, 0 new / 0 fixed, drops 5 = census.  The two below the

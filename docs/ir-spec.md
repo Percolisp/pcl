@@ -2517,15 +2517,20 @@ the status quo, never a wrong value.
 `@_` element `$_[i]`) is ALIASED, never copied, and taken by the same box
 accessor the vivifying slice readers call (`p-aref-box` / `p-gethash-box` /
 `p-aref-deref-box` / `p-gethash-deref-box`): the runtime's one rewrite
-(`%p-aliasing-slice-form`) turns an element form -- its container a variable
-or an element chain, never a value form: a LIST SLICE `(lstat $p)[2,4]` uses
+(`%p-aliasing-slice-form`) turns an element form -- its container a variable,
+an element chain or, under a deref head, any expression that answers the
+reference (`$o->m->{k}`, `shift->[0]`, `${ f() }{k}`; it runs once, #8200),
+with or without the strict-refs marker; a LIST SLICE `(lstat $p)[2,4]` uses
 the same head and stays a list -- into `(vector BOX-ACCESSOR)`,
 and `\(E1, E2)` references each term in lvalue context exactly as `\E` does.
 Example: `sub f { for ($_[0], "lit") { $_ .= "+" } } my $v = "x";
 eval { f($v) }; print $v` prints `x+` (then the literal's write dies).  An
 `@_` element in a foreach list is a WRITE of the caller's argument exactly
 when the body writes the loop variable (the callee's writes-through-`@_`
-fact, #189).
+fact, #189).  The `-deref-box` accessors check what the read checks: a string
+at a strict site dies, and so does, at any strictness, an undef that is a VALUE
+and no place to vivify into (`for (none()->{k}) {}`: `Can't use an undefined
+value as a HASH reference`).
 
 **The same rewrite gives the three other one-value shapes their CELL in an
 aliasing consumer (normative, s536i).**  In a foreach list (sole element,
@@ -6234,6 +6239,20 @@ same one `local` asks BEFORE it clears, so the two can never disagree:
 
     sub f { local *_ = \my $x;  scalar(@_) }   f(1,2)   # 2 — @_ untouched
     { local *Pkg::m = sub { 42 };  Pkg::m() }            # $Pkg::m, @Pkg::m intact
+
+**A glob alias shares the glob's BODY** (normative, s555ac, #7993).  After
+`*A = *y` the two names are ONE glob: a slot REPLACED through either
+(`*A = \$v`, `= \@v`, `= \%v`, `= \&f`) and a handle opened through either is
+the other's too, whatever its slot held before and also when it held nothing.
+A name leaves the body when a whole glob is assigned to it, at `undef *A`, at a
+stash delete of the name and for the time of a whole-glob `local *A`; the
+restore puts it back with the slots the other names hold THEN.  `local *A =
+\$v` localizes that slot of the body, for every name of it.  One slot assigned
+(`*{"P::f"} = \&f`, an import) aliases nothing.  In PCL the names of a body are
+listed in `*p-glob-bodies*` and every glob-assignment store puts the replaced
+slot under each (`%p-glob-share`); the table is empty while nothing is aliased.
+
+    { local *SYM = *{"P::name"}; *SYM = \$val }   # $P::name is $val afterwards
 
 **The RHS is read ONE way, whatever spells it** (normative, s536a, #135;
 `%p-glob-rhs-inner`): a variable holding `\$s` names the referent `$s`, as the

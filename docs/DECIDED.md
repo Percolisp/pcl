@@ -11,6 +11,13 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s555ac (2026-12-25, Opus agent) -- a glob alias shares its body (#7993), an element of a call is aliased (#8200); generation v2-24450
+
+- **`*A = *B` makes A and B names of ONE glob body**: a slot replaced or a handle opened through either is the other's (Text::Template's `local *SYM = *{"P::n"}; *SYM = \$v`) -> `*p-glob-bodies*`, `%p-glob-share`, ir-spec 7.2.  NOT TAKEN: a compiler reading of the two statements (it cannot see a computed name, a `*A` passed to a sub, or an alias made elsewhere).
+- **A slot neither glob has becomes one shared EMPTY slot at the alias** (registered as absent, #1117), so `@A = (1, 2)` after `*A = *b` is `@b`'s; #602's "creates no variable" holds for what a program can ask.
+- **An element read is an alias in foreach / map / grep whatever answers its container** (#8200): ONE predicate, the runtime's `%p-element-read-form-p`, not Pl::Parser::_foreach_alias_rewrite, which sees only the foreach spellings; the strict-refs marker no longer hides an element -> ir-spec 3.2d.
+- **`p-gethash-deref-box` / `p-aref-deref-box` check strict refs and an undef VALUE container** as the reads do; #2403 keeps the store paths.
+
 ## s555z (2026-12-25, Opus 5.6 agent) -- THE ROUND: sweep / companion / board / closed sets / CPAN-D of MAIN-READY-173, nine samples of MAIN-READY-179; no code
 
 - **A row that dies on an assignment through an `:lvalue` sub call is rule 12 at work, no regression** (#6979, since -171): keyed `NS:ns-lvalue-subs` / #930; it cost four rows no longer produced (op/aassign.t 2, op/tiearray.t 2).
