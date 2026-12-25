@@ -45,7 +45,7 @@ sub run_cl {
     return $out;
 }
 
-plan tests => 10;
+plan tests => 11;
 
 # 1. Basic named capture
 is run_cl(<<'END'), "foo\n", 'basic named capture $+{name}';
@@ -108,6 +108,15 @@ is run_cl(<<'END'), "word=hello num=undef\n", 'unmatched optional group is undef
 "hello" =~ /(?<num>\d+)?(?<word>[a-z]+)/;
 my $num = defined($+{num}) ? $+{num} : "undef";
 print "word=$+{word} num=$num\n";
+END
+
+# 8b. #1848 (s555p): of several groups with one name %+ holds the LEFTMOST that
+# matched (perlvar), %- all of them; the base answered the last one.
+is run_cl(<<'END'), "a a,b\na a,-,c\nb -,b\n", '%+ of a duplicated name is the leftmost defined group';
+sub all { join(",", map { defined $_ ? $_ : "-" } @_) }
+print "$+{l} ", all(@{$-{l}}), "\n" if "ab" =~ /(?<l>a)(?<l>b)/;
+print "$+{l} ", all(@{$-{l}}), "\n" if "ac" =~ /(?<l>a)(?<l>b)?(?<l>c)/;
+print "$+{l} ", all(@{$-{l}}), "\n" if "b" =~ /(?<l>a)?(?<l>b)/;
 END
 
 # 9. keys %+ returns the named groups that matched

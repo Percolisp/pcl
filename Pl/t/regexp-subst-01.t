@@ -935,6 +935,38 @@ PL
     is($got, 'refused refused refused ', '#5561: \b{sb} and \b{lb} are refused trappably');
 }
 
+# #5564 (s555p): the branch reset `(?|A|B)` numbers the groups of every
+# alternative from the same number and counts on from the longest.  FAILS on
+# the 2291c6ac0 extraction: cl-ppcre refused `(?|` at the compile.
+subst_agrees(<<'PL', "#5564: (?|...) numbers: counts that differ, before / after / nested, \@- \@+ \$+, list //g, back-references, s///, qr in a pattern, /x, with \\K");
+sub f { join ",", map { defined $_ ? $_ : "-" } @_ }
+for my $s (qw(xabz xcz xz)) { print "1 ", ($s =~ /(x)(?|(a)(b)|(c)|)(z)/ ? f($1, $2, $3, $4, $+, scalar(@-), scalar(@+), $-[4], $+[4]) : "no"), "\n" }
+print "2 ", join(" ", map { $_ =~ /(?|a(?|(1)|(2)(3))(4)|b(5))(6)/ ? f($1, $2, $3, $4) : "no" } "a146", "a2346", "b56"), "\n";
+print "3 ", f("a1b2c" =~ /(?|(a)(1)|(b)|(2)(c))/g), " ", f("b" =~ /(?|(a)|(b))/), "\n";
+print "4 ", join("", map { $_ =~ /^(?|(a)|(b))\1$/ ? 1 : 0 } qw(aa bb ab)), join("", map { $_ =~ /^(?|(a)\1|(b)x\1)$/ ? 1 : 0 } qw(aa bxb bxa)), "\n";
+my @o; my $s = q{foo=1;'bar'=2;"baz"=3}; while ($s =~ /(?|'(\w+)'|"(\w+)"|(\w+))=(\d)/g) { push @o, "$1:$2:" . pos($s) } print "5 @o\n";
+(my $r = q{'a' "b" c}) =~ s/(?|'(\w)'|"(\w)")/[$1]/g; my $q = qr/(?| (a) # one
+   | ( b ) )/x; print "6 $r ", ("xbz" =~ /(x)$q(z)/ ? f($1, $2, $3) : "no"), " ", ("BZ" =~ /(?|(a)|(b))(z)/i ? f($1, $2) : "no"), "\n";
+print "7 ", ("xbz" =~ /x(?|(a)\K|(b)(z))/ ? "$& $1 $2" : "no"), " ", ("xaz" =~ /x(?|(a)\K|(b)(z))(z)/ ? "$& " . f($1, $2, $3) : "no"),
+  " ", ("(|?" =~ /^[(?|]+$/ ? 1 : 0), " ", (eval { "aa" =~ /${\'(?|(a)|(b))\2'}/; 1 } ? "lived" : "died"), "\n";
+PL
+{
+    # What names a PARENTHESIS, not a number, keeps the alternatives apart (%+
+    # %- $^N \k<n>), and a repeated branch reset forgets the groups of the pass
+    # before.  Expected values probed on perl 5.40.3; the row does not ask the
+    # perl it runs on, because perlre describes the names differently.
+    my ($fh, $file) = tempfile(SUFFIX => '.pl', UNLINK => 1);
+    print $fh <<'PL';
+sub f { join ",", map { defined $_ ? $_ : "-" } @_ }
+print "1 ", ("b" =~ /(?|(?<x>a)|(?<y>b))/ ? join(" ", (map { "$_=$+{$_}" } sort keys %+), map { "$_:" . f(@{$-{$_}}) } sort keys %-) : "no"), "\n";
+print "2 ", ("b" =~ /(?|(?<x>a)|(?<x>b))/ ? "$+{x} " . f(@{$-{x}}) : "no"), " ", join("", map { $_ =~ /^(?|(?<x>a)|(b))\k<x>$/ ? 1 : 0 } "aa", "bb"), "\n";
+print "3 ", ("bz" =~ /(?|((a))|(b)(z))/ ? $^N : "no"), " ", ("a" =~ /(?|((a))|(b)(z))/ ? $^N : "no"), "\n";
+print "4 ", ("abc" =~ /^(?|(a)(b)|(c))+$/ ? f($1, $2) : "no"), " ", ("abcb" =~ /^(?:(?|(?=(abc))a|(b)|(c)))+/ ? f($1, @-) : "no"), "\n";
+PL
+    close $fh;
+    my $got = `$RealBin/../../runpcl $file 2>&1`;
+    is($got, "1 y=b x:- y:b\n2 b -,b 10\n3 z a\n4 c,- b,0,3\n", '#5564: %+ %- $^N \k<n> name the parenthesis; a repeated branch reset clears its groups');
+}
 # #1494 (s543y): `\N{NAME}` is the named character in every place perl accepts
 # it -- a string, a here-doc, a pattern (in a class, under /x), an s///
 # replacement, tr/// -- resolved by perl's own charnames when the literal is

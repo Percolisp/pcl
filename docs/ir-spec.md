@@ -9641,6 +9641,23 @@ inside the match as its start and the program's registers only.  A pattern witho
 is never parsed for it.  Example: `"foo=bar" =~ /foo=\Kbar/` gives `$&` = `bar`,
 `$-[0]` = 4; `"aaa" =~ s/a\K/-/gr` is `a-a-a-`.
 
+### 10-reset. `(?|A|B)` numbers every alternative's groups from the same number (normative, s555p, task #5564)
+
+The groups of each alternative count from the number the branch reset opened
+at; the groups after it count on from the alternative with the MOST.  What
+answers by NUMBER -- `$1`, `\1`, `\g{-1}`, `(?(1)…)`, `@-`, `@+`, `$+`,
+`@{^CAPTURE}`, a list match, `split` -- sees one group per number, undef when
+the alternative that matched has no such group.  What names a PARENTHESIS --
+`%+`, `%-`, `\k<n>`, `$^N` -- keeps the alternatives apart, as perl 5.40.3 does (perlre says otherwise):
+after `"b" =~ /(?|(?<x>a)|(?<y>b))/` only `$+{y}` is set.  A branch reset inside
+a repetition unsets its groups each time it is entered.  Of several groups
+with one NAME, `%+` holds the leftmost that is set (#1848).
+Mechanism: the rewrite scan spells `(?|` as a plain group that opens with a
+mark; the engine keeps one register per parenthesis; %pcl-mark-walk maps each
+number to the registers that carry it, a numeric back-reference tries each of
+them, and the scanner reports the one that is set.  Example:
+`"cz" =~ /(?|(a)(b)|(c))(z)/` gives `$1` = `c`, `$2` undef, `$3` = `z`.
+
 ### 10-gpos. `\G` is the TARGET's `pos()`, wherever it stands, in m// and s/// alike (normative, s543u, tasks #5461 #5462)
 
 `\G` asserts that the position is the target's `pos()` (0 when it has none)

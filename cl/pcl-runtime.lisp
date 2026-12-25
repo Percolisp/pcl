@@ -2921,7 +2921,19 @@
       (cons :keep closers)
       closers))
 (defvar *match-reg-names* nil
-  "The last match's capture-name list, for %+ and %-.")
+  "The last match's capture-name list, for %+ and %-; a %p-reset-groups for a
+   pattern whose branch-reset group merges registers (task #5564).")
+(defstruct (%p-reset-groups (:conc-name rsg-))
+  "The PARENTHESES of a branch-reset pattern (task #5564), which %+, %-, $^N
+   answer by where $1.., @- and @+ answer by group NUMBER: PHYS, the engine
+   register of each capturing parenthesis in source order; NAMES, their names
+   (or NIL for none); RS / RE, the engine's register vectors of the recorded
+   match (NIL in the compiled op's own copy)."
+  phys names rs re)
+(defvar *p-reset-live* nil
+  "(STARTS . ENDS), the engine's own register vectors of the last successful
+   scan of a branch-reset pattern (%pcl-keep-scanner): what %p-store-match
+   puts in the record's %p-reset-groups.")
 (defvar *match-derived* nil
   "T when the seven variables below hold THIS record's values.  Cleared by
    every successful match; set by %p-derive-match-vars.")
@@ -47616,15 +47628,20 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
 (defparameter +p-gpos-mark+ "\\k<0G>"
   "The rewrite scan's spelling of `\\G' (see the comment above).")
 
+(defparameter +p-reset-mark+ "(?:\\k<0R>"
+  "The rewrite scan's spelling of `(?|', the opener of a branch-reset group:
+   a plain group whose first alternative begins with a mark (task #5564).")
+
 (defun %pcl-has-mark-p (pat)
-  "Does the rewritten pattern PAT hold a \\K or \\G mark?  Both share the
-   prefix searched for."
+  "Does the rewritten pattern PAT hold a mark (\\K, \\G, a branch reset,
+   \\X, a boundary)?  All share the prefix searched for."
   (and (search "\\k<0" pat) t))
 
 (defun %pcl-unmark-text (text)
   "TEXT with the rewrite scan's marks spelled back as perl wrote them, for a
    message that shows the pattern (%pcl-regex-compile-die)."
-  (loop for (mark . perl) in '(("\\k<0K>" . "\\K") ("\\k<0G>" . "\\G") ("\\k<0X>" . "\\X"))
+  (loop for (mark . perl) in '(("\\k<0K>" . "\\K") ("\\k<0G>" . "\\G") ("\\k<0X>" . "\\X")
+                               ("(?:\\k<0R>" . "(?|"))
         do (loop for i = (search mark text)
                  while i
                  do (setf text (concatenate 'string (subseq text 0 i) perl
@@ -47682,8 +47699,10 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   ;; A / ASTACK: the /a charset state and what each open group restores
   ;; (task #2092), kept exactly like X / XSTACK.  NCAP: the capturing groups
   ;; opened so far, which a relative \g{-N} counts back from (task #5562).
+  ;; RESETS: beside each open group, (FIRST . MOST) when it is a branch reset
+  ;; -- NCAP where it opened and the most any alternative reached (#5564).
   pat n out (i 0) (in-class nil) (atom nil) (groups nil) (x nil) (xstack nil)
-  (a nil) (astack nil) (ncap 0))
+  (a nil) (astack nil) (ncap 0) (resets nil))
 
 (defun %rxs-emit (s x)
   "Append the character or string X to the scan's output."
@@ -47703,6 +47722,31 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
     (dotimes (j k) (vector-push-extend #\Space out))
     (replace out out :start1 (+ pos k) :start2 pos :end2 old)
     (replace out text :start1 pos)))
+
+(defun %rxs-push-group (s &optional reset)
+  "Open a group at the scan's output position; RESET true for a branch reset."
+  (push (fill-pointer (rxs-out s)) (rxs-groups s))
+  (push (rxs-x s) (rxs-xstack s))
+  (push (rxs-a s) (rxs-astack s))
+  (push (and reset (cons (rxs-ncap s) (rxs-ncap s))) (rxs-resets s))
+  (setf (rxs-atom s) nil))
+
+(defun %rxs-next-alternative (s)
+  "A `|': in a branch reset the next alternative counts its groups from the
+   same number as the first."
+  (let ((r (car (rxs-resets s))))
+    (when r
+      (setf (cdr r) (max (cdr r) (rxs-ncap s))
+            (rxs-ncap s) (car r)))))
+
+(defun %rxs-pop-group (s)
+  "A `)': restore the /x and /a state, count on from a branch reset's longest
+   alternative, and return the group's start in the output (the new atom)."
+  (when (rxs-xstack s) (setf (rxs-x s) (pop (rxs-xstack s))))
+  (when (rxs-astack s) (setf (rxs-a s) (pop (rxs-astack s))))
+  (let ((r (pop (rxs-resets s))))
+    (when r (setf (rxs-ncap s) (max (cdr r) (rxs-ncap s)))))
+  (pop (rxs-groups s)))
 
 (defun %pcl-rx-at (pat i ch)
   "Is PAT[I] the character CH?"
@@ -47970,9 +48014,9 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
         return e))
 
 (defun %pcl-has-fail-verb (pat)
-  "The cheap pre-test for %pcl-rx-fail-verb-end and %pcl-rx-alpha-opener:
-   does `(*' occur in PAT?"
-  (and (search "(*" pat) t))
+  "The cheap pre-test for %pcl-rx-fail-verb-end, %pcl-rx-alpha-opener and the
+   branch reset: does `(*' or `(?|' occur in PAT?"
+  (and (or (search "(*" pat) (search "(?|" pat)) t))
 
 (defparameter +p-alpha-assertions+
   '(("(*pla:" . "(?=") ("(*positive_lookahead:" . "(?=")
@@ -48013,19 +48057,19 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
               (fail-end (setf (rxs-atom s) nil (rxs-i s) fail-end)
                         (%rxs-emit s "(?!)"))
               ;; `(*pla:' & co. open the group they are (s543u).
-              (alpha-end (push (fill-pointer (rxs-out s)) (rxs-groups s))
-                         (push (rxs-x s) (rxs-xstack s))
-                         (push (rxs-a s) (rxs-astack s))
-                         (setf (rxs-atom s) nil (rxs-i s) alpha-end)
+              (alpha-end (%rxs-push-group s)
+                         (setf (rxs-i s) alpha-end)
                          (%rxs-emit s opener))
+              ;; `(?|' (#5564): a plain group, marked for %pcl-mark-tree
+              ((and (%pcl-rx-at pat (1+ i) #\?) (%pcl-rx-at pat (+ i 2) #\|))
+               (%rxs-push-group s t)
+               (setf (rxs-i s) (+ i 3))
+               (%rxs-emit s +p-reset-mark+))
               ((and flag-p (char= term #\)))
                (setf (rxs-x s) newx (rxs-atom s) nil
                      (rxs-a s) (%pcl-rx-group-a-flag pat i (rxs-a s)))
                (%rxs-copy s end))
-              (t (push (fill-pointer (rxs-out s)) (rxs-groups s))
-                 (push (rxs-x s) (rxs-xstack s))
-                 (push (rxs-a s) (rxs-astack s))
-                 (setf (rxs-atom s) nil)
+              (t (%rxs-push-group s)
                  (when (%pcl-capturing-paren-p pat i (length pat)) (incf (rxs-ncap s)))
                  (if flag-p
                      (progn (setf (rxs-x s) newx
@@ -48142,10 +48186,9 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
             (qend (%pcl-rx-scan-quantifier s qend qtext))
             (t (setf (rxs-atom s)
                      (cond ((char= c #\))
-                            (when (rxs-xstack s) (setf (rxs-x s) (pop (rxs-xstack s))))
-                            (when (rxs-astack s) (setf (rxs-a s) (pop (rxs-astack s))))
-                            (pop (rxs-groups s)))
-                           ((find c "|^$") nil)
+                            (%rxs-pop-group s))
+                           ((char= c #\|) (%rxs-next-alternative s) nil)
+                           ((find c "^$") nil)
                            (t (fill-pointer (rxs-out s)))))
                (%rxs-copy s (1+ i)))))))
 
@@ -49365,11 +49408,12 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
 
 (defun %pcl-gpos-neutral-p (node)
   "Is NODE zero-width and in front of nothing a \\G cares about: a flag
-   setting, :void, a \\K mark, a start anchor, a word boundary or a
+   setting, :void, a \\K or branch-reset mark, a start anchor, a word boundary or a
    lookaround?  (Anything else before a \\G makes it not LEADING.)"
   (or (member node '(:void :start-anchor :modeless-start-anchor
                      :word-boundary :non-word-boundary))
       (%pcl-rx-mark-p node "0K")
+      (%pcl-rx-mark-p node "0R")
       (and (consp node)
            (member (car node) '(:flags :positive-lookahead :negative-lookahead
                                 :positive-lookbehind :negative-lookbehind)))))
@@ -49669,14 +49713,92 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
           ((%pcl-rx-mark-p node "0X") (list :filter #'%p-gcb-filter))
           (t nil))))
 
+;;; THE BRANCH RESET (task #5564, ir-spec §10-reset).  perl's `(?|A|B)' numbers
+;;; the groups of every alternative from the SAME number, and counts on from
+;;; the longest.  cl-ppcre has a register per parenthesis and keeps it: the
+;;; walk below assigns each program NUMBER the registers of all parentheses
+;;; that carry it, a back-reference to the number tries each of them, and the
+;;; scanner's wrapper (%pcl-keep-scanner) reports the one that is set.  At most
+;;; one is, because a branch reset inside a repetition clears its registers on
+;;; every entry, as perl does (%pcl-reset-clear).
+
+(defclass %pcl-reset-clear (cl-ppcre::filter)
+  ((regs :initarg :regs :reader %pcl-reset-clear-regs))
+  (:default-initargs :fn #'identity :len 0)
+  (:documentation "The parse-tree node (:pcl-reset-clear REG...): match empty
+   and unset the engine registers REG...; put back when the rest of the match
+   fails, which a plain :filter function cannot do."))
+
+(defmethod cl-ppcre::convert-compound-parse-tree
+    ((token (eql :pcl-reset-clear)) parse-tree &key)
+  (declare (special cl-ppcre::accumulate-start-p))
+  (setq cl-ppcre::accumulate-start-p nil)
+  (make-instance '%pcl-reset-clear :regs (coerce (cdr parse-tree) 'simple-vector)))
+
+(defmethod cl-ppcre::copy-regex ((regex %pcl-reset-clear))
+  (make-instance '%pcl-reset-clear :regs (%pcl-reset-clear-regs regex)))
+
+(defmethod cl-ppcre::create-matcher-aux ((regex %pcl-reset-clear) next-fn)
+  (declare (function next-fn))
+  (let ((regs (%pcl-reset-clear-regs regex)))
+    (declare (simple-vector regs))
+    (lambda (pos)
+      (let ((starts cl-ppcre::*reg-starts*) (ends cl-ppcre::*reg-ends*))
+        (declare (simple-vector starts ends))
+        (if (every (lambda (r) (null (svref ends r))) regs)
+            (funcall next-fn pos)
+            (let ((old-starts (map 'list (lambda (r) (svref starts r)) regs))
+                  (old-ends (map 'list (lambda (r) (svref ends r)) regs)))
+              (loop for r across regs
+                    do (setf (svref starts r) nil (svref ends r) nil))
+              (or (funcall next-fn pos)
+                  (loop for r across regs for s in old-starts for e in old-ends
+                        do (setf (svref starts r) s (svref ends r) e)))))))))
+
+(defun %pcl-reset-alternatives (node)
+  "The alternatives of parse-tree NODE, their mark taken out, when NODE is a
+   branch-reset group (+p-reset-mark+); else NIL."
+  (when (and (consp node) (eq (car node) :group))
+    (let* ((body (car (last node)))
+           (alts (if (and (consp body) (eq (car body) :alternation)) (cdr body) (list body)))
+           (head (car alts)))
+      (cond ((%pcl-rx-mark-p head "0R") (cons :void (cdr alts)))
+            ((and (consp head) (eq (car head) :sequence)
+                  (%pcl-rx-mark-p (second head) "0R"))
+             (cons (cons :sequence (cddr head)) (cdr alts)))
+            (t nil)))))
+
 (defun %pcl-mark-walk (tree)
-  "Replace each keep mark of parse TREE by an empty register and each \\G
-   mark by the anchor filter.  Returns (values NEW-TREE MARKERS PROG GPOS-P):
-   the register index (0-based, in cl-ppcre's preorder numbering) of each
-   keep register and of each program group, as simple-vectors, and whether
-   a \\G filter was planted."
-  (let ((reg 0) (markers '()) (prog '()) (gpos nil))
-    (labels ((walk (node look)
+  "Replace each keep mark of parse TREE by an empty register, each \\G
+   mark by the anchor filter and each branch-reset group by a plain one.
+   Returns (values NEW-TREE MARKERS PROG GPOS-P NREGS): MARKERS, the keep
+   registers (0-based, in cl-ppcre's preorder numbering); PROG, for each
+   program group NUMBER its register, or the list of the registers that share
+   it; whether a \\G filter was planted; the count of all registers."
+  (let ((reg 0) (markers '()) (gpos nil) (loops 0) (group 0)
+        (prog (make-array 8 :adjustable t :fill-pointer 0)))
+    (labels ((open-group ()
+               (if (< group (length prog))
+                   (let ((p (aref prog group)))
+                     (setf (aref prog group) (append (if (consp p) p (list p)) (list reg))))
+                   (vector-push-extend reg prog))
+               (incf group)
+               (incf reg))
+             (walk-all (nodes look) (mapcar (lambda (x) (walk x look)) nodes))
+             (walk-reset (alts look)
+               (let* ((base group) (most group) (first reg)
+                      (new (loop for alt in alts
+                                 do (setf group base)
+                                 collect (walk alt look)
+                                 do (setf most (max most group))))
+                      (body (if (cdr new) (cons :alternation new) (car new)))
+                      (regs (loop for r from first below reg
+                                  unless (member r markers) collect r)))
+                 (setf group most)
+                 (if (and regs (plusp loops))
+                     (list :group (list :sequence (cons :pcl-reset-clear regs) body))
+                     (list :group body))))
+             (walk (node look)
                (cond ((%pcl-rx-mark-p node "0K")
                       (when look (%pcl-keep-in-lookaround))
                       (push reg markers)
@@ -49687,64 +49809,89 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                       (list :filter #'%p-gpos-filter 0))
                      ((%pcl-bound-mark-node node))
                      ((atom node) node)
+                     ((%pcl-reset-alternatives node)
+                      (walk-reset (%pcl-reset-alternatives node) look))
                      (t (case (car node)
                           ((:register :named-register)
-                           (push reg prog)
-                           (incf reg)
-                           (cons (car node) (mapcar (lambda (x) (walk x look)) (cdr node))))
+                           (open-group)
+                           (cons (car node) (walk-all (cdr node) look)))
+                          ((:greedy-repetition :non-greedy-repetition)
+                           (incf loops)
+                           (prog1 (cons (car node) (walk-all (cdr node) look))
+                             (decf loops)))
                           ((:positive-lookahead :negative-lookahead
                                                 :positive-lookbehind :negative-lookbehind)
                            (list (car node) (walk (second node) t)))
                           ((:char-class :inverted-char-class :property :inverted-property
                                         :filter :flags :back-reference)
                            node)
-                          (t (cons (car node) (mapcar (lambda (x) (walk x look)) (cdr node)))))))))
+                          (t (cons (car node) (walk-all (cdr node) look))))))))
       (let ((new (walk tree nil)))
         (values new
                 (coerce (nreverse markers) 'simple-vector)
-                (coerce (nreverse prog) 'simple-vector)
-                gpos)))))
+                (coerce prog 'simple-vector)
+                gpos
+                reg)))))
 
-(defun %pcl-renumber-backrefs (tree prog nmarks)
+(defun %pcl-renumber-backrefs (tree prog nregs)
   "TREE with every NUMERIC back-reference and conditional test renamed from
    the program's group number to the register PROG says that group is (the
-   keep registers in between shifted it).  A number past the program's
-   groups keeps its distance, so cl-ppcre refuses it as before."
+   keep registers in between shifted it); to whichever is set of the several a
+   branch reset gave the number.  A number past the program's groups stays
+   past the NREGS registers, so cl-ppcre refuses it as before."
   (labels ((num (n)
-             (if (<= 1 n (length prog)) (1+ (svref prog (1- n))) (+ n nmarks)))
+             (let ((p (if (<= 1 n (length prog))
+                          (svref prog (1- n))
+                          (+ (1- n) (- nregs (length prog))))))
+               (if (consp p) (mapcar #'1+ p) (1+ p))))
+           (backref (p)
+             (if (consp p)
+                 (cons :alternation (mapcar (lambda (r) (list :back-reference r)) p))
+                 (list :back-reference p)))
+           ;; `(?(2)...)' is true when one of the registers is set
+           (test (p)
+             (if (consp p)
+                 (list :positive-lookahead
+                       (cons :alternation
+                             (loop for r in p
+                                   collect (list :branch r
+                                                 (list :alternation :void
+                                                       (list :negative-lookahead :void))))))
+                 p))
            (walk (node)
              (cond ((atom node) node)
                    ((eq (car node) :back-reference)
-                    (if (integerp (second node)) (list :back-reference (num (second node))) node))
+                    (if (integerp (second node)) (backref (num (second node))) node))
                    ((and (eq (car node) :branch) (integerp (second node)))
-                    (list* :branch (num (second node)) (mapcar #'walk (cddr node))))
+                    (list* :branch (test (num (second node))) (mapcar #'walk (cddr node))))
                    ((member (car node) '(:char-class :inverted-char-class :property
-                                         :inverted-property :filter))
+                                         :inverted-property :filter :pcl-reset-clear))
                     node)
                    (t (cons (car node) (mapcar #'walk (cdr node)))))))
     (walk tree)))
 
 (defun %pcl-mark-tree (tree anchor)
   "TREE with its keep marks made registers, its back-references renumbered
-   past them and its \\G marks made anchor filters -- except, when ANCHOR is
+   past them, its branch-reset groups numbered as perl numbers them and
+   its \\G marks made anchor filters -- except, when ANCHOR is
    true (the m// compile) and every match must begin with \\G and no other
    \\G is left, that leading \\G becomes :pcl-scan-start.  Returns
    (values NEW-TREE MARKERS PROG GPOS-KIND); MARKERS is NIL when TREE holds
-   no keep mark; GPOS-KIND is :anchored (:pcl-scan-start planted), :leading
+   no keep mark; PROG is %pcl-mark-walk's; GPOS-KIND is :anchored (:pcl-scan-start planted), :leading
    (filters planted, each at the match's start: a //g step scans from pos()
    as usual), :floating (filters planted at an offset, and every match passes
    one: a //g step scans from 0, %p-floating-gpos-scan), :partial (a filter
    at an offset that a match can bypass: refused under /g) or NIL (no \\G)."
   (multiple-value-bind (lead led) (if anchor (%pcl-gpos-lead tree) (values tree nil))
-    (multiple-value-bind (new markers prog gpos) (%pcl-mark-walk lead)
+    (multiple-value-bind (new markers prog gpos nregs) (%pcl-mark-walk lead)
       (when (and led gpos)
         ;; Another \G is left: the leading one must stay a filter too.
-        (multiple-value-setq (new markers prog gpos) (%pcl-mark-walk tree))
+        (multiple-value-setq (new markers prog gpos nregs) (%pcl-mark-walk tree))
         (setf led nil))
       (when led (setf new (list :sequence :pcl-scan-start new)))
-      (values (if (zerop (length markers))
+      (values (if (= nregs (length prog))
                   new
-                  (%pcl-renumber-backrefs new prog (length markers)))
+                  (%pcl-renumber-backrefs new prog nregs))
               (and (plusp (length markers)) markers)
               prog
               (cond ((and gpos (%pcl-gpos-at-start-p tree)) :leading)
@@ -49753,32 +49900,48 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                     (led :anchored))))))
 
 (defun %pcl-keep-scanner (scanner markers prog)
-  "SCANNER, whose registers include the keep registers MARKERS, as the
-   program sees it: the match START is the keep position -- the rightmost
+  "SCANNER, whose registers include the keep registers MARKERS (NIL for none)
+   or one register per parenthesis of a branch reset, as the program sees it:
+   the match START is the keep position -- the rightmost
    keep register set inside the match, which on a successful path is the
    last \\K executed (positions only grow along it; perl refuses \\K in a
-   lookaround) -- and the registers are the program's own, PROG's."
-  (declare (function scanner) (simple-vector markers prog))
-  (let ((n (length prog)))
+   lookaround) -- and the registers are the program's own, PROG's: of a
+   number several parentheses share, the one that is set (%pcl-reset-clear
+   leaves at most one)."
+  (declare (function scanner) (simple-vector prog))
+  (let ((n (length prog)) (merged (some #'consp prog)))
     (lambda (string start end)
       (multiple-value-bind (ms me rs re) (funcall scanner string start end)
         (if (null ms)
             nil
             (let ((keep ms) (nrs (make-array n)) (nre (make-array n)))
               (declare (fixnum keep))
-              (loop for k across markers
+              (loop for k across (the simple-vector (or markers #()))
                     for p = (svref rs k)
                     when (and p (> p keep) (<= p me)) do (setf keep p))
               (dotimes (i n)
-                (setf (svref nrs i) (svref rs (svref prog i))
-                      (svref nre i) (svref re (svref prog i))))
+                (let* ((p (svref prog i))
+                       (p (if (consp p)
+                              (or (find-if (lambda (r) (svref re r)) p) (car p))
+                              p)))
+                  (setf (svref nrs i) (svref rs p)
+                        (svref nre i) (svref re p))))
+              (when merged (setf *p-reset-live* (cons rs re)))
               (values keep me nrs nre)))))))
 
 (defun %pcl-prog-reg-names (reg-names prog)
-  "cl-ppcre's register-name list REG-NAMES restricted to the program's
-   registers PROG (the keep registers have no name).  NIL stays NIL: cl-ppcre
-   answers NIL for a pattern without named groups."
-  (and reg-names (loop for i across prog collect (nth i reg-names))))
+  "cl-ppcre's register-name list REG-NAMES as the match record wants it: the
+   names of the program's registers PROG (the keep registers have none; NIL
+   stays NIL, cl-ppcre's answer for a pattern without named groups), or a
+   %p-reset-groups when parentheses share a number."
+  (flet ((names (regs)
+           (and reg-names (loop for r in regs collect (nth r reg-names)))))
+    (if (some #'consp prog)
+        (let ((regs (sort (loop for p across prog
+                                append (if (consp p) (copy-list p) (list p)))
+                          #'<)))
+          (make-%p-reset-groups :phys (coerce regs 'simple-vector) :names (names regs)))
+        (names (coerce prog 'list)))))
 
 (defun %pcl-scanner-tree (pattern options &optional anchor)
   "PATTERN's rewritten parse tree for create-scanner, or NIL when no rewrite
@@ -49788,8 +49951,8 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    #5461; ANCHOR asks for the m// fast path of a leading \\G).  Parsed ONCE,
    the way create-scanner's own string method parses it.  Second to fourth
    values: the keep registers and the program's registers
-   (%pcl-keep-scanner), NIL when the pattern holds no \\K, and the \\G kind
-   (%pcl-mark-tree)."
+   (%pcl-keep-scanner; the first is NIL when the pattern holds no \\K), and
+   the \\G kind (%pcl-mark-tree)."
   (let ((mbol (and (find #\^ pattern)
                    (or (getf options :multi-line-mode) (find #\m pattern))))
         (cc (and (find #\[ pattern)
@@ -49863,10 +50026,11 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
         ;; starts its scan at the tail -- see %pcl-tail-start-scanner -- but
         ;; not one whose only start is the scan's own (#6787).
         ;; FIFTH (task #5560): a \K pattern's scanner reports the keep
-        ;; position as its start and the program's registers only.
+        ;; position as its start and the program's registers only; a
+        ;; branch reset's reports one register per group NUMBER (#5564).
         (let* ((reach (and (not (eq gkind :anchored)) (%pcl-tail-reach pat opts)))
                (scanner (if reach (%pcl-tail-start-scanner scanner reach) scanner)))
-          (if markers
+          (if (or markers (some #'consp prog))
               (values (%pcl-region-scanner (%pcl-keep-scanner scanner markers prog))
                       (%pcl-prog-reg-names reg-names prog)
                       gkind)
@@ -50245,7 +50409,12 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
         *match-have* t
         *match-ngroups* n
         *match-closers* closers
-        *match-reg-names* reg-names
+        ;; a branch-reset op's names carry this match's own registers (#5564)
+        *match-reg-names* (if (%p-reset-groups-p reg-names)
+                              (make-%p-reset-groups
+                               :phys (rsg-phys reg-names) :names (rsg-names reg-names)
+                               :rs (car *p-reset-live*) :re (cdr *p-reset-live*))
+                              reg-names)
         *match-derived* nil)
   (when (plusp n)
     (when (< (length (the simple-vector *match-rs*)) n)
@@ -50268,7 +50437,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
 ;;; match, and only when the program actually reads one of the seven.
 ;;; %p-derive-named sits with %pcl-push-named-buffer, its only helper, further
 ;;; down; declared here so loading this file as source stays warning-free.
-(declaim (ftype (function (t fixnum simple-vector simple-vector) t)
+(declaim (ftype (function (t fixnum simple-vector simple-vector t) t)
                 %p-derive-named))
 
 (defun %p-derive-offsets ()
@@ -50299,14 +50468,18 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
             *p-mv-at-plus-hwm* (%p-at-cell-fit plus t n-plus
                                                *p-mv-at-plus-hwm*)))))
 
-(defun %p-derive-scalars (str n rs re)
-  "Build $+ (highest-numbered participating group) and $^N (the participating
-   group whose closing paren is rightmost — perlvar, from the closer-position
-   vector cached with the scanner; without one it falls back to $+'s rule)."
+(defun %p-derive-last-paren (str n rs re)
+  "Build $+, the highest-NUMBERED participating group."
   (declare (type fixnum n) (type simple-vector rs re))
   (loop for i of-type fixnum from (1- n) downto 0
         do (let ((s (svref rs i)) (e (svref re i)))
-             (when (and s e) (setf *p-mv-last-paren* (subseq str s e)) (return))))
+             (when (and s e) (setf *p-mv-last-paren* (subseq str s e)) (return)))))
+
+(defun %p-derive-caret-n (str n rs re)
+  "Build $^N, the participating group whose closing paren is rightmost
+   (perlvar), from the closer-position vector cached with the scanner; without
+   one it falls back to $+'s rule."
+  (declare (type fixnum n) (type simple-vector rs re))
   (let ((best -1) (best-pos -1)
         (closers (if (consp *match-closers*) (cdr *match-closers*) *match-closers*)))
     (declare (type fixnum best best-pos))
@@ -50333,6 +50506,22 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
           do (vector-push-extend (make-p-box (and s e (subseq str s e)))
                                  *p-mv-capture*))))
 
+(defun %p-derive-by-paren (str n rs re)
+  "Build $^N, %+ and %-, which name PARENTHESES: the registers N RS RE of the
+   record, except for a branch-reset pattern, where several parentheses share
+   a number and each is looked up on its own (task #5564; perl's %- has an
+   entry for each of them)."
+  (let ((groups *match-reg-names*))
+    (if (%p-reset-groups-p groups)
+        (let ((phys (rsg-phys groups)))
+          (flet ((pick (v) (map 'simple-vector (lambda (p) (svref v p)) phys)))
+            (let ((prs (pick (rsg-rs groups))) (pre (pick (rsg-re groups))) (pn (length phys)))
+              (%p-derive-caret-n str pn prs pre)
+              (%p-derive-named str pn prs pre (rsg-names groups)))))
+        (progn
+          (%p-derive-caret-n str n rs re)
+          (%p-derive-named str n rs re groups)))))
+
 (defun %p-derive-match-vars ()
   "Build the seven derived match variables from the record.  Called by their
    accessors when *match-derived* is NIL — at most once per successful match,
@@ -50350,9 +50539,9 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
      (%p-derive-offsets)
      (let ((str *match-subject*) (n *match-ngroups*))
        (when (and str (plusp n))
-         (%p-derive-scalars str n *match-rs* *match-re*)
+         (%p-derive-last-paren str n *match-rs* *match-re*)
          (%p-derive-capture-values str n *match-rs* *match-re*)
-         (%p-derive-named str n *match-rs* *match-re*)))))
+         (%p-derive-by-paren str n *match-rs* *match-re*)))))
   (values))
 
 (defun p-high-capture (n)
@@ -50457,27 +50646,27 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                      (make-array 0 :adjustable t :fill-pointer 0)))))
     (vector-push-extend (make-p-box val) v)))
 
-(defun %p-derive-named (str n rs re)
-  "Build %+ and %- from the record's capture-name list (what
+(defun %p-derive-named (str n rs re reg-names)
+  "Build %+ and %- from the record's capture-name list REG-NAMES (what
    cl-ppcre:create-scanner returned, e.g. (\"year\" \"month\" NIL)).  Runs only
    when one of the two is READ after the match — and only when the pattern had
-   names at all, which is the common case's whole cost: one NIL test."
+   names at all, which is the common case's whole cost: one NIL test.  Of
+   several groups with one name %+ holds the LEFTMOST that participated
+   (perlvar)."
   (declare (type fixnum n) (type simple-vector rs re))
-  (let ((reg-names *match-reg-names*))
-    (when reg-names
-      (loop for name in reg-names
-            for i of-type fixnum from 0
-            when (and name (< i n))
-            do (let ((s (svref rs i))
-                     (e (svref re i))
-                     ;; Reverse the _ <-> - name mapping perl-regex-to-ppcre
-                     ;; applied (cl-ppcre rejects _ in register names).
-                     (pname (substitute #\_ #\- name)))
-                 (when (and s e)
-                   (setf (gethash pname *p-mv-plus*) (subseq str s e)))
-                 (%pcl-push-named-buffer pname
-                                         (if (and s e) (subseq str s e)
-                                             *p-undef*)))))))
+  (loop for name in reg-names
+        for i of-type fixnum from 0
+        when (and name (< i n))
+        do (let ((s (svref rs i))
+                 (e (svref re i))
+                 ;; Reverse the _ <-> - name mapping perl-regex-to-ppcre
+                 ;; applied (cl-ppcre rejects _ in register names).
+                 (pname (substitute #\_ #\- name)))
+             (when (and s e (not (nth-value 1 (gethash pname *p-mv-plus*))))
+               (setf (gethash pname *p-mv-plus*) (subseq str s e)))
+             (%pcl-push-named-buffer pname
+                                     (if (and s e) (subseq str s e)
+                                         *p-undef*)))))
 
 (defmacro %set-caps-upto (m str rs re &rest syms)
   "Expand to NESTED whens: set $1 when M > 0, and inside that $2 when M > 1,
