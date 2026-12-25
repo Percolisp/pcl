@@ -74,7 +74,16 @@ sub subname {
 
 sub set_subname {
     my ($name, $code) = @_;
-    if (!ref $code || builtin::reftype($code) ne 'CODE') {
+    # A GLOB value stands for its sub, and is the answer as given
+    # (ListUtil.xs set_subname; Role::Tiny hands Moo the value of
+    # `*{"${to}::DOES"} = $sub`, #7440).
+    my $sub = $code;
+    if (ref(\$code) eq "GLOB") {
+        no strict "refs";
+        if (!defined &$code) { require Carp; Carp::croak("Undefined subroutine $code") }
+        $sub = \&$code;
+    }
+    if (!ref $sub || builtin::reftype($sub) ne "CODE") {
         require Carp; Carp::croak("set_subname: not a subroutine reference");
     }
     # perl's qualification: a name with no package is in main; a leading
@@ -83,7 +92,8 @@ sub set_subname {
     $name =~ s/'/::/g;
     $name = "main$name" if $name =~ /\A::/;
     $name = "main::$name" if $name !~ /::/;
-    return builtin::set_sub_name($code, $name);
+    builtin::set_sub_name($sub, $name);
+    return $code;
 }
 
 1;

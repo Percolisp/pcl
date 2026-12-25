@@ -17,7 +17,7 @@ not-supported.md → only then probe.*
 - **`File::Spec->rel2abs` = canonpath of the joined path**, the base made absolute the same way (#7404); abs2rel and catdir were right.
 - **A handle's class is perl's own, `IO::File`** (#7407; `+p-handle-class+`), so IO::Seekable's methods are found through @ISA; COST FLAG: a handle METHOD is now inherited, not own-class, about 0.5 us more a call -> session log.
 - **`$fh->sync` = fsync(2) after writing the handle's buffer** (#7446, `builtin::fsync`); perl leaves the buffer -> not-supported ns-sync-flushes.  perl has no `datasync`.
-- **A typeglob value is callable and a glob assignment answers the glob** (#7440 #7004) without the glob redesign (#5802): the one sub resolver takes the glob -> ir-spec 7.2.  Left: `*{EXPR}->(...)`, the compiler's (#7520) -> ns-glob-value-ops.
+- **A typeglob value is callable and a glob assignment answers the glob** (#7440 #7004) without the glob redesign (#5802): the one sub resolver takes the glob.  `Sub::Util::set_subname` takes a glob too (Moo hands it Role::Tiny's `return *{...} = $sub`; found by everyday's moo-class) -> ir-spec 7.2.  Left: `*{EXPR}->(...)`, the compiler's (#7520) -> ns-glob-value-ops.
 - Filed: #7520 (ordinary, silent), #7522 (ordinary, loud: accept on AF_UNIX), #7521 #7523 #7524 #7525 #7526 (rare); #7427's cause found (sockaddr_un decides by count, perl by context).
 
 ## s555j (2026-12-25, Opus agent) -- the regression #7191 and two loud / silent causes of the samples (#6979 #271); #6710 measured; generation v2-22400

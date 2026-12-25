@@ -29,7 +29,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 12;
+plan tests => 13;
 
 my $prog = <<'PL';
 use B;
@@ -52,6 +52,7 @@ print "U9 ", subname(set_subname("q'r", sub { 6 })), "\n";
 print "U10 ", (B::svref_2object($t)->CvFLAGS & B::CVf_ANON()) ? "anon" : "named", "\n";
 my $g = B::svref_2object(set_subname("P::Q::SOME_:_NAME", sub { 7 }))->GV;
 print "U11 ", $g->STASH->NAME, " | ", $g->NAME, "\n";
+{ no strict "refs"; my $w = set_subname("Q::DOES", *{"Q::DOES"} = sub { 9 }); print "U13 ", ref(\$w), " $w ", subname(\&Q::DOES), " ", Q->DOES, "\n" }
 package Bar; print "U12 ", Sub::Util::subname(sub { 8 }), "\n";
 PL
 
@@ -83,3 +84,4 @@ line_is('U9',  'q::r',           "the old ' separator is ::");
 line_is('U10', 'named',          'a renamed sub is no longer CVf_ANON');
 line_is('U11', 'P::Q | SOME_:_NAME', "a lone ':' is a name byte: the GV splits at the LAST ::");
 line_is('U12', 'Bar::__ANON__',  'an anonymous sub carries its compiling package');
+line_is("U13", "GLOB *Q::DOES Q::DOES 9", "a glob VALUE names its sub and is the answer (Role::Tiny, Moo; #7440)");

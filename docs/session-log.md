@@ -8,7 +8,7 @@ Append new entries at the top. One section per session.
 
 **The shims.**  `File::Spec->rel2abs` answers canonpath of the joined path (#7404).  A handle's class is `IO::File`, perl's own, so `$fh->seek` / `tell` / `getpos` / `setpos` / `open` are found through its @ISA (#7407).  `$fh->sync` is fsync(2) after the handle's buffer is written (#7446; ns-sync-flushes).
 
-**A typeglob value as code (#7440, #7004).**  It is called through its CODE slot, and a glob assignment answers the glob.  The glob redesign was not needed.  `*{EXPR}->(...)` is left to the compiler (#7520).
+**A typeglob value as code (#7440, #7004).**  It is called through its CODE slot, and a glob assignment answers the glob.  The glob redesign was not needed.  The value reached one more reader: Moo passes it to `Sub::Util::set_subname`, whose shim refused a glob, so every class composing a role died until the everyday run showed it (guard: sub-util-01.t 13).  `*{EXPR}->(...)` is left to the compiler (#7520).
 
 **Cost.**  A handle METHOD call is inherited now, not found in the handle's own class: 300,000 `$f->fileno` 0.18 -> 0.35 s, about 0.5 us a call.
 
