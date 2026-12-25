@@ -1,6 +1,7 @@
 {
    "blockedBy" : [],
    "blocks" : [],
+   "closed" : "2026-12-25 s555: merged as MAIN-READY-168 (4c8707452, s555g, v2-22200)",
    "created" : "2026-12-24",
    "description" : "FILED s555x (the CPAN-X2 census, 2026-12-24; Opus 5.6 agent, worktree agent-a05f234957902b942) from THE ONE RUN of kind 5's fresh draw (88b6cd6b1 = the code of MAIN-READY-166, generation v2-21900; baselines/cpanxb-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: loud (ordinary), a refusal at compile time.\n\n    # lib/TryOn.pm: package TryOn; sub import { require feature; feature->import(qw( try )); } 1;\n    use lib 'lib'; use TryOn;\n    sub f { try { die \"x\\n\" } catch ($e) { print \"caught $e\"; return 5 } }  print f(), \"\\n\";\n    # perl: caught x / 5      PCL: PCL: statement not supported ... no bundle threshold for feature 'try'\n\nRIGHT ALREADY: `use feature 'try';` in the file itself, and a module that imports `say` this way.  `%FEATURE_SINCE` (Pl/Parser.pm) holds eight features and `feature_regions_of` dies (rule 12) for the rest; perl's `try` is in the numbered bundles from 5.39.  Read the bundle table for the other features (`defer`, `signatures`, `postderef_qq` ...) with the fix.\nSIBLINGS: #2692 (closed: the bundle spelling), #360 (closed: `use experimental`), #340 (the lowering).\n\nFOUND IN: Logic-Expr (2 files) through Parser::MGC.\n\n\nDONE s555g (2026-12-25, branch worktree-agent-a22d923e9baf18768, generation v2-22200; not merged yet).  %FEATURE_SINCE holds every bundle feature; a feature the lexer needs (try, defer, class) that a module's import turns on has the unit read a second time with that fact (Parser2::_lexer_features_reread).  Not reached: a module behind `use lib \"$FindBin::Bin/lib\"` (#3201).  Guard: Pl/t/feature-pragma-01.t rows 53-55 (fail on the base).  Cause rows out: cpanxb/Logic-Expr 10-parser.t and 20-logic.t (both files equal perl).\n",
    "fixed_by" : "s555g",
@@ -11,7 +12,7 @@
    "mechanism" : "static-import-facts",
    "mechanism_reason" : "a module's `feature->import(NAME)` is read for the features of %FEATURE_SINCE only, and `try` is not among them",
    "priority" : "medium",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD (ordinary): `try` / `catch` turned on by a MODULE's `feature->import('try')` (Feature::Compat::Try) is a dropped statement: \"feature_regions_of: no bundle threshold for feature 'try'\"; Parser::MGC does not load",
    "triage" : "in",
    "triage_reason" : "core language, stops the module"
