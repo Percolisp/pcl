@@ -73,7 +73,7 @@ the start: records tip `f922cae28`, code MAIN-READY-166 `91ea2e504`, generation 
 | s555h test layer (#7441 #7445) | removed | 7560-7569 | MERGED as MAIN-READY-169; its follow-up merged 06:04 (six cpandb rows out, one re-keyed #7564) |
 | s555n audit of `docs/not-supported.md` | removed | 7570-7599 | MERGED `559d6706d` (139 TRUE, 11 GONE, 7 NARROWER, 13 WIDER) |
 | s555j the regression #7191; #6979 #271 #6710 | removed | 7600-7619 | MERGED as MAIN-READY-171 `e1dbd5f35` (v2-22400), pushed 05:44 |
-| s555k the kind-4 silent wrongs (#7420 #7421 #7422 #7423) | `agent-a5edf39b2eb46fab2` | 7620-7639 | launched 01:34; v2-22500 |
+| s555k the kind-4 silent wrongs (#7420 #7421 #7422 #7423) | removed | 7620-7639 | MERGED as MAIN-READY-173 `98c53e8ae` (v2-22500), pushed 06:36 |
 | s555l shipped modules (#7424 #7427) | removed | 7640-7649 | MERGED as MAIN-READY-170 (no generation) |
 | s555m compiler (#7570 silent; #7425 #7426 #7428 #7431) | `agent-a85f2fff080f15a11` (SECOND launch) | 7650-7669 | the first agent died at 02:09 with nothing on disk, found 06:09, stopped; relaunched 06:10 on -172; v2-22700 |
 | s555p three cluster DESIGN tasks (study) | removed | 7670-7679 | MERGED 03:36 (`b480b467a`) |
@@ -385,3 +385,24 @@ second half: at ROUND-READY.
   message now says: never read it or REFERENCE.md whole, grep for the id.  THE NEXT BRIEFS SAY THE SAME.
 - Lesson saved in memory (`feedback_check_silent_agent_liveness`): check every silent agent's transcript time and
   worktree at each merge and at least hourly.
+
+## MAIN-READY-173 = s555k (06:36; `98c53e8ae`, v2-22500; pushed; CI of -172 green) -- THE ROUND AND THE BENCH LAUNCHED 06:40
+
+- My merge gate: 384 files / 13,466 rows PASS, Rosetta 627 NEW 0, everyday 116 / 116 twice.  Closed #7420-#7423.
+  Its sweep ran on -171 (clean); the round's step 0 is the sweep of main.
+- I read its diff and probed the case its brace rule could break (`is(exception { die }, ...)` with an import the
+  scan cannot see): perl ok, main and tree both misread it and the #2610 detector announces it -- not worse.
+- **#7640 IS FIXED by #7420** (the task's five shapes equal perl on main, run by me); NOT closed: the guard row has
+  the call followed by `; 1`.  s555m is asked for one row in `Pl/t/copy-back-01.t`; close #7640 at s555m's merge.
+- Filed by s555k: #7620 #7621 (ordinary silent), #7622 #7623 (rare silent), #7624 (rare loud).
+- **Ordinary silent wrongs open: 9** (#7520 #7528 #7620 #7621 unassigned; #7570 = s555m; #7641 = s555r; #7640 fixed,
+  row owed; #7562 #7563 = the test layer, design #7671) + 174 rare.
+- **LAUNCHED 06:40, both on `0862bb6c9` (= -173):**
+  - **s555z, THE ROUND** (`s555/s555z-start.md`; IDs 7740-7779; `~/pcl-agent-scratch/s555/round10/`): the owed full
+    sweep, companion quick + full, the board, closed sets, ten samples.  Worktree `agent-a47a474b86e8cedde`.
+  - **s553q, the tip bench and the one-hour soak** (`s553/s553q-prompt.md` + its launch message: BASE `51f0cc23`,
+    IDs 7480-7489, `~/pcl-agent-scratch/s555/s553q/`).  Worktree `agent-a99931ed0e3fb3ee6`.
+  - Both hold EXCLUSIVE legs and are told to let s555r's and s555m's legs start first and to alternate.
+- AT ROUND-READY: numbers to CLAUDE.md / STATUS, its `--done` lines, CLEAR the five s555 graces in
+  `baselines/review-calendar.tsv` (they end with s555 anyway).  NOT in the round's tree: s555r, s555m.
+- STILL RUNNING: s555r (final instruments), s555m (second launch, 06:10; on its first member).
