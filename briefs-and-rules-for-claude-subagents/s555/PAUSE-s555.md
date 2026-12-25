@@ -901,3 +901,19 @@ second half: at ROUND-READY.
   rule: numbers and a narrowing proposal to come, it waits for my word.
 - OPEN ORDINARY SILENT WRONGS on main now: #7303 #7878 (s555y), #7856 (s555w), #7900 (s555b), #7562 #7563
   (test layer) = 6, four of them fixed in running batches.
+
+## 13:42: s555y's COST table (quiet leg 13:41, `7d383f5a0`); MY RULING: narrow the computed-glob rule by the literal end
+
+- No change: `keys` / `values %{ELEM}`, `f($h{k} || 0)`, `f(+$x)`.  Slower: `scalar(%{ELEM})` +10 % (5 ns), `f(+$h{k})`
+  +8 % (4 ns), `$o->m($h{k} || 0)` +4 %, `each %{ELEM}` +1..3 %.  ACCEPTED (one cost-flag line at its merge).
+- The computed-glob half of #7303: Digest::SHA noise (the void run's 25 % WITHDRAWN); `version` compare and
+  `->normal` +7..9 %.  RULED YES: a computed glob name with a LITERAL END (`*{$class . '::declare'}`,
+  `*{"${name}_hex"}`) voids only the subs that end can name; no literal end = every sub of the file as now.
+  Conditions: the end from `literal_value` / InterpScan (no private regex), guard rows both directions,
+  `version` timed again.
+- Emission base -> tree: 78 of 956 files (22 lib, 22 perl-tests, 27 Rosetta, 6 everyday, 1 Pl/t); member 3
+  alone 3 files (no lib), member 4 none.  #7876's shape in the CPAN samples: 2 of 406 files, neither writes.
+- SEEN IN ITS PERL COLUMN (not this batch's): `version <` 0.042 s perl against 2.4 s PCL (58x), `->normal` 25x,
+  Digest::SHA sha1_hex 240x (pure Perl against XS).  CHECK for tasks at the round's end (#4621's list).
+- s555b: the old row 6 passed 30 / 30 on base and tree (set-up at most 0.021 s): the one failure is NOT
+  explained by late set-up; a fresh-core leg is queued; the new row waits for the run on #7351's parent.
