@@ -388,13 +388,13 @@ my %SPECIAL_VARS = (
   '${^MATCH}'        => '|${^MATCH}|',
   '${^PREMATCH}'     => '|${^PREMATCH}|',
   '${^POSTMATCH}'    => '|${^POSTMATCH}|',
-  # ${^...} caret variables — stub implementations (return undef)
-  '${^WARNING_BITS}' => ['p-undef'],   # warning bits bitmask (Perl internal)
+  # a ${^...} caret variable's stub (undef)
   '${^LAST_FH}'      => ['p-undef'],   # last filehandle used (Perl internal)
   # Lexical hints: $^H (hint bits) and %^H (hints hash). PCL does not model
   # compile-time hints, so these are inert always-bound empties — 0 and an empty
   # hash — so `$^H & MASK`, `\%^H` and `keys %^H` never crash with an unbound var.
   '$^H' => '|$^H|',
+  '${^WARNING_BITS}' => '|${^WARNING_BITS}|',
   '%^H' => '|%^H|',
   # Remaining caret vars with runtime defvars.  These MUST be pipe-quoted:
   # generated code loads under :invert, so a bare `$^P` token (all-upper) reads
@@ -5652,8 +5652,8 @@ sub _elem_container_key {
 # `$!` is `(p-errno-string)`, and no sigil swap reaches inside a call, so
 # `$!{ENOENT}` emitted (p-gethash (p-errno-string) "ENOENT") — a symbolic hash
 # whose NAME was the strerror text — and answered undef, silently, instead of
-# reading %! (task #561).  The four such names today are `$!`, `$^E` and the
-# two `['p-undef']` caret stubs; for those, and only those, the container is
+# reading %! (task #561).  The three such names today are `$!`, `$^E` and the
+# `['p-undef']` caret stub; for those, and only those, the container is
 # re-rendered from the AGGREGATE spelling through this same one renderer, so
 # `%!`/`@!` and `%{^LAST_FH}` come out the way every other container does.
 # Every other name keeps the text swap and its bytes.

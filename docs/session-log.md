@@ -2,6 +2,12 @@
 
 Append new entries at the top. One section per session.
 
+## Session s555w (Opus 5.6 agent, 2026-12-25) -- four questions the runtime answered in several places have one answerer each (generation v2-23100)
+
+* **#7070**: a counting build over the sweep, EVERYDAY and ROSETTA saw 13 arrivals at `box-set`'s silent return; for five callers perl stores: four special variables that were raw values, and a list assignment as the target of another.  No caller was found where perl ignores the store.
+* **#7816 #7819**: the number in a string was read by several scanners with different ideas of white space; one is left.
+* **#7817 #1306**: the negative subscript of a write; `local` on a slice in a nested place was a third copy the sweep had not listed.
+* **#4522 #3631 #581 #7822**: eight walks of `@ISA` are one kept list.  The first version was slower than the walks (every call compared all `@ISA` arrays by string); it compares the elements by identity, and an own method is answered before the list is looked at.  `misc-fixes-01.t` row 51 expected the C3 order for a class that never asked for it.
 ## Session s555b (Opus 5.6 agent, 2026-12-25) -- what a builtin answers when it fails: the first fix batch cut from the read s555e (#7900 #7901 #7902 #5810, then #7903-#7911 #5812 #2941); runtime only, no generation
 
 **The follow-up (`64de92035`, asked by the reviewing session from its probe).**  A CLOSED standard handle was never seen as closed (STDIN / STDOUT / STDERR are synonym streams), so `seek`, `tell`, `sysseek` and `binmode` on one ended the program with a host error; one helper, `%p-open-stream`, now asks the stream the handle stands for (ir-spec 7.6c), and `seek STDIN, -6, 2` / `truncate STDOUT, N` on an OPEN one work.  98 probed lines, one still differs (`$!` after `warn` with STDERR closed, #7936; #7935 beside it).  Guard `fileio-02.t` row 56.  Bars on `d1f356594`: full gate 384 / 13,522, sweep 18,846 (0 new, 0 lost), ir-conform 337 / 0, everyday 116; nine I/O loops timed with main against itself as control, no row over noise (the loaded box would not show a loss under about 5 %).

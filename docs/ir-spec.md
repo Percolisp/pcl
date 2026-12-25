@@ -363,6 +363,15 @@ difference from perl is the uninitialized-value warning PCL does not emit
 (#221).  Example: `my $s; $s .= "a" for 1..3; print length($s)` lowers to
 `(p-let (($s :str-buffer (%pcl-str-buffer (p-undef)))) …)`.
 
+**A store needs a box** (normative, s555w, task #7070).  `box-set` on a target
+that is not one dies, never returns: on a bare scalar -- a constant, `$1`, `$&`,
+`$^V`, `${^TAINT}`, which perl holds read-only -- with `Modification of a
+read-only value attempted`, on anything else with `PCL: store into a non-box
+(KIND)`, a place lowered wrongly.  Every special variable a program may assign
+(`$^O`, `$^X`, `$^H`, `${^WARNING_BITS}`, `$[`) is therefore a box.  A list
+assignment as the TARGET of a list assignment, `(@a = LIST1) = LIST2`, consumes
+one slot per lvalue it yields and stores into those cells.
+
 `box-set` semantics worth knowing: assigning a whole array to a scalar box
 stores its element **count** (Perl array-in-scalar-context); assigning a
 box created by `\` (is-ref) stores the reference value, not the wrapper.

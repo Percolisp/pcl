@@ -11,6 +11,13 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s555w (2026-12-25, Opus agent) -- one answerer in the runtime, four times (#7070 #7816 #7819 #7817 #1306 #4522 #3631 #581 #7822); generation v2-23100
+
+- **A store into what is not a box DIES** (#7070): a bare scalar with perl's "Modification of a read-only value attempted", anything else `PCL: store into a non-box (KIND)`; `$^O $^X $^H ${^WARNING_BITS} $[` are boxes; `(@a = LIST1) = LIST2` stores into the first one's elements -> ir-spec "A store needs a box".
+- **The number in a string has ONE reader** (#7816 #7819), its white space, its warning and looks_like_number / strtod included -> ir-spec "numeric strings".
+- **The index a subscript means for a WRITE has ONE answerer**, `%p-writable-array-index` (#7817 #1306): below the start dies as perl's.
+- **The ancestors of a class are ONE list**, `%p-ancestor-search` (#4522 #3631 #581): depth-first by default, C3 when asked; kept per class, compared with the @ISA arrays as it is walked, never invalidated by a writer; an own method is answered before any @ISA -> ir-spec 7.3.  A reserved method name (`import`, `can`, ...) counts in its own letter case only (#7822).
+- Filed: #7850 .. #7853 (rare).
 ## s555b (2026-12-25, Opus 5.6 agent) -- what a builtin answers when it fails (#7900 #7901 #7902 #5810 #7903-#7911 #5812 #2941); runtime only, no generation
 
 - **A closed STDIN / STDOUT / STDERR is a closed handle to every builtin** (the three are synonym streams; `%p-open-stream` asks the stream behind them; `seek` / `tell` / `sysseek` / `binmode` ended the program with a host error) -> ir-spec 7.6c; follow-up `64de92035`.

@@ -238,7 +238,7 @@
 
 (p-sub pl-_nextcan
   (&rest %_args)
-  (:writes-args t :needs (:nonlocal_exit.loop_control :nonlocal_exit.return))
+  (:writes-args nil :needs (:nonlocal_exit.loop_control :nonlocal_exit.return))
   (p-raw-params (($self :scalar) ($throw_nomethod :scalar))
     (block nil
       (p-file "lib/mro.pm")

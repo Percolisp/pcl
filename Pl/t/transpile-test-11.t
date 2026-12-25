@@ -30,7 +30,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 29;
+plan tests => 31;
 
 my $DIR = tempdir(CLEANUP => 1);
 
@@ -673,4 +673,23 @@ print "@r\n";
 my $v = bless [], 'X1'; @X1::ISA = ('V', 'W'); my @s = ("$v", "$v"); @X1::ISA = ('W', 'V'); push @s, "$v"; print "@s\n";
 print eval { Q->Import(1); 1 } ? "lived" : $@ =~ /^Can't locate object method "Import" via package "Q"/ ? "dies" : $@, "\n";
 sub UNIVERSAL::late { "late" } print Q->late, "\n"; print Q->can('late') ? "can\n" : "cannot\n";
+PL
+
+# ---- s555w: A STORE INTO WHAT IS NOT A BOX is said (#7070) -----------------
+both_agree(<<'PL', '#7070 a store that has no box dies as perl\'s does: $1, $&, $^V; $^O $^X $^H ${^WARNING_BITS} $[ are variables');
+sub t { my ($n, $c) = @_; my @r = eval { $c->() }; my $e = $@; $e =~ s/ at \S+ line \d+\.?\n.*//s; print "$n: ", ($e ne '' ? "DIED $e" : join('|', @r)), "\n" }
+t('$1', sub { "a" =~ /(a)/; $1 = 5; 1 }); t('$1 .=', sub { "a" =~ /(a)/; $1 .= 5; 1 });
+t('$&', sub { "a" =~ /a/; $& = 5; 1 }); t('$^V', sub { $^V = 5; 1 });
+t('$^O', sub { my $o = $^O; $^O = 'MSWin32'; my $r = $^O; { local $^O = 'VMS'; $r .= $^O } $r .= $^O; $^O = $o; $r });
+t('$^X', sub { my $o = $^X; $^X = 'q'; my $r = $^X; $^X = $o; $r . ($^X eq $o) });
+t('$^H', sub { local $^H = 1; $^H |= 0x100; $^H }); t('${^WARNING_BITS}', sub { my $r = ref \(${^WARNING_BITS} = undef); $r });
+t('$[', sub { $[ = 0; $[ }); t('$[ = 1', sub { my $n = 1; $[ = $n; 1 });
+PL
+both_agree(<<'PL', '#7070 a list assignment as the target of another: `(@a = LIST1) = LIST2` stores into the elements the first one made');
+no warnings; our (@a, %h, $x, $y, $z); sub show { print join('|', map { defined $_ ? $_ : 'u' } @_), "\n" }
+(@a = (1, 2, 3)) = (7, 8); show(@a); (@a = split(//, "abc")) = 1 .. 10; show(@a);
+(my @c = (1, 2)) = (5); show(@c); my $r = []; (@$r = (1, 2)) = (5, 6, 7); show(@$r);
+(($x, $y) = (1, 2)) = (3, 4); show($x, $y); ($z, (@a = (1, 2)), $y) = (5, 6, 7, 8); show($z, @a, $y);
+(%h = (a => 1)) = ('q', 9); show(%h); my $q = {}; (%$q = (a => 1)) = ('z', 3); show(%$q);
+my @l = ((@a = (1, 2)) = (5, 6, 7)); show(@l); show(scalar((@a = (1, 2, 3)) = (7, 8))); $_ *= 2 for (@a = (1, 2)) = (4, 5); show(@a);
 PL

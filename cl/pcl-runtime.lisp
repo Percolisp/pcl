@@ -375,7 +375,7 @@
    ;; slots have to exist as variables too or `*Y = *!` copies nothing.
    #:|$!| #:|$^E| #:|%!| #:*p-errno-table*
    ;; Special variables
-   #:$$ #:$? #:|$.| #:$0 #:$@ #:|$^O| #:|$^V| #:|$^X| #:|$^T| #:|$^H| #:|%^H| #:|${^TAINT}| #:|${^MATCH}| #:|${^PREMATCH}| #:|${^POSTMATCH}| #:|${^GLOBAL_PHASE}| #:|${^UNICODE}| #:|$/| #:|$\\| #:|$"| #:|$\|| #:|$;| #:|$,| #:|$]| #:|$<| #:|$>| #:|$(| #:|$)|
+   #:$$ #:$? #:|$.| #:$0 #:$@ #:|$^O| #:|$^V| #:|$^X| #:|$^T| #:|$^H| #:|${^WARNING_BITS}| #:|%^H| #:|${^TAINT}| #:|${^MATCH}| #:|${^PREMATCH}| #:|${^POSTMATCH}| #:|${^GLOBAL_PHASE}| #:|${^UNICODE}| #:|$/| #:|$\\| #:|$"| #:|$\|| #:|$;| #:|$,| #:|$]| #:|$<| #:|$>| #:|$(| #:|$)|
    #:|$~| #:|$=| #:|$-| #:|$%| #:|$:| #:|$^L| #:|$^A| #:|$^| #:|$^R| #:|$^S| #:|$^P| #:|$^D| #:|$^F| #:|$^I| #:|$^M| #:|$^W| #:|$[| #:|$^C|
    ;; Context — the variable and the four macros that name its bindings (#281)
    #:*wantarray*
@@ -3002,10 +3002,9 @@
         *match-have* nil *match-ngroups* 0
         *match-closers* nil *match-reg-names* nil
         *match-derived* nil))
-;; Compile-time hints: $^H (bitmask) and %^H (hints hash).  PCL keeps them as
+;; Compile-time hints: %^H (hints hash), and $^H (bitmask) with the boxed specials.  PCL keeps them as
 ;; ordinary globals — the perl lexical save/restore-at-scope-exit semantics
 ;; (and (caller)[10] exposure) are NOT implemented; see docs/perl-suite-triage.md.
-(defvar |$^H| 0 "Perl $^H - compile-time hint bits (no lexical scoping in PCL)")
 (defvar |%^H| (make-hash-table :test 'equal)
   "Perl %^H - compile-time hints hash (no lexical scoping in PCL)")
 ;; @- (@LAST_MATCH_START) and @+ (@LAST_MATCH_END) are symbol macros over
@@ -3104,23 +3103,8 @@
 
 ;;; Eval error ($@) - defined later after make-p-box (see Boxed special variables section)
 
-;;; OS name ($^O)
-(defvar |$^O|
-  #+linux "linux"
-  #+darwin "darwin"
-  #+windows "MSWin32"
-  #-(or linux darwin windows) "unknown"
-  "Operating system name")
+;;; OS name ($^O): with the boxed specials, a program assigns it.
 
-;;; Lexical hints — $^H (hint bits) and %^H (the hints hash). PCL does not model
-;;; compile-time hints; expose them as inert always-bound empties so `$^H & MASK`,
-;;; `\%^H` and `keys %^H` never hit an unbound variable (eval.t RT 63110 / the
-;;; "use feature" hint-transmission tests). Nothing ever writes meaningful data.
-(defvar |$^H| 0 "Perl $^H - lexical hint bits (inert 0 in PCL)")
-(defvar |%^H| (make-hash-table :test 'equal) "Perl %^H - hints hash (inert empty in PCL)")
-(defvar |$[| 0
-  "Perl $[ - array base.  Always 0 since perl 5.30 removed assigning to it;
-   inert here so reads don't crash (uni/variables.t).")
 
 ;;; A scalar holding a v-string literal (v1.2.3) remembers its v-string-ness:
 ;;; ref \$v is "VSTRING" until the scalar is overwritten (s///, y/// and plain
@@ -3173,8 +3157,6 @@
         collect (subseq s start pos)
         while pos do (setf start (1+ pos))))
 
-(defvar |$^X| (%p-find-perl) "Perl executable path")
-(push (lambda () (setf |$^X| (%p-find-perl))) sb-ext:*init-hooks*)
 
 ;;; Taint mode flag (${^TAINT}) - always off in transpiled code: 0, as perl
 ;;; reads it without -T (s506f: `pcl -T` runs the program without taint
@@ -3190,8 +3172,7 @@
 
 ;;; NB: $^R lives with the other BOXED specials further down (search |$^R|) —
 ;;; it has to, because a magic scalar a program can ASSIGN to must be a p-box:
-;;; box-set silently ignores a non-box place, so a raw-value defvar makes the
-;;; assignment a no-op (task #565).  make-p-box is not defined yet at this point
+;;; a store into a raw-value defvar dies as into a constant (tasks #565 #7070).  make-p-box is not defined yet at this point
 ;;; in the file.
 
 ;;; Interpreter state ($^S): 0 at runtime, 1 while executing an eval body
@@ -5084,6 +5065,25 @@
 (defvar |${^UNICODE}| (make-p-box 0)
   "Perl ${^UNICODE} - perl's -C flags as a number; 0 without -C, as perl reads
    it.  `pcl -C...` sets it at compile time (tools/lib/PCLSwitches.pm, s506f).")
+(defvar |$^O|
+  (make-p-box #+linux "linux"
+              #+darwin "darwin"
+              #+windows "MSWin32"
+              #-(or linux darwin windows) "unknown")
+  "Operating system name")
+(defvar |$^X| (make-p-box (%p-find-perl)) "Perl executable path")
+(push (lambda () (box-set |$^X| (%p-find-perl))) sb-ext:*init-hooks*)
+(defvar |$^H| (make-p-box 0)
+  "Lexical hint bits: a variable like another here (no lexical scoping).")
+(defvar |${^WARNING_BITS}| (make-p-box *p-undef*)
+  "The warnings bit mask: a variable like another here.")
+(defvar |$[| (make-p-box
+              (make-p-magic-cell
+               :getter (lambda () 0)
+               :setter (lambda (v)
+                         (when (/= 0 (to-number v))
+                           (p-die "Assigning non-zero to $[ is no longer possible")))))
+  "Array base: 0, and 0 is all it takes (perl 5.30).")
 (defvar |$^D| (make-p-box 0)  "DEBUGGING - debugging flags")
 (defvar |$^F| (make-p-box 2)  "SYSTEM_FD_MAX - max file descriptor for subprocesses")
 (defvar |$^I| (make-p-box *p-undef*) "INPLACE_EDIT - in-place edit extension")
@@ -5420,15 +5420,27 @@
         (let ((c (make-p-box nil))) (box-set c value) c)
         raw)))
 
+(defun %p-no-box-store (target)
+  "A store arrived at TARGET, which is not a box.  A bare SCALAR is a value perl
+   holds read-only -- a constant, a match variable, `$^V' -- and perl dies so.
+   Anything else is a place PCL lowered wrongly: said by its kind (rule 12; it
+   was ignored in silence until #7070)."
+  (typecase target
+    ((or number string symbol function p-vstring)
+     (p-die "Modification of a read-only value attempted"))
+    (t (p-die (format nil "PCL: store into a non-box (~(~A~))"
+                      (let ((type (type-of target)))
+                        (if (consp type) (car type) type)))))))
+
 (defun box-set (box value)
   "Set box value, invalidating caches. Pre-caches if already typed.
    If value is a box containing a primitive, unbox it (Perl copy semantics).
    If value is a box containing another box (reference), preserve it.
    If value is a blessed box, copy the class to target box.
-   If box is not a PL-BOX (e.g. *p-undef*), silently ignore (Perl: undef = val is no-op).
+   A target that is not a box has no storage: the store dies (#7070).
    If box is tied (contains a p-tie-proxy), routes through STORE."
   (unless (p-box-p box)
-    (return-from box-set value))
+    (%p-no-box-store box))
   ;; ---------------------------------------------------------------
   ;; PLAIN SCALAR INTO A PLAIN BOX — the fast path (task #811, s458ak).
   ;;
@@ -13233,6 +13245,33 @@ per element."
                                              ,result-var))
                        ,c)))))))
 
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (defun %p-assigned-cells-form (target)
+    "TARGET, an element of a list assignment's left side: when it is itself a
+     list assignment -- `(@a = LIST1) = LIST2', `(($x, $y) = LIST1) = LIST2' --
+     the form that runs it and answers a vector of the lvalues perl's yields
+     (#7070: they were stored nowhere); else NIL."
+    (let* ((form (%p-strip-ctx target))
+           (kind (and (consp form)
+                      (case (car form)
+                        ((p-list-= p-hash-=) :cells)
+                        ((p-array-= p-array-deref-=) :array)
+                        (p-hash-deref-= :hash)))))
+      (when kind
+        (if (eq kind :cells)
+            `(p-list-ctx ,form)
+            (let ((c (gensym "ASSIGNED")) (r (gensym "CELLS")))
+              `(let ((,c (p-list-ctx ,form))
+                     (,r (make-array 8 :adjustable t :fill-pointer 0)))
+                 ,(%p-aggregate-collect-form kind c r)
+                 ,r)))))))
+
+(defun %p-store-into-cells (cells values start)
+  "The lvalues CELLS get the VALUES from START on, undef past the end."
+  (loop for cell across cells
+        for i from start
+        do (box-set cell (if (< i (length values)) (aref values i) *p-undef*))))
+
 (defmacro p-list-= (place value)
   "List destructuring assignment: (p-list-= (vector $a $b) expr).
    Each LHS element gets assigned from corresponding RHS position.
@@ -13482,6 +13521,17 @@ per element."
             ((is-undef-form var)
              (push (collect-src (cur-idx)) collect-forms)
              (incf static-idx 1))
+
+            ;; A LIST ASSIGNMENT as the target: one slot per lvalue it yields.
+            ((%p-assigned-cells-form var)
+             (let ((cells (gensym "CELLS"))
+                   (n (gensym "CELLS-N")))
+               (push `(,cells ,(%p-assigned-cells-form var)) extra-lets)
+               (push `(,n (length ,cells)) extra-lets)
+               (push `(%p-store-into-cells ,cells ,src-vec ,(cur-idx)) forms)
+               (push `(loop for c across ,cells do (vector-push-extend c ,result-var))
+                     collect-forms)
+               (push n dyn-vars)))
 
             ;; An ARRAY -- named `@arr' or dereferenced `@$r' / `@{EXPR}' /
             ;; `$r->@*' (agg-kind, #750) -- absorbs remaining elements.  A
