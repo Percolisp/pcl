@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555m beside #7431 (perl 5.40.3 vs the s555m tree).\n\n    use M 1.0 -e;        # perl: M->import(\"\")     PCL: M->import(\"-e\")\n\nRIGHT ALREADY: `use M -e;`, `use M 1.0 -e => 1`.\n",
+   "found_by" : "s555m (neighbour probe of #7431)",
+   "frequency" : "rare",
+   "frequency_reason" : "a probe's shape; an import word of one letter that is a file test, at the end of the list, with a version; no program known",
+   "id" : "7652",
+   "mechanism" : "ppi-lexing",
+   "mechanism_reason" : "after a number PPI lexes `-e` as the operator `-` and the word `e`, never as the file test",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `use M 1.0 -e;` -- a lone FILE-TEST letter after the VERSION is the string \"-e\"; perl runs the file test of $_ (import(\"\"))",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}

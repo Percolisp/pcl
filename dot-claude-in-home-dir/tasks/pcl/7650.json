@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555m beside #7570 (perl 5.40.3 vs the s555m tree).\n\n    print \"x$$$|\\n\"; print \"x$$$ y|\\n\";      # perl: x|   x y|      PCL: x<pid>$|  x<pid>$ y|\n    print \"c@: d\\n\";                         # perl: c d            PCL: c@: d\n\nLOUD, the same family: `print \"$$::u\"` and in CODE `print $$::u` (the deref of `$::u`): PPI lexes `$$` + `::u`, the statement is dropped with a die (in a string it printed the pid + \"::u\" before s555m).  `$$main::u` and `${$::u}` are right.\n",
+   "found_by" : "s555m (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "a probe's shape; under `use strict` perl dies on the first one; no program known",
+   "id" : "7650",
+   "mechanism" : "interpolation-scan",
+   "mechanism_reason" : "the scanner has no event for a cast of the pid, nor for a punctuation array other than @- and @+",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a `$` run in a string that ends in the pid itself -- `\"x$$$ y\"` prints pid + `$` (perl: the deref of `$$`, empty); `\"c@: d\"` keeps the `@:` (perl interpolates the array `@:`)",
+   "triage" : "in",
+   "triage_reason" : "valid perl without strict; silent"
+}

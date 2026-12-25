@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555m beside #7426 (perl 5.40.3 vs PCL, the same on 3af0ce812 and on the s555m tree).\n\n    use v5.36; my $o = bless [], 'Q';\n    say $o isa Q ? 1 : 0;                      # perl: 1    PCL: Not a GLOB reference\n    my $x = $o isa (\"Q\") ? 1 : 0;              # perl: 1    PCL: statement dropped\n    # with `isa` pushed onto @EXPORT at run time (Test::Deep):\n    print ref(isa 'Q');                        # perl: calls the sub      PCL: statement dropped\n    my $y = isa \"Q\", \"R\";                      # the same\n\nRIGHT: `print(($o isa Q) ? 1 : 0)`, `if ($o isa Q)`, `my @r = ($o isa Q, ...)`, `isa('Q')` (#7426), and `isa 1, 2` when the sub is declared in the file (#4703).\nWHERE: `PExpr::is_token_operator` (the word is the operator unless a sub is known); the print-family handle slot.\n",
+   "found_by" : "s555m (neighbour probe)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "`say $obj isa Class` is the form perlop / perlclass teach the operator with; the other two are rare",
+   "id" : "7651",
+   "mechanism" : "operand-grammar",
+   "mechanism_reason" : "whether the word `isa` stands in operator or in term position is not asked of the token before it",
+   "status" : "pending",
+   "subject" : "LOUD: the infix `isa` operator is misplaced in three positions -- `say $o isa Q` takes `$o` as the handle (\"Not a GLOB reference\"), `$o isa (\"Q\")` and a paren-less call `isa 'Q'` of a run-time imported sub drop the statement",
+   "triage" : "in",
+   "triage_reason" : "valid perl; loud"
+}

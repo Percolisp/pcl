@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555r (beside #7564; Opus 5.6 agent), probed perl 5.40.3 vs PCL b8e8ea603 (base) and the s555r tree.\n\n    # Lp.pm: package Lp; print \"loaded\\n\"; sub import { no strict 'refs'; *{caller().'::imp'} = sub { 'imp' } } 1;\n    BEGIN { print \"body\\n\"; use Lp; } print imp(), \"\\n\";                     # perl: loaded body imp    PCL (base and tree): body loaded imp\n    BEGIN { return if $^O; use Lp; } print defined &imp ? 'have' : 'missing';  # perl: loaded have         base: Lisp error (#7564)   tree: missing\n\nThe ORDER is pre-existing; the second line is what it means now that `return` works (#7564): the program goes on without the import, where it died before.  Under PCL_OPT=none a `use constant` after such a return is lost too (`BEGIN { return; use constant KK => 5; } print KK`: undefined subroutine; the default build folds the constant).  Named subs of the block are already hoisted (_process_children, subs_first => 1): the `use` statements want the same.",
+   "found_by" : "s555r (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "known only from this probe: a `use` written after an early return in one BEGIN block; the samples were not grepped for it",
+   "id" : "7701",
+   "mechanism" : "phase-model",
+   "mechanism_reason" : "a `use` nested in a BEGIN body is run by the body, not by the compile of the block",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a `use` written INSIDE a BEGIN block runs at its place in the block's body, not while the block compiles -- so after a `return` that is taken it never runs",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}
