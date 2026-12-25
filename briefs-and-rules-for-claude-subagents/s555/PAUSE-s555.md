@@ -75,7 +75,7 @@ the start: records tip `f922cae28`, code MAIN-READY-166 `91ea2e504`, generation 
 | s555j the regression #7191; #6979 #271 #6710 | removed | 7600-7619 | MERGED as MAIN-READY-171 `e1dbd5f35` (v2-22400), pushed 05:44 |
 | s555k the kind-4 silent wrongs (#7420 #7421 #7422 #7423) | `agent-a5edf39b2eb46fab2` | 7620-7639 | launched 01:34; v2-22500 |
 | s555l shipped modules (#7424 #7427) | removed | 7640-7649 | MERGED as MAIN-READY-170 (no generation) |
-| s555m compiler (#7570 silent; #7425 #7426 #7428 #7431) | `agent-a85f2fff080f15a11` (SECOND launch) | 7650-7669 | the first agent died at 02:09 with nothing on disk, found 06:09, stopped; relaunched 06:13 on -172; v2-22700 |
+| s555m compiler (#7570 silent; #7425 #7426 #7428 #7431) | `agent-a85f2fff080f15a11` (SECOND launch) | 7650-7669 | the first agent died at 02:09 with nothing on disk, found 06:09, stopped; relaunched 06:10 on -172; v2-22700 |
 | s555p three cluster DESIGN tasks (study) | removed | 7670-7679 | MERGED 03:36 (`b480b467a`) |
 | s555t the task sweep (own reproducers; probes only) | removed (reproducers: `~/pcl-agent-scratch/wt-archive/s555t-agent-ab5aa17e019c69ad5/`) | 7680-7699 (unused) | MERGED 04:46 |
 | s555r compiler, round two (#7641 silent; #7540 #7564) | `agent-ad5a08002f1d038ee` | 7700-7719 | launched 05:31; v2-22800 |
@@ -376,7 +376,7 @@ second half: at ROUND-READY.
   #7640 unassigned; #7562 #7563 = the test layer) + 174 rare.
 - STILL RUNNING: s555k (final leg since 05:45), s555m (no report yet), s555r (instruments).
 
-## 06:09: s555m WAS DEAD SINCE 02:09 (my miss: four hours) -- relaunched 06:13
+## 06:09: s555m WAS DEAD SINCE 02:09 (my miss: four hours) -- relaunched 06:10
 
 - Signs: no commit, STOP.md "nothing done yet", its transcript not written since 02:09 (live agents' transcripts move
   at every step).  The harness listed it as running; a message to it stayed queued.  `TaskStop`, the empty worktree
