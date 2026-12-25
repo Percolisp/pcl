@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-26",
+   "description" : "Found by s555v (2026-12-26) while checking its -void / -count / -tail heads over s555ac's element aliasing.  Older than both batches (same answer on main ddc24c547).\n\nour (%h, $r) = (a => 1); $r = { k => 's' }; my ($p, $q) = (1, 2); my @a = (1, 2);\nmap { $_ .= 1 } ($h{a}, $r->{k});   # perl 11 s1   PCL 1 s     WRONG\nmap { $_ .= 2 } ($h{a});            # WRONG: one element in parens is enough\nmap { $_ .= 4 } ($r->{k}, @a);      # $r->{k} WRONG, @a right\ngrep { $_ .= 5 } ($h{a}, $p);       # $h{a} WRONG, the scalar $p right\nmap { $_ .= 8 } (@h{qw(a)});        # a slice in parens: WRONG\nmap { $_ .= 7 } $h{a}, $r->{k};     # no parens: right\nfor ($h{a}, $r->{k}) { $_ .= 6 }    # foreach: right\nmap { $_ .= 3 } ($p, $q);           # scalars: right\n\nSame answer at file level, in a sub, in eval and string eval, with and without strict, text run and fasl; also void, scalar and list context.\nWhere to look (NOT measured): the compiler macros of p-map / p-grep rewrite their ITEMS (%p-aliasing-slice-args); the paren list arrives as one item, a list form, whose members the rewrite would have to enter.  The -void / -count / -tail heads ask the same compiler macro, so one fix there serves all of them.\nProbe table: rows 1-8 above, perl / base / tree.  Sibling: #8141 (list slice, assignment, ternary).\n\n\n=== RE-CLASSED rare by the reviewing session (2026-12-26), measured on local main with s555ac's merge A (`ddc24c547`): `map { s/^ // } ($h{a}, $r->{k})` and `grep { $_ .= '!' } ($g{a}, @l)` lose the write to the ELEMENT (the array `@l` in the same list is written); right on the same tree: `s/^ // for ($h{b}, $r->{k})`, `$_ *= 10 for ($g{a}, $g{b})`, `for my $e ($h{a}, $r->{k}) { $e .= '+' }`, `map { s/^ // } ($x, $y)` (plain scalars), `map { $_++ } (@g{qw(a b)})` (a slice).  So the gap is the parenthesised list in the map / grep item rewrite alone: s555ac's `%p-map-items` / `%p-grep-items` look at the list's elements and a parenthesised list arrives as one form.",
+   "found_by" : "s555v (alias table p15 items 23 24, p16)",
+   "frequency" : "rare",
+   "frequency_reason" : "the reviewing session (2026-12-26): only `map` / `grep` whose block WRITES `$_`, over a PARENTHESISED list holding a hash or array element, and only when the element is read afterwards; `for (...)`, the unparenthesised form, plain scalars and a slice are right (probe below); in no corpus",
+   "id" : "8143",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "the aliasing rewrite of a map / grep item does not enter a parenthesised list",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: `map { $_ .= 1 } ($h{a}, $r->{k})` -- a map / grep over a PARENTHESISED list writes to copies of its hash / array elements; without the parens it writes through",
+   "triage" : "in",
+   "triage_reason" : "perl hands the block the element itself"
+}
