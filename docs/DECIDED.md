@@ -11,6 +11,15 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s555m (2026-12-25, Opus agent) -- `$$$r` in strings and four loud compiler causes of CPAN-D2 (#7570 #7425 #7426 #7428 #7431; with #5844 #381 #1479 #7410); generation v2-22900
+
+- **A run of casts in interpolating text is a dereference** (#7570 #5844): `$$` before a name, `$`, `{` or `::` is no pid, in strings, here-docs and patterns as in code; ONE reader, `InterpScan::_deref_event` -> ir-spec 3.2b, interp-scan.md 9.  Rest: #7650 (rare).
+- **`my ($x)` of a module takes the scalar form's promotion** (#7425): a promoted list name is registered for the file's string evals like `my $x` -> ir-spec "three-route eval visibility".
+- **A keyword is a call head only where its feature is on** (#7426): `isa(...)` is the sub of that name, however it got there; `PExpr::Config::is_call_head_keyword` -> ir-spec 10-name.  The operator beside such a sub: #7651.
+- **`NAME CLASS LIST` is `CLASS->NAME(LIST)`** though NAME is a sub here, when CLASS is a package perl knows at the site and no sub (#7428 #381 #1479 #7410; toke.c S_intuit_method); not with `=>` after CLASS or a `*` prototype -> ir-spec before 10-db.
+- **`- NAME` is the string "-NAME" under strict** wherever the lone word stands (#7431; `use M 1.0 -base, ...` was one case); an unplaceable name is asked of the image.  Rest: #7652 (rare).
+- Filed: #7650 #7652 (rare, silent), #7651 (ordinary, loud).
+
 ## s555r (2026-12-25, Opus agent) -- three ordinary compiler bugs the fix train filed (#7641 #7540 #7564); generation v2-22800
 
 - **What a name before a `[` or `{` reads in an interpolating text is InterpScan's canon, in EVERY arm of the rename fixer** (#7641): in a pattern `$D[\\/]` / `$D{2}` is the scalar with a class / a quantifier; `Parser2::_name_reads` replaces `_deref_name_starts` -> docs/interp-scan.md, wiring plan 2.

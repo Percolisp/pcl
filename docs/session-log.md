@@ -2,6 +2,15 @@
 
 Append new entries at the top. One section per session.
 
+## Session s555m (Opus 5.6 agent, 2026-12-25) -- `"$$$r"` read as the process id, and four loud compiler causes of CPAN-D2: #7570 #7425 #7426 #7428 #7431 (generation v2-22900)
+
+* **#7570 (silent)**: the string scanner knew one cast; the run of casts has one reader now, used by the scalar, the array-index and the array scan.  #5844 was the same bug.
+* **#7425**: the parenthesised declaration was promoted but not registered for the string evals; the one-name arm calls the scalar form's registration.
+* **#7426**: not an export question: `isa` is a keyword only under its feature, and only as an operator; the call head asked "is it a keyword" without either.
+* **#7428**: the indirect-object pre-pass declined every method word that is a sub of the file.  toke.c's rule asks about the word AFTER it.  Four tasks had this one cause (#381 #1479 #7410).
+* **#7431**: not a `use` question: `(- base, 1)` died in plain code; after a number PPI hands the minus over as its own token.
+* The guard row of #7640 (fixed by #7420) is copy-back-01.t row 7.
+
 ## Session s555r (Opus 5.6 agent, 2026-12-25) -- three ordinary compiler bugs: a lexical before a character class (#7641, silent), a signature default that quotes a comma (#7540), `return` in a phase block (#7564); generation v2-22800
 
 **#7641.**  Measured first: the module's emission named `$D__file__N` everywhere but inside the pattern.  Not the module as such: any RENAMED scalar lost it (a second `my $D` in the script, a package section, an eval text); a script's sole file lexical keeps its name.  The binder and the pattern lowering both asked InterpScan; the rename fixer (`_interp_fixer`) took every `$x[` / `$x{` for an element by its spelling.  It now asks the same scanner (`_name_reads`: offset of the name => canon, the pattern section in regex mode, the code of `@{[ ]}` and of an s///e replacement included), so the array's and the hash's arms leave such a name alone too.  A refusal went with it: `{ package Foo; our @D; my $D; /$D[xy]/ }` died with "the binder holds no record of @D".  Still refused, as before and loudly: a CONTAINER that spans a package section in a file that spells `${D}` (`_span_rename_container`).
