@@ -128,6 +128,7 @@
 # s555k (2026-12-25; one-file, confined, three times, on b9b45e0a8 + s555k, v2-23500): 10 rows LEFT by edit -- #6642 (a generated
 # constructor of many type-checked attributes compiles: Test-Auto 6, File-ChangeNotify 3) and #6760's String-Sections 01_parse_lines.t.
 # On a COLD cache the first file of a distribution still overruns the 60 s limit (File-ChangeNotify all.t: past 240 s cold, 30 s warm); no run exhausted the heap.
+# s555aa (2026-12-25), one-file runs, confined: Mojolicious-Plugin-VHost t/basic.t, Type-TinyX-Facets t/facets.t equal perl (#5101), 2 rows LEFT by edit.
 cpand/Algorithm-CheckDigits/t/plugina.t	DIFF	1	LOUD	#6628 -- the plug-in package imported the sub CheckDigits, and Algorithm::CheckDigits->plug_in compiles as that sub's call
 cpand/Algorithm-CheckDigits/t/pluginb.t	DIFF	1	NOT-SUPPORTED	NS:ns-indirect-object-scalar -- the module builds its plug-ins by new with a scalar class name
 cpand/Algorithm-CheckDigits/t/sedol.t	DIFF	3	NOT-SUPPORTED	NS:ns-indirect-object-scalar -- the module builds its plug-ins by new with a scalar class name
@@ -179,7 +180,6 @@ cpand/Mojo-DB-Results-Role-Struct/t/struct.t	DIFF	1	LOUD	NS:ns-class-syntax -- S
 cpand/Mojo-OBS-Client/t/00-load.t	DIFF	2	LOUD	NS:ns-source-filters -- Net::Protocol::OBSRemote says `use Filter::signatures`, a source filter over Filter::Util::Call (XS)
 cpand/Mojolicious-Plugin-Fondation/t/06-controllers.t	DIFF	14	LOUD	#6710 -- FIRST RUN ONLY: `use Mojo::Base 'Mojolicious::Controller'` runs twice on the run that builds the controller class, and next::method dies "Inconsistent hierarchy during C3 merge" (the server answers 500); the second run in the same work copy is identical (s555z; behind #7267, fixed by s555k)
 cpand/Mojolicious-Plugin-Fondation/t/13-fondation-command.t	DIFF	3	LOUD	#6710 -- FIRST RUN: the distribution's own Command/fondation.pm is built in this run (the per-file work path), its `use Mojo::Base 'Mojolicious::Command'` import pushes onto @ISA twice and next::method's C3 merge dies "Inconsistent hierarchy"
-cpand/Mojolicious-Plugin-VHost/t/basic.t	DIFF	1	LOUD	#5101 -- Mojolicious::Lite's import reads `(caller)[1]`, `-` inside a `use` under PCL, for the app's moniker: Configuration file "-.conf" missing (perl: basic.conf)
 cpand/Mooish-Base/t/base.t	DIFF	1	LOUD	#6710 -- FIRST RUN ONLY: on the run that first builds Types/Common.pm, its `use Type::Library -extends => [Types::Standard ...]` import dies "Coercion Join already exists in this library" (hidden: the test shows only "Attempt to reload Types/Common.pm"); a warm run is identical (the whole CPAN-D run of s552d was a first build: a new runtime)
 cpand/Parallel-Subs/t/memory-leak.t	DIFF	2	LOUD	NS:ns-destroy-gc -- the test checks that a weakened reference is undef after its scope ends
 cpand/Signer-AWSv4/t/02_s3.t	DIFF	1	MODULE-MISSING	NS:ns-xs -- Time::Piece (core, XS)
@@ -195,7 +195,6 @@ cpand/Test-CheckDeps/t/10-basics.t	DIFF	15	LOUD	#4886 -- PCL's Test::Builder has
 cpand/Translate-Fluent/t/00-load.t	DIFF	1	LOUD	NS:ns-regex-recursion -- Regexp::Grammars' named-rule recursion (?&NAME) in the module's grammar
 cpand/Translate-Fluent/t/20-base-methods.t	DIFF	1	LOUD	NS:ns-regex-recursion -- Regexp::Grammars' named-rule recursion (?&NAME) in the module's grammar
 cpand/Translate-Fluent/t/40-parse-file.t	DIFF	1	LOUD	NS:ns-regex-recursion -- Regexp::Grammars' named-rule recursion (?&NAME) in the module's grammar
-cpand/Type-TinyX-Facets/t/facets.t	DIFF	1	LOUD	#5101 -- Test::Lib's import reads (caller)[1] inside a use and gets -, so it finds no t/lib
 cpand/YAML/t/2-scalars.t	TIMEOUT	-	TIMEOUT	#4966 -- YAML::Loader eats a 520 KB quoted string with s/^.../ / in a loop: each s/// pays the whole remaining length (past #6621, s553e; rows 1 .. 9 right)
 cpand/YAML/t/basic-tests.t	DIFF	1	DROPPED	NS:ns-source-filters -- Filter::Util::Call (Spiffy's -Base filter, through Test::YAML / Test::Base)
 cpand/YAML/t/bugs-emailed.t	DIFF	1	LOUD	NS:ns-source-filters -- Filter::Util::Call (Spiffy's -Base filter, through Test::YAML / Test::Base)
