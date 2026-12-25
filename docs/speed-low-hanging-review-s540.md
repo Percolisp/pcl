@@ -328,3 +328,43 @@ two s525 / s526 reviews -- one line each, as of `05806e16`.
   detector stripping, bytes by form), `lev/` (the scratch redefinitions: `tr-cache.lisp`,
   `str-cmp.lisp`, `hash-presize.lisp`, `md5-prim.lisp`), `emitlev/` (the hand-edited emissions),
   `legs/leg1..6.log` (every timing quoted above).
+
+## The tip bench of the s553 and s555 merge trains (s553q, 2026-12-25)
+
+BASE `51f0cc23` (MAIN-READY-155) against TIP `0862bb6c9` (MAIN-READY-173), `tools/bench-exec.pl`, all 79 rows,
+best of 5, each side with its own emission (`BENCH_EMIT_B=1`), three exclusive rounds.  The floor of a row is the larger
+of its own base-against-base difference and the median of all rows (1.2 %); it was fixed before the first tip round.
+SLOWER = beyond the floor in all three rounds: **24 rows; 5 FASTER; 50 SAME**; the geomean of tip / base is +2.6 / +3.3 / +2.5 %
+(base / base +0.1 %).  Round 3 had a browser open; rounds 1-3 carry no record of their neighbours (the legs from 10:59 on
+do: foreign CPU sampled every 5 s).  Of the two control legs run before that, the poll-off blocks were
+spoiled by other agents and are not used; their pad and live-reader blocks are used, and have no such record (the second live-reader
+pair, +3.0 and -0.2 below, comes from a leg that had neighbours at its start).
+
+| row | tip / base, three rounds % | what it is |
+|---|---|---|
+| intloop+=, intloop=, collatz | +6.0 +11.1 +19.3; +10.8 +7.6 +11.7; +2.5 +5.5 +4.5 | the signal poll (#6903, -167): against the poll-off core +10.5, +3.4, +7.8 |
+| feread | +32.9 +27.9 +27.8 | the poll +10.0; the rest (+17.4) arrived between -157 and -166, not separated (#7480) |
+| feread2 | +13.3 +10.4 +10.0 | arrived between -157 and -166, not separated (#7480) |
+| regexg | +12.8 +10.8 +10.4 | s554f's region round every regex scan, about 6 ns a match: +8.5 against the core without it (#7483) |
+| localvar | +7.3 +12.2 +11.1 | PLACEMENT: gone under two unrelated controls (#7482) |
+| endanch, sigarith, subste | +24.8 +47.0 +37.0; +6.1 +3.8 +16.1; +5.7 +5.8 +5.5 | placement can do it: dead definitions alone give +31.1, +9.4, +7.9 (#7482) |
+| json-rt, fprint | +6.0 +5.3 +4.0; +5.1 +8.1 +9.0 | since -156; json-rt is NOT the live readers (#7481) |
+| ovlbool | +1.9 +2.2 +3.3 | s553b's live readers: +6.9 and +3.0 against its control, the control itself at the base (-2.3, -0.2) |
+| boolsum | +16.1 +6.7 +12.1 | -166 +5.3, -167 +10.9; poll-off takes only 2.7 off: not separated |
+| blessnew, blessnew-d, refarr, anonarr, ovlsub, textproc, tiehash, packunpk | 1.4 .. 9.4 | not separated (#7484) |
+| gcdrec, accumread | +4.0 +4.0 +3.1; +10.0 +3.7 +26.7 | not separated; accumread is a 10 ms row |
+| FASTER: grepcnt, moo-objs, feread3, methpoly, methinh | -9.4 .. -10.9; -6.9 .. -11.8; -4.3 .. -7.0; -2.0 .. -4.6; -2.6 .. -5.6 | not asked |
+
+`arrhash` is SAME by the rule and still worth knowing: +0.8, +41.1, +38.6; it is placement (#7482).  **How to read this bench from
+now on:** a base-against-base floor compares one code layout with itself, so it cannot see placement, and placement moves
+a tight loop by 10 to 40 %.  A row is a batch's cost only with a control core or a merge step behind it.  Instruction counts
+would settle it and were not taken (`perf` is closed on this box).
+
+**Per-operation costs** (min of 100 loops, best of 3 interleaved rounds, ns; perl / BASE / TIP): `next::method` 314 / - / 3,578, `next::can`
+239 / - / 2,943, `maybe::next::method` 312 / - / 3,062 (the base has none); an anonymous sub whose text calls a code reference
+58.3 / 74.0 / 76.9, one that does not 47.3 / 63.1 / 62.4; `while (my %h = splice ..)` a round 126 / 133 / 169, with the hash kept 185 / 142 / 187,
+`while (my $x = shift ..)` 37.8 / 27.7 / 27.3; `f($h->{k})` a named reader 61.3 / 65.9 / 65.5, a code reference 62.3 / 71.6 / 81.7, a method 86.8 / 148.4 / 162.8,
+the first touch of an element 125 / 166 / 201; `(local $D = $D + 1)` as a value 69-72 / refused / 92-97; `/p` 88.1 / 120.4 / 129.9 beside the plain match 83.4 / 121.6 / 127.5;
+`canonpath` 65.6 / 733 / 1,060; `catfile` 416 / 2,301 / 3,614; `$fh->fileno` 79.7 / 134.6 / 521; `$fh->print` 96.4 / 251.7 / 694; a one-byte syswrite + sysread
+1,604 / 7,971 / 7,930, with a `%SIG` handler 1,607 / 7,954 / 8,945; a `Dumper` of 50 x 3 values 85.8 / 1,984 / 2,105 us; `V->VERSION(1.1)` 543 / 1,406 / 1,392.
+Scratch: `~/pcl-agent-scratch/s555/s553q/` (`legs/`, `prog/`, `logs/`).

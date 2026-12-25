@@ -2,6 +2,15 @@
 
 Append new entries at the top. One section per session.
 
+## Session s553q (Opus 5.6 agent, 2026-12-25) -- the tip bench of the s553 and s555 merge trains (no code); the one-hour soak is held until s555w is merged
+
+BASE `51f0cc23` (-155) against TIP `0862bb6c9` (-173): 79 rows, three exclusive rounds, 24 SLOWER / 5 FASTER / 50 SAME, geomean +2.5 to +3.3 %.  Separated by
+a control core: the signal poll (#6903) in the tight loops, s554f's region round every regex scan (#7483, about 6 ns a match), s553b's live readers in `ovlbool` only.
+Refuted: the live readers as the cause of `json-rt` (#7481).  Placement moves tight rows by 10 to 40 % and the bench's floor cannot see it (#7482).
+Not separated: #7480 #7484.  The regex memo falls off at 8,192 patterns, not above (#7485).  The table, the per-operation costs and how to read
+the bench from now on: `docs/speed-low-hanging-review-s540.md`, its last section.  The poll-off blocks of two control legs were spoiled by other agents' work beside them
+and discarded; every later leg samples foreign CPU every 5 s.
+
 ## Session s555s (Opus 5.6 agent, 2026-12-25) -- five ordinary silent wrongs outside the fix train: #7528 #7520 #7620 #7621 #7820, with #7811; generation v2-23000
 
 **#7528.**  `p-local-glob-if` and `p-local-glob-dynamic` saved and restored whatever the condition said; harmless only while nothing assigns the glob.  They now go through `p-local-maybe`, the form every other target takes, so two side errors went too: the name and the value of a false `local *{EXPR} = VALUE if COND` were evaluated, and a conditional `local *ARGV` did not bind the state `<>` keeps in specials.  32 probe lines equal perl.  Cn-Util 00-load.t gets past it and stops at a prototype its import installs (listed).
