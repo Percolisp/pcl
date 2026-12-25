@@ -45,7 +45,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 78;
+plan tests => 79;
 
 sub run_cl {
     my ($code) = @_;
@@ -750,4 +750,10 @@ BEGIN { no strict 'refs'; my $n = "dyn"; *{"main::$n"} = sub { 5 }; *{"main::DYN
 sub kn { 7 }
 print join("|", - base, 1, - ALL, 2, - x), "\n";
 print join("|", - kn, - dyn, - DYN, 3), "\n";
+PROG
+test_cl('import CLASS::NAME(LIST), a class that only the run time loads (#7410)',
+    <<'PROG', "imp(0) imp(1 2) imp(3) \n");
+use strict;
+eval q{package Zz::Yy; sub import { my $c = shift; print "imp(", ("@_" || 0), ") " } 1} or die;
+import Zz::Yy(); import Zz::Yy(1, 2); import Zz::Yy 3; print "\n";
 PROG

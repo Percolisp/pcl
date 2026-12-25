@@ -12,6 +12,7 @@
 # s555h (2026-12-25), one-file runs, confined, cold then warm, on MAIN-READY-171: 6 rows LEFT by edit -- #7011 (CPAN-Changes-Group-Dependencies-Stats basic.t complex.t) and
 # #6696 (Data-Pack 2, Lingua-Abbreviate-Hierarchy 2); attach.t re-keyed #7011 -> #7564.
 # s555r (2026-12-25; one-file, confined, cold then warm, on MAIN-READY-173 + s555r, v2-22800): 1 row LEFT by edit -- #7564
+# s555m (2026-12-25), one-file runs, confined, cold then warm: 10 rows LEFT by edit, each file equals perl -- #7425 (Directory-Scratch 00-load.t), #7426 (Net-ACME Authorization-Pending.t), #7428 (JSON-Streaming-Reader, 7), #7431 (File-ContentStore fail.t).
 # (`return` leaves a phase block: CPAN-Changes-Group-Dependencies-Stats/t/attach.t); no row is keyed on #7564 now.
 # area/Name/t/file	verdict	first-diff-line	class	cause (docs/failure-cause-classes.md "The grammar")
 cpandb/Archive-Any-Lite/t/40_symlinks.t	DIFF	4	LOUD	NS:ns-begin-installed-parse -- [listed; loud] constants imported through a tag that BEGIN code builds are read as calls (the detector announces it); an unbound Lisp variable, untidy
@@ -26,9 +27,7 @@ cpandb/Data-ObjectStore/t/cache.t	DIFF	10	LOUD	NS:ns-dirhandle-snapshot -- [list
 cpandb/Data-Password-Filter/t/01-new.t	DIFF	2	NOT-SUPPORTED	NS:ns-b -- [listed; tidy] B::Deparse
 cpandb/Data-Resolver/t/10-resolver-asset.t	DIFF	15	LOUD	NS:ns-escaping-filehandle -- [listed; loud] a file written through a dropped handle is read back empty (read in the source, not probed)
 cpandb/Data-Scan/t/printer.t	DIFF	2	MODULE-MISSING	NS:ns-b -- [listed; loud] B::Deparse
-cpandb/Directory-Scratch/t/00-load.t	DIFF	2	LOUD	#7425 -- [new; loud] the module is refused: a parenthesised file lexical, a named sub that reads it, and a string eval
 cpandb/Distribution-Cooker/t/run.t	DIFF	2	MODULE-MISSING	#7442 -- [new; loud] `use parent ( $class )` with a variable leaves @ISA empty
-cpandb/File-ContentStore/t/fail.t	DIFF	1	LOUD	#7431 -- [new; loud] `use Type::Library 0.008 -base` under strict calls base as a sub, so Types::Path::Tiny does not load
 cpandb/File-Set-Writer/t/03_print.t	DIFF	1	LOUD	NS:ns-destroy-gc -- [listed; silent] the writer flushes its queue in DESTROY, at undef in perl
 cpandb/Games-Dice/t/basic.t	DIFF	2	LOUD	NS:ns-begin-installed-parse -- [listed; silent] a module's import installs rand and srand over the built-ins (the detector announces it)
 cpandb/Games-Maze-SVG/t/00-load.t	DIFF	2	EXHAUSTED	#6642 -- [open-key; loud] the generated Moo constructor of 13 type-checked attributes exhausts the heap in the compile, at the module's `around new`
@@ -52,19 +51,11 @@ cpandb/Games-Maze-SVG/t/24hex-wallform.t	DIFF	2	EXHAUSTED	#6642 -- [open-key; lo
 cpandb/Games-Maze-SVG/t/25build_script_rect.t	DIFF	2	EXHAUSTED	#6642 -- [open-key; loud] the generated Moo constructor of 13 type-checked attributes exhausts the heap in the compile, at the module's `around new`
 cpandb/Games-Maze-SVG/t/26build_script_recthex.t	DIFF	2	EXHAUSTED	#6642 -- [open-key; loud] the generated Moo constructor of 13 type-checked attributes exhausts the heap in the compile, at the module's `around new`
 cpandb/IO-Socket-Timeout/t/timeout.t	DIFF	9	LOUD	NS:ns-perlio-layers -- [listed; silent] a :via layer
-cpandb/JSON-Streaming-Reader/t/00-use.t	DIFF	2	LOUD	#7428 -- [new; loud] IO::Scalar does not load: `PRELOAD IO::WrapTie::Master qw(...)` calls the class name as a sub
-cpandb/JSON-Streaming-Reader/t/01-basics.t	DIFF	2	LOUD	#7428 -- [new; loud] IO::Scalar does not load: `PRELOAD IO::WrapTie::Master qw(...)` calls the class name as a sub
-cpandb/JSON-Streaming-Reader/t/02-errors.t	DIFF	2	LOUD	#7428 -- [new; loud] IO::Scalar does not load: `PRELOAD IO::WrapTie::Master qw(...)` calls the class name as a sub
-cpandb/JSON-Streaming-Reader/t/03-callbackapi.t	DIFF	2	LOUD	#7428 -- [new; loud] IO::Scalar does not load: `PRELOAD IO::WrapTie::Master qw(...)` calls the class name as a sub
-cpandb/JSON-Streaming-Reader/t/04-eventapi.t	DIFF	2	LOUD	#7428 -- [new; loud] IO::Scalar does not load: `PRELOAD IO::WrapTie::Master qw(...)` calls the class name as a sub
-cpandb/JSON-Streaming-Reader/t/05-slurp.t	DIFF	1	LOUD	#7428 -- [new; loud] IO::Scalar does not load: `PRELOAD IO::WrapTie::Master qw(...)` calls the class name as a sub
-cpandb/JSON-Streaming-Reader/t/06-underrun.t	DIFF	2	LOUD	#7428 -- [new; loud] IO::Scalar does not load: `PRELOAD IO::WrapTie::Master qw(...)` calls the class name as a sub
 cpandb/Lock-Socket/t/Lock-Socket-Functions.t	DIFF	14	LOUD	NS:ns-destroy-gc -- [listed; silent] the lock is a socket closed at the object's last reference
 cpandb/Lock-Socket/t/Lock-Socket.t	DIFF	16	LOUD	NS:ns-destroy-gc -- [listed; silent] the lock is a socket closed at the object's last reference
 cpandb/Mojolicious-Plugin-CSRFDefender/t/04-custom-template.t	DIFF	3	LOUD	#5101 -- [open-key; loud] Mojolicious::Lite takes its home directory from the file `caller` names inside `use`, which is `-`, so the error page is not found (behind #7421, fixed in s555k)
 cpandb/Mojolicious-Plugin-Toto/t/02-custom-urls.t	DIFF	1	LOUD	#7430 -- [new; loud] the module is refused: a my whose initialiser reads the outer variable, with an `or do {...}` tail
 cpandb/MooX-PluginRoles/t/10-moo-constructor-wrapping.t	DIFF	1	LOUD	NS:ns-builtin-override -- [listed; silent] Hook::LexWrap installs CORE::GLOBAL::caller to hide its wrapper's frame (without the wrap the file's program is right)
-cpandb/Net-ACME/t/Net-ACME-Authorization-Pending.t	DIFF	6	LOUD	#7426 -- [new; loud] Test::Deep's one-argument isa runs the runtime's own isa
 cpandb/Net-ACME/t/Net-ACME-Challenge-Pending-http_01-Handler.t	DIFF	4	NOT-SUPPORTED	NS:ns-computed-goto -- [listed; loud] the key parser jumps by `goto` to a computed label
 cpandb/Net-ACME/t/Net-ACME-Challenge-Pending-http_01.t	DIFF	4	NOT-SUPPORTED	NS:ns-computed-goto -- [listed; loud] the key parser jumps by `goto` to a computed label
 cpandb/Net-ACME/t/Net-ACME-Challenge-Pending.t	DIFF	4	NOT-SUPPORTED	NS:ns-computed-goto -- [listed; loud] the key parser jumps by `goto` to a computed label

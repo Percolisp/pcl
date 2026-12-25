@@ -31,6 +31,7 @@
 #
 # s555l (2026-12-25), one-file runs, confined: File-Spec-Native native.t equals perl (#4582, with #7424), 1 row LEFT by edit.
 # s555j (2026-12-25, v2-22400): the 7 rows keyed #6979 re-keyed NS:ns-lvalue-subs: the store through an :lvalue method dies now, as listed.
+# s555m (2026-12-25), one-file run, confined: Getopt-Mixed-Help.t equals perl (#7410, with #7428), 1 row LEFT by edit.
 cpanrc/Acme-Crap/t/warnings.t	DIFF	8	LOUD	NS:ns-bigint -- [listed; loud] overload::constant's q (string) handler is ignored, so the literals behind `!` are plain strings
 
 cpanrc/Acme-Magic-Pony/t/00-load.t	TIMEOUT	-	TIMEOUT	NS:ns-xs -- [listed; timeout] `use CPAN` loads Safe and so Opcode, which is XS; 56 s to that death alone, past the 60 s in the run
@@ -150,7 +151,6 @@ cpanrc/Dir-Self/t/Dir-Self.t	DIFF	4	MODULE-MISSING	#5101 -- [open-key; loud] `us
 
 cpanrc/Function-Override/t/core.t	DIFF	2	DROPPED	#7402 -- [new; dropped] "$ {else}if": white space between sigil and brace is not interpolated, and the generated sub does not compile
 
-cpanrc/Getopt-Mixed-Help/t/Getopt-Mixed-Help.t	DIFF	5	LOUD	#7410 -- [new; loud] `import Getopt::Mixed::Help(...)`, the indirect object syntax with a two-part class, is called as a function
 
 cpanrc/HTML-TagCloud-Simple/t/basic.t	DIFF	1	NOT-SUPPORTED	NS:ns-given-when -- [listed; not supported] a smart match
 

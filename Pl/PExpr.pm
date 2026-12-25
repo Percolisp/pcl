@@ -3329,7 +3329,9 @@ sub handle_subcalls {
         # function call — `is UNIVERSAL::isa($x,$y)` is `is(UNIVERSAL::isa(...))`,
         # NOT the indirect-object `UNIVERSAL::isa->is(...)`.  (The `new Foo::Bar(...)`
         # indirect-with-parens form is handled by the dedicated `new` pre-pass.)
-        if ($invocant->content =~ /::/ && !$class_known
+        # `import A::B(...)` with `import` no sub here needs no known package
+        # (toke.c: the package test is asked only when the word IS a sub).
+        if ($invocant->content =~ /::/ && !$class_known && !$import_invocant
             && $i + 2 <= scalar(@$e) - 1
             && ref($e->[$i+2]) eq 'PPI::Structure::List') {
           next;
@@ -6656,7 +6658,8 @@ sub _negated_bareword_token {
   }
   my $tok  = $e->[$i];
   my $name = $tok->content;
-  return undef if Pl::PExpr::Config::is_core_keyword($name);
+  # `- -word`: the inner `-word` is its own string already.
+  return undef if $name =~ /\A-/ || Pl::PExpr::Config::is_core_keyword($name);
   my $verdict = $self->_bareword_callable_here($name, $tok);
   return undef if $verdict eq 'yes';
   return _image_bareword_token($tok) if $verdict eq 'no';
