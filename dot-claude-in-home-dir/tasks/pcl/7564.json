@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555h (2026-12-25, claude-opus-5-6).  PRE-EXISTING: base 0e9ad3048 gives the same for BEGIN (INIT / END probed on s555h's tree only).\n\n    my $x; BEGIN { $x = 1; print \"a\\n\"; return if $x; print \"not reached\\n\" } print \"after\\n\";\n    # perl 5.40.3: a / after      PCL: a, then `attempt to THROW to a tag that does not exist: :p-return` + backtrace, program over\n    END { print \"e\\n\"; return; print \"no\\n\" } INIT { print \"i\\n\"; return if 1; print \"no\\n\" } print \"main\\n\";\n    # perl: i / main / e          PCL: i, e, then the same error\n\nFIX, not tried: the phase-block macros (p-BEGIN, p-INIT, p-CHECK, p-END) wrap a body that holds a `return` in the catch a sub body has.\nROW keyed on it: baselines/cpand-causes.tsv CPAN-Changes-Dependencies-Details t/basic.t.\n",
+   "found_by" : "s555h (census row: the next cause of CPAN-Changes-Dependencies-Details t/basic.t behind #7011)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "CPAN-Changes-Dependencies-Details t/basic.t: `BEGIN { ...; return if $ENV{AUTHOR_TESTING}; ... plan skip_all => ... }`; the blocks are subs (perldoc perlmod)",
+   "id" : 7564,
+   "mechanism" : "phase-model",
+   "mechanism_reason" : "a BEGIN / INIT / END body has no return frame (the :p-return catch a sub body gets)",
+   "priority" : "medium",
+   "status" : "pending",
+   "subject" : "LOUD (ordinary; a Lisp backtrace): `return` inside a BEGIN, INIT or END block ends the program with `attempt to THROW to a tag that does not exist: :p-return`; perl leaves the block",
+   "triage" : "in",
+   "triage_reason" : "core language, an ordinary spelling, an untidy death"
+}

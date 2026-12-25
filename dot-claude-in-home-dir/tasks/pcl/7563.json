@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555h (2026-12-25, claude-opus-5-6).  Behind #7441: before it the late load died, so nothing was written.  (s555h's base run of this program did not finish in its time limit on a cold cache; the base is not probed.)\n\n    use Test2::V0; use Test::Builder; my $t = Test::Builder->new;\n    ok 1, \"v0\"; $t->ok(1, \"tb\"); is(1, 1, \"v0 is\"); done_testing;\n    # perl 5.40.3 (after its srand line): ok 1 - v0 / ok 2 - tb / ok 3 - v0 is / 1..3\n    # PCL:                                ok 1 - v0 / ok 1 - tb / ok 2 - v0 is / 1..2, and on stderr\n    #   \"# Tests were run but no plan was declared and done_testing() was not seen.\"\n\nROWS keyed on it: baselines/cpanxb-causes.tsv Font-PCF and Device-Chip-BME280 t/99pod.t: every row and the plan are perl's now, only the line `# Seeded srand with seed '...' from environment variable.` is missing (no Test2 hub ever starts).\nA DIRECTION, not tried: once the Test2 stack is loaded, the TAP layer sends its events to that stack's hub (or takes its counter); related: #6260, #4886.\n",
+   "found_by" : "s555h (census row: the next cause of Font-PCF and Device-Chip-BME280 t/99pod.t behind #7441)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "`use Test2::V0; eval \"use Test::Pod 1.00\"; ... all_pod_files_ok()` is the author-test idiom: Font-PCF and Device-Chip-BME280 t/99pod.t",
+   "id" : 7563,
+   "mechanism" : "tap-layer",
+   "mechanism_reason" : "PCL's Test::Builder is its own layer, not a front of the Test2 stack that Test2::V0 runs as perl's text: two counters and two plans in one program",
+   "priority" : "medium",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (ordinary): a Test::Builder-based module beside `use Test2::V0` writes through a SECOND counter and plan: rows are numbered twice (`ok 1`, `ok 1`, `ok 2`), done_testing counts only Test2's, and the `# Seeded srand` line is missing when only the module writes rows",
+   "triage" : "in",
+   "triage_reason" : "an ordinary test file writes wrong TAP without a message"
+}
