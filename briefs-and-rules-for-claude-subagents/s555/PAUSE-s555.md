@@ -861,3 +861,21 @@ second half: at ROUND-READY.
 - s555b: bars -- builtins 3,805 / NEW 0; 127 Pl/t files PASS after regenerating the operator inventory
   (`5cea927ae`); ir-conform 337 / 0; everyday 115 (Math-BigInt-BigFloat TIMEOUT: 50 s warm on base AND tree
   at this load, limit 60 s: not its slowdown; a second run owed).  The 30 / 30 count still queued.
+
+## 13:07: s555w -- the first acceptance leg and the bars; MY RULINGS (the die in a raw range loop; rebase now)
+
+- ACCEPTANCE (merged main -> tree, ok / not ok): op/method.t 110/16 = ; op/aassign.t 182/5 = ; mro/basic.t
+  36/21 -> 49/16; basic_utf8.t 27/17 -> 40/12; the other mro files run equal; NO file with fewer rows.
+  INCOMPLETE: MRO-Compat ran nothing, Moo's rows were cut -> `acc2` queued.
+- BARS on `0341e0db7`: sweep 18,844 -> **18,851**, 0 new, 3 fixed, gate clean; everyday 116 = ; ir-conform 337 / 0;
+  corpus-diff 1 file (caller.t: `${^WARNING_BITS}` is a variable now).  Three targeted failures of its own,
+  repaired in `31145312e`: (a) member 0's die EXPOSED a silent wrong on main: `my $n = 1; for ($n += 6) { }`
+  leaves 1 (perl 7) -- fixed in Pl/VarAnnotator.pm, #7855; (b) perf-levers-15.t row 7: a tied PRINT that
+  assigns the global `$_` inside a raw `for (1..3)` now DIES (it lost the write in silence); (c) the operator
+  inventory regenerated.  Its Pl/ change makes those bars stale: a final leg on the tip.
+- RULED: (b) ACCEPTED (loud beats silent) IF the message is tidy and names the cause, the ns entry says "dies"
+  with the workaround, and ONE probe shows the ordinary shape -- a named sub called in `for (1..3) { f() }`
+  that assigns `$_` -- does not die or lose the write; else STOP.  Rebase onto main now; no full gate, no
+  Rosetta (mine; and I READ my gate before anything is built on the merge).
+- THE TRAIN ORDER: s555w -> s555b (rebase + sweep) -> s555y (rebases onto s555w's VarAnnotator change) ->
+  the soak on the tip.
