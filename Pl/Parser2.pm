@@ -14872,6 +14872,8 @@ sub _topic_raw_tokens_ok {
       next;
     }
     return 0 if $t->isa('PPI::Token::Cast') && $t->content eq '&';
+    # `&f` / `&f(...)` / `&$c` is ONE Symbol token, a call too (#7856)
+    return 0 if $t->isa('PPI::Token::Symbol') && $t->content =~ /^&/;
     next unless $t->isa('PPI::Token::Word');
     next if $TOPIC_RAW_WORD{ $t->content };
     my $par = $t->parent;

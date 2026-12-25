@@ -151,10 +151,11 @@ package T; sub TIEHANDLE { bless {} } sub PRINT { shift; $_ = 9; 1 }
 package main;
 tie *FH, 'T';
 my $fh = \*FH;
-eval { for (1..3) { print {$fh} $_; print "<$_>"; } 1 } or print "died: ", $@ =~ /^(.*?) at/;
+eval { for (1..3) { print {$fh} $_; print "<$_>"; } 1 } or print "died: ", $@ =~ /^(.*) at \S+ line/;
 print "\n";
 END_PL
-    is(run_pl($src), "died: Modification of a read-only value attempted\n",
+    is(run_pl($src), "died: Modification of a read-only value attempted: \$_ is the counter of an enclosing for (A..B) loop; "
+       . "use for my \$i (A..B), or local \$_ in the code that assigns it\n",
        '#3221 residue: tied PRINT writing $_ under the raw loop dies, never a lost store (perl: <9><9><9>)');
     local $ENV{PCL_OPT} = '-raw-topic';
     is(run_pl($src), "<9><9><9>\n",

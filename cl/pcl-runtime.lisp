@@ -5420,12 +5420,21 @@
         (let ((c (make-p-box nil))) (box-set c value) c)
         raw)))
 
+(defun %p-raw-topic-p (n)
+  "Is the number N what `$_' holds with no box around it?"
+  (eql n $_))
+
 (defun %p-no-box-store (target)
   "A store arrived at TARGET, which is not a box.  A bare SCALAR is a value perl
    holds read-only -- a constant, a match variable, `$^V' -- and perl dies so.
+   A NUMBER that is `$_' itself is the raw counter of a `for (A..B)' loop,
+   written by code the loop could not see (ns-raw-topic-for-range): perl stores
+   there, so the text says what to write instead.
    Anything else is a place PCL lowered wrongly: said by its kind (rule 12; it
    was ignored in silence until #7070)."
   (typecase target
+    ((and number (satisfies %p-raw-topic-p))
+     (p-die "Modification of a read-only value attempted: $_ is the counter of an enclosing for (A..B) loop; use for my $i (A..B), or local $_ in the code that assigns it"))
     ((or number string symbol function p-vstring)
      (p-die "Modification of a read-only value attempted"))
     (t (p-die (format nil "PCL: store into a non-box (~(~A~))"

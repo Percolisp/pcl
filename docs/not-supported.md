@@ -370,9 +370,14 @@ allowlist is `%TOPIC_RAW_WORD`).  `$_` keeps its name and dynamic binding, so
 any callee that READS it sees the current element.  The residue is a handler
 reached with no token to see -- an `overload` handler, a tied variable's
 FETCH, a DESTROY -- that ASSIGNS to the global `$_`: perl's loop body then
-sees the new value; in PCL the assignment DIES ("Modification of a read-only
-value attempted", since s555w's #7070: the raw counter is no place to store;
-until then the write was lost in silence; `local $_` in the handler is right).
+sees the new value; in PCL the assignment DIES, one line that names the file
+and line and says so: "Modification of a read-only value attempted: $_ is the
+counter of an enclosing for (A..B) loop; use for my $i (A..B), or local $_ in
+the code that assigns it" (since s555w's #7070; until then the write was lost
+in silence).  **The workaround is either of the two**: `for my $i (1..3)` in
+the loop, or `local $_` in the handler.  A NAMED sub, a method or a code
+reference called in the body is not this case: the loop sees the call and
+keeps a box, and the write is right.
 **Since s517c (#3221) `print` / `say` /
 `printf` are on the allowlist, which adds one route: a TIED handle's PRINT /
 PRINTF method** (`for (1..3) { print {$fh} $_; print "<$_>" }` with a PRINT
@@ -381,11 +386,13 @@ that does `$_ = 9`: perl `<9><9><9>`, PCL dies; guard
 and restores perl's answer.  **Since s552b (#6641, #6660) no CALL the
 compiler cannot see licenses the raw counter**: a method call (`$o->next`,
 whatever the method's name -- an allowlisted word after `->` is a user's
-method), `&name` / `&$code`, a readline (`<$fh>`, which assigns `$_` in a
+method), `&$code`, a readline (`<$fh>`, which assigns `$_` in a
 `while`), and the same inside an interpolated string (`"@{[ $o->m ]}"`) keep
-the boxed loop; a body with none of them keeps the raw one.
+the boxed loop; a body with none of them keeps the raw one.  (Corrected in s555w,
+#7856: this entry listed `&name` as covered since s552b.  It was not -- `&f;` in
+the body lost the callee's write until s555w; it keeps the boxed loop now.)
 
-Example: ``package O; use overload '""' => sub { $_ = 9; "o" }; package main; my $o = bless [], 'O'; for (1..3) { my $s = "$o"; print "<$_>" } print "\n"; print "[$_]" . "$o" . "($_)" for 1..2; print "\n";`` -- first differing line: perl `<9><9><9>`, PCL dies `Modification of a read-only value attempted`.
+Example: ``package O; use overload '""' => sub { $_ = 9; "o" }; package main; my $o = bless [], 'O'; for (1..3) { my $s = "$o"; print "<$_>" } print "\n"; print "[$_]" . "$o" . "($_)" for 1..2; print "\n";`` -- first differing line: perl `<9><9><9>`, PCL dies `Modification of a read-only value attempted: $_ is the counter of an enclosing for (A..B) loop; ...`.
 
 ---
 

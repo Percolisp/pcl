@@ -18,6 +18,8 @@ not-supported.md → only then probe.*
 - **The index a subscript means for a WRITE has ONE answerer**, `%p-writable-array-index` (#7817 #1306): below the start dies as perl's.
 - **The ancestors of a class are ONE list**, `%p-ancestor-search` (#4522 #3631 #581): depth-first by default, C3 when asked; kept per class, compared with the @ISA arrays as it is walked, never invalidated by a writer; an own method is answered before any @ISA -> ir-spec 7.3.  A reserved method name (`import`, `can`, ...) counts in its own letter case only (#7822).
 - **A `foreach` LIST is no statement root** (#7855, found by #7070's die): `for ($n += 6) { }` / `print for $n = 6` lost the store; the raw verdict's `_is_loop_head_expr` (was `_is_cfor_cond`) covers it.  A handler that assigns to the global `$_` under a raw-topic loop now DIES (ns-raw-topic-for-range).
+- **`&f;` in a `for (A..B)` body is a call** (#7856): the raw-topic licence read PPI's `&f` Symbol as data and the callee's `$_ = ...` was lost.
+- Filed: #7850 .. #7854, #7857 (rare).
 - Filed: #7850 .. #7854 (rare).
 - Filed: #7850 .. #7853 (rare).
 ## s555b (2026-12-25, Opus 5.6 agent) -- what a builtin answers when it fails (#7900 #7901 #7902 #5810 #7903-#7911 #5812 #2941); runtime only, no generation

@@ -190,7 +190,7 @@ PERL
 # code it cannot see -- a METHOD, whatever its name (`$o->next`, `->print`:
 # words on the licence's allowlist), a computed one (`->$m`), a call inside an
 # interpolation (`"@{[ $o->next ]}"`) -- or reads a line (`while (<$fh>)`
-# assigns $_: #6660).  The callee's `$_ = 'w'` must reach the loop's $_.  The
+# assigns $_: #6660), or spells a call `&f` (one Symbol token: #7856, s555w; rows F).  The callee's `$_ = 'w'` must reach the loop's $_.  The
 # INVERSE is the lever's: a call-free body (a subscript, a postfix deref, an
 # interpolated hash key) keeps the raw binding.  Mechanism + behaviour fail on
 # bb622291; the inverse passes on both.
@@ -211,15 +211,17 @@ for (1 .. 1) { print "C @{[ $o->next ]} topic=$_\n" }
 print "D ", $o->next, " topic=$_\n" for 1 .. 1;
 my $data = "x\ny\n"; open my $fh, "<", \$data or die; my $n = 0;
 for (1 .. 1) { while (<$fh>) { last if ++$n > 9 } print "E n=$n\n" }
+sub f { $_ = "w"; 1 }
+for (1 .. 1) { &f; print "F topic=$_\n" } for (1 .. 1) { &main::f(1); print "F topic=$_\n" } &f, print "F topic=$_\n" for 1 .. 1;
 PERL
     my $cl = PCLCore::transpile(qq{$pl2cl $calls});
     unlike($cl, qr/p-foreach-range-raw/,
-           '#6641: a body that calls a method (->next, ->$m, in an interpolation) binds $_ boxed');
+           '#6641 #7856: a body that calls a method (->next, ->$m, in an interpolation) or `&f` binds $_ boxed');
     my ($cfh, $cl_file) = tempfile(SUFFIX => '.lisp', UNLINK => 1);
     print $cfh $cl;
     close $cfh;
-    my $out = join '', grep { /^[A-E] / } `sbcl @sbcl_rt --load $cl_file 2>&1`;
-    is($out, "A next:w topic=w\nB other:w topic=w\nC next:w topic=w\nD next:w topic=w\nE n=2\n",
+    my $out = join '', grep { /^[A-F] / } `sbcl @sbcl_rt --load $cl_file 2>&1`;
+    is($out, "A next:w topic=w\nB other:w topic=w\nC next:w topic=w\nD next:w topic=w\nE n=2\n" . "F topic=w\n" x 3,
        "#6641: the method's \$_ = 'w' reaches the loop's \$_ (perl 5.40.3)");
     my $free = $src_file->(<<'PERL');
 my %h = (name => 1); my $ar = [1, 2]; my $s = 0;
