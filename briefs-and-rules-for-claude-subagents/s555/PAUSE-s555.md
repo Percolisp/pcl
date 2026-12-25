@@ -530,3 +530,19 @@ second half: at ROUND-READY.
 - The emitted Lisp of five slower rows is identical on both trees: the cost is in the RUNTIME.
 - CAUSES NOT SEPARATED YET: the control leg (the signal poll off; a dead-weight pad; s553b's recipe) and a
   per-merge leg (-156 -157 -166 -167) are queued.  No cost-flag line is rewritten before they are in.
+
+## 09:07: s555m at the merge gate (-175); THE SWEEP s555v IS BACK; a bench leg partly spoiled
+
+- **s555m TRAIN-READY `d6ea53301`** (rebased by me, code identical; v2-22900): sweep 18,846, gate 384 / 13,502.  I
+  regenerated mro and warnings from its final tree (one code commit came after its artifact commit): identical but
+  for the license header.  At the bump: close #7570 #5844 #7425 #7426 #7428 #381 #1479 #7431 #7410 #7640; replace
+  the first paragraph of `ns-triple-deref` in docs/not-supported.md with the text in its report; sweep number
+  18,846.  Filed by it: #7650 #7652 (rare silent), #7651 (ordinary LOUD: infix `isa` in three positions).
+- **s555v SWEPT `bd6e7c251`** (docs only; to merge after the gate; the doc needs its Deep-Dives line in CLAUDE.md
+  and REFERENCE): 55 questions, 17 single, 4 agree, 28 DRIFTED, 6 not compared; tasks #7810-#7822; the cheap five
+  = umbrella #7810.  **#7820 (ordinary, silent; `$#_` is -1 after `my ($x) = @_`, a bare `&name` gets an empty
+  `@_`) CONFIRMED by me on main and sent to s555s as its next member**, with #7811 to check against its #7621.
+  TO RULE at the merge: #7811 ordinary or rare; #7303 (a plain swap through `@_`) rare or ordinary.
+- **s553q's control leg `ctlb`: the rows timed 09:04:12-09:06:51 are SPOILED** (s555u ran a scan and four
+  transpiles beside it and reported itself); s553q is told to mark and re-run them.  LESSON for briefs: "check
+  the holder BEFORE the run, in the same command".
