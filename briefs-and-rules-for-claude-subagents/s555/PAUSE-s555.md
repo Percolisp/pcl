@@ -63,7 +63,7 @@ the start: records tip `f922cae28`, code MAIN-READY-166 `91ea2e504`, generation 
 | batch | worktree | IDs | state |
 |---|---|---|---|
 | s553r the round | `agent-ad9edf8c9ea52fc1a` (R = `~/pcl-agent-scratch/s553/round9`) | 7190-7229 | resumed 21:34 |
-| s554f #6903 | `agent-abc8f2c6095c2cdcf` | 7355-7369 | resumed 21:34; cost legs running since 21:35 |
+| s554f #6903 | removed | 7355-7369 | MERGED as MAIN-READY-167 `aa698badb` (v2-22000), pushed 03:35 |
 | s555i instruments | removed | 7380-7399 | MERGED `888f5b36f` (records; nothing moved) |
 | s555c CPAN-R3 | removed | 7400-7419 | MERGED `9a9b694f0` (94 of 128) |
 | s555d CPAN-D2 | removed | 7420-7439 | MERGED `9ada301e1` (55 of 93) |
@@ -270,3 +270,23 @@ second half: at ROUND-READY.
   the 186 entries of `not-supported.md`, one verdict each (139 TRUE, 11 GONE, 7 NARROWER, 13 WIDER, 16 not a
   program), the first differing output line, the edits applied, the 23 entries nothing cites.  A new entry carries an
   `Example:` line; `tools/ns-ids.pl --examples` prints them all for the next audit."  CI green on the s555d push.
+
+## MAIN-READY-167 = s554f (03:35; `aa698badb`, v2-22000; records `4dda6122f`, pushed)
+
+- Its report: gate 384 / 13,415 PASS (02:57:07), sweep TOTAL 18,847 clean, ir-conform 337 / 0, corpus-diff 3 files
+  (the `goto LABEL` poll), companion 0 NEW (`io/pipe.t` 23/4 -> 24/3), everyday 116, Rosetta 627.  The ten-minute soak
+  ran BOUNDED and fails point 3 by the letter (floor +20 MB Q2 -> Q4); live heap after a full collection at 1,000 /
+  20,000 / 120,000 requests: base 29.7 / 47.7 / 49.1 MB, tree 29.8 / 48.1 / 49.6 = no leak.  NOT VERIFIED by it: an
+  exclusive soak, the hour, macOS -> s553q's one-hour soak on the tip is OWED.
+- MY MERGE GATE (front ticket, slot at 03:05:39, END rc=0 03:21:52): gate 384 files / 13,415 rows PASS; Rosetta 627
+  NEW 0 (recorded); everyday 116 / 116 (recorded).
+- Records: status paragraph (three fresh draws, CPAN-D files 259, **17 ordinary silent wrongs** by
+  `tools/task-triage.pl --list in-silent-ordinary`: the fix batches' own probes filed #7520 #7562 #7563 #7620 #7621
+  #7640 #7641 beside the nine in their briefs; + 188 rare), the cost flag in REFERENCE, the audit's lines, `cpanrc /
+  cpandb / cpanxb` in both files.  Closed: #6903 #7350 #7351 #7352 #7353.  #7434 NOT closed (its cpandb row is not
+  re-run: s555l asked).  Filed: #7461 (DESIGN, the process half of signals-processes; not approved), #7460.
+- THE CALENDAR NOW FLAGS THREE MORE CLUSTERS without a design task: operand-grammar, tap-layer, builtin-answers
+  (tonight's filings).  OWED: a design task each, or the ruling that a cluster's filings are one batch's probes.
+- STATUS.md carries no sample numbers (the owner's s495 line on user-facing sentences): the agents' proposed STATUS
+  sentences for the fresh draws are NOT applied; they are in each batch's archived report.
+- Worktree `agent-abc8f2c6095c2cdcf` archived and removed.
