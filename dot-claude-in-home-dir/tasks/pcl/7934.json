@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FOUND s555b (probe sig3; the same on its base, where send answered \"\").\n  socketpair(my $p, my $q, AF_UNIX, SOCK_STREAM, PF_UNSPEC); $SIG{ALRM} = sub { }; alarm 1; for (1 .. 40) { my $r = syswrite $p, 'x' x 200000; ... }\nperl 5.40.3: write(2) takes what fits, blocks, the signal ends it: a count below 200000.  PCL: %p-wait-fd waits for the descriptor BEFORE the call (region :eintr), the socket is not writable, EINTR and no byte written.  A loop that adds up the counts and retries on EINTR sends the same bytes; a program that treats undef as fatal does not.  Where: %p-send-impl, %p-syswrite-impl (cl/pcl-runtime.lisp).",
+   "found_by" : "s555b (probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "a full socket buffer and a non-dying handler at once; not looked for in the samples",
+   "id" : "7934",
+   "mechanism" : "builtin-answers",
+   "mechanism_reason" : "one builtin answers another value than perl",
+   "status" : "pending",
+   "subject" : "send / syswrite into a FULL socket, interrupted by a handler: perl answers the SHORT COUNT it had written, PCL undef with EINTR and writes nothing",
+   "triage" : "in",
+   "triage_reason" : "the return value of a core builtin"
+}

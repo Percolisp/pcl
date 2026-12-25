@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "LABEL: silent wrong (rare)\n\n    use List::Util qw(reduce pairmap); my ($x, $y) = ('  a', '  b');\n    my $r = reduce { $b =~ s/^\\s+//; $a . $b } $x, $y;  print \"[$x][$y]\\n\";      # perl: [  a][b]   PCL: [  a][  b]\n    my @r = pairmap { s/^\\s+// for $a, $b; 1 } $x, $y;  print \"[$x][$y]\\n\";      # perl: [a][b]     PCL: [  a][  b]\n\nRIGHT ALREADY: the results, and `$_` in first / any / all / none / notall.\nWHERE: lib/List/Util.pm: `${\"${caller}::b\"} = $e` is a copy; the alias needs `*{\"${caller}::b\"} = \\$e` for each element.  Measure its cost first: reduce is a hot sub.\n\nFILED s555y (2026-12-25, Opus 5.6 agent); perl 5.40.3 vs PCL, the same on the base ee02e626f (v2-23000) and on the s555y tree.\n",
+   "found_by" : "probe, s555y",
+   "frequency" : "rare",
+   "frequency_reason" : "a reduce or pair block that modifies its operands in place; probed only",
+   "id" : 7877,
+   "mechanism" : "shipped-module-surface",
+   "mechanism_reason" : "the shim assigns the values to the caller`s $a and $b, the XS code aliases them",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `$a` / `$b` in the block of List::Util`s reduce, reductions (`$b`), pairfirst, pairgrep and pairmap (both) are copies -- a write to them does not reach the caller`s variable",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

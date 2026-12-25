@@ -843,3 +843,21 @@ second half: at ROUND-READY.
 - COSTS being timed by it (exclusive leg `s555y-cost`): `keys %{ELEM}` (now through `p-viv-container`: no
   allocation for an existing hash), `f($h{k} || 0)`, Digest::SHA and version under the computed-glob rule
   (9 lib files: POSIX version Package/Stash/PP Digest/SHA B autodie File/Glob IO constant).
+
+## 13:06: s555y fixed the called-code form (#7876); AN ORDINARY WRONG ANSWER in List::Util's `reduce` shim found and fixed
+
+- `nodes_call_code` in TokenUtils: a global-topic loop / map / grep over V whose body calls code (named,
+  `&name`, a code reference, a method, string eval, `do FILE`, `require`, `goto`; also a package variable as
+  the loop variable, and `while (<$fh>)` in the body) = V written.  My probe: tree = perl on all ten lines,
+  base differs in eight.  Guard: 13 `tp_` rows + a read-only row, four positions.  Rare by its scan (839 files).
+- **THE SHIM:** `for (5, 6) { reduce { $a + $b * $_ } 1, 2, 3 }` gave 14, 14 for perl's 26, 31 -- the shim's
+  `for (@_)` rebound `$_` inside the caller's block.  ORDINARY, silent, on main; fixed by a lexical loop in
+  `reduce` / `reductions` (which also keeps their fast fact).  Table against perl: first / any / all / none /
+  notall alias `$_` (YES everywhere); reduce's `$b` and pair*'s `$a` / `$b` alias in perl, not in PCL =
+  #7877 (rare, filed).
+- TOLD: drop "Carp's croak / confess count as pure" -- a function NAME under `Pl/` (rule 9a); list the rows
+  that move back; check builtins that call code (sort comparators, nested map / grep, eval BLOCK), one
+  tied-handle probe.  sub.t 21 identified (`$$r++` writes the referent): all 28 captures accounted for.
+- s555b: bars -- builtins 3,805 / NEW 0; 127 Pl/t files PASS after regenerating the operator inventory
+  (`5cea927ae`); ir-conform 337 / 0; everyday 115 (Math-BigInt-BigFloat TIMEOUT: 50 s warm on base AND tree
+  at this load, limit 60 s: not its slowdown; a second run owed).  The 30 / 30 count still queued.

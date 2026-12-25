@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "LABEL: silent wrong\n\n    my $n = 1; for ($n += 6) { } print \"$n\\n\";          # perl: 7   PCL (main ee02e626f): 1\n    my $n = 1; print \"x\" for $n = 6; print \"$n\\n\";     # perl: x6  PCL: x1\n\nWHY: PPI wraps the list in a plain Statement, VarAnnotator read it as a native statement root and gave the variable a raw slot; Parser2 lowers the list through the expression path, whose store needs a box.  The twin of #6149 (the C-for condition).\nFOUND BY: the die of #7070 (Pl/t/transpile-test-07.t row 31 had it for years; its program does not print the variable).\n\nDONE s555w (2026-12-25, branch, not merged yet; v2-23100): Pl/VarAnnotator.pm `_is_loop_head_expr`.  Guard: raw-verdict-01.t, the two #7855 rows.\n",
+   "fixed_by" : "s555w",
+   "found_by" : "s555w (#7070's die)",
+   "frequency" : "rare",
+   "frequency_reason" : "an assignment as the whole list of a foreach, read after the loop",
+   "id" : "7855",
+   "mechanism" : "raw-slot-verdict",
+   "mechanism_reason" : "the walk calls a position a statement root that the emitter lowers as an expression",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: an assignment or a compound assignment as a foreach LIST is lost (`my $n = 1; for ($n += 6) { }` leaves 1 in $n; perl 7), the modifier spelling too",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "LABEL: silent wrong (rare)\n\n    sub wr { $_[0] = 'W' } my @n = (1);\n    wr(($n[0]) x 2);  print \"$n[0]\\n\";                  # perl: W      PCL: 1\n    $_ .= 'q' for (($n[0]) x 2);  print \"$n[0]\\n\";      # perl: Wqq    PCL: 1\n\nRIGHT ALREADY: the same with a variable of its own (`wr(($x) x 1)`).\nThe VERDICT is right since s555y (TokenUtils::written_by answers \"written\" for the operand of a parenthesised `x`); what is left is the lowering: the element needs its lazy cell there, as `||`, reverse and sort have it (Parser2::_alias_handed_on_form, ExprToCL::_handed_on_elem).\n\n\nFILED s555y (2026-12-25, Opus 5.6 agent) beside #7810 item 1; perl 5.40.3 vs PCL, the same on the base ee02e626f (v2-23000) and on the s555y tree.",
+   "found_by" : "probe, s555y",
+   "frequency" : "rare",
+   "frequency_reason" : "writing through a repeated list; probed only, seen in no sample",
+   "id" : 7873,
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "the repetition evaluates its operand as a value",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): an ELEMENT inside a repeated list `(X) x N` that is an argument or a foreach list is copied -- perl repeats the alias, so a write reaches the element",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

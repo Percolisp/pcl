@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "LABEL: silent wrong (rare)\n\n    package P; sub m { $_[0] = 'gone' } package main;\n    my $r = ['P']; $r->[0]->m; print \"@$r\\n\";           # perl: gone   PCL: P\n\nRIGHT ALREADY: a blessed reference in the element, a class name in a variable, also one handed on by a sub (`sub via { $_[0]->m }`, fixed by s555y).\nCOST of the obvious fix (the lazy cell for every element invocant): `$self->{x}->m` is the most ordinary call there is; measure first.\n\n\nFILED s555y (2026-12-25, Opus 5.6 agent) beside #7810 item 1; perl 5.40.3 vs PCL, the same on the base ee02e626f (v2-23000) and on the s555y tree.",
+   "found_by" : "probe, s555y",
+   "frequency" : "rare",
+   "frequency_reason" : "a class method that overwrites its own invocant; probed only",
+   "id" : 7874,
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "the invocant slot takes an element as a value",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a CLASS NAME held in an element and used as the invocant (`$r->[0]->m`) is passed as a copy -- a method that assigns `$_[0]` does not change the element; an object there is right",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}
