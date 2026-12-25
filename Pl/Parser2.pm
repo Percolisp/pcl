@@ -4581,6 +4581,7 @@ sub _rename_spanning_lexicals {
     $sf[$i] = $g;
   }
   my $alltxt = join "\n", map { map { $_->content } @{ $_->{stmts} } } @$segments;
+  my @uses;                                    # per segment: its _use_index, built at need
   for my $bare (sort keys %spanning) {
     my @inst = $self->_span_scalar_instances($segments, \@sf, $bare, $bd, $facts->{spans});
     next unless @inst;
@@ -4592,10 +4593,10 @@ sub _rename_spanning_lexicals {
       my ($di, $idx, $decl, $sym, $b, $lead) = @$in;
       my $cf = $f;
       if ($multi) { $cf = {}; $self->_scan_lex_facts($_->{stmts}, $cf) for @$segments }
-      $self->_span_rename_scalar($segments, $bd, $bare, $in, $cf, \%span_of, $multi);
+      $self->_span_rename_scalar($segments, $bd, $bare, $in, $cf, \%span_of, $multi, \@uses);
     }
   }
-  $self->_span_rename_containers($segments, $bd, \%spanning, \%span_of, \@sf, $f, $alltxt);
+  $self->_span_rename_containers($segments, $bd, \%spanning, \%span_of, \@sf, $f, $alltxt, \@uses);
 }
 
 # Rename ONE scalar instance (the rules: _rename_spanning_lexicals' header).
@@ -4606,7 +4607,7 @@ sub _rename_spanning_lexicals {
 # embedded declarator (`my $S = my $F`, `open my $fh`) is renamed alone in its
 # statement, and its statement publishes the cell (_emb_promoted).
 sub _span_rename_scalar {
-  my ($self, $segments, $bd, $bare, $in, $cf, $span_of, $multi) = @_;
+  my ($self, $segments, $bd, $bare, $in, $cf, $span_of, $multi, $uses) = @_;
   my ($di, $idx, $decl, $sym, $b, $lead) = @$in;
   my $refuse = sub { warn "SPANREFUSE $bare\@seg$di: $_[0]\n" if $ENV{PCL_SPAN_DEBUG}; return 1 };
   # A chained / embedded declarator takes the mangle: its statement lowers its
@@ -4625,18 +4626,10 @@ sub _span_rename_scalar {
   _reg_rename("\$$bare", "\$$newbare", ':spanning') if !$unique;
   $sym->set_content("\$$newbare");
   $self->{_emb_promoted}{"\$$newbare"} = q{span} if !$lead;
-  my $stmts = $segments->[$di]{stmts};
-  my $decl_fix = $unique ? undef : _interp_fixer("\$$bare", $newbare);
-  for my $j ($idx + 1 .. $#$stmts) {
-    $self->_span_rewrite_stmt($stmts->[$j], $bare, "\$$newbare", $newbare, $decl_fix, $mine);
-  }
-  my $pfx = $segments->[$di]{pkg} . '::';
-  my $qual_fix = _interp_fixer("\$$bare", $pfx . $newbare);
+  $self->_span_rewrite($segments, $di, $idx + 1, "\$$bare", $newbare, $mine, $uses, keep_text => $unique);
   for my $j ($di + 1 .. $hi) {
-    my $do_interp = !$unique || $segments->[$j]{pkg} ne $segments->[$di]{pkg};
-    $self->_span_rewrite_stmt($_, $bare, "\$$pfx$newbare", $pfx . $newbare,
-                              $do_interp ? $qual_fix : undef, $mine)
-      for @{ $segments->[$j]{stmts} };
+    $self->_span_rewrite($segments, $j, 0, "\$$bare", $segments->[$di]{pkg} . '::' . $newbare, $mine, $uses,
+      keep_text => $unique && $segments->[$j]{pkg} eq $segments->[$di]{pkg});
   }
   $self->_span_check_rewritten($segments, $bd, $b, $bare, $newbare, $unique, $di);
   $self->{_file_lex_renamed}{"\$$newbare"} = 1;
@@ -4644,33 +4637,16 @@ sub _span_rename_scalar {
   $self->_publish_span_cell($segments, $di, $hi, $b, "\$$bare", "\$$newbare");
 }
 
-# The scalar rewrite of one statement: Symbols, `${x}` braces, interpolated
-# text ($fix undef = leave the text alone) -- each token only when it is a
-# use of THIS binding ($mine).
-sub _span_rewrite_stmt {
-  my ($self, $stmt, $bare, $sym_new, $brace_new, $fix, $mine) = @_;
-  return unless ref $stmt && $stmt->isa('PPI::Node');
-  my @toks = @{ $stmt->find('PPI::Token') || [] };     # ONE walk (s536e)
-  for my $s (@toks) {
-    next unless $s->isa('PPI::Token::Symbol') && $s->symbol eq "\$$bare";
-    next if $self->_symbol_is_declarator($s) || !$mine->($s);
-    $s->set_content($sym_new);
-  }
-  for my $p (@{ _brace_name_refs($stmt) }) {
-    next unless $p->[1] eq "\$$bare" && $mine->($p->[0]);
-    $p->[0]->set_content($brace_new);
-  }
-  for my $p (@toks) {                                    # #4545, #5310
-    next unless $p->isa('PPI::Token::Prototype');
-    my $text = $self->_proto_defaults_renamed($p, "\$$bare", $sym_new);
-    $p->set_content($text) if defined $text && $mine->($p);
-  }
-  return unless $fix;
-  my $skip = sub { !$mine->($_[0]) };
-  for my $t (@toks) {
-    next unless _interp_token_candidate($t);
-    _fix_interp_token($t, $fix, $skip);
-  }
+# The span rename of one segment, from its statement $from on: every token
+# that is a use of THIS binding ($mine) takes the name part $new (bare, or
+# package-qualified) -- _rewrite_var_uses, the one rewriter, over the
+# segment's use index (one per pass, in @$uses).
+sub _span_rewrite {
+  my ($self, $segments, $j, $from, $canon, $new, $mine, $uses, %opt) = @_;
+  my $stmts = $segments->[$j]{stmts};
+  $uses->[$j] //= _use_index($stmts);
+  return $self->_rewrite_var_uses([ @{$stmts}[$from .. $#$stmts] ], $canon, $new, undef,
+    sub { $self->_symbol_is_declarator($_[0]) || !$mine->($_[0]) }, $uses->[$j], %opt);
 }
 
 # Rule 12 for the span rename: every CODE use of the binding in a later
@@ -4701,9 +4677,9 @@ sub _span_check_rewritten {
 # LIST, a chained or embedded declarator -- is promoted, under its own name
 # where that is safe, else mangled (_span_rename_container).
 sub _span_rename_containers {
-  my ($self, $segments, $bd, $spanning, $span_of, $sf, $f, $alltxt) = @_;
+  my ($self, $segments, $bd, $spanning, $span_of, $sf, $f, $alltxt, $uses) = @_;
   for my $bare (sort keys %$spanning) {
-    $self->_span_rename_container($segments, $bd, $bare, $_, $f, $span_of, $alltxt)
+    $self->_span_rename_container($segments, $bd, $bare, $_, $f, $span_of, $alltxt, $uses)
       for $self->_span_container_instances($segments, $sf, $bare, $bd, $span_of);
   }
 }
@@ -4761,7 +4737,7 @@ sub _span_container_instances {
 # `${x}`-style braced spelling anywhere, or a block-form segment, leaves the
 # binding unpromoted -- the checker refuses it (rule 12).
 sub _span_rename_container {
-  my ($self, $segments, $bd, $bare, $in, $f, $span_of, $alltxt) = @_;
+  my ($self, $segments, $bd, $bare, $in, $f, $span_of, $alltxt, $uses) = @_;
   my ($di, $idx, $decl, $dsym, $b, $lead, $csym) = @$in;
   return if $alltxt =~ /[\$\@\%]\{\s*\Q$bare\E\s*\}/;   # ${x}/@{x}/%{x} deref-block
   return if $segments->[$di]{blockform};
@@ -4778,57 +4754,18 @@ sub _span_rename_container {
     _reg_rename($csym, "$sig$newbare", ':spanning');
     $dsym->set_content("$sig$newbare");
     $self->{_emb_promoted}{"$sig$newbare"} = q{span} if !$lead;
-    my $fix = _interp_fixer($csym, $newbare);
-    my $stmts = $segments->[$di]{stmts};
-    $self->_span_rewrite_container_stmt($stmts->[$_], $csym, $bare, $newbare, $fix, $mine)
-      for $idx + 1 .. $#$stmts;
+    $self->_span_rewrite($segments, $di, $idx + 1, $csym, $newbare, $mine, $uses);
   }
   my $qname = $segments->[$di]{pkg} . '::' . $newbare;
-  my $qfix  = _interp_fixer($csym, $qname);
   for my $j ($di + 1 .. $hi) {
-    my $cross = !$unique || $segments->[$j]{pkg} ne $segments->[$di]{pkg};
-    $self->_span_rewrite_container_stmt($_, $csym, $bare, $qname, $cross ? $qfix : undef, $mine)
-      for @{ $segments->[$j]{stmts} };
+    $self->_span_rewrite($segments, $j, 0, $csym, $qname, $mine, $uses,
+      keep_text => $unique && $segments->[$j]{pkg} eq $segments->[$di]{pkg});
   }
   $self->_span_check_rewritten($segments, $bd, $b, $bare, $newbare, $unique, $di);
   $self->{_file_lex_renamed}{"$sig$newbare"} = 1;
   $self->{_span_promoted}{ refaddr $b } = 1;
   $self->_filecell_note('cspan', $csym, $unique ? 'identity' : 'mangle');
   $self->_publish_span_cell($segments, $di, $hi, $b, $csym, "$sig$newbare");
-  return;
-}
-
-# The container rewrite of one statement: Symbols whose ->symbol is $csym
-# (element and slice spellings keep their access sigil), `$#x`, a one-token
-# signature's defaults (#4545), interpolated text ($fix undef = leave the text
-# alone) -- each token only when it is a use of THIS binding ($mine).  $new is
-# the name part the uses take (bare or package-qualified).
-sub _span_rewrite_container_stmt {
-  my ($self, $stmt, $csym, $bare, $new, $fix, $mine) = @_;
-  return unless ref $stmt && $stmt->isa('PPI::Node');
-  my @toks = @{ $stmt->find('PPI::Token') || [] };     # ONE walk (s536e)
-  for my $s (@toks) {
-    next unless $s->isa('PPI::Token::Symbol') && $s->symbol eq $csym;
-    next if $self->_symbol_is_declarator($s) || !$mine->($s);
-    (my $c = $s->content) =~ s/^([\$\@\%])\Q$bare\E\b/$1$new/;
-    $s->set_content($c);
-  }
-  if ($csym =~ /^\@/) {
-    for my $ai (@toks) {
-      next unless $ai->isa('PPI::Token::ArrayIndex');
-      my $c = $ai->content;
-      next unless $c =~ /^\$\#\Q$bare\E\b/ && $mine->($ai);
-      $ai->set_content($c) if $c =~ s/^(\$\#)\Q$bare\E\b/$1$new/;
-    }
-  }
-  for my $p (@toks) {                                    # #4545, #5310
-    next unless $p->isa('PPI::Token::Prototype');
-    my $text = $self->_proto_defaults_renamed($p, $csym, substr($csym, 0, 1) . $new);
-    $p->set_content($text) if defined $text && $mine->($p);
-  }
-  return unless $fix;
-  my $skip = sub { !$mine->($_[0]) };
-  _fix_interp_token($_, $fix, $skip) for @toks;
   return;
 }
 
@@ -5302,9 +5239,10 @@ sub _names_after_declarator {
 }
 
 # $uses: the _use_index that holds @$stmts (a pass that renames many names
-# builds it once), or undef = this call's own.
+# builds it once), or undef = this call's own.  keep_text => 1: interpolated
+# text keeps the name (an identity cell read in its own package).
 sub _rewrite_var_uses {
-  my ($self, $stmts, $canon, $newbare, $within, $skip, $uses) = @_;
+  my ($self, $stmts, $canon, $newbare, $within, $skip, $uses, %opt) = @_;
   $uses //= _use_index($stmts);
   my $spans = _use_spans($uses, $stmts);
   my $sigil = substr($canon, 0, 1);
@@ -5330,6 +5268,7 @@ sub _rewrite_var_uses {
       $t->set_content($text);
       next;
     }
+    next if $opt{keep_text};
     # Interpolated text obeys the SAME scoping as a symbol use: a string
     # inside a shadow's scope names the shadow, not the variable being
     # renamed (s316).  $skip is position-based (_refers_to_decl asks the

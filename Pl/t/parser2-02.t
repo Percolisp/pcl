@@ -1108,6 +1108,33 @@ EOF
          '#6630: the capture question reads the refs of the name asked, not every ref of the sub');
 }
 
+# #6630 (s555m): the SPAN pass (file lexicals read in a later package section)
+# renames through the same rewriter and one index per section: 20 -> 40
+# spanning names double the tokens read (the base: four times).  And
+# `$#{x}` of a spanning array, which the span pass's own container rewriter
+# did not know (it died: "left a use unrenamed"), follows the rename.
+{
+  my $tok = 0;
+  my $o1 = \&Pl::Parser2::_interp_token_candidate;
+  no warnings 'redefine';
+  local *Pl::Parser2::_interp_token_candidate = sub { $tok++; goto &$o1 };
+  my %at;
+  for my $k (20, 40) {
+    $tok = 0;
+    my $src = join('', map { "my \$cv$_ = $_;\n" } 1 .. $k) . "package Other;\n"
+            . join('', map { "sub cs$_ { return \"\$cv$_\" + \$cv$_ }\n" } 1 .. $k)
+            . "print cs1() + cs$k(), \"\\n\";\n";
+    my $out = eval { Pl::Parser2->parse_code($src) } // '';
+    like($out, qr/main::\$cv$k\b/, "#6630: $k spanning lexicals are promoted");
+    $at{$k} = $tok;
+  }
+  cmp_ok($at{40}, '<', 2.5 * $at{20} + 50,
+         '#6630: the span renames read a section once, not once per name');
+  my $out = eval { Pl::Parser2->parse_code("my \@x = (1, 2, 5);\npackage Other;\nprint \$#{x}, \"\\n\";\n") } // '';
+  is($@, '', '#6630: $#{x} of an array spanning a package section is no refusal');
+  like($out, qr/main::\@x/, '#6630: ... and reads the array of the declaring section');
+}
+
 # #6740 (s552f): a name's facts (ir-spec 5.2: one per `use` / declaration
 # site) are keyed by _proto_shape_key (a Data::Dumper of the record) ONCE per
 # fact, kept in a table the merge consults -- not again for every fact at
