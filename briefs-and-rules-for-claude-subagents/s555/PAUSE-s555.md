@@ -428,3 +428,16 @@ second half: at ROUND-READY.
   -171 (#6979: an assignment to a call dies) turned into a die; both rows are in the baselines already.  THE NEXT
   STATUS BUMP WRITES 18,845 (CLAUDE.md and STATUS still say 18,847).
 - UNSTABLE as always: `magic.t` 110, `method.t` 96.
+
+## s555m: all five members + the #7640 row committed (07:00); MY REVIEW PROBE, before its bars
+
+- Its diff read (PExpr: `_is_known_class_word`, `_sub_yields_to_class`, `_negated_bareword_token`,
+  `is_call_head_keyword`; InterpScan: a run of casts; Parser2: `my (LIST)` registered for string evals).
+- Probe of what could break (a declared sub beside a known class: `show Foo => 1`, `show 'Foo', 2`, `name('Foo')`,
+  `name("x", "y")`, `new Foo`, `(name Foo)`; the unary minus: `(- base, 1)`, `(- five, 1)` with a sub, `- PI` of a
+  constant, binary `$x - PI`, `$x - five`, `-bar =>`, `- Foo::Bar`; the pid forms beside three-dollar
+  dereferences in one string): perl = TREE on every line; main dies at the #7428 shape, so the probe reaches it.
+- NOT its bug, seen on the way: a bareword package name in the star slot of a user prototype dies on main and tree
+  alike = #495 / #7264 (open, known).
+- OWED from it: bars1 (instruments, keyed files), the sweep, the gate, gate-set scan, drop census, everyday twice,
+  `op/lexsub.t`; then its report.
