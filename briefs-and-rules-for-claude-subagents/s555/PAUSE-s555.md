@@ -1020,3 +1020,19 @@ second half: at ROUND-READY.
   runtime string-copy batch"); #2191 is NOT in it (out of scope until the owner says in).
 - NEXT FREE: IDs from 7990, generation v2-23500.
 - RUNNING NOW: s555y (final bars), s555j, the round s555z (samples; cpand since 14:54); s553q holds the soak.
+
+## 16:10: s555y's final bars are clean (its second gate runs); s555j has members 1 and 2 committed (`5448591c2`)
+
+- **s555y** on `0809e68ce` (base `d1668c191`): sweep 18,851 0 new / 0 lost; gate-set scan 638 files 0 movers;
+  drop census 78 = 78; ir-conform 337 / 0; host-leak 31; everyday 116; nine companion files = base.  Gate 1:
+  384 / 13,551, ONE failure = `constants-01.t` row 13 (pinned emission of `use constant QQ => qq|ab|`;
+  rewritten + a twin row).  RULED: NO exclusive `version` timing now; TRAIN-READY after gate 2; the timing
+  runs ONCE on merged main in the quiet window before the SOAK.
+- **s555j**: ONE mechanism for #6780 and #6591 -- the :strbuf buffer is a WINDOW over its vector (a cut at either
+  end moves the window), a copy-on-write index, a known-byte prefix.  k 0.90-1.01 at 1.6 M characters on the
+  seven quadratic rows (base 1.42-2.14).  Found + fixed: `vec($s, f(), 8) = g()` ran f first (silent, old).
+  Still quadratic, filed: #7960 (`s/^....//`, match + front cut), #7961 (`.=` on a `my` that vec reads).
+  Compaction rule: text under a quarter of its vector -> a vector of twice the text; under 200 characters a
+  plain string.  ASKED: a seeded random-edit guard with the window's observers (done: 2,500 steps, 0 differ),
+  12 seeds of 6,000 steps, the memory table (100 MB cut to 10 bytes; 1,000 kept buffers), the cost table.
+  Seven rows in `perf-levers-08.t` (3 mechanism, 2 answers, 2 timed relative to perl).  Member 3 waits for s555y.
