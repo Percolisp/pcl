@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "    our $y = 'old'; *A = *y; for $A (1, 2) { print $y }     # perl 12, PCL oldold\n    *us = *_; { local $_ = 'v'; print $us }                 # perl v, PCL empty\n\nThe variable-level `local` shares the slot since #8230 (%p-local-share, p-local-aliases); the foreach macros install the loop cell themselves, and $_ is left out of p-local-aliases because its `local` is hot.  scratch/s555ac/al.pl lines 25, 27.\n",
+   "found_by" : "s555ac (tables of #8230)",
+   "frequency" : "rare",
+   "frequency_reason" : "a foreach over an aliased package variable; known only from a probe",
+   "id" : "8237",
+   "mechanism" : "glob-stash-model",
+   "mechanism_reason" : "the loop variable's implicit local does not ask the glob body",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: `for $A (LIST)` over a global that is a glob alias (`*A = *y`), and `local $_` / a loop's `$_` seen through an alias of `*_`, are not seen through the other name",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

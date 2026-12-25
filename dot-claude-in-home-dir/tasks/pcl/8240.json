@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "    { local $?; print defined $? ? 1 : 0 }       # perl 1 (0), PCL 0\n    $^W = 3; print $^W;                          # perl 1, PCL 3\n    { local $^W = 1; my $u; my $q = \"$u\" }       # perl warns, PCL does not\n    $@ = [3]; print \"@$@\";                       # perl prints a lone @, PCL @ARRAY(0x..)\n\nThe base is the same.  scratch/s555ac/tiel.pl, eng3.pl.\n",
+   "found_by" : "s555ac (tables of #8230)",
+   "frequency" : "rare",
+   "frequency_reason" : "the difference is defined-ness of a variable the block then sets",
+   "id" : "8240",
+   "mechanism" : "magic-variables",
+   "mechanism_reason" : "the localized punctuation scalar is an ordinary box",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: a bare `local $?` / `local $^W` / `$^T` / `$~` ... reads undef; perl keeps the variable's magic (0, or the empty string); `$^W = 3` reads 3 (perl 1)",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

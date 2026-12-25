@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "    { local $: = 3; my @r; push @r, 5, $: } print 'ok';    # perl ok; PCL: read error during load\n\nThe spelling as a binding name (`(($: ...`) reads, the one followed by a space does not.  The base (eb0cd5693) dies too.  scratch/s555ac/eng3.pl's FORMAT_LINE_BREAK_CHARACTERS local row (the generator skips it).\n",
+   "found_by" : "s555ac (tables of #8230)",
+   "frequency" : "rare",
+   "frequency_reason" : "$: is the format line-break set, nearly never written",
+   "id" : "8238",
+   "mechanism" : "symbol-name-mapping",
+   "mechanism_reason" : "a symbol name that needs bars is written without them",
+   "status" : "pending",
+   "subject" : "LOUD: `push @r, $:, 1` / a bare `$:` as a list item is emitted as `|$:|` or `$:` and the reader dies: \"illegal terminating character after a colon\"",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

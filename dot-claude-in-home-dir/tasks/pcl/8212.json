@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FOUND and FIXED s555ab (2026-12-25).\n\n    sub set { @{ shift() }{qw(a b)} = (1, 2) } my $h = {}; set($h);     # perl a=1 b=2;  MAIN-READY-180 and -181 a=1\n    @{ f() }[0, 1] = (8, 9);                                            # f() ran twice; the value was right when f answers the same array\n\n=== DONE (s555ab) ===\nFIXED by member 2 (v2-24330): %p-slice-src-bindings binds the container form once, after the right side.  Row: Pl/t/autoviv-02.t 22.\n",
+   "fixed_by" : "s555ab",
+   "found_by" : "s555ab (neighbour probe: its table of place evaluations)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "a slice assignment through a call is ordinary code (CPAN-X Parallel-WorkUnit: `@{ $selfref->_ordered_responses }[$cbnum] = ...`); the value is lost only when the call answers something else the second time, as `shift` does; not established how common that is, so ordinary by the rule",
+   "id" : "8212",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "p-setf's two slice arms wrote the container form into every store",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: `@{ shift() }{qw(a b)} = (1, 2)` loses every value but the first -- a slice assignment evaluated its container FORM once per stored element",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

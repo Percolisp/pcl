@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "    tie my $t, 'T', { q => 1 }; eval { die $t }; print ref $@;          # perl HASH, PCL empty\n    tie our $g, 'T', { q => 2 }; { local $g = 5 } print ref $g;           # perl HASH, PCL empty\n    tie my $o, 'T', Ob->new; print $o->m, $o->isa('Ob');                 # perl x1, PCL 0\n\n`$t->{q}` and `ref $t` are right.  p-die, p-method-call and %p-local-tied-enter read the box's value without its FETCH.  The base (eb0cd5693) is the same.  scratch/s555ac/tiel.pl.\n",
+   "found_by" : "s555ac (tables of #8230)",
+   "frequency" : "rare",
+   "frequency_reason" : "a tied scalar that holds a reference; known only from a probe",
+   "id" : "8239",
+   "mechanism" : "tie-dispatch",
+   "mechanism_reason" : "readers that take the box's value directly instead of FETCHing",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: a TIED scalar whose value is a REFERENCE: `die $tied` loses the reference, `local $tied` does not restore it, `$tied->method` answers nothing",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}
