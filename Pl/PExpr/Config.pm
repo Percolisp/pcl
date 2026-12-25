@@ -386,6 +386,25 @@ sub keyword_feature {
     (is_core_keyword($name) && exists $feature::feature{$name}) ? $name : undef;
 }
 
+# IS NAME A PERL KEYWORD THAT CAN HEAD A CALL (#7426)?  Every keyword but a
+# feature-gated one that is a binary operator of the precedence table: `isa`.
+# `$o isa Class` is the operator; `isa(...)` is never perl's, with the feature
+# or without, so it is the sub of that name.  Asked by the call-site naming
+# (ExprToCL::source_call_is_builtin) and by the detector's record of what the
+# parse assumed (Pl::Environment::detect_kind).  (An ungated operator word --
+# `eq`, `and` -- is a syntax error there, so the question never arises.)
+my $INFIX_WORDS;
+sub is_call_head_keyword {
+  my $name = shift;
+  return 0 if !is_core_keyword($name);
+  return 1 if !defined keyword_feature($name);
+  $INFIX_WORDS //= do {
+    my $p = __PACKAGE__->new->precedences;
+    +{ map { ($_ => 1) } grep { /\A[a-z]+\z/ && ($p->{$_}{no} // 0) == 2 } keys %$p };
+  };
+  return $INFIX_WORDS->{$name} ? 0 : 1;
+}
+
 # Ask the running perl for a builtin's prototype.  Not a keyword at all =>
 # perl dies ("Can't find an opnumber for"); a keyword with no prototype (`if`,
 # `print`, `sort`, …) => undef.  Both mean "this table has nothing to say".

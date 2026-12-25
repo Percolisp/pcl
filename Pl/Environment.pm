@@ -710,7 +710,7 @@ sub detect_note_args {
 sub detect_kind {
     my ($self, $bare, $ans) = @_;
     if (ref($ans) ne 'HASH') {
-        return Pl::PExpr::Config::is_core_keyword($bare) ? 'builtin' : 'unknown';
+        return Pl::PExpr::Config::is_call_head_keyword($bare) ? 'builtin' : 'unknown';
     }
     return 'builtin' if $self->is_builtin_seed_record($bare, $ans);
     return 'proto:' . ($ans->{proto_string} // '') if $ans->{is_proto};

@@ -9141,6 +9141,11 @@ read may have enabled it.  `CORE::NAME` is the builtin always.  The one
 answer is `Pl::Parser::gated_keyword_at`, read by the call-site naming and by
 the parse's implicit-`$_` operand.  Example: `sub say { "U(@_)" } say("x")`
 is `(pl-say "x")`; under `use feature 'say'` it is `(p-say "x")`.
+`isa` is a keyword only as the INFIX operator, so as a call head it is the sub
+of that name wherever it stands (s555m, #7426): `isa("Q")` is `(pl-isa "Q")`,
+which reaches a sub that `push @EXPORT` or a glob write installed at run time
+and dies "Undefined subroutine &main::isa" when there is none; `$o isa Q` is
+`(p-isa $o "Q")`.
 
 `-NAME` where NAME is callable at the site -- a sub declared ABOVE it, an
 imported or prototyped name, a builtin, or any NAME followed by `(` -- is the

@@ -203,7 +203,9 @@ sub source_call_is_builtin {
   my ($name, $gated_here) = @_;
   $name //= '';
   return 0 if !exists $RUNTIME_NAMES{$name};
-  return 0 if !Pl::PExpr::Config::is_core_keyword($name);
+  # (`isa` is a keyword only as the infix operator: `isa(...)` is the sub, one
+  # a run-time `push @EXPORT` or glob write installed included, #7426.)
+  return 0 if !Pl::PExpr::Config::is_call_head_keyword($name);
   my $feature = Pl::PExpr::Config::keyword_feature($name);
   return 1 if !defined $feature || !$gated_here;
   return $gated_here->($feature, $name) ? 1 : 0;

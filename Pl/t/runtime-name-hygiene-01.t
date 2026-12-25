@@ -55,7 +55,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 22;
+plan tests => 23;
 
 # ---- the names, derived from the TABLE THAT DECIDES ------------------------
 # `%RUNTIME_NAMES` in Pl/ExprToCL.pm is what routes a plain call to `p-NAME`,
@@ -371,4 +371,23 @@ both_agree(<<'P', '#4703 a ($)-prototyped user fc stays a named unary (control)'
 sub fc($) { "fc(" . join(" ", @_) . ")" }
 my @a = (fc 1, 2); print "1 ", scalar(@a), " @a\n";
 my @h = (fc 9 + 1, 2); print "2 @h\n";
+P
+
+# #7426: `isa` is an INFIX keyword, so as a call head it is always the sub of
+# that name, one installed at run time (`push @EXPORT`, a computed glob write)
+# included; it reached the runtime's two-argument isa and died of a Lisp
+# argument count.  With no such sub it is perl's "Undefined subroutine".
+both_agree(<<'P', '#7426 isa(...) calls the sub a run-time export installed');
+BEGIN {
+  package TDx; $INC{'TDx.pm'} = 1; require Exporter; our @ISA = 'Exporter';
+  our @EXPORT = qw(all); push @EXPORT, 'is' . 'a';
+  sub all { bless [@_], 'TDA' }
+  *{'TDx::is' . 'a'} = sub { @_ == 1 ? bless([@_], 'TDI') : UNIVERSAL::isa($_[0], $_[1]) };
+}
+use TDx;
+my $o = bless [], 'Q';
+print ref(isa('Q')), " ", (isa($o, 'Q') ? 1 : 0), (isa($o, 'R') ? 1 : 0), " ", ref(all(isa('Q'), 2)), "\n";
+print $o->isa('Q') ? 1 : 0, UNIVERSAL::isa($o, 'Q') ? 1 : 0, "\n";
+{ use feature 'isa'; print "infix ", ($o isa Q ? 1 : 0), ($o isa R ? 1 : 0), "\n"; }
+{ package None; my $r = eval { isa('Q', 'R'); 1 }; print $r ? "lived" : $@ =~ /^Undefined subroutine &None::isa/ ? "undefined sub" : $@, "\n"; }
 P
