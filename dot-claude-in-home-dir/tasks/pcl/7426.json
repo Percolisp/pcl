@@ -1,6 +1,7 @@
 {
    "blockedBy" : [],
    "blocks" : [],
+   "closed" : "2026-12-25 s555: s555m, MAIN-READY-175 (929b0a31d, v2-22900)",
    "created" : "2026-12-25",
    "description" : "FILED s555d (the CPAN-D2 census, 2026-12-25; Opus 5.6 agent, worktree agent-a9b2d56187a98bb52) from THE ONE RUN of kind 4's fresh draw (707b3f7e8 = the code of MAIN-READY-166, generation v2-21900; baselines/cpandb-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: loud (ordinary)\n\n    # lib/TDx.pm: package TDx; require Exporter; our @ISA = 'Exporter'; our @EXPORT = qw(all); push @EXPORT, 'isa';\n    #             sub all { bless [@_], 'TDA' } sub isa { @_ == 1 ? bless([@_], 'TDI') : UNIVERSAL::isa(@_) } 1;\n    use lib 'lib'; use TDx; print ref(isa('Q')), \"\\n\";       # perl: TDI     PCL: an SBCL error, \"invalid number of arguments: 1\", with a backtrace\n\nRIGHT ALREADY: `isa` written in the @EXPORT / @EXPORT_OK list itself.  Compare #7443 (`goto &each`: the same fall into a runtime function).\nFOUND IN: Net-ACME (Net-ACME-Authorization-Pending.t).\n\n\n=== DONE (s555m, 2026-12-25; Opus 5.6 agent) ===\nPOPULATION: a call head NAME goes to the runtime only when NAME is in `%ExprToCL::RUNTIME_NAMES` AND a perl keyword (#2100 #1611).  Every such name but one is a word perl itself reads as the builtin, where an import seen at compile time overrides (#732) and one that is not seen is the listed ns-begin-installed-parse.  The one exception is `isa`: a keyword only as an INFIX operator, so perl never reads it as a call head.  `source_call_is_builtin` answers 0 for a feature-gated keyword that is an infix word of the precedence table (`Pl::PExpr::Config::is_call_head_keyword`, asked by the #2610 detector too); keyed on that, not on the name.\n`isa('Q')` now reaches the sub that `push @EXPORT`, a loop over @EXPORT or a computed glob write installed; with no such sub it dies \"Undefined subroutine &main::isa\" as perl does (it answered silently with two arguments).  Left: `isa 'Q'` without parentheses, #7651 (loud).\nGUARD: Pl/t/runtime-name-hygiene-01.t row 23 (fails on 3af0ce812).\n",
    "fixed_by" : "s555m",
@@ -10,7 +11,7 @@
    "id" : "7426",
    "mechanism" : "static-import-facts",
    "mechanism_reason" : "a name pushed onto @EXPORT by code is not seen, so the bareword call takes the runtime builtin",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD: an imported sub named `isa` called with ONE argument runs the runtime's own two-argument `isa` when the module PUSHED the name onto @EXPORT -- Test::Deep's `isa(\"Class\")` dies \"invalid number of arguments: 1\"",
    "triage" : "in",
    "triage_reason" : "valid perl; an untidy Lisp error"

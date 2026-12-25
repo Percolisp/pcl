@@ -3841,9 +3841,10 @@ Example: ``use warnings; local $SIG{__WARN__} = sub { print "W: $_[0]" }; sub c1
 <a id="ns-triple-deref"></a> <!-- RETIRED -->
 ## Triple (and higher) dereference without braces: `$$$ref`  — RESOLVED s390 (#305)
 
-> **NO LONGER A LIMITATION in code.**  Inside a string, a here-doc or a pattern
-> `"$$$r"` still reads `$$` as the PID (#7570; write `"${$$r}"`), and `++`, `--`,
-> `chomp`, `chop`, a foreach alias and an `@_` alias of `$$$r` change a copy (#7571).
+> **NO LONGER A LIMITATION**, in code (s390, #305) or in a string, a here-doc or a
+> pattern (s555m, #7570).  Left: `++`, `--`, `chomp`, `chop`, a foreach alias and an
+> `@_` alias of `$$$r` change a copy (#7571), and a `$` run that ends in the PID
+> itself, `"x$$$ y"` (#7650, rare).
 > `$$$ref`, `$$$$ref`, the arrow forms
 > (`$$$rrr->{k}`), the no-arrow element forms (`$$$rr{k}`) and the
 > mixed-sigil runs (`@$$arr[0,1]`, `%$$hrr{"a"}`) all work and are probed

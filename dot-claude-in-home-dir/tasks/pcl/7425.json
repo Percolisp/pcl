@@ -1,6 +1,7 @@
 {
    "blockedBy" : [],
    "blocks" : [],
+   "closed" : "2026-12-25 s555: s555m, MAIN-READY-175 (929b0a31d, v2-22900)",
    "created" : "2026-12-25",
    "description" : "FILED s555d (the CPAN-D2 census, 2026-12-25; Opus 5.6 agent, worktree agent-a9b2d56187a98bb52) from THE ONE RUN of kind 4's fresh draw (707b3f7e8 = the code of MAIN-READY-166, generation v2-21900; baselines/cpandb-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: loud (ordinary)\n\n    # lib/Bx.pm\n    package Bx; my ($P) = \"a::b\" =~ /(\\w)$/; sub f { eval \"1\"; } sub g { return $P } 1;\n    # main\n    use lib 'lib'; use Bx; print Bx::g(), \"\\n\";       # perl: b     PCL: Failed to transpile lib/Bx.pm\n\nRIGHT ALREADY: `my $P = 3`, `my ($P) = (3)`, `my ($P, $Q) = (3, 4)`, `eval { }`; `my ($P) = (3)` in a program file.  The same message as #4824 (a lexical of a BEGIN / END body): one registration, another way in.\nFOUND IN: Directory-Scratch.\n\n\n=== DONE (s555m, 2026-12-25; Opus 5.6 agent) ===\nThe arm of `Parser2::_lower_decl_list` for ONE promoted name (written for a container, `my @x` / `my %h`) also takes `my ($x)` and `my ($x) = LIST`, and it never called `_eval_reach_promoted`, which the scalar arm and the several-names arm do.  It calls it now, after the assignment; no second promotion.  21 module shapes probed (bare, match, `@ARGV`, `(undef, $P)`, `or die`, block extent, closure in the sub, reference, read and written by the sub and by the eval): all equal perl but two that equal PCL's own `my $P = ...` spelling, unchanged: `sub g { eval '$P' }` in a module where perl says \"Variable \"$P\" is not available\" and reads undef (PCL reads the variable).\nGUARD: Pl/t/file-private-cells-01.t rows 47-49 (fail on 3af0ce812).\n",
    "fixed_by" : "s555m",
@@ -10,7 +11,7 @@
    "id" : "7425",
    "mechanism" : "lexical-cell-identity",
    "mechanism_reason" : "a file lexical promoted for a named sub is not registered for the eval alias when it is declared in parentheses without a literal list",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD: a MODULE with a parenthesised file lexical, `my ($P);` or `my ($P) = $s =~ /(\\w)/;`, that a named sub reads, in a file with a string eval, is refused whole -- \"Parser2 TODO: promoted cell $P__file__N never registered for eval capture\"",
    "triage" : "in",
    "triage_reason" : "valid perl; a whole module does not transpile"

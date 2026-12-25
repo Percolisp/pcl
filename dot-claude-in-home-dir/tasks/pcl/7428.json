@@ -1,6 +1,7 @@
 {
    "blockedBy" : [],
    "blocks" : [],
+   "closed" : "2026-12-25 s555: s555m, MAIN-READY-175 (929b0a31d, v2-22900)",
    "created" : "2026-12-25",
    "description" : "FILED s555d (the CPAN-D2 census, 2026-12-25; Opus 5.6 agent, worktree agent-a9b2d56187a98bb52) from THE ONE RUN of kind 4's fresh draw (707b3f7e8 = the code of MAIN-READY-166, generation v2-21900; baselines/cpandb-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: loud (ordinary)\n\n    package IW::M; sub Pre { my $c = shift; print \"$c(@_)\\n\" }\n    Pre IW::M 'a';           # perl: IW::M(a)      PCL: Undefined subroutine &IW::M called\n    Pre IW::M ('b');         # perl: IW::M(b)      the same\n    Pre IW::M qw(c d);       # perl: IW::M(c d)    the same\n\nA class without `::` and an all-caps method name fail too.  RIGHT ALREADY: with no argument list (`Pre IW::M;`).  #1479 is the lowercase class.\nFOUND IN: JSON-Streaming-Reader (7 files; IO::Scalar uses IO::WrapTie).\n\n\n=== DONE (s555m, 2026-12-25; Opus 5.6 agent) ===\nNot inside a listed entry (ns-indirect-object-scalar says the CLASS-NAME spellings work), so perl's rule is ported: toke.c S_intuit_method.  `PExpr`'s general indirect-object pre-pass skipped every method word that is a sub here; it now goes on when the next word is the name of a package perl knows here and no sub (`_is_known_class_word`), unless `=>` follows it or the sub's prototype starts with `*` (`_sub_yields_to_class`).  With parentheses the arguments are exactly theirs (`f K (\"z\") . \"t\"`).  The same predicate admits an all-caps or lower-case class: #381 (`print h F`) and #1479 (`pling peen`) are fixed by it.\nLEFT ON PURPOSE: `f K->m`, which perl reads as `K->f->m`, stays `f(K->m)` (no working program means perl's reading).\nGUARD: Pl/t/bareword-call-01.t rows 74 75 (fail on 3af0ce812), 76 (the cases that stay a call).\n",
    "fixed_by" : "s555m",
@@ -10,7 +11,7 @@
    "id" : "7428",
    "mechanism" : "bareword-resolution",
    "mechanism_reason" : "`METHOD CLASS LIST` is read as a call METHOD(CLASS(LIST)) when METHOD is a sub of the file",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD: an indirect-object call of a sub of the SAME FILE with arguments -- `PRELOAD IO::WrapTie::Master qw(open close);` -- calls the class name as a sub: \"Undefined subroutine &IW::M called\"; IO::Scalar does not load",
    "triage" : "in",
    "triage_reason" : "valid perl; loud"

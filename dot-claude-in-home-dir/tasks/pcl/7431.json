@@ -1,6 +1,7 @@
 {
    "blockedBy" : [],
    "blocks" : [],
+   "closed" : "2026-12-25 s555: s555m, MAIN-READY-175 (929b0a31d, v2-22900)",
    "created" : "2026-12-25",
    "description" : "FILED s555d (the CPAN-D2 census, 2026-12-25; Opus 5.6 agent, worktree agent-a9b2d56187a98bb52) from THE ONE RUN of kind 4's fresh draw (707b3f7e8 = the code of MAIN-READY-166, generation v2-21900; baselines/cpandb-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: loud (ordinary)\n\n    package TL; sub import { print join(\"|\", @_), \"\\n\" } BEGIN { $INC{'TL.pm'} = 1; our $VERSION = 2 }\n    package main; use strict;\n    use TL 0.008 -base;                         # perl: TL|-base               PCL: Undefined subroutine &main::base called\n    use TL 0.008 -base, -declare => qw(A B);    # perl: TL|-base|-declare|A|B  the same\n\nRIGHT ALREADY: without the version (`use Type::Library -base, ...`), and without `use strict`.  The same family as #6698 (a unary minus on a word).\nFOUND IN: File-ContentStore (fail.t, through Types::Path::Tiny).\n\n\n=== DONE (s555m, 2026-12-25; Opus 5.6 agent) ===\nNot about `use` lines: after a number PPI lexes `-base` as two tokens, and `(- base, 1)` in plain code died the same way under strict.  The word before a binary operator (the comma) kept its CALL reading where the strict or the ALL-CAPS guess won.  `PExpr::_negated_bareword_token` now answers once, for the word before an operator and the word at the end: a lone word behind a unary minus that is no sub here is the string (op.c clears OPpCONST_STRICT under OP_NEGATE); one the compiler cannot place is asked of the image, so a sub installed through a glob is still called.  Also: a one-token `-Foo::Bar` at the end of a list called a sub of that name (ExprToCL's `-NAME` atom had no `::`).\nSTILL DIFFERENT: `use M 1.0 -e;` alone (perl: the file test of $_) = #7652.\nGUARD: Pl/t/bareword-call-01.t rows 77 78 (both fail on 3af0ce812).\n",
    "fixed_by" : "s555m",
@@ -10,7 +11,7 @@
    "id" : "7431",
    "mechanism" : "bareword-resolution",
    "mechanism_reason" : "the `-WORD` string rule is not applied to the first word after a version in a use line",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD: `use MODULE VERSION -word, LIST;` under `use strict` calls `word` as a sub -- `use Type::Library 0.008 -base, -declare => qw(Path);` dies \"Undefined subroutine &main::base called\"",
    "triage" : "in",
    "triage_reason" : "valid perl; loud"

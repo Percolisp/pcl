@@ -1,6 +1,7 @@
 {
    "blockedBy" : [],
    "blocks" : [],
+   "closed" : "2026-12-25 s555: s555m, MAIN-READY-175 (929b0a31d, v2-22900)",
    "created" : "2026-12-01",
    "description" : "FILED s544b (Opus 5.5, 2026-12-01) while probing #5830 (scratch/s544b/probes/m3-05-refref.pl).\n\n    my $x = 1; my @a = (\\\\$x); my $s = $a[0]; print \"$$$s\\n\";        # perl 1   PCL 571632REF(0x2)\n    my @c; $c[0] = \\\\$x; my $r = $c[0]; print \"$$$r\\n\";             # perl 1   PCL ...REF(0x1)\n    my $v = \\\\$x; my @d = ($v); my $d0 = $d[0]; print \"$$$d0\\n\";  # perl 1   PCL ...REF(0x3)\n  Reading the element directly is right (`${${$a[0]}}` is 1).  Same on base ed478822 and on s544b: not #5830's mechanism (the element-store spelling fails too).\n\nSUSPECT: the scalar assignment of a ref-to-ref VALUE (an is-ref box whose referent is itself an is-ref box) out of an element keeps one level too many -- the family %p-param-copy's comment describes for a parameter (task #3081).\n\nVERIFIED s555t (2026-12-25, code aa698badb): LIVE as filed\nREPRODUCER: scratch/s555t/t5844/ (perl 5.40.3 vs PCL). FIRST DIFFERENCE: t5844/a.pl line 1: perl `1`, PCL `1594142REF(0xN)`\n\n\n=== DONE (s555m, 2026-12-25) ===\nCONFIRMED: this is #7570 -- the copy was always right (`print $$$r` in code gives 1); the three reproducers print inside a string, where `$$` of `$$$r` was read as the pid.  All three equal perl with #7570's fix; the last line of Pl/t/interp-chained-subscript-01.t row 16 is this shape.  The SUSPECT above (one level too many in the element copy) is wrong.\n",
    "fixed_by" : "s555m",
@@ -9,7 +10,7 @@
    "id" : "5844",
    "mechanism" : "referent-kind",
    "mechanism_reason" : "copy of a ref-to-ref element",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (rare): a COPY of a ref-to-ref taken out of an array element derefs wrongly -- `my @a = (\\\\$x); my $r = $a[0]; print $$$r` prints a number glued to REF(0x..) (perl: 1); also after `$c[0] = \\\\$x`",
    "triage" : "in",
    "triage_reason" : "silent wrong deref of a copied ref-to-ref"

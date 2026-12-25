@@ -1,6 +1,7 @@
 {
    "blockedBy" : [],
    "blocks" : [],
+   "closed" : "2026-12-25 s555: s555m, MAIN-READY-175 (929b0a31d, v2-22900)",
    "created" : "2026-12-25",
    "description" : "FILED s555n (the audit of docs/not-supported.md, 2026-12-25; Opus 5.6 agent, worktree agent-a0d87a5adcaaec146), probed perl 5.40.3 vs PCL on 0e9ad3048 (the code of MAIN-READY-166, v2-21900) through ~/pcl-agent-scratch/s513/probe.sh; the whole table is docs/not-supported-audit-s555.md.\n\nLABEL: silent wrong\n\n    my $y = 42; my $r = \\\\$y; print \"$$$r\\n\";                 # perl: 42   PCL: <pid>REF(0x1)\n    my $h = \\{ k => 7 }; print $$$h{k}, \" $$$h{k}\\n\";        # perl: 7 7  PCL: 7 <pid>\n    \"av\" =~ /a$$$q/   with $q = \\\\\"v\"                       # perl: matches  PCL: no\n\nThe entry ns-triple-deref says RESOLVED s390 (#305): that is the CODE half (Pl::PExpr::_split_pid_magic_cast_run); the interpolation scan was not given it.  `\"${$$r}\"` is right.  #5844 (a COPY of a ref-to-ref out of an array element derefs wrongly) is THIS bug: each of its reproducers prints inside a string; `print $$$r` of the same copy in code is 1, as perl's.  FOUND IN (read, not run): JE 0.066, lib/JE/Object/RegExp.pm 921 and lib/JE/Code.pm 955.\n\n\n=== DONE (s555m, 2026-12-25; Opus 5.6 agent) ===\n`Pl::InterpScan::_deref_event` is the one reader of a run of casts in interpolating text, by toke.c S_scan_ident's rule (`_cast_at`).  Right now: \"$$$r\", \"$$$$r\", \"$$$h{k}\", \"$$$a[0]\", \"@$$r\", \"$#$$r\", \"$${r}\", \"$${ EXPR }\", \"@${r}\", the same in here-docs, qq, patterns, qr, s/// (both halves), backticks, split, closures and renamed lexicals; \"$$\", \"$$ x\", \"$$.txt\", \"pid $$\\n\" stay the pid.  Also \"@::x\" (was literal text).\nGUARD: Pl/t/interp-chained-subscript-01.t rows 16, 18 and Pl/t/interp-scan-01.t (9 rows) fail on 3af0ce812.  Left: #7650 (rare).\n",
    "fixed_by" : "s555m",
@@ -10,7 +11,7 @@
    "id" : "7570",
    "mechanism" : "interpolation-scan",
    "mechanism_reason" : "the string scanner reads `$$` before a name as the PID; the code side has the cast-run rule",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (ns-triple-deref): `\"$$$r\"` INSIDE A STRING reads `$$` as the PID -- `my $r = \\\\5; print \"$$$r\\n\"` prints 843954REF(0x1) (perl 5); `\"$$$h{k}\"` too; the same in a here-doc and a pattern; in code `$$$r` is right",
    "triage" : "in",
    "triage_reason" : "valid perl; silent"
