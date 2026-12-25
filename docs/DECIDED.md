@@ -11,6 +11,15 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s555s (2026-12-25, Opus agent) -- five ordinary silent wrongs outside the fix train (#7528 #7520 #7620 #7621 #7820, with #7811); generation v2-23000
+
+- **"Does this sub look at `@_`" is read from TOKENS** (#7820: `$#_` was -1 and a trailing `&name` passed nothing after `my ($x) = @_;`): `Parser2::_body_observes_args`, names by the binder's reading (`Binder::interp_names` for an interpolation), a nested sub skipped; "hands its live `@_` on" is ONE rule, `_passes_args_on`, shared with `writes_args` -> ir-spec "The licence for both body shapes' @_-free forms".
+- **`local *g if FALSE` localizes nothing** (#7528): both conditional glob macros ARE `p-local-maybe` over the unconditional localizer; neither the name nor the value is evaluated -> ir-spec "`local TARGET if COND`".
+- **Before `->(LIST)` and a postfix deref a `*` cast is a level of the target** (#7520: `*{"n"}->(1)`, `*$g->@*`), as before a subscript: ONE predicate, `_all_arrow_deref_casts`; the METHOD arms keep the scalar-only one -> ir-spec 7.2.
+- **A `for my $v (LIST)` whose variable is handed as itself to an unseen callee is no read-only loop** (#7620; fact `elem_passed`): an INVOCANT, an expression, a known reader of the file keep `p-foreach-raw` -> ir-spec 6.2.  Cost: of the 53 read-only foreach loops in 298 held files (`perl-tests/`, `everyday/`, `lib/`) #7620 loses none, #7621 one (Digest::SHA's export loop over 7 names, at load).
+- **An aliasing list inside an anonymous sub boxes the captured variable it names** (#7621), and so do 4-argument `substr` and `\( )` there (#7811): `VarAnnotator::_closure_alias_facts` reads the body's tokens with the walk's own slot reader; the text gates are not widened, so a captured range bound stays raw -> ir-spec 2b `:captured`.
+- `$#{*z}` is -1 -> #7780, rare, filed.
+
 ## s555u (2026-12-25, Opus agent) -- the measurement of design #7671: perl's own Test::More under PCL; no code
 
 - **perl's own Test::More runs CORRECTLY under PCL as it is (ten rows byte for byte, 9 of the 10 open `tap-layer` tasks gone) but starts in 0.41 s warm against the layer's 0.06 s, and an `is` costs 1.4 ms against 1.5 us (a string eval per row, #2191): by the brief's start-time bar the verdict is shape B; the owner decides** -> tap-assertion-audit.md "The measurement of s555u".

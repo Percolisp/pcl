@@ -2,6 +2,16 @@
 
 Append new entries at the top. One section per session.
 
+## Session s555s (Opus 5.6 agent, 2026-12-25) -- five ordinary silent wrongs outside the fix train: #7528 #7520 #7620 #7621 #7820, with #7811; generation v2-23000
+
+**#7528.**  `p-local-glob-if` and `p-local-glob-dynamic` saved and restored whatever the condition said; harmless only while nothing assigns the glob.  They now go through `p-local-maybe`, the form every other target takes, so two side errors went too: the name and the value of a false `local *{EXPR} = VALUE if COND` were evaluated, and a conditional `local *ARGV` did not bind the state `<>` keeps in specials.  32 probe lines equal perl.  Cn-Util 00-load.t gets past it and stops at a prototype its import installs (listed).
+
+**#7520.**  The call arm of the arrow asks the subscript arm's cast predicate.  The postfix-deref arms had the same missing argument (`*$g->@*` made a glob of the reference's text) and take it too.  Data-LNPath 01-path.t and 03-alias.t equal perl.
+
+**#7620 and #7621.**  The read-only foreach verdict and the captured raw slot each missed a write the walk outside a closure already knew how to see.  #7620: a loop variable that an unseen callee gets as itself loses the licence; the invocant does not count (ruled s517).  #7621: the lists of a closure's body are read from its tokens by the same slot reader, so the two spellings of foreach, map, grep and a call's `substr` argument are one rule; #7811 (4-argument `substr`, `\($x)`) is two more arms of it.  They share the token walk, because the loop variable of #7620 may be passed on inside a closure as well.  Cost: of the 53 read-only foreach loops in 298 held files (`perl-tests/`, `everyday/`, `lib/`) #7620 loses none, #7621 one (Digest::SHA's export loop over 7 names, at load).
+
+**#7820** (found by the second-implementation sweep s555v).  The licence that drops `@_` asked a regex over the body's text, a second walker thirty screens below asked the tokens.  Widening the regex was refused: the answer now comes from one token walk, which also stopped counting a nested sub's `@_`, a comment and `shift @$x` as uses, so some subs gained the raw parameters.
+
 ## Session s555u (Opus 5.6 agent, 2026-12-25) -- the measurement of design #7671: perl's own Test::More runs under PCL as it is and is about seven times too slow to start; no code change
 
 **What was run.**  A copy of the tree without the two Test:: shims, on a core with an empty list of provided modules; perl's 45 files load.  The ten-row program equals perl in both streams and the status, on the first run too.  Warm start 0.41 s against 0.06 s for the layer; 10,000 `ok` 0.51 s against 0.018 s; 10,000 `is` 14.1 s against 0.015 s; 110 MB against 49 MB; the first run with an empty cache 89 s.
