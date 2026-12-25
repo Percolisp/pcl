@@ -221,7 +221,7 @@ diag '-------- __PACKAGE__ Token:';
         my $output = get_generated_code('package Foo; sub run { __PACKAGE__->greet }');
     like($output, qr/p-method-call\s+"Foo"\s+"greet"/,
          '__PACKAGE__->method resolves invocant to current package');
-    unlike($output, qr/p-resolve-invocant "__PACKAGE__"/,
+    unlike($output, qr/p-(?:resolve|class)-invocant "__PACKAGE__"/,
          '__PACKAGE__->method does not emit a literal "__PACKAGE__" invocant');
 }
 

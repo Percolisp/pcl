@@ -273,7 +273,7 @@ END_PL
          '#4982 NAME, NAME() and the hash form fold to their literals (a negative number too)');
     like($cl, qr/\(p-print "abc"\s+" "\s+"two"/, '#4982 a string constant folds to the string');
     like($cl, qr/\(p-amp-call \(pl-DEBUG \@_\)\)/, '#4982 &NAME stays a call');
-    like($cl, qr/\(p-method-call \(p-resolve-invocant "main"\) "DEBUG"\)/,
+    like($cl, qr/\(p-method-call \(p-class-invocant "main" "main::main"\) "DEBUG"\)/,
          '#4982 a method call stays a call');
     like($cl, qr/\(p-scalar-ctx \(pl-LIST\)\)/, '#4982 a list constant stays a call');
     like($cl, qr/\(pl-C1\)/, '#4982 a reference constant stays a call');
