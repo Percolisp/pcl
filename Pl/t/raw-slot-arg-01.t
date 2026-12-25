@@ -29,7 +29,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 22;
+plan tests => 28;
 
 sub write_pl {
     my ($code) = @_;
@@ -438,4 +438,39 @@ package T25; print 'fe_revarr: '; { my @a = (1, 2, 3); $_ *= 2 for reverse @a; p
 package T26; print 'bind_paren: '; { my %h = (a => 'abc'); my @y = ('abc'); my $r = { k => 'abc' }; ($h{a}) =~ s/b/X/; ($y[0]) =~ tr/a-c/A-C/; ($r->{k}) =~ s/b/Y/; (($h{a})) =~ s/a/Z/; print "$h{a} $y[0] $r->{k}\n"; my ($n) = ($h{a}) =~ /(.)/; print "$n\n"; ($h{q}) =~ /x/; print exists $h{q} ? 1 : 0, "\n"; }
 package T27; print 'bind_paren_g: '; { my %h = (a => 'aab'); ($h{a}) =~ /a/g; print pos($h{a}), "\n"; my @m = ($h{a}) =~ /a/g; print scalar(@m), "\n"; (my $t = $h{a}) =~ s/b/c/; print "$t $h{a}\n"; my $c = () = ($h{a}) =~ /a/g; print "$c\n"; }
 package T28; print 'preinc: '; { sub inc { ++$_[0] > 2 ? 1 : 0 } sub cat { "n" . ++$_[0] . "z" } my $r = [1]; inc($r->[0]); cat($r->[0]); my %h = (n => 1); inc($h{n}); my $x = 1; inc($x); my $f = sub { print ++$x + 1, "\n" }; $f->(); print "$r->[0] $h{n} $x\n"; }
+PL
+
+# #7741 #2575: A PARAMETER IS A COPY, a reference like any other value.  The raw
+# path bound the caller's own box when it held a reference, so the store into the
+# table's entry changed what the closure calls (recursion without end), and a
+# callee saw the caller's variable change.  $_[N] keeps aliasing (the last lines).
+both_ways('#7741 wrapping an entry of a dispatch table', <<'PL');
+sub wrap  { my $orig = shift; return sub { "<" . $orig->(@_) . ">" } }
+sub wrap2 { my ($orig, $t) = @_; return sub { "$t(" . $orig->(@_) . ")" } }
+my %h = (a => sub { "a@_" }, b => sub { "b@_" }); my @t = (sub { "t@_" });
+$h{a} = wrap($h{a}); $h{b} = wrap2($h{b}, 'w'); $t[0] = wrap($t[0]);
+print $h{a}->(1), $h{b}->(2), $t[0]->(3), "\n";
+$h{$_} = wrap($h{$_}) for sort keys %h; print $h{a}->(4), $h{b}->(5), "\n";
+PL
+
+both_ways('#7741 wrapping an object\'s callback, a variable, each value of a hash', <<'PL');
+package O; sub new { my ($c, %o) = @_; bless {%o}, $c }
+sub wrap { my ($self, $cb) = @_; return sub { $self->{n} . $cb->(@_) } }
+sub add { my $self = shift; $self->{cb} = $self->wrap($self->{cb}); return $self }
+package main;
+sub wrap { my $f = shift; return sub { "<" . $f->(@_) . ">" } }
+my $o = O->new(n => 'n', cb => sub { "cb@_" }); print $o->add->add->{cb}->(1), "\n";
+my $f = sub { "f@_" }; $f = wrap($f) for 1 .. 3; print $f->(2), "\n";
+my %h = map { my $k = $_; ($k => sub { "$k@_" }) } qw(x y); $_ = wrap($_) for values %h;
+print map({ $h{$_}->(3) } sort keys %h), "\n";
+PL
+
+both_ways('#2575 the caller stores into its variable or element while the callee holds the parameter', <<'PL');
+my $g = [1]; sub f1 { my ($o) = @_; $g = undef; ref $o } print f1($g), "\n";
+my $k = bless {}, 'K'; sub f2 { my $o = shift; $k = 5; ref $o } print f2($k), "\n";
+my %h = (a => sub { 1 }); sub f3 { my ($o) = @_; $h{a} = 7; ref $o } print f3($h{a}), "\n";
+sub keep { my $x = shift; return sub { $x } } my @s; my $c;
+for my $i (1 .. 3) { $c = [$i]; push @s, keep($c) } print map({ $_->()->[0] } @s), "\n";
+sub set { my ($x) = @_; $x = 5; $x } $h{r} = [1]; print set($h{r}), ref $h{r}, "\n";
+sub alias { $_[0] = 5 } alias($h{r}); my $v = [1]; alias($v); alias($h{new}); print "$h{r}$v$h{new}\n";
 PL

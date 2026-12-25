@@ -11903,36 +11903,35 @@ per element."
 ;;; callee's own match must be the CALL's value).  A raw argument (a literal, a
 ;;; computed value) is already a value.
 ;;;
-;;; ONE KIND IS STILL SHARED, deliberately: a box that holds a REFERENCE or an
-;;; OBJECT (a class, the is-ref flag, an aggregate or code value).  Copying it
-;;; is a box allocation per call, and that is the `$self' of every method:
-;;; measured, methret +15..+18 % in two interleaved pairs.  What stays wrong is
-;;; the rare shape where the caller's variable is REASSIGNED during the call and
-;;; the callee reads its parameter afterwards (`sub f { my ($o) = @_; $g =
-;;; undef; ref $o } f($g)' -- task #2575); the referent itself is shared in perl
-;;; too, so writes THROUGH the reference were never the issue.
+;;; A REFERENCE is copied like any other value (#7741, #2575): the copy is a
+;;; fresh box around the same referent, so a store into the caller's variable
+;;; or element -- `$h{a} = wrap($h{a})', where wrap's closure keeps the
+;;; parameter -- never reaches the parameter.  Until s555ad the caller's own
+;;; box was bound to save that one allocation per call.
+(defun %p-param-copy-box (v)
+  "The fresh box a copying parameter binds for V, a box whose content does not
+   live raw (%p-storable-raw).  An aggregate or code reference -- every
+   method's $self -- is copied here, slot by slot.  A REF VALUE whose referent
+   is a box (`\\\\$x', or `$$v' of a ref-to-ref) gets a container AROUND it: a raw
+   slot holds a raw value or a CONTAINER box, which the deref operators unbox
+   once (p-cast-$), so bound bare `$$v' read one level too deep (#3081).
+   Every other content (undef, a dualvar, a glob, a tied or magic cell, which
+   is FETCHed) is p-copy-scalar-arg's."
+  (declare (type p-box v))
+  (let ((x (p-box-value v)))
+    (cond ((or (hash-table-p x) (functionp x)
+               (and (vectorp x) (not (stringp x))))
+           (%make-p-box :value x :class (p-box-class v) :is-ref (p-box-is-ref v)))
+          ((and (p-box-p x) (p-box-is-ref v)) (make-p-box v))
+          (t (p-copy-scalar-arg v)))))
+
 (declaim (inline %p-param-copy))
 (defun %p-param-copy (v)
-  "The value a copying parameter binds for the argument V.
-   A raw slot holds a raw value or a CONTAINER box -- the deref operators read
-   a box in it as a variable and unbox it once (p-cast-$).  A REF VALUE whose
-   referent is itself a ref value (`\\\\$x`, or `$$v` of a ref-to-ref: the
-   anonymous referent is an is-ref wrapper) therefore gets a fresh container:
-   bound bare, `$$v` read one level too deep (task #3081).  Every other kind
-   is unchanged, so the hot paths ($self, a plain ref) take no new branch."
+  "The value a copying parameter binds for the argument V: a raw value as it
+   is, a box as its raw content or as a FRESH box, never V itself."
   (cond ((not (p-box-p v)) v)
         ((%p-storable-raw v))
-        ((and (p-box-is-ref v)
-              (let ((x (p-box-value v)))
-                (p-box-p x)))
-         (make-p-box v))
-        ((or (p-box-class v) (p-box-is-ref v)
-             (let ((x (p-box-value v)))
-               (or (hash-table-p x) (and (vectorp x) (not (stringp x))) (functionp x))))
-         ;; a tied element proxy whose getter ran carries the class: still a
-         ;; COPY, never the proxy (a write would STORE through it, #3852)
-         (if (p-magic-cell-p (p-box-value v)) (p-copy-scalar-arg v) v))
-        (t (p-copy-scalar-arg v))))
+        (t (%p-param-copy-box v))))
 ;;; ...and so the ARGUMENT LIST need not alias either (task #2515 (i)).  The
 ;;; general @_ builder, p-flatten-args, hands a callee the caller's element
 ;;; CELLS so `$_[0] = …' writes through -- promoting every raw slot of an
