@@ -348,6 +348,13 @@ sub quiet_load_form {
 # warnings/verbose load chatter is muffled so only the program's own output shows.
 # (SBCL-version policing lives in the runtime itself — the first form of
 # cl/pcl-runtime.lisp warns on a too-old host; no extra process here.)
+# The ONE SBCL prefix of a program run by this driver: the heap is sized from
+# the machine (`driver', task #5518; docs/caching.md 1c) and an explicit
+# $PCL_CORE wins over the core built for that size.
+sub driver_prefix {
+  return PCLSbcl::sbcl_prefix(runtime => $RUNTIME, core => $ENV{PCL_CORE}, driver => 1);
+}
+
 sub exec_sbcl {
   my ($run_form, $args) = @_;
 
@@ -360,7 +367,7 @@ sub exec_sbcl {
   # runtime is loaded from source.  In that last case the --load is swapped for
   # this tool's quiet load so compile notes do not reach the user's terminal —
   # the same file, the same flags, only muffled.
-  my @cmd = ('sbcl', PCLSbcl::sbcl_prefix(runtime => $RUNTIME, core => $ENV{PCL_CORE}));
+  my @cmd = ('sbcl', driver_prefix());
   for my $i (0 .. $#cmd - 1) {
     if ($cmd[$i] eq '--load' && $cmd[$i + 1] eq $RUNTIME) {
       splice @cmd, $i, 2, '--eval', quiet_load_form($RUNTIME);
@@ -485,6 +492,7 @@ sub cache_info {
   }
   print_kinds();
   say core_line();
+  say heap_line();
   say "Compile policy (as the runtime resolves it):";
   print runtime_cache_info();
 }
@@ -531,7 +539,7 @@ sub human_bytes {
 # Which core this run would use, and why — asked of PCLSbcl, the ONE builder
 # of an SBCL command line, rather than re-deriving its five-step order here.
 sub core_line {
-  my @cmd = PCLSbcl::sbcl_prefix(runtime => $RUNTIME, core => $ENV{PCL_CORE});
+  my @cmd = driver_prefix();
   my ($core) = map { $cmd[$_ + 1] } grep { $cmd[$_] eq '--core' } 0 .. $#cmd - 1;
   return "Core for this run: none -- the runtime is loaded from source"
        . ($ENV{PCL_NO_CORE} ? " (PCL_NO_CORE=1)" : " (no core could be built)")
@@ -540,6 +548,19 @@ sub core_line {
           : index($core, "$cache_dir/core/") == 0     ? "the cached core, built on first use"
           :                                             "the installed core, built by tools/install-pcl";
   return "Core for this run: $core\n  ($why)";
+}
+
+# The heap this run would get and where the number came from (task #5518) --
+# asked of the same resolver the command line comes from.
+sub heap_line {
+  my $m = PCLSbcl::machine_heap(PCLSbcl::machine_facts());
+  my ($mb, $from) = PCLSbcl::resolve_heap(machine => $m);
+  return "Heap for this run: $mb MB\n  (from the machine: $m->{why})" if $from eq 'machine';
+  return "Heap for this run: $mb MB\n  (\$PCL_DYNAMIC_SPACE_MB)"       if $from eq 'variable';
+  die "pcl: heap_line: unexpected source '$from'\n" if $from ne 'default';
+  my $own = qx{sbcl --noinform --no-sysinit --no-userinit --non-interactive --eval "(princ (ash (sb-ext:dynamic-space-size) -20))" 2>/dev/null};
+  $own = '?' if !defined $own || $own !~ /\A[0-9]+\z/;
+  return "Heap for this run: $own MB\n  (SBCL's default: $m->{why})";
 }
 
 # The compile policy, printed by the runtime that resolves it.
@@ -556,7 +577,7 @@ sub runtime_cache_info {
   write_file($probe, "1;\n");
   my $lisp = transpile($probe, undef);
   unlink $probe;
-  my @cmd = ('sbcl', PCLSbcl::sbcl_prefix(runtime => $RUNTIME, core => $ENV{PCL_CORE}),
+  my @cmd = ('sbcl', driver_prefix(),
              '--eval', "(load #P\"$lisp\")",
              '--eval', '(pcl::p-cache-info)');
   my $out = qx{@{[ join ' ', map { quotemeta } @cmd ]} 2>/dev/null};
@@ -799,6 +820,12 @@ Environment:
   PCL_CORE=path         Use THIS saved core instead of the cached one.
   PCL_NO_CORE=1         Never build or use the cached core (an installed core
                         still counts).
+  PCL_DYNAMIC_SPACE_MB=N
+                        The heap of this run in MB, a ceiling and not a
+                        reservation.  Default: the machine's memory, at most
+                        16384 (`pcl --cache-info` prints the number and where
+                        it came from).  A value that is not a positive integer
+                        dies.
   PCL_TLS_LIMIT=N       SBCL's thread-local slots for this run (default 8192).
                         Raise it only for the death `PCL: too many package
                         variables (...)` (docs/not-supported.md

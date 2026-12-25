@@ -38,7 +38,8 @@ use Digest::SHA qw(sha1_hex);
 use File::Basename qw(dirname);
 use Fcntl      qw(:flock);
 use File::Path qw(make_path);
-our @EXPORT_OK = qw(sbcl_prefix sbcl_prefix_str cached_core core_cache_dir clear_cached_cores exit_like);
+our @EXPORT_OK = qw(sbcl_prefix sbcl_prefix_str cached_core core_cache_dir clear_cached_cores exit_like
+                    resolve_heap machine_heap machine_facts nursery_form);
 
 # Control stack, MB.  PCL recurses deeply in both the compiler and the runtime;
 # SBCL's 2 MB default is not enough (#324).  Changing the value is a decision
@@ -81,7 +82,31 @@ our $TLS_LIMIT = 8192;
 # runner passes `dynamic_space_mb` for it alone.  PCL_DYNAMIC_SPACE_MB is the
 # same knob from the environment, so a CHILD PCL (tools/pclperl-for-tests)
 # inherits its parent file's allowance without a second plumbing path.
+#
+# THE DRIVER IS THE EXCEPTION (task #5518): a program run by `pcl` gets a heap
+# sized from the machine (machine_heap below), because perl grows to what the
+# machine has.  The instruments do not: a verdict must not depend on the
+# machine, and a runaway test must still end at 1 GB.  docs/caching.md 1c.
 our $DYNAMIC_SPACE_MB;
+
+# The heap every PCL figure was measured under, MB: SBCL's default on the
+# development box and the smallest one an SBCL build ships with.  Two rules use
+# it.  A machine at or below it gets no flag; and a driver start with a larger
+# heap keeps the COLLECTOR parameters of this size (nursery_form).
+our $BASE_HEAP_MB = 1024;
+
+# The largest heap the machine policy asks for, MB.  The bound was written
+# before the measurement (#5518): the largest power of two at which starting
+# `print "hi\n"` costs at most 10 ms of CPU and 20 MB of RSS more than at
+# $BASE_HEAP_MB.  What grows is SBCL's GC card table, about 1 MB per GB,
+# written whole at start (coreparse.c, gc_allocate_ptes).
+our $HEAP_CAP_MB = 16384;
+
+# What a start needs of the address space BESIDE the heap, MB, for a run under
+# `ulimit -v`.  Measured: 1,300 (two 512 MB control stacks, SBCL's fixed
+# spaces, the libraries); the rest is room for the program's own children and
+# buffers.
+our $ADDRESS_RESERVE_MB = 2048;
 
 # The arguments between `sbcl` and the caller's own --load/--eval, as a LIST.
 #   core mode:    --core <core> --control-stack-size N --tls-limit 8192 --noinform --non-interactive
@@ -95,11 +120,15 @@ our $DYNAMIC_SPACE_MB;
 #               can never mask a runtime edit).  An explicit `core` wins.
 #   stack_mb => override $STACK_MB for this call
 #   dynamic_space_mb => --dynamic-space-size for this call (MB; see
-#               $DYNAMIC_SPACE_MB above).  Falls back to $DYNAMIC_SPACE_MB and
-#               then $ENV{PCL_DYNAMIC_SPACE_MB}; anything that is not a
-#               positive integer emits NO flag, because a malformed allowance
-#               must not silently become a different heap size than the one
-#               written down.
+#               $DYNAMIC_SPACE_MB above).  The order is resolve_heap's.  A
+#               malformed value here or in $DYNAMIC_SPACE_MB (a registry row)
+#               emits NO flag, because a malformed allowance must not silently
+#               become a different heap size than the one written down; a
+#               malformed PCL_DYNAMIC_SPACE_MB is a user's typo and DIES.
+#   driver   => 1: this is `pcl` starting a user's program.  The heap is sized
+#               from the machine when nothing else names one, the core is the
+#               one built for that size, and a command line that carries a heap
+#               also carries the nursery form (task #5518).
 #   tls_limit => --tls-limit for this call (slots; see $TLS_LIMIT above).  Falls
 #               back to $ENV{PCL_TLS_LIMIT}, then $TLS_LIMIT.  A value that is not a
 #               positive integer DIES naming where it came from: unlike the heap
@@ -131,18 +160,13 @@ sub sbcl_prefix {
     # --dynamic-space-size is a C RUNTIME option like --core and
     # --control-stack-size, so it goes in that run of flags, never after
     # --noinform/--non-interactive.
-    my $heap = $o{dynamic_space_mb} // $DYNAMIC_SPACE_MB
-                                    // $ENV{PCL_DYNAMIC_SPACE_MB};
-    undef $heap unless defined $heap && $heap =~ /^[1-9][0-9]*$/;
+    my $machine = $o{driver} ? machine_heap(machine_facts()) : undef;
+    my ($heap, $heap_from) = resolve_heap(%o, machine => $machine);
     my ($tls, $tls_from) = defined $o{tls_limit}         ? ($o{tls_limit}, 'tls_limit')
                          : length($ENV{PCL_TLS_LIMIT} // '') ? ($ENV{PCL_TLS_LIMIT}, 'PCL_TLS_LIMIT')
                          :                               ($TLS_LIMIT, '$TLS_LIMIT');
     die "PCL: $tls_from must be a positive integer (thread-local slots), not '$tls'\n"
         if $tls !~ /\A[1-9][0-9]*\z/;
-    my @base = ('--control-stack-size', $o{stack_mb} // $STACK_MB,
-                '--tls-limit', $tls,
-                (defined $heap ? ('--dynamic-space-size', $heap) : ()),
-                '--noinform', '--non-interactive');
     my $core = $o{core};
     if ($o{env_core} && !(defined $core && length $core)) {
         my $c = $ENV{PCL_TEST_CORE};
@@ -151,8 +175,112 @@ sub sbcl_prefix {
     $core = _installed_core($o{runtime}) unless defined $core && length $core;
     $core = cached_core($o{runtime})
         unless $ENV{PCL_NO_CORE} || (defined $core && length $core);
+    my $pin  = $o{driver} ? nursery_form($heap) : undef;
+    my @base = ('--control-stack-size', $o{stack_mb} // $STACK_MB,
+                '--tls-limit', $tls,
+                (defined $heap ? ('--dynamic-space-size', $heap) : ()),
+                '--noinform', '--non-interactive',
+                (defined $pin ? ('--eval', $pin) : ()));
     return ('--core', $core, @base) if defined $core && length $core;
     return (@base, defined $o{runtime} ? ('--load', $o{runtime}) : ());
+}
+
+# THE ONE HEAP RESOLVER: (MB or undef = no flag, where the answer came from).
+# First hit wins: the call's own `dynamic_space_mb`, the companion's per-file
+# $DYNAMIC_SPACE_MB, the user's PCL_DYNAMIC_SPACE_MB, and -- only for a caller
+# that passes `machine`, i.e. the driver -- the machine policy.
+sub resolve_heap {
+    my (%o) = @_;
+    my $row = $o{dynamic_space_mb} // $DYNAMIC_SPACE_MB;
+    return $row =~ /\A[1-9][0-9]*\z/ ? ($row, 'allowance') : (undef, 'default')
+        if defined $row;
+    my $env = $ENV{PCL_DYNAMIC_SPACE_MB} // '';
+    if (length $env) {                    # EMPTY is unset (the shell's `VAR= cmd')
+        die "PCL: PCL_DYNAMIC_SPACE_MB must be a positive integer (the heap in MB), not '$env'\n"
+            if $env !~ /\A[1-9][0-9]*\z/;
+        return ($env, 'variable');
+    }
+    return ($o{machine}{mb}, 'machine') if $o{machine} && defined $o{machine}{mb};
+    return (undef, 'default');
+}
+
+# THE MACHINE POLICY (#5518), a pure function of what machine_facts read, so
+# every arm has a row in tools/t/sbcl-prefix.t.  Facts: os, meminfo and limits
+# (the texts of the /proc files), overcommit, sysctl (bytes).  The answer:
+#   mb      => the heap, or undef for "no flag" (what every run had before)
+#   core_mb => the heap the driver's core is built for, or undef for the
+#              instruments' core.  Under an address-space limit it is undef: a
+#              size that differs from shell to shell must not name a third core.
+#   why     => one phrase for `pcl --cache-info`
+# It never dies: an answer it cannot read is "no flag".
+sub machine_heap {
+    my (%f) = @_;
+    my $none = sub { return { mb => undef, core_mb => undef, why => $_[0] } };
+    my $phys;                                                  # MB
+    if ($f{os} eq 'linux') {
+        $phys = int($1 / 1024) if ($f{meminfo} // '') =~ /^MemTotal:\s+([0-9]+) kB/m;
+    }
+    else {
+        $phys = int($1 / (1024 * 1024)) if ($f{sysctl} // '') =~ /\A\s*([0-9]+)\s*\z/;
+    }
+    return $none->('the memory of this machine cannot be read') if !$phys;
+    # Strict overcommit: the kernel refuses a reservation it could not back.
+    return $none->('vm.overcommit_memory is 2') if ($f{overcommit} // '') =~ /\A\s*2\s*\z/;
+    return $none->("the machine has $phys MB") if $phys <= $BASE_HEAP_MB;
+    my $mb = $phys < $HEAP_CAP_MB ? $phys : $HEAP_CAP_MB;
+    if (($f{limits} // '') =~ /^Max address space\s+([0-9]+)\s/m) {
+        my $room = int($1 / (1024 * 1024)) - $ADDRESS_RESERVE_MB;
+        if ($room < $mb) {
+            return $none->('the address-space limit leaves no room for more')
+                if $room <= $BASE_HEAP_MB;
+            return { mb => $room, core_mb => undef, why => 'the address-space limit' };
+        }
+    }
+    return { mb => $mb, core_mb => $mb,
+             why => $mb == $phys ? "the machine's memory" : "the cap; the machine has $phys MB" };
+}
+
+# What machine_heap reads.  Two small /proc files on Linux; one sysctl spawn
+# elsewhere (hw.memsize on macOS, hw.physmem64 / hw.physmem on the BSDs).
+sub machine_facts {
+    my %f = (os => $^O);
+    if ($^O eq 'linux') {
+        my %path = (meminfo => '/proc/meminfo', limits => '/proc/self/limits',
+                    overcommit => '/proc/sys/vm/overcommit_memory');
+        for my $k (keys %path) {
+            open my $fh, '<', $path{$k} or next;
+            local $/;
+            $f{$k} = <$fh>;
+        }
+        return %f;
+    }
+    my @names = $^O eq 'darwin' ? ('hw.memsize')
+              : $^O =~ /bsd|dragonfly/ ? ('hw.physmem64', 'hw.physmem') : ();
+    for my $name (@names) {
+        my $v = qx{PATH="\$PATH:/usr/sbin:/sbin" sysctl -n $name 2>/dev/null};
+        next if !defined $v || $v !~ /\A\s*[1-9][0-9]*\s*\z/;
+        $f{sysctl} = $v;
+        last;
+    }
+    return %f;
+}
+
+# A LARGER HEAP MUST NOT MEAN A LARGER NURSERY (#5518).  At every start SBCL's
+# gc_allocate_ptes (coreparse.c) derives two collector parameters from the
+# dynamic space: bytes_consed_between_gcs = size / 20, and for each generation
+# bytes_consed_between_gc = that / HIGHEST_NORMAL_GENERATION.  At 13 GB the
+# nursery is 661 MB, and a program that keeps nothing used 751 MB where it uses
+# 86 at 1 GB.  This form gives both the value they have at $BASE_HEAP_MB.
+# (setf bytes-consed-between-gcs) also moves the FIRST trigger down (gc.lisp),
+# so the form holds from the first collection.  undef: the heap is not larger.
+sub nursery_form {
+    my ($heap) = @_;
+    return undef if !defined $heap || $heap <= $BASE_HEAP_MB;
+    my $bytes = int($BASE_HEAP_MB * 1024 * 1024 / 20);
+    return "(let ((n $bytes)) (setf (sb-ext:bytes-consed-between-gcs) n)"
+         . ' (dotimes (g sb-vm:+pseudo-static-generation+)'
+         . ' (setf (sb-ext:generation-bytes-consed-between-gcs g)'
+         . ' (floor n sb-vm:+highest-normal-generation+))))';
 }
 
 # <root>/pcl.core for an INSTALLED tree, whose shape is <root>/cl/<runtime>.

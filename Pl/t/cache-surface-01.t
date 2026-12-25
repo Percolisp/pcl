@@ -39,7 +39,7 @@ use PCLSbcl ();   # sbcl_prefix — the %p-mtime contract row asks the runtime i
 plan skip_all => "pcl not found"  unless -x $pcl;
 plan skip_all => "sbcl not found" unless `which sbcl 2>/dev/null`;
 
-plan tests => 62;
+plan tests => 86;
 
 my $dir = tempdir(CLEANUP => 1);       # where the fixture modules live
 
@@ -410,4 +410,93 @@ write_mod('Racy', "package Racy;\nsub v { 42 }\n1;\n");
        'an in-flight temp is left alone by the prune even when its mtime is old');
     ok(!-e $junk,
        '... while an ordinary entry of the same age is pruned (so it DID run)');
+}
+
+# ---------------------------------------------------------------------------
+# THE HEAP OF A USER'S PROGRAM (task #5518; docs/caching.md 1c): `pcl` sizes it
+# from the machine, the instruments keep SBCL's own, the nursery stays what it
+# is at 1 GB.  The policy is a pure function, so no arm needs its machine.
+{
+    my $policy = PCLSbcl->can('machine_heap') // sub { { mb => 'no policy' } };
+    my $lim  = sub { "Limit  Soft  Hard  Units\nMax address space  $_[0]  unlimited  bytes\n" };
+    my $mem  = sub { "MemTotal:       $_[0] kB\nMemFree:  1 kB\n" };
+    my @linux = (os => 'linux', overcommit => "0\n", limits => $lim->('unlimited'));
+    for my $r (
+        ['Linux: MemTotal',              '8000 8000',   @linux, meminfo => $mem->(8_192_000)],
+        ['Linux: the cap',               '16384 16384', @linux, meminfo => $mem->(65_536_000)],
+        ['Linux: at the 1 GB default',   '- -',         @linux, meminfo => $mem->(1024 * 1024)],
+        ['Linux: below the default',     '- -',         @linux, meminfo => $mem->(500_000)],
+        ['Linux: unreadable meminfo',    '- -',         @linux, meminfo => "MemTotal: lots\n"],
+        ['Linux: no meminfo at all',     '- -',         @linux],
+        ['Linux: strict overcommit',     '- -',         @linux, meminfo => $mem->(8_192_000), overcommit => "2\n"],
+        # ulimit -v 4000000: 3,906 MB less the 2,048 a start and its children
+        # need; the size differs from shell to shell, so it names no core.
+        ['Linux: an address-space limit','1858 -',      @linux, meminfo => $mem->(8_192_000), limits => $lim->(4_096_000_000)],
+        ['Linux: a tight one',           '- -',         @linux, meminfo => $mem->(8_192_000), limits => $lim->(1_536_000_000)],
+        ['Linux: a wide one',            '8000 8000',   @linux, meminfo => $mem->(8_192_000), limits => $lim->(64 * 2**30)],
+        ['macOS: hw.memsize',            '8192 8192',   os => 'darwin',  sysctl => "8589934592\n"],
+        ['FreeBSD: hw.physmem, capped',  '16384 16384', os => 'freebsd', sysctl => "68585259008\n"],
+        ['a sysctl that said nothing',   '- -',         os => 'openbsd', sysctl => ''],
+        ['a system with no reader',      '- -',         os => 'solaris'],
+    ) {
+        my ($name, $want, %facts) = @$r;
+        my $got = $policy->(%facts);
+        is(join(' ', map { $_ // '-' } @$got{qw(mb core_mb)}), $want, "heap policy: $name");
+    }
+
+    delete local $ENV{PCL_DYNAMIC_SPACE_MB};
+    my $flag = sub { $_[0] =~ /--dynamic-space-size (\d+)/ ? $1 : 'none' };
+    my $rt   = "$root/cl/pcl-runtime.lisp";
+    my $here = $policy->(PCLSbcl->can('machine_facts') ? PCLSbcl::machine_facts() : ());
+    my $line = `$pcl --verbose -e 1 2>&1`;
+    SKIP: {
+        skip 'this machine is at or below the default heap', 2 if exists $here->{mb} && !defined $here->{mb};
+        is($flag->($line), $here->{mb} // 'the machine policy', 'the DRIVER starts a program with the heap the policy gives here');
+        like($line, qr/--non-interactive --eval \(let \(\(n 53687091\)\)/,
+             '... and with the nursery of a 1 GB heap (5 % of it), before any other form');
+    }
+    {
+        local $ENV{PCL_DYNAMIC_SPACE_MB} = 1500;
+        my $l = `$pcl --verbose -e 1 2>&1`;
+        is($flag->($l) . ($l =~ /\(let \(\(n 53687091\)\)/ ? ' pinned' : ''), '1500 pinned',
+           'PCL_DYNAMIC_SPACE_MB wins over the machine, with the same nursery');
+        local $ENV{PCL_DYNAMIC_SPACE_MB} = 768;
+        $l = `$pcl --verbose -e 1 2>&1`;
+        is($flag->($l) . ($l =~ /bytes-consed/ ? ' pinned' : ''), '768',
+           '... and a heap below 1 GB keeps SBCL\'s own smaller nursery');
+        local $ENV{PCL_DYNAMIC_SPACE_MB} = '4g';
+        is(scalar(`$pcl -e 1 2>&1`),
+           "PCL: PCL_DYNAMIC_SPACE_MB must be a positive integer (the heap in MB), not '4g'\n",
+           '... and a typo in it dies naming the variable');
+    }
+    is($flag->(join ' ', PCLSbcl::sbcl_prefix(runtime => $rt, env_core => 1)), 'none',
+       'DID NOT MOVE: the gate\'s own prefix carries no heap flag');
+    my $rp = "$dir/heap.pl";
+    open my $fh, '>', $rp or die "write $rp: $!";
+    print $fh "1;\n";
+    close $fh;
+    my $shown = `PCL_SHOW_SBCL=1 $root/runpcl $rp 2>&1`;
+    is(($shown =~ /^SBCL\[runpcl\]/m ? 'shown ' : '') . $flag->($shown), 'shown none',
+       'DID NOT MOVE: neither does runpcl\'s');
+    like(scalar(`$pcl --cache-info 2>/dev/null`), qr/^Heap for this run: \d+ MB\n  \(\S/m,
+         '--cache-info says how large the heap is and where the number came from');
+
+    # THE MECHANISM of the nursery form: about 150 MB of garbage, nothing kept.
+    # At 5 % of a 13 GB heap there is no collection at all.
+    my $garbage = "$dir/garbage.pl";
+    open my $gh, '>', $garbage or die "write $garbage: $!";
+    print $gh 'my $t = 0; for my $i (1 .. 200_000) { my @a = split /,/, "a$i,b$i,c$i"; $t += @a } print "$t\n";';
+    close $gh;
+    my $collections = sub {
+        my $log = "$dir/gc.log";
+        unlink $log;
+        local $ENV{PCL_GC_LOG} = $log;
+        my $out = `$pcl $garbage 2>&1`;
+        my $text = do { local $/; open my $l, '<', $log or return "no log ($out)"; <$l> };
+        return $text =~ /^# summary .*\bgcs=(\d+)/m ? $1 : "no summary";
+    };
+    my $n = $collections->();
+    my $base = do { local $ENV{PCL_DYNAMIC_SPACE_MB} = 1024; $collections->() };
+    cmp_ok($base, '>=', 2, 'a garbage-making program is collected at a 1 GB heap');
+    is($n, $base, '... and exactly as often at the machine\'s heap');
 }

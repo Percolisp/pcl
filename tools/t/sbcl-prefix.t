@@ -11,7 +11,7 @@
 # the harness.  Run it directly:  prove tools/t/sbcl-prefix.t
 use strict;
 use warnings;
-use Test::More tests => 54;
+use Test::More tests => 59;
 use File::Temp qw(tempdir);
 use FindBin qw($RealBin);
 use lib "$RealBin/../lib";
@@ -103,13 +103,21 @@ is_deeply([ sbcl_prefix(core => $core, runtime => $rt, dynamic_space_mb => 2048)
   is($q[5], 2048, 'an explicit dynamic_space_mb wins over the environment');
 }
 
-# A malformed allowance emits NO flag rather than a heap size nobody wrote
-# down: `2048MB`, `0` and a word are all "no information", never a silent
-# different number (this is the case a looser check would break).
-for my $bad ('2048MB', '0', 'lots', '', '-512', '1.5') {
+# A malformed ALLOWANCE (a registry row) emits NO flag rather than a heap size
+# nobody wrote down.  A malformed PCL_DYNAMIC_SPACE_MB is a user's typo and dies
+# naming the variable (task #5518), as PCL_TLS_LIMIT does; an empty one is unset.
+for my $bad ('2048MB', '0', 'lots', '-512', '1.5') {
+  ok( !grep({ $_ eq '--dynamic-space-size' } sbcl_prefix(runtime => $rt, dynamic_space_mb => $bad)),
+      "a malformed dynamic_space_mb ('$bad') emits no flag" );
   local $ENV{PCL_DYNAMIC_SPACE_MB} = $bad;
+  is(eval { sbcl_prefix(runtime => $rt); 1 } ? 'lived' : $@,
+     "PCL: PCL_DYNAMIC_SPACE_MB must be a positive integer (the heap in MB), not '$bad'\n",
+     "... and a malformed PCL_DYNAMIC_SPACE_MB ('$bad') dies naming the variable");
+}
+{
+  local $ENV{PCL_DYNAMIC_SPACE_MB} = '';
   ok( !grep({ $_ eq '--dynamic-space-size' } sbcl_prefix(runtime => $rt)),
-      "a malformed PCL_DYNAMIC_SPACE_MB ('$bad') emits no flag" );
+      'an EMPTY PCL_DYNAMIC_SPACE_MB is unset: no flag' );
 }
 
 # --- env_core: the gate contract -------------------------------------------
