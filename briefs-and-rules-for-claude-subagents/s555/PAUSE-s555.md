@@ -974,3 +974,15 @@ second half: at ROUND-READY.
   companion leg, gate-set scan), the `version` timing last.
 - #632 (a false `close` is undef): the reproducer equals perl on main (three defined empty strings): CLOSED.
 - The forward-declared stub + AUTOLOAD die of my probe IS #7854 (s555w filed it, rare).
+
+## 14:54: the round's BOARD is FINAL on -173; s555b's follow-up timing
+
+- **BOARD (s555z, on -173, the 18 timed-out files run again alone): 745 PASS / 138 PARTIAL / 17 FAIL / 67 SKIP of 967,
+  113,285 ok / 1,120 not ok** (last round 701 / 183 / 20 / 63, 94,361 / 1,182).  IO-Compress back at 47 PASS
+  (confirmed).  NEW rows: only the three of Class-Method-Modifiers 140-lvalue.t (#6979).  Closed sets on -173:
+  8,651 of 9,567 (last 8,636), 0 NEW / 0 FIXED (BEFORE s555e's 1,229 cells and s555b's 210); one cell re-keyed
+  #7106 -> #3635.  NEXT: the samples, cpand first.  The numbers go to CLAUDE.md / STATUS at ROUND-READY.
+- s555b follow-up `d1f356594`: nine I/O loops, 5 rounds, main against itself as control: no row over noise
+  (binmode +4.0 % on the min = 19 ns a call, A/A +1.1 %; the box would not show a loss under ~5 %).  Its leg
+  `s555b-full` (full gate, sweep, ir-conform, everyday) is queued; then a small merge.
+- s555w rebased onto main; its post-rebase leg runs.
