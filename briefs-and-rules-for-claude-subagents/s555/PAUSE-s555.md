@@ -69,15 +69,16 @@ the start: records tip `f922cae28`, code MAIN-READY-166 `91ea2e504`, generation 
 | s555d CPAN-D2 | removed | 7420-7439 | MERGED `9ada301e1` (55 of 93) |
 | s555x CPAN-X2 | removed | 7440-7459 | MERGED `b4a957582` (76 of 100; the wall 22 %) |
 | s555f runtime + shim fixes (#7400 #7404 #7407 #7446 #7440) | `agent-a68e2f848251ed073` | 7520-7539 | launched 00:46, STACKED on s554f (`TIP-s554f`); v2-22100 reserved |
-| s555g compiler fixes (#7401 #7403 #7444 #7412) | `agent-a22d923e9baf18768` | 7540-7559 | launched 00:46; v2-22200 |
-| s555h test layer (#7441 #7445) | `agent-ae9d33b45dfaf3f4a` | 7560-7569 | launched 00:46; v2-22300 reserved |
+| s555g compiler fixes (#7401 #7403 #7444 #7412) | removed | 7540-7559 | MERGED as MAIN-READY-168 `4c8707452` (v2-22200), pushed 05:22 |
+| s555h test layer (#7441 #7445) | `agent-ae9d33b45dfaf3f4a` (kept: the follow-up) | 7560-7569 | MERGED as MAIN-READY-169; follow-up running (eleven cpandb rows of #7011 #6696) |
 | s555n audit of `docs/not-supported.md` | removed | 7570-7599 | MERGED `559d6706d` (139 TRUE, 11 GONE, 7 NARROWER, 13 WIDER) |
-| s555j the regression #7191; #6979 #271 #6710 | `agent-acdb1d3a4c1d093ad` | 7600-7619 | launched 00:48; v2-22400 |
+| s555j the regression #7191; #6979 #271 #6710 | removed | 7600-7619 | MERGED as MAIN-READY-171 `e1dbd5f35` (v2-22400), pushed 05:44 |
 | s555k the kind-4 silent wrongs (#7420 #7421 #7422 #7423) | `agent-a5edf39b2eb46fab2` | 7620-7639 | launched 01:34; v2-22500 |
-| s555l shipped modules (#7424 #7427) | `agent-af7bc1593247a4a49` | 7640-7649 | launched 01:34; v2-22600 reserved |
+| s555l shipped modules (#7424 #7427) | removed | 7640-7649 | MERGED as MAIN-READY-170 (no generation) |
 | s555m compiler (#7570 silent; #7425 #7426 #7428 #7431) | `agent-af07d5a92fe66c091` | 7650-7669 | launched 02:08 (the box idle behind the exclusive leg); v2-22700 |
 | s555p three cluster DESIGN tasks (study) | removed | 7670-7679 | MERGED 03:36 (`b480b467a`) |
 | s555t the task sweep (own reproducers; probes only) | removed (reproducers: `~/pcl-agent-scratch/wt-archive/s555t-agent-ab5aa17e019c69ad5/`) | 7680-7699 (unused) | MERGED 04:46 |
+| s555r compiler, round two (#7641 silent; #7540 #7564) | `agent-ad5a08002f1d038ee` | 7700-7719 | launched 05:31; v2-22800 |
 
 The reviewing session's own IDs: 7460-7479.  NOT LAUNCHED: **s553q** (tip bench + one-hour soak; IDs 7480-7489):
 after the round's samples and, if s554f reaches MERGE-READY in time, on the tip that holds it.  The task sweep's
@@ -330,3 +331,31 @@ second half: at ROUND-READY.
   #6500 #6502 #6595 #6663 #6664 #6665 #6845 #7171) -- they stay open as rare.
 - Two traps it names for the next sweep: #6699 shows only under the `pcl` driver on a cold cache; #7171 only with
   the real Mojo::Base.
+
+## MAIN-READY-168 .. -171 (05:22 and 05:44; all pushed; CI of -168 green)
+
+- **-168 = s555g** (`4c8707452`, v2-22200): my merge gate 384 files / 13,432 rows PASS, Rosetta 627 (MOVED 1: 0193
+  DIFF -> TIMEOUT, at its limit alone on base and tree alike -- s555h measured it), everyday 116 / 116.  Closed
+  #7401 #7403 #7444 #7412.  Filed by it: #7540 (ordinary loud), #7541.  `op/signatures.t` 912 -> 909 with its cause.
+  Compile time NOT measured (a second read of a file whose module turns on try / defer / class).
+- **-169 = s555h, -170 = s555l, -171 = s555j** (`e1dbd5f35`, v2-22400): STACKED BY ME (each rebased onto the one
+  before; each carries exactly the code delta its batch tested -- checked by diff) and gated ONCE on the tip: 384
+  files / 13,451 rows PASS, Rosetta 627, everyday 116 / 116.  -169 has s555h's own full gate on the identical code.
+  Closed: #7441 #7445; #7424 #4582 #7427 #7522 #7434; #7191 #6979 #271.  NOT closed: #7011 #6696 (eleven cpandb
+  rows keyed on them: s555h's follow-up re-runs them).
+- s555j's LATE FIX (`+($o->m) = 5` still lost the store; found by the interaction probe I asked for) is covered by
+  corpus-diff and targeted files only, NOT by a sweep.  **OWED: ONE FULL SWEEP on main when the train is in.**
+- RULED: #6710 (a module's `use` lines run twice on the first run) is NOT built in s555j: the candidate (run from
+  text, build the fasl after) costs +25 to +40 % CPU on a first run and is untested on the gate -- its own batch,
+  the owner sees the cost first.  #930's assign-through design is a note in the task, nothing built.
+- COST FLAG (s555l, to REFERENCE at the next status edit): File::Spec methods are inherited now; canonpath 0.96 ->
+  1.52 us, catfile 3.4 -> 5.2 us (loaded box); the fix is #4523 (cache inherited methods).
+- THE CALENDAR after nine merges since -162: every round row and sample is due; five rows passed twice their
+  threshold and carry a grace for s555.  **THE NEXT ROUND (board, companion quick + full, closed sets whole, eleven
+  samples, s553q's soak and bench) IS OWED ON THE TRAIN'S TIP AND MUST BE LAUNCHED BEFORE THIS SESSION ENDS**, or
+  the guard is red at the next session's first minute.
+- A slip of mine: one `cd` into s555j's worktree at a command's top level (caught at the next command).  And two
+  status bumps run with a guessed row count before the gate's line was read (corrected before the commit).
+- Open ordinary silent wrongs: 15 (#7400 #7404 #7520 #7528 = s555f's area; #7420-#7423 #7620 #7621 = s555k;
+  #7570 = s555m; #7641 = s555r; #7640 (check against #7420 at s555k's merge); #7562 #7563 = the test layer, with
+  the design #7671).
