@@ -1212,3 +1212,18 @@ second half: at ROUND-READY.
   second cause (#5101 x14, #2092 x1, ns-regex-code-blocks x2); no row keyed on #5564 #6978 #7241 any more; bars on
   the rebased tree running (everyday + prove, companion, sweep).
 - TEN agents now: s555j s555k(afternoon) s555m s555o s555p s555a s555v s555aa, the round s555z, s553q (holds the soak).
+
+## 18:35: A REGRESSION ON MAIN (#7740, found by the round's CPAN-R on -179) -- s555ab LAUNCHED, FIRST IN THE TRAIN
+
+- `sub name { shift->{name} ||= "x" }` (the lazy accessor), `shift->[0] //= V`, `(pop @s)->{d} ||= V` DIE
+  "Modification of a read-only value attempted" on main since MAIN-READY-178; on -176 they returned the value and
+  silently stored NOTHING (so: never right; s555w's #7070 made a lost store loud).  Cause as read by the round:
+  `p-or-assign` / `p-and-assign` / `p-//=` evaluate a deref place twice (`shift` runs twice); #1351 = the same
+  hole for the key.  MY PROBE `scratchpad/p180/ro.pl` (8 lines, perl's answers in `ro.perl`): main dies at line 3.
+- **s555ab** (agent `a6e25d28c67c4788c`, brief `s555/s555ab-prompt.md`, generator `scratchpad/briefs/mk-s555ab.pl`;
+  v2-24300, IDs 8200-8229): member 1 = the fix, reported ALONE as `MEMBER 1 READY` and merged AHEAD of every
+  other batch; member 2 = why no instrument caught it + the neighbours by the same mistake (a place evaluated
+  twice).  NEXT FREE: IDs 8230, generation v2-24400.
+- The round on -179: CPAN-R 109 of 135 (last 110), files 367 of 426 (368): the one lost file is this regression;
+  4 NEW TIMEOUTs + 4 Latin2 files re-run alone; PWC-A's 2 TIMEOUTs equal perl alone (no regression: 460).
+- ELEVEN agents: s555j s555k(afternoon) s555m s555o s555p s555a s555v s555aa s555ab, the round s555z, s553q.
