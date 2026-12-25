@@ -70,7 +70,7 @@ the start: records tip `f922cae28`, code MAIN-READY-166 `91ea2e504`, generation 
 | s555x CPAN-X2 | removed | 7440-7459 | MERGED `b4a957582` (76 of 100; the wall 22 %) |
 | s555f runtime + shim fixes (#7400 #7404 #7407 #7446 #7440) | `agent-a68e2f848251ed073` | 7520-7539 | launched 00:46, STACKED on s554f (`TIP-s554f`); v2-22100 reserved |
 | s555g compiler fixes (#7401 #7403 #7444 #7412) | removed | 7540-7559 | MERGED as MAIN-READY-168 `4c8707452` (v2-22200), pushed 05:22 |
-| s555h test layer (#7441 #7445) | `agent-ae9d33b45dfaf3f4a` (kept: the follow-up) | 7560-7569 | MERGED as MAIN-READY-169; follow-up running (eleven cpandb rows of #7011 #6696) |
+| s555h test layer (#7441 #7445) | `agent-ae9d33b45dfaf3f4a` (kept: the follow-up) | 7560-7569 | MERGED as MAIN-READY-169; follow-up running (seven cpandb rows: three of #7011, four of #6696) |
 | s555n audit of `docs/not-supported.md` | removed | 7570-7599 | MERGED `559d6706d` (139 TRUE, 11 GONE, 7 NARROWER, 13 WIDER) |
 | s555j the regression #7191; #6979 #271 #6710 | removed | 7600-7619 | MERGED as MAIN-READY-171 `e1dbd5f35` (v2-22400), pushed 05:44 |
 | s555k the kind-4 silent wrongs (#7420 #7421 #7422 #7423) | `agent-a5edf39b2eb46fab2` | 7620-7639 | launched 01:34; v2-22500 |
@@ -341,7 +341,7 @@ second half: at ROUND-READY.
 - **-169 = s555h, -170 = s555l, -171 = s555j** (`e1dbd5f35`, v2-22400): STACKED BY ME (each rebased onto the one
   before; each carries exactly the code delta its batch tested -- checked by diff) and gated ONCE on the tip: 384
   files / 13,451 rows PASS, Rosetta 627, everyday 116 / 116.  -169 has s555h's own full gate on the identical code.
-  Closed: #7441 #7445; #7424 #4582 #7427 #7522 #7434; #7191 #6979 #271.  NOT closed: #7011 #6696 (eleven cpandb
+  Closed: #7441 #7445; #7424 #4582 #7427 #7522 #7434; #7191 #6979 #271.  NOT closed: #7011 #6696 (seven cpandb
   rows keyed on them: s555h's follow-up re-runs them).
 - s555j's LATE FIX (`+($o->m) = 5` still lost the store; found by the interaction probe I asked for) is covered by
   corpus-diff and targeted files only, NOT by a sweep.  **OWED: ONE FULL SWEEP on main when the train is in.**
