@@ -73,7 +73,7 @@ the start: records tip `f922cae28`, code MAIN-READY-166 `91ea2e504`, generation 
 | s555h test layer (#7441 #7445) | removed | 7560-7569 | MERGED as MAIN-READY-169; its follow-up merged 06:04 (six cpandb rows out, one re-keyed #7564) |
 | s555n audit of `docs/not-supported.md` | removed | 7570-7599 | MERGED `559d6706d` (139 TRUE, 11 GONE, 7 NARROWER, 13 WIDER) |
 | s555j the regression #7191; #6979 #271 #6710 | removed | 7600-7619 | MERGED as MAIN-READY-171 `e1dbd5f35` (v2-22400), pushed 05:44 |
-| s555k the kind-4 silent wrongs (#7420 #7421 #7422 #7423) | removed | 7620-7639 | MERGED as MAIN-READY-173 `98c53e8ae` (v2-22500), pushed 06:36 |
+| s555k the kind-4 silent wrongs (#7420 #7421 #7422 #7423) | removed | 7620-7639 | MERGED as MAIN-READY-173 `98c53e8ae` (v2-22500), pushed 06:34 |
 | s555l shipped modules (#7424 #7427) | removed | 7640-7649 | MERGED as MAIN-READY-170 (no generation) |
 | s555m compiler (#7570 silent; #7425 #7426 #7428 #7431) | `agent-a85f2fff080f15a11` (SECOND launch) | 7650-7669 | the first agent died at 02:09 with nothing on disk, found 06:09, stopped; relaunched 06:10 on -172; v2-22700 |
 | s555p three cluster DESIGN tasks (study) | removed | 7670-7679 | MERGED 03:36 (`b480b467a`) |
@@ -386,7 +386,7 @@ second half: at ROUND-READY.
 - Lesson saved in memory (`feedback_check_silent_agent_liveness`): check every silent agent's transcript time and
   worktree at each merge and at least hourly.
 
-## MAIN-READY-173 = s555k (06:36; `98c53e8ae`, v2-22500; pushed; CI of -172 green) -- THE ROUND AND THE BENCH LAUNCHED 06:40
+## MAIN-READY-173 = s555k (06:34; `98c53e8ae`, v2-22500; pushed; CI of -172 green) -- THE ROUND AND THE BENCH LAUNCHED 06:35
 
 - My merge gate: 384 files / 13,466 rows PASS, Rosetta 627 NEW 0, everyday 116 / 116 twice.  Closed #7420-#7423.
   Its sweep ran on -171 (clean); the round's step 0 is the sweep of main.
@@ -397,7 +397,7 @@ second half: at ROUND-READY.
 - Filed by s555k: #7620 #7621 (ordinary silent), #7622 #7623 (rare silent), #7624 (rare loud).
 - **Ordinary silent wrongs open: 9** (#7520 #7528 #7620 #7621 unassigned; #7570 = s555m; #7641 = s555r; #7640 fixed,
   row owed; #7562 #7563 = the test layer, design #7671) + 174 rare.
-- **LAUNCHED 06:40, both on `0862bb6c9` (= -173):**
+- **LAUNCHED 06:35, both on `0862bb6c9` (= -173):**
   - **s555z, THE ROUND** (`s555/s555z-start.md`; IDs 7740-7779; `~/pcl-agent-scratch/s555/round10/`): the owed full
     sweep, companion quick + full, the board, closed sets, ten samples.  Worktree `agent-a47a474b86e8cedde`.
   - **s553q, the tip bench and the one-hour soak** (`s553/s553q-prompt.md` + its launch message: BASE `51f0cc23`,
