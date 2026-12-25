@@ -1180,3 +1180,22 @@ second half: at ROUND-READY.
   and is RIGHT (my probe `scratchpad/p180/t.pl`: #7267's and #7268's shapes equal perl on main).  Both tasks close
   at ROUND-READY, when the round's baseline edits bring their rows off main (CLOSE-WITH-ROWS).
 - Box at 18:00: six slots held, 2 tickets waiting, load 11-13, 10.5 GB available: full by the queue, not by memory.
+
+## 18:30: s555v LAUNCHED (the fixer of s555a's finds); s555a's lists; s555j's short-builder cost found
+
+- **s555v** (agent `a453e18ac7d67a0e3`, brief `s555/s555v-prompt.md`, generator `scratchpad/briefs/mk-s555v.pl`;
+  v2-24100, IDs 8140-8169): member 1 #8114 (a `map` in VOID context keeps every value: my probe on main, 5,000
+  elements of 10 characters = 750 MB peak), member 2 the same question at the other list-building sites, member 3
+  #8113 #8112 + the rows I SEND IT from s555a's Part 4.  NEXT FREE: IDs 8170, generation v2-24200.
+- s555a (all 512 pairs measured; larger sizes + repeats + documents left): 5 programs PCL does not finish, 6 worse
+  exponents, 4 ratios > 20, 26 outputs that differ ONLY at a larger size: ns-integers-unbounded 13,
+  ns-number-flag 5 (3 programs, 3 authors), ns-regex-code-blocks 4, ns-deep-recursion 2, #8111 1, #8112 1.
+  Filed #8110-#8114.  TO THE OWNER: the 13 and the 5 are LISTED differences that now have a measured frequency.
+- s555j members 3+4 (ONE merge, v2-23900): the short builder's cost was the boxed `.=`'s untyped concatenate +
+  full box-set, now one typed function (2-character pieces: 1.26-1.39 -> 0.82-1.03 of main); 20-character
+  pieces at the threshold still 1.16-1.56: T = 200 / 300 / 400 re-measured, I RULE on its final table.  The
+  short `use bytes` cost of -180 is FIXED in that merge (0.92 / 0.87 / 0.81 of main): REMOVE "the cause is asked"
+  from the -180 cost flag then.  Math-BigInt-BigFloat's first run = 80 CPU s on both sides (#5127 noted).
+- s555m: members 1-4 on main's tip, emission IDENTICAL (corpus 111, lib 71, + 281 modules and 716 scripts SAME);
+  Formatter 590 -> 129 CPU s; modules -18 % CPU.  Its own bug (four files emitted nothing: a flattened package
+  block not in the new index) was caught by corpus-diff: PROBE flattened / nested package blocks before merging.
