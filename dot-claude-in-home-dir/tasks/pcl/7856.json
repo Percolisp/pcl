@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "LABEL: silent wrong (dies since #7070 on the s555w branch, before this fix)\n\n    sub f { $_ = 'x' } for (1..3) { &f; print \"<$_>\" }       # perl: <x><x><x>   PCL (main ee02e626f): <1><2><3>\n\nWHY: the raw-topic licence (Pl/Parser2.pm `_topic_raw_tokens_ok`) refuses an `&` Cast (`&$c`, `&{...}`) and a Word, but PPI reads `&f` as ONE Symbol token.  docs/not-supported.md ns-raw-topic-for-range said `&name` was covered (s552b); it was not.\nFOUND BY: the reviewing session's question about named subs, on #7070's die.\n\nDONE s555w (2026-12-25, branch, not merged yet; v2-23100): the Symbol arm.  Guard: passes-01.t, rows F of the #6641 pair.\n",
+   "fixed_by" : "s555w",
+   "found_by" : "s555w",
+   "frequency" : "ordinary",
+   "frequency_reason" : "an old-style `&f;` call in a counting loop, a callee that assigns $_ without local",
+   "id" : "7856",
+   "mechanism" : "raw-slot-verdict",
+   "mechanism_reason" : "a call spelling missing from the licence walk",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: `for (1..3) { &f; print $_ }` with a named sub that assigns the global $_ does not see the write (perl does); `f()` in the same place is right",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

@@ -1,0 +1,17 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "LABEL: silent wrong (ordinary)\n\n    use List::Util qw(reduce); for (5, 6) { my $r = reduce { $a + $b * $_ } 1, 2, 3; print \"$r\\n\" }      # perl: 26 31   PCL: 14 14\n\nWHERE: lib/List/Util.pm, reduce and reductions looped `for (@_)` around `$code->()`.\n\n=== DONE (s555y, 2026-12-25; v2-23200) ===\nBoth loop with a lexical variable.  Guard: Pl/t/raw-slot-arg-01.t, the #7878 row pair (exactly this program).\n",
+   "fixed_by" : "s555y",
+   "found_by" : "probe, s555y",
+   "frequency" : "ordinary",
+   "frequency_reason" : "reading the topic of an enclosing for or map inside a reduce block is plain use of the module",
+   "id" : 7878,
+   "mechanism" : "shipped-module-surface",
+   "mechanism_reason" : "the shim looped with the global topic, the XS code does not touch it",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: the block of List::Util`s reduce / reductions sees the shim`s own topic, not the caller`s -- `for (5, 6) { print reduce { $a + $b * $_ } 1, 2, 3 }` answers 14, 14 for 26, 31",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

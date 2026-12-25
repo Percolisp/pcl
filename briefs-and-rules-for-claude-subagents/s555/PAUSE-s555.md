@@ -879,3 +879,25 @@ second half: at ROUND-READY.
   Rosetta (mine; and I READ my gate before anything is built on the merge).
 - THE TRAIN ORDER: s555w -> s555b (rebase + sweep) -> s555y (rebases onto s555w's VarAnnotator change) ->
   the soak on the tip.
+
+## 13:19: the probe I asked of s555w found ANOTHER ORDINARY SILENT WRONG ON MAIN (#7856); s555y's follow-ups
+
+- **#7856:** `for (1..3) { &f; }` with `sub f { $_ = 'x' }`: perl `<x><x><x>`, MAIN `<1><2><3>` (the write
+  lost), s555w's tree DIED (the #7070 die).  Cause: the raw-topic licence (`_topic_raw_tokens_ok`,
+  Pl/Parser2.pm) refuses a Word and an `&` Cast, but PPI reads `&f` as ONE Symbol token.  One-line fix + 15
+  call spellings = perl.  RULED: commit it in s555w, start the final leg.  The ns-raw-topic-for-range entry
+  claimed `&name` covered since s552b: it was not (its history line gets the correction).  ASKED: a list of
+  other token walks under Pl/ that test Word / `&` Cast to mean "a call" -- `nodes_call_code` (s555y) should
+  become their one answerer.
+- What still dies after #7070 in a raw range loop: only code with no call token that assigns `$_` (an overload
+  handler, a tied FETCH / PRINT): main loses those silently; the die names the cause and the workaround.
+- s555w also: rebased on `d6a9ad36d`; Moo `t/moo.t` 8/0 on both, main's aborted "Inconsistent hierarchy" form
+  gone on the tree; MRO-Compat still without a result (two wrong invocations; `acc3` queued).
+- **s555y** `7d383f5a0`: croak / confess / carp / cluck out of TokenUtils (one Rosetta verdict moves, no lib
+  sub); #7878 (ORDINARY: the `reduce` wrong answer) with a guard pair; `sort $cmp LIST` added to the rule;
+  #7879 (rare: tied / overload / `__WARN__` code assigning `$_`) listed.  raw-slot-arg-01.t 19 rows, 12-19 fail
+  on base.  ITS FIRST COST LEG IS VOID (a `my $b` in the driver's sort; its own probes beside it); the void
+  run hints at Digest::SHA's object interface -25 % and version's compare -7..8 % under the computed-glob
+  rule: numbers and a narrowing proposal to come, it waits for my word.
+- OPEN ORDINARY SILENT WRONGS on main now: #7303 #7878 (s555y), #7856 (s555w), #7900 (s555b), #7562 #7563
+  (test layer) = 6, four of them fixed in running batches.

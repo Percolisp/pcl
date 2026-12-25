@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "LABEL: silent wrong (rare)\n\n    package TH; sub TIEHANDLE { bless [], shift } sub PRINT { $_ = 'T'; 1 }\n    package main; my $fh = \\*FH; tie *$fh, 'TH';\n    sub f { for (@_) { print $fh \"x\" } 1 }\n    sub g { my $x = 'a'; f($x); print \"$x\\n\" } g();                    # perl: T    PCL: a\n\nThe same with `\"$obj\"` and an overloaded `\"\"`, `$tied + 1` and FETCH, `warn` and $SIG{__WARN__}, each assigning `$_`.\nThe safe answer (any print, warn, interpolation or operator = a call) would make nearly every topic loop over @_ \"written\".\n\nFILED s555y (2026-12-25, Opus 5.6 agent); perl 5.40.3 vs PCL, the same on the base ee02e626f (v2-23000) and on the s555y tree.\n",
+   "found_by" : "probe, s555y",
+   "frequency" : "rare",
+   "frequency_reason" : "needs a hook that assigns the topic without localizing it; probed only",
+   "id" : 7879,
+   "mechanism" : "raw-slot-verdict",
+   "mechanism_reason" : "the callee fact reads calls, and these calls have no token",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a write to `$_` inside code that runs BEHIND a builtin or an operator (a tied handle`s PRINT, a tied scalar`s FETCH, an overload handler, a warn hook) does not reach the caller`s variable from `for (@_)`",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}
