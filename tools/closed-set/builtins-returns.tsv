@@ -1,5 +1,6 @@
 # builtins-returns.tsv -- what each named operator ANSWERS when it fails or is given nothing (batch s555e, task #5804).
-# Read from the source of perl 5.40.3, one pp_ function at a time.  builtins.pl reads this file: the last three columns
+# Read from the source of perl 5.40.3 (the version that runs), one pp_ function at a time; every line number is that
+# tree's (5.40.2's pp*.c doio.c doop.c av.c are byte-identical, its sv.c is not).  builtins.pl reads this file: the last three columns
 # are the programs it runs (`;;' between two probes, `##' between a probe's set-up and its expression).
 # KINDS: IV0 / IV1 / IV-1 an integer (SETi, PUSHi, PL_sv_zero); IVn a count; YES / NO = PL_sv_yes / PL_sv_no (NO is "" that
 # is also the number 0); UNDEF; "" a plain empty string; DIE; NONE = it has no failure value; UNREAD = not read in the source.
