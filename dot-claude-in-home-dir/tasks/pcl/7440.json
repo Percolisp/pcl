@@ -1,6 +1,7 @@
 {
    "blockedBy" : [],
    "blocks" : [],
+   "closed" : "2026-12-25 s555: s555f, MAIN-READY-172",
    "created" : "2026-12-24",
    "description" : "FILED s555x (the CPAN-X2 census, 2026-12-24; Opus 5.6 agent, worktree agent-a05f234957902b942) from THE ONE RUN of kind 5's fresh draw (88b6cd6b1 = the code of MAIN-READY-166, generation v2-21900; baselines/cpanxb-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: loud (ordinary); the value half alone is a silent wrong.\n\n    sub f { *{\"main::y\"} = sub { \"y(@_)\" } }  print f()->(1), \"\\n\";     # perl: y(1)            PCL: Undefined subroutine &main:: called\n    my $q = (*w2 = sub { 1 }); print ref(\\$q), \" $q\\n\";                 # perl: GLOB *main::w2  PCL: SCALAR and an empty string\n    sub z { \"z(@_)\" } my $r = *z; print $r->(2), \"\\n\";                  # perl: z(2)            PCL: Undefined subroutine &*main::z called\n    print &$r(2), \"\\n\";  print &{*z}(3), \"\\n\";  print *z->(3), \"\\n\";    # perl: z(...)          PCL: the same death\n    print *{\"main::z\"}->(3), \"\\n\";                                      # perl: z(3)            PCL: *main::z(3)  (SILENT: the arguments become text)\n    my $g = \\*z; print *{$g}{CODE}->(6), \"\\n\";                          # perl and PCL: z(6);   $$g->(5) dies as above\n\nA sub whose last statement assigns an ARRAY reference to a glob returns the array's count (`*{\"main::w2\"} = [1,2]`: PCL 2, perl the glob).\n\nBOTH HALVES are needed for the module: the accessor maker's value is its last glob assignment, and the caller calls it.  Each half was probed alone; no stand-in was run on the distributions.\n\nFOUND IN: Object-Boolean (2 files), Net-AMQP-PP (1 file), both through Class::Data::Inheritable.\n\n\n=== DONE s555f (2026-12-25, branch; closed by the reviewing session with its rows) ===\nA typeglob value is called through its CODE slot and a glob assignment answers the glob; the same change answers #7004.  Guard: Pl/t/glob-defined-01.t 11.  Left, compile side: `*{EXPR}->(...)` = #7520.\nWith it Sub::Util::set_subname takes a glob value (Moo names Role::Tiny's glob assignment): Pl/t/sub-util-01.t 13.\n",
    "fixed_by" : "s555f",
@@ -11,7 +12,7 @@
    "mechanism" : "glob-stash-model",
    "mechanism_reason" : "two halves: the VALUE of a glob assignment is not the glob, and the code dereference has no arm for a glob",
    "priority" : "medium",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD (ordinary): a GLOB is not callable (`$glob->(@a)`, `&$glob(@a)`), and the value of `*{\"P::x\"} = sub {...}` -- the last statement of a sub -- is not the glob but a plain scalar: Class::Data::Inheritable's accessor dies \"Undefined subroutine &Class::Data::Inheritable::\"",
    "triage" : "in",
    "triage_reason" : "core language, stops the program"

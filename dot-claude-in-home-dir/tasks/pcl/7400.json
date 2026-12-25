@@ -1,6 +1,7 @@
 {
    "blockedBy" : [],
    "blocks" : [],
+   "closed" : "2026-12-25 s555: s555f, MAIN-READY-172",
    "created" : "2026-12-24",
    "description" : "FILED s555c (the CPAN-R3 census, 2026-12-24; Opus 5.6 agent, worktree agent-a563f481ce5202507) from THE ONE RUN of kind 3's second fresh draw (60d2956e8 = the code of MAIN-READY-166, generation v2-21900; baselines/cpanrc-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\n    use Socket; socketpair(my $x, my $y, AF_UNIX, SOCK_STREAM, 0) or die;\n    my ($m, $r) = \"A\\xf8\\x84\";\n    send($x, $m, 0);  recv($y, $r, 100, 0);  print unpack('H*', $r), \"\\n\";   # perl: 41f884   PCL: 41c3b8c284\n    send($x, $m, 0);  sysread $y, $r, 100;   print unpack('H*', $r), \"\\n\";   # 41f884 in both: send is right\n    syswrite $x, $m;  recv($y, $r, 100, 0);  print unpack('H*', $r), \"\\n\";   # perl: 41f884   PCL: 41c3b8c284\n\nThe same on UDP (AF_INET, bound or connected) and through IO::Socket::INET's recv method.  FOUND IN: Net-SRCDS-Queries (02.network.t).\n\n\n=== DONE s555f (2026-12-25, branch; closed by the reviewing session with its rows) ===\nThe receiver was right.  A socket's STREAM was made with SBCL's default external format (UTF-8), and send encoded the same way: print / syswrite / send put two octets on the wire for each above 0x7F and the stream reads decoded what came.  Now a socket is a byte handle; send dies \"Wide character in send\".  Guard: Pl/t/socket-01.t 18 (the peer is real perl).  Left: #7523 (rare).\n",
    "fixed_by" : "s555f",
@@ -10,7 +11,7 @@
    "id" : "7400",
    "mechanism" : "byte-strings",
    "mechanism_reason" : "recv hands back the received octets encoded as UTF-8 a second time",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: `recv` (and `$sock->recv`) returns every octet above 0x7F as TWO -- `send($a, \"A\\xf8\\x84\", 0); recv($b, my $r, 100, 0)` gives 41 c3b8 c284, perl 41 f8 84; sysread of the same socket is right",
    "triage" : "in",
    "triage_reason" : "valid perl; silent"

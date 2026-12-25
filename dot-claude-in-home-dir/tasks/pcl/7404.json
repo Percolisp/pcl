@@ -1,6 +1,7 @@
 {
    "blockedBy" : [],
    "blocks" : [],
+   "closed" : "2026-12-25 s555: s555f, MAIN-READY-172",
    "created" : "2026-12-24",
    "description" : "FILED s555c (the CPAN-R3 census, 2026-12-24; Opus 5.6 agent, worktree agent-a563f481ce5202507) from THE ONE RUN of kind 3's second fresh draw (60d2956e8 = the code of MAIN-READY-166, generation v2-21900; baselines/cpanrc-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\n    use File::Spec;\n    print File::Spec->rel2abs($_, '/base'), \"\\n\" for './x', 'a/', '/a/', '/a//b', '/a/./b';\n    # perl: /base/x  /base/a  /a  /a/b  /a/b       PCL: /base/./x  /base/a/  /a/  /a//b  /a/./b\n    print File::Spec->rel2abs('x', '/base/'), \"\\n\";                # perl: /base/x    PCL: /base//x\n\nThe function File::Spec::Functions::rel2abs comes from the same shim (not separated).  Beside it: `use File::Spec; File::Spec::Unix->rel2abs('/a')` dies \"Can't locate object method\" and @File::Spec::ISA is empty (perl: File::Spec::Unix); File-Spec-Native's third row asks for that name (its first two are #4582).\nFOUND IN: Dir-Self (Dir-Self.t).\n\n\n=== DONE s555f (2026-12-25, branch; closed by the reviewing session with its rows) ===\nrel2abs answers canonpath of the joined path and makes a relative base absolute, as File::Spec::Unix does; abs2rel and catdir were right by probe.  Guard: Pl/t/file-spec-01.t 9.\n",
    "fixed_by" : "s555f",
@@ -10,7 +11,7 @@
    "id" : "7404",
    "mechanism" : "shipped-module-surface",
    "mechanism_reason" : "lib/File/Spec.pm rel2abs joins the parts and does not call canonpath on the result",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: File::Spec->rel2abs does not clean the path -- rel2abs('./x', '/base') is /base/./x, rel2abs('/a/') is /a/, rel2abs('.', '/base') is not /base; perl returns canonpath of the result",
    "triage" : "in",
    "triage_reason" : "valid perl; silent"
