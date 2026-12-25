@@ -1675,3 +1675,12 @@ second half: at ROUND-READY.
 - s555ae board leg explained: every differing file is noise or closer to perl (Test-Deep array.t 6 -> 29 of 34,
   hash.t 9 -> 36 of 42, Test-Warn carped.t 0 -> 4 of 6, Test-Warnings 01-basic.t 6 -> 19 of 19).
 - WORDS GIVEN: s555v (rebased on A, sweep next), s555ae (after its bars leg).  s555aa on its final bars leg.
+
+## 01:44 (12-26): #7993 CLOSED; its row re-keyed to #7402, which I RE-CLASSED ORDINARY (`836508047` on main)
+
+- The CodeOfConduct file fails alike on base and tree: Text::Template's `*{"$ {dest}::$name"}` -- PCL leaves
+  `$ {dest}` (white space between sigil and brace) as text.  My probe p189/d.pl confirms on -189.  The spelling is
+  rare, Text::Template is not: every `fill_in(HASH => ...)` placeholder is silently empty.  **ORDINARY: 4 =
+  #7402 (HELD, no batch: the owner's hold; first candidate when it lifts), #8230 (s555ac B), #7562 #7563 (s555ae).**
+- s555ac merge B: `e32c9e7ec` on `fcde9e464` (v2-24560), sweep running, bars and everyday follow.
+- s555v: bars clean on `1711bbdfb` (sweep 18,851, 0 new, on `ddc24c547`), its 14 probe tables running, then TRAIN-READY.
