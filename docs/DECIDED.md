@@ -125,6 +125,14 @@ not-supported.md → only then probe.*
 - **`&&=` on a missing element creates it** (#1542): the false branch asks the place's `-box` accessor -> ir-spec section 4.
 - **No corpus holds the lazy accessor**: `shift->{k} ||= V` occurs 0 times in `perl-tests/`, `lib/`, `everyday/`, Rosetta and PWC and in 2 files of four CPAN samples (docs/session-log.md s555ab): a shape that common in CPAN is a TABLE's job, not a sample's.
 
+## s555aa (2026-12-25, Opus agent) -- compile-phase code and the text of a string eval write their location (#5101 #7700 #1360 #4942, #2109 e); generation v2-24200
+
+- **Code that runs in the compile phase writes its own location** (#5101): `(p-loc FILE LINE)` before each `use` / `no` and each BEGIN, `(p-line N)` before each statement of a phase block.  Which line perl means (an import: the smallest line of a TERM of its list; the file's load: the statement's last line; a BEGIN's caller: the block's last line; the other phase blocks: 0) -> the table in ir-spec 6.3b.
+- **The registers are OVERWRITTEN after a `use` or a BEGIN, not restored**: the next compile-phase statement writes its own, the run bucket starts with `(p-file ...)` and `(p-line N)`.  Probe: `use M 'x'; f();` on one line, `f` answers that line.
+- **A phase block is TWO frames**, `PKG::BEGIN` (hasargs 1, void) in `(eval)` (hasargs 0), and an `import` runs inside them (#7700) -> ir-spec 7.3c.  BEGIN's body stays top-level forms, so `p-begin-enter` / `p-begin-leave` SET the depth and every load / eval scope binds it.
+- **The text of a string eval or a `do FILE` reads its file name from the register** (#1360 #4942): one transpile serves every evaluation, so the name cannot be a constant.  `(p-file nil)` in a sub body is the file current when the body was COMPILED.
+- **`caller` in an `elsif` condition answers the `if` line in perl too**; only a die or a warning names the `elsif` line (perl looks for the nearest statement op): #5102 is not a missing location write, and stays listed.
+
 ## s555j (2026-12-25, Opus agent) -- a write into part of a long string (#6780 #6591); generation v2-23400
 
 - **`substr` (4-argument, lvalue), `chop`, `vec =` and `read` at an offset edit a long string's `:strbuf` buffer in place** (#6780 #6591): the buffer is a window over its data, a cut at either end only moves the window.  THE ONE WRITE RULE: characters that another reader keeps (a match record, a lazy copy, an adopted string) are frozen; a write to one moves the text first -> ir-spec "A write into PART of a long string".
@@ -335,7 +343,6 @@ not-supported.md → only then probe.*
 - **`delete $SIG{NAME}` removes the key, and the next store makes the magic cell again** (#7101; the `local %SIG` path, switched on by the delete) -> ir-spec 8, "%SIG contract".
 - **A plan count enters the TAP layer at `%test-plan-count` and is an integer from there** (#6860); what is no count, and a second plan, die as Test::Builder's -> `docs/tap-assertion-audit.md` F9.
 - **A facts overlay found BESIDE its unit is a `file` dependency, not a `mod` one** (#6884): no name walk found it, so there is nothing to re-resolve; its hash is still checked -> `docs/caching.md`.
-
 
 ## s554 (2026-12-24, Fable) -- a REVIEW SESSION by the calendar: the stopped batches resumed, the round first; rulings
 
@@ -1790,7 +1797,6 @@ not-supported.md → only then probe.*
 - **`use M ()` imports nothing into the importing scope** (#3961): `_merge_module_prototypes(none => 1)` from `Pl::Parser::use_imports_nothing` (the literal empty list only; `use M qw()` still imports); the stash facts stay; `require NAME`'s flat merge is #4324.
 - **A served pl2cl request carries the caller's -I list** (#4041, closes #3180): the client appends @INC to the request, the per-request child splices the caller's -I entries in perl's order and re-derives the program @INC; the two `PCL_XSERVER=` workarounds in Pl/t are deleted.
 
-
 ## s532c (2026-11-05 .. 11-08, Opus; resumed in s534 + s535 + s536) -- CPAN board hunts: #4301 #4303 #4304 #4308 #4502 (new) + #1486 #1423 (read half) fixed; #4087 #3835 #4221 reduced; #4305 #4306 #4307 #4309 filed; #4104 #4181 #4182 #4183 #135 handed back; generation v2-11800 (reserved; main v2-11700)
 - `defined *{EXPR}` / `defined *$x` = does the glob EXIST; `(p-glob-defined X)` creates nothing (not the glob, not the package); a name is defined by p-stash's per-symbol rule or as one of perl's from-the-outset main:: names -> ir-spec (after `p-coderef-defined-p`), #4301, guard `Pl/t/glob-defined-01.t`.
 - an assignment to an ELEMENT is that element's lvalue for `=~ s///` / `tr///` / `OP=` (`($h{k} = $2) =~ s///`, `($h{a} = "x") .= "y"`) -> ir-spec (after `\($h{k} = V)`), #4303, guard `Pl/t/elem-assign-lvalue-01.t`.
@@ -1804,7 +1810,6 @@ not-supported.md → only then probe.*
 - a pipe open whose program cannot be exec'd answers the child pid (perl: undef, ENOENT through my_popen's errno pipe); the child `_exit`s, so the #4502 belt holds -> #4306.
 - a pipe `close` interrupted by a signal whose handler RETURNS does not reap its child in PCL (perl restarts the waitpid on EINTR); io/pipe.t row 25 now fails honestly under it -- its old pass came from #4502's runaway child copy -> #4307, `baselines/perl-suite-fails.tsv` EDITED (s532c).
 - TT unicode.t 1-20 = #1389 (real perl with Encode::is_utf8 forced to 1 answers the same 20 values); TT parser.t 35 = #4302 (PPI rewrites CR LF in the source); TT zz-error-exception-gh-373.t 4 = NS:ns-b (B::Deparse inside a `""` overload) -> `baselines/cpan-board14-fails.tsv` EDITED (s532c).
-
 
 ## s534a (2026-11-08, Opus) -- method lookup EVALUATED (the USER's ask); recommendation awaiting the USER
 
