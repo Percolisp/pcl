@@ -123,8 +123,15 @@ probe-and-guard (fix) or by clamping to the event subset it consumes today.
 8. **`$Foo::.`** — a dangling `::` is swallowed into the reference
    (probed: `"a$Foo::.b"` prints "a.b").  Scanner: span includes the `::`,
    `name`/`name_span` do not.
-9. **`$$$x`** — perl reads nested deref `${${$x}}`; scanner (and
-   StringInterpolation today) read pid + `$x`.  Recorded, not fixed.
+9. **`$$$x`** — perl reads nested deref `${${$x}}`; the scanner read pid +
+   `$x`.  **CLOSED s555m (#7570)**: `_deref_event` is the ONE reader of a run
+   of casts (`$$r`, `$$$r`, `@$$r`, `$#$$r`, `$${r}`, `$${ EXPR }`, `$$::r`),
+   by toke.c S_scan_ident's rule: a `$` before an identifier start, a digit,
+   `$`, `{` or `::` dereferences; before anything else `$$` is the pid
+   (`_cast_at`).  The event is form `deref`, named after the INNERMOST scalar;
+   `casts` counts the dereferences.  A braced NAME closes the reference there
+   too (`"$${s}[0]"` is `$$s . "[0]"`).  Left: a run that ends in the pid
+   itself (`"$$$ "`, perl derefs `$$`: empty) still reads pid + `$` (#7650).
 10. **`@x[1][0]`** — a bracket after a slice is a perl COMPILE error
     ("syntax error near ]["); scanner takes the slice and leaves `[0]`
     unconsumed.  No legal program is affected.

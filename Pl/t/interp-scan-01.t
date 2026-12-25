@@ -147,6 +147,13 @@ my @ROWS = (
   ['dq_qualified',  'dq', '$main::x',      qr/^OK SX$/],
   ['dq_dangling',   'dq', 'a$Foo::.b',     qr/^OK a\.b$/],
   ['dq_ddd',        'dq', '$$$sref',       qr/^DIE.*SCALAR ref/],
+  # a run of casts (#7570)
+  ['dq_rr',         'dq', 'a$$$rr.b',      qr/^OK aSREF\.b$/],
+  ['dq_rr_el',      'dq', '$$$rar[1]',     qr/^OK R1$/],
+  ['dq_rr_br',      'dq', '$${sref}[0]',   qr/^OK SREF\[0\]$/],
+  ['dq_rr_at',      'dq', '@$$rar|$#$$rar',qr/^OK R0 R1\|1$/],
+  ['rx_rr',         'rx', 'a$$$rr',        qr/:aSREF\)/],
+  ['dq_at_main',    'dq', '@::foo',        qr/^OK F0 F1$/],
 );
 
 # ── Layer 1: the live-perl oracle ──────────────────────────────────────────
@@ -161,6 +168,8 @@ our %h2 = (k => {v => 'V2'});
 our $ar = ['R0', 'R1'];
 our $hr = {k => 'RK'};
 our $sref = \'SREF';
+our $rr = \$sref;
+our $rar = \$ar;
 our $i = 1;
 our $sep = ';';
 our @foo = ('F0', 'F1');
@@ -252,6 +261,18 @@ my @SHAPES = (
   ['$x[abc]',    'dq', '$,plain,x,@x,1,0,0-7,-'],
   ['$$ar[0]',    'dq', '$,deref,ar,$ar,1,0,0-7,-'],
   ['@$ar[0]',    'dq', '@,deref,ar,$ar,1,1,0-7,-'],
+  # a run of casts of any length, a braced or main-package base; the pid (#7570)
+  ['$$$r',       'dq', '$,deref,r,$r,0,0,0-4,-'],
+  ['$$$r',       'rx', '$,deref,r,$r,0,0,0-4,-'],
+  ['$$$r[0]{k}', 'dq', '$,deref,r,$r,2,0,0-10,-'],
+  ['@$$r[0]',    'dq', '@,deref,r,$r,1,1,0-7,-'],
+  ['$#$$r',      'dq', '$#,deref,r,$r,0,0,0-5,-'],
+  ['$${r}[0]',   'dq', '$,deref,r,$r,0,0,0-5,-'],
+  ['$${\ $r}[0]','dq', '$,expr,-,-,1,0,0-11,-'],
+  ['$$::r',      'dq', '$,deref,::r,$::r,0,0,0-5,-'],
+  ['@::r[0]',    'dq', '@,plain,::r,@::r,1,1,0-7,-'],
+  ['$$ r',       'dq', '$,magic,$,-,0,0,0-2,-'],
+  ['$$.r',       'dq', '$,magic,$,-,0,0,0-2,-'],
   ['@{x}[0]',    'dq', '@,braced,x,@x,0,0,0-4,-'],
   ['a@-[1]b',    'dq', '@,magic,-,-,1,1,1-6,-'],
   ['${ x }s',    'dq', '$,braced,x,$x,0,0,0-6,-'],

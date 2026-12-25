@@ -34,7 +34,9 @@ package Pl::InterpScan;
 #             'braced' ${x}, @{x}, $#{x}, ${ x }      (identifier in braces)
 #             'magic'  $1, $!, $^W, ${^NAME}, @{^NAME}, $$, @-, $#-
 #                                                    (non-identifier name)
-#             'deref'  $$x, @$x, $#$x                 (name = the ref SCALAR)
+#             'deref'  $$x, @$x, $#$x, $$$x, $${x}    (name = the ref SCALAR,
+#                      the innermost; `casts` = how many times it is
+#                      dereferenced, 1 for $$x)
 #             'expr'   ${ EXPR }, @{ EXPR }, $#{EXPR} (no name; see expr_span)
 #             A braced NAME of any kind ('braced' and the braced 'magic'
 #             spellings) CLOSES the reference; a braced EXPRESSION does not
@@ -415,8 +417,12 @@ sub _match_bracket {
 # event afterwards is the caller's business — the two sigils differ there.
 sub _name_event {
   my ($text, $pos, $start, $sigil, $deref) = @_;
-  my ($name, $name_end, $span_end) = _scan_name($text, $start);
+  # `$::x`, `@::x`, `$$::x`: the main-package spelling; the source spelling is
+  # the name, and a bare `::` names nothing.
+  my $lead = substr($text, $start, 2) eq '::' ? '::' : '';
+  my ($name, $name_end, $span_end) = _scan_name($text, $start + length $lead);
   return undef unless defined $name;
+  $name = $lead . $name;
   return _ev(sigil => $sigil,
              form  => ($deref ? 'deref' : _digits($name) ? 'magic' : 'plain'),
              name  => $name,
@@ -424,6 +430,58 @@ sub _name_event {
                               : _digits($name) ? undef : $sigil . $name),
              name_span => [$start, $name_end],
              span      => [$pos, $span_end]);
+}
+
+# Is the `$` at $p a CAST -- the dereference of the scalar that starts right
+# after it?  toke.c S_scan_ident's one rule: `$` before an identifier start, a
+# digit, `$`, `{` or `::` ends the name search there, so in `$$r`, `$$$r`,
+# `$${r}`, `@$$r` every such `$` dereferences; before anything else `$$` is the
+# process id.  (`$::` with no name after it stays the pid here.)
+sub _cast_at {
+  my ($text, $p) = @_;
+  my $c = substr($text, $p + 1, 1);
+  return 1 if $c eq '$' || $c eq '{';
+  $c = substr($text, $p + 3, 1) if substr($text, $p + 1, 2) eq '::';
+  my $idc = _idc();
+  return $c =~ /\A$idc/ ? 1 : 0;
+}
+
+# The event of a DEREFERENCE whose outer sigil starts at $pos and whose `$`
+# run starts at $p: `$$r`, `$$$r`, `@$$r`, `$#$$r`, `$${r}`, `$${ EXPR }`,
+# `$$::r` (#7570: a run of any length; the scanner used to read `$$` of `$$$r`
+# as the pid).  The innermost scalar is the event's name; `casts` counts the
+# dereferences.  Undef when the `$` at $p is no cast (a bare `$$`: the pid), or
+# when the run ends in the pid itself (`$$$` + a blank).
+sub _deref_event {
+  my ($text, $pos, $p, $sigil, $opt, $max) = @_;
+  my $casts = 1;
+  return undef unless _cast_at($text, $p);
+  while (substr($text, $p + 1, 1) eq '$') {
+    $p++;
+    $casts++;
+    return undef unless _cast_at($text, $p);
+  }
+  my $ev;
+  if (substr($text, $p + 1, 1) eq '{') {
+    $ev = _scan_braced_dollar($text, $p, {}, 1) or return undef;
+    # `$${^NAME}`, `$${+}`: a braced magic is read as code
+    $ev->{form} = defined $ev->{canon} ? 'deref' : 'expr';
+    if ($ev->{form} eq 'expr') {
+      $ev->{expr_span} = [$p, $ev->{span}[1]] if !$ev->{expr_span};
+      $ev->{name} = $ev->{name_span} = undef;
+    }
+    $ev->{sigil}   = $sigil;
+    $ev->{span}[0] = $pos;
+    # a braced NAME closes the reference here too ("$${s}[0]" is $$s . "[0]")
+    $max = 0 if $ev->{form} eq 'deref';
+  } else {
+    $ev = _name_event($text, $pos, $p + 1, $sigil, 1) or return undef;
+  }
+  $ev->{casts} = $casts;
+  return $ev if $sigil eq '$#' || (defined $max && !$max);
+  _scan_chain($text, $ev, $opt, $max);      # "$$r[0]" is $r->[0] (probed)
+  _scan_postderef($text, $ev, $opt) if $sigil eq '$';
+  return $ev;
 }
 
 # ── $-sigil forms ──────────────────────────────────────────────────────────
@@ -435,15 +493,9 @@ sub _scan_dollar {
 
   # $$name (scalar deref) / bare $$ (pid)
   if ($next eq '$') {
-    my $idc = _idc();
-    if (substr($text, $pos + 2, 1) =~ /\A$idc/) {
-      my $ev = _name_event($text, $pos, $pos + 2, '$', 1) or return undef;
-      _scan_chain($text, $ev, $opt);        # "$$r[0]" is $r->[0] (probed)
-      _scan_postderef($text, $ev, $opt);
-      return $ev;
-    }
-    # bare $$ = pid ($$$x scans as pid + $x, StringInterpolation's reading;
-    # perl's ${${$x}} nesting is a recorded divergence)
+    my $deref = _deref_event($text, $pos, $pos + 1, '$', $opt);
+    return $deref if $deref;
+    # bare $$ = pid
     my $ev = _ev(sigil => '$', form => 'magic', name => '$', canon => undef,
                  name_span => [$pos + 1, $pos + 2], span => [$pos, $pos + 2]);
     _scan_chain($text, $ev, $opt) if _arrow_next($text, $ev);
@@ -465,12 +517,7 @@ sub _scan_dollar {
 
   # $::name — main-package spelling; the source spelling is the name
   if ($next eq ':' && substr($text, $pos + 2, 1) eq ':') {
-    my ($base, $name_end, $span_end) = _scan_name($text, $pos + 3);
-    return undef unless defined $base;   # bare $:: — literal
-    my $name = '::' . $base;
-    my $ev = _ev(sigil => '$', form => 'plain', name => $name,
-                 canon => '$' . $name, name_span => [$pos + 1, $name_end],
-                 span => [$pos, $span_end]);
+    my $ev = _name_event($text, $pos, $pos + 1, '$') or return undef;  # bare $:: — literal
     _scan_chain($text, $ev, $opt);
     _scan_postderef($text, $ev, $opt);
     return $ev;
@@ -516,7 +563,7 @@ sub _scan_dollar {
 # group, it did not leave it literal).  The asymmetry with the NAME forms
 # above is perl's own, not a simplification.
 sub _scan_braced_dollar {
-  my ($text, $pos, $opt) = @_;
+  my ($text, $pos, $opt, $no_chain) = @_;   # no_chain: _deref_event binds it
   my ($name, $name_span, $after) = _braced_ident($text, $pos + 1);
   return undef unless $after;
   my $guts_start = $pos + 2;
@@ -542,6 +589,7 @@ sub _scan_braced_dollar {
   my $ev = _ev(sigil => '$', form => 'expr', name => undef, canon => undef,
                expr_span => [$guts_start, $after - 1],
                span => [$pos, $after]);
+  return $ev if $no_chain;
   _scan_chain($text, $ev, $opt);          # "${$r}[1]" is $r->[1] (probed)
   _scan_postderef($text, $ev, $opt);
   return $ev;
@@ -584,13 +632,7 @@ sub _scan_array_index {
                expr_span => [$pos + 3, $after - 1],
                span => [$pos, $after]);
   }
-  if ($c2 eq '$') {
-    my ($name, $name_end, $span_end) = _scan_name($text, $pos + 3);
-    return undef unless defined $name;
-    return _ev(sigil => '$#', form => 'deref', name => $name,
-               canon => '$' . $name, name_span => [$pos + 3, $name_end],
-               span => [$pos, $span_end]);
-  }
+  return _deref_event($text, $pos, $pos + 2, '$#', $opt) if $c2 eq '$';
   my ($name, $name_end, $span_end) = _scan_name($text, $pos + 2);
   return undef unless defined $name;
   return _ev(sigil => '$#', form => 'plain', name => $name,
@@ -635,13 +677,8 @@ sub _scan_snail {
   }
 
   # @$name — elements of the array referenced by $name
-  if ($next eq '$') {
-    my $idc = _idc();
-    return undef unless substr($text, $pos + 2, 1) =~ /\A$idc/;
-    my $ev = _name_event($text, $pos, $pos + 2, '@', 1) or return undef;
-    _scan_chain($text, $ev, $opt, 1);       # "@$r[0]" slices @$r (probed)
-    return $ev;
-  }
+  # ("@$r[0]" slices @$r, probed)
+  return _deref_event($text, $pos, $pos + 1, '@', $opt, 1) if $next eq '$';
 
   # @- / @+ match-offset arrays — dq/heredoc only ("in regexp, neither @+
   # nor @- are interpolated", toke.c scan_const; regex mode never gets here:

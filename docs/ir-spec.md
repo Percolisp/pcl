@@ -2282,6 +2282,13 @@ regex-pattern interpolator (s382f) and by `Pl/PExpr/StringInterpolation.pm`
 (s426); the contract is `docs/interp-scan.md`.  A translator must reproduce
 these rules (every one probed on perl 5.40.3):
 
+- **A `$` before an identifier start, a digit, `$`, `{` or `::` is a
+  dereference; `$$` before anything else is the process id (normative, s555m,
+  #7570)** -- toke.c's rule, the one code follows, so a string and an
+  expression read the same characters alike.  Example: `my $r = \\5;
+  print "$$$r"` is `5`; `"@$$a"`, `"$#$$a"`, `"$${s}[0]"` (= `$$s . "[0]"`),
+  `/a$$$q/` go the same way; `"$$."`, `"pid $$\n"` are the pid.  `"@::x"` is
+  the array `@main::x`, as `"$::x"` is the scalar.
 - `$name` / `@name` continue into a subscript CHAIN — `"$x[1]"`,
   `"$h{k}[0]"`, `"$r->[0]{k}"`, `"@x[0,1]"`, `"@h{'a','b'}"`; an arrow is
   taken only when `[` or `{` follows it (`->@*` only under `postderef_qq`).

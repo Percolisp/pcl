@@ -478,6 +478,14 @@ sub _interp_array {
     return ($self->_interp_join($parser, $id), $end);
   }
 
+  # @$$r / @${r} / @${ EXPR } — a run of casts (#7570): the scalar expression
+  # after the `@` through the pipeline, then the join's one array cast.
+  if ($form eq 'deref' && ($ev->{casts} > 1 || $ev->{span}[1] != $ev->{name_span}[1])
+      || $form eq 'expr' && $ev->{casts}) {
+    my $id = $self->_interp_reparse($parser, substr(_ev_src($content, $ev), 1));
+    return ($self->_interp_join($parser, $id), $end);
+  }
+
   # @{ EXPR } — "@{[ uc $_ ]}", "@{$ref}", "@{$h->{list}}".  The INNER
   # expression is compiled and the join wraps it, so the emission stays
   # (p-join |$"| (p-cast-@ EXPR)) with exactly one cast.  The guts are

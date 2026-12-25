@@ -1193,7 +1193,7 @@ sub _text_deref_bases {
   _deref_base($ctx, '$' . $1)
     while $text =~ /\$(\w+)\s*->\s*[\[\{\@\%\$]/g;
   _deref_base($ctx, '$' . $1)
-    while $text =~ /(?:[\@\%]|\$\#?)\$(\w+)/g;
+    while $text =~ /(?:[\@\%]|\$\#?)\$\{?(\w+)/g;
   _deref_base($ctx, '$' . $1)
     while $text =~ /(?:[\@\%]|\$\#?)\{\s*\$(\w+)\s*\}/g;
 }

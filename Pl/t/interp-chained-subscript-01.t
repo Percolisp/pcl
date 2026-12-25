@@ -30,7 +30,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 15;
+plan tests => 18;
 
 sub run_cl {
     my ($code) = @_;
@@ -175,3 +175,36 @@ print qq{[\{$a[0]\}][$h{a}\}]}, "\n";
 print "[${\ \"L\"}]\n";
 PL
     "[\"x\"][1][2][\"5\"][\\\"]\n[{5}][1}]\n[L]\n");
+
+# #7570: `$` before a name, `$`, `{` is a dereference inside a string, a
+# here-doc and a pattern exactly as in code; `$$` before anything else is the
+# process id.  The strings read the pid of `$$$r` and then "REF(0x...)".
+test_cl('"$$$r": a run of casts in a string, a here-doc, a pattern, an s///',
+    <<'PL', "5 a5.b 7\n7 3 4 6\n4 5|4 5|1\nh 5\nm m n\nav Z\n3 3\n1\n");
+my $r = \\5; my $rrr = \\\7; print "$$$r a$$$r.b $$$$rrr\n";
+my $h = \{ k => 7, n => { z => 3 } }; my $l = \[4, 5, 6];
+print "$$$h{k} $$$h{n}{z} $$$l[0] $$$l[-1]\n";
+print "@$$l[0,1]|@{$$l}[0,1]|", "$#$$l" - 1, "\n";
+print <<X;
+h $$$r
+X
+my $q = \\"v"; my $re = qr/^$$$q\z/;
+print "av" =~ /a$$$q/ ? "m" : "n", " ", "v" =~ $re ? "m" : "n", " ", "x" =~ $re ? "m" : "n", "\n";
+(my $s = "ax") =~ s/x/$$$q/; (my $u = "v") =~ s/$$$q/Z/; print "$s $u\n";
+my $one = \3; print "$$one $${one}\n";
+my $x = 1; my @a = (\\$x); my $c = $a[0]; print "$$$c\n";
+PL
+test_cl('"$$" is still the pid before anything that is no name, `$` or `{`', <<'PL',
+my $p = $$; my @g = ("$$", "$$ x", "$$.t", "$$-$$", "$$\n", "($$)", "\$$p", "$$@{[1]}");
+my @w = ($p, $p . " x", $p . ".t", $p . "-" . $p, $p . "\n", "(" . $p . ")", '$' . $p, $p . 1);
+print join("", map { $g[$_] eq $w[$_] ? 1 : 0 } 0 .. $#g), " ", $p =~ /^$$\z/ ? 1 : 0, "\n";
+PL
+    "11111111 1\n");
+test_cl('"$$$r" names the innermost lexical: a closure, a shadow, a renamed twin', <<'PL',
+my $r = \\1; my @o;
+for my $i (1 .. 3) { my $r = \\($i * 2); push @o, sub { "$$$r" } }
+print join(",", map { $_->() } @o), " $$$r\n";
+{ my $r = \{ k => "in" }; my %r = (k => "no"); print "$$$r{k} $r{k}\n"; }
+our @m = (8, 9); print "@::m @::m[1]\n";
+PL
+    "2,4,6 1\nin no\n8 9 9\n");
