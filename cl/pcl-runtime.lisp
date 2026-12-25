@@ -23100,6 +23100,14 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
 ;;; one-line note and PCL's one line.  Its twin, `... guard page reprotected',
 ;;; printed while the dying program unwinds past the page, is silenced
 ;;; (%p-silence-c-stderr).
+;;;
+;;; THE HEAP takes the same road (task #5518) when one allocation is larger
+;;; than what is left: SBCL calls HEAP-EXHAUSTED-ERROR, the line names the
+;;; limit and the variable that sets it, and the exit is perl's for `Out of
+;;; memory!' (1, through END).  What stays SBCL's: the report its C runtime
+;;; prints first (alloc.c, report_heap_exhaustion), and the whole death when
+;;; the heap runs out INSIDE a collection -- gc_heap_exhausted_error_or_lose
+;;; ends the process there and no Lisp runs (docs/caching.md 1c).
 (defvar *p-stack-exhausted-stream* nil
   "The *error-output* in force when SBCL said a stack ran out: where the
    one-line report goes (%p-stack-exhausted-entry nulls *error-output* around
@@ -23111,14 +23119,15 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
 (defparameter +p-stack-exhaustion-kinds+
   '(("BINDING-STACK-EXHAUSTED-ERROR" "BINDING-STACK-EXHAUSTED" "binding")
     ("CONTROL-STACK-EXHAUSTED-ERROR" "CONTROL-STACK-EXHAUSTED" "control")
-    ("ALIEN-STACK-EXHAUSTED-ERROR" "ALIEN-STACK-EXHAUSTED" "alien"))
-  "SBCL's three stack-exhaustion entries, in sb-kernel: the function its C
-   runtime calls when a stack's guard page is hit, the condition that
-   function signals, and the stack's name in PCL's report.")
+    ("ALIEN-STACK-EXHAUSTED-ERROR" "ALIEN-STACK-EXHAUSTED" "alien")
+    ("HEAP-EXHAUSTED-ERROR" "HEAP-EXHAUSTED-ERROR" "heap"))
+  "SBCL's exhaustion entries, in sb-kernel: the function its C runtime calls
+   when a stack's guard page is hit or an allocation does not fit the heap,
+   the condition that function signals, and the name in PCL's report.")
 
 (defun %p-stack-exhausted-kind (condition)
-  "The name of the stack CONDITION says ran out (\"binding\", \"control\",
-   \"alien\"), or NIL when CONDITION is not a stack exhaustion."
+  "What CONDITION says ran out (\"binding\", \"control\", \"alien\": a stack;
+   \"heap\"), or NIL when CONDITION is no exhaustion."
   (loop for (nil cname kind) in +p-stack-exhaustion-kinds+
         for class = (find-symbol cname "SB-KERNEL")
         when (and class (find-class class nil) (typep condition class))
@@ -23143,8 +23152,15 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
         (unless (zerop (sb-sys:sap-int null))
           (setf (sb-sys:sap-ref-sap (sb-sys:int-sap var) 0) null))))))
 
+(defun %p-exhausted-text (kind)
+  "The report's words for what ran out; KIND is %p-stack-exhausted-kind's."
+  (if (string= kind "heap")
+      (format nil "the heap of ~D MB is full (PCL_DYNAMIC_SPACE_MB sets its size)"
+              (ash (sb-ext:dynamic-space-size) -20))
+      (format nil "recursion too deep (the ~A stack is exhausted)" kind)))
+
 (defun %p-report-stack-exhausted (stack)
-  "A STACK that ran out, uncaught: ONE line naming it and perl's FILE line N
+  "A STACK (or the heap) that ran out, uncaught: ONE line naming it and perl's FILE line N
    of the statement that was running (the location registers -- the deepest
    call PCL knows), then perl's out-of-memory exit: status 1, through the END
    phase (NOT :abort -- the unwind frees the stack the END blocks and the
@@ -23152,8 +23168,8 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
   (ignore-errors (%p-silence-c-stderr))
   (let ((s (or *p-stack-exhausted-stream* *error-output*)))
     (ignore-errors
-      (format s "PCL: recursion too deep (the ~A stack is exhausted) at ~A.~%"
-              stack (or (%p-loc-string) "(eval 0) line 0"))
+      (format s "PCL: ~A at ~A.~%"
+              (%p-exhausted-text stack) (or (%p-loc-string) "(eval 0) line 0"))
       (finish-output s)))
   (%p-exit-process 1))
 
@@ -23172,7 +23188,7 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
                                  #'%p-stack-exhausted-entry)))
           (t
            (%p-announce-unsupported
-            "a stack running out" (third k)
+            "a stack or the heap running out" (third k)
             (format nil "this SBCL has no sb-kernel:~(~A~); its death keeps SBCL's form"
                     (first k)))))))
 

@@ -43,7 +43,7 @@ my @sbcl_rt      = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 35;
+plan tests => 36;
 
 my $workdir = tempdir(CLEANUP => 1);
 
@@ -242,6 +242,21 @@ my $line = sub { "PCL: recursion too deep (the $_[0] stack is exhausted) at $_[1
     my ($got, $src) = stack_death_of('s6-control', "$down\nprint down(14000), \"\\n\";\n", @small);
     is($got, "|rc=1|notes=1|" . $line->('control', $src, 1),
        'a control stack that runs out is one line too');
+}
+
+# AN ALLOCATION THAT DOES NOT FIT THE HEAP IS ONE LINE TOO (task #5518;
+# docs/caching.md 1c), after the report SBCL's C runtime prints
+# itself: the limit, the variable that sets it, perl's exit 1 for `Out of
+# memory!', the END blocks.  Nothing is allocated: the request alone (4 GB) is
+# larger than the 512 MB heap this row asks for.
+{
+    my @prefix = map { $_ eq '--noinform' ? ('--dynamic-space-size', 512, $_) : $_ } @sbcl_rt;
+    my ($got, $src) = stack_death_of('h1-heap',
+        "END { print \"END ran, status \$?\\n\" }\nmy \$n = 1_000_000_000;\nmy \$s = 'x' x \$n;\nprint length(\$s), \"\\n\";\n", @prefix);
+    my $want = "PCL: the heap of 512 MB is full (PCL_DYNAMIC_SPACE_MB sets its size) at $src line 3.\n";
+    ok($got =~ /\AEND ran, status 1\n\|rc=1\|notes=0\|Heap exhausted during allocation: .*\n   bytes_consed_between_gcs = \d+\n\Q$want\E\z/s,
+       'an allocation larger than the heap dies in ONE PCL line after SBCL\'s own report, exit 1 through END (#5518)')
+        or diag($got);
 }
 
 # TOO MANY PACKAGE VARIABLES IS ONE LINE (task #6704, s552e;
