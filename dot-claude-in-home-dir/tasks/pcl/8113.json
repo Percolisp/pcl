@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555a (2026-12-25, claude-opus-5-6, base 2291c6ac0).  `data-str-prepend-control` of docs/scaling-review-s552.md 6.1 measured the same (~29x) as a control and filed nothing; these two programs are the first real ones seen.\n\nCPU seconds, start-up included, single runs at load 14 (perl | PCL), N prepends of 4 characters:\n\n    N                          10,000        20,000        40,000\n    $o = \"abc#$o\"              0.03 | 0.32   0.04 | 0.68   0.09 | 2.41\n    $o = 'abc#' . $o           0.02 | 0.28   0.04 | 0.64   0.09 | 1.97\n    substr($o, 0, 0, 'abc#')   0.17 | 0.28   0.61 | 0.64   2.39 | 2.10    (perl is as slow here)\n    unshift @p + join          0.02 | 0.11   0.02 | 0.12   0.03 | 0.13    (what the program should do)\n\nNOT MEASURED: the split between the copy and the collector (no profile was taken).\nIDEA, not a design: a buffer with room at the FRONT for the licensed raw lexical.  Low value: the bar would be the factor, not an exponent.\nReproducer files: scratch/s555a/red/prepend.pl, prep2.pl.\n",
+   "found_by" : "s555a (census: multiplied input through the PWC-IN / PWC-FED programs)",
+   "frequency" : "rare",
+   "frequency_reason" : "two sample programs of 300 (PWC-FED 07423 and 00928, the same challenge) and only from some 10,000 prepends on; 40,000 prepends of 4 characters = 2.4 s against 0.09 s",
+   "id" : "8113",
+   "mechanism" : "speed",
+   "mechanism_reason" : "a string costs 4 bytes a character and a fresh allocation per copy; perl moves 1 byte a character in place",
+   "status" : "pending",
+   "subject" : "LOUD (time, a constant factor): a string built from the BACK (`$s = \"$x#$s\"`, `$s = $x . $s`) costs PCL about 25x perl -- both are quadratic, each prepend copies the whole string",
+   "triage" : "in",
+   "triage_reason" : "the program is right, only slower; quadratic in perl too"
+}
