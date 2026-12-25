@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "LABEL: silent wrong (rare)\n\n    our %h; { local $h{\"a\", \"b\"} = 1; print join(\"|\", map { my $k = $_; $k =~ s/\\x1c/;/; $k } sort keys %h), \"\\n\" }    # perl a;b   PCL a|b\n    $h{1, 2} = 5; { delete local $h{1, 2}; print scalar(keys %h), \"\\n\" }                                              # perl 0     PCL 1\n\nRIGHT ALREADY: `$h{1, 2} = 5` and every read.\nWHERE: Pl/Parser2.pm 17280 `_local_key_form`, beside Pl/Parser.pm 2555 `_subscript_key_expr` (the two carry the same list of eighteen keywords) and the element path of PExpr / ExprToCL, which joins.\nFIX SHAPE: the key of a `local` element is lowered by the element path; `_local_key_form` keeps nothing of its own.\n\nFILED s555v (2026-12-25, Opus 5.6 agent) by the sweep for second implementations (docs/duplicate-implementations-s555.md, read at a424a2f23, v2-22800).  perl 5.40.3 vs PCL.\n",
+   "found_by" : "read, s555v",
+   "frequency" : "rare",
+   "frequency_reason" : "a multi-dimensional hash key under local: known from a probe",
+   "id" : "7821",
+   "mechanism" : "local-forms",
+   "mechanism_reason" : "the local path lowers its own subscript key instead of asking the element path",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `local $h{\"a\", \"b\"}` (a multi-dimensional key) localizes a wrong element -- the keys come out as `a` and `b`, or none is removed by `delete local` -- instead of the one key joined with $;",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}
