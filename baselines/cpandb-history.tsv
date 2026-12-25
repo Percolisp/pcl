@@ -4,3 +4,4 @@
 # RUN: the sample measured once, before anyone had looked at a differing file.
 # date	sha	gen	same	total	by-area
 2026-12-24T22:21:47Z	707b3f7e8	v2-21900	55	93	files=233/364 drifted=0/0 M=20/33 O=35/60
+2026-12-25T19:26:11Z	95230470d	v2-23200	63	93	files=275/364 drifted=0/0 M=24/33 O=39/60

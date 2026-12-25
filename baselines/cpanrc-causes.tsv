@@ -35,6 +35,8 @@
 # s555j (2026-12-25, v2-22400): the 7 rows keyed #6979 re-keyed NS:ns-lvalue-subs: the store through an :lvalue method dies now, as listed.
 # s555m (2026-12-25), one-file run, confined: Getopt-Mixed-Help.t equals perl (#7410, with #7428), 1 row LEFT by edit.
 # s555y (2026-12-25), one-file runs, confined: the four files of WWW-Twilio-TwiML equal perl (#7527), 4 rows LEFT by edit.
+# s555z (2026-12-25; THE WHOLE CPAN-R3 RUN of the round, bounded, confined, warmed, on 95230470d = MAIN-READY-179, v2-23200: 98 of 128, files 330 of 414):
+# 2 NEW in the run, both identical alone: DB-Handy 1012_in_index.t (TIMEOUT) and Acme-Shining pod.t (exit 141 = SIGPIPE, no output, once in seven runs): no row.  Devel-Confess sig.t line 2 -> 11.
 cpanrc/Acme-Crap/t/warnings.t	DIFF	8	LOUD	NS:ns-bigint -- [listed; loud] overload::constant's q (string) handler is ignored, so the literals behind `!` are plain strings
 
 cpanrc/Acme-Magic-Pony/t/00-load.t	TIMEOUT	-	TIMEOUT	NS:ns-xs -- [listed; timeout] `use CPAN` loads Safe and so Opcode, which is XS; 56 s to that death alone, past the 60 s in the run
@@ -144,7 +146,7 @@ cpanrc/Devel-Confess/t/names.t	DIFF	2	LOUD	NS:ns-caller-fidelity -- [listed; lou
 
 cpanrc/Devel-Confess/t/safe.t	DIFF	2	MODULE-MISSING	NS:ns-xs -- [listed; module missing] Safe needs Opcode, which is XS
 
-cpanrc/Devel-Confess/t/sig.t	DIFF	2	LOUD	#6308 -- [open-key; loud] $^X is the real perl and the test hands it PCL's @INC: the child dies in PCL's own Scalar::Util
+cpanrc/Devel-Confess/t/sig.t	DIFF	11	LOUD	#2610 -- [open-key; loud] `is capture <<A, <<B, NAME`: Capture`s import installs capture with the prototype ($) by a glob assignment the parse cannot see, so capture takes all three and `is` gets one; behind it #6308 (the child is the real perl with PCL`s @INC)
 
 
 cpanrc/Devel-Constants/t/constants.t	DIFF	3	EXHAUSTED	#7413 -- [new; loud] the module replaces constant::import; `use constant` never asks it
