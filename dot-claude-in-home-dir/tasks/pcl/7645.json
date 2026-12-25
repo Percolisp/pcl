@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555l (2026-12-25; Opus 5.6 agent); probed perl 5.40.3 vs PCL 0365bb714 and the s555l tree on MAIN-READY-167, the same on both.\n\nLABEL: silent wrong (rare)\n\n    use Socket; use IO::Handle; socketpair(my $x, my $y, AF_UNIX, SOCK_STREAM, PF_UNSPEC); $x->autoflush(1);\n    print $x \"abc\"; my %h; recv($y, $h{a} = '', 10, 0); print \"[$h{a}]\\n\";      # perl: [abc]   PCL: []\n\nRIGHT ALREADY: `recv($y, $_[1] = '', 10, 0)` (core IO::Socket's own spelling) and `recv($y, $r = '', 10, 0)`.\nEMISSION: `(p-recv $y (setf (p-gethash %h \"a\") \"\") 10 0)` against `(p-setf (p-aref @_ 1) \"\")`.  sysread / read share the macro (not probed with a hash element).\n",
+   "found_by" : "s555l (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "the assignment as the buffer operand is written with `$_[1]` or a scalar (both right); the hash element is known from a probe only",
+   "id" : "7645",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "an assignment to a hash element as the buffer of recv is lowered to a setf form, which %p-with-buffer-place does not take for a place",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `recv($s, $h{a} = \"\", 10, 0)` -- an assignment to a hash element as the buffer -- reads into nowhere: $h{a} stays empty",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}
