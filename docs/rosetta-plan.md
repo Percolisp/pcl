@@ -2127,7 +2127,7 @@ Method: the tool's reducer was not run; every failing distribution was reduced b
 source and not probed: Data-Resolver's handle, Text-MicroTemplate-Extended's undeclared variable, Smart-Comments, Petal-Mail and
 the other causes that a listed module names itself.
 
-**Measured again** (the round s555z, 2026-12-25, `95230470d` = the code of MAIN-READY-179, v2-23200; a bounded leg): **CPAN-D2 63 of 93 (67.7 %), files 275 of 364** (55 / 233 in 10h); M 24 of 33, O 39 of 60.  New: Collection-Categorized, the regression #7741 of MAIN-READY-176, right again since -185; Beam-Emitter method-modifiers.t at the edge of the heap (#6642, comes and goes).
+**Measured again** (the round s555z, 2026-12-25, `95230470d` = the code of MAIN-READY-179, v2-23200; a bounded leg): **CPAN-D2 63 of 93 (67.7 %), files 275 of 364** (55 / 233 in 10h); M 24 of 33, O 39 of 60.  New: Collection-Categorized, the regression #7741 of MAIN-READY-176, right again since -185; Beam-Emitter method-modifiers.t at the edge of the heap (#6642, right again since -187).
 
 ## 11. The fifth kind: distributions whose closure reaches XS, nothing built (s553x, 2026-12-22)
 

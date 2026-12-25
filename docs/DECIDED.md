@@ -15,7 +15,7 @@ not-supported.md → only then probe.*
 
 - **A row that dies on an assignment through an `:lvalue` sub call is rule 12 at work, no regression** (#6979, since -171): keyed `NS:ns-lvalue-subs` / #930; it cost four rows no longer produced (op/aassign.t 2, op/tiearray.t 2).
 - **The board's `*ABORT*` files under load are its time limit**: 18 files hit 120 s and complete alone in 51 - 96 s; they have a 300 s allowance in `baselines/cpan-board-timeouts.tsv` -> `docs/cpan-board-failure-review-s521.md` 0i.
-- **A KEPT face (a row that comes and goes) is not taken out when a round finds it FIXED** (four 105oneshot *PLAN* rows, finally.t's GC count, Beam-Emitter method-modifiers.t at the edge of the heap #6642).
+- **A KEPT face (a row that comes and goes) is not taken out when a round finds it FIXED** (four 105oneshot *PLAN* rows, finally.t's GC count).
 - **Every TIMEOUT is read against perl's own seconds; perl under 1 s, no task, and TIMEOUT again alone = a SCALING SUSPECT, marked and not chased**: one file, re/speed.t.
 - **`COND ? $h{a} = 1 : $h{b} = 1` assigns twice** (perl: `(COND ? ($h{a} = 1) : $h{b}) = 1`); PCL lost the second store and dies on it since -178 -> #7742.
 
