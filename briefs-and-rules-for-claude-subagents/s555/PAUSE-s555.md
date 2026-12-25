@@ -1161,3 +1161,13 @@ second half: at ROUND-READY.
 - s555z on the tip: PWC-A 458 of 472 (2 NEW TIMEOUTs, challenge 044: ~6,500 string evals each, at the 60 s
   limit; re-run alone), PWC-IN 237, PWC-FED 290 (no movers).  #7267 #7268 said fixed: VERIFY #7267's batch label
   before closing.
+
+## 17:58: MAIN-READY-180 = s555j members 1-2, code `c460048dc` (v2-23400): gate 384 / 13,560 PASS, Rosetta 627 NEW 0, everyday 116 twice
+
+- Closed (no rows keyed): #6780 #6591.  Cost flag: REFERENCE "The cost flags", the s555j line.  Triage: 2 ordinary
+  silent wrongs (#7562 #7563) + 189 rare.
+- s555j's worktree STAYS (members 3-4: #8110 #7961 #6950 as ONE merge, v2-23900).  Its design for #8110: the name
+  is BOXED when appended in a loop it is declared outside of and its uses withhold the str-buffer verdict (rule
+  `_strbuf_wants_box`); 184 lines = perl; 160k appends 0.007-0.021 s.  NOT ACCEPTED YET: a builder of 3-40 short
+  pieces is 1.26-1.38x slower -> asked: the split box / buffer, then a buffer installed LAZILY past a size T.
+- #8110's task file exists now (s555a wrote it at my word).
