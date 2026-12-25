@@ -187,7 +187,11 @@ sub c6 { my $o = "abc"; my $c = \&w; my $f = sub { $c->(substr($o, 0, 1)); 1 }; 
 sub c7 { my ($o, $p) = ("a", "b"); my $f = sub { my $g = sub { $_ .= "x" for ($o, $p) }; $g->() }; $f->(); "$o $p" }
 sub c8 { my ($o, $p) = ("a", "b"); my $f = sub { w($_[0] ? $o : $p) }; $f->(1); $f->(0); "$o $p" }
 sub c9 { my $o = "a"; my $f = sub { my $x = $_[0] ? join("", map { $_ .= "x" } $o) : 1; $x }; $f->(1); $o }
-print join("|", c1(), c2(), c3(), c4(), c5(), c6(), c7(), c8(), c9()), "\n";
+sub d1 { my $o = "abc"; my $f = sub { substr($o, 0, 1, "") }; $f->() . $o }                 # #7811
+sub d2 { my $o = 1; my $f = sub { my $p = \($o); $$p = 8 }; $f->(); $o }                     # #7811
+sub d3 { my $o = "abc"; my $f = sub { substr $o, 0, 1, "Z" if $_[0]; 1 }; $f->(1); $o }
+sub d4 { my $n = 0; my $c = '$n++'; my $s = "qq"; $s =~ s/q/$c/gee; "$s$n" }    # s///ee is a string eval
+print join("|", c1(), c2(), c3(), c4(), c5(), c6(), c7(), c8(), c9(), d1(), d2(), d3(), d4()), "\n";
 PERL
     is(run_cl($code), run_perl($code), 'an aliasing list in an anonymous sub writes the captured variable (#7621)');
     # A range, a comparison and a printed substr are no aliasing list: $n stays raw.

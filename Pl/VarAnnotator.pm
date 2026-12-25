@@ -1298,12 +1298,14 @@ sub _closure_alias_facts {
         _ev_foreach_alias_list($list, \@run) if $run[0];
       }
       elsif ($c eq 'map' || $c eq 'grep') {
-        my @run = _operand_run($t->snext_sibling);
-        @run = Pl::Parser::_foreach_list_unwrap(\@run)
-          if @run && $run[0]->isa('PPI::Structure::List');
+        my @run = _call_operands(_operand_run($t->snext_sibling));
         my $blk = shift @run;
         _ev_foreach_alias_list($list, \@run)
           if @run && $blk->isa('PPI::Structure::Block');
+      }
+      elsif ($c eq 'substr') {                   # 4 operands: it writes the first
+        my @slot = _operand_slots(_call_operands(_operand_run($t->snext_sibling)));
+        _ev_foreach_alias_list($list, $slot[0]) if arg_writing_builtin($c, scalar @slot);
       }
       elsif (_may_write_args($ctx, $c)) {        # `NAME LIST', no parens
         my $next = $t->snext_sibling;
@@ -1313,8 +1315,14 @@ sub _closure_alias_facts {
     }
     elsif ($t->isa('PPI::Token::Structure') && $t->content eq '(') {
       my $l = $t->parent;
-      _ev_foreach_alias_list($args, [$l])
-        if $l->isa('PPI::Structure::List') && _is_user_call_list($ctx, $l);
+      next if !$l->isa('PPI::Structure::List');
+      my $p = $l->sprevious_sibling;
+      if ($p && $p->isa('PPI::Token::Cast') && $p->content eq '\\') {   # `\($x, $y)'
+        _ev_foreach_alias_list($list, [$l]);
+      }
+      elsif (_is_user_call_list($ctx, $l)) {
+        _ev_foreach_alias_list($args, [$l]);
+      }
     }
   }
   my (%aliased, %passed);
@@ -1372,6 +1380,25 @@ sub _operand_run {
   return @run;
 }
 
+# A run as a call reads it: a paren list in front IS the operands (what follows
+# it is no part of the call).
+sub _call_operands {
+  my (@run) = @_;
+  return @run if !@run || !$run[0]->isa('PPI::Structure::List');
+  return Pl::Parser::_foreach_list_unwrap([$run[0]]);
+}
+
+# Operands cut at their commas: one [elements] each.
+sub _operand_slots {
+  my (@run) = @_;
+  my @slot = ([]);
+  for my $e (@run) {
+    if ($e->isa('PPI::Token::Operator') && $e->content =~ /^(?:,|=>)$/) { push @slot, [] }
+    else                                                                { push @{ $slot[-1] }, $e }
+  }
+  return grep { @$_ } @slot;
+}
+
 # Region facts for one top-level statement (find() descends everywhere,
 # including nested sub bodies — same coverage as the text region scan).
 sub _tw_region_facts {
@@ -1397,9 +1424,10 @@ sub _tw_region_facts {
   # The same walk answers the handle licence's own question, "is there a
   # STRING eval here", which must not depend on `raw-block-eval' (#2006 (b)).
   $stmt->find(sub {
-    return '' if !(Pl::PExpr::TokenUtils::eval_word($_[1]));
+    my $ee = Pl::PExpr::TokenUtils::subst_e_count($_[1]) >= 2;       # `s///ee'
+    return '' if !$ee && !Pl::PExpr::TokenUtils::eval_word($_[1]);
     my $next = $_[1]->snext_sibling;
-    my $str  = !($next && $next->isa('PPI::Structure::Block'));
+    my $str  = $ee || !($next && $next->isa('PPI::Structure::Block'));
     push @{ $ctx->{str_eval_toks} }, $_[1] if $str;
     $ctx->{has_eval}     = 1 if $str || !$block_eval_free;
     return '';

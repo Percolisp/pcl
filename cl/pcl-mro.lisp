@@ -301,8 +301,7 @@
   (&rest %_args)
   (:writes-args nil
     :needs (:nonlocal_exit.die :nonlocal_exit.loop_control :nonlocal_exit.return))
-  (p-args-body
-    (block nil
+  (p-args-body :copy (block nil
       (p-let (($class :box (make-p-box nil)) ($seen :box (make-p-box nil)))
         (p-scalar-ctx (p-list-= (vector $class $seen) @_))
         (p-file "lib/mro.pm")
@@ -424,7 +423,7 @@
 
 (p-sub pl-_nextcan
   (&rest %_args)
-  (:writes-args t :needs (:nonlocal_exit.loop_control :nonlocal_exit.return))
+  (:writes-args nil :needs (:nonlocal_exit.loop_control :nonlocal_exit.return))
   (p-raw-params (($self :scalar) ($throw_nomethod :scalar))
     (block nil
       (p-file "lib/mro.pm")
