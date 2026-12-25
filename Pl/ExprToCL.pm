@@ -252,7 +252,7 @@ my %WANTARRAY_SENSITIVE = map { $_ => 1 } qw(
 my %LIST_BUILDER_IN = (
   'p-map'    => { scalar => 'p-map-count',  void => 'p-map-void' },
   'p-grep'   => { scalar => 'p-grep-count', void => 'p-grep-void' },
-  'p-sort'   => {                           void => 'p-sort-void' },
+  'p-sort'   => { scalar => 'p-sort-void',  void => 'p-sort-void' },
   'p-keys'   => { scalar => 'p-keys-count', void => 'p-keys-count' },
   'p-values' => { scalar => 'p-keys-count', void => 'p-keys-count' },
 );

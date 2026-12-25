@@ -32,7 +32,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 44;
+plan tests => 45;
 
 sub run_cl {
     my ($code) = @_;
@@ -351,6 +351,12 @@ test_cl('#8114: map / grep in scalar context ARE a count, also where the consume
 test_cl('#8114 #8235: $_ of a map / grep whose list is not built aliases an element and a slice at FILE level, from text',
     q{our %h = (k => 1, j => 2); our @a = (1, 2, 3); map { $_++ } $h{k}; map { $_++ } @h{qw(k j)}; grep { $_ .= "g" } @a[0, 1]; our $n = map { $_++ } $a[2], $h{n}; $n += grep { $_++ } $h{j}; print join(",", map { "$_$h{$_}" } sort keys %h), " @a $n\n";},
     "j4,k3,n1 1g 2g 4 3\n");
+
+# `sort` in scalar context is undef and calls no comparator (pp_sort).  Base: an
+# array object, ARRAY(0x1), after a full sort (#5706, its scalar face).
+test_cl('#5706: sort in scalar context evaluates its list, compares nothing and is undef',
+    q{our $n = 0; sub l { $n += 10; (3, 1, 2) } my $r = sort { $n++; $a <=> $b } l(); print defined $r ? "def" : "undef", " $n ", (sort { $a <=> $b } l())[0], " ", scalar(my @x = sort { $a <=> $b } l()), "\n";},
+    "undef 10 1 3\n");
 
 # TIMED and the memory: 40,000 elements end the program on the base (heap).
 {

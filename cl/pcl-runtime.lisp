@@ -38021,7 +38021,8 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   (%p-run-grep fn items t))
 
 (defun p-sort-void (&rest items)
-  "`sort' in VOID context: its list has been evaluated, no comparator runs."
+  "`sort' in VOID or SCALAR context: its list has been evaluated, no comparator
+   runs, the value is undef (pp_sort's gimme != G_LIST, #5706)."
   (declare (ignore items))
   nil)
 

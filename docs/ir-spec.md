@@ -2937,7 +2937,7 @@ never is.
   | context | `map` | `grep` | `sort` |
   |---|---|---|---|
   | LIST | `p-map` | `p-grep` | `p-sort` |
-  | SCALAR (`my $n = grep {...} @l;`, a condition, `scalar(...)`) | `p-map-count` | `p-grep-count` | `p-sort` |
+  | SCALAR (`my $n = grep {...} @l;`, a condition, `scalar(...)`) | `p-map-count` | `p-grep-count` | `p-sort-void` (undef, #5706) |
   | VOID (`map {...} @l;`, a modifier's or a void `and` / `?:` arm, a loop body) | `p-map-void` | `p-grep-void` | `p-sort-void` |
   | the CALLER's (a sub's value, `return`, the value of a `do` / `eval` block) | `p-map` | `p-grep` | `p-sort` |
 
