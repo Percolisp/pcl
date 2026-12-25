@@ -2,6 +2,31 @@
 
 Append new entries at the top. One section per session.
 
+## Session s555z (Opus 5.6 agent, 2026-12-25) -- THE ROUND: sweep, companion, board, closed sets and CPAN-D of MAIN-READY-173 (`0862bb6c9`, code `98c53e8ae`, v2-22500), the nine other samples of MAIN-READY-179 (`95230470d`, code `15e635fc4`, v2-23200)
+
+**The sweep** (`~/pcl-agent-scratch/s555/round10/legs/sweep.log`): GATE clean, `TOTAL passing` **18,845**, 0 new / 0 fixed, drops 5 = census.  The two below the
+recorded 18,847 are `dor.t` 25 and `method.t` 60, rows that passed on a store s555j (-171, #6979) made die: both are in the
+baselines since.  UNSTABLE `magic.t` 110 and `method.t` 96: the rows of every sweep since s550.
+
+**The companion** (exclusive legs): `--all --quick` **151 OK / 95 XDIFF / 227 DIFF of 528** (3 TIMEOUT, 6 TRANSPILE, 31 NOTAP, 1 FIXTURE, 14 NOT-RUN; s553r 145 / 93 / 234), the full run with stamps s555
+**152 OK / 95 XDIFF / 230 DIFF** (11 TIMEOUT, 2 NOT-RUN; s553r 146 / 93 / 238).  Movers, by one-file runs on the merges -163 .. -173: s553g (-163) cmd/subval.t row 35 and, NEW, op/lexsub.t 97 98 (#7565);
+s553i (-164) op/leaky-magic.t, op/attrhand.t's shortfall 4 -> 0; s554f (-167) io/errnosig.t; s555f (-172) op/filehandle.t whole, io/iofile.t, uni/gv.t 139 (#7440; read, not isolated); s555j (-171, #6979)
+op/aassign.t, op/dor.t 25, op/method.t 60, op/tiearray.t 41 68 69.  re/substT.t's NOTAP counts moved at or before -162.  **What the die of an assignment through an `:lvalue` sub costs in rows
+no longer PRODUCED: four** (op/aassign.t 2, op/tiearray.t 2; op/dor.t, op/method.t and the board's 140-lvalue.t none), noted in #930.
+
+**The CPAN board** (seven chunks, one lane; `docs/cpan-board-failure-review-s521.md` 0i): raw 732 / 133 / 35 / 67; 18 files hit the 120 s limit and completed alone in 51 to 96 s, so **745 PASS / 138 PARTIAL /
+17 FAIL / 67 SKIP of 967, 113,285 ok / 1,120 not ok** (s553r 701 / 183 / 20 / 63, 94,361 / 1,182).  IO-Compress reads 47 PASS again (#6711 confirmed).  NEW: three rows of Class-Method-Modifiers 140-lvalue.t (#6979).
+
+**The closed-set tables whole**: **8,651 of 9,567** (8,636 on -162), NEW 0, FIXED 0; hash-readers 813 -> 823, places 1,125 -> 1,130.  The interpolated stash element's cell was keyed on #7106, closed as a duplicate: now #3635.
+
+**The ten samples**, each ONE bounded confined run, two lanes with a cache each; every NEW and MOVED file was run again alone, the TIMEOUTs too except the bulk of four known clusters
+(Getopt-Euclid 1 of 19 run again, Text-Nunjucks 1 of 10, Math-BigInt-Lite 1 of 6, the HARNESS #6666 files of CPAN-X, Number-Phone-JP home.t and HTTP-Server-Simple-Recorder 01.live.t none).  On MAIN-READY-173: **CPAN-D 60 of 94** (56).  On MAIN-READY-179: **PWC-A 458 of 472** (460; two TIMEOUTs,
+identical alone), **PWC-IN 237 of 242**, **PWC-FED 290 of 298**, **CPAN-R 109 of 135** (110), **CPAN-R2 95 of 127** (93), **CPAN-R3 98 of 128** (94), **CPAN-D2 63 of 93** (55), **CPAN-X 74 of 100** (73),
+**CPAN-X2 73 of 100** (76; ten TIMEOUTs in the run, eight of them identical alone).  Three regressions were found, each attributed by one-file runs on the merges: #7740 (`shift->{k} ||= V`, since -178; fixed in -181), #7741 (`$h{a} = wrap($h{a})`,
+since -176; fixed in -185), #7742 (`COND ? $h{a} = 1 : $h{b} = 1`, since -178; open, rare, loud).  Also filed: #7743 (`use DateTime` compiles 57 generated checkers at every load).
+
+**The TIMEOUT table** (`~/pcl-agent-scratch/s555/round10/timeouts.tsv`: every file that hits a limit, beside perl's own seconds): one SCALING SUSPECT without a task, `re/speed.t`.
+
 ## Session s555k (Opus 5.6 agent, 2026-12-25) -- the constructor of a Moo class with many checked attributes compiles: #6642, #6883 (generation v2-24400)
 
 **Member 1, the measurement** (the table is in #6642).  A generated constructor of N attributes, each construct removed and alone: `eval {}` grows fastest (alone: heap at N = 20), `local` second, `local @_` and the checks themselves linear.  Two causes: the comma tail written twice per nesting level, and the non-local-exit entries of every eval / local in one SBCL function; the profile is lifetime analysis and register allocation.

@@ -11,6 +11,14 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s555z (2026-12-25, Opus 5.6 agent) -- THE ROUND: sweep / companion / board / closed sets / CPAN-D of MAIN-READY-173, nine samples of MAIN-READY-179; no code
+
+- **A row that dies on an assignment through an `:lvalue` sub call is rule 12 at work, no regression** (#6979, since -171): keyed `NS:ns-lvalue-subs` / #930; it cost four rows no longer produced (op/aassign.t 2, op/tiearray.t 2).
+- **The board's `*ABORT*` files under load are its time limit**: 18 files hit 120 s and complete alone in 51 - 96 s; they have a 300 s allowance in `baselines/cpan-board-timeouts.tsv` -> `docs/cpan-board-failure-review-s521.md` 0i.
+- **A KEPT face (a row that comes and goes) is not taken out when a round finds it FIXED** (four 105oneshot *PLAN* rows, finally.t's GC count, Beam-Emitter method-modifiers.t at the edge of the heap #6642).
+- **Every TIMEOUT is read against perl's own seconds; perl under 1 s, no task, and TIMEOUT again alone = a SCALING SUSPECT, marked and not chased**: one file, re/speed.t.
+- **`COND ? $h{a} = 1 : $h{b} = 1` assigns twice** (perl: `(COND ? ($h{a} = 1) : $h{b}) = 1`); PCL lost the second store and dies on it since -178 -> #7742.
+
 ## s555k (2026-12-25, Opus 5.6 agent) -- a large generated constructor compiles (#6642), a comma tail is emitted once (#6883); generation v2-24400
 
 - **A comma list as a valued tail is `(p-comma :scalars|:flatten A B ... Z)`, each operand ONCE** (#6883) -> ir-spec 5.2; never write the two `*wantarray*` arms out again round the same operands.  This is batch 0 of docs/one-form-design-s553.md only; its other decisions stay open.
