@@ -132,7 +132,7 @@ cpanr/Lexical-Hints/t/global_hints.t	DIFF	3	LOUD	NS:ns-compile-hints -- %^H lexi
 cpanr/Lexical-Hints/t/rename.t	DIFF	4	LOUD	NS:ns-compile-hints -- %^H lexical hints
 cpanr/Lexical-Hints/t/run_time_set_hints.t	DIFF	3	LOUD	NS:ns-compile-hints -- %^H lexical hints
 cpanr/Lexical-Hints/t/scope_nesting.t	DIFF	3	LOUD	NS:ns-compile-hints -- %^H lexical hints
-cpanr/List-Gen/t/listgen.t	DIFF	9	DROPPED	#1290 -- `(*$a, *$b) = \splice @_, 0, 2` makes ONE reference (mapab; first difference moved from line 2, s555z); behind it NS:ns-operator-named-subs -- &\(1 .. 3), the sub List::Gen names \
+cpanr/List-Gen/t/listgen.t	DIFF	9	DROPPED	#1290 -- `(*$a, *$b) = \splice @_, 0, 2` makes ONE reference (mapab; first difference moved from line 2, s555z); behind it a sub with an operator`s name -- &\(1 .. 3), the sub List::Gen names \
 cpanr/List-Gen/t/listgen_builtins.t	DIFF	2	LOUD	#2610 -- List::Gen::Lazy does not load: its glob-tag re-export of the block-form gen is unknown to the static parse
 cpanr/List-Gen/t/listgen_lazy.t	DIFF	2	DROPPED	#2610 -- gen {...} LIST re-exported by `use List::Gen::Lazy '*'` is not a block form to the static parse (dropped)
 cpanr/List-Gen/t/listgen_lazy_haskell.t	DIFF	2	DROPPED	#2610 -- Map {...} LIST re-exported by `use List::Gen::Haskell '*'` is not a block form to the static parse (dropped) [re-keyed s548d from #6151: the file compiles now]
