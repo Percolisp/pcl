@@ -34498,6 +34498,30 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
         ;; #4986: every module, :local as well as :installed.
         (t t)))
 
+(defvar *p-loading-shipped-module* nil
+  "True while a file of PCL's own lib/ is being loaded (%P-SKIP-CACHE-P).")
+
+(defun %p-shipped-module-p (source-path)
+  "Is the module at SOURCE-PATH a file of PCL's own lib/?"
+  (let ((lib (%p-shim-lib-dir)) (file (ignore-errors (truename source-path))))
+    (and lib file
+         (let ((lib (namestring lib)) (file (namestring file)))
+           (and (< (length lib) (length file))
+                (string= lib file :end2 (length lib)))))))
+
+(defun %p-skip-cache-p (source-path)
+  "Does --no-cache / PCL_NO_CACHE (*PCL-SKIP-CACHE*) reach the module at
+   SOURCE-PATH?  Not when the file is in PCL'S OWN lib/, nor when such a file is
+   what loads it (its `require Exporter'): like an extension
+   (%P-EXT-FASL-ENABLED-P) that is a part of the product, and its entry is keyed
+   by the compiler's fingerprint and checked against its own size, time and
+   dependencies.  Without this every run of ./runpcl and of the measuring
+   runners compiled lib/Test/Builder.pm again, 15 s a program (s555ae).
+   PCL_NO_FASL_CACHE=1 still switches the fasls off."
+  (and *pcl-skip-cache*
+       (not *p-loading-shipped-module*)
+       (not (%p-shipped-module-p source-path))))
+
 (defun %p-fasl-cache-enabled-p (source-path &optional (class :local))
   "True when the cached module at SOURCE-PATH, of trust class CLASS, may be
    compiled to and loaded from a FASL.
@@ -34513,7 +34537,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    `use` to settle (Log4perl 040Filter.t: builds 5, then 1, then 0)."
   (and *pcl-cache-fasl*
        *pcl-runtime-identity*
-       (not *pcl-skip-cache*)
+       (not (%p-skip-cache-p source-path))
        (%p-compile-module-p source-path class)))
 (defparameter *pcl-pl2cl-path* nil
   "Path to pl2cl script (set at load time)")
@@ -35827,7 +35851,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    caught when it changes the length; a same-size same-mtime rewrite is not
    (docs/not-supported.md ns-cache-same-size-rewrite).  The size comes from the
    SAME stat as the mtime."
-  (when *pcl-skip-cache*
+  (when (%p-skip-cache-p source-path)
     (return-from p-cache-valid-p nil))
   ;; %P-MTIME, not PROBE-FILE + FILE-WRITE-DATE: the cache is shared, so the
   ;; entry can go between the two calls, and a MISS is the right answer to a
@@ -36898,7 +36922,9 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
         (*pcl-caller-wantarray* nil)
         (*p-unit-value* :none)
         (*p-unit-module-true* nil)
-        (*p-unit-return-module-true* :unknown))
+        (*p-unit-return-module-true* :unknown)
+        (*p-loading-shipped-module*
+          (and *pcl-skip-cache* (not (%p-skip-cache-p source-path)))))
     (%p-unit-result
      (p-loc-save
       (catch :p-return
@@ -36913,7 +36939,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
 
 (defun %p-load-module-cached-1 (source-path)
   "p-load-module-cached's body; see it for the contract."
-  (when *pcl-skip-cache*
+  (when (%p-skip-cache-p source-path)
     (return-from %p-load-module-cached-1 (%p-load-module-uncached source-path)))
   (p-ensure-cache-dir)
   ;; A loaded module sets *pcl-current-package* via its own `package` statements;

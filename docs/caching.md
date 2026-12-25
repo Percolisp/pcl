@@ -538,6 +538,11 @@ Two notes:
   An extension is a checked-in file compiled against this runtime and keyed
   by its bytes, which is exactly what the saved core of §1 is, and
   `--no-cache` does not disable the core either (`PCL_NO_CORE` does).
+  Since s555ae the same holds for **a module file in PCL's own `lib/`** and for
+  what such a file loads: `--no-cache` still uses and writes its entry
+  (`%p-skip-cache-p`, decided by the file's place, never by a name).  The entry
+  is keyed by the compiler, the generation, the runtime and the file, as every
+  module's is, so an edit of any of them rebuilds it.
   **`PCL_NO_FASL_CACHE=1`** is the switch, and it turns off every compiled
   file at once.
 * Every failure (an unreadable file, a refused build, a broken compiled
@@ -574,7 +579,7 @@ Moved to the end of the page: [Appendix B](#appendix-b-measured-numbers).
 | `PCL_COMPILE_DIRS` | colon-separated directories (`PERL5LIB` syntax); a module under one is compiled to a `.fasl`, and set, the list REPLACES the default. `*` = every directory. The **main script** is exempt from this list (§2c) | every directory (since s540, #4986; before it, perl's installed library directories and PCL's own `lib/`) |
 | `PCL_NO_COMPILE_DIRS` | same syntax; a module, or the main script, under one is **never** compiled to native code (it still gets the `.lisp` and manifest cache); wins over `PCL_COMPILE_DIRS` on any match. `*` = compile nothing | empty |
 | `PCL_NO_FASL_CACHE=1` | the older name for `PCL_NO_COMPILE_DIRS='*'`; also the one switch that turns off the **compiled extensions** of §4 | |
-| `PCL_NO_CACHE` / `pcl --no-cache` | this run reads and writes no module cache, **no script cache and no eval cache**: one switch. It does *not* disable the saved core (§1) or the compiled extensions (§4), which are compiles of files in PCL's own tree, keyed by their bytes | off |
+| `PCL_NO_CACHE` / `pcl --no-cache` | this run reads and writes no module cache, **no script cache and no eval cache**: one switch. It does *not* disable the saved core (§1) or the compiled extensions (§4), which are compiles of files in PCL's own tree, keyed by their bytes, nor the modules of PCL's own `lib/` (§4, s555ae) | off |
 | `PCL_OPT` | switch named speed optimizations off (`PCL_OPT=none` is the fully generic output). Not a cache setting, but it selects different compiler output, so it is part of the compiler fingerprint, together with `PCL_NO_RAW_VERDICT`, `PCL_FACTS` and `PCL_IR_PLAIN`: a run under one setting never reads an entry written under another. `pcl --cache-info` prints the ones in force | all optimizations on |
 | `PCL_ASK_PERL_ABOUT_IMPORTS` | `1`: ask perl what each unresolved `use` line imports (§3a); `Module::A,Module::B`: only those modules' lines; unset or empty: never (PCL runs no code of yours at compile time). Part of the compiler fingerprint when set, and only then | unset |
 | `PCL_ASK_PERL_LOG=FILE` | append one line per asked `use` line (asked / cached / failed, the line, the module, seconds, names, names perl and the static reading disagree on, why it was asked): the measurement side channel | unset |
@@ -584,13 +589,22 @@ Moved to the end of the page: [Appendix B](#appendix-b-measured-numbers).
 | `PCL_FASL_DEBUG=1` | trace each module and extension load: `FASL HIT`, `fasl-build` or `TEXT`, and why | off |
 | `PCL_SHOW_SBCL=1` | print the exact `sbcl` command line a run starts (which core, which flags) | off |
 
+### Which switch gives which run (s555ae)
+
+| you want | say |
+|---|---|
+| your own code transpiled again, nothing of it kept | `pcl --no-cache` or `PCL_NO_CACHE=1`; files of PCL's own `lib/` and the extensions keep their compiled form |
+| PCL's own `lib/` files from their text, everything else as usual | `PCL_NO_COMPILE_DIRS=<checkout>/lib` |
+| every module and extension from its text | `PCL_NO_FASL_CACHE=1` |
+| nothing taken from any earlier run | `PCL_CACHE_DIR=<a new empty directory>` |
+
 ### Flags
 
 | flag | what it does |
 |---|---|
 | `pcl --cache-info` | where the cache is, size and count per kind, which core this run would use and why, the compile policy in effect, and the compiler fingerprint with the perl binary, the PPI sources and the output-selecting environment it hashed. **The** diagnostic for "PCL did not notice my change" |
 | `pcl --clear-cache` | removes everything under `PCL_CACHE_DIR` that PCL made: modules, scripts and evals (`.lisp`, `.fasl`, `.deps`, `.failed`), compiled extensions, prototype notes, the answers of `--ask-perl-about-imports` (`ask/`) and saved cores. One flag, no selection; the core rebuilds on the next run (about 20 seconds). **Not** the XS artifacts (`tools/pcl-xs-install --clean` removes those) |
-| `pcl --no-cache` | this run only: skip the module, script and eval caches entirely. Not the core (§1) or the compiled extensions (§4): `PCL_NO_CORE` and `PCL_NO_FASL_CACHE` are those |
+| `pcl --no-cache` | this run only: skip the module, script and eval caches entirely. Not the core (§1), the compiled extensions (§4) or the modules of PCL's own `lib/` (§4): `PCL_NO_CORE` and `PCL_NO_FASL_CACHE` are those |
 | `pcl --ask-perl-about-imports[=LIST]` | ask perl what each unresolved `use` line imports (§3a); sets `PCL_ASK_PERL_ABOUT_IMPORTS` for every process of the run. A misspelled `--ask-perl-about-...` dies naming the questions there are |
 | `pcl --version` | PCL version, cache generation, SBCL version, PPI version |
 | `pcl --make-core` | build the core `pcl` starts now (§1c), then exit |

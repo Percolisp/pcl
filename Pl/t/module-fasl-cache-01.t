@@ -41,7 +41,7 @@ use PCLSbcl ();    # cached_core — the saved core the #1303 rows run through
 plan skip_all => "pcl not found"  unless -x $pcl;
 plan skip_all => "sbcl not found" unless `which sbcl 2>/dev/null`;
 
-plan tests => 71;
+plan tests => 73;
 
 my $dir = tempdir(CLEANUP => 1);
 
@@ -702,4 +702,19 @@ EOL
     my @prefix = PCLSbcl::sbcl_prefix(runtime => "$root/cl/pcl-runtime.lisp");
     my $o = `sbcl @prefix --load '$dir/warm.lisp' 2>&1`;
     like($o, qr/^compiles: 0$/m, 'the first regex ops of a saved core compile nothing');
+}
+
+# PCL'S OWN lib/ IS CACHED UNDER --no-cache TOO (s555ae), like an extension:
+# the switch is about the transpiles of the PROGRAM and its modules.  A user's
+# module is still transpiled at every run.  INVERSE: before, --no-cache built
+# lib/Test/Builder.pm again on every run (15 s).
+{
+    my $cache = tempdir(CLEANUP => 1);
+    write_mod('OwnLibNC', "package OwnLibNC; use Scalar::Util; sub f { 'f' } 1;\n");
+    my $prog = _write_at("$dir/ownlib.pl", "use lib '$dir'; use OwnLibNC; print OwnLibNC::f(), \"\\n\";\n");
+    my $run = sub { `PCL_CACHE_DIR='$cache' PCL_FASL_DEBUG=1 '$pcl' --no-cache '$dir/ownlib.pl' 2>&1` };
+    $run->();
+    my $o = $run->();
+    like($o, qr/module Util\.pm -> FASL HIT/, '--no-cache: a file of PCL\'s own lib/ comes from its fasl');
+    unlike($o, qr/OwnLibNC\.pm -> (?:FASL|fasl)/, '... and a user\'s module does not');
 }
