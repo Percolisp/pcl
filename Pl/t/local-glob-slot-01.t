@@ -52,7 +52,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 13;
+plan tests => 15;
 
 sub write_pl {
     my ($code) = @_;
@@ -184,6 +184,24 @@ both_agree(<<'P', '#7993 control: one slot assigned is an import, no alias; a st
 { package Ex; our $x = "ex"; sub f { "f1" } } *f = \&Ex::f; *x = \$Ex::x;
 *f = sub { "f2" }; *x = \"mine"; our $x; print "1 ", f(), Ex::f(), " $x $Ex::x\n";
 our $y = "old"; *A = *y; delete $main::{y}; *{"main::y"} = \"fresh"; our $A; print "2 $A ${'main::y'}\n";
+P
+
+# `local` of ONE variable of an aliased glob localizes the slot of the shared
+# body (#8230): the other name reads the local value and both get the old one
+# back.  On e244f692c only the name written in the `local` changed.
+both_agree(<<'P', '#8230: local $A / @A / %A on a glob alias is seen through the other name, and ends for both');
+our ($y, @y, %y) = ("old"); @y = (1); %y = (k => "o"); *A = *y; our ($A, @A, %A); sub rd { "$y @y $y{k}" }
+{ local $A = "l"; local @A = (7, 8); local %A = (k => "h"); print "1 ", rd(), "\n"; $y .= "w"; push @y, 9; print "2 $A @A\n"; } print "3 ", rd(), " $A @A $A{k}\n";
+{ local $y = "m"; print "4 $A\n"; { local $A = "n"; { local $y = "o"; print "5 $A\n"; } print "6 $y $A\n"; } print "7 $y $A\n"; } print "8 $y $A\n";
+eval { local $A = "d"; die "x\n" }; print "9 $A $y\n"; sub rec { my $n = shift; local $A = $n; $n ? rec($n - 1) . $y : $y } print "10 ", rec(3), " $y\n";
+for my $c (0, 1) { local $A = "c" if $c; print "11 $A $y\n"; } eval q{local $A = "ev"; print "12 ", rd(), "\n"}; print "13 $A $y\n";
+P
+
+both_agree(<<'P', '#8230: a chain, a glob replaced inside the scope, a my of the same name; a slot alias stays one name\'s');
+our ($A, $B, $y) = (1, 2, "old"); *A = *y; *B = *A; { local $B = "b"; print "1 $A $B $y\n"; } print "2 $A $B $y\n";
+{ local $A = "k"; my $new = "n"; *A = \$new; print "3 $A $y\n"; } print "4 $A $y\n";
+{ my $y = "my"; local $A = "g"; print "5 $y $main::y\n"; } our ($S, $t) = (0, "t"); *S = \$t; { local $S = "s"; print "6 $S $t\n"; } print "7 $S $t\n";
+undef *B; { local $B = "own"; print "8 $A $B\n"; } print "9 $y\n";
 P
 
 # A glob alias made and left in a LOOP: every ended scope whose glob had been

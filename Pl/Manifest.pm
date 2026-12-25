@@ -92,7 +92,7 @@ my %OBLIGATION = (
   # _local_sites.
   (map { ($_ => 'dynamic_scope.local') }
     qw(p-local-cell p-local-cell-if p-local-maybe p-local-glob p-local-glob-if
-       p-local-glob-dynamic p-local-dot p-local-pipe p-local-hash-elem
+       p-local-glob-dynamic p-local-dot p-local-pipe p-local-aliases p-local-hash-elem
        p-local-array-elem p-local-hash-elem-init p-local-array-elem-init
        p-local-array-slice p-local-deref-scalar p-local-deref-array
        p-local-deref-hash p-box-for-local

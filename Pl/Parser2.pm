@@ -17740,6 +17740,10 @@ sub _local_binding_opens {
   push @opens, ['locally'] if !@outer && $top;
   push @{ $opens[-1] }, _local_notinline_decl() if $top;
   push @opens, ['p-local-maybe', $st->{ctmp}, ['let', $pairs->(@cond)]] if @cond;
+  # An alias of a punctuation scalar (`use English`) holds the new slot too
+  # (#8230).  Not $_ $a $b: their `local` is hot and English ties $ARG.
+  my @punct = grep { !ref && /^\|?\$(?![A-Za-z_])/ } map { $_->[0] } @let_b;
+  push @opens, ['p-local-aliases', ['list', @punct]] if @punct;
   push @opens, map { $mod ne '' ? ['p-local-cell-if', $st->{ctmp}, @$_[0, 1]]
                                 : ['p-local-cell', @$_[0, 1]] } @cell_b;
   push @opens, map { _local_open(['p-local-store', $store->($_->[0]), _local_store_init($_->[1])],

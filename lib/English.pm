@@ -11,19 +11,18 @@ package English;
 # variable with a GLOB-to-glob assignment whose right-hand side is a
 # punctuation glob:
 #
-#     *LAST_PAREN_MATCH = *+ ;
+#     *EVAL_ERROR = *@ ;
 #
-# PCL cannot lower `*+` (the glob-VALUE family, tasks #463 items 3-5), so the
-# whole module died at transpile and every English name was unreachable -- the
-# repro was `use English; print defined($ORS) ? "d" : "u";`.  A module's
-# behaviour belongs in lib/ (CLAUDE.md rule 9a), and PCL already has two
-# mechanisms that express what English needs, so this file supplies the same
-# aliases through them:
+# Some of those variables have no cell in PCL that a glob could share, so this
+# file supplies the same names through three mechanisms:
 #
-#   *NAME = \$PUNCT       a SCALAR-slot alias.  Live in both directions --
-#                         `$ORS = "!"` changes `$\` and vice versa -- for every
-#                         punctuation variable PCL keeps in an ordinary cell,
-#                         which is most of them.  Probed name by name vs perl.
+#   *NAME = *PUNCT        core's own line, for every punctuation variable PCL
+#                         keeps in an ordinary cell, which is most of them.
+#                         One glob body: `local` through either name is seen
+#                         through both (#8230), an object in $@ is the object.
+#
+#   *NAME = \$PUNCT       a SCALAR-slot alias, where the glob's other slots are
+#                         something else (`*-` is @- too) or `local` is refused.
 #
 #   tie $NAME, ...        for the six that are NOT cells in PCL and so cannot
 #                         be aliased by value:
@@ -169,7 +168,7 @@ tie $ERRNO,                'English::_Errno';
 tie $EXTENDED_OS_ERROR,    'English::_Errno';
 
 # ------------------------------------------------------------------
-# Scalar-slot aliases -- live both ways.
+# Glob and scalar-slot aliases -- live both ways.
 # ------------------------------------------------------------------
 
 # The ground of all being: @ARG.  ($ARG is tied above.)
@@ -183,8 +182,8 @@ tie $EXTENDED_OS_ERROR,    'English::_Errno';
 
 # Input.
 
-	*INPUT_LINE_NUMBER			= \$.	;
-	    *NR					= \$.	;
+	*INPUT_LINE_NUMBER			= *.	;
+	    *NR					= *.	;
 
 # Output.
 
@@ -196,18 +195,18 @@ tie $EXTENDED_OS_ERROR,    'English::_Errno';
 
 # Formats.
 
-	*FORMAT_PAGE_NUMBER			= \$%	;
-	*FORMAT_LINES_PER_PAGE			= \$=	;
+	*FORMAT_PAGE_NUMBER			= *%	;
+	*FORMAT_LINES_PER_PAGE			= *=	;
 	*FORMAT_LINES_LEFT			= \$-	;
-	*FORMAT_NAME				= \$~	;
-	*FORMAT_TOP_NAME			= \$^	;
-	*FORMAT_LINE_BREAK_CHARACTERS		= \$:	;
-	*FORMAT_FORMFEED			= \$^L	;
+	*FORMAT_NAME				= *~	;
+	*FORMAT_TOP_NAME			= *^	;
+	*FORMAT_LINE_BREAK_CHARACTERS		= *:	;
+	*FORMAT_FORMFEED			= *^L	;
 
 # Error status.  ($OS_ERROR/$ERRNO/$EXTENDED_OS_ERROR are tied above.)
 
-	*CHILD_ERROR				= \$?	;
-	*EVAL_ERROR				= \$@	;
+	*CHILD_ERROR				= *?	;
+	*EVAL_ERROR				= *@	;
 
 # Process info.
 
@@ -221,23 +220,23 @@ tie $EXTENDED_OS_ERROR,    'English::_Errno';
 	    *GID				= \$(	;
 	*EFFECTIVE_GROUP_ID			= \$)	;
 	    *EGID				= \$)	;
-	*PROGRAM_NAME				= \$0	;
+	*PROGRAM_NAME				= *0	;
 
 # Internals.
 
 	*PERL_VERSION				= \$^V	;
 	*OLD_PERL_VERSION			= \$]	;
-	*ACCUMULATOR				= \$^A	;
-	*DEBUGGING				= \$^D	;
-	*SYSTEM_FD_MAX				= \$^F	;
-	*INPLACE_EDIT				= \$^I	;
-	*PERLDB					= \$^P	;
-	*LAST_REGEXP_CODE_RESULT		= \$^R	;
-	*EXCEPTIONS_BEING_CAUGHT		= \$^S	;
-	*BASETIME				= \$^T	;
-	*WARNING				= \$^W	;
-	*EXECUTABLE_NAME			= \$^X	;
-	*OSNAME					= \$^O	;
+	*ACCUMULATOR				= *^A	;
+	*DEBUGGING				= *^D	;
+	*SYSTEM_FD_MAX				= *^F	;
+	*INPLACE_EDIT				= *^I	;
+	*PERLDB					= *^P	;
+	*LAST_REGEXP_CODE_RESULT		= *^R	;
+	*EXCEPTIONS_BEING_CAUGHT		= *^S	;
+	*BASETIME				= *^T	;
+	*WARNING				= *^W	;
+	*EXECUTABLE_NAME			= *^X	;
+	*OSNAME					= *^O	;
 
 # $^C got its cell in task #571 (it was one of the two caret names with no
 # runtime variable at all), so COMPILING is an ordinary alias like its
@@ -245,7 +244,7 @@ tie $EXTENDED_OS_ERROR,    'English::_Errno';
 # The VALUE is unchanged: PCL has no compile-only mode, so 0 -- what perl
 # itself reports at run time -- is the only value it can ever hold.
 
-	*COMPILING				= \$^C	;
+	*COMPILING				= *^C	;
 
 # ------------------------------------------------------------------
 # Exports -- core English.pm's lists, verbatim.

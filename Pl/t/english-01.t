@@ -56,7 +56,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 15;
+plan tests => 18;
 
 sub write_pl {
     my ($code) = @_;
@@ -249,6 +249,38 @@ my @l = (1, 2, 3);
 { local $OUTPUT_AUTOFLUSH = 1; print "08 [$|]\n"; } print "09 [$|]\n";
 sub show { print "10 [@l]\n" } { local $LIST_SEPARATOR = "/"; show(); }
 $LIST_SEPARATOR = ":"; print "11 [@l]\n";
+PL
+
+# ---- `local $EVAL_ERROR` and its like (#8230) -------------------------------
+# Core's glob alias: the localized slot is shared, whichever name is written in
+# the `local`.  On main e244f692c `local $EVAL_ERROR; eval {...}` overwrote the
+# outer $@ (and `$EVAL_ERROR` did not see an error inside a `local $@`).
+both_agree(<<'PL', 'local $EVAL_ERROR protects $@, an object included; local $@ is seen through $EVAL_ERROR (#8230)');
+use English;
+{ package Ex; sub new { bless { msg => $_[1] }, $_[0] } sub msg { $_[0]{msg} } sub DESTROY {} }
+$@ = "outer"; { local $EVAL_ERROR; eval { die "in\n" }; print "1 $EVAL_ERROR"; } print "2 $@ $EVAL_ERROR\n";
+{ local $@; eval { die "two\n" }; print "3 $EVAL_ERROR"; } print "4 $EVAL_ERROR\n";
+sub try_it { eval { die Ex->new("m") }; return $EVAL_ERROR ? $EVAL_ERROR->msg : "missed" }
+{ local $@ = "x"; print "5 ", try_it(), "\n"; }
+{ local $EVAL_ERROR = $EVAL_ERROR; eval { die "gone\n" }; } print "6 ", ref $@, " ", $EVAL_ERROR->isa("UNIVERSAL") ? 1 : 0, "\n";
+eval { eval { die Ex->new("again") }; die $EVAL_ERROR if ref $EVAL_ERROR }; print "7 ", $@->msg, "\n";
+eval { local $EVAL_ERROR = "l"; die "out\n" }; print "8 $EVAL_ERROR";
+{ local $EVAL_ERROR = "a"; { local $@ = "b"; { local $EVAL_ERROR = "c"; print "9 $@"; } print $EVAL_ERROR; } print "$@\n"; }
+PL
+
+both_agree(<<'PL', 'local $CHILD_ERROR around system, in a sub and in an END block (#8230)');
+use English;
+system("sh", "-c", "exit 3"); print "1 ", $CHILD_ERROR >> 8, $? >> 8, "\n";
+sub quiet { local $CHILD_ERROR; system("sh", "-c", "exit 4"); return $CHILD_ERROR >> 8 } print "2 ", quiet(), " ", $? >> 8, "\n";
+{ local $?; system("sh", "-c", "exit 5"); print "3 ", $CHILD_ERROR >> 8, "\n"; } print "4 ", $CHILD_ERROR >> 8, "\n";
+END { { local $CHILD_ERROR; system("sh", "-c", "exit 6"); } print "5 $CHILD_ERROR\n"; $? = 0 } exit 2;
+PL
+
+both_agree(<<'PL', 'local $PROGRAM_NAME, $WARNING, $ACCUMULATOR, $FORMAT_NAME, $NR reach the variable and end (#8230)');
+use English;
+sub seen { "$0 $^W $^A $~ $." } $0 = "me"; $. = 3;
+{ local $PROGRAM_NAME = "p"; local $WARNING = 1; local $ACCUMULATOR = "acc"; local $FORMAT_NAME = "F"; local $NR = 7; print "1 ", seen(), "\n"; }
+print "2 $PROGRAM_NAME $WARNING [$ACCUMULATOR] $FORMAT_NAME\n"; { local ($0, $^W) = ("q", 1); print "3 $PROGRAM_NAME $WARNING\n"; } print "4 $0 $^W\n";
 PL
 
 # ...and the mechanism alone: `local` on a TIED package scalar FETCHes, STOREs

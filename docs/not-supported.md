@@ -1569,9 +1569,9 @@ English.pm cannot be transpiled at all — its right-hand sides are punctuation
 GLOBS (`*+`, `*^N`, `*-{ARRAY}`), the glob-value family PCL does not lower
 (#463 items 3–5) — so before the shim, `use English` died at transpile and
 every English name was unreachable.  The shim supplies the same aliases with
-the two mechanisms PCL has: a SCALAR-slot alias (`*ORS = \$\ ;`), which is
-live in both directions, for every punctuation variable PCL keeps in an
-ordinary cell; and `tie` for the ones it does not — `$&`, `` $` ``, `$'`,
+core's own glob alias (`*EVAL_ERROR = *@ ;`, `local` included: #8230) for
+the punctuation variables PCL keeps in an ordinary cell; a SCALAR-slot alias
+for a few; and `tie` for the ones it does not — `$&`, `` $` ``, `$'`,
 `$+`, `$^N` (raw globals the runtime rebinds on every match) and `$!` (a call
 into C errno, not a variable at all).  `$ARG` is tied too, because perl's
 shared glob tracks the *dynamic* `$_` that `foreach`/`map`/`grep` bind and a

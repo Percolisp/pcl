@@ -311,7 +311,7 @@
    #:p-local-glob-dynamic #:p-local-dot
    #:p-defcell #:p-local-cell #:p-local-cell-if #:p-local-maybe #:p-my-cell
    #:p-local-pipe
-   #:p-local-hash-elem #:p-local-array-elem #:p-local-store
+   #:p-local-hash-elem #:p-local-array-elem #:p-local-store #:p-local-aliases
    #:p-local-hash-elem-init #:p-local-array-elem-init
    #:p-local-array-slice
    #:p-local-hash-slice
@@ -23883,7 +23883,7 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
 ;;; one body are therefore kept here, and the glob-assignment stores put a
 ;;; replaced slot under every name of the body (%p-glob-share).  A name with a
 ;;; body of its own has no entry: with no alias alive the table is EMPTY, and an
-;;; ordinary `*name = \&code' pays one count test.
+;;; ordinary `*name = \&code' pays one test of **p-glob-aliased**.
 (defstruct (p-glob-body (:constructor %make-p-glob-body ())
                         (:conc-name %p-gb-))
   (members '())   ; one (SCALAR-SLOT-SYMBOL PACKAGE . UNAME) per name
@@ -23891,9 +23891,15 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
   (kept nil))              ; (PACKAGE . UNAME): the hidden name of the glob values
                            ; ended scopes left with this body (%p-local-glob-handoff)
 
-(defvar *p-glob-bodies* (make-hash-table :test 'eq)
+(sb-ext:defglobal **p-glob-bodies** (make-hash-table :test 'eq)
   "SCALAR slot symbol of a glob -> the p-glob-body it shares with other names.
    Only bodies with two names (or a `local' that comes back) are here.")
+
+(declaim (type boolean **p-glob-aliased**))
+(sb-ext:defglobal **p-glob-aliased** nil
+  "True while **p-glob-bodies** has an entry: the one load a `local', a glob
+   assignment or an open pays when the program has no alias.  Kept by
+   %p-glob-body-join / -leave / -trim, the only writers of the table.")
 
 (defun p-install-data-handle (handle text &optional path end-p)
   "Register a file's `__DATA__` / `__END__` section as its DATA filehandle,
@@ -25757,7 +25763,7 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
    (%p-local-glob-leave closes it when the scope ends, #3868).  Returns STREAM."
   (setf (gethash key *p-filehandles*) stream)
   (when *p-local-glob-frames* (%p-local-glob-opened key stream))
-  (when (and (plusp (hash-table-count *p-glob-bodies*)) (symbolp key) (symbol-package key))
+  (when (and **p-glob-aliased** (symbolp key) (symbol-package key))
     (%p-glob-share-slot :io (symbol-package key) (symbol-name key)))
   stream)
 
@@ -33983,7 +33989,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    derived from it AT CALL TIME, never resolved at load time.")
 (push (lambda () (setf *pcl-cache-dir* (%p-default-cache-dir)))
       sb-ext:*init-hooks*)
-(defparameter *pcl-cache-generation* "v2-24600"
+(defparameter *pcl-cache-generation* "v2-24650"
   "Mixed into cache paths together with the effective pipeline; bump on any
    codegen change that invalidates cached module transpiles (pipeline flips,
    major emission changes).")
@@ -42630,7 +42636,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
 (defun %p-glob-share (kind pkg uname)
   "*PKG::UNAME's KIND slot was just REPLACED: put it under every other name of
    the glob's body (#7993).  Free while no glob is aliased."
-  (when (plusp (hash-table-count *p-glob-bodies*))
+  (when **p-glob-aliased**
     (%p-glob-share-slot kind pkg uname)))
 
 (defun %p-glob-assign-slots (pkg uname rhs)
@@ -43215,7 +43221,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
       (setf (gethash dst *p-fh-glob-aliases*) src-sym))))
 
 (defun %p-glob-body-key (pkg uname)
-  "The *p-glob-bodies* key of *PKG::UNAME -- its SCALAR slot symbol -- or NIL
+  "The **p-glob-bodies** key of *PKG::UNAME -- its SCALAR slot symbol -- or NIL
    when no such symbol exists (then no body lists the name)."
   (values (find-symbol (%p-slot-name "$" uname) pkg)))
 
@@ -43223,16 +43229,18 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   "Drop BODY from the table once one name or none is left in it and no open
    `local' will come back to it: a body of one name is an ordinary glob."
   (when (and (zerop (%p-gb-held body)) (null (cdr (%p-gb-members body))))
-    (dolist (m (%p-gb-members body)) (remhash (car m) *p-glob-bodies*))
+    (dolist (m (%p-gb-members body)) (remhash (car m) **p-glob-bodies**))
+    (setf **p-glob-aliased** (plusp (hash-table-count **p-glob-bodies**)))
     (setf (%p-gb-members body) '())))
 
 (defun %p-glob-body-leave (ss &optional hold)
   "The glob whose scalar slot symbol is SS gets a body of its own (`*A = *z',
    `undef *A', `local *A', a stash delete).  Answers the body it left, or NIL;
    HOLD keeps that body for a `local' scope's restore (%p-glob-body-rejoin)."
-  (let ((body (and ss (gethash ss *p-glob-bodies*))))
+  (let ((body (and ss (gethash ss **p-glob-bodies**))))
     (when body
-      (remhash ss *p-glob-bodies*)
+      (remhash ss **p-glob-bodies**)
+      (setf **p-glob-aliased** (plusp (hash-table-count **p-glob-bodies**)))
       (setf (%p-gb-members body) (delete ss (%p-gb-members body) :key #'car :test #'eq))
       (if hold (incf (%p-gb-held body)) (%p-glob-body-trim body))
       body)))
@@ -43240,14 +43248,15 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
 (defun %p-glob-body-join (body ss pkg uname)
   "Make *PKG::UNAME (scalar slot symbol SS) one more name of BODY."
   (push (list* ss pkg uname) (%p-gb-members body))
-  (setf (gethash ss *p-glob-bodies*) body))
+  (setf (gethash ss **p-glob-bodies**) body
+        **p-glob-aliased** t))
 
 (defun %p-glob-body-alias (dst-pkg dst-uname src-pkg src-uname)
   "`*DST = *SRC': DST leaves its body and becomes a name of SRC's."
   (let* ((dst (intern (%p-slot-name "$" dst-uname) dst-pkg))
          (src (intern (%p-slot-name "$" src-uname) src-pkg))
-         (body (gethash src *p-glob-bodies*)))
-    (unless (or (eq dst src) (and body (eq body (gethash dst *p-glob-bodies*))))
+         (body (gethash src **p-glob-bodies**)))
+    (unless (or (eq dst src) (and body (eq body (gethash dst **p-glob-bodies**))))
       (%p-glob-body-leave dst)
       (unless body
         (setf body (%make-p-glob-body))
@@ -43271,7 +43280,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   "%p-glob-share's work: *PKG::UNAME's KIND slot (:code :scalar :array :hash,
    or :io for a handle just opened) under every other name of its body."
   (let* ((ss (%p-glob-body-key pkg uname))
-         (body (and ss (gethash ss *p-glob-bodies*))))
+         (body (and ss (gethash ss **p-glob-bodies**))))
     (when body
       (loop for (key mpkg . muname) in (%p-gb-members body)
             unless (eq key ss)
@@ -43294,7 +43303,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
 (defun %p-glob-body-hand-over (ss pkg fresh)
   "The glob of scalar slot symbol SS moves to the name FRESH of PKG
    (%p-glob-hand-over): so does its place in its body."
-  (let ((body (and ss (gethash ss *p-glob-bodies*))))
+  (let ((body (and ss (gethash ss **p-glob-bodies**))))
     (when body
       (%p-glob-body-leave ss t)
       (decf (%p-gb-held body))
@@ -43601,7 +43610,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    hidden name (%p-gb-kept).  A name for each scope made the body grow by one
    per round of a loop, and every replaced slot is stored under every name."
   (let* ((un (subseq (symbol-name scalar-sym) 1))
-         (body (gethash scalar-sym *p-glob-bodies*))
+         (body (gethash scalar-sym **p-glob-bodies**))
          (kept (or (and body (%p-gb-kept body))
                    (cons (symbol-package scalar-sym)
                          (%pcl-invert-case
@@ -43930,19 +43939,69 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   "Restore a tied cell localized by %p-local-tied-enter: STORE the saved value."
   (box-set old (car token)))
 
+(defmacro %p-local-share (sym-form)
+  "The cell of the symbol SYM-FORM evaluates to was just replaced by a `local' or by its end: the other names of
+   an aliased glob get the same slot (#8230; perl localizes the slot of the
+   shared body).  With no alias alive this is one load."
+  `(when **p-glob-aliased**
+     (%p-local-share-slot ,sym-form)))
+
+(defun %p-local-share-slot (sym)
+  "%p-local-share's work: SYM is a `$' / `@' / `%' cell symbol."
+  (let ((name (symbol-name sym)))
+    (%p-glob-share-slot (ecase (char name 0) (#\$ :scalar) (#\@ :array) (#\% :hash))
+                        (symbol-package sym) (subseq name 1))))
+
+(defun %p-local-aliases-enter (syms)
+  "p-local-aliases' work: every other name of a body with one of the variables
+   SYMS gets the variable's new slot.  Answers ((CELL . OLD) ...), the slots to
+   put back."
+  (let ((saved '()))
+    (dolist (sym syms saved)
+      (let ((body (gethash sym **p-glob-bodies**)))
+        (when body
+          (loop for (cell) in (%p-gb-members body)
+                unless (eq cell sym)
+                  do (push (cons cell (and (boundp cell) (symbol-value cell))) saved)
+                     (setf (symbol-value cell) (symbol-value sym))))))))
+
+(defun %p-local-aliases-leave (saved)
+  "The end of p-local-aliases: the slots %p-local-aliases-enter displaced."
+  (loop for (cell . old) in saved
+        do (if old (setf (symbol-value cell) old) (makunbound cell))))
+
+(defmacro p-local-aliases (vars &body body)
+  "BODY inside the dynamic `let' of a `local' of the punctuation scalars VARS:
+   a glob ALIAS of one (`*EVAL_ERROR = *@', core English) is a cell and cannot
+   see the binding, so it holds the new slot while BODY runs (#8230; perl
+   localizes the slot of the shared glob).  With no alias alive this is one
+   load.  The other direction, `local $EVAL_ERROR', is p-local-cell's
+   %p-local-share.
+   Contract: ctx=insensitive coerce=none magic=none dies=no dynamic=yes phase=no host=none"
+  (let ((saved (gensym "SAVED")))
+    `(let ((,saved (and **p-glob-aliased**
+                        (%p-local-aliases-enter ',vars))))
+       (unwind-protect (progn ,@body)
+         (when ,saved (%p-local-aliases-leave ,saved))))))
+
 (defmacro %p-local-cell-scope (sym-form old new form)
   "Install NEW in the cell of the symbol SYM-FORM evaluates to, which holds OLD
-   ('%p-cell-unbound = nothing), evaluate FORM, restore on every exit.  ONE
+   ('%p-cell-unbound = nothing), evaluate FORM, restore on every exit; an
+   aliased glob's other names follow (%p-local-share).  ONE
    spelling for p-local-cell in place and for %p-local-cell-call, out of line."
   (let ((o (gensym "OLD")) (n (gensym "NEW")) (tied (gensym "TIED")))
     `(let* ((,o ,old)
             (,n ,new)
             (,tied (%p-local-tied-enter ,o ,n)))
-       (unless ,tied (%p-cell-set ,sym-form ,n))
+       (unless ,tied
+         (%p-cell-set ,sym-form ,n)
+         (%p-local-share ,sym-form))
        (unwind-protect ,form
          (cond (,tied (%p-local-tied-exit ,o ,tied))
-               ((eq ,o '%p-cell-unbound) (makunbound ,sym-form))
-               (t (%p-cell-set ,sym-form ,o)))))))
+               (t (if (eq ,o '%p-cell-unbound)
+                      (makunbound ,sym-form)
+                      (%p-cell-set ,sym-form ,o))
+                  (%p-local-share ,sym-form)))))))
 
 (defun %p-local-cell-call (sym old new body)
   "p-local-cell's scope round a CALL of BODY (a sub marked :outline-exits, for
@@ -44069,13 +44128,17 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                       nil))
             (,new (when ,c ,init))
             (,tied (when ,c (%p-local-tied-enter ,old ,new))))
-       (when (and ,c (not ,tied)) (%p-cell-set ',sym ,new))
+       (when (and ,c (not ,tied))
+         (%p-cell-set ',sym ,new)
+         (%p-local-share ',sym))
        (unwind-protect (symbol-macrolet ((,sym (sb-ext:symbol-global-value ',sym)))
                          ,@body)
          (when ,c
            (cond (,tied (%p-local-tied-exit ,old ,tied))
-                 ((eq ,old '%p-cell-unbound) (makunbound ',sym))
-                 (t (%p-cell-set ',sym ,old))))))))
+                 (t (if (eq ,old '%p-cell-unbound)
+                        (makunbound ',sym)
+                        (%p-cell-set ',sym ,old))
+                    (%p-local-share ',sym))))))))
 
 (defmacro p-local-maybe (cond-form localizer &body body)
   "Run BODY inside LOCALIZER when COND-FORM holds, and BARE otherwise — the

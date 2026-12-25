@@ -6283,7 +6283,7 @@ stash delete of the name and for the time of a whole-glob `local *A`; the
 restore puts it back with the slots the other names hold THEN.  `local *A =
 \$v` localizes that slot of the body, for every name of it.  One slot assigned
 (`*{"P::f"} = \&f`, an import) aliases nothing.  In PCL the names of a body are
-listed in `*p-glob-bodies*` and every glob-assignment store puts the replaced
+listed in `**p-glob-bodies**` and every glob-assignment store puts the replaced
 slot under each (`%p-glob-share`); the table is empty while nothing is aliased.
 The glob values that ended scopes of `local *S = *y` leave behind share ONE hidden
 name of the body (`%p-gb-kept`), so a body does not grow with the rounds of a loop.
@@ -6331,6 +6331,18 @@ shift` gives the localized EMPTY glob in perl too (`@_` aliases the GV that
 `local` emptied), and PCL agrees.
 
     sub rd { local *FH = shift; scalar <FH> }   open FH, "<", $f;  rd(*FH)   # reads FH's next line
+
+**`local` of ONE variable of an aliased glob localizes the shared slot**
+(normative, s555ac, #8230).  After `*A = *y`, `local $A` / `@A` / `%A` gives
+every name of the body the new slot and puts the old one back under every name
+at the scope's end (`p-local-cell`, `p-local-cell-if`: `%p-local-share`).  A
+punctuation scalar is a dynamic binding an alias cell cannot see, so inside its
+`let` the emitter writes `p-local-aliases`, which lends the bound slot to the
+alias names; `$_ $a $b` are left out (their `local` is hot).  With no alias
+alive each costs one load (`**p-glob-aliased**`).  A one-slot alias
+(`*S = \$t`) is not shared by `local`, as in perl.
+
+    local $@;    ->  (let (($@ (p-box-for-local …))) (p-local-aliases ($@) BODY))
 
 `foreach $pkgvar (LIST)` is an *implicit* `local` of the loop variable —
 the body and everything it calls see the current element, and the old

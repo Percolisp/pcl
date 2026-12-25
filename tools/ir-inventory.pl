@@ -306,6 +306,7 @@ my %FAMILY;
                          p-local-array-elem-init p-local-array-slice p-local-hash-slice
                          p-local-deref-scalar p-local-deref-array
                          p-local-deref-hash %pcl-local-errno-init p-local-store
+                         p-local-aliases
                          p-my-cell)],
   'pack' => [qw(p-pack p-unpack)],
   'extension' => [qw(p-load-extension)],
