@@ -1,0 +1,167 @@
+# task-sweep-s555.tsv (s555t, 2026-12-25): the open tasks IN the subset marked silent wrong and filed before s555 (151, all rare; less the ones a running batch owns), and 12 more the brief named (147 389 488 830 1011 1454 2109 2374 3323 3522 4563 6627),
+# each run with its OWN reproducer, perl 5.40.3 vs PCL on code aa698badb (MAIN-READY-167, v2-22000).  The full verdict is the task's `VERIFIED s555t` note.
+# frequency = the task's field on that day (- = none).  verdict: LIVE | NARROWED | GONE | DUPLICATE | SKIPPED.
+id	frequency	verdict	guard row or keeper	what is left, or why
+147	-	GONE	Pl/t/transpile-test-11.t row 21 (new); transpile-test-09.t `#153/#147`	the fixing merge is not isolated
+209	rare	LIVE	-	t209/a.pl line 1: perl `1 abcdeaf`, PCL `1 abcdef` [listed: ns-args-aliasing]
+286	rare	GONE	Pl/t/transpile-test-11.t row 21 (new)	the fixing merge is not isolated
+381	rare	LIVE	-	PROPOSED SUBJECT (not set): "SILENT WRONG (rare): `WORD PACKAGE` where WORD is a declared sub and PACKAGE an existing package without a sub of that name (`h F`) calls h("F"); perl calls F->h". The filed CRASH (undefined pl-F) is gone: the call answers. t/op/lexsub.t rows 18 19 are keyed on it. [listed: ns-indirect-object-scalar]
+389	-	GONE	Pl/t/prefix-incr-deref-01.t (its first program: ++$$r, --${$r}, ++$$$rr)	the fixing merge is not isolated
+396	rare	LIVE	-	Beside the filed shapes: a not yet existing element, and a plain scalar alias (`pos $s = 1; $_[0] =~ /\Ge/`), which s543c recorded as right, answer 0 too.
+404	rare	LIVE	-	t404/a.pl line 1: perl `T`, PCL `F`
+476	rare	GONE	Pl/t/transpile-test-11.t row 21 (new)	the fixing merge is not isolated (#3344 and #1594 are of its family)
+488	-	NARROWED	-	brace expansion equals perl in 10 of 11 shapes (fixed by #3160, s514e; rows `braces` and `unbalanced` of Pl/t/file-glob-shim-01.t); left: `glob("[{]")` (perl `[`, PCL nothing).
+513	rare	LIVE	-	t513/a.pl line 1: perl `B STDOUT`, PCL `A via >&=1`
+551	rare	NARROWED	-	`my $n = 5; ${$n}` reads $5 now; left: a WRITE through `${1.5}` clobbers the variable itself, and under strict refs `${$n}` does not die (perl dies); the canary row of Pl/t/prefix-incr-deref-01.t (a BOXED number) still holds.
+653	rare	LIVE	-	`$,[1]` `$|[1]` `$@[1]` are silent; `@;` and `@:` are loud.
+830	-	GONE	Pl/t/transpile-test-11.t row 23 (new); Pl/t/file-glob-shim-01.t rows `quote`	glob is perl`s bsd_glob since #3160 (s514e)
+1002	rare	LIVE	-	t1002/a.pl line 1: perl `1 SCALAR(0xN)`, PCL `1 1`
+1008	rare	LIVE	-	t1008/a.pl line 2: perl `2 5`, PCL `2 1`
+1011	-	LIVE	-	THE KEEPER of #1440, whose other spellings are: `%a[1.7]` perl 1.7,20 PCL 1,20; `%a[zzz]` (no strict) perl zzz,10 PCL 0,10; `%$r[-1]` perl -1,30 PCL 2,30. PROPOSED (not set): the silent label, frequency rare.
+1029	rare	SKIPPED	-	s555f re-keyed rows to it; measured all the same: LIVE as filed
+1440	rare	DUPLICATE	#1011	one rule, one function (p-kv-aslice`s key half), #1011 is the older; #1011 now holds the three spellings only this task had. Live there.
+1454	-	LIVE	-	LOUD: the statement drops.
+1474	rare	LIVE	-	t1474/a.pl line 1: perl `plusv=[+1.2.3]`, PCL `plusv=[+1.+2.+3]`
+1848	rare	LIVE	-	t1848/a.pl line 1: perl `1 a a b`, PCL `1 b a b`
+2109	-	NARROWED	-	the (e) and (f) shapes equal perl; left: (d), LOUD -- `Parser2: empty expression`, exit 1 where perl exits 255 (invalid Perl). PROPOSED frequency (not set): rare.
+2374	-	LIVE	-	A hang (killed at 120 s), not a silent wrong. PROPOSED frequency (not set): rare -- a USR2 sent to oneself.
+2760	rare	LIVE	-	Only the string eval text is wrong; the three file-level spellings equal perl.
+2765	rare	LIVE	-	t2765/a.pl line 1: perl `1 11 20`, PCL `1 10 11`
+2774	rare	LIVE	-	LOUD, not silent (the subject says so): a drop and a division by zero. Proposed: take the silent label off.
+2779	rare	NARROWED	-	gaps 2 (default-export override) and 3 (wantarray of a CORE::GLOBAL replacement) equal perl now; gap 1 is left: a replaced built-in still receives the built-in`s argument count (`rand(undef,5)`, `rand(1,2)`, `sleep(1,2)`, `hex("ff",16)`, and a list for `use subs`).
+3323	-	GONE	Pl/t/tap-assert-01.t `Test::More like/unlike: "/RE/" strings are regexes`	fixed by #3436: a `/RE/` string is a regex for a Test::More caller; HTTP-Tiny 100_get.t has no row on the board
+3522	-	GONE	Pl/t/tap-exit-01.t rows f2 f1m dtf ex3 bail die	the exit status is Test::Builder`s since #3651
+3635	rare	LIVE	-	t3635/a.pl line 1: perl `[*Foo::x]`, PCL `[]` [listed: ns-live-stash-hashes]
+3675	rare	LIVE	-	t3675/a.pl line 1: perl `ARRAY ARRAY T`, PCL `T T T`
+3720	rare	LIVE	-	t3720/a.pl line 1: perl `11110`, PCL `00000`
+3827	rare	LIVE	-	One dereference too many in every chain shape; the array beside it is wrong as well.
+4522	rare	LIVE	-	t4522/a.pl line 1: perl `bool=0 str=A1`, PCL `bool=1 str=B2`
+4563	-	GONE	Pl/t/tap-assert-01.t row 58 (new)	the fixing merge is not isolated
+4582	rare	SKIPPED	-	s555l carries it (its note says DONE); not probed
+4702	rare	LIVE	-	t4702/a.pl line 1: perl `L(2)`, PCL `0 7`
+4742	rare	LIVE	-	t4742/a.pl line 1: perl `3`, PCL `8`
+4803	rare	LIVE	-	t4803/a.pl line 1: perl `1 ARRAY`, PCL `1 `
+4805	rare	LIVE	-	t4805/a.pl line 1: perl `1 1 1`, PCL `1 1 1 1`
+4841	rare	LIVE	-	t4841/a.pl line 1: perl `set set set set`, PCL `set unset set set`
+4887	rare	LIVE	-	The mis-parse detector announces the line on stderr now; the value is still wrong.
+4901	rare	LIVE	-	Shape a is silent, shape b (after a bareword handle) loud.
+5121	rare	SKIPPED	-	s555f`s note; measured all the same: LIVE as filed [listed: ns-reopen-through-copy]
+5123	rare	LIVE	-	t5123/a.pl line 1: perl `fd`, PCL `undef` [listed: ns-dirhandle-snapshot]
+5232	rare	LIVE	-	Also `"$^"` alone prints `$^` where perl gives STDOUT_TOP.
+5352	rare	LIVE	-	t5352/a.pl line 1: perl `u lex`, PCL `d lex`
+5381	rare	LIVE	-	t5381/a.pl line 1: perl `in=1 t=8`, PCL `in=8 t=8` [listed: ns-local-rare-forms]
+5383	rare	LIVE	-	t5383/a.pl line 1: perl `line=[] abort`, PCL `line=[untouched] abort`
+5385	rare	GONE	Pl/t/signals-02.t row `eintr`	fixed by s554f (MAIN-READY-167, #7351)
+5386	rare	LIVE	-	t5386/a.pl line 2: perl `DIEHOOK h`, PCL `[h]`
+5400	rare	NARROWED	-	only `fileno(CALL())` (perl 1, PCL empty) and `readline(CALL())` (perl the line, PCL undef) are left; tell eof seek getc select close binmode read sysseek sysread readdir telldir closedir of a call equal perl, under a tie package too.
+5404	rare	LIVE	-	The residue of #6663 (`our $x; my $x` in one scope, then the qualified name) is this same rule.
+5406	rare	LIVE	-	t5406/a.pl line 1: perl `a 5`, PCL `a 0` [listed: ns-escaping-filehandle]
+5408	rare	LIVE	-	t5408/a.pl line 1: perl `a 5`, PCL `a 0` [listed: ns-escaping-filehandle]
+5409	rare	LIVE	-	`return pop @p;` likewise. [listed: ns-escaping-filehandle]
+5410	rare	LIVE	-	t5410/a.pl line 1: perl `a 6`, PCL `a 0` [listed: ns-escaping-filehandle]
+5411	rare	LIVE	-	t5411/a.pl line 1: perl `a 5`, PCL `a 0` [listed: ns-escaping-filehandle]
+5412	rare	LIVE	-	t5412/a.pl line 1: perl `a 5`, PCL `a 0` [listed: ns-escaping-filehandle]
+5413	rare	LIVE	-	t5413/a.pl line 1: perl `(?^un:x) (?^uin:x) (?^un:(a))`, PCL `(?^u:x) (?^ui:x) (?^u:(a))`
+5420	rare	LIVE	-	t5420/a.pl line 3: perl `4 via dup2`, PCL `5 STDOUT`
+5421	rare	LIVE	-	t5421/a.pl line 1: perl `1536`, PCL `undef`
+5422	rare	LIVE	-	t5422/a.pl line 2: perl `2 s2`, PCL `2 undef`
+5423	rare	LIVE	-	t5423/a.pl line 1: perl `died: Can't use an undefined value as filehandle reference at a.pl line 1.`, PCL `ok`
+5542	rare	LIVE	-	The `qr` half of #5762 is this task; it stays here.
+5543	rare	LIVE	-	t5543/a.pl line 1: perl `0,0,0,0`, PCL `0,1,2,3` [listed: ns-match-scope-residue]
+5580	rare	LIVE	-	t5580/a.pl line 1: perl `a 1 2 b 1 2 c 1 2`, PCL `a @::x b 1 2 c 1 2`
+5620	rare	LIVE	-	t5620/a.pl line 1: perl `2`, PCL `1`
+5640	rare	LIVE	-	t5640/a.pl line 1: perl `1 .|`, PCL `1 5.|`
+5641	rare	LIVE	-	t5641/a.pl line 1: perl `8 abc abc`, PCL `8 ab abc`
+5644	rare	LIVE	-	LOUD, not silent: the statement drops ("Unknown charname"). Proposed: take the silent label off.
+5660	rare	LIVE	-	t5660/a.pl line 1: perl `bad one at a.pl line 3.`, PCL `bad one at scratch/s555t/t5660/m`
+5663	rare	LIVE	-	t5663/a.pl line 1: perl `died`, PCL `okb`
+5700	rare	LIVE	-	t5700/a.pl line 1: perl `inner6`, PCL `inner`
+5704	rare	LIVE	-	t5704/a.pl line 1: perl `VS`, PCL `SS`
+5705	rare	GONE	Pl/t/transpile-test-11.t row 22 (new)	the fixing merge is not isolated
+5707	rare	LIVE	-	t5707/a.pl line 1: perl `7 8 3 7 8 3`, PCL `8 3 8 3`
+5720	rare	LIVE	-	t5720/a.pl line 1: perl `1213`, PCL `1234` [listed: ns-will-not-stay-shared]
+5721	rare	LIVE	-	t5721/a.pl line 2: perl `u`, PCL `9`
+5722	rare	LIVE	-	t5722/a.pl line 1: perl `101 103`, PCL `1 3`
+5723	rare	LIVE	-	Shape 1 (the sub tail) is silent; shape 2 (`my $m1, $g if 1;`) is a loud drop.
+5741	rare	GONE	Pl/t/transpile-test-11.t row 22 (new)	the fixing merge is not isolated
+5750	rare	LIVE	-	One rule with #5798, two faces (file level here, inside a sub there): not a duplicate.
+5754	rare	LIVE	-	t5754/a.pl line 1: perl `eof {$fh}: died`, PCL `eof {$fh}: ran`
+5755	rare	LIVE	-	t5755/a.pl line 1: perl `died`, PCL `ran 1`
+5756	rare	LIVE	-	`use subs` of readline / select also dies with a Lisp type error, untidy.
+5758	rare	LIVE	-	t5758/a.pl line 1: perl `T: -1`, PCL `T: 0`
+5759	rare	LIVE	-	t5759/a.pl line 1: perl `3 4 2`, PCL `5 6 2`
+5760	rare	LIVE	-	t5760/a.pl line 1: perl `0`, PCL `1`
+5762	rare	NARROWED	-	`${}`, `*{}` and `&.=` are dispatched now; left: `<>` (LOUD, dies) and `qr` (= #5542, which keeps it).
+5763	rare	LIVE	-	t5763/a.pl line 1: perl `2`, PCL `1` [listed: ns-local-rare-forms]
+5764	rare	LIVE	-	t5764/a.pl line 1: perl `L1 L2 L3`, PCL `L1 v L2` [listed: ns-local-rare-forms]
+5765	rare	LIVE	-	t5765/a.pl line 1: perl `5`, PCL `3` [listed: ns-local-rare-forms]
+5766	rare	LIVE	-	t5766/a.pl line 1: perl `defined []`, PCL `undef` [listed: ns-local-rare-forms]
+5770	rare	LIVE	-	t5770/a.pl line 1: perl `REF fetches=2 stores=1`, PCL `SCALAR fetches=3 stores=1`
+5773	rare	LIVE	-	t5773/a.pl line 2: perl `getline: 2`, PCL `getline: 1`
+5776	rare	LIVE	-	t5776/a.pl line 1: perl `-0.0 -0.0 0.0 0.0 -0.0 -0.0 0.0 0.0`, PCL `0.0 0.0 -0.0 -0.0 0.0 0.0 -0.0 -0.0`
+5777	rare	LIVE	-	Also `qr/\x{100}/`.
+5791	rare	LIVE	-	t5791/a.pl line 1: perl `abab [0+ ""]`, PCL `abab ["" 0+]`
+5793	rare	LIVE	-	t5793/a.pl line 1: perl `DIED`, PCL `ARRAY(0xN)`
+5794	rare	LIVE	-	t5794/a.pl line 1: perl `-F1(3)`, PCL `0`
+5798	rare	LIVE	-	One rule with #5750, two faces: not a duplicate.
+5800	rare	GONE	Pl/t/transpile-test-11.t row 22 (new)	the fixing merge is not isolated
+5810	rare	LIVE	-	rmdir as filed; mkdir, rename, chdir, link and seek answer "" for perl`s 0 too.
+5811	rare	GONE	Pl/t/transpile-test-11.t row 22 (new)	the fixing merge is not isolated
+5812	rare	LIVE	-	`kill @list` and `chown @list` too; `utime @list` is right.
+5813	rare	LIVE	-	t5813/a.pl line 1: perl `died`, PCL `U`
+5840	rare	LIVE	-	t5840/a.pl line 1: perl `restored`, PCL `rc=0` (stderr: `buf=[captured`)
+5841	rare	LIVE	-	t5841/a.pl line 1: perl `GLOB(0xN) main::STDERR`, PCL `main::STDOUT main::STDERR`; t5841/b.pl line 1: perl `buf=[x`, PCL `after`
+5843	rare	LIVE	-	The read side too: `<$h>` after close still reads.
+5844	rare	LIVE	-	t5844/a.pl line 1: perl `1`, PCL `1594142REF(0xN)`
+5960	rare	LIVE	-	As filed only with `-sig-classic`: the default build equals perl (8); `PCL_OPT=none` and `PCL_OPT=-sig-classic` give 1.
+6200	rare	LIVE	-	Faces A and B both.
+6241	rare	LIVE	-	t6241/a.pl line 1: perl `1 10`, PCL `1 6`
+6300	rare	LIVE	-	t6300/a.pl line 3: perl `require List::Util: hidden: Can't locate List/Util.pm (hidden)`, PCL `require List::Util: loaded`
+6307	rare	GONE	Pl/t/transpile-test-11.t row 23 (new)	the fixing merge is not isolated; its two rows, Moo accessor-weaken.t 18 and accessor-weaken-pre-5_8_3.t 18, pass in a one-file run each and left baselines/cpan-board14-fails.tsv by edit (13 / 6, the six are ns-weaken-no-free)
+6309	rare	LIVE	-	t6309/a.pl line 1: perl `no|name`, PCL `0`
+6420	rare	LIVE	-	t6420/a.pl line 2: perl `Blork::Bar Blork::Bar`, PCL `main::Bar main::Bar`
+6421	rare	LIVE	-	t6421/a.pl line 1: perl `__ANON__::foo 42`, PCL `ToDelete::foo 42`
+6500	rare	LIVE	-	t6500/a.pl line 1: perl `t(1 `, PCL `|`; t6500/b.pl line 1: perl `85`, PCL ``; t6500/c.pl line 1: perl `85`, PCL `` [listed: ns-begin-installed-parse]
+6502	rare	LIVE	-	t6502/a.pl line 1: perl `6 x`, PCL `1 x` [listed: ns-begin-installed-parse]
+6580	rare	LIVE	-	t6580/a.pl line 1: perl `1.25 2.5`, PCL `undef 2.5`
+6584	rare	LIVE	-	t6584/a.pl line 1: perl `2 2`, PCL `3 3`
+6585	rare	LIVE	-	BY READING, not by a run (the task has no reproducer): the writers are still unguarded -- cl/pcl-test.lisp 2332 and 2354, cl/pcl-xs.lisp 1077 write a code slot and no `%p-insensitive-guard` follows; both files name the function nowhere.
+6595	rare	LIVE	-	t6595/a.pl line 1: perl `rv!`, PCL `Q!` [listed: ns-bareword-run-time-sub]
+6625	rare	LIVE	-	Also `use parent -norequire, CONST`.
+6627	-	GONE	Pl/t/tap-exit-01.t row st-tbm	fixed by s553e; its keyed row, cpanx-causes.tsv Script-Nohup t/01_basic.t, now fails by #2199 (POSIX has no setsid) and is re-keyed
+6632	rare	LIVE	-	t6632/a.pl line 2: perl `ok 1 - posix in negated class`, PCL `not ok 1 - posix in negated class`
+6637	rare	LIVE	-	t6637/a.pl line 1: perl `my = ${*$h}: ARRAY`, PCL `my = ${*$h}: NOT 3`
+6639	rare	LIVE	-	t6639/a.pl line 1: perl `qw with [a]: (?^:[a],x)`, PCL `qw with [a]: (?^:x)`
+6640	rare	LIVE	-	t6640/a.pl line 2: perl `arrow elem, expr: 0`, PCL `arrow elem, expr: 10`
+6663	rare	NARROWED	-	`${main::x}` in the block sub equals perl; left: `our $x; my $x` in one scope, then the qualified read (the rule of #5404). [listed: ns-qualified-beside-lexical]
+6664	rare	LIVE	-	t6664/a.pl line 1: perl `2 SCALAR SCALAR`, PCL `1 ARRAY ` [listed: ns-list-refgen-deref]
+6665	rare	LIVE	-	The hash twin `my %h = (b => $h{a})` too. [listed: ns-my-init-reads-inner]
+6699	rare	NARROWED	-	LIVE only under the product driver `pcl` on a COLD module cache (first run `ICS= MB=`, second `ICS=9 MB=31`, perl the second); `runpcl` equals perl cold and warm. The two rows of cpand-causes.tsv stay.
+6840	rare	LIVE	-	t6840/a.pl line 1: perl `00`, PCL `11`; t6840/b.pl line 1: perl `UNIVERSAL::import 1`, PCL `UNIVERSAL::import 0`
+6843	rare	LIVE	-	t6843/a.pl line 1: perl `not ok 1 - must fail`, PCL `ok 1`; t6843/b.pl line 1: perl `Usage: utf8::is_utf8(sv) at b.pl line 1.`, PCL `invalid number of arguments: 2 at b.pl line 1.`
+6845	rare	LIVE	-	t6845/a.pl line 1: perl `B>A::h`, PCL `B>A::g(WRONG)` [listed: ns-mro]
+6847	rare	LIVE	-	It is also the first line of #6840`s table (perl >= 5.39.1 only).
+6922	rare	LIVE	-	t6922/a.pl line 1: perl `1e+20`, PCL `99999999999999999999`
+6923	rare	LIVE	-	t6923/a.pl line 1: perl `cdef`, PCL `abcdef`
+6975	rare	LIVE	-	t6975/a.pl line 1: perl `HASH ARRAY HASH`, PCL `plain plain HASH`
+6976	rare	LIVE	-	t6976/a.pl line 1: perl `orig`, PCL `tied`
+6978	rare	LIVE	-	The class written literally, `/[(?^:abc)]/`, is wrong too, although filed as right: the class parser is the cause, not the interpolation alone.
+7002	rare	LIVE	-	t7002/a.pl line 1: perl `HASH`, PCL `CODE`
+7003	rare	LIVE	-	t7003/a.pl line 1: perl `11`, PCL `00`
+7012	rare	LIVE	-	t7012/a.pl line 1: perl `two a`, PCL `one `
+7030	rare	LIVE	-	t7030/a.pl line 1: perl `1`, PCL ``
+7092	rare	LIVE	-	`*` too.
+7094	rare	LIVE	-	t7094/a.pl line 1: perl `GLOB`, PCL ``
+7095	rare	LIVE	-	t7095/a.pl line 1: perl `b acd`, PCL ` abcd`
+7097	rare	LIVE	-	t7097/a.pl line 1: perl `pq`, PCL `pNqN`
+7098	rare	LIVE	-	t7098/a.pl line 1: perl `00`, PCL `11`
+7100	rare	LIVE	-	t7100/a.pl line 1: perl `HASH`, PCL ``; t7100/b.pl line 1: perl `HASH`, PCL ``
+7102	rare	NARROWED	-	as s553i narrowed it: `$_ .= "x" for values %INC`, and `return %ENV` / `return %INC` in scalar context.
+7103	rare	LIVE	-	`->%*` too.
+7104	rare	LIVE	-	t7104/a.pl line 1: perl `2`, PCL `2 1`
+7106	rare	DUPLICATE	#3635	the same interpolated stash element; #3635 is the older. Live there. [listed: ns-live-stash-hashes]
+7109	rare	LIVE	-	BEGIN, INIT and END alike.
+7110	rare	LIVE	-	t7110/a.pl line 1: perl `\@@`, PCL `U`
+7170	rare	LIVE	-	t7170/a.pl line 2: perl `2 exists ${E}{k} HASH`, PCL `2 exists ${E}{k} undef`
+7171	rare	LIVE	-	Measured with the real `use Mojo::Base -base, -signatures` (Mojolicious 9.49): `sub h () { "h" }` called with one argument dies in perl (`Too many arguments`), PCL answers; prototype(\&h) is defined in PCL, undef in perl. A synthetic one-file Base module is right. [listed: ns-signature-feature-off]
+7172	rare	LIVE	-	t7172/a.pl line 1: perl `none`, PCL `made`

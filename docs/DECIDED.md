@@ -11,6 +11,18 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s555t (2026-12-25, Opus 5.6 agent) -- the task sweep: 151 older open silent wrongs and 12 more tasks run with their OWN reproducers on the code of MAIN-READY-167 (`aa698badb`)
+
+- **Of the 151 (all `rare`): 131 LIVE as filed, 7 narrowed, 8 GONE, 2 duplicates, 3 skipped (a running batch has them: #1029 #4582 #5121).**  Ordinary: none was on the list.  So an old rare task is nearly always still true: 5 % had been fixed unseen.  The 12 named by s555p and the brief: 7 GONE, 2 narrowed, 3 live.  Per task: `docs/task-sweep-s555.tsv`, and each task's `VERIFIED s555t` note.
+- **GONE, each with a guard row**: #286 #476 #5385 #5705 #5741 #5800 #5811 #6307, and #147 #389 #830 #3323 #3522 #4563 #6627.  New rows: `Pl/t/transpile-test-11.t` 21-23, `Pl/t/tap-assert-01.t` 58.
+- **Duplicates**: #1440 = #1011 (the key half of a kv-array slice), #7106 = #3635 (an interpolated stash element).  Not duplicates, one rule with two faces: #5750 and #5798.
+- **Baselines by edit**: Moo accessor-weaken.t 18 and accessor-weaken-pre-5_8_3.t 18 leave the board (#6307); Script-Nohup t/01_basic.t is #2199 now (#6627 was its first cause).
+- **#7171 needs the REAL Mojo::Base**: a synthetic module of the same shape agrees with perl, because PCL can read it.  **#6699 needs the `pcl` driver and a cold cache**: `runpcl` is right.  A re-probe that changes the driver or the module says GONE wrongly.
+- Proposed, for the reviewing session: re-label as LISTED #209 #381 #3635 #5123 #5381 #5406 #5408 #5409 #5410 #5411 #5412 #5543 #5720 #5763 #5764 #5765 #5766 #6500 #6502 #6595 #6663 #6664 #6665 #6845 #7171 (each names its `ns-` id).
+- Proposed: #2774, #5644 and #1454 are LOUD, not silent.
+- Proposed: a new subject for #381 (in its note); its filed crash is a silent wrong now.
+- Proposed: frequency `rare` for #2374 (a hang on a USR2 to oneself), #2109 (invalid Perl only) and #1011 (with the silent label).
+
 ## s555p (2026-12-25, Opus agent) -- three design tasks for the flagged clusters: `operand-grammar` #7670, `tap-layer` #7671, `builtin-answers` #7672; docs and tasks only, no generation; NOTHING APPROVED
 - **Where a keyword's operand ends is settled (s543ag: `%KEYWORD_TOKE`, `word_class`, `_operand_extent`) and Option B has no phase left; the open part of `operand-grammar` is the postfix chain, the cast run, the block in term position and the indirect object** -> #7670, `docs/mechanism-clusters-s553.md` "The reading of s555".
 - **"The builtin class table" of the structural order WAS built (s543ag); it holds the parse class, not the answers.**  The return conventions are #5804 plus two columns of the `builtins` closed-set table -> #7672.

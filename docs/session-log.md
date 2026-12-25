@@ -2,6 +2,13 @@
 
 Append new entries at the top. One section per session.
 
+## Session s555t (Opus 5.6 agent, 2026-12-25) -- the task sweep: 163 open tasks run with their own reproducers on MAIN-READY-167; no compiler, runtime or shim change
+
+- **Done**: for each task its filed shapes under perl 5.40.3 and PCL (stdout, stderr, exit status); a dated `VERIFIED s555t` note in each task; `docs/task-sweep-s555.tsv`.  The GONE candidates of the 151 also ran under `PCL_OPT=none` and the `pcl` driver.
+- **Result**: 134 live as filed, 9 narrowed, 15 gone, 2 duplicates, 3 skipped.  The ids and the proposals: DECIDED, s555t.
+- **Rows**: four guard rows (transpile-test-11.t 21-23, tap-assert-01.t 58); two Moo rows left the board baseline and one CPAN-X cause was re-keyed, all by edit after one-file runs.
+- **Not done**: #6585 has no reproducer and was judged by reading; most fixing merges are not named (no bisect was run); the guard rows were not run on an older tree, so that they fail there is not shown.
+
 ## Session s555p (Opus 5.6 agent, 2026-12-25) -- a study: three design tasks for the clusters the calendar flagged (#7670 #7671 #7672); no code, no tool, no measurement
 
 - **Read**: PExpr's `parse`, the walker and `handle_subcalls`, the TAP layer, the file builtins, beside perl's toke.c, perly.y and pp_sys.c; every open task of the three clusters (83), each sorted under a cause or said to have none.

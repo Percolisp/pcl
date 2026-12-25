@@ -52,7 +52,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 57;
+plan tests => 58;
 
 sub run_cl {
     my ($code) = @_;
@@ -938,3 +938,12 @@ pass(reverse("ab", "cd"));
 g(1, 1, one(), Dumper([3]));
 }), "1..3\nok 1 - \$VAR1 = [5,4];\nok 2 - only\nok 3 - dcba\n# g: 1,1,only,\$VAR1 = [3];\n",
    'is_deeply flattens its list arguments; pass takes its name in scalar context (#5882)');
+# 47. is_deeply reads a TIED scalar through its FETCH (#4563; found fixed by
+# the s555t task sweep): the operand itself, a tied reference, and inside a
+# structure.  Expected = perl 5.40.3.
+is(run_cl(q{use Test::More;
+{ package Bar; sub FETCH { ${$_[0]} } sub STORE { ${$_[0]} = $_[1] } sub TIESCALAR { my $v; bless \$v, "Bar" } }
+my $bar; tie $bar, "Bar"; $bar = "#"; is_deeply($bar, "#", "scalar");
+my $o; tie $o, "Bar"; $o = [1, {a => 2}]; is_deeply($o, [1, {a => 2}], "ref");
+is_deeply([$bar], ["#"], "inside"); done_testing;
+}), "ok 1 - scalar\nok 2 - ref\nok 3 - inside\n1..3\n", 'is_deeply on tied operands compares the FETCHed value (#4563)');

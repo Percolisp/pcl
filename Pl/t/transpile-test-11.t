@@ -30,7 +30,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 20;
+plan tests => 23;
 
 my $DIR = tempdir(CLEANUP => 1);
 
@@ -497,3 +497,53 @@ PL
              $rows, $t88, $t44))
     or diag("pcl: " . substr($out, 0, 600));
 }
+
+# ---- s555t (the task sweep, 2026-12-25): the own reproducers of tasks that
+#      agree with perl now and had no row (#286 #476 #147 #5705 #5741 #5800
+#      #5811 #830 #6307) ------------------------------------------------------
+both_agree(<<'PL', '#286 f {$k, $v} / f {%h} pass one hash; #476 -NAME of a BEGIN-installed sub calls it; #147 [] // 0 in a $ slot keeps the reference');
+sub f { print scalar(@_), ":", join(",", map { ref($_) || $_ } @_), "\n" }
+my ($k, $v) = ("a", 1); my %h = (b => 2);
+f {$k, $v}; f {%h}; f {a => 5}; f {};
+my @o; for my $r ({5, 6}, {7, 8}) { push @o, ref($r) } print "@o\n";
+BEGIN { no strict 'refs'; *{"main::baz"} = sub { 6 } }
+sub foo {8} sub foo5 {5}
+print "neg ", -baz, " ", -foo, " ", "a" x 2 . -foo5, " ", length("zz")-foo, " ", -nosuch, "\n";
+sub proto3 ($$@) { print ref($_[0]) || $_[0], " ", scalar(@_), "\n" }
+sub plain3 { print ref($_[0]) || $_[0], " ", scalar(@_), "\n" }
+my $n;
+proto3([] // 0, "x", "y"); proto3({} // 0, "x", "y"); plain3([] // 0, "x", "y");
+proto3($n // "dflt", "x"); proto3(1 + 2, "x"); proto3 [] // 0, "x";
+proto3([] || 0, "x"); proto3(sub {1} // 0, 2);
+PL
+both_agree(<<'PL', '#5705 a map body whose value is a parenthesised list of calls counts 4; #5741 foreach over ($a || $b) aliases the chosen variable; #5800 local $a[0] of a reference restores it; #5811 chomp / chop of a hash');
+sub two { (1, 2) }
+my $n = map { 0 ? 1 : (two(), two()) } 1; print "$n\n";
+$n = map { (two(), two()) } 1; print "$n\n";
+$n = () = map { 0 ? 1 : (two(), two()) } 1; print "$n\n";
+my ($c, $d) = (0, 2);
+for ($c || $d) { $_ = 9 } print "$c $d\n";
+($c, $d) = (undef, 2); for ($c // $d) { $_ = 9 } print "$d\n";
+($c, $d) = (1, 2); for ($c && $d) { $_ = 9 } print "$c $d\n";
+($c, $d) = (1, 2); for ($c || $d) { $_ = 9 } print "$c $d\n";
+our (@ga, $x); $x = 1;
+sub t1 { local @ga = (\$x); { local $ga[0] = "tmp"; } ref $ga[0] }
+sub t4 { local @ga = ([1]); my $k = $ga[0]; { local $ga[0] = "tmp"; } ref $ga[0] }
+sub t3 { @ga = (\$x); my $k = $ga[0]; { local $ga[0] = "tmp"; } ref $ga[0] }
+print join("|", t1(), t4(), t3()), "\n";
+my %h = (k => "v\n", j => "w\n"); my $r = chomp(%h); print "$r [$h{k}][$h{j}]\n";
+my %g = (k => "v\n", j => "w\n"); $r = chomp %g; print "$r [$g{k}][$g{j}]\n";
+my %e = (a => "xy"); chop %e; print "$e{a}\n";
+PL
+both_agree(<<'PL', '#830 glob: a backslash quotes the next metacharacter, an all-quoted pattern is a literal; #6307 weaken($h{k} = REF-TO-CONSTANT) marks the element');
+mkdir "t11gd" or die; chdir "t11gd" or die;
+for my $n ('gx*wild.dat', 'gx?q.dat', 'gx[a]b.dat', 'gx\back.dat') { open my $f, ">", $n or die; close $f }
+print join("|", glob($_)), "\n"
+  for "gx\\?q.dat", "gx\\*wild.dat", "gx\\[a\\]b.dat", "gx\\\\*", "no\\?such.dat";
+unlink glob("gx*"); chdir ".."; rmdir "t11gd";
+use Scalar::Util qw(weaken isweak);
+sub mk_ref { \ 'yay' }
+my $s = {}; my $r = {};
+weaken($s->{a} = $r); weaken($s->{b} = mk_ref()); my $v = mk_ref(); weaken($s->{c} = $v);
+print join(",", map { isweak($s->{$_}) ? 1 : 0 } qw(a b c)), "\n";
+PL
