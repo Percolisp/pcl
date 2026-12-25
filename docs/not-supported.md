@@ -133,7 +133,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [NUL bytes (and other control characters) in identifiers](#nul-bytes-and-other-control-characters-in-identifiers)
 * [Unicode case folding and case mapping — DEFERRED, owner #1036](#unicode-case-folding-and-case-mapping--deferred-ruled-s465-owner-1036) — the ~370,000-row class ruled out of scope for v0.2 (regex PROPERTIES left it in s496a)
 * [Unicode properties PCL does not generate](#unicode-properties-pcl-does-not-generate-s496a-task-2060) — `\p{ea=W}` `\p{lb=AL}` `\p{nv=1}` … die with perl's own "Can't find" text
-* [Encode: encodings with no codec, and the out-of-scope sub-modules](#encode-encodings-with-no-codec-and-the-out-of-scope-sub-modules-task-2946) — big5, euc-kr, iso-2022-* … die `Unknown encoding`; Encode::Guess, MIME-Header, Encode::Encoder are absent
+* [Encode: encodings with no codec, and the out-of-scope sub-modules](#encode-encodings-with-no-codec-and-the-out-of-scope-sub-modules-task-2946) — big5, euc-kr, iso-2022-* … die `Unknown encoding`; Encode::Guess is absent
 
 <a id="ns-index-regexes"></a>
 ### Regexes
@@ -221,7 +221,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [A generated form too large to compile: a top-level form above 64k characters that cannot be split, a sub body above 600k](#a-generated-form-too-large-to-compile-a-top-level-form-above-64k-characters-that-cannot-be-split-a-sub-body-above-600k)
 * [Pathological expression nesting depth (≥ ~10k) — DEFERRED](#pathological-expression-nesting-depth--10k--deferred--revisit-after-release-1)
 * [Lexical compile-time hints (`$^H` / `%^H` scoping)](#lexical-compile-time-hints-h--h-scoping)
-* [`autodie` — file scope, no location, the built-ins it does not wrap](#autodie--file-scope-no-location-the-built-ins-it-does-not-wrap)
+* [`autodie` — file scope, the built-ins it does not wrap](#ns-autodie)
 * [`use strict 'refs'` — what is still not enforced (the write path, module imports, code refs)](#use-strict-refs--what-is-still-not-enforced-the-write-path-module-imports-code-refs)
 * [A sub or prototype that only BEGIN-time code installs does not change the FILE's parse (the detector reports it)](#a-sub-or-prototype-that-only-begin-time-code-installs-does-not-change-the-files-parse-the-detector-reports-it)
 * [Source filters (`Filter::Util::Call`, `Filter::Simple`, …)](#source-filters-filterutilcall-filtersimple-use-switch-)
@@ -752,7 +752,9 @@ location from the location registers, which every build writes since s543a
 - a module found through a relative or symlinked `@INC` entry (`-Ilib`,
   `use lib 'lib'`, `push @INC, 'lnk'`) is named by its absolute real path
   where perl keeps the spelling (`lib/M.pm`, `lnk/M.pm`) -- every build,
-  `$INC{...}` and `__FILE__` alike (probed s543a; #5104).
+  `$INC{...}` and `__FILE__` alike (probed s543a; #5104);
+- a failed method lookup (`Can't locate object method ...`) names `-` line 1 (#2109,
+  audit s555n).
 
 **Affected tests:** rows that compare the exact file of a die in the cases
 above.
@@ -1080,6 +1082,10 @@ could not read its delimiters
 trappable by `eval { }` like any perl death, and costing nothing in code that
 never runs.
 
+**What reaches it now (audit s555n):** `ok /q*/, "four";` runs as in perl.  The one
+known way to the form is a paired Unicode delimiter
+([ns-extra-paired-delimiters](#ns-extra-paired-delimiters)).
+
 **Why it is written down at all:** the arm used to `return $str` — the token's
 RAW PERL TEXT, emitted straight into the CL file.  Whether that was loud
 depended entirely on the bytes: `q*/, "four";` happened to contain a comma and
@@ -1156,7 +1162,7 @@ Example: ``print length(uc("\x{FB01}")), "\n";`` -- first differing line: perl `
 including the enumerated ones: East_Asian_Width `\p{ea=W}`, Line_Break
 `\p{lb=AL}`, Numeric_Value `\p{nv=1}`, Bidi_Class `\p{bc=L}`,
 Canonical_Combining_Class `\p{ccc=0}`, Decomposition_Type `\p{dt=…}`,
-Grapheme/Word/Sentence_Break `\p{gcb=…}` `\p{wb=…}` `\p{sb=…}`,
+Word/Sentence_Break `\p{wb=…}` `\p{sb=…}`,
 Hangul_Syllable_Type, Joining_Type / Joining_Group, Indic_Syllabic_Category /
 Indic_Positional_Category, Numeric_Type, Vertical_Orientation,
 Bidi_Paired_Bracket_Type, the NF*_QC quick-checks, Identifier_Status /
@@ -1201,9 +1207,11 @@ double-byte repertoire decodes, fails and round-trips as perl's does.  The
 missing tables, sized, are task #4885; a codec SBCL adds later is reached by
 adding its name to the shim's `%INFO`.
 
-Not shipped: **Encode::Guess**, the **MIME-Header / MIME-B / MIME-Q**
-encodings (Encode::MIME::Header), **Encode::Encoder**.  `use` of one fails at
-load or answers `Unknown encoding`.  (Perl's own pure-Perl `Encode::Alias` and
+Of the sub-modules (corrected, audit s555n): **Encode::MIME::Header** (the
+MIME-Header / MIME-B / MIME-Q encodings) works once it is loaded with `use`; without
+that the names answer `Unknown encoding`.  **Encode::Encoder** loads, and its
+`->utf8` gives wrong octets for characters 128-255 (#7577).  **Encode::Guess**
+does not load.  (Perl's own pure-Perl `Encode::Alias` and
 `encoding.pm` do load, and `Encode` consults `Encode::Alias` when a program
 has loaded it.)  The answers `Encode` itself gives differently
 from perl are listed in [`shipped-modules.md`](shipped-modules.md) (`Encode`
@@ -1341,9 +1349,9 @@ ways vs perl 5.40.3, task #381).
   so ONE drop takes 35 assertions with it** — the file's whole 124-of-163
   stop.  Task #1433.  Its twin mis-read is **#381**: `WORD BAREWORD`
   where WORD is a declared sub and BAREWORD is not (`print h F;` with
-  `sub F::h` and `our sub h`) — perl resolves `F->h`, PCL emits
-  `(pl-h (pl-F))` and dies *undefined function pl-F* (loud, but a
-  mis-compile, not a refusal; `t/op/lexsub.t`'s ~139 unmeasured rows sit
+  `sub F::h` and `our sub h`) — perl resolves `F->h`, PCL calls
+  `h("F")` -- silently, when `h` is defined in the calling package (audit
+  s555n; a mis-compile, not a refusal; `t/op/lexsub.t`'s ~139 unmeasured rows sit
   behind it).
 
 **Why "maybe later" and not "refused" (USER, 2026-08-22, s425):** refusing
@@ -1720,7 +1728,8 @@ line-based SOURCE pass blanked the lines first, because upstream PPI swallows
 the picture lines *and the following statement* into one bogus statement; it
 also blanked format-shaped text inside here-docs and strings.)  `write()` is a
 no-op runtime stub returning `1` (Perl's success value) rather than an
-undefined-function crash.  The format-control specials exist as writable globals
+undefined-function crash: the loss of the report is SILENT, exit status 0 and nothing on
+STDERR (rule 12 asks for one announcement: #5962).  The format-control specials exist as writable globals
 with Perl-like defaults (`$~`→`"STDOUT"`, `$^`→`"STDOUT_TOP"`, `$=`→60, `$-`/`$%`
 →0) so reading/setting them never crashes — but since `write()` does nothing,
 values that Perl updates *as a side effect of writing* (e.g. `$-` lines-left)
@@ -2415,6 +2424,10 @@ Example: ``use feature 'defer'; no warnings; print "a\n"; eval { { defer { print
 <a id="ns-hex-float"></a>
 ## Hex floating-point literals (`0x1.8p+1`)
 
+**NOT a limitation any more (audit s555n).**  Hex floating-point literals work;
+what differs is the rounding of a mantissa that does not fit a double (the rows
+of `t/op/hexfp.t` keyed here).  The text below is history.
+
 **Perl behaviour:** Perl 5.22+ accepts C99-style hex float literals:
 `0x1.8p+1` means `1.5 * 2^1 = 3.0`.
 
@@ -2444,7 +2457,7 @@ skipped by the stub.
 **Rationale:** XS bridge support is a designed future phase (see
 `docs/xs-shim-design.md` — source-recompile against `libperlshim` shim
 headers; `docs/history/XS_BRIDGE_DESIGN.md` is the superseded sketch).  Until the bridge
-ships, POSIX and other XS modules must be stubbed in `lib/` by hand.
+ships, an XS module works only where `lib/` has a shim for it (POSIX has one).
 
 Note (session 223c): individual XS *functions* can be bridged directly via
 `sb-alien` when there is a stable libc entry point.  `crypt()` is now
@@ -2716,7 +2729,9 @@ process BY the signal (the normative contract is `docs/ir-spec.md` §8, "The
   `PCL: %SIG: $SIG{USR2} is not implemented — the SBCL runtime uses this
   signal itself; the handler is NOT installed`.  A program that owns its
   signal protocol should use USR1 or HUP.  (Design limit: a Lisp handler on
-  SBCL's stop signal would deadlock the collector.)
+  SBCL's stop signal would deadlock the collector.)  USR2 is used by SBCL itself:
+  `kill 'USR2'` on the own process HANGS it, with a handler or without (#2374,
+  audit s555n).
 - **`$SIG{CHLD} = 'IGNORE'` reaps the program's `fork` children only** (since
   s550a, #6310).  SBCL's own SIGCHLD handler must stay in force (run-program's
   bookkeeping), so PCL cannot hand the kernel SIG_IGN; it chains a reaper to
@@ -2850,8 +2865,8 @@ sometimes used to clear `%+` named-capture variables.
 patterns) are also not implemented — they are parsed identically to
 `/pattern/`.
 
-**Rationale:** `?pattern?` was deprecated in Perl 5.22 and removed in
-Perl 5.38.  `reset()` for variables is an obscure feature not used in
+**Rationale:** only the form without `m` (`?pattern?`) is gone from perl (since
+5.22); `m?pattern?` is still in it, and is rare.  `reset()` for variables is an obscure feature not used in
 modern CPAN code.
 
 **Affected tests:** `perl-tests/reset.t` (most tests pass via other means;
@@ -2903,6 +2918,10 @@ Example: ``sub f { no strict; __SUB__ } my $r = eval { f() }; print ref $r || $r
 <a id="ns-scalar-copy-identity"></a>
 ## Scalar copy does not preserve reference/SV identity
 
+**NOT a limitation any more (audit s555n).**  `bless` through one copy of a
+scalar reference is seen through the other, and `\(state $x)` is the same
+reference on every call.  The text below is history.
+
 **Perl behaviour:** A Perl scalar variable holds an SV with a stable identity.
 Copying a *reference* into another scalar (`my $b1 = $b`) makes both point at the
 same referent, so `bless $b, 'Pie'` is visible through `$b1`, and `\state $x`
@@ -2944,6 +2963,9 @@ AND `goto EXPR` where EXPR evaluates to a **code ref** (`goto \&NAME`,
 `goto $coderef`) are both real tail calls and both supported — `goto \&NAME`
 was also silently doing nothing before s328, which is what hid Capture::Tiny's
 entire public API (task #199).
+
+The spelling `goto ("A", "B")[$i]` is read as a call and dies `Undefined subroutine
+&main::goto` (#7575, audit s555n).
 
 **Scope note (s295):** this entry covers only the *computed-name* form.  `goto
 LABEL` with a **literal** label is fully supported — backward gotos as lexical
@@ -3061,6 +3083,9 @@ supported, both as direct assignment targets and as live references:
   `cl/pcl-runtime.lisp`).  `ref`/`reftype`/stringification report `LVALUE`.
 
 Only user-defined `: lvalue` subs remain unsupported.
+
+The METHOD spelling (`$o->n = 5`, `$o->n += 1`) does not die as described below: the
+value is lost without a word (#6979, audit s555n).
 
 **What happens to the assignment (ruled s401, `docs/fable-answers-s400.md`
 §6.3; re-ruled `docs/fable-answers-s433.md` §A.1 and FLIPPED s435).**  perl
@@ -3611,8 +3636,10 @@ $SIG{__WARN__} = sub { $s = '-' };
 is join($s, undef, undef, undef), "-";
 ```
 
-**PCL behaviour:** CL evaluates all arguments before calling the function.  `p-join` receives
-a snapshot of `$s` taken before any warn handlers fire, so it always uses the original `':'`.
+**PCL behaviour (narrowed, audit s555n):** `join` reads its separator as perl does, since the
+warning is raised inside it: the example above is perl's.  Left: an argument list or a
+concatenation in which a `__WARN__` handler, run for one operand, writes a LATER one --
+`sprintf("%s%s%s", $u, $g, $g)` and `"" . $u . $g` use the old `$g`.
 
 **Rationale:** CL function calls are strict (not lazy).  Replicating Perl's left-to-right
 side-effect semantics would require thunk-wrapping every argument and forcing them one at a
@@ -3786,7 +3813,10 @@ Example: ``use warnings; local $SIG{__WARN__} = sub { print "W: $_[0]" }; sub c1
 <a id="ns-triple-deref"></a> <!-- RETIRED -->
 ## Triple (and higher) dereference without braces: `$$$ref`  — RESOLVED s390 (#305)
 
-> **NO LONGER A LIMITATION.**  `$$$ref`, `$$$$ref`, the arrow forms
+> **NO LONGER A LIMITATION in code.**  Inside a string, a here-doc or a pattern
+> `"$$$r"` still reads `$$` as the PID (#7570; write `"${$$r}"`), and `++`, `--`,
+> `chomp`, `chop`, a foreach alias and an `@_` alias of `$$$r` change a copy (#7571).
+> `$$$ref`, `$$$$ref`, the arrow forms
 > (`$$$rrr->{k}`), the no-arrow element forms (`$$$rr{k}`) and the
 > mixed-sigil runs (`@$$arr[0,1]`, `%$$hrr{"a"}`) all work and are probed
 > byte-identical to perl.  The PPI mis-lex is repaired by ONE token pre-pass,
@@ -3829,6 +3859,10 @@ is covered by `Pl/t/transpile-test-02.t`).
 
 <a id="ns-string-eval-context"></a>
 ## Context propagation into string eval
+
+**NOT a limitation any more (audit s555n).**  A string eval has its caller's
+context in void, scalar and list.  Rows keyed here are owned by
+[ns-warnings](#ns-warnings) and #1460.  The text below is history.
 
 > **Update (s510c, #2800): the VOID-context gap below is FIXED** -- `eval STRING` is
 > bound by its own static context exactly as `eval BLOCK` is, so `eval $code;` reports
@@ -3892,6 +3926,10 @@ meaningful value inside `eval "string"`.
 <a id="ns-env-tz"></a>
 ## Runtime `$ENV{TZ}` changes not reflected in `localtime`
 
+**NOT a limitation any more (audit s555n).**  `localtime` and `mktime` follow
+`$ENV{TZ}` at run time.  What differs is the zone NAME: strftime `%Z` gives
+`UTC+09` where perl gives `JST` (#5042).  The text below is history.
+
 **Perl behaviour:** Changing `$ENV{TZ}` at runtime causes subsequent `localtime` calls to use
 the new timezone, because Perl calls `tzset()` (or equivalent) after each `$ENV{TZ}` assignment.
 
@@ -3915,9 +3953,10 @@ how many hash buckets are used vs. available.  `Hash::Util::num_buckets`, `bucke
 `torture_hash` / `validate_hash` routines to verify hash bucket behaviour across insertions and
 deletions.
 
-**PCL behaviour:** Not implemented.  CL hash tables have completely opaque internals — there is
-no API for querying bucket count or fill ratio.  The `Hash::Util` module is not available in PCL's
-`lib/` tree.
+**PCL behaviour (corrected, audit s555n):** the functions exist (`lib/Hash/Util.pm`) and answer
+placeholders, announced once on STDERR; `bucket_stats` answers the empty list.  CL hash tables
+have completely opaque internals — there is no API for querying bucket count or fill ratio.
+See also [ns-hash-util](#ns-hash-util).
 
 **Rationale:** No CPAN module in scope depends on `Hash::Util` bucket statistics; they exist only
 for Perl's own internal test suite.  Replicating them would require either maintaining a parallel
@@ -3935,8 +3974,8 @@ tests, also documented as not-supported.
 of nested `BEGIN` blocks allowed inside `eval "string"`.  Setting it to 0 prevents any `BEGIN`
 blocks from running inside string eval; higher values limit nesting depth.
 
-**PCL behaviour:** Not implemented.  PCL does not recognize `${^MAX_NESTED_EVAL_BEGIN_BLOCKS}`
-as a special variable and will report a transpile error if it appears in source.
+**PCL behaviour (corrected, audit s555n):** Not implemented.  The variable can be set and has no
+effect: nested `BEGIN` blocks are not limited, and nothing says so (#7573).
 
 **Rationale:** This is a very new, rarely-used safety valve for deeply nested `eval` in
 adversarial code.  No CPAN module in scope uses it.
@@ -4198,6 +4237,9 @@ Example: ``BEGIN { open my $f, '>', 'libx.pl'; print $f 'print __PACKAGE__, "\n"
 
 <a id="ns-sort-ab-package-switch"></a>
 ## `sort` comparator `$a`/`$b` re-homing after an inline `package` switch
+
+**NOT a divergence any more (audit s555n).**  A `package` statement at the start
+of a sort block re-homes `$a` and `$b` as in perl.  The text below is history.
 
 **Perl behaviour:** `$a` and `$b` in a sort comparator are the globals of the
 package the comparator block was *compiled* in.  A `package` statement at the
@@ -4727,7 +4769,8 @@ level, so live memory ≈ n²/2 array slots (measured 2026-07-23: 335 MB /
 785 MB / 2.1 GB / 6.75 GB at depths 2.5k / 5k / 10k / 20k, ~36 s at 20k) —
 and SBCL then exhausts its control stack compiling the 20k-deep nested form.
 PPI is linear and innocent (~10 KB/level); the generated CL is lean
-(~12 B/level) and at depth 2,500 loads and runs correctly.
+(~12 B/level) and, measured s555n on a shared box, 300 levels take 4.5 s,
+500 levels 11.4 s, and 1,000 were not done in 110 s (#7572).
 
 **Why deferred (user decision, s309):** no real code nests 20k deep — perl's
 own compiler goes quadratic on this input (its comment says so), which is why
@@ -4756,7 +4799,7 @@ phase, nothing running beside it) and the sweep is contained in a
    real bugs.
 
 <a id="ns-autodie"></a>
-## `autodie` — file scope, no location, the built-ins it does not wrap
+## `autodie` — file scope, the built-ins it does not wrap
 
 **Perl behavior:** `use autodie` (Fatal.pm) replaces the named built-ins in
 the calling package with wrappers that die with an `autodie::exception` on
@@ -4776,9 +4819,6 @@ caveats, each deliberate:
   statement, whatever block either sits in (`%^H` is file-global here, see
   the next section).  `eval { use autodie; … }` therefore also covers every
   call BELOW that eval in the file.
-* **No " at FILE line N" in the message.**  The wrapper would read it from
-  `caller`, which names the compiled file under PCL (task #233, deferred);
-  the message is perl's text without the location.
 * **`$@` is an `autodie::exception` with the data accessors and `matches`**
   (function, args, file, line, package, errno, return, `matches('open')` /
   `matches(':io')`), not the rest of that class's interface.
@@ -4794,7 +4834,8 @@ caveats, each deliberate:
 * **One-argument `open`** under autodie fails (ENOENT) instead of opening the
   file named by the handle's package scalar.
 
-**Affected tests:** autodie's own `t/open.t` rows 7 and 11 (the location);
+**Affected tests:** autodie's own `t/open.t` rows 7 and 11 (keyed on the
+location, which the message carries now: not re-run by the audit s555n);
 `t/truncate.t` 5/6/9/10 are #2924 (truncate through a glob), not the shim.
 
 <a id="ns-bigint"></a>
@@ -5006,6 +5047,9 @@ Example: ``BEGIN { $ENV{PACKAGE_STASH_IMPLEMENTATION} = 'PP' } use Package::Stas
 <a id="ns-ternary-array-lvalue"></a>
 ## A ternary of two ARRAYS as a list-assignment target is assigned as a scalar (s552c, listed)
 
+**NOT a limitation any more (audit s555n).**  `($c ? @a : @b) = LIST` assigns the
+list to the chosen array, as in perl.  The text below is history.
+
 **Perl behaviour:** `($c ? @a : @b) = (10, 20)` assigns the list to the
 array the condition chooses (the ternary is an lvalue, and with array arms
 the assignment is a LIST assignment).
@@ -5056,8 +5100,10 @@ statement`).
 ## String eval ending in an unconvertible declaration
 
 **What:** an `eval` string whose last statement is a declaration whose VALUE
-the lowering cannot produce. Every measured instance is input perl itself
-rejects — `my $$x`, `my $$$x`, `my @$x`, `my($a,$b),$x,my($c,$d)`.
+the lowering cannot produce. Most measured instances are input perl itself
+rejects — `my $$x`, `my $$$x`, `my @$x`; but `my ($p, $q), $x` as the LAST statement
+is valid perl and is refused too (#7574, audit s555n; put `1;` after it), and so is
+`my($a,$b),$x,my($c,$d)` without `use strict`.
 
 **Error:** `PCL: unsupported in string eval: trailing declaration has no value`
 
@@ -5398,6 +5444,10 @@ unconditional is the wrong answer for a default-off one: emitting `print() on
 unopened filehandle` unconditionally broke `fileio-02.t` and
 `transpile-test-09.t` (measured s337c).  So the standing rule is that a
 default-off diagnostic stays ABSENT rather than being emitted always.
+
+**Five default-off warnings are printed always** (audit s555n), and call
+`$SIG{__WARN__}`: `join` over undef (#2940), `sprintf`'s redundant argument (#5211), its
+missing argument and invalid conversion, and `substr outside of string` (#7579).
 
 What DOES work, and is not part of this gap: `warn` itself, `$SIG{__WARN__}`
 (so `capture_warnings` and the `warning_is`/`warning_like`/`warnings_like`
@@ -6195,8 +6245,8 @@ MD5 and ~2 s for SHA-256 under PCL, against ~0.002 s for perl's XS (the ratio is
 in `docs/shipped-modules.md`).  Fine for checksums of keys, tokens and small
 files; slow for hashing large downloads.
 
-**A wide character** dies `Wide character in subroutine entry` as in perl, but
-without perl's " at FILE line N." suffix (PCL's `Carp` does not append it).
+**A wide character** dies `Wide character in subroutine entry` as in perl,
+with perl's location (audit s555n).
 
 <a id="ns-storable"></a>
 ## Storable: what is not byte-identical, and what dies
@@ -6477,7 +6527,7 @@ emptied it: since s543y NO cell of the table silently never matches.
 | `(?#…) (?:…) (?imsx-imsx:…) (?^…:…)` | perl's | passed / translated (#2443) |
 | `(?a) (?aa)` | perl's | translated (#2092) |
 | `(?u) (?d) (?l)` | ignored | ns-regex-charset-modifiers |
-| `(?p)` | refused (cl-ppcre's syntax error) | #2635 |
+| `(?p)` | perl's | passed |
 | `(?n)` | refused | ns-regex-n-modifier |
 | `(?= …) (?! …) (?<= …) (?<! …) (?> …)`, possessive `a++` | perl's | passed / translated (#2380) |
 | `(*pla:` `(*plb:` `(*nla:` `(*nlb:` `(*positive_lookahead:` … `(*atomic:` | perl's | translated (s543u: they died) |
@@ -6574,6 +6624,9 @@ never a silent value.  Probed s495f (task #2093): each of them lives in perl
 and dies here; `lstat` on a handle and `readpipe` from the same static list
 work.  `dump` is deliberately NOT made a runtime name: `use Data::Dump
 qw(dump); dump($x)` must keep reaching the imported sub.
+
+With a bareword `STDIN` / `STDOUT` argument the text is `The variable STDIN is unbound.`
+(#7576, audit s555n).
 
 **Rationale:** each one exposes a host C interface that has no portable
 answer (struct layouts, syscall numbers, IPC keys) or none at all in a
@@ -6839,7 +6892,8 @@ delimiter, finds no second one, and the program stops: either the file is
 refused (`PCL: cannot parse F: PPI failed to tokenize it`) or the literal dies
 when it is evaluated, with the message of
 [the unreadable-delimiters entry](#a-quote-like-literal-whose-delimiters-the-compiler-cannot-read).
-Probed with one and with two literals in a file: loud both times.
+Usually loud; but `qw` with a paired delimiter, or a literal inside an eval
+block, silently loses the rest of the file (#7580, audit s555n).
 
 **Rationale:** ruled OUT by the USER (2026-12-01).  The feature is
 experimental and in no bundle; no program of the test suites' own code, the

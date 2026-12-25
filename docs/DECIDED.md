@@ -19,7 +19,7 @@ not-supported.md → only then probe.*
 
 ## s555n (2026-12-25, Opus agent) -- the audit of the published list `not-supported.md`: 139 of 186 entries TRUE; docs, tasks and one tool only, no generation
 
-- **not-supported.md audited entry by entry, perl beside PCL**: TRUE 139, GONE 11, NARROWER 7, WIDER 13, not a program 16 -> `docs/not-supported-audit-s555.md` (the table; the proposed edits are NOT applied).
+- **not-supported.md audited entry by entry, perl beside PCL**: TRUE 139, GONE 11, NARROWER 7, WIDER 13, not a program 16 -> `docs/not-supported-audit-s555.md` (the table, and the edits, approved by the reviewing session and applied).
 - **An entry carries an `Example:` line** (one line, the code in DOUBLE backquotes, the first differing output line after it): 124 added, each run; `tools/ns-ids.pl --examples` prints them for the next audit -> the same doc, "How to run it again".
 - **`"$$$r"` inside a string prints the PID** (#7570, silent, ordinary); #305 fixed the code half only.
 - **The nine rare forms of `local` still differ as listed** -> the same doc.
@@ -2320,7 +2320,7 @@ not-supported.md → only then probe.*
 - same prototype re-registered keeps the EARLIER site (forward declaration); a different one starts at its own (perl "Prototype mismatch")
 - `use autodie` (#2873): route (a) -- `lib/autodie.pm` holds the facts (27 wrapped built-ins, literal @EXPORT / %EXPORT_TAGS, autodie::exception with accessors + matches); generic mechanism: `use M;` = M's @EXPORT, `:tag` = %EXPORT_TAGS, `no M` with an unimport ENDS the override (Parser::module_import_sets, Parser2::_use_imported_names / _record_no_override_end) -> ir-spec §7.1a
 - why perl's autodie installed nothing: Fatal.pm's string-eval wrappers do not compile (CORE::open($_[0]) -> p-open arity) AND with no import list the call sites stayed builtins
-- autodie caveats (file scope, no location #233, the announced unwrapped names, 1-arg open) -> not-supported "autodie"
+- autodie caveats (file scope, the announced unwrapped names, 1-arg open) -> not-supported "autodie"
 - a module merge may REPLACE a builtin's seed row (`open`'s `*` record is no local declaration); a `&NAME` / displaced-builtin call binds context like a user sub (ExprToCL `$force_user`)
 - #2923: p-unlink / p-chmod / p-chown / p-utime iterate `p-flatten-args` (the p-kill idiom); utime with undef VARIABLES is time 0 in perl (only literal undef = now), kept
 
