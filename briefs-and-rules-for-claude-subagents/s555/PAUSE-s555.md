@@ -1406,3 +1406,31 @@ second half: at ROUND-READY.
 - s555ad: fix committed in its tree (`a6f583b2d`), NO generation (a function body); cost leg queued at the front.
   So s555o's fifth commit rides with s555j (24350).
 - #7741 is NOT in the triage count as a silent wrong (it dies loudly); the status paragraph does not name it.
+
+## 21:55: gate 184 RUNNING = s555m (`761acc575`, identical emission) + s555o's fifth commit (#8056) + MY generation bump v2-24335
+
+- s555m rebased (rc 0), code equal to its reported sha, fast-forwarded; then cherry-picked `6ddd5802d` + `f203413ff`
+  (PExpr + guard equal to the swept tree); then I bumped to **v2-24335** and regenerated the three artifacts
+  (they differ from 24330's in the stamp lines only): both remove a refusal, so a cached module could hold the
+  old die.  Head `56047f3ad`.  My probe `scratchpad/p181/o5.pl` (six lines) equals perl.
+- AT THE BUMP: close #6630 #6801 #2647 (s555m) and #8056 (s555o); archive BOTH worktrees
+  (`agent-a35a79d12dd331ff3`, `agent-a38f0e693f5c57120`); s555m's follow-up (#6742 / #5891, or #8020 PPI find).
+- **s555ad RULED: (a) merges as it is with a cost flag** (+20 ns per reference / object parameter: methret
+  133 -> 154 (perl 138), accessor 127 -> 146 (164), `$o->m($x)` 116 -> 135 (138), sub with a ref 48 -> 71 (100));
+  bars leg on `756a0a3e1` since 21:46; NO generation.  Its member 3 = the cut (no copy where the parameter is
+  never read or read once by a constant-key element read before any call), a separate merge with its own sweep.
+  My suggested class (not captured / referenced / written) was UNSAFE: `sub after { my $o = shift; ch(); $o->{n} }`.
+
+## 22:18: MAIN-READY-184 = s555m + s555o's fifth commit, head `56047f3ad` (v2-24335): gate 384 / 13,581 PASS, Rosetta 627 NEW 0, everyday 116 twice
+
+- Closed #6630 #6801 #2647 #8056 (no rows keyed).  The status paragraph's label is ONE WORD (`-184 = s555m`):
+  `status-bump.pl` reads the old label with `\w+`; a label with spaces makes the NEXT bump die "head".
+- **The calendar guard went red at this bump: `round-bench` at 8 of 4 merges.**  GRACED for s555 (the bench is
+  exclusive; held with the soak for the quiet window).  QUIET-WINDOW LIST now: the bench (base against tip),
+  the soak (s553q), s555y's `version` timing, s555ab's table, the companion `--all --quick` for s555ae.
+- **s555ad is TRAIN-READY: `756a0a3e1`** (two commits on -183; sweep 18,851, everyday 116 second run, 98 files /
+  4,674 rows; no generation): NEXT, gate 185, by cherry-pick (its worktree measures member 3).
+- s555ae member 1: the table `tools/closed-set/tap.pl`, 750 cells, 406 wrong on the base (LOUD 208, SILENT 198);
+  member 2 written, its first leg queued; warm start of a ten-row program 0.16 s on a loaded box (bar 0.12).
+- s555aa: generation v2-24800.  s555p: rebased on `56047f3ad`, v2-24500, `re/regexp.t` 1,685 -> 1,701 ok.
+  s555j: tip `b33d8c5f3` (24350), one everyday run read 113 -- its queued leg runs everyday twice with names.
