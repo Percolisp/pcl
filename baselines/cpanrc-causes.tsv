@@ -29,6 +29,7 @@
 # (briefs-and-rules-for-claude-subagents/s553/s553d-prompt.md "The census", s555/s555c-prompt.md): ORIGIN one of open-key | fixed-key | listed | new | harness,
 # as the task store and docs/not-supported.md stood BEFORE the one run.
 #
+# s555l (2026-12-25), one-file runs, confined: File-Spec-Native native.t equals perl (#4582, with #7424), 1 row LEFT by edit.
 cpanrc/Acme-Crap/t/warnings.t	DIFF	8	LOUD	NS:ns-bigint -- [listed; loud] overload::constant's q (string) handler is ignored, so the literals behind `!` are plain strings
 
 cpanrc/Acme-Magic-Pony/t/00-load.t	TIMEOUT	-	TIMEOUT	NS:ns-xs -- [listed; timeout] `use CPAN` loads Safe and so Opcode, which is XS; 56 s to that death alone, past the 60 s in the run
@@ -149,7 +150,6 @@ cpanrc/Devel-Constants/t/constants.t	DIFF	3	EXHAUSTED	#7413 -- [new; loud] the m
 
 cpanrc/Dir-Self/t/Dir-Self.t	DIFF	3	MODULE-MISSING	#7404 -- [new; loud] File::Spec->rel2abs leaves the trailing slash; the die behind it uses the same path
 
-cpanrc/File-Spec-Native/t/native.t	DIFF	2	LOUD	#4582 -- [open-key; loud] a subclass of File::Spec calls catfile and gets its own name as the first part
 
 cpanrc/Function-Override/t/core.t	DIFF	2	DROPPED	#7402 -- [new; dropped] "$ {else}if": white space between sigil and brace is not interpolated, and the generated sub does not compile
 
