@@ -111,6 +111,16 @@ Every batch in §4 is merged; the queue since is the task store, read through th
 
 The population grows by one dist on the owner's word (2026-12-07, an exception to the widening pause): **Moo-2.005005-0, its own 71 t files** -- 31 dists / 967 files.  Moo alone on MAIN-READY-140: 49 PASS / 14 PARTIAL / 8 FAIL, 712 ok / 34 not ok (perl 841); **45 blessed rows** = 34 not ok + 6 `*PLAN*` + 5 `*FILE*`, 28 ruled (NS:ns-destroy-gc 7, ns-weaken-no-free 6, ns-no-module-unimport 5, ns-caller-fidelity 3, ns-eval-multi-package 2, ns-strict-refs 2, ns-b / ns-live-stash-hashes / ns-mro 1 each) and 17 ours (#6302 6, #6305 4 -- two whole files and two stopped ones --, #6301 2, #6300 #6303 #6304 #6307 #6308 1 each).  The eleven files that print no TAP or stop short: #6305 4 (2 `*FILE*` + 2 `*PLAN*`), #6306 2 `*FILE*`, ns-b 1 `*FILE*`, and one `*PLAN*` each for #6302 (coerce-1), #6304 (croak-locations), ns-mro (moo.t) and ns-destroy-gc (demolish-global_destruction).  **The board run with Moo (s548e, on MAIN-READY-140 code `9b7ba11c` + the Moo rows, the perl oracle refreshed): 726 PASS / 142 PARTIAL / 32 FAIL / 67 SKIP of 967, 111,042 ok / 1,142 not ok; the 30 old dists 677 / 128 / 24 / 67 of 896, 110,330 / 1,108** (the four #4643 faces re-run alone read as in the board: `105oneshot-deflate` / `-zip` 1005/3, `-gzip` / `-rawdeflate` their 1-row face).  `--diff`: 1 NEW -- Try-Tiny `finally.t` `*PLAN*` "ran 16 of 30, rc 4" (14 rows LOST): NS:ns-destroy-gc's GC face, a collection before exit reclaims 14 dropped guards since MAIN-READY-138 (one-file runs -136 / -137 26 ok, -138 11, -139 / -140 12), blessed by hand -- then 0 NEW / 3 FIXED (the kept flap and clock faces); the other moves since s547r are s548a's edited rows (IO-Compress `01misc.t` 152/12 -> 163/1, HTTP-Tiny `001_api.t`, Text-CSV `91_csv_cb.t` PASS).  Cause tables and probes: session-log ## Session s548e; `docs/moo-status.md`.
 
+## 0i. Update (round s555z, 2026-12-25): the whole board on MAIN-READY-173
+
+The run on `0862bb6c9` (v2-22500), the 18 files that hit the 120 s limit on the shared box replaced by their run alone (51 to 96 s; perl
+0.1 to 0.4 s): **745 PASS / 138 PARTIAL / 17 FAIL / 67 SKIP of 967 files, 113,285 ok / 1,120 not ok**; the raw run read 732 / 133 / 35 / 67.
+**IO-Compress-2.214 is back at 47 PASS** (30 PARTIAL, 2 FAIL, 14 SKIP), as s554v read it on -166 (#6711).  34 files have an aborted form (89 before).
+NEW: three rows of Class-Method-Modifiers `140-lvalue.t` (2 / 7 -> 0 / 9): an assignment through an `:lvalue` sub dies since -171 (#6979,
+`ns-lvalue-subs`).  The five FIXED rows are kept faces: the 105oneshot heap flap (#4643) compiled all four files this time, and `112utf8-zip.t` 22
+is the clock face.  The 18 files have a 300 s allowance in `baselines/cpan-board-timeouts.tsv` now.  `no method found`: 0 new.
+Run: `~/pcl-agent-scratch/s555/round10/board/` (`board-final.tsv`).
+
 ## 0h. Update (round s553r, 2026-12-24): the whole board on MAIN-READY-162
 
 The run on `a73a4de95` (v2-21550), the ten files that hit the 120 s limit on the shared box replaced by their run alone (all ten as

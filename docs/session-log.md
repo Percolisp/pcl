@@ -88,6 +88,17 @@ The tables, what was not covered and what an instrument would take: `docs/scalin
 * **The memory rows the reviewing session asked for found a leak**: the box's cached string kept the whole old text alive under the buffer, 400 MB for 1,000 kept rests of 300 characters; and `length $k[-1]` took a copy per call.  Both are fixed.  Shape tables had shown neither.
 * Measured and not fixed: front-eating by `s/^...//` and match + cut loops (#7960), `.=` beside `vec` on a `my` scalar (#7961).
 
+**The companion** (exclusive legs): `--all --quick` **151 OK / 95 XDIFF / 227 DIFF of 528** (3 TIMEOUT, 6 TRANSPILE, 31 NOTAP, 1 FIXTURE, 14 NOT-RUN; s553r 145 / 93 / 234), the full run with stamps s555
+**152 OK / 95 XDIFF / 230 DIFF** (11 TIMEOUT, 2 NOT-RUN; s553r 146 / 93 / 238).  Movers, by one-file runs on the merges -163 .. -173: s553g (-163) cmd/subval.t row 35 and, NEW, op/lexsub.t 97 98 (#7565);
+s553i (-164) op/leaky-magic.t, op/attrhand.t's shortfall 4 -> 0; s554f (-167) io/errnosig.t; s555f (-172) op/filehandle.t whole, io/iofile.t, uni/gv.t 139 (#7440; read, not isolated); s555j (-171, #6979)
+op/aassign.t, op/dor.t 25, op/method.t 60, op/tiearray.t 41 68 69.  re/substT.t's NOTAP counts moved at or before -162.  **What the die of an assignment through an `:lvalue` sub costs in rows
+no longer PRODUCED: four** (op/aassign.t 2, op/tiearray.t 2; op/dor.t, op/method.t and the board's 140-lvalue.t none), noted in #930.
+
+**The CPAN board** (seven chunks, one lane; `docs/cpan-board-failure-review-s521.md` 0i): raw 732 / 133 / 35 / 67; 18 files hit the 120 s limit and completed alone in 51 to 96 s, so **745 PASS / 138 PARTIAL /
+17 FAIL / 67 SKIP of 967, 113,285 ok / 1,120 not ok** (s553r 701 / 183 / 20 / 63, 94,361 / 1,182).  IO-Compress reads 47 PASS again (#6711 confirmed).  NEW: three rows of Class-Method-Modifiers 140-lvalue.t (#6979).
+
+**The closed-set tables whole**: **8,651 of 9,567** (8,636 on -162), NEW 0, FIXED 0; hash-readers 813 -> 823, places 1,125 -> 1,130.  The interpolated stash element's cell was keyed on #7106, closed as a duplicate: now #3635.
+
 ## Session s555y (Opus 5.6 agent, 2026-12-25) -- one answerer each for "is this occurrence written" and "the string of a literal token"; the indirect-object slot; infix `isa`: #7810 (items 1 and 4), #7303 #7812 #7818 #7527 #7651 #3720; generation v2-23200
 
 **Written.**  Six private scans over tokens or text became `TokenUtils::written_by`.  The guard is a table: 130 write forms for a `my`, a captured `my`, `$_[0]` of a variable and of an element; the base lost the store in 49 of the first 390 cells.  Reading every verdict that moved from written to not written found an error of the new function that the table had missed: `++X > 2` was asked its `>` before its `++`.  The last cells were right in the verdict and lost in the lowering (`f($h{k} || 0)`, `for (reverse $a[0])`).

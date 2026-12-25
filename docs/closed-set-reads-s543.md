@@ -345,6 +345,9 @@ wrong arguments).
 places 1,070 -> 1,125, list-items 566 -> 618, decl-sites 696 -> 734, proto-args 505 -> 534, hash-readers 823 -> 813 (s553f repaired
 cells that had counted as identical by accident), builtins, overload and local unchanged.
 
+**The whole run of the round s555z (2026-12-25, MAIN-READY-173, 14 min at `--jobs 4`): 8,651 of 9,567, NEW 0, FIXED 0.**  By table:
+hash-readers 813 -> 823, places 1,125 -> 1,130, the other six unchanged.
+
 **New ordinary silent wrongs the tables found:** #7090 (a store that VIVIFIES `$_[0]`, `push @{ $_[0] }, 7`, never reaches the caller's
 undefined variable or element) and #7091 (a tied array beside other items is dropped when the list fills an array).  Twenty rare
 causes: #7092 - #7111.
