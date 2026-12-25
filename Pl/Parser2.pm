@@ -5868,6 +5868,19 @@ sub _post_decl_index {
   return { inside => \%inside, segmax => \@segmax };
 }
 
+# The use index that answers for extent $ext: the segment's, built by the
+# first promotion that needs one -- or, for a block the segments do not hold
+# whole (a flattened `{ package X; ... }`: its `package` statement is in no
+# segment, and its later statements may be in another one), the block's own.
+sub _extent_uses {
+  my ($pidx, $ext, $segstmts) = @_;
+  return $ext->{uses} //= do {
+    my $seg = $pidx->{uses} //= _use_index($segstmts);
+    (grep { ref $_ && $_->isa('PPI::Node') && !$seg->{span}{ refaddr $_ } } @{ $ext->{stmts} })
+      ? _use_index($ext->{stmts}) : $seg;
+  };
+}
+
 # ($di, [subs after it], EXTENT) for $decl: $di its position in the extent's
 # statements (the children of block $extent, or the segment's $segstmts when
 # $extent is undef), EXTENT = { stmts, first, last } (refaddr => position).
@@ -6002,7 +6015,7 @@ sub _promote_captured {
   # sigil can neither be renamed by nor block this one (array.t bug-70171 for
   # the container side; `my $e; my @e; sub rf { $e ? $e[1] : 0 }` for the
   # scalar side, which the old all-sigils count refused, killing the file).
-  my $uses = $pidx->{uses} //= _use_index($stmts);      # built by the first promotion
+  my $uses = _extent_uses($pidx, $ext, $stmts);
   my @post = @{ $ext->{stmts} }[$di + 1 .. $#{ $ext->{stmts} }];
   my $hard = _hard_decl_count($uses, $ext, $bare, $sig);
   return $refuse->("hard-decls=$hard in extent") if $hard != 1;

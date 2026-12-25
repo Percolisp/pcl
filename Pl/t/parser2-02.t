@@ -1133,6 +1133,11 @@ EOF
   my $out = eval { Pl::Parser2->parse_code("my \@x = (1, 2, 5);\npackage Other;\nprint \$#{x}, \"\\n\";\n") } // '';
   is($@, '', '#6630: $#{x} of an array spanning a package section is no refusal');
   like($out, qr/main::\@x/, '#6630: ... and reads the array of the declaring section');
+  # A flattened `{ package X; ... }`: its `package` statement is in no segment,
+  # and the promotion's extent is the whole block.
+  $out = eval { Pl::Parser2->parse_code("{\npackage One;\nmy \$c = 1;\nsub g { \$c++ }\ng();\n}\n{ my \$c = 2; print \$c }\n") } // '';
+  is($@, '', '#6630: a captured lexical of a flattened package block is promoted');
+  like($out, qr/p-post\+\+ \$c__file__\d/, '#6630: ... and its sub reads the cell');
 }
 
 # #6630 (s555m), the clock beside the counts above: 200 captured lexicals in
