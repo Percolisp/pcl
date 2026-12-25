@@ -344,6 +344,7 @@ not-supported.md → only then probe.*
 - **A plan count enters the TAP layer at `%test-plan-count` and is an integer from there** (#6860); what is no count, and a second plan, die as Test::Builder's -> `docs/tap-assertion-audit.md` F9.
 - **A facts overlay found BESIDE its unit is a `file` dependency, not a `mod` one** (#6884): no name walk found it, so there is nothing to re-resolve; its hash is still checked -> `docs/caching.md`.
 
+
 ## s554 (2026-12-24, Fable) -- a REVIEW SESSION by the calendar: the stopped batches resumed, the round first; rulings
 
 - **#6903, the safe-point set AMENDED after stage 1`s measurement (s554f)**: loop edges alone would break the timeout idiom round RECURSION (which works today), and a poll at every statement marker polls where nothing can run long.  The set is **loop back edges + SUB ENTRY** (a pending signal only has to be seen where execution can continue without bound: a loop or a call), plus the runtime`s own loop forms (redo, the goto region), each element of the block builtins, each round of `s///e`, before a store into a `%SIG` slot and before `fork` / `exec` / `exit` / `system`, at the end of a blocking region / a held write / `eval`, after `kill`.  `goto LABEL` gets the poll at its one emission site (the only `Pl/` change).  **A regex match stays a direct-delivery region** (perl polls while it backtracks; `alarm` round a runaway match must keep working).  Delivery as perl: the same signal does not nest, another one does, signal-number order, `$!` and `$@` restored (#7350).  `accept` / `recv` / `flock` answer EINTR after a handler that returns (#7351), a handler`s die leaves `syswrite` / `send` / a pipe`s `close` (#7352): members of the same batch.  The poll is one global flag read inline.  Stage 2 starts on the cost leg`s table: every bench row within +2 %, the empty loop and the call rows within +3 % (wider than the first bound by my word: correctness over a fix`s cost, flagged).
@@ -1797,6 +1798,7 @@ not-supported.md → only then probe.*
 - **`use M ()` imports nothing into the importing scope** (#3961): `_merge_module_prototypes(none => 1)` from `Pl::Parser::use_imports_nothing` (the literal empty list only; `use M qw()` still imports); the stash facts stay; `require NAME`'s flat merge is #4324.
 - **A served pl2cl request carries the caller's -I list** (#4041, closes #3180): the client appends @INC to the request, the per-request child splices the caller's -I entries in perl's order and re-derives the program @INC; the two `PCL_XSERVER=` workarounds in Pl/t are deleted.
 
+
 ## s532c (2026-11-05 .. 11-08, Opus; resumed in s534 + s535 + s536) -- CPAN board hunts: #4301 #4303 #4304 #4308 #4502 (new) + #1486 #1423 (read half) fixed; #4087 #3835 #4221 reduced; #4305 #4306 #4307 #4309 filed; #4104 #4181 #4182 #4183 #135 handed back; generation v2-11800 (reserved; main v2-11700)
 - `defined *{EXPR}` / `defined *$x` = does the glob EXIST; `(p-glob-defined X)` creates nothing (not the glob, not the package); a name is defined by p-stash's per-symbol rule or as one of perl's from-the-outset main:: names -> ir-spec (after `p-coderef-defined-p`), #4301, guard `Pl/t/glob-defined-01.t`.
 - an assignment to an ELEMENT is that element's lvalue for `=~ s///` / `tr///` / `OP=` (`($h{k} = $2) =~ s///`, `($h{a} = "x") .= "y"`) -> ir-spec (after `\($h{k} = V)`), #4303, guard `Pl/t/elem-assign-lvalue-01.t`.
@@ -1810,6 +1812,7 @@ not-supported.md → only then probe.*
 - a pipe open whose program cannot be exec'd answers the child pid (perl: undef, ENOENT through my_popen's errno pipe); the child `_exit`s, so the #4502 belt holds -> #4306.
 - a pipe `close` interrupted by a signal whose handler RETURNS does not reap its child in PCL (perl restarts the waitpid on EINTR); io/pipe.t row 25 now fails honestly under it -- its old pass came from #4502's runaway child copy -> #4307, `baselines/perl-suite-fails.tsv` EDITED (s532c).
 - TT unicode.t 1-20 = #1389 (real perl with Encode::is_utf8 forced to 1 answers the same 20 values); TT parser.t 35 = #4302 (PPI rewrites CR LF in the source); TT zz-error-exception-gh-373.t 4 = NS:ns-b (B::Deparse inside a `""` overload) -> `baselines/cpan-board14-fails.tsv` EDITED (s532c).
+
 
 ## s534a (2026-11-08, Opus) -- method lookup EVALUATED (the USER's ask); recommendation awaiting the USER
 
