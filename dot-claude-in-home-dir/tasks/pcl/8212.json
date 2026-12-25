@@ -2,7 +2,7 @@
    "blockedBy" : [],
    "blocks" : [],
    "created" : "2026-12-25",
-   "description" : "FOUND and FIXED s555ab (2026-12-25).\n\n    sub set { @{ shift() }{qw(a b)} = (1, 2) } my $h = {}; set($h);     # perl a=1 b=2;  MAIN-READY-180 and -181 a=1\n    @{ f() }[0, 1] = (8, 9);                                            # f() ran twice; the value was right when f answers the same array\n\n=== DONE (s555ab) ===\nFIXED by member 2 (v2-24330): %p-slice-src-bindings binds the container form once, after the right side.  Row: Pl/t/autoviv-02.t 22.\n",
+   "description" : "FOUND and FIXED s555ab (2026-12-25).\n\n    sub set { @{ shift() }{qw(a b)} = (1, 2) } my $h = {}; set($h);     # perl a=1 b=2;  MAIN-READY-180 and -181 a=1\n    @{ f() }[0, 1] = (8, 9);                                            # f() ran twice; the value was right when f answers the same array\n\n=== DONE (s555ab) ===\nFIXED by member 2 (v2-24330): %p-slice-src-bindings binds the container form once, after the right side.  Row: Pl/t/autoviv-02.t 22.\n\n\n=== CLOSED at MAIN-READY-183 (s555ab member 2, code = `da40980ac`, on main as `c50b43d71`, generation v2-24330; 2026-12-25) by the reviewing session: merge gate 384 files / 13,567 rows Result: PASS, Rosetta 627 of 650 NEW 0, everyday 116 of 122 twice; the batch`s sweep 18,851 0 new (before its last rebase), guard rows Pl/t/autoviv-02.t 22-24 fail on member 1; the reviewing session`s probe (hash slice, array slice, `&&=` on four missing element kinds, postfix `$$r++` plain / undef / tied) equals perl on the merged tree and three of its lines were wrong before.  No sample row was keyed on it.",
    "fixed_by" : "s555ab",
    "found_by" : "s555ab (neighbour probe: its table of place evaluations)",
    "frequency" : "ordinary",
@@ -10,7 +10,7 @@
    "id" : "8212",
    "mechanism" : "place-lowering",
    "mechanism_reason" : "p-setf's two slice arms wrote the container form into every store",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: `@{ shift() }{qw(a b)} = (1, 2)` loses every value but the first -- a slice assignment evaluated its container FORM once per stored element",
    "triage" : "in",
    "triage_reason" : "plain Perl 5"

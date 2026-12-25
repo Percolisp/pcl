@@ -1353,3 +1353,56 @@ second half: at ROUND-READY.
 - s555aa: lib::relative + Dir::Self equal perl (2 rows out), 9 of the 14 UTF2 files equal perl on the scratch merge
   with s555p (015 017 018 019 021 022 _utf8htm, 109_jperlre, 196_sadahiro, 318_foldcase); 9 TIMEOUTs to re-run at
   900 s; WHOEVER MERGES SECOND of s555p / s555aa removes those nine rows.
+
+## 21:30: A SECOND REGRESSION ON MAIN (#7741, found by the round's CPAN-D2 on -179) -- s555ad LAUNCHED, FIRST IN THE TRAIN; s555ab member 2 on LOCAL main, gate 183 runs
+
+- **#7741: `$h{a} = wrap($h{a})` with `sub wrap { my $orig = shift; sub { $orig->(@_) } }` recurses to "recursion too
+  deep"** since MAIN-READY-176 (s555s): right on -173 / -174 / -175, wrong on -176 .. -181; the statement's emission
+  is identical, so the runtime: the parameter shares the ELEMENT'S cell.  Underneath: #2575 (a raw parameter shares
+  the caller's box when it holds a reference).  MY PROBE `scratchpad/p180/wrap.pl` (7 lines, perl's answers in
+  `wrap.perl`): main dies on its first line.
+- **s555ad** (agent `a2a4e2e8f98560806`, brief `s555/s555ad-prompt.md`, generator `scratchpad/briefs/mk-s555ad.pl`;
+  v2-24340, IDs 8260-8289): the table (perl / -175 / main / tree), the design question -- (a) every `my`-parameter
+  takes the VALUE, or (b) copy only when `:captured` (leaves #2575 wrong) -- the COST table decides; guards; why
+  nothing caught it.  NEXT FREE: IDs 8290.
+- s555ab member 2 = main's head `c50b43d71` (v2-24330): my probe `scratchpad/p180/m2.pl` (8 lines) equals perl on
+  the merged tree; three lines were wrong on member 1 (hash slice, ARRAY slice, `&&=` vivification).  AT THE
+  BUMP: close #1542 #8212; cost flag unchanged (the timing table is in the quiet-window list); #8209 (three
+  generator lines: a place with a side effect in the closed-set `places` table) = a FOLLOW-UP to hand out.
+- The round on -179: CPAN-D2 63 of 93 distributions (last 55), files 275 of 364 (233); CPAN-R3's 2 NEW equal
+  perl alone; CPAN-X running, CPAN-X2 last.
+- I chained "code same?" and the fast-forward with ';' once (rc=1 then ff ran): the difference was the gate's
+  two history rows; code equal.  SEPARATE COMMANDS from now on.
+
+## 21:39: THE OWNER APPROVED SHAPE B of the Test::More design (#7671) -- s555ae LAUNCHED; s555ad's fix is in its tree; s555o's fifth commit READY
+
+- **Shape B approved** (the owner, 21:37: a reasonable interim construction; A's slowness is a problem of its own,
+  not this decision's).  Recorded: DECIDED (top s555 section), #7671 (DECIDED block), the memory line.  **s555ae**
+  (agent `ad4d9dd47614dc346`, brief `s555/s555ae-prompt.md`, generators `scratchpad/briefs/mk-s555ae.pl` +
+  `fix-ae.pl`; v2-24700; IDs 8290-8329): the table, the boundary (real `lib/Test/More.pm` etc. over an unexported
+  kernel), `cmp_ok` through the operator (#7562), ONE counter beside Test2 (#7563 -- shape C's one piece, taken
+  by me as a bug fix), records.  A HARNESS change: **the companion `--all --quick` is MINE, in the quiet window
+  before its merge**; its cost bar: warm start 0.12 s.  NEXT FREE: IDs 8330, generation above 24700.
+- **s555ad** (#7741): fix = candidate (a), EVERY parameter is a copy (`%p-param-copy` bound the caller's box when
+  it held a reference; #7820 of s555s let a sub whose CLOSURE reads @_ take the raw-parameter path); table 82 of
+  82 = perl (main 34 wrong, -175 12 wrong); runtime only.  I GRANTED IT `HEAVY_FRONT=1` for its legs; the COST
+  table comes first and can still change the choice; it says whether a generation bump is needed at all.
+- **s555o FIFTH READY: `6ddd5802d` + docs `f203413ff`** (sweep 18,851, gate-set scan no difference over 638
+  files).  `Pl/PExpr.pm` changes -> it is emission for the programs it newly compiles and carries NO generation
+  bump: **MERGE IT TOGETHER WITH THE NEXT BATCH THAT BUMPS** (s555j 24350, or s555ad if it bumps): cherry-pick
+  both commits onto main just before that batch's rebase.
+- s555v renumbered itself to **v2-24600** (five commits on `c50b43d71`, (d) confirmed at its own commit).
+  GENERATIONS TAKEN: 24340 ad, 24350 j, 24450 ac-A, 24460 ac-B (provisional), 24500 p, 24600 v, 24700 ae;
+  s555k and s555aa ask at their rebase.
+- s555m: all bars green, emission identical, NOT READY only for one queued short leg (`s555m-reb`); it ran a few
+  probes of 10 s - 3 min outside the queue (reported by itself).
+
+## 21:40: MAIN-READY-183 = s555ab member 2, `c50b43d71` (v2-24330): gate 384 / 13,567 PASS, Rosetta 627 NEW 0, everyday 116 twice
+
+- Closed #1542 #8212.  Triage: 7 ordinary + 206 rare.  The gate's Rosetta record step saw a dirty tree (my brief
+  edits) and wrote no history row: added by hand (`c50b43d71`, 627 / 650).  KEEP THE TREE CLEAN WHILE A GATE
+  RUNS -- the rule I already had.
+- s555ab's worktree `agent-a6e25d28c67c4788c` STAYS for the quiet-window timing table.
+- s555ad: fix committed in its tree (`a6f583b2d`), NO generation (a function body); cost leg queued at the front.
+  So s555o's fifth commit rides with s555j (24350).
+- #7741 is NOT in the triage count as a silent wrong (it dies loudly); the status paragraph does not name it.
