@@ -106,6 +106,7 @@
 # s555z (2026-12-25; THE WHOLE CPAN-R RUN of the round, bounded, confined, warmed, on 95230470d = MAIN-READY-179, v2-23200: 109 of 135, files 367 of 426):
 # 1 row IN -- Object-ArrayType-New basic.t (#7740).  List-Gen 00/01/02-load and Test-Harness perl5lib.t were TIMEOUT in the run and identical alone: no row.
 # Latin2 318_foldcase and 402_regexp_xx TIMEOUT in the run and alone (load 9 to 12), listgen.t DIFF in the run and TIMEOUT alone: the rows stay DIFF (the clock).
+# Object-ArrayType-New basic.t: that row was #7740 on -179 (`shift->[_FOO] ||= 1`), fixed the same day by s555ab (-181): 15 of 15, twice, in one fresh copy; it left again.
 cpanr/Acme-MyPeek/t/0010_test.t	DIFF	3	LOUD	NS:ns-integers-unbounded -- the largest unsigned integer plus one does not wrap to 0
 cpanr/Alvis-Pipeline/t/1-read.t	DIFF	3	SILENT	HARNESS #6333 -- the line prints the forked child's pid: perl's is deterministic in the sandbox's pid namespace, PCL's launcher and threads take pids first [re-keyed s550a from the ns-sig key: the first difference was always the pid]
 cpanr/Alvis-Pipeline/t/2-unicode.t	DIFF	3	SILENT	HARNESS #6333 -- the line prints the forked child's pid: perl's is deterministic in the sandbox's pid namespace, PCL's launcher and threads take pids first [re-keyed s550a from the ns-sig key; a character difference follows at line 5, not reduced]
@@ -138,7 +139,6 @@ cpanr/List-Gen/t/listgen_lazy_haskell.t	DIFF	2	DROPPED	#2610 -- Map {...} LIST r
 cpanr/List-Gen/t/listgen_ops.t	DIFF	2	DROPPED	NS:ns-operator-named-subs -- \&+ (a sub named +)
 cpanr/List-Gen/t/listgen_perl6.t	DIFF	2	DROPPED	NS:ns-operator-named-subs -- hyper-operator spellings <<+>>
 cpanr/Net-Domain-TLD/t/01_ini.t	DIFF	2	LOUD	#6400 -- a spaced hash cast `% $h` (PPI) reaches `values` with no argument: invalid number of arguments, a Lisp backtrace at load (the data table compiles since s550c)
-cpanr/Object-ArrayType-New/t/basic.t	DIFF	12	LOUD	#7740 -- `shift->[_FOO] ||= 1` runs shift twice; the lost store dies since MAIN-READY-178 (it was silent before)
 cpanr/Object-Hybrid/t/Object-Hybrid.t	DIFF	2	DROPPED	NS:ns-indirect-object-scalar -- OPEN $FH ... / PRINT $FH ...
 cpanr/PBKDF2-Tiny/t/pbkdf2.t	DIFF	2	LOUD	NS:ns-unicode-semantics -- utf8::is_utf8 answers 1, the module refuses the password as a character string
 cpanr/SSVC/t/00-load.t	DIFF	1	LOUD	NS:ns-xs -- Time::Piece (core, XS)
