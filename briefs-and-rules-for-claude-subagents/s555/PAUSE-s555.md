@@ -1139,3 +1139,25 @@ second half: at ROUND-READY.
 - **s555p** `eaa68f28e` (v2-23800): members 1-3 + records; #8080 (`\NNN` in an s/// replacement read as group
   N; emission) fixed, #8081 filed; 265 perlre lines, 11 differ (recorded or blessed).  Its first sample leg ran
   nothing (`--jobs 2` on a confined run); bars queued.
+
+## 17:41: s555j members 1+2 on LOCAL main (cherry-picked: its worktree is dirty with member 3), gate 180 runs; #8110 found by s555a
+
+- s555j `04ea0c5af` = main's code (verified byte for byte), v2-23400.  80k: front consume 7.72 -> 0.019 s, 4-arg
+  substr 5.18 -> 0.013, lvalue 5.28 -> 0.016, bytes 4.50 -> 0.008; vec sieve 40k 2.71 -> 0.011; k 0.90-1.01.
+  12 seeds x 6,000 random edits = perl.  My probe `scratchpad/p177/j3.pl` (15 lines): perl = main = tree.
+  Sweep 18,851 0 new; everyday 115 on the final code (Math-BigInt-BigFloat TIMEOUT; passes alone) -> READ MY
+  GATE'S EVERYDAY.  COST (loaded box): `substr` on SHORT strings under `use bytes` 1.12x / 1.18x (asked for the
+  cause; else a cost-flag line); 100 MB cut to 10 bytes peaks 854 MB (perl 170; the base cannot).  AT THE BUMP:
+  close #6780 #6591 (`scratchpad/briefs/close180.pl`; no rows keyed), the cost flag.
+- **#8110 (s555a's find, ORDINARY by size): `my $s = ''; $s .= 'ab' for 1 .. $n; return $s` is QUADRATIC**
+  (160k: 20.5 s, perl 0.02) -- one escaping use (return, push, a copy, a hash key, an argument) withholds the
+  str-buffer verdict (`%STRBUF_USE` in Pl/VarAnnotator.pm).  GIVEN TO s555j as member 3 (with #7961) AHEAD of
+  #6950 (now member 4): snapshot at a by-value escape, the alias classes keep excluding; v2-23900 for member 3,
+  v2-24000 reserved for #6950 if it merges apart.  NEXT FREE GENERATION: v2-24100.
+- s555a: 438 of 512 pairs measured: worse exponent 5, ratio > 20: 3, heap exhausted 3, OUTPUT DIFFERS ONLY AT A
+  LARGER SIZE 26 pairs ("most are already listed divergences" -- its reduction is owed in the report).
+- s555p's emission leg: corpus-diff IDENTICAL (111), emission-ab IDENTICAL (64 lib files), ir-conform 337 / 0,
+  host-leak 31; closed sets ON THE TIP: 9,791 of 10,796, NEW 0 (two `places` cells FIXED: whose, it checks).
+- s555z on the tip: PWC-A 458 of 472 (2 NEW TIMEOUTs, challenge 044: ~6,500 string evals each, at the 60 s
+  limit; re-run alone), PWC-IN 237, PWC-FED 290 (no movers).  #7267 #7268 said fixed: VERIFY #7267's batch label
+  before closing.
