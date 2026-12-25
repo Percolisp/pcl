@@ -32503,27 +32503,48 @@ would consume, so it dies naming the stream (rule 12)."
         1
         (progn (%pcl-save-errno) 0))))
 
-(defun p-kill (signal &rest pids)
-  "Perl kill SIGNAL, LIST - send SIGNAL to each PID.  SIGNAL may be a number or
-   a name (\"TERM\", \"SIGKILL\", \"KILL\", ...).  Returns the count of
-   processes successfully signalled.  A negative PID signals a process group."
-  (let* ((sig (%p-resolve-signal signal))
-         (targets (p-flatten-args pids))
-         (n 0))
-    (loop for pt across targets do
-          (let ((p (truncate (to-number (if (p-box-p pt) (unbox pt) pt)))))
-            ;; A signal to THIS process has arrived when the call returns
-            ;; (pthread_kill to this thread; a RELAYED one is marked here
-            ;; instead of going round the relay thread, #2107).  Its handler
-            ;; runs at the safe point this function ends with; a handler
-            ;; that DIES is the program's die, never kill's failure (#5380).
-            (%p-child-host-error (%pcl-save-errno)
-              (if (and (member sig *p-sig-relayed*) (eql p (sb-posix:getpid)))
-                  (%p-sig-arrive sig)
-                  (%p-kill-one p sig))
-              (incf n))))
+(defun p-kill (&rest args)
+  "Perl kill LIST - the LIST's first element is the SIGNAL (`kill @list',
+   #5812), the rest are the targets.  Returns the count of targets
+   successfully signalled; an empty LIST is 0.  A negative PID, a negative
+   signal number or a name with `-' in front (`kill -9 => $pg', `kill \"-TERM\",
+   $pg') signals a process GROUP."
+  (let ((list (p-flatten-args args))
+        (n 0))
+    (when (zerop (length list)) (return-from p-kill 0))
+    (multiple-value-bind (sig groupp) (%p-resolve-signal (aref list 0))
+      (loop for i from 1 below (length list) do
+            (let ((p (%p-kill-target (aref list i))))
+              ;; A signal to THIS process has arrived when the call returns
+              ;; (pthread_kill to this thread; a RELAYED one is marked here
+              ;; instead of going round the relay thread, #2107).  Its handler
+              ;; runs at the safe point this function ends with; a handler
+              ;; that DIES is the program's die, never kill's failure (#5380).
+              (%p-child-host-error (%pcl-save-errno)
+                (cond (groupp (%p-kill-group p sig))
+                      ((and (member sig *p-sig-relayed*) (eql p (sb-posix:getpid)))
+                       (%p-sig-arrive sig))
+                      (t (%p-kill-one p sig)))
+                (incf n)))))
     (%p-sig-poll)
     n))
+
+(defun %p-kill-target (target)
+  "The process id TARGET names.  A value that is no number dies as perl's
+   (doio.c apply): read as 0 it named the caller's OWN process group, so
+   `kill TERM => undef' ended the program and its siblings."
+  (let ((v (if (p-box-p target) (unbox target) target)))
+    (if (or (numberp v) (eq v t) (eq v +p-no+) (looks-like-number v))
+        (%pcl-to-integer (to-number v))
+        (%p-die-error nil "Can't kill a non-numeric process ID"))))
+
+(defun %p-kill-group (pgrp sig)
+  "killpg(3): SIG to every process of the group PGRP (0 = the caller's own);
+   a negative PGRP is EINVAL."
+  (if (minusp pgrp)
+      (progn (%p-set-errno sb-posix:einval)
+             (error "killpg: a negative process group"))
+      (sb-posix:kill (- pgrp) sig)))
 
 (defun %p-kill-one (pid sig)
   "Send SIG to PID.  To THIS process it goes to the CALLING thread
@@ -32545,15 +32566,25 @@ would consume, so it dies naming the stream (rule 12)."
       (sb-posix:kill pid sig)))
 
 (defun %p-resolve-signal (signal)
-  "Coerce a Perl kill() signal designator (number or name) to an integer."
-  (let ((v (if (p-box-p signal) (unbox signal) signal)))
-    (if (and (stringp v) (not (every #'digit-char-p v)))
-        (let* ((name (string-upcase v))
-               (name (if (and (> (length name) 3)
-                              (string= (subseq name 0 3) "SIG"))
-                         (subseq name 3) name)))
-          (or (cdr (assoc name *p-signal-numbers* :test #'string=)) 15))
-        (truncate (to-number v)))))
+  "kill's SIGNAL operand (doio.c apply, OP_KILL): (values NUMBER GROUPP).  A
+   text whose first character -- after one `-', which asks for the process
+   GROUP -- is a LETTER is a NAME, `SIG' in front optional, in perl's own
+   spelling (`term' is none); an unknown name DIES and nothing is sent (#7901:
+   it was SIGTERM).  Anything else is a number, a negative one the group's."
+  (let* ((v (if (p-box-p signal) (unbox signal) signal))
+         (s (if (numberp v) "" (to-string v)))
+         (start (if (and (> (length s) 1) (char= (char s 0) #\-)) 1 0)))
+    (flet ((letterp (i)
+             (and (< i (length s))
+                  (char<= #\A (char-upcase (char s i)) #\Z))))
+      (if (letterp start)
+          (let* ((from (if (eql (mismatch "SIG" s :start2 start) 3) (+ start 3) start))
+                 (number (%p-signal-number (subseq s from))))
+            (if number
+                (values number (= start 1))
+                (%p-die-error nil "Unrecognized signal name \"~A\"" s)))
+          (let ((n (%pcl-to-integer (to-number v))))
+            (values (abs n) (minusp n)))))))
 
 (defun p-exec (&rest args)
   "Perl exec LIST - replace the current process image with a new program.

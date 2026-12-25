@@ -203,4 +203,20 @@ same_as_perl('eval-end', 'a signal that waits at the end of an eval is caught by
 $SIG{USR1} = sub { die "late\n" }; my $k = bg("USR1"); my $r = eval { @o = sort @big; 1 }; print "r=", $r ? 1 : 0, " err=", $@ || "none\n"; waitpid $k, 0;
 PERL
 
+# #7901 (s555b): an unknown signal NAME dies and sends nothing (it was
+# SIGTERM), and so does a target that is no number (it was 0 = the caller's own
+# process group: asked here with signal 0 only).  Every real signal of this row
+# goes to a child it forked, in a process group of its own.
+same_as_perl('kill-names', 'kill: the signal is perl\'s name or number, a bad one or a bad target dies; - = the group; kill @list (#7901 #5812)', <<'PERL');
+sub child { my $p = fork; if (!$p) { setpgrp 0, 0; sleep 20; require POSIX; POSIX::_exit(0) } setpgrp $p, $p; $p }
+for my $sig ('NOSIG', '-NOSIG', 'term', 'SIG', "TERM\n", '', '-', 'SIGZERO', '-TERM', '-SIGKILL', "-9", -15, "15") {
+  my $p = child(); my $r = eval { kill $sig, $p }; (my $e = $@) =~ s/ at .*//s;
+  my $w = kill(9, $p) && waitpid $p, 0; my $st = $? & 127; $sig =~ s/\n/N/;
+  print "$sig: ", $e || "[$r]", " ", $st, "\n";
+}
+for my $t (undef, "abc", "", [1]) { my $r = eval { kill 0, $t }; print defined $r ? "[$r]" : $@ =~ s/ at .*//sr, "\n" }
+my @l = ('TERM', child(), child()); print kill(@l), "\n"; for my $p (@l[1, 2]) { waitpid $p, 0; print $? & 127, "\n" }
+my @e; print kill(@e), kill('TERM'), "\n"; print eval { kill 'NOSIG'; 1 } ? "lives" : "dies", "\n";
+PERL
+
 done_testing();
