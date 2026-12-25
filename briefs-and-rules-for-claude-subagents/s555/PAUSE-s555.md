@@ -986,3 +986,11 @@ second half: at ROUND-READY.
   (binmode +4.0 % on the min = 19 ns a call, A/A +1.1 %; the box would not show a loss under ~5 %).  Its leg
   `s555b-full` (full gate, sweep, ir-conform, everyday) is queued; then a small merge.
 - s555w rebased onto main; its post-rebase leg runs.
+
+## 15:03: s555b's FOLLOW-UP merged (`64de92035`, closed standard handles), on its OWN bars, no merge gate of mine
+
+- Bars on its sha (main differed by records only): full gate 384 / 13,522 PASS, sweep 18,846 0 new / 0 lost,
+  ir-conform 337 / 0, everyday 116.  My probe `p177/a.pl` on its tree = perl but for warnings (#221; a gmtime
+  warning reads "at unknown line 0").  It rides in my gate 178 with s555w.  THE STATUS PARAGRAPH STILL SAYS
+  `da0d924ab` / 13,521: corrected at -178.
+- s555w TOLD to rebase onto it again.  s555b's worktree archived (the batch is done).

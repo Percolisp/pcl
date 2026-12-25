@@ -13,6 +13,7 @@ not-supported.md → only then probe.*
 
 ## s555b (2026-12-25, Opus 5.6 agent) -- what a builtin answers when it fails (#7900 #7901 #7902 #5810 #7903-#7911 #5812 #2941); runtime only, no generation
 
+- **A closed STDIN / STDOUT / STDERR is a closed handle to every builtin** (the three are synonym streams; `%p-open-stream` asks the stream behind them; `seek` / `tell` / `sysseek` / `binmode` ended the program with a host error) -> ir-spec 7.6c; follow-up `64de92035`.
 - **A builtin's failure is ONE value of its own kind, never the host's nil** (a list consumer reads nil as the empty list, so a hash shifts): 0, undef or false by the builtin, spelled only by `%p-fail KIND [ERRNO]`; the kinds are read from perl in `tools/closed-set/builtins-returns.tsv` -> ir-spec 7.6c.  `%p-fail` is a helper called at each return site, not design #7672's wrapper (still the owner's).
 - **`mkdir` without a MODE is 0777 under the umask** (#7900; it was 0755 whatever the umask) -> ir-spec 7.6c.
 - **An unknown signal name in `kill` DIES and nothing is sent** (#7901; it was SIGTERM), and so does a target that is no number (it was pid 0, the caller's own group) -> ir-spec 7.6c.

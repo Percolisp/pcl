@@ -4,6 +4,8 @@ Append new entries at the top. One section per session.
 
 ## Session s555b (Opus 5.6 agent, 2026-12-25) -- what a builtin answers when it fails: the first fix batch cut from the read s555e (#7900 #7901 #7902 #5810, then #7903-#7911 #5812 #2941); runtime only, no generation
 
+**The follow-up (`64de92035`, asked by the reviewing session from its probe).**  A CLOSED standard handle was never seen as closed (STDIN / STDOUT / STDERR are synonym streams), so `seek`, `tell`, `sysseek` and `binmode` on one ended the program with a host error; one helper, `%p-open-stream`, now asks the stream the handle stands for (ir-spec 7.6c), and `seek STDIN, -6, 2` / `truncate STDOUT, N` on an OPEN one work.  98 probed lines, one still differs (`$!` after `warn` with STDERR closed, #7936; #7935 beside it).  Guard `fileio-02.t` row 56.  Bars on `d1f356594`: full gate 384 / 13,522, sweep 18,846 (0 new, 0 lost), ir-conform 337 / 0, everyday 116; nine I/O loops timed with main against itself as control, no row over noise (the loaded box would not show a loss under about 5 %).
+
 **#7900, the ordinary one.**  `mkdir $d` asked for 0755 whatever the umask; it asks for 0777 now, as perl.  Equal under the umasks 022, 002, 077 and 0.
 
 **#7901, the harmful one.**  `kill NOSUCH => $pid` sent SIGTERM.  The name is resolved by perl's rule (one optional `-`, optional `SIG`, upper case) and an unknown one dies.  The same few lines hid three more: `-TERM` and a negative number did not reach the process group, a target that is no number was read as pid 0 (the caller's own group), and `kill @list` read the array as the signal.
