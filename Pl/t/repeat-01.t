@@ -23,7 +23,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 10;
+plan tests => 12;
 
 sub run_cl {
     my ($code) = @_;
@@ -117,3 +117,28 @@ test_cl("(empty_array, literal) x N",
      my @r = (@x, 7) x 3;
      print join(":", @r), "\n";',
     "7:7:7\n");
+
+# ── #7401: a unary `+` before the parentheses is the disambiguator ────────
+#
+# perl's unary + is no operator: `+(LIST) x N` is the LIST repetition that
+# `(LIST) x N` is.  PCL looked for the parentheses at the left operand itself,
+# found the `+` and repeated a STRING.  The second row is what a wider reading
+# would break: any other operator before the parentheses keeps the string.
+# Every line is perl 5.40.3's.
+
+test_cl("+(LIST) x N repeats the list (#7401)",
+    'my @s = (4, 5); my $n = 2;
+     my @r = +(1, 2) x 2;            print "a:@r\n";
+     print "b:", join("|", map { +($_) x 2 } 1, 2), "\n";
+     print "c:", join("|", +(@s) x $n, 9), "\n";
+     print "d:", join("|", + +(7) x 3), "\n";
+     print "e:", join("|", +qw(p q) x 2), "\n";
+     my %h = (k => [ +("-") x 3 ]);  print "f:@{$h{k}}\n";
+     sub r { return +(1, 2) x 2 }    print "g:", scalar(my @l = r()), "\n";',
+    "a:1 2 1 2\nb:1|1|2|2\nc:4|5|4|5|9\nd:7|7|7\ne:p|q|p|q\nf:- - -\ng:4\n");
+
+test_cl("... and any other left operand still repeats a string",
+    'my $y = 3;
+     print join("|", +$y x 2, -(1) x 2, +"ab" x 2), "\n";
+     my $s = +(1, 5) x 2; print "$s\n";',
+    "33|-1-1|abab\n55\n");

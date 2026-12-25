@@ -1881,21 +1881,20 @@ sub gen_binary_op_form {
 
   # 'x' — list repeat when LHS is parenthesized and in list context.
   if ($op eq 'x' && defined $node_id) {
-    my $lhs_node = $self->expr_o->get_a_node($kids->[0]);
-    my $lhs_is_paren = $self->expr_o->is_internal_node_type($lhs_node) &&
-                       ($lhs_node->{type} eq 'tree_val' || $lhs_node->{type} eq 'progn');
+    # `+(LIST) x N` too: the parentheses seen through the unary `+` (#7401).
+    my $paren = $self->expr_o->paren_list_node($kids->[0]);
     my $ctx = $self->expr_o->get_node_context($node_id);
-    if ($lhs_is_paren && $ctx == LIST_CTX) {
-      $self->expr_o->set_node_context($kids->[0], LIST_CTX);
-      my $left  = $self->gen_node_form($kids->[0]);
+    if (defined $paren && $ctx == LIST_CTX) {
+      $self->expr_o->set_node_context($paren, LIST_CTX);
+      my $left  = $self->gen_node_form($paren);
       my $right = $self->gen_node_form($kids->[1]);
       return ['p-list-x', $left, $right];
     }
-    if ($lhs_is_paren && $ctx == INHERIT_CTX) {
-      $self->expr_o->set_node_context($kids->[0], LIST_CTX);
-      my $left_list   = $self->gen_node_form($kids->[0]);
-      $self->expr_o->set_node_context($kids->[0], SCALAR_CTX);
-      my $left_scalar = $self->gen_node_form($kids->[0]);
+    if (defined $paren && $ctx == INHERIT_CTX) {
+      $self->expr_o->set_node_context($paren, LIST_CTX);
+      my $left_list   = $self->gen_node_form($paren);
+      $self->expr_o->set_node_context($paren, SCALAR_CTX);
+      my $left_scalar = $self->gen_node_form($paren);
       my $right = $self->gen_node_form($kids->[1]);
       return ['if', ['eq', '*wantarray*', 't'],
                     ['p-list-x', $left_list, $right],

@@ -5941,14 +5941,9 @@ sub child_context {
 sub thru_unary_plus {
   my ($self, $id) = @_;
   for (;;) {
-    my $n = $self->get_a_node($id);
-    last unless $self->is_internal_node_type($n);
-    last unless ($n->{type} // '') eq 'prefix_op';
-    my $kids = $self->get_node_children($id);
-    last unless $kids && @$kids == 2;
-    my $op = $self->get_a_node($kids->[0]);
-    last unless ref($op) && $op->can('content') && $op->content() eq '+';
-    $id = $kids->[1];
+    my $inner = $self->unary_plus_operand($id);
+    last if !defined $inner;
+    $id = $inner;
     my $on = $self->get_a_node($id);
     next unless $self->is_internal_node_type($on)
              && ($on->{type} // '') eq 'tree_val';
@@ -5956,6 +5951,32 @@ sub thru_unary_plus {
     $id = $tv->[0] if $tv && @$tv == 1;
   }
   return $id;
+}
+
+# The operand of the unary `+` node ID, its parentheses KEPT; undef when ID is
+# no unary `+`.  The one step thru_unary_plus loops over.
+sub unary_plus_operand {
+  my ($self, $id) = @_;
+  my $n = $self->get_a_node($id);
+  return undef if !$self->is_internal_node_type($n)
+               || ($n->{type} // '') ne 'prefix_op';
+  my $kids = $self->get_node_children($id);
+  return undef if !$kids || @$kids != 2;
+  my $op = $self->get_a_node($kids->[0]);
+  return undef if !ref($op) || !$op->can('content') || $op->content() ne '+';
+  return $kids->[1];
+}
+
+# The PARENTHESISED LIST the node ID is -- `(LIST)`, or `+(LIST)`, whose `+`
+# only keeps a list operator from taking the parentheses (#7401) -- as the
+# node id of the parentheses; undef when ID is anything else.  perl's rule for
+# the left operand of `x`: parentheses there make it the LIST repetition.
+sub paren_list_node {
+  my ($self, $id) = @_;
+  while (defined(my $inner = $self->unary_plus_operand($id))) { $id = $inner }
+  my $n = $self->get_a_node($id);
+  return undef if !$self->is_internal_node_type($n);
+  return $n->{type} eq 'tree_val' || $n->{type} eq 'progn' ? $id : undef;
 }
 
 # Determine what context an lvalue should have (indicates type of lvalue)
