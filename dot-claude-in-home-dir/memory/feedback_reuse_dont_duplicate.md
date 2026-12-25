@@ -37,3 +37,14 @@ cases. Codified as CLAUDE.md Design Principle 11.
 
 Related: [[feedback_fix_at_right_layer]] (the layer to put a fix); this is about
 not duplicating once you're at the right layer.
+
+**The owner, s555 (2026-12-25), after the night's fix train:** do not keep several implementations of the same
+thing, and SWEEP for the ones that exist; keep looking for GROUPS of bugs (one cause, many tasks), not single ones.
+**Why:** five fixes of that night were "a second code path now asks the helper the first one asked" (#7520 #7641
+#7421 #7528 #7540) and one was perl's own single function ported (#7428, `S_intuit_method`).
+**How to apply:** (1) the sweep is `briefs-and-rules-for-claude-subagents/s555/s555v-prompt.md` -> its result
+`docs/duplicate-implementations-s555.md` (a QUESTION, perl's one answerer, PCL's several sites, AGREE / DRIFTED,
+the open tasks behind the split); when its report is in, decide whether it becomes a calendar row.  (2) In a
+review of a fix, ask "who else answers this question?" before accepting a second predicate; a fix that adds one
+is sent back to ask the first.  (3) A batch is picked by what a single unification closes, not task by task
+(`tools/task-triage.pl --mechanisms`, the design tasks, the closed-set tables).

@@ -491,3 +491,19 @@ second half: at ROUND-READY.
   input x10 / x100 and flags a growing PCL:perl ratio; (b) the round reads its TIMEOUTs whose perl time is under
   1 s as scaling suspects; (c) later, a generated builtin-by-size sweep from the closed-set tables.  And ONE
   runtime batch for #6780 #6591 #6950 (a string modified in place is copied) after the train.
+
+## 08:40: THE OWNER, back at the keyboard -- three answers and two launches
+
+- ASKED: how much quadratic-or-worse is left (18 known open; my plan above, taken as reasonable); whether low fruit
+  is left in "the same mechanism as perl" (my answer: #7070 `box-set` dies; the indirect-object rule through ONE
+  function in all six places; two columns in the builtins table, #5804; and the one measurement of #7671).
+- SAID, paraphrased: go ahead with the Test::More measurement; do not keep several implementations of the same
+  thing and sweep for them; keep looking for groups of bugs.
+- **LAUNCHED 08:40: s555u** (the measurement of design #7671; `s555/s555u-prompt.md`; IDs 7800-7809; worktree
+  `agent-a0a5493dcc24db5e7`; no code) **and s555v** (the sweep for second implementations;
+  `s555/s555v-prompt.md`; IDs 7810-7849; worktree `agent-ada4a6d6abf9c1a22`; a study, result
+  `docs/duplicate-implementations-s555.md`).
+- OWED BY ME after the train (my plan, the owner called it reasonable): ONE structural batch (#7070, the
+  indirect-object function for the other five places, the two builtins columns), ONE runtime batch (#6780 #6591
+  #6950: a string modified in place is copied), ONE measurement batch (the input-reading samples at x10 / x100).
+- SEVEN agents now: s555m (final leg), s555s, s555z (the round), s553q (bench 3, controls, soak), s555u, s555v.
