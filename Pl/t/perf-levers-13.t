@@ -182,7 +182,9 @@ END_EXP
 # calling a sub that does `local $g'.
 like(lisp_out(<<'END_LISP'),
 (let ((*print-pretty* nil) (*package* (find-package :pcl)))
-  (let ((e1 (format nil "~S" (macroexpand-1 '(p-local-cell $g 1 $g))))
+  ;; twice: p-local-cell's own expansion is the scope form both of its halves
+  ;; (in place, out of line) share since s555k
+  (let ((e1 (format nil "~S" (macroexpand-1 (macroexpand-1 '(p-local-cell $g 1 $g)))))
         (e2 (format nil "~S" (macroexpand-1 '(p-local-cell-if t $g 1 $g)))))
     (format t "CELLSET=~A/~A SLOW=~A/~A FAST=~A~%"
             (search "%P-CELL-SET" e1 :test #'char-equal) (search "%P-CELL-SET" e2 :test #'char-equal)

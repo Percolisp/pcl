@@ -3081,7 +3081,7 @@ sub parse {
       decls    => [map { Pl::CLForm::to_string(Pl::Passes::run($_, "decls"), 0) } @decls],
       defs     => [map {
         my $tree = Pl::Passes::run($_, "defs");
-        $self->_gate_oversized_sub(Pl::CLForm::to_string($tree, 0), $tree);
+        $self->_gate_oversized_sub(_outline_exits(Pl::CLForm::to_string($tree, 0), $tree));
       } @defs],
       # A top-level `my` nests its whole block remainder in ONE `let` form; for
       # a large block (arith.t's ~180 `$T++` calls) that single form exhausts
@@ -5809,6 +5809,28 @@ sub _gate_oversized_run_form {
 our $SUB_BODY_MAX = 600_000;   # chars, collapsed: the cheap policy's ceiling (640 rounds, 538k: 755 MB)
 our @CHEAP_POLICY = (['speed', '0'], ['debug', '0'], ['safety', '1'],
                      ['compilation-speed', '3']);
+# A SUB THAT HOLDS MANY `eval { }` / `local` SCOPES (task #6642, s555k; ir-spec
+# 5.1 "A body of many exits").  Each puts non-local-exit entries into the sub's
+# one SBCL function, and the compile pays for them by the square (the note at
+# $NLX_MAX): a generated constructor of 30 checked attributes, an eval and a
+# local each, exhausted the heap at 48k chars.  Past $OUTLINE_EXITS_MIN of them
+# the sub carries the fact `:outline-exits t`, and p-eval-block / p-local-cell
+# in it compile their bodies as local functions called by one runtime frame:
+# 45 attributes (90 scopes) then take 48 MB.  A sub at or under the threshold
+# is emitted as it always was -- the call costs some 10 to 20 ns a scope.  The
+# count is of the printed text, which holds the v1 seam's chunks too.
+our $OUTLINE_EXITS_MIN = 16;
+sub _outline_exits {
+  my ($text, $tree) = @_;
+  my $n = () = $text =~ /\(p-(?:eval-block|local-cell)\s/g;
+  return ($text, $tree) if $n <= $OUTLINE_EXITS_MIN
+    || ref $tree ne 'ARRAY' || ($tree->[0] // '') ne 'p-sub'
+    || @$tree < 5 || ref $tree->[3] ne 'ARRAY' || ($tree->[3][0] // '') ne 'list';
+  my ($head, $name, $params, $facts, @body) = @$tree;
+  $tree = [$head, $name, $params, [@$facts, ':outline-exits', 't'], @body];
+  return (Pl::CLForm::to_string($tree, 0), $tree);
+}
+
 sub _gate_oversized_sub {
   my ($self, $text, $tree) = @_;
   return $text if length($text) <= $RUN_FORM_MAX;   # collapsing only shrinks it
@@ -11531,9 +11553,13 @@ sub _sub_form {
 #                             the one reading both printers ask.  One of the
 #                             facts the runtime READS: p-sub binds it as the
 #                             package in effect while the body runs.
+#   :outline-exits t          the body holds more than $OUTLINE_EXITS_MIN
+#                             `eval { }` / `local` scopes: added by
+#                             _outline_exits, once the body is printed; READ by
+#                             p-sub (a compile matter only, #6642).
 my %SUB_FACT = map { $_ => 1 }
   qw(:returns :wantarray-insensitive :writes-args :string-eval :captures
-     :prototype :needs :attributes :package);
+     :prototype :needs :attributes :package :outline-exits);
 
 sub _sub_facts {
   my ($self, $sub, $body) = @_;

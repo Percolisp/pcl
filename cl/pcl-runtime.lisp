@@ -1432,9 +1432,19 @@
   ;;                             only where it is not the package of the
   ;;                             sub's NAME (task #4941): READ at run time --
   ;;                             p-sub binds it as *pcl-current-package*
+  ;;   :outline-exits t          the body holds so many `eval { }' / `local'
+  ;;                             scopes that their exits are compiled out of
+  ;;                             line (#6642): READ by p-sub, a compile
+  ;;                             matter only -- the meaning is the same
   (defparameter *p-sub-fact-keys*
     '(:returns :wantarray-insensitive :writes-args :string-eval :captures :prototype
-      :needs :attributes :package))
+      :needs :attributes :package :outline-exits))
+
+  (defun %p-outline-exits-p (env)
+    "Is the form being expanded in ENV inside a p-sub body marked
+     :outline-exits (#6642)?  p-sub binds the marker as a symbol macro round
+     such a body, so the question is lexical and costs an unmarked body nothing."
+    (nth-value 1 (macroexpand-1 '%p-outline-exits env)))
 
   (defun %p-check-facts (what name facts keys)
     "Validate a FACTS plist against its closed KEYS set.  Returns NIL.  ONE
@@ -1754,7 +1764,9 @@
                                      (p-sub-frame
                                       ,@(when (%p-sub-facts-no-match-p facts)
                                           '(:no-match))
-                                      ,@body)))))
+                                      ,@(if (getf facts :outline-exits)
+                                            `((symbol-macrolet ((%p-outline-exits t)) ,@body))
+                                            body))))))
              (%p-record-sub-name (symbol-function local-sym) %%perl-name)
              ,@register
              ,@(when attrs
@@ -23597,9 +23609,10 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (defun %p-eval-block-expansion (body copy-out)
-    "The expansion of `eval { BODY }`, ONE spelling for p-eval-block (COPY-OUT
-     t: perl's leave rule on the value it exits with) and
-     p-eval-block-discarded (COPY-OUT nil: the value is never read, #4325).
+    "The IN-PLACE expansion of `eval { BODY }`, ONE spelling for p-eval-block
+     (COPY-OUT t: perl's leave rule on the value it exits with),
+     p-eval-block-discarded (COPY-OUT nil: the value is never read, #4325) and
+     %p-eval-block-call, the same frame out of line.
      A body that DIES yields perl's die_unwind value (#6920): the EMPTY LIST in
      list context, undef in scalar / void -- p-return-empty, the one reading of
      that question; the handler runs with the eval SITE's *wantarray* back in
@@ -23617,12 +23630,33 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
               (box-set $@ ""))
           (error (e)
             (box-set $@ (%p-caught-perl-value e))
-            (p-return-empty)))))))
+            (p-return-empty))))))
+
+  (defun %p-eval-block-form (body copy-out env)
+    "`eval { BODY }` as the enclosing sub wants it: in place, or -- in a sub
+     marked :outline-exits -- BODY as a local function and the frame a CALL, so
+     that the frame's three non-local-exit entries are not in the sub's own
+     function.  SBCL's lifetime analysis pays for the exits of one function by
+     the square: a generated constructor of 30 such blocks exhausted the heap
+     (#6642)."
+    (if (%p-outline-exits-p env)
+        (let ((fn (gensym "EVAL-BODY")))
+          `(flet ((,fn () ,@body))
+             (declare (dynamic-extent (function ,fn)))
+             (%p-eval-block-call (function ,fn) ,copy-out)))
+        (%p-eval-block-expansion body copy-out))))
+
+(defun %p-eval-block-call (body copy-out)
+  "Run BODY, a function of no arguments, as perl's `eval { }' frame
+   (%p-eval-block-form)."
+  (declare (function body))
+  (macrolet ((frame (copy) (%p-eval-block-expansion '((funcall body)) copy)))
+    (if copy-out (frame t) (frame nil))))
 
 ;;; p-eval-block: Execute code catching errors (Perl's eval { })
 ;;; Sets $@ to error message on failure, empty string on success.
 ;;; Returns the block result on success, p-return-empty's value on error.
-(defmacro p-eval-block (&body body)
+(defmacro p-eval-block (&body body &environment env)
   "Perl eval { } - execute body catching errors.
    Sets $@ to error/exception on failure, empty string on success.
    Returns result of body on success; on failure the empty list in list
@@ -23654,9 +23688,9 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
   ;; an eval propagated a STALE error: probed 5.40.3, `eval { die "x\n" };
   ;; eval { die }` leaves "Died", not "x ...propagated".  p-try has cleared at
   ;; entry since #340 — this is that sibling's missing half.
-  (%p-eval-block-expansion body t))
+  (%p-eval-block-form body t env))
 
-(defmacro p-eval-block-discarded (&body body)
+(defmacro p-eval-block-discarded (&body body &environment env)
   "`eval { BODY }` whose VALUE nobody reads: the whole of a void statement
    (p-void-ctx expands its sole p-eval-block form into this, #4325).  perl
    copies nothing out of a frame left in void context, so neither does this:
@@ -23664,7 +23698,7 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
    of a tied last value (`eval { bless $tied, 'Q' };` read $tied twice, perl
    once; `eval { $tied };` once, perl never).  The value is the body's,
    uncopied -- a discarded statement's value has no reader."
-  (%p-eval-block-expansion body nil))
+  (%p-eval-block-form body nil env))
 
 (defmacro p-try (try-form catch-clause &optional finally-form)
   "Perl's `try BLOCK catch (VAR) BLOCK [finally BLOCK]` (feature 'try', 5.34).
@@ -43448,7 +43482,27 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   "Restore a tied cell localized by %p-local-tied-enter: STORE the saved value."
   (box-set old (car token)))
 
-(defmacro p-local-cell (sym init &body body)
+(defmacro %p-local-cell-scope (sym-form old new form)
+  "Install NEW in the cell of the symbol SYM-FORM evaluates to, which holds OLD
+   ('%p-cell-unbound = nothing), evaluate FORM, restore on every exit.  ONE
+   spelling for p-local-cell in place and for %p-local-cell-call, out of line."
+  (let ((o (gensym "OLD")) (n (gensym "NEW")) (tied (gensym "TIED")))
+    `(let* ((,o ,old)
+            (,n ,new)
+            (,tied (%p-local-tied-enter ,o ,n)))
+       (unless ,tied (%p-cell-set ,sym-form ,n))
+       (unwind-protect ,form
+         (cond (,tied (%p-local-tied-exit ,o ,tied))
+               ((eq ,o '%p-cell-unbound) (makunbound ,sym-form))
+               (t (%p-cell-set ,sym-form ,o)))))))
+
+(defun %p-local-cell-call (sym old new body)
+  "p-local-cell's scope round a CALL of BODY (a sub marked :outline-exits, for
+   the reason %p-eval-block-form gives)."
+  (declare (symbol sym) (function body))
+  (%p-local-cell-scope sym old new (funcall body)))
+
+(defmacro p-local-cell (sym init &body body &environment env)
   "Direction-D `local` on a SYMBOL-MACRO GLOBAL (task #289, plan
    docs/direction-d-plan.md): save the cell, install INIT (the emitter
    passes the same p-box-for-local / p-copy-array / p-copy-hash form it
@@ -43479,7 +43533,9 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    Before direction D the parameter was a DYNAMIC binding of a special, so
    parameter and cell were the same storage by construction; this `let`
    restores that agreement in the cell world."
-  (let ((old (gensym "OLD")) (new (gensym "NEW")) (tied (gensym "TIED")))
+  (let ((old `(if (%p-cell-bound-p ,sym) (sb-ext:symbol-global-value ',sym) '%p-cell-unbound))
+        (form `(symbol-macrolet ((,sym (sb-ext:symbol-global-value ',sym))) ,@body))
+        (fn (gensym "LOCAL-BODY")))
     ;; The cell may be UNBOUND: a name that is `my`-declared in one block and
     ;; `local`-ed in another gets no forward declaration at all (the
     ;; declaration pass excludes every name the section let-binds — task
@@ -43490,15 +43546,11 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
     ;; a tied scalar THROUGH the tie (FETCH the old value, STORE, STORE it back
     ;; at exit) -- %p-local-tied-enter/exit.  That is what makes `local' through
     ;; a tied ALIAS (lib/English.pm's $LIST_SEPARATOR) reach the variable.
-    `(let* ((,old (if (%p-cell-bound-p ,sym) (sb-ext:symbol-global-value ',sym) '%p-cell-unbound))
-            (,new ,init)
-            (,tied (%p-local-tied-enter ,old ,new)))
-       (unless ,tied (%p-cell-set ',sym ,new))
-       (unwind-protect (symbol-macrolet ((,sym (sb-ext:symbol-global-value ',sym)))
-                         ,@body)
-         (cond (,tied (%p-local-tied-exit ,old ,tied))
-               ((eq ,old '%p-cell-unbound) (makunbound ',sym))
-               (t (%p-cell-set ',sym ,old)))))))
+    (if (%p-outline-exits-p env)
+        `(flet ((,fn () ,form))
+           (declare (dynamic-extent (function ,fn)))
+           (%p-local-cell-call ',sym ,old ,init (function ,fn)))
+        `(%p-local-cell-scope ',sym ,old ,init ,form))))
 
 ;;; ── One EXECUTION of a promoted `my` (task #2644, s543ab; ir-spec 2b.3a) ───
 ;;; A captured lexical that a HOISTED helper sub reads by name is a p-defcell

@@ -30,7 +30,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 36;
+plan tests => 38;
 
 my $DIR = tempdir(CLEANUP => 1);
 
@@ -434,6 +434,53 @@ PL
     . "print Calc::Parser::count(), \" \$op->{prio} \", \$op->{code}->('a', 2), ' ', \$Calc::Parser::Ops{uop11}{prio}, ' ', ('op5' =~ \$Calc::Parser::re ? 1 : 0), \"\\n\";\n";
   both_agree($ttc, '#6154 face 1b: an oversized bare block in a package block is split on the second attempt');
 }
+
+# ---- #6642 (s555k): ONE string-eval'd constructor of 30 checked attributes,
+#      each a `local`, an `eval {}` and a `local @_` inside two comma-tailed
+#      `do` blocks (what an accessor generator writes), exhausted the heap: the
+#      comma tails were emitted twice per level (#6883), and each eval / local
+#      put its non-local exits into the one big sub.  Now each operand is
+#      emitted once and the two bodies are local functions a runtime frame
+#      calls: 45 attributes compile in 48 MB of live heap, where 20 took 500 --
+{
+  my $n = 30;
+  my $ctor = join ",\n", map { my $a = "a$_"; <<"ATTR" } 1 .. $n;
+(exists \$args->{"$a"} and (\$new->{"$a"} = scalar do { my \$value = \$args->{"$a"};
+  (do {
+    local \$Gen::Cur = { name => "$a" };
+    (my \$err), (my \$old = \$\@);
+    (eval { (\$\@ = \$old), (do { local \@_ = (\$value); BEGIN { \$^H = 2018 }
+         defined \$_[0] and ref(\$_[0]) eq 'ARRAY' and die "\$Gen::Cur->{name} is a list\\n" }), 1 }
+     or \$err = "check failed: " . \$\@);
+    (\$\@ = \$old), (defined \$err and die \$err);
+  }), \$value }))
+ATTR
+  both_agree("use strict;\neval <<'EOT' or die \$\@;\n{ package Gen; our \$Cur = 'none';\n"
+    . "sub new { my \$class = shift; my \$args = {\@_}; my \$new = bless {}, \$class;\n$ctor;\n  return \$new }\n}\n1;\nEOT\n"
+    . "my \$o = Gen->new(map { (\"a\$_\" => \$_ * 2) } 1 .. $n); print scalar(keys %\$o), \" \$o->{a1} \$o->{a$n}\\n\";\n"
+    . "print eval { Gen->new(a$n => []); 1 } ? 'lived' : \$\@, \"\$Gen::Cur\\n\";\n",
+    "#6642: a string-eval'd constructor of $n checked attributes compiles and runs");
+}
+
+# ---- #6642 / #6883: what the two rewrites must keep -- every operand of a
+#      comma tail once, in order, in each context; every exit of an eval or
+#      local body that is a function now: return, next / last out of it, a die
+#      through both, a write to an outer raw counter, a closure made inside --
+both_agree(<<'PL', '#6642 #6883: comma tails by context, and every exit out of an eval / local body');
+no warnings; our ($g, @log) = ('G'); my @arr = (7, 8, 9);
+sub n { push @log, $_[0] . (wantarray ? 'L' : defined wantarray ? 'S' : 'V'); $_[0] }
+sub two { n(1), n(2) } sub nest { do { n(1), do { n(2), do { n(3), n(4) } } } } sub arr { n(1), @arr }
+sub side { my $i = 1; $i, $i++, $i } sub ev { eval { n(5), n(6) } } sub evdie { n(0), eval { n(5), die "x\n" } } sub al { $g, $arr[0] }
+for my $n (qw(two nest arr side ev evdie)) { my $f = \&$n; @log = (); my @l = $f->(); my $a = "@log"; @log = (); my $s = $f->(); my $b = "@log"; @log = (); $f->(); print "$n: @l / ", $s // 'undef', " <$a> <$b> <@log>\n" }
+$_ .= '!' for al(); print "$g $arr[0]\n";
+sub show { $g } my ($cnt, $sum, @c) = (0, 0);
+for my $i (1 .. 8) { local $g = "l$i"; next if $i == 2; eval { $cnt++; $sum += $i; next if $i == 4; last if $i == 7; push @c, sub { "$i:$g:" . $sum++ }; die "d$i\n" if $i == 5; 1 } or print "caught $@" } continue { print show(), ' ' }
+print "| $g $cnt $sum ", join(' ', map { $_->() } @c), "\n";
+sub ret { local $g = 'r'; return (show(), 1, 2) if $_[0]; my @r = eval { return (3, 4); 5 }; (show(), @r) } print join(',', ret(1), ret(0), scalar(ret(1))), " $g\n";
+sub thru { local $g = 'inner'; eval { local $g = 'deep'; die { at => show() } }; ($@->{at}, show()) } print join(',', thru()), " $g\n";
+OUT: for my $x (1 .. 3) { for my $y (1 .. 3) { eval { local $g = "$x$y"; next OUT if $y == 2 }; print show(), "$x$y " } } print "$g\n";
+eval { local $g = 'gone'; undef *g if 0; die "end\n" }; print "$g $@"; sub rec { my $n = shift; local $g = $n; $n ? eval { rec($n - 1) + 1 } : 0 } print rec(300), " $g\n";
+PL
 
 # ==== s551d (2026-12-13): the file of 88 small statements (#5799) ====
 

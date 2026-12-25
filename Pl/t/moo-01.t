@@ -141,7 +141,7 @@ my %expect = (
     trig_flow   => 't:i,t:s',
 );
 
-plan tests => scalar(keys %expect);
+plan tests => scalar(keys %expect) + 1;
 
 my ($fh, $pl_file) = tempfile(SUFFIX => '.pl', UNLINK => 1);
 print $fh $driver;
@@ -160,4 +160,34 @@ for my $line (split /\n/, $out) {
 for my $tag (sort keys %expect) {
     is($got{$tag} // '<missing>', $expect{$tag}, "moo: $tag => $expect{$tag}")
         or diag("full output:\n$out");
+}
+
+# #6642 (s555k): a class of 24 type-checked attributes -- coerce, default,
+# lazy, trigger and required among them -- constructs, reads back and refuses a
+# bad value: its generated constructor (an eval and a local an attribute, in
+# comma-tailed do blocks) exhausted the compiler's heap from some 15 on.
+# Compared with perl's own run of the same program.
+{
+    my $big = <<'PERL';
+package Big; use Moo; our @log; my $n = 24;
+for my $i (1 .. $n) {
+  my %o = (is => 'rw', isa => sub { die "$_[0] is not a number\n" if $_[0] !~ /^\d+$/ }); my $k = $i % 5;
+  $o{coerce} = sub { $_[0] =~ /^x(\d+)$/ ? $1 : $_[0] } if $k == 1;
+  $o{default} = sub { $i * 10 } if $k == 2; if ($k == 3) { $o{lazy} = 1; $o{default} = sub { $i * 100 } }
+  $o{trigger} = sub { push @log, "a$i=$_[1]" } if $k == 4; $o{required} = 1 if $k == 0; has "a$i" => %o;
+}
+package main; my %a = map { ("a$_" => $_ % 5 == 1 ? "x$_" : $_) } grep { $_ % 5 != 2 && $_ % 5 != 3 } 1 .. 24;
+my $o = Big->new(%a); print join(',', map { my $m = "a$_"; $o->$m } 1 .. 24), " @Big::log\n";
+print eval { Big->new(%a, a4 => 'zz'); 1 } ? 'lived' : $@, "\n"; delete $a{a5};
+print eval { Big->new(%a); 1 } ? 'lived' : $@ =~ /^(Missing required arguments: a5)/, "\n";
+PERL
+    my ($bh, $big_pl) = tempfile(SUFFIX => '.pl', UNLINK => 1);
+    print $bh $big; close $bh;
+    my $want = `$^X $big_pl 2>&1`;
+    my $big_cl = PCLCore::transpile(qq{$pl2cl --no-cache $big_pl});
+    my ($lh, $big_lisp) = tempfile(SUFFIX => '.lisp', UNLINK => 1);
+    print $lh $big_cl; close $lh;
+    my $got = `sbcl @sbcl_rt --load $big_lisp 2>/dev/null`;
+    $got =~ s/^(?:;.*|PCL Runtime loaded|\s*)\n//gm; $want =~ s/^\s*\n//gm;
+    is($got, $want, 'moo #6642: a class of 24 type-checked attributes constructs, reads back and refuses, as perl');
 }
