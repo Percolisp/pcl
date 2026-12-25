@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "LABEL: silent wrong (rare)\n\n    use feature 'bitwise'; no warnings; sub db { $_[0] |.= \"  \"; return } my $x = \"AB\"; db($x); print \"$x\\n\";   # perl: ab   PCL: AB\n\nRIGHT ALREADY: the same operator on a lexical, also a captured one (the gate there reads TokenUtils::compound_assign_text_re).\nWHERE: Pl/Parser2.pm 15937 `$ASSIGN_OP_RE`, asked at four places; TokenUtils::is_assign_op is the one table (#140) and has the three operators.\nFIX: ask is_assign_op; delete the regex (#7810 member 1).\n\nFILED s555v (2026-12-25, Opus 5.6 agent) by the sweep for second implementations (docs/duplicate-implementations-s555.md, read at a424a2f23, v2-22800).  perl 5.40.3 vs PCL.\n\n",
+   "found_by" : "read, s555v",
+   "frequency" : "rare",
+   "frequency_reason" : "a string bitwise assignment on $_[0]: known from a probe only",
+   "id" : "7812",
+   "mechanism" : "raw-slot-verdict",
+   "mechanism_reason" : "the writes_args fact misses a write form, so the caller passes a raw slot",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `$_[0] |.= STR` / `&.=` / `^.=` (feature bitwise) leaves the caller's variable alone -- Parser2 keeps a private copy of the assignment operators ($ASSIGN_OP_RE) without the string bitwise ones",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

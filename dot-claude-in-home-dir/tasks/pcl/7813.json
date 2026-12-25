@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "LABEL: silent wrong (rare)\n\n    my @a = (1, 2, 3); sub l { return (4, 5) } my @r;\n    @r = \\(my ($p, $q)); print scalar @r;     # perl 2  PCL 1\n    @r = \\(l());          print scalar @r;     # perl 2  PCL 1   (#1290 has the spelling `\\stat(...)`)\n    @r = \\(1 ? @a : 0);   print scalar @r;     # perl 3  PCL 1\n    @r = \\((@a), 1);      print scalar @r;     # perl 4  PCL 2\n    @r = \\(@{[1, 2]});    print scalar @r;     # perl 2  PCL 1   (#6664 has `\\(@$ar)`)\n\nRIGHT ALREADY: `\\(@a)`, `\\(@a, 1)`, `\\(@a[0, 1])`, `\\(@h{...})`, `\\(map ...)`, `\\(localtime)`.\nWHERE: Pl/ExprToCL.pm `_is_list_node_for_refgen` 6568 -> `_child_is_list_expr` 6516, which answers for a call by a list of fourteen builtin NAMES; beside it `_push_item_is_scalar` 4274 answers the same question for push from the node's type and gets all five right (probe scalar-or-list-push).  One predicate with the default `a list unless proven one scalar`, which the runtime form can carry, removes the difference; it takes #1290 #6664 #258 with it.\n\nFILED s555v (2026-12-25, Opus 5.6 agent) by the sweep for second implementations (docs/duplicate-implementations-s555.md, read at a424a2f23, v2-22800).  perl 5.40.3 vs PCL.\n\n",
+   "found_by" : "read, s555v",
+   "frequency" : "rare",
+   "frequency_reason" : "a regex over 2,324 files (the board modules, lib/, perl 5.40.3 library) finds no `\\(my (` and no `\\(name(`; the other three are known from a probe",
+   "id" : "7813",
+   "mechanism" : "context-propagation",
+   "mechanism_reason" : "whether the operand is a list is decided by eleven node predicates, each with its own list of shapes",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `\\( LIST )` makes ONE reference for five list shapes -- `\\(my ($p, $q))`, `\\(f())`, `\\(COND ? @a : 0)`, `\\((@a), 1)`, `\\(@{[1, 2]})` -- where perl makes one for each element",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

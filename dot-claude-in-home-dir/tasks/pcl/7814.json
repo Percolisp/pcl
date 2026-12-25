@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "LABEL: silent wrong (rare)\n\n    my $r = [3, 1]; my @a = sort $r;                       print scalar(@a), ref($a[0]), \"\\n\";   # perl 1ARRAY   PCL 2\n    my $q = \\$r; my @b = sort ${ $q };                       print scalar(@b), ref($b[0]), \"\\n\";   # perl 1ARRAY   PCL 2\n\nRIGHT ALREADY: `sort($r, $r)`, `sort { 1 } $r`, `reverse $r`, `map`, `grep`, push.  With a CODE reference as the only argument the sort returns nothing (#5620, the same place: comparator or list decided at run time).\nWHERE: cl/pcl-runtime.lisp `%p-sort-classic` 37333 -> `%p-sort-values` 37187: with ONE item it tests `(unbox (car items))`, the VALUE of the variable, for a vector (so by the text `sort { $a <=> $b } $r` spreads too); `%p-collect-list` 36506 is right.\nFIX SHAPE: the one-argument path asks `%p-spread-vector-p` of the ITEM, never of its value.\n\nFILED s555v (2026-12-25, Opus 5.6 agent) by the sweep for second implementations (docs/duplicate-implementations-s555.md, read at a424a2f23, v2-22800).  perl 5.40.3 vs PCL.\n\n",
+   "found_by" : "read, s555v",
+   "frequency" : "rare",
+   "frequency_reason" : "sorting one scalar: no file of 2,324 has it",
+   "id" : "7814",
+   "mechanism" : "builtin-answers",
+   "mechanism_reason" : "the default sort flattens a boxed array reference: a second flattening rule beside %p-collect-list",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `sort $r` with ONE argument that holds an array reference sorts the ELEMENTS of that array -- perl returns the reference itself",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "LABEL: loud (a design, no wrong answer of its own)\n\nThe text is docs/duplicate-implementations-s555.md section 5: for each, the answerer that stays, the sites that will ask it, and the guard row that fails if they drift again.  Each is ONE batch member (S, or a small M); none waits for a design task.\n\n1. Is this occurrence WRITTEN (compiler; `_args_elem_written`, `_nodes_write_var`, `_args_array_escapes`, `_implicit_topic_write`, `_text_gate_tags`, `$ASSIGN_OP_RE`): closes #7303 (a) #7811 #7812 and the closure half of #7621.  Do it FIRST: the split with the most silent wrongs.  #7072 describes the lowering, not this verdict.\n2. The ANCESTORS of a class in order (eight walks): closes #4522 #3631 #581; COST TO MEASURE: the list needs a cache per class (#4524's generation).\n3. The NUMBER in a string (`parse-perl-number` and six others): closes #7816 #7819.\n4. The CONSTANT STRING VALUE of a literal token (eighteen sites): closes #7818.\n5. The ARRAY INDEX of a write: closes #7817, and #1306 if the argument alias asks it too.\n\nCLOSE when the five are done or refused, each by name.\n\nFILED s555v (2026-12-25, Opus 5.6 agent) by the sweep for second implementations (docs/duplicate-implementations-s555.md, read at a424a2f23, v2-22800).  perl 5.40.3 vs PCL.\n\n",
+   "found_by" : "read, s555v",
+   "frequency" : "rare",
+   "frequency_reason" : "no wrong answer of its own; the bug tasks carry theirs",
+   "id" : "7810",
+   "mechanism" : "design",
+   "mechanism_reason" : "five small unifications across mechanisms, each with its own bug tasks",
+   "status" : "pending",
+   "subject" : "UMBRELLA (s555v): the CHEAP FIVE unifications -- one answerer each for: is this occurrence written; the ancestors of a class; the number in a string; the constant string value of a literal token; the array index of a write",
+   "triage" : "tooling",
+   "triage_reason" : "a plan of small structural members, no wrong answer of its own"
+}

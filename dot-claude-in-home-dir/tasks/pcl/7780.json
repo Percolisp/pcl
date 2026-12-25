@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "LABEL: silent wrong (rare)\n\n    our @z = (7, 8);  print $#{*z};          # perl: 1   PCL: -1\n    my $g = \\*z;      print *$g->$#*;        # perl: 1   PCL: -1  (until s555s the glob named by the answer, *main::1)\n\nThe same on MAIN-READY-174 and on the s555s tree.  LOCATED: cl/pcl-runtime.lisp, p-array-last-index: its cond ends in `(t -1)`\n(a rule-12 default), and a p-typeglob falls there.  FIX SHAPE: ask the resolver p-cast-@ asks for a glob.\n",
+   "found_by" : "s555s (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "a last index taken through a glob; known only from a probe beside #7520 (`@{*z}`, `*z->[0]` and `scalar(@{*z})` are right)",
+   "id" : "7780",
+   "mechanism" : "unclear",
+   "mechanism_reason" : "one runtime reader (p-array-last-index) has no arm for a typeglob value, where the cast and the element reader have one",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: `$#{*z}` / `$#{*$g}` / `*{\"z\"}->$#*` answer -1; perl answers the last index of the glob's array",
+   "triage" : "in",
+   "triage_reason" : "valid perl; silent"
+}

@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "LABEL: loud (rare)\n\n    package Foo::Bar; sub new { bless {}, shift } sub hi { \"hi\" } BEGIN { $INC{\"Foo/Bar.pm\"} = 1 }\n    package K2; use parent -norequire, q{Foo::Bar}; package main; print K2->new->hi, \"\\n\";\n    # perl: hi    PCL: Can't locate object method \"new\" via package \"K2\"\n\nWHERE: Pl/Parser.pm `_extract_parent_classes` 3969: `Quote::Single` and `Quote::Double` only at the top level (`Quote::Literal` / `Quote::Interpolate` fall through in silence: rule 12); inside parentheses it takes every `Token::Quote`.\nEighteen places read `the constant string of a literal token`, each with its own list of quote classes, escapes and interpolation test (docs/duplicate-implementations-s555.md section 8, C14).\nFIX SHAPE: one `literal_value($token)` in Pl/PExpr/TokenUtils.pm (#7810 member 4); a token it cannot read is announced.\n\nFILED s555v (2026-12-25, Opus 5.6 agent) by the sweep for second implementations (docs/duplicate-implementations-s555.md, read at a424a2f23, v2-22800).  perl 5.40.3 vs PCL.\n\n",
+   "found_by" : "read, s555v",
+   "frequency" : "rare",
+   "frequency_reason" : "no `use parent` / `use base` line of 2,324 files uses q or qq",
+   "id" : "7818",
+   "mechanism" : "static-import-facts",
+   "mechanism_reason" : "the use-line reader tests two PPI quote classes by name",
+   "status" : "pending",
+   "subject" : "LOUD (rare): `use parent -norequire, q{Foo::Bar}` and `use base qq{Foo::Bar}` set no parent -- the class is lost, the first inherited method call dies; quotes of the '...' and \"...\" spelling work",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

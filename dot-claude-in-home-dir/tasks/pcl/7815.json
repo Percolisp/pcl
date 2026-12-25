@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "LABEL: silent wrong (rare)\n\n    my $x = 5; sub f { \\\\$x } my $z = ${ f() }; print ref($z), \"\\n\";                    # perl SCALAR   PCL (empty): $z is 5\n    my $rr = \\\\$x; my $y = $$rr; print ref($y), \"\\n\";                                     # both SCALAR\n    use Scalar::Util 'dualvar'; sub g { \\dualvar(7, \"s\") } my $g = ${ g() }; print $g + 0;    # perl 7        PCL 0: the number is lost\n\nWHERE: cl/pcl-runtime.lisp `p-cast-$` 39017, the arm `(p-box-p inner)`: for a hash / array / code payload it hands on the referent BOX (#3551), for a payload that is itself a box (a scalar reference), and for a dualvar, it hands on the bare payload `v`, which the store then unwraps once more.\nFIRST MEASUREMENT: add `(p-box-p v)` and `%pcl-dualvar-p inner` to the arm that answers `inner`, and run the ref-to-ref rows of Pl/t.\n\nFILED s555v (2026-12-25, Opus 5.6 agent) by the sweep for second implementations (docs/duplicate-implementations-s555.md, read at a424a2f23, v2-22800).  perl 5.40.3 vs PCL.\n\n",
+   "found_by" : "read, s555v",
+   "frequency" : "rare",
+   "frequency_reason" : "no file of 2,324 dereferences a call block as a scalar; known from a probe",
+   "id" : "7815",
+   "mechanism" : "referent-kind",
+   "mechanism_reason" : "a box around a reference: the cast cannot tell the wrapper from the variable",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `${ f() }` goes one level too deep when f() returns a reference to a REFERENCE -- `sub f { \\\\$x } ref(${ f() })` is \"\" (perl SCALAR); through a variable (`$$r`) it is right",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}
