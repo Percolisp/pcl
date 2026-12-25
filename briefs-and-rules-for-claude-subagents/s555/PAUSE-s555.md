@@ -1106,3 +1106,17 @@ second half: at ROUND-READY.
   runtime-name-hygiene-01.t row 24, 36 output lines wrong on the base; a `require X` above makes X known to the
   parse; #8053 #8054 rare).  Bars owed: 22 sample files, Pl/t, corpus / emission / gate-set, the sweep.
 - **s555a**: 364 of 540 rows scalable (300 programs, 512 pairs); 163 not scalable, 13 already differ; step 2 queued.
+
+## 16:59: THE QUEUE HAS SIX SLOTS; the round's CPAN-D on -173; the remaining samples move to the TIP
+
+- `~/pcl-agent-scratch/s513/heavy.sh`: a SIXTH bounded slot, taken only at MemAvailable >= 8.5 GB
+  (`HEAVY_SLOT6_MIN_KB`); an exclusive leg locks all six; installed by rename (running legs keep the old file);
+  the five-slot script is `heavy.sh.five-slot-s553`; generator `scratchpad/briefs/heavy-slot6.pl`.  WHY: five
+  slots full, two tickets waiting, load 5-8 of 16 cores, 9.9 GB available (eight agents, light legs).  IF A
+  LEG IS KILLED FOR MEMORY: `cp heavy.sh.five-slot-s553 heavy.sh.new && mv heavy.sh.new heavy.sh`.
+- **s555z CPAN-D on -173: 60 of 94 distributions (last 56), files 266 of 372 (259)**; 1 FIXED row attributed
+  (Mojolicious-Plugin-Authorization = s555h); #7268's reproducer equals perl (CLOSE at ROUND-READY); 3 NEW
+  (2 TIMEOUTs, one elapsed-seconds test name) re-run alone.  A CPAN sample is ~2 h with its warm-up: six left
+  = 12 h of one slot -> TOLD: the remaining samples run on MAIN'S TIP (-179), in TWO lanes with their own
+  confined dirs; board / companion / CPAN-D stay as measured on -173.
+- s555a: the measurement runs (warm start-up 0.07 s a program; output identical so far).
