@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "LABEL: loud (rare)\n\n    no warnings; sub f { last } for (1..3) { print $_; &f; } print \"\\n\";     # perl: 1   PCL: Can't \"last\" outside a loop block\n\nSAME with `&f()` and `sub g { &f }` ... `g()`; RIGHT with `f()`.\nWHERE: Pl/PExpr/TokenUtils.pm `may_dyn_exit` and Pl/Parser2.pm `_may_dyn_exit_set` collect callee names from PPI::Token::Word only; PPI reads `&f` as ONE PPI::Token::Symbol.  The same blind spot as #7856 (the raw-topic licence).\nFIX: the one answerer s555y is making for \"does this body call code\" (nodes_call_code) should name the `&f` Symbol as well; this walk then asks it.\n\nFILED s555w (2026-12-25, Opus 5.6 agent); read from the code to be the same on main, probed on the s555w tree.\n",
+   "found_by" : "s555w",
+   "frequency" : "rare",
+   "frequency_reason" : "a loop control in a called sub is discouraged by perl itself (\"Exiting subroutine via last\"), here with the & spelling too",
+   "id" : "7857",
+   "mechanism" : "statement-lowering",
+   "mechanism_reason" : "the walk that finds a called exit reads a Word only",
+   "status" : "pending",
+   "subject" : "LOUD: `&f;` inside a loop, where the named sub f does a bare `last` / `next`, dies \"Can't \"last\" outside a loop block\"; `f()` in the same place leaves the loop, as perl does for both",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}
