@@ -1273,6 +1273,105 @@ sub foreach_range_split {
   return ([@p[0 .. $at[0] - 1]], [@p[$at[0] + 1 .. $#p]]);
 }
 
+# THE ALIAS EVENTS OF A CLOSURE BODY (#7621).  No tree walk enters an anonymous
+# sub's body on its captures' behalf, and the per-name text gates do not know an
+# ALIASING LIST: `for ($o) {...}', `EXPR for $o', `map { ... } $o', and a call's
+# argument.  Those lists are read here from the body's tokens, each by the slot
+# reading the walk uses outside a closure (_ev_foreach_alias_list), into a scratch
+# context.  Returns two sets of names: those whose slot needs a box, and those
+# handed as THEMSELVES to a callee that may write `$_[N]' -- a raw `my' is copied
+# back at such a call (#2636, #7420), so only the foreach licence reads the second
+# set (_elem_passed).
+sub _closure_alias_facts {
+  my ($ctx, $toks) = @_;
+  my ($list, $args) = ({ ev => {} }, { ev => {} });
+  for my $t (@$toks) {
+    if (ref($t) eq 'PPI::Token::Word') {
+      my $prev = $t->sprevious_sibling;
+      next if $prev && $prev->isa('PPI::Token::Operator') && $prev->content eq '->';
+      my $c = $t->content;
+      if ($c eq 'for' || $c eq 'foreach') {
+        my $up  = $t->parent;
+        my @run = $up->isa('PPI::Statement::Compound')
+          ? (grep { $_->isa('PPI::Structure::List') } $up->schildren)[0]
+          : _operand_run($t->snext_sibling);
+        _ev_foreach_alias_list($list, \@run) if $run[0];
+      }
+      elsif ($c eq 'map' || $c eq 'grep') {
+        my @run = _operand_run($t->snext_sibling);
+        @run = Pl::Parser::_foreach_list_unwrap(\@run)
+          if @run && $run[0]->isa('PPI::Structure::List');
+        my $blk = shift @run;
+        _ev_foreach_alias_list($list, \@run)
+          if @run && $blk->isa('PPI::Structure::Block');
+      }
+      elsif (_may_write_args($ctx, $c)) {        # `NAME LIST', no parens
+        my $next = $t->snext_sibling;
+        _ev_foreach_alias_list($args, [_operand_run($next)])
+          if $next && ($next->isa('PPI::Token::Symbol') || $next->isa('PPI::Token::Word'));
+      }
+    }
+    elsif ($t->isa('PPI::Token::Structure') && $t->content eq '(') {
+      my $l = $t->parent;
+      _ev_foreach_alias_list($args, [$l])
+        if $l->isa('PPI::Structure::List') && _is_user_call_list($ctx, $l);
+    }
+  }
+  my (%aliased, %passed);
+  $aliased{$_} = 1 for keys %{ $list->{ev} };
+  for my $n (keys %{ $args->{ev} }) {
+    $passed{$n}  = 1 if $args->{ev}{$n}{'foreach-alias-list'};
+    $aliased{$n} = 1 if grep { $_ ne 'foreach-alias-list' } keys %{ $args->{ev}{$n} };
+  }
+  return (\%aliased, \%passed);
+}
+
+# May a sub called by NAME write its caller's variables?  An unseen one may; one
+# of this file answers with its own body (writes_args, #189).
+sub _may_write_args {
+  my ($ctx, $name) = @_;
+  my $info = $ctx->{known_subs}{$name};
+  return ref $info ? ($info->{writes_args} ? 1 : 0) : _unseen_callee($ctx, $name);
+}
+
+# Is the paren LIST the argument list of a call that may write its arguments:
+# `NAME(...)', `->m(...)', `->$m(...)', `->(...)', `&$c(...)', `&{...}(...)',
+# `$h{cb}(...)'?
+sub _is_user_call_list {
+  my ($ctx, $l) = @_;
+  my $p = $l->sprevious_sibling or return 0;
+  return $p->content eq '->' ? 1 : 0 if $p->isa('PPI::Token::Operator');
+  return 1 if $p->isa('PPI::Structure::Subscript');
+  my $pp = $p->sprevious_sibling;
+  my $arrow = $pp && $pp->isa('PPI::Token::Operator') && $pp->content eq '->';
+  return $arrow || _may_write_args($ctx, $p->content) ? 1 : 0
+    if $p->isa('PPI::Token::Word');
+  my $cast = $pp && $pp->isa('PPI::Token::Cast');
+  return $arrow || $cast || $p->content =~ /^&/ ? 1 : 0
+    if $p->isa('PPI::Token::Symbol');
+  return $cast && $p->isa('PPI::Structure::Block') ? 1 : 0;
+}
+
+# The operands of a paren-less list operator, from its first token: up to the
+# statement's end, a statement modifier, a loose logical operator, or the `:' of
+# a ternary the operator stands in.
+sub _operand_run {
+  my ($t) = @_;
+  my ($depth, @run) = (0);
+  for (; $t; $t = $t->snext_sibling) {
+    my $c = $t->content;
+    last if $t->isa('PPI::Token::Structure') && $c eq ';';
+    last if $t->isa('PPI::Token::Word') && $c =~ /^(?:if|unless|while|until|for|foreach)$/;
+    if ($t->isa('PPI::Token::Operator')) {
+      last if $c =~ /^(?:and|or|xor)$/;
+      $depth++ if $c eq '?';
+      last if $c eq ':' && !$depth--;
+    }
+    push @run, $t;
+  }
+  return @run;
+}
+
 # Region facts for one top-level statement (find() descends everywhere,
 # including nested sub bodies — same coverage as the text region scan).
 sub _tw_region_facts {
@@ -1332,7 +1431,8 @@ sub _tw_region_facts {
   my $capture_needs_event = Pl::Passes::enabled('raw-closure-capture');
   for my $b (@$blocks) {
     my %cap;
-    for my $t ($b->tokens) {
+    my @toks = $b->tokens;
+    for my $t (@toks) {
       if ($t->isa('PPI::Token::Symbol')) {
         $cap{$1}++ if $t->content =~ /^(\$\w+)/;
       }
@@ -1352,10 +1452,12 @@ sub _tw_region_facts {
     next unless %cap;
     _text_deref_bases($ctx, $b->content);                       # #2341
     my $body = $capture_needs_event ? $b->content : undef;
+    my ($aliased, $passed) = _closure_alias_facts($ctx, \@toks);   # #7621, #7620
     for my $n (keys %cap) {
       $ctx->{nested_sub}{$n} += $cap{$n};
       $ctx->{nested_sub_ev}{$n} = 1
-        if !$capture_needs_event || _text_gate_tags($n, $body, 1);
+        if !$capture_needs_event || $aliased->{$n} || _text_gate_tags($n, $body, 1);
+      $ctx->{elem_passed}{$n} = 1 if $passed->{$n};
     }
   }
 
@@ -1691,6 +1793,7 @@ sub _ev_foreach_ternary_slot {
     if ($e->isa('PPI::Token::Operator') && $e->content =~ /^[?:]$/) { $in = 1; push @arm, [] }
     elsif ($in)                                                    { push @{ $arm[-1] }, $e }
   }
+  local $ctx->{ternary_arm} = 1;
   _ev_foreach_alias_list($ctx, $_) for grep { @$_ == 1 } @arm;
 }
 
@@ -1707,7 +1810,8 @@ sub _ev_foreach_alias_list {
   for my $e (@sig, undef) {
     if (!defined $e
         || ($e->isa('PPI::Token::Operator') && $e->content =~ /^(?:,|=>)$/)) {
-      _ev($ctx, $slot[0]->content, 'foreach-alias-list')
+      _ev($ctx, $slot[0]->content,
+          $ctx->{ternary_arm} ? 'foreach-alias-ternary' : 'foreach-alias-list')
         if @slot == 1 && $slot[0]->isa('PPI::Token::Symbol')
         && $slot[0]->content =~ /^\$\w+$/;
       _ev_foreach_magic_slot($ctx, \@slot) if @slot >= 2;

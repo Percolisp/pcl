@@ -158,10 +158,12 @@ sub a3 { my @l = ('a','b'); my $c = \&fa; for my $v (@l) { $c->($v) } "@l" }
 sub a4 { my @l = ('a','b'); my $c = \&fa; for my $v (@l) { &$c($v) } "@l" }
 sub a5 { my @l = ('a','b'); for my $v (@l) { main::fa($v) } "@l" }
 sub a6 { my @l = ('a','b'); for my $v (@l) { eval { $r->ap($v, 'x'); 1 } } "@l" }
+sub a7 { my @l = ('a','b'); for my $v (@l) { my $f = sub { $r->ap($v, 'x') }; $f->() } "@l" }
+sub a8 { my @l = ('a','b'); for my $v (@l) { my $f = sub { fa($v) }; $f->() } "@l" }
 sub a9 { my @l = ('b','a'); for my $v (sort @l) { $r->ap(($v), 'x') } "@l" }
 sub b1 { my $l = ['a','b']; for my $v (@$l) { $r->ap($v, 'x') } "@$l" }
 sub b2 { my ($x, $y) = ("p", "q"); for my $v ($x, $y) { $r->ap($v, 'x') } "$x $y" }
-print join("|", a1(), a2(), a3(), a4(), a5(), a6(), a9(), b1(), b2()), "\n";
+print join("|", a1(), a2(), a3(), a4(), a5(), a6(), a7(), a8(), a9(), b1(), b2()), "\n";
 PERL
     is(run_cl($code), run_perl($code), 'a write through $_[N] of a foreach variable reaches the element (#7620)');
     # The licence stays where nothing can write the element: an invocant, an
@@ -169,6 +171,28 @@ PERL
     my $out = cl_of('sub rd { my ($x) = @_; $x } sub h { my @l = (1,2); my @m = (3); my @n = (4); my $o = shift; '
       . 'for my $u (@l) { $u->run } for my $v (@m) { $o->m($v + 1, "$v") } for my $w (@n) { rd($w) } 1 }');
     is(scalar(() = $out =~ /\(p-foreach-raw /g), 3, 'an invocant, an expression, a known reader keep the read-only loop (#7620)');
+}
+
+# 10-11. #7621: an ALIASING list inside an anonymous sub -- foreach in both spellings,
+#    map / grep, a call's substr argument -- writes the captured variable.
+{
+    my $code = <<'PERL';
+sub w { $_[0] .= "w"; 1 }
+sub c1 { my $o = "a"; my $f = sub { for ($o) { $_ .= "x" } 1 }; $f->(); $o }
+sub c2 { my $o = " a "; my $f = sub { s/^\s+//, s/\s+$// for $o; 1 }; $f->(); "[$o]" }
+sub c3 { my $o = "a"; my $f = sub { my @a = map { $_ .= "x" } $o; 1 }; $f->(); $o }
+sub c4 { my $o = "a"; my $f = sub { my $c = shift; my @a = map({ $_ .= "x" } $o) if $c; 1 }; $f->(1); $o }
+sub c5 { my $o = "abc"; my $f = sub { w(substr($o, 1, 1)); 1 }; $f->(); $o }
+sub c6 { my $o = "abc"; my $c = \&w; my $f = sub { $c->(substr($o, 0, 1)); 1 }; $f->(); $o }
+sub c7 { my ($o, $p) = ("a", "b"); my $f = sub { my $g = sub { $_ .= "x" for ($o, $p) }; $g->() }; $f->(); "$o $p" }
+sub c8 { my ($o, $p) = ("a", "b"); my $f = sub { w($_[0] ? $o : $p) }; $f->(1); $f->(0); "$o $p" }
+sub c9 { my $o = "a"; my $f = sub { my $x = $_[0] ? join("", map { $_ .= "x" } $o) : 1; $x }; $f->(1); $o }
+print join("|", c1(), c2(), c3(), c4(), c5(), c6(), c7(), c8(), c9()), "\n";
+PERL
+    is(run_cl($code), run_perl($code), 'an aliasing list in an anonymous sub writes the captured variable (#7621)');
+    # A range, a comparison and a printed substr are no aliasing list: $n stays raw.
+    my $out = cl_of('sub h { my $n = 3; my $f = sub { my $s = 0; for my $i (0 .. $n) { $s += $i } $s += $n if $n > 1; print substr($n, 0, 1); $s }; $f->() }');
+    like($out, qr/\(\$n :scalar 3 :captured t\)/, 'a captured range bound stays a raw slot (#7621)');
 }
 
 done_testing();
