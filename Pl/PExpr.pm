@@ -5891,10 +5891,15 @@ sub child_context {
       my $children  = $self->get_node_children($parent_id);
       my $op_node   = $self->get_a_node($children->[0]);
       my $op        = $op_node->can('content') ? $op_node->content() : '';
+      # Unary `+` is no operator (perlop: "no effect whatsoever"): its operand
+      # has the context of the `+` itself -- `map +(f($_), 1), @l` runs f in
+      # LIST context.  As a scalar operator it made that paren list a scalar
+      # comma whose f() ran in void (s555v).
+      return $parent_ctx if $op eq '+';
       # A sigil CAST's operand (`@{ f() }`, `%{ f() }`, `${ f() }`,
       # `$#{ f() }`, `&{ f() }`) is the one reference it dereferences --
       # SCALAR context, like the arrow deref's operand (#3435).
-      if ($op =~ /^(!|not|~|\\|[+\-]|[\$\@%&]|\$#)$/) {
+      if ($op =~ /^(!|not|~|\\|-|[\$\@%&]|\$#)$/) {
         return SCALAR_CTX;
       }
     }

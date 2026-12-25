@@ -5173,7 +5173,9 @@ sub gen_prefix_op_form {
   }
 
   # Unary + — a pure no-op disambiguator: pass the operand through unchanged,
-  # inheriting our context.  `+(EXPR)` unwraps a single-child tree_val.
+  # inheriting our context.  `+(EXPR)` unwraps a single-child tree_val; a list
+  # of several is flattened where its reader spreads one level (`join '-',
+  # +(@l, 1)`).
   if ($op eq '+') {
     my $operand_id = $kids->[1];
     my $my_ctx     = defined $node_id
@@ -5188,7 +5190,7 @@ sub gen_prefix_op_form {
     $self->expr_o->set_node_context($operand_id, $my_ctx);
     my $inner = $self->gen_node_form($operand_id);
     $self->expr_o->set_node_context($operand_id, $saved);
-    return $inner;
+    return $self->_flat_list_operand_form($operand_id, $my_ctx, $inner);
   }
 
   # @ needs lvalue context so subscripts return boxes → p-cast-@ can autoviv.

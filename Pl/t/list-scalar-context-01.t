@@ -32,7 +32,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 45;
+plan tests => 46;
 
 sub run_cl {
     my ($code) = @_;
@@ -357,6 +357,13 @@ test_cl('#8114 #8235: $_ of a map / grep whose list is not built aliases an elem
 test_cl('#5706: sort in scalar context evaluates its list, compares nothing and is undef',
     q{our $n = 0; sub l { $n += 10; (3, 1, 2) } my $r = sort { $n++; $a <=> $b } l(); print defined $r ? "def" : "undef", " $n ", (sort { $a <=> $b } l())[0], " ", scalar(my @x = sort { $a <=> $b } l()), "\n";},
     "undef 10 1 3\n");
+
+# Unary `+` has no effect whatsoever (perlop), its context included.  Base: a
+# scalar operator, whose paren list was a scalar comma -- f() in VOID.
+test_cl('unary + hands its own context on: map +(f($_), 1), LIST and return +(f(), f())',
+    q{sub c { my $w = wantarray; push our @t, $w ? "L" : defined $w ? "S" : "V"; $w ? (7, 8) : 9 } my @r = map +(c(), 1), 1, 2; my %m = map +($_ => c()), 1; sub r { return +(c(), c()) } my @l = r(); my $s = +(c(), c()); my $n = 1 + +c();
+      print "@r|", scalar(keys %m), "|@l|$s $n|@t\n"; my $k = map +(c(), 1), 1, 2; print join("-", +(@l, 1)), " $k ", scalar(@{[+(@l, 2)]}), "\n";},
+    "7 8 1 7 8 1|2|7 8 7 8|9 10|L L L L L V S S\n7-8-7-8-1 6 5\n");
 
 # TIMED and the memory: 40,000 elements end the program on the base (heap).
 {
