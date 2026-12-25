@@ -68,9 +68,9 @@ the start: records tip `f922cae28`, code MAIN-READY-166 `91ea2e504`, generation 
 | s555c CPAN-R3 | removed | 7400-7419 | MERGED `9a9b694f0` (94 of 128) |
 | s555d CPAN-D2 | removed | 7420-7439 | MERGED `9ada301e1` (55 of 93) |
 | s555x CPAN-X2 | removed | 7440-7459 | MERGED `b4a957582` (76 of 100; the wall 22 %) |
-| s555f runtime + shim fixes (#7400 #7404 #7407 #7446 #7440) | `agent-a68e2f848251ed073` | 7520-7539 | launched 00:46, STACKED on s554f (`TIP-s554f`); v2-22100 reserved |
+| s555f runtime + shim fixes (#7400 #7404 #7407 #7446 #7440) | removed | 7520-7539 | MERGED as MAIN-READY-172 `aecd10e12` (no generation), pushed 06:08 |
 | s555g compiler fixes (#7401 #7403 #7444 #7412) | removed | 7540-7559 | MERGED as MAIN-READY-168 `4c8707452` (v2-22200), pushed 05:22 |
-| s555h test layer (#7441 #7445) | `agent-ae9d33b45dfaf3f4a` (kept: the follow-up) | 7560-7569 | MERGED as MAIN-READY-169; follow-up running (seven cpandb rows: three of #7011, four of #6696) |
+| s555h test layer (#7441 #7445) | removed | 7560-7569 | MERGED as MAIN-READY-169; its follow-up merged 06:04 (six cpandb rows out, one re-keyed #7564) |
 | s555n audit of `docs/not-supported.md` | removed | 7570-7599 | MERGED `559d6706d` (139 TRUE, 11 GONE, 7 NARROWER, 13 WIDER) |
 | s555j the regression #7191; #6979 #271 #6710 | removed | 7600-7619 | MERGED as MAIN-READY-171 `e1dbd5f35` (v2-22400), pushed 05:44 |
 | s555k the kind-4 silent wrongs (#7420 #7421 #7422 #7423) | `agent-a5edf39b2eb46fab2` | 7620-7639 | launched 01:34; v2-22500 |
@@ -359,3 +359,19 @@ second half: at ROUND-READY.
 - Open ordinary silent wrongs: 15 (#7400 #7404 #7520 #7528 = s555f's area; #7420-#7423 #7620 #7621 = s555k;
   #7570 = s555m; #7641 = s555r; #7640 (check against #7420 at s555k's merge); #7562 #7563 = the test layer, with
   the design #7671).
+
+## MAIN-READY-172 = s555f (06:08; `aecd10e12`, no generation; pushed; CI of -171 green)
+
+- My merge gate: 384 files / 13,457 rows PASS, Rosetta 627 NEW 0, everyday 116 / 116.  Its own full gate ran on the
+  identical code.  Closed: #7400 #7404 #7407 #7446 #7440 #7004; with s555h's follow-up #7011 #6696.
+- Filed by it: #7520 #7528 (ordinary silent), #7527 (ordinary loud), #7521 #7523-#7526 (rare).
+- The cost flag of the inherited methods (s555l + s555f) is in REFERENCE.  #4523 (cache inherited methods) is
+  worth an early slot.
+- NOT VERIFIED by it: macOS, the SBCL floor; sweep / everyday / companion files not repeated after its rebase
+  (the owed sweep on main covers the first).
+- **A COMPANION ROW FOR THE ROUND, NOT SPLICED:** `op/method.t` line 199 (`new B: In A::eee, 4`) fails on main and
+  is in no baseline; byte-identical on main and on s555k's tree (s555k's finding).  Probably s555j (-171: it
+  edited that file's quick row).  The round attributes it by one-file runs before any edit.
+- **Ordinary silent wrongs open: 13** (#7420-#7423 #7620 #7621 = s555k; #7570 = s555m; #7641 = s555r; #7520 #7528
+  #7640 unassigned; #7562 #7563 = the test layer) + 174 rare.
+- STILL RUNNING: s555k (final leg since 05:45), s555m (no report yet), s555r (instruments).
