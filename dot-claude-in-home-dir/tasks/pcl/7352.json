@@ -1,6 +1,7 @@
 {
    "blockedBy" : [],
    "blocks" : [],
+   "closed" : "2026-12-25 s555: merged as MAIN-READY-167 (aa698badb, s554f, v2-22000); guard rows Pl/t/signals-02.t",
    "created" : "2026-12-24",
    "description" : "FOUND s554f stage 1 (2026-12-24, claude-opus-5-6), base = main MAIN-READY-166, PRE-EXISTING.  The #2062 / #5380 rule missing in the write side of the family.\n\nREPRODUCER (~/pcl-agent-scratch/s554/s554f/probes/p22-diewrite.pl, alarm 1 + die, a pipe / socket nobody reads, a piped `sleep 3`):\n    pclose    perl: ok=0 err=timeout    PCL: ok=1 err=none\n    syswrite  perl: ok=0 err=timeout    PCL: ok=1 err=none\n    send      perl: ok=0 err=timeout    PCL: ok=1 err=none; in a loop of sends the next one then blocks for good (the probe hit its 120 s fence)\n    print     right on both sides\n\nCAUSE (read): %p-syswrite-impl ends in (error () nil), %p-send-impl and %p-connect-impl in (error () (%pcl-save-errno) \"\"), %p-close-maybe-pipe's waitpid in (error () (%pcl-save-errno) nil): the handler's p-exception is taken for the primitive's own failure.  The read side has the clause ((or p-exception p-die-error) (e) (error e)).  connect was read, not probed.\n\nFIX SHAPE: the same clause at those four, or once in #6903's %p-blocking-region.\n\nDONE s554f (2026-12-24, v2-22000, awaiting merge): every guard re-raises through %p-child-host-error, every flush is a held write; rows diewrite, dieflush.",
    "fixed_by" : "s554f",
@@ -10,7 +11,7 @@
    "id" : "7352",
    "mechanism" : "signals-processes",
    "mechanism_reason" : "a primitive's own failure handler takes the handler's die",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: a handler's die is swallowed by syswrite, send and a pipe's close -- `eval { local $SIG{ALRM} = sub { die \"timeout\\n\" }; alarm 1; syswrite $w, $big }` completes with $@ empty",
    "triage" : "in",
    "triage_reason" : "eval / alarm / die is core; the timeout is lost with no message"

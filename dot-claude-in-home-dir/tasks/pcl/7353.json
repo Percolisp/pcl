@@ -1,6 +1,7 @@
 {
    "blockedBy" : [],
    "blocks" : [],
+   "closed" : "2026-12-25 s555: merged as MAIN-READY-167 (aa698badb, s554f, v2-22000); guard rows Pl/t/signals-02.t",
    "created" : "2026-12-24",
    "description" : "FOUND s554f stage 1 (2026-12-24, claude-opus-5-6), base = main MAIN-READY-166, PRE-EXISTING.\n\nREPRODUCER (~/pcl-agent-scratch/s554/s554f/probes/p05-sleep.pl, 3 of 3 each): alarm 1; my $s = sleep 10; print $s      perl: 1      PCL: 0\n\nCAUSE (read): p-sleep answers (floor slept) of the monotonic time, 0.99.. s here; pp_sleep answers time(2) after minus time(2) before.\n\nDONE s554f (2026-12-24, v2-22000, awaiting merge): p-sleep counts whole clock seconds; row restart.",
    "fixed_by" : "s554f",
@@ -10,7 +11,7 @@
    "id" : "7353",
    "mechanism" : "signals-processes",
    "mechanism_reason" : "sleep's answer is a floor of the elapsed time, not a difference of whole clock seconds",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (rare): `alarm 1; my $s = sleep 10` answers 0 -- perl counts by the clock's whole seconds and answers 1",
    "triage" : "in",
    "triage_reason" : "sleep is core; the count is one short"

@@ -1,6 +1,7 @@
 {
    "blockedBy" : [],
    "blocks" : [],
+   "closed" : "2026-12-25 s555: merged as MAIN-READY-167 (aa698badb, s554f, v2-22000); guard rows Pl/t/signals-02.t",
    "created" : "2026-12-24",
    "description" : "FOUND s554f stage 1 (2026-12-24, claude-opus-5-6), base = main MAIN-READY-166, PRE-EXISTING.\n\nREPRODUCER (~/pcl-agent-scratch/s554/s554f/probes/p14-errno.pl; perl 5.40.3 | ./runpcl, 3 of 3 each):\n  $SIG{USR1} = sub { open my $f, '<', '/nonexistent'; eval { die \"x\\n\" } }; $! = 13; $@ = 'keep'; kill USR1 => $$; print $!+0, \" $@\\n\";\n    perl: 13 keep      PCL: 2 x\n  $SIG{ALRM} = sub { $! = 2 }; $! = 13; alarm 1; (busy loop until 2 s) print $!+0\n    perl: 13           PCL: 2\n\nPERL'S RULE, read in mg.c 5.40.3: Perl_despatch_signals has dSAVE_ERRNO / RESTORE_ERRNO around each handler; Perl_perly_sighandler saves ERRSV before the call and puts it back when the handler did not die.  $? is NOT saved.\n\nFIX SHAPE: in %p-sig-deliver, round the funcall of the handler: save the errno (both the C one and *p-stored-errno*) and $@, restore on a normal return only.  Belongs with #6903 stage 2 (same function), if the reviewing session agrees.\n\nDONE s554f (2026-12-24, v2-22000, awaiting merge): $! and $@ saved around a handler that returns; row errno.",
    "fixed_by" : "s554f",
@@ -10,7 +11,7 @@
    "id" : "7350",
    "mechanism" : "signals-processes",
    "mechanism_reason" : "the delivery does not save and restore $! and $@ round the handler",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: a %SIG handler that returns leaves ITS $! and $@ in the program -- perl saves and restores both around every handler",
    "triage" : "in",
    "triage_reason" : "%SIG handlers, $! and $@ are core; the error text the program reads is the handler's"

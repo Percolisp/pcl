@@ -208,7 +208,7 @@ tools/corpus-diff.pl               # emission A/B over the corpus; READ its SILE
 tools/emission-ab.pl --ref <base> --list lib/**/*.pm
 tools/everyday-smoke.pl            # the steering number: `EVERYDAY: N of M identical to perl`
 tools/rosetta-corpus run [--record]  # the HELD-OUT corpus (650 Rosetta programs): `ROSETTA: N of 650`; build / verify / classify
-tools/rosetta-corpus --corpus NAME run   # the other samples, CONFINED (`tools/pcl-confined CMD`): pwc, pwcin / pwcfed (KIND 2), cpanr / cpanrb (3), cpand (4), cpanx (5); `reduce` shrinks the failures
+tools/rosetta-corpus --corpus NAME run   # the other samples, CONFINED (`tools/pcl-confined CMD`): pwc, pwcin / pwcfed (KIND 2), cpanr / cpanrb / cpanrc (3), cpand / cpandb (4), cpanx / cpanxb (5); `reduce` shrinks the failures
 tools/board-timing.pl --run        # the board's RUN phase, perl vs PCL (docs/cpan-runtime-comparison-s541.md)
 tools/run-perl-suite.pl --all --quick --jobs 4   # perl's own t/ (the companion), default form
 tools/run-perl-suite.pl --jobs 1 FILE            # one companion file
@@ -406,14 +406,14 @@ from the review rounds".
 
 ## Test Status -- CURRENT NUMBERS
 
-**s554, 2026-12-24: main = MAIN-READY-166 `91ea2e504` (generation v2-21900; s543 .. s554 merged -99 .. -166; -166 = s554v).**  Gate
-**383 files / 13,376 rows `Result: PASS`**; full
+**s555, 2026-12-25: main = MAIN-READY-167 `aa698badb` (generation v2-22000; s543 .. s555 merged -99 .. -167; -167 = s554f).**  Gate
+**384 files / 13,415 rows `Result: PASS`**; full
 sweep **TOTAL passing 18,847**, GATE clean; corpus-diff population 111
 files; ir-conform 337 / 0; ir-host-leak 31; **EVERYDAY 116 of 122
-(95.1 %)**; **ROSETTA 627 of 650 (96.5 %; held out)**; **PWC-A 457 of 472 (96.8 %)** (`docs/rosetta-plan.md` 7); **PWC-IN 236 of 242 (97.5 %)** (KIND 2; 8); **PWC-FED 285 of 298 (95.6 %)** (its FRESH DRAW; 8j); **CPAN-R 105 of 135 distributions (77.8 %; files 360 of 426)** (KIND 3; 9); **CPAN-R2 89 of 127 (70.1 %; files 284 of 364)** (its FRESH DRAW; 9l); **CPAN-D 56 of 94 distributions (59.6 %; files 257 of 372)** (KIND 4; 10); **CPAN-X 62 of 100 (28 of the 59 whose tests load their own code)** (KIND 5; 11); **5 live IN silent wrongs of ORDINARY code (#6485 fixed with rows open; #6903 #7350 #7351 #7352: s554f) + 163 rare** (`tools/task-triage.pl`; exit criterion 1 counts the FIRST); **SOAK: criterion 3 MET by the proposed criterion (s551c: the server`s second hour passes all five points; a per-request route too since -157; `docs/soak-test.md`)**;
+(95.1 %)**; **ROSETTA 627 of 650 (96.5 %; held out)**; **PWC-A 457 of 472 (96.8 %)** (`docs/rosetta-plan.md` 7); **PWC-IN 236 of 242 (97.5 %)** (KIND 2; 8); **PWC-FED 285 of 298 (95.6 %)** (its FRESH DRAW; 8j); **CPAN-R 105 of 135 distributions (77.8 %; files 360 of 426)** (KIND 3; 9); **CPAN-R2 89 of 127 (70.1 %)** and **CPAN-R3 94 of 128 (73.4 %)** (its FRESH DRAWS; 9l, 9m); **CPAN-D 56 of 94 distributions (59.6 %; files 259 of 372)** (KIND 4; 10); **CPAN-D2 55 of 93 (59.1 %)** (its FRESH DRAW; 10h); **CPAN-X 62 of 100 (28 of the 59 whose tests load their own code)** (KIND 5; 11); **CPAN-X2 76 of 100 (37 of 59)** (its FRESH DRAW; 11g); **17 live IN silent wrongs of ORDINARY code (#6485 rows open; 16 found by s555`s draws, audit and fix batches, 9 of them in a running fix batch) + 188 rare** (`tools/task-triage.pl`; exit criterion 1 counts the FIRST); **SOAK: criterion 3 MET (s551c; `docs/soak-test.md`)**;
 CPAN board (round s551r, on -144; loads with RECOVERY, 35 `*ABORT*` files): **733 PASS / 150 PARTIAL / 17 FAIL / 67 SKIP of 967 files, 113,199 ok / 1,181 not ok**; the companion (round s551r, on -144): `--all --quick` 135 OK / 104 XDIFF / 232 DIFF of 528, the full run 136 OK / 104 XDIFF / 235 DIFF; PPI `pcl` =
 `d4630fb3` (163 commits over upstream; the PPI program is CLOSED: `docs/ppi-fix-at-source-s527.md` 11).
-**THE MAIN LOOP since s545 is a sample of a KIND of real program** (`docs/method-review-s545.md`).  **IN FLIGHT (s554): the round s553r (on -162); the instruments s554i; notes `briefs-and-rules-for-claude-subagents/s554/PAUSE-s554.md`.**  Known default-build limits
+**IN FLIGHT (s555): the round s553r (measured on -162, its samples on -166); the fix train s555f g h j k l m; notes `briefs-and-rules-for-claude-subagents/s555/PAUSE-s555.md`.**  Known default-build limits
 flagged to the USER (each in `docs/not-supported.md`): `DESTROY` runs at program exit only; 8,192 thread-local slots, then ONE tidy die (ns-tls-slots); recursion ends about 15,000 calls deep (ns-deep-recursion); a filehandle that leaves its opening block is written out at the triggers of ns-escaping-filehandle or at exit, never at the block's end (#5407 #5412); `caller`, `croak` and a runtime die name perl's file and line, except from a BEGIN / END / `use` body (#5101).  **Cost flags** (the s536 rule: correctness over a fix's speed cost; each flagged to the USER): THE LIST is `docs/claude-md/REFERENCE.md` "Standing rules from the review rounds" -> "The cost flags"; a merge adds its line THERE.
 
 **REPLACED IN PLACE at every merge (one paragraph); the previous paragraph
@@ -528,7 +528,7 @@ of every entry (what it found, what it ruled) is in
   criteria, the triage rule.  A brief names IN tasks only; read it before writing one.
 - `rosetta-plan.md` — THE SAMPLES BY KIND: the corpus, the census -> causes -> fix batches, kind 2 (8), kind 3 (9), kind 4 (10).  Read it before a sample brief.
 - `method-review-s545.md`, `method-review-s550.md`, `method-review-s553.md` — HOW WE WORK (USER s545): bugs come by KIND of program; sample, census, fix the head; s550: where it stops.  Read before planning.
-- `not-supported.md` — deliberate non-support (stable `ns-` ids).
+- `not-supported.md` — deliberate non-support (stable `ns-` ids); `not-supported-audit-s555.md` — every entry run beside perl, how to re-run (`tools/ns-ids.pl --examples`).
 - `local-known-differences.md` — `local`: nine rare differing forms by example; LISTED, not ported (USER s544).
 - `where-we-are-s553.md` — IS THE PROJECT REACHABLE (#6880): five answers with numbers, the XS wall, the options.
 - `production-readiness-review-s513.md` — before quoting a production date.
