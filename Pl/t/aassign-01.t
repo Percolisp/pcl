@@ -25,7 +25,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 55;
+plan tests => 56;
 
 sub run_cl {
     my ($code) = @_;
@@ -724,3 +724,11 @@ test_cl('#7320: a bare array as a range bound is its count BEFORE the assignment
      @a = (5,6,7); @a = (0 .. @a) x 2; print "@a|"; my %h = (a => 1, b => 1); %h = map { $_ => 1 } 0 .. keys %h; print join(",", sort keys %h), "\n";',
     "0 1 2 3|3 4 5 6 7 8 9|0 1 2 3 99|0 1 2 3|1 3 4 5 5 6 7\na b c 0 1 2|2 3|0 1 2 3 4\n"
     . "5 6 7 0 1 2 3|0,1 2 3|0 1 2 3 0 1 2 3|0,1,2\n");
+
+# A TIED scalar whose FETCH answers a reference, in a list assignment whose
+# target is boxed (s555ae): the count was stored.  Expected = perl 5.40.3;
+# INVERSE (ad1f49361): `3 1`.
+test_cl('a FETCHed array / hash reference stays a reference through `my ($x) = ($tied)`',
+    '{ package Baz; sub FETCH { $_[0]{v} } sub STORE { $_[0]{v} = $_[1] } sub TIESCALAR { bless {}, "Baz" } }
+     tie my $q, "Baz"; $q = [1, 2, 3]; my ($g) = ($q); my $r = \$g; print ref $$r, " $g->[2] "; $q = { a => 5 }; ($g) = ($q); print ref $g, " $g->{a}\n";',
+    "ARRAY 3 HASH 5\n");

@@ -13394,9 +13394,22 @@ per element."
                item
                (%p-container-snapshot item inner)))
           ((p-magic-cell-p inner) (or (funcall (p-magic-cell-getter inner)) *p-undef*))
-          ((p-tie-proxy-p inner) (or (unbox (%p-tie-fetch item inner)) *p-undef*))
+          ((p-tie-proxy-p inner) (%p-fetched-snapshot (%p-tie-fetch item inner)))
           (t (or inner *p-undef*))))
       item))
+
+(defun %p-fetched-snapshot (value)
+  "What a tied scalar's FETCH answered, as %P-ASSIGN-SNAPSHOT's value.  A
+   REFERENCE stays in a box: a bare array or hash in an assignment's source IS
+   the aggregate, and its store wrote the element count (`my ($x) = ($tied)'
+   printed 3 for a FETCHed [1,2,3]; s555ae)."
+  (if (p-box-p value)
+      (%p-assign-snapshot value)
+      (let ((value (unbox value)))
+        (cond ((null value) *p-undef*)
+              ((or (hash-table-p value) (and (vectorp value) (not (stringp value))))
+               (make-p-box value))
+              (t value)))))
 
 (defun %p-assign-snapshot-vector (src)
   "%p-assign-snapshot over a whole assignment RHS.  The slice-assignment arms of
