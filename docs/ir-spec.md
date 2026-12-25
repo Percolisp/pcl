@@ -3335,9 +3335,17 @@ comma (`progn`) and the parenthesised one (a multi-child `tree_val`),
 `PExpr::_comma_operand_context`; a scalar comma's void operands at a nested
 position carry an EXPLICIT `(p-void-ctx …)` (an enclosing call's
 argument-list binding is the ambient there, never the regime's :void).  A
-VOID comma is `(progn …)`; a valued tail dispatches `(if (eq *wantarray* t)
-LIST-VALUE (progn …))` -- the list value only when the caller asks for a
-list.  `return A, B` in scalar or void context evaluates A (it was skipped).
+VOID comma is `(progn …)`; a valued tail is `(p-comma KIND A B … Z)`
+(normative, s555k, #6883): every operand is evaluated ONCE, in order; the
+value is the list of them when `*wantarray*` is `t` -- the list value only
+when the caller asks for a list -- and Z's otherwise.  KIND says how the list
+is built: `:scalars` (each operand is provably one scalar: `(vector A … Z)`)
+or `:flatten` (`p-flatten-args`: aggregates and call results spread); any
+other KIND is an error at expansion.  Each operand stands in the text ONCE:
+the two arms written out held it twice, 2^depth copies of the innermost
+operand of a nest (Moo's constructor for 8 attributes was one 756,414-char
+form).  Example: `sub f { $_[0], @x }` ends in `(p-comma :flatten (p-aref @_
+0) @x)`.  `return A, B` in scalar or void context evaluates A (it was skipped).
 Example: `my $s = "aaa"; $s =~ /a/g, $x = 1;` leaves `pos($s)` 1 (the match
 ran in void, a scalar //g), where the LIST operand reset it to undef.
 "The caller's" is perl's rule for a tail whose context perl decides at RUN
@@ -3646,6 +3654,7 @@ both ends (an unknown key is an error at macroexpansion):
 | `:prototype` | the text (`"$$"`) | the sub's PROTOTYPE as perl's `prototype(\&f)` reports it: the characters between the parens, whitespace kept — a classic `sub f ($$)`, `sub f ()` (`""`), a `:prototype(…)` attribute (which wins over a signature beside it), and every `use constant` sub (`""`).  A signature — any paren list where the feature is in force — is not a prototype and prints nothing.  **The one fact with run-time meaning (normative, s500a / #2533):** the `p-sub` expansion calls `(p-__pcl_set_prototype FN TEXT)` right after installing the function, so the registry `prototype()` reads holds it from the definition on (an anonymous `sub ($) {…}` reaches the same registrar through a `__pcl_set_prototype` call around its lambda).  Example: `use constant K => 1` → `(p-sub pl-K (&rest %_args) (:prototype "") (progn %_args 1))`, and `prototype(\&K)` is `''`.  This is the SUB's prototype; `prototype("CORE::NAME")` is a different question, answered by the runtime's generated `%pcl-core-prototypes` table (perl's own strings, `tools/gen-core-protos.pl`) — a keyword's string, NIL for the ~70 control-flow words, and the fatal `Can't find an opnumber for "NAME"` for a non-keyword, with the empty name `CORE::` undef rather than fatal (normative, s484a / #1586) |
 | `:needs` | a list of class keywords | the OBLIGATION classes this sub's BODY exercises, in §10b's own class names (`:nonlocal_exit.die`, `:dynamic_scope.local`, `:io`, `:regex.native` …) — task #1214.  **The one key here that is a COMPLETE answer rather than a proof-if-present**, so it is always printed and `()` is a real fact: nothing in this sub can throw, so a target needs no frame; nothing localizes, so it needs no save/restore stack (`docs/plan-speed-and-ir-s470.md` §B.3).  It also lets a backend compile a program PARTIALLY — every sub whose classes it implements — and refuse the rest with §9.3b's shape.  Computed by the same walk `pl2cl --manifest` uses, scoped to the body, so the two answers cannot drift |
 | `:package` | a package name (`"main"`) | the package the sub's CODE was compiled in, printed only when it is NOT the package of the sub's name: `sub K::m {…}` written under `package main` (normative, s548a / #4941).  **Run-time meaning:** the `p-sub` expansion binds `*pcl-current-package*` to it for the body, so the body's `caller` frames, a symbolic name, a string `eval` and a TAP pattern read by the caller's package (`like($@, '/RE\s+at /')`) see the package perl compiled the body in -- the name's package only decides where the sub LIVES.  A forced-main name (`sub STDOUT {…}` in package Q) lives in main and is compiled in Q the same way.  One reading, `Pl::Parser::sub_code_package`, serves both printers.  Example: `package main; sub K::m { my $n = "f"; &$n() }` → `(p-sub K::pl-m (&rest %_args) (… :package "main") …)`, and the call reaches `main::f`, as in perl |
+| `:outline-exits` | `t` | the body holds more `eval { }` / `local` scopes than the compiler can take in one function ("A body of many exits" below, #6642).  A COMPILE matter only: `p-sub` marks the body, and the two forms compile their bodies out of line; the meaning is unchanged |
 
 `()` is common and means exactly "nothing proven" (a `use constant`
 definition, lowered by a path that proves none of these facts, prints
@@ -3783,6 +3792,24 @@ and 229 MB, 640 rounds (538k chars) in 755 MB.  `(safety 1)` keeps every type
 check of the default; the cost is the body's own speed.  Past
 `$SUB_BODY_MAX` (600,000 chars) the sub is refused at transpile time, one
 tidy line (`docs/not-supported.md` `ns-form-above-64k`).
+
+**A body of many exits (normative, s555k, task #6642).**  Each `eval { }` and
+each `local` of an ordinary global in a sub is a scope with non-local-exit
+entries (the handler's, the return catch's, the restore's), and SBCL pays for
+the entries of ONE function by the square: a string-eval'd constructor of 30
+checked attributes, an eval and a local each, exhausted the 1 GB heap at 48k
+chars, under every text limit.  So a named sub whose body holds more than
+`$Pl::Parser2::OUTLINE_EXITS_MIN` (16) of the two forms carries the fact
+`:outline-exits t`, and inside it `p-eval-block` and `p-local-cell` compile
+their bodies as local functions CALLED by one runtime frame
+(`%p-eval-block-call`, `%p-local-cell-call`): 45 such attributes take 48 MB.
+The MEANING is the same in every respect -- the body still sees the sub's
+lexicals, and `next` / `last` / `return` leave it as before; a target whose
+compiler does not mind the exits ignores the fact.  A sub at or under the
+threshold is emitted and expanded as it always was.  Example: `sub new {
+(exists $a->{x1} and ... eval {...}), ... }` over 20 attributes prints `(p-sub
+pl-new (&rest %_args) (:wantarray-insensitive t … :outline-exits t) …)`.
+Anonymous subs carry no facts and are not marked.
 
 **What bounds a file scope's compile is its non-local exits, not its text
 (normative, s550c, task #6154 face 3).**  A file-level `my` nests the rest of

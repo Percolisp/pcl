@@ -5192,7 +5192,12 @@ only what it cannot split:
   statement is its own form (face 3: the compile is bounded by the non-local
   exits in one form, not by its text);
 - a named sub body past the cap compiles at the cheap policy (face 2; ir-spec
-  5.1).
+  5.1);
+- a named sub that holds more than 16 `eval { }` / `local` scopes compiles
+  their bodies out of line (s555k, #6642; ir-spec 5.1 "A body of many exits"),
+  and a comma list in tail position is emitted once, not twice per nesting
+  level (#6883): the constructor Moo generates for a class of 40 type-checked
+  attributes compiles, where some 15 exhausted the heap.
 
 **Still refused -- error 1:** `PCL: unsupported: a single generated top-level
 form of N chars exceeds the 64000-char limit (it would exhaust the SBCL
