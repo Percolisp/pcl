@@ -23081,6 +23081,7 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
                (vector-push-extend (if (p-box-p e) e (make-p-box e)) out)))
     out))
 
+(declaim (inline %p-open-stream))
 (defun %p-open-stream (s)
   "The stream S when it is OPEN, else NIL.  THE one test: a standard handle is a
    SYNONYM stream, open for ever, and `close(STDIN)' closes what it stands for
