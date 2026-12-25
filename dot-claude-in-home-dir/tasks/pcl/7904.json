@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555e (2026-12-25, claude-opus-5-6), found by the two new columns of tools/closed-set/builtins.pl (table tools/closed-set/builtins-returns.tsv); probed perl 5.40.3 vs PCL generation v2-22900.\n\nREPRODUCER\n    open my $fh, \"<\", $0 or die; $! = 0;\n    my $r = syswrite($fh, \"x\"); print $! + 0, \"\\n\";                # perl 9 (EBADF)   PCL 0\n    open my $c, \"<\", $0 or die; close $c; $! = 0;\n    $r = tell($c); print $! + 0, \"\\n\";                             # perl 9           PCL 0\nSo `syswrite(...) or die \"write: $!\"` reports an empty reason.  The answer itself is right.\nA handle that IS a socket reports right (connect on a closed socket 9, refused 111, unconnected 107): the gap is the handle the runtime does not recognise.\nRight already: read on a never-opened handle, telldir, closedir.\nperl: SETERRNO(EBADF, SS_IVCHAN) after the label `nuts:` / `just_say_no:` of each pp_ function; ENOTSOCK comes from the system call.\n\nCELLS (causes-builtins.tsv): accept bind connect getpeername getsockname getsockopt listen recv send setsockopt shutdown f1e f2e, getc f1e, read f2e, readdir f1e, sysread f2e, sysseek f1e, syswrite f2e, tell f1e (29 cells)\nCONVENTION TABLE and the order of the fix batches: docs/closed-set-reads-s543.md, section s555e; design #7672.\n",
+   "found_by" : "s555e (census)",
+   "frequency" : "rare",
+   "frequency_reason" : "the call still fails; only the text of $! is missing, and only for a handle used wrongly (found by the census)",
+   "id" : "7904",
+   "mechanism" : "builtin-answers",
+   "mechanism_reason" : "the not-usable-handle exit of each function does not set $!",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): an I/O call on a handle that cannot do it (closed, wrong direction, not a socket) leaves $! as 0; perl sets EBADF or ENOTSOCK (sysread syswrite read tell getc sysseek readdir and eleven socket builtins)",
+   "triage" : "in",
+   "triage_reason" : "a core builtin's run-time answer (section 3)"
+}

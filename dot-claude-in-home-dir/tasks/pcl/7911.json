@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555e (2026-12-25, claude-opus-5-6), found by the two new columns of tools/closed-set/builtins.pl (table tools/closed-set/builtins-returns.tsv); probed perl 5.40.3 vs PCL generation v2-22900.\n\nREPRODUCER\n    $! = 0; my $r = -x \"/etc/passwd\"; print $! + 0, \"\\n\";      # perl 0   PCL 13\nOn a missing file both set 2.  PCL asks access(2), perl cando() over the stat buffer (pp_ftrread).\n\nCELLS (causes-builtins.tsv): -r f2e (1 cell)\nCONVENTION TABLE and the order of the fix batches: docs/closed-set-reads-s543.md, section s555e; design #7672.\n",
+   "found_by" : "s555e (census)",
+   "frequency" : "rare",
+   "frequency_reason" : "a program that reads $! after a false -x on an existing file (found by the census)",
+   "id" : "7911",
+   "mechanism" : "builtin-answers",
+   "mechanism_reason" : "the test asks access(2) and keeps its errno",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a FALSE `-r` / `-w` / `-x` on a file that EXISTS sets $! (13, EACCES); perl reads the mode bits of its stat and leaves $! as it was",
+   "triage" : "in",
+   "triage_reason" : "a core builtin's run-time answer (section 3)"
+}

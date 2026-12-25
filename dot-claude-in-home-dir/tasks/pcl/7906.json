@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555e (2026-12-25, claude-opus-5-6), found by the two new columns of tools/closed-set/builtins.pl (table tools/closed-set/builtins-returns.tsv); probed perl 5.40.3 vs PCL generation v2-22900.\n\nREPRODUCER\n    $! = 0; my $r = sleep(-1); print $! + 0, \"\\n\";                              # perl 22      PCL 0\n    $r = eval { alarm(-1); 1 }; print $r ? \"lives\\n\" : \"died\\n\";                 # perl lives   PCL died\n    opendir my $d, \"/tmp\" or die; closedir $d;\n    $r = rewinddir($d); print defined $r ? $r : \"undef\", \"\\n\";                  # perl undef   PCL 1\n\nCELLS (causes-builtins.tsv): alarm f1 v l e n, rewinddir f1 v l e n, sleep f1e (9 cells)\nCONVENTION TABLE and the order of the fix batches: docs/closed-set-reads-s543.md, section s555e; design #7672.\n",
+   "found_by" : "s555e (census)",
+   "frequency" : "rare",
+   "frequency_reason" : "searched everyday/, cpan-tests/, the Rosetta corpus and the CPAN-R2 / CPAN-R3 / CPAN-D2 working trees (14,629 perl files, line patterns):  no sleep or alarm with a negative number; rewinddir on a closed handle is a program's bug",
+   "id" : "7906",
+   "mechanism" : "builtin-answers",
+   "mechanism_reason" : "the operand check of the pp_ function is missing",
+   "status" : "pending",
+   "subject" : "WRONG (rare): an operand perl REFUSES is accepted -- `sleep(-1)` leaves $! 0 (perl EINVAL), `alarm(-1)` dies with a host error (perl undef + EINVAL), `rewinddir` on a closed handle answers 1 (perl undef + EBADF)",
+   "triage" : "in",
+   "triage_reason" : "a core builtin's run-time answer (section 3)"
+}
