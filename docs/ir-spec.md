@@ -3866,10 +3866,15 @@ A TIED container passed whole spreads through its view (§2.4a) on this path
 exactly as on `p-flatten-args`' — never as the empty shell.
 
 **The licence for both body shapes' @_-free forms is ONE predicate**
-(`_body_observes_args`): after the leading copy, the body mentions none of
-`@_`, `$_[`, `shift`, a BARE `pop` (both default to `@_` in a sub; `pop @$x` names its own array and does not count), `goto`, `&name;`
-/ `&$code;` (pass the current `@_`), or a string `eval`.  (#2572: the raw path
-used to miss `&name;` and `pop`.)
+(`_body_observes_args`), read from the body's TOKENS (#7820): after the
+leading copy, none of
+the argument array under any spelling (`@_`, `$_[N]`, `$#_`, `@{_}`, `$#{_}`,
+`*_`; also inside an interpolation or a pattern), a `shift` or `pop` without
+its array (both default to `@_` in a sub; `pop @$x` names its own), `goto`,
+`&name` / `&$code` without a list, wherever it stands (passes the current
+`@_`; `\&name` and `defined &name` do not), or a string `eval` (`s///ee` is
+one).  A sub INSIDE the body, named or anonymous, has its own `@_` and does
+not count.
 
 **`(p-args-body :copy …)` (normative, s501q, Kind-A `args-copy`, #2515).**  A
 body whose only reading of `@_` is a leading `my (LIST) = @_;` (and a

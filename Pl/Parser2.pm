@@ -11307,30 +11307,105 @@ sub _lower_sub_inner {
             ['block', 'nil', $self->_lower_body_regime(\@stmts, $vi)]]);
 }
 
+# The canonical spellings of the argument array.
+my $ARGS_CANON = qr/^\@(?:(?:main)?::)?_\z/;
+
 # THE `args-copy' LICENCE (task #2515 (i); Pl/Passes.pm).  `:copy' — the
 # p-args-body marker that builds @_ from the argument VALUES — or () when the
 # body REST (everything after the leading copy of @_) may observe @_: by name,
 # by element, by the ops that default to it (shift/pop), by passing it on
-# (goto &sub, `&name;'), or invisibly (a string eval).  A textual scan, and
-# deliberately an over-firing one: a miss here only keeps today's aliasing @_.
-# ONE predicate: the signature normalisation asks it too, because the classic
-# spelling it produces is only the signature's meaning when the body does not
-# observe @_ (see _normalize_signature_subs).
+# (goto &sub, `&name'), or invisibly (a string eval).  Read from the TOKENS
+# (#7820), a name by the binder's reading of the token -- so `$_[0]', `$#_',
+# `${_}[0]', `@{_}' and an interpolation are one name -- and a sub inside the
+# body (its @_ is its own) not at all.  An unsure answer is 1: that only keeps
+# the aliasing @_.  ONE predicate: the signature normalisation asks it too,
+# because the classic spelling it produces is only the signature's meaning when
+# the body does not observe @_ (see _normalize_signature_subs).
 sub _body_observes_args {
   my ($stmts) = @_;
-  my $txt = join("\n", map { ref $_ ? $_->content : '' } @$stmts);
-  # `pop` observes @_ only BARE: `pop @$x` / `pop(@a)` name their array, and
-  # `pop(@_)` is the @_ arm (emission-ab caught `pop @$x` declining
-  # Math::BigInt::Calc's raw path).  `shift` keeps the old over-firing test.
-  return 1 if $txt =~ /\@_|\$_\[|\bshift\b|\bpop\b(?!\s*\(?\s*[\@\$])|\bgoto\b|&\s*[\$\w:]+\s*[;}]/;
-  for my $s (@$stmts) {
-    next unless ref $s && $s->isa('PPI::Node');
-    for my $w (@{ $s->find(sub { Pl::PExpr::TokenUtils::eval_word($_[1]) }) || [] }) {
-      my $nx = $w->snext_sibling;
-      return 1 unless $nx && $nx->isa('PPI::Structure::Block');
+  for my $e (grep { ref } @$stmts) {
+    if ($e->isa('PPI::Token')) {
+      return 1 if _token_observes_args($e);
+      next;
+    }
+    if ($e->isa('PPI::Structure::Block')) {
+      next if Pl::Binder::_is_cv_block($e);
+      my $name = brace_name_of($e);
+      return 1 if $name && $name->[1] eq '@_';
+    }
+    return 1 if _body_observes_args([$e->schildren]);
+  }
+  return 0;
+}
+
+sub _token_observes_args {
+  my ($t) = @_;
+  return 1 if _passes_args_on($t);
+  if ($t->isa('PPI::Token::Symbol')) {
+    return 1 if $t->content =~ /^\*(?:(?:main)?::)?_\z/;          # the glob
+    my $canon = eval { Pl::Binder::_sym_canon($t) };
+    return $@ || defined $canon && $canon =~ $ARGS_CANON ? 1 : 0;
+  }
+  return "\@$1" =~ $ARGS_CANON ? 1 : 0
+    if $t->isa('PPI::Token::ArrayIndex') && $t->content =~ /^\$#(.+)\z/s;
+  if ($t->isa('PPI::Token::Word')) {
+    my $prev = $t->sprevious_sibling;
+    return 0 if $prev && $prev->isa('PPI::Token::Operator') && $prev->content eq '->';
+    return 1 if $t->content eq 'goto';             # (its lowering wants the binding)
+    return 1 if $t->content =~ /^(?:CORE::)?(?:shift|pop)\z/ && !_names_operand($t);
+    return Pl::PExpr::TokenUtils::is_string_eval_word($t);
+  }
+  return 1 if Pl::PExpr::TokenUtils::subst_e_count($t) >= 2;      # a string eval
+  for my $piece (Pl::Binder::_interp_texts($t)) {
+    my ($text, $mode) = @$piece;
+    my $names = $mode eq 'code' ? [[undef, $text]]
+              : Pl::Binder::interp_names($t, $text, $mode eq 'regex') or return 1;
+    for my $one (@$names) {
+      my ($canon, @code) = @$one;
+      return 1 if defined $canon && $canon =~ $ARGS_CANON;
+      for my $code (@code) {
+        my $frag = eval { Pl::Parser::fragment_doc($code) } or return 1;
+        return 1 if _body_observes_args([$frag]);
+      }
     }
   }
   return 0;
+}
+
+# Is WORD (shift / pop) followed by the array it works on?
+sub _names_operand {
+  my ($w) = @_;
+  my $n = $w->snext_sibling or return 0;
+  return $n->isa('PPI::Token::Symbol') || $n->isa('PPI::Token::Cast')
+      || $n->isa('PPI::Structure::List') && $n->schildren ? 1 : 0;
+}
+
+# Does this token hand the running sub's LIVE @_ to another sub: `&name' or
+# `&$code' / `&{...}' without a list, `goto &sub'?  `\&name' (a code reference),
+# `defined &name' and `&name(...)' do not; `goto LABEL' carries nothing.
+sub _passes_args_on {
+  my ($t) = @_;
+  if ($t->isa('PPI::Token::Word')) {
+    return 0 if $t->content ne 'goto';
+    my $n = $t->snext_sibling;
+    return $n && !$n->isa('PPI::Token::Word') ? 1 : 0;
+  }
+  my $last;                                          # the callee's last element
+  if ($t->isa('PPI::Token::Symbol') && $t->raw_type eq '&') { $last = $t }
+  elsif ($t->isa('PPI::Token::Cast') && $t->content eq '&') { $last = $t->snext_sibling }
+  return 0 if !$last;
+  my $prev = $t->sprevious_sibling;
+  if (!$prev && $t->parent && $t->parent->parent
+      && $t->parent->parent->isa('PPI::Structure::List')) {   # `defined(&name)'
+    $prev = $t->parent->parent->sprevious_sibling;
+    return 0 if $prev && $prev->isa('PPI::Token::Word')
+             && $prev->content =~ /^(?:defined|exists)\z/;
+  }
+  return 0 if $prev && ($prev->isa('PPI::Token::Cast') && $prev->content eq '\\'
+                        || $prev->isa('PPI::Token::Word')
+                        && $prev->content =~ /^(?:defined|exists)\z/);
+  my $next = $last->snext_sibling;
+  return $next && $next->isa('PPI::Structure::List') ? 0 : 1;
 }
 
 sub _args_copy_mark {
@@ -15422,18 +15497,10 @@ sub _anon_compiles_at_runtime {
       next if $nx && $nx->isa('PPI::Structure::Block');   # eval BLOCK compiles nothing
       return 1;
     }
-    return 1 if $tok->isa('PPI::Token::Regexp::Substitute')
-             && _regex_modifier_text($tok) =~ tr/e// >= 2;
+    return 1 if Pl::PExpr::TokenUtils::subst_e_count($tok) >= 2;
     return 1 if _regex_pattern_interpolates($tok) && _re_eval_in_scope($tok);
   }
   return 0;
-}
-
-# The trailing modifier letters of a regex token (`s{a}{b}gee` -> "gee").
-sub _regex_modifier_text {
-  my ($tok) = @_;
-  my ($mods) = $tok->content =~ /([A-Za-z]*)\z/;
-  return $mods // '';
 }
 
 # Does this regex build its pattern at RUN time?  A sigil followed by a name
@@ -16163,29 +16230,8 @@ sub _sub_writes_args {
   my ($self, $sub) = @_;
   my $block = $sub->block or return 0;
 
-  # (1) @_ PASSTHROUGH.  `&callee;` and `goto &sub` hand our LIVE @_ to another
-  #     sub, so ITS writes land on OUR caller.  `\&foo` (a code ref) and
-  #     `&foo(…)` (an explicit arg list) do not.
-  for my $sym (@{ $block->find('PPI::Token::Symbol') || [] }) {
-    next unless $sym->raw_type eq '&';
-    my $prev = $sym->sprevious_sibling;
-    next if $prev && $prev->isa('PPI::Token::Cast') && $prev->content eq '\\';
-    my $next = $sym->snext_sibling;
-    next if $next && $next->isa('PPI::Structure::List');
-    return 1;
-  }
-  for my $cast (@{ $block->find('PPI::Token::Cast') || [] }) {
-    next unless $cast->content eq '&';           # &$code / &{$code}
-    my $target = $cast->snext_sibling or next;
-    my $after  = $target->snext_sibling;
-    next if $after && $after->isa('PPI::Structure::List');
-    return 1;
-  }
-  for my $w (@{ $block->find('PPI::Token::Word') || [] }) {
-    next unless $w->content eq 'goto';
-    my $n = $w->snext_sibling or next;
-    return 1 unless $n->isa('PPI::Token::Word');   # `goto LABEL` carries nothing
-  }
+  # (1) @_ PASSTHROUGH: a callee handed our LIVE @_ writes OUR caller's variables.
+  return 1 if grep { _passes_args_on($_) } $block->tokens;
 
   # (2) Every @_ / $_[N] occurrence must be a proven read.  ($#_ is a count.)
   for my $sym (@{ $block->find('PPI::Token::Symbol') || [] }) {

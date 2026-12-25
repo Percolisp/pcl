@@ -29,7 +29,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 8;
+plan tests => 11;
 
 sub write_pl {
     my ($code) = @_;
@@ -118,3 +118,34 @@ print join(" ", ref($w), ref($w2), ref($z), ref($w3), ref($q), f(\%h), ref(${ $h
 ${ $h{ref} } = [2]; print ref($r), " ", $r->[0], "\n";
 my $n = 5; my %h6 = (n => \$n); my $nv = ${ $h6{n} }; ${ $h6{n} } = 6; print "$nv $n ", ref($h6{n}), "\n";
 PL
+
+# #7820: a body that looks at @_ after its prologue in a spelling other than
+# `@_' / `$_[N]' keeps the binding: `$#_', a trailing `&name', `@{_}', `*_', an
+# interpolation, `s///ee'.  A sub inside the body has its own @_.
+{
+    my $code = <<'PL';
+sub cnt { scalar @_ } sub show { "[@_]" } my $code = \&show;
+sub a1 { my ($x) = @_; return "usage" if $#_ < 2; "ok:$#_" }
+sub a2 { my $x = shift; "last=$#_" }
+sub a3 { my ($x) = @_; &show }
+sub a4 { my $x = shift; return &show }
+sub a5 { my ($x) = @_; my @r = (&show, 7); "@r" }
+sub a6 { my ($x) = @_; &$code }
+sub a7 { my ($x) = @_; $x ? &show : 0 }
+sub a8 { my ($x) = @_; my %h = (k => &{$code}); $h{k} }
+sub a9 { my $x = shift; my $n = $#{_} + 1; my $r = \@{_}; "$n+" . @$r . "+" . @{ *_{ARRAY} } }
+sub b1 { my ($x) = @_; my $r = "s:@{[ &show ]}:@{[ shift ]}"; $r }
+sub b2 { my ($x) = @_; my $s = "q"; my $t = '$#_'; $s =~ s/q/$t/ee; $s }
+sub b3 { my ($x) = @_; "a2b" =~ /^a$_[1]b/ ? "m" : "n" }
+sub b4 { my ($x) = @_; my $f = sub { my $y = shift; "$y$#_@_$x" }; $f->(7, 8) }
+print join(" ", a1(1,2,3), a2(1,2,3), a3(1,2), a4(1,2), a5(1,2), a6(1,2), a7(1,2), a8(1,2), a9(1,2,3),
+  b1(1,2), b2(1,2), b3(1,2), b4(1,2)), "\n";
+PL
+    both_ways('#7820 $#_, a trailing &name and the other spellings of @_ after the prologue', $code);
+    # The other direction: a nested sub's @_, `shift @$x', `\&name' and `defined &name'
+    # are no look at this one, so the raw parameters stay.
+    my $cl = PCLCore::transpile("$pl2cl " . write_pl('sub t { 1 } sub h { my ($x) = @_; my $f = sub { &t; shift; $#_ }; '
+      . 'my $y = shift @$x; my $c = \&t; $f->($y, $c) if defined &t; 1 }'));
+    like($cl, qr/\(p-sub pl-h\s+\([^)]*\)\s+\(:returns [^\n]*\n\s*\(p-raw-params \(\(\$x :scalar\)\)/,
+         '#7820 a nested sub, shift @$x, \&name keep the raw parameters');
+}

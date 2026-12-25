@@ -466,6 +466,17 @@ sub eval_word {
   return 1;
 }
 
+# How many `e` modifiers a substitution token carries: 0 for any other token,
+# 2 or more = its replacement's VALUE is compiled at run time, a string eval
+# (perlop "ee").  PPI's get_modifiers answers `e => 1` for `ee`, so the second
+# one survives in the token's TEXT only.
+sub subst_e_count {
+  my ($t) = @_;
+  return 0 if !$t->isa('PPI::Token::Regexp::Substitute');
+  my ($mods) = $t->content =~ /([A-Za-z]*)\z/;
+  return $mods =~ tr/e//;
+}
+
 # Is this Word a STRING `eval` — the one spelling whose body is compiled as a
 # separate unit, so its loop-control statements cannot be seen from here?
 # `eval BLOCK` is not one: its `last` is either lexical (and already right) or

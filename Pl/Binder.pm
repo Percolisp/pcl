@@ -379,7 +379,7 @@ sub _token {
   # `s///ee`: the replacement's VALUE is compiled as perl at run time -- a
   # string eval (perlop "ee").
   $self->_note_string_eval($t, $cv)
-    if $t->isa('PPI::Token::Regexp::Substitute') && ($t->get_modifiers || {})->{ee};
+    if Pl::PExpr::TokenUtils::subst_e_count($t) >= 2;
   for my $piece (_interp_texts($t)) {
     my ($text, $mode) = @$piece;
     if ($mode eq 'code') { $self->_code_refs($t, $text, $pkg, $cv); next }
@@ -713,22 +713,35 @@ sub _interp_texts {
   return ();
 }
 
-sub _interp_refs {
-  my ($self, $t, $text, $in_regex, $pkg, $cv) = @_;
-  return unless $text =~ /[\$\@]/;
+# What one interpolating TEXT of token $t names: a list of [CANON or undef,
+# CODE...], one per interpolation -- the variable and the pieces of source perl
+# compiles there.  undef when the scanner refuses the text.
+sub interp_names {
+  my ($t, $text, $in_regex) = @_;
+  return [] unless $text =~ /[\$\@]/;
   # A pattern's EXTENDED flag (the token's trailing /x) decides its `#`
   # comments, which hold no references (task #3856).
   my $x = ($in_regex && $t->can('get_modifiers') && ($t->get_modifiers || {})->{x}) ? 1 : 0;
   my $evs = eval { Pl::InterpScan::scan($text, in_regex => $in_regex ? 1 : 0, x => $x,
-                                        postderef_qq => 1) } || [];
+                                        postderef_qq => 1) } or return undef;
+  my @out;
   for my $ev (@$evs) {
     my $canon = $ev->{canon};
     if (!defined $canon && $ev->{form} eq 'magic' && defined $ev->{name}) {
       $canon = ($ev->{sigil} eq '$#' ? '@' : $ev->{sigil}) . $ev->{name};
     }
+    push @out, [$canon, map { substr($text, $_->[0], $_->[1] - $_->[0]) }
+                        Pl::InterpScan::code_spans($ev)];
+  }
+  return \@out;
+}
+
+sub _interp_refs {
+  my ($self, $t, $text, $in_regex, $pkg, $cv) = @_;
+  for my $one (@{ interp_names($t, $text, $in_regex) || [] }) {
+    my ($canon, @code) = @$one;
     $self->_ref($t, $canon, 'interp', $pkg, $cv) if defined $canon;
-    for my $sp (Pl::InterpScan::code_spans($ev)) {
-      my $g = substr($text, $sp->[0], $sp->[1] - $sp->[0]);
+    for my $g (@code) {
       next unless $g =~ /[\$\@%]/;                 # a whole hash `%h` is code too (#4822)
       if ($g =~ /^\s*\$(\w+)\s*\z/) { $self->_ref($t, "\$$1", 'interp', $pkg, $cv); next }
       $self->_code_refs($t, $g, $pkg, $cv);
