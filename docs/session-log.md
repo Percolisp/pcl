@@ -13,13 +13,13 @@ Append new entries at the top. One section per session.
 
 ## Session s555v (Opus 5.6 agent, 2026-12-25) -- the sweep for second implementations of one question (a study, no code; read at `a424a2f23`)
 
-`docs/duplicate-implementations-s555.md`.  55 questions from three sources (the "Fix once" lines, perl's own single answerers, the names in the code): 18 have one answerer, 31 have several, 27 of those have drifted, 6 were not compared.  The textual half (`tools/dup-census.pl`: 229 runs, 1,738 lines) shows two of the 27: the expensive duplicate is not copied text.
+`docs/duplicate-implementations-s555.md`.  55 questions from three sources (the "Fix once" lines, perl's own single answerers, the names in the code): 17 have one answerer, 32 have several, 28 of those have drifted, 6 were not compared.  The textual half (`tools/dup-census.pl`: 229 runs, 1,738 lines) shows two of the 28: the expensive duplicate is not copied text.
 
 **The largest split without an owner** is "is this occurrence written": five walkers in the compiler, each write form known to some and not to others.  It holds #7303 #7621 and the new #7811 #7812.  #7072 is the lowering of a place, not this verdict.
 
 **What a matrix settled.**  Copying a scalar has ten functions in the runtime with ten lists of value kinds; 12 kinds x 21 copy paths beside perl gave one answer everywhere but `sort` of one reference (#7814).  So it is left alone.  The same way of asking found the refgen shapes (#7813) and the write forms.
 
-Filed: #7810 (the umbrella: five cheap unifications, each with its guard row) and #7811 .. #7819, nine wrong answers, one of them ordinary (#7811).  Not read: section 8, "Not read".
+Filed: #7810 (the umbrella: five cheap unifications, each with its guard row) and #7811 .. #7822, twelve wrong answers, two of them ordinary: **#7820** (`$#_` is -1 after `my ($x) = @_`: one regular expression, a fix of a few lines) and #7811.  Not read: section 8, "Not read".
 
 ## Session s555r (Opus 5.6 agent, 2026-12-25) -- three ordinary compiler bugs: a lexical before a character class (#7641, silent), a signature default that quotes a comma (#7540), `return` in a phase block (#7564); generation v2-22800
 

@@ -54,12 +54,12 @@ and `_nodes_write_var` 16104 (12, the same question, section 4 row 1);
 themselves with the v1 seam.**  The census cannot see the expensive kind: only
 two of the drifted questions below (rows 1 and 14) show up in it at all.
 
-**No textual caller found** (82 lines; `Pl/t` was not checked for a caller):
-`Binder::has_string_eval` 427, `DataForm::island_count` / `form_count` 162,
-`PExpr::debug_dump_tree` 6144 / `get_nodes` 6180, `PPIExpect::_bare` 1506,
-`Parser::use_constant_names` 11123 / `use_constant_pairs` 11290 /
-`_find_symbols_and_undefs_in_list` 5864, `Stmt::standalone_label` 591 /
-`node_mentions_goto` 612.
+**No caller found in `Pl/`, `cl/`, `tools/` or `Pl/t`** (by a search for the
+name): `Binder::has_string_eval` 427, `DataForm::island_count` / `form_count` 162,
+`PPIExpect::_bare` 1506, `Parser::use_constant_names` 11123 /
+`_find_symbols_and_undefs_in_list` 5864, `Stmt::node_mentions_goto` 612.  Called
+by tests only: `PExpr::debug_dump_tree` 6144 / `get_nodes` 6180,
+`Parser::use_constant_pairs` 11290, `Stmt::standalone_label` 591.
 
 ## 2. The question list
 
@@ -146,10 +146,10 @@ in the task store is named by its number and not filed again.  "DRIFTED" means
 two answerers give different answers to the same input, shown by a probe or by
 the text of the two (the row says which).
 
-**The tally: 55 questions.  18 have one answerer** or several that agree by
-construction (section 7); **6 were not compared** (section 8, "Not read"); **31 have
-several answerers: 4 agree** (C2, C8, R12, R24), **27 have drifted** -- 12 shown by a
-probe here, 10 known from an open or design task, 5 only in the text (no wrong
+**The tally: 55 questions.  17 have one answerer** or several that agree by
+construction (section 7); **6 were not compared** (section 8, "Not read"); **32 have
+several answerers: 4 agree** (C2, C8, R12, R24), **28 have drifted** -- 14 shown by a
+probe here, 10 known from an open or design task, 4 only in the text (no wrong
 answer found).
 
 ## 4. The ranked table
@@ -161,8 +161,9 @@ function and its callers, M = a batch, L = a design.
 | # | question | perl's answerer | sites | verdict | open tasks from the split | size | design task |
 |---|---|---|---|---|---|---|---|
 | 1 | C11 is this place written; may this operand write its argument | `op_lvalue` | 11 compile, 5 runtime | **DRIFTED** (probes: a list-assignment target `($_[0], $_[1]) = ...`, a foreach / `map` list in a closure, 4-argument `substr` and `\($x)` in a closure, `&#124;.=` on `$_[0]`: each known to one walker and unknown to another) | #7303 #7621 #7620 #7640 #7100 #209 #7095 #7097 #967 #7811 #7812 | M for the compiler's verdict, L whole | #7072 (the lowering; the VERDICT half is not in it) |
+| 1a | C46 does this sub look at `@_` | the frame always has it | 2: `_body_observes_args`, `_sub_writes_args` | **DRIFTED, and wrong in ORDINARY code** (probe: `$#_` is -1 after `my ($x) = @_`, a trailing `&name` passes nothing; the second walker reads tokens and sees the call) | #7820 | **S**: fix now | none |
 | 2 | R5 is this a handle, which one | `sv_2io` | 12 | **DRIFTED** (known rows) | #5802 #3674 #1453 #2611 #1434 #3181 #7524 #7523 #1819 | L | #5802 |
-| 3 | R7 / R6 the ancestors of a class in order; the method and overload lookup | `mro_get_linear_isa`, `gv_fetchmeth` | 8 walks | **DRIFTED** (probes: the overload walk is breadth-first; no method, `can`, AUTOLOAD or DESTROY walk reads `use mro 'c3'`, only `mro::get_linear_isa` does; class names compare without letter case in `isa` alone) | #4522 #3631 #581 #1738 #6840 #4865 | M | none |
+| 3 | R7 / R6 the ancestors of a class in order; the method and overload lookup | `mro_get_linear_isa`, `gv_fetchmeth` | 8 walks | **DRIFTED** (probes: the overload walk is breadth-first; no method, `can`, AUTOLOAD or DESTROY walk reads `use mro 'c3'`, only `mro::get_linear_isa` does; class names compare without letter case in `isa`, and so do the reserved method names) | #4522 #3631 #581 #1738 #6840 #4865 #7822 | M | none |
 | 4 | R13 flatten an argument list | the list is on the stack already | 14 | **DRIFTED** (probe: a hash among an array slice's subscripts; `flatten-list-elements` and `%p-flatten-slice-args` do not know a hash, `%p-utime-spread-p` alone knows a Lisp list) | #7104 #5812 #5620 #7814 | M | #7672 (named there, not designed) |
 | 5 | C6 what is this bareword | `S_intuit_*`, `gv_fetch*` | 8 compile, 2 runtime | DRIFTED (the s553 reading) | the cluster `bareword-resolution` | L | #7073 |
 | 6 | C13 is this node one scalar or a list | `op_contextualize` | 11 | **DRIFTED** (probes: `\(my ($p, $q))`, `\(f())`, `\(COND ? @a : 0)`, `\((@a), 1)`, `\(@{[...]})` make ONE reference where perl makes one per element) | #1290 #6664 #258 #4783 #7813 | M | none |
@@ -178,7 +179,7 @@ function and its callers, M = a batch, L = a design.
 | 16 | C1 which tokens interpolate | `scan_str` + the delimiter | 9 | DRIFTED in the text (only the Binder honours the `'` delimiter of `m'..'`, `qx'..'`; three lists lack `qr` or `<...>`); no wrong answer found | -- | **S** | none |
 | 17 | C7 does the previous token end a term | `PL_expect` | 14 (3 for "after `->`") | DRIFTED in the text | the cluster `operand-grammar` | L | "Fix once" of `operand-grammar` |
 | 18 | C8 the package / pragma in force here | `PL_curcop` | 7 | agree by answer; the cost is the drift | #6743 | M | #6743 |
-| 19 | C15 is this word quoted here | one lookahead | 12 | DRIFTED in the text (two carry the same list of 18 keywords that perl does quote); the probes agree | -- | S | none |
+| 19 | C15 is this word quoted here | one lookahead | 12 | DRIFTED in the text (two carry the same list of 18 keywords that perl does quote; the keywords agree by probe). The key of a `local` element has a path of its own: probe `local $h{"a", "b"}` makes two keys | #7821 | S | none |
 | 20 | R33 the shims' own numeric tests | `SvAMAGIC`, `grok_number` | `Scalar::Util`, `POSIX` 2, runtime | DRIFTED in the text: `looks_like_number` of the shim asks the STRING of an overloaded object | #7816 | S | none |
 | 21 | R12 copy a scalar | `sv_setsv` | 10 | **AGREE** on 12 kinds x 21 copy paths (probe `copy-matrix`), one exception: `sort` of one reference | #7814 | L | none; leave |
 | 22 | C3 block or hash | `yyl_leftcurly` | 5 + PPI | DRIFTED in the text (`_block_is_hash_constructor` knows only `WORD =>`); no wrong answer found | -- | S | #7670 (c) |
@@ -190,7 +191,7 @@ function and its callers, M = a batch, L = a design.
 
 **What the table says.**
 
-1. Eight of the 27 rows already have a design task; the sweep adds nothing to
+1. Eight of the 28 rows already have a design task; the sweep adds nothing to
    them but the site lists.
 2. **The largest split without an owner is row 1's VERDICT half.**  "Is this
    variable written here" is asked by a term walk, by a regex over the closure's
@@ -200,7 +201,9 @@ function and its callers, M = a batch, L = a design.
    #7072 describes the lowering; the verdict has to read the same table.
 3. Rows 13, 14, 15, 16 and the compile-time half of 1 are small.  They are the
    cheap five (section 5).
-4. Copying a scalar looks like the worst duplicate in the runtime (ten
+4. Row 1a is one regular expression and an ordinary wrong answer: it needs a fix, not
+   a unification.
+5. Copying a scalar looks like the worst duplicate in the runtime (ten
    functions, each with its own list of kinds) and gives one answer everywhere.
    A split that agrees is not worth a batch.
 
@@ -315,8 +318,7 @@ already selected); C31 the range split (one, `VarAnnotator` 1227); C39 perl's
 version number in the compiler (two readings, 5.012 / v5.12 / 5.10.1 agree); C41
 match state (three questions with three answers: does the block's TEXT match,
 does a lowered form write, has the statement a `/g`); C45 the keyword class
-(`Config::keyword_class`); C46 `@_` observed (`_body_observes_args`; the
-`args-copy` licence's own test was not compared); C12 (three questions, appendix).
+(`Config::keyword_class`); C12 (three questions, appendix).
 `%CTX_MACRO` (`CLForm` 46) is one table.
 
 ## 8. Appendix: the sites
@@ -368,6 +370,8 @@ Line numbers at `a424a2f23`.  P = `Pl/Parser.pm`, P2 = `Pl/Parser2.pm`, PX =
   `_constant_literal_token` 11820; P2 1597, `_const_elem_key` 8526,
   `_static_key` 8627, `_literal_list_decl_pairs` 8715, `_local_literal_key` 17634;
   VA 2844, 2903.
+- **C46**: P2 `_body_observes_args` 11319 (a regex over text; asked at 7300, 7380,
+  11269, 11339, 11707), `_sub_writes_args` 16157 (tokens).
 - **C15**: PX `_fat_comma_quotes_word` 508, `_block_word_subscript` 3139,
   `_array_subscript_word_node` 6802, `_subscript_autoquote_text` 6828; P
   `_token_autoquoted` 984, `_subscript_key_expr` 2555; P2 `brace_name_of` 6291,
