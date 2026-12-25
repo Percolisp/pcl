@@ -1605,3 +1605,30 @@ second half: at ROUND-READY.
   one (re-keyed #233 with the measurement).  **QUESTION FOR THE OWNER, told at 00:47, nothing done: a frame for
   every anonymous sub (+3.5 ns on a 28 ns call, s539d) -- both Moo files pass whole with it.**
 - The round: samples and records done, its full gate running.
+
+## 00:59: s555af LAUNCHED (the heap, #5518); its first QUESTION ruled: RULE 5
+
+- MAIN-READY-188 pushed (`8815bc1b3`); s555p's worktree archived; s555v holds (tip `56906fc82`); s555ae 14 of 40
+  board files run (10 identical, 3 time-of-day, 1 moved to what it believes is perl's multi-line diag form).
+- **s555af's finding: SBCL sets the nursery to 5 % of the dynamic space at start** (coreparse.c gc_allocate_ptes):
+  51 MB at 1 GB, 661 MB at this box's 13.2 GB -- a garbage-only program +63 % cpu and +665 MB RSS; my brief's
+  hello table could not see it.  RULED: RULE 5 = a driver start that carries a heap size runs with today's
+  collector parameters (the global AND the per-generation thresholds, from one named constant), for a machine
+  size and for the variable alike; proof = the same PCL_GC_LOG collection sequence at 1 GB and at the machine's
+  size; the cap's bound gains a garbage row and a keeping row (5 % cpu, +20 MB).
+- Its second finding: the 48 MB / 30 ms start step is the card table's width (every code object patched when
+  the heap needs more card bits than the core was saved with), not relocation; rule 3 stands.
+
+## 01:02 (12-26): THE ROUND s555z MERGED (`ca96a93bc`, baselines + docs; its full gate 384 / 13,617 PASS before a records-only rebase)
+
+- Measured on -173 (sweep, companion, board, closed sets, CPAN-D) and -179 (the nine other samples); numbers in
+  CLAUDE.md "Test Status" + STATUS.  Board 745 / 138 / 17 / 67, 113,285 ok / 1,120 not ok; companion quick
+  151 / 95 / 227, full 152 / 95 / 230; closed sets 8,651 of 9,567.
+- `--done` run for round-board, round-companion-quick, round-companion-full (commit 0862bb6c9).  THE FOURTEEN
+  s555 GRACES STAY (clearing them turns the guard red: the round measured -173 / -179 and main is at -188):
+  **THE NEXT ROUND IS DUE AT THE START OF s556** -- decide those rows before s556's first commit.
+- Closed on the round's evidence: #7268 #7267 #6983; #6642 (s555k's eight-run Beam-Emitter leg: peak 604 -> 105 MB).
+- OPEN from the round, HELD by the owner's no-new-batches: **#7742** (loud, rare, a regression since -178:
+  `COND ? $h{a} = 1 : $h{b} = 1` dies when COND is true), #7743 (`use DateTime` 14 s warm: 57 string-eval'd
+  checkers at every load), `re/speed.t` a scaling suspect with no task; 224 companion rows keyed on 15 closed
+  tasks (#5163, as before).  Its timeout table: `~/pcl-agent-scratch/s555/round10/timeouts.tsv` (115 files).
