@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FOUND s555b follow-up (probe std3).\n  open my $t, '>', $file or die; my $l = <$t>; print close($t) ? 'true' : 'false', \" \", $!+0;\nperl 5.40.3: false 9 (the read set the handle's PerlIO error flag, close reports it).  PCL: true 0.  The WRITE half exists: *p-write-failed* (%p-drop-unwritten-output, cl/pcl-runtime.lisp).  Fix: the EBADF arm of %p-read-fail and the not-open-for-reading exits of read / getc set the same flag.  Not probed: which other refused calls set it.",
+   "found_by" : "s555b (probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "needs a read on a write-only handle and a checked close; not looked for in the samples",
+   "id" : "7935",
+   "mechanism" : "builtin-answers",
+   "mechanism_reason" : "one builtin answers another value than perl",
+   "status" : "pending",
+   "subject" : "close of a handle after a refused READ on it (a write-only handle): perl false with EBADF, PCL true",
+   "triage" : "in",
+   "triage_reason" : "the return value of a core builtin"
+}
