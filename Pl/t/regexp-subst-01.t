@@ -972,6 +972,19 @@ PL
     is($got, "1 y=b x:- y:b\n2 b -,b 10\n3 z a\n4 c,- b,0,3\n5 00 01 10 011 1\n6 a,,,-,b,-,;,c\n",
       '#5564: %+ %- $^N \k<n> (?(N)) and split name the parenthesis; a repeated branch reset clears its groups; back-references as perl 5.40.3 numbers them');
 }
+# #6978 #7241 (s555p): `(?` inside a bracket class is two characters, also when
+# a qr// is interpolated there (its text is `(?^:abc)`), and a pattern that ends
+# in a lone backslash dies.  FAILS on the 2291c6ac0 extraction: the flag-group
+# passes rewrote the class's text, and `qr/$k/` with $k = "a\\" compiled.
+subst_agrees(<<'PL', "#6978 #7241: a group opener's text in a bracket class; a trailing backslash dies");
+my $all = "abcxyzimsPQ(?^:<>_-)'5 "; my ($q, $qi) = (qr/abc/, qr/x y/i);
+print "1 ", join("", $all =~ /[$q]/g), " ", join("", $all =~ /[^$q]/g), " ", join("", $all =~ /[$qi]/g), " ", join("", $all =~ /[(?^:abc)]/g), "\n";
+print "2 ", join("|", split /[$q]/, "x-b-y"), " ", ($all =~ s/[$q]//gr), " ", ("a?b" =~ /[$q]$q|[?](?^:b)/ ? $& : "no"), "\n";
+print "3 ", join(" ", map { my $p = $_; join("", $all =~ /$p/g) } '[(?a:x)]', '[(?x: b)]', '[(?<n_a>x)]', "[(?'n'x)]", '[(?|x)]', '[\](?^:b)]', '[](?^:b)]'), "\n";
+print "4 ", ("ab" =~ /a # [ not a class (?^:q
+  (?^:b)/x ? $& : "no"), "\n";
+for my $k ("\\", "a\\", "\\\\", "x\\\\\\") { print "5 ", (eval { qr/$k/ } ? "ok" : "died"), " ", (eval { my $x = "a\\"; $x =~ s/$k/-/; $x } // "died"), "\n" }
+PL
 # #1494 (s543y): `\N{NAME}` is the named character in every place perl accepts
 # it -- a string, a here-doc, a pattern (in a class, under /x), an s///
 # replacement, tr/// -- resolved by perl's own charnames when the literal is

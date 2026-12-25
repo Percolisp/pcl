@@ -48136,6 +48136,25 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
         thereis (and (char= (char pat i) #\\)
                      (find (char pat (1+ i)) "dDwWsSbB") t)))
 
+(defun %pcl-has-class-opener (pat)
+  "Does a `(?' of PAT stand after a `[' with no `]' between -- so perhaps
+   INSIDE a bracket class (task #6978)?  The cheap pre-test; the scan knows."
+  (loop for start = 0 then (1+ i)
+        for i = (search "(?" pat :start2 start)
+        while i
+        thereis (loop for b downfrom (1- i) to 0
+                      for c = (char pat b)
+                      when (char= c #\[) return t
+                      ;; a `]' that is escaped or stands first ends no class
+                      when (and (char= c #\]) (plusp b)
+                                (not (find (char pat (1- b)) "\\[^")))
+                      return nil)))
+
+(defun %pcl-ends-in-backslash (pat)
+  "Does PAT end in an ODD run of backslashes?"
+  (let ((end (position #\\ pat :test #'char/= :from-end t)))
+    (oddp (- (length pat) (if end (1+ end) 0)))))
+
 (defun %pcl-rx-scan-step (s)
   "Advance the scan by one unit: an escape, a POSIX `[:name:]' or a
    character inside a class, a class or group opening, a quantifier, or one
@@ -48146,7 +48165,9 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                      (search ":]" pat :start2 (+ i 2)))))
     (multiple-value-bind (qend qtext)
         (and (not (rxs-in-class s)) (%pcl-rx-quantifier-end pat i))
-      (cond ((char= c #\\)
+      (cond ((and (char= c #\\) (= (1+ i) (length pat)))
+             (%p-die-error nil "Trailing \\ in regex m/~A/" pat))
+            ((char= c #\\)
              (unless (rxs-in-class s) (setf (rxs-atom s) (fill-pointer (rxs-out s))))
              (let ((ascii (and (rxs-a s) (%pcl-rx-ascii-escape-text pat i (rxs-in-class s))))
                    (posix-end (and (rxs-a s) (%pcl-rx-ascii-posix-end pat i))))
@@ -48168,6 +48189,12 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
             ;; name, so what reaches here is invalid Perl — but mis-tracking it
             ;; would desynchronise IN-CLASS and mangle a later \h.
             (posix (%rxs-copy s (+ posix 2)))
+            ;; `(?' in a class is two characters (a qr interpolated there,
+            ;; `[$q]', #6978): written so that no later pass, which look for
+            ;; group headers in the text, takes it for one.
+            ((and (rxs-in-class s) (char= c #\() (%pcl-rx-at pat (1+ i) #\?))
+             (%rxs-emit s "(\\?")
+             (setf (rxs-i s) (+ i 2)))
             ((rxs-in-class s)
              (when (char= c #\]) (setf (rxs-in-class s) nil))
              (%rxs-copy s (1+ i)))
@@ -48203,6 +48230,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   (if (not (or (%pcl-has-hv-escape pat)
                (%pcl-has-possessive pat (or x (%pcl-has-x-modifier pat)))
                (%pcl-has-loose-counted pat) (%pcl-has-fail-verb pat)
+               (%pcl-has-class-opener pat) (%pcl-ends-in-backslash pat)
                (and (or a (%pcl-has-a-flag-group pat)) (%pcl-has-ascii-class-escape pat))))
       pat
       (let ((s (%make-pcl-rx-scan pat x a)))
@@ -48281,6 +48309,31 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   ;; First strip (?{code}) and (??{code}) blocks — cl-ppcre hangs on these.
   ;; The stripper ANNOUNCES; see %pcl-strip-regex-code-blocks.
   (let* ((pat (%pcl-strip-regex-code-blocks pattern))
+         ;; NO \Q...\E pass (task #3510, #2501): \Q is a double-quoted-string
+         ;; operator, applied by the COMPILER where the pattern literal is
+         ;; interpolated (ExprToCL's _regex_case_mod_pattern); in pattern
+         ;; text that reaches this point at run time a backslash-Q is the
+         ;; letter Q, as in perl.
+         ;; Translate POSIX character classes to equivalent ranges.
+         ;; CL-PPCRE 2.1.2 does not support [:class:] syntax — in either
+         ;; spelling.  See +p-posix-class-ranges+ for the table and for why
+         ;; the negated spelling is not optional.
+         (pat (cl-ppcre:regex-replace-all
+               "\\[:(\\^?)(\\w+):\\]"
+               pat
+               (lambda (match caret class-name)
+                 (or (%pcl-posix-class-text class-name (string= caret "^") ascii)
+                     match))
+               :simple-calls t))
+         ;; \h \H \v \V \R — six escapes are all cl-ppcre knows, so these
+         ;; matched the LETTER.  A `\h` the compiler's \Q quoted arrives as
+         ;; `\\h` and stays literal; AFTER the POSIX pass (so no `[:name:]` brackets are
+         ;; left to confuse the in-class scan).  The same scan turns a POSSESSIVE
+         ;; quantifier into the atomic group perl defines it as (task #2380).
+         ;; See %pcl-rewrite-scan.
+         (pat (%pcl-rewrite-scan pat extended ascii))
+         ;; The two NAME passes stand after the scan, which breaks up a `(?'
+         ;; inside a bracket class (#6978): what they see is a group.
          ;; Named-group names: perl allows \w (underscore); cl-ppcre allows
          ;; only alphanumerics and #\-.  Perl names can never contain '-', so
          ;; _ <-> - is a collision-free bijection: rewrite here, map back when
@@ -48306,29 +48359,6 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                  (declare (ignore match))
                  (concatenate 'string "\\k<" (substitute #\- #\_ (or name pname)) ">"))
                :simple-calls t))
-         ;; NO \Q...\E pass (task #3510, #2501): \Q is a double-quoted-string
-         ;; operator, applied by the COMPILER where the pattern literal is
-         ;; interpolated (ExprToCL's _regex_case_mod_pattern); in pattern
-         ;; text that reaches this point at run time a backslash-Q is the
-         ;; letter Q, as in perl.
-         ;; Translate POSIX character classes to equivalent ranges.
-         ;; CL-PPCRE 2.1.2 does not support [:class:] syntax — in either
-         ;; spelling.  See +p-posix-class-ranges+ for the table and for why
-         ;; the negated spelling is not optional.
-         (pat (cl-ppcre:regex-replace-all
-               "\\[:(\\^?)(\\w+):\\]"
-               pat
-               (lambda (match caret class-name)
-                 (or (%pcl-posix-class-text class-name (string= caret "^") ascii)
-                     match))
-               :simple-calls t))
-         ;; \h \H \v \V \R — six escapes are all cl-ppcre knows, so these
-         ;; matched the LETTER.  A `\h` the compiler's \Q quoted arrives as
-         ;; `\\h` and stays literal; AFTER the POSIX pass (so no `[:name:]` brackets are
-         ;; left to confuse the in-class scan).  The same scan turns a POSSESSIVE
-         ;; quantifier into the atomic group perl defines it as (task #2380).
-         ;; See %pcl-rewrite-scan.
-         (pat (%pcl-rewrite-scan pat extended ascii))
          ;; The two flag-group passes run AFTER the scan (task #2443): the scan
          ;; reads each group's (?^…) / (?x…) header to track /x scopes, and a
          ;; group quoted by \Q is no header for either of them.
