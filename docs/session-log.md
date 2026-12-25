@@ -192,7 +192,7 @@ The tables, what was not covered and what an instrument would take: `docs/scalin
 
 **Member 2: the neighbours** (116 forms, the count of evaluations beside perl's).  Evaluated more than once: only a slice assignment, once per stored element (`@{ shift() }{qw(a b)} = (1, 2)` lost the second) -- fixed (#8212).  Fixed beside it: the old value of postfix `$$r++` / `$$r--` (a TIED referent lost its value: `$$r--` on 4 left 0) and #1542 (`&&=` on a missing element creates it).  Right count but a lost write, filed: `for ($o->m->{k}) { $_ = ... }` (#8200), map / grep (#8201), `$#{ EXPR }++` (#8202), a right side that changes the key (#8203), `chomp(${ f() })` (#8204), `delete local f()->{k}` (#8205); others #8206-#8208 #8210 #8211.
 
-## Session s555aa (Opus 5.6 agent, 2026-12-25) -- compile-phase code writes its location; the text of a string eval names its file (#5101 #7700 #1360 #4942, #2109 e); generation v2-24200
+## Session s555aa (Opus 5.6 agent, 2026-12-25) -- compile-phase code writes its location; the text of a string eval names its file (#5101 #7700 #1360 #4942, #2109 e); generation v2-24800
 
 * **`caller` in an `import` answered `-` line 0**, so every module that finds a directory from its caller failed.  The fix is one form, `(p-loc FILE LINE)`, before the statements of the compile phase.
 * **Perl's line for a `use` is not the statement's first line**: it is the smallest line of a term in the import list, while the load of the file sees the last line.  The rule was read off probes beside perl, 50 lines cold, warm and from another directory.

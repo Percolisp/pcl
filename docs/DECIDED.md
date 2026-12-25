@@ -125,7 +125,7 @@ not-supported.md → only then probe.*
 - **`&&=` on a missing element creates it** (#1542): the false branch asks the place's `-box` accessor -> ir-spec section 4.
 - **No corpus holds the lazy accessor**: `shift->{k} ||= V` occurs 0 times in `perl-tests/`, `lib/`, `everyday/`, Rosetta and PWC and in 2 files of four CPAN samples (docs/session-log.md s555ab): a shape that common in CPAN is a TABLE's job, not a sample's.
 
-## s555aa (2026-12-25, Opus agent) -- compile-phase code and the text of a string eval write their location (#5101 #7700 #1360 #4942, #2109 e); generation v2-24200
+## s555aa (2026-12-25, Opus agent) -- compile-phase code and the text of a string eval write their location (#5101 #7700 #1360 #4942, #2109 e); generation v2-24800
 
 - **Code that runs in the compile phase writes its own location** (#5101): `(p-loc FILE LINE)` before each `use` / `no` and each BEGIN, `(p-line N)` before each statement of a phase block.  Which line perl means (an import: the smallest line of a TERM of its list; the file's load: the statement's last line; a BEGIN's caller: the block's last line; the other phase blocks: 0) -> the table in ir-spec 6.3b.
 - **The registers are OVERWRITTEN after a `use` or a BEGIN, not restored**: the next compile-phase statement writes its own, the run bucket starts with `(p-file ...)` and `(p-line N)`.  Probe: `use M 'x'; f();` on one line, `f` answers that line.
