@@ -2771,12 +2771,12 @@
 ;;;
 ;;; WHAT A DEFERRED CUT RELIES ON: that the subject string is never mutated in
 ;;; place between the match and the read, or `$x =~ /cd/; substr($x,0,1) = "Z"`
-;;; would answer from the NEW contents where perl answers from the old.  Every
-;;; string-writing primitive in this runtime builds a new string (copy-seq /
-;;; concatenate) — p-vec-set, the magic string increment, lvalue and 4-arg
-;;; substr, tr///, chop — and all of those spellings are probed against perl in
-;;; Pl/t/match-vars-01.t.  A future in-place writer must force the pending cut
-;;; (read the three accessors) before it mutates.
+;;; would answer from the NEW contents where perl answers from the old.  A
+;;; string-writing primitive either builds a new string (the magic string
+;;; increment, tr///, s///) or writes into a :strbuf (`.=', substr, vec, chop,
+;;; read), whose ONE WRITE RULE moves the text before it writes a character the
+;;; match record holds (%p-strbuf-share) — and all of those spellings are
+;;; probed against perl in Pl/t/match-vars-01.t.
 (defvar *match-subject* nil
   "Subject string of the last successful match, or NIL when there is none (or
    when $& was set directly, which is the s///e path).")
@@ -3650,7 +3650,8 @@
      inference false-positived on every warm float and poisoned the SV cache:
      tasks #1230/#1245).  Every truthy value means \"nv is valid\", so plain
      (p-box-nv-ok b) tests are unaffected by the marker.
-   - sv/sv-ok: cached string value and validity flag.  INVARIANT: when SV-OK is
+   - sv/sv-ok: cached string value and validity flag (:EDITED is true too: the
+     string came from a partial write, %p-store-edited).  INVARIANT: when SV-OK is
      true, SV IS A STRING.  %p-dualvar-copy is the only writer that ever had to
      be told so, and it now dies rather than store a non-string (rule 12).
    - class: blessed class name
@@ -4150,27 +4151,71 @@
   `(handler-bind ((sb-int:stream-encoding-error #'%p-wide-char-upgrade))
      ,@body))
 
-(defun %p-wide-char-p (s)
-  "True when S holds a character above 255 — one with no OCTET representation.
+(defun %p-wide-char-p (s &optional (from 0))
+  "True when S holds a character above 255 — one with no OCTET representation —
+   at FROM or later.
    A BASE-STRING cannot hold one by its element type, so that case is answered
    without a scan; the general case is a word compare per character, which is
    cheaper than the encoding routine the same characters are about to go
    through."
-  (declare (optimize (speed 3) (safety 0)))
+  (declare (optimize (speed 3) (safety 0)) (type fixnum from))
   (etypecase s
     (base-string nil)
     ((simple-array character (*))
-     (loop for i of-type fixnum from 0 below (length s)
+     (loop for i of-type fixnum from from below (length s)
            thereis (> (char-code (schar s i)) 255)))
-    (string (and (some (lambda (c) (> (char-code c) 255)) s) t))))
+    (string
+     (loop for i of-type fixnum from from below (length s)
+           thereis (> (char-code (char s i)) 255)))))
+
+(sb-ext:defglobal **p-octet-memo** (make-array 9 :initial-element 0)
+  "The last eight long strings a byte operator asked about: each slot 1-8 a
+   cons (weak pointer to the string . its octets, NIL when it IS its octets;
+   for a str-buffer slot's buffer how many of its characters were found to be
+   bytes), or 0; slot 0 is the slot written last.")
+(declaim (type (simple-vector 9) **p-octet-memo**))
+
+(defun %p-octet-memo-add (s known)
+  "Remember KNOWN about the string S, in the slot written longest ago."
+  (let* ((memo **p-octet-memo**)
+         (at (1+ (mod (the fixnum (svref memo 0)) 8))))
+    (setf (svref memo at) (cons (sb-ext:make-weak-pointer s) known)
+          (svref memo 0) at)))
+
+(defun %p-as-octets (s)
+  "S as `use bytes' and vec read it: S itself when it holds no character above
+   255, else its UTF-8 octets (%p-utf8-octets).  perl reads a flag bit; the
+   scan here is made ONCE for a long simple string -- it is a value, never
+   written in place -- and remembered, so a loop of byte reads over a string
+   is linear (#6591).  A string that is not simple is a str-buffer slot's
+   (%pcl-str-buffer): it is only appended to, a plain write replaces it, so
+   the count of characters found to be bytes stays true and only the new ones
+   are scanned.  The text of a :strbuf cell is edited in place and answers by
+   itself (%p-strbuf-wide-p); its buffer never comes here."
+  (if (< (length s) 64)
+      (if (%p-wide-char-p s) (%p-utf8-octets s) s)
+      (let* ((memo **p-octet-memo**)
+             (entry (loop for i from 1 to 8
+                          for e = (svref memo i)
+                          when (and (consp e) (eq (sb-ext:weak-pointer-value (car e)) s))
+                            return e)))
+        (cond
+          ((and entry (simple-string-p s)) (or (cdr entry) s))
+          ((simple-string-p s)
+           (let ((octets (and (%p-wide-char-p s) (%p-utf8-octets s))))
+             (%p-octet-memo-add s octets)
+             (or octets s)))
+          ((%p-wide-char-p s (if entry (cdr entry) 0)) (%p-utf8-octets s))
+          (entry (setf (cdr entry) (length s)) s)
+          (t (%p-octet-memo-add s (length s)) s)))))
 
 (defun %p-byte-length (s)
   "S's length under `use bytes` (task #5642): a string holding a character
    above 255 counts its UTF-8 OCTETS, any other its characters -- such a
    string IS its octets, perl's answer for a string without the UTF-8 flag
    (PCL carries no flag, #1389: a string of characters below 256 reads as
-   not upgraded).  The wide test is the one scan; nothing is allocated."
-  (if (%p-wide-char-p s)
+   not upgraded).  The wide test is %p-as-octets', which a long string pays once."
+  (if (not (eq (%p-as-octets s) s))
       (loop for c across s
             sum (let ((k (char-code c)))
                   (cond ((< k #x80) 1) ((< k #x800) 2) ((< k #x10000) 3) (t 4))))
@@ -7376,8 +7421,9 @@
 ;;;
 ;;; ITS ENTRIES ARE SHARED, so they must never be mutated in place.  Audited
 ;;; s464ax, every in-place string writer in cl/: magical-string-increment
-;;; (COPY-SEQ first), p-chop/p-chomp (SUBSEQ), p-vec-set (COPY-SEQ or
-;;; CONCATENATE), p-string-bit-op (fresh MAKE-STRING), %pcl-str-buffer (fresh
+;;; (COPY-SEQ first), p-chop/p-chomp (SUBSEQ), the :strbuf writers (substr,
+;;; vec, chop, read, `.=': an adopted plain string is frozen and never written,
+;;; THE ONE WRITE RULE), p-string-bit-op (fresh MAKE-STRING), %pcl-str-buffer (fresh
 ;;; adjustable buffer + REPLACE), %pcl-str-append (writes its own accumulator,
 ;;; reads the source), %psos-put (writes only the in-memory handle's PRIVATE
 ;;; buffer; the scalar answers simple-string snapshots of it, #2111), and the
@@ -9190,6 +9236,46 @@
             (and (typep d '(simple-array character (*))) d))))
     (t nil)))
 
+(declaim (inline %p-str-window))
+(defun %p-str-window (v)
+  "%p-str-data for a string that may be a displaced WINDOW (a :strbuf whose
+   front was cut): the simple character string under V and the index of V's
+   first character in it, or NIL."
+  (cond
+    ((typep v '(simple-array character (*))) (values v 0))
+    ((sb-kernel:array-header-p v)
+     (let ((d (sb-kernel:%array-data v)))
+       (if (typep d '(simple-array character (*)))
+           (values d (the fixnum (sb-kernel:%array-displacement v)))
+           nil)))
+    (t nil)))
+
+(defun %p-chars-into (out at s from n)
+  "Copy N characters of the string S, from FROM on, into the simple character
+   string OUT at AT."
+  (declare (type (simple-array character (*)) out) (type string s)
+           (type (and fixnum unsigned-byte) at from n))
+  (multiple-value-bind (data off) (%p-str-window s)
+    (cond ((null data) (replace out s :start1 at :start2 from :end2 (+ from n)))
+          (t (let ((i (+ (the fixnum off) from)))
+               (declare (type (and fixnum unsigned-byte) i))
+               (if (= n 1)
+                   (setf (schar out at) (schar data i))
+                   (replace out (the (simple-array character (*)) data)
+                            :start1 at :start2 i :end2 (+ i n)))))))
+  out)
+
+(defun %p-spliced (s st end new &optional (cap 0))
+  "A fresh string: S with its characters [ST, END) replaced by NEW -- three
+   typed copies into one vector of the result's length, or CAP if more."
+  (declare (type string s new) (type (and fixnum unsigned-byte) st end cap))
+  (let* ((n (length s))
+         (rl (length new))
+         (out (make-string (max cap (+ st rl (- n end))))))
+    (%p-chars-into out 0 s 0 st)
+    (%p-chars-into out st new 0 rl)
+    (%p-chars-into out (+ st rl) s end (- n end))))
+
 (declaim (inline %pcl-str-blit))
 (defun %pcl-str-blit (data start s n)
   "Copy S's first N characters into the simple string DATA at START.  The
@@ -9315,17 +9401,20 @@
    4 args: replace in place (if str is a box), return replaced portion.
    Negative start: count from end. Negative length: stop that many chars before end.
    Contract: ctx=insensitive coerce=str,num magic=none dies=yes dynamic=no phase=no host=none"
-  ;; The extraction reads a :strbuf cell LIVE (#2881): it keeps only the
-  ;; fresh subseq of its piece, so no snapshot of the whole string is needed.
-  (let* ((s (or (and (null replacement) (p-box-p str) (%p-live-text str))
-                (to-string (%p-str-operand str))))   ; an @array is its count (#1039)
-         (slen (length s))
-         (raw-st (truncate (to-number start)))
-         ;; Adjusted start (without clamping) for bounds checking
-         (adj-st (if (< raw-st 0) (+ slen raw-st) raw-st))
-         ;; Detect explicitly undefined len: warn, but treat as 0 (Perl behaviour)
+  ;; A :strbuf cell is read LIVE (#2881): both forms keep only the fresh
+  ;; subseq of a piece, so no snapshot of the whole string is needed.
+  ;; The numbers and the replacement are read BEFORE the string (pp_substr's
+  ;; order): an overload or a FETCH among them may write the buffer S reads.
+  (let* (;; Detect explicitly undefined len: warn, but treat as 0 (Perl behaviour)
          (undef-len-p (and len (not (%pcl-definedp len))))
          (ln-raw (if len (truncate (to-number len)) nil))
+         (raw-st (truncate (to-number start)))
+         (new (and replacement (to-string replacement)))
+         (s (or (and (p-box-p str) (%p-live-text str))
+                (to-string (%p-str-operand str))))   ; an @array is its count (#1039)
+         (slen (length s))
+         ;; Adjusted start (without clamping) for bounds checking
+         (adj-st (if (< raw-st 0) (+ slen raw-st) raw-st))
          ;; Bounds check: warn for read, die for write.
          ;; Rule: OOB when start is past end of string, OR (with len given) when
          ;; the entire requested region falls before the start of the string.
@@ -9362,47 +9451,46 @@
             ;; warnings`, which is the separate #221 gap.
             (p-warn (format nil "substr outside of string~%"))
             (return-from p-substr *p-undef*))))
-    (if replacement
-        ;; 4-arg form (or lvalue): replace and return the replaced portion
-        (let* (;; Warn when target is a reference being coerced to string —
-               ;; but not when its class has a "" overload (perl uses the
-               ;; overloaded stringification silently; substr.t UTF8ness test)
-               (_ (when (p-box-p str)
-                    (let ((v (p-box-value str)))
-                      (when (and (or (and (vectorp v) (not (stringp v)))
-                                     (hash-table-p v)
-                                     (functionp v))
-                                 (not (p-find-overload str "\"\"")))
-                        (p-warn (format nil "Attempt to use reference as lvalue in substr~%"))))))
-               (replaced-part (subseq s (min st slen) end-pos))
-               (new-str (concatenate 'string
-                                     (subseq s 0 (min st slen))
-                                     (to-string replacement)
-                                     (subseq s end-pos))))
-          (declare (ignore _))
-          ;; Modify in place if str is a box.
-          ;;
-          ;; AND IT STAYS `when', NOT %p-require-writable-target — task #960
-          ;; asked for the rule-12 death here and the probe it asked for
-          ;; FIRST is what rules it out.  `sub f { "hello" } substr(f(),0,2,
-          ;; "AB")' is not an error in perl: the 4-argument form takes its
-          ;; target in LOOSE lvalue context, so a TEMPORARY is written and
-          ;; discarded and the call still answers the replaced part "he"
-          ;; (probed 5.40.3 — only the `=' spelling of the same write refuses
-          ;; a non-lvalue sub call, and a read-only LITERAL refuses both).
-          ;; A raw CL string here is exactly that temporary, and PCL cannot
-          ;; tell it from a literal, so dying would refuse a shape perl
-          ;; accepts.  The s329 boundary agrees: perl discards this write
-          ;; itself, so no VALUE the program consumes is lost.  What makes a
-          ;; MISSED place loud is the emitter instead — Pl::ExprToCL's
-          ;; _lvalue_target_form rewrites every write position's target to a
-          ;; real place, so a raw target reaching here is a shape perl also
-          ;; writes to nothing.
-          (when (p-box-p str)
-            (box-set str new-str))
-          replaced-part)
+    (if new
+        (%p-substr-replace str s st end-pos new)
         ;; 2 or 3 arg form: extract
-        (subseq s (min st slen) end-pos))))
+        (subseq s st end-pos))))
+
+(defun %p-substr-replace (str s st end new)
+  "p-substr's 4-argument form (and the lvalue one): the characters [ST, END) of
+   S, STR's text, become the string NEW; answers the replaced characters."
+  ;; Warn when target is a reference being coerced to string -- but not when
+  ;; its class has a "" overload (perl uses the overloaded stringification
+  ;; silently; substr.t UTF8ness test)
+  (when (p-box-p str)
+    (let ((v (p-box-value str)))
+      (when (and (or (and (vectorp v) (not (stringp v)))
+                     (hash-table-p v)
+                     (functionp v))
+                 (not (p-find-overload str "\"\"")))
+        (p-warn (format nil "Attempt to use reference as lvalue in substr~%")))))
+  (let ((old (subseq s st end)))
+    ;; Modify in place if str is a box.
+    ;;
+    ;; AND IT STAYS `when', NOT %p-require-writable-target — task #960
+    ;; asked for the rule-12 death here and the probe it asked for
+    ;; FIRST is what rules it out.  `sub f { "hello" } substr(f(),0,2,
+    ;; "AB")' is not an error in perl: the 4-argument form takes its
+    ;; target in LOOSE lvalue context, so a TEMPORARY is written and
+    ;; discarded and the call still answers the replaced part "he"
+    ;; (probed 5.40.3 — only the `=' spelling of the same write refuses
+    ;; a non-lvalue sub call, and a read-only LITERAL refuses both).
+    ;; A raw CL string here is exactly that temporary, and PCL cannot
+    ;; tell it from a literal, so dying would refuse a shape perl
+    ;; accepts.  The s329 boundary agrees: perl discards this write
+    ;; itself, so no VALUE the program consumes is lost.  What makes a
+    ;; MISSED place loud is the emitter instead — Pl::ExprToCL's
+    ;; _lvalue_target_form rewrites every write position's target to a
+    ;; real place, so a raw target reaching here is a shape perl also
+    ;; writes to nothing.
+    (when (p-box-p str)
+      (%p-box-splice str s st end new))
+    old))
 
 (defun p-substr-bytes (str start &optional len (replacement nil rep-p))
   "substr inside `use bytes` (task #5642; docs/ir-spec.md \"use bytes\"): the
@@ -9416,14 +9504,12 @@
    cut that leaves it malformed keeps the edited OCTETS -- perl's buffer as
    its pragma sees it (PCL cannot hold a malformed string; IO::Compress edits
    a header holding a wide Zip name so, t/112utf8-zip.t)."
-  (let ((s (to-string (%p-str-operand str))))
-    (cond ((not rep-p)
-           (p-substr (if (%p-wide-char-p s) (%p-utf8-octets s) s) start len))
-          (t
-           (let ((r (to-string replacement)))
-             (if (or (%p-wide-char-p s) (%p-wide-char-p r))
-                 (%p-substr-bytes-write str s start len r)
-                 (p-substr str start len replacement)))))))
+  (if (not rep-p)
+      (p-substr (%p-octet-text str) start len)
+      (let ((r (to-string replacement)))
+        (if (or (%p-text-wide-p str) (%p-wide-char-p r))
+            (%p-substr-bytes-write str (to-string (%p-str-operand str)) start len r)
+            (p-substr str start len r)))))
 
 (defun %p-substr-bytes-write (str s start len r)
   "p-substr-bytes's 4-argument form on a wide target or replacement: replace
@@ -9734,10 +9820,16 @@
     ;; (unbox / box-set), so a magic box answers: a read-only literal dies
     ;; (#2103, `for ("abc") { chop }`), a tied or lvalue cell is honoured.
     ((p-box-p var)                      ; the string as p-chomp-one reads it
-     (let* ((s (%p-box-string-for-write var))
-            (result (p-chop-single s)))
-       (box-set var (car result))
-       (cdr result)))
+     (let ((sb (%p-box-strbuf var)))
+       (if sb                           ; a buffer: its end is cut off (#6780)
+           (let* ((n (length (p-strbuf-buf sb)))
+                  (last (string (char (p-strbuf-buf sb) (1- n)))))
+             (%p-strbuf-splice sb (1- n) n "")
+             (%p-strbuf-written var sb)
+             last)
+           (let ((result (p-chop-single (%p-box-string-for-write var))))
+             (%p-store-edited var (car result))
+             (cdr result)))))
     ;; Vector (array): chop each element in place
     ((and (vectorp var) (not (stringp var)))
      (let ((last-removed *p-undef*))
@@ -9782,33 +9874,42 @@
    an :end2 scans forward from 0 whatever :from-end says, through generic
    element reads: O(FROM) a call."
   (declare (type string sub s) (type fixnum from))
-  (let* ((n (length sub))
-         (last (- (length s) n))
-         (pat (or (%p-str-data sub) (coerce sub '(simple-array character (*)))))
-         (data (or (%p-str-data s)
-                   (if (typep s 'simple-base-string)
-                       s
-                       (coerce s '(simple-array character (*))))))
-         (c (char pat 0)))
-    (declare (type fixnum n last) (type (simple-array character (*)) pat))
-    (macrolet
-        ((scan (type)
-           `(let ((d data))
-              (declare (type ,type d))
-              (flet ((hit (i)
-                       (declare (type (integer 0 ,(1- array-dimension-limit)) i))
-                       (and (char= (schar d i) c)
-                            (loop for j of-type fixnum from 1 below n
-                                  always (char= (schar d (+ i j)) (schar pat j))))))
-                (declare (inline hit))
-                (if backward
-                    (loop for i of-type fixnum downfrom (min from last) to 0
-                          when (hit i) return i)
-                    (loop for i of-type fixnum from (max from 0) to last
-                          when (hit i) return i))))))
-      (etypecase data
-        ((simple-array character (*)) (scan (simple-array character (*))))
-        (simple-base-string (scan simple-base-string))))))
+  (multiple-value-bind (chars start) (%p-str-window s)
+    (let* ((n (length sub))
+           (last (- (length s) n))
+           (pat (or (%p-str-data sub) (coerce sub '(simple-array character (*)))))
+           (data (cond (chars)
+                       ((typep s 'simple-base-string) s)
+                       (t (coerce s '(simple-array character (*))))))
+           (off (if chars start 0))
+           ;; the candidate positions, in DATA
+           (lo (if backward off (+ off (max from 0))))
+           (hi (+ off (if backward (min from last) last)))
+           (c (char pat 0)))
+      (declare (type fixnum n last lo hi) (type (simple-array character (*)) pat)
+               (type (integer 0 #.(1- array-dimension-limit)) off))
+      (if (< hi lo)
+          nil
+          (macrolet
+              ((scan (type)
+                 `(let ((d data) (lo lo) (hi hi))
+                    ;; every index is inside S by the bounds above
+                    (declare (optimize (speed 3) (safety 0)) (type ,type d)
+                             (type (integer 0 ,(1- array-dimension-limit)) lo hi))
+                    (flet ((hit (i)
+                             (declare (type (integer 0 ,(1- array-dimension-limit)) i))
+                             (and (char= (schar d i) c)
+                                  (loop for j of-type fixnum from 1 below n
+                                        always (char= (schar d (+ i j)) (schar pat j))))))
+                      (declare (inline hit))
+                      (if backward
+                          (loop for i of-type fixnum downfrom hi to lo
+                                when (hit i) return (- i off))
+                          (loop for i of-type fixnum from lo to hi
+                                when (hit i) return (- i off)))))))
+            (etypecase data
+              ((simple-array character (*)) (scan (simple-array character (*))))
+              (simple-base-string (scan simple-base-string))))))))
 
 (defun p-index (str substr &optional start)
   "Perl index - find substring.
@@ -14229,8 +14330,11 @@ per element."
     ((and (listp place) (eq (car place) 'p-vec))
      (let ((str-place (cadr place))
            (offset    (caddr place))
-           (bits      (cadddr place)))
-       `(p-vec-set ,str-place ,offset ,bits ,value)))
+           (bits      (cadddr place))
+           (v         (gensym "V")))
+       ;; the right side runs FIRST, as in the substr arm below (perl's
+       ;; sassign; `vec($s, $i++, 8) = $i' stores the old $i)
+       `(let ((,v ,value)) (p-vec-set ,str-place ,offset ,bits ,v))))
     ;; substr as lvalue: (p-setf (p-substr str start [len]) val) -> (p-substr str start len val)
     ;; 2-arg form needs nil inserted for len so value lands in replacement slot.
     ;; 4-arg form (4-arg substr used as lvalue) is a Perl error.
@@ -15377,11 +15481,52 @@ per element."
 ;;; Short strings keep the plain concatenate (no buffer at all).
 (defconstant +p-strbuf-min+ 200
   "A `.=` whose result is at least this long moves the string into a :strbuf
-   buffer; below it the append is the plain concatenate.")
+   buffer; below it the append is the plain concatenate.  A write into PART of
+   a string (substr, vec, chop, read at an offset) uses the same bound.")
 
-(defstruct (p-strbuf (:constructor %make-p-strbuf (buf)))
-  (buf "" :type string)          ; adjustable, fill-pointer: the text
-  (snap nil))                    ; simple-string snapshot of BUF, NIL = stale
+(defstruct (p-strbuf (:constructor %make-p-strbuf (buf &optional (frozen 0) (narrow 0))))
+  "BUF is a WINDOW (adjustable, fill-pointer, perhaps displaced) over a simple
+   data vector: perl's buffer with its OOK offset.  FROZEN and NARROW are
+   indices into that data vector.  Characters below FROZEN may be read by
+   another holder and are never written (THE ONE WRITE RULE below); characters
+   from the window's start up to NARROW are known to be 255 or less."
+  (buf "" :type string)                 ; the text
+  (snap nil)                            ; simple-string snapshot of BUF, NIL = stale
+  (frozen 0 :type (and fixnum unsigned-byte))
+  (narrow 0 :type (and fixnum unsigned-byte)))
+
+;;; THE ONE WRITE RULE (#6780, s555j).  Every in-place writer -- `.=', the
+;;; 4-argument and lvalue substr, vec, chop, read / sysread at an offset --
+;;; writes through the three functions below, and a write at a data index under
+;;; FROZEN moves the text to a fresh vector first (perl's copy on write).  So
+;;; whoever KEEPS characters of the data vector without copying them says so by
+;;; raising FROZEN: the match record's view and the lazy copy (%p-strbuf-share),
+;;; and a plain string ADOPTED as the buffer (%p-strbuf-adopt: its other
+;;; holders own all of it).  Cutting a piece off the front or the end writes
+;;; nothing: it moves the window, whoever else reads the vector.
+
+(defun %p-strbuf-window (sb data off dim fill)
+  "Point SB's buffer at DIM characters of DATA from OFF, FILL of them live."
+  (declare (type (simple-array character (*)) data) (type fixnum off dim fill))
+  (if *p-array-window-ok*
+      (sb-kernel:set-array-header (p-strbuf-buf sb) data dim fill off dim (/= off 0) nil)
+      (setf (p-strbuf-buf sb)
+            (make-array dim :element-type 'character :adjustable t :fill-pointer fill
+                        :displaced-to data :displaced-index-offset off)))
+  (setf (p-strbuf-snap sb) nil))
+
+(defun %p-strbuf-rehome (sb cap)
+  "Move SB's text to a fresh data vector of CAP characters that nobody shares."
+  (declare (type fixnum cap))
+  (let* ((buf (p-strbuf-buf sb))
+         (n (length buf))
+         (out (make-string (max cap n))))
+    (multiple-value-bind (data off) (%p-str-window buf)
+      (declare (ignore data))
+      (%p-chars-into out 0 buf 0 n)
+      (setf (p-strbuf-narrow sb) (min n (max 0 (- (p-strbuf-narrow sb) off)))
+            (p-strbuf-frozen sb) 0)
+      (%p-strbuf-window sb out 0 (length out) n))))
 
 (defun %p-strbuf-push (sb s)
   "Append string S to SB's buffer in place (amortized linear)."
@@ -15389,23 +15534,115 @@ per element."
   (let* ((buf (p-strbuf-buf sb))
          (fp (fill-pointer buf))
          (need (+ fp (length s))))
-    (when (> need (array-dimension buf 0))
-      (adjust-array buf (max need (* 2 (array-dimension buf 0)))))
-    (setf (fill-pointer buf) need)
-    (let ((data (%p-str-data buf)))
-      (if data
-          (%pcl-str-blit data fp s (length s))
-          (replace buf s :start1 fp)))
+    (declare (type fixnum fp need))
+    (multiple-value-bind (data off) (%p-str-window buf)
+      (let ((at (+ fp (the fixnum off))))
+        (declare (type fixnum at))
+        (when (or (> need (array-dimension buf 0)) (< at (p-strbuf-frozen sb)))
+          (%p-strbuf-rehome sb (max need (* 2 fp) 256))
+          (setf buf (p-strbuf-buf sb)
+                data (%p-str-window buf)
+                at fp))
+        (setf (fill-pointer buf) need)
+        (%pcl-str-blit data at s (length s))))
     (setf (p-strbuf-snap sb) nil)))
 
+(defun %p-strbuf-narrow-after (k st end new)
+  "How many leading characters of a buffer's text are known to be 255 or less once
+   its [ST, END) is replaced by NEW, when K were before."
+  (declare (type fixnum k st end) (type string new))
+  (if (<= k st)
+      (max k 0)
+      (let ((w (position-if (lambda (c) (> (char-code c) 255)) new)))
+        (cond (w (+ st w))
+              ((< k end) (+ st (length new)))
+              (t (+ k (- (length new) (- end st))))))))
+
+(defun %p-strbuf-splice (sb st end new)
+  "Replace the characters [ST, END) of SB's text by the string NEW, in place:
+   a cut at either end moves the window, any other edit writes NEW and moves
+   the SHORTER side (perl's sv_insert).  A fresh vector only when a character
+   to be written is frozen or there is no room."
+  (declare (type p-strbuf sb) (type fixnum st end) (type string new))
+  (let* ((buf (p-strbuf-buf sb))
+         (n (fill-pointer buf))
+         (dim (array-dimension buf 0))
+         (rl (length new))
+         (delta (- rl (- end st))))
+    (declare (type fixnum n dim rl delta))
+    (multiple-value-bind (data off) (%p-str-window buf)
+      (declare (type (simple-array character (*)) data) (type fixnum off))
+      (let* ((k (%p-strbuf-narrow-after (- (p-strbuf-narrow sb) off) st end new))
+             (head (and (/= delta 0) (< st (- n end)) (>= off delta)))
+             (off2 (if head (- off delta) off))
+             (dim2 (if head (+ dim delta) dim))
+             (n2 (+ n delta)))
+        (declare (type fixnum k off2 dim2 n2))
+        (cond
+          ((and (= rl 0) (or (= st 0) (= end n))))  ; a cut writes nothing
+          ((and (<= n2 dim2)
+                (>= (if head off2 (+ off st)) (p-strbuf-frozen sb)))
+           (cond (head (replace data data :start1 off2 :start2 off :end2 (+ off st)))
+                 ((/= delta 0)
+                  (replace data data :start1 (+ off st rl) :start2 (+ off end) :end2 (+ off n))))
+           (%p-chars-into data (+ off2 st) new 0 rl))
+          (t
+           (setf data (%p-spliced buf st end new (if (> n2 dim2) (max 256 (* 2 n2)) n2))
+                 off2 0
+                 dim2 (length data)
+                 (p-strbuf-frozen sb) 0)))
+        (setf (p-strbuf-narrow sb) (+ off2 k))
+        (%p-strbuf-window sb data off2 dim2 n2)
+        ;; a small rest does not pin a large vector: at most a quarter is live
+        ;; after three quarters were cut away, so the copy is paid for
+        (when (and (>= n2 +p-strbuf-min+) (> (length data) (* 4 n2)))
+          (%p-strbuf-rehome sb (* 2 n2)))))))
+
+(defun %p-strbuf-own (sb at)
+  "Make the characters of SB's text from AT on writable in place; answers the
+   data vector and the index of the text's first character in it."
+  (declare (type fixnum at))
+  (when (< (+ at (the fixnum (nth-value 1 (%p-str-window (p-strbuf-buf sb)))))
+           (p-strbuf-frozen sb))
+    (%p-strbuf-rehome sb (length (p-strbuf-buf sb))))
+  (setf (p-strbuf-snap sb) nil)
+  (%p-str-window (p-strbuf-buf sb)))
+
+(defun %p-strbuf-share (sb)
+  "The data vector under SB's text, its first index and the text's length, for
+   a holder that keeps a VIEW of it: those characters are frozen from here on."
+  (multiple-value-bind (data off) (%p-str-window (p-strbuf-buf sb))
+    (declare (type fixnum off))
+    (let ((n (length (p-strbuf-buf sb))))
+      (setf (p-strbuf-frozen sb) (max (p-strbuf-frozen sb) (+ off n)))
+      (values data off n))))
+
+(defun %p-strbuf-wide-p (sb)
+  "Does SB's text hold a character above 255?  Only the characters not looked
+   at since they were written are scanned: a loop of byte reads is linear."
+  (multiple-value-bind (data off) (%p-str-window (p-strbuf-buf sb))
+    (declare (type (simple-array character (*)) data) (type fixnum off))
+    (let ((end (+ off (length (p-strbuf-buf sb))))
+          (i (max off (p-strbuf-narrow sb))))
+      (declare (type (and fixnum unsigned-byte) i end))
+      (loop while (and (< i end) (< (char-code (schar data i)) 256)) do (incf i))
+      (setf (p-strbuf-narrow sb) i)
+      (< i end))))
+
+(defun %p-strbuf-adopt (text)
+  "A p-strbuf over the simple string TEXT itself: nothing is copied, and TEXT,
+   which other scalars may hold, is frozen whole."
+  (let* ((data (if (typep text '(simple-array character (*)))
+                   text
+                   (coerce text '(simple-array character (*)))))
+         (n (length data)))
+    (%make-p-strbuf (make-array n :element-type 'character :displaced-to data
+                                :adjustable t :fill-pointer n)
+                    n)))
+
 (defun %p-strbuf-install (box text)
-  "Put a :strbuf cell over a private copy of TEXT into BOX."
-  (let* ((n (length text))
-         (buf (make-array (max 256 (* 2 n)) :element-type 'character
-                          :adjustable t :fill-pointer n))
-         (sb (%make-p-strbuf buf)))
-    (replace buf text)
-    (%p-strbuf-put box sb)))
+  "Put a :strbuf cell over TEXT into BOX; answers its p-strbuf."
+  (%p-strbuf-put box (%p-strbuf-adopt text)))
 
 (defun %p-strbuf-put (box sb)
   "Make BOX hold the :strbuf cell of SB; answers SB."
@@ -15427,20 +15664,18 @@ per element."
 (defun %p-strbuf-copy (sb)
   "perl's copy of the scalar behind SB, taken LAZILY (#6781): the snapshot
    when one exists, else a FRESH box whose :strbuf cell reads a view of the
-   text as it stands NOW.  Correct by the LIVE READ invariant below: the
-   characters [0, fill-pointer) of a data vector never change once written,
-   so a later append to SB does not show.  A copy nobody reads costs no text;
-   the first ordinary read materializes it, and a write of it (its own `.=')
-   gets a data vector of its own, the view having no room (adjust-array)."
+   text as it stands NOW.  Correct by THE ONE WRITE RULE: both sides are frozen
+   up to the text's end, so a later write to either goes elsewhere.  A copy
+   nobody reads costs no text; the first ordinary read materializes it."
   (or (p-strbuf-snap sb)
-      (let* ((buf (p-strbuf-buf sb))
-             (n (length buf))
-             (data (or (%p-str-data buf) (array-displacement buf)))
-             (box (%make-p-box)))
-        (%p-strbuf-put box (%make-p-strbuf
-                            (make-array n :element-type 'character :displaced-to data
-                                          :adjustable t :fill-pointer n)))
-        box)))
+      (multiple-value-bind (data off n) (%p-strbuf-share sb)
+        (let ((box (%make-p-box)))
+          (%p-strbuf-put box (%make-p-strbuf
+                              (make-array n :element-type 'character :displaced-to data
+                                          :displaced-index-offset off
+                                          :adjustable t :fill-pointer n)
+                              (p-strbuf-frozen sb) (p-strbuf-narrow sb)))
+          box))))
 
 (declaim (inline %p-strbuf-of))
 (defun %p-strbuf-of (v)
@@ -15449,17 +15684,72 @@ per element."
        (eq (p-magic-cell-kind v) :strbuf)
        (p-magic-cell-data v)))
 
+(declaim (inline %p-operand-strbuf))
+(defun %p-operand-strbuf (v)
+  "The p-strbuf of the operand V when V is a box holding a :strbuf cell."
+  (and (p-box-p v) (%p-strbuf-of (p-box-value v))))
+
+(defun %p-box-strbuf (box)
+  "The p-strbuf through which part of BOX's text can be written in place, else
+   NIL: a short string, a number, a tied, magic or blessed scalar, whose write
+   makes a new string (%p-store-edited).  So does the FIRST partial write of a
+   long plain string: one edit and a read cost no buffer.  The second one, with
+   no store between them, finds that write's mark and installs the buffer."
+  (let ((v (p-box-value box)))
+    (cond ((p-box-class box) nil)
+          ((%p-strbuf-of v))
+          ((and (eq (p-box-sv-ok box) :edited) (simple-string-p v))
+           (%p-strbuf-install box v))
+          (t nil))))
+
+(defun %p-store-edited (box new)
+  "Store NEW, the new string a partial write of BOX made, and mark a long one
+   as edited (SV-OK, which every other store resets)."
+  (box-set box new)
+  (when (and (>= (length (the string new)) +p-strbuf-min+) (eq (p-box-value box) new))
+    (setf (p-box-sv-ok box) :edited)))
+
+(defun %p-strbuf-written (box sb)
+  "The end of an in-place write to BOX through SB: pos() is reset, and a text
+   shorter than +p-strbuf-min+ goes back to being a plain string."
+  (if (< (length (p-strbuf-buf sb)) +p-strbuf-min+)
+      (box-set box (subseq (p-strbuf-buf sb) 0))
+      (%p-clear-match-pos box)))
+
+(defun %p-box-splice (box s st end new)
+  "Replace the characters [ST, END) of S, BOX's text as read, by the string NEW
+   and store the result in BOX: in place in a buffer (%p-box-strbuf), else as a
+   new string."
+  (let ((sb (%p-box-strbuf box)))
+    (cond (sb (%p-strbuf-splice sb st end new)
+              (%p-strbuf-written box sb))
+          (t (%p-store-edited box (%p-spliced s st end new))))))
+
+(defun %p-octet-text (v)
+  "The text of the operand V as octets, for a reader that keeps none of it: a
+   :strbuf without a wide character LIVE, anything else through %p-as-octets."
+  (let ((sb (%p-operand-strbuf v)))
+    (if (and sb (not (%p-strbuf-wide-p sb)))
+        (p-strbuf-buf sb)
+        (%p-as-octets (to-string (%p-str-operand v))))))
+
+(defun %p-text-wide-p (v)
+  "Does the text of the operand V hold a character above 255?"
+  (let ((sb (%p-operand-strbuf v)))
+    (if sb
+        (%p-strbuf-wide-p sb)
+        (let ((s (to-string (%p-str-operand v))))
+          (not (eq (%p-as-octets s) s))))))
+
 ;;; THE LIVE READ (#2881, s513c).  A reader that KEEPS NOTHING of the text --
 ;;; substr's extraction (it copies only its piece), a single m// (its match
 ;;; record keeps a displaced VIEW of the prefix it scanned, see below), length
 ;;; -- reads a :strbuf cell's buffer in place instead of the getter's
 ;;; snapshot.  That snapshot is a copy of the WHOLE string per read after an
 ;;; append, which made `$h{u} .= "line $i\n"; substr($h{u}, -2, 1)' quadratic
-;;; (30 000 iterations: 1.9 s; perl 0.01 s).  Why a view of the prefix is safe
-;;; to keep: the buffer only ever GROWS -- %p-strbuf-push writes past the fill
-;;; pointer, adjust-array copies to a new data vector, and a write of the
-;;; scalar replaces the cell -- so characters [0, fill-pointer) of a data
-;;; vector never change once written.
+;;; (30 000 iterations: 1.9 s; perl 0.01 s).  Why a view of the text is safe
+;;; to keep: its keeper froze those characters (%p-strbuf-share), and THE ONE
+;;; WRITE RULE above moves the buffer before it writes a frozen one.
 (declaim (inline %p-live-text))
 (defun %p-live-text (val)
   "The live buffer (adjustable, fill-pointer) of a :strbuf cell in box VAL --
@@ -16975,6 +17265,15 @@ per element."
 (define-compiler-macro p-substr (&whole form str &rest args)
   (let ((peek (and (<= (length args) 2) (%p-peek-form str))))
     (if peek `(p-substr ,peek ,@args) form)))
+
+;; the byte readers, its twin under `use bytes` and vec (#6591)
+(define-compiler-macro p-substr-bytes (&whole form str &rest args)
+  (let ((peek (and (<= (length args) 2) (%p-peek-form str))))
+    (if peek `(p-substr-bytes ,peek ,@args) form)))
+
+(define-compiler-macro p-vec (&whole form str &rest args)
+  (let ((peek (%p-peek-form str)))
+    (if peek `(p-vec ,peek ,@args) form)))
 
 ;; a literal MATCH without /g (s/// and tr/// write; a /g match keeps pos()).
 (define-compiler-macro p-=~ (&whole form str op)
@@ -27782,13 +28081,17 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                (when os (%p-set-errno os))))))
   nil)
 
+(defun %p-nul-string (n)
+  "N NUL characters."
+  (make-string n :initial-element #\Nul))
+
 (defun %p-read-store (buf old off data)
   "Store what a read returned: DATA at offset OFF (NIL = none given, DATA is
    the whole new text) of the box BUF whose text was OLD.  At OFF = OLD's
    length the write IS `$buf .= DATA' and takes that path (%p-append-box: the
    :strbuf buffer grows in place), so `1 while read($fh, $buf, N, length
-   $buf)' is linear (#6780 (c)).  Any other offset builds the new text: OLD's
-   first OFF characters, NUL-padded to OFF, then DATA."
+   $buf)' is linear (#6780 (c)).  Any other offset keeps OLD's first OFF
+   characters, NUL-padded to OFF, and puts DATA after them."
   (declare (type string old data))
   (cond
     ((null off) (box-set buf data))
@@ -27796,12 +28099,12 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
           (null (p-box-class buf))
           (or (%p-live-text buf) (simple-string-p (p-box-value buf))))
      (%p-append-box buf data))
-    ((<= off (length old))
-     (box-set buf (concatenate 'string (subseq old 0 off) data)))
-    (t (box-set buf (concatenate 'string old
-                                 (make-string (- off (length old))
-                                              :initial-element #\Nul)
-                                 data)))))
+    (t (let* ((n (length old))
+              (keep (min off n))
+              (new (if (> off n)
+                       (concatenate 'string (%p-nul-string (- off n)) data)
+                       data)))
+         (%p-box-splice buf old keep n new)))))
 
 (defun %p-read-impl (fh buf len &optional offset (reader #'read-sequence))
   "Perl read(FH, BUF, LEN [, OFFSET]) — read up to LEN chars from FH into the
@@ -32214,20 +32517,26 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   (declare (ignore pattern))
   1)
 
-(defun %pcl-vec-check-wide (s)
-  "Signal Perl's 'Use of strings with code points over 0xFF' error if any char > 0xFF."
-  (when (some (lambda (c) (> (char-code c) 255)) s)
-    (p-die "Use of strings with code points over 0xFF as arguments to vec is forbidden")))
+(defun %pcl-vec-wide-die ()
+  "perl's refusal of a string that is not bytes."
+  (p-die "Use of strings with code points over 0xFF as arguments to vec is forbidden"))
+
+(defun %p-vec-text-wide-p (v s)
+  "Does S, the text read from the operand V, hold a character above 255?  Asked
+   without a second read of V: a tied one is FETCHed once."
+  (let ((sb (%p-operand-strbuf v)))
+    (if sb (%p-strbuf-wide-p sb) (not (eq (%p-as-octets s) s)))))
 
 (defun p-vec (str offset bits)
   "Perl vec - treat string as bit vector and extract element.
    OFFSET is the element index, BITS is element size (1, 2, 4, 8, 16, 32, 64).
    Returns the numeric value at that position."
   (let* ((str  (p-scalar str))  ; vec evaluates its string arg in scalar context
-         (s (to-string str))
          (offset (truncate (to-number offset)))
-         (bits   (truncate (to-number bits))))
-    (%pcl-vec-check-wide s)
+         (bits   (truncate (to-number bits)))
+         (s (let ((sb (%p-operand-strbuf str)))     ; a buffer: read in place
+              (if sb (p-strbuf-buf sb) (to-string str)))))
+    (when (%p-vec-text-wide-p str s) (%pcl-vec-wide-die))
     (unless (member bits '(1 2 4 8 16 32 64))
       (p-die (format nil "Illegal number of bits in vec")))
     ;; Negative offset: return 0 (Perl silently returns 0 for rval)
@@ -32263,54 +32572,66 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
         (t (error "PCL internal: vec read of ~D bits at offset ~D fell through every width arm"
                   bits offset))))))
 
+(defun %p-vec-poke (data at bits bit-offset val)
+  "Store VAL's low BITS bits into the byte string DATA at the character AT --
+   for a width under 8 at the bit BIT-OFFSET of that character."
+  (declare (type (simple-array character (*)) data)
+           (type (and fixnum unsigned-byte) at bits bit-offset) (type integer val))
+  (if (< bits 8)
+      (let ((mask (ash (1- (ash 1 bits)) bit-offset)))
+        (declare (type (unsigned-byte 8) mask))
+        (setf (schar data at)
+              (code-char (logior (logandc2 (logand 255 (char-code (schar data at))) mask)
+                                 (logand mask (ash (logand val 255) bit-offset))))))
+      ;; 8 / 16 / 32 / 64 bits are byte-aligned and big-endian -- perl stores
+      ;; the most significant byte first.  ONE loop rather than a branch per
+      ;; width: 64 was MISSING once and wrote NOTHING, silently
+      ;; (op/64bitint.t t80/t81).
+      (let ((nbytes (floor bits 8)))
+        (dotimes (i nbytes)
+          (setf (schar data (+ at i))
+                (code-char (logand (ash val (* -8 (- nbytes 1 i))) 255)))))))
+
+(defun %p-vec-write-buffer (box sb at nbytes bits bit-offset val)
+  "p-vec-set in place: BOX's text is the buffer SB (#6591).  It is extended
+   with NUL bytes to hold the characters [AT, AT+NBYTES)."
+  (declare (type fixnum at nbytes))
+  (let ((n (length (p-strbuf-buf sb))))
+    (when (> (+ at nbytes) n)
+      (%p-strbuf-push sb (%p-nul-string (- (+ at nbytes) n)))))
+  (multiple-value-bind (data off) (%p-strbuf-own sb at)
+    (declare (type fixnum off))
+    (%p-vec-poke data (+ off at) bits bit-offset val))
+  (%p-clear-match-pos box))
+
 (defun p-vec-set (str-box offset bits value)
   "Perl vec lvalue - set element in string-as-bit-vector.
    BITS must be 1, 2, 4, 8, 16, 32, or 64. Negative OFFSET dies. Modifies str-box."
   (let* ((offset (truncate (to-number offset)))
          (bits   (truncate (to-number bits)))
          (val    (truncate (to-number value))))
-    (%pcl-vec-check-wide (to-string str-box))
+    (when (%p-text-wide-p str-box) (%pcl-vec-wide-die))
     (unless (member bits '(1 2 4 8 16 32 64))
       (p-die "Illegal number of bits in vec"))
     (when (< offset 0)
       (p-die "Negative offset to vec in lvalue context"))
-    (let* ((byte-offset   (floor (* offset bits) 8))
-           (bit-offset    (mod (* offset bits) 8))
-           (needed-bytes  (+ byte-offset (ceiling bits 8))))
-      ;; Very large allocation would exhaust memory — die like Perl does
-      (when (> needed-bytes (* 256 1024 1024))  ; > 256 MB
-        (p-die "Out of memory during vec in lvalue context"))
-      (let* ((s             (to-string str-box))
-             ;; Extend string if needed (fill with NUL bytes)
-             (s-ext (if (< (length s) needed-bytes)
-                        (concatenate 'string s
-                                     (make-string (- needed-bytes (length s))
-                                                  :initial-element #\Nul))
-                        (copy-seq s))))
-        (cond
-          ;; 8-bit aligned
-          ((and (= bits 8) (= bit-offset 0))
-           (setf (char s-ext byte-offset) (code-char (logand val 255))))
-          ;; Byte-aligned multi-byte (16/32/64), big-endian — Perl stores MSB
-          ;; first.  ONE loop rather than a branch per width: 64 was MISSING
-          ;; here exactly as in p-vec's reader, so `vec($x,1,64) = $q` extended
-          ;; the string to the right length and then wrote NOTHING — all-zero
-          ;; bytes, silently (op/64bitint.t t80/t81).
-          ((and (member bits '(16 32 64)) (= bit-offset 0))
-           (let ((nbytes (floor bits 8)))
-             (dotimes (i nbytes)
-               (setf (char s-ext (+ byte-offset i))
-                     (code-char (logand (ash val (* -8 (- nbytes 1 i))) 255))))))
-          ;; Sub-byte access (1, 2, 4 bits)
-          ((<= bits 8)
-           (let* ((mask     (1- (ash 1 bits)))
-                  (byte-val (char-code (char s-ext byte-offset)))
-                  (new-byte (logior (logand byte-val (lognot (logand 255 (ash mask bit-offset))))
-                                    (logand 255 (ash (logand val mask) bit-offset)))))
-             (setf (char s-ext byte-offset) (code-char new-byte)))))
-        ;; Write modified string back to the box (routes through STORE for tied vars)
-        (when (p-box-p str-box)
-          (box-set str-box s-ext))
+    (multiple-value-bind (byte-offset bit-offset) (floor (* offset bits) 8)
+      (let ((needed-bytes (+ byte-offset (ceiling bits 8)))
+            (sb (and (p-box-p str-box) (%p-box-strbuf str-box))))
+        ;; Very large allocation would exhaust memory — die like Perl does
+        (when (> needed-bytes (* 256 1024 1024))  ; > 256 MB
+          (p-die "Out of memory during vec in lvalue context"))
+        (if sb
+            (%p-vec-write-buffer str-box sb byte-offset (- needed-bytes byte-offset)
+                                 bits bit-offset val)
+            (let* ((s (to-string str-box))
+                   (n (length s))
+                   ;; a fresh copy, extended with NUL bytes if needed
+                   (s-ext (%p-chars-into (%p-nul-string (max n needed-bytes)) 0 s 0 n)))
+              (%p-vec-poke s-ext byte-offset bits bit-offset val)
+              ;; Write modified string back to the box (routes through STORE for tied vars)
+              (when (p-box-p str-box)
+                (%p-store-edited str-box s-ext))))
         ;; The answer is the FIELD as stored -- VAL masked to BITS bits -- which
         ;; is what perl's assignment answers (the lvalue read back): `(vec($s,
         ;; 0, 8) = 300)` is 44, a compound `+=` past the width wraps (#5516).
@@ -33328,7 +33649,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    derived from it AT CALL TIME, never resolved at load time.")
 (push (lambda () (setf *pcl-cache-dir* (%p-default-cache-dir)))
       sb-ext:*init-hooks*)
-(defparameter *pcl-cache-generation* "v2-23200"
+(defparameter *pcl-cache-generation* "v2-23400"
   "Mixed into cache paths together with the effective pipeline; bump on any
    codegen change that invalidates cached module transpiles (pipeline flips,
    major emission changes).")
@@ -38699,6 +39020,11 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    through the resulting scalar ref then flows through unbox/box-set automatically."
   (p-backslash (p-arylen-lvalue-cell arr)))
 
+(defun %p-text-length (box)
+  "The length of BOX's text, without a copy of a long one."
+  (let ((live (%p-live-text box)))
+    (if live (length live) (length (to-string (unbox box))))))
+
 (defun p-substr-lvalue-cell (str start &optional len bytes)
   "Bare magic-cell box for a substr() lvalue window (no \\-ref wrapper).
    BYTES (p-substr-bytes-lvalue-cell, task #5642): the window of a substr
@@ -38741,13 +39067,13 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                            (or (%p-wide-char-p (to-string (unbox str)))
                                (%p-wide-char-p (to-string (unbox v)))))
                   (%p-die-error nil "PCL: a write through a substr window under `use bytes` on a string holding a character above 255 is not supported (docs/not-supported.md ns-use-bytes)~%"))
-                (let* ((slen-before (length (to-string (unbox str))))
+                (let* ((slen-before (%p-text-length str))
                        (astart (if (< cur-start 0)
                                    (max 0 (+ slen-before cur-start))
                                    (min cur-start slen-before)))
                        (neg    (< cur-start 0))
                        (result (p-substr str cur-start cur-len v))
-                       (slen-after (length (to-string (unbox str))))
+                       (slen-after (%p-text-length str))
                        (m      (length (to-string (unbox v)))))
                   (setf cur-start (if neg (- (- slen-after astart)) astart))
                   (when (and cur-len (>= cur-len 0))
@@ -50233,19 +50559,23 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    /gc: keeps pos on failure instead of resetting it."
   ;; THE LIVE READ (#2881): a single match (no /g) on a :strbuf cell scans the
   ;; buffer's data vector in place, and the record keeps a displaced view of
-  ;; the scanned prefix -- safe to keep because that prefix never changes
-  ;; (see %p-live-text).  The general path below copies the whole string.
-  (let ((live (and (p-box-p string) (%p-live-text string))))
-    (when live
-      (let ((c (%p-regex-compiled op))
-            (data (%p-str-data live))
-            (end (fill-pointer live)))
-        (when (and data (not (svref c 4)))
-          (return-from do-regex-match
-            (%p-single-match string data end
-                             (make-array end :element-type 'character
-                                         :displaced-to data)
-                             c))))))
+  ;; the scanned prefix -- safe to keep because it is frozen first
+  ;; (%p-strbuf-share).  Its offsets count from the vector's start, so a
+  ;; buffer whose front was cut is moved to a vector of its own.  The general
+  ;; path below copies the whole string.
+  (let ((sb (and (p-box-p string) (%p-strbuf-of (p-box-value string)))))
+    (when sb
+      (let ((c (%p-regex-compiled op)))
+        (when (not (svref c 4))
+          (when (plusp (the fixnum (nth-value 1 (%p-str-window (p-strbuf-buf sb)))))
+            (%p-strbuf-rehome sb 0))
+          (multiple-value-bind (data off end) (%p-strbuf-share sb)
+            (declare (ignore off))
+            (return-from do-regex-match
+              (%p-single-match string data end
+                               (make-array end :element-type 'character
+                                           :displaced-to data)
+                               c)))))))
   (let* ((str0 (to-string string))  ; to-string handles unboxing via box-sv (preserves class)
          ;; One simple-string coercion per CALL (task #680): ppcre's scan
          ;; method coerces per SCAN, so a non-simple subject (a str-buffer)
@@ -51282,6 +51612,9 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    because the upgrade PCL cannot represent is exactly the fact the answer
    would need.  That is the same no-UTF8-flag gap the `use bytes` section
    records."
+  (let ((sb (pcl::%p-operand-strbuf str)))     ; a growing buffer: no snapshot
+    (when (and sb (not (pcl::%p-strbuf-wide-p sb)))
+      (return-from pl-length (length (pcl::%p-live-text str)))))
   (let* ((val (pcl::%p-str-operand str))
          (v (pcl::unbox val)))
     (if (or (eq v pcl::*p-undef*) (null v)
@@ -51290,6 +51623,10 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                  (zerop (array-total-size v))))
         pcl::*p-undef*
         (pcl::%p-byte-length (pcl::to-string (pcl::%p-read-operand val v))))))
+
+(define-compiler-macro pl-length (&whole form &optional (val nil val-p))
+  (let ((peek (and val-p (pcl::%p-peek-form val))))   ; as p-length's
+    (if peek `(pl-length ,peek) form)))
 
 (in-package :pcl)
 

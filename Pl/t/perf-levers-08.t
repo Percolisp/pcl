@@ -420,4 +420,128 @@ e\two 1
 xVL
 EXPECTED
 
+# ─────────────────────────────────────────────────────────────────────────────
+# s555j: A WRITE INTO PART OF A STRING.  #6780: substr (4-argument, lvalue),
+# chop and read at an offset edit a long string's :strbuf buffer in place --
+# a cut at either end only moves the buffer's window -- under THE ONE WRITE
+# RULE: a character someone else may read is never written, the text moves
+# first.  #6591: vec writes there too, and vec / `use bytes` know which
+# characters were already found to be bytes instead of scanning the string.
+# ─────────────────────────────────────────────────────────────────────────────
+my $part = lisp_out(<<'LISP');
+(defun data-of (box) (values (%p-str-window (p-strbuf-buf (%p-strbuf-of (p-box-value box))))))
+(let* ((b (make-p-box (make-string 1000 :initial-element #\a)))
+       (s (progn (p-substr b 0 1 "Z") (p-box-value b))))   ; the first write: a plain string
+  (format t "cut ~a~%"
+          (list (simple-string-p s) (p-substr b 0 4 "") (p-chop b) (eq (data-of b) s) (length s) (p-length b)
+                (progn (p-substr b 1 1 "X") (eq (data-of b) s))
+                (count #\X s)
+                (let ((d (data-of b))) (p-substr b 5 1 "X") (p-substr b 0 9 "") (eq (data-of b) d))))
+  (let ((copy (%p-strbuf-copy (%p-strbuf-of (p-box-value b)))) (d (data-of b)))
+    (p-substr b 0 1 "Q")
+    (format t "copy ~a~%" (list (eq (data-of b) d) (char (unbox copy) 0) (char (unbox b) 0)))))
+(let ((b (make-p-box (make-string 1000 :initial-element #\a))) (s (make-string 500 :initial-element #\b)))
+  (p-vec-set b 0 8 66) (p-vec-set b 1 8 66)
+  (p-vec b 999 8)
+  (format t "bytes ~a~%"
+          (list (p-strbuf-narrow (%p-strbuf-of (p-box-value b)))
+                (progn (p-substr b 2 1 (string (code-char 9786))) (%p-text-wide-p b))
+                (progn (p-substr b 2 1 "c") (%p-text-wide-p b))
+                (null (p-strbuf-snap (%p-strbuf-of (p-box-value b))))
+                (eq (%p-as-octets s) s)
+                (and (find s **p-octet-memo** :key (lambda (e) (and (consp e) (sb-ext:weak-pointer-value (car e))))) t))))
+LISP
+like($part, qr/^cut \(T Zaaa a T 1000 995 NIL 0 T\)$/mi,
+     '#6780: the first partial write leaves a plain string; then a cut at either end copies nothing; the first write moves the text away from the shared string, the next ones stay in place');
+like($part, qr/^copy \(NIL a Q\)$/mi,
+     '#6780: a write after a lazy copy moves the text first: the copy keeps the old character');
+like($part, qr/^bytes \(1000 T NIL T T T\)$/mi,
+     '#6591: a vec read leaves the whole buffer known to be bytes, a wide replacement and its removal are seen, no snapshot is taken; a plain long string is scanned once');
+
+# 1,500 random edits of a global, two elements, a lexical through a reference
+# and lazy copies, beside copies, matches and appends: perl is asked, now.
+{
+    my $src = <<'PERL';
+use strict; use warnings; no warnings 'substr';
+binmode(STDOUT, ':utf8');
+sub sig { my ($s) = @_; return 'undef' if !defined $s; my $h = 7; my $n = length $s;
+  for my $c (unpack 'W*', $s) { $h = ($h * 31 + $c) % 1000003 } return "$n:$h" }
+our $x = 4711; sub rnd { my ($n) = @_; $x = ($x * 1103 + 12345) % 1000003; return $n > 0 ? $x % $n : 0 }
+our $g = ''; my %o = (b => '', c => ''); my @e = ('', '');
+sub add_g { $g .= $_[0] } sub add_o { my ($k, $v) = @_; $o{$k} .= $v }
+my @held; my $lex = ''; my $lexr = \$lex;
+sub op {
+  my $n = length $_[0]; my $k = rnd(22); my $p = 'p' x (1 + rnd(60));
+  if ($k < 5) { $_[0] .= $p . chr(65 + rnd(26)) }
+  elsif ($k == 5) { substr($_[0], 0, rnd(40), '') }
+  elsif ($k == 6) { substr($_[0], rnd($n), 1 + rnd(3)) = chr(97 + rnd(26)) x rnd(5) if $n }
+  elsif ($k == 7) { substr($_[0], rnd($n + 1), rnd(6), "\x{263A}") if rnd(4) == 0 }
+  elsif ($k == 8) { chop $_[0] for 1 .. rnd(5) }
+  elsif ($k == 9) { push @held, $_[0]; shift @held if @held > 6 }
+  elsif ($k == 10) { if ($_[0] =~ /([A-Z])(p+)/) { my $w = $1; substr($_[0], 0, 7, ''); $_[0] .= 'after'; substr($_[0], 0, 1) = '#' if length $_[0]; print "m $w $1 ", sig($2), ' ', sig($`), ' ', sig($'), " @- @+\n" } }
+  elsif ($k == 11) { if ($_[0] !~ /[\x{100}-\x{ffff}]/) { vec($_[0], rnd($n + 30), 8) = 48 + rnd(40); vec($_[0], rnd($n * 8 + 9), 1) ^= 1; $_[0] =~ tr/\x80-\xff/a/ } }
+  elsif ($k == 12) { use bytes; my $l = length $_[0]; print "b $l ", ord(substr($_[0], int($l / 2), 1) || 'n'), "\n" }
+  elsif ($k == 13) { substr($_[0], 0, 0) = 'F' x rnd(9) }
+  elsif ($k == 14) { $_[0] = substr($_[0], 0, 900) if $n > 1500 }
+  elsif ($k == 15) { my $c = $_[0]; substr($c, 0, 3, 'CCC') if $n > 3; $c .= 'x'; $_[0] .= 'orig'; print 'c ', sig($c), "\n" }
+  elsif ($k == 16) { my $r = \substr($_[0], int($n / 3), 4); $$r = 'REF'; $$r .= 'r'; print 'r ', $$r, "\n" if $n > 12 }
+  elsif ($k == 17) { print 'ix ', rindex($_[0], 'A', rnd($n + 1)), ' ', index($_[0], 'A', rnd($n + 1)), "\n" }
+  elsif ($k == 18) { open my $f, '<', \('z' x 500) or die; read($f, $_[0], 1 + rnd(90), rnd($n + 40)) }
+  elsif ($k == 19) { local $_ = $_[0]; substr($_, -2, 1, 'LL') if $n > 3; chop; push @held, $_; shift @held if @held > 6 }
+  elsif ($k == 20) { utf8::encode($_[0]); $_[0] =~ tr/\x80-\xff//d }
+  else { $_[0] = $_[0] . '' }
+}
+for my $i (1 .. 1500) {
+  my $w = rnd(6);
+  if ($w == 0) { op($g) } elsif ($w == 1) { op($o{b}) } elsif ($w == 2) { op($e[1]) } elsif ($w == 3) { op($$lexr) }
+  elsif ($w == 4) { my $v = add_g('AG' . 'g' x rnd(50)); if (rnd(3) == 0) { substr($v, 0, 2) = 'vv'; op($v) } push @held, $v if rnd(4) == 0 }
+  else { my $v = add_o('c', 'Ao' . 'o' x rnd(50)); my $u = $v; op($v); print "v$i ", sig($u), ' ', sig($v), "\n" if $i % 10 == 0; substr($o{c}, 5, 900) = '' if length $o{c} > 2000 }
+  print "$i ", join(' ', map { sig($_) } $g, $o{b}, $o{c}, $e[1], $lex, @held), "\n" if $i % 5 == 0;
+}
+PERL
+    my $file = src_file($src);
+    my $want = `$^X $file 2>&1`;
+    my $got  = run_pl($src);
+    my @w = split /\n/, $want; my @g = split /\n/, $got;
+    my $i = 0; $i++ while $i < @w && $i < @g && $w[$i] eq $g[$i];
+    ok(@w > 500 && @w == @g && $i == @w, '#6780 / #6591 answers: 1,500 random partial writes through five targets, their copies and match variables are perl\'s')
+        or diag("line $i: perl [", $w[$i] // '', "] pcl [", $g[$i] // '', ']');
+}
+
+answers(<<'PERL', <<'EXPECTED', '#6591: the right side of `vec(...) = EXPR` runs before the offset; #6780: ties count one FETCH and one STORE; a read-only target dies; a `my` text appended to stays read right as bytes');
+my ($i, $s) = (0, "\0" x 3); sub n { return $i++ } vec($s, n(), 8) = 65 + n(); print unpack('H*', $s), "\n";
+package T; my ($f, $w) = (0, 0); sub TIESCALAR { my $v = $_[1]; bless \$v } sub FETCH { $f++; ${$_[0]} } sub STORE { $w++; ${$_[0]} = $_[1] } package main;
+tie my $t, 'T', 'a' x 300; my $old = substr($t, 0, 2, 'XYZ'); print "$old $f $w ", length($t), "\n";
+for my $l ("abc") { eval { substr($l, 0, 1, 'x'); 1 } or print $@ =~ /^(Modification of a read-only value)/, "\n" }
+my $m = ''; { use bytes; $m .= 'ab' while length($m) < 200; print length $m; $m .= "\x{263A}"; print ' ', length($m), ' ', ord(substr($m, 201, 1)); $m .= 'z'; print ' ', length($m), "\n" }
+PERL
+004100
+aa 1 1 301
+Modification of a read-only value
+200 203 152 204
+EXPECTED
+
+# The timed rows: each program times ITS OWN loops (CPU), so that neither the
+# transpile nor the start-up is in the number.  The bound is RELATIVE to perl's
+# own time in this run; the base took 6.6 s and 6.9 s for these programs (s555j).
+for my $row (['#6780', <<'PERL'], ['#6591', <<'PERL']) {
+my @t0 = times; my $c = 0;
+my $buf = 'abcd' x 40000; while (length $buf) { my $p = substr($buf, 0, 4, ''); $c++ if $p eq 'abcd' }
+my $s = 'ab' x 40000; for (my $i = 1; $i < length $s; $i += 2) { substr($s, $i, 1, 'c') } for (my $i = 0; $i < length $s; $i += 2) { substr($s, $i, 1) = 'd' }
+$c += ($s =~ tr/cd//); while (length $s) { chop $s; $c++ }
+my @t1 = times; print "$c\n"; print 'T ', $t1[0] + $t1[1] - $t0[0] - $t0[1], "\n";
+PERL
+my @t0 = times; my ($c, $n, $v) = (0, 60000, '');
+for my $i (2 .. $n) { next if vec($v, $i, 1); $c++; for (my $j = $i * $i; $j <= $n; $j += $i) { vec($v, $j, 1) = 1 } }
+{ use bytes; my $s = 'ab' x 30000; for my $i (0 .. length($s) - 1) { $c++ if substr($s, $i, 1) eq 'b' } my $g = ''; while (length($g) < 40000) { $g .= 'ab'; $c++ } }
+my @t1 = times; print "$c\n"; print 'T ', $t1[0] + $t1[1] - $t0[0] - $t0[1], "\n";
+PERL
+    my ($task, $src) = @$row;
+    my $file = src_file($src);
+    my ($pc, $pt) = `$^X $file 2>&1` =~ /^(\d+)\nT (\S+)$/;
+    my ($gc, $gt) = run_pl($src) =~ /^(\d+)\nT (\S+)$/;
+    my $bound = 8 * $pt + 0.5;
+    ok(defined $gc && $gc == $pc && $gt < $bound, sprintf('%s timed: loops of partial writes / byte reads within 8x perl + 0.5 s = %.2f s (took %s s)', $task, $bound, $gt // 'no answer'));
+}
+
 done_testing();

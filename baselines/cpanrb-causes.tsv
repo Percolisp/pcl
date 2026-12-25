@@ -79,7 +79,7 @@ cpanrb/IO-Multiplex/t/110_test.t	DIFF	8	LOUD	NS:ns-posix -- [listed; tidy] raw d
 
 cpanrb/Lingua-Stem-Ru/t/original-tests.t	DIFF	1	LOUD	#6978 -- [new; silent] a qr object interpolated inside a bracketed class matches the wrong characters
 
-cpanrb/List-Prefixed/t/List-Prefixed_large.t	TIMEOUT	-	TIMEOUT	#6780 -- [open-key; loud] a parser that eats its 900,000-character text from the front with s/^...// copies the rest at every step (quadratic); perl itself takes 12 s for the file; in flight: s553b
+cpanrb/List-Prefixed/t/List-Prefixed_large.t	TIMEOUT	-	TIMEOUT	#7960 -- [open-key; loud] a parser that eats its 900,000-character text from the front with s/^...// copies the rest at every step (quadratic); perl itself takes 12 s for the file; in flight: s553b
 
 
 

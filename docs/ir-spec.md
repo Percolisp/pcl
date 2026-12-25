@@ -2184,8 +2184,8 @@ reads the live buffer of a `:strbuf` or `:memfh` cell without a snapshot — of 
 scalar and of a hash / array element alike.  So do the readers that keep
 nothing (normative, s513c, task #2881): `substr`'s extraction (2 or 3
 arguments) and a single `m//` without `/g` read a `:strbuf` cell's buffer in
-place — the match record keeps a DISPLACED view of the scanned prefix, which
-is immutable because the buffer only grows; an element reaches them as its
+place — the match record keeps a DISPLACED view of the scanned text, which is
+FROZEN by the write rule below; an element reaches them as its
 slot box through `%p-peek-helem` / `%p-peek-aelem` (compiler macros on
 `p-length`, `p-substr`, `p-=~`).  The readers that ask only WHAT the scalar
 is answer without a snapshot too (normative, s532d, task #3830): `defined` is
@@ -2198,8 +2198,8 @@ truth value do so as well (normative, s553b, task #6789): the truth test, `!` /
 a scalar and of an element (`$h{$k}`, `$a[$i]`, `$r->{k}`, `$r->[$i]`); an
 overloaded or tied operand keeps its own path.  `$$r` of such a scalar answers its
 BOX, as a variable read does.  `read` / `sysread` with OFFSET equal to the length
-of the text is an APPEND to the buffer (task #6780); every other offset builds a
-new string.  A whole FRAME that leaves with such a scalar (`sub add { $buf .= $_[0]
+of the text is an APPEND to the buffer (task #6780).  A whole FRAME that leaves
+with such a scalar (`sub add { $buf .= $_[0]
 }`) answers a LAZY copy (task #6781): a fresh box whose own `:strbuf` cell is a view
 of the text as it stands at the leave, so a later append does not show in it, a
 write to it does not reach the buffer, and a value nobody reads copies nothing.  An
@@ -2221,6 +2221,32 @@ copy with its caller (a producer that hands out adjustable strings costs a
 copy at every store -- readline did until s507p).  Example: `$h{k} .= "ab"
 for 1 .. 200000` is linear; `my $c = $h{k}; $h{k} .= "x"` leaves `$c`
 unchanged.
+
+**A write into PART of a long string edits that buffer in place** (normative,
+s555j, tasks #6780 #6591).  The writers are the 4-argument and the lvalue
+`substr`, `chop`, `vec(...) = `, and `read` / `sysread` at any OFFSET; the target
+is a scalar box holding a `:strbuf` cell, or a plain string of at least 200
+characters whose LAST store was itself a partial write: it is ADOPTED as the buffer
+without a copy.  The first partial write of a plain string, a shorter string, a
+number and a tied, magic or blessed scalar take a new string through `box-set`, so
+one edit costs no buffer and a tie counts one FETCH and one STORE.  The buffer is a WINDOW over a data vector:
+a cut at the front or the end only moves the window; any other edit writes the
+new characters and moves the shorter side.  A result under 200 characters is a
+plain string again, and a window holding less than a quarter of its vector moves
+to a smaller one.  THE ONE WRITE RULE: whoever keeps characters of the vector
+without copying them (the match record, a lazy copy, the other holders of an
+adopted string) FREEZES them, and a write to a frozen character moves the text to a
+vector of its own first.  A plain simple string is therefore still a value that
+nobody writes.  Example: `my $t = $s; substr($s, 0, 4, "") while length $s` is
+linear and leaves `$t` whole; `$s =~ /(b)/; substr($s, 0, 1) = "Z"; print $&`
+prints the old text.
+`vec` and the byte readers of `use bytes` (`length`, `substr`) ask whether a
+string holds a character above 255.  A buffer remembers how far it was found to be
+bytes, and every writer keeps that mark right; for a plain string of 64 characters
+or more the answer (its octets, when it is wide) is remembered for the last eight
+strings asked about; for a str-buffer slot's text it is how many characters were found
+to be bytes, which stays true because that text is only appended to.  So a loop of byte reads scans the text once.  In
+`vec(S, OFFSET, BITS) = EXPR` the right side runs FIRST, as for `substr`.
 
 **`%.15g`'s style switch is the exponent of the ROUNDED value, and it must be
 computed exactly** (normative, s473d).  C uses the exponential style when the
