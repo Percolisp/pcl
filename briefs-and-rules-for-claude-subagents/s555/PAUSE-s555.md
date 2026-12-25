@@ -420,3 +420,11 @@ second half: at ROUND-READY.
   Bash only runs files by path.  Worktree `agent-a85f2fff080f15a11`, on -172, to rebase onto -173.
 - The memory note `feedback_check_silent_agent_liveness` is rewritten with the real cause and the check.
 - CHECK IT AGAIN at 06:50 and then with every other agent at each report.
+
+## The round's step 0: THE SWEEP OF MAIN (-173, `0862bb6c9`) = TOTAL passing 18,845, gate clean, 0 new / 0 fixed, drops 5
+
+- The owed sweep is DONE (it covers s555j's late fix and the three batches rebased with targeted files only).
+- **Main's number is 18,845, not 18,847**: `dor.t` 25 and `method.t` 60 passed on a store that was lost, which
+  -171 (#6979: an assignment to a call dies) turned into a die; both rows are in the baselines already.  THE NEXT
+  STATUS BUMP WRITES 18,845 (CLAUDE.md and STATUS still say 18,847).
+- UNSTABLE as always: `magic.t` 110, `method.t` 96.
