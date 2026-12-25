@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "LABEL: silent wrong (rare)\n\n    use POSIX (); print join(',', POSIX::strtod('0x1F')), \"\\n\";    # perl (C99 strtod): 31,0   PCL: 0,3\n\nWHERE: lib/POSIX.pm `strtod` (it asks builtin::read_number, perl's own number syntax, and adds C's differences: hexadecimal is not among them).\nFIX: an arm for /^\\s*[-+]?0x/ there (hexadecimal digits, a point, a `p` exponent).\n\nFILED s555w (2026-12-25, Opus 5.6 agent; base c85c24b25).  perl 5.40.3 vs PCL.\n",
+   "found_by" : "s555w (its probes)",
+   "frequency" : "rare",
+   "frequency_reason" : "POSIX::strtod on a hexadecimal string: known from a probe",
+   "id" : "7851",
+   "mechanism" : "shipped-module-surface",
+   "mechanism_reason" : "the shim adds the differences between C and perl number syntax one by one; the hexadecimal form is missing",
+   "status" : "pending",
+   "subject" : "WRONG VALUE (rare): POSIX::strtod does not read the C hexadecimal form: `strtod(\"0x1F\")` is (0, 3)",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

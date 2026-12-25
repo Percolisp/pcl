@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "LABEL: loud (rare); it was SILENT until s555w's #7070\n\n    our (%h, $y); (($h{a}, $y) = (1, 2)) = (3, 4); print \"$h{a} $y\\n\";    # perl: 3 4   PCL: Modification of a read-only value attempted\n    ((@h{'p', 'q'}) = (1, 2)) = (3, 4);                                     # PCL: PCL: store into a non-box (simple-vector)\n\nRIGHT ALREADY: scalars, `@a`, `%h`, `@$r`, `%$r` as the inner targets (s555w).\nWHERE: cl/pcl-runtime.lisp `p-list-=`: the arms for an element, `p-aslice` and `p-hslice` collect the SOURCE slot (`collect-src`) as the list-context result, not the element's cell (the known gap of #721: `for (($h{a}) = (1)) { $_++ }` does not write through either).\nFIX: collect the element's cell, the subscript evaluated once.\n\nFILED s555w (2026-12-25, Opus 5.6 agent; base c85c24b25).  perl 5.40.3 vs PCL.\n",
+   "found_by" : "s555w (its probes)",
+   "frequency" : "rare",
+   "frequency_reason" : "a list assignment as a target is rare by itself; with an element inside known from a probe only",
+   "id" : "7850",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "the list-context result of an element target is the source value, not the element cell",
+   "status" : "pending",
+   "subject" : "LOUD (rare): a hash / array element or slice in a list assignment that is itself the target of another, `(($h{a}, $y) = (1, 2)) = (3, 4)`, dies where perl stores",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

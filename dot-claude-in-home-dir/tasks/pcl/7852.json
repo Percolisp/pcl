@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "LABEL: loud (rare)\n\n    { package A1; sub new { bless {}, shift } sub m { 'A1::m' } package S1; our @ISA = ('::A1'); }\n    print S1->new->m, \"\\n\";    # perl: A1::m   PCL: Can't locate object method \"new\" via package \"S1\"\n\nSAME WITH `main::A1` and, before perl 5.42, \"A'B\" for A::B.\nWHERE: cl/pcl-runtime.lisp `%p-lin-add` (s555w; the walks before it did the same): the parent's name is looked up as it is written.  perl's gv_stashsv drops the leading `::` / `main::`.\nFIX: normalize the name with the splitter the qualified method name uses, once, when a step is read (`%p-read-isa-step`); mro::get_linear_isa must keep the text as written (probe).\n\nFILED s555w (2026-12-25, Opus 5.6 agent; base c85c24b25).  perl 5.40.3 vs PCL.\n",
+   "found_by" : "s555w (its probes)",
+   "frequency" : "rare",
+   "frequency_reason" : "known from a probe only",
+   "id" : "7852",
+   "mechanism" : "glob-stash-model",
+   "mechanism_reason" : "a package name with a leading :: or main:: is not normalized where @ISA is read",
+   "status" : "pending",
+   "subject" : "LOUD (rare): a parent written with a leading `::` in @ISA (`our @ISA = ('::A')`) is not found; perl reads it as `A`",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

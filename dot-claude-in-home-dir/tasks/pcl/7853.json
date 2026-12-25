@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "LABEL: silent wrong (rare)\n\n    eval { '1' =~ /(1)/; $1++; 1 } or print $@;        # perl: Modification of a read-only value attempted   PCL lives\n    eval { $] = 4; 1 } or print $@;                     # same; also ${^UNICODE}, ${^UTF8LOCALE}\n\nRIGHT ALREADY (s555w, #7070): `$1 = 5`, `$1 .= 5`, `$1 =~ s///`, `($1, $x) = LIST`, `$& = `, `$^V = `: the store reaches box-set.\nWHERE: the other write forms copy the raw value into a fresh box or write the variable's cell: `p-post++`, `p-chop`, the foreach and @_ aliases of a raw value (the literal half of the last two is #1391), `p-local`; `$]` is a box.\nFIX: a raw match variable is no place: the same helper, `%p-no-box-store`, in those forms.\n\nFILED s555w (2026-12-25, Opus 5.6 agent; base c85c24b25).  perl 5.40.3 vs PCL.\n",
+   "found_by" : "s555w (its probes)",
+   "frequency" : "rare",
+   "frequency_reason" : "a program that writes to $1 dies in perl, so no working program does it",
+   "id" : "7853",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "a write form that is not box-set boxes the raw value of a match variable and writes the copy",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `$1++`, `chop $1`, `for ($1) { $_ = 4 }`, `local $1 = 4`, `sub { $_[0] = 3 }->($1)` and `$] = 4` live where perl dies \"Modification of a read-only value attempted\"",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}
