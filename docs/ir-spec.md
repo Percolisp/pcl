@@ -9276,6 +9276,13 @@ Example: `$o->m = f()` runs f, then dies; m does not run.
 
 ### 10-listop. A list operator's FIRST OPERAND: the indirect-object slot, map's EXPR, split's defaults, the fat comma (normative, s543x, tasks #5510 #5504 #5513 #5515)
 
+* **`WORD1 WORD2 LIST` is `WORD2->WORD1(LIST)`** (normative, s555y / s555o,
+  #7527 #6636; toke.c `S_intuit_method`) when WORD2 is no keyword and no sub in
+  scope and is a class perl knows there: a `package`, a `sub X::f`, a `use X` /
+  `require X` line above (run or not), or any `X::`.  Not when WORD1 is a
+  filehandle or a sub whose prototype starts with `*`, nor before `=>`.  One
+  answerer, `PExpr::_head_word_calls_sub`.  `PRELOAD IO::WrapTie::Master 'x'`
+  is `IO::WrapTie::Master->PRELOAD('x')`.
 * **The indirect-object slot.**  After `print` / `printf` / `say` / `sort`, a
   simple scalar is the filehandle (the comparator, for `sort`: §5.4) only
   when what follows it STARTS A TERM; an infix operator, a comma, `->`, a

@@ -2,6 +2,12 @@
 
 Append new entries at the top. One section per session.
 
+## Session s555o (Opus 5.6 agent, 2026-12-25) -- `use base` / `use parent` with a computed argument list (#7442 #6625), the indirect-object call with an ALL-CAPS word, a `Class::` or a class only `require`d (#6636 #7870 #7871); generation v2-24310
+
+**The computed parent.**  The compiler reads a `use base` line and lowers it itself; an argument it could not read was dropped or taken as text.  Of 45 programs, 41 were wrong on the base, some with written lists too (`(("A"), (("B")))`, `('A', 'B')[1]`).  The lowering now needs a list of literals, and any other list goes the way a computed `use constant` already went: the module's own import on the evaluated list.  Nothing static is lost: no reader used the recorded parents.
+
+**The indirect-object slot.**  The pre-pass skipped every all-caps word as a handle.  It now asks for a known class behind the word and no handle of that name.  The six files of Number-Phone-JP showed a third gap: perl knows a package from the moment it reads `require X`.  77 programs were added to row 24 of `runtime-name-hygiene-01.t`.  Behind it: the end of the arguments before an operator (#8053), no occurrence in the sample corpora.
+
 ## Session s555a (Opus 5.6 agent, 2026-12-25) -- the input of the sample programs multiplied (a measurement; no code); tasks #8110-#8114
 
 364 of the 540 programs of PWC-IN and PWC-FED have an input or a literal that a mechanical rule can multiply; perl alone chose the rules.  Most do little work per item: 339 of 512 pairs stay flat to the largest size.  The rest gave five tasks: two ordinary shapes the single-axis maps had not met (#8110 a built string that is returned, #8114 `map` in void context), and three rare ones (#8111 silent, #8112, #8113).

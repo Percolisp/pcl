@@ -1359,7 +1359,9 @@ ways vs perl 5.40.3, task #381).
   binds the file-level `my $obj` at line 66, which spans source lines 66–199,
   so ONE drop takes 35 assertions with it** — the file's whole 124-of-163
   stop.  Task #1433.  (`WORD CLASS LIST` where WORD is a declared sub, #381, is
-  the method call since s555m, #7428.)
+  the method call since s555m, #7428; an all-caps WORD, `CLASS::` and a class
+  only `require`d since s555o, #6636.  Before a class, an operator that ends
+  the call, `$c ? new Foo : 0`, is still a drop: #8053.)
 
 **Why "maybe later" and not "refused" (USER, 2026-08-22, s425):** refusing
 the spelling would turn 2 loud drops into the loss of the two files that
