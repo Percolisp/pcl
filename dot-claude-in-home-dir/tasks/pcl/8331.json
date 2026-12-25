@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-26",
+   "description" : "FILED s555 (2026-12-26, the reviewing session), found while probing s555p's merge; PRE-EXISTING (the tree before s555p answers the same).\n\n    (my $v = \"ab\") =~ s/(a)(b)/$2\\x{31}$1/; print \"$v\\n\";     # perl: b1a     PCL: a\n    (my $w = \"ab\") =~ s/(a)(b)/$2\\x31/;     print \"$w\\n\";     # perl: b1      PCL: (empty)\n    (my $u = \"abcdefghijk\") =~ s/(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)/$11\\x{31}/;   # perl: k1   PCL: (empty)\n\nRIGHT on the same tree (measured): the braced form (`${10}x$11!`), an escape that yields a LETTER (`$2\\t$1\\x{41}`), `$10$11`; and the SAME text outside a replacement -- a double-quoted string `\"$2\\x{31}|$2\\x31|$2\\061\"` gives `b1|b1|b1`, and a pattern `/^$2\\x{31}$/` matches \"b1\".  So only the REPLACEMENT side of `s///` is wrong.\n\nCAUSE, as read from the answers (not from the code): in a replacement text the escape is turned into its character BEFORE the variable's name is delimited, so `$2` + \"1\" is scanned as `$21`.  In perl the variable name ends at the backslash.  The place to look: whatever pre-processes the escapes of a replacement text before `Pl/InterpScan.pm` sees it (interpolation scanning happens there or not at all, `docs/interp-scan.md`; a string and a pattern already do it in the right order) -- s555p's member 3 (#8080) sits in the same code: the replacement's back-reference and octal rule.  The fix is an order (delimit variables first), never a special case for digits.\n\nLABEL: silent wrong, RARE (a hex / octal escape for a digit directly after a numbered variable; found by a probe, in no corpus).  A neighbour to check when fixed: in a replacement, an escape that yields `[` or `{` directly after a variable must not start a subscript.",
+   "found_by" : "s555 (the reviewing session's probe of s555p)",
+   "frequency" : "rare",
+   "frequency_reason" : "an escape that yields a digit directly after a numbered variable; found by a review probe, in no corpus",
+   "id" : "8331",
+   "mechanism" : "interpolation-scan",
+   "mechanism_reason" : "the escape of a replacement text is resolved before the variable name is delimited",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): in an `s///` replacement a numbered match variable followed by an escape that yields a DIGIT -- `s/(a)(b)/$2\\x{31}/` -- is read as a longer variable number (`$21`) and gives the empty string; perl gives \"b1\" (a string and a pattern are right)",
+   "triage" : "in",
+   "triage_reason" : "a match variable in a replacement is ordinary; the spelling is not"
+}
