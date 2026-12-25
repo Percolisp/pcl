@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "    our $g = 'G'; sub t { $g } sub s1 { local $g = 'L'; goto &t } print s1(), \"\\n\";\n    perl 5.40.3: G      PCL (base 2291c6ac0 and tree): L\n\nperldoc -f goto: `goto &NAME` exits the current sub's scope, \"losing any changes due to local\".  p-goto-sub calls the target inside the\nlocal's dynamic extent.  Found by scratch/s555k/hz/k1-exits.pl.",
+   "found_by" : "s555k (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "a sub that localizes AND leaves by goto &sub, whose target reads the localized variable; known from a probe only",
+   "id" : 7990,
+   "mechanism" : "local-forms",
+   "mechanism_reason" : "the restore comes too late: p-goto-sub runs the target inside the dynamic extent of the sub that is left",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `goto &sub` out of a `local` scope runs the target with the localized value -- perl leaves the scope first",
+   "triage" : "in",
+   "triage_reason" : "valid perl"
+}

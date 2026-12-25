@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "    our ($y, $z); no strict 'refs';\n    *A = *y; my $v = 'one'; *A = \\$v; print $y // 'undef', \"\\n\";\n    { local *B = *z; my $w = 'two'; *B = \\$w } print $z // 'undef', \"\\n\";\n    { local *C = *{\"main::q\"}; *C = [1, 2] } print \"@main::q\\n\";\n\n    perl 5.40.3: one / two / 1 2      PCL (2291c6ac0 and b9b45e0a8 + s555k): undef / undef / (empty)\n\nperl: after `*A = *y` both names share ONE glob body, so a slot assigned through either is seen through both (and through `local`, the restore gives *A its old body back).  A scalar write `$A = 5` through the alias does reach the other name in PCL; a slot REPLACED by a reference does not.\n\nTHE PROGRAM: Text::Template 1.61 `_install_hash` (fill_in(HASH => {...})): `local *SYM = *{\"$dest\\::$name\"}; ... *SYM = \\$val;` -- cpand/Software-Policy-CodeOfConduct/t/01-basic.t prints `not ok - text has the name`, the texts with every placeholder empty.  The row was keyed #5518 (heap) until s555k: with #6642 done the file runs to its end inside 1 GB.  Probes: scratch/s555k/gl.pl, gl2.pl.\n\nNOT TAKEN: whether an alias can carry the group of names it shares slots with (a symbol-level alias list asked by the glob-assignment store only), or whether `local *SYM = *OTHER` + `*SYM = REF` in one block is to be seen by the compiler.  Not in not-supported.md (ns-stash-alias-symbolic is about whole symbol tables).",
+   "found_by" : "s555k (the cause behind a #5518 row of the CPAN-D sample)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "fill_in(HASH => {...}) is the documented way to give Text::Template its variables; one CPAN-D distribution fails by it",
+   "id" : 7993,
+   "mechanism" : "glob-stash-model",
+   "mechanism_reason" : "a glob alias copies the slots instead of sharing the glob body",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: a reference assigned to a glob that is an ALIAS of another (`*A = *y; *A = \\$v`, `local *SYM = *{\"PKG::name\"}; *SYM = \\$val`) reaches the alias only -- Text::Template installs its HASH variables this way, so every `{$name}` of a template is empty",
+   "triage" : "in",
+   "triage_reason" : "valid perl"
+}

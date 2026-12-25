@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "$Pl::Parser2::RUN_FORM_MAX (64,000; ruled, never raised) refuses by TEXT.  Since s555k the exits of a form with more than 16 eval / local scopes are compiled out of line, and what the cap refuses was measured with the cap lifted (whole cold run, seconds / peak live MB, output equal to perl in every cell; scratch/s555k/ma.pl, gena.pl):\n\n    anonymous constructor, N attributes    N = 60 (64,323 chars counted)  38 / 112 (box loaded)    100 (106,923)  28 / 162    200  60 / 386\n    file level, N `local` + N `eval {}`    N = 100 (66,812)  8 / 99    200  26 / 286\n\nThe compile alone of the anonymous one: 0.6 / 1.4 / 4.4 CPU s at N = 60 / 100 / 200; at the cheap policy of a named sub's body (s550c) 0.5 / 1.1 / 4.0 s and 49 / 104 / 209 MB.\n\nA NAMED sub of the same text is accepted to 600,000 chars at the cheap policy.  The road that suggests itself: a run form past the cap that is lifted compiles at the cheap policy instead of being refused, with a ceiling of its own.  NOT done in s555k: the cap is a ruled refusal, and other shapes past it (few exits, much straight-line code: pack.t's 162k form) still exhaust the heap, so the condition needs its own measurement.",
+   "found_by" : "s555k (measurement of #6642)",
+   "frequency" : "rare",
+   "frequency_reason" : "a generated anonymous sub of 60 checked attributes, or a test file with 100 file-level locals; none in the samples so far",
+   "id" : 7992,
+   "mechanism" : "size-limits",
+   "mechanism_reason" : "a text limit standing in for what one SBCL compile can take",
+   "status" : "pending",
+   "subject" : "The 64,000-character cap on a RUN form refuses forms that compile cheaply since the exits are out of line (#6642): an anonymous constructor of 60 to 200 checked attributes, 100 `local` + `eval {}` pairs at file level",
+   "triage" : "in",
+   "triage_reason" : "valid perl"
+}

@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "    sub n { $_[0] } sub e { n(1), () } my $s = e(); print defined $s ? $s : 'undef', \"\\n\";\n    perl 5.40.3: undef      PCL (base 2291c6ac0 and tree): 1\n\nThe empty list at the end is dropped from the comma's operands, so the last operand is n(1).  Found by scratch/s555k/p1.pl.",
+   "found_by" : "s555k (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "a list that ends in a literal () and is read in scalar context; known from a probe only",
+   "id" : 7991,
+   "mechanism" : "context-propagation",
+   "mechanism_reason" : "the comma list loses its empty last operand before its context is applied",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a comma tail ending in `()` in SCALAR context -- `sub e { n(1), () } my $s = e()` is n(1) in PCL, undef in perl",
+   "triage" : "in",
+   "triage_reason" : "valid perl"
+}
