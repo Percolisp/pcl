@@ -6253,6 +6253,8 @@ restore puts it back with the slots the other names hold THEN.  `local *A =
 (`*{"P::f"} = \&f`, an import) aliases nothing.  In PCL the names of a body are
 listed in `*p-glob-bodies*` and every glob-assignment store puts the replaced
 slot under each (`%p-glob-share`); the table is empty while nothing is aliased.
+The glob values that ended scopes of `local *S = *y` leave behind share ONE hidden
+name of the body (`%p-gb-kept`), so a body does not grow with the rounds of a loop.
 
     { local *SYM = *{"P::name"}; *SYM = \$val }   # $P::name is $val afterwards
 

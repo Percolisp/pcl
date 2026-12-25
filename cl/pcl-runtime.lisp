@@ -23878,7 +23878,9 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
 (defstruct (p-glob-body (:constructor %make-p-glob-body ())
                         (:conc-name %p-gb-))
   (members '())   ; one (SCALAR-SLOT-SYMBOL PACKAGE . UNAME) per name
-  (held 0 :type fixnum))   ; open `local *NAME' scopes that will rejoin it
+  (held 0 :type fixnum)    ; open `local *NAME' scopes that will rejoin it
+  (kept nil))              ; (PACKAGE . UNAME): the hidden name of the glob values
+                           ; ended scopes left with this body (%p-local-glob-handoff)
 
 (defvar *p-glob-bodies* (make-hash-table :test 'eq)
   "SCALAR slot symbol of a glob -> the p-glob-body it shares with other names.
@@ -42594,14 +42596,23 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   (let ((sym (find-symbol (%pcl-uname-to-sub uname) pkg)))
     (and sym (fboundp sym) (eq (fdefinition sym) #'%p-overload-nil))))
 
-(defun p-glob-assign (pkg-str name-str rhs)
-  "Assign RHS to the appropriate slot of typeglob *pkg::name (by name strings).
-   The value is the glob, as perl's is (#7440, #7004): `*f = sub {...} or die',
-   and a sub whose last statement installs a sub returns a callable glob."
+(defun %p-glob-assign-named (pkg-str name-str rhs)
+  "Assign RHS to the appropriate slot of typeglob *pkg::name (by name strings);
+   answers the glob's package object and symbol-case name.  A `local *NAME =
+   RHS' assigns through THIS, not p-glob-assign: a glob VALUE nobody asked for
+   would be recorded as one the program took in the scope, and the scope's end
+   would keep the glob for it, under a new name every time."
   (let ((pkg   (or (%pcl-find-package pkg-str)
                    (%p-make-package (perl-pkg-to-cl-pkg-name pkg-str))))
         (uname (%pcl-invert-case name-str)))
     (%p-glob-assign-slots pkg uname rhs)
+    (values pkg uname)))
+
+(defun p-glob-assign (pkg-str name-str rhs)
+  "Assign RHS to the appropriate slot of typeglob *pkg::name (by name strings).
+   The value is the glob, as perl's is (#7440, #7004): `*f = sub {...} or die',
+   and a sub whose last statement installs a sub returns a callable glob."
+  (multiple-value-bind (pkg uname) (%p-glob-assign-named pkg-str name-str rhs)
     (%p-glob-value pkg uname)))
 
 (defun %p-check-symbol-reference (name-box)
@@ -43128,7 +43139,10 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
     (when body
       (%p-glob-body-leave ss t)
       (decf (%p-gb-held body))
-      (%p-glob-body-join body (intern (%p-slot-name "$" fresh) pkg) pkg fresh))))
+      (let ((fs (intern (%p-slot-name "$" fresh) pkg)))
+        (unless (assoc fs (%p-gb-members body) :test #'eq)
+          (%p-glob-body-join body fs pkg fresh)))
+      (%p-glob-body-trim body))))
 
 (defun p-glob-copy (dst-pkg dst-uname src-glob)
   "`*DST = *SRC` — REPLACE dst's glob with src's, slot for slot (task #602).
@@ -43414,19 +43428,28 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   (%p-glob-body-hand-over scalar-sym pkg fresh)
   (dolist (g globs)
     (let ((shown (cons (%p-glob-perl-package g) (%p-glob-perl-name g))))
-      (setf (p-typeglob-name g) fresh
+      (setf (p-typeglob-package g) pkg
+            (p-typeglob-name g) fresh
             (gethash g *p-glob-display-names*) shown)))
   fresh)
 
 (defun %p-local-glob-handoff (frame code-sym scalar-sym array-sym hash-sym)
   "Move the scope's glob -- the four slots and the IO -- to a fresh hidden name
    and re-point every glob value FRAME recorded at it, keeping the perl-visible
-   name (`*main::FH`).  The caller restores the old glob afterwards."
-  (let ((un (subseq (symbol-name scalar-sym) 1)))
-    (%p-glob-hand-over (%p-lgf-values frame) (symbol-package scalar-sym)
-                       (%pcl-invert-case
-                        (format nil "~A__PCL_LOCAL_~D" (%pcl-invert-case un)
-                                (incf *p-anon-fh-seq*)))
+   name (`*main::FH`).  The caller restores the old glob afterwards.
+   A scope's glob that is an ALIAS (`local *S = *v') is the glob of its body,
+   and so is the next scope's: every value left with one body gets the SAME
+   hidden name (%p-gb-kept).  A name for each scope made the body grow by one
+   per round of a loop, and every replaced slot is stored under every name."
+  (let* ((un (subseq (symbol-name scalar-sym) 1))
+         (body (gethash scalar-sym *p-glob-bodies*))
+         (kept (or (and body (%p-gb-kept body))
+                   (cons (symbol-package scalar-sym)
+                         (%pcl-invert-case
+                          (format nil "~A__PCL_LOCAL_~D" (%pcl-invert-case un)
+                                  (incf *p-anon-fh-seq*)))))))
+    (when body (setf (%p-gb-kept body) kept))
+    (%p-glob-hand-over (%p-lgf-values frame) (car kept) (cdr kept)
                        code-sym scalar-sym array-sym hash-sym
                        (%p-glob-io-sym scalar-sym))))
 
@@ -43970,7 +43993,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
            (%p-glob-clear ,cs ,ss ,as ,hs ,kd)
            ,@(if (eq rhs-form :none)
                  nil
-                 `((unless (eq ,kd :none) (p-glob-assign ,pkg-str ,name-str ,rv))))
+                 `((unless (eq ,kd :none) (%p-glob-assign-named ,pkg-str ,name-str ,rv))))
            (let ((,st ,(if (eq rhs-form :none)
                            `(%p-std-local-enter ,pkg-str ,name-str)
                            nil)))

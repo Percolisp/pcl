@@ -52,7 +52,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 10;
+plan tests => 13;
 
 sub write_pl {
     my ($code) = @_;
@@ -185,3 +185,32 @@ both_agree(<<'P', '#7993 control: one slot assigned is an import, no alias; a st
 *f = sub { "f2" }; *x = \"mine"; our $x; print "1 ", f(), Ex::f(), " $x $Ex::x\n";
 our $y = "old"; *A = *y; delete $main::{y}; *{"main::y"} = \"fresh"; our $A; print "2 $A ${'main::y'}\n";
 P
+
+# A glob alias made and left in a LOOP: every ended scope whose glob had been
+# taken as a value (a `*S = REF' answers the glob) used to leave one more name
+# in the body of the aliased glob, and a replaced slot is stored under every
+# name: 200,000 rounds took hours.  The values of ended scopes share one name.
+both_agree(<<'P', '#7993: glob values taken in aliased scopes stay one body, and keep it when the name leaves');
+our ($v, $other) = ("old", "oth"); my @g; sub vals { join " ", map { ${*{$_}} } @g }
+for my $i (1 .. 3) { my $x = "x$i"; local *S = *v; *S = \$x; push @g, *S } print "1 $v ", vals(), "\n";
+{ my $y = "new"; *v = \$y } print "2 $v ", vals(), "\n";
+*v = *other; print "3 $v ", vals(), "\n";
+${*{$g[1]}} = "kept"; print "4 $v ", vals(), "\n";
+P
+
+my $loops = <<'P';
+use Time::HiRes qw(time); my $t0 = time; my $f = sub { 1 }; my $n = 2000;
+for my $i (1 .. $n) { my $v = $i; local *S = *{"Pk::v"}; *S = \$v }
+for my $i (1 .. $n) { local *S = *Pk::c; *S = $f }
+for my $i (1 .. $n) { my $v = $i; local *{"S"} = *Pk::d; *S = \$v }
+*T = *Pk::n; for my $i (1 .. $n) { local *S = *T; local *T = *S; *T = \$i }
+*a1 = *b1; for my $i (1 .. $n) { *a1 = *b1; *b1 = *a1; *a1 = \$i }
+printf "%s %.3f\n", ${"Pk::v"} + ${"Pk::d"}, time - $t0;
+P
+my ($perl_v, $perl_t) = split ' ', `perl @{[ write_pl($loops) ]} 2>&1`;
+my ($pcl_v, $pcl_t)   = split ' ', run_cl($loops);
+is($pcl_v, $perl_v, 'loops of aliased scopes end with perl\'s values');
+my $bound = 8 * $perl_t + 0.5;
+ok(defined $pcl_t && $pcl_t =~ /^[\d.]+$/ && $pcl_t <= $bound,
+   sprintf('#7993 timed: loops of aliased scopes within 8x perl + 0.5 s = %.2f s (took %s s, perl %.3f s)',
+           $bound, $pcl_t // 'NEVER', $perl_t));
