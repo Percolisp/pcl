@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "NOT a bug: one generator line for tools/closed-set/ (beside proto-args.pl).  For each PARAMETER FORM (shift, my ($x) = @_, $_[0], pop, shift // D, signature, anonymous sub) x ARGUMENT FORM ($h{k} $a[i] $r->{k} $r->[i] my / our variable, slice, whole array, invocant) x VALUE KIND (code, array, hash, object, scalar ref, ref to ref, glob, string, number, undef): `ARG = VALUE; my $g = keep(ARG); ARG = OTHER; print $g->()' with `sub keep { PARAM; sub { $x } }', and the inverse `$_[0] = OTHER' that must reach ARG.  The hand-written table of s555ad (82 rows) is its seed; its three programs in Pl/t/raw-slot-arg-01.t guard the causes known today.\n",
+   "found_by" : "s555ad (reading: no program of the gate, sweep, everyday, Rosetta wraps an element with a callee that closes over its parameter)",
+   "frequency" : "ordinary",
+   "frequency_reason" : "wrapping a dispatch-table entry is an ordinary idiom; no known wrong answer is open under this task",
+   "id" : "8260",
+   "mechanism" : "raw-slot-verdict",
+   "mechanism_reason" : "pins what a raw parameter binds",
+   "status" : "pending",
+   "subject" : "closed-set table wanted: \"a parameter is a copy\" across argument kinds (no instrument held the shape of #7741)",
+   "triage" : "in",
+   "triage_reason" : "an instrument for plain Perl 5 behaviour"
+}

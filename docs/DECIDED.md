@@ -11,6 +11,10 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s555 (2026-12-25, the owner) -- Test::More is SHAPE B of design #7671: a real module over the Lisp kernel
+
+- **`use Test::More` / `Test::Builder` load REAL FILES** (`lib/Test/More.pm`, `lib/Test/Builder.pm`: real subs, prototypes, `@EXPORT`, `import`) **over an unexported Lisp kernel; the test names leave the runtime package `:pcl`** (APPROVED by the owner as a reasonable interim construction; batch s555ae, brief `briefs-and-rules-for-claude-subagents/s555/s555ae-prompt.md`).  Shape A (perl`s own Test::More over the Test2 stack) is a measured NO for now by its cost alone -- warm start 0.41 s against 0.06 s, 10,000 `is` 14 s against 0.015 s (`docs/tap-assertion-audit.md` "The measurement of s555u") -- and that slowness is a problem OF ITS OWN (the owner): the load of 45 files and the price of a string eval (#2191), not a reason against the real modules.  The Test2 join of the counter (#7563) rides on the same batch as a bug fix.
+
 ## s555o (2026-12-25, Opus 5.6 agent) -- `use base` / `use parent` with a computed argument list; the ALL-CAPS and `Class::` indirect-object calls (#7442 #6625 #6636 #7870 #7871); generation v2-24310
 
 - **A `use base` / `use parent` line is lowered by the compiler only when every argument is a LITERAL; any other list takes the general `use MODULE LIST` road** (#7442 #6625): perl's own import, in BEGIN, on the evaluated list, its failures included -> ir-spec 7.3.  The one reader is `Parser::_literal_import_list`.  Not done: `use overload` #8050, `use vars` #8052.
