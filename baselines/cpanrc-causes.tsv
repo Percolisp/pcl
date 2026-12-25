@@ -99,7 +99,7 @@ cpanrc/CodeGen-Cpppp/t/30-render.t	DIFF	1	LOUD	NS:ns-regex-recursion -- [listed;
 
 cpanrc/CodeGen-Cpppp/t/31-call-template.t	DIFF	1	LOUD	NS:ns-regex-recursion -- [listed; loud] a pattern of (?(DEFINE)...) and (?&NAME); its first cause #7403 fixed by s555g
 
-cpanrc/CodeGen-Cpppp/t/40-package-template.t	DIFF	2	MODULE-MISSING	#7407 -- [new; loud] $fh->tell on a plain handle: no such method in IO::Handle
+cpanrc/CodeGen-Cpppp/t/40-package-template.t	DIFF	2	LOUD	NS:ns-regex-recursion -- [listed; loud] a pattern of (?(DEFINE)...) and (?&NAME) (second cause; #7407 fixed s555f)
 
 cpanrc/Config-INI-Tiny/t/utf8.t	DIFF	2	LOUD	#7411 -- [new; loud] BEGIN { utf8->import } in the file itself does not turn utf8 on
 
