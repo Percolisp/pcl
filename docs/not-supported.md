@@ -193,7 +193,7 @@ The handful most likely to matter to a program that is otherwise portable:
 * [`tie` on a filehandle — announced, not silent](#tie-on-a-filehandle--announced-not-silent-scalar-array-and-hash-tie-work)
 * [A tied hash with no `SCALAR` method, in scalar context, when it is empty (s547a, listed)](#ns-tied-hash-scalar)
 * [A tied `@INC` (s551e, listed)](#ns-tied-inc)
-* [`mro` pragma — DFS default, ordering switch, full API](#mro-pragma--dfs-default-ordering-switch-and-full-api)
+* [`mro`: `get_isarev` answers the empty list, `get_pkg_gen` is not there](#ns-mro)
 * [Overloaded `+=`, `++` on an object held by two variables (the `=` copy constructor)](#overloaded---on-an-object-held-by-two-variables-the--copy-constructor) — a class that overloads a mutating operator ITSELF, without `=`; the usual class (`+`, `-`, `.`) is unaffected
 
 <a id="ns-index-packages"></a>
@@ -4304,13 +4304,15 @@ probe battery).
 ---
 
 <a id="ns-mro"></a>
-## `mro` — `get_isarev` answers the empty list
+## `mro` — `get_isarev` answers the empty list, `get_pkg_gen` is not there
 
 **Perl behaviour:** `mro::get_isarev($class)` lists the classes that inherit
-from `$class`, directly or not.
+from `$class`, directly or not; `mro::get_pkg_gen($class)` counts the changes of
+a package's symbol table.
 
-**PCL behaviour:** it answers `[]`.  Everything else of the API is perl's since
-s555w: the depth-first default order, `use mro 'c3'`, `mro::set_mro`,
+**PCL behaviour:** the first answers `[]`; the second dies "Undefined subroutine
+&mro::get_pkg_gen called" (MRO-Compat's 15pkg_gen.t, perl's own mro/pkg_gen.t).
+Everything else of the API is perl's since s555w: the depth-first default order, `use mro 'c3'`, `mro::set_mro`,
 `mro::get_mro`, `mro::get_linear_isa($class[, $type])`, `mro::is_universal`
 (`invalidate_all_method_caches` and `method_changed_in` have nothing to do).
 Until then PCL searched one order whatever the class asked for.
