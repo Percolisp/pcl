@@ -265,3 +265,8 @@ second half: at ROUND-READY.
   23 entries nothing cites: read at the next audit.
 - OWED AT THE STATUS BUMP (CLAUDE.md is at its limit): the Deep-Dives line and the REFERENCE description of the
   audit document, both in the agent's report (kept in `scratch` archive: wt-archive/s555n).
+- THE TWO LINES OWED (s555n's wording): CLAUDE.md Deep-Dives, Product: "`not-supported-audit-s555.md` — every entry
+  of the published list run beside perl; how to run it again (`tools/ns-ids.pl --examples`)."  REFERENCE.md: "s555n:
+  the 186 entries of `not-supported.md`, one verdict each (139 TRUE, 11 GONE, 7 NARROWER, 13 WIDER, 16 not a
+  program), the first differing output line, the edits applied, the 23 entries nothing cites.  A new entry carries an
+  `Example:` line; `tools/ns-ids.pl --examples` prints them all for the next audit."  CI green on the s555d push.
