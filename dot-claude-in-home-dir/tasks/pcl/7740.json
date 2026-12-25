@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FOUND s555z (THE ROUND, 2026-12-25) from CPAN-R Object-ArrayType-New t/basic.t line 52 (`sub _private_foo { shift->[_FOO] ||= 1 }`), NEW on MAIN-READY-179.  LABEL: ordinary, loud on -178 .. -180, a SILENT WRONG on every earlier tree.\n\n    sub lazy { shift->{k} ||= 1 }\n    my $h = {}; print lazy($h), \" \", $h->{k} // \"undef\", \"\\\n\";\n    # perl: 1 1      -176: 1 undef      -178, -180: dies \"Modification of a read-only value attempted\"\n    my @s = ($h); (pop @s)->{d} ||= 5;        # the same\n    sub r2 { shift->{a} &&= 9 }               # died on -176 already\n    sub r5 { @{ shift->{l} ||= [] } }          # -176 answers, -180 dies\n\nRIGHT: a container without a side effect (`$s->{k} ||=`, `$_[0]{k} ||=`, `h()->{a} ||=` when h answers the same thing twice), `shift->{s} .= \"q\"`, `+=`, plain `=`.\n\nCAUSE (read in the emission and the runtime): `(p-or-assign (p-gethash-deref (p-shift @_) \"k\") 1)`; p-or-assign / p-and-assign / p-//= ask %p-elem-place-form, whose %p-elem-place-p has no arm for the DEREF places (p-aref-deref, p-gethash-deref), so PLACE is written twice into the expansion: one shift for the read, a second for the store, which reaches undef.  s555w's #7070 (-178: a store into what is not a box dies) made the lost store loud; it did not cause it.  #1351 is the same hole seen from the KEY (`$r->{k()} .= \"z\"` runs k() twice); `.=` with a shift container is right, so %store-back-form has an arm for the container (%p-accessor-place-p) that the short-circuit assigns lack.\n\nFIX: %p-elem-place-form binds the container and the key of a deref place ONCE, as for p-aref / p-gethash; it closes #1351 too.\nPROBES: ~/pcl-agent-scratch/s555/round10/probes/ro1.pl ro2.pl ro3.pl (perl | MR-176 | MR-180).\nBAR: the three probes; the count of container and key evaluations for ||= &&= //= and the arithmetic assigns over $r->{k()} , shift->{k}, (f())->[0]; CPAN-R Object-ArrayType-New t/basic.t.",
+   "found_by" : "bar",
+   "frequency" : "ordinary",
+   "frequency_reason" : "`shift->{attr} ||= default` is the usual spelling of a lazy accessor in CPAN code",
+   "id" : "7740",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "the short-circuit assigns write the place form twice when it is a deref place",
+   "status" : "pending",
+   "subject" : "REGRESSION since MAIN-READY-178 (LOUD, ordinary): `shift->{k} ||= V` / `shift->[0] //= V` / `&&=` -- the lazy accessor -- dies \"Modification of a read-only value attempted\"; before -178 the value was SILENTLY not stored: the container expression runs TWICE",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}
