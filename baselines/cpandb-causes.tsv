@@ -20,13 +20,10 @@ cpandb/Cn-Util/t/00-load.t	DIFF	18	LOUD	#7528 -- [new; loud] `local *{...} if CO
 cpandb/Cn-Util/t/dir.t	DIFF	29	SILENT	NS:ns-begin-installed-parse -- [listed; silent] autodie comes in through another module's import, so opendir was parsed as the built-in and the probe of a locked directory lives (second cause; #7440 fixed s555f)
 cpandb/Cn-Util/t/execute.t	DIFF	1	LOUD	NS:ns-posix -- [listed; loud] POSIX::close is one of the absent descriptor calls (second cause; #7440 fixed s555f)
 cpandb/Cn-Util/t/json.t	DIFF	7	LOUD	NS:ns-regex-control-verbs -- [listed; loud] a pattern with (*SKIP) (second cause; #7440 fixed s555f)
-cpandb/Config-Registry/t/inheritance.t	DIFF	1	LOUD	#7423 -- [new; loud] a module's `warnings->import` calls the sub `warnings` that Test2::V0 exported into main
-cpandb/Config-Registry/t/merge.t	DIFF	1	LOUD	#7423 -- [new; loud] a module's `warnings->import` calls the sub `warnings` that Test2::V0 exported into main
 cpandb/Crypt-Passphrase-PBKDF2/t/basic.t	DIFF	1	LOUD	#7429 -- [new; loud] Crypt::SysRandom is refused: a handle opened in an `elsif` condition and used by a named sub of the arm
 cpandb/Data-ObjectStore/t/cache.t	DIFF	10	LOUD	NS:ns-dirhandle-snapshot -- [listed; loud] rewinddir does not show a file made after opendir, so the store miscounts its records
 cpandb/Data-Password-Filter/t/01-new.t	DIFF	2	NOT-SUPPORTED	NS:ns-b -- [listed; tidy] B::Deparse
 cpandb/Data-Resolver/t/10-resolver-asset.t	DIFF	15	LOUD	NS:ns-escaping-filehandle -- [listed; loud] a file written through a dropped handle is read back empty (read in the source, not probed)
-cpandb/Data-Resolver/t/30-resolver-fromdir-class.t	DIFF	9	LOUD	#7422 -- [new; loud] is_deeply without parentheses and a brace group that starts with map: the hash is flattened
 cpandb/Data-Scan/t/printer.t	DIFF	2	MODULE-MISSING	NS:ns-b -- [listed; loud] B::Deparse
 cpandb/Directory-Scratch/t/00-load.t	DIFF	2	LOUD	#7425 -- [new; loud] the module is refused: a parenthesised file lexical, a named sub that reads it, and a string eval
 cpandb/Distribution-Cooker/t/run.t	DIFF	2	MODULE-MISSING	#7442 -- [new; loud] `use parent ( $class )` with a variable leaves @ISA empty
@@ -53,12 +50,6 @@ cpandb/Games-Maze-SVG/t/23recthex-wallform.t	DIFF	2	EXHAUSTED	#6642 -- [open-key
 cpandb/Games-Maze-SVG/t/24hex-wallform.t	DIFF	2	EXHAUSTED	#6642 -- [open-key; loud] the generated Moo constructor of 13 type-checked attributes exhausts the heap in the compile, at the module's `around new`
 cpandb/Games-Maze-SVG/t/25build_script_rect.t	DIFF	2	EXHAUSTED	#6642 -- [open-key; loud] the generated Moo constructor of 13 type-checked attributes exhausts the heap in the compile, at the module's `around new`
 cpandb/Games-Maze-SVG/t/26build_script_recthex.t	DIFF	2	EXHAUSTED	#6642 -- [open-key; loud] the generated Moo constructor of 13 type-checked attributes exhausts the heap in the compile, at the module's `around new`
-cpandb/HTTP-Headers-Fancy/t/decode.t	DIFF	3	LOUD	#7422 -- [new; loud] is_deeply without parentheses and a brace group that starts with a call: the hash is flattened
-cpandb/HTTP-Headers-Fancy/t/decode_hash.t	DIFF	2	LOUD	#7422 -- [new; loud] is_deeply without parentheses and a brace group that starts with a call: the hash is flattened
-cpandb/HTTP-Headers-Fancy/t/encode.t	DIFF	3	LOUD	#7422 -- [new; loud] is_deeply without parentheses and a brace group that starts with a call: the hash is flattened
-cpandb/HTTP-Headers-Fancy/t/encode_hash.t	DIFF	2	LOUD	#7422 -- [new; loud] is_deeply without parentheses and a brace group that starts with a call: the hash is flattened
-cpandb/HTTP-Headers-Fancy/t/split.t	DIFF	5	LOUD	#7422 -- [new; loud] is_deeply without parentheses and a brace group that starts with a call: the hash is flattened
-cpandb/HTTP-Headers-Fancy/t/split_field_hash.t	DIFF	2	LOUD	#7422 -- [new; loud] is_deeply without parentheses and a brace group that starts with a call: the hash is flattened
 cpandb/IO-Socket-Timeout/t/timeout.t	DIFF	9	LOUD	NS:ns-perlio-layers -- [listed; silent] a :via layer
 cpandb/JSON-Streaming-Reader/t/00-use.t	DIFF	2	LOUD	#7428 -- [new; loud] IO::Scalar does not load: `PRELOAD IO::WrapTie::Master qw(...)` calls the class name as a sub
 cpandb/JSON-Streaming-Reader/t/01-basics.t	DIFF	2	LOUD	#7428 -- [new; loud] IO::Scalar does not load: `PRELOAD IO::WrapTie::Master qw(...)` calls the class name as a sub
@@ -69,11 +60,7 @@ cpandb/JSON-Streaming-Reader/t/05-slurp.t	DIFF	1	LOUD	#7428 -- [new; loud] IO::S
 cpandb/JSON-Streaming-Reader/t/06-underrun.t	DIFF	2	LOUD	#7428 -- [new; loud] IO::Scalar does not load: `PRELOAD IO::WrapTie::Master qw(...)` calls the class name as a sub
 cpandb/Lock-Socket/t/Lock-Socket-Functions.t	DIFF	14	LOUD	NS:ns-destroy-gc -- [listed; silent] the lock is a socket closed at the object's last reference
 cpandb/Lock-Socket/t/Lock-Socket.t	DIFF	16	LOUD	NS:ns-destroy-gc -- [listed; silent] the lock is a socket closed at the object's last reference
-cpandb/Mojolicious-Plugin-CSRFDefender/t/01-default.t	TIMEOUT	-	TIMEOUT	#7421 -- [new; loud] String::Random repeats a reference with x and gets its text; the request handler dies and the client waits for ever (TIMEOUT alone too)
-cpandb/Mojolicious-Plugin-CSRFDefender/t/02-multiple-forms.t	TIMEOUT	-	TIMEOUT	#7421 -- [new; loud] String::Random repeats a reference with x and gets its text; the request handler dies and the client waits for ever (TIMEOUT alone too)
-cpandb/Mojolicious-Plugin-CSRFDefender/t/03-custom.t	TIMEOUT	-	TIMEOUT	#7421 -- [new; loud] String::Random repeats a reference with x and gets its text; the request handler dies and the client waits for ever (TIMEOUT alone too)
-cpandb/Mojolicious-Plugin-CSRFDefender/t/04-custom-template.t	TIMEOUT	-	TIMEOUT	#7421 -- [new; loud] String::Random repeats a reference with x and gets its text; the request handler dies and the client waits for ever (TIMEOUT alone too)
-cpandb/Mojolicious-Plugin-CSRFDefender/t/05-onetime.t	TIMEOUT	-	TIMEOUT	#7421 -- [new; loud] String::Random repeats a reference with x and gets its text; the request handler dies and the client waits for ever (TIMEOUT alone too)
+cpandb/Mojolicious-Plugin-CSRFDefender/t/04-custom-template.t	DIFF	3	LOUD	#5101 -- [open-key; loud] Mojolicious::Lite takes its home directory from the file `caller` names inside `use`, which is `-`, so the error page is not found (behind #7421, fixed in s555k)
 cpandb/Mojolicious-Plugin-Toto/t/02-custom-urls.t	DIFF	1	LOUD	#7430 -- [new; loud] the module is refused: a my whose initialiser reads the outer variable, with an `or do {...}` tail
 cpandb/MooX-PluginRoles/t/10-moo-constructor-wrapping.t	DIFF	1	LOUD	NS:ns-builtin-override -- [listed; silent] Hook::LexWrap installs CORE::GLOBAL::caller to hide its wrapper's frame (without the wrap the file's program is right)
 cpandb/Net-ACME/t/Net-ACME-Authorization-Pending.t	DIFF	6	LOUD	#7426 -- [new; loud] Test::Deep's one-argument isa runs the runtime's own isa
@@ -113,13 +100,13 @@ cpandb/Test-SharedObject/t/01_synopsys.t	DIFF	3	LOUD	NS:ns-destroy-gc -- [listed
 cpandb/Test-SharedObject/t/02_deep.t	DIFF	3	LOUD	NS:ns-destroy-gc -- [listed; loud] the lock object closes and flushes the shared file in DESTROY (03_concurenct.t: a TIMEOUT, alone too)
 cpandb/Test-SharedObject/t/03_concurenct.t	TIMEOUT	-	TIMEOUT	NS:ns-destroy-gc -- [listed; loud] the lock object closes and flushes the shared file in DESTROY (03_concurenct.t: a TIMEOUT, alone too)
 cpandb/Text-MicroTemplate-Extended/t/error.t	DIFF	1	LOUD	NS:ns-strict-refs -- [listed; silent] an undeclared variable in a string eval under strict vars is no compile error
-cpandb/Text-Nunjucks/t/10-compiler.t	TIMEOUT	-	TIMEOUT	#7433 -- [new; loud] the first run transpiles and compiles some 18,000 lines and passes the 60 s limit; behind it #7420, every template renders empty
-cpandb/Text-Nunjucks/t/10-deep-recursion.t	TIMEOUT	-	TIMEOUT	#7433 -- [new; loud] the first run transpiles and compiles some 18,000 lines and passes the 60 s limit; behind it #7420, every template renders empty
-cpandb/Text-Nunjucks/t/10-environment.t	TIMEOUT	-	TIMEOUT	#7433 -- [new; loud] the first run transpiles and compiles some 18,000 lines and passes the 60 s limit; behind it #7420, every template renders empty
-cpandb/Text-Nunjucks/t/10-lexer.t	TIMEOUT	-	TIMEOUT	#7433 -- [new; loud] the first run transpiles and compiles some 18,000 lines and passes the 60 s limit; behind it #7420, every template renders empty
-cpandb/Text-Nunjucks/t/10-lib.t	TIMEOUT	-	TIMEOUT	#7433 -- [new; loud] the first run transpiles and compiles some 18,000 lines and passes the 60 s limit; behind it #7420, every template renders empty
-cpandb/Text-Nunjucks/t/10-loader.t	TIMEOUT	-	TIMEOUT	#7433 -- [new; loud] the first run transpiles and compiles some 18,000 lines and passes the 60 s limit; behind it #7420, every template renders empty
-cpandb/Text-Nunjucks/t/10-macro-lifetime.t	TIMEOUT	-	TIMEOUT	#7433 -- [new; loud] the first run transpiles and compiles some 18,000 lines and passes the 60 s limit; behind it #7420, every template renders empty
-cpandb/Text-Nunjucks/t/10-parser.t	TIMEOUT	-	TIMEOUT	#7433 -- [new; loud] the first run transpiles and compiles some 18,000 lines and passes the 60 s limit; behind it #7420, every template renders empty
-cpandb/Text-Nunjucks/t/10-runtime.t	TIMEOUT	-	TIMEOUT	#7433 -- [new; loud] the first run transpiles and compiles some 18,000 lines and passes the 60 s limit; behind it #7420, every template renders empty
-cpandb/Text-Nunjucks/t/10-transformer.t	TIMEOUT	-	TIMEOUT	#7433 -- [new; loud] the first run transpiles and compiles some 18,000 lines and passes the 60 s limit; behind it #7420, every template renders empty
+cpandb/Text-Nunjucks/t/10-compiler.t	TIMEOUT	-	TIMEOUT	#7433 -- [new; loud] the first run transpiles and compiles some 18,000 lines and passes the 60 s limit; #7420, fixed in s555k, was behind it
+cpandb/Text-Nunjucks/t/10-deep-recursion.t	TIMEOUT	-	TIMEOUT	#7433 -- [new; loud] the first run transpiles and compiles some 18,000 lines and passes the 60 s limit; #7420, fixed in s555k, was behind it
+cpandb/Text-Nunjucks/t/10-environment.t	TIMEOUT	-	TIMEOUT	#7433 -- [new; loud] the first run transpiles and compiles some 18,000 lines and passes the 60 s limit; #7420, fixed in s555k, was behind it
+cpandb/Text-Nunjucks/t/10-lexer.t	TIMEOUT	-	TIMEOUT	#7433 -- [new; loud] the first run transpiles and compiles some 18,000 lines and passes the 60 s limit; #7420, fixed in s555k, was behind it
+cpandb/Text-Nunjucks/t/10-lib.t	TIMEOUT	-	TIMEOUT	#7433 -- [new; loud] the first run transpiles and compiles some 18,000 lines and passes the 60 s limit; #7420, fixed in s555k, was behind it
+cpandb/Text-Nunjucks/t/10-loader.t	TIMEOUT	-	TIMEOUT	#7433 -- [new; loud] the first run transpiles and compiles some 18,000 lines and passes the 60 s limit; #7420, fixed in s555k, was behind it
+cpandb/Text-Nunjucks/t/10-macro-lifetime.t	TIMEOUT	-	TIMEOUT	#7433 -- [new; loud] the first run transpiles and compiles some 18,000 lines and passes the 60 s limit; #7420, fixed in s555k, was behind it
+cpandb/Text-Nunjucks/t/10-parser.t	TIMEOUT	-	TIMEOUT	#7433 -- [new; loud] the first run transpiles and compiles some 18,000 lines and passes the 60 s limit; #7420, fixed in s555k, was behind it
+cpandb/Text-Nunjucks/t/10-runtime.t	TIMEOUT	-	TIMEOUT	#7433 -- [new; loud] the first run transpiles and compiles some 18,000 lines and passes the 60 s limit; #7420, fixed in s555k, was behind it
+cpandb/Text-Nunjucks/t/10-transformer.t	TIMEOUT	-	TIMEOUT	#7433 -- [new; loud] the first run transpiles and compiles some 18,000 lines and passes the 60 s limit; #7420, fixed in s555k, was behind it
