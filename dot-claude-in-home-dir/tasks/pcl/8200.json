@@ -2,7 +2,7 @@
    "blockedBy" : [],
    "blocks" : [],
    "created" : "2026-12-25",
-   "description" : "FOUND s555ab (2026-12-25), generation v2-24300.\n\n    for ($o->m->{a}) { s/^\\s+// }     # perl trims the element; PCL changes nothing\n    $_ .= 2 for $o->m->{a};           # the same;  for (shift->{q}) { $_ = 5 }, for (${ f() }{a}) too\nRIGHT: `for ($o->{k})`, `for ($o->{a}{k})`, `for ($h{a})`.  EMISSION: `(p-foreach ($_ (p-gethash-deref (p-method-call ...) \"k\")) ...)` where the right forms emit `(vector (p-gethash-deref-box ...))`: Pl::Parser::_foreach_alias_rewrite is guarded on the container.\nTHE SAME: a logical assign as the list, `for (f()->{q} ||= 1) { $_ = \"loop\" }` (rare).\nEVALUATED: the container runs once, as in perl.  PROBES: scratch s555ab a6.pl, t7.pl, t5.pl line 7.\n\n=== DONE (s555ac, generation v2-24450) ===\nFixed in %p-element-read-form-p (runtime), the one predicate behind foreach, map and grep; Pl/ unchanged.  It also refused a `$r->{k}` / `$r->[0]` under `use strict` in a longer list, a map or a grep: #8236.  Left: #8232 #8233 #8234.  Guards: Pl/t/foreach-aliasing-01.t rows 29-32 fail on eb0cd5693.\n",
+   "description" : "FOUND s555ab (2026-12-25), generation v2-24300.\n\n    for ($o->m->{a}) { s/^\\s+// }     # perl trims the element; PCL changes nothing\n    $_ .= 2 for $o->m->{a};           # the same;  for (shift->{q}) { $_ = 5 }, for (${ f() }{a}) too\nRIGHT: `for ($o->{k})`, `for ($o->{a}{k})`, `for ($h{a})`.  EMISSION: `(p-foreach ($_ (p-gethash-deref (p-method-call ...) \"k\")) ...)` where the right forms emit `(vector (p-gethash-deref-box ...))`: Pl::Parser::_foreach_alias_rewrite is guarded on the container.\nTHE SAME: a logical assign as the list, `for (f()->{q} ||= 1) { $_ = \"loop\" }` (rare).\nEVALUATED: the container runs once, as in perl.  PROBES: scratch s555ab a6.pl, t7.pl, t5.pl line 7.\n\n=== DONE (s555ac, generation v2-24450) ===\nFixed in %p-element-read-form-p (runtime), the one predicate behind foreach, map and grep; Pl/ unchanged.  It also refused a `$r->{k}` / `$r->[0]` under `use strict` in a longer list, a map or a grep: #8236.  Left: #8232 #8233 #8234.  Guards: Pl/t/foreach-aliasing-01.t rows 29-32 fail on eb0cd5693.\n\n\n=== CLOSED at MAIN-READY-189 (s555ac merge A; code = `ddc24c547`, generation v2-24550; 2026-12-26): merge gate 385 files / 13,637 rows Result: PASS, Rosetta 627 of 650 NEW 0, everyday 116 of 122 twice; the batch's sweep TOTAL passing 18,851, 0 new.  The reviewing session's probes (`scratchpad p189/a.pl`, `b.pl`: 23 lines) equal perl on the merged tree; the tree before (MAIN-READY-183) is wrong on 9 of them.  Left behind and filed: #8143 (rare: `map` / `grep` writing `$_` over a PARENTHESISED element list), #8241.",
    "fixed_by" : "s555ac",
    "found_by" : "s555ab (neighbour probe: its table of place evaluations)",
    "frequency" : "ordinary",
@@ -10,7 +10,7 @@
    "id" : "8200",
    "mechanism" : "place-lowering",
    "mechanism_reason" : "the element of a call container is lowered as a value, not as its box",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: `for (OBJ->m->{k}) { $_ = ... }` -- a foreach over an ELEMENT whose container is a CALL (`$o->m->{k}`, `f()->[0]`, `shift->{k}`, `${ f() }{k}`) aliases a COPY: the write is lost",
    "triage" : "in",
    "triage_reason" : "plain Perl 5"

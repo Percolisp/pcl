@@ -1632,3 +1632,46 @@ second half: at ROUND-READY.
   `COND ? $h{a} = 1 : $h{b} = 1` dies when COND is true), #7743 (`use DateTime` 14 s warm: 57 string-eval'd
   checkers at every load), `re/speed.t` a scaling suspect with no task; 224 companion rows keyed on 15 closed
   tasks (#5163, as before).  Its timeout table: `~/pcl-agent-scratch/s555/round10/timeouts.tsv` (115 files).
+
+## 01:12: gate 189 RUNNING = s555ac merge A (`ddc24c547`, v2-24550: #7993 #8200 #8236 #8235), fast-forwarded on `77c934704`
+
+- Its bars (on `6f031afda`, code identical): sweep TOTAL 18,851, 0 new / 0 fixed, drops 5; targeted 260 files /
+  10,545 PASS; emission identical (111 + 64 lib); ir-conform 337 / 0; host-leak 31; everyday 116.
+- MY PROBES `scratchpad/p189/a.pl` (13 lines) and b.pl (10 lines): the merged tree equals perl on all 23; the
+  tree before (-183) is wrong on 9 (glob alias of a hash / scalar, the loop of aliases; foreach / map / grep
+  over an element whose container is a call or under strict).  Five lines of b.pl the base also passes (file
+  level `map` / `undef @h{..}` / `\(@h{..})` under runpcl): NOT reached by my probe; the batch's guard rows hold them.
+- OWED BEFORE #7993 CLOSES: the agent's one-file run of cpand Software-Policy-CodeOfConduct 01-basic.t (the round
+  re-keyed that row to #7993); if it equals perl the row leaves in a follow-up commit, else re-key.
+- AFTER 189: give s555v its word (rebase over A, reconcile `%p-map-tail` -> `%p-map-items`, one sweep
+  HEAVY_BOUNDED=1); s555ae its word after v?  (ae and v touch different layers: give BOTH their word at once,
+  each rebases over what is on main and renumbers above it; the later one rebases once more.)
+- s555aa: final rebase done on `77c934704` (v2-24800), companion leg running, then bars, then sweep; no cost
+  flag (noise: cold under ~25 %, warm under ~7 %).  CI of the -188 pushes still running at 01:20.
+
+## 01:19: s555af members 1-2 committed (`d68582de2`, `276b81c9a`); THE CAP RULED 16,384 MB; s555v rebased over A
+
+- s555af start table (median of 15, vs 1,024 MB): core saved at 1 GB started at 13 / 16 GB +25 ms / +63 MB; core
+  saved at its own size: 8 GB +5.2 ms / +10.6 MB, 16 GB +8.1 ms / +19.2 MB, 32 GB +19 ms / +35 MB.  The bound
+  (10 ms, 20 MB) is met ON THE LINE at 16 GB (repeats +19.8, +20.2; +26.7 right after the core was written):
+  RULED the cap stays 16,384 -- what goes over is shared file pages of the core, the private cost is a 16 MB
+  card table; the doc says so with all readings.  Rule 5 proven: the same PCL_GC_LOG sequences at 1 GB and at
+  the machine's size (16 collections gen 0; 7 = "0 0 0 0 0 0 1"); garbage +0.3 % / +15.9 MB, keeping +3.0 % /
+  +19.1 MB (cache dropped; without: +21.3 / +23.4 MB).  A heap below 1 GB is not pinned (as the base).
+  Instruments' SBCL command lines identical to the base.  NOW: member 3.
+- s555v: rebased on `ddc24c547`, tip `1711bbdfb` (v2-24600), reconciliation done, closing checks then the sweep;
+  its 289-row table 0 newly wrong, 8 fixed; filed #8143 -- RE-CLASSED rare by me (only map / grep writing $_ over
+  a PARENTHESISED element list; `for`, no parens, scalars, a slice are right: scratchpad/p189/c.pl).
+- s555ae: 26 of 40 board files; rebases when its bars leg ends (has its word).
+
+## 01:30 (12-26): MAIN-READY-189 = s555ac merge A, `ddc24c547` (v2-24550): gate 385 / 13,637 PASS, Rosetta 627 NEW 0, everyday 116 twice
+
+- Closed #8200 #8236 #8235; **#7993 merged and OPEN on its one row** (CodeOfConduct 01-basic.t: leg `s555ac-coc`,
+  600 s limit).  **ORDINARY SILENT WRONGS: 4** (#7993 on its row, #8230 = s555ac member 4 v2-24560, #7562 #7563 =
+  s555ae) + 210 rare.  CI green on both -188 pushes and the round's.
+- THE OWNER (01:2x) saw a desktop notice of a memory kill: the journal shows two kills at 01:24:42 / 01:25:03, both
+  an sbcl inside its OWN 512 MB scope (CONSTRAINT_MEMCG) = s555af member 3's soak pressure rows, intended; nothing
+  else was hit (9.6 GB available).  Told; more such notices will come with the 2 GB rows.
+- s555ae board leg explained: every differing file is noise or closer to perl (Test-Deep array.t 6 -> 29 of 34,
+  hash.t 9 -> 36 of 42, Test-Warn carped.t 0 -> 4 of 6, Test-Warnings 01-basic.t 6 -> 19 of 19).
+- WORDS GIVEN: s555v (rebased on A, sweep next), s555ae (after its bars leg).  s555aa on its final bars leg.

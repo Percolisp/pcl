@@ -2,7 +2,7 @@
    "blockedBy" : [],
    "blocks" : [],
    "created" : "2026-12-25",
-   "description" : "    use strict; my $r = { k => ' a' }; my @l = (' b'); s/^ // for $r->{k}, @l; print $r->{k};   # perl 'a', PCL ' a'\n\nCAUSE: %p-element-read-form-p wanted a form of exactly three items; under strict refs the read of an element through a VARIABLE reference carries a marker, a fourth.  RIGHT on the base: named elements (`$h{a}`, no marker), a foreach list of single elements only (`$r->{a}, $r->{b}`: the compiler rewrites it), chains (`$d->{x}{y}`), everything without strict.\n\nNot seen by the gate, the sweep or the samples: 0 of 13,366 corpus files have a line of the shape (scratch/s555ac/hits.pl; the same patterns find 15 lines in the probe files).\n\n=== DONE (s555ac, generation v2-24450) ===\nThe predicate accepts the marker, and the box accessors keep the strict-refs death.  Guards: Pl/t/foreach-aliasing-01.t rows 31, 33 and 34 fail on eb0cd5693.\n",
+   "description" : "    use strict; my $r = { k => ' a' }; my @l = (' b'); s/^ // for $r->{k}, @l; print $r->{k};   # perl 'a', PCL ' a'\n\nCAUSE: %p-element-read-form-p wanted a form of exactly three items; under strict refs the read of an element through a VARIABLE reference carries a marker, a fourth.  RIGHT on the base: named elements (`$h{a}`, no marker), a foreach list of single elements only (`$r->{a}, $r->{b}`: the compiler rewrites it), chains (`$d->{x}{y}`), everything without strict.\n\nNot seen by the gate, the sweep or the samples: 0 of 13,366 corpus files have a line of the shape (scratch/s555ac/hits.pl; the same patterns find 15 lines in the probe files).\n\n=== DONE (s555ac, generation v2-24450) ===\nThe predicate accepts the marker, and the box accessors keep the strict-refs death.  Guards: Pl/t/foreach-aliasing-01.t rows 31, 33 and 34 fail on eb0cd5693.\n\n\n=== CLOSED at MAIN-READY-189 (s555ac merge A; code = `ddc24c547`, generation v2-24550; 2026-12-26): merge gate 385 files / 13,637 rows Result: PASS, Rosetta 627 of 650 NEW 0, everyday 116 of 122 twice; the batch's sweep TOTAL passing 18,851, 0 new.  The reviewing session's probes (`scratchpad p189/a.pl`, `b.pl`: 23 lines) equal perl on the merged tree; the tree before (MAIN-READY-183) is wrong on 9 of them.  Left behind and filed: #8143 (rare: `map` / `grep` writing `$_` over a PARENTHESISED element list), #8241.",
    "fixed_by" : "s555ac",
    "found_by" : "s555ac (the source of #8200)",
    "frequency" : "ordinary",
@@ -10,7 +10,7 @@
    "id" : "8236",
    "mechanism" : "place-lowering",
    "mechanism_reason" : "the marked element is lowered as a value, not as its box",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG under `use strict`: `s/^ // for $r->{k}, @a;` and `map { s/^ // } $r->{k}` (grep, `$r->[0]`, `$$r{k}` too) write a copy of the element",
    "triage" : "in",
    "triage_reason" : "plain Perl 5"
