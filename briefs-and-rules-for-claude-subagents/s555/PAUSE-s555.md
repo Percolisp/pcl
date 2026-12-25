@@ -964,3 +964,13 @@ second half: at ROUND-READY.
   `s555b-full` (timing of nine I/O programs first, then the full gate, sweep, ir-conform, everyday).  It merges
   as a small merge of its own; whichever of it and s555w is second rebases onto the other.
 - s555w TOLD to rebase onto main when its final leg ends.  s555y rehearses its sweep / emission bars.
+
+## 14:46: s555y's REHEARSAL is clean on `6f150229c`; #632 closed as already fixed
+
+- s555y: sweep 18,846, 0 new / 0 lost, drops 5; corpus-diff 21 of 111 (+1 shape), emission-ab 22 of 65 lib files,
+  RCDIFF 0, every move in a class; everyday 116 warm; ir-conform 337 / 0; host-leak 31; 21 targeted files PASS.
+  version.pm differs from the base in ONE line after the narrowing (207 before).  OWED after s555w: rebase,
+  `_topic_raw_tokens_ok` -> `nodes_call_code`, v2-23200 + artifacts, the final bars (full gate, drop census,
+  companion leg, gate-set scan), the `version` timing last.
+- #632 (a false `close` is undef): the reproducer equals perl on main (three defined empty strings): CLOSED.
+- The forward-declared stub + AUTOLOAD die of my probe IS #7854 (s555w filed it, rare).
