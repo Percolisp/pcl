@@ -13,10 +13,10 @@ family have no textual `defun` anywhere).  The semantics of each op are its
 docstring in `cl/pcl-runtime.lisp`; the family RULES are `docs/ir-spec.md` §10
 and are quoted below per family.
 
-* names exported: **795**
+* names exported: **796**
 * families: **19** with an ir-spec §10 rule, **36** without one
-* with a machine-readable `Contract:` tail: **74** of 795
-* UNCLASSIFIED (no family rule matches): **19**
+* with a machine-readable `Contract:` tail: **74** of 796
+* UNCLASSIFIED (no family rule matches): **17**
 
 The contract columns come from a final `Contract:` paragraph of the op's own
 docstring — the runtime is the spec, so the machine-readable form lives where
@@ -847,12 +847,14 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-reset` | function | `(&optional pattern)` | — | — | — | — | — | — | — |
 | `p-study` | function | `(&optional str)` | — | — | — | — | — | — | — |
 
-## module-system (13)
+## module-system (16)
 
 *No ir-spec §10 row.*  use/require and the @INC bookkeeping — ir-spec §9
 
 | name | kind | lambda list | ctx | coerce | magic | dies | dynamic | phase | host |
 |---|---|---|---|---|---|---|---|---|---|
+| `p-import-builtins` | function | `(&rest names)` | — | — | — | — | — | — | — |
+| `p-import-re-functions` | function | `(&rest names)` | — | — | — | — | — | — | — |
 | `p-no-version` | function | `(ver)` | — | — | — | — | — | — | — |
 | `p-note-inc` | function | `(module-name)` | — | — | — | — | — | — | — |
 | `p-note-lowered-use` | function | `(&rest module-names)` | — | — | — | — | — | — | — |
@@ -861,6 +863,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-require-parent` | function | `(module-name)` | — | — | — | — | — | — | — |
 | `p-require-version` | function | `(ver)` | — | — | — | — | — | — | — |
 | `p-unimport` | function | `(module-name args &key (do-import t) into version)` | — | — | — | — | — | — | — |
+| `p-unimport-builtins` | function | `(&rest names)` | — | — | — | — | — | — | — |
 | `p-unit-module-true` | function | `nil` | — | — | — | — | — | — | — |
 | `p-unit-return` | macro | `(module-true form)` | — | — | — | — | — | — | — |
 | `p-unit-value` | macro | `(form)` | — | — | — | — | — | — | — |
@@ -1200,7 +1203,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 
 # UNCLASSIFIED
 
-## UNCLASSIFIED (19)
+## UNCLASSIFIED (17)
 
 *No ir-spec §10 row and no note.*
 
@@ -1219,9 +1222,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-detect-table` | function | `(unit calls defs &optional asked)` | — | — | — | — | — | — | — |
 | `p-ensure-class` | macro | `(name)` | — | — | — | — | — | — | — |
 | `p-eof-argv` | function | `nil` | — | — | — | — | — | — | — |
-| `p-import-builtins` | function | `(&rest names)` | — | — | — | — | — | — | — |
 | `p-scope-close` | macro | `((&rest handles) &body body)` | — | — | — | — | — | — | — |
 | `p-symref-site` | macro | `nil` | insensitive | none | none | no | no | no | none |
-| `p-unimport-builtins` | function | `(&rest names)` | — | — | — | — | — | — | — |
 | `p-use-constant` | macro | `(name value &optional scalar-p)` | — | — | — | — | — | — | — |
 | `p-use-open` | function | `(&rest args)` | — | — | — | — | — | — | — |

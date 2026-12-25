@@ -1583,6 +1583,7 @@ sub _premerge_one_include {
   local $fp->environment->package_stack->[-1] = _package_of_element($at);
   if ($type eq 'use') {
     my $module = $inc->module or return;
+    return $fp->merge_re_import($inc) if $module eq 're';
     return if $module =~ $PRAGMA_INCLUDES;
     $fp->merge_use_facts($inc, $at);   # the ONE merge of a `use` line (s552a)
   } elsif ($type eq 'require') {

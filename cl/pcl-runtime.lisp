@@ -295,7 +295,7 @@
    #:%ENV #:p-env-get #:p-env-set
    ;; Module system
    #:@INC #:%INC #:%SIG #:@ARGV #:$ARGV #:@_ #:%_ #:%_args #:p-use #:p-require #:p-unimport #:p-require-parent #:p-require-file #:p-require-version #:p-no-version #:p-note-inc
-   #:p-import-builtins #:p-unimport-builtins
+   #:p-import-builtins #:p-unimport-builtins #:p-import-re-functions
    ;; Functions
    ;; Reference aliasing (use feature 'refaliasing'): p-setf's \-cast place
    #:p-alias-scalar-target #:p-alias-array-target #:p-alias-hash-target
@@ -40804,11 +40804,28 @@ would consume, so it dies naming the stream (rule 12)."
             ;; runtime that lost one (rule 12: name it, never import nothing).
             (%p-unsupported-value "use builtin" name
                                   (format nil "the runtime defines no builtin::~A" name)))
-          (let ((sym (intern (%pcl-cl-sub-name name) to)))
-            (setf (fdefinition sym) (fdefinition from))
-            (setf (gethash sym *p-declared-subs*) :defined)
-            (%p-insensitive-guard sym))))))
+          (%p-alias-lisp-sub from name to)))))
   t)
+
+(defun %p-alias-lisp-sub (from name to)
+  "Make &TO::NAME the Lisp-defined function FROM names: the import half of a
+   pragma PCL answers itself (`use builtin', `use re')."
+  (let ((sym (intern (%pcl-cl-sub-name name) to)))
+    (setf (fdefinition sym) (fdefinition from))
+    (setf (gethash sym *p-declared-subs*) :defined)
+    (%p-insensitive-guard sym)))
+
+(defun p-import-re-functions (&rest names)
+  "`use re qw(regexp_pattern)' (#7412): alias perl's re:: functions into the
+   package this `use' was READ in (`*package*', as in p-import-builtins).  The
+   compiler sends only names of re.pm's @EXPORT_OK."
+  (let ((to *package*))
+    (dolist (name names t)
+      (let ((from (find-symbol (%pcl-cl-sub-name name) "RE")))
+        (unless (and from (fboundp from))
+          (%p-unsupported-value "use re" name
+                                (format nil "the runtime defines no re::~A" name)))
+        (%p-alias-lisp-sub from name to)))))
 
 (defun p-unimport-builtins (&rest names)
   "perl's `no builtin LIST` does NOTHING: perl 5.40.3's builtin has no
@@ -51860,6 +51877,17 @@ would consume, so it dies naming the stream (rule 12)."
                     ("PL-REGEXP_PATTERN" . %p-re-regexp-pattern)))
       (let ((sym (intern (car pair) pkg)))
         (setf (fdefinition sym) (fdefinition (cdr pair)))
+        (setf (gethash sym *p-declared-subs*) :defined)))
+    ;; The rest of re.pm's @EXPORT_OK: perl defines them, so naming one in the
+    ;; import list is fine; PCL has none of them, so the CALL dies (rule 12,
+    ;; #7412; docs/not-supported.md ns-re-functions).
+    (dolist (name '("regname" "regnames" "regnames_count" "regmust" "optimization"))
+      (let ((sym (intern (%pcl-cl-sub-name name) pkg))
+            (what (format nil "re::~A" name)))
+        (setf (fdefinition sym)
+              (lambda (&rest args)
+                (declare (ignore args))
+                (p-die (format nil "PCL: ~A is not implemented" what))))
         (setf (gethash sym *p-declared-subs*) :defined)))))
 
 ;;; Extension loading registry — tracks which extension files have been loaded.

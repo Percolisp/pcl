@@ -102,9 +102,20 @@ my @rows = (
    q{{ use re '/x'; my $p = "a b"; print "v6 ", (eval q{ my $r = qr/a b/; ("ab" =~ $r) . ("ab" =~ $p) }), "\n"; }}],
   ['v7', 'a sub defined outside the scope calling eval does not',
    q{sub ef { eval q{"Q" =~ /q/} ? "ok" : "no" } { use re '/i'; print "v7 ", ef(), "\n"; }}],
+
+  # ── `use re qw(NAMES)` imports re's functions (#7412) ──
+  ['i1', 'use re qw(regexp_pattern): the pair, and the string in scalar context',
+   q{{ package I1; use re qw(regexp_pattern); my ($p, $m) = regexp_pattern(qr/a.b/xi); print "i1 $p $m ", scalar(regexp_pattern(qr/q/)), "\n"; }}],
+  ['i2', 'is_regexp keeps its ($) prototype',
+   q{{ package I2; use re 'is_regexp'; my @l = (is_regexp qr/x/, 5); print "i2 @l ", (is_regexp("x") ? 1 : 0), "\n"; }}],
+  ['i3', 'a name and a flag in one list',
+   q{{ package I3; use re 'regexp_pattern', '/x'; print "i3 ", scalar(regexp_pattern(qr/a b/)), "\n"; }}],
+  ['i4', 'every name of @EXPORT_OK is importable',
+   q{{ package I4; use re qw(regname regnames regnames_count regmust); print "i4 ", join(",", map { defined &{"I4::$_"} ? 1 : 0 } qw(regname regnames regnames_count regmust is_regexp)), "\n"; }}],
 );
 
-plan tests => scalar(@rows) + 1;
+plan tests => scalar(@rows) + 2;
+
 
 my ($fh, $pl) = tempfile(SUFFIX => '.pl', UNLINK => 1);
 print $fh join("\n", map { $_->[2] } @rows), "\n";
@@ -123,4 +134,16 @@ for my $r (@rows) {
   my ($label, $desc) = @$r;
   my $want = line_of($perl, $label);
   is(line_of($pcl, $label), $want, "$desc (perl: $want)");
+}
+
+# A function PCL does not have dies when it is CALLED, uncaught too in one line
+# (docs/not-supported.md ns-re-functions): never at the import, no backtrace.
+{
+  my ($nh, $np) = tempfile(SUFFIX => '.pl', UNLINK => 1);
+  print $nh qq{use re "regname"; print "ran\\n";\n\$| = 1; print "x"; regname("x"); print "not reached\\n";\n};
+  close $nh;
+  my $out = `$pcl_bin $np 2>/dev/null </dev/null`;
+  my $err = `$pcl_bin $np 2>&1 >/dev/null </dev/null`;
+  is("$out|$err", "ran\nx|PCL: re::regname is not implemented at $np line 2.\n",
+     'a re function PCL lacks dies in one line at the call');
 }

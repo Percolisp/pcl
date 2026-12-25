@@ -8340,6 +8340,31 @@ sub _emit_version_requirement {
   });
 }
 
+# THE FUNCTIONS perl's `re` exports on request (re.pm @EXPORT_OK, 5.40.3) and
+# their prototypes (#7412).  `re` is a pragma whose .pm PCL never loads, and the
+# functions are core perl's own; the runtime defines them in package `re`
+# (p-import-re-functions aliases them, and one PCL does not have dies when it is
+# CALLED).  A flag of the list (`/x`, `eval`, `debug`) is no function.
+our %RE_FUNCTION_PROTO = (is_regexp => '($)', regexp_pattern => '($)',
+                          regname => '(;$$)', regnames => '(;$)',
+                          regnames_count => '()', regmust => '($)',
+                          optimization => '($)');
+sub _re_import_names {
+  my ($stmt) = @_;
+  return () if ($stmt->type // '') ne 'use';
+  return grep { exists $RE_FUNCTION_PROTO{$_} } _include_string_args($stmt);
+}
+
+# The parse facts of `use re LIST`: the functions' prototypes (asked by the
+# include pre-merge, so a sub body lowered before the statement sees them).
+sub merge_re_import {
+  my ($self, $stmt) = @_;
+  $self->environment->add_prototype($_, _imported_record(
+    $self->parse_prototype_or_signature($RE_FUNCTION_PROTO{$_})))
+    for _re_import_names($stmt);
+  return;
+}
+
 sub _emit_builtin_import {
   my ($self, $type, @names) = @_;
   my $fn   = $type eq 'no' ? 'p-unimport-builtins' : 'p-import-builtins';
@@ -9112,6 +9137,14 @@ sub _process_include_statement {
     if ($module eq 'builtin') {
       my @names = $self->_builtin_import_names($stmt);
       $self->_emit_builtin_import($type, @names) if @names;
+    }
+    # `use re qw(regexp_pattern)` imports too (#7412).
+    if ($module eq 're' && (my @names = _re_import_names($stmt))) {
+      $self->merge_re_import($stmt);
+      $self->_with_bucket('definitions', sub {
+        $self->_emit('(p-eval-always (p-import-re-functions '
+                     . join(' ', map { "\"$_\"" } @names) . '))');
+      });
     }
     $self->_emit(";; $perl_code (pragma)");
     # The pragma itself is a no-op, but its %INC entry is not: perl LOADS
