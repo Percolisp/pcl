@@ -609,8 +609,8 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | name | kind | lambda list | ctx | coerce | magic | dies | dynamic | phase | host |
 |---|---|---|---|---|---|---|---|---|---|
 | `p-chdir` | function | `(&optional dir)` | — | — | — | — | — | — | — |
-| `p-chmod` | function | `(&optional (mode nil mode-p) &rest files)` | — | — | — | — | — | — | — |
-| `p-chown` | function | `(&optional (uid nil uid-p) (gid nil gid-p) &rest files)` | — | — | — | — | — | — | — |
+| `p-chmod` | function | `(&rest args)` | — | — | — | — | — | — | — |
+| `p-chown` | function | `(&rest args)` | — | — | — | — | — | — | — |
 | `p-cwd` | function | `nil` | — | — | — | — | — | — | — |
 | `p-getcwd` | function | `nil` | — | — | — | — | — | — | — |
 | `p-glob` | function | `(&optional pattern)` | — | — | — | — | — | — | — |
@@ -945,7 +945,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-getpgrp` | function | `(&optional pid)` | — | — | — | — | — | — | — |
 | `p-getppid` | function | `nil` | — | — | — | — | — | — | — |
 | `p-getpriority` | function | `(which who)` | — | — | — | — | — | — | — |
-| `p-kill` | function | `(signal &rest pids)` | — | — | — | — | — | — | — |
+| `p-kill` | function | `(&rest args)` | — | — | — | — | — | — | — |
 | `p-setpgrp` | function | `(&optional pid pgrp)` | — | — | — | — | — | — | — |
 | `p-setpriority` | function | `(which who priority)` | — | — | — | — | — | — | — |
 | `p-system` | function | `(&rest args)` | — | — | — | — | — | — | — |
