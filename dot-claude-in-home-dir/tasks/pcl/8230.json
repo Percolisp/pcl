@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "    our $y = 'old'; *A = *y; { local $A = 'l'; print \"$A $y\\n\" }   # perl: l l   PCL: l old\n\np-local-cell installs a fresh box in $A's own cell.  Since s555ac (#7993) the names of a body are in *p-glob-bodies*; asking it in p-local-cell would put a count test on every `local` of a global (not measured).\n\nWHAT IT DOES: inside the block $A has the new value and $y the old one; a write to $y inside the block stays after it (perl restores both); the same for `local $y`, `local @A` and `local %A`.  RIGHT: `local $A{k}`; an alias made from a reference (`*x = \\$P::x`, what Exporter does; perl localizes only the one name there too); 7 of the 8 `use English` names probed (not `local $EVAL_ERROR`: $@ does not get the value).  scratch/s555ac/loc.pl, eng.pl.",
+   "found_by" : "s555ac (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "an alias made for good AND a local of one of its names; known only from a probe",
+   "id" : 8230,
+   "mechanism" : "glob-stash-model",
+   "mechanism_reason" : "the variable-level local does not ask which names share the glob body",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: `local $A` (or `local @A`) on a name that is an ALIAS of another glob (`*A = *y`) localizes $A only; perl localizes the shared slot, so $y reads the local value too",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

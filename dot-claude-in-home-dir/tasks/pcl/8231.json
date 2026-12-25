@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "    *A = *y; eval 'sub A { \"s\" }'; print defined &y ? y() : 'no';   # perl: s   PCL: no\n\nThe glob-assignment stores share a replaced CODE slot (s555ac, #7993); a named definition is stored by p-sub, which does not ask *p-glob-bodies*.  %p-note-sub-install is the one place every install passes.",
+   "found_by" : "s555ac (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "an eval-defined sub under an aliased name; known only from a probe",
+   "id" : 8231,
+   "mechanism" : "glob-stash-model",
+   "mechanism_reason" : "p-sub stores into the name, not into the glob body",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: `sub A {...}` defined at RUN TIME (a string eval) under a name that is a glob alias (`*A = *y`) does not define &y",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

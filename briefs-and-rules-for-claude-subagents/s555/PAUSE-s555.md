@@ -1293,3 +1293,21 @@ second half: at ROUND-READY.
   call aliases a copy; `Pl::Parser::_foreach_alias_rewrite`'s guard).  NEXT FREE: IDs 8260.
 - Running: s555j (3-4) s555k(afternoon) s555m s555o (NEXT, v2-24310) s555p s555v s555aa s555ab (member 2) s555ac,
   the round s555z, s553q.  s555a is DONE and merged (its worktree stays for s555j's reads).
+
+## 20:23: s555ac -- both members fixed in its tree (`8700e3373`); A MECHANISM: SBCL's EVAL skips compiler macros at top level (#8235)
+
+- #7993: names aliased by `*A = *B` share a recorded glob body; 112 probe lines, 3 differ (#8230 `local $A` on
+  an alias -- also `local $EVAL_ERROR` under `use English`; #8231 a run-time `sub A` under an alias; stash value
+  kinds = listed).  #8200: the predicate `%p-element-read-form-p` (runtime; serves foreach / map / grep).
+- **TWO MORE ORDINARY SILENT WRONGS it found and fixed: #8236** (the strict marker: `$r->{k}` through a variable
+  reference in a foreach list beside an array, or in map / grep, aliased a copy under `use strict`) **and #8235**
+  (FIRST RUN ONLY: at file level `map` / `grep` / `undef @h{...}` / `push @l, \(@h{LIST})` missed the element,
+  because SBCL's EVAL applies a top-level function call WITHOUT its compiler macro; right on the second run).
+  Guards foreach-aliasing-01.t rows 29-36.  The ordinary count is 6 until its merge (#7562 #7563 #7993 #8200
+  #8235 #8236).
+- ASKED (its member 3): a CENSUS of every `define-compiler-macro` in cl/, SPEED-ONLY or SEMANTIC; every semantic
+  one fixed through the one definer `%p-define-rewritten-call`; a guard row with an allow-list; which programs
+  take the EVAL road.  TOLD s555v: its new p-map-void / -count / -tail, p-grep-* must not rely on compiler
+  macros; every file-level table line run as text AND as fasl.  Memory: reference_cl_ppi_gotchas.md (new section).
+- The confined-cache-dir trap hit THREE batches today (a group-writable directory is refused): next session's
+  brief frame says `mkdir -m 700`.

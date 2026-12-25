@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "Named in #8200 as the same family; not the same line: the form is p-or-assign, which answers a value.\n\n    for ($h{q} ||= 1) { $_ = 'loop' } print $h{q};   # perl: loop   PCL (with a call container, f1.pl row 66): 1",
+   "found_by" : "s555ac (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "s555ab marked it rare; known only from a probe",
+   "id" : 8234,
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "an assignment answers its value where perl answers the place",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: a logical assign as a foreach list is no alias: `for (f()->{q} ||= 1) { $_ = \"loop\" }` writes a copy",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

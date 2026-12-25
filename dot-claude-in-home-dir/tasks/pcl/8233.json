@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "    my $h = { k => 1 }; my $cr = sub { $h }; for ($cr->(){k}) { $_ = 2 } print $h->{k};   # perl: 2   PCL: 1\n\nEMISSION: (p-gethash (p-list-ctx (p-funcall-ref $cr)) \"k\"), where `$cr->()->{k}` gives (p-gethash-deref (p-scalar-ctx ...) \"k\").  With an argument and a second subscript the statement is dropped: `Bug. Fell through. Missing case: ... Structure::Constructor<[0]>`.  scratch/s555ac/f2.pl rows 26-28.",
+   "found_by" : "s555ac (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "the arrow between a call and a subscript is nearly always written; no hit looked for in the corpora",
+   "id" : 8233,
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "the implicit arrow after a call is not normalised into the explicit one",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: the arrow-less subscript after a coderef call, `$cr->(){k}`, calls in LIST context and gives no place (`for ($cr->(){k}) { $_ = 2 }` writes nothing); `$cr->(1){k}[0]` is a dropped statement",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

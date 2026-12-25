@@ -42,3 +42,16 @@ Buckets: preamble / declarations / definitions / runtime; `p-sub` and
 `p-defpackage` macros; `CODEGEN_DESIGN.md`. Sweep-skipped: heredoc.t, list.t.
 Intra-sub `goto LABEL` partial → [[project_intra_sub_goto]]; t/op gaps →
 `docs/perl-test-suite-coverage.md`.
+
+## SBCL's EVAL skips compiler macros on a top-level call (s555, #8235)
+
+A top-level form that is a plain function call is APPLIED by SBCL's `eval` directly: the function's
+`define-compiler-macro` is never asked.  So a runtime function whose compiler macro changes what the call
+MEANS (passes a place, a box, an unevaluated block, a context) answers differently at FILE level on a
+program's FIRST run (the text road: `./runpcl`, the sweep, `pcl` run 1) than on its second run (the fasl)
+or inside a sub (compiled).  Found by s555ac: `map` / `grep` / `undef @h{...}` / `push @l, \(@h{LIST})`
+missed an element alias at file level on run 1 only.
+
+**How to apply:** a compiler macro in `cl/` is SPEED-ONLY or it is a bug; a semantic rewrite is a
+`defmacro` over a `%`-named function.  A review probe of a file-level line runs it TWICE (`./runpcl`,
+then `pcl` twice and read the second run) and both must equal perl.

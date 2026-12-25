@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "    my $a = [1, 2, 3]; sub g { $a } my @i = (5, 6); for (g()->[@i]) { $_ = 9 } print \"@$a\";   # perl: 1 2 9   PCL: 1 2 3, undef x2, 9 9 (measured with a method call, scratch/s555ac/f2.pl row 40)\n\nThe index of a single-element subscript is scalar context; the emitter hands the array over as it is and p-aref-deref takes a slice.",
+   "found_by" : "s555ac (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "an array as a single subscript is nearly always a mistake",
+   "id" : 8232,
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "the subscript is not given scalar context",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: `EXPR->[@i]` with a call as EXPR reads @i as a LIST of indices; perl takes scalar(@i)",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}
