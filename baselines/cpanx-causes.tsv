@@ -30,6 +30,7 @@
 # s555j (2026-12-25; the files keyed #271 re-run one-file confined, v2-22400): `pipe my (LIST)` fixed: App-GitHooks-Plugin-PerlCompile equals perl and
 # 10 files of Git-Repository; its 25-plugins.t re-keyed to #7602.  #7191 (3, Set-Equivalence): equal perl.
 # s555z (2026-12-25, MAIN-READY-179, v2-23200): 74 of 100; IIIF magick.t is NEW, a regression of MAIN-READY-178 (#7742).
+#   Date-Holidays-KR 02_korean_new_year.t: TIMEOUT in the run and alone, perl`s output in 40 s in a one-file run (some 14 s and more to load DateTime each time, #7743): keyed there.  Mojo-WebSocket-PubSub 20-plugin.t, DJabberd, Org-ReadTables: alone as listed or identical, no edits.
 cpanx/Async-Template/t/using.t	DIFF	2	LOUD	NS:ns-form-above-64k -- the generated grammar table is one form; origin listed; in-xs-twin no; own-code yes
 cpanx/Banal-Util-Mini/t/00-use.t	DIFF	1	LOUD	#6308 -- the test starts perl with PCL`s @INC, so perl loads PCL`s shims; origin open-key; in-xs-twin no; own-code no
 cpanx/Bio-ConnectDots/t/Dot.t	DIFF	1	LOUD	#7264 -- a qualified bareword in the `*` slot of a user sub is called (Hash::AutoHash::Args line 59; s553h: #6999 fixed); origin new; in-xs-twin yes; own-code yes
@@ -38,6 +39,7 @@ cpanx/Bio-ConnectDots/t/Parser.t	DIFF	1	LOUD	#7264 -- a qualified bareword in th
 cpanx/CGI-Application-Plugin-View-HTML-Template/t/01-simple.t	DIFF	2	LOUD	#6664 -- HTML::Template aliases three globs to references of a dereferenced array`s elements; origin open-key; in-xs-twin no; own-code yes
 cpanx/DJabberd-Plugin-PrivateStorage/t/00-load.t	DIFF	2	MODULE-MISSING	NS:ns-source-filters -- Log::Log4perl :resurrect; origin listed; in-xs-twin no; own-code yes
 cpanx/Data-Couplet/t/000-report-versions-tiny.t	TIMEOUT	-	TIMEOUT	HARNESS #6666 -- a cold module of the closure inside the test`s 60 s; origin harness; in-xs-twin no; own-code no
+cpanx/Date-Holidays-KR/t/02_korean_new_year.t	TIMEOUT	-	TIMEOUT	#7743 -- loading DateTime compiles its 57 generated checkers each time (14 s and more); perl`s output in 40 s; comes and goes with the load; origin new; in-xs-twin no; own-code yes
 cpanx/Devel-Unplug/t/oo.t	DIFF	2	SILENT	#2054 -- Devel::TraceLoad::Hook replaces *CORE::GLOBAL::require; `use` / `require` do not ask it (behind #6993, fixed s553f); origin new; in-xs-twin no; own-code yes
 cpanx/Devel-Unplug/t/unplug.t	DIFF	2	SILENT	#2054 -- Devel::TraceLoad::Hook replaces *CORE::GLOBAL::require; `use` / `require` do not ask it (behind #6993, fixed s553f); origin new; in-xs-twin no; own-code yes
 cpanx/Devel-Unplug/t/wildcard.t	DIFF	2	SILENT	#2054 -- Devel::TraceLoad::Hook replaces *CORE::GLOBAL::require; `use` / `require` do not ask it (behind #6993, fixed s553f); origin new; in-xs-twin no; own-code yes
