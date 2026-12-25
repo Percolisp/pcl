@@ -101,20 +101,26 @@ $! = 13; $@ = "keep"; kill USR1 => $$; print $! + 0, " $@\n";
 $SIG{ALRM} = sub { $! = 2 }; $! = 13; alarm 1; my $x = 0; my $t = time; $x++ while time - $t < 2; print $! + 0, "\n";
 PERL
 
-same_as_perl('eintr', 'accept, recv, sysread, flock answer false with EINTR after a handler (#7351)', <<'PERL');
-use Socket; my $h; $SIG{ALRM} = sub { $h++ };
-sub later { my ($d, $c) = @_; my $k = fork; if (!$k) { select undef, undef, undef, $d; $c->(); kill KILL => $$ } $k }
+# No time is measured here (the row failed when the set-up took longer than an
+# alarm(1) before it): the alarm is set by the statement before the waiting call,
+# and the child that would end the wait acts only 2 s AFTER the handler ran, so a
+# call that is made again after the handler answers "connected", "n=1", "got", "locked".
+# `accept late' is the other order: the handler has run before accept is entered.
+same_as_perl('eintr', 'accept, recv, sysread, flock answer false with EINTR after a handler; one that ran before accept leaves it waiting (#7351)', <<'PERL');
+use Socket; my ($h, $gr, $gw); $SIG{ALRM} = sub { $h++; syswrite $gw, "h" };
+sub later { my ($c, $first) = @_; my $k = fork; if (!$k) { $first->() if $first; sysread $gr, my $b, 1; select undef, undef, undef, 2; $c->(); kill KILL => $$ } $k }
+sub server { socket(my $s, AF_INET, SOCK_STREAM, 0) or die; bind($s, sockaddr_in(0, INADDR_LOOPBACK)) or die; listen($s, 5) or die;
+  my $at = getsockname($s); ($s, later(sub { socket(my $c, AF_INET, SOCK_STREAM, 0); connect($c, $at) })) }
 my %w = (
-  accept => sub { socket(my $s, AF_INET, SOCK_STREAM, 0) or die; bind($s, sockaddr_in(0, INADDR_LOOPBACK)) or die; listen($s, 5) or die;
-    my $at = getsockname($s); my $k = later(3, sub { socket(my $c, AF_INET, SOCK_STREAM, 0); connect($c, $at) });
-    my $r = accept(my $n, $s); return ($r ? "connected" : "false " . ($! + 0), $k) },
-  sysread => sub { pipe(my $r, my $w); my $k = later(3, sub { syswrite $w, "x" }); my $n = sysread $r, my $b, 1; return (defined $n ? "n=$n" : "undef " . ($! + 0), $k) },
-  recv => sub { socketpair(my $p, my $q, AF_UNIX, SOCK_STREAM, PF_UNSPEC) or die; my $k = later(3, sub { syswrite $q, "x" }); my $n = recv $p, my $b, 1, 0; return (defined $n ? "got" : "undef " . ($! + 0), $k) },
-  flock => sub { my $f = "$0.$$.lock"; open my $p, ">", $f; pipe(my $r, my $w);
-    my $k = later(0, sub { open my $q, ">", $f; flock $q, 2; syswrite $w, "x"; select undef, undef, undef, 3 });
-    sysread $r, my $b, 1; my $n = flock $p, 2; my $e = $! + 0; return ($n ? "locked" : "false $e", $k) },
+  accept => sub { my ($s, $k) = server(); alarm 1; my $r = accept(my $n, $s); return ($r ? "connected" : "false " . ($! + 0), $k) },
+  'accept late' => sub { my ($s, $k) = server(); alarm 1; select undef, undef, undef, 0.1 while !$h; my $r = accept(my $n, $s); return ($r ? "connected" : "false " . ($! + 0), $k) },
+  sysread => sub { pipe(my $r, my $w); my $k = later(sub { syswrite $w, "x" }); alarm 1; my $n = sysread $r, my $b, 1; return (defined $n ? "n=$n" : "undef " . ($! + 0), $k) },
+  recv => sub { socketpair(my $p, my $q, AF_UNIX, SOCK_STREAM, PF_UNSPEC) or die; my $k = later(sub { syswrite $q, "x" }); alarm 1; my $n = recv $p, my $b, 1, 0; return (defined $n ? "got" : "undef " . ($! + 0), $k) },
+  flock => sub { my $f = "$0.$$.lock"; open my $p, ">", $f; pipe(my $r, my $w); my $q;
+    my $k = later(sub { }, sub { open $q, ">", $f; flock $q, 2; syswrite $w, "x" });
+    sysread $r, my $b, 1; alarm 1; my $n = flock $p, 2; my $e = $! + 0; return ($n ? "locked" : "false $e", $k) },
 );
-for my $k (sort keys %w) { $h = 0; alarm 1; my ($r, $pid) = $w{$k}->(); print "$k h=$h $r\n"; kill KILL => $pid; waitpid $pid, 0; alarm 0 }
+for my $k (sort keys %w) { $h = 0; pipe($gr, $gw) or die; my ($r, $pid) = $w{$k}->(); print "$k h=$h $r\n"; kill KILL => $pid; waitpid $pid, 0; alarm 0 }
 PERL
 
 same_as_perl('diewrite', 'a handler\'s die leaves a blocked syswrite, print, send, pipe close (#7352)', <<'PERL');
