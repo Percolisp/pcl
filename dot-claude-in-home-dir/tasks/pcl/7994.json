@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "    my %h = (v => 1); my $h = \\%h; my $f = sub { $h{v}++; \"f\" }; print $h->{v} . $f->();    # perl 2f  PCL 1f\n    my $x = 1; my @a = (1); sub g { $x++; $a[0]++; \"g\" }  print $x . g();   print $a[0] . g();   # perl 2g 3g  PCL differs\n\n(perl 5.40.3 against ad1f49361; the batch's tree gives the base's answer.)  perl's stack holds the variable ITSELF, not a copy, so the\noperator reads it after the right operand ran.  The rows a `my` closure sees and a `do` block changing the variable (`$y . do { $y = 5; \"d\" }`)\nwere probed too; the last agrees.  Not measured: which other binary operators and which variable kinds (raw slot / box) differ.\nFound by scratch/s555k/hz/k2-params.pl.",
+   "found_by" : "s555k (hazard program)",
+   "frequency" : "rare",
+   "frequency_reason" : "one expression that reads a variable and calls a sub that changes the same variable; known from a hazard program only, in no sample",
+   "id" : 7994,
+   "mechanism" : "unclear",
+   "mechanism_reason" : "no slug fits (operand evaluation order): the left operand is reduced to a value before the right one runs",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a variable or element as the LEFT operand is read before the right operand's call changes it -- `$x . g()` where g() does `$x++` uses the old value; perl reads both when the operator runs",
+   "triage" : "in",
+   "triage_reason" : "valid perl, silent wrong value"
+}
