@@ -641,3 +641,26 @@ second half: at ROUND-READY.
   **LAUNCH IT WHEN s555s IS MERGED** (same files).
 - NOT YET BRIEFED: the runtime string-copy batch (#6780 #6591 #6950; after s555w, same file), the
   input-multiplying scaling measurement (needs a quiet box: after the bench batch).
+
+## 11:14: s555s MERGED LOCALLY (`ee02e626f`, v2-23000; my gate 176 queued in front); s555y LAUNCHED; the bench's per-merge leg
+
+- **s555s TRAIN-READY `dfa50ca01`** -> rebased `ee02e626f`, fast-forwarded (two commands).  Six ordinary silent
+  wrongs (#7528 #7520 #7620 #7621 #7820 #7811), guards fail on base; also the binder's never-firing `s///ee`
+  check.  Sweep 18,846 / 0 new / 0 fixed / drops 5; everyday 116.  It did NOT run the full gate or Rosetta (my
+  instruction; my gate does).  Filed #7780 #7781 (rare).  Cause rows: Data-LNPath 01-path / 03-alias left;
+  Cn-Util 00-load re-keyed to `NS:ns-begin-installed-parse`.  OWED BY IT: two timing numbers (cost-flag line).
+- MY CHECKS: the eight newly "does not write" subs in seven lib files read (only `defined &name` / `\&name`);
+  a 14-shape probe perl / main / tree (`scratchpad/p176/a.pl`): main wrong on the two #7820 rows, tree = perl.
+- **AT GATE GREEN:** status-bump 176, close the six tasks with rows, guards, push, CI, archive
+  `agent-a22c930c227834cfb` (after its timing note).  Then open ordinary silent wrongs = 3 (#7303 in s555y,
+  #7562 #7563 the test layer, waiting for the owner's word on shape B).
+- **s555y LAUNCHED** (worktree `agent-a58677af50023fe80`; base `ee02e626f`): members 1 and 2 written, nothing
+  run (the bench held the box); member 3's 52-program table comes before any code.
+- **s553q, the per-merge leg (clean, 10:59-11:14):** the signal poll (#6903, -167) explains the tight loops
+  (intloop+= +10 %, collatz +8, feread +10); feread has a second +17 % and feread2 its +10 % from between -157
+  and -166; endanch is layout (dead weight alone +31 %); json-rt arrives at -156 and is not the live readers;
+  regexg in two steps (-166 +4, -167 +8), not the poll; arrhash and localvar only after -167.  Still to come:
+  the micro legs, the member-4 programs, the one-hour soak.
+- s555e: member 1 done (204 operators; failure KIND: UNDEF 92, IV 0 24, PL_sv_no 12, IV -1 10, DIE 6); 1,229 new
+  cells generated; the first PCL run is queued.  s555w: rebased on `ee02e626f`, four members committed
+  (`82332ed0e`), three legs queued (timing, final bars, companion + MRO-Compat + Moo).
