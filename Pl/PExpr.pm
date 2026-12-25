@@ -6355,7 +6355,8 @@ sub _included_above {
 # A WORD1 that is no sub here is a method, but an ALL-CAPS one is the call's
 # reading (a handle, a constant the compiler did not see) unless a class perl
 # knows stands behind it and no handle has the name (#6636 #7870: `PRELOAD
-# IO::WrapTie::Master LIST'; `print LOG Foo->name' keeps its handle).
+# IO::WrapTie::Master LIST'; `print LOG Foo->name' keeps its handle; a
+# qualified word nothing is known of: _is_unseen_qualified_class).
 sub _head_word_calls_sub {
   my ($self, $e, $i, $unseen_is_class) = @_;
   my $name     = $e->[$i]->content;
@@ -6364,7 +6365,7 @@ sub _head_word_calls_sub {
               && $self->_sub_yields_to_class($name, $e, $i + 1);
   if (!$is_sub) {
     return 0 if !Pl::Environment::all_caps_shape($name);
-    return 1 if !$is_class;
+    return 1 if !$is_class && !$self->_is_unseen_qualified_class($name, $e, $i + 1);
     return $self->environment->is_filehandle($name) ? 1 : 0;
   }
   return 0 if $is_class;
@@ -6372,6 +6373,23 @@ sub _head_word_calls_sub {
   my $second = $e->[$i + 1]->content;
   return Pl::PExpr::Config::is_core_keyword($second)
       || $self->_is_known_callable($second, 1) ? 1 : 0;
+}
+
+# Is $e->[$k], after the all-caps NAME that is no sub here, a QUALIFIED word the
+# compiler knows nothing about -- `PRELOAD My::Base LIST', the class loaded by a
+# computed name (#8056)?  perl asks no more of it than that it is no sub and no
+# keyword.  PCL asks more, because a SUB may be as unseen as a class and NAME a
+# handle opened where the compiler does not look (`print EXT Helper "x"',
+# `print EXT My::Util::fmt "x"'): a last part with a class's capital, no paren
+# behind it, and an UNQUALIFIED unknown word stays the call's reading.
+sub _is_unseen_qualified_class {
+  my ($self, $name, $e, $k) = @_;
+  my $tok = $e->[$k];
+  my ($last) = ref($tok) eq 'PPI::Token::Word' ? $tok->content =~ /::(\w+)\z/ : ();
+  return 0 if !Pl::Environment::class_bareword_shape($last);
+  return 0 if ref($e->[$k + 1] // '') eq 'PPI::Structure::List';
+  return 0 if $self->_bareword_callable_here($tok->content, $tok) ne 'no';
+  return $self->_sub_yields_to_class($name, $e, $k);
 }
 
 # Does a call word that IS a sub here (NAME) give way to the known class name

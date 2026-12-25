@@ -18,7 +18,7 @@ not-supported.md → only then probe.*
 ## s555o (2026-12-25, Opus 5.6 agent) -- `use base` / `use parent` with a computed argument list; the ALL-CAPS and `Class::` indirect-object calls (#7442 #6625 #6636 #7870 #7871); generation v2-24310
 
 - **A `use base` / `use parent` line is lowered by the compiler only when every argument is a LITERAL; any other list takes the general `use MODULE LIST` road** (#7442 #6625): perl's own import, in BEGIN, on the evaluated list, its failures included -> ir-spec 7.3.  The one reader is `Parser::_literal_import_list`.  Not done: `use overload` #8050, `use vars` #8052.
-- **`WORD1 WORD2 LIST` with an ALL-CAPS WORD1 is a method call when WORD2 is a class perl knows and WORD1 is no filehandle** (#6636 #7870), decided in `PExpr::_head_word_calls_sub`; `Foo::` there is a class whatever is known (#7871).
+- **`WORD1 WORD2 LIST` with an ALL-CAPS WORD1 is a method call when WORD2 is a class perl knows and WORD1 is no filehandle** (#6636 #7870), decided in `PExpr::_head_word_calls_sub`; `Foo::` there is a class whatever is known (#7871).  A qualified `My::Base` the compiler cannot see is one too (#8056); an UNQUALIFIED unknown word is not: it may be a sub imported out of sight, WORD1 a handle opened out of sight (`print EXT Helper "x"`).
 - **A `use X` / `require X` line above makes the package X known to the parse, run or not** (toke.c yyl_require): `import X;` in a package with its own `sub import` is X->import -> `PExpr::_included_above`.
 - Where the arguments of an indirect-object call END before an operator (`$c ? new Foo : 0`) is still wrong: #8053.
 

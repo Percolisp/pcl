@@ -9293,7 +9293,10 @@ Example: `$o->m = f()` runs f, then dies; m does not run.
   `require X` line above (run or not), or any `X::`.  Not when WORD1 is a
   filehandle or a sub whose prototype starts with `*`, nor before `=>`.  One
   answerer, `PExpr::_head_word_calls_sub`.  `PRELOAD IO::WrapTie::Master 'x'`
-  is `IO::WrapTie::Master->PRELOAD('x')`.
+  is `IO::WrapTie::Master->PRELOAD('x')`.  An all-caps WORD1 that is no sub
+  also takes a QUALIFIED WORD2 nothing is known of (`PRELOAD My::Base 1`, the
+  class loaded by a computed name, #8056) when its last part starts with a
+  capital and no paren follows; perl asks only that WORD2 is no sub.
 * **The indirect-object slot.**  After `print` / `printf` / `say` / `sort`, a
   simple scalar is the filehandle (the comparator, for `sort`: §5.4) only
   when what follows it STARTS A TERM; an infix operator, a comma, `->`, a

@@ -575,6 +575,11 @@ package Foo99; sub new { my $c = shift; "new($c @_)" } sub METH { "m(@_)" } sub 
 { package N126; print '126 '; main::t { printf STDOUT Foo99->new("%s") . "\n", 1 }; }
 { package N127; print '127 '; sub ONE () { 1 } main::t { my $r = ONE + 1; print "$r\n" }; }
 { package N130; print '130 '; sub can { 'own' } main::t { require Text::Tabs; my $r = can Text::Tabs 'expand'; print ref($r) || $r, "\n" }; }
+{ package N131; print '131 '; BEGIN { eval 'package Late131::Base; sub PRELOAD { my $c = shift; "preload $c @_" } sub fmt { "fmt(@_)" } 1' or die $@ }   # #8056: a class the compiler cannot see
+  main::t { my $r = PRELOAD Late131::Base qw(a b); print "$r\n" }; }
+{ package N132; print '132 '; main::t { print PRELOAD Late131::Base 7; print "\n" }; }
+{ package N133; print '133 '; BEGIN { eval 'open(EXT133, ">&", \*STDOUT); 1' or die $@ } $| = 1; main::t { print EXT133 Late131::Base::fmt "x"; close EXT133; print "\n" }; }
+{ package N134; print '134 '; main::t { print STDOUT Late131::Base::fmt("y"), "\n" }; }
 P
 
 # #7651: the infix `isa' behind print's first operand and before a parenthesis.
