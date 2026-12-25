@@ -29,6 +29,7 @@
 #   Alone also: Alien-libnewrelic 00_diag TIMEOUT -> identical (no row), Data-Couplet 000 identical, Async-Template using.t DIFF 2 as blessed.  Marlin 00start identical in the run; the HARNESS #6666 rows stay (a cold cache brings them back).
 # s555j (2026-12-25; the files keyed #271 re-run one-file confined, v2-22400): `pipe my (LIST)` fixed: App-GitHooks-Plugin-PerlCompile equals perl and
 # 10 files of Git-Repository; its 25-plugins.t re-keyed to #7602.  #7191 (3, Set-Equivalence): equal perl.
+# s555z (2026-12-25, MAIN-READY-179, v2-23200): 74 of 100; IIIF magick.t is NEW, a regression of MAIN-READY-178 (#7742).
 cpanx/Async-Template/t/using.t	DIFF	2	LOUD	NS:ns-form-above-64k -- the generated grammar table is one form; origin listed; in-xs-twin no; own-code yes
 cpanx/Banal-Util-Mini/t/00-use.t	DIFF	1	LOUD	#6308 -- the test starts perl with PCL`s @INC, so perl loads PCL`s shims; origin open-key; in-xs-twin no; own-code no
 cpanx/Bio-ConnectDots/t/Dot.t	DIFF	1	LOUD	#7264 -- a qualified bareword in the `*` slot of a user sub is called (Hash::AutoHash::Args line 59; s553h: #6999 fixed); origin new; in-xs-twin yes; own-code yes
@@ -43,6 +44,7 @@ cpanx/Devel-Unplug/t/wildcard.t	DIFF	2	SILENT	#2054 -- Devel::TraceLoad::Hook re
 cpanx/Finance-PaycheckRecords-Fetcher/t/00-all_prereqs.t	DIFF	18	NOTICE	HARNESS #7005 -- perl records a failed load of a module that PCL`s Clone shim makes load; origin harness; in-xs-twin no; own-code no
 cpanx/Git-Repository/t/25-plugins.t	DIFF	10	LOUD	#7602 -- use_ok(M, [LIST]) flattens the array ref of the import list (behind #271, fixed s555j); origin new; in-xs-twin no; own-code yes
 cpanx/HTTP-Server-Simple-Recorder/t/01.live.t	TIMEOUT	-	TIMEOUT	#2199 -- POSIX::setsid: the test server cannot go to the background, the test waits for it; origin open-key; in-xs-twin no; own-code yes
+cpanx/IIIF/t/magick.t	DIFF	21	LOUD	#7742 -- `COND ? $Is{a} = 1 : $Is{b} = 1` (ExtUtils::MM under $^O MSWin32) dies since -178: an element assignment in the branch hands out its value; origin regression; in-xs-twin no; own-code yes
 cpanx/Marlin-X-Clone/t/00start.t	TIMEOUT	-	TIMEOUT	HARNESS #6666 -- a cold module of the closure inside the test`s 60 s; origin harness; in-xs-twin no; own-code no
 cpanx/Math-Symbolic-Custom-ToTallString/t/00-load.t	TIMEOUT	-	TIMEOUT	HARNESS #6666 -- a cold module of the closure inside the test`s 60 s; origin harness; in-xs-twin no; own-code yes
 cpanx/MooX-Commander/t/00_compile.t	DIFF	1	LOUD	#6308 -- the test starts perl with PCL`s @INC, so perl loads PCL`s shims; origin open-key; in-xs-twin no; own-code no
