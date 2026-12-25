@@ -155,7 +155,7 @@ END_CODE
 
   my $cl_code = PCLCore::transpile(qq{$pl2cl $pl_file});
 
-  like($cl_code, qr/push.*lambda.*\*end-blocks\*/s,
+  like($cl_code, qr/\(push \(p-phase-block \("END" "main" "[^"]+\.pl"\)\n.*\) \*end-blocks\*\)/s,
        'END generates push to *end-blocks*');
 
   unlink $pl_file;

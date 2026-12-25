@@ -38,7 +38,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 10;
+plan tests => 14;
 
 sub write_pl {
     my ($code) = @_;
@@ -168,12 +168,12 @@ print "SPELL ", ($@ =~ /^Illegal division by zero at \Q$INC{$k}\E line 2\.$/m ? 
 
 # ── 5c. A file id that was never written names no file (s543a).  Id 0 is
 # reserved for `-': before, the first path INTERNED took it, so a caller()
-# in a BEGIN block after a module load named the MODULE.  (perl names the
-# main file; PCL writes no location in a BEGIN body yet -- #5101.) ─────────
+# in a BEGIN block after a module load named the MODULE.  Since #5101 the
+# BEGIN body names the main file, as perl does. ─────────────────────────────
 is(run_cl(<<'PL'), "begin ok\n",
 BEGIN { require File::Basename }
 sub w { my @c = caller; $c[1] }
-BEGIN { my $f = w(); print "begin ", ($f =~ /Basename/ ? "BAD[$f]" : "ok"), "\n" }
+BEGIN { my $f = w(); print "begin ", ($f eq $0 ? "ok" : "BAD[$f]"), "\n" }
 PL
    'a caller() in a BEGIN block does not name a module loaded before it');
 
@@ -196,6 +196,156 @@ print "run ", ($@ =~ /^Illegal division by zero at \(eval \d+\) line (\d+)\.$/m 
 PL
    'a string eval that fails to compile is not located at the caller\'s line');
 
+# ── 7. COMPILE-PHASE CODE HAS A LOCATION (#5101, s555aa): an `import' reached
+# by `use' sees the use line, a BEGIN / END / CHECK / INIT / UNITCHECK body its
+# own lines, and `caller' the two frames perl has around such a block (#7700).
+# Each program runs TWICE on one cache: a module's `use' line is in the
+# module's fasl, so its location must hold when nothing is transpiled. ──────
+{
+    my $dir = File::Temp->newdir;
+    my $cache = File::Temp->newdir;
+    my %mod = (PclLocImp => <<'PM', PclLocUse => <<'PM2');
+package PclLocImp;
+$PclLocImp::VERSION = 2;
+sub at {
+    my ($t, @c) = @_;
+    my $f = $c[1] eq $0 ? 'main' : $c[1];
+    $f =~ s{.*/}{};
+    print "$t $c[0] $f $c[2]\n";
+}
+sub import {
+    my ($c, $t) = @_;
+    at($t, caller);
+    my ($i, @f) = (1);
+    while (my @c = caller($i++)) { push @f, "$c[3]=$c[2]" }
+    print "  @f\n";
+}
+sub unimport { my ($c, $t) = @_; at($t, caller) }
+sub VERSION  { at('version', caller) }
+1;
+PM
+package PclLocUse;
+
+use PclLocImp 'in-module';
+sub f { PclLocImp::at('f', caller) }
+BEGIN {
+    f();
+}
+END { f() }
+1;
+PM2
+    for my $m (sort keys %mod) {
+        open my $mfh, '>', "$dir/$m.pm" or die $!;
+        print $mfh $mod{$m};
+        close $mfh;
+        utime(time - 100, time - 100, "$dir/$m.pm") or die $!;
+    }
+    my $prog = "BEGIN { unshift \@INC, '$dir' }\n" . <<'PL';
+use PclLocImp 'one';
+use PclLocImp 1 'two',
+  'more';
+use PclLocImp
+  'three',
+  'more';
+no PclLocImp 'four';
+PclLocImp->import('five');
+package PclQ;
+use PclLocUse; use PclLocImp 'six';
+PclLocUse::f();
+eval "\nuse PclLocImp 'seven'; 1" or print $@;
+PL
+    # (`seven' is `(eval N)' in perl; N counts every eval of the program)
+    my $want = <<'OUT';
+one main main 2
+  main::BEGIN=2 (eval)=2
+version main main 4
+two main main 3
+  main::BEGIN=4 (eval)=4
+three main main 6
+  main::BEGIN=7 (eval)=7
+four main main 8
+in-module PclLocUse PclLocUse.pm 3
+  PclLocUse::BEGIN=3 (eval)=3 (eval)=11 PclQ::BEGIN=11 (eval)=11
+f PclLocUse PclLocUse.pm 6
+six PclQ main 11
+  PclQ::BEGIN=11 (eval)=11
+five main main 9
+f PclQ main 12
+seven PclQ (eval N) 2
+f PclLocUse PclLocUse.pm 8
+OUT
+    for my $run ('a cold', 'a warm') {
+        my $got = run_cl($prog, cache => "$cache");
+        $got =~ s/\(eval \d+\)/(eval N)/g;
+        $got =~ s/^(seven .*\n).*\n/$1/m;    # its frames: PCL has no eval frame
+        is($got, $want, "an import reached by `use' sees the use line, on $run cache");
+    }
+}
+
+# A croak in an import names the `use' line, and so does a runtime die in the
+# value of a pragma PCL lowers itself.
+{
+    my $dir = File::Temp->newdir;
+    open my $mfh, '>', "$dir/PclLocCroak.pm" or die $!;
+    print $mfh "package PclLocCroak;\nuse Carp;\nsub import { croak 'no such export' if \@_ > 1 }\n1;\n";
+    close $mfh;
+    my $cache = File::Temp->newdir;
+    is(run_cl("BEGIN { unshift \@INC, '$dir' }\n" . <<'PL', cache => "$cache"), "const main 6\ncroak 2\n",
+eval "\nuse PclLocCroak 'x'; 1";
+print "croak ", ($@ =~ /^no such export at \(eval \d+\) line (\d+)\.$/m ? $1 : "BAD[$@]"), "\n";
+sub at { my @c = caller; print "const ", ($c[1] eq $0 ? 'main' : $c[1]), " $c[2]\n"; 1 }
+use constant {
+  X => scalar(at()),
+};
+PL
+       'croak in an import, and a call in a `use constant\' value, name the use line');
+}
+
+# The statements of a phase block, and its frames.
+is(run_cl(<<'PL'), <<'OUT', 'a BEGIN / UNITCHECK / CHECK / INIT / END body has perl\'s lines and frames');
+sub w {
+    my ($t) = @_;
+    my @c = caller;
+    my ($i, @f) = (1);
+    while (my @d = caller($i++)) { push @f, "$d[0] $d[3]=$d[2]" }
+    print "$t ", ($c[1] eq $0 ? "main" : $c[1]), " $c[2] |", (map { " $_" } @f), "\n";
+}
+BEGIN {
+    $| = 1;
+    w('begin');
+    if (1) {
+        w('if');
+    }
+    local $x = 1;
+    w('local');
+    my $z = 0;
+    eval { my $q = 1 / $z };
+    print $@ eq "Illegal division by zero at $0 line 17.\n" ? "div ok\n" : "BAD[$@]\n";
+    my @c = caller(0);
+    print scalar(@c), " $c[3] $c[2]\n";
+}
+w('run');
+package Q;
+END {
+    main::w('end');
+}
+CHECK { main::w('check') }
+INIT {
+    main::w('init') }
+UNITCHECK { main::w('unitcheck') }
+PL
+begin main 10 | main main::BEGIN=21 main (eval)=21
+if main 12 | main main::BEGIN=21 main (eval)=21
+local main 15 | main main::BEGIN=21 main (eval)=21
+div ok
+11 main::BEGIN 21
+unitcheck main 30 | main Q::UNITCHECK=0 main (eval)=0
+check main 27 | main Q::CHECK=0 main (eval)=0
+init main 29 | main Q::INIT=0 main (eval)=0
+run main 22 |
+end main 25 | main Q::END=0 main (eval)=0
+OUT
+
 # ── 6. THE GATE (s543a).  The DEFAULT emission and `PCL_OPT=none' (the
 # general form) write the registers; the A/B switch `PCL_OPT=-line-track'
 # writes none, so it still measures what the flip costs. ───────────────────
@@ -206,7 +356,7 @@ PL
     my $off  = PCLCore::transpile("PCL_OPT=-line-track $pl2cl $pl");
     ok($on =~ /\(p-line 2\)/ && $on =~ /\(p-file "/
        && $none =~ /\(p-line 2\)/ && $none =~ /\(p-file "/
-       && $off !~ /\(p-line \d/ && $off !~ /\(p-file "/,
+       && $off !~ /\(p-line \d/ && $off !~ /\(p-(?:file|loc) "/,
        'line-track is ON by default and under PCL_OPT=none; PCL_OPT=-line-track emits no (p-line …)/(p-file …)');
 }
 

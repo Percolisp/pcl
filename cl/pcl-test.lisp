@@ -2201,7 +2201,10 @@
                                "~&; PCL recovery: unreadable form, stopping: ~A~%" e)
                               eof))))
                 (when (eq form eof) (return))
-                (handler-case (eval form)
+                ;; The depth is bound per form: a BEGIN that dies leaves the
+                ;; frames it set (p-begin-enter).
+                (handler-case (let ((*pcl-sub-call-depth* *pcl-sub-call-depth*))
+                                (eval form))
                   (error (e)
                     (incf errs)
                     (%p-diag

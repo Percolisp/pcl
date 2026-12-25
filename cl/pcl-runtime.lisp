@@ -240,7 +240,7 @@
    ;; I/O
    #:p-print #:p-say #:p-warn #:p-die
    ;; The statement location register (task #1240) — perl's PL_curcop
-   #:p-line #:p-file #:p-loc-save #:*p-src-line* #:*p-src-file-id* #:*p-src-files*
+   #:p-line #:p-file #:p-loc #:p-loc-save #:*p-src-line* #:*p-src-file-id* #:*p-src-files*
    #:%p-loc-string #:%p-file-id
    ;; do BLOCK
    #:p-do
@@ -411,7 +411,7 @@
    ;; Compile-time definition macros (for BEGIN block support)
    #:p-defpackage #:p-defclass #:p-ensure-class #:p-sub #:p-sub-frame #:p-match-scope #:p-cloned-sub #:p-anon-sub #:p-args-body #:p-raw-params #:p-declare-sub
    ;; eval-when wrappers (named for readability in generated CL)
-   #:p-eval-always #:p-BEGIN #:p-CHECK #:p-use-constant #:p-amp-call #:p-amp-spread
+   #:p-eval-always #:p-BEGIN #:p-begin-enter #:p-begin-leave #:p-phase-block #:p-CHECK #:p-use-constant #:p-amp-call #:p-amp-spread
    #:p-detect-table #:p-detect-at #:p-detect-end #:p-detect-declare #:p-note-lowered-use
    ;; Assignment forms (distinct from p-setf for clarity)
    #:p-scalar-= #:p-array-= #:p-hash-= #:p-list-= #:p-array-fill #:p-hash-fill
@@ -3441,6 +3441,28 @@
    pending UNITCHECK/CHECK blocks (perl runs them before the ENDs), while
    blocks registered after the boundary are 'too late' and never run.")
 
+(defvar *p-main-file-id* nil
+  "The main program's file id, noted at its compile->run boundary (before a
+   program can assign $0): the file perl names as the call site of an END /
+   CHECK / INIT / UNITCHECK block.")
+
+(declaim (ftype (function (t) t) %p-file-id))
+
+(defun %p-main-file-id ()
+  (or *p-main-file-id* (%p-file-id (to-string (symbol-value '$0)))))
+
+(defmacro p-phase-block ((type pkg file) &body body)
+  "The THUNK of an END / CHECK / INIT / UNITCHECK block of the perl package PKG,
+   to be pushed on its phase's list.  Run, it is perl's two phase-block frames
+   (%p-with-phase-frames; the call site is package main, the main program,
+   line 0), then BODY in PKG with the file register at FILE, whose statements
+   write their own lines (#5101).  FILE nil is a block a STRING EVAL made: its
+   file is the `(eval N)' in the register when the thunk is made."
+  (let ((id (gensym "FILE")))
+    `(let ((,id ,(if file `(%p-file-id ,file) '*p-src-file-id*)))
+       (lambda ()
+         (%p-call-phase-block ,type ,pkg ,id (lambda () ,@body))))))
+
 (defun %p-drain-compile-blocks ()
   "Run pending UNITCHECK then CHECK thunks, pop-as-we-go so an exit (or
    error) inside one still lets the REMAINING thunks run on the way out."
@@ -3564,6 +3586,7 @@
     (return-from p-run-compile-phase-blocks nil))
   (unless (or *p-main-data-section* (equal (to-string (symbol-value (quote $0))) "-e"))
     (%p-set-errno 0))
+  (setf *p-main-file-id* (%p-main-file-id))
   (%p-run-end-of-compile-hooks)
   (loop while *unitcheck-blocks* do (funcall (pop *unitcheck-blocks*)))
   (setf |${^GLOBAL_PHASE}| "CHECK")
@@ -3631,6 +3654,8 @@
     (%p-destroy-pin)
     (setf |${^GLOBAL_PHASE}| "END")
     (let ((*p-in-end-phase* t)
+          ;; perl has unwound every frame; one a dying BEGIN left is gone too.
+          (*pcl-sub-call-depth* 0)
           (*p-end-phase-pid* (sb-posix:getpid)))
       (dolist (fn *end-blocks*)
         (handler-case
@@ -22606,6 +22631,15 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
    and at every sub body's head; p-sub-frame restores the caller's on return."
   `(setq *p-src-file-id* (load-time-value (%p-file-id ,path) t)))
 
+(defun p-loc (path line)
+  "Set BOTH registers: the head of a COMPILE-PHASE form, a `use' or a BEGIN
+   body (#5101).  A function, not the two stores of p-file and p-line: such a
+   form runs once, and in a program run from its text it goes through EVAL,
+   which applies a function to constants without compiling anything."
+  (setq *p-src-file-id* (%p-file-id path)
+        *p-src-line* line)
+  nil)
+
 (defun %p-loc-string ()
   "Perl's `FILE line N' for the statement currently executing — the text that
    goes after ` at ' in a die that carries no location of its own — or NIL
@@ -22662,7 +22696,8 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
 ;;;       call (Sub::Util::set_subname), so it is read at caller() time --
 ;;;       or (:file . NAME) for a FILE frame: the require / use / do FILE
 ;;;       that is loading NAME (task #2266), perl's `(eval)' frame with
-;;;       evaltext NAME and is_require 1
+;;;       evaltext NAME and is_require 1 -- or :eval for the `(eval)' frame
+;;;       perl has under a PHASE BLOCK (#5101; %p-with-phase-frames below)
 ;;;   +2  the CALL SITE's file id   } the two location registers above as
 ;;;   +3  the CALL SITE's line      } they stood at the call; line 0 = none
 ;;;   +4  the frame's CONTEXT: *wantarray* at the call (T / NIL / :VOID)
@@ -22749,7 +22784,7 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
            (or (gethash sub %pcl-sub-names)
                (concatenate 'string (or (%p-anon-sub-package sub) "main")
                             "::__ANON__")))
-          ((%p-file-frame-p sub) "(eval)")
+          ((or (eq sub :eval) (%p-file-frame-p sub)) "(eval)")
           (t (error "PCL internal: call frame ~D holds ~S, not a sub name, a function or a file"
                     depth sub)))))
 
@@ -22766,6 +22801,50 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
    evaltext NAME (the string the program wrote: R1.pm, ./lib/x.pl) and
    is_require 1.  The frame of p-frame-bind, so no second stack."
   `(p-frame-bind ((cons :file ,name) ,ctx) ,@body))
+
+;;; A PHASE BLOCK IS TWO FRAMES (#5101, #7700; ir-spec §7.3c).  perl calls a
+;;; BEGIN / END / CHECK / INIT / UNITCHECK block, and a `use' (which IS a BEGIN
+;;; block), as the sub PKG::BEGIN from inside an eval, so `caller' in the block
+;;; answers main::BEGIN and one level up `(eval)', both in void context.  For
+;;; a BEGIN / `use' the call site of both is the package and the last line of
+;;; the block; for the blocks a queue runs it is package main, the main
+;;; program's file and line 0 (perl's PL_compiling, after the compile).
+
+(defmacro %p-with-phase-frames ((type pkg) &body body)
+  "Run BODY as the phase block TYPE (\"BEGIN\" ..) of the perl package PKG; the
+   call site is *pcl-current-package* and the location registers, as for any
+   frame."
+  `(p-frame-bind (:eval :void)
+     (p-frame-bind ((concatenate 'string ,pkg "::" ,type) :void)
+       ,@body)))
+
+(defun %p-call-phase-block (type pkg file-id fn)
+  "Run FN, the body of a queued phase block; see p-phase-block."
+  (let ((*pcl-current-package* "main"))
+    (setq *p-src-file-id* (%p-main-file-id)
+          *p-src-line* 0)
+    (%p-with-phase-frames (type pkg)
+      (let ((*pcl-current-package* pkg))
+        (setq *p-src-file-id* file-id)
+        (funcall fn)))))
+
+(defun p-begin-enter ()
+  "Push the two frames of a BEGIN block of the current package.  Its body is a
+   run of TOP-LEVEL forms, so no form can enclose it: the depth is SET here and
+   set back by p-begin-leave.  A body that does not reach that is unwound by
+   whoever catches it: a string eval, a file load and a recovering loader each
+   bind the depth."
+  (let ((d *pcl-sub-call-depth*) (pkg *pcl-current-package*))
+    (declare (fixnum d))
+    (setq *pcl-sub-call-depth* (+ d 2))
+    (%p-frame-enter (+ d 1) pkg :eval :void)
+    (%p-frame-enter (+ d 2) pkg (concatenate 'string pkg "::BEGIN") :void)
+    nil))
+
+(defun p-begin-leave ()
+  "Drop the frames p-begin-enter pushed."
+  (setq *pcl-sub-call-depth* (max 0 (- *pcl-sub-call-depth* 2)))
+  nil)
 
 (defun %p-frame-wantarray (depth)
   "Frame DEPTH's context as perl's (caller(N))[5]: 1 list, \"\" scalar,
@@ -23544,6 +23623,7 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
 (defun %p-eval-1 (string lex-alist features)
   "p-eval's body; see it for the contract."
   (let ((*pcl-caller-wantarray* *wantarray*)
+        (*pcl-sub-call-depth* *pcl-sub-call-depth*) ; p-begin-enter SETS it
         (*p-class-snapshot* nil)
         (*p-eval-lex-alist* lex-alist)
         (|$^S| 1)
@@ -33989,7 +34069,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    derived from it AT CALL TIME, never resolved at load time.")
 (push (lambda () (setf *pcl-cache-dir* (%p-default-cache-dir)))
       sb-ext:*init-hooks*)
-(defparameter *pcl-cache-generation* "v2-24650"
+(defparameter *pcl-cache-generation* "v2-24800"
   "Mixed into cache paths together with the effective pipeline; bump on any
    codegen change that invalidates cached module transpiles (pipeline flips,
    major emission changes).")
@@ -37359,7 +37439,40 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    pragma, which PCL drops at parse time and so never reaches p-use."
   (%p-note-inc-path (p-module-to-path module-name)))
 
-(defun p-use (module-name &key (import-args :default) (do-import t) into version)
+(defvar *p-use-import-line* nil
+  "The line of a `use' statement's import call when it is not the statement's
+   last line, which the BEGIN frame, the load and the VERSION call report
+   (#5101); NIL when they are one.  Bound per p-use / p-unimport.")
+
+(defmacro %p-as-use-block ((into end-line) &body body)
+  "Run BODY, a `use' / `no' statement, as the BEGIN block it is: perl's two
+   frames, in the package INTO (nil: the one being read), its calls in void
+   context."
+  `(let* ((*pcl-current-package*
+            (pcl-pkg-perl-name (or (and ,into (%pcl-find-package ,into)) *package*)))
+          (*p-use-import-line* (and ,end-line *p-src-line*))
+          (*wantarray* :void))
+     (when ,end-line (setq *p-src-line* ,end-line))
+     (%p-with-phase-frames ("BEGIN" *pcl-current-package*)
+       ,@body)))
+
+(defun %p-at-import-line ()
+  "The import / unimport call of the running `use' / `no' comes next."
+  (when *p-use-import-line*
+    (setq *p-src-line* *p-use-import-line*)))
+
+(defun p-use (module-name &key (import-args :default) (do-import t) into version
+                               end-line)
+  "`use MODULE [VERSION] [LIST]', perl's BEGIN { require MODULE;
+   MODULE->VERSION(VERSION); MODULE->import(LIST) }: %p-use, which does it and
+   documents the options, in the frames of that BEGIN.  The registers hold the
+   line of LIST and of the import call; END-LINE is the statement's last line
+   when it is another."
+  (%p-as-use-block (into end-line)
+    (%p-use module-name :import-args import-args :do-import do-import
+                        :into into :version version)))
+
+(defun %p-use (module-name &key (import-args :default) (do-import t) into version)
   "Perl use - load module at compile time and import symbols.
    MODULE-NAME: 'Foo::Bar' or 'Foo/Bar.pm'
    IMPORT-ARGS: the evaluated import list (a vector) — `use Foo X` makes X a Perl
@@ -37379,19 +37492,19 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   ;; no $VERSION to check against: a VERSION is not checked here.
   (when (member module-name *p-xs-only-modules* :test #'string=)
     (p-note-inc module-name)
-    (return-from p-use t))
+    (return-from %p-use t))
   ;; Modules PCL provides internally (Test::More TAP API): don't load the real
   ;; .pm; load PCL's TAP layer on demand instead (no-op if already loaded).
   (let ((provided (assoc module-name *p-pcl-provided-modules* :test #'string=)))
     (when provided
-      (return-from p-use
+      (return-from %p-use
         (%p-use-provided provided import-args do-import into version))))
   ;; Lexical pragmas (strict/warnings/feature/...): never load the core .pm —
   ;; PCL doesn't model the hint bitmasks they touch.  Reached only via a string
   ;; require (the `if` pragma) or an explicit `require strict`.
   (when (member module-name *p-pragma-modules* :test #'string=)
     (p-note-inc module-name)
-    (return-from p-use t))
+    (return-from %p-use t))
   (%p-use-load module-name import-args do-import
                (or (and into (%pcl-find-package into)) *package*) version))
 
@@ -37405,6 +37518,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   "The tail every loaded `use` shares: the VERSION check, then the import."
   (%p-use-version-check module-name version)
   (when do-import
+    (%p-at-import-line)
     (%p-do-import module-name caller-pkg import-args)))
 
 (defun %p-provided-note (provided)
@@ -37523,9 +37637,9 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    `require Foo` only loads; `use Foo` = require + import.  Calling import here
    would re-run the module's import into the current package, which (for modules
    like Moo::Role whose import has a guard) is both wrong and can be fatal."
-  (p-use module-name :do-import nil))
+  (%p-use module-name :do-import nil))
 
-(defun p-unimport (module-name args &key (do-import t) into version)
+(defun p-unimport (module-name args &key (do-import t) into version end-line)
   "Perl `no MODULE LIST` = BEGIN { require MODULE; MODULE->unimport(LIST) }.
    ARGS is the evaluated LIST (a vector, as p-use's :import-args); the keywords
    are p-use's own: DO-IMPORT nil for an explicit empty list (`no M ()': the
@@ -37536,13 +37650,13 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    `no overload LIST' is the runtime's own %p-overload-unimport: the table is
    PCL's, as `use overload' writes it, and loading perl's overload.pm would
    replace that unimport by one which only edits the stash (#5790)."
-  (if (string= module-name "overload")
-      (p-note-inc module-name)
-      (p-use module-name :do-import nil :version version))
-  (when (and do-import
-             (p-true-p (ignore-errors (p-can module-name "unimport"))))
-    (let ((*pcl-current-package*
-            (pcl-pkg-perl-name (or (and into (%pcl-find-package into)) *package*))))
+  (%p-as-use-block (into end-line)
+    (if (string= module-name "overload")
+        (p-note-inc module-name)
+        (%p-use module-name :do-import nil :version version))
+    (when (and do-import
+               (p-true-p (ignore-errors (p-can module-name "unimport"))))
+      (%p-at-import-line)
       (apply #'p-method-call module-name "unimport"
              (if (and (vectorp args) (not (stringp args)))
                  (coerce args 'list)
@@ -37557,7 +37671,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    real package.  Unlike a bare require this is NON-FATAL: the parent may be an
    inline same-file package (no .pm to find) or simply unavailable, and in
    neither case should we abort.  Returns T if the module was loaded."
-  (handler-case (progn (p-use module-name) t)
+  (handler-case (progn (%p-use module-name) t)
     (error () nil)))
 
 (defun %p-parse-require-version (ver)
@@ -45788,7 +45902,8 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    Past the outermost frame, at the top level, or for a negative N: the
    empty list / undef (#3399).  hasargs is 1, '' for a frame `&name;' made
    (*p-amp-frames*), 0 for a FILE frame (a require / use / do FILE, #2266:
-   whose evaltext is the file's name as written and is_require 1); a sub
+   whose evaltext is the file's name as written and is_require 1) and for the
+   `(eval)' frame under a phase block (#5101: evaltext undef); a sub
    frame's evaltext and is_require, and every frame's three hint fields,
    are undef -- PCL keeps no pragma state per frame."
   (let* ((lvl (if (typep level 'fixnum)
@@ -45815,7 +45930,9 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                                           (cdr file-frame) 1
                                           *p-undef* *p-undef* *p-undef*)
                                     (list pkg file line (%p-frame-sub-name depth)
-                                          (if (member depth *p-amp-frames*) "" 1)
+                                          (cond ((eq file-frame :eval) 0)
+                                                ((member depth *p-amp-frames*) "")
+                                                (t 1))
                                           (%p-frame-wantarray depth)
                                           *p-undef* *p-undef* *p-undef* *p-undef* *p-undef*)))
                               (list pkg file line))))

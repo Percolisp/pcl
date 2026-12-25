@@ -2582,7 +2582,7 @@ sub _process_children {
              ? Pl::PExpr::TokenUtils::decl_site($child) : undef;
     local $self->environment->{parse_site} = $site if $site;
 
-    $self->_process_element($child);
+    $self->_process_statement_at($child);
 
     # Flush any BEGIN blocks hoisted out of an expression-level do{}/eval{} that
     # sat inside this top-level statement (see parse_block_as_function).  Doing
@@ -5122,7 +5122,7 @@ sub _process_block {
     # reads to decide whether its branches propagate context or are void.
     my $is_tail = !$void_body && defined $tail_sig && $child == $tail_sig;
     $self->environment->tail_position($is_tail ? 1 : 0);
-    $self->_process_element($child);
+    $self->_process_statement_at($child);
   }
   $self->environment->tail_position($saved_tail_position);
 
@@ -7870,6 +7870,10 @@ sub _process_sub_statement {
 
   if ($block) {
     local $self->environment->{wa_void_active} = 1;
+    # A named sub in a phase block is called from any file, as every sub is:
+    # its body names its own (Parser2::_lower_body_regime does it for the rest).
+    $self->_emit("($_->[0] $_->[1])")
+      for $self->{_phase_loc} ? Pl::Parser2::_p_file_form($self) : ();
     # Wrap sub body with let for local variable declarations.
     # Pass state_vars so _with_declarations knows to skip them.
     # Also set rename map in environment so ExprToCL remaps $x -> $state--sub--x--N.
@@ -8320,11 +8324,13 @@ our %BUILTIN_BUNDLE_TERMS = (':5.39' => [qw(true false)], ':5.40' => [qw(true fa
 # (*p-perl-version*, ir-spec "use VERSION"), so the check is emitted, never
 # folded here: the transpiler runs under whatever perl the host has.
 sub _emit_version_requirement {
-  my ($self, $type, $v) = @_;
+  my ($self, $type, $v, $stmt) = @_;
   (my $lit = $v) =~ s/(["\\])/\\$1/g;
-  my $fn = $type eq 'no' ? 'p-no-version' : 'p-require-version';
+  my $fn  = $type eq 'no' ? 'p-no-version' : 'p-require-version';
+  my $loc = $self->_loc_form($stmt->last_token // $stmt);
+  $loc .= ' ' if $loc ne '';
   $self->_with_bucket('definitions', sub {
-    $self->_emit("(p-eval-always ($fn \"$lit\"))");
+    $self->_emit("(p-eval-always $loc($fn \"$lit\"))");
   });
 }
 
@@ -8898,7 +8904,7 @@ sub _process_include_statement {
   if ($module eq '' && ($type eq 'use' || $type eq 'no')) {
     my $v = $stmt->version;
     if (defined $v && length $v) {
-      $self->_emit_version_requirement($type, $v);
+      $self->_emit_version_requirement($type, $v, $stmt);
       # perl 5.39+: `use v5.40` also imports the builtin VERSION BUNDLE
       # (perlbuiltin "Version Bundles"; probed 5.40.3: `use v5.40; trim(...)`
       # and `use v5.39` call it, `use v5.36` does not) -- the `use builtin
@@ -8937,7 +8943,8 @@ sub _process_include_statement {
       my $form = $self->_include_call_form($stmt, $module, 'no');
       $self->_emit("(p-eval-always");
       $self->_emit_detect_at($stmt);
-      $self->_emit("  $form)");
+      my $end = $self->_emit_use_loc($stmt);
+      $self->_emit("  $form$end))");
       $self->_emit("");
     });
     return;
@@ -9177,7 +9184,8 @@ sub _process_include_statement {
       my $form = $self->_include_call_form($stmt, $module, 'use');
       $self->_emit("(p-eval-always");
       $self->_emit_detect_at($stmt);   # #2610, an instrument (off by default)
-      $self->_emit("  $form)");
+      my $end = $self->_emit_use_loc($stmt);
+      $self->_emit("  $form$end))");
     }
     elsif ($type eq 'require') {
       $self->_emit(";; $perl_code");
@@ -9195,6 +9203,7 @@ sub _process_include_statement {
 
 # The runtime call a general `use MODULE [VERSION] [LIST]` / `no MODULE ...`
 # is: p-use / p-unimport with the evaluated list, the VERSION and the package.
+# The form is returned OPEN, for _emit_use_loc's option and the `)'.
 sub _include_call_form {
   my ($self, $stmt, $module, $type) = @_;
   # Perl: `use Module LIST` makes LIST a normal list that is evaluated and
@@ -9237,11 +9246,11 @@ sub _include_call_form {
   my $has_args = !$empty && defined $args_cl && $args_cl ne '';
   if ($type eq 'no') {   # p-unimport takes the list positionally
     return "(p-unimport \"$module\" " . ($has_args ? $args_cl : '(vector)')
-         . ($empty ? ' :do-import nil' : '') . "$opts$into)";
+         . ($empty ? ' :do-import nil' : '') . "$opts$into";
   }
   return "(p-use \"$module\""
        . ($empty ? ' :do-import nil' : $has_args ? " :import-args $args_cl" : '')
-       . "$opts$into)";
+       . "$opts$into";
 }
 
 # #2610 (s513d): the detector's POSITION mark -- an INSTRUMENT, emitted only
@@ -9257,6 +9266,131 @@ sub _emit_detect_at {
   my $last = $stmt->last_token;
   my $line = $last ? $last->line_number : $stmt->line_number;
   $self->_emit("  (pcl::p-detect-at $line)") if defined $line;
+  return;
+}
+
+# THE LOCATION OF COMPILE-PHASE CODE (#5101, ir-spec 6.3b): what `caller', a
+# runtime die and Carp read while a `use' or a BEGIN body runs.  _loc_form is
+# the ONE writer of the form: `(p-loc "FILE" LINE)' sets both registers -- a
+# compile-phase form runs between two others whose file is unknown (a module
+# load restores ITS caller's, a string eval has its own).  In a string eval
+# p-eval owns the file, so only the LINE is written, unless a `# line'
+# directive names a file.  '' when the location is not recorded.
+# Nothing restores the registers after the form: whatever runs next, compile
+# phase or run bucket, writes its own first.
+sub _loc_form {
+  my ($self, $node, $line) = @_;
+  return '' if !$node || !Pl::Passes::enabled('line-track');
+  my $env = $self->environment;
+  my ($file, $at) = $env->src_location($node);
+  $line //= $at;
+  return '' if !$line;
+  return "(p-line $line)" if $self->eval_mode && $file eq ($env->source_file || '-');
+  $file =~ s/(["\\])/\\$1/g;      # as (p-file ...) and a die's :loc
+  return "(p-loc \"$file\" $line)";
+}
+
+# A BEGIN block runs in a frame whose call site is the block's LAST line.
+sub _emit_begin_loc {
+  my ($self, $stmt) = @_;
+  my $form = $self->_loc_form($stmt->last_token // $stmt);
+  $self->_emit($form) if $form ne '';
+  return;
+}
+
+# `use' / `no': the arguments and the import call are at _use_import_line, the
+# BEGIN frame, the `require' and the VERSION call at the statement's last line.
+# Returns the option that tells p-use the last line, '' when it is the same.
+sub _emit_use_loc {
+  my ($self, $stmt) = @_;
+  my $last = $stmt->last_token // $stmt;
+  my (undef, $end) = $self->environment->src_location($last);
+  my $line = $self->_use_import_line($stmt) // $end;
+  my $form = $self->_loc_form($last, $line);
+  return '' if $form eq '';
+  $self->_emit("  $form");
+  return $line == $end ? '' : " :end-line $end";
+}
+
+# The same for a `use' PCL lowers itself, whose argument values run in place.
+sub _emit_value_loc {
+  my ($self, $stmt) = @_;
+  my $last = $stmt->last_token // $stmt;
+  my $form = $self->_loc_form($last, $self->_use_import_line($stmt));
+  $self->_emit("(p-eval-always $form)") if $form ne '';
+  return;
+}
+
+# The line perl gives the import call of `use MODULE LIST' (toke.c's CLINE and
+# perly.y's `block'; probed 5.40.3): the smallest line of a TERM in LIST --
+# not of the module, the VERSION, a comma or a parenthesis.  A `{' that is not
+# an anonymous hash forgets the terms before it; a code block then counts as a
+# term at its brace, an anonymous sub and a subscript as none.  undef when no
+# term is left: the statement's last line.
+sub _use_import_line {
+  my ($self, $stmt) = @_;
+  my $env = $self->environment;
+  my $min;
+  my $term = sub {
+    my (undef, $l) = $env->src_location($_[0]);
+    $min = $l if $l && (!defined $min || $l < $min);
+  };
+  my $walk;
+  $walk = sub {
+    for my $c (@_) {
+      if ($c->isa('PPI::Structure::Block')) {
+        my $p = $c->sprevious_sibling;
+        $p = $p->sprevious_sibling
+          while $p && ($p->isa('PPI::Token::Prototype') || $p->isa('PPI::Structure::Signature'));
+        my $w = $p && $p->isa('PPI::Token::Word') ? $p->content : '';
+        $min = undef;
+        next if $w eq 'sub';
+        # perl looks past the brace of `map {' / `@{' for a hash before it
+        # notes the line; `do {' and `eval {' it does not.
+        my $in = $w eq 'do' || $w eq 'eval' ? undef : $c->schild(0);
+        $in = $in->schild(0) while $in && $in->isa('PPI::Statement');
+        $term->($in // $c);
+      }
+      elsif ($c->isa('PPI::Structure::Subscript') && $c->start->content eq '{') {
+        $min = undef;
+      }
+      elsif ($c->isa('PPI::Node')) {
+        $walk->($c->schildren);
+        # a `]' and a `)' are terms too: they count after a `{' forgot the rest
+        $term->($c->finish)
+          if $c->isa('PPI::Structure') && $c->finish && $c->finish->content =~ /^[\])]\z/;
+      }
+      elsif (!$c->isa('PPI::Token::Operator') && !$c->isa('PPI::Token::Structure')
+             && !$c->isa('PPI::Token::Cast') && !$c->isa('PPI::Token::HereDoc')
+             && $c->content ne 'undef') {
+        $term->($c);
+      }
+    }
+  };
+  $walk->($self->_use_import_arg_tokens($stmt));
+  return $min;
+}
+
+# The statements of a phase block's body write their LINE as Parser2's
+# _lower_block writes it for every other statement; both statement loops of v1
+# (_process_children, _process_block) call this around each child, and it is
+# in force only inside a phase block (_process_scheduled_block sets
+# {_phase_loc}).  A statement that emits nothing leaves no form behind.
+sub _process_statement_at {
+  my ($self, $child) = @_;
+  return $self->_process_element($child)
+    if !$self->{_phase_loc} || !$child->isa('PPI::Statement')
+       || $child->isa('PPI::Statement::Sub') || $child->isa('PPI::Statement::Package');
+  my $form = $self->_loc_form($child);
+  return $self->_process_element($child) if $form eq '';
+  # The block's head wrote the unit's file; only a `# line' directive's differs.
+  my ($file, $line) = $self->environment->src_location($child);
+  $form = "(p-line $line)" if $file eq ($self->environment->source_file || '-');
+  my $out = $self->_sections->[$self->_cur_section]{$self->_cur_bucket};
+  my $at  = @$out;
+  $self->_emit($form);
+  $self->_process_element($child);
+  splice @$out, $at, 1 if !grep { /\S/ && !/^\s*;/ } @$out[$at + 1 .. $#$out];
   return;
 }
 
@@ -9312,7 +9446,10 @@ sub _process_scheduled_block {
       $self->_emit("(p-sub-frame");
       $self->indent_level($self->indent_level + 1);
     }
-    $self->_process_children($block, subs_first => ($type eq 'BEGIN'));
+    {
+      local $self->{_phase_loc} = 1;
+      $self->_process_children($block, subs_first => ($type eq 'BEGIN'));
+    }
     my $restore_pkg = sub {
       return if $self->environment->current_package() eq $prev_pkg;
       my $cl_prev = $self->_cl_pkg_designator($prev_pkg);
@@ -9344,6 +9481,7 @@ sub _process_scheduled_block {
       $self->_emit("(p-BEGIN");
       $self->indent_level($self->indent_level + 1);
       $self->_emit_detect_at($stmt);   # #2610, an instrument (off by default)
+      $self->_emit_begin_loc($stmt);
       # BEGIN blocks run in the definitions bucket, BEFORE this package's runtime
       # `p-set-current-package` (runtime bucket).  Without setting it here,
       # *pcl-current-package* lags during the BEGIN, so caller()/__PACKAGE__ —
@@ -9354,7 +9492,12 @@ sub _process_scheduled_block {
       # the runtime call-context pointer.)
       my $cl_cur = $self->_cl_pkg_designator($prev_pkg);
       $self->_emit("(p-set-current-package $cl_cur \"$prev_pkg\")");
+      # perl's two frames of a BEGIN (`caller', #7700).  Entered and left by
+      # two forms, not one around the body: the body's statements stay
+      # top-level forms, each compiled after the one before it ran.
+      $self->_emit("(p-begin-enter)");
       $process->();
+      $self->_emit("(p-begin-leave)");
       $self->indent_level($self->indent_level - 1);
       $self->_emit(")");
       $self->_emit("");
@@ -9375,19 +9518,24 @@ sub _process_scheduled_block {
     # MODULE's block: Test2::API's `INIT { eval 'END { test2_set_is_end() }'
     # }' installed an END block calling &main::test2_set_is_end (s545b,
     # #5881; ir-spec "phase blocks").
+    # p-phase-block also pushes the block's frames and sets its FILE: the
+    # string, or nil in a string eval, whose `(eval N)' it takes from the
+    # register when the block is queued.
     my $list = $type eq 'END'   ? '*end-blocks*'
              : $type eq 'CHECK' ? '*check-blocks*'
              : $type eq 'INIT'  ? '*init-blocks*'
              :                    '*unitcheck-blocks*';
+    my ($file) = $self->environment->src_location($stmt);
+    $file =~ s/(["\\])/\\$1/g;
+    my $file_cl = $self->eval_mode ? 'nil' : "\"$file\"";
     (my $perl_pkg_q = $prev_pkg) =~ s/(["\\])/\\$1/g;
     $self->_with_bucket('definitions', sub {
       $self->_emit(";; $perl_code");
-      $self->_emit("(push (lambda ()");
-      $self->_emit("  (let ((*pcl-current-package* \"$perl_pkg_q\"))");
+      $self->_emit("(push (p-phase-block (\"$type\" \"$perl_pkg_q\" $file_cl)");
       $self->indent_level($self->indent_level + 2);
       $process->();
       $self->indent_level($self->indent_level - 2);
-      $self->_emit("  )) $list)");
+      $self->_emit("  ) $list)");
       $self->_emit("");
     });
   }
@@ -9517,6 +9665,7 @@ sub _process_use_overload {
              ? 'runtime' : 'definitions';
   $self->_with_bucket($bucket, sub {
     $self->_emit(";; $comment ...");
+    $self->_emit_value_loc($stmt) if $bucket eq 'definitions';
     $self->_emit("(p-register-overloads \"$pkg_name\" $args_cl)");
     $self->_emit("");
   });
@@ -9548,11 +9697,13 @@ sub _process_use_lib {
     my @arg_tokens = $self->_use_import_arg_tokens($stmt);
     my $args_cl = @arg_tokens ? $self->_parse_expression(\@arg_tokens, $stmt, 1) : undef;
     $args_cl = undef if defined $args_cl && $args_cl eq '';
+    $self->_emit("(p-eval-always");
+    my $end = $self->_emit_use_loc($stmt);
     if ($type eq 'no') {
-      $self->_emit("(p-eval-always (p-unimport \"lib\" " . ($args_cl // '(vector)') . "))");
+      $self->_emit("  (p-unimport \"lib\" " . ($args_cl // '(vector)') . "$end))");
     } else {
-      $self->_emit("(p-eval-always (p-use \"lib\""
-                   . (defined $args_cl ? " :import-args $args_cl" : '') . "))");
+      $self->_emit("  (p-use \"lib\""
+                   . (defined $args_cl ? " :import-args $args_cl" : '') . "$end))");
     }
     $self->_emit("");
   });
@@ -11545,6 +11696,9 @@ sub _process_use_constant {
   # Constants are compile-time — route to definitions bucket
   $self->_with_bucket('definitions', sub {
     $self->_emit(";; $perl_code");
+    # A value that is code runs here (p-use-constant), at the `use'.
+    $self->_emit_value_loc($stmt)
+      if grep { !_constant_value_is_literal($_->[1]) } @pairs;
     $self->_emit_constant($_->[0], $_->[1], $hash_form) for @pairs;
     $self->_emit("");
   });
