@@ -27,11 +27,11 @@ The tables, what was not covered and what an instrument would take: `docs/scalin
 
 **Written.**  One index of a segment's tokens by name, built once per rename pass, read by the promoter, the span pass and both requalifiers; the span pass's two private rewriters are gone.  The binder's references are grouped by name for the capture question.
 
-**What it gives.**  Formatter 590 -> 129 s, Tokenizer 94 -> 30 s (sampled, a shared box).  281 modules: 928 -> 763 CPU seconds; 716 scripts: 1,808 -> 1,777; all 997 outputs the same as the base's.
+**What it gives.**  Formatter 590 -> 129 s, Tokenizer 94 -> 30 s (sampled, a shared box at load 10; at load 15 Formatter took 206 s and Tokenizer 122 -> 43 s).  281 modules: 928 -> 763 CPU seconds; 716 scripts: 1,808 -> 1,777; all 997 outputs the same as the base's.
 
 **A bug of my own, found by corpus-diff.**  A flattened `{ package X; ... }` has its `package` statement in no segment, and the index died on it: do.t, each.t, sort.t and sub.t emitted nothing.  Such an extent gets an index of its own; rows 190-191 of `Pl/t/parser2-02.t` guard it.
 
-**The sample rows did not turn green.**  A cold first load of Formatter still passes a test's time limit.  With the cache filled, Getopt-Euclid's 20 files stop at core Encode::Guess, which does not load (`ns-encode-codecs`), and Data-Password-zxcvbn-German at a block form behind a computed re-export (#2610).  The 22 rows are re-keyed to those.
+**The sample rows did not turn green.**  A cold first load of Formatter still passes a test's time limit: the transpile, then about 90 s of SBCL compile (#8020 has the split by phase).  With the cache filled, Getopt-Euclid's 20 files stop at core Encode::Guess, which does not load (`ns-encode-codecs`; #8021: loaded, it would guess `utf8` for every string), and Data-Password-zxcvbn-German at a block form behind a computed re-export (#2610).  The 22 rows are re-keyed to those.
 
 **Member 2: why nothing caught it.**  `shift->{k} ||= V` stands 0 times in `perl-tests/`, `lib/`, `everyday/`, Rosetta and the Weekly Challenge clone (25,888 files), and in 2 files of four CPAN samples (5,441 files): Object-ArrayType-New's `basic.t`, which found it, and Template-Alloy's `_filters`, whose files stop earlier (#6372).  A call as the container of a logical assign stands in 28 files, nearly all Module::Install's `makemaker_args->{DIR} ||=`, which only a Makefile.PL runs; there the container is the same hash both times, so the value was right.  The closed-set table `places` has no place whose EXPR has a side effect (#8209 names the three lines).
 

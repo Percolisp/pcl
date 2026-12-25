@@ -292,10 +292,11 @@ STATUS 2026-12-25 (s555m): the cubic term went with s552f; the quadratic one
 behind it (#6801: every promoted name walked every later token; 85 % of
 Formatter's 590 s) is FIXED: the pass reads a name's tokens from one index of
 the segment (`Parser2::_use_index`), and the span pass renames through the same
-rewriter.  Formatter 590 -> 129 s, Tokenizer 94 -> 30 s (both sampled, a busy
-box), output byte-identical.  What is left of Formatter is spread out: PPI's
+rewriter.  Formatter 590 -> 129 s, Tokenizer 94 -> 30 s (both sampled, load 10;
+206 s and 122 -> 43 s at load 15), output byte-identical.  What is left of Formatter is spread out: PPI's
 own code is 51 % of the samples, called from many passes; the largest single
-PCL function is `_ppi_new` (8.5 %).
+PCL function is `_ppi_new` (8.5 %).  `PPI::Node::find` is 33 % inclusive: the next
+lever (#8020).
 
 **F2 -- #6742: PExpr reduces an operator run in O(N^2).**  Axes `expr-plus-var`,
 `expr-plus-const`, `expr-concat`, `expr-and`: T 1.1-1.4 / 3.5-5.2 s / CAP (3 GB)
