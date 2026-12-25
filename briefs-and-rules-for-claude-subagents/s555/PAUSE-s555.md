@@ -507,3 +507,15 @@ second half: at ROUND-READY.
   indirect-object function for the other five places, the two builtins columns), ONE runtime batch (#6780 #6591
   #6950: a string modified in place is copied), ONE measurement batch (the input-reading samples at x10 / x100).
 - SEVEN agents now: s555m (final leg), s555s, s555z (the round), s553q (bench 3, controls, soak), s555u, s555v.
+
+## 08:47: s555u, member 1 (INTERIM): perl's own Test::More RUNS under PCL, byte for byte -- and is too slow to be shape A today
+
+- Ten rows, one failing: STDOUT, STDERR, exit status equal perl, cold and warm; no fix was needed.  (Today's layer
+  differs from perl on 2 STDERR lines: the indent of got / expected.)
+- perl / the layer / the real module: ten rows warm 0.03 / 0.06 / 0.41 s (7x the layer; the task's 0.32 s for the
+  layer was stale); 10,000 `ok(1)` 0.18 / 0.018 / 0.51 s; **10,000 `is($i,$i)` 0.31 / 0.015 / 14.1 s**; peak RSS
+  13 / 49 / 110 MB; COLD first run 1.3 s (layer) against **89 s** (real).
+- WHY `is` is slow: Test::Builder's `cmp_ok` does a string eval per row, and a REPEATED, already cached string
+  eval costs about 1 ms in PCL (perl 0.002 ms) = #2191.  THAT IS A FINDING OF ITS OWN: every program that evals a
+  string in a loop pays it.
+- Reading so far: shape B (a thin front with real packages over the Lisp counter).  Members 2-4 to come.
