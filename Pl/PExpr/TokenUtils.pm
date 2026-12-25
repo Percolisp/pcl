@@ -521,4 +521,82 @@ sub site_precedes {
   return $a->{pos}[1] <= $b->{pos}[1] ? 1 : 0;
 }
 
+
+# The interpolating texts of a token: [text, 'dq'|'regex'|'code'].  Raw
+# heredocs, single-quote delimiters (m'' s''' qr'' qx'') and tr/// do not
+# interpolate.  An s///e replacement is CODE.
+sub interp_texts {
+  my ($t) = @_;
+  if ($t->isa('PPI::Token::HereDoc')) {
+    return () if heredoc_is_raw($t);
+    return ([join('', $t->heredoc), 'dq']);
+  }
+  if ($t->isa('PPI::Token::Quote::Double') || $t->isa('PPI::Token::Quote::Interpolate')) {
+    return ([$t->string, 'dq']);
+  }
+  if ($t->isa('PPI::Token::QuoteLike::Readline')) {
+    (my $s = $t->content) =~ s/^<|>\z//g;
+    return ([$s, 'dq']);
+  }
+  if ($t->isa('PPI::Token::QuoteLike::Backtick')) {
+    (my $s = $t->content) =~ s/^`|`\z//g;
+    return ([$s, 'dq']);
+  }
+  if ($t->isa('PPI::Token::QuoteLike::Command')
+      || $t->isa('PPI::Token::QuoteLike::Regexp') || $t->isa('PPI::Token::Regexp::Match')
+      || $t->isa('PPI::Token::Regexp::Substitute')) {
+    my $secs = $t->{sections} || [];
+    return () unless @$secs;
+    return () if ($secs->[0]{type} // '') eq "''";
+    my $regex = !$t->isa('PPI::Token::QuoteLike::Backtick') && !$t->isa('PPI::Token::QuoteLike::Command');
+    my $content = $t->content;
+    my @out = ([substr($content, $secs->[0]{position}, $secs->[0]{size}), $regex ? 'regex' : 'dq']);
+    if ($t->isa('PPI::Token::Regexp::Substitute') && $secs->[1]) {
+      my %mod = %{ $t->get_modifiers || {} };
+      my $rep = substr($content, $secs->[1]{position}, $secs->[1]{size});
+      push @out, [$rep, $mod{e} ? 'code' : 'dq'] unless ($secs->[1]{type} // '') eq "''" && !$mod{e};
+    }
+    return @out;
+  }
+  return ();
+}
+
+# ==========================================================================
+# THE CONSTANT TEXT OF A LITERAL TOKEN  (#7810 member 2)
+# ==========================================================================
+#
+# Is token T a text the compiler can read: a qw, a `<a b>' word list, a quote
+# or here-document that names no variable?  The one test of "does it
+# interpolate" is the scanner's reading, so an escaped sigil (`"\$x"') and a
+# lone one (`"5 $"') are text in every quote.
+sub is_literal_text {
+  my ($t) = @_;
+  return 1 if $t->isa('PPI::Token::QuoteLike::Words');
+  return Pl::Parser::word_list_glob_words($t) ? 1 : 0 if $t->isa('PPI::Token::QuoteLike::Readline');
+  if ($t->isa('PPI::Token::HereDoc')) { return 0 if heredoc_is_command($t) }
+  elsif (!$t->isa('PPI::Token::Quote')) { return 0 }
+  require Pl::Binder;
+  for my $piece (interp_texts($t)) {
+    my $names = Pl::Binder::interp_names($t, $piece->[0], 0);
+    return 0 if !$names || @$names;
+  }
+  return 1;
+}
+
+# The VALUE of such a token, escapes decoded: the words of a word list, one
+# string for a quote or here-document; () for any other token, a computed
+# string included.
+sub literal_value {
+  my ($t) = @_;
+  return () if !is_literal_text($t);
+  return $t->literal if $t->isa('PPI::Token::QuoteLike::Words');
+  return Pl::Parser::word_list_glob_words($t) if $t->isa('PPI::Token::QuoteLike::Readline');
+  if ($t->isa('PPI::Token::HereDoc')) {
+    my $body = join '', $t->heredoc;
+    return heredoc_is_raw($t) ? $body : Pl::ExprToCL::_apply_case_escapes($body, 0);
+  }
+  my $text = Pl::ExprToCL::quote_text($t->content);
+  return defined $text ? $text : ();
+}
+
 1;

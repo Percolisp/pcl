@@ -7959,8 +7959,30 @@ sub convert_perl_string {
   return Pl::CLForm::to_flat($self->convert_perl_string_form(@_));
 }
 sub convert_perl_string_form {
-  my $self = shift;
-  my $str = shift;
+  my ($self, $str) = @_;
+  # One CL-literal writer for every quote form (#419): it does the
+  # backslash/quote escaping, and splits out the code points that cannot go
+  # into a UTF-8 source file or into a CL character at all.
+  my $text = quote_text($str, sub { $self->_unicode_strings_here(undef) });
+  return _cl_string_literal_form($text) if defined $text;
+  # RULE 12 / the #138 family: the token's shape is not one this function
+  # knows, and returning it AS-IS put RAW PERL TEXT into the emitted CL.
+  # That only ever failed LOUDLY by accident — task #940's `ok /q*/,
+  # "four";` emitted `q*/, "four";` verbatim inside a `(p-/ …)` and died at
+  # LOAD because a comma happened to be there; other content would have READ
+  # and run as garbage, which is worse than a drop.  Emit a form that READS
+  # and dies where the value would have been used, naming the token: the same
+  # shape p-unrepresentable-char uses for a code point CL cannot hold (#419).
+  my $shown = length($str) > 60 ? substr($str, 0, 60) . '...' : $str;
+  $shown =~ s/\n/\\n/g;
+  return ['p-unparsable-quote', _cl_string_literal_form($shown)];
+}
+
+# The text a quote's SOURCE stands for, its escapes decoded; undef when the
+# source is no quote.  UNICODE answers whether `unicode_strings' is in force
+# where it stands, asked only for a case escape.
+sub quote_text {
+  my ($str, $unicode) = @_;
 
   # Determine quote type and extract content
   my $quote_char;
@@ -7971,10 +7993,7 @@ sub convert_perl_string_form {
     $content = $1;
     $content =~ s/\\'/'/g;
     $content =~ s/\\\\/\\/g;
-    # One CL-literal writer for every quote form (#419): it does the same
-    # backslash/quote escaping, and additionally splits out the code points
-    # that cannot go into a UTF-8 source file or into a CL character at all.
-    return _cl_string_literal_form($content);
+    return $content;
   }
   elsif ($str =~ /^"(.*)"$/s) {
     # Double-quoted: process Perl escapes
@@ -7994,33 +8013,19 @@ sub convert_perl_string_form {
     # q{}, q(), q[], q<> style - like single-quoted, no interpolation (optional whitespace)
     $content = $1;
     $content =~ s/\\\\/\\/g;    # only \\ is special in q{}
-    return _cl_string_literal_form($content);
+    return $content;
   }
   elsif ($str =~ /^q\s*(.)(.*)(\1)$/s) {
     # q/.../ or q '...' style (optional whitespace between q and delimiter)
     $content = $2;
     $content =~ s/\\\\/\\/g;
-    return _cl_string_literal_form($content);
+    return $content;
   }
-  else {
-    # RULE 12 / the #138 family: the token's shape is not one this function
-    # knows, and returning it AS-IS put RAW PERL TEXT into the emitted CL.
-    # That only ever failed LOUDLY by accident — task #940's `ok /q*/,
-    # "four";` emitted `q*/, "four";` verbatim inside a `(p-/ …)` and died at
-    # LOAD because a comma happened to be there; other content would have READ
-    # and run as garbage, which is worse than a drop.  Emit a form that READS
-    # and dies where the value would have been used, naming the token: the same
-    # shape p-unrepresentable-char uses for a code point CL cannot hold (#419).
-    my $shown = length($str) > 60 ? substr($str, 0, 60) . '...' : $str;
-    $shown =~ s/\n/\\n/g;
-    return ['p-unparsable-quote', _cl_string_literal_form($shown)];
-  }
+  else { return undef }
 
   # Escapes and the case-changing escapes, in ONE scan of the source (#2441)
-  $content = _apply_case_escapes($content,
-    $content =~ /\\[ULulF]/ ? $self->_unicode_strings_here(undef) : 0);
-
-  return _cl_string_literal_form($content);
+  return _apply_case_escapes($content,
+    $content =~ /\\[ULulF]/ && $unicode ? $unicode->() : 0);
 }
 
 # Build a CL string literal, escaping surrogate and non-character codepoints

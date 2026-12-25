@@ -380,7 +380,7 @@ sub _token {
   # string eval (perlop "ee").
   $self->_note_string_eval($t, $cv)
     if Pl::PExpr::TokenUtils::subst_e_count($t) >= 2;
-  for my $piece (_interp_texts($t)) {
+  for my $piece (Pl::PExpr::TokenUtils::interp_texts($t)) {
     my ($text, $mode) = @$piece;
     if ($mode eq 'code') { $self->_code_refs($t, $text, $pkg, $cv); next }
     $self->_interp_refs($t, $text, $mode eq 'regex', $pkg, $cv);
@@ -644,7 +644,7 @@ sub _cur_refs {
     $self->_proto_default_refs($tok, $tok->content, $pkg, $cv);
   }
   else {
-    for my $piece (_interp_texts($tok)) {
+    for my $piece (Pl::PExpr::TokenUtils::interp_texts($tok)) {
       my ($text, $mode) = @$piece;
       if ($mode eq 'code') { $self->_code_refs($tok, $text, $pkg, $cv) }
       else { $self->_interp_refs($tok, $text, $mode eq 'regex', $pkg, $cv) }
@@ -672,45 +672,6 @@ sub _resolve_cur {
     return $best if $best;
   }
   return $self->_resolve_ord($ord, $asked, $pkg, 1);
-}
-
-# The interpolating texts of a token: [text, 'dq'|'regex'|'code'].  Raw
-# heredocs, single-quote delimiters (m'' s''' qr'' qx'') and tr/// do not
-# interpolate.  An s///e replacement is CODE.
-sub _interp_texts {
-  my ($t) = @_;
-  if ($t->isa('PPI::Token::HereDoc')) {
-    return () if Pl::PExpr::TokenUtils::heredoc_is_raw($t);
-    return ([join('', $t->heredoc), 'dq']);
-  }
-  if ($t->isa('PPI::Token::Quote::Double') || $t->isa('PPI::Token::Quote::Interpolate')) {
-    return ([$t->string, 'dq']);
-  }
-  if ($t->isa('PPI::Token::QuoteLike::Readline')) {
-    (my $s = $t->content) =~ s/^<|>\z//g;
-    return ([$s, 'dq']);
-  }
-  if ($t->isa('PPI::Token::QuoteLike::Backtick')) {
-    (my $s = $t->content) =~ s/^`|`\z//g;
-    return ([$s, 'dq']);
-  }
-  if ($t->isa('PPI::Token::QuoteLike::Command')
-      || $t->isa('PPI::Token::QuoteLike::Regexp') || $t->isa('PPI::Token::Regexp::Match')
-      || $t->isa('PPI::Token::Regexp::Substitute')) {
-    my $secs = $t->{sections} || [];
-    return () unless @$secs;
-    return () if ($secs->[0]{type} // '') eq "''";
-    my $regex = !$t->isa('PPI::Token::QuoteLike::Backtick') && !$t->isa('PPI::Token::QuoteLike::Command');
-    my $content = $t->content;
-    my @out = ([substr($content, $secs->[0]{position}, $secs->[0]{size}), $regex ? 'regex' : 'dq']);
-    if ($t->isa('PPI::Token::Regexp::Substitute') && $secs->[1]) {
-      my %mod = %{ $t->get_modifiers || {} };
-      my $rep = substr($content, $secs->[1]{position}, $secs->[1]{size});
-      push @out, [$rep, $mod{e} ? 'code' : 'dq'] unless ($secs->[1]{type} // '') eq "''" && !$mod{e};
-    }
-    return @out;
-  }
-  return ();
 }
 
 # What one interpolating TEXT of token $t names: a list of [CANON or undef,
@@ -778,7 +739,7 @@ sub _code_refs_doc {
       $self->_ref($host, "\@$1", 'interp-code', $pkg, $cv);
     }
     else {
-      for my $piece (_interp_texts($ft)) {
+      for my $piece (Pl::PExpr::TokenUtils::interp_texts($ft)) {
         my ($text, $mode) = @$piece;
         if ($mode eq 'code') { $self->_code_refs($host, $text, $pkg, $cv) }
         else { $self->_interp_refs($host, $text, $mode eq 'regex', $pkg, $cv) }

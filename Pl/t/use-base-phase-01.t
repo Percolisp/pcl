@@ -38,7 +38,7 @@ my $pcl_bin      = "$project_root/pcl";
 plan skip_all => "pcl not found"  unless -x $pcl_bin;
 plan skip_all => "sbcl not found" unless `which sbcl 2>/dev/null`;
 
-plan tests => 17;
+plan tests => 18;
 
 my $dir = tempdir(CLEANUP => 1);
 my $n = 0;
@@ -231,4 +231,35 @@ PL
     is($pcl, $perl, '#6480 the cold load of row 2\'s program (Pod::Simple::XHTML) fits a 640 MB heap (perl: '
                     . ($perl =~ s/\n/\\n/gr) . ')')
       or diag(do { open my $h, '<', $err; my @l = grep { /Heap exhausted|PCL:|error/i } <$h>; join '', @l[0 .. ($#l < 2 ? $#l : 2)] });
+}
+
+# #7810 #7818: a literal string is the same string in every spelling, for each
+# reader of a compile-time name (TokenUtils::literal_value).  q{} and qq{} gave
+# a class no parent, and "F\x6fo" was read as written.
+{
+    my %spell = (s => "'%s'", d => '"%s"', q => 'q{%s}', qq => 'qq{%s}', qw => 'qw(%s)', x => '"%s"');
+    my %use = (
+        parent => 'package K%1$s; use parent -norequire, %2$s; print "@K%1$s::ISA ", K%1$s->hi;',
+        base   => 'package K%1$s; use base %2$s; print "@K%1$s::ISA ", K%1$s->hi;',
+        isa    => 'package K%1$s; our @ISA = %2$s; print "@K%1$s::ISA ", K%1$s->hi;',
+        isap   => 'package K%1$s; our @ISA = (%2$s); print "@K%1$s::ISA ", K%1$s->hi;',
+        vars   => 'package K%1$s; use strict; use vars %2$s; $Foo = 3; print $K%1$s::Foo;',
+        const  => 'package K%1$s; use constant %2$s => 7; print Foo + 1;',
+        glob   => 'package K%1$s; BEGIN { *{%2$s} = sub ($$) { join "-", @_ } } my @a = (1, 2, 3); print Foo(@a, 5);',
+        import => 'package K%1$s; use List::Util %2$s; print sum(1, 2);',
+    );
+    my $code = "package Foo; sub hi { 'hi' } package main;\n";
+    for my $u (sort keys %use) {
+        for my $s (sort keys %spell) {
+            # `use constant qw(Foo) => 7' and `*{qw(Foo)}' name something else,
+            # and `*{q{...' is an element of %q
+            next if $u =~ /^(?:const|glob)\z/ && $s =~ /^q/;
+            my $name = $u eq 'import' ? 'sum' : $u eq 'vars' ? '$Foo' : 'Foo';
+            $name =~ s/^\$/\\\$/ if $s =~ /^(?:d|qq|x)\z/;
+            $name =~ s/o\z/\\x6f/, $name =~ s/m\z/\\x6d/ if $s eq 'x';
+            $code .= '{ ' . sprintf($use{$u}, "$u$s", sprintf($spell{$s}, $name)) . " print \" $u $s\\n\" }\n";
+        }
+    }
+    $code .= 'BEGIN { eval "sub tw (\$\$) { join q(-), \@_ }" } my @a = (1, 2, 3); print tw(@a, 5), "\n";' . "\n";
+    both_agree($code, '#7818 a literal name in six spellings x its readers');
 }

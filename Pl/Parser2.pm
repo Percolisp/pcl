@@ -1159,16 +1159,8 @@ sub _eval_safe_leading_stmts {
           next;                                  # `my $x = $x` the RHS is the
         }                                        # caller's — unknowable here
         next if $t->isa('PPI::Token::Number');
-        next if $t->isa('PPI::Token::Quote::Single')
-             || $t->isa('PPI::Token::Quote::Literal');
-        if ($t->isa('PPI::Token::Quote::Double')
-            || $t->isa('PPI::Token::Quote::Interpolate')) {
-          # Interpolation resolves free names too — allow only when no LIVE
-          # sigil survives escape stripping ("\$x" is literal text).
-          (my $body = $t->content) =~ s/\\.//g;
-          return 0 if $body =~ /[\$\@]/;
-          next;
-        }
+        # Interpolation resolves free names too: a text that names none.
+        next if $t->isa('PPI::Token::Quote') && Pl::PExpr::TokenUtils::is_literal_text($t);
         next if $t->isa('PPI::Token::Operator');
         next if $t->isa('PPI::Token::Cast');
         next if $t->isa('PPI::Token::Structure');
@@ -1192,8 +1184,7 @@ sub _eval_literal_only_stmts {
     for my $t ($stmt->tokens) {
       next unless $t->significant;
       next if $t->isa('PPI::Token::Number');
-      next if $t->isa('PPI::Token::Quote::Single')
-           || $t->isa('PPI::Token::Quote::Literal');
+      next if $t->isa('PPI::Token::Quote') && Pl::PExpr::TokenUtils::is_literal_text($t);
       next if $t->isa('PPI::Token::Operator');
       next if $t->isa('PPI::Token::Structure');
       return 0;
@@ -1594,10 +1585,8 @@ sub _premerge_one_include {
     }
     my ($q) = grep { $_->isa('PPI::Token::Quote') } $inc->schildren;
     return unless $q;
-    my $interpolating = $q->isa('PPI::Token::Quote::Double')
-                     || $q->isa('PPI::Token::Quote::Interpolate');
-    my $path = $q->string;
-    return if $interpolating && $path =~ /[\$\@]/;   # runtime-computed → v1 rule: skip
+    my ($path) = Pl::PExpr::TokenUtils::literal_value($q);
+    return if !defined $path;                        # runtime-computed → v1 rule: skip
     my $fenv = $fp->_extract_file_prototypes($path) or return;
     $fp->_merge_module_prototypes($fenv, undef);
   }
@@ -1664,11 +1653,8 @@ sub _directive_use_text {
   }
   my $mod = shift @args;
   return undef if !$mod->isa('PPI::Token::Quote');
-  return undef if !($mod->isa('PPI::Token::Quote::Single')
-                    || $mod->isa('PPI::Token::Quote::Literal'))
-                  && $mod->string =~ /[\$\@\\]/;
-  my $name = $mod->string;
-  return undef if $name !~ /\A[A-Za-z_]\w*(?:::\w+)*\z/;
+  my ($name) = Pl::PExpr::TokenUtils::literal_value($mod);
+  return undef if !defined $name || $name !~ /\A[A-Za-z_]\w*(?:::\w+)*\z/;
   return "use $name;" if !@args;
   my $comma = shift @args;
   return undef if !($comma->isa('PPI::Token::Operator')
@@ -5022,7 +5008,7 @@ sub _interp_fixer {
 # `$$x[0]` => $x, #6151).  $t, the token the text is the content of, says which
 # part is a PATTERN: there a bracket behind a name may be a character class or
 # a quantifier (perl's intuit_more) and the reference is the variable itself
-# (`$D[\\/]` => $D, #7641) -- the binder's reading (_interp_texts) and the
+# (`$D[\\/]` => $D, #7641) -- the binder's reading (interp_texts) and the
 # pattern lowering's (_pattern_events).  The CODE of an interpolation
 # (`@{[ $$x[0] ]}`, a subscript's guts) and of an s///e replacement is read
 # span by span (Pl::InterpScan::code_spans), a pattern inside it as a pattern.
@@ -8534,8 +8520,7 @@ sub _const_elem_key {
   my $e = $e[0];
   my $key = $e->isa('PPI::Token::Word') ? $e->content
           : ($e->isa('PPI::Token::Number') && $e->content =~ /^\d+$/) ? 0 + $e->content
-          : ($e->isa('PPI::Token::Quote::Single') || $e->isa('PPI::Token::Quote::Literal')) ? $e->string
-          : ($e->isa('PPI::Token::Quote::Double') && $e->content !~ /[\$\@\\]/) ? $e->string
+          : $e->isa('PPI::Token::Quote') ? (Pl::PExpr::TokenUtils::literal_value($e))[0]
           : undef;
   return defined $key ? [$sym->symbol, $sub->start->content . $key] : undef;
 }
@@ -8561,12 +8546,8 @@ sub _token_inert_before_local {
   return 1 if $t->isa('PPI::Token::Whitespace') || $t->isa('PPI::Token::Comment');
   return 1 if $t->isa('PPI::Token::Structure') || $t->isa('PPI::Token::Cast')
            || $t->isa('PPI::Token::Label');
-  return 1 if $t->isa('PPI::Token::Number') || $t->isa('PPI::Token::Quote::Single')
-           || $t->isa('PPI::Token::Quote::Literal') || $t->isa('PPI::Token::QuoteLike::Words');
-  return 1 if ($t->isa('PPI::Token::Quote::Double') || $t->isa('PPI::Token::Quote::Interpolate'))
-           && $t->content !~ /[\$\@]/;
-  # a here-doc is a quote whose text is its BODY (#3512): the same rule
-  return 1 if $t->isa('PPI::Token::HereDoc') && join('', $t->heredoc) !~ /[\$\@]/;
+  # (a here-doc is a quote whose text is its BODY, #3512)
+  return 1 if $t->isa('PPI::Token::Number') || Pl::PExpr::TokenUtils::is_literal_text($t);
   return !$names->{ $t->symbol } if $t->isa('PPI::Token::Symbol');
   return 1 if $t->isa('PPI::Token::Operator') && $t->content =~ /^(?:=|->|\\|,|=>)$/;
   # a logical NOT applies to the value after the term is evaluated
@@ -8630,10 +8611,7 @@ sub _static_key {
   return undef unless @g == 1 && @{ $g[0] } == 1;
   my $t = $g[0][0];
   return $t->content if $t->isa('PPI::Token::Word') || $t->isa('PPI::Token::Number');
-  return $t->string if $t->isa('PPI::Token::Quote::Single') || $t->isa('PPI::Token::Quote::Literal');
-  return $t->string if ($t->isa('PPI::Token::Quote::Double') || $t->isa('PPI::Token::Quote::Interpolate'))
-                    && $t->content !~ /[\$\@\\]/;
-  return undef;
+  return $t->isa('PPI::Token::Quote') ? (Pl::PExpr::TokenUtils::literal_value($t))[0] : undef;
 }
 
 # THE ONE QUESTION of #3363 (rule 11): what does a WORD that precedes the
@@ -8734,8 +8712,7 @@ sub _literal_list_decl_pairs {
   }
   for my $v (@vals) {
     next if $v->isa('PPI::Token::Number');
-    next if $v->isa('PPI::Token::Quote::Single');
-    next if $v->isa('PPI::Token::Quote::Double') && $v->content !~ /[\$\@\\]/;
+    next if $v->isa('PPI::Token::Quote') && Pl::PExpr::TokenUtils::is_literal_text($v);
     next if $v->isa('PPI::Token::Word') && $v->content eq 'undef';
     return undef;
   }
@@ -14856,7 +14833,7 @@ sub _topic_raw_tokens_ok {
     if ($t->isa('PPI::Token::Quote') || $t->isa('PPI::Token::HereDoc')
         || $t->isa('PPI::Token::QuoteLike')) {
       require Pl::Binder;
-      for my $it (Pl::Binder::_interp_texts($t)) {
+      for my $it (Pl::PExpr::TokenUtils::interp_texts($t)) {
         return 0 if !_topic_raw_interp_ok($it->[0]);
       }
       next;
@@ -15606,12 +15583,7 @@ sub _re_seed_state {
 sub _re_pragma_apply {
   my ($st, $inc) = @_;
   my $on = ($inc->type // 'use') eq 'use';
-  my @args;
-  for my $t (@{ $inc->find(sub {
-               $_[1]->isa('PPI::Token::Quote') || $_[1]->isa('PPI::Token::QuoteLike::Words')
-             }) || [] }) {
-    push @args, $t->isa('PPI::Token::QuoteLike::Words') ? $t->literal : $t->string;
-  }
+  my @args = Pl::Parser::_include_string_args($inc);
   if (!@args) {
     # `no re;` turns every subpragma off; `use re;` does nothing.
     %$st = (eval => 0, bits => {}, charset => '') if !$on;

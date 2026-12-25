@@ -784,7 +784,7 @@ sub include_calls_import {
   return 1;
 }
 
-# The string arguments of an include, in order:
+# The string arguments of an include, in order (a computed string is none):
 # parenthesised spellings alike.  (PPI has a private _decompose_arguments; this
 # reads the public ->arguments instead, so a PPI internal cannot move under us.)
 sub _include_string_args {
@@ -794,15 +794,9 @@ sub _include_string_args {
     my @toks = $arg->isa('PPI::Token') ? ($arg)
              : $arg->isa('PPI::Node')
                ? @{ $arg->find(sub {
-                     $_[1]->isa('PPI::Token::Quote')
-                  || $_[1]->isa('PPI::Token::QuoteLike::Words')
-                  || $_[1]->isa('PPI::Token::QuoteLike::Readline') }) || [] }
+                    $_[1]->isa('PPI::Token::Quote') || $_[1]->isa('PPI::Token::QuoteLike') }) || [] }
              : ();
-    for my $t (@toks) {
-      push @out, $t->isa('PPI::Token::QuoteLike::Words') ? $t->literal
-               : $t->isa('PPI::Token::Quote')            ? $t->string
-               : word_list_glob_words($t);
-    }
+    push @out, map { Pl::PExpr::TokenUtils::literal_value($_) } @toks;
   }
   return @out;
 }
@@ -1750,11 +1744,8 @@ sub glob_literal_name {
   return undef if @st != 1 || !$st[0]->isa('PPI::Statement');
   my @t = $st[0]->schildren;
   return undef if @t != 1 || !$t[0]->isa('PPI::Token::Quote');
-  my $q = $t[0];
-  my $s = $q->string;
-  return undef if !$q->isa('PPI::Token::Quote::Single')
-                  && !($q->isa('PPI::Token::Quote::Double') && $s !~ /[\$\@\\]/);
-  return $s =~ /\A[A-Za-z_][\w]*(?:::\w+)*\z/ ? $s : undef;
+  my ($s) = Pl::PExpr::TokenUtils::literal_value($t[0]);
+  return defined $s && $s =~ /\A[A-Za-z_][\w]*(?:::\w+)*\z/ ? $s : undef;
 }
 
 # Every glob-alias statement under $node that RUNS WHEN $NODE'S CODE RUNS:
@@ -3772,25 +3763,19 @@ sub _process_isa_declaration {
 
 # Classify @ISA RHS elements into literal parent names (compile-time, for the
 # CLOS defclass) and interpolated parent expressions (runtime CL strings, for a
-# runtime push).  Returns (\@literal_names, \@expr_cl).  An interpolating quote
-# (double-quoted / qq) that actually contains a sigil is treated as runtime;
-# everything else (qw, single-quoted, sigil-free double-quoted) is literal.
+# runtime push).  Returns (\@literal_names, \@expr_cl).  Which is which:
+# TokenUtils::is_literal_text.
 sub _classify_isa_parents {
   my ($self, $parts) = @_;
   my (@literal, @expr);
 
   for my $part (@$parts) {
     my $ref = ref($part);
-    if ($ref eq 'PPI::Token::Quote::Double'
-        || $ref eq 'PPI::Token::Quote::Interpolate') {
-      if ($part->string =~ /[\$\@]/) {
-        # Interpolated, runtime-only class name → (p-string-concat ...).
-        my $cl = $self->_parse_expression([$part]);
-        $cl =~ s/^[ \t]+//;
-        push @expr, $cl if defined $cl && length $cl;
-        next;
-      }
-      push @literal, $part->string;       # double-quoted but no sigil
+    if ($part->isa('PPI::Token::Quote') && !Pl::PExpr::TokenUtils::is_literal_text($part)) {
+      # Interpolated, runtime-only class name → (p-string-concat ...).
+      my $cl = $self->_parse_expression([$part]);
+      $cl =~ s/^[ \t]+//;
+      push @expr, $cl if defined $cl && length $cl;
     }
     elsif ($ref eq 'PPI::Structure::List') {
       for my $child ($part->schildren) {
@@ -3807,7 +3792,7 @@ sub _classify_isa_parents {
       }
     }
     else {
-      # qw(...), single-quoted, etc. — all literal: reuse the existing extractor.
+      # a qw, a quote that names no variable: the existing extractor.
       push @literal, $self->_extract_parent_classes([$part]);
     }
   }
@@ -3973,21 +3958,10 @@ sub _extract_parent_classes {
   for my $part (@$parts) {
     my $ref = ref($part);
 
-    if ($ref eq 'PPI::Token::QuoteLike::Words') {
-      # qw(Parent1 Parent2) — strip the qw and ANY delimiter, not just brackets.
-      # `our @ISA = qw/ Foo /` (slash, or !|#, etc.) must work too; the old
-      # bracket-only strip left "qw/" and "/" as bogus parent names → a broken
-      # (defclass ... (qw/::plc-qw/ ... /::plc-/)) that fails to READ.
-      # Mirrors the general strip in _process_use_base.
-      my $content = $part->content;
-      $content =~ s/^qw\s*[^\w\s]//;
-      $content =~ s/[^\w\s]$//;
-      push @parents, split(/\s+/, $content);
-    }
-    elsif ($ref eq 'PPI::Token::Quote::Single'
-	   || $ref eq 'PPI::Token::Quote::Double') {
-      # 'Parent' or "Parent"
-      push @parents, $part->string;
+    if ($part->isa('PPI::Token::Quote') || $part->isa('PPI::Token::QuoteLike')) {
+      my @v = Pl::PExpr::TokenUtils::literal_value($part);
+      push @parents, @v;
+      _announce_computed_parent($part) if !@v && !$part->isa('PPI::Token::QuoteLike::Words');
     }
     elsif ($ref eq 'PPI::Structure::List') {
       # (list) - recurse into children
@@ -3996,13 +3970,21 @@ sub _extract_parent_classes {
           push @parents, $self->_extract_parent_classes([$child->schildren]);
         }
         elsif ($child->isa('PPI::Token::Quote')) {
-          push @parents, $child->string;
+          push @parents, $self->_extract_parent_classes([$child]);
         }
       }
     }
   }
 
   return grep { defined $_ && $_ ne '' } @parents;
+}
+
+# A class name computed at run time in a `use parent' / `use base' list: the
+# compile-time reader has no name to give (rule 12: it says so).
+sub _announce_computed_parent {
+  my ($t) = @_;
+  my $loc = $t->location || ['?'];
+  print STDERR "PCL: the parent class " . $t->content . " is computed at run time and not read at line $loc->[0]\n";
 }
 
 # ── THE STATEMENT-MODIFIER FAMILY (task #464) ────────────────────────────────
@@ -8440,12 +8422,8 @@ sub _use_open_layers {
     next if $tok->isa('PPI::Token::Structure');
     next if $tok->isa('PPI::Token::Operator')
             && ($tok->content eq ',' || $tok->content eq '=>');
-    if ($tok->isa('PPI::Token::QuoteLike::Words')) {
-      push @words, $tok->literal;
-      next;
-    }
-    if ($tok->isa('PPI::Token::Quote')) {
-      push @words, $tok->can('string') ? $tok->string : $tok->content;
+    if (my @v = Pl::PExpr::TokenUtils::literal_value($tok)) {
+      push @words, @v;
       next;
     }
     $nonliteral = 1;
@@ -8582,11 +8560,7 @@ sub _strict_regions_of {
     next if $type ne 'use' && $type ne 'no';      # `require strict` enables nothing
     my ($val, $explicit);
     if (($stmt->module // '') eq 'strict') {
-      my @args = map { $_->can('literal') ? $_->literal : $_->string }
-                 grep { $_->isa('PPI::Token::Quote')
-                        || $_->isa('PPI::Token::QuoteLike::Words') }
-                 $stmt->children;
-      @args = map { split ' ', (ref $_ ? join(' ', @$_) : $_) } @args;
+      my @args = map { split ' ' } _include_string_args($stmt);
       next if @args && !grep { $_ eq $category } @args;
       ($val, $explicit) = ($type eq 'no' ? 0 : 1, 1);
     }
@@ -9030,11 +9004,8 @@ sub _process_include_statement {
       # falls through to the expression path below, where a non-interpolating
       # Quote lowers to the same string literal and the wrapper gates it.
       if (!$rmod && @tokens == 1 && $tokens[0]->isa('PPI::Token::Quote')) {
-        my $q = $tokens[0];
-        my $interpolating = $q->isa('PPI::Token::Quote::Double')
-                         || $q->isa('PPI::Token::Quote::Interpolate');
-        my $path = $q->string;
-        if (!$interpolating || $path !~ /[\$\@]/) {
+        my ($path) = Pl::PExpr::TokenUtils::literal_value($tokens[0]);
+        if (defined $path) {
           # Learn prototypes declared in the required file (e.g. test.pl's
           # `sub is ($$@)`) so child_context can impose SCALAR context on the
           # leading args — same mechanism as `use Module` -> shim prototypes.
@@ -9582,19 +9553,7 @@ sub _process_use_lib {
   return if $type eq 'no';
 
   # Also add to transpiler's inc_paths for module finding
-  for my $child ($stmt->schildren) {
-    if ($child->isa('PPI::Token::Quote')) {
-      unshift @{$self->inc_paths}, $child->string;
-    }
-    elsif ($child->isa('PPI::Token::QuoteLike::Words')) {
-      my $content = $child->content;
-      $content =~ s/^qw\s*[\(\[\{<]//;
-      $content =~ s/[\)\]\}>]$//;
-      for my $path (split /\s+/, $content) {
-        unshift @{$self->inc_paths}, $path if $path;
-      }
-    }
-  }
+  unshift @{$self->inc_paths}, $_ for map { @$_ } use_lib_literal_dirs($stmt);
 }
 
 
@@ -10286,6 +10245,7 @@ sub _dump_proto_oracle {
 # redirect is followed automatically.
 sub _extract_file_prototypes {
   my ($self, $path) = @_;
+  return undef if index($path, "\0") >= 0;   # names no file (-f would warn); the require itself dies
   state $cache = {};
   state $walk  = {};   # what each walk resolved — see _extract_module_prototypes
 
@@ -10913,24 +10873,17 @@ sub _use_lib_lists_above {
 }
 
 # The directories a `use lib` statement names LITERALLY, one list per token:
-# a quoted string (an interpolating one only without `$` / `@`), a qw()
-# list.  An interpolated path is computed at run time (the #235 family) and
-# stays out.  THE ONE READING: Parser2's pre-merge seeds the transpile-time
+# a quoted string that names no variable, a qw() list.  An interpolated path is
+# computed at run time (the #235 family) and stays out.  THE ONE READING:
+# Parser2's pre-merge and _process_use_lib seed the transpile-time
 # search list with it (token by token, as it always did), the asked child's
 # `use lib` lines are built from it.
 sub use_lib_literal_dirs {
   my ($inc) = @_;
   my @lists;
   for my $child ($inc->schildren) {
-    if ($child->isa('PPI::Token::Quote')) {
-      my $path = $child->string;
-      push @lists, [$path]
-        if $path !~ /[\$\@]/ || $child->isa('PPI::Token::Quote::Single');
-    } elsif ($child->isa('PPI::Token::QuoteLike::Words')) {
-      (my $c = $child->content) =~ s/^qw\s*[\(\[\{<]//;
-      $c =~ s/[\)\]\}>]$//;
-      push @lists, [grep { length } split /\s+/, $c];
-    }
+    my @dirs = Pl::PExpr::TokenUtils::literal_value($child);
+    push @lists, \@dirs if @dirs || $child->isa('PPI::Token::QuoteLike::Words');
   }
   return @lists;
 }
@@ -11005,22 +10958,14 @@ sub _parse_use_import_list {
   my @imports;
 
   for my $child ($stmt->schildren) {
-    if ($child->isa('PPI::Token::QuoteLike::Words')) {
-      # qw(foo bar baz) — use PPI's literal() so ALL delimiters work
-      # (qw/.../, qw!...!, qw,..., not just brackets). The old manual strip
-      # only handled ([{< and silently passed e.g. qw/%Config/ through as the
-      # literal token "qw/%Config/", breaking `use Config qw/%Config/`.
-      push @imports, $child->literal;
-    }
-    elsif ($child->isa('PPI::Token::QuoteLike::Readline')) {
-      # <max sum> -- the qw list written as a glob (word_list_glob_words)
-      push @imports, word_list_glob_words($child);
+    if ($child->isa('PPI::Token::QuoteLike')) {        # qw(foo bar), <max sum>
+      push @imports, Pl::PExpr::TokenUtils::literal_value($child);
     }
     elsif ($opt{bare_quote} && $child->isa('PPI::Token::Quote')) {
       # `use subs "readpipe";` — the UNPARENTHESISED single-name form; PPI
       # hands the quote over as a direct child of the Include statement, so
-      # the two arms above never see it.  Opt-in only: see the note above.
-      push @imports, $child->string;
+      # the arm above never sees it.  Opt-in only: see the note above.
+      push @imports, Pl::PExpr::TokenUtils::literal_value($child);
     }
     elsif ($child->isa('PPI::Structure::List')) {
       # ('foo', 'bar') import list
@@ -11028,12 +10973,12 @@ sub _parse_use_import_list {
         if ($item->isa('PPI::Statement::Expression')) {
           for my $expr_child ($item->schildren) {
             if ($expr_child->isa('PPI::Token::Quote')) {
-              push @imports, $expr_child->string;
+              push @imports, Pl::PExpr::TokenUtils::literal_value($expr_child);
             }
           }
         }
         elsif ($item->isa('PPI::Token::Quote')) {
-          push @imports, $item->string;
+          push @imports, Pl::PExpr::TokenUtils::literal_value($item);
         }
       }
     }
@@ -11052,30 +10997,7 @@ sub _process_use_vars {
   # Handles: use vars '@foo'       (single string)
   #          use vars qw(@a $b %c) (qw() list)
   #          use vars ('@a', '$b') (list)
-  my @vars;
-  for my $child ($stmt->children) {
-    my $ref = ref($child);
-    if ($ref eq 'PPI::Token::QuoteLike::Words') {
-      # qw(@a $b)
-      my $content = $child->content;
-      $content =~ s/^qw[^\w\s]//;  # strip leading qw(
-      $content =~ s/[^\w\s]$//;    # strip trailing )
-      push @vars, split /\s+/, $content;
-    }
-    elsif ($ref eq 'PPI::Structure::List') {
-      # ('@a', '$b')
-      for my $item ($child->children) {
-        next if ref($item) =~ /Whitespace|Separator/;
-        if (ref($item) eq 'PPI::Token::Quote::Single' || ref($item) eq 'PPI::Token::Quote::Double') {
-          push @vars, $item->string;
-        }
-      }
-    }
-    elsif ($ref eq 'PPI::Token::Quote::Single' || $ref eq 'PPI::Token::Quote::Double') {
-      # use vars '@foo'  (single arg as string)
-      push @vars, $child->string;
-    }
-  }
+  my @vars = _include_string_args($stmt);
 
   # Filter to actual sigiled variables
   @vars = grep { /^[\$\@\%]/ } @vars;
@@ -11143,12 +11065,9 @@ sub _use_constant_name {
   my $s;
   if ($tok->isa('PPI::Token::Word')) { $s = $tok->content }
   else {
-    return undef unless $tok->isa('PPI::Token::Quote::Single')
-                     || $tok->isa('PPI::Token::Quote::Literal')
-                     || $tok->isa('PPI::Token::Quote::Double')
-                     || $tok->isa('PPI::Token::Quote::Interpolate');
-    $s = $tok->string;
-    return undef unless $s =~ /\A(?:[^\W\d]\w*(?:::|'))*[^\W\d]\w*\z/;
+    return undef if !$tok->isa('PPI::Token::Quote');
+    ($s) = Pl::PExpr::TokenUtils::literal_value($tok);
+    return undef unless defined $s && $s =~ /\A(?:[^\W\d]\w*(?:::|'))*[^\W\d]\w*\z/;
   }
   $s =~ s/'/::/g;
   return $s;
@@ -11307,10 +11226,8 @@ sub constant_fold_cl {
           @$parts;
   my $literal =
        (@p == 1 && ($p[0]->isa('PPI::Token::Number')
-                    || $p[0]->isa('PPI::Token::Quote::Single')
-                    || $p[0]->isa('PPI::Token::Quote::Literal')
-                    || ($p[0]->isa('PPI::Token::Quote::Double')
-                        && !$p[0]->interpolations)))
+                    || $p[0]->isa('PPI::Token::Quote')
+                       && Pl::PExpr::TokenUtils::is_literal_text($p[0])))
     || (@p == 2 && $p[0]->isa('PPI::Token::Operator') && $p[0]->content eq '-'
         && $p[1]->isa('PPI::Token::Number'));
   return undef if !$literal;
@@ -11485,20 +11402,13 @@ sub _eval_literal_at {
   return $q;
 }
 
-# The TEXT of an eval literal and whether it INTERPOLATES (a `""` / `qq` /
-# `<<"T"` / `<<T` text holding `$` `@` or `\`): as written, escapes and all.
+# The TEXT of an eval literal and whether it INTERPOLATES: the constant value,
+# or a computed one as written, escapes and all.
 sub eval_literal_text {
   my ($q) = @_;
-  my ($text, $literal);
-  if ($q->isa('PPI::Token::HereDoc')) {
-    $text    = join '', $q->heredoc;
-    $literal = ($q->{_mode} // '') eq 'literal';
-  }
-  else {
-    $text    = $q->string;
-    $literal = $q->isa('PPI::Token::Quote::Single') || $q->isa('PPI::Token::Quote::Literal');
-  }
-  return ($text, !$literal && $text =~ /[\$\@\\]/ ? 1 : 0);
+  my ($text) = Pl::PExpr::TokenUtils::literal_value($q);
+  return ($text, 0) if defined $text;
+  return ($q->isa('PPI::Token::HereDoc') ? join('', $q->heredoc) : $q->string, 1);
 }
 
 # NAME when the modifier `unless defined &NAME` / `if !defined &NAME` (or
@@ -11820,12 +11730,8 @@ sub _constant_value_is_literal {
 sub _constant_literal_token {
   my ($t) = @_;
   return 1 if $t->isa('PPI::Token::Number');
-  return 1 if $t->isa('PPI::Token::Quote::Single')
-              || $t->isa('PPI::Token::Quote::Literal')
-              || $t->isa('PPI::Token::QuoteLike::Words');
-  # Only Quote::Double answers `interpolations`; a qq{} (Quote::Interpolate)
-  # is not taken for a literal (u/lex_utf8.t died on the missing method).
-  return 1 if $t->isa('PPI::Token::Quote::Double') && !$t->interpolations;
+  return 1 if ($t->isa('PPI::Token::Quote') || $t->isa('PPI::Token::QuoteLike::Words'))
+           && Pl::PExpr::TokenUtils::is_literal_text($t);
   return 1 if $t->isa('PPI::Token::Word') && $t->content eq 'undef';
   return 0;
 }

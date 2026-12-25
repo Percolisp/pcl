@@ -15,7 +15,7 @@ use warnings;
 
 use lib ".";
 
-use Test::More tests => 35;
+use Test::More tests => 36;
 BEGIN { use_ok('Pl::Parser2') };
 BEGIN { use_ok('Pl::Environment') };
 
@@ -109,8 +109,12 @@ diag "-------- Hash-style constant declaration:";
 
 # s508a review of its own gate-SET scan: a qq{} value (PPI::Token::Quote::Interpolate,
 # which has no `interpolations` method) must classify, not die (t/uni/lex_utf8.t).
-output_contains('use constant QQ => qq|ab|;', '(p-use-constant pl-QQ "ab")',
-                'a qq|| value classifies (no interpolations method)');
+# s555y (#7818): it is a literal like "ab" and gets the same plain body (it was
+# evaluated into a cell); only a value that interpolates is.
+output_contains('use constant QQ => qq|ab|;', '(p-sub pl-QQ (&rest %_args) (:prototype "") (progn %_args "ab"))',
+                'a qq|| value classifies (no interpolations method): the plain body of a literal');
+output_contains('our $x; use constant QI => qq|a$x|;', '(p-use-constant pl-QI',
+                '... and one that interpolates is evaluated once into a cell');
 
 
 # ========================================

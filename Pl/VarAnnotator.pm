@@ -3005,8 +3005,7 @@ sub _tw_shape_ok {
     return $NUM_OP{$node->content} ? 'num' : 'str';
   }
   return 'num' if ref($node) && $node->isa('PPI::Token::Number');
-  return 'str' if $r eq 'PPI::Token::Quote::Single'
-               || $r eq 'PPI::Token::Quote::Double';
+  return 'str' if _is_quote($node);
   return 0;                 # bare $y / f() / anything else: may alias a box
 }
 
@@ -3064,13 +3063,18 @@ sub _tw_operand_ok {
     return 1;
   }
   return 1 if ref($node) && $node->isa('PPI::Token::Number');
-  return 1 if $r eq 'PPI::Token::Quote::Single'
-           || $r eq 'PPI::Token::Quote::Double';
+  return 1 if _is_quote($node);
   # ref() equality (not isa): PPI::Token::Magic ($_, $1, …) stays REJECTED,
   # mirroring _scan — relaxing it is a separate, measured decision.
   return 1 if $r eq 'PPI::Token::Symbol' && !@$kids
            && $node->content =~ /^\$\w+$/;
   return 0;
+}
+
+# A quote in any spelling, interpolating or not, is a NEW string: no box.
+sub _is_quote {
+  my ($n) = @_;
+  return Scalar::Util::blessed($n) && $n->isa('PPI::Token::Quote') ? 1 : 0;
 }
 
 1;
