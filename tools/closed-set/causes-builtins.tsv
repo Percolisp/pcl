@@ -10,7 +10,7 @@
 # The third column is the CLASS of the cause for docs/parser-review-s525.md Option 1b: EXTENT (the operand
 # extent of perl's keyword class would make the cell SAME), WORD (is the word a call or a string here),
 # HANDLE (the filehandle slot), CONTEXT, RUNTIME (a builtin's answer), OVERRIDE, OUT, NOTFINDING.
-NS:ns-caller-fidelity	name=^caller$	OUT	16
+NS:ns-caller-fidelity	name=^caller$;shape=^s	OUT	16
 DECIDED:ref-address	name=^(bless|tie|tied)$;shape=^s09a$	NOTFINDING	3
 DECIDED:ref-address	name=^tied$;shape=^(s06b|s08a)$	NOTFINDING	2
 #5750	name=^(wantarray|reverse)$;shape=^(s01|s01d|s02|s05|s06a|s06c|s07|s08b|s09b|s10a|s10c|s10d|s10e|s11|s12a)$	CONTEXT	17
@@ -29,8 +29,8 @@ DECIDED:ref-address	name=^tied$;shape=^(s06b|s08a)$	NOTFINDING	2
 #5758	name=^(close|tell)$;shape=^(s01|s02|s08b|s09b)$	RUNTIME	8
 #7110	name=^prototype$;shape=^(s01|s02)$	RUNTIME	2
 #5706	name=^sort$;shape=^(s03s|s07)$	CONTEXT	2
-#5759	name=^fileno$	RUNTIME	18
-#2802	name=^(getpwnam|getpwuid)$	RUNTIME	21
-#5760	name=^utime$	RUNTIME	6
+#5759	name=^fileno$;shape=^s	RUNTIME	18
+#2802	name=^(getpwnam|getpwuid)$;shape=^s	RUNTIME	21
+#5760	name=^utime$;shape=^s	RUNTIME	6
 #2941	name=^(seek|sysseek)$;shape=^s06c$	RUNTIME	2
 #2463	name=^tie$;shape=^(s06a|s06b)$	RUNTIME	2

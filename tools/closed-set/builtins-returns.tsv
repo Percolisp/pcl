@@ -1,0 +1,214 @@
+# builtins-returns.tsv -- what each named operator ANSWERS when it fails or is given nothing (batch s555e, task #5804).
+# Read from the source of perl 5.40.3, one pp_ function at a time.  builtins.pl reads this file: the last three columns
+# are the programs it runs (`;;' between two probes, `##' between a probe's set-up and its expression).
+# KINDS: IV0 / IV1 / IV-1 an integer (SETi, PUSHi, PL_sv_zero); IVn a count; YES / NO = PL_sv_yes / PL_sv_no (NO is "" that
+# is also the number 0); UNDEF; "" a plain empty string; DIE; NONE = it has no failure value; UNREAD = not read in the source.
+# fail-list: how many items the failure gives in LIST context (0 = the empty list).  empty: the scalar answer to the first
+# empty-probe.  sets: the variables the FIRST fail-probe leaves non-zero / non-empty.  `-' = does not apply, or not run (note).
+# In the probes: $c a closed file handle, $cd a closed directory handle, $fh / $ofh / $dh open ones, $u undef, @e and %e
+# empty, @f = ("in.txt", "o1.txt"), @a = (10 .. 15).
+# name	pp	source	success	fail	fail-list	empty	sets	fail-probes	empty-probes	array-probes	note
+-B	pp_fttext	pp_sys.c:3756	YES	UNDEF	1	UNDEF	$!	-B "no/such" ;; -B "in.txt"	-B $u	-	second probe: the test is false, FT_RETURNNO (3759, 3860)
+-M	pp_ftis	pp_sys.c:3529	NV	UNDEF	1	UNDEF	$!	-M "no/such"	-M $u	-M @f	the shape of -A -C
+-T	pp_fttext	pp_sys.c:3756	YES	UNDEF	1	UNDEF	$!	-T "no/such"	-T $u	-	
+-d	pp_ftrowned	pp_sys.c:3591	YES	UNDEF	1	UNDEF	$!	-d "no/such" ;; -d "in.txt"	-d $u	-d @f	false = PL_sv_no (3648); the shape of -f -p -S -b -c -u -g -k -o -O
+-e	pp_ftis	pp_sys.c:3529	YES	UNDEF	1	UNDEF	$!	-e "no/such"	-e $u	-e @f	
+-f	pp_ftrowned	pp_sys.c:3591	YES	UNDEF	1	UNDEF	$!	-f "no/such" ;; -f "d1"	-f $u	-f @f	
+-l	pp_ftlink	pp_sys.c:3659	YES	UNDEF	1	UNDEF	$!	-l "no/such" ;; -l "in.txt"	-l $u	-	
+-r	pp_ftrread	pp_sys.c:3503	YES	UNDEF	1	UNDEF	$!	-r "no/such" ;; chmod 0644, "in.txt"; ## -x "in.txt"	-r $u	-r @f	the shape of -w -x -R -W -X; the second probe is -x
+-s	pp_ftis	pp_sys.c:3529	IV	UNDEF	1	UNDEF	$!	-s "no/such" ;; { open my $z, ">", "zero"; } ## -s "zero"	-s $u	-s @f	an EMPTY file answers TARG, an IV 0 (3558), not PL_sv_no
+-t	pp_fttty	pp_sys.c:3693	YES	UNDEF	1	-	$!	-t $c ;; -t $fh	-	-	not a tty = PL_sv_no (3697), isatty sets $!
+-z	pp_ftrowned	pp_sys.c:3591	YES	UNDEF	1	UNDEF	$!	-z "no/such" ;; -z "in.txt"	-z $u	-z @f	
+abs	pp_abs	pp.c:3398	num	NONE	-	IV0	-	-	abs($u)	abs(@a) ;; abs(@e)	
+accept	pp_accept	pp_sys.c:2897	string	UNDEF	1	-	$!	accept(my $n, $c) ;; accept(my $n, $fh)	-	-	a closed handle; a handle that is no socket
+alarm	pp_alarm	pp_sys.c:5125	IV	UNDEF	1	IV0	$!	alarm(-1)	alarm($u)	alarm(@e)	
+atan2	pp_atan2	pp.c:3147	num	NONE	-	IV0	-	-	atan2($u, 1)	atan2(@e, 1) ;; atan2(1, @a)	no failure value
+bind	pp_bind	pp_sys.c:2816	YES	UNDEF	1	-	$!	bind($c, "x") ;; bind($fh, "x")	-	-	the second: the system call fails (2811)
+binmode	pp_binmode	pp_sys.c:1048	YES	UNDEF	1	-	$!	binmode($c) ;; binmode($c, ":utf8")	-	-	
+bless	pp_bless	sv.c:10858	ref	DIE	-	DIE	-	bless("x") ;; bless([], [])	bless($u)	bless([], @f)	a non-reference, a reference as the class name (pp.c:610)
+caller	pp_caller	pp_ctl.c:2192	list	UNDEF	0	-	-	caller(0) ;; caller(5)	-	caller(@a)	outside any sub
+chdir	pp_chdir	pp_sys.c:3975	IV1	IV0	1	IV0	$!	chdir("no/such") ;; delete local @ENV{qw(HOME LOGDIR)}; ## chdir()	chdir($u) ;; chdir("")	chdir(@f)	PUSHi(... >= 0); a bad handle and no HOME push PL_sv_zero (3919 3942 3987)
+chmod	pp_chown	doio.c:2686	IVn	IV0	1	IV0	$!	chmod(0600, "no/such") ;; chmod(0600)	chmod(@e) ;; chmod($u, "no/such")	@l = (0600, "in.txt"); ## chmod(@l) ;; chmod(0600, @f) ;; @l = (0600); ## chmod(@l, @f)	apply() answers the COUNT, pushed as an IV (pp_sys.c:4001); no file at all = 0 and no $!
+chomp	pp_chop	pp.c:926	IVn	NONE	-	IV0	-	-	chomp($u) ;; chomp(@e) ;; my $x = "a"; ## chomp($x)	@l = ("a\n", "b"); ## chomp(@l) ;; %h = (k => "v\n"); ## chomp(%h) ;; my $x = "z\n"; @l = ("a\n"); ## chomp($x, @l)	the count of characters removed
+chop	pp_chop	pp.c:919	string	NONE	-	""	-	-	chop($u) ;; my $x = ""; ## chop($x) ;; chop(@e)	@l = ("ab", "cd"); ## chop(@l) ;; %h = (k => "vw"); ## chop(%h)	the last character removed (TARG); an empty array leaves TARG as it is
+chown	pp_chown	doio.c:2727	IVn	IV0	1	IV0	$!	chown(-1, -1, "no/such") ;; chown(-1, -1)	chown(@e)	@l = (-1, -1, "in.txt"); ## chown(@l) ;; chown(-1, -1, @f) ;; @l = (-1, -1); ## chown(@l, @f)	fewer than three items = 0 and no $!
+chr	pp_chr	pp.c:4014	string	NONE	-	string	-	-	chr($u)	chr(@a) ;; chr(@e)	chr(undef) = "\0"
+chroot	pp_chroot	pp_sys.c:4011	IV1	IV0	1	IV0	$!	chroot("no/such")	chroot("")	-	
+close	pp_close	pp_sys.c:884	YES	NO	1	-	$!	close($c) ;; open(my $p, "-|", "exit 3;"); ## close($p)	-	-	boolSV; the second: a pipe whose child failed ($? = 768, $! = 0)
+closedir	pp_closedir	pp_sys.c:4463	YES	UNDEF	1	-	$!	closedir($cd)	-	-	
+connect	pp_bind	pp_sys.c:2816	YES	UNDEF	1	-	$!	connect($c, "x") ;; connect($fh, "x")	-	-	
+cos	pp_sin	pp.c:3208	num	NONE	-	IV1	-	-	cos($u)	cos(@e)	
+crypt	pp_crypt	pp.c:4063	string	string	1	-	-	crypt("ab", "") ;; crypt("ab", "!!")	-	-	a bad salt: this C library (libxcrypt) answers "*0"; one that answers NULL gives undef (sv_setpv of NULL)
+dbmclose	pp_untie	pp_sys.c:1266	YES	NONE	-	-	-	-	-	-	OUT of the run (DBM); the op is pp_untie
+dbmopen	pp_dbmopen	pp_sys.c:1337	ref	NO	1	-	$!	-	-	-	answers what AnyDBM_File's TIEHASH answers; not run (DBM)
+defined	pp_defined	pp_hot.c:1808	YES	NO	1	NO	-	defined($u) ;; defined($h{zz})	-	-	
+delete	pp_delete	pp.c:5675	value	UNDEF	1	-	-	delete($h{zz}) ;; delete(@h{"zz", "yy"}) ;; delete($a[99])	-	-	a slice in list context keeps one undef per key (5636)
+die	pp_die	pp_sys.c:586	-	DIE	-	DIE	-	die("x\n")	die($u) ;; die(@e)	@l = ("a", "b\n"); ## die(@l)	
+do	pp_require	pp_ctl.c:5179	value	UNDEF	1	UNDEF	$!	do "./nosuch.pl" ;; { open my $z, ">", "bad.pl"; print $z "1 + ;"; } ## do "./bad.pl"	-	-	do FILE; the second: a file that does not compile sets $@ and answers undef, in list context the empty list (4171)
+each	pp_each	pp.c:5486	key	UNDEF	0	UNDEF	-	each(%e)	each(@e)	each(@a)	
+endgrent	pp_ehostent	pp_sys.c:5681	YES	NONE	-	-	-	-	-	-	not run; the shape of every end*ent, setpwent and setgrent
+endhostent	pp_ehostent	pp_sys.c:5681	YES	NONE	-	-	-	-	-	-	not run
+endnetent	pp_ehostent	pp_sys.c:5681	YES	NONE	-	-	-	-	-	-	not run
+endprotoent	pp_ehostent	pp_sys.c:5681	YES	NONE	-	-	-	-	-	-	not run
+endpwent	pp_ehostent	pp_sys.c:5681	YES	NONE	-	-	-	-	-	-	not run
+endservent	pp_ehostent	pp_sys.c:5681	YES	NONE	-	-	-	-	-	-	not run
+eof	pp_eof	pp_sys.c:2402	YES	NO	1	-	-	eof($fh) ;; eof($c)	-	-	boolSV; the second probe is a closed handle, which answers PL_sv_yes
+eval	pp_entereval	pp_ctl.c:2050	value	UNDEF	0	UNDEF	$@	eval("die 1") ;; eval("1 + ;") ;; eval { die 1 }	eval($u) ;; eval("")	@l = ("7", "8"); ## eval(@l)	die_unwind pushes undef in scalar context only; a compile error 4177
+evalbytes	pp_entereval	pp_ctl.c:2050	value	UNDEF	0	UNDEF	$@	CORE::evalbytes("die 1")	CORE::evalbytes($u)	-	
+exec	pp_exec	pp_sys.c:4853	-	IV0	1	-	$!	exec("/no/such") ;; exec("/no/such", "x")	-	@l = ("echo", "x1"); ## exec(@l)	a success does not return
+exists	pp_exists	pp.c:5713	YES	NO	1	-	-	exists($h{zz}) ;; exists($a[99]) ;; exists(&nosub)	-	-	
+exit	pp_exit	pp_ctl.c:3645	-	NONE	-	-	-	-	-	-	does not return
+exp	pp_sin	pp.c:3208	num	NONE	-	IV1	-	-	exp($u)	exp(@e)	
+fc	pp_fc	pp.c:5101	string	NONE	-	""	-	-	CORE::fc($u)	CORE::fc(@a)	
+fcntl	pp_ioctl	pp_sys.c:2614	IV	UNDEF	1	-	$!	fcntl($c, 1, 0) ;; fcntl($fh, 9999, 0) ;; fcntl($fh, 1, 0)	-	-	a 0 from the system answers "0 but true" (2667): the third probe (F_GETFD) answers 1 (close-on-exec)
+fileno	pp_fileno	pp_sys.c:978	IV	UNDEF	1	-	-	fileno($c)	-	-	$! is not set
+flock	pp_flock	pp_sys.c:2693	IV1	IV0	1	-	$!	flock($c, 2) ;; flock($fh, 0)	-	-	
+fork	pp_fork	pp_sys.c:4503	IV	UNDEF	1	-	$!	-	-	-	not run: no cheap failure
+format	-	-	-	OUT	-	-	-	-	-	-	a declaration, no value; OUT (docs/not-supported.md, format)
+formline	pp_formline	pp_ctl.c:1008	YES	NONE	-	-	-	-	-	-	OUT of the run (format)
+getc	pp_getc	pp_sys.c:1617	string	UNDEF	1	-	$!	getc($c) ;; seek($fh, 0, 2); ## getc($fh)	-	-	end of file sets $! too (EBADF)
+getgrent	pp_ggrent	pp_sys.c:5953	name	UNDEF	0	-	-	-	-	-	at the end of the list; not run
+getgrgid	pp_ggrent	pp_sys.c:5953	name	UNDEF	0	string	$!	getgrgid(987654321)	getgrgid($u)	-	the C library's lookup sets $!, not the pp_ function
+getgrnam	pp_ggrent	pp_sys.c:5953	IV	UNDEF	0	UNDEF	$!	getgrnam("no such")	getgrnam($u)	-	the C library's lookup sets $!, not the pp_ function
+gethostbyaddr	pp_ghostent	pp_sys.c:5325	name	UNDEF	0	-	$?	-	-	-	not run: asks the name service
+gethostbyname	pp_ghostent	pp_sys.c:5325	string	UNDEF	0	-	$?	-	-	-	not run: asks the name service; $? = h_errno (5320)
+gethostent	pp_ghostent	pp_sys.c:5325	name	UNDEF	0	-	$?	-	-	-	not run
+getlogin	pp_getlogin	pp_sys.c:6000	string	UNDEF	1	-	-	-	-	-	not run: the answer is the machine's
+getnetbyaddr	pp_gnetent	pp_sys.c:5417	name	UNDEF	0	-	$?	-	-	-	not run: asks the name service
+getnetbyname	pp_gnetent	pp_sys.c:5417	IV	UNDEF	0	-	$?	-	-	-	not run: asks the name service
+getnetent	pp_gnetent	pp_sys.c:5417	name	UNDEF	0	-	$?	-	-	-	not run
+getpeername	pp_getpeername	pp_sys.c:3057	string	UNDEF	1	-	$!	getpeername($c) ;; getpeername($fh)	-	-	
+getpgrp	pp_getpgrp	pp_sys.c:4884	IV	IV-1	1	-	$!	getpgrp(987654321)	-	-	
+getppid	pp_getppid	pp_sys.c:4861	IV	NONE	-	-	-	-	-	-	
+getpriority	pp_getpriority	pp_sys.c:4939	IV	IV-1	1	-	$!	getpriority(0, 987654321)	-	-	the system's own number, no undef
+getprotobyname	pp_gprotoent	pp_sys.c:5484	IV	UNDEF	0	UNDEF	-	getprotobyname("no such")	getprotobyname($u)	-	
+getprotobynumber	pp_gprotoent	pp_sys.c:5484	name	UNDEF	0	string	-	getprotobynumber(250)	getprotobynumber($u)	-	
+getprotoent	pp_gprotoent	pp_sys.c:5484	name	UNDEF	0	-	-	-	-	-	not run
+getpwent	pp_gpwent	pp_sys.c:5799	name	UNDEF	0	-	-	-	-	-	not run
+getpwnam	pp_gpwent	pp_sys.c:5799	IV	UNDEF	0	UNDEF	$!	getpwnam("no such")	getpwnam($u)	-	the C library's lookup sets $!, not the pp_ function
+getpwuid	pp_gpwent	pp_sys.c:5799	name	UNDEF	0	string	$!	getpwuid(987654321)	getpwuid($u)	-	the C library's lookup sets $!, not the pp_ function
+getservbyname	pp_gservent	pp_sys.c:5553	IV	UNDEF	0	-	$!	getservbyname("no such", "tcp")	-	-	the C library's lookup sets $!, not the pp_ function
+getservbyport	pp_gservent	pp_sys.c:5553	name	UNDEF	0	-	$!	getservbyport(64999, "tcp")	-	-	the C library's lookup sets $!, not the pp_ function
+getservent	pp_gservent	pp_sys.c:5553	name	UNDEF	0	-	-	-	-	-	not run
+getsockname	pp_getpeername	pp_sys.c:3057	string	UNDEF	1	-	$!	getsockname($c) ;; getsockname($fh)	-	-	
+getsockopt	pp_ssockopt	pp_sys.c:2989	string	UNDEF	1	-	$!	getsockopt($c, 1, 3) ;; getsockopt($fh, 1, 3)	-	-	
+glob	csh_glob_iter	ext/File-Glob/Glob.xs:139	string	UNDEF	0	UNDEF	-	glob("nosuch*")	glob("")	@l = ("*.txt"); ## glob("@l")	pp_glob hands over to PL_globhook (pp_sys.c:469)
+gmtime	pp_gmtime	pp_sys.c:5073	string	UNDEF	0	string	-	gmtime(1e30) ;; gmtime("nan")	gmtime($u)	gmtime(@a) ;; gmtime(@e)	
+grep	pp_grepwhile	pp_hot.c:5729	IVn	IV0	0	IV0	-	grep { $_ > 99 } @a	grep { 1 } @e	grep { $_ > 12 } @a, @a	
+hex	pp_oct	pp.c:3461	num	NONE	-	IV0	-	-	hex($u) ;; hex("") ;; hex("zz")	hex(@a)	
+index	pp_index	pp.c:3931	IV	IV-1	1	IV-1	-	index("abc", "z")	index($u, "a") ;; index("abc", $u)	index(@a, "6")	
+int	pp_int	pp.c:3333	num	NONE	-	IV0	-	-	int($u)	int(@a) ;; int(@e)	
+ioctl	pp_ioctl	pp_sys.c:2614	IV	UNDEF	1	-	$!	ioctl($c, 1, 0) ;; ioctl($fh, 9999, 0)	-	-	
+join	pp_join	pp_hot.c:2078	string	NONE	-	""	-	-	join(",", @e) ;; join($u, 1, 2)	join(@a) ;; join(@a, 1, 2) ;; join(",", @f, @e)	the separator is one scalar: an array there is its count
+keys	do_kv	doop.c:1261	IVn	NONE	-	IV0	-	-	keys(%e) ;; keys(@e)	keys(@a)	
+kill	pp_chown	doio.c:2788	IVn	IV0	1	IV0	$!	kill(0, 987654321) ;; kill(0) ;; kill("NOSIG", 987654321)	kill(@e)	@l = (0, $$); ## kill(@l) ;; @l = ($$, $$); ## kill(0, @l)	the third probe dies: Unrecognized signal name (2758)
+lc	pp_lc	pp.c:4799	string	NONE	-	""	-	-	lc($u)	lc(@a) ;; lc(@e)	
+lcfirst	pp_ucfirst	pp.c:4319	string	NONE	-	""	-	-	lcfirst($u) ;; lcfirst("")	lcfirst(@a)	
+length	pp_length	pp.c:3524	IV	NONE	-	UNDEF	-	-	length($u) ;; length("")	length(@a) ;; length(@e)	undef in, undef out
+link	pp_link	pp_sys.c:4083	IV1	IV0	1	IV0	$!	link("no/such", "l9")	link($u, "l9")	link(@f, "l9")	
+listen	pp_listen	pp_sys.c:2837	YES	UNDEF	1	-	$!	listen($c, 1) ;; listen($fh, 1)	-	-	
+localtime	pp_gmtime	pp_sys.c:5073	string	UNDEF	0	string	-	localtime(1e30) ;; localtime("nan")	localtime($u)	localtime(@a)	
+lock	pp_lock	pp.c:7065	value	NONE	-	UNDEF	-	-	lock($u)	-	returns its operand
+log	pp_sin	pp.c:3197	num	DIE	-	DIE	-	log(0) ;; log(-1)	log($u)	log(@e)	
+lstat	pp_stat	pp_sys.c:3169	YES	NO	0	NO	$!	lstat("no/such")	lstat($u)	lstat(@f)	scalar context is boolSV
+map	pp_mapwhile	pp_ctl.c:1276	IVn	IV0	0	IV0	-	map { () } @a	map { 1 } @e	map { ($_) x 2 } @a, @a	
+mkdir	pp_mkdir	pp_sys.c:4240	IV1	IV0	1	IV0	$!	mkdir("d1") ;; mkdir("no/such/x")	mkdir($u) ;; mkdir("")	mkdir(@a) ;; mkdir("d9", @a)	
+msgctl	pp_semctl	pp_sys.c:5229	IV	UNDEF	1	-	$!	msgctl(987654321, 0, 0)	-	-	a 0 answers "0 but true" (5234)
+msgget	pp_semget	pp_sys.c:5212	IV	UNDEF	1	-	$!	msgget(0x7eadbeef, 0)	-	-	
+msgrcv	pp_shmwrite	pp_sys.c:5194	IV1	IV0	1	-	$!	msgrcv(987654321, my $b, 10, 0, 04000)	-	-	
+msgsnd	pp_shmwrite	pp_sys.c:5194	IV1	IV0	1	-	$!	msgsnd(987654321, pack("l! a*", 1, "x"), 04000)	-	-	
+oct	pp_oct	pp.c:3461	num	NONE	-	IV0	-	-	oct($u) ;; oct("") ;; oct("9")	oct(@a)	
+open	pp_open	pp_sys.c:860	IV	UNDEF	1	-	$!	open(my $n, "<", "no/such") ;; open(my $n, "no/such") ;; open(my $n, "-|", "/no/such", "x")	-	@l = ("<", "in.txt"); ## open(my $n, @l) ;; @l = ("in.txt"); ## open(my $n, "<", @l)	the mode slot is one scalar, the rest a list
+opendir	pp_open_dir	pp_sys.c:4296	YES	UNDEF	1	UNDEF	$!	opendir(my $n, "no/such") ;; opendir(my $n, "in.txt")	opendir(my $n, "")	opendir(my $n, @f)	
+ord	pp_ord	pp.c:3959	IV	NONE	-	IV0	-	-	ord($u) ;; ord("")	ord(@a)	
+pack	pp_pack	pp_pack.c:3178	string	NONE	-	""	-	-	pack("") ;; pack("A2", $u)	pack(@a) ;; pack("A1 A1", @f)	
+pipe	pp_pipe_op	pp_sys.c:931	YES	UNDEF	1	-	$!	-	-	-	not run: no cheap failure
+pop	pp_shift	av.c:955	value	UNDEF	1	UNDEF	-	-	pop(@e)	-	
+pos	pp_pos	pp.c:372	IV	UNDEF	1	UNDEF	-	pos($s)	pos($u)	-	
+print	pp_print	pp_hot.c:2097	YES	UNDEF	1	YES	$!	print $c "x" ;; print $fh "x"	print $u	print @f ;; print @e	a closed handle; a handle open for reading
+printf	pp_prtf	pp_sys.c:1847	YES	UNDEF	1	YES	$!	printf $c "x" ;; printf $fh "x"	printf("%s", $u)	@l = ("<%s>", "q"); ## printf(@l) ;; printf(@e)	
+prototype	pp_prototype	pp.c:434	string	UNDEF	1	-	-	prototype(sub { 1 }) ;; prototype("CORE::print") ;; prototype("CORE::nosuch")	-	-	an unknown CORE:: name dies (419)
+push	pp_push	pp.c:6360	IV	NONE	-	IV0	-	-	push(@e, ())	push(@a, @f) ;; push(@a, @e)	
+quotemeta	pp_quotemeta	pp.c:5045	string	NONE	-	""	-	-	quotemeta($u)	quotemeta(@a)	
+rand	pp_rand	pp.c:3269	NV	NONE	-	NV	-	-	(rand($u) < 1 ? 1 : 0)	(rand(@a) < 6 ? 1 : 0)	rand(undef) = rand(1)
+read	pp_sysread	pp_sys.c:2179	IVn	UNDEF	1	IV0	$!	read($c, $buf, 2) ;; read($ofh, $buf, 2) ;; seek($fh, 0, 2); ## read($fh, $buf, 2)	read($fh, $buf, 0)	-	the third: end of file is an IV 0 (2174) and no $!
+readdir	pp_readdir	pp_sys.c:4350	string	UNDEF	0	-	$!	readdir($cd) ;; 1 while defined readdir($dh); ## readdir($dh)	-	-	the end of the directory leaves $! alone (4340)
+readline	do_readline	pp_hot.c:4154	string	UNDEF	0	-	-	readline($c) ;; seek($fh, 0, 2); ## readline($fh)	-	-	report_evil_fh warns; $! is not set by the op itself
+readlink	pp_readlink	pp_sys.c:4112	string	UNDEF	1	UNDEF	$!	readlink("in.txt") ;; readlink("no/such")	readlink($u)	readlink(@f)	
+readpipe	pp_backtick	pp_sys.c:338	string	UNDEF	0	""	$! $?	readpipe("/no/such") ;; readpipe("exit 3;")	readpipe("")	@l = ("echo b"); ## readpipe("@l")	a command that does not start: undef, $? = -1 (336); one that fails answers its output ""
+recv	pp_sysread	pp_sys.c:2179	string	UNDEF	1	-	$!	recv($c, $buf, 2, 0) ;; recv($fh, $buf, 2, 0)	-	-	
+ref	pp_ref	pp.c:543	string	NO	1	NO	-	ref("x")	ref($u)	ref(@a)	no reference = PL_sv_no, not a plain ""
+rename	pp_rename	pp_sys.c:4042	IV1	IV0	1	IV0	$!	rename("no/such", "x")	rename($u, "x")	rename(@f, "x")	
+require	S_require_file	pp_ctl.c:4554	value	DIE	-	DIE	$@	require("./nosuch.pl")	-	-	
+reset	pp_reset	pp_ctl.c:2355	YES	NONE	-	YES	-	-	reset($u)	-	
+reverse	pp_reverse	pp.c:6582	string	NONE	-	""	-	-	reverse(@e) ;; reverse($u)	reverse(@f)	scalar context; list context is the list
+rewinddir	pp_rewinddir	pp_sys.c:4430	YES	UNDEF	1	-	$!	rewinddir($cd)	-	-	
+rindex	pp_index	pp.c:3931	IV	IV-1	1	IV-1	-	rindex("abc", "z")	rindex($u, "a") ;; rindex("abc", $u)	rindex(@a, "6")	
+rmdir	pp_rmdir	pp_sys.c:4265	IV1	IV0	1	IV0	$!	rmdir("no/such") ;; rmdir("d1")	rmdir($u) ;; rmdir("")	rmdir(@f)	
+say	pp_print	pp_hot.c:2097	YES	UNDEF	1	YES	$!	CORE::say $c "x" ;; CORE::say $fh "x"	CORE::say($u)	CORE::say(@f)	
+scalar	pp_null	regen/opcode.pl:87	value	NONE	-	IV0	-	-	scalar(@e) ;; scalar(%e)	scalar(@a)	
+seek	pp_sysseek	pp_sys.c:2471	YES	NO	1	-	$!	seek($c, 0, 0) ;; seek($fh, 0, 9) ;; seek($fh, -5, 0)	-	-	boolSV of do_seek
+seekdir	pp_seekdir	pp_sys.c:4406	YES	UNDEF	1	-	$!	seekdir($cd, 0)	-	-	
+select	pp_sselect	pp_sys.c:1516	IV	IV-1	-	IV0	-	-	select($u, $u, $u, 0)	-	the four-operand form; the one-operand form cannot fail (pp_select, 1573); no cheap failure
+semctl	pp_semctl	pp_sys.c:5229	IV	UNDEF	1	-	$!	semctl(987654321, 0, 0, 0)	-	-	
+semget	pp_semget	pp_sys.c:5212	IV	UNDEF	1	-	$!	semget(0x7eadbeef, 1, 0)	-	-	
+semop	pp_shmwrite	pp_sys.c:5194	IV1	IV0	1	-	$!	semop(987654321, pack("s3", 0, 0, 04000))	-	-	
+send	pp_syswrite	pp_sys.c:2336	IV	UNDEF	1	-	$!	send($c, "x", 0) ;; send($fh, "x", 0)	-	-	
+setgrent	pp_ehostent	pp_sys.c:5681	YES	NONE	-	-	-	-	-	-	not run
+sethostent	pp_shostent	pp_sys.c:5614	YES	NONE	-	-	-	-	-	-	not run; the shape of set{net,proto,serv}ent
+setnetent	pp_shostent	pp_sys.c:5614	YES	NONE	-	-	-	-	-	-	not run
+setpgrp	pp_setpgrp	pp_sys.c:4907	IV1	IV0	1	-	$!	setpgrp(987654321, 0)	-	-	
+setpriority	pp_setpriority	pp_sys.c:4954	IV1	IV0	1	-	$!	setpriority(0, 987654321, 0)	-	-	
+setprotoent	pp_shostent	pp_sys.c:5614	YES	NONE	-	-	-	-	-	-	not run
+setpwent	pp_ehostent	pp_sys.c:5681	YES	NONE	-	-	-	-	-	-	not run
+setservent	pp_shostent	pp_sys.c:5614	YES	NONE	-	-	-	-	-	-	not run
+setsockopt	pp_ssockopt	pp_sys.c:2989	YES	UNDEF	1	-	$!	setsockopt($c, 1, 2, 1) ;; setsockopt($fh, 1, 2, 1)	-	-	
+shift	pp_shift	av.c:829	value	UNDEF	1	UNDEF	-	-	shift(@e)	-	
+shmctl	pp_semctl	pp_sys.c:5229	IV	UNDEF	1	-	$!	shmctl(987654321, 0, 0)	-	-	
+shmget	pp_semget	pp_sys.c:5212	IV	UNDEF	1	-	$!	shmget(0x7eadbeef, 10, 0)	-	-	
+shmread	pp_shmwrite	pp_sys.c:5194	IV1	IV0	1	-	$!	shmread(987654321, my $b, 0, 1)	-	-	
+shmwrite	pp_shmwrite	pp_sys.c:5194	IV1	IV0	1	-	$!	shmwrite(987654321, "x", 0, 1)	-	-	
+shutdown	pp_shutdown	pp_sys.c:2917	IV1	UNDEF	1	-	$!	shutdown($c, 0) ;; shutdown($fh, 0)	-	-	TWO failure values: a closed handle undef, a failing system call an IV 0 (2911)
+sin	pp_sin	pp.c:3208	num	NONE	-	IV0	-	-	sin($u)	sin(@e)	
+sleep	pp_sleep	pp_sys.c:5155	IV	IV0	1	IV0	$!	sleep(-1)	sleep($u)	sleep(@e)	
+socket	pp_socket	pp_sys.c:2720	YES	UNDEF	1	-	$!	socket(my $n, 99, 1, 0)	-	-	
+socketpair	pp_sockpair	pp_sys.c:2757	YES	UNDEF	1	-	$!	socketpair(my $n, my $m, 99, 1, 0)	-	-	
+sort	pp_sort	pp_sort.c:713	list	NONE	-	UNDEF	-	-	sort(@e)	sort(@f, @a)	scalar context is always undef
+splice	pp_splice	pp.c:6305	value	NONE	-	UNDEF	-	-	splice(@e) ;; splice(@a, 1, 0)	@l = (1, 2); ## splice(@a, @l) ;; splice(@a, 1, 1, @f)	
+split	pp_split	pp.c:7037	IVn	NONE	-	IV0	-	-	split(/,/, $u) ;; split(/,/, "")	split(/,/, @a)	
+sprintf	pp_sprintf	pp.c:3946	string	NONE	-	""	-	-	sprintf("") ;; sprintf("%s", $u) ;; sprintf("%d", $u)	@l = ("<%s>", "q"); ## sprintf(@l) ;; sprintf("%s-%s", @f) ;; sprintf("%s", @e)	the format is one scalar: an array there is its count
+sqrt	pp_sin	pp.c:3197	num	DIE	-	IV0	-	sqrt(-1)	sqrt($u)	sqrt(@a)	
+srand	pp_srand	pp.c:3293	IV	NONE	-	IVn	-	-	srand($u) ;; srand(0)	srand(@a)	an undef or "" seed is no number: UV_MAX (3290-3293); a seed of 0 answers "0 but true" (3313)
+stat	pp_stat	pp_sys.c:3169	YES	NO	0	NO	$!	stat("no/such") ;; stat($c)	stat($u)	stat(@f)	scalar context is boolSV
+study	pp_study	pp.c:714	YES	NO	1	NO	-	-	study($u) ;; my $x = ""; ## study($x)	-	
+substr	pp_substr	pp.c:3743	string	UNDEF	1	""	-	substr("abc", 5) ;; my $x = "abc"; ## substr($x, 5, 1, "z")	substr($u, 0) ;; substr("abc", $u)	substr(@a, 0)	with a replacement it dies (3741)
+symlink	pp_link	pp_sys.c:4083	IV1	IV0	1	IV0	$!	symlink("x", "no/such/y") ;; symlink("x", "in.txt")	symlink($u, "l9")	symlink(@f, "l9")	
+syscall	pp_syscall	pp_sys.c:6078	IV	IV-1	1	-	$!	syscall(9999)	-	-	the system's own number
+sysopen	pp_sysopen	pp_sys.c:1914	YES	UNDEF	1	-	$!	sysopen(my $n, "no/such", 0)	-	sysopen(my $n, @f, 0)	
+sysread	pp_sysread	pp_sys.c:2179	IVn	UNDEF	1	IV0	$!	sysread($c, $buf, 2) ;; sysread($ofh, $buf, 2) ;; sysseek($fh, 0, 2); ## sysread($fh, $buf, 2)	sysread($fh, $buf, 0)	-	the third: end of file is an IV 0 and no $!
+sysseek	pp_sysseek	pp_sys.c:2475	IV	UNDEF	1	-	$!	sysseek($c, 0, 0) ;; sysseek($fh, 0, 9) ;; sysseek($fh, 0, 0)	-	-	the third: position 0 answers "0 but true" (2483)
+system	pp_system	pp_sys.c:4766	IV	IV-1	1	-	$! $?	system("/no/such") ;; system("/no/such", "x") ;; system("exit 3;")	-	@l = ("echo", "x1"); ## system(@l)	the answer is $?
+syswrite	pp_syswrite	pp_sys.c:2336	IVn	UNDEF	1	IV0	$!	syswrite($c, "x") ;; syswrite($fh, "x")	syswrite($ofh, "") ;; syswrite($ofh, $u)	-	
+tell	pp_tell	pp_sys.c:2435	IV	IV-1	1	-	$!	tell($c)	-	-	
+telldir	pp_telldir	pp_sys.c:4380	IV	UNDEF	1	-	$!	telldir($cd)	-	-	
+tie	pp_tie	pp_sys.c:1170	ref	DIE	-	-	-	tie(my $t, "NoSuchClass")	-	@l = ("TS"); ## ref(tie(my $t, @l))	the class slot is one scalar
+tied	pp_tied	pp_sys.c:1288	ref	UNDEF	1	UNDEF	-	tied($s)	tied($u)	-	
+time	pp_time	pp_sys.c:4971	IV	NONE	-	-	-	-	-	-	
+times	pp_tms	pp_sys.c:4986	list	NONE	-	-	-	-	-	-	
+truncate	pp_truncate	pp_sys.c:2593	YES	UNDEF	1	-	$!	truncate("no/such", 0) ;; truncate($c, 0) ;; truncate($ofh, -1)	-	truncate("in.txt", @f)	
+uc	pp_uc	pp.c:4479	string	NONE	-	""	-	-	uc($u)	uc(@a)	
+ucfirst	pp_ucfirst	pp.c:4319	string	NONE	-	""	-	-	ucfirst($u) ;; ucfirst("")	ucfirst(@a)	
+umask	pp_umask	pp_sys.c:1003	IV	NONE	-	IV	-	-	umask(022); ## umask($u)	umask(022); ## umask(@a)	
+undef	pp_undef	pp.c:1055	UNDEF	NONE	-	UNDEF	-	-	undef($u)	undef(@a) ;; undef(%h)	
+unlink	pp_chown	doio.c:2805	IVn	IV0	1	IV0	$!	unlink("no/such") ;; unlink("d1")	unlink(@e) ;; unlink("")	unlink(@f) ;; unlink("no/such", @f)	
+unpack	pp_unpack	pp_pack.c:1872	value	UNDEF	0	UNDEF	-	unpack("N", "ab")	unpack("N", $u) ;; unpack("", "ab")	unpack("A1", @a)	
+unshift	pp_unshift	pp.c:6445	IV	NONE	-	IV0	-	-	unshift(@e, ())	unshift(@a, @f) ;; unshift(@a, @e)	
+untie	pp_untie	pp_sys.c:1266	YES	NONE	-	YES	-	-	untie($u) ;; untie(@e)	-	a variable that is not tied answers yes
+utime	pp_chown	doio.c:2926	IVn	IV0	1	IV0	$!	utime(1, 1, "no/such") ;; utime(1, 1)	utime(@e)	@l = (86400, 86400, "in.txt"); ## utime(@l) ;; utime(86400, 86400, @f) ;; @l = (86400, 86400); ## utime(@l, @f)	
+values	do_kv	doop.c:1261	IVn	NONE	-	IV0	-	-	values(%e) ;; values(@e)	values(@a)	
+vec	pp_vec	pp.c:3796	IV	NONE	-	IV0	-	-	vec($u, 0, 8) ;; vec("a", 9, 8)	vec(@a, 0, 8)	
+wait	pp_wait	pp_sys.c:4564	IV	IV-1	1	-	$! $?	wait()	-	-	no child: $? = -1 (4562)
+waitpid	pp_waitpid	pp_sys.c:4601	IV	IV-1	1	-	$! $?	waitpid(987654321, 0) ;; waitpid(-1, 0)	-	-	
+wantarray	pp_wantarray	pp_ctl.c:71	YES	NO	1	UNDEF	-	my $wa = sub { wantarray }; ## $wa->()	-	-	scalar context PL_sv_no, void undef
+warn	pp_warn	pp_sys.c:583	YES	NONE	-	YES	-	-	warn($u) ;; warn(@e)	warn(@f)	
+write	pp_leavewrite	pp_sys.c:1811	YES	NO	1	-	$!	-	-	-	OUT of the run (format)

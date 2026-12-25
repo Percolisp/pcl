@@ -21,6 +21,8 @@
 #                                  probe fence); default F results/builtins-run.tsv
 #   builtins.pl report RUN CAUSES OUT
 #                                  apply the cause rules, write the final TSV
+#   builtins.pl returns-check      perl's own answers against builtins-returns.tsv (what each operator
+#                                  answers on failure / on nothing, read from the pp_ functions; s555e)
 #
 # THE SET is read at run time, never pasted: the names are Pod::Functions'
 # %Type (perlfunc), the arity is prototype("CORE::NAME"), the parse class is
@@ -728,7 +730,165 @@ sub cells {
       }
     }
   }
+  push @cells, returns_cells();
   return \@cells;
 }
 
-ClosedSet::cli("builtins", \&cells, extract => \&cmd_extract, static => \&cmd_static);
+# --------------------------------------------- the ANSWERS (batch s555e, #5804)
+# What a named operator answers when it fails, when it is given nothing, and
+# when an ARRAY is its argument.  The table is builtins-returns.tsv, read from
+# perl's source; its probes are the programs.  A shape is <group><n><view>:
+#   f1 f2 f3   the fail-probes      v  the scalar answer: defined, eq "", == 0, the value
+#                                   l  the list answer: how many items, and which
+#                                   e  $! non-zero, $?, $@ non-empty after it
+#                                   n  does the value CARRY A NUMBER ($r | "abc"; #1050's question)
+#   u1 u2 u3   the empty-probes     v and l
+#   a1 a2 a3   the array-probes     v, and what the call left behind (the files, @l, the prelude's variables)
+my $RETURNS = "$HERE/builtins-returns.tsv";
+my @RCOL = qw(name pp source success fail fail_list empty sets f u a note);
+
+sub returns_table {
+  open my $fh, '<', $RETURNS or die "$RETURNS: $!";
+  my @rows;
+  while (<$fh>) {
+    chomp;
+    next if /^#/ || !/\S/;
+    my @f = split /\t/, $_, -1;
+    die "$RETURNS line $.: ", scalar(@f), " columns, not ", scalar(@RCOL), "\n" if @f != @RCOL;
+    my %r;
+    @r{@RCOL} = @f;
+    $r{line} = $.;
+    push @rows, \%r;
+  }
+  return \@rows;
+}
+
+# The probes of one column: [ [set-up, expression], ... ].
+sub probes_of {
+  my ($text) = @_;
+  return () if $text eq '-';
+  return map { /^(.*?)\s*##\s*(.*)\z/s ? [$1, $2] : ['', $_] } map { s/^\s+|\s+\z//gr } split /;;/, $text;
+}
+
+my $R_SETUP = <<'EOP';
+setup();
+my ($c, $cd, @l, @e, %e); my @f = ("in.txt", "o1.txt");
+open($c, "<", "in.txt"); close($c); opendir($cd, "d1"); closedir($cd);
+EOP
+my %R_VIEW = (
+  v => ['my $r = %X%;', 'my $v = ref $r ? ref $r : $r; print "V=", (defined $v ? "defined " . ($v eq "" ? 1 : 0) . ($v == 0 ? 1 : 0) . " [$v]" : "undef"), "\n";'],
+  l => ['my @r = %X%;', 'print "N=", scalar(@r), " [", join(",", map { defined $_ ? (ref $_ ? ref $_ : $_) : "U" } @r), "]\n";'],
+  e => ['my $r = %X%; my ($e, $st, $at) = ($! + 0, $?, $@);', 'print "ERR=", ($e ? 1 : 0), " ST=$st AT=", (length $at ? 1 : 0), "\n";'],
+  n => ['my $r = %X%;', 'print "K=", ($r | "abc"), "\n";'],
+);
+my $R_LEFT = 'print "L=", join(",", map { $_ eq $$ ? "PID" : $_ } @l), "\n"; '
+           . 'print "ST=", join(",", map { my $p = $_; -e $p ? sprintf("%s:%o", $p, (stat $p)[2] & 0777) : "$p:-" } "in.txt", "o1.txt", "d1", "d9", "2", "6"), " M=", ((stat "in.txt")[9] == 86400 ? 1 : 0), "\n"; post();';
+
+sub returns_cells {
+  my @c;
+  for my $r (@{ returns_table() }) {
+    for my $g (qw(f u a)) {
+      my $n = 0;
+      for my $p (probes_of($r->{$g})) {
+        $n++;
+        for my $view ($g eq 'f' ? qw(v l e n) : $g eq 'u' ? qw(v l) : 'v') {
+          my ($run, $show) = @{ $R_VIEW{$view} };
+          $run =~ s/%X%/$p->[1]/;
+          my $body = "$R_SETUP$p->[0]\n\$! = 0; \$? = 0; \$@ = \"\";\n$run\n$show" . ($g eq 'a' ? " $R_LEFT" : '');
+          # rc01: a probe whose answer is a die leaves errno's number as the status
+          push @c, ClosedSet::cell(id => 'b-' . _slug($r->{name}) . "-$g$n$view", set => 'builtins', name => $r->{name},
+                                   shape => "$g$n$view", flags => 'rc01', key => 'builtins', pre => $BATCH_PRE, body => $body);
+        }
+      }
+    }
+  }
+  return @c;
+}
+
+# builtins.pl returns-check: perl's own answers against the table (perl only):
+# the KIND of the first fail-probe's scalar answer, its count in list context,
+# the variables it sets, and the kind of the first empty-probe's answer.
+my $KIND = <<'EOP';
+use B (); no warnings;
+sub kind { my $r = shift; return "UNDEF" if !defined $r; return "REF" if ref $r;
+  if (builtin::is_bool($r)) { return $r ? "YES" : "NO" }
+  my $f = B::svref_2object(\$r)->FLAGS;
+  return "IV" . ($r == 0 || $r == 1 || $r == -1 ? $r : "n") if $f & B::SVf_IOK;
+  return "NV$r" if $f & B::SVf_NOK;
+  return $r eq "" ? "\"\"" : "string"; }
+EOP
+
+my $R_CHECK = <<'EOP';
+my $r = %X%; my ($e, $st, $at) = ($! + 0, $?, $@);
+syswrite(STDOUT, "ANS=" . kind($r) . "|" . join(" ", $e ? "\$!" : (), $st ? "\$?" : (), length $at ? "\$\@" : ()) . "\n");
+EOP
+
+sub _perl_answer {
+  my ($dir, $p) = @_;
+  my $src = "$dir/check.pl";
+  my $k = sub {
+    my ($tail) = @_;
+    open my $o, '>', $src or die "$src: $!";
+    print $o "$KIND$BATCH_PRE\{\n$R_SETUP$p->[0]\n\$! = 0; \$? = 0; \$@ = \"\";\n$tail\n}\n";
+    close $o;
+    my $wd = "$dir/wd";
+    File::Path::remove_tree($wd);
+    File::Path::make_path($wd);
+    my @fence = ClosedSet::fence();
+    my $out = '';
+    my $pid = open my $in, '-|';
+    die "fork: $!" if !defined $pid;
+    if (!$pid) { chdir $wd; open STDIN, '<', '/dev/null'; open STDERR, '>', 'err'; { no warnings "exec"; exec { $fence[0] // $^X } @fence, $^X, $src } POSIX::_exit(9) }
+    { local $/; $out = <$in> // '' }
+    close $in;
+    return $out =~ /ANS=(.*)/ ? $1 : 'DIE';
+  };
+  (my $scalar = $R_CHECK) =~ s/%X%/$p->[1]/;
+  return ($k->($scalar), $k->("my \@r = $p->[1]; syswrite(STDOUT, 'ANS=' . scalar(\@r) . \"\\n\");"));
+}
+
+# May the answer GOT stand for the table's KIND?
+sub _kind_ok {
+  my ($want, $got) = @_;
+  return 1 if $want eq $got;
+  return $got =~ /^IV/ ? 1 : 0 if $want eq 'IV' || $want eq 'IVn';
+  return $got =~ /^(?:IV|NV)/ ? 1 : 0 if $want eq 'num' || $want eq 'NV';
+  return $got eq "NV$1" ? 1 : 0 if $want =~ /^IV(-?\d)\z/;
+  return 0;
+}
+
+sub cmd_returns_check {
+  require File::Path;
+  my $dir = File::Temp::tempdir(CLEANUP => 1);
+  my ($n, $bad) = (0, 0);
+  for my $r (@{ returns_table() }) {
+    my @all;
+    for my $g (qw(f u)) {
+      my $i = 0;
+      for my $p (probes_of($r->{$g})) {
+        $i++;
+        my ($s, $l) = _perl_answer($dir, $p);
+        my ($k, $sets) = split /\|/, $s, 2;
+        $sets //= '';
+        $n++;
+        my @wrong;
+        if ($i == 1) {
+          my $want = $r->{ $g eq 'f' ? 'fail' : 'empty' };
+          push @wrong, "kind $k, the table says $want" if !_kind_ok($want, $k);
+          if ($g eq 'f' && $k ne 'DIE') {
+            push @wrong, "$l items in a list, the table says $r->{fail_list}" if $l ne $r->{fail_list};
+            my $w = $r->{sets} eq '-' ? '' : $r->{sets};
+            push @wrong, "sets `$sets', the table says `$w'" if $sets ne $w;
+          }
+        }
+        $bad += @wrong;
+        push @all, "$g$i $k/$l" . (length $sets ? " {$sets}" : '') . (@wrong ? "  <-- " . join('; ', @wrong) : '');
+      }
+    }
+    print "$r->{name}\t", join("\t", @all), "\n" if @all;
+  }
+  print "returns-check: $n probes under perl $^V, $bad disagreement(s) with builtins-returns.tsv\n";
+  exit($bad ? 1 : 0);
+}
+
+ClosedSet::cli("builtins", \&cells, extract => \&cmd_extract, static => \&cmd_static, 'returns-check' => \&cmd_returns_check);
