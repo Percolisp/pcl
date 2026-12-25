@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "LABEL: silent wrong (rare)\n\n    sub w { $_[0] = \"W\"; return sub { 1 } } my $c = \\&w;\n    sub a { &$c->(); 1 } my $v = \"v\"; a($v); print \"$v\\n\";      # perl W     PCL v\n\nThe emission is (p-amp-call (p-funcall-ref (p-scalar-ctx (p-funcall-ref $c)) @_)): `&$c' is called with no arguments and the sub it returns gets @_.  perl: `&$c' gets the live @_, the returned sub the LIST.  `&{$c}->()' the same.  RIGHT: `&w->()' (a name), `&$c;', `&$c(...)'.  With arguments, `&$c->(1)', probe first.\n\nThe licence side is right since s555s (Parser2::_passes_args_on answers 1 when `->' or a subscript follows the callee); only the lowering is wrong.  Probes: scratch m4f.pl / m4g.pl of s555s.\n",
+   "found_by" : "s555s, a neighbour probe of #7820",
+   "frequency" : "rare",
+   "frequency_reason" : "calling the RESULT of a list-less `&$c` / `&{$c}`; the ordinary spellings are `&$c(...)` and `$c->(...)->(...)`",
+   "id" : "7781",
+   "mechanism" : "operand-grammar",
+   "mechanism_reason" : "the arrow chain after a `&` cast is read into the cast's operand, so the call that gets @_ is the last one",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `&$c->(LIST)` hands the live @_ to the SECOND call, not to `&$c`",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

@@ -608,3 +608,23 @@ second half: at ROUND-READY.
   list (validity check behind the own-method cache's miss); then the cost-flag lines for File::Spec / filehandles.
 - s555s: emission bars clean (4 corpus files, 19 lib files, all from the token answer of #7820); TOLD: drop the
   exclusive timing leg and Rosetta; LIST the seven lib files whose subs are now "does not write" (I read them).
+
+## 10:41: the bench re-run was disturbed again; THE BOX RULE's second half; the desktop indexer
+
+- `s553q-ctlp` (10:33:24-10:38:26) had neighbours: s555w's counting loop (started before the bench took the box)
+  and, by its own account, two probes and three rough timing rounds started WITHOUT the holder check.  s553q uses
+  no ctlp row; from now on each leg stamps every row with foreign CPU sampled every 5 s and re-runs marked rows.
+- **THE RULE, BOTH HALVES (told s555w, s555s; goes into every later brief):** (1) a bare probe is ONE short
+  program (seconds), started only after `grep -q ' bench since ' ~/pcl-agent-scratch/s513/HEAVY.holder` in the
+  same command; (2) ANYTHING THAT CAN RUN LONGER THAN ABOUT TEN SECONDS IS A LEG THROUGH `heavy.sh` (bounded),
+  never a bare background process -- the start check cannot see a bench leg that arrives later.
+- **THE DESKTOP FILE INDEXER** (`localsearch-3`) indexes all of the home directory: 2.36 million files indexed,
+  and `~/pcl-agent-scratch` alone holds 2.8 million files (43 GB); 591 recorded failures, the first one inside
+  the scratch tree.  It was at 120 % of a core beside ctlp.  It honours a `.trackerignore` file (and skips any
+  directory holding `.git`, so the checkout and the worktrees are already out).  NOT TOUCHED: the owner's desktop;
+  recommended to the owner: an empty `~/pcl-agent-scratch/.trackerignore`, added when no bench leg runs.
+- s555s: #7820's exemption tightened (only bare `defined &name` and `\&name`; `defined &$c->()` and
+  `defined(&name || 0)` hand on the live `@_`), tip `68c36f0a8`; #7781 filed (rare, on main: `&$c->()` gives the
+  live `@_` to the second call); `bars2` (sweep + everyday) running since 10:38.
+- s555w: a class's own method is now answered before any `@ISA` is read; the quiet timing leg `s555w-isa` is
+  queued as an ordinary exclusive ticket (with canonpath / catfile / `$fh->fileno`).
