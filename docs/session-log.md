@@ -21,6 +21,14 @@ and discarded; every later leg samples foreign CPU every 5 s.
 
 **#7820** (found by the second-implementation sweep s555v).  The licence that drops `@_` asked a regex over the body's text, a second walker thirty screens below asked the tokens.  Widening the regex was refused: the answer now comes from one token walk, which also stopped counting a nested sub's `@_`, a comment and `shift @$x` as uses, so some subs gained the raw parameters.
 
+## Session s555e (Opus 5.6 agent, 2026-12-25) -- what each builtin answers on failure, on nothing and with an array: a table read from perl's pp_ functions, two columns that run it, 301 differing cells under 12 conventions; no code change
+
+**What was built.**  `tools/closed-set/builtins-returns.tsv` (204 rows, 0 unread), `returns-check` (349 probes under perl, 12 disagreements with the reading, all settled) and 1,229 cells in `builtins.pl`.  The table alone: 2,667 of 2,829 before, 3,595 of 4,058 after, nothing unkeyed.
+
+**What it found.**  One ordinary silent wrong: `mkdir DIR` ignores the umask (#7900).  One that does harm: `kill` with an unknown signal name sends SIGTERM (#7901).  The largest cause is the failure value, four tasks and 126 cells: PCL answers undef, "" or nothing at all where perl answers 0 or undef; "nothing at all" shifts a hash (#7902).
+
+**A mistake of the batch.**  The first run showed 115 of 119 array cells wrong.  They shared one line that printed the mode of the setup's directory, itself #7900; the line was respelled and the table run again.
+
 ## Session s555u (Opus 5.6 agent, 2026-12-25) -- the measurement of design #7671: perl's own Test::More runs under PCL as it is and is about seven times too slow to start; no code change
 
 **What was run.**  A copy of the tree without the two Test:: shims, on a core with an empty list of provided modules; perl's 45 files load.  The ten-row program equals perl in both streams and the status, on the first run too.  Warm start 0.41 s against 0.06 s for the layer; 10,000 `ok` 0.51 s against 0.018 s; 10,000 `is` 14.1 s against 0.015 s; 110 MB against 49 MB; the first run with an empty cache 89 s.
@@ -76,7 +84,6 @@ Filed: #7810 (the umbrella: five cheap unifications, each with its guard row) an
 - #271: `PExpr::_argument_run_ids`, both spellings of a call; `socketpair my (...)` turned out to be a perl compile error.
 - #6710: a second import is the listed compile-pass rule; text first / fasl after prototyped and costed, the ruling is the reviewing session's.
 - Measured for #930: 37 `:lvalue` bodies of the samples; the assign-through design is in the task.  Filed: #7600 #7601.
-
 
 ## Session s555h (Opus 5.6 agent, 2026-12-25) -- the test layer: a late Test::More, which package has its functions, Test/Builder.pm in %INC, undef in note / diag
 

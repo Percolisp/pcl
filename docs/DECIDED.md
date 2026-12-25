@@ -20,6 +20,15 @@ not-supported.md → only then probe.*
 - **An aliasing list inside an anonymous sub boxes the captured variable it names** (#7621), and so do 4-argument `substr` and `\( )` there (#7811): `VarAnnotator::_closure_alias_facts` reads the body's tokens with the walk's own slot reader; the text gates are not widened, so a captured range bound stays raw -> ir-spec 2b `:captured`.
 - `$#{*z}` is -1 -> #7780, rare, filed.
 
+## s555e (2026-12-25, Opus agent) -- the closed-set read #5804, table half: what each builtin ANSWERS on failure, on nothing, with an array; no code
+
+- **perl's four failure values are DATA**: `tools/closed-set/builtins-returns.tsv`, 204 operators read from the pp_ functions (92 undef, 24 the integer 0, 12 `PL_sv_no`, 10 -1), checked against perl by `builtins.pl returns-check` -> closed-set-reads-s543.md "s555e".
+- **The builtins table has 4,058 cells (was 2,829), 3,595 identical, every difference keyed**; 301 new ones stand under 12 conventions -> the same section.
+- **#7672's bar: the failure-value half passes (126 cells, 29 builtins, four tasks with one cause), the `args` half does not (5 cells, #5812)**; the owner still decides #7672.
+- **`my $r = undef(@a)` leaves `@a` full in perl 5.40.3** (OPpTARGET_MY); PCL empties it as perlfunc says: not a PCL bug (key `DECIDED:perl-undef-targmy`).
+- **`$!` after a failing getpwnam / getpwuid / getgrnam / getgrgid / getservbyname / getservbyport is the C library's**, not perl's: not compared (key `DECIDED:library-errno`).
+- Filed: #7900 (ordinary: mkdir's default mode), #7901 (kill of an unknown signal name sends TERM), #7902 .. #7911 (rare).
+
 ## s555u (2026-12-25, Opus agent) -- the measurement of design #7671: perl's own Test::More under PCL; no code
 
 - **perl's own Test::More runs CORRECTLY under PCL as it is (ten rows byte for byte, 9 of the 10 open `tap-layer` tasks gone) but starts in 0.41 s warm against the layer's 0.06 s, and an `is` costs 1.4 ms against 1.5 us (a string eval per row, #2191): by the brief's start-time bar the verdict is shape B; the owner decides** -> tap-assertion-audit.md "The measurement of s555u".
@@ -68,7 +77,6 @@ not-supported.md → only then probe.*
 - **#6710 (a module's import twice on its building run) IS #2702's compile-pass rule**; the cure (text first, fasl after) is prototyped and costed in the task, NOT in the tree -> ns-first-run.
 - **Ruled (the reviewing session, s555): #6710`s candidate is NOT built in a fix batch.**  It changes when every module`s fasl is made (first-run cost up to +37 % measured on one module); its own batch, `first-run-from-text-design-s510.md` and `caching.md` read first, the owner sees the cost before it starts -> #6710.
 - **Assign-through for `:lvalue` subs is designed, not built**: a place twin per sub, asked by `p-call-target` -> #930.
-
 
 ## s555h (2026-12-25, Opus agent) -- the test layer: #7441 #7445 #7011 #6696; no emission change, no generation
 

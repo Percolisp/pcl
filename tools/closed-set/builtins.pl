@@ -781,8 +781,10 @@ my %R_VIEW = (
   e => ['my $r = %X%; my ($e, $st, $at) = ($! + 0, $?, $@);', 'print "ERR=", ($e ? 1 : 0), " ST=$st AT=", (length $at ? 1 : 0), "\n";'],
   n => ['my $r = %X%;', 'print "K=", ($r | "abc"), "\n";'],
 );
+# d1 is the SETUP's directory (`mkdir "d1"`, no mode), so only its owner bits are
+# shown: its group bits are mkdir's own finding (#7900), read in mkdir's cells.
 my $R_LEFT = 'print "L=", join(",", map { $_ eq $$ ? "PID" : $_ } @l), "\n"; '
-           . 'print "ST=", join(",", map { my $p = $_; -e $p ? sprintf("%s:%o", $p, (stat $p)[2] & 0777) : "$p:-" } "in.txt", "o1.txt", "d1", "d9", "2", "6"), " M=", ((stat "in.txt")[9] == 86400 ? 1 : 0), "\n"; post();';
+           . 'print "ST=", join(",", map { my $p = $_; -e $p ? sprintf("%s:%o", $p, (stat $p)[2] & ($p eq "d1" ? 0700 : 0777)) : "$p:-" } "in.txt", "o1.txt", "d1", "d9", "2", "6"), " M=", ((stat "in.txt")[9] == 86400 ? 1 : 0), "\n"; post();';
 
 sub returns_cells {
   my @c;

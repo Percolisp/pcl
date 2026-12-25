@@ -34,3 +34,38 @@ DECIDED:ref-address	name=^tied$;shape=^(s06b|s08a)$	NOTFINDING	2
 #5760	name=^utime$;shape=^s	RUNTIME	6
 #2941	name=^(seek|sysseek)$;shape=^s06c$	RUNTIME	2
 #2463	name=^tie$;shape=^(s06a|s06b)$	RUNTIME	2
+# --- s555e (2026-12-25): the two columns of builtins-returns.tsv.  Shapes f1..f3 fail, u1..u3 get nothing, a1..a3 get
+# an array; views v (value) l (list) e (errno, $?, $@) n (does the value carry a number).  Read on v2-22900; keyed BY
+# CONVENTION, the table is in docs/closed-set-reads-s543.md section s555e.
+NS:ns-builtins-ruled-out	name=^(chroot|ioctl|msgctl|msgget|msgrcv|msgsnd|semctl|semget|semop|shmctl|shmget|shmread|shmwrite|syscall)$;shape=^[fu]\d	OUT	62
+#1050	name=^(-[Bdflrtz]|close|defined|eof|exists|lstat|ref|stat|wantarray)$;shape=^f\dn$	RUNTIME	20
+#5810	name=^(chdir|exec|flock|link|mkdir|rename|rmdir)$;shape=^[fu]\d[vn]$	RUNTIME	32
+#5810	name=^(exec|flock|link)$;shape=^[fu]\dl$	RUNTIME	6
+#5810	name=^(chdir|link|rename|rmdir)$;shape=^a1v$	RUNTIME	4
+#5810	name=^shutdown$;shape=^f2[vln]$	RUNTIME	3
+#5810	name=^seek$;shape=^f[13][vn]$	RUNTIME	4
+#7902	name=^(binmode|chdir|getc|mkdir|open|opendir|rename|rmdir|sysopen|syswrite|truncate)$;shape=^[fu]\dl$	RUNTIME	27
+#7902	name=^seek$;shape=^f[13]l$	RUNTIME	2
+#2941	name=^(seek|sysseek)$;shape=^f2[vlen]$	RUNTIME	8
+#7903	name=^(accept|bind|connect|getpeername|getsockname|getsockopt|listen|recv|send|setsockopt)$;shape=^f\d[vl]$	HANDLE	40
+#7903	name=^(shutdown|socket)$;shape=^f1[vl]$	HANDLE	4
+#7904	name=^(accept|bind|connect|getpeername|getsockname|getsockopt|listen|recv|send|setsockopt|shutdown)$;shape=^f\de$	HANDLE	22
+#7904	name=^(getc|read|readdir|sysread|sysseek|syswrite|tell)$;shape=^f\de$	HANDLE	7
+#7905	name=^(gmtime|localtime)$;shape=^f\dl$	RUNTIME	4
+#7906	name=^(alarm|rewinddir)$;shape=^f1[vlen]$	RUNTIME	8
+#7906	name=^sleep$;shape=^f1e$	RUNTIME	1
+#7907	name=^log$;shape=^f2[vle]$	RUNTIME	3
+#7908	name=^(srand|study)$;shape=^u\d[vl]$	RUNTIME	8
+#7908	name=^chop$;shape=^u3[vl]$	RUNTIME	2
+#7909	name=^readpipe$;shape=^f1[ve]$	RUNTIME	2
+#7901	name=^kill$;shape=^f3[vlen]$	RUNTIME	4
+#7910	name=^bless$;shape=^a1v$	CONTEXT	1
+#7911	name=^-r$;shape=^f2e$	RUNTIME	1
+#7900	name=^mkdir$;shape=^a1v$	RUNTIME	1
+#5812	name=^(chmod|chown|kill)$;shape=^a\dv$	RUNTIME	5
+#5706	name=^sort$;shape=^(u1v|a1v)$	CONTEXT	2
+#2463	name=^tie$;shape=^(f1[vlen]|a1v)$	RUNTIME	5
+#2802	name=^getpwuid$;shape=^u1l$	RUNTIME	1
+NS:ns-socket-subset	name=^socketpair$;shape=^f1[vlen]$	OUT	4
+DECIDED:perl-undef-targmy	name=^undef$;shape=^a\dv$	NOTFINDING	2
+DECIDED:library-errno	name=^(getgrgid|getgrnam|getpwnam|getpwuid|getservbyname|getservbyport)$;shape=^f1e$	NOTFINDING	6

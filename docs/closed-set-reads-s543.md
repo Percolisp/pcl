@@ -370,3 +370,98 @@ to s543's: `diff -rq` of the `cells/` directories written by the old and the new
 
 **Keys.**  Every `#N` in a causes file must be an OPEN task and every `NS:` id must be in `docs/not-supported.md`; `run-all` and
 `tools/t/closed-set.t` check it, strictly on main and as advice in a worktree (whose task store is as old as its branch).
+
+
+## s555e: what each builtin ANSWERS (2026-12-25; the table half of #5804)
+
+**The table.**  `tools/closed-set/builtins-returns.tsv`: 204 rows, 193 of perlfunc's 228 names and 11 file tests, 0 UNREAD.
+Per operator: the pp_ function and the source line (perl 5.40.3, the version that runs), the value on success, on failure (scalar, and how
+many items in a list), on an undefined or empty operand, and what it sets.  Left out: 35 names that have no failure value (declarations,
+quote-likes, loop control, `__FILE__` and its kind).
+
+**The failure value has four conventions in perl**, and each pp_ function names its own:
+
+| convention | in the source | operators |
+|---|---|---|
+| undef | `RETPUSHUNDEF`, `PL_sv_undef`, a file test's `FT_RETURNUNDEF` | 92 |
+| the integer 0 | `SETi( ... >= 0 )`, `PUSHi`, `PL_sv_zero`, the count of `apply()` | 24 |
+| `PL_sv_no` ("" that is also 0) | `boolSV`, `RETPUSHNO` | 12 |
+| the integer -1 | the system's own number, `index`, `tell` | 10 |
+
+Six die, 58 have no failure value.  `shutdown` has two (undef for a closed handle, 0 for a failing call).  In LIST context 33 of them give the
+empty list.
+
+**The reading was checked by running perl** (`builtins.pl returns-check`, 7 s): 349 probes, the kind read from the value's flags.  The first
+check disagreed in 12 places: four errors of the reading (`srand(undef)` is the largest integer, not "0 but true"; `index(undef, "a")` is -1),
+the rest values of the C library.  Now 0.
+
+**The columns.**  A probe `f1 f2 f3` fails, `u1 u2 u3` gets nothing, `a1 a2 a3` gets an array.  Each is seen through views: `v` the scalar
+answer (defined, `eq ""`, `== 0`, the value), `l` the list, `e` whether `$!`, `$?`, `$@` are set, `n` whether the value carries a number
+(`$r | "abc"`, the question of #1050).
+
+**The numbers** (`tools/closed-set/run-all builtins`, gen v2-22900, tree of MAIN-READY-175; the table alone):
+
+| | cells perl accepts | identical | differing, all keyed |
+|---|---|---|---|
+| before the columns | 2,829 | 2,667 | 162 |
+| the new cells | 1,229 | 928 | 301 |
+| with them | 4,058 | 3,595 | 463 |
+
+The whole instrument was 8,636 of 9,567 (round s553r, on -162).  The other seven tables were not run again; with the new cells the sum is
+**9,564 of 10,796**.  The next whole run (`--record`, the round's) is the first that measures it.  No existing row was re-blessed: the 162 keep
+their lines (four of them got `shape=^s`, so that they do not take new cells), the 301 have 32 new lines.
+
+**The conventions PCL breaks** (301 cells; perl's convention, then what PCL does):
+
+| convention | builtins | cells | task | reach |
+|---|---|---|---|---|
+| the failure is the integer 0; PCL undef or "" | chdir exec flock link mkdir rename rmdir shutdown (seek: `PL_sv_no`, PCL undef) | 49 | #5810 | rare |
+| the failure is ONE item; PCL's nil is the empty list, so a hash or a list shifts | binmode chdir getc mkdir open opendir rename rmdir seek sysopen syswrite truncate | 29 | #7902 | rare |
+| the failure is undef; PCL "" | ten socket builtins, shutdown, socket | 44 | #7903 | rare |
+| the failure is NO item; PCL one undef | gmtime localtime | 4 | #7905 | rare |
+| an unusable handle sets `$!`; PCL leaves 0 | eleven socket builtins, getc read readdir sysread sysseek syswrite tell | 29 | #7904 | rare |
+| an operand is refused; PCL accepts it | seek sysseek (bad whence) 8, alarm rewinddir sleep 9, log 3, kill 4 | 24 | #2941 #7906 #7907 #7901 | rare; **kill sends SIGTERM** |
+| the value for nothing | srand study chop | 10 | #7908 | rare |
+| a list operand is flat before the call | chmod chown kill | 5 | #5812 | rare |
+| `PL_sv_no` is "" that is also 0; PCL's false is "" | seven file tests, close defined eof exists lstat ref stat wantarray | 20 | #1050 | the owner's decision |
+| outside the subset: the call dies | chroot ioctl msg* sem* shm* syscall, socketpair's DOMAIN | 66 | NS | -- |
+| one builtin's own | mkdir's default mode 1 (**ordinary**), readpipe 2, bless 1, -r 1, sort 2, tie 5, getpwuid 1 | 13 | #7900 #7909 #7910 #7911 #5706 #2463 #2802 | mkdir ordinary |
+| not PCL's | undef 2, six name lookups 6 | 8 | DECIDED | -- |
+
+"Reach" was looked for in 14,629 perl files (everyday/, cpan-tests/, the Rosetta corpus, the trees of CPAN-R2, CPAN-R3, CPAN-D2) with line patterns.
+A pattern sees the spelling, not a call three subs away: "rare" means none was found.
+
+**Two of perl's own.**  `my $r = undef(@a)` leaves `@a` FULL in perl 5.40.3 (`our $r = undef(@a)` empties it): the assignment is folded into the op
+(`OPpTARGET_MY`), and pp_undef then clears only the target.  PCL empties the array, as perlfunc says.  And a failing getpwnam, getgrnam or
+getservbyname leaves in `$!` whatever the C library's lookup left there.
+
+**One mistake of the instrument, found by its size.**  In the first run 115 of 119 array cells differed.  The tail of a cell prints the modes of the
+setup's files, and the setup's own `mkdir "d1"` is #7900.  The tail now shows the owner bits of `d1`; `mkdir`'s cell keeps the full mode.
+
+**#1050 beside the integer 0.**  20 cells differ ONLY because PCL's false carries no number (`$r | "abc"` tells; `-B -d -f -l -r -t -z`, `close`,
+`defined`, `eof`, `exists`, `lstat`, `ref`, `stat`, `wantarray`).  They are the owner's decision and no fix batch touches them.  In 49 cells (#5810) the VALUE
+is wrong: perl gives 0, or for seek "", and PCL prints another string.  15 of the 49 are the same number view seen a second time.
+
+**The proposal (text only, for #7672).**  Two columns beside each builtin's arity in the class table (`Pl::PExpr::Config::%KEYWORD_TOKE` has the parse
+half): `fail` (UNDEF, 0, NO, -1, DIE) and `fail-list` (one item, or none).  Both are read already.  One runtime wrapper applies them: an arm
+answers its value or "failed", and never writes its own false.  #7672 also asks for an `args` column (where the flat list starts); **the
+array column does not support it**: 5 cells in one task, below that design's own bar of about 15.  The failure value does: 126 cells, 29 builtins.
+
+**The batches, in this order:**
+
+1. **Harm first, no wrapper** (#7900 #7901 #7907, with #5812 #7908): `mkdir`'s default mode is the only ordinary one, `kill` of an unknown name ends
+   processes, `log` of a negative leaks a Lisp number.  One line each; #5812 is one flattening step in three functions.
+2. **The failure value by data** (#5810 #7902 #7903 #7905; 126 cells, 29 builtins): the wrapper.  It is the structural batch: four tasks are one cause.
+3. **`$!` for a handle that cannot** (#7904, with #2941 and rewinddir of #7906; 41 cells, 20 builtins): one helper that finds the handle or sets
+   EBADF / ENOTSOCK, in place of the "no handle" exit of each function.
+
+The rest (#7906's other half, #7909 #7910 #7911) waits; #7909 belongs to #7461.
+
+**What the wrapper costs.**  One test for nil on success, a constant on failure; not measured.  The measurement to take, on the batch's
+tree against its base: two million `seek($fh, 0, 0)` and two million `binmode($fh)` in a loop (the cheapest builtins it would wrap), five interleaved runs
+of each, alone on the box, and the board's RUN phase (`tools/board-timing.pl --run`) once.
+
+**Not measured.**  A failure that needs another machine state (a full disk, a dead peer, a signal in the middle) has no probe.  35 names have no row.
+The table reads perl 5.40.3; the local 5.40.2 tree was compared (pp*.c, doio.c, doop.c, av.c are the same bytes, sv.c is not; only `bless` cites it).
+A tied, magical or overloaded operand is not an axis of these cells.  `defined(close $c)` answers as perl does in the four `close` probes: #632 may be stale, look before
+fixing it.
