@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555a (2026-12-25, claude-opus-5-6, base 2291c6ac0).  Found by the multiplied-input run: PWC-FED 01156, rule lines-count, first difference at x8 (perl 1756307388077670912, PCL 1756307388077670960).\n\nREPRODUCER (perl 5.40.3 | `./pcl`):\n\n    use List::Util qw(product sum sum0);\n    print product(split ' ', '1000000 1000000000'), \"\\n\";      # 1e+15              | 1000000000000000\n    print product(1000000, 1000000000), \"\\n\";                  # 1000000000000000   | the same\n    print sum(split ' ', '1000000000000000 1'), \"\\n\";          # 1e+15              | 1000000000000001\n    print sum0(split ' ', '1000000000000000 1'), \"\\n\";         # 1e+15              | 1000000000000001\n    print sum(1000000000000000, 1), \"\\n\";                      # 1000000000000001   | the same\n    my @t = split ' ', '401 404 401 405 409 402 406';\n    printf \"%d\\n\", product(@t);                                # 1756307388077670912 | 1756307388077670960\n    my $p = 1; $p *= $_ for split ' ', '1000000 1000000000'; print \"$p\\n\";   # 1000000000000000 | the same\n    print max(split ' ', '1000000000000000 1'), \"\\n\";          # the same on both sides\n\nSo perl's own `*=` on the same strings is exact and agrees with PCL: the difference is the module's.  Suspect (from the behaviour, the XS source was not read): the accumulator stays an integer only while the operand is flagged as one, and a string is not.\n\nNOT ns-integers-unbounded: every value here is below 2**63.  It touches ns-number-flag (PCL cannot tell a string that was used as a number from one that was not), so a fix in lib/List/Util.pm decides on \"is the operand a string\"; the case of a string already used as a number is the residue to probe.\nLayer: lib/List/Util.pm (the shim), not the runtime.  Reproducer file: scratch/s555a/red/d-product.pl.\n",
+   "found_by" : "s555a (census: multiplied input through the PWC-IN / PWC-FED programs)",
+   "frequency" : "rare",
+   "frequency_reason" : "one sample program of 300 (PWC-FED 01156, products of regex captures) and only from a result of 1e15 upwards; a small result is the same on both sides",
+   "id" : "8111",
+   "mechanism" : "shipped-module-surface",
+   "mechanism_reason" : "a shipped module's numeric rule (perl's XS asks whether the operand carries an integer, PCL's shim uses `*=` / `+=`)",
+   "status" : "pending",
+   "subject" : "SILENT WRONG: List::Util `product` / `sum` / `sum0` over numeric STRINGS (split fields, captures, @ARGV) add up in doubles in perl and exactly in PCL: `product(split ' ', '1000000 1000000000')` prints 1e+15 in perl, 1000000000000000 in PCL",
+   "triage" : "in",
+   "triage_reason" : "an ordinary call, in the subset; silent"
+}
