@@ -288,6 +288,14 @@ promotion's predicate output and verdict, base vs tree, over the corpus,
 `lib/`, perl-tests and perl's `t/`; name resolution, so the sweep too), are
 in the task.  Taken as the first member of the scaling fix batch.
 
+STATUS 2026-12-25 (s555m): the cubic term went with s552f; the quadratic one
+behind it (#6801: every promoted name walked every later token; 85 % of
+Formatter's 590 s) is FIXED: the pass reads a name's tokens from one index of
+the segment (`Parser2::_use_index`), and the span pass renames through the same
+rewriter.  Formatter 590 -> 129 s, Tokenizer 94 -> 30 s (both sampled, a busy
+box), output byte-identical.  What is left of Formatter is flat: its lowering
+31 %, PPI 12 %, no pass above 10 % that grows with another axis.
+
 **F2 -- #6742: PExpr reduces an operator run in O(N^2).**  Axes `expr-plus-var`,
 `expr-plus-const`, `expr-concat`, `expr-and`: T 1.1-1.4 / 3.5-5.2 s / CAP (3 GB)
 at 300 / 600 / 1200, k_t 1.7-2.2 (the memory, k_m 2.5, is the emitter's: Part 2).

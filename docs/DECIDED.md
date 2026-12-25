@@ -47,6 +47,15 @@ not-supported.md → only then probe.*
 - **A kept rest pins at most four times its text**: a window under a quarter of its vector moves to one of its own size, and the box lets go of the old string.  A text of 100,000,000 characters cut to 10 stays within the 1 GB heap (the base died at the second cut).
 - NOT covered, still quadratic as before: eating a text from the front with `s/^...//`, a match on a text whose front was cut (#7960), `.=` on a `my` scalar that `vec` reads (#7961).
 
+## s555m, second batch (2026-12-25, Opus 5.6 agent) -- the transpile time of a large file: one use index per rename pass (#6630 #6801 #2647); emission unchanged, no generation bump
+
+- **#6630's own generator was already linear on main before this batch** (read as the work of #6741 #6742 #6720, not bisected) (one sub of 1,000 / 2,000 / 4,000 `if` statements: every pass has an exponent near 1); what kept Perl::Tidy::Formatter at 590 s was #6801, 85 % of it -> `docs/scaling-review-s552.md` 4.2 F1.
+- **A rename pass reads a name's tokens from ONE index of its statements** (`Parser2::_use_index`; `_rewrite_var_uses` is the ONE rewriter, for the capture promoter, the span pass and both requalifiers).  A posting may be STALE, never missing: a pass may `set_content`, it never inserts, moves or deletes a token, and a new name is a fresh one; every reader asks the token again.
+- **An extent the segment's index does not hold whole gets its own** (`_extent_uses`): a flattened `{ package X; ... }` has its `package` statement in no segment (corpus: do.t each.t sort.t sub.t).  A statement in no index DIES.
+- **The capture question reads the binder's refs grouped by name** (`Binder::_refs_naming`); a name the source does not spell (a rename's own) is asked of every ref.
+- **`$#{x}` of a file array read in a later package section compiles** (the span pass's private container rewriter did not know the spelling and died).
+- **Left, named, not fixed**: P captured names x S subs is still one question per pair, now cheap (2.3 % of Formatter); `_effective_pkg`'s walk back per sub is #6743.
+
 ## s555y (2026-12-25, Opus agent) -- one answerer for "is this written", one reader of a literal, the indirect-object slot (#7810 items 1 and 4, #7303 #7812 #7818 #7527 #7651 #3720); generation v2-23200
 
 - **"Is this occurrence written" is `TokenUtils::written_by`, for every reader** (the `writes_args` fact, a captured slot, a closure body, the raw topic); a new write form is added there; unsure = written -> ir-spec 5.
