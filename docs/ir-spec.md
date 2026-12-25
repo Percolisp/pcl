@@ -1817,7 +1817,12 @@ direction: it is a scan of the closure body's text, so a name a nested sub only
 mentions in a string can carry it.  Over-reporting is the safe direction for
 every consumer (heap-allocating a binding nothing captures is merely wasteful;
 missing one is a dangling reference), and it is why the key is not narrowed to
-the veto the compiler acts on.
+the veto the compiler acts on.  That veto -- when a captured scalar's slot is a
+BOX -- is the capture plus a write the closure body may do to the variable; an
+ALIASING LIST that names it is one (normative, s555s, #7621): `for ($o) {...}`,
+`EXPR for $o`, `map { ... } $o`, `grep { ... } $o`, and a `substr` / `vec` of it,
+or a ternary's arm, as a call's argument.  Example: `my $o = ""; my $f = sub {
+$_ .= "x" for $o }; $f->()` leaves `x` in `$o`.  `for my $i (0 .. $o)` reads it.
 
 Reserved and not emitted: the provenance flag (`:proven` / `:declared`, task
 #1034).  **An absent key means "not stated", never a default** — the compiler
@@ -4744,7 +4749,12 @@ read only: VarAnnotator emits it only when the region's every use of the name
 is a pure read (no write of any kind — including the statement-root `=`,
 coercing-compound and `++` writes that leave no boxing event — no `\$v`, no
 `local`, no regex target, no mutating builtin, no `@_`-writing callee, no
-capture with an event, no string eval).  It is worth having because promotion
+capture with an event, no string eval, and the name is never handed as ITSELF to
+a callee the compiler cannot see -- a method, a code reference, a qualified,
+imported or not yet declared sub -- which may write the element through `$_[N]`:
+normative, s555s, #7620; a method's INVOCANT does not count, §5.2).  Example: `for
+my $v (@l) { $o->trim($v) }` is a `p-foreach`, `for my $v (@l) { $v->run }` stays
+raw.  It is worth having because promotion
 is **monotone**: a read-only walk over an array would otherwise box every slot
 permanently, taxing every later read of that array.  Emitted only with `:my`;
 the package-cell arm is refused (a raw value in a global a callee can write

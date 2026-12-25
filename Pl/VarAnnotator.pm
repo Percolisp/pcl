@@ -800,7 +800,8 @@ sub _analyze_tree {
       && !$ctx->{write_fam}{$name}       # root `$v = …` / `$v OP= …`
       && !$ctx->{incdec_root}{$name}     # root `$v++` / `$v--`
       && !$ctx->{init_bad}{$name}        # root write of unproven shape
-      && !$ctx->{write_obj}{$name};      # root write of an object
+      && !$ctx->{write_obj}{$name}       # root write of an object
+      && !$ctx->{elem_passed}{$name};    # an unseen callee's `$_[N]' (#7620)
     # #1140 reads this SEPARATELY from the gated verdict key: whether a
     # foreach alias can write its list's array is a fact about the program,
     # not about which optimizations are switched on, so `PCL_OPT=-foreach-raw`
@@ -916,6 +917,31 @@ sub _arg_passed {
     elsif (ref($n) eq 'PPI::Token::Symbol' && !@$k) { $ctx->{arg_passed}{ $n->content } = 1 }
     elsif (@$k)                                     { _arg_passed($ctx, $xo, @$k) }
   }
+}
+
+# THE ELEMENT-PASSED FACT (#7620): a name handed on as ITSELF (a bare operand, in
+# parens, under `scalar', a ternary's arm -- _tw_alias_list_operands' one reading)
+# to a callee this walk cannot see, which may write it through `$_[N]'.  A raw
+# `my' needs nothing for that (the call site copies it back, #2636); a read-only
+# foreach variable does, because the write belongs to the list's ELEMENT.  So only
+# the foreach licence asks it.  @ARGS are the call's arguments without the callee
+# and without a method's invocant (docs/not-supported.md "@_ argument aliasing").
+sub _elem_passed {
+  my ($ctx, $xo, @args) = @_;
+  return if !%{ $ctx->{foreach_my_alias} // {} };
+  my $seen = { ev => {} };
+  _tw_alias_list_operands($seen, $xo, @args);
+  $ctx->{elem_passed}{$_} = 1 for keys %{ $seen->{ev} };
+}
+
+# Is NAME, called as a function, a callee this walk cannot see?  Not a builtin,
+# not one of perl's own namespaces, and no sub of this file (whose body answered
+# already: writes_args is the `arg-to-writer' event).
+sub _unseen_callee {
+  my ($ctx, $name) = @_;
+  return 1 if !length $name;
+  return 0 if Pl::PExpr::Config::is_core_keyword($name) || ref $ctx->{known_subs}{$name};
+  return Pl::ExprToCL::_core_namespace_callee($name) ? 0 : 1;
 }
 
 # THE ARRAY VERDICTS (#1140).  Runs AFTER the scalar loop because the
@@ -1994,6 +2020,7 @@ sub _tw_walk {
       }
       _arg_passed($ctx, $xo, @$kids[1 .. $#$kids])
         if !$fname || !Pl::PExpr::Config::is_core_keyword($fname);
+      _elem_passed($ctx, $xo, @$kids[1 .. $#$kids]) if _unseen_callee($ctx, $fname);
       # A map / grep BLOCK sees `$_` ALIASED to each list element, exactly as
       # a foreach body does, so a bare scalar in the list (and one reached
       # through a paren group, a list slice or `scalar(...)`) needs its box
@@ -2162,6 +2189,8 @@ sub _tw_walk {
     # So does it alias a TERNARY argument's chosen arm (#7111).
     if ($t eq 'methodcall' || $t eq 'ref_funcall') {
       _tw_alias_list_operands($ctx, $xo, grep { _is_ternary($xo, $_) } @$kids);
+      my $first = $t eq 'methodcall' ? 2 : 1;     # past the invocant and the name
+      _elem_passed($ctx, $xo, @$kids[$first .. $#$kids]);
     }
     _arg_passed($ctx, $xo, @$kids) if !$ARR_TRANSPARENT{$t} && !$ARR_COPYING{$t};
     _tw_walk($ctx, $xo, $_, 0, undef, $kid_aread) for @$kids;

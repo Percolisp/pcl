@@ -146,4 +146,29 @@ PERL
     is(run_cl($code), run_perl($code), 'a write through $_[1] by the call that ends an eval / do block (#7640)');
 }
 
+# 8-9. #7620: a `for my $v (LIST)' variable handed to a callee that may write
+#    `$_[N]': the write belongs to the list's ELEMENT, so the loop is no read-only
+#    one (the copy-back above is a `my' slot's).
+{
+    my $code = <<'PERL';
+package R; sub ap { $_[1] .= $_[2]; 1 } package main; my $r = bless {}, 'R'; sub fa { $_[0] .= "w"; 1 }
+sub a1 { my @l = ('a','b'); for my $v (@l) { $r->ap($v, 'x') } "@l" }
+sub a2 { my @l = ('a','b'); my $m = 'ap'; for my $v (@l) { $r->$m($v, 'x') } "@l" }
+sub a3 { my @l = ('a','b'); my $c = \&fa; for my $v (@l) { $c->($v) } "@l" }
+sub a4 { my @l = ('a','b'); my $c = \&fa; for my $v (@l) { &$c($v) } "@l" }
+sub a5 { my @l = ('a','b'); for my $v (@l) { main::fa($v) } "@l" }
+sub a6 { my @l = ('a','b'); for my $v (@l) { eval { $r->ap($v, 'x'); 1 } } "@l" }
+sub a9 { my @l = ('b','a'); for my $v (sort @l) { $r->ap(($v), 'x') } "@l" }
+sub b1 { my $l = ['a','b']; for my $v (@$l) { $r->ap($v, 'x') } "@$l" }
+sub b2 { my ($x, $y) = ("p", "q"); for my $v ($x, $y) { $r->ap($v, 'x') } "$x $y" }
+print join("|", a1(), a2(), a3(), a4(), a5(), a6(), a9(), b1(), b2()), "\n";
+PERL
+    is(run_cl($code), run_perl($code), 'a write through $_[N] of a foreach variable reaches the element (#7620)');
+    # The licence stays where nothing can write the element: an invocant, an
+    # expression, a known reader of this file.
+    my $out = cl_of('sub rd { my ($x) = @_; $x } sub h { my @l = (1,2); my @m = (3); my @n = (4); my $o = shift; '
+      . 'for my $u (@l) { $u->run } for my $v (@m) { $o->m($v + 1, "$v") } for my $w (@n) { rd($w) } 1 }');
+    is(scalar(() = $out =~ /\(p-foreach-raw /g), 3, 'an invocant, an expression, a known reader keep the read-only loop (#7620)');
+}
+
 done_testing();
