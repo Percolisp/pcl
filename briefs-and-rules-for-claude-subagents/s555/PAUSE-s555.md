@@ -824,3 +824,22 @@ second half: at ROUND-READY.
   the 9 lib files of the computed-glob half NAMED and one hot sub timed -- narrow only on numbers (a computed
   glob whose target package is provably another package).  STILL OWED: THE MOVED-VERDICT TABLE (I read it line
   by line), all bars.
+
+## 13:01: s555y's MOVED-VERDICT TABLE read (87 written -> not written) -- MY PROBE FOUND A LOST STORE its table lacks
+
+- The 87 by class: A `@_` only counted or tested 32; B `@_` copied into a new list 5; C signature subs (the
+  generated arity message tripped the old text match) 5; D `for (@_)` whose body only reads 3; E `$_[N]` as an
+  operand of a value-making operator 14; F captures 28 (the base matched NAMES in text: `$_[N]` read as `$_`,
+  `$name{..}` as `$name`, `$o::str` as `$o`).  One row unidentified (sub.t 21 `$r`).  The other direction:
+  42 argument facts by verdict, 381 by the glob rule (22 files).
+- **MY PROBE (`scratchpad/p176/topic2.pl`; perl / main / its tree): a sub that walks `@_` with the GLOBAL
+  topic and CALLS CODE in the body** (`for (@_) { $c->() }`, `$c->() for @_`, `map { $c->() } @_`, `grep`, a
+  named call, a method call; List::Util's `reduce` shape) -- the callee writes `$_` = the caller's variable.
+  perl trims `$x`; MAIN AND THE TREE both leave a plain `my $x` untouched (elements are right).  SILENT, on
+  main today.  TOLD s555y: the form into the guard table (four positions), the rule in `written_by` (a global
+  topic over V + any call in the body = written; a lexical loop variable keeps its answer), a task in its
+  range, which of the 87 move back; and the shim: List::Util's `reduce` / `reductions` loop with a lexical
+  variable (XS perl does not alias `$_` there), `first` / `any` stay aliasing -- one table against perl.
+- COSTS being timed by it (exclusive leg `s555y-cost`): `keys %{ELEM}` (now through `p-viv-container`: no
+  allocation for an existing hash), `f($h{k} || 0)`, Digest::SHA and version under the computed-glob rule
+  (9 lib files: POSIX version Package/Stash/PP Digest/SHA B autodie File/Glob IO constant).
