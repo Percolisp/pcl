@@ -30,7 +30,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 26;
+plan tests => 29;
 
 my $DIR = tempdir(CLEANUP => 1);
 
@@ -634,4 +634,43 @@ print "strtod ", show($_), " @{[POSIX::strtod($_)]}\n" for "\x0b5", " 7 \t", "5e
 { package S; use overload '""' => sub { $_[0][0] }, fallback => 1 }
 print "lln ", join('|', map { my $r = looks_like_number($_); defined $r ? "<$r>" : 'undef' }
   bless({}, 'O'), bless(["12"], 'S'), bless(["x"], 'S'), [], undef, 1.5, !!1, "0 but true", "0 but false"), "\n";
+PL
+
+# ---- s555w: THE ANCESTORS OF A CLASS are one list (#4522 #3631 #581 #7822):
+#      one diamond D -> (B, C) -> A, asked by the call, can, AUTOLOAD, SUPER::,
+#      `""', isa, get_linear_isa and (at exit) DESTROY, under each order ------
+for my $order ('dfs', 'c3') {
+    my $code = <<'PL';
+package UA; sub new { bless {}, shift } sub who { "UA" } sub DESTROY { print "destroy UA\n" }
+use overload '""' => sub { "str UA" }, fallback => 1;
+sub AUTOLOAD { our $AUTOLOAD; "auto UA $AUTOLOAD" }
+package UB; our @ISA = ('UA');
+package UC; our @ISA = ('UA'); sub who { "UC" } sub DESTROY { print "destroy UC\n" }
+use overload '""' => sub { "str UC" };
+sub AUTOLOAD { our $AUTOLOAD; "auto UC $AUTOLOAD" }
+package Dia; use mro 'ORDER'; our @ISA = ('UB', 'UC');
+sub up { my $s = shift; $s->SUPER::who } sub upauto { my $s = shift; $s->SUPER::zip }
+package main;
+my $o = Dia->new; my $m = $o->can('who');
+print join("\n", $o->who, $o->$m, $o->zap, $o->up, $o->upauto, "$o", $o->who), "\n";
+print join(',', map { $o->isa($_) ? 1 : 0 } qw(UA UB UC ua Ua UNIVERSAL Dia dia)), "\n";
+print "@{mro::get_linear_isa('Dia')} ", mro::get_mro('Dia'), " | @{mro::get_linear_isa('Dia', 'c3')} | @{mro::get_linear_isa('Dia', 'dfs')}\n";
+PL
+    $code =~ s/ORDER/$order/;
+    both_agree($code, "#4522 #3631 #581 a diamond under $order: call, can, AUTOLOAD, SUPER::, \"\", isa, get_linear_isa, DESTROY");
+}
+both_agree(<<'PL', '#7810 #7822 a kept ancestor list is compared at each use: @ISA assigned, pushed, localized, one element set, a method defined / removed / overridden later, set_mro; `Import` is no `import`');
+use mro; package UA; sub new { bless {}, shift } sub who { "UA" } package UB; our @ISA = 'UA'; package UC; our @ISA = 'UA'; sub who { "UC" }
+package Q; sub who { "Q" } package Dia; our @ISA = ('UB', 'UC');
+package V; use overload '""' => sub { "V" }; package W; use overload '""' => sub { "W" };
+package main;
+my $o = Dia->new; my @r; sub ask { push @r, $o->who }
+ask(); ask(); { local @UB::ISA = ('Q'); ask(); ask() } ask();
+mro::set_mro('Dia', 'c3'); ask(); mro::set_mro('Dia', 'dfs'); ask();
+push @Dia::ISA, 'Q'; ask(); @Dia::ISA = ('Q'); ask(); $Dia::ISA[0] = 'UC'; ask(); @Dia::ISA = ('UB', 'UC'); ask();
+{ no warnings; eval 'sub UB::who { "UB" } 1' or die; ask(); undef &UB::who; delete $UB::{who}; ask(); *UB::who = sub { "glob" }; ask(); eval 'sub Dia::who { "own" }'; ask(); }
+print "@r\n";
+my $v = bless [], 'X1'; @X1::ISA = ('V', 'W'); my @s = ("$v", "$v"); @X1::ISA = ('W', 'V'); push @s, "$v"; print "@s\n";
+print eval { Q->Import(1); 1 } ? "lived" : $@ =~ /^Can't locate object method "Import" via package "Q"/ ? "dies" : $@, "\n";
+sub UNIVERSAL::late { "late" } print Q->late, "\n"; print Q->can('late') ? "can\n" : "cannot\n";
 PL

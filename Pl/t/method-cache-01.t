@@ -4,8 +4,9 @@
 # same terms as the Perl 5 programming language system itself.
 # SPDX-License-Identifier: Artistic-1.0-Perl OR GPL-1.0-or-later
 
-# method-cache-01.t: the OWN-CLASS METHOD CACHE (s473s, the own-class half of
-# task #582) may never answer with a method the program has since changed.
+# method-cache-01.t: the KEPT METHOD ANSWERS (s473s for a class's own methods,
+# s555w for inherited ones: the ancestor list keeps them, %p-kept-method) may
+# never answer with a method the program has since changed.
 #
 # p-method-call caches the pair (class name as the invocant spells it, method
 # name as the call site spells it) -> the SYMBOL its own-class resolution
@@ -139,10 +140,10 @@ is(run_cl($spell),
    . "5 Foo::who Foo::who\n6 Foo::who Foo::two\n",
    'the three root-stash spellings all dispatch to the same package, cached or not');
 
-# -- 3. a method the class does NOT own is never cached -------------------
-# The inherited half of #582 is still blocked on @ISA-write invalidation, so an
-# own MISS must reach the walks every time: an @ISA edit between two calls has
-# to be visible on the second.
+# -- 3. an INHERITED answer is kept, and re-validated at every call --------
+# Nothing announces an @ISA write, so a kept answer compares the @ISA of each
+# class it passed (s555w): an @ISA edit between two calls has to be visible on
+# the second.
 my $isa = <<'EOF';
 package P1; sub hello { "P1" }
 package P2; sub hello { "P2" }
@@ -160,18 +161,18 @@ print "4 ", $k->hello, "\n";
 print "5 ", $k->hello, "\n";
 EOF
 is(run_cl($isa), "1 P1\n2 P1\n3 P2\n4 own\n5 own\n",
-   'an inherited (own-miss) call is not cached: an @ISA edit shows on the next call');
+   'an inherited call kept from the call before: an @ISA edit shows on the next call');
 
-# -- 4. inverse guard: the cache is present in the runtime ----------------
-# Fails on a tree without s473s's change, which is what an inverse verification
+# -- 4. inverse guard: the answers are kept, own and inherited ------------
+# Fails on a tree without s555w's change, which is what an inverse verification
 # of this file has to see.
 {
     open my $fh, '<', $runtime or die "open $runtime: $!";
     local $/;
     my $src = <$fh>;
     close $fh;
-    my $ok = $src =~ /\Qdefvar *pcl-own-method-cache*\E/
-          && $src =~ /\Q(%pcl-own-method-cached raw-class method-name)\E/
-          && $src =~ /\Q(%pcl-own-method-cache-put raw-class method-name own)\E/;
-    ok($ok, 'p-method-call probes and fills the own-class method cache');
+    my $ok = $src =~ /\Q(let ((sym (%p-kept-method raw-class method-name)))\E/
+          && $src =~ /\Q(%p-keep-method lin class name sub-name place)\E/
+          && $src =~ /\Q(%p-kept-inherited lin syms skip-own)\E/;
+    ok($ok, 'p-method-call asks the kept answer first, and the walk keeps what it finds');
 }

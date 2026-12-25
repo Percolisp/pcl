@@ -5914,65 +5914,391 @@
 ;;; p-find-overload is called from every overloadable operator — it must be fast.
 ;;; The common case (non-blessed value) short-circuits at p-box-p with no allocation.
 
-(declaim (inline %p-isa-symbol))
-(defun %p-isa-symbol (pkg)
-  "PKG's @ISA symbol for an inheritance reader, or NIL -- NIL as well when a
-   stash delete removed it (#3691): the MRO then sees no parents, while code
-   that names @ISA keeps the old array, as perl's pinned glob does.  Every
-   reader that walks @ISA asks this, never find-symbol directly."
-  (let ((sym (find-symbol "@isa" pkg)))
-    (and sym (not (gethash sym *p-stash-deleted*)) sym)))
+;;; ------------------------------------------------------------
+;;; THE ANCESTORS OF A CLASS, IN ORDER (s555w, #7810; docs/ir-spec.md 7, "The
+;;; ancestors of a class").  ONE list -- the class, its @ISA chain depth-first
+;;; or, for a class that said `use mro "c3"', in C3 order, each class once;
+;;; then UNIVERSAL and its own chain -- asked by EVERY lookup that inherits:
+;;; the method call, `can', `isa', AUTOLOAD, DESTROY, SUPER::, a qualified
+;;; name, an overload handler, its fallback, mro::get_linear_isa.  They were
+;;; eight walks: one went breadth-first (#4522), none honoured C3 (#3631).
+;;;
+;;; KEPT PER CLASS, TRUSTED NEVER (docs/method-lookup-eval-s534.md: an @ISA is
+;;; a bare vector that 217 definitions can write, so no writer says when it
+;;; changed).  A step holds a COPY of the parent names the walk read; a user
+;;; of the list compares each step's @ISA with its copy as it passes it, and
+;;; the first difference builds the list again.  What a step does not re-read
+;;; is its package, changed only by p-stash-assign, which drops the lists.  A
+;;; list with a class that has no package yet is not kept.  The depth-first
+;;; list is built AS IT IS WALKED (PENDING): a lookup that hits early after an
+;;; @ISA changed reads no more than a walk would.
+;;;
+;;; A list also keeps what was FOUND along it, under the same rule: for a method
+;;; name the pl-NAME symbols of the steps up to the hit -- each asked again
+;;; whether it names a live sub, so a sub defined, redefined or removed since is
+;;; seen -- and for an overloaded operator the handler, good while no overload
+;;; was registered since (*p-overload-gen*) and the steps before it are current.
+;;; ------------------------------------------------------------
+(declaim (inline %make-p-isa-step))
+(defstruct (%p-isa-step (:constructor %make-p-isa-step (name pkg isa-sym parents)))
+  (name "" :type simple-string)
+  (pkg nil)
+  (isa-sym nil :type symbol)
+  (parents #() :type simple-vector))
 
-(defun %p-isa-parent-names (cls)
-  "CLS's direct @ISA parents, as class-name strings, or NIL.  ONE reading of
-   `whom does this class inherit from' for the overload walks: the package
-   lookup was spelled out once per walk (%p-find-overload-mro,
-   %p-class-overloaded-p, %p-overload-fallback-of) and the three must not
-   drift — they answer three halves of the same dispatch question."
-  (let* ((pkg     (%pcl-find-package cls))
-         (isa-sym (when pkg (%p-isa-symbol pkg)))
-         (isa-val (when (and isa-sym (boundp isa-sym)) (symbol-value isa-sym))))
-    (when (and isa-val (vectorp isa-val))
-      (map 'list #'to-string isa-val))))
+(defstruct (%p-lin (:constructor %make-p-lin (c3 pending)))
+  "A class's ancestors: the first COUNT of STEPS, and the names still to visit,
+   PENDING, where NIL marks the end of the class's own linearization (OWN steps
+   long) and what follows it is UNIVERSAL's.  C3: a C3 order, which one changed
+   @ISA can reorder from the front; it is built whole."
+  (c3 nil)
+  (pending '() :type list)
+  (steps (make-array 4 :initial-element nil) :type simple-vector)
+  (count 0 :type fixnum)
+  (own 0 :type fixnum)
+  (used nil)                            ; T: a second lookup came by
+  (methods nil)                         ; name -> symbols, one per step up to the hit
+  (overloads nil))                      ; op -> (generation steps-passed . handler)
 
-(defun %p-find-overload-mro (cls op-str visited)
-  "Walk @ISA hierarchy to find an inherited use overload handler for OP-STR.
-   Two-pass BFS: check direct parents first, then recurse into grandparents."
-  ;; use overload: cycle guard
-  (when (member cls visited :test #'equal)
-    (return-from %p-find-overload-mro nil))
-  (let ((parents (%p-isa-parent-names cls)))
-    (when parents
-      (let ((new-visited (cons cls visited)))
-        ;; First pass: direct parent table entries
-        (loop for parent-str in parents
-              do (let ((h (gethash (cons parent-str op-str) *p-overload-table*)))
-                   (when h (return-from %p-find-overload-mro h))))
-        ;; Second pass: recurse into grandparents
-        (loop for parent-str in parents
-              do (let ((h (%p-find-overload-mro parent-str op-str new-visited)))
-                   (when h (return-from %p-find-overload-mro h)))))))
-  nil)
+(defvar *p-class-mro* (make-hash-table :test 'equal)
+  "class name -> T for a class whose resolution order is C3 (`use mro \"c3\"',
+   mro::set_mro).  No entry: depth-first, perl's default.")
+(declaim (type fixnum *p-overload-gen*))
+(defvar *p-overload-gen* 0 "Bumped by each writer of *p-overload-table*.")
+(defvar *p-lins* (make-hash-table :test 'equal)
+  "class name -> its kept %p-lin, in the class's OWN order.")
+(defvar *p-lins-c3* (make-hash-table :test 'equal)
+  "class name -> its kept C3 %p-lin, for a class whose own order is not C3
+   (next::method and mro::get_linear_isa(CLASS, 'c3') ask for it).")
 
-(defun %p-overload-fallback-of (cls &optional visited)
+(defun %p-lin-drop-all ()
+  "Forget every kept linearization: a class name means another package now."
+  (clrhash *p-lins*)
+  (clrhash *p-lins-c3*))
+
+(defun %p-set-class-c3 (class c3)
+  "CLASS's own order is C3 from now on, or (NIL) depth-first."
+  (if c3
+      (setf (gethash (%pcl-memo-key class) *p-class-mro*) t)
+      (remhash class *p-class-mro*))
+  (remhash class *p-lins*)
+  (remhash class *p-lins-c3*))
+
+(declaim (inline %p-isa-now))
+(defun %p-isa-now (isa-sym)
+  "The parents vector of the @ISA symbol ISA-SYM as an inheritance reader sees
+   it, or NIL: none when a stash delete removed the glob (#3691) -- code that
+   names @ISA keeps the old array, as perl's pinned glob does."
+  (and isa-sym (boundp isa-sym) (not (%p-stash-deleted-p isa-sym))
+       (let ((v (symbol-value isa-sym)))
+         (and (vectorp v) (not (stringp v)) v))))
+
+(declaim (inline %p-same-name-p))
+(defun %p-same-name-p (elem name)
+  "The @ISA element ELEM spells the kept class name NAME -- by identity as a
+   rule: a step keeps the element's own string, which nothing writes into."
+  (or (eq elem name)
+      (string= (the string (if (stringp elem) elem (to-string elem)))
+               (the simple-string name))))
+
+(defun %p-step-current-p (step)
+  "True when STEP's class still has the parents the list was built from."
+  (declare (type %p-isa-step step))
+  (let* ((names (%p-isa-step-parents step))
+         (n (length names))
+         (v (%p-isa-now (%p-isa-step-isa-sym step))))
+    (if (null v)
+        (zerop n)
+        (and (= (length (the vector v)) n)
+             (dotimes (i n t)
+               (unless (%p-same-name-p (aref (the vector v) i) (svref names i))
+                 (return nil)))))))
+
+(defun %p-read-isa-step (class &optional (pkg (%pcl-find-package class)))
+  "CLASS's step as its @ISA reads now."
+  (let* ((sym (and pkg (intern "@isa" pkg)))
+         (v (%p-isa-now sym)))
+    (%make-p-isa-step (%pcl-memo-key class) pkg sym
+                      (if v
+                          (map 'simple-vector (lambda (p) (%pcl-memo-key (to-string p))) v)
+                          #()))))
+
+(defun %p-lin-add (lin step)
+  (declare (type %p-lin lin))
+  (let ((steps (%p-lin-steps lin)) (n (%p-lin-count lin)))
+    (when (= n (length steps))
+      (setf steps (replace (make-array (* 2 n) :initial-element nil) steps)
+            (%p-lin-steps lin) steps))
+    (setf (svref steps n) step
+          (%p-lin-count lin) (1+ n))
+    step))
+
+(defun %p-lin-seen-p (lin name)
+  "Is the class NAME a step already?  It is not taken twice, which also ends an
+   @ISA cycle."
+  (loop for i below (%p-lin-count lin)
+        thereis (string= name (%p-isa-step-name (svref (%p-lin-steps lin) i)))))
+
+(defun %p-lin-step (lin i pkg)
+  "Step I of LIN, read from the @ISA arrays when the list does not reach it
+   yet, or NIL behind the end.  PKG: the package that is step 0's class, NIL
+   for the one its name names."
+  (declare (type %p-lin lin) (type fixnum i))
+  (loop
+   (when (< i (%p-lin-count lin)) (return (svref (%p-lin-steps lin) i)))
+   (when (null (%p-lin-pending lin)) (return nil))
+   (let ((name (pop (%p-lin-pending lin))))
+     (cond ((null name) (setf (%p-lin-own lin) (%p-lin-count lin)))
+           ((not (%p-lin-seen-p lin name))
+            (let* ((n (%p-lin-count lin))
+                   ;; a restarted list has its former step here (%p-lin-restart)
+                   (old (and (< n (length (%p-lin-steps lin))) (svref (%p-lin-steps lin) n)))
+                   (step (if (and old (%p-isa-step-pkg old)
+                                  (string= name (%p-isa-step-name old))
+                                  (%p-step-current-p old))
+                             old
+                             (%p-read-isa-step name (or pkg (%pcl-find-package name))))))
+              (%p-lin-add lin step)
+              (setf pkg nil)
+              (loop for p across (reverse (%p-isa-step-parents step))
+                    do (push p (%p-lin-pending lin)))))))))
+
+(defun %p-c3-merge (class seqs)
+  "C3's merge of the parents' linearizations SEQS: again and again the first
+   head that is in no other list's tail; perl's die when there is none."
+  (let ((result '()))
+    (loop
+     (setf seqs (remove nil seqs))
+     (when (null seqs) (return (nreverse result)))
+     (let ((cand (loop for s in seqs
+                       for head = (car s)
+                       when (notany (lambda (q) (member head (cdr q) :test #'string=)) seqs)
+                       return head)))
+       (when (null cand)
+         (p-die (format nil "Inconsistent hierarchy during C3 merge of class '~A':~%~Acurrent merge results [~%~{~A~}~A]~%~Amerging failed on '~A'"
+                        class #\Tab
+                        (mapcar (lambda (r) (format nil "~A~A~A,~%" #\Tab #\Tab r))
+                                (cons class (reverse result)))
+                        #\Tab #\Tab (caar seqs))))
+       (push cand result)
+       (setf seqs (mapcar (lambda (q) (if (string= (car q) cand) (cdr q) q)) seqs))))))
+
+(defun %p-c3-names (class path pkg)
+  "CLASS's C3 linearization, as names.  PATH: the classes being linearized."
+  (when (member class path :test #'string=)
+    (p-die (format nil "Recursive inheritance detected in package '~A'" class)))
+  (let ((parents (coerce (%p-isa-step-parents (%p-read-isa-step class pkg)) 'list)))
+    (cons class
+          (%p-c3-merge class
+                       (append (mapcar (lambda (p)
+                                         (%p-c3-names p (cons class path) (%pcl-find-package p)))
+                                       parents)
+                               (list parents))))))
+
+(defun %p-lin-new (class c3 pkg)
+  "CLASS's ancestors, to be read now.  PKG: the package that is CLASS here, or
+   NIL for the one its name names."
+  (if c3
+      (let ((lin (%make-p-lin t '()))
+            (pkg (or pkg (%pcl-find-package class))))
+        (loop for name in (%p-c3-names class '() pkg)
+              for p = pkg then (%pcl-find-package name)
+              do (%p-lin-add lin (%p-read-isa-step name p)))
+        (setf (%p-lin-own lin) (%p-lin-count lin)
+              (%p-lin-pending lin) (list "UNIVERSAL"))
+        (%p-lin-step lin most-positive-fixnum nil)
+        lin)
+      (%make-p-lin nil (list class nil "UNIVERSAL"))))
+
+(declaim (inline %p-class-c3-p))
+(defun %p-class-c3-p (class)
+  (and (plusp (hash-table-count *p-class-mro*))
+       (values (gethash class *p-class-mro*))))
+
+(defun %p-lin-table (class c3)
+  "The table that keeps CLASS's list in the order C3 says, or NIL: the
+   depth-first list of a C3 class is asked for by name only, and not kept."
+  (cond ((eq (not c3) (not (%p-class-c3-p class))) *p-lins*)
+        (c3 *p-lins-c3*)
+        (t nil)))
+
+(defun %p-lin-get (class c3 pkg)
+  "CLASS's kept %p-lin, or a new one -- kept unless it is PKG's, a package that
+   the name CLASS does not name, or no table is for it."
+  (let ((table (and (null pkg) (%p-lin-table class c3))))
+    (or (and table (gethash class table))
+        (let ((lin (%p-lin-new class c3 pkg)))
+          (when table
+            (when (>= (hash-table-count table) 1024) (clrhash table))
+            (setf (gethash (%pcl-memo-key class) table) lin))
+          lin))))
+
+(defun %p-lin-restart (lin class)
+  "An @ISA differs from what the kept DFS list LIN of CLASS read: walk again,
+   reading anew only the steps that changed."
+  (setf (%p-lin-pending lin) (list class nil "UNIVERSAL")
+        (%p-lin-count lin) 0
+        (%p-lin-used lin) nil
+        (%p-lin-methods lin) nil
+        (%p-lin-overloads lin) nil))
+
+(defun %p-lin-forget (lin class)
+  (let ((table (%p-lin-table class (%p-lin-c3 lin))))
+    (when table (remhash class table))))
+
+(defun %p-lin-current-p (lin)
+  "Do all the steps LIN has read so far still have the parents it read?"
+  (declare (type %p-lin lin))
+  (dotimes (i (%p-lin-count lin) t)
+    (unless (%p-step-current-p (svref (%p-lin-steps lin) i)) (return nil))))
+
+(declaim (inline %p-ancestor-search))
+(defun %p-ancestor-search (class test &optional skip-own pkg (c3 (%p-class-c3-p class)))
+  "Ask TEST of each step of CLASS's ancestors in order: the first true answer,
+   its place in the list and the list, or NIL, NIL and the list.  SKIP-OWN
+   starts behind CLASS (SUPER::); PKG is the package that is CLASS here.
+   Each step of a DFS list is compared with its @ISA only once it is passed:
+   the steps up to a hit depend on no later one.  A C3 list is compared whole
+   first.  A step without a package may get one: its list is dropped."
+  (declare (type function test))
+  (loop
+   (let* ((lin (%p-lin-get class c3 pkg)) (i 0) (place nil) (hit nil) (homeless nil)
+          (stale (and c3 (not (%p-lin-current-p lin)))))
+     (declare (type %p-lin lin) (type fixnum i))
+     (loop
+      (when stale (return))
+      (let ((step (%p-lin-step lin i pkg)))
+        (when (null step) (return))
+        (when (not (and skip-own (zerop i)))
+          (setf hit (funcall test step))
+          (when hit (setf place i) (return)))
+        (when (null (%p-isa-step-pkg step)) (setf homeless t))
+        (when (not (or c3 (%p-step-current-p step))) (setf stale t))
+        (incf i)))
+     (when (null pkg)
+       (cond ((or homeless (and stale c3)) (%p-lin-forget lin class))
+             (stale (%p-lin-restart lin class))))
+     (when (not stale) (return (values hit place lin))))))
+
+(defun %p-linear-isa (class &optional (c3 (%p-class-c3-p class)))
+  "THE LIST: the names of CLASS and its ancestors in method resolution order,
+   UNIVERSAL's last.  Second value: how many are CLASS's own linearization
+   (mro::get_linear_isa's list)."
+  (let* ((lin (nth-value 2 (%p-ancestor-search class (constantly nil) nil nil c3))))
+    (values (loop for i below (%p-lin-count lin)
+                  collect (%p-isa-step-name (svref (%p-lin-steps lin) i)))
+            (%p-lin-own lin))))
+
+(declaim (inline %p-step-method))
+(defun %p-step-method (step sub-name)
+  "The symbol of the live sub SUB-NAME of STEP's OWN package, or NIL: an
+   inherited CL symbol (a pcl built-in the package :uses) is no method."
+  (let* ((pkg (%p-isa-step-pkg step))
+         (sym (and pkg (find-symbol sub-name pkg))))
+    (and sym (eq (symbol-package sym) pkg) (%p-live-sub-p sym) sym)))
+
+(defun %p-lin-keeps-p (lin class)
+  "May LIN keep an answer for CLASS?  Only the kept list, and from its second
+   lookup on: one whose @ISA changes between any two calls keeps nothing."
+  (and (or (%p-lin-used lin)
+           (progn (setf (%p-lin-used lin) t) nil))
+       (eq lin (gethash class *p-lins*))))
+
+(defun %p-kept-inherited (lin syms skip-own)
+  "%p-kept-method behind the class itself."
+  (declare (type %p-lin lin) (type simple-vector syms))
+  (let ((steps (%p-lin-steps lin)) (c3 (%p-lin-c3 lin)))
+    (when (or (not c3) (%p-lin-current-p lin))
+      (dotimes (i (length syms) nil)
+        (let ((sym (svref syms i)))
+          (when (and (not (and skip-own (zerop i))) (%p-live-sub-p sym))
+            (return (values sym (%p-isa-step-name (svref steps i))))))
+        (unless (or c3 (%p-step-current-p (svref steps i)))
+          (return nil))))))
+
+(defun %p-kept-method (class name &optional skip-own)
+  "What %p-find-method found last time for the method NAME from CLASS, when the
+   steps up to there still say so; NIL: ask %p-find-method.  A method of the
+   class ITSELF is answered before any @ISA is looked at."
+  (let* ((lin (gethash class *p-lins*))
+         (table (and lin (%p-lin-methods lin)))
+         (syms (and table (gethash name table))))
+    (when syms
+      (let ((own (svref syms 0)))
+        (if (and (not skip-own) (%p-live-sub-p own))
+            (values own class)
+            (%p-kept-inherited lin syms skip-own))))))
+
+(defun %p-keep-method (lin class name sub-name place)
+  "Keep, in the list LIN of CLASS, that the method NAME was found at PLACE.
+   Not when a step's SUB-NAME is a symbol of another package: a sub defined
+   there later gets a symbol of its own."
+  (when (%p-lin-keeps-p lin class)
+    (let ((syms (map 'vector (lambda (step) (intern sub-name (%p-isa-step-pkg step)))
+                     (subseq (%p-lin-steps lin) 0 (1+ place))))
+          (table (or (%p-lin-methods lin)
+                     (setf (%p-lin-methods lin) (make-hash-table :test 'equal)))))
+      (when (every (lambda (sym step) (eq (symbol-package sym) (%p-isa-step-pkg step)))
+                   syms (%p-lin-steps lin))
+        (when (>= (hash-table-count table) 4096) (clrhash table))
+        (setf (gethash (%pcl-memo-key name) table) (coerce syms 'simple-vector))))))
+
+(defun %p-find-method (class name &optional skip-own pkg)
+  "The symbol of the sub the (unqualified) method NAME resolves to from CLASS,
+   and the class that defines it, or NIL.  SKIP-OWN and PKG: %p-ancestor-search."
+  (multiple-value-bind (sym from) (and (null pkg) (%p-kept-method class name skip-own))
+    (if sym
+        (values sym from)
+        (let ((sub-name (%pcl-cl-sub-name name)))
+          (multiple-value-bind (sym place lin)
+              (%p-ancestor-search class (lambda (step) (%p-step-method step sub-name))
+                                  skip-own pkg)
+            (when sym
+              (when (null pkg) (%p-keep-method lin class name sub-name place))
+              (values sym (%p-isa-step-name (svref (%p-lin-steps lin) place)))))))))
+
+(defun %p-find-overload-handler (cls op-str)
+  "The handler for OP-STR the first of CLS and its ancestors registers, or NIL:
+   perl finds a handler as it finds a method (#4522)."
+  (let* ((lin (gethash cls *p-lins*))
+         (kept (and lin (%p-lin-overloads lin) (gethash op-str (%p-lin-overloads lin)))))
+    (if (and kept
+             (= (the fixnum (car kept)) *p-overload-gen*)
+             (let ((steps (%p-lin-steps lin)))
+               (dotimes (i (if (%p-lin-c3 lin) (%p-lin-count lin) (the fixnum (cadr kept))) t)
+                 (unless (%p-step-current-p (svref steps i)) (return nil)))))
+        (cddr kept)
+        (multiple-value-bind (handler place lin)
+            (%p-ancestor-search cls
+                                (lambda (step)
+                                  (let ((key (cons (%p-isa-step-name step) op-str)))
+                                    (declare (dynamic-extent key))
+                                    (gethash key *p-overload-table*))))
+          (when (%p-lin-keeps-p lin cls)
+            (setf (gethash (%pcl-memo-key op-str)
+                           (or (%p-lin-overloads lin)
+                               (setf (%p-lin-overloads lin) (make-hash-table :test 'equal))))
+                  (list* *p-overload-gen* (or place (%p-lin-count lin)) handler)))
+          handler))))
+
+(defun %p-overload-fallback-of (cls)
   "perl's `fallback' for class CLS, as one of three keywords:
      T      `fallback => 1'  — autogenerate, and where that is impossible use
                                the ORDINARY (non-overloaded) semantics;
      :NO    `fallback => 0'  — never autogenerate; die instead;
      :UNDEF the default      — autogenerate where perl can, die where it cannot.
-   Inherited through @ISA exactly as a handler is (perl's overload magic lives
-   on the package and a subclass sees its parent's), and :UNDEF when nothing in
-   the hierarchy sets it.  This is the FIRST reader of *p-overload-fallback*:
-   p-register-overloads has always written the flag and nothing consulted it,
-   so PCL used to numify where perl refuses (task #934)."
-  (if (or (null cls) (member cls visited :test #'equal))
-      :undef
-      (or (gethash cls *p-overload-fallback*)
-          (let ((seen (cons cls visited)))
-            (loop for parent in (%p-isa-parent-names cls)
-                  for f = (%p-overload-fallback-of parent seen)
-                  unless (eq f :undef) return f))
-          :undef)))
+   Inherited exactly as a handler is: the first class of the ancestors that
+   sets it; :UNDEF when none does.  This is the FIRST reader of
+   *p-overload-fallback*: p-register-overloads has always written the flag and
+   nothing consulted it, so PCL used to numify where perl refuses (task #934)."
+  (or (and cls
+           (values
+            (%p-ancestor-search cls
+                               (lambda (step)
+                                 (let ((f (gethash (%p-isa-step-name step)
+                                                   *p-overload-fallback*)))
+                                   (and (not (eq f :undef)) f))))))
+      :undef))
 
 ;;; THE OVERLOAD NEGATIVE PATH (task #815, s458ak).
 ;;;
@@ -5986,7 +6312,7 @@
 ;;; anything:
 ;;;
 ;;;  1. The overload table is EMPTY.  Every handler this function and
-;;;     %p-find-overload-mro can return comes out of *p-overload-table*, which
+;;;     %p-find-overload-handler can return comes out of *p-overload-table*, which
 ;;;     p-register-overloads is the only writer of, so an empty table means no
 ;;;     program in this image has ever said `use overload`.  Reading the count
 ;;;     is a struct-slot read.
@@ -6020,10 +6346,7 @@
   (unless (%p-no-overload-possible-p val)
     (let ((cls (p-get-class val)))
       (when cls
-        ;; Direct hit (common case)
-        (or (gethash (cons cls op-str) *p-overload-table*)
-            ;; Walk @ISA for inherited overloads (subclass of overloaded parent)
-            (%p-find-overload-mro cls op-str nil))))))
+        (%p-find-overload-handler cls op-str)))))
 
 (declaim (inline %p-overload-scalar-value))
 (defun %p-overload-scalar-value (r)
@@ -6692,6 +7015,7 @@
                        (setf **p-deref-overloads** 1))   ; #4305
                      (unless (nth-value 1 (gethash (cons pkg op-str) *p-overload-table*))
                        (incf (gethash pkg *p-overload-class-keys* 0)))
+                     (incf *p-overload-gen*)
                      (setf *p-any-overload-registered* t
                            (gethash (cons pkg op-str) *p-overload-table*) fn)))))))
 
@@ -6726,6 +7050,7 @@
         (%p-overload-stash-delete pkg op-str)
         (cond ((string= op-str "fallback") (remhash pkg *p-overload-fallback*))
               ((remhash (cons pkg op-str) *p-overload-table*)
+               (incf *p-overload-gen*)
                (decf (gethash pkg *p-overload-class-keys* 0)))))))
   nil)
 
@@ -6776,7 +7101,7 @@
    *p-overload-table*, and the dispatcher asks it on every miss)."
   (plusp (the fixnum (gethash cls *p-overload-class-keys* 0))))
 
-(defun %p-class-overloaded-p (cls &optional visited)
+(defun %p-class-overloaded-p (cls)
   "True when CLS or an @ISA ancestor registers a `use overload` handler for
    ANY operator.  ONE reading of the question `does this class overload
    anything`: overload::Overloaded (p-overloaded) and the raw-slot freeze
@@ -6784,15 +7109,11 @@
    INHERITANCE IS PART OF THE QUESTION — perl's own overload::Overloaded
    answers true for a subclass of an overloaded parent (probed 5.40.3), and
    so does the operator dispatch this predicate has to stay ahead of
-   (%p-find-overload-mro).  Same cycle guard and same @ISA reading as that
-   walk; an empty table settles it without touching a package."
+   (%p-find-overload-handler), and the same ancestors; an empty table settles it without touching a package."
   (unless (or (null cls)
-              (zerop (hash-table-count *p-overload-table*))
-              (member cls visited :test #'equal))
-    (or (%p-class-table-overloaded-p cls)
-        (let ((seen (cons cls visited)))
-          (loop for parent in (%p-isa-parent-names cls)
-                thereis (%p-class-overloaded-p parent seen))))))
+              (zerop (hash-table-count *p-overload-table*)))
+    (values (%p-ancestor-search cls (lambda (step)
+                              (%p-class-table-overloaded-p (%p-isa-step-name step)))))))
 
 (defun p-overloaded (obj)
   "overload::Overloaded(OBJ_OR_CLASS) — 1 when the class overloads ANY
@@ -6819,7 +7140,7 @@
    &OVERLOAD::Method\".
 
    ONE resolver, shared with the operator dispatch (rule 11): the direct table
-   entry, then %p-find-overload-mro.  `fallback' is deliberately NOT found —
+   entry, then %p-find-overload-handler.  `fallback' is deliberately NOT found —
    PCL keeps it in its own table because it is not a handler, and perl answers
    undef for it too (probed).  `nomethod' IS an ordinary key and is found.
 
@@ -6832,8 +7153,7 @@
   (let* ((cls (%pcl-invocant-class invocant))
          (op-str (to-string op))
          (handler (when (and (stringp cls) (plusp (length cls)))
-                    (or (gethash (cons cls op-str) *p-overload-table*)
-                        (%p-find-overload-mro cls op-str nil)))))
+                    (%p-find-overload-handler cls op-str))))
     (cond
       ((null handler) *p-undef*)
       ((stringp handler) (%p-can-answer cls handler))
@@ -19399,7 +19719,7 @@ which is one of #1140's escape spellings (probed)."
    RUN-TIME lookup by name -- `keys %Pkg::`, `exists $Pkg::{name}`,
    `${\"Pkg::name\"}`, method resolution reading @ISA -- misses it.  PCL MARKS
    the package's own `$name` / `@name` / `%name` symbols in *p-stash-deleted*
-   (the view, the symbolic resolver and the @ISA readers -- %p-isa-symbol --
+   (the view, the symbolic resolver and the @ISA readers -- %p-isa-now --
    skip a marked symbol), so the MRO of a deleted @ISA sees no parents while
    code naming @ISA keeps the old array.  NOT unintern: under form-at-a-time loading (runpcl, the script
    cache) a top-level form read after the delete would intern a fresh,
@@ -19419,7 +19739,6 @@ which is one of #1140's escape spellings (probed)."
          +p-stash-unsupported-tail+)))
     nil))
 
-(declaim (special *pcl-own-method-cache*))   ; defined with method dispatch below
 (declaim (ftype function %p-glob-detach))
 (defun %p-stash-delete-entry (stash-pkg k v found)
   "THE stash delete of the key K of the perl package STASH-PKG, whose view
@@ -19433,8 +19752,7 @@ which is one of #1140's escape spellings (probed)."
    reaching it (perl's op pins the glob, and YAML::Tiny calls refaddr after
    deleting it), while every RUN-TIME name lookup misses (%p-live-sub-p); the
    *p-declared-subs* entry STAYS, so a COMPILED `defined &Pkg::name' keeps
-   seeing the sub (#3511); the own-method cache answers a hit without asking
-   the mark, so it is dropped."
+   seeing the sub (#3511)."
   (let ((pkg (%p-stash-package stash-pkg)))
     (when pkg (%p-glob-detach pkg (%pcl-invert-case k))))
   (if (and found (p-box-p v) (p-typeglob-p (p-box-value v)))
@@ -19442,8 +19760,7 @@ which is one of #1140's escape spellings (probed)."
              (p-box-value v))
       (let ((sym (%p-resolve-sub-symbol (concatenate 'string stash-pkg "::" k) t)))
         (when (and sym (fboundp sym))
-          (setf (gethash sym *p-stash-deleted*) t)
-          (clrhash *pcl-own-method-cache*))
+          (setf (gethash sym *p-stash-deleted*) t))
         (if found (%p-hash-unbox-elem v) *p-undef*))))
 
 (defun p-delete (hash key)
@@ -36307,7 +36624,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   ;; Lexical pragmas (strict/warnings/feature/...): never load the core .pm —
   ;; PCL doesn't model the hint bitmasks they touch.  Reached only via a string
   ;; require (the `if` pragma) or an explicit `require strict`.
-  (when (member module-name *p-pragma-modules* :test #'string-equal)
+  (when (member module-name *p-pragma-modules* :test #'string=)
     (p-note-inc module-name)
     (return-from p-use t))
   (%p-use-load module-name import-args do-import
@@ -40199,6 +40516,31 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                   ((p-vstring-p v) (looks-like-number (p-vstring-s v)))
                   (t (numberp v))))))
 
+(defun %p-mro-kind (kind)
+  "T for the C3 order, NIL for perl's depth-first one: a closed set."
+  (let ((k (to-string kind)))
+    (cond ((string= k "c3") t)
+          ((string= k "dfs") nil)
+          (t (p-die (format nil "Invalid mro name: '~A'" k))))))
+
+(defun %p-builtin-linear-isa (class &optional kind)
+  "builtin::linear_isa(CLASS[, KIND]) -> CLASS's own linearization as a list,
+   in KIND's order (`dfs', `c3') or the class's."
+  (let ((class (to-string class)))
+    (multiple-value-bind (names own)
+        (if (and kind (%pcl-definedp kind))
+            (%p-linear-isa class (%p-mro-kind kind))
+            (%p-linear-isa class))
+      (coerce (subseq names 0 own) 'simple-vector))))
+
+(defun %p-builtin-class-mro (class &optional kind)
+  "builtin::class_mro(CLASS[, KIND]): the name of CLASS's resolution order,
+   after making it KIND."
+  (let ((class (to-string class)))
+    (when kind
+      (%p-set-class-c3 class (%p-mro-kind kind)))
+    (if (%p-class-c3-p class) "c3" "dfs")))
+
 (defun %p-builtin-read-number (x)
   "builtin::read_number(STRING) -> (NUMBER, UNREAD): the number at the front of
    STRING and how many characters are left behind it, all of them when no
@@ -40794,6 +41136,9 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
     ;; functions that are it (ListUtil.xs), and what C's strtod answers.
     (def "LOOKS_LIKE_NUMBER" #'%p-builtin-looks-like-number)
     (def "READ_NUMBER" #'%p-builtin-read-number)
+    ;; PCL's own, for lib/mro.pm (perl's mro_get_linear_isa / mro_set_mro).
+    (def "LINEAR_ISA" #'%p-builtin-linear-isa)
+    (def "CLASS_MRO" #'%p-builtin-class-mro)
     ;; Sub-second CLOCKS.  Plain Perl can express every one of Time::HiRes's
     ;; functions over these four (`lib/Time/HiRes.pm` does), so the shim owns
     ;; the module and the runtime owns only what no Perl can say: a clock with
@@ -44821,9 +45166,8 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    chain or UNIVERSAL defines, else an AUTOLOAD's (PKG . SYM) -- perl calls
    AUTOLOAD for DESTROY -- else NIL.  An EMPTY DESTROY found first is NIL (and
    suppresses AUTOLOAD: that is the idiom); an empty AUTOLOAD is NIL."
-  (let* ((sub (%pcl-cl-sub-name "DESTROY"))
-         (fn (or (%pcl-find-method-in-chain class sub)
-                 (%pcl-find-method-in-chain "UNIVERSAL" sub))))
+  (let* ((sym (%p-find-method class "DESTROY"))
+         (fn (and sym (symbol-function sym))))
     (if fn
         (and (not (gethash fn *p-empty-destroy-subs*)) fn)
         (let ((al (%pcl-find-autoload-in-isa class)))
@@ -45185,7 +45529,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    and B name the same stash, so A compares as B (one count test while no
    alias exists)."
   (let* ((s (to-string pkg-str))
-         (n (if (and (> (length s) 6) (string= (subseq s 0 6) "main::"))
+         (n (if (and (> (length s) 6) (string= "main::" s :end2 6))
                 (subseq s 6)
                 s)))
     (if (zerop (hash-table-count *p-stash-aliases*))
@@ -45219,7 +45563,8 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                        (%p-make-package (perl-pkg-to-cl-pkg-name canon)))))
          (unless (string= canon name)
            (setf (gethash (%pcl-memo-key name) *p-stash-aliases*) canon
-                 (gethash (%pcl-memo-key name) *pcl-stash-table*) pkg))
+                 (gethash (%pcl-memo-key name) *pcl-stash-table*) pkg)
+           (%p-lin-drop-all))
          value))
       ;; `%A:: = LIST` lowers to the same place as `*A:: = VALUE`; a glob
       ;; value is the glob spelling, anything else the hash assignment.
@@ -45279,81 +45624,6 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
          (if (= n 2) "main::" (subseq s 2)))
         (t s)))))
 
-;;; THE OWN-CLASS METHOD CACHE (s473s; the own-class half of task #582).
-;;;
-;;; WHAT IT CACHES.  Only an own-class HIT: the pair (class name, method name)
-;;; that %PCL-OWN-METHOD-SYMBOL below already resolved inside the class's own
-;;; package.  An own MISS is never stored, so a method defined LATER can never
-;;; be masked by the cache, and the inherited half of #582 — which needs the
-;;; @ISA-write invalidation marker and is still blocked on it — is untouched:
-;;; an own miss falls through to exactly the walks it does today.
-;;;
-;;; WHY IT NEEDS NO GENERATION COUNTER.  The value stored is the SYMBOL, not
-;;; the function.  Every path in this runtime that (re)defines a Perl sub —
-;;; `p-sub`, a glob assignment (`*Foo::bar = sub {…}` / `= \&baz`), a
-;;; string-eval'd sub, `local *Foo::bar` and its restore — writes through
-;;; `(setf (symbol-function …))` / `(setf (fdefinition …))` on THAT SAME
-;;; symbol, so a cached entry answers with the new definition for free; and
-;;; every path that REMOVES one (`undef &Foo::bar`, `local *Foo::bar` with no
-;;; saved value) calls `fmakunbound` on it, which the `fboundp` test below
-;;; sees, declining to the slow path.  Nothing here uninterns a symbol or
-;;; changes its home package, which are the only two events that could make a
-;;; stored symbol answer for a name it no longer spells.  A stale method cache
-;;; silently dispatches the WRONG method, so the design is deliberately one
-;;; that cannot go stale rather than one that is invalidated correctly.
-;;;
-;;; KEYS ARE CONTENT (equal), not identity.  A Perl string can be a
-;;; fill-pointer buffer the `str-buffer` transform appends to in place, so an
-;;; EQ table keyed on the class/method strings could hand back an entry for a
-;;; name the key no longer spells; content lookup cannot, and the stored key is
-;;; copied by %PCL-MEMO-KEY exactly as *PCL-STASH-TABLE* and
-;;; *PCL-CL-SUB-NAME-TABLE* copy theirs.  Measured: EQ and EQUAL keys are
-;;; indistinguishable on the monomorphic loop (-23.5 % vs -23.2 %, s473s), so
-;;; identity buys nothing to pay that risk with.
-;;;
-;;; GROWTH.  The two sibling memo tables are bounded by distinct NAMES; this
-;;; one is bounded by distinct (class, method) PAIRS, so it alone carries a
-;;; valve: past 1024 classes the whole cache is dropped and refills.  Dropping
-;;; is always safe — the fallback is the resolution path itself.
-(defvar *pcl-own-method-cache* (make-hash-table :test 'equal))
-
-;;; Keyed on the class name AS THE INVOCANT SPELLS IT (before the root-stash
-;;; normalisation) and on the method name as the call site spells it, so a hit
-;;; answers before %PCL-NORMALIZE-CLASS-NAME, the `pl-NAME` build and the
-;;; colon scan.  A class reachable under two spellings (`Foo`, `::Foo`) simply
-;;; gets two entries: each spelling normalises the same way every time, so both
-;;; are correct.
-(defun %pcl-own-method-cached (raw-class method-name)
-  "The own-class method function for RAW-CLASS/METHOD-NAME if the pair is
-   cached AND still fbound, else NIL — see the cache's comment above."
-  (let ((tbl (gethash raw-class *pcl-own-method-cache*)))
-    (when tbl
-      (let ((sym (gethash method-name tbl)))
-        (when (and sym (%p-live-sub-p sym)) (symbol-function sym))))))
-
-(defun %pcl-own-method-cache-put (raw-class method-name sym)
-  (let ((tbl (gethash raw-class *pcl-own-method-cache*)))
-    (unless tbl
-      (when (>= (hash-table-count *pcl-own-method-cache*) 1024)
-        (clrhash *pcl-own-method-cache*))
-      (setf tbl (setf (gethash (%pcl-memo-key raw-class) *pcl-own-method-cache*)
-                      (make-hash-table :test 'equal))))
-    (setf (gethash (%pcl-memo-key method-name) tbl) sym)))
-
-(defun %pcl-own-method-symbol (class-name sub-name)
-  "The SYMBOL a plain (unqualified) method call resolves to when CLASS-NAME's
-   own package defines SUB-NAME — the monomorphic case, and the answer BOTH
-   slow paths would reach anyway: the CLOS MRO and the @ISA walk each start at
-   the class itself, so a method local to the class always wins there too.
-   CLASS-NAME is already root-stash-normalized by the caller, and the `local to
-   this package` test is the walks' own (eq (symbol-package …) pkg).
-   The SYMBOL, not its function: that is what makes the cache above immune to
-   redefinition — see its comment."
-  (let* ((pkg (%pcl-find-package class-name))
-         (sym (and pkg (find-symbol sub-name pkg))))
-    (when (and sym (eq (symbol-package sym) pkg) (%p-live-sub-p sym))
-      sym)))
-
 (defun %pcl-no-op-import-result ()
   "The value of a `->import` / `->unimport` that resolves to NO method.  Perl
    defines neither, and calling a missing one of those two names is a
@@ -45371,9 +45641,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    value is right in every consumer.  Measured: *wantarray* IS t at each of
    the four arms, so the context read was never the bug.
 
-   All four sites that answer this question (p-method-call's three — MRO
-   exhausted, unknown package, @ISA walk exhausted — and %pcl-super-fallback)
-   call it; they used to spell the same four lines each."
+   One asker: %pcl-method-missing."
   (if (eq *wantarray* t)
       (%p-empty-list)
       nil))
@@ -45501,48 +45769,23 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
          ;; Perl treats "" as "main" and "::" as "main::" in package/method
          ;; contexts, and a leading "::" names the root stash — the one reading
          ;; of that is %pcl-normalize-class-name, shared with the stash resolver.
-         ;; These three are filled in AFTER the cached fast path below, which
-         ;; is exactly what it is for: a cached own-class hit answers without
-         ;; the normalisation, the `pl-NAME` build or the colon scan.
+         ;; Filled in AFTER the kept answer below, which needs neither.
          (class-name nil)
-         ;; The `pl-NAME` symbol name this method is looked up under, built ONCE
-         ;; (#73/M2, s446m): it used to be rebuilt — two fresh strings each —
-         ;; for every class the MRO / @ISA / UNIVERSAL walks visited.
-         (sub-name nil)
-         ;; Asked ONCE: a qualified spelling (SUPER::/PKG::/CORE::) is answered
-         ;; below, and only an unqualified name can take the fast path.
-         (colon-pos nil)
-         ;; T once the fast path has looked SUB-NAME up in the class's own
-         ;; package and not found it — so the inheritance walk below can start
-         ;; at the PARENTS instead of asking the same package again.  Cleared
-         ;; by the require below, which may define the method after the fact.
-         (own-missed nil))
+         ;; Asked ONCE: a qualified spelling (SUPER::/PKG::/CORE::) is split
+         ;; below.
+         (colon-pos nil))
     ;; to-string always answers a string; saying so lets the scans above and
     ;; below compile to string code instead of generic sequence calls.
     (declare (type string method-name))
-    ;; CACHED FAST PATH (s473s): the own-class pair this invocant/method has
-    ;; already resolved once.  Placed before the three bindings above are
-    ;; filled in, because skipping THEM is most of what it saves.
+    ;; THE KEPT ANSWER, asked with the class name as the invocant spells it (a
+    ;; spelling the normalisation changes keeps nothing).  A qualified name is
+    ;; never kept.
     (when raw-class
-      (let ((f (%pcl-own-method-cached raw-class method-name)))
-        (when f (return-from p-method-call (apply f resolved-obj args)))))
+      (let ((sym (%p-kept-method raw-class method-name)))
+        (when sym
+          (return-from p-method-call (apply (symbol-function sym) resolved-obj args)))))
     (setf class-name (%pcl-normalize-class-name (or raw-class ""))
-          sub-name   (%pcl-cl-sub-name method-name)
           colon-pos  (position #\: method-name))
-    ;; FAST PATH (#73): a plain method name defined in the invocant's OWN class
-    ;; package — the monomorphic case, and the same function both slow paths
-    ;; would reach (each starts its walk at the class itself).  It shares this
-    ;; prologue rather than repeating it, so declining costs one failed
-    ;; FIND-SYMBOL; everything else (SUPER::, qualified names, inheritance,
-    ;; UNIVERSAL, AUTOLOAD, the diagnostics) stays below.
-    (when (and raw-class (null colon-pos))
-      (let ((own (%pcl-own-method-symbol class-name sub-name)))
-        (if own
-            (progn
-              (%pcl-own-method-cache-put raw-class method-name own)
-              (return-from p-method-call
-                (apply (symbol-function own) resolved-obj args)))
-            (setf own-missed t))))
     (unless class-name
       (p-die (format nil "Can't call method \"~A\" on non-blessed reference" method-name)))
 
@@ -45578,13 +45821,11 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
              (%p-ensure-handle-class)
              (setf resolved-obj (p-backslash (p-dynamic-typeglob class-name))
                    class-name +p-handle-class+
-                   raw-class  +p-handle-class+
-                   own-missed nil))
+                   raw-class  +p-handle-class+))
             ;; A module this program USED, whose file the compiler left
             ;; unloaded (p-note-lowered-use): perl loaded it at the `use`.
             ((gethash class-name *p-lowered-uses*)
-             (p-require class-name)
-             (setf own-missed nil))))
+             (p-require class-name))))
     ;; A method call LOADS NOTHING (#6485, ir-spec "Method calls load
     ;; nothing"): perl answers `Getopt::Long->VERSION` undef, `ModX->can('new')`
     ;; false and `Foo->bar` dies "perhaps you forgot to load" for a class no
@@ -45622,227 +45863,67 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
             ((nil))
             (t (error "p-method-call: unknown SUPER kind ~S" super)))
           (setf target-pkg (%pcl-find-package pkg-part))
-          ;; UNIVERSAL built-ins
           (cond
-            ((string-equal pkg-part "UNIVERSAL")
-             (return-from p-method-call
-               (cond
-                 ((string-equal meth-part "can")  (apply #'%p-can-answer resolved-obj args))
-                 ((string-equal meth-part "isa")  (apply #'%p-isa-mro  resolved-obj args))
-                 ((string-equal meth-part "DOES") (apply #'p-isa  resolved-obj args))
-                 (t (when target-pkg
-                      (let ((fn (find-symbol (%pcl-cl-sub-name meth-part)
-                                             target-pkg)))
-                        (when (and fn (%p-live-sub-p fn))
-                          (return-from p-method-call (apply fn resolved-obj args)))))
-                    ;; Package doesn't exist — standard "can't locate" error
-                    (let ((pkg-known (%pcl-find-package pkg-part)))
-                      (p-die (format nil "Can't locate object method \"~A\" via package \"~A\"~A at - line 1.~%"
-                                     meth-part pkg-part
-                                     (if pkg-known "" (format nil " (perhaps you forgot to load \"~A\"?)" pkg-part)))))))))
             ;; CORE::method — dispatch to the corresponding PCL built-in (p-METHOD).
             ;; In Perl, CORE:: is not a real package; it's a namespace for built-in ops.
             ;; "3foo"->CORE::uc  ⟹  (p-uc "3foo")
-            ((string-equal pkg-part "CORE")
+            ((string= pkg-part "CORE")
              (return-from p-method-call
                (let ((fn (%p-core-builtin-fn meth-part)))
                  (if fn
                      (apply fn resolved-obj args)
                      (p-die (format nil "CORE::~A is not a known built-in" meth-part))))))
-            ;; General PKG::method — look up pl-METHOD in that package, then
-            ;; in PKG's @ISA chain: perl's lookup starts at PKG and inherits
-            ;; (`$o->Parent::m` with m defined in Parent's own parent); found
-            ;; nowhere, PKG's AUTOLOAD (#6331, %p-qualified-method-missing).
+            ;; General PKG::method: perl's lookup starts at PKG and inherits
+            ;; (`$o->Parent::m` with m defined in Parent's own parent, or in
+            ;; UNIVERSAL: `Foo->UNIVERSAL::can("x")`); found nowhere, PKG's
+            ;; AUTOLOAD (#6331).
             (target-pkg
-             (let* ((msub (%pcl-cl-sub-name meth-part))
-                    (fn (find-symbol msub target-pkg)))
-               (when (and fn (%p-live-sub-p fn))
-                 (return-from p-method-call (apply fn resolved-obj args)))
-               (let ((inherited (%pcl-find-method-in-chain pkg-part msub)))
-                 (when inherited
-                   (return-from p-method-call (apply inherited resolved-obj args))))
+             (let ((fn (%p-find-method pkg-part meth-part)))
                (return-from p-method-call
-                 (%p-qualified-method-missing pkg-part meth-part resolved-obj args))))
+                 (if fn
+                     (apply fn resolved-obj args)
+                     (%pcl-method-missing resolved-obj meth-part pkg-part nil args)))))
             ;; Package not found — give proper error instead of falling through
             (t
              (p-die (format nil "Can't locate object method \"~A\" via package \"~A\" (perhaps you forgot to load \"~A\"?) at - line 1.~%"
                             meth-part pkg-part pkg-part)))))))
 
-    ;; Determine whether to use the @ISA walk or CLOS MRO.
-    ;; @ISA walk is preferred whenever @ISA is non-empty (it reflects `local @ISA`
-    ;; and runtime push/assignment, which CLOS cannot see).  CLOS is a fallback for
-    ;; classes that have never had @ISA set (e.g. leaf classes with no parents).
-    (let* ((pkg (%pcl-find-package class-name))
-           (isa-sym (when pkg (%p-isa-symbol pkg)))
-           (isa-val (when (and isa-sym (boundp isa-sym)) (symbol-value isa-sym)))
-           (isa-non-empty (and isa-val
-                               (vectorp isa-val) (not (stringp isa-val))
-                               (> (length isa-val) 0)))
-           ;; The plc-NAME class symbol is built only when the CLOS branch can
-           ;; actually be taken: with @ISA non-empty the walk below never looks
-           ;; at it, and building it conses three strings per call (#73, s446m).
-           (clos-class (when (and pkg (not isa-non-empty))
-                         (find-class (intern (%pcl-invert-case
-                                              (perl-pkg-to-clos-class class-name))
-                                             pkg)
-                                     nil))))
+    ;; The class's ancestors, UNIVERSAL's last.  `CORE' in an @ISA is no package
+    ;; but perl's virtual namespace of built-ins: its methods are the p-NAMEs.
+    (let* ((sym (%p-find-method class-name method-name))
+           (fn (if sym
+                   (symbol-function sym)
+                   (and (member "CORE" (%p-linear-isa class-name) :test #'string=)
+                        (%p-core-builtin-fn method-name)))))
+      (if fn
+          (apply fn resolved-obj args)
+          (%pcl-method-missing resolved-obj method-name class-name nil args)))))
 
-      (if (and clos-class (not isa-non-empty))
-          ;; Walk MRO (Method Resolution Order) using CLOS class-precedence-list.
-          ;; Only used when @ISA is empty (no runtime inheritance set).
-          ;; Finalize ONLY when not already finalized (#73, measured s444):
-          ;; unconditional finalize-inheritance recomputed the CPL under a
-          ;; recursive lock on EVERY method call — ~45% of a hot loop's whole
-          ;; runtime.  A defclass redefinition un-finalizes the class, so the
-          ;; guard re-finalizes exactly when the CPL could have changed.
-          (let ((mro (progn (unless (sb-mop:class-finalized-p clos-class)
-                              (sb-mop:finalize-inheritance clos-class))
-                            (sb-mop:class-precedence-list clos-class))))
-            (dolist (cls mro)
-              (let* (;; Recover the user package directly from the CLOS class
-                     ;; symbol's home package — case-safe under :invert (the
-                     ;; lowercased plc- class name cannot round-trip case).
-                     (pkg-name (package-name (symbol-package (class-name cls))))
-                     (pkg (find-package pkg-name)))
-                (when pkg
-                  (let ((fn (find-symbol sub-name pkg)))
-                    ;; Only dispatch to methods LOCAL to this class package.
-                    ;; Inherited symbols (e.g. pcl:p-push) must be ignored so
-                    ;; that a class without a PUSH method doesn't accidentally
-                    ;; call the pcl built-in instead of signalling "no method".
-                    (when (and fn (eq (symbol-package fn) pkg) (%p-live-sub-p fn))
-                      (return-from p-method-call (apply fn resolved-obj args)))))))
-            ;; UNIVERSAL is an implicit parent of all Perl classes.
-            ;; After CLOS MRO fails, try UNIVERSAL's @ISA chain.
-            (unless (string-equal class-name "UNIVERSAL")
-              (labels ((find-in-u (cls-str visited)
-                         (when (member cls-str visited :test #'equal)
-                           (return-from find-in-u nil))
-                         (let* ((pkg2 (%pcl-find-package cls-str))
-                                (fn2 (when pkg2
-                                       (find-symbol sub-name
-                                                    pkg2))))
-                           (if (and fn2 (eq (symbol-package fn2) pkg2) (%p-live-sub-p fn2))
-                               (return-from p-method-call (apply fn2 resolved-obj args))
-                               (let* ((isa2 (when pkg2 (%p-isa-symbol pkg2)))
-                                      (isa2v (when (and isa2 (boundp isa2)) (symbol-value isa2))))
-                                 (when (and isa2v (vectorp isa2v))
-                                   (loop for p across isa2v
-                                         do (find-in-u (to-string p) (cons cls-str visited)))))))))
-                (find-in-u "UNIVERSAL" nil)))
-            ;; Not found in any class in MRO - check UNIVERSAL fallbacks, then AUTOLOAD
-            (cond
-              ((string-equal method-name "isa") (apply #'%p-isa-mro resolved-obj args))
-              ((string-equal method-name "can") (apply #'%p-can-answer resolved-obj args))
-              ;; Perl special case: ->import and ->unimport with no method return
-              ;; nothing — the empty list in list context, undef otherwise.
-              ((or (string-equal method-name "import") (string-equal method-name "unimport"))
-               (%pcl-no-op-import-result))
-              (t (multiple-value-bind (result found)
-                     (%pcl-dispatch-autoload class-name method-name resolved-obj args)
-                   (if found result
-                       (p-die (format nil "Can't locate object method \"~A\" via package \"~A\" at - line 1.~%"
-                                      method-name class-name)))))))
-
-          ;; @ISA is non-empty or no CLOS class — walk @ISA dynamically.
-          ;; This path respects `local @ISA = (...)` and runtime mutations.
-          (labels ((find-in-class (cls-str visited)
-                     (when (member cls-str visited :test #'equal)
-                       (return-from find-in-class nil))
-                     ;; CORE is a virtual Perl namespace for built-in functions.
-                     ;; When @ISA includes "CORE", method lookup falls back to p-METHOD.
-                     (when (string-equal cls-str "CORE")
-                       (let ((fn (%p-core-builtin-fn method-name)))
-                         (when fn
-                           (return-from p-method-call (apply fn resolved-obj args)))))
-                     (let* ((pkg (%pcl-find-package cls-str))
-                            (fn  (when pkg
-                                   (find-symbol sub-name
-                                                pkg))))
-                       (if (and fn (eq (symbol-package fn) pkg) (%p-live-sub-p fn))
-                           (return-from p-method-call (apply fn resolved-obj args))
-                           ;; Recurse through @ISA
-                           (let* ((isa-sym (when pkg (%p-isa-symbol pkg)))
-                                  (isa-val (when (and isa-sym (boundp isa-sym))
-                                             (symbol-value isa-sym))))
-                             (when (and isa-val (vectorp isa-val))
-                               (loop for parent across isa-val
-                                     do (find-in-class (to-string parent)
-                                                       (cons cls-str visited)))))))))
-            (let ((pkg (%pcl-find-package class-name)))
-              (unless pkg
-                (cond
-                  ;; ->import / ->unimport on unknown packages return nothing.
-                  ((or (string-equal method-name "import") (string-equal method-name "unimport"))
-                   (return-from p-method-call
-                     (%pcl-no-op-import-result)))
-                  ;; UNIVERSAL methods (can/isa/DOES/VERSION) are valid on ANY class name,
-                  ;; even one never declared: `Foo->can("x")` is undef, `Foo->isa(...)`
-                  ;; is false — NOT a "can't locate" error.  Fall through to the
-                  ;; universal-fallback cond below (find-in-class with a nil pkg is a
-                  ;; harmless no-op) rather than dying here.
-                  ((or (string-equal method-name "can")
-                       (string-equal method-name "isa")
-                       (string-equal method-name "DOES")
-                       (string-equal method-name "VERSION")))
-                  ;; Package unknown (never blessed into, never declared): the
-                  ;; lookup still ends with UNIVERSAL, its @ISA and their
-                  ;; AUTOLOAD (#6974); the die below adds the "perhaps" hint.
-                  )))
-            ;; The class's OWN package was already asked for this method by the
-            ;; fast path (own-missed), and this branch has already read its
-            ;; @ISA — so start the walk at the PARENTS rather than paying for
-            ;; the same FIND-PACKAGE, FIND-SYMBOL and @ISA read a second time.
-            ;; (CORE is excluded: find-in-class gives that virtual namespace an
-            ;; arm of its own, which the fast path knows nothing about.)
-            (if (and own-missed isa-non-empty
-                     (not (string-equal class-name "CORE")))
-                (loop for parent across isa-val
-                      do (find-in-class (to-string parent) (list class-name)))
-                (find-in-class class-name nil))
-            ;; UNIVERSAL is an implicit parent of all Perl classes.
-            ;; After exhausting the class's own @ISA chain, try UNIVERSAL's @ISA
-            ;; (e.g. package UNIVERSAL; @ISA = 'LASTCHANCE' makes LASTCHANCE methods
-            ;; available to all objects, since all classes inherit from UNIVERSAL).
-            (unless (string-equal class-name "UNIVERSAL")
-              (find-in-class "UNIVERSAL" nil))
-            ;; Not found anywhere in @ISA chain - check UNIVERSAL fallbacks, then AUTOLOAD
-            (cond
-              ((string-equal method-name "isa") (apply #'%p-isa-mro resolved-obj args))
-              ((string-equal method-name "DOES") (apply #'p-isa resolved-obj args))
-              ((string-equal method-name "can") (apply #'%p-can-answer resolved-obj args))
-              ;; Perl special case: ->import and ->unimport with no method return nothing
-              ((or (string-equal method-name "import") (string-equal method-name "unimport"))
-               (%pcl-no-op-import-result))
-              (t (multiple-value-bind (result found)
-                     (%pcl-dispatch-autoload class-name method-name resolved-obj args)
-                   (if found
-                       result
-                       (p-die (format nil "Can't locate object method \"~A\" via package \"~A\"~@[ (perhaps you forgot to load \"~A\"?)~] at - line 1.~%"
-                                      method-name class-name
-                                      (and (null (%pcl-find-package class-name)) class-name))))))))))))
+(defun %pcl-method-missing (obj method-name class-name super args)
+  "What a method lookup that found METHOD-NAME nowhere from CLASS-NAME does --
+   the one tail of a method call, a qualified name and SUPER::, in perl's
+   order: `import' / `unimport' answer nothing; AUTOLOAD, looked up like the
+   method; else perl's die.  SUPER: the lookup began behind CLASS-NAME, and
+   $AUTOLOAD is set to `Class::SUPER::method' (probed 5.40)."
+  (if (or (string= method-name "import") (string= method-name "unimport"))
+      (%pcl-no-op-import-result)
+      (multiple-value-bind (result found)
+          (%pcl-dispatch-autoload class-name method-name obj args super)
+        (if found
+            result
+            (p-die (format nil "Can't locate object method \"~A\" via package \"~A\"~@[ (perhaps you forgot to load \"~A\"?)~] at - line 1.~%"
+                           method-name class-name
+                           (and (null (%pcl-find-package class-name)) class-name)))))))
 
 ;;; AUTOLOAD helpers for p-method-call
 
-(defun %pcl-find-autoload-in-isa (class-name)
-  "Walk the @ISA chain from CLASS-NAME, then UNIVERSAL's (perl's gv_autoload
-   searches like any method lookup, #6974), looking for PL-AUTOLOAD.
-   Returns (cons pkg-name-str fn) or NIL."
-  (labels ((walk (cls visited)
-             (when (member cls visited :test #'equal) (return-from walk nil))
-             (let* ((pkg (%pcl-find-package cls))
-                    (al (when pkg (find-symbol (%pcl-cl-sub-name "AUTOLOAD") pkg))))
-               (if (and al (eq (symbol-package al) pkg) (%p-live-sub-p al))
-                   (cons cls al)
-                   (let* ((isa-sym (when pkg (%p-isa-symbol pkg)))
-                          (isa-val (when (and isa-sym (boundp isa-sym))
-                                     (symbol-value isa-sym))))
-                     (when (and isa-val (vectorp isa-val))
-                       (loop for parent across isa-val
-                             for result = (walk (to-string parent) (cons cls visited))
-                             when result return result)))))))
-    (or (walk class-name nil)
-        (walk "UNIVERSAL" nil))))
+(defun %pcl-find-autoload-in-isa (class-name &optional skip-own)
+  "The AUTOLOAD a method lookup from CLASS-NAME finds (perl's gv_autoload
+   searches like any method lookup, UNIVERSAL included, #6974), as (cons
+   CLASS SYMBOL) or NIL.  SKIP-OWN: behind CLASS-NAME, for SUPER::."
+  (multiple-value-bind (sym cls)
+      (%p-find-method class-name "AUTOLOAD" skip-own)
+    (and sym (cons cls sym))))
 
 (defun %p-autoload-var-package (fn)
   "The package whose $AUTOLOAD perl sets before running the AUTOLOAD sub FN:
@@ -45873,36 +45954,20 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
         (setf (symbol-value sym) (make-p-box nil)))
       (box-set (symbol-value sym) full-method-name))))
 
-(defun %pcl-dispatch-autoload (class-name method-name obj args)
-  "Try to dispatch to AUTOLOAD for CLASS-NAME method METHOD-NAME.
+(defun %pcl-dispatch-autoload (class-name method-name obj args &optional super)
+  "Try to dispatch to AUTOLOAD for CLASS-NAME method METHOD-NAME (SUPER: from
+   its parents only, its own AUTOLOAD included).
    Returns (values result found-p) so caller knows if AUTOLOAD was available."
-  (unless (string-equal method-name "DESTROY")
-    (let ((al-info (%pcl-find-autoload-in-isa class-name)))
+  (unless (string= method-name "DESTROY")
+    (let ((al-info (%pcl-find-autoload-in-isa class-name super)))
       (when al-info
         (%pcl-set-autoload-var (car al-info)
-                               (format nil "~A::~A" class-name method-name)
+                               (format nil (if super "~A::SUPER::~A" "~A::~A")
+                                       class-name method-name)
                                (symbol-function (cdr al-info)))
         (return-from %pcl-dispatch-autoload
           (values (apply (cdr al-info) obj args) t)))))
   (values nil nil))
-
-(defun %p-qualified-method-missing (pkg-part meth-part obj args)
-  "A QUALIFIED method name `PKG::m' whose PKG exists found no m in PKG or its
-   @ISA (task #6331).  perl's gv_fetchmethod_autoload then takes the steps
-   the unqualified lookup takes, from PKG: `import' / `unimport' answer
-   nothing; else PKG's AUTOLOAD (inherited too) runs with $AUTOLOAD = PKG::m
-   (%pcl-dispatch-autoload, the ONE step both paths share: core NEXT.pm's
-   `$self->NEXT::m()' and EVERY:: dispatch only through it); else perl's die,
-   naming m and PKG -- the call used to fall through to the unqualified walk
-   and die naming `PKG::m' via the invocant's class."
-  (if (or (string-equal meth-part "import") (string-equal meth-part "unimport"))
-      (%pcl-no-op-import-result)
-      (multiple-value-bind (result found)
-          (%pcl-dispatch-autoload pkg-part meth-part obj args)
-        (if found
-            result
-            (p-die (format nil "Can't locate object method \"~A\" via package \"~A\" at - line 1.~%"
-                           meth-part pkg-part))))))
 
 ;;; Package name conversion utilities for inheritance
 (defun perl-pkg-to-clos-class (name)
@@ -45933,70 +45998,6 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
         (get-output-stream-string out))
       (concatenate 'string "plc-" (string-downcase name))))
 
-(defun %pcl-find-method-in-chain (cls-str sub-name &optional visited)
-  "The function SUB-NAME names in CLS-STR's own package or, failing that,
-   anywhere in its @ISA chain (depth first, cycle-guarded); NIL when nothing in
-   the chain defines it.  Only methods LOCAL to a class's package count — an
-   inherited CL symbol (a pcl built-in the user package :uses) is not a method,
-   which is the same test every dispatch walk makes."
-  (unless (member cls-str visited :test #'equal)
-    (let* ((pkg (%pcl-find-package cls-str))
-           (fn  (and pkg (find-symbol sub-name pkg))))
-      (if (and fn (eq (symbol-package fn) pkg) (%p-live-sub-p fn))
-          (symbol-function fn)
-          (let* ((isa-sym (and pkg (%p-isa-symbol pkg)))
-                 (isa-val (and isa-sym (boundp isa-sym) (symbol-value isa-sym))))
-            (when (and isa-val (vectorp isa-val) (not (stringp isa-val)))
-              (loop for parent across isa-val
-                    for hit = (%pcl-find-method-in-chain (to-string parent) sub-name
-                                                         (cons cls-str visited))
-                    when hit return hit)))))))
-
-(defun %pcl-super-autoload (obj method-name current-class parents args)
-  "AUTOLOAD for a SUPER:: call, searched from the PARENTS only — SUPER:: skips
-   the current class, its own AUTOLOAD included; with no parents that leaves
-   UNIVERSAL.  $AUTOLOAD is set to the name
-   perl sets, `Current::SUPER::method` (probed, perl 5.40).  Returns
-   (values result t) on a hit so the caller can tell a NIL result from a miss."
-  (unless (string-equal method-name "DESTROY")
-    (loop for parent in (or (coerce parents 'list) '("UNIVERSAL"))
-          for info = (%pcl-find-autoload-in-isa (to-string parent))
-          when info
-          do (progn
-               (%pcl-set-autoload-var
-                (car info) (format nil "~A::SUPER::~A" current-class method-name)
-                (symbol-function (cdr info)))
-               (return-from %pcl-super-autoload
-                 (values (apply (cdr info) obj args) t)))))
-  (values nil nil))
-
-(defun %pcl-super-fallback (obj method-name sub-name current-class parents args)
-  "What a SUPER:: call resolves to once the parent chain is exhausted.  Perl
-   finishes a SUPER:: lookup exactly like any other method lookup (#533,
-   probed): UNIVERSAL and UNIVERSAL's own @ISA, then the UNIVERSAL built-ins
-   isa/can/DOES, then import/unimport as no-ops, then AUTOLOAD in the parent
-   chain — and only then `Can't locate object method`, naming the CURRENT
-   class, as a perl-shaped trappable die (it used to be a raw CL error saying
-   `No SUPER::isa found from Solo`, which no eval could recognise)."
-  (let ((fn (%pcl-find-method-in-chain "UNIVERSAL" sub-name)))
-    (when fn (return-from %pcl-super-fallback (apply fn obj args))))
-  ;; The built-in arms below are CL callees: an array argument arrives as the
-  ;; raw vector (`$self->SUPER::isa(@_)`, Type::Tiny::isa), so they read the
-  ;; FLATTENED list, as a perl sub's @_ would (#3280).
-  (setf args (%p-builtin-arg-list args))
-  (cond
-    ((string-equal method-name "isa")  (apply #'%p-isa-mro obj args))
-    ((string-equal method-name "DOES") (apply #'p-isa obj args))
-    ((string-equal method-name "can")  (apply #'%p-can-answer obj args))
-    ((or (string-equal method-name "import") (string-equal method-name "unimport"))
-     (%pcl-no-op-import-result))
-    (t (multiple-value-bind (result found)
-           (%pcl-super-autoload obj method-name current-class parents args)
-         (if found
-             result
-             (p-die (format nil "Can't locate object method \"~A\" via package \"~A\" at - line 1.~%"
-                            method-name current-class)))))))
-
 ;;; Indirect-object SUPER:: dispatch: SUPER::m{@a} where @a[0] is the invocant
 (defun %pcl-super-indirect (method cur-pkg &rest inv-args)
   "Handle SUPER::method{@array} indirect-object syntax, incl. the trailing-
@@ -46016,104 +46017,23 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
 
 ;;; SUPER:: method calls
 (defun p-super-call (obj method current-class &rest args)
-  "Call method starting from parent of current-class in MRO (for SUPER:: calls).
-   Uses CLOS MRO when @ISA is empty; falls back to @ISA walk otherwise
-   (covers the common case where @ISA is set at runtime and defclass puts
-   the class symbol in the MAIN package rather than the class's own package)."
+  "SUPER::METHOD from code compiled in CURRENT-CLASS: the ordinary method
+   lookup, started behind CURRENT-CLASS (its parents, then UNIVERSAL, #533)."
   (let* ((method-name (to-string method))
-         ;; Built ONCE for the whole walk, like p-method-call's (#73/M2).
-         (sub-name (%pcl-cl-sub-name method-name))
-         (clos-class-name (perl-pkg-to-clos-class current-class))
-         ;; %pcl-find-package, NOT (find-package (string-upcase ...)):
-         ;; multi-segment packages are case-preserved (|Moo::Object|), so the
-         ;; raw upcase lookup silently misses them and the SUPER walk dead-ends
-         ;; (Moo: Animal's SUPER::new -> Moo::Object::new was "not found").
          ;; SUPER is relative to the package the code was COMPILED in, a
          ;; compile-time name, so a stash alias `*A:: = *B::` does not move
          ;; it: A's code (and the @ISA it wrote) lives in A's own package
          ;; (#3321, ir-spec 7.3; perl t/op/method.t "SUPER inside moved
          ;; package").  One count test while no alias exists.
-         (pkg (if (zerop (hash-table-count *p-stash-aliases*))
-                  (%pcl-find-package current-class)
-                  (%pcl-find-package-1 current-class)))
-         (isa-sym (when pkg (%p-isa-symbol pkg)))
-         (isa-val (when (and isa-sym (boundp isa-sym)) (symbol-value isa-sym)))
-         (isa-non-empty (and isa-val (vectorp isa-val) (> (length isa-val) 0)))
-         (clos-class (when (and pkg (not isa-non-empty))
-                       (find-class (intern (%pcl-invert-case clos-class-name) pkg) nil))))
-    (cond
-      ((and clos-class (not isa-non-empty))
-       ;; CLOS MRO path: walk MRO starting from parent of current class
-       ;; (finalize-once guard: same reasoning as p-method-call's, #73 s444)
-       (let* ((mro (progn (unless (sb-mop:class-finalized-p clos-class)
-                            (sb-mop:finalize-inheritance clos-class))
-                          (sb-mop:class-precedence-list clos-class)))
-              (parent-mro (cdr mro)))
-         (dolist (cls parent-mro)
-           (let* ((pkg-name (package-name (symbol-package (class-name cls))))
-                  (cpkg (find-package pkg-name)))
-             (when cpkg
-               (let ((fn (find-symbol sub-name cpkg)))
-                 (when (and fn (%p-live-sub-p fn))
-                   (return-from p-super-call (apply fn obj args)))))))
-         ;; Nothing in the parent chain: finish the lookup the way perl does
-         ;; (UNIVERSAL, the built-ins, then a perl-shaped die) — #533.  There
-         ;; are no @ISA parents on this path, so no AUTOLOAD chain to search.
-         (%pcl-super-fallback obj method-name sub-name current-class nil args)))
-      ((and isa-val (vectorp isa-val))
-       ;; @ISA walk path: start from parents of current-class (skip current-class itself)
-       (labels ((walk (cls-str visited)
-                  (unless (member cls-str visited :test #'equal)
-                    (let* ((cpkg (%pcl-find-package cls-str))
-                           (fn (when cpkg
-                                 (find-symbol sub-name
-                                              cpkg))))
-                      (if (and fn (eq (symbol-package fn) cpkg) (%p-live-sub-p fn))
-                          (return-from p-super-call (apply fn obj args))
-                          (let* ((isa2 (when cpkg (%p-isa-symbol cpkg)))
-                                 (isa2v (when (and isa2 (boundp isa2)) (symbol-value isa2))))
-                            (when (and isa2v (vectorp isa2v))
-                              (loop for p across isa2v
-                                    do (walk (to-string p) (cons cls-str visited))))))))))
-         (loop for parent across isa-val
-               do (walk (to-string parent) (list current-class)))
-         ;; Nothing in the parent chain: UNIVERSAL, the built-ins, AUTOLOAD in
-         ;; the parents, then a perl-shaped die — perl's own order (#533).  The
-         ;; AUTOLOAD walk used to live here and set $AUTOLOAD to the bare method
-         ;; name; perl sets `Current::SUPER::method` (probed).
-         (%pcl-super-fallback obj method-name sub-name current-class isa-val args)))
-      (t
-       ;; No CLOS class and no @ISA — the class has no parents at all, so the
-       ;; call is decided entirely by the fallback (a bare `Can't find class`
-       ;; CL error here used to hide even SUPER::isa).
-       (%pcl-super-fallback obj method-name sub-name current-class nil args)))))
-
-(defun %pcl-isa-ancestry (class-name)
-  "Linearized class ancestry for CLASS-NAME: the class itself, then its @ISA
-   chain (depth-first, cycle- and diamond-guarded), then the implicit UNIVERSAL
-   parent WITH ITS OWN @ISA chain (#6974: Attribute::Handlers pushes its class
-   onto @UNIVERSAL::ISA and `can', `isa' and the attribute protocol must find
-   it, as a method call does).  Walks @ISA rather than the CLOS class-precedence-list because PCL
-   records ALL inheritance in @ISA (CLOS classes are emitted with empty
-   superclasses) and @ISA reflects runtime/`local` mutation — and because
-   reading the CPL of a never-instantiated class touches an unfinalized class
-   (the UNBOUND-SLOT %CLASS-PRECEDENCE-LIST crash p-can used to hit).
-   Mirrors the @ISA walk p-method-call already prefers over CLOS."
-  (let ((out '()))
-    (labels ((walk (cls visited)
-               (unless (or (member cls visited :test #'equal)
-                           (member cls out :test #'equal))
-                 (setf out (nconc out (list cls)))
-                 (let* ((pkg (%pcl-find-package cls))
-                        (isa-sym (when pkg (%p-isa-symbol pkg)))
-                        (isa-val (when (and isa-sym (boundp isa-sym))
-                                   (symbol-value isa-sym))))
-                   (when (and isa-val (vectorp isa-val) (not (stringp isa-val)))
-                     (loop for parent across isa-val
-                           do (walk (to-string parent) (cons cls visited))))))))
-      (walk class-name nil)
-      (walk "UNIVERSAL" nil))
-    out))
+         (pkg (and (plusp (hash-table-count *p-stash-aliases*))
+                   (%pcl-find-package-1 current-class)))
+         (fn (%p-find-method current-class method-name t pkg)))
+    ;; UNIVERSAL's built-ins and AUTOLOAD take a perl list: an array argument
+    ;; arrives as the raw vector (`$self->SUPER::isa(@_)`, #3280) and a perl
+    ;; sub flattens its own @_.
+    (if fn
+        (apply fn obj args)
+        (%pcl-method-missing obj method-name current-class t args))))
 
 ;;; can() and isa() methods - available on all objects (UNIVERSAL package)
 (defun p-can (invocant method-name)
@@ -46133,36 +46053,27 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
     (multiple-value-bind (start meth super)
         (and (find #\: method-str) (%p-split-method-name method-str))
       (cond
-        ((null start) (%p-can-find (%pcl-isa-ancestry class-name) method-str))
+        ((null start) (%p-can-find class-name method-str nil))
         ((and (null super) (string= start "CORE")) (%p-core-builtin-fn meth))
-        (t (%p-can-find (%p-qualified-search-order start super) meth))))))
+        ;; A START that names no package leaves UNIVERSAL alone, and loads
+        ;; nothing -- perl's gv_fetchmeth with no stash.
+        (t (%p-can-find start meth super))))))
 
-(defun %p-qualified-search-order (start super)
-  "The classes a QUALIFIED method name is searched in (#334), split by
-   %p-split-method-name: START's linearized ancestry (itself, its @ISA,
-   UNIVERSAL), without START itself when SUPER.  A START that names no
-   package searches UNIVERSAL alone -- perl's gv_fetchmeth with no stash
-   (`main->can(\"No::Such::can\")' is \\&UNIVERSAL::can, `->can(\"No::Such::x\")'
-   undef) -- and loads nothing."
-  (if (%pcl-find-package start)
-      (let ((order (%pcl-isa-ancestry start)))
-        (if super (cdr order) order))
-      (list "UNIVERSAL")))
-
-(defun %p-can-find (classes method-str)
-  "The function METHOD-STR names in the first of CLASSES whose OWN package
-   defines it, or NIL -- `can''s walk (p-can).  Only a sub local to the
-   package counts (an inherited CL symbol is no method)."
-  (let ((sub-name (%pcl-cl-sub-name method-str)))
-    (dolist (cls classes nil)
-      (let* ((pkg (%pcl-find-package cls))
-             (fn  (when pkg (find-symbol sub-name pkg))))
-        (when (and fn (eq (symbol-package fn) pkg) (%p-live-sub-p fn)
-                   ;; A forward-declaration STUB is fboundp but not a real method
-                   ;; (Perl wouldn't have compiled it yet) — ignore it, matching
-                   ;; p-stash.  See docs/declaration-ordering-fix-plan.md.
-                   (not (eq (gethash fn *p-declared-subs*) :stub)))
-          (return (symbol-function fn)))))))
+(defun %p-can-find (class method-str skip-own)
+  "The function METHOD-STR names in CLASS or its ancestors (SKIP-OWN: in the
+   ancestors only), or NIL -- `can''s lookup (p-can)."
+  (let ((sym (%p-find-method class method-str skip-own)))
+    ;; A forward-declaration STUB is fboundp but not a real method (Perl
+    ;; wouldn't have compiled it yet) — ignore it, matching p-stash.
+    (when (and sym (eq (gethash sym *p-declared-subs*) :stub))
+      (setf sym (let ((sub-name (%pcl-cl-sub-name method-str)))
+                  (%p-ancestor-search
+                   class
+                   (lambda (step)
+                     (let ((s (%p-step-method step sub-name)))
+                       (and s (not (eq (gethash s *p-declared-subs*) :stub)) s)))
+                   skip-own))))
+    (and sym (symbol-function sym))))
 
 (defun %p-can-answer (invocant &rest args)
   "`can` AS A PERL PROGRAM SEES IT (task #1912) — the CODE ref, or perl's
@@ -46219,7 +46130,8 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   "The `isa` METHOD class OBJ-CLASS resolves to — its own or an inherited one —
    or NIL when it has none and UNIVERSAL::isa answers.  The one lookup behind
    the delegating spellings (infix isa, DOES), #2083."
-  (%pcl-find-method-in-chain obj-class "PL-ISA"))
+  (multiple-value-bind (sym from) (%p-find-method obj-class "isa")
+    (and sym (string/= from "UNIVERSAL") (symbol-function sym))))
 
 (defun %p-isa-mro (invocant class-name)
   "UNIVERSAL::isa's own answer, 1 or \"\" (see p-isa): INVOCANT's class is-a
@@ -46230,9 +46142,12 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   (let ((obj-class (%pcl-invocant-class invocant)))
     (if (null obj-class)
         +p-no+
-        (let ((want (%pcl-normalize-pkg (to-string class-name))))
-          (if (member want (%pcl-isa-ancestry obj-class)
-                      :test (lambda (a b) (string-equal a (%pcl-normalize-pkg b))))
+        ;; Class names compare in their own letter case (#581), either spelling
+        ;; of the root stash on either side.
+        (let ((want (%pcl-normalize-pkg class-name))
+              (names (values (%p-linear-isa obj-class))))
+          (if (or (member want names :test #'string=)
+                  (member want names :test #'string= :key #'%pcl-normalize-pkg))
               +p-yes+
               +p-no+)))))
 

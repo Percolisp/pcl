@@ -2,6 +2,8 @@
 
 Status: **PLAN ONLY — not yet implemented** (session 234).
 
+**SUPERSEDED by s555w (2026-12-25): the runtime keeps one list of ancestors per class, depth-first by default and C3 on request (docs/ir-spec.md 7.3); this plan is history.**
+
 **Decision (session 234, with the user): "brute force and ignorance" — C3-only.**
 PCL always uses C3, so we do NOT implement DFS, dual algorithms, the introspection
 API (`set_mro`/`get_mro`/`get_isarev`), or `next::method`. We ship only the minimal

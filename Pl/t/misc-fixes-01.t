@@ -540,23 +540,25 @@ test_cl('use Config qw/%Config/ in a non-main package binds %Config',
      print Foo::kind(), "\n";',
     "HASH\n");
 
-# ── mro: require mro + C3 get_linear_isa (C3-only shim) ───────────────────
+# ── mro: require mro, get_linear_isa in the class's own order (s555w) ─────
 # require mro in expression context used to misparse to (p-require (pl-mro))
-# and crash; lib/mro.pm provides C3 get_linear_isa. See docs/mro-plan.md.
+# and crash.  The diamond row expected the C3 order until s555w: perl's default
+# is depth-first (probed 5.40.3), C3 when asked for.
 test_cl('require mro in expression context loads (no crash)',
     'my $ok = (1 && require mro) ? "yes" : "no";
      print "$ok\n";',
     "yes\n");
 
-test_cl('mro::get_linear_isa returns C3 order for a diamond',
+test_cl('mro::get_linear_isa of a diamond: depth-first, C3 when asked, and after set_mro',
     'package A; our @ISA=();
      package B; our @ISA=("A");
      package C; our @ISA=("A");
      package D; our @ISA=("B","C");
      package main;
      require mro;
-     print "@{mro::get_linear_isa(q(D))}\n";',
-    "D B C A\n");
+     print "@{mro::get_linear_isa(q(D))}\n@{mro::get_linear_isa(q(D), q(c3))}\n";
+     mro::set_mro(q(D), q(c3)); print mro::get_mro(q(D)), " @{mro::get_linear_isa(q(D))}\n";',
+    "D B A C\nD B C A\nc3 D B C A\n");
 
 test_cl('\\&mro::get_linear_isa is a usable coderef',
     'package P; our @ISA=();

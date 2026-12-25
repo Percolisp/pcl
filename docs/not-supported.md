@@ -4294,33 +4294,19 @@ probe battery).
 ---
 
 <a id="ns-mro"></a>
-## `mro` pragma — DFS default, ordering switch, and full API
+## `mro` — `get_isarev` answers the empty list
 
-**Perl behaviour:** `mro` selects a class's method resolution order. Perl's
-**default is DFS** (depth-first); `use mro 'c3'` switches to C3. The pragma also
-exposes an introspection/maintenance API: `mro::get_linear_isa($class[,$type])`,
-`mro::get_mro`, `mro::set_mro`, `mro::get_isarev`, `mro::is_universal`,
-`mro::invalidate_all_method_caches`, plus the `next::method` / `next::can` /
-`maybe::next::method` family (wrappers over `mro::_nextcan`).
+**Perl behaviour:** `mro::get_isarev($class)` lists the classes that inherit
+from `$class`, directly or not.
 
-**PCL behaviour:** PCL **always uses C3** method resolution (CLOS
-`class-precedence-list`), with no way to switch to DFS. The `mro` pragma's
-DFS default, the ability to choose ordering, and most of the introspection API are
-not emulated. For the diamond `D → (B,C) → A`, `mro::get_linear_isa('D')` would
-yield C3 order `D B C A`, where stock Perl's *default* is DFS `D B A C`.
+**PCL behaviour:** it answers `[]`.  Everything else of the API is perl's since
+s555w: the depth-first default order, `use mro 'c3'`, `mro::set_mro`,
+`mro::get_mro`, `mro::get_linear_isa($class[, $type])`, `mro::is_universal`
+(`invalidate_all_method_caches` and `method_changed_in` have nothing to do).
+Until then PCL searched one order whatever the class asked for.
 
-**Rationale:** PCL's whole object system is CLOS-backed and C3 is what CLOS gives
-us; emulating Perl's DFS default (and a per-class switchable order) would mean
-re-deriving linearization outside CLOS for no practical gain. Real consumers that
-take `\&mro::get_linear_isa` typically don't depend on the exact order — e.g.
-`Test2::Util::HashBase` comments *"these are not strictly equivalent, but for our
-use we don't care about order."* This is **brute force and ignorance, by design**:
-use C3 everywhere and revisit only if a real module is shown to depend on DFS
-order or the wider API.
-
-**What IS provided (C3-only):** `lib/mro.pm` (a must-win shim) answers
-`mro::get_linear_isa` in C3 from `@ISA`, accepts `use mro` / `use mro 'c3'` /
-`require mro`, and -- since s552h (#6709; the reviewing session ruled it
+**`next::method`:** `lib/mro.pm` (a must-win shim) asks the runtime for the
+list of ancestors (docs/ir-spec.md 7.3, "The ancestors of a class"), and -- since s552h (#6709; the reviewing session ruled it
 NEEDED: Mojo::Base, Class::C3 and MRO::Compat call it) -- provides the
 next-method family exactly as perl's `mro.pm` lays it out: `next::method`,
 `next::can` and `maybe::next::method` over `mro::_nextcan`, which finds the
@@ -4338,23 +4324,9 @@ anonymous sub that reaches next::method only through a NAMED sub doing
 `goto &next::method` (the goto replaces the named sub's frame and the renamed
 body has none): the walk finds the method that called the renamed sub -- the
 ns-caller-fidelity residue.  Its cost is a flag (about 5.4 us a call against
-perl's 0.5 us; task #6844).  STILL NOT
-emulated: DFS ordering, `set_mro` / `get_mro` (`get_mro` answers `c3`,
-`set_mro` does nothing), `get_isarev` (answers `[]`).  Full design + tiers:
-`docs/mro-plan.md`.
+perl's 0.5 us; task #6844).
 
-**Affected tests:** any module that `require mro` / `use mro` (Test2 stack via
-`Test2::Util::HashBase`); a dedicated `perl-tests/mro.t` if present.
-
-> **Revisit if it becomes a problem:** this is a deliberate, provisional
-> simplification, not a closed decision. If C3-only (or the missing `mro` API /
-> DFS ordering) is ever shown to actually break a real module's *behaviour* — not
-> merely produce a different-looking order — we will reconsider and implement the
-> needed pieces per `docs/mro-plan.md` (DFS ordering, `set_mro`/`get_mro`,
-> …). The "brute force C3" stance holds only until a concrete case
-> proves it insufficient.
-
-Example: ``{ package A; package B; our @ISA = 'A'; package C; our @ISA = 'A'; package D; our @ISA = ('B', 'C') } require mro; print "@{mro::get_linear_isa('D')}\n";`` -- first differing line: perl `D B A C`, PCL `D B C A`.
+Example: ``{ package A; package B; our @ISA = 'A' } require mro; print "[@{mro::get_isarev('A')}]\n";`` -- first differing line: perl `[B]`, PCL `[]`.
 
 ---
 

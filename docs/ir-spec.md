@@ -6394,8 +6394,8 @@ var ⇒ plain lexical binding, no localization at all).
   prepended.
 - **A no-op `import`/`unimport` returns the EMPTY LIST in list context and
   `undef` otherwise** (s448p, #534) — one helper, `%pcl-no-op-import-result`,
-  answers for every arm that reaches the question (the three inside
-  `p-method-call` and `%pcl-super-fallback`). The empty list is an empty
+  asked by the one tail of a failed lookup, `%pcl-method-missing`.
+  `Import` is an ordinary name (#7822). The empty list is an empty
   **vector**, the value `sub { return () }` yields; it must NOT be a
   `p-flatten-marker`, which only the argument-spreading walkers recognise —
   a bare one reaching a list-assign, a `foreach` list, a hash init or a
@@ -6412,25 +6412,40 @@ var ⇒ plain lexical binding, no localization at all).
   immediately; there is no per-call-site inline cache (the USER's ruling,
   s444). What may be memoized is only what a redefinition writes THROUGH:
   name→package (the stash table, perl's `gv_stashpv` shape),
-  name→`pl-NAME`, and — since s473s, task #582's own-class half — the
-  OWN-CLASS resolution `(class name, method name)` → **the SYMBOL** naming
-  the sub. The symbol is the indirection perl's glob is: every definer
-  stores into its `symbol-function`, so a stored entry answers with the new
-  definition, and a removal (`fmakunbound`) is seen by the entry's own
-  `fboundp` test, which declines to the full walk. An own MISS is never
-  stored, so an inherited call re-walks `@ISA` every time and a method
-  defined later cannot be masked. Guards:
-  `Pl/t/method-dispatch-01.t`, `Pl/t/method-cache-01.t`.
+  name→`pl-NAME`, and a RESOLUTION (class name, method name) → **the SYMBOLS**
+  naming the sub in each class up to the hit, kept with the class's ancestor
+  list (next item).  The symbol is the indirection perl's glob is: every
+  definer stores into its `symbol-function`, so a kept answer has the new
+  definition, and a removal (`fmakunbound`, a stash delete) or a sub defined
+  in a nearer class is seen by asking each symbol again whether it names a
+  live sub.  Guards: `Pl/t/method-dispatch-01.t`, `Pl/t/method-cache-01.t`.
+- **The ancestors of a class are ONE list, asked by every lookup that
+  inherits** (normative, s555w, tasks #4522 #3631 #581): the class and its
+  `@ISA` chain depth-first -- perl's default -- or in C3 order for a class
+  that said `use mro 'c3'` / `mro::set_mro`; each class once; then UNIVERSAL
+  and its own chain.  `%p-ancestor-search` walks it for the method call, a
+  qualified name, `can`, AUTOLOAD, DESTROY, `SUPER::` (it starts behind the
+  class), an overload handler and its `fallback`; `%p-linear-isa` hands out
+  the names for `isa` and `mro::get_linear_isa`.  Class names compare in their
+  own letter case, and so do the reserved method names (#7822).  In a diamond
+  D → (B, C) → A the depth-first order is D B A C, the C3 order D B C A; the
+  handler for `""` follows the same order as a method.
+  The list is KEPT per class and trusted never: an `@ISA` is a bare vector
+  that many paths write, so each step holds the parent names it read, and a
+  walk compares them with the `@ISA` as it passes the step (a C3 list: all
+  steps first).  The first difference reads the list again.  A method of the
+  class ITSELF is answered before any `@ISA` is looked at.  Not kept: a list
+  with a class that has no package yet.  `p-stash-assign` drops all lists.
 - **Every class lookup ends with UNIVERSAL AND UNIVERSAL's own `@ISA`**
   (normative, s553i, task #6974; perl's `gv_fetchmeth`): the method call, `can`,
   `isa`, `DOES`, `Kid->can("X::m")`, the attribute protocol
   (`MODIFY_*_ATTRIBUTES` / `FETCH_*_ATTRIBUTES`, asked through
-  `UNIVERSAL::can`), `SUPER::` and AUTOLOAD.  `%pcl-isa-ancestry` is the
-  linearization they read; `next::method` and `mro::get_linear_isa` stop at the
+  `UNIVERSAL::can`), `SUPER::` and AUTOLOAD.  `%p-linear-isa` is the
+  list they read; `next::method` and `mro::get_linear_isa` stop at the
   class's own chain, as perl's do.  After `push @UNIVERSAL::ISA, 'AAA'` a class
   no one declared answers too: `Zork->hi` runs `AAA::hi`, `Zork->isa('AAA')` is
   1.  Core `Attribute::Handlers` installs itself this way.
-- `AUTOLOAD` is honored (walks `@ISA`, skips `DESTROY`). `can`/`isa` work.
+- `AUTOLOAD` is honored (found as a method is; skips `DESTROY`). `can`/`isa` work.
   `DESTROY` is **never called by GC** (documented divergence).
 - **`p-isa` is BOOLEAN-VALUED: `1` or `""`, never NIL** (#1737).  perl's `isa`
   and `DOES` are `boolSV(sv_derived_from(…))`, so a FALSE answer is PL_sv_no —
@@ -6473,8 +6488,6 @@ var ⇒ plain lexical binding, no localization at all).
   arguments ...`, trappable.  Other spellings that reach such a function
   without the compiler's spreading (`&Test::More::ok;`, a glob alias) are
   #6843.
-- PCL always linearizes with C3 (stock Perl defaults to DFS; documented
-  divergence — `docs/not-supported.md` §mro).
 - **A method call LOADS NOTHING** (normative, s552h, task #6485).  perl's
   method call never requires a file: `Getopt::Long->VERSION` with
   Getopt::Long not loaded is undef, `Cwd->VERSION(3)` dies `Cwd defines
@@ -6499,7 +6512,7 @@ var ⇒ plain lexical binding, no localization at all).
   s552h, task #334): `can("Pkg::name")`, `can("SUPER::name")`,
   `can("X::SUPER::name")` and `can("CORE::lc")` split with the method call's
   own reader `%p-split-method-name` and search the SAME order
-  (`%p-qualified-search-order`): `Pkg::name` that class WITH inheritance,
+  (`%p-find-method`): `Pkg::name` that class WITH inheritance,
   `SUPER::` the caller package's parents, `X::SUPER::` X's parents, `CORE::`
   the built-in (`%p-core-builtin-fn`).  Mojo::DynamicMethods asks
   `$caller->can('SUPER::can')`.
@@ -6514,10 +6527,8 @@ var ⇒ plain lexical binding, no localization at all).
   returns the empty list; no frame: `next::method/next::can/maybe::next::method
   must be used in method context`.  Both dies are located as perl's XS croak
   is, at the wrapper's statement in mro.pm (perl names ITS mro.pm line 30;
-  PCL lib/mro.pm).  The linearization is KEPT per class (`_c3_cached`) and
-  VALIDATED on use by every class's @ISA list in it (never invalidated: the
-  method cache's rule, docs/method-lookup-eval-s534.md); `mro::get_linear_isa`
-  returns a copy of it.  An anonymous sub that a program renames
+  PCL lib/mro.pm).  The linearization is the runtime's
+  (`builtin::linear_isa(CLASS, 'c3')`, PCL's own name).  An anonymous sub that a program renames
   (`Sub::Util::set_subname`) is the running method only if it is a FRAME
   (§7.3c); one that reaches `next::method` only through a NAMED sub doing
   `goto &next::method` finds the enclosing named method instead (#6845,
