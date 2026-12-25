@@ -11,7 +11,7 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
-## s555ac (2026-12-25, Opus agent) -- a glob alias shares its body (#7993), an element of a call is aliased (#8200); generation v2-24450
+## s555ac (2026-12-25, Opus agent) -- a glob alias shares its body (#7993), an element of a call is aliased (#8200); generation v2-24550
 
 - **`*A = *B` makes A and B names of ONE glob body**: a slot replaced or a handle opened through either is the other's (Text::Template's `local *SYM = *{"P::n"}; *SYM = \$v`) -> `*p-glob-bodies*`, `%p-glob-share`, ir-spec 7.2.  NOT TAKEN: a compiler reading of the two statements (it cannot see a computed name, a `*A` passed to a sub, or an alias made elsewhere).
 - **The glob values that ended `local *S = *v` scopes leave behind share ONE hidden name per body** (`%p-gb-kept`), and the `local`'s own assignment makes no glob value: a name per scope made every replaced slot cost one store per earlier round (quadratic; found by the timing leg, not by any probe).

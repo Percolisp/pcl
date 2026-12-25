@@ -2,7 +2,7 @@
 
 Append new entries at the top. One section per session.
 
-## Session s555ac (Opus 5.6 agent, 2026-12-25) -- a reference assigned through a glob alias (#7993); foreach over an element of a call (#8200); generation v2-24450
+## Session s555ac (Opus 5.6 agent, 2026-12-25) -- a reference assigned through a glob alias (#7993); foreach over an element of a call (#8200); generation v2-24550
 
 **Member 1.** A PCL glob is a name whose slots are four symbols, and `*A = *y` copied the containers: a write into a slot reached both names, a slot REPLACED by a reference reached one.  Now the names of an aliased glob are recorded as one body, and the glob-assignment stores put a replaced slot under each.  The bookkeeping is in the places where perl changes a GP: the copy, `undef *A`, `local *A` and its restore, a stash delete, the hand-over of a glob value.  Of the 112 probe lines (`scratch/s555ac/g1.pl`, `g2.pl`) three still differ from perl: `local $A` on an alias and a `sub` defined at run time under an alias (filed), and the kind of a stash value (as before).  A handle opened through an alias (`sub openit { local *F = shift; open(F, ...) }`) came with it.
 
