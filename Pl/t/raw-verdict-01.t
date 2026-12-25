@@ -38,7 +38,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 90;
+plan tests => 92;
 
 sub run_cl {
     my ($code, $env) = @_;
@@ -617,7 +617,7 @@ test_cl('#1105: … and under PCL_OPT=none',
 # plain `$x = …` there kept the variable raw, while Parser2 lowers COND through
 # the expression path (`p-decf`, `p-my-=`), which stores into a box only -- so
 # the variable never changed and the loop never ended (Data::Float's load-time
-# `for (my $e = $x; $e >>= 1; )`).  _is_cfor_cond names the section from the
+# `for (my $e = $x; $e >>= 1; )`).  _is_loop_head_expr names the section from the
 # emitter's own record (Pl::Stmt::compound_shape).  The ++/-- root keeps its
 # raw licence (#1105's runtime store-back, the section above): $j stays `:num`.
 # Every loop has an INDEPENDENT iteration bound (see the #1105 note).  Expected
@@ -642,6 +642,20 @@ test_cl('#6149: `=` and compound assignments as a C-for CONDITION store, and the
         $cforcond, "3 0 10 3 abbb 3 0 4 6\n");
 test_cl('#6149: … and the general-form compiler agrees',
         $cforcond, "3 0 10 3 abbb 3 0 4 6\n", 'PCL_OPT=none');
+
+# ---- a FOREACH LIST is not a statement root either (task #7855, s555w) -----
+# The same hole one loop over: the base printed `1 1 1 3 5'.
+my $felist = <<'PL';
+my $a1 = 1; for ($a1 += 6) { }
+my $b1 = 1; for my $z ($b1 = 6) { }
+my $c1 = 1; my $k = 0; $k++ for $c1 .= 6;
+my $d1 = 2; for my $z ($d1++) { }
+my $e1 = 1; for (my $i = 0; $i < 4; $i += 2) { $e1 += 2 }
+print "$a1 $b1 $c1 $d1 $e1\n";
+PL
+$cl = Pl::Parser2->parse_code($felist);
+like($cl, qr/\(\$a1 :box /, '#7855: a compound assignment as a foreach list boxes its variable');
+test_cl('#7855: assignments as a foreach list store', $felist, "7 6 16 3 5\n");
 
 # ---- the USE SET must be COMPLETE and CORRECT (#1621 + #1622) -------------
 #

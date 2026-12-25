@@ -4881,6 +4881,9 @@ and its value is the loop's test.  The one root licence it keeps is a `++` /
 increment family stores back into a raw place (#1105's ruling).  INIT and STEP
 stay statement roots (`$i += 2` as the STEP keeps the counter raw).  Example:
 `for (my $k = 1024; $k >>= 1; ) { $n++ }` runs 10 times (it never ended).
+**A `foreach` LIST is the same (s555w, #7855)**, in the block and the modifier
+spelling: `for ($n += 6) { }` and `print for $n = 6` leave 7 and 6 in `$n` (the
+store was lost: the variable had a raw slot).
 
 **Counting-loop range foreach** (s286b): a foreach whose list is a **sole
 range** `A..B` lowers to `(p-foreach-range ((VAR A B)) body…)` or its

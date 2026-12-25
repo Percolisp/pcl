@@ -13,9 +13,9 @@ family have no textual `defun` anywhere).  The semantics of each op are its
 docstring in `cl/pcl-runtime.lisp`; the family RULES are `docs/ir-spec.md` §10
 and are quoted below per family.
 
-* names exported: **797**
+* names exported: **798**
 * families: **19** with an ir-spec §10 rule, **36** without one
-* with a machine-readable `Contract:` tail: **74** of 797
+* with a machine-readable `Contract:` tail: **74** of 798
 * UNCLASSIFIED (no family rule matches): **17**
 
 The contract columns come from a final `Contract:` paragraph of the op's own
@@ -673,7 +673,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-esc` | macro | `(payload)` | insensitive | none | none | no | no | no | none |
 | `p-fact` | macro | `(licence form)` | insensitive | none | none | no | no | no | none |
 
-## magic-global (143)
+## magic-global (144)
 
 *No ir-spec §10 row.*  the magic globals themselves — ir-spec §8
 
@@ -742,6 +742,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `${^prematch}` | symbol-macro | `` | — | — | — | — | — | — | — |
 | `${^taint}` | variable | `` | — | — | — | — | — | — | — |
 | `${^unicode}` | variable | `` | — | — | — | — | — | — | — |
+| `${^warning_bits}` | variable | `` | — | — | — | — | — | — | — |
 | `$~` | variable | `` | — | — | — | — | — | — | — |
 | `%!` | variable | `` | — | — | — | — | — | — | — |
 | `%$` | variable | `` | — | — | — | — | — | — | — |

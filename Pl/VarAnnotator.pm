@@ -1661,9 +1661,9 @@ sub _tw_stmt {
     # Statement::Expression appears inside conditions/lists — those lower via
     # _lower_expr (seam for any write), not the native statement-root path.
     # So does a C-style for's CONDITION, although PPI builds it as a plain
-    # Statement (_is_cfor_cond) -- except for the ++/-- licence of its root,
-    # which #1105 settled in the runtime (see _is_cfor_cond).
-    my $cfor_cond = _is_cfor_cond($s);
+    # Statement (_is_loop_head_expr) -- except for the ++/-- licence of its root,
+    # which #1105 settled in the runtime (see _is_loop_head_expr).
+    my $cfor_cond = _is_loop_head_expr($s);
     my $native_root = $r ne 'PPI::Statement::Expression' && !$cfor_cond;
     _tw_stmt_expr($ctx, [$s->schildren], $native_root, $uctx, $cfor_cond);
     return;
@@ -1701,13 +1701,17 @@ sub _semi {
 # %p-incdec-store-form stores back into a raw symbol place -- the runtime half
 # #1105 chose over a boxing event so as to keep exactly this counter raw.  The
 # `=` and compound macros have no such store-back, so their licence goes.
-sub _is_cfor_cond {
+#   A FOREACH LIST is the same case (#7855, s555w): PPI wraps `($n += 1)` of
+# `for ($n += 1) { }` in a plain Statement, the lowering reads the list through
+# the expression path, and the store went nowhere -- since #7070 it dies.
+sub _is_loop_head_expr {
   my ($s) = @_;
   my $for = $s->parent;
-  return 0 unless $for && $for->isa('PPI::Structure::For');
+  return 0 if !$for || !($for->isa('PPI::Structure::For') || $for->isa('PPI::Structure::List'));
   my $c = $for->parent;
   return 0 unless $c && $c->isa('PPI::Statement::Compound');
   my $sh = Pl::Stmt::compound_shape($c);
+  return 1 if $sh->{ckind} eq 'foreach';
   return ($sh->{ckind} eq 'for-c' && $sh->{cond}
           && refaddr($sh->{cond}) == refaddr($s)) ? 1 : 0;
 }
@@ -1887,7 +1891,7 @@ sub _arr_alias_list {
 
 sub _tw_stmt_expr {
   # $CFOR_COND: the statement is a C-for condition, whose ROOT ++/-- keeps
-  # its raw licence (_is_cfor_cond).
+  # its raw licence (_is_loop_head_expr).
   my ($ctx, $parts, $native_root, $uctx, $cfor_cond) = @_;
   my @parts = grep { ref $_ && $_->significant && !_semi($_) } @$parts;
   return unless @parts;
@@ -2091,7 +2095,7 @@ sub _tw_top_blocks {
 # a spelling nobody classified costs an optimization, never a value.
 sub _tw_walk {
   my ($ctx, $xo, $id, $root_native, $uctx, $aread) = @_;
-  # The C-for condition's ROOT ++/-- licence (_is_cfor_cond): set by
+  # The C-for condition's ROOT ++/-- licence (_is_loop_head_expr): set by
   # _tw_expr_parse for the root walk only, and taken by its first call -- this
   # one -- so no node below the root, and no nested parse, ever sees it.
   my $cfor_cond_root = delete $ctx->{cfor_cond_root};

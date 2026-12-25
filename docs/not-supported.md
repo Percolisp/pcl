@@ -370,10 +370,13 @@ allowlist is `%TOPIC_RAW_WORD`).  `$_` keeps its name and dynamic binding, so
 any callee that READS it sees the current element.  The residue is a handler
 reached with no token to see -- an `overload` handler, a tied variable's
 FETCH, a DESTROY -- that ASSIGNS to the global `$_`: perl's loop body then
-sees the new value, PCL's does not.  **Since s517c (#3221) `print` / `say` /
+sees the new value; in PCL the assignment DIES ("Modification of a read-only
+value attempted", since s555w's #7070: the raw counter is no place to store;
+until then the write was lost in silence; `local $_` in the handler is right).
+**Since s517c (#3221) `print` / `say` /
 `printf` are on the allowlist, which adds one route: a TIED handle's PRINT /
 PRINTF method** (`for (1..3) { print {$fh} $_; print "<$_>" }` with a PRINT
-that does `$_ = 9`: perl `<9><9><9>`, PCL `<1><2><3>`; guard
+that does `$_ = 9`: perl `<9><9><9>`, PCL dies; guard
 `Pl/t/perf-levers-15.t`).  `PCL_OPT=-raw-topic` turns the optimization off
 and restores perl's answer.  **Since s552b (#6641, #6660) no CALL the
 compiler cannot see licenses the raw counter**: a method call (`$o->next`,
@@ -382,7 +385,7 @@ method), `&name` / `&$code`, a readline (`<$fh>`, which assigns `$_` in a
 `while`), and the same inside an interpolated string (`"@{[ $o->m ]}"`) keep
 the boxed loop; a body with none of them keeps the raw one.
 
-Example: ``package O; use overload '""' => sub { $_ = 9; "o" }; package main; my $o = bless [], 'O'; for (1..3) { my $s = "$o"; print "<$_>" } print "\n"; print "[$_]" . "$o" . "($_)" for 1..2; print "\n";`` -- first differing line: perl `<9><9><9>`, PCL `<1><2><3>`.
+Example: ``package O; use overload '""' => sub { $_ = 9; "o" }; package main; my $o = bless [], 'O'; for (1..3) { my $s = "$o"; print "<$_>" } print "\n"; print "[$_]" . "$o" . "($_)" for 1..2; print "\n";`` -- first differing line: perl `<9><9><9>`, PCL dies `Modification of a read-only value attempted`.
 
 ---
 

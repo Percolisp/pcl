@@ -141,8 +141,9 @@ END_OUT
 
 # #3221 THE RESIDUE, made visible (docs/not-supported.md "A raw-topic
 # `for (A..B)` loop"): a tied PRINT that WRITES the global $_.  perl prints
-# <9><9><9>; under the default PCL's raw loop prints <1><2><3>, and
-# PCL_OPT=-raw-topic restores perl's answer.  If the first row ever starts
+# <9><9><9>; the default raw loop has no box to store into, so the write DIES
+# (#7070, s555w; before that it was lost in silence and the loop printed
+# <1><2><3>), and PCL_OPT=-raw-topic gives perl's answer.  If the first row ever starts
 # printing perl's answer, the residue is gone: update not-supported.md.
 {
     my $src = <<'END_PL';
@@ -150,11 +151,11 @@ package T; sub TIEHANDLE { bless {} } sub PRINT { shift; $_ = 9; 1 }
 package main;
 tie *FH, 'T';
 my $fh = \*FH;
-for (1..3) { print {$fh} $_; print "<$_>"; }
+eval { for (1..3) { print {$fh} $_; print "<$_>"; } 1 } or print "died: ", $@ =~ /^(.*?) at/;
 print "\n";
 END_PL
-    is(run_pl($src), "<1><2><3>\n",
-       '#3221 residue: tied PRINT writing $_ is not seen by the raw loop (perl: <9><9><9>)');
+    is(run_pl($src), "died: Modification of a read-only value attempted\n",
+       '#3221 residue: tied PRINT writing $_ under the raw loop dies, never a lost store (perl: <9><9><9>)');
     local $ENV{PCL_OPT} = '-raw-topic';
     is(run_pl($src), "<9><9><9>\n",
        '#3221 residue: PCL_OPT=-raw-topic restores perl\'s <9><9><9>');
