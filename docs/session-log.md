@@ -37,6 +37,10 @@ Append new entries at the top. One section per session.
 
 **Branch reset.**  The engine keeps one register per parenthesis and the parse-tree pass maps each number to the registers that carry it.  perl itself is not consistent here: its numeric back-references read a parenthesis's index as a group number, against perlre's text; the first version followed the text, the reviewing session ruled for what perl does, and 413 generated reference and split shapes now agree.
 
+**Perl's own table.**  `re/regexp.t` cannot end (re_tests 906-923 are exponential in cl-ppcre, #196).  On a scratch copy of `t/` with those 18 lines commented out it runs to line 2,029 on both sides (2,030 holds `\x{400000}`, above SBCL's characters): base 1,685 ok / 344 not ok, tree 1,701 / 328; the 16 are the branch-reset lines 1388-1401, 1404, 2009, and no line got worse.
+
+**The samples.**  18 files keyed on these tasks: 1 is identical now (Tie-Hash-Regex cvs-2026-77781); 14 UTF2 files stop at #5101, Lingua-Stem-Ru at #2092, 2 CodeGen-Cpppp at ns-regex-code-blocks.
+
 **The manual's examples.**  265 lines from perlretut and perlre, run in both.  They found one silent wrong with real users: `s/\134\134/\134/g` (Net::DNS) read `\1` as a group and lost the rest.  The rule stood in two places, both without the look at the next digit.
 
 **An editing slip worth knowing**: an edit script with an unbalanced `q{}` never compiled, and the probes after it measured the unedited tree; the unchanged count (16 of 29) showed it.  An edit script is chained with `&&` to what measures it.

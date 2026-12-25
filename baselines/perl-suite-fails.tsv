@@ -6985,7 +6985,6 @@ re/reg_eval_scope.t	0	ok*	(no TAP)	*summary*	#7015 -- `package baz` inside an in
 re/reg_fold.t	0	ok*	(no TAP)	*summary*	NS:DynaLoader / XS binary extensions -- Storable; plus NS:Internals::* (Internals::SvREADONLY)
 re/reg_mesg.t	0	ok*	(no TAP)	*summary*	#1590 (the missing perl-tests/t/test.pl helper `display_rx`; adding it tips re/pat_advanced.t over SBCL's 1 GB heap)
 re/reg_nc_tie.t	0	(none)	renumbered	*summary*	#1717
-re/reg_nc_tie.t	2	ok	not ok	FETCH	#1717
 re/reg_nc_tie.t	6	ok	not ok	STORE	#1717
 re/reg_nc_tie.t	7	ok	not ok	DELETE	#1717
 re/reg_nc_tie.t	8	ok	not ok	CLEAR	#1717
@@ -8197,9 +8196,6 @@ re/subst.t	161	ok	not ok	RT\#52104: 1040	#1719
 re/subst.t	190	ok	not ok	Verify that string isn't initially utf8	#1719
 re/subst.t	193	ok	not ok	Verify that string isn't initially utf8	#1719
 re/subst.t	194	ok	not ok	Verify that failed substitute doesn't change string's utf8ness	#1719
-re/subst.t	196	ok	(missing)	Verify that handles s/foo/\400/	#1664 (perl's constant.pm stash-slot constant sub `_CAN_PCS`)
-re/subst.t	197	ok	(missing)	Verify that handles s/foo/\600/	#1664 (perl's constant.pm stash-slot constant sub `_CAN_PCS`)
-re/subst.t	198	ok	(missing)	Verify that handles s/foo/\777/	#1664 (perl's constant.pm stash-slot constant sub `_CAN_PCS`)
 re/subst.t	199	ok	(missing)	s/// sets PL_curpm for each iteration even when the RHS has set it	#1664 (perl's constant.pm stash-slot constant sub `_CAN_PCS`)
 re/subst.t	217	ok	not ok [PCL #212]	now 0 objects	#1719
 re/subst.t	218	ok	not ok [PCL #213]	1 object	#1719
@@ -8241,9 +8237,6 @@ re/subst_wamp.t	161	ok	not ok	RT\#52104: 1040	UNREDUCED #5163 -- as re/subst.t's
 re/subst_wamp.t	190	ok	not ok	Verify that string isn't initially utf8	UNREDUCED #5163 -- as re/subst.t's row, keyed there on #1719 (s553r: the file runs)
 re/subst_wamp.t	193	ok	not ok	Verify that string isn't initially utf8	UNREDUCED #5163 -- as re/subst.t's row, keyed there on #1719 (s553r: the file runs)
 re/subst_wamp.t	194	ok	not ok	Verify that failed substitute doesn't change string's utf8ness	UNREDUCED #5163 -- as re/subst.t's row, keyed there on #1719 (s553r: the file runs)
-re/subst_wamp.t	196	ok	not ok	Verify that handles s/foo/\400/	UNREDUCED #5163 -- as re/subst.t's row, keyed there on #1664 (s553r: the file runs)
-re/subst_wamp.t	197	ok	not ok	Verify that handles s/foo/\600/	UNREDUCED #5163 -- as re/subst.t's row, keyed there on #1664 (s553r: the file runs)
-re/subst_wamp.t	198	ok	not ok	Verify that handles s/foo/\777/	UNREDUCED #5163 -- as re/subst.t's row, keyed there on #1664 (s553r: the file runs)
 re/subst_wamp.t	199	ok	not ok	s/// sets PL_curpm for each iteration even when the RHS has set it	UNREDUCED #5163 -- as re/subst.t's row, keyed there on #1664 (s553r: the file runs)
 re/subst_wamp.t	217	ok	not ok	now 0 objects	UNREDUCED #5163 -- as re/subst.t's row, keyed there on #1719 (s553r: the file runs)
 re/subst_wamp.t	218	ok	not ok	1 object	UNREDUCED #5163 -- as re/subst.t's row, keyed there on #1719 (s553r: the file runs)
