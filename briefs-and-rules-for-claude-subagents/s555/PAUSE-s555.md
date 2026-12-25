@@ -804,3 +804,23 @@ second half: at ROUND-READY.
   builtins (passes #7672's bar; #7672 the wrapper is the OWNER's), (3) `$!` for an unusable handle, 41 cells.
   s555b already holds (2) and (3) as per-site fixes.
 - #632 may be stale (the four `close` probes answer as perl): CHECK and close.  Worktree to archive.
+
+## 12:55: s555b at 3,805 of 4,058; s555y's write-form table at 0 of 390 wrong
+
+- **s555b** (tip after `02f79d8b3`): `builtins` 3,595 -> 3,805, NEW 0; all members committed.  signals-02.t row 6
+  (`accept` under an alarm, #7351) failed ONCE in a leg: its reading = late set-up (the row allows one second;
+  8.6 s seen at load 14); NOT accepted until the 30 / 30 count (base against tree, with set-up time and load).
+  The row is being rewritten so that set-up time cannot fail it (the alarm armed right before the waiting call;
+  the other order its own assertion), and run on #7351's parent `017ddea90`.  Filed #7934 (`send` / `syswrite`
+  into a full socket: perl's short count).  OWED: the count, bars (127 Pl/t files, ir-conform, everyday), the
+  companion leg, then the rebase and the sweep AFTER s555w's merge.
+- **s555y** member 1: every lost-store cell fixed (0 of 390; a fourth position added: an element through a
+  reference).  Its own regression found by reading the moved verdicts (`++X > 2` went written -> not written),
+  fixed.  The 7 lowering cells fixed for any element (`w($h{k} || 0)`, `keys %{ELEM}` creates the hash = #3720).
+  #7303's third way FIXED: a literal glob name voids that sub's fact, a COMPUTED one voids every sub's fact in
+  the file (14 of 956 files: 9 lib, 4 perl-tests, 1 everyday; 1,329 emission lines).  `X->m` counts as a write
+  in the callee's fact.  `decl-facts-01` row 24 expectation edited (`:writes-args` t for a sub with a string eval).
+- ASKED OF s555y (cost, one short exclusive leg): `keys %{ $self->{x} }` in a loop; `f($h{k} || 0)` / `f(+$x)`;
+  the 9 lib files of the computed-glob half NAMED and one hot sub timed -- narrow only on numbers (a computed
+  glob whose target package is provably another package).  STILL OWED: THE MOVED-VERDICT TABLE (I read it line
+  by line), all bars.
