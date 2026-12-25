@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FOUND s555b follow-up (probe std).\n  close STDERR; $! = 0; warn \"x\\n\"; print $! + 0;\nperl 5.40.3: 9 (the write of the message fails and sets errno); PCL 0.  Both answer 1 and go on.  Where: the default action of p-warn (cl/pcl-runtime.lisp): its write to the closed stream is swallowed without %p-set-errno.  Not probed: `die` outside an eval, a default-on warning.",
+   "found_by" : "s555b (probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "needs a closed STDERR and a read of $! after warn; not looked for in the samples",
+   "id" : "7936",
+   "mechanism" : "builtin-answers",
+   "mechanism_reason" : "one builtin leaves another $! than perl",
+   "status" : "pending",
+   "subject" : "`warn` with STDERR closed: perl leaves $! = EBADF, PCL leaves $! alone",
+   "triage" : "in",
+   "triage_reason" : "$! after a core builtin"
+}
