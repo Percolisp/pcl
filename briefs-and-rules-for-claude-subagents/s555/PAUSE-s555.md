@@ -407,7 +407,7 @@ second half: at ROUND-READY.
   `baselines/review-calendar.tsv` (they end with s555 anyway).  NOT in the round's tree: s555r, s555m.
 - STILL RUNNING: s555r (final instruments), s555m (second launch, 06:10; on its first member).
 
-## 06:36: s555m HUNG AGAIN -- THE REAL CAUSE; resumed in place 06:38
+## 06:36: s555m HUNG AGAIN -- THE REAL CAUSE; resumed in place 06:37
 
 - The relaunch's transcript stopped at 06:10:49, forty seconds into its first probe.  Its last record (and the
   first agent's last record at 02:09:56) is a Bash tool call that NEVER RAN: no result record, the directory its
