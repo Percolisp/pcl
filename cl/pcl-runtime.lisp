@@ -27821,10 +27821,15 @@ would consume, so it dies naming the stream (rule 12)."
                        (vector 0 0 0 0))))
          (values :inet addr port))))))
 
+(defun %p-no-socket (fh)
+  "The answer of a socket builtin whose handle FH holds no socket: undef with
+   $! = EBADF when nothing is open there, ENOTSOCK for a file (#7903 #7904)."
+  (%p-fail :undef (if (%p-live-stream fh) sb-posix:enotsock sb-posix:ebadf)))
+
 (defun %p-socket-impl (fh domain type protocol)
   "Perl socket(SOCK, DOMAIN, TYPE, PROTOCOL): create an unconnected socket object
-   and install it as the filehandle SOCK.  1 on success, '' (and sets $!) on
-   failure."
+   and install it as the filehandle SOCK.  1 on success, undef + $! on failure
+   (#7903: every failure of this family was '')."
   (let ((dom   (truncate (to-number domain)))            ; AF_INET / AF_UNIX (the OS's numbers)
         (typ   (truncate (to-number type)))              ; SOCK_STREAM / SOCK_DGRAM
         (proto (truncate (to-number protocol))))
@@ -27834,14 +27839,14 @@ would consume, so it dies naming the stream (rule 12)."
     ;; bits (SOCK_NONBLOCK / SOCK_CLOEXEC, above the low four: Linux's
     ;; SOCK_TYPE_MASK; the BSDs have no such bits) are ignored as before.
     (unless (member dom (list (%p-socket-constant "AF_UNIX") (%p-socket-constant "AF_INET")))
-      (%p-set-errno (%p-socket-constant "EAFNOSUPPORT"))
-      (return-from %p-socket-impl ""))
+      (return-from %p-socket-impl
+        (%p-fail :undef (%p-socket-constant "EAFNOSUPPORT"))))
     (setf typ (logand typ #xf))
     (unless (member typ (list (%p-socket-constant "SOCK_STREAM") (%p-socket-constant "SOCK_DGRAM")))
-      (%p-set-errno (%p-socket-constant "ESOCKTNOSUPPORT"))
-      (return-from %p-socket-impl ""))
-    (%p-with-fd-retry ((lambda (v) (equal v "")))
-                      (%p-child-host-error (progn (%pcl-save-errno) "")
+      (return-from %p-socket-impl
+        (%p-fail :undef (%p-socket-constant "ESOCKTNOSUPPORT"))))
+    (%p-with-fd-retry ((lambda (v) (eq v *p-undef*)))
+                      (%p-child-host-error (%p-fail :undef :os)
                           (let* ((dgram (= typ (%p-socket-constant "SOCK_DGRAM")))
                                  (stype (if dgram :datagram :stream))
                                  (sock (if (= dom (%p-socket-constant "AF_UNIX"))
@@ -27859,49 +27864,49 @@ would consume, so it dies naming the stream (rule 12)."
   `(%p-socket-impl (%p-fh-install-arg ,fh) ,domain ,type ,protocol))
 
 (defun %p-bind-impl (fh name)
-  "Perl bind(SOCK, NAME): NAME is a packed sockaddr.  1 on success, '' + $!."
+  "Perl bind(SOCK, NAME): NAME is a packed sockaddr.  1 on success, undef + $!."
   (let ((sock (%p-get-socket fh)))
-    (unless sock (return-from %p-bind-impl ""))
+    (unless sock (return-from %p-bind-impl (%p-no-socket fh)))
     (handler-case
         (multiple-value-bind (kind a b) (%p-parse-sockaddr name)
           (if (eq kind :unix)
               (sb-bsd-sockets:socket-bind sock a)
               (sb-bsd-sockets:socket-bind sock a b))
           1)
-      (p-socket-errno (c) (%p-set-errno (p-socket-errno-number c)) "")
-      (error () (%pcl-save-errno) ""))))
+      (p-socket-errno (c) (%p-fail :undef (p-socket-errno-number c)))
+      (error () (%p-fail :undef :os)))))
 
 (defmacro p-bind (fh name)
   "Perl bind — bareword filehandle is auto-quoted."
   `(%p-bind-impl (%p-fh-arg ,fh) ,name))
 
 (defun %p-connect-impl (fh name)
-  "Perl connect(SOCK, NAME): NAME is a packed sockaddr.  1 on success, '' + $!."
+  "Perl connect(SOCK, NAME): NAME is a packed sockaddr.  1 on success, undef + $!."
   (let ((sock (%p-get-socket fh)) (r nil))
-    (unless sock (return-from %p-connect-impl ""))
+    (unless sock (return-from %p-connect-impl (%p-no-socket fh)))
     (handler-case
         (multiple-value-bind (kind a b) (%p-parse-sockaddr name)
           (if (eq kind :unix)
               (setf r (%p-blocking (:eintr) (sb-bsd-sockets:socket-connect sock a)))
               (setf r (%p-blocking (:eintr) (sb-bsd-sockets:socket-connect sock a b))))
           (if (eq r :eintr)
-              (progn (%p-set-errno sb-unix:eintr) "")
+              (%p-fail :undef sb-unix:eintr)
               1))
-      (p-socket-errno (c) (%p-set-errno (p-socket-errno-number c)) "")
+      (p-socket-errno (c) (%p-fail :undef (p-socket-errno-number c)))
       ((or p-exception p-die-error) (e) (error e))  ; a perl die (#2062 #5380)
-      (error () (%pcl-save-errno) ""))))
+      (error () (%p-fail :undef :os)))))
 
 (defmacro p-connect (fh name)
   "Perl connect — bareword filehandle is auto-quoted."
   `(%p-connect-impl (%p-fh-arg ,fh) ,name))
 
 (defun %p-listen-impl (fh queue)
-  "Perl listen(SOCK, QUEUESIZE).  1 on success, '' + $!."
+  "Perl listen(SOCK, QUEUESIZE).  1 on success, undef + $!."
   (let ((sock (%p-get-socket fh)))
-    (unless sock (return-from %p-listen-impl ""))
+    (unless sock (return-from %p-listen-impl (%p-no-socket fh)))
     (handler-case
         (progn (sb-bsd-sockets:socket-listen sock (max 0 (truncate (to-number queue)))) 1)
-      (error () (%pcl-save-errno) ""))))
+      (error () (%p-fail :undef :os)))))
 
 (defmacro p-listen (fh queue)
   "Perl listen — bareword filehandle is auto-quoted."
@@ -27910,20 +27915,20 @@ would consume, so it dies naming the stream (rule 12)."
 (defun %p-accept-impl (newfh serverfh)
   "Perl accept(NEWSOCK, GENERICSOCK): block, accept a connection on the server
    socket, install the new socket as NEWSOCK, return the packed peer sockaddr
-   (a true value).  '' (and sets $!) on failure."
+   (a true value).  undef + $! on failure."
   (let ((server (%p-get-socket serverfh)))
-    (unless server (return-from %p-accept-impl ""))
-    (%p-with-fd-retry ((lambda (v) (equal v "")))
+    (unless server (return-from %p-accept-impl (%p-no-socket serverfh)))
+    (%p-with-fd-retry ((lambda (v) (eq v *p-undef*)))
                       (handler-case
                           (if (%p-wait-fd (sb-bsd-sockets:socket-file-descriptor server) 1)
-                              ""
+                              (%p-fail :undef)
                               (let ((new (%p-blocking (:restart)
                                            (sb-bsd-sockets:socket-accept server))))
                                 (%p-install-fh newfh new)
                                 (multiple-value-bind (addr port) (sb-bsd-sockets:socket-peername new)
                                   (%p-pack-sockaddr new addr port))))
                         ((or p-exception p-die-error) (e) (error e))  ; a perl die (#2062 #5380)
-                        (error () (%pcl-save-errno) "")))))
+                        (error () (%p-fail :undef :os))))))
 
 (defmacro p-accept (newfh serverfh)
   "Perl accept — both filehandles are auto-quoted (the new socket is written
@@ -27932,9 +27937,12 @@ would consume, so it dies naming the stream (rule 12)."
 
 (defun %p-shutdown-impl (fh how)
   "Perl shutdown(SOCK, HOW): HOW is SHUT_RD / SHUT_WR / SHUT_RDWR (the OS's
-   numbers).  1 on success, '' + $!."
+   numbers).  1 on success; TWO failures (pp_shutdown): undef for a handle that
+   is not open, 0 when the system call fails (ENOTSOCK, ENOTCONN, EINVAL)."
   (let ((sock (%p-get-socket fh)))
-    (unless sock (return-from %p-shutdown-impl ""))
+    (unless sock
+      (return-from %p-shutdown-impl
+        (if (%p-live-stream fh) (%p-fail :zero sb-posix:enotsock) (%p-no-socket fh))))
     (handler-case
         (let* ((h (truncate (to-number how)))
                (dir (cond ((eql h (%p-socket-constant "SHUT_RD")) :input)
@@ -27942,11 +27950,11 @@ would consume, so it dies naming the stream (rule 12)."
                           ((eql h (%p-socket-constant "SHUT_RDWR")) :io))))
           ;; s552d: an unknown HOW is EINVAL, as shutdown(2) answers (it was :io)
           (unless dir
-            (%p-set-errno (%p-socket-constant "EINVAL"))
-            (return-from %p-shutdown-impl ""))
+            (return-from %p-shutdown-impl
+              (%p-fail :zero (%p-socket-constant "EINVAL"))))
           (sb-bsd-sockets:socket-shutdown sock :direction dir)
           1)
-      (error () (%pcl-save-errno) ""))))
+      (error () (%p-fail :zero :os)))))
 
 (defmacro p-shutdown (fh how)
   "Perl shutdown — bareword filehandle is auto-quoted."
@@ -27954,27 +27962,27 @@ would consume, so it dies naming the stream (rule 12)."
 
 (defun %p-send-impl (fh msg flags &optional to)
   "Perl send(SOCK, MSG, FLAGS [, TO]): send MSG; with TO (packed sockaddr) for a
-   datagram socket.  Returns the number of bytes sent, or '' + $! on failure.
+   datagram socket.  Returns the number of bytes sent, or undef + $! on failure.
    MSG is a string of octets, one a character (#7400); a wide character dies, as
    in syswrite."
   (declare (ignore flags))
   (let ((sock (%p-get-socket fh))
         (text (to-string msg)))
-    (unless sock (return-from %p-send-impl ""))
+    (unless sock (return-from %p-send-impl (%p-no-socket fh)))
     (when (%p-wide-char-p text) (p-die "Wide character in send"))
     (handler-case
         (let ((data (sb-ext:string-to-octets text :external-format :latin-1)))
           (when (%p-wait-fd (sb-bsd-sockets:socket-file-descriptor sock) 4)
-            (return-from %p-send-impl ""))
+            (return-from %p-send-impl (%p-fail :undef)))
           (if to
               (multiple-value-bind (kind a b) (%p-parse-sockaddr to)
                 (declare (ignore kind))
                 (%p-blocking (:restart)
                   (sb-bsd-sockets:socket-send sock data nil :address (list a b))))
               (%p-blocking (:restart) (sb-bsd-sockets:socket-send sock data nil))))
-      (p-socket-errno (c) (%p-set-errno (p-socket-errno-number c)) "")
+      (p-socket-errno (c) (%p-fail :undef (p-socket-errno-number c)))
       ((or p-exception p-die-error) (e) (error e))  ; a perl die (#2062 #5380)
-      (error () (%pcl-save-errno) ""))))
+      (error () (%p-fail :undef :os)))))
 
 (defmacro p-send (fh msg flags &optional to)
   "Perl send — bareword filehandle is auto-quoted."
@@ -27985,10 +27993,10 @@ would consume, so it dies naming the stream (rule 12)."
 (defun %p-recv-impl (fh buf len flags)
   "Perl recv(SOCK, SCALAR, LEN, FLAGS): receive up to LEN bytes into SCALAR;
    return the sender's packed address (for a datagram) or '' for a connected
-   socket.  '' + $! on failure."
+   socket.  undef + $! on failure, so `defined(recv ...)' tells the two apart."
   (declare (ignore flags))
   (let ((sock (%p-get-socket fh)))
-    (unless sock (return-from %p-recv-impl ""))
+    (unless sock (return-from %p-recv-impl (%p-no-socket fh)))
     (when (%p-wait-fd (sb-bsd-sockets:socket-file-descriptor sock) 1)
       (return-from %p-recv-impl *p-undef*))    ; pp_sysread's nope: undef
     (handler-case
@@ -28006,7 +28014,7 @@ would consume, so it dies naming the stream (rule 12)."
               (%p-pack-sockaddr sock addr port)
               ""))
       ((or p-exception p-die-error) (e) (error e))  ; a perl die (#2062 #5380)
-      (error () (%pcl-save-errno) ""))))
+      (error () (%p-fail :undef :os)))))
 
 (defmacro p-recv (fh buf len flags)
   "Perl recv — bareword filehandle is auto-quoted; the buffer is written through."
@@ -28014,26 +28022,26 @@ would consume, so it dies naming the stream (rule 12)."
     `(%p-with-buffer-place (,b ,buf) (%p-recv-impl (%p-fh-arg ,fh) ,b ,len ,flags))))
 
 (defun %p-getsockname-impl (fh)
-  "Perl getsockname(SOCK): packed local address, or '' + $!."
+  "Perl getsockname(SOCK): packed local address, or undef + $!."
   (let ((sock (%p-get-socket fh)))
-    (unless sock (return-from %p-getsockname-impl ""))
+    (unless sock (return-from %p-getsockname-impl (%p-no-socket fh)))
     (handler-case
         (multiple-value-bind (addr port) (sb-bsd-sockets:socket-name sock)
           (%p-pack-sockaddr sock addr port))
-      (error () (%pcl-save-errno) ""))))
+      (error () (%p-fail :undef :os)))))
 
 (defmacro p-getsockname (fh)
   "Perl getsockname — bareword filehandle is auto-quoted."
   `(%p-getsockname-impl (%p-fh-arg ,fh)))
 
 (defun %p-getpeername-impl (fh)
-  "Perl getpeername(SOCK): packed peer address, or '' + $!."
+  "Perl getpeername(SOCK): packed peer address, or undef + $!."
   (let ((sock (%p-get-socket fh)))
-    (unless sock (return-from %p-getpeername-impl ""))
+    (unless sock (return-from %p-getpeername-impl (%p-no-socket fh)))
     (handler-case
         (multiple-value-bind (addr port) (sb-bsd-sockets:socket-peername sock)
           (%p-pack-sockaddr sock addr port))
-      (error () (%pcl-save-errno) ""))))
+      (error () (%p-fail :undef :os)))))
 
 (defmacro p-getpeername (fh)
   "Perl getpeername — bareword filehandle is auto-quoted."
@@ -28493,7 +28501,7 @@ would consume, so it dies naming the stream (rule 12)."
    undef + $! on failure (s550f, #6146: only SO_REUSEADDR was wired and every
    other option succeeded as a no-op -- core Net::Ping's IP_TTL / IP_TOS)."
   (let ((sock (%p-get-socket fh)))
-    (unless sock (return-from %p-setsockopt-impl ""))
+    (unless sock (return-from %p-setsockopt-impl (%p-no-socket fh)))
     (let ((buf (%p-sockopt-octets optval)))
       (if (zerop (sb-sys:with-pinned-objects (buf)
                    (%c-setsockopt (sb-bsd-sockets:socket-file-descriptor sock)
@@ -28516,7 +28524,7 @@ would consume, so it dies naming the stream (rule 12)."
    #6146: only SO_REUSEADDR was wired, the LEVEL ignored, every other option
    read 0)."
   (let ((sock (%p-get-socket fh)))
-    (unless sock (return-from %p-getsockopt-impl ""))
+    (unless sock (return-from %p-getsockopt-impl (%p-no-socket fh)))
     (let ((buf (make-array 256 :element-type '(unsigned-byte 8)
                            :initial-element 0)))
       (sb-alien:with-alien ((len (sb-alien:unsigned 32) 256))
@@ -28536,12 +28544,12 @@ would consume, so it dies naming the stream (rule 12)."
 (defun %p-socketpair-attempt (fh1 fh2)
   "One attempt of socketpair's emulation (sb-bsd-sockets has no socketpair):
    a stream pair connected over a bound loopback listener, S1 the connecting
-   end, S2 the accepted one.  1 on success; '' with `$!' set on failure, and
+   end, S2 the accepted one.  1 on success; undef with `$!' set on failure, and
    then every socket the attempt made is closed -- the listener always -- so a
    half-made pair holds no descriptor (s552 review of #6522)."
   (let ((srv nil) (a nil) (b nil) (ok nil))
     (unwind-protect
-         (%p-child-host-error (progn (%pcl-save-errno) "")
+         (%p-child-host-error (%p-fail :undef :os)
              (progn
                (setf srv (make-instance 'sb-bsd-sockets:inet-socket
                                         :type :stream :protocol :tcp))
@@ -28566,9 +28574,9 @@ would consume, so it dies naming the stream (rule 12)."
   "Perl socketpair(S1, S2, DOMAIN, TYPE, PROTOCOL): %p-socketpair-attempt under
    the openers' descriptor retry (%p-with-fd-retry: out of descriptors, the
    collector gives a dropped pair's back and the attempt runs once more), as
-   socket and accept have it.  1 on success, '' + $!."
+   socket and accept have it.  1 on success, undef + $!."
   (declare (ignore domain type protocol))
-  (%p-with-fd-retry ((lambda (v) (equal v "")))
+  (%p-with-fd-retry ((lambda (v) (eq v *p-undef*)))
                     (%p-socketpair-attempt fh1 fh2)))
 
 (defmacro p-socketpair (fh1 fh2 domain type protocol)

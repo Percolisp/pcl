@@ -546,4 +546,22 @@ test_sock('IO::Socket::UNIX: listener, client, accept, hostpath / peerpath, data
      r(IO::Socket::UNIX->new(Listen => 1) ? "obj" : "undef $!"); r(IO::Socket::UNIX->new(Local => "$d/no/s", Listen => 1) ? "obj" : "undef $!");
      unlink glob "$d/*"; rmdir $d;');
 
+# #7903 #7904 (s555b): a failing socket builtin is UNDEF ("" is recv's success
+# on a connected stream; shutdown has 0 for a failing system call), with EBADF
+# for a closed handle, ENOTSOCK for a file.
+test_sock('a failing socket builtin answers undef and sets $! (#7903 #7904)', <<'PERL');
+use Socket; $SIG{PIPE} = "IGNORE"; $| = 1; my $f = "/tmp/pcl_sock_fail_$$"; open my $fh, "+>", $f or die; open my $c, "<", $f; close $c; unlink $f;
+socket my $cs, PF_INET, SOCK_STREAM, 0; close $cs; socket my $k, PF_INET, SOCK_STREAM, 0; my ($n, $b);
+my $addr = sockaddr_in(1, INADDR_LOOPBACK);
+sub row { my ($l, $c) = @_; $! = 0; my $r = $c->(); print "$l ", defined $r ? "[" . length($r) . "]" : "undef", " ", $! + 0, "\n" }
+for (["closed", $c], ["file", $fh], ["closed socket", $cs]) { my ($w, $h) = @$_; print "$w\n";
+  row(accept => sub { accept $n, $h }); row(bind => sub { bind $h, $addr }); row(connect => sub { connect $h, $addr }); row(listen => sub { listen $h, 1 });
+  row(peer => sub { getpeername $h }); row(name => sub { getsockname $h }); row(getopt => sub { getsockopt $h, 1, 3 }); row(setopt => sub { setsockopt $h, 1, 2, 1 });
+  row(recv => sub { recv $h, $b, 2, 0 }); row(send => sub { send $h, "x", 0 }); row(shutdown => sub { shutdown $h, 0 }); }
+row(peer => sub { getpeername $k }); row(shutdown => sub { shutdown $k, 0 }); row(family => sub { socket $n, 99, 1, 0 });
+socket my $s, PF_INET, SOCK_STREAM, 0; bind $s, sockaddr_in(0, INADDR_LOOPBACK); listen $s, 1;
+socket my $a, PF_INET, SOCK_STREAM, 0; connect $a, getsockname $s or die; accept my $x, $s or die; send $a, "hi", 0;
+row(recv => sub { recv $x, $b, 9, 0 }); print "$b\n"; shutdown $a, 1; row(eof => sub { recv $x, $b, 9, 0 }); print "[$b]\n";
+PERL
+
 done_testing();
