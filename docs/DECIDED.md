@@ -17,6 +17,7 @@ not-supported.md → only then probe.*
 - **A signature default ends at a comma OPERATOR** (#7540): ONE split, `Pl::Parser::signature_parts`, read by the tokenizer; the two character scans are deleted -> ir-spec "Where a default ends".
 - **A phase block that holds its own `return` has a sub's frame** (`p-sub-frame`, #7564); one without keeps its statements top-level forms -> ir-spec 9.0 "A phase block is a sub".
 - `caller` inside a phase block sees no frame of the block (perl: `main::BEGIN`) -> #7700, rare, filed.
+- A `use` INSIDE a BEGIN block runs in the block's order, so behind a taken `return` it never runs (perl ran it at compile time) -> #7701, rare, filed.
 
 ## s555f (2026-12-25, Opus agent) -- the runtime and shim half of the fresh draws' ordinary causes (#7400 #7404 #7407 #7446 #7440, #7004); no generation
 
