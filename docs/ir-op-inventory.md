@@ -13,9 +13,9 @@ family have no textual `defun` anywhere).  The semantics of each op are its
 docstring in `cl/pcl-runtime.lisp`; the family RULES are `docs/ir-spec.md` §10
 and are quoted below per family.
 
-* names exported: **800**
+* names exported: **801**
 * families: **19** with an ir-spec §10 rule, **36** without one
-* with a machine-readable `Contract:` tail: **74** of 800
+* with a machine-readable `Contract:` tail: **75** of 801
 * UNCLASSIFIED (no family rule matches): **17**
 
 The contract columns come from a final `Contract:` paragraph of the op's own
@@ -126,7 +126,7 @@ ir-spec §10 row **compiled regex (qr)** — a Regexp OBJECT, not a string: it c
 | `p-qr-from-parts` | macro | `(&rest args)` | insensitive | str | none | no | no | no | ppcre |
 | `p-regex-from-parts` | macro | `(&rest args)` | insensitive | str | none | no | no | no | ppcre |
 
-## compound-assignment (37)
+## compound-assignment (38)
 
 ir-spec §10 row **compound assignment** — read-modify-write; boxed macros store back via box-set/setf per place shape, `-raw` twins are `(setf slot NEW)` with the identical NEW form; `&&=`/`||=`/`//=` short-circuit and store the RHS unchanged
 
@@ -161,6 +161,7 @@ ir-spec §10 row **compound assignment** — read-modify-write; boxed macros sto
 | `p-op=` | macro | `(place value vars new slow)` | — | — | — | — | — | — | — |
 | `p-op=-raw` | macro | `(var &rest %args)` | — | — | — | — | — | — | — |
 | `p-or-assign` | macro | `(place value)` | — | — | — | — | — | — | — |
+| `p-self-append` | macro | `(store)` | insensitive | str | none | yes | no | no | none |
 | `p-str-bit-and=` | macro | `(place value)` | — | — | — | — | — | — | — |
 | `p-str-bit-and=-raw` | macro | `(var value)` | — | — | — | — | — | — | — |
 | `p-str-bit-or=` | macro | `(place value)` | — | — | — | — | — | — | — |

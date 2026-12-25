@@ -2,7 +2,7 @@
 
 Append new entries at the top. One section per session.
 
-## Session s555k (Opus 5.6 agent, 2026-12-25) -- the constructor of a Moo class with many checked attributes compiles: #6642, #6883 (generation v2-23500)
+## Session s555k (Opus 5.6 agent, 2026-12-25) -- the constructor of a Moo class with many checked attributes compiles: #6642, #6883 (generation v2-24400)
 
 **Member 1, the measurement** (the table is in #6642).  A generated constructor of N attributes, each construct removed and alone: `eval {}` grows fastest (alone: heap at N = 20), `local` second, `local @_` and the checks themselves linear.  Two causes: the comma tail written twice per nesting level, and the non-local-exit entries of every eval / local in one SBCL function; the profile is lifetime analysis and register allocation.
 

@@ -11,7 +11,7 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
-## s555k (2026-12-25, Opus 5.6 agent) -- a large generated constructor compiles (#6642), a comma tail is emitted once (#6883); generation v2-23500
+## s555k (2026-12-25, Opus 5.6 agent) -- a large generated constructor compiles (#6642), a comma tail is emitted once (#6883); generation v2-24400
 
 - **A comma list as a valued tail is `(p-comma :scalars|:flatten A B ... Z)`, each operand ONCE** (#6883) -> ir-spec 5.2; never write the two `*wantarray*` arms out again round the same operands.  This is batch 0 of docs/one-form-design-s553.md only; its other decisions stay open.
 - **What kills the compile of a generated constructor is its EXITS, not its text** (#6642: only `eval {}` 884 MB at 20 attributes, only `local` 152, only `local @_` 62): past 16 `eval {}` / `local` scopes a named sub carries `:outline-exits t`, a run form (an anonymous sub, a file's top level) is wrapped in `(p-outline-exits FORM)`, and their bodies are local functions one runtime frame calls -> ir-spec 5.1 "A body of many exits".
