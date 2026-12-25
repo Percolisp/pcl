@@ -4989,8 +4989,10 @@
    false (*p-write-failed*).  SBCL keeps the bytes and retries at every later
    flush — so `$| = 1; print` into a closed pipe with SIGPIPE ignored failed
    AGAIN at exit, `Unable to flush stdout' and status 1, where perl's exit
-   flush has nothing left and exits 0 (task #2263)."
+   flush has nothing left and exits 0 (task #2263).
+   A CLOSED stream (`print' after `close STDOUT') made no system call: EBADF."
   (let ((s (%p-stream-target (stream-error-stream c))))
+    (when (not (open-stream-p s)) (%p-set-errno sb-posix:ebadf))
     (setf (gethash s *p-write-failed*) t)
     (when (sb-sys:fd-stream-p s)
       (let ((obuf (sb-impl::fd-stream-obuf s)))
@@ -23079,6 +23081,13 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
                (vector-push-extend (if (p-box-p e) e (make-p-box e)) out)))
     out))
 
+(defun %p-open-stream (s)
+  "The stream S when it is OPEN, else NIL.  THE one test: a standard handle is a
+   SYNONYM stream, open for ever, and `close(STDIN)' closes what it stands for
+   (%p-stream-target), so asking the synonym alone says open and the next
+   `file-position' ends the program with a host error."
+  (and (streamp s) (open-stream-p (%p-stream-target s)) s))
+
 (defun %p-live-stream (fh)
   "p-get-stream, restricted to a stream that is still OPEN — for the builtins
    whose CL operation SIGNALS on a closed one (`file-position',
@@ -23087,8 +23096,7 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
    getc/read/sysread's undef.  ONE spelling of the test (CLAUDE.md 11) —
    before #1233 they got it for free, because %p-forget-fh emptied the box and
    the resolver answered NIL."
-  (let ((s (p-get-stream fh)))
-    (and s (open-stream-p s) s)))
+  (%p-open-stream (p-get-stream fh)))
 
 (defun p-defined-fh (fh-sym)
   "Check if a bareword filehandle or dirhandle (symbol) is open — codegen's
@@ -26939,7 +26947,7 @@ zero-fill any gap from a forward seek, otherwise extend at the end."
                (%p-fh-tie fh)
                (and *p-last-read-handle* (%p-stream-tie *p-last-read-handle*)))))
     (when r (return-from %p-tell-impl (%p-tied-call-value r "TELL"))))
-  (let ((stream (if fh (%p-live-stream fh) *standard-input*)))
+  (let ((stream (if fh (%p-live-stream fh) (%p-open-stream *standard-input*))))
     ;; tell FH makes FH the current handle for $. (Perl sets PL_last_in_gv).
     (when (and fh stream) (setf *p-last-read-handle* stream))
     ;; -1 is tell's failure: no open handle, or one without a position (a pipe,
@@ -26998,7 +27006,9 @@ reads the size the file has ON DISK, so after `open $o, '+>', $f; print $o
 "xyz12"` it answered 0 with the five octets still in the buffer and `seek $o,
 0, 2` landed at 0 where perl lands at 5.  A stream that is neither (a Gray
 stream of another kind) has no length PCL can know: that is a value seek
-would consume, so it dies naming the stream (rule 12)."
+would consume, so it dies naming the stream (rule 12).  A standard handle is
+asked for the stream it stands for: `seek STDIN, 0, 2'."
+  (setf stream (%p-stream-target stream))
   (cond ((typep stream 'p-string-stream-mixin)
          (length (%psos-text stream)))
         ((typep stream 'sb-sys:fd-stream)
@@ -27327,7 +27337,7 @@ would consume, so it dies naming the stream (rule 12)."
          (st (and fd (ignore-errors (sb-posix:fstat fd)))))
     (cond ((and st (sb-posix:s-isdir (sb-posix:stat-mode st)))
            (%p-set-errno sb-posix:eisdir))
-          ((and stream (open-stream-p stream) (not (input-stream-p stream)))
+          ((and (%p-open-stream stream) (not (input-stream-p stream)))
            (%p-set-errno sb-posix:ebadf))
           (t (let ((os (and condition (%p-condition-errno condition))))
                (when os (%p-set-errno os))))))
@@ -27717,7 +27727,7 @@ would consume, so it dies naming the stream (rule 12)."
          ;; A CLOSED stream is not a handle to truncate (#1233: a closed
          ;; lexical keeps its stream in the box now) — ftruncate on a
          ;; reused descriptor would truncate someone else's file.
-         (stream (cond ((streamp v) (and (open-stream-p v) v))
+         (stream (cond ((streamp v) (%p-open-stream v))
                        ;; A glob or a glob ref (`*FH`, `\*FH`) resolves through
                        ;; the ONE handle resolver like a bareword (#2924).
                        ((or (symbolp v) (stringp v) (p-typeglob-p v))
@@ -27726,7 +27736,7 @@ would consume, so it dies naming the stream (rule 12)."
     (handler-case
         (cond
           (stream (finish-output stream)
-                  (sb-posix:ftruncate (sb-sys:fd-stream-fd stream) len)
+                  (sb-posix:ftruncate (%p-fd-of-stream stream) len)
                   1)
           ;; A FILEHANDLE that is not open → fail (no file-name fallback).  A
           ;; bareword is a symbol; a lexical is a stream that is now CLOSED
@@ -27870,7 +27880,7 @@ would consume, so it dies naming the stream (rule 12)."
 (defun %p-open-file-handle-p (fh)
   "The open STREAM a handle that is no socket holds, or NIL."
   (let ((v (%p-resolve-fh fh)))
-    (and (streamp v) (open-stream-p v) v)))
+    (%p-open-stream v)))
 
 (defun %p-socket-impl (fh domain type protocol)
   "Perl socket(SOCK, DOMAIN, TYPE, PROTOCOL): create an unconnected socket object
@@ -29426,7 +29436,7 @@ would consume, so it dies naming the stream (rule 12)."
    another process can see while our bytes are still in a buffer is exactly
    the race the lock is being taken against."
   (let* ((stream (p-get-stream fh))
-         (fd (and stream (open-stream-p stream) (%p-fd-of-stream stream))))
+         (fd (and (%p-open-stream stream) (%p-fd-of-stream stream))))
     (cond
       ((null fd)
        ;; A closed or never-opened handle is EBADF and FALSE — never a silent
@@ -29643,7 +29653,7 @@ would consume, so it dies naming the stream (rule 12)."
    not open for reading\" exit, whose SETERRNO is EBADF."
   (let ((r (%p-fh-tie (or fh *standard-input*))))
     (when r (return-from %p-getc-impl (%p-tied-call-value r "GETC"))))
-  (let ((stream (if fh (%p-live-stream fh) *standard-input*)))
+  (let ((stream (if fh (%p-live-stream fh) (%p-open-stream *standard-input*))))
     ;; A handle that is not open takes the same exit (#7902 #7904).
     (unless stream (return-from %p-getc-impl (%p-fail :undef sb-posix:ebadf)))
     (handler-case

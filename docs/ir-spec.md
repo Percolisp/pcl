@@ -7254,6 +7254,11 @@ a pipe, EINVAL for a target before the start or an illegal WHENCE, and write(2)'
 own errno for `syswrite`.  Example: `my %h = (ok => rename("/no", "x"), k => 1)`
 has the keys `ok` (0) and `k`.
 
+"Is this handle open" is ONE test, `%p-open-stream`: it asks the stream the
+handle STANDS FOR.  A host whose standard streams are synonyms that stay open
+(SBCL) must not ask the synonym: `close STDIN; seek STDIN, 0, 0` is false with
+EBADF and the program goes on, as for any closed handle.
+
 `mkdir` without a MODE asks for 0777; the umask applies to that as to an
 explicit mode (#7900).
 

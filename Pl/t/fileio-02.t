@@ -66,7 +66,7 @@ sub test_io {
     is($cl_out, $perl_out, $name) or diag("Perl: $perl_out\nCL:   $cl_out");
 }
 
-plan tests => 55;
+plan tests => 56;
 
 # --- Test 1: Bareword write + read (baseline) ---
 {
@@ -1035,4 +1035,20 @@ row(sysseek2 => sub { sysseek $in, -5, 0 }); row(readdir => sub { scalar readdir
 row("whence $_" => do { my $n = $_; sub { seek $in, 0, $n } }), row("syswhence $_" => do { my $n = $_; sub { sysseek $in, 0, $n } }) for 9, -1, "2", undef; # 9 -1: #2941
 pipe my $r, my $w; row(seek => sub { seek $r, 0, 0 }); row(seekcur => sub { seek $r, 1, 1 }); row(sysseek3 => sub { sysseek $r, 0, 0 });
 close $r; row(epipe => sub { syswrite $w, "x" }); unlink $f;
+PERL
+
+# s555b: a standard handle is a synonym stream, open for ever: `close STDIN;
+# seek STDIN, 0, 0' ended the program with a Lisp backtrace.
+test_io('a CLOSED standard handle answers as any closed handle and the program goes on; SEEK_END on an open one', <<'PERL');
+my $f = "/tmp/pcl_std_closed_$$"; open my $keep, ">&", \*STDOUT or die; my ($b, @log); { open my $o, ">", $f or die; print $o "one\ntwo\n" }
+sub row { my ($l, $c) = @_; $! = 0; my $r = $c->(); my $e = $! + 0; my @r = $c->(); push @log, "$l " . (defined $r ? "[$r]" : "undef") . " $e " . @r . "\n" }
+open STDIN, "<", $f or die; row(seekend => sub { seek STDIN, -4, 2 }); print scalar(<STDIN>); open STDOUT, "+>", $f or die; print "abcdef"; row(trunc => sub { truncate STDOUT, 3 });
+row(size => sub { -s $f }); close STDIN; close STDOUT; close STDERR;
+for (["in", \*STDIN], ["out", \*STDOUT], ["err", \*STDERR]) { my ($n, $h) = @$_;
+  row("$n seek $_" => do { my $w = $_; sub { seek $h, 0, $w } }) for 0 .. 2; row("$n tell" => sub { tell $h }); row("$n sysseek" => sub { sysseek $h, 0, 0 }); row("$n eof" => sub { eof $h });
+  row("$n getc" => sub { getc $h }); row("$n read" => sub { read $h, $b, 2 }); row("$n sysread" => sub { sysread $h, $b, 2 }); row("$n readline" => sub { scalar readline $h });
+  row("$n print" => sub { print $h "x" }); row("$n printf" => sub { printf $h "x" }); row("$n syswrite" => sub { syswrite $h, "x" }); row("$n truncate" => sub { truncate $h, 0 });
+  row("$n binmode" => sub { binmode $h }); row("$n fileno" => sub { fileno $h }); row("$n flock" => sub { flock $h, 2 }); row("$n stat" => sub { my @s = stat $h; scalar @s }); row("$n -t" => sub { -t $h }) }
+row("bare tell" => sub { tell }); row("bare getc" => sub { getc }); row("bare print" => sub { print "x" }); row("bare printf" => sub { printf "x" }); unlink $f;
+print $keep @log, "end\n"; close $keep; exit 0;
 PERL
