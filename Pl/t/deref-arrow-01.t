@@ -38,7 +38,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 8;
+plan tests => 9;
 
 sub run_perl {
     my ($code) = @_;
@@ -202,4 +202,20 @@ print "6 ", join(",", $o->$$ml(7,8)), "\n"; print "7 ", join(",", sort $o->$$ml(
 my ($x,$y) = $o->$$ml(2); print "13 $x $y\n"; my $s=$o->$$ml(2); print "14 $s\n"; push @r, $o->$$ml; print "15 @r\n"; print "16 ", scalar($o->$$ml), "\n"; print "17 ", $o->$$m(1) eq 'br(1)' ? 'y':'n', "\n"; print "18 ", !$o->$$mu ? 'y':'n', "\n";
 print "19 ", $o->$$rcl(4), "\n"; print "20 ", $o->${$h{m}}(1), $o->${$a[0]}(1), "\n"; print "21 ", $o->$$g(3), "\n"; print "22 $$m\n"; print "23 @{[ $o->$$m(5) ]}\n"; print "24 ", exists $o->$$mn(1)->{v} ? 1 : 0, "\n"; return 1 if $o->$$mu; print "25 ", (map { $o->$$m($_) } 1,2), "\n"; my $str = join '|', map $o->$$m($_), 1,2; print "26 $str\n";
 print "27 ", $o->$$m (1), "\n"; print "28 ", $o -> $$m( 1 ) , "\n"; print "29 ", $o->self->$$mn(1)->self->$$m(2), "\n"; my @z=($o->$$m, $o->$$m(1), $o->$$m); print "30 @z\n"; print "31 ", $o->$$m x 2, "\n"; print "32 ", $o->$$m . $o->$n . $o->br, "\n"; $h{k} = $o->$$m(2) if $o->$$m; print "33 $h{k}\n"; for my $e ($o->$$ml(1)) { print "34 $e\n" } print "35 ", $o->cnt($o->$$ml), "\n"; print "36 ", eval { $o->$$no; 1 } ? "" : $@ =~ /Can't locate object method "nope" via package "P"/ ? "die":"$@", "\n"; my $c='P'; print "37 ", (ref $c->$$mn), (ref P->$$mn), (ref 'P'->$$mn), "\n"; print "38 ", $o->$$m(1)=~/(\d)/ ? $1 : '-', "\n"; print "39 ", $o->${\"P::br"}(1), $o->${\ sub { "anon" }}, "\n"; my @oo=($o); print "40 ", $oo[0]->$$m(1), $oo[$i]->$$m, "\n"; delete $o->$$mn(1)->{v}; print STDOUT $o->$$m(3), "\n"; print {*STDOUT} $o->$$m(4), "\n"; local $_ = $o->$$m; print "$_\n";
+PL
+
+# ── #7520 (s555s): before a CALL arrow a `*` cast is a level of the target too,
+# as it is before a subscript (#3340): `*{"n"}->(3)` calls the glob's code.  It
+# called the string and made a glob of the answer (`*main::z(3)`). ──────────
+test_transpile('#7520 *{EXPR}->(ARGS) and *$g->(ARGS) call the glob', <<'PL');
+sub z { "z(@_)" } sub zz { "zz(@_)" } sub rh { return { a => [5, 6], c => \&z, s => "@_" } } sub w { $_[0] .= "w" }
+our @z = (7, 8); our %z = (k => "vk"); my $g = \*z; my $n = "z"; my $gg = \$g;
+print "1 ", *{"main::z"}->(3), " ", *$g->(4), " ", *{$g}->(5), " ", *$$gg->(6), "\n";
+print "2 ", *{"main::$n"}->("a", "b"), " ", *z->(3), " ", &{*z}(3), "\n";
+print "3 ", *$g->{k}, " ", *{"z"}->[0], " ", ref(\*{"z"}->(9)), "\n";
+print "4 ", *{"rh"}->(1)->{a}[1], *{"rh"}->(1){s}, " ", *{"rh"}->(2)->{c}->("deep"), "\n";
+print "5 ", join(",", map { *{"main::$_"}->($_) } qw(z zz)), " ", *{"z"}->(1) . "tail", "\n";
+my $v = "a"; *{"w"}->($v); print "6 $v @{[ *{'z'}->(1) ]}\n";
+my $r = \&z; my $rr = \$r; print "7 ", $$rr->(1), ${$rr}->(2), &$r(3), $r->(4), "\n";
+our $z = "sz"; print "8 @{[ *$g->@* ]} ", *$g->$*, " ", join(",", *$g->@[0, 1], *{"z"}->%*), "\n";
 PL

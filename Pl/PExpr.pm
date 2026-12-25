@@ -385,10 +385,17 @@ sub _all_scalar_casts {
 # sibling arms already had privately: #305 for `$$r->(...)` and #211 for
 # `$$r->{k}` / `$$r->[0]`.  The METHOD arms (and the postfix-deref arms) did
 # not, so `$$r->who` parsed as `${ $r->who }` and died on an unblessed ref.
+#
+# $GLOB_TOO is the CALL arm's and the POSTFIX-DEREF arms' (#7520): there a `*`
+# cast is a level of the target too, as before a subscript -- `*{"n"}->(1)` calls
+# the glob's CODE, `*$g->@*` is its array -- so they ask the subscript arm's
+# predicate, _all_arrow_deref_casts.
 sub _arrow_invocant {
-  my ($self, $e, $i) = @_;
+  my ($self, $e, $i, $glob_too) = @_;
   my $start = $self->_cast_run_start($e, $i - 1);
-  $start = $i - 1 if !$self->_all_scalar_casts($e, $start, $i - 2);
+  my $all   = $glob_too ? $self->_all_arrow_deref_casts($e, $start, $i - 2)
+                        : $self->_all_scalar_casts($e, $start, $i - 2);
+  $start = $i - 1 if !$all;
   return ($self->parse([ @$e[$start .. $i - 1] ]), $start);
 }
 
@@ -1395,7 +1402,7 @@ sub parse {
         # `${${$crr}}->(1)`, so parse the whole run together with $pre.
         # (#1620: this reading is now the shared _arrow_invocant — every arrow
         # arm asks it, so they cannot drift again.)
-        my ($pre_id, $cast_s) = $self->_arrow_invocant($e, $i);
+        my ($pre_id, $cast_s) = $self->_arrow_invocant($e, $i, 1);
         my $pst_id = $nxt->{id};
         my $kids   = $self->get_node_children($pst_id);
 
@@ -1497,7 +1504,7 @@ sub parse {
         # exactly those prefix casts (#612: `&*` and `**` used to fall through
         # to the "unhandled postfix '->' term" die, i.e. a whole statement DROP).
         my $sigil = $1;
-        my ($pre_id, $cast_s) = $self->_arrow_invocant($e, $i);   # #1620
+        my ($pre_id, $cast_s) = $self->_arrow_invocant($e, $i, 1);   # #1620, #7520
         my $node  = $self->_prefix_op_node(PPI::Token::Cast->new($sigil),   # Cast sigil ($, @, or %)
                                            $pre_id);                        # Ref being dereferenced
         _reduce_pre($e, \$i, $node, 2, $cast_s);  # Remove -> and Cast($*/\@*/\%*)
@@ -1507,7 +1514,7 @@ sub parse {
         # Postfix deref: X->$#* — last index of an arrayref (Perl 5.20+).
         # Equivalent to $#{X}; build the same $# prefix_op the braced form uses
         # ($# op token + ref operand) so codegen emits (p-array-last-index X).
-        my ($pre_id, $cast_s) = $self->_arrow_invocant($e, $i);   # #1620
+        my ($pre_id, $cast_s) = $self->_arrow_invocant($e, $i, 1);   # #1620, #7520
         my $node = $self->_prefix_op_node(PPI::Token::Cast->new('$#'),   # $# operator
                                           $pre_id);                # Arrayref being dereferenced
         _reduce_pre($e, \$i, $node, 2, $cast_s);  # Remove -> and Cast($#*)
@@ -1525,7 +1532,7 @@ sub parse {
         my $type   = $sigil eq '@'
                      ? ($is_arr ? 'slice_a_acc'    : 'slice_h_acc')
                      : ($is_arr ? 'kv_slice_a_acc' : 'kv_slice_h_acc');
-        my ($pre_id, $cast_s) = $self->_arrow_invocant($e, $i);   # #1620
+        my ($pre_id, $cast_s) = $self->_arrow_invocant($e, $i, 1);   # #1620, #7520
         my ($node, $id) = $self->make_node_insert($type);
         $self->add_child_to_node($id, $pre_id);
         my @ix    = $nxt_2->children();
