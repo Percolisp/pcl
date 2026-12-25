@@ -2,7 +2,7 @@
    "blockedBy" : [],
    "blocks" : [],
    "created" : "2026-12-25",
-   "description" : "FILED s555e (2026-12-25, claude-opus-5-6), found by the two new columns of tools/closed-set/builtins.pl (table tools/closed-set/builtins-returns.tsv); probed perl 5.40.3 vs PCL generation v2-22900.\n\nREPRODUCER\n    $SIG{TERM} = sub { print \"SIGTERM arrived\\n\" };\n    my $r = eval { kill \"NOSIG\", $$ }; print $@ ? \"died: $@\" : \"answered [$r]\\n\";\n    # perl: died: Unrecognized signal name \"NOSIG\" at ...     PCL: SIGTERM arrived / answered [1]\nWithout a handler the program (or the process named) is terminated.\nSITE: %p-resolve-signal (cl/pcl-runtime.lisp) ends `(or (cdr (assoc name *p-signal-numbers* ...)) 15)`: a missing case that falls through to a default (rule 12).\n\nCELLS (causes-builtins.tsv): kill f3 v l e n (4 cells)\nCONVENTION TABLE and the order of the fix batches: docs/closed-set-reads-s543.md, section s555e; design #7672.\n\n\n=== DONE (s555b) ===\nCommit 85057ecef (cl/pcl-runtime.lisp).  Guard: signals-02.t 'kill-names'.  Spec: docs/ir-spec.md 7.6c.",
+   "description" : "FILED s555e (2026-12-25, claude-opus-5-6), found by the two new columns of tools/closed-set/builtins.pl (table tools/closed-set/builtins-returns.tsv); probed perl 5.40.3 vs PCL generation v2-22900.\n\nREPRODUCER\n    $SIG{TERM} = sub { print \"SIGTERM arrived\\n\" };\n    my $r = eval { kill \"NOSIG\", $$ }; print $@ ? \"died: $@\" : \"answered [$r]\\n\";\n    # perl: died: Unrecognized signal name \"NOSIG\" at ...     PCL: SIGTERM arrived / answered [1]\nWithout a handler the program (or the process named) is terminated.\nSITE: %p-resolve-signal (cl/pcl-runtime.lisp) ends `(or (cdr (assoc name *p-signal-numbers* ...)) 15)`: a missing case that falls through to a default (rule 12).\n\nCELLS (causes-builtins.tsv): kill f3 v l e n (4 cells)\nCONVENTION TABLE and the order of the fix batches: docs/closed-set-reads-s543.md, section s555e; design #7672.\n\n\n=== DONE (s555b) ===\nCommit 85057ecef (cl/pcl-runtime.lisp).  Guard: signals-02.t 'kill-names'.  Spec: docs/ir-spec.md 7.6c.\n\n=== CLOSED at MAIN-READY-177 (s555b, code `da0d924ab`, generation v2-23000 kept; 2026-12-25) by the reviewing session: merge gate 384 files / 13,521 rows Result: PASS, Rosetta 627 of 650 NEW 0, everyday 116 of 122 twice; the batch's sweep 18,846 = main, 0 new / 0 lost; the closed-set table `builtins` 3,595 -> 3,805 of 4,058, NEW 0, no cell left keyed on this task; the reviewing session's probe (16 answers, perl / main / tree) equals perl on the tree. ===",
    "fixed_by" : "s555b 85057ecef",
    "found_by" : "s555e (census)",
    "frequency" : "rare",
@@ -10,7 +10,7 @@
    "id" : "7901",
    "mechanism" : "builtin-answers",
    "mechanism_reason" : "a missing case falls through to signal 15",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (rare, DESTRUCTIVE): `kill \"NOSIG\", $pid` -- an unknown signal name -- SENDS SIGTERM and answers 1; perl dies `Unrecognized signal name \"NOSIG\"` and sends nothing",
    "triage" : "in",
    "triage_reason" : "a core builtin's run-time answer (section 3)"

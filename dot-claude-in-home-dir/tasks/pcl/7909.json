@@ -2,7 +2,7 @@
    "blockedBy" : [],
    "blocks" : [],
    "created" : "2026-12-25",
-   "description" : "FILED s555e (2026-12-25, claude-opus-5-6), found by the two new columns of tools/closed-set/builtins.pl (table tools/closed-set/builtins-returns.tsv); probed perl 5.40.3 vs PCL generation v2-22900.\n\nREPRODUCER\n    my $v = `/no/such/cmd`;\n    print defined $v ? \"[$v]\" : \"undef\", \" $? \", $! + 0, \"\\n\";      # perl undef -1 2    PCL [] 32512 0\nperl runs a command without shell metacharacters itself (do_exec3) and reports the exec's errno; PCL gives every string to /bin/sh.  With a metacharacter the two agree.\nRELATED: #2261 (qx loses the child's STDERR; the shell's own line is seen here), the design #7461 (one child-maker).\n\nCELLS (causes-builtins.tsv): readpipe f1v f1e (2 cells)\nCONVENTION TABLE and the order of the fix batches: docs/closed-set-reads-s543.md, section s555e; design #7672.\n\n\n=== DONE (s555b) ===\nCommit df10ed8be (cl/pcl-runtime.lisp).  Guard: transpile-test-11.t row 25.  Spec: docs/ir-spec.md 7.6c.\nLEFT: an EMPTY command: perl $? 256, PCL 0 (#7931).",
+   "description" : "FILED s555e (2026-12-25, claude-opus-5-6), found by the two new columns of tools/closed-set/builtins.pl (table tools/closed-set/builtins-returns.tsv); probed perl 5.40.3 vs PCL generation v2-22900.\n\nREPRODUCER\n    my $v = `/no/such/cmd`;\n    print defined $v ? \"[$v]\" : \"undef\", \" $? \", $! + 0, \"\\n\";      # perl undef -1 2    PCL [] 32512 0\nperl runs a command without shell metacharacters itself (do_exec3) and reports the exec's errno; PCL gives every string to /bin/sh.  With a metacharacter the two agree.\nRELATED: #2261 (qx loses the child's STDERR; the shell's own line is seen here), the design #7461 (one child-maker).\n\nCELLS (causes-builtins.tsv): readpipe f1v f1e (2 cells)\nCONVENTION TABLE and the order of the fix batches: docs/closed-set-reads-s543.md, section s555e; design #7672.\n\n\n=== DONE (s555b) ===\nCommit df10ed8be (cl/pcl-runtime.lisp).  Guard: transpile-test-11.t row 25.  Spec: docs/ir-spec.md 7.6c.\nLEFT: an EMPTY command: perl $? 256, PCL 0 (#7931).\n\n=== CLOSED at MAIN-READY-177 (s555b, code `da0d924ab`, generation v2-23000 kept; 2026-12-25) by the reviewing session: merge gate 384 files / 13,521 rows Result: PASS, Rosetta 627 of 650 NEW 0, everyday 116 of 122 twice; the batch's sweep 18,846 = main, 0 new / 0 lost; the closed-set table `builtins` 3,595 -> 3,805 of 4,058, NEW 0, no cell left keyed on this task; the reviewing session's probe (16 answers, perl / main / tree) equals perl on the tree. ===",
    "fixed_by" : "s555b df10ed8be",
    "found_by" : "s555e (census)",
    "frequency" : "rare",
@@ -10,7 +10,7 @@
    "id" : "7909",
    "mechanism" : "signals-processes",
    "mechanism_reason" : "the runtime hands every command string to the shell",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (rare): backticks / readpipe of a command that DOES NOT EXIST answer \"\" with $? = 32512 and a line of /bin/sh on STDERR; perl answers undef with $? = -1 and $! = ENOENT",
    "triage" : "in",
    "triage_reason" : "a core builtin's run-time answer (section 3)"

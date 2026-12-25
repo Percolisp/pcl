@@ -2,7 +2,7 @@
    "blockedBy" : [],
    "blocks" : [],
    "created" : "2026-12-25",
-   "description" : "FILED s555e (2026-12-25, claude-opus-5-6), found by the two new columns of tools/closed-set/builtins.pl (table tools/closed-set/builtins-returns.tsv); probed perl 5.40.3 vs PCL generation v2-22900.\n\nREPRODUCER\n    umask 002; mkdir \"/tmp/x1\"; printf \"%04o\\n\", (stat \"/tmp/x1\")[2] & 07777;     # perl 0775   PCL 0755\n    umask 0;   mkdir \"/tmp/x2\"; printf \"%04o\\n\", (stat \"/tmp/x2\")[2] & 07777;     # perl 0777   PCL 0755\nWith an explicit mode PCL is right (0777 -> 0775, 0700 -> 0700), and at umask 022 and 077 the two agree.\nSITE: p-mkdir (cl/pcl-runtime.lisp), `(if mode ... #o755)`: the default is #o777, the system call applies the umask.\nperl: pp_mkdir, `const unsigned int mode = (MAXARG > 1 ...) ? POPu : 0777`.\n\nCELLS (causes-builtins.tsv): mkdir a1v (1 cell); the setup's own `mkdir \"d1\"` showed it in every cell that lists modes\nCONVENTION TABLE and the order of the fix batches: docs/closed-set-reads-s543.md, section s555e; design #7672.\n\n\n=== DONE (s555b) ===\nCommit 38a338c9b (cl/pcl-runtime.lisp).  Guard: fileio-02.t, last-but-two row.  Spec: docs/ir-spec.md 7.6c.",
+   "description" : "FILED s555e (2026-12-25, claude-opus-5-6), found by the two new columns of tools/closed-set/builtins.pl (table tools/closed-set/builtins-returns.tsv); probed perl 5.40.3 vs PCL generation v2-22900.\n\nREPRODUCER\n    umask 002; mkdir \"/tmp/x1\"; printf \"%04o\\n\", (stat \"/tmp/x1\")[2] & 07777;     # perl 0775   PCL 0755\n    umask 0;   mkdir \"/tmp/x2\"; printf \"%04o\\n\", (stat \"/tmp/x2\")[2] & 07777;     # perl 0777   PCL 0755\nWith an explicit mode PCL is right (0777 -> 0775, 0700 -> 0700), and at umask 022 and 077 the two agree.\nSITE: p-mkdir (cl/pcl-runtime.lisp), `(if mode ... #o755)`: the default is #o777, the system call applies the umask.\nperl: pp_mkdir, `const unsigned int mode = (MAXARG > 1 ...) ? POPu : 0777`.\n\nCELLS (causes-builtins.tsv): mkdir a1v (1 cell); the setup's own `mkdir \"d1\"` showed it in every cell that lists modes\nCONVENTION TABLE and the order of the fix batches: docs/closed-set-reads-s543.md, section s555e; design #7672.\n\n\n=== DONE (s555b) ===\nCommit 38a338c9b (cl/pcl-runtime.lisp).  Guard: fileio-02.t, last-but-two row.  Spec: docs/ir-spec.md 7.6c.\n\n=== CLOSED at MAIN-READY-177 (s555b, code `da0d924ab`, generation v2-23000 kept; 2026-12-25) by the reviewing session: merge gate 384 files / 13,521 rows Result: PASS, Rosetta 627 of 650 NEW 0, everyday 116 of 122 twice; the batch's sweep 18,846 = main, 0 new / 0 lost; the closed-set table `builtins` 3,595 -> 3,805 of 4,058, NEW 0, no cell left keyed on this task; the reviewing session's probe (16 answers, perl / main / tree) equals perl on the tree. ===",
    "fixed_by" : "s555b 38a338c9b",
    "found_by" : "s555e (census)",
    "frequency" : "ordinary",
@@ -10,7 +10,7 @@
    "id" : "7900",
    "mechanism" : "builtin-answers",
    "mechanism_reason" : "the default of an omitted operand (0755 for 0777)",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: `mkdir DIR` without a MODE makes the directory 0755 whatever the umask; perl makes 0777 & ~umask (umask 002: perl 0775, PCL 0755)",
    "triage" : "in",
    "triage_reason" : "a core builtin's run-time answer (section 3)"

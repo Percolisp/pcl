@@ -955,3 +955,12 @@ second half: at ROUND-READY.
 - s555u's worktree REMOVED (the agent was never stopped; `TaskStop` then archive).  An exclusive ticket of
   s555y (`cost3`, waiting since 13:57) blocked s555b's sweep and the board for 12 min: withdrawn at my word.
   RULE FOR BRIEFS: a confirmation timing is queued exclusive ONLY when nobody waits and no train leg runs.
+
+## 14:39: MAIN-READY-177 = s555b `da0d924ab` (v2-23000 kept): gate 384 / 13,521 PASS, Rosetta 627 NEW 0, everyday 116 twice
+
+- Closed with rows: #7900 #7901 #7902 #5810 #7903 #7904 #2941 #7905 #7906 #7907 #7908 #7909 #7910 #7911 #5812.
+  Triage now: 5 ordinary silent wrongs (#7303 #7878 = s555y, #7856 = s555w, #7562 #7563 = the test layer) + 193 rare.
+- s555b's worktree STAYS: its follow-up (closed standard handles, tip `5a374710c`, tasks #7935 #7936) runs leg
+  `s555b-full` (timing of nine I/O programs first, then the full gate, sweep, ir-conform, everyday).  It merges
+  as a small merge of its own; whichever of it and s555w is second rebases onto the other.
+- s555w TOLD to rebase onto main when its final leg ends.  s555y rehearses its sweep / emission bars.
