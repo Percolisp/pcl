@@ -1135,6 +1135,28 @@ EOF
   like($out, qr/main::\@x/, '#6630: ... and reads the array of the declaring section');
 }
 
+# #6630 (s555m), the clock beside the counts above: 200 captured lexicals in
+# ONE block against the same 200 in blocks of ten, CPU time of this process,
+# both in the same run (the base: 10.7 s against 2.3 s; now 2.9 against 1.8).
+{
+  my $cpu = sub { my @t = times; $t[0] + $t[1] };
+  my %t;
+  for my $per (200, 10) {
+    my $src = '';
+    for (my $i = 1; $i <= 200; $i += $per) {
+      my @r = ($i .. $i + $per - 1);
+      $src .= "{\n" . join('', map { "my \$cu$_ = $_;\n" } @r)
+            . join('', map { "sub cr$_ { return \"\$cu$_\" + \$cu$_ }\n" } @r) . "}\n";
+    }
+    my $from = $cpu->();
+    my $out  = eval { Pl::Parser2->parse_code("${src}print cr1(), \"\\n\";\n") } // '';
+    $t{$per} = $cpu->() - $from;
+    like($out, qr/cu200__file__/, "#6630: 200 captured lexicals in blocks of $per transpile");
+  }
+  cmp_ok($t{200}, '<', 2.5 * $t{10} + 1,
+         '#6630: one block of 200 captured lexicals costs about what twenty blocks of ten do');
+}
+
 # #6740 (s552f): a name's facts (ir-spec 5.2: one per `use` / declaration
 # site) are keyed by _proto_shape_key (a Data::Dumper of the record) ONCE per
 # fact, kept in a table the merge consults -- not again for every fact at
