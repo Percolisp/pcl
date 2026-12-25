@@ -211,8 +211,8 @@ same_as_perl('kill-names', 'kill: the signal is perl\'s name or number, a bad on
 sub child { my $p = fork; if (!$p) { setpgrp 0, 0; sleep 20; require POSIX; POSIX::_exit(0) } setpgrp $p, $p; $p }
 for my $sig ('NOSIG', '-NOSIG', 'term', 'SIG', "TERM\n", '', '-', 'SIGZERO', '-TERM', '-SIGKILL', "-9", -15, "15") {
   my $p = child(); my $r = eval { kill $sig, $p }; (my $e = $@) =~ s/ at .*//s;
-  my $w = kill(9, $p) && waitpid $p, 0; my $st = $? & 127; $sig =~ s/\n/N/;
-  print "$sig: ", $e || "[$r]", " ", $st, "\n";
+  kill 9, $p if !$r || $sig =~ /^(?:SIGZERO|-?)$/; waitpid $p, 0; my $st = $? & 127; (my $n = $sig) =~ s/\n/N/;
+  print "$n: ", $e || "[$r]", " ", $st, "\n";
 }
 for my $t (undef, "abc", "", [1]) { my $r = eval { kill 0, $t }; print defined $r ? "[$r]" : $@ =~ s/ at .*//sr, "\n" }
 my @l = ('TERM', child(), child()); print kill(@l), "\n"; for my $p (@l[1, 2]) { waitpid $p, 0; print $? & 127, "\n" }
