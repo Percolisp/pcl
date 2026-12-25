@@ -519,3 +519,14 @@ second half: at ROUND-READY.
   eval costs about 1 ms in PCL (perl 0.002 ms) = #2191.  THAT IS A FINDING OF ITS OWN: every program that evals a
   string in a loop pays it.
 - Reading so far: shape B (a thin front with real packages over the Lisp counter).  Members 2-4 to come.
+
+## 08:58: s553q MEMBER 1 DONE -- the tip bench, three rounds, -173 against -155: 24 of 79 rows SLOWER in all three
+
+- 50 SAME, 5 FASTER (methinh methpoly feread3 moo-objs grepcnt), 24 SLOWER beyond their floor (median 1.2 %).
+- The three rounds, per cent: feread +33 / +28 / +28; endanch +25 / +47 / +37 (3-5 ms absolute); feread2 +13 / +10 /
+  +10; regexg +13 / +11 / +10; boolsum +16 / +7 / +12; localvar +7 / +12 / +11; fprint +5 / +8 / +9; blessnew
+  +6 / +9 / +9; subste 6 / 6 / 6; anonarr 5 / 5 / 6; json-rt 6 / 5 / 4; textproc 2 / 4 / 4; ovlbool 2 / 2 / 3.
+  arrhash is bimodal (+1 / +41 / +39): no verdict.  The rest: `~/pcl-agent-scratch/s555/s553q/logs/table.txt`.
+- The emitted Lisp of five slower rows is identical on both trees: the cost is in the RUNTIME.
+- CAUSES NOT SEPARATED YET: the control leg (the signal poll off; a dead-weight pad; s553b's recipe) and a
+  per-merge leg (-156 -157 -166 -167) are queued.  No cost-flag line is rewritten before they are in.
