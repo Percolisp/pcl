@@ -45,7 +45,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 76;
+plan tests => 78;
 
 sub run_cl {
     my ($code) = @_;
@@ -725,4 +725,29 @@ test_cl('... and what stays the call: an unknown name, a sub, `=>`, a string, a 
 sub show { "main(@_)" } sub star (*) { "star(@_)" } sub is { "is(@_)" }
 print join(" ", show(Unk), show(Ks), (show Ks (2)), (show Kn => 1)), "\n";
 print join(" ", show('Kn', 2), (star Kn), is(Kn->m1, 'Q')), " x\n";
+PROG
+
+# #7431: a lone word behind a unary minus is the string "-word" under strict
+# too, also where the minus is a token of its own -- after the VERSION of a
+# `use` line PPI lexes `-base` so, and the word before a comma was a call.
+test_cl('use MODULE VERSION -word, LIST under strict: the words are strings (#7431)',
+    <<'PROG', "M(-base|-declare|A|B)\nM(-a|x|-Foo::Bar)\nM(-a|1|-ALL)\nno(-a|c)\nM(-a)\nM(-base|c)\n");
+use strict;
+BEGIN { package M; $INC{'M.pm'} = 1; our $VERSION = 2;
+        sub import { shift; print "M(", join("|", @_), ")\n" }
+        sub unimport { shift; print "no(", join("|", @_), ")\n" } }
+use M 0.008 -base, -declare => qw(A B);
+use M v1.0.0 -a, "x", -Foo::Bar;
+use M 1.0 -a => 1, -ALL;
+no M 1.0 -a, "c";
+use M 1.0 -a;
+use M -base, "c";
+PROG
+test_cl('- word before a comma: the string, but a sub known here, or installed through a glob, is called (#7431)',
+    <<'PROG', "-base|1|-ALL|2|-x\n-7|-5|-6|3\n");
+use strict;
+BEGIN { no strict 'refs'; my $n = "dyn"; *{"main::$n"} = sub { 5 }; *{"main::DYN"} = sub () { 6 } }
+sub kn { 7 }
+print join("|", - base, 1, - ALL, 2, - x), "\n";
+print join("|", - kn, - dyn, - DYN, 3), "\n";
 PROG

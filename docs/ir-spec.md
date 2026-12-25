@@ -9168,6 +9168,14 @@ With parentheses the arguments are exactly theirs: `f K ("z") . "t"` is
 prints `K 1`, `(p-method-call "K" "P" 1)`.  (`f K->m`, which perl reads as
 `K->f->m`, stays `f(K->m)`.)
 
+**`- NAME` is the string "-NAME" (normative, s555m, task #7431)** when NAME is
+a lone word that is no sub known at the site, under `strict subs` as well (op.c
+clears OPpCONST_STRICT under OP_NEGATE), whether the minus is written against
+the word or is a token of its own (PPI lexes `use M 1.0 -base, ...` so).  A name
+the compiler cannot place is asked of the image, `(p-- (p-bareword-value
+"NAME"))`: a sub installed through a glob is called.  Reader:
+`PExpr::_negated_bareword_token`.
+
 ### 10-db. The system-database builtins answer in perl's two SHAPES (normative, s495f, task #2093)
 
 `p-gethostby{name,addr}` / `p-gethostent`, `p-getservby{name,port}` /

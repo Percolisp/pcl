@@ -4469,6 +4469,13 @@ sub handle_subcalls {
       next;
     }
 
+    # - - - `- NAME`, a unary minus before a lone word that is no sub here, is
+    # the string "-NAME" even under strict (#7431).
+    if (my $w = $self->_negated_bareword_token($e, $i)) {
+      $e->[$i] = $w;
+      next;
+    }
+
     # - - - If bareword is followed by binary-only operator, treat as zero-arg:
     # e.g., PI/2 should be PI() / 2, not PI(/2) which fails
     # Operators that CAN be unary prefix: + - ! ~ \ not
@@ -4783,7 +4790,10 @@ sub handle_subcalls {
       # ALL-CAPS words are filehandles/constants — leave as funcalls.  ASCII
       # only; all_caps_call_guess's header says why (#820).  (A `no` verdict
       # in `no strict subs` code reaches the image instead, below: #6148.)
-      my $is_all_caps_fb = _all_caps_guess_here($sub_name, $callable_fb);
+      # The guess is over once the word carries a mark (`- ALL`, the operand
+      # parsed again on its own: _negated_bareword_token).
+      my $is_all_caps_fb = !$now->{_bareword_runtime}
+                           && _all_caps_guess_here($sub_name, $callable_fb);
       unless ($callable_fb eq 'yes' || $is_all_caps_fb) {
         my $prev_is_unary     = 0;
         my $prev_is_value_op  = 0;
@@ -6623,6 +6633,36 @@ sub _image_bareword_token {
   my $w = PPI::Token::Word->new($tok->content);
   $w->{_bareword_runtime} = 1;
   return $w;
+}
+
+# $e->[$i] is a Word.  When it stands ALONE behind a unary minus written as a
+# token of its own (`(- base, 1)`; PPI lexes `use M 1.0 -base, ...` that way
+# too, an operator being due after the number), and is no sub known here, perl
+# reads the string "-NAME" under strict as well: op.c clears OPpCONST_STRICT
+# under OP_NEGATE.  Returns the token that says so, else undef.  A word nothing
+# here can place is asked of the IMAGE (a sub installed through a glob is still
+# called).  ONE site for both readers below, the word before a binary operator
+# and the word at the end: each kept a CALL where its strict or ALL-CAPS guess
+# won.  A `=>` / `->` after the word is the pair's / the method call's.
+sub _negated_bareword_token {
+  my ($self, $e, $i) = @_;
+  return undef if $i < 1 || !$self->has_environment;
+  return undef if ($self->is_token_operator($e->[$i - 1]) // '') ne '-';
+  return undef if $i > 1 && !$self->is_token_operator($e->[$i - 2]);
+  if ($i < $#$e) {
+    my $next_op = $self->is_token_operator($e->[$i + 1]) // '';
+    return undef if $next_op eq '=>' || $next_op eq '->'
+                 || !$self->_is_binary_only_op($e->[$i + 1]);
+  }
+  my $tok  = $e->[$i];
+  my $name = $tok->content;
+  return undef if Pl::PExpr::Config::is_core_keyword($name);
+  my $verdict = $self->_bareword_callable_here($name, $tok);
+  return undef if $verdict eq 'yes';
+  return _image_bareword_token($tok) if $verdict eq 'no';
+  # Declared BELOW: the source token keeps its place, which that answer needs.
+  $tok->{_bareword_string} = 1;
+  return $tok;
 }
 
 # Does the UNIT this token sits in assign the word's glob at RUN time

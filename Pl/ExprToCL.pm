@@ -3215,7 +3215,7 @@ sub gen_funcall_form {
       # callable here was split into `-` and the call by PExpr's
       # _split_negated_call_words (#476 #4222 #4602), so a Word still spelled
       # `-NAME` here is the bareword.
-      if ($content =~ /^-[A-Za-z_]\w*$/) {
+      if ($content =~ /^-[A-Za-z_]\w*(?:::\w+)*$/) {
         return qq{"$content"};
       }
       # `eof()` WITH EMPTY PARENS is not bare `eof` (#2703): perlfunc --
