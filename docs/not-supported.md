@@ -1586,11 +1586,9 @@ call, no pure-Perl mechanism can reach the caller's copy (a tied array's
 outside a sub — nothing.  Probed: `sub f { scalar @ARG }` called as `f("A","B")`
 is 2 in perl and 0 in PCL; every other English name in the module, read and
 written, is byte-identical to perl (`Pl/t/english-01.t`).  Use `@_` directly,
-which works.  Closing this needs true glob-to-glob aliasing (`*A = *B` sharing
-ONE ENTRY that a later write through either name reaches).  Task #602 shipped
-the half that does not need it — `*A = *B` now CLEARS the slots B lacks, so
-the two names agree at the moment of assignment — but they are still two
-entries, which is the glob-value family's own work (shape (b), post-v0.1).
+which works.  Glob aliasing itself is shared (`*A = *B` makes
+both names of ONE body, so a slot replaced through either reaches the other,
+#7993); the gap is the per-call `@_`, which is not the glob's array.
 
 `$EXTENDED_OS_ERROR` is served by the errno tie rather than by perl's
 `*EXTENDED_OS_ERROR = \$^E` alias.  That was forced when `$^E` was only the

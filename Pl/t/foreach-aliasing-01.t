@@ -42,7 +42,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 34;
+plan tests => 38;
 
 sub run_cl {
     my ($code) = @_;
@@ -255,6 +255,36 @@ test_cl('keys %{{...}} still flattens (#1954 inverse)',
     my @i = (1, 0); my $s = ""; for ((split /,/, "a,b,c")[@i]) { $s .= $_ } for ((sort qw(d c))[@i]) { $s .= $_ } print "2 $s\n";},
     "1 1\n2 badc\n");
 }
+
+# THE SAME LOOP MUST NOT DEPEND ON WHERE IT STANDS.  Under `use strict' a
+# `$r->{k}' beside an array was a copy (#8236); a map, a grep, an undef or a
+# `\(...)' at FILE level was a copy on the run from text and right on the run
+# from the fasl (#8235).  Each is run at file level, in a sub and in an eval.
+test_cl('under strict: `for $r->{k}, @a` writes the element, in every spelling (#8236)', q{use strict;
+    my $r = { k => " s", n => 5 }; my @b = (" t", 7);
+    s/^\s+// for $r->{k}, @b; print "1 $r->{k} @b\n";
+    for ($r->{k}, @b) { $_ .= "+" } print "2 $r->{k} @b\n";
+    for (@b, $r->{k}) { $_ .= "-" } print "3 $r->{k} @b\n";
+    my $l = [1, 2]; $_ .= "e" for $l->[0], @b; print "4 @$l @b\n";},
+    "1 s t 7\n2 s+ t+ 7+\n3 s+- t+- 7+-\n4 1e 2 t+-e 7+-e\n");
+test_cl('under strict: map and grep in a sub write `$r->{k}` and `$r->[0]` (#8236)', q{use strict;
+    sub go { my ($r, $l, @b) = @_; grep { s/^\s+// } $r->{k}; map { $_ .= "m" } $r->{k}, $r->{j}; map { $_++ } $$r{n};
+      map { $_++ } $l->[0], @b; my @x = map { $_ } $r->{zz}; print "$r->{k} $r->{j} $r->{n} @$l ", exists $r->{zz} ? 1 : 0, "\n" }
+    go({ k => " s", j => "p", n => 5 }, [1, 2], 3);},
+    "sm pm 6 2 2 1\n");
+test_cl('map and grep at FILE level write an element and a missing slice slot (#8235)',
+    q{our (%h, @a, $r); %h = (a => 1, b => 2); @a = (1, 2, 3); $r = { k => " s" };
+    map { $_ .= "A" } $h{a}; grep { $_ .= "B" } $h{a}; map { $_ .= "C" } $h{b}, @a; print "1 $h{a} $h{b} @a\n";
+    grep { s/^\s+// } $r->{k}; map { $_ .= "D" } $a[2]; print "2 $r->{k} @a\n";
+    print "3 ", join(",", grep { defined } @h{qw(a q)}), " ", join(",", sort keys %h), "\n";
+    eval q{map { $_ .= "E" } $h{a}; 1}; print "4 $h{a}\n";},
+    "1 1AB 2C 1C 2C 3C\n2 s 1C 2C 3CD\n3 1AB a,b,q\n4 1ABE\n");
+test_cl('undef of a slice and `\\(@h{LIST})` at FILE level reach the slots (#8235)',
+    q{our (%h, @a, @l, %seen); %h = (a => 1, b => 2); @a = (1, 2); @l = qw(x y);
+    undef @seen{@l}; print "1 ", join(",", sort keys %seen), "\n";
+    undef @h{qw(a b)}; undef @a[0, 1]; print "2 ", join(",", map { defined $_ ? 1 : 0 } $h{a}, $h{b}, @a), "\n";
+    push @l, \(@h{qw(n m)}); ${$l[2]} = "N"; print "3 $h{n} ", join(",", sort keys %h), "\n";},
+    "1 x,y\n2 1,0,1,0\n3 N a,b,m,n\n");
 
 {
   local @INC = ($project_root, @INC);   # the compiler modules, not the shims

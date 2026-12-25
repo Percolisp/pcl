@@ -49,12 +49,12 @@ ir-spec §10 row **array/hash builtins** — Perl signatures; `p-sort` default i
 | `p-each` | function | `(collection)` | — | — | — | — | — | — | — |
 | `p-flatten` | function | `(arr)` | — | — | — | — | — | — | — |
 | `p-flatten-args` | function | `(args)` | — | — | — | — | — | — | — |
-| `p-grep` | function | `(fn &rest items)` | — | — | — | — | — | — | — |
+| `p-grep` | macro | `(fn &rest items)` | — | — | — | — | — | — | — |
 | `p-hash` | function | `(&rest pairs)` | — | — | — | — | — | — | — |
 | `p-keys` | function | `(collection)` | — | — | — | — | — | — | — |
 | `p-keys-count` | function | `(collection)` | — | — | — | — | — | — | — |
 | `p-list-x` | function | `(list-val count)` | — | — | — | — | — | — | — |
-| `p-map` | function | `(fn &rest items)` | — | — | — | — | — | — | — |
+| `p-map` | macro | `(fn &rest items)` | — | — | — | — | — | — | — |
 | `p-pop` | function | `(arr)` | — | — | — | — | — | — | — |
 | `p-push` | macro | `(arr &rest items)` | — | — | — | — | — | — | — |
 | `p-scalar` | function | `(&rest args)` | — | — | — | — | — | — | — |
@@ -464,7 +464,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-defined-fh` | function | `(fh-sym)` | — | — | — | — | — | — | — |
 | `p-dualvar` | function | `(num str)` | — | — | — | — | — | — | — |
 | `p-true-p` | function | `(val)` | — | — | — | — | — | — | — |
-| `p-undef` | function | `(&optional val)` | — | — | — | — | — | — | — |
+| `p-undef` | macro | `(&optional val)` | — | — | — | — | — | — | — |
 | `to-number` | function | `(val)` | — | — | — | — | — | — | — |
 | `to-string` | function | `(val)` | — | — | — | — | — | — | — |
 | `unbox` | function | `(val)` | — | — | — | — | — | — | — |
@@ -1007,7 +1007,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-isweak` | function | `(ref)` | — | — | — | — | — | — | — |
 | `p-pos-lvalue-cell` | function | `(var)` | — | — | — | — | — | — | — |
 | `p-pos-ref` | function | `(var)` | — | — | — | — | — | — | — |
-| `p-refgen-list` | function | `(val)` | — | — | — | — | — | — | — |
+| `p-refgen-list` | macro | `(val)` | — | — | — | — | — | — | — |
 | `p-substr-bytes-lvalue-cell` | function | `(str start &optional len)` | — | — | — | — | — | — | — |
 | `p-substr-bytes-ref` | function | `(str start &optional len)` | — | — | — | — | — | — | — |
 | `p-substr-lvalue-cell` | function | `(str start &optional len bytes)` | — | — | — | — | — | — | — |

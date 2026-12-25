@@ -7846,7 +7846,32 @@
 ;;; Value System - Perl's dynamic typing
 ;;; ============================================================
 
-(defun p-undef (&optional val)
+;;; A TOP-LEVEL CALL OF A FUNCTION NEVER MEETS ITS COMPILER MACRO (#8235):
+;;; SBCL's EVAL applies a call of a global function directly, its arguments
+;;; evaluated one by one, so `map { s/^ // } $h{k};' or `undef @h{LIST};' at
+;;; file level took the unrewritten call when the program ran from text and the
+;;; rewritten one when it ran from its fasl -- `pcl' answered differently on
+;;; the first run and the second.  A MACRO is expanded by both, so a name whose
+;;; rewrite changes the ANSWER is one: it asks its compiler macro and calls the
+;;; function.  Four names: p-undef p-grep p-map p-refgen-list.  A compiler
+;;; macro that only saves time (p-length, p-join, ...) needs none.
+(defmacro %p-define-rewritten-call (name args function doc)
+  "Make NAME, called with ARGS, a macro that calls FUNCTION with the form
+   NAME's compiler macro answers (another head: that form itself).  NAME has no
+   compiler macro yet while the runtime above its definition is compiled: the
+   form as it stands.  DOC is NAME's docstring."
+  `(defmacro ,name (&whole form ,@args)
+     ,doc
+     (declare (ignore ,@(set-difference args lambda-list-keywords)))
+     (let* ((rewrite (compiler-macro-function ',name))
+            (new (if rewrite (funcall rewrite form nil) form)))
+       (if (eq (car new) ',name) (cons ',function (cdr new)) new))))
+
+(%p-define-rewritten-call p-undef (&optional val) %p-undef-value
+  "Perl undef: the undef value, or VAL undefined; a slice VAL is its last
+   element (%p-undef-value; the rewrite is p-undef's compiler macro).")
+
+(defun %p-undef-value (&optional val)
   "Return Perl's undef value, or undefine a variable.
    (p-undef) → undef
    (p-undef @arr) → clear array, return undef
@@ -7854,7 +7879,7 @@
    (p-undef $scalar) → set scalar to undef, return undef"
   (%p-when-tied (r val)                 ; undef @tied / %tied: CLEAR (#155)
                 (if (eq (p-tie-rec-kind r) :array) (%p-ta-fill r #()) (%p-th-fill r #()))
-                (return-from p-undef *p-undef*))
+                (return-from %p-undef-value *p-undef*))
   (when val
     (cond
       ((and (vectorp val) (not (stringp val)))
@@ -16297,8 +16322,8 @@ per element."
 
 ;;; `undef @h{LIST}' / `undef @a[LIST]' (#5466): `undef' is a modifying
 ;;; scalar operator like `++', so a SLICE operand is its LAST element, every
-;;; element vivified (Rosetta's key-set idiom `undef @seen{@list}').  p-undef is
-;;; a FUNCTION and cannot see its argument's form, so the rewrite is this
+;;; element vivified (Rosetta's key-set idiom `undef @seen{@list}').  p-undef's
+;;; function cannot see its argument's form, so the rewrite is this
 ;;; compiler macro -- the p-join / p-map precedent (#1205, #1010): the slice
 ;;; becomes `(p-undef (p-gethash-box C K))', the element spelling, and any other
 ;;; argument is left to the function.
@@ -37798,7 +37823,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                     (%p-elem-cell src j)))))
     out))
 
-(defun p-grep (fn &rest items)
+(defun %p-grep-items (fn &rest items)
   "Perl grep - fn receives item as $_ parameter.
    Accepts (fn @array) or (fn elem1 elem2 ...) or mixed.
    ONE untied @array -- the common `grep {...} @a' -- is walked through a
@@ -37834,7 +37859,11 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   (let ((new (%p-aliasing-slice-args items)))
     (if new `(p-grep ,fn ,@new) form)))
 
-(defun p-map (fn &rest items)
+(%p-define-rewritten-call p-grep (fn &rest items) %p-grep-items
+  "Perl grep: FN receives each of ITEMS, aliased, as $_ (%p-grep-items; the
+   aliasing rewrite of the items is p-grep's compiler macro).")
+
+(defun %p-map-items (fn &rest items)
   "Perl map - fn receives item as $_ parameter.
    Runs block in list context; flattens per-iteration vectors into result.
    Accepts (fn @array) or (fn elem1 elem2 ...) or mixed.
@@ -37904,6 +37933,10 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
     (cond (lst `(p-map-flat ,lst ,@(or new items)))
           ((or new blk) `(p-map ,(or blk fn) ,@(or new items)))
           (t form))))
+
+(%p-define-rewritten-call p-map (fn &rest items) %p-map-items
+  "Perl map: FN receives each of ITEMS, aliased, as $_ (%p-map-items; the
+   rewrites of the items and the block are p-map's compiler macro).")
 
 (defun %p-glob-code (glob)
   "The CODE slot of typeglob GLOB, unboxed, or NIL."
@@ -39447,7 +39480,11 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
   (let ((new (%p-aliasing-slice-form val)))
     (if new `(p-refgen-list ,new) form)))
 
-(defun p-refgen-list (val)
+(%p-define-rewritten-call p-refgen-list (val) %p-refgen-items
+  "Perl \\(LIST): one reference per element of VAL (%p-refgen-items; the
+   aliasing rewrite of a slice is p-refgen-list's compiler macro).")
+
+(defun %p-refgen-items (val)
   "Perl \\(LIST) — distribute reference generation over list elements.
    Receives the list-context value of the parenthesized expression and returns
    a fresh vector with one ref per element (spreading flatten-markers and arrays).

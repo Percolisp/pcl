@@ -2492,7 +2492,9 @@ perl's lazy *defelem*, created only if the callee writes to it.
 
 **How the IR says it.**  Four of the five aliasing consumers are runtime
 forms that can see the slice as a FORM — `p-foreach` / `p-foreach-raw`, and
-the `p-map` / `p-grep` / `p-refgen-list` compiler macros — so PCL rewrites
+`p-map` / `p-grep` / `p-refgen-list` (macros over a function, as `p-undef` is:
+a bare compiler macro is not asked for a top-level form that EVAL applies,
+#8235) — so PCL rewrites
 `p-aslice` / `p-hslice` there into the vivifying readers `%p-aslice-viv` /
 `%p-hslice-viv` (which ask the eager element accessors `p-aref-box` /
 `p-gethash-box`, so a slice and a single element vivify by one piece of
