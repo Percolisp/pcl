@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "MEASURED by s553q (the tip bench of s555, 2026-12-25): tools/bench-exec.pl, best of 5, start-up subtracted, exclusive legs; BASE = 51f0cc23 (MAIN-READY-155), TIP = 0862bb6c9 (MAIN-READY-173), each side with its own emission; `control` = the tip with one mechanism switched off and every definition kept.  Logs and trees` recipes: ~/pcl-agent-scratch/s555/s553q/ (logs/table.txt, ctlb.log, merges.log, last.log; docs/speed-low-hanging-review-s540.md, the s553q section).  NOT PROFILED; instruction counts not taken (perf is closed on this box: kernel.perf_event_paranoid = 4), and they are THE CHEAP DISCRIMINATING MEASUREMENT: equal counts = placement, more = work.\n\narrhash, tip against base: +0.8 / +41.1 / +38.6 % in three rounds; tip against poll-off +43.9 %, tip against no-regex-region +38.7 % -- a row with no regex in it, so the second control can only have MOVED code.  localvar: +7.3 / +12.2 / +11.1 %; against the two controls +13.4 and +12.6 %; at -167 (poll already in) only +3.4 %.  endanch: +24.8 / +47.0 / +37.0 %, and dead definitions alone added to the base (s553a`s pad) give +31.1 % (a 3-5 ms signal).  sigarith and subste move by +9.4 and +7.9 % with the same pad.\nThe base-against-base round has a median of 1.2 % because both sides are the SAME layout: it is a floor for scheduler noise, not for placement.\nWANTED: (1) tools/bench-exec.pl measures each side in several layouts (s554f`s bench4.pl did 8, by padding) and reports the spread; (2) a decision whether loop heads can be aligned.  Related: #6725.",
+   "found_by" : "bar",
+   "frequency" : "ordinary",
+   "frequency_reason" : "every tight loop is subject to it",
+   "id" : "7482",
+   "mechanism" : "speed",
+   "mechanism_reason" : "a time cost, no semantic difference",
+   "status" : "pending",
+   "subject" : "MEASUREMENT / SPEED: bench rows move by 10 to 40 % with where the code lands -- arrhash reads +39 % and localvar +13 % on the tip and both go away under two unrelated runtime edits; the bench's noise floor (the same source twice) cannot see it",
+   "triage" : "in",
+   "triage_reason" : "speed of an IN feature; not a wrong result"
+}

@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "LABEL: silent wrong (rare)\n\n    # DIR/litlib.pl:  sub two($$) { join '-', @_ } 1;\n    use lib 'DIR'; BEGIN { require 'litlib.pl' } my @a = (1, 2, 3); print two(@a, 5), \"\\n\";\n    # perl: 3-5    PCL: 1-2-3-5      (all five quote spellings the same)\n\nRIGHT ALREADY: `BEGIN { require '/abs/DIR/litlib.pl' }`.\nWHERE (not verified): Pl/Parser2.pm _premerge_one_include -> Parser::_extract_file_prototypes: which directories it searches for a relative path.\n\n\nFILED s555y (2026-12-25, Opus 5.6 agent) from the 52-program indirect-object table; perl 5.40.3 vs PCL, the same on the base ee02e626f (v2-23000) and on the s555y tree.",
+   "found_by" : "probe, s555y",
+   "frequency" : "rare",
+   "frequency_reason" : "needs a require in BEGIN, a file found only through `use lib`, and a prototype that changes the call; probed only",
+   "id" : 7872,
+   "mechanism" : "static-import-facts",
+   "mechanism_reason" : "the prototype pre-merge does not find the file the run time finds",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `use lib DIR; BEGIN { require \"x.pl\" }` -- the prototypes of a file found through `use lib` are not learned, so `two(@a, 5)` with `sub two($$)` flattens the array; the same file by absolute path is right",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "LABEL: loud (rare)\n\n    package Foo; sub meth { \"m(@_)\" } package main; my $r = meth Foo:: 1; print \"$r\\n\";\n    # perl: m(Foo 1)    PCL: statement dropped ... Missing case: ['Token::Quote::Single<'Foo'>','Token::Number<1>']\n\nWHERE: Pl/PExpr.pm, the METHOD CLASS pre-pass: `Foo::` reaches it as a Quote::Single 'Foo'.\nNOTE, not a task: `meth Foo->name` with a `sub meth` here is Foo->meth->name in perl and the call meth(Foo->name) in PCL; the probe dies in perl and no working program is known that means it (_sub_yields_to_class says so on purpose).\n\n\nFILED s555y (2026-12-25, Opus 5.6 agent) from the 52-program indirect-object table; perl 5.40.3 vs PCL, the same on the base ee02e626f (v2-23000) and on the s555y tree.",
+   "found_by" : "probe, s555y",
+   "frequency" : "rare",
+   "frequency_reason" : "the `Foo::` class spelling in an indirect-object slot; seen in no sample, probed only",
+   "id" : 7871,
+   "mechanism" : "operand-grammar",
+   "mechanism_reason" : "the pre-pass takes a Word as the class, and `Foo::` has become a Quote by then",
+   "status" : "pending",
+   "subject" : "DROP (rare): `meth Foo:: 1` -- the class written with a trailing `::` in the indirect-object slot -- is a dropped statement; perl: Foo->meth(1)",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "MEASURED by s553q (the tip bench of s555, 2026-12-25): tools/bench-exec.pl, best of 5, start-up subtracted, exclusive legs; BASE = 51f0cc23 (MAIN-READY-155), TIP = 0862bb6c9 (MAIN-READY-173), each side with its own emission; `control` = the tip with one mechanism switched off and every definition kept.  Logs and trees` recipes: ~/pcl-agent-scratch/s555/s553q/ (logs/table.txt, ctlb.log, merges.log, last.log; docs/speed-low-hanging-review-s540.md, the s553q section).  NOT PROFILED; instruction counts not taken (perf is closed on this box: kernel.perf_event_paranoid = 4), and they are THE CHEAP DISCRIMINATING MEASUREMENT: equal counts = placement, more = work.\n\nThree rounds: +6.0 / +5.3 / +4.0 %.  BY MERGE: -156 +4.1, -157 +6.1, -166 +4.0, -167 +6.2.  CONTROL (s553b`s own recipe, its five live-reader sites off): the control is as slow against base as the tip is (+3.6 and, in a second leg whose start had a neighbour, +5.7), and tip against control is +0.3 / -1.3 %.  So the live readers are not the cause; another member of s553b (the reads into a buffer, rindex, index on a long string, the str-buffer appends) or placement is.  Poll off: 2.7 %.\nfprint steps up at the same merge (-156 +5.9, -157 +7.1, -166 +7.1, -167 +5.2; three rounds +5.1 / +8.1 / +9.0) with no control of its own.\nNEXT: switch s553b`s members off one at a time.",
+   "found_by" : "bar",
+   "frequency" : "ordinary",
+   "frequency_reason" : "building and scanning strings is ordinary work",
+   "id" : "7481",
+   "mechanism" : "speed",
+   "mechanism_reason" : "a time cost, no semantic difference",
+   "status" : "pending",
+   "subject" : "SPEED: the JSON encode / decode bench (json-rt) is 4 to 6 % slower since MAIN-READY-156, and NOT because of #6789's live readers as the cost-flag line said",
+   "triage" : "in",
+   "triage_reason" : "speed of an IN feature; not a wrong result"
+}

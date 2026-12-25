@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "MEASURED by s553q (the tip bench of s555, 2026-12-25): tools/bench-exec.pl, best of 5, start-up subtracted, exclusive legs; BASE = 51f0cc23 (MAIN-READY-155), TIP = 0862bb6c9 (MAIN-READY-173), each side with its own emission; `control` = the tip with one mechanism switched off and every definition kept.  Logs and trees` recipes: ~/pcl-agent-scratch/s555/s553q/ (logs/table.txt, ctlb.log, merges.log, last.log; docs/speed-low-hanging-review-s540.md, the s553q section).  NOT PROFILED; instruction counts not taken (perf is closed on this box: kernel.perf_event_paranoid = 4), and they are THE CHEAP DISCRIMINATING MEASUREMENT: equal counts = placement, more = work.\n\nThree rounds, tip against base: feread +32.9 / +27.9 / +27.8 %, feread2 +13.3 / +10.4 / +10.0 %; feread3 (the same family) is FASTER: -7.0 / -4.3 / -5.7 %.\nBY MERGE (one clean run, against base): feread -156 -0.1, -157 +0.4, -166 +17.4, -167 +29.3; feread2 -0.7 / +0.9 / +10.9 / +9.2; feread3 +1.6 / -0.2 / -11.8 / -8.9.\nCONTROL, poll off (%p-sig-poll expands to nil): the tip is slower than it by 10.0 % on feread, 0.7 % on feread2, 4.8 % on feread3.  So the -167 step of feread is the poll (#6903, a kept correctness cost), and the step between -157 and -166 (s552i s552h s553e s553f s553c s553g s553i s553h s554v) is not explained.  The emitted text of feread is identical on both trees apart from the version line, so it is in the runtime`s macros or in the placement: two rows up and one down in the same step points at PLACEMENT (the s552e finding, #6725), unproved.\nNEXT: bench the merges between -157 and -166 one by one on these three rows (the recipe is legs/merges.sh).",
+   "found_by" : "bar",
+   "frequency" : "ordinary",
+   "frequency_reason" : "a foreach over an array is in every program; the loss shows only when the body is a few nanoseconds",
+   "id" : "7480",
+   "mechanism" : "speed",
+   "mechanism_reason" : "a time cost, no semantic difference",
+   "status" : "pending",
+   "subject" : "SPEED: a `for my $x (@array)` loop with a tiny body is 10 to 28 % slower than before the s553 train (bench rows feread, feread2) -- the signal poll is about 10 % of feread; the rest arrived between MAIN-READY-157 and -166, cause not separated",
+   "triage" : "in",
+   "triage_reason" : "speed of an IN feature; not a wrong result"
+}

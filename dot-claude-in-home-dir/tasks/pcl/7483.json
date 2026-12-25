@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "MEASURED by s553q (the tip bench of s555, 2026-12-25): tools/bench-exec.pl, best of 5, start-up subtracted, exclusive legs; BASE = 51f0cc23 (MAIN-READY-155), TIP = 0862bb6c9 (MAIN-READY-173), each side with its own emission; `control` = the tip with one mechanism switched off and every definition kept.  Logs and trees` recipes: ~/pcl-agent-scratch/s555/s553q/ (logs/table.txt, ctlb.log, merges.log, last.log; docs/speed-low-hanging-review-s540.md, the s553q section).  NOT PROFILED; instruction counts not taken (perf is closed on this box: kernel.perf_event_paranoid = 4), and they are THE CHEAP DISCRIMINATING MEASUREMENT: equal counts = placement, more = work.\n\nregexg (6 million one-character //g matches): +12.8 / +10.8 / +10.4 %.  BY MERGE: -157 -0.6, -166 +4.0, -167 +8.2.  CONTROL: %pcl-region-scanner returns the scanner itself: the tip is 8.5 % slower than it (0.4964 against 0.4576 s; neighbours 3 %).  Poll off: 1.4 %.  textproc +4.1 % against the same control, subste +1.4, json-rt +0.5.  The region is WANTED (an alarm + die must end a match that runs away); the cost is the extra call.  An idea, not measured: build the wrapper only once a handler has been installed.\nThe cost-flag list has no line for it.",
+   "found_by" : "bar",
+   "frequency" : "ordinary",
+   "frequency_reason" : "every match pays it; it shows where matches are tiny",
+   "id" : "7483",
+   "mechanism" : "speed",
+   "mechanism_reason" : "a time cost, no semantic difference",
+   "status" : "pending",
+   "subject" : "SPEED: each regex scan costs about 6 ns more since MAIN-READY-167 -- s554f's %pcl-region-scanner wraps every scanner in a closure that tests **p-sig-any-handler** and calls on (regexg +10 to +13 %)",
+   "triage" : "in",
+   "triage_reason" : "speed of an IN feature; not a wrong result"
+}

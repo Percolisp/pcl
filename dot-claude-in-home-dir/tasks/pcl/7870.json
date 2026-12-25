@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "LABEL: loud (rare)\n\n    package Foo; sub METH { \"m(@_)\" } package main; my $r = METH Foo 1, 2; print \"$r\\n\";\n    # perl: m(Foo 1 2)    PCL: Undefined subroutine &main::Foo called\n\nRIGHT ALREADY: the same with a `sub METH` declared in the calling package (#7428).\nWHERE: Pl/PExpr.pm, the METHOD CLASS pre-pass: `next if !$callable && all_caps_shape($method_name)` is asked before $class_known is used.\nPROBE BEFORE FIXING: `print STDERR Foo \"x\"`, `open FH Foo`, a constant before a class name.\n\n\nFILED s555y (2026-12-25, Opus 5.6 agent) from the 52-program indirect-object table; perl 5.40.3 vs PCL, the same on the base ee02e626f (v2-23000) and on the s555y tree.",
+   "found_by" : "probe, s555y",
+   "frequency" : "rare",
+   "frequency_reason" : "an undeclared all-caps method in indirect-object spelling; seen in no sample, probed only",
+   "id" : 7870,
+   "mechanism" : "operand-grammar",
+   "mechanism_reason" : "the general METHOD CLASS pre-pass skips all-caps words as handles",
+   "status" : "pending",
+   "subject" : "LOUD (rare): `METH Foo 1, 2` -- an ALL-CAPS method word that is no sub here, before a class perl knows -- calls a sub `Foo` and dies; perl: Foo->METH(1, 2)",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "MEASURED by s553q (the tip bench of s555, 2026-12-25): tools/bench-exec.pl, best of 5, start-up subtracted, exclusive legs; BASE = 51f0cc23 (MAIN-READY-155), TIP = 0862bb6c9 (MAIN-READY-173), each side with its own emission; `control` = the tip with one mechanism switched off and every definition kept.  Logs and trees` recipes: ~/pcl-agent-scratch/s555/s553q/ (logs/table.txt, ctlb.log, merges.log, last.log; docs/speed-low-hanging-review-s540.md, the s553q section).  NOT PROFILED; instruction counts not taken (perf is closed on this box: kernel.perf_event_paranoid = 4), and they are THE CHEAP DISCRIMINATING MEASUREMENT: equal counts = placement, more = work.\n\ns553a`s w3.pl (N different interpolated patterns used in turn, 200,000 matches), min of 5 rounds, CPU s, base / tip: 1,000 patterns 0.047 / 0.048; 4,096 0.063 / 0.064; 4,097 0.047 / 0.060; 8,192 0.096 / 1.02 (10.6x); 8,193 0.053 / 1.03 (19x).  Nothing between 4,097 and 8,192 was measured, so where it falls off is not known, only that 8,192 is already past it.  Reason by reading: when the young table reaches *p-regex-memo-cap* (4,096) it becomes the old one and the old one is dropped, so a rotation as long as both tables always finds its pattern just dropped.\nWHO MEETS IT: nobody seen -- s553a counted at most 84 patterns over 59 CPAN-D files and 472 PWC programs.  The bound itself is wanted (#6791: memory).  Only the line`s number is wrong; a raise of the cap is one constant, if a real program ever needs it.",
+   "found_by" : "bar",
+   "frequency" : "rare",
+   "frequency_reason" : "the largest pattern count seen in the samples is 84",
+   "id" : "7485",
+   "mechanism" : "speed",
+   "mechanism_reason" : "a time cost, no semantic difference",
+   "status" : "pending",
+   "subject" : "SPEED (rare): the bounded regex memo (s553a, #6791) falls off AT 8,192 patterns in rotation, not above 8,192 as its cost-flag line says -- 200,000 matches 0.10 s before, 1.02 s now",
+   "triage" : "in",
+   "triage_reason" : "speed of an IN feature; not a wrong result"
+}
