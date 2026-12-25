@@ -476,3 +476,18 @@ second half: at ROUND-READY.
   loses its raw slot).
 - It reads and designs during the bench's exclusive legs and probes in the gaps.  s555m merges before it.
 - With it, EVERY open ordinary silent wrong is in a batch except #7562 #7563 (the test layer, design #7671).
+
+## 08:29: the companion's NEW rows ATTRIBUTED (the round's leg c1) -- my ruling: splice with cause, no fix
+
+- -171 (s555j, #6979): `op/aassign.t`, `op/dor.t` 25, `op/method.t` 60 (= perl's line 199), `op/tiearray.t` 41 68 69.
+  All are stores THROUGH A CALL of an `:lvalue` sub (tiearray.t line 226).  Lost silently before -171, a tidy die
+  since: rule 12 working, not a regression.  The round splices them keyed on the lvalue-call task and COUNTS the
+  rows each file no longer produces (aassign.t: 2) -- the argument for #930 (the assign-through design; for the owner).
+- -172 (s555f): `io/iofile.t` 3 and `op/filehandle.t` whole FIXED (#1931).  -167 (s554f): `io/errnosig.t` 1 FIXED.
+  `cmd/subval.t` 3: at or before -166, its second attribution leg (-162 .. -165) follows the full companion.
+- THE OWNER ASKED (08:2x) how much quadratic-or-worse is left: 18 open known (7 runtime, 11 compile side; 7 of
+  them ordinary code, 3 parked out), ~23 fixed; and whether larger data could find more.  MY ANSWER / PLAN, not
+  yet approved as an order: (a) a measurement batch that feeds the input-reading samples (PWC-IN, PWC-FED) their
+  input x10 / x100 and flags a growing PCL:perl ratio; (b) the round reads its TIMEOUTs whose perl time is under
+  1 s as scaling suspects; (c) later, a generated builtin-by-size sweep from the closed-set tables.  And ONE
+  runtime batch for #6780 #6591 #6950 (a string modified in place is copied) after the train.
