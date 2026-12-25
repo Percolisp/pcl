@@ -628,3 +628,16 @@ second half: at ROUND-READY.
   live `@_` to the second call); `bars2` (sweep + everyday) running since 10:38.
 - s555w: a class's own method is now answered before any `@ISA` is read; the quiet timing leg `s555w-isa` is
   queued as an ordinary exclusive ticket (with canonpath / catfile / `$fh->fileno`).
+
+## 10:44: s555e LAUNCHED (the closed-set read #5804, table half); the brief of s555y is READY
+
+- **s555e** (`s555/s555e-prompt.md`; IDs 7900-7929; no generation; worktree `agent-acbce0edf3abe02a3`): what
+  each builtin answers on failure / empty input / with an array argument, read from perl's pp_ functions; two new
+  columns of the `builtins` table; a census BY CONVENTION (the fix batches are cut from it); NO CODE.  At its
+  report: read the convention table, count #1050's cells for the owner, cut the first fix batch.
+- **s555y** (`s555/s555y-prompt.md`; v2-23200; IDs 7870-7899): the COMPILER half of one answerer -- "is this
+  occurrence written" with #7303 and #7812, the literal token's value, the indirect-object slot behind a table
+  and a gate (#7527; the sweep rates it L, under the unapproved design #7670: only the one function), #7651.
+  **LAUNCH IT WHEN s555s IS MERGED** (same files).
+- NOT YET BRIEFED: the runtime string-copy batch (#6780 #6591 #6950; after s555w, same file), the
+  input-multiplying scaling measurement (needs a quiet box: after the bench batch).

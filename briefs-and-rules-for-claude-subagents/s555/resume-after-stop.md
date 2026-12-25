@@ -24,6 +24,8 @@ runs, what to do with each piece.  If this file and the notes differ, the newer 
 | s555s | `agent-a22c930c227834cfb` | #7528 #7520 #7620 #7621 (the four unassigned ordinary silent wrongs); v2-23000; IDs 7780-7799; brief `s555s-prompt.md` | launched 08:07; s555m merges before it | as s555r: read the diff, the COST table of members 2 and 3, merge gate, bump, close with rows |
 | s555u | `agent-a0a5493dcc24db5e7` | the ONE measurement of design #7671 (perl`s own Test::More under PCL); no code; IDs 7800-7809; brief `s555u-prompt.md` | launched 08:40 | merge its doc section; bring the verdict (A or B) to the owner |
 | s555w | `agent-ab41c00e09d3bebfc` | ONE ANSWERER IN THE RUNTIME: #7070 (box-set), the number in a string, the writable array index, the ancestors of a class (#7810); v2-23100; IDs 7850-7869; brief `s555w-prompt.md` | launched 09:31; s555s merges before it | read member 0`s COUNT table and member 3`s speed table; merge gate; bump; close with rows |
+| s555e | `agent-acbce0edf3abe02a3` | THE CLOSED-SET READ #5804, table half (what each builtin answers on failure / empty input / an array argument); no code; IDs 7900-7929; brief `s555e-prompt.md` | launched 10:50 | read its convention table; merge the table and the two columns (docs + tools/closed-set); cut the fix batches |
+| s555y | NOT LAUNCHED | ONE ANSWERER IN THE COMPILER (#7303 #7812 #7527 #7651); v2-23200; IDs 7870-7899; brief `s555y-prompt.md` | waits for the merge of s555s | launch it then |
 
 **If the session ended and they stopped:** each is resumed IN PLACE by a NEW Opus agent (`model: "opus"`), launch
 message = the frame of `resume-launches.md` + "your STOP file is `<worktree>/scratch/<label>/STOP.md`, your brief is
