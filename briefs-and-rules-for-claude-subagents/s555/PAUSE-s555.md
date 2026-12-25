@@ -78,7 +78,7 @@ the start: records tip `f922cae28`, code MAIN-READY-166 `91ea2e504`, generation 
 | s555m compiler (#7570 silent; #7425 #7426 #7428 #7431) | `agent-a85f2fff080f15a11` (SECOND launch) | 7650-7669 | the first agent died at 02:09 with nothing on disk, found 06:09, stopped; relaunched 06:10 on -172; v2-22700 |
 | s555p three cluster DESIGN tasks (study) | removed | 7670-7679 | MERGED 03:36 (`b480b467a`) |
 | s555t the task sweep (own reproducers; probes only) | removed (reproducers: `~/pcl-agent-scratch/wt-archive/s555t-agent-ab5aa17e019c69ad5/`) | 7680-7699 (unused) | MERGED 04:46 |
-| s555r compiler, round two (#7641 silent; #7540 #7564) | `agent-ad5a08002f1d038ee` | 7700-7719 | launched 05:31; v2-22800 |
+| s555r compiler, round two (#7641 silent; #7540 #7564) | removed | 7700-7719 | MERGED as MAIN-READY-174 `52011fbab` (v2-22800), pushed 07:30 |
 
 The reviewing session's own IDs: 7460-7479.  NOT LAUNCHED: **s553q** (tip bench + one-hour soak; IDs 7480-7489):
 after the round's samples and, if s554f reaches MERGE-READY in time, on the tip that holds it.  The task sweep's
@@ -441,3 +441,18 @@ second half: at ROUND-READY.
   alike = #495 / #7264 (open, known).
 - OWED from it: bars1 (instruments, keyed files), the sweep, the gate, gate-set scan, drop census, everyday twice,
   `op/lexsub.t`; then its report.
+
+## MAIN-READY-174 = s555r (07:30; `52011fbab`, v2-22800; pushed; CI green through the 06:46 push)
+
+- My merge gate: 384 files / 13,471 rows PASS, Rosetta 627 NEW 0, everyday 116 / 116 twice.  Its own gate and
+  sweep ran on the same code (sweep 18,845 = main's).  Closed #7641 #7540 #7564 (no cause row left on them).
+- CLAUDE.md now says sweep 18,845 and **8 ordinary silent wrongs** (#7520 #7528 #7620 #7621 unassigned; #7570 and
+  the #7640 row = s555m; #7562 #7563 the test layer) + 177 rare.
+- Filed by it: #7700 (`caller` in a phase block sees no frame), #7701 (a `use` after a TAKEN `return` in one BEGIN
+  never runs: loud on the base, SILENT now; rare; accepted as listed -- the common shape works).  Both rare.
+- THE CALENDAR: nine `sample-*` rows got a dated s555 grace naming the running round (they reached twice their
+  threshold at this merge).  With the five older graces: FOURTEEN rows to clear when the round's runs are merged.
+- s555m told: main is at v2-22800, so it takes **v2-22900**; run s555r's #7641 rows beside its own #7570 rows
+  first after the rebase (both changed how a `$x[` in a pattern is read).
+- s553q's bench round 1 of 3 (decides nothing alone): 38 of 79 rows slower than their noise floor, 11 faster;
+  largest `feread` +33 %, `endanch` +25 %, `boolsum` +16 %, `feread2` / `regexg` +13 %.

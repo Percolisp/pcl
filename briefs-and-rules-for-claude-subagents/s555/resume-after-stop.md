@@ -6,7 +6,7 @@ runs, what to do with each piece.  If this file and the notes differ, the newer 
 
 ## Where main is
 
-- **MAIN-READY-173**, code `98c53e8ae` (generation v2-22500), records on top; pushed; CI of -172 green, the CI run of
+- **MAIN-READY-174**, code `52011fbab` (generation v2-22800; s555r merged 07:30), records on top; pushed; CI of -172 green, the CI run of
   the -173 push NOT YET READ (read it before the next merge: `cd /tmp && gh run list -R <the repo> --limit 3`).
 - Gate 384 files / 13,466 rows.  **Sweep of main: 18,845** (the round's step 0, clean; CLAUDE.md and STATUS still say
   18,847 -- the next status bump writes 18,845; the cause is in the notes).  Everyday 116 of 122, Rosetta 627 of 650.
@@ -19,7 +19,6 @@ runs, what to do with each piece.  If this file and the notes differ, the newer 
 
 | batch | worktree under `.claude/worktrees/` | what | state | at its report |
 |---|---|---|---|---|
-| s555r | `agent-ad5a08002f1d038ee` | #7641 (silent), #7540, #7564; v2-22800; IDs 7700-7719 | fixes committed, its final gate + sweep queued | read the diff; rebase (it regenerates artifacts if `Pl/` conflicts); my merge gate; bump as -174 with sweep 18,845; close its tasks with rows; push; read CI; archive |
 | s555m | `agent-a85f2fff080f15a11` | #7570 (silent) FIRST, #7425 #7426 #7428 #7431; one guard row for #7640; v2-22700; IDs 7650-7669 | on member 0; HUNG TWICE on a Bash call that never ran (the notes, 06:36) -- CHECK ITS TRANSCRIPT TIME | as s555r; then close #7640; decide the `ns-triple-deref` text and #5844 = #7570 |
 | s555z | `agent-a47a474b86e8cedde` | THE ROUND on `0862bb6c9` (`s555z-start.md`; IDs 7740-7779; `~/pcl-agent-scratch/s555/round10/`) | sweep done; companion quick queued; then companion full, board, closed sets, ten samples | merge its baselines; numbers to CLAUDE.md / STATUS; its `--done` lines; clear the s555 graces in `baselines/review-calendar.tsv` |
 | s553q | `agent-a99931ed0e3fb3ee6` | the tip bench (BASE `51f0cc23` vs `0862bb6c9`) and the ONE-HOUR soak (`s553/s553q-prompt.md` + its launch message in the notes; IDs 7480-7489; `~/pcl-agent-scratch/s555/s553q/`) | trees built; the noise round runs | paste its measured cost-flag lines into REFERENCE "The cost flags"; `--done soak` with its commit; file what it calls SLOWER in three rounds |
