@@ -1642,7 +1642,6 @@ io/scalar_ungetc.t	18	ok	(missing)	ungetc(74)	#1704
 io/scalar_ungetc.t	19	ok	(missing)	ungetc(75)	#1704
 io/semctl.t	0	ok*	(no TAP)	*summary*	NS:DynaLoader / XS binary extensions -- IPC::SysV is XS
 io/socket.t	27	ok	not ok	buf shouldn't contain anything	#1389 probable (s531a: io/socket.t runs since #1705; send/recv on a :utf8 socket must die on wide data -- no per-scalar UTF-8 flag; rows 27 + 28 follow from 26; not isolated)
-io/socket.t	28	ok	not ok	check we received the data	#1389 probable (s531a: io/socket.t runs since #1705; send/recv on a :utf8 socket must die on wide data -- no per-scalar UTF-8 flag; rows 27 + 28 follow from 26; not isolated)
 io/socket.t	26	ok	not ok	recv on :utf8 should die	#1389 probable (s531a: io/socket.t runs since #1705; send/recv on a :utf8 socket must die on wide data -- no per-scalar UTF-8 flag; rows 27 + 28 follow from 26; not isolated)
 io/socket.t	22	ok	not ok	should die on send to :utf8 socket	#1389 probable (s531a: io/socket.t runs since #1705; send/recv on a :utf8 socket must die on wide data -- no per-scalar UTF-8 flag; rows 27 + 28 follow from 26; not isolated)
 io/utf8.t	54	ok	not ok	<:utf8 rcatline must warn about bad utf8	NS:Warnings-gated diagnostics are absent (use warnings is not modelled) -- owner #221
