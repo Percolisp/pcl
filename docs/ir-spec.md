@@ -3496,6 +3496,21 @@ Three sites read that same rule, and each was a silent wrong before it:
   (p-aref @C 0) (p-list-scalar (p-aslice @v 1)))`, and `$h{k} ||= f()` with
   a context-sensitive `f` to `(p-or-assign (p-gethash %h "k") (p-scalar-ctx
   (pl-f)))`.
+* **THE PLACE OF A LOGICAL OR COMPOUND ASSIGN IS EVALUATED EXACTLY ONCE**
+  (normative, s555ab, tasks #7740 #1351).  In `PLACE OP= VALUE` -- `||=`
+  `&&=` `//=`, the arithmetic, string and bitwise family, `.=` -- and in `++`
+  / `--`, every subexpression of PLACE (the container, the reference, the key,
+  the index) runs ONE time, for the read and the store together; a logical
+  assign that short-cuts stores nothing and does not run VALUE.  This holds
+  for every kind of place: `$h{K}`, `EXPR->{K}`, `EXPR->[I]`, `${ EXPR }`, a
+  slice, an lvalue builtin, a box accessor (`@{ EXPR->{k} ||= [] }`), an
+  assignment (`(my $x = f()) ||= V`) and a ternary, which is the operator on
+  the CHOSEN arm.  The macros take the place from ONE function,
+  `%p-elem-place-form`; none writes a place form twice into its expansion.
+  Example: `sub name { shift->{name} ||= "x" }` is `(p-or-assign
+  (p-gethash-deref (p-shift @_) "name") "x")`, which reads as `(let* ((R
+  (p-shift @_))) (let ((CUR (p-gethash-deref R "name"))) (if (p-true-p CUR)
+  CUR (p-setf (p-gethash-deref R "name") "x"))))`.
 
 ## 5. Calling convention
 
@@ -10068,7 +10083,7 @@ The other eleven:
 | `%p-viv-root` | the place | a variable -> vivify a fresh aggregate INTO it; an expression -> the ensure function.  Only the warm test (a box root) is inline; the raw-slot vivification is the out-of-line `%p-viv-root-slow`, which answers the aggregate and the new box the caller stores (s550c, #6153: inline, 80 stores through one root cost SBCL 620 MB of constraint propagation) |
 | `p-viv-ensure-arrayref` | (via `%p-viv-root`) | as above, with an array |
 | `p-sort-cmp` | the body | leading `declare` forms hoisted above the `return` catch |
-| `%define-compound-pair` / `%store-back-form` | the place | element place -> container and key bound once, container vivified; a slice -> its last element's place (§3.2e3; the short-circuit assigns through `%p-elem-place-form` too); an LVALUE BUILTIN place (`p-pos p-vec p-substr p-substr-bytes p-array-last-index`) -> every argument bound ONCE (`%p-once-args-form`, also asked by `%p-elem-place-form` for `\|\|=` `&&=` `//=`), then read-modify-write through its `defsetf` writer; other accessor place -> read-modify-write; a raw slot (the `-raw` twin) -> plain `setf`; else the generic store.  **The lvalue builtin's TARGET (normative, #971):** when it is an element, the compiler hands the element's BOX -- `substr($a[0],0,2) .= "Q"` is `(p-.= (p-substr (p-aref-box @a 0) 0 2) "Q")` -- for `=` (#960) and for EVERY compound operator alike (`_lvalue_target_form`); the element's VALUE there wrote the result nowhere |
+| `%define-compound-pair` / `%store-back-form` | the place | element place -> container and key bound once, container vivified; a slice -> its last element's place (§3.2e3; the short-circuit assigns through `%p-elem-place-form` too); every other ACCESSOR place -- a deref (`p-gethash-deref p-aref-deref p-$ p-cast-$`) or an LVALUE BUILTIN (`p-pos p-vec p-substr p-substr-bytes p-array-last-index`) -> every argument bound ONCE (`%p-once-args-form`), then read-modify-write through its writer; all of them through `%p-elem-place-form`, as `\|\|=` `&&=` `//=` and `++` / `--` are (section 4, "evaluated exactly once"); a raw slot (the `-raw` twin) -> plain `setf`; else the generic store.  **The lvalue builtin's TARGET (normative, #971):** when it is an element, the compiler hands the element's BOX -- `substr($a[0],0,2) .= "Q"` is `(p-.= (p-substr (p-aref-box @a 0) 0 2) "Q")` -- for `=` (#960) and for EVERY compound operator alike (`_lvalue_target_form`); the element's VALUE there wrote the result nowhere |
 
 A place shape not in these tables is not emitted; the macros that end in a
 fallback arm (`p-setf`'s `box-set`) treat it as a scalar store.

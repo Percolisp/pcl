@@ -44,7 +44,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 18;
+plan tests => 21;
 
 sub run_cl {
     my ($code) = @_;
@@ -547,3 +547,57 @@ PL
 17 n=1
 18 c=3
 OUT
+
+# ── 14. #7740 #1351 (s555ab): a DEREF place is evaluated ONCE by a logical and
+# by a compound assign.  `shift->{k} ||= V`, the lazy accessor, ran `shift` for
+# the read and again for the store, which reached nothing (until s555w the value
+# was silently lost, since then the statement died).  Every operator now takes
+# its place from %p-elem-place-form.  Expectations: live perl 5.40.3.
+is(run_cl(<<'PL'), "lazy lazy lazy\nf f\n1 2 3 3\n4 5 6\n1 u 5\n2\n", '#7740 the lazy accessor stores: `shift->{k} ||= V`, `//=`, `&&=`, `pop`');
+package O; sub new { bless {}, shift }
+sub name { shift->{name} ||= "lazy" }
+sub first { shift->[0] //= "f" }
+sub list { @{ shift->{list} ||= [1, 2, 3] } }
+sub aref { shift->{aref} ||= [] }
+sub twice { return shift->{n} &&= 2 }
+package main;
+my $o = O->new; print $o->name, " ", $o->{name} // "u", " ", $o->name, "\n";
+my $a = bless [], 'O'; print $a->first, " ", $a->[0] // "u", "\n";
+my @l = $o->list; print "@l ", scalar @{ $o->{list} }, "\n";
+push @{ $o->aref }, 4, 5; push @{ $o->aref }, 6; print "@{ $o->{aref} }\n";
+my @s = ({}, {}); my $v = (pop @s)->{d} ||= 5; print scalar(@s), " ", $s[0]{d} // "u", " $v\n";
+$o->{n} = 1; $o->twice; print "$o->{n}\n";
+PL
+
+is(run_cl(<<'PL'), <<'OUT', '#7740 #1351 a deref place: container and key evaluated ONCE, for every operator that reads and writes it');
+our ($n, $k, $i) = (0, 0, 0); my $h = {}; my $s = 0; my $r = [];
+sub f { $n++; $h } sub g { $n++; \$s } sub k { $k++; "K" } sub i { $k++; 1 } sub a { $n++; $r }
+f()->{a} ||= 1; f()->{b} //= 2; f()->{a} &&= 3;            print "1 $n $h->{a} $h->{b}\n"; $n = 0;
+f()->{a} += 1; f()->{a} *= 2; f()->{a} x= 2; f()->{a} |= 1; print "2 $n $h->{a}\n"; $n = 0;
+$h->{k()} ||= 1; $h->{k()} += 4; $$h{k()} .= "z"; $$h{k()} //= 0; print "3 $k $h->{K}\n"; $k = 0;
+$r->[i()] ||= 1; $r->[i()] -= 4; $$r[i()] **= 2; a()->[2] //= 6; print "4 $k $n @$r[1,2]\n"; $k = $n = 0;
+${ g() } ||= 5; ${ g() } += 5; ${ g() }++; --${ g() };     print "5 $n $s\n"; $n = 0;
+push @{ f()->{l} ||= [] }, 1; push @{ f()->{l} //= [] }, 2; print "6 $n @{ $h->{l} }\n"; $n = 0;
+(f()->{o} ||= {})->{x} = 1; (f()->{o} ||= {})->{y} = 2;    print "7 $n ", join(",", sort keys %{ $h->{o} }), "\n"; $n = 0;
+my @q = ({}, {}); $q[$i++]->{v} ||= 1; $q[$i++]{v} //= 2;  print "8 $i $q[0]{v} $q[1]{v}\n"; $i = 0;
+(my $c = f()->{z}) ||= 4; my ($x, $y) = (0, 0); ($i++ ? $x : $y) ||= 9; print "9 $n $c $i $x $y\n";
+PL
+1 3 3 2
+2 4 89
+3 4 5z
+4 3 1 9 6
+5 4 10
+6 2 1 2
+7 2 x,y
+8 2 1 2
+9 1 4 1 0 9
+OUT
+
+# A tied container is stored ONCE, and not at all when the operator short-cuts.
+is(run_cl(<<'PL'), "1 1 1\n1 1 0\n2 1 1\n", '#7740 a tied container behind a call: one STORE, none on the short-cut');
+package T; sub TIEHASH { bless {} } sub FETCH { $_[0]{$_[1]} } sub STORE { $main::S++; $_[0]{$_[1]} = $_[2] }
+package main; our ($S, $n) = (0, 0); tie my %t, 'T'; sub f { $n++; \%t }
+f()->{a} ||= 1; print "$t{a} $n $S\n"; $S = $n = 0;
+f()->{a} ||= 2; print "$t{a} $n $S\n"; $S = $n = 0;
+f()->{a} &&= 2; print "$t{a} $n $S\n";
+PL

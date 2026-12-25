@@ -11,6 +11,11 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s555ab (2026-12-25, Opus agent) -- the place of an assigning operator is evaluated once (#7740 #1351); generation v2-24300
+
+- **The place of `||=` `&&=` `//=`, of every `OP=` and of `++` / `--` is evaluated EXACTLY ONCE, whatever its kind** (deref element, `${ EXPR }`, box accessor, ternary, assignment): one answerer, `%p-elem-place-form` -> ir-spec section 4.
+- **`%p-once-place-form` and `%p-lvalue-builtin-place-p` are GONE**: `%p-elem-place-form` answers for every accessor place (read / sysread / recv included); a new operator that reads and writes a place asks it, never writes the place form twice.
+
 ## s555j (2026-12-25, Opus agent) -- a write into part of a long string (#6780 #6591); generation v2-23400
 
 - **`substr` (4-argument, lvalue), `chop`, `vec =` and `read` at an offset edit a long string's `:strbuf` buffer in place** (#6780 #6591): the buffer is a window over its data, a cut at either end only moves the window.  THE ONE WRITE RULE: characters that another reader keeps (a match record, a lazy copy, an adopted string) are frozen; a write to one moves the text first -> ir-spec "A write into PART of a long string".
@@ -2549,7 +2554,7 @@ not-supported.md → only then probe.*
 
 ## s514b (2026-10-10, Opus) -- the convergent class of the production review: an empty list slice (#2953), a buffer place evaluated twice (#2943), a ref argument bound one level deep in a raw slot (#3081), a qualified global shadowed by a lexical (#3080); fillers #2954 #2951
 - **A list slice of an EMPTY list is an empty list** (#2953): `p-aref-deref`'s slice arm (reached only from a LIST subscript) answers () for an empty vector or a built-in's NIL source; array slices and out-of-range indexes of a non-empty list unchanged; ir-spec §3.2e2.  Residue: one index in list context, #3100.
-- **read / sysread / recv evaluate the buffer place ONCE** (#2943): `%p-once-place-form` (element -> the compound seam `%p-elem-place-form`; deref accessor -> temps for its argument forms); the compound deref spellings (#1351) can adopt it.
+- **read / sysread / recv evaluate the buffer place ONCE** (#2943): `%p-elem-place-form` (element -> its vivified temps; deref accessor -> temps for its argument forms; s555ab folded the former `%p-once-place-form` into it).
 - **A raw parameter slot holds a raw value or a CONTAINER box; a ref value whose referent is a box binds in a fresh container** (#3081): fixed in `%p-param-copy` (runtime-only, no generation -- NOT the brief's emission shape, which missed `t(\\$x)`); cost: one box per call for a direct `\$x` / `\\...` argument (flagged); ir-spec §5.1.
 - **A package-QUALIFIED variable is never a lexical** (#3080): a `my`/`state` of a name the file also spells qualified (`$Foo::x`, `@main::a`, `$#Foo::a`, interpolated) is renamed by the exception-rename pass (`$x__excl__N`, reason `:qualified-global`); the qualified read is NOT re-spelled (every place macro dispatches on a symbol place); name-based, file-wide; ir-spec §2b.3.  The qualified set is read from the SOURCE before the block requalify passes (their own qualified tokens are not spellings), and an `our` of the name in the scope blocks the rename (#470 demotion stands).
 - **The facts-overlay conflict rule fires on the UNIT path too** (#2954): `register_unit_overlay` tags its records, `Environment::add_prototype` asks ONE helper `overlay_conflict_check` (both paths); the overlay walk is keyed `PCL::Facts::<M>` (its oracle dump no longer overwrites the module's).

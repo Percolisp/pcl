@@ -2,6 +2,10 @@
 
 Append new entries at the top. One section per session.
 
+## Session s555ab (Opus 5.6 agent, 2026-12-25) -- the lazy accessor `shift->{k} ||= V` (#7740, a regression that was loud since MAIN-READY-178) and the key run twice (#1351); generation v2-24300
+
+**Member 1.** `p-or-assign` / `p-and-assign` / `p-//=` wrote a deref place (`p-gethash-deref`, `p-aref-deref`, `p-cast-$`) twice into their expansion, so `shift` ran for the read and again for the store.  Until s555w the store reached nothing in silence; #7070 made it die.  The arithmetic compound family evaluated the same places twice too (`shift->{k} += 1` as well as #1351's key), except `.=`, which has its own arm.  A second spelling had the same hole: `@{ f()->{l} ||= [] }` lowers its operand to a BOX accessor, and a ternary or an assignment as the place was evaluated twice as well.  `%p-elem-place-form` now answers for every kind of place and the two helpers beside it are gone.  The table (38 places x 19 operators x 4 initial values = 2,888 lines, value + stored structure + evaluation counts): differing lines on the base 167 of 456 (logical), 330 of 760 (`+= .= x= **= <<=`); on the tree only the known `&&=` on an absent element (#1542), a parse gap (`f()->$* *= V`) and the undef value of `$$r++` / `$$r--`.
+
 ## Session s555j (Opus 5.6 agent, 2026-12-25) -- a write into part of a string copied the whole string (#6780 #6591); generation v2-23400
 
 * **One mechanism for both tasks**: the `:strbuf` buffer that `.=` already used became a window with two marks, how far it is frozen (someone else reads it) and how far it is known to be bytes.  The scaling probe's nine rows go from k about 2 to about 1 (the two read-append rows were already linear).

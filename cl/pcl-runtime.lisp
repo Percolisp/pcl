@@ -14628,16 +14628,6 @@ per element."
     `(progn (p-substr-bytes ,str ,start ,len ,new) ,new))
   (defsetf p-array-last-index (arr) (new) `(p-set-array-length ,arr ,new))
 
-  (defun %p-lvalue-builtin-place-p (place)
-    "True for a place that is one of the LVALUE BUILTINS above -- pos, vec,
-     substr, $#array -- whose arguments are VALUES (each is a function, its
-     target a box, a container or a string), so binding every argument to a
-     temp once is the same call (%p-once-args-form)."
-    (and (consp place)
-         (member (car place)
-                 '(p-pos p-vec p-substr p-substr-bytes p-array-last-index))
-         t))
-
   (defun %p-once-args-form (place fn)
     "Call FN with PLACE rebuilt over temps: each non-constant argument form is
      bound ONCE, so a read and the write-back through the rebound place
@@ -14676,10 +14666,11 @@ per element."
      IDENTITY on a non-chain container, so widening the test costs a flat
      place nothing but the two bindings.
 
-     Still NOT here: the deref spellings (their writers already vivify —
-     `(setf p-gethash-deref)` is `(setf (p-gethash (p-ensure-hashref ref) …))`
-     — and their double evaluation is task #1351), and p-$ / p-cast-$, which
-     are scalars, not containers."
+     NOT here: the deref spellings, whose writers vivify by themselves
+     (`(setf p-gethash-deref)` is `(setf (p-gethash (p-ensure-hashref ref) …))`),
+     and p-$ / p-cast-$, which are scalars, not containers.  Those are
+     ACCESSOR places (%p-accessor-place-p): %p-elem-place-form binds their
+     arguments once as they stand, with no chain walker."
     (and (consp place)
          (member (car place) '(p-gethash p-aref))
          t))
@@ -14757,20 +14748,51 @@ per element."
                                     (if box 'p-aref-box 'p-aref))
                                 c k)))))))
 
+  (defun %p-head-place-p (place)
+    "True for a place p-setf stores into by its own arm although it is neither
+     an element, a slice nor an accessor (%p-accessor-place-p): `$!', a glob,
+     a stash, a whole aggregate, a list, a call target, a reference alias.
+     Such a form names WHERE to store and need not answer a box, so it cannot
+     be evaluated into a temp (%p-elem-place-form)."
+    (or (%p-alias-place-p place)
+        (and (consp place)
+             (member (car place)
+                     '(p-errno-string p-stash p-make-typeglob
+                       p-dynamic-typeglob p-cast-@ p-cast-% vector
+                       p-call-target))
+             t)))
+
   (defun %p-elem-place-form (place fn)
-    "Call FN with a place whose container and key are evaluated ONCE: for an
-     ELEMENT place that is %p-vivified-elem-form's rebound place, for a SLICE
-     operand its last element's (%p-slice-operand-form), and for anything
-     else PLACE itself.  The seam the short-circuit assigns share with
-     %store-back-form (task #1152), so `$h{k()} ||= 1` and `$h{k()} .= \"q\"`
-     cannot disagree about how often k() runs."
+    "Call FN with a place equivalent to PLACE whose SUBFORMS are evaluated
+     ONCE -- THE place form of every operator that reads a place and writes it
+     back: the short-circuit assigns, the arithmetic compound family
+     (%store-back-form), ++ / -- (%p-incdec-once-form) and the buffer of read /
+     sysread / recv.  An ELEMENT place is %p-vivified-elem-form's rebound
+     place, a SLICE operand its last element's (%p-slice-operand-form).  Every
+     other ACCESSOR place -- `$r->{k}', `$r->[i]', `$$r', substr / vec / pos /
+     `$#a' -- has a writer that receives its arguments as VALUES, so each
+     argument form is bound to a temp (%p-once-args-form): the lazy accessor
+     `shift->{k} ||= V' ran `shift' twice, for the read and again for the
+     store, which then reached nothing (#7740), and `$r->{k()} .= V' k()
+     (#1351).  A TERNARY is the operator on the chosen arm.  Any other FORM
+     that answers a BOX -- a box accessor (`@{ f()->{l} ||= [] }' lowers its
+     operand to one), an assignment (`($x -= 3) ||= 4') -- is evaluated once
+     into a temp, and the place is that box; `(progn TEMP)' keeps p-setf on
+     its box arm.  A place p-setf writes by its HEAD (%p-head-place-p) is
+     PLACE itself, and so is a symbol."
     (cond
       ((%p-elem-place-p place) (%p-vivified-elem-form place fn))
       ((%p-slice-operand place)
        (%p-slice-operand-form place (lambda (p) (%p-elem-place-form p fn))))
-      ;; `substr($a[i()],0,2) ||= "Q"' (#971): the target and offsets once
-      ((%p-lvalue-builtin-place-p place) (%p-once-args-form place fn))
-      (t (funcall fn place)))))
+      ((%p-accessor-place-p place) (%p-once-args-form place fn))
+      ((or (atom place) (%p-head-place-p place)) (funcall fn place))
+      ((and (eq (car place) 'p-if) (= (length place) 4))
+       (destructuring-bind (test then else) (cdr place)
+         `(p-if ,test
+                ,(%p-elem-place-form then fn)
+                ,(%p-elem-place-form else fn))))
+      (t (let ((b (gensym "PLACE")))
+           `(let ((,b ,place)) ,(funcall fn `(progn ,b))))))))
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (defun %store-back-form (place build)
@@ -14780,30 +14802,24 @@ per element."
      temp box once and BUILD reads through that temp, so a nested compound-assign
      lvalue chain like (($a .= $a) .= $a) runs PLACE's side effects only once
      (otherwise each textual reference to PLACE re-ran the inner assignment,
-     growing the result exponentially).  For accessor places ($h{k}/$a[i]/derefs)
-     SETF is used on the syntactic place form.
+     growing the result exponentially).
 
-     An ELEMENT place is the third case: its container and its KEY are bound
-     to temps once, so they are evaluated ONCE for the read and the write
-     together, and the container goes through the chain walker so a nested one
-     VIVIFIES.  This is the ONE place the whole compound family reaches, so
+     Every place with a WRITER (an element, a deref, a slice's last element,
+     an lvalue builtin) is stored with SETF through %p-elem-place-form, whose
+     rebound place evaluates its subforms ONCE for the read and the write
+     together, and sends an element's container through the chain walker so a
+     nested one VIVIFIES.  This is the ONE place the compound family reaches, so
      `.=` `+=` `*=` `%=` `**=` `x=` `/=` `&=` `|=` `^=` `<<=` `>>=` and `-=`
      are all fixed by it — the NESTED spelling used to hand :UNDEF to SBCL's
      GETHASH and die (task #1057), and the FLAT one used to evaluate its key
      twice (`$h{k()} .= \"q\"` called k() twice where perl calls it once, task
-     #1152).  A SLICE operand is its last element's place (#5466,
-     %p-slice-operand-form)."
+     #1152; `$r->{k()} += 1` likewise, #1351)."
     (cond
-      ((%p-elem-place-p place)
-       (%p-vivified-elem-form place (lambda (p) `(setf ,p ,(funcall build p)))))
-      ((%p-slice-operand place)
-       (%p-slice-operand-form place (lambda (p) (%store-back-form p build))))
-      ;; An LVALUE BUILTIN's target and offsets are evaluated ONCE for the read
-      ;; and the write (#971: `substr($a[i()],0,2) .= "Q"' called i() twice).
-      ((%p-lvalue-builtin-place-p place)
-       (%p-once-args-form place (lambda (p) `(setf ,p ,(funcall build p)))))
-      ((%p-accessor-place-p place)
-       `(setf ,place ,(funcall build place)))
+      ;; Every place with a writer goes through the ONE place form, which
+      ;; evaluates its subforms once for the read and the write.
+      ((or (%p-elem-place-p place) (%p-slice-operand place)
+           (%p-accessor-place-p place))
+       (%p-elem-place-form place (lambda (p) `(setf ,p ,(funcall build p)))))
       ;; A BOX place answers the box, the lvalue (p-setf's fallback says why:
       ;; a tied element's cell would answer the stored copy, #4644).
       (t (let ((b (gensym "PLACE")) (r (gensym "R")))
@@ -15246,10 +15262,17 @@ per element."
      ++/-- macros read and write by name -- an assignment, a compound
      assignment (`($x += f())++'): its value is the assigned BOX (#4644), so
      MACRO runs on that box held in a temporary, and f() runs once as in perl
-     (#4681).  NIL for a symbol, a box accessor, a p-cast-$ or an accessor
-     place (%p-accessor-place-p), which the macros' own arms take.  A SLICE
-     is MACRO on its last element's box place (#5466, %p-slice-operand-form)."
+     (#4681).  An accessor place (%p-accessor-place-p: `$$r', substr, vec, ...)
+     with an argument that is a FORM is MACRO on the place rebound over temps
+     (%p-elem-place-form: `${ f() }++' ran f() once for the read and again for
+     the store).  NIL for a symbol, a box accessor, or an accessor place over
+     symbols and constants, which the macros' own arms take.  A SLICE is
+     MACRO on its last element's box place (#5466, %p-slice-operand-form)."
     (or (%p-slice-operand-form place (lambda (p) `(,macro ,p)) t)
+        (when (and (%p-accessor-place-p place)
+                   (some (lambda (a) (not (or (symbolp a) (constantp a))))
+                         (cdr place)))
+          (%p-elem-place-form place (lambda (p) `(,macro ,p))))
         (when (and (consp place)
                    (not (member (car place) '(p-aref-box p-gethash-box p-cast-$)))
                    (not (%p-accessor-place-p place)))
@@ -16035,7 +16058,8 @@ per element."
 ;;; runs.  The comment that used to stand here said the double evaluation was
 ;;; "harmless for the variable/constant subscripts that occur in practice";
 ;;; it was not — `$h{k()} ||= 7` called k() twice where perl calls it once,
-;;; probed.  A non-element place still expands as before.
+;;; probed.  A DEREF element or `$$r' place binds its argument forms the same
+;;; way (#7740: `shift->{k} ||= V' ran `shift' twice and stored into nothing).
 (defmacro p-and-assign (place value)
   "Perl &&= (and-assign) - assigns value only if place is true."
   (%p-elem-place-form place
@@ -28155,23 +28179,6 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
       ((or p-exception p-die-error) (e) (error e))  ; a perl die (#2062 #5380)
       (error (c) (%p-read-fail (p-get-stream fh) c) *p-undef*))))
 
-(eval-when (:compile-toplevel :load-toplevel :execute)
-  (defun %p-once-place-form (place fn)
-    "Call FN with a place equivalent to PLACE whose SUBFORMS are evaluated ONCE,
-     so a read and a write-back through the rebound place run a side-effecting
-     subscript a single time (task #2943: `read($fh, $b[$i++], 1)` left i=2 and
-     wrote element 1).  An ELEMENT place goes through %p-elem-place-form -- the
-     compound-assignment seam, which also vivifies a nested container.  A DEREF
-     accessor (p-aref-deref / p-gethash-deref / p-$ / p-cast-$) has a setf
-     FUNCTION, which receives its arguments as values anyway, so binding each
-     non-constant argument form to a temp is the same answer evaluated once.
-     Anything else is PLACE itself.  The compound family's own deref spellings
-     still evaluate twice (task #1351) and can adopt this helper."
-    (cond
-      ((%p-elem-place-p place) (%p-elem-place-form place fn))
-      ((%p-accessor-place-p place) (%p-once-args-form place fn))
-      (t (funcall fn place)))))
-
 (defun %p-text-slot-cell (slot promote)
   "The live box of an element SLOT that holds a LONG text -- a :strbuf cell,
    or a plain string past +p-strbuf-min+, whose raw spelling PROMOTE turns
@@ -28241,7 +28248,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    copying the text out and back (%p-text-cell-form, #6780 (c))."
   (if (%p-accessor-place-p place)
       (let ((cur (gensym "CUR")) (n (gensym "N")))
-        (%p-once-place-form
+        (%p-elem-place-form
          place
          (lambda (p)
            `(let ((,cur ,(let ((cell (and append (%p-text-cell-form p))))
@@ -33653,7 +33660,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
    derived from it AT CALL TIME, never resolved at load time.")
 (push (lambda () (setf *pcl-cache-dir* (%p-default-cache-dir)))
       sb-ext:*init-hooks*)
-(defparameter *pcl-cache-generation* "v2-23400"
+(defparameter *pcl-cache-generation* "v2-24300"
   "Mixed into cache paths together with the effective pipeline; bump on any
    codegen change that invalidates cached module transpiles (pipeline flips,
    major emission changes).")
