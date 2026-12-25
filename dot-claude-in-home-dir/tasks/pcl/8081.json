@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FOUND s555p (2026-12-25), member 3: perlre's own examples `/(?=x)(?<=(a|aa))/`, `(aa|a)`, `(a{1,2}?)`, `(a{1,2})` and `/(?=foo)(?<!(a|aa)(a|aa)x)/`. PRE-EXISTING. cl-ppcre takes only a constant-length lookbehind.\n\nPROBE (perl 5.40.3 vs PCL): \"bcx\" =~ /(?<=foo|bc)x/ -- perl matches, PCL dies.\n\nWHERE A FIX GOES: %pcl-scanner-tree (cl/pcl-runtime.lisp), which holds the parse tree. Two stages:\n (a) a TOP-LEVEL alternation of constant-length arms: (?<=A|B) = an alternation of two lookbehinds, (?<!A|B) = a sequence of two negative ones. Register numbers keep their order.\n (b) an arm whose own length varies ({1,2}, ?, a nested alternation of unequal arms): one lookbehind per length has to be generated, and perlre says the capture chosen among them is not defined. This needs a design (a bound, and which length is tried first), so it was not done in s555p.\nCaution for (a): perl tries the arms in order, the zero-width result is the same, only a capture inside can differ.\n",
+   "found_by" : "s555p",
+   "frequency" : "rare",
+   "frequency_reason" : "scan of 58,438 sample / board files: only Prima-1.78 Prima/Edit.pm (a pod example) and the PPIx-Regexp test strings hold one (0 sample rows)",
+   "id" : 8081,
+   "mechanism" : "regex-translation",
+   "mechanism_reason" : "the parse tree pass; cl-ppcre has only constant-length lookbehind",
+   "status" : "pending",
+   "subject" : "LOUD: a VARIABLE-LENGTH lookbehind `(?<=a|bc)` `(?<!ab?)` `(?<=a{1,2})` dies at the compile; perl (5.30+, experimental) matches up to 255 characters",
+   "triage" : "in",
+   "triage_reason" : "perlre documents it; experimental in perl"
+}

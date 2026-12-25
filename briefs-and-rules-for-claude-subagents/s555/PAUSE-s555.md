@@ -1120,3 +1120,22 @@ second half: at ROUND-READY.
   = 12 h of one slot -> TOLD: the remaining samples run on MAIN'S TIP (-179), in TWO lanes with their own
   confined dirs; board / companion / CPAN-D stay as measured on -173.
 - s555a: the measurement runs (warm start-up 0.07 s a program; output identical so far).
+
+## 17:25: the five batches, second notes
+
+- **s555k** (on main `95230470d`; #6883 ONE commit at the bottom of its stack): N = 45 in 8.1 s / 207 MB, N = 100
+  in 14.4 s, equal to perl; real Moo classes of 20 and 40 attributes = perl.  `eval {}` grows fastest, then
+  `local`; `local @_` linear.  The lift applies past 16 eval / local scopes (fact `:outline-exits`; a RUN form
+  past 16 is wrapped in `(p-outline-exits FORM)`: anonymous subs and a file's top level too): the anonymous
+  twin N = 30 / 45 was REFUSED on the base, runs on the tree (the 64k cap is reached at N = 60); a file of 50
+  `eval {}` blocks 1.9 s / 230 MB -> 1.1 / 35.  Cost with EVERY body lifted: eval 0.94-1.00 of base, a bare
+  `local` 1.13 (why the threshold).  Comma tails 0.96-1.00 (noise 1.00-1.06).  Hazards: the study's 27 programs
+  + mine, every body lifted = the base line for line; base differences not the lift's: #5798, ns-caller-fidelity,
+  #7990 (`goto &sub` out of a `local` scope, new, rare).  NOT RUN YET: guard rows, bars, sweep, dist rows.
+- **s555m** `c3cd26c60`: the pass left in real files = `_rename_captured_file_lexicals` (85 % of Formatter's
+  590 CPU s: every promoted lexical re-walks the tokens after its declaration); one token index per segment +
+  refs grouped by name; two guard rows in parser2-02.t.  HtmlWriter byte-identical; Tidy re-run queued.
+- **s555o**: 13 of the 22 keyed sample files equal perl; four get a warm re-run.
+- **s555p** `eaa68f28e` (v2-23800): members 1-3 + records; #8080 (`\NNN` in an s/// replacement read as group
+  N; emission) fixed, #8081 filed; 265 perlre lines, 11 differ (recorded or blessed).  Its first sample leg ran
+  nothing (`--jobs 2` on a confined run); bars queued.
