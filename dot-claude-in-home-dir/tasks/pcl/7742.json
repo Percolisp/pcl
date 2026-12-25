@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FOUND s555z (THE ROUND, 2026-12-25) from CPAN-X IIIF t/magick.t (line 21: `local $^O = 'MSWin32'` + IPC::Cmd -> ExtUtils::MakeMaker -> MM.pm line 59 `_is_win95() ? $Is{Win95} = 1 : $Is{Win32} = 1;`), NEW on MAIN-READY-179, identical in the run and in one-file probes.  LABEL: loud.\n\nperl parses the statement as `(COND ? ($h{a} = 1) : $h{b}) = V`, so with COND true the element a receives 1 and THEN V.\n\n    my %h; my $k = 1;  $k ? $h{a} = 1 : $h{b} = 2;  print \"$h{a}\\\n\";     # perl 2\n\nTREES (round10/probes/tern2.pl, ternasgn.pl): MR-164 .. MR-176 print 1 (a SILENT WRONG, seen only when the two values differ: MM.pm assigns 1 and 1, so it ran); MR-178 .. MR-185 die.  The change is s555w member 0 (#7070: a store into what is not a box dies), which does what it was written for: it made an old lost store loud.  Right on every tree: a SCALAR in the branch (`$k ? $x = 5 : $y = 7`), COND false, `($k ? $x : $y) = 3`.\n\nEMISSION: `(p-setf (p-if $k (setf (p-gethash %h \"a\") 1) (p-gethash %h \"b\")) 2)`; the scalar twin has `(p-my-= $x 5)`, which answers the box.  NOT TRIED: a fix.  Direction: the branch of a `p-if` that is a place asks for the element's box when the branch is itself an assignment (the mechanism `($h{a} = 1) =~ s///` or `($h{a} = 1) += 2` already uses, if those are right: probe them, and the array element, first).\n\n=== s555z (THE ROUND on MAIN-READY-173, 2026-12-25) ===\nPROBED on MR-185 (s555z): the siblings `($h{a} = \"xy\") =~ s///`, `($h{b} = 1) += 2`, `($a[0] = 4) *= 2` are RIGHT, so the mechanism that hands out the element exists; an ARRAY element in the branch dies the same way (`$k ? $a[0] = 1 : $a[1] = 2`).\n",
+   "found_by" : "bar",
+   "frequency" : "rare",
+   "frequency_reason" : "the spelling needs an element (not a scalar) in the assigned branch; core ExtUtils/MM.pm line 59 has it, but reaches it only under MSWin32; one file of the ten samples",
+   "id" : "7742",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "an assignment used as a place is lowered to `(setf (p-gethash ...))`, whose answer is no box",
+   "status" : "pending",
+   "subject" : "REGRESSION since MAIN-READY-178 (LOUD): `COND ? $h{a} = 1 : $h{b} = 1` dies \"Modification of a read-only value attempted\" when COND is true -- the ELEMENT assignment in the branch hands out its value, not the element; `require ExtUtils::MM` under $^O eq \"MSWin32\" ends so",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

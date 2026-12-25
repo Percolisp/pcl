@@ -3,7 +3,7 @@
    "blocks" : [],
    "created" : "2026-12-22",
    "description" : "FILED s553d (the CPAN-R2 census, s553, 2026-12-22; Opus 5.6 agent, worktree agent-aec3e2c4bbb381f33) from THE ONE RUN of kind 3's fresh draw (6fd36bf6 = the code of MAIN-READY-155, generation v2-20900; baselines/cpanrb-causes.tsv names the rows).  Reproducer of OUR OWN, probed perl 5.40.3 vs PCL through ~/pcl-agent-scratch/s513/probe.sh.\n\nLABEL: silent wrong (rare)\n\n    my $q = qr/abc/;\n    print \"x-b\"  =~ /[$q]/ ? \"$&\\n\" : \"n\\n\";           # perl: b     PCL: x\n    my $c = '(?^:abc)'; print \"xx-b\" =~ /[$c]/ ? \"$&\\n\" : \"n\\n\";   # perl: b     PCL: x\n\nA class written literally as `[(?^:abc)]` is right.  Likely the `(?^` flag rewrite applied to the interpolated text without knowing it stands in a class (not read).  FOUND IN: Lingua-Stem-Ru.\n\nVERIFIED s555t (2026-12-25, code aa698badb): LIVE as filed\nThe class written literally, `/[(?^:abc)]/`, is wrong too, although filed as right: the class parser is the cause, not the interpolation alone.\nREPRODUCER: scratch/s555t/t6978/ (perl 5.40.3 vs PCL). FIRST DIFFERENCE: t6978/a.pl line 1: perl `b`, PCL `x`\n\n\nDONE s555p (2026-12-25, branch worktree-agent-a20d1b7dbc52e7669, 6a8f1a7d7; the sha moves at the rebase): a group opener inside a bracket class is text (Pl/t/regexp-subst-01.t). Status left for the reviewing session.\n",
-   "fixed_by" : "s555p 6a8f1a7d7",
+   "fixed_by" : "s555p 04254f2ac",
    "found_by" : "census",
    "frequency" : "rare",
    "frequency_reason" : "a mistake that works in perl by accident (a stemmer writes its vowel set that way)",
