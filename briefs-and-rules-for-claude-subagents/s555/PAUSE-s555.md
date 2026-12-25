@@ -712,3 +712,16 @@ second half: at ROUND-READY.
 - Cost flag added in REFERENCE (#7620 #7621; the exact rows owed by s553q).
 - LESSON: "skip your full gate, mine runs it" is fine ONLY when I then read my gate before anything is built on
   the merge; s555y was launched on `ee02e626f` -- no harm (a test-only fix), but the order was luck.
+
+## 11:45: s555b LAUNCHED -- the first fix batch cut from the read s555e
+
+- **s555b** (`s555/s555b-prompt.md`; v2-23300 only if an expansion changes; IDs 7930-7959; worktree
+  `agent-a2b9e378680f1d944`; base MAIN-READY-176): #7900 (`mkdir` and the umask, ORDINARY), #7901 (an unknown
+  signal name sends SIGTERM), #7902 (a failing file builtin = the empty list in a list; with #5810's group), then
+  #7903 #7905 #7907 #7908 #7910 #7906 #7904 #7911 by cells per fix.  Each at its ONE return site; NOT the
+  table-driven wrapper of the unapproved design #7672.  The 20 cells that are only #1050 stay the owner's.
+  It reads s555e's table in that batch's worktree (not merged yet); after s555w in the train.
+- s555e: 301 differing cells keyed, tasks #7900-#7911 filed; its confirming run (expects 3,595 of 4,058,
+  NEW 0) is queued; then READ-DONE.
+- RUNNING NOW (six): s555w (runtime, v2-23100), s555y (compiler, v2-23200), s555b (builtins, v2-23300), s555e
+  (the read), s555z (the round: the board in chunks), s553q (bench: one combined leg, then the soak).
