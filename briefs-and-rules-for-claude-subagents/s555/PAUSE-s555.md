@@ -1171,3 +1171,12 @@ second half: at ROUND-READY.
   `_strbuf_wants_box`); 184 lines = perl; 160k appends 0.007-0.021 s.  NOT ACCEPTED YET: a builder of 3-40 short
   pieces is 1.26-1.38x slower -> asked: the split box / buffer, then a buffer installed LAZILY past a size T.
 - #8110's task file exists now (s555a wrote it at my word).
+
+## 18:00: pushed MAIN-READY-180 (`41d203ec7`); CI green through the -179 push; a label used twice
+
+- **THE LABEL s555k WAS USED TWICE** this session: the morning batch (MAIN-READY-173, v2-22500: #7421 #7422 #7423)
+  and the afternoon batch (#6642, the large generated sub; v2-23500, IDs 7990-8019).  Records name the second one
+  "s555k (the afternoon batch)" at its merge; the round's "fixed by s555k (-173)" for #7267 means the MORNING one
+  and is RIGHT (my probe `scratchpad/p180/t.pl`: #7267's and #7268's shapes equal perl on main).  Both tasks close
+  at ROUND-READY, when the round's baseline edits bring their rows off main (CLOSE-WITH-ROWS).
+- Box at 18:00: six slots held, 2 tickets waiting, load 11-13, 10.5 GB available: full by the queue, not by memory.
