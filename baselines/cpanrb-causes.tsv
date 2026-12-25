@@ -42,6 +42,8 @@
 # s553r (2026-12-25, the round on MAIN-READY-166 747c1a652, by edit): 1 LEFT -- Doit t/exception_doit.t (ns-caller-fidelity) = s552h, MAIN-READY-159 (#6709: an anonymous sub that calls through a code reference is a frame; one-file confined -158 3 ok / 9 not ok, -159 and -166 12 / 0).
 #   KEPT though the run read it identical: Dir-Flock t/82-multi.t (a race at one second, HARNESS #5440).  AI-Anthropic t/01-basic.t TIMEOUT under load 14, identical alone: no row.
 # s555j (2026-12-25, v2-22400): Math-EMA re-keyed #6979 -> NS:ns-lvalue-subs: the store through an :lvalue method dies now, as listed.
+# s555z (2026-12-25; THE WHOLE CPAN-R2 RUN of the round, bounded, confined, warmed, on 95230470d = MAIN-READY-179, v2-23200: 95 of 127, files 306 of 363):
+# 1 row LEFT by edit -- only 00config.t = s555k (-173, #6983 by #7422).
 cpanrb/Acme-Boom/t/01.boom.t	DIFF	1	LOUD	NS:ns-sig -- [listed; loud] the program installs a SEGV handler; the signal is the Lisp runtime's own
 
 cpanrb/Attribute-Cached/t/01_cacheset.t	DIFF	3	SILENT	#7266 -- [new; silent] `local *__ANON__ = "Cached(name)"` does not name the closure for caller, so the test`s getCache finds no name (s553h: #7243 fixed)
@@ -172,7 +174,6 @@ cpanrb/fewer/t/fewer.t	DIFF	1	LOUD	NS:ns-compile-hints -- [listed; silent] `less
 
 cpanrb/lib-relative/t/lib_relative.t	DIFF	7	MODULE-MISSING	#5101 -- [open-key; silent] an import reached by `use` sees no file name in `caller`
 
-cpanrb/only/t/00config.t	RC	-	LOUD	#6983 -- [new; loud] a module's @EXPORT without `our` is not seen by the parse: a paren-less call flattens its anonymous hash
 
 cpanrb/perltugues/t/00-load.t	DIFF	2	LOUD	NS:ns-source-filters -- [listed; loud] a source filter
 
