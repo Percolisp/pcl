@@ -2,7 +2,7 @@
    "blockedBy" : [],
    "blocks" : [],
    "created" : "2026-12-23",
-   "description" : "FILED s553i (2026-12-23, claude-opus-5-6), found by the one-file acceptance runs of the sample rows; probed perl 5.40.3 vs a73a4de95 and vs s553i: the same on both unless said.\n\n    my $k = \"a\\\\\"; my $re = eval { qr/$k/ }; print defined $re ? \"ok\" : \"undef\", \"\\n\";   # perl undef, PCL ok\n\nBlocks: CPAN-R2 Tie-Hash-Regex/t/cvs-2026-77781.t, the payload that is one backslash (its DELETE must answer undef).\n\nDONE s555p (2026-12-25, branch worktree-agent-a20d1b7dbc52e7669, 6a8f1a7d7; the sha moves at the rebase): a pattern ending in a lone backslash dies \"Trailing \\ in regex\" (Pl/t/regexp-subst-01.t). Status left for the reviewing session.\n",
+   "description" : "FILED s553i (2026-12-23, claude-opus-5-6), found by the one-file acceptance runs of the sample rows; probed perl 5.40.3 vs a73a4de95 and vs s553i: the same on both unless said.\n\n    my $k = \"a\\\\\"; my $re = eval { qr/$k/ }; print defined $re ? \"ok\" : \"undef\", \"\\n\";   # perl undef, PCL ok\n\nBlocks: CPAN-R2 Tie-Hash-Regex/t/cvs-2026-77781.t, the payload that is one backslash (its DELETE must answer undef).\n\nDONE s555p (2026-12-25, branch worktree-agent-a20d1b7dbc52e7669, 6a8f1a7d7; the sha moves at the rebase): a pattern ending in a lone backslash dies \"Trailing \\ in regex\" (Pl/t/regexp-subst-01.t). Status left for the reviewing session.\n\n\n=== CLOSED at MAIN-READY-188 (s555p, the regex batch; rebased by the reviewing session to `14addbbf4`, generation v2-24500; 2026-12-26): merge gate 384 files / 13,617 rows Result: PASS, Rosetta 627 of 650 NEW 0, everyday 116 of 122 twice.  The reviewing session's probes (branch reset: numbering, `%+`, `split`, `(?(1)..)`, /g; `\\1` / `\\101` / `\\012` / `\\10` in a replacement; group openers inside a bracket class) equal perl on the merged tree; the tree before dies on the first branch-reset pattern.  Left behind and filed: #8081 (s555p), #8331 (a digit-yielding escape after a numbered variable in a replacement; older than the batch).",
    "fixed_by" : "s555p 06a376dee",
    "found_by" : "s553i (bar: the sample rows of #6974 / #6996)",
    "frequency" : "rare",
@@ -10,7 +10,7 @@
    "id" : "7241",
    "mechanism" : "regex-translation",
    "mechanism_reason" : "a pattern perl refuses at the compile is accepted",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "LOUD MISSED: `eval { qr/$k/ }` with $k ending in a lone backslash compiles; perl dies \"Trailing \\ in regex m/%s/\"",
    "triage" : "in",
    "triage_reason" : "core language: a die perl makes is not made"

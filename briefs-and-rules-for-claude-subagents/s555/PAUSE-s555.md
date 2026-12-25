@@ -1573,3 +1573,35 @@ second half: at ROUND-READY.
 - **NO NEW BATCHES (the owner).**  IN FLIGHT: s555ac (A 24450, B), s555p (TRAIN-READY `e652fc7ed`, 24500: NEXT),
   s555v (24600, waits for s555ac A), s555aa (24800), s555ae (24700), s555ad member 3, the round, s553q.
 - s555v: (d) needs no edit over s555k (scratch rebase onto `c670272cf`, 285 table rows: 2 differ, both on main).
+
+## 00:17: MAIN-READY-187 pushed; gate 188 RUNNING = s555p, rebased by ME (`14addbbf4`, v2-24500)
+
+- The rebase conflicted only in the generation commit: I took the batch's line (24500), main's artifacts, and
+  REGENERATED the three artifacts in its worktree (they differ from main's in the stamp lines only = identical
+  emission, confirmed a second way); the code differs from the reported `e652fc7ed` by s555k's change exactly.
+- MY PROBES `scratchpad/p188/r.pl` r2.pl r3.pl r4.pl: branch reset (numbering, `%+`, `split`, `(?(1)..)`, /g), `\1`
+  / `\101` / `\012` / `\10` in a replacement, group openers inside a bracket class: equal perl on the merged
+  tree; the tree before dies on the first branch reset.  TWO differences that are NOT the batch's (same before):
+  `$1` in a list is an alias (#5641, known), and **#8331 FILED (silent, rare): `s/(a)(b)/$2\x{31}/` gives ""
+  (read as `$21`); a string and a pattern are right.**  NEXT FREE task ID 8332.
+- AT THE BUMP: close #5564 #2385 #1848 #6978 #7241 #8080; TELL s555p NOT to start #5063 (no new work: the owner);
+  note its one unexplained ir-conform 336 / 1; the 14 UTF2 rows it re-keyed to #5101 leave with s555aa.
+- s555aa: its cost leg was VOID (runpcl is `--no-cache`, a broken sort): re-run as two legs through `./pcl`;
+  7 sample rows settled (6 left, 1 re-keyed #6502), the 8th is a board row (Moo isa-interfere.t), leg queued.
+- The round: CPAN-X2's eleven timed-out files re-run alone.
+
+## 00:53 (12-26): MAIN-READY-188 = s555p (the regex batch), `14addbbf4` (v2-24500): gate 384 / 13,617 PASS, Rosetta 627 NEW 0, everyday 116 twice
+
+- Closed #5564 #2385 #1848 #6978 #7241 #8080.  Triage 7 ordinary + 210 rare.  CI of the -187 push: green.
+- **THE OWNER (00:3x): GO AHEAD with sizing the heap from the machine (#5518).**  I read it as covering ONE batch,
+  s555af (`s555/s555af-prompt.md`; task IDs 8340-8359; no generation expected, v2-24900 reserved); the hold on
+  every other new batch STAYS.  The design and my start-cost table are in #5518's APPROVED block: only the driver
+  `pcl` gets the machine's size, capped by a written start-cost bound; its core is built at that size.
+- **THE QUEUE JAMMED AGAIN 00:05-00:31** (five slots empty): s555ac queued its sweep with the sweep script as the
+  command; heavy.sh greps argument FILES for `run-perl-suite.pl`, the sweep script names it once -> EXCLUSIVE.
+  Fixed by the agent (`HEAVY_BOUNDED=1`).  BRIEF FRAME from now on: a sweep leg carries `HEAVY_BOUNDED=1`.
+- s555ac: A = `6f031afda` (v2-24550, on `14addbbf4`), its final sweep running; B = `5e47e6a5a` (v2-24560).
+- s555aa: the 12 Moo board rows are NOT #1360 / #5101: an anonymous sub gets a frame only when its body needs
+  one (re-keyed #233 with the measurement).  **QUESTION FOR THE OWNER, told at 00:47, nothing done: a frame for
+  every anonymous sub (+3.5 ns on a 28 ns call, s539d) -- both Moo files pass whole with it.**
+- The round: samples and records done, its full gate running.

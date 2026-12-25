@@ -2,7 +2,7 @@
    "blockedBy" : [],
    "blocks" : [],
    "created" : "2026-12-25",
-   "description" : "FOUND s555p (2026-12-25), member 3, perlre's own `s/(\\d+)/\\1000/` example. PRE-EXISTING on 2291c6ac0.\n\nNEUTRAL REPRODUCER: my $s = 'a\\\\\\\\b'; $s =~ s/\\134\\134/\\134/g; print $s  -- perl `a\\b`, PCL `ab`.\nperl's rule: toke.c scan_const, 'warn on \\1 - \\9 in substitution replacements': isDIGIT(*s) && *s != '0' && !isDIGIT(s[1]).\nCAUSE: Pl/ExprToCL.pm had the rule twice (_unescape_subst_replacement and _subst_backrefs_to_dollars), both without the look at the next digit; now one reader, _subst_backref_digit.\nLEFT, not fixed: `s/(\\d)/\\1[0]/` -- perl reads `$1[0]`, an element of @1; PCL writes the group and the text `[0]` (no corpus file holds it).\n\n\nDONE s555p (2026-12-25, branch worktree-agent-a20d1b7dbc52e7669, 6a8f1a7d7; the sha moves at the rebase): one reader of the replacement back-reference, _subst_backref_digit (Pl/t/regexp-subst-01.t). Status left for the reviewing session.\n",
+   "description" : "FOUND s555p (2026-12-25), member 3, perlre's own `s/(\\d+)/\\1000/` example. PRE-EXISTING on 2291c6ac0.\n\nNEUTRAL REPRODUCER: my $s = 'a\\\\\\\\b'; $s =~ s/\\134\\134/\\134/g; print $s  -- perl `a\\b`, PCL `ab`.\nperl's rule: toke.c scan_const, 'warn on \\1 - \\9 in substitution replacements': isDIGIT(*s) && *s != '0' && !isDIGIT(s[1]).\nCAUSE: Pl/ExprToCL.pm had the rule twice (_unescape_subst_replacement and _subst_backrefs_to_dollars), both without the look at the next digit; now one reader, _subst_backref_digit.\nLEFT, not fixed: `s/(\\d)/\\1[0]/` -- perl reads `$1[0]`, an element of @1; PCL writes the group and the text `[0]` (no corpus file holds it).\n\n\nDONE s555p (2026-12-25, branch worktree-agent-a20d1b7dbc52e7669, 6a8f1a7d7; the sha moves at the rebase): one reader of the replacement back-reference, _subst_backref_digit (Pl/t/regexp-subst-01.t). Status left for the reviewing session.\n\n\n=== CLOSED at MAIN-READY-188 (s555p, the regex batch; rebased by the reviewing session to `14addbbf4`, generation v2-24500; 2026-12-26): merge gate 384 files / 13,617 rows Result: PASS, Rosetta 627 of 650 NEW 0, everyday 116 of 122 twice.  The reviewing session's probes (branch reset: numbering, `%+`, `split`, `(?(1)..)`, /g; `\\1` / `\\101` / `\\012` / `\\10` in a replacement; group openers inside a bracket class) equal perl on the merged tree; the tree before dies on the first branch-reset pattern.  Left behind and filed: #8081 (s555p), #8331 (a digit-yielding escape after a numbered variable in a replacement; older than the batch).",
    "fixed_by" : "s555p ede79de62",
    "found_by" : "s555p",
    "frequency" : "rare",
@@ -10,7 +10,7 @@
    "id" : 8080,
    "mechanism" : "regex-translation",
    "mechanism_reason" : "the replacement half of s///, decoded at transpile time",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG: `\\NNN` in the replacement of s/// is read as the group `\\N` and the digits after it vanish -- `s/\\134\\134/\\134/g` (Net::DNS::Text) deletes the backslash perl writes; perl: `\\1`..`\\9` is a group only when NO digit follows",
    "triage" : "in",
    "triage_reason" : "core s/// semantics (perlop, perlre)"
