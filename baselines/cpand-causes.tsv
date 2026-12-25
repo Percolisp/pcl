@@ -131,6 +131,7 @@
 # constructor of many type-checked attributes compiles: Test-Auto 6, File-ChangeNotify 3) and #6760's String-Sections 01_parse_lines.t.
 # On a COLD cache the first file of a distribution still overruns the 60 s limit (File-ChangeNotify all.t: past 240 s cold, 30 s warm); no run exhausted the heap.
 # s555aa (2026-12-25), one-file runs, confined: Mojolicious-Plugin-VHost t/basic.t, Type-TinyX-Facets t/facets.t equal perl (#5101), 2 rows LEFT by edit.
+# s555ae (2026-12-26; one-file, confined, v2-25400): 2 rows LEFT by edit -- MKDoc-Text-Structured 019 (#6632: a string pattern of like), Test-CheckDeps 10-basics (#4886); List-DoubleLinked re-keyed #7562 -> NS:ns-weaken-no-free, the cause behind it.
 cpand/Algorithm-CheckDigits/t/plugina.t	DIFF	1	LOUD	#6628 -- the plug-in package imported the sub CheckDigits, and Algorithm::CheckDigits->plug_in compiles as that sub's call
 cpand/Algorithm-CheckDigits/t/pluginb.t	DIFF	1	NOT-SUPPORTED	NS:ns-indirect-object-scalar -- the module builds its plug-ins by new with a scalar class name
 cpand/Algorithm-CheckDigits/t/sedol.t	DIFF	3	NOT-SUPPORTED	NS:ns-indirect-object-scalar -- the module builds its plug-ins by new with a scalar class name
@@ -176,8 +177,7 @@ cpand/Getopt-Euclid/t/fail_minimal_clash.t	TIMEOUT	-	TIMEOUT	NS:ns-encode-codecs
 cpand/Getopt-Euclid/t/fail_misplaced_type.t	TIMEOUT	-	TIMEOUT	NS:ns-encode-codecs -- Perl::Tidy uses core Encode::Guess, which does not load (s555m, on a filled cache); a cold run stops earlier, at the time limit, in the first load of Perl::Tidy::Formatter
 cpand/Getopt-Euclid/t/fail_missing_required.t	TIMEOUT	-	TIMEOUT	NS:ns-encode-codecs -- Perl::Tidy uses core Encode::Guess, which does not load (s555m, on a filled cache); a cold run stops earlier, at the time limit, in the first load of Perl::Tidy::Formatter
 cpand/Getopt-Euclid/t/fail_no_spec.t	TIMEOUT	-	TIMEOUT	NS:ns-encode-codecs -- Perl::Tidy uses core Encode::Guess, which does not load (s555m, on a filled cache); a cold run stops earlier, at the time limit, in the first load of Perl::Tidy::Formatter
-cpand/List-DoubleLinked/t/10-basics.t	DIFF	16	SILENT	#7562 -- cmp_ok "==" on two iterator objects does not ask their overloaded == (past #6696, s555h); behind it row 20, a weakened reference still defined
-cpand/MKDoc-Text-Structured/t/019_insert_spaces.t	DIFF	23	LOUD	#6632 -- like with a STRING pattern hands it to CL-PPCRE untranslated: the POSIX class [:space:] never matches
+cpand/List-DoubleLinked/t/10-basics.t	DIFF	21	SILENT	NS:ns-weaken-no-free -- row 20: a weakened reference still defined after the last strong one is gone (past #7562, s555ae)
 cpand/Mojo-DB-Results-Role-Struct/t/struct.t	DIFF	1	LOUD	NS:ns-class-syntax -- Struct::Dumb 0.16 declares `class Struct::Dumb::Struct` in a string eval when $feature::feature{class} is defined, so Role::Tiny's require of it fails (seen as "Attempt to reload Struct/Dumb.pm"; Socket's names load since s552d, #6635)
 cpand/Mojo-OBS-Client/t/00-load.t	DIFF	2	LOUD	NS:ns-source-filters -- Net::Protocol::OBSRemote says `use Filter::signatures`, a source filter over Filter::Util::Call (XS)
 cpand/Mojolicious-Plugin-Fondation/t/06-controllers.t	DIFF	14	LOUD	#6710 -- FIRST RUN ONLY: `use Mojo::Base 'Mojolicious::Controller'` runs twice on the run that builds the controller class, and next::method dies "Inconsistent hierarchy during C3 merge" (the server answers 500); the second run in the same work copy is identical (s555z; behind #7267, fixed by s555k)
@@ -192,7 +192,6 @@ cpand/Signer-AWSv4/t/05_ses.t	DIFF	1	MODULE-MISSING	NS:ns-xs -- Time::Piece (cor
 cpand/String-Validator-Email/t/23-string.t	DIFF	3	LOUD	#6400 -- Net::Domain::TLD (behind Email::Valid) writes a spaced hash cast `values % { ... }`; it dies at load, and tld() says "not available"
 cpand/Sub-Replace/t/02-basic.t	DIFF	1	LOUD	NS:ns-live-stash-hashes -- a sub deleted from its stash and installed again: perl's already-compiled calls keep the old body, PCL's see the new one
 cpand/Sub-Replace/t/03-synopsis.t	DIFF	1	LOUD	NS:ns-live-stash-hashes -- a sub deleted from its stash and installed again: perl's already-compiled calls keep the old body, PCL's see the new one
-cpand/Test-CheckDeps/t/10-basics.t	DIFF	15	LOUD	#4886 -- PCL's Test::Builder has no todo_start (past #6623, s553e)
 cpand/Translate-Fluent/t/00-load.t	DIFF	1	LOUD	NS:ns-regex-recursion -- Regexp::Grammars' named-rule recursion (?&NAME) in the module's grammar
 cpand/Translate-Fluent/t/20-base-methods.t	DIFF	1	LOUD	NS:ns-regex-recursion -- Regexp::Grammars' named-rule recursion (?&NAME) in the module's grammar
 cpand/Translate-Fluent/t/40-parse-file.t	DIFF	1	LOUD	NS:ns-regex-recursion -- Regexp::Grammars' named-rule recursion (?&NAME) in the module's grammar

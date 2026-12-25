@@ -35,6 +35,16 @@ loads it once, and records it in `*pcl-loaded-extensions*`, so later calls
 do nothing. It returns `nil`, and the stub signals a clear error, when the
 file is missing.
 
+**From Perl (s555ae):** a file in `lib/` that is the Perl half of an extension
+loads the Lisp half with `builtin::load_extension('NAME')`, through the same
+path and the same cache; `lib/Test/Builder.pm` over `cl/pcl-test.lisp` is the
+example.  When the asking module is itself being compiled, the extension loads
+as text and its fasl is built after the module's (one build at a time).
+`builtin::load_displaced('Foo/Bar.pm')` is the other direction: a must-win
+replacement that only ADDS to perl's own module loads the file it stands in
+place of, and `%INC` then names that file; without another copy on `@INC` it
+dies.
+
 Two consequences of loading lazily:
 
 * **Extensions are not part of the saved runtime core.** Every run starts

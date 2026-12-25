@@ -3653,13 +3653,13 @@ form is inside `eval-when`) and wraps the body so that at **every call**:
    rule, `%p-leavesub` (§5.3).
 
 **A sub's name is its OWN package's symbol (normative, s519b, task #3405).**
-The runtime's built-ins and the TAP layer's functions (`pl-ok`, `pl-is`,
-`pl-explain`, `pl-plan` ...) are exported from `:pcl` and inherited by every
-user package, so `(p-sub pl-explain ...)` in package `E` READS as that
-inherited symbol; the install reserves the name in `E` instead (a shadow in
+The runtime's built-ins that stand for a perl sub (`pl-NAME`) are exported
+from `:pcl` and inherited by every user package, so a `(p-sub pl-NAME ...)`
+of such a name in package `E` READS as that inherited symbol; the install reserves the name in `E` instead (a shadow in
 the package in effect), defines `E::pl-explain`, and leaves the inherited
-function untouched -- perl's `sub explain` in package `E` is `E::explain`,
-a method of `E`, and never redefines another package's sub.
+function untouched -- perl's `sub NAME` in package `E` is `E::NAME`,
+a method of `E`, and never redefines another package's sub.  (The TAP layer's
+names left `:pcl` in s555ae: they are subs of `Test::More`, #7671.)
 
 ```perl
 use Test::More; package E; sub explain { "ex" } package main;
@@ -3718,11 +3718,7 @@ demand the record, so `use File::Spec::Functions; defined &catfile` was false
 while `catfile(...)` ran.  Two refinements, both perl's: a literal site loaded
 before a stash delete keeps the glob it saw (#3696), a run-time spelling
 does not; and a name a package only INHERITS from the runtime is no stash
-entry.  For a function of the TAP layer (`ok`, `note`, ...) `defined &NAME`,
-`exists &NAME` and `*{"NAME"}{CODE}` are true exactly in the packages that were
-GIVEN it -- by an import or a glob install, which record the package on the
-shared symbol (`%p-package-has-sub-p`, s555h / #7011); while no Test::Builder
-module is loaded, in main, for which the layer stands as t/test.pl.
+entry.  `ok`, `note` ... are ordinary subs of `Test::More` (s555ae):
 
 ```perl
 use Test::More; package R; print defined &{"R::note"} ? 1 : 0;   # 0
@@ -5010,7 +5006,10 @@ control:
 | `redo` | jump to `:redo` (body restart, no cond/step) | throw to `REDO-<label>` |
 
 Labeled control uses dynamic tags (catch/throw), so `last LABEL` works
-across function boundaries (Test::More's `skip` relies on this). A bare
+across function boundaries (Test::More's `skip` relies on this). When no
+loop of that label is written in the file, the exit is `(p-last-dynamic
+"LABEL" [KIND])` (s555ae): the same throw, after it sets the run-time location
+back, so a die or `caller` in the file that owns the block names that file. A bare
 block `{ … }` is a loop-that-runs-once: same shape, so `last` inside it
 exits the block.
 
@@ -6589,8 +6588,7 @@ var ⇒ plain lexical binding, no localization at all).
   stash (`Foo::` in `%main::`, `Bar::` in `%Foo::`) holds the child's stash
   glob (the empty-named typeglob `*{"P::C::"}` makes), so `ref
   \$main::{"Foo::"}` is GLOB and the walk `$t = $t->{"A::"}` per segment
-  reads down the tree as perl's does.  A module PCL supplies in its runtime
-  (Test::More) registers its package name when used, so it is a key too.
+  reads down the tree as perl's does.
 
   ```perl
   package Foo; sub bar {} package main;
@@ -6805,25 +6803,22 @@ var ⇒ plain lexical binding, no localization at all).
 - **A CL function that stands for a perl sub flattens its argument LIST**
   (normative, s516b, task #3280).  The call site passes an array argument as
   the raw vector (the CALLEE spreads, as a p-sub's body builds `@_`), so
-  `UNIVERSAL::isa/can/DOES`, the SUPER:: built-in arms and the TAP layer's
-  list-taking functions read `%p-builtin-arg-list` / `%test-flat-values`:
+  `UNIVERSAL::isa/can/DOES` and the SUPER:: built-in arms read
+  `%p-builtin-arg-list`:
   `$self->SUPER::isa(@_)` is `isa($self, 'Foo')`, and fewer than two
   arguments is perl's `Usage: UNIVERSAL::isa(reference, kind)` die.
   **The call THROUGH A CODE REFERENCE spreads for such a function**
   (normative, s552h, task #6708): `$f->(LIST)` / `&$f(LIST)` / `&$f;` whose
-  function the RUNTIME defines -- a Lisp lambda list, no p-sub prologue: the
-  TAP layer's `ok` / `is` / `like` ... (`Test::More->can('ok')->(@args)`,
-  Test::Mojo's one spelling), `builtin::`, `utf8::`, a built-in taken as
-  `\&CORE::lc` -- gets perl's flat list: `p-funcall-ref` (`%p-call-code`)
+  function the RUNTIME defines -- a Lisp lambda list, no p-sub prologue:
+  `builtin::`, `utf8::`, a built-in taken as `\&CORE::lc` -- gets perl's flat list: `p-funcall-ref` (`%p-call-code`)
   spreads an array or hash argument with `p-flatten-args` (each element's own
   cell; `&$f;` adopts the caller's @_) when the function is no closure (a
   perl NAMED sub always is) and no perl ANONYMOUS sub (p-anon-sub's name: the
   string `PKG::__ANON__`, or `(LABELS #:|PKG::__ANON__| ...)`); a reference
   stays one argument.  A count its lambda list -- for a built-in, perl's
   prototype -- cannot take dies `Too many arguments for lc` / `Not enough
-  arguments ...`, trappable.  Other spellings that reach such a function
-  without the compiler's spreading (`&Test::More::ok;`, a glob alias) are
-  #6843.
+  arguments ...`, trappable.  Test::More's functions were
+  the ones met on other routes (#6843); they are Perl subs since s555ae.
 - **A method call LOADS NOTHING** (normative, s552h, task #6485).  perl's
   method call never requires a file: `Getopt::Long->VERSION` with
   Getopt::Long not loaded is undef, `Cwd->VERSION(3)` dies `Cwd defines
@@ -8072,8 +8067,8 @@ searched (runtime `%p-must-win-shim`, transpiler `Pl::Parser::must_win_shim`
 from).  The marker is DATA in `lib/` (rule 9a) and belongs on a shim whose
 real module cannot run under PCL: the XS modules (`List::Util`,
 `Scalar::Util`, `Sub::Util`, `POSIX`, `Fcntl`, `Socket`, `Cwd`,
-`Time::HiRes`, `MIME::Base64`, `IO`, `mro`, `version`), `Test::More` (the
-runtime supplies it and never loads a `Test/More.pm`), and two pure-Perl
+`Time::HiRes`, `MIME::Base64`, `IO`, `mro`, `version`), `Test::More` and
+its family (Perl over PCL's TAP kernel, s555ae), and two pure-Perl
 modules MEASURED to fail when perl's own copy is on `PERL5LIB` — `Carp`
 (croak undefined, #2491) and `Math::BigInt::Calc` (hangs).  Every other shim
 follows the order above, so a user's `-I` copy of it wins, as in perl.
@@ -8126,14 +8121,13 @@ does not actually load (normative, s443h/task #511).** Perl's key is the
 relative path (`strict.pm`, `File/Basename.pm`) and its value is the file
 that was opened; programs read both (`require Foo unless $INC{"Foo.pm"}`,
 `if.pm`'s string require, `IO/Handle.pm`'s `!$INC{"IO/File.pm"}`). PCL
-deliberately loads no `.pm` for three classes — a lexical pragma (there is no
-`$^H` bitmask to set), an XS-only module, and one whose interface PCL
-supplies itself (`Test::More` → the TAP layer; `Test::Builder` → the TAP layer's builder object, whose `ok` / `diag` / `note` / `plan` / `done_testing` / `current_test` methods are the same counter and plan, s519b #3346 -- the plan-count check runs as an END block registered when the layer loads, so a later module's END assertion runs before it) — and each still gets its
+deliberately loads no `.pm` for two classes -- a lexical pragma (there is no
+`$^H` bitmask to set) and an XS-only module -- and each still gets its
 `%INC` entry, whose value is the file that *would* have been loaded,
 resolved through `@INC` (falling back to the relative path when `@INC` does
 not hold it). Codegen emits `(p-note-inc "strict")` for a pragma `use`/`no`
 (compile phase, since perl's is a `BEGIN`) or `require` (in place); `p-use`
-records the other two on its own no-load exits. `p-note-inc` **loads
+records the other one on its own no-load exit. `p-note-inc` **loads
 nothing**, so it must never be emitted for a module that might still have to
 arrive — an entry satisfies `p-use`'s already-loaded guard, and `no Moose`
 (which perl requires) is deliberately not routed through it. Not yet
@@ -8375,9 +8369,7 @@ after the load and BEFORE the import -- also when the import list is `()` --
 the module's own override, perl's order), whose die propagates out of the
 `use`.  The version token is read by ONE function
 (`Pl::Parser::use_module_version_token`) for both the check and the import
-list (which skips it).  A module the TAP layer provides
-(`*p-pcl-provided-modules*`) carries perl 5.40's `$VERSION` (Test::More
-1.302199), set on its first `use`, and every shipped shim (`lib/**/*.pm`)
+list (which skips it).  Every shipped shim (`lib/**/*.pm`)
 of a module perl 5.40.3 ships carries that perl's `$VERSION` of the module
 (the s550f review ruling; the table and its exceptions are
 `Pl/t/core-deps-01.t` section 4).  Not checked: the version of a pragma PCL

@@ -21,7 +21,8 @@
 # s555o (2026-12-25, v2-23700): 10 rows left, fixed: Games-Tournament-Swiss, 9 (#7442), Number-Phone-JP 00_compile (#6636); its 5 is_* rows re-keyed #6636 -> NS:ns-lvalue-subs, the cause behind it.
 # s555z (2026-12-26, MAIN-READY-179, v2-23200): 73 of 100 (files 172 of 246).  Ten files timed out NEW in the run; eight are identical alone (no rows), the two below end in 37 and 65 s in one-file runs, perl`s output.
 #   CXC-Data-Visitor sort.t OUT: equal perl since s555g (-168, #7444: a module`s feature->import of defer is read).  Date-Holidays-NL 01-basic.t: a TIMEOUT in the run, DIFF as listed alone.
-cpanxb/Bash-Completion-Plugin-Test/t/01-basic.t	DIFF	2	LOUD	#6260 -- perl`s own Test::Tester over PCL`s Test::Builder; origin open-key; in-xs-twin no; own-code yes
+# s555ae (2026-12-26; one-file, confined, v2-25400): 2 rows LEFT by edit -- the 99pod.t of Device-Chip-BME280 and Font-PCF (#7563: one counter beside Test2); Bash-Completion-Plugin-Test re-keyed #6260 -> NS:ns-caller-fidelity.
+cpanxb/Bash-Completion-Plugin-Test/t/01-basic.t	DIFF	7	LOUD	NS:ns-caller-fidelity -- "checking depth" of Test::Tester counts call frames and an anonymous sub pushes none (past #6260, s555ae); origin listed; in-xs-twin no; own-code yes
 cpanxb/CXC-Data-Visitor/t/visit.t	DIFF	2	NOT-SUPPORTED	NS:ns-defer -- the visitor module uses a defer block; origin listed; in-xs-twin no; own-code yes
 cpanxb/Dancer-Template-HtmlTemplate/t/01-simple.t	DIFF	3	LOUD	#6664 -- HTML::Template aliases three globs to references of a dereferenced array`s elements; origin open-key; in-xs-twin no; own-code yes
 cpanxb/Dancer-Template-HtmlTemplate/t/02-flatten.t	DIFF	3	LOUD	#6664 -- HTML::Template aliases three globs to references of a dereferenced array`s elements; origin open-key; in-xs-twin no; own-code yes
@@ -33,8 +34,6 @@ cpanxb/DateTime-Calendar-TauStation/t/parse_datetime.t	DIFF	2	LOUD	#2610 -- vali
 cpanxb/DateTime-Calendar-TauStation/t/parse_duration.t	DIFF	2	LOUD	#2610 -- validate`s prototype is installed at run time by Module::Implementation (DateTime::Format::Builder); origin open-key; in-xs-twin yes; own-code yes
 cpanxb/DateTime-Calendar-TauStation/t/subtract_datetime.t	DIFF	2	LOUD	#2610 -- validate`s prototype is installed at run time by Module::Implementation (DateTime::Format::Builder); origin open-key; in-xs-twin yes; own-code yes
 cpanxb/DateTime-Format-MSSQL/t/basic.t	TIMEOUT	-	TIMEOUT	#7743 -- loading DateTime compiles its generated checkers each time; perl`s output in 65 s; comes and goes with the load; origin new; in-xs-twin no; own-code yes
-cpanxb/Device-Chip-BME280/t/99pod.t	DIFF	1	SILENT	#7563 -- Test::Pod writes through PCL`s own Test::Builder, so no Test2 hub starts and the srand line is missing (past #7441, s555h); origin new; in-xs-twin no; own-code no
-cpanxb/Font-PCF/t/99pod.t	DIFF	1	SILENT	#7563 -- Test::Pod writes through PCL`s own Test::Builder, so no Test2 hub starts and the srand line is missing (past #7441, s555h); origin new; in-xs-twin no; own-code no
 cpanxb/Games-Tournament-Swiss/t/dummy10.t	DIFF	1	DROPPED	NS:ns-source-filters -- Test::Base is written on Spiffy, a source filter; origin listed; in-xs-twin no; own-code yes
 cpanxb/Games-Tournament-Swiss/t/float.t	DIFF	1	DROPPED	NS:ns-source-filters -- Test::Base is written on Spiffy, a source filter; origin listed; in-xs-twin no; own-code yes
 cpanxb/Games-Tournament-Swiss/t/lateentry.t	DIFF	1	MODULE-MISSING	NS:ns-source-filters -- Test::Base is written on Spiffy, a source filter; origin listed; in-xs-twin no; own-code yes

@@ -378,6 +378,11 @@ abort the file; `scalar(@a)`/`scalar(%h)` are still the counts).
 
 ## The Test::Builder methods (s539a: #3823, #3495, #4883, #4884, #4962)
 
+*History: since s555ae Test::Builder is a Perl file with an object of its own
+("The boundary" below), and the methods called absent here exist, except
+`coordinate_forks` and the Test2 bridge `context` / `ctx`, which a program with
+the Test2 stack gets from perl's own file.*
+
 PCL's TAP layer IS the builder (no Test::Builder object behind it), so a
 method exists only where it reads state the layer already keeps.  s539a added
 the ones CPAN suites reached first: `parent` (undef: PCL never hands out a
@@ -420,6 +425,58 @@ joined their arguments as strings, so `note(undef)` was an empty comment where
 Test::Builder writes `# undef`.  Each undefined argument is the word `undef`
 now, an empty list writes no line, and both answer 0; `explain(undef)` answers
 undef, so `note explain $x` prints the word too.
+
+## The boundary (s555ae, #7671): Perl files over a Lisp kernel
+
+Since s555ae the test layer is two halves.  Where a section above says that the
+layer IS the builder, that a name is a function of `:pcl`, or that a method is
+absent, this section holds.
+
+* **The kernel, `cl/pcl-test.lisp`**, counts and writes: numbering, plan, TODO
+  state, details, the ending, the exit status, the skip registry.  Its state is
+  one `tap-hub` per TAP stream (a subtest and `Test::Builder->create` have their
+  own).  It EXPORTS NOTHING.  Perl reaches it only as `builtin::tap_NAME`; the
+  table is at the end of the file.  It is an extension, loaded by
+  `builtin::load_extension('pcl-test')`.
+* **The interface, `lib/Test/Builder.pm`, `More.pm`, `Simple.pm`,
+  `Builder/Module.pm`**, is Perl: real packages, a real `import`, real `@_`, a
+  real `$Level`.  So an alias, `&ok;`, `local *ok`, an import list, a call from
+  a package that imported nothing, a redefinition and `can` answer as perl's
+  without a rule of their own (#7560 #7561 #6843 #7602).
+* **`lib/Test/Builder/Extra.pm`** has the methods a program seldom calls
+  (`subtest` / `child` / `finalize`, `todo_start` / `todo_end`, `reset`,
+  `details` ...).  Test::Builder loads it at the first call of one, so a first
+  test run without them does not compile them.
+* **perl's t/test.pl** (`perl-tests/t/test.pl`, a stub) binds the kernel's own
+  first family (`tap_ok`, `tap_is`, ...) into `main`.  Those functions keep that
+  file's semantics (a string pattern interpolates, its diagnostics' text).
+* **Two families, one kernel**: `tap_ok` ... for t/test.pl, `tap_hub_*` for
+  Test::Builder, whose first argument is the builder's hub (undef = the current
+  stream).
+
+**`cmp_ok` runs the operator** (#7562): `lib/Test/Builder.pm` has a table of 21
+closures, `OP => sub { $_[0] OP $_[1] }`; any other operator is compiled once by
+a string eval and kept.  So overloading, NaN, a tied value and a die are the
+operator's own.  t/test.pl's `cmp_ok` (`%tpl-compare`) asks the runtime's
+operators.  `like` with a string pattern makes the regex by perl's own rule
+(`maybe_regex`, #6632), and `eq_hash` / `eq_array` / `eq_set` are perl's code
+(#7408).
+
+**One counter beside the Test2 stack** (#7563): a program that loads
+`Test2::API` has a second counter, perl's own.  `lib/Test2/API.pm` loads perl's
+file and then turns PCL's Test::Builder into perl's (`_move_to_test2`): the
+kernel's count, failures and plan go to the top hub, the singleton object stays
+the same reference, and the kernel writes nothing more.  With Test2 loaded first
+the same happens at the end of `lib/Test/Builder.pm`.  Such a program pays the
+start of the Test2 stack, which it loads anyway.  `Test::Builder::Tester` and
+`Test::Tester` load Test2::API first (their shims) and then run as perl's text.
+
+**Which text a failing row has.**  By default perl's Test::Builder text.  Under
+`PCL_TAP_DIAG=stdout` (the runners) the got / expected lines keep t/test.pl's
+form, because the baselines were measured with it.
+
+Guards: `Pl/t/method-name-clash-01.t`, `Pl/t/tap-exit-01.t` (st-*),
+`Pl/t/tap-assert-01.t`.  The table by route: `tools/closed-set/tap.pl`.
 
 ## The measurement of s555u (2026-12-25): perl's own Test::More under PCL (design #7671)
 

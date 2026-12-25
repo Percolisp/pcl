@@ -7000,67 +7000,34 @@ collector, which keeps no count -- the reason `DESTROY` runs only at exit.
 Task: #1006.
 
 <a id="ns-tap-layer-rare"></a>
-## Test::More's TAP layer: rare spellings that answer differently (s545b, listed)
+## Test::More's TAP layer: rare spellings that answer differently (s545b, listed; rewritten s555ae)
 
-PCL's `Test::More` / `Test::Simple` / `Test::Builder` are its own TAP layer
-(`cl/pcl-test.lisp`, `docs/tap-assertion-audit.md`), not perl's Test2 stack.
-Shapes nobody writes on purpose, probed against perl 5.40.3 and LISTED here as
-one family (the s545 ruling on rare findings), not fixed:
+PCL's `Test::More` / `Test::Simple` / `Test::Builder` are Perl files over PCL's
+own TAP kernel (`docs/tap-assertion-audit.md` "The boundary"), not perl's Test2
+stack.  Most of the shapes listed here before s555ae answer as perl now: the
+return values, the second `done_testing`, `skip` in a TODO block, the got /
+expected text, `Test::Builder::Tester`.  Left, probed against perl 5.40.3:
 
-* **`done_testing` called twice**: perl fails a row `done_testing() was
-  already called at FILE line N` (exit 1); PCL's second call is silent (exit
-  0).  One call -- with or without a plan, with or without N -- is perl's
-  (s545b, #4282 (c)).
-* **`done_testing`'s RETURN value** is undef where perl's Test::Builder
-  answers 1 (`release $ctx, 1`), so a wrapper test that runs the real one by
-  `unless (defined do $file) { die "$file: $@" if $@; die "$file: $!" if $! }`
-  runs every row and then dies on a stale `$!` (Moo's
-  `t/accessor-weaken-pre-5_8_3.t`, which reached its `do` only at s551e's
-  #6306; probe `do` of a file ending in `done_testing;`: perl `[1]`, PCL
-  undef).  Found by s551e's board bar.
-* **A failing assertion's RETURN value** is undef where perl's is `0`
-  (`print ok(0) ? "y" : "n"` agrees; `print "[", ok(0), "]"` prints `[]` against
-  perl's `[0]`) -- every TAP function, `ok` / `is` / `isa_ok` / `is_deeply` ...
-  (s548c, probes m1 `isa3.t`, m3 `deep3.t`).
-* **`skip` inside a `TODO:` block** writes `ok N # skip WHY`; perl writes
-  `ok N # TODO & SKIP WHY` (both a passing row; s548c).
 * **A failing subtest's `#   at FILE line N.`** names the line the `subtest`
   statement STARTS on; perl names the line it ENDS on (its closing `};`).  A
-  diagnostic, on STDERR outside a TODO since #6140 (s548c).
+  diagnostic on STDERR (s548c).
 * **The layer's two fact lines for the runners**, `# PCL-EXIT status=N
-  after=M` and `# PCL-INCOMPLETE ...`, are written as diagnostics: on STDERR by
-  default, a line perl's STDERR lacks; on the TAP stream under
-  `PCL_TAP_DIAG=stdout`, where `tools/lib/PCLTap.pm` reads them (s548c, #6140).
+  after=M` and `# PCL-INCOMPLETE ...`, are written only for perl's t/test.pl and
+  under `PCL_TAP_DIAG=stdout`, where `tools/lib/PCLTap.pm` reads them (#6140).
 * **Under the runners' switch `PCL_TAP_DIAG=stdout`** every line is on the TAP
-  stream, as before s548c: `Test::Builder->output` / `failure_output` /
-  `todo_output` given a handle are IGNORED there and answer the names `STDOUT` /
-  `STDERR` (the board's, the sweep's and the companion's baselines were measured
-  that way).  Without the switch -- the default, and every program a user runs
-  -- the three are perl's: a filehandle, a glob, a glob reference, a lexical
-  handle, a scalar reference (an in-memory file, appended to) or a file name
-  (opened for writing), and the getter answers what was set, so
-  `binmode(Test::More->builder->failure_output, ':utf8')` reaches it (#6140).
-* **`failure_output(*STDOUT)` -- a GLOB, not a reference -- under a harness**:
-  perl's Test2::Formatter::TAP compares handles with `!=` and warns `Argument
-  "*main::STDOUT" isn't numeric in numeric ne (!=)` once per failing row; PCL
-  writes the rows without the warning (s548c, probe m6 `d-glob.t`).
-* **The got / expected TEXT of a failing `is` / `isnt` / `like` / `unlike` /
-  `cmp_ok`** is perl's t/test.pl format, not Test::Builder's: `#      got: '1'`
-  / `# expected: '2'` against perl's `#          got: '1'` / `#     expected:
-  '2'`; `like`'s `# expected to match: x` against `#     doesn't match
-  '(?^:x)'`; `cmp_ok`'s `# expected: > '2'` against perl's three lines.
-  Outside a TODO the lines are on STDERR (#6140); inside a TODO block they are
-  on STDOUT -- met only by a failing assertion in a TODO block: none of the
-  CPAN-R sample's 430 files has a TODO block, 13 of the board's 896 do (s548c,
-  probes m6 `a-{is,like,cmp}-todo.t`).  Under `PCL_TAP_DIAG=stdout` the text
-  is what the runners' baselines hold.
-* **`Test::Builder::Tester` and `Test::Tester`** drive perl's Test2 stack
-  underneath Test::Builder; on PCL's layer the first dies at its first
-  `test_out` (`Undefined subroutine &Test2::API::test2_stack`), the second
-  reports its inner rows as real rows.  Only Test-Simple's own suite uses them
-  in the corpora (#6260).
-
-Example: ``use Test::More tests => 1; my $r = ok(0, "no"); print "[$r]\n";`` -- first differing line: perl `[0]`, PCL `[]`.
+  stream, `output` / `failure_output` / `todo_output` given a handle are IGNORED,
+  and the got / expected lines have t/test.pl's text: the baselines were measured
+  that way.  Without the switch, which is every program a user runs, all three
+  are perl's.
+* **The text of the error when `cmp_ok` is given something that is no operator**
+  is PCL's parse error, not perl's `syntax error at (eval in cmp_ok) ...`; the
+  row fails in both.
+* **`Test::Tester`'s `depth` check** (`check_test` with a `depth` key) counts
+  call frames, and an anonymous sub pushes none
+  ([ns-caller-fidelity](#ns-caller-fidelity)): `not ok - checking depth`.
+* **`context` / `ctx` / `coordinate_forks`** of Test::Builder exist only in a
+  program that loads the Test2 stack; elsewhere the call dies `Can't locate
+  object method`.
 
 <a id="ns-test2"></a>
 ## Test2::V0 and perl's Test2 stack: what differs (s545b, listed)
@@ -7072,8 +7039,8 @@ module) runs perl's OWN Test2 stack as text, as perl does: `is` / `isnt` /
 `warning`, the comparison builders (`hash`, `array`, `bag`, `field`, `item`,
 `end`, `U`, ...), `-no_srand` and the srand note answer as perl's (probe table
 `scratch/s545b/m2/v-table.txt` in the s545b worktree: 17 of 20 shapes =
-perl).  `Test::More`, `Test::Simple`, `Test::Builder` and `Test2::Bundle::More`
-stay on PCL's own TAP layer.  Test2::Tools::Class's `can_ok` / `isa_ok` /
+perl).  `Test::Builder` and `Test::More` beside it write through Test2's hub, one
+counter and one plan (s555ae, #7563).  Test2::Tools::Class's `can_ok` / `isa_ok` /
 `DOES_ok` answer as perl's since s546a (#6000: a prototyped anonymous sub made in
 a `for` loop inside BEGIN read its own `my` variables as undef).  What differs,
 probed against perl 5.40.3:

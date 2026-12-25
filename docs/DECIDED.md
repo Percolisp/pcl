@@ -89,6 +89,16 @@ not-supported.md → only then probe.*
 - **A consumer that greps names in interpolating text calls `Pl::InterpScan::ungap` first; one that needs a position asks the event** (`gap`, `ref_text`) -> the same place.
 - **The runtime's `$N` rewrite serves an s/// replacement only when it reads the references the scanner reads** (#8331; `s/X/US\$10/` was read as `$10`): `ExprToCL::_template_reads_right`, any other text takes the lambda -> ir-spec, the s/// replacement paragraph.
 
+## s555ae (2026-12-25, Opus 5.6 agent) -- Test::More is a Perl module over a Lisp kernel (#7671 shape B; #7560 #7561 #6843 #7602 #7562 #7563 #6632 #7408); generation v2-25400
+
+- **`cl/pcl-test.lisp` exports nothing; Perl reaches it only as `builtin::tap_*`**; `lib/Test/{Builder,More,Simple}.pm` are the interface, `perl-tests/t/test.pl` binds the kernel into main -> `docs/tap-assertion-audit.md` "The boundary".  Never give a test function a `:pcl` name again.
+- **`cmp_ok` runs the operator itself**: one closure per operator, any other compiled once by a string eval (#7562).
+- **A program that loads Test2::API gets perl's OWN Test::Builder**, moved onto the top hub with the kernel's count and plan, in either load order (#7563) -> the same section.  A second hub that mirrors the kernel was not built: one writer, never two that agree.
+- **A module file under PCL's own `lib/` keeps its compiled form under `--no-cache`** (decided by place, never by name); `PCL_NO_FASL_CACHE=1` is the all-text run -> `docs/caching.md` 4 and 6.
+- **A saved image runs CL-PPCRE's first-use work before it is saved** (`%p-warm-image` on `*save-hooks*`, so every core builder has it) -> `docs/caching.md` 1d.
+- **The first Test::More program of a user compiles the layer once**; `tools/install-pcl` does it for the installing user.  Split into Builder.pm + Extra.pm for that reason; the transpile costs about 5 ms a line, spread over many passes, so a smaller file is the only lever in the file itself.
+- **The closed-set tables are nine** (`tap.pl`, 752 cells, compares STDERR too; flag `cached` = the cell runs through `pcl`) -> `docs/closed-set-reads-s543.md` "s555ae".
+
 ## s555v, the fix batch (2026-12-25, Opus agent) -- a list nobody reads is not built, and four contexts that were wrong (#8114 #6951 #5706 #5750 #5798 #8112); generation v2-24600
 
 - **`map` / `grep` / `sort` / `keys` / `values` whose value is discarded or is one scalar build no list** (#8114): ONE table, `ExprToCL::%LIST_BUILDER_IN`, picks the head by the node's annotated context -> ir-spec "A DISCARDED LIST IS NOT BUILT".  This replaces #2772's "the counting form is NOT built" (s510p).

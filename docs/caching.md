@@ -258,7 +258,7 @@ row counts them; without the form it reads 0 against 3.
 process that saves an image of the runtime, whichever tool builds it, and never
 in a program (source mode, `PCL_NO_CORE=1`, has the same behaviour and pays the
 cost at first use).  It compiles one regex of each common kind and uses the
-matcher, because PCLOS and CL-PPCRE otherwise compile five small functions in
+matcher, because SBCL otherwise compiles five small functions of CL-PPCRE's classes in
 the first process that uses a regex.  The hook binds every variable it could
 change, so the saved image holds no trace a program can read: `$1`, `pos`, the
 regex memos, `%INC`, the symbol tables and the random state are as without it.
@@ -334,6 +334,13 @@ inside another, so such a module runs from its text at that moment and its
 build is done when the outer build finishes. Before s540 it was simply left
 as text, and got its `.fasl` only on a later run: a program's cache needed
 one run per level of nested `use` to settle.
+
+**Entries are written under a name with the process id and renamed into place,
+so a half-written one is never loaded.**  Programs that start at the same time
+on an empty cache each do the work and the last rename wins: eight first
+Test::More runs at once compile `lib/Test/Builder.pm` eight times (s555ae).
+That is accepted, because it happens once per compiler version and a lock would
+make every program wait for another one's compile.
 
 **The compile policy is two directory lists**, read at run time
 (`PCL_COMPILE_DIRS` and `PCL_NO_COMPILE_DIRS`, §6). Unset, every module is

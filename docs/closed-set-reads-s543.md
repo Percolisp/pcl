@@ -475,3 +475,31 @@ of each, alone on the box, and the board's RUN phase (`tools/board-timing.pl --r
 The table reads perl 5.40.3; the local 5.40.2 tree was compared (pp*.c, doio.c, doop.c, av.c are the same bytes, sv.c is not; only `bless` cites it).
 A tied, magical or overloaded operand is not an axis of these cells.  `defined(close $c)` answers as perl does in the four `close` probes: #632 may be stale, look before
 fixing it.
+
+## s555ae: the ninth table, `tap` (2026-12-27; #7671 shape B)
+
+**Test::More's functions and Test::Builder's methods, by the route a program reaches them on** (`tools/closed-set/tap.pl`,
+752 cells): a named call, `&ok;` over the live `@_`, a reference, a glob alias, the full name, a package that imported nothing,
+an import list, an import at run time, the program's own sub, `local *NAME`, a redefinition; for the methods, the kind of call.
+A cell's answer is the TAP text, STDERR, the value returned and the exit status.  Two axes at once, because the bugs were in
+the pair: each function was right by its name and wrong by some other route.
+
+**Before (MAIN-READY-186): 344 of 750 cells identical** (208 loud, 198 silent).  **After: 725 of 752, and the 27 have a cause**
+(`causes-tap.tsv`):
+
+| cells | cause |
+|---|---|
+| 12 | a package's own sub imported over Test::More's: perl warns `Prototype mismatch`, PCL announces the call it parsed (#2610); STDOUT is perl's |
+| 7 | the text of a failing `new` carries a fixed place (#8301) |
+| 3 | an undef operand of `cmp_ok`: perl's Test::Builder itself warns `uninitialized` (ns-warnings) |
+| 2 | an uncaught die under `runpcl`: SBCL's load line stands before perl's (#1595) |
+| 1 each | `depth` of Test::Tester (ns-caller-fidelity), three methods only the Test2 stack has (ns-tap-layer-rare), `is_fh` of an IO object (#7524) |
+
+**It found a regression of its own batch.**  The sweep had moved nothing and the guard files were green, and a failing subtest named a
+line of PCL's `Test/Builder/Extra.pm` as its place: `local` on a glob alias of `$Level` does not reach the original (#8230).
+No instrument that reads only STDOUT sees that; the table compares STDERR.
+
+**A new flag, `cached`** (with `solo`): the cell runs through `pcl` and not `runpcl`.  A program that loads the Test2 stack
+transpiles it on every `runpcl`, 60 to 200 s; one warm-up at `gen` and the module cache make it a few seconds.
+
+**The sum is 11,548 cells in nine tables** (10,796 + 752).

@@ -1,0 +1,17 @@
+# causes-tap.tsv -- the cause of each differing cell of tools/closed-set/tap.pl (batch s555ae, #7671 shape B).
+# KEY <TAB> FIELD=REGEX[;FIELD=REGEX] <TAB> class <TAB> CELLS ; the FIRST matching line wins; CELLS = how many
+# differing cells the line stands for (more = NEW, fewer = FIXED in run-all).  Keys: an open task (#N), NS:<id>
+# (docs/not-supported.md), DECIDED:<topic>.  Edited by hand, row by row, citing the batch.
+# STDERR is part of a cell's answer here (flag `err').
+# A package's own sub imported over Test::More's: STDOUT is perl's; perl warns "Prototype mismatch", PCL announces the
+# call it parsed by the older prototype (the run-time detector).
+#2610	shape=^own_import$	DETECTOR	12
+# The error text of a failing new() carries a fixed place.
+#8301	name=^new_ok$;shape=_fail$	LOCATION	7
+# An uncaught die under `runpcl': SBCL's load line stands before perl's one line.
+#1595	name=^run$;shape=^die_(first|mid)$	HERALD	2
+NS:ns-caller-fidelity	name=^run$;shape=^tester_check$	DEPTH	1
+NS:ns-tap-layer-rare	name=^tb can$	TEST2-METHODS	1
+#7524	name=^tb is_fh$	HANDLE-ISA	1
+# An undef operand of cmp_ok: perl's Test::Builder line 798 warns "uninitialized" in `$val + 0'.
+NS:ns-warnings	name=^cmp_ok (==|>|>=)$;shape=^undef$	WARNING	3

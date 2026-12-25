@@ -15,13 +15,12 @@ Checked in this order (`p-use` in `cl/pcl-runtime.lisp`):
    and a few more): nothing is loaded. PCL handles them in the compiler.
 2. **`XSLoader`, `DynaLoader` and `Carp::Heavy`**: recorded in `%INC` as
    loaded, and nothing is run (`*p-xs-only-modules*`).
-3. **`Test::More`, `Test::Simple`, `Test2::Bundle::More` and `Test::Builder`**: PCL supplies
-   these itself: `use Test::More` loads PCL's own TAP implementation,
-   `cl/pcl-test.lisp`, the first time a program asks for it
-   (`*p-pcl-provided-modules*`).  The rest of the Test2 family --
-   `Test2::V0`, `Test2::API`, `Test2::Tools::*` -- is NOT replaced: since
-   s545b (#5881) perl's own Test2 stack runs as text (it needed three generic
-   PCL fixes, no XS); what differs is listed in `not-supported.md` ns-test2.
+3. *(No step of its own since s555ae.)* `Test::More`, `Test::Simple`,
+   `Test::Builder` and `Test::Builder::Module` are ordinary must-win
+   replacements in `lib/` (step 4).  They are Perl over a Lisp kernel,
+   `cl/pcl-test.lisp`, which `lib/Test/Builder.pm` loads
+   (`docs/tap-assertion-audit.md` "The boundary").  The Test2 family runs as
+   perl's own text.
 4. **A replacement marked `# pcl-shim: must-win`** in its header is used
    without searching `@INC` at all. The marker is on the replacements whose
    real module cannot run under PCL: every XS module in the first table
@@ -99,8 +98,9 @@ in detail why it exists.
 | `Try::Tiny` | the real one runs `finally` blocks from a `DESTROY` method; this one calls them directly at the same points |
 | `Math::BigInt::Calc` | see below |
 | `warnings` | the query and emit functions (`warnings::enabled` and the rest), with every category reported as enabled; `use warnings` itself is a pragma and never loads it |
-| `Test::Builder::Module` | perl's core file calls Test2::API, which PCL's TAP layer does not have (s553e, #6627): the same `import` / `import_extra` / `builder` over PCL's own Test::Builder.  Must-win |
-| `Test::More` | prototypes only: it is never run (the runtime supplies Test::More, step 3 above), but the compiler reads the assertion functions' prototypes from it -- and `use_ok`'s IMPORT-DIRECTIVE fact (`sub use_ok ($;@) :pcl_import_directive;`, see "The import-directive fact" below; #4881) |
+| `Test::Builder` | perl's interface over PCL's TAP kernel (s555ae, #7671); perl's own is a front of the Test2 stack, 45 files at every start.  In a program that loads the Test2 stack it becomes perl's own.  Must-win |
+| `Test::More`, `Test::Simple`, `Test::Builder::Module` | perl's interface over that `Test::Builder`; `use_ok`'s IMPORT-DIRECTIVE fact ("The import-directive fact" below; #4881) is in Test::More.  Must-win |
+| `Test2::API`, `Test::Builder::Tester`, `Test::Tester` | perl's own files, loaded by the shim (`builtin::load_displaced`); the shim only puts the Test2 stack under Test::Builder first.  Must-win |
 
 ## Where a new replacement belongs
 
@@ -265,7 +265,7 @@ An earlier version of this page proposed a single provider table
 (`*pcl-module-providers*`) and a `cl/modules/` directory for modules
 written in Lisp. Neither was built: the one module it was meant for,
 `Time::HiRes`, turned out to need only four primitives and is now plain
-Perl, and the Test::More case is handled by step 3 above. The proposal is
+Perl, and Test::More is a must-win replacement (step 4 above). The proposal is
 kept in [`history/shipped-modules-proposal.md`](history/shipped-modules-proposal.md).
 
 ## See also
@@ -274,5 +274,4 @@ kept in [`history/shipped-modules-proposal.md`](history/shipped-modules-proposal
   `warnings`, XS) and `p-load-extension`.
 - [`caching.md`](caching.md): how modules, including `lib/` replacements,
   are cached.
-- `cl/pcl-runtime.lisp`: `p-use`, `*p-xs-only-modules*`,
-  `*p-pcl-provided-modules*`, `p-load-extension`.
+- `cl/pcl-runtime.lisp`: `p-use`, `*p-xs-only-modules*`, `p-load-extension`.

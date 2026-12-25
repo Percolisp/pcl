@@ -48,7 +48,8 @@ upstream Perl.
 
 ### Chokepoint
 
-Every `Test::More` assertion in the CL shim (`pl-ok`, `pl-is`, `pl-like`, `pl-cmp_ok`, …)
+Every assertion of the kernel (`cl/pcl-test.lisp`; t/test.pl's names and
+`Test::Builder`'s rows alike, s555ae)
 calls **`test-ok (pass name &rest diag)`** in `cl/pcl-test.lisp`. That is the only place
 a pass/fail line is printed, so it is the only place the registry needs to hook.
 

@@ -201,33 +201,14 @@ other value dies naming the two.  NOT set by `pcl`, `runpcl`,
 CPAN-R) or `tools/ir-conform`: they measure the product.  The full rule:
 `docs/tap-assertion-audit.md` F20.
 
-### Which package has a TAP function (#7441 #7011 #6696, s555h)
+### Which package has a TAP function (s555ae, #7671)
 
-The TAP layer's functions (`cl/pcl-test.lisp`) are symbols of `:pcl`, which
-every Perl package uses.  Perl's are subs of Test::More that an import puts
-into ONE package.  Three rules close the distance:
-
-* **One door out: `%tap-export`.**  Some names are exported by the runtime's
-  own `defpackage` (a call may be read before the layer loads), the rest when
-  the layer loads.  A program may load it LATE -- `eval "use Test::Pod"` -- when
-  a package already owns a symbol of such a name (an imported `subtest`, a glob
-  assignment, a call the reader met).  The door SHADOWS that symbol and then
-  exports: the package keeps its sub and its compiled calls keep their symbol.
-  Only an import into the package re-points it (`%test-more-rewin-exports`), as
-  Exporter's glob assignment does.  Never write a bare `export` in the layer.
-  Do not move the late names into the runtime's list either: a glob assignment
-  made at run time would then create a second symbol that a call compiled
-  earlier does not name.
-* **Holders.**  The symbol's `%tap-holders` property lists the packages that
-  were given the function under the shared symbol.  `defined &`, `exists &` and
-  `*glob{CODE}` ask it (`%p-package-has-sub-p`); `can` counts own symbols only,
-  as before.  A plain CALL of `ok(1)` in a package that never imported it still
-  runs (perl: "Undefined subroutine").
-* **%INC.**  `use Test::More` / `Test::Simple` set `Test/Builder.pm` (the layer
-  is Test::Builder) and `Test/Builder/Module.pm`, which test modules read to
-  pick their back end.  The second is a file of `lib/` the layer has not run,
-  so its entry is only SHOWN (`*p-inc-shown*`): a require of it still loads it.
-  The `Test2/` keys stay absent -- there is no Test2 stack under the layer.
+The one that imported it, as in perl: `Test::More` and `Test::Builder` are Perl
+packages over a Lisp kernel that exports nothing.  perl's t/test.pl stub binds
+the kernel into `main` by glob assignment.  `%INC` holds the files that ran.
+The rules of s555h (`%tap-export`, the holders, `*p-inc-shown*`) are gone with
+the exported names.  The full description: `docs/tap-assertion-audit.md` "The
+boundary".
 
 ---
 
@@ -285,9 +266,8 @@ buys rows after a failure, which a harness wants and a program must not.
 `--load`ed the file, so a board file that died hid every row behind the die
 (measured on eight Moo files: five showed more rows under recovery, moo.t 4 ->
 8 of 8).  Since s550d it loads the TAP layer first (through the extension
-loader `use Test::More` itself calls, so the cached fasl and no style-warning
-noise; not `p-ensure-test-lib`, which would also mark a file that never said
-`use Test::More` as Test::Builder's) and then `p-load-with-recovery`.  The two
+loader `lib/Test/Builder.pm` itself calls, so the cached fasl and no
+style-warning noise; it defines the kernel and binds no name) and then `p-load-with-recovery`.  The two
 runners that read the recovery's lines read them through ONE module,
 `tools/lib/PCLRecovery.pm` (rule 11): the count of aborted forms, the first
 condition cleaned to be stable between runs (up to three lines, cut at the

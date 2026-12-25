@@ -39,6 +39,7 @@
 # s555z (2026-12-25; THE WHOLE CPAN-R3 RUN of the round, bounded, confined, warmed, on 95230470d = MAIN-READY-179, v2-23200: 98 of 128, files 330 of 414):
 # 2 NEW in the run, both identical alone: DB-Handy 1012_in_index.t (TIMEOUT) and Acme-Shining pod.t (exit 141 = SIGPIPE, no output, once in seven runs): no row.  Devel-Confess sig.t line 2 -> 11.
 # s555aa (2026-12-25), one-file run, confined: Dir-Self t/Dir-Self.t equals perl (#5101, past #7404), 1 row LEFT by edit.
+# s555ae (2026-12-26; one-file, confined, v2-25400): 2 rows LEFT by edit -- MPGA 02-flow (#7408: eq_hash compares deeply), provide provide.t (#7415: pass is a sub of Test::More, no name of the runtime); Test-Fork failed_fork.t re-keyed #6260 -> #3820.
 cpanrc/Acme-Crap/t/warnings.t	DIFF	8	LOUD	NS:ns-bigint -- [listed; loud] overload::constant's q (string) handler is ignored, so the literals behind `!` are plain strings
 
 cpanrc/Acme-Magic-Pony/t/00-load.t	TIMEOUT	-	TIMEOUT	NS:ns-xs -- [listed; timeout] `use CPAN` loads Safe and so Opcode, which is XS; 56 s to that death alone, past the 60 s in the run
@@ -168,7 +169,6 @@ cpanrc/Hook-Output-Tiny/t/05-write.t	DIFF	11	LOUD	#7414 -- [new; loud] STDERR re
 
 cpanrc/Hook-Output-Tiny/t/06-unhook.t	DIFF	3	LOUD	#7414 -- [new; loud] STDERR re-opened from a dup that sat on descriptor 2 shares it, and the next hook fails
 
-cpanrc/MPGA/t/02-flow.t	DIFF	14	LOUD	#7408 -- [new; loud] Test::More's eq_hash does not compare nested references deeply
 
 cpanrc/Math-BigInt-Lite/t/01load.t	TIMEOUT	-	TIMEOUT	NS:ns-integers-unbounded -- [listed; timeout] a loop at load looks for the size at which a double loses digits: exact integers never do, and it does not end (also alone, and in 300 s)
 
@@ -204,10 +204,9 @@ cpanrc/Proc-Topus/t/pass.t	DIFF	3	LOUD	NS:ns-posix -- [listed; loud] POSIX::sets
 
 cpanrc/Surveyor-Benchmark-SchwartzianTransform-SortFilesBySize/t/glob.t	DIFF	10	LOUD	#7409 -- [new; loud] the test asks `$ref > 1`; the first reference a program numifies is 1
 
-cpanrc/Test-Fork/t/failed_fork.t	DIFF	3	LOUD	#6260 -- [open-key; loud] Test::Builder::Tester needs Test2::API's stack
+cpanrc/Test-Fork/t/failed_fork.t	DIFF	3	LOUD	#3820 -- the override *CORE::GLOBAL::fork set in the test does not reach the `fork` inside Test::Fork (past #6260, s555ae)
 
 
 cpanrc/as/t/01basic.t	DIFF	12	MODULE-MISSING	NS:ns-stash-alias-symbolic -- [listed; loud] *{"Foo::"} = *{"Bar::"} by symbolic names: the alias package stays empty
 
-cpanrc/provide/t/provide.t	DIFF	5	MODULE-MISSING	#7415 -- [new; loud] exporty1::pass->moonset calls Test::More's pass, which package exporty1 inherits
 

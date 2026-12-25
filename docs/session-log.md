@@ -208,6 +208,21 @@ file each (s555ac member 4, s555ae, s555aa, s555af, s555ad member 3, s553q); the
 
 **Member 2.** The second answerer was the runtime: a replacement that names only `$1`..`$N` is handed to it as a string, and it looked for the references after the escapes were processed.  Besides `$2\x{31}` it misread an ESCAPED dollar, `s/X/US\$10/`, which is ordinary code.  The compiler now compares what the runtime will read with what the scanner reads, and hands over only where they agree; the runtime is unchanged.
 
+## Session s555ae (Opus 5.6 agent, 2026-12-25) -- Test::More, Test::Simple and Test::Builder are Perl files over a Lisp kernel (#7671 shape B); generation v2-25400
+
+A closed-set table first (`tools/closed-set/tap.pl`, 752 cells: the test functions and the builder's methods by the
+route a program reaches them on): 406 cells wrong on the base, most of them because the names were functions of
+`:pcl` and not subs of a package.  Then the boundary (member 2), `cmp_ok` by the operator (member 3), one counter
+beside the Test2 stack (member 4).  Found on the way and fixed: a tied value holding a reference stored a count in
+`my ($x) = ($tied)`; the first run of a program could write its rows after its own output.  Two changes wider than
+the layer are commits of their own: the warm image and the fasls of PCL's own `lib/`.  The cost: a user's first
+Test::More run compiles the layer once (9.4 s against 1.5 s, on SBCL 2.6.0); a warm start of ten rows is unchanged (0.083 s
+against 0.081 s), and 10,000 rows cost 0.03 to 0.07 s more (`cmp_ok` 0.162 against 0.107 s, perl 0.434 s).
+The batch was stopped at the end of s555 and resumed in s556.  The finished table then found a regression of the batch
+itself: a failing subtest named a line of `Test/Builder/Extra.pm`, because `local` on an alias of `$Level` does not
+reach the original (#8230).  Three CPAN-X files that went from a wrong answer to a TIMEOUT do not hang: they are first
+compiles past the 60 s limit, and the base passes that limit too on an empty cache.
+
 ## Session s555v, the fix batch (Opus 5.6 agent, 2026-12-25) -- a void `map` kept every value (#8114); generation v2-24600
 
 * **The finding**: `map { $s .= $_ } @l;` kept a copy of `$s` per element: 20,000 elements ended in a full heap (1.9 s, 831 MB); now 0.55 s and 54 MB, which is the start-up.  The compiler already knew the context of each node; nobody asked it.
