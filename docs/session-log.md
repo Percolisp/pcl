@@ -12,7 +12,7 @@ Append new entries at the top. One section per session.
 
 **Cost.**  A handle METHOD call is inherited now, not found in the handle's own class: 300,000 `$f->fileno` 0.18 -> 0.35 s, about 0.5 us a call.
 
-**Found.**  #7520 (ordinary, silent), #7522 (ordinary, loud: accept on an AF_UNIX listener), #7521 #7523 #7524 #7525 #7526 (rare); the cause of #7427 (`sockaddr_un` decides by count, perl by context).
+**Found.**  #7520 (ordinary, silent), #7528 (ordinary, silent: `local *g if COND` restores the glob though the condition was false), #7527 (ordinary, loud: `new blessed $me`), #7522 (accept on an AF_UNIX listener; s555l fixed it the same night), #7521 #7523 #7524 #7525 #7526 (rare); the cause of #7427 (`sockaddr_un` decides by count, perl by context).
 
 ## Session s555j (Opus 5.6 agent, 2026-12-25) -- the regression #7191, the lvalue-method silence #6979, `pipe my (LIST)` #271; #6710 measured (generation v2-22400)
 - #7191: 0eb3f98ed stripped / dropped the over-import mark's record where a twin package installs the subs; the mark now travels with it.
