@@ -917,3 +917,22 @@ second half: at ROUND-READY.
   Digest::SHA sha1_hex 240x (pure Perl against XS).  CHECK for tasks at the round's end (#4621's list).
 - s555b: the old row 6 passed 30 / 30 on base and tree (set-up at most 0.021 s): the one failure is NOT
   explained by late set-up; a fresh-core leg is queued; the new row waits for the run on #7351's parent.
+
+## 14:07: THE TRAIN ORDER CHANGED: s555b merges FIRST (its sweep queued 14:06), then s555w, then s555y; then the soak
+
+- **s555b** rebased `0020915f7`, NO generation bump (405 macro / inline definitions compared with main: none
+  differs).  Bars done: builtins 3,595 -> 3,805 of 4,058 NEW 0; ir-conform 337 / 0; everyday 116; 127 Pl/t files;
+  companion 18 one-file runs, no row lost, 4 fixed (op/kill0.t 9/0 = OK, op/srand.t row 6).  signals-02.t row 6
+  EXPLAINED: the old row fails as the FIRST run on a freshly built core (set-up 10-12 s against alarm(1)), base
+  and tree alike; the new row (`5e5bbfdf9`) measures no time, passes on fresh cores, and hangs to its bound on
+  #7351's parent.  OWED: the sweep, then TRAIN-READY.  AT ITS MERGE: gate as -177, close the fully fixed tasks
+  with rows, TELL s555w AND s555y TO REBASE.
+- **s555w**: final leg on its present base; after s555b's merge a rebase + targeted files only.
+- **s555y** `9ddd56d8c`: the computed-glob rule narrowed by the literal end (`_literal_end`: `literal_value` or
+  InterpScan's last event; case escapes / other operators / `"$p'x"` = any sub); guard rows 18-20 (six
+  spellings replace six subs: perl and tree write, base none; siblings keep their fact).  Gate-set scan: one
+  mover (op/require_errors.t: a NUL in a decoded `require` name; fixed `442f736f2`).  Its list of other
+  "is this a call" walks: `may_dyn_exit` / `is_indirect_call_token` (#7857, s555w's), `_local_rhs_may_read`,
+  `_has_effect` (no `&$c` test; eight probes = perl), `anon_reads_frames`, `_is_user_call_list`.  OWED:
+  version's timing, the Twilio cause rows, then the rebase onto s555w and `_topic_raw_tokens_ok` asking
+  `nodes_call_code`, then all bars.
