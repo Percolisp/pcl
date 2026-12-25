@@ -1470,3 +1470,49 @@ second half: at ROUND-READY.
 - s555v: rebased on `ad1f49361`, five commits end `1d0e9b219`, 24600; #5750 15 of 17 cells, #5706 5 of 6: BOTH
   STAY OPEN at its merge; five `op/grep.t` rows keyed on #1939 count DESTROY calls -> re-key to the ns entry.
 - s555k: rebased, v2-24400, short leg queued.
+
+## 22:46: MAIN-READY-185 pushed; gate 186 RUNNING = s555j members 3-4, head `cc0fdfad2` (v2-24350)
+
+- The rebase conflicted in `docs/session-log.md` only (both added a top entry): resolved by ME keeping both
+  (j's on top); the code differs from the reported `b33d8c5f3` by exactly s555ad's change.  Stamps 24350, parens ok.
+- MY PROBE `scratchpad/p186/b.pl` (9 lines: builders returned at 0 / 1 / 199 / 200 / 201 / 220 / 5000 characters,
+  a builder as a hash key, snapshots pushed mid-build, `our` / element / hash-value self-appends, copy + chop +
+  reverse + vec, `s/^...//` + 4-arg-style substr write on a buffer, chop of an empty buffer, a 400,000-append
+  builder returned + a pushed one + 100,000 `our` self-appends): equals perl on the merged tree in 0.05 s
+  (perl 0.07 s); THE TREE BEFORE (member 1 of s555ab) takes 90.7 s for the same answers.
+- AT THE BUMP: close #8110 #7961 #6950; REPLACE the -180 cost-flag sentence of s555j ("the cause is asked of the
+  batch's second merge") with: short `use bytes` 1.07x mix / 1.12x length / 0.94x substr; ADD the builder line
+  (200-220 characters 1.5-1.64x = about 290 ns once; about 15 ns per boxed append from 60 to 200 characters;
+  one-piece builders 165 -> 180 ns; 40 x 20 characters 0.48x); archive its worktree; s555a's worktree may go too.
+
+## 22:54: THE OWNER'S RULE FOR SBCL WORKAROUNDS (to record in DECIDED + memory + one-form-design section 9 AFTER gate 186)
+
+- The owner asked about the plan for SBCL's memory blow-up and whether the upstream fix is near.  FACTS given:
+  Launchpad 2190994 (the `compile-file` retention) is fixed on master since 2026-12-07, in no release through
+  2.6.11 (2026-11-29); SBCL releases at each month's end, so 2.6.12 is due in days (the news page does not list it
+  yet, checked 22:5x); PCL's workaround `%p-drop-dx-constant-keys` stays until the FLOOR has it; s554c's table: a
+  newer SBCL alone does not cure the cliffs.
+- **THE RULE (paraphrased): a PCL-side answer to an SBCL weakness must EITHER leave the generated code looking
+  good (at least similar to what is compiled otherwise) OR be easy to reverse with a transpiler flag when SBCL is
+  fixed.**  Applied: `p-comma` (#6883) = the first kind; s555k's lift (`p-outline-exits`) = the second kind, must be
+  a NAMED `PCL_OPT` entry (s555k told, one more short leg); `p-chain` (design decision 4: `PCL_OPT=-split-forms`)
+  already is; `%p-drop-dx-constant-keys` and the five devices of the design's section 1 (the promotion, the
+  split retry, the two refusals, the cheap policy, the inlining cap): CHECK each for a switch -- a follow-up.
+- PROPOSE at session end: a calendar `event` row "a new SBCL release: re-run s554c's cells table
+  (`~/pcl-agent-scratch/s554/sbclcells/`) with the workaround flags off".
+- STILL FOR THE OWNER: #5518 (heap sized from the machine) and the `p-chain` decisions; nothing approved.
+
+## 23:08: MAIN-READY-186 = s555j members 3-4, `cc0fdfad2` (v2-24350): gate 384 / 13,595 PASS, Rosetta 627 NEW 0, everyday 116 twice
+
+- Closed #8110 #7961 #6950.  Cost flags: the builder line added, the -180 `use bytes` sentence replaced by the
+  re-measured numbers.  Triage 7 ordinary + 211 rare.
+- THE OWNER'S SBCL RULE recorded: DECIDED (top), memory `feedback_sbcl_workarounds_reversible`.  The owner then
+  asked whether fixes are coming for the OTHER workarounds: only the retention has one; the growth is treated
+  as permanent -> those need no switch.  s555k made its lift the named entry `outline-exits` (`dfe3d5823`),
+  rebased on `52cc3d085`, last short leg running.
+- s555aa: 20 of 21 sample files equal perl (900 s limit), 14 of 14 UTF2 on the scratch merge; a board leg added
+  (12 Moo rows keyed #1360 + nine files keyed ns-caller-fidelity) before the companion.
+- The round: CPAN-X 74 of 100 (files 214 of 253) on -179; #7742 filed (loud, rare: `COND ? $h{a} = 1 : $h{b} = 1`
+  dies since -178; a silent lost store before) -- for the next batch on assignment places, with #8209.
+- NEXT IN THE TRAIN as they report: s555k (24400), s555ac A (24450) + B, s555p (24500), s555v (24600),
+  s555ae (24700), s555aa (24800), s555ad member 3.  s555j's and s555a's worktrees: archive now.
