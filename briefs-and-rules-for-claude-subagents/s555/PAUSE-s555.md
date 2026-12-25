@@ -788,3 +788,19 @@ second half: at ROUND-READY.
   before 10:59 unrecorded; `perf` blocked.  ITS WORKTREE AND ITS base / tip TREES STAY until the soak.
 - AT THE SOAK'S END: `tools/review-calendar.pl --done soak --session s555`, the bench's `--done` line if the
   calendar has one (check the slug).
+
+## 12:28: s555e MERGED (READ-DONE; `tools/closed-set` + docs, no code) -- the builtins table is 4,058 cells
+
+- `tools/closed-set/builtins-returns.tsv` (204 operators, 0 UNREAD, each with perl's source line; 349 probes =
+  perl), two new columns in `builtins.pl`: 1,229 new cells, 928 identical, 301 differing ALL KEYED.
+  `builtins`: 2,667 of 2,829 -> **3,595 of 4,058**, NEW 0.  The instrument as a SUM: 9,564 of 10,796 (the other
+  seven tables not rerun; CLAUDE.md and REFERENCE now say 10796).
+- BY CONVENTION (cells): integer 0 answered undef / "" 49 (#5810); one item answered as the empty list 29
+  (#7902); undef answered "" 44 (#7903, sockets); `$!` not set for an unusable handle 29 (#7904); a refused
+  operand accepted 24; an empty operand 10 (#7908); a list operand 5 (#5812); #1050 ALONE 20 (the owner's);
+  outside the subset 66; one builtin's own 13 (#7900 ORDINARY); not PCL's fault 8 (two DECIDED keys of its
+  reading: `perl-undef-targmy`, `library-errno`).
+- Its batches: (1) harm first = s555b's members 1-2 (running), (2) the failure value as data, 126 cells / 29
+  builtins (passes #7672's bar; #7672 the wrapper is the OWNER's), (3) `$!` for an unusable handle, 41 cells.
+  s555b already holds (2) and (3) as per-site fixes.
+- #632 may be stale (the four `close` probes answer as perl): CHECK and close.  Worktree to archive.
