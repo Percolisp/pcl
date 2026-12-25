@@ -34,6 +34,52 @@ row here reaches, so the base stays `95a1de03`.
 > One runtime-only session; tasks #4523 (methods + ancestry), #4524 (overloads),
 > #4525 (the guard).
 
+> **BUILT in s555w (2026-12-25)**: (f) + (d) as ONE kept ancestor list per class,
+> validated at each use (`docs/ir-spec.md` 7.3 "The ancestors of a class"), with the
+> resolutions and the overload handlers kept on it; a MISS is not kept.  Section 0
+> has its numbers; the sections below are the evaluation as it was written.
+
+## 0. The kept list, measured (s555w)
+
+Exclusive leg `s555w-isa2`, 2026-12-25 11:46-11:48, load 1.1-1.4, the busiest other
+process at 5 % of a core; nanoseconds per operation, the least of 5 in each of 3
+alternating rounds.  Base `c85c24b25`; the tree is a snapshot taken before two later
+fixes (a stash alias, an `@ISA` cycle), neither of which a kept answer passes.
+
+```
+ns/op (min)          perl       base       tree  tree/b  spread base, tree
+own                  43.9       54.5       55.2    1.01  1.02 1.02
+inherited3           43.6      696.4      150.2    0.22  1.01 1.01
+diamond              45.1      454.8      117.3    0.26  1.01 1.00
+can-inherited        69.4     1971.1      372.6    0.19  1.02 1.01
+can-miss             60.8     1956.3      619.7    0.32  1.01 1.01
+isa                  62.2     1729.8      424.7    0.25  1.01 1.01
+super                97.3      779.3      208.1    0.27  1.02 1.01
+autoload            125.7     1902.4     1251.0    0.66  1.02 1.01
+str-own              97.7      123.0       94.9    0.77  1.02 1.01
+str-inherited        97.1      454.0      138.2    0.30  1.00 1.01
+class-method        278.0     2555.8     1675.9    0.66  1.01 1.02
+catfile             411.2     3453.4     2273.8    0.66  1.01 1.01
+universal            43.3     1380.3      642.5    0.47  1.01 1.01
+linear_isa           60.5     1453.0      465.5    0.32  1.01 1.02
+push-isa           1211.5      549.6      525.5    0.96  1.06 1.04
+grow-isa       130739927.3   807046.9 10839939.1   13.43  1.07 1.00
+fh-method            92.9      703.6      302.3    0.43  1.01 1.01
+canonpath            83.7     2336.3     1977.5    0.85  1.01 1.01
+fh-fileno            87.8      529.8      167.5    0.32  1.01 1.00
+```
+
+`own` is the class's own method, `push-isa` one push + call + pop, `linear_isa`
+`mro::get_linear_isa`, `fh-method` `$fh->print('')`.
+
+**The one slower row, kept by ruling: `grow-isa`**, the time of a whole program that
+grows ONE `@ISA` from 1 to 1,500 parents with a call after each push: 0.81 -> 10.8 ms
+(perl 131 ms).  A class whose `@ISA` changed is compared name by name, so such a call
+costs in proportion to the length of the `@ISA` that changed (about 7 us at 750
+parents); the old walk stopped at the first parent that had the method.  A generation
+counter in place of the comparison is not possible: an `@ISA` is a bare vector and no
+writer announces itself.
+
 ## 1. Today: the inherited rows (Q1)
 
 Four rows joined `tools/bench-exec.pl` (verified against perl's output like
