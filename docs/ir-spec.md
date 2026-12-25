@@ -2233,7 +2233,7 @@ one edit costs no buffer and a tie counts one FETCH and one STORE.  The buffer i
 a cut at the front or the end only moves the window; any other edit writes the
 new characters and moves the shorter side.  A result under 200 characters is a
 plain string again, and a window holding less than a quarter of its vector moves
-to a smaller one.  THE ONE WRITE RULE: whoever keeps characters of the vector
+to one of its own size, so a kept rest never pins more than four times its text.  THE ONE WRITE RULE: whoever keeps characters of the vector
 without copying them (the match record, a lazy copy, the other holders of an
 adopted string) FREEZES them, and a write to a frozen character moves the text to a
 vector of its own first.  A plain simple string is therefore still a value that

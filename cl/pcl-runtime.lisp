@@ -15594,9 +15594,10 @@ per element."
         (setf (p-strbuf-narrow sb) (+ off2 k))
         (%p-strbuf-window sb data off2 dim2 n2)
         ;; a small rest does not pin a large vector: at most a quarter is live
-        ;; after three quarters were cut away, so the copy is paid for
+        ;; after three quarters were cut away, so the copy is paid for.  No
+        ;; spare room: the old vector is alive until this one is filled
         (when (and (>= n2 +p-strbuf-min+) (> (length data) (* 4 n2)))
-          (%p-strbuf-rehome sb (* 2 n2)))))))
+          (%p-strbuf-rehome sb 0))))))
 
 (defun %p-strbuf-own (sb at)
   "Make the characters of SB's text from AT on writable in place; answers the
@@ -15657,6 +15658,7 @@ per element."
          :setter (lambda (v)
                    (setf (p-box-value box) *p-undef*)
                    (box-set box v)))
+        (p-box-sv box) nil             ; the old text would stay alive under it
         (p-box-sv-ok box) nil
         (p-box-nv-ok box) nil)
   sb)
@@ -17179,6 +17181,8 @@ per element."
   "p-aref ARR IDX -- but the slot BOX itself when it holds a private-buffer
    cell, for a consumer that reads it live and keeps none of it."
   (let ((i (if (p-box-p idx) (p-box-value idx) idx)))   ; `$a[$i]': a boxed $i
+    (when (and (typep i 'fixnum) (minusp (the fixnum i)) (vectorp arr))
+      (setf i (+ (the fixnum i) (length arr))))         ; `$a[-1]'; still < 0: p-aref answers
     (if (and (typep i 'fixnum) (>= (the fixnum i) 0)
              (vectorp arr) (not (stringp arr))
              (< (the fixnum i) (length arr)))

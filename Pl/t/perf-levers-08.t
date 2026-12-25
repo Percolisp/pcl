@@ -440,6 +440,10 @@ my $part = lisp_out(<<'LISP');
   (let ((copy (%p-strbuf-copy (%p-strbuf-of (p-box-value b)))) (d (data-of b)))
     (p-substr b 0 1 "Q")
     (format t "copy ~a~%" (list (eq (data-of b) d) (char (unbox copy) 0) (char (unbox b) 0)))))
+(let ((b (make-p-box (make-string 9000 :initial-element #\a))))
+  (p-substr b 0 1 "Z")
+  (loop while (> (p-length b) 300) do (p-substr b 0 100 ""))
+  (format t "kept ~a~%" (list (p-length b) (<= (length (data-of b)) 1200) (p-box-sv b))))
 (let ((b (make-p-box (make-string 1000 :initial-element #\a))) (s (make-string 500 :initial-element #\b)))
   (p-vec-set b 0 8 66) (p-vec-set b 1 8 66)
   (p-vec b 999 8)
@@ -455,48 +459,68 @@ like($part, qr/^cut \(T Zaaa a T 1000 995 NIL 0 T\)$/mi,
      '#6780: the first partial write leaves a plain string; then a cut at either end copies nothing; the first write moves the text away from the shared string, the next ones stay in place');
 like($part, qr/^copy \(NIL a Q\)$/mi,
      '#6780: a write after a lazy copy moves the text first: the copy keeps the old character');
+like($part, qr/^kept \(300 T NIL\)$/mi,
+     '#6780: a small rest keeps no large text alive: the vector is at most four times the text, and the box has let go of the old string');
 like($part, qr/^bytes \(1000 T NIL T T T\)$/mi,
      '#6591: a vec read leaves the whole buffer known to be bytes, a wide replacement and its removal are seen, no snapshot is taken; a plain long string is scanned once');
 
-# 1,500 random edits of a global, two elements, a lexical through a reference
-# and lazy copies, beside copies, matches and appends: perl is asked, now.
+# A window's bugs are SEQUENCE bugs: 2,500 seeded steps, each a partial write
+# to a global, an element, a lexical or its reference, or something that can
+# observe the window (reads past the cut, index, pos and \G, reverse, sprintf,
+# eq, a hash key, utf8::upgrade, a copy taken before the cut, a reference,
+# local, print, syswrite, match variables).  perl is asked, now.
 {
     my $src = <<'PERL';
-use strict; use warnings; no warnings 'substr';
-binmode(STDOUT, ':utf8');
+use strict; use warnings; $SIG{__WARN__} = sub { };   # the values are the subject; #7579
 sub sig { my ($s) = @_; return 'undef' if !defined $s; my $h = 7; my $n = length $s;
   for my $c (unpack 'W*', $s) { $h = ($h * 31 + $c) % 1000003 } return "$n:$h" }
 our $x = 4711; sub rnd { my ($n) = @_; $x = ($x * 1103 + 12345) % 1000003; return $n > 0 ? $x % $n : 0 }
-our $g = ''; my %o = (b => '', c => ''); my @e = ('', '');
-sub add_g { $g .= $_[0] } sub add_o { my ($k, $v) = @_; $o{$k} .= $v }
-my @held; my $lex = ''; my $lexr = \$lex;
-sub op {
-  my $n = length $_[0]; my $k = rnd(22); my $p = 'p' x (1 + rnd(60));
-  if ($k < 5) { $_[0] .= $p . chr(65 + rnd(26)) }
-  elsif ($k == 5) { substr($_[0], 0, rnd(40), '') }
-  elsif ($k == 6) { substr($_[0], rnd($n), 1 + rnd(3)) = chr(97 + rnd(26)) x rnd(5) if $n }
-  elsif ($k == 7) { substr($_[0], rnd($n + 1), rnd(6), "\x{263A}") if rnd(4) == 0 }
-  elsif ($k == 8) { chop $_[0] for 1 .. rnd(5) }
-  elsif ($k == 9) { push @held, $_[0]; shift @held if @held > 6 }
-  elsif ($k == 10) { if ($_[0] =~ /([A-Z])(p+)/) { my $w = $1; substr($_[0], 0, 7, ''); $_[0] .= 'after'; substr($_[0], 0, 1) = '#' if length $_[0]; print "m $w $1 ", sig($2), ' ', sig($`), ' ', sig($'), " @- @+\n" } }
-  elsif ($k == 11) { if ($_[0] !~ /[\x{100}-\x{ffff}]/) { vec($_[0], rnd($n + 30), 8) = 48 + rnd(40); vec($_[0], rnd($n * 8 + 9), 1) ^= 1; $_[0] =~ tr/\x80-\xff/a/ } }
-  elsif ($k == 12) { use bytes; my $l = length $_[0]; print "b $l ", ord(substr($_[0], int($l / 2), 1) || 'n'), "\n" }
-  elsif ($k == 13) { substr($_[0], 0, 0) = 'F' x rnd(9) }
-  elsif ($k == 14) { $_[0] = substr($_[0], 0, 900) if $n > 1500 }
-  elsif ($k == 15) { my $c = $_[0]; substr($c, 0, 3, 'CCC') if $n > 3; $c .= 'x'; $_[0] .= 'orig'; print 'c ', sig($c), "\n" }
-  elsif ($k == 16) { my $r = \substr($_[0], int($n / 3), 4); $$r = 'REF'; $$r .= 'r'; print 'r ', $$r, "\n" if $n > 12 }
-  elsif ($k == 17) { print 'ix ', rindex($_[0], 'A', rnd($n + 1)), ' ', index($_[0], 'A', rnd($n + 1)), "\n" }
-  elsif ($k == 18) { open my $f, '<', \('z' x 500) or die; read($f, $_[0], 1 + rnd(90), rnd($n + 40)) }
-  elsif ($k == 19) { local $_ = $_[0]; substr($_, -2, 1, 'LL') if $n > 3; chop; push @held, $_; shift @held if @held > 6 }
-  elsif ($k == 20) { utf8::encode($_[0]); $_[0] =~ tr/\x80-\xff//d }
-  else { $_[0] = $_[0] . '' }
+our $g = ''; my %o = (b => ''); my @e = ('', ''); my $lex = ''; my $lexr = \$lex; my @held; my %seen;
+sub keep { push @held, $_[0]; shift @held if @held > 5 }
+sub show_g { return sig($g) }
+sub edit {
+  my $n = length $_[0]; my $k = rnd(14); my $p = 'p' x (1 + rnd(60));
+  if ($k < 4) { $_[0] .= $p . chr(65 + rnd(26)) }
+  elsif ($k < 7) { my $cut = substr($_[0], 0, rnd(30), ''); print 'cut ', sig($cut), "\n" }
+  elsif ($k == 7) { substr($_[0], rnd($n), 1 + rnd(3)) = chr(97 + rnd(26)) x rnd(5) if $n }
+  elsif ($k == 8) { substr($_[0], rnd($n + 1), rnd(6), "\x{263A}") if rnd(5) == 0 }
+  elsif ($k == 9) { my $c = ''; $c .= chop $_[0] for 1 .. rnd(5); print 'chop ', sig($c), "\n" }
+  elsif ($k == 10) { $_[0] .= "\n"; print 'chomp ', chomp($_[0]), ' ', sig($_[0]), "\n" }
+  elsif ($k == 11) { if ($_[0] !~ /[^\x00-\x{ff}]/) { vec($_[0], rnd($n + 20), 8) = 48 + rnd(40) } }
+  elsif ($k == 12) { substr($_[0], 0, 0, 'F' x rnd(9)) }
+  else { open my $f, '<', \('z' x 200) or die; my $got = read($f, $_[0], 1 + rnd(90), rnd($n + 40)); print "read $got\n" }
 }
-for my $i (1 .. 1500) {
-  my $w = rnd(6);
-  if ($w == 0) { op($g) } elsif ($w == 1) { op($o{b}) } elsif ($w == 2) { op($e[1]) } elsif ($w == 3) { op($$lexr) }
-  elsif ($w == 4) { my $v = add_g('AG' . 'g' x rnd(50)); if (rnd(3) == 0) { substr($v, 0, 2) = 'vv'; op($v) } push @held, $v if rnd(4) == 0 }
-  else { my $v = add_o('c', 'Ao' . 'o' x rnd(50)); my $u = $v; op($v); print "v$i ", sig($u), ' ', sig($v), "\n" if $i % 10 == 0; substr($o{c}, 5, 900) = '' if length $o{c} > 2000 }
-  print "$i ", join(' ', map { sig($_) } $g, $o{b}, $o{c}, $e[1], $lex, @held), "\n" if $i % 5 == 0;
+sub look {
+  my $n = length $_[0]; my $k = rnd(19);
+  if ($k == 0) { print "len $n ", sig(substr($_[0], $n + 1, 5)), ' ', sig(substr($_[0], $n, 5)), ' ', sig(substr($_[0], -3)), "\n" }
+  elsif ($k == 1) { print 'ix ', join(' ', index($_[0], 'A'), index($_[0], 'pp', rnd($n + 9)), rindex($_[0], 'p'), rindex($_[0], 'pA', rnd($n + 9)), index($_[0], '', $n + 5)), "\n" }
+  elsif ($k == 2) { pos($_[0]) = rnd($n + 1); my $m = $_[0] =~ /\G(.)(.?)/gcs ? "$1$2" : 'no'; print 'G ', sig($m), ' ', pos($_[0]) // 'u', ' ', $_[0] =~ /\Gp+/gc ? "yes @-" : 'no', ' ', pos($_[0]) // 'u', "\n" }
+  elsif ($k == 3) { pos($_[0]) = 5 if $n > 5; substr($_[0], 0, 2, '') if $n > 9; print 'pos ', pos($_[0]) // 'u', ' ', $_[0] =~ /\G(..)/g ? sig($1) : 'no', "\n"; pos($_[0]) = undef }
+  elsif ($k == 4) { my $c = 0; $c += pos($_[0]) while $_[0] =~ /[A-Z]/g; print "g $c ", scalar(() = $_[0] =~ /p[A-Z]/g), "\n" }
+  elsif ($k == 5) { print 'rev ', sig(scalar reverse $_[0]), ' ', sig(sprintf('%s|%.7s', $_[0], $_[0])), "\n" }
+  elsif ($k == 6) { my $f = join '', split //, $_[0]; print 'eq ', ($_[0] eq $f ? 1 : 0), ($_[0] ne "${f}q" ? 1 : 0), ' ', $_[0] cmp "${f}q", ' ', $_[0] lt 'pp' ? 1 : 0, "\n" }
+  elsif ($k == 7) { $seen{$_[0]}++; my ($s) = grep { $_ eq $_[0] } keys %seen; print 'key ', sig($s), ' ', $seen{$_[0]}, ' ', exists $seen{substr($_[0], 1)} ? 1 : 0, "\n"; %seen = () if keys %seen > 9 }
+  elsif ($k == 8) { my $u = $_[0]; utf8::upgrade($u); print 'up ', $u eq $_[0] ? 1 : 0, ' '; my $ok = utf8::downgrade($u, 1); print $ok ? 1 : 0, ' ', sig($u), "\n"; utf8::upgrade($_[0]); utf8::downgrade($_[0], 1) }
+  elsif ($k == 9) { my $before = $_[0]; substr($_[0], 0, 11, ''); my $mid = $_[0]; substr($_[0], 1, 1) = '#' if length $_[0] > 2; $_[0] .= 'tail'; chop $before; print 'cow ', join(' ', map { sig($_) } $before, $mid, $_[0]), "\n" }
+  elsif ($k == 10) { my $r = \$_[0]; substr($$r, 0, 3) = 'R'; $$r .= 'ref'; my $c = $$r; substr($c, 0, 1, ''); print 'ref ', sig($$r), ' ', sig($c), ' ', length($$r) - length($_[0]), "\n" }
+  elsif ($k == 11) { { local $g = $g; substr($g, 0, 5, 'L'); $g .= 'loc' x 80; chop $g; substr($g, 0, 9, ''); print 'loc ', show_g(), "\n" } print 'back ', show_g(), "\n" }
+  elsif ($k == 12) { my $c = $_[0]; utf8::encode($c); print "out $c\n"; print "raw ", $_[0], "\n" if $_[0] !~ /[^\x00-\xff]/ }
+  elsif ($k == 13) { my $f = $_[0]; $f =~ s/[^\x00-\x7e]/?/g; my $t = $_[0]; if ($t !~ /[^\x00-\x7e]/) { $| = 1; syswrite(STDOUT, $_[0]); syswrite(STDOUT, "\n"); syswrite(STDOUT, $_[0], 5, rnd($n)) if $n; print "\n" } }
+  elsif ($k == 14) { my ($a) = $_[0] =~ /^(.{0,9})/s; my $w = $&; substr($_[0], 0, 4, ''); $_[0] .= 'm'; print 'm ', join(' ', sig($a), sig($w), sig($'), "@- @+"), "\n" }
+  elsif ($k == 15) { (my $c = $_[0]) =~ tr/p/q/; my $t = ($_[0] =~ tr/A-Z//); (my $s = $_[0]) =~ s/p+/-/g; print 'tr ', sig($c), " $t ", sig($s), ' ', sig(uc $_[0]), ' ', sig(ucfirst $_[0]), "\n" }
+  elsif ($k == 16) { print 'join ', sig(join('|', $_[0], $_[0])), ' ', sig($_[0] x 2), ' ', sig("<$_[0]>"), ' ', sig(quotemeta $_[0]), ' ', ord $_[0], ' ', scalar(my @p = split(/[A-Z]/, $_[0])), "\n" }
+  elsif ($k == 17) { my @l = ($_[0], $_[0]); substr($l[0], 0, 6, ''); substr($_[0], 0, 1, 'W'); my %h = (v => $_[0]); chop $h{v}; print 'list ', join(' ', map { sig($_) } @l, $h{v}, $_[0]), "\n" }
+  else { my $b = do { use bytes; length $_[0] }; print "bytes $b ", $_[0] =~ /[^\x00-\xff]/ ? 'w' : 'n ' . unpack('%32C*', $_[0]) . ' ' . (vec($_[0], int($n / 2), 8)), "\n" }
+}
+my $steps = 2500;
+for my $i (1 .. $steps) {
+  my $w = rnd(5);
+  for my $f (rnd(2) ? \&edit : \&look) {
+    if ($w == 0) { $f->($g) } elsif ($w == 1) { $f->($o{b}) } elsif ($w == 2) { $f->($e[1]) } elsif ($w == 3) { $f->($$lexr) } else { $f->($lex) }
+  }
+  keep($w == 0 ? $g : $w == 1 ? $o{b} : $w == 2 ? $e[1] : $lex) if rnd(6) == 0;
+  for my $r (\$g, \$o{b}, \$e[1], \$lex) { $$r = substr($$r, 0, 700) if length $$r > 1800 }
+  print "$i ", join(' ', map { sig($_) } $g, $o{b}, $e[1], $lex, @held), "\n" if $i % 7 == 0;
 }
 PERL
     my $file = src_file($src);
@@ -504,21 +528,23 @@ PERL
     my $got  = run_pl($src);
     my @w = split /\n/, $want; my @g = split /\n/, $got;
     my $i = 0; $i++ while $i < @w && $i < @g && $w[$i] eq $g[$i];
-    ok(@w > 500 && @w == @g && $i == @w, '#6780 / #6591 answers: 1,500 random partial writes through five targets, their copies and match variables are perl\'s')
+    ok(@w > 500 && @w == @g && $i == @w, '#6780 / #6591 answers: 2,500 random partial writes and observations of the written text are perl\'s')
         or diag("line $i: perl [", $w[$i] // '', "] pcl [", $g[$i] // '', ']');
 }
 
-answers(<<'PERL', <<'EXPECTED', '#6591: the right side of `vec(...) = EXPR` runs before the offset; #6780: ties count one FETCH and one STORE; a read-only target dies; a `my` text appended to stays read right as bytes');
+answers(<<'PERL', <<'EXPECTED', '#6591: the right side of `vec(...) = EXPR` runs before the offset; #6780: ties count one FETCH and one STORE; a read-only target dies; a `my` text appended to stays read right as bytes; $k[-1] and $k[-9]');
 my ($i, $s) = (0, "\0" x 3); sub n { return $i++ } vec($s, n(), 8) = 65 + n(); print unpack('H*', $s), "\n";
 package T; my ($f, $w) = (0, 0); sub TIESCALAR { my $v = $_[1]; bless \$v } sub FETCH { $f++; ${$_[0]} } sub STORE { $w++; ${$_[0]} = $_[1] } package main;
 tie my $t, 'T', 'a' x 300; my $old = substr($t, 0, 2, 'XYZ'); print "$old $f $w ", length($t), "\n";
 for my $l ("abc") { eval { substr($l, 0, 1, 'x'); 1 } or print $@ =~ /^(Modification of a read-only value)/, "\n" }
 my $m = ''; { use bytes; $m .= 'ab' while length($m) < 200; print length $m; $m .= "\x{263A}"; print ' ', length($m), ' ', ord(substr($m, 201, 1)); $m .= 'z'; print ' ', length($m), "\n" }
+my @k = (1, 'abcd' x 100); substr($k[-1], 0, 1, ''); substr($k[-1], 0, 1, ''); substr($k[-1], 0, 2, ''); print length $k[-1], ' ', length $k[1], ' ', substr($k[-1], 2, 1), ' ', length($k[-9]) // 'none', "\n";
 PERL
 004100
 aa 1 1 301
 Modification of a read-only value
 200 203 152 204
+396 396 c none
 EXPECTED
 
 # The timed rows: each program times ITS OWN loops (CPU), so that neither the
