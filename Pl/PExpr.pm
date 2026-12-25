@@ -3296,8 +3296,7 @@ sub handle_subcalls {
       # `sub PRELOAD` (#7428, toke.c S_intuit_method).
       my $class_known = $self->_is_known_class_word($e, $i + 1);
       my $callable    = $self->_is_known_callable($method_name, 1);
-      next if $callable
-           && !($class_known && $self->_sub_yields_to_class($method_name, $e, $i + 1));
+      next if $self->_head_word_calls_sub($e, $i);
 
       # Skip all-uppercase words: they are filehandles (STDIN/STDOUT/STDERR)
       # or constants, never method names in indirect-object syntax.  The shape
@@ -3466,6 +3465,9 @@ sub handle_subcalls {
     next unless $self->is_word($now) && $now->content() eq 'new';
     next unless ref($next) eq 'PPI::Token::Word';
     next if $self->is_token_operator($next);
+    # This package's own `sub new' before a sub's name: `new blessed $me' is
+    # new(blessed($me)) (#7527).
+    next if $self->_head_word_calls_sub($e, $i, 1);
 
     my $class_word = $next;
 
@@ -6309,6 +6311,23 @@ sub _is_known_class_word {
                      @{ $env->get_declared_subs || [] };
   }
   return $self->_bareword_callable_here($name, $tok) eq 'yes' ? 0 : 1;
+}
+
+# THE question of both indirect-object pre-passes, asked of WORD1 WORD2 at
+# $e->[$i] (toke.c S_intuit_method): is WORD1 a sub here that takes WORD2 as its
+# argument, and no method of a class WORD2?  UNSEEN_IS_CLASS: a second word the
+# compiler knows nothing about is a class loaded where it cannot see it -- so
+# `new' reads it, and only a word that IS callable here makes the call.
+sub _head_word_calls_sub {
+  my ($self, $e, $i, $unseen_is_class) = @_;
+  my $name = $e->[$i]->content;
+  return 0 if !$self->_is_known_callable($name, 1);
+  return 0 if $self->_is_known_class_word($e, $i + 1)
+           && $self->_sub_yields_to_class($name, $e, $i + 1);
+  return 1 if !$unseen_is_class;
+  my $second = $e->[$i + 1]->content;
+  return Pl::PExpr::Config::is_core_keyword($second)
+      || $self->_is_known_callable($second, 1) ? 1 : 0;
 }
 
 # Does a call word that IS a sub here (NAME) give way to the known class name

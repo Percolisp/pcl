@@ -55,7 +55,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 23;
+plan tests => 24;
 
 # ---- the names, derived from the TABLE THAT DECIDES ------------------------
 # `%RUNTIME_NAMES` in Pl/ExprToCL.pm is what routes a plain call to `p-NAME`,
@@ -390,4 +390,106 @@ print ref(isa('Q')), " ", (isa($o, 'Q') ? 1 : 0), (isa($o, 'R') ? 1 : 0), " ", r
 print $o->isa('Q') ? 1 : 0, UNIVERSAL::isa($o, 'Q') ? 1 : 0, "\n";
 { use feature 'isa'; print "infix ", ($o isa Q ? 1 : 0), ($o isa R ? 1 : 0), "\n"; }
 { package None; my $r = eval { isa('Q', 'R'); 1 }; print $r ? "lived" : $@ =~ /^Undefined subroutine &None::isa/ ? "undefined sub" : $@, "\n"; }
+P
+
+# #7527: which sub of `WORD1 WORD2 ...' perl calls (toke.c S_intuit_method), one
+# program per block.  `new' before a word asked nothing about a `sub new' of its
+# own package, so `new blessed $me' was the method call; a class the compiler
+# cannot see (later in the file, made by an eval) stays the class.
+both_agree(<<'P', '#7527 the WORD1 WORD2 table: a method of the class, or the sub');
+no strict; no warnings;
+{ package M1; print '1 ';   # n01_new_class
+  package Foo1; sub new { my $c = shift; bless [@_], $c } package M1; my $o = new Foo1; print ref($o), scalar(@$o), "\n"; }
+{ package M2; print '2 ';   # n02_new_class_parens
+  package Foo2; sub new { my $c = shift; bless [@_], $c } package M2; my $o = new Foo2(1); print ref($o), "@$o\n"; }
+{ package M3; print '3 ';   # n03_new_qual_bare
+  package Foo3::Bar; sub new { my $c = shift; bless [@_], $c } package M3; my $o = new Foo3::Bar 1, 2; print ref($o), "@$o\n"; }
+{ package M4; print '4 ';   # n04_new_qual_parens
+  package Foo4::Bar; sub new { my $c = shift; bless [@_], $c } package M4; my @l = (new Foo4::Bar(1), 2); print scalar(@l), ref($l[0]), "\n"; }
+{ package M5; print '5 ';   # n05_new_blessed_declared
+  package Foo5; use Scalar::Util 'blessed'; sub new { my $c = shift; bless { a => [@_] }, $c } sub k { my $me = shift; my $c = new blessed $me; $c } package M5; print ref(Foo5->new->k), "\n"; }
+{ package M6; print '6 ';   # n10_new_declared_here
+  package Foo6; sub new { my $c = shift; bless [@_], $c } package Bar6; sub new { "own(@_)" } my $o = new Foo6 1; print ref($o) || $o, "\n"; }
+{ package M7; print '7 ';   # n11_new_lower_known
+  package foo7; sub new { my $c = shift; bless [@_], $c } package M7; my $o = new foo7 1; print ref($o), "@$o\n"; }
+{ package M8; print '8 ';   # n13_new_caps
+  package CGIX8; sub new { my $c = shift; bless [@_], $c } package M8; my $o = new CGIX8; print ref($o), "\n"; }
+{ package M9; print '9 ';   # n14_new_fat
+  sub f { my %h = @_; join ',', map { "$_=$h{$_}" } sort keys %h } print f(new => 1, old => 2), "\n"; }
+{ package M10; print '10 ';   # n15_new_declared_fat
+  package P10; sub new { "n(@_)" } my @x = (new Foo => 1); print "@x\n"; }
+{ package M11; print '11 ';   # n16_new_declared_arg_sub
+  package P11; sub new { "n(@_)" } sub low { "l(@_)" } my $x = new low 5; print "$x\n"; }
+{ package M12; print '12 ';   # m02_meth_scalar_parens
+  package Foo12; sub meth { "m(" . ref(shift) . "@_)" } package M12; my $obj = bless [], 'Foo12'; my $r = meth $obj (1); print "$r\n"; }
+{ package M13; print '13 ';   # m03_meth_class
+  package Foo13; sub meth { "m(@_)" } package M13; my $r = meth Foo13 1, 2; print "$r\n"; }
+{ package M14; print '14 ';   # m04_declared_word_class
+  package Foo14; sub meth { "m(@_)" } package M14; sub meth { "own(@_)" } my $r = meth Foo14 1, 2; print "$r\n"; }
+{ package M15; print '15 ';   # m05_declared_word_scalar
+  sub meth { "own(@_)" } my $x = 5; my $r = meth $x, 1; print "$r\n"; }
+{ package M16; print '16 ';   # m06_declared_word_undef_class
+  no strict; sub meth { "own(@_)" } my $r = meth Unknown; print "$r\n"; }
+{ package M17; print '17 ';   # m08_declared_and_class_is_sub
+  package Foo17; sub meth { "m(@_)" } package M17; sub Foo17 { "subFoo(@_)" } sub meth { "own(@_)" } my $r = meth Foo17 1; print "$r\n"; }
+{ package M18; print '18 ';   # m10_upper_word_declared
+  package Foo18; sub METH { "m(@_)" } package M18; sub METH { "own(@_)" } my $r = METH Foo18 1, 2; print "$r\n"; }
+{ package M19; print '19 ';   # m11_fat_after_class
+  sub meth { "own(@_)" } my $r = meth Foo => 1; print "$r\n"; }
+{ package M20; print '20 ';   # m12b_star_proto
+  package Foo20; sub meth { "m(@_)" } package M20; sub meth (*;@) { "own(@_)" } my $r = meth Foo20, 1; print "$r\n"; }
+{ package M21; print '21 ';   # m15_qual_parens
+  package A21::B; sub meth { "m(@_)" } package M21; my $r = meth A21::B(1, 2); print "$r\n"; }
+{ package M22; print '22 ';   # m16_lower_class
+  package low22; sub meth { "m(@_)" } package M22; my $r = meth low22 1; print "$r\n"; }
+{ package M23; print '23 ';   # m17_import
+  package lowmod23; sub import { shift; print "imp(@_)\n" } package M23; import lowmod23 1, 2; }
+{ package M24; print '24 ';   # m18_in_list
+  package Foo24; sub meth { "m(@_)" } package M24; my @l = (meth Foo24, 'x'); print join('|', @l), "\n"; }
+{ package M25; print '25 ';   # m19_imported_second
+  package Foo25; sub meth { "m(@_)" } package M25; use Scalar::Util 'blessed'; sub meth { "own(" . ($_[0] // 'u') . ")" } my $o = bless [], 'Foo25'; my $r = meth blessed $o; print "$r\n"; }
+{ package M26; print '26 ';   # p01_print_block
+  my $fh = \*STDOUT; print {$fh} "a", "b\n"; }
+{ package M27; print '27 ';   # p02_print_scalar
+  my $fh = \*STDOUT; print $fh "a", "b\n"; }
+{ package M28; print '28 ';   # p03_print_word
+  print STDOUT "a", "b\n"; }
+{ package M29; print '29 ';   # p04_print_word_parens
+  print STDOUT ("a", "b\n"); }
+{ package M30; print '30 ';   # p05_print_lower_handle
+  open(my $d, '>&', \*STDOUT); no strict; open(out, '>&', \*STDOUT); $| = 1; print out "x\n"; close out; }
+{ package M31; print '31 ';   # p06_print_sub_word
+  sub Foo { "sub(@_)" } print Foo "x"; print "\n"; }
+{ package M32; print '32 ';   # p08_print_class_new
+  package Foo32; sub new { my $c = shift; bless [@_], $c } package M32; print ref(new Foo32 1), "\n"; }
+{ package M33; print '33 ';   # s01_sort_word
+  sub by { $b <=> $a } my @r = sort by 1, 3, 2; print "@r\n"; }
+{ package M34; print '34 ';   # s02_sort_scalar
+  my $by = sub { $b <=> $a }; my @r = sort $by 1, 3, 2; print "@r\n"; }
+{ package M35; print '35 ';   # s03_sort_word_parens
+  sub by { $b <=> $a } my @r = sort by (1, 3, 2); print "@r\n"; }
+{ package M36; print '36 ';   # s04_sort_sub_call
+  sub lst { (3, 1, 2) } my @r = sort(lst()); print "@r\n"; }
+{ package M37; print '37 ';   # s05_sort_fat
+  my @r = sort by => 'a'; print "@r\n"; }
+{ package M38; print '38 ';   # later_bare
+  my $o = new Foo38; print ref $o, "\n"; package Foo38; sub new { my $c = shift; bless [@_], $c } }
+{ package M39; print '39 ';   # later_parens
+  my $o = new Foo39(1); print ref $o, "@$o\n"; { package Foo39; sub new { my $c = shift; bless [@_], $c } } }
+{ package M40; print '40 ';   # later_qual
+  my $o = new Foo40::Bar 1, 2; print ref $o, "@$o\n"; { package Foo40::Bar; sub new { my $c = shift; bless [@_], $c } } }
+{ package M41; print '41 ';   # eval_class
+  eval q{package Foo41; sub new { my $c = shift; bless [@_], $c } 1} or die; my $o = new Foo41 1, 2; print ref $o, "@$o\n"; my $p = new Foo41; print ref $p, "\n"; my $q = new Foo41(3); print "@$q\n"; }
+{ package M42; print '42 ';   # own_new_eval_class
+  package K42; BEGIN { eval q{package Ev42; sub new { "ev(@_)" } 1} } sub new { "own(@_)" } sub t { my $i = new Ev42 1, 2; $i } package M42; print K42->t, "\n"; }
+{ package M43; print '43 ';   # own_new_self
+  package K43; sub new { my $c = shift; bless [@_], $c } sub twin { my $o = new K43 5; $o->[0] } package M43; print K43->twin, "\n"; }
+{ package M44; print '44 ';   # own_new_class_and_sub
+  package Foo44; sub new { "foo(@_)" } package K44; sub Foo44 { "subFoo(@_)" } sub new { "own(@_)" } my $x = new Foo44 1; print "$x\n"; }
+{ package M45; print '45 ';   # own_new_const
+  package Foo45; sub new { "foo(@_)" } package K45; use constant CLS => 'Foo45'; sub new { "own(@_)" } my $x = new CLS; print "$x\n"; }
+{ package M46; print '46 ';   # own_new_core_word
+  package K46; sub new { "own(@_)" } my $x = new lc 'ABC'; print "$x\n"; my $y = new ref []; print "$y\n"; }
+{ package M47; print '47 ';   # own_new_imported
+  package K47; use Scalar::Util qw(blessed reftype); sub new { "own(" . join(',', map { $_ // 'u' } @_) . ")" } my $x = new blessed(bless [], 'Z'); print "$x\n"; my $y = new reftype [], 2; print "$y\n"; }
 P

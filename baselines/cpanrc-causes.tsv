@@ -32,6 +32,7 @@
 # s555l (2026-12-25), one-file runs, confined: File-Spec-Native native.t equals perl (#4582, with #7424), 1 row LEFT by edit.
 # s555j (2026-12-25, v2-22400): the 7 rows keyed #6979 re-keyed NS:ns-lvalue-subs: the store through an :lvalue method dies now, as listed.
 # s555m (2026-12-25), one-file run, confined: Getopt-Mixed-Help.t equals perl (#7410, with #7428), 1 row LEFT by edit.
+# s555y (2026-12-25), one-file runs, confined: the four files of WWW-Twilio-TwiML equal perl (#7527), 4 rows LEFT by edit.
 cpanrc/Acme-Crap/t/warnings.t	DIFF	8	LOUD	NS:ns-bigint -- [listed; loud] overload::constant's q (string) handler is ignored, so the literals behind `!` are plain strings
 
 cpanrc/Acme-Magic-Pony/t/00-load.t	TIMEOUT	-	TIMEOUT	NS:ns-xs -- [listed; timeout] `use CPAN` loads Safe and so Opcode, which is XS; 56 s to that death alone, past the 60 s in the run
@@ -200,14 +201,6 @@ cpanrc/Surveyor-Benchmark-SchwartzianTransform-SortFilesBySize/t/glob.t	DIFF	10	
 
 cpanrc/Test-Fork/t/failed_fork.t	DIFF	3	LOUD	#6260 -- [open-key; loud] Test::Builder::Tester needs Test2::API's stack
 
-
-cpanrc/WWW-Twilio-TwiML/t/WWW-Twilio-TwiML.t	DIFF	3	LOUD	#7527 -- [new; loud] `new blessed $me`: the indirect-object reading of a call of the package's own sub new (second cause; the first, #7004, fixed s555f)
-
-cpanrc/WWW-Twilio-TwiML/t/documentation.t	DIFF	4	LOUD	#7527 -- [new; loud] `new blessed $me`: the indirect-object reading of a call of the package's own sub new (second cause; the first, #7004, fixed s555f)
-
-cpanrc/WWW-Twilio-TwiML/t/traps.t	DIFF	2	LOUD	#7527 -- [new; loud] `new blessed $me`: the indirect-object reading of a call of the package's own sub new (second cause; the first, #7004, fixed s555f)
-
-cpanrc/WWW-Twilio-TwiML/t/twilio.t	DIFF	2	LOUD	#7527 -- [new; loud] `new blessed $me`: the indirect-object reading of a call of the package's own sub new (second cause; the first, #7004, fixed s555f)
 
 cpanrc/as/t/01basic.t	DIFF	12	MODULE-MISSING	NS:ns-stash-alias-symbolic -- [listed; loud] *{"Foo::"} = *{"Bar::"} by symbolic names: the alias package stays empty
 
