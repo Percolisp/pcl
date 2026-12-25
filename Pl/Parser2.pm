@@ -5817,7 +5817,8 @@ our @CHEAP_POLICY = (['speed', '0'], ['debug', '0'], ['safety', '1'],
 # the sub carries the fact `:outline-exits t`, and p-eval-block / p-local-cell
 # in it compile their bodies as local functions called by one runtime frame:
 # 45 attributes (90 scopes) then take 48 MB.  A sub at or under the threshold
-# is emitted as it always was -- the call costs some 10 to 20 ns a scope.  The
+# is emitted as it always was (measured: the call costs a bare `local` 13 %, some
+# 5 ns, an `eval` nothing over the noise).  The
 # count is of the printed text, which holds the v1 seam's chunks too.
 our $OUTLINE_EXITS_MIN = 16;
 sub _outline_exits {

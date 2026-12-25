@@ -2,6 +2,16 @@
 
 Append new entries at the top. One section per session.
 
+## Session s555k (Opus 5.6 agent, 2026-12-25) -- the constructor of a Moo class with many checked attributes compiles: #6642, #6883 (generation v2-23500)
+
+**Member 1, the measurement** (the table is in #6642).  A generated constructor of N attributes, each construct removed and alone: `eval {}` grows fastest (alone: heap at N = 20), `local` second, `local @_` and the checks themselves linear.  Two causes: the comma tail written twice per nesting level, and the non-local-exit entries of every eval / local in one SBCL function; the profile is lifetime analysis and register allocation.
+
+**#6883**: `p-comma` holds each operand once; both emitters use it.  Hot tails run at 0.96 to 1.00 of the base.
+
+**#6642**: past 16 such scopes a named sub is marked `:outline-exits`, and p-eval-block / p-local-cell pass their bodies as local functions to one runtime frame.  N = 45 (heap before): 8.1 s for the whole first run, 207 MB; N = 100: 14.4 s, 108 MB.  Real Moo classes of 20 and 40 attributes equal perl.  28 hazard programs with every body lifted equal the base.  Filed: #7990 (`goto &sub` out of a `local`), #7991 (a comma tail ending in `()` in scalar context), both rare and older than the batch.
+
+## Session s555ab (Opus 5.6 agent, 2026-12-25) -- the lazy accessor `shift->{k} ||= V` (#7740, a regression that was loud since MAIN-READY-178) and the key run twice (#1351); generation v2-24300
+
 ## Session s555j members 3 + 4 (Opus 5.6 agent, 2026-12-25) -- a string built in a loop and returned (#8110 #7961); `$s = "${s}ab"` on an `our` scalar or an element (#6950); generation v2-24350
 
 * **One rule in the annotator, no new runtime**: the str-buffer verdict refused any string that leaves, and the raw slot it fell back to copies per append.  A box was already right and linear for all of these, so the rule picks the box.

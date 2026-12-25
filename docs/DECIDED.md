@@ -11,6 +11,16 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s555k (2026-12-25, Opus 5.6 agent) -- a large generated constructor compiles (#6642), a comma tail is emitted once (#6883); generation v2-23500
+
+- **A comma list as a valued tail is `(p-comma :scalars|:flatten A B ... Z)`, each operand ONCE** (#6883) -> ir-spec 5.2; never write the two `*wantarray*` arms out again round the same operands.  This is batch 0 of docs/one-form-design-s553.md only; its other decisions stay open.
+- **What kills the compile of a generated constructor is its EXITS, not its text** (#6642: only `eval {}` 884 MB at 20 attributes, only `local` 152, only `local @_` 62): past 16 `eval {}` / `local` scopes a named sub carries `:outline-exits t` and their bodies are local functions one runtime frame calls -> ir-spec 5.1 "A body of many exits".
+- **The lift is applied past a size although it is nearly free** (an eval nothing, a bare `local` +13 %): a small sub keeps its emission and its expansion.
+- **A macro asks "am I in a marked body" through a symbol macro (`%p-outline-exits`) that p-sub binds**, read with `macroexpand-1` and `&environment`: lexical, no cost to an unmarked body.  `(define-symbol-macro pcl::%p-outline-exits t)` before a load lifts everything: the way to run a program through the lifted form.
+- Open: anonymous subs are not marked (no facts slot).
+
+## s555ab (2026-12-25, Opus agent) -- the place of an assigning operator is evaluated once (#7740 #1351); generation v2-24300
+
 ## s555j members 3 + 4 (2026-12-25, Opus agent) -- a string built in a loop and handed on (#8110 #7961), the self-append of a box (#6950); generation v2-24350
 
 - **`my $s = ''; $s .= X for LIST; return $s` boxes `$s`** (#8110; also push, a copy, an argument, a hash key or value, `defined`, `reverse`, `vec` #7961): the box's `:strbuf` appends in place and gives every keeper a snapshot.  No second snapshot mechanism on the raw slot was written: the box has it, and an alias (`\$s`, `for ($s)`, a writing callee, a closure) boxed the name already -> ir-spec 3.
