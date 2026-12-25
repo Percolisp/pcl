@@ -12750,9 +12750,14 @@ sub _lower_decl_list {
   if (@$vars == 1 && $self->{_file_lex_renamed}{$vars->[0]}) {
     $self->_push_promoted_cells($vars, $has_init);
     my @assign = $has_init ? ($assign_form->()) : ();
+    # `my ($x);` / `my ($x) = LIST;` comes here too: a SCALAR cell, which a
+    # string eval reaches as `my $x`'s does (#7425: this arm, written for a
+    # container, never registered it and the whole file was refused).  After
+    # the assignment: its own right side still reads the outer variable.
+    my @reg = $self->_eval_reach_promoted(@$vars);
     return (@kmod_eval,
             $self->_fresh_cell_wrap($vars,
-              @assign, $self->_rest_in_cells($vars, $rest, $vi, $tail_ctx)));
+              @assign, @reg, $self->_rest_in_cells($vars, $rest, $vi, $tail_ctx)));
   }
   if ($has_init) {
     # Self-referential init (`my @a = (@a, 1)` — RHS must see the OUTER

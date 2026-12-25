@@ -290,4 +290,25 @@ PL
     'bb=2 2',
 );
 
+# #7425: `my ($x);` / `my ($x) = LIST;` declares the same variable as `my $x`:
+# a MODULE's file lexical that a named sub reads, in a file with a string eval,
+# reaches the eval whichever way it is spelled.  The one-name list form was
+# refused whole ("promoted cell ... never registered for eval capture").
+write_file($D, 'Pa.pm', <<'PL');
+package Pa; my ($P) = "a::b" =~ /(\w)$/; my ($Q); $Q = 3; my (undef, $R) = "x:y" =~ /(\w):(\w)/;
+sub f { eval "1" } sub g { "$P$Q$R" } sub w { eval '$P = "w"; $Q++' ; g() } 1;
+PL
+write_file($D, 'Pb.pm', <<'PL');
+package Pb; { my ($P) = "a::b" =~ /(\w)$/; sub g { $P .= "+"; $P } }
+sub k { my ($P) = "x::y" =~ /(\w)$/; $P . eval '$P' } my ($P) = @{[ "z" ]}; sub z { $P . eval("1") } 1;
+PL
+check_lines('a one-name list declaration in a module', <<"PL",
+use lib "$D"; use Pa; use Pb;
+print "Pa ", Pa::g(), " ", Pa::w(), "\\n";
+print "Pb ", Pb::g(), " ", Pb::g(), " ", Pb::k(), " ", Pb::z(), "\\n";
+PL
+    'Pa b3y w4y',
+    'Pb b+ b++ yy z1',
+);
+
 done_testing();

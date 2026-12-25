@@ -1996,7 +1996,9 @@ refusal (`eval_ok`):
    lexical and one outside sees the global, matching perl.
 2. A **defvar'd package cell** (`__file__` span/capture promotions) is
    reached through the alias rule (`p-alias-eval-cell`) plus the
-   cross-package span pairs (§9.1).
+   cross-package span pairs (§9.1) -- whichever way the declaration is
+   spelled: `my $x`, `my ($x)`, `my ($x) = LIST`, `my ($x, $y)` (s555m,
+   #7425: the one-name list in a module was refused whole).
    IDENTITY promotions (one declaration file-wide, the cell keeps the
    source name) publish their pair as well (s501b, #2285): the eval
    compiler learns that a name is LEXICAL only from the capture list, and
