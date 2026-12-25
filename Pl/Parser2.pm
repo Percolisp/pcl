@@ -939,6 +939,7 @@ sub _requalify_region {
       $cand{$_} = 1 for $bd->use_canons($p);
     }
   }
+  my $uses;                                    # one index for every name below
   for my $canon (sort keys %cand) {
     next if $only && !$only->{$canon};
     my $sig = substr($canon, 0, 1);
@@ -966,6 +967,7 @@ sub _requalify_region {
       $_[0]->isa('PPI::Token::ArrayIndex')
         && $_[0]->content !~ /^\$\#\Q$bare\E\b(?!::)/;
     };
+    $uses //= _use_index($stmts);
     $self->_rewrite_var_uses($stmts, $canon, "${pkg}::${bare}", undef, sub {
       return 1 if $not_this->($_[0]);
       my $h = $self->_requalify_home($_[0], $canon);
@@ -974,7 +976,7 @@ sub _requalify_region {
       return 0 if $h eq $pkg;                  # (d) a global of X, an `our` of X
       $homes{$h} = 1;                          # an `our` / special / nested
       return 1;                                #   `package Y { }` home: pass 2
-    });
+    }, $uses);
     # Pass 2 -- every other home, each to its own package.  It runs second
     # because pass 1's $skip is what discovers them: every token that could
     # match this canon is offered to it exactly once.
@@ -984,7 +986,7 @@ sub _requalify_region {
         my $h = $self->_requalify_home($_[0], $canon);
         return 1 if $keep && defined($h) && $keep->($_[0], $canon, $h);
         return defined($h) && $h eq $home ? 0 : 1;
-      });
+      }, $uses);
     }
   }
   return;
@@ -4409,37 +4411,22 @@ sub _blk_extent {
 # _symbol_is_declarator + _refers_to_decl.  Both Statement::Variable decls and
 # expression-embedded ones (`open my $fh`) are recognized.
 sub _hard_decl_count {
-  my ($self, $stmts, $bare, $sig) = @_;
+  my ($uses, $ext, $bare, $sig) = @_;      # $ext: the extent (_post_decl_subs)
   # $sig: count declarations of ONE canonical variable (e.g. '%' → only
   # `my %x`).  Required: a sigil-blind count conflated `$x` with `@x` (#3061).
   die "_hard_decl_count: no sigil for '$bare'\n" unless defined $sig;
-  my $sigpat = quotemeta($sig);
   my $hard = 0;
-  for my $stmt (@$stmts) {
-    next unless ref $stmt && $stmt->isa('PPI::Node');
-    for my $w (@{ $stmt->find(sub {
-          $_[1]->isa('PPI::Token::Word')
-          && $_[1]->content =~ /^(?:my|state)$/ }) || [] }) {
-      # Declared names directly following this declarator keyword.
-      my $nx = $w->snext_sibling or next;
-      my @names = $nx->isa('PPI::Token::Symbol')   ? ($nx->content)
-                : $nx->isa('PPI::Structure::List')
-                  ? (map { $_->content } @{ $nx->find('PPI::Token::Symbol') || [] })
-                : ();
-      next unless grep { /^$sigpat\Q$bare\E$/ } @names;
-      # Classify by enclosure: block/sub-nested → scopeable shadow (skip);
-      # Compound-enclosed (head position, no block in between) → hard;
-      # else (statement top level of the segment) → hard.
-      my ($p, $kind) = ($w->parent, 'top');
-      while ($p && $p != $stmt) {
-        if ($p->isa('PPI::Structure::Block'))    { $kind = 'shadow'; last }
-        if ($p->isa('PPI::Statement::Sub'))      { $kind = 'shadow'; last }
-        $p = $p->parent;
-      }
-      $kind = 'hard'
-        if $kind eq 'top' && $stmt->isa('PPI::Statement::Compound');
-      $hard++ unless $kind eq 'shadow';
+  for my $w (_uses_in($uses->{decl}{"$sig$bare"}, _use_spans($uses, $ext->{stmts}))) {
+    # (an earlier promotion may have renamed what this word declares)
+    next unless grep { $_ eq "$sig$bare" } _names_after_declarator($w);
+    # Classify by enclosure, up to the extent's own statement: block/sub-nested
+    # → scopeable shadow (skip); Compound-enclosed (head position, no block in
+    # between) or statement top level → hard.
+    my $shadow = 0;
+    for (my $p = $w->parent; $p && !exists $ext->{last}{ refaddr $p }; $p = $p->parent) {
+      if ($p->isa('PPI::Structure::Block') || $p->isa('PPI::Statement::Sub')) { $shadow = 1; last }
     }
+    $hard++ unless $shadow;
   }
   return $hard;
 }
@@ -4483,6 +4470,7 @@ sub _span_facts {
 sub _requalify_spanning_ours {
   my ($self, $segments, $facts) = @_;
   my $bd = $facts->{binder} or return;
+  my @uses;                                    # per segment, one index
   for my $s ($bd->spans($facts->{ranges}, $facts->{skip}, kinds => { our => 1 })) {
     my $bn = $s->{b};
     my ($home, $canon, $decl) = @$bn{qw(perl_package canon decl_node)};
@@ -4491,7 +4479,9 @@ sub _requalify_spanning_ours {
     my $skip = sub { !$self->_refers_to_decl($_[0], $canon, $decl) };
     for my $j (sort { $a <=> $b } keys %{ $s->{segs} }) {
       next if $segments->[$j]{pkg} eq $home;
-      $self->_rewrite_var_uses($segments->[$j]{stmts}, $canon, "${home}::${bare}", undef, $skip);
+      $uses[$j] //= _use_index($segments->[$j]{stmts});
+      $self->_rewrite_var_uses($segments->[$j]{stmts}, $canon, "${home}::${bare}", undef, $skip,
+                               $uses[$j]);
     }
   }
   return;
@@ -5184,70 +5174,192 @@ sub _fix_interp_token {
   return;
 }
 
+# THE USE INDEX of a statement list (s555m, #6630): which tokens can spell each
+# name, from ONE walk.  A promotion used to walk every token after its
+# declaration, so a file with P promoted names and T tokens cost P x T
+# (Perl::Tidy::Tokenizer: 3/4 of its transpile).  A token's POSITION is its rank
+# among the significant tokens of the list; a posting is [position, token],
+# in document order.
+#   sym{CANON}     Symbol tokens whose ->symbol is CANON;
+#   arylen{NAME}   `$#NAME` tokens;
+#   brace{CANON}   the Word of a code-level `${NAME}` (brace_name_of);
+#   text{WORD}     interpolating texts and one-token signatures holding WORD
+#                  (`textall`: every such token);
+#   decl{CANON}    the `my` / `state` words declaring CANON;
+#   eval           the eval words (TokenUtils::eval_word);
+#   span{ADDR}     [first, last] position of each statement (and list member).
+# The postings say what a token spelled when the index was built.  The passes
+# that read it rename tokens and never insert, move or delete one, and a new
+# name is a fresh one: so a posting can only be STALE (the token no longer
+# spells the name), never missing -- and every reader asks the token again.
+sub _use_index {
+  my ($stmts) = @_;
+  my %ix = map { ($_ => {}) } qw(sym arylen brace text decl span);
+  $ix{textall} = [];
+  $ix{eval}    = [];
+  my @todo = reverse grep { ref $_ && $_->isa('PPI::Node') } @$stmts;
+  my %member = map { (refaddr($_) => 1) } @todo;
+  my (%brace, $n);
+  $n = 0;
+  while (@todo) {
+    my $e = pop @todo;
+    if (ref $e eq 'ARRAY') { $ix{span}{ $e->[0] }[1] = $n - 1; next }   # the end of a statement
+    if ($e->isa('PPI::Token')) {
+      next if !$e->significant;
+      _index_token(\%ix, $e, $n);
+      if (defined(my $c = delete $brace{ refaddr $e })) { push @{ $ix{brace}{$c} }, [$n, $e] }
+      $n++;
+      next;
+    }
+    my $a = refaddr $e;
+    if ($e->isa('PPI::Statement') || $member{$a}) {
+      $ix{span}{$a} = [$n, undef];
+      push @todo, [$a];
+    }
+    if ($e->isa('PPI::Structure')) {
+      if ($e->isa('PPI::Structure::Block') && (my $name = brace_name_of($e))) {
+        $brace{ refaddr $name->[0] } = $name->[1];
+      }
+      push @todo, grep { $_ } $e->finish, reverse($e->children), $e->start;
+    } else {
+      push @todo, reverse $e->children;
+    }
+  }
+  return \%ix;
+}
+
+# One token's postings.
+sub _index_token {
+  my ($ix, $t, $n) = @_;
+  if ($t->isa('PPI::Token::Symbol')) { push @{ $ix->{sym}{ $t->symbol } }, [$n, $t] }
+  elsif ($t->isa('PPI::Token::Word')) {
+    if ($t->content =~ /^(?:my|state)$/) {
+      my %seen;
+      push @{ $ix->{decl}{$_} }, [$n, $t] for grep { !$seen{$_}++ } _names_after_declarator($t);
+    }
+    push @{ $ix->{eval} }, [$n, $t] if Pl::PExpr::TokenUtils::eval_word($t);
+  }
+  elsif ($t->isa('PPI::Token::ArrayIndex')) {
+    push @{ $ix->{arylen}{$1} }, [$n, $t] if $t->content =~ /^\$\#(\w+)/;
+  }
+  elsif (_interp_token_candidate($t) || $t->isa('PPI::Token::Prototype')) {
+    my $text = $t->isa('PPI::Token::HereDoc') ? join('', @{ $t->{_heredoc} || [] }) : $t->content;
+    my %seen;
+    push @{ $ix->{textall} }, [$n, $t];
+    push @{ $ix->{text}{$_} }, [$n, $t] for grep { !$seen{$_}++ } $text =~ /([A-Za-z0-9_]+)/g;
+  }
+  return;
+}
+
+# The texts that may spell $bare.  An ASCII name in a text is a maximal run of
+# ASCII word characters there (a sigil, a brace or a blank before it; behind
+# it a character no identifier holds, in either source regime).  Another name's
+# end depends on the regime (Pl::InterpScan::ident_char_rx): every text.
+sub _text_uses {
+  my ($uses, $bare) = @_;
+  return $bare =~ /\A[A-Za-z0-9_]+\z/ ? $uses->{text}{$bare} : $uses->{textall};
+}
+
+# The position ranges [first, last] the statements hold, neighbours joined.
+sub _use_spans {
+  my ($uses, $stmts) = @_;
+  my @span;
+  for my $st (@$stmts) {
+    next unless ref $st && $st->isa('PPI::Node');
+    my $s = $uses->{span}{ refaddr $st }
+      or die "PCL internal: the use index does not hold the statement `"
+           . substr($st->content, 0, 60) . "`\n";
+    next if $s->[1] < $s->[0];                            # no significant token
+    if (@span && $span[-1][1] + 1 == $s->[0]) { $span[-1][1] = $s->[1] }
+    else { push @span, [@$s] }
+  }
+  return \@span;
+}
+
+# The tokens of a posting list that lie in the ranges.
+sub _uses_in {
+  my ($list, $spans) = @_;
+  return () if !$list;
+  my @out;
+  for my $sp (@$spans) {
+    my ($lo, $hi) = (0, scalar @$list);
+    while ($lo < $hi) {
+      my $m = ($lo + $hi) >> 1;
+      if ($list->[$m][0] < $sp->[0]) { $lo = $m + 1 } else { $hi = $m }
+    }
+    for (my $i = $lo; $i < @$list && $list->[$i][0] <= $sp->[1]; $i++) { push @out, $list->[$i][1] }
+  }
+  return @out;
+}
+
+# The symbols a `my` / `state` word declares, as spelled now.
+sub _names_after_declarator {
+  my ($w) = @_;
+  my $nx = $w->snext_sibling or return ();
+  return $nx->content if $nx->isa('PPI::Token::Symbol');
+  return () if !$nx->isa('PPI::Structure::List');
+  return map { $_->content } @{ $nx->find('PPI::Token::Symbol') || [] };
+}
+
+# $uses: the _use_index that holds @$stmts (a pass that renames many names
+# builds it once), or undef = this call's own.
 sub _rewrite_var_uses {
-  my ($self, $stmts, $canon, $newbare, $within, $skip) = @_;
+  my ($self, $stmts, $canon, $newbare, $within, $skip, $uses) = @_;
+  $uses //= _use_index($stmts);
+  my $spans = _use_spans($uses, $stmts);
   my $sigil = substr($canon, 0, 1);
   (my $bare = $canon) =~ s/^[\$\@\%]//;
   my $interp_fix = _interp_fixer($canon, $newbare);
-  for my $stmt (@$stmts) {
-    next unless ref $stmt && $stmt->isa('PPI::Node');
-    # ONE token walk feeds every spelling below (Symbol, interpolated text,
-    # one-token signature, `$#x`) -- s536e: a walk per spelling made a
-    # promotion's cost grow with each spelling this function learned.
-    my @toks = @{ $stmt->find('PPI::Token') || [] };
-    for my $s (@toks) {
-      next unless $s->isa('PPI::Token::Symbol') && $s->symbol eq $canon;
-      next if $within && !_elem_within($s, $within);
-      next if $skip && $skip->($s);
-      (my $c = $s->content) =~ s/^([\$\@\%])\Q$bare\E\b/$1$newbare/;
-      $s->set_content($c);
-    }
-    for my $t (@toks) {
-      # Interpolated text obeys the SAME scoping as a symbol use: a string
-      # inside a shadow's scope names the shadow, not the variable being
-      # renamed (s316).  $skip is position-based (_refers_to_decl asks the
-      # binder about any token, _symbol_is_declarator answers 0 for a string),
-      # so the one predicate serves both loops — before this, the interp
-      # rewrite was scope-blind, which is why _promote_captured had to
-      # refuse the whole promotion whenever an interpolated use met a shadow.
-      # It is handed DOWN rather than applied here so that it is asked only
-      # about tokens the fixer actually matched: the symbol loop above filters
-      # on `eq $canon` before calling it, and this loop needs the same
-      # discipline — a per-token $skip call is a tree walk per token (#184).
-      next unless _interp_token_candidate($t);
-      next if $within && !_elem_within($t, $within);
-      _fix_interp_token($t, $interp_fix, $skip);
-    }
-    # A default inside a one-token signature (Token::Prototype, #455): code in
-    # the token's text (#4545).  The token is offered to $skip only when a
-    # default USES $canon (#5310: never by its text -- the requalifier's
-    # $skip dies on a token the binder holds no use of).
-    for my $p (@toks) {
-      next unless $p->isa('PPI::Token::Prototype');
-      next if $within && !_elem_within($p, $within);
-      my $text = $self->_proto_defaults_renamed($p, $canon, $sigil . $newbare);
+  for my $s (_uses_in($uses->{sym}{$canon}, $spans)) {
+    next unless $s->symbol eq $canon;                 # (renamed since)
+    next if $within && !_elem_within($s, $within);
+    next if $skip && $skip->($s);
+    (my $c = $s->content) =~ s/^([\$\@\%])\Q$bare\E\b/$1$newbare/;
+    $s->set_content($c);
+  }
+  for my $t (_uses_in(_text_uses($uses, $bare), $spans)) {
+    next if $within && !_elem_within($t, $within);
+    if ($t->isa('PPI::Token::Prototype')) {
+      # A default inside a one-token signature (Token::Prototype, #455): code in
+      # the token's text (#4545).  The token is offered to $skip only when a
+      # default USES $canon (#5310: never by its text -- the requalifier's
+      # $skip dies on a token the binder holds no use of).
+      my $text = $self->_proto_defaults_renamed($t, $canon, $sigil . $newbare);
       next unless defined $text;
-      next if $skip && $skip->($p);
-      $p->set_content($text);
+      next if $skip && $skip->($t);
+      $t->set_content($text);
+      next;
     }
-    # The same use spelled `${x}` / `@{x}` / `%{x}` / `$#{x}` in CODE: a Word
-    # inside a Cast's Block, invisible to the Symbol loop -- the ONE helper the
-    # span pass already rewrites it through (#264), so the capture promotion
-    # no longer has to refuse that spelling (task #2645).
-    for my $p (@{ _brace_name_refs($stmt) }) {
-      next unless $p->[1] eq $canon;
-      next if $within && !_elem_within($p->[0], $within);
-      next if $skip && $skip->($p->[0]);
-      $p->[0]->set_content($newbare);
-    }
-    next unless $sigil eq '@';
-    for my $ai (@toks) {
-      next unless $ai->isa('PPI::Token::ArrayIndex');
-      next if $within && !_elem_within($ai, $within);
-      next if $skip && $skip->($ai);
-      my $c = $ai->content;
-      $ai->set_content($c) if $c =~ s/^(\$\#)\Q$bare\E\b/$1$newbare/;
-    }
+    # Interpolated text obeys the SAME scoping as a symbol use: a string
+    # inside a shadow's scope names the shadow, not the variable being
+    # renamed (s316).  $skip is position-based (_refers_to_decl asks the
+    # binder about any token, _symbol_is_declarator answers 0 for a string),
+    # so the one predicate serves both loops — before this, the interp
+    # rewrite was scope-blind, which is why _promote_captured had to
+    # refuse the whole promotion whenever an interpolated use met a shadow.
+    # It is handed DOWN rather than applied here so that it is asked only
+    # about tokens the fixer actually matched: the symbol loop above filters
+    # on `eq $canon` before calling it, and this loop needs the same
+    # discipline — a per-token $skip call is a tree walk per token (#184).
+    _fix_interp_token($t, $interp_fix, $skip);
+  }
+  # The same use spelled `${x}` / `@{x}` / `%{x}` / `$#{x}` in CODE: a Word
+  # inside a Cast's Block, invisible to the Symbol loop -- the ONE helper the
+  # span pass already rewrites it through (#264), so the capture promotion
+  # no longer has to refuse that spelling (task #2645).
+  for my $w (_uses_in($uses->{brace}{$canon}, $spans)) {
+    next unless $w->content eq $bare;                 # (renamed since)
+    next if $within && !_elem_within($w, $within);
+    next if $skip && $skip->($w);
+    $w->set_content($newbare);
+  }
+  return if $sigil ne '@';
+  for my $ai (_uses_in($uses->{arylen}{$bare}, $spans)) {
+    my $c = $ai->content;
+    next unless $c =~ s/^(\$\#)\Q$bare\E\b/$1$newbare/;
+    next if $within && !_elem_within($ai, $within);
+    next if $skip && $skip->($ai);
+    $ai->set_content($c);
   }
   return;
 }
@@ -5817,27 +5929,34 @@ sub _post_decl_index {
   return { inside => \%inside, segmax => \@segmax };
 }
 
-# ($di, [subs after it]) for $decl in $estmts (its extent's statements: the
-# children of block $extent, or the segment's $stmts when $extent is undef).
+# ($di, [subs after it], EXTENT) for $decl: $di its position in the extent's
+# statements (the children of block $extent, or the segment's $segstmts when
+# $extent is undef), EXTENT = { stmts, first, last } (refaddr => position).
 sub _post_decl_subs {
-  my ($pidx, $subs, $extent, $estmts, $decl) = @_;
-  my (%first, %last);
-  for my $i (0 .. $#$estmts) {
-    next unless ref $estmts->[$i];
-    my $a = refaddr($estmts->[$i]);
-    $first{$a} //= $i;
-    $last{$a} = $i;
-  }
-  my $di = $first{ refaddr($decl) };
-  return (undef, []) if !defined $di;
+  my ($pidx, $subs, $extent, $segstmts, $decl) = @_;
+  # The extent's statements with their positions, once per extent: a block
+  # with N declarations otherwise lists its statements N times.
+  my $ext = $pidx->{ext}{ $extent ? refaddr($extent) : 0 } //= do {
+    my $st = $extent ? [ grep { $_->isa('PPI::Statement') } $extent->schildren ] : $segstmts;
+    my (%first, %last);
+    for my $i (0 .. $#$st) {
+      next unless ref $st->[$i];
+      my $a = refaddr($st->[$i]);
+      $first{$a} //= $i;
+      $last{$a} = $i;
+    }
+    { stmts => $st, first => \%first, last => \%last };
+  };
+  my $di = $ext->{first}{ refaddr($decl) };
+  return (undef, [], $ext) if !defined $di;
   if (!$extent) {
     my $segmax = $pidx->{segmax};
     return ($di, [ map { $subs->[$_] }
-                   grep { defined $segmax->[$_] && $segmax->[$_] > $di } 0 .. $#$subs ]);
+                   grep { defined $segmax->[$_] && $segmax->[$_] > $di } 0 .. $#$subs ], $ext);
   }
   return ($di, [ map { $subs->[ $_->[0] ] }
-                 grep { my $l = $last{ refaddr($_->[1]) }; defined $l && $l > $di }
-                 @{ $pidx->{inside}{ refaddr($extent) } || [] } ]);
+                 grep { my $l = $ext->{last}{ refaddr($_->[1]) }; defined $l && $l > $di }
+                 @{ $pidx->{inside}{ refaddr($extent) } || [] } ], $ext);
 }
 
 # Refusal diagnostic for the capture-promotion path (CAPREFUSE, the analogue of
@@ -5868,14 +5987,10 @@ sub _promote_captured {
   my ($self, $stmts, $subs, $decl, $canon, $bare, $force, $emb_sym, $pidx) = @_;
   my $sig    = substr($canon, 0, 1);
   my $extent = _enclosing_block($decl);                     # block, or undef = segment
-  my $estmts = $extent ? [ grep { $_->isa('PPI::Statement') } $extent->schildren ]
-                       : $stmts;
   # The promotion is needed only when a named sub AFTER the decl captures it —
   # a sub textually before the decl does not close over it in Perl.
-  my ($di, $psubs) = _post_decl_subs($pidx // _post_decl_index($stmts, $subs),
-                                     $subs, $extent, $estmts, $decl);
+  my ($di, $psubs, $ext) = _post_decl_subs($pidx, $subs, $extent, $stmts, $decl);
   return if !defined $di && _caprefuse($canon, 'decl not top-level in its extent');
-  my @post = @{$estmts}[$di + 1 .. $#$estmts];
   my @psubs = @$psubs;
   # A $force decl (oversized top-level extent — see _oversized_top_decls)
   # must be promoted regardless of capture; every other safety rule below
@@ -5948,7 +6063,9 @@ sub _promote_captured {
   # sigil can neither be renamed by nor block this one (array.t bug-70171 for
   # the container side; `my $e; my @e; sub rf { $e ? $e[1] : 0 }` for the
   # scalar side, which the old all-sigils count refused, killing the file).
-  my $hard = $self->_hard_decl_count($estmts, $bare, $sig);
+  my $uses = $pidx->{uses} //= _use_index($stmts);      # built by the first promotion
+  my @post = @{ $ext->{stmts} }[$di + 1 .. $#{ $ext->{stmts} }];
+  my $hard = _hard_decl_count($uses, $ext, $bare, $sig);
   return $refuse->("hard-decls=$hard in extent") if $hard != 1;
   # (#254 A-iv, s365: the blanket "family use (@x/%x/$#x) in extent" refusal
   # for a SCALAR promotion is GONE.  It predated the sigil-exact rewriter and
@@ -5996,26 +6113,23 @@ sub _promote_captured {
   my $eval_pair = $sig eq '$' && !$extent;
   my $post_eval = 0;
   my $site_pair = 0;
-  for my $st (@post) {
-    next unless ref $st && $st->isa('PPI::Node');
-    for my $w (@{ $st->find(sub { Pl::PExpr::TokenUtils::eval_word($_[1]) }) || [] }) {
-      my $nx = $w->snext_sibling;
-      next if !$nx || $nx->isa('PPI::Structure::Block');    # eval { } — fine
-      if ($eval_pair) { $post_eval = 1; next }
-      # E4.1 M5 (s353): a BLOCK-extent SCALAR (every one since #4461; the
-      # static-variable idiom `my $x; { my $x; sub f { $x } eval q{$x} }`
-      # first) does not refuse.  The promoted cell reaches these evals through a
-      # PER-SITE capture-alist pair under the original name: registered
-      # when the renamed decl lowers (see the _file_lex_renamed my-branch),
-      # block-scoped for free by the existing _let_bound_vars save/restore,
-      # and emitted innermost-first by the alist builder's __file__N strip
-      # rule — so inside the block it precedes the outer let-bound pair,
-      # and after the block it is gone.  Containers keep the refusal below:
-      # the alist carries scalar cells only.
-      if ($sig eq '$') { $site_pair = 1; next }
-      my $why = _eval_operand_may_name($nx, $bare) or next;
-      return $refuse->($why);
-    }
+  for my $w (_uses_in($uses->{eval}, _use_spans($uses, \@post))) {
+    my $nx = $w->snext_sibling;
+    next if !$nx || $nx->isa('PPI::Structure::Block');    # eval { } — fine
+    if ($eval_pair) { $post_eval = 1; next }
+    # E4.1 M5 (s353): a BLOCK-extent SCALAR (every one since #4461; the
+    # static-variable idiom `my $x; { my $x; sub f { $x } eval q{$x} }`
+    # first) does not refuse.  The promoted cell reaches these evals through a
+    # PER-SITE capture-alist pair under the original name: registered
+    # when the renamed decl lowers (see the _file_lex_renamed my-branch),
+    # block-scoped for free by the existing _let_bound_vars save/restore,
+    # and emitted innermost-first by the alist builder's __file__N strip
+    # rule — so inside the block it precedes the outer let-bound pair,
+    # and after the block it is gone.  Containers keep the refusal below:
+    # the alist carries scalar cells only.
+    if ($sig eq '$') { $site_pair = 1; next }
+    my $why = _eval_operand_may_name($nx, $bare) or next;
+    return $refuse->($why);
   }
   # The eval waivers above rest on the decl LOWERING to its defvar (M-F), and
   # an embedded decl lowers inside its statement instead — refuse (#2534).
@@ -6041,7 +6155,7 @@ sub _promote_captured {
   # likewise), so the declarator alone is renamed there; its uses are
   # @post's, rewritten next.
   $dsym->set_content($sig . $newbare);
-  $self->_rewrite_var_uses(\@post, $canon, $newbare, $extent, $skip);
+  $self->_rewrite_var_uses(\@post, $canon, $newbare, $extent, $skip, $uses);
   $self->{_file_lex_renamed}{ $sig . $newbare } = 1;             # drives the defvar lowering
   # #2644: is every EXECUTION of this declaration a new variable for its
   # helpers?  Read by the decl lowering (_fresh_cell_wrap).

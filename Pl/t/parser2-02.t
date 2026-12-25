@@ -1078,6 +1078,36 @@ EOF
   cmp_ok($walks, '<', 40, '#6741: the promotion of 40 captured file lexicals walks no parent chain per (sub, statement) pair');
 }
 
+# #6630 (s555m): the names a capture promotion renames are looked up in ONE
+# index of the segment's tokens (Parser2::_use_index), and the names a sub may
+# capture in the binder's refs grouped by name (Binder::_refs_naming).  Before,
+# every promoted name walked every token after its declaration (3/4 of
+# Perl::Tidy::Tokenizer's transpile) and every (name, sub) pair read all of the
+# sub's refs: quadratic in the promoted names of one file.  Doubling the names
+# must double the work.  Mechanism rows, no clock.
+{
+  my %n;
+  my $o1 = \&Pl::Parser2::_interp_token_candidate;
+  my $o2 = \&Pl::Binder::_cur_refs;
+  no warnings 'redefine';
+  local *Pl::Parser2::_interp_token_candidate = sub { $n{tok}++; goto &$o1 };
+  local *Pl::Binder::_cur_refs = sub { $n{ref}++; goto &$o2 };
+  my %at;
+  for my $k (20, 40) {
+    %n = (tok => 0, ref => 0);
+    my $src = "{\n" . join('', map { "my \$cu$_ = $_;\n" } 1 .. $k)
+            . join('', map { "sub cr$_ { return \"\$cu$_\" + \$cu$_ }\n" } 1 .. $k)
+            . "}\nprint cr1() + cr$k(), \"\\n\";\n";
+    my $out = eval { Pl::Parser2->parse_code($src) } // '';
+    like($out, qr/cu${k}__file__/, "#6630: $k captured block lexicals are promoted");
+    $at{$k} = {%n};
+  }
+  cmp_ok($at{40}{tok}, '<', 2.5 * $at{20}{tok} + 50,
+         '#6630: the promotions of a block read its tokens once, not once per name');
+  cmp_ok($at{40}{ref}, '<', 2.5 * $at{20}{ref} + 50,
+         '#6630: the capture question reads the refs of the name asked, not every ref of the sub');
+}
+
 # #6740 (s552f): a name's facts (ir-spec 5.2: one per `use` / declaration
 # site) are keyed by _proto_shape_key (a Data::Dumper of the record) ONCE per
 # fact, kept in a table the merge consults -- not again for every fact at

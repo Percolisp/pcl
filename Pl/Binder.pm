@@ -971,12 +971,33 @@ sub captures {
 # ord-sorted ref list, built once).
 sub _refs_in {
   my ($self, $lo0, $z) = @_;
-  my $s = $self->_sorted_refs;
+  return _ref_range($self->_sorted_refs, $lo0, $z);
+}
+
+# The refs of the ordinal-sorted list $s that lie in [$lo0, $z].
+sub _ref_range {
+  my ($s, $lo0, $z) = @_;
   my ($lo, $hi) = (0, scalar @$s);
   while ($lo < $hi) { my $m = ($lo + $hi) >> 1; if ($s->[$m]{ord} < $lo0) { $lo = $m + 1 } else { $hi = $m } }
   my @out;
   for (my $i = $lo; $i < @$s && $s->[$i]{ord} <= $z; $i++) { push @out, $s->[$i] }
   return @out;
+}
+
+# The refs in [$lo0, $z] whose token may name $bare NOW (s555m, #6630): those
+# whose token named it as written -- the table grouped by bare name, so that a
+# file's P captured names over its S subs do not read every sub's refs P times.
+# A rename pass only takes names away from a token and gives it a fresh one,
+# so a name the source spells is found among the tokens that spelled it, and
+# a name the source does NOT spell (a rename's own) is asked of every ref.
+sub _refs_naming {
+  my ($self, $lo0, $z, $bare) = @_;
+  my $by = $self->{by_bare} //= do {
+    my %h;
+    push @{ $h{ substr($_->{canon}, 1) } }, $_ for @{ $self->_sorted_refs };
+    \%h;
+  };
+  return _ref_range($by->{$bare} // $self->_sorted_refs, $lo0, $z);
 }
 
 sub _sorted_refs {
@@ -1453,7 +1474,7 @@ sub captures_name {
   # (rule 12: the caller dies on `no-record`).
   return (0, 'no-record', 'a token the table does not hold') unless $self->holds($block);
   my (@why, %done);
-  my @toks = grep { !$done{ refaddr $_ }++ } map { $_->{tok} } $self->_refs_in($a, $z);
+  my @toks = grep { !$done{ refaddr $_ }++ } map { $_->{tok} } $self->_refs_naming($a, $z, $bare);
   my $ntok = @toks;
   push @toks, $self->_text_toks($a, $z) if $opt{eval} && @{ $self->{evals} || [] };
   for my $i (0 .. $#toks) {
