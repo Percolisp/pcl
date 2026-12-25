@@ -26,11 +26,11 @@ not-supported.md → only then probe.*
 - **PCL's script cache depends on the WORK DIRECTORY as well as the program's path**: a warm-up run is taken in the directory of the measured runs, or the first measured run is a compile -> section 7.4.
 - **The multiplied input is worth a run per fresh kind-2 draw, not per round**; the tool is not built -> section 7.5.
 
-## s555ab (2026-12-25, Opus agent) -- the place of an assigning operator is evaluated once (#7740 #1351); generation v2-24300
+## s555ab (2026-12-25, Opus agent) -- the place of an assigning operator is evaluated once (#7740 #1351); generation v2-24300 (member 1), v2-24330 (member 2)
 
 - **The place of `||=` `&&=` `//=`, of every `OP=` and of `++` / `--` is evaluated EXACTLY ONCE, whatever its kind** (deref element, `${ EXPR }`, box accessor, ternary, assignment): one answerer, `%p-elem-place-form` -> ir-spec section 4.
 - **`%p-once-place-form` and `%p-lvalue-builtin-place-p` are GONE**: `%p-elem-place-form` answers for every accessor place (read / sysread / recv included); a new operator that reads and writes a place asks it, never writes the place form twice.
-- **A slice assignment binds its container FORM once** (it ran per stored element), and postfix `$$r++` / `$$r--` answer the old value as a plain scalar's do (a tied referent was corrupted) -> ir-spec section 4.
+- **A slice assignment binds its container FORM once** (#8212) (it ran per stored element), and postfix `$$r++` / `$$r--` answer the old value as a plain scalar's do (a tied referent was corrupted) -> ir-spec section 4.
 - **`&&=` on a missing element creates it** (#1542): the false branch asks the place's `-box` accessor -> ir-spec section 4.
 - **No corpus holds the lazy accessor**: `shift->{k} ||= V` occurs 0 times in `perl-tests/`, `lib/`, `everyday/`, Rosetta and PWC and in 2 files of four CPAN samples (docs/session-log.md s555ab): a shape that common in CPAN is a TABLE's job, not a sample's.
 
