@@ -58,7 +58,7 @@ cpanx/Profile-Log/t/06-parse-syslog.t	DIFF	1	MODULE-MISSING	NS:ns-xs -- I18N::La
 cpanx/Script-Nohup/t/00_compile.t	DIFF	1	LOUD	#2199 -- POSIX does not export setsid; origin open-key; in-xs-twin no; own-code yes
 cpanx/Script-Nohup/t/01_basic.t	DIFF	1	LOUD	#2199 -- POSIX does not export setsid (#6627, its first cause, is fixed; re-run s555t); origin open-key; in-xs-twin no; own-code yes
 cpanx/Shebangml/t/hbml_handlers.t	DIFF	2	LOUD	#5121 -- a re-opened handle is not seen through its copy; origin open-key; in-xs-twin no; own-code yes
-cpanx/Template-Plugin-Dumper-Perltidy/t/00-load.t	TIMEOUT	-	TIMEOUT	#6630 -- the first load of Perl::Tidy; origin open-key; in-xs-twin no; own-code yes
+cpanx/Template-Plugin-Dumper-Perltidy/t/00-load.t	TIMEOUT	-	TIMEOUT	NS:ns-encode-codecs -- Perl::Tidy uses core Encode::Guess, which does not load (read; seen in cpand's Getopt-Euclid); a cold run stops earlier, at the time limit; origin open-key; in-xs-twin no; own-code yes
 cpanx/Test-Crontab-Format/t/01_format_check_file.t	DIFF	2	MODULE-MISSING	#6260 -- perl`s own Test::Tester over PCL`s Test::Builder; origin open-key; in-xs-twin no; own-code yes
 cpanx/Test-Crontab-Format/t/02_format_check_content.t	DIFF	2	MODULE-MISSING	#6260 -- perl`s own Test::Tester over PCL`s Test::Builder; origin open-key; in-xs-twin no; own-code yes
 cpanx/Time-Checkpoint/t/01_create.t	DIFF	3	LOUD	#2610 -- validate`s prototype is installed at run time by Module::Implementation; origin open-key; in-xs-twin yes; own-code yes
