@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FOUND s555z (THE ROUND, 2026-12-25) from CPAN-D2 Collection-Categorized t/basic-list-collection.t (Sub::AliasedUnderscore: `$lookup{$_} = transform $lookup{$_} for keys %lookup;`), NEW on MAIN-READY-179.  LABEL: ordinary; loud here (\"recursion too deep\"), SILENT when the captured value is only read.\n\n    sub wrap { my $sub = shift; return sub { local *_ = \\\\$_[0]; $sub->() } }\n    my %h = (a => sub { \"a$_\" });\n    $h{a} = wrap($h{a});  print $h{a}->(1), \"\\\n\";      # perl, -166 .. -175: a1    -176 .. -181: PCL: recursion too deep\n\nONE-FILE RUNS: probes/wrap.pl right on MR-173, MR-174, MR-175; wrong on MR-176, MR-178, MR-179 and the branch on -181.  The EMISSION of the statement is the same on -173 and -176, so it is a runtime change of s555s (its #7620 / #7621 / #7820 / #7811; which one was not isolated).\n\nCAUSE (read, not proved by a patched run): #2575 -- a raw parameter copies plain values but binds a box that holds a REFERENCE as it came.  Since -176 the element's cell seems to stay in the container after the call, so the store `$h{a} = ...` writes into the very box the closure captured.  For a scalar variable (`$x = wrap($x)`, and `my $c = mk($x); $x = 2; $c->()`) the sharing is as old as #2575.\n\nIDEA: the parameter's `:captured t` fact is already in the emission (`(p-raw-params (($sub :scalar :captured t)) ...)`): copy the box of a reference for a CAPTURED parameter only.  Such a sub allocates a closure anyway, and a method's $self that no closure captures pays nothing, which was the reason for the residual of #2575.  That would close the captured half of #2575 as well.\nPROBES: ~/pcl-agent-scratch/s555/round10/probes/wrap.pl au2.pl au3.pl au4.pl (au4 is the uncaptured half: #2575).\nBAR: the probes; the methret bench pair; CPAN-D2 Collection-Categorized t/basic-list-collection.t.",
+   "found_by" : "bar",
+   "frequency" : "ordinary",
+   "frequency_reason" : "wrapping an entry of a dispatch table is common; found in an ordinary program of a sample",
+   "id" : "7741",
+   "mechanism" : "raw-slot-verdict",
+   "mechanism_reason" : "a raw parameter binds the caller's box when it holds a reference",
+   "status" : "pending",
+   "subject" : "REGRESSION since MAIN-READY-176 (ordinary): wrapping a hash or array element's code reference, `$h{a} = wrap($h{a})`, recurses without end -- the captured parameter of `wrap` shares the element's cell, so the closure calls itself",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}
