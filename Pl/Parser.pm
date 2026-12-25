@@ -7873,7 +7873,7 @@ sub _process_sub_statement {
     # A named sub in a phase block is called from any file, as every sub is:
     # its body names its own (Parser2::_lower_body_regime does it for the rest).
     $self->_emit("($_->[0] $_->[1])")
-      for $self->{_phase_loc} ? Pl::Parser2::_p_file_form($self) : ();
+      for $self->{_phase_loc} ? Pl::Parser2::_body_file_form($self) : ();
     # Wrap sub body with let for local variable declarations.
     # Pass state_vars so _with_declarations knows to skip them.
     # Also set rename map in environment so ExprToCL remaps $x -> $state--sub--x--N.

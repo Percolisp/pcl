@@ -5308,7 +5308,11 @@ knows the statement's file and line, so it puts them in the call:
 
 The `:loc` keyword is the marker (a user argument is never the keyword `:loc`),
 and the value is already-formatted text.  A message ending in a newline
-suppresses the tail, exactly as perl does.
+suppresses the tail, exactly as perl does.  In the text of a string eval or a
+`do FILE` the file is not known when the text is compiled (one transpile
+serves every evaluation of it), so there the value is `(p-loc-text LINE)` and
+`__FILE__` is `(p-file-name)`: both read the file REGISTER below (s555aa,
+#1360 #4942).
 
 **A die raised BY THE RUNTIME has no such constant** — `Illegal division by
 zero` is signalled inside the division, `Can't "last" outside a loop block`
@@ -5320,6 +5324,8 @@ statement*.  PCL's equivalent is two REGISTERS that the emission writes:
 |---|---|---|
 | `(p-line N)` | the current LINE | the head of **every** lowered statement |
 | `(p-file "PATH")` | the current FILE | the head of a file's run bucket and of **every sub body** |
+| `(p-file nil)` | the FILE that was current when the enclosing form was COMPILED | the head of a sub body in the text of a string eval or a `do FILE`: the sub outlives the evaluation that names it (s555aa) |
+| `(p-loc "PATH" N)` | both | before a statement that runs in the COMPILE phase (s555aa, #5101) |
 
 and one operator that scopes them:
 
@@ -5335,6 +5341,24 @@ file or another statement's frame: a sub frame (`p-sub-frame` — so `my $z =
 f() / 0;` reports the *caller's* line, not f's last one), `eval {}`
 (`p-eval-block`), `try` (`p-try`), a string `eval` (`p-eval`), and a module
 load (`p-load-module-cached`).
+
+**The compile phase (normative, s555aa, #5101).**  A definition, a `use` line
+and a phase block run before the file's run bucket, so the bucket's
+`(p-file …)` has not been written when they do; each writes its own location
+first.  Perl numbers them unlike a run-time statement:
+
+| statement | the line `caller` / a die reads |
+|---|---|
+| `use M LIST` / `no M LIST` | the import call: the SMALLEST line of a term in LIST -- a term is a literal, variable or word; an operator, a comma, `undef`, a here-doc or a cast is none; a `{` of a block or subscript starts the count again (perl's `PL_copline` / CLINE) |
+| the loading of M's file by that line | the line of the statement's LAST token (`:end-line N`, written only when the two differ) |
+| `use VERSION`, `use lib LIST` | as `use M LIST` |
+| a `use constant` value, a `use overload` table | the statement's own line |
+| `(caller(0))[2]` in a BEGIN body: where the block was called | the block's LAST line |
+| the same in UNITCHECK / CHECK / INIT / END | 0 |
+| a statement inside any of them | its own line, by `(p-line N)` |
+
+`(p-loc …)` is not restored: the next compile-phase statement writes its own
+and the run bucket begins with `(p-file …)` and a `(p-line N)`.
 
 A string eval has no file: perl calls it `(eval N)` and numbers lines within
 the eval'd text.  `p-eval` sets the file register to that on the way in and the
@@ -6820,10 +6844,9 @@ s543a (§6.3b), so they are perl's: the call site, after any `# line`
 directive, `(eval N)` and the line within the eval's text for a call made
 from a string eval's code.  Under the A/B switch `PCL_OPT=-line-track` a
 frame answers file `-` (or `(eval N)`) and line 0, which is never a real
-line.  Not yet perl's: a call made from a BEGIN / END / CHECK / INIT body or
-an `import` reached by `use` (those bodies write no location: `-` line 0, an
-END body the main program's last line; #5101), and from a sub DEFINED by a
-string eval (the caller's file, #1360).  The compiler marks an anonymous sub
+line.  A call from the compile phase (a phase block, an `import` reached by
+`use`) and from a sub a string eval defines is perl's too since s555aa
+(§6.3b).  The compiler marks an anonymous sub
 `:frame` iff its body calls the `caller` builtin, has a `goto` or compiles
 perl at run time
 (`Pl::Parser2::anon_reads_frames`) -- and, since s552h (#6709), iff it can
@@ -6839,6 +6862,17 @@ home package).  Any other anonymous sub, an `eval`, a sort / map / grep
 block is not a frame; what is left for next::method is a renamed anonymous sub
 that reaches it only through a NAMED sub doing `goto &next::method` (#6845,
 docs/not-supported.md ns-mro).
+
+**A phase block is TWO frames (normative, s555aa, #7700).**  Perl calls
+BEGIN / UNITCHECK / CHECK / INIT / END as a sub from an `eval`: frame 0 is
+`PKG::BEGIN` (hasargs 1, void context), frame 1 is `(eval)` (hasargs 0).  An
+`import` reached by `use` runs in `PKG::BEGIN` of the using package, its own
+frame inside both.  BEGIN's body stays top-level forms (§7), so it is
+bracketed by `(p-begin-enter)` / `(p-begin-leave)`, which SET the depth; every
+scope that evaluates such forms (a file load, a string eval) binds
+`*pcl-sub-call-depth*`, so a die in the body cannot leave it raised.  The
+other four are `(push (p-phase-block ("TYPE" "PKG" "FILE") FORM…) *end-blocks*)`,
+a closure run under the frames.
 
 **A loaded file is a FILE frame (normative, s550f, task #2266).**  The load
 behind `require`, `use` (both through `%p-require-run`, @INC hooks included)

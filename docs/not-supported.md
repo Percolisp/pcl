@@ -637,17 +637,9 @@ location registers are always written, `docs/caller-implementation.md` has
 the cost); `PCL_OPT=-line-track` is the A/B switch that turns them off again
 (`-` line 0).  What is NOT perl's:
 
-- **A call made from a BEGIN / END / CHECK / INIT body, or an `import`
-  reached by `use`.**  Those bodies are emitted by the v1 text path, which
-  writes no location: `caller` answers `-` line 0 in a BEGIN body or an
-  `import` (perl: the main file and the `use` / call line), and in an END
-  body the line of the main program's LAST statement (perl: the END body's
-  line).  A runtime die there has the same location.  #5101.
-- **A sub DEFINED by a string eval** reports its caller's file with the
-  eval's line (perl: `(eval N)`), #1360; `__FILE__` inside a string eval and
-  an explicit die there say `-` (#4942).
-- **An `elsif` condition** reports the `if` line; perl 5.40 reports the
-  `elsif` line (#5102).
+- **A die or warning in an `elsif` condition** names the `if` line; perl
+  names the `elsif` line (#5102).  `caller` in a sub called there answers the
+  `if` line in both.
 - **`DESTROY` at global destruction** sees the main program's last line;
   perl says line 0 there.
 - **A Carp backtrace line** names a sub without its argument list's parens
@@ -664,9 +656,7 @@ the cost); `PCL_OPT=-line-track` is the A/B switch that turns them off again
   execution (~+3.5 ns each); not built.  caller(N) across an `eval {}`
   counts one frame fewer than perl.  (The `require` / `use` / `do FILE`
   frame IS kept since s550f, #2266: `caller` at a loaded file's top level
-  is the loading statement.  Its residue: a `BEGIN` body in the loaded file
-  sees that file frame as caller(0), where perl sees the BEGIN frame, and a
-  `use`-time site is `-` line 0, #5101.)
+  is the loading statement.)
 - **The hint fields 8-10** (hints, bitmask, hinthash) are undef: PCL keeps
   no per-frame pragma state.  perl's bitmask is defined under `use warnings`,
   and Log::Log4perl's PatternLayout reads an undefined one as "caller choked"
@@ -754,18 +744,10 @@ location from the location registers, which every build writes since s543a
 (`PCL_OPT=-line-track`, the A/B switch, gives back the placeholders `at
 (eval 0) line 0.` and `at - line 0.`).  What is left:
 
-- a runtime die inside a BEGIN / END / CHECK / INIT body or an `import`
-  reached by `use` (`- line 0`, or in an END body the main program's last
-  line; #5101) and inside a sub DEFINED by a string eval (the caller's file,
-  #1360) -- the residue in ns-caller-fidelity;
-- an explicit die inside a string eval names `-` where perl names
-  `(eval N)` (task #4942);
 - a module found through a relative or symlinked `@INC` entry (`-Ilib`,
   `use lib 'lib'`, `push @INC, 'lnk'`) is named by its absolute real path
   where perl keeps the spelling (`lib/M.pm`, `lnk/M.pm`) -- every build,
-  `$INC{...}` and `__FILE__` alike (probed s543a; #5104);
-- a failed method lookup (`Can't locate object method ...`) names `-` line 1 (#2109,
-  audit s555n).
+  `$INC{...}` and `__FILE__` alike (probed s543a; #5104).
 
 **Affected tests:** rows that compare the exact file of a die in the cases
 above.

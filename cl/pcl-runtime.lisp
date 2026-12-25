@@ -240,7 +240,7 @@
    ;; I/O
    #:p-print #:p-say #:p-warn #:p-die
    ;; The statement location register (task #1240) — perl's PL_curcop
-   #:p-line #:p-file #:p-loc #:p-loc-save #:*p-src-line* #:*p-src-file-id* #:*p-src-files*
+   #:p-line #:p-file #:p-loc #:p-file-name #:p-loc-text #:p-loc-save #:*p-src-line* #:*p-src-file-id* #:*p-src-files*
    #:%p-loc-string #:%p-file-id
    ;; do BLOCK
    #:p-do
@@ -22628,8 +22628,11 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
 
 (defmacro p-file (path)
   "Set the current source FILE (task #1240).  Emitted at a file's run bucket
-   and at every sub body's head; p-sub-frame restores the caller's on return."
-  `(setq *p-src-file-id* (load-time-value (%p-file-id ,path) t)))
+   and at every sub body's head; p-sub-frame restores the caller's on return.
+   PATH nil, a sub body in the text of a string eval or a `do FILE': the file
+   in the register when the body is COMPILED, which that text is at each of
+   its evaluations -- `(eval N)', or the do's file (#1360)."
+  `(setq *p-src-file-id* (load-time-value ,(if path `(%p-file-id ,path) '*p-src-file-id*) t)))
 
 (defun p-loc (path line)
   "Set BOTH registers: the head of a COMPILE-PHASE form, a `use' or a BEGIN
@@ -22664,6 +22667,14 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
         ((< id (fill-pointer *p-src-files*))
          (aref *p-src-files* id))
         (t "-")))
+
+(defun p-file-name ()
+  "`__FILE__' in the text of a string eval or a `do FILE' (#1360, #4942)."
+  (%p-src-file-name))
+
+(defun p-loc-text (line)
+  "The :loc of an explicit die / warn in such a text: its file and LINE."
+  (format nil "~A line ~D" (%p-src-file-name) line))
 
 (defmacro p-loc-save (&body body)
   "Run BODY and restore the location registers if it returns NORMALLY.
@@ -23485,7 +23496,12 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
             ;; SETERRNO(0) serves `do FILE` as it serves require, #4166's
             ;; twin; probed 5.40.3 in task #4284's batch).
             (%p-set-errno 0)
-            (p-eval (make-p-box content)))
+            ;; Its locations name the file: as written for a path, as found
+            ;; for an @INC search.
+            (%p-eval-as (%p-file-id (if (%p-explicit-path-p filename)
+                                        filename
+                                        (sb-ext:native-namestring (pathname abs-path))))
+                        (make-p-box content)))
         (error (e)
           (box-set $@ (make-p-box (format nil "~A" e)))
           *p-undef*))))
@@ -23614,8 +23630,13 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
    transpile refusal or drop, which %p-eval-1 turns into $@ -- read
    `(eval N) line <the caller's line>`, a wrong positive line.  With 0 it
    reads `(eval N) line 1`, %p-eval-1's guess for that case."
+  (%p-eval-as (- (incf *p-eval-counter*)) string lex-alist features))
+
+(defun %p-eval-as (file-id string &optional lex-alist features)
+  "p-eval of STRING as the text of the file FILE-ID: `(eval N)' for p-eval, the
+   file's own name for `do FILE', whose text runs by this road too."
   (p-loc-save
-   (setq *p-src-file-id* (- (incf *p-eval-counter*))
+   (setq *p-src-file-id* file-id
          *p-src-line* 0)
    ;; an eval STRING is a match scope (#684)
    (%p-match-scope (%p-eval-1 string lex-alist features))))
@@ -23755,9 +23776,7 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
                                  (char= (char msg (1- (length msg))) #\Newline))
                             msg
                             (format nil "~A at ~A.~%" msg
-                                    (or (%p-loc-string)
-                                        (format nil "(eval ~D) line 1"
-                                                *p-eval-counter*))))))
+                                    (or (%p-loc-string) (p-loc-text 1))))))
           (p-return-empty))))))
 
 (defun parse-number (s)
@@ -47143,7 +47162,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                  (return-from p-method-call
                    (apply #'p-super-call resolved-obj meth-part pkg-part args))
                  ;; No such class: perl names the class part before ::SUPER.
-                 (p-die (format nil "Can't locate object method \"~A\" via package \"~A\" (perhaps you forgot to load \"~A\"?) at - line 1.~%"
+                 (p-die (format nil "Can't locate object method \"~A\" via package \"~A\" (perhaps you forgot to load \"~A\"?)"
                                 meth-part pkg-part pkg-part))))
             ((nil))
             (t (error "p-method-call: unknown SUPER kind ~S" super)))
@@ -47170,7 +47189,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
                      (%pcl-method-missing resolved-obj meth-part pkg-part nil args)))))
             ;; Package not found — give proper error instead of falling through
             (t
-             (p-die (format nil "Can't locate object method \"~A\" via package \"~A\" (perhaps you forgot to load \"~A\"?) at - line 1.~%"
+             (p-die (format nil "Can't locate object method \"~A\" via package \"~A\" (perhaps you forgot to load \"~A\"?)"
                             meth-part pkg-part pkg-part)))))))
 
     ;; The class's ancestors, UNIVERSAL's last.  `CORE' in an @ISA is no package
@@ -47196,7 +47215,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
           (%pcl-dispatch-autoload class-name method-name obj args super)
         (if found
             result
-            (p-die (format nil "Can't locate object method \"~A\" via package \"~A\"~@[ (perhaps you forgot to load \"~A\"?)~] at - line 1.~%"
+            (p-die (format nil "Can't locate object method \"~A\" via package \"~A\"~@[ (perhaps you forgot to load \"~A\"?)~]"
                            method-name class-name
                            (and (null (%pcl-find-package class-name)) class-name)))))))
 

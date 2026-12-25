@@ -13,9 +13,9 @@ family have no textual `defun` anywhere).  The semantics of each op are its
 docstring in `cl/pcl-runtime.lisp`; the family RULES are `docs/ir-spec.md` §10
 and are quoted below per family.
 
-* names exported: **811**
+* names exported: **807**
 * families: **19** with an ir-spec §10 rule, **36** without one
-* with a machine-readable `Contract:` tail: **76** of 811
+* with a machine-readable `Contract:` tail: **75** of 807
 * UNCLASSIFIED (no family rule matches): **17**
 
 The contract columns come from a final `Contract:` paragraph of the op's own
@@ -33,7 +33,7 @@ standing check that they have not drifted apart again.
 
 # Families with an ir-spec §10 rule
 
-## aggregate-builtin (38)
+## aggregate-builtin (29)
 
 ir-spec §10 row **array/hash builtins** — Perl signatures; `p-sort` default is string order, comparator lambda gets `$a`/`$b`; `p-defined` returns `1`/`""`.  `%p-sort-classic` and `%p-push1` are sugar — rewrite them back and nothing is lost
 
@@ -50,18 +50,11 @@ ir-spec §10 row **array/hash builtins** — Perl signatures; `p-sort` default i
 | `p-flatten` | function | `(arr)` | — | — | — | — | — | — | — |
 | `p-flatten-args` | function | `(args)` | — | — | — | — | — | — | — |
 | `p-grep` | macro | `(fn &rest items)` | — | — | — | — | — | — | — |
-| `p-grep-count` | macro | `(fn &rest items)` | — | — | — | — | — | — | — |
-| `p-grep-tail` | macro | `(fn &rest items)` | — | — | — | — | — | — | — |
-| `p-grep-void` | macro | `(fn &rest items)` | — | — | — | — | — | — | — |
 | `p-hash` | function | `(&rest pairs)` | — | — | — | — | — | — | — |
 | `p-keys` | function | `(collection)` | — | — | — | — | — | — | — |
 | `p-keys-count` | function | `(collection)` | — | — | — | — | — | — | — |
-| `p-keys-tail` | function | `(collection)` | — | — | — | — | — | — | — |
 | `p-list-x` | function | `(list-val count)` | — | — | — | — | — | — | — |
 | `p-map` | macro | `(fn &rest items)` | — | — | — | — | — | — | — |
-| `p-map-count` | macro | `(fn &rest items)` | — | — | — | — | — | — | — |
-| `p-map-tail` | macro | `(fn &rest items)` | — | — | — | — | — | — | — |
-| `p-map-void` | macro | `(fn &rest items)` | — | — | — | — | — | — | — |
 | `p-pop` | function | `(arr)` | — | — | — | — | — | — | — |
 | `p-push` | macro | `(arr &rest items)` | — | — | — | — | — | — | — |
 | `p-scalar` | function | `(&rest args)` | — | — | — | — | — | — | — |
@@ -70,12 +63,10 @@ ir-spec §10 row **array/hash builtins** — Perl signatures; `p-sort` default i
 | `p-sort` | function | `(&rest args)` | — | — | — | — | — | — | — |
 | `p-sort-get-fn` | function | `(val)` | — | — | — | — | — | — | — |
 | `p-sort-named` | function | `(sym fn)` | — | — | — | — | — | — | — |
-| `p-sort-void` | function | `(&rest items)` | — | — | — | — | — | — | — |
 | `p-splice` | macro | `(arr &rest args)` | — | — | — | — | — | — | — |
 | `p-split` | function | `(pattern str &optional limit)` | — | — | — | — | — | — | — |
 | `p-unshift` | function | `(arr &rest items)` | — | — | — | — | — | — | — |
 | `p-values` | function | `(collection)` | — | — | — | — | — | — | — |
-| `p-values-tail` | function | `(collection)` | — | — | — | — | — | — | — |
 | `p-wantarray` | function | `nil` | — | — | — | — | — | — | — |
 
 ## assignment (11)
@@ -549,7 +540,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-seekdir` | macro | `(dh pos)` | — | — | — | — | — | — | — |
 | `p-telldir` | macro | `(dh)` | — | — | — | — | — | — | — |
 
-## dynamic-scope (22)
+## dynamic-scope (21)
 
 *No ir-spec §10 row.*  `local` in each of its place shapes — ir-spec §7.2
 
@@ -557,7 +548,6 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 |---|---|---|---|---|---|---|---|---|---|
 | `%pcl-local-errno-init` | function | `(n)` | — | — | — | — | — | — | — |
 | `p-defcell` | macro | `(sym init &rest facts)` | — | — | — | — | — | — | — |
-| `p-local-aliases` | macro | `(vars &body body)` | insensitive | none | none | no | yes | no | none |
 | `p-local-array-elem` | macro | `(arr-var idx-form &body body)` | — | — | — | — | — | — | — |
 | `p-local-array-elem-init` | macro | `(arr-var idx-form init-form &body body)` | — | — | — | — | — | — | — |
 | `p-local-array-slice` | macro | `(arr-var idx-form &body body)` | — | — | — | — | — | — | — |
@@ -877,13 +867,13 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-require-file` | function | `(path)` | — | — | — | — | — | — | — |
 | `p-require-parent` | function | `(module-name)` | — | — | — | — | — | — | — |
 | `p-require-version` | function | `(ver)` | — | — | — | — | — | — | — |
-| `p-unimport` | function | `(module-name args &key (do-import t) into version)` | — | — | — | — | — | — | — |
+| `p-unimport` | function | `(module-name args &key (do-import t) into version end-line)` | — | — | — | — | — | — | — |
 | `p-unimport-builtins` | function | `(&rest names)` | — | — | — | — | — | — | — |
 | `p-unit-module-true` | function | `nil` | — | — | — | — | — | — | — |
 | `p-unit-return` | macro | `(module-true form)` | — | — | — | — | — | — | — |
 | `p-unit-value` | macro | `(form)` | — | — | — | — | — | — | — |
 | `p-unit-value-assumed` | function | `nil` | — | — | — | — | — | — | — |
-| `p-use` | function | `(module-name &key (import-args :default) (do-import t) into version)` | — | — | — | — | — | — | — |
+| `p-use` | function | `(module-name &key (import-args :default) (do-import t) into version end-line)` | — | — | — | — | — | — | — |
 
 ## oo (8)
 
@@ -932,7 +922,7 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-register-pkg-name` | function | `(pkg perl-name)` | — | — | — | — | — | — | — |
 | `p-set-current-package` | function | `(pkg perl-name)` | — | — | — | — | — | — | — |
 
-## phase (8)
+## phase (11)
 
 *No ir-spec §10 row.*  BEGIN/CHECK/INIT/END and the eval-when wrappers — ir-spec §9
 
@@ -944,7 +934,10 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `*unitcheck-blocks*` | variable | `` | — | — | — | — | — | — | — |
 | `p-BEGIN` | macro | `(&body body)` | — | — | — | — | — | — | — |
 | `p-CHECK` | macro | `(&body body)` | — | — | — | — | — | — | — |
+| `p-begin-enter` | function | `nil` | — | — | — | — | — | — | — |
+| `p-begin-leave` | function | `nil` | — | — | — | — | — | — | — |
 | `p-eval-always` | macro | `(&body body)` | — | — | — | — | — | — | — |
+| `p-phase-block` | macro | `((type pkg file) &body body)` | — | — | — | — | — | — | — |
 | `p-run-compile-phase-blocks` | function | `nil` | — | — | — | — | — | — | — |
 
 ## process (12)
@@ -1086,9 +1079,9 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `p-socket` | macro | `(fh domain type protocol)` | — | — | — | — | — | — | — |
 | `p-socketpair` | macro | `(fh1 fh2 domain type protocol)` | — | — | — | — | — | — | — |
 
-## source-location (8)
+## source-location (11)
 
-*No ir-spec §10 row.*  perl's PL_curcop, as two registers the emission writes: `p-line` per statement, `p-file` per file run bucket and per sub body, `p-loc-save` scoping them at a sub frame, an eval, a try and a module load — ir-spec §6.3b (task #1240)
+*No ir-spec §10 row.*  perl's PL_curcop, as two registers the emission writes: `p-line` per statement, `p-file` per file run bucket and per sub body, `p-loc` both at once for a statement of the compile phase, `p-loc-save` scoping them at a sub frame, an eval, a try and a module load — ir-spec §6.3b (task #1240)
 
 | name | kind | lambda list | ctx | coerce | magic | dies | dynamic | phase | host |
 |---|---|---|---|---|---|---|---|---|---|
@@ -1098,8 +1091,11 @@ ir-spec §10 row **string compare** — stringify; return `1`/`""`
 | `*p-src-files*` | global | `` | — | — | — | — | — | — | — |
 | `*p-src-line*` | global | `` | — | — | — | — | — | — | — |
 | `p-file` | macro | `(path)` | — | — | — | — | — | — | — |
+| `p-file-name` | function | `nil` | — | — | — | — | — | — | — |
 | `p-line` | macro | `(n)` | — | — | — | — | — | — | — |
+| `p-loc` | function | `(path line)` | — | — | — | — | — | — | — |
 | `p-loc-save` | macro | `(&body body)` | — | — | — | — | — | — | — |
+| `p-loc-text` | function | `(line)` | — | — | — | — | — | — | — |
 
 ## sub-definition (6)
 

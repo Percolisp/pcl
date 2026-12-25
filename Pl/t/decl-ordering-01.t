@@ -165,7 +165,7 @@ note "-------- Phase 2: compile-time before runtime";
         print "runtime";
         END { print "end"; }
     });
-    is(relative_order($cl, qr/\(push \(lambda/, qr/\(p-print "runtime"/), -1,
+    is(relative_order($cl, qr/\(push \(p-phase-block \("END"/, qr/\(p-print "runtime"/), -1,
        'END block reordered before runtime');
 }
 
@@ -193,7 +193,7 @@ note "-------- Phase 2: compile-time before runtime";
         print "runtime";
     });
     # All four compile-time forms before runtime
-    is(relative_order($cl, qr/\(push \(lambda/, qr/\(p-print "runtime"/), -1,
+    is(relative_order($cl, qr/\(push \(p-phase-block \("END"/, qr/\(p-print "runtime"/), -1,
        'END blocks before runtime');
     # Subs and END blocks share the compile-time stream (definitions bucket) in
     # SOURCE ORDER: sub a, END1, sub b, END2.  This matches Perl — a compile-time

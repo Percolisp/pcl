@@ -11632,7 +11632,7 @@ sub _lower_body_regime {
   # An EMPTY body's value is the empty list (#2680).  $keep_nil: the caller
   # has consumed the body's REAL statements (the `my (…) = @_` fast paths) and
   # supplies the value itself — an empty remainder there is not an empty body.
-  return ($self->_p_file_form, ['p-return-empty'])
+  return ($self->_body_file_form, ['p-return-empty'])
     if !@live && !$keep_nil;
   # THE SUB BODY'S LAST STATEMENT, by identity (task #994).  A `return` there
   # is in TAIL position -- nothing stands between it and the sub frame's
@@ -11647,7 +11647,7 @@ sub _lower_body_regime {
   # file load, which the runtime handles), because the sub may be called from
   # any file.  p-sub-frame restores the caller's on the way out, so this is
   # perl's save-and-set of PL_curcop's file.
-  my @file = $self->_p_file_form;
+  my @file = $self->_body_file_form;
   if (@live == 0
       || (@live == 1 && !$live[0]->isa('PPI::Statement::Compound'))) {
     return (@file, $self->_lower_block($stmts, $vi, 'inherit'));
@@ -11986,6 +11986,16 @@ sub _p_file_form {
   my $file = ($self->environment && $self->environment->source_file) || '-';
   $file =~ s/(["\\])/\\$1/g;      # same escaping as die's :loc (ExprToCL)
   return (['p-file', "\"$file\""]);
+}
+
+# The same at the head of a SUB BODY.  A sub a string eval defines outlives the
+# evaluation, so it cannot find the eval's file in the register when it runs:
+# `(p-file nil)' is the file that was current when the body was COMPILED
+# (#1360) -- the eval compiles its text at every evaluation.
+sub _body_file_form {
+  my ($self) = @_;
+  return (['p-file', 'nil']) if $self->eval_mode && Pl::Passes::enabled('line-track');
+  return _p_file_form($self);
 }
 
 # #1747 goto into a nested block, the COMMON level: @$s is (the remainder of)

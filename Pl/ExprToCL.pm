@@ -1693,6 +1693,18 @@ sub _src_location {
   return ('-', (ref $node && $node->can('line_number')) ? ($node->line_number // 0) : 0);
 }
 
+# Is FILE (_src_location's) known only at RUN time?  The text of a string eval
+# is a file named `(eval N)', of a `do FILE' that file's name, and the text is
+# compiled without either (one transpile serves every evaluation), so the name
+# is read from the file register (ir-spec 6.3b).  A `# line' directive's is a
+# constant there too.
+sub _file_is_runtime {
+  my ($self, $file) = @_;
+  my $xo     = $self->expr_o;
+  my $parser = $xo && $xo->can('has_parser') && $xo->has_parser ? $xo->parser : undef;
+  return $file eq '-' && $parser && $parser->can('eval_mode') && $parser->eval_mode ? 1 : 0;
+}
+
 # `__FILE__` / `__LINE__` (CONTENT) at NODE as their compile-time constant
 # form, or undef for any other word.  The one spelling of both; the two
 # leaf paths (gen_leaf, the single-word funcall) call it.
@@ -1701,6 +1713,7 @@ sub _file_line_token {
   return undef unless $content eq '__FILE__' || $content eq '__LINE__';
   my ($file, $line) = $self->_src_location($node);
   return $line if $content eq '__LINE__';
+  return '(p-file-name)' if $self->_file_is_runtime($file);
   $file =~ s/(["\\])/\\$1/g;
   return qq{"$file"};
 }
@@ -4072,8 +4085,9 @@ sub gen_funcall_form {
   if ($cl_func eq 'p-die' || $cl_func eq 'p-warn') {
     my $word = $self->expr_o->get_a_node($kids->[0]);
     my ($file, $line) = $self->_src_location($word);
+    my $loc = $self->_file_is_runtime($file) ? ['p-loc-text', $line] : undef;
     $file =~ s/(["\\])/\\$1/g;
-    $call = [$cl_func, ':loc', "\"$file line $line\"", @args];
+    $call = [$cl_func, ':loc', $loc // "\"$file line $line\"", @args];
   } else {
     $call = [$cl_func, @args];
   }

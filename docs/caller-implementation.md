@@ -86,6 +86,8 @@ answered the generated `.lisp` file and a Lisp form offset).
   scalar, a do's own), evaltext NAME as written and is_require 1 -- perl's
   answers.  One frame per file load: a cons and the five stores, next to a
   fasl load; a sub call's prologue is the same expansion as before.
+* a PHASE BLOCK, two frames, `PKG::BEGIN` in `(eval)` (s555aa, #7700); the
+  `import` of a `use` line runs inside them (`%p-as-use-block`).
 * NOT `eval {}`, `eval STRING`, `sort` blocks, `map`/`grep` blocks — perl
   has frames for the first two, PCL does not (see below).
 
@@ -115,10 +117,16 @@ and line are perl's — the call site, through `goto &sub`, a string eval
   whose file id `p-eval` sets in every build), Carp says `at - line 0.` and
   a runtime die `at (eval 0) line 0.`.  Line 0 is never a real line.
 * File id 0 is reserved for `-`: a register nobody wrote names no file.
-* Not yet perl's (not-supported `ns-caller-fidelity`): a call from a BEGIN /
-  END / CHECK / INIT body or an `import` reached by `use` (those bodies are
-  v1 text and write no location, #5101), from a sub defined by a string
-  eval (#1360), an `elsif` condition (#5102).
+* THE COMPILE PHASE writes its location since s555aa (#5101): `(p-loc FILE
+  LINE)` before each `use` and each BEGIN block, `(p-line N)` before each
+  statement of a phase block.  Which line perl means is a table in ir-spec
+  §6.3b; the reader of a `use` line is `Pl::Parser::_use_import_line`.
+* THE TEXT OF A STRING EVAL (and of a `do FILE`) names its file from the
+  register (#1360 #4942): one transpile serves every evaluation, so a sub's
+  `(p-file nil)` takes the id when its body is compiled, and an explicit die
+  and `__FILE__` ask at run time.
+* Not yet perl's (not-supported `ns-caller-fidelity`): a die in an `elsif`
+  condition (#5102).
 
 ### What it costs (measured s543a, base c5f618f2 vs the s543a tree)
 

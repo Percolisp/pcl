@@ -38,7 +38,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 14;
+plan tests => 17;
 
 sub write_pl {
     my ($code) = @_;
@@ -345,6 +345,80 @@ init main 29 | main Q::INIT=0 main (eval)=0
 run main 22 |
 end main 25 | main Q::END=0 main (eval)=0
 OUT
+
+# The text of a string eval is the file `(eval N)' -- for an explicit die, for
+# `__FILE__', and for a sub it defines, which outlives the evaluation (#1360,
+# #4942).  One text evaluated twice is two files.
+is(run_cl(<<'PL'), <<'OUT', 'a string eval\'s die, __FILE__ and subs name (eval N)');
+sub loc { my @c = caller; "$c[1]:$c[2]" }
+eval "\ndie 'x', 'y'"; print $@;
+print eval("__FILE__"), "\n";
+eval "sub f1 { main::loc() }\nsub f2 {\n die 'in f2' }\nsub f3 { my \$z = 0; 1 / \$z }\nsub f4 { __FILE__ }";
+print f1(), "\n";
+eval { f2() }; print $@;
+eval { f3() }; print $@;
+print f4(), "\n";
+print join(' ', map { $_->() } map { eval "\nsub { main::loc() }" } 1, 2), "\n";
+{ local $SIG{__WARN__} = sub { print "w: $_[0]" }; eval "\n\nwarn 'v'" }
+eval "# line 7 \"virt\"\nsub f5 { main::loc() } die 'dir'"; print $@, f5(), "\n";
+print eval("eval \"\\ndie 'nest'\"; \$\@");
+print loc() eq "$0:13" ? "back\n" : "BAD\n";
+PL
+xy at (eval 1) line 2.
+(eval 2)
+(eval 3):1
+in f2 at (eval 3) line 3.
+Illegal division by zero at (eval 3) line 4.
+(eval 3)
+(eval 4):2 (eval 5):2
+w: v at (eval 6) line 3.
+dir at virt line 7.
+virt:7
+nest at (eval 9) line 2.
+back
+OUT
+
+# The text of a `do FILE' names the file: as written for a path.
+{
+    my $dir = File::Temp->newdir;
+    open my $fh, '>', "$dir/part.pl" or die $!;
+    print $fh <<'PL';
+sub g1 { main::loc() }
+sub g2 {
+    die 'g2' }
+$main::here = main::loc() . ' ' . __FILE__;
+my $z = 0;
+eval { my $q = 1 / $z }; $main::err = $@;
+die 'dying' if $main::stop;
+1;
+PL
+    close $fh;
+    is(run_cl("my \$f = '$dir/part.pl';\n" . <<'PL'), <<'OUT', 'the statements and subs of a `do FILE\' name that file');
+sub loc { my @c = caller; "$c[1]:$c[2]" }
+sub t { my $m = shift; $m =~ s/\Q$f\E/F/g; $m =~ s/\n?\z/\n/; print $m }
+do $f or die; t($main::here); t($main::err);
+t(g1()); eval { g2() }; t($@);
+$main::stop = 1; do $f; t($@);
+PL
+F:4 F
+Illegal division by zero at F line 6.
+F:1
+g2 at F line 3.
+dying at F line 7.
+OUT
+}
+
+# A failed method lookup is located by the registers too (it printed a
+# placeholder, `at - line 1.', in every build) -- #2109 (e).
+is(run_cl(<<'PL'), "class ok\nobject ok\nno package ok\neval ok\n", 'a failed method lookup names the file and line of the call');
+package Foo; sub new { bless {}, shift } package main;
+sub t { my ($n, $line) = @_; print $n, $@ =~ / at \Q$0\E line $line\.\n\z/ ? " ok\n" : " BAD[$@]\n" }
+eval { Foo->nope }; t('class', 3);
+eval {
+    Foo->new->nope(1) }; t('object', 5);
+eval { NoSuchPkg->nope }; t('no package', 6);
+eval "\nFoo->nope"; print $@ =~ / at \(eval 1\) line 2\.\n\z/ ? "eval ok\n" : "eval BAD[$@]\n";
+PL
 
 # ── 6. THE GATE (s543a).  The DEFAULT emission and `PCL_OPT=none' (the
 # general form) write the registers; the A/B switch `PCL_OPT=-line-track'
