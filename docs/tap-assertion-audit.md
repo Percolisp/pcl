@@ -414,3 +414,9 @@ runtime identity; a Test::More program measured 0.98 -> 0.32 s.
 Guards: `Pl/t/tap-assert-01.t` rows 40-45, `Pl/t/glob-undef-01.t` row 12
 (Test::Warnings' `undef *{"main::done_testing"}` shadows the name in main,
 never unbinds the TAP function program-wide).
+
+**F21 (s555h, #7445) -- `note` / `diag` lost an undefined argument.**  They
+joined their arguments as strings, so `note(undef)` was an empty comment where
+Test::Builder writes `# undef`.  Each undefined argument is the word `undef`
+now, an empty list writes no line, and both answer 0; `explain(undef)` answers
+undef, so `note explain $x` prints the word too.

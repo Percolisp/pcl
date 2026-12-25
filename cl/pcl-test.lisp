@@ -334,6 +334,35 @@
    exact test-number integer (for unnamed tests)."
   `(%register-skips ,basename ',entries))
 
+;;; THE ONE DOOR by which this layer's names leave :pcl (#7441).  A program may
+;;; load the layer LATE (a string eval's `use Test::Pod', a run-time require),
+;;; when a user package already holds its OWN symbol of a name exported here --
+;;; a sub an import, a glob assignment or `sub' gave it, or a call the reader
+;;; met -- and a bare EXPORT dies there of SBCL's name conflict.  In perl the
+;;; load of Test::More touches no other package, so the package keeps its own
+;;; symbol: it is SHADOWED first, the calls already compiled still name it, and
+;;; only an import INTO that package re-points it (%test-more-rewin-exports).
+;;; Never write a bare EXPORT below (guard: Pl/t/method-name-clash-01.t).
+(defun %tap-export (names)
+  "Export NAMES (symbols) from :pcl; a package using :pcl keeps the symbols of
+   those names it already has.  A conflict left over -- a name the package
+   inherits from a third package -- is a one-line die naming the sub."
+  (dolist (pkg (package-used-by-list :pcl))
+    (dolist (sym names)
+      (multiple-value-bind (own status) (find-symbol (symbol-name sym) pkg)
+        (when (and (member status '(:internal :external))
+                   (not (eq own sym)))
+          (shadow (list (symbol-name sym)) pkg)))))
+  (dolist (sym names)                    ; nobody has it yet (#7011)
+    (setf (get sym '%tap-holders) (get sym '%tap-holders)))
+  (handler-case (export names :pcl)
+    (sb-ext:name-conflict (c)
+      (p-die (format nil "PCL: Test::More's sub ~A conflicts with another sub ~
+                          of that name in package ~A"
+                     (%pcl-invert-case
+                      (subseq (symbol-name (first (sb-ext:name-conflict-symbols c))) 3))
+                     (package-name (package-error-package c)))))))
+
 ;;; THE TAP API: one list, exported AND registered as DEFINED subs (these were
 ;;; two copies of one list that had to agree; #1576 routed them through one).
 ;;; Registered so Perl-level `defined &is' introspection reports them —
@@ -345,10 +374,10 @@
   '(pl-plan pl-done_testing pl-ok pl-is pl-isnt
     pl-like pl-unlike pl-cmp_ok pl-pass pl-fail
     pl-skip pl-skip_all pl-diag pl-note pl-BAIL_OUT
-    pl-eq_array pl-eq_set pl-curr_test pl-subtest
+    pl-eq_array pl-eq_hash pl-eq_set pl-curr_test pl-subtest
     pl-is_deeply pl-use_ok pl-require_ok pl-isa_ok pl-new_ok pl-can_ok pl-explain
     pl-todo_skip))
-(export *tap-api*)
+(%tap-export *tap-api*)
 (dolist (s *tap-api*)
   (setf (gethash s *p-declared-subs*) :defined))
 
@@ -1580,7 +1609,11 @@
                (format nil "bless( ~A, ~A )" body (%dumper-quote class))
                body))))))
 
+;;; explain(undef) answers undef, as perl's `map { ref $_ ? dump : $_ }' does,
+;;; so `note explain $x' prints the word (#7445).
 (defun pl-explain (&rest args)
+  (when (and args (null (rest args)) (not (%pcl-definedp (first args))))
+    (return-from pl-explain (p-undef)))
   (format nil "~{~A~^~%~}"
           (mapcar (lambda (a)
                     (let ((inner (if (p-box-p a) (p-box-value a) a)))
@@ -1728,14 +1761,25 @@
 ;;; starting an empty one (#4883, probed 5.40.3: `diag "x\n"` is `# x`, `note
 ;;; "\n\n"` two `# ` lines, `diag ""` one).  KIND is the line's kind (#6140): :DIAG
 ;;; for `diag', :OUT for `note' and a subtest's heading.
+(defun %tap-comment-text (msg kind)
+  "Write MSG as comment lines of KIND."
+  (when (and (plusp (length msg))
+             (char= (char msg (1- (length msg))) #\Newline))
+    (setf msg (subseq msg 0 (1- (length msg)))))
+  (dolist (line (split-string msg '(#\Newline)))
+    (%tap-write kind "# ~A~%" (list line))))
+
+;;; An undefined argument is the WORD `undef' (#7445, Test::Builder's
+;;; _print_comment); an empty LIST prints nothing; the answer is 0.
 (defun %tap-comment (args &optional (kind :out))
-  (when args
-    (let ((msg (format nil "~{~A~}" (mapcar #'to-string (%test-flat-values args)))))
-      (when (and (plusp (length msg))
-                 (char= (char msg (1- (length msg))) #\Newline))
-        (setf msg (subseq msg 0 (1- (length msg)))))
-      (dolist (line (split-string msg '(#\Newline)))
-        (%tap-write kind "# ~A~%" (list line))))))
+  (let ((vals (%test-flat-values args)))
+    (when vals
+      (%tap-comment-text (format nil "~{~A~}"
+                                 (mapcar (lambda (v)
+                                           (if (%pcl-definedp v) (to-string v) "undef"))
+                                         vals))
+                         kind)
+      0)))
 
 (defun pl-diag (&rest args)
   (%tap-comment args :diag))
@@ -1857,14 +1901,14 @@
 ;;; Stubs for common test-infrastructure functions that may not be loaded yet.
 ;;; These are typically provided by loc_tools.pl or similar helpers.
 ;;; Exported from :pcl so user packages that (:use :pcl) get the default.
-(export '(pl-locales_enabled))
+(%tap-export '(pl-locales_enabled))
 (defun pl-locales_enabled (&rest args) (declare (ignore args)) 0)
 
 ;;; _diag: helper used in some Perl core tests (e.g. index.t) to print
 ;;; diagnostic info on failure. Defined in Perl's lib/Test/More.pm as
 ;;; a simple alias for diag(). We stub it here to prevent crashes when
 ;;; a test fails and calls _diag.
-(export '(pl-_diag))
+(%tap-export '(pl-_diag))
 (defun pl-_diag (&rest args)
   (apply #'pl-diag args))
 
@@ -1878,7 +1922,7 @@
 ;;; so this copy silently won and the function behaved differently depending on
 ;;; whether Test::More was loaded, with a "redefining …" warning on stderr for
 ;;; 17 sweep files.  Only the four names with no runtime twin belong here.
-(export '(pl-uni_to_native pl-native_to_uni
+(%tap-export '(pl-uni_to_native pl-native_to_uni
           pl-byte_utf8a_to_utf8n pl-utf8_to_byte))
 (defun pl-uni_to_native (n) (pcl:unbox n))
 (defun pl-native_to_uni (n) (pcl:unbox n))
@@ -1892,7 +1936,7 @@
 ;;; fact load (`IO` resolves to lib/IO.pm, so readline.t's four rows were
 ;;; skipped on a false premise while Devel::Peek's two really are missing).
 ;;; Ask the loader, which is our %Config.
-(export '(pl-skip_without_dynamic_extension))
+(%tap-export '(pl-skip_without_dynamic_extension))
 (defun pl-skip_without_dynamic_extension (module &optional (count 1))
   (let* ((mod (pcl:to-string (pcl:unbox module)))
          ;; The probe is deliberate, so its FAILURE is not news: a missing
@@ -1911,7 +1955,7 @@
 ;;; next_test()
 ;;; Perl test.pl: allocate and return the next test number.
 ;;; Useful when a test block prints "ok N" directly rather than calling ok/is.
-(export '(pl-next_test))
+(%tap-export '(pl-next_test))
 (defun pl-next_test (&rest args)
   (declare (ignore args))
   (pcl:make-p-box (incf *test-count*)))
@@ -1939,7 +1983,7 @@
 ;;; backtick child (task #346, the cause turned out to be #358 — `open` on a
 ;;; closed fd spun on EBADF) and closure.t lost rows to PCL's nested-sub capture
 ;;; gap (task #347).  Both are fixed, which is what unblocked this.
-(export '(pl-which_perl))
+(%tap-export '(pl-which_perl))
 (defun pl-which_perl (&rest args)
   (declare (ignore args))
   (let* ((x (and (boundp '|$^X|)
@@ -1964,7 +2008,7 @@
 ;;; It used to return undef, which the caller then judged: a value that cannot
 ;;; be right, produced silently, i.e. exactly the rule-12 (and #202) failure
 ;;; mode.  If the arm is ever reached, it says so.
-(export '(pl-run_perl))
+(%tap-export '(pl-run_perl))
 (defun pl-run_perl (&rest args)
   (declare (ignore args))
   (error "run_perl(): PCL's CL harness has no child launcher — the test must ~
@@ -1974,7 +2018,7 @@
 ;;; the count that are gone afterwards (t/test.pl counts an already-absent file
 ;;; too).  A standard cleanup helper across t/op and t/io; defined here in the
 ;;; harness lib (not pcl-runtime.lisp) because it is test infrastructure.
-(export '(pl-unlink_all))
+(%tap-export '(pl-unlink_all))
 (defun pl-unlink_all (&rest files)
   (let ((count 0))
     (dolist (f files)
@@ -1987,7 +2031,7 @@
 
 ;;; _qq(val) — Perl test.pl helper: wrap a value in double-quotes for display.
 ;;; e.g., _qq("hello") → '"hello"'
-(export '(pl-_qq))
+(%tap-export '(pl-_qq))
 (defun pl-_qq (&rest args)
   (let* ((raw (if args (car args) pcl::*p-undef*))
          (s   (if (eq raw pcl::*p-undef*) nil (pcl:to-string raw))))
@@ -1996,7 +2040,6 @@
 
 ;;; eq_hash(\%h1, \%h2) — Perl test.pl helper: deep-equal comparison of two hash refs.
 ;;; Returns 1 (true) if both hashes have the same keys/values, "" (false) otherwise.
-(export '(pl-eq_hash))
 (defun pl-eq_hash (ref1 ref2 &rest rest)
   (declare (ignore rest))
   ;; UNWRAP ONCE.  This used to be (p-box-value (unbox ref)) — two unwraps for
@@ -2351,7 +2394,10 @@
       (multiple-value-bind (own status) (find-symbol cl-name pkg)
         (when (and src (fboundp src) own (not (eq own src))
                    (member status '(:internal :external)))
-          (setf (fdefinition own) (fdefinition src)))))))
+          (setf (fdefinition own) (fdefinition src))
+          (%p-insensitive-guard own))       ; an import over a proven sub (#6560)
+        (when (and src (eq own src))        ; the shared symbol: PKG has it (#7011)
+          (%p-tap-hold pkg src))))))
 ;; Test::Builder::Module->builder (#3400): Test::Requires and every module
 ;; written on Test::Builder::Module (`use base 'Test::Builder::Module'`)
 ;; ask its CLASS for the builder; it is the same singleton.  Here for a program that

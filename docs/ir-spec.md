@@ -3509,9 +3509,16 @@ gets, `p-import-perl-symbol`) records nothing, and the literal spelling used to
 demand the record, so `use File::Spec::Functions; defined &catfile` was false
 while `catfile(...)` ran.  Two refinements, both perl's: a literal site loaded
 before a stash delete keeps the glob it saw (#3696), a run-time spelling
-does not; and a name a package only INHERITS from the runtime (the TAP layer's
-`ok`) is no stash entry -- it is defined only where the runtime marked it a
-perl sub.
+does not; and a name a package only INHERITS from the runtime is no stash
+entry.  For a function of the TAP layer (`ok`, `note`, ...) `defined &NAME`,
+`exists &NAME` and `*{"NAME"}{CODE}` are true exactly in the packages that were
+GIVEN it -- by an import or a glob install, which record the package on the
+shared symbol (`%p-package-has-sub-p`, s555h / #7011); while no Test::Builder
+module is loaded, in main, for which the layer stands as t/test.pl.
+
+```perl
+use Test::More; package R; print defined &{"R::note"} ? 1 : 0;   # 0
+```
 
 **FACTS (normative, s469bg, task #1035 step 3)** is a plist at a FIXED
 position after the lambda list — **always present, possibly `()`** — holding

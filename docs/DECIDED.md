@@ -11,6 +11,14 @@ authoritative doc first, then the line.*
 (review doc §7).  The rule now: read failing test → grep DECIDED.md → grep
 not-supported.md → only then probe.*
 
+## s555h (2026-12-25, Opus agent) -- the test layer: #7441 #7445 #7011 #6696; no emission change, no generation
+
+- **The TAP layer leaves :pcl through ONE door, `%tap-export`** (never a bare `export` in cl/pcl-test.lisp): a package that already owns a symbol of the name keeps it (shadowed), and only an import INTO the package re-points it; the names are deliberately NOT all exported from the start (#7441) -> docs/test-infrastructure.md "Which package has a TAP function".
+- **`defined &X::ok` / `exists &X::ok` / `*{"X::ok"}{CODE}` are true only for a package that was GIVEN the TAP function** (an import or a glob install records it on the symbol, `%p-package-has-sub-p`); a plain CALL without an import stays lenient (#7011; another root than #7441) -> ir-spec "`defined &NAME`".
+- **`use Test::More` shows `Test/Builder.pm` and `Test/Builder/Module.pm` in %INC, no `Test2/` key**; the Module file is PCL's own and a later require still loads it (`*p-inc-shown*`, #6696) -> docs/test-infrastructure.md, same section.
+- **note / diag write the word `undef` for an undefined argument, nothing for an empty list, and answer 0; `explain(undef)` is undef** (#7445).
+- Filed: #7560 #7561 (rare: the import list of Test::More, `local *diag = sub`), #7562 (cmp_ok and an overloaded `==`) #7563 (Test::Builder beside Test2::V0: two counters) #7564 (`return` inside BEGIN), ordinary.
+
 ## s555g (2026-12-25, Opus agent) -- the compiler half of the fresh draws' ordinary causes; generation v2-22200
 
 - **A unary `+` before parentheses is transparent to `x`**: `+(LIST) x N` repeats the list; ONE reader, `PExpr::paren_list_node` (#7401) -> ir-spec "`x` repeats the LIST".

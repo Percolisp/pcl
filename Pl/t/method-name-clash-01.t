@@ -180,4 +180,74 @@ PERL
      '#4363 a later `use Test::More` re-wins ok / is from an earlier user import');
 }
 
+# #7441 (s555h): the TAP layer loaded LATE, into a package that already OWNS a
+# symbol of a name it exports.  The late export died of SBCL's name conflict,
+# inside the program's `eval "use ..."`; perl's load touches no other package,
+# and only an import INTO the package replaces its sub.  INVERSE: 0e9ad3048
+# prints `E export pcl::pl-subtest causes name-conflicts ...` in all three.
+my $owns = 'BEGIN { $INC{"Owns.pm"} = 1; package Owns; use Exporter "import";'
+         . ' our @EXPORT = qw(subtest eq_set next_test run_perl);'
+         . ' sub subtest { "my subtest" } sub eq_set { "my eq_set" }'
+         . ' sub next_test { "my nt" } sub run_perl { "my rp" } } use Owns;' . "\n";
+test_mc('#7441 a late Test::Builder leaves the imported subs of a package alone', $owns . <<'PERL');
+sub before { join "|", subtest(), eq_set(), next_test(), run_perl() }
+print eval "use Test::Builder; 1" ? "loaded\n" : "E $@";
+print before(), "\n", subtest(), "\n", main->can("subtest")->(), "\n";
+PERL
+test_mc('#7441 a late `use Test::More` re-wins the names IT exports, for calls compiled before it too', $owns . <<'PERL');
+my $old = \&subtest; my $c = sub { subtest("st", sub { Test::More::ok(1, "in") }) };
+print eval "use Test::More; 1" ? "loaded\n" : "E $@";
+$c->(); print $old->(), "|", next_test(), "|", run_perl(), "\n";
+Test::More::ok(eq_set([1, 2], [2, 1]), "eq_set is Test::More's"); Test::More::done_testing();
+PERL
+test_mc('#7441 a glob-assigned sub and a call the program never defined, before a late load', <<'PERL');
+{ no strict 'refs'; *{"main::subtest"} = sub { "glob" }; }
+my $r = eval { eq_set(); 1 }; print $r ? "ran\n" : "no eq_set\n";
+print eval "require Test::More; 1" ? "loaded\n" : "E $@";
+print subtest(), " ", defined &eq_set ? "def" : "undef", "\n";
+PERL
+{
+  open my $fh, '<', "$project_root/cl/pcl-test.lisp" or die $!;
+  my @bare = grep { /^\s*\(export\b/ } <$fh>;
+  is(scalar(@bare), 0, '#7441 every export of the TAP layer goes through %tap-export');
+}
+
+# #7011: a TAP function is a symbol every user package inherits; `defined &`,
+# `exists &` and *glob{CODE} answer for the packages that were GIVEN the name
+# (an import, a re-export by glob) and no other.  INVERSE: 0e9ad3048 prints 1s.
+test_mc('#7011 a package that did not import a Test::More function does not have it', <<'PERL');
+use Test::More; no strict 'refs';
+sub q3 { my $n = shift; join "", map { $_ ? 1 : 0 } defined &{$n}, exists &{$n}, defined *{$n}{CODE} }
+package R; print join(",", map { main::q3("R::$_") } qw(note ok is subtest eq_hash)), "\n";
+print defined &ok ? 1 : 0, exists &R::plan ? 1 : 0, R->can("note") ? 1 : 0, "\n";
+package S; use Test::More; print join(",", map { main::q3("S::$_") } qw(note ok)), defined &ok ? 1 : 0, "\n";
+package K; *{"K::ok"} = \&Test::More::ok; print join(",", map { main::q3("K::$_") } qw(note ok)), "\n";
+package main; print join(",", map { q3("main::$_") } qw(note ok is subtest eq_hash next_test)), defined &is ? 1 : 0, "\n";
+{ package M; for my $n (qw(note plan)) { die "cannot overwrite $n\n" if defined &{"M::$n"}; *{"M::$n"} = sub { "acc-$n" } } }
+print M->note, " ", M->plan, "\n"; note("still Test::More's"); ok(1); done_testing;
+PERL
+
+# #6696: perl's Test::More loads Test::Builder and Test::Builder::Module, and a
+# test module picks its back end by those %INC keys.  The Module file is PCL's
+# own lib/ copy: a require after the key is shown must still load it.
+# INVERSE: 0e9ad3048 prints `1 0 0`.
+test_mc('#6696 use Test::More shows Test/Builder.pm and Test/Builder/Module.pm in %INC, and a require of either works', <<'PERL');
+use Test::More tests => 2;
+print join(" ", map { exists $INC{$_} ? 1 : 0 } qw(Test/More.pm Test/Builder.pm Test/Builder/Module.pm Test/Simple.pm)), "\n";
+require Test::Builder; Test::Builder->new->ok(1, "builder");
+print defined $Test::Builder::VERSION ? 1 : 0, "\n";
+require Test::Builder::Module;
+print Test::Builder::Module->can("import_extra") ? 1 : 0, Test::Builder::Module->isa("Exporter") ? 1 : 0,
+  exists $INC{"Test/Builder/Module.pm"} ? 1 : 0, "\n";
+ok(1, "last");
+PERL
+
+# #7445: Test::Builder prints the word `undef' for an undefined argument, and
+# nothing for an empty list.  INVERSE: 0e9ad3048 prints `# ` / `# a` / ...
+test_mc('#7445 note / diag write undef for an undefined argument', <<'PERL');
+use Test::More tests => 1; my (@none, $u); my $t = Test::Builder->new;
+note(undef); note("a", undef); diag("a", undef, "b"); note(@none); note(""); note(explain($u));
+$t->note($u, 0); $t->diag(undef); note("x\n", undef); print note("r"), "\n"; ok(1);
+PERL
+
 done_testing;

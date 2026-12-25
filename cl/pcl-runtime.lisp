@@ -35220,12 +35220,23 @@ would consume, so it dies naming the stream (rule 12)."
 ;;; $INC{NAME} = the file.  A later require that finds the undef entry dies
 ;;; "Attempt to reload NAME aborted." -- a file that died never runs twice.
 
+(defvar *p-inc-shown* (make-hash-table :test 'equal)
+  "%INC key -> value of an entry that is SHOWN because perl's copy of a provided
+   module loads that file, while PCL's own file for it has not run (#6696): a
+   require of it still loads it (%p-inc-loaded-p).")
+
 (defun %p-inc-loaded-p (key)
   "True when %INC says KEY is loaded, NIL when KEY is absent; perl's die
    when the entry is there but undef (a load that died, or a program's own
    `$INC{KEY} = undef')."
   (multiple-value-bind (v found) (gethash key *p-inc-table*)
     (cond ((not found) nil)
+          ;; only SHOWN, and still the entry the layer wrote (#6696): load it
+          ((and (plusp (hash-table-count *p-inc-shown*))
+                (eq v (gethash key *p-inc-shown* '%none)))
+           (remhash key *p-inc-shown*)
+           (remhash key *p-inc-table*)
+           nil)
           ((%pcl-definedp v) t)
           (t (p-die (format nil "Attempt to reload ~A aborted.~%~
                                  Compilation failed in require" key))))))
@@ -35980,6 +35991,29 @@ would consume, so it dies naming the stream (rule 12)."
   diagnostics (#3651, cl/pcl-test.lisp) -- where a file driven by perl's
   t/test.pl keeps that harness's ending, which sets no status.")
 
+;;; WHICH PACKAGE HAS A TAP SUB (#7011).  The TAP layer's functions are :pcl
+;;; symbols every user package INHERITS, so finding pl-note from package R does
+;;; not say R has a sub `note'.  Each such symbol carries its HOLDERS, the
+;;; packages an import or a glob install gave it (property %tap-holders, made by
+;;; the layer's %tap-export); a package holding a symbol of its OWN is not asked.
+(defun %p-tap-hold (pkg sym)
+  "PKG was given the TAP function SYM under its shared :pcl symbol."
+  (let ((holders (get sym '%tap-holders :none)))
+    (unless (or (eq holders :none) (member pkg holders :test #'eq))
+      (setf (get sym '%tap-holders) (cons pkg holders)))))
+
+(defun %p-package-has-sub-p (pkg sym)
+  "Is SYM, the pl- symbol found from PKG, a name of PKG's own stash as far as
+   `defined &', `exists &' and *glob{CODE} may see it?  True for every symbol
+   but a TAP layer function PKG only inherits.  In t/test.pl's personality (no
+   Test::Builder module loaded) the layer stands for the file required into main."
+  (let ((holders (get sym '%tap-holders :none)))
+    (or (eq holders :none)
+        (eq pkg (symbol-package sym))
+        (and (member pkg holders :test #'eq) t)
+        (and (not *p-test-builder-used*)
+             (eq pkg (find-package (perl-pkg-to-cl-pkg-name "main")))))))
+
 (defun p-ensure-test-lib ()
   "Load the Test::More TAP layer (cl/pcl-test.lisp) on demand, exactly once.
   This is what lets the runner stop preloading the test infrastructure for every
@@ -36077,10 +36111,10 @@ would consume, so it dies naming the stream (rule 12)."
   (when do-import
     (%p-do-import module-name caller-pkg import-args)))
 
-(defun %p-use-provided (provided import-args do-import into version)
-  "p-use of a module PCL provides (*p-pcl-provided-modules*): the TAP layer."
+(defun %p-provided-note (provided)
+  "What the load of a provided module leaves behind: its stash entry, its
+   $VERSION and its %INC key."
   (let ((module-name (car provided)))
-    (p-ensure-test-lib)
     ;; The module's package EXISTS, as perl's stash tree has it once the module
     ;; loaded: its perl name is registered the way a `package' statement does
     ;; (p-register-pkg-name), so `%main::' lists `Test::' and `%Test::' lists
@@ -36091,8 +36125,26 @@ would consume, so it dies naming the stream (rule 12)."
     (let ((name (concatenate 'string module-name "::VERSION")))
       (when (member (%p-symref-scalar-value name) (list nil *p-undef*))
         (%p-symref-scalar-set name (cdr provided))))
+    (p-note-inc module-name)))
+
+(defun %p-provided-note-deps (module-name)
+  "perl's Test::More and Test::Simple load Test::Builder and Test::Builder::Module,
+   and test modules pick their back end by those %INC keys (#6696).  The layer IS
+   Test::Builder; Test::Builder::Module is a file of lib/, so its key is only
+   SHOWN.  The Test2/ keys stay out: the layer has no Test2 stack under it."
+  (when (member module-name '("Test::More" "Test::Simple") :test #'string=)
+    (%p-provided-note (assoc "Test::Builder" *p-pcl-provided-modules* :test #'string=))
+    (let ((key "Test/Builder/Module.pm"))
+      (unless (nth-value 1 (gethash key *p-inc-table*))
+        (setf (gethash key *p-inc-shown*) (%p-note-inc-path key))))))
+
+(defun %p-use-provided (provided import-args do-import into version)
+  "p-use of a module PCL provides (*p-pcl-provided-modules*): the TAP layer."
+  (let ((module-name (car provided)))
+    (p-ensure-test-lib)
     ;; %INC first, as perl's require sets it: the check may ask it (#6711).
-    (p-note-inc module-name)
+    (%p-provided-note provided)
+    (%p-provided-note-deps module-name)
     (%p-use-version-check module-name version)
     ;; Which package imported WHICH TAP flavour: the TAP layer decides what a
     ;; module's import changes for its caller (#3436: Test::More's like reads
@@ -38532,13 +38584,14 @@ would consume, so it dies naming the stream (rule 12)."
    `*main::ok = \\&Foo::ok` changes main's stash only: the name is SHADOWED
    first (through %p-symref-intern, which also drops the symbol memo).  An
    install of the very function the inherited symbol already holds changes
-   nothing and keeps the shared symbol."
+   nothing and keeps the shared symbol, which PKG then HAS (#7011)."
   (multiple-value-bind (sym status) (find-symbol sym-name pkg)
-    (if (and (eq status :inherited)
-             (not (and (fboundp sym) (not (macro-function sym))
-                       (eq (fdefinition sym) incoming))))
-        (%p-symref-intern pkg sym-name t)
-        (intern sym-name pkg))))
+    (cond ((not (eq status :inherited)) (intern sym-name pkg))
+          ((and (fboundp sym) (not (macro-function sym))
+                (eq (fdefinition sym) incoming))
+           (%p-tap-hold pkg sym)
+           sym)
+          (t (%p-symref-intern pkg sym-name t)))))
 
 ;;; MEMO: (name-string, sigil, perl current package) -> the SYMBOL.  Task #812,
 ;;; sized by sb-sprof (s460ao): ~76 % of a symbolic-reference access is the
@@ -41707,7 +41760,8 @@ would consume, so it dies naming the stream (rule 12)."
          ;; the stash view's one rule (#6724: namespace::clean's snapshot at
          ;; its import took a sub defined below it, and deleted it).
          (let ((sym (find-sym "PL-")))
-           (when (%p-stash-sub-p sym) (make-p-box (fdefinition sym)))))
+           (when (and (%p-stash-sub-p sym) (%p-package-has-sub-p pkg sym))
+             (make-p-box (fdefinition sym)))))
         ;; A glob's SCALAR slot always EXISTS in perl: `*x{SCALAR}` is a
         ;; reference to the (possibly undef) package scalar, created on
         ;; demand as gv_fetchpv's GV_ADD makes the SV slot -- for a name
@@ -43037,7 +43091,15 @@ would consume, so it dies naming the stream (rule 12)."
   "The symbol a literal `&Pkg::name` reflection names, or NIL."
   (let ((pkg (%pcl-find-package pkg-str)))
     (when pkg
-      (find-symbol (%pcl-cl-sub-name name-str) pkg))))
+      (let ((sym (find-symbol (%pcl-cl-sub-name name-str) pkg)))
+        (and sym (%p-package-has-sub-p pkg sym) sym)))))
+
+(defun %p-reflect-named-sub (name)
+  "%p-sub-reflect-symbol for a run-time NAME (`defined &{\"Pkg::name\"}')."
+  (multiple-value-bind (sym perl-pkg) (%p-resolve-sub-symbol name)
+    (and sym
+         (%p-package-has-sub-p (find-package (perl-pkg-to-cl-pkg-name perl-pkg)) sym)
+         sym)))
 
 (defun %p-sub-deleted-at-load (pkg-str name-str)
   "T when a stash delete had removed PKG-STR::NAME-STR when the site loaded."
@@ -43137,7 +43199,7 @@ would consume, so it dies naming the stream (rule 12)."
                      (not (fboundp lazy))))))
         ;; Symbolic name: exists iff it resolves to a known sub (stub or defined).
         ((or (stringp v) (numberp v))
-         (let ((sym (%p-resolve-sub-symbol v)))
+         (let ((sym (%p-reflect-named-sub v)))
            (and sym
                 (or (%p-live-sub-p sym)
                     (let ((st (gethash sym *p-declared-subs*)))
@@ -43185,7 +43247,7 @@ would consume, so it dies naming the stream (rule 12)."
        ;; The literal spelling's question, asked at run time: a stash delete
        ;; (p-delete) MARKS the symbol, which a run-time lookup must see
        ;; (#3511, #3831), so the answer is never pinned (#3101).
-       (let ((sym (%p-resolve-sub-symbol v)))
+       (let ((sym (%p-reflect-named-sub v)))
          (if (and sym (%p-sub-defined-p sym))
              (make-p-box 1)
              (make-p-box nil))))

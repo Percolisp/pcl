@@ -14,6 +14,8 @@
 #
 # THE CENSUS (s555x, 2026-12-24) of the one run, 88b6cd6b1, v2-21900: 74 rows, 24 distributions.
 #
+# s555h (2026-12-25; one-file, confined): 1 row LEFT by edit -- #7445 (note / diag write `undef`: Test-Kantan 02_expect).
+#
 # area/Name/t/file	verdict	first-diff-line	class	cause
 cpanxb/App-GitHooks-Plugin-PgBouncerAuthSyntax/t/01-git_version.t	DIFF	3	LOUD	#271 -- System::Command calls pipe with a my-list; origin open-key; in-xs-twin no; own-code yes
 cpanxb/App-GitHooks-Plugin-RequireTicketID/t/01-git_version.t	DIFF	3	LOUD	#271 -- System::Command calls pipe with a my-list; origin open-key; in-xs-twin no; own-code yes
@@ -29,8 +31,8 @@ cpanxb/DateTime-Calendar-TauStation/t/format_duration.t	DIFF	2	LOUD	#2610 -- val
 cpanxb/DateTime-Calendar-TauStation/t/parse_datetime.t	DIFF	2	LOUD	#2610 -- validate`s prototype is installed at run time by Module::Implementation (DateTime::Format::Builder); origin open-key; in-xs-twin yes; own-code yes
 cpanxb/DateTime-Calendar-TauStation/t/parse_duration.t	DIFF	2	LOUD	#2610 -- validate`s prototype is installed at run time by Module::Implementation (DateTime::Format::Builder); origin open-key; in-xs-twin yes; own-code yes
 cpanxb/DateTime-Calendar-TauStation/t/subtract_datetime.t	DIFF	2	LOUD	#2610 -- validate`s prototype is installed at run time by Module::Implementation (DateTime::Format::Builder); origin open-key; in-xs-twin yes; own-code yes
-cpanxb/Device-Chip-BME280/t/99pod.t	DIFF	2	SILENT	#7441 -- Test::Pod loaded late beside Test2::V0: the TAP layer`s export conflicts, the test skips itself; origin new; in-xs-twin no; own-code no
-cpanxb/Font-PCF/t/99pod.t	DIFF	2	SILENT	#7441 -- Test::Pod loaded late beside Test2::V0: the TAP layer`s export conflicts, the test skips itself; origin new; in-xs-twin no; own-code no
+cpanxb/Device-Chip-BME280/t/99pod.t	DIFF	1	SILENT	#7563 -- Test::Pod writes through PCL`s own Test::Builder, so no Test2 hub starts and the srand line is missing (past #7441, s555h); origin new; in-xs-twin no; own-code no
+cpanxb/Font-PCF/t/99pod.t	DIFF	1	SILENT	#7563 -- Test::Pod writes through PCL`s own Test::Builder, so no Test2 hub starts and the srand line is missing (past #7441, s555h); origin new; in-xs-twin no; own-code no
 cpanxb/Games-Tournament-Swiss/t/29440.t	DIFF	1	MODULE-MISSING	#7442 -- use base with a variable as its argument leaves an empty parent list; origin new; in-xs-twin no; own-code yes
 cpanxb/Games-Tournament-Swiss/t/29495.t	DIFF	1	MODULE-MISSING	#7442 -- use base with a variable as its argument leaves an empty parent list; origin new; in-xs-twin no; own-code yes
 cpanxb/Games-Tournament-Swiss/t/29682.t	DIFF	1	MODULE-MISSING	#7442 -- use base with a variable as its argument leaves an empty parent list; origin new; in-xs-twin no; own-code yes
@@ -82,7 +84,6 @@ cpanxb/PHP-Include/t/015.deepstructure.t	DIFF	2	LOUD	NS:ns-source-filters -- Fil
 cpanxb/Rope/t/44-each.t	DIFF	2	LOUD	#7443 -- goto &each in a class with its own each; origin new; in-xs-twin no; own-code yes
 cpanxb/Rope/t/61-handles-hash-extended.t	DIFF	3	LOUD	#7443 -- goto &each in a class with its own each; origin new; in-xs-twin no; own-code yes
 cpanxb/Template-Extract/t/1-basic.t	DIFF	4	LOUD	NS:ns-regex-code-blocks -- the extraction is a pattern of code blocks built at run time (stripped without a word); origin listed; in-xs-twin no; own-code yes
-cpanxb/Test-Kantan/t/02_expect.t	DIFF	2	NOTICE	#7445 -- note(undef) prints an empty comment; origin new; in-xs-twin no; own-code yes
 cpanxb/Tie-ConfigFile/t/Tie-ConfigFile.t	DIFF	11	LOUD	#7446 -- File::AtomicWrite calls sync on its handle; origin new; in-xs-twin no; own-code yes
 cpanxb/WWW-PGXN/t/search.t	DIFF	5	LOUD	NS:ns-unicode-semantics -- utf8::is_utf8 answers 1 for a byte string, so URI encodes its query twice (#1389); origin listed; in-xs-twin no; own-code yes
 cpanxb/WebService-Async-CustomerIO/t/rate_limiter.t	DIFF	1	MODULE-MISSING	NS:ns-xs -- core Devel::Peek is XS; origin listed; in-xs-twin no; own-code yes

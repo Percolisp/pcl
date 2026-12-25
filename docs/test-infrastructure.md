@@ -201,6 +201,34 @@ other value dies naming the two.  NOT set by `pcl`, `runpcl`,
 CPAN-R) or `tools/ir-conform`: they measure the product.  The full rule:
 `docs/tap-assertion-audit.md` F20.
 
+### Which package has a TAP function (#7441 #7011 #6696, s555h)
+
+The TAP layer's functions (`cl/pcl-test.lisp`) are symbols of `:pcl`, which
+every Perl package uses.  Perl's are subs of Test::More that an import puts
+into ONE package.  Three rules close the distance:
+
+* **One door out: `%tap-export`.**  Some names are exported by the runtime's
+  own `defpackage` (a call may be read before the layer loads), the rest when
+  the layer loads.  A program may load it LATE -- `eval "use Test::Pod"` -- when
+  a package already owns a symbol of such a name (an imported `subtest`, a glob
+  assignment, a call the reader met).  The door SHADOWS that symbol and then
+  exports: the package keeps its sub and its compiled calls keep their symbol.
+  Only an import into the package re-points it (`%test-more-rewin-exports`), as
+  Exporter's glob assignment does.  Never write a bare `export` in the layer.
+  Do not move the late names into the runtime's list either: a glob assignment
+  made at run time would then create a second symbol that a call compiled
+  earlier does not name.
+* **Holders.**  The symbol's `%tap-holders` property lists the packages that
+  were given the function under the shared symbol.  `defined &`, `exists &` and
+  `*glob{CODE}` ask it (`%p-package-has-sub-p`); `can` counts own symbols only,
+  as before.  A plain CALL of `ok(1)` in a package that never imported it still
+  runs (perl: "Undefined subroutine").
+* **%INC.**  `use Test::More` / `Test::Simple` set `Test/Builder.pm` (the layer
+  is Test::Builder) and `Test/Builder/Module.pm`, which test modules read to
+  pick their back end.  The second is a file of `lib/` the layer has not run,
+  so its entry is only SHOWN (`*p-inc-shown*`): a require of it still loads it.
+  The `Test2/` keys stay absent -- there is no Test2 stack under the layer.
+
 ---
 
 ## How a MEASUREMENT runner loads the generated CL (task #467, s434; the board since s550d, #6371)

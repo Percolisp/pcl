@@ -2,6 +2,25 @@
 
 Append new entries at the top. One section per session.
 
+## Session s555h (Opus 5.6 agent, 2026-12-25) -- the test layer: a late Test::More, which package has its functions, Test/Builder.pm in %INC, undef in note / diag
+
+**#7441.**  Thirteen names the layer exports at LOAD were not in the runtime's eager export list (`subtest`, `eq_set`, `eq_hash`,
+`next_test`, `run_perl`, ...), so a package owning such a symbol died of SBCL's name conflict when the layer came late.  Four doors
+counted (the eager list, `%p-make-package`, the layer's own exports, an import); the third was the hole, and its eleven `export`
+forms are one function now, `%tap-export`.  NOT taken: moving the names into the eager list -- a glob assignment after a compiled
+call would then make a second symbol the call does not name.
+
+**#7011** is another root: every TAP name, found by reflection as the inherited :pcl symbol.  The symbol now records the packages
+that were given it.  **#6696**: the two %INC keys; the Module key is only shown, so a require still runs lib/'s file.
+**#7445**: the word `undef`; an empty list and the return value were the same lines.
+
+**Bars.**  On MAIN-READY-166 code (base 0a44c9323): the full sweep `TOTAL passing` 18,847 (+5 on the baseline file, main's own number),
+GATE clean, 0 new / 0 fixed, drops 5 = census; ir-conform 337 / 0 / 0 stale; EVERYDAY 116 -> 116 of 122 (second runs; the first runs
+had only cold-cache TIMEOUTs, base too); board one-dists Moo, Role-Tiny, Capture-Tiny: no row differs from the base; ROSETTA 627 of 650
+(0193 DIFF -> TIMEOUT, the base too).  On MAIN-READY-167 (60e998f47): the companion `--all --quick`, five movers, all five the same on
+main in one-file runs: `op/lexsub.t` two NEW rows (#7565, filed), `cmd/subval.t` 35, `io/errnosig.t` 1 and the `op/gmagic.t` summary FIXED;
+the baseline is not edited here, no mover is this batch's.  Filed: #7560 to #7565.
+
 ## Session s555g (Opus 5.6 agent, 2026-12-25) -- the compiler half of the fresh draws' ordinary causes: #7401 #7403 #7444 #7412, generation v2-22200
 
 - **#7401** `+(LIST) x N`; **#7403** a lexical sub under a signature with a default; **#7444** `try` turned on by a module's import; **#7412** `use re qw(regexp_pattern)`.  Each with guard rows that fail on the base (repeat-01, sig-param-shadow-01, feature-pragma-01, re-pragma-flags-01).

@@ -52,7 +52,7 @@ plan skip_all => "sbcl not found" if !`which sbcl 2>/dev/null`;
 my $core = PCLSbcl::cached_core("$root/cl/pcl-runtime.lisp");
 plan skip_all => "no cached core" if !($core && -f $core);
 
-plan tests => 68;
+plan tests => 70;
 
 my $dir   = tempdir(CLEANUP => 1);   # fixtures
 my $cache = tempdir(CLEANUP => 1);   # the cache these rows write
@@ -498,6 +498,22 @@ EOP
         is($got[0], $want, 'a script with its own sub ok / is / fail: the run that builds the cache');
         is($got[1], $want, '... and the run from its fasl (#7050)');
     }
+}
+
+# The TAP layer loaded LATE beside an IMPORTED `subtest` (#7441, s555h), from
+# the text and from the fasls of the script and its modules.  INVERSE:
+# 0e9ad3048 prints `E export pcl::pl-subtest causes name-conflicts` twice.
+{
+    my $d8 = tempdir(CLEANUP => 1);
+    my $c8 = tempdir(CLEANUP => 1);
+    write_file("$d8/Owns.pm", "package Owns; our \@EXPORT = ('subtest'); use Exporter 'import';"
+                              . " sub subtest { 'mine' } 1;\n", 1);
+    write_file("$d8/Late.pm", "package Late; use Test::More; 1;\n", 1);
+    my $p = write_file("$d8/late.pl", "use lib '.'; use Owns; my \$m = 'Late';\n"
+        . "print eval \"use \$m; 1\" ? \"ok\\n\" : \"E \$@\"; print subtest(), \"\\n\";\n", 1);
+    my @got = map { scalar run_pcl("'$p'", cache => $c8, cd => $d8) } 1, 2;
+    is($got[0], "ok\nmine\n", 'a late Test::More beside an imported subtest: the run that builds the cache (#7441)');
+    is($got[1], "ok\nmine\n", '... and the run from the fasls');
 }
 
 # ─────────────────────────────────────────────────────────────────────────

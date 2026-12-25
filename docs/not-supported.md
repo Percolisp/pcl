@@ -575,9 +575,8 @@ the #3695 probe table, `scratch` of s548a):
   the start or that a pragma or a module PCL implements in its runtime makes
   are no keys -- `CORE::`, `Internals::`, `UNIVERSAL::`, `utf8::`, `re::`,
   `DynaLoader::`, `PerlIO::`, `main::`, `strict::`, `warnings::`,
-  `constant::`, and under PCL's own Test::More `Test::Builder` (perl's
-  Test::More loads it): `keys %main::` lists the packages the program and
-  its modules declare, plus `Test::More` once used;
+  `constant::`: `keys %main::` lists the packages the program and its modules
+  declare, plus `Test::More` and `Test::Builder` once used (s555h, #6696);
 * a stash glob's NAME reads without its `main::`: the value of `Foo::` in
   `%main::`, and `*{"main::Foo::"}`, print `*Foo::` (perl: `*main::Foo::`);
 * `*{$main::{f}}{CODE}` for a plain sub answers its code, where perl (whose
