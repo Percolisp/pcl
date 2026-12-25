@@ -3244,6 +3244,24 @@
   (%p-set-errno errno)
   nil)
 
+(defun %p-fail (kind &optional errno)
+  "THE FAILURE VALUE of a builtin, by the NAME of its kind (#7902 #5810 #7903;
+   the column `fail' of tools/closed-set/builtins-returns.tsv): :ZERO is the
+   integer 0 (perl's `SETi(call >= 0)': mkdir, rename, link), :UNDEF is undef
+   (`RETPUSHUNDEF': open, binmode, the socket family), :NO is perl's false
+   (`boolSV': seek).  Each is ONE value in list context.  Lisp NIL is none of
+   them: a list consumer reads it as the EMPTY LIST.
+   ERRNO: a number is stored in $!; :OS keeps the C errno of the call that
+   just failed; NIL says $! is already right."
+  (cond ((null errno))
+        ((eq errno :os) (%pcl-save-errno))
+        ((integerp errno) (%p-set-errno errno))
+        (t (error "PCL: %p-fail: unknown errno ~S" errno)))
+  (ecase kind
+    (:zero 0)
+    (:undef *p-undef*)
+    (:no +p-no+)))
+
 (defun %p-set-errno (errno)
   "Set $! to ERRNO without a system call: both halves (see %p-io-errno-fail).
    Also perl's own SETERRNO(0, ...) -- a require that FOUND its file clears
@@ -30677,15 +30695,15 @@ would consume, so it dies naming the stream (rule 12)."
   t)
 
 (defun p-mkdir (dir &optional mode)
-  "Perl mkdir - create directory. Returns true on success, sets $! on failure."
+  "Perl mkdir - create directory.  1, or 0 with $! set (pp_mkdir's SETi).
+   Without a MODE it is 0777, and mkdir(2) applies the umask to either
+   (#7900: it was 0755 whatever the umask)."
   (let ((path (%p-path-string dir))
-        (m (if mode (truncate (to-number mode)) #o755)))
+        (m (if mode (truncate (to-number mode)) #o777)))
     (handler-case
-        (progn (sb-posix:mkdir path m) t)
-      (sb-posix:syscall-error (e)
-        (setf *p-stored-errno* (sb-posix:syscall-errno e))
-        nil)
-      (error () nil))))
+        (progn (sb-posix:mkdir path m) 1)
+      (sb-posix:syscall-error (e) (%p-fail :zero (sb-posix:syscall-errno e)))
+      (error () (%p-fail :zero)))))
 
 (defun p-rmdir (dir)
   "Perl rmdir - remove empty directory. Returns true on success, sets $! on failure."

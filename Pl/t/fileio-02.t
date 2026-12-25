@@ -993,3 +993,15 @@ close $fh; $! = 0; print "05 closed ", utime(1, 2, $fh), " err=", ($!+0), "\n";
 open my $w, '>', "$d/f" or die; print $w "data\n"; utime(7, 8, $w); close $w; print "06 moved=", ((stat "$d/f")[9] > 100 ? 1 : 0), "\n";
 close FH; unlink glob("$d/*"); rmdir $d;
 PERL
+
+# #7900 (s555b): the MODE left out is 0777, and the umask applies to it.
+# Each umask is set by the row itself and the old one put back.
+test_io('#7900: mkdir without a MODE makes 0777 & ~umask', <<'PERL');
+my $old = umask 022; my $d = "/tmp/pcl_mkdir_mode_$$"; mkdir $d, 0755 or die;
+for my $u (022, 002, 077, 0) {
+  umask $u; my $p = sprintf "%s/%03o", $d, $u;
+  mkdir "$p-a"; mkdir "$p-b", 0777; mkdir("$p-c", 0750); $_ = "$p-d"; mkdir;
+  print join(" ", map { sprintf "%04o", (stat "$p-$_")[2] & 07777 } "a" .. "d"), "\n";
+}
+umask $old; rmdir $_ for glob("$d/*"); print rmdir($d), "\n";
+PERL
