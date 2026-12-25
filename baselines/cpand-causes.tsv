@@ -117,6 +117,11 @@
 # s555j (2026-12-25; one-file, confined, on e6a2f9ecd, v2-23400): 1 row LEFT by edit -- #6591 (`vec` and `substr` under
 # `use bytes` write and read a long string in place: Compress-LZW t/30_options.t, identical to perl on a warmed cache twice,
 # 27 s and 44 s for the whole step under load; a FIRST run, which also builds the cache, still passes the 60 s clock).
+# s555z (2026-12-25; THE WHOLE CPAN-D RUN of the round, bounded, confined, warmed, on 0862bb6c9 = MAIN-READY-173, v2-22500: 60 of 94, files 266 of 372):
+# 2 rows LEFT by edit -- Authorization 01-functional = s555h (-169, #7268 by #7011), Fondation error-pages = s555k (-173, #7267 by #7423); 06-controllers
+# re-keyed #7267 -> #6710.  Mooish-Base base.t identical in the run and KEEPS its row (#6710).  NEW 3 in the run, each identical alone, no row:
+# HealthCheck-Parallel (perl alone takes 26 s), 000-report-versions-tiny, Parallel-Subs timeout.t (elapsed seconds in a test name); String-Validator-Email
+# 00-load TIMEOUT in the run, DIFF as its row says alone.
 #
 # area/name<TAB>verdict<TAB>first-diff-line<TAB>class<TAB>cause
 # s555o (2026-12-25, v2-23700): 5 rows left, fixed: CPAN-Maker 01-filter (#6636), String-Validator-Email 00 10 11 21 (#6625); 23-string re-keyed #6625 -> #6400, the cause behind it.
@@ -172,10 +177,8 @@ cpand/List-DoubleLinked/t/10-basics.t	DIFF	16	SILENT	#7562 -- cmp_ok "==" on two
 cpand/MKDoc-Text-Structured/t/019_insert_spaces.t	DIFF	23	LOUD	#6632 -- like with a STRING pattern hands it to CL-PPCRE untranslated: the POSIX class [:space:] never matches
 cpand/Mojo-DB-Results-Role-Struct/t/struct.t	DIFF	1	LOUD	NS:ns-class-syntax -- Struct::Dumb 0.16 declares `class Struct::Dumb::Struct` in a string eval when $feature::feature{class} is defined, so Role::Tiny's require of it fails (seen as "Attempt to reload Struct/Dumb.pm"; Socket's names load since s552d, #6635)
 cpand/Mojo-OBS-Client/t/00-load.t	DIFF	2	LOUD	NS:ns-source-filters -- Net::Protocol::OBSRemote says `use Filter::signatures`, a source filter over Filter::Util::Call (XS)
-cpand/Mojolicious-Plugin-Authorization/t/01-functional.t	DIFF	48	LOUD	#7268 -- Mojo::DynamicMethods asks `*{"Pkg::is"}{CODE}` and finds PCL`s own `is`, so the helper is never installed (s553h: #6849 fixed)
-cpand/Mojolicious-Plugin-Fondation/t/06-controllers.t	TIMEOUT	-	TIMEOUT	#7267 -- `app->mode` in Mojo`s debug template reads the class "app"; the server never answers and the client waits (with a longer limit: DIFF, line 13; s553h: #6849 fixed)
+cpand/Mojolicious-Plugin-Fondation/t/06-controllers.t	DIFF	14	LOUD	#6710 -- FIRST RUN ONLY: `use Mojo::Base 'Mojolicious::Controller'` runs twice on the run that builds the controller class, and next::method dies "Inconsistent hierarchy during C3 merge" (the server answers 500); the second run in the same work copy is identical (s555z; behind #7267, fixed by s555k)
 cpand/Mojolicious-Plugin-Fondation/t/13-fondation-command.t	DIFF	3	LOUD	#6710 -- FIRST RUN: the distribution's own Command/fondation.pm is built in this run (the per-file work path), its `use Mojo::Base 'Mojolicious::Command'` import pushes onto @ISA twice and next::method's C3 merge dies "Inconsistent hierarchy"
-cpand/Mojolicious-Plugin-Fondation/t/error-pages.t	TIMEOUT	-	TIMEOUT	#7267 -- `app->mode` in Mojo`s debug template reads the class "app"; the server never answers and the client waits (with a longer limit: DIFF, line 14; s553h: #6849 fixed)
 cpand/Mojolicious-Plugin-VHost/t/basic.t	DIFF	1	LOUD	#5101 -- Mojolicious::Lite's import reads `(caller)[1]`, `-` inside a `use` under PCL, for the app's moniker: Configuration file "-.conf" missing (perl: basic.conf)
 cpand/Mooish-Base/t/base.t	DIFF	1	LOUD	#6710 -- FIRST RUN ONLY: on the run that first builds Types/Common.pm, its `use Type::Library -extends => [Types::Standard ...]` import dies "Coercion Join already exists in this library" (hidden: the test shows only "Attempt to reload Types/Common.pm"); a warm run is identical (the whole CPAN-D run of s552d was a first build: a new runtime)
 cpand/Parallel-Subs/t/memory-leak.t	DIFF	2	LOUD	NS:ns-destroy-gc -- the test checks that a weakened reference is undef after its scope ends
