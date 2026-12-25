@@ -1434,3 +1434,39 @@ second half: at ROUND-READY.
   member 2 written, its first leg queued; warm start of a ten-row program 0.16 s on a loaded box (bar 0.12).
 - s555aa: generation v2-24800.  s555p: rebased on `56047f3ad`, v2-24500, `re/regexp.t` 1,685 -> 1,701 ok.
   s555j: tip `b33d8c5f3` (24350), one everyday run read 113 -- its queued leg runs everyday twice with names.
+
+## 22:19: MAIN-READY-184 pushed; gate 185 RUNNING = s555ad (#7741 #2575), head `ad1f49361`, v2-24335 (no bump); s555k TRAIN-READY, told to rebase with v2-24400
+
+- s555ad cherry-picked (`9467a7b4b` `756a0a3e1`); the runtime differs from its reported commit in the generation
+  line only.  MY PROBES on the merged tree: `scratchpad/p180/wrap.pl` (7 lines) and `wrap2.pl` (7 lines: #2575's
+  form, `$_[0] = 5` reaching a hash and an array element, a chained method, a memoizer over a table, the agent's
+  `after` counter-example) all equal perl.  AT THE BUMP: close #7741 #2575; the cost-flag line (+20 ns per
+  reference / object parameter; four rows with perl's figures); its worktree STAYS (member 3 = the cut).
+- **s555k (afternoon) TRAIN-READY `725cd9036`** on -181 (v2-23500): #6642 (45-attribute constructor 8.1 s / 207 MB;
+  base dies from N = 30) + #6883 (`p-comma`; commit `a1ed6cadc`); 30 cause rows out; sweep 18,851 twice (once with
+  every body lifted); cost 0.82-1.00, a bare `local` 1.13 only with the lift forced on.  TOLD: rebase onto
+  `ad1f49361`, **v2-24400**, one short leg (incl. hazard programs with a reference parameter in a lifted body).
+  AT ITS MERGE: close #6642 #6883; FLAG #6883 to the owner; filed #7990 #7991 #7992 (#7993 is s555ac's).
+- s555ae: "two texts" = perl names its own Builder.pm path in two die / warn texts: not a difference.  Asked for
+  the start-cost split (0.16 s against the 0.12 bar); a saved-core artifact would come as a QUESTION.
+- Worktrees of s555m and s555o archived and removed (45 worktree lines left; 193 GB free).
+
+## 22:42: MAIN-READY-185 = s555ad member 1, `ad1f49361` (v2-24335, no bump): gate 384 / 13,587 PASS, Rosetta 627 NEW 0, everyday 116 twice
+
+- Closed #7741 #2575.  Cost flag written (REFERENCE "The cost flags"; +20 ns per reference / object parameter).
+  Triage 7 ordinary + 209 rare.  The gate script commits the batches' task files ITSELF before its record steps.
+- **s555ac's spin (found by me at 22:19: its "2 minute" timing leg held slot 2 from 20:43, the tree's SBCL at
+  99 % CPU for 95 min)** = a quadratic of ITS member 1 (#7993): `for (...) { local *S = *{"Pk::v"}; *S = \$v }`
+  -- each ended scope left one more hidden name in the shared glob body.  Fixed + guarded
+  (`local-glob-slot-01.t` 11-13, row 13 timed relative to perl); #8241 rare left.  NO bar had run on the broken
+  tree.  Merge A tip `7f485eebf` (24450) on `ad1f49361`, legs chained; merge B `6a30b3161` on top.
+  LESSON FOR THE BRIEF FRAME: a timing leg bounds every run (`timeout 120`), and I look at a leg that holds
+  a slot more than three times its stated length.
+- **s555j members 3-4 TRAIN-READY `b33d8c5f3`** (v2-24350, on `56047f3ad`; everyday 115 on its commit:
+  Math-BigInt-BigFloat TIMEOUT, CPU equal on tree and main): NEXT, gate 186.  If my gate reads 115: stop and look.
+- s555ae: two wider changes ACCEPTED IN PRINCIPLE as separate commits with proofs: (1) `%p-warm-image` before the
+  core is saved (the first regex of every program costs 15 ms of native compiles today); (2) PCL's own lib/
+  keeps its fasl under `--no-cache` (PROOF REQUIRED: an unbumped compiler edit rebuilds a kept shim; else REFUSED).
+- s555v: rebased on `ad1f49361`, five commits end `1d0e9b219`, 24600; #5750 15 of 17 cells, #5706 5 of 6: BOTH
+  STAY OPEN at its merge; five `op/grep.t` rows keyed on #1939 count DESTROY calls -> re-key to the ns entry.
+- s555k: rebased, v2-24400, short leg queued.
