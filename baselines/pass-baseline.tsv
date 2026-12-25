@@ -467,7 +467,7 @@
 #   `bop.t 144 <no description>` key and sweep-diff correctly reads 0/0.
 #   REBASED over main 5eb87b01: the sweep TOTAL is 18681 -> 18686 there (this
 #   +5 on top of s484d's anonsub.t +5 (merged as s486c)), re-measured GATE clean, +0.
-# s555j (2026-12-25, Opus 5.6, EDITED BY HAND): dor.t 31/1 -> 30/2 (row 25 passed on a lost store, #6979); aassign.t fail 7 -> 5, planned 189 -> 187 (its two ns-lvalue-subs rows die before they are produced).
+# s555j (2026-12-25, Opus 5.6, EDITED BY HAND): dor.t 31/1 -> 30/2 (row 25 passed on a lost store, #6979); aassign.t fail 7 -> 5, planned 189 -> 187 (its two ns-lvalue-subs rows die before they are produced).  method.t 81/18 -> 83/16: the base (-166) reads 84/15 already, and row 60 (`Foo->$x = 'ok'` on an :lvalue sub) passed on a lost store (#6979; its unnamed key is the collapsed '' row of fail-baseline.tsv).
 aassign.t	OK	182	5	187
 anonsub.t	OK	7	3	10
 append.t	OK	13	0	13
@@ -542,7 +542,7 @@ magic.t	PARTIAL	158	30	208
 # this tree and a c8a8311 worktree (the file's other named fails identical on both, incl. the
 # unrecorded pre-existing `$pvlv_glob->method`).  No fail-baseline rows leave: the four were
 # among this PARTIAL file's unrecorded churn rows, never blessed.
-method.t	PARTIAL	81	18	163
+method.t	PARTIAL	83	16	163
 min_local.t	OK	10	0	10
 # s470bs-merge (2026-09-06, the batch's OWED full sweep) -- TWO ROWS EDITED BY
 #   HAND, both MEASURED on this tree AND on a `git archive 48d8e39` extraction
