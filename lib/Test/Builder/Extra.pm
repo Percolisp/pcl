@@ -4,7 +4,8 @@
 # SPDX-License-Identifier: Artistic-1.0-Perl OR GPL-1.0-or-later
 
 # The methods of PCL's Test::Builder (lib/Test/Builder.pm) that a program seldom
-# calls: subtests, todo_start / todo_end, reset, the row list.  Test::Builder loads this file at the first call of one.
+# calls: subtests, todo_start / todo_end, reset, the row list, and the step aside
+# for the Test2 stack.  Test::Builder loads this file at the first call of one.
 # perl has no such file; nothing but lib/Test/Builder.pm uses it.
 
 package Test::Builder::Extra;
@@ -12,12 +13,10 @@ package Test::Builder::Extra;
 use strict;
 use warnings;
 
-our $Level;
-*Level = \$Test::Builder::Level;
 
 sub reset {
     my ($self) = @_;
-    $Level = 1;
+    $Test::Builder::Level = 1;
     $self->{Original_Pid} = $$;
     $self->{Exported_To}  = undef;
     builtin::tap_hub_state($self->{Hub}, 'reset');
@@ -69,7 +68,7 @@ sub is_fh {
 
 sub find_TODO {
     my ($self, $pack, $set, $new_value) = @_;
-    $pack = $pack || (builtin::tap_caller($Level))[0] || $self->exported_to;
+    $pack = $pack || (builtin::tap_caller($Test::Builder::Level))[0] || $self->exported_to;
     return if !$pack;
     no strict 'refs';
     no warnings 'once';
@@ -87,7 +86,7 @@ sub todo_start {
 sub todo_end {
     my ($self) = @_;
     if (!builtin::tap_hub_todo_push($self->{Hub}, undef)) {
-        local $Level = $Level + 1;
+        local $Test::Builder::Level = $Test::Builder::Level + 1;
         $self->croak('todo_end() called without todo_start()');
     }
     return;
@@ -101,9 +100,9 @@ sub todo_end {
 sub child {
     my ($self, $name) = @_;
     $name = 'Child of ' . $self->name if !$name;
-    local $Level = $Level + 1;
-    my $package = (builtin::tap_caller($Level - 1))[0];
-    my $in_todo = defined builtin::tap_hub_todo($self->{Hub}, $Level - 1, undef);
+    local $Test::Builder::Level = $Test::Builder::Level + 1;
+    my $package = (builtin::tap_caller($Test::Builder::Level - 1))[0];
+    my $in_todo = defined builtin::tap_hub_todo($self->{Hub}, $Test::Builder::Level - 1, undef);
     my $todo    = $self->find_TODO($package, 1, undef);
 
     my $hub   = builtin::tap_hub_child($self->{Hub}, $name);
@@ -132,7 +131,7 @@ sub finalize {
     my $parent = $self->{Parent};
     return if !$parent;
     local $? = 0;
-    local $Level = $Level + 1;
+    local $Test::Builder::Level = $Test::Builder::Level + 1;
     my $hub = $self->{Hub};
     $self->_finish_plan
       if $ok
@@ -175,7 +174,7 @@ sub finalize {
 
 sub subtest {
     my ($self, $name, $code, @args) = @_;
-    local $Level = $Level + 1;
+    local $Test::Builder::Level = $Test::Builder::Level + 1;
     $self->croak("subtest()'s second argument must be a code ref")
       if !$code || builtin::reftype($code) ne 'CODE';
     $name = 'Child of ' . $self->name if !$name;
@@ -185,7 +184,7 @@ sub subtest {
     my $start_pid = $$;
     my ($ok, $error, $status, $finished);
   T2_SUBTEST_WRAPPER: {
-        $ok = eval { local $Level = 1; $code->(@args); 1 };
+        $ok = eval { local $Test::Builder::Level = 1; $code->(@args); 1 };
         ($error, $status) = ($@, $?);
         $finished = 1;
     }
@@ -206,6 +205,45 @@ sub subtest {
     die $error if !$ok;
     $? = $status if defined $status;
     return $passed;
+}
+
+# ----- beside Test2 (#7563) -----------------------------------------------------------------------
+# A program that has the Test2 stack gets perl's own Test::Builder, over that
+# stack: one counter, one plan, one writer.  Called by lib/Test2/API.pm when the
+# stack loads after Test::Builder, and by Test::Builder when it was there before.
+# The builder object the program may hold stays the same object; rows and a plan
+# the kernel wrote already are counted into the top hub.
+
+sub _move_to_test2 {
+    my $single = $Test::Builder::Test;
+    my %was = map { ($_ => builtin::tap_hub_state(undef, $_)) } qw(count failed plan);
+    my $exported_to = $single->{Exported_To};
+    builtin::tap_hub_state(undef, 'reset');
+    builtin::tap_hub_state(undef, 'no_ending', 1);
+
+    {
+        no strict 'refs';
+        delete $Test::Builder::{$_} for grep { defined &{"Test::Builder::$_"} } keys %Test::Builder::;
+        undef $Test::Builder::Test;
+        builtin::load_displaced('Test/Builder.pm');
+        # what lib/Test/More.pm asks beyond perl's methods
+        *{'Test::Builder::_row_diag'} = sub {
+            my ($self, $text) = @_;
+            local $Test::Builder::Level = $Test::Builder::Level + 1;
+            return $self->diag($text);
+        };
+    }
+    %$single = %$Test::Builder::Test;
+    $Test::Builder::Test = $single;
+    $Test::Builder::Test->{Exported_To} = $exported_to if defined $exported_to;
+
+    if ($was{count} || $was{plan}) {
+        my $hub = Test2::API::test2_stack()->top;
+        $hub->set_count($was{count});
+        $hub->set_failed($was{failed});
+        $hub->plan($was{plan}) if $was{plan};
+    }
+    return;
 }
 
 1;

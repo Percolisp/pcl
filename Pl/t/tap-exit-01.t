@@ -284,6 +284,40 @@ PL
     is(streams($c), streams($p), 'st-strre: a string pattern with a POSIX class, eq_hash / eq_array / eq_set of nested data (#6632 #7408)');
 }
 
+# A failing subtest's own row names the line that called subtest, at every
+# depth, though Test::Builder keeps these methods in a file of their own; explain
+# in scalar context counts.  INVERSE (911d54f12): the scalar explain.
+{
+    my ($p, $c) = run_both('st-sub', <<'PL2');
+use Test::More;
+subtest "a" => sub { ok(0, "in a") };
+sub deep { my $r = subtest("b", sub { subtest "c" => sub { ok(0, "in c") }; ok(1) }); return $r }
+deep(); subtest "empty" => sub { 1 }; Test::More->builder->subtest("meth", sub { ok(0) });
+print "# ", scalar(explain([1], "s", { a => 1 })), "\n";
+done_testing;
+PL2
+    is(streams($c), streams($p), 'st-sub: where a failing subtest is at every depth, and explain in scalar context (s555ae)');
+}
+
+# ONE COUNTER beside the Test2 stack (#7563, s555ae): a program that has
+# Test2::API gets perl's own Test::Builder over its hub, whichever was loaded
+# first.  INVERSE (ad1f49361): two counters (`ok 2' twice), the plan of one.
+{
+    my ($p, $c) = run_both('st-test2', <<'PL');
+use Test::More; ok(1, "early"); is(1, 1, "two");
+require Test2::API; my $b = Test::More->builder;
+sub cx { my $ctx = Test2::API->can("context")->(); $ctx->pass("through the context"); $ctx->release }
+cx(); ok(1, "more"); print "# ", $b->current_test, " ", $b == Test::Builder->new ? 1 : 0, "\n";
+subtest inner => sub { cx(); ok(1, "in") }; is_deeply([1], [2], "deep"); done_testing;
+PL
+    is(streams($c), streams($p), 'st-test2: rows through a Test2 context and through Test::More share one counter and plan (#7563)');
+    ($p, $c) = run_both('st-tbt', <<'PL');
+use Test::Builder::Tester tests => 1; use Test::More; test_out("not ok 1 - foo"); test_fail(+1);
+fail("foo"); test_test("fail works");
+PL
+    is(streams($c), streams($p), 'st-tbt: Test::Builder::Tester captures the rows of a failing test (#6260)');
+}
+
 # The t/test.pl ending (the TAP layer preloaded as the runners do, its functions
 # bound by t/test.pl itself since s555ae, no `use Test::More`): no status
 # of its own, and a non-zero entry status announced by the PCL fact line.

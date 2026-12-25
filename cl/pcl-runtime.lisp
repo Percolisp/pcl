@@ -34722,6 +34722,19 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
     (when (and shim (equal shim (unbox (gethash rel-path *p-inc-table*))))
       (%p-copy-beside-shim rel-path shim))))
 
+(defun %p-load-displaced (rel-path)
+  "builtin::load_displaced(REL-PATH), called while the shim REL-PATH loads or
+   later: run the copy it displaced, and let %INC name that one.  1, or a die
+   when @INC has no other copy."
+  (let* ((rel (to-string rel-path))
+         (shim (%p-must-win-shim rel))
+         (file (or (and shim (%p-copy-beside-shim rel shim))
+                   (p-die (format nil "PCL: no other copy of ~A in @INC" rel)))))
+    (p-require-file file)
+    (remhash file *p-inc-table*)
+    (setf (gethash rel *p-inc-table*) (make-p-box file))
+    1))
+
 (defun %p-static-version-number (text)
   "The value of the unquoted version literal TEXT (`1.23', `1.2.3', `v1.2'),
    or NIL when it is not one perl reads as decimal (`010' is octal)."
@@ -42234,7 +42247,7 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
     (t (p-die (format nil "clock_getres: unimplemented clock id ~A" id)))))
 
 (defvar *pcl-loaded-extensions* (make-hash-table :test 'equal)
-  "Extension NAME (cl/NAME.lisp) -> T once it is loaded (p-load-extension).")
+  "Extension NAME (cl/NAME.lisp) -> T once p-load-extension has loaded it.")
 
 (defun %p-load-shim-extension (name)
   "builtin::load_extension(NAME): 1 once cl/NAME.lisp is loaded; a name with no
@@ -42440,6 +42453,9 @@ asked for the stream it stands for: `seek STDIN, 0, 2'."
     ;; through the extension fasl cache (docs/extensions.md) -- for a shim whose
     ;; primitives are too big for this table (lib/Test/Builder.pm, s555ae).
     (def "LOAD_EXTENSION" #'%p-load-shim-extension)
+    ;; load_displaced(REL): the file the must-win shim REL stands in place of,
+    ;; loaded over it -- a shim that ADDS to perl's own module.
+    (def "LOAD_DISPLACED" #'%p-load-displaced)
     ;; Queue CODE to run when the unit compiling now has compiled (#6634):
     ;; 1, or undef when no unit is compiling.  lib/B/Hooks/EndOfScope.pm.
     (def "QUEUE_END_OF_COMPILE" #'%p-queue-end-of-compile)

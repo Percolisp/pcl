@@ -41,7 +41,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
-plan tests => 9;
+plan tests => 10;
 
 # The three program-preamble forms an extension must never carry.  Each is
 # global state the HOST program owns: its module search path, the transpiler
@@ -144,7 +144,11 @@ is(scalar @macro_defs, 1,
 # macro the single place the delegation is spelled.  (Its own `(defun
 # p-load-extension` reads differently and is not counted.)  A hand-written stub
 # shows up here as a second call site.
-my @uses = $rt_src =~ /\(p-load-extension\b/g;
+# The one other caller is builtin::load_extension, by which a Perl shim in lib/
+# asks for the extension it stands on (s555ae): no stub, nothing calls itself.
+my $uses_src = $rt_src =~ s/^\(defun %p-load-shim-extension \(name\)\n.*?(?=^\()//msr;
+isnt($uses_src, $rt_src, 'builtin::load_extension is where this guard looks for it');
+my @uses = $uses_src =~ /\(p-load-extension\b/g;
 is(scalar @uses, 1,
    'p-load-extension is CALLED from exactly one place: %pcl-def-ext-stub')
   or diag("a hand-written self-loading stub has appeared; route it through "

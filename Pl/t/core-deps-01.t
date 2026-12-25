@@ -201,8 +201,9 @@ is_deeply(\%flag, {}, "no test file imports an installed-but-non-core module wit
         'IO' => '1.55', 'IO::Handle' => '1.55', 'List::Util' => '1.63',
         'MIME::Base64' => '3.16_01', 'Math::BigInt::Calc' => '2.003002', 'POSIX' => '2.20',
         'PerlIO::encoding' => '0.31', 'Scalar::Util' => '1.63', 'Socket' => '2.038',
-        'Storable' => '3.32', 'Sub::Util' => '1.63', 'Test::Builder::Module' => '1.302199',
-        'Test::More' => '1.302199',
+        'Storable' => '3.32', 'Sub::Util' => '1.63', 'Test::Builder' => '1.302199', 'Test::Builder::Module' => '1.302199',
+        'Test::Builder::Tester' => '1.302199', 'Test::More' => '1.302199', 'Test::Simple' => '1.302199', 'Test::Tester' => '1.302199',
+        'Test2::API' => '1.302199',
         'Time::HiRes' => '1.9777', 'Unicode::Normalize' => '1.32', 'attributes' => '0.36', 'autodie' => '2.37',
         'bigint' => '0.67', 'bignum' => '0.67', 'bigrat' => '0.67', 'bytes' => '1.09', 'charnames' => '1.50',
         'constant' => '1.33', 'diagnostics' => '1.40', 'mro' => '1.29',
@@ -216,6 +217,7 @@ is_deeply(\%flag, {}, "no test file imports an installed-but-non-core module wit
         'indirect' => 'a CPAN module: perl does not ship it',
         'multidimensional' => 'a CPAN module: perl does not ship it',
         'bareword::filehandles' => 'a CPAN module: perl does not ship it',
+        'Test::Builder::Extra' => "PCL's own second file of Test::Builder (s555ae): perl has none",
         'PCL::'         => "PCL's own namespace (the facts overlays, lib/PCL/Facts/)",
     );
     my @problems;

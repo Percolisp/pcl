@@ -12,6 +12,9 @@
 # reached as builtin::tap_* (docs/tap-assertion-audit.md "The boundary").  A
 # method that is not here is absent on purpose: calling it dies naming it.
 #
+# BESIDE THE TEST2 STACK this file steps aside: see _move_to_test2 in
+# Test/Builder/Extra.pm.
+#
 # WHERE A ROW IS.  $Level counts call frames up from the method that was called,
 # as in perl.  A method here that calls another one of this file raises $Level
 # by ONE for the call, and nothing else ever does.
@@ -555,7 +558,8 @@ sub note {
 
 sub explain {
     my $self = shift;
-    return builtin::tap_explain(@_);
+    my @text = builtin::tap_explain(@_);
+    return wantarray ? @text : scalar @text;
 }
 
 # ----- the state of the stream --------------------------------------------------------
@@ -647,7 +651,7 @@ sub in_todo {
 
 for my $method (
     qw(reset name parent no_log_results details summary is_fh find_TODO todo_start todo_end
-    child finalize subtest)
+    child finalize subtest _move_to_test2)
   )
 {
     no strict 'refs';
@@ -656,5 +660,7 @@ for my $method (
         goto &{"Test::Builder::Extra::$method"};
     };
 }
+
+_move_to_test2() if $INC{'Test2/API.pm'};
 
 1;
