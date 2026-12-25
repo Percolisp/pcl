@@ -7,7 +7,8 @@ NS:ns-lvalue-subs	name=^lvsub$	PLACE	59
 # what s553f leaves of a ternary of elements, then the rest of the row
 #7100	name=^ternelem$;shape=^(local|viv_elem|read|sysread|tie|open|opendir|pipe|sysopen)$	PLACE	9
 # (#6973 fixed by s553f; the four aliasing lists are the listed rest)
-NS:ns-ternary-elem-alias	name=^ternelem$;shape=^(foreach|foreach_s|map|grep)$	PLACE	4
+# (s555ab: foreach and foreach_s are right, on MAIN-READY-180 already; map and grep are left)
+NS:ns-ternary-elem-alias	name=^ternelem$;shape=^(map|grep)$	PLACE	2
 #1206	name=^slice$;shape=^chain$	CONTEXT	1
 #7097	shape=^chomp_as$	PLACE	3
 #7096	name=^(substr|vec)$;shape=^local$	LOCAL	2
