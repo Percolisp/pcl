@@ -1227,3 +1227,23 @@ second half: at ROUND-READY.
 - The round on -179: CPAN-R 109 of 135 (last 110), files 367 of 426 (368): the one lost file is this regression;
   4 NEW TIMEOUTs + 4 Latin2 files re-run alone; PWC-A's 2 TIMEOUTs equal perl alone (no regression: 460).
 - ELEVEN agents: s555j s555k(afternoon) s555m s555o s555p s555a s555v s555aa s555ab, the round s555z, s553q.
+
+## 19:00: interim states (nothing merged since -180)
+
+- **s555k (afternoon)** on -180, v2-23500: 28 of the 29 #6642 files + #6760's String-Sections file equal perl WARM
+  (29 rows out by edit); cold + loaded box: first files of a distribution can still TIMEOUT.  Open: File-ChangeNotify
+  all.t and #5518's file (heap -> TIMEOUT; re-run at 240 s); Template-Alloy #6372 a different cause.  #7992 = past
+  the 64k cap (cap lifted for the measurement only): N = 200 anonymous constructor 386 MB, = perl -> a FOLLOW-UP
+  (the refusal may go where the lift applies), not this merge.  Bars queued (two sweeps: as is, every body lifted).
+- **s555m** on main's tip: prove 137 files PASS; its 22 #6630 rows did NOT go green -- re-keyed (TIMEOUT kept): a cold
+  Formatter load 129 s (was 590) > 60 s; warm: Getopt-Euclid x20 stops at Encode::Guess, zxcvbn at #2610.  #8021:
+  Encode::Guess loads with %INC set but then `Encode::is_utf8` always 1 (#1389 = AN OWNER DECISION) makes
+  guess_encoding say utf8 for everything: NOT handed out.  #8020 residual (rare).
+- **s555o**: bars clean; told: after the rebase onto -180 ONE short leg only (no second sweep), then TRAIN-READY.
+- **s555j** members 3+4: RULED T = 200, the 200-220 band (1.5x-1.64x, ~290 ns once) = ONE cost-flag line; the row
+  100 x 2 characters = 1.29 at every T is UNEXPLAINED: owed before TRAIN-READY.  s555a's 16 programs: flat.
+- **s555v** WIP `e7678baa7`: #8114 20,000 appends 831 MB death -> 0.55 s / 54 MB; also took scalar sort (#5706),
+  unary + context, the eval BLOCK's context (#5750 #5798).  TOLD: one commit per fix (a-d), a table each, the
+  eval-block one LAST and rebased over s555k's lifted eval bodies.
+- **s555z** on -179: CPAN-R 109 of 135 (the one new row = #7740), CPAN-R2 95 of 127 (last 93), 0 NEW; #6983's
+  reproducer equals perl: closes with #7267 #7268 at ROUND-READY.  Running CPAN-R3, CPAN-D2; left CPAN-X, CPAN-X2.
