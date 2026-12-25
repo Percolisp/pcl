@@ -690,6 +690,13 @@ sub _brace_glob_slot_symbol {
 our %PCL_FEATURE_BUNDLE = (signatures => 5.035, try => 5.039,
                            defer => 9e9, class => 9e9);
 
+# The features of %PCL_FEATURE_BUNDLE that a MODULE's import turns on for its
+# caller, per module name: { MODULE => { try => 'perl' } } (#7444; the fact is
+# the module's own `import` sub, module_import_effects).  Set by Parser2::parse
+# for the extent of one unit (_lexer_features_reread), so every reparse and
+# fragment of the unit reads its `use MODULE` lines the same way.
+our $IMPORTED_FEATURES = {};
+
 sub _pcl_feature_include_cb {
   my ($inc) = @_;
   my $type = $inc->type // '';
@@ -706,7 +713,10 @@ sub _pcl_feature_include_cb {
              keys %PCL_FEATURE_BUNDLE };
   }
   my $module = $inc->module // '';
-  return undef if $module ne 'feature' && $module ne 'experimental';
+  if ($module ne 'feature' && $module ne 'experimental') {
+    my $fx = $IMPORTED_FEATURES->{$module} or return undef;
+    return $type eq 'use' && include_calls_import($inc) ? { %$fx } : {};
+  }
   # perl's experimental.pm is `feature->import(@names)` plus a warnings
   # unimport, so for the features PPI's lexer knows the two spellings are the
   # same answer.  Naming only what the statement asks for matters: a returned
@@ -8635,15 +8645,20 @@ sub unicode_strings_regions_of { return feature_regions_of($_[0], "unicode_strin
 # feature, read off %feature::feature_bundle (5.40.3): unicode_strings 5.11,
 # current_sub 5.15; the keyword features of #4603: say 5.10, fc and evalbytes
 # 5.15, isa 5.35; unicode_eval 5.15 (#5860: a string eval's text is
-# characters, the site's `use utf8` does not decode it).  A feature not in the
+# characters, the site's `use utf8` does not decode it); state 5.10.  The
+# features the lexer knows come from their own table, %PCL_FEATURE_BUNDLE (try,
+# signatures; defer and class, in no numbered bundle).  A feature not in the
 # table DIES (rule 12).
 our %FEATURE_SINCE = (unicode_strings => 11, current_sub => 15, module_true => 37,
                       say => 10, fc => 15, evalbytes => 15, isa => 35,
-                      unicode_eval => 15);
+                      unicode_eval => 15, state => 10,
+                      map { $_ => sprintf '%.0f', ($PCL_FEATURE_BUNDLE{$_} - 5) * 1000 }
+                          keys %PCL_FEATURE_BUNDLE);
 sub feature_regions_of {
   my ($doc, $feature) = @_;
   my $since = $FEATURE_SINCE{$feature}
-    // die "feature_regions_of: no bundle threshold for feature '$feature'\n";
+    // die "PCL internal: feature '$feature' is not in the feature table"
+         . " (Pl::Parser %FEATURE_SINCE)\n";
   my @regions;
   for my $stmt (@{ $doc->find('PPI::Statement::Include') || [] }) {
     my $loc = $stmt->location or next;

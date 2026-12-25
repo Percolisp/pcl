@@ -50,7 +50,7 @@ my @sbcl_rt = PCLCore::sbcl_prefix($runtime);
 plan skip_all => "pl2cl not found" unless -x $pl2cl;
 plan skip_all => "sbcl not found"  unless `which sbcl 2>/dev/null`;
 
-plan tests => 52;
+plan tests => 55;
 
 # ---- 1. the table is perl's -----------------------------------------------
 
@@ -507,4 +507,40 @@ PERL
     chomp $perl_g;
     is($g, $perl_g,
         'the REAL experimental.pm loads under PCL, same VERSION as perl (#840)');
+}
+
+# ---- 5. a feature turned on by a MODULE's import (#7444) -------------------
+#
+# `sub import { feature->import('try') }` (Feature::Compat::Try) turns the
+# feature on in the scope of the `use` line.  PCL reads the fact from the
+# module's own import sub; the statement used to be DROPPED ("no bundle
+# threshold for feature 'try'").  Outside that scope `try` stays a sub.
+{
+    my $dir = File::Temp::tempdir(CLEANUP => 1);
+    for my $m ([TryOn => q{sub import { require feature; feature->import(qw( try )) }}],
+               [TryUser => q{use TryOn; sub f { try { die "m\n" } catch ($e) { return "user $e" } }}]) {
+        open my $mh, '>', "$dir/$m->[0].pm" or die "$dir/$m->[0].pm: $!";
+        print $mh "package $m->[0]; $m->[1] 1;\n";
+        close $mh;
+    }
+    test_src('a module\'s feature->import("try") turns try/catch on (#7444)', <<"PERL");
+no warnings; use lib '$dir'; use TryOn;
+sub f { try { die "x\\n" } catch (\$e) { return "caught \$e" } } print f();
+for my \$i (1, 2) { try { die "l\$i\\n" if \$i == 1; print "ok \$i\\n" } catch (\$e) { print "c \$e"; next } }
+print eval q{ my \$r = 0; try { die "ev\\n" } catch (\$x) { \$r = "in eval \$x" } \$r };
+use TryUser; print TryUser::f();
+PERL
+    test_src('... in the scope of the `use` line only', <<"PERL");
+no warnings; use lib '$dir';
+sub try(&;\@) { my (\$c, \@h) = \@_; my \@r = eval { \$c->() }; if (\$\@) { \$_ = \$\@; return \$h[0]->() } \@r }
+sub catch(&;\@) { \@_ }
+print "a ", (try { die "x\\n" } catch { "c \$_" });
+{ use TryOn; try { die "y\\n" } catch (\$e) { print "b \$e" } }
+print "c ", (try { die "z\\n" } catch { "c \$_" });
+PERL
+    # A name the table does not hold still dies, and says which.
+    my $doc = Pl::Parser::_ppi_new("1;\n");
+    eval { Pl::Parser::feature_regions_of($doc, 'nosuch') };
+    is($@, "PCL internal: feature 'nosuch' is not in the feature table (Pl::Parser %FEATURE_SINCE)\n",
+       'an unknown feature name dies in one line naming it');
 }

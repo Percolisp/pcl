@@ -1832,6 +1832,39 @@ sub _utf8_import_reread {
   return @dec ? @dec : $self->_read_unit(1, $parse_opt);
 }
 
+# #7444: a `use MODULE` whose import turns on a feature the LEXER needs --
+# `try`, `defer`, `class` (module_import_effects: `feature->import('try')`,
+# Feature::Compat::Try) -- opens that feature's region as `use feature 'try'`
+# there does.  The lexer meets the line before anything can say so: the unit is
+# read once, the modules asked (_feature_import_sites), and read again with the
+# answer in $Pl::Parser::IMPORTED_FEATURES.  Asked only of a source that holds
+# the keyword where a statement could start with it.  Returns the unit read
+# again, or the empty list.  (`signatures` has its own reader for these sites,
+# Pl::Parser::head_is_signature.)
+my %LEXER_FEATURE_HEAD = (
+  try   => qr/(?<![\$\@%&\w:>])try\s*[{#]/,
+  defer => qr/(?<![\$\@%&\w:>])defer\s*[{#]/,
+  class => qr/(?<![\$\@%&\w:>])class\s+[^\W\d]/,
+);
+sub _lexer_features_reread {
+  my ($self, $src, $doc, $decode, $parse_opt) = @_;
+  my @ask = grep { $src =~ $LEXER_FEATURE_HEAD{$_} } sort keys %LEXER_FEATURE_HEAD
+    or return;
+  local $!;   # a failed probe's errno (see _premerge_include_prototypes)
+  $self->_seed_use_lib($doc);
+  my $fp = $self->fallback_parser;
+  my %found;
+  for my $feature (@ask) {
+    $found{ $_->[3]->module }{$feature} = 'perl'
+      for @{ $fp->_feature_import_sites($doc, $feature) };
+  }
+  return if !%found;
+  # The sites' memo is keyed by the address of the read thrown away.
+  delete $fp->{_feature_import_sites}{ refaddr $doc };
+  $Pl::Parser::IMPORTED_FEATURES = \%found;
+  return $self->_read_unit($decode, $parse_opt);
+}
+
 # The `use MODULE` statements whose import turns the utf8 pragma on (#6638),
 # as pragma_regions_of regions: each runs to the end of its enclosing block,
 # like a `use utf8` there; a later `no utf8` region decides after it.
@@ -1903,11 +1936,15 @@ sub parse {
     my @dec = $self->_utf8_import_reread($doc, \@parse_opt);
     if (@dec) {
       ($src, $doc) = @dec;
-      $unit_utf8 = 1;
+      $unit_utf8 = $unit_decode = 1;
       $Pl::InterpScan::UTF8_SOURCE = 1;
     }
   }
   die $read_err if !$doc;
+  local $Pl::Parser::IMPORTED_FEATURES = {};
+  if (my @again = $self->_lexer_features_reread($src, $doc, $unit_decode, \@parse_opt)) {
+    ($src, $doc) = @again;
+  }
 
   # #2870: the prototypes visible at the eval SITE, before anything asks.
   $self->_register_eval_protos if $self->eval_mode;
