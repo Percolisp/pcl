@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555o (2026-12-25, Opus 5.6 agent), found by the reviewing session`s probe of the s555o tree.\n\nLABEL: loud (rare)\n\n    use lib 'lib'; package A1; our $B; BEGIN { $B = 'My::Base' } use base $B; package main;\n    print PRELOAD My::Base qw(a b); print \"\\n\";\n    # PCL: Undefined subroutine &My::Base called.  The same with `BEGIN { eval \"require $c\" }`.\n\nRIGHT ALREADY: with a literal `require My::Base;` above; the lower-case twin `preload My::Base qw(a b)`.\n\nPERL'S RULE (toke.c S_intuit_method): WORD1 with an IO handle is no method; a WORD2 that is a keyword or a sub is none; otherwise `!cv` ALONE (WORD1 is no sub) makes it a method -- whether the class exists is asked only when WORD1 IS a sub.\nPCL: _head_word_calls_sub (Pl/PExpr.pm) asks an all-caps WORD1 for a known class as well.\n",
+   "found_by" : "s555 review probe",
+   "frequency" : "rare",
+   "frequency_reason" : "an all-caps indirect-object call on a class loaded by a computed name; probed only",
+   "id" : "8056",
+   "mechanism" : "operand-grammar",
+   "mechanism_reason" : "the indirect-object decision",
+   "status" : "pending",
+   "subject" : "LOUD (rare): an ALL-CAPS indirect-object word before a class the file never names in a literal `require` / `use` -- `PRELOAD My::Base qw(a b)`, the class loaded by a computed `use base $B` only -- calls a sub `My::Base`; perl: My::Base->PRELOAD('a','b')",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

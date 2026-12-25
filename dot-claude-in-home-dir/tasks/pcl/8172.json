@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FILED s555aa.  my $x = 3; $x->bar;\n\nperl 5.40.3: Can't locate object method \"bar\" via package \"3\" (perhaps you forgot to load \"3\"?) at F line N.\nPCL: Can't locate object method \"bar\" via package \"main\" at F line N.\nWith `sub bar { ... }` in main, PCL calls it; perl dies the same way.",
+   "found_by" : "s555aa (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "a method call on a number that has no such class",
+   "id" : "8172",
+   "mechanism" : "method-resolution",
+   "mechanism_reason" : "the class of a non-string invocant",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): a method call on a number (`my $x = 3; $x->bar`) looks in package main -- it calls main::bar, or dies naming \"main\"; perl dies naming the package \"3\"",
+   "triage" : "in",
+   "triage_reason" : "valid perl, silent"
+}

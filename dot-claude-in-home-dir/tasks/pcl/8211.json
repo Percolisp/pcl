@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FOUND s555ab (2026-12-25), generation v2-24300.\n\n    use strict; my $u; (my $w = $u)->{b} ||= 1;         # perl dies, PCL answers 1 and $w is {b => 1}\n    my $w; ($w = $u)->{b} = 1;                           # the same\nPROBE: a8.pl lines 9-14.  Unchanged by s555ab (the same on MAIN-READY-177).\n",
+   "found_by" : "s555ab (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "an assignment as the container of a store, of an undefined value: perl dies there, so no working program holds it",
+   "id" : "8211",
+   "mechanism" : "place-lowering",
+   "mechanism_reason" : "an assignment used as a container is dereferenced as a vivifying place; perl reads it as a value",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): `(my $w = $u)->{k} = V` / `||=` / `+=` / `++` / `->[0] =` with $u UNDEFINED vivifies $w and goes on; perl dies \"Can't use an undefined value as a HASH reference\"",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}

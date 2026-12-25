@@ -1,0 +1,16 @@
+{
+   "blockedBy" : [],
+   "blocks" : [],
+   "created" : "2026-12-25",
+   "description" : "FOUND s555ab (2026-12-25), generation v2-24300.\n\n    package U; sub TIEHASH { bless {} } sub FETCH { $_[0]{$_[1]} } sub STORE { $_[0]{$_[1]} = uc $_[2] }\n    tie my %t, \"U\"; my $z = $t{a} = \"x\"; print $z;      # perl X, PCL x;  through $r->{k}, `||=`, `//=`, `.=`, and a sub's last statement the same\nThe visible count: perl 2 FETCH for `my $z = $t{a} ||= 1` that stores, PCL 1; the STORE counts are equal.  The scalar twin is right since #4644.  Unchanged by s555ab.\nPROBE: a8.pl lines 1-8 of the batch's scratch.\n",
+   "found_by" : "s555ab (neighbour probe)",
+   "frequency" : "rare",
+   "frequency_reason" : "a tied container whose STORE normalises the value AND a use of the assignment's value; probe only",
+   "id" : "8210",
+   "mechanism" : "tie-dispatch",
+   "mechanism_reason" : "an element assign answers its right side; perl answers the lvalue, whose get-magic is a FETCH",
+   "status" : "pending",
+   "subject" : "SILENT WRONG (rare): the VALUE of an assignment to a TIED ELEMENT is the value given, not the element read back -- `my $z = $t{a} = \"x\"`, `||=`, `//=`, `.=` with a STORE that changes the value",
+   "triage" : "in",
+   "triage_reason" : "plain Perl 5"
+}
