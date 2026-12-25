@@ -23085,8 +23085,11 @@ Used e.g. by p-skip to implement Test::More's skip() which calls (last SKIP)."
   "The stream S when it is OPEN, else NIL.  THE one test: a standard handle is a
    SYNONYM stream, open for ever, and `close(STDIN)' closes what it stands for
    (%p-stream-target), so asking the synonym alone says open and the next
-   `file-position' ends the program with a host error."
-  (and (streamp s) (open-stream-p (%p-stream-target s)) s))
+   `file-position' ends the program with a host error.  Every read and write
+   call passes here: a handle that is no synonym pays one type test."
+  (cond ((not (streamp s)) nil)
+        ((typep s 'synonym-stream) (and (open-stream-p (%p-stream-target s)) s))
+        ((open-stream-p s) s)))
 
 (defun %p-live-stream (fh)
   "p-get-stream, restricted to a stream that is still OPEN — for the builtins
