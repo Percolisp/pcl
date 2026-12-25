@@ -77,7 +77,7 @@ the start: records tip `f922cae28`, code MAIN-READY-166 `91ea2e504`, generation 
 | s555l shipped modules (#7424 #7427) | `agent-af7bc1593247a4a49` | 7640-7649 | launched 01:34; v2-22600 reserved |
 | s555m compiler (#7570 silent; #7425 #7426 #7428 #7431) | `agent-af07d5a92fe66c091` | 7650-7669 | launched 02:08 (the box idle behind the exclusive leg); v2-22700 |
 | s555p three cluster DESIGN tasks (study) | removed | 7670-7679 | MERGED 03:36 (`b480b467a`) |
-| s555t the task sweep (153 older silent wrongs, own reproducers; probes only) | `agent-ab5aa17e019c69ad5` | 7680-7699 | launched 03:42 |
+| s555t the task sweep (own reproducers; probes only) | removed (reproducers: `~/pcl-agent-scratch/wt-archive/s555t-agent-ab5aa17e019c69ad5/`) | 7680-7699 (unused) | MERGED 04:46 |
 
 The reviewing session's own IDs: 7460-7479.  NOT LAUNCHED: **s553q** (tip bench + one-hour soak; IDs 7480-7489):
 after the round's samples and, if s554f reaches MERGE-READY in time, on the tip that holds it.  The task sweep's
@@ -312,3 +312,21 @@ second half: at ROUND-READY.
   **Ordinary silent wrongs open: 16** (+ 187 rare).
 - **THE BOARD AND COMPANION ROWS ARE DUE AGAIN AT ONCE** (5 merges since -162): the NEXT ROUND runs on the tip after
   the fix train, beside s553q (both need the box alone: one after the other).  OWED, not launched.
+
+## s555t MERGED (04:46; the task sweep; tests, baselines, docs and tasks only)
+
+- 163 tasks run with their own reproducers on `aa698badb`: of the 151 listed (all rare) LIVE 131, NARROWED 7,
+  GONE 8, DUPLICATE 2, SKIPPED 3 (a running batch has them); of the 12 extra LIVE 3, NARROWED 2, GONE 7.
+  Per task: `docs/task-sweep-s555.tsv`.  MY CHECK: five GONE reproducers re-run on main (all equal perl), three
+  compared with their tasks' filed shapes, the stored outputs of 159 probes counted (19 identical to perl).
+- CLOSED by me: #286 #476 #5385 #5705 #5741 #5800 #5811 #6307 #147 #389 #830 #3323 #3522 #4563 #6627 (GONE, each
+  with a guard row: new ones `transpile-test-11.t` 21-23, `tap-assert-01.t` 58); #1440 (= #1011), #7106 (= #3635).
+  Labels: #2774 #5644 #1454 loud; frequency rare on #2374 #2109 #1011; #381's subject set.
+  **Rare silent wrongs open: 176** (was 187); ordinary 16.  `--done task-sweep`.
+- NOT DONE by it: no bisect (most fixing merges unnamed); the new guard rows were not shown to fail on an older
+  tree; #6585 judged live by reading, no reproducer.
+- NOT APPLIED (a decision of the triage rule, for the next meta review): its proposal to re-label 25 tasks whose
+  shape a `not-supported.md` entry lists (#209 #381 #3635 #5123 #5381 #5406 #5408-#5412 #5543 #5720 #5763-#5766
+  #6500 #6502 #6595 #6663 #6664 #6665 #6845 #7171) -- they stay open as rare.
+- Two traps it names for the next sweep: #6699 shows only under the `pcl` driver on a cold cache; #7171 only with
+  the real Mojo::Base.

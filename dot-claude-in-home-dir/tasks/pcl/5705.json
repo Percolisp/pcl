@@ -1,6 +1,7 @@
 {
    "blockedBy" : [],
    "blocks" : [],
+   "closed" : "2026-12-25 s555: GONE by the task sweep s555t (every filed shape equals perl on aa698badb; guard row named in its note; five re-run by the reviewing session)",
    "created" : "2026-11-29",
    "description" : "FILED s543aa (resumed, Opus 5.5, 2026-11-29), found by the review-point probe table (scratch/s543aa/rp: the map/*/S5/S cells; reduced in rp/x-pre2.pl); PRE-EXISTING (identical on 25acbf98).\n\n    sub two { (1, 2) }\n    my $n = map { 0 ? 1 : (two(), two()) } 1; print \"$n\\n\";\n    perl 5.40.3: 4      PCL (25acbf98 and s543aa): 2\n\nRight in PCL: `map { (two(), two()) } 1` in scalar context (4), the same ternary map in LIST context (4 elements), `my $n = () = map { ... }` (4), `map { 0 ? 1 : two() } 1` (2).  So map's scalar-context COUNT does not flatten a ternary branch's comma of calls (each call's list counts as one element) while the list-context value does.  Not reduced further.\n\nVERIFIED s555t (2026-12-25, code aa698badb): GONE: every filed shape equals perl (runpcl, PCL_OPT=none and the `pcl` driver); the fixing merge is not isolated. Guard: Pl/t/transpile-test-11.t row 22 (new). PROPOSED: completed.\n",
    "frequency" : "rare",
@@ -8,7 +9,7 @@
    "id" : "5705",
    "mechanism" : "context-propagation",
    "mechanism_reason" : "scalar map counts wrongly over a comma branch",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (rare, pre-existing): `map` in SCALAR context undercounts when the block's value is a ternary whose branch is a comma of list-returning calls -- `map { 0 ? 1 : (two(), two()) } 1` counts 2, perl 4",
    "triage" : "in",
    "triage_reason" : "map in scalar context answers the number of elements generated (perlfunc map), plain Perl 5, IN by docs/supported-subset.md section 3"

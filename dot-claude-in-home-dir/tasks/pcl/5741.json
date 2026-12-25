@@ -1,6 +1,7 @@
 {
    "blockedBy" : [],
    "blocks" : [],
+   "closed" : "2026-12-25 s555: GONE by the task sweep s555t (every filed shape equals perl on aa698badb; guard row named in its note; five re-run by the reviewing session)",
    "created" : "2026-11-29",
    "description" : "FILED s543 by the reviewing session (2026-11-29), review probe p1 row 2 of s543z`s merge (#5511, the short-circuit operands as plain reads; ~/pcl-agent-scratch/s543/review/probes-1129/p1.pl).  PRE-EXISTING, not a regression: the base (MAIN-READY-121 9b762281) and the merged tree answer the same.\n\nREPRODUCER (perl 5.40.3 | PCL):\n  my ($c, $d) = (0, 2); for ($c || $d) { $_ = 9 } print \"$c $d\\n\";     # perl: 0 9    PCL: 0 2\nperl`s logical operators return the OPERAND itself, not a copy, so the foreach variable aliases $d.  The LEFT operand is right in PCL (`my ($a, $b) = (1, 2); for ($a || $b) { $_ = 9 }` gives 9 2 on both), and the sub-argument and reference faces are right on the merged tree (rows 3, 3b, 12 of the probe: `inc($e || $f)`, `\\($s2 || $s1)`).  Only the RIGHT operand under a foreach was seen wrong; the same row with `//` and `&&`, and a ternary`s arms, were not probed.\n\nWHAT NOT TO DO: #5511`s rule stands (neither operand takes the VIVIFYING accessor: `pop @{ $h{k} || [] }` creates no key); aliasing the returned operand is a different question from vivifying it.\n\nVERIFIED s555t (2026-12-25, code aa698badb): GONE: every filed shape equals perl (runpcl, PCL_OPT=none and the `pcl` driver); the fixing merge is not isolated. Guard: Pl/t/transpile-test-11.t row 22 (new). PROPOSED: completed.\n",
    "frequency" : "rare",
@@ -8,7 +9,7 @@
    "id" : "5741",
    "mechanism" : "place-lowering",
    "mechanism_reason" : "foreach alias of a short-circuit's right operand",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (rare): a foreach over a short-circuit expression whose RIGHT operand is returned does not alias it -- `for ($c || $d) { $_ = 9 }` with $c false leaves $d unchanged (perl writes $d); the left operand is right",
    "triage" : "in",
    "triage_reason" : "a silent wrong of foreach aliasing, a core statement of the subset"

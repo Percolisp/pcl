@@ -1,6 +1,7 @@
 {
    "blockedBy" : [],
    "blocks" : [],
+   "closed" : "2026-12-25 s555: DUPLICATE of #3635 (the task sweep s555t; the keeper holds its spellings)",
    "created" : "2026-12-23",
    "description" : "FILED s553t (2026-12-23, claude-opus-5-6), found by tools/closed-set/; probed perl 5.40.3 vs PCL generation v2-20900 (tree 37a241dd), and vs the unmerged s553e / s553f trees: the same there.\n\n    $Foo::a = 1; print \"$Foo::{a}|\", $Foo::{a}, \"\\n\";                        # perl *Foo::a|*Foo::a   PCL |*Foo::a\n\nCell: hash-readers h-stash-interp.\n\nVERIFIED s555t (2026-12-25, code aa698badb): DUPLICATE of #3635: the same interpolated stash element; #3635 is the older. Live there.\nREPRODUCER: scratch/s555t/t7106/ (perl 5.40.3 vs PCL). FIRST DIFFERENCE: t7106/a.pl line 1: perl `*Foo::a|*Foo::a`, PCL `|*Foo::a`\nLISTED: ns-live-stash-hashes (docs/not-supported.md). PROPOSED: re-label as listed.\n",
    "found_by" : "s553t (closed-set tables)",
@@ -10,7 +11,7 @@
    "mechanism" : "interpolation-scan",
    "mechanism_reason" : "stash element inside a string",
    "priority" : "low",
-   "status" : "pending",
+   "status" : "completed",
    "subject" : "SILENT WRONG (rare): a symbol-table element inside a STRING is empty -- `\"$Foo::{a}\"` is \"\" (perl *Foo::a); outside the string it is right",
    "triage" : "in",
    "triage_reason" : "core language, silent"
