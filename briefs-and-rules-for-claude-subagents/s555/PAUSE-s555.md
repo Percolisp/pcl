@@ -75,7 +75,7 @@ the start: records tip `f922cae28`, code MAIN-READY-166 `91ea2e504`, generation 
 | s555j the regression #7191; #6979 #271 #6710 | `agent-acdb1d3a4c1d093ad` | 7600-7619 | launched 00:48; v2-22400 |
 | s555k the kind-4 silent wrongs (#7420 #7421 #7422 #7423) | `agent-a5edf39b2eb46fab2` | 7620-7639 | launched 01:34; v2-22500 |
 | s555l shipped modules (#7424 #7427) | `agent-af7bc1593247a4a49` | 7640-7649 | launched 01:34; v2-22600 reserved |
-| s555m compiler loud (#7425 #7426 #7428 #7431) | NOT LAUNCHED | 7650-7669 | brief committed; launch AFTER -167 (load 12 at 01:33); v2-22700 |
+| s555m compiler (#7570 silent; #7425 #7426 #7428 #7431) | `agent-af07d5a92fe66c091` | 7650-7669 | launched 02:08 (the box idle behind the exclusive leg); v2-22700 |
 
 The reviewing session's own IDs: 7460-7479.  NOT LAUNCHED: **s553q** (tip bench + one-hour soak; IDs 7480-7489):
 after the round's samples and, if s554f reaches MERGE-READY in time, on the tip that holds it.  The task sweep's
@@ -242,3 +242,12 @@ second half: at ROUND-READY.
   rightly exclusive: alone in its own leg.
 - MY MISS: my five briefs said "`heavy.sh LABEL leg LOG CMD`" and named the companion one-files in the same sentence;
   the s554 briefs carried the rule in SHARED-BOX.md, which the new briefs did not cite.  NEXT BRIEFS cite it.
+
+## 02:08: s555m launched with a member 0; the audit's first reading
+
+- s555n (the audit, tip `b480707a7`, only its gate owed): of 186 entries TRUE 139, GONE 11, NARROWER 7, WIDER 13,
+  not-a-program 16.  **ONE NEW ORDINARY SILENT WRONG: #7570** (`"$$$r"` inside a string reads `$$` as the PID; the
+  code half was fixed in s390, the interpolation scan never got the rule) -> member 0 of s555m, launched 02:08.
+  **THE COUNT: 14** (5 before the session + 4 + 4 + 1), every one in a running batch or closing with the round.
+  Rare silent from the audit: #7571 #7573 #7577 #7580.  Its PROPOSED EDITS of the list are mine to apply at its merge.
+- TEN AGENTS RUN: the round, s554f, s555f g h j k l m n.
